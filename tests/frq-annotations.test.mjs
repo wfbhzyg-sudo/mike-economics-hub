@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {sourcesFor,validatePins,frqAnnotations,publishedCounts} from '../homework-server/frq-annotations.mjs';
-import {rotatePoint} from '../homework/frq-pin-layer.js';
+import {rotatePoint,guardPlacementClicks} from '../homework/frq-pin-layer.js';
 const pin={id:'test-mark-1',kind:'bad',source:'answer',comment:'Look here',fileId:'f',page:2,x:.28,y:.67};
 test('canonical position survives each quarter turn',()=>{
  for(const r of [0,90,180,270]){const point=rotatePoint(...rotatePoint(.28,.67,r),-r);
@@ -27,4 +27,14 @@ test('publish isolates drafts, retries, snapshots and grades',async()=>{
  await call('teacher','PUT',{...body,pins:[],revision:2,mutation:'del-test1'});assert.deepEqual((await call('student','GET')).marks,[pin]);
  assert.deepEqual(await publishedCounts(db,s),[{id:'1',count:1}]);assert.deepEqual(s,original);
  s.text='different response';assert.deepEqual(await publishedCounts(db,s),[]);await assert.rejects(call('student','GET'));
+});
+
+test('a sheet opening under the finger consumes only the compatibility click',()=>{
+ const surface=new EventTarget(),events=new AbortController();
+ const remember=guardPlacementClicks(surface,events.signal),point={clientX:159,clientY:390};
+ const click=(detail=1)=>surface.dispatchEvent(Object.assign(new Event('click',{cancelable:true}),point,{detail}));
+ remember(point);assert.equal(click(),false);
+ remember(point);surface.dispatchEvent(new Event('pointerdown'));assert.equal(click(),true);
+ remember(point);assert.equal(click(0),true);
+ events.abort();remember(point);assert.equal(click(),true);
 });

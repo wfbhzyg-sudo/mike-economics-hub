@@ -10,6 +10,20 @@ function offsetAt(article,x,y){
   return range?.startContainer===article.firstChild?Math.min(range.startOffset,article.textContent.length-1):null;
 }
 
+// A mobile WebKit compatibility click can land on a comment that the notes
+// sheet just moved under the finger. A new gesture should always work normally.
+export function guardPlacementClicks(surface,signal){
+  let placedAt=null;
+  surface.addEventListener('pointerdown',()=>{placedAt=null;},{signal,capture:true});
+  surface.addEventListener('click',e=>{
+    const tap=placedAt;placedAt=null;
+    if(tap&&e.detail>0&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=20){
+      e.preventDefault();e.stopImmediatePropagation();
+    }
+  },{signal,capture:true});
+  return e=>{placedAt={x:e.clientX,y:e.clientY};};
+}
+
 export function createPinLayer({getMarks,mode,selected,onPin,onPlace}){
   let stage,layer,article,pageKey,angle,events,observer,frame,press,revealId;
   const points=new Set();
@@ -50,6 +64,7 @@ export function createPinLayer({getMarks,mode,selected,onPin,onPlace}){
     clearPage();stage=host;pageKey=key;angle=rotation;article=txt;
     layer=document.createElement('div');layer.className='fa-layer';stage.append(layer);
     const viewport=stage.closest('.rv-viewport');events=new AbortController();const opts={signal:events.signal};
+    const rememberPlacement=guardPlacementClicks(stage.closest('dialog')||viewport,events.signal);
     viewport.addEventListener('pointerdown',e=>{
       points.add(e.pointerId);
       if(points.size!==1||mode()==='view'||e.button!==0||e.target.closest('button')||!stage.contains(e.target)){press=null;return;}
@@ -57,7 +72,9 @@ export function createPinLayer({getMarks,mode,selected,onPin,onPlace}){
     },opts);
     viewport.addEventListener('pointermove',e=>{if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>7)press=null;},opts);
     viewport.addEventListener('pointerup',e=>{const tap=press;press=null;points.delete(e.pointerId);
-      if(tap?.id===e.pointerId&&stage.contains(e.target)&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=7)place(e.clientX,e.clientY);
+      if(tap?.id===e.pointerId&&stage.contains(e.target)&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=7){
+        rememberPlacement(e);place(e.clientX,e.clientY);
+      }
     },opts);
     const cancel=e=>{points.delete(e.pointerId);press=null;};
     viewport.addEventListener('pointerleave',cancel,opts);viewport.addEventListener('pointercancel',cancel,opts);
