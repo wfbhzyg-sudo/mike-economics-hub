@@ -580,7 +580,7 @@ export function createWorkspaceUI(ctx) {
         preview.lastElementChild.innerHTML=a.rubric.map(q=>`<section><h3>第 ${h(q.id)} 题</h3>${q.questionImages.map(id=>`<img src="/api/homework/files/${encodeURIComponent(id)}" alt="第 ${h(q.id)} 题题面" loading="lazy">`).join('')}</section>`).join('');
       }});
       const readAudience=bindAudiencePicker(form.querySelector('.audience-picker'),{classes:state.classes,value:a,escape:h,students:()=>api('students')});
-      paperCheckButton(form.querySelector('[name=save]'),async()=>({questions:a.rubric,audience:readAudience(),classes:state.classes,students:(await api('students')).students,title:form.elements.title.value,files:a.questionFiles||[],meta:id=>api('files/'+encodeURIComponent(id)+'?meta=1')}));
+      paperCheckButton(form.querySelector('[name=save]'),async()=>({questions:a.rubric,audience:{...a,...readAudience(),dueAt:form.elements.dueAt.value,timeLimitMinutes:form.elements.durationMinutes.value},classes:state.classes,students:(await api('students')).students,title:form.elements.title.value,files:a.questionFiles||[],meta:id=>api('files/'+encodeURIComponent(id)+'?meta=1')}));
       let revision=a.editRevision||0;
       form.onsubmit=async e=>{
         e.preventDefault();

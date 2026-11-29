@@ -3,6 +3,24 @@ import {classKey} from './course-scope.js';
 
 const fileUrl=id=>'/api/homework/files/'+encodeURIComponent(id);
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;return el;};
+// A shared paper applies only to questions without a dedicated slice or page.
+export function paperAttachments(questions, files) {
+  const byFile = new Map(), shared = [], paperIds = new Set(files);
+  questions.forEach((question, index) => {
+    const images = question.questionImages || [];
+    const onPaper = !images.length && !question.regions?.length;
+    const ids = images.length ? images : onPaper && paperIds.has(question.paperFileId) ? [question.paperFileId] : [];
+    if (onPaper && !ids.length) shared.push(index);
+    for (const id of new Set(ids)) {
+      if (!byFile.has(id)) byFile.set(id, []);
+      byFile.get(id).push(index);
+    }
+  });
+  return {
+    ids: [...new Set([...byFile.keys(), ...(shared.length ? files : [])])],
+    affected: id => [...(byFile.get(id) || []), ...(paperIds.has(id) ? shared : [])],
+  };
+}
 export function paperCheckButton(before,read){
   const button=node('button','学生视角验卷');button.type='button';button.className='secondary tw-button';button.dataset.paperCheck='';
   before.before(button);button.onclick=async()=>{
@@ -16,11 +34,23 @@ export function paperCheckButton(before,read){
       if(!dlg.open)return;const status=at('[role=status]'),bar=at('[data-controls]'),paper=at('[data-question]');
       const members=students.filter(s=>audienceClasses(audience,s).length);status.textContent='';
       const label=(caption,el)=>{const l=node('label',caption+' ');l.append(el);bar.append(l);};
-      const member=node('select');label('接收学生',member);member.add(new Option(members.length?'全部接收人 · '+members.length+' 人':'当前范围没有接收学生',''));
-      for(const s of members){const inClass=audienceClasses(audience,s).map(k=>classes.find(c=>classKey(c.id)===classKey(k))?.name).filter(Boolean);member.add(new Option(s.name+' · '+inClass.join('、'),s.id));}
+      const selectedClasses=classes.filter(c=>(audience.classIds||[]).some(k=>classKey(c.id)===classKey(k)));
+      const classFilter=node('select'),member=node('select');
+      if(selectedClasses.length>1){label('接收班级',classFilter);classFilter.add(new Option('全部接收班级',''));for(const c of selectedClasses)classFilter.add(new Option(c.name,classKey(c.id)));}
+      label('接收学生',member);
+      function listMembers(){
+        const eligible=members.filter(s=>!classFilter.value||audienceClasses(audience,s).some(k=>classKey(k)===classFilter.value));
+        member.replaceChildren(new Option(eligible.length?'全部接收人 · '+eligible.length+' 人':'当前范围没有接收学生',''));
+        for(const s of eligible){
+          const names=audienceClasses(audience,s).map(k=>selectedClasses.find(c=>classKey(c.id)===classKey(k))?.name).filter(Boolean);
+          member.add(new Option(s.name+(names.length?' · '+names.join('、'):''),s.id));
+        }
+      }
+      listMembers();classFilter.onchange=()=>{listMembers();scopeText();};
       const scope=node('p');bar.append(scope);
       function scopeText(){const settings=(audience.accommodations||[]).find(v=>v.studentId===member.value)||{};
-        scope.textContent=(title?title+'　':'')+(settings.timeLimitMinutes||audience.timeLimitMinutes?(settings.timeLimitMinutes||audience.timeLimitMinutes)+' 分钟　':'')+((settings.dueAt||audience.dueAt)?'截止 '+new Date(settings.dueAt||audience.dueAt).toLocaleString('zh-CN'):'');}
+        const minutes=settings.timeLimitMinutes??audience.timeLimitMinutes??audience.durationMinutes;
+        scope.textContent=(title?title+'　':'')+(Number(minutes)>0?minutes+' 分钟　':'')+((settings.dueAt||audience.dueAt)?'截止 '+new Date(settings.dueAt||audience.dueAt).toLocaleString('zh-CN'):'');}
       member.onchange=scopeText;scopeText();
       const picker=node('select');label('题号',picker);const rows=questions.length?questions:[{}],warnings=new Map();
       rows.forEach((q,i)=>{picker.add(new Option('第 '+(i+1)+' 题',String(i)));if(q.manualGradingRequired||(q.status&&q.status!=='ready')||q.checked===false)warnings.set(i,'待核对');if(!q.prompt&&!q.questionImages?.length&&!q.regions?.length&&!files.length)warnings.set(i,'缺少题面');});
@@ -41,9 +71,9 @@ export function paperCheckButton(before,read){
             else{const link=node('a','打开附件');link.href=fileUrl(id);link.target='_blank';link.rel='noopener';region.append(link);}
           }catch{if(current()&&run===task)warn(index,'附件未能打开');}}choose.onchange=showFile;await showFile();}
       }
-      const inspect=node('button','检查所有附件');inspect.type='button';const refs=new Map();rows.forEach((q,i)=>{for(const id of [...(q.questionImages||[]),...files]){if(!refs.has(id))refs.set(id,new Set());refs.get(id).add(i);}});
-      if(refs.size){bar.append(inspect);inspect.onclick=async()=>{inspect.disabled=true;const ids=[...refs.keys()];let failed=0,done=0;
-        async function check(){while(ids.length&&!abort.signal.aborted){const id=ids.pop();try{const response=await fetch(fileUrl(id),{signal:abort.signal,headers:{Range:'bytes=0-31'}});if(!response.ok)throw Error();await response.body?.cancel();}catch{if(abort.signal.aborted)return;failed++;for(const i of refs.get(id))warn(i,'附件未能打开');}done++;status.textContent='已检查 '+done+' / '+refs.size+' 份附件 · '+failed+' 份未能打开';}}
+      const inspect=node('button','检查所有附件');inspect.type='button';const refs=paperAttachments(rows,files);
+      if(refs.ids.length){bar.append(inspect);inspect.onclick=async()=>{inspect.disabled=true;const ids=[...refs.ids];let failed=0,done=0;
+        async function check(){while(ids.length&&!abort.signal.aborted){const id=ids.pop();try{const response=await fetch(fileUrl(id),{signal:abort.signal,headers:{Range:'bytes=0-31'}});if(!response.ok)throw Error();await response.body?.cancel();}catch{if(abort.signal.aborted)return;failed++;for(const i of refs.affected(id))warnings.set(i,'附件未能打开');paintFlags();}done++;status.textContent='已检查 '+done+' / '+refs.ids.length+' 份附件 · '+failed+' 份未能打开';}}
         await Promise.all([check(),check(),check()]);inspect.disabled=false;};}
       const draw=()=>show().catch(()=>warn(Number(picker.value),'题面未能打开'));picker.onchange=draw;paintFlags();await draw();
     }catch(error){if(dlg.open)at('[role=status]').textContent='验卷暂时无法打开。'+error.message;}

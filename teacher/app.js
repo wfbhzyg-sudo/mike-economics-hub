@@ -379,7 +379,7 @@ function openBankPublish(){
  <div class="tw-dialog-actions"><button type="button" class="tw-button" data-bank-cancel>取消</button><button type="submit" name="draft" class="tw-button">保存草稿</button><button class="tw-button tw-primary" type="submit">发布作业</button></div></form>`;
  document.body.append(dlg);dlg.showModal();dlg.querySelector('[data-bank-cancel]').onclick=()=>dlg.close();
  const readAudience=bindAudiencePicker(dlg.querySelector('.audience-picker'),{classes,value:{},escape:h,students:()=>hw('students')});
- paperCheckButton(dlg.querySelector('[data-bank-cancel]'),async()=>({questions:items,audience:readAudience(),classes,students:(await hw('students')).students,title:dlg.querySelector('[name=title]').value}));
+ paperCheckButton(dlg.querySelector('[data-bank-cancel]'),async()=>({questions:items,audience:{...readAudience(),dueAt:dlg.querySelector('[name=dueAt]').value},classes,students:(await hw('students')).students,title:dlg.querySelector('[name=title]').value}));
  dlg.querySelector('form').onsubmit=async e=>{
   e.preventDefault();const f=e.currentTarget,err=f.querySelector('.tw-form-error'),draft=e.submitter?.name==='draft';
   const audience=readAudience();err.textContent='';
