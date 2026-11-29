@@ -420,11 +420,12 @@ function drawBankFacets(){
 }
 async function bank(){
  const version=state.version;
- const [catalog,data]=await Promise.all([hw('library/catalog'),hw('library/questions?unit=all')]);
+ const known=bankOwner===state.user.id&&bankState.questions?bankState.revision||'':'';
+ const [catalog,data]=await Promise.all([hw('library/catalog'),hw('library/questions?unit=all&knownRevision='+encodeURIComponent(known))]);
  if(version!==state.version)return;
  bankState.catalog=catalog;
  bankState.activeUnitIds=new Set(catalog.units.filter(u=>!u.archived).map(u=>u.id));
- bankState.questions=canonicalQuestions(data.questions||[]);
+ if(!data.unchanged){bankState.questions=canonicalQuestions(data.questions||[]);bankState.revision=data.revision;}
  if(bankOwner!==state.user.id){
   bankOwner=state.user.id;undoSelection=null;
   let storage;try{storage=localStorage;}catch{}

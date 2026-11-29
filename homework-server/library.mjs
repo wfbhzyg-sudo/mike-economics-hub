@@ -307,8 +307,19 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    teacher();
    if (requestedUnit === 'all') {
      const units = new Map((await db.list('library-unit')).filter(unit=>canTeach(unit,user)).map(unit => [unit.id, {unit,title: unit.title, topics: unit.topics || [], course: unitCourse(unit.id)}]));
+     // Only the open teacher tab can reuse the snapshot. Scope is checked on every request.
+     let revision;
+     if(query.has('knownRevision')&&db.query&&db.table){
+       const scope=[...units].sort(([a],[b])=>a.localeCompare(b)).map(([unitId,{unit,title,topics,course}])=>
+         [unitId,canEdit(unit,user),title,course,topics.map(t=>[t.id,t.title])]);
+       // PostgreSQL row versions also change on imports that preserve application timestamps.
+       const result=await db.query(`SELECT md5(string_agg(md5(id)||xmin::text, ',' ORDER BY id)) AS stamp
+         FROM ${db.table} WHERE kind='library-question' AND data->>'unitId'=ANY($1::text[])`,[[...units.keys()]]);
+       revision=hash(JSON.stringify([user.id,scope,result.rows[0].stamp]));
+       if(revision===query.get('knownRevision')){json(res,{unchanged:true,revision});return true;}
+     }
      const questions = (await db.list('library-question')).filter(q=>units.has(q.unitId)).map(q => ({...forTeacher(q,units.get(q.unitId).unit,user), unitTitle: units.get(q.unitId)?.title || q.unitId, course: units.get(q.unitId)?.course || 'unknown', topicTitle: (units.get(q.unitId)?.topics || []).find(t => t.id === q.topic)?.title || ''}));
-     json(res, {questions});
+     json(res, {questions,...(revision?{revision}:{})});
      return true;
    }
    const unit=await unitFor(user,requestedUnit);
