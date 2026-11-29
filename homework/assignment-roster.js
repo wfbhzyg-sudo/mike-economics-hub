@@ -27,7 +27,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
  let closeReview;
  if(a.published&&(!offline||a.offlineEdition||a.supportsCorrectionReview)){
    if(document.documentElement.dataset.teacherWorkspace==='true'){
-     const a=document.createElement('a');a.className='document-link';a.dataset.workCorrections='';a.textContent='本作业订正';$('.assignment-detail-tabs').after(a);
+     const a=document.createElement('a');a.className='document-link';a.dataset.workCorrections='';a.dataset.teacherReturn='';a.textContent='本作业订正';$('.assignment-detail-tabs').after(a);
    }else{
    const host=document.createElement('details');
    host.className='evidence-review';host.innerHTML='<summary>订正验收</summary><div></div>';
