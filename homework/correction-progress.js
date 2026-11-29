@@ -70,7 +70,7 @@ export function correctionLog(entries, h, {studentId, limit=5}={}) {
     const content='<span class="cr-work">'+h(e.title)+' <b>· 第 '+h(e.number??e.questionId)+' 题</b></span>'+
       '<span class="cr-meta"><span data-cr-state="'+h(e.status)+'">'+h(e.label)+'</span>'+
       (e.credit?' <b>+'+fmt.format(e.credit)+' 分</b>':e.status==='passed'?' <small>本题未补分</small>':'')+(Number.isFinite(date)?' <time datetime="'+h(e.at)+'">'+stamp.format(date)+'</time>':'')+'</span>';
-    return '<li>'+(studentId?'<button type="button" data-open-question data-s="'+h(studentId)+'" data-a="'+h(e.assignmentId)+'" data-q="'+h(e.questionId)+'">'+content+'</button>':content)+'</li>';
+    return '<li>'+(studentId?'<button type="button" data-correction-evidence data-s="'+h(studentId)+'" data-a="'+h(e.assignmentId)+'" data-q="'+h(e.questionId)+'" data-submission="'+h(e.submissionId||'')+'">'+content+'<span class="cr-read">查看订正 ›</span></button>':content)+'</li>';
   };
   if (!entries.length) return '<p class="cr-empty">当前范围还没有作业订正记录。</p>';
   return '<ul class="cr-list">'+entries.slice(0,limit).map(item).join('')+'</ul>'+

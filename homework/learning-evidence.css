@@ -156,3 +156,13 @@ body :is(.mcq-work,.sp-run) .answer-pair .strike-dot[aria-pressed=true] {backgro
 .lo-qrow-index small{display:block;line-height:1.15;white-space:nowrap}
 .lo-pass-names{overflow-wrap:anywhere}
 @media(max-width:767px){.cr-panel{padding:10px}.cr-heading>span,.cr-metrics small{font-size:11px}.cr-list li>button{min-height:44px}}
+
+.cr-list .cr-read{color:#254e67;font-weight:650;white-space:nowrap}
+dialog.correction-reader{box-sizing:border-box;width:min(610px,calc(100vw - 24px));max-height:84vh;max-height:84dvh;margin:auto;padding:0;color:#152e42;background:#fff;border:1px solid #ced8dc;border-radius:12px;overflow:auto;box-shadow:0 18px 60px #152b4033}
+.correction-reader::backdrop{background:#142d4066}
+.correction-reader>header{position:sticky;top:0;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:1em;padding:14px 20px;border-bottom:1px solid #d8e1e3}
+.correction-reader h2{font-size:18px;margin:0}.correction-reader button{padding:6px 14px;border:1px solid #b7c5cb;border-radius:7px;background:white;color:#17364a;cursor:pointer}
+.correction-reader>section{padding:0 20px 16px}.correction-reader article{padding:16px 0;display:grid;gap:10px}.correction-reader article+article{border-top:1px solid #dce3e4}
+.cr-read-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px}.cr-read-meta time,.correction-reader small{color:#526975;font-size:12px}
+.correction-reader article p,.correction-reader aside{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;line-height:1.6}
+.correction-reader aside{background:#f1f5f4;padding:7px 12px}.correction-reader summary{cursor:pointer;color:#1b526b}.correction-reader details a{display:inline-block;padding:8px 0}.correction-reader details img{display:block;max-width:100%;max-height:56vh;object-fit:contain}

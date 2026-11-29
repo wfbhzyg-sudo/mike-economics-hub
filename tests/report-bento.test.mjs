@@ -90,3 +90,12 @@ test('overview-only grades and mock-only results support an opening without inve
   assert.equal(modelOpening({...answer,nextStep:'先画图，再询问 DeepSeek。'},f.opening),'本期 1 份已出分的微观作业，平均得分率为 0%。宏观最近一次自主模考正确率为 75%。');
   assert(page.indexOf('id="opening-title"')<page.indexOf('<section class="report-course"'));
 });
+
+test('report strips automated authorship in cached comments while preserving ordinary English words',async()=>{
+  const {publicOpening}=await import('../homework-server/student-report-opening.mjs');
+  for(const source of ['AI 分析：','ＡＩ建议：','人工智能提示：','DeepSeek 分析：']){
+    assert.equal(publicOpening(source+'先画出均衡点。'),'先画出均衡点。');
+  }
+  assert.equal(publicOpening('先画图，再询问 AI。你已经找对方向。'),'你已经找对方向。');
+  assert.equal(publicOpening('Compare gains from trade.'),'Compare gains from trade.');
+});

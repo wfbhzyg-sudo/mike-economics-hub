@@ -7,34 +7,58 @@ const day=s=>typeof s==='string'?s.slice(0,10):'';
 const enc=encodeURIComponent;
 const empty=msg=>'<p class="rr-empty">'+msg+'</p>';
 
-function topicButton(t,weak=false){
+function topicButton(t,weak=false,rank=0,report=false){
   const text=t.band?pct(t.band.value):'未积累';
   const desc=t.id+' '+t.name+' · '+text;
   return '<button type="button" class="'+(weak?'rr-weak':'rr-cell')+'" data-report-topic="'+html(t.unit+'/'+t.id)+'" data-level="'+(t.band?.level||0)+'" aria-label="'+html(desc)+'">'+
-    (weak?'<b>'+html(t.id)+'</b><span>'+html(t.name)+'</span><strong>'+text+'</strong>':'<b>'+html(t.id)+'</b><small>'+(t.band?.level||'—')+'</small>')+'</button>';
+    (weak?'<b>'+(report?String(rank+1).padStart(2,'0')+'　/　':'')+html(t.id)+'</b><span>'+html(t.name)+'</span><strong>'+(report?'首次 '+text+' · '+t.count+' 题':text)+'</strong>':'<b>'+html(report?t.id.split('.').at(-1):t.id)+'</b>'+(report?'':'<small>'+(t.band?.level||'—')+'</small>'))+'</button>';
 }
 
+const unitLabels={micro:['基本概念','供给与需求','生产与成本','不完全竞争','要素市场','市场失灵'],macro:['基本概念','经济指标','国民收入','金融部门','政策与增长','开放经济']};
+function heatLegend(){
+  return '<span class="heat-key">'+['1 · &lt;20%','2 · 20% 起','3 · 40% 起','4 · 60% 起','5 · ≥80%','无记录'].map((s,i)=>'<span><i data-level="'+((i+1)%6)+'"></i>'+s+'</span>').join('')+'</span>';
+}
 function chapters(c,student){
   const {topics=[],weak=[],coverage={}}=c.chapters||{};
   const groups=Map.groupBy(topics,t=>t.unit);
-  const weakRow='<section class="rr-card"><h3>优先复习</h3>'+(weak.length?'<div class="rr-weak-row">'+weak.map(t=>topicButton(t,true)).join('')+'</div>':empty(topics.some(t=>t.count>=5)?'已有充分记录的章节均达到 80%。':'累计至少五道已评分题后展示优先章节。'))+'</section>';
-  const cells='<section class="rr-card"><header><h3>章节表现</h3><small>首次得分 · 1–5 档</small></header>'+(groups.size?'<div class="rr-tape">'+[...groups].map(([unit,ts])=>'<div class="rr-unit"><small>Unit '+html(unit.split('-').at(-1))+'</small><div>'+ts.map(t=>topicButton(t)).join('')+'</div></div>').join('')+'</div>':empty('当前范围暂无章节记录。'))+
+  const weakRow='<section class="rr-card"><header><h3>'+(student?'优先复习':'学习记录 · 优先巩固')+'</h3>'+(student?'':'<small>订正通过 '+(c.verified||0)+' 题　·　待验收 '+(c.waiting||0)+' 题</small>')+'</header>'+(weak.length?'<div class="rr-weak-row">'+weak.map((t,i)=>topicButton(t,true,i,!student)).join('')+'</div>':empty(topics.some(t=>t.count>=5)?'已有充分记录的章节均达到 80%。':'累计至少五道已评分题后展示优先章节。'))+'</section>';
+  const cells='<section class="rr-card"><header><h3>章节表现</h3>'+(student?'<small>首次得分 · 1–5 档</small>':heatLegend())+'</header>'+(groups.size?'<div class="rr-tape" tabindex="0" aria-label="按单元浏览章节">'+[...groups].map(([unit,ts])=>{
+    const n=unit.split('-').at(-1),short=unitLabels[c.course]?.[Number(n)-1];
+    return '<div class="rr-unit" style="--cells:'+ts.length+'"><small>'+(student?'Unit ':'U')+html(n)+(student||!short?'':'　'+html(short))+'</small><div>'+ts.map(t=>topicButton(t,false,0,!student)).join('')+'</div></div>';
+  }).join('')+'</div>':empty('当前范围暂无章节记录。'))+
+    (!student&&groups.size?'<small class="rr-coverage">格内为 Topic 尾号，按作业与考试首次逐题得分着色。</small>':'')+
     (coverage.totalOnly||coverage.unmapped?'<small class="rr-coverage">'+[coverage.totalOnly?coverage.totalOnly+' 份仅有总分':'',coverage.unmapped?coverage.unmapped+' 道暂无可核实章节':''].filter(Boolean).join(' · ')+'</small>':'')+'</section>';
   const info=topics.map(t=>'<template data-rr-info="'+html(t.unit+'/'+t.id)+'"><h3>'+html(t.id+' '+t.name)+'</h3><p>首次得分　'+(t.possible?Number(t.earned.toFixed(3))+' / '+Number(t.possible.toFixed(3))+'　·　'+pct(t.band.value):'—')+'</p><p>'+t.count+' 道已评分　·　'+t.passed+' 道订正通过　·　'+t.waiting+' 道待验收</p><p>订正补回 '+t.recovered+' 分</p>'+
     (student?'<a href="/homework/#library/'+enc(t.unit)+'/'+enc(t.id)+'">回看章节</a>'+(t.firstMistake?'　<a href="/homework/#mistakes/'+enc(t.firstMistake.assignmentId)+'/'+enc(t.firstMistake.questionId)+'">订正这道错题</a>':''):'')+'</template>').join('');
   return {cells,weakRow,info};
 }
-export function skillBars(c){
+export function skillBars(c, numbered=false){
   const defs=subjectInfo(c.course)?.skills||[];
   return '<div class="rr-skills">'+defs.map((s,i)=>{
     const a=c.evidence?.axes?.find(a=>a.skill===i+1),n=a?.band;
-    return '<div class="rr-skill"><span>'+html(s.name)+'</span><span class="rr-segments" aria-hidden="true">'+[1,2,3,4,5].map(k=>'<i data-level="'+(k<=n?k:0)+'"></i>').join('')+'</span><b>'+(n?n+' 档':'待积累')+'</b></div>';
+    return '<div class="rr-skill"><span>'+html(s.name)+'</span><span class="rr-segments" aria-hidden="true">'+[1,2,3,4,5].map(k=>'<i data-level="'+(k<=n?k:0)+'"'+(k===n?' class="current"':'')+'>'+(numbered?k:'')+'</i>').join('')+'</span><b>'+(n?n+' 档':'待积累')+'</b></div>';
   }).join('')+'</div>';
+}
+function mockLine(history){
+  const parts=[], chronological=history.toReversed(), size=10;
+  for(let i=0;i<chronological.length;i+=size){
+    const batch=chronological.slice(i,i+size), n=batch.length;
+    const y=rate=>80-.6*rate;
+    const points=batch.map((r,j)=>[(j+.5)*1000/n,y(r.rate)]);
+    const line=points.map(p=>p.join(',')).join(' ');
+    const chart='<svg aria-hidden="true" viewBox="0 0 1000 100" preserveAspectRatio="none"><polygon points="'+points[0][0]+',80 '+line+' '+points.at(-1)[0]+',80" fill="#ebf2ee"/><polyline points="'+line+'" fill="none" stroke="#3b756a" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+    parts.push('<div class="mock-line">'+chart+batch.map(r=>{
+      const tag=r.id?'button':'span',attr=r.id?' type="button" data-rr-mock="'+html(r.id)+'"':'';
+      return '<'+tag+attr+' class="run-point" style="--y:'+y(r.rate)+'%" aria-label="'+html(day(r.date)+' 模考 '+pct(r.rate))+'"><span class="rate-label">'+pct(r.rate)+'</span><i></i><time>'+html(day(r.date).slice(5).replace('-','.'))+'</time></'+tag+'>';
+    }).join('')+'</div>');
+  }
+  return parts.join('');
 }
 function mock(c,student){
   const history=c.mockHistory||[],latest=history[0];
   if(!latest)return empty('本期还没有已交卷的自主模考。');
   const minutes=Number.isFinite(latest.seconds)?'，用时 '+Math.floor(latest.seconds/60)+' 分 '+Math.floor(latest.seconds%60)+' 秒':'';
+  if(!student)return '<p class="mock-lead" aria-label="'+html('最近一次正确率 '+pct(latest.rate)+minutes)+'"><strong>'+pct(latest.rate)+'</strong><small>最近一次'+(Number.isFinite(latest.count)?'　'+latest.correct+' / '+latest.count+' 题':'')+minutes+'</small></p>'+mockLine(history);
   return '<p class="rr-caption">已交 '+history.length+' 次　·　最近一次正确率 '+pct(latest.rate)+minutes+(Number.isFinite(latest.count)?'　·　答对 '+latest.correct+'/'+latest.count+' 题':'')+'</p><div class="rr-mocks">'+history.toReversed().map(a=>{
     const tag=a.id?(student?'a':'button'):'span',href=tag==='a'?' href="/homework/#self-practice/result/'+enc(a.id)+'"':tag==='button'?' type="button" data-rr-mock="'+html(a.id)+'"':'';
     return '<'+tag+href+' class="rr-run" title="'+html(day(a.date)+'　'+pct(a.rate))+'"><small>'+pct(a.rate)+'</small><i style="height:'+Math.round(a.rate*.35+1)+'px"></i><small>'+html(day(a.date).slice(5))+'</small></'+tag+'>';
@@ -47,11 +71,11 @@ function exams(c){
 
 export function courseCharts(c,{student=false,includeMock=true}={}){
   const {cells,weakRow,info}=chapters(c,student);
-  const trend='<section class="rr-card"><header><h3>作业得分率</h3><small>○ 首次　● 当前　┄ 缺分</small></header>'+trendFigure(c,true)+'</section>';
-  const skills='<section class="rr-card"><h3>技能分布</h3>'+skillBars(c)+'</section>';
-  const mockPanel=includeMock?'<section class="rr-card"><h3>自主模考</h3>'+mock(c,student)+'</section>':'';
+  const trend='<section class="rr-card"><header><h3>作业与考试得分率</h3><small>○ 首次　■ 当前　┄ 缺分估计</small></header>'+trendFigure(c,true,!student)+'</section>';
+  const skills='<section class="rr-card"><header><h3>'+(student?'技能分布':'技能分档')+'</h3>'+(student?'':'<small>课堂表现 · 五档</small>')+'</header>'+skillBars(c,!student)+'</section>';
+  const mockPanel=includeMock?'<section class="rr-card"><header><h3>自主模考</h3>'+(student?'':'<small>'+(c.mockHistory?.length||0)+' 次已交卷 · 独立练习</small>')+'</header>'+mock(c,student)+'</section>':'';
   const bench='<h3>班级历次考试</h3><small>整班首次成绩 · 匿名人数分布</small>';
-  const classPanel=student?'<details class="rr-card"><summary>本班历次考试</summary>'+exams(c)+'</details>':'<section class="rr-card"><header>'+bench+'</header>'+exams(c)+'</section>';
+  const classPanel=student?'<details class="rr-card"><summary>本班历次考试</summary>'+exams(c)+'</details>':'<section class="rr-card exam-panel"><header>'+bench+'</header>'+exams(c)+'</section>';
   return '<div class="rr-charts">'+(student?weakRow+cells:cells)+'<div class="rr-pair">'+trend+skills+'</div>'+(student?'':weakRow)+mockPanel+classPanel+info+'</div>';
 }
 export function recoveryLift(c){

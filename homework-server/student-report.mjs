@@ -96,7 +96,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
       const next=cells.find(c=>c.status==='todo' && !c.assignment.offline && c.assignment.format!=='score' && c.label!=='尚未开放');
       if(next)advice.push({title:'《'+next.assignment.title+'》',detail:'先完成这份作业，把拿不准的题号留给下次讲评。'});
     }
-    return {course,label:courseLabel(course),evidence,cells,chapters,exams,average:publishedGrades.length?gradeSummary(publishedGrades.map(c=>c.record)).average:null,
+    return {course,label:courseLabel(course),classNames:displayClasses.filter(c=>singleClassCourse(c)===course).map(c=>c.name),evidence,cells,chapters,exams,average:publishedGrades.length?gradeSummary(publishedGrades.map(c=>c.record)).average:null,
       graded:publishedGrades.length,trend:progressChange([...cells].reverse()),pending:pending.length,verified:verified.length,waiting:waiting.length,
       errors:errors.length,practiceItems:pending.slice(0,3),selfReviewed:errors.filter(m=>!m.verification && ['mastered','review'].includes(m.progressStatus||m.status)).length,advice,mockHistory};
   });

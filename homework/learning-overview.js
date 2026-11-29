@@ -1,3 +1,4 @@
+import {openCorrectionEvidence} from './correction-evidence.js';
 import {correctionsBySubmission,questionCorrection,correctionProgress,correctionLog} from './correction-progress.js';
 import {bindDisclosureMenus} from './disclosure-menu.js';
 import {unitIdentity} from './subject-catalog.js';
@@ -977,7 +978,7 @@ function renderDetail() {
     return `<div class="lo-detail-inner">
       <button type="button" class="lo-back" data-back-question>← 返回全部题目</button>
       <header class="lo-detail-head"><div><h2>第 ${h(/^\d+$/.test(question.id)?question.id:summary.questions.indexOf(question)+1)} 题 · ${h(TYPES[question.type] || question.type || '题目')}</h2><p>${h(row.student.name)} · ${h((cell.assignment.title || assignmentLabel(cell.assignment)))}</p></div><button type="button" class="lo-btn lo-icon" data-close-detail aria-label="关闭详情"><span aria-hidden="true">×</span></button></header>
-      <div class="lo-detail-score"><strong>${own ? `${own.score}<small>/${own.maxPoints}</small>` : '—'}</strong><span>首次得分</span>${correctionBadge(own,cell.record?.grade,submission,question)}</div>
+      <div class="lo-detail-score"><strong>${own ? `${own.score}<small>/${own.maxPoints}</small>` : '—'}</strong><span>首次得分</span>${correctionBadge(own,cell.record?.grade,submission,question)}${questionCorrection(cell.record?.grade,own,correctionsBySubmission(data.mistakes).get(submission?.id)?.get(String(question.id)))?`<button type="button" class="lo-btn" data-correction-evidence data-s="${h(row.student.id)}" data-a="${h(cell.assignment.id)}" data-q="${h(question.id)}" data-submission="${h(submission.id)}">查看订正</button>`:''}</div>
       ${question.type==='choice'&&own?`<p class="lo-note">首次作答 <strong>${h(choice||'未作答')}</strong>　参考答案 <strong>${h(submission?.version && cell.assignment.version && submission.version!==cell.assignment.version?'请查看该次作答快照':question.correctOptions?.join('、')||'待核对')}</strong>　</p>`:''}
       ${originalQuestion(cell.assignment,question)}
       <div class="lo-qstats">
@@ -1328,6 +1329,8 @@ function renderDetail() {
     }
     const question = target.closest('[data-question]');
     if (question) { selectCell(question.dataset.s, question.dataset.a, question.dataset.q); return; }
+    const evidence=target.closest('[data-correction-evidence]');
+    if(evidence){openCorrectionEvidence(evidence);return;}
     const openQuestion = target.closest('[data-open-question]');
     if (openQuestion) { setTab('matrix', false); selectCell(openQuestion.dataset.s, openQuestion.dataset.a, openQuestion.dataset.q); return; }
     const back = target.closest('[data-back-question]');

@@ -119,7 +119,7 @@ export function mountReviewPanel(host,{api,put,h,link,fileMarkup,metadata,bindPr
     host.innerHTML=`<div class="evidence-settings"><label><input type="checkbox" data-enable ${enabled?'checked':''}> 通过验收后补回本题失分</label>
       <label><input type="checkbox" data-transfer ${assignment.performanceTransfer?'checked':''}> 作为订正后独立迁移练习</label></div>
       <div class="evidence-review-list">${items.length?items.map(item=>`<details><summary>${h(students.find(x=>x.id===item.studentId)?.name||'学生')} · 第 ${h(item.questionId)} 题 <b>${labels[item.status]}</b></summary>
-      <p class="instructions">${h(item.text||'见附件')}</p><div data-review-files="${h(item.id)}"></div>
+      <p class="instructions">${h(item.text||item.choice||(item.files?.length?'学生上传的订正':'这条历史记录未留存作答原文'))}</p><div data-review-files="${h(item.id)}"></div>
       <p>${h(item.feedback||'')}</p><div class="task-action-row evidence-reference">${item.submissionId?link('review/'+encodeURIComponent(item.submissionId),'查看原题和首次作答','document-link'):''}</div>
       ${['recorded','queued'].includes(item.status)?'':`<form data-review-form="${h(item.id)}"><label>处理理由<textarea required maxlength="300" name="reason"></textarea></label><div class="actions">${item.status==='passed'?'':'<button class="primary" name="decision" value="passed">确认通过</button>'}<button class="secondary" name="decision" value="revise">${item.status==='passed'?'撤销补分':'退回补充'}</button></div></form>`}
       </details>`).join(''):'<p>还没有学生提交订正。</p>'}</div>`;

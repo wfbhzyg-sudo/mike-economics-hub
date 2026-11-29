@@ -15,7 +15,7 @@ function lineSegments(points) {
   }).join(' ');
 }
 
-export function trendFigure(course,compact=false) {
+export function trendFigure(course,compact=false,editorial=false) {
   const items=course.cells.slice(0,12).reverse().map(cell => {
     const grade=resultParts(cell);
     const rate=score => grade?.max>0 && Number.isFinite(score)?num(100*score/grade.max):null;
@@ -27,7 +27,7 @@ export function trendFigure(course,compact=false) {
   const y=v=>bottom-(bottom-top)*v/max;
   const series=key=>items.map((s,i)=>s[key]===null?null:[num(x(i)),num(y(s[key]))]);
   const first=series('first'),final=series('final');
-  const dots=(points,klass)=>points.map((p,i)=>p?`<circle class="${klass}" cx="${p[0]}" cy="${p[1]}" r="${klass==='first-dot'?4:2.4}"><title>${html(items[i].title)} · ${klass==='first-dot'?'首答':'最终'} ${items[i][klass==='first-dot'?'first':'final']}%</title></circle>`:'').join('');
+  const dots=(points,klass)=>points.map((p,i)=>p&&editorial&&klass==='final-dot'?`<rect class="final-dot" x="${num(p[0]-2.3)}" y="${num(p[1]-2.3)}" width="4.6" height="4.6"><title>${html(items[i].title)} · 当前 ${items[i].final}%</title></rect>`:p?`<circle class="${klass}" cx="${p[0]}" cy="${p[1]}" r="${klass==='first-dot'?4:2.4}"><title>${html(items[i].title)} · ${klass==='first-dot'?'首答':'最终'} ${items[i][klass==='first-dot'?'first':'final']}%</title></circle>`:'').join('');
   const labels=new Set([0,Math.floor((items.length-1)/2),items.length-1]);
   const ticks=items.map((r,i)=>labels.has(i)?`<text class="tick" x="${num(x(i))}" y="${bottom+20}" text-anchor="${items.length===1?'middle':i===0?'start':i===items.length-1?'end':'middle'}">${Number.isFinite(Date.parse(r.date))?shortDate.format(new Date(r.date)):'日期待录'}</text>`:'').join('');
   const grid=(compact===true?[0,2,4]:[0,1,2,3,4]).map(t=>{const v=num(max*t/4);return `<path class="grid" d="M${left} ${num(y(v))}H${right}"/><text class="tick" text-anchor="end" x="33" y="${num(y(v)+3.8)}">${v}%</text>`;}).join('');

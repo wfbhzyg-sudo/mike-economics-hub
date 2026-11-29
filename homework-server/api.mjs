@@ -1,3 +1,4 @@
+import {submittedCorrections} from './correction-evidence.mjs';
 import {isSubject} from '../homework/subject-catalog.js';
 import {validateTiming} from './mcq-model.mjs';
 import {correctionProgress} from '../homework/correction-progress.js';
@@ -768,23 +769,13 @@ export async function createHomework({externalAuth} = {}) {
         teacher();
         if(method==='GET'&&route[1]){
           const a=await requireAssignment(route[1],user);
+          const studentId=url.searchParams.get('student')||'',question=url.searchParams.get('question')||'';
+          const filters={assignmentId:a.id,...(studentId?{studentId}:{})};
           const [reviews,notes]=await Promise.all([
-            correctionReview.reviews({assignmentId:a.id,teacherId:user.id}),
-            db.find('mistake-note',{assignmentId:a.id}),
+            correctionReview.reviews({...filters,teacherId:user.id}),
+            studentId && question ? db.get('mistake:'+hash(studentId+':'+a.id+':'+question)).then(n=>n?[n]:[]) : db.find('mistake-note',filters),
           ]);
-          const noteMap=new Map(notes.map(n=>[n.id,n]));
-          const items=reviews.map(r=>{
-            const entry=noteMap.get(r.noteKey)?.corrections?.find(item=>item.id===r.correctionId);
-            return {...reviewView(r),studentId:r.studentId,submissionId:r.submissionId,questionId:r.questionId,text:entry?.text||'',files:entry?.files||[],submittedAt:entry?.createdAt||r.createdAt};
-          });
-          const reviewed=new Set(reviews.map(r=>r.correctionId));
-          for(const note of notes){
-            const entry=note.corrections?.at(-1);
-            if(!entry || reviewed.has(entry.id) || (!entry.text?.trim()&&!entry.files?.length))continue;
-            items.push({id:note.id,status:'recorded',studentId:note.studentId,submissionId:entry.submissionId||null,
-              questionId:note.questionId,text:entry.text||'',files:entry.files||[],submittedAt:entry.createdAt});
-          }
-          items.sort((a,b)=>String(b.submittedAt||'').localeCompare(String(a.submittedAt||'')));
+          const items=submittedCorrections(reviews,notes,{question,submission:url.searchParams.get('submission')||''});
           return (json(res,{items,enabled:a.correctionCredit===true}),true);
         }
         if(method==='PUT'&&route[1]&&route[2]==='settings'){

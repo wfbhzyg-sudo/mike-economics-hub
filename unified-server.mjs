@@ -26,6 +26,7 @@ pages.add('homework/student-report-link.js');
 for(const file of ['teacher/student-report-actions.js','teacher/report-png.js','teacher/html2canvas-1.4.1.js','homework/report-topic-dialog.js','homework/report-progress.css'])pages.add(file);
 pages.add('homework/learning-evidence.js');
 pages.add('homework/correction-progress.js');
+pages.add('homework/correction-evidence.js');
 pages.add('homework/learning-evidence.css');
 const compressed=new Map();
 const deskShell=(await readFile(resolve(root,'desk.html'),'utf8')).match(/<main id="desk"[\s\S]*?<\/main>/)[0];

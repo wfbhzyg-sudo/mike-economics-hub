@@ -36,8 +36,7 @@ function applyPanels(data){
   if(dialog.open){deferred=data;return;}
   for(const id of ['tasks','swot'])document.getElementById(id).innerHTML=data[id];
   main.dataset.revision=String(data.revision);
-  main.dataset.ai=data.hasAI?'ready':'available';
-  document.getElementById('source').textContent=data.hasAI?'AI 辅助分析':'按学习记录整理';
+  main.dataset.analysis=data.hasAI?'ready':'available';
 }
 dialog.addEventListener('close',()=>{
   if(!deferred)return;
@@ -63,7 +62,7 @@ async function analyze(){
   finally{for(const button of exports)button.disabled=false;}
 }
 retry.onclick=analyze;
-if(main.dataset.ai==='available')analyze();
+if(main.dataset.analysis==='available')analyze();
 document.getElementById('edit').onclick=()=>{
   const card=document.querySelector('button[data-proof="'+CSS.escape(dialog.dataset.ref)+'"]');
   if(card?.dataset.manual==='true'){

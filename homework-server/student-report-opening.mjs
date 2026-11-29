@@ -47,9 +47,10 @@ export function recordOpening(facts) {
 
 // Reports may reopen a cached comment created before the wording changed.
 export function publicOpening(text) {
-  const provider = /deep[\s-]*seek|深度求索/i;
+  const tool = String.raw`(?:deep[\s-]*seek|深度求索|人工智[能慧]|大语言模型|语言模型|(?:生成式)?(?:[AaＡａ][.．\s]*[IiＩｉ])(?![a-zA-Zａ-ｚＡ-Ｚ])|artificial intelligence|ChatGPT)`;
+  const provider = new RegExp('(?<![a-zA-Zａ-ｚＡ-Ｚ])'+tool,'i');
   if (!text || !provider.test(text)) return text;
-  const attribution = /^\s*(?:根据\s*)?(?:deep[\s-]*seek|深度求索)\s*(?:的)?(?:分析认为|分析|建议|评语|认为|提示)?\s*(?:[：:，,]\s*|(?=你|先|可以|从|试着|继续))/i;
+  const attribution = new RegExp(String.raw`^\s*(?:根据\s*)?${tool}\s*(?:的)?(?:辅助分析|分析认为|分析|建议|评语|认为|提示)?\s*(?:[：:，,]\s*|(?=你|先|可以|从|试着|继续))`,'i');
   return (text.match(/[^。！？!?\n]+[。！？!?]*|\n+/gu) || [])
     .map(sentence => sentence.replace(attribution, ''))
     .filter(sentence => !provider.test(sentence))
