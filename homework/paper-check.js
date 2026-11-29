@@ -54,10 +54,19 @@ export function paperCheckButton(before,read){
       member.onchange=scopeText;scopeText();
       const picker=node('select');label('题号',picker);const rows=questions.length?questions:[{}],warnings=new Map();
       rows.forEach((q,i)=>{picker.add(new Option('第 '+(i+1)+' 题',String(i)));if(q.manualGradingRequired||(q.status&&q.status!=='ready')||q.checked===false)warnings.set(i,'待核对');if(!q.prompt&&!q.questionImages?.length&&!q.regions?.length&&!files.length)warnings.set(i,'缺少题面');});
-      const flags=node('div');bar.append(flags);
-      function paintFlags(){flags.replaceChildren();for(const [i,why] of warnings){const flag=node('button','第 '+(i+1)+' 题 · '+why);flag.type='button';flag.onclick=()=>{picker.value=String(i);void show();};flags.append(flag);}}
-      function warn(i,why){warnings.set(i,why);paintFlags();}
+      const flags=node('div'),renderWarnings=new Map(),unreadable=new Set();bar.append(flags);
+      function paintFlags(){
+        const visible=new Map([...warnings,...renderWarnings]);
+        for(const id of unreadable)for(const i of refs.affected(id))visible.set(i,'附件未能打开');
+        flags.replaceChildren();
+        for(const [i,why] of [...visible].sort(([a],[b])=>a-b)){
+          const flag=node('button','第 '+(i+1)+' 题 · '+why);flag.type='button';
+          flag.onclick=()=>{picker.value=String(i);void draw();};flags.append(flag);
+        }
+      }
+      function warn(i,why){renderWarnings.set(i,why);paintFlags();}
       async function show(){const token=++epoch,index=Number(picker.value),q=rows[index];reader?.destroy();reader=null;paper.replaceChildren();const current=()=>dlg.open&&epoch===token;
+        if(renderWarnings.delete(index))paintFlags();
         if(q.prompt)paper.append(node('p',q.prompt));
         for(const [i,id] of (q.questionImages||[]).entries()){const img=node('img');img.alt='第 '+(index+1)+' 题 · 第 '+(i+1)+' 张切片';img.onerror=()=>{if(current())warn(index,'切片未能打开');};img.src=fileUrl(id);paper.append(img);}
         if(source){for(const region of q.regions||[]){const im=await source(region.page);if(!current())return;
@@ -67,15 +76,23 @@ export function paperCheckButton(before,read){
         if(!q.questionImages?.length&&!q.regions?.length&&files.length){const choose=node('select');choose.setAttribute('aria-label','学生题纸附件');files.forEach((id,i)=>choose.add(new Option('题纸 '+(i+1),id)));choose.value=files.includes(q.paperFileId)?q.paperFileId:files[0];if(files.length>1)paper.append(choose);const region=node('div');paper.append(region);let task=0;
           async function showFile(){const id=choose.value,run=++task;reader?.destroy();reader=null;region.replaceChildren();try{const {file}=await meta(id);if(!current()||run!==task)return;
             if(file.mime==='application/pdf'){const {mountPDFReader}=await import('./pdf-reader.js');if(current()&&run===task)reader=mountPDFReader(region,{fileId:id,title:'学生题纸',initialPage:id===q.paperFileId?Number(q.paperPage)||1:1});}
-            else if(file.mime?.startsWith('image/')){const img=node('img');img.alt='学生题纸';img.src=fileUrl(id);img.onerror=()=>warn(index,'附件未能打开');region.append(img);}
+            else if(file.mime?.startsWith('image/')){const img=node('img');img.alt='学生题纸';img.src=fileUrl(id);img.onerror=()=>{if(current()&&run===task)warn(index,'附件未能打开');};region.append(img);}
             else{const link=node('a','打开附件');link.href=fileUrl(id);link.target='_blank';link.rel='noopener';region.append(link);}
           }catch{if(current()&&run===task)warn(index,'附件未能打开');}}choose.onchange=showFile;await showFile();}
       }
       const inspect=node('button','检查所有附件');inspect.type='button';const refs=paperAttachments(rows,files);
       if(refs.ids.length){bar.append(inspect);inspect.onclick=async()=>{inspect.disabled=true;const ids=[...refs.ids];let failed=0,done=0;
-        async function check(){while(ids.length&&!abort.signal.aborted){const id=ids.pop();try{const response=await fetch(fileUrl(id),{signal:abort.signal,headers:{Range:'bytes=0-31'}});if(!response.ok)throw Error();await response.body?.cancel();}catch{if(abort.signal.aborted)return;failed++;for(const i of refs.affected(id))warnings.set(i,'附件未能打开');paintFlags();}done++;status.textContent='已检查 '+done+' / '+refs.ids.length+' 份附件 · '+failed+' 份未能打开';}}
-        await Promise.all([check(),check(),check()]);inspect.disabled=false;};}
-      const draw=()=>show().catch(()=>warn(Number(picker.value),'题面未能打开'));picker.onchange=draw;paintFlags();await draw();
+        async function check(){while(ids.length&&!abort.signal.aborted){const id=ids.pop();try{const response=await fetch(fileUrl(id),{signal:abort.signal,headers:{Range:'bytes=0-31'}});if(!response.ok)throw Error();await response.body?.cancel();unreadable.delete(id);}catch{if(abort.signal.aborted)return;failed++;unreadable.add(id);}done++;status.textContent='已检查 '+done+' / '+refs.ids.length+' 份附件 · '+failed+' 份未能打开';}}
+        await Promise.all([check(),check(),check()]);
+        if(dlg.open){
+          const i=Number(picker.value),stillBroken=[...unreadable].some(id=>refs.affected(id).includes(i));
+          if(renderWarnings.has(i)&&!stillBroken)await draw();
+          paintFlags();inspect.disabled=false;
+        }};}
+      const draw=async()=>{
+        const index=Number(picker.value),render=show(),token=epoch;
+        try{await render;}catch{if(dlg.open&&epoch===token)warn(index,'题面未能打开');}
+      };picker.onchange=draw;paintFlags();await draw();
     }catch(error){if(dlg.open)at('[role=status]').textContent='验卷暂时无法打开。'+error.message;}
   };
 }

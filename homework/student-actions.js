@@ -23,19 +23,20 @@ export function flaggedBookmarks(anchor,{api,source,assignmentId,version,items})
   undo.onclick=async()=>{if(busy)return;busy=true;undo.disabled=true;try{while(added.length){await api('question-bookmarks',{method:'DELETE',body:added.at(-1)});added.pop();}await read();status.textContent='已撤销本次添加。';}catch(e){status.textContent=e.message;}finally{undo.hidden=!added.length;undo.disabled=false;busy=false;count();}};
 }
 
-export function mountRecall(host,api,ref){
+export function mountRecall(host,api,ref,onFinished){
   const url='self-practice/recall',query=new URLSearchParams(ref);
   let started=false;
   async function draw(attempt){
     if(!host.isConnected)return;
     host.hidden=false;host.replaceChildren();
-    const label=document.createElement('button');label.type='button';host.append(label);
+    const label=document.createElement('button');label.type='button';label.dataset.openRecall='';host.append(label);
     label.textContent=attempt?.status==='submitted'?'查看再练结果':attempt?'继续上次再练':'再练一道同类题';
     label.onclick=async()=>{
       label.disabled=true;let dialog;
       try{
         const current=(await api(url+'/start',{method:'POST',body:ref})).attempt;
-        if(!current){host.hidden=true;return;}
+        if(!host.isConnected)return;
+        if(!current){label.textContent='当前没有可用的新题，点击重试';return;}
         dialog=document.createElement('dialog');dialog.className='mcq-modal student-recall-dialog';dialog.setAttribute('aria-label','同类再练');
         const q=current.question;
         dialog.innerHTML='<header><h2>同类再练 · Topic '+escapeHtml(q.topic)+'</h2><button type="button" data-close>关闭</button></header><p class="instructions">'+escapeHtml(q.prompt)+'</p>'+
@@ -56,10 +57,11 @@ export function mountRecall(host,api,ref){
           status.textContent=r.correct?(r.helped?'本次答对了':'本次独立答对'):'本次未答对';
           if(r.helped)status.textContent+=' · 已参考资料';
           label.textContent='查看再练结果';
+          if(!dialog.open && !dialog.isConnected)onFinished?.();
         };
         if(current.status==='submitted')done(current);
         form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');if(b.disabled)return;b.disabled=true;try{const r=await api(url+'/submit',{method:'POST',body:{...ref,choice:form.elements.choice.value,helped:form.helped.checked}});done(r.attempt);}catch(err){status.textContent=err.message;b.disabled=false;}};
-        dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.onclose=()=>{dialog.remove();label.focus({preventScroll:true});};dialog.showModal();
+        dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.onclose=()=>{dialog.remove();if(attempt?.status==='submitted')onFinished?.();if(label.isConnected)label.focus({preventScroll:true});};dialog.showModal();
       }catch(e){label.textContent='重试再练 · '+e.message;}finally{label.disabled=false;}
     };
   }
@@ -136,21 +138,57 @@ export async function teacherQuestionIssues(host,api,expanded,draft=''){
 }
 
 export function mountRecallAgenda(anchor,api){
-  const box=document.createElement('section');box.className='student-action-card';box.hidden=true;anchor.before(box);
-  let loaded,course;
-  function draw(items){
-    if(!box.isConnected)return;box.replaceChildren();
-    const visible=items.filter(i=>course==='all'||i.course===course);
-    box.hidden=!visible.length;if(!visible.length)return;
-    const details=document.createElement('details'),title=document.createElement('summary');title.textContent='预约再练 · '+visible.length+' 题';details.append(title);box.append(details);
-    for(const item of visible){const row=document.createElement('p'),b=document.createElement('button'),due=Date.parse(item.dueAt)<=Date.now();b.type='button';b.textContent=due?'打开再练':'取消预约';
-      row.append('Topic '+item.topic+' · '+new Date(item.dueAt).toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'})+'　',b);details.append(row);
-      b.onclick=async()=>{b.disabled=true;try{
-        if(due){row.querySelector('[data-agenda-attempt]')?.remove();const holder=document.createElement('span');holder.dataset.agendaAttempt='';row.append(holder);await mountRecall(holder,api,{course:item.course,assignmentId:item.assignmentId,questionId:item.questionId})();const start=holder.querySelector('button');if(start){b.remove();start.click();}else{holder.textContent=holder.dataset.reason||'当前没有可用的新题，请稍后再看。';b.disabled=false;}}
-        else{await api('self-practice/recall/cancel',{method:'POST',body:item});const left=items.filter(x=>x!==item);loaded=Promise.resolve(left);draw(left);}
-      }catch(e){b.disabled=false;b.title=e.message;}
-      };
-    }
+  const box=document.createElement('section'),details=document.createElement('details'),summary=document.createElement('summary');
+  box.className='student-action-card';box.hidden=true;box.append(details);details.append(summary);anchor.before(box);
+  const rows=new Map();
+  let items,loading,course;
+  const matches=item=>course==='all'||item.course===course;
+  function count(){
+    const n=items.filter(matches).length;
+    summary.textContent='预约再练 · '+n+' 题';box.hidden=!n;
   }
-  return value=>{if(course===value)return;course=value;loaded??=api('self-practice/recall/agenda').then(r=>r.items);loaded.then(draw).catch(()=>{loaded=null;course=null;});};
+  function remove(item,row){
+    if(!items.includes(item))return;
+    items=items.filter(other=>other!==item);
+    const visible=rows.get(item)||row;
+    const focused=visible.contains(document.activeElement)||(visible.isConnected&&document.activeElement===document.body);
+    visible.remove();rows.delete(item);count();
+    if(focused&&!box.hidden)summary.focus({preventScroll:true});
+  }
+  function add(item){
+    const row=document.createElement('p'),action=document.createElement('button'),message=document.createElement('span');
+    const due=Date.parse(item.dueAt)<=Date.now();
+    row.append('Topic '+item.topic+' · '+new Date(item.dueAt).toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'})+'　');
+    action.type='button';action.textContent=due?'打开再练':'取消预约';message.setAttribute('role','status');row.append(action,message);details.append(row);rows.set(item,row);
+    const cancel=async button=>{
+      button.disabled=true;
+      try{await api('self-practice/recall/cancel',{method:'POST',body:item});remove(item,row);}
+      catch(error){message.textContent=error.message;button.disabled=false;}
+    };
+    if(!due){action.onclick=()=>cancel(action);return;}
+    action.onclick=async()=>{
+      action.disabled=true;message.textContent='';
+      row.querySelector('[data-agenda-attempt]')?.remove();
+      const holder=document.createElement('span');holder.dataset.agendaAttempt='';row.append(holder);
+      await mountRecall(holder,api,{course:item.course,assignmentId:item.assignmentId,questionId:item.questionId},()=>remove(item,row))();
+      if(!row.isConnected)return;
+      const start=holder.querySelector('[data-open-recall]');
+      if(start){action.remove();start.click();return;}
+      const early=!!holder.querySelector('button');holder.replaceChildren();
+      message.textContent=early?'还没到预约时间。':holder.dataset.reason||'当前没有可用的新题。';
+      let undo=row.querySelector('[data-cancel]');
+      if(!undo){undo=document.createElement('button');undo.type='button';undo.dataset.cancel='';undo.textContent='取消预约';undo.onclick=()=>cancel(undo);row.append(undo);}
+      action.disabled=false;
+    };
+  }
+  function draw(){
+    if(!box.isConnected)return;
+    rows.clear();details.replaceChildren(summary);count();items.filter(matches).forEach(add);
+  }
+  return value=>{
+    if(course===value&&(items||loading))return;
+    course=value;
+    if(items){draw();return;}
+    if(!loading)loading=api('self-practice/recall/agenda').then(data=>{items=data.items;draw();}).catch(()=>{}).finally(()=>{loading=null;});
+  };
 }
