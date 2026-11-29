@@ -7,7 +7,7 @@ const short=q=>q.type==='short';
 
 // Resolve only student-visible material from the submitted version. Answer keys
 // and teacher scoring points never enter this manifest.
-async function paperFor(db,s,c) {
+export async function paperFor(db,s,c) {
   if(s.paperSnapshot)return s.paperSnapshot;
   if(!s.version)return {};
   const archived=await db.get(s.assignmentId+':v'+s.version,c);

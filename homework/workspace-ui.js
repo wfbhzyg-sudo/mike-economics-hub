@@ -536,6 +536,19 @@ export function createWorkspaceUI(ctx) {
         }),
     );
   }
+  function correctionSettings(form,a){
+    if(!a.published||((a.offline||a.format==='score')&&!a.offlineEdition))return;
+    const panel=document.createElement('details');panel.className='cd-settings';
+    panel.innerHTML='<summary>订正设置</summary><label><input type="checkbox" data-credit>通过后补回本题失分</label><label><input type="checkbox" data-transfer>作为订正后独立迁移练习</label><output aria-live="polite"></output>';
+    form.after(panel);
+    const [credit,transfer]=panel.querySelectorAll('input'),out=panel.querySelector('output');
+    credit.checked=a.correctionCredit===true;transfer.checked=a.performanceTransfer===true;
+    panel.onchange=async()=>{credit.disabled=transfer.disabled=true;out.textContent='保存中…';
+      try{await put('correction-reviews/'+encodeURIComponent(a.id)+'/settings',{enabled:credit.checked,transfer:transfer.checked});a.correctionCredit=credit.checked;a.performanceTransfer=transfer.checked;out.textContent='已保存';}
+      catch(e){credit.checked=a.correctionCredit===true;transfer.checked=a.performanceTransfer===true;out.textContent=e.message;}
+      finally{credit.disabled=transfer.disabled=false;}
+    };
+  }
   async function edit(id) {
     const stamp = state.routeVersion,
       { assignment: a } = await api("assignments/" + id);
@@ -579,11 +592,12 @@ export function createWorkspaceUI(ctx) {
     }
     if ((['mcq','mixed'].includes(a.format)||a.makeupMode) && a.published) {
       main.innerHTML=`<section class="paper edit-paper">${head('','编辑作业','',link('assignments','返回作业列表'))}<form id="edit-assignment" class="compact-editor"><section class="editor-basics"><div class="editor-title-date">${area('作业名称','title',a.title,'required maxlength="120" rows="1"')}${field('截止时间（可选）','dueAt',due,'datetime-local')}</div>${audiencePicker(state.classes,a,h)}<div class="editor-policy"><label class="check"><input name="allowLate" type="checkbox" ${a.allowLate?'checked':''}>允许补交</label><label class="check" ${a.makeupMode?'hidden':''}><input name="allowResubmit" type="checkbox" ${a.allowResubmit!==false?'checked':''}>允许重交</label><span>${a.makeupMode==='upload'?'支持照片、PDF 或文字补交':a.format==='mcq'?'选择题自动计分 · 批改完成后自动发布':'选择题交卷出分 · 简答题批改后出分'}</span></div></section><div class="work-section" data-tone="sage" ${a.makeupMode?'hidden':''}><div class="work-section-body"><p>本次已发布 ${(a.rubric||[]).length} 道题。这里修改布置安排，学生已交作答与历史成绩保留。</p>${link('mcq-analysis/'+id,'查看题目与更正选择题答案')}</div></div><div class="editor-footer"><p class="form-error" role="alert"></p><p id="edit-save-status" role="status"></p><button type="submit" class="primary">保存修改</button></div></form></section>`;
-      const form=$('#edit-assignment');const readAudience=bindAudiencePicker(form.querySelector('.audience-picker'),{classes:state.classes,value:a,escape:h,students:()=>api('students')});let revision=a.editRevision||0;
+      const form=$('#edit-assignment');correctionSettings(form,a);const readAudience=bindAudiencePicker(form.querySelector('.audience-picker'),{classes:state.classes,value:a,escape:h,students:()=>api('students')});let revision=a.editRevision||0;
       formHandler(form,async b=>{Object.assign(b,readAudience());b.allowLate=form.elements.allowLate.checked;b.allowResubmit=form.elements.allowResubmit.checked;b.editRevision=revision;b.gradingMode=a.makeupMode?a.gradingMode:'manual';if(b.dueAt)b.dueAt=new Date(b.dueAt).toISOString();const result=await put('assignments/'+id+'/metadata',b);revision=result.assignment.editRevision;$('#edit-save-status').textContent='布置安排已保存；题目和历史成绩保留。';toast('修改已保存');});return;
     }
     main.innerHTML = `<section class="paper edit-paper">${head('',a.published?'编辑作业':'题纸与信息','',link('assignments','返回作业列表'))}<nav class="editor-steps" aria-label="发布步骤"><span aria-current="step">1 题纸与信息</span><button type="button" class="text-button" id="step-answer">2 核对答案 →</button><span>3 确认发布</span></nav><form id="edit-assignment" class="compact-editor"><section class="editor-basics"><div class="editor-title-date">${area('作业名称','title',a.title,'required maxlength="120" rows="1"')}${field('截止时间（可选）','dueAt',due,'datetime-local')}</div>${audiencePicker(state.classes,a,h)}<div class="editor-policy"><label class="check"><input name="allowLate" type="checkbox" ${a.allowLate?'checked':''}>允许补交</label><label class="check"><input name="allowResubmit" type="checkbox" ${a.allowResubmit!==false?'checked':''}>允许重交</label><input type="hidden" name="gradingMode" value="manual"><span>批改完成后自动出分</span></div></section><div class="editor-content"><section class="work-section" data-tone="blue"><header class="work-section-heading"><h2>学生题纸</h2><span>学生可见</span></header><div class="work-section-body"><div id="edit-question-upload"></div></div></section><aside class="editor-notes work-section" data-tone="sage"><header class="work-section-heading"><h2>作答要求</h2></header><div class="work-section-body stack">${field('完成范围','readingScope',a.readingScope||'','text','maxlength="500" placeholder="例如：第 1–10 题"')}${area('提交要求','submissionGuide',a.submissionGuide||'','maxlength="1000" rows="3"')}<details ${a.instructions?'open':''}><summary>补充说明</summary>${area('题目补充说明','instructions',a.instructions||'','maxlength="20000" rows="4"')}</details>${a.published?field('题纸修改说明','paperChangeNote','','text','maxlength="500" placeholder="替换题纸时填写"'):''}<p class="answer-privacy">参考答案 · 仅教师可见<br><span>${a.answerFiles?.length||a.answerText?'已保存原始答案':'下一步上传参考答案'}</span></p></div></aside></div><div class="editor-footer"><p class="form-error" role="alert"></p><p class="hint" id="edit-save-status" role="status"></p><div class="actions"><button type="submit" class="secondary">保存修改</button><button type="submit" name="next" value="answer" class="primary">保存并设置答案</button></div></div></form></section>`;
     const form = $("#edit-assignment");
+    correctionSettings(form,a);
     const readAudience=bindAudiencePicker(form.querySelector(".audience-picker"),{classes:state.classes,value:a,escape:h,students:()=>api("students")});
     let sourceChanged = false,
       revision = a.editRevision || 0,

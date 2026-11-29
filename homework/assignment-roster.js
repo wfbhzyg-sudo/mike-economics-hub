@@ -26,6 +26,9 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
  const $=s=>main.querySelector(s),scrollRoot=main.closest('#teacher-content')||main;
  let closeReview;
  if(a.published&&(!offline||a.offlineEdition||a.supportsCorrectionReview)){
+   if(document.documentElement.dataset.teacherWorkspace==='true'){
+     const a=document.createElement('a');a.className='document-link';a.dataset.workCorrections='';a.textContent='本作业订正';$('.assignment-detail-tabs').after(a);
+   }else{
    const host=document.createElement('details');
    host.className='evidence-review';host.innerHTML='<summary>订正验收</summary><div></div>';
    $('#assignment-students').prepend(host);
@@ -33,6 +36,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
      closeReview?.();
      closeReview=host.open?mountReviewPanel(host.querySelector('div'),ctx,a,data.rows):null;
    });
+   }
  }
  const admin=$('[data-discussion-admin]');let notesDialog;
  if(admin)admin.onclick=()=>notesDialog=openDiscussion({api,user:state.user,assignmentId:id,version:a.version,classes:[...classes].sort((x,y)=>Number(y.id===classId)-Number(x.id===classId)),trigger:admin,teacher:true});
@@ -45,6 +49,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
  const label=r=>({queued:'排队中',grading:'批阅中',needs_review:r.scoreReady?'待复核':'分数待确认',published:'已出分',returned:'已退回补充'})[r.status]||'—';
  const matches=r=>filter==='all'||filter==='review'&&r.needsReview||filter==='published'&&r.grade||r.state===filter;
  function draw(){
+  const corrections=$('[data-work-corrections]');if(corrections)corrections.href='#corrections/work/'+encodeURIComponent(id)+(classId?'/'+encodeURIComponent(classKey(classId)):'');
   const scoped=classId?data.rows.filter(r=>r.classIds.some(id=>classKey(id)===classKey(classId))):data.rows;
   const submitted=scoped.filter(r=>r.state==='submitted').length,missing=scoped.filter(r=>r.state==='missing').length;
   const published=scoped.filter(r=>r.grade).length,review=scoped.filter(r=>r.needsReview).length;

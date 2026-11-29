@@ -228,11 +228,11 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
   const timer=setInterval(()=>void processQueue().catch(e=>console.error('Correction review queue',e.code||e.name)),3000);
   timer.unref();
 
-  async function teacherDecision(key,teacherId,body) {
+  async function teacherDecision(key,teacherId,body,allowMock,entryId) {
     return db.tx(async c=>{
       const prior=await db.get(key,c);
-      assert(prior?.teacherId===teacherId && prior.id.startsWith(KIND+':'),'找不到订正记录',404);
-      assert(prior.revision===body.revision,'验收已更新，请刷新后重试',409);
+      assert(prior?.id.startsWith(KIND+':') && (prior.teacherId===teacherId || prior.mock&&allowMock&&await allowMock(prior,c)),'找不到订正记录',404);
+      assert((!entryId||entryId===prior.correctionId)&&prior.revision===body.revision,'验收已更新，请刷新后重试',409);
       assert(['passed','revise'].includes(body.status)&&['passed','manual','revise'].includes(prior.status),'非法验收操作',409);
       const reason=boundedText(body.reason,300,'处理理由');
       assert(reason,'请填写处理理由');

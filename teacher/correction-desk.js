@@ -1,0 +1,117 @@
+import {createCorrectionMedia} from './correction-media.js';
+import {escapeHtml as h} from './graphs.js';
+const labels={manual:'待核对',passed:'已通过',revise:'需补充',queued:'验收中',recorded:'历史留存'};
+const when=t=>t?new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'时间未记录';
+const stateTag=s=>'<span class="cd-state" data-state="'+h(s)+'">'+h(labels[s]||'历史留存')+'</span>';
+const uid=r=>JSON.stringify([r.noteId,r.entryId]);
+const drafts=new Map();
+function optionLines(options){
+  const entries=Array.isArray(options)?options.map((v,i)=>[v?.label||String.fromCharCode(65+i),v]):Object.entries(options||{});
+  return entries.map(([k,v])=>[k,typeof v==='string'?v:v?.text||v?.label||'']).filter(([k,v])=>v&&v!==k).map(([k,v])=>'<li><b>'+h(k)+'</b> '+h(v)+'</li>').join('');
+}
+
+export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initialClass,toast}){
+  const shell=document.createElement('section');shell.className='cd';main.replaceChildren(shell);
+  const scoped=scopeKind==='work'||scopeKind==='student',store='teacher-corrections:'+state.user.id+':'+[scopeKind,scopeId,initialClass].join(':');
+  let memory={};try{memory=JSON.parse(sessionStorage.getItem(store)||'{}');}catch{}
+  let tab=memory.tab||(scoped?'all':'todo'),status=memory.status||'',term=memory.term||'',cls=initialClass||memory.cls||'';
+  let selected=memory.selected||'',offset=memory.offset||0,rows=[],page=null,detail=null,media=null,stopped=false,loading=false,busy=false,seq=0,readSeq=0,timer,refreshTimer,changeMore=false;
+  const persist=()=>{try{sessionStorage.setItem(store,JSON.stringify({tab,status,term,cls,selected,offset}));}catch{}};
+  const draftKey=r=>state.user.id+':'+uid(r);
+  shell.innerHTML='<div class="cd-bar"><div class="cd-tabs"><button data-tab="todo">待核对 <b></b></button><button data-tab="all">全部记录</button></div><button class="cd-filters-btn" aria-expanded="false">筛选</button><div class="cd-filters"><input type="search" placeholder="搜索学生或作业" aria-label="搜索学生或作业"><select data-class aria-label="筛选班级"></select><select data-status aria-label="筛选状态"><option value="">全部状态</option>'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></div></div><div class="cd-frame"><aside class="cd-queue"><header><strong></strong><span class="cd-total"></span><button data-hide>收起</button></header><div class="cd-rows"></div><footer><button data-prev>上一页</button><span></span><button data-next>下一页</button></footer></aside><section class="cd-current"><button data-list aria-expanded="false">记录列表</button><div class="cd-read" tabindex="-1"></div><div class="cd-foot"></div></section></div>';
+  const $=s=>shell.querySelector(s),all=s=>[...shell.querySelectorAll(s)],read=$('.cd-read'),foot=$('.cd-foot');
+  if(scoped){
+    const back=document.createElement('a');back.className='cd-back';
+    back.href=scopeKind==='work'?'#work/overview/'+encodeURIComponent(scopeId)+'/all/'+encodeURIComponent(initialClass||'all-classes'):'#student/'+encodeURIComponent(scopeId.replace(/^bookself:/,''));
+    back.textContent=scopeKind==='work'?'‹ 返回作业':'‹ 返回学生档案';$('.cd-bar').before(back);shell.classList.add('cd-scoped');
+  }
+  const clean=()=>{stopped=true;seq++;readSeq++;clearTimeout(timer);clearInterval(refreshTimer);media?.destroy();document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
+  state.viewCleanup=clean;
+  function filter(on){$('.cd-filters').classList.toggle('cd-open',on);$('.cd-filters-btn').setAttribute('aria-expanded',String(on));}
+  function queue(on){$('.cd-queue').classList.toggle('cd-open',on);$('[data-list]').setAttribute('aria-expanded',String(on));if(on)$('[aria-current=true]')?.focus({preventScroll:true});}
+  function outside(e){if(shell.isConnected&&!e.target.closest('.cd-filters,.cd-filters-btn'))filter(false);}
+  function escape(e){if(e.key==='Escape'&&!document.querySelector('dialog:modal')){if($('.cd-filters').classList.contains('cd-open')){filter(false);$('.cd-filters-btn').focus();}if($('.cd-queue').classList.contains('cd-open')){queue(false);$('[data-list]').focus();}}}
+  document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);
+  function chrome(){
+    all('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));
+    $('[data-status]').hidden=tab!=='all';$('[data-status]').value=status;$('input').value=term;
+    $('.cd-filters-btn').textContent=cls||term||tab==='all'&&status?'已筛选':'筛选';
+  }
+  function list(){
+    if(!page)return;
+    $('.cd-tabs b').textContent=page.pending;$('.cd-queue header strong').textContent=tab==='todo'?'等待最久优先':'最近提交优先';
+    $('.cd-total').textContent=page.total+' 条';$('[data-list]').textContent='记录列表（'+page.total+'）⌄';
+    $('.cd-rows').innerHTML=rows.map((r,i)=>'<button class="cd-row" data-i="'+i+'" aria-current="'+(selected===uid(r))+'"><span><strong>'+h(r.name)+'</strong>'+stateTag(r.status)+'</span><span><span>'+h(r.title)+'</span><small>'+(r.number||/^\d+$/.test(r.questionId)?'第 '+h(r.number||r.questionId)+' 题':'第 '+r.round+' 次订正')+'</small></span><span><small>'+h((r.classIds||[]).map(id=>page.classes.find(c=>c.id===id)?.name).filter(Boolean).join('、')||'历史班级')+'</small><time>'+when(r.at)+'</time></span></button>').join('');
+    $('.cd-queue footer').hidden=page.total<=page.limit;$('[data-prev]').disabled=offset===0;$('[data-next]').disabled=offset+page.limit>=page.total;
+    $('.cd-queue footer span').textContent=(1+Math.floor(offset/page.limit))+' / '+Math.max(1,Math.ceil(page.total/page.limit));
+  }
+  function message(host,txt,retry){host.replaceChildren();const line=document.createElement('p');line.textContent=txt;host.append(line);
+    if(retry){const b=document.createElement('button');b.className='tw-button';b.textContent='重试';b.onclick=retry;host.append(b);}}
+  function clearDetail(){readSeq++;detail=null;media?.destroy();media=null;foot.replaceChildren();read.replaceChildren();}
+  async function load(prefer=selected,background=false){
+    const ticket=++seq;loading=true;if(!background){clearDetail();message(read,'正在读取订正记录…');shell.setAttribute('aria-busy','true');}
+    const params=new URLSearchParams({class:cls,status:tab==='todo'?'manual':status||'all',q:term,offset});
+    if(scoped)params.set(scopeKind,scopeId);
+    try{
+      const data=await hw('correction-desk?'+params);if(stopped||ticket!==seq)return;
+      if(background&&(busy||shell.querySelector('textarea:focus')||detail&&drafts.has(draftKey(detail))))return;
+      if(!data.items.length&&offset>0){offset=Math.max(0,Math.floor((data.total-1)/data.limit)*data.limit);return load(prefer);}
+      page=data;rows=data.items;const old=selected;selected=rows.some(r=>uid(r)===prefer)?prefer:rows[0]?uid(rows[0]):'';
+      $('[data-class]').innerHTML='<option value="">全部班级</option>'+page.classes.map(c=>'<option value="'+h(c.id)+'">'+h(c.name)+'</option>').join('');$('[data-class]').value=cls;
+      list();chrome();persist();
+      if(!selected){clearDetail();message(read,term||cls||status?'没有符合筛选条件的记录。':tab==='todo'?'当前待核对的订正已处理完。':'还没有已提交的订正。');}
+      else if(!background||old!==selected||rows.find(r=>uid(r)===selected)?.status!==detail?.status)await pick(selected);
+    }catch(e){if(!stopped&&ticket===seq&&!background){clearDetail();rows=[];$('.cd-rows').replaceChildren();message(read,e.message,()=>load());}}
+    finally{if(ticket===seq){loading=false;shell.removeAttribute('aria-busy');}}
+  }
+  async function pick(id){
+    const row=rows.find(r=>uid(r)===id);if(!row||busy)return;selected=id;persist();list();clearDetail();const ticket=readSeq;
+    read.scrollTop=0;message(read,'正在读取题面和订正…');
+    try{const d=await hw('correction-desk/'+[row.noteId,row.entryId].map(encodeURIComponent).join('/'));if(stopped||ticket!==readSeq)return;detail=d;changeMore=false;render();}
+    catch(e){if(!stopped&&ticket===readSeq)message(read,e.message,()=>pick(id));}
+  }
+  function render(){
+    const d=detail,q=d.question,lines=optionLines(q?.options),first=d.first;
+    read.innerHTML='<header class="cd-identity"><small>'+h(d.classes.join('、')||'历史班级')+' · '+stateTag(d.status)+'</small><h2>'+h(d.name)+' <small>'+ (d.number?'第 '+d.number+' 题':'题号 '+h(d.questionId))+(d.kind?' · '+(d.kind==='choice'?'选择题':'简答题'):'')+'</small></h2><p>'+h(d.title)+(d.topic?' · Topic '+h(d.topic):'')+'</p></header><div class="cd-pair"><article class="cd-original"><h3>原题</h3><section><p class="cd-prompt">'+h(q?.text||(!q?'这次提交未留存可确认的原题版本。':!q.files.length?'未留存题干。':''))+'</p>'+(lines?'<ol>'+lines+'</ol>':'')+'<div data-paper></div></section></article><article class="cd-response"><h3>本次订正 <small>第 '+d.round+' 次 · '+when(d.at)+'</small></h3><section>'+(d.correction.choice?'<p class="cd-choice">'+(first.choice?'首次 '+h(first.choice)+' → ':'')+'<b>本次 '+h(d.correction.choice)+'</b></p>':'')+'<p class="cd-answer">'+h(d.correction.text||(!d.correction.choice&&!d.correction.files.length?'这次订正未留存原文。':''))+'</p><div data-files></div>'+(d.previous?'<details><summary>上次处理意见</summary><p>'+h(d.previous)+'</p></details>':'')+(d.feedback?'<p class="cd-feedback">'+h(d.feedback)+'</p>':'')+'</section></article></div><div class="cd-mobile-media"></div>';
+    if(first.text||first.files.length||first.choice&&!d.correction.choice){const box=document.createElement('details');box.className='cd-first';box.innerHTML='<summary>首次作答</summary><p>'+h(first.text||first.choice)+'</p><div></div>';read.append(box);box.ontoggle=()=>{if(box.open&&!box.dataset.ready){box.dataset.ready='1';media.attach(box.querySelector('div'),first.files,'首次附件');}};}
+    media?.destroy();media=createCorrectionMedia(shell,d);
+    const paper=$('[data-paper]'),files=$('[data-files]'),mobile=$('.cd-mobile-media');
+    function layoutMedia(){const narrow=matchMedia('(max-width:700px)').matches;if(narrow){mobile.append(paper,files);}else{$('.cd-original section').append(paper);$('.cd-response section').insertBefore(files,$('.cd-answer').nextSibling);}}
+    layoutMedia();media.attach(paper,q?.files||[],'原题附图');media.attach(files,d.correction.files,'订正原件');
+    read._layout=layoutMedia;actions();
+  }
+  const mq=matchMedia('(max-width:700px)');const resize=()=>{if(detail)read._layout?.();};mq.addEventListener('change',resize);
+  state.viewCleanup=()=>{mq.removeEventListener('change',resize);clean();};
+  function actions(){
+    const d=detail,regular=d.status==='manual',editing=!!d.decision&&(regular||changeMore);
+    const score=d.mock?'自主模考 · 仅记录订正':[(d.firstScore?'本题首次 '+d.firstScore.score+' / '+d.firstScore.max+' 分':''),d.status==='passed'&&d.credit?'订正补回 '+d.credit+' 分':d.creditEnabled&&Number.isFinite(d.potential)?'本题可补 '+d.potential+' 分':d.creditEnabled?'按作业规则补分':'仅记录订正'].filter(Boolean).join(' · ');
+    foot.innerHTML=(editing?'<form><label>处理意见<textarea required maxlength="300" rows="1" placeholder="写下本题的核对理由">'+h(drafts.get(draftKey(d))||'')+'</textarea></label><div class="cd-decisions">'+(d.status!=='revise'?'<button value="revise">'+(d.status==='passed'?'撤销通过':'退回补充')+'</button>':'')+(d.status!=='passed'?'<button class="cd-primary" value="passed">通过订正</button>':'')+'</div></form>':'')+'<div class="cd-score"><small>'+h(score)+'</small>'+(d.decision&&!regular?'<button data-change>'+(changeMore?'取消':'更改验收决定…')+'</button>':'')+'</div><p class="cd-error" role="alert"></p>';
+    const t=foot.querySelector('textarea');if(t){t.oninput=()=>{if(t.value)drafts.set(draftKey(d),t.value);else drafts.delete(draftKey(d));};}
+    const more=foot.querySelector('[data-change]');if(more)more.onclick=()=>{changeMore=!changeMore;actions();};
+    if(!editing)return;
+    foot.querySelector('form').onsubmit=async e=>{e.preventDefault();const decision=e.submitter?.value;if(busy||!decision)return;
+      const reason=t.value.trim();if(!reason){t.focus();$('.cd-error').textContent='请填写处理理由。';return;}
+      if(d.status==='passed'&&decision==='revise'&&!confirm('撤销本次通过并重新计算这道题的订正补分？'))return;
+      busy=true;shell.inert=true;
+      try{const p='correction-desk/'+[d.noteId,d.entryId].map(encodeURIComponent).join('/');
+        const {review}=await hw(p,{method:'PUT',body:{...d.decision,status:decision,reason}});
+        if(stopped)return;const done=review.status===decision; if(done)drafts.delete(draftKey(d));
+        toast(done?(decision==='passed'?'订正已通过':'已退回补充'):review.feedback||'请重新核对');
+        const next=tab==='todo'&&done?rows[rows.findIndex(r=>uid(r)===selected)+1]:null;
+        busy=false;await load(next?uid(next):selected);
+      }catch(err){if(!stopped){$('.cd-error').textContent=err.message;if(err.status===409){const btn=document.createElement('button');btn.textContent='刷新记录';btn.onclick=()=>load();$('.cd-error').append(' ',btn);}}}
+      finally{busy=false;shell.inert=false;}
+    };
+  }
+  $('.cd-rows').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;queue(false);void pick(uid(rows[Number(b.dataset.i)]));};
+  $('[data-list]').onclick=()=>queue(true);$('[data-hide]').onclick=()=>{queue(false);$('[data-list]').focus();};
+  $('.cd-filters-btn').onclick=()=>filter(!$('.cd-filters').classList.contains('cd-open'));
+  all('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;offset=0;status='';filter(false);chrome();void load('');});
+  $('[data-class]').onchange=e=>{cls=e.target.value;offset=0;filter(false);void load('');};
+  $('[data-status]').onchange=e=>{status=e.target.value;offset=0;filter(false);void load('');};
+  $('input').oninput=e=>{term=e.target.value;offset=0;clearTimeout(timer);timer=setTimeout(()=>void load(''),220);};
+  $('input').onkeydown=e=>{if(e.key==='Enter'){filter(false);clearTimeout(timer);void load('');}};
+  $('[data-prev]').onclick=()=>{offset=Math.max(0,offset-page.limit);void load('');};$('[data-next]').onclick=()=>{offset+=page.limit;void load('');};
+  chrome();await load();
+  if(!stopped)refreshTimer=setInterval(()=>{if(!document.hidden&&!busy&&!loading&&!shell.contains(document.activeElement)&&!document.querySelector('dialog:modal'))void load(selected,true);},45000);
+}

@@ -1,5 +1,8 @@
 // Newest first. Roles determine which illustrated improvements each reader sees.
 export const releases = [{
+  id:'2026-11-29-correction-desk',date:'2026-11-29',title:'教师工作台新增订正记录',
+  items:[{audience:'teacher',art:'roster',title:'直接核对学生订正',text:'从主菜单打开「订正记录」，同屏对照原题、改选、理由和附件。也可以从作业或学生档案进入，只看对应记录。'}]
+},{
   id:'2026-11-29-frq-feedback',date:'2026-11-29',title:'简答题逐点批注',
   items:[{audience:'teacher',art:'roster',title:'把评语留在具体位置',text:'在简答题批阅页点「批注」，在原题或学生作答上标记正确或有误，写好后发布本题评语。'},
     {audience:'student',art:'book',title:'点开老师的勾叉',text:'在作业回顾点「查看老师批注」。点卷面标记读评语，点右侧评语回到对应位置。手机点「评语」可展开或收起。'}]

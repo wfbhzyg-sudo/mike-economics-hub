@@ -1,3 +1,4 @@
+import {deskScope,correctionQueue,correctionDetail,canSeeMock,canReadDeskFile} from './correction-desk.mjs';
 import {frqAnnotations,publishedCounts} from './frq-annotations.mjs';
 import {submittedCorrections} from './correction-evidence.mjs';
 import {isSubject} from '../homework/subject-catalog.js';
@@ -279,8 +280,8 @@ export async function createHomework({externalAuth} = {}) {
     if(user.role==='student' && file.purpose==='question' && file.mime==='application/pdf'){
       const allowed=await db.query(`SELECT 1 FROM ${db.table} WHERE kind='assignment'
         AND data->>'published'='true' AND data->>'deletedAt' IS NULL
-        AND (data->'classIds') ?| $1::text[]
-        AND coalesce(data#>'{publishedPaper,questionFiles}',data->'questionFiles') ? $2 LIMIT 1`,[user.classIds||[],file.id]);
+        AND ${audienceSql('$1','$3')}
+        AND coalesce(data#>'{publishedPaper,questionFiles}',data->'questionFiles') ? $2 LIMIT 1`,[(user.classIds||[]).map(classKey),file.id,user.id]);
       if(allowed.rowCount)return true;
     }
     // Source slices are shared by a few class assignments. Check those rows before scanning the library.
@@ -767,6 +768,18 @@ export async function createHomework({externalAuth} = {}) {
         if(method==='GET'){const binding=await db.get(key)||{defaults:[],questions:[],revision:0};return (json(res,{catalog:BOOKSELF_CHAPTERS,revision:binding.revision,defaults:binding.defaults,questions:(a.rubric||[]).map(q=>{const saved=binding.questions.find(r=>r.id===q.id&&r.fingerprint===questionFingerprint(q));return {id:q.id,prompt:q.prompt||'',knowledge:q.knowledge||'',fingerprint:questionFingerprint(q),chapters:saved?.chapters??null,...reviewLinksFor(q,a,binding)};})}),true);}
         assert(method==='PUT','不支持的操作',405);const b=await body(req);const saved=await db.tx(async c=>{const currentAssignment=await requireAssignment(route[1],user,c),current=await db.get(key,c),value={id:key,assignmentId:a.id,...validateReviewBinding(b,currentAssignment,current),updatedAt:now(),updatedBy:user.id};await db.put('review-links',value,c);await db.audit(user.id,'review_links_update',a.id,c);return value;});return (json(res,{revision:saved.revision}),true);
       }
+      if(route[0]==='correction-desk'){
+        teacher();
+        const scope=await deskScope(availableClasses,availableStudents);
+        if(method==='GET'&&!route[1])return(json(res,await correctionQueue(db,user,scope,url.searchParams)),true);
+        assert(route.length===3&&['GET','PUT'].includes(method),'未知的订正操作',404);
+        const detail=await correctionDetail(db,user,scope,route[1],route[2]);
+        if(method==='GET')return(json(res,detail),true);
+        const b=await body(req);
+        assert(detail.decision&&detail.decision.id===b.id,'这条记录已归档，请刷新后核对',409);
+        const saved=await correctionReview.teacherDecision(b.id,user.id,b,async(r,c)=>canSeeMock(await db.get(r.assignmentId,c),r.studentId,scope),route[2]);
+        return(json(res,{review:saved}),true);
+      }
       if(route[0]==='correction-reviews'){
         teacher();
         if(method==='GET'&&route[1]){
@@ -1147,7 +1160,7 @@ export async function createHomework({externalAuth} = {}) {
         if (["GET", "HEAD"].includes(method) && route[1]) {
           const f = await db.get(route[1]);
           assert(
-            f?.mime && (await authorizeFile(f,user,availableClasses) || (url.searchParams.has('recall') && await selfPractice.canReadRecall(f,user,url.searchParams.get('recall'))) || (url.searchParams.has('mock') && await studyWorkflow.canReadMockImage(extensionContext,url.searchParams.get('mock'),f)) || (url.searchParams.has('issue') && await studyWorkflow.canReadIssueFile(extensionContext,url.searchParams.get('issue'),f)) || (url.searchParams.has('bookmark') && await studyWorkflow.canReadBookmarkFile(extensionContext,url.searchParams.get('bookmark'),f))),
+            f?.mime && (url.searchParams.has('deskNote') ? await canReadDeskFile(db,user,url.searchParams.get('deskNote'),url.searchParams.get('deskEntry'),f,()=>deskScope(availableClasses,availableStudents)) : await authorizeFile(f,user,availableClasses) || (url.searchParams.has('recall') && await selfPractice.canReadRecall(f,user,url.searchParams.get('recall'))) || (url.searchParams.has('mock') && await studyWorkflow.canReadMockImage(extensionContext,url.searchParams.get('mock'),f)) || (url.searchParams.has('issue') && await studyWorkflow.canReadIssueFile(extensionContext,url.searchParams.get('issue'),f)) || (url.searchParams.has('bookmark') && await studyWorkflow.canReadBookmarkFile(extensionContext,url.searchParams.get('bookmark'),f))),
             "附件不存在或无权查看",
             404,
           );
