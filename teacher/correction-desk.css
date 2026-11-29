@@ -70,3 +70,9 @@ body[data-section="corrections"] #page-description:empty{display:none}
  .cd [data-list],.cd [data-hide]{display:block}
  .cd [data-list]{align-self:flex-start;margin:8px 14px 0}
 }
+.cd-question-tools{display:flex;gap:6px;justify-content:flex-end}.cd-question-tools button,.cd-read>.tw-button{padding:6px 10px;border:1px solid #cdd9d9;border-radius:6px;color:#15384a;background:#fff}.cd-question-tools button[aria-pressed=true]{background:#e6eeee}
+@media(min-width:701px) and (max-width:1000px) and (orientation:portrait){
+ .tw-shell:has(.cd){grid-template-columns:64px minmax(0,1fr)}
+ .tw-shell:has(.cd) .tw-sidebar{width:64px;min-width:0}
+ .tw-shell:has(.cd) .tw-sidebar nav a{flex-direction:column;gap:2px;padding:5px 1px;text-align:center;font-size:11px;line-height:1.3}
+}

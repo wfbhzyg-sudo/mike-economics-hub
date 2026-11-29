@@ -1,3 +1,4 @@
+import {paperCheckButton} from './paper-check.js';
 import {flaggedBookmarks} from './student-actions.js';
 import {mountQuestionSlices,questionSlices,bindSliceRetries} from './question-slices.js';
 import {audiencePicker,bindAudiencePicker,audienceLabel} from './audience-picker.js';
@@ -237,6 +238,7 @@ function installNavigation() {
       ];
   dock.hidden = false;
   dock.innerHTML = items.map((item,i)=>`<a href="#${item.route}" class="work-nav-item" aria-current="${i===0?'page':'false'}"><span>${icon(item.icon)}</span>${item.label}</a>`).join('');
+  if(!teacher){const partner=document.createElement('button');partner.type='button';partner.className='work-nav-item student-mike-slot';partner.dataset.openStudentMike='';partner.setAttribute('aria-label','打开 Mike 经济学伙伴');partner.innerHTML='<img width="20" height="20" alt="" src="/assets/mike-pixel.png"><span>Mike</span>';dock.append(partner);}
   const assignmentsLink = dock.querySelector('a[href="#assignments"]');
   if (!teacher && assignmentsLink) {
     assignmentsLink.addEventListener("click", event => {
@@ -561,6 +563,7 @@ async function answerPage(id) {
       const trigger=document.activeElement,d=document.createElement('dialog');d.className='work-dialog publish-check';d.setAttribute('aria-labelledby','publish-check-title');let accepted=false;
       d.innerHTML=`<h2 id="publish-check-title">${h(a.title)}</h2><nav class="editor-steps" aria-label="发布步骤"><button type="button" data-paper-step>1 题纸与信息</button><span>2 核对答案</span><span aria-current="step">3 确认发布</span></nav><dl><div><dt>布置给</dt><dd>${h(audienceLabel(state.classes,a))}</dd></div><div><dt>截止</dt><dd>${a.dueAt?date(a.dueAt):'不限时间'}</dd></div><div><dt>题目</dt><dd>${questions.length} 题 · ${questions.reduce((n,q)=>n+Number(q.maxPoints||0),0)} 分</dd></div><div><dt>学生题纸</dt><dd>${qu.ids().length?qu.ids().length+' 份附件':'文字题面 · 无附件'}</dd></div><div><dt>成绩</dt><dd>${['mcq','mixed'].includes(a.format)&&questions.every(q=>q.type==='choice')?'按答案计分':'后台批改，待核对题可由教师评分'}</dd></div></dl><div class="actions"><button type="button" class="secondary" data-return>返回核对答案</button><button type="button" class="primary" data-confirm>确认并发布作业</button></div>`;
       main.append(d);
+      paperCheckButton(d.querySelector('[data-return]'),async()=>({questions,audience:a,classes:state.classes,students:(await api('students')).students,title:a.title,files:qu.ids(),meta:file=>api('files/'+encodeURIComponent(file)+'?meta=1')}));
       d.querySelector('[data-paper-step]').onclick=()=>{d.close();go('edit/'+id);};
       d.querySelector('[data-return]').onclick=()=>d.close();d.querySelector('[data-confirm]').onclick=()=>{accepted=true;d.close()};d.onclose=()=>{d.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});resolve(accepted)};d.showModal();
     });

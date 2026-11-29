@@ -42,7 +42,7 @@ export async function correctionQueue(db,user,scope,params){
     classes AS (SELECT * FROM jsonb_to_recordset($3::jsonb) AS c(id text,name text,course text)),
     records AS (
       SELECT n.id AS "noteId", COALESCE(NULLIF(e.v->>'id',''),'legacy-'||e.ord) AS "entryId",
-        n.data->>'studentId' AS "studentId", a.id AS "workId", n.data->>'questionId' AS "questionId",
+        n.data->>'studentId' AS "studentId", a.id AS "workId", n.data->>'questionId' AS "questionId", s.data->>'version' AS "paperVersion",
         COALESCE(m.name,s.data->>'studentName',u.data->>'name','历史学生') AS name,
         COALESCE(a.data->>'title','自主模考') AS title,a.kind='self-practice-attempt' AS mock,
         CASE WHEN r.data->>'status'='manual' AND a.kind='assignment' AND (s.id IS NULL OR s.data->>'status'<>'published' OR EXISTS (
@@ -67,6 +67,7 @@ export async function correctionQueue(db,user,scope,params){
         AND ((a.kind='assignment' AND a.data->>'teacherId'=$1 AND a.data->>'published'='true' AND a.data->>'deletedAt' IS NULL) OR
           (a.kind='self-practice-attempt' AND a.data->>'studentId'=m.id AND a.data->>'status'='submitted' AND cardinality(sc.ids)>0))
         AND ($4='' OR $4=ANY(sc.ids)) AND ($5='' OR m.id=$5 OR n.data->>'studentId'=$5) AND ($6='' OR a.id=$6)
+        AND ($11='' OR (a.kind='assignment' AND n.data->>'questionId'=$11 AND s.data->>'version'=$12 AND a.id=$6))
     ), scoped AS (SELECT *, CASE raw WHEN 'running' THEN 'queued' ELSE raw END AS status FROM records
       WHERE $7='' OR strpos(lower(name||' '||title||' '||"questionId"),lower($7))>0),
     chosen AS (SELECT * FROM scoped WHERE $8='all' OR status=$8),
@@ -77,7 +78,7 @@ export async function correctionQueue(db,user,scope,params){
       LEFT JOIN ${db.table} source ON source.id=CASE WHEN p.mock THEN p."workId" ELSE p.snapshot END
       LEFT JOIN LATERAL (SELECT ord::int num FROM jsonb_array_elements(CASE WHEN p.mock THEN source.data->'questions' ELSE source.data->'rubricSnapshot' END)
         WITH ORDINALITY q(v,ord) WHERE q.v->>'id'=p."questionId" LIMIT 1) numbers ON true),'[]') items`,
-    [user.id,JSON.stringify(scope.students),JSON.stringify(scope.classes),classId,params.get('student')||'',params.get('work')||'',(params.get('q')||'').trim().slice(0,120),status,limit,offset]);
+    [user.id,JSON.stringify(scope.students),JSON.stringify(scope.classes),classId,params.get('student')||'',params.get('work')||'',(params.get('q')||'').trim().slice(0,120),status,limit,offset,params.get('question')||'',params.get('version')||'']);
   return {...rows[0],classes:scope.classes,limit};
 }
 

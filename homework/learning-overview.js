@@ -70,6 +70,26 @@ export function mountLearningOverview(ctx, initialData) {
   let diagQuestion = typeof memory.get('diagQuestion', '') === 'string' ? memory.get('diagQuestion', '') : '';
   let diagOrder=memory.get('diagOrder','number');
   const originalReaders=new Map();
+  const lectureIds=new Set(memory.get('lectureQuestions',[]));
+  const lectureKey=(a,q)=>JSON.stringify([filter.classId,a.id,a.version||1,q.id]);
+  let lectureDialog;
+  function lectureItems(){
+    return (context?.diagnoses||[]).flatMap(d=>d.questions.filter(q=>lectureIds.has(lectureKey(d.assignment,q))).map(q=>({a:d.assignment,q,number:/^\d+$/.test(q.id)?q.id:d.questions.indexOf(q)+1})));
+  }
+  function openLecture(trigger){
+    const items=lectureItems();if(!items.length)return;
+    const dlg=document.createElement('dialog');dlg.className='lo-lecture';dlg.setAttribute('aria-label','课堂讲评');lectureDialog=dlg;document.body.append(dlg);
+    let index=0;
+    function release(){for(const [el,r] of originalReaders)if(dlg.contains(el)){r.destroy();originalReaders.delete(el);}}
+    function paint(){
+      release();const {a,q,number}=items[index],distribution=q.distribution||[],sample=distribution.reduce((n,row)=>n+row.count,0);
+      dlg.innerHTML='<header><strong>课堂讲评</strong><button data-end>结束</button></header><main><h2>'+h(a.title)+' · 第 '+number+' 题</h2>'+originalQuestion(a,q,false)+'</main><footer><button data-prev>上一题</button><span>'+(index+1)+' / '+items.length+'</span><button data-next>下一题</button></footer>';
+      if(q.type==='choice'){const panel=document.createElement('details');const safe=sample>=10&&distribution.every(o=>!o.count||o.count>=5);
+        panel.innerHTML='<summary>查看匿名选项分布</summary>'+(safe?distribution.map(o=>'<p>'+h(o.label)+'　'+Math.round(o.count*100/sample)+'%</p>').join(''):'<p>当前样本不足以匿名展示分布。</p>');dlg.querySelector('main').append(panel);}
+      dlg.querySelector('[data-end]').onclick=()=>dlg.close();const prev=dlg.querySelector('[data-prev]'),next=dlg.querySelector('[data-next]');prev.disabled=index===0;next.disabled=index===items.length-1;prev.onclick=()=>{index--;paint()};next.onclick=()=>{index++;paint()};mountOriginals(dlg);
+    }
+    dlg.onclose=()=>{release();lectureDialog=null;dlg.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});};dlg.showModal();paint();
+  }
   let lastAiScope=null,aiGeneration=0;
   let diagnosisReturn = null;
   let diagOpen = memory.get('diagOpen', false) === true;
@@ -123,8 +143,8 @@ export function mountLearningOverview(ctx, initialData) {
     <div class="lo-panel" id="lo-panel-matrix" role="tabpanel" aria-labelledby="lo-tab-matrix" ${tab === 'matrix' ? '' : 'hidden'}>
       <header class="lo-panel-bar"><strong>班级成绩</strong><button type="button" class="lo-btn" data-class-entry>按班录入线下成绩</button>
       <div class="lo-switch" role="group" aria-label="手机查看方式">
-        <button type="button" data-mview="list" aria-pressed="${mobileView === 'list'}">学生列表</button>
-        <button type="button" data-mview="grid" aria-pressed="${mobileView === 'grid'}">成绩矩阵</button>
+        <button type="button" data-mview="list" aria-pressed="${mobileView === 'list'}" aria-label="学生列表">名单</button>
+        <button type="button" data-mview="grid" aria-pressed="${mobileView === 'grid'}" aria-label="成绩矩阵">矩阵</button>
       </div>
       </header>
       <div class="lo-matrix-scroll" id="lo-matrix-scroll" tabindex="0" role="region" aria-label="班级成绩矩阵，可横向滚动">
@@ -616,7 +636,7 @@ export function mountLearningOverview(ctx, initialData) {
     const unit = assignment.libraryUnit ? `${assignment.libraryUnit} · ` : '';
     return `<div class="lo-diag-body">
       <button type="button" class="lo-back lo-mobile-only" data-diag-back>← 返回作业列表</button>
-      <header class="lo-diag-head"><div><h2>${h(assignment.title || assignmentLabel(assignment))}</h2><p>${h(unit)}${h(TYPES[assignment.format] || '作业')}${assignment.dueAt ? ` · 截止 ${h(longDate(assignment.dueAt))}` : ''}</p></div><div class="lo-diag-actions">${ai?`<button type="button" class="lo-btn lo-primary" data-ai-assignment="${h(assignment.id)}" ${diagnosis.published?'':'disabled title="有已公布成绩后可查看"'}>分析这份作业</button>`:''}${link(`work/overview/${assignment.id}`, '查看作业')}</div></header>
+      <header class="lo-diag-head"><div><h2>${h(assignment.title || assignmentLabel(assignment))}</h2><p>${h(unit)}${h(TYPES[assignment.format] || '作业')}${assignment.dueAt ? ` · 截止 ${h(longDate(assignment.dueAt))}` : ''}</p></div><div class="lo-diag-actions">${lectureItems().length?'<button type="button" class="lo-btn" data-lecture>课堂讲评（'+lectureItems().length+'）</button>':''}${ai?`<button type="button" class="lo-btn lo-primary" data-ai-assignment="${h(assignment.id)}" ${diagnosis.published?'':'disabled title="有已公布成绩后可查看"'}>分析这份作业</button>`:''}${link(`work/overview/${assignment.id}`, '查看作业')}</div></header>
       <div class="lo-diag-metrics">
         <div><span>已发布</span><strong>${diagnosis.published}<small> 份</small></strong></div>
         <div><span>平均</span><strong>${accuracyBadge(diagnosis.average)}</strong></div>
@@ -638,7 +658,7 @@ export function mountLearningOverview(ctx, initialData) {
     </div>`;
   }
 
-  function originalQuestion(assignment,question) {
+  function originalQuestion(assignment,question,showKey=true) {
     const url=id=>'/api/homework/files/'+encodeURIComponent(id);
     const images=question.questionImages||[], loc=question.paperLocation;
     const options=(question.options||[]).filter(o=>o.text?.trim());
@@ -648,7 +668,7 @@ export function mountLearningOverview(ctx, initialData) {
     return `<section class="lo-original" aria-label="完整原题">${question.prompt?`<p class="lo-prompt">${h(question.prompt)}</p>`:''}${paper}
       ${options.length?`<ul class="lo-original-options">${options.map(o=>`<li><b>${h(o.label)}.</b> ${h(o.text)}</li>`).join('')}</ul>`:''}
       ${!paper&&!question.prompt&&!options.length?'<p>这道题尚未关联原题。</p>':''}
-      <p class="lo-note">${h(question.maxPoints)} 分${question.correctOptions?.length?' · 参考答案 '+h(question.correctOptions.join('、')):''}${question.sourcePages?' · '+h(question.sourcePages):''}</p></section>`;
+      <p class="lo-note">${h(question.maxPoints)} 分${showKey&&question.correctOptions?.length?' · 参考答案 '+h(question.correctOptions.join('、')):''}${question.sourcePages?' · '+h(question.sourcePages):''}</p></section>`;
   }
 
   function mountOriginals(host) {
@@ -690,6 +710,7 @@ export function mountLearningOverview(ctx, initialData) {
       <div class="lo-detail-score"><strong>${accuracyBadge(rate)}</strong><span class="lo-chip">${choice ? '首次正确率' : '首次得分率'}</span><span class="lo-chip">${question.graded} 份</span></div>
       ${question.corrected||question.recoveredPoints?`<p>订正后达标率 ${accuracyBadge(question.afterRate)} · 补回 ${question.recoveredPoints} 分</p>`:''}
       ${question.correctedStudents?.length ? '<p class="lo-pass-names"><strong>订正通过</strong> '+question.correctedStudents.map(id=>h(context.rows.find(r=>r.student.id===id)?.student.name||'学生')).join('、')+'</p>' : ''}
+      <button type="button" class="lo-btn" data-lecture-pick aria-pressed="${lectureIds.has(lectureKey(diagnosis.assignment,question))}">${lectureIds.has(lectureKey(diagnosis.assignment,question))?'从讲评单移除':'加入课堂讲评'}</button>
       ${originalQuestion(diagnosis.assignment,question)}
       <div class="lo-qstats">
         <div><span>${choice ? '班级正确率' : '平均得分'}</span><strong>${choice ? accuracyBadge(question.rate) : `${question.average}/${question.maxPoints}`}</strong><small>${question.correct}/${question.graded} 份${choice ? '完全正确' : '达到满分'}</small></div>
@@ -1273,6 +1294,12 @@ function renderDetail() {
 
   root.addEventListener('click', event => {
     const target = event.target;
+    const lecture=target.closest('[data-lecture]');if(lecture){openLecture(lecture);return;}
+    if(target.closest('[data-lecture-pick]')){
+      const d=context.diagnoses.find(d=>d.assignment.id===diagId),q=d?.questions.find(q=>q.id===diagQuestion);if(!q)return;
+      const key=lectureKey(d.assignment,q);if(lectureIds.has(key))lectureIds.delete(key);else lectureIds.add(key);
+      memory.set({lectureQuestions:[...lectureIds]});renderDiagnosis(context.diagnoses);renderDetail();(sheet.open?sheet:root).querySelector('[data-lecture-pick]')?.focus({preventScroll:true});return;
+    }
     if (target.closest('[data-class-entry]')) { openClassEntry(); return; }
     if (target.closest('[data-edit-score]')) { const found=findSelection(); if(found) offlineEditor(found.cell); return; }
     const cell = target.closest('[data-cell]');
@@ -1525,7 +1552,7 @@ function renderDetail() {
   return {
     destroy() {
       if (destroyed) return;
-      destroyed = true;releaseMenu();hideTip();disposeOriginals();
+      destroyed = true;lectureDialog?.close();releaseMenu();hideTip();disposeOriginals();
       wide.removeEventListener('change', onMedia);
       clearTimeout(filter.timer);
       if (scrollFrame) cancelAnimationFrame(scrollFrame);

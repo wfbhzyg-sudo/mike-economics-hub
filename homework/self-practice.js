@@ -108,7 +108,7 @@ export function createSelfPracticeUI(ctx) {
   </header>
   <div class="sp-create-grid">
     <section class="sp-card sp-picker" aria-labelledby="sp-pick-title">
-      <div class="sp-card-head"><h2 id="sp-pick-title">选择章节</h2><span class="sp-muted" data-available>已选 ${settings.topics.length} 章 · 可练 ${available} 题</span></div>
+      <div class="sp-card-head"><h2 id="sp-pick-title">选择章节</h2><span class="sp-muted" data-available>${settings.topics.length?`可练 ${available} 题`:"请选择章节"}</span></div>
       <div class="sp-difficulty"><label for="sp-difficulty">全站首答正确率</label><select id="sp-difficulty">${accuracyOptions()}</select><small data-rate-hint></small></div>
       <div class="sp-units" data-units>${units.length ? units.map((unit) => unitMarkup(unit, settings)).join('') : '<p class="sp-empty">老师尚未向你所在班级开放可自主练习的章节。</p>'}</div>
     </section>
@@ -205,7 +205,7 @@ export function createSelfPracticeUI(ctx) {
       if(!draft)saveCreate(settings);
       const values=draft||settings;
       const availableCount = availableQuestionCount(catalog, settings.topics);
-      page.querySelector('[data-available]').textContent = `已选 ${settings.topics.length} 章 · 可练 ${availableCount} 题`;
+      page.querySelector('[data-available]').textContent = settings.topics.length ? `可练 ${availableCount} 题`+(availableCount<settings.count?` · 还差 ${settings.count-availableCount} 题`:"") : "请选择章节";
       for (const button of countHost.querySelectorAll('[data-count]')) {
         const value = Number(button.dataset.count);
         button.setAttribute('aria-pressed', String(values.count === value));
@@ -221,8 +221,8 @@ export function createSelfPracticeUI(ctx) {
       minutesInput.setAttribute('aria-invalid', String(values.timer==='countdown'&&!validMinutes));
       configuration.querySelector('[data-minutes-warn]').textContent=values.timer==='countdown'&&!validMinutes?'倒计时需为 1–240 之间的整数分钟':'';
       if(applyButton)applyButton.disabled=values.timer==='countdown'&&!validMinutes;
-      quickSummary.textContent=(settings.topics.length?`已选 ${settings.topics.length} 章`:'先选择章节')+` · ${settings.count} 题`;
-      quickTimer.textContent=availableCount<settings.count&&settings.topics.length?`仅可练 ${availableCount} 题 · 调整设置`:settings.timer==='countdown'?`倒计时 ${settings.minutes} 分钟 · 调整`:'正计时 · 调整';
+      quickSummary.textContent=`${settings.count} 题`;
+      quickTimer.textContent=settings.timer==='countdown'?`倒计时 ${settings.minutes} 分钟 ▾`:'正计时 ▾';
       rateHint.textContent=loadingRate?'正在核对可练题数…':settings.maxAccuracy?'每题至少 5 人首答；题量不足时可放宽门槛。':'';
       start.disabled = loadingRate || creating || !settings.topics.length || settings.count > availableCount || (settings.timer==='countdown'&&!validMinutes);
       if (!units.length) start.disabled = true;

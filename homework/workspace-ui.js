@@ -1,3 +1,4 @@
+import {paperCheckButton} from './paper-check.js';
 import {isSubject,subjectInfo} from './subject-catalog.js';
 import {audiencePicker,bindAudiencePicker,audienceLabel} from './audience-picker.js';
 import {bindDisclosureMenus} from './disclosure-menu.js';
@@ -21,6 +22,7 @@ function publicationLabel(a, student = false) {
   return `<time datetime="${new Date(time).toISOString()}">${label} ${display.format(time)}</time>`;
 }
 
+import {mountRecallAgenda} from './student-actions.js';
 export function createWorkspaceUI(ctx) {
   const {
     state,
@@ -279,6 +281,7 @@ export function createWorkspaceUI(ctx) {
       <div class="student-sort-panel"><div class="student-search-row">${searchField}<button type="button" data-clear-search hidden>清除</button></div>
       <div class="student-sort-choices" role="group" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<button type="button" data-student-order="${value}">${label}</button>`).join('')}</div></div></details></div>`;
     main.innerHTML = `<section class="paper workspace-home"${t?"":' data-student-assignments'}>${head("", t ? "作业管理" : "我的学习", t ? "" : state.classes.map((c) => c.name).join(" · "), t ? link("new", "新建作业", "primary") + `<details class="work-tools"><summary aria-label="更多作业操作" title="更多作业操作">⋯</summary><div class="work-tools-menu"><a href="/teacher/#bank" data-bank-start>从题库出题</a>${link("trash","回收站")}</div></details>` : "")}${t ? "" : courseTabs(subjects,subject,{all:true})+`<div data-course-summary></div>`}${toolbar}<p class="sr-only" id="assignment-count" role="status"></p><div id="task-workspace"></div>${t?'':'<div data-course-insights></div>'}</section>`;
+    const agenda=t?null:mountRecallAgenda(main.querySelector('#task-workspace'),api);
     const sortPicker = $('#assignment-publish-order');
     if (sortPicker) {
       sortPicker.value = publishOrder;
@@ -286,6 +289,7 @@ export function createWorkspaceUI(ctx) {
     }
     const releaseTools=bindDisclosureMenus(main,t?'.work-tools,.teacher-filter-menu':'.task-more-filters,.student-find');
     const findMenu=$('.student-find');
+    if(findMenu)main.querySelector('.paper-head').append(findMenu);
     for(const button of main.querySelectorAll('[data-student-order]')){
       button.onclick=()=>{
         publishOrder=button.dataset.studentOrder;
@@ -304,7 +308,7 @@ export function createWorkspaceUI(ctx) {
         picker.closest('label').hidden=Boolean(fixed);
         picker.disabled=Boolean(fixed);
       }
-      if(!t){const scoped=state.assignments.filter(a=>subject==='all'||assignmentCourse(a,state.classes)===subject);$('[data-course-summary]').innerHTML=studentSummaryMarkup(scoped);const insights=(state.learning?.insights||[]).filter(r=>subject==='all'||namedCourse(state.classes.find(c=>classKey(c.id)===classKey(r.scope?.classId))?.name)===subject);$('[data-course-insights]').innerHTML=insightsMarkup({...state,learning:{...state.learning,insights}},h);}
+      if(!t){agenda(subject);const scoped=state.assignments.filter(a=>subject==='all'||assignmentCourse(a,state.classes)===subject);$('[data-course-summary]').innerHTML=studentSummaryMarkup(scoped);const insights=(state.learning?.insights||[]).filter(r=>subject==='all'||namedCourse(state.classes.find(c=>classKey(c.id)===classKey(r.scope?.classId))?.name)===subject);$('[data-course-insights]').innerHTML=insightsMarkup({...state,learning:{...state.learning,insights}},h);}
 
       state.assignmentSearch = $("#assignment-search").value;
       if(more){
@@ -576,6 +580,7 @@ export function createWorkspaceUI(ctx) {
         preview.lastElementChild.innerHTML=a.rubric.map(q=>`<section><h3>第 ${h(q.id)} 题</h3>${q.questionImages.map(id=>`<img src="/api/homework/files/${encodeURIComponent(id)}" alt="第 ${h(q.id)} 题题面" loading="lazy">`).join('')}</section>`).join('');
       }});
       const readAudience=bindAudiencePicker(form.querySelector('.audience-picker'),{classes:state.classes,value:a,escape:h,students:()=>api('students')});
+      paperCheckButton(form.querySelector('[name=save]'),async()=>({questions:a.rubric,audience:readAudience(),classes:state.classes,students:(await api('students')).students,title:form.elements.title.value,files:a.questionFiles||[],meta:id=>api('files/'+encodeURIComponent(id)+'?meta=1')}));
       let revision=a.editRevision||0;
       form.onsubmit=async e=>{
         e.preventDefault();

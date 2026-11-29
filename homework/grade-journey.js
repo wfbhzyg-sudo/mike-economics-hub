@@ -24,14 +24,16 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
  const detachReportTopics=bindReportTopics(main,{onLeave:rememberReportLink});
  if(!teacher){
    const card=document.createElement('section');card.className='rr-student';card.setAttribute('aria-label','个人学习概况');
-   main.querySelector('.course-scope').after(card);
+   const report=document.createElement('details');report.className='gj-chapter-disclosure';
+   const summary=document.createElement('summary');summary.textContent='章节表现与复习建议';
+   report.append(summary,card);main.querySelector('[data-performance]').before(report);report.ontoggle=()=>{if(report.open)refreshReport();};
  }
  function refreshReport(){
-   if(teacher)return;
+   if(teacher||!main.querySelector('.gj-chapter-disclosure')?.open)return;
    const query=new URLSearchParams({course:subject,q:filter.query,...timeRange(filter.period,filter.from,filter.to)});
    const key=query.toString();if(key===reportKey)return;
    reportKey=key;reportRequest?.abort();reportRequest=new AbortController();
-   const card=main.querySelector('.rr-student');card.textContent='正在读取章节表现…';
+   const card=main.querySelector('.rr-student');card.hidden=false;card.textContent='正在读取章节表现…';
    ctx.api('learning/my-report?'+key,{signal:reportRequest.signal}).then(data=>{
      if(!destroyed&&reportKey===key){card.innerHTML=data.html;card.hidden=!data.html;trackLink(card);}
    }).catch(error=>{
@@ -44,7 +46,7 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
  const returnSelection=!teacher && savedView?.user===state.user.id ? savedView.selected : null;
  if (!teacher) {
    $('.gj-journey').dataset.studentResults='';
-   $('[data-performance]').before($('.gj-detail'),$('.gj-inline-correction'));
+   $('.gj-chapter-disclosure').before($('.gj-detail'),$('.gj-inline-correction'));
    main.querySelector('.course-scope').insertAdjacentHTML('afterend','<div data-student-recovery></div>');
  }
  $('#journey-search').value=filter.query;$('#journey-period').value=filter.period;$('#journey-from').value=filter.from;$('#journey-to').value=filter.to;

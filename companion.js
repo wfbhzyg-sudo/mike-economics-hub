@@ -22,6 +22,10 @@ function syncLayer(){
   if(host.showPopover&&!host.matches(':popover-open'))host.showPopover();
   syncOpenLayer?.();
 }
+document.addEventListener('click',event=>{
+  const trigger=event.target.closest('[data-open-student-mike]');if(!trigger)return;
+  host.hidden=false;syncLayer();open(false);lastFocus=trigger;
+});
 const teacherWorkspace = document.documentElement.dataset.teacherWorkspace === 'true';
 if (teacherWorkspace) {
   const dockStyle=document.createElement('style');

@@ -70,3 +70,4 @@
 .grade-current { font-size:.85rem; font-weight:600; }
 .receipt-next,.receipt-evidence { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin-block:8px; }
 .receipt-next > span { color:#50482f; font-size:.88rem; }
+.gj-chapter-disclosure{margin-block:8px;border-block:1px solid #d7e0e2}.gj-chapter-disclosure>summary{padding:10px 4px;color:#17394b;font-weight:650;cursor:pointer}.gj-chapter-disclosure .rr-student{margin:0}

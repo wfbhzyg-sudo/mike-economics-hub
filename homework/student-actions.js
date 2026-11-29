@@ -53,7 +53,7 @@ export function mountRecall(host,api,ref){
             options.append(li);
           }
           form.before(options);
-          status.textContent=r.correct?'答对了':'本次未答对';
+          status.textContent=r.correct?(r.helped?'本次答对了':'本次独立答对'):'本次未答对';
           if(r.helped)status.textContent+=' · 已参考资料';
           label.textContent='查看再练结果';
         };
@@ -63,7 +63,12 @@ export function mountRecall(host,api,ref){
       }catch(e){label.textContent='重试再练 · '+e.message;}finally{label.disabled=false;}
     };
   }
-  return async()=>{if(started||!host.isConnected)return;started=true;try{const r=await api(url+'?'+query);if(r.available||r.attempt)await draw(r.attempt);}catch{started=false;}};
+  return async()=>{if(started||!host.isConnected)return;started=true;try{const r=await api(url+'?'+query);if(r.available||r.attempt)await draw(r.attempt);else if(r.reason){host.dataset.reason=r.reason;}
+      else if(r.reservable){
+        host.hidden=false;const offer=document.createElement('button');offer.type='button';let saved=!!r.scheduled;
+        const date=new Date(r.dueAt).toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'});const paint=()=>{offer.textContent=saved?date+' 已预约 · 取消':'预约 '+date+' 独立再练';};paint();host.replaceChildren(offer);
+        offer.onclick=async()=>{offer.disabled=true;try{const result=await api(url+'/'+(saved?'cancel':'schedule'),{method:'POST',body:ref});if(!saved&&!result.scheduled){offer.textContent='当前无法预约，请刷新订正状态';return;}saved=!saved;paint();}catch(e){offer.textContent=e.message+' · 重试';}finally{offer.disabled=false;}};
+      }}catch{started=false;}};
 }
 
 export function questionIssue(host,api,ref){
@@ -128,4 +133,24 @@ export async function teacherQuestionIssues(host,api,expanded,draft=''){
       finally{form.removeAttribute('aria-busy');for(const button of buttons)button.disabled=false;}
     };
   }
+}
+
+export function mountRecallAgenda(anchor,api){
+  const box=document.createElement('section');box.className='student-action-card';box.hidden=true;anchor.before(box);
+  let loaded,course;
+  function draw(items){
+    if(!box.isConnected)return;box.replaceChildren();
+    const visible=items.filter(i=>course==='all'||i.course===course);
+    box.hidden=!visible.length;if(!visible.length)return;
+    const details=document.createElement('details'),title=document.createElement('summary');title.textContent='预约再练 · '+visible.length+' 题';details.append(title);box.append(details);
+    for(const item of visible){const row=document.createElement('p'),b=document.createElement('button'),due=Date.parse(item.dueAt)<=Date.now();b.type='button';b.textContent=due?'打开再练':'取消预约';
+      row.append('Topic '+item.topic+' · '+new Date(item.dueAt).toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'})+'　',b);details.append(row);
+      b.onclick=async()=>{b.disabled=true;try{
+        if(due){row.querySelector('[data-agenda-attempt]')?.remove();const holder=document.createElement('span');holder.dataset.agendaAttempt='';row.append(holder);await mountRecall(holder,api,{course:item.course,assignmentId:item.assignmentId,questionId:item.questionId})();const start=holder.querySelector('button');if(start){b.remove();start.click();}else{holder.textContent=holder.dataset.reason||'当前没有可用的新题，请稍后再看。';b.disabled=false;}}
+        else{await api('self-practice/recall/cancel',{method:'POST',body:item});const left=items.filter(x=>x!==item);loaded=Promise.resolve(left);draw(left);}
+      }catch(e){b.disabled=false;b.title=e.message;}
+      };
+    }
+  }
+  return value=>{if(course===value)return;course=value;loaded??=api('self-practice/recall/agenda').then(r=>r.items);loaded.then(draw).catch(()=>{loaded=null;course=null;});};
 }

@@ -1,3 +1,4 @@
+import {paperCheckButton} from '../homework/paper-check.js';
 import {openCorrectionEvidence} from '../homework/correction-evidence.js';
 import {accuracyOptions,belowAccuracy,compareAccuracy} from '../homework/accuracy-filter.js';
 import {teacherQuestionIssues} from '../homework/student-actions.js';
@@ -368,7 +369,8 @@ function openBankPublish(){
  const items=[...bankState.selected.values()];if(!items.length)return toast('先从题库选择题目');
  const classes=state.meta.classes.filter(c=>!c.archived);
  const clientId=crypto.randomUUID(),dlg=document.createElement('dialog');dlg.className='tw-dialog bank-publish-dialog';
- dlg.addEventListener('close',()=>dlg.remove(),{once:true});
+ const leave=()=>dlg.close();window.addEventListener('hashchange',leave,{once:true});
+ dlg.addEventListener('close',()=>{window.removeEventListener('hashchange',leave);dlg.remove();},{once:true});
  dlg.innerHTML=`<form class="tw-dialog-form"><h2>题库组卷</h2><p class="tw-note">已选 ${items.length} 道题</p>
  ${gradingFields(items,h)}<label class="tw-field"><span>作业名称</span><input name="title" required maxlength="120" value="${h(items.length>1?'题库组卷 · '+new Date().toISOString().slice(0,10):'题库练习')}"></label>
  ${audiencePicker(classes,{},h)}
@@ -377,6 +379,7 @@ function openBankPublish(){
  <div class="tw-dialog-actions"><button type="button" class="tw-button" data-bank-cancel>取消</button><button type="submit" name="draft" class="tw-button">保存草稿</button><button class="tw-button tw-primary" type="submit">发布作业</button></div></form>`;
  document.body.append(dlg);dlg.showModal();dlg.querySelector('[data-bank-cancel]').onclick=()=>dlg.close();
  const readAudience=bindAudiencePicker(dlg.querySelector('.audience-picker'),{classes,value:{},escape:h,students:()=>hw('students')});
+ paperCheckButton(dlg.querySelector('[data-bank-cancel]'),async()=>({questions:items,audience:readAudience(),classes,students:(await hw('students')).students,title:dlg.querySelector('[name=title]').value}));
  dlg.querySelector('form').onsubmit=async e=>{
   e.preventDefault();const f=e.currentTarget,err=f.querySelector('.tw-form-error'),draft=e.submitter?.name==='draft';
   const audience=readAudience();err.textContent='';

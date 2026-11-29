@@ -64,3 +64,14 @@
   .homework-surface .teacher-filters .assignment-search-controls > label {max-width:none;min-width:0}
   .homework-surface .teacher-filters #assignment-class {max-width:100%}
 }
+[data-student-assignments]>.paper-head{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px}
+[data-student-assignments]>.paper-head .student-find{position:relative;margin:0;flex:none}
+
+.assignment-detail-tabs [data-work-corrections]{align-self:center;white-space:nowrap;margin-inline-start:auto;font-size:13px}
+@media(max-width:700px){.roster-paper .roster-toolbar .filter-tabs{display:flex;flex-wrap:wrap;gap:2px}.roster-paper [data-roster-filter]{padding-inline:6px}.roster-paper .roster-toolbar{margin-block:4px}.roster-paper .assignment-detail-tabs{gap:4px}.roster-paper .assignment-detail-tabs [data-work-corrections]{padding:8px}}
+
+.paper-check-dialog{box-sizing:border-box;width:min(800px,96vw);max-height:90dvh;padding:0;border:1px solid #bccacc;border-radius:12px;background:white;color:#183444;overflow:auto}
+.paper-check-dialog header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;background:#183444;color:white;z-index:1}
+.paper-check-dialog h2{margin:0;font-size:18px}.paper-check-dialog button,.paper-check-dialog select{min-height:36px;border:1px solid #b7c6c9;border-radius:6px;padding:4px 8px;background:white;color:#163043;font:inherit}
+.paper-check-dialog [data-controls],.paper-check-dialog [data-question],.paper-check-dialog [role=status]{margin:12px 16px}.paper-check-dialog [data-controls]{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.paper-check-dialog [data-controls] p:empty,.paper-check-dialog [role=status]:empty{display:none}.paper-check-dialog [data-question] img,.paper-check-dialog canvas{display:block;max-width:100%;height:auto}.paper-check-dialog [data-question]{white-space:normal;overflow-wrap:anywhere}.paper-check-dialog [data-question]>p{white-space:pre-wrap}.paper-check-dialog::backdrop{background:#102b406b}

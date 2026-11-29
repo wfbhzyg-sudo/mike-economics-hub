@@ -1,3 +1,4 @@
+import {paperCheckButton} from './paper-check.js';
 import {subjectIds,subjectInfo,unitIdentity,unitCourse} from './subject-catalog.js';
 import {audiencePicker,bindAudiencePicker} from './audience-picker.js';
 import {selectedCourse,rememberCourse,subjectSwitcher} from './course-scope.js';
@@ -227,6 +228,7 @@ export async function showLibrary({main,state,api,post,put,go,toast},unitOrTopic
     const err=form.querySelector('[role=alert]')||form.appendChild(document.createElement('p'));err.setAttribute('role','alert');
     const readAudience=bindAudiencePicker(form.querySelector('.audience-picker'),{classes,value:draft,escape:h,students:()=>api('students'),change:()=>form.oninput()});
     const values=()=>({...Object.fromEntries(new FormData(form)),...readAudience(),allowLate:form.elements.allowLate.checked,allowResubmit:form.elements.allowResubmit.checked,clientId,maxPointsByQuestion:readGradingPoints(form)});
+    paperCheckButton(draftButton,async()=>({questions:ids.map(id=>selectedQuestions.find(q=>q.id===id)).filter(Boolean),audience:values(),classes,students:(await api('students')).students,title:form.elements.title.value}));
     form.oninput=()=>remember(key,values());
     form.onsubmit=async e=>{
      e.preventDefault();const v=values(),saveDraft=e.submitter===draftButton;err.textContent='';

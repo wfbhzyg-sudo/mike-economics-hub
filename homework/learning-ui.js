@@ -136,7 +136,7 @@ export function createLearningUI(ctx){
     const checkRecall=mountRecall(recallHost,api,{assignmentId:m.assignmentId,questionId:m.questionId,course:unitCourse(m.libraryUnit)||assignmentCourse(data.assignments.find(a=>a.id===m.assignmentId)||{course:m.course},data.classes||[])});
     function paintVerification(){
       if(!receipt || !m.verification)return;
-      if(m.verification.status==='passed'&&Date.parse(m.verification.finishedAt)<=Date.now()-3*86400000)void checkRecall();
+      if(m.verification.status==='passed')void checkRecall();
       receipt.innerHTML=verificationMarkup(m.verification,h)+(m.verification.status==='passed'?feedbackMarkup(m.correctionFeedback,h,true):'');
       form.querySelectorAll('[data-correction-save]').forEach(b=>b.disabled=['queued','passed'].includes(m.verification.status));
       if(m.verification.status==='queued'){

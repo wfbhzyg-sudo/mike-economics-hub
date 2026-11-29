@@ -15,8 +15,11 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   const scoped=scopeKind==='work'||scopeKind==='student',store='teacher-corrections:'+state.user.id+':'+[scopeKind,scopeId,initialClass].join(':');
   let memory={};try{memory=JSON.parse(sessionStorage.getItem(store)||'{}');}catch{}
   let tab=memory.tab||(scoped?'all':'todo'),status=memory.status||'',term=memory.term||'',cls=initialClass||memory.cls||'';
+  let group=memory.group||null;
   let selected=memory.selected||'',offset=memory.offset||0,rows=[],page=null,detail=null,media=null,stopped=false,loading=false,busy=false,seq=0,readSeq=0,timer,refreshTimer,changeMore=false;
-  const persist=()=>{try{sessionStorage.setItem(store,JSON.stringify({tab,status,term,cls,selected,offset}));}catch{}};
+  const persist=()=>{try{sessionStorage.setItem(store,JSON.stringify({tab,status,term,cls,selected,offset,group}));}catch{}};
+  let paperView=null;
+  function dropPaper(){paperView?.media.destroy();paperView=null;}
   const draftKey=r=>state.user.id+':'+uid(r);
   shell.innerHTML='<div class="cd-bar"><div class="cd-tabs"><button data-tab="todo">待核对 <b></b></button><button data-tab="all">全部记录</button></div><button class="cd-filters-btn" aria-expanded="false">筛选</button><div class="cd-filters"><input type="search" placeholder="搜索学生或作业" aria-label="搜索学生或作业"><select data-class aria-label="筛选班级"></select><select data-status aria-label="筛选状态"><option value="">全部状态</option>'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></div></div><div class="cd-frame"><aside class="cd-queue"><header><strong></strong><span class="cd-total"></span><button data-hide>收起</button></header><div class="cd-rows"></div><footer><button data-prev>上一页</button><span></span><button data-next>下一页</button></footer></aside><section class="cd-current"><button data-list aria-expanded="false">记录列表</button><div class="cd-read" tabindex="-1"></div><div class="cd-foot"></div></section></div>';
   const $=s=>shell.querySelector(s),all=s=>[...shell.querySelectorAll(s)],read=$('.cd-read'),foot=$('.cd-foot');
@@ -25,7 +28,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     back.href=scopeKind==='work'?'#work/overview/'+encodeURIComponent(scopeId)+'/all/'+encodeURIComponent(initialClass||'all-classes'):'#student/'+encodeURIComponent(scopeId.replace(/^bookself:/,''));
     back.textContent=scopeKind==='work'?'‹ 返回作业':'‹ 返回学生档案';$('.cd-bar').before(back);shell.classList.add('cd-scoped');
   }
-  const clean=()=>{stopped=true;seq++;readSeq++;clearTimeout(timer);clearInterval(refreshTimer);media?.destroy();document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
+  const clean=()=>{stopped=true;seq++;readSeq++;clearTimeout(timer);clearInterval(refreshTimer);dropPaper();media?.destroy();document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
   state.viewCleanup=clean;
   function filter(on){$('.cd-filters').classList.toggle('cd-open',on);$('.cd-filters-btn').setAttribute('aria-expanded',String(on));}
   function queue(on){$('.cd-queue').classList.toggle('cd-open',on);$('[data-list]').setAttribute('aria-expanded',String(on));if(on)$('[aria-current=true]')?.focus({preventScroll:true});}
@@ -51,11 +54,12 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   }
   function message(host,txt,retry){host.replaceChildren();const line=document.createElement('p');line.textContent=txt;host.append(line);
     if(retry){const b=document.createElement('button');b.className='tw-button';b.textContent='重试';b.onclick=retry;host.append(b);}}
-  function clearDetail(){readSeq++;detail=null;media?.destroy();media=null;foot.replaceChildren();read.replaceChildren();}
+  function clearDetail(){readSeq++;dropPaper();detail=null;media?.destroy();media=null;foot.replaceChildren();read.replaceChildren();}
   async function load(prefer=selected,background=false){
     const ticket=++seq;loading=true;if(!background){clearDetail();message(read,'正在读取订正记录…');shell.setAttribute('aria-busy','true');}
     const params=new URLSearchParams({class:cls,status:tab==='todo'?'manual':status||'all',q:term,offset});
     if(scoped)params.set(scopeKind,scopeId);
+    if(group){params.set('work',group.workId);params.set('question',group.questionId);params.set('version',group.paperVersion);}
     try{
       const data=await hw('correction-desk?'+params);if(stopped||ticket!==seq)return;
       if(background&&(busy||shell.querySelector('textarea:focus,input:focus,select:focus')||detail&&drafts.has(draftKey(detail))))return;
@@ -67,7 +71,11 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
       page=data;rows=data.items;const old=selected;selected=rows.some(r=>uid(r)===prefer)?prefer:rows[0]?uid(rows[0]):'';
       $('[data-class]').innerHTML='<option value="">全部班级</option>'+page.classes.map(c=>'<option value="'+h(c.id)+'">'+h(c.name)+'</option>').join('');$('[data-class]').value=cls;
       list();chrome();persist();
-      if(!selected){clearDetail();message(read,term||cls||status?'没有符合筛选条件的记录。':tab==='todo'?'当前待核对的订正已处理完。':'还没有已提交的订正。');}
+      if(!selected){
+        clearDetail();message(read,term||cls||status||group?'没有符合筛选条件的记录。':tab==='todo'?'当前待核对的订正已处理完。':'还没有已提交的订正。');
+        if(term||status||cls!==initialClass&&cls||group){const reset=document.createElement('button');reset.type='button';reset.className='tw-button';reset.textContent='清除附加筛选';
+          reset.onclick=()=>{term='';status='';cls=initialClass||'';group=null;offset=0;chrome();void load('');};read.append(reset);}
+      }
       else if(!background||old!==selected||rows.find(r=>uid(r)===selected)?.status!==detail?.status||oldSelected?.updated!==rows.find(r=>uid(r)===selected)?.updated)await pick(selected);
       if(background&&focusedId&&document.activeElement===document.body){
         const i=rows.findIndex(r=>uid(r)===focusedId);if(i>=0)all('.cd-row')[i]?.focus({preventScroll:true});
@@ -75,11 +83,14 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     }catch(e){if(!stopped&&ticket===seq&&!background){clearDetail();rows=[];$('.cd-rows').replaceChildren();message(read,e.message,()=>load());}}
     finally{if(ticket===seq){loading=false;shell.removeAttribute('aria-busy');}}
   }
-  async function pick(id){
-    const row=rows.find(r=>uid(r)===id);if(!row||busy)return;selected=id;persist();list();clearDetail();const ticket=readSeq;
-    read.scrollTop=0;message(read,'正在读取题面和订正…');
+  async function pick(id,fromList=false){
+    const row=rows.find(r=>uid(r)===id);if(!row||busy)return;selected=id;persist();for(const b of all('.cd-row'))b.setAttribute('aria-current',String(uid(rows[Number(b.dataset.i)])===id));
+    if(fromList&&getComputedStyle($('.cd-queue')).display==='none')read.focus({preventScroll:true});
+    const keepPaper=group&&paperView&&row.workId===group.workId&&row.paperVersion===group.paperVersion&&row.questionId===group.questionId;
+    if(keepPaper){readSeq++;detail=null;media?.destroy();media=null;foot.replaceChildren();const response=$('.cd-response section');if(response)message(response,'正在读取下一份订正…');$('.cd-identity')?.replaceChildren();$('.cd-mobile-media [data-files]')?.replaceChildren();}
+    else{clearDetail();read.scrollTop=0;message(read,'正在读取题面和订正…');}const ticket=readSeq;
     try{const d=await hw('correction-desk/'+[row.noteId,row.entryId].map(encodeURIComponent).join('/'));if(stopped||ticket!==readSeq)return;detail=d;changeMore=false;render();}
-    catch(e){if(!stopped&&ticket===readSeq)message(read,e.message,()=>pick(id));}
+    catch(e){if(!stopped&&ticket===readSeq){clearDetail();message(read,e.message,()=>pick(id));}}
   }
   function render(){
     const d=detail,q=d.question,lines=optionLines(q?.options),first=d.first;
@@ -89,10 +100,21 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     }
     if(first.text||first.files.length||first.choice&&!d.correction.choice){const box=document.createElement('details');box.className='cd-first';box.innerHTML='<summary>首次作答</summary><p>'+h(first.text||first.choice)+'</p><div></div>';read.append(box);box.ontoggle=()=>{if(box.open&&!box.dataset.ready){box.dataset.ready='1';media.attach(box.querySelector('div'),first.files,'首次附件');}};}
     media?.destroy();media=createCorrectionMedia(shell,d);
-    const paper=$('[data-paper]'),files=$('[data-files]'),mobile=$('.cd-mobile-media');
+    const signature=JSON.stringify([d.questionId,q?.text,q?.options,q?.files]);
+    let paper=$('[data-paper]');const files=$('[data-files]'),mobile=$('.cd-mobile-media');
+    if(group&&paperView?.signature===signature){$('.cd-original').replaceWith(paperView.article);paper=paperView.paper;}
+    else{dropPaper();paperView={signature,article:$('.cd-original'),paper,media:createCorrectionMedia(shell,d)};paperView.media.attach(paper,q?.files||[],'原题附图');}
     function layoutMedia(){const narrow=matchMedia('(max-width:700px)').matches;if(narrow){mobile.append(paper,files);}else{$('.cd-original section').append(paper);$('.cd-response section').insertBefore(files,$('.cd-answer').nextSibling);}}
-    layoutMedia();media.attach(paper,q?.files||[],'原题附图');media.attach(files,d.correction.files,'订正原件');
+    layoutMedia();media.attach(files,d.correction.files,'订正原件');
     read._layout=layoutMedia;actions();
+    const row=rows.find(r=>uid(r)===selected);
+    if(row?.paperVersion&&!row.mock){
+      const tools=document.createElement('div');tools.className='cd-question-tools';
+      const toggle=document.createElement('button');toggle.type='button';toggle.textContent=group?'退出同题核对':'同题核对';toggle.setAttribute('aria-pressed',String(!!group));
+      toggle.onclick=()=>{group=group?null:{workId:row.workId,questionId:row.questionId,paperVersion:row.paperVersion};offset=0;void load(selected);};tools.append(toggle);
+      if(group){const next=document.createElement('button');next.type='button';next.textContent='下一条';const i=rows.indexOf(row);next.disabled=i===rows.length-1&&offset+page.limit>=page.total;next.onclick=()=>{if(i+1<rows.length)void pick(uid(rows[i+1]));else{offset+=page.limit;void load('');}};tools.append(next);}
+      $('.cd-identity').append(tools);
+    }
   }
   const mq=matchMedia('(max-width:700px)');const resize=()=>{if(detail)read._layout?.();};mq.addEventListener('change',resize);
   state.viewCleanup=()=>{mq.removeEventListener('change',resize);clean();};
@@ -117,7 +139,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
       finally{busy=false;shell.inert=false;}
     };
   }
-  $('.cd-rows').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;queue(false);void pick(uid(rows[Number(b.dataset.i)]));};
+  $('.cd-rows').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;queue(false);void pick(uid(rows[Number(b.dataset.i)]),true);};
   $('[data-list]').onclick=()=>queue(true);$('[data-hide]').onclick=()=>{queue(false);$('[data-list]').focus();};
   $('.cd-filters-btn').onclick=()=>filter(!$('.cd-filters').classList.contains('cd-open'));
   all('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;offset=0;status='';filter(false);chrome();void load('');});
