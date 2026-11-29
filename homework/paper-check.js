@@ -26,14 +26,15 @@ export function paperCheckButton(before,read){
   before.before(button);button.onclick=async()=>{
     button.disabled=true;
     const dlg=node('dialog');dlg.className='paper-check-dialog';dlg.setAttribute('aria-label','学生视角验卷');
-    dlg.innerHTML='<header><h2>学生视角验卷</h2><button type="button" data-close>关闭</button></header><section data-controls></section><p role="status">正在读取接收范围…</p><section data-question></section>';
+    dlg.innerHTML='<header><div><h2>学生视角验卷</h2><p data-work-title></p></div><button type="button" data-close>关闭</button></header><section data-controls></section><p role="status">正在读取接收范围…</p><section data-question></section>';
     document.body.append(dlg);dlg.showModal();const at=s=>dlg.querySelector(s);let reader,epoch=0;
     const abort=new AbortController();const leave=()=>dlg.close();window.addEventListener('hashchange',leave,{once:true});dlg.onclose=()=>{window.removeEventListener('hashchange',leave);epoch++;abort.abort();reader?.destroy();dlg.remove();if(button.isConnected){button.disabled=false;button.focus({preventScroll:true});}};at('[data-close]').onclick=()=>dlg.close();
     try{
       const {questions=[],audience,classes=[],students=[],files=[],source,meta,title=''}=await read();
       if(!dlg.open)return;const status=at('[role=status]'),bar=at('[data-controls]'),paper=at('[data-question]');
+      at('[data-work-title]').textContent=title;at('[data-work-title]').title=title;
       const members=students.filter(s=>audienceClasses(audience,s).length);status.textContent='';
-      const label=(caption,el)=>{const l=node('label',caption+' ');l.append(el);bar.append(l);};
+      const label=(caption,el)=>{const l=node('label');l.append(node('span',caption),el);bar.append(l);};
       const selectedClasses=classes.filter(c=>(audience.classIds||[]).some(k=>classKey(c.id)===classKey(k)));
       const classFilter=node('select'),member=node('select');
       if(selectedClasses.length>1){label('接收班级',classFilter);classFilter.add(new Option('全部接收班级',''));for(const c of selectedClasses)classFilter.add(new Option(c.name,classKey(c.id)));}
@@ -47,14 +48,14 @@ export function paperCheckButton(before,read){
         }
       }
       listMembers();classFilter.onchange=()=>{listMembers();scopeText();};
-      const scope=node('p');bar.append(scope);
+      const scope=node('p');scope.className='pc-timing';bar.append(scope);
       function scopeText(){const settings=(audience.accommodations||[]).find(v=>v.studentId===member.value)||{};
         const minutes=settings.timeLimitMinutes??audience.timeLimitMinutes??audience.durationMinutes;
-        scope.textContent=(title?title+'　':'')+(Number(minutes)>0?minutes+' 分钟　':'')+((settings.dueAt||audience.dueAt)?'截止 '+new Date(settings.dueAt||audience.dueAt).toLocaleString('zh-CN'):'');}
+        scope.textContent=(Number(minutes)>0?minutes+' 分钟　':'')+((settings.dueAt||audience.dueAt)?'截止 '+new Date(settings.dueAt||audience.dueAt).toLocaleString('zh-CN'):'');}
       member.onchange=scopeText;scopeText();
-      const picker=node('select');label('题号',picker);const rows=questions.length?questions:[{}],warnings=new Map();
+      const picker=node('select');label('题号',picker);picker.parentElement.className='pc-picker';const rows=questions.length?questions:[{}],warnings=new Map();
       rows.forEach((q,i)=>{picker.add(new Option('第 '+(i+1)+' 题',String(i)));if(q.manualGradingRequired||(q.status&&q.status!=='ready')||q.checked===false)warnings.set(i,'待核对');if(!q.prompt&&!q.questionImages?.length&&!q.regions?.length&&!files.length)warnings.set(i,'缺少题面');});
-      const flags=node('div'),renderWarnings=new Map(),unreadable=new Set();bar.append(flags);
+      const flags=node('div'),renderWarnings=new Map(),unreadable=new Set();flags.className='pc-warnings';bar.append(flags);
       function paintFlags(){
         const visible=new Map([...warnings,...renderWarnings]);
         for(const id of unreadable)for(const i of refs.affected(id))visible.set(i,'附件未能打开');
@@ -80,7 +81,7 @@ export function paperCheckButton(before,read){
             else{const link=node('a','打开附件');link.href=fileUrl(id);link.target='_blank';link.rel='noopener';region.append(link);}
           }catch{if(current()&&run===task)warn(index,'附件未能打开');}}choose.onchange=showFile;await showFile();}
       }
-      const inspect=node('button','检查所有附件');inspect.type='button';const refs=paperAttachments(rows,files);
+      const inspect=node('button','检查所有附件');inspect.type='button';inspect.className='pc-inspect';const refs=paperAttachments(rows,files);
       if(refs.ids.length){bar.append(inspect);inspect.onclick=async()=>{inspect.disabled=true;const ids=[...refs.ids];let failed=0,done=0;
         async function check(){while(ids.length&&!abort.signal.aborted){const id=ids.pop();try{const response=await fetch(fileUrl(id),{signal:abort.signal,headers:{Range:'bytes=0-31'}});if(!response.ok)throw Error();await response.body?.cancel();unreadable.delete(id);}catch{if(abort.signal.aborted)return;failed++;unreadable.add(id);}done++;status.textContent='已检查 '+done+' / '+refs.ids.length+' 份附件 · '+failed+' 份未能打开';}}
         await Promise.all([check(),check(),check()]);

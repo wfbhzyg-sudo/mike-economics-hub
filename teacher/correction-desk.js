@@ -112,7 +112,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
       const tools=document.createElement('div');tools.className='cd-question-tools';
       const toggle=document.createElement('button');toggle.type='button';toggle.textContent=group?'退出同题核对':'同题核对';toggle.setAttribute('aria-pressed',String(!!group));
       toggle.onclick=()=>{group=group?null:{workId:row.workId,questionId:row.questionId,paperVersion:row.paperVersion};offset=0;void load(selected);};tools.append(toggle);
-      if(group){const next=document.createElement('button');next.type='button';next.textContent='下一条';const i=rows.indexOf(row);next.disabled=i===rows.length-1&&offset+page.limit>=page.total;next.onclick=()=>{if(i+1<rows.length)void pick(uid(rows[i+1]));else{offset+=page.limit;void load('');}};tools.append(next);}
+      if(group&&page.total>1){const next=document.createElement('button');next.type='button';next.textContent='下一条';const i=rows.indexOf(row);next.disabled=i===rows.length-1&&offset+page.limit>=page.total;next.onclick=()=>{if(i+1<rows.length)void pick(uid(rows[i+1]));else{offset+=page.limit;void load('');}};tools.append(next);}
       $('.cd-identity').append(tools);
     }
   }

@@ -83,10 +83,24 @@ export function mountLearningOverview(ctx, initialData) {
     function release(){for(const [el,r] of originalReaders)if(dlg.contains(el)){r.destroy();originalReaders.delete(el);}}
     function paint(){
       release();const {a,q,number}=items[index],distribution=q.distribution||[],sample=distribution.reduce((n,row)=>n+row.count,0);
-      dlg.innerHTML='<header><strong>课堂讲评</strong><button data-end>结束</button></header><main><h2>'+h(a.title)+' · 第 '+number+' 题</h2>'+originalQuestion(a,q,false)+'</main><footer><button data-prev>上一题</button><span>'+(index+1)+' / '+items.length+'</span><button data-next>下一题</button></footer>';
-      if(q.type==='choice'){const panel=document.createElement('details');const safe=sample>=10&&distribution.every(o=>!o.count||o.count>=5);
-        panel.innerHTML='<summary>查看匿名选项分布</summary>'+(safe?distribution.map(o=>'<p>'+h(o.label)+'　'+Math.round(o.count*100/sample)+'%</p>').join(''):'<p>当前样本不足以匿名展示分布。</p>');dlg.querySelector('main').append(panel);}
-      dlg.querySelector('[data-end]').onclick=()=>dlg.close();const prev=dlg.querySelector('[data-prev]'),next=dlg.querySelector('[data-next]');prev.disabled=index===0;next.disabled=index===items.length-1;prev.onclick=()=>{index--;paint()};next.onclick=()=>{index++;paint()};mountOriginals(dlg);
+      const navigation=items.length>1?'<footer><button data-prev>上一题</button><span aria-live="polite">'+(index+1)+' / '+items.length+'</span><button data-next>下一题</button></footer>':'';
+      dlg.innerHTML='<header><div><small>课堂讲评</small><h2>'+h(a.title)+'</h2></div><button data-end>结束</button></header><main><h3>第 '+number+' 题</h3>'+originalQuestion(a,q,false)+'</main>'+navigation;
+      if(q.type==='choice'){
+        const panel=document.createElement('details'),safe=sample>=10&&distribution.every(o=>!o.count||o.count>=5);
+        panel.innerHTML='<summary>查看匿名选项分布</summary>'+(safe?'<ul>'+distribution.map(o=>{
+          const percent=Math.round(o.count*100/sample);
+          return '<li><b>'+h(o.label)+'</b><span aria-hidden="true"><i style="width:'+percent+'%"></i></span><strong>'+percent+'%</strong></li>';
+        }).join('')+'</ul>':'<p>当前样本不足以匿名展示分布。</p>');
+        dlg.querySelector('main').append(panel);
+      }
+      dlg.querySelector('[data-end]').onclick=()=>dlg.close();
+      if(navigation){
+        const prev=dlg.querySelector('[data-prev]'),next=dlg.querySelector('[data-next]');
+        prev.disabled=index===0;next.disabled=index===items.length-1;
+        const move=step=>{index+=step;paint();const target=dlg.querySelector(step>0?'[data-next]:enabled':'[data-prev]:enabled')||dlg.querySelector('footer button:enabled');target?.focus({preventScroll:true});};
+        prev.onclick=()=>move(-1);next.onclick=()=>move(1);
+      }
+      mountOriginals(dlg);
     }
     dlg.onclose=()=>{release();lectureDialog=null;dlg.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});};dlg.showModal();paint();
   }

@@ -70,8 +70,57 @@
 .assignment-detail-tabs [data-work-corrections]{align-self:center;white-space:nowrap;margin-inline-start:auto;font-size:13px}
 @media(max-width:700px){.roster-paper .roster-toolbar .filter-tabs{display:flex;flex-wrap:wrap;gap:2px}.roster-paper [data-roster-filter]{padding-inline:6px}.roster-paper .roster-toolbar{margin-block:4px}.roster-paper .assignment-detail-tabs{gap:4px}.roster-paper .assignment-detail-tabs [data-work-corrections]{padding:8px}}
 
-.paper-check-dialog{box-sizing:border-box;width:min(800px,96vw);max-height:90dvh;padding:0;border:1px solid #bccacc;border-radius:12px;background:white;color:#183444;overflow:auto}
-.paper-check-dialog header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;background:#183444;color:white;z-index:1}
-.paper-check-dialog h2{margin:0;font-size:18px}.paper-check-dialog button,.paper-check-dialog select{min-height:36px;border:1px solid #b7c6c9;border-radius:6px;padding:4px 8px;background:white;color:#163043;font:inherit}
-.paper-check-dialog [data-controls],.paper-check-dialog [data-question],.paper-check-dialog [role=status]{margin:12px 16px}.paper-check-dialog [data-controls]{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
-.paper-check-dialog [data-controls] p:empty,.paper-check-dialog [role=status]:empty{display:none}.paper-check-dialog [data-question] img,.paper-check-dialog canvas{display:block;max-width:100%;height:auto}.paper-check-dialog [data-question]{white-space:normal;overflow-wrap:anywhere}.paper-check-dialog [data-question]>p{white-space:pre-wrap}.paper-check-dialog::backdrop{background:#102b406b}
+.paper-check-dialog {
+  box-sizing:border-box; width:min(1040px,94vw); height:min(720px,88dvh); max-width:none; max-height:none;
+  margin:auto; padding:0; overflow:hidden; border:1px solid #b8c7cb; border-radius:12px; background:#fff; color:#193447;
+}
+.paper-check-dialog[open] {display:grid;grid-template: "head head" auto "paper tools" minmax(0,1fr) "paper status" auto / minmax(0,1fr) clamp(205px,23%,255px)}
+.paper-check-dialog>header {grid-area:head;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#193447;color:white;padding:10px 16px}
+.paper-check-dialog>header>div {min-width:0}
+.paper-check-dialog h2 {font-size:18px;line-height:1.3;margin:0}
+.paper-check-dialog [data-work-title] {font-size:13px;color:#d5e4eb;line-height:1.4;margin:2px 0 0;overflow:auto;overflow-wrap:anywhere;max-height:4.2em}
+.paper-check-dialog :is([data-close],[data-controls] button,[data-controls] select) {border:1px solid #adbec5;border-radius:7px;background:#fff;color:#193447;min-width:0;min-height:38px;padding:5px 9px;box-sizing:border-box;font:inherit;font-size:14px}
+.paper-check-dialog [data-close] {background:transparent;color:white;border-color:#728795;flex:none}
+.paper-check-dialog [data-controls] {grid-area:tools;display:grid;align-content:start;align-items:end;gap:12px;padding:16px;background:#f4f7f8;min-height:0;overflow:auto}
+.paper-check-dialog [data-controls] label {display:grid;min-width:0;gap:3px}
+.paper-check-dialog [data-controls] label>span,.paper-check-dialog .pc-timing {font-size:12px;color:#425966}
+.paper-check-dialog [data-controls] select {
+  width:100%;appearance:none;padding-inline-end:24px;
+  background-color:white;
+  background-image:linear-gradient(45deg,transparent 50%,#39576a 50%),linear-gradient(135deg,#39576a 50%,transparent 50%);
+  background-position:right 14px center,right 9px center;background-size:5px 5px;background-repeat:no-repeat;
+}
+@media(forced-colors:active){.paper-check-dialog [data-controls] select{appearance:auto;background-image:none}}
+.paper-check-dialog .pc-timing,.paper-check-dialog [role=status] {margin:0;overflow-wrap:anywhere}
+.paper-check-dialog> [role=status] {grid-area:status;padding:7px 14px;background:#e9f0f2;color:#344e5c;font-size:13px}
+.paper-check-dialog :is(.pc-timing,.pc-warnings,[data-work-title],[role=status]):empty {display:none}
+.paper-check-dialog .pc-warnings {display:flex;flex-wrap:wrap;gap:4px}
+.paper-check-dialog .pc-warnings button {color:#7f422d;background:#fff7ed;border-color:#cda88b}
+.paper-check-dialog [data-question] {grid-area:paper;overflow:auto;overscroll-behavior:contain;min-height:0;min-width:0;padding:clamp(12px,2vw,26px);overflow-wrap:anywhere}
+.paper-check-dialog [data-question]>p {white-space:pre-wrap;margin:0 0 .7em;line-height:1.6}
+.paper-check-dialog [data-question]>:is(img,canvas),.paper-check-dialog [data-question]>div>img {display:block;max-width:100%;height:auto;margin-inline:auto}
+.paper-check-dialog::backdrop {background:#102b4073}
+@media(pointer:coarse){.paper-check-dialog :is([data-close],[data-controls] button,[data-controls] select){min-height:44px}}
+@media(max-width:700px){
+  .paper-check-dialog {width:calc(100vw - 16px);height:min(92dvh,780px)}
+  .paper-check-dialog[open] {grid-template:"head" auto "tools" auto "status" auto "paper" minmax(0,1fr) / minmax(0,1fr)}
+  .paper-check-dialog>header {padding:6px 12px}.paper-check-dialog h2 {font-size:16px}
+  .paper-check-dialog [data-controls] {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;padding:7px 12px;max-height:32dvh;border-bottom:1px solid #d9e3e6}
+  .paper-check-dialog .pc-timing,.paper-check-dialog .pc-warnings {grid-column:1/-1}
+  .paper-check-dialog .pc-timing {order:1}.paper-check-dialog .pc-warnings {order:2}
+}
+@media(min-width:701px) and (max-width:1000px) and (orientation:portrait){
+  .paper-check-dialog{height:min(88dvh,960px)}
+  .paper-check-dialog[open]{grid-template:"head" auto "tools" auto "status" auto "paper" minmax(0,1fr) / minmax(0,1fr)}
+  .paper-check-dialog [data-controls]{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));align-items:end;gap:6px 12px;max-height:28dvh;padding:8px 16px;border-bottom:1px solid #d9e3e6}
+  .paper-check-dialog .pc-timing,.paper-check-dialog .pc-warnings{grid-column:1/-1;order:1}
+}
+@media(min-width:701px) and (max-height:480px){.paper-check-dialog{height:96dvh}}
+@media(max-width:700px){
+  .roster-paper #roster-rows .student-submission-row {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"person state" "progress action" "score action";align-items:center;gap:3px 10px;padding:9px 10px;min-height:0}
+  .roster-paper .roster-person{grid-area:person;min-width:0;overflow-wrap:anywhere}
+  .roster-paper .student-submission-row>.submission-state{grid-area:state;justify-self:end}
+  .roster-paper .roster-progress{grid-area:progress}.roster-paper .roster-score{grid-area:score}
+  .roster-paper .student-submission-row>.roster-action{grid-area:action;justify-self:end;margin:0}
+  .roster-paper .roster-action a{min-height:44px;display:inline-flex;align-items:center}
+}

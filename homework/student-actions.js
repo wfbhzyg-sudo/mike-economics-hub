@@ -39,9 +39,9 @@ export function mountRecall(host,api,ref,onFinished){
         if(!current){label.textContent='当前没有可用的新题，点击重试';return;}
         dialog=document.createElement('dialog');dialog.className='mcq-modal student-recall-dialog';dialog.setAttribute('aria-label','同类再练');
         const q=current.question;
-        dialog.innerHTML='<header><h2>同类再练 · Topic '+escapeHtml(q.topic)+'</h2><button type="button" data-close>关闭</button></header><p class="instructions">'+escapeHtml(q.prompt)+'</p>'+
+        dialog.innerHTML='<header><h2>同类再练 <small>Topic '+escapeHtml(q.topic)+'</small></h2><button type="button" data-close>关闭</button></header><div class="recall-body"><section class="recall-paper"><p>'+escapeHtml(q.prompt)+'</p>'+
           q.questionImages.map((id,i)=>'<img alt="题面片段 '+(i+1)+'" src="/api/homework/files/'+encodeURIComponent(id)+'?recall='+encodeURIComponent(current.id)+'">').join('')+
-          '<form><fieldset><legend>我的选择</legend>'+q.optionLabels.map(o=>'<label><input required type="radio" name="choice" value="'+escapeHtml(o)+'"> '+escapeHtml(o)+' '+escapeHtml(q.optionText[o])+'</label>').join('')+'</fieldset><label><input type="checkbox" name="helped"> 本次参考了提示或资料</label><button>确认作答</button></form><p role="status"></p>';
+          '</section><section class="recall-answer"><form><fieldset><legend>我的选择</legend>'+q.optionLabels.map(o=>'<label class="recall-option"><input required type="radio" name="choice" value="'+escapeHtml(o)+'"><b>'+escapeHtml(o)+'</b><span>'+escapeHtml(q.optionText[o])+'</span></label>').join('')+'</fieldset><label class="recall-help"><input type="checkbox" name="helped"> 本次参考了提示或资料</label><button>确认作答</button></form><p role="status"></p></section></div>';
         host.append(dialog);const form=dialog.querySelector('form'),status=dialog.querySelector('[role=status]');
         const done=r=>{
           attempt=r;form.hidden=true;dialog.dataset.finished='';
@@ -139,13 +139,14 @@ export async function teacherQuestionIssues(host,api,expanded,draft=''){
 
 export function mountRecallAgenda(anchor,api){
   const box=document.createElement('section'),details=document.createElement('details'),summary=document.createElement('summary');
-  box.className='student-action-card';box.hidden=true;box.append(details);details.append(summary);anchor.before(box);
+  const list=document.createElement('div');list.className='recall-rows';
+  box.className='student-action-card recall-agenda';box.hidden=true;box.append(details);details.append(summary,list);anchor.before(box);
   const rows=new Map();
   let items,loading,course;
   const matches=item=>course==='all'||item.course===course;
   function count(){
     const n=items.filter(matches).length;
-    summary.textContent='预约再练 · '+n+' 题';box.hidden=!n;
+    summary.textContent='预约再练 · '+n+' 题';box.dataset.multiple=String(n>1);box.hidden=!n;
   }
   function remove(item,row){
     if(!items.includes(item))return;
@@ -158,8 +159,11 @@ export function mountRecallAgenda(anchor,api){
   function add(item){
     const row=document.createElement('p'),action=document.createElement('button'),message=document.createElement('span');
     const due=Date.parse(item.dueAt)<=Date.now();
-    row.append('Topic '+item.topic+' · '+new Date(item.dueAt).toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'})+'　');
-    action.type='button';action.textContent=due?'打开再练':'取消预约';message.setAttribute('role','status');row.append(action,message);details.append(row);rows.set(item,row);
+    row.className='recall-slot';
+    const info=document.createElement('span'),topic=document.createElement('b'),date=document.createElement('time');
+    topic.textContent='Topic '+item.topic;date.dateTime=item.dueAt;date.textContent=new Date(item.dueAt).toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'});
+    info.className='recall-slot-label';info.append(topic,date);row.append(info);
+    action.type='button';action.dataset.due=String(due);action.textContent=due?'打开再练':'取消预约';message.setAttribute('role','status');row.append(action,message);list.append(row);rows.set(item,row);
     const cancel=async button=>{
       button.disabled=true;
       try{await api('self-practice/recall/cancel',{method:'POST',body:item});remove(item,row);}
@@ -183,7 +187,7 @@ export function mountRecallAgenda(anchor,api){
   }
   function draw(){
     if(!box.isConnected)return;
-    rows.clear();details.replaceChildren(summary);count();items.filter(matches).forEach(add);
+    rows.clear();list.replaceChildren();count();items.filter(matches).forEach(add);
   }
   return value=>{
     if(course===value&&(items||loading))return;

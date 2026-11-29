@@ -158,9 +158,9 @@
 }
 .student-mike-slot{display:none!important}
 @media(max-width:700px){
- body:has(.mistake-desk) #dock:not([hidden]){grid-template-columns:repeat(6,minmax(0,1fr))}
- body:has(.mistake-desk) #dock .student-mike-slot{display:flex!important;align-items:center;justify-content:center;flex-direction:column;gap:2px;padding:0;min-width:0;border:0;background:transparent;color:#fff;font:inherit;font-size:11px}
- body:has(.mistake-desk) #dock .student-mike-slot span{display:inline;height:auto;width:auto}
- body:has(.mistake-desk):has(#dock:not([hidden])) #mike-companion:not([data-chat-open]):not([data-in-reading-dialog]){visibility:hidden!important}
+ body:has(.mistake-desk,[data-student-results],[data-student-assignments],.sp-create) #dock:not([hidden]){grid-template-columns:repeat(6,minmax(0,1fr))}
+ body:has(.mistake-desk,[data-student-results],[data-student-assignments],.sp-create) #dock .student-mike-slot{display:flex!important;align-items:center;justify-content:center;flex-direction:column;gap:2px;padding:0;min-width:0;border:0;background:transparent;color:#fff;font:inherit;font-size:11px}
+ body:has(.mistake-desk,[data-student-results],[data-student-assignments],.sp-create) #dock .student-mike-slot span{display:inline;height:auto;width:auto}
+ body:has(.mistake-desk,[data-student-results],[data-student-assignments],.sp-create):has(#dock:not([hidden])) #mike-companion:not([data-chat-open]):not([data-in-reading-dialog]){visibility:hidden!important}
  .md-panes .mistake-row button[data-peek]{min-height:44px;min-width:44px;touch-action:manipulation}
 }
