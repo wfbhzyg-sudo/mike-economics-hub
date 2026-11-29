@@ -1,3 +1,4 @@
+import {accuracyLimit, difficultyPool, questionAccuracy} from './question-accuracy.mjs';
 import {recallService} from './recall.mjs';
 import {courseLabel as displayCourse} from '../homework/course-scope.js';
 import {splitChoiceCorrection} from '../homework/choice-correction.js';
@@ -61,11 +62,12 @@ export function createSelfPractice({db,sendQuestionPaper}) {
     return visibleUnitsForStudent(units, user, releases).filter((unit) => !course || courseOf(unit) === course);
   }
 
-  async function catalog(user, course) {
+  async function catalog(user, course, limit = null) {
     const visible = await studentUnits(user);
     const units = visible.filter(unit=>!course||courseOf(unit)===course);
-    const questions = await eligibleByUnit(units);
-    const entries = buildCatalog({units, questionsByUnit: questions, course});
+    const [allQuestions, rates] = await Promise.all([eligibleByUnit(units), limit ? questionAccuracy(db) : null]);
+    const questions = rates ? difficultyPool(allQuestions, rates, limit) : allQuestions;
+    const entries = buildCatalog({units: units.filter(u => allQuestions[u.id]?.length), questionsByUnit: questions, course, includeEmpty: Boolean(limit)});
     const total = entries.reduce((sum, entry) => sum + entry.questionCount, 0);
     return {
       course,
@@ -199,7 +201,8 @@ export function createSelfPractice({db,sendQuestionPaper}) {
     const existing = await db.get(attemptId);
     if (existing) return {attempt: publicAttempt(existing), created: false};
     const scopedUnits = units.filter((unit) => (unit.topics || []).some((topic) => input.topicIds.includes(topic.id)));
-    const pools = await eligibleByUnit(scopedUnits);
+    const [allQuestions, rates] = await Promise.all([eligibleByUnit(scopedUnits), input.maxAccuracy ? questionAccuracy(db) : null]);
+    const pools = rates ? difficultyPool(allQuestions, rates, input.maxAccuracy) : allQuestions;
     const questions = [];
     const seen = new Set();
     for (const unit of scopedUnits) {
@@ -220,6 +223,7 @@ export function createSelfPractice({db,sendQuestionPaper}) {
       clientId: input.clientId,
       course: input.course,
       topicIds: input.topicIds,
+      ...(input.maxAccuracy ? {maxAccuracy: input.maxAccuracy} : {}),
       timerMode: input.timerMode,
       timeLimitMinutes: input.timerMode === 'countdown' ? input.timeLimitMinutes : 0,
       questionCount: drawn.length,
@@ -359,7 +363,7 @@ export function createSelfPractice({db,sendQuestionPaper}) {
     try {
       if (route[1] === 'catalog' && method === 'GET') {
         student();
-        return (json(res, await catalog(user, query.get('course') || '')), true);
+        return (json(res, await catalog(user, query.get('course') || '', accuracyLimit(query.get('maxAccuracy')))), true);
       }
       if (route[1] === 'attempts' && method === 'GET' && !route[2]) {
         student();

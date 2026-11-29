@@ -1,3 +1,4 @@
+import {questionAccuracy} from './question-accuracy.mjs';
 import {unitIdentity,unitCourse,subjectInfo} from '../homework/subject-catalog.js';
 import {assignmentAudience} from './assignment-audience.mjs';
 import {topicLesson} from './lesson-content.mjs';
@@ -293,6 +294,14 @@ async function handle({req,res,route,method,user,json,availableClasses,available
      json(res, {note: publicBoardNote(note, {viewerId:user.id, canModerate:true, mine:note.authorId===user.id})});
      return true;
    }
+ }
+ if (route[1] === 'question-accuracy' && !route[2] && method === 'GET') {
+   teacher();
+   const [units, stats] = await Promise.all([db.list('library-unit'), questionAccuracy(db)]);
+   const visible = new Set(units.filter(unit => canTeach(unit,user)).map(unit => unit.id));
+   json(res, {rates:Object.fromEntries([...stats.values()].filter(r => visible.has(r.unitId))
+     .map(({id,correct,total,version}) => [id,{correct,total,version}]))});
+   return true;
  }
  if (route[1] === 'questions' && !route[2] && method === 'GET') {
    teacher();

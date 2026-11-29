@@ -1,3 +1,4 @@
+import {accuracyLimits} from '../homework/accuracy-filter.js';
 import {isSubject} from '../homework/subject-catalog.js';
 import {highlightText,escapeHTML as h} from '../homework/search-text.js';
 
@@ -15,13 +16,16 @@ export function readBankDraft(storage, userId, questions) {
   }
   const filters=record?.filters||{};
   return {selected,course:isSubject(filters.course)?filters.course:'all',
+    topicEnd:typeof filters.topicEnd==='string'?filters.topicEnd:'',
+    accuracySort:['asc','desc'].includes(filters.accuracySort)?filters.accuracySort:'',
+    maxAccuracy:accuracyLimits.includes(Number(filters.maxAccuracy))?String(filters.maxAccuracy):'',
     unit:typeof filters.unit==='string'?filters.unit:'',topic:typeof filters.topic==='string'?filters.topic:'',
     type:['choice','short'].includes(filters.type)?filters.type:'',status:['ready','needs_review'].includes(filters.status)?filters.status:'all'};
 }
 
 export function writeBankDraft(storage,userId,state) {
-  const {course,unit,topic,type,status}=state;
-  storage.setItem(draftKey(userId),JSON.stringify({ids:[...state.selected.keys()],filters:{course,unit,topic,type,status}}));
+  const {course,unit,topic,topicEnd,type,status,accuracySort,maxAccuracy}=state;
+  storage.setItem(draftKey(userId),JSON.stringify({ids:[...state.selected.keys()],filters:{course,unit,topic,topicEnd,type,status,accuracySort,maxAccuracy}}));
 }
 
 const norm=value=>String(value??'').replace(/\s+/g,' ').trim();

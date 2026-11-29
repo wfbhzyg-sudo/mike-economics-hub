@@ -1,5 +1,9 @@
 // Newest first. Roles determine which illustrated improvements each reader sees.
 export const releases = [{
+  id:'2026-11-29-first-answer-practice',date:'2026-11-29',title:'按首答正确率选题',
+  items:[{audience:'teacher',art:'roster',title:'从难题开始组卷',text:'在题库选择学科和起止 Topic，按正确率排序。点「按顺序选题」可一次加入多道题。'},
+    {audience:'student',art:'book',title:'按章节练难题',text:'在自主模考选择章节，再选低于 20%、40% 或 60%。可练题数会随门槛更新。'}]
+},{
   id:'2026-11-27-report-chapters',date:'2026-11-27',title:'学习报告可以按章节查看并保存长图',
   items:[{audience:'teacher',art:'roster',title:'查看整班考试分布',text:'从学生档案打开学习报告，可查看章节得分、薄弱知识点、模考走势和匿名班均。点「保存长图」即可带走整份报告。'},
     {audience:'student',art:'book',title:'看看下一步练哪一章',text:'在「成绩」点开优先复习的 Topic，查看首次得分和订正补分，再回到本章继续练习。'}]

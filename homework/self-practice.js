@@ -1,3 +1,4 @@
+import {accuracyLimits,accuracyOptions} from './accuracy-filter.js';
 import {flaggedBookmarks} from './student-actions.js';
 import {subjectIds,subjectInfo,isSubject} from './subject-catalog.js';
 import {paperDownload} from './paper-download.js';
@@ -73,11 +74,13 @@ export function createSelfPracticeUI(ctx) {
     destroy=()=>{++creationVersion;};
     main.innerHTML = '<section class="paper sp-loading"><p>正在读取可练习章节…</p></section>';
     let settings = readCreate(course);
+    settings.maxAccuracy=accuracyLimits.includes(Number(settings.maxAccuracy))?Number(settings.maxAccuracy):null;
+    const catalogFor=limit=>api('self-practice/catalog?course='+encodeURIComponent(settings.course)+(limit?'&maxAccuracy='+limit:''));
     let catalog;
     let attempts = [];
     try {
       [catalog, attempts] = await Promise.all([
-        api('self-practice/catalog?course=' + encodeURIComponent(settings.course)),
+        catalogFor(settings.maxAccuracy),
         api('self-practice/attempts').then((value) => value.attempts || []).catch(() => []),
       ]);
     } catch (error) {
@@ -92,10 +95,10 @@ export function createSelfPracticeUI(ctx) {
     if(tabs.length&&!tabs.includes(settings.course))return creation(tabs[0]);
     attempts=attempts.filter(a=>a.course===settings.course);
 
-    const units = catalog.units || [];
+    let units = catalog.units || [];
     const availableByTopic = new Map();
     for (const unit of units) for (const topic of unit.topics) availableByTopic.set(topic.id, topic.count);
-    settings.topics = [...new Set(settings.topics || [])].filter((id) => availableByTopic.get(id) > 0);
+    settings.topics = [...new Set(settings.topics || [])].filter((id) => availableByTopic.has(id));
     const available = availableQuestionCount(catalog, settings.topics);
 
     main.innerHTML = `<section class="paper sp-create" data-page="create">
@@ -106,6 +109,7 @@ export function createSelfPracticeUI(ctx) {
   <div class="sp-create-grid">
     <section class="sp-card sp-picker" aria-labelledby="sp-pick-title">
       <div class="sp-card-head"><h2 id="sp-pick-title">选择章节</h2><span class="sp-muted" data-available>已选 ${settings.topics.length} 章 · 可练 ${available} 题</span></div>
+      <div class="sp-difficulty"><label for="sp-difficulty">全站首答正确率</label><select id="sp-difficulty">${accuracyOptions()}</select><small data-rate-hint></small></div>
       <div class="sp-units" data-units>${units.length ? units.map((unit) => unitMarkup(unit, settings)).join('') : '<p class="sp-empty">老师尚未向你所在班级开放可自主练习的章节。</p>'}</div>
     </section>
     <section class="sp-card sp-setup" aria-labelledby="sp-setup-title">
@@ -139,6 +143,29 @@ export function createSelfPracticeUI(ctx) {
     const recent = page.querySelector('[data-recent]');
     let creating=false;
 
+    let rateRequest=0,loadingRate=false;
+    const rateSelect=page.querySelector('#sp-difficulty'), rateHint=page.querySelector('[data-rate-hint]');
+    rateSelect.value=settings.maxAccuracy||'';
+    rateSelect.onchange=async()=>{
+      const request=++rateRequest,limit=Number(rateSelect.value)||null;
+      loadingRate=true;paint();
+      try{
+        const next=await catalogFor(limit);
+        if(request!==rateRequest||version!==creationVersion)return;
+        const opened=new Set([...unitsHost.querySelectorAll('details[open]')].map(el=>el.dataset.unit));
+        catalog=next;units=next.units||[];settings.maxAccuracy=limit;
+        const visible=new Set(units.flatMap(u=>u.topics.map(t=>t.id)));
+        settings.topics=settings.topics.filter(id=>visible.has(id));
+        unitsHost.innerHTML=units.length?units.map(unit=>unitMarkup(unit,settings)).join(''):'<p class="sp-empty">暂无开放章节。</p>';
+        for(const detail of unitsHost.querySelectorAll('details'))detail.open=opened.has(detail.dataset.unit);
+        updateUnitCheckboxes();
+      }catch(error){
+        if(request!==rateRequest||version!==creationVersion)return;
+        rateSelect.value=settings.maxAccuracy||'';toast(error.message||'未能读取可练题数，请重试。');
+      }finally{
+        if(request===rateRequest&&version===creationVersion){loadingRate=false;paint();}
+      }
+    };
     const setup=page.querySelector('.sp-setup');
     const configuration=setup.querySelector('.sp-configuration');
     const openSettings=page.querySelector('[data-open-settings]');
@@ -196,7 +223,8 @@ export function createSelfPracticeUI(ctx) {
       if(applyButton)applyButton.disabled=values.timer==='countdown'&&!validMinutes;
       quickSummary.textContent=(settings.topics.length?`已选 ${settings.topics.length} 章`:'先选择章节')+` · ${settings.count} 题`;
       quickTimer.textContent=availableCount<settings.count&&settings.topics.length?`仅可练 ${availableCount} 题 · 调整设置`:settings.timer==='countdown'?`倒计时 ${settings.minutes} 分钟 · 调整`:'正计时 · 调整';
-      start.disabled = creating || !settings.topics.length || settings.count > availableCount || (settings.timer==='countdown'&&!validMinutes);
+      rateHint.textContent=loadingRate?'正在核对可练题数…':settings.maxAccuracy?'每题至少 5 人首答；题量不足时可放宽门槛。':'';
+      start.disabled = loadingRate || creating || !settings.topics.length || settings.count > availableCount || (settings.timer==='countdown'&&!validMinutes);
       if (!units.length) start.disabled = true;
     };
 
@@ -266,13 +294,14 @@ export function createSelfPracticeUI(ctx) {
       creating=true;start.disabled = true;
       start.textContent = '正在组卷…';
       try {
-        const signature=JSON.stringify([settings.course,[...settings.topics].sort(),settings.count,settings.timer,settings.minutes]);
+        const signature=JSON.stringify([settings.course,[...settings.topics].sort(),settings.count,settings.timer,settings.minutes,settings.maxAccuracy]);
         if(settings.pendingSignature!==signature){settings.pendingSignature=signature;settings.pendingClientId=crypto.randomUUID();saveCreate(settings);}
         const clientId=settings.pendingClientId;
         const {attempt} = await post('self-practice/attempts', {
           clientId,
           course: settings.course,
           topicIds: settings.topics,
+          maxAccuracy: settings.maxAccuracy,
           questionCount: settings.count,
           timerMode: settings.timer,
           timeLimitMinutes: settings.timer === 'countdown' ? settings.minutes : 0,
@@ -615,6 +644,7 @@ export function createSelfPracticeUI(ctx) {
             clientId,
             course: attempt.course,
             topicIds: attempt.topicIds,
+            maxAccuracy: attempt.maxAccuracy,
             questionCount: attempt.questions.length,
             timerMode: attempt.timerMode,
             timeLimitMinutes: attempt.timeLimitMinutes,

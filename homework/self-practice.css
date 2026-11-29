@@ -672,3 +672,9 @@ body.sp-immersive #main {
   .sp-unit-select {grid-column:4;grid-row:1;justify-content:center;min-width:44px}
   .sp-unit-select-text {display:none}
 }
+
+.sp-difficulty{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:6px 0 12px;font-size:.875rem}
+.sp-difficulty label{font-weight:600}
+.sp-difficulty select{max-width:100%;min-height:36px;padding:4px 8px;border:1px solid #bac7d0;border-radius:6px;background:#fff;color:#172e42;font:inherit}
+.sp-difficulty small{color:#526471}
+@media(max-width:600px){.sp-difficulty select{height:44px;min-height:44px}}

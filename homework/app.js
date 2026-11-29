@@ -21,7 +21,7 @@ import {createWorkspaceUI} from "./workspace-ui.js";
 import {offlineAnswers,hasItemScores,bindOfflineOriginals} from "./offline-answers.js";
 import {assignmentRecords,assignmentState,questionTotals,usesTotalOnlyEditor} from "./learning-model.js";
 import {createLearningUI} from "./learning-ui.js";
-import {createSelfPracticeUI} from "./self-practice.js?v=mock-entry-20261123";
+import {createSelfPracticeUI} from "./self-practice.js?v=accuracy-20261127";
 // Keep the floating assistant above the on-screen keyboard on student pages.
 if (window.visualViewport) {
   const viewport = window.visualViewport;

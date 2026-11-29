@@ -1,3 +1,4 @@
+import {accuracyLimit} from './question-accuracy.mjs';
 import {unitCourse,isSubject} from '../homework/subject-catalog.js';
 import {releaseAppliesToUnit} from './library-model.mjs';
 import {createHash} from 'node:crypto';
@@ -104,7 +105,7 @@ export function buildAvailability({units, questionsByUnit}) {
   return [...groups.values()];
 }
 
-export function buildCatalog({units, questionsByUnit, course}) {
+export function buildCatalog({units, questionsByUnit, course, includeEmpty = false}) {
   const wanted = course || '';
   const result = [];
   for (const unit of units) {
@@ -114,7 +115,7 @@ export function buildCatalog({units, questionsByUnit, course}) {
       return {id: topic.id, name: topic.name || topic.id, title: topic.title || '', count, bookself: topic.bookself || ''};
     });
     const total = new Set((questionsByUnit[unit.id] || []).filter(q=>q.status==='ready'&&q.type==='choice'&&!q.duplicateOf&&!q.canonicalQuestionId&&q.collection!=='exam'&&topics.some(t=>questionHasTopic(q,t.id))).map(fingerprint)).size;
-    if (!total) continue;
+    if (!total && !includeEmpty) continue;
     result.push({unitId: unit.id, title: unit.title || unit.id, course: courseOf(unit), topics, questionCount: total});
   }
   return result.sort((a, b) => a.unitId.localeCompare(b.unitId,'en',{numeric:true}));
@@ -139,7 +140,7 @@ export function validateCreate(body, {allowedTopics} = {}) {
   if (timerMode === 'countdown' && (!Number.isInteger(minutes) || minutes < MIN_MINUTES || minutes > MAX_MINUTES)) {
     throw new PracticeError(400, `倒计时需为 ${MIN_MINUTES}–${MAX_MINUTES} 分钟`);
   }
-  return {clientId, course, topicIds, questionCount: Number(body.questionCount), timerMode, timeLimitMinutes: minutes};
+  return {clientId, course, topicIds, ...(body?.maxAccuracy != null ? {maxAccuracy: accuracyLimit(body.maxAccuracy)} : {}), questionCount: Number(body.questionCount), timerMode, timeLimitMinutes: minutes};
 }
 
 export function drawPaper({questions, topicIds, count, random = Math.random}) {
@@ -229,6 +230,7 @@ export function publicAttempt(attempt, {includeResult = false} = {}) {
     course: attempt.course,
     topicIds: attempt.topicIds,
     questionCount: attempt.questions.length,
+    maxAccuracy: attempt.maxAccuracy || null,
     timerMode: attempt.timerMode,
     timeLimitMinutes: attempt.timeLimitMinutes,
     status: attempt.status,

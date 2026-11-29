@@ -1,3 +1,4 @@
+import {accuracyOptions,belowAccuracy,compareAccuracy} from '../homework/accuracy-filter.js';
 import {teacherQuestionIssues} from '../homework/student-actions.js';
 import {subjectIds,subjectInfo,unitCourse} from '../homework/subject-catalog.js';
 import {audiencePicker,bindAudiencePicker} from '/homework/audience-picker.js';
@@ -265,6 +266,12 @@ async function student(id,part='',scope=''){
 
 const bankState={course:'all',unit:'',topic:'',type:'',status:'all',q:'',page:1,selected:new Map(),catalog:null,activeUnitIds:new Set()};
 let bankOwner='',undoSelection=null;
+function bankRate(q){
+ const stat=bankState.rates?.[q.id];
+ return stat && String(q.version||1)===stat.version ? stat : null;
+}
+function bankUsesRates(){return Boolean(bankState.accuracySort || bankState.maxAccuracy);}
+
 function persistBank() {
  try { writeBankDraft(localStorage,bankOwner,bankState); }
  catch { toast('浏览器无法保存选题，离开前请完成组卷。'); }
@@ -279,18 +286,27 @@ function bankFiltered(all){
  const term=bankState.q.trim().toLowerCase();
  const separator=topic.indexOf('|');
  const topicUnit=separator<0?'':topic.slice(0,separator),topicId=separator<0?'':topic.slice(separator+1);
- return all.filter(q=>bankState.activeUnitIds.has(q.unitId)&&(course==='all'||q.course===course)&&(!unit||q.unitId===unit)&&
-  (!topic||(topic==='unmapped'?!(q.topic||q.relatedTopics?.length):(q.unitId===topicUnit&&questionHasTopic(q,topicId))))&&
+ const range=new Set([topicId]);
+ if(bankState.topicEnd&&topicUnit){
+  const topics=bankUnits().find(u=>u.id===topicUnit)?.topics||[];
+  const start=topics.findIndex(t=>t.id===topicId),end=topics.findIndex(t=>t.id===bankState.topicEnd);
+  if(start>=0&&end>=start)for(const t of topics.slice(start,end+1))range.add(t.id);
+ }
+ const filtered=all.filter(q=>bankState.activeUnitIds.has(q.unitId)&&(course==='all'||q.course===course)&&(!unit||q.unitId===unit)&&
+  (!topic||(topic==='unmapped'?!(q.topic||q.relatedTopics?.length):(q.unitId===topicUnit&&[...range].some(id=>questionHasTopic(q,id)))))&&
   (!type||q.type===type)&&(status==='all'||(status==='ready')===(q.status==='ready'))&&
-  (!term||bankMatch(q,term)));
+  belowAccuracy(bankRate(q),bankState.maxAccuracy)&&(!term||bankMatch(q,term)));
+ return bankState.accuracySort ? filtered.sort((a,b)=>compareAccuracy(bankRate(a),bankRate(b),bankState.accuracySort)) : filtered;
 }
 function bankUnitLabel(t){return String(t||'').match(/Unit\s*\d+/i)?.[0]||t||'';}
 function bankQuestionRow(q){
  const selected=bankState.selected.has(q.id),img=q.questionImages?.[0];
  const stem=bankStem(q)||('题目 '+(q.number||'')),term=bankState.q.trim(),match=bankMatch(q,term);
  const title=match?.field==='题面'?match.snippet:stem.slice(0,108)+(stem.length>108?'…':'');
+ const rate=bankRate(q);
+ const rateText=bankUsesRates()&&q.type==='choice' ? (rate?' · 首答 '+Number((100*rate.correct/rate.total).toFixed(1))+'%（'+rate.correct+'/'+rate.total+'）':' · 样本不足') : '';
  const extra=match&&match.field!=='题面'?match.field+' · '+highlightText(match.snippet,term):'';
- return `<article class="bank-row ${selected?'is-selected':''}" data-bank-q="${h(q.id)}"><button type="button" class="bank-pick" data-bank-pick="${h(q.id)}" ${img?'':'disabled'} aria-pressed="${selected}" aria-label="${selected?'移出':'加入'}：${h(stem.slice(0,40))}">${selected?'✓':'+'}</button><button type="button" class="bank-row-preview" data-bank-preview="${h(q.id)}" aria-label="查看第 ${h(q.number||'')} 题原题 · ${h(title)}"><span class="bank-thumb">${img?`<img loading="lazy" src="/api/homework/files/${encodeURIComponent(img)}" alt="">`:'无图'}</span><span class="bank-copy"><strong>${highlightText(q.number||'',term)}. ${highlightText(title,term)}</strong><small>${extra||[bankUnitLabel(q.unitTitle||q.unitId),q.topicTitle,bankTypeLabel[q.type]||q.type].filter(Boolean).map(h).join(' · ')}${q.status!=='ready'?' · '+badge('待核对','warn'):''}</small></span></button><span class="bank-answer">${q.type==='choice'?'答案 '+h(q.answer||'—'):'FRQ'}</span>${q.canEdit!==false?`<button type="button" class="bank-crop-btn" data-bank-crop="${h(q.id)}" title="手动框选图表">补图</button>`:''}</article>`;
+ return `<article class="bank-row ${selected?'is-selected':''}" data-bank-q="${h(q.id)}"><button type="button" class="bank-pick" data-bank-pick="${h(q.id)}" ${img?'':'disabled'} aria-pressed="${selected}" aria-label="${selected?'移出':'加入'}：${h(stem.slice(0,40))}">${selected?'✓':'+'}</button><button type="button" class="bank-row-preview" data-bank-preview="${h(q.id)}" aria-label="查看第 ${h(q.number||'')} 题原题 · ${h(title)}"><span class="bank-thumb">${img?`<img loading="lazy" src="/api/homework/files/${encodeURIComponent(img)}" alt="">`:'无图'}</span><span class="bank-copy"><strong>${highlightText(q.number||'',term)}. ${highlightText(title,term)}</strong><small>${extra||[bankUnitLabel(q.unitTitle||q.unitId),q.topicTitle,bankTypeLabel[q.type]||q.type].filter(Boolean).map(h).join(' · ')}${rateText}${q.status!=='ready'?' · '+badge('待核对','warn'):''}</small></span></button><span class="bank-answer">${q.type==='choice'?'答案 '+h(q.answer||'—'):'FRQ'}</span>${q.canEdit!==false?`<button type="button" class="bank-crop-btn" data-bank-crop="${h(q.id)}" title="手动框选图表">补图</button>`:''}</article>`;
 }
 function bankSelectedMarkup(){
  const items=[...bankState.selected.values()],unset=items.filter(q=>q.type==='short'&&!(q.maxPoints>0)).length,points=items.reduce((sum,q)=>sum+(Number(q.maxPoints)||(q.type==='choice'?1:0)),0);
@@ -310,12 +326,22 @@ function drawBankCart(){
 }
 function drawBankList(){
  const all=bankState.questions||[],list=bankFiltered(all),pageSize=40,pages=Math.max(1,Math.ceil(list.length/pageSize));bankState.page=Math.min(bankState.page,pages);
+ const waiting=bankUsesRates()&&!bankState.rates;
+ const bulk=$('[data-bank-bulk]');
+ bulk.hidden=!bankUsesRates();
+ bulk.disabled=waiting||!list.some(q=>bankRate(q)&&q.questionImages?.length&&!q.deletedAt&&!bankState.selected.has(q.id));
  const page=list.slice((bankState.page-1)*pageSize,bankState.page*pageSize);
  $('#bank-count').textContent=`共 ${list.length} 道可选`;
  const summary=$('#bank-current-filters');
- const current=['unit','topic','type','status'].map(key=>{const el=$('#bank-'+key);return el?.selectedIndex>0?el.selectedOptions[0]?.textContent:'';}).filter(Boolean);
+ const current=['unit','topic','topicEnd','type','status','accuracySort','maxAccuracy'].map(key=>{const el=$('#bank-'+key);return el?.selectedIndex>0?el.selectedOptions[0]?.textContent:'';}).filter(Boolean);
  if(summary){summary.hidden=!current.length;summary.textContent=current.join(' · ');}
- const box=$('#bank-list');box.innerHTML=page.length?page.map(bankQuestionRow).join(''):empty('没有匹配的题目','调整课程、单元、题型或关键词后再试。');
+ const box=$('#bank-list');
+ if(waiting){
+   $('#bank-count').textContent=bankState.rateError?'正确率暂不可用':'正在读取首答统计…';
+   box.innerHTML=bankState.rateError?'<button type="button" class="tw-button" data-bank-retry-rates>重试</button>':'';
+   $('#bank-pager').replaceChildren();return;
+ }
+ box.innerHTML=page.length?page.map(bankQuestionRow).join(''):(bankState.maxAccuracy?empty('没有符合这组条件的题目','仅统计至少 5 人首答的选择题。可放宽正确率门槛，或扩大 Topic 范围。'):empty('没有匹配的题目','调整课程、单元、题型或关键词后再试。'));
  $('#bank-pager').innerHTML=`<button class="tw-button tw-small" data-bank-page="prev" ${bankState.page<=1?'disabled':''}>上一页</button><span>第 ${bankState.page} / ${pages} 页</span><button class="tw-button tw-small" data-bank-page="next" ${bankState.page>=pages?'disabled':''}>下一页</button>`;
 }
 function toggleBank(id,focus=true){
@@ -368,6 +394,14 @@ function drawBankFacets(){
  topic.innerHTML='<option value="">全部 Topic</option>'+groups+'<option value="unmapped">未归类</option>';
  topic.value=bankState.topic;
  if(topic.selectedIndex<0)topic.value=bankState.topic='';
+ const rangeEnd=$('#bank-topicEnd');
+ const [unitId,startId]=bankState.topic.split('|');
+ const choices=(options.find(u=>u.id===unitId)?.topics||[]);
+ const start=choices.findIndex(t=>t.id===startId);
+ const later=start<0?[]:choices.slice(start+1);
+ if(!later.some(t=>t.id===bankState.topicEnd))bankState.topicEnd='';
+ rangeEnd.innerHTML='<option value="">仅此 Topic</option>'+later.map(t=>`<option value="${h(t.id)}">至 ${h(t.id)}</option>`).join('');
+ rangeEnd.value=bankState.topicEnd;rangeEnd.hidden=!later.length;
  for(const button of $$('[data-bank-course]')){
   const selected=button.dataset.bankCourse===bankState.course;
   button.classList.toggle('is-active',selected);button.setAttribute('aria-pressed',String(selected));
@@ -388,14 +422,25 @@ async function bank(){
   const latest=new Map(bankState.questions.map(q=>[q.id,q]));
   bankState.selected=new Map([...bankState.selected.keys()].filter(id=>latest.has(id)).map(id=>[id,latest.get(id)]));
  }
+ bankState.rates=null;bankState.rateError=false;
+ let pendingRates=false;
+ async function ensureRates(){
+   if(!bankUsesRates()||bankState.rates||pendingRates)return;
+   pendingRates=true;bankState.rateError=false;drawBankList();
+   try{const data=await hw('library/question-accuracy');if(version===state.version)bankState.rates=data.rates;}
+   catch{if(version===state.version)bankState.rateError=true;}
+   finally{pendingRates=false;if(version===state.version&&$('#bank-list'))drawBankList();}
+ }
  const hasAudit=bankState.questions.some(q=>q.canEdit!==false);
  main.innerHTML=`<div class="bank-head">${subjectSwitcher(bankCourses.map(([id])=>id),bankState.course,{className:'bank-seg',attribute:'bank-course'})}
   <div class="bank-head-actions"><button class="tw-button tw-primary" id="bank-publish" disabled>组卷</button><details class="work-tools bank-more"><summary aria-label="更多题库操作">⋯</summary><div class="work-tools-menu">${hasAudit?'<a href="#bank/crop">图表待补</a>':''}<a href="#bank/issues">学生题面反馈</a><a href="#library">课程教学包</a></div></details></div></div>
   <div id="bank-filter-anchor"><div class="bank-workspace-filters" role="group" aria-label="筛选题目">
-  <select id="bank-unit" aria-label="单元"></select><select id="bank-topic" aria-label="Topic"></select>
+  <select id="bank-unit" aria-label="单元"></select><select id="bank-topic" aria-label="Topic"></select><select id="bank-topicEnd" aria-label="结束 Topic"></select>
   <select id="bank-type" aria-label="题型"><option value="">全部题型</option><option value="choice">MCQ</option><option value="short">FRQ</option></select>
   <select id="bank-status" aria-label="核对状态"><option value="all">全部状态</option><option value="ready">已复核</option><option value="needs_review">待核对</option></select>
-  <button type="button" class="tw-text" data-bank-reset>清除筛选</button></div></div>
+  <select id="bank-accuracySort" aria-label="题目排序"><option value="">默认顺序</option><option value="asc">正确率从低到高</option><option value="desc">正确率从高到低</option></select>
+  <select id="bank-maxAccuracy" aria-label="全站首答正确率">${accuracyOptions()}</select>
+  <button type="button" class="tw-button tw-small" data-bank-bulk hidden>按顺序选题</button><button type="button" class="tw-text" data-bank-reset>清除筛选</button></div></div>
   <dialog id="bank-filter-dialog" class="tw-dialog bank-filter-dialog" aria-label="筛选题库"><div data-bank-filter-fields></div><button type="button" class="tw-button tw-primary" data-bank-filter-done>查看结果</button></dialog>
   <div class="bank-layout bank-workspace-layout"><section class="bank-results" aria-labelledby="bank-result-title">
   <div class="bank-search"><strong id="bank-result-title">匹配题目</strong><button type="button" class="tw-button" data-bank-filters aria-haspopup="dialog">筛选</button><input type="search" id="bank-search" aria-label="搜索题库" placeholder="搜索题干、知识点或题号" value="${h(bankState.q)}"><span id="bank-count" role="status"></span></div>
@@ -403,7 +448,7 @@ async function bank(){
   <div class="bank-mobile-cart" id="bank-mobile-cart" hidden><button type="button" class="tw-button" data-bank-show-cart>已选 <strong data-bank-count>0</strong> 道 ›</button><span data-bank-points>0 分</span><button type="button" class="tw-button tw-primary" data-bank-publish-quick>组卷</button></div>
   <dialog id="bank-cart-dialog" class="tw-dialog bank-cart-dialog" aria-label="作业选题"><header><strong>作业选题</strong><button type="button" class="tw-button" data-bank-close-cart>关闭</button></header><div data-bank-cart-body></div></dialog>`;
  $('#bank-type').value=bankState.type;$('#bank-status').value=bankState.status;
- drawBankFacets();drawBankList();drawBankCart();
+ drawBankFacets();drawBankList();drawBankCart();ensureRates();
  const filterDialog=$('#bank-filter-dialog'),filterHost=$('#bank-filter-anchor'),fields=filterHost.firstElementChild;
  const filterButton=$('[data-bank-filters]');
  let filterChanged=false;
@@ -422,17 +467,35 @@ async function bank(){
   drawBankFacets();update();
  });
  $('#bank-unit').onchange=e=>{bankState.unit=e.target.value;drawBankFacets();update();};
- for(const key of ['topic','type','status']){
+ for(const key of ['topic','type','status','topicEnd','accuracySort','maxAccuracy']){
   const select=$('#bank-'+key);select.value=bankState[key];
-  select.onchange=()=>{bankState[key]=select.value;update();};
+  select.onchange=()=>{bankState[key]=select.value;if(key==='topic'){bankState.topicEnd='';drawBankFacets();}update();ensureRates();};
  }
+ $('[data-bank-bulk]').onclick=()=>{
+  const pool=bankFiltered(bankState.questions).filter(q=>bankRate(q)&&q.questionImages?.length&&!q.deletedAt&&!bankState.selected.has(q.id));
+  if(!pool.length)return;
+  const dialog=document.createElement('dialog');dialog.className='tw-dialog';
+  dialog.setAttribute('aria-label','按顺序选题');
+  dialog.innerHTML=`<form class="tw-dialog-form"><h2>按顺序选题</h2><label class="tw-field">从当前结果中取前几题<input name="count" type="number" inputmode="numeric" min="1" max="${pool.length}" step="1" value="${Math.min(10,pool.length)}" required></label><p class="tw-note">可再选 ${pool.length} 题，已选题目会保留。</p><div class="tw-dialog-actions"><button type="button" class="tw-button" data-cancel>取消</button><button type="submit" class="tw-button tw-primary">加入组卷</button></div></form>`;
+  document.body.append(dialog);dialog.onclose=()=>dialog.remove();
+  dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
+  dialog.querySelector('form').onsubmit=e=>{
+   e.preventDefault();const count=e.currentTarget.elements.count.valueAsNumber;
+   if(!Number.isInteger(count)||count<1||count>pool.length)return;
+   for(const q of pool.slice(0,count))bankState.selected.set(q.id,q);
+   undoSelection=null;persistBank();drawBankList();drawBankCart();dialog.close();
+   if(filterDialog.open)filterDialog.close();toast('已加入 '+count+' 题');
+  };
+  dialog.showModal();dialog.querySelector('input').select();
+ };
  $('#bank-search').oninput=e=>{bankState.q=e.target.value;update({save:false});};
  $('[data-bank-reset]').onclick=()=>{
-  Object.assign(bankState,{unit:'',topic:'',type:'',status:'all',q:''});
-  $('#bank-type').value='';$('#bank-status').value='all';$('#bank-search').value='';drawBankFacets();update();
+  Object.assign(bankState,{unit:'',topic:'',topicEnd:'',type:'',status:'all',accuracySort:'',maxAccuracy:'',q:''});
+  $('#bank-type').value='';$('#bank-status').value='all';$('#bank-accuracySort').value='';$('#bank-maxAccuracy').value='';$('#bank-search').value='';drawBankFacets();update();
  };
  let preview;
  $('#bank-list').onclick=e=>{
+  if(e.target.closest('[data-bank-retry-rates]')){ensureRates();return;}
   const from=e.target.closest('[data-bank-preview]');
   if(from){
    const id=from.dataset.bankPreview,question=bankState.questions.find(q=>q.id===id);
