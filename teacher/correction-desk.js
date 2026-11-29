@@ -29,7 +29,11 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   state.viewCleanup=clean;
   function filter(on){$('.cd-filters').classList.toggle('cd-open',on);$('.cd-filters-btn').setAttribute('aria-expanded',String(on));}
   function queue(on){$('.cd-queue').classList.toggle('cd-open',on);$('[data-list]').setAttribute('aria-expanded',String(on));if(on)$('[aria-current=true]')?.focus({preventScroll:true});}
-  function outside(e){if(shell.isConnected&&!e.target.closest('.cd-filters,.cd-filters-btn'))filter(false);}
+  function outside(e){
+    if(!shell.isConnected)return;
+    if(!e.target.closest('.cd-filters,.cd-filters-btn'))filter(false);
+    if(!e.target.closest('.cd-queue,[data-list]')&&$('.cd-queue').classList.contains('cd-open'))queue(false);
+  }
   function escape(e){if(e.key==='Escape'&&!document.querySelector('dialog:modal')){if($('.cd-filters').classList.contains('cd-open')){filter(false);$('.cd-filters-btn').focus();}if($('.cd-queue').classList.contains('cd-open')){queue(false);$('[data-list]').focus();}}}
   document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);
   function chrome(){
@@ -73,6 +77,9 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   function render(){
     const d=detail,q=d.question,lines=optionLines(q?.options),first=d.first;
     read.innerHTML='<header class="cd-identity"><small>'+h(d.classes.join('、')||'历史班级')+' · '+stateTag(d.status)+'</small><h2>'+h(d.name)+' <small>'+ (d.number?'第 '+d.number+' 题':'题号 '+h(d.questionId))+(d.kind?' · '+(d.kind==='choice'?'选择题':'简答题'):'')+'</small></h2><p>'+h(d.title)+(d.topic?' · Topic '+h(d.topic):'')+'</p></header><div class="cd-pair"><article class="cd-original"><h3>原题</h3><section><p class="cd-prompt">'+h(q?.text||(!q?'这次提交未留存可确认的原题版本。':!q.files.length?'未留存题干。':''))+'</p>'+(lines?'<ol>'+lines+'</ol>':'')+'<div data-paper></div></section></article><article class="cd-response"><h3>本次订正 <small>第 '+d.round+' 次 · '+when(d.at)+'</small></h3><section>'+(d.correction.choice?'<p class="cd-choice">'+(first.choice?'首次 '+h(first.choice)+' → ':'')+'<b>本次 '+h(d.correction.choice)+'</b></p>':'')+'<p class="cd-answer">'+h(d.correction.text||(!d.correction.choice&&!d.correction.files.length?'这次订正未留存原文。':''))+'</p><div data-files></div>'+(d.previous?'<details><summary>上次处理意见</summary><p>'+h(d.previous)+'</p></details>':'')+(d.feedback?'<p class="cd-feedback">'+h(d.feedback)+'</p>':'')+'</section></article></div><div class="cd-mobile-media"></div>';
+    if(!first.choice&&!first.text&&!first.files.length){
+      const hint=document.createElement('small');hint.className='cd-missing';hint.textContent='首次作答原文未留存';read.append(hint);
+    }
     if(first.text||first.files.length||first.choice&&!d.correction.choice){const box=document.createElement('details');box.className='cd-first';box.innerHTML='<summary>首次作答</summary><p>'+h(first.text||first.choice)+'</p><div></div>';read.append(box);box.ontoggle=()=>{if(box.open&&!box.dataset.ready){box.dataset.ready='1';media.attach(box.querySelector('div'),first.files,'首次附件');}};}
     media?.destroy();media=createCorrectionMedia(shell,d);
     const paper=$('[data-paper]'),files=$('[data-files]'),mobile=$('.cd-mobile-media');
@@ -91,7 +98,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     if(!editing)return;
     foot.querySelector('form').onsubmit=async e=>{e.preventDefault();const decision=e.submitter?.value;if(busy||!decision)return;
       const reason=t.value.trim();if(!reason){t.focus();$('.cd-error').textContent='请填写处理理由。';return;}
-      if(d.status==='passed'&&decision==='revise'&&!confirm('撤销本次通过并重新计算这道题的订正补分？'))return;
+      if(d.status==='passed'&&decision==='revise'&&!confirm(d.credit?'撤销通过后，本题已补回的 '+d.credit+' 分将重新计算。确认撤销？':'确认撤销本次通过？'))return;
       busy=true;shell.inert=true;
       try{const p='correction-desk/'+[d.noteId,d.entryId].map(encodeURIComponent).join('/');
         const {review}=await hw(p,{method:'PUT',body:{...d.decision,status:decision,reason}});
