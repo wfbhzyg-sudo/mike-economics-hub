@@ -1,3 +1,4 @@
+import {frqAnnotations,publishedCounts} from './frq-annotations.mjs';
 import {submittedCorrections} from './correction-evidence.mjs';
 import {isSubject} from '../homework/subject-catalog.js';
 import {validateTiming} from './mcq-model.mjs';
@@ -302,12 +303,13 @@ export async function createHomework({externalAuth} = {}) {
           : studentCanAccessAssignment(a,user))
       )
         return true;
+    const attachedResponse=s=>file.purpose==='submission' && (s.files?.includes(file.id)||Object.values(s.responses||{}).some(r=>r?.files?.includes(file.id)));
     for(const s of await db.find('submission',{studentId:user.id}))
-      if(s.paperSnapshot?.questionFiles?.includes(file.id) || containsQuestionSlice(s.rubricSnapshot,file))return true;
+      if(attachedResponse(s)||s.paperSnapshot?.questionFiles?.includes(file.id) || containsQuestionSlice(s.rubricSnapshot,file))return true;
     if (user.role === "teacher")
       for (const s of await db.list("submission"))
         if (
-          s.files?.includes(file.id) &&
+          (attachedResponse(s) || s.paperSnapshot?.questionFiles?.includes(file.id) || containsQuestionSlice(s.rubricSnapshot,file)) &&
           (await db.get(s.assignmentId))?.teacherId === user.id
         )
           return true;
@@ -1614,6 +1616,10 @@ export async function createHomework({externalAuth} = {}) {
         }
         if (route[1]) {
           let s = await requireSubmission(route[1], user);
+          if(route[2]==='frq-feedback'&&route[3]&&!route[4]){
+            const payload=await frqAnnotations({db,s,user,question:route[3],method,body:method==='PUT'?(teacher(),await body(req)):null,requireSubmission});
+            return (json(res,payload),true);
+          }
           let receiptAssignment, correctionSummary, correctionRowsForReceipt;
           if(method==='GET'&&(!route[2]||route[2]==='pdf')){
             const scope={assignmentId:s.assignmentId,studentId:s.studentId};
@@ -1692,6 +1698,7 @@ export async function createHomework({externalAuth} = {}) {
               detail.flaggedCorrect=(s.rubricSnapshot||[]).flatMap((q,i)=>q.type==='choice'&&flags?.includes(q.id)&&q.correctOptions?.length===1&&!q.manualGradingRequired&&detail.publishedGrade.questions?.some(row=>row.id===q.id&&Number.isFinite(row.score))&&s.choices?.[q.id]===q.correctOptions[0]?[{id:q.id,number:i+1}]:[]);
             }
             if(user.role==="student" && (s.offlineEvidence||s.offlineMakeup?.mode==='questions'))detail.questions=offlineResultQuestions(s,detail.questions);
+            if(user.role==='student' && !route[2] && url.searchParams.get('receipt')==='1')detail.frqFeedback=await publishedCounts(db,s);
             if(user.role==="teacher" && !detail.studentName){
               const student=(await availableStudents()).find(person=>person.id===s.studentId);
               detail.studentName=student?.name || (await db.get(s.studentId))?.name || "历史学生";

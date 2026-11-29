@@ -1,0 +1,74 @@
+// Canonical points use the original page, before viewport rotation or zoom.
+export function rotatePoint(x,y,degrees){
+  switch((degrees%360+360)%360){case 90:return [1-y,x];case 180:return [1-x,1-y];case 270:return [y,1-x];default:return [x,y];}
+}
+const clamp=v=>Math.max(0,Math.min(1,v));
+function offsetAt(article,x,y){
+  const caret=document.caretPositionFromPoint?.(x,y);
+  if(caret?.offsetNode===article.firstChild)return Math.min(caret.offset,article.textContent.length-1);
+  const range=document.caretRangeFromPoint?.(x,y);
+  return range?.startContainer===article.firstChild?Math.min(range.startOffset,article.textContent.length-1):null;
+}
+
+export function createPinLayer({getMarks,mode,selected,onPin,onPlace}){
+  let stage,layer,article,pageKey,angle,events,observer,frame,press,revealId;
+  const points=new Set();
+  function clearPage(){
+    events?.abort();observer?.disconnect();cancelAnimationFrame(frame);layer?.remove();
+    stage=layer=article=null;points.clear();press=null;
+  }
+  function paint(){
+    if(!layer)return;
+    const children=[];
+    for(const {mark:m,n} of getMarks()){
+      if((m.fileId?m.fileId+':'+m.page:'text')!==pageKey)continue;
+      let x,y;
+      if(article){
+        const node=article.firstChild;if(!node||m.offset>=node.length)continue;
+        const range=document.createRange();range.setStart(node,m.offset);range.setEnd(node,m.offset+1);
+        const rect=range.getBoundingClientRect(),box=stage.getBoundingClientRect();
+        if(!rect.height||!box.width)continue;
+        x=clamp((rect.right-box.left)/box.width);y=clamp((rect.top-box.top)/box.height);
+      }else [x,y]=rotatePoint(m.x,m.y,angle());
+      const b=document.createElement('button');b.type='button';b.className='fa-pin';b.dataset.id=m.id;b.dataset.kind=m.kind;
+      b.setAttribute('aria-pressed',String(selected()===m.id));b.setAttribute('aria-label','第 '+n+' 处 · '+(m.kind==='good'?'正确':'有误')+'，查看评语');
+      b.textContent=(m.kind==='good'?'✓':'×')+' '+n;
+      b.style.left=(100*x)+'%';b.style.top=(100*y)+'%';
+      b.onclick=e=>{e.stopPropagation();onPin(m.id);};children.push(b);
+    }
+    layer.replaceChildren(...children);
+    const target=revealId&&children.find(b=>b.dataset.id===revealId);
+    if(target){revealId=null;target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});}
+  }
+  function place(x,y){
+    if(article){const offset=offsetAt(article,x,y);if(offset!==null)onPlace({fileId:null,offset});return;}
+    const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;
+    const [cx,cy]=rotatePoint(clamp((x-rect.left)/rect.width),clamp((y-rect.top)/rect.height),-angle());
+    const split=pageKey.lastIndexOf(':');onPlace({fileId:pageKey.slice(0,split),page:Number(pageKey.slice(split+1)),x:cx,y:cy});
+  }
+  function attach(host,key,rotation=()=>0,txt=null){
+    clearPage();stage=host;pageKey=key;angle=rotation;article=txt;
+    layer=document.createElement('div');layer.className='fa-layer';stage.append(layer);
+    const viewport=stage.closest('.rv-viewport');events=new AbortController();const opts={signal:events.signal};
+    viewport.addEventListener('pointerdown',e=>{
+      points.add(e.pointerId);
+      if(points.size!==1||mode()==='view'||e.button!==0||e.target.closest('button')||!stage.contains(e.target)){press=null;return;}
+      press={id:e.pointerId,x:e.clientX,y:e.clientY};
+    },opts);
+    viewport.addEventListener('pointermove',e=>{if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>7)press=null;},opts);
+    viewport.addEventListener('pointerup',e=>{const tap=press;press=null;points.delete(e.pointerId);
+      if(tap?.id===e.pointerId&&stage.contains(e.target)&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=7)place(e.clientX,e.clientY);
+    },opts);
+    const cancel=e=>{points.delete(e.pointerId);press=null;};
+    viewport.addEventListener('pointerleave',cancel,opts);viewport.addEventListener('pointercancel',cancel,opts);
+    viewport.addEventListener('keydown',e=>{if(e.target!==viewport||e.key!=='Enter'||mode()==='view')return;e.preventDefault();
+      if(article){const sel=getSelection();onPlace({fileId:null,offset:sel?.focusNode===article.firstChild?Math.min(sel.focusOffset,article.textContent.length-1):0});}
+      else{const r=stage.getBoundingClientRect();place(r.left+r.width/2,r.top+r.height/2);}
+    },opts);
+    if(article){observer=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(paint);});observer.observe(stage);}
+    paint();
+  }
+  return {attachPage:attach,attachText:(stage,article)=>attach(stage,'text',()=>0,article),placing:()=>mode()!=='view',repaint:paint,clearPage,
+    reveal(id){revealId=id;paint();}
+  };
+}

@@ -1,5 +1,9 @@
 // Newest first. Roles determine which illustrated improvements each reader sees.
 export const releases = [{
+  id:'2026-11-29-frq-feedback',date:'2026-11-29',title:'简答题逐点批注',
+  items:[{audience:'teacher',art:'roster',title:'把评语留在具体位置',text:'在简答题批阅页点「批注」，在原题或学生作答上标记正确或有误，写好后发布本题评语。'},
+    {audience:'student',art:'book',title:'点开老师的勾叉',text:'在作业回顾点「查看老师批注」。点卷面标记读评语，点右侧评语回到对应位置。手机点「评语」可展开或收起。'}]
+},{
   id:'2026-11-29-first-answer-practice',date:'2026-11-29',title:'按首答正确率选题',
   items:[{audience:'teacher',art:'roster',title:'从难题开始组卷',text:'在题库选择学科和起止 Topic，按正确率排序。点「按顺序选题」可一次加入多道题。'},
     {audience:'student',art:'book',title:'按章节练难题',text:'在自主模考选择章节，再选低于 20%、40% 或 60%。可练题数会随门槛更新。'}]

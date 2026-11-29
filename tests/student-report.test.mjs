@@ -20,7 +20,9 @@ test('offline report carries a labelled identity, compact offline styling and es
   const name='小林 <练习>', cls='A & B 班';
   const html=await renderStudentReport({name,classNames:[cls],at:'2026-11-22',period:'全部时间',courses:[]});
   assert.match(html,/小林 &lt;练习&gt;/);assert.match(html,/A &amp; B 班/);
-  assert.match(html,/经济学学习报告/);assert.doesNotMatch(html,/data:image|data:font/);
+  assert.match(html,/经济学学习报告/);// The approved 8×8 missing-data hatch is the sole embedded asset.
+  const tile='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAO0lEQVR4nGO8fveGuLAwAwZgfPfhNaboy7dvmbCKigsLo0tARBkYGFAk4KIoEsiiCAk0UagEpigDAwMA9QMaZNhzfzMAAAAASUVORK5CYII=';
+  assert.doesNotMatch(html.replace(tile,''),/data:image|data:font/);
   assert.doesNotMatch(html,/生成/);
   assert(Buffer.byteLength(html)<22_000);assert.doesNotMatch(html,/<练习>/);
   const url=new URL(studentReportUrl('a&b',{classId:'m&n',period:'term',assignmentId:'x#y'}),'http://localhost');

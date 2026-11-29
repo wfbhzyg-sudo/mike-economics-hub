@@ -767,7 +767,7 @@ async function resultPage(id,focusId) {
  const g=s.publishedGrade;
  const retryThis=state.user.role==='student' && assignmentState(a,state.submissions).zeroRetryOf===s.id;
  const retryLink=retryThis?link('submit/'+s.assignmentId,'重新作答','primary'):'';
- if((a.offline||a.format==='score')&&!s.offlineEvidence&&!s.offlineMakeup){
+ if((a.offline||a.format==='score')&&!s.offlineEvidence&&!s.offlineMakeup&&!s.frqFeedback?.length){
   const total=g?.total??null,max=Number(g?.maxPoints??0),rate=total!==null&&max?Math.round(total/max*1000)/10:null;
   main.innerHTML=`<section class="paper result-paper">${head('', a.title, '', link('grades','成绩档案'))}<div class="result-score"><span class="grade-current">当前得分</span><strong>${total??'—'}<small>/${max}</small></strong>${rate!=null?`<span>${rate}%</span>`:''}</div>${receiptEvidence({...s,assignment:a})}<p class="hint">线下成绩，由老师录入。这份作业没有在线作答、附件或错题订正。</p><dl class="score-facts"><div><dt>成绩来源</dt><dd>教师线下录入</dd></div><div><dt>满分</dt><dd>${max}</dd></div><div><dt>公布时间</dt><dd>${g?.publishedAt?date(g.publishedAt):'—'}</dd></div></dl><div class="actions">${retryLink}${link('grades','返回我的成绩')}${link('assignments','返回作业列表','secondary')}</div></section>`;
   return;
@@ -812,6 +812,20 @@ async function resultPage(id,focusId) {
   const src=document.createElement('p');src.className='hint';
   src.textContent='线下作答 · 原卷 '+s.offlineEvidence.total+' / '+s.offlineEvidence.maxPoints;
   main.querySelector('.result-score')?.after(src);
+ }
+ if(s.frqFeedback?.length){
+   const qs=s.frqFeedback.map(q=>({...q,number:(s.questions||[]).findIndex(item=>String(item.id)===q.id)+1||q.id}));
+   const bind=(host,initial,caption)=>{
+     if(!host)return;
+     const b=document.createElement('button');b.type='button';b.className='frq-entry';b.textContent=caption;b.dataset.frqReader=initial||'all';
+     b.onclick=async()=>{const {openFrqFeedback}=await import('./frq-feedback.js');if(b.isConnected)openFrqFeedback({submissionId:s.id,questions:qs,initial,api,trigger:b});};
+     host.after(b);
+   };
+   bind(main.querySelector('.result-score')||main.querySelector('.submission-confirmation')||main.querySelector('.result-paper header'),null,'查看老师批注 · '+qs.reduce((n,q)=>n+q.count,0)+' 处');
+   for(const el of main.querySelectorAll('[data-review-id]')){
+     const q=qs.find(v=>v.id===el.dataset.reviewId);
+     if(q)bind(el.querySelector('summary'),q.id,'本题评语 · '+q.count+' 处');
+   }
  }
  if(g)main.querySelector('.result-score')?.insertAdjacentHTML('afterend',receiptEvidence({...s,assignment:a})+receiptActions(s.correctionSummary,a.id,link));
  if(g){
@@ -934,6 +948,12 @@ async function reviewPage(id,source) {
       ${detailed?offlineAnswers(s,h)+'<details class="offline-score-edit"><summary>修改总分</summary>':'<p>原表仅记录总分。</p>'}
       ${valid?`<form id="offline-grade-form" class="stack"><label class="field"><span>线下分数</span><input name="score" type="number" inputmode="decimal" min="0" max="${max}" step="0.1" value="${g.total??''}"></label><p class="hint">留空表示待录分，0 分作为有效成绩。</p><button type="submit" class="primary">保存成绩</button></form>`:'<p class="hint">请先为这份作业设置有效满分。</p>'}${detailed?'</details>':''}</section>`;
     if(detailed)bindOfflineOriginals(main.querySelector('.offline-answers'));
+    const frqs=s.rubricSnapshot.map((q,index)=>({id:String(q.id),number:index+1,type:q.type})).filter(q=>q.type==='short');
+    if(frqs.length&&detailed){
+      const b=document.createElement('button');b.type='button';b.className='frq-entry';b.textContent='简答题批注';
+      main.querySelector('.result-score').after(b);
+      b.onclick=async()=>{const {openFrqFeedback}=await import('./frq-feedback.js');if(b.isConnected)openFrqFeedback({submissionId:s.id,questions:frqs,teacher:true,api,trigger:b});};
+    }
     const form=$('#offline-grade-form');
     if(form)formHandler(form,async ({score})=>{
       await api('submissions/'+encodeURIComponent(s.id)+'/offline-score',{method:'PATCH',body:{score,absent:score==='',revision:g.revision||1}});
