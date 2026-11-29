@@ -58,13 +58,20 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     if(scoped)params.set(scopeKind,scopeId);
     try{
       const data=await hw('correction-desk?'+params);if(stopped||ticket!==seq)return;
-      if(background&&(busy||shell.querySelector('textarea:focus')||detail&&drafts.has(draftKey(detail))))return;
+      if(background&&(busy||shell.querySelector('textarea:focus,input:focus,select:focus')||detail&&drafts.has(draftKey(detail))))return;
+      if(background&&JSON.stringify(data)===JSON.stringify(page))return;
+      const oldSelected=rows.find(r=>uid(r)===selected);
+      const focusedRow=document.activeElement?.closest('.cd-row');
+      const focusedId=focusedRow&&shell.contains(focusedRow)&&rows[Number(focusedRow.dataset.i)]?uid(rows[Number(focusedRow.dataset.i)]):'';
       if(!data.items.length&&offset>0){offset=Math.max(0,Math.floor((data.total-1)/data.limit)*data.limit);return load(prefer);}
       page=data;rows=data.items;const old=selected;selected=rows.some(r=>uid(r)===prefer)?prefer:rows[0]?uid(rows[0]):'';
       $('[data-class]').innerHTML='<option value="">全部班级</option>'+page.classes.map(c=>'<option value="'+h(c.id)+'">'+h(c.name)+'</option>').join('');$('[data-class]').value=cls;
       list();chrome();persist();
       if(!selected){clearDetail();message(read,term||cls||status?'没有符合筛选条件的记录。':tab==='todo'?'当前待核对的订正已处理完。':'还没有已提交的订正。');}
-      else if(!background||old!==selected||rows.find(r=>uid(r)===selected)?.status!==detail?.status)await pick(selected);
+      else if(!background||old!==selected||rows.find(r=>uid(r)===selected)?.status!==detail?.status||oldSelected?.updated!==rows.find(r=>uid(r)===selected)?.updated)await pick(selected);
+      if(background&&focusedId&&document.activeElement===document.body){
+        const i=rows.findIndex(r=>uid(r)===focusedId);if(i>=0)all('.cd-row')[i]?.focus({preventScroll:true});
+      }
     }catch(e){if(!stopped&&ticket===seq&&!background){clearDetail();rows=[];$('.cd-rows').replaceChildren();message(read,e.message,()=>load());}}
     finally{if(ticket===seq){loading=false;shell.removeAttribute('aria-busy');}}
   }
@@ -120,5 +127,5 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   $('input').onkeydown=e=>{if(e.key==='Enter'){filter(false);clearTimeout(timer);void load('');}};
   $('[data-prev]').onclick=()=>{offset=Math.max(0,offset-page.limit);void load('');};$('[data-next]').onclick=()=>{offset+=page.limit;void load('');};
   chrome();await load();
-  if(!stopped)refreshTimer=setInterval(()=>{if(!document.hidden&&!busy&&!loading&&!shell.contains(document.activeElement)&&!document.querySelector('dialog:modal'))void load(selected,true);},45000);
+  if(!stopped)refreshTimer=setInterval(()=>{if(!document.hidden&&!busy&&!loading&&!shell.querySelector('input:focus,textarea:focus,select:focus,.cd-filters.cd-open')&&!document.querySelector('dialog:modal'))void load(selected,true);},45000);
 }

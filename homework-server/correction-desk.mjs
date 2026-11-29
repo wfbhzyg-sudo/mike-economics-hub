@@ -50,14 +50,14 @@ export async function correctionQueue(db,user,scope,params){
             AND newer.data->>'studentId'=n.data->>'studentId' AND newer.data->>'status'<>'draft'
             AND (COALESCE(newer.data->>'submittedAt',newer.data->>'createdAt',''),newer.id)>(COALESCE(s.data->>'submittedAt',s.data->>'createdAt',''),s.id)))
           THEN 'recorded' ELSE COALESCE(r.data->>'status',NULLIF(event.status,'manual'),'recorded') END AS raw,COALESCE(e.v->>'createdAt',r.data->>'createdAt','') AS at,
-        e.ord::integer AS round,sc.ids AS "classIds",s.id AS snapshot
+        COALESCE(r.data->>'revision',event.changed,'') AS updated,e.ord::integer AS round,sc.ids AS "classIds",s.id AS snapshot
       FROM ${db.table} n JOIN ${db.table} a ON a.id=n.data->>'assignmentId'
       LEFT JOIN members m ON m.id=n.data->>'studentId'
       CROSS JOIN LATERAL jsonb_array_elements(n.data->'corrections') WITH ORDINALITY e(v,ord)
       LEFT JOIN ${db.table} r ON r.kind='correction-review' AND r.data->>'assignmentId'=a.id AND r.data->>'studentId'=n.data->>'studentId' AND r.data->>'noteKey'=n.id AND r.data->>'correctionId'=e.v->>'id'
       LEFT JOIN ${db.table} s ON s.kind='submission' AND s.id=COALESCE(r.data->>'submissionId',e.v->>'submissionId') AND s.data->>'assignmentId'=a.id AND s.data->>'studentId'=n.data->>'studentId'
       LEFT JOIN ${db.table} u ON u.id=n.data->>'studentId' AND u.kind='user'
-      LEFT JOIN LATERAL (SELECT v.data->>'status' status FROM ${db.table} v WHERE v.kind='correction-review-event' AND r.id IS NULL
+      LEFT JOIN LATERAL (SELECT v.data->>'status' status,v.data->>'at' changed FROM ${db.table} v WHERE v.kind='correction-review-event' AND r.id IS NULL
         AND v.data->>'assignmentId'=a.id AND v.data->>'studentId'=n.data->>'studentId' AND v.data->>'correctionId'=e.v->>'id' ORDER BY v.data->>'at' DESC LIMIT 1) event ON true
       CROSS JOIN LATERAL (SELECT COALESCE(array_agg(c.id),ARRAY[]::text[]) ids FROM classes c
         WHERE (a.data->'classIds' ? c.id OR a.data->'classIds' ? ('bookself-class:'||c.id))
