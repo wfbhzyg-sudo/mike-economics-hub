@@ -939,8 +939,8 @@ async function resultPage(id,focusId) {
  }
  bindPreviews();
  if(['queued','grading','needs_review','failed'].includes(s.status)){
-  const anchor=$('.result-paper'),fingerprint=JSON.stringify([s.status,s.publishedGrade,s.reviewRequests]);
-  const poll=async()=>{if(!anchor.isConnected)return;try{const next=(await api('submissions/'+id)).submission;if(!anchor.isConnected)return;if(JSON.stringify([next.status,next.publishedGrade,next.reviewRequests])!==fingerprint){await render(false);return;}}catch{}if(anchor.isConnected)pollTimer=setTimeout(poll,10000);};pollTimer=setTimeout(poll,6000);
+  const anchor=$('.result-paper'),fingerprint=s.pollRevision;
+  const poll=async()=>{if(!anchor.isConnected)return;try{if(!document.hidden){const next=await api('submissions/'+id+'/status');if(!anchor.isConnected)return;if(next.revision!==fingerprint){await render(false);return;}}}catch{}if(anchor.isConnected)pollTimer=setTimeout(poll,10000);};pollTimer=setTimeout(poll,6000);
  }
 }
 

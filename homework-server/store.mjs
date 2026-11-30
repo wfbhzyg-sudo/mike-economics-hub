@@ -67,6 +67,22 @@ export function createStore(connectionString, schema = "homework") {
         await client.query(`SELECT data FROM ${table} WHERE id=$1`, [key])
       ).rows[0]?.data;
     },
+    async submissionStatus(key, client = pool) {
+      // Polling only needs authorization fields and a change token. In
+      // particular, never transfer answer/rubric snapshots just to compare them.
+      const {rows}=await client.query(`SELECT jsonb_build_object(
+        'id',s.id,'type',s.data->'type','studentId',s.data->'studentId',
+        'status',s.data->'status','teacherId',a.data->'teacherId','assignmentType',a.data->'type',
+        'revision',md5(s.xmin::text || ':' || COALESCE(a.xmin::text,'') || ':' || COALESCE((
+          SELECT string_agg(r.id || ':' || r.xmin::text,',' ORDER BY r.id) FROM ${table} r
+          WHERE r.kind IN ('submission','correction-review','frq-feedback')
+            AND r.data->>'assignmentId'=s.data->>'assignmentId'
+            AND r.data->>'studentId'=s.data->>'studentId'
+        ),''))) AS value
+        FROM ${table} s LEFT JOIN ${table} a ON a.id=s.data->>'assignmentId' AND a.kind='assignment'
+        WHERE s.id=$1 AND s.kind='submission'`,[key]);
+      return rows[0]?.value;
+    },
     async getMany(keys, client = pool) {
       if (!keys.length) return [];
       return (await client.query(`SELECT data FROM ${table} WHERE id=ANY($1::text[])`, [[...new Set(keys)]]))

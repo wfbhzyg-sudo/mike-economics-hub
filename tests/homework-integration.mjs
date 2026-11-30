@@ -265,6 +265,13 @@ try {
   check("submission idempotent", () =>
     assert.equal(duplicate.id, submission.id),
   );
+  const queuedStatus=await student.request('submissions/'+submission.id+'/status');
+  check('poll status is small, stable and contains no answers or unpublished grades',()=>{
+    assert.deepEqual(Object.keys(queuedStatus).sort(),['id','revision','status']);
+    assert.equal(queuedStatus.status,'queued');assert(JSON.stringify(queuedStatus).length<200);
+  });
+  assert.deepEqual(await student.request('submissions/'+submission.id+'/status'),queuedStatus);
+  await outsider.request('submissions/'+submission.id+'/status','GET',undefined,403);
   const job = (await worker("claim")).job;
   assert.equal(job.kind, "grade");
   await worker(`jobs/${job.id}/complete`, { questions: [] }, 400, job.lease);
@@ -305,6 +312,11 @@ try {
   check("teacher-reviewed grade published", () =>
     assert.equal(after.publishedGrade.total, 2),
   );
+  const publishedStatus=await student.request('submissions/'+submission.id+'/status');
+  check('publication changes the poll token and full detail carries the observed revision',()=>{
+    assert.notEqual(publishedStatus.revision,queuedStatus.revision);
+    assert.equal(publishedStatus.status,'published');assert.equal(after.pollRevision,publishedStatus.revision);
+  });
   const scorePath=`assignments/${a.id}/students/${after.studentId || (await student.request('me')).user.id}/score`;
   const edited=(await teacher.request(scorePath,'PATCH',{score:0,submissionId:after.id,revision:after.publishedGrade.revision})).submission;
   check('teacher can amend online total to zero without changing answers or item marks',()=>{

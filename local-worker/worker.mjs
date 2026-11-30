@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import {createHeartbeat} from './heartbeat.mjs';
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
@@ -413,7 +414,7 @@ export async function runWorker(config) {
     ready = false,
     currentModel = "",
     lastError = "";
-  const heartbeat = async () => {
+  const heartbeat = createHeartbeat(async () => {
     try {
       const settings = await (await api("settings")).json();
       if (!matches(settings)) { ready = false; return; }
@@ -433,7 +434,7 @@ export async function runWorker(config) {
     } catch {
       ready = false;
     }
-  };
+  });
   await heartbeat();
   const timer = setInterval(heartbeat, 15000);
   timer.unref();
@@ -453,7 +454,7 @@ export async function runWorker(config) {
       }
       busy = true;
       controller = new AbortController();
-      await heartbeat();
+      await heartbeat({force:true});
       if (process.platform === "darwin")
         awake = spawn(
           "/usr/bin/caffeinate",

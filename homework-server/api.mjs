@@ -1,4 +1,5 @@
 import {isLibraryDraft} from '../homework/library-draft.js';
+import {submissionStatus} from './submission-status.mjs';
 import {studentCorrectionHistory} from './student-correction-history.mjs';
 import {canReadReferencedFile} from './file-references.mjs';
 import {deskScope,correctionQueue,correctionDetail,canSeeMock,canReadDeskFile} from './correction-desk.mjs';
@@ -1631,6 +1632,11 @@ export async function createHomework({externalAuth} = {}) {
           );
         }
         if (route[1]) {
+          // Capture before the full read: a concurrent edit may cause one extra
+          // refresh, but can never be hidden behind a newer revision token.
+          const poll=method==='GET'&&(!route[2]||route[2]==='status')
+            ? await submissionStatus(db,route[1],user) : null;
+          if(method==='GET'&&route[2]==='status'&&!route[3])return(json(res,poll),true);
           let s = await requireSubmission(route[1], user);
           if(route[2]==='frq-feedback'&&route[3]&&!route[4]){
             const payload=await frqAnnotations({db,s,user,question:route[3],method,body:method==='PUT'?(teacher(),await body(req)):null,requireSubmission});
@@ -1710,7 +1716,7 @@ export async function createHomework({externalAuth} = {}) {
             return (json(res, { submission: publicSubmission(result) }), true);
           }
           if (method === "GET"){
-            const detail=user.role==="teacher" ? {...s} : publicSubmission(s);
+            const detail={...(user.role==="teacher" ? {...s} : publicSubmission(s)),...(poll?{pollRevision:poll.revision}:{})};
             if(user.role==='student' && s.status==='published' && detail.publishedGrade && user.id===s.studentId && new URL(req.url,'http://local').searchParams.has('receipt')){
               let flags=s.flaggedQuestions;
               if(!flags&&s.clientId){const attempt=await db.get(s.clientId);if(attempt?.submittedId===s.id&&attempt.studentId===user.id)flags=attempt.flags;}
