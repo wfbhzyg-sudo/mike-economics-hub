@@ -367,14 +367,14 @@ function toggleBank(id,focus=true){
  drawBankList();$('#bank-list').scrollTop=scroll;drawBankCart();
  if(focus)[...$$('[data-bank-pick]')].find(x=>x.dataset.bankPick===id)?.focus({preventScroll:true});
 }
-function openBankPublish(){
- const items=[...bankState.selected.values()];if(!items.length)return toast('先从题库选择题目');
+function openBankPublish({items=[...bankState.selected.values()],title='',keepCart=false}={}){
+ if(!items.length)return toast('先从题库选择题目');
  const classes=state.meta.classes.filter(c=>!c.archived);
  const clientId=crypto.randomUUID(),dlg=document.createElement('dialog');dlg.className='tw-dialog bank-publish-dialog';
  const leave=()=>dlg.close();window.addEventListener('hashchange',leave,{once:true});
  dlg.addEventListener('close',()=>{window.removeEventListener('hashchange',leave);dlg.remove();},{once:true});
  dlg.innerHTML=`<form class="tw-dialog-form"><h2>题库组卷</h2><p class="tw-note">已选 ${items.length} 道题</p>
- ${gradingFields(items,h)}<label class="tw-field"><span>作业名称</span><input name="title" required maxlength="120" value="${h(items.length>1?'题库组卷 · '+new Date().toISOString().slice(0,10):'题库练习')}"></label>
+ ${gradingFields(items,h)}<label class="tw-field"><span>作业名称</span><input name="title" required maxlength="120" value="${h(title||(items.length>1?'题库组卷 · '+new Date().toISOString().slice(0,10):'题库练习'))}"></label>
  ${audiencePicker(classes,{},h)}
  <label class="tw-field"><span>截止时间（可选）</span><input name="dueAt" type="datetime-local"></label>
  <label class="tw-check"><input type="checkbox" name="allowLate" checked><span>允许补交</span></label><p class="tw-form-error" role="alert"></p>
@@ -389,7 +389,7 @@ function openBankPublish(){
   const buttons=[...f.querySelectorAll('button[type=submit]')];buttons.forEach(b=>b.disabled=true);
   try{
    const {assignment}=await hw('library/publish',{method:'POST',body:{clientId,draft,...audience,maxPointsByQuestion:readGradingPoints(f),title:f.elements.title.value.trim(),dueAt:f.elements.dueAt.value?new Date(f.elements.dueAt.value).toISOString():null,allowLate:f.elements.allowLate.checked,questionIds:items.map(q=>q.id)}});
-   dlg.close();bankState.selected.clear();undoSelection=null;try{localStorage.removeItem(draftKey(bankOwner));}catch{}
+   dlg.close();if(!keepCart){bankState.selected.clear();undoSelection=null;try{localStorage.removeItem(draftKey(bankOwner));}catch{}}
    toast(draft?'草稿已保存':'作业已发布');
    location.hash=draft?'work/edit/'+assignment.id:'work/assignments';
   }catch(error){err.textContent=error.message;buttons.forEach(b=>b.disabled=false);}
@@ -447,7 +447,7 @@ async function bank(){
  }
  const hasAudit=bankState.questions.some(q=>q.canEdit!==false);
  main.innerHTML=`<div class="bank-head">${subjectSwitcher(bankCourses.map(([id])=>id),bankState.course,{className:'bank-seg',attribute:'bank-course'})}
-  <div class="bank-head-actions"><button class="tw-button tw-primary" id="bank-publish" disabled>组卷</button><details class="work-tools bank-more"><summary aria-label="更多题库操作">⋯</summary><div class="work-tools-menu">${hasAudit?'<a href="#bank/crop">图表待补</a>':''}<a href="#bank/issues">学生题面反馈</a><a href="#library">课程教学包</a></div></details></div></div>
+  <div class="bank-head-actions"><button type="button" id="bank-build" class="tw-button" aria-haspopup="dialog">一键组卷</button><button class="tw-button tw-primary" id="bank-publish" disabled>组卷</button><details class="work-tools bank-more"><summary aria-label="更多题库操作">⋯</summary><div class="work-tools-menu">${hasAudit?'<a href="#bank/crop">图表待补</a>':''}<a href="#bank/issues">学生题面反馈</a><a href="#library">课程教学包</a></div></details></div></div>
   <div id="bank-filter-anchor"><div class="bank-workspace-filters" role="group" aria-label="筛选题目">
   <select id="bank-unit" aria-label="单元"></select><select id="bank-topic" aria-label="Topic"></select><select id="bank-topicEnd" aria-label="结束 Topic"></select>
   <select id="bank-type" aria-label="题型"><option value="">全部题型</option><option value="choice">MCQ</option><option value="short">FRQ</option></select>
@@ -534,8 +534,17 @@ async function bank(){
  $('#bank-cart').onclick=updateCart;dialog.onclick=updateCart;
  $('[data-bank-show-cart]').onclick=()=>dialog.showModal();
  $('[data-bank-close-cart]').onclick=()=>dialog.close();
- $('#bank-publish').onclick=openBankPublish;
- $('[data-bank-publish-quick]').onclick=openBankPublish;
+ const build=$('#bank-build');
+ build.onclick=async()=>{
+   build.disabled=true;
+   try{
+     const {openPaperBuilder}=await import('./paper-builder.js');
+     if(build.isConnected)openPaperBuilder({catalog,questions:bankState.questions,initial:bankState,trigger:build,
+       arrange:(items,title)=>openBankPublish({items,title,keepCart:true})});
+   }catch{toast('无法打开组卷，请重试');}finally{build.disabled=false;}
+ };
+ $('#bank-publish').onclick=()=>openBankPublish();
+ $('[data-bank-publish-quick]').onclick=()=>openBankPublish();
  const cleanup=bindDisclosureMenus(main,'.bank-more');
  state.viewCleanup=()=>{cleanup();if(preview?.open)preview.close();if(filterDialog.open)filterDialog.close();};
  $('.bank-more').addEventListener('click',e=>{if(e.target.closest('a'))$('.bank-more').open=false;});
