@@ -968,9 +968,20 @@ async function reviewPage(id,source) {
     if(detailed)bindOfflineOriginals(main.querySelector('.offline-answers'));
     const frqs=s.rubricSnapshot.map((q,index)=>({id:String(q.id),number:index+1,type:q.type})).filter(q=>q.type==='short');
     if(frqs.length&&detailed){
-      const b=document.createElement('button');b.type='button';b.className='frq-entry';b.textContent='简答题批注';
-      main.querySelector('.result-score').after(b);
-      b.onclick=async()=>{const {openFrqFeedback}=await import('./frq-feedback.js');if(b.isConnected)openFrqFeedback({submissionId:s.id,questions:frqs,teacher:true,api,trigger:b});};
+      const {mountInlineFeedback}=await import('./frq-inline.js');
+      if(renderId!==state.routeVersion)return;
+      const strip=document.createElement('div');strip.className='fi-offline-bar';
+      const picker=document.createElement('select');picker.setAttribute('aria-label','选择简答题');
+      frqs.forEach(q=>picker.add(new Option('第 '+q.number+' 题',q.id)));
+      const publish=document.createElement('button');publish.type='button';publish.textContent='发布批注';
+      const host=document.createElement('section');host.className='fi-offline';
+      main.querySelector('.result-score').after(strip,host);strip.append(picker,publish);
+      const editor=mountInlineFeedback(host,{submission:s,userId:state.user.id,api,onChange:()=>{publish.disabled=!editor.hasChanges();}});
+      publish.disabled=!editor.hasChanges();picker.onchange=()=>void editor.show(picker.value);
+      publish.onclick=async()=>{editor.lock(true);publish.disabled=true;try{
+        const feedbackDrafts=await editor.flush();await post('submissions/'+s.id+'/publish-feedback',{feedbackDrafts});toast('批注已发布');await render(false);
+      }catch(e){toast(e.message);}finally{editor.lock(false);publish.disabled=!editor.hasChanges();}};
+      state.viewCleanup=()=>editor.destroy();void editor.show(picker.value);
     }
     const form=$('#offline-grade-form');
     if(form)formHandler(form,async ({score})=>{

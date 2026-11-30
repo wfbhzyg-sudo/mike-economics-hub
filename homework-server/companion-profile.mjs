@@ -1,5 +1,9 @@
 // Newest first. Roles determine which illustrated improvements each reader sees.
 export const releases = [{
+  id:'2026-11-30-inline-feedback',date:'2026-11-30',title:'简答题同页批阅',
+  items:[{audience:'teacher',art:'roster',title:'边看作答，边打分和批注',text:'在原题或作答上点勾叉，写下评语，草稿会自动保存。整份改完后点「发布成绩与批注」；只改了评语时点「发布批注」。'},
+    {audience:'student',art:'book',title:'在作答上看老师的反馈',text:'老师发布后，从作业回顾打开「查看老师批注」，点勾叉即可查看对应评语。'}]
+},{
   id:'2026-11-29-correction-desk',date:'2026-11-29',title:'教师工作台新增订正记录',
   items:[{audience:'teacher',art:'roster',title:'直接核对学生订正',text:'从主菜单打开「订正记录」，同屏对照原题、改选、理由和附件。也可以从作业或学生档案进入，只看对应记录。'}]
 },{

@@ -41,6 +41,34 @@ export async function publishedCounts(db,s) {
     return n?[{id:String(q.id),count:n}]:[];
   });
 }
+// Only current-version drafts may be released. Comparing receipts inside the
+// grade transaction prevents an unseen edit in a second tab from being sent.
+async function pendingEntries(db,s,record,c){
+  if(!record)return [];
+  const paper=await paperFor(db,s,c);
+  return (s.rubricSnapshot||[]).filter(short).map(q=>findEntry(record,String(q.id),versionOf(s,q,sourcesFor(s,q,paper))))
+    .filter(e=>e&&JSON.stringify(e.draft)!==JSON.stringify(e.published));
+}
+const receipt=({id,version,revision})=>({id,version,revision});
+export async function feedbackDrafts(db,s){
+  if(!s.rubricSnapshot?.some(short))return [];
+  return (await pendingEntries(db,s,await db.get(key(s.id)))).map(receipt);
+}
+export async function publishFeedbackDrafts(db,s,expected,user,c){
+  assert(Array.isArray(expected),'请核对待发布批注');
+  const record=await db.get(key(s.id),c);
+  const pending=await pendingEntries(db,s,record,c);
+  assert(expected.length===pending.length&&pending.every(e=>expected.some(v=>v?.id===e.id&&v.version===e.version&&v.revision===e.revision)),
+    '批注草稿已变更，请重新打开核对后发布',409);
+  if(!pending.length)return;
+  const time=now();
+  for(const entry of pending){
+    entry.published=entry.draft;entry.publishedAt=time;entry.revision++;
+    delete entry.mutation;delete entry.digest;
+  }
+  await db.put('frq-feedback',record,c);
+  await db.audit(user.id,'frq_feedback_publish',s.id,c);
+}
 export function validatePins(pins,documents) {
   assert(Array.isArray(pins)&&pins.length<=160,'每题最多保存 160 处批注');
   const ids=new Set();
@@ -97,7 +125,7 @@ export async function frqAnnotations({db,s,user,question,method,body,requireSubm
       }
     }
     return {documents,version,marks:teacher?(entry?.draft||[]):entry.published,publishedAt:entry?.publishedAt||null,
-      ...(teacher?{revision:entry?.revision||0,unpublished:JSON.stringify(entry?.draft||[])!==JSON.stringify(entry?.published||[])}:{})};
+      ...(teacher?{revision:entry?.revision||0,lastMutation:entry?.mutation||null,unpublished:JSON.stringify(entry?.draft||[])!==JSON.stringify(entry?.published||[])}:{})};
   };
   return method==='PUT'?db.tx(run,key(s.id)):run();
 }

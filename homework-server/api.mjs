@@ -3,7 +3,7 @@ import {studentCorrectionHistory} from './student-correction-history.mjs';
 import {canReadReferencedFile} from './file-references.mjs';
 import {deskScope,correctionQueue,correctionDetail,canSeeMock,canReadDeskFile} from './correction-desk.mjs';
 import {lectureDesk} from './lecture-desk.mjs';
-import {frqAnnotations,publishedCounts} from './frq-annotations.mjs';
+import {frqAnnotations,publishedCounts,feedbackDrafts,publishFeedbackDrafts} from './frq-annotations.mjs';
 import {submittedCorrections} from './correction-evidence.mjs';
 import {isSubject} from '../homework/subject-catalog.js';
 import {validateTiming} from './mcq-model.mjs';
@@ -1711,6 +1711,7 @@ export async function createHomework({externalAuth} = {}) {
             }
             if(user.role==="student" && (s.offlineEvidence||s.offlineMakeup?.mode==='questions'))detail.questions=offlineResultQuestions(s,detail.questions);
             if(user.role==='student' && !route[2] && url.searchParams.get('receipt')==='1')detail.frqFeedback=await publishedCounts(db,s);
+            if(user.role==='teacher'&&!route[2]&&s.rubricSnapshot?.some(q=>q.type==='short'))detail.feedbackDrafts=await feedbackDrafts(db,s);
             if(user.role==="teacher" && !detail.studentName){
               const student=(await availableStudents()).find(person=>person.id===s.studentId);
               detail.studentName=student?.name || (await db.get(s.studentId))?.name || "历史学生";
@@ -1747,6 +1748,15 @@ export async function createHomework({externalAuth} = {}) {
             });
             return (json(res, { ok: true }), true);
           }
+          if(route[2]==='publish-feedback'&&method==='POST'){
+            await db.tx(async c=>{
+              const current=await requireSubmission(s.id,user,c);
+              assert(!(await db.get(current.assignmentId,c))?.deletedAt,'请先恢复作业再继续批阅',409);
+              assert(current.status==='published','请随成绩一起发布批注',409);
+              await publishFeedbackDrafts(db,current,b.feedbackDrafts,user,c);
+            },'frq-feedback:'+s.id);
+            return (json(res,{ok:true}),true);
+          }
           if (route[2] === "publish" && method === "POST") {
             await db.tx(async (c) => {
               const current = await requireSubmission(s.id, user, c);
@@ -1768,6 +1778,7 @@ export async function createHomework({externalAuth} = {}) {
                 ),
                 "请逐题核对并确认分数",
               );
+              if(b.feedbackDrafts!==undefined)await publishFeedbackDrafts(db,current,b.feedbackDrafts,user,c);
               publishedResult(current,reviewed,user.id,now(),text(b.teacherNote,4000));
               current.teacherReviewDraft=null;
               await db.put("submission", current, c);

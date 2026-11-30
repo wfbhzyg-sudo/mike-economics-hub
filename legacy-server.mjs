@@ -28,6 +28,7 @@ const types = {
   ".txt": "text/plain; charset=utf-8",
 };
 const pages = new Set([
+  'homework/frq-inline.js','homework/frq-feedback.js','homework/frq-pin-layer.js','homework/frq-feedback.css',
   "index.html",
   "apps.js",
   "hub.js",
