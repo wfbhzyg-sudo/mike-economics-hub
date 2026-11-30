@@ -73,7 +73,7 @@ const server = createServer(async (request, response) => {
     const homeworkAsset = [
       "homework/index.html",
       "homework/app.js","homework/grade-journey.js","homework/grade-heatmap.js","homework/grade-journey-model.js","homework/grade-journey.css","homework/score-bands.js","homework/view-memory.js","homework/correction-workspace.js","homework/student-correction-history.js","homework/flow.css","homework/form-feedback.js","homework/form-feedback.css",
-      "homework/style.css", "homework/workspace.css", "homework/workspace-ui.js",
+      "homework/style.css", "homework/workspace.css", "homework/workspace-ui.js","homework/library-draft.js","homework/draft-question-editor.js",
       "homework/nav.js","homework/learning-model.js","homework/learning-ui.js","homework/search-text.js","homework/assignment-roster.js","homework/question-marker.js","homework/question-view.js","homework/question-slices.js","homework/paper-download.js","homework/result-badge.js","homework/offline-answers.js","homework/topic-grid.js","homework/pdf-reader.js","homework/review-studio.js","homework/review-gallery.js","homework/review-save.js","homework/review-studio.css",
     ].includes(relative);
     if (

@@ -4,7 +4,7 @@ import {releaseAppliesToUnit} from './library-model.mjs';
 import {createHash} from 'node:crypto';
 import {questionHasTopic} from '../homework/library-packs.js';
 
-export const PRACTICE_COUNTS = [10, 20, 30];
+export const PRACTICE_COUNTS = [10, 20, 30, 45, 60];
 export const TIMER_MODES = ['countup', 'countdown'];
 export const DEFAULT_MINUTES = 25;
 export const MIN_MINUTES = 1;
@@ -133,7 +133,7 @@ export function validateCreate(body, {allowedTopics} = {}) {
     const unknown = topicIds.filter((id) => !allowedTopics.has(`${course}:${id}`));
     if (unknown.length) throw new PracticeError(403, '所选章节不在可练习范围内');
   }
-  if (!PRACTICE_COUNTS.includes(Number(body?.questionCount))) throw new PracticeError(400, '题量只能选择 10、20 或 30 题');
+  if (!PRACTICE_COUNTS.includes(Number(body?.questionCount))) throw new PracticeError(400, '可选题量为 '+PRACTICE_COUNTS.join('、')+' 题');
   const timerMode = String(body?.timerMode || 'countup');
   if (!TIMER_MODES.includes(timerMode)) throw new PracticeError(400, '计时方式无效');
   const minutes = timerMode === 'countdown' ? Number(body?.timeLimitMinutes) : 0;

@@ -9,6 +9,7 @@ import {id as newId,now} from './store.mjs';
 import {assert, HttpError} from './validation.mjs';
 import {
   DEFAULT_MINUTES,
+  PRACTICE_COUNTS,
   PracticeError,
   attemptIdFor,
   buildCatalog,
@@ -77,7 +78,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       availability: buildAvailability({units, questionsByUnit: questions}),
       questionCount: total,
       defaultMinutes: DEFAULT_MINUTES,
-      counts: [10, 20, 30],
+      counts: PRACTICE_COUNTS,
     };
   }
 

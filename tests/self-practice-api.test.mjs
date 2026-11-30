@@ -37,7 +37,7 @@ const students = {
   teacher: {id: 'teacher', role: 'teacher', classIds: []},
 };
 
-async function fixture() {
+async function fixture(poolSize = 40) {
   const db = store();
   await db.put('library-unit', {
     id: 'micro-unit-2', type: 'library-unit', owner: 'bookself:teacher', title: 'AP 微观 · Unit 2',
@@ -49,7 +49,7 @@ async function fixture() {
   });
   await db.put('library-release', {id: 'release-1', type: 'library-release', unitId: 'micro-unit-2', classIds: ['bookself-class:class-1'], owner: 'bookself:teacher'});
   for (const fileId of ['img-a', 'img-b']) await db.put('file', {id: fileId, type: 'file', purpose: 'library', mime: 'image/png', size: 100, owner: 'bookself:teacher'});
-  for (let i = 1; i <= 40; i += 1) {
+  for (let i = 1; i <= poolSize; i += 1) {
     await db.put('library-question', {
       id: `q-${i}`, type: 'choice', status: 'ready', unitId: 'micro-unit-2', topic: i % 2 ? '2.1' : '2.2',
       number: String(i), source: 'slides', answer: 'A', options: ['A', 'B', 'C', 'D', 'E'],
@@ -121,6 +121,29 @@ test('16 correct, 3 wrong and 1 blank submits as 16/20 with one receipt and no a
   const fetched = (await call(handler, students.a, `self-practice/attempts/${created.id}`)).value.attempt;
   assert.equal(fetched.status, 'submitted');
   assert.equal(fetched.result.total, 16);
+});
+
+for (const count of [45, 60]) test(`${count}-question practice resumes at the last item and scores every answer once`, async () => {
+  const {db, handler} = await fixture(count);
+  const {value: catalog} = await call(handler, students.a, 'self-practice/catalog?course=micro');
+  assert.deepEqual(catalog.counts, [10, 20, 30, 45, 60]);
+  await assert.rejects(call(handler, students.a, 'self-practice/attempts', 'POST', createBody({topicIds: ['2.1'], questionCount: count})), /可练习题不足/);
+  assert.equal((await db.list('self-practice-attempt')).length, 0);
+  const {value: {attempt}} = await call(handler, students.a, 'self-practice/attempts', 'POST', createBody({questionCount: count}));
+  const route = 'self-practice/attempts/' + attempt.id;
+  assert.equal(new Set(attempt.questions.map(q => q.id)).size, count);
+  assert.ok(attempt.questions.every(q => !('answer' in q) && !('correctOptions' in q)));
+  await call(handler, students.a, route + '/start', 'POST');
+  const answers = Object.fromEntries(attempt.questions.map((q, index) => [q.id, index === count - 1 ? 'B' : 'A']));
+  const {value: saved} = await call(handler, students.a, route + '/answers', 'PATCH', {revision: 0, answers, index: count - 1});
+  const resumed = (await call(handler, students.a, route)).value.attempt;
+  assert.equal(resumed.index, count - 1);
+  assert.deepEqual(resumed.answers, answers);
+  const {value: receipt} = await call(handler, students.a, route + '/submit', 'POST', {revision: saved.revision, answers});
+  assert.equal(receipt.result.total, count - 1);
+  assert.equal(receipt.result.maxPoints, count);
+  assert.equal(receipt.result.questions.length, count);
+  assert.equal((await db.list('submission')).length, 0);
 });
 
 test('another student cannot read, save, submit or correct the attempt', async () => {

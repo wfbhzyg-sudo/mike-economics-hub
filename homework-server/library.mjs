@@ -4,7 +4,9 @@ import {assignmentAudience} from './assignment-audience.mjs';
 import {topicLesson} from './lesson-content.mjs';
 import {classKey,namedCourse} from '../homework/course-scope.js';
 import {questionHasTopic,matchLegacySkillPack} from '../homework/library-packs.js';
-import {automaticGradeReady,libraryOptions} from '../homework/library-grading.js';
+import {applyDraftItems} from './library-draft.mjs';
+import {bankDraftQuestion,isLibraryDraft,draftItemKey} from '../homework/library-draft.js';
+import {automaticGradeReady} from '../homework/library-grading.js';
 import {answerSuggestionInput,withAnswerSuggestion} from './library-answer-review.mjs';
 import {resolveQuestionSource,replaceQuestionSlice} from './library-slices.mjs';
 import {drawTypedAnnotations} from './typed-annotations.mjs';
@@ -460,22 +462,30 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    json(res, {release});
    return true;
  }
- if(route[1]==='drafts'&&route[2]&&route[3]==='publish'&&method==='POST'){
+ if(route[1]==='drafts'&&route[2]&&((route.length===4&&route[3]==='publish'&&method==='POST')||(route.length===3&&method==='PUT'))){
+  const publish=method==='POST';
   teacher();const b=await bdy();
   const [classes,students]=await Promise.all([availableClasses(),availableStudents()]);
   const a=await db.tx(async c=>{
    const a=await requireAssignment(route[2],user,c);
    assert(!a.deletedAt,'请先恢复作业',409);
-   if(a.published&&a.libraryDraftPublished)return a;
-   assert(a.libraryDraft && !a.published,'没有这份题库草稿',409);
+   if(publish&&a.published&&a.libraryDraftPublished)return a;
+   assert(isLibraryDraft(a),'这份作业已发布或不是题库草稿',409);
    assert(Number(b.editRevision||0)===Number(a.editRevision||0),'草稿已在另一处修改，请重新打开',409);
-   const audience=assignmentAudience(b,classes,students);
+   const audience=assignmentAudience(b,classes,students,{allowEmpty:!publish,priorRecipients:a.individualRecipients});
    const title=text(b.title,120);assert(title,'请填写作业名称');
    Object.assign(a,audience,validateTiming(b),{title,allowLate:b.allowLate===true,allowResubmit:b.allowResubmit===true,
-     editRevision:(a.editRevision||0)+1,libraryDraftPublished:true});
-   return publishPaper(a,user,students,c);
+     editRevision:(a.editRevision||0)+1,updatedAt:now()});
+   const items=b.items??(publish?(a.rubric||a.draftRubric||[]).map(q=>({key:draftItemKey(q)})):undefined);
+   if(items!==undefined)await applyDraftItems(a,items,{db,client:c,canTeach,user,publish});
+   if(publish){
+     assert(a.rubric?.length,'请至少保留一道题再发布');
+     a.libraryDraftPublished=true;return publishPaper(a,user,students,c);
+   }
+   a.libraryDraft=true;
+   await db.put('assignment',a,c);await db.audit(user.id,'library_draft_edit',a.id,c);return a;
   });
-  json(res,{assignment:{id:a.id,title:a.title,published:a.published}});return true;
+  json(res,{assignment:publish?{id:a.id,title:a.title,published:a.published}:a});return true;
  }
  if(route[1]==='publish'&&method==='POST'){
  teacher();const b=await bdy(), draft=b.draft===true;
@@ -503,7 +513,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  const timing=validateTiming({...b,timeLimitMinutes:b.timeLimitMinutes??b.durationMinutes});
  const key='library-publish:'+hash(user.id+b.clientId);
  const a=await db.tx(async c=>{const prior=await db.get(key,c);if(prior){const saved=await db.get(prior.assignmentId,c);if(saved)return saved;}
- const rubric=chosen.map((q,i)=>{const unit=unitMap.get(q.unitId),manualGradingRequired=!automaticGradeReady(q),maxPoints=manualGradingRequired?Number(pointOverrides[q.id]??q.maxPoints??1):(q.maxPoints||1);return {id:String(i+1),manualGradingRequired,libraryReviewStatus:q.status,skill:q.skill||'',type:q.type,prompt:q.type==='short'?(q.searchText||''):'',sliceOnly:true,options:q.type==='choice'?libraryOptions(q).map(label=>({label,text:''})):[],correctOptions:q.type==='choice'&&!manualGradingRequired?[q.answer]:[],choiceMode:'single',answer:manualGradingRequired?'':q.answer||q.criteria,maxPoints,criteria:q.criteria||(q.type==='choice'&&!manualGradingRequired?'与已确认的答案一致得分':''),scoringPoints:q.scoringPoints||[],questionImages:q.questionImages,sourcePages:q.source+' · 原题 '+q.number+' · p.'+(Array.isArray(q.sourcePages)?q.sourcePages:[q.sourcePages||1]).join(', '),knowledge:q.topic?('Topic '+q.topic+' · '+(unit?.topics||[]).find(t=>t.id===q.topic)?.title||''):q.collection==='exam'?q.source:(unit?.title||''),lessonUnit:q.unitId,lessonTopic:q.topic||'',libraryChapter:q.chapterKey||'',libraryQuestionId:q.id,libraryVersion:q.version||1};});
+ const rubric=chosen.map((q,i)=>bankDraftQuestion(q,unitMap.get(q.unitId),i,pointOverrides));
  const publishedAt=now();
  const a={id:id(),type:'assignment',teacherId:user.id,title,...(skillTopic?{libraryPackTopic:skillTopic}:{}),course:courseLabel,...audience,...timing,assessmentMode:b.assessmentMode==='exam'?'exam':'practice',format:rubric.some(q=>q.type==='short')?'mixed':'mcq',instructions:'阅读原题并作答。简答题可以手写、输入或上传照片。',questionFiles:[...new Set(rubric.flatMap(q=>q.questionImages))],answerFiles:[],answerText:'',rubric,draftRubric:structuredClone(rubric),published:false,status:'draft',version:0,allowLate:b.allowLate===true,allowResubmit:b.allowResubmit===true,gradingMode:b.gradingMode==='auto'?'auto':'manual',createdAt:publishedAt,libraryUnit:unitIds.length===1&&!chosen.some(q=>q.collection==='exam')?primary.id:null,librarySourceUnit:unitIds.length===1?primary.id:'mixed',libraryUnits:unitIds,libraryCollection:chosen.some(q=>q.collection==='exam')?'exam':'unit',libraryCourse:courseIds.length===1?courseIds[0]:'mixed',libraryVersion:unitIds.length===1?primary.version:null};
  if(draft){

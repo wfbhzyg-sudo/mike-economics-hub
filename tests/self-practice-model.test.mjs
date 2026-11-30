@@ -56,7 +56,7 @@ test('validateCreate keeps defaults and rejects invalid combinations', () => {
   assert.equal(input.timeLimitMinutes, 0);
   assert.throws(() => validateCreate({clientId: 'x', course: 'micro', topicIds: ['2.1'], questionCount: 10}), PracticeError);
   assert.throws(() => validateCreate({clientId: 'client-12345678', course: 'micro', topicIds: [], questionCount: 10}), /选择一个章节/);
-  assert.throws(() => validateCreate({clientId: 'client-12345678', course: 'micro', topicIds: ['2.1'], questionCount: 15}), /10、20 或 30/);
+  assert.throws(() => validateCreate({clientId: 'client-12345678', course: 'micro', topicIds: ['2.1'], questionCount: 15}), /10、20、30、45、60/);
   assert.throws(() => validateCreate({clientId: 'client-12345678', course: 'micro', topicIds: ['2.1'], questionCount: 10, timerMode: 'countdown', timeLimitMinutes: 0}), /1–240/);
   assert.throws(() => validateCreate({clientId: 'client-12345678', course: 'micro', topicIds: ['9.9'], questionCount: 10}, {allowedTopics: new Set(['micro:2.1'])}), /不在可练习范围/);
 });
@@ -86,8 +86,8 @@ test('catalog counts only eligible questions and drops empty units', () => {
 });
 
 test('drawing exact counts keeps no duplicates and covers selected topics', () => {
-  const pool = Array.from({length: 40}, (_, i) => question(i + 1));
-  for (const count of [10, 20, 30]) {
+  const pool = Array.from({length: 60}, (_, i) => question(i + 1));
+  for (const count of [10, 20, 30, 45, 60]) {
     const drawn = drawPaper({questions: pool, topicIds: ['2.1', '2.2'], count, random: seeded(count)});
     assert.equal(drawn.length, count);
     assert.equal(new Set(drawn.map((item) => item.id)).size, count);

@@ -94,6 +94,8 @@ export function createSelfPracticeUI(ctx) {
     if(tabs.length&&!tabs.includes(settings.course))return creation(tabs[0]);
     attempts=attempts.filter(a=>a.course===settings.course);
 
+    const counts = catalog.counts;
+    if (!counts.includes(settings.count)) settings.count = counts[0];
     let units = catalog.units || [];
     const availableByTopic = new Map();
     for (const unit of units) for (const topic of unit.topics) availableByTopic.set(topic.id, topic.count);
@@ -114,7 +116,7 @@ export function createSelfPracticeUI(ctx) {
     <section class="sp-card sp-setup" aria-labelledby="sp-setup-title">
       <div class="sp-configuration">
       <h2 id="sp-setup-title">考试设置</h2>
-      <div class="sp-field"><span class="sp-label">题目数量</span><div class="sp-seg" data-counts>${[10, 20, 30].map((count) => `<button type="button" data-count="${count}" aria-pressed="${settings.count === count}">${count} 道</button>`).join('')}</div><p class="sp-warn" data-count-warn role="status"></p></div>
+      <div class="sp-field"><span class="sp-label">题目数量</span><div class="sp-seg" data-counts>${counts.map((count) => `<button type="button" data-count="${count}" aria-pressed="${settings.count === count}">${count} 道</button>`).join('')}</div><p class="sp-warn" data-count-warn role="status"></p></div>
       <div class="sp-field"><span class="sp-label">计时方式</span><div class="sp-seg" data-timers data-mode="timer"><button type="button" data-timer="countup" aria-pressed="${settings.timer === 'countup'}">正计时</button><button type="button" data-timer="countdown" aria-pressed="${settings.timer === 'countdown'}">倒计时</button></div></div>
       <div class="sp-field" data-minutes-row ${settings.timer === 'countdown' ? '' : 'hidden'}><label class="sp-label" for="sp-minutes">考试时长</label><div class="sp-inline"><input id="sp-minutes" type="number" min="1" max="240" step="1" value="${settings.minutes}" inputmode="numeric"><span>分钟</span></div><p class="sp-warn" data-minutes-warn role="status"></p></div>
       <div class="sp-summary" data-summary aria-live="polite"></div>

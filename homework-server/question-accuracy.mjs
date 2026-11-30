@@ -34,7 +34,7 @@ async function read(db) {
       "studentId" text, "assignmentId" text, status text, choices jsonb, "rubricSnapshot" jsonb, "submittedAt" text,"createdAt" text)
     JOIN ${table} a ON a.kind='assignment' AND a.id=sub."assignmentId" AND a.data->>'deletedAt' IS NULL
     CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(sub."rubricSnapshot")='array' THEN sub."rubricSnapshot" ELSE '[]'::jsonb END) item
-    WHERE s.kind='submission' AND sub.status <> 'draft' AND s.data#>>'{publishedGrade,absent}' IS DISTINCT FROM 'true' AND item->>'type'='choice'
+    WHERE s.kind='submission' AND sub.status <> 'draft' AND s.data#>>'{publishedGrade,absent}' IS DISTINCT FROM 'true' AND item->>'type'='choice' AND item->>'libraryVariant' IS DISTINCT FROM 'true'
       AND item ? 'libraryQuestionId' AND item->>'manualGradingRequired' IS DISTINCT FROM 'true'
       AND coalesce(item->>'choiceMode','single')='single'
   ), mocks AS (

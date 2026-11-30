@@ -1,3 +1,4 @@
+import {isLibraryDraft,shuffledOrder} from './library-draft.js';
 import {paperCheckButton} from './paper-check.js';
 import {flaggedBookmarks} from './student-actions.js';
 import {mountQuestionSlices,questionSlices,bindSliceRetries} from './question-slices.js';
@@ -459,11 +460,12 @@ function readRubric(root=document){return $$('[data-question]',root).map(el=>({i
 async function answerPage(id) {
   const renderId = state.routeVersion;
   const { assignment: a } = await api("assignments/" + id);
+  if(isLibraryDraft(a)){go("edit/"+id);return;}
   await metadata([...a.answerFiles, ...a.questionFiles]);
   if (renderId !== state.routeVersion) return;
   state.paperFileIds=[...a.questionFiles];
   const questions = a.draftRubric || a.rubric || [];
-  main.innerHTML = `<section class="paper answer-editor">${head("ANSWER KEY / " + h(a.course), "参考答案与评分", a.title, `<button class="secondary" type="button" id="save-answer-draft">保存草稿</button>`)}<p id="answer-save-status" class="answer-save-status" role="status">已保存的答案仅教师可见</p><nav class="editor-steps" aria-label="发布步骤"><button id="back-to-paper" class="text-button" type="button">1 题纸与信息</button><span aria-current="step">2 核对答案</span><span>3 确认发布</span></nav><div class="split"><details class="answer-source" ${questions.length&&innerWidth<900?"":"open"}><summary><strong>参考答案原件</strong>${badge(a.status)}<span>仅教师可见</span></summary><section><form id="source-form" class="stack"><div id="answer-upload"></div><details ${a.answerFiles.length ? "" : "open"}><summary>粘贴或编辑文字答案</summary>${area("答案内容", "answerText", a.answerText, 'placeholder="可直接粘贴答案、题号与评分说明…"')}</details>${studentPaperSettings(a)}<p class="form-error" role="alert"></p><div class="actions"><button type="submit" class="secondary">保存原始答案</button><button type="button" id="parse-answer" class="primary">AI 整理评分点</button></div><p class="hint">上传的答案保留原件。参考答案仅教师可见。整理后核对评分点，再发布作业。</p></form>${a.answerFiles.length ? `<button class="link" data-preview="${a.answerFiles[0]}">打开原始答案</button>` : ""}${["queued", "parsing"].includes(a.status) ? '<div class="status-line" id="parse-status">正在后台整理答案。你可以离开页面，任务会继续保存。</div>' : ""}${a.error ? `<p class="error">${h(a.error)}</p>` : ""}</section></details><section><div class="section-head"><h2>核对评分点</h2><span class="hint">${a.version ? "当前 v" + a.version : "待确认"}</span></div><div class="rubric-tools"><span id="rubric-summary" role="status"></span><button type="button" class="text-button" id="toggle-questions">展开全部</button></div><form id="rubric-form"><div id="questions">${questions.length ? rubricEditor(questions) : empty("先整理，再确认", "使用左侧答案生成评分点，也可以手动添加。")}</div><button type="button" id="add-question" class="secondary">添加题目</button><hr class="rule"><label class="check"><input type="checkbox" name="confirmed" required>我已核对每题答案、满分和评分点</label><p class="hint">确认后，学生即可提交。参考答案保持私密，发布成绩只展示得分和反馈。修改评分标准会生成新版本。</p><p class="form-error" role="alert"></p><div class="form-actions"><button type="button" class="secondary" id="preview-student-paper">预览学生题纸</button><label class="check"><input type="checkbox" name="paperChecked" required>我已检查学生题纸、完成范围和题号定位</label><button type="submit" class="primary wide">继续 · 发布前确认</button></div></form></section></div></section>`;
+  main.innerHTML = `<section class="paper answer-editor">${head("ANSWER KEY / " + h(a.course), "参考答案与评分", a.title, `<button class="secondary" type="button" id="save-answer-draft">保存草稿</button>`)}<p id="answer-save-status" class="answer-save-status" role="status">已保存的答案仅教师可见</p><nav class="editor-steps" aria-label="发布步骤"><button id="back-to-paper" class="text-button" type="button">1 题纸与信息</button><span aria-current="step">2 核对答案</span><span>3 确认发布</span></nav><div class="split"><details class="answer-source" ${questions.length&&innerWidth<900?"":"open"}><summary><strong>参考答案原件</strong>${badge(a.status)}<span>仅教师可见</span></summary><section><form id="source-form" class="stack"><div id="answer-upload"></div><details ${a.answerFiles.length ? "" : "open"}><summary>粘贴或编辑文字答案</summary>${area("答案内容", "answerText", a.answerText, 'placeholder="可直接粘贴答案、题号与评分说明…"')}</details>${studentPaperSettings(a)}<p class="form-error" role="alert"></p><div class="actions"><button type="submit" class="secondary">保存原始答案</button><button type="button" id="parse-answer" class="primary">AI 整理评分点</button></div><p class="hint">上传的答案保留原件。参考答案仅教师可见。整理后核对评分点，再发布作业。</p></form>${a.answerFiles.length ? `<button class="link" data-preview="${a.answerFiles[0]}">打开原始答案</button>` : ""}${["queued", "parsing"].includes(a.status) ? '<div class="status-line" id="parse-status">正在后台整理答案。你可以离开页面，任务会继续保存。</div>' : ""}${a.error ? `<p class="error">${h(a.error)}</p>` : ""}</section></details><section><div class="section-head"><h2>核对评分点</h2><span class="hint">${a.version ? "当前 v" + a.version : "待确认"}</span></div><div class="rubric-tools"><span id="rubric-summary" role="status"></span>${a.published?'':'<button type="button" class="text-button" id="shuffle-questions">打乱题序</button><button type="button" class="text-button" id="undo-shuffle" hidden>撤销打乱</button>'}<button type="button" class="text-button" id="toggle-questions">展开全部</button></div><form id="rubric-form"><div id="questions">${questions.length ? rubricEditor(questions) : empty("先整理，再确认", "使用左侧答案生成评分点，也可以手动添加。")}</div><button type="button" id="add-question" class="secondary">添加题目</button><hr class="rule"><label class="check"><input type="checkbox" name="confirmed" required>我已核对每题答案、满分和评分点</label><p class="hint">确认后，学生即可提交。参考答案保持私密，发布成绩只展示得分和反馈。修改评分标准会生成新版本。</p><p class="form-error" role="alert"></p><div class="form-actions"><button type="button" class="secondary" id="preview-student-paper">预览学生题纸</button><label class="check"><input type="checkbox" name="paperChecked" required>我已检查学生题纸、完成范围和题号定位</label><button type="submit" class="primary wide">继续 · 发布前确认</button></div></form></section></div></section>`;
   let sourceDirty=false,sourceEdit=0,sourceSaving=null;
   const draftStatus=$('#answer-save-status'),sourceForm=$('#source-form'),rubricForm=$('#rubric-form');
   const isCurrent=()=>renderId===state.routeVersion&&sourceForm.isConnected;
@@ -521,11 +523,21 @@ async function answerPage(id) {
     await saveSource();if(!isCurrent())return;
     await withLockedEditor(async()=>{await post(`assignments/${id}/parse`);await render();toast('已加入后台处理队列');});
   });
+  let previousOrder;
   function updateRubricSummary(){
     const questions=$$('[data-question]');
-    for(const q of questions){$('[data-question-label]',q).textContent='第 '+$('[name=qid]',q).value+' 题';$('[data-question-score]',q).textContent=($('[name=points]',q).value||0)+' 分';}
+    if($('#shuffle-questions')){
+      $('#shuffle-questions').disabled=questions.length<2;
+      if(previousOrder && (previousOrder.length!==questions.length || previousOrder.some(q=>!q.isConnected)))previousOrder=null;
+      $('#undo-shuffle').hidden=!previousOrder;
+    }
+    for(const [position,q] of questions.entries()){q.querySelector('.question-bar h3').textContent='第 '+(position+1)+' 题';$('[data-question-label]',q).textContent='第 '+$('[name=qid]',q).value+' 题';$('[data-question-score]',q).textContent=($('[name=points]',q).value||0)+' 分';}
     $('#rubric-summary').textContent=questions.length+' 题 · 共 '+questions.reduce((n,q)=>n+Number($('[name=points]',q).value||0),0)+' 分';
     $('#toggle-questions').textContent=questions.length&&questions.every(q=>q.open)?'收起全部':'展开全部';
+  }
+  if($('#shuffle-questions')){
+    $('#shuffle-questions').onclick=()=>{previousOrder=$$('[data-question]');$('#questions').append(...shuffledOrder(previousOrder));markDirty();updateRubricSummary();};
+    $('#undo-shuffle').onclick=()=>{if(previousOrder){$('#questions').append(...previousOrder);previousOrder=null;markDirty();updateRubricSummary();}};
   }
   $('#toggle-questions').onclick=()=>{const questions=$$('[data-question]'),open=!questions.every(q=>q.open);questions.forEach(q=>q.open=open);updateRubricSummary();};
   $('#rubric-form').addEventListener('input',updateRubricSummary);
@@ -545,7 +557,7 @@ async function answerPage(id) {
   click("#add-question", () => {
     const q = readRubric();
     q.push({
-      id: String(q.length + 1),
+      id: String(Math.max(0,...q.map(item=>/^\d{1,8}$/.test(item.id)?Number(item.id):0))+1),
       prompt: "",
       answer: "",
       criteria: "",

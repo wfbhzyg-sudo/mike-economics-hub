@@ -117,6 +117,8 @@ body[data-work-route="self-practice"] main { background: var(--sp-bg); }
 .sp-field { display: grid; gap: 8px; }
 .sp-field > span { font-size: 13px; font-weight: 700; color: var(--sp-muted); }
 .sp-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.sp-seg[data-counts] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.sp-seg[data-counts] button { min-width: 0; padding-inline: 2px; white-space: nowrap; }
 .sp-seg[data-mode="timer"] { grid-template-columns: repeat(2, 1fr); }
 .sp-seg button {
   min-height: 44px;

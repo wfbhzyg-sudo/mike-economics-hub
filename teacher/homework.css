@@ -1922,6 +1922,32 @@
 .homework-surface .reader-alternative > a:first-of-type{display:inline-block;margin:.3rem .6rem}
 .homework-surface .reader-alternative img{display:block;width:100%;height:auto;margin:.35rem auto}
 
+.homework-surface .draft-question-editor{grid-column:1/-1;min-width:0;color:#202f40}
+.homework-surface .draft-question-editor [hidden]{display:none!important}
+.homework-surface .draft-question-editor button,.homework-surface .draft-question-editor input,.homework-surface .draft-question-editor textarea,.homework-surface .draft-question-editor select{font:inherit}
+.homework-surface .draft-question-editor button{min-height:36px;padding:5px 12px;border:1px solid #ccd5da;border-radius:6px;background:#fff;color:#183850;cursor:pointer}
+.homework-surface .draft-question-editor button:disabled{opacity:.48;cursor:default}
+.homework-surface .draft-question-editor button:focus-visible{outline:2px solid #316aa0;outline-offset:2px}
+.homework-surface .dq-header,.homework-surface .dq-tools,.homework-surface .dq-actions,.homework-surface .dq-search,.homework-surface .dq-fields,.homework-surface .dq-picker-head,.homework-surface .dq-point{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.homework-surface .dq-header{justify-content:space-between;border-bottom:2px solid #223d53;padding:8px 0 12px}
+.homework-surface .dq-header h2{margin:0;font-size:20px}.homework-surface .dq-header small{font-size:13px;font-weight:500;color:#566a77}
+.homework-surface .draft-question-editor [data-bank]{background:#19364c;color:white;border-color:#19364c}
+.homework-surface .dq-search{margin:10px 0;justify-content:space-between}.homework-surface .dq-search input{width:min(100%,260px)}
+.homework-surface .draft-question-editor article{border-bottom:1px solid #dce3e6}
+.homework-surface .draft-question-editor .dq-row{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;border:0;text-align:left;padding:10px 12px;min-height:44px}
+.homework-surface .dq-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.homework-surface .dq-row small{color:#586976;white-space:nowrap}
+.homework-surface .dq-row[aria-expanded=true]{background:#e9f0f3}
+.homework-surface .dq-body,.homework-surface .draft-question-editor [data-picker]{padding:12px;background:#f5f8f9;border-radius:6px}
+.homework-surface .dq-body{display:grid;gap:10px}.homework-surface .dq-body img{max-width:100%;max-height:48vh;object-fit:contain;justify-self:start}
+.homework-surface .dq-body label,.homework-surface .dq-picker-head label{display:grid;gap:3px;font-size:13px;min-width:0}
+.homework-surface .dq-body textarea,.homework-surface .dq-body input,.homework-surface .dq-body select,.homework-surface .dq-search input,.homework-surface .dq-picker-head input,.homework-surface .dq-picker-head select{min-width:0;max-width:100%;padding:7px 9px;background:white;color:#192f41;border:1px solid #b8c8cf;border-radius:5px}
+.homework-surface .dq-body textarea{width:100%;resize:vertical}.homework-surface .dq-body button{justify-self:start}
+.homework-surface .dq-fields label{flex:0 1 112px}.homework-surface .dq-actions{border-top:1px solid #d5dfe2;padding-top:10px}
+.homework-surface .dq-actions [data-remove]{color:#964437;margin-inline-start:auto}.homework-surface .dq-point{align-items:end;margin-top:4px}.homework-surface .dq-point label:first-child{flex:1}.homework-surface .dq-point label:nth-child(2){width:62px}
+.homework-surface .dq-picker-head label{flex:1 1 180px}.homework-surface .draft-question-editor [data-hits]{display:grid;gap:4px;max-height:260px;overflow:auto;margin-top:8px}
+.homework-surface .draft-question-editor [data-pick]{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px}.homework-surface .dq-options label{grid-template-columns:22px minmax(0,1fr);align-items:center;margin-top:5px}
+@media(max-width:650px){.homework-surface .draft-question-editor .dq-tools{gap:5px}.homework-surface .draft-question-editor button{min-height:40px;padding:5px 9px}.homework-surface .dq-header{justify-content:flex-start}.homework-surface .dq-row{font-size:13px}.homework-surface .dq-row small{font-size:11px}.homework-surface .draft-question-editor .dq-row{gap:8px;padding:9px 5px}.homework-surface .dq-body{padding:9px}.homework-surface .dq-fields{align-items:end}.homework-surface .dq-fields label{flex:1 1 70px}}
+
 /* V3 workspaces: task-first layout, semantic sections and stable touch targets. */
 .homework-surface{
   --navy: var(--ui-primary);

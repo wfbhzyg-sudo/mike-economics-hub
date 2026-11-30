@@ -1,3 +1,4 @@
+import {isLibraryDraft} from '../homework/library-draft.js';
 import {studentCorrectionHistory} from './student-correction-history.mjs';
 import {deskScope,correctionQueue,correctionDetail,canSeeMock,canReadDeskFile} from './correction-desk.mjs';
 import {lectureDesk} from './lecture-desk.mjs';
@@ -78,7 +79,7 @@ export const publicAssignment = (a) => ({
   version: a.version,
   questions: a.rubric?.map((q) => ({
     id: q.id,
-    prompt: q.prompt,
+    prompt: q.prompt, ...(q.promptSupplement?{promptSupplement:true}:{}),
     maxPoints: q.maxPoints, type:q.type||"short", knowledge:q.knowledge||"",
     options:q.options||[],questionImages:q.questionImages||[],paperLocation:questionLocation(paperOf(a),q.id),lessonReference:questionLessonReference(q,a),
   })),
@@ -1410,8 +1411,12 @@ export async function createHomework({externalAuth} = {}) {
           if(route[2]==='duplicate'&&method==='POST'){
             const classes=await availableClasses();let copy;
             await db.tx(async c=>{const current=await requireAssignment(a.id,user,c);const classIds=current.classIds.filter(x=>classes.some(k=>k.id===x));
-              assert(classIds.length,'请先确认原班级仍在你的班级列表中');
+              assert(classIds.length||isLibraryDraft(current),'请先确认原班级仍在你的班级列表中');
               copy={id:id(),type:'assignment',teacherId:user.id,title:('副本 · '+current.title).slice(0,120),course:current.course,classIds,dueAt:null,instructions:current.instructions,questionFiles:[...current.questionFiles],mainQuestionFile:current.mainQuestionFile,readingScope:current.readingScope,submissionGuide:current.submissionGuide,answerFiles:[...current.answerFiles],answerText:current.answerText,draftRubric:structuredClone(current.draftRubric||current.rubric||[]),sourceRevision:0,editRevision:0,gradingMode:current.gradingMode,allowLate:false,allowResubmit:current.allowResubmit!==false,version:0,published:false,status:'draft',format:current.format,individualRecipients:current.individualRecipients,timeLimitMinutes:current.timeLimitMinutes,assessmentMode:current.assessmentMode,copiedFrom:current.id,createdAt:now()};
+              if(isLibraryDraft(current)||current.libraryDraftPublished||current.rubric?.some(q=>q.libraryQuestionId)){
+                for(const k of ['libraryUnit','libraryUnits','librarySourceUnit','libraryPackTopic','libraryVersion','libraryCollection','libraryCourse'])if(current[k]!==undefined)copy[k]=current[k];
+                copy.libraryDraft=true;copy.rubric=structuredClone(current.rubric||current.draftRubric||[]);copy.draftRubric=structuredClone(copy.rubric);
+              }
               await db.put('assignment',copy,c);await db.audit(user.id,'duplicate_assignment',copy.id,c);
             });return (json(res,{assignment:copy},201),true);
           }
@@ -1423,6 +1428,7 @@ export async function createHomework({externalAuth} = {}) {
               await db.put('assignment',current,c);await db.audit(user.id,'assignment_settings',a.id,c);
             });return (json(res,{assignment:await db.get(a.id)}),true);
           }
+          if(isLibraryDraft(a)&&['source','parse','confirm'].includes(route[2]))assert(false,'请从草稿的题单编辑或发布题库作业',409);
           if (route[2] === "source" && method === "PUT") {
             await db.tx(async (c) => {
               const current = await requireAssignment(a.id, user, c);
