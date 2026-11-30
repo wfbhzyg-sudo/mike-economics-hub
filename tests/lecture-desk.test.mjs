@@ -33,3 +33,19 @@ test('Lecture writes reject stale revisions, wrong classes and replaced source v
  rows.get('w').version=3;await assert.rejects(call([],{action:'add',revision:1,ref:src(2)}),e=>e.status===409);
  assert.equal((await call([])).lists[0].items.length,1);
 });
+
+test('Two classes with the same teacher, assignment and list ID resume independently',async()=>{
+ const {call,src,rows}=fixture();
+ rows.get('w').classIds.push('bookself-class:D');
+ const classes=[{id:'bookself-class:C'},{id:'bookself-class:D'}];
+ const desk=(id,body,query='')=>call([],body,query,{classes,route:['lecture-desk',id]});
+ const lastKey=doc=>doc.lists[0].items.at(-1).key;
+ const c=await desk('C',{action:'add',revision:0,ref:src(1)});
+ const d=await desk('D',{action:'add',revision:0,ref:src(1)});
+ const two=await desk('C',{action:'add',revision:c.revision,ref:src(2)});
+ const saved=await desk('C',{action:'present',revision:two.revision,key:lastKey(two)});
+ await desk('D',{action:'present',revision:d.revision,key:lastKey(d)});
+ assert.deepEqual(await desk('C'),saved);
+ assert.deepEqual(await desk('C',null,'?summary=1'),{name:'课堂题单',count:2,position:2});
+ assert.deepEqual(await desk('D',null,'?summary=1'),{name:'课堂题单',count:1,position:1});
+});

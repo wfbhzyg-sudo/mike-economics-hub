@@ -1,3 +1,4 @@
+import {showGuide} from './work-guide.js';
 import {paperCheckButton} from '../homework/paper-check.js';
 import {openCorrectionEvidence} from '../homework/correction-evidence.js';
 import {accuracyOptions,belowAccuracy,compareAccuracy} from '../homework/accuracy-filter.js';
@@ -133,7 +134,7 @@ function controls(section){
  if(subject)state.course=subject;
  if(book&&['classes','home','games','student'].includes(section))state.book=book.id;
  $('#context-controls').hidden=['guide','lecture','corrections','feedback','settings','library','work','bank','analytics','classes','student','mock-stats'].includes(section);const showBook=['books','question'].includes(section)||(section==='home'&&!book),showCourse=!subject&&['home','games'].includes(section);$('#context-controls').innerHTML=`<label><span>班级</span><select id="context-class" aria-label="当前班级"><option value="">${state.meta.classes.length?'选择班级':'尚无班级'}</option>${state.meta.classes.map(c=>`<option value="${c.id}" ${state.classId===c.id?'selected':''}>${h(c.name)}${c.archived?' · 已归档':''}</option>`).join('')}</select></label>${showBook?`<label><span>教材</span><select id="context-book" aria-label="当前教材">${state.meta.books.map(b=>`<option value="${b.id}" ${state.book===b.id?'selected':''}>${h(b.title)}</option>`).join('')}</select></label>`:''}${showCourse?`<label><span>游戏课程</span><select id="context-course" aria-label="游戏课程">${courses.map(([id,t])=>`<option value="${id}" ${state.course===id?'selected':''}>${t}</option>`).join('')}</select></label>`:''}`;
-for(const [id,key] of [['class','classId'],['book','book'],['course','course']]){const el=$('#context-'+id);if(el)el.onchange=()=>{if(state.dirty&&!confirm('有尚未保存的修改，确定切换教学范围？')){el.value=state[key];return;}state.dirty=false;state[key]=el.value;persist();void render();};}}
+for(const [id,key] of [['class','classId'],['book','book'],['course','course']]){const el=$('#context-'+id);if(el)el.onchange=()=>{if(id==='book'&&location.hash.startsWith('#books/progress/')){location.hash='books/progress/'+encodeURIComponent(el.value);return;}if(state.dirty&&!confirm('有尚未保存的修改，确定切换教学范围？')){el.value=state[key];return;}state.dirty=false;state[key]=el.value;persist();void render();};}}
 function progress(title,value,total,note){return `<div class="tw-progress-row"><div><strong>${title}</strong><span>${value==null?'暂不可用':`${value}/${total}`}</span></div>${value==null?'':`<progress max="${Math.max(1,total)}" value="${value}" aria-label="${title}"></progress>`}<small>${h(note)}</small></div>`;}
 async function home(){
  const version=state.version;
@@ -555,8 +556,21 @@ async function bankCrop(focusId=''){
 
 const reviewLabels={pending:'待审核',needs_revision:'需修改',approved:'已通过'};
 let questionFilter={q:'',status:'',topic:'',page:1};
+async function bookProgress(bookId){
+ const book=state.meta.books.find(b=>b.id===bookId);
+ if(!book){main.innerHTML=empty('找不到这本教材','',button('books','返回教材资源'));return;}
+ if(!classRequired())return;
+ const version=state.version,cls=classroom();
+ const data=await api('teacher/performance?'+qs({class:cls.id,book:book.id}));
+ if(version!==state.version)return;
+ const rows=data.students.map(s=>`<tr><th scope="row">${h(s.name)}</th><td>${h(s.read)} / ${h(s.pages)}</td><td>${h(s.attempts)}</td><td>${percent(s.overall?.percent)}</td></tr>`);
+ main.innerHTML=`<section data-book-progress><div class="tw-section-head"><h2>${h(book.title)}</h2>${button('books','返回教材资源')}</div><p>${h(cls.name)}</p>${rows.length?table(['学生','已读页数','练习次数','正确率'],rows):empty('班内暂无学生','')}</section>`;
+}
 async function books(){
- if(!state.meta.capabilities.reviewContent){main.innerHTML=`<h2>教材学习</h2><p class="tw-note">当前账号可查看自己班级的教材进度。题库审核由获授权的课程审核教师处理。</p>${table(['教材','操作'],state.meta.books.map(b=>`<tr><td><span class="tw-bookself">bookself</span><p>${h(b.title)}</p></td><td><button class="tw-button" data-book="${b.id}">查看班级进度</button></td></tr>`))}`;bindAction('[data-book]',async b=>{state.book=b.dataset.book;persist();location.hash='classes';});return;}
+ if(!state.meta.capabilities.reviewContent){
+   main.innerHTML=`<h2>教材学习</h2>${table(['教材','操作'],state.meta.books.map(b=>`<tr><td>${h(b.title)}</td><td>${button('books/progress/'+encodeURIComponent(b.id),'查看班级进度')}</td></tr>`))}`;
+   return;
+ }
  const data=await api('teacher/workspace/questions?'+qs({book:state.book,...questionFilter}));const book=state.meta.books.find(b=>b.id===state.book);
  main.innerHTML=`<div class="tw-section-head"><h2>题库审核</h2><button class="tw-button tw-small" id="export-reviews">导出审核记录</button></div><p class="tw-note">审核对应当前题目版本。题干、图表或答案变更后，需要重新确认。</p><form class="tw-filter" id="question-filters">${field('搜索题干或题号','q',questionFilter.q,'search')}<label class="tw-field"><span>章节</span><select name="topic"><option value="">全部章节</option>${book.topics.map(t=>`<option value="${t.id}" ${questionFilter.topic===t.id?'selected':''}>${h(t.title)}</option>`).join('')}</select></label><label class="tw-field"><span>审核状态</span><select name="status"><option value="">全部状态</option>${Object.entries(reviewLabels).map(([v,t])=>`<option value="${v}" ${v===questionFilter.status?'selected':''}>${t}</option>`).join('')}</select></label><button class="tw-button" type="submit">筛选</button><p class="tw-form-error" role="alert"></p></form><p class="tw-note">${data.total} 道题 · 第 ${data.page}/${data.pages} 页</p>${data.questions.length?table(['题目','状态','操作'],data.questions.map(q=>`<tr><td><strong>${highlightText(q.stem,questionFilter.q)}</strong><p>${highlightText(q.id,questionFilter.q)}</p></td><td>${badge(reviewLabels[q.review?.status||'pending'],q.review?.status==='approved'?'good':'')}</td><td>${button('question/'+encodeURIComponent(q.id),'查看')}</td></tr>`)):empty('没有匹配的题目','可减少关键词、切换章节，或查看全部审核状态。')}<div class="tw-pager"><button class="tw-button" id="prev-page" ${data.page<=1?'disabled':''}>上一页</button><span>${data.page} / ${data.pages}</span><button class="tw-button" id="next-page" ${data.page>=data.pages?'disabled':''}>下一页</button></div>`;
  onForm('#question-filters',async b=>{questionFilter={...b,page:1};state.dirty=false;await render();});$('#prev-page').onclick=()=>{questionFilter.page=data.page-1;void render();};$('#next-page').onclick=()=>{questionFilter.page=data.page+1;void render();};bindAction('#export-reviews',async()=>download(await api('teacher/workspace/review-log'),'题库审核记录.json'));
@@ -594,7 +608,7 @@ async function work(route='assignments',admin=false){
  // handled even if navigation cancels this mount before the module is ready.
  const session=initialSession?Promise.resolve(initialSession):hw('me').then(value=>({value}),error=>({error}));
  const homework=await loadHomework();if(version!==state.version)return;
- await homework.mountTeacherHomework(route,{classId,session:session.then(result=>{if(result.error)throw result.error;return result.value;})});
+ await homework.mountTeacherHomework(route,{classId,returnToGuide:Boolean(state.guideReturn)&&(!state.lastHash||state.lastHash==='#guide'),session:session.then(result=>{if(result.error)throw result.error;return result.value;})});
 }
 async function analytics(initialTab){
  const version=state.version;
@@ -624,7 +638,8 @@ function errorText(e) {
 }
 async function render(){
  dirtyForms.clear();state.restoreView=null;state.controller?.abort();state.viewCleanup?.();state.viewCleanup=null;state.controller=new AbortController();const version=++state.version;state.homework?.unmountTeacherHomework();surface.hidden=true;status.textContent='';main.setAttribute('aria-busy','true');main.innerHTML='<p class="tw-loading">正在读取教学记录…</p>';
- const [section='library',part='',third='',fourth='']=location.hash.slice(1).split('/').map(x=>{try{return decodeURIComponent(x);}catch{return x;}}),key=section&&titles[section]?section:'guide';main.classList.toggle('tw-host-toolbar',['work','library'].includes(key)||key==='settings'&&part!=='audit');document.body.dataset.section=key;document.body.dataset.library=String(key==='library'||key==='work'&&part==='library');document.body.dataset.workTask=(key==='work'&&['new','edit','answer','review','mcq-import','mcq'].includes(part))?'true':'false';const [title,description]=key==='bank'&&part==='issues'?['学生题面反馈','']:titles[document.body.dataset.library==='true'?'library':key];$('.tw-page-heading').hidden=key==='settings'&&part!=='audit'||key==='bank'&&part==='crop';$('#page-title').textContent=title;$('#page-description').textContent=description;$('#publish-shortcut').hidden=true;document.title=title+' · Mike 的经济一页通';navigation(document.body.dataset.library==='true'?'library':key==='student'?'classes':key==='question'?'books':key);controls(key);
+ const [section='library',part='',third='',fourth='']=location.hash.slice(1).split('/').map(x=>{try{return decodeURIComponent(x);}catch{return x;}}),key=section&&titles[section]?section:'guide';main.classList.toggle('tw-host-toolbar',['work','library'].includes(key)||key==='settings'&&part!=='audit');document.body.dataset.section=key;document.body.dataset.library=String(key==='library'||key==='work'&&part==='library');document.body.dataset.workTask=(key==='work'&&['new','edit','answer','review','mcq-import','mcq'].includes(part))?'true':'false';const [title,description]=key==='bank'&&part==='issues'?['学生题面反馈','']:titles[document.body.dataset.library==='true'?'library':key];$('.tw-page-heading').hidden=key==='settings'&&part!=='audit'||key==='bank'&&part==='crop';$('#page-title').textContent=title;$('#page-description').textContent=description;$('#publish-shortcut').hidden=true;document.title=title+' · Mike 的经济一页通';navigation(document.body.dataset.library==='true'?'library':key==='student'?'classes':key==='question'?'books':key);if(key==='books'&&part==='progress'&&state.meta.books.some(b=>b.id===third))state.book=third;
+ controls(key);
  const taskList=key==='work'&&['assignments','reviews'].includes(part)&&!third?part:'';
  const sharedTitle=taskList==='assignments'?'作业管理':taskList==='reviews'?'作业批阅':'';
  document.body.dataset.teacherList=taskList||(['analytics','classes'].includes(key)?key:'');
@@ -641,10 +656,10 @@ async function render(){
  if(sharedTitle){$('#page-title').textContent=sharedTitle;document.title=sharedTitle+' · Mike 的经济一页通';}
  state.listActionsCleanup?.();state.listActionsCleanup=taskList==='assignments'?bindDisclosureMenus(actions,'details'):null;
  try{if(key==='guide'){
-   const {showGuide}=await import('./work-guide.js');if(state.version===version)await showGuide({main,state,hw,h,icon});
+   await showGuide({main,state,hw,h,icon});
  }else if(key==='lecture'){
    const {showLectures}=await import('./lecture-desk.js');if(state.version===version)await showLectures({main,state,hw,toast,mode:part,origin:third});
- }else if(key==='library')await work(location.hash.slice(1)||'library');else if(key==='bank'){if(part==='crop')await bankCrop(third);else if(part==='issues'){const host=document.createElement('section');main.replaceChildren(host);await teacherQuestionIssues(host,hw);}else await bank();}else if(key==='corrections'){const {mountCorrectionDesk}=await import('./correction-desk.js');if(version!==state.version)return;await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,toast});}else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books')await books();else if(key==='question')await question(part);else if(key==='feedback')await feedback();else if(key==='analytics')await analytics(part);else if(key==='mock-stats')await renderMockStatistics({main,api:hw,state,initialView:part});else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await home();}
+ }else if(key==='library')await work(location.hash.slice(1)||'library');else if(key==='bank'){if(part==='crop')await bankCrop(third);else if(part==='issues'){const host=document.createElement('section');main.replaceChildren(host);await teacherQuestionIssues(host,hw);}else await bank();}else if(key==='corrections'){const {mountCorrectionDesk}=await import('./correction-desk.js');if(version!==state.version)return;await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,toast});}else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='feedback')await feedback();else if(key==='analytics')await analytics(part);else if(key==='mock-stats')await renderMockStatistics({main,api:hw,state,initialView:part});else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await home();}
  catch(e){if(version!==state.version||e.name==='AbortError')return;surface.hidden=true;main.innerHTML=empty('暂时无法打开',h(errorText(e)),'<button class="tw-button tw-primary" id="retry-page">重新连接</button>');$('#retry-page').onclick=()=>void render();}
  finally{if(version===state.version){main.setAttribute('aria-busy','false');state.lastHash=location.hash;state.dirty=false;if(document.activeElement===document.body||document.activeElement===main||document.activeElement?.id==='teacher-content')(surface.hidden?main:$('#homework-main')).focus({preventScroll:true});state.restoreView?.();}}
 }

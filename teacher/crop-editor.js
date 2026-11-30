@@ -65,7 +65,7 @@ export function mountCropEditor({main,queue,hw,h,toast,dirty}){
  }
  async function openQuestion(index){
    if(saving)return;if(changed()&&!confirm('本题有未保存的切片，放弃修改并切换题目？'))return;
-   qi=index;q=queue[qi];if(!q){main.innerHTML='<p class="tw-empty">没有待补切的题目。可从题库任意题目进入「补图」。</p>';return;}
+   qi=index;q=queue[qi];if(!q){main.innerHTML='<section class="tw-empty"><h2>图表待补</h2><p>当前没有可处理的题目。</p><a class="tw-button" href="#bank">返回题库</a></section>';return;}
    parts=(q.questionImages||[]).map((image,index)=>({image,index,mode:'replace',page:Number(q.regions?.[index]?.page||q.sourcePages?.[0]||1),bbox:q.regions?.[index]?.bbox?.slice()||null,edited:false}));
    if(!parts.length)parts=[blank(Number(q.sourcePages?.[0]||1))];active=0;
    $('[data-title]').textContent=`第 ${q.number||''} 题 · ${q.unitTitle||q.unitId||''}`;update();await showPage(target().page);
