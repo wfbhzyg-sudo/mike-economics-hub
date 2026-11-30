@@ -1,4 +1,5 @@
 import {readBody} from './homework-server/files.mjs';
+import {coreRequest} from './auth/core-request.mjs';
 const allowed=new Map([
  ['teacher/workspace/routes',['GET']],
  ['teacher/workspace',['GET']],['teacher/workspace/class',['PATCH']],['teacher/workspace/questions',['GET']],['teacher/workspace/review-log',['GET']],['teacher/workspace/student',['GET']],['teacher/workspace/audit',['GET']],
@@ -6,7 +7,7 @@ const allowed=new Map([
  ['quest/content-review',['GET']],['quest/assignments',['POST']],['quest/learning/diagnostics',['GET']],['quest/learning/task-preview',['GET']],['quest/learning/assign',['POST']],['quest/learning/feedback',['PUT']],['quest/learning/cooperation',['GET','POST']],
 ]);
 export const teacherRouteAllowed=(path,method)=>allowed.get(path)?.includes(method)===true;
-export function createTeacherGateway(auth,env=process.env,request=fetch){
+export function createTeacherGateway(auth,env=process.env,request=coreRequest){
   const json=(res,status,data)=>res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}).end(JSON.stringify(data));
   return async(req,res)=>{
     const u=new URL(req.url,'http://local');if(!u.pathname.startsWith('/api/teacher-portal/'))return false;
