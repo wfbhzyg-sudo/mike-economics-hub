@@ -2,6 +2,8 @@ import http from 'node:http';
 import https from 'node:https';
 const upstream=new URL(process.env.GATEWAY_TARGET);
 if(upstream.protocol!=='https:'&&process.env.NODE_ENV==='production')throw Error('Gateway requires HTTPS');
+const transport=new URL(process.env.GATEWAY_INTERNAL_TARGET||upstream.href);
+if(process.env.GATEWAY_INTERNAL_TARGET&&(transport.protocol!=='http:'||transport.hostname!=='mike-portal-homework.railway.internal'||transport.port!=='8080'||transport.username||transport.password||transport.pathname!=='/'||transport.search||transport.hash))throw Error('Invalid private Portal target');
 const hop=new Set(['connection','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','transfer-encoding','upgrade']);
 const server=http.createServer((req,res)=>{
  if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end('{"ok":true,"mode":"preserved-url-gateway"}');return;}
@@ -9,7 +11,7 @@ const server=http.createServer((req,res)=>{
  const headers=Object.fromEntries(Object.entries(req.headers).filter(([k])=>!hop.has(k.toLowerCase())));
  headers['x-mike-original-host']=req.headers.host;
  headers.host=upstream.host;
- const forward=(upstream.protocol==='https:'?https:http).request(new URL(req.url,upstream),{method:req.method,headers,timeout:120000},response=>{
+ const forward=(transport.protocol==='https:'?https:http).request(new URL(req.url,transport),{method:req.method,headers,timeout:120000},response=>{
   const returned=Object.fromEntries(Object.entries(response.headers).filter(([k])=>!hop.has(k.toLowerCase())));
   res.writeHead(response.statusCode,returned);response.on('error',()=>res.destroy());response.pipe(res);
  });
