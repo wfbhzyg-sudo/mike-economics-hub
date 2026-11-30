@@ -13,7 +13,7 @@ body[data-section=guide] #workspace{padding:0;margin:0}
 .guide-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
 .guide-grid a,.guide-foot a{text-decoration:none}
 .guide-lecture{grid-column:span 7;grid-row:span 2;position:relative;isolation:isolate;display:flex;min-height:232px;align-items:center;overflow:hidden;color:#fffaf1;background:#0b1822;border-radius:14px}
-.guide-lecture::before{content:"";position:absolute;inset:0 0 0 24%;z-index:-2;background:url(/assets/workspace-art/lecture-folio.webp) right center / contain no-repeat}
+.guide-lecture::before{content:"";position:absolute;inset:0 0 auto auto;height:100%;aspect-ratio:3/2;max-width:80%;z-index:-2;background:url(/assets/workspace-art/lecture-folio.webp) right center / cover no-repeat;mask-image:linear-gradient(90deg,transparent,#000 28%)}
 .guide-lecture::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0b1822 3%,#0b1822f5 23%,#0b1822b5 42%,#0b182210 75%)}
 .guide-ink{max-width:74%;padding:24px clamp(20px,2.5vw,38px)}
 .guide-ink h2{font:640 clamp(30px,3.6vw,52px)/1.2 var(--tw-serif);letter-spacing:-.045em;color:#fffaf2}
