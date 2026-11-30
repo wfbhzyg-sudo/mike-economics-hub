@@ -77,7 +77,7 @@ export function mountLessonLinks(root, api) {
   function changeMode() {
     if (!dialog?.open) return;
     dialog.close();
-    if (media.matches) dialog.showModal();
+    if (media.matches || opener?.closest('dialog:modal')) dialog.showModal();
     else dialog.show();
   }
   async function show(reference) {
@@ -172,7 +172,7 @@ export function mountLessonLinks(root, api) {
       document.body.append(dialog);
       media = matchMedia('(max-width: 900px)');
       media.addEventListener('change', changeMode);
-      if (media.matches) dialog.showModal();
+      if (media.matches || opener?.closest('dialog:modal')) dialog.showModal();
       else dialog.show();
       dialog.querySelector('[data-lesson-close]').focus({preventScroll:true});
       if (reference.unit || reference.bank) void show(reference);

@@ -950,10 +950,17 @@ export async function createHomework({externalAuth} = {}) {
         }
         q.set('q',url.searchParams.get('q')||'');
         const {readStudentReport}=await import('./student-report.mjs');
-        const {courseCharts}=await import('./report-charts.mjs');
-        const report=await readStudentReport({db,teacherId:null,personal:true,query:q,availableClasses,
+        const chaptersOnly=url.searchParams.get('view')==='chapters';
+        const report=await readStudentReport({db,teacherId:null,personal:true,chaptersOnly,query:q,availableClasses,
           availableStudents:async()=>[user],correctionReview});
         const current=report.courses.find(c=>c.course===course);
+        if(chaptersOnly){
+          const sampled=current?.chapters.topics.filter(t=>t.count>0)||[];
+          const weak=current?.chapters.weak||[];
+          const topics=(weak.length?weak:sampled).slice(0,3).map(t=>({id:t.id,unit:t.unit,name:t.name,rate:t.band?.value}));
+          return (json(res,{topics,sampled:sampled.length,weak:weak.length}),true);
+        }
+        const {courseCharts}=await import('./report-charts.mjs');
         return (json(res,{html:current?courseCharts(current,{student:true}):''}),true);
       }
       if(route.join('/')==='learning/student-performance'&&method==='GET'){

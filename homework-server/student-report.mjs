@@ -15,7 +15,7 @@ const num = value => Math.round(value * 10) / 10;
 
 
 
-export async function readStudentReport({db, teacherId, query, availableClasses, availableStudents, correctionReview, personal=false, at = new Date()}) {
+export async function readStudentReport({db, teacherId, query, availableClasses, availableStudents, correctionReview, personal=false, chaptersOnly=false, at = new Date()}) {
   const id = query.get('student'), scope = classKey(query.get('class')), unit = query.get('unit') || '';
   const period = query.get('period') || 'all', assignmentId = query.get('assignment') || '';
   assert(id && id.length <= 200 && unit.length <= 120 && assignmentId.length <= 200 && PERIODS.some(([p]) => p === period),'学生或筛选条件无效');
@@ -43,14 +43,20 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
     db.find('mistake-note',{studentId:id,assignmentId:[...ids]}),
     db.reportQuestionRefs(raw.flatMap(s => (s.rubricSnapshot || []).map(q => q.libraryQuestionId).filter(Boolean))),
     personal ? [] : db.find('insight-report',{teacherId,studentId:id,status:'published'}),
-    current && !unit && !assignmentId ? db.reportSubmittedMocks(id) : [],
-    db.reportCatalog(),db.reportExamRows(assignments.filter(isReportExam).map(a=>a.id)),
+    !chaptersOnly && current && !unit && !assignmentId ? db.reportSubmittedMocks(id) : [],
+    db.reportCatalog(),chaptersOnly ? [] : db.reportExamRows(assignments.filter(isReportExam).map(a=>a.id)),
   ]);
   const bankById=new Map(bank.map(q=>[q.id,q]));
   const submissions = applyRecovery(raw,reviews,assignments);
   const grades = new Map(submissions.map(s => [s.id,s.publishedGrade]));
   const reviewIndex = new Map(reviews.map(r => [JSON.stringify([r.submissionId,r.questionId]),r]));
   const mistakes = mistakeRows(raw,assignments,notes).map(m => attachReview(m,reviewIndex.get(JSON.stringify([m.submissionId,m.questionId])),grades.get(m.submissionId)));
+  // Include assigned work even when a historical recipient never submitted it.
+  const history = assignmentHistory({submissions},person,assignments.map(a=>({...a,audience:{required:true}})));
+  if(personal && chaptersOnly){
+    const chapters=chaptersFor(wanted,history,units,bankById,mistakes,unit);
+    return {courses:[{course:wanted,chapters}]};
+  }
   const values = studentPerformance(raw,assignments,mistakes,classes,bank,+at);
   const classScope = scope ? [selectedClass] : memberClasses;
   const historicalClasses = classes.filter(c => permitted.some(a=>shares(a.recipient?.classIds,c.id)) ||
@@ -61,8 +67,6 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   const latestNote = published.filter(r => r.audience?.kind === 'student' && r.audience.studentId === id &&
     (!scope || classKey(r.scope?.classId) === scope) && (r.scope?.unit || '') === unit && !assignmentId &&
     (period === 'all' || r.scope?.period === period) && inRange({createdAt:r.publishedAt},dates)).sort((a,b) => String(b.publishedAt).localeCompare(String(a.publishedAt)))[0];
-  // Each permitted assignment applies to this student, including historical recipients who never submitted.
-  const history = assignmentHistory({submissions},person,assignments.map(a=>({...a,audience:{required:true}})));
   const groups = new Set([...assignments.map(a=>assignmentCourse(a,classes)),...mockAttempts.map(a=>a.course)]);
   if(!unit && !assignmentId) for(const c of classScope) if(singleClassCourse(c)) groups.add(singleClassCourse(c));
   const courses = [...subjectIds,'mixed','unknown'].filter(c=>groups.has(c)).map(course => {

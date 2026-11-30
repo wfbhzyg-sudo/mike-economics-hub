@@ -1,12 +1,12 @@
 import {publicationTime} from './assignment-navigation.js';
 import {subjectInfo} from './subject-catalog.js';
 import {bindReportTopics} from './report-topic-dialog.js';
-import {correctionProgress,studentRecoveryMarkup} from './correction-progress.js';
+import {correctionProgress,correctionLog} from './correction-progress.js';
 import {mountLessonLinks} from './lesson-panel.js';
 import {receiptCorrections} from "./learning-model.js";
 import {receiptActions,receiptEvidence,scoreSources,performanceMarkup,teacherEvidenceReader,showTeacherEvidence} from './learning-evidence.js';
 import {assignmentCourse,classKey,courseLabel,coursesFor,courseTabs,selectedCourse,rememberCourse} from './course-scope.js';
-import {scoreBand,scoreBadge,scoreLegend} from './score-bands.js';
+import {scoreBand,scoreBadge,scoreLegend,accuracyBadge} from './score-bands.js';
 import {viewMemory} from './view-memory.js';
 import {highlightText} from './search-text.js';
 import {rateOf,latestPublishedCell,cellsFor,cellSummary,progressChange,timeRange,inRange,visibleAssignments} from './grade-journey-model.js';
@@ -23,7 +23,7 @@ function studentListDate(cell){
 
 export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountCorrection,mountPaper}={}){
  const {main,state,h,head,link,date,toast}=ctx,memory=viewMemory(state.user.id+':journey:'+student.id),$=s=>main.querySelector(s),small=matchMedia('(max-width:767px)');
- let destroyed=false,child=null,opening=null,searchTimer,visible=[],selected=null,mode=memory.get('view',teacher?'timeline':'list'),focused=null,sequence=0;
+ let destroyed=false,child=null,opening=null,searchTimer,visible=[],selected=null,mode=memory.get('view',teacher||small.matches?'timeline':'list'),focused=null,sequence=0;
  const all=cellsFor(data,student).filter(c=>c.status!=='unassigned');
  const classes=teacher?(data.classes||[]).filter(c=>student.classIds?.some(id=>classKey(id)===classKey(c.id))):data.classes||[];
  const subjects=coursesFor(teacher?all.map(c=>c.assignment):data.assignments,classes);let subject=selectedCourse(state.user.id,subjects);
@@ -36,27 +36,71 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
    history.replaceState({...history.state,gradeJourney:{user:state.user.id,selected:selected?.assignment.id,top:main.scrollTop,left:scroll.scrollLeft,listTop:$('.gj-list').scrollTop}},'');
  }
  const detachReportTopics=bindReportTopics(main,{onLeave:rememberReportLink});
- if(!teacher){
-   const card=document.createElement('section');card.className='rr-student';card.setAttribute('aria-label','个人学习概况');
-   const report=document.createElement('details');report.className='gj-chapter-disclosure';
-   const summary=document.createElement('summary');summary.textContent='章节表现与复习建议';
-   report.append(summary,card);main.querySelector('[data-performance]').before(report);report.ontoggle=()=>{if(report.open)refreshReport();};
- }
- function refreshReport(){
-   if(teacher||!main.querySelector('.gj-chapter-disclosure')?.open)return;
-   const query=new URLSearchParams({course:subject,q:filter.query,...timeRange(filter.period,filter.from,filter.to)});
-   const key=query.toString();if(key===reportKey)return;
-   reportKey=key;reportRequest?.abort();reportRequest=new AbortController();
-   const card=main.querySelector('.rr-student');card.hidden=false;card.textContent='正在读取章节表现…';
-   ctx.api('learning/my-report?'+key,{signal:reportRequest.signal}).then(data=>{
-     if(!destroyed&&reportKey===key){card.innerHTML=data.html;card.hidden=!data.html;trackLink(card);}
+ let recovery,modal,reportCourse='',reportHtml='',logPage=0;
+ const chaptersByCourse=new Map();
+ const formatPoints=n=>Number(n.toFixed(2)).toLocaleString('zh-CN');
+ function refreshChapters(){
+   if(teacher||reportKey===subject)return;
+   const course=subject,host=$('[data-grade-chapters]');
+   reportKey=course;reportRequest?.abort();
+   const render=payload=>{
+     const items=payload.topics;
+     if(!items.length){host.textContent='本学科暂无可定位到章节的逐题成绩。';return;}
+     host.innerHTML='<p class="gj-chapter-caption">'+(payload.weak?'优先复习':('已练 '+payload.sampled+' 个章节'))+'</p><ul>'+items.map(item=>
+       '<li><a href="#library/'+encodeURIComponent(item.unit)+'/'+encodeURIComponent(item.id)+'"><span>'+h(item.id)+' '+h(item.name)+'</span><b>'+h(item.rate==null?'—':item.rate+'%')+'</b></a></li>').join('')+'</ul>';
+     trackLink(host);
+   };
+   if(chaptersByCourse.has(course)){render(chaptersByCourse.get(course));return;}
+   reportRequest=new AbortController();const signal=reportRequest.signal;host.textContent='正在读取章节…';
+   ctx.api('learning/my-report?'+new URLSearchParams({course,view:'chapters'}),{signal}).then(payload=>{
+     if(destroyed||signal.aborted||reportKey!==course)return;
+     if(!Array.isArray(payload.topics))throw Error('章节数据格式无效');
+     chaptersByCourse.set(course,payload);render(payload);
    }).catch(error=>{
-     if(destroyed||reportKey!==key||error.name==='AbortError')return;
-     card.hidden=false;const retry=document.createElement('button');retry.type='button';retry.textContent='重新读取章节表现';
-     retry.onclick=()=>{reportKey='';refreshReport()};card.replaceChildren(retry);
+     if(destroyed||reportKey!==course||error.name==='AbortError')return;
+     const retry=document.createElement('button');retry.type='button';retry.textContent='重新读取章节';
+     retry.onclick=()=>{reportKey='';refreshChapters();};host.replaceChildren(retry);
    });
  }
- const uiEvents=new AbortController();
+ function showGradeDetail(kind,skill){
+   const content=modal.querySelector('[data-grade-content]'),title=modal.querySelector('h2');
+   const course=subject;
+   title.textContent={skills:'学习表现依据',chapters:'学科成绩报告',recovery:'逐题订正记录'}[kind];
+   modal.dataset.kind=kind;modal.dataset.skill=skill||'';
+   if(skill){const name=subjectInfo(subject)?.skills?.find(item=>String(item.id)===skill)?.name;if(name)title.textContent=name+' · 作答依据';}
+   for(const part of modal.querySelectorAll('[data-pane]'))part.hidden=part.dataset.pane!==kind;
+   if(!modal.open)modal.showModal();
+   content.scrollTop=0;
+   if(kind==='skills'){
+     const rows=modal.querySelectorAll('[data-skill]');
+     for(const row of rows)if(row.matches('details')){row.hidden=Boolean(skill)&&row.dataset.skill!==skill;row.open=row.dataset.skill===skill;}
+     return;
+   }
+   if(kind==='recovery'){
+     const entries=recovery.entries,size=5,pages=Math.ceil(entries.length/size);
+     const pane=modal.querySelector('[data-pane=recovery]');
+     const average=recovery.gain>0?'<p>补分前均分 '+formatPoints(recovery.before)+'% → 当前 '+formatPoints(recovery.average)+'%</p>':'';
+     const fixed=recovery.fixed?'<p>其中 '+recovery.fixed+' 份作业采用教师指定总分。</p>':'';
+     pane.innerHTML=average+fixed+correctionLog(entries.slice(logPage*size,(logPage+1)*size),h)+
+       (pages>1?'<nav aria-label="订正记录分页"><button type="button" data-log-prev>上一页</button><span>'+String(logPage+1)+' / '+pages+'</span><button type="button" data-log-next>下一页</button></nav>':'');
+     if(pages>1)for(const [key,step] of [['prev',-1],['next',1]]){
+       const b=pane.querySelector('[data-log-'+key+']');b.disabled=logPage+step<0||logPage+step>=pages;
+       b.onclick=()=>{logPage+=step;showGradeDetail('recovery');pane.querySelector('[data-log-'+(logPage===0?'next':'prev')+']')?.focus();};
+     }
+     return;
+   }
+   const pane=modal.querySelector('[data-pane=chapters]');
+   const show=html=>{pane.innerHTML=html||'<p>本学科暂无成绩记录。</p>';trackLink(pane);};
+   if(reportCourse===course&&reportHtml){show(reportHtml);return;}
+   pane.textContent='正在读取成绩报告…';
+   ctx.api('learning/my-report?'+new URLSearchParams({course})).then(result=>{
+     if(destroyed||subject!==course)return;
+     reportCourse=course;reportHtml=result.html;show(reportHtml);
+   }).catch(()=>{
+     if(destroyed||subject!==course)return;
+     pane.innerHTML='<button type="button">重试加载报告</button>';pane.firstChild.onclick=()=>showGradeDetail('chapters');
+   });
+ }
  const savedView=history.state?.gradeJourney||state.studentGradeResume;
  if(!teacher)state.studentGradeResume=null;
  const returnSelection=!teacher && savedView?.user===state.user.id ? savedView.selected : null;
@@ -68,47 +112,59 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
    header.append($('.course-scope'));
    const tools=document.createElement('div');tools.className='gj-record-tools';
    const title=document.createElement('h2');title.textContent='成绩记录';
-   const filters=$('.gj-filters');filters.querySelector('summary').firstChild.textContent='筛选';
-   tools.append(title,$('.gj-view-switch'),filters);
-   const filterSheet=document.createElement('div');filterSheet.className='gj-filter-sheet';
-   filterSheet.append($('.gj-tools'),$('.gj-dates'),$('#journey-error'));filters.append(filterSheet);
-   $('.gj-chart-wrap').before(tools);
+   tools.append(title,$('.gj-view-switch'));
+   const oldFilters=$('.gj-filters'),fields=document.createElement('div');fields.className='gj-fields';
+   const search=$('#journey-search'),period=$('#journey-period');
+   search.setAttribute('aria-label','搜索成绩记录');search.placeholder='搜索作业';
+   period.setAttribute('aria-label','成绩记录时间范围');
+   const reset=$('#journey-reset');reset.textContent='重置';
+   fields.append(search,period,reset);
+   const dates=$('.gj-dates'),error=$('#journey-error');
+   const bar=document.createElement('div');bar.className='gj-record-bar';bar.setAttribute('role','region');bar.setAttribute('aria-label','成绩记录筛选与视图');
+   bar.append(tools,fields);$('.gj-chart-wrap').before(bar,dates,error);
+   oldFilters.remove();
+   page.querySelector('[data-grade-legend]').remove();
+   page.querySelector('.gj-chart-actions').hidden=true;
+   page.querySelector('.gj-chart-footer').hidden=true;
    const work=document.createElement('div');work.className='gj-work';
    const reading=document.createElement('div');reading.className='gj-reading';
    page.append(work);reading.append($('.gj-detail'));work.append(layout,reading,$('.gj-inline-correction'));
-   const more=document.createElement('div');more.className='gj-insights';
-   const disclosure=(name,key)=>{
-     const section=document.createElement('details');section.className='gj-insight';section.dataset.insight=key;
-     const label=document.createElement('summary');label.innerHTML='<span>'+name+'</span><small></small>';section.append(label);return section;
+   const board=document.createElement('div');board.className='gj-glance';
+   board.innerHTML=`<section data-insight="skills"><header><h2>学习表现与技能</h2><button type="button" data-grade-open="skills">评分依据</button></header><div data-grade-index></div><div class="gj-skill-strip"></div></section>
+     <section data-insight="chapters"><header><h2>章节与复习</h2><button type="button" data-grade-open="chapters">完整报告</button></header><div data-grade-chapters role="status"></div></section>
+     <section data-insight="recovery"><header><h2>订正成果</h2><button type="button" data-grade-open="recovery">逐题记录</button></header><div data-student-recovery></div></section>`;
+   modal=document.createElement('dialog');modal.className='gj-info-dialog';modal.setAttribute('aria-labelledby','gj-dialog-heading');
+   modal.innerHTML='<header><h2 id="gj-dialog-heading"></h2><button type="button" data-dismiss aria-label="关闭详情">关闭</button></header><div data-grade-content><div data-pane="skills"></div><div data-pane="chapters" class="rr-student"></div><div data-pane="recovery"></div></div>';
+   modal.querySelector('[data-pane=skills]').append($('[data-performance]'));
+   modal.querySelector('[data-dismiss]').onclick=()=>modal.close();
+   modal.addEventListener('click',event=>{if(event.target!==modal)return;const r=modal.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)modal.close();});
+   board.onclick=event=>{
+     const action=event.target.closest('[data-grade-open]');if(!action)return;
+     logPage=0;showGradeDetail(action.dataset.gradeOpen,action.dataset.axis);
    };
-   const recovery=disclosure('订正成果','recovery'),skills=disclosure('学习表现与技能','skills');
-   const recoveryBody=document.createElement('div');recoveryBody.dataset.studentRecovery='';recovery.append(recoveryBody);
-   skills.querySelector('summary').insertAdjacentHTML('beforeend','<span class="gj-skill-strip"></span>');
-   skills.append($('[data-performance]'));
-   page.append(more);more.append(recovery,skills,$('.gj-chapter-disclosure'),$('[data-grade-legend]'));
-   $('.gj-summary').after($('.gj-range-hint'),work);
-   document.addEventListener('pointerdown',event=>{if(filters.open&&!filters.contains(event.target))filters.open=false;},{signal:uiEvents.signal});
-   filters.addEventListener('focusout',event=>{if(event.relatedTarget&&!filters.contains(event.relatedTarget))filters.open=false;});
-   filters.addEventListener('keydown',event=>{if(event.key==='Escape'&&filters.open){filters.open=false;filters.querySelector('summary').focus();}});
-
+   $('.gj-summary').after(board,work,modal);
+   $('.gj-focus-layout').insertBefore($('.gj-range-hint'),$('.gj-chart-wrap'));
  }
  $('#journey-search').value=filter.query;$('#journey-period').value=filter.period;$('#journey-from').value=filter.from;$('#journey-to').value=filter.to;
- const scroll=$('.gj-timeline'),filters=$('.gj-filters');const setFilters=()=>{filters.open=teacher?(!small.matches||memory.get('filtersOpen',false)):memory.get('resultsFiltersOpen',false);};setFilters();filters.addEventListener('toggle',()=>{if(!teacher)memory.set({resultsFiltersOpen:filters.open});else if(small.matches)memory.set({filtersOpen:filters.open});});small.addEventListener('change',setFilters);const smooth=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth';
+ const scroll=$('.gj-timeline'),filters=$('.gj-filters');
+ const setFilters=()=>{if(filters)filters.open=!small.matches||memory.get('filtersOpen',false);};
+ if(filters){setFilters();filters.addEventListener('toggle',()=>{if(small.matches)memory.set({filtersOpen:filters.open});});small.addEventListener('change',setFilters);}
+ const smooth=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth';
  function remember(){rememberCourse(state.user.id,subject);memory.set({...filter,view:mode,selected:selected?.assignment.id||'',left:scroll.scrollLeft,top:main.scrollTop,focused:focused||''});}
  async function leaveCorrection(){if(opening)await opening;if(child){await child.flush();child.destroy();child=null;}}
- function setMode(){$('.gj-focus-layout').dataset.journeyView=mode;for(const b of main.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===mode));$('.gj-chart-wrap').hidden=mode!=='timeline'||visible.length<2;$('.gj-list').hidden=mode!=='list'||visible.length<2;$('.gj-summary').hidden=teacher?visible.length<2:!visible.length;$('.gj-view-switch').hidden=visible.length<2;
+ function setMode(){$('.gj-focus-layout').dataset.journeyView=mode;for(const b of main.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===mode));$('.gj-chart-wrap').hidden=mode!=='timeline'||visible.length<2;$('.gj-list').hidden=mode!=='list'||visible.length<2;if(teacher)$('.gj-summary').hidden=visible.length<2;$('.gj-view-switch').hidden=visible.length<2;
  if(!teacher)$('.gj-work').dataset.compact=String(visible.length<2);memory.set({view:mode});}
  function selection(){for(const b of main.querySelectorAll('[data-assignment]')){const active=b.dataset.assignment===selected?.assignment.id;b.setAttribute('aria-pressed',String(active));b.classList.toggle('selected',active);if(b.closest('.gj-fish'))b.tabIndex=active?0:-1;}$('#journey-count').textContent=visible.length?(visible.findIndex(c=>c===selected)+1)+' / '+visible.length+' 次作业':'0 次作业';}
  function center(instant=false){const b=[...main.querySelectorAll('.gj-fish [data-assignment]')].find(b=>b.dataset.assignment===selected?.assignment.id);if(b)scroll.scrollTo({left:b.getBoundingClientRect().left-scroll.getBoundingClientRect().left+scroll.scrollLeft+b.offsetWidth/2-scroll.clientWidth/2,behavior:instant?'instant':smooth()});}
- function boundaries(){const overflow=visible.length>1&&scroll.scrollWidth>scroll.clientWidth+2;$('.gj-chart-footer').hidden=!overflow;$('.gj-chart-actions>div').hidden=!overflow||visible.length<=3;$('#journey-left').disabled=scroll.scrollLeft<2;$('#journey-right').disabled=scroll.scrollLeft>=scroll.scrollWidth-scroll.clientWidth-2;}const resizeObserver=new ResizeObserver(boundaries);resizeObserver.observe(scroll);
+ function boundaries(){if(!teacher)return;const overflow=visible.length>1&&scroll.scrollWidth>scroll.clientWidth+2;$('.gj-chart-footer').hidden=!overflow;$('.gj-chart-actions>div').hidden=!overflow||visible.length<=3;$('#journey-left').disabled=scroll.scrollLeft<2;$('#journey-right').disabled=scroll.scrollLeft>=scroll.scrollWidth-scroll.clientWidth-2;}const resizeObserver=new ResizeObserver(boundaries);resizeObserver.observe(scroll);
  let drawnSubject=null;
  const evidenceLessons=mountLessonLinks(main,ctx.api);
  const readEvidence=teacher?teacherEvidenceReader(ctx.api):null;
  function draw(preserveEditor=false){
-  refreshReport();
+  refreshChapters();
   if(drawnSubject!==subject){
   drawnSubject=subject;
-  $('[data-grade-legend]').innerHTML=scoreLegend(subject);
+  if(teacher)$('[data-grade-legend]').innerHTML=scoreLegend(subject);
   if(teacher)showTeacherEvidence($('[data-performance]'),{read:readEvidence,student:student.id,subject,h});
   else $('[data-performance]').innerHTML=performanceMarkup(data.performance?.find(p=>p.course===subject),h,link,{reportBars:true});
   if(!teacher){
@@ -151,39 +207,48 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
     finally{if(advice.isConnected)advice.disabled=false;}
   };
   }
-  const range=timeRange(filter.period,filter.from,filter.to);$('.gj-dates').hidden=filter.period!=='custom';const term=filter.query.trim().toLocaleLowerCase();visible=all.filter(c=>assignmentCourse(c.assignment,data.classes||[])===subject&&inRange(c.assignment,range)&&[c.assignment.title,...(c.assignment.questions||[]).map(q=>q.prompt)].some(v=>(v||'').toLocaleLowerCase().includes(term)));
-  selected=visible.find(c=>c.assignment.id===(selected?.assignment.id||(teacher?memory.get('selected',''):returnSelection)))||(!teacher&&latestPublishedCell(visible))||[...visible].reverse().find(c=>c.rate!==null)||visible.at(-1);const summary=cellSummary(visible),change=progressChange(visible);
+  const range=timeRange(filter.period,filter.from,filter.to);$('.gj-dates').hidden=filter.period!=='custom';const term=filter.query.trim().toLocaleLowerCase();const subjectCells=all.filter(c=>assignmentCourse(c.assignment,data.classes||[])===subject);visible=subjectCells.filter(c=>inRange(c.assignment,range)&&[c.assignment.title,...(c.assignment.questions||[]).map(q=>q.prompt)].some(v=>(v||'').toLocaleLowerCase().includes(term)));
+  selected=visible.find(c=>c.assignment.id===(selected?.assignment.id||(teacher?memory.get('selected',''):returnSelection)))||(!teacher&&latestPublishedCell(visible))||[...visible].reverse().find(c=>c.rate!==null)||visible.at(-1);const scope=teacher?visible:subjectCells,summary=cellSummary(scope),change=progressChange(scope);
   if(!teacher){
-    const recovery=correctionProgress(visible.map(c=>c.record),data.mistakes);
-    $('[data-student-recovery]').innerHTML=studentRecoveryMarkup(recovery,h);
-    const section=$('[data-insight=recovery]');section.hidden=!recovery.count;
-    section.querySelector('summary small').textContent='通过 '+recovery.passed+' 题 · 补回 '+Number(recovery.recovered.toFixed(2))+' 分 · 均分 +'+Number((recovery.gain||0).toFixed(2))+' 个百分点';
-    const performance=data.performance?.find(p=>p.course===subject);
-    const skills=$('[data-insight=skills]');skills.hidden=!performance;
-    skills.querySelector('summary small').textContent=performance?.index?'第 '+performance.index.level+' 档 · '+performance.index.value+' 分':'积累样本中';
+    recovery=correctionProgress(subjectCells.map(c=>c.record),data.mistakes);
+    const outcome=$('[data-insight=recovery]'),metric=(value,label)=>'<div><strong>'+value+'</strong><small>'+label+'</small></div>';
+    outcome.hidden=!recovery.count;
+    outcome.querySelector('[data-grade-open]').hidden=!recovery.entries.length&&!recovery.gain&&!recovery.fixed;
+    $('[data-student-recovery]').innerHTML=recovery.count?'<div class="gj-recovery-metrics">'+metric(recovery.passed+' / '+recovery.submitted,'通过 / 已交')+metric('+'+formatPoints(recovery.recovered),'补回分数')+metric(recovery.gain>0&&recovery.gain<.01?'＜0.01':'+'+formatPoints(recovery.gain),'均分提升（百分点）')+'</div>':'<p>暂无已出分作业。</p>';
+    const performance=data.performance?.find(p=>p.course===subject),index=performance?.index;
+    const section=$('[data-insight=skills]');
+    section.hidden=!performance;
+    section.querySelector('[data-grade-open]').hidden=!performance;
+    $('[data-grade-index]').textContent=index?'第 '+index.level+' 档 · '+index.value+' 分'+(performance.next!=null?' · 距下一档 '+performance.next+' 分':''):'积累样本中';
     const skillNames=subjectInfo(subject)?.skills||[];
-    skills.querySelector('.gj-skill-strip').innerHTML=(performance?.axes||[]).map(axis=>{
-      const level=axis.band,caption=level==null?'待积累':'第 '+level+' 档';
-      return '<span class="gj-skill"><span>'+h(skillNames.find(item=>item.id===axis.skill)?.name||('技能 '+axis.skill))+'</span><b>'+caption+'</b><i aria-hidden="true">'+[1,2,3,4,5].map(n=>'<em'+(level>=n?' class="filled"':'')+'></em>').join('')+'</i></span>';
+    section.querySelector('.gj-skill-strip').innerHTML=(performance?.axes||[]).map(axis=>{
+      const level=axis.band,caption=level==null?'待积累':level+' 档';
+      return '<button type="button" data-grade-open="skills" data-axis="'+h(axis.skill)+'"><span>'+h(skillNames.find(item=>item.id===axis.skill)?.name||('技能 '+axis.skill))+'</span><b>'+caption+'</b><i aria-hidden="true">'+[1,2,3,4,5].map(n=>'<em'+(n<=level?' data-lit="'+n+'"':'')+'></em>').join('')+'</i></button>';
     }).join('');
+    $('#journey-reset').hidden=!term&&filter.period==='all';
   }
-  $('.gj-summary').innerHTML=`<span>${teacher?courseLabel(subject)+'平均':'作业均分'} ${scoreBadge(summary.average,subject)}</span><span>已出分 <strong>${summary.count} / ${visible.length}</strong> 次</span>${change===null?'':`<span>近3次较前3次 <strong>${change>0?'+':''}${change}</strong> 个百分点</span>`}`;
-  $('.gj-range-hint').textContent=range.from||range.to?`${range.from||'最早'} 至 ${range.to||'最新'}`:'';$('.gj-filter-state').textContent=term||filter.period!=='all'?'已筛选':'';const layout=$('.gj-focus-layout');layout.dataset.density=!visible.length?'empty':visible.length===1?'single':visible.length<=3?'sparse':'full';layout.style.setProperty('--gj-sparse-width',(visible.length*180+48)+'px');layout.dataset.journeyView=mode;layout.dataset.count=visible.length;
+  if(!teacher)$('.gj-summary').hidden=!scope.length;
+  $('.gj-summary').innerHTML=`<span>${teacher?courseLabel(subject)+'平均':'作业均分'} ${teacher?scoreBadge(summary.average,subject):accuracyBadge(summary.average)}</span><span>已出分 <strong>${summary.count} / ${scope.length}</strong> 次</span>${change===null?'':`<span>近3次较前3次 <strong>${change>0?'+':''}${change}</strong> 个百分点</span>`}`;
+  $('.gj-range-hint').textContent=range.from||range.to?`${range.from||'最早'} 至 ${range.to||'最新'}`:'';if(teacher)$('.gj-filter-state').textContent=term||filter.period!=='all'?'已筛选':'';const layout=$('.gj-focus-layout');layout.dataset.density=!visible.length?'empty':visible.length===1?'single':visible.length<=3?'sparse':'full';layout.style.setProperty('--gj-sparse-width',(visible.length*180+48)+'px');layout.dataset.journeyView=mode;layout.dataset.count=visible.length;
   const node=c=>`<button type="button" class="gj-node" data-assignment="${h(c.assignment.id)}" aria-pressed="false" title="${h(c.assignment.title)}"><strong>${highlightText(c.assignment.title||'历史作业',filter.query)}</strong>${statusMarkup(c,h)}${c.pendingUpdate?'<small>新版本待更新</small>':c.late?'<small>迟交</small>':''}</button>`;
   let previousMonth = '';
   $('.gj-fish').innerHTML=(visible.length>1?visible:[]).map(c=>{
     const when = new Date(c.assignment.dueAt || c.assignment.createdAt || Date.now());
+    if(!teacher){
+      const day=date(c.assignment.dueAt||c.assignment.createdAt).split(' ')[0];
+      return '<div class="gj-stop"><button type="button" data-assignment="'+h(c.assignment.id)+'" title="'+h(c.assignment.title)+'"><time>'+h(day)+'</time><strong>'+highlightText(c.assignment.title||'历史作业',filter.query)+'</strong><span>'+h(c.label)+'</span></button></div>';
+    }
     const month = `${when.getMonth() + 1} 月`;
     const fresh = month !== previousMonth;
     previousMonth = month;
-    const level = c.rate === null ? '' : scoreBand(c.rate).level;
+    const level = scoreBand(c.rate)?.level||'';
     return `<div class="gj-branch"${level ? ` data-band="${level}"` : ''}>${fresh ? `<span class="gj-month">${month}</span>` : ''}${node(c)}<time>${date(c.assignment.dueAt||c.assignment.createdAt).split(' ')[0]}</time><span class="gj-dot" aria-hidden="true"></span></div>`;
   }).join('');
   const listCells=visible.length>1?visible.map(cell=>({cell,stamp:teacher?null:studentListDate(cell)})):[];
   if(!teacher)listCells.reverse().sort((a,b)=>b.stamp.at-a.stamp.at);
   $('.gj-list').innerHTML=listCells.map(({cell:c,stamp})=>{
     const when=teacher?date(c.assignment.dueAt||c.assignment.createdAt):stamp.at?stamp.label+' '+date(stamp.at):'—';
-    return `<button type="button" class="gj-list-row" data-assignment="${h(c.assignment.id)}"><span><strong>${highlightText(c.assignment.title||'历史作业',filter.query)}</strong><small>${when}</small></span>${statusMarkup(c,h)}</button>`;
+    return `<button type="button" class="gj-list-row" data-assignment="${h(c.assignment.id)}"><span><strong>${highlightText(c.assignment.title||'历史作业',filter.query)}</strong><small>${when}</small></span>${!teacher&&c.rate!==null?accuracyBadge(c.rate):statusMarkup(c,h)}</button>`;
   }).join('');
   $('#journey-first').disabled=$('#journey-last').disabled=!visible.length;selection();setMode();detail(preserveEditor);boundaries();
  }
@@ -193,7 +258,7 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
   const pendingSubmit=!teacher&&!effective&&!g&&canSubmit;
   const submitLink=pendingSubmit?link('submit/'+a.id,single?'提交作业':'继续提交作业','primary'):'';
   const download=effective?`<a class="gj-download" aria-label="保存作业 PDF" title="保存作业 PDF" href="/api/homework/submissions/${h(effective.id)}/pdf" download><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>`:'';
-  const match=(a.questions||[]).find(q=>filter.query.trim()&&q.prompt?.toLocaleLowerCase().includes(filter.query.trim().toLocaleLowerCase()));host.innerHTML=`<div class="gj-detail-head"><h2>${highlightText(a.title||'历史作业',filter.query)}</h2><span>${!teacher&&g?.publishedAt?'出分':a.dueAt?'截止':'发布'} ${date(!teacher&&g?.publishedAt?g.publishedAt:a.dueAt||a.createdAt)}</span></div>${match&&!a.title.toLocaleLowerCase().includes(filter.query.toLocaleLowerCase())?`<p class="gj-search-context">第 ${h(match.id)} 题 · ${highlightText(match.prompt,filter.query)}</p>`:''}<div class="gj-result${pendingSubmit?' gj-pending-result':''}">${g?`<strong>${g.total??'—'}<small> / ${g.maxPoints}</small></strong>${statusMarkup(c,h)}${(teacher||wrong.length>0)&&g.questions?.some(q=>Number.isFinite(q.score))?`<span>首答失分 ${wrong.length} 题</span>`:''}`:statusMarkup(c,h)}${r?.effective&&(teacher||r.attempts.length>1)?`<span>成绩版本 ${g.revision||1}</span>`:''}${a.deletedAt?'<span>历史作业</span>':''}${submitLink}</div>${c.pendingUpdate?'<p class="hint">新版本待更新，当前平均仍采用此前已发布成绩。</p>':''}${!g&&r?.latest?`<p class="hint">已收到 ${date(r.latest.submittedAt)} 的提交。${c.status==='attention'?'老师处理后会更新结果，无需重复提交。':'成绩发布后会在这里更新。'}</p>`:''}<div class="actions">${offline?`${link(effective?'result/'+effective.id:'assignments',effective?'查看成绩':'返回作业')}`:single?`<button type="button" class="${teacher?'secondary':'primary'}" id="journey-paper" aria-expanded="false">查看原题</button>${teacher&&effective?link('review/'+effective.id,'查看作答与复核','primary'):!teacher&&!pendingSubmit?`<button type="button" class="secondary" id="journey-wrong" ${wrong.length?'aria-expanded="false"':'disabled'} title="${wrong.length?'对照原题订正失分题':g?'本次没有失分题':'成绩发布后可订正'}">${wrong.length?'订正':g?'无需订正':'出分后订正'}</button>`:''}${effective?`${!teacher?link('result/'+effective.id,'作业回顾','secondary'):''}${download}`:''}`:`${!teacher&&wrong.length?'<button type="button" class="primary" id="journey-wrong" aria-expanded="false">展开失分题</button>':''}${effective?link((teacher?'review/':'result/')+effective.id,teacher?'查看作答与复核':'作业回顾',!wrong.length?'primary':'secondary'):pendingSubmit?'':teacher?link('overview/'+a.id,'查看提交情况'):link('assignments','查看作业')}${effective?`${download}`:''}`}</div><div class="gj-wrong" hidden></div>${r?`<details class="gj-attempts"><summary>提交记录 · ${r.attempts.length} 次</summary>${r.attempts.map((s,i)=>`<div>${link((teacher?'review/':'result/')+s.id,`第 ${r.attempts.length-i} 次提交 · ${date(s.submittedAt)}`)}<span>${s.id===r.effective?.id?'当前采用的成绩':s.publishedGrade?'历史成绩':'待更新'}${s.publishedGrade?' · '+s.publishedGrade.total+'/'+s.publishedGrade.maxPoints:''}</span></div>`).join('')}</details>`:''}`;
+  const match=(a.questions||[]).find(q=>filter.query.trim()&&q.prompt?.toLocaleLowerCase().includes(filter.query.trim().toLocaleLowerCase()));host.innerHTML=`<div class="gj-detail-head"><h2>${highlightText(a.title||'历史作业',filter.query)}</h2><span>${!teacher&&g?.publishedAt?'出分':a.dueAt?'截止':'发布'} ${date(!teacher&&g?.publishedAt?g.publishedAt:a.dueAt||a.createdAt)}</span></div>${match&&!a.title.toLocaleLowerCase().includes(filter.query.toLocaleLowerCase())?`<p class="gj-search-context">第 ${h(match.id)} 题 · ${highlightText(match.prompt,filter.query)}</p>`:''}<div class="gj-result${pendingSubmit?' gj-pending-result':''}">${g?`<strong>${g.total??'—'}<small> / ${g.maxPoints}</small></strong>${!teacher&&c.rate!==null?accuracyBadge(c.rate):statusMarkup(c,h)}${(teacher||wrong.length>0)&&g.questions?.some(q=>Number.isFinite(q.score))?`<span>首答失分 ${wrong.length} 题</span>`:''}`:statusMarkup(c,h)}${r?.effective&&(teacher||r.attempts.length>1)?`<span>成绩版本 ${g.revision||1}</span>`:''}${a.deletedAt?'<span>历史作业</span>':''}${submitLink}</div>${c.pendingUpdate?'<p class="hint">新版本待更新，当前平均仍采用此前已发布成绩。</p>':''}${!g&&r?.latest?`<p class="hint">已收到 ${date(r.latest.submittedAt)} 的提交。${c.status==='attention'?'老师处理后会更新结果，无需重复提交。':'成绩发布后会在这里更新。'}</p>`:''}<div class="actions">${offline?`${link(effective?'result/'+effective.id:'assignments',effective?'查看成绩':'返回作业')}`:single?`<button type="button" class="${teacher?'secondary':'primary'}" id="journey-paper" aria-expanded="false">查看原题</button>${teacher&&effective?link('review/'+effective.id,'查看作答与复核','primary'):!teacher&&!pendingSubmit?`<button type="button" class="secondary" id="journey-wrong" ${wrong.length?'aria-expanded="false"':'disabled'} title="${wrong.length?'对照原题订正失分题':g?'本次没有失分题':'成绩发布后可订正'}">${wrong.length?'订正':g?'无需订正':'出分后订正'}</button>`:''}${effective?`${!teacher?link('result/'+effective.id,'作业回顾','secondary'):''}${download}`:''}`:`${!teacher&&wrong.length?'<button type="button" class="primary" id="journey-wrong" aria-expanded="false">展开失分题</button>':''}${effective?link((teacher?'review/':'result/')+effective.id,teacher?'查看作答与复核':'作业回顾',!wrong.length?'primary':'secondary'):pendingSubmit?'':teacher?link('overview/'+a.id,'查看提交情况'):link('assignments','查看作业')}${effective?`${download}`:''}`}</div><div class="gj-wrong" hidden></div>${r?`<details class="gj-attempts"><summary>提交记录 · ${r.attempts.length} 次</summary>${r.attempts.map((s,i)=>`<div>${link((teacher?'review/':'result/')+s.id,`第 ${r.attempts.length-i} 次提交 · ${date(s.submittedAt)}`)}<span>${s.id===r.effective?.id?'当前采用的成绩':s.publishedGrade?'历史成绩':'待更新'}${s.publishedGrade?' · '+s.publishedGrade.total+'/'+s.publishedGrade.maxPoints:''}</span></div>`).join('')}</details>`:''}`;
   if (!teacher && g) {
     const summary=effective.correctionSummary||receiptCorrections(data.mistakes||[],effective.id);
     const grade=host.querySelector('.gj-result');
@@ -233,7 +298,7 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
  async function apply(){const seq=++sequence;const from=$('#journey-from').value,to=$('#journey-to').value;if($('#journey-period').value==='custom'&&from&&to&&from>to){$('#journey-error').textContent='结束日期不能早于开始日期。';return;}try{await leaveCorrection();if(destroyed||seq!==sequence)return;$('#journey-error').textContent='';Object.assign(filter,{query:$('#journey-search').value,period:$('#journey-period').value,from,to});draw();center(true);remember();}catch(e){toast(e.message);}}
  for(const b of main.querySelectorAll('[data-subject]'))b.onclick=async()=>{try{await leaveCorrection();subject=b.dataset.subject;selected=null;rememberCourse(state.user.id,subject);main.querySelectorAll('[data-subject]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();center(true);remember();}catch(e){toast(e.message);}};
  $('#journey-search').oninput=e=>{if(e.isComposing)return;clearTimeout(searchTimer);searchTimer=setTimeout(apply,250);};$('#journey-search').oncompositionend=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(apply,250);};$('#journey-search').onkeydown=e=>{if(e.key==='Escape'){$('#journey-search').value='';void apply();}};for(const id of ['period','from','to'])$('#journey-'+id).onchange=apply;$('#journey-reset').onclick=()=>{$('#journey-search').value='';$('#journey-period').value='all';$('#journey-from').value=$('#journey-to').value='';void apply();};
- $('#journey-refresh').onclick=async()=>{try{await leaveCorrection();remember();$('#journey-refresh').textContent='刷新中…';$('.gj-page').inert=true;ctx.go(teacher?'gradebook/'+encodeURIComponent(student.id):'grades');}catch(e){toast(e.message);}};
+ if(teacher)$('#journey-refresh').onclick=async()=>{try{await leaveCorrection();remember();$('#journey-refresh').textContent='刷新中…';$('.gj-page').inert=true;ctx.go(teacher?'gradebook/'+encodeURIComponent(student.id):'grades');}catch(e){toast(e.message);}};
  draw();state.restoreView=()=>{if(returnSelection&&Number.isFinite(savedView.listTop))$('.gj-list').scrollTop=savedView.listTop;if((teacher||returnSelection)&&memory.get('selected',''))scroll.scrollTo({left:teacher?memory.get('left',0):savedView.left,behavior:'instant'});else center(true);main.scrollTo({top:teacher?memory.get('top',0):returnSelection?savedView.top:0,behavior:'instant'});boundaries();};
  let receiptRequest=0;
  async function refreshReceipt(){
@@ -246,7 +311,8 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
    effective.correctionSummary=submission.correctionSummary;
    if(submission.correctionRows)data.mistakes=[...(data.mistakes||[]).filter(m=>m.submissionId!==effective.id),...submission.correctionRows];
    cell.rate=rateOf(cell.record.grade);
+   chaptersByCourse.delete(subject);reportKey='';reportCourse='';reportHtml='';
    if(selected===cell)draw(true);
  }
- return {refreshReceipt,destroy(){uiEvents.abort();reportRequest?.abort();detachReportTopics();evidenceLessons.destroy();destroyed=true;++sequence;clearTimeout(searchTimer);remember();resizeObserver.disconnect();small.removeEventListener('change',setFilters);child?.destroy();}};
+ return {refreshReceipt,destroy(){reportRequest?.abort();detachReportTopics();evidenceLessons.destroy();destroyed=true;++sequence;clearTimeout(searchTimer);remember();resizeObserver.disconnect();small.removeEventListener('change',setFilters);child?.destroy();}};
 }

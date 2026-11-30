@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resultParts} from '../homework-server/student-report.mjs';
+import {readStudentReport,resultParts} from '../homework-server/student-report.mjs';
 import {renderStudentReport} from '../homework-server/student-report-view.mjs';
 import {studentReportUrl} from '../homework/student-report-link.js';
 
@@ -63,4 +63,25 @@ test('the editorial report keeps the teacher’s words and shows empty states on
   assert.match(body,/保存长图/);assert.doesNotMatch(body,/代表性作业|class="radar"/);
   const active=await renderStudentReport({...report,courses:[{...course,trend:0,mockHistory:[{date:'2026-11-20',rate:0,seconds:60}]}]});
   assert.match(active,/近期变化¹/);assert.match(active,/正确率 0%，用时 1 分 0 秒/);
+});
+
+
+test('grade overview reads only the requested subject and skips full-report data sources', async()=>{
+  const student={id:'student',name:'Student',classIds:['micro','macro']};
+  const units=['micro','macro'].map(course=>({id:course+'-unit-2',topics:[{id:'2.1',name:course}]}));
+  const db={
+    submissionsForTeacherStudent:async(_,id)=>{assert.equal(id,student.id);return [];},
+    reportAssignments:async()=>[],find:async type=>{assert.equal(type,'mistake-note');return [];},
+    reportQuestionRefs:async()=>[],reportCatalog:async()=>units,
+    reportSubmittedMocks:()=>assert.fail('compact view requested mock history'),
+    reportExamRows:()=>assert.fail('compact view requested a class distribution')
+  };
+  const result=await readStudentReport({
+    db,personal:true,chaptersOnly:true,teacherId:null,query:new URLSearchParams({student:student.id,course:'micro'}),
+    availableStudents:async()=>[student],availableClasses:async()=>[],correctionReview:{reviews:async()=>[]}
+  });
+  assert.deepEqual(result.courses.map(item=>item.course),['micro']);
+  const {topics,weak}=result.courses[0].chapters;
+  assert.deepEqual(topics.map(item=>[item.name,item.count,item.band]),[['micro',0,null]]);
+  assert.deepEqual(weak,[]);
 });
