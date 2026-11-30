@@ -13,7 +13,7 @@ if (!supplied.origin || !supplied.secret)
   throw new Error("Missing device pairing configuration");
 await mkdir(destination, { recursive: true, mode: 0o700 });
 await chmod(root, 0o700);
-for (const f of ["worker.mjs", "package.json", "package-lock.json"])
+for (const f of ["worker.mjs", "origin.mjs", "package.json", "package-lock.json"])
   await cp(join(source, f), join(destination, f));
 execFileSync(
   "/usr/local/bin/npm",

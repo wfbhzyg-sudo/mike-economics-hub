@@ -15,6 +15,9 @@ function store() {
     async list(kind) { return [...rows.values()].filter((row) => row.kind === kind).map((row) => structuredClone(row.data)); },
     async find(kind, filters = {}) { return (await this.list(kind)).filter((row) => Object.entries(filters).every(([key, value]) => Array.isArray(value) ? value.map(String).includes(String(row[key])) : String(row[key]) === String(value))); },
     tx(fn) { const next = tail.then(() => fn({})); tail = next.catch(() => {}); return next; },
+    async practiceSummaries(studentId) {return (await this.find('self-practice-attempt',{studentId})).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,30);},
+    async practiceReferencesFile(studentId,fileId) {return (await this.find('self-practice-attempt',{studentId})).some(a=>a.questions?.some(q=>q.questionImages?.includes(fileId)));},
+    async overduePracticeIds(cutoff,afterId='',limit=200) {return (await this.list('self-practice-attempt')).filter(a=>a.status==='active'&&a.id>afterId&&Date.parse(a.deadlineAt)<=Date.parse(cutoff)).sort((a,b)=>a.id.localeCompare(b.id)).slice(0,limit).map(({id,studentId})=>({id,studentId}));},
     async audit() {},
   };
 }

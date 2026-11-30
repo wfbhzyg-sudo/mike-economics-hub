@@ -320,7 +320,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
        revision=hash(JSON.stringify([user.id,scope,result.rows[0].stamp]));
        if(revision===query.get('knownRevision')){json(res,{unchanged:true,revision});return true;}
      }
-     const questions = (await db.list('library-question')).filter(q=>units.has(q.unitId)).map(q => ({...forTeacher(q,units.get(q.unitId).unit,user), unitTitle: units.get(q.unitId)?.title || q.unitId, course: units.get(q.unitId)?.course || 'unknown', topicTitle: (units.get(q.unitId)?.topics || []).find(t => t.id === q.topic)?.title || ''}));
+     const questions = (await db.find('library-question',{unitId:[...units.keys()]})).map(q => ({...forTeacher(q,units.get(q.unitId).unit,user), unitTitle: units.get(q.unitId)?.title || q.unitId, course: units.get(q.unitId)?.course || 'unknown', topicTitle: (units.get(q.unitId)?.topics || []).find(t => t.id === q.topic)?.title || ''}));
      json(res, {questions,...(revision?{revision}:{})});
      return true;
    }

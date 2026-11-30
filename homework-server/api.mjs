@@ -1,5 +1,6 @@
 import {isLibraryDraft} from '../homework/library-draft.js';
 import {studentCorrectionHistory} from './student-correction-history.mjs';
+import {canReadReferencedFile} from './file-references.mjs';
 import {deskScope,correctionQueue,correctionDetail,canSeeMock,canReadDeskFile} from './correction-desk.mjs';
 import {lectureDesk} from './lecture-desk.mjs';
 import {frqAnnotations,publishedCounts} from './frq-annotations.mjs';
@@ -267,8 +268,6 @@ export async function createHomework({externalAuth} = {}) {
     s.updatedAt = now();
     await db.put("submission", s, c);
   };
-  const containsQuestionSlice = (questions, file) =>
-    ['question','library'].includes(file.purpose) && questions?.some(q=>q.questionImages?.includes(file.id));
   const authorizeFile = async (file,user,availableClasses) => {
     if (file.owner === user.id) return true;
     if(file.purpose==='correction-source')return false;
@@ -299,26 +298,7 @@ export async function createHomework({externalAuth} = {}) {
     if(await library.canReadFile(file,user))return true;
     if(await selfPractice.canReadFile(file,user))return true;
     if(file.purpose==='board'&&await library.canReadBoardAttachment(file,user,availableClasses))return true;
-    for (const a of await db.list("assignment"))
-      if (
-        ((paperOf(a).questionFiles || []).includes(file.id) || containsQuestionSlice(a.rubric,file)) &&
-        (user.role === "teacher"
-          ? a.teacherId === user.id
-          : studentCanAccessAssignment(a,user))
-      )
-        return true;
-    const attachedResponse=s=>file.purpose==='submission' && (s.files?.includes(file.id)||Object.values(s.responses||{}).some(r=>r?.files?.includes(file.id)));
-    for(const s of await db.find('submission',{studentId:user.id}))
-      if(attachedResponse(s)||s.paperSnapshot?.questionFiles?.includes(file.id) || containsQuestionSlice(s.rubricSnapshot,file))return true;
-    if (user.role === "teacher")
-      for (const s of await db.list("submission"))
-        if (
-          (attachedResponse(s) || s.paperSnapshot?.questionFiles?.includes(file.id) || containsQuestionSlice(s.rubricSnapshot,file)) &&
-          (await db.get(s.assignmentId))?.teacherId === user.id
-        )
-          return true;
-    if(user.role==='teacher')for(const n of await db.list('mistake-note'))if(n.corrections?.some(c=>c.files?.includes(file.id))&&(await db.get(n.assignmentId))?.teacherId===user.id)return true;
-    return false;
+    return canReadReferencedFile(db,file,user);
   };
   const library=createLibrary({db,files,requireAssignment,decrypt});
   // Desk and roster summaries carry totals only. Read full evidence only for a

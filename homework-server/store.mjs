@@ -206,6 +206,35 @@ export function createStore(connectionString, schema = "homework") {
         )
       ).rows.map((r) => r.data);
     },
+    async overduePracticeIds(cutoff, afterId = '', limit = 200) {
+      // Validate dates before casting: one malformed legacy row must not stop
+      // every classroom deadline. Return only identifiers, never paper JSON.
+      const {rows}=await pool.query(`SELECT id,data->>'studentId' AS "studentId" FROM ${table}
+        WHERE kind='self-practice-attempt' AND data->>'status'='active' AND id>$2
+        AND CASE WHEN data->>'deadlineAt' ~ '^\\d{4}-\\d{2}-\\d{2}T' AND pg_input_is_valid(data->>'deadlineAt','timestamptz')
+          THEN (data->>'deadlineAt')::timestamptz END <= $1::timestamptz
+        ORDER BY id LIMIT $3`,[cutoff,afterId,Math.max(1,Math.min(200,limit))]);
+      return rows;
+    },
+    async practiceSummaries(studentId) {
+      const {rows}=await pool.query(`SELECT jsonb_build_object(
+        'id',id,'course',data->'course','topicIds',data->'topicIds','questionCount',data->'questionCount',
+        'timerMode',data->'timerMode','timeLimitMinutes',data->'timeLimitMinutes','status',data->'status',
+        'createdAt',data->'createdAt','submittedAt',data->'submittedAt','startedAt',data->'startedAt',
+        'result',CASE WHEN jsonb_typeof(data->'result')='object' THEN jsonb_build_object(
+          'total',data#>'{result,total}','maxPoints',data#>'{result,maxPoints}','percent',data#>'{result,percent}',
+          'durationSeconds',data#>'{result,durationSeconds}','autoSubmitted',data#>'{result,autoSubmitted}') END
+        ) AS item FROM ${table} WHERE kind='self-practice-attempt' AND data->>'studentId'=$1
+        ORDER BY data->>'createdAt' DESC NULLS LAST,created DESC,id DESC LIMIT 30`,[studentId]);
+      return rows.map(r=>r.item);
+    },
+    async practiceReferencesFile(studentId,fileId) {
+      const {rows}=await pool.query(`SELECT 1 FROM ${table} WHERE kind='self-practice-attempt'
+        AND data->>'studentId'=$1 AND EXISTS(SELECT 1 FROM jsonb_array_elements(
+          CASE WHEN jsonb_typeof(data->'questions')='array' THEN data->'questions' ELSE '[]'::jsonb END) q
+          WHERE q->'questionImages' ? $2) LIMIT 1`,[studentId,fileId]);
+      return rows.length>0;
+    },
     // Filter before transferring JSON (rubrics and paper snapshots can be large).
     async find(kind, filters, client = pool) {
       const allowed = new Set(['studentId','assignmentId','questionId','submissionId','owner','teacherId','unitId','version','status','threadKey','postId','classId']);

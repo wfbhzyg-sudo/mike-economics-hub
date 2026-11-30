@@ -385,12 +385,8 @@ export async function processJob(job, settings, download, signal) {
   throw new Error("未知任务类型");
 }
 export async function runWorker(config) {
-  const origin = new URL(config.origin);
-  if (
-    origin.protocol !== "https:" &&
-    !["127.0.0.1", "localhost"].includes(origin.hostname)
-  )
-    throw new Error("任务服务器必须使用 HTTPS");
+  const {workerOrigin}=await import('./origin.mjs');
+  const origin = workerOrigin(config);
   const mode = config.mode === "cloud" ? "cloud" : "local";
   const matches = settings => (settings.execution || "local") === mode;
   const api = async (path, data, extra = {}) => {
@@ -405,6 +401,7 @@ export async function runWorker(config) {
           ...extra.headers,
         },
         body: data === undefined ? undefined : JSON.stringify(data),
+        redirect: 'manual',
         signal: extra.signal || AbortSignal.timeout(30000),
       },
     );
@@ -520,6 +517,7 @@ if (
   const path = process.env.MIKE_WORKER_CONFIG || process.argv[2];
   const config = path ? JSON.parse(await readFile(path, "utf8")) : {
     origin: process.env.MIKE_WORKER_ORIGIN,
+    internalOrigin: process.env.MIKE_WORKER_INTERNAL_ORIGIN,
     secret: process.env.MIKE_WORKER_SECRET,
     mode: process.env.MIKE_WORKER_MODE,
   };

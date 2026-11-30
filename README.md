@@ -22,6 +22,16 @@ Noto Serif SC 和 Instrument Serif 按 SIL OFL 许可自托管，许可原文在
 
 [打开作业工作台](https://mike-economics-hub-production.up.railway.app/homework/)。教师参考答案确认、学生图片/PDF/文字提交、本地 Mac 初批与教师复核发布；使用及部署细节见 [HOMEWORK.md](HOMEWORK.md)。生产需要 PostgreSQL 和私有 S3，凭据只通过环境变量配置。
 
+### Railway 服务间通信
+
+同一 Production Environment 内，Portal 的 `CORE_INTERNAL_ORIGIN` 可设为 `http://econquest.railway.internal:8080`。先从运行容器确认目标端口与 `/health`；公开登录地址与 SSO 配置保持原值。
+
+云端 Worker 支持单独设置 `MIKE_WORKER_INTERNAL_ORIGIN=http://mike-portal-homework.railway.internal:8080`，仅 `MIKE_WORKER_MODE=cloud` 时使用。保留原有 `MIKE_WORKER_ORIGIN` 和设备密钥；本机 Worker 仍使用公网 HTTPS。部署镜像与 Mac 安装器都必须带上 `local-worker/origin.mjs`。内网地址不接受路径、凭据或跳转，任务鉴权、租约、重试规则不变。
+
+发布顺序为先部署兼容代码，再逐项切换地址并检查登录、附件、领取任务与续租。回滚时先恢复原地址，再回退代码。此改动无数据库结构迁移，应用回滚不应恢复旧数据快照。
+
+模考调度每轮只获取已到期 ID，每页 200 条、最多五页、四个并发学生事务；积压分轮接续，单个错误会在下一轮回访。列表只读取本人最近 30 条摘要。数据库筛选仍有 CPU 开销，上线后需同时观察数据库出站、CPU、应用 RAM、自动交卷延迟与请求 p95。
+
 ### 面向教师和学生的功能更新
 
 发布面向用户的功能时，在同一提交的 `homework-server/companion-profile.mjs` 的

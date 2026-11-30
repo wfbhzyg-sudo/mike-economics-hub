@@ -84,9 +84,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
 
   async function canReadFile(file, user) {
     if (user.role !== 'student' || !isQuestionImage(file)) return false;
-    const attempts = await db.find('self-practice-attempt', {studentId: user.id});
-    return attempts.some((attempt) => attempt.studentId === user.id &&
-      attempt.questions?.some((question) => question.questionImages?.includes(file.id)));
+    return db.practiceReferencesFile(user.id,file.id);
   }
 
   async function loadAttempt(user, id, client = db) {
@@ -279,13 +277,13 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
 
   async function get(user, id) {
     const attempt = await loadAttempt(user, id);
-    const settled = await settle(attempt);
+    const settled = isOverdue(attempt) ? await db.tx(async c=>settle(await loadAttempt(user,id,c),c),`self-practice:${user.id}`) : attempt;
     return publicAttempt(settled);
   }
 
   async function result(user, id) {
     const attempt = await loadAttempt(user, id);
-    const settled = await settle(attempt);
+    const settled = isOverdue(attempt) ? await db.tx(async c=>settle(await loadAttempt(user,id,c),c),`self-practice:${user.id}`) : attempt;
     if (settled.status !== 'submitted') throw new PracticeError(409, '交卷后才能查看结果');
     const result = publicAttempt(settled, {includeResult: true});
     const notes = await db.find('mistake-note', {studentId:user.id, assignmentId:id});
@@ -301,10 +299,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
   }
 
   async function list(user) {
-    const attempts = (await db.list('self-practice-attempt'))
-      .filter((attempt) => attempt.studentId === user.id)
-      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
-      .slice(0, 30);
+    const attempts = await db.practiceSummaries(user.id);
     return attempts.map((attempt) => ({
       id: attempt.id,
       course: attempt.course,
@@ -348,16 +343,32 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
     }, `self-practice:${user.id}`);
   }
 
+  let sweeping=false, sweepCursor='';
   async function sweep() {
-    const attempts = (await db.list('self-practice-attempt')).filter((attempt) => attempt.status === 'active');
-    for (const attempt of attempts) {
-      if (!isOverdue(attempt)) continue;
-      await db.tx(async (client) => {
-        const current = await db.get(attempt.id, client);
-        if (!current || current.status !== 'active' || !isOverdue(current)) return;
-        await settle(current, client);
-      }, `self-practice:${attempt.studentId}`).catch(() => {});
-    }
+    if(sweeping)return;
+    sweeping=true;
+    try{
+      const cutoff=new Date().toISOString(),started=Date.now();
+      // Keep both transfer and concurrency bounded. Resume after errors/large
+      // backlogs so one bad legacy record cannot starve later deadlines.
+      for(let page=0;page<5;page++){
+        const attempts=await db.overduePracticeIds(cutoff,sweepCursor,200);
+        if(!attempts.length){sweepCursor='';break;}
+        let next=0;
+        await Promise.all(Array.from({length:Math.min(4,attempts.length)},async()=>{
+          for(;;){const attempt=attempts[next++];if(!attempt)return;
+            await db.tx(async client=>{
+              const current=await db.get(attempt.id,client);
+              if(!current||current.studentId!==attempt.studentId||!isOverdue(current))return;
+              await settle(current,client);
+            },`self-practice:${attempt.studentId}`).catch(()=>{});
+          }
+        }));
+        sweepCursor=attempts.at(-1).id;
+        if(attempts.length<200){sweepCursor='';break;}
+        if(Date.now()-started>=20_000)break;
+      }
+    }finally{sweeping=false;}
   }
 
   const recall=recallService({db,studentUnits,eligibleByUnit});
