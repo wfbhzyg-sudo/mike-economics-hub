@@ -23,7 +23,8 @@ export async function showLibrary({main,state,api,post,put,go,toast},unitOrTopic
  const {units}=await api('library/catalog');if(disposed)return;
  if(!units.length){main.innerHTML='<section class="library-work"><h1>课程教学包</h1><p>老师开放课程后，课件与教材会显示在这里。</p></section>';return;}
  const last=recall('lib-last:'+state.user.id,{});if(!teacher&&!unitOrTopic){const preferred=selectedCourse(state.user.id,subjectIds,'');if(preferred&&unitCourse(last.unit)!==preferred){const target=units.find(u=>unitCourse(u)===preferred);if(target){last.unit=target.id;last.topic='';last.detail='';}}}
- const resolved=libraryLocation(units,last,unitOrTopic,topicOrMode,readerMode);
+ const shortcut=unitOrTopic==='go'&&['slides','textbook','packs'].includes(topicOrMode)?topicOrMode:'';
+ const resolved=shortcut?{...libraryLocation(units,last),mode:shortcut}:libraryLocation(units,last,unitOrTopic,topicOrMode,readerMode);
  const {unitId,topicId,mode}=resolved;viewDetail=viewDetail||(!unitOrTopic?last.detail||'':'');
  const {unit,releases:initialReleases}=await api('library/unit?unit='+unitId);if(disposed)return;let releases=initialReleases;
  const releaseCount=()=>new Set(releases.flatMap(r=>r.classIds)).size;

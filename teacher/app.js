@@ -31,7 +31,7 @@ const deskHref=deskOrigin===null?'/':onDeskPage('/',deskOrigin);
 document.querySelector('.tw-brand > a').href=deskHref;
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const main=$('#workspace'),surface=$('.homework-surface'),status=$('#workspace-status');
-const paths={home:'M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9',people:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 4a4 4 0 0 1 0 8m6 9v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',work:'M9 4H5v17h14V4h-4M9 2h6v5H9zM8 13l3 3 5-6',book:'M12 5v16M12 5C8 2 5 2 2 3v16c4-1 6 0 10 2 4-2 6-3 10-2V3c-3-1-6-1-10 2',game:'M6 8h12l4 10a2 2 0 0 1-3 2l-4-3H9l-4 3a2 2 0 0 1-3-2L6 8ZM7 10v5m-2-2.5h4m7-1h.01m3 2h.01',chat:'M21 11a9 8 0 0 1-9 8H9l-6 3 2-6a8 8 0 1 1 16-5ZM8 11h.01M12 11h.01M16 11h.01',layers:'M12 2 2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5',settings:'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',more:'M5 12h.01M12 12h.01M19 12h.01',arrow:'M19 12H5m6-6-6 6 6 6',chart:'M4 21V11h4v10m4 0V6h4v15m4 0V2h2v19',bars:'M4 20h16M7 20v-7m5 7V8m5 12v-4'};
+const paths={check:'m4 12 5 5L20 6',trend:'M3 18l6-6 4 3 8-10m-6 0h6v6',home:'M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9',people:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 4a4 4 0 0 1 0 8m6 9v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',work:'M9 4H5v17h14V4h-4M9 2h6v5H9zM8 13l3 3 5-6',book:'M12 5v16M12 5C8 2 5 2 2 3v16c4-1 6 0 10 2 4-2 6-3 10-2V3c-3-1-6-1-10 2',game:'M6 8h12l4 10a2 2 0 0 1-3 2l-4-3H9l-4 3a2 2 0 0 1-3-2L6 8ZM7 10v5m-2-2.5h4m7-1h.01m3 2h.01',chat:'M21 11a9 8 0 0 1-9 8H9l-6 3 2-6a8 8 0 1 1 16-5ZM8 11h.01M12 11h.01M16 11h.01',layers:'M12 2 2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5',settings:'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',more:'M5 12h.01M12 12h.01M19 12h.01',arrow:'M19 12H5m6-6-6 6 6 6',chart:'M4 21V11h4v10m4 0V6h4v15m4 0V2h2v19',bars:'M4 20h16M7 20v-7m5 7V8m5 12v-4'};
 const icon=n=>`<svg class="tw-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[n]||paths.work}"/></svg>`;
 const sections=[['library','课程教学包','book','课程'],['work/assignments','作业管理','work','作业'],['bank','题库','layers','题库'],['work/reviews','作业批阅','chart','批阅'],['corrections','订正记录','work','订正'],['analytics','成绩与学情','bars','学情'],['classes','班级与学生','people','班级'],['mock-stats','自主模考统计','chart','模考']];
 const courses=[['micro','AP 微观'],['macro','AP 宏观'],['as','AS 经济学'],['al','A Level 经济学']];
@@ -99,7 +99,7 @@ const mikeDock = '<button type="button" class="teacher-mike" data-open-teacher-m
 function navigation(section){
  const current=location.hash.slice(1);
  const inReview=/^work\/reviews?(?:\/|$)/.test(current)||(/^work\/overview\//.test(current)&&current.endsWith('/published'));
- const active=id=>id==='library'?section==='library'
+ const active=id=>id==='guide'?['guide','lecture'].includes(section):id==='library'?section==='library'
   :id==='analytics'?section==='analytics'||/^work\/gradebook/.test(current)
   :id==='work/reviews'?inReview
   :id==='classes'?section==='classes'||section==='student'
@@ -111,10 +111,11 @@ function navigation(section){
  const secondary=`<div class="tw-nav-secondary"><a href="#games" ${section==='games'?'aria-current="page"':''}>${icon('chart')}拓展学习记录</a>${state.meta.capabilities.admin?`<a href="#settings" ${section==='settings'?'aria-current="page"':''}>${icon('settings')}设置</a>`:''}</div>`;
  const mobileSections=sections.filter(([id])=>!['classes','work/reviews','mock-stats'].includes(id));
  const mobileLinks=mobileSections.map(([id,title,name,short])=>`<a href="#${id}" ${active(id)?'aria-current="page"':''}>${icon(name)}${short||title}</a>`).join('');
- $('#teacher-navigation').innerHTML=links+secondary+mikeDock;
+ const hubLink='<a href="#guide" '+(active('guide')?'aria-current="page"':'')+'>'+icon('home')+'工作导航</a>';
+ $('#teacher-navigation').innerHTML=hubLink+links+secondary+mikeDock;
  $('#mobile-navigation').innerHTML=mobileLinks+mikeDock;
  $$('[data-open-more]').forEach(button=>button.onclick=()=>{state.moreTrigger=button;button.focus({preventScroll:true});$('#more-menu').showModal();});
- $('#more-navigation').innerHTML=`<a href="#work/reviews">${icon('chart')}作业批阅</a><a href="#classes">${icon('people')}班级与学生</a><a href="#mock-stats">${icon('chart')}自主模考统计</a><a href="#games">${icon('chart')}拓展学习记录</a>`+(state.meta.capabilities.admin?`<a href="#settings">${icon('settings')}批改设置</a>`:'')+`<a href="/?account=password">${icon('settings')}修改密码</a><button type="button" data-more-logout>${icon('arrow')}退出登录</button><a href="${deskHref}">${icon('arrow')}返回一页通</a>`;
+ $('#more-navigation').innerHTML=hubLink+`<a href="#work/reviews">${icon('chart')}作业批阅</a><a href="#classes">${icon('people')}班级与学生</a><a href="#mock-stats">${icon('chart')}自主模考统计</a><a href="#games">${icon('chart')}拓展学习记录</a>`+(state.meta.capabilities.admin?`<a href="#settings">${icon('settings')}批改设置</a>`:'')+`<a href="/?account=password">${icon('settings')}修改密码</a><button type="button" data-more-logout>${icon('arrow')}退出登录</button><a href="${deskHref}">${icon('arrow')}返回一页通</a>`;
  const currentMore=[...$('#more-navigation').querySelectorAll('a')].find(a=>{
   const id=a.hash.slice(1);return active(id)||(['games','settings'].includes(id)&&id===section);
  });
@@ -131,7 +132,7 @@ function controls(section){
  const book=subject&&state.meta.books.find(b=>b.id==='ap-'+subject+'economics');
  if(subject)state.course=subject;
  if(book&&['classes','home','games','student'].includes(section))state.book=book.id;
- $('#context-controls').hidden=['corrections','feedback','settings','library','work','bank','analytics','classes','student','mock-stats'].includes(section);const showBook=['books','question'].includes(section)||(section==='home'&&!book),showCourse=!subject&&['home','games'].includes(section);$('#context-controls').innerHTML=`<label><span>班级</span><select id="context-class" aria-label="当前班级"><option value="">${state.meta.classes.length?'选择班级':'尚无班级'}</option>${state.meta.classes.map(c=>`<option value="${c.id}" ${state.classId===c.id?'selected':''}>${h(c.name)}${c.archived?' · 已归档':''}</option>`).join('')}</select></label>${showBook?`<label><span>教材</span><select id="context-book" aria-label="当前教材">${state.meta.books.map(b=>`<option value="${b.id}" ${state.book===b.id?'selected':''}>${h(b.title)}</option>`).join('')}</select></label>`:''}${showCourse?`<label><span>游戏课程</span><select id="context-course" aria-label="游戏课程">${courses.map(([id,t])=>`<option value="${id}" ${state.course===id?'selected':''}>${t}</option>`).join('')}</select></label>`:''}`;
+ $('#context-controls').hidden=['guide','lecture','corrections','feedback','settings','library','work','bank','analytics','classes','student','mock-stats'].includes(section);const showBook=['books','question'].includes(section)||(section==='home'&&!book),showCourse=!subject&&['home','games'].includes(section);$('#context-controls').innerHTML=`<label><span>班级</span><select id="context-class" aria-label="当前班级"><option value="">${state.meta.classes.length?'选择班级':'尚无班级'}</option>${state.meta.classes.map(c=>`<option value="${c.id}" ${state.classId===c.id?'selected':''}>${h(c.name)}${c.archived?' · 已归档':''}</option>`).join('')}</select></label>${showBook?`<label><span>教材</span><select id="context-book" aria-label="当前教材">${state.meta.books.map(b=>`<option value="${b.id}" ${state.book===b.id?'selected':''}>${h(b.title)}</option>`).join('')}</select></label>`:''}${showCourse?`<label><span>游戏课程</span><select id="context-course" aria-label="游戏课程">${courses.map(([id,t])=>`<option value="${id}" ${state.course===id?'selected':''}>${t}</option>`).join('')}</select></label>`:''}`;
 for(const [id,key] of [['class','classId'],['book','book'],['course','course']]){const el=$('#context-'+id);if(el)el.onchange=()=>{if(state.dirty&&!confirm('有尚未保存的修改，确定切换教学范围？')){el.value=state[key];return;}state.dirty=false;state[key]=el.value;persist();void render();};}}
 function progress(title,value,total,note){return `<div class="tw-progress-row"><div><strong>${title}</strong><span>${value==null?'暂不可用':`${value}/${total}`}</span></div>${value==null?'':`<progress max="${Math.max(1,total)}" value="${value}" aria-label="${title}"></progress>`}<small>${h(note)}</small></div>`;}
 async function home(){
@@ -595,15 +596,26 @@ async function work(route='assignments',admin=false){
  const homework=await loadHomework();if(version!==state.version)return;
  await homework.mountTeacherHomework(route,{classId,session:session.then(result=>{if(result.error)throw result.error;return result.value;})});
 }
-async function analytics(){
+async function analytics(initialTab){
  const version=state.version;
  const data=await hw('learning');if(version!==state.version)return;
  main.innerHTML='';
  let reader=teacherEvidenceReader(hw);
- const view=mountLearningOverview({state,main,h,toast,link:button,load:()=>hw('learning'),readEvidence:(...args)=>reader(...args),resetEvidence:()=>{reader=teacherEvidenceReader(hw);},ai:(path,options={})=>hw(path,{...options,signal:AbortSignal.timeout(130000)})},data);
+ const view=mountLearningOverview({state,main,h,toast,initialTab,lectureSync,launchLecture,link:button,load:()=>hw('learning'),readEvidence:(...args)=>reader(...args),resetEvidence:()=>{reader=teacherEvidenceReader(hw);},ai:(path,options={})=>hw(path,{...options,signal:AbortSignal.timeout(130000)})},data);
  state.viewCleanup=()=>view.destroy();
 }
-const titles={corrections:['订正记录',''],'mock-stats':['自主模考统计','查看学生自主练习的参与和答题情况。'],library:['课程教学包','从备课到订正，沿同一条学习路径。'],home:['教师工作台','备课、批阅与学情，在同一处完成。'],classes:['班级与学生','同一份名单，连接每一步学习。'],student:['完整学生档案','作业与考试表现优先，拓展学习记录单独查看。'],books:['教材与题库','核对内容，追踪当前版本的审核状态。'],question:['题目详情','原始模型、图表、答案与解释。'],work:['作业与批阅','发布题纸、确认答案，回应每一份思考。'],bank:['题库','全部单元自由组合，教学包只是题库的预设。'],games:['拓展学习记录',''],feedback:['反馈中心','把学生遇到的问题，变成可跟进的改进。'],analytics:['成绩与学情','成绩总览、题目诊断与学情报告。'],settings:['批改设置','批改方式与教学操作记录。']};
+async function lectureSync(cls,a,q,remove){
+ const base='lecture-desk/'+encodeURIComponent(cls),doc=await hw(base),l=doc.lists.find(x=>x.id===doc.active);
+ const ref={source:'work',document:a.id,version:a.version||1,question:String(q.id)},key=JSON.stringify(Object.values(ref));
+ if(remove===undefined)return l.items.some(x=>x.key===key);
+ if(remove&&!l.items.some(x=>x.key===key))return;
+ return hw(base,{method:'POST',body:{action:remove?'remove':'add',revision:doc.revision,list:l.id,key,ref}});
+}
+function launchLecture(cls,items){
+ state.classId=classKey(cls);persist();
+ state.lectureStats={cls:state.classId,items:new Map(items.map(({a,q})=>[JSON.stringify(['work',a.id,a.version||1,String(q.id)]),q.distribution]))};location.hash='lecture/play/analysis';
+}
+const titles={guide:['教学工作台',''],lecture:['课堂讲评',''],corrections:['订正记录',''],'mock-stats':['自主模考统计','查看学生自主练习的参与和答题情况。'],library:['课程教学包','从备课到订正，沿同一条学习路径。'],home:['教师工作台','备课、批阅与学情，在同一处完成。'],classes:['班级与学生','同一份名单，连接每一步学习。'],student:['完整学生档案','作业与考试表现优先，拓展学习记录单独查看。'],books:['教材与题库','核对内容，追踪当前版本的审核状态。'],question:['题目详情','原始模型、图表、答案与解释。'],work:['作业与批阅','发布题纸、确认答案，回应每一份思考。'],bank:['题库','全部单元自由组合，教学包只是题库的预设。'],games:['拓展学习记录',''],feedback:['反馈中心','把学生遇到的问题，变成可跟进的改进。'],analytics:['成绩与学情','成绩总览、题目诊断与学情报告。'],settings:['批改设置','批改方式与教学操作记录。']};
 function errorText(e) {
   if (e?.name === 'TimeoutError') return '连接超时，请重试。已保存的教学记录不会丢失。';
   const message = String(e?.message || '');
@@ -612,16 +624,27 @@ function errorText(e) {
 }
 async function render(){
  dirtyForms.clear();state.restoreView=null;state.controller?.abort();state.viewCleanup?.();state.viewCleanup=null;state.controller=new AbortController();const version=++state.version;state.homework?.unmountTeacherHomework();surface.hidden=true;status.textContent='';main.setAttribute('aria-busy','true');main.innerHTML='<p class="tw-loading">正在读取教学记录…</p>';
- const [section='library',part='',third='',fourth='']=location.hash.slice(1).split('/').map(x=>{try{return decodeURIComponent(x);}catch{return x;}}),key=titles[section]?section:'library';main.classList.toggle('tw-host-toolbar',['work','library'].includes(key)||key==='settings'&&part!=='audit');document.body.dataset.section=key;document.body.dataset.library=String(key==='library'||key==='work'&&part==='library');document.body.dataset.workTask=(key==='work'&&['new','edit','answer','review','mcq-import','mcq'].includes(part))?'true':'false';const [title,description]=key==='bank'&&part==='issues'?['学生题面反馈','']:titles[document.body.dataset.library==='true'?'library':key];$('.tw-page-heading').hidden=key==='settings'&&part!=='audit'||key==='bank'&&part==='crop';$('#page-title').textContent=title;$('#page-description').textContent=description;$('#publish-shortcut').hidden=true;document.title=title+' · Mike 的经济一页通';navigation(document.body.dataset.library==='true'?'library':key==='student'?'classes':key==='question'?'books':key);controls(key);
+ const [section='library',part='',third='',fourth='']=location.hash.slice(1).split('/').map(x=>{try{return decodeURIComponent(x);}catch{return x;}}),key=section&&titles[section]?section:'guide';main.classList.toggle('tw-host-toolbar',['work','library'].includes(key)||key==='settings'&&part!=='audit');document.body.dataset.section=key;document.body.dataset.library=String(key==='library'||key==='work'&&part==='library');document.body.dataset.workTask=(key==='work'&&['new','edit','answer','review','mcq-import','mcq'].includes(part))?'true':'false';const [title,description]=key==='bank'&&part==='issues'?['学生题面反馈','']:titles[document.body.dataset.library==='true'?'library':key];$('.tw-page-heading').hidden=key==='settings'&&part!=='audit'||key==='bank'&&part==='crop';$('#page-title').textContent=title;$('#page-description').textContent=description;$('#publish-shortcut').hidden=true;document.title=title+' · Mike 的经济一页通';navigation(document.body.dataset.library==='true'?'library':key==='student'?'classes':key==='question'?'books':key);controls(key);
  const taskList=key==='work'&&['assignments','reviews'].includes(part)&&!third?part:'';
  const sharedTitle=taskList==='assignments'?'作业管理':taskList==='reviews'?'作业批阅':'';
  document.body.dataset.teacherList=taskList||(['analytics','classes'].includes(key)?key:'');
+ document.querySelector('.guide-scope')?.remove();
+ if(['guide','lecture'].includes(key)){
+   const scope=document.createElement('label');scope.className='guide-scope';
+   scope.innerHTML='<span>班级</span><select aria-label="当前教学班级">'+(state.meta.classes.length?state.meta.classes.map(c=>'<option value="'+h(c.id)+'" '+(c.id===state.classId?'selected':'')+'>'+h(c.name)+'</option>').join(''):'<option>尚无班级</option>')+'</select>';
+   scope.querySelector('select').onchange=e=>{state.classId=e.target.value;persist();void render();};
+   $('.tw-page-heading').append(scope);
+ }
  const actions=$('#teacher-list-actions');
  actions.hidden=!taskList;
  actions.innerHTML=taskList==='assignments'?'<a class="tw-button tw-primary" href="#work/new">新建作业</a><details class="tw-class-more work-tools"><summary class="tw-button" aria-label="更多作业操作">⋯</summary><div class="tw-class-menu"><a href="#bank">从题库出题</a><a href="#work/trash">回收站</a></div></details>':taskList==='reviews'?'<a class="tw-button" href="#work/reviews/published">已出分作业</a>':'';
  if(sharedTitle){$('#page-title').textContent=sharedTitle;document.title=sharedTitle+' · Mike 的经济一页通';}
  state.listActionsCleanup?.();state.listActionsCleanup=taskList==='assignments'?bindDisclosureMenus(actions,'details'):null;
- try{if(key==='library')await work(location.hash.slice(1)||'library');else if(key==='bank'){if(part==='crop')await bankCrop(third);else if(part==='issues'){const host=document.createElement('section');main.replaceChildren(host);await teacherQuestionIssues(host,hw);}else await bank();}else if(key==='corrections'){const {mountCorrectionDesk}=await import('./correction-desk.js');if(version!==state.version)return;await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,toast});}else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books')await books();else if(key==='question')await question(part);else if(key==='feedback')await feedback();else if(key==='analytics')await analytics();else if(key==='mock-stats')await renderMockStatistics({main,api:hw,state});else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await home();}
+ try{if(key==='guide'){
+   const {showGuide}=await import('./work-guide.js');if(state.version===version)await showGuide({main,state,hw,h,icon});
+ }else if(key==='lecture'){
+   const {showLectures}=await import('./lecture-desk.js');if(state.version===version)await showLectures({main,state,hw,toast,mode:part,origin:third});
+ }else if(key==='library')await work(location.hash.slice(1)||'library');else if(key==='bank'){if(part==='crop')await bankCrop(third);else if(part==='issues'){const host=document.createElement('section');main.replaceChildren(host);await teacherQuestionIssues(host,hw);}else await bank();}else if(key==='corrections'){const {mountCorrectionDesk}=await import('./correction-desk.js');if(version!==state.version)return;await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,toast});}else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books')await books();else if(key==='question')await question(part);else if(key==='feedback')await feedback();else if(key==='analytics')await analytics(part);else if(key==='mock-stats')await renderMockStatistics({main,api:hw,state,initialView:part});else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await home();}
  catch(e){if(version!==state.version||e.name==='AbortError')return;surface.hidden=true;main.innerHTML=empty('暂时无法打开',h(errorText(e)),'<button class="tw-button tw-primary" id="retry-page">重新连接</button>');$('#retry-page').onclick=()=>void render();}
  finally{if(version===state.version){main.setAttribute('aria-busy','false');state.lastHash=location.hash;state.dirty=false;if(document.activeElement===document.body||document.activeElement===main||document.activeElement?.id==='teacher-content')(surface.hidden?main:$('#homework-main')).focus({preventScroll:true});state.restoreView?.();}}
 }
@@ -635,7 +658,7 @@ window.addEventListener('beforeunload',e=>{if(state.dirty){e.preventDefault();e.
 window.addEventListener('hashchange',()=>{if(state.dirty&&!confirm('有尚未保存的修改，确定离开当前页面？')){history.replaceState(null,'',state.lastHash||'#home');return;}state.dirty=false;void render();});
 $('#teacher-logout').onclick=async()=>{if(state.dirty&&!confirm('有尚未保存的修改，确定退出登录？'))return;try{await request('/api/portal/logout',{method:'POST'});location.replace('/');}catch(e){toast(e.message);}};
 async function start(){try{state.controller=new AbortController();
- const initialRoute=location.hash.slice(1).split('/')[0]||'library',usesHomework=['library','work','settings'].includes(initialRoute);
+ const initialRoute=location.hash.slice(1).split('/')[0]||'guide',usesHomework=['library','work','settings'].includes(initialRoute);
  if(usesHomework)void loadHomework().catch(()=>{});
  const {session,metadata:initialMetadata,homeworkSession}=await loadTeacherStartup(request,{homework:usesHomework});
  state.initialHomeworkSession=homeworkSession;if(!session.user){location.replace('/?next=/teacher/');return;}if(session.user.role!=='teacher'){location.replace('/');return;}state.user=session.user;state.csrf=session.csrf;$('#teacher-name').textContent=state.user.name;try{const stored=JSON.parse(sessionStorage.getItem('teacher-context:'+state.user.id)||'{}');for(const key of ['classId','book','course'])if(typeof stored[key]==='string')state[key]=stored[key];}catch{}await metadata(initialMetadata);await render();}catch(e){main.setAttribute('aria-busy','false');main.innerHTML=empty('暂时无法连接工作台',h(e.message),'<button class="tw-button tw-primary" id="start-again">重新连接</button>');$('#start-again').onclick=start;}}

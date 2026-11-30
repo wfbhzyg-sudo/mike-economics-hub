@@ -312,7 +312,7 @@ export async function renderBookmarks({main,api,state,link,head,toast}) {
   };draw();
 }
 
-export async function renderMockStatistics({main,api,state}){
+export async function renderMockStatistics({main,api,state,initialView}){
   const version=state.version;
   const localDay=ms=>new Date(ms+8*3600000).toISOString().slice(0,10);
   const today=localDay(Date.now()),from=localDay(Date.now()-29*86400000);
@@ -337,7 +337,7 @@ export async function renderMockStatistics({main,api,state}){
   for(const key of ['classId','course','from','to','topic','timer']){
     if(typeof saved[key]==='string')form.elements[key].value=saved[key];
   }
-  const mobileView=memory.get('mobileView','attempts')==='topics'?'topics':'attempts';
+  const mobileView=['topics','attempts'].includes(initialView)?initialView:memory.get('mobileView','attempts')==='topics'?'topics':'attempts';
   const grid=root.querySelector('.study-stat-grid');
   function chooseView(value){
     grid.dataset.mobileView=value;

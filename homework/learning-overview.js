@@ -1,3 +1,4 @@
+import {originalQuestion as renderOriginalPaper,mountOriginalReaders} from './lecture-paper.js';
 import {openCorrectionEvidence} from './correction-evidence.js';
 import {correctionsBySubmission,questionCorrection,correctionProgress,correctionLog} from './correction-progress.js';
 import {bindDisclosureMenus} from './disclosure-menu.js';
@@ -55,7 +56,7 @@ export function mountLearningOverview(ctx, initialData) {
   const memory = viewMemory(`${state.user.id}:learning-overview:${state.classId || 'all'}`);
   const storedSelection = memory.get('selection', null);
   const storedFilter = memory.get('filter', {}) || {};
-  const rememberedClass = storedFilter.classId ?? state.classId ?? '';
+  const rememberedClass = ctx.initialTab&&state.classId?state.classId:(storedFilter.classId ?? state.classId ?? '');
   const filter = {
     classId: rememberedClass===''||classes.some(item => item.id === rememberedClass) ? rememberedClass : (classes[0]?.id || ''),
     unit: typeof storedFilter.unit==='string'?storedFilter.unit:'', period: PERIODS.some(([id]) => id === storedFilter.period) ? storedFilter.period : '4w',
@@ -64,7 +65,7 @@ export function mountLearningOverview(ctx, initialData) {
     direction: storedFilter.direction === 'desc' ? 'desc' : 'asc',
   };
   if (filter.sort !== 'name') filter.direction = filter.direction === 'asc' ? 'asc' : 'desc';
-  const storedTab = memory.get('tab', 'matrix');
+  const storedTab = ctx.initialTab || memory.get('tab', 'matrix');
   let tab = reportTabs.includes(storedTab) ? storedTab : 'matrix';
   let diagId = typeof memory.get('diagId', '') === 'string' ? memory.get('diagId', '') : '';
   let diagQuestion = typeof memory.get('diagQuestion', '') === 'string' ? memory.get('diagQuestion', '') : '';
@@ -79,10 +80,11 @@ export function mountLearningOverview(ctx, initialData) {
   function openLecture(trigger){
     const items=lectureItems();if(!items.length)return;
     const dlg=document.createElement('dialog');dlg.className='lo-lecture';dlg.setAttribute('aria-label','课堂讲评');lectureDialog=dlg;document.body.append(dlg);
-    let index=0;
+    let index=Math.max(0,items.findIndex(({a,q})=>lectureKey(a,q)===memory.get('lectureCursor','')));
     function release(){for(const [el,r] of originalReaders)if(dlg.contains(el)){r.destroy();originalReaders.delete(el);}}
     function paint(){
       release();const {a,q,number}=items[index],distribution=q.distribution||[],sample=distribution.reduce((n,row)=>n+row.count,0);
+      memory.set({lectureCursor:lectureKey(a,q)});
       const navigation=items.length>1?'<footer><button data-prev>上一题</button><span aria-live="polite">'+(index+1)+' / '+items.length+'</span><button data-next>下一题</button></footer>':'';
       dlg.innerHTML='<header><div><small>课堂讲评</small><h2>'+h(a.title)+'</h2></div><button data-end>结束</button></header><main><h3>第 '+number+' 题</h3>'+originalQuestion(a,q,false)+'</main>'+navigation;
       if(q.type==='choice'){
@@ -650,7 +652,7 @@ export function mountLearningOverview(ctx, initialData) {
     const unit = assignment.libraryUnit ? `${assignment.libraryUnit} · ` : '';
     return `<div class="lo-diag-body">
       <button type="button" class="lo-back lo-mobile-only" data-diag-back>← 返回作业列表</button>
-      <header class="lo-diag-head"><div><h2>${h(assignment.title || assignmentLabel(assignment))}</h2><p>${h(unit)}${h(TYPES[assignment.format] || '作业')}${assignment.dueAt ? ` · 截止 ${h(longDate(assignment.dueAt))}` : ''}</p></div><div class="lo-diag-actions">${lectureItems().length?'<button type="button" class="lo-btn" data-lecture>课堂讲评（'+lectureItems().length+'）</button>':''}${ai?`<button type="button" class="lo-btn lo-primary" data-ai-assignment="${h(assignment.id)}" ${diagnosis.published?'':'disabled title="有已公布成绩后可查看"'}>分析这份作业</button>`:''}${link(`work/overview/${assignment.id}`, '查看作业')}</div></header>
+      <header class="lo-diag-head"><div><h2>${h(assignment.title || assignmentLabel(assignment))}</h2><p>${h(unit)}${h(TYPES[assignment.format] || '作业')}${assignment.dueAt ? ` · 截止 ${h(longDate(assignment.dueAt))}` : ''}</p></div><div class="lo-diag-actions">${ctx.launchLecture?'<button class="lo-btn" data-lecture-cloud>课堂讲评</button>':''}${lectureItems().length?'<button type="button" class="lo-btn" data-lecture>已暂存的题单（'+lectureItems().length+'）</button>':''}${ai?`<button type="button" class="lo-btn lo-primary" data-ai-assignment="${h(assignment.id)}" ${diagnosis.published?'':'disabled title="有已公布成绩后可查看"'}>分析这份作业</button>`:''}${link(`work/overview/${assignment.id}`, '查看作业')}</div></header>
       <div class="lo-diag-metrics">
         <div><span>已发布</span><strong>${diagnosis.published}<small> 份</small></strong></div>
         <div><span>平均</span><strong>${accuracyBadge(diagnosis.average)}</strong></div>
@@ -672,39 +674,20 @@ export function mountLearningOverview(ctx, initialData) {
     </div>`;
   }
 
-  function originalQuestion(assignment,question,showKey=true) {
-    const url=id=>'/api/homework/files/'+encodeURIComponent(id);
-    const images=question.questionImages||[], loc=question.paperLocation;
-    const options=(question.options||[]).filter(o=>o.text?.trim());
-    const originals=loc?.fileId?[loc.fileId]:(assignment.questionFiles||[]);
-    const paper=images.length?images.map((id,i)=>`<a class="lo-original-image" href="${url(id)}" target="_blank" rel="noopener" title="打开原图"><img src="${url(id)}" loading="lazy" alt="第 ${h(question.id)} 题 · 原题切片 ${i+1} / ${images.length}"></a>`).join(''):
-      originals.map((id,i)=>{const src=url(id)+(loc?.page?'#page='+Number(loc.page):'');return `<details class="lo-source-file" ${loc||originals.length===1?'open':''}><summary>原题附件 ${i+1}${loc?.page?' · 第 '+Number(loc.page)+' 页':''}</summary><div class="homework-surface"><div data-original-file="${h(id)}" data-page="${Number(loc?.page)||1}"></div></div><a href="${src}" target="_blank" rel="noopener">打开完整原件</a></details>`}).join('');
-    return `<section class="lo-original" aria-label="完整原题">${question.prompt?`<p class="lo-prompt">${h(question.prompt)}</p>`:''}${paper}
-      ${options.length?`<ul class="lo-original-options">${options.map(o=>`<li><b>${h(o.label)}.</b> ${h(o.text)}</li>`).join('')}</ul>`:''}
-      ${!paper&&!question.prompt&&!options.length?'<p>这道题尚未关联原题。</p>':''}
-      <p class="lo-note">${h(question.maxPoints)} 分${showKey&&question.correctOptions?.length?' · 参考答案 '+h(question.correctOptions.join('、')):''}${question.sourcePages?' · '+h(question.sourcePages):''}</p></section>`;
+  function originalQuestion(assignment,question,showKey=true){return renderOriginalPaper(h,assignment,question,showKey);}
+  function lectureClass(a){
+    const ids=(a.classIds||[]).map(x=>String(x).replace(/^bookself-class:/,''));
+    return [filter.classId,state.classId,...(ids.length===1?ids:[])].map(x=>String(x||'').replace(/^bookself-class:/,'')).find(x=>ids.includes(x))||'';
   }
-
-  function mountOriginals(host) {
-    for(const details of host.querySelectorAll('.lo-source-file')){
-      const el=details.querySelector('[data-original-file]');
-      async function show(){
-        if(!details.open || !el.getClientRects().length || el.dataset.loading)return;
-        el.dataset.loading='true';
-        try{
-          const id=el.dataset.originalFile;
-          const {file}=await ai('files/'+encodeURIComponent(id)+'?meta=1');
-          if(!el.isConnected||destroyed)return;
-          if(file.mime==='application/pdf'){
-            const {mountPDFReader}=await import('./pdf-reader.js');
-            if(el.isConnected&&!destroyed)originalReaders.set(el,mountPDFReader(el,{fileId:id,title:'原题',initialPage:Number(el.dataset.page)}));
-          }else if(file.mime.startsWith('image/')){
-            el.innerHTML=`<img class="lo-original-photo" src="/api/homework/files/${encodeURIComponent(id)}" alt="原题附件">`;
-          }
-        }catch{el.textContent='暂时无法预览，可打开下方原件。';delete el.dataset.loading;}
-      }
-      details.ontoggle=show;void show();
-    }
+  function mountOriginals(host){
+    mountOriginalReaders(host,originalReaders,ai,()=>destroyed);
+    const pick=host.querySelector('[data-lecture-pick]'),d=context.diagnoses?.find(x=>x.assignment.id===diagId),q=d?.questions.find(x=>x.id===diagQuestion);
+    if(!ctx.lectureSync||!pick||!q)return;
+    const cls=lectureClass(d.assignment);pick.disabled=true;
+    if(!cls){pick.textContent='请先选择讲评班级';return;}
+    ctx.lectureSync(cls,d.assignment,q).then(inList=>{
+      if(!pick.isConnected||destroyed)return;pick.disabled=false;pick.setAttribute('aria-pressed',String(inList));pick.textContent=inList?'从讲评单移除':'加入课堂讲评';
+    }).catch(()=>{if(pick.isConnected)pick.textContent='暂时无法读取讲评单';});
   }
   function disposeOriginals(){for(const reader of originalReaders.values())reader.destroy();originalReaders.clear();}
 
@@ -1306,11 +1289,21 @@ function renderDetail() {
     offlineEditor(cell);
   });
 
-  root.addEventListener('click', event => {
+  root.addEventListener('click', async event => {
     const target = event.target;
+    if(target.closest('[data-lecture-cloud]')){
+      const d=context.diagnoses.find(d=>d.assignment.id===diagId),cls=d&&lectureClass(d.assignment);
+      if(cls)ctx.launchLecture(cls,filter.classId?context.diagnoses.flatMap(d=>d.questions.map(q=>({a:d.assignment,q}))):[]);
+      else toast('请选择要讲评的班级');return;
+    }
     const lecture=target.closest('[data-lecture]');if(lecture){openLecture(lecture);return;}
     if(target.closest('[data-lecture-pick]')){
       const d=context.diagnoses.find(d=>d.assignment.id===diagId),q=d?.questions.find(q=>q.id===diagQuestion);if(!q)return;
+      if(ctx.lectureSync){
+        const b=target.closest('[data-lecture-pick]'),remove=b.getAttribute('aria-pressed')==='true';b.disabled=true;
+        try{await ctx.lectureSync(lectureClass(d.assignment),d.assignment,q,remove);b.setAttribute('aria-pressed',String(!remove));b.textContent=remove?'加入课堂讲评':'从讲评单移除';toast(remove?'已从讲评单移出':'已加入本班讲评单');}
+        catch(e){toast(e.message);}finally{b.disabled=false;}return;
+      }
       const key=lectureKey(d.assignment,q);if(lectureIds.has(key))lectureIds.delete(key);else lectureIds.add(key);
       memory.set({lectureQuestions:[...lectureIds]});renderDiagnosis(context.diagnoses);renderDetail();(sheet.open?sheet:root).querySelector('[data-lecture-pick]')?.focus({preventScroll:true});return;
     }

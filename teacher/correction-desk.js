@@ -14,7 +14,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   const shell=document.createElement('section');shell.className='cd';main.replaceChildren(shell);
   const scoped=scopeKind==='work'||scopeKind==='student',store='teacher-corrections:'+state.user.id+':'+[scopeKind,scopeId,initialClass].join(':');
   let memory={};try{memory=JSON.parse(sessionStorage.getItem(store)||'{}');}catch{}
-  let tab=memory.tab||(scoped?'all':'todo'),status=memory.status||'',term=memory.term||'',cls=initialClass||memory.cls||'';
+  let tab=['all','todo'].includes(scopeKind)?scopeKind:memory.tab||(scoped?'all':'todo'),status=memory.status||'',term=memory.term||'',cls=initialClass||memory.cls||'';
   let group=memory.group||null;
   let selected=memory.selected||'',offset=memory.offset||0,rows=[],page=null,detail=null,media=null,stopped=false,loading=false,busy=false,seq=0,readSeq=0,timer,refreshTimer,changeMore=false;
   const persist=()=>{try{sessionStorage.setItem(store,JSON.stringify({tab,status,term,cls,selected,offset,group}));}catch{}};
