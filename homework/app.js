@@ -1194,7 +1194,13 @@ if(embedded){
   // Delegate anchors because many reused views render their links dynamically.
   main.addEventListener('click',event=>{const a=event.target.closest('a[href^="#"]');if(!a)return;const route=a.getAttribute('href').slice(1);if(a.hasAttribute('data-teacher-return')||route==='classes'||route.startsWith('work/'))return;event.preventDefault();go(route);});
 }else{
-  window.addEventListener("hashchange", () => render());
+  window.addEventListener("hashchange", event => {
+    const from=new URL(event.oldURL).hash,to=new URL(event.newURL).hash;
+    const record=state.gradeReturn;
+    if(record?.resume&&record.target===from&&to==='#grades')state.studentGradeResume=record.resume;
+    if(record?.resume&&to!==record.target)state.gradeReturn=null;
+    render();
+  });
   try {await loginResult(await api("me"));} catch {showLogin();}
 }
 

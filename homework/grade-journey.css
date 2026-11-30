@@ -72,3 +72,84 @@
 .receipt-next > span { color:#50482f; font-size:.88rem; }
 .gj-chapter-disclosure{margin-block:8px;border-block:1px solid #d7e0e2}.gj-chapter-disclosure>summary{padding:10px 4px;color:#17394b;font-weight:650;cursor:pointer}.gj-chapter-disclosure .rr-student{margin:0}
 .gj-chapter-disclosure>summary{box-sizing:border-box;min-height:44px;align-content:center;padding-inline:8px}.gj-chapter-disclosure>summary:focus-visible{outline:2px solid #416f85;outline-offset:2px}
+
+/* Student gradebook. Break at the available workspace width, including split-screen tablets. */
+.gj-journey[data-student-results]{container:student-grades / inline-size}
+[data-student-results] .paper-head{display:flex;align-items:center!important;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;border-bottom:0;margin:0 0 8px;padding-bottom:0}
+[data-student-results] .paper-head .course-scope{width:auto;max-width:100%;flex-wrap:wrap;margin:0}
+[data-student-results] .gj-summary{display:flex;align-items:center;gap:6px 18px;margin:0 0 12px;padding:6px 12px;min-height:38px;border:0;border-inline-start:3px solid #31566c;border-radius:0 5px 5px 0;background:#edf3f5;color:#213f50}
+[data-student-results] .gj-summary>span{gap:5px;font-size:13px}
+[data-student-results] .gj-summary .score-band{font-size:15px}
+.gj-work{display:grid;grid-template-areas:"detail" "records";gap:12px;align-items:start}
+.gj-work>.gj-focus-layout{grid-area:records;position:relative}
+.gj-reading{grid-area:detail;min-width:0}
+[data-student-results] .gj-detail{margin:0;padding:12px 14px;border:1px solid #bfced3;border-top:3px solid #29495e;border-radius:7px;background:white}
+[data-student-results] .gj-detail-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px;justify-content:space-between;margin:0 0 5px}
+[data-student-results] .gj-detail-head h2{font-size:17px;line-height:1.4;overflow-wrap:anywhere;margin:0}
+[data-student-results] .gj-detail-head>span{margin:0;font-size:12px}
+[data-student-results] .gj-detail .gj-result{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:4px 0;min-height:0}
+[data-student-results] .gj-result>strong{font-size:26px;line-height:1.1}
+[data-student-results] .gj-result .grade-current{font-size:12px}
+[data-student-results] .gj-detail .receipt-next,[data-student-results] .gj-detail .receipt-evidence{margin:4px 0}
+[data-student-results] .gj-detail>.actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:5px 8px;margin:5px 0 0}
+[data-student-results] .gj-detail>.actions>:is(a,button){width:auto;flex:none}
+[data-student-results] .gj-detail .gj-attempts{margin:5px 0 0}
+[data-student-results] .gj-detail .gj-attempts summary{padding-block:3px;min-height:32px;align-content:center}
+.gj-record-tools{position:relative;display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid #beccd2;padding:0 0 5px}
+.gj-record-tools h2{font-size:16px;margin:0 auto 0 0}
+.gj-record-tools .gj-view-switch{margin:0;padding:2px;background:#e9eff1}
+.gj-record-tools .gj-view-switch button{min-height:32px;padding:4px 9px}
+.gj-record-tools .gj-filters{margin:0;border:0}
+.gj-record-tools .gj-filters>summary{display:flex;align-items:center;gap:4px;min-height:36px;cursor:pointer;padding:4px 7px;font-size:13px;font-weight:600;border:0}
+.gj-record-tools .gj-filters>summary::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.gj-record-tools .gj-filters[open]>summary::after{transform:rotate(225deg)}
+.gj-record-tools .gj-filter-sheet{position:absolute;z-index:5;top:100%;right:0;width:min(100%,370px);box-sizing:border-box;background:white;color:#233e4e;padding:12px;border:1px solid #c0cdd2;border-radius:8px;box-shadow:0 10px 30px #152f4525}
+.gj-filter-sheet .gj-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:0}
+.gj-filter-sheet .gj-tools>label,.gj-filter-sheet .gj-dates>label{min-width:0!important}
+.gj-filter-sheet .gj-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-student-results] .gj-list{display:block;margin:0;max-height:clamp(220px,42dvh,420px);overflow-y:auto;scrollbar-width:thin;scroll-padding-block:3px}
+[data-student-results] .gj-list-row{box-sizing:border-box;display:flex;align-items:center;gap:8px;min-height:43px;padding:5px 8px;margin:0;border:0;border-bottom:1px solid #dce4e7;border-radius:0;color:#203947;background:white;box-shadow:none;text-align:left}
+[data-student-results] .gj-list-row.selected{background:#eaf1f4;box-shadow:inset 3px 0 #355c72;outline:0}
+[data-student-results] .gj-list-row:focus-visible{outline:2px solid #31617e;outline-offset:-2px}
+[data-student-results] .gj-list-row>span:first-child{min-width:0;flex:1}
+[data-student-results] .gj-list-row strong{font-size:14px}
+[data-student-results] .gj-list-row>span:first-child strong{display:block;line-height:1.35;overflow-wrap:anywhere}
+[data-student-results] .gj-list-row small{font-size:11px;line-height:1.25}
+[data-student-results] .gj-list-row>.score-band,[data-student-results] .gj-list-row>.gj-status{flex:none;font-size:13px}
+[data-student-results] .gj-chart-wrap{margin:5px 0 0}
+.gj-insights{margin-top:12px;border-top:1px solid #bdcbd0}
+.gj-insights>details,.gj-insights .score-legend{margin:0;padding:0;border:0;border-bottom:1px solid #dce4e7;background:transparent;border-radius:0}
+.gj-insights>details>summary,.gj-insights .score-legend>summary{display:list-item;box-sizing:border-box;min-height:41px;margin:0;padding:8px 6px;font:600 14px/1.6 system-ui;color:#284657;cursor:pointer;align-content:center}
+.gj-insight>summary small{margin-inline-start:10px;color:#526970;font-size:12px;font-weight:500}
+.gj-insights .cr-achievement,.gj-insights .evidence-performance{margin:0 0 8px}
+@container student-grades (min-width:600px){
+ .gj-work{grid-template-areas:"records detail";grid-template-columns:minmax(240px,.96fr) minmax(290px,1.15fr);gap:clamp(12px,2cqw,25px)}
+ .gj-work[data-compact=true]{grid-template-columns:minmax(0,1fr);grid-template-areas:"records" "detail";gap:5px}
+ .gj-insights{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:0 18px}
+ .gj-insights>details[open],.gj-insights>div:has(details[open]){grid-column:1/-1}
+}
+@media(pointer:coarse){.gj-record-tools .gj-view-switch button,.gj-record-tools .gj-filters>summary,.gj-insights>details>summary,.gj-insights .score-legend>summary,[data-student-results] .gj-list-row{min-height:44px}}
+@container student-grades (max-width:599px){
+ .gj-work{gap:9px}.gj-reading .gj-detail{padding:9px 10px}
+ .gj-insights{margin-top:8px}
+ [data-student-results] .gj-summary{gap:4px 12px;margin:0 0 8px;padding:5px 8px}
+ .gj-work[data-compact=true]{grid-template-areas:"records" "detail"}
+}
+.gj-skill-strip{display:none}
+@container student-grades (min-width:600px){
+ .gj-insights .gj-insight[data-insight=skills]:not([open]){grid-column:2;grid-row:span 2}
+ .gj-insight:not([open]) .gj-skill-strip:not(:empty){display:grid;grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:6px 10px;padding-top:7px}
+ .gj-skill{display:grid;gap:2px;font:500 12px/1.4 system-ui;color:#425b68}
+ .gj-skill>b{font-size:11px;font-weight:500}
+ .gj-skill>i{display:flex;gap:2px}.gj-skill em{height:4px;border-radius:1px;background:#dde5e7;flex:1}.gj-skill em.filled{background:#477086}
+}
+[data-student-results] .gj-detail>.actions .gj-attempts{border:0;margin:0;padding:0;width:auto}
+[data-student-results] .gj-detail>.actions .gj-attempts[open]{flex:1 0 100%}
+[data-student-results] .gj-attempts summary{cursor:pointer;color:#425c69;font-size:12px}
+[data-student-results] .gj-work>.gj-inline-correction{grid-area:editor;margin:0}
+.gj-work:has(>.gj-inline-correction:not([hidden])){grid-template-areas:"detail" "editor" "records"}
+@container student-grades (min-width:600px){
+ .gj-work:has(>.gj-inline-correction:not([hidden])){grid-template-areas:"records detail" "editor editor"}
+ .gj-work[data-compact=true]:has(>.gj-inline-correction:not([hidden])){grid-template-areas:"records" "detail" "editor"}
+}
+@media(pointer:coarse){[data-student-results] .gj-detail>.actions .gj-attempts summary{min-height:44px}}
