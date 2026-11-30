@@ -1,3 +1,4 @@
+import {withLegacyMock} from './student-correction-history.mjs';
 import {questionIssues} from './question-issues.mjs';
 import {unitCourse} from '../homework/subject-catalog.js';
 import {courseLabel as displayCourse} from '../homework/course-scope.js';
@@ -39,16 +40,15 @@ export function mockMistakes(attempts, notes, drafts) {
     return a.result.questions.flatMap((q, i) => {
       if (!finiteScore(q) || q.score >= q.maxPoints) return [];
       const key = JSON.stringify([a.id,q.id]), n = entries.get(key), saved = a.corrections?.[q.id];
-      const corrections = [...(n?.corrections || [])];
-      if (saved) corrections.push({id:'mock:'+q.id,choice:saved.choice,text:[saved.choice,saved.note].filter(Boolean).join(' · '),createdAt:saved.updatedAt});
-      corrections.sort((left,right)=>String(left.createdAt).localeCompare(String(right.createdAt)));
+      const corrections=withLegacyMock(n?.corrections||[],a,q.id);
+      const item=snapshot.get(q.id)||q,optionTexts=publicOptionText(item);
       return [{
         correctionFeedback:correctionFeedback({type:'choice',answer:q.correctOption || snapshot.get(q.id)?.answer},corrections.at(-1)),
         assignmentId:a.id, questionId:q.id, questionNumber:i+1, assignmentTitle:'自主模考 · '+displayCourse(a.course),
         source:'mock', studentId:a.studentId, libraryQuestionId:q.id, bankVersion:snapshot.get(q.id)?.version,
         course:a.course, topic:q.topic || snapshot.get(q.id)?.topic, libraryUnit:snapshot.get(q.id)?.unitId || null, type:'choice', prompt:q.prompt||snapshot.get(q.id)?.prompt||'',
         knowledge:q.knowledge || q.topic || '', questionImages:q.questionImages?.length?q.questionImages:snapshot.get(q.id)?.questionImages||[],
-        options:Object.entries(publicOptionText(snapshot.get(q.id)||q)).map(([label,text])=>({label,text})),
+        options:optionLabels(item).map(label=>({label,text:optionTexts[label]||''})),
         originalChoice:q.chosen || '', score:q.score, maxPoints:q.maxPoints, publishedAt:a.submittedAt,
         note:n?.note || '', status:n?.status || (saved ? (saved.choice===q.correctOption?'mastered':'review') : 'todo'),
         corrections,

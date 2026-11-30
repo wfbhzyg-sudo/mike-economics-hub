@@ -1,3 +1,4 @@
+import {studentCorrectionHistory} from './student-correction-history.mjs';
 import {deskScope,correctionQueue,correctionDetail,canSeeMock,canReadDeskFile} from './correction-desk.mjs';
 import {lectureDesk} from './lecture-desk.mjs';
 import {frqAnnotations,publishedCounts} from './frq-annotations.mjs';
@@ -367,10 +368,10 @@ export async function createHomework({externalAuth} = {}) {
     res.writeHead(200,{'Content-Type':'application/pdf','Content-Length':bytes.length,
       'Cache-Control':'private, no-store','Content-Disposition':`attachment; filename="paper.pdf"; filename*=UTF-8''${encodeURIComponent(name)}`}).end(bytes);
   }
-  const selfPractice=createSelfPractice({db,sendQuestionPaper});
+  const correctionReview=createCorrectionReview({db,files,decrypt});
+  const selfPractice=createSelfPractice({db,sendQuestionPaper,correctionReview});
   const studyWorkflow=createStudyWorkflow({db,requireAssignment,decrypt});
   startSelfPracticeSweeper(selfPractice);
-  const correctionReview=createCorrectionReview({db,files,decrypt});
   const recover=async (rows,scope,assignments)=>applyRecovery(rows,await correctionReview.reviews(scope),assignments);
   return async (req, res) => {
     const url = new URL(req.url, "http://localhost");
@@ -1074,6 +1075,10 @@ export async function createHomework({externalAuth} = {}) {
         const {correctionBooks}=await import('./correction-books.mjs');
         return await correctionBooks({user,route,method,db,files,body,req,res,json,correctionRows,correctionReview,sendQuestionPaper,rate,decrypt});
       }
+      if(route[0]==='mistakes'&&route[1]&&route[2]&&route.length===4&&route[3]==='history'&&method==='GET'){
+        assert(user.role==='student','请使用学生账号',403);
+        return (json(res,{entries:await studentCorrectionHistory(db,user.id,route[1],route[2],url.searchParams.get('submission'))}),true);
+      }
       if(route[0]==='mistakes'&&route[1]&&route[2]&&route[3]==='verification'&&method==='GET'){
         assert(user.role==='student','请使用学生账号',403);
         const note=await db.get('mistake:'+hash(user.id+':'+route[1]+':'+route[2]));
@@ -1083,7 +1088,7 @@ export async function createHomework({externalAuth} = {}) {
         assert(!review||review.studentId===user.id,'找不到订正记录',404);
         const a=await db.get(row.assignmentId);
         const current=row.submissionId?await recover(await db.find('submission',{studentId:user.id,assignmentId:row.assignmentId}),{studentId:user.id,assignmentId:row.assignmentId},[a]):[];
-        return (json(res,{enabled:row.source==='mock'||a?.correctionCredit===true,review:reviewView(review,current.find(s=>s.id===row.submissionId)?.publishedGrade),feedback:review?.status==='passed'?row.correctionFeedback:null}),true);
+        return (json(res,{enabled:true,review:reviewView(review,current.find(s=>s.id===row.submissionId)?.publishedGrade),feedback:review?.status==='passed'?row.correctionFeedback:null}),true);
       }
       if(route[0]==='mistakes'&&route[1]&&route[2]&&route[3]==='draft'&&['GET','PUT'].includes(method)){
         assert(user.role==='student','请使用学生账号',403);
@@ -1638,18 +1643,21 @@ export async function createHomework({externalAuth} = {}) {
             const payload=await frqAnnotations({db,s,user,question:route[3],method,body:method==='PUT'?(teacher(),await body(req)):null,requireSubmission});
             return (json(res,payload),true);
           }
-          let receiptAssignment, correctionSummary, correctionRowsForReceipt;
+          let receiptAssignment, correctionSummary, correctionRowsForReceipt, historyQuestions;
           if(method==='GET'&&(!route[2]||route[2]==='pdf')){
             const scope={assignmentId:s.assignmentId,studentId:s.studentId};
             const [attempts,reviews,assignment]=await Promise.all([db.find('submission',scope),correctionReview.reviews(scope),db.get(s.assignmentId)]);
             receiptAssignment=assignment;
             const all=applyRecovery(attempts,reviews,assignment?[assignment]:[]);
-            if (user.role==='student' && !route[2] && url.searchParams.get('receipt')==='1' && assignment && s.publishedGrade?.questions?.length && assignmentRecords(attempts)[0]?.effective?.id===s.id) {
-              const notes=s.publishedGrade.questions.some(q=>q.score!=null&&q.score<q.maxPoints)?await db.find('mistake-note',scope):[];
-              const byQuestion=new Map(reviews.filter(r=>r.submissionId===s.id).map(r=>[r.questionId,r]));
-              const rows=mistakeRows(attempts,[assignment],notes,[],{progressOnly:true}).filter(row=>row.submissionId===s.id);
-              correctionRowsForReceipt=rows.map(row=>attachReview(row,byQuestion.get(row.questionId)));
-              correctionSummary=receiptCorrections(correctionRowsForReceipt,s.id);
+            if (user.role==='student' && !route[2] && url.searchParams.get('receipt')==='1' && assignment && s.publishedGrade?.questions?.length) {
+              const notes=await db.find('mistake-note',scope);
+              historyQuestions=notes.filter(n=>n.corrections?.some(e=>e.submissionId?e.submissionId===s.id:attempts.length===1)).map(n=>String(n.questionId));
+              if(assignmentRecords(attempts)[0]?.effective?.id===s.id){
+                const byQuestion=new Map(reviews.filter(r=>r.submissionId===s.id).map(r=>[r.questionId,r]));
+                const rows=mistakeRows(attempts,[assignment],notes,[],{progressOnly:true}).filter(row=>row.submissionId===s.id);
+                correctionRowsForReceipt=rows.map(row=>attachReview(row,byQuestion.get(row.questionId)));
+                correctionSummary=receiptCorrections(correctionRowsForReceipt,s.id);
+              }
             }
             s=all.find(item=>item.id===s.id)||s;
           }
@@ -1721,7 +1729,7 @@ export async function createHomework({externalAuth} = {}) {
               const student=(await availableStudents()).find(person=>person.id===s.studentId);
               detail.studentName=student?.name || (await db.get(s.studentId))?.name || "历史学生";
             }
-            return (json(res,{submission:{...detail,...(correctionSummary?{correctionSummary,correctionRows:correctionRowsForReceipt}:{}),responses:s.responses||{},assignment:publicAssignment(receiptAssignment??await db.get(s.assignmentId))}}),true);
+            return (json(res,{submission:{...detail,...(historyQuestions?{historyQuestions}:{}),...(correctionSummary?{correctionSummary,correctionRows:correctionRowsForReceipt}:{}),responses:s.responses||{},assignment:publicAssignment(receiptAssignment??await db.get(s.assignmentId))}}),true);
           }
           teacher();
           const b = await body(req);

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
+import {createCorrectionReview} from '../homework-server/correction-review.mjs';
+import {studentCorrectionHistory} from '../homework-server/student-correction-history.mjs';
 import {createSelfPractice} from '../homework-server/self-practice.mjs';
 
 function store() {
@@ -57,7 +59,7 @@ async function fixture() {
   }
   await db.put('library-question', {id: 'exam-1', type: 'choice', status: 'ready', unitId: 'micro-unit-2', topic: '2.1', number: '99', answer: 'A', options: ['A', 'B'], questionImages: ['img-a'], collection: 'exam'});
   await db.put('library-question', {id: 'wrong-file', type: 'choice', status: 'ready', unitId: 'micro-unit-2', topic: '2.1', number: '98', answer: 'A', options: ['A', 'B'], questionImages: ['missing-file'], collection: 'bank'});
-  return {db, handler: createSelfPractice({db})};
+  return {db, handler: createSelfPractice({db,correctionReview:createCorrectionReview({db})})};
 }
 
 const createBody = (overrides = {}) => ({
@@ -177,7 +179,11 @@ test('correcting a submitted answer stores the new choice and never touches the 
   assert.equal(corrected.corrections[questions[0].id].choice, 'A');
   const stored = await db.get(created.id);
   assert.equal(stored.result.total, 0);
-  assert.equal(stored.corrections[questions[0].id].note, '重新计算');
+  const history=await studentCorrectionHistory(db,students.a.id,created.id,questions[0].id);
+  assert.equal(history[0].text,'新答案：A\n重新计算');
+  assert.equal(history[0].status,'queued');
+  const result=(await call(handler,students.a,`self-practice/attempts/${created.id}/result`)).value;
+  assert.equal(result.attempt.corrections[questions[0].id].note,'重新计算');
 });
 
 test('dual-course enrollment scopes catalog and paper to requested course even with identical topic ids',async()=>{

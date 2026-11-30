@@ -803,7 +803,7 @@ async function resultPage(id,focusId) {
      ${s.offlineEvidence&&row.pointResults?.length?`<div class="recap-feedback"><strong>原卷分项得分</strong><p>${row.pointResults.map(p=>`(${h(p.id)}) ${h(p.earned)} / ${h(p.maxPoints)}`).join(' · ')}</p></div>`:''}
      ${row.feedback?`<div class="recap-feedback"><strong>教师反馈</strong><p class="instructions">${h(row.feedback)}</p></div>`:''}
      <div class="recap-actions"><div data-recap-lesson></div><details class="recap-menu"><summary>更多操作 <span aria-hidden="true">⋯</span></summary><div class="recap-menu-content"><div data-recap-study></div>${row.evidence?`<details class="evidence"><summary>查看历史作答依据</summary><p class="instructions">${h(row.evidence)}</p></details>`:''}<details class="review-appeal"><summary>申请评分复核</summary>${appeal}</details></div></details>
-     ${hasLoss(row)?link('mistakes/'+s.assignmentId+'/'+encodeURIComponent(row.id),'去订正','primary'):''}</div>
+     ${s.historyQuestions?.includes(String(row.id))?link('mistakes/'+s.assignmentId+'/'+encodeURIComponent(row.id)+'/history/'+encodeURIComponent(s.id),'订正记录','text-button'):''}${hasLoss(row)?link('mistakes/'+s.assignmentId+'/'+encodeURIComponent(row.id),'去订正','primary'):''}</div>
     </div></details>`;
  }
  const types=questionTotals(g,s.questions||[]),uncertain=s.status==='needs_review',interrupted=s.status==='failed';
@@ -1125,7 +1125,7 @@ async function render(scroll = true) {
     else if(route==="paper"&&id)await originalPaperPage(id,questionId);
     else if (route === "reviews") {state.reviewReturn=null;state.gradeReturn=null;if(id==='queue'&&Object.hasOwn(deskQueueLabels,questionId))await deskReviews(questionId,version);else reviews(id);}
     else if (["grades","history","gradebook"].includes(route)){state.reviewReturn=null;await learning.gradebook(id);}
-    else if(route==="mistakes")await learning.mistakes(id,questionId);
+    else if(route==="mistakes")await learning.mistakes(id,questionId,libraryMode,libraryDetail);
     else if(route==="overview"&&id)await learning.overview(id,questionId,libraryMode,libraryDetail);
     else if (route === "result" && id) await resultPage(id,questionId);
     else if (route === "review" && id) await reviewPage(id,questionId);

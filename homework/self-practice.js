@@ -3,7 +3,6 @@ import {flaggedBookmarks} from './student-actions.js';
 import {subjectIds,subjectInfo,isSubject} from './subject-catalog.js';
 import {paperDownload} from './paper-download.js';
 import {readingPositions} from './reading-positions.js';
-import {feedbackMarkup} from './choice-correction.js';
 import {mountLessonLinks} from './lesson-panel.js';
 import {accuracyBadge} from './score-bands.js';
 import {topicGrid,bindTopicGrid} from './topic-grid.js';
@@ -654,50 +653,12 @@ export function createSelfPracticeUI(ctx) {
         finally{generating=false;if(version===creationVersion)main.querySelectorAll('[data-again]').forEach(b=>b.disabled=false);}
       };
     });
-    main.querySelectorAll('[data-correct]').forEach((button) => {
-      button.onclick = () => {
-        const item = button.closest('[data-wrong]');
-        const box = document.createElement('div');
-        box.className = 'sp-correct-box';
-        const question = attempt.questions.find((entry) => entry.id === item.dataset.wrong);
-        box.innerHTML = `<div class="sp-correct-options">${question.optionLabels.map((label) => `<button type="button" class="sp-option" data-pick="${h(label)}" aria-pressed="${corrections[question.id]?.choice === label}"><span>${h(label)}</span>${optionText(question, label) ? `<small>${h(optionText(question, label))}</small>` : ''}</button>`).join('')}</div><label class="sp-field"><span>订正说明（可选）</span><textarea maxlength="500" rows="2">${h(corrections[question.id]?.note || '')}</textarea></label><p class="sp-warn" role="status"></p><div class="sp-actions"><button type="button" class="primary" data-save-correct>保存订正</button><button type="button" class="secondary" data-cancel-correct>收起</button></div>`;
-        item.querySelector('[data-correct]').hidden = true;
-        item.append(box);
-        let picked = corrections[question.id]?.choice || '';
-        box.querySelectorAll('[data-pick]').forEach((choice) => {
-          choice.onclick = () => {
-            picked = choice.dataset.pick;
-            box.querySelectorAll('[data-pick]').forEach((other) => other.setAttribute('aria-pressed', String(other === choice)));
-          };
-        });
-        box.querySelector('[data-cancel-correct]').onclick = () => { box.remove(); item.querySelector('[data-correct]').hidden = false; };
-        box.querySelector('[data-save-correct]').onclick = async () => {
-          if (!picked) { box.querySelector('.sp-warn').textContent = '请先选择一个答案'; return; }
-          try {
-            box.querySelector('[data-save-correct]').disabled=true;
-            const note=box.querySelector('textarea').value;
-            const saved=await post(`self-practice/attempts/${encodeURIComponent(attempt.id)}/correct`, {questionId: question.id, choice: picked, note});
-            corrections[question.id]=saved.corrections?.[question.id]||{choice:picked,note};
-            if(version!==creationVersion)return;
-            box.remove();
-            item.querySelector('[data-correct]').hidden = false;
-            item.querySelector('[data-correction-note]').innerHTML = mockFeedback(result.questions.find(q=>q.id===question.id),picked,true);
-            item.querySelector('[data-correction-note]').hidden = false;
-            toast('订正已保存');
-          } catch (error) { box.querySelector('.sp-warn').textContent = error.message;box.querySelector('[data-save-correct]').disabled=false; }
-        };
-      };
-    });
     main.querySelectorAll('[data-wrong-zoom]').forEach(button=>button.onclick=()=>{const images=button.closest('[data-wrong]').querySelector('.sp-wrong-images');const on=images.dataset.zoom!=='true';images.dataset.zoom=String(on);button.setAttribute('aria-pressed',String(on));button.textContent=on?'适应宽度':'放大';});
     const last = {course: attempt.course, topics: attempt.topicIds, count: attempt.questions.length, timer: attempt.timerMode, minutes: attempt.timeLimitMinutes || 25};
     saveCreate(last);
 
   }
 
-  function mockFeedback(question,choice,justSaved=false) {
-    const answer=question?.correctOption;
-    return feedbackMarkup(answer?{state:!choice?'compare':choice===answer?'correct':'incorrect',choice,answer}:{state:'pending'},h,justSaved);
-  }
   function wrongMarkup(attempt, question, corrections) {
     const correction = corrections[question.id];
     return `<article class="sp-wrong-item" data-wrong="${h(question.id)}">
@@ -706,8 +667,7 @@ export function createSelfPracticeUI(ctx) {
         <div class="sp-wrong-paper"><div class="recap-paper-head"><strong>原题</strong><button type="button" class="secondary" data-wrong-zoom aria-pressed="false">放大</button></div><div class="sp-wrong-images">${question.prompt?`<p>${h(question.prompt)}</p>`:""}${question.questionImages.map((fileId) => `<img src="/api/homework/files/${encodeURIComponent(fileId)}" alt="第 ${h(question.number || question.id)} 题原题" loading="lazy">`).join('')}</div></div>
         <div class="sp-wrong-options">${question.optionLabels.map((label) => `<div class="sp-wrong-option" data-state="${label === question.correctOption ? 'correct' : label === question.chosen ? 'chosen' : ''}"><span>${h(label)}</span>${label === question.correctOption ? '<small>正确</small>' : label === question.chosen ? '<small>我的选择</small>' : ''}</div>`).join('')}</div>
       </div>
-      <div data-correction-note ${correction ? '' : 'hidden'}>${correction ? mockFeedback(question,correction.choice) : ''}</div>
-      <div class="sp-wrong-actions recap-actions"><div data-mock-lesson></div><details class="recap-menu"><summary>更多操作 ⋯</summary><div class="recap-menu-content"><a class="secondary" href="#mistakes/${encodeURIComponent(attempt.id)}/${encodeURIComponent(question.id)}">在错题本订正</a>${question.knowledge ? `<span class="sp-chip">${h(question.knowledge)}</span>` : ''}</div></details><button type="button" class="primary" data-correct>去订正</button></div>
+      <div class="sp-wrong-actions recap-actions"><div data-mock-lesson></div>${correction?`<a class="text-button" href="#mistakes/${encodeURIComponent(attempt.id)}/${encodeURIComponent(question.id)}/history">订正记录</a>`:''}<a class="primary" data-correct href="#mistakes/${encodeURIComponent(attempt.id)}/${encodeURIComponent(question.id)}">去订正</a></div>
     </article>`;
   }
 

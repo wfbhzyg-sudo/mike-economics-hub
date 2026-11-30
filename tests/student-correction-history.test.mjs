@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {answerOnly,createCorrectionReview} from '../homework-server/correction-review.mjs';
+import {correctionNoteKey,studentCorrectionHistory} from '../homework-server/student-correction-history.mjs';
+
+function fixture(model,choice=true,withCredit=true){
+  const studentId='student',assignmentId='assignment',submissionId='submission',questionId='1';
+  const key=correctionNoteKey(studentId,assignmentId,questionId);
+  const assignment={id:assignmentId,teacherId:'teacher',published:true,correctionCredit:withCredit};
+  const q={id:questionId,type:choice?'choice':'short',prompt:'Explain what higher input costs do to supply.',
+    answer:choice?'B':'Supply shifts left as costs rise.',scoringPoints:[{id:'direction'},{id:'mechanism'}]};
+  const rows=new Map();
+  const db={get:async id=>rows.get(id)?.data,put:async(kind,data)=>{rows.set(data.id,{kind,data});return data;},
+    find:async(kind,filters)=>[...rows.values()].filter(r=>r.kind===kind&&Object.entries(filters).every(([k,v])=>r.data[k]===v)).map(r=>r.data),
+    tx:async f=>f({}),query:async()=>({rows:(await db.find('correction-review',{status:'queued'})).map(({id})=>({id}))})};
+  db.put('assignment',assignment);
+  db.put('submission',{id:submissionId,assignmentId,studentId,status:'published',publishedGrade:{total:0,maxPoints:1},rubricSnapshot:[q]});
+  const service=createCorrectionReview({db,reviewModel:model}),scope={assignmentId,studentId,submissionId,questionId};
+  const history=()=>studentCorrectionHistory(db,studentId,assignmentId,questionId);
+  async function submit(text,files=[]){
+    const prior=(await db.get(key))?.corrections||[];
+    const entry={id:'round-'+(prior.length+1),createdAt:new Date().toISOString(),text,files};
+    const check=await service.queue(scope,entry,{},assignment);
+    await db.put('mistake-note',{id:key,...scope,corrections:[...prior,entry]});
+    await service.processQueue();return db.get(check.id);
+  }
+  return {submit,history,service,db,scope,key};
+}
+
+test('clear answer-only forms are returned immediately, but economic reasoning and equations are not bare answers',()=>{
+  for(const s of ['', 'B','答案是 C。','因为我选B','The answer is B.','-3%','12 dollars','没有解析','Supply shifts left.','供给左移'])assert(answerOnly(s),s);
+  for(const s of ['P↑ → Qd↓','MC = ΔTC/ΔQ = 3','成本上涨，供给左移','Because import prices fall.'])assert(!answerOnly(s),s);
+});
+test('returned, teacher-reviewed and accepted rounds keep their individual writing and decisions',async()=>{
+  let result,calls=0;
+  const f=fixture(async()=>{calls++;return result});
+  assert.equal((await f.submit('新答案：B')).status,'revise');
+  assert.equal(calls,0);
+  result={status:'manual'};
+  const disputed=await f.submit('新答案：A\nHigher costs shift supply to the right.');
+  assert.equal(disputed.status,'manual');
+  await assert.rejects(f.submit('新答案：B\nAnother reason'),e=>e.status===409);
+  await f.service.teacherDecision(disputed.id,'teacher',{revision:disputed.revision,status:'revise',reason:'请核对移动方向。'},null,disputed.correctionId);
+  const reasoning='Higher costs shift supply left.';
+  result={status:'passed',checks:[{id:'reasoning',met:true,evidence:reasoning}]};
+  assert.equal((await f.submit('新答案：B\n'+reasoning)).status,'passed');
+  const rounds=await f.history();
+  assert.deepEqual(rounds.map(e=>[e.round,e.status]),[[3,'passed'],[2,'revise'],[1,'revise']]);
+  assert.equal(rounds[1].feedback,'请核对移动方向。');
+  assert.match(rounds[0].text,/shift supply left/);
+  assert.match(rounds[1].text,/to the right/);
+  assert.equal(rounds[2].text,'新答案：B');
+  assert.deepEqual(await studentCorrectionHistory(f.db,'another-student','assignment','1'),[]);
+});
+test('concise FRQ with the core relationship passes without separate proof for every rubric item',async()=>{
+  const text='成本升，供给左移';
+  const f=fixture(async()=>({status:'passed',checks:[{id:'reasoning',met:true,evidence:text}]}),false,false);
+  const record=await f.submit(text);
+  assert.equal(record.status,'passed');
+  assert.equal(record.practiceOnly,true);
+});
+test('an incorrect choice with reasoning, an unverified model quote or unreadable evidence waits for the teacher',async()=>{
+  const f=fixture(async()=>({status:'passed',checks:[{id:'reasoning',met:true,evidence:'costs increase'}]}));
+  assert.equal((await f.submit('新答案：A\ncosts increase')).status,'manual');
+  const g=fixture(async()=>({status:'passed',checks:[{id:'reasoning',met:true,evidence:'fabricated quote'}]}));
+  assert.equal((await g.submit('新答案：B\nHigher input costs shift supply left.')).status,'manual');
+  const h=fixture(async()=>assert.fail('must not grade an unavailable file'));
+  assert.equal((await h.submit('新答案：B',['missing-photo'])).status,'manual');
+  assert.deepEqual((await h.history())[0].files,['missing-photo']);
+});
+test('semantic answer-only verdict requires explicit confirmation; other negative judgements go to teacher',async()=>{
+  const text='The answer should be lower output.';
+  for(const [verdict,status] of [[{status:'answer_only',answerOnly:true},'revise'],[{status:'revise'},'manual'],[{status:'answer_only'},'manual']]){
+    const f=fixture(async()=>verdict,false);
+    assert.equal((await f.submit(text)).status,status);
+  }
+});
+test('a saved legacy mock entry survives the append and is visible only to its owner',async()=>{
+  const f=fixture(async()=>({status:'manual'})),id='mock';
+  await f.db.put('self-practice-attempt',{id,type:'self-practice-attempt',studentId:'student',corrections:{1:{choice:'A',note:'旧的解释',updatedAt:'2026-01-01'}}});
+  await f.db.put('mistake-note',{id:correctionNoteKey('student',id,'1'),corrections:[{id:'new',text:'新的解释',createdAt:'2026-02-01'}]});
+  const items=await studentCorrectionHistory(f.db,'student',id,'1');
+  assert.deepEqual(items.map(r=>r.text),['新的解释','新答案：A\n旧的解释']);
+  assert.deepEqual(await studentCorrectionHistory(f.db,'someone-else',id,'1'),[]);
+});
+
+
+test('receipts keep different submissions to the same question separate',async()=>{
+  const f=fixture(async()=>({status:'manual'}));
+  await f.db.put('submission',{id:'retake',studentId:'student',assignmentId:'assignment'});
+  await f.db.put('mistake-note',{id:f.key,corrections:[
+    {text:'unlinked legacy'}, {text:'first submission',submissionId:'submission'}, {text:'second submission',submissionId:'retake'}
+  ]});
+  const read=id=>studentCorrectionHistory(f.db,'student','assignment','1',id);
+  assert.deepEqual((await read('submission')).map(r=>r.text),['first submission']);
+  assert.deepEqual((await read('retake')).map(r=>r.text),['second submission']);
+  assert.deepEqual(await read('unknown'),[]);
+  assert.equal((await f.history()).length,3);
+});

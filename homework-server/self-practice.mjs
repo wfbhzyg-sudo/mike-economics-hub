@@ -1,10 +1,11 @@
+import {correctionNoteKey} from './student-correction-history.mjs';
 import {accuracyLimit, difficultyPool, questionAccuracy} from './question-accuracy.mjs';
 import {recallService} from './recall.mjs';
 import {courseLabel as displayCourse} from '../homework/course-scope.js';
-import {splitChoiceCorrection} from '../homework/choice-correction.js';
+import {joinChoiceCorrection,splitChoiceCorrection} from '../homework/choice-correction.js';
 import {optionLabels,publicOptionText} from './self-practice-model.mjs';
 import {questionHasTopic} from '../homework/library-packs.js';
-import {now} from './store.mjs';
+import {id as newId,now} from './store.mjs';
 import {assert, HttpError} from './validation.mjs';
 import {
   DEFAULT_MINUTES,
@@ -34,7 +35,7 @@ function practiceError(error) {
   return error;
 }
 
-export function createSelfPractice({db,sendQuestionPaper}) {
+export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
   const byId = new Map();
 
   async function eligibleByUnit(units,c) {
@@ -334,10 +335,15 @@ export function createSelfPractice({db,sendQuestionPaper}) {
       const question = attempt.questions.find((item) => item.id === questionId);
       assert(optionLabels(question).includes(choice), '请选择有效选项', 400);
       const note = String(body?.note || '').slice(0, 500);
-      const corrections = {...(attempt.corrections || {}), [questionId]: {choice, note, updatedAt: now()}};
-      const next = {...attempt, corrections, updatedAt: now()};
-      await db.put('self-practice-attempt', next, client);
-      return {corrections: next.corrections};
+      assert(attempt.result?.questions?.some(q=>q.id===questionId&&q.score<q.maxPoints),'此题无需订正',409);
+      const key=correctionNoteKey(user.id,id,questionId),prior=await db.get(key,client);
+      const last=prior?.corrections?.at(-1),text=joinChoiceCorrection(choice,note);
+      if(last?.text===text)return {corrections:{...attempt.corrections,[questionId]:{choice,note,updatedAt:last.createdAt}}};
+      const at=now(),entry={id:newId(),text,choice,files:[],createdAt:at};
+      await correctionReview.queue({source:'mock',assignmentId:id,studentId:user.id,questionId},entry,client);
+      await db.put('mistake-note',{...prior,id:key,studentId:user.id,assignmentId:id,questionId,status:'review',updatedAt:at,
+        revision:(prior?.revision||0)+1,corrections:[...(prior?.corrections||[]),entry]},client);
+      return {corrections:{...attempt.corrections,[questionId]:{choice,note,updatedAt:at}}};
     }, `self-practice:${user.id}`);
   }
 
