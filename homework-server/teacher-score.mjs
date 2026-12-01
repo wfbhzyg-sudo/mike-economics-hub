@@ -1,5 +1,54 @@
 import {scoreMaximum} from '../homework/score-entry.js';
 import {assert} from './validation.mjs';
+import {createHash} from 'node:crypto';
+
+export function offlineScoreSheet(submission,assignment){
+  assert((assignment.offline||assignment.format==='score')&&!submission.offlineMakeup,'这份记录不支持线下逐题录分',400);
+  const grade=submission.publishedGrade,marks=grade?.questions||[];
+  const refs=submission.rubricSnapshot?.length?submission.rubricSnapshot:marks.length?marks:assignment.rubric||[];
+  assert(refs.length>0,'这份作业还没有逐题评分标准，请先在编辑作业中设置题目和满分',409);
+  const byId=new Map(marks.map(q=>[String(q.id),q]));
+  const questions=refs.map(q=>({...q,id:String(q.id),maxPoints:Number(byId.get(String(q.id))?.maxPoints??q.maxPoints),score:byId.get(String(q.id))?.score??null}));
+  assert(questions.every(q=>q.id&&q.id!=='undefined'&&Number.isFinite(q.maxPoints)&&q.maxPoints>0)&&new Set(questions.map(q=>q.id)).size===questions.length,'逐题评分标准无效，请先核对题号和满分',409);
+  assert(marks.every(q=>questions.some(ref=>ref.id===String(q.id))),'题目与原成绩不一致，请先核对评分标准',409);
+  const maxPoints=Number(grade?.maxPoints||scoreMaximum(assignment));
+  assert(Number.isFinite(maxPoints)&&maxPoints>0,'请先为这份作业设置有效满分',409);
+  return {submissionId:submission.id||null,revision:grade?grade.revision||1:0,questionVersion:createHash('sha256').update(JSON.stringify([assignment.version,questions.map(q=>[q.id,q.maxPoints])])).digest('hex'),questions,maxPoints,total:grade?.total??null,questionEntryPending:!marks.length||Boolean(grade?.questionEntryPending),scorePolicy:submission.offlineEvidence?.scorePolicy||assignment.offlineEdition?.scorePolicy||'scaled',rawMaxPoints:Number(submission.offlineEvidence?.maxPoints)||questions.reduce((n,q)=>n+q.maxPoints,0)};
+}
+
+export function editOfflineQuestionScores(submission,assignment,body,actor,at){
+  const sheet=offlineScoreSheet(submission,assignment),previous=submission.publishedGrade;
+  assert(submission.status==='published','这份记录正在处理中，请完成后再录分',409);
+  assert(Number(body.revision)===Number(sheet.revision),'成绩已在别处更新，请刷新后再修改',409);
+  if(body.questionVersion!==undefined)assert(body.questionVersion===sheet.questionVersion,'题目或满分已更新，请重新打开录分',409);
+  assert(Array.isArray(body.entries)&&body.entries.length>0&&body.entries.length<=sheet.questions.length,'请选择需要修改的题目',400);
+  const edits=new Map();
+  for(const entry of body.entries){
+    const q=sheet.questions.find(q=>q.id===entry?.questionId);
+    assert(q&&!edits.has(q.id),'题号无效或重复',400);
+    assert(entry.score===null||typeof entry.score==='number'&&Number.isFinite(entry.score)&&entry.score>=0&&entry.score<=q.maxPoints,'请填写本题满分范围内的分数',400);
+    edits.set(q.id,entry.score===null?null:Math.round(entry.score*1e6)/1e6);
+  }
+  const next=structuredClone(submission),round=n=>Math.round(n*1e6)/1e6,old=new Map((previous?.questions||[]).map(q=>[String(q.id),q]));
+  const questions=sheet.questions.map(q=>{
+    const mark={...(old.get(q.id)||{id:q.id,type:q.type||'short',maxPoints:q.maxPoints,score:null})};
+    if(edits.has(q.id)){Object.assign(mark,{score:edits.get(q.id),needsReview:edits.get(q.id)===null,updatedAt:at,updatedBy:actor});delete mark.pointResults;}
+    return mark;
+  });
+  const full=sheet.maxPoints,convert=raw=>sheet.scorePolicy==='cap-raw'?Math.min(raw,full):raw*full/sheet.rawMaxPoints;
+  const sum=rows=>rows.reduce((n,q)=>n+(Number.isFinite(q.score)?q.score:0),0),complete=questions.every(q=>Number.isFinite(q.score));
+  const adjustment=Number.isFinite(previous?.total)&&!sheet.questionEntryPending?previous.total-convert(sum(previous.questions||[])):Number(previous?.questionTotalAdjustment)||0;
+  const total=complete?round(Math.max(0,Math.min(full,convert(sum(questions))+adjustment))):sheet.questionEntryPending?previous?.total??null:null;
+  const grade={...(previous||{scoreOnly:true,source:'teacher-question-entry',publishedAt:at}),questions,total,maxPoints:full,absent:total===null,revision:Number(sheet.revision)+1,updatedAt:at,updatedBy:actor};
+  if(sheet.questionEntryPending&&!complete)grade.questionEntryPending=true;else delete grade.questionEntryPending;
+  if(!complete&&!sheet.questionEntryPending)grade.questionTotalAdjustment=adjustment;else delete grade.questionTotalAdjustment;
+  if(sheet.questionEntryPending&&complete)grade.manualTotal=false;
+  delete grade.scoreSources;delete grade.verifiedQuestionIds;
+  next.publishedGrade=grade;next.gradeHistory=[...(next.gradeHistory||[]),...(previous?[structuredClone(previous)]:[])];
+  if(!next.rubricSnapshot?.length)next.rubricSnapshot=structuredClone(assignment.rubric?.length?assignment.rubric:sheet.questions.map(({score,...q})=>q));
+  if(!next.paperSnapshot&&assignment.publishedPaper)next.paperSnapshot=structuredClone(assignment.publishedPaper);
+  next.updatedAt=at;return next;
+}
 
 // An empty teacher-entered score is an explicit latest result, never a fallback
 // to an older attempt. Editing a total leaves question scores and answers intact.
@@ -30,27 +79,7 @@ export function editOfflineQuestionScore(submission, assignment, body, actor, at
   const previous=submission.publishedGrade;
   assert((assignment.offline || assignment.format==='score') && !submission.offlineMakeup && submission.status==='published' && previous, '这份记录不支持线下逐题改分', 400);
   assert(Number(body.revision)===Number(previous.revision||1), '成绩已在别处更新，请刷新后再修改', 409);
-  const index=previous.questions?.findIndex(q=>String(q.id)===body.questionId) ?? -1;
-  assert(index>=0, '未找到这道题的成绩', 400);
-  const item=previous.questions[index],max=Number(item.maxPoints);
-  assert(Number.isFinite(max)&&max>0&&typeof body.score==='number'&&Number.isFinite(body.score)&&body.score>=0&&body.score<=max, '请填写本题满分范围内的分数', 400);
-  const full=Number(previous.maxPoints),rawMax=Number(submission.offlineEvidence?.maxPoints)||(previous.questions.reduce((n,q)=>n+Number(q.maxPoints||0),0));
-  assert(Number.isFinite(full)&&full>0&&Number.isFinite(rawMax)&&rawMax>0, '请先核对这份成绩的满分', 400);
-  const next=structuredClone(submission),grade=next.publishedGrade;
-  next.gradeHistory=[...(next.gradeHistory||[]),structuredClone(previous)];
-  const round=n=>Math.round(n*1e6)/1e6;
-  const rawBefore=previous.questions.reduce((n,q)=>n+(Number.isFinite(q.score)?q.score:0),0);
-  grade.questions[index]={...item,score:round(body.score),needsReview:false,updatedAt:at,updatedBy:actor};
-  // A whole-question override cannot retain contradictory imported subpoint marks.
-  delete grade.questions[index].pointResults;
-  const rawAfter=grade.questions.reduce((n,q)=>n+(Number.isFinite(q.score)?q.score:0),0);
-  const capped=submission.offlineEvidence?.scorePolicy==='cap-raw'||assignment.offlineEdition?.scorePolicy==='cap-raw';
-  const convert=raw=>capped?Math.min(raw,full):raw*full/rawMax;
-  grade.total=Number.isFinite(previous.total)
-    ? round(Math.max(0,Math.min(full,previous.total+convert(rawAfter)-convert(rawBefore))))
-    : grade.questions.every(q=>Number.isFinite(q.score))?round(Math.max(0,Math.min(full,convert(rawAfter)))):null;
-  Object.assign(grade,{absent:grade.total===null,revision:Number(previous.revision||1)+1,updatedAt:at,updatedBy:actor});
-  delete grade.scoreSources;delete grade.verifiedQuestionIds;
-  next.updatedAt=at;
-  return next;
+  assert(previous.questions?.some(q=>String(q.id)===body.questionId),'未找到这道题的成绩',400);
+  assert(typeof body.score==='number'&&Number.isFinite(body.score),'请填写本题满分范围内的分数',400);
+  return editOfflineQuestionScores(submission,assignment,{revision:body.revision,entries:[{questionId:body.questionId,score:body.score}]},actor,at);
 }
