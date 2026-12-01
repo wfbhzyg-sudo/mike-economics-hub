@@ -4,7 +4,7 @@ export function hasItemScores(submission) {
   return Boolean(submission?.publishedGrade?.questions?.some(q => Number.isFinite(q.score)));
 }
 
-export function offlineAnswers(s,h) {
+export function offlineAnswers(s,h,{editable=false}={}) {
   const refs=new Map((s.rubricSnapshot||[]).map(q=>[String(q.id),q]));
   const rows=s.publishedGrade.questions.map((g,i)=>{
     const q=refs.get(String(g.id))||{},choice=q.type==='choice'||g.type==='choice';
@@ -14,7 +14,8 @@ export function offlineAnswers(s,h) {
     const label=choice&&state.key==='correct'?'正确':choice&&state.key==='wrong'?'错误':state.label;
     const points=(g.pointResults||[]).map(p=>'('+h(p.id)+') '+h(p.earned)+' / '+h(p.maxPoints)).join('　');
     const detail=q.prompt||q.questionImages?.length||q.options?.some(o=>o.text)||points||s.responses?.[g.id]?.text||q.criteria;
-    const columns=`<span>第 ${i+1} 题</span><strong>${choice?h(selected||'未作答'):'简答题'}</strong><span>${choice?h(answer||'待核对'):'分项评分'}</span><span class="oa-result" data-result="${state.key}">${state.symbol} ${label}</span><span>${h(g.score??'—')}/${h(g.maxPoints??'—')}</span>`;
+    const mark=`${h(g.score??'—')}/${h(g.maxPoints??'—')}`;
+    const columns=`<span>第 ${i+1} 题</span><strong>${choice?h(selected||'未作答'):'简答题'}</strong><span>${choice?h(answer||'待核对'):'分项评分'}</span><span class="oa-result" data-result="${state.key}">${state.symbol} ${label}</span>${editable?`<button type="button" class="oa-edit-score" data-edit-offline-question="${h(g.id)}" aria-label="修改第 ${i+1} 题得分">${mark}<span aria-hidden="true"> ✎</span></button>`:`<span>${mark}</span>`}`;
     if(!detail)return '<div class="oa-line oa-static">'+columns+'</div>';
     return `<details class="oa-row"><summary class="oa-line">${columns}</summary><div class="oa-detail">${q.prompt?'<p>'+h(q.prompt)+'</p>':''}${(q.questionImages||[]).map((file,j)=>'<img loading="lazy" decoding="async" data-original-src="/api/homework/files/'+encodeURIComponent(file)+'" alt="第 '+(i+1)+' 题原题片段 '+(j+1)+'">').join('')}${(q.options||[]).filter(o=>o.text).map(o=>'<p>'+h(o.label)+'. '+h(o.text)+'</p>').join('')}${s.responses?.[g.id]?.text?'<p>'+h(s.responses[g.id].text)+'</p>':''}${points?'<p><strong>分项得分</strong>　'+points+'</p>':''}${!choice&&!s.responses?.[g.id]?.text?'<p>原表未提供学生作答原文。</p>':''}${!choice&&q.criteria?'<p>'+h(q.criteria)+'</p>':''}</div></details>`;
   });

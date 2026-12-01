@@ -22,6 +22,7 @@ import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
 import {createWorkspaceUI} from "./workspace-ui.js";
 import {offlineAnswers,hasItemScores,bindOfflineOriginals} from "./offline-answers.js";
+import {openScoreEntry} from './score-entry.js';
 import {assignmentRecords,assignmentState,questionTotals,usesTotalOnlyEditor} from "./learning-model.js";
 import {createLearningUI} from "./learning-ui.js";
 import {createSelfPracticeUI} from "./self-practice.js?v=accuracy-20261127";
@@ -964,7 +965,7 @@ async function reviewPage(id,source) {
     const valid=Number.isFinite(max)&&max>0;
     main.innerHTML=`<section class="paper result-paper">${head('',a?.title||'线下成绩',name,returnLink)}
       <div class="result-score"><strong>${g.total??'—'}<small> / ${valid?max:'—'}</small></strong></div>
-      ${detailed?offlineAnswers(s,h)+'<details class="offline-score-edit"><summary>修改总分</summary>':'<p>原表仅记录总分。</p>'}
+      ${detailed?offlineAnswers(s,h,{editable:true})+'<details class="offline-score-edit"><summary>修改总分</summary>':'<p>原表仅记录总分。</p>'}
       ${valid?`<form id="offline-grade-form" class="stack"><label class="field"><span>线下分数</span><input name="score" type="number" inputmode="decimal" min="0" max="${max}" step="0.1" value="${g.total??''}"></label><p class="hint">留空表示待录分，0 分作为有效成绩。</p><button type="submit" class="primary">保存成绩</button></form>`:'<p class="hint">请先为这份作业设置有效满分。</p>'}${detailed?'</details>':''}</section>`;
     if(detailed)bindOfflineOriginals(main.querySelector('.offline-answers'));
     const frqs=s.rubricSnapshot.map((q,index)=>({id:String(q.id),number:index+1,type:q.type})).filter(q=>q.type==='short');
@@ -984,6 +985,18 @@ async function reviewPage(id,source) {
       }catch(e){toast(e.message);}finally{editor.lock(false);publish.disabled=!editor.hasChanges();}};
       state.viewCleanup=()=>editor.destroy();void editor.show(picker.value);
     }
+    let scoreDialog;
+    main.querySelectorAll('[data-edit-offline-question]').forEach((button,index)=>button.onclick=e=>{
+      e.preventDefault();e.stopPropagation();
+      const question=g.questions.find(q=>String(q.id)===button.dataset.editOfflineQuestion);
+      const scrollRoot=main.closest('#teacher-content')||document.scrollingElement,top=scrollRoot.scrollTop;
+      scoreDialog=openScoreEntry(main,{title:name+' · 第 '+(index+1)+' 题',score:question.score,maxPoints:question.maxPoints,trigger:button,
+        onSave:({score})=>api('submissions/'+encodeURIComponent(s.id)+'/offline-question-score',{method:'PATCH',body:{questionId:String(question.id),score,revision:g.revision||1}}),
+        onSaved:async()=>{toast('本题成绩已保存');await render(false);if(!main.isConnected)return;scrollRoot.scrollTop=top;[...main.querySelectorAll('[data-edit-offline-question]')].find(b=>b.dataset.editOfflineQuestion===String(question.id))?.focus({preventScroll:true});},
+        onError:e=>toast(e.message)});
+    });
+    const previousCleanup=state.viewCleanup;
+    state.viewCleanup=()=>{scoreDialog?.close();previousCleanup?.();};
     const form=$('#offline-grade-form');
     if(form)formHandler(form,async ({score})=>{
       await api('submissions/'+encodeURIComponent(s.id)+'/offline-score',{method:'PATCH',body:{score,absent:score==='',revision:g.revision||1}});
