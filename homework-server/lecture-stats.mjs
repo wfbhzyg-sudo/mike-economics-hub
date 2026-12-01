@@ -7,7 +7,9 @@ export async function lectureStatistics({db,teacherId,classId,studentIds,refs},c
   const {rows}=await query.query(`WITH requested AS (
     SELECT * FROM jsonb_to_recordset($1::jsonb) AS r(document text,version text)
   ), allowed AS (
-    SELECT a.id,r.version,a.data FROM ${db.table} a JOIN requested r ON r.document=a.id AND r.version=coalesce(a.data->>'version','1')
+    SELECT a.id,r.version,a.data,
+      (SELECT jsonb_object_agg(q->>'id',q) FROM jsonb_array_elements(coalesce(a.data->'rubric','[]')) q) AS questions
+    FROM ${db.table} a JOIN requested r ON r.document=a.id AND r.version=coalesce(a.data->>'version','1')
     WHERE a.kind='assignment' AND a.data->>'teacherId'=$2 AND nullif(a.data->>'deletedAt','') IS NULL
       AND a.data->'classIds' ?| $3::text[]
   ), latest AS (
@@ -20,16 +22,15 @@ export async function lectureStatistics({db,teacherId,classId,studentIds,refs},c
       AND (a.data#>ARRAY['individualRecipients',$5] IS NULL OR a.data#>ARRAY['individualRecipients',$5] ? (s.data->>'studentId'))
     ORDER BY a.id,s.data->>'studentId',coalesce(s.data->>'submittedAt',s.data->>'createdAt','') DESC,s.id DESC
   ), marked AS (
-    SELECT l.document,l.version,q->>'id' AS question,coalesce(q->>'type','short') AS type,
+    SELECT l.document,l.version,g->>'id' AS question,coalesce(a.questions->(g->>'id')->>'type','short') AS type,
       (g->>'score')::numeric AS score,(g->>'maxPoints')::numeric AS max,
-      CASE WHEN jsonb_typeof(l.data->'choices')='object' THEN coalesce(nullif(l.data->'choices'->>(q->>'id'),''),'未作答')
+      CASE WHEN jsonb_typeof(l.data->'choices')='object' THEN coalesce(nullif(l.data->'choices'->>(g->>'id'),''),'未作答')
         WHEN jsonb_typeof(g->'selectedOptions')='array' AND jsonb_array_length(g->'selectedOptions')>0 THEN
           (SELECT string_agg(value,'、') FROM jsonb_array_elements_text(g->'selectedOptions'))
         ELSE '未记录选项' END AS choice
     FROM latest l JOIN allowed a ON a.id=l.document AND a.version=l.version
     CROSS JOIN LATERAL jsonb_array_elements(coalesce(l.data#>'{publishedGrade,questions}','[]')) g
-    JOIN LATERAL jsonb_array_elements(coalesce(a.data->'rubric','[]')) q ON q->>'id'=g->>'id'
-    WHERE coalesce(l.data->>'version','1')=l.version AND l.data#>>'{publishedGrade,absent}' IS DISTINCT FROM 'true'
+    WHERE a.questions ? (g->>'id') AND coalesce(l.data->>'version','1')=l.version AND l.data#>>'{publishedGrade,absent}' IS DISTINCT FROM 'true'
       AND jsonb_typeof(g->'score')='number' AND jsonb_typeof(g->'maxPoints')='number' AND (g->>'maxPoints')::numeric>0
   ), totals AS (
     SELECT document,version,question,type,count(*)::int AS graded,count(*) FILTER (WHERE score>=max)::int AS correct,
