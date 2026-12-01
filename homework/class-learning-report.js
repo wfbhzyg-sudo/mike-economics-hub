@@ -1,4 +1,4 @@
-import {unitCourse} from './subject-catalog.js';
+import {subjectIds,unitCourse} from './subject-catalog.js';
 import {courseLabel} from './course-scope.js';
 import {workDate} from './grade-journey-model.js';
 
@@ -55,7 +55,7 @@ export function topicMatrix(people,batches){
       cell.earned+=earned;cell.max+=max;cell.n+=n;t.earned+=earned;t.max+=max;t.n+=n;
     }
   }
-  const columns=[...topics.values()].filter(t=>t.max>0).sort((a,b)=>a.earned/a.max-b.earned/b.max||b.students-a.students||a.key.localeCompare(b.key,'en',{numeric:true}));
+  const columns=[...topics.values()].filter(t=>t.max>0).sort((a,b)=>subjectIds.indexOf(unitCourse(a.unit))-subjectIds.indexOf(unitCourse(b.unit))||a.topic.localeCompare(b.topic,'en',{numeric:true}));
   return {people:[...students.values()],columns};
 }
 const heatLevel=cell=>!cell?'na':Math.min(4,Math.floor(5*cell.earned/cell.max));
@@ -67,11 +67,12 @@ function heatmap(matrix){
     const text=label+' · Topic '+name(t)+(t.name&&t.name!==t.topic?' '+t.name:'')+' · '+(v?pct(v.earned/v.max*100)+'（'+rounded(v.earned)+' / '+rounded(v.max)+' 分，'+v.n+' 题次）':'无逐题成绩')+(v===t?' · '+t.students+' 人':'');
     return '<td data-level="'+heatLevel(v)+'" tabindex="-1" title="'+escape(text)+'"></td>';
   };
-  const heading='<tr><th scope="col">学生 / Topic</th>'+columns.map(t=>'<th scope="col" title="'+escape(t.name)+'">'+escape(name(t))+'</th>').join('')+'</tr>';
+  const weakest=columns.reduce((low,t)=>t.earned/t.max<low.earned/low.max||(t.earned/t.max===low.earned/low.max&&t.students>low.students)?t:low);
+  const heading='<tr><th scope="col">学生 / Topic</th>'+columns.map(t=>'<th scope="col"'+(t===weakest?' class="cr-weak"':'')+' title="'+escape(t.name)+'">'+escape(name(t))+'</th>').join('')+'</tr>';
   const total='<tr class="cr-class-row"><th scope="row">全班</th>'+columns.map(t=>point('全班',t,t)).join('')+'</tr>';
   const rows=people.map(p=>'<tr><th scope="row" title="'+escape(p.name)+'">'+escape(p.name)+'</th>'+columns.map(t=>point(p.name,t,p.cells.get(t.key))).join('')+'</tr>').join('');
-  const weakest=columns[0];
-  return '<section class="cr-heat"><div class="cr-heading"><h2>学生 × Topic</h2><small>按全班首次得分率从低到高</small></div><div class="cr-heat-key">'+['低于20%','20–<40%','40–<60%','60–<80%','≥80%','无记录'].map((v,i)=>'<span><i data-level="'+(i<5?i:'na')+'"></i>'+escape(v)+'</span>').join('')+'</div><p class="cr-readout" aria-live="polite">当前最低　Topic '+escape(name(weakest))+(weakest.name&&weakest.name!==weakest.topic?' '+escape(weakest.name):'')+' · '+pct(weakest.earned/weakest.max*100)+' · '+weakest.students+' 人有记录</p><div class="cr-matrix" tabindex="0" aria-label="章节表现热力图，可横向或纵向滚动"><table><thead>'+heading+total+'</thead><tbody>'+rows+'</tbody></table></div></section>';
+
+  return '<section class="cr-heat"><div class="cr-heading"><h2>学生 × Topic</h2><small>按 Topic 编号</small></div><div class="cr-heat-key">'+['低于20%','20–<40%','40–<60%','60–<80%','≥80%','无记录'].map((v,i)=>'<span><i data-level="'+(i<5?i:'na')+'"></i>'+escape(v)+'</span>').join('')+'</div><p class="cr-readout" aria-live="polite">当前最低　Topic '+escape(name(weakest))+(weakest.name&&weakest.name!==weakest.topic?' '+escape(weakest.name):'')+' · '+pct(weakest.earned/weakest.max*100)+' · '+weakest.students+' 人有记录</p><div class="cr-matrix" tabindex="0" aria-label="章节表现热力图，用方向键查看成绩"><table><thead>'+heading+total+'</thead><tbody>'+rows+'</tbody></table></div></section>';
 }
 
 export function bindTopicMatrix(host){
@@ -95,7 +96,7 @@ export function bindTopicMatrix(host){
 }
 
 export const reportStyles=`
-.clr{box-sizing:border-box;background:#fff;color:#203647;font:14px/1.5 system-ui,sans-serif;padding:clamp(14px,2vw,30px);max-width:1100px;margin:auto;border:1px solid #cdd7d8;border-top:4px solid #204556}.clr *{box-sizing:border-box}
+.clr{box-sizing:border-box;background:#fff;color:#203647;font:14px/1.5 system-ui,sans-serif;padding:clamp(14px,2vw,30px);min-width:0;margin:0}.clr *{box-sizing:border-box}
 .clr header,.clr .cr-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 14px}.clr header{border-bottom:1px solid #bfcdd0;padding-bottom:10px}.clr h1,.clr h2,.clr p,.clr figure{margin:0}.clr h1{font:600 clamp(22px,2.2vw,32px)/1.3 Georgia,"Songti SC",serif}.clr header p,.clr small{color:#50616a}.clr small{font-size:12px}.clr h2{font-size:16px;line-height:1.4}
 .clr .cr-kpis{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #bfcdd0;padding:14px 0;gap:12px}.clr .cr-kpis strong{display:block;font:600 26px/1.3 Georgia,serif;color:#244f58}.clr .cr-kpis span{font-size:13px}
 .clr .cr-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:22px}.clr .cr-section{border-bottom:1px solid #d9e0e0;padding:16px 0;min-width:0}.clr .cr-empty{padding:12px 0;color:#5b6870}
@@ -106,7 +107,9 @@ export const reportStyles=`
 @media(max-width:650px){.clr .cr-grid{grid-template-columns:1fr;gap:0}.clr .cr-follow{grid-template-columns:1fr}.clr .cr-follow p{display:flex;justify-content:space-between;gap:6px}.clr .cr-kpis{gap:6px}.clr .cr-kpis strong{font-size:22px}}
 .clr .cr-heat{padding:14px 0;border-bottom:1px solid #ced9d7}.clr .cr-heat-key{display:flex;gap:4px 10px;flex-wrap:wrap;font-size:11px;color:#4b5c62;margin:6px 0}.cr-heat-key span{display:inline-flex;align-items:center;gap:3px}.cr-heat-key i{height:10px;width:10px;border-radius:2px}
 .clr [data-level="0"]{background:#b94e44}.clr [data-level="1"]{background:#e79c75}.clr [data-level="2"]{background:#efce80}.clr [data-level="3"]{background:#a7c5ad}.clr [data-level="4"]{background:#45826d}.clr [data-level="na"]{background:#e6e9ea}
-.clr .cr-matrix{max-height:48dvh;overflow:auto;overscroll-behavior:contain}.clr .cr-matrix table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;margin:0}.cr-matrix th,.cr-matrix td{padding:0;border:0;text-align:center;min-width:25px;height:18px;font:500 11px/16px system-ui,sans-serif}.cr-matrix td{cursor:pointer;border-radius:2px}.cr-matrix th{color:#354c58;background:white;white-space:nowrap}.cr-matrix thead{position:sticky;top:0;z-index:2;background:white}.cr-matrix tr>th:first-child{position:sticky;left:0;z-index:1;text-align:left;max-width:9em;overflow:hidden;text-overflow:ellipsis;padding-right:6px}.cr-matrix .cr-class-row th,.cr-matrix .cr-class-row td{border-bottom:2px solid #294a50}.cr-matrix td:is(:focus-visible,[data-active]){outline:2px solid #182b35;outline-offset:-2px}.clr .cr-readout{font-size:12px;color:#3b555c;padding:2px 0 6px;min-height:24px}
+.clr .cr-matrix{overflow-x:auto;overscroll-behavior-x:contain}.clr .cr-matrix table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;margin:0}.cr-matrix th,.cr-matrix td{padding:0;border:0;text-align:center;min-width:22px;height:16px;font:500 11px/14px system-ui,sans-serif}.cr-matrix td{cursor:pointer;border-radius:2px}.cr-matrix th.cr-weak{color:#81392f;box-shadow:inset 0 -2px #b94e44}.cr-matrix th{color:#354c58;background:white;white-space:nowrap}.cr-matrix thead{position:sticky;top:0;z-index:2;background:white}.cr-matrix tr>th:first-child{position:sticky;left:0;z-index:1;text-align:left;max-width:9em;overflow:hidden;text-overflow:ellipsis;padding-right:6px}.cr-matrix .cr-class-row th,.cr-matrix .cr-class-row td{border-bottom:2px solid #294a50}.cr-matrix td:is(:focus-visible,[data-active]){outline:2px solid #182b35;outline-offset:-2px}.clr .cr-readout{font-size:12px;color:#3b555c;padding:2px 0 6px;min-height:24px}
+@media(min-width:768px){.clr .cr-matrix{overflow:visible}}
+@media(max-width:767px){.clr .cr-readout{position:sticky;top:0;z-index:3;background:white}}
 @media print{.clr .cr-matrix{max-height:none;overflow:visible}.clr{max-width:none;border:0;border-top:3px solid #204556;padding:0}.clr .cr-section,.clr .cr-kpis{break-inside:avoid}.clr{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 `;
 
@@ -129,5 +132,5 @@ export function renderClassReport(r,{interactive=false}={}){
 }
 
 export function classReportDocument(report){
-  return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(report.scope.name)+' · 班级学习报告</title><style>body{background:#f2f3ef;margin:0;padding:clamp(8px,3vw,32px)}@media print{body{padding:0;background:white}}'+reportStyles+'</style><main>'+renderClassReport(report)+'</main><script>('+bindTopicMatrix.toString()+')(document.querySelector("main"));</script></html>';
+  return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(report.scope.name)+' · 班级学习报告</title><style>body{background:white;margin:0}main{height:100dvh;overflow:auto}@media print{main{height:auto;overflow:visible}}@media print{body{padding:0;background:white}}'+reportStyles+'</style><main>'+renderClassReport(report)+'</main><script>('+bindTopicMatrix.toString()+')(document.querySelector("main"));</script></html>';
 }

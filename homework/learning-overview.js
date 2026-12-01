@@ -128,11 +128,15 @@ export function mountLearningOverview(ctx, initialData) {
 
   main.innerHTML = `<section class="lo-page" id="lo-page" data-tab="${tab}" data-mview="${mobileView}">
   <div class="lo-toolbar" role="group" aria-label="学情范围与筛选">
+    <h1 class="lo-title">成绩与学情</h1>
     <label class="lo-field" id="lo-class-field"><span>班级</span><select id="lo-class"></select></label>
     <span class="lo-class-course" id="lo-class-course" hidden></span>
+    <label class="lo-field lo-extra-field"><span>行政班</span><select id="lo-homeroom"></select></label>
     <label class="lo-field" id="lo-unit-field"><span>单元</span><select id="lo-unit"></select></label>
     <label class="lo-field"><span>范围</span><select id="lo-period"></select></label>
     <label class="lo-field" id="lo-assignment-field"><span>作业</span><select id="lo-assignment"></select></label>
+    <label class="lo-field lo-extra-field"><span>成绩状态</span><select id="lo-status"></select></label>
+    <label class="lo-field lo-extra-field"><span>学生排序及方向</span><select id="lo-sort"></select></label>
     <label class="lo-search"><span class="lo-sr">查找学生</span><input id="lo-query" type="search" placeholder="查找学生姓名或账号" autocomplete="off" spellcheck="false"></label>
     <button type="button" class="lo-btn lo-filter" id="lo-filter" aria-haspopup="dialog" aria-expanded="false"><span data-filter-label>筛选</span><i class="lo-filter-count" hidden></i></button>
 
@@ -185,7 +189,7 @@ export function mountLearningOverview(ctx, initialData) {
       </div>
     </div>
     <div class="lo-panel" id="lo-panel-reports" role="tabpanel" aria-labelledby="lo-tab-reports" ${tab === 'reports' ? '' : 'hidden'}>
-      <header class="lo-panel-bar"><strong>班级学情诊断</strong><div><button type="button" class="lo-btn lo-primary" data-full-report>查看班级学习报告</button><button type="button" class="lo-btn" data-action="class-report">班级摘要</button>${ai ? '<button type="button" class="lo-btn" data-action="report-history">报告历史</button><button type="button" class="lo-btn" data-action="ai-report">分析学情</button>' : ''}</div></header>
+      <header class="lo-panel-bar"><div><button type="button" class="lo-btn lo-primary" data-full-report>全屏查看报告</button><button type="button" class="lo-btn" data-action="class-report">班级摘要</button>${ai ? '<button type="button" class="lo-btn" data-action="report-history">报告历史</button><button type="button" class="lo-btn" data-action="ai-report">分析学情</button>' : ''}</div></header>
       <div class="lo-report-overview" id="lo-report-overview"></div>
     </div>
     <aside class="lo-detail" id="lo-detail" aria-label="成绩详情"></aside>
@@ -279,9 +283,12 @@ export function mountLearningOverview(ctx, initialData) {
     const classCourse=singleClassCourse(classes.find(item=>item.id===filter.classId));
     const courseTag=$('#lo-class-course');courseTag.hidden=!classCourse;courseTag.dataset.course=classCourse;
     courseTag.textContent=classCourse?courseLabel(classCourse):'';
-    $('#lo-unit-field').hidden = units.length < 2;
+    $('#lo-unit-field').hidden = units.length === 0;
     fill($('#lo-unit'), [['', '全部单元'], ...units.map(unit => [unit, unitLabel(unit)])], filter.unit);
     fill($('#lo-period'), PERIODS, filter.period);
+    fill($('#lo-homeroom'), homeroomOptions(),filter.homeroom);
+    fill($('#lo-status'), STATUS_FILTERS,filter.status);
+    fill($('#lo-sort'),SORTS.flatMap(([key,label])=>[['asc','↑'],['desc','↓']].map(([direction,arrow])=>[key+'/'+direction,label+' '+arrow])),filter.sort+'/'+filter.direction);
     fill($('#lo-assignment'), assignmentOptions(unitScope), filter.assignmentId);
     if ($('#lo-query').value !== filter.query) $('#lo-query').value = filter.query;
 
@@ -1160,9 +1167,13 @@ function renderDetail() {
     fill($('#lo-filter-assignment'), assignmentOptions(available), available.some(a => a.id === selected) ? selected : '');
   }
 
-  function writeFilterDraft(draft) {
+  function homeroomOptions() {
     const homerooms=[...new Set(data.students.map(s=>s.homeroom).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN',{numeric:true}));
-    fill($('#lo-filter-homeroom'),[['','全部行政班'],...homerooms.map(label=>[label,label])],draft.homeroom||'');
+    return [['','全部行政班'],...homerooms.map(label=>[label,label])];
+  }
+
+  function writeFilterDraft(draft) {
+    fill($('#lo-filter-homeroom'),homeroomOptions(),draft.homeroom||'');
     fill($('#lo-filter-period'),PERIODS,draft.period||'4w');
     const units = unitsOf(scopedAssignments(data, {classId: filter.classId, period: 'all'}));
     fill($('#lo-filter-unit'), [['', '全部单元'], ...units.map(unit => [unit, unitLabel(unit)])], draft.unit);
@@ -1192,6 +1203,9 @@ function renderDetail() {
       $('#lo-diag-order').focus({preventScroll:true});return;
     }
     if (id === 'lo-class') { filter.classId = event.target.value; filter.unit = ''; filter.assignmentId = ''; profileId = ''; selected = null; draw(); }
+    else if (id === 'lo-homeroom') { filter.homeroom = event.target.value; draw(); }
+    else if (id === 'lo-status') { filter.status = event.target.value; draw(); }
+    else if (id === 'lo-sort') { [filter.sort,filter.direction] = event.target.value.split('/'); draw(); }
     else if (id === 'lo-unit') { filter.unit = event.target.value; filter.assignmentId = ''; draw(); }
     else if (id === 'lo-period') { filter.period = event.target.value; draw(); }
     else if (id === 'lo-assignment') { filter.assignmentId = event.target.value; draw(); }

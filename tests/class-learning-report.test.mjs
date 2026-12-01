@@ -14,10 +14,19 @@ test('the first graded attempt supplies topic evidence while current work suppli
   const topics=['micro','macro'].map(subject=>({key:subject+'-unit-1/1.2',topic:'1.2',unit:subject+'-unit-1',name:'Topic'}));
   const [a,b]=topics.map(t=>t.key);
   r.matrix=topicMatrix(people,[{topics,cells:[['s',a,0,1,1],['s',b,1,2,1]]},{topics:[],cells:[['s',a,3,4,1]]}]);
-  assert.deepEqual(r.matrix.columns.map(t=>t.key),[b,a]);
+  assert.deepEqual(r.matrix.columns.map(t=>t.key),[a,b]);
   assert.deepEqual(r.matrix.people[0].cells.get(a),{earned:3,max:5,n:2});
   assert.equal(r.matrix.people[1].cells.size,0);
   assert.match(renderClassReport(r),/无逐题成绩/);
+});
+
+test('topic numbering is numeric and the lowest-scoring topic stays independently identified',()=>{
+  const people=[{id:'s',name:'Student'}];
+  const topics=['2.1','1.10','1.2'].map(topic=>({topic,key:topic,name:topic,unit:'micro-unit-'+topic.split('.')[0]}));
+  const matrix=topicMatrix(people,[{topics,cells:[['s','1.10',0,1,1],['s','2.1',1,1,1],['s','1.2',1,1,1]]}]);
+  assert.deepEqual(matrix.columns.map(t=>t.topic),['1.2','1.10','2.1']);
+  const r=classLearningReport({rows:[],assignments:[],diagnoses:[]},{name:'Class'});
+  assert.match(renderClassReport({...r,matrix}),/当前最低\s+Topic 1\.10/);
 });
 
 const url=process.env.TEST_DATABASE_URL;
