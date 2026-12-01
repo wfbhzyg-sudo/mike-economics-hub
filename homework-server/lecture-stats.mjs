@@ -12,8 +12,9 @@ export async function lectureStatistics({db,teacherId,classId,studentIds,refs},c
     FROM ${db.table} a JOIN requested r ON r.document=a.id AND r.version=coalesce(a.data->>'version','1')
     WHERE a.kind='assignment' AND a.data->>'teacherId'=$2 AND nullif(a.data->>'deletedAt','') IS NULL
       AND a.data->'classIds' ?| $3::text[]
-  ), latest AS (
-    SELECT DISTINCT ON (a.id,s.data->>'studentId') a.id AS document,a.version,s.data
+  ), latest AS MATERIALIZED (
+    SELECT DISTINCT ON (a.id,s.data->>'studentId') a.id AS document,a.version,
+      coalesce(s.data->>'version','1') AS submission_version,s.data->'choices' AS choices,s.data->'publishedGrade' AS grade
     FROM allowed a JOIN ${db.table} s ON s.kind='submission' AND s.data->>'assignmentId'=a.id
     WHERE s.data->>'status' IS DISTINCT FROM 'draft' AND jsonb_typeof(s.data->'publishedGrade')='object'
       AND (s.data->>'studentId'=ANY($4::text[]) OR EXISTS (
@@ -24,13 +25,13 @@ export async function lectureStatistics({db,teacherId,classId,studentIds,refs},c
   ), marked AS (
     SELECT l.document,l.version,g->>'id' AS question,coalesce(a.questions->(g->>'id')->>'type','short') AS type,
       (g->>'score')::numeric AS score,(g->>'maxPoints')::numeric AS max,
-      CASE WHEN jsonb_typeof(l.data->'choices')='object' THEN coalesce(nullif(l.data->'choices'->>(g->>'id'),''),'未作答')
+      CASE WHEN jsonb_typeof(l.choices)='object' THEN coalesce(nullif(l.choices->>(g->>'id'),''),'未作答')
         WHEN jsonb_typeof(g->'selectedOptions')='array' AND jsonb_array_length(g->'selectedOptions')>0 THEN
           (SELECT string_agg(value,'、') FROM jsonb_array_elements_text(g->'selectedOptions'))
         ELSE '未记录选项' END AS choice
     FROM latest l JOIN allowed a ON a.id=l.document AND a.version=l.version
-    CROSS JOIN LATERAL jsonb_array_elements(coalesce(l.data#>'{publishedGrade,questions}','[]')) g
-    WHERE a.questions ? (g->>'id') AND coalesce(l.data->>'version','1')=l.version AND l.data#>>'{publishedGrade,absent}' IS DISTINCT FROM 'true'
+    CROSS JOIN LATERAL jsonb_array_elements(coalesce(l.grade->'questions','[]')) g
+    WHERE a.questions ? (g->>'id') AND l.submission_version=l.version AND l.grade->>'absent' IS DISTINCT FROM 'true'
       AND jsonb_typeof(g->'score')='number' AND jsonb_typeof(g->'maxPoints')='number' AND (g->>'maxPoints')::numeric>0
   ), totals AS (
     SELECT document,version,question,type,count(*)::int AS graded,count(*) FILTER (WHERE score>=max)::int AS correct,
