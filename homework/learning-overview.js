@@ -1,4 +1,3 @@
-import {fitPanels} from './fit-panels.js';
 import {originalQuestion as renderOriginalPaper,mountOriginalReaders} from './lecture-paper.js';
 import {openCorrectionEvidence} from './correction-evidence.js';
 import {correctionsBySubmission,questionCorrection,correctionProgress,correctionLog} from './correction-progress.js';
@@ -231,7 +230,6 @@ export function mountLearningOverview(ctx, initialData) {
   statsToggle.onclick=()=>statsToggle.setAttribute('aria-expanded',String(statsToggle.getAttribute('aria-expanded')!=='true'));
   const matrixHost = $('#lo-matrix');
   const scrollHost = $('#lo-matrix-scroll');
-  const sizing = fitPanels(root, '.lo-matrix-scroll, .lo-detail, .lo-diag-layout, .lo-profile-layout, .lo-list, .lo-report-overview');
   const listHost = $('#lo-list');
   const emptyHost = $('#lo-empty');
   const detailHost = $('#lo-detail');
@@ -885,7 +883,6 @@ async function revokeHistoryReport(reportId) {
 }
 
 function renderDetail() {
-    sizing.schedule();
     disposeOriginals();
     if (tab === 'diagnosis') {
       const markup = diagDetailMarkup();
@@ -1558,7 +1555,7 @@ function renderDetail() {
   return {
     destroy() {
       if (destroyed) return;
-      sizing.destroy();destroyed = true;lectureDialog?.close();releaseMenu();hideTip();disposeOriginals();
+      destroyed = true;lectureDialog?.close();releaseMenu();hideTip();disposeOriginals();
       wide.removeEventListener('change', onMedia);
       clearTimeout(filter.timer);
       if (scrollFrame) cancelAnimationFrame(scrollFrame);
