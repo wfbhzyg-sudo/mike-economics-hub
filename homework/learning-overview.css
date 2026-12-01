@@ -1566,3 +1566,12 @@ body[data-section="analytics"] #workspace {
 .lo-lecture li>span{height:.5em;border-radius:1em;background:#e2eaed}.lo-lecture li i{display:block;height:100%;background:#467889;border-radius:inherit}
 .lo-lecture img{max-width:100%;height:auto}
 body:has(.lo-lecture[open]) #mike-companion{visibility:hidden!important}
+
+.lo-page .lo-matrix-scroll,.lo-page[data-mview=grid] .lo-matrix-scroll,.lo-page .lo-detail,.lo-page .lo-report-overview,.lo-page .lo-list{max-height:var(--visible-room,55dvh);min-height:0;overflow:auto;box-sizing:border-box}
+.lo-page .lo-diag-layout,.lo-page .lo-profile-layout{height:var(--visible-room,55dvh);max-height:var(--visible-room,55dvh);min-height:0}
+.lo-page .lo-diag,.lo-page .lo-profile,.lo-page .lo-profile-list,.lo-page .lo-diag-list{min-height:0;max-height:100%;overflow:auto}
+@media(max-width:1023px){.lo-diag-layout[data-open=true] .lo-diag,.lo-diag-layout[data-open=false] .lo-diag-list,.lo-profile-layout[data-open=true] .lo-profile{height:100%}}
+.lo-page .lo-diag-section:has(.lo-qtable){max-width:30rem}
+.lo-detail:has(.lo-question-inspector){align-self:start;min-height:0}
+.lo-question-inspector{display:grid;gap:8px;padding:12px}.lo-question-inspector :is(p,h3){margin:0}.lo-question-inspector .lo-detail-head h2{font-size:16px}.lo-question-inspector .lo-detail-head p,.lo-question-inspector small,.lo-question-inspector summary{font-size:12px}.lo-question-inspector h3,.lo-question-summary{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.lo-question-inspector h3{font-size:14px}.lo-question-inspector h3 small{font-weight:400;color:var(--lo-muted)}.lo-question-summary{background:#f2f5f4;border-radius:6px;padding:6px 8px;font-size:12px}.lo-question-summary strong{font-size:16px}.lo-question-inspector .lo-distribution{margin:0}.lo-question-inspector .lo-dist-track{height:7px}.lo-question-inspector footer{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--lo-line-soft);padding-top:8px}.lo-question-inspector .lo-btn{min-height:32px}.lo-question-inspector summary{cursor:pointer}
+@media(min-width:1280px){.lo-page[data-tab=diagnosis] .lo-body{grid-template-columns:minmax(540px,1.45fr) minmax(300px,1fr)}}

@@ -1303,7 +1303,7 @@ export async function createHomework({externalAuth} = {}) {
               const groups=new Map();for(const entry of recovered){if(!groups.has(entry.studentId))groups.set(entry.studentId,[]);groups.get(entry.studentId).push(entry);}
               for(const row of roster.rows){try{const record=assignmentRecords(groups.get(row.id)||[],[a])[0],current=record?.effective||record?.latest;
                 assert(!row.offlineMakeup&&(!current||current.status==='published'),'请在批阅页处理这份记录',409);
-                const sheet=offlineScoreSheet(current||{},a);row.sheet={submissionId:current?.id||null,revision:sheet.revision,questionVersion:sheet.questionVersion,questions:sheet.questions.map(q=>({id:q.id,maxPoints:q.maxPoints,score:q.score}))};
+                const sheet=offlineScoreSheet(current||{},a);row.sheet={submissionId:current?.id||null,revision:sheet.revision,questionVersion:sheet.questionVersion,questions:sheet.questions.map(q=>({id:q.id,maxPoints:q.maxPoints,score:q.score,...(q.type==='choice' && current?.choices && !current.manualScoreEntry && !current.choices[q.id] ? {unanswered:true} : {})}))};
               }catch(e){row.scoreError=e.message;}}
             }
             return(json(res,{...roster,classes:assigned}),true);
