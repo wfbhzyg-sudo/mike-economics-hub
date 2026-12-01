@@ -68,6 +68,7 @@ export function validateForm(form) {
     item.dataset.errorFor = field.id; link.type = 'button'; link.textContent = message;
     link.onclick = () => reveal(field); item.append(link); list.append(item);
   }
-  form.prepend(summary); reveal(summary);
+  (form.querySelector(':scope > .work-editor-fields') || form).prepend(summary);
+  reveal(summary);
   return false;
 }
