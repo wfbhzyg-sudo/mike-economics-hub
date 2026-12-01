@@ -9,7 +9,11 @@ export function fitPanels(root, selector, minimumHeight = 96) {
     if (nav?.offsetHeight) bottom = Math.min(bottom, nav.getBoundingClientRect().top);
     for (const pane of root.querySelectorAll(selector)) {
       if (!pane.getClientRects().length) continue;
-      const height = Math.max(minimumHeight, Math.floor(bottom - pane.getBoundingClientRect().top - 12)) + 'px';
+      // Measure the normal layout position even when the document or the
+      // teacher workspace is already scrolled (e.g. on resize or returning).
+      let top = pane.getBoundingClientRect().top;
+      for (let parent = pane.parentElement; parent; parent = parent.parentElement) top += parent.scrollTop;
+      const height = Math.max(minimumHeight, Math.floor(bottom - top - 12)) + 'px';
       if (pane.style.getPropertyValue('--visible-room') !== height) pane.style.setProperty('--visible-room', height);
     }
   }
@@ -17,14 +21,11 @@ export function fitPanels(root, selector, minimumHeight = 96) {
   const observer = new ResizeObserver(schedule);
   for (let parent = root; parent && parent !== document.documentElement; parent = parent.parentElement) observer.observe(parent);
   if (nav) observer.observe(nav);
-  const scroll = event => { if (event.target === document || event.target.contains?.(root)) schedule(); };
-  window.addEventListener('scroll', scroll, true);
   window.addEventListener('resize', schedule);
   viewport?.addEventListener('resize', schedule);
   measure();
   return {schedule, destroy() {
     observer.disconnect(); cancelAnimationFrame(frame);
-    window.removeEventListener('scroll', scroll, true);
     window.removeEventListener('resize', schedule);
     viewport?.removeEventListener('resize', schedule);
   }};

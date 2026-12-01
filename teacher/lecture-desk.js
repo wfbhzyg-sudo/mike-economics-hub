@@ -38,8 +38,8 @@ export async function showLectures({main,state,hw,toast,mode,origin}){
    finally{busy=false;root.removeAttribute('aria-busy');}
  }
  function choose(){if(!row())selected=list().cursor||list().items[0]?.key||'';}
- function revealSelection(){
-   const directory=root.querySelector('[data-list]'),item=directory.querySelector('[aria-current=true]');
+ function revealSelection(directory=root.querySelector('[data-list]')){
+   const item=directory.querySelector('[aria-current=true]');
    if(!item || !directory.clientHeight)return;
    const bounds=directory.getBoundingClientRect(),active=item.getBoundingClientRect();
    if(active.top<bounds.top)directory.scrollTop+=active.top-bounds.top;
@@ -134,18 +134,43 @@ export async function showLectures({main,state,hw,toast,mode,origin}){
    try{doc=await hw(base);stats=doc.stats||{};if(closed)return;}catch(e){onError(e);return;}
    const el=document.createElement('dialog'),projectionReaders=new Map();present=el;el.className='lo-lecture ld-project';el.setAttribute('aria-label','课堂讲评');document.body.append(el);
    let seq=0;
-   el.innerHTML='<header><div><h2></h2></div><button data-end>结束讲评</button></header><main></main><footer><button data-prev>上一题</button><button data-directory></button><button data-next>下一题</button></footer><div class="ld-directory" hidden></div>';
+   el.innerHTML='<header><div><h2></h2></div><button data-end>结束讲评</button></header><main></main><nav class="ld-directory" id="ld-project-directory" aria-label="题目目录" hidden></nav><footer><button data-prev>上一题</button><button data-directory aria-controls="ld-project-directory" aria-expanded="false"></button><button data-next>下一题</button></footer>';
    const viewport=el.querySelector('main'),directory=el.querySelector('.ld-directory'),prev=el.querySelector('[data-prev]'),next=el.querySelector('[data-next]'),jump=el.querySelector('[data-directory]');
    async function show(){
      const n=++seq,l=list(),i=l.items.findIndex(q=>q.key===key);if(i<0){el.close();return;}
      const q=l.items[i];el.querySelector('h2').textContent=q.title;viewport.textContent='正在读取原题…';viewport.scrollTop=0;closeReaders(projectionReaders);
-     prev.disabled=i===0;next.disabled=i===l.items.length-1;prev.hidden=next.hidden=l.items.length===1;jump.textContent='题目目录　'+(i+1)+' / '+l.items.length;
+     prev.disabled=i===0;next.disabled=i===l.items.length-1;prev.hidden=next.hidden=l.items.length===1;labelDirectory();
      try{const result=await sourceFor(key);if(n!==seq||!el.open)return;viewport.innerHTML='<div class="ld-projection-layout">'+originalQuestion(h,result.a,result.q,false)+statistics(stats[key],result.q)+'</div>';mountOriginalReaders(viewport,projectionReaders,hw,()=>!el.open||seq!==n);}
      catch(e){if(n===seq&&el.open)viewport.textContent=e.message;}
    }
-   async function move(to){const target=list().items[to];if(!target||busy)return;if(await change({action:'present',key:target.key})){key=target.key;directory.hidden=true;jump.setAttribute('aria-expanded','false');await show();if(document.activeElement?.disabled)jump.focus();}}
+   function labelDirectory(){
+     const items=list().items,index=items.findIndex(q=>q.key===key);
+     jump.textContent=(directory.hidden?'题目目录':'返回题面')+'　'+(index+1)+' / '+items.length;
+     jump.setAttribute('aria-expanded',String(!directory.hidden));
+   }
+   function closeDirectory(){
+     directory.hidden=true;viewport.inert=false;labelDirectory();jump.focus({preventScroll:true});
+   }
+   async function move(to){
+     const target=list().items[to];if(!target||busy)return;
+     if(target.key===key){closeDirectory();return;}
+     if(await change({action:'present',key:target.key})){
+       key=target.key;if(!directory.hidden)closeDirectory();
+       await show();if(document.activeElement?.disabled)jump.focus({preventScroll:true});
+     }
+   }
    prev.onclick=()=>move(list().items.findIndex(q=>q.key===key)-1);next.onclick=()=>move(list().items.findIndex(q=>q.key===key)+1);
-   jump.setAttribute('aria-expanded','false');jump.onclick=()=>{directory.hidden=!directory.hidden;jump.setAttribute('aria-expanded',String(!directory.hidden));if(directory.hidden)return;directory.replaceChildren(...list().items.map((q,i)=>{const btn=document.createElement('button');btn.textContent=(i+1)+'　'+q.title;btn.setAttribute('aria-current',String(q.key===key));btn.onclick=()=>{void move(i);jump.focus();};return btn;}));};
+   jump.onclick=()=>{
+     if(!directory.hidden){closeDirectory();return;}
+     directory.replaceChildren(...list().items.map((q,i)=>{
+       const btn=document.createElement('button');btn.textContent=(i+1)+'　'+q.title;
+       btn.setAttribute('aria-current',String(q.key===key));btn.onclick=()=>void move(i);return btn;
+     }));
+     viewport.inert=true;directory.hidden=false;labelDirectory();
+     revealSelection(directory);
+     directory.querySelector('[aria-current=true]')?.focus({preventScroll:true});
+   };
+   el.oncancel=e=>{if(!directory.hidden){e.preventDefault();closeDirectory();}};
    el.onkeydown=e=>{if(e.target.closest('input,select,textarea,details,.pdf-reader'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();(e.key==='ArrowLeft'?prev:next).click();}};
    el.querySelector('[data-end]').onclick=()=>el.close();el.onclose=()=>{closeReaders(projectionReaders);el.remove();if(present===el)present=null;if(closed)return;if(direct)location.hash=origin==='analysis'?'analytics/diagnosis':origin==='manager'?'lecture':'guide';else {draw();root.querySelector('[data-action=resume]')?.focus({preventScroll:true});}};
    el.showModal();await show();
