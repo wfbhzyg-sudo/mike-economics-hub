@@ -1990,6 +1990,8 @@
 .homework-surface .sg-toolbar{flex-wrap:wrap;padding-block:6px}.homework-surface .sg-toolbar .sg-pages{margin-inline-start:auto;padding:0}.homework-surface .sg-toolbar .sg-pages button{min-height:32px}
 .homework-surface .roster-paper:has(.sg-scroll) .paper-head{margin-bottom:10px}.homework-surface .roster-paper:has(.sg-scroll) .roster-toolbar{margin-block:5px}
 
+.homework-surface .work-editor-fields{display:grid;gap:inherit;min-width:0}
+
 /* V3 workspaces: task-first layout, semantic sections and stable touch targets. */
 .homework-surface{
   --navy: var(--ui-primary);

@@ -71,3 +71,50 @@ body[data-mike-news] .teacher-mike img{border-bottom:2px solid #e6a774}
 }
 
 @media(min-width:768px){body[data-teacher-list]:not([data-teacher-list=""]) .tw-page{padding-top:14px}}
+
+/* Keep the controls outside the area used to browse a long list or form. */
+.homework-surface [data-work-scroll] {
+  max-height:var(--visible-room,58dvh); min-height:0; overflow:auto;
+  overscroll-behavior:contain; box-sizing:border-box; scroll-padding-block:6px;
+}
+.homework-surface .compact-editor[data-work-editor] {
+  max-height:var(--visible-room,64dvh); min-height:0; grid-template-rows:minmax(0,1fr) auto; gap:0;
+}
+.homework-surface [data-work-editor]>.work-editor-fields {
+  min-height:0; overflow:auto; overscroll-behavior:contain; gap:16px; padding:3px;
+}
+.homework-surface [data-work-editor]>.editor-footer {margin:0;padding:8px 2px 2px}
+.homework-surface #roster-rows[data-work-scroll]>.roster-table-head {
+  position:sticky;top:0;z-index:1;background:#e4e9e6;
+}
+.homework-surface .answer-work-area {display:grid;grid-template-rows:minmax(0,1fr) auto;max-height:var(--visible-room,60dvh)}
+.homework-surface .answer-work-area>.split {align-items:start;min-height:0;overflow:auto;overscroll-behavior:contain}
+.homework-surface .answer-work-area>.form-actions {
+  margin:0;border-top:1px solid var(--tw-line);padding:6px;
+}
+/* The panel measurement already leaves space above the mobile navigation. */
+body[data-section=lecture] .tw-page,
+body[data-section=work] .tw-page:has([data-work-scroll], [data-work-editor]) {padding-bottom:0}
+
+body[data-section=lecture] .tw-sidebar,
+body[data-section=work] .tw-shell:has([data-work-scroll], [data-work-editor])>.tw-sidebar {
+  contain:size;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+}
+
+@media(min-width:600px) and (max-height:460px){
+  .homework-surface .assignment-toolbar.teacher-filters {display:flex;align-items:center;flex-wrap:nowrap;gap:8px}
+  .homework-surface .teacher-filters .assignment-search-controls {display:flex;flex:1;min-width:0;gap:5px}
+  .homework-surface .teacher-filters .assignment-search-controls>label {flex:1;min-width:0;margin:0}
+}
+body[data-section=work][data-teacher-list=""] .tw-page:has([data-work-scroll], [data-work-editor])>.tw-page-heading {display:none}
+
+@media(min-width:600px) and (max-height:460px){
+  .homework-surface .roster-paper .paper-head,.homework-surface .roster-paper .assignment-detail-tabs {margin-block:0;padding-block:3px}
+  .homework-surface .roster-paper .roster-toolbar {display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:6px;margin-block:4px}
+  .homework-surface .roster-paper .roster-toolbar .roster-search {width:auto;min-width:0}
+  .homework-surface .roster-paper .roster-toolbar input {max-width:150px}
+  .homework-surface .roster-paper #roster-rows[data-work-scroll] .student-submission-row {
+    grid-template-columns:minmax(90px,1.4fr) auto minmax(70px,1fr) auto auto;
+    grid-template-areas:"person state progress score action";min-height:44px;
+  }
+}

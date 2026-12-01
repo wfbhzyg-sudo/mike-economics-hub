@@ -1,5 +1,5 @@
 // Limit each scroll pane to the visible space below its own top edge.
-export function fitPanels(root, selector) {
+export function fitPanels(root, selector, minimumHeight = 96) {
   let frame = 0;
   const nav = document.querySelector('#mobile-navigation');
   const viewport = window.visualViewport;
@@ -9,7 +9,7 @@ export function fitPanels(root, selector) {
     if (nav?.offsetHeight) bottom = Math.min(bottom, nav.getBoundingClientRect().top);
     for (const pane of root.querySelectorAll(selector)) {
       if (!pane.getClientRects().length) continue;
-      const height = Math.max(96, Math.floor(bottom - pane.getBoundingClientRect().top - 12)) + 'px';
+      const height = Math.max(minimumHeight, Math.floor(bottom - pane.getBoundingClientRect().top - 12)) + 'px';
       if (pane.style.getPropertyValue('--visible-room') !== height) pane.style.setProperty('--visible-room', height);
     }
   }
@@ -21,7 +21,7 @@ export function fitPanels(root, selector) {
   window.addEventListener('scroll', scroll, true);
   window.addEventListener('resize', schedule);
   viewport?.addEventListener('resize', schedule);
-  schedule();
+  measure();
   return {schedule, destroy() {
     observer.disconnect(); cancelAnimationFrame(frame);
     window.removeEventListener('scroll', scroll, true);

@@ -64,3 +64,17 @@ body:has(#preview.attachment-dialog[open]){overflow:hidden}
 .rv-score-row[data-question-result=correct] [data-score-symbol]{color:#19643e}
 .rv-score-row[data-question-result=wrong] [data-score-symbol]{color:#9c312b}
 .rv-score-row[data-question-result=partial] [data-score-symbol]{color:#805107}
+
+@media(max-width:779px) {
+ .review-studio:not([data-expanded=true]):not([data-save-problem=true]) .rv-score-panel form {
+   display:grid;grid-template-columns:minmax(0,1fr) auto;
+ }
+ .review-studio .rv-score-heading,.review-studio .rv-score-footer {grid-column:1 / -1}
+ .review-studio:not([data-expanded=true]) .rv-mobile-question-nav {position:static;grid-area:2 / 2;padding-right:8px}
+ .review-studio:not([data-expanded=true]) .rv-scores {grid-area:2 / 1;padding:0 4px 2px 12px}
+ .review-studio:not([data-expanded=true]):not([data-save-problem=true]) .rv-score-footer {
+   display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px;
+ }
+ .review-studio:not([data-expanded=true]) .rv-score-footer .rv-publish {width:auto;min-height:40px;margin:0}
+ .review-studio:not([data-expanded=true]) .rv-private-note,.review-studio:not([data-expanded=true]) .rv-error:empty {display:none}
+}

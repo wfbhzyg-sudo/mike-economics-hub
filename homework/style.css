@@ -2027,3 +2027,5 @@ main:focus,main:focus-visible {outline:none;}
 .score-grid td[data-tone] input.is-changed{outline:2px solid #527a99;outline-offset:-2px}
 .sg-toolbar{flex-wrap:wrap;padding-block:6px}.sg-toolbar .sg-pages{margin-inline-start:auto;padding:0}.sg-toolbar .sg-pages button{min-height:32px}
 .roster-paper:has(.sg-scroll) .paper-head{margin-bottom:10px}.roster-paper:has(.sg-scroll) .roster-toolbar{margin-block:5px}
+
+.work-editor-fields {display:grid;gap:inherit;min-width:0}
