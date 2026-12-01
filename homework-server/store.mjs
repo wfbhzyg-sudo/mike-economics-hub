@@ -196,7 +196,37 @@ export function createStore(connectionString, schema = "homework") {
         AND data#>>'{publishedGrade,absent}' IS DISTINCT FROM 'true' ORDER BY stamp,id`,[ids]);
       return rows;
     },
-    async reportAssignments(teacherId, studentId, classIds, submittedIds) {
+    async reportCreditReviews(ids){
+      const {rows}=await pool.query(`SELECT data->>'submissionId' AS "submissionId",data->>'questionId' AS "questionId",
+        data->>'rubricHash' AS "rubricHash",'passed' AS status FROM ${table} WHERE kind='correction-review'
+        AND data->>'submissionId'=ANY($1::text[]) AND data->>'status'='passed'
+        AND data->>'mock' IS DISTINCT FROM 'true' AND data->>'practiceOnly' IS DISTINCT FROM 'true'`,[ids]);
+      return rows;
+    },
+    async reportCreditSnapshots(ids){
+      const {rows}=await pool.query(`SELECT id,data->>'assignmentId' AS "assignmentId",data->>'studentId' AS "studentId",
+        data->>'status' AS status,data->'publishedGrade' AS "publishedGrade",data->'gradeHistory' AS "gradeHistory",
+        data->'rubricSnapshot' AS "rubricSnapshot",data->'offlineEvidence' AS "offlineEvidence",data->'offlineMakeup' AS "offlineMakeup"
+        FROM ${table} WHERE kind='submission' AND id=ANY($1::text[])`,[ids]);
+      return rows;
+    },
+    async reportCurrentRows(ids){
+      if(!ids.length)return [];
+      // Pick the effective published snapshot before excluding absences. Pending
+      // replacements keep the previous grade, matching assignmentRecords.
+      const {rows}=await pool.query(`SELECT id,assignment,person,classes,score,max FROM (
+        SELECT DISTINCT ON (data->>'assignmentId',data->>'studentId') id,
+          data->>'assignmentId' AS assignment,data->>'studentId' AS person,data->'classIds' AS classes,
+          data#>'{publishedGrade,total}' AS score,coalesce(nullif(data#>'{publishedGrade,maxPoints}','null'),
+            (SELECT to_jsonb(sum((q->>'maxPoints')::numeric)) FROM jsonb_array_elements(coalesce(nullif(data#>'{publishedGrade,questions}','null'),'[]')) q)) AS max,
+          data#>>'{publishedGrade,absent}' AS absent
+        FROM ${table} WHERE kind='submission' AND data->>'assignmentId'=ANY($1::text[]) AND data->>'status'<>'draft'
+          AND jsonb_typeof(data->'publishedGrade')='object'
+        ORDER BY data->>'assignmentId',data->>'studentId',coalesce(data->>'submittedAt',data->>'createdAt','') DESC,id DESC
+      ) latest WHERE absent IS DISTINCT FROM 'true' AND jsonb_typeof(score)='number'`,[ids]);
+      return rows;
+    },
+    async reportAssignments(teacherId, studentId, classIds, submittedIds, includeClassWork=false) {
       // Return assignment metadata and this student's snapshot only. Rubrics, files and class rosters can be large.
       const result = await pool.query(`SELECT jsonb_build_object(
           'id', a.id, 'title', data->'title', 'published', true, 'classIds', data->'classIds',
@@ -205,13 +235,15 @@ export function createStore(connectionString, schema = "homework") {
           'offline', data->'offline', 'format', data->'format', 'assessmentType', data->'assessmentType', 'assessmentMode', data->'assessmentMode',
           'offlineType', data->'offlineType', 'libraryCollection', data->'libraryCollection', 'performanceTransfer', data->'performanceTransfer',
           'opensAt', data->'opensAt', 'createdAt', data->'createdAt', 'dueAt', data->'dueAt',
+          'forStudent', coalesce(((data->'classIds' ?| $3::text[] AND ${audienceSql('$5','$2')}) OR a.id=ANY($4::text[]) OR snapshot.person IS NOT NULL),false),
+          'offlineEdition',jsonb_build_object('scorePolicy',data#>'{offlineEdition,scorePolicy}'),
           'recipient', snapshot.person) AS work
         FROM ${table} a LEFT JOIN LATERAL (
           SELECT person FROM jsonb_array_elements(CASE WHEN jsonb_typeof(data#>'{recipients,students}')='array' THEN data#>'{recipients,students}' ELSE '[]'::jsonb END) person WHERE person->>'id'=$2 LIMIT 1
         ) snapshot ON true
         WHERE kind='assignment' AND ($1::text IS NULL OR data->>'teacherId'=$1) AND data->>'published'='true' AND data->>'deletedAt' IS NULL
-          AND ((data->'classIds' ?| $3::text[] AND ${audienceSql('$5','$2')}) OR a.id=ANY($4::text[]) OR snapshot.person IS NOT NULL)`,
-        [teacherId, studentId, classIds, submittedIds, [...new Set(classIds.map(id=>id.replace(/^bookself-class:/,'')))]]);
+          AND ((data->'classIds' ?| $3::text[] AND ($6::boolean OR ${audienceSql('$5','$2')})) OR a.id=ANY($4::text[]) OR snapshot.person IS NOT NULL)`,
+        [teacherId, studentId, classIds, submittedIds, [...new Set(classIds.map(id=>id.replace(/^bookself-class:/,'')))],includeClassWork]);
       return result.rows.map(row => row.work);
     },
     async submissionsForTeacherStudent(teacherId, studentId, client = pool) {

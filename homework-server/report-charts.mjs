@@ -64,9 +64,24 @@ function mock(c,student){
     return '<'+tag+href+' class="rr-run" title="'+html(day(a.date)+'　'+pct(a.rate))+'"><small>'+pct(a.rate)+'</small><i style="height:'+Math.round(a.rate*.35+1)+'px"></i><small>'+html(day(a.date).slice(5))+'</small></'+tag+'>';
   }).join('')+'</div>';
 }
+function distributionChart(stats,studentRate,personalLabel,meanLabel){
+  const {bins,meanRate}=stats,limit=bins.at(-1).to,peak=Math.max(1,...bins.map(b=>b.count));
+  const x=rate=>Math.max(0,Math.min(100,rate/limit*100));
+  const marker=(rate,kind)=>Number.isFinite(rate)?'<i aria-hidden="true" class="rr-marker '+kind+'" style="left:'+x(rate)+'%"></i>':'';
+  const bars=bins.map(b=>'<div class="rr-bin" style="width:'+((b.to-b.from)/limit*100)+'%" title="'+b.from+'–'+b.to+'% · '+b.count+' 人"><b>'+b.count+'</b><i style="height:'+Math.round(b.count/peak*32)+'px"></i></div>').join('');
+  return '<div class="rr-key"><span class="rr-own">'+html(personalLabel)+'</span><span class="rr-mean">'+html(meanLabel)+'</span></div>'+
+    '<div role="img" aria-label="'+html([personalLabel,meanLabel,...bins.map(b=>b.from+'–'+b.to+'% 有 '+b.count+' 人')].join('，'))+'"><div class="rr-hist">'+bars+marker(studentRate,'rr-own')+marker(meanRate,'rr-mean')+'</div>'+
+    '<div class="rr-axis">'+bins.map(b=>'<span style="left:'+x(b.from)+'%">'+b.from+'%</span>').join('')+'<span>'+limit+'%</span></div></div>';
+}
 function exams(c){
   if(!c.exams?.length)return empty('本期暂无达到匿名展示人数的班级考试。');
-  return '<div class="rr-exams">'+c.exams.map(e=>'<article><h4>'+html(e.title)+'</h4><small>'+html(e.className)+' · '+html(day(e.date))+'</small><p>均分 <b>'+e.mean+'</b> / '+e.max+'　·　'+e.n+' 人</p><div class="rr-bins">'+e.bins.map(b=>'<div><b>'+b.count+'</b><i style="height:'+Math.round(2+b.count/Math.max(...e.bins.map(x=>x.count))*32)+'px"></i><small>'+b.from+'–'+b.to+'%</small></div>').join('')+'</div></article>').join('')+'</div>';
+  return '<div class="rr-exams">'+c.exams.map(e=>'<article><h4>'+html(e.title)+'</h4><small>'+html(e.className)+' · '+html(day(e.date))+' · '+e.n+' 人</small>'+
+    distributionChart(e,e.student?.rate,e.student?'学生 '+e.student.score+' / '+e.student.max:'学生暂无成绩','班级均分 '+e.mean+' / '+e.max)+'</article>').join('')+'</div>';
+}
+function averages(c){
+  if(!c.averages?.length)return empty('本期暂无达到匿名展示人数的班级均分记录。');
+  return '<div class="rr-exams">'+c.averages.map(group=>'<article><h4>'+html(group.className)+'</h4><small>'+group.n+' 人有成绩</small>'+
+    distributionChart(group,c.average,Number.isFinite(c.average)?'学生均分 '+pct(c.average):'学生暂无均分','班级均分 '+pct(group.meanRate))+'</article>').join('')+'</div>';
 }
 
 export function courseCharts(c,{student=false,includeMock=true}={}){
@@ -76,7 +91,8 @@ export function courseCharts(c,{student=false,includeMock=true}={}){
   const mockPanel=includeMock?'<section class="rr-card"><header><h3>自主模考</h3>'+(student?'':'<small>'+(c.mockHistory?.length||0)+' 次已交卷 · 独立练习</small>')+'</header>'+mock(c,student)+'</section>':'';
   const bench='<h3>班级历次考试</h3><small>整班首次成绩 · 匿名人数分布</small>';
   const classPanel=student?'<details class="rr-card"><summary>本班历次考试</summary>'+exams(c)+'</details>':'<section class="rr-card exam-panel"><header>'+bench+'</header>'+exams(c)+'</section>';
-  return '<div class="rr-charts">'+(student?weakRow+cells:cells)+'<div class="rr-pair">'+trend+skills+'</div>'+(student?'':weakRow)+mockPanel+classPanel+info+'</div>';
+  const averagePanel=student?'<details class="rr-card"><summary>本期班级均分分布</summary>'+averages(c)+'</details>':'<section class="rr-card rr-period-panel"><header><h3>本期班级均分分布</h3><small>已出分作业与考试 · 每人计一次</small></header>'+averages(c)+'</section>';
+  return '<div class="rr-charts">'+(student?weakRow+cells:cells)+'<div class="rr-pair">'+trend+skills+'</div>'+(student?'':weakRow)+mockPanel+classPanel+averagePanel+info+'</div>';
 }
 export function recoveryLift(c){
   const {gain}=correctionProgress(c.cells.filter(c=>c.status==='graded').map(c=>c.record),[]);

@@ -23,3 +23,10 @@
 @media(pointer:coarse){.rr-charts button.rr-cell{min-height:44px;min-width:34px}}
 
 button.rr-run{font:inherit;padding:3px 5px;border:0;border-radius:3px;background:transparent;cursor:pointer}button.rr-run:hover{background:#e9f1ef}.rr-student{min-width:0;width:100%}.rr-student .rr-charts{margin:8px 0}
+
+.rr-key{display:flex;gap:3px 12px;flex-wrap:wrap;font-size:12px;margin:6px 0;color:#283c48;font-variant-numeric:tabular-nums}
+.rr-key span{display:inline-flex;align-items:center;gap:5px}.rr-key span::before{content:"";height:12px}
+.rr-key .rr-own::before,.rr-marker.rr-own{border-left:3px solid #ae402d}.rr-key .rr-mean::before,.rr-marker.rr-mean{border-left:2px dashed #125f91}
+.rr-hist{position:relative;display:flex;align-items:end;height:57px;border-bottom:1px solid #85939e;margin-inline:2px}
+.rr-bin{display:flex;flex-direction:column;align-items:center;justify-content:end;min-width:0}.rr-bin b{font-size:10px;line-height:15px;color:#364955}.rr-bin i{display:block;width:calc(100% - 4px);background:#b5c6cc;border-radius:2px 2px 0 0;print-color-adjust:exact}
+.rr-marker{position:absolute;top:0;bottom:0;transform:translateX(-50%);pointer-events:none}.rr-axis{position:relative;height:18px;margin-inline:2px;font-size:10px;color:#526773}.rr-axis span{position:absolute;transform:translateX(-50%)}.rr-axis span:first-child{transform:none}.rr-axis span:last-child{right:0;transform:none}

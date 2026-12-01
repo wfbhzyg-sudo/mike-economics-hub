@@ -6,7 +6,7 @@ import {inRange, progressChange} from '../homework/grade-journey-model.js';
 import {applyRecovery, attachReview} from './correction-review.mjs';
 import {mistakeRows} from './learning.mjs';
 import {studentPerformance} from './student-performance.mjs';
-import {isReportExam,chaptersFor,examDistributions,mockHistoryOf} from './report-progress.mjs';
+import {isReportExam,chaptersFor,examDistributions,periodDistributions,mockHistoryOf} from './report-progress.mjs';
 import {visibleStudentMock} from './study-workflow.mjs';
 import {assert} from './validation.mjs';
 
@@ -27,24 +27,27 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   const memberClasses = classes.filter(c => shares(current?.classIds,c.id));
   const classIds = memberClasses.flatMap(c => [classKey(c.id),'bookself-class:'+classKey(c.id)]);
   const submitted = new Set(attempts.map(s => s.assignmentId));
-  const candidates = await db.reportAssignments(teacherId,id,classIds,[...submitted]);
+  const candidates = await db.reportAssignments(teacherId,id,classIds,[...submitted],!chaptersOnly);
   const historical = new Set(attempts.filter(s => !scope || shares(s.classIds,scope)).map(s => s.assignmentId));
-  const permitted = candidates.filter(a => !scope || (shares(a.classIds,scope) &&
+  const permitted = candidates.filter(a=>a.forStudent!==false).filter(a => !scope || (shares(a.classIds,scope) &&
     (shares(current?.classIds,scope) || shares(a.recipient?.classIds,scope) || historical.has(a.id))));
   assert((current && (!scope || shares(current.classIds,scope))) || permitted.length,'找不到此档案',404);
   const person = current || permitted.find(a => a.recipient)?.recipient || {id,name:'历史学生'};
   const dates = personal ? {from:query.get('from')||'',to:query.get('to')||''} : periodRange(period,at);
   const term=personal?(query.get('q')||'').trim().slice(0,120).toLowerCase():'';
   const wanted=personal?query.get('course'):null;
-  const assignments = permitted.filter(a => inRange(a,dates) && (!wanted||assignmentCourse(a,classes)===wanted) && (!term||a.title?.toLowerCase().includes(term)) && (!unit || a.libraryUnit === unit) && (!assignmentId || a.id === assignmentId));
+  const inFilter = a => inRange(a,dates) && (!wanted||assignmentCourse(a,classes)===wanted) && (!term||a.title?.toLowerCase().includes(term)) && (!unit || a.libraryUnit === unit) && (!assignmentId || a.id === assignmentId);
+  const assignments=permitted.filter(inFilter);
+  const classWorks=candidates.filter(a=>inFilter(a)&&(!scope||shares(a.classIds,scope)));
   const ids = new Set(assignments.map(a => a.id)), raw = attempts.filter(s => ids.has(s.assignmentId));
-  const [reviews,notes,bank,published,mocks,units,examRows] = await Promise.all([
+  const [reviews,notes,bank,published,mocks,units,examRows,currentRows] = await Promise.all([
     correctionReview.reviews(personal?{studentId:id}:{teacherId,studentId:id}),
     db.find('mistake-note',{studentId:id,assignmentId:[...ids]}),
     db.reportQuestionRefs(raw.flatMap(s => (s.rubricSnapshot || []).map(q => q.libraryQuestionId).filter(Boolean))),
     personal ? [] : db.find('insight-report',{teacherId,studentId:id,status:'published'}),
     !chaptersOnly && current && !unit && !assignmentId ? db.reportSubmittedMocks(id) : [],
     db.reportCatalog(),chaptersOnly ? [] : db.reportExamRows(assignments.filter(isReportExam).map(a=>a.id)),
+    chaptersOnly ? [] : db.reportCurrentRows(classWorks.map(a=>a.id)),
   ]);
   const bankById=new Map(bank.map(q=>[q.id,q]));
   const submissions = applyRecovery(raw,reviews,assignments);
@@ -62,7 +65,21 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   const historicalClasses = classes.filter(c => permitted.some(a=>shares(a.recipient?.classIds,c.id)) ||
     raw.some(s=>shares(s.classIds,c.id)));
   const displayClasses = classScope.length ? classScope : historicalClasses;
-  const examCharts=examDistributions(assignments,displayClasses,examRows);
+  const membership=new Map(roster.map(s=>[s.id,s.classIds]));
+  const examCharts=examDistributions(assignments,displayClasses,examRows,id,membership);
+  // Published totals already include manual changes. Only credited corrections
+  // need their rubric and grade history to reproduce the report's current grade.
+  if(currentRows.length){
+    const passed=await db.reportCreditReviews(currentRows.map(r=>r.id));
+    if(passed.length){
+      const snapshots=await db.reportCreditSnapshots([...new Set(passed.map(r=>r.submissionId))]);
+      const recovered=new Map(applyRecovery(snapshots,passed,classWorks).map(s=>[s.id,s.publishedGrade.total]));
+      for(const r of currentRows)if(recovered.has(r.id))r.score=recovered.get(r.id);
+    }
+  }
+  const worksByCourse=Map.groupBy(classWorks,a=>assignmentCourse(a,classes));
+  const courseOf=new Map([...worksByCourse].flatMap(([course,works])=>works.map(a=>[a.id,course])));
+  const rowsByCourse=Map.groupBy(currentRows,r=>courseOf.get(r.assignment));
   const mockAttempts = mocks.filter(a => (!wanted||a.course===wanted) && visibleStudentMock(a,current,classScope) && inRange({createdAt:a.submittedAt},dates));
   const latestNote = published.filter(r => r.audience?.kind === 'student' && r.audience.studentId === id &&
     (!scope || classKey(r.scope?.classId) === scope) && (r.scope?.unit || '') === unit && !assignmentId &&
@@ -81,6 +98,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
     const mockHistory=mockHistoryOf(mockAttempts.filter(a=>a.course===course));
     const chapters=chaptersFor(course,cells,units,bankById,errors,unit);
     const exams=examCharts.filter(e=>scopeIds.has(e.assignmentId));
+    const averages=periodDistributions(worksByCourse.get(course)||[],displayClasses,rowsByCourse.get(course)||[],membership);
     const advice = [];
     if(evidence?.focus){
       const skill=evidence.axes.find(axis=>axis.skill===evidence.focus);
@@ -100,7 +118,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
       const next=cells.find(c=>c.status==='todo' && !c.assignment.offline && c.assignment.format!=='score' && c.label!=='尚未开放');
       if(next)advice.push({title:'《'+next.assignment.title+'》',detail:'先完成这份作业，把拿不准的题号留给下次讲评。'});
     }
-    return {course,label:courseLabel(course),classNames:displayClasses.filter(c=>singleClassCourse(c)===course).map(c=>c.name),evidence,cells,chapters,exams,average:publishedGrades.length?gradeSummary(publishedGrades.map(c=>c.record)).average:null,
+    return {course,label:courseLabel(course),classNames:displayClasses.filter(c=>singleClassCourse(c)===course).map(c=>c.name),evidence,cells,chapters,exams,averages,average:publishedGrades.length?gradeSummary(publishedGrades.map(c=>c.record)).average:null,
       graded:publishedGrades.length,trend:progressChange([...cells].reverse()),pending:pending.length,verified:verified.length,waiting:waiting.length,
       errors:errors.length,practiceItems:pending.slice(0,3),selfReviewed:errors.filter(m=>!m.verification && ['mastered','review'].includes(m.progressStatus||m.status)).length,advice,mockHistory};
   });
