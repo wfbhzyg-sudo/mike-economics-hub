@@ -1,3 +1,4 @@
+import {scoreGrid} from './score-grid.js';
 import {mountReviewPanel} from './learning-evidence.js';
 import {openDiscussion} from './study-workflow.js';
 import {classKey} from './course-scope.js';
@@ -14,7 +15,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
  if(!a){try{a=(await api('assignments/'+encodeURIComponent(id))).assignment;}catch{}}
  if(!a)throw Error('这份作业不存在或无权查看');
  const version=state.routeVersion;let data;
- try{data=await api('assignments/'+encodeURIComponent(id)+'/roster');}catch(e){if(version!==state.routeVersion)return;main.innerHTML=`<section class="paper">${head('',a.title,'',backLink)}<p role="alert">班级名单暂未同步，不能确定未提交人数。</p><button class="secondary" id="roster-retry">重试</button></section>`;main.querySelector('#roster-retry').onclick=()=>showAssignmentRoster(ctx,id,initialFilter,initialClass,origin);return;}
+ try{data=await api('assignments/'+encodeURIComponent(id)+'/roster?questionScores=1');}catch(e){if(version!==state.routeVersion)return;main.innerHTML=`<section class="paper">${head('',a.title,'',backLink)}<p role="alert">班级名单暂未同步，不能确定未提交人数。</p><button class="secondary" id="roster-retry">重试</button></section>`;main.querySelector('#roster-retry').onclick=()=>showAssignmentRoster(ctx,id,initialFilter,initialClass,origin);return;}
  if(version!==state.routeVersion)return;
  const memory=viewMemory(state.user.id+':roster:'+id);let filter=initialFilter||memory.get('filter','all'),term=memory.get('term',''),classId=initialClass??memory.get('classId',''),tab='submissions';
  const offline=Boolean(a.offline||a.format==='score');
@@ -44,13 +45,14 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
  $('#roster-search').value=term;if($('#roster-class'))$('#roster-class').value=classId;
  const save=()=>memory.set({filter,term,classId,top:scrollRoot.scrollTop});
  let scoreDialog;
+ const grid=offline?scoreGrid({api,assignmentId:id,h,link,toast,reload:async()=>{data=await api('assignments/'+encodeURIComponent(id)+'/roster?questionScores=1');draw();}}):null;
  const onClick=async e=>{
   const itemButton=e.target.closest('[data-roster-questions]');
   if(itemButton){
    if(itemButton.disabled)return;itemButton.disabled=true;
    try{const {openOfflineQuestionEntry}=await import('./offline-question-entry.js');
     scoreDialog=await openOfflineQuestionEntry(main,{api,assignmentId:id,studentId:itemButton.dataset.rosterQuestions,trigger:itemButton,
-      onSaved:async()=>{toast('逐题成绩已保存');const fresh=await api('assignments/'+encodeURIComponent(id)+'/roster');if(version!==state.routeVersion)return;data=fresh;draw();},onError:e=>toast(e.message)});
+      onSaved:async()=>{toast('逐题成绩已保存');const fresh=await api('assignments/'+encodeURIComponent(id)+'/roster?questionScores=1');if(version!==state.routeVersion)return;data=fresh;draw();},onError:e=>toast(e.message)});
    }catch(error){toast(error.message);}finally{itemButton.disabled=false;}
    return;
   }
@@ -64,14 +66,14 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
     const grade=submission?.publishedGrade;
     scoreDialog=openScoreEntry(main,{title:row.name+' · 录分',score:grade?.total,maxPoints:grade?.maxPoints||scoreMaximum(a,data.rows.map(r=>r.grade)),editMax:true,allowBlank:true,trigger:button,
       onSave:values=>api('assignments/'+encodeURIComponent(id)+'/students/'+encodeURIComponent(row.id)+'/score',{method:'PATCH',body:{...values,submissionId:submission?.id||null,revision:grade?grade.revision||1:0}}),
-      onSaved:async()=>{toast('成绩已保存');const fresh=await api('assignments/'+encodeURIComponent(id)+'/roster');if(version!==state.routeVersion)return;data=fresh;draw();},onError:e=>toast(e.message)});
+      onSaved:async()=>{toast('成绩已保存');const fresh=await api('assignments/'+encodeURIComponent(id)+'/roster?questionScores=1');if(version!==state.routeVersion)return;data=fresh;draw();},onError:e=>toast(e.message)});
    }catch(error){toast(error.message);}finally{button.disabled=false;}
    return;
   }
   const anchor=e.target.closest('.roster-action a');if(anchor){save();memory.set({selected:anchor.getAttribute('href')});state.reviewReturn={assignmentId:id,route:'overview/'+encodeURIComponent(id)+'/'+filter+'/'+(classId?encodeURIComponent(classId):'all-classes')+(fromHistory?'/published':'')};state.gradeReturn=null;}
  };
  main.addEventListener('click',onClick);
- state.viewCleanup=()=>{closeReview?.();notesDialog?.close();scoreDialog?.close();save();main.removeEventListener('click',onClick);};
+ state.viewCleanup=()=>{grid?.destroy();closeReview?.();notesDialog?.close();scoreDialog?.close();save();main.removeEventListener('click',onClick);};
  state.restoreView=()=>{scrollRoot.scrollTo({top:memory.get('top',0),behavior:'instant'});const selected=[...main.querySelectorAll('.roster-action a')].find(a=>a.getAttribute('href')===memory.get('selected',''));selected?.focus({preventScroll:true});};
  const label=r=>({queued:'排队中',grading:'批阅中',needs_review:r.scoreReady?'待复核':'分数待确认',published:'已出分',returned:'已退回补充'})[r.status]||'—';
  const matches=r=>filter==='all'||filter==='review'&&r.needsReview||filter==='published'&&r.grade||r.state===filter;
@@ -85,6 +87,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
   for(const [v,label] of filters){const button=main.querySelector('[data-roster-filter="'+v+'"]');button.textContent=label+' '+counts[v];}
   const rows=scoped.filter(r=>matches(r)&&(!term||[r.name,r.username].some(v=>String(v||'').toLocaleLowerCase().includes(term.toLocaleLowerCase()))));
   $('#roster-count').textContent=rows.length+' 名学生';
+  if(grid){grid.render($('#roster-rows'),rows,data.rows);return;}
   $('#roster-rows').innerHTML=rows.length?`<div class="roster-table-head"><span>学生 / 班级</span><span>${offline?"录分":"提交"}</span><span>${offline?"成绩状态":"批阅进度"}</span><span>成绩</span><span>操作</span></div><div class="roster-rows">${rows.map(r=>`<article class="student-submission-row" data-student="${h(r.id)}"><div class="roster-person"><strong>${highlightText(r.name,term)}</strong><small>${r.username?highlightText(r.username,term)+' · ':''}${r.classIds.map(c=>h(classes.find(x=>classKey(x.id)===classKey(c))?.name||'历史班级')).join(' · ')}${r.historical?' · 历史记录':''}</small></div><span class="submission-state ${(r.state==='submitted'||r.state==='recorded')?'is-submitted':r.state==='missing'&&!opensLater?'is-missing':'is-neutral'}">${offline?(r.state==='recorded'?'✓ 已录分':r.state==='unrecorded'?'○ 待录分':'—'):(r.state==='submitted'?'✓ 已提交':r.state==='missing'?'○ '+missingLabel:'—')}</span><span class="roster-progress">${r.zeroRetry?'零分待重做':offline&&!r.offlineMakeup?(r.grade?'已公布':'—'):h(label(r))}${r.submittedAt&&!offline?`<small>${date(r.submittedAt)}</small>`:''}</span><span class="roster-score">${r.grade?r.grade.total+' / '+r.grade.maxPoints+(r.pendingUpdate?'<small>原成绩 · 待更新</small>':''):'—'}</span><div class="roster-action">${offline&&!r.offlineMakeup?`<button type="button" class="roster-edit" data-roster-questions="${h(r.id)}">逐题</button>${r.hasItemScores?link('review/'+r.submissionId,'详情','roster-detail'):`<button type="button" class="roster-edit" data-roster-score="${h(r.id)}">总分</button>`}`:r.submissionId?link('review/'+r.submissionId,offline?(r.offlineMakeup?'查看补交':r.hasItemScores?'逐题改分':'查看成绩'):r.needsReview&&r.scoreReady?'核对分数':'查看作答',r.needsReview&&r.scoreReady?'primary':'secondary'):'<span class="hint">'+(offline?'等待录分':opensLater?'尚未开放':'等待提交')+'</span>'}</div></article>`).join('')}</div>`:'<div class="empty-inline"><p>没有符合条件的学生。</p><button type="button" class="secondary" id="roster-clear">清除筛选</button></div>';
   if(editor){const host=[...main.querySelectorAll('[data-student]')].find(el=>el.dataset.student===editingStudent);if(host)host.append(editor);else $('#roster-rows').prepend(editor);}
   $('#roster-clear')?.addEventListener('click',()=>{filter='all';term='';classId='';$('#roster-search').value='';if($('#roster-class'))$('#roster-class').value='';main.querySelectorAll('[data-roster-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rosterFilter==='all')));draw();save();$('#roster-search').focus();});
