@@ -11,4 +11,13 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/check-curriculum.mjs
-      - run: node --test tests/subject-compatibility.test.mjs
+      - run: node --test tests/subject-compatibility.test.mjs tests/release-assets.test.mjs
+
+  worker-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production Worker image
+        run: docker build -f local-worker/Dockerfile -t mike-worker-check .
+      - name: Load Worker runtime and native dependencies
+        run: docker run --rm mike-worker-check node --input-type=module -e "await import('./worker.mjs'); console.log('Worker image loaded')"
