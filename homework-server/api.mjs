@@ -15,7 +15,7 @@ import {deskTask,deskSubmissions} from './desk-task.mjs';
 import {questionLessonReference} from './lesson-reference.mjs';
 import {assignmentCourse,classKey,singleClassCourse,courseLabel,namedCourse} from '../homework/course-scope.js';
 import {scoreMaximum} from '../homework/score-entry.js';
-import {editTeacherScore,editOfflineQuestionScore} from './teacher-score.mjs';
+import {editTeacherScore,editOfflineQuestionScore,editOfflineQuestionScores,offlineScoreSheet} from './teacher-score.mjs';
 import {receiptCorrections,assignmentRecords,assignmentState,correctionCounts,retryWorkMode,usesTotalOnlyEditor} from '../homework/learning-model.js';
 import {sendJSON} from './json-response.mjs';
 import {loadUnifiedIdentity} from './unified-session.mjs';
@@ -1301,9 +1301,10 @@ export async function createHomework({externalAuth} = {}) {
             return (json(res,{...assignmentRoster(a,students,await recover(submissions,{assignmentId:a.id},[a])),classes:assigned}),true);
           }
           const classEntry = route[2]==='class-scores' && !route[3];
-          if(method==='PATCH' && (classEntry || (route[2]==='students' && route[3] && route[4]==='score' && !route[5]))){
+          const questionEntry=route[2]==='students'&&route[3]&&route[4]==='question-scores'&&!route[5];
+          if(method==='PATCH' && (classEntry || questionEntry || (route[2]==='students' && route[3] && route[4]==='score' && !route[5])) || method==='GET'&&questionEntry){
             teacher();
-            const input=await body(req), students=await availableStudents();
+            const input=method==='GET'?{}:await body(req), students=await availableStudents();
             const key=id=>String(id||'').replace(/^bookself-class:/,'');
             const classId=classEntry ? key(input.classId) : '';
             const entries=classEntry ? input.entries : [{...input,studentId:route[3]}];
@@ -1312,7 +1313,7 @@ export async function createHomework({externalAuth} = {}) {
               assert(Array.isArray(entries) && entries.length>0 && entries.length<=250,'每次可保存 1–250 名学生的分数');
               assert(entries.every(e=>e && typeof e.studentId==='string') && new Set(entries.map(e=>e.studentId)).size===entries.length,'学生名单无效或重复');
             }
-            const results=await db.tx(async c=>{
+            const saveEntries=async c=>{
               const assignment=await requireAssignment(a.id,user,c);
               assert(assignment.published&&!assignment.deletedAt,'请先发布或恢复作业',409);
               if(classEntry)assert((assignment.offline || assignment.format==='score') && assignment.classIds.some(id=>key(id)===classId),'请选择这个班级已布置的线下作业',409);
@@ -1327,16 +1328,20 @@ export async function createHomework({externalAuth} = {}) {
                 assert(member,'学生不在这份作业的所选班级中',403);
                 const record=assignmentRecords(attempts,[assignment])[0];
                 const current=record?.effective || record?.latest;
-                assert((b.submissionId||null)===(current?.id||null),'成绩版本已更新，请刷新后再修改',409);
                 const entry=current || {id:'teacher-score:'+hash(a.id+':'+member.id),type:'submission',assignmentId:a.id,studentId:member.id,studentName:member.name,classIds:member.classIds,manualScoreEntry:true,status:'published',createdAt:now(),version:assignment.version,text:'',files:[],rubricSnapshot:[]};
-                const next=editTeacherScore(entry,assignment,b,user.id,now());
+                if(questionEntry&&method==='GET'){results.push({...offlineScoreSheet(entry,assignment),submissionId:current?.id||null,studentName:member.name});continue;}
+                assert((b.submissionId||null)===(current?.id||null),'成绩版本已更新，请刷新后再修改',409);
+                if(questionEntry)assert(typeof b.questionVersion==='string','请重新打开逐题录分后保存',409);
+                const next=questionEntry?editOfflineQuestionScores(entry,assignment,b,user.id,now()):editTeacherScore(entry,assignment,b,user.id,now());
                 await c.query(`UPDATE ${db.jobs} SET status='cancelled',finished=now(),lease=NULL WHERE target=$1 AND kind='grade' AND status IN ('queued','running')`,[entry.id]);
                 await db.put('submission',next,c);
-                await db.audit(user.id,'teacher_score',next.id,c);
+                await db.audit(user.id,questionEntry?'teacher_question_scores':'teacher_score',next.id,c);
                 results.push(next);
               }
               return results;
-            });
+            };
+            const results=method==='GET'?await saveEntries():await db.tx(saveEntries);
+            if(method==='GET')return(json(res,{sheet:results[0]}),true);
             return(json(res,classEntry?{saved:results.length}:{submission:publicSubmission(results[0])}),true);
           }
           if(method==='GET'&&route[2]==='pdf'){

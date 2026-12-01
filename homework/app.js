@@ -961,10 +961,11 @@ async function reviewPage(id,source) {
     const g=s.publishedGrade||{}, max=Number(g.maxPoints||a?.maxPoints||0);
     const personal=embedded && source==='profile' && s.studentId?.startsWith('bookself:');
     const returnLink=personal?'<a class="secondary" data-teacher-return href="#student/'+encodeURIComponent(s.studentId.slice(9))+'">返回学生档案</a>':embedded&&source==='matrix'?'<a class="secondary" data-teacher-return href="#analytics">返回成绩与学情</a>':link(queueRoute||state.reviewReturn?.route||'overview/'+s.assignmentId,'返回成绩名单');
-    const detailed=hasItemScores(s);
+    const detailed=Boolean(g.questions?.length);
     const valid=Number.isFinite(max)&&max>0;
     main.innerHTML=`<section class="paper result-paper">${head('',a?.title||'线下成绩',name,returnLink)}
       <div class="result-score"><strong>${g.total??'—'}<small> / ${valid?max:'—'}</small></strong></div>
+      ${(a?.offline||a?.format==='score')?'<button type="button" class="primary" data-open-question-entry>逐题录分</button>':''}
       ${detailed?offlineAnswers(s,h,{editable:true})+'<details class="offline-score-edit"><summary>修改总分</summary>':'<p>原表仅记录总分。</p>'}
       ${valid?`<form id="offline-grade-form" class="stack"><label class="field"><span>线下分数</span><input name="score" type="number" inputmode="decimal" min="0" max="${max}" step="0.1" value="${g.total??''}"></label><p class="hint">留空表示待录分，0 分作为有效成绩。</p><button type="submit" class="primary">保存成绩</button></form>`:'<p class="hint">请先为这份作业设置有效满分。</p>'}${detailed?'</details>':''}</section>`;
     if(detailed)bindOfflineOriginals(main.querySelector('.offline-answers'));
@@ -986,6 +987,11 @@ async function reviewPage(id,source) {
       state.viewCleanup=()=>editor.destroy();void editor.show(picker.value);
     }
     let scoreDialog;
+    const entryButton=main.querySelector('[data-open-question-entry]');
+    if(entryButton)entryButton.onclick=async()=>{
+      entryButton.disabled=true;
+      try{const {openOfflineQuestionEntry}=await import('./offline-question-entry.js');scoreDialog=await openOfflineQuestionEntry(main,{api,assignmentId:s.assignmentId,studentId:s.studentId,trigger:entryButton,onSaved:async()=>{toast('逐题成绩已保存');if(renderId===state.routeVersion)await render(false);},onError:e=>toast(e.message)});}catch(e){toast(e.message);}finally{entryButton.disabled=false;}
+    };
     main.querySelectorAll('[data-edit-offline-question]').forEach((button,index)=>button.onclick=e=>{
       e.preventDefault();e.stopPropagation();
       const question=g.questions.find(q=>String(q.id)===button.dataset.editOfflineQuestion);
