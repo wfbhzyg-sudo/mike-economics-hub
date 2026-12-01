@@ -1030,6 +1030,11 @@ export async function createHomework({externalAuth} = {}) {
         const students=roster.map(u=>({id:u.id,name:u.name,username:u.username||'',classIds:u.classIds}));
         if(user.role==='teacher')for(const a of assignments)for(const u of a.recipients?.students||[])if(!students.some(s=>s.id===u.id))students.push({...u,historical:true});
         for(const x of submissions)if(user.role==='teacher'&&!students.some(u=>u.id===x.studentId))students.push({id:x.studentId,name:users.find(u=>u.id===x.studentId)?.name||'学生',classIds:x.classIds||[],historical:true});
+        if(students.length){
+          const homerooms=await db.getMany(students.map(s=>'homeroom:'+s.id));
+          const labels=new Map(homerooms.filter(r=>r.type==='student-homeroom').map(r=>[r.studentId,r.homeroom]));
+          for(const student of students)if(labels.has(student.id))student.homeroom=labels.get(student.id);
+        }
         const privateDrafts=user.role==='student'?await db.find('mistake-draft',{studentId:user.id}):[];
         const notes=await db.find('mistake-note',user.role==='student'?{studentId:user.id}:{assignmentId:assignments.map(a=>a.id)});
         let mistakes=mistakeRows(work.submissions,assignments,notes,await db.find('review-links',{assignmentId:assignments.map(a=>a.id)}))
