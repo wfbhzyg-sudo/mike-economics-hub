@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lectureDesk} from '../homework-server/lecture-desk.mjs';
+import {lectureDesk,lectureKey,updateLecture} from '../homework-server/lecture-desk.mjs';
+import {lectureBelow,sortLectureItems} from '../homework-server/lecture-stats.mjs';
 
 function fixture(){
   const rows=new Map([['w',{id:'w',teacherId:'t',title:'Unit 2',version:2,classIds:['bookself-class:C'],questions:['1','2','3'].map(id=>({id,prompt:'Q'+id}))}]]);
-  const db={get:async id=>structuredClone(rows.get(id)),put:async(_kind,value)=>rows.set(value.id,structuredClone(value)),tx:f=>f({})};
+  const db={query:async()=>({rows:[]}),get:async id=>structuredClone(rows.get(id)),put:async(_kind,value)=>rows.set(value.id,structuredClone(value)),tx:f=>f({})};
   const call=(route,b,query='',override={})=>lectureDesk({db,library:{},publicAssignment:x=>x,user:{id:'t'},classes:[{id:'bookself-class:C'}],route:['lecture-desk','C',...route],url:new URL('https://example.test/'+query),method:b?'POST':'GET',readBody:()=>b,...override});
   const src=n=>({source:'work',document:'w',version:2,question:String(n)});
   return {call,src,rows};
@@ -45,7 +46,41 @@ test('Two classes with the same teacher, assignment and list ID resume independe
  const two=await desk('C',{action:'add',revision:c.revision,ref:src(2)});
  const saved=await desk('C',{action:'present',revision:two.revision,key:lastKey(two)});
  await desk('D',{action:'present',revision:d.revision,key:lastKey(d)});
- assert.deepEqual(await desk('C'),saved);
+ assert.deepEqual(await desk('C'),{...saved,stats:{}});
  assert.deepEqual(await desk('C',null,'?summary=1'),{name:'课堂题单',count:2,position:2});
  assert.deepEqual(await desk('D',null,'?summary=1'),{name:'课堂题单',count:1,position:1});
+});
+
+test('a whole lecture list can be deleted, the last list is replaced, and restore retains notes and cursor',async()=>{
+ const {call,src}=fixture();let doc=await call([]);
+ const act=async(action,extra={})=>doc=await call([],{action,revision:doc.revision,...extra});
+ await act('add',{ref:src(1)});const key=doc.lists[0].items[0].key;
+ await act('edit',{key,title:'讲评重点',note:'保留笔记'});await act('present',{key});const original=structuredClone(doc.lists[0]);
+ await act('delete');assert.notEqual(doc.active,original.id);assert.equal(doc.lists.length,1);assert.equal(doc.lists[0].items.length,0);assert.equal(doc.deletedLists[0].id,original.id);
+ assert.equal(doc.deletedLists[0].items,undefined);assert.equal((await call([],null,'?summary=1')).count,0);
+ await assert.rejects(call(['original'],null,'?'+new URLSearchParams({list:original.id,key})),e=>e.status===404);
+ await act('restore',{deleted:original.id});assert.equal(doc.active,original.id);assert.deepEqual(doc.lists.find(l=>l.id===original.id),original);assert.equal(doc.deletedLists.length,0);
+ await assert.rejects(call([],{action:'delete',revision:doc.revision-1}),e=>e.status===409);
+});
+
+test('thresholds include the exact boundary, keep zero and exclude missing statistics',()=>{
+ for(const limit of [80,60,40,20]){
+   assert(lectureBelow({type:'choice',graded:5,correct:limit/20,rate:limit},limit));
+   assert(!lectureBelow({type:'choice',graded:10000,correct:limit*100+1,rate:limit+.01},limit));
+ }
+ assert(lectureBelow({type:'choice',graded:5,correct:0,rate:0},20));assert(!lectureBelow(null,80));assert(!lectureBelow({graded:0,rate:null},80));
+ assert(lectureBelow({type:'short',graded:5,points:3,possible:5,rate:60},60));
+});
+
+test('persisted accuracy ordering keeps equal-rate items stable and missing statistics last',()=>{
+ const items=['none','high','low','same','bank'].map(key=>({key})),stats={high:{rate:80},low:{rate:20},same:{rate:20}};
+ assert.deepEqual(sortLectureItems(items,stats).map(q=>q.key),['low','same','high','none','bank']);
+ const doc={revision:1,active:'main',lists:[{id:'main',cursor:'high',items}]};
+ updateLecture(doc,{action:'sort',direction:'desc'},stats);assert.deepEqual(doc.lists[0].items.map(q=>q.key),['high','low','same','none','bank']);assert.equal(doc.lists[0].cursor,'high');
+});
+
+test('batch add deduplicates atomically and enforces the full list capacity before changing anything',()=>{
+ const items=[{key:'old'}],doc={revision:1,active:'main',lists:[{id:'main',items}]};updateLecture(doc,{action:'add-below'},[{key:'old'},{key:'new'}]);assert.deepEqual(items.map(q=>q.key),['old','new']);
+ const full={revision:1,active:'main',lists:[{id:'main',items:Array.from({length:299},(_,i)=>({key:String(i)}))}]};
+ assert.throws(()=>updateLecture(full,{action:'add-below'},[{key:'new1'},{key:'new2'}]));assert.equal(full.lists[0].items.length,299);assert.equal(full.revision,1);
 });
