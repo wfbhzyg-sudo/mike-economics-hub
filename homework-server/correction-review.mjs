@@ -256,9 +256,9 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
       assert((!entryId||entryId===prior.correctionId)&&prior.revision===body.revision,'验收已更新，请刷新后重试',409);
       assert(['passed','revise'].includes(body.status)&&['passed','manual','revise'].includes(prior.status),'非法验收操作',409);
       const reason=boundedText(body.reason,300,'处理理由');
-      assert(reason,'请填写处理理由');
+      if(body.status==='revise')assert(reason,'请填写退回理由');
       if(body.status==='passed')assert(await evidence(prior,c),'作答版本已更新，请重新提交订正',409);
-      return reviewView(await finish(prior,{status:body.status,feedback:reason,checks:[]},c,teacherId,reason));
+      return reviewView(await finish(prior,{status:body.status,feedback:reason||'老师已通过订正。',checks:[]},c,teacherId,reason));
     });
   }
 
