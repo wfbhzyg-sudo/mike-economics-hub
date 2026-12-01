@@ -11,7 +11,7 @@ import {assignmentCourse,courseLabel,coursesFor,selectedCourse,rememberCourse} f
 import {mountInk} from './ink.js';
 import {mountLessonLinks} from './lesson-panel.js';
 import {mistakeNavigation,bindMistakeNavigation,matchingMistakes,mistakeTopic,mistakeTopicOptions,needsCorrection,topicWorkCounts} from './mistake-navigation.js';
-import {feedbackMarkup,feedbackTitle,splitChoiceCorrection,joinChoiceCorrection} from './choice-correction.js';
+import {feedbackMarkup,feedbackTitle,splitChoiceCorrection,joinChoiceCorrection,correctionLetters,validCorrectionChoice} from './choice-correction.js';
 import {mountGradeJourney} from './grade-journey.js';
 import {mountGradeHeatmap} from './grade-heatmap.js';
 import {scoreBadge,scoreLegend} from './score-bands.js';
@@ -68,6 +68,7 @@ export function createLearningUI(ctx){
   state.viewCleanup=()=>{clearTimeout(timer);window.removeEventListener('online',online);window.removeEventListener('beforeunload',beforeUnload);if(!done){cache();if(dirty&&!conflict&&!up.busy())void save().catch(()=>{});}};
   form.addEventListener('input',changed);form.elements.status.addEventListener('change',changed);
   formHandler(form,async()=>{
+    if(m.type==='choice'&&!validCorrectionChoice(m,form.elements.correctionChoice?.value))throw Error('请先选择本次订正的答案。');
     if(up.busy())throw Error('请等待附件上传完成');
     if(up.pending())throw Error('还有文件未添加，请重试或选择不添加后再保存订正。');
     if(conflict)throw Error('请先选择要继续编辑的草稿版本。');
@@ -84,7 +85,7 @@ export function createLearningUI(ctx){
       // A subsequent note or self-assessment does not add the displayed answer again.
       const signature=JSON.stringify([entry.correction,entry.files]);
       if(signature===lastCommitted){entry.correction='';entry.files=[];}
-      const saved=await put(endpoint,{...entry,revision:m.revision,draftRevision:revision,mutationId:finalId});
+      const saved=await put(endpoint,{...entry,choice:form.elements.correctionChoice?.value,revision:m.revision,draftRevision:revision,mutationId:finalId});
       revision++;done=true;lastCommitted=signature;sessionStorage.removeItem(key);
       if(!form.isConnected)return;
       if(next)toast(saved.feedback?feedbackTitle(saved.feedback):'已保存');
@@ -131,24 +132,31 @@ export function createLearningUI(ctx){
     const lessons=mountLessonLinks(main,api);
     lessons.mount($('[data-correction-lesson]'),m,{number:m.questionNumber||m.questionId,
       pinHost:$('[data-lesson-pinned]'),libraryUnit:m.libraryUnit,course:m.course,review:m.review});
-    if(m.type==='choice' && m.options?.length){
+    if(m.type==='choice'){
       const editor=$('.correction-editor h2');editor.textContent=latestCorrection?'继续补充订正':'重新选择答案';
       const field=$('#correction-form [name=correction]'),initialChoice=splitChoiceCorrection(initial.correction);field.value=initialChoice.explanation;field.closest('label').querySelector('span').textContent='订正理由';field.placeholder='写出选择这个选项的理由';const selected=document.createElement('input');selected.type='hidden';selected.name='correctionChoice';selected.value=initialChoice.choice;field.after(selected);
-      const choices=document.createElement('div');choices.className='mcq-letters';const multi=m.choiceMode==='multiple',options=m.options;choices.setAttribute('role',multi?'group':'radiogroup');choices.setAttribute('aria-label','订正选项');
+      const choices=document.createElement('div');choices.className='mcq-letters';const multi=m.choiceMode==='multiple',options=correctionLetters(m).map(label=>({label}));choices.setAttribute('role',multi?'group':'radiogroup');choices.setAttribute('aria-label','订正选项');
       choices.innerHTML=options.map(o=>`<button type="button" role="${multi?'checkbox':'radio'}" aria-checked="${initialChoice.choice.includes(o.label)}" tabindex="${multi||initialChoice.choice===o.label||(!initialChoice.choice&&o===options[0])?0:-1}" aria-label="订正选项 ${o.label}" data-correct-choice="${o.label}">${o.label}</button>`).join('');field.closest('label')?.before(choices);
       choices.querySelectorAll('button').forEach((b,i,all)=>{b.onclick=()=>{const pick=b.dataset.correctChoice;selected.value=multi?(selected.value.includes(pick)?selected.value.replace(pick,''):[...selected.value,pick].sort().join('')):pick;choices.querySelectorAll('button').forEach(x=>{x.setAttribute('aria-checked',String(selected.value.includes(x.dataset.correctChoice)));x.tabIndex=multi||x===b?0:-1});field.dispatchEvent(new Event('input',{bubbles:true}));};b.onkeydown=e=>{const step=['ArrowRight','ArrowDown'].includes(e.key)?1:['ArrowLeft','ArrowUp'].includes(e.key)?-1:0;if(step&&!multi){e.preventDefault();const next=all[(i+step+all.length)%all.length];next.focus();next.click()}};});
     }
-    if(m.type==='choice' && !m.options?.length)$('#correction-form [name=correction]').placeholder='填写选项字母，例如 B；多选可填写 AC。';
+
     const form=$('#correction-form');form.addEventListener('submit',e=>{form.dataset.afterSave=e.submitter?.dataset.correctionSave||'stay';},true);
     const receipt=$('[data-saved-verdict]');
     let reviewTimer;
     const recallHost=document.createElement('div');recallHost.hidden=true;form.after(recallHost);
     const checkRecall=mountRecall(recallHost,api,{assignmentId:m.assignmentId,questionId:m.questionId,course:unitCourse(m.libraryUnit)||assignmentCourse(data.assignments.find(a=>a.id===m.assignmentId)||{course:m.course},data.classes||[])});
+    function updateSubmit(){
+      const missing=m.type==='choice'&&!validCorrectionChoice(m,form.elements.correctionChoice.value);
+      const locked=['queued','running','manual','passed'].includes(m.verification?.status);
+      form.querySelectorAll('[data-correction-save]').forEach(b=>{b.disabled=missing||locked;b.title=missing?'请先选择订正选项':'';});
+    }
+    form.addEventListener('input',updateSubmit);
     function paintVerification(){
+      updateSubmit();
       if(!receipt || !m.verification)return;
       if(m.verification.status==='passed')void checkRecall();
       receipt.innerHTML=verificationMarkup(m.verification,h)+(m.verification.status==='passed'?feedbackMarkup(m.correctionFeedback,h,true):'');
-      form.querySelectorAll('[data-correction-save]').forEach(b=>b.disabled=['queued','manual','passed'].includes(m.verification.status));
+
       if(m.verification.status==='queued'){
         clearTimeout(reviewTimer);
         reviewTimer=setTimeout(async()=>{
@@ -220,7 +228,7 @@ export function createLearningUI(ctx){
   const occurrences=data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]);
   const subjects=[...new Set([...coursesFor(data.assignments,data.classes||[]),...occurrences.map(subjectOf)])];
   let subject=selectedCourse(state.user.id,subjects),visibleRows=[];
-  main.innerHTML=`<section class="paper mistake-desk"><div class="md-toolbar"><h1 class="sr-only">我的错题集</h1>${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}<div class="md-command"><label class="md-metric"><select aria-label="Topic 数量口径" data-count-mode><option value="pending">待订正题数</option><option value="total">累计错题数</option></select></label><button type="button" class="secondary" data-books>我的错题册</button><button type="button" class="primary" data-make-book disabled>导出 PDF</button><div class="md-status-bar"><div class="filter-result-line"><p id="mistake-count" role="status"></p></div><p id="topic-progress" role="status" tabindex="-1" hidden></p></div></div></div><div class="md-strip"><button aria-label="向左查看 Topic" data-scroll-topics="-1">‹</button><nav class="md-topics" aria-label="按 Topic 选择"></nav><button aria-label="向右查看 Topic" data-scroll-topics="1">›</button></div><div class="md-context">
+  main.innerHTML=`<section class="paper mistake-desk"><div class="md-toolbar"><h1 class="sr-only">我的错题集</h1>${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}<div class="md-command"><label class="md-metric"><select aria-label="Topic 数量口径" data-count-mode><option value="pending">待订正题数</option><option value="total">累计错题数</option></select></label><button type="button" class="primary" data-whole-paper>整份作业订正</button><button type="button" class="secondary" data-books>我的错题册</button><button type="button" class="primary" data-make-book disabled>导出 PDF</button><div class="md-status-bar"><div class="filter-result-line"><p id="mistake-count" role="status"></p></div><p id="topic-progress" role="status" tabindex="-1" hidden></p></div></div></div><div class="md-strip"><button aria-label="向左查看 Topic" data-scroll-topics="-1">‹</button><nav class="md-topics" aria-label="按 Topic 选择"></nav><button aria-label="向右查看 Topic" data-scroll-topics="1">›</button></div><div class="md-context">
     <label class="md-assignment-field"><span class="sr-only">按作业筛选错题</span><select id="mistake-assignment"></select></label>
     <details class="mistake-extra"><summary>筛选</summary><div class="learning-filters mistake-nav-filters">
       <label class="field"><span>关键词</span><input id="mistake-search" type="search" placeholder="作业、知识点或题号"></label>

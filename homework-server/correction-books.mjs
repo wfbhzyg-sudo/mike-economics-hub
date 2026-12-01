@@ -1,3 +1,4 @@
+import {correctionLetters,validCorrectionChoice,joinChoiceCorrection} from '../homework/choice-correction.js';
 import {randomBytes} from 'node:crypto';
 import {id,hash,now} from './store.mjs';
 import {assert} from './validation.mjs';
@@ -10,7 +11,7 @@ const kind='correction-book';
 const full=[0,0,1,1], writing=[.065,.58,.87,.34];
 const codeOf=()=> 'W-'+randomBytes(5).toString('hex').toUpperCase();
 const label=i=>'Q'+String(i+1).padStart(2,'0');
-const brief=b=>({id:b.id,code:b.code,createdAt:b.createdAt,items:b.items.map(({tag,source,topic,title,number,credit})=>({tag,source,topic,title,number,credit}))});
+const brief=b=>({id:b.id,code:b.code,createdAt:b.createdAt,assignmentId:b.assignmentId,items:b.items.map(({tag,source,topic,title,number,credit,question})=>({tag,source,topic,title,number,credit,...(question?.type==='choice'?{type:'choice',letters:correctionLetters(question),multiple:question.choiceMode==='multiple'}:{})}))});
 const sig=row=>hash(JSON.stringify([row.submissionId||row.assignmentId,row.questionId,row.gradeRevision||0,row.prompt,row.options,row.questionImages,row.maxPoints,row.score]));
 const referenceVersion=(s,row)=>hash(JSON.stringify((row.source==='mock'?s?.questions:s?.rubricSnapshot)?.find(q=>q.id===row.questionId)||null));
 const receiptKey=(user,item,digest)=>'paper-receipt:'+hash(JSON.stringify([user,item.version,digest]));
@@ -24,7 +25,7 @@ export function paperTag(text,book){
   if(tags.length!==1)return {mode:'manual'};
   return {tag:tags[0],mode:matches.some(m=>m[3].toUpperCase()==='RESPONSE')?'answer':'stem'};
 }
-function validBox(box){
+export function validBox(box){
   return Array.isArray(box)&&box.length===4&&box.every(Number.isFinite)&&box[0]>=0&&box[1]>=0&&box[2]>=.025&&box[3]>=.025&&box[0]+box[2]<=1.000001&&box[1]+box[3]<=1.000001;
 }
 async function sourceFile(db,user,key){
@@ -44,21 +45,39 @@ async function scanFile(file,book,files){
   }}finally{await pdf.destroy();}
   return pages;
 }
-async function evidencePage(file,page,box,files){
-  const {default:sharp}=await import('sharp');
-  let bytes=await readBytes(files,file),text='';
+// Sequential returns often crop the same PDF page for several questions.
+const pageCache=new Map();
+let cacheBytes=0;
+async function sourcePage(file,page,files){
+  const key=JSON.stringify([file.owner,file.digest||file.id,page]),at=Date.now();
+  for(const [k,v] of pageCache)if(v.until<=at){cacheBytes-=v.size;pageCache.delete(k);}
+  if(pageCache.has(key))return pageCache.get(key).value;
+  let bytes=await readBytes(files,file),words=[];
   if(file.mime==='application/pdf'){
     const {openPDF,renderPage}=await import('./pdf-pages.mjs'),doc=await openPDF(bytes);
     try{
       const p=await doc.getPage(page),v=p.getViewport({scale:1});
-      text=(await p.getTextContent()).items.filter(i=>{
-        if(!i.str?.trim())return false;
+      words=(await p.getTextContent()).items.filter(i=>i.str?.trim()).map(i=>{
         const [x,y]=v.convertToViewportPoint(i.transform[4],i.transform[5]);
-        return x/v.width>=box[0]-.002&&x/v.width<=box[0]+box[2]&&y/v.height>=box[1]&&y/v.height<=box[1]+box[3];
-      }).map(i=>i.str).join(' ').slice(0,6000);
+        return {x:x/v.width,y:y/v.height,text:i.str};
+      });
       bytes=(await renderPage(doc,page,{maxHeight:2200})).bytes;
     }finally{await doc.destroy();}
   }
+  const value={bytes,words},size=bytes.length+words.reduce((sum,w)=>sum+64+w.text.length*2,0);
+  const budget=16*1024*1024;
+  if(size<=budget&&!pageCache.has(key)){
+    while(pageCache.size&&(cacheBytes+size>budget||pageCache.size>=4)){
+      const [first,v]=pageCache.entries().next().value;cacheBytes-=v.size;pageCache.delete(first);
+    }
+    pageCache.set(key,{value,size,until:at+90_000});cacheBytes+=size;
+  }
+  return value;
+}
+async function evidencePage(file,page,box,files){
+  const {default:sharp}=await import('sharp');
+  const {bytes,words}=await sourcePage(file,page,files);
+  const text=words.filter(i=>i.x>=box[0]-.002&&i.x<=box[0]+box[2]&&i.y>=box[1]-.002&&i.y<=box[1]+box[3]).map(i=>i.text).join(' ').slice(0,6000);
   const img=sharp(bytes),{width,height}=await img.metadata();
   const left=Math.floor(box[0]*width),top=Math.floor(box[1]*height);
   const data=await img.extract({left,top,width:Math.min(width-left,Math.max(1,Math.round(box[2]*width))),height:Math.min(height-top,Math.max(1,Math.round(box[3]*height)))})
@@ -80,9 +99,18 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
   }
   if(!key&&method==='POST'){
     rate(req,'book-create',40,user.id);
-    const {items}=await body(req);
-    assert(Array.isArray(items)&&items.length>=1&&items.length<=30,'每册请选择 1–30 道错题');
+    const request=await body(req),assignmentId=request.assignmentId;
     const seen=new Set(),cached=new Map(),sources=new Map(),results=[];
+    let items=request.items;
+    if(assignmentId){
+      assert(typeof assignmentId==='string'&&assignmentId.length<=200,'请选择作业');
+      const rows=await correctionRows(user,assignmentId);
+      const reviews=await correctionReview.reviews({studentId:user.id,assignmentId});
+      const locked=new Set(reviews.filter(r=>['passed','manual','queued','running'].includes(r.status)).map(r=>JSON.stringify([r.submissionId,r.questionId])));
+      cached.set(assignmentId,rows);
+      items=rows.filter(r=>!r.pendingUpdate&&!locked.has(JSON.stringify([r.submissionId,r.questionId]))).map(r=>({assignmentId,questionId:r.questionId}));
+      assert(items.length,'这份作业目前没有可以提交的订正',409);
+    }else assert(Array.isArray(items)&&items.length>=1&&items.length<=30,'每册请选择 1–30 道错题');
     for(const ref of items){
       assert(typeof ref?.assignmentId==='string'&&typeof ref?.questionId==='string','题目标识不完整');
       if(!cached.has(ref.assignmentId))cached.set(ref.assignmentId,await correctionRows(user,ref.assignmentId));
@@ -90,29 +118,43 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
       if(!sources.has(ref.assignmentId))sources.set(ref.assignmentId,await db.get(ref.assignmentId));
       const a=sources.get(ref.assignmentId);
       assert(row&&!row.pendingUpdate&&(row.source==='mock'||a?.published&&!a.deletedAt),'题目或成绩已更新，请刷新错题集',409);
-      const canonical=row.libraryQuestionId||JSON.stringify([row.assignmentId,row.questionId]);
+      const canonical=(!assignmentId&&row.libraryQuestionId)||JSON.stringify([row.assignmentId,row.questionId]);
       assert(!seen.has(canonical),'同一题只能选一次，请选择要订正的作业来源');seen.add(canonical);
       const submissionKey=row.submissionId||row.assignmentId;
       if(!sources.has(submissionKey))sources.set(submissionKey,await db.get(submissionKey));
       const reference=referenceVersion(sources.get(submissionKey),row);
       const topic=mistakeTopic(row),subject=unitCourse(row.lessonReference?.unit||row.libraryUnit)||namedCourse(row.course);
       let fallback=!row.questionImages?.length&&row.paperLocation&&row.paper?.questionFiles?.includes(row.paperLocation.fileId)?row.paperLocation:null;
-      if(fallback){
+      if(fallback&&!assignmentId){
         const file=await db.get(fallback.fileId);
         const next=(row.paper.locations||[]).filter(loc=>loc.fileId===fallback.fileId&&loc.page>fallback.page).sort((a,b)=>a.page-b.page)[0];
         fallback={...fallback,lastPage:Math.min(file?.pages||fallback.page,next?.page||file?.pages||fallback.page)};
       }
-      assert(row.prompt?.trim()||row.questionImages?.length||fallback,'原题尚未关联，请先联系老师补齐题面',409);
-      assert(!(row.paper?.questionFiles?.length&&!row.questionImages?.length&&!fallback&&(!row.prompt||/^(第\s*\d+\s*题|question\s*\d+|见题纸)[。. ]*$/i.test(row.prompt.trim()))),'这道题的原页尚未定位，请老师补齐后再导出',409);
+      assert(assignmentId||row.prompt?.trim()||row.questionImages?.length||fallback,'原题尚未关联，请先联系老师补齐题面',409);
+      assert(assignmentId||!(row.paper?.questionFiles?.length&&!row.questionImages?.length&&!fallback&&(!row.prompt||/^(第\s*\d+\s*题|question\s*\d+|见题纸)[。. ]*$/i.test(row.prompt.trim()))),'这道题的原页尚未定位，请老师补齐后再导出',409);
       results.push({tag:label(results.length),source:row.source,topic,course:courseLabel(subject),title:row.assignmentTitle,number:row.questionNumber,
         assignmentId:row.assignmentId,submissionId:row.submissionId||row.assignmentId,questionId:row.questionId,version:sig(row),reference,credit:row.source!=='mock'&&a.correctionCredit===true,
-        question:{type:row.type,prompt:row.prompt,options:row.options,questionImages:row.questionImages,paperLocation:fallback}});
+        question:{type:row.type,choiceMode:row.choiceMode||'single',prompt:row.prompt,options:row.options,questionImages:row.questionImages,paperLocation:fallback}});
     }
-    const book={id:'cb-'+id(),code:codeOf(),studentId:user.id,createdAt:now(),items:results};
-    await db.put(kind,book);return send({book:brief(book)});
+    const key=assignmentId?'cb-'+hash(JSON.stringify([user.id,assignmentId,results.map(i=>[i.version,i.reference])])):'cb-'+id();
+    const book=await db.tx(async c=>{
+      const existing=await db.get(key,c);
+      if(existing)return existing;
+      return db.put(kind,{id:key,code:codeOf(),assignmentId,studentId:user.id,createdAt:now(),items:results},c);
+    },key);
+    return send({book:brief(book)});
   }
   const book=key?.startsWith('cb-')?await db.get(key):null;
   assert(book?.studentId===user.id,'找不到这本错题册',404);
+  if(!action&&method==='GET'){
+    const rowsByAssignment=new Map();
+    for(const item of book.items){
+      if(item.question.type!=='choice'||item.question.choiceMode)continue;
+      if(!rowsByAssignment.has(item.assignmentId))rowsByAssignment.set(item.assignmentId,await correctionRows(user,item.assignmentId));
+      item.question.choiceMode=rowsByAssignment.get(item.assignmentId).find(r=>r.questionId===item.questionId)?.choiceMode||'single';
+    }
+    return send({book:brief(book)});
+  }
   if(action==='pdf'&&method==='GET'){
     for(const assignmentId of new Set(book.items.map(i=>i.assignmentId))){
       const a=await db.get(assignmentId);
@@ -124,9 +166,29 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
   if(action==='pages'&&method==='POST'){
     rate(req,'book-pages',90,user.id);
     const {fileId}=await body(req),f=await sourceFile(db,user,fileId);
+    const cached=await db.get('map:'+hash(book.id+':'+f.id));
+    if(cached)return send({pages:cached.pages});
     const pages=await scanFile(f,book,files);
     const mapping={id:'map:'+hash(book.id+':'+f.id),studentId:user.id,bookId:book.id,fileId:f.id,pages};
     await db.put('correction-page-map',mapping);return send({pages});
+  }
+  if(action==='segments'&&method==='POST'){
+    assert(book.assignmentId,'请选择整份作业');
+    rate(req,'paper-segments',160,user.id);
+    const {fileId,page}=await body(req),f=await sourceFile(db,user,fileId);
+    const mapKey='map:'+hash(book.id+':'+f.id),mapping=await db.get(mapKey);
+    const record=mapping?.pages.find(p=>p.page===page);
+    assert(record&&record.mode==='manual','这页不能用于整份订正');
+    if(record.segments)return send({segments:record.segments});
+    const {data}=await evidencePage(f,page,full,files);
+    const {locatePaperRegions}=await import('./paper-segments.mjs');
+    const segments=await locatePaperRegions(db,decrypt,book.items,data);
+    await db.tx(async c=>{
+      const map=await db.get(mapKey,c);
+      map.pages.find(p=>p.page===page).segments=segments;
+      await db.put('correction-page-map',map,c);
+    },mapKey);
+    return send({segments});
   }
   if(action==='recognize'&&method==='POST'){
     rate(req,'book-recognize',50,user.id);
@@ -143,15 +205,24 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
     return send({page});
   }
   if(action==='receipts'&&method==='GET'){
-    const receipts=await Promise.all(book.items.map(async i=>{
-      const r=await correctionReview.get(i.submissionId,i.questionId);
+    const rows=await correctionReview.reviews({studentId:user.id,submissionId:[...new Set(book.items.map(i=>i.submissionId))]});
+    const byQuestion=new Map(rows.map(r=>[JSON.stringify([r.submissionId,r.questionId]),r]));
+    const receipts=book.items.map(i=>{
+      const r=byQuestion.get(JSON.stringify([i.submissionId,i.questionId]));
       return {tag:i.tag,status:r?.status||'open',feedback:r?.feedback||''};
-    }));return send({receipts});
+    });return send({receipts});
   }
   assert(action==='return'&&method==='POST','找不到操作',404);
   rate(req,'book-return',120,user.id);
   const b=await body(req),item=book.items.find(i=>i.tag===b.tag);
   assert(item&&Array.isArray(b.parts)&&b.parts.length>=1&&b.parts.length<=6,'每题可交回 1–6 个作答区域');
+  let choice='';
+  if(item.question.type==='choice'){
+    // Older books did not store the selection mode.
+    const question=item.question.choiceMode?item.question:(await correctionRows(user,item.assignmentId)).find(r=>r.questionId===item.questionId);
+    assert(question&&validCorrectionChoice(question,b.choice),'请先选择本题有效的订正选项');
+    choice=[...b.choice].sort().join('');
+  }
   const parts=[];
   for(const part of b.parts){
     const f=await sourceFile(db,user,part.fileId),m=await db.get('map:'+hash(book.id+':'+f.id));
@@ -168,7 +239,7 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
   }
   const fingerprints=parts.map(p=>JSON.stringify([p.file.digest,p.page,p.box]));
   assert(new Set(fingerprints).size===parts.length,'本题包含重复的作答页');
-  const receiptId=receiptKey(user.id,item,hash(JSON.stringify(fingerprints))),old=await db.get(receiptId);
+  const receiptId=receiptKey(user.id,item,hash(JSON.stringify([choice,...fingerprints]))),old=await db.get(receiptId);
   if(old)return send({tag:item.tag,reused:true,review:reviewView(await correctionReview.get(item.submissionId,item.questionId))});
   async function resolve(c){
     const row=(await correctionRows(user,item.assignmentId,c)).find(r=>r.questionId===item.questionId);
@@ -207,7 +278,7 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
       await db.put('correction-page-regions',claim,c);
     }
     const note=await db.get(noteKey,c);
-    const correction={id:id(),createdAt:now(),submissionId:item.submissionId,files:images,text:'',paper:{bookId:book.id,tag:item.tag,code:book.code,textInAnswerArea:parts.every(p=>p.printedAnswer),parts:parts.map(p=>({fileId:p.file.id,page:p.page,box:p.box})),transcript:transcript.join('\n').slice(0,10000)}};
+    const correction={id:id(),createdAt:now(),submissionId:item.submissionId,files:images,choice,text:joinChoiceCorrection(choice),paper:{bookId:book.id,tag:item.tag,code:book.code,textInAnswerArea:parts.every(p=>p.printedAnswer),parts:parts.map(p=>({fileId:p.file.id,page:p.page,box:p.box})),transcript:transcript.join('\n').slice(0,10000)}};
     const entry={...note,id:noteKey,studentId:user.id,assignmentId:item.assignmentId,questionId:item.questionId,status:'review',updatedAt:now(),revision:(note?.revision||0)+1,corrections:[...(note?.corrections||[]),correction]};
     const review=await correctionReview.queue(row,correction,c,row.source==='mock'?null:a);
     await db.put('mistake-note',entry,c);

@@ -854,6 +854,16 @@ async function resultPage(id,focusId) {
   const action=main.querySelector('.receipt-next')||main.querySelector('.receipt-evidence')||main.querySelector('.result-score');
   if(receipt && action)action.after(receipt);
  }
+ if(g&&state.user.role==='student'&&s.correctionSummary?.open){
+  const host=main.querySelector('.receipt-next');
+  if(host){
+   const upload=document.createElement('button');upload.type='button';upload.className='secondary';upload.textContent='整份作业订正';host.append(upload);
+   upload.onclick=async()=>{
+    const {openBooks}=await import('./correction-books.js');
+    if(upload.isConnected)openBooks({ctx:{main,h,api,post,state},assignmentId:a.id});
+   };
+  }
+ }
  if(g&&state.user.role==='student')flaggedBookmarks(main.querySelector('.result-score'),{api,source:'assignment',assignmentId:a.id,version:s.version||1,items:s.flaggedCorrect});
  if(focusId){const target=[...main.querySelectorAll('[data-review-id]')].find(row=>row.dataset.reviewId===String(focusId));target?.scrollIntoView({block:'nearest'});}
  if(state.justSubmitted===s.id)delete state.justSubmitted;

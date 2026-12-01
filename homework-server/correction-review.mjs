@@ -159,11 +159,15 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
       ],{json:true,maxTokens:1400,signal:AbortSignal.timeout(reviewTimeout)});
       if(transcribed?.readable!==true||typeof transcribed.reasoning!=='string')return {status:'manual',feedback:'无法可靠辨认订正，请教师查看该题原件。'};
       if(answerOnly(transcribed.reasoning))return {status:'revise',feedback:missingReason};
-      if(choice&&!/^[A-J]{1,10}$/.test(transcribed.choice||''))return {status:'manual',feedback:'无法可靠辨认订正，请教师查看该题原件。'};
-      submitted={...correction,choice:choice?transcribed.choice:undefined,text:choice?'新答案：'+transcribed.choice+'\n'+transcribed.reasoning:transcribed.reasoning};
+      const written=typeof transcribed.choice==='string'?transcribed.choice.trim().toUpperCase():'';
+      if(choice&&correction.choice&&written&&[...written].sort().join('')!==correction.choice)return {status:'manual',feedback:'纸面选项与提交时选择的答案不同，请老师核对。'};
+      const picked=correction.choice||written;
+      if(choice&&!/^[A-J]{1,10}$/.test(picked))return {status:'manual',feedback:'无法可靠辨认订正，请教师查看该题原件。'};
+      submitted={...correction,choice:choice?picked:undefined,text:choice?'新答案：'+picked+'\n'+transcribed.reasoning:transcribed.reasoning};
       }
     }
     const verdict=choice?correctionFeedback(q,submitted):null;
+    if(correction.paper&&choice&&verdict?.state==='incorrect')return {status:'revise',feedback:'这次选择的答案仍有误，请对照原题再订正。'};
     const reasoning=choice?splitChoiceCorrection(submitted.text).explanation:submitted.text;
     const criteria=q.scoringPoints||[];
     const hasKey=choice?verdict?.state!=='pending'&&Boolean(verdict?.answer):Boolean(q.answer?.trim()||criteria.length);
@@ -180,7 +184,7 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
       {type:'text',text:'原题与评分依据\n'+original},...questionParts,
       {type:'text',text:'本次学生订正\n'+JSON.stringify({choice:verdict?.choice,reasoning})},...responseParts,
     ];
-    const messages=[{role:'system',content:prompt+(correction.paper?' 学生作答区图片为准。文本与可见笔迹不符、空白或只复述原题，均不可通过。':'')},{role:'user',content:questionParts.length||responseParts.length?content:content.map(p=>p.text).join('\n')}];
+    const messages=[{role:'system',content:prompt+(correction.paper?' 学生作答区图片为准。对于清晰、可确定的实质错误，返回 revise，feedback 用一句话说明需要重看的地方，并在 checks 中以 reasoning 为 id、met 为 true 原样引用可核实的错误推理。无法确定、题面缺失或切片疑似属于另一题，返回 manual。文本与笔迹不符、空白或只复述原题，均不可通过。':'')},{role:'user',content:questionParts.length||responseParts.length?content:content.map(p=>p.text).join('\n')}];
     const signal=AbortSignal.timeout(reviewTimeout);
     const request=()=>reviewModel(db,decrypt,messages,{json:true,maxTokens:1500,signal});
     let result=await request();
@@ -194,6 +198,7 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
       result=await request();
     }
     if(canPass&&result?.status==='passed'&&verified())return {status:'passed',feedback:'题意、答案与订正推理相符。',checks};
+    if(correction.paper&&canPass&&result?.status==='revise'&&verified()&&typeof result.feedback==='string'&&result.feedback.trim())return {status:'revise',feedback:result.feedback.trim().slice(0,240),checks};
     if(result?.status==='answer_only'&&result.answerOnly===true)return {status:'revise',feedback:missingReason};
     return {status:'manual',feedback:manual};
   }

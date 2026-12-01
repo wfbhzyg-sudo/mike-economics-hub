@@ -1,3 +1,4 @@
+import {validCorrectionChoice,splitChoiceCorrection} from '../homework/choice-correction.js';
 import {isLibraryDraft} from '../homework/library-draft.js';
 import {submissionStatus} from './submission-status.mjs';
 import {studentCorrectionHistory} from './student-correction-history.mjs';
@@ -1114,7 +1115,12 @@ export async function createHomework({externalAuth} = {}) {
           if(b.draftRevision!==undefined)assert(Number(b.draftRevision)===(draft?.revision||0),'草稿已在另一处更新，请选择要保留的版本',409);
           assert(Number(b.revision||0)===(old?.revision||0),'订正已在另一处更新，请刷新后重试',409);
           const entry={...old,id:key,studentId:user.id,assignmentId:route[1],questionId:route[2],note:boundedText(b.note,5000,'笔记'),status:['todo','review','mastered'].includes(b.status)?b.status:'todo',revision:(old?.revision||0)+1,updatedAt:now(),corrections:old?.corrections||[]};
-          if(b.correction||b.files?.length){await files.validate(b.files||[],user.id,'submission',c);entry.corrections.push(correction);entry.status=b.status==='mastered'?'mastered':'review';}
+          if(b.correction||b.files?.length){
+            if(row.type==='choice'){
+              correction.choice=b.choice;
+              assert(validCorrectionChoice(row,correction.choice)&&splitChoiceCorrection(correction.text).choice===correction.choice,'请先选择本题有效的订正选项');
+            }
+            await files.validate(b.files||[],user.id,'submission',c);entry.corrections.push(correction);entry.status=b.status==='mastered'?'mastered':'review';}
           const verification=(b.correction||b.files?.length)?await correctionReview.queue(row,correction,c,row.source==='mock'?null:await db.get(row.assignmentId,c)):null;
           entry.lastMutationId=mutationId||null;entry.lastMutationHash=mutationHash;await db.put('mistake-note',entry,c);if(b.draftRevision!==undefined)await db.put('mistake-draft',{id:draftKey,studentId:user.id,assignmentId:route[1],questionId:route[2],revision:(draft?.revision||0)+1,updatedAt:now(),cleared:true},c);return {note:entry,feedback:verification?null:row.correctionFeedback,verification};
         });return (json(res,saved),true);

@@ -164,3 +164,6 @@
  body:has(.mistake-desk,[data-student-results],[data-student-assignments],.sp-create):has(#dock:not([hidden])) #mike-companion:not([data-chat-open]):not([data-in-reading-dialog]){visibility:hidden!important}
  .md-panes .mistake-row button[data-peek]{min-height:44px;min-width:44px;touch-action:manipulation}
 }
+
+.cb-choice{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border:0;border-bottom:1px solid #dce3df;padding:8px 0;margin:0}
+.cb-choice legend{font-weight:600}.cb-choice label{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border:1px solid #c6d4d0;border-radius:5px;cursor:pointer}.cb-choice label:has(:checked){background:#e4f3ed;border-color:#487e69}.cb-choice input{width:auto;margin:0}
