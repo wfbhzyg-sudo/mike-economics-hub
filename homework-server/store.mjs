@@ -73,12 +73,21 @@ export function createStore(connectionString, schema = "homework") {
       const {rows}=await client.query(`SELECT jsonb_build_object(
         'id',s.id,'type',s.data->'type','studentId',s.data->'studentId',
         'status',s.data->'status','teacherId',a.data->'teacherId','assignmentType',a.data->'type',
-        'revision',md5(s.xmin::text || ':' || COALESCE(a.xmin::text,'') || ':' || COALESCE((
-          SELECT string_agg(r.id || ':' || r.xmin::text,',' ORDER BY r.id) FROM ${table} r
+        'revision',md5(jsonb_build_array(s.data->'status',s.data->'publishedGrade',s.data->'reviewRequests',
+          a.data->'published',a.data->'deletedAt',a.data#>'{offlineEdition,scorePolicy}',(
+          SELECT jsonb_agg(jsonb_build_array(r.id,CASE r.kind
+            WHEN 'submission' THEN jsonb_build_array(r.data->'status',r.data->'submittedAt',r.data->'createdAt',r.data->'publishedGrade',r.data->'gradeHistory')
+            WHEN 'correction-review' THEN jsonb_build_array(r.data->'submissionId',r.data->'questionId',r.data->'rubricHash')
+            WHEN 'frq-feedback' THEN (SELECT jsonb_agg(jsonb_build_array(q->'id',q->'version',q->'published') ORDER BY q->>'id',q->>'version')
+              FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.data->'questions')='array' THEN r.data->'questions' ELSE '[]'::jsonb END) q WHERE q->>'publishedAt' IS NOT NULL OR CASE WHEN jsonb_typeof(q->'published')='array' THEN jsonb_array_length(q->'published') ELSE 0 END>0)
+            END) ORDER BY r.id) FROM ${table} r
           WHERE r.kind IN ('submission','correction-review','frq-feedback')
             AND r.data->>'assignmentId'=s.data->>'assignmentId'
             AND r.data->>'studentId'=s.data->>'studentId'
-        ),''))) AS value
+            AND (r.kind='submission' AND r.data->>'status'<>'draft'
+              OR r.kind='correction-review' AND r.data->>'status'='passed' AND r.data->>'mock' IS DISTINCT FROM 'true' AND r.data->>'practiceOnly' IS DISTINCT FROM 'true'
+              OR r.kind='frq-feedback' AND EXISTS(SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.data->'questions')='array' THEN r.data->'questions' ELSE '[]'::jsonb END) q WHERE q->>'publishedAt' IS NOT NULL OR CASE WHEN jsonb_typeof(q->'published')='array' THEN jsonb_array_length(q->'published') ELSE 0 END>0))
+        ))::text)) AS value
         FROM ${table} s LEFT JOIN ${table} a ON a.id=s.data->>'assignmentId' AND a.kind='assignment'
         WHERE s.id=$1 AND s.kind='submission'`,[key]);
       return rows[0]?.value;
