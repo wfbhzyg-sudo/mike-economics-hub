@@ -56,25 +56,36 @@ export function chaptersFor(course,cells,units,bank,mistakes,unitFilter=''){
   return {topics:rows,weak,coverage};
 }
 
-export function anonymousExam(values){
-  const grades=values.filter(v=>valid(v.score,v.max));
-  if(grades.length<10)return null;
-  const bins=Array.from({length:5},(_,i)=>({from:i*20,to:(i+1)*20,count:0}));
-  let total=0,pcts=0;
-  for(const g of grades){
-    const percent=g.score*100/g.max;
-    bins[Math.min(4,Math.floor(percent/20))].count++;total+=g.score;pcts+=percent;
-  }
+// Use the same percentage axis for the bins and both markers, even when a
+// small class forces adjacent bins to merge or papers use different maxima.
+function histogram(rates) {
+  if(rates.length<10)return null;
+  const axisMax=rates.reduce((max,r)=>Math.max(max,Math.ceil(r/100)*100),100);
+  const step=axisMax/5;
+  const bins=Array.from({length:5},(_,i)=>({from:i*step,to:(i+1)*step,count:0}));
+  for(const rate of rates)bins[Math.max(0,Math.min(4,Math.floor(rate/step)))].count++;
   let i;
   while(bins.length>1&&(i=bins.findIndex(b=>b.count>0&&b.count<3))!==-1){
     const k=i===bins.length-1?i-1:i;
     const [a,b]=bins.splice(k,2);bins.splice(k,0,{from:a.from,to:b.to,count:a.count+b.count});
   }
-  const same=grades.every(g=>g.max===grades[0].max);
-  return {n:grades.length,mean:round((same?total:pcts)/grades.length),max:same?grades[0].max:100,bins};
+  return {n:rates.length,meanRate:round(rates.reduce((a,b)=>a+b,0)/rates.length),bins};
 }
 
-export function examDistributions(assignments,classes,records){
+export function anonymousExam(values,studentId){
+  const grades=values.filter(v=>valid(v.score,v.max));
+  const stats=histogram(grades.map(g=>g.score*100/g.max));
+  if(!stats)return null;
+  const same=grades.every(g=>g.max===grades[0].max),own=grades.find(g=>g.person===studentId);
+  return {...stats,mean:same?round(grades.reduce((n,g)=>n+g.score,0)/grades.length):stats.meanRate,max:same?grades[0].max:100,
+    student:own?{score:own.score,max:own.max,rate:round(own.score*100/own.max)}:null};
+}
+function gradeClasses(row,assigned,roster){
+  const ids=row.classes?.length?row.classes:assigned.size===1?[...assigned]:roster?.get(row.person);
+  return [...new Set((ids||[]).map(classKey))].filter(id=>assigned.has(id));
+}
+
+export function examDistributions(assignments,classes,records,studentId,roster){
   const rows=Map.groupBy(records,r=>r.assignment);
   const result=[];
   for(const a of assignments.filter(isReportExam)){
@@ -83,16 +94,34 @@ export function examDistributions(assignments,classes,records){
       const id=classKey(cls.id),unique=new Map();
       for(const r of rows.get(a.id)||[]){
         if(unique.has(r.person)||!valid(r.score,r.max))continue;
-        const members=(r.classes||[]).map(classKey);
-        if(members.includes(id)||(!members.length&&assigned.size===1))unique.set(r.person,r);
+        if(gradeClasses(r,assigned,roster).includes(id))unique.set(r.person,r);
       }
-      const stats=anonymousExam([...unique.values()]);
+      const stats=anonymousExam([...unique.values()],studentId);
       if(stats)result.push({assignmentId:a.id,className:cls.name,title:a.title,date:workDate(a),...stats});
     }
   }
   return result.sort((a,b)=>b.date.localeCompare(a.date)||order(a.title,b.title));
 }
 
+export function periodDistributions(assignments,classes,records,roster){
+  const allowed=new Map(classes.map(c=>[classKey(c.id),c]));
+  const audience=new Map(assignments.map(a=>[a.id,new Set((a.classIds||[]).map(classKey))]));
+  const totals=new Map();
+  for(const r of records){
+    const assigned=audience.get(r.assignment);
+    if(!assigned||!Number.isFinite(r.score)||r.score<0||!(r.max>0))continue;
+    for(const id of gradeClasses(r,assigned,roster)){
+      if(!allowed.has(id))continue;
+      if(!totals.has(id))totals.set(id,new Map());
+      const people=totals.get(id),person=people.get(r.person)||{sum:0,n:0};
+      person.sum+=r.score/r.max*100;person.n++;people.set(r.person,person);
+    }
+  }
+  return [...totals].flatMap(([id,people])=>{
+    const stats=histogram([...people.values()].map(p=>round(p.sum/p.n)));
+    return stats?[{...stats,className:allowed.get(id).name}]:[];
+  });
+}
 export function mockHistoryOf(attempts){
   return attempts.filter(a=>valid(a.result?.total,a.result?.maxPoints)).map(a=>({id:a.id,date:a.submittedAt,rate:round(a.result.total*100/a.result.maxPoints),correct:a.result.total,count:a.result.maxPoints,seconds:a.result.durationSeconds})).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
 }

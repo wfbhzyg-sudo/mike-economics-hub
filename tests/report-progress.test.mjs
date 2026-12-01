@@ -11,7 +11,15 @@ test('whole class, current membership scope, one person once, real zero and spar
   assert.equal(result.length,1);assert.equal(result[0].n,13);
   assert.equal(result[0].mean,Math.round(scores.reduce((a,b)=>a+b)/13*10)/10);
   assert(result[0].bins.every(b=>b.count===0||b.count>=3));
-  assert.deepEqual(Object.keys(result[0]).sort(),['assignmentId','bins','className','date','max','mean','n','title'].sort());
+  assert.deepEqual(Object.keys(result[0]).sort(),['assignmentId','bins','className','date','max','mean','meanRate','n','student','title'].sort());
+});
+test('exam markers share a percentage scale for mixed paper maxima and never mark an absent student as zero',()=>{
+  const rows=Array.from({length:10},(_,i)=>({person:String(i),score:i?12:4,max:i?20:5}));
+  const stats=anonymousExam(rows,'0');
+  assert.deepEqual(stats.student,{score:4,max:5,rate:80});
+  assert.equal(stats.meanRate,62);assert.equal(stats.mean,62);assert.equal(stats.max,100);
+  assert.equal(anonymousExam(rows,'no-score').student,null);
+  assert.equal(anonymousExam(rows.slice(1),'1'),null);
 });
 test('weighted topic evidence uses original items and versioned bindings, separates zeros and corrections',()=>{
   const rubric=[{id:'1',topic:'3.1'},{id:'2',libraryQuestionId:'lib',libraryVersion:2},{id:'3',libraryQuestionId:'lib',libraryVersion:3}];
