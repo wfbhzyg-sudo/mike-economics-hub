@@ -1639,3 +1639,9 @@ body[data-section=analytics]:has(.lo-page[data-tab=reports]) .tw-page{width:100%
  #lo-panel-reports>.lo-panel-bar{justify-content:flex-start;padding:4px}
  #lo-panel-reports>.lo-panel-bar .lo-btn{padding-inline:7px}
 }
+
+@media(min-width:1280px){
+ .lo-toolbar>.lo-field:has(#lo-homeroom){min-width:104px}
+ .lo-toolbar>.lo-field:has(#lo-period),.lo-toolbar>.lo-field:has(#lo-status){min-width:92px}
+ .lo-toolbar>.lo-field:has(#lo-sort){min-width:104px}
+}
