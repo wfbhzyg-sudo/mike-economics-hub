@@ -1,4 +1,5 @@
 import {isLibraryDraft,shuffledOrder} from './library-draft.js';
+import {submissionPollToken,readSubmissionStatus} from './submission-poll.js';
 import {paperCheckButton} from './paper-check.js';
 import {flaggedBookmarks} from './student-actions.js';
 import {mountQuestionSlices,questionSlices,bindSliceRetries} from './question-slices.js';
@@ -939,8 +940,8 @@ async function resultPage(id,focusId) {
  }
  bindPreviews();
  if(['queued','grading','needs_review','failed'].includes(s.status)){
-  const anchor=$('.result-paper'),fingerprint=s.pollRevision;
-  const poll=async()=>{if(!anchor.isConnected)return;try{if(!document.hidden){const next=await api('submissions/'+id+'/status');if(!anchor.isConnected)return;if(next.revision!==fingerprint){await render(false);return;}}}catch{}if(anchor.isConnected)pollTimer=setTimeout(poll,10000);};pollTimer=setTimeout(poll,6000);
+  const anchor=$('.result-paper'),fingerprint=submissionPollToken(s);
+  const poll=async()=>{if(!anchor.isConnected)return;try{if(!document.hidden){const next=await readSubmissionStatus(api,id);if(!anchor.isConnected)return;if(next.revision!==fingerprint){await render(false);return;}}}catch{}if(anchor.isConnected)pollTimer=setTimeout(poll,10000);};pollTimer=setTimeout(poll,6000);
  }
 }
 
