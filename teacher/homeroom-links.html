@@ -1,5 +1,14 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>班主任报告链接 · Mike 经济一页通</title><link rel="stylesheet" href="/assets/homeroom/style.css"><script type="module" src="/assets/homeroom/manage.js"></script></head>
 <body><header><div><b>Mike</b><span>经济一页通</span><a href="/teacher/#analytics/students">返回成绩与学情</a></div></header>
-<main><h1>班主任报告链接</h1><section class="share"><label>行政班<select id="room" disabled><option>正在读取…</option></select></label><p class="hint">持有链接的人可以查看所选行政班的报告。链接有效期为 14 天，请单独发给该班班主任。</p>
-<div class="actions"><button id="create" disabled>创建班级链接</button><button hidden class="quiet" id="revoke">停用链接</button></div><div id="output" hidden><label>班级专属链接<input readonly id="link"></label><button id="copy" class="quiet">复制链接</button></div><p id="status" role="status"></p></section></main></body></html>
+<main class="link-manager">
+  <div class="manager-heading"><div><h1>班主任报告链接</h1><p id="summary" class="hint" aria-live="polite">正在读取行政班…</p></div><div class="manager-actions"><button id="create-all" disabled>批量生成链接</button><button id="copy-all" class="quiet" disabled>复制全部链接</button></div></div>
+  <section class="share share-list" aria-label="行政班链接列表">
+    <div class="table-heading"><span>行政班</span><span>访问链接</span><span>有效期</span><span>操作</span></div>
+    <div id="rooms"></div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+  <p class="hint share-note">链接有效期 14 天。请按行政班单独发送，仅对应班主任使用。</p>
+</main>
+<dialog id="copy-dialog" aria-labelledby="copy-title"><h2 id="copy-title">复制链接</h2><textarea id="copy-text" readonly rows="7" aria-label="可复制的班级链接"></textarea><button id="close-copy" class="quiet">关闭</button></dialog>
+</body></html>

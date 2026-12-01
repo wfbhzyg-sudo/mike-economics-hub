@@ -11,30 +11,68 @@ const lifetime = 14 * 86400000;
 const active = grant => grant?.type === 'homeroom-share' && grant.secretHash && grant.expires > Date.now();
 const denied = '链接已失效，请向任课老师索取新的班级链接。';
 
-export async function manageShares({db, teacherId, availableStudents, method, input}) {
-  const students = await availableStudents();
-  const ids = new Set(students.map(s => s.id));
-  const rooms = await db.getMany(students.map(s => 'homeroom:'+s.id));
-  const enrolled = rooms.filter(r => r.type === 'student-homeroom' && ids.has(r.studentId) && r.homeroom);
-  const names = [...new Set(enrolled.map(r => r.homeroom))].sort((a,b)=>a.localeCompare(b,'zh-CN',{numeric:true}));
-  if (method === 'GET') {
-    const grants = await db.find('homeroom-share',{teacherId});
-    const byName = new Map(grants.filter(active).map(g=>[g.room,g]));
-    return {rooms:[...new Set([...names,...byName.keys()])].map(name=>({name,expires:byName.get(name)?.expires||null}))};
+function recoverKey(grant,decrypt){
+  if(!active(grant)||!grant.encryptedSecret)return null;
+  try{
+    const secret=decrypt(grant.encryptedSecret);
+    return hash(secret)===(grant.managedHash||grant.secretHash)?grant.id.slice('homeroom-share:'.length)+'.'+secret:null;
+  }catch{return null;}
+}
+
+export async function manageShares({db,teacherId,availableStudents,method,input,encrypt,decrypt}){
+  const students=await availableStudents();
+  const ids=new Set(students.map(s=>s.id));
+  const rooms=await db.getMany(students.map(s=>'homeroom:'+s.id));
+  const counts=new Map();
+  for(const r of rooms){
+    if(r.type==='student-homeroom'&&ids.has(r.studentId)&&r.homeroom)
+      counts.set(r.homeroom,(counts.get(r.homeroom)||0)+1);
   }
-  assert(input && typeof input==='object','内容格式不正确');
-  const room=input.room;
-  assert(typeof room==='string' && room.length>0 && room.length<=80,'请选择行政班');
-  const id=grantId(teacherId,room);
-  if(input.action==='revoke'){
-    const grant=await db.get(id);
-    if(grant?.teacherId===teacherId) await db.remove(id);
-    return {ok:true};
-  }
-  assert(input.action==='issue' && names.includes(room),'该行政班没有可分享的学生',404);
-  const secret=randomBytes(32).toString('base64url'),expires=Date.now()+lifetime;
-  await db.put('homeroom-share',{type:'homeroom-share',id,teacherId,room,expires,secretHash:hash(secret)});
-  return {key:id.slice('homeroom-share:'.length)+'.'+secret,expires};
+  const list=async client=>{
+    const grants=await db.find('homeroom-share',{teacherId},client);
+    const byName=new Map(grants.map(g=>[g.room,g]));
+    const names=[...new Set([...counts.keys(),...grants.filter(active).map(g=>g.room)])].sort((a,b)=>a.localeCompare(b,'zh-CN',{numeric:true}));
+    return names.map(name=>{
+      const grant=byName.get(name),valid=active(grant),key=recoverKey(grant,decrypt);
+      return {name,students:counts.get(name)||0,expires:grant?.expires||null,
+        status:valid?(key?'active':grant.encryptedSecret?'unreadable':'legacy'):grant?'expired':'missing',
+        key:counts.has(name)?key:null};
+    });
+  };
+  if(method==='GET')return {rooms:await list()};
+  assert(input&&typeof input==='object','内容格式不正确');
+  const {action,room}=input;
+  assert(['issue','ensure','ensure-all','revoke'].includes(action),'无效的操作');
+  if(action!=='ensure-all')assert(typeof room==='string'&&room.length>0&&room.length<=80,'请选择行政班');
+  return db.tx(async client=>{
+    let created=0,skipped=0,result={};
+    const ensure=async (name,replace=false)=>{
+      assert(counts.has(name),'该行政班没有可分享的学生',404);
+      const id=grantId(teacherId,name),old=await db.get(id,client);
+      const key=recoverKey(old,decrypt);
+      if(!replace&&active(old)){
+        if(key)return {key,expires:old.expires};
+        if(old.encryptedSecret){skipped++;return {};}
+      }
+      const secret=randomBytes(32).toString('base64url'),encryptedSecret=encrypt(secret);
+      // Add a copyable credential to hash-only grants without invalidating the
+      // already shared credential or changing its expiry.
+      const record=!replace&&active(old)
+        ? {...old,encryptedSecret,managedHash:hash(secret)}
+        : {type:'homeroom-share',id,teacherId,room:name,expires:Date.now()+lifetime,secretHash:hash(secret),encryptedSecret};
+      await db.put('homeroom-share',record,client);
+      created++;
+      return {key:id.slice('homeroom-share:'.length)+'.'+secret,expires:record.expires};
+    };
+    if(action==='ensure-all'){
+      for(const name of counts.keys())await ensure(name);
+    }else if(action==='revoke'){
+      const id=grantId(teacherId,room),grant=await db.get(id,client);
+      if(grant?.teacherId===teacherId)await db.remove(id,client);
+      result={ok:true};
+    }else result=await ensure(room,action==='issue');
+    return {...result,rooms:await list(client),created,skipped};
+  },'homeroom-links:'+teacherId);
 }
 
 export async function readShare({db,authorization,input,correctionReview,reportAccess}){
@@ -42,7 +80,8 @@ export async function readShare({db,authorization,input,correctionReview,reportA
   const parts=/^Bearer ([a-f0-9]{64})\.([\w-]{43})$/.exec(authorization||'');
   assert(parts,denied,403);
   const grant=await db.get('homeroom-share:'+parts[1]);
-  assert(active(grant) && timingSafeEqual(Buffer.from(hash(parts[2])),Buffer.from(grant.secretHash)),denied,403);
+  const matches=stored=>typeof stored==='string'&&stored.length===64&&timingSafeEqual(Buffer.from(hash(parts[2])),Buffer.from(stored));
+  assert(active(grant)&&(matches(grant.secretHash)||matches(grant.managedHash)),denied,403);
   const access=await reportAccess(grant.teacherId);
   assert(access,denied,403);
   const roster=access.roster;

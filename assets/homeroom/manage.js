@@ -1,35 +1,79 @@
 const $=id=>document.getElementById(id);
-let csrf, rooms=[], busy=false;
-async function api(action){
-  const options=action?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action,room:$('room').value})}:{};
+let csrf,rooms=[],busy=false;
+const urlFor=room=>room.key?new URL('/homeroom/#'+room.key,location.origin).href:'';
+const copyable=room=>Boolean(room.key&&room.expires>Date.now());
+const canGenerate=room=>room.students>0&&['missing','expired','legacy'].includes(room.status);
+const date=value=>value?new Date(value).toLocaleDateString('zh-CN'):'—';
+const node=(tag,className,text)=>{const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el;};
+async function api(action,room){
+  const options=action?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action,room})}:{};
   const r=await fetch('/api/homework/homeroom-links',options),d=await r.json();
   if(!r.ok)throw Error(d.error||'读取失败，请刷新后重试');return d;
 }
-const selected=()=>rooms.find(r=>r.name===$('room').value);
+function button(label,action,room){
+  const btn=node('button','row-button quiet',label);btn.type='button';
+  btn.dataset.action=action;btn.dataset.room=room.name;btn.disabled=busy;
+  btn.setAttribute('aria-label',room.name+' '+label);return btn;
+}
+function row(room){
+  const item=node('article','link-row');item.dataset.room=room.name;
+  const identity=node('div','room-identity');identity.append(node('strong','',room.name),node('small','',room.students+' 名学生'));
+  const access=node('div','room-access');
+  if(copyable(room)){
+    const link=node('a','room-address');link.href=urlFor(room);link.target='_blank';link.rel='noopener noreferrer';link.textContent=urlFor(room);link.setAttribute('aria-label',room.name+' 打开报告页');
+    access.append(link);
+  }else{
+    const labels={missing:'未生成',expired:'已过期',legacy:'旧链接有效 · 可补建',unreadable:'链接需替换',active:'有效'};
+    access.append(node('span','access-state '+room.status,room.students?labels[room.status]:'暂无可分享学生'));
+  }
+  const expires=node('div','room-expiry');expires.append(node('small','mobile-label','有效期'),node('span','',date(room.expires)));
+  const actions=node('div','row-actions');
+  if(copyable(room))actions.append(button('复制','copy',room));
+  else if(canGenerate(room))actions.append(button(room.status==='legacy'?'补建':'生成','ensure',room));
+  const valid=['active','legacy','unreadable'].includes(room.status);
+  if(valid&&room.students)actions.append(button('替换','issue',room));
+  if(valid)actions.append(button('停用','revoke',room));
+  item.append(identity,access,expires,actions);return item;
+}
 function refresh(){
-  const room=selected();$('room').disabled=busy||!rooms.length;$('create').disabled=busy||!room;$('revoke').disabled=busy;
-  $('revoke').hidden=!room?.expires;$('create').textContent=room?.expires?'替换班级链接':'创建班级链接';
+  const current=rooms.filter(copyable).length,missing=rooms.filter(canGenerate).length;
+  $('summary').textContent=rooms.length+' 个行政班 · '+current+' 个可复制链接';
+  $('create-all').textContent=missing?'批量生成链接 ('+missing+')':'批量生成链接';
+  $('create-all').disabled=busy||!missing;$('copy-all').disabled=busy||!current;
+  $('rooms').replaceChildren(...rooms.map(row));
+  if(!rooms.length)$('rooms').append(node('p','empty-state','当前学生名单中还没有已登记的行政班。'));
 }
-function switchRoom(){
-  $('link').value='';$('output').hidden=true;refresh();
-  $('status').textContent=selected()?.expires?'当前链接有效至 '+new Date(selected().expires).toLocaleDateString('zh-CN'):'';
+async function copy(text,feedback){
+  try{await navigator.clipboard.writeText(text);$('status').textContent=feedback;}
+  catch{$('copy-text').value=text;$('copy-dialog').showModal();$('copy-text').focus();$('copy-text').select();}
 }
-$('room').onchange=switchRoom;
-async function change(action){
-  const room=selected();if(busy||!room)return;
-  if(room.expires&&!confirm(action==='issue'?'替换后，之前发给这个班的链接会立即失效。继续？':'停用后，这个班的链接将无法打开。继续？'))return;
-  busy=true;refresh();
+async function change(action,room){
+  if(busy)return;
+  if(action==='issue'&&!confirm('替换后，之前发给 '+room.name+' 班主任的链接会立即失效。继续？'))return;
+  if(action==='revoke'&&!confirm('停用 '+room.name+' 的所有报告链接？'))return;
+  busy=true;refresh();$('status').textContent='正在更新链接…';
   try{
-    const d=await api(action);room.expires=d.expires||null;switchRoom();
-    if(d.key){$('link').value=new URL('/homeroom/#'+d.key,location.origin).href;$('output').hidden=false;}
-    else $('status').textContent='链接已停用。';
-  }catch(e){$('status').textContent=e.message;}finally{busy=false;refresh();}
+    const result=await api(action,room?.name);rooms=result.rooms;
+    $('status').textContent=action==='revoke'?'链接已停用。':result.created?('已生成 '+result.created+' 个链接。'):'链接已更新。';
+    if(result.skipped)$('status').textContent+=' '+result.skipped+' 个链接需要手动替换。';
+  }catch(error){$('status').textContent=error.message;}finally{busy=false;refresh();}
 }
-$('create').onclick=()=>change('issue');$('revoke').onclick=()=>change('revoke');
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);$('status').textContent='已复制，可以发给该班班主任。';}catch{$('link').focus();$('link').select();$('status').textContent='链接已选中，请复制。';}};
+$('rooms').onclick=event=>{
+  const target=event.target.closest('button[data-action]');if(!target||busy)return;
+  const room=rooms.find(r=>r.name===target.dataset.room);if(!room)return;
+  if(target.dataset.action==='copy'){
+    if(copyable(room))void copy(urlFor(room),room.name+' 链接已复制。');
+    else{$('status').textContent='该链接已过期，请刷新列表。';}
+  }else void change(target.dataset.action,room);
+};
+$('create-all').onclick=()=>change('ensure-all');
+$('copy-all').onclick=()=>{
+  const available=rooms.filter(copyable);
+  if(available.length)void copy(available.map(r=>r.name+'\t'+urlFor(r)).join('\n'),'已复制 '+available.length+' 个行政班链接，请分别转发。');
+};
+$('close-copy').onclick=()=>$('copy-dialog').close();
 try{
   const r=await fetch('/api/homework/me'),me=await r.json();
   if(!r.ok||me.user?.role!=='teacher')throw Error('请先使用任课教师账号登录。');
-  csrf=me.csrf;({rooms}=await api());$('room').replaceChildren(...rooms.map(r=>new Option(r.name,r.name)));
-  switchRoom();if(!rooms.length)$('status').textContent='当前学生名单中还没有已登记的行政班。';
-}catch(e){$('status').textContent=e.message;}
+  csrf=me.csrf;({rooms}=await api());refresh();
+}catch(error){$('summary').textContent='读取失败';$('status').textContent=error.message;}
