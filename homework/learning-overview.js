@@ -1,3 +1,4 @@
+import {classLearningReport,renderClassReport,reportStyles,topicMatrix,bindTopicMatrix} from './class-learning-report.js';
 import {originalQuestion as renderOriginalPaper,mountOriginalReaders} from './lecture-paper.js';
 import {openCorrectionEvidence} from './correction-evidence.js';
 import {correctionsBySubmission,questionCorrection,correctionProgress,correctionLog} from './correction-progress.js';
@@ -153,7 +154,7 @@ export function mountLearningOverview(ctx, initialData) {
     <button type="button" role="tab" id="lo-tab-matrix" aria-controls="lo-panel-matrix" aria-selected="${tab === 'matrix'}" tabindex="${tab === 'matrix' ? 0 : -1}" data-tab="matrix">成绩总览</button>
     <button type="button" role="tab" id="lo-tab-diagnosis" aria-controls="lo-panel-diagnosis" aria-selected="${tab === 'diagnosis'}" tabindex="${tab === 'diagnosis' ? 0 : -1}" data-tab="diagnosis">题目诊断</button>
     <button type="button" role="tab" id="lo-tab-students" aria-controls="lo-panel-students" aria-selected="${tab === 'students'}" tabindex="${tab === 'students' ? 0 : -1}" data-tab="students">学生档案</button>
-    <button type="button" role="tab" id="lo-tab-reports" aria-controls="lo-panel-reports" aria-selected="${tab === 'reports'}" tabindex="${tab === 'reports' ? 0 : -1}" data-tab="reports">学情报告</button>
+    <button type="button" role="tab" id="lo-tab-reports" aria-controls="lo-panel-reports" aria-selected="${tab === 'reports'}" tabindex="${tab === 'reports' ? 0 : -1}" data-tab="reports">学情诊断</button>
     <span class="lo-tab-note" id="lo-count"></span>
   </div>
   <div class="lo-body" id="lo-body">
@@ -171,7 +172,7 @@ export function mountLearningOverview(ctx, initialData) {
       <div class="lo-empty" id="lo-empty" hidden></div>
     </div>
     <div class="lo-panel" id="lo-panel-diagnosis" role="tabpanel" aria-labelledby="lo-tab-diagnosis" ${tab === 'diagnosis' ? '' : 'hidden'}>
-      <div class="lo-diag-layout" id="lo-diag-layout">
+      <header class="lo-panel-bar"><strong>题目诊断</strong><button type="button" class="lo-btn" data-full-report>查看班级学习报告</button></header><div class="lo-diag-layout" id="lo-diag-layout">
         <div class="lo-diag-list" id="lo-diag-list" aria-label="作业列表"></div>
         <div class="lo-diag" id="lo-diag" tabindex="-1"></div>
       </div>
@@ -183,7 +184,7 @@ export function mountLearningOverview(ctx, initialData) {
       </div>
     </div>
     <div class="lo-panel" id="lo-panel-reports" role="tabpanel" aria-labelledby="lo-tab-reports" ${tab === 'reports' ? '' : 'hidden'}>
-      <header class="lo-panel-bar"><strong>当前范围的学情报告</strong><div><button type="button" class="lo-btn" data-action="class-report">班级学情摘要</button>${ai ? '<button type="button" class="lo-btn" data-action="report-history">报告历史</button><button type="button" class="lo-btn lo-primary" data-action="ai-report">分析学情</button>' : ''}</div></header>
+      <header class="lo-panel-bar"><strong>班级学情诊断</strong><div><button type="button" class="lo-btn lo-primary" data-full-report>查看班级学习报告</button><button type="button" class="lo-btn" data-action="class-report">班级摘要</button>${ai ? '<button type="button" class="lo-btn" data-action="report-history">报告历史</button><button type="button" class="lo-btn" data-action="ai-report">分析学情</button>' : ''}</div></header>
       <div class="lo-report-overview" id="lo-report-overview"></div>
     </div>
     <aside class="lo-detail" id="lo-detail" aria-label="成绩详情"></aside>
@@ -208,6 +209,8 @@ export function mountLearningOverview(ctx, initialData) {
     <div class="lo-sheet-bar"><strong>五色分档 · 课堂参考</strong><button type="button" class="lo-btn" data-close-legend>关闭</button></div>
     <div class="lo-legend-body"></div>
   </dialog>
+  <style>${reportStyles}</style>
+  <dialog class="lo-full-report" aria-label="班级学习报告"><header><b>班级学习报告</b><button type="button" class="lo-btn" data-end-full>关闭</button></header><div data-report-paper></div></dialog>
   <dialog class="lo-sheet lo-report-sheet" id="lo-report-sheet" aria-label="班级学情摘要">
     <div class="lo-sheet-bar"><strong>班级学情摘要</strong><button type="button" class="lo-btn" data-close-report>关闭</button></div>
     <div class="lo-report-body" id="lo-report-body"></div>
@@ -239,6 +242,10 @@ export function mountLearningOverview(ctx, initialData) {
   const filterSheet = $('#lo-filter-sheet');
   const legendSheet = $('#lo-legend-sheet');
   const reportSheet = $('#lo-report-sheet');
+  const fullReport=$('.lo-full-report'),reportHub=$('#lo-report-overview'),paper=fullReport.querySelector('[data-report-paper]');
+  const unbindHeat=bindTopicMatrix(main);
+  let heatCache,reportTicket=0;
+  fullReport.onclose=()=>{paper.replaceChildren();if(!destroyed&&tab==='reports')void showLearningReport();};
   const aiSheet = $('#lo-ai-sheet');
   const aiBody = $('#lo-ai-body');
   const histSheet = $('#lo-hist-sheet');
@@ -300,7 +307,7 @@ export function mountLearningOverview(ctx, initialData) {
     memory.set({filter: savedFilter, tab, mobileView, profileId, selection: selected, diagId, diagQuestion, diagOpen});
 
     renderStats(stats, assignments);
-    $('#lo-report-overview').innerHTML=`<p class="lo-note">${h([classLabel(),filter.homeroom].filter(Boolean).join(' · ')||'全部班级')} · ${h(scopeCaption(stats))}</p>${classObservationsMarkup()}`;
+    if(tab==='reports'||fullReport.open)void showLearningReport();
     renderCount(visible.length, rows.length);
     renderMatrix(assignments, visible);
     renderList(visible);
@@ -569,10 +576,36 @@ export function mountLearningOverview(ctx, initialData) {
     return classReport;
   }
 
-  function classObservationsMarkup() {
-    if (!context.stats) return '';
-    const report = buildClassReport();
-    return `<section class="lo-class-report"><div class="lo-report-head"><h3>班级学情摘要</h3><button type="button" class="lo-btn lo-small" data-copy-report="class">复制摘要</button></div>${observationsMarkup(report.items)}<p class="lo-note">规则摘要 · 基于本次范围已发布成绩 · 非 AI 结论</p></section>`;
+  async function showLearningReport(){
+    const ticket=++reportTicket,targets=fullReport.open?[paper]:tab==='reports'?[reportHub]:[];
+    if(!targets.length)return;
+    const paint=html=>{if(ticket===reportTicket&&!destroyed)for(const host of targets)host.innerHTML=html;};
+    if(!filter.classId){
+      paint('<div class="lo-pick-class"><h2>选择报告班级</h2>'+classes.map(c=>'<button type="button" class="lo-btn" data-report-class="'+h(c.id)+'">'+h(c.name)+'</button>').join('')+(classes.length?'':'<p>当前没有可查看的班级。</p>')+'</div>');
+      return;
+    }
+    const report=classLearningReport(context,{name:[classLabel(),filter.homeroom].filter(Boolean).join(' · '),period:PERIODS.find(([id])=>id===filter.period)?.[1],
+      unit:filter.unit?unitLabel(filter.unit):'',work:filter.assignmentId?context.assignments.find(a=>a.id===filter.assignmentId)?.title:''});
+    const key=JSON.stringify([filter.classId,report.firstIds]);
+    if(heatCache?.key!==key){
+      const cls=filter.classId;
+      const load=async()=>{
+        const batches=[];
+        for(let i=0;i<report.firstIds.length;i+=500)batches.push(await ctx.classTopics(cls,report.firstIds.slice(i,i+500)));
+        return batches;
+      };
+      heatCache={key,promise:load()};
+    }
+    const cache=heatCache;
+    try{
+      if(!cache.batches){paint('<p class="lo-note" role="status">正在汇总班级章节表现…</p>');cache.batches=await cache.promise;}
+      if(ticket!==reportTicket||destroyed)return;
+      report.matrix=topicMatrix(report.people,cache.batches);
+      paint(renderClassReport(report,{interactive:true}));
+    }catch(error){
+      if(heatCache===cache)heatCache=null;
+      paint('<p role="alert">'+h(error.message||'暂时无法读取章节表现')+' <button type="button" class="lo-btn" data-report-retry>重试</button></p>');
+    }
   }
 
   function openClassReport() {
@@ -1076,10 +1109,11 @@ function renderDetail() {
       button.tabIndex = active ? 0 : -1;
       $(`#lo-panel-${name}`).hidden = !active;
     }
-    if (redraw) { if(tab==='students')renderStudents(context.visible);renderDetail(); }
+    if (redraw) { if(tab==='reports')void showLearningReport();if(tab==='students')renderStudents(context.visible);renderDetail(); }
   }
 
   async function refresh() {
+    heatCache=null;
     const button = $('#lo-refresh');
     if (button.dataset.busy === 'true') return;
     button.dataset.busy = 'true';
@@ -1306,6 +1340,18 @@ function renderDetail() {
       }
       const key=lectureKey(d.assignment,q);if(lectureIds.has(key))lectureIds.delete(key);else lectureIds.add(key);
       memory.set({lectureQuestions:[...lectureIds]});renderDiagnosis(context.diagnoses);renderDetail();(sheet.open?sheet:root).querySelector('[data-lecture-pick]')?.focus({preventScroll:true});return;
+    }
+    if(target.closest('[data-full-report]')){if(!fullReport.open)fullReport.showModal();void showLearningReport();return;}
+    if(target.closest('[data-end-full]')){fullReport.close();return;}
+    if(target.closest('[data-report-retry]')){void showLearningReport();return;}
+    const reportClass=target.closest('[data-report-class]');
+    if(reportClass){$('#lo-class').value=reportClass.dataset.reportClass;$('#lo-class').dispatchEvent(new Event('change',{bubbles:true}));return;}
+    const reportQuestion=target.closest('[data-report-work]');
+    if(reportQuestion){
+      if(fullReport.open)fullReport.close();
+      diagId=reportQuestion.dataset.reportWork;diagOpen=true;setTab('diagnosis',false);renderDiagnosis(context.diagnoses);
+      const id=reportQuestion.dataset.reportQuestion;
+      openDiagQuestion(id,[...diagHost.querySelectorAll('[data-diag-question]')].find(b=>b.dataset.diagQuestion===id));return;
     }
     if (target.closest('[data-class-entry]')) { openClassEntry(); return; }
     if (target.closest('[data-edit-score]')) { const found=findSelection(); if(found) offlineEditor(found.cell); return; }
@@ -1559,6 +1605,7 @@ function renderDetail() {
 
   return {
     destroy() {
+      reportTicket++;unbindHeat();if(fullReport.open)fullReport.close();
       if (destroyed) return;
       destroyed = true;lectureDialog?.close();releaseMenu();hideTip();disposeOriginals();
       wide.removeEventListener('change', onMedia);

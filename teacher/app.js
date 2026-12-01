@@ -627,7 +627,7 @@ async function analytics(initialTab){
  const data=await hw('learning');if(version!==state.version)return;
  main.innerHTML='';
  let reader=teacherEvidenceReader(hw);
- const view=mountLearningOverview({state,main,h,toast,initialTab,lectureSync,launchLecture,link:button,load:()=>hw('learning'),readEvidence:(...args)=>reader(...args),resetEvidence:()=>{reader=teacherEvidenceReader(hw);},ai:(path,options={})=>hw(path,{...options,signal:AbortSignal.timeout(130000)})},data);
+ const view=mountLearningOverview({state,main,h,toast,initialTab,lectureSync,launchLecture,classTopics:(classId,ids)=>hw('learning/class-topics',{method:'POST',body:{classId,ids}}),link:button,load:()=>hw('learning'),readEvidence:(...args)=>reader(...args),resetEvidence:()=>{reader=teacherEvidenceReader(hw);},ai:(path,options={})=>hw(path,{...options,signal:AbortSignal.timeout(130000)})},data);
  state.viewCleanup=()=>view.destroy();
 }
 async function lectureSync(cls,a,q,remove){
