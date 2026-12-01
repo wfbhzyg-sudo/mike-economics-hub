@@ -15,7 +15,7 @@ import {deskTask,deskSubmissions} from './desk-task.mjs';
 import {questionLessonReference} from './lesson-reference.mjs';
 import {assignmentCourse,classKey,singleClassCourse,courseLabel,namedCourse} from '../homework/course-scope.js';
 import {scoreMaximum} from '../homework/score-entry.js';
-import {editTeacherScore} from './teacher-score.mjs';
+import {editTeacherScore,editOfflineQuestionScore} from './teacher-score.mjs';
 import {receiptCorrections,assignmentRecords,assignmentState,correctionCounts,retryWorkMode,usesTotalOnlyEditor} from '../homework/learning-model.js';
 import {sendJSON} from './json-response.mjs';
 import {loadUnifiedIdentity} from './unified-session.mjs';
@@ -1684,6 +1684,18 @@ export async function createHomework({externalAuth} = {}) {
               current.reviewRequests ||= [];assert(!current.reviewRequests.some(r=>r.questionId===b.questionId&&r.status==='open'),'该题已申请复核，老师会处理');
               current.reviewRequests.push({id:id(),questionId:b.questionId,reason:boundedText(b.reason,1500,'复核说明'),status:'open',createdAt:now()});await db.put('submission',current,c);
             });return (json(res,{ok:true}),true);
+          }
+          if(route[2]==='offline-question-score' && !route[3] && method==='PATCH'){
+            teacher();
+            const b=await body(req);
+            await db.tx(async c=>{
+              const current=await requireSubmission(s.id,user,c),assignment=await requireAssignment(current.assignmentId,user,c);
+              assert(assignment.published&&!assignment.deletedAt,'请先发布或恢复作业',409);
+              const next=editOfflineQuestionScore(current,assignment,b,user.id,now());
+              await db.put('submission',next,c);
+              await db.audit(user.id,'offline_question_score',next.id+':'+b.questionId,c);
+            });
+            return(json(res,{ok:true}),true);
           }
           if (route[2] === "offline-score" && method === "PATCH") {
             teacher();
