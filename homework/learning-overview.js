@@ -140,6 +140,7 @@ export function mountLearningOverview(ctx, initialData) {
       <summary class="lo-btn lo-icon" title="更多操作" aria-label="更多操作"><span aria-hidden="true">⋯</span></summary>
       <div class="lo-menu" role="menu">
         <button type="button" role="menuitem" class="lo-narrow-only" data-class-entry>按班录入线下成绩</button><button type="button" role="menuitem" id="lo-refresh">刷新数据</button>
+        <a role="menuitem" href="/teacher/homeroom-links.html">班主任报告链接</a>
         <button type="button" role="menuitem" data-action="export">导出当前范围 CSV</button>
         <button type="button" role="menuitem" data-action="class-report">班级学情摘要</button>
         <button type="button" role="menuitem" data-action="legend">五色分档说明</button>

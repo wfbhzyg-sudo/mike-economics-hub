@@ -19,6 +19,14 @@ export async function createPortalAuth(env=process.env){
   const rows=(await pool.query("SELECT DISTINCT u.id,u.name,u.username,u.class_ids FROM econquest.users u JOIN econquest.classes c ON c.id=ANY(u.class_ids) WHERE c.teacher_id=$1 AND u.role='student' ORDER BY u.name,u.id",[user.id])).rows;
   return rows.map(u=>({id:'bookself:'+u.id,name:u.name,username:u.username,classIds:(u.class_ids||[]).map(id=>'bookself-class:'+id)}));
  }
+ async function reportAccess(teacherId){
+  if(!teacherId.startsWith('bookself:'))return null;
+  const user={id:teacherId.slice(9),role:'teacher'};
+  const result=await pool.query("SELECT 1 FROM econquest.users WHERE id=$1 AND role='teacher'",[user.id]);
+  if(!result.rowCount)return null;
+  const [classes,roster]=await Promise.all([classrooms(user),students(user)]);
+  return {classes,roster};
+ }
  const json=(res,value,status=200)=>res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}).end(JSON.stringify(value));
  async function handle(req,res){
   if(await auth.handle(req,res,'portal'))return true;
@@ -42,5 +50,5 @@ export async function createPortalAuth(env=process.env){
    json(res,{error:'没有这个接口'},404);
   }catch(e){json(res,{error:e.status?e.message:'账号服务暂时不可用，请稍后重试'},e.status||503);}return true;
  }
- return {...auth,classrooms,students,handle,close:()=>pool.end()};
+ return {...auth,classrooms,students,reportAccess,handle,close:()=>pool.end()};
 }

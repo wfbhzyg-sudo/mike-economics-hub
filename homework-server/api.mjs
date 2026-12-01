@@ -587,6 +587,19 @@ export async function createHomework({externalAuth} = {}) {
           403,
         );
       }
+      if(route.join('/')==='homeroom-view' && method==='POST'){
+        const {readShare}=await import('./homeroom-share.mjs');
+        rate(req,'homeroom-read',300);
+        const reportAccess=externalAuth?externalAuth.reportAccess:async teacherId=>{
+          const owner=await db.get(teacherId);
+          if(owner?.role!=='teacher')return null;
+          const classes=(await db.list('class')).filter(c=>c.teacherId===teacherId);
+          const roster=(await db.list('user')).filter(u=>u.role==='student'&&u.classIds?.some(id=>classes.some(c=>c.id===id)));
+          return {classes,roster};
+        };
+        const result=await readShare({db,authorization:req.headers.authorization,input:await body(req,4096),correctionReview,reportAccess});
+        return (json(res,result),true);
+      }
       if (externalAuth && ['login','register'].includes(route[0]))
         throw new HttpError(409,'请使用经济一页通的 Bookself 账号登录');
       if (route[0] === "login" && method === "POST") {
@@ -659,6 +672,11 @@ export async function createHomework({externalAuth} = {}) {
         );
       const teacher = () =>
         assert(user.role === "teacher", "此操作仅对教师开放", 403);
+      if(route.join('/')==='homeroom-links' && ['GET','POST'].includes(method)){
+        teacher();
+        const {manageShares}=await import('./homeroom-share.mjs');
+        return (json(res,await manageShares({db,teacherId:user.id,availableStudents,availableClasses,method,input:method==='POST'?await body(req,4096):null})),true);
+      }
       if(route[0]==='lecture-desk'){
         teacher();const value=await lectureDesk({db,library,publicAssignment,user,classes:await availableClasses(),availableStudents,route,url,method,readBody:()=>body(req)});
         return(json(res,value),true);

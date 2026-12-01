@@ -42,6 +42,7 @@ const pages = new Set([
   "使用说明.txt",
 ]);
 for(const f of ['homework/workspace-colors.css','companion.js','companion.css','homework/lesson-panel.js','homework/lesson-examples.js','homework/mistake-navigation.js','homework/lesson-review.css','homework/mcq.js','homework/reading-positions.js','homework/mcq-import.js','homework/mcq.css'])pages.add(f);
+pages.add('teacher/homeroom-links.html');
 const compressed = new Map();
 const server = createServer(async (request, response) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
@@ -64,7 +65,7 @@ const server = createServer(async (request, response) => {
         .end(request.method === "HEAD" ? undefined : '{"ok":true}');
       return;
     }
-    const relative =
+    const relative = ["/homeroom","/homeroom/"].includes(pathname) ? "assets/homeroom/index.html" :
       pathname === "/"
         ? "index.html"
         : ["/homework", "/homework/"].includes(pathname)

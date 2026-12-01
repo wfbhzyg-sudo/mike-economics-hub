@@ -32,7 +32,7 @@ function summary(c){
 
 }
 
-function analysisCard(key,item,report){
+function analysisCard(key,item,report,readOnly){
   const isTask=key.length>1;
   const label=labels[key];
   const cls=isTask?'task '+key:'sw '+key.toLowerCase();
@@ -43,23 +43,24 @@ function analysisCard(key,item,report){
   const link=receipt?'work/review/'+encodeURIComponent(receipt):cell?'work/overview/'+encodeURIComponent(cell.assignment.id):'';
   const body=`${isTask?'<small class="priority">'+label+'</small>':'<span class="monogram" aria-hidden="true">'+key+'</span>'}<span class="copy"><b>${html(heading)}</b>${text?'<span class="interpretation">'+html(text)+'</span>':''}</span>`;
   if(!item)return '<article class="'+cls+' empty-card">'+body+'</article>';
+  if(readOnly)return `<article class="${cls}"><details><summary>${body}</summary><p>${html(publicOpening(item.basis))}</p></details></article>`;
   return `<article class="${cls}"><button class="proof" type="button" data-proof="${item.ref}" data-slot="${key}" data-manual="${Boolean(item.manual)}" ${item.manual?'data-course="'+html(item.course)+'" data-due="'+html(item.due)+'" data-important="'+item.important+'"':''} aria-haspopup="dialog" aria-label="${html(label+'，'+item.subject+'，查看依据')}">${body}<small class="subject">${html(item.subject)} <i>↗</i></small></button><template class="basis"><p>${html(publicOpening(item.basis))}</p>${link?'<a class="online-only" target="_blank" rel="noopener" href="/teacher/#'+html(link)+'">查看对应作业 ↗</a>':''}</template></article>`;
 }
 
-export function reportPanels(report,facts,state={}){
+export function reportPanels(report,facts,state={},readOnly=false){
   const items={...selectedItems(facts,state.ai,state.edits),...teacherTasks(state.tasks||[],report.at)};
-  return {swot:['S','W','O','T'].map(k=>analysisCard(k,items[k],report)).join(''),tasks:['now','plan','quick','later'].map(k=>analysisCard(k,items[k],report)).join(''),
+  return {swot:['S','W','O','T'].map(k=>analysisCard(k,items[k],report,readOnly)).join(''),tasks:['now','plan','quick','later'].map(k=>analysisCard(k,items[k],report,readOnly)).join(''),
     opening:publicOpening(state.opening)||recordOpening(facts.opening),openingSource:state.opening?'':'学习记录摘要',revision:state.revision||0,hasAI:Boolean(state.hasAI)};
 }
 
-export async function renderStudentReport(report,facts=buildReportAnalysis(report),state={}){
+export async function renderStudentReport(report,facts=buildReportAnalysis(report),state={},{readOnly=false}={}){
   const [charts,layout]=await styles,courses=report.courses,note=report.latestNote;
   const reportTitle=courses.every(c=>!subjectInfo(c.course)||subjectInfo(c.course).family==='economics')?'经济学学习报告':'学习报告';
   const scope=[report.period,report.unit,report.assignmentTitle].filter(Boolean).join(' · ');
-  const panels=reportPanels(report,facts,state);
+  const panels=reportPanels(report,facts,state,readOnly);
   const reportDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date(report.at));
   const filename=[report.name,report.classNames.join('＋')||'历史班级',reportDate].join('-').replace(/[\x00-\x1f\/\\:*?"<>|]/g,'-')+'.png';
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${html(report.name)} · ${reportTitle} · ${date(report.at)}</title><style>${charts}</style><style>${layout}</style><script defer src="/teacher/student-report-actions.js?v=folio3"></script></head><body><nav class="controls actions"><button type="button" id="save">保存长图</button></nav><main data-filename="${html(filename)}" data-version="${facts.version}" data-revision="${panels.revision}" data-analysis="${panels.hasAI?'ready':(facts.opening.length||Object.values(facts.candidates).some(a=>a.length))?'available':'empty'}">
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${html(report.name)} · ${reportTitle} · ${date(report.at)}</title><style>${charts}</style><style>${layout}</style>${readOnly?'<style>.online-only,.actions{display:none!important}.sw details,.task details{width:100%}.sw summary,.task summary{cursor:pointer}.sw details p,.task details p{font-size:.85em}main{margin-block:0;box-shadow:none}</style>':'<script defer src="/teacher/student-report-actions.js?v=folio3"></script>'}</head><body><nav class="controls actions"><button type="button" id="save">保存长图</button></nav><main data-filename="${html(filename)}" data-version="${facts.version}" data-revision="${panels.revision}" data-analysis="${panels.hasAI?'ready':(facts.opening.length||Object.values(facts.candidates).some(a=>a.length))?'available':'empty'}">
     <div class="mast"><b>Mike <span>经济一页通</span></b><time>${html(reportDate.replaceAll('-','.'))}</time></div><div class="sheet">
     <header class="opening"><div class="identity"><h1>${reportTitle}</h1><div><strong>${html(report.name)}</strong>　<span class="classes">${report.homeroom?'<i>行政班 '+html(report.homeroom)+'</i>　':''}${report.classNames.map(n=>'<i>'+html(n)+'</i>').join(' · ')||'班级待确认'}</span><br>${html(scope)}</div></div>
     <section class="comment" aria-labelledby="opening-title"><b id="opening-title">阶段评语</b><small id="opening-source" hidden>${panels.openingSource}</small><p id="opening-text">${html(panels.opening)}</p>
@@ -69,6 +70,6 @@ export async function renderStudentReport(report,facts=buildReportAnalysis(repor
     <section class="swsection"><div class="secthead"><h2>学习诊断 · SWOT</h2></div><div class="swot" id="swot">${panels.swot}</div></section></div>
     ${note?'<aside class="card notes teacher-note"><h3>老师的话</h3><p>'+html(publicOpening(note.headline))+'</p>'+(note.nextSteps||[]).map(s=>'<p>'+html(publicOpening(s.text))+'</p>').join('')+'</aside>':''}
     <footer class="foot"><span>${html(report.name)} · 学习报告</span><time>${html(reportDate.replaceAll('-','.'))}</time></footer></div>
-    </main><dialog id="proof-dialog" aria-labelledby="proof-title"><header><h2 id="proof-title"></h2><button id="close">关闭</button></header><p id="reading"></p><h3>学习依据</h3><div id="basis"></div><div class="online-only"><button id="edit">修改措辞</button><form id="edit-form" hidden><label>教师评语<textarea maxlength="160" rows="3" id="comment"></textarea></label><button type="submit">保存评语</button><span role="status" id="edit-status"></span></form><button id="remove-task" hidden>移除这项提醒</button></div></dialog>
-    <dialog id="task-dialog" class="online-only" aria-labelledby="task-title"><header><h2 id="task-title">补充学习任务</h2><button id="close-task">关闭</button></header><form id="task-form"><label>学科<select name="course">${courses.map(c=>'<option value="'+html(c.course)+'">'+html(c.label)+'</option>').join('')}</select></label><label>任务<input name="title" maxlength="40" required></label><label>说明<textarea name="text" maxlength="160" rows="2"></textarea></label><label>重要程度<select name="priority"><option value="important">重要</option><option value="normal">非重要</option></select></label><label>办理时间（上海，可留空）<input type="datetime-local" name="due"></label><p>48 小时内的任务将列为紧急。同一象限显示一项教师任务。</p><button type="submit">保存任务</button><small role="status"></small></form></dialog></body></html>`;
+    </main>${readOnly?'':`<dialog id="proof-dialog" aria-labelledby="proof-title"><header><h2 id="proof-title"></h2><button id="close">关闭</button></header><p id="reading"></p><h3>学习依据</h3><div id="basis"></div><div class="online-only"><button id="edit">修改措辞</button><form id="edit-form" hidden><label>教师评语<textarea maxlength="160" rows="3" id="comment"></textarea></label><button type="submit">保存评语</button><span role="status" id="edit-status"></span></form><button id="remove-task" hidden>移除这项提醒</button></div></dialog>
+    <dialog id="task-dialog" class="online-only" aria-labelledby="task-title"><header><h2 id="task-title">补充学习任务</h2><button id="close-task">关闭</button></header><form id="task-form"><label>学科<select name="course">${courses.map(c=>'<option value="'+html(c.course)+'">'+html(c.label)+'</option>').join('')}</select></label><label>任务<input name="title" maxlength="40" required></label><label>说明<textarea name="text" maxlength="160" rows="2"></textarea></label><label>重要程度<select name="priority"><option value="important">重要</option><option value="normal">非重要</option></select></label><label>办理时间（上海，可留空）<input type="datetime-local" name="due"></label><p>48 小时内的任务将列为紧急。同一象限显示一项教师任务。</p><button type="submit">保存任务</button><small role="status"></small></form></dialog>`}</body></html>`;
 }

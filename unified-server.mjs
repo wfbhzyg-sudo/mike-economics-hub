@@ -23,6 +23,8 @@ for(const f of ['homework/study-workflow.js','homework/study-workflow.css','home
 for(const f of ['companion.js','companion.css','assets/mike-pixel.png','assets/companion/html2canvas-1.4.1.min.js'])publicAssets.add(f);
 for(let stage=0;stage<5;stage++)publicAssets.add('assets/companion/quest-mike-'+stage+'.webp');
 for(const file of ['homework/subject-catalog.js','homework/subject-definitions.js','homework/workspace-primitives.css'])pages.add(file);
+pages.add('teacher/homeroom-links.html');
+for(const file of ['assets/homeroom/index.html','assets/homeroom/view.js','assets/homeroom/style.css'])publicAssets.add(file);
 pages.add('homework/student-report-link.js');
 for(const file of ['teacher/student-report-actions.js','teacher/report-png.js','teacher/html2canvas-1.4.1.js','homework/report-topic-dialog.js','homework/report-progress.css'])pages.add(file);
 pages.add('homework/learning-evidence.js');
@@ -77,6 +79,7 @@ const server=http.createServer(async(req,res)=>{
   if(path==='/enter/bookself'||path==='/enter/econquest'){const target=new URL('/sso/start',auth.coreOrigin);const chapter=u.searchParams.get('chapter'),book=u.searchParams.get('book');const next=chapter||book?bookselfTarget(book,chapter):'/';if(path.endsWith('bookself')&&!next){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('未找到该复习章节，请返回错题集。');return;}target.searchParams.set('next',path.endsWith('econquest')?'/quest/':next);auth.redirect(res,target.href);return;}
   const notebook=notebookEnabled&&u.searchParams.get('view')!=='list';
   let relative=path==='/'||path==='/desk.html'?(notebook?'desk.html':'index.html'):path==='/homework'||path==='/homework/'?'homework/index.html':path.slice(1);
+  if(path==='/homeroom/'||path==='/homeroom')relative='assets/homeroom/index.html';
   if(path==='/teacher'||path==='/teacher/')relative='teacher/index.html';
   if(signed&&path==='/'&&u.searchParams.get('account')==='password')relative='login.html';
   if(!signed){
@@ -90,7 +93,8 @@ const server=http.createServer(async(req,res)=>{
   res.setHeader('Content-Type',type);res.setHeader('Vary','Cookie, Accept-Encoding');
   if(/^assets\/notebook\/(desk-v1\.css|bootstrap-v1\.js)$/.test(relative))res.setHeader('Cache-Control','private, max-age=86400');
   if(relative.startsWith('assets/notebook/')&&publicAssets.has(relative))res.setHeader('Vary','Accept-Encoding');
-  if(publicAssets.has(relative))res.setHeader('Cache-Control',/^companion\.(js|css)$/.test(relative)?'public, no-cache':'public, max-age=86400');
+  if(relative.startsWith('assets/homeroom/'))res.setHeader('Cache-Control','no-store');
+  else if(publicAssets.has(relative))res.setHeader('Cache-Control',/^companion\.(js|css)$/.test(relative)?'public, no-cache':'public, max-age=86400');
   if(relative==='desk-login.html'){
    const bytes=Buffer.from((await readFile(file,'utf8')).replace('<!--notebook-stage-->',()=>deskShell));
    res.setHeader('Content-Length',bytes.length);res.writeHead(200);res.end(req.method==='HEAD'?undefined:bytes);return;
