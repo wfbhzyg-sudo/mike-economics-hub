@@ -1,3 +1,4 @@
+import {fitPanels} from './fit-panels.js';
 import {originalQuestion as renderOriginalPaper,mountOriginalReaders} from './lecture-paper.js';
 import {openCorrectionEvidence} from './correction-evidence.js';
 import {correctionsBySubmission,questionCorrection,correctionProgress,correctionLog} from './correction-progress.js';
@@ -230,6 +231,7 @@ export function mountLearningOverview(ctx, initialData) {
   statsToggle.onclick=()=>statsToggle.setAttribute('aria-expanded',String(statsToggle.getAttribute('aria-expanded')!=='true'));
   const matrixHost = $('#lo-matrix');
   const scrollHost = $('#lo-matrix-scroll');
+  const sizing = fitPanels(root, '.lo-matrix-scroll, .lo-detail, .lo-diag-layout, .lo-profile-layout, .lo-list, .lo-report-overview');
   const listHost = $('#lo-list');
   const emptyHost = $('#lo-empty');
   const detailHost = $('#lo-detail');
@@ -702,21 +704,17 @@ export function mountLearningOverview(ctx, initialData) {
     const choice = question.type === 'choice';
     const rate = choice ? question.rate : question.scoreRate;
     const total = question.distribution.reduce((sum, item) => sum + item.count, 0) || 1;
-    return `<div class="lo-detail-inner">
+    return `<div class="lo-detail-inner lo-question-inspector">
       <header class="lo-detail-head"><div><h2>第 ${h(/^\d+$/.test(question.id)?question.id:diagnosis.questions.indexOf(question)+1)} 题 · ${h(TYPES[question.type] || '题目')}</h2><p>${h(assignmentLabel(diagnosis.assignment))}${question.knowledge ? ` · ${h(question.knowledge)}` : ''}</p></div><button type="button" class="lo-btn lo-icon" data-close-detail aria-label="关闭详情"><span aria-hidden="true">×</span></button></header>
-      <div class="lo-detail-score"><strong>${accuracyBadge(rate)}</strong><span class="lo-chip">${choice ? '首次正确率' : '首次得分率'}</span><span class="lo-chip">${question.graded} 份</span></div>
-      ${question.corrected||question.recoveredPoints?`<p>订正后达标率 ${accuracyBadge(question.afterRate)} · 补回 ${question.recoveredPoints} 分</p>`:''}
-      ${question.correctedStudents?.length ? '<p class="lo-pass-names"><strong>订正通过</strong> '+question.correctedStudents.map(id=>h(context.rows.find(r=>r.student.id===id)?.student.name||'学生')).join('、')+'</p>' : ''}
-      <button type="button" class="lo-btn" data-lecture-pick aria-pressed="${lectureIds.has(lectureKey(diagnosis.assignment,question))}">${lectureIds.has(lectureKey(diagnosis.assignment,question))?'从讲评单移除':'加入课堂讲评'}</button>
+      <div class="lo-question-summary"><span>${choice ? '首次正确率' : '首次得分率'} <strong>${accuracyBadge(rate)}</strong></span><span>${choice ? question.correct+'/'+question.graded+' 份全对' : '平均 '+question.average+' / '+question.maxPoints+' 分'}</span></div>
+      ${question.corrected||question.recoveredPoints?`<p class="lo-note">订正后达标率 ${accuracyBadge(question.afterRate)} · 补回 ${question.recoveredPoints} 分</p>`:''}
+      ${question.correctedStudents?.length ? '<details><summary>订正通过（'+question.correctedStudents.length+'）</summary>'+question.correctedStudents.map(id=>h(context.rows.find(r=>r.student.id===id)?.student.name||'学生')).join('、')+'</details>' : ''}
       ${originalQuestion(diagnosis.assignment,question)}
-      <div class="lo-qstats">
-        <div><span>${choice ? '班级正确率' : '平均得分'}</span><strong>${choice ? accuracyBadge(question.rate) : `${question.average}/${question.maxPoints}`}</strong><small>${question.correct}/${question.graded} 份${choice ? '完全正确' : '达到满分'}</small></div>
-        <div><span>${choice?'已记录选项':'有效样本'}</span><strong>${choice?question.answered:question.graded}</strong><small>${!choice?'份已评分':question.unanswered ? `${question.unanswered} 份未记录选项` : '全部已记录'}</small></div>
-      </div>
+      ${choice ? `<h3>选项分布 <small>已记录 ${question.answered} 份${question.unanswered?' · 未记录 '+question.unanswered+' 份':''}</small></h3>` : ''}
       ${choice ? `<div class="lo-distribution" role="list" aria-label="选项分布">
         ${question.distribution.map(item => `<div class="lo-dist-row" role="listitem"><span class="lo-dist-label">${h(item.label)}</span><div class="lo-dist-track"><i style="width:${Math.round(item.count / total * 100)}%"></i></div><span class="lo-dist-count">${item.count}</span></div>`).join('')}
       </div>` : ''}
-      <p class="lo-note">选项分布只统计与当前发布版本一致的作答；未记录选项或版本不同的作答不计入。</p>
+      <footer><button type="button" class="lo-btn" data-lecture-pick aria-pressed="${lectureIds.has(lectureKey(diagnosis.assignment,question))}">${lectureIds.has(lectureKey(diagnosis.assignment,question))?'从讲评单移除':'加入课堂讲评'}</button>${choice?'<details><summary>统计口径</summary><p class="lo-note">只计当前版本且已记录选项的作答。</p></details>':''}</footer>
     </div>`;
   }
 
@@ -887,6 +885,7 @@ async function revokeHistoryReport(reportId) {
 }
 
 function renderDetail() {
+    sizing.schedule();
     disposeOriginals();
     if (tab === 'diagnosis') {
       const markup = diagDetailMarkup();
@@ -1559,7 +1558,7 @@ function renderDetail() {
   return {
     destroy() {
       if (destroyed) return;
-      destroyed = true;lectureDialog?.close();releaseMenu();hideTip();disposeOriginals();
+      sizing.destroy();destroyed = true;lectureDialog?.close();releaseMenu();hideTip();disposeOriginals();
       wide.removeEventListener('change', onMedia);
       clearTimeout(filter.timer);
       if (scrollFrame) cancelAnimationFrame(scrollFrame);
