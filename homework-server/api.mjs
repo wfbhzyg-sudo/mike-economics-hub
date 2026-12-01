@@ -658,7 +658,7 @@ export async function createHomework({externalAuth} = {}) {
       const teacher = () =>
         assert(user.role === "teacher", "此操作仅对教师开放", 403);
       if(route[0]==='lecture-desk'){
-        teacher();const value=await lectureDesk({db,library,publicAssignment,user,classes:await availableClasses(),route,url,method,readBody:()=>body(req)});
+        teacher();const value=await lectureDesk({db,library,publicAssignment,user,classes:await availableClasses(),availableStudents,route,url,method,readBody:()=>body(req)});
         return(json(res,value),true);
       }
       const extensionContext={req,res,route,method,user,body,json,availableClasses,availableStudents};
