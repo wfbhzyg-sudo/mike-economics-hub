@@ -233,7 +233,7 @@ export function createStore(connectionString, schema = "homework") {
           'course', data->'course', 'libraryUnit', data->'libraryUnit', 'libraryCourse', data->'libraryCourse',
           'libraryUnits', data->'libraryUnits', 'librarySourceUnit', data->'librarySourceUnit',
           'offline', data->'offline', 'format', data->'format', 'assessmentType', data->'assessmentType', 'assessmentMode', data->'assessmentMode',
-          'offlineType', data->'offlineType', 'libraryCollection', data->'libraryCollection', 'performanceTransfer', data->'performanceTransfer',
+          'scoreMode', data->'scoreMode', 'offlineType', data->'offlineType', 'libraryCollection', data->'libraryCollection', 'performanceTransfer', data->'performanceTransfer',
           'opensAt', data->'opensAt', 'createdAt', data->'createdAt', 'dueAt', data->'dueAt',
           'forStudent', coalesce(((data->'classIds' ?| $3::text[] AND ${audienceSql('$5','$2')}) OR a.id=ANY($4::text[]) OR snapshot.person IS NOT NULL),false),
           'offlineEdition',jsonb_build_object('scorePolicy',data#>'{offlineEdition,scorePolicy}'),

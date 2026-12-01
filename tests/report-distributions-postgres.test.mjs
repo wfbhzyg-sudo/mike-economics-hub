@@ -29,16 +29,26 @@ test('report markers compare first exam results and period-scoped current averag
       }
       await db.put('submission',{id:id+'-other',studentId:'other',assignmentId:id,classIds:['D'],status:'published',publishedGrade:{total:0,maxPoints:max}});
     }
+    await db.put('student-homeroom',{id:'homeroom:student-0',type:'student-homeroom',studentId:'student-0',homeroom:'G10C2'});
     const args={db,teacherId,at:new Date('2026-12-01T12:00:00+08:00'),availableClasses:async()=>classes,availableStudents:async()=>students,
       correctionReview:{reviews:filters=>db.find('correction-review',filters)}};
     for(const [period,own,mean,count] of [['4w',100,86.4,11],['term',75,91,12],['all',83.3,93.8,12]]){
       const report=await readStudentReport({...args,query:new URLSearchParams({student:'student-0',class:'C',period})});
       const c=report.courses[0],group=c.averages[0],exam=c.exams[0];
-      assert.equal(c.average,own);assert.equal(c.averages.length,1);assert.equal(group.n,count);assert.equal(group.meanRate,mean);
+      assert.equal(report.homeroom,'G10C2');assert.equal(c.average,own);assert.equal(c.averages.length,1);assert.equal(group.n,count);assert.equal(group.meanRate,mean);
       assert.equal(exam.student.score,0);assert.equal(exam.n,11);assert.equal(exam.meanRate,90.9);
       assert(!c.cells.some(cell=>cell.assignment.id==='targeted'));
       const html=courseCharts(c);assert.match(html,new RegExp('学生均分 '+own+'%'));assert.match(html,/学生 0 \/ 10/);
       assert.doesNotMatch(html,/student-1|targeted/);
     }
+    const query=new URLSearchParams({student:'student-0',class:'C',period:'all'});
+    const ordinary=await db.get('exam');
+    await db.put('assignment',{...ordinary,scoreMode:'bonus'});
+    const without=(await readStudentReport({...args,query})).courses[0];
+    assert.equal(without.average,75);assert.equal(without.exams.length,0);
+    assert(!without.cells.some(c=>c.assignment.id==='exam'));
+    assert.notEqual(without.averages[0].meanRate,93.8);
+    await db.put('assignment',{...ordinary,scoreMode:'average'});
+    assert.equal((await readStudentReport({...args,query})).courses[0].average,83.3);
   }finally{await db.pool.end();}
 });

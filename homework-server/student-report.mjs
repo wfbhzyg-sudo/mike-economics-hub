@@ -1,7 +1,7 @@
 import {subjectIds,subjectInfo} from '../homework/subject-catalog.js';
 import {classKey, courseLabel, assignmentCourse, singleClassCourse} from '../homework/course-scope.js';
 import {assignmentHistory, PERIODS, periodRange} from '../homework/learning-analytics-model.js';
-import {gradeSummary} from '../homework/learning-model.js';
+import {gradeSummary, countsForAverage} from '../homework/learning-model.js';
 import {inRange, progressChange} from '../homework/grade-journey-model.js';
 import {applyRecovery, attachReview} from './correction-review.mjs';
 import {mistakeRows} from './learning.mjs';
@@ -36,11 +36,11 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   const dates = personal ? {from:query.get('from')||'',to:query.get('to')||''} : periodRange(period,at);
   const term=personal?(query.get('q')||'').trim().slice(0,120).toLowerCase():'';
   const wanted=personal?query.get('course'):null;
-  const inFilter = a => inRange(a,dates) && (!wanted||assignmentCourse(a,classes)===wanted) && (!term||a.title?.toLowerCase().includes(term)) && (!unit || a.libraryUnit === unit) && (!assignmentId || a.id === assignmentId);
+  const inFilter = a => countsForAverage(a) && inRange(a,dates) && (!wanted||assignmentCourse(a,classes)===wanted) && (!term||a.title?.toLowerCase().includes(term)) && (!unit || a.libraryUnit === unit) && (!assignmentId || a.id === assignmentId);
   const assignments=permitted.filter(inFilter);
   const classWorks=candidates.filter(a=>inFilter(a)&&(!scope||shares(a.classIds,scope)));
   const ids = new Set(assignments.map(a => a.id)), raw = attempts.filter(s => ids.has(s.assignmentId));
-  const [reviews,notes,bank,published,mocks,units,examRows,currentRows] = await Promise.all([
+  const [reviews,notes,bank,published,mocks,units,examRows,currentRows,homeroom] = await Promise.all([
     correctionReview.reviews(personal?{studentId:id}:{teacherId,studentId:id}),
     db.find('mistake-note',{studentId:id,assignmentId:[...ids]}),
     db.reportQuestionRefs(raw.flatMap(s => (s.rubricSnapshot || []).map(q => q.libraryQuestionId).filter(Boolean))),
@@ -48,6 +48,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
     !chaptersOnly && current && !unit && !assignmentId ? db.reportSubmittedMocks(id) : [],
     db.reportCatalog(),chaptersOnly ? [] : db.reportExamRows(assignments.filter(isReportExam).map(a=>a.id)),
     chaptersOnly ? [] : db.reportCurrentRows(classWorks.map(a=>a.id)),
+    chaptersOnly ? null : db.get('homeroom:'+id),
   ]);
   const bankById=new Map(bank.map(q=>[q.id,q]));
   const submissions = applyRecovery(raw,reviews,assignments);
@@ -122,7 +123,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
       graded:publishedGrades.length,trend:progressChange([...cells].reverse()),pending:pending.length,verified:verified.length,waiting:waiting.length,
       errors:errors.length,practiceItems:pending.slice(0,3),selfReviewed:errors.filter(m=>!m.verification && ['mastered','review'].includes(m.progressStatus||m.status)).length,advice,mockHistory};
   });
-  return {name:person.name || '学生',classNames:[...new Set(displayClasses.map(c=>c.name))].sort((a,b)=>a.localeCompare(b,'zh-CN',{numeric:true})),period:PERIODS.find(([k])=>k===period)[1],unit,
+  return {homeroom:homeroom?.type==='student-homeroom'&&homeroom.studentId===id?homeroom.homeroom:null,name:person.name || '学生',classNames:[...new Set(displayClasses.map(c=>c.name))].sort((a,b)=>a.localeCompare(b,'zh-CN',{numeric:true})),period:PERIODS.find(([k])=>k===period)[1],unit,
     assignmentTitle:assignmentId ? assignments.find(a=>a.id===assignmentId)?.title || '指定作业（当前范围无记录）' : '',
     at:at.toISOString(),courses,latestNote: latestNote && {
       headline:latestNote.headline,nextSteps:latestNote.nextSteps,publishedAt:latestNote.publishedAt,

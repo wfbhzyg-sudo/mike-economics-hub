@@ -86,7 +86,7 @@ function averages(c){
 
 export function courseCharts(c,{student=false,includeMock=true}={}){
   const {cells,weakRow,info}=chapters(c,student);
-  const trend='<section class="rr-card"><header><h3>作业与考试得分率</h3><small>○ 首次　■ 当前　┄ 缺分估计</small></header>'+trendFigure(c,true,!student)+'</section>';
+  const trend='<section class="rr-card"><header><h3>作业与考试得分率</h3><small>○ 首次　■ 当前</small></header>'+trendFigure(c,true,!student)+'</section>';
   const skills='<section class="rr-card"><header><h3>'+(student?'技能分布':'技能分档')+'</h3>'+(student?'':'<small>课堂表现 · 五档</small>')+'</header>'+skillBars(c,!student)+'</section>';
   const mockPanel=includeMock?'<section class="rr-card"><header><h3>自主模考</h3>'+(student?'':'<small>'+(c.mockHistory?.length||0)+' 次已交卷 · 独立练习</small>')+'</header>'+mock(c,student)+'</section>':'';
   const bench='<h3>班级历次考试</h3><small>整班首次成绩 · 匿名人数分布</small>';

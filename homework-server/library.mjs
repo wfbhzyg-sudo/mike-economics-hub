@@ -474,6 +474,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    assert(Number(b.editRevision||0)===Number(a.editRevision||0),'草稿已在另一处修改，请重新打开',409);
    const audience=assignmentAudience(b,classes,students,{allowEmpty:!publish,priorRecipients:a.individualRecipients});
    const title=text(b.title,120);assert(title,'请填写作业名称');
+   if(b.scoreMode!==undefined){assert(['average','bonus'].includes(b.scoreMode),'成绩统计方式无效');a.scoreMode=b.scoreMode;}
    Object.assign(a,audience,validateTiming(b),{title,allowLate:b.allowLate===true,allowResubmit:b.allowResubmit===true,
      editRevision:(a.editRevision||0)+1,updatedAt:now()});
    const items=b.items??(publish?(a.rubric||a.draftRubric||[]).map(q=>({key:draftItemKey(q)})):undefined);
@@ -515,7 +516,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  const a=await db.tx(async c=>{const prior=await db.get(key,c);if(prior){const saved=await db.get(prior.assignmentId,c);if(saved)return saved;}
  const rubric=chosen.map((q,i)=>bankDraftQuestion(q,unitMap.get(q.unitId),i,pointOverrides));
  const publishedAt=now();
- const a={id:id(),type:'assignment',teacherId:user.id,title,...(skillTopic?{libraryPackTopic:skillTopic}:{}),course:courseLabel,...audience,...timing,assessmentMode:b.assessmentMode==='exam'?'exam':'practice',format:rubric.some(q=>q.type==='short')?'mixed':'mcq',instructions:'阅读原题并作答。简答题可以手写、输入或上传照片。',questionFiles:[...new Set(rubric.flatMap(q=>q.questionImages))],answerFiles:[],answerText:'',rubric,draftRubric:structuredClone(rubric),published:false,status:'draft',version:0,allowLate:b.allowLate===true,allowResubmit:b.allowResubmit===true,gradingMode:b.gradingMode==='auto'?'auto':'manual',createdAt:publishedAt,libraryUnit:unitIds.length===1&&!chosen.some(q=>q.collection==='exam')?primary.id:null,librarySourceUnit:unitIds.length===1?primary.id:'mixed',libraryUnits:unitIds,libraryCollection:chosen.some(q=>q.collection==='exam')?'exam':'unit',libraryCourse:courseIds.length===1?courseIds[0]:'mixed',libraryVersion:unitIds.length===1?primary.version:null};
+ const a={id:id(),type:'assignment',scoreMode:b.scoreMode==='bonus'?'bonus':'average',teacherId:user.id,title,...(skillTopic?{libraryPackTopic:skillTopic}:{}),course:courseLabel,...audience,...timing,assessmentMode:b.assessmentMode==='exam'?'exam':'practice',format:rubric.some(q=>q.type==='short')?'mixed':'mcq',instructions:'阅读原题并作答。简答题可以手写、输入或上传照片。',questionFiles:[...new Set(rubric.flatMap(q=>q.questionImages))],answerFiles:[],answerText:'',rubric,draftRubric:structuredClone(rubric),published:false,status:'draft',version:0,allowLate:b.allowLate===true,allowResubmit:b.allowResubmit===true,gradingMode:b.gradingMode==='auto'?'auto':'manual',createdAt:publishedAt,libraryUnit:unitIds.length===1&&!chosen.some(q=>q.collection==='exam')?primary.id:null,librarySourceUnit:unitIds.length===1?primary.id:'mixed',libraryUnits:unitIds,libraryCollection:chosen.some(q=>q.collection==='exam')?'exam':'unit',libraryCourse:courseIds.length===1?courseIds[0]:'mixed',libraryVersion:unitIds.length===1?primary.version:null};
  if(draft){
   a.libraryDraft=true;a.editRevision=0;
   await db.put('assignment',a,c);await db.audit(user.id,'library_draft',a.id,c);

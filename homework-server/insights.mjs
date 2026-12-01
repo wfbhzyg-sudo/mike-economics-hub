@@ -1,7 +1,7 @@
 // Deterministic facts + optional AI phrasing for teacher learning reports.
 // The teacher always reviews a draft; nothing reaches a student before publish.
 import {createHash} from 'node:crypto';
-import {assignmentRecords} from '../homework/learning-model.js';
+import {assignmentRecords, countsForAverage} from '../homework/learning-model.js';
 import {deepseek} from './ai.mjs';
 import {assignmentLabel, correctionSummary, questionStats, buildRows, classObservations, formatPercent, overviewStats, scopedAssignments, scopedStudents, studentObservations, studentProfile, typeBreakdown} from '../homework/learning-analytics-model.js';
 
@@ -20,15 +20,15 @@ const clean = (value, max = TEXT_MAX) => {
 
 const pct = value => value === null || value === undefined ? '暂无' : formatPercent(value);
 
-export function insightScope({classId, unit = '', period = '4w', studentId = null, assignmentId = ''}) {
-  if (assignmentId) return {classId: String(classId || ''), assignmentId, unit:'', period:'all', studentId:null};
-  return {classId: String(classId || ''), unit: String(unit || ''), period: ['4w', 'term', 'all'].includes(period) ? period : '4w', studentId: studentId || null};
+export function insightScope({classId, homeroom='', unit = '', period = '4w', studentId = null, assignmentId = ''}) {
+  if (assignmentId) return {...(homeroom?{homeroom}:{}),classId: String(classId || ''), assignmentId, unit:'', period:'all', studentId:null};
+  return {...(homeroom?{homeroom}:{}),classId: String(classId || ''), unit: String(unit || ''), period: ['4w', 'term', 'all'].includes(period) ? period : '4w', studentId: studentId || null};
 }
 
 export function insightData({assignments, submissions, mistakes = [], students}) {
   return {
     students,
-    assignments: assignments.map(a => ({...a, audience: {confirmedAt: a.recipients?.at || null, students: (a.recipients?.students || []).map(u => ({id: u.id, classIds: u.classIds || []}))}})),
+    assignments: assignments.filter(countsForAverage).map(a => ({...a, audience: {confirmedAt: a.recipients?.at || null, students: (a.recipients?.students || []).map(u => ({id: u.id, classIds: u.classIds || []}))}})),
     submissions,
     mistakes,
   };
@@ -40,6 +40,13 @@ const FACTS_RULES_VERSION = 6;
 const sorted = (list, key = item => item.id) => list.slice().sort((a, b) => String(key(a)).localeCompare(String(key(b))));
 
 function reportData(scope, data) {
+  if(scope.homeroom){
+    const students=data.students.filter(s=>s.homeroom===scope.homeroom);
+    const ids=new Set(students.map(s=>s.id));
+    data={...data,students,submissions:data.submissions.filter(s=>ids.has(s.studentId)),
+      mistakes:(data.mistakes||[]).filter(m=>ids.has(m.studentId)),
+      assignments:data.assignments.map(a=>({...a,audience:{...a.audience,students:(a.audience?.students||[]).filter(s=>ids.has(s.id))}}))};
+  }
   if (!scope.assignmentId) return data;
   const assignments = data.assignments.filter(a => a.id === scope.assignmentId);
   const assignment = assignments[0];
@@ -69,6 +76,7 @@ function reportData(scope, data) {
 export function insightVersion({scope, data}) {
   data = reportData(scope,data);
   const scopeKey = {
+    ...(scope.homeroom?{homeroom:scope.homeroom,students:data.students.map(s=>s.id).sort()}:{}),
     ...(scope.assignmentId ? {assignmentId:scope.assignmentId} : {}),
     classId: scope.classId || '',
     unit: scope.unit || '',
@@ -213,6 +221,7 @@ export function buildInsightFacts({scope, data}) {
   for (const [index, item] of knowledgeFacts(data, assignments, studentIds).entries()) add(`k.${index}`, `${item.tag} ${pct(item.rate)}`, `知识标签「${item.tag}」班级得分率 ${pct(item.rate)}（${item.graded} 题次）。`);
   if (scope.assignmentId) {
     const assignment=assignments[0];
+    if(!assignment)throw Object.assign(Error('当前范围没有可统计的作业'),{status:404});
     const paper={...assignment,questions:assignment.rubric || assignment.questions || []};
     const questions=questionStats({...data,assignments:[paper]},paper.id).questions;
     const sampled=questions.map((q,i)=>({q,i,rate:q.type==='choice'?q.rate:q.scoreRate})).filter(item=>item.rate!==null);

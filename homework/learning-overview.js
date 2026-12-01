@@ -59,6 +59,7 @@ export function mountLearningOverview(ctx, initialData) {
   const rememberedClass = ctx.initialTab&&state.classId?state.classId:(storedFilter.classId ?? state.classId ?? '');
   const filter = {
     classId: rememberedClass===''||classes.some(item => item.id === rememberedClass) ? rememberedClass : (classes[0]?.id || ''),
+    homeroom: storedFilter.homeroom || '',
     unit: typeof storedFilter.unit==='string'?storedFilter.unit:'', period: PERIODS.some(([id]) => id === storedFilter.period) ? storedFilter.period : '4w',
     assignmentId: typeof storedFilter.assignmentId==='string'?storedFilter.assignmentId:'', query: typeof storedFilter.query==='string'?storedFilter.query:'', status: STATUS_FILTERS.some(([id])=>id===storedFilter.status)?storedFilter.status:'all',
     sort: SORTS.some(([id]) => id === storedFilter.sort) ? storedFilter.sort : 'name',
@@ -132,7 +133,7 @@ export function mountLearningOverview(ctx, initialData) {
     <label class="lo-field"><span>范围</span><select id="lo-period"></select></label>
     <label class="lo-field" id="lo-assignment-field"><span>作业</span><select id="lo-assignment"></select></label>
     <label class="lo-search"><span class="lo-sr">查找学生</span><input id="lo-query" type="search" placeholder="查找学生姓名或账号" autocomplete="off" spellcheck="false"></label>
-    <button type="button" class="lo-btn lo-filter" id="lo-filter" aria-haspopup="dialog" aria-expanded="false">筛选<i class="lo-filter-count" hidden></i></button>
+    <button type="button" class="lo-btn lo-filter" id="lo-filter" aria-haspopup="dialog" aria-expanded="false"><span data-filter-label>筛选</span><i class="lo-filter-count" hidden></i></button>
 
     <details class="lo-more" id="lo-more">
       <summary class="lo-btn lo-icon" title="更多操作" aria-label="更多操作"><span aria-hidden="true">⋯</span></summary>
@@ -193,7 +194,7 @@ export function mountLearningOverview(ctx, initialData) {
   </dialog>
   <dialog class="lo-sheet lo-filter-sheet" id="lo-filter-sheet" aria-label="筛选与排序">
     <div class="lo-sheet-bar"><strong>筛选与排序</strong><button type="button" class="lo-btn" data-close-filter>关闭</button></div>
-    <div class="lo-filter-grid"><label class="lo-field"><span>时间范围</span><select id="lo-filter-period"></select></label>
+    <div class="lo-filter-grid"><label class="lo-field"><span>行政班</span><select id="lo-filter-homeroom"></select></label><label class="lo-field"><span>时间范围</span><select id="lo-filter-period"></select></label>
       <label class="lo-field"><span>单元</span><select id="lo-filter-unit"></select></label>
       <label class="lo-field"><span>作业</span><select id="lo-filter-assignment"></select></label>
       <label class="lo-field"><span>排序</span><select id="lo-filter-sort"></select></label>
@@ -277,7 +278,7 @@ export function mountLearningOverview(ctx, initialData) {
     if ($('#lo-query').value !== filter.query) $('#lo-query').value = filter.query;
 
     const assignments = scopedAssignments(data, {classId: filter.classId, unit: filter.unit, period: filter.period, assignmentId: filter.assignmentId});
-    const students = scopedStudents(data, {classId: filter.classId, assignments});
+    const students = scopedStudents(data, {classId: filter.classId, homeroom:filter.homeroom, assignments});
     const rows = buildRows(data, students, assignments, filter.classId);
     const stats = overviewStats(rows, assignments);
     const studentIds=new Set(students.map(student=>student.id));
@@ -299,7 +300,7 @@ export function mountLearningOverview(ctx, initialData) {
     memory.set({filter: savedFilter, tab, mobileView, profileId, selection: selected, diagId, diagQuestion, diagOpen});
 
     renderStats(stats, assignments);
-    $('#lo-report-overview').innerHTML=`<p class="lo-note">${h(classLabel()||'全部班级')} · ${h(scopeCaption(stats))}</p>${classObservationsMarkup()}`;
+    $('#lo-report-overview').innerHTML=`<p class="lo-note">${h([classLabel(),filter.homeroom].filter(Boolean).join(' · ')||'全部班级')} · ${h(scopeCaption(stats))}</p>${classObservationsMarkup()}`;
     renderCount(visible.length, rows.length);
     renderMatrix(assignments, visible);
     renderList(visible);
@@ -354,12 +355,13 @@ export function mountLearningOverview(ctx, initialData) {
   }
 
   function renderFilterState() {
-    const active = [filter.period!=='4w'?'time':'',filter.unit, filter.assignmentId, filter.status !== 'all' ? 'status' : '', filter.query.trim() ? 'q' : '', filter.sort !== 'name' || filter.direction !== 'asc' ? 's' : ''].filter(Boolean).length;
+    const active = [filter.homeroom,filter.period!=='4w'?'time':'',filter.unit, filter.assignmentId, filter.status !== 'all' ? 'status' : '', filter.query.trim() ? 'q' : '', filter.sort !== 'name' || filter.direction !== 'asc' ? 's' : ''].filter(Boolean).length;
     const badge = $('#lo-filter .lo-filter-count');
+    $('#lo-filter [data-filter-label]').textContent=filter.homeroom||'筛选';
     badge.hidden = active === 0;
     badge.textContent = String(active);
     const periodLabel=PERIODS.find(([id])=>id===filter.period)?.[1]||'';
-    const summary=[filter.unit?unitLabel(filter.unit):'',periodLabel].filter(Boolean).join(' · ');
+    const summary=[filter.homeroom,filter.unit?unitLabel(filter.unit):'',periodLabel].filter(Boolean).join(' · ');
     $('#lo-filter').setAttribute('aria-label','筛选与排序，当前'+summary);
     $('#lo-scope-label').textContent=summary;
     $('#lo-period').value = filter.period;
@@ -563,7 +565,7 @@ export function mountLearningOverview(ctx, initialData) {
 
   function buildClassReport() {
     const items = classObservations(data, context.visible, context.assignments, context.stats);
-    classReport = {title: `班级学情摘要 · ${classLabel() || '全部班级'}`, items, caption: scopeCaption(context.stats)};
+    classReport = {title: `班级学情摘要 · ${[classLabel(),filter.homeroom].filter(Boolean).join(' · ') || '全部班级'}`, items, caption: scopeCaption(context.stats)};
     return classReport;
   }
 
@@ -754,7 +756,7 @@ export function mountLearningOverview(ctx, initialData) {
   async function openAiReport(studentId = null, assignmentId = null, retryScope=null) {
     if (!ai) return;
     if (!aiSheet.open) aiSheet.showModal();
-    const payload = retryScope || (assignmentId ? {classId:filter.classId,assignmentId} : {...aiScopePayload(), ...(studentId ? {studentId} : {})});
+    const payload = retryScope || {...(assignmentId ? {classId:filter.classId,assignmentId} : {...aiScopePayload(), ...(studentId ? {studentId} : {})}),...(filter.homeroom?{homeroom:filter.homeroom}:{})};
     lastAiScope=payload;aiReport=null;const generation=++aiGeneration;
     $('#lo-ai-title').textContent = payload.assignmentId ? '本次作业学情分析' : payload.studentId ? '个人学习建议草稿' : '班级学情分析草稿';
     aiBody.innerHTML = aiLoadingMarkup();
@@ -830,7 +832,7 @@ export function mountLearningOverview(ctx, initialData) {
   const actions = report.status === 'published'
     ? `<button type="button" class="lo-btn lo-small" data-hist-view="${h(report.id)}">查看</button><button type="button" class="lo-btn lo-small lo-danger" data-hist-revoke="${h(report.id)}">撤回</button>`
     : `<button type="button" class="lo-btn lo-small" data-hist-view="${h(report.id)}">查看</button>`;
-  return `<li class="lo-hist-row"><div class="lo-hist-main"><strong>${kind} · ${h(who)}</strong><span class="lo-hist-meta">${h(dateText)} · ${report.stats?.students ?? '?'} 名学生 · ${report.stats?.assignments ?? '?'} 次作业</span></div><span class="lo-chip" data-tone="${report.status === 'published' ? 'good' : report.status === 'revoked' ? 'muted' : 'warn'}">${status}</span><div class="lo-hist-actions">${actions}</div></li>`;
+  return `<li class="lo-hist-row"><div class="lo-hist-main"><strong>${kind} · ${h(who)}${report.scope?.homeroom?' · '+h(report.scope.homeroom):''}</strong><span class="lo-hist-meta">${h(dateText)} · ${report.stats?.students ?? '?'} 名学生 · ${report.stats?.assignments ?? '?'} 次作业</span></div><span class="lo-chip" data-tone="${report.status === 'published' ? 'good' : report.status === 'revoked' ? 'muted' : 'warn'}">${status}</span><div class="lo-hist-actions">${actions}</div></li>`;
 }
 
 async function openHistory() {
@@ -839,7 +841,7 @@ async function openHistory() {
   histBody.innerHTML = '<div class="lo-ai-loading"><span class="lo-ai-spinner" aria-hidden="true"></span><p>正在读取报告…</p></div>';
   try {
     const {reports} = await ai('analytics/reports');
-    renderHistory(reports || []);
+    renderHistory((reports || []).filter(r=>!filter.homeroom||r.scope?.homeroom===filter.homeroom));
   } catch (error) {
     histBody.innerHTML = `<div class="lo-ai-error"><h3>读取报告失败</h3><p>${h(error.message || '请稍后重试。')}</p><div class="lo-sheet-actions"><button type="button" class="lo-btn" data-close-history>关闭</button><button type="button" class="lo-btn lo-primary" data-hist-retry>重试</button></div></div>`;
   }
@@ -1105,7 +1107,7 @@ function renderDetail() {
     const anchor = document.createElement('a');
     const period = PERIODS.find(([id]) => id === filter.period)?.[1] || '全部时间';
     anchor.href = url;
-    anchor.download = `学情-${classLabel() || '全部班级'}-${period}-${new Date().toISOString().slice(0, 10)}.csv`;
+    anchor.download = `学情-${[classLabel(),filter.homeroom].filter(Boolean).join(' · ') || '全部班级'}-${period}-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
@@ -1113,7 +1115,7 @@ function renderDetail() {
   }
 
   function clearFilters() {
-    filter.unit = ''; filter.assignmentId = ''; filter.status = 'all'; filter.query = ''; filter.sort = 'name'; filter.direction = 'asc';
+    filter.homeroom = ''; filter.unit = ''; filter.assignmentId = ''; filter.status = 'all'; filter.query = ''; filter.sort = 'name'; filter.direction = 'asc';
     draw();
   }
 
@@ -1124,6 +1126,8 @@ function renderDetail() {
   }
 
   function writeFilterDraft(draft) {
+    const homerooms=[...new Set(data.students.map(s=>s.homeroom).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN',{numeric:true}));
+    fill($('#lo-filter-homeroom'),[['','全部行政班'],...homerooms.map(label=>[label,label])],draft.homeroom||'');
     fill($('#lo-filter-period'),PERIODS,draft.period||'4w');
     const units = unitsOf(scopedAssignments(data, {classId: filter.classId, period: 'all'}));
     fill($('#lo-filter-unit'), [['', '全部单元'], ...units.map(unit => [unit, unitLabel(unit)])], draft.unit);
@@ -1186,7 +1190,7 @@ function renderDetail() {
     form.querySelector('[data-close]').onclick = close;
     dialog.oncancel = e => {e.preventDefault(); close();};
     dialog.onclose = () => dialog.remove();
-    const byClass = id => scopedAssignments(data,{classId:id,period:'all'})
+    const byClass = id => scopedAssignments(data,{classId:id,period:'all',includeBonus:true})
       .filter(a => (a.offline || a.format==='score') && a.published && !a.deletedAt).sort(newestAssignmentFirst);
     const options = classes.map(c => [c.id,c.name]);
     const initial = filter.classId || classes.find(c => byClass(c.id).length)?.id || classes[0]?.id || '';
@@ -1428,6 +1432,7 @@ function renderDetail() {
       return;
     }
     if (target.closest('[data-filter-apply]')) {
+      filter.homeroom = $('#lo-filter-homeroom').value;
       filter.period = $('#lo-filter-period').value;
       filter.unit = $('#lo-filter-unit').value;
       filter.assignmentId = $('#lo-filter-assignment').value;

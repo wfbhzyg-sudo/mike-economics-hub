@@ -1,3 +1,4 @@
+import {scoreModeField} from '../homework/assignment-navigation.js';
 import {showGuide} from './work-guide.js';
 import {paperCheckButton} from '../homework/paper-check.js';
 import {openCorrectionEvidence} from '../homework/correction-evidence.js';
@@ -24,7 +25,7 @@ import {prepareForm,validateForm} from '../homework/form-feedback.js';
 import {highlightText} from '../homework/search-text.js';
 import {renderStimulus,escapeHtml as h} from './graphs.js';
 import {hasItemScores} from '../homework/offline-answers.js';
-import {assignmentRecords,gradeSummary,correctionCounts} from '../homework/learning-model.js';
+import {assignmentRecords,gradeSummary,correctionCounts, countsForAverage} from '../homework/learning-model.js';
 import {mountLearningOverview} from '../homework/learning-overview.js';
 import {deskPage,onDeskPage} from '../assets/notebook/desk-context.js';
 const deskOrigin=deskPage(new URLSearchParams(location.search));
@@ -225,7 +226,7 @@ async function student(id,part='',scope=''){
  const identity=profile.student,memberships=(identity.classIds||[]).map(x=>x.replace(/^bookself-class:/,''));
  const available=state.meta.classes.filter(c=>memberships.includes(c.id)||learning.assignments.some(a=>a.classIds?.includes('bookself-class:'+c.id)&&learning.submissions.some(x=>x.assignmentId===a.id&&x.studentId==='bookself:'+id)));
  if(scope&&!available.some(c=>c.id===scope))scope='';
- const classAssignments=learning.assignments.filter(a=>a.published!==false&&!a.deletedAt&&(!scope||a.classIds?.includes('bookself-class:'+scope))&&(a.classIds?.some(x=>memberships.includes(x.replace(/^bookself-class:/,'')))||learning.submissions.some(x=>x.assignmentId===a.id&&x.studentId==='bookself:'+id)));
+ const classAssignments=learning.assignments.filter(a=>countsForAverage(a)&&a.published!==false&&!a.deletedAt&&(!scope||a.classIds?.includes('bookself-class:'+scope))&&(a.classIds?.some(x=>memberships.includes(x.replace(/^bookself-class:/,'')))||learning.submissions.some(x=>x.assignmentId===a.id&&x.studentId==='bookself:'+id)));
  const records=assignmentRecords(learning.submissions,classAssignments).filter(r=>r.studentId==='bookself:'+id&&classAssignments.some(a=>a.id===r.assignmentId)),sum=gradeSummary(records),total=classAssignments.length,graded=records.filter(r=>r.grade&&r.grade.total!=null).length,offline=records.filter(r=>r.grade&&(r.assignment.offline||r.assignment.format==='score')).length;
  const assignmentIds=new Set(classAssignments.map(a=>a.id));
  const corrections=correctionCounts(learning.mistakes.filter(m=>m.studentId==='bookself:'+id&&assignmentIds.has(m.assignmentId)));
@@ -377,6 +378,7 @@ function openBankPublish({items=[...bankState.selected.values()],title='',keepCa
  dlg.innerHTML=`<form class="tw-dialog-form"><h2>题库组卷</h2><p class="tw-note">已选 ${items.length} 道题</p>
  ${gradingFields(items,h)}<label class="tw-field"><span>作业名称</span><input name="title" required maxlength="120" value="${h(title||(items.length>1?'题库组卷 · '+new Date().toISOString().slice(0,10):'题库练习'))}"></label>
  ${audiencePicker(classes,{},h)}
+ ${scoreModeField()}
  <label class="tw-field"><span>截止时间（可选）</span><input name="dueAt" type="datetime-local"></label>
  <label class="tw-check"><input type="checkbox" name="allowLate" checked><span>允许补交</span></label><p class="tw-form-error" role="alert"></p>
  <div class="tw-dialog-actions"><button type="button" class="tw-button" data-bank-cancel>取消</button><button type="submit" name="draft" class="tw-button">保存草稿</button><button class="tw-button tw-primary" type="submit">发布作业</button></div></form>`;
@@ -389,7 +391,7 @@ function openBankPublish({items=[...bankState.selected.values()],title='',keepCa
   if(!draft&&(!audience.classIds.length||Object.values(audience.individualRecipients).some(ids=>!ids.length))){err.textContent='请选择班级或学生';return;}
   const buttons=[...f.querySelectorAll('button[type=submit]')];buttons.forEach(b=>b.disabled=true);
   try{
-   const {assignment}=await hw('library/publish',{method:'POST',body:{clientId,draft,...audience,maxPointsByQuestion:readGradingPoints(f),title:f.elements.title.value.trim(),dueAt:f.elements.dueAt.value?new Date(f.elements.dueAt.value).toISOString():null,allowLate:f.elements.allowLate.checked,questionIds:items.map(q=>q.id)}});
+   const {assignment}=await hw('library/publish',{method:'POST',body:{clientId,draft,...audience,scoreMode:f.elements.scoreMode.value,maxPointsByQuestion:readGradingPoints(f),title:f.elements.title.value.trim(),dueAt:f.elements.dueAt.value?new Date(f.elements.dueAt.value).toISOString():null,allowLate:f.elements.allowLate.checked,questionIds:items.map(q=>q.id)}});
    dlg.close();if(!keepCart){bankState.selected.clear();undoSelection=null;try{localStorage.removeItem(draftKey(bankOwner));}catch{}}
    toast(draft?'草稿已保存':'作业已发布');
    location.hash=draft?'work/edit/'+assignment.id:'work/assignments';

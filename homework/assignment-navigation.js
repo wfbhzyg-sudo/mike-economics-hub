@@ -74,3 +74,7 @@ export function byLearningPriority(assignments, submissions, now=Date.now()){
   }
   return ranked.map(x=>x.a);
 }
+
+export function scoreModeField(mode='average',attribute='name="scoreMode"'){
+  return `<label>成绩统计<select ${attribute}><option value="average">计入均分</option><option value="bonus" ${mode==='bonus'?'selected':''}>仅计 Bonus</option></select></label>`;
+}

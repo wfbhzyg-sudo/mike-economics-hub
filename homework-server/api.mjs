@@ -64,6 +64,7 @@ const safeUser = (u) => ({
   canManageGrading: u.role === "teacher" && (!u.unified || u.canManageGrading === true),
 });
 export const publicAssignment = (a) => ({
+  scoreMode:a.scoreMode==='bonus'?'bonus':'average',
   supportsCorrectionReview:Boolean(a.offlineEdition || (!a.offline && a.format!=='score')),
   correctionCredit:a.correctionCredit===true, performanceTransfer:a.performanceTransfer===true,
   offline: Boolean(a.offline), ...((a.offline||a.format==='score')&&!a.makeupMode?{zeroRetryMode:retryWorkMode(a)}:{}), makeupMode:a.makeupMode||null, maxPoints: scoreMaximum(a), declaredMax:a.declaredMax??null, maxAdjusted:Boolean(a.maxAdjusted),
@@ -745,6 +746,12 @@ export async function createHomework({externalAuth} = {}) {
         });
         return (json(res, { user: safeUser(joined) }), true);
       }
+      async function addHomerooms(students){
+        if(!students.length)return;
+        const records=await db.getMany(students.map(s=>'homeroom:'+s.id));
+        const labels=new Map(records.filter(r=>r.type==='student-homeroom').map(r=>[r.studentId,r.homeroom]));
+        for(const student of students)if(labels.has(student.id))student.homeroom=labels.get(student.id);
+      }
       const accessibleWork = async (c) => {
         const allAssignments=user.role==='teacher'?await db.find('assignment',{teacherId:user.id},c):await db.list('assignment',c);
         const allSubmissions=await db.find('submission',user.role==='teacher'?{assignmentId:allAssignments.map(a=>a.id)}:{studentId:user.id},c);
@@ -813,18 +820,20 @@ export async function createHomework({externalAuth} = {}) {
         if (creating) {
           const classId = boundedText(b.classId, 80, '班级');
           const assignmentId = requestedId;
-          assert(classId || assignmentId, '请选择班级或作业');
+          const homeroom=boundedText(b.homeroom||'',80,'行政班');
+          assert(classId || homeroom || assignmentId, '请选择班级、行政班或作业');
+          if(homeroom){await addHomerooms(students);assert(students.some(s=>s.homeroom===homeroom),'当前范围没有该行政班',404);}
           const classKey = value => String(value || '').replace(/^bookself-class:/, '');
           if(classId)assert((await availableClasses()).some(c => classKey(c.id) === classKey(classId)), '无权访问该班级', 403);
           const assignment=assignmentId ? work.assignments.find(a=>a.id===assignmentId) : null;
-          if(assignmentId)assert(assignment && !assignment.deletedAt && assignment.published && (!classId || assignment.classIds.some(c=>classKey(c)===classKey(classId))), '无法在当前范围分析这份作业',404);
-          const scope = insightScope({classId, assignmentId, unit: boundedText(b.unit || '', 40, '单元'), period: b.period, studentId: b.studentId ? boundedText(b.studentId, 120, '学生') : null});
+          if(assignmentId)assert(assignment && assignment.scoreMode!=='bonus' && !assignment.deletedAt && assignment.published && (!classId || assignment.classIds.some(c=>classKey(c)===classKey(classId))), '无法在当前范围分析这份作业',404);
+          const scope = insightScope({classId, homeroom, assignmentId, unit: boundedText(b.unit || '', 40, '单元'), period: b.period, studentId: b.studentId ? boundedText(b.studentId, 120, '学生') : null});
           const data = insightData({assignments: work.assignments, submissions: work.submissions, mistakes, students});
           const built = buildInsightFacts({scope, data});
           if(assignmentId)assert(built.stats.published>0,'本作业尚无已发布成绩，出分后可生成分析',409);
           const dataVersion = insightVersion({scope, data});
           const reports = await db.find('insight-report', {teacherId: user.id});
-          const same = report => (report.scope?.assignmentId || '') === assignmentId && report.scope?.classId === scope.classId && report.scope?.unit === scope.unit && report.scope?.period === scope.period && report.scope?.studentId === (scope.studentId || null);
+          const same = report => (report.scope?.homeroom||'')===homeroom && (report.scope?.assignmentId || '') === assignmentId && report.scope?.classId === scope.classId && report.scope?.unit === scope.unit && report.scope?.period === scope.period && report.scope?.studentId === (scope.studentId || null);
           const reused = reports.find(report => report.status === 'draft' && report.templateVersion===2 && !(assignmentId && report.aiError) && report.dataVersion === dataVersion && same(report));
           if (reused) return (json(res, {report: reused, reused: true}), true);
           const draft = await draftInsight({db, decrypt, scope, built});
@@ -896,6 +905,7 @@ export async function createHomework({externalAuth} = {}) {
           assert(report.teacherId === user.id, '无权发布这份报告', 403);
           const b = await body(req);
           const target = publishTarget(report, b);
+          if(report.scope?.homeroom)await addHomerooms(students);
           assert(report.status !== 'revoked', '已撤回的报告不能重新发布，请重新生成报告', 409);
           if (report.status === 'published') return (json(res, {report, reused: true}), true);
           const data = insightData({assignments: work.assignments, submissions: work.submissions, mistakes, students});
@@ -979,7 +989,7 @@ export async function createHomework({externalAuth} = {}) {
         const inClass=member&&(!scope||member.classIds?.some(id=>classKey(id)===scope));
         const historical=assignments.some(a=>!scope||a.recipients?.students?.some(s=>s.id===studentId&&s.classIds?.some(id=>classKey(id)===scope))||visible.some(s=>s.assignmentId===a.id&&s.classIds?.some(id=>classKey(id)===scope)));
         assert(inClass||historical,'找不到此档案',404);
-        const ids=new Set(assignments.map(a=>a.id)),submissions=visible.filter(s=>ids.has(s.assignmentId));
+        const ids=new Set(assignments.filter(a=>a.scoreMode!=='bonus').map(a=>a.id)),submissions=visible.filter(s=>ids.has(s.assignmentId));
         const reviews=await correctionReview.reviews({teacherId:user.id,studentId});
         const verified=new Map(reviews.map(r=>[JSON.stringify([r.submissionId,r.questionId]),r]));
         const progressOnly=url.searchParams.get('view')==='corrections';
@@ -1030,11 +1040,7 @@ export async function createHomework({externalAuth} = {}) {
         const students=roster.map(u=>({id:u.id,name:u.name,username:u.username||'',classIds:u.classIds}));
         if(user.role==='teacher')for(const a of assignments)for(const u of a.recipients?.students||[])if(!students.some(s=>s.id===u.id))students.push({...u,historical:true});
         for(const x of submissions)if(user.role==='teacher'&&!students.some(u=>u.id===x.studentId))students.push({id:x.studentId,name:users.find(u=>u.id===x.studentId)?.name||'学生',classIds:x.classIds||[],historical:true});
-        if(students.length){
-          const homerooms=await db.getMany(students.map(s=>'homeroom:'+s.id));
-          const labels=new Map(homerooms.filter(r=>r.type==='student-homeroom').map(r=>[r.studentId,r.homeroom]));
-          for(const student of students)if(labels.has(student.id))student.homeroom=labels.get(student.id);
-        }
+        await addHomerooms(students);
         const privateDrafts=user.role==='student'?await db.find('mistake-draft',{studentId:user.id}):[];
         const notes=await db.find('mistake-note',user.role==='student'?{studentId:user.id}:{assignmentId:assignments.map(a=>a.id)});
         let mistakes=mistakeRows(work.submissions,assignments,notes,await db.find('review-links',{assignmentId:assignments.map(a=>a.id)}))
@@ -1279,7 +1285,7 @@ export async function createHomework({externalAuth} = {}) {
             answerFiles: [],
             answerText: "",
             gradingMode:b.gradingMode==="manual"?"manual":"auto",
-            allowLate:Boolean(b.allowLate),allowResubmit:b.allowResubmit!==false,
+            scoreMode:b.scoreMode==='bonus'?'bonus':'average',allowLate:Boolean(b.allowLate),allowResubmit:b.allowResubmit!==false,
             version: 0,
             published: false,
             status: "draft",
@@ -1402,8 +1408,9 @@ export async function createHomework({externalAuth} = {}) {
               const audience=assignmentAudience({...b,individualRecipients},classes,students,{allowEmpty:!current.published&&!!current.libraryDraft,priorRecipients:current.individualRecipients});
               assert(!b.dueAt||Number.isFinite(Date.parse(b.dueAt)),'截止时间格式不正确');
               const audienceChanged=JSON.stringify(audience)!==JSON.stringify({classIds:current.classIds,individualRecipients:current.individualRecipients||{}});
-              current.metadataHistory||=[];current.metadataHistory.push({title:current.title,course:current.course,classIds:current.classIds,individualRecipients:current.individualRecipients,dueAt:current.dueAt,gradingMode:current.gradingMode,allowLate:current.allowLate,allowResubmit:current.allowResubmit,at:now(),actor:user.id});
+              current.metadataHistory||=[];current.metadataHistory.push({scoreMode:current.scoreMode||'average',title:current.title,course:current.course,classIds:current.classIds,individualRecipients:current.individualRecipients,dueAt:current.dueAt,gradingMode:current.gradingMode,allowLate:current.allowLate,allowResubmit:current.allowResubmit,at:now(),actor:user.id});
               if(current.libraryDraft)Object.assign(current,validateTiming(b));
+              if(b.scoreMode!==undefined){assert(['average','bonus'].includes(b.scoreMode),'成绩统计方式无效');current.scoreMode=b.scoreMode;}
               Object.assign(current,{title:boundedText(b.title,120,'作业名称'),course:b.course===undefined?current.course:boundedText(b.course,80,'课程'),...audience,dueAt:b.dueAt?new Date(b.dueAt).toISOString():null,gradingMode:b.gradingMode==='auto'?'auto':'manual',allowLate:Boolean(b.allowLate),allowResubmit:b.allowResubmit!==false,editRevision:(current.editRevision||0)+1,updatedAt:now()});
               if(current.published&&audienceChanged)current.recipients=captureRecipients(current.classIds,[...(current.recipients?.students||[]).filter(u=>!students.some(s=>s.id===u.id)),...students],now(),current.individualRecipients);
               await db.put('assignment',current,c);await db.audit(user.id,'edit_assignment',a.id,c);
@@ -1426,7 +1433,7 @@ export async function createHomework({externalAuth} = {}) {
             const classes=await availableClasses();let copy;
             await db.tx(async c=>{const current=await requireAssignment(a.id,user,c);const classIds=current.classIds.filter(x=>classes.some(k=>k.id===x));
               assert(classIds.length||isLibraryDraft(current),'请先确认原班级仍在你的班级列表中');
-              copy={id:id(),type:'assignment',teacherId:user.id,title:('副本 · '+current.title).slice(0,120),course:current.course,classIds,dueAt:null,instructions:current.instructions,questionFiles:[...current.questionFiles],mainQuestionFile:current.mainQuestionFile,readingScope:current.readingScope,submissionGuide:current.submissionGuide,answerFiles:[...current.answerFiles],answerText:current.answerText,draftRubric:structuredClone(current.draftRubric||current.rubric||[]),sourceRevision:0,editRevision:0,gradingMode:current.gradingMode,allowLate:false,allowResubmit:current.allowResubmit!==false,version:0,published:false,status:'draft',format:current.format,individualRecipients:current.individualRecipients,timeLimitMinutes:current.timeLimitMinutes,assessmentMode:current.assessmentMode,copiedFrom:current.id,createdAt:now()};
+              copy={id:id(),type:'assignment',scoreMode:current.scoreMode||'average',teacherId:user.id,title:('副本 · '+current.title).slice(0,120),course:current.course,classIds,dueAt:null,instructions:current.instructions,questionFiles:[...current.questionFiles],mainQuestionFile:current.mainQuestionFile,readingScope:current.readingScope,submissionGuide:current.submissionGuide,answerFiles:[...current.answerFiles],answerText:current.answerText,draftRubric:structuredClone(current.draftRubric||current.rubric||[]),sourceRevision:0,editRevision:0,gradingMode:current.gradingMode,allowLate:false,allowResubmit:current.allowResubmit!==false,version:0,published:false,status:'draft',format:current.format,individualRecipients:current.individualRecipients,timeLimitMinutes:current.timeLimitMinutes,assessmentMode:current.assessmentMode,copiedFrom:current.id,createdAt:now()};
               if(isLibraryDraft(current)||current.libraryDraftPublished||current.rubric?.some(q=>q.libraryQuestionId)){
                 for(const k of ['libraryUnit','libraryUnits','librarySourceUnit','libraryPackTopic','libraryVersion','libraryCollection','libraryCourse'])if(current[k]!==undefined)copy[k]=current[k];
                 copy.libraryDraft=true;copy.rubric=structuredClone(current.rubric||current.draftRubric||[]);copy.draftRubric=structuredClone(copy.rubric);

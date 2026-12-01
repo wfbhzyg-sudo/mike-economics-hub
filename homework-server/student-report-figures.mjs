@@ -19,7 +19,7 @@ export function trendFigure(course,compact=false,editorial=false) {
   const items=course.cells.slice(0,12).reverse().map(cell => {
     const grade=resultParts(cell);
     const rate=score => grade?.max>0 && Number.isFinite(score)?num(100*score/grade.max):null;
-    return {title:cell.assignment.title,date:workDate(cell.assignment),first:rate(grade?.first),final:rate(grade?.total)};
+    return {unsubmitted:cell.status==='missing'||(cell.status==='todo'&&cell.label!=='尚未开放'),title:cell.assignment.title,date:workDate(cell.assignment),first:rate(grade?.first),final:rate(grade?.total)};
   });
   const left=39,right=382,top=12,bottom=compact===true?70:132;
   const max=Math.max(100,...items.flatMap(r=>[r.final??0,r.first??0]));
@@ -34,15 +34,11 @@ export function trendFigure(course,compact=false,editorial=false) {
   const graded=items.filter(r=>r.final!==null).length;
   const notes=[];
   if(course.cells.length>12) notes.push('最近 12 份作业');
-  const bridges=(points,cls)=>{
-    let previous=-1;const out=[];
-    points.forEach((p,i)=>{if(!p)return;if(previous>=0&&i-previous>1)out.push('<path class="gap '+cls+'" d="M'+points[previous].join(' ')+'L'+p.join(' ')+'"/>');previous=i;});
-    return out.join('');
-  };
   return `<figure class="trend"><figcaption>作业得分率</figcaption><div class="legend"><span class="key original">首答</span><span class="key final">最终</span></div>
-    <svg viewBox="0 0 396 ${bottom+30}" role="img" aria-label="作业依日期排列。空心为首次，实心为当前，虚线连接中间缺分。">${grid}
+    <svg viewBox="0 0 396 ${bottom+30}" role="img" aria-label="作业依日期排列。空心为首次，实心为当前，仅标记已公布的得分。">${grid}
     <path class="final-line" d="${lineSegments(final)}"/><path class="first-line" d="${lineSegments(first)}"/>
-    ${bridges(first,'first-line')}${bridges(final,'final-line')}${dots(first,'first-dot')}${dots(final,'final-dot')}${ticks}
+    ${dots(first,'first-dot')}${dots(final,'final-dot')}${ticks}
     ${graded?'':'<text x="213" y="${(top+bottom)/2}" class="empty-plot" text-anchor="middle">还没有已公布成绩</text>'}</svg>
+    ${items.some(r=>r.unsubmitted)?'<small class="trend-gap-note">划线不完整因为有未交作业</small>':''}
     ${notes.length?'<p class="caption">'+notes.join(' · ')+'</p>':''}</figure>`;
 }

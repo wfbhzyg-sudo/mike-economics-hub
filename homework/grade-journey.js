@@ -3,7 +3,7 @@ import {subjectInfo} from './subject-catalog.js';
 import {bindReportTopics} from './report-topic-dialog.js';
 import {correctionProgress,correctionLog} from './correction-progress.js';
 import {mountLessonLinks} from './lesson-panel.js';
-import {receiptCorrections} from "./learning-model.js";
+import {receiptCorrections, countsForAverage} from "./learning-model.js";
 import {receiptActions,receiptEvidence,scoreSources,performanceMarkup,teacherEvidenceReader,showTeacherEvidence} from './learning-evidence.js';
 import {assignmentCourse,classKey,courseLabel,coursesFor,courseTabs,selectedCourse,rememberCourse} from './course-scope.js';
 import {scoreBand,scoreBadge,scoreLegend,accuracyBadge} from './score-bands.js';
@@ -208,9 +208,9 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
   };
   }
   const range=timeRange(filter.period,filter.from,filter.to);$('.gj-dates').hidden=filter.period!=='custom';const term=filter.query.trim().toLocaleLowerCase();const subjectCells=all.filter(c=>assignmentCourse(c.assignment,data.classes||[])===subject);visible=subjectCells.filter(c=>inRange(c.assignment,range)&&[c.assignment.title,...(c.assignment.questions||[]).map(q=>q.prompt)].some(v=>(v||'').toLocaleLowerCase().includes(term)));
-  selected=visible.find(c=>c.assignment.id===(selected?.assignment.id||(teacher?memory.get('selected',''):returnSelection)))||(!teacher&&latestPublishedCell(visible))||[...visible].reverse().find(c=>c.rate!==null)||visible.at(-1);const scope=teacher?visible:subjectCells,summary=cellSummary(scope),change=progressChange(scope);
+  selected=visible.find(c=>c.assignment.id===(selected?.assignment.id||(teacher?memory.get('selected',''):returnSelection)))||(!teacher&&latestPublishedCell(visible))||[...visible].reverse().find(c=>c.rate!==null)||visible.at(-1);const scope=(teacher?visible:subjectCells).filter(c=>countsForAverage(c.assignment)),summary=cellSummary(scope),change=progressChange(scope);
   if(!teacher){
-    recovery=correctionProgress(subjectCells.map(c=>c.record),data.mistakes);
+    recovery=correctionProgress(scope.map(c=>c.record),data.mistakes);
     const outcome=$('[data-insight=recovery]'),metric=(value,label)=>'<div><strong>'+value+'</strong><small>'+label+'</small></div>';
     outcome.hidden=!recovery.count;
     outcome.querySelector('[data-grade-open]').hidden=!recovery.entries.length&&!recovery.gain&&!recovery.fixed;

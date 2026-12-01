@@ -1,3 +1,4 @@
+import {countsForAverage} from '../homework/learning-model.js';
 import {questionLessonReference} from './lesson-reference.mjs';
 import {subjectIds,subjectInfo} from '../homework/subject-catalog.js';
 import {assignmentCourse} from '../homework/course-scope.js';
@@ -59,7 +60,7 @@ export function studentPerformance(submissions,assignments,mistakes,classes=[],l
     const first=numbers(),transfer=numbers();
     let comprehensiveAssessments=0;
     const skills=Array.from({length:definitions.length},()=>({...numbers(),questions:new Set(),references:[]}));
-    const available=assignments.filter(a=>a.published&&!a.deletedAt&&assignmentCourse(a,classes)===course);
+    const available=assignments.filter(a=>countsForAverage(a)&&a.published&&!a.deletedAt&&assignmentCourse(a,classes)===course);
     const aIds=new Set(available.map(a=>a.id)),verified=new Map();
     for(const m of mistakes){
       if(!aIds.has(m.assignmentId)||m.verification?.status!=='passed')continue;

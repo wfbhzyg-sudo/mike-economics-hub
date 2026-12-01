@@ -18,8 +18,8 @@ test('student report keeps a valid zero and reconciles resubmission, recovery an
 });
 test('offline report carries a labelled identity, compact offline styling and escaped student text',async()=>{
   const name='小林 <练习>', cls='A & B 班';
-  const html=await renderStudentReport({name,classNames:[cls],at:'2026-11-22',period:'全部时间',courses:[]});
-  assert.match(html,/小林 &lt;练习&gt;/);assert.match(html,/A &amp; B 班/);
+  const html=await renderStudentReport({name,homeroom:'G10C2',classNames:[cls],at:'2026-11-22',period:'全部时间',courses:[]});
+  assert.match(html,/小林 &lt;练习&gt;/);assert.match(html,/A &amp; B 班/);assert.match(html,/行政班 G10C2/);
   assert.match(html,/经济学学习报告/);// The approved 8×8 missing-data hatch is the sole embedded asset.
   const tile='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAO0lEQVR4nGO8fveGuLAwAwZgfPfhNaboy7dvmbCKigsLo0tARBkYGFAk4KIoEsiiCAk0UagEpigDAwMA9QMaZNhzfzMAAAAASUVORK5CYII=';
   assert.doesNotMatch(html.replace(tile,''),/data:image|data:font/);
@@ -30,7 +30,7 @@ test('offline report carries a labelled identity, compact offline styling and es
   assert.equal(url.searchParams.get('assignment'),'x#y');
 });
 
-test('trend bridges only internal gaps and distinguishes zero from missing in skill bars',async()=>{
+test('trend preserves internal gaps and distinguishes zero from missing in skill bars',async()=>{
   const {skillBars}=await import('../homework-server/report-charts.mjs');
   const {trendFigure}=await import('../homework-server/student-report-figures.mjs');
   const c={course:'macro',cells:[
@@ -43,7 +43,9 @@ test('trend bridges only internal gaps and distinguishes zero from missing in sk
   assert.equal((trend.match(/class="final-dot"/g)||[]).length,2);
   assert.equal((trend.match(/class="first-dot"/g)||[]).length,1);
   assert.match(trend,/最早 · 首答 0%/);assert.match(trend,/最近 · 最终 60%/);
-  assert.match(trend,/class="gap final-line"/);
+  assert.doesNotMatch(trend,/class="gap final-line"/);
+  assert.match(trend,/划线不完整因为有未交作业/);
+  assert.doesNotMatch(trendFigure({cells:[{status:"pending",assignment:{title:"待批"}}]}),/划线不完整/);
   assert.doesNotMatch(trend,/class="gap first-line"/);
   assert.equal((bars.match(/class="rr-skill"/g)||[]).length,4);
   assert.equal((bars.match(/待积累/g)||[]).length,2);
@@ -84,4 +86,17 @@ test('grade overview reads only the requested subject and skips full-report data
   const {topics,weak}=result.courses[0].chapters;
   assert.deepEqual(topics.map(item=>[item.name,item.count,item.band]),[['micro',0,null]]);
   assert.deepEqual(weak,[]);
+});
+
+test('homeroom intersects teaching class and scopes insight counts and versions',async()=>{
+  const {scopedStudents}=await import('../homework/learning-analytics-model.js');
+  const {buildInsightFacts,insightScope,insightVersion}=await import('../homework-server/insights.mjs');
+  const students=[{id:'a',homeroom:'G10C2',classIds:['micro']},{id:'b',homeroom:'G10C1',classIds:['micro']},{id:'c',homeroom:'G10C2',classIds:['macro']}];
+  const work={id:'w',title:'W',published:true,classIds:['micro'],audience:{students},createdAt:'2026-11-24'};
+  const data={students,assignments:[work],submissions:[],mistakes:[]};
+  const scope=insightScope({classId:'micro',homeroom:'G10C2',period:'all'});
+  assert.deepEqual(scopedStudents(data,{...scope,assignments:[work]}).map(s=>s.id),['a']);
+  assert.equal(buildInsightFacts({data,scope}).stats.students,1);
+  assert.equal(buildInsightFacts({data,scope:{...scope,classId:''}}).stats.students,2);
+  assert.notEqual(insightVersion({data,scope}),insightVersion({data,scope:{...scope,homeroom:'G10C1'}}));
 });

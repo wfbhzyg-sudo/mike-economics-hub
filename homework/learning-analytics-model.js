@@ -3,7 +3,7 @@
 // overview can never disagree with the existing gradebook.
 import {visibleAssignments, cellsFor, cellSummary, progressChange, timeRange, inRange, workDate} from './grade-journey-model.js';
 import {correctionsBySubmission,questionCorrection} from './correction-progress.js';
-import {correctionCounts} from './learning-model.js';
+import {correctionCounts, countsForAverage} from './learning-model.js';
 import {scoreBand} from './score-bands.js';
 
 export const PERIODS = [['4w', '最近四周'], ['term', '本学期'], ['all', '全部时间']];
@@ -29,11 +29,11 @@ export function periodRange(period, now = new Date()) {
 const classKey = id => String(id || '').replace(/^bookself-class:/, '');
 const inClass = (ids, classId) => (ids || []).some(id => classKey(id) === classKey(classId));
 
-export function scopedAssignments(data, {classId = '', unit = '', period = 'all', assignmentId = ''} = {}, now = new Date()) {
+export function scopedAssignments(data, {classId = '', unit = '', period = 'all', assignmentId = '',includeBonus=false} = {}, now = new Date()) {
   const range = periodRange(period, now);
   const all = visibleAssignments(data);
   return all.filter(assignment =>
-    inRange(assignment, range) &&
+    (includeBonus || countsForAverage(assignment)) && inRange(assignment, range) &&
     (!classId || inClass(assignment.classIds, classId)) &&
     (!unit || assignment.libraryUnit === unit) &&
     (!assignmentId || assignment.id === assignmentId));
@@ -42,8 +42,9 @@ export function scopedAssignments(data, {classId = '', unit = '', period = 'all'
 // Current class members plus students whose publish-time audience snapshot belongs
 // to this class. A shared assignment must not pull another class's students in, and
 // a submission alone is not evidence of class membership without a snapshot.
-export function scopedStudents(data, {classId = '', assignments = []} = {}) {
-  if (!classId) return data.students.slice();
+export function scopedStudents(data, {classId = '', homeroom = '', assignments = []} = {}) {
+  const students=homeroom ? data.students.filter(student=>student.homeroom===homeroom) : data.students;
+  if (!classId) return students.slice();
   const snapshot = new Map();
   for (const assignment of assignments) {
     for (const member of assignment.audience?.students || []) {
@@ -53,7 +54,7 @@ export function scopedStudents(data, {classId = '', assignments = []} = {}) {
       snapshot.set(member.id, classes);
     }
   }
-  return data.students.filter(student =>
+  return students.filter(student =>
     inClass(student.classIds, classId) || Boolean([...snapshot.get(student.id) || []].some(id => classKey(id) === classKey(classId))));
 }
 

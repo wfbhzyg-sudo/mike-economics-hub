@@ -30,8 +30,12 @@ export function correctionCounts(rows = []) {
   return counts;
 }
 
+export function countsForAverage(assignment) {
+  return assignment?.scoreMode !== 'bonus';
+}
+
 export function gradeSummary(records) {
-  const graded=records.filter(r => r.grade?.maxPoints > 0 && Number.isFinite(r.grade.total));
+  const graded=records.filter(r => countsForAverage(r.assignment) && r.grade?.maxPoints > 0 && Number.isFinite(r.grade.total));
   const rates=graded.map(r=>r.grade.total/r.grade.maxPoints*100);
   return {count:graded.length,average:rates.length?Math.round(rates.reduce((a,b)=>a+b,0)/rates.length*10)/10:null,
     wrong:graded.reduce((sum,r)=>sum+(r.grade.questions || []).filter(q=>q.score!=null&&q.score<q.maxPoints).length,0)};
