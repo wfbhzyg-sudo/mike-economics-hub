@@ -78,7 +78,9 @@ body[data-section=lecture] #workspace{margin-top:12px}
 .ld-modal label{display:grid;gap:4px;margin:10px 0}.ld-modal form :is(input,textarea){width:100%}.ld-modal footer{justify-content:flex-end;padding-top:12px}
 .ld-source{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}.ld-modal [data-find]{width:100%;margin:8px 0}
 .ld-modal [data-choices]{max-height:43dvh;overflow:auto}.ld-pick{align-items:center}.ld-pick b,.ld-pick i{flex:none;font-size:12px;font-style:normal}.ld-pick span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}.ld-pick i{margin-left:auto}
-.ld-directory{position:absolute;bottom:65px;right:max(12px,calc((100vw - 800px)/2));background:#fffefb;border:1px solid #bcc9cb;border-radius:10px;box-shadow:0 5px 24px #19343e33;max-height:55dvh;width:min(380px,calc(100% - 24px));padding:8px;overflow:auto}
+.ld-project>.ld-directory{width:min(100%,54rem);margin-inline:auto;min-height:0;box-sizing:border-box;padding:8px 12px;overflow:auto;overscroll-behavior:contain}
+.ld-project>:is(main,.ld-directory){grid-area:2 / 1}
+.ld-project>main[inert]{visibility:hidden}
 .ld-project>footer:has([data-prev][hidden]){justify-content:center}
 @media(max-width:900px){body:not([data-section=guide]) .tw-brand .guide-return{display:inline-flex;align-items:center;min-height:44px;max-width:max-content;flex:0 0 auto;white-space:nowrap;text-decoration:none;font:600 13px var(--tw-sans);margin-inline:6px}}
 @media(max-width:680px){.ld-panes{grid-template-columns:1fr}.ld-panes>aside,.ld-panes>article{padding:10px}.ld-panes [data-list]{max-height:148px}.ld-panes article [data-read]{max-height:none}.ld-bar{gap:6px}.ld-bar label{flex:1 1 120px}.ld-primary-actions{margin-left:0}.ld-panes article>footer{gap:5px}.ld-modal{padding:12px}}
