@@ -121,12 +121,14 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   function actions(){
     const d=detail,regular=d.status==='manual',editing=!!d.decision&&(regular||changeMore);
     const score=d.mock?'自主模考 · 仅记录订正':[(d.firstScore?'本题首次 '+d.firstScore.score+' / '+d.firstScore.max+' 分':''),d.status==='passed'&&d.credit?'订正补回 '+d.credit+' 分':d.creditEnabled&&Number.isFinite(d.potential)?'本题可补 '+d.potential+' 分':d.creditEnabled?'按作业规则补分':'仅记录订正'].filter(Boolean).join(' · ');
-    foot.innerHTML=(editing?'<form><label>处理意见<textarea required maxlength="300" rows="1" placeholder="写下本题的核对理由">'+h(drafts.get(draftKey(d))||'')+'</textarea></label><div class="cd-decisions">'+(d.status!=='revise'?'<button value="revise">'+(d.status==='passed'?'撤销通过':'退回补充')+'</button>':'')+(d.status!=='passed'?'<button class="cd-primary" value="passed">通过订正</button>':'')+'</div></form>':'')+'<div class="cd-score"><small>'+h(score)+'</small>'+(d.decision&&!regular?'<button data-change>'+(changeMore?'取消':'更改验收决定…')+'</button>':'')+'</div><p class="cd-error" role="alert"></p>';
+    const reasonField=d.status==='revise'?'':'<label>退回理由<textarea required maxlength="300" rows="1">'+h(drafts.get(draftKey(d))||'')+'</textarea></label>';
+    foot.innerHTML=(editing?'<form>'+reasonField+'<div class="cd-decisions">'+(d.status!=='revise'?'<button value="revise">'+(d.status==='passed'?'撤销通过':'退回补充')+'</button>':'')+(d.status!=='passed'?'<button class="cd-primary" value="passed" formnovalidate>通过订正</button>':'')+'</div></form>':'')+'<div class="cd-score"><small>'+h(score)+'</small>'+(d.decision&&!regular?'<button data-change>'+(changeMore?'取消':'更改验收决定…')+'</button>':'')+'</div><p class="cd-error" role="alert"></p>';
     const t=foot.querySelector('textarea');if(t){t.oninput=()=>{if(t.value)drafts.set(draftKey(d),t.value);else drafts.delete(draftKey(d));};}
     const more=foot.querySelector('[data-change]');if(more)more.onclick=()=>{changeMore=!changeMore;actions();};
     if(!editing)return;
     foot.querySelector('form').onsubmit=async e=>{e.preventDefault();const decision=e.submitter?.value;if(busy||!decision)return;
-      const reason=t.value.trim();if(!reason){t.focus();$('.cd-error').textContent='请填写处理理由。';return;}
+      const reason=decision==='revise'?t.value.trim():'';
+      if(decision==='revise'&&!reason){t.focus();$('.cd-error').textContent='请填写退回理由。';return;}
       if(d.status==='passed'&&decision==='revise'&&!confirm(d.credit?'撤销通过后，本题已补回的 '+d.credit+' 分将重新计算。确认撤销？':'确认撤销本次通过？'))return;
       busy=true;shell.inert=true;
       try{const p='correction-desk/'+[d.noteId,d.entryId].map(encodeURIComponent).join('/');

@@ -52,6 +52,19 @@ test('returned, teacher-reviewed and accepted rounds keep their individual writi
   assert.equal(rounds[2].text,'新答案：B');
   assert.deepEqual(await studentCorrectionHistory(f.db,'another-student','assignment','1'),[]);
 });
+test('manual approval can omit a reason but returning or revoking approval requires one',async()=>{
+  const f=fixture(async()=>({status:'manual'}));
+  const initial=await f.submit('新答案：B\nHigher costs shift supply left.');
+  const decide=(prior,status,reason)=>f.service.teacherDecision(prior.id,'teacher',{revision:prior.revision,status,reason});
+  await assert.rejects(decide(initial,'revise','  '),/退回理由/);
+  const passed=await decide(initial,'passed');
+  assert.equal(passed.status,'passed');
+  assert.equal((await f.history())[0].feedback,'老师已通过订正。');
+  await assert.rejects(decide(passed,'revise'),/退回理由/);
+  const returned=await decide(passed,'revise','  请补充图示  ');
+  assert.equal(returned.feedback,'请补充图示');
+  assert.equal((await decide(returned,'passed','')).status,'passed');
+});
 test('concise FRQ with the core relationship passes without separate proof for every rubric item',async()=>{
   const text='成本升，供给左移';
   const f=fixture(async()=>({status:'passed',checks:[{id:'reasoning',met:true,evidence:text}]}),false,false);
