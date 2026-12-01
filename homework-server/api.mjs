@@ -1023,6 +1023,14 @@ export async function createHomework({externalAuth} = {}) {
         rate(req,'performance-advice',8,user.id);
         return (json(res,await performanceAdvice({db,decrypt,studentId:user.id,value})),true);
       }
+      if(route.join('/')==='learning/class-topics'&&method==='POST'){
+        teacher();
+        const input=await body(req),cls=classKey(input.classId);
+        assert(cls&&(await availableClasses()).some(c=>classKey(c.id)===cls),'找不到班级',404);
+        assert(Array.isArray(input.ids)&&input.ids.length<=500&&input.ids.every(id=>typeof id==='string'&&id.length<=200),'成绩记录无效');
+        const {classTopicMarks}=await import('./class-topic-marks.mjs');
+        return (json(res,await classTopicMarks(db,user.id,cls,input.ids)),true);
+      }
       if(route[0]==='learning'&&method==='GET'){
         const work=await accessibleWork(),classes=await availableClasses();
         const reviews=await correctionReview.reviews(user.role==='teacher'?{teacherId:user.id}:{studentId:user.id});

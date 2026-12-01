@@ -1592,21 +1592,16 @@ body[data-section="analytics"] :is(.tw-top-controls,#workspace,.lo-page) {
 }
 .lo-detail:has(.lo-question-inspector){align-self:start;min-height:0}
 .lo-question-inspector{display:grid;gap:8px;padding:12px}.lo-question-inspector :is(p,h3){margin:0}.lo-question-inspector .lo-detail-head h2{font-size:16px}.lo-question-inspector .lo-detail-head p,.lo-question-inspector small,.lo-question-inspector summary{font-size:12px}.lo-question-inspector h3,.lo-question-summary{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.lo-question-inspector h3{font-size:14px}.lo-question-inspector h3 small{font-weight:400;color:var(--lo-muted)}.lo-question-summary{background:#f2f5f4;border-radius:6px;padding:6px 8px;font-size:12px}.lo-question-summary strong{font-size:16px}.lo-question-inspector .lo-distribution{margin:0}.lo-question-inspector .lo-dist-track{height:7px}.lo-question-inspector footer{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--lo-line-soft);padding-top:8px}.lo-question-inspector .lo-btn{min-height:32px}.lo-question-inspector summary{cursor:pointer}
-/* Budget one width for the whole assignment column, including its toolbar,
-   metrics and table. On wide screens the remaining space is for the original question. */
-.lo-page[data-tab=diagnosis] {
-  --diag-works:clamp(11rem,15vw,13.5rem);
-  --diag-panel:calc(var(--diag-works) + 30rem + 30px);
-  width:100%;max-width:90rem;align-self:center;
-}
-.lo-page .lo-diag-layout {grid-template-columns:var(--diag-works) minmax(0,1fr)}
-.lo-page[data-tab=diagnosis] .lo-detail {align-self:start}
+
+body[data-section="analytics"]:has(.lo-page[data-tab=diagnosis]) .tw-shell{width:100%;max-width:none}
+body[data-section="analytics"]:has(.lo-page[data-tab=diagnosis]) .tw-page{max-width:none;width:100%;box-sizing:border-box;padding-inline:clamp(8px,1.4vw,22px)}
+.lo-page[data-tab=diagnosis]{width:100%;max-width:none;align-self:stretch}
+.lo-page[data-tab=diagnosis] .lo-body{grid-template-columns:minmax(0,1fr)}
+.lo-page[data-tab=diagnosis] .lo-detail{display:none}
+@media(min-width:901px){.lo-page .lo-diag-layout{grid-template-columns:clamp(11rem,19%,17rem) minmax(0,1fr)}}
 @media(min-width:1280px){
-  .lo-page[data-tab=diagnosis] .lo-body {grid-template-columns:minmax(0,var(--diag-panel)) minmax(0,1fr)}
+ .lo-page[data-tab=diagnosis]:has(.lo-question-inspector) .lo-body{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+ .lo-page[data-tab=diagnosis]:has(.lo-question-inspector) .lo-detail{display:block;align-self:start}
 }
-@media(min-width:901px) and (max-width:1279px){
-  .lo-page[data-tab=diagnosis] {max-width:var(--diag-panel)}
-}
-@media(max-width:900px){
-  .lo-page[data-tab=diagnosis] {max-width:calc(30rem + 6px)}
-}
+.lo-page .lo-report-overview{padding:8px;flex:1 1 0}.lo-report-overview .clr{max-width:none}.lo-full-report{width:min(1100px,96vw);max-width:100%;max-height:94dvh;padding:0;border:1px solid #81949d;border-radius:8px;color:#203647}
+.lo-full-report[open]{display:flex;flex-direction:column}.lo-full-report>header{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid #cfdbda;flex:none}.lo-full-report>[data-report-paper]{overflow:auto;overscroll-behavior:contain}.lo-full-report::backdrop{background:#20364778}.lo-pick-class{padding:14px}.lo-pick-class button{margin:4px}.lo-pick-class h2{font-size:17px}

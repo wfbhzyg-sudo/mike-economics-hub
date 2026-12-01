@@ -210,6 +210,30 @@ export function createStore(connectionString, schema = "homework") {
         FROM ${table} WHERE kind='submission' AND id=ANY($1::text[])`,[ids]);
       return rows;
     },
+    async classTopicSources(teacherId,ids,classId){
+      if(!ids.length)return [];
+      // Only the first published item marks and their topic bindings leave the database.
+      const {rows}=await pool.query(`SELECT s.id,s.data->>'studentId' AS student,
+        jsonb_build_object('libraryUnit',a.data->'libraryUnit','librarySourceUnit',a.data->'librarySourceUnit','libraryCourse',a.data->'libraryCourse','course',a.data->'course') AS work,
+        (SELECT jsonb_agg(jsonb_build_array(q->'id',q->'score',q->'maxPoints')) FROM jsonb_array_elements(
+          CASE WHEN jsonb_array_length(coalesce(nullif(first.g->'questions','null'),'[]'))>0 THEN first.g->'questions'
+               WHEN jsonb_typeof(s.data->'offlineEvidence')='object' OR first.g IS NULL THEN coalesce(nullif(s.data#>'{publishedGrade,questions}','null'),'[]') ELSE '[]' END) q) AS marks,
+        (SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id',q->'id','unitId',q->'unitId','libraryUnit',q->'libraryUnit',
+          'lessonUnit',q->'lessonUnit','lessonTopic',q->'lessonTopic','topic',q->'topic','knowledge',q->'knowledge','course',q->'course',
+          'lessonReference',q->'lessonReference','libraryQuestionId',q->'libraryQuestionId','libraryVersion',q->'libraryVersion')))
+         FROM jsonb_array_elements(coalesce(nullif(s.data->'rubricSnapshot','null'),'[]')) q) AS refs
+        FROM ${table} s JOIN ${table} a ON a.id=s.data->>'assignmentId' AND a.kind='assignment' AND a.data->>'teacherId'=$1
+        LEFT JOIN LATERAL (SELECT g FROM jsonb_array_elements(coalesce(nullif(s.data->'gradeHistory','null'),'[]')) WITH ORDINALITY h(g,n)
+          WHERE jsonb_typeof(g->'total')='number' AND g->>'absent' IS DISTINCT FROM 'true' ORDER BY n LIMIT 1) first ON true
+        WHERE s.kind='submission' AND s.id=ANY($2::text[]) AND a.data->>'published'='true' AND a.data->>'deletedAt' IS NULL
+          AND a.data->'classIds' ?| $3::text[] AND s.data->>'status' NOT IN ('returned','draft')
+          AND (s.data->'classIds' ?| $3::text[] OR EXISTS (
+            SELECT 1 FROM jsonb_array_elements(coalesce(nullif(a.data#>'{recipients,students}','null'),'[]')) member
+            WHERE member->>'id'=s.data->>'studentId' AND member->'classIds' ?| $3::text[])
+            OR (coalesce(jsonb_array_length(nullif(s.data->'classIds','null')),0)=0 AND jsonb_array_length(a.data->'classIds')=1))
+          AND jsonb_typeof(s.data#>'{publishedGrade,total}')='number' AND s.data#>>'{publishedGrade,absent}' IS DISTINCT FROM 'true'`,[teacherId,ids,[classId,'bookself-class:'+classId]]);
+      return rows;
+    },
     async reportCurrentRows(ids){
       if(!ids.length)return [];
       // Pick the effective published snapshot before excluding absences. Pending
