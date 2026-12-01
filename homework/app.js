@@ -649,9 +649,12 @@ async function submitPage(id) {
  const cacheKey=`hw-work:${state.user.id}:${id}`;let cached;
  try{cached=JSON.parse(localStorage.getItem(cacheKey)||sessionStorage.getItem(cacheKey)||'null');}catch{}
  if(cached&&all.some(s=>s.status!=='draft'&&s.clientId===cached.clientId))cached=null;
- const useCache=cached&&(!draft||cached.updatedAt>Date.parse(draft.updatedAt));
+ const savedFiles=draft?.files||(policy.zeroRetryOf?[]:latest?.files)||[];
+ const savedText=draft?.text??(policy.zeroRetryOf?'':latest?.text)??'';
+ const useCache=cached&&(!draft||cached.updatedAt>Date.parse(draft.updatedAt))&&
+   (cached.text!==savedText||JSON.stringify(cached.files)!==JSON.stringify(savedFiles));
  let clientId=useCache?cached.clientId:draft?.clientId||crypto.randomUUID();
- let initialFiles=useCache?cached.files:draft?.files||(policy.zeroRetryOf?[]:latest?.files)||[],initialText=useCache?cached.text:draft?.text??(policy.zeroRetryOf?'':latest?.text)??'';
+ const initialFiles=useCache?cached.files:savedFiles,initialText=useCache?cached.text:savedText;
  await metadata([...a.questionFiles,...initialFiles]);if(version!==state.routeVersion)return;
  const expired=!policy.zeroRetryOf&&a.dueAt&&Date.parse(a.dueAt)<Date.now()&&!a.allowLate&&latest?.status!=='returned';
  const locked=!policy.canSubmit;
@@ -698,7 +701,7 @@ async function submitPage(id) {
    const old=state.viewCleanup;state.viewCleanup=()=>{study.destroy();old?.();};
  }
  const form=$('#submit-form'),textArea=$('[name=answer]',form),status=$('#draft-status'),pageSummary=$('#page-summary'),mobileSummary=$('#mobile-page-summary'),mobileStatus=$('#mobile-save-status');
- let submitted=false,autosave,dirty=Boolean(useCache||(!draft&&latest&&!policy.zeroRetryOf)),writing=Promise.resolve(),localSaved=true,revision=0;
+ let submitted=false,autosave,dirty=Boolean(useCache),writing=Promise.resolve(),localSaved=true,revision=0;
  const widget=uploadWidget($('#student-upload'),'submission',initialFiles,changed);
  const snapshot=()=>({assignmentId:id,paperVersion:a.paper?.version||a.version,text:textArea.value,files:[...widget.ids()],clientId});
  function cache(){try{localStorage.setItem(cacheKey,JSON.stringify({...snapshot(),updatedAt:Date.now()}));localSaved=true;}catch{localSaved=false;}}
@@ -711,10 +714,10 @@ async function submitPage(id) {
   const body={...snapshot(),draft:isDraft},captured=revision;
   writing=writing.catch(()=>{}).then(()=>post('submissions',body)).then(value=>{if(captured===revision)dirty=false;if(form.isConnected&&isDraft&&captured===revision)setStatus(widget.pending()?'已添加的作答已保存，仍有文件待重试。':'草稿已保存 · 尚未提交 · '+date(new Date()));return value;});return writing;
  }
- function beforeUnload(e){cache();if(widget.busy()||widget.pending()||dirty){e.preventDefault();e.returnValue='';}}
+ function beforeUnload(e){if(dirty&&!submitted)cache();if(widget.busy()||widget.pending()||dirty){e.preventDefault();e.returnValue='';}}
  const online=()=>{clearTimeout(autosave);let attempts=0;const retry=async()=>{if(!form.isConnected||!dirty||submitted)return;try{await save(true);}catch(e){setStatus(e.message+(localSaved?' 当前内容已在此页面暂存。':' 请暂时不要关闭页面。'));if(e.retryable&&form.isConnected)autosave=setTimeout(retry,Math.min(5000,1500*++attempts));}};autosave=setTimeout(retry,300);};
  window.addEventListener('beforeunload',beforeUnload);window.addEventListener('online',online);
- const disposal=state.viewCleanup;state.viewCleanup=()=>{disposal?.();clearTimeout(autosave);window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('online',online);if(!submitted){cache();if(dirty&&!widget.busy())void save(true).catch(()=>{});}};
+ const disposal=state.viewCleanup;state.viewCleanup=()=>{disposal?.();clearTimeout(autosave);window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('online',online);if(!submitted&&dirty){cache();if(!widget.busy())void save(true).catch(()=>{});}};
  textArea.addEventListener('input',changed);summary();setStatus(status.textContent);if(dirty){cache();online();}
  $$('[data-mode]',form).forEach(b=>b.onclick=()=>{$$('[data-mode]',form).forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.mode==='text'){$('#typed-answer').open=true;textArea.focus();}else if(b.dataset.mode==='pdf'){const input=$('.upload input',form);input.accept='application/pdf';input.click();input.accept='image/jpeg,image/png,image/webp,application/pdf';}else $('.camera-input',form).click();});
  click('#save-draft',async()=>{clearTimeout(autosave);await save(true);toast('草稿已保存，稍后可以继续');});

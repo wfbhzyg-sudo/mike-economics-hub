@@ -20,7 +20,7 @@ export function studentAssignmentAction(assignment, submissions, time = Date.now
   }
   if(offline && info.key==='processing')return {info,target:'result/'+info.latest.id,action:'查看提交',opensLater,label:info.label};
   const target = offline ? (info.key==='done' ? 'result/'+info.latest.id : null)
-    : opensLater ? null : info.latest && info.latest.status !== 'returned' && !(info.draft && info.canSubmit)
+    : opensLater ? null : info.latest && info.latest.status !== 'returned'
     ? 'result/' + info.latest.id : 'submit/' + assignment.id;
   const action = offline ? (info.key==='done' ? '查看成绩' : '等待老师录分')
     : opensLater ? '尚未开放' : info.key === 'done' ? '查看成绩' : info.key === 'processing' ? '查看进度'

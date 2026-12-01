@@ -56,3 +56,23 @@ test('desk offers zero-score redos and skips pending work and positive grades',a
   assert.equal((await studentTask([a],[{id:'s',assignmentId:a.id,manualScoreEntry:true,status:'published',publishedGrade:{total:0}}])).id,a.id);
   assert.equal(await studentTask([a],[{id:'s',assignmentId:a.id,status:'published',publishedGrade:{total:1}}]),null);
 });
+
+test('an optional FRQ draft does not make an already submitted upload due again',async()=>{
+  const {assignmentState}=await import('../homework/learning-model.js');
+  const {studentAssignmentAction}=await import('../homework/assignment-navigation.js');
+  const a={...assignment('frq',19),allowLate:true,allowResubmit:true};
+  const graded={id:'official',assignmentId:a.id,status:'published',submittedAt:'2026-11-15',publishedGrade:{total:3,maxPoints:4}};
+  const draft={id:'revision',assignmentId:a.id,status:'draft',updatedAt:'2026-11-17',text:'extra reasoning',files:['photo']};
+  for(const [status,key] of [['published','done'],['grading','processing'],['returned','todo']]){
+    const rows=[draft,{...graded,status,publishedGrade:status==='published'?graded.publishedGrade:null}];
+    const state=assignmentState(a,rows,clock);
+    assert.equal(state.key,key);assert.equal(state.draft,draft);
+    const action=studentAssignmentAction(a,rows,clock);
+    assert.equal(action.target,status==='returned'?'submit/frq':'result/official');
+    if(status==='published')assert.equal(action.label,'已出分');
+    assert.equal((await studentTask([a],rows))?.id??null,status==='returned'?a.id:null);
+  }
+  assert.equal(assignmentState(a,[draft],clock).label,'草稿待提交');
+  const zero={...graded,publishedGrade:{total:0,maxPoints:4}};
+  assert.equal(assignmentState(a,[draft,zero],clock).label,'重做中');
+});

@@ -77,7 +77,7 @@ export function assignmentState(a, submissions, time=Date.now()) {
     return {...base,canSubmit:false,key:'offline',label:'待老师录分'};
   }
   if(latest?.status==='returned')return {...base,key:'todo',label:submissionLabel('returned')};
-  if(draft&&canSubmit)return {...base,key:'todo',label:'草稿待提交'};
+  // An optional resubmission draft belongs to the editor, not the list of work still owed.
   if(latest?.status==='published')return {...base,key:'done',label:'已出分'};
   if(latest)return {...base,key:'processing',label:submissionLabel(latest.status)};
   if(closed)return {...base,key:'closed',label:'已截止'};

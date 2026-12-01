@@ -14,7 +14,11 @@ test('A newer allowed draft is resumable without hiding a previous effective gra
  const submitted={id:'s',assignmentId:'a',status:'published',submittedAt:'2026-11-09T12:00:00Z'};
  const draft={id:'d',assignmentId:'a',status:'draft',updatedAt:'2026-11-10T12:00:00Z'};
  const open={id:'a',allowResubmit:true};
- assert.equal(assignmentState(open,[submitted,draft],now).key,'todo');
+ const state=assignmentState(open,[submitted,draft],now);
+ assert.equal(state.key,'done');
+ assert.equal(state.latest.id,submitted.id);
+ assert.equal(state.draft.id,draft.id);
+ assert.equal(state.canSubmit,true);
  assert.equal(assignmentState(open,[submitted,{...draft,updatedAt:'2026-11-08'}],now).key,'done');
  assert.equal(assignmentState({...open,allowResubmit:false},[submitted,draft],now).key,'done');
  assert.equal(assignmentState(assignment,[submitted,draft],now).key,'done');
