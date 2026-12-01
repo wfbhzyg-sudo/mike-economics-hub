@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import {correctionBooks} from '../homework-server/correction-books.mjs';
+import {locatePaperRegions} from '../homework-server/paper-segments.mjs';
+import {createCorrectionReview} from '../homework-server/correction-review.mjs';
+import {validCorrectionChoice} from '../homework/choice-correction.js';
+
+test('only known question IDs and non-overlapping normalized crops can be suggested',async()=>{
+  const items=['Q01','Q02','Q03'].map((tag,i)=>({tag,number:i+4,question:{}}));
+  const valid={tag:'Q01',box:[.1,.1,.8,.3]};
+  const regions=[valid,{tag:'Q02',box:[.1,.6,.8,.3]},{tag:'Q03',box:[.12,.6,.8,.3]},
+    {tag:'Q99',box:[0,0,1,1]},{tag:'Q02',box:[0,.6,.8,1]}];
+  const result=await locatePaperRegions(null,null,items,Buffer.from('test'),async()=>({regions}));
+  assert.deepEqual(result,[valid]);
+  const question={options:[{label:'A'},{label:'B'}],choiceMode:'multiple'};
+  for(const invalid of ['','AA','C','A,B'])assert.equal(validCorrectionChoice(question,invalid),false);
+  assert.equal(validCorrectionChoice(question,'AB'),true);
+  assert.equal(validCorrectionChoice({...question,choiceMode:'single'},'AB'),false);
+});
+
+test('mixed paper keeps separate crops, requires a personal MCQ answer and reviews FRQ without a selection',async()=>{
+  const rows=new Map(),bytes=new Map();
+  const db={
+    get:async k=>rows.get(k)?.data,
+    put:async(kind,data)=>{rows.set(data.id,{kind,data});return data;},
+    find:async(kind,filters)=>[...rows.values()].filter(r=>r.kind===kind&&Object.entries(filters).every(([k,v])=>Array.isArray(v)?v.includes(r.data[k]):v===r.data[k])).map(r=>r.data),
+    tx:fn=>fn({}),query:async()=>({rows:await db.find('correction-review',{status:'queued'})})
+  };
+  const user={role:'student',id:'one'},assignment={id:'a',type:'assignment',published:true,teacherId:'teacher'};
+  const questions=[{id:'choice',type:'choice',answer:'B',choiceMode:'single',options:[{label:'A'},{label:'B'}]},
+    {id:'frq',type:'short',answer:'Costs rise, so supply shifts left.'}].map(q=>({...q,prompt:'Explain the supply shift.'}));
+  await db.put('assignment',assignment);
+  await db.put('submission',{id:'s',studentId:user.id,assignmentId:'a',status:'published',publishedGrade:{total:0,maxPoints:2},rubricSnapshot:questions});
+  const correctionRows=async()=>questions.map((q,i)=>({...q,questionNumber:i+1,questionId:q.id,assignmentId:'a',submissionId:'s',source:'assignment',studentId:user.id,assignmentTitle:'Supply'}));
+  const original=await sharp({create:{width:300,height:400,channels:3,background:'white'}}).jpeg().toBuffer();
+  bytes.set('source',original);await db.put('file',{id:'source',digest:'sample',owner:'one',purpose:'correction-source',mime:'image/jpeg'});
+  const files={read:async f=>({transformToByteArray:()=>bytes.get(f.id)}),upload:async(buf,meta)=>{
+    const id='crop'+bytes.size;bytes.set(id,buf);return db.put('file',{id,...meta,size:buf.length,mime:'image/jpeg'});
+  }};
+  const reasoning='Costs rise, so supply shifts left.';
+  const reviewModel=async(db,decrypt,messages)=>messages[0].content.startsWith('转录')?{readable:true,choice:'',reasoning}:{status:'passed',checks:[{id:'reasoning',met:true,evidence:reasoning}]};
+  const correctionReview=createCorrectionReview({db,files,reviewModel});
+  const call=async(path,input,method='POST')=>{let result;await correctionBooks({user,route:['correction-books',...path],method,db,files,correctionRows,correctionReview,rate(){},body:async()=>input,json:(_,v)=>result=v});return result;};
+  const {book}=await call([],{assignmentId:'a'});assert.equal(book.items.length,2);
+  const fileId='source',page=1;
+  await call([book.id,'pages'],{fileId});
+  const choice={tag:'Q01',parts:[{fileId,page,box:[0,0,1,.4]}]};
+  const frq={tag:'Q02',parts:[{fileId,page,box:[0,.5,1,.5]}]};
+  for(const pick of [undefined,'C','AB'])await assert.rejects(call([book.id,'return'],{...choice,choice:pick}),/请选择|请先选择/);
+  await call([book.id,'return'],frq);
+  await call([book.id,'return'],{...choice,choice:'B'});
+  await correctionReview.processQueue();
+  const {receipts}=await call([book.id,'receipts'],{},'GET');
+  assert.deepEqual(receipts.map(r=>r.status),['passed','passed']);
+  assert.equal((await call([book.id,'return'],frq)).reused,true);
+  const notes=await db.find('mistake-note',{});
+  for(const note of notes){
+    assert.equal(note.corrections.length,1);
+    const entry=note.corrections[0],mcq=note.questionId==='choice';
+    assert.equal(entry.choice,mcq?'B':'');
+    const {width,height}=await sharp(bytes.get(entry.files[0])).metadata();
+    assert.equal(width,300);assert.equal(height,mcq?160:200);
+  }
+});
