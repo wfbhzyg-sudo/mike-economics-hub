@@ -53,8 +53,8 @@ export async function showLectures({main,state,hw,toast,mode,origin}){
    root.innerHTML='<div class="ld-bar"><label><span class="ld-muted">讲评单</span><select aria-label="选择讲评单" data-choose>'+doc.lists.map(x=>'<option value="'+h(x.id)+'" '+(x.id===l.id?'selected':'')+'>'+h(x.name)+'</option>').join('')+'</select></label>'+action('list-tools','管理题单')+'<div class="ld-primary-actions">'+action('add','添加题目')+(l.items.length?action('resume',l.cursor?'继续讲评':'开始讲评',true):'')+'</div></div><div class="ld-panes"><aside><header><h2>题目目录</h2><span>'+l.items.length+'</span></header><input type="search" data-search aria-label="搜索当前题单" placeholder="查题名或题号" value="'+h(term)+'"><div data-list></div></aside><article data-paper></article></div>';
    root.querySelector('[data-search]').oninput=e=>{term=e.target.value;table();};
    root.querySelector('[data-choose]').onchange=async e=>{if(await change({action:'activate',list:e.target.value})){selected='';term='';draw();}};
-   const tools=document.createElement('div');tools.className='ld-order';tools.innerHTML=action('sort-asc','正确率 ↑')+action('sort-desc','正确率 ↓');root.querySelector('aside>header').after(tools);
-   tools.querySelector('[data-action=sort-asc]').setAttribute('aria-label','按正确率从低到高排序');tools.querySelector('[data-action=sort-desc]').setAttribute('aria-label','按正确率从高到低排序');
+   const tools=document.createElement('div');tools.className='ld-order';tools.innerHTML='<select aria-label="题单排序"><option value="">排序</option><option value="asc">正确率：从低到高</option><option value="desc">正确率：从高到低</option></select>';root.querySelector('aside>header').append(tools);
+   tools.querySelector('select').onchange=async e=>{if(e.target.value&&await change({action:'sort',direction:e.target.value})){draw();toast('题目顺序已保存');}};
    table();void detail();
  }
  function modal(title,body){

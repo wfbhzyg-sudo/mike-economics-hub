@@ -2,7 +2,8 @@ export async function openOfflineQuestionEntry(root,{api,assignmentId,studentId,
   const path='assignments/'+encodeURIComponent(assignmentId)+'/students/'+encodeURIComponent(studentId)+'/question-scores';
   const {sheet}=await api(path);
   if(!root.isConnected||trigger&&!trigger.isConnected)return null;
-  const dialog=document.createElement('dialog');dialog.className='score-entry-dialog question-entry-dialog';dialog.setAttribute('aria-label',sheet.studentName+' · 逐题录分');
+  const existing=root.querySelector('.score-entry-inline');if(existing){existing.querySelector('input')?.focus();return existing;}
+  const dialog=document.createElement('section');dialog.className='score-entry-dialog question-entry-dialog score-entry-inline';dialog.setAttribute('aria-label',sheet.studentName+' · 逐题录分');
   dialog.innerHTML='<form><h2></h2><p class="question-entry-progress" role="status"></p><div class="question-entry-grid"></div><p role="alert"></p><div class="form-actions"><button type="button" class="secondary" data-cancel>取消</button><button type="submit" class="primary">保存并发布</button></div></form>';
   const form=dialog.querySelector('form'),grid=form.querySelector('.question-entry-grid'),progress=form.querySelector('[role=status]'),error=form.querySelector('[role=alert]'),save=form.querySelector('[type=submit]');
   form.querySelector('h2').textContent=sheet.studentName+' · 逐题录分';
@@ -15,9 +16,11 @@ export async function openOfflineQuestionEntry(root,{api,assignmentId,studentId,
   const value=input=>input.value===''?null:Number(input.value),changes=()=>inputs.flatMap((input,i)=>value(input)!==sheet.questions[i].score?[{questionId:sheet.questions[i].id,score:value(input)}]:[]);
   const update=()=>{const count=inputs.filter(i=>i.value!=='').length;progress.textContent='已录 '+count+' / '+inputs.length+' 题'+(count<inputs.length?' · 留空的题目仍待录分'+(sheet.questionEntryPending&&sheet.total!==null?'，录齐后按逐题成绩更新原总分 '+sheet.total:''):'');save.disabled=!changes().length;};
   inputs.forEach(input=>input.oninput=update);update();let busy=false;
-  const close=()=>{if(!busy)dialog.close();};form.querySelector('[data-cancel]').onclick=close;dialog.oncancel=e=>{e.preventDefault();close();};dialog.onclose=()=>{dialog.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});};
+  dialog.close=()=>{dialog.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});};
+  const close=()=>{if(!busy)dialog.close();};form.querySelector('[data-cancel]').onclick=close;
   form.onsubmit=async e=>{e.preventDefault();if(busy||!form.reportValidity())return;const entries=changes();if(!entries.length)return;busy=true;error.textContent='';const controls=[...form.querySelectorAll('input,button')];controls.forEach(c=>c.disabled=true);
     try{await api(path,{method:'PATCH',body:{submissionId:sheet.submissionId,revision:sheet.revision,questionVersion:sheet.questionVersion,entries}});busy=false;dialog.close();await onSaved?.();}catch(e){if(dialog.isConnected)error.textContent=e.message;else onError?.(e);}finally{busy=false;controls.forEach(c=>c.disabled=false);update();}
   };
-  root.append(dialog);dialog.showModal();(inputs.find(i=>i.value==='')||inputs[0])?.focus();return dialog;
+  const row=trigger?.closest('.student-submission-row');if(row)row.append(dialog);else trigger?.parentElement?trigger.insertAdjacentElement('afterend',dialog):root.append(dialog);
+  (inputs.find(i=>i.value==='')||inputs[0])?.focus({preventScroll:true});return dialog;
 }
