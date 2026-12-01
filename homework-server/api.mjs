@@ -1298,16 +1298,26 @@ export async function createHomework({externalAuth} = {}) {
             const [students,submissions,classes]=await Promise.all([availableStudents(),db.find('submission',{assignmentId:a.id}),availableClasses()]);
             const key=id=>String(id).replace(/^bookself-class:/,'');
             const assigned=a.classIds.map(id=>({id,name:classes.find(c=>key(c.id)===key(id))?.name||'历史班级'}));
-            return (json(res,{...assignmentRoster(a,students,await recover(submissions,{assignmentId:a.id},[a])),classes:assigned}),true);
+            const recovered=await recover(submissions,{assignmentId:a.id},[a]),roster=assignmentRoster(a,students,recovered);
+            if(url.searchParams.has('questionScores')&&(a.offline||a.format==='score')){
+              const groups=new Map();for(const entry of recovered){if(!groups.has(entry.studentId))groups.set(entry.studentId,[]);groups.get(entry.studentId).push(entry);}
+              for(const row of roster.rows){try{const record=assignmentRecords(groups.get(row.id)||[],[a])[0],current=record?.effective||record?.latest;
+                assert(!row.offlineMakeup&&(!current||current.status==='published'),'请在批阅页处理这份记录',409);
+                const sheet=offlineScoreSheet(current||{},a);row.sheet={submissionId:current?.id||null,revision:sheet.revision,questionVersion:sheet.questionVersion,questions:sheet.questions.map(q=>({id:q.id,maxPoints:q.maxPoints,score:q.score}))};
+              }catch(e){row.scoreError=e.message;}}
+            }
+            return(json(res,{...roster,classes:assigned}),true);
           }
           const classEntry = route[2]==='class-scores' && !route[3];
-          const questionEntry=route[2]==='students'&&route[3]&&route[4]==='question-scores'&&!route[5];
-          if(method==='PATCH' && (classEntry || questionEntry || (route[2]==='students' && route[3] && route[4]==='score' && !route[5])) || method==='GET'&&questionEntry){
+          const gridEntry=route[2]==='question-score-grid'&&!route[3];
+          const questionEntry=gridEntry||route[2]==='students'&&route[3]&&route[4]==='question-scores'&&!route[5];
+          if(method==='PATCH' && (classEntry || questionEntry || (route[2]==='students' && route[3] && route[4]==='score' && !route[5])) || method==='GET'&&questionEntry&&!gridEntry){
             teacher();
             const input=method==='GET'?{}:await body(req), students=await availableStudents();
             const key=id=>String(id||'').replace(/^bookself-class:/,'');
             const classId=classEntry ? key(input.classId) : '';
-            const entries=classEntry ? input.entries : [{...input,studentId:route[3]}];
+            const entries=classEntry||gridEntry ? input.entries : [{...input,studentId:route[3]}];
+            if(gridEntry){assert(Array.isArray(entries)&&entries.length>0&&entries.length<=100,'每次最多保存 100 名学生');assert(entries.every(e=>e&&typeof e.studentId==='string')&&new Set(entries.map(e=>e.studentId)).size===entries.length,'学生名单无效或重复');}
             if(classEntry){
               assert(classId && (await availableClasses()).some(c=>key(c.id)===classId),'请选择可管理的班级',403);
               assert(Array.isArray(entries) && entries.length>0 && entries.length<=250,'每次可保存 1–250 名学生的分数');
@@ -1342,7 +1352,7 @@ export async function createHomework({externalAuth} = {}) {
             };
             const results=method==='GET'?await saveEntries():await db.tx(saveEntries);
             if(method==='GET')return(json(res,{sheet:results[0]}),true);
-            return(json(res,classEntry?{saved:results.length}:{submission:publicSubmission(results[0])}),true);
+            return(json(res,classEntry||gridEntry?{saved:results.length}:{submission:publicSubmission(results[0])}),true);
           }
           if(method==='GET'&&route[2]==='pdf'){
             const rules=attemptRules(a,user.id);
