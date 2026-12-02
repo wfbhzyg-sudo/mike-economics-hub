@@ -328,11 +328,11 @@ export async function renderMockStatistics({main,api,state,initialView}){
     </div><div class="mock-range-tools"><button class="mock-range-trigger" type="button" aria-haspopup="dialog">日期和更多筛选</button><dialog class="tw-dialog mock-filter-dialog" aria-label="日期和更多筛选"><strong>日期和更多筛选</strong><div class="study-filters study-extra-filters"><label>起始日 <input name="from" type="date" value="${from}"></label><label>结束日 <input name="to" type="date" value="${today}"></label>
     <label>章节 <input name="topic" type="search" placeholder="例如 2.3"></label>
     <label>计时 <select name="timer"><option value="">全部</option><option value="countdown">倒计时</option><option value="countup">正计时</option></select></label>
-    <p class="mock-filter-error" role="alert"></p></div><footer><button type="button" data-cancel-range>取消</button><button type="button" data-apply-range>应用</button></footer></dialog><button type="button" data-reset-mock>重置筛选</button></div></form>
-    <p role="status"></p><div data-overview></div><div class="mock-mobile-views" role="group" aria-label="统计视图"><button type="button" data-mock-view="attempts" aria-pressed="true">学生走势</button><button type="button" data-mock-view="topics" aria-pressed="false">章节表现</button></div><div class="study-stat-grid" data-mobile-view="attempts"><section class="study-panel" data-attempts></section><aside class="study-panel" data-topics></aside></div></div>`;
+    <p class="mock-filter-error" role="alert"></p></div><footer><button type="button" data-reset-mock>重置全部筛选</button><button type="button" data-cancel-range>取消</button><button type="button" data-apply-range>应用</button></footer></dialog></div></form>
+    <p role="status"></p><details class="mock-summary" open><summary>班级概况</summary><div data-overview></div></details><div class="mock-mobile-views" role="group" aria-label="统计视图"><button type="button" data-mock-view="attempts" aria-pressed="true">学生走势</button><button type="button" data-mock-view="topics" aria-pressed="false">章节表现</button></div><div class="study-stat-grid" data-mobile-view="attempts"><section class="study-panel" data-attempts></section><aside class="study-panel" data-topics></aside></div></div>`;
   const root=main.querySelector('.study-stats'), form=root.querySelector('form'),status=root.querySelector('[role=status]');
   let serial=0,drawer,ascending=memory.get('ascending',false),zeroOnly=memory.get('zeroOnly',false);
-  state.viewCleanup=()=>drawer?.destroy();
+
   const saved=memory.get('filters',{});
   for(const key of ['classId','course','from','to','topic','timer']){
     if(typeof saved[key]==='string')form.elements[key].value=saved[key];
@@ -397,7 +397,27 @@ export async function renderMockStatistics({main,api,state,initialView}){
   }
   const rangeDialog=form.querySelector('.mock-filter-dialog');
   const rangeTrigger=form.querySelector('.mock-range-trigger');
-  const fields=['from','to','topic','timer'];
+  const compact=matchMedia('(max-width:700px)'),scope=form.querySelector('.study-scope-row');
+  const course=form.querySelector('[data-course-field]'),student=form.elements.studentId.closest('label');
+  const summary=root.querySelector('.mock-summary'),extra=rangeDialog.querySelector('.study-extra-filters');
+  let showSummary=false;
+  function placeFilters(){
+    if(rangeDialog.open)return;
+    if(compact.matches){extra.prepend(course,student);summary.open=showSummary;}
+    else{scope.insertBefore(course,scope.querySelector('[data-fixed-course]'));course.after(student);summary.open=true;}
+    rangeTrigger.textContent=filterLabel();
+  }
+  function filterLabel(){
+    const count=['topic','timer'].filter(k=>form.elements[k].value).length+
+      Number(form.elements.from.value!==from)+Number(form.elements.to.value!==today);
+    const name=compact.matches?'筛选':'日期和更多筛选';
+    const detail=compact.matches?['course','studentId'].filter(k=>form.elements[k].value&&!form.elements[k].disabled).map(k=>form.elements[k].selectedOptions[0]?.textContent).filter(Boolean):[];
+    return [name,...detail,...(count?[count]:[])].join(' · ');
+  }
+  summary.ontoggle=()=>{if(compact.matches)showSummary=summary.open;};
+  placeFilters();compact.addEventListener('change',placeFilters);rangeDialog.addEventListener('close',placeFilters);
+  state.viewCleanup=()=>{compact.removeEventListener('change',placeFilters);drawer?.destroy();};
+  const fields=['from','to','topic','timer','course','studentId'];
   let original={};
   rangeTrigger.onclick=()=>{
     original=Object.fromEntries(fields.map(key=>[key,form.elements[key].value]));
@@ -426,21 +446,19 @@ export async function renderMockStatistics({main,api,state,initialView}){
   let previousTopic=form.elements.topic.value;
   function apply(){
     drawer?.close();
-    const count=['topic','timer'].filter(k=>form.elements[k].value).length+
-      Number(form.elements.from.value!==from)+Number(form.elements.to.value!==today);
-    rangeTrigger.textContent=count?'日期和更多筛选 · '+count:'日期和更多筛选';
+    rangeTrigger.textContent=filterLabel();
     memory.set({filters:Object.fromEntries(new FormData(form))});
     previousTopic=form.elements.topic.value;
     void load();
   }
   form.onchange=e=>{
-    if(rangeDialog.contains(e.target))return;
+    if(rangeDialog.contains(e.target)){if(e.target.name==='course')form.elements.studentId.value='';return;}
     if(e.target.name==='classId'){form.elements.course.value='';classScope();}
     if(['classId','course'].includes(e.target.name))form.elements.studentId.value='';
     apply();
   };
   form.onsubmit=e=>{e.preventDefault();if(rangeDialog.open)confirmRange();else if(form.elements.topic.value!==previousTopic)apply();};
-  form.querySelector('[data-reset-mock]').onclick=()=>{form.reset();form.elements.studentId.value='';classScope();apply();};
+  form.querySelector('[data-reset-mock]').onclick=()=>{rangeDialog.close();rangeTrigger.focus({preventScroll:true});form.reset();form.elements.studentId.value='';classScope();apply();};
   paint(initial);
   if(Object.keys(saved).length){
     if(typeof saved.studentId==='string')form.elements.studentId.value=saved.studentId;
