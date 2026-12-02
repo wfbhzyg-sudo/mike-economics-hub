@@ -1652,3 +1652,8 @@ body[data-section=analytics]:has(.lo-page[data-tab=reports]) .tw-page{width:100%
  .lo-toolbar>.lo-field:has(#lo-period),.lo-toolbar>.lo-field:has(#lo-status){min-width:92px}
  .lo-toolbar>.lo-field:has(#lo-sort){min-width:104px}
 }
+
+.lo-diag-summary{margin:3px 0 8px;font-size:13px;color:#405465}
+.lo-assignment-tools>summary{cursor:pointer;min-height:36px;align-content:center;padding-inline:8px}
+.lo-assignment-tools>div{display:flex;flex-wrap:wrap;gap:4px;padding:4px 0}
+.lo-diag-actions{flex-wrap:wrap}.lo-section-head h3 small{font-weight:400}

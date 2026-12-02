@@ -78,3 +78,9 @@ body:has(#preview.attachment-dialog[open]){overflow:hidden}
  .review-studio:not([data-expanded=true]) .rv-score-footer .rv-publish {width:auto;min-height:40px;margin:0}
  .review-studio:not([data-expanded=true]) .rv-private-note,.review-studio:not([data-expanded=true]) .rv-error:empty {display:none}
 }
+
+.review-studio .rv-gallery[data-single-page] :is([data-gallery=prev],[data-gallery=next],[data-gallery=album],.rv-page-strip,.rv-tool-divider),
+.review-studio .rv-gallery[data-text-only] :is(.rv-zoom,.rv-fit,.rv-gallery-more,.rv-tool-divider,[data-gallery=plus],[data-gallery=minus],[data-gallery=fullscreen]),
+.review-studio .rv-gallery-bar[hidden]{display:none}
+
+.review-studio .rv-gallery[data-single-page][data-text-only]{grid-template-rows:minmax(0,1fr)}
