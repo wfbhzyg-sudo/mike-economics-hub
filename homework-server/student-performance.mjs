@@ -33,7 +33,7 @@ function weightedPerformance(assignments,grades){
     if(!grade||grade.absent||!Number.isFinite(grade.total)||grade.total<0||!Number.isFinite(grade.maxPoints)||grade.maxPoints<=0)continue;
     const bucket=buckets.get(categoryOf(assignment).id);
     bucket.count++;
-    bucket.sum+=Math.min(100,100*grade.total/grade.maxPoints);
+    bucket.sum+=100*grade.total/grade.maxPoints;
   }
   let weighted=0,weight=0;
   const breakdown=[];
@@ -52,7 +52,7 @@ export function studentPerformance(submissions,assignments,mistakes,classes=[],l
   const evidenceByAssignment=new Map();
   for(const s of submissions){
     const grade=independentGrade(s);
-    if(s.status==='draft'||!Number.isFinite(grade?.total)||!(grade.maxPoints>0)||grade.total<0||grade.total>grade.maxPoints)continue;
+    if(s.status==='draft'||!Number.isFinite(grade?.total)||!(grade.maxPoints>0)||grade.total<0)continue;
     const date=s.submittedAt||s.createdAt||grade.publishedAt;
     const old=evidenceByAssignment.get(s.assignmentId);
     const order=old && (String(date).localeCompare(String(old.date)) || s.id.localeCompare(old.s.id));

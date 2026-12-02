@@ -40,7 +40,6 @@ export function publishedResult(s, result, actor, at, note='', source='teacher',
     const grade=s.publishedGrade;
     grade.gradingScaleMaxPoints=grade.maxPoints;
     grade.maxPoints=assignment.maxPoints;
-    if(Number.isFinite(grade.total))grade.total=Math.min(grade.total,grade.maxPoints);
   }
   s.status='published';s.updatedAt=at;
   s.reviewRequests=(s.reviewRequests||[]).map(r=>r.status==='open'?{...r,status:'resolved',resolvedAt:at,resolvedBy:actor}:r);

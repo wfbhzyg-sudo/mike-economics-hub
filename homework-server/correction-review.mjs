@@ -52,7 +52,7 @@ export function applyRecovery(submissions, reviews, assignments) {
     const assignment=assignmentMap.get(s.assignmentId);
     if (s.status!=='published'||!saved?.length||!current.has(s.id)||!Number.isFinite(grade?.total)||!Number.isFinite(base?.total)||!grade.maxPoints||assignment?.deletedAt||assignment?.published===false) return s;
     const scale=grade.gradingScaleMaxPoints||grade.maxPoints;
-    let room=Math.max(0,decimal(Math.min(scale,grade.maxPoints)-base.total));
+    let room=Math.max(0,decimal(scale-base.total));
     const byQuestion=Object.create(null),verifiedQuestionIds=[];
     const points=new Map((s.offlineEvidence ? grade.questions : base.questions)?.map(q=>[q.id,q]));
     const rawMax=s.offlineEvidence?.maxPoints||s.offlineMakeup?.originalMax;

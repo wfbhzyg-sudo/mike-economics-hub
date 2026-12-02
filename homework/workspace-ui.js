@@ -239,7 +239,7 @@ export function createWorkspaceUI(ctx) {
       const total = Number(grade.total ?? 0),
         progress = correctionCounts(bySubmission.get(info.latest.id)),
         remaining = progress.open,
-        rate = max ? Math.round((total / max) * 100) : null;
+        rate = max ? Math.round((total / max) * 10000)/100 : null;
       detail = `<p class="card-score"><strong>${total}</strong><span>/ ${max || "?"}</span>${rate != null ? `<em>${rate}%</em>` : ""}${remaining ? `<span class="card-correct">需订正 ${remaining} 题</span>` : ""}${progress?.review ? `<span>已提交订正 ${progress.review} 题</span>` : ""}${progress?.verified ? `<span>已验收 ${progress.verified} 题</span>` : ""}</p>`;
     } else if ((!offline && info.key === "todo") || action.resume) {
       const total = action.resume || ["mcq","mixed"].includes(a.format) ? questions.length : 0,

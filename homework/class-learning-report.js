@@ -118,7 +118,8 @@ export function renderClassReport(r,{interactive=false}={}){
   const labels=['<20%','20–<40%','40–<60%','60–<80%','≥80%'];
   const peak=Math.max(1,...r.bands);
   const hist=r.graded?'<div class="cr-hist">'+r.bands.map((n,i)=>'<div class="cr-bin" title="'+escape(labels[i])+' · '+n+' 人" aria-label="'+escape(labels[i])+' · '+n+' 人"><i style="height:'+Math.round(n/peak*48)+'px"></i><small>'+escape(labels[i])+'</small></div>').join('')+'</div>':'<p class="cr-empty">当前范围暂无已出分学生。</p>';
-  const trend=r.trend.length?'<ol class="cr-trend">'+r.trend.map(w=>'<li title="'+escape(w.date)+' · '+w.count+' 人"><span>'+escape(w.title)+'</span><i class="cr-track"><i style="width:'+Math.max(0,Math.min(100,w.rate))+'%"></i></i><strong>'+pct(w.rate)+'</strong></li>').join('')+'</ol>':'<p class="cr-empty">当前范围暂无已出分作业。</p>';
+  const trendMax=r.trend.reduce((max,w)=>Math.max(max,w.rate),100);
+  const trend=r.trend.length?'<ol class="cr-trend">'+r.trend.map(w=>'<li title="'+escape(w.date)+' · '+w.count+' 人"><span>'+escape(w.title)+'</span><i class="cr-track"><i style="width:'+100*w.rate/trendMax+'%"></i></i><strong>'+pct(w.rate)+'</strong></li>').join('')+'</ol>':'<p class="cr-empty">当前范围暂无已出分作业。</p>';
   const topics=r.priorities.length?'<ol class="cr-focus">'+r.priorities.map(q=>{
     const name=escape(q.title)+' · 第 '+escape(q.number)+' 题';
     const title=interactive?'<button type="button" data-report-work="'+escape(q.assignment)+'" data-report-question="'+escape(q.id)+'">'+name+'</button>':'<b>'+name+'</b>';

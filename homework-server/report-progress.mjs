@@ -6,7 +6,8 @@ import {questionLessonReference} from './lesson-reference.mjs';
 import {workDate} from '../homework/grade-journey-model.js';
 
 const round=n=>Math.round(n*10)/10;
-const valid=(v,max)=>Number.isFinite(v)&&Number.isFinite(max)&&max>0&&v>=0&&v<=max;
+const validScore=(v,max)=>Number.isFinite(v)&&Number.isFinite(max)&&max>0&&v>=0;
+const valid=(v,max)=>validScore(v,max)&&v<=max;
 const order=(a,b)=>a.localeCompare(b,'en',{numeric:true});
 
 export function isReportExam(a){
@@ -73,7 +74,7 @@ function histogram(rates) {
 }
 
 export function anonymousExam(values,studentId){
-  const grades=values.filter(v=>valid(v.score,v.max));
+  const grades=values.filter(v=>validScore(v.score,v.max));
   const stats=histogram(grades.map(g=>g.score*100/g.max));
   if(!stats)return null;
   const same=grades.every(g=>g.max===grades[0].max),own=grades.find(g=>g.person===studentId);
@@ -93,7 +94,7 @@ export function examDistributions(assignments,classes,records,studentId,roster){
     for(const cls of classes.filter(c=>assigned.has(classKey(c.id)))){
       const id=classKey(cls.id),unique=new Map();
       for(const r of rows.get(a.id)||[]){
-        if(unique.has(r.person)||!valid(r.score,r.max))continue;
+        if(unique.has(r.person)||!validScore(r.score,r.max))continue;
         if(gradeClasses(r,assigned,roster).includes(id))unique.set(r.person,r);
       }
       const stats=anonymousExam([...unique.values()],studentId);

@@ -1789,9 +1789,8 @@ export async function createHomework({externalAuth} = {}) {
               const absent = b.absent === true;
               let total = null;
               if (!absent) {
-                assert(b.score !== null && b.score !== "" && Number.isFinite(Number(b.score)), "请输入 0–" + max + " 之间的分数");
+                assert(['number','string'].includes(typeof b.score) && String(b.score).trim() && Number.isSafeInteger(Math.round(Number(b.score)*10)) && Number(b.score)>=0, "请输入非负分数");
                 total = Math.round(Number(b.score) * 10) / 10;
-                assert(total >= 0 && total <= max, "分数需在 0–" + max + " 之间");
               }
               current.gradeHistory = [...(current.gradeHistory || []), structuredClone(g)];
               current.publishedGrade = {

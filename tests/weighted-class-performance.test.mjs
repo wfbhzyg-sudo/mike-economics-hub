@@ -26,6 +26,10 @@ test('class band uses equal percentages per graded work and normalizes the activ
   const results=rows=>studentPerformance(rows,assignments,[])[0];
   const r=results(subs);assert.equal(r.index.value,68.3);assert.equal(r.index.level,4);assert.equal(r.weight,600);
   assert.deepEqual(r.breakdown.map(v=>[v.count,v.average]),[[2,50],[1,80],[1,60],[1,50],[1,90]]);
+  const extra={...subs[0],publishedGrade:{total:85,maxPoints:80}};
+  assert.equal(results([extra]).index.level,5);
+  assert.equal(results([extra]).index.value,106.3);
+  assert.equal(results([extra,subs[1]]).breakdown[0].average,53.1);
   const partial=results(subs.filter(s=>['h1','h2','mid'].includes(s.assignmentId)));
   assert.equal(partial.weight,250);assert.equal(partial.index.value,50);
   assert.equal(results([subs[1]]).index.value,0);assert.equal(results([]).index,null);

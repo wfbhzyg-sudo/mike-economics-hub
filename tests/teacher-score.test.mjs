@@ -18,7 +18,7 @@ test('blank newer grade suppresses earlier score rather than falling back',()=>{
  const record=assignmentRecords([submission,newer])[0];assert.equal(record.effective.id,'new');assert.equal(record.grade.total,null);assert.equal(gradeSummary([record]).count,0);
 });
 test('invalid scores and stale edits fail without modifying input',()=>{
- for(const score of ['',false,'5',NaN,Infinity,-1,11])assert.throws(()=>editTeacherScore(submission,assignment,{score,revision:1},'t','now'));
+ for(const score of ['',false,'5',NaN,Infinity,-1])assert.throws(()=>editTeacherScore(submission,assignment,{score,revision:1},'t','now'));
  assert.throws(()=>editTeacherScore(submission,assignment,{score:5,revision:0},'t','now'),e=>e.status===409);
  assert.equal(editTeacherScore({...submission,publishedGrade:null,status:'needs_review'},assignment,{score:5,revision:0},'t','now').publishedGrade.total,5);
 });
@@ -36,7 +36,7 @@ test('missing denominator can be entered explicitly; overrides preserve raw answ
  const result=editTeacherScore(raw,{rubric:[]},{score:18,maxPoints:20,revision:0},'teacher','now');
  assert.equal(result.publishedGrade.maxPoints,20);assert.equal(result.publishedGrade.total,18);assert.equal(result.status,'published');assert.equal(result.jobId,null);assert.deepEqual(result.choices,raw.choices);
  assert.throws(()=>editTeacherScore(raw,{}, {score:18,maxPoints:0,revision:0},'t','now'));
- assert.throws(()=>editTeacherScore(raw,{}, {score:18,maxPoints:10,revision:0},'t','now'));
+ assert.equal(editTeacherScore(raw,{}, {score:18,maxPoints:10,revision:0},'t','now').publishedGrade.total,18);
 });
 test('legacy offline full marks: use explicit, then verified peer denominator; adjusted declared max is not silently guessed',async()=>{
  const {scoreMaximum}=await import('../homework/score-entry.js');

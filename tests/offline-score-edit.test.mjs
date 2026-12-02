@@ -23,6 +23,8 @@ test('stale and malformed question edits cannot modify a grade',()=>{
 });
 test('a scaled offline grade keeps its denominator and independent manual total adjustment',()=>{
  const scaled={...original,offlineEvidence:{total:1,maxPoints:2},publishedGrade:{...original.publishedGrade,total:4,maxPoints:10,manualTotal:true}};
+ const withBonus={...scaled,publishedGrade:{...scaled.publishedGrade,total:8}};
+ const bonus=edit(withBonus).publishedGrade;assert.deepEqual([bonus.total,bonus.maxPoints],[13,10]);
  const next=edit(scaled);assert.equal(next.publishedGrade.total,9);assert.equal(next.publishedGrade.maxPoints,10);assert.equal(next.publishedGrade.manualTotal,true);
 });
 test('cap-raw edits stay at the cap until the raw sum actually falls below it',()=>{
