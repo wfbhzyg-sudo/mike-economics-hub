@@ -1,3 +1,5 @@
+import {categoryOf} from '../homework/assessment-category.js';
+import {readAssessmentCategory} from './validation.mjs';
 import {validCorrectionChoice,splitChoiceCorrection} from '../homework/choice-correction.js';
 import {isLibraryDraft} from '../homework/library-draft.js';
 import {submissionStatus} from './submission-status.mjs';
@@ -64,6 +66,7 @@ const safeUser = (u) => ({
   canManageGrading: u.role === "teacher" && (!u.unified || u.canManageGrading === true),
 });
 export const publicAssignment = (a) => ({
+  assessmentCategory:categoryOf(a).id,
   scoreMode:a.scoreMode==='bonus'?'bonus':'average',
   supportsCorrectionReview:Boolean(a.offlineEdition || (!a.offline && a.format!=='score')),
   correctionCredit:a.correctionCredit===true, performanceTransfer:a.performanceTransfer===true,
@@ -940,9 +943,9 @@ export async function createHomework({externalAuth} = {}) {
         }
         return (json(res, {error: '未知的报告操作'}, 404), true);
       }
-      async function performanceOf(work,classes,mistakes){
+      async function performanceOf(work,classes,mistakes,gradedSubmissions){
         const refs=work.submissions.flatMap(s=>(s.rubricSnapshot||[]).map(q=>q.libraryQuestionId).filter(Boolean));
-        return studentPerformance(work.submissions,work.assignments,mistakes,classes,await db.getMany(refs));
+        return studentPerformance(work.submissions,work.assignments,mistakes,classes,await db.getMany(refs),Date.now(),gradedSubmissions);
       }
       // One selected student only: never calculate a whole roster on the matrix request.
       if(route.join('/')==='learning/student-report' && ['GET','POST'].includes(method)){
@@ -1018,7 +1021,7 @@ export async function createHomework({externalAuth} = {}) {
           const activity=correctionProgress(records,mistakes).entries;
           return (json(res,{corrections:correctionCounts(mistakes),activity}),true);
         }
-        const values=await performanceOf({submissions,assignments},classes,mistakes);
+        const values=await performanceOf({submissions,assignments},classes,mistakes,applyRecovery(submissions,reviews,assignments));
         const subjects=new Set(assignments.map(a=>assignmentCourse(a,classes)));
         for(const c of classes)if(scope?classKey(c.id)===scope:member?.classIds?.some(id=>classKey(id)===classKey(c.id)))subjects.add(singleClassCourse(c));
         const known=values.filter(v=>subjects.has(v.course));
@@ -1037,7 +1040,7 @@ export async function createHomework({externalAuth} = {}) {
         const reviews=await correctionReview.reviews({studentId:user.id});
         const byQuestion=new Map(reviews.map(r=>[JSON.stringify([r.submissionId,r.questionId]),r]));
         const mistakes=mistakeRows(work.submissions,work.assignments,await db.find('mistake-note',{studentId:user.id})).map(m=>attachReview(m,byQuestion.get(JSON.stringify([m.submissionId,m.questionId]))));
-        const value=(await performanceOf(work,await availableClasses(),mistakes)).find(x=>x.course===course);
+        const value=(await performanceOf(work,await availableClasses(),mistakes,applyRecovery(work.submissions,reviews,work.assignments))).find(x=>x.course===course);
         rate(req,'performance-advice',8,user.id);
         return (json(res,await performanceAdvice({db,decrypt,studentId:user.id,value})),true);
       }
@@ -1078,7 +1081,7 @@ export async function createHomework({externalAuth} = {}) {
         }
         const insights=user.role==='student'?(await db.find('insight-report',{studentId:user.id})).filter(r=>r.status==='published'&&r.audience?.kind==='student').map(r=>({id:r.id,scope:r.scope,dataVersion:r.dataVersion,templateVersion:r.templateVersion,headline:r.headline,stats:r.stats,metrics:r.metrics,evidence:r.evidence,status:r.status,source:r.source,observations:r.observations,nextSteps:r.nextSteps,limitations:r.limitations,publishedAt:r.publishedAt})).slice(0,3):[];
         const assignmentIndex=new Map(assignments.map(a=>[a.id,a]));
-        const performance=user.role==='student'&&url.searchParams.get('performance')==='1'?await performanceOf(work,classes,mistakes):undefined;
+        const performance=user.role==='student'&&url.searchParams.get('performance')==='1'?await performanceOf(work,classes,mistakes,submissions):undefined;
         return (json(res,{classes,insights,students,performance,assignments:assignments.map(a=>{const publicData=publicAssignment(a);
           if(user.role==='student'){const eligible=audienceClasses(a,user);if(eligible.length)publicData.classIds=eligible;}
           if(user.role==='teacher')publicData.questions?.forEach((q,i)=>{const ref=a.rubric[i];q.sourcePages=ref.sourcePages||'';q.correctOptions=ref.manualGradingRequired?[]:ref.correctOptions||[];});
@@ -1311,7 +1314,7 @@ export async function createHomework({externalAuth} = {}) {
             answerFiles: [],
             answerText: "",
             gradingMode:b.gradingMode==="manual"?"manual":"auto",
-            scoreMode:b.scoreMode==='bonus'?'bonus':'average',allowLate:Boolean(b.allowLate),allowResubmit:b.allowResubmit!==false,
+            assessmentCategory:readAssessmentCategory(b.assessmentCategory),scoreMode:b.scoreMode==='bonus'?'bonus':'average',allowLate:Boolean(b.allowLate),allowResubmit:b.allowResubmit!==false,
             version: 0,
             published: false,
             status: "draft",
@@ -1434,8 +1437,9 @@ export async function createHomework({externalAuth} = {}) {
               const audience=assignmentAudience({...b,individualRecipients},classes,students,{allowEmpty:!current.published&&!!current.libraryDraft,priorRecipients:current.individualRecipients});
               assert(!b.dueAt||Number.isFinite(Date.parse(b.dueAt)),'截止时间格式不正确');
               const audienceChanged=JSON.stringify(audience)!==JSON.stringify({classIds:current.classIds,individualRecipients:current.individualRecipients||{}});
-              current.metadataHistory||=[];current.metadataHistory.push({scoreMode:current.scoreMode||'average',title:current.title,course:current.course,classIds:current.classIds,individualRecipients:current.individualRecipients,dueAt:current.dueAt,gradingMode:current.gradingMode,allowLate:current.allowLate,allowResubmit:current.allowResubmit,at:now(),actor:user.id});
+              current.metadataHistory||=[];current.metadataHistory.push({assessmentCategory:categoryOf(current).id,scoreMode:current.scoreMode||'average',title:current.title,course:current.course,classIds:current.classIds,individualRecipients:current.individualRecipients,dueAt:current.dueAt,gradingMode:current.gradingMode,allowLate:current.allowLate,allowResubmit:current.allowResubmit,at:now(),actor:user.id});
               if(current.libraryDraft)Object.assign(current,validateTiming(b));
+              if(b.assessmentCategory!==undefined)current.assessmentCategory=readAssessmentCategory(b.assessmentCategory);
               if(b.scoreMode!==undefined){assert(['average','bonus'].includes(b.scoreMode),'成绩统计方式无效');current.scoreMode=b.scoreMode;}
               Object.assign(current,{title:boundedText(b.title,120,'作业名称'),course:b.course===undefined?current.course:boundedText(b.course,80,'课程'),...audience,dueAt:b.dueAt?new Date(b.dueAt).toISOString():null,gradingMode:b.gradingMode==='auto'?'auto':'manual',allowLate:Boolean(b.allowLate),allowResubmit:b.allowResubmit!==false,editRevision:(current.editRevision||0)+1,updatedAt:now()});
               if(current.published&&audienceChanged)current.recipients=captureRecipients(current.classIds,[...(current.recipients?.students||[]).filter(u=>!students.some(s=>s.id===u.id)),...students],now(),current.individualRecipients);
@@ -1459,7 +1463,7 @@ export async function createHomework({externalAuth} = {}) {
             const classes=await availableClasses();let copy;
             await db.tx(async c=>{const current=await requireAssignment(a.id,user,c);const classIds=current.classIds.filter(x=>classes.some(k=>k.id===x));
               assert(classIds.length||isLibraryDraft(current),'请先确认原班级仍在你的班级列表中');
-              copy={id:id(),type:'assignment',scoreMode:current.scoreMode||'average',teacherId:user.id,title:('副本 · '+current.title).slice(0,120),course:current.course,classIds,dueAt:null,instructions:current.instructions,questionFiles:[...current.questionFiles],mainQuestionFile:current.mainQuestionFile,readingScope:current.readingScope,submissionGuide:current.submissionGuide,answerFiles:[...current.answerFiles],answerText:current.answerText,draftRubric:structuredClone(current.draftRubric||current.rubric||[]),sourceRevision:0,editRevision:0,gradingMode:current.gradingMode,allowLate:false,allowResubmit:current.allowResubmit!==false,version:0,published:false,status:'draft',format:current.format,individualRecipients:current.individualRecipients,timeLimitMinutes:current.timeLimitMinutes,assessmentMode:current.assessmentMode,copiedFrom:current.id,createdAt:now()};
+              copy={id:id(),type:'assignment',assessmentCategory:categoryOf(current).id,scoreMode:current.scoreMode||'average',teacherId:user.id,title:('副本 · '+current.title).slice(0,120),course:current.course,classIds,dueAt:null,instructions:current.instructions,questionFiles:[...current.questionFiles],mainQuestionFile:current.mainQuestionFile,readingScope:current.readingScope,submissionGuide:current.submissionGuide,answerFiles:[...current.answerFiles],answerText:current.answerText,draftRubric:structuredClone(current.draftRubric||current.rubric||[]),sourceRevision:0,editRevision:0,gradingMode:current.gradingMode,allowLate:false,allowResubmit:current.allowResubmit!==false,version:0,published:false,status:'draft',format:current.format,individualRecipients:current.individualRecipients,timeLimitMinutes:current.timeLimitMinutes,assessmentMode:current.assessmentMode,copiedFrom:current.id,createdAt:now()};
               if(isLibraryDraft(current)||current.libraryDraftPublished||current.rubric?.some(q=>q.libraryQuestionId)){
                 for(const k of ['libraryUnit','libraryUnits','librarySourceUnit','libraryPackTopic','libraryVersion','libraryCollection','libraryCourse'])if(current[k]!==undefined)copy[k]=current[k];
                 copy.libraryDraft=true;copy.rubric=structuredClone(current.rubric||current.draftRubric||[]);copy.draftRubric=structuredClone(copy.rubric);
