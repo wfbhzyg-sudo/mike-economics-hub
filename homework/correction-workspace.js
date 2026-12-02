@@ -165,7 +165,7 @@ export function mountMobileCorrection(workspace,{number,history=false,flushDraft
     }
     function add(label,run,disabled=false){
       const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;
-      b.onclick=()=>{closeMenu(true);run();};list.append(b);
+      b.onclick=()=>{closeMenu(true);run?.();};list.append(b);return b;
     }
     function reveal(detail){
       show('edit');detail.open=true;
@@ -184,6 +184,7 @@ export function mountMobileCorrection(workspace,{number,history=false,flushDraft
       add('拍照或添加附件',()=>reveal(find('.correction-attachments')));
       add('手写订正',()=>reveal(find('[data-correction-ink]')));
       add('复习笔记',()=>reveal(note));
+      if(document.querySelector('#mike-companion'))add('问问 Mike').dataset.openStudentMike='';
       for(const b of workspace.querySelectorAll('[data-correction-nav]'))if(!b.disabled)add(b.textContent,()=>b.click());
       if(pane==='edit'&&!submitNext.hidden)add(submitNext.textContent,()=>submitNext.click(),submitNext.disabled);
       list.hidden=false;toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','收起订正工具');

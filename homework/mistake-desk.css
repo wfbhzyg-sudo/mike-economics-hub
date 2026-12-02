@@ -270,3 +270,5 @@ html:has(.mobile-correction-frame[open]){overflow:hidden;overscroll-behavior:non
 #main .mobile-desk-menu .mobile-tool-list :is(select,button){width:100%;min-height:44px}
 #main .mobile-desk-menu .mobile-tool-list [hidden]{display:none}
 .mistake-desk:has(.mobile-desk-menu:not([hidden])) #mistakes-list{padding-bottom:62px}
+
+.mobile-correction-frame>#mike-companion:not([data-chat-open]){visibility:hidden!important}

@@ -24,7 +24,7 @@ function syncLayer(){
 }
 document.addEventListener('click',event=>{
   const trigger=event.target.closest('[data-open-student-mike]');if(!trigger)return;
-  host.hidden=false;syncLayer();open(false);lastFocus=trigger;
+  host.hidden=false;syncLayer();open(false);lastFocus=trigger.closest('.mobile-correction-tools')?.querySelector('.mobile-tool-toggle')||trigger;
 });
 const teacherWorkspace = document.documentElement.dataset.teacherWorkspace === 'true';
 if (teacherWorkspace) {
