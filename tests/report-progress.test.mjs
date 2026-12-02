@@ -39,3 +39,10 @@ test('weighted topic evidence uses original items and versioned bindings, separa
   const fixed=mk(9,1);fixed.record.grade.manualTotal=true;
   assert.equal(recoveryLift({cells:[fixed,mk(5,0)]}),0);
 });
+
+test('exam histogram counts students earning extra credit and extends the percentage axis',()=>{
+  const rows=Array.from({length:10},(_,i)=>({person:String(i),score:i===0?85:80,max:80}));
+  const chart=anonymousExam(rows,'0');
+  assert.equal(chart.n,10);assert.equal(chart.student.rate,106.3);
+  assert.ok(chart.bins.at(-1).to>=chart.student.rate);
+});

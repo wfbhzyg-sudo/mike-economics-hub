@@ -39,7 +39,11 @@ export function editOfflineQuestionScores(submission,assignment,body,actor,at){
   const convert=raw=>sheet.scorePolicy==='cap-raw'?Math.min(raw,scale):raw*scale/sheet.rawMaxPoints;
   const sum=rows=>rows.reduce((n,q)=>n+(Number.isFinite(q.score)?q.score:0),0),complete=questions.every(q=>Number.isFinite(q.score));
   const adjustment=Number.isFinite(previous?.total)&&!sheet.questionEntryPending?previous.total-convert(sum(previous.questions||[])):Number(previous?.questionTotalAdjustment)||0;
-  const total=complete?round(Math.max(0,Math.min(full,convert(sum(questions))+adjustment))):sheet.questionEntryPending?previous?.total??null:null;
+  // Imported papers may have a deliberately capped raw score or inconsistent legacy item totals.
+  // Apply that original scale to rubric-derived points, while retaining a teacher's extra credit.
+  const itemTotal=convert(sum(questions))+adjustment;
+  const explicitAdjustment=previous?.manualTotal || previous?.total>scale || Number(previous?.questionTotalAdjustment)>0;
+  const total=complete?round(Math.max(0,explicitAdjustment?itemTotal:Math.min(scale,itemTotal))):sheet.questionEntryPending?previous?.total??null:null;
   const grade={...(previous||{scoreOnly:true,source:'teacher-question-entry',publishedAt:at}),questions,total,maxPoints:full,...(assignment.maximumEdited?{gradingScaleMaxPoints:scale}:{}),absent:total===null,revision:Number(sheet.revision)+1,updatedAt:at,updatedBy:actor};
   if(sheet.questionEntryPending&&!complete)grade.questionEntryPending=true;else delete grade.questionEntryPending;
   if(!complete&&!sheet.questionEntryPending)grade.questionTotalAdjustment=adjustment;else delete grade.questionTotalAdjustment;
@@ -60,7 +64,7 @@ export function editTeacherScore(submission, assignment, body, actor, at) {
   assert(typeof max==='number' && Number.isFinite(max) && max > 0 && max<=1000000, '请填写大于 0 的满分，再保存成绩', 400);
   if(assignment.maximumEdited)assert(max===assignment.maxPoints,'作业满分已更新，请刷新后再录分',409);
   const blank = body.score === null;
-  assert(blank || typeof body.score === 'number' && Number.isFinite(body.score) && body.score >= 0 && body.score <= max, `请输入 0–${max} 之间的分数，或选择留空`, 400);
+  assert(blank || typeof body.score === 'number' && body.score >= 0 && Number.isSafeInteger(Math.round(body.score*10)), '请输入非负分数，或选择留空', 400);
   const total = blank ? null : Math.round(body.score * 10) / 10;
   const next = structuredClone(submission);
   next.gradeHistory = [...(next.gradeHistory || []), ...(previous ? [structuredClone(previous)] : [])];

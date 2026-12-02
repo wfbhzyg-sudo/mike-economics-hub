@@ -10,7 +10,7 @@ export function scoreMaximum(assignment={},grades=[]) {
   return null;
 }
 
-export function openScoreEntry(root,{title,score,maxPoints,editMax=false,allowBlank=false,onSave,onSaved,onError,trigger=document.activeElement}){
+export function openScoreEntry(root,{title,score,maxPoints,editMax=false,allowExtraCredit=false,allowBlank=false,onSave,onSaved,onError,trigger=document.activeElement}){
   const existing=root.querySelector('.score-entry-inline');if(existing){existing.querySelector('input')?.focus();return existing;}
   const dialog=document.createElement('section');dialog.className='score-entry-dialog score-entry-inline score-entry-compact';
   dialog.setAttribute('aria-label',title);
@@ -21,7 +21,7 @@ export function openScoreEntry(root,{title,score,maxPoints,editMax=false,allowBl
   form.querySelector('h2').textContent=title;field.value=score??'';field.required=!allowBlank;
   full.value=maxPoints??'';full.readOnly=!editMax;
   if(allowBlank)field.placeholder='留空表示待录分';
-  const limit=()=>{if(full.value)field.max=full.value;else field.removeAttribute('max');};limit();full.oninput=limit;
+  if(!allowExtraCredit && full.value)field.max=full.value;
   let busy=false;const close=()=>{if(!busy)dialog.close();};
   form.querySelector('[data-cancel]').onclick=close;dialog.oncancel=e=>{e.preventDefault();close();};
   dialog.close=()=>{dialog.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});};

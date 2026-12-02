@@ -1191,7 +1191,7 @@ function renderDetail() {
   }
 
   const legendHost = root.querySelector('.lo-legend-body');
-  if (legendHost) legendHost.innerHTML = `<ul class="lo-legend-list">${[[1, '0–<20%'], [2, '20–<40%'], [3, '40–<60%'], [4, '60–<80%'], [5, '80–100%']].map(([level, range]) => `<li><span class="lo-band-pill" data-band="${level}">${range}</span><span>课堂 AP 参考 ${level}</span></li>`).join('')}</ul><p>分档由教师按每次作业得分率设定，不等同于 AP 官方 1–5 分换算。未出成绩不计 0 分，待复核不计 0 分。</p>`;
+  if (legendHost) legendHost.innerHTML = `<ul class="lo-legend-list">${[[1, '0–<20%'], [2, '20–<40%'], [3, '40–<60%'], [4, '60–<80%'], [5, '≥80%']].map(([level, range]) => `<li><span class="lo-band-pill" data-band="${level}">${range}</span><span>课堂 AP 参考 ${level}</span></li>`).join('')}</ul><p>分档由教师按每次作业得分率设定，不等同于 AP 官方 1–5 分换算。未出成绩不计 0 分，待复核不计 0 分。</p>`;
 
   // ---------- events ----------
   root.addEventListener('change', event => {
@@ -1254,7 +1254,7 @@ function renderDetail() {
       roster.innerHTML = cells.map((cell,i) => {
         const grade=cell.record?.grade, max=grade?.maxPoints || fallback;
         return `<div class="lo-entry-row"><label for="lo-score-${i}">${h(cell.student.name)}</label>
-          <input id="lo-score-${i}" type="number" data-index="${i}" min="0" ${max?'max="'+Number(max)+'"':''} step="0.1" inputmode="decimal" value="${h(grade?.total ?? '')}" placeholder="留空">
+          <input id="lo-score-${i}" type="number" data-index="${i}" min="0" step="0.1" inputmode="decimal" value="${h(grade?.total ?? '')}" placeholder="留空">
           <label>／ <input aria-label="${h(cell.student.name)}的满分" type="number" data-max="${i}" ${assignment.maximumEdited?'readonly':''} min="0.1" max="1000000" step="0.1" inputmode="decimal" value="${h(max ?? '')}" placeholder="满分"></label></div>`;
       }).join('');
       info.textContent = !assignment ? '这个班还没有已布置的线下作业。' : cells.length ? `共 ${cells.length} 位学生` : '没有可录入的学生。';
@@ -1268,13 +1268,7 @@ function renderDetail() {
     }
     cls.onchange = () => {if(canLeave()) showWorks(); else cls.value=currentClass;};
     work.onchange = () => {if(canLeave()) showRoster(); else work.value=currentWork;};
-    roster.oninput = e => {
-      if(e.target.hasAttribute('data-max')){
-        const field=roster.querySelector('[data-index="'+e.target.dataset.max+'"]');
-        if(e.target.value)field.max=e.target.value;else field.removeAttribute('max');
-      }
-      save.disabled=!dirty();
-    };
+    roster.oninput = () => {save.disabled=!dirty();};
     roster.onkeydown = e => {
       if(e.key==='Enter'){e.preventDefault();const i=Number(e.target.dataset.index ?? e.target.dataset.max);
         const next=roster.querySelector('[data-index="'+(i+1)+'"]');(next||save).focus();next?.select();}
@@ -1317,7 +1311,7 @@ function renderDetail() {
     form.onsubmit = async event => {
       event.preventDefault(); error.textContent = '';
       const max=Number(maximum.value);if(!Number.isFinite(max)||max<=0){error.textContent='请填写大于 0 的满分';maximum.focus();return;}
-      if (!absent.checked && (input.value === '' || !Number.isFinite(Number(input.value)) || Number(input.value)<0 || Number(input.value)>max)) { error.textContent = '请输入 0–'+max+' 之间的分数，或勾选留空'; input.focus(); return; }
+      if (!absent.checked && (input.value === '' || !Number.isFinite(Number(input.value)) || Number(input.value)<0)) { error.textContent = '请输入非负分数，或勾选留空'; input.focus(); return; }
       const button = dialog.querySelector('[data-offline-save]'); button.disabled = true;
       try {
         const response = await fetch('/api/homework/assignments/' + encodeURIComponent(cell.assignment.id) + '/students/' + encodeURIComponent(cell.student.id) + '/score', {method: 'PATCH', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': state.csrf}, body: JSON.stringify({score: absent.checked ? null : Number(input.value), maxPoints:max, submissionId: submission?.id || null, revision: grade ? grade.revision || 1 : 0})});

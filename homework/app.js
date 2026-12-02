@@ -983,7 +983,7 @@ async function reviewPage(id,source) {
       <div class="result-score"><strong>${g.total??'—'}<small> / ${valid?max:'—'}</small></strong></div>
       ${(a?.offline||a?.format==='score')?'<button type="button" class="primary" data-open-question-entry>逐题录分</button>':''}
       ${detailed?'<details class="offline-score-edit"><summary>修改总分</summary>':'<p>原表仅记录总分。</p>'}
-      ${valid?`<form id="offline-grade-form" class="stack"><label class="field"><span>线下分数</span><input name="score" type="number" inputmode="decimal" min="0" max="${max}" step="0.1" value="${g.total??''}"></label><p class="hint">留空表示待录分，0 分作为有效成绩。</p><button type="submit" class="primary">保存成绩</button></form>`:'<p class="hint">请先为这份作业设置有效满分。</p>'}${detailed?'</details><div data-work-scroll>'+offlineAnswers(s,h,{editable:true})+'</div>':''}</section>`;
+      ${valid?`<form id="offline-grade-form" class="stack"><label class="field"><span>线下分数</span><input name="score" type="number" inputmode="decimal" min="0" step="0.1" value="${g.total??''}"></label><p class="hint">留空表示待录分，0 分作为有效成绩。</p><button type="submit" class="primary">保存成绩</button></form>`:'<p class="hint">请先为这份作业设置有效满分。</p>'}${detailed?'</details><div data-work-scroll>'+offlineAnswers(s,h,{editable:true})+'</div>':''}</section>`;
     if(detailed)bindOfflineOriginals(main.querySelector('.offline-answers'));
     const frqs=s.rubricSnapshot.map((q,index)=>({id:String(q.id),number:index+1,type:q.type})).filter(q=>q.type==='short');
     if(frqs.length&&detailed){

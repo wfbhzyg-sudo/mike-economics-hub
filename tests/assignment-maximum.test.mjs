@@ -24,7 +24,7 @@ test('changing a published maximum preserves points, conversions and report perc
     await db.put('submission',recorded);
     for(const [id,total] of [['zero',0],['pending',null]])await db.put('submission',{...recorded,id,studentId:id,publishedGrade:{total,maxPoints:100,absent:total===null}});
     await db.put('submission',{...recorded,id:'elsewhere',assignmentId:'other'});
-    await assert.rejects(change(59),/60 分/);
+    await assert.rejects(change(0),/大于 0/);
     await change(80);
     const a=await db.get('work'),s=await db.get(recorded.id),g=s.publishedGrade;
     assert.deepEqual([g.total,g.maxPoints,g.revision],[60,80,2]);
@@ -41,8 +41,10 @@ test('changing a published maximum preserves points, conversions and report perc
     await db.put('correction-review',review);
     const credited=applyRecovery([await db.get(s.id)],[review],[await db.get('work')])[0];
     assert.equal(credited.publishedGrade.total,100);
-    await assert.rejects(change(90),/100 分/);
-    assert.equal((await db.get('work')).maxPoints,120);
+    await change(55);
+    const over=applyRecovery([await db.get(s.id)],[review],[await db.get('work')])[0].publishedGrade;
+    assert.deepEqual([over.total,over.maxPoints],[100,55]);
+    assert.equal((await db.get('work')).maxPoints,55);
   }finally{await db.pool.end();}
 });
 
@@ -50,7 +52,7 @@ test('later online and make-up grades use the assigned denominator and retain ra
   for(const mode of ['upload','mcq','mixed','makeup']){
     const q={id:'q',type:mode==='mcq'?'choice':'short',maxPoints:100};
     const s={rubricSnapshot:[q],...(mode==='makeup'?{offlineMakeup:{mode:'questions',maxPoints:50}}:{})};
-    publishedResult(s,{total:60,maxPoints:100,questions:[{...q,score:60}]},'teacher','now','','teacher','',{maximumEdited:true,maxPoints:80});
-    assert.deepEqual([s.publishedGrade.total,s.publishedGrade.maxPoints,s.publishedGrade.questions[0].score],[mode==='makeup'?30:60,80,60]);
+    publishedResult(s,{total:60,maxPoints:100,questions:[{...q,score:60}]},'teacher','now','','teacher','',{maximumEdited:true,maxPoints:25});
+    assert.deepEqual([s.publishedGrade.total,s.publishedGrade.maxPoints,s.publishedGrade.questions[0].score],[mode==='makeup'?30:60,25,60]);
   }
 });

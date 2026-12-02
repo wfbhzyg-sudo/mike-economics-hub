@@ -1,7 +1,7 @@
 import {subjectIds,subjectInfo} from './subject-catalog.js';
 // Classroom reference bands requested by the teacher; not official AP conversion.
 export function scoreBand(rate){
- if(rate===null||rate===undefined||rate===''||!Number.isFinite(Number(rate))||Number(rate)<0||Number(rate)>100)return null;
+ if(rate===null||rate===undefined||rate===''||!Number.isFinite(Number(rate))||Number(rate)<0)return null;
  const value=Math.round(Number(rate)*10)/10,level=Math.min(5,Math.floor(value/20)+1);
  return {value,level,color:['red','orange','yellow','light-green','deep-green'][level-1]};
 }
@@ -16,7 +16,7 @@ export function scoreBadge(rate,course){
 }
 export function scoreLegend(course){
  const ap=useApScale(course);
- return `<details class="score-legend"><summary>五色分档${ap?' · AP 参考':''}</summary><div>${['0–<20%','20–<40%','40–<60%','60–<80%','80–100%'].map((v,i)=>`<span class="score-band" data-band="${i+1}"><strong>${v}</strong><small>${ap?'AP '+(i+1):'第 '+(i+1)+' 档'}</small></span>`).join('')}</div><p>${ap?'课堂得分率参考分档，非 AP 官方换算。':''}未出成绩不计零分。</p></details>`;
+ return `<details class="score-legend"><summary>五色分档${ap?' · AP 参考':''}</summary><div>${['0–<20%','20–<40%','40–<60%','60–<80%','≥80%'].map((v,i)=>`<span class="score-band" data-band="${i+1}"><strong>${v}</strong><small>${ap?'AP '+(i+1):'第 '+(i+1)+' 档'}</small></span>`).join('')}</div><p>${ap?'课堂得分率参考分档，非 AP 官方换算。':''}未出成绩不计零分。</p></details>`;
 }
 
 // Compact rate for question diagnostics and practice results.
