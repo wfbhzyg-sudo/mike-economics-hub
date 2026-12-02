@@ -1,4 +1,4 @@
-import {categoryField,categoryOf} from './assessment-category.js';
+import {assessmentCategories,categoryField,categoryOf,isAssessmentCategory} from './assessment-category.js';
 import {scoreModeField} from './assignment-navigation.js';
 import {isLibraryDraft} from './library-draft.js';
 import {paperCheckButton} from './paper-check.js';
@@ -94,9 +94,9 @@ export function createWorkspaceUI(ctx) {
         ? `<span>Topic ${h(a.libraryPackTopic)}</span>` : '';
       const counts=state.assignmentClass?state.rosterByClass?.[state.assignmentClass]?.[a.id]:state.rosterSummaries?.[a.id], summary=counts||{submitted:records.length,review:review.length,published:done.length};
       const stat=(filter,text,cls)=>link('overview/'+a.id+'/'+filter+scopeSuffix,text,'roster-count '+cls);
-      return `<article class="assignment-row assignment-management-row"><div class="task-copy"><div class="task-title"><span class="subject-tag" data-subject="${subject}" data-subject-tone="${subjectInfo(subject)?.tone||'slate'}">${courseLabel(subject)}</span>${link(target,highlightText(a.title,state.assignmentSearch),'task-name')}<span class="badge">${categoryOf(a).label}</span>${!a.published?'<span class="badge" data-tone="lilac">草稿</span>':''}</div><div class="meta">${packTopic}${publicationLabel(a)}<span>${h(audienceLabel(state.classes,a))}</span><span>${a.opensAt&&Date.parse(a.opensAt)>Date.now()?'开放 '+date(a.opensAt)+(a.dueAt?' · 截止 '+date(a.dueAt):''):a.dueAt?'截止 '+date(a.dueAt):'不限截止时间'}</span></div></div><div class="task-stats">${a.published?(state.assignmentClass&&!counts?'<span class="hint">班级人数待同步</span>':offline?`${stat('recorded',(summary.recorded??done.filter(r=>r.grade?.total!=null).length)+' 已录分','is-submitted')}${stat('unrecorded',summary.unrecorded==null?(state.rosterError?'名单待重试':'同步名单…'):summary.unrecorded+' 待录分','is-neutral')}`:`${stat('submitted',summary.submitted+' 已提交','is-submitted')}${stat('missing',summary.missing==null?(state.rosterError?'名单待重试':counts?'—':'同步名单…'):summary.missing+(opensLater?' 待开始':' 未提交'),!opensLater&&summary.missing>0?'is-missing':'is-neutral')}${stat('published',summary.published+' 已出分','is-neutral')}${summary.review?stat('review',summary.review+' 待处理','is-review'):''}`):'<span class="hint">发布后查看名单</span>'}</div><div class="actions task-actions">${link(target,opensLater?'查看安排':action,'primary')}${menu(a)}</div></article>`;
+      return `<article class="assignment-row assignment-management-row"><div class="task-copy"><div class="task-title"><span class="subject-tag" data-subject="${subject}" data-subject-tone="${subjectInfo(subject)?.tone||'slate'}">${courseLabel(subject)}</span>${link(target,highlightText(a.title,state.assignmentSearch),'task-name')}${categoryBadge(a)}${!a.published?'<span class="badge" data-tone="lilac">草稿</span>':''}</div><div class="meta">${packTopic}${publicationLabel(a)}<span>${h(audienceLabel(state.classes,a))}</span><span>${a.opensAt&&Date.parse(a.opensAt)>Date.now()?'开放 '+date(a.opensAt)+(a.dueAt?' · 截止 '+date(a.dueAt):''):a.dueAt?'截止 '+date(a.dueAt):'不限截止时间'}</span></div></div><div class="task-stats">${a.published?(state.assignmentClass&&!counts?'<span class="hint">班级人数待同步</span>':offline?`${stat('recorded',(summary.recorded??done.filter(r=>r.grade?.total!=null).length)+' 已录分','is-submitted')}${stat('unrecorded',summary.unrecorded==null?(state.rosterError?'名单待重试':'同步名单…'):summary.unrecorded+' 待录分','is-neutral')}`:`${stat('submitted',summary.submitted+' 已提交','is-submitted')}${stat('missing',summary.missing==null?(state.rosterError?'名单待重试':counts?'—':'同步名单…'):summary.missing+(opensLater?' 待开始':' 未提交'),!opensLater&&summary.missing>0?'is-missing':'is-neutral')}${stat('published',summary.published+' 已出分','is-neutral')}${summary.review?stat('review',summary.review+' 待处理','is-review'):''}`):'<span class="hint">发布后查看名单</span>'}</div><div class="actions task-actions">${link(target,opensLater?'查看安排':action,'primary')}${menu(a)}</div></article>`;
     }
-    return `<article class="assignment-row compact-task" data-tone="${tone}"><div class="task-copy"><div class="task-title">${target?link(target, highlightText(a.title,state.assignmentSearch), "task-name"):`<strong class="task-name">${highlightText(a.title,state.assignmentSearch)}</strong>`}<span class="badge" data-tone="${tone}">${t ? (a.published ? "已发布" : "草稿") : h(studentAction.label)}</span></div><div class="meta"><span>${categoryOf(a).label}</span>${studentSubject(a)}${t ? `<span>${a.classIds.map((id) => h(state.classes.find((c) => c.id === id)?.name || "班级")).join(" · ")}</span>` : ""}<span>${!t&&studentAction.opensLater?"开放 "+date(a.opensAt):a.dueAt ? "截止 " + date(a.dueAt) : "不限截止时间"}</span></div>${score ? `<p class="assignment-types">${questions.length} 题 · ${score} 分${a.paper?.files?.length ? " · 题纸 " + a.paper.files.reduce((n, f) => n + f.pages, 0) + " 页" : ""}</p>` : ""}${t && a.published ? `<div class="task-stats">${link("overview/" + a.id, records.length + " 人已提交", "text-button")}${review.length ? link("reviews/" + a.id, review.length + " 份待复核", "text-button attention") : ""}<span>${done.length} 人已出分</span></div>` : ""}</div><div class="actions task-actions">${target?link(target, action, "primary"):`<button class="secondary" disabled>${h(action)}</button>`}${t ? link("edit/" + a.id, "编辑") : ""}${t ? menu(a) : ""}</div></article>`;
+    return `<article class="assignment-row compact-task" data-tone="${tone}"><div class="task-copy"><div class="task-title">${target?link(target, highlightText(a.title,state.assignmentSearch), "task-name"):`<strong class="task-name">${highlightText(a.title,state.assignmentSearch)}</strong>`}<span class="badge" data-tone="${tone}">${t ? (a.published ? "已发布" : "草稿") : h(studentAction.label)}</span></div><div class="meta">${categoryBadge(a)}${studentSubject(a)}${t ? `<span>${a.classIds.map((id) => h(state.classes.find((c) => c.id === id)?.name || "班级")).join(" · ")}</span>` : ""}<span>${!t&&studentAction.opensLater?"开放 "+date(a.opensAt):a.dueAt ? "截止 " + date(a.dueAt) : "不限截止时间"}</span></div>${score ? `<p class="assignment-types">${questions.length} 题 · ${score} 分${a.paper?.files?.length ? " · 题纸 " + a.paper.files.reduce((n, f) => n + f.pages, 0) + " 页" : ""}</p>` : ""}${t && a.published ? `<div class="task-stats">${link("overview/" + a.id, records.length + " 人已提交", "text-button")}${review.length ? link("reviews/" + a.id, review.length + " 份待复核", "text-button attention") : ""}<span>${done.length} 人已出分</span></div>` : ""}</div><div class="actions task-actions">${target?link(target, action, "primary"):`<button class="secondary" disabled>${h(action)}</button>`}${t ? link("edit/" + a.id, "编辑") : ""}${t ? menu(a) : ""}</div></article>`;
   }
   function bindActions() {
     $$("[data-more]").forEach(
@@ -223,7 +223,11 @@ export function createWorkspaceUI(ctx) {
       tintAttrs = tint
         ? ` data-urgency="1" style="--card-tint:${tint.base};--card-tint-border:${tint.border};--card-tint-hover:${tint.hover}"`
         : "";
-    return `<article class="assignment-card"${tintAttrs} data-state="${info.key}"><header><h3>${title}</h3><span class="badge" data-tone="${tone}">${h(action.label)}</span></header><p class="card-meta"><span>${categoryOf(a).label}</span>${studentSubject(a)}${publicationLabel(a,true)}<span>${due}</span></p>${detail}<footer>${action.target ? link(action.target, action.action, "primary") : ""}</footer></article>`;
+    return `<article class="assignment-card"${tintAttrs} data-state="${info.key}"><header><h3>${title}</h3><span class="badge" data-tone="${tone}">${h(action.label)}</span></header><p class="card-meta">${categoryBadge(a)}${studentSubject(a)}${publicationLabel(a,true)}<span>${due}</span></p>${detail}<footer>${action.target ? link(action.target, action.action, "primary") : ""}</footer></article>`;
+  }
+  function categoryBadge(assignment){
+    const {id,label}=categoryOf(assignment);
+    return '<span class="assessment-badge" data-category="'+id+'">'+label+'</span>';
   }
   function dashboard() {
     const t = teacher(),
@@ -238,10 +242,12 @@ export function createWorkspaceUI(ctx) {
       }
     }
     if(!t)indexProgress();
+    let category = '';
     let publishOrder = t ? 'desc' : 'priority';
     try {
       const saved = JSON.parse(sessionStorage.getItem(key) || "{}");
       Object.assign(state, saved);
+      if(isAssessmentCategory(saved.assignmentCategory))category=saved.assignmentCategory;
       if(t && saved.publishOrder==='asc')publishOrder='asc';
       if(!t && ['asc','desc','priority'].includes(saved.studentSort))publishOrder=saved.studentSort;
     } catch {}
@@ -274,12 +280,13 @@ export function createWorkspaceUI(ctx) {
     const studentOrders={priority:'学习优先',desc:'最新布置',asc:'最早布置'};
     const classField=t?`<label><span class="sr-only">筛选班级</span><select id="assignment-class" aria-label="筛选班级"><option value="">全部班级</option>${state.classes.map(c=>`<option value="${h(c.id)}" ${state.assignmentClass===c.id?"selected":""}>${h(c.name)}</option>`).join("")}</select></label>`:'';
     const courseField=t && courses.length>1?`<label><span class="sr-only">筛选课程</span><select id="assignment-course"><option value="">全部课程</option>${courses.map((c) => `<option value="${h(c)}" ${state.assignmentCourse === c ? "selected" : ""}>${h((isSubject(c)||["mixed","unknown"].includes(c))?courseLabel(c):c)}</option>`).join("")}</select></label>`:'';
+    const categoryFilter=`<label class="assignment-category-filter" data-category="${category}"><span class="sr-only">作业类别</span><select id="assignment-category" aria-label="筛选作业类别"><option value="">全部类别</option>${assessmentCategories.map(c=>`<option value="${c.id}" ${category===c.id?'selected':''}>${c.label}</option>`).join('')}</select></label>`;
     const searchField=`<label class="search-field"><span class="sr-only">查找作业</span><input id="assignment-search" type="search" placeholder="查找作业" value="${h(state.assignmentSearch)}"></label>`;
     const filterTabs=`<div class="filter-tabs" role="group" aria-label="作业状态">${filters.filter(([v])=>t||['all','todo','done'].includes(v)).map(([v, t]) => `<button type="button" data-filter="${v}" aria-pressed="${state.assignmentFilter === v}">${t}<span data-count="${v}"></span></button>`).join("")}${!t?`<details class="task-more-filters"><summary>更多状态</summary><div>${filters.filter(([v])=>['processing','closed'].includes(v)).map(([v,label])=>`<button type="button" data-filter="${v}" aria-pressed="${state.assignmentFilter===v}">${label}<span data-count="${v}"></span></button>`).join('')}</div></details>`:''}</div>`;
     const toolbar=t?`<div class="assignment-toolbar teacher-filters">${filterTabs}
-      <div class="assignment-search-controls">${classField}${searchField}
+      <div class="assignment-search-controls">${classField}${categoryFilter}${searchField}
         <details class="teacher-filter-menu"><summary>筛选与排序</summary><div class="filter-panel">${courseField}<label><span>${sortLabel}</span>${sortControl}</label></div></details>
-      </div></div>`:`<div class="assignment-toolbar">${filterTabs}
+      </div></div>`:`<div class="assignment-toolbar">${filterTabs}${categoryFilter}
       <details class="student-find"><summary>查找与排序</summary>
       <div class="student-sort-panel"><div class="student-search-row">${searchField}<button type="button" data-clear-search hidden>清除</button></div>
       <div class="student-sort-choices" role="group" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<button type="button" data-student-order="${value}">${label}</button>`).join('')}</div></div></details></div>`;
@@ -311,7 +318,8 @@ export function createWorkspaceUI(ctx) {
         picker.closest('label').hidden=Boolean(fixed);
         picker.disabled=Boolean(fixed);
       }
-      if(!t){agenda(subject);const scoped=state.assignments.filter(a=>subject==='all'||assignmentCourse(a,state.classes)===subject);$('[data-course-summary]').innerHTML=studentSummaryMarkup(scoped);const insights=(state.learning?.insights||[]).filter(r=>subject==='all'||namedCourse(state.classes.find(c=>classKey(c.id)===classKey(r.scope?.classId))?.name)===subject);$('[data-course-insights]').innerHTML=insightsMarkup({...state,learning:{...state.learning,insights}},h);}
+      const inCategory=a=>!category||categoryOf(a).id===category;
+      if(!t){agenda(subject);const scoped=state.assignments.filter(a=>inCategory(a)&&(subject==='all'||assignmentCourse(a,state.classes)===subject));$('[data-course-summary]').innerHTML=studentSummaryMarkup(scoped);const insights=(state.learning?.insights||[]).filter(r=>subject==='all'||namedCourse(state.classes.find(c=>classKey(c.id)===classKey(r.scope?.classId))?.name)===subject);$('[data-course-insights]').innerHTML=insightsMarkup({...state,learning:{...state.learning,insights}},h);}
 
       state.assignmentSearch = $("#assignment-search").value;
       if(more){
@@ -329,7 +337,7 @@ export function createWorkspaceUI(ctx) {
           (a) =>
             (!t || !state.assignmentClass || a.classIds?.includes(state.assignmentClass)) &&
             (t?(fixed || !state.assignmentCourse || subjectOf(a) === state.assignmentCourse):(subject==='all'||assignmentCourse(a,state.classes)===subject)) &&
-            a.title.toLocaleLowerCase().includes(term),
+            inCategory(a) && a.title.toLocaleLowerCase().includes(term),
         );
       const matches = (a, k) =>
         k === "all" ||
@@ -357,6 +365,7 @@ export function createWorkspaceUI(ctx) {
         sessionStorage.setItem(
           key,
           JSON.stringify({
+            assignmentCategory: category,
             assignmentFilter: state.assignmentFilter,
             assignmentSearch: state.assignmentSearch,
             assignmentCourse: state.assignmentCourse,
@@ -370,6 +379,7 @@ export function createWorkspaceUI(ctx) {
       if (!rows.length) {
         pane.innerHTML = `<div class="empty"><h2>${state.assignments.length ? "没有符合条件的作业" : t ? "准备第一份作业" : "老师发布后，作业会出现在这里"}</h2>${state.assignments.length ? '<button class="secondary" data-reset>清空筛选</button>' : t ? link("new", "新建作业", "primary") : link("account", "查看我的班级")}</div>`;
         $("[data-reset]")?.addEventListener("click", () => {
+          setCategory("");
           state.assignmentFilter = "all";
           state.assignmentSearch = "";
           state.assignmentClass = "";
@@ -482,6 +492,13 @@ export function createWorkspaceUI(ctx) {
     );
     $$('button[data-subject]').forEach(b=>b.onclick=()=>{subject=b.dataset.subject;rememberCourse(state.user.id,subject);$$('button[data-subject]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();});
     $("#assignment-class")?.addEventListener("change",e=>{state.assignmentClass=e.target.value;draw();});
+    const categoryPicker=$("#assignment-category");
+    function setCategory(value){
+      category=value;
+      categoryPicker.value=value;
+      categoryPicker.parentElement.dataset.category=value;
+    }
+    categoryPicker.onchange=()=>{setCategory(categoryPicker.value);draw();};
     $("#assignment-search").oninput = draw;
     $("#assignment-course")?.addEventListener("change", (e) => {
       state.assignmentCourse = e.target.value;
