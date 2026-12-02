@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {returnReasons} from '../homework/correction-return.js';
 import {answerOnly,createCorrectionReview} from '../homework-server/correction-review.mjs';
 import {correctionNoteKey,studentCorrectionHistory} from '../homework-server/student-correction-history.mjs';
 
@@ -52,16 +53,24 @@ test('returned, teacher-reviewed and accepted rounds keep their individual writi
   assert.equal(rounds[2].text,'新答案：B');
   assert.deepEqual(await studentCorrectionHistory(f.db,'another-student','assignment','1'),[]);
 });
-test('manual approval can omit a reason but returning or revoking approval requires one',async()=>{
+test('manual decisions support optional notes and preserve the student-facing return feedback',async()=>{
   const f=fixture(async()=>({status:'manual'}));
   const initial=await f.submit('新答案：B\nHigher costs shift supply left.');
   const decide=(prior,status,reason)=>f.service.teacherDecision(prior.id,'teacher',{revision:prior.revision,status,reason});
-  await assert.rejects(decide(initial,'revise','  '),/退回理由/);
+  await assert.rejects(f.service.teacherDecision(initial.id,'teacher',{revision:initial.revision,status:'revise',returnCode:'unknown'}),/退回类别/);
   const passed=await decide(initial,'passed');
   assert.equal(passed.status,'passed');
   assert.equal((await f.history())[0].feedback,'老师已通过订正。');
-  await assert.rejects(decide(passed,'revise'),/退回理由/);
-  const returned=await decide(passed,'revise','  请补充图示  ');
+  let current=await decide(passed,'revise');
+  assert.match((await f.history())[0].feedback,/退回/);
+  for(const {code,label,prompt} of returnReasons){
+    for(const reason of ['', '请标出均衡点。']){
+      current=await f.service.teacherDecision(initial.id,'teacher',{revision:current.revision,status:'revise',returnCode:code,reason});
+      const feedback=(await f.history())[0].feedback;
+      assert.equal(feedback,label+'。'+prompt+(reason?' 老师备注：'+reason:''));
+    }
+  }
+  const returned=await decide(current,'revise','  请补充图示  ');
   assert.equal(returned.feedback,'请补充图示');
   assert.equal((await decide(returned,'passed','')).status,'passed');
 });

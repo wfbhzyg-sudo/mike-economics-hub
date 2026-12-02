@@ -1,4 +1,5 @@
 import {weightDetails} from './assessment-category.js';
+import {returnButtons} from './correction-return.js';
 import {splitChoiceCorrection} from './choice-correction.js';
 import {subjectInfo} from './subject-catalog.js';
 import {courseLabel} from './course-scope.js';
@@ -127,7 +128,7 @@ export function mountReviewPanel(host,{api,put,h,link,fileMarkup,metadata,bindPr
       <div class="evidence-review-list">${items.length?items.map(item=>`<details><summary>${h(students.find(x=>x.id===item.studentId)?.name||'学生')} · 第 ${h(item.questionId)} 题 <b>${labels[item.status]}</b></summary>
       <p class="instructions">${h(entryText(item))}</p><div data-review-files="${h(item.id)}"></div>
       <p>${h(item.feedback||'')}</p><div class="task-action-row evidence-reference">${item.submissionId?link('review/'+encodeURIComponent(item.submissionId),'查看原题和首次作答','document-link'):''}</div>
-      ${['recorded','queued'].includes(item.status)?'':`<form data-review-form="${h(item.id)}"><label>退回理由<textarea required maxlength="300" name="reason"></textarea></label><div class="actions">${item.status==='passed'?'':'<button class="primary" name="decision" value="passed" formnovalidate>确认通过</button>'}<button class="secondary" name="decision" value="revise">${item.status==='passed'?'撤销补分':'退回补充'}</button></div></form>`}
+      ${['recorded','queued'].includes(item.status)?'':`<form data-review-form="${h(item.id)}"><label>补充说明（选填）<textarea maxlength="300" name="reason"></textarea></label><div class="actions">${item.status==='passed'?'':'<button class="primary" name="decision" value="passed">通过订正</button>'}${item.status==='passed'?'<button class="secondary" value="revise">撤销补分并退回</button>':returnButtons('secondary')}</div></form>`}
       </details>`).join(''):'<p>还没有学生提交订正。</p>'}</div>`;
     if(reopen){const summary=[...host.querySelectorAll('[data-review-files]')].find(x=>x.dataset.reviewFiles===reopen)?.closest('details');if(summary){summary.open=true;summary.querySelector('summary').focus({preventScroll:true});}}
     const credit=host.querySelector('[data-enable]'),transfer=host.querySelector('[data-transfer]');
@@ -150,9 +151,9 @@ export function mountReviewPanel(host,{api,put,h,link,fileMarkup,metadata,bindPr
         event.preventDefault();
         const btn=event.submitter;if(!btn||form.getAttribute('aria-busy')==='true')return;
         const reason=btn.value==='revise'?form.elements.reason.value.trim():'';
-        if(btn.value==='revise'&&!reason){form.elements.reason.focus();toast('请填写退回理由。');return;}
+        if(item.status==='passed'&&btn.value==='revise'&&!confirm('撤销通过后，本题补分将重新计算。确认撤销？'))return;
         form.setAttribute('aria-busy','true');for(const button of form.querySelectorAll('button'))button.disabled=true;
-        try{await put('correction-reviews/'+encodeURIComponent(item.id),{status:btn.value,revision:item.revision,reason});await draw(item.id);}
+        try{await put('correction-reviews/'+encodeURIComponent(item.id),{status:btn.value,revision:item.revision,reason,returnCode:btn.dataset.returnCode});await draw(item.id);}
         catch(e){toast(e.message);}finally{if(form.isConnected){form.removeAttribute('aria-busy');for(const button of form.querySelectorAll('button'))button.disabled=false;}}
       };
     }
