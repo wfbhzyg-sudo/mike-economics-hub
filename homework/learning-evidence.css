@@ -166,3 +166,13 @@ dialog.correction-reader{box-sizing:border-box;width:min(610px,calc(100vw - 24px
 .cr-read-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px}.cr-read-meta time,.correction-reader small{color:#526975;font-size:12px}
 .correction-reader article p,.correction-reader aside{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;line-height:1.6}
 .correction-reader aside{background:#f1f5f4;padding:7px 12px}.correction-reader summary{cursor:pointer;color:#1b526b}.correction-reader details a{display:inline-block;padding:8px 0}.correction-reader details img{display:block;max-width:100%;max-height:56vh;object-fit:contain}
+
+.correction-return-dialog{box-sizing:border-box;width:min(26rem,calc(100% - 24px));max-height:85dvh;overflow:auto;padding:18px;border:1px solid #c8d5dc;border-radius:12px;background:white;color:#172f42}
+.correction-return-dialog::backdrop{background:#152e4760}
+.correction-return-dialog form{display:grid;gap:14px}
+.correction-return-dialog h2{font-size:18px;margin:0}
+.correction-return-dialog label{display:grid;gap:5px;font-size:14px}
+.correction-return-dialog :is(textarea,select){box-sizing:border-box;width:100%;padding:9px;font:inherit;font-size:16px;color:inherit;border:1px solid #aabac5;border-radius:6px;background:white}
+.correction-return-dialog .return-actions{display:flex;justify-content:flex-end;gap:8px}
+.correction-return-dialog button{min-height:44px;font:inherit;border-radius:7px;padding:6px 16px;border:1px solid #b6c4cf;background:white}
+.correction-return-dialog [data-confirm-return]{background:#19364a;color:white}

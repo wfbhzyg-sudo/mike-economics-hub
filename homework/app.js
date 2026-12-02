@@ -13,7 +13,7 @@ import {deskPage,onDeskPage,taskChangeKey,affectsDeskTask} from '../assets/noteb
 import {mountLessonLinks} from './lesson-panel.js';
 import {resultBadge} from './result-badge.js';
 import {questionMarker} from './question-marker.js';
-import {bindDisclosureMenus} from './disclosure-menu.js';
+import {bindDisclosureMenus,mobileToolsIcon} from './disclosure-menu.js';
 import {viewMemory} from './view-memory.js';
 import {studyControls} from './study-workflow.js';
 import {classKey as discussionClassKey} from './course-scope.js';
@@ -23,7 +23,7 @@ import {showLibrary} from './library-ui.js';
 import {createMCQUI} from './mcq.js?v=study-20261118';
 import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
-import {createWorkspaceUI} from "./workspace-ui.js";
+import {createWorkspaceUI,arrangeAssignmentFields} from "./workspace-ui.js";
 import {offlineAnswers,hasItemScores,bindOfflineOriginals} from "./offline-answers.js";
 import {openScoreEntry,scoreMaximum} from './score-entry.js';
 import {assignmentRecords,assignmentState,questionTotals,usesTotalOnlyEditor} from "./learning-model.js";
@@ -130,6 +130,22 @@ function sizeTitleFields() {
 }
 const head = (eyebrow, title, description = "", actions = "") =>
   `<div class="paper-head"><div><h1>${h(title)}</h1>${/^(ANSWER KEY|SUBMIT) \/ /.test(eyebrow) ? `<p class="context">${eyebrow.split(" / ").slice(1).join(" / ")}</p>` : ""}${description ? `<p>${h(description)}</p>` : ""}</div>${actions ? `<div class="actions">${actions}${embedded && document.body.dataset.workTask==="true" ? '<button type="button" class="secondary" data-open-teacher-mike>Mike</button>' : ""}</div>` : ""}</div>`;
+function mountTeacherPaperTools(root){
+  const actions=root.querySelector('.paper-head .actions');
+  if(!actions)return;
+  const secondary=[...actions.querySelectorAll('a,[data-open-teacher-mike]'),...root.querySelectorAll('#shuffle-questions,#undo-shuffle,#toggle-questions,#preview-student-paper')];
+  if(secondary.length<2)return;
+  const tools=document.createElement('details');tools.className='teacher-paper-tools';
+  tools.innerHTML='<summary aria-label="更多作业操作">'+mobileToolsIcon+'</summary><div class="teacher-tool-items"></div>';
+  actions.append(tools);
+  const list=tools.lastElementChild;list.append(...secondary);
+  if(!list.querySelector('[href="#guide"]')){
+    const back=document.createElement('a');back.href='#guide';back.dataset.teacherReturn='';back.textContent='工作导航';list.append(back);
+  }
+  list.addEventListener('click',e=>{if(e.target.closest('a,button'))tools.open=false;});
+  const release=bindDisclosureMenus(root,'.teacher-paper-tools'),previous=state.viewCleanup;
+  state.viewCleanup=()=>{release();previous?.();};
+}
 const empty = (title, copy, action = "") =>
   `<div class="empty"><h2>${h(title)}</h2><p>${h(copy)}</p>${action}</div>`;
 const link = (route, label, kind = "secondary") =>
@@ -314,15 +330,15 @@ function chooseAssignmentMode(){
  const back=embedded&&embeddedContext?.returnToGuide
    ? '<a class="secondary" href="#guide" data-teacher-return>返回工作导航</a>'
    : link('assignments','返回作业列表');
- main.innerHTML=`<section class="paper assignment-start">${head('','新建作业','',back)}<div class="assignment-modes">${link('mcq-import','<strong>在线作答</strong><span>从 PDF 切题，学生逐题在线作答。</span>','assignment-mode')}${link('new/upload','<strong>上传作答</strong><span>发布题纸，学生提交照片、PDF 或文字。</span>','assignment-mode')}</div><p class="hint">切题草稿可在「在线作答」中继续。</p></section>`;
+ main.innerHTML=`<section class="paper assignment-start">${head('','新建作业','',back)}<div class="assignment-modes">${embedded?'<a href="#bank" data-teacher-return class="assignment-mode"><strong>从题库选题</strong><span>选用已有题目，组卷并布置给班级。</span></a>':''}${link('mcq-import','<strong>在线作答</strong><span>从 PDF 切题，学生逐题在线作答。</span>','assignment-mode')}${link('new/upload','<strong>上传作答</strong><span>发布题纸，学生提交照片、PDF 或文字。</span>','assignment-mode')}</div><p class="hint">切题草稿可在「在线作答」中继续。</p></section>`;
 }
 async function newAssignment() {
  if(!state.classes.length){go('account');toast('请先在教师端确认班级，作业工作台会自动同步');return;}
  const draftKey='hw-new:'+state.user.id+':'+(state.workspaceClassId||'all');let localDraft;try{localDraft=JSON.parse(sessionStorage.getItem(draftKey)||'null');}catch{}if(localDraft?.files?.length)await metadata(localDraft.files);
  const draftToken=localDraft?.draftToken||crypto.randomUUID();
  const initialAudience=localDraft||{classIds:embeddedContext.classId?['bookself-class:'+embeddedContext.classId]:[]};
- main.innerHTML=`<section class="paper edit-paper">${head('','布置作业','',link('assignments','返回作业列表'))}<nav class="editor-steps" aria-label="发布步骤"><span aria-current="step">1 题纸与信息</span><span>2 核对答案</span><span>3 确认发布</span></nav><form id="new-assignment" class="compact-editor" data-work-editor><div class="work-editor-fields"><section class="editor-basics"><div class="editor-title-date">${area('作业名称','title','','required maxlength="120" rows="1" placeholder="例如：AD–AS 第三次练习"')}${field('截止时间（可选）','dueAt','','datetime-local')}</div>${audiencePicker(state.classes,initialAudience,h)}<div class="editor-policy">${categoryField()}${scoreModeField()}<label class="check"><input type="checkbox" name="allowLate">允许补交</label><label class="check"><input type="checkbox" name="allowResubmit" checked>允许重交</label><input type="hidden" name="gradingMode" value="manual"><span>批改完成后自动出分</span></div></section><div class="editor-content"><section class="work-section" data-tone="blue"><header class="work-section-heading"><h2>学生题纸</h2><span>学生可见</span></header><div class="work-section-body"><div id="new-question-upload"></div></div></section><aside class="editor-notes work-section" data-tone="sage"><header class="work-section-heading"><h2>作答要求</h2></header><div class="work-section-body stack">${field('完成范围','readingScope','','text','maxlength="500" placeholder="例如：第 1–10 题"')}${area('提交要求','submissionGuide','','maxlength="1000" rows="3" placeholder="例如：按题号上传，照片保留完整题号。"')}<details><summary>补充说明或直接填写题目</summary>${area('题目补充说明','instructions','','maxlength="20000" rows="4"')}</details><p class="answer-privacy">参考答案 · 仅教师可见<br><span>下一步上传，支持 PDF、图片或文字</span></p></div></aside></div></div><div class="editor-footer"><label class="check"><input type="checkbox" name="studentPaperChecked" required>学生题纸与说明不含参考答案</label><p class="form-error" role="alert"></p><p class="hint" id="new-draft-status" role="status">继续后保存为账户草稿</p><button class="primary" type="submit">继续 · 设置参考答案</button></div></form></section>`;
- const form=$('#new-assignment');
+ main.innerHTML=`<section class="paper edit-paper">${head('','布置作业','',link('assignments','返回作业列表'))}<nav class="editor-steps" aria-label="发布步骤"><span aria-current="step">1 题纸与信息</span><span>2 核对答案</span><span>3 确认发布</span></nav><form id="new-assignment" class="compact-editor" data-work-editor><div class="work-editor-fields"><section class="editor-basics"><div class="editor-title-date">${area('作业名称','title','','required maxlength="120" rows="1" placeholder="例如：AD–AS 第三次练习"')}${field('截止时间（可选）','dueAt','','datetime-local')}</div>${audiencePicker(state.classes,initialAudience,h)}<div class="editor-policy">${categoryField()}${scoreModeField()}<label class="check"><input type="checkbox" name="allowLate">允许补交</label><label class="check"><input type="checkbox" name="allowResubmit" checked>允许重交</label><input type="hidden" name="gradingMode" value="manual"></div></section><div class="editor-content"><section class="work-section" data-tone="blue"><header class="work-section-heading"><h2>学生题纸</h2></header><div class="work-section-body"><div id="new-question-upload"></div></div></section><aside class="editor-notes work-section" data-tone="sage"><header class="work-section-heading"><h2>作答要求</h2></header><div class="work-section-body stack">${field('完成范围','readingScope','','text','maxlength="500" placeholder="例如：第 1–10 题"')}${area('提交要求','submissionGuide','','maxlength="1000" rows="3" placeholder="例如：按题号上传，照片保留完整题号。"')}${area('题目或补充说明','instructions','','maxlength="20000" rows="4"')}</div></aside></div></div><div class="editor-footer"><label class="check"><input type="checkbox" name="studentPaperChecked" required>学生题纸与说明不含参考答案</label><p class="form-error" role="alert"></p><p class="hint" id="new-draft-status" role="status">继续后保存为账户草稿</p><button class="primary" type="submit">继续 · 设置参考答案</button></div></form></section>`;
+ const form=$('#new-assignment');arrangeAssignmentFields(form);
  const readAudience=bindAudiencePicker(form.querySelector('.audience-picker'),{classes:state.classes,value:initialAudience,escape:h,students:()=>api('students'),change:()=>cacheNew()});
  const cacheNew=()=>{fitTitle(form.elements.title);try{const data=formData(form);Object.assign(data,readAudience());data.allowResubmit=form.elements.allowResubmit.checked;data.allowLate=form.elements.allowLate.checked;sessionStorage.setItem(draftKey,JSON.stringify({...data,draftToken,files:[...uploader.ids()]}));$('#new-draft-status').textContent='本机暂存 · 继续后保存到账户';}catch{$('#new-draft-status').textContent='本机无法暂存，请继续保存到账户后再离开。';}};
  const uploader=uploadWidget($('#new-question-upload'),'question',localDraft?.files||[],ids=>{const first=state.files.get(ids[0]);if(first&&!form.elements.title.value)form.elements.title.value=first.name.replace(/\.[^.]+$/,'').slice(0,120);cacheNew();});
@@ -1048,11 +1064,11 @@ async function devicePage() {
       <p class="device-status" role="status"><span class="device-dot ${d?.online ? "online" : ""}"></span>${status}</p>
       <dl class="device-detail"><div><dt>当前模型</dt><dd>${h(s.model)}</dd></div><div><dt>运行位置</dt><dd>${cloud ? "Railway · Mac 关机仍可处理" : "你的 Mac · 开机联网时处理"}</dd></div><div><dt>成绩发布</dt><dd>AI 仅给分，批改完成后自动发布</dd></div></dl>
       ${d?.lastError ? `<p class="error" role="alert">${h(d.lastError)}</p>` : ""}
-      <hr class="rule"><p class="hint">${cloud ? "图片和 PDF 会与教师答案一起发送给 DeepSeek，按实际调用计费。连接中断时，作业保留在队列中。" : "本地模式由这台 Mac 处理。休眠或断网后作业仍保留，重新连接会继续。"}</p>
+      <hr class="rule"><p class="hint">${cloud ? "图片和 PDF 会与教师答案一起发送给 DeepSeek，按实际调用计费。连接中断时，作业保留在队列中。" : "本机模式由运行批改服务的电脑处理。休眠或断网后作业仍保留，重新连接会继续。"}</p>
       <div class="form-actions"><button id="device-test" class="secondary">测试连接与图片识别</button><button id="device-pause" class="quiet">${d?.revoked ? "恢复批改" : "暂停批改"}</button></div>
       <p id="test-status" class="status-line" hidden role="status"></p>
-    </section><section><h2>连接设置</h2>
-      <form id="settings-form" class="stack" style="margin-top:24px">
+    </section><section><details class="device-connection" ${cloud&&!s.hasApiKey?"open":""}><summary>连接设置</summary>
+      <form id="settings-form" class="stack">
       <label class="field"><span>批改方式</span><select name="provider"><option value="deepseek" ${selected === "deepseek" ? "selected" : ""}>DeepSeek 云端</option><option value="ollama" ${selected === "ollama" ? "selected" : ""}>本机备用 · Ollama</option><option value="openai" ${selected === "openai" ? "selected" : ""}>其他兼容 API · 本机调用</option></select></label>
       <p id="provider-note" class="hint"></p>
       <div id="model-fields" class="stack">${field("接口地址", "baseUrl", s.baseUrl, "url", "required")}${field("模型名称", "model", s.model, "text", "required")}</div>
@@ -1060,7 +1076,7 @@ async function devicePage() {
       ${field("API Key", "apiKey", "", "password", `autocomplete="off" spellcheck="false" maxlength="2000" placeholder="${s.hasApiKey ? "已加密保存；留空保持原密钥" : "在此填写密钥"}"`)}
       <label class="check"><input type="checkbox" name="cloudConsent" ${s.cloudConsent ? "checked" : ""}>我同意将作业和参考答案发送到所选服务商</label></div>
       <p class="hint">密钥加密保存，学生无法查看。切回本机时会保留 DeepSeek 配置。</p><p class="hint">批阅只生成分数，不生成判分理由。核对后再发布给学生。</p>
-      <p class="form-error" role="alert"></p><button type="submit" class="primary">保存批改设置</button></form>
+      <p class="form-error" role="alert"></p><button type="submit" class="primary">保存批改设置</button></form></details>
     </section></div><hr class="rule"><details><summary>Mike 伙伴 · 对话额度</summary><p class="hint">与批改共用已保存的 DeepSeek 连接。只提供经济学与平台帮助；测验中只提供操作帮助。</p><form id="chat-settings-form" class="stack"><div class="field-row">${field("学生每日条数", "studentDaily", chatSettings.studentDaily, "number", 'min="1" max="200" required')}${field("教师每日条数", "teacherDaily", chatSettings.teacherDaily, "number", 'min="1" max="1000" required')}</div><p class="form-error" role="alert"></p><button type="submit" class="secondary">保存对话额度</button></form></details></section>`;
   formHandler($("#chat-settings-form"), async b => { await post("companion/settings",b); toast("对话额度已保存"); });
   const form = $("#settings-form"), provider = $("[name=provider]", form);
@@ -1193,6 +1209,7 @@ async function render(scroll = true) {
     else if (route === "device") await devicePage();
     else if (route === "account") accountPage();
     else workspace.dashboard();
+    if(embedded&&version===state.routeVersion&&document.body.dataset.workTask==='true')mountTeacherPaperTools(main);
     if (embedded && version === state.routeVersion && main.querySelector('[data-work-scroll], [data-work-editor]')) {
       const panels = fitPanels(main, '[data-work-scroll], [data-work-editor]', 48);
       if (route === 'reviews' && id !== 'published') {

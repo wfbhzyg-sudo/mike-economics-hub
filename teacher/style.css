@@ -16,7 +16,7 @@
 .homework-surface{padding:0;height:auto;overflow:visible}.tw-table-hint{display:none}.tw-concept-catalog>summary{cursor:pointer;font-weight:600;min-height:44px}
 @media(max-width:760px){
  .tw-button,.tw-small{min-height:44px}.tw-table-hint{display:block;color:var(--tw-muted);font-size:12px;margin:8px 0 16px}
- .tw-action-table{overflow:visible}.tw-action-table table,.tw-action-table tbody{display:block;width:100%}
+ .tw-action-table{position:relative;overflow:visible}.tw-action-table table,.tw-action-table tbody{display:block;width:100%}
  .tw-action-table thead{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}
  .tw-action-table tr{display:flex;flex-wrap:wrap;gap:12px 20px;padding:20px 0;border-bottom:1px solid var(--tw-line)}
  .tw-action-table td{display:block;padding:0!important;border:0;min-width:0!important;flex:1;white-space:normal}

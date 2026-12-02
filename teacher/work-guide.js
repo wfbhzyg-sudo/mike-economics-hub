@@ -16,7 +16,7 @@ const tiles=[
 export async function showGuide({main,state,hw,h,icon}){
  const grid=document.createElement('div');grid.className='guide';
  const classId=state.classId;
- const tile=([kind,route,title,glyph,items])=>'<article class="guide-tile gt-'+kind+'"><header><span class="guide-glyph">'+icon(glyph)+'</span><h2><a href="#'+route+'">'+title+'</a></h2><span aria-hidden="true" class="guide-open">↗</span></header><nav aria-label="'+title+'">'+shortcuts(items)+'</nav></article>';
+ const tile=([kind,route,title,glyph,items])=>'<article class="guide-tile gt-'+kind+'"><header><span class="guide-glyph">'+icon(glyph)+'</span><h2><a href="#'+route+'">'+title+'</a></h2><span aria-hidden="true" class="guide-open">↗</span></header><nav aria-label="'+title+'">'+shortcuts(items.filter(([target])=>target!==route))+'</nav></article>';
  grid.innerHTML='<div class="guide-grid"><section class="guide-lecture"><div class="guide-ink"><h2>课堂讲评</h2><div class="guide-last" aria-live="polite"></div><div class="guide-hero-actions"></div></div></section>'+tiles.map(tile).join('')+'</div><footer class="guide-foot"><div>'+link('home','今日待办')+link('feedback','反馈中心')+link('books','教材资源')+(state.meta.capabilities.admin?link('settings','批改设置'):'')+'</div><button class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-pixel.png" alt="" width="24" height="24">Mike</button></footer>';
  const previous=state.guideReturn;
  state.guideReturn=null;

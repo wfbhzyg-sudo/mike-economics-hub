@@ -1,5 +1,5 @@
 import {weightDetails} from './assessment-category.js';
-import {returnButtons} from './correction-return.js';
+import {chooseReturnReason} from './correction-return.js';
 import {splitChoiceCorrection} from './choice-correction.js';
 import {subjectInfo} from './subject-catalog.js';
 import {courseLabel} from './course-scope.js';
@@ -111,8 +111,9 @@ export function mountReviewPanel(host,{api,put,h,link,fileMarkup,metadata,bindPr
     return [(choice||item.choice)?'本次选择 '+(choice||item.choice):'',explanation].filter(Boolean).join('\n')||(item.files?.length?'学生上传的订正':'这条历史记录未留存作答原文');
   };
   const labels={recorded:'已提交订正',passed:'已订正',manual:'待教师核对',revise:'需补充',queued:'验收中'};
+  const returnDrafts=new Map();
   let closed=false, sequence=0, lastContent;
-  const editing=()=>Boolean(host.querySelector('form[aria-busy="true"],form textarea:focus,[data-enable]:disabled')) ||
+  const editing=()=>Boolean(host.querySelector('dialog[open],form[aria-busy="true"],form textarea:focus,[data-enable]:disabled')) ||
     [...host.querySelectorAll('form textarea')].some(t=>t.value.trim());
   async function draw(reopen,background=false){
     if(background&&(document.hidden||host.closest('[hidden]')||editing()))return;
@@ -128,7 +129,7 @@ export function mountReviewPanel(host,{api,put,h,link,fileMarkup,metadata,bindPr
       <div class="evidence-review-list">${items.length?items.map(item=>`<details><summary>${h(students.find(x=>x.id===item.studentId)?.name||'学生')} · 第 ${h(item.questionId)} 题 <b>${labels[item.status]}</b></summary>
       <p class="instructions">${h(entryText(item))}</p><div data-review-files="${h(item.id)}"></div>
       <p>${h(item.feedback||'')}</p><div class="task-action-row evidence-reference">${item.submissionId?link('review/'+encodeURIComponent(item.submissionId),'查看原题和首次作答','document-link'):''}</div>
-      ${['recorded','queued'].includes(item.status)?'':`<form data-review-form="${h(item.id)}"><label>补充说明（选填）<textarea maxlength="300" name="reason"></textarea></label><div class="actions">${item.status==='passed'?'':'<button class="primary" name="decision" value="passed">通过订正</button>'}${item.status==='passed'?'<button class="secondary" value="revise">撤销补分并退回</button>':returnButtons('secondary')}</div></form>`}
+      ${['recorded','queued'].includes(item.status)?'':`<form data-review-form="${h(item.id)}"><div class="actions">${item.status==='passed'?'':'<button class="primary" name="decision" value="passed">通过订正</button>'}${'<button class="secondary" value="revise" data-open-return aria-haspopup="dialog">'+(item.status==='passed'?'撤销补分并退回':'退回补充')+'</button>'}</div></form>`}
       </details>`).join(''):'<p>还没有学生提交订正。</p>'}</div>`;
     if(reopen){const summary=[...host.querySelectorAll('[data-review-files]')].find(x=>x.dataset.reviewFiles===reopen)?.closest('details');if(summary){summary.open=true;summary.querySelector('summary').focus({preventScroll:true});}}
     const credit=host.querySelector('[data-enable]'),transfer=host.querySelector('[data-transfer]');
@@ -150,10 +151,10 @@ export function mountReviewPanel(host,{api,put,h,link,fileMarkup,metadata,bindPr
       if(form)form.onsubmit=async event=>{
         event.preventDefault();
         const btn=event.submitter;if(!btn||form.getAttribute('aria-busy')==='true')return;
-        const reason=btn.value==='revise'?form.elements.reason.value.trim():'';
-        if(item.status==='passed'&&btn.value==='revise'&&!confirm('撤销通过后，本题补分将重新计算。确认撤销？'))return;
+        const returned=btn.value==='revise'?await chooseReturnReason(btn,{title:item.status==='passed'?'撤销通过并重新计算补分':'退回订正',draft:returnDrafts.get(item.id),onInput:value=>returnDrafts.set(item.id,value)}):{};
+        if(!returned||closed||!form.isConnected)return;
         form.setAttribute('aria-busy','true');for(const button of form.querySelectorAll('button'))button.disabled=true;
-        try{await put('correction-reviews/'+encodeURIComponent(item.id),{status:btn.value,revision:item.revision,reason,returnCode:btn.dataset.returnCode});await draw(item.id);}
+        try{await put('correction-reviews/'+encodeURIComponent(item.id),{status:btn.value,revision:item.revision,reason:returned.reason||'',returnCode:returned.returnCode});returnDrafts.delete(item.id);await draw(item.id);}
         catch(e){toast(e.message);}finally{if(form.isConnected){form.removeAttribute('aria-busy');for(const button of form.querySelectorAll('button'))button.disabled=false;}}
       };
     }

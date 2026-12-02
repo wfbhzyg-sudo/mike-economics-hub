@@ -63,7 +63,7 @@ export function openBankPreview({question:q,query,from,isSelected,toggle,restore
     (bankStem(q)?'<details '+(slices.length?'':'open')+'><summary>题面文字</summary><p>'+render(bankStem(q))+'</p></details>':'')+
     (options.some(o=>o.length>1)?'<ol>'+options.map(v=>'<li>'+render(v)+'</li>').join('')+'</ol>':'')+context+
     (pages.length?'<div class="bank-source-pages">'+pages.map(p=>'<button class="tw-button" data-source-page="'+p+'">原卷第 '+p+' 页</button>').join('')+'</div><div data-page-view aria-live="polite"></div>':'')+
-    '</div><footer><span>'+h(q.type==='choice'?'参考答案 '+(q.answer||'待核对'):'简答题')+'</span><button type="button" class="tw-button tw-primary" data-pick></button></footer>';
+    '</div><footer><span>'+h(q.type==='choice'?'参考答案 '+(q.answer||'待核对'):'简答题')+'</span>'+(q.canEdit!==false?'<a class="tw-text" href="#bank/crop/'+encodeURIComponent(q.id)+'">补图</a>':'')+'<button type="button" class="tw-button tw-primary" data-pick></button></footer>';
   const pick=dialog.querySelector('[data-pick]');
   function update(){pick.textContent=isSelected()?'移出选题':'加入选题';pick.disabled=!slices.length;pick.setAttribute('aria-pressed',String(isSelected()));}
   update();pick.onclick=()=>{toggle();update();};
