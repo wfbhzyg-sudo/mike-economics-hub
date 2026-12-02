@@ -43,6 +43,7 @@ const pages = new Set([
 ]);
 for(const f of ['homework/workspace-colors.css','companion.js','companion.css','homework/lesson-panel.js','homework/lesson-examples.js','homework/mistake-navigation.js','homework/lesson-review.css','homework/mcq.js','homework/reading-positions.js','homework/mcq-import.js','homework/mcq.css'])pages.add(f);
 pages.add('homework/assessment-category.js');
+pages.add('homework/weighted-performance.js');
 pages.add('teacher/homeroom-links.html');
 const compressed = new Map();
 const server = createServer(async (request, response) => {

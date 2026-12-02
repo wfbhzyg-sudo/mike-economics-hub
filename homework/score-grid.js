@@ -1,3 +1,4 @@
+import {validTeacherItemScore} from './score-entry.js';
 import {fitPanels} from './fit-panels.js';
 
 export function scoreTone(score, maxPoints, unanswered) {
@@ -16,7 +17,7 @@ export function scoreGrid({api,assignmentId,h,link,toast,reload}){
   const questions=[...new Map(all.flatMap(r=>(r.sheet?.questions||[]).map(q=>[q.id,q]))).values()];
   host.innerHTML='<div class="sg-toolbar"><span role="status" data-grid-status></span><button type="button" class="primary" data-grid-save>保存修改</button></div><p role="alert" class="sg-error">'+h(error)+'</p><div class="sg-scroll"><table class="score-grid"><thead><tr><th scope="col">学生</th><th scope="col">总分</th>'+questions.map((q,i)=>'<th scope="col" title="'+h(q.id)+'">第 '+(i+1)+' 题<small>/ '+q.maxPoints+'</small></th>').join('')+'<th scope="col">详情</th></tr></thead><tbody>'+rows.slice(page*50,(page+1)*50).map(r=>'<tr><th scope="row">'+h(r.name)+'<small>'+h(r.username||'')+'</small></th><td class="sg-total">'+(r.grade?r.grade.total+' / '+r.grade.maxPoints:'待录分')+'</td>'+questions.map((q,i)=>{
    const mark=r.sheet?.questions.find(x=>x.id===q.id),draft=drafts.get(r.id),value=draft?.edits.has(q.id)?draft.edits.get(q.id):mark?.score;
-   return '<td data-tone="'+scoreTone(value,mark?.maxPoints,mark?.unanswered)+'">'+ (mark?'<input type="number" min="0" max="'+mark.maxPoints+'" step="any" inputmode="decimal" data-student="'+h(r.id)+'" data-question="'+h(q.id)+'" aria-label="'+h(r.name)+' 第 '+(i+1)+' 题得分" value="'+(value??'')+'" placeholder="—"'+(draft?.edits.has(q.id)?' class="is-changed"':'')+(busy?' disabled':'')+'>':'<span title="'+h(r.scoreError||'该记录没有此题')+'">—</span>')+'</td>';
+   return '<td data-tone="'+scoreTone(value,mark?.maxPoints,mark?.unanswered)+'">'+ (mark?'<input type="number" min="0" step="any" inputmode="decimal" data-student="'+h(r.id)+'" data-question="'+h(q.id)+'" aria-label="'+h(r.name)+' 第 '+(i+1)+' 题得分" value="'+(value??'')+'" placeholder="—"'+(draft?.edits.has(q.id)?' class="is-changed"':'')+(busy?' disabled':'')+'>':'<span title="'+h(r.scoreError||'该记录没有此题')+'">—</span>')+'</td>';
   }).join('')+'<td>'+(r.submissionId?link('review/'+r.submissionId,'详情','sg-detail'):r.scoreError?h(r.scoreError):'—')+'</td></tr>').join('')+'</tbody></table></div>';
   if(!questions.length)host.querySelector('.sg-error').textContent=all.find(r=>r.scoreError)?.scoreError||'暂无逐题成绩';
   if(pages>1){const nav=document.createElement('div');nav.className='sg-pages';nav.innerHTML='<button type="button" data-prev>上一页</button><span>'+(page+1)+' / '+pages+' 页 · '+rows.length+' 名学生</span><button type="button" data-next>下一页</button>';host.querySelector('.sg-toolbar').insertBefore(nav,host.querySelector('[data-grid-save]'));nav.querySelector('[data-prev]').disabled=page===0;nav.querySelector('[data-next]').disabled=page===pages-1;nav.querySelector('[data-prev]').onclick=()=>{page--;render(host,rows,all);};nav.querySelector('[data-next]').onclick=()=>{page++;render(host,rows,all);};}
@@ -28,7 +29,9 @@ export function scoreGrid({api,assignmentId,h,link,toast,reload}){
  async function save(){if(busy||!pending())return;
   const entries=[...drafts].map(([studentId,d])=>({studentId,submissionId:d.sheet.submissionId,revision:d.sheet.revision,questionVersion:d.sheet.questionVersion,entries:[...d.edits].map(([questionId,score])=>({questionId,score}))}));
   if(entries.length>100){error='请每批修改不超过 100 名学生';render(host,rows,all);return;}
-  for(const e of entries)for(const q of e.entries){const max=drafts.get(e.studentId).sheet.questions.find(x=>x.id===q.questionId).maxPoints;if(q.score!==null&&(!Number.isFinite(q.score)||q.score<0||q.score>max)){error='有分数超出本题满分，请修改后保存';render(host,rows,all);return;}}
+  if(entries.some(e=>e.entries.some(q=>q.score!==null&&!validTeacherItemScore(q.score)))){
+    error='请填写有效的非负得分';render(host,rows,all);return;
+  }
   busy=true;error='';render(host,rows,all);
   try{await api('assignments/'+encodeURIComponent(assignmentId)+'/question-score-grid',{method:'PATCH',body:{entries}});drafts.clear();if(!closed){toast('已保存 '+entries.length+' 名学生的成绩');await reload();}}
   catch(e){error=e.message;}finally{busy=false;if(!closed)render(host,rows,all);}

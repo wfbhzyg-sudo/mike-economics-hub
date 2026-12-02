@@ -2,7 +2,7 @@ import {subjectIds,subjectInfo} from '../homework/subject-catalog.js';
 import {classKey, courseLabel, assignmentCourse, singleClassCourse} from '../homework/course-scope.js';
 import {assignmentHistory, PERIODS, periodRange} from '../homework/learning-analytics-model.js';
 import {gradeSummary, countsForAverage} from '../homework/learning-model.js';
-import {inRange, progressChange} from '../homework/grade-journey-model.js';
+import {inRange, progressChange, workDate} from '../homework/grade-journey-model.js';
 import {applyRecovery, attachReview} from './correction-review.mjs';
 import {mistakeRows} from './learning.mjs';
 import {studentPerformance} from './student-performance.mjs';
@@ -93,6 +93,9 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
     const errors = mistakes.filter(m => scopeIds.has(m.assignmentId));
     const evidence = values.find(v => v.course === course);
     const publishedGrades = cells.filter(c => c.status === 'graded');
+    // Assignment history is already ordered by work date, newest first.
+    const exam=publishedGrades.find(cell=>isReportExam(cell.assignment)&&cell.record.grade?.maxPoints>0);
+    const latestExam=exam?{title:exam.assignment.title,date:workDate(exam.assignment),score:exam.record.grade.total,max:exam.record.grade.maxPoints}:null;
     const pending = errors.filter(m => ['todo','revise'].includes(m.progressStatus||m.status) && !['queued','manual'].includes(m.verification?.status));
     const verified = errors.filter(m => m.verification?.status === 'passed');
     const waiting = errors.filter(m=>['queued','manual'].includes(m.verification?.status) );
@@ -119,7 +122,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
       const next=cells.find(c=>c.status==='todo' && !c.assignment.offline && c.assignment.format!=='score' && c.label!=='尚未开放');
       if(next)advice.push({title:'《'+next.assignment.title+'》',detail:'先完成这份作业，把拿不准的题号留给下次讲评。'});
     }
-    return {course,label:courseLabel(course),classNames:displayClasses.filter(c=>singleClassCourse(c)===course).map(c=>c.name),evidence,cells,chapters,exams,averages,average:publishedGrades.length?gradeSummary(publishedGrades.map(c=>c.record)).average:null,
+    return {course,label:courseLabel(course),classNames:displayClasses.filter(c=>singleClassCourse(c)===course).map(c=>c.name),evidence,cells,chapters,exams,latestExam,averages,average:publishedGrades.length?gradeSummary(publishedGrades.map(c=>c.record)).average:null,
       graded:publishedGrades.length,trend:progressChange([...cells].reverse()),pending:pending.length,verified:verified.length,waiting:waiting.length,
       errors:errors.length,practiceItems:pending.slice(0,3),selfReviewed:errors.filter(m=>!m.verification && ['mastered','review'].includes(m.progressStatus||m.status)).length,advice,mockHistory};
   });

@@ -1,3 +1,4 @@
+import {validTeacherItemScore} from '../homework/score-entry.js';
 import {isAssessmentCategory} from '../homework/assessment-category.js';
 export class HttpError extends Error {
   constructor(status, message) {
@@ -59,7 +60,7 @@ export function rubric(input) {
     };
   });
 }
-export function grade(input, questions, {scoreOnly = false} = {}) {
+export function grade(input, questions, {scoreOnly = false, teacherExtraCredit = false} = {}) {
   assert(input && Array.isArray(input.questions), "模型没有返回逐题批改结果");
   assert(
     input.questions.length === questions.length,
@@ -74,7 +75,7 @@ export function grade(input, questions, {scoreOnly = false} = {}) {
     const score = q.score === null ? null : Number(q.score);
     assert(
       score === null ||
-        (Number.isFinite(score) && score >= 0 && score <= ref.maxPoints),
+        (teacherExtraCredit ? validTeacherItemScore(score) : Number.isFinite(score) && score >= 0 && score <= ref.maxPoints),
       "批改分数超出评分范围",
     );
     const evidence = scoreOnly ? "" : text(q.evidence, 6000),

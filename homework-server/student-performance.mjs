@@ -1,4 +1,5 @@
-import {assessmentCategories,categoryOf} from '../homework/assessment-category.js';
+import {weightedPerformance} from '../homework/weighted-performance.js';
+import {categoryOf} from '../homework/assessment-category.js';
 import {assignmentRecords,countsForAverage} from '../homework/learning-model.js';
 import {questionLessonReference} from './lesson-reference.mjs';
 import {subjectIds,subjectInfo} from '../homework/subject-catalog.js';
@@ -24,24 +25,6 @@ function independentGrade(s){
 
 export function testsAllSkills(a){
   return categoryOf(a).id!=='homework';
-}
-
-function weightedPerformance(assignments,grades){
-  const buckets=new Map(assessmentCategories.map(category=>[category.id,{...category,count:0,sum:0}]));
-  for(const assignment of assignments){
-    const grade=grades.get(assignment.id);
-    if(!grade||grade.absent||!Number.isFinite(grade.total)||grade.total<0||!Number.isFinite(grade.maxPoints)||grade.maxPoints<=0)continue;
-    const bucket=buckets.get(categoryOf(assignment).id);
-    bucket.count++;
-    bucket.sum+=100*grade.total/grade.maxPoints;
-  }
-  let weighted=0,weight=0;
-  const breakdown=[];
-  for(const {id,label,count,sum,weight:share} of buckets.values()){
-    if(count){weighted+=sum/count*share;weight+=share;}
-    breakdown.push({id,label,weight:share,count,average:count?round(sum/count):null});
-  }
-  return {index:weight?scoreBand(weighted/weight):null,weight,breakdown};
 }
 
 export function studentPerformance(submissions,assignments,mistakes,classes=[],library=[],at=Date.now(),gradedSubmissions=submissions){
@@ -107,7 +90,7 @@ export function studentPerformance(submissions,assignments,mistakes,classes=[],l
         else add(first,evidence?.total??grade.total,evidence?.maxPoints??grade.maxPoints,weight);
       }
       for(const [i,q] of (grade.questions||[]).entries()){
-        if(!Number.isFinite(q.score)||!(q.maxPoints>0)||q.score<0||q.score>q.maxPoints)continue;
+        if(!Number.isFinite(q.score)||!(q.maxPoints>0)||q.score<0)continue;
         const info=meta.get(q.id),qid=info?.libraryQuestionId||info?.prompt?.trim()||a.id+':'+q.id;
         const samples=questionSkills(info,q,definitions);
         if(a.performanceTransfer){
@@ -116,7 +99,7 @@ export function studentPerformance(submissions,assignments,mistakes,classes=[],l
             const evidence=verified.get(skill)||[];
             const uniq=skill+':'+qid;
             if(!usedTransfer.has(uniq)&&evidence.some(e=>e.key&&e.key!==qid&&e.assignmentId!==a.id&&e.date<date)){
-              usedTransfer.add(uniq);add(transfer,items.every(p=>p.score===p.max)?1:0,1,weight);
+              usedTransfer.add(uniq);add(transfer,items.every(p=>p.score>=p.max)?1:0,1,weight);
             }
           }
           continue;

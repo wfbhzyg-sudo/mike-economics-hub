@@ -3,7 +3,7 @@ import {originalQuestion as renderOriginalPaper,mountOriginalReaders} from './le
 import {openCorrectionEvidence} from './correction-evidence.js';
 import {correctionsBySubmission,questionCorrection,correctionProgress,correctionLog} from './correction-progress.js';
 import {bindDisclosureMenus} from './disclosure-menu.js';
-import {unitIdentity} from './subject-catalog.js';
+import {unitIdentity,subjectInfo} from './subject-catalog.js';
 import {studentReportUrl} from './student-report-link.js';
 import {scoreSources,showTeacherEvidence} from './learning-evidence.js';
 import {courseLabel,singleClassCourse} from './course-scope.js';
@@ -396,6 +396,7 @@ export function mountLearningOverview(ctx, initialData) {
     };
     const head = `<thead><tr>
       <th scope="col" class="lo-student-head" aria-sort="${sortState('name')}">${sortButton('name', '学生')}</th>
+      <th scope="col" class="lo-ap-head">预估 AP 分</th>
       <th scope="col" class="lo-trend-head" aria-sort="${sortState('trend')}">${sortButton('trend', '趋势')}</th>
       <th scope="col" class="lo-avg-head" aria-sort="${sortState('average')}">${sortButton('average', '平均')}</th>
       ${columns.map(assignment => `<th scope="col" class="lo-col" title="${h(`${assignment.title || ''}${assignment.dueAt ? ` · 截止 ${longDate(assignment.dueAt)}` : ''}`)}"><span>${h(assignment.title || assignmentLabel(assignment))}</span><small>${h(monthDay(workDate(assignment)))}</small></th>`).join('')}
@@ -408,12 +409,13 @@ export function mountLearningOverview(ctx, initialData) {
       }).join('');
       return `<tr data-student-row="${h(student.id)}">
         <th scope="row" class="lo-student"><button type="button" class="lo-student-link" data-profile="${h(student.id)}" title="打开 ${h(student.name)} 的学生档案">${highlightText(student.name, filter.query)}</button><small class="lo-login-name">${h(student.username || '')}</small><span class="lo-compact-score"><span class="lo-band-pill" data-band="${row.band?.level||''}">${formatPercent(row.average)}</span><span aria-label="近期变化">${row.trend==null?'—':trendLabel(row.trend)+' pp'}</span></span></th>
+        <td class="lo-ap">${row.apEstimates.map(({course,level})=>`<span class="lo-band-pill" data-band="${level}" title="${h(courseLabel(course))} · 预估 AP ${level} 分">${row.apEstimates.length>1?h(subjectInfo(course).short)+' ':''}${level}</span>`).join('')||'—'}</td>
         ${trendMarkup(row)}
         <td class="lo-avg">${averageMarkup(row)}</td>
         ${cells}
       </tr>`;
     }).join('');
-    const empty = rows.length ? '' : `<tr><td class="lo-matrix-empty" colspan="${columns.length + 3}"><p>当前范围没有可显示的学生。</p><p class="lo-note">调整班级、单元或时间范围，或先把学生加入班级。</p></td></tr>`;
+    const empty = rows.length ? '' : `<tr><td class="lo-matrix-empty" colspan="${columns.length + 4}"><p>当前范围没有可显示的学生。</p><p class="lo-note">调整班级、单元或时间范围，或先把学生加入班级。</p></td></tr>`;
     matrixHost.style.setProperty('--lo-cols', String(columns.length));
     matrixHost.innerHTML = head + `<tbody>${body}${empty}</tbody>`;
     if (truncated > 0) $('#lo-count').textContent += ` · 矩阵显示最近 ${columns.length} 次作业`;

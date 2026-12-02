@@ -1,3 +1,5 @@
+export const validTeacherItemScore = value => typeof value==='number' && value>=0 && Number.isSafeInteger(Math.round(value*1e6));
+
 // Preserve legacy offline denominators; never infer a full mark from a student's score.
 export function scoreMaximum(assignment={},grades=[]) {
   const positive=value=>Number.isFinite(Number(value))&&Number(value)>0;

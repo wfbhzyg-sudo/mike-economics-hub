@@ -12,7 +12,7 @@ export async function classTopicMarks(db,teacher,cls,ids){
   for(const s of sources){
     const refs=new Map((s.refs||[]).map(q=>[String(q.id),q])),seen=new Set();
     for(const [id,score,max] of s.marks||[]){
-      if(seen.has(String(id))||!Number.isFinite(score)||!Number.isFinite(max)||max<=0||score<0||score>max)continue;
+      if(seen.has(String(id))||!Number.isFinite(score)||!Number.isFinite(max)||max<=0||score<0)continue;
       seen.add(String(id));
       const q=refs.get(String(id))||{},bankQ=versions.get(q.libraryQuestionId);
       let ref=questionLessonReference(q,s.work);

@@ -26,11 +26,11 @@ export function chaptersFor(course,cells,units,bank,mistakes,unitFilter=''){
     if(!first)continue;
     const initial=[...(first.gradeHistory||[]),first.publishedGrade].find(g=>g&&!g.absent&&Number.isFinite(g.total));
     const g=initial?.questions?.length?initial:first.offlineEvidence?first.publishedGrade:null;
-    if(!g?.questions?.some(q=>valid(q.score,q.maxPoints))){coverage.totalOnly++;continue;}
+    if(!g?.questions?.some(q=>validScore(q.score,q.maxPoints))){coverage.totalOnly++;continue;}
     const source=new Map((first.rubricSnapshot||[]).map(q=>[q.id,q]));
     const seen=new Set(),current=cell.record.effective,credits=current.publishedGrade?.scoreSources?.byQuestion||{};
     for(const q of g.questions){
-      if(seen.has(q.id)||!valid(q.score,q.maxPoints))continue;
+      if(seen.has(q.id)||!validScore(q.score,q.maxPoints))continue;
       seen.add(q.id);
       const meta=source.get(q.id)||{},lib=bank.get(meta.libraryQuestionId);
       let ref=questionLessonReference(meta,cell.assignment);

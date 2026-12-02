@@ -1,4 +1,4 @@
-import {scoreMaximum} from '../homework/score-entry.js';
+import {scoreMaximum,validTeacherItemScore} from '../homework/score-entry.js';
 import {assert} from './validation.mjs';
 import {createHash} from 'node:crypto';
 
@@ -26,7 +26,7 @@ export function editOfflineQuestionScores(submission,assignment,body,actor,at){
   for(const entry of body.entries){
     const q=sheet.questions.find(q=>q.id===entry?.questionId);
     assert(q&&!edits.has(q.id),'题号无效或重复',400);
-    assert(entry.score===null||typeof entry.score==='number'&&Number.isFinite(entry.score)&&entry.score>=0&&entry.score<=q.maxPoints,'请填写本题满分范围内的分数',400);
+    assert(entry.score===null||validTeacherItemScore(entry.score),'请填写有效的非负得分',400);
     edits.set(q.id,entry.score===null?null:Math.round(entry.score*1e6)/1e6);
   }
   const next=structuredClone(submission),round=n=>Math.round(n*1e6)/1e6,old=new Map((previous?.questions||[]).map(q=>[String(q.id),q]));
@@ -37,13 +37,23 @@ export function editOfflineQuestionScores(submission,assignment,body,actor,at){
   });
   const full=sheet.maxPoints,scale=previous?.gradingScaleMaxPoints||assignment.gradingScaleMaxPoints||full;
   const convert=raw=>sheet.scorePolicy==='cap-raw'?Math.min(raw,scale):raw*scale/sheet.rawMaxPoints;
-  const sum=rows=>rows.reduce((n,q)=>n+(Number.isFinite(q.score)?q.score:0),0),complete=questions.every(q=>Number.isFinite(q.score));
-  const adjustment=Number.isFinite(previous?.total)&&!sheet.questionEntryPending?previous.total-convert(sum(previous.questions||[])):Number(previous?.questionTotalAdjustment)||0;
-  // Imported papers may have a deliberately capped raw score or inconsistent legacy item totals.
-  // Apply that original scale to rubric-derived points, while retaining a teacher's extra credit.
-  const itemTotal=convert(sum(questions))+adjustment;
-  const explicitAdjustment=previous?.manualTotal || previous?.total>scale || Number(previous?.questionTotalAdjustment)>0;
-  const total=complete?round(Math.max(0,explicitAdjustment?itemTotal:Math.min(scale,itemTotal))):sheet.questionEntryPending?previous?.total??null:null;
+  // The paper's original conversion applies to ordinary points. Extra credit is
+  // converted in the same units, then added outside any original paper cap.
+  const points=marks=>{
+    let regular=0,extra=0;
+    for(const q of marks){
+      if(!Number.isFinite(q.score))continue;
+      regular+=Math.min(q.score,q.maxPoints);
+      extra+=Math.max(0,q.score-q.maxPoints);
+    }
+    return {regular:convert(regular),extra:sheet.scorePolicy==='cap-raw'?extra:extra*scale/sheet.rawMaxPoints};
+  };
+  const before=points(previous?.questions||[]),after=points(questions);
+  const complete=questions.every(q=>Number.isFinite(q.score));
+  const adjustment=Number.isFinite(previous?.total)&&!sheet.questionEntryPending?previous.total-before.regular-before.extra:Number(previous?.questionTotalAdjustment)||0;
+  const itemTotal=after.regular+adjustment;
+  const explicitAdjustment=previous?.manualTotal || previous?.total-before.extra>scale || Number(previous?.questionTotalAdjustment)>0;
+  const total=complete?round(Math.max(0,(explicitAdjustment?itemTotal:Math.min(scale,itemTotal))+after.extra)):sheet.questionEntryPending?previous?.total??null:null;
   const grade={...(previous||{scoreOnly:true,source:'teacher-question-entry',publishedAt:at}),questions,total,maxPoints:full,...(assignment.maximumEdited?{gradingScaleMaxPoints:scale}:{}),absent:total===null,revision:Number(sheet.revision)+1,updatedAt:at,updatedBy:actor};
   if(sheet.questionEntryPending&&!complete)grade.questionEntryPending=true;else delete grade.questionEntryPending;
   if(!complete&&!sheet.questionEntryPending)grade.questionTotalAdjustment=adjustment;else delete grade.questionTotalAdjustment;
@@ -86,6 +96,6 @@ export function editOfflineQuestionScore(submission, assignment, body, actor, at
   assert((assignment.offline || assignment.format==='score') && !submission.offlineMakeup && submission.status==='published' && previous, '这份记录不支持线下逐题改分', 400);
   assert(Number(body.revision)===Number(previous.revision||1), '成绩已在别处更新，请刷新后再修改', 409);
   assert(previous.questions?.some(q=>String(q.id)===body.questionId),'未找到这道题的成绩',400);
-  assert(typeof body.score==='number'&&Number.isFinite(body.score),'请填写本题满分范围内的分数',400);
+  assert(typeof body.score==='number'&&Number.isFinite(body.score),'请填写有效的非负得分',400);
   return editOfflineQuestionScores(submission,assignment,{revision:body.revision,entries:[{questionId:body.questionId,score:body.score}]},actor,at);
 }
