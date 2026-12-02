@@ -23,6 +23,7 @@ for(const f of ['homework/study-workflow.js','homework/study-workflow.css','home
 for(const f of ['companion.js','companion.css','assets/mike-pixel.png','assets/companion/html2canvas-1.4.1.min.js'])publicAssets.add(f);
 for(let stage=0;stage<5;stage++)publicAssets.add('assets/companion/quest-mike-'+stage+'.webp');
 for(const file of ['homework/subject-catalog.js','homework/subject-definitions.js','homework/workspace-primitives.css'])pages.add(file);
+pages.add('homework/assessment-category.js');
 pages.add('teacher/homeroom-links.html');
 for(const file of ['assets/homeroom/index.html','assets/homeroom/view.js','assets/homeroom/style.css','assets/report-png.js'])publicAssets.add(file);
 pages.add('homework/student-report-link.js');

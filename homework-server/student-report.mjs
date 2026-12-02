@@ -61,7 +61,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
     const chapters=chaptersFor(wanted,history,units,bankById,mistakes,unit);
     return {courses:[{course:wanted,chapters}]};
   }
-  const values = studentPerformance(raw,assignments,mistakes,classes,bank,+at);
+  const values = studentPerformance(raw,assignments,mistakes,classes,bank,+at,submissions);
   const classScope = scope ? [selectedClass] : memberClasses;
   const historicalClasses = classes.filter(c => permitted.some(a=>shares(a.recipient?.classIds,c.id)) ||
     raw.some(s=>shares(s.classIds,c.id)));

@@ -1,3 +1,4 @@
+import {weightDetails} from './assessment-category.js';
 import {splitChoiceCorrection} from './choice-correction.js';
 import {subjectInfo} from './subject-catalog.js';
 import {courseLabel} from './course-scope.js';
@@ -48,10 +49,10 @@ export function performanceMarkup(value,h,link,{teacher=false,reportBars=false}=
         ${colors.map((color,i)=>`<span style="--band:${color};--fill:${index?Math.max(0,Math.min(100,(index.value-i*20)*5)):0}%"></span>`).join('')}
         ${index?`<i style="--position:${index.value}%"></i>`:''}
       </div>
-      <p>${index?value.next!==null?`距第 ${index.level+1} 档 ${value.next} 分`:'已达第 5 档':`已出分 ${value.works} 份 · 需至少 2 份且合计满分 10 分`}</p>
+      <p>${index?value.next!==null?`距第 ${index.level+1} 档 ${value.next} 分`:'已达第 5 档':`本期暂无可计入的已出分成绩`}</p>
       ${advice?`<p class="evidence-next"><strong>${advice}</strong>${teacher?'':`<button type="button" class="text-button" data-performance-advice="${value.course}">生成练习建议</button>`}</p><p data-advice-output role="status"></p>`:''}
       ${teacher?'<small class="evidence-scope">本教师可见作业 · 全时段</small>':''}
-      <details><summary>查看计算依据</summary><p>独立首答 ${value.first??'待积累'} · 订正后迁移 ${value.transfer??'待积累'}<br>通过订正 ${corrections.done} / ${corrections.total} 道</p></details>
+      <details><summary>查看计算依据</summary>${weightDetails(value)}<p>独立首答 ${value.first??'待积累'} · 订正后迁移 ${value.transfer??'待积累'}<br>通过订正 ${corrections.done} / ${corrections.total} 道</p></details>
     </div><div class="evidence-skill"><h2>${reportBars?'技能依据':'技能分布'}</h2><div class="evidence-skill-body" ${reportBars?'style="display:block"':''}>${reportBars?'':skillRadarSvg(axes,!teacher)}<div>
       ${axes.map((item,i)=>`<details data-skill="${i+1}" ${item.skill===value.focus&&item.references.length?'data-priority':''}><summary><span>${i+1}. ${skills[i]?.name||''} <small>${skills[i]?.english||''}</small></span><b>${item.band===null?'待积累':`第 ${item.band} 档`}</b></summary>
         <p>${item.count} 道独立题${item.comprehensiveAssessments?' · 综合测验覆盖 '+item.comprehensiveAssessments+' 次':''}${item.value!==null?` · 得分率 ${item.value}%`:''}</p>

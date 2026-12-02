@@ -1,3 +1,4 @@
+import {categoryField} from '../homework/assessment-category.js';
 import {scoreModeField} from '../homework/assignment-navigation.js';
 import {showGuide} from './work-guide.js';
 import {paperCheckButton} from '../homework/paper-check.js';
@@ -378,7 +379,7 @@ function openBankPublish({items=[...bankState.selected.values()],title='',keepCa
  dlg.innerHTML=`<form class="tw-dialog-form"><h2>题库组卷</h2><p class="tw-note">已选 ${items.length} 道题</p>
  ${gradingFields(items,h)}<label class="tw-field"><span>作业名称</span><input name="title" required maxlength="120" value="${h(title||(items.length>1?'题库组卷 · '+new Date().toISOString().slice(0,10):'题库练习'))}"></label>
  ${audiencePicker(classes,{},h)}
- ${scoreModeField()}
+ ${categoryField()}${scoreModeField()}
  <label class="tw-field"><span>截止时间（可选）</span><input name="dueAt" type="datetime-local"></label>
  <label class="tw-check"><input type="checkbox" name="allowLate" checked><span>允许补交</span></label><p class="tw-form-error" role="alert"></p>
  <div class="tw-dialog-actions"><button type="button" class="tw-button" data-bank-cancel>取消</button><button type="submit" name="draft" class="tw-button">保存草稿</button><button class="tw-button tw-primary" type="submit">发布作业</button></div></form>`;
@@ -391,7 +392,7 @@ function openBankPublish({items=[...bankState.selected.values()],title='',keepCa
   if(!draft&&(!audience.classIds.length||Object.values(audience.individualRecipients).some(ids=>!ids.length))){err.textContent='请选择班级或学生';return;}
   const buttons=[...f.querySelectorAll('button[type=submit]')];buttons.forEach(b=>b.disabled=true);
   try{
-   const {assignment}=await hw('library/publish',{method:'POST',body:{clientId,draft,...audience,scoreMode:f.elements.scoreMode.value,maxPointsByQuestion:readGradingPoints(f),title:f.elements.title.value.trim(),dueAt:f.elements.dueAt.value?new Date(f.elements.dueAt.value).toISOString():null,allowLate:f.elements.allowLate.checked,questionIds:items.map(q=>q.id)}});
+   const {assignment}=await hw('library/publish',{method:'POST',body:{clientId,draft,...audience,assessmentCategory:f.elements.assessmentCategory.value,scoreMode:f.elements.scoreMode.value,maxPointsByQuestion:readGradingPoints(f),title:f.elements.title.value.trim(),dueAt:f.elements.dueAt.value?new Date(f.elements.dueAt.value).toISOString():null,allowLate:f.elements.allowLate.checked,questionIds:items.map(q=>q.id)}});
    dlg.close();if(!keepCart){bankState.selected.clear();undoSelection=null;try{localStorage.removeItem(draftKey(bankOwner));}catch{}}
    toast(draft?'草稿已保存':'作业已发布');
    location.hash=draft?'work/edit/'+assignment.id:'work/assignments';

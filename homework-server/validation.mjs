@@ -1,3 +1,4 @@
+import {isAssessmentCategory} from '../homework/assessment-category.js';
 export class HttpError extends Error {
   constructor(status, message) {
     super(message);
@@ -128,4 +129,10 @@ export function automaticGrade(input, questions){
     if(!valid){row.needsReview=true;row.score=null;}
   }
   return {...checked,total:checked.questions.some(q=>q.score===null)?null:checked.questions.reduce((n,q)=>n+q.score,0),needsReview:checked.questions.some(q=>q.needsReview)};
+}
+
+export function readAssessmentCategory(input){
+  if(input==null||input==='')return null;
+  assert(isAssessmentCategory(input),'作业类别无效');
+  return input;
 }

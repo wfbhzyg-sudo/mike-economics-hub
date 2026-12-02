@@ -1,3 +1,4 @@
+import {categoryOf} from '../homework/assessment-category.js';
 import {classKey} from '../homework/course-scope.js';
 import {scoreBand} from '../homework/score-bands.js';
 import {unitCourse} from '../homework/subject-catalog.js';
@@ -9,8 +10,7 @@ const valid=(v,max)=>Number.isFinite(v)&&Number.isFinite(max)&&max>0&&v>=0&&v<=m
 const order=(a,b)=>a.localeCompare(b,'en',{numeric:true});
 
 export function isReportExam(a){
-  return a.assessmentMode==='exam'||['exam','progress','progress-check','quiz','test'].includes(a.libraryCollection)||
-    /exam|quiz|test|progress[\s-]*check|小测|月考|期[中末]|考试|测验/i.test([a.assessmentType,a.offlineType].filter(Boolean).join(' '));
+  return categoryOf(a).id!=='homework';
 }
 
 export function chaptersFor(course,cells,units,bank,mistakes,unitFilter=''){

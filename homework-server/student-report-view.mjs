@@ -1,3 +1,4 @@
+import {weightDetails} from '../homework/assessment-category.js';
 import {subjectInfo} from '../homework/subject-catalog.js';
 import {publicOpening,recordOpening} from './student-report-opening.mjs';
 import {readFile} from 'node:fs/promises';
@@ -28,6 +29,7 @@ function summary(c){
     <span class="stat">当前均分 <strong class="average">${rate(c.average)}</strong></span>
     <span class="stat" title="${html(note)}">订正提升 <strong>${signed(lift)}</strong> 个百分点</span>
     <span class="stat">已出分 <strong>${c.graded}</strong> 份</span></header>
+    ${c.evidence?.breakdown?'<details class="evidence-note"><summary>课堂表现计算依据'+(index?' · '+index.value+'%':'')+'</summary>'+weightDetails(c.evidence)+'</details>':''}
     ${Number.isFinite(c.trend)?'<details class="evidence-note online-only"><summary>成绩依据</summary>近期变化¹ '+signed(c.trend)+' 个百分点 · '+html(note)+'。最近三份已出分作业与此前三份比较。</details>':''}`;
 
 }

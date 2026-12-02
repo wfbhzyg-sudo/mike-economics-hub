@@ -1,4 +1,5 @@
-import {countsForAverage} from '../homework/learning-model.js';
+import {assessmentCategories,categoryOf} from '../homework/assessment-category.js';
+import {assignmentRecords,countsForAverage} from '../homework/learning-model.js';
 import {questionLessonReference} from './lesson-reference.mjs';
 import {subjectIds,subjectInfo} from '../homework/subject-catalog.js';
 import {assignmentCourse} from '../homework/course-scope.js';
@@ -22,12 +23,29 @@ function independentGrade(s){
 }
 
 export function testsAllSkills(a){
-  if(a.assessmentMode==='exam' || ['progress','progress-check','exam'].includes(a.libraryCollection))return true;
-  const label=[a.offlineType,a.assessmentType,a.title].filter(Boolean).join(' ');
-  return /\b(?:quizzes|quiz|tests?|exams?|examinations?|progress[\s:-]*check)\b|小测|测验|单元测|随堂测|月考|期中|期末|考试/i.test(label);
+  return categoryOf(a).id!=='homework';
 }
 
-export function studentPerformance(submissions,assignments,mistakes,classes=[],library=[],at=Date.now()){
+function weightedPerformance(assignments,grades){
+  const buckets=new Map(assessmentCategories.map(category=>[category.id,{...category,count:0,sum:0}]));
+  for(const assignment of assignments){
+    const grade=grades.get(assignment.id);
+    if(!grade||grade.absent||!Number.isFinite(grade.total)||grade.total<0||!Number.isFinite(grade.maxPoints)||grade.maxPoints<=0)continue;
+    const bucket=buckets.get(categoryOf(assignment).id);
+    bucket.count++;
+    bucket.sum+=Math.min(100,100*grade.total/grade.maxPoints);
+  }
+  let weighted=0,weight=0;
+  const breakdown=[];
+  for(const {id,label,count,sum,weight:share} of buckets.values()){
+    if(count){weighted+=sum/count*share;weight+=share;}
+    breakdown.push({id,label,weight:share,count,average:count?round(sum/count):null});
+  }
+  return {index:weight?scoreBand(weighted/weight):null,weight,breakdown};
+}
+
+export function studentPerformance(submissions,assignments,mistakes,classes=[],library=[],at=Date.now(),gradedSubmissions=submissions){
+  const grades=new Map(assignmentRecords(gradedSubmissions.filter(s=>s.status!=='returned')).map(r=>[r.assignmentId,r.grade]));
   const bank=new Map(library.map(q=>[q.id,q]));
   // For a zero-score redo, the newly graded attempt replaces the earlier evidence.
   const retried=new Set(submissions.filter(s=>s.retryOf && s.status!=='returned' && Number.isFinite(s.publishedGrade?.total)).map(s=>s.assignmentId));
@@ -117,13 +135,13 @@ export function studentPerformance(submissions,assignments,mistakes,classes=[],l
     }
     const a=first.count>=2&&first.raw>=10?rate(first):null;
     const r=transfer.count>=3?rate(transfer):null;
-    const index=a===null?null:scoreBand(r===null?a:.8*a+.2*r);
+    const {index,weight,breakdown}=weightedPerformance(available,grades);
     const axes=skills.map((axis,i)=>{
       const value=axis.raw>=4&&axis.questions.size>=2?scoreBand(rate(axis)):null;
       return {skill:i+1,comprehensiveAssessments,band:value?.level??null,value:value?.value??null,count:axis.questions.size,references:axis.references};
     });
     const focus=axes.filter(axis=>axis.band!==null).sort((a,b)=>a.value-b.value||b.count-a.count||a.skill-b.skill)[0]?.skill||null;
-    return {course,index,next:index&&index.level<5?round(index.level*20-index.value):null,first:a===null?null:round(a),
+    return {course,index,weight,breakdown,next:index&&index.level<5?round(index.level*20-index.value):null,first:a===null?null:round(a),
       transfer:r===null?null:round(r),transferCount:transfer.count,works:first.count,points:first.raw,axes,focus,
       corrections:{done:mistakes.filter(m=>aIds.has(m.assignmentId)&&m.verification?.status==='passed').length,total:mistakes.filter(m=>aIds.has(m.assignmentId)).length}};
   });
