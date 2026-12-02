@@ -1,6 +1,7 @@
 import sharp from 'sharp';
 import {deepseek} from './ai.mjs';
 import {correctionFeedback} from './correction-feedback.mjs';
+import {returnReasons} from '../homework/correction-return.js';
 import {splitChoiceCorrection} from '../homework/choice-correction.js';
 import {publicOptionText} from './self-practice-model.mjs';
 import {assignmentRecords} from '../homework/learning-model.js';
@@ -258,9 +259,13 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
       assert((!entryId||entryId===prior.correctionId)&&prior.revision===body.revision,'验收已更新，请刷新后重试',409);
       assert(['passed','revise'].includes(body.status)&&['passed','manual','revise'].includes(prior.status),'非法验收操作',409);
       const reason=boundedText(body.reason,300,'处理理由');
-      if(body.status==='revise')assert(reason,'请填写退回理由');
+      const preset=returnReasons.find(item=>item.code===body.returnCode);
+      if(body.returnCode!=null)assert(body.status==='revise'&&preset,'未知的订正退回类别');
+      const feedback=preset
+        ? preset.label+'。'+preset.prompt+(reason?' 老师备注：'+reason:'')
+        : reason||(body.status==='passed'?'老师已通过订正。':'老师已退回本次订正，请核对后重新提交。');
       if(body.status==='passed')assert(await evidence(prior,c),'作答版本已更新，请重新提交订正',409);
-      return reviewView(await finish(prior,{status:body.status,feedback:reason||'老师已通过订正。',checks:[]},c,teacherId,reason));
+      return reviewView(await finish(prior,{status:body.status,feedback,checks:[]},c,teacherId,reason));
     });
   }
 

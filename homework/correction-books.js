@@ -43,7 +43,7 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh}){
  async function receipts(){
  const current=book.id,r=await api('correction-books/'+current+'/receipts');
  if(!fresh()||step!=='book'||book.id!==current)return;
- $('[data-receipts]').innerHTML=r.receipts.map((v,i)=>'<div class="cb-line"><b>'+h(v.tag)+'</b><span>'+h(book.items[i].title)+' · 原题 '+h(book.items[i].number)+(book.items[i].source==='mock'?' · 模考练习':book.items[i].credit?' · 可补分':' · 仅验收')+'</span><small title="'+h(v.feedback)+'">'+h(names[v.status]||v.status)+'</small></div>').join('');
+ $('[data-receipts]').innerHTML=r.receipts.map((v,i)=>'<div class="cb-line"><b>'+h(v.tag)+'</b><span>'+h(book.items[i].title)+' · 原题 '+h(book.items[i].number)+(book.items[i].source==='mock'?' · 模考练习':book.items[i].credit?' · 可补分':' · 仅验收')+'</span><small title="'+h(v.feedback)+'">'+h(names[v.status]||v.status)+'</small></div>'+(v.status==='revise'&&v.feedback?'<p class="instructions">'+h(v.feedback)+'</p>':'')).join('');
  clearTimeout(timer);if(r.receipts.some(v=>['queued','running'].includes(v.status)))timer=setTimeout(()=>receipts().catch(e=>message(e.message)),5000);
  const latest=r.receipts.map(v=>v.status).join(',');
  if(observed.has(current)&&observed.get(current)!==latest)onRefresh?.();
