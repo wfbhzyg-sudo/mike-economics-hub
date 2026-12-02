@@ -1,8 +1,31 @@
+import {bindDisclosureMenus,mobileToolsIcon} from './disclosure-menu.js';
 import {mistakeTopic,topicWorkCounts} from './mistake-navigation.js';
 import {openBooks} from './correction-books.js';
 const key=m=>m.libraryQuestionId||JSON.stringify([m.assignmentId,m.questionId]);
+
+function mountMobileDeskTools(shell){
+ const media=matchMedia('(max-width:700px)');
+ const details=document.createElement('details');details.className='mobile-desk-menu';
+ details.innerHTML='<summary class="mobile-tool-toggle" aria-label="错题集工具">'+mobileToolsIcon+'</summary><div class="mobile-tool-list"></div>';
+ shell.append(details);
+ const panel=details.lastElementChild;
+ const controls=[...shell.querySelectorAll('.md-metric,[data-books],[data-make-book]')].map(control=>{
+   const place=document.createComment('desk tool');control.before(place);return {control,place};
+ });
+ function placeTools(){
+   details.open=false;details.hidden=!media.matches;
+   for(const {control,place} of controls){if(media.matches)panel.append(control);else place.after(control);}
+ }
+ placeTools();media.addEventListener('change',placeTools);
+ const unbind=bindDisclosureMenus(shell,'.mobile-desk-menu');
+ panel.addEventListener('click',e=>{if(e.target.closest('button'))details.open=false;});
+ panel.addEventListener('change',()=>{details.open=false;details.firstElementChild.focus();});
+ return ()=>{media.removeEventListener('change',placeTools);unbind();for(const {control,place} of controls)place.replaceWith(control);details.remove();};
+}
+
 export function mountMistakeDesk(ctx,{onRefresh}){
  const {main,h,toast,state}=ctx,$=s=>main.querySelector(s),shell=$('.mistake-desk'),select=$('#mistake-topic'),list=$('#mistakes-list'),rail=$('.md-topics');
+ const releaseTools=mountMobileDeskTools(shell);
  let outline={};
  ctx.api('correction-books/topics').then(r=>{outline=r.topics;if(shell.isConnected)heat();}).catch(()=>{});
  const basket=new Map();let visible=[],scoped=[],course,metric='pending',preview,delay,closeBook,saved;
@@ -67,5 +90,5 @@ export function mountMistakeDesk(ctx,{onRefresh}){
  visible=rows;scoped=all;course=subject;closePreview();if(repaint)heat();
  for(const row of list.querySelectorAll('[data-inline-assignment]')){const m=find(row),box=document.createElement('input');box.type='checkbox';box.dataset.pick='';box.checked=basket.has(key(m));box.setAttribute('aria-label','选择 '+m.assignmentTitle+' 原题 '+m.questionNumber);row.prepend(box);
  const peekBtn=document.createElement('button');peekBtn.type='button';peekBtn.dataset.peek='';peekBtn.setAttribute('aria-label','预览原题');peekBtn.title='预览原题';peekBtn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';row.querySelector('.actions')?.append(peekBtn);}
- picked();},destroy(){closePreview();closeBook?.();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',outside);}};
+ picked();},destroy(){releaseTools();closePreview();closeBook?.();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',outside);}};
 }

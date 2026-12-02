@@ -139,11 +139,13 @@ const deskHome=originPage===null?null:onDeskPage('/',originPage);
 const deskReturnLink=deskHome?`<a class="secondary" href="${deskHome}">返回书桌</a>`:'';
 if(deskHome)document.querySelectorAll('.back[href="/"]').forEach(a=>a.href=deskHome);
 function toast(message) {
-  $("#notice").textContent = message;
-  $("#notice").classList.add("visible");
+  const globalNotice=$("#notice"),notice=main.querySelector(".mobile-correction-frame[open] .mobile-correction-notice")||globalNotice;
+  globalNotice.classList.remove("visible");
+  notice.textContent = message;
+  notice.classList.add("visible");
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(
-    () => $("#notice").classList.remove("visible"),
+    () => notice.classList.remove("visible"),
     4500,
   );
 }
