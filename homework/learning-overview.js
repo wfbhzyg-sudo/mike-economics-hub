@@ -1255,7 +1255,7 @@ function renderDetail() {
         const grade=cell.record?.grade, max=grade?.maxPoints || fallback;
         return `<div class="lo-entry-row"><label for="lo-score-${i}">${h(cell.student.name)}</label>
           <input id="lo-score-${i}" type="number" data-index="${i}" min="0" ${max?'max="'+Number(max)+'"':''} step="0.1" inputmode="decimal" value="${h(grade?.total ?? '')}" placeholder="留空">
-          <label>／ <input aria-label="${h(cell.student.name)}的满分" type="number" data-max="${i}" min="0.1" max="1000000" step="0.1" inputmode="decimal" value="${h(max ?? '')}" placeholder="满分"></label></div>`;
+          <label>／ <input aria-label="${h(cell.student.name)}的满分" type="number" data-max="${i}" ${assignment.maximumEdited?'readonly':''} min="0.1" max="1000000" step="0.1" inputmode="decimal" value="${h(max ?? '')}" placeholder="满分"></label></div>`;
       }).join('');
       info.textContent = !assignment ? '这个班还没有已布置的线下作业。' : cells.length ? `共 ${cells.length} 位学生` : '没有可录入的学生。';
       save.disabled=true;
@@ -1308,7 +1308,7 @@ function renderDetail() {
     const dialog = document.createElement('dialog');
     dialog.className = 'lo-offline-dialog';
     dialog.setAttribute('aria-label','修改成绩');
-    dialog.innerHTML = `<form method="dialog"><h2>${h(cell.student.name)} · ${h(cell.assignment.title)}</h2><p class="lo-offline-meta">留空不计均分，0 分计入均分</p><label class="lo-offline-field"><span>分数</span><input name="score" type="number" min="0" step="0.1" value="${blank ? '' : grade.total}" inputmode="decimal"></label><label class="lo-offline-field"><span>满分</span><input name="maxPoints" type="number" min="0.1" max="1000000" step="0.1" required value="${max??''}" inputmode="decimal" placeholder="请填写本次满分"></label><label class="lo-offline-check"><input type="checkbox" name="absent"><span>留空（请假等，不计入均分）</span></label><p class="lo-offline-error" role="alert"></p><div class="lo-offline-actions"><button type="button" class="lo-btn" data-offline-cancel>取消</button><button type="submit" class="lo-btn lo-primary" data-offline-save>保存并更新统计</button></div><p class="lo-offline-note">保留原作答、逐题评分与改分历史；这里修改该学生的总分和满分。保存即公布；留空不会恢复旧分数。</p></form>`;
+    dialog.innerHTML = `<form method="dialog"><h2>${h(cell.student.name)} · ${h(cell.assignment.title)}</h2><p class="lo-offline-meta">留空不计均分，0 分计入均分</p><label class="lo-offline-field"><span>分数</span><input name="score" type="number" min="0" step="0.1" value="${blank ? '' : grade.total}" inputmode="decimal"></label><label class="lo-offline-field"><span>满分</span><input name="maxPoints" type="number" ${cell.assignment.maximumEdited?'readonly':''} min="0.1" max="1000000" step="0.1" required value="${max??''}" inputmode="decimal" placeholder="请填写本次满分"></label><label class="lo-offline-check"><input type="checkbox" name="absent"><span>留空（请假等，不计入均分）</span></label><p class="lo-offline-error" role="alert"></p><div class="lo-offline-actions"><button type="button" class="lo-btn" data-offline-cancel>取消</button><button type="submit" class="lo-btn lo-primary" data-offline-save>保存并更新统计</button></div><p class="lo-offline-note">保留原作答、逐题评分与改分历史；这里修改该学生的${cell.assignment.maximumEdited?'总分':'总分和满分'}。保存即公布；留空不会恢复旧分数。</p></form>`;
     document.body.append(dialog);
     const form = dialog.querySelector('form'), input = form.elements.score, maximum=form.elements.maxPoints, absent = form.elements.absent, error = form.querySelector('.lo-offline-error');
     absent.onchange = () => { input.disabled = absent.checked; if (!absent.checked) input.focus(); };

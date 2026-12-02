@@ -64,7 +64,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
     const submission=row.submissionId?(await api('submissions/'+encodeURIComponent(row.submissionId))).submission:null;
     if(version!==state.routeVersion)return;
     const grade=submission?.publishedGrade;
-    scoreDialog=openScoreEntry(main,{title:row.name+' · 录分',score:grade?.total,maxPoints:grade?.maxPoints||scoreMaximum(a,data.rows.map(r=>r.grade)),editMax:true,allowBlank:true,trigger:button,
+    scoreDialog=openScoreEntry(main,{title:row.name+' · 录分',score:grade?.total,maxPoints:grade?.maxPoints||scoreMaximum(a,data.rows.map(r=>r.grade)),editMax:!a.maximumEdited,allowBlank:true,trigger:button,
       onSave:values=>api('assignments/'+encodeURIComponent(id)+'/students/'+encodeURIComponent(row.id)+'/score',{method:'PATCH',body:{...values,submissionId:submission?.id||null,revision:grade?grade.revision||1:0}}),
       onSaved:async()=>{toast('成绩已保存');const fresh=await api('assignments/'+encodeURIComponent(id)+'/roster?questionScores=1');if(version!==state.routeVersion)return;data=fresh;draw();},onError:e=>toast(e.message)});
    }catch(error){toast(error.message);}finally{button.disabled=false;}
