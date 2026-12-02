@@ -61,6 +61,15 @@ export async function renderStudentReport(report,facts=buildReportAnalysis(repor
   const reportTitle=courses.every(c=>!subjectInfo(c.course)||subjectInfo(c.course).family==='economics')?'经济学学习报告':'学习报告';
   const scope=[report.period,report.unit,report.assignmentTitle].filter(Boolean).join(' · ');
   const panels=reportPanels(report,facts,state,readOnly);
+  const missing=[];
+  const sections=courses.map(c=>{
+    const hasRecords=c.cells.length||c.mockHistory?.length||c.exams?.length||c.averages?.length||c.latestExam;
+    if(!hasRecords)missing.push({label:c.label,notes:['本期尚无作业或模考记录']});
+    if(!hasRecords&&!Number.isFinite(c.average)&&!c.evidence?.index)return '';
+    const charts=hasRecords?courseCharts(c,{includeMock:report.includeMock!==false,missing}):'';
+    return '<section class="report-course" data-course="'+html(c.course)+'">'+summary(c)+charts+'</section>';
+  }).join('');
+  const unavailable=missing.length?'<details class="evidence-note report-unavailable"><summary>本期暂无可展示数据</summary>'+missing.map(({label,notes})=>'<strong>'+html(label)+'</strong><ul>'+notes.map(n=>'<li>'+html(n)+'</li>').join('')+'</ul>').join('')+'</details>':'';
   const reportDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date(report.at));
   const filename=[report.name,report.classNames.join('＋')||'历史班级',reportDate].join('-').replace(/[\x00-\x1f\/\\:*?"<>|]/g,'-')+'.png';
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${html(report.name)} · ${reportTitle} · ${date(report.at)}</title><style>${charts}</style><style>${layout}</style>${readOnly?'<style>.online-only,.actions{display:none!important}.sw details,.task details{width:100%}.sw summary,.task summary{cursor:pointer}.sw details p,.task details p{font-size:.85em}main{margin-block:0;box-shadow:none}</style>':'<script defer src="/teacher/student-report-actions.js?v=folio3"></script>'}</head><body><nav class="controls actions"><button type="button" id="save">保存长图</button></nav><main data-filename="${html(filename)}" data-version="${facts.version}" data-revision="${panels.revision}" data-analysis="${panels.hasAI?'ready':((!facts.examOpening&&facts.opening.length)||Object.values(facts.candidates).some(a=>a.length))?'available':'empty'}">
@@ -68,11 +77,11 @@ export async function renderStudentReport(report,facts=buildReportAnalysis(repor
     <header class="opening"><div class="identity"><h1>${reportTitle}</h1><div><strong>${html(report.name)}</strong>　<span class="classes">${report.homeroom?'<i>行政班 '+html(report.homeroom)+'</i>　':''}${report.classNames.map(n=>'<i>'+html(n)+'</i>').join(' · ')||'班级待确认'}</span><br>${html(scope)}</div></div>
     <section class="comment" aria-labelledby="opening-title"><b id="opening-title">阶段评语</b><small id="opening-source" hidden>${panels.openingSource}</small><p id="opening-text">${html(panels.opening)}</p>
       <div class="actions comment-status" role="status"><span id="status"></span><button id="retry" hidden>重新整理分析</button></div></section></header>
-    ${courses.map(c=>'<section class="report-course" data-course="'+html(c.course)+'">'+summary(c)+(c.cells.length||c.mockHistory?.length||c.exams?.length||c.averages?.length?courseCharts(c,{includeMock:report.includeMock!==false}):'<p class="rr-empty">本期尚无作业或模考记录。</p>')+'</section>').join('')||'<p>当前范围暂无学习记录。</p>'}
+    ${sections||'<p>当前范围暂无学习记录。</p>'}
     <div class="next"><section class="tasksection"><div class="secthead"><h2>下一步怎么做</h2><i></i><button type="button" id="add-task" class="online-only" ${courses.length?'':'hidden'}>补充任务</button><small class="paper-label">任务优先级</small></div><div class="tasks" id="tasks">${panels.tasks}</div></section>
     <section class="swsection"><div class="secthead"><h2>学习诊断 · SWOT</h2></div><div class="swot" id="swot">${panels.swot}</div></section></div>
     ${note?'<aside class="card notes teacher-note"><h3>老师的话</h3><p>'+html(publicOpening(note.headline))+'</p>'+(note.nextSteps||[]).map(s=>'<p>'+html(publicOpening(s.text))+'</p>').join('')+'</aside>':''}
-    <footer class="foot"><span>${html(report.name)} · 学习报告</span><time>${html(reportDate.replaceAll('-','.'))}</time></footer></div>
+    ${unavailable}<footer class="foot"><span>${html(report.name)} · 学习报告</span><time>${html(reportDate.replaceAll('-','.'))}</time></footer></div>
     </main>${readOnly?'':`<dialog id="proof-dialog" aria-labelledby="proof-title"><header><h2 id="proof-title"></h2><button id="close">关闭</button></header><p id="reading"></p><h3>学习依据</h3><div id="basis"></div><div class="online-only"><button id="edit">修改措辞</button><form id="edit-form" hidden><label>教师评语<textarea maxlength="160" rows="3" id="comment"></textarea></label><button type="submit">保存评语</button><span role="status" id="edit-status"></span></form><button id="remove-task" hidden>移除这项提醒</button></div></dialog>
     <dialog id="task-dialog" class="online-only" aria-labelledby="task-title"><header><h2 id="task-title">补充学习任务</h2><button id="close-task">关闭</button></header><form id="task-form"><label>学科<select name="course">${courses.map(c=>'<option value="'+html(c.course)+'">'+html(c.label)+'</option>').join('')}</select></label><label>任务<input name="title" maxlength="40" required></label><label>说明<textarea name="text" maxlength="160" rows="2"></textarea></label><label>重要程度<select name="priority"><option value="important">重要</option><option value="normal">非重要</option></select></label><label>办理时间（上海，可留空）<input type="datetime-local" name="due"></label><p>48 小时内的任务将列为紧急。同一象限显示一项教师任务。</p><button type="submit">保存任务</button><small role="status"></small></form></dialog>`}</body></html>`;
 }

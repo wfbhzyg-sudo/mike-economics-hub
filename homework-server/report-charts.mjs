@@ -89,7 +89,7 @@ export function latestExamStat(exam){
     (exam?'<small title="'+html(exam.title)+'">'+html(exam.title)+'</small>':'')+'</span>';
 }
 
-export function courseCharts(c,{student=false,includeMock=true}={}){
+export function courseCharts(c,{student=false,includeMock=true,missing}={}){
   const {cells,weakRow,info}=chapters(c,student);
   const trend='<section class="rr-card"><header><h3>作业与考试得分率</h3><small>○ 首次　■ 当前</small></header>'+trendFigure(c,true,!student)+'</section>';
   const skills='<section class="rr-card"><header><h3>'+(student?'技能分布':'技能分档')+'</h3>'+(student?'':'<small>课堂表现 · 五档</small>')+'</header>'+skillBars(c,!student)+'</section>';
@@ -97,6 +97,23 @@ export function courseCharts(c,{student=false,includeMock=true}={}){
   const bench='<h3>班级历次考试</h3><small>整班首次成绩 · 匿名人数分布</small>';
   const classPanel=student?'<details class="rr-card"><summary>本班历次考试</summary>'+exams(c)+'</details>':'<section class="rr-card exam-panel"><header>'+bench+'</header>'+exams(c)+'</section>';
   const averagePanel=student?'<details class="rr-card"><summary>本期班级均分分布</summary>'+averages(c)+'</details>':'<section class="rr-card rr-period-panel"><header><h3>本期班级均分分布</h3><small>已出分作业与考试 · 每人计一次</small></header>'+averages(c)+'</section>';
+  if(missing){
+    const notes=[],panels=[];
+    const topics=c.chapters?.topics||[],coverage=c.chapters?.coverage||{};
+    if(topics.some(t=>t.count>0))panels.push(cells);
+    else notes.push('章节表现 · '+(coverage.unmapped?'有 '+coverage.unmapped+' 道题尚未标注章节':coverage.totalOnly?'有 '+coverage.totalOnly+' 份作业仅录入总分':'当前范围暂无已评分的章节记录'));
+    const pair=[];
+    if(c.cells.some(cell=>cell.status==='graded'))pair.push(trend);else notes.push('成绩走势 · 尚无已出分作业');
+    if(c.evidence?.axes?.some(a=>a.band))pair.push(skills);else notes.push('技能分档 · 尚未积累足够的技能记录');
+    if(pair.length)panels.push(pair.length===2?'<div class="rr-pair">'+pair.join('')+'</div>':pair[0]);
+    if(c.chapters?.weak?.length||c.verified||c.waiting||topics.some(t=>t.count>=5))panels.push(weakRow);
+    else notes.push('优先巩固 · 章节累计至少五道已评分题后展示');
+    if(includeMock){if(c.mockHistory?.length)panels.push(mockPanel);else notes.push('自主模考 · 本期尚无交卷记录');}
+    if(c.exams?.length)panels.push(classPanel);else notes.push('班级历次考试 · 本期暂无达到匿名展示人数的班级考试');
+    if(c.averages?.length)panels.push(averagePanel);else notes.push('班级均分分布 · 本期暂无达到匿名展示人数的班级均分记录');
+    if(notes.length)missing.push({label:c.label,notes});
+    return '<div class="rr-charts">'+panels.join('')+info+'</div>';
+  }
   return '<div class="rr-charts">'+(student?latestExamStat(c.latestExam)+weakRow+cells:cells)+'<div class="rr-pair">'+trend+skills+'</div>'+(student?'':weakRow)+mockPanel+classPanel+averagePanel+info+'</div>';
 }
 export function recoveryLift(c){

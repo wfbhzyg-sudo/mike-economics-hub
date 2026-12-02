@@ -26,7 +26,13 @@ export function mountReviewGallery(root,{files=[],text='',storageKey='',initialF
     const disabled=!asset||!!asset.text;for(const action of ['minus','plus','fit','width','page','rotate'])$(`[data-gallery=${action}]`).disabled=disabled;
     $('[data-gallery=minus]').disabled=disabled||zoom<=.5;$('[data-gallery=plus]').disabled=disabled||zoom>=4;
     $('.rv-zoom').textContent=disabled?'—':Math.round(zoom*100)+'%';$('.rv-fit').textContent=mode==='page'?'宽度':'整页';
-    const p=pages[current];$('.rv-download').hidden=!p?.file;if(p?.file)$('.rv-download').href=sourceUrl(p)+'?download=1';
+    const p=pages[current];
+    if(root.closest('.review-studio')){
+      root.toggleAttribute('data-single-page',pages.length<=1);
+      root.toggleAttribute('data-text-only',!p?.file);
+      $('.rv-gallery-bar').hidden=pages.length<=1&&!p?.file;
+    }
+    $('.rv-download').hidden=!p?.file;if(p?.file)$('.rv-download').href=sourceUrl(p)+'?download=1';
     const selected=$('.rv-page-strip [aria-current=page]'),strip=$('.rv-page-strip');if(selected){if(selected.offsetLeft<strip.scrollLeft)strip.scrollLeft=selected.offsetLeft;else if(selected.offsetLeft+selected.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=selected.offsetLeft+selected.offsetWidth-strip.clientWidth;}
     viewport.setAttribute('aria-label',p?.text?label+'文字':`${label}第 ${current+1} 页，共 ${pages.length} 页，可滚动和缩放`);
   }

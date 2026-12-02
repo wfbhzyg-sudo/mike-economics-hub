@@ -38,7 +38,7 @@ test('report markers compare first exam results and period-scoped current averag
       assert.equal(report.homeroom,'G10C2');assert.equal(c.average,own);assert.equal(c.averages.length,1);assert.equal(group.n,count);assert.equal(group.meanRate,mean);
       assert.equal(exam.student.score,0);assert.equal(exam.n,11);assert.equal(exam.meanRate,90.9);
       assert(!c.cells.some(cell=>cell.assignment.id==='targeted'));
-      const html=courseCharts(c);assert.match(html,new RegExp('学生均分 '+own+'%'));assert.match(html,/学生 0 \/ 10/);
+      const missing=[];const html=courseCharts(c,{missing});assert.match(html,new RegExp('学生均分 '+own+'%'));assert.match(html,/学生 0 \/ 10/);
       assert.doesNotMatch(html,/student-1|targeted/);
     }
     const query=new URLSearchParams({student:'student-0',class:'C',period:'all'});

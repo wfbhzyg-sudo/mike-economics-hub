@@ -177,7 +177,7 @@ export function mountLearningOverview(ctx, initialData) {
       <div class="lo-empty" id="lo-empty" hidden></div>
     </div>
     <div class="lo-panel" id="lo-panel-diagnosis" role="tabpanel" aria-labelledby="lo-tab-diagnosis" ${tab === 'diagnosis' ? '' : 'hidden'}>
-      <header class="lo-panel-bar"><strong>题目诊断</strong><button type="button" class="lo-btn" data-full-report>查看班级学习报告</button></header><div class="lo-diag-layout" id="lo-diag-layout">
+      <div class="lo-diag-layout" id="lo-diag-layout">
         <div class="lo-diag-list" id="lo-diag-list" aria-label="作业列表"></div>
         <div class="lo-diag" id="lo-diag" tabindex="-1"></div>
       </div>
@@ -705,23 +705,18 @@ export function mountLearningOverview(ctx, initialData) {
     const unit = assignment.libraryUnit ? `${assignment.libraryUnit} · ` : '';
     return `<div class="lo-diag-body">
       <button type="button" class="lo-back lo-mobile-only" data-diag-back>← 返回作业列表</button>
-      <header class="lo-diag-head"><div><h2>${h(assignment.title || assignmentLabel(assignment))}</h2><p>${h(unit)}${h(TYPES[assignment.format] || '作业')}${assignment.dueAt ? ` · 截止 ${h(longDate(assignment.dueAt))}` : ''}</p></div><div class="lo-diag-actions">${ctx.launchLecture?'<button class="lo-btn" data-lecture-cloud>课堂讲评</button>':''}${lectureItems().length?'<button type="button" class="lo-btn" data-lecture>已暂存的题单（'+lectureItems().length+'）</button>':''}${ai?`<button type="button" class="lo-btn lo-primary" data-ai-assignment="${h(assignment.id)}" ${diagnosis.published?'':'disabled title="有已公布成绩后可查看"'}>分析这份作业</button>`:''}${link(`work/overview/${assignment.id}`, '查看作业')}</div></header>
-      <div class="lo-diag-metrics">
-        <div><span>已发布</span><strong>${diagnosis.published}<small> 份</small></strong></div>
-        <div><span>平均</span><strong>${accuracyBadge(diagnosis.average)}</strong></div>
-        <div><span>题目</span><strong>${diagnosis.questions.length}<small> 题</small></strong></div>
-        <div><span>书面薄弱</span><strong>${diagnosis.weakWritten.length || '—'}</strong></div>
-      </div>
-      <section class="lo-diag-section"><div class="lo-section-head"><h3>每题正确率与选项分布</h3><label>排序 <select id="lo-diag-order">${[['number','原题号'],['asc','正确率从低到高'],['desc','正确率从高到低']].map(([key,text])=>`<option value="${key}" ${key===diagOrder?'selected':''}>${text}</option>`).join('')}</select></label></div>
+      <header class="lo-diag-head"><div><h2>${h(assignment.title || assignmentLabel(assignment))}</h2><p>${h(unit)}${h(TYPES[assignment.format] || '作业')}${assignment.dueAt ? ` · 截止 ${h(longDate(assignment.dueAt))}` : ''}</p></div><div class="lo-diag-actions">${ctx.launchLecture?'<button class="lo-btn" data-lecture-cloud>课堂讲评</button>':''}${lectureItems().length?'<button type="button" class="lo-btn" data-lecture>已暂存的题单（'+lectureItems().length+'）</button>':''}<details class="lo-assignment-tools"><summary>作业工具</summary><div>${ai?`<button type="button" class="lo-btn lo-primary" data-ai-assignment="${h(assignment.id)}" ${diagnosis.published?'':'disabled title="有已公布成绩后可查看"'}>分析这份作业</button>`:''}${link(`work/overview/${assignment.id}`, '查看作业')}</div></details></div></header>
+      <p class="lo-diag-summary">已出分 ${diagnosis.published} 份 · 作业均分 ${accuracyBadge(diagnosis.average)}</p>
+      <section class="lo-diag-section"><div class="lo-section-head"><h3>每题正确率与选项分布 <small>${diagnosis.questions.length} 题</small></h3><label>排序 <select id="lo-diag-order">${[['number','原题号'],['asc','正确率从低到高'],['desc','正确率从高到低']].map(([key,text])=>`<option value="${key}" ${key===diagOrder?'selected':''}>${text}</option>`).join('')}</select></label></div>
         ${diagnosis.questions.length ? `<div class="lo-qtable" role="table" aria-label="题目诊断">
           <div class="lo-qtable-head" role="row"><span role="columnheader">题号</span><span role="columnheader">类型</span><span role="columnheader">${diagnosis.questions.every(question => question.type === 'choice') ? '正确率' : diagnosis.questions.every(question => question.type !== 'choice') ? '得分率' : '正确率/得分率'}</span><span role="columnheader">样本</span><span role="columnheader">选项分布</span></div>
           ${orderedDiagnosisQuestions(diagnosis.questions,diagOrder).map(({question,index})=>questionRowMarkup(diagnosis,question,index)).join('')}
         </div>` : '<p class="lo-note">这份作业没有题目级评分数据，附件与作答可在复核页查看。</p>'}
       </section>
-      <section class="lo-diag-section"><div class="lo-section-head"><h3>FRQ 薄弱点</h3><small>得分率最低的书面题</small></div>
+      <section class="lo-diag-section"><div class="lo-section-head"><h3>书面题得分率</h3><small>由低到高 · 至多 3 题</small></div>
         ${diagnosis.weakWritten.length ? `<ul class="lo-weak">${diagnosis.weakWritten.map(question => `<li><button type="button" data-diag-question="${h(question.id)}"><span class="lo-weak-prompt">${h(trim(question.prompt, 64))}</span><span class="lo-weak-meta">${h(TYPES[question.type] || '简答')} · 平均 ${question.average}/${question.maxPoints} · 得分率 ${accuracyBadge(question.scoreRate)}</span></button></li>`).join('')}</ul>` : `<p class="lo-note">${diagnosis.questions.some(question => question.type !== 'choice') ? '书面题样本不足，暂不排序。' : '这份作业没有书面题；选择题的薄弱项见上方正确率。'}</p>`}
       </section>
-      <section class="lo-diag-section"><div class="lo-section-head"><h3>知识标签薄弱项</h3><small>按题目标签聚合得分率</small></div>
+      <section class="lo-diag-section"><div class="lo-section-head"><h3>知识标签得分率</h3><small>由低到高</small></div>
         ${diagnosis.knowledge.length ? `<ul class="lo-tags">${diagnosis.knowledge.map(item => `<li><span class="lo-chip">${h(item.knowledge)}</span><strong>${accuracyBadge(item.rate)}</strong><small>${item.graded} 题次</small></li>`).join('')}</ul>` : '<p class="lo-note">题目标签不足，暂不能聚合。</p>'}
       </section>
     </div>`;
@@ -749,7 +744,7 @@ export function mountLearningOverview(ctx, initialData) {
     const question = current?.questions.find(q=>q.id===diagQuestion);
     if (!question) {
       const weak = current ? current.weakWritten.slice(0, 3) : (context.diagnoses || []).flatMap(item => item.weakWritten.slice(0, 1)).slice(0, 3);
-      return `<div class="lo-detail-empty"><h2>${current ? `作业诊断 · ${h(current.assignment.title || assignmentLabel(current.assignment))}` : '作业诊断'}</h2><p>选择题号，查看完整原题和本班的作答情况。</p>${current ? `<h3>本份作业</h3><p class="lo-note">已发布 ${current.published} 份 · 平均 ${formatPercent(current.average)} · ${current.questions.length} 题${current.knowledge.length ? ` · 最弱标签「${h(current.knowledge[0].knowledge)}」${accuracyBadge(current.knowledge[0].rate)}` : ''}</p>` : ''}${weak.length ? `<h3>最薄弱的书面题</h3><ul class="lo-weak">${weak.map(item => `<li><button type="button" data-diag-question="${h(item.id)}"><span class="lo-weak-prompt">${h(trim(item.prompt, 48))}</span><span class="lo-weak-meta">${h(TYPES[item.type] || '简答')} · 得分率 ${accuracyBadge(item.scoreRate)}</span></button></li>`).join('')}</ul>` : ''}</div>`;
+      return `<div class="lo-detail-empty"><h2>${current ? `作业诊断 · ${h(current.assignment.title || assignmentLabel(current.assignment))}` : '作业诊断'}</h2><p>选择题号，查看完整原题和本班的作答情况。</p>${current ? `<h3>本份作业</h3><p class="lo-note">已发布 ${current.published} 份 · 平均 ${formatPercent(current.average)} · ${current.questions.length} 题${current.knowledge.length ? ` · 得分率最低的标签「${h(current.knowledge[0].knowledge)}」${accuracyBadge(current.knowledge[0].rate)}` : ''}</p>` : ''}${weak.length ? `<h3>书面题得分率 · 由低到高</h3><ul class="lo-weak">${weak.map(item => `<li><button type="button" data-diag-question="${h(item.id)}"><span class="lo-weak-prompt">${h(trim(item.prompt, 48))}</span><span class="lo-weak-meta">${h(TYPES[item.type] || '简答')} · 得分率 ${accuracyBadge(item.scoreRate)}</span></button></li>`).join('')}</ul>` : ''}</div>`;
     }
     const diagnosis = current;
     const choice = question.type === 'choice';
