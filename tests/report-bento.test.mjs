@@ -99,3 +99,30 @@ test('report strips automated authorship in cached comments while preserving ord
   assert.equal(publicOpening('先画图，再询问 AI。你已经找对方向。'),'你已经找对方向。');
   assert.equal(publicOpening('Compare gains from trade.'),'Compare gains from trade.');
 });
+
+test('exam comment follows each displayed classroom band, including cached and read-only reports',async()=>{
+  const {reportPanels,renderStudentReport}=await import('../homework-server/student-report-view.mjs');
+  const {examOpening}=await import('../homework-server/student-report-opening.mjs');
+  const r={...report(),name:'示例学生',period:'最近四周',classNames:[]};
+  const [micro,macro]=r.courses;
+  for(const level of [1,2,3,4,5]){
+    micro.evidence.index={level};
+    assert.match(examOpening([micro]),new RegExp('实考很有可能拿到 '+level+' 分。$'));
+  }
+  macro.evidence.index={level:3};
+  const f=buildReportAnalysis(r),cached={opening:'以前生成的评语'};
+  const text=reportPanels(r,f,cached).opening;
+  assert.match(text,/在微观实考中很有可能拿到 5 分，在宏观实考中很有可能拿到 3 分/);
+  for(const readOnly of [true,false]){
+    const page=await renderStudentReport(r,f,cached,{readOnly});
+    assert(page.includes(text));assert(!page.includes(cached.opening));
+  }
+  for(const level of [null,0,6,2.5]){
+    macro.evidence.index={level};assert.equal(examOpening([macro]),'');assert.doesNotMatch(examOpening(r.courses),/宏观/);
+  }
+  const db={get:async()=>null,put:async()=>{}};
+  await personalizeReport(db,null,'scope',f,async(_db,_key,messages)=>{
+    assert.deepEqual(JSON.parse(messages[1].content).openingEvidence,[]);
+    return {S:{ref:f.candidates.S[0].ref,advice:'继续练习。'}};
+  });
+});
