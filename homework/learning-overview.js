@@ -28,7 +28,7 @@ function unitLabel(value) {
   const unit=unitIdentity(value);
   return unit?courseLabel(unit.course)+' · Unit '+unit.number:value;
 }
-const SORTS = [['name', '学生姓名'], ['average', '平均分'], ['attention', '待处理'], ['trend', '近期变化']];
+const SORTS = [['name', '学生姓名'], ['ap', '预估 AP 分'], ['average', '平均分'], ['attention', '待处理'], ['trend', '近期变化']];
 const TYPES = {mcq: 'MCQ', choice: '选择题', frq: 'FRQ', short: '简答题'};
 const TYPE_ORDER = ['graded', 'attention', 'pending', 'todo', 'missing', 'unconfirmed', 'unassigned'];
 const round = value => Math.round(value * 10) / 10;
@@ -329,6 +329,14 @@ export function mountLearningOverview(ctx, initialData) {
   function sortRows(rows) {
     const direction = filter.direction === 'desc' ? -1 : 1;
     const rank = row => (row.attention + row.missing + row.needsReview + row.openCorrections);
+    if (filter.sort === 'ap') {
+      const level = row => row.apEstimates.reduce((highest, estimate) => Math.max(highest, estimate.level), 0);
+      return [...rows].sort((a, b) => {
+        const left = level(a), right = level(b);
+        if (Boolean(left) !== Boolean(right)) return left ? -1 : 1;
+        return (left - right) * direction || String(a.student.name || '').localeCompare(String(b.student.name || ''), 'zh-Hans-CN');
+      });
+    }
     return [...rows].sort((a, b) => {
       let result;
       if (filter.sort === 'average') result = (a.average ?? -1) - (b.average ?? -1);
@@ -396,7 +404,7 @@ export function mountLearningOverview(ctx, initialData) {
     };
     const head = `<thead><tr>
       <th scope="col" class="lo-student-head" aria-sort="${sortState('name')}">${sortButton('name', '学生')}</th>
-      <th scope="col" class="lo-ap-head">预估 AP 分</th>
+      <th scope="col" class="lo-ap-head" aria-sort="${sortState('ap')}" title="多科时按当前范围内最高的预估 AP 分排序">${sortButton('ap', '预估 AP 分')}</th>
       <th scope="col" class="lo-trend-head" aria-sort="${sortState('trend')}">${sortButton('trend', '趋势')}</th>
       <th scope="col" class="lo-avg-head" aria-sort="${sortState('average')}">${sortButton('average', '平均')}</th>
       ${columns.map(assignment => `<th scope="col" class="lo-col" title="${h(`${assignment.title || ''}${assignment.dueAt ? ` · 截止 ${longDate(assignment.dueAt)}` : ''}`)}"><span>${h(assignment.title || assignmentLabel(assignment))}</span><small>${h(monthDay(workDate(assignment)))}</small></th>`).join('')}
