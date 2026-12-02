@@ -1,3 +1,4 @@
+import {scoreMaximum} from './score-entry.js';
 import {assessmentCategories,categoryField,categoryOf,isAssessmentCategory} from './assessment-category.js';
 import {scoreModeField} from './assignment-navigation.js';
 import {isLibraryDraft} from './library-draft.js';
@@ -72,7 +73,7 @@ export function createWorkspaceUI(ctx) {
       review = records.filter((r) => busy(r.latest)),
       done = records.filter((r) => r.grade),
       questions = (t ? a.rubric : a.questions) || [],
-      score = questions.reduce((n, q) => n + q.maxPoints, 0);
+      score = scoreMaximum(a);
     const studentAction=studentAssignmentAction(a,state.submissions);
     const scopeSuffix=state.assignmentClass?'/'+encodeURIComponent(state.assignmentClass):'/all-classes';
     const target=t?(a.published?'overview/'+a.id+'/all'+scopeSuffix:'edit/'+a.id):studentAction.target;
@@ -127,13 +128,42 @@ export function createWorkspaceUI(ctx) {
     d.showModal();
     return d;
   }
+  function maximumField(a, required=false) {
+    if(!a.published)return '';
+    const full=scoreMaximum(a)??scoreMaximum(a,state.submissions.filter(s=>s.assignmentId===a.id).map(s=>s.publishedGrade));
+    return field('作业满分','publishedMaximum',full??'','number','min="0.000001" max="1000000" step="any" inputmode="decimal"'+(required||full?' required':''));
+  }
+  function readMaximum(form, payload) {
+    const input=form.elements.publishedMaximum;
+    if(input && input.value!=='' && (input.defaultValue==='' || Number(input.value)!==Number(input.defaultValue)))payload.publishedMaximum=Number(input.value);
+    else delete payload.publishedMaximum;
+  }
+  function maximumDialog(a) {
+    dialog('调整满分',`<p class="dialog-task-name">${h(a.title)}</p><form class="stack">${maximumField(a,true)}<p class="hint">已录入的得分保留，得分率按新满分计算。</p><p class="form-error" role="alert"></p><div class="actions"><button class="primary" type="submit">保存满分</button></div></form>`,d=>{
+      const form=$('form',d);
+      formHandler(form,async()=>{
+        const saved=await put('assignments/'+a.id+'/maximum',{maxPoints:form.elements.publishedMaximum.valueAsNumber,editRevision:a.editRevision||0});
+        const listed=state.assignments.find(item=>item.id===a.id);
+        if(listed)Object.assign(listed,saved,{maximumEdited:true});
+        d.close();toast('作业满分已更新为 '+saved.maxPoints+' 分');
+      });
+    });
+  }
   function actions(a) {
     if (!a) return;
     dialog(
       a.title,
-      `<div class="dialog-options">${link("edit/" + a.id, "编辑作业")}${link("answer/" + a.id, "参考答案与评分标准")}<button class="secondary" data-copy>复用为新作业</button><button class="danger" data-delete>移入回收站</button></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
+      `<div class="dialog-options">${link("edit/" + a.id, "编辑作业")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}${link("answer/" + a.id, "参考答案与评分标准")}<button class="secondary" data-copy>复用为新作业</button><button class="danger" data-delete>移入回收站</button></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
       (d) => {
         d.querySelectorAll("a").forEach((a) => (a.onclick = () => d.close()));
+        const maximum=$('[data-maximum]',d);
+        if(maximum)maximum.onclick=async()=>{
+          maximum.disabled=true;
+          try{
+            const {assignment}=await api('assignments/'+a.id);
+            if(d.open && maximum.isConnected){d.close();maximumDialog(assignment);}
+          }catch(err){$('.form-error',d).textContent=err.message;maximum.disabled=false;}
+        };
         $("[data-copy]", d).onclick = async (e) => {
           const button = e.currentTarget;
           button.disabled = true;
@@ -201,7 +231,7 @@ export function createWorkspaceUI(ctx) {
       questions = a.questions || [],
       grade = info.latest?.publishedGrade,
       gradeMax = Number.isFinite(Number(grade?.maxPoints)) && Number(grade.maxPoints) > 0 ? Number(grade.maxPoints) : (grade?.questions || []).reduce((n, q) => n + Number(q.maxPoints || 0), 0),
-      max = gradeMax || questions.reduce((n, q) => n + Number(q.maxPoints || 0), 0),
+      max = gradeMax || scoreMaximum(a),
       tone = { todo: "blue", processing: "lilac", done: "sage", closed: "sand", offline: "sand" }[info.key] || "blue";
     const due = action.opensLater ? `开放 ${date(a.opensAt)}` : a.dueAt ? `截止 ${date(a.dueAt)}` : "不限截止时间";
     let detail = "";
@@ -617,11 +647,11 @@ export function createWorkspaceUI(ctx) {
       return;
     }
     if ((['mcq','mixed'].includes(a.format)||a.makeupMode) && a.published) {
-      main.innerHTML=`<section class="paper edit-paper">${head('','编辑作业','',link('assignments','返回作业列表'))}<form id="edit-assignment" class="compact-editor" data-work-editor><div class="work-editor-fields"><section class="editor-basics"><div class="editor-title-date">${area('作业名称','title',a.title,'required maxlength="120" rows="1"')}${field('截止时间（可选）','dueAt',due,'datetime-local')}</div>${audiencePicker(state.classes,a,h)}<div class="editor-policy">${categoryField(categoryOf(a).id)}${scoreModeField(a.scoreMode)}<label class="check"><input name="allowLate" type="checkbox" ${a.allowLate?'checked':''}>允许补交</label><label class="check" ${a.makeupMode?'hidden':''}><input name="allowResubmit" type="checkbox" ${a.allowResubmit!==false?'checked':''}>允许重交</label><span>${a.makeupMode==='upload'?'支持照片、PDF 或文字补交':a.format==='mcq'?'选择题自动计分 · 批改完成后自动发布':'选择题交卷出分 · 简答题批改后出分'}</span></div></section><div class="work-section" data-tone="sage" ${a.makeupMode?'hidden':''}><div class="work-section-body"><p>本次已发布 ${(a.rubric||[]).length} 道题。这里修改布置安排，学生已交作答与历史成绩保留。</p>${link('mcq-analysis/'+id,'查看题目与更正选择题答案')}</div></div></div><div class="editor-footer"><p class="form-error" role="alert"></p><p id="edit-save-status" role="status"></p><button type="submit" class="primary">保存修改</button></div></form></section>`;
+      main.innerHTML=`<section class="paper edit-paper">${head('','编辑作业','',link('assignments','返回作业列表'))}<form id="edit-assignment" class="compact-editor" data-work-editor><div class="work-editor-fields"><section class="editor-basics"><div class="editor-title-date">${area('作业名称','title',a.title,'required maxlength="120" rows="1"')}${field('截止时间（可选）','dueAt',due,'datetime-local')}</div>${audiencePicker(state.classes,a,h)}<div class="editor-policy">${categoryField(categoryOf(a).id)}${scoreModeField(a.scoreMode)}${maximumField(a)}<label class="check"><input name="allowLate" type="checkbox" ${a.allowLate?'checked':''}>允许补交</label><label class="check" ${a.makeupMode?'hidden':''}><input name="allowResubmit" type="checkbox" ${a.allowResubmit!==false?'checked':''}>允许重交</label><span>${a.makeupMode==='upload'?'支持照片、PDF 或文字补交':a.format==='mcq'?'选择题自动计分 · 批改完成后自动发布':'选择题交卷出分 · 简答题批改后出分'}</span></div></section><div class="work-section" data-tone="sage" ${a.makeupMode?'hidden':''}><div class="work-section-body"><p>本次已发布 ${(a.rubric||[]).length} 道题。这里修改布置安排，学生已交作答与历史成绩保留。</p>${link('mcq-analysis/'+id,'查看题目与更正选择题答案')}</div></div></div><div class="editor-footer"><p class="form-error" role="alert"></p><p id="edit-save-status" role="status"></p><button type="submit" class="primary">保存修改</button></div></form></section>`;
       const form=$('#edit-assignment');correctionSettings(form,a);const readAudience=bindAudiencePicker(form.querySelector('.audience-picker'),{classes:state.classes,value:a,escape:h,students:()=>api('students')});let revision=a.editRevision||0;
-      formHandler(form,async b=>{Object.assign(b,readAudience());b.allowLate=form.elements.allowLate.checked;b.allowResubmit=form.elements.allowResubmit.checked;b.editRevision=revision;b.gradingMode=a.makeupMode?a.gradingMode:'manual';if(b.dueAt)b.dueAt=new Date(b.dueAt).toISOString();const result=await put('assignments/'+id+'/metadata',b);revision=result.assignment.editRevision;$('#edit-save-status').textContent='布置安排已保存；题目和历史成绩保留。';toast('修改已保存');});return;
+      formHandler(form,async b=>{readMaximum(form,b);Object.assign(b,readAudience());b.allowLate=form.elements.allowLate.checked;b.allowResubmit=form.elements.allowResubmit.checked;b.editRevision=revision;b.gradingMode=a.makeupMode?a.gradingMode:'manual';if(b.dueAt)b.dueAt=new Date(b.dueAt).toISOString();const result=await put('assignments/'+id+'/metadata',b);revision=result.assignment.editRevision;if(form.elements.publishedMaximum)form.elements.publishedMaximum.defaultValue=form.elements.publishedMaximum.value;$('#edit-save-status').textContent='布置安排已保存；题目和历史成绩保留。';toast('修改已保存');});return;
     }
-    main.innerHTML = `<section class="paper edit-paper">${head('',a.published?'编辑作业':'题纸与信息','',link('assignments','返回作业列表'))}<nav class="editor-steps" aria-label="发布步骤"><span aria-current="step">1 题纸与信息</span><button type="button" class="text-button" id="step-answer">2 编辑题目与答案 →</button><span>3 确认发布</span></nav><form id="edit-assignment" class="compact-editor" data-work-editor><div class="work-editor-fields"><section class="editor-basics"><div class="editor-title-date">${area('作业名称','title',a.title,'required maxlength="120" rows="1"')}${field('截止时间（可选）','dueAt',due,'datetime-local')}</div>${audiencePicker(state.classes,a,h)}<div class="editor-policy">${categoryField(categoryOf(a).id)}${scoreModeField(a.scoreMode)}<label class="check"><input name="allowLate" type="checkbox" ${a.allowLate?'checked':''}>允许补交</label><label class="check"><input name="allowResubmit" type="checkbox" ${a.allowResubmit!==false?'checked':''}>允许重交</label><input type="hidden" name="gradingMode" value="manual"><span>批改完成后自动出分</span></div></section><div class="editor-content"><section class="work-section" data-tone="blue"><header class="work-section-heading"><h2>学生题纸</h2><span>学生可见</span></header><div class="work-section-body"><div id="edit-question-upload"></div></div></section><aside class="editor-notes work-section" data-tone="sage"><header class="work-section-heading"><h2>作答要求</h2></header><div class="work-section-body stack">${field('完成范围','readingScope',a.readingScope||'','text','maxlength="500" placeholder="例如：第 1–10 题"')}${area('提交要求','submissionGuide',a.submissionGuide||'','maxlength="1000" rows="3"')}<details ${a.instructions?'open':''}><summary>补充说明</summary>${area('题目补充说明','instructions',a.instructions||'','maxlength="20000" rows="4"')}</details>${a.published?field('题纸修改说明','paperChangeNote','','text','maxlength="500" placeholder="替换题纸时填写"'):''}<p class="answer-privacy">参考答案 · 仅教师可见<br><span>${a.answerFiles?.length||a.answerText?'已保存原始答案':'下一步上传参考答案'}</span></p></div></aside></div></div><div class="editor-footer"><p class="form-error" role="alert"></p><p class="hint" id="edit-save-status" role="status"></p><div class="actions"><button type="submit" class="secondary">保存修改</button><button type="submit" name="next" value="answer" class="primary">保存并设置答案</button></div></div></form></section>`;
+    main.innerHTML = `<section class="paper edit-paper">${head('',a.published?'编辑作业':'题纸与信息','',link('assignments','返回作业列表'))}<nav class="editor-steps" aria-label="发布步骤"><span aria-current="step">1 题纸与信息</span><button type="button" class="text-button" id="step-answer">2 编辑题目与答案 →</button><span>3 确认发布</span></nav><form id="edit-assignment" class="compact-editor" data-work-editor><div class="work-editor-fields"><section class="editor-basics"><div class="editor-title-date">${area('作业名称','title',a.title,'required maxlength="120" rows="1"')}${field('截止时间（可选）','dueAt',due,'datetime-local')}</div>${audiencePicker(state.classes,a,h)}<div class="editor-policy">${categoryField(categoryOf(a).id)}${scoreModeField(a.scoreMode)}${maximumField(a)}<label class="check"><input name="allowLate" type="checkbox" ${a.allowLate?'checked':''}>允许补交</label><label class="check"><input name="allowResubmit" type="checkbox" ${a.allowResubmit!==false?'checked':''}>允许重交</label><input type="hidden" name="gradingMode" value="manual"><span>批改完成后自动出分</span></div></section><div class="editor-content"><section class="work-section" data-tone="blue"><header class="work-section-heading"><h2>学生题纸</h2><span>学生可见</span></header><div class="work-section-body"><div id="edit-question-upload"></div></div></section><aside class="editor-notes work-section" data-tone="sage"><header class="work-section-heading"><h2>作答要求</h2></header><div class="work-section-body stack">${field('完成范围','readingScope',a.readingScope||'','text','maxlength="500" placeholder="例如：第 1–10 题"')}${area('提交要求','submissionGuide',a.submissionGuide||'','maxlength="1000" rows="3"')}<details ${a.instructions?'open':''}><summary>补充说明</summary>${area('题目补充说明','instructions',a.instructions||'','maxlength="20000" rows="4"')}</details>${a.published?field('题纸修改说明','paperChangeNote','','text','maxlength="500" placeholder="替换题纸时填写"'):''}<p class="answer-privacy">参考答案 · 仅教师可见<br><span>${a.answerFiles?.length||a.answerText?'已保存原始答案':'下一步上传参考答案'}</span></p></div></aside></div></div><div class="editor-footer"><p class="form-error" role="alert"></p><p class="hint" id="edit-save-status" role="status"></p><div class="actions"><button type="submit" class="secondary">保存修改</button><button type="submit" name="next" value="answer" class="primary">保存并设置答案</button></div></div></form></section>`;
     const form = $("#edit-assignment");
     correctionSettings(form,a);
     const readAudience=bindAudiencePicker(form.querySelector(".audience-picker"),{classes:state.classes,value:a,escape:h,students:()=>api("students")});
@@ -654,6 +684,7 @@ export function createWorkspaceUI(ctx) {
     formHandler(form, async (b) => {
       if (up.busy() || up.pending())
         throw Error("请完成上传或移除未完成的文件");
+      readMaximum(form,b);
       Object.assign(b,readAudience());
       b.allowLate = form.elements.allowLate.checked;
       b.allowResubmit = form.elements.allowResubmit.checked;
@@ -661,6 +692,7 @@ export function createWorkspaceUI(ctx) {
       if (b.dueAt) b.dueAt = new Date(b.dueAt).toISOString();
       const result = await put("assignments/" + id + "/metadata", b);
       revision = result.assignment.editRevision;
+      if(form.elements.publishedMaximum)form.elements.publishedMaximum.defaultValue=form.elements.publishedMaximum.value;
       if (sourceChanged) {
         const result = await put("assignments/" + id + "/source", {
           ...b,

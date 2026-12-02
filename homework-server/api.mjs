@@ -1,3 +1,4 @@
+import {changePublishedMaximum} from './assignment-maximum.mjs';
 import {categoryOf} from '../homework/assessment-category.js';
 import {readAssessmentCategory} from './validation.mjs';
 import {validCorrectionChoice,splitChoiceCorrection} from '../homework/choice-correction.js';
@@ -247,7 +248,7 @@ export async function createHomework({externalAuth} = {}) {
       if(a.rubric.every(q=>q.type==='choice')){
         s.suggestedGrade=s.choiceGrade;s.teacherReviewDraft=null;s.error=null;s.jobId=null;s.updatedAt=now();
         if(s.choiceGrade.needsReview) s.status='needs_review';
-        else publishedResult(s,s.choiceGrade,'system',now(),'','automatic');
+        else publishedResult(s,s.choiceGrade,'system',now(),'','automatic','',a);
         await db.put('submission',s,c);return;
       }
     }
@@ -542,7 +543,7 @@ export async function createHomework({externalAuth} = {}) {
                   target.status = "needs_review";
                   if([2,3].includes(b.protocolVersion) && !result.needsReview && Number.isFinite(result.total)){
                     const settings=await db.get('model-settings',c);
-                    publishedResult(target,result,'worker',now(),'','automatic',settings?.model);
+                    publishedResult(target,result,'worker',now(),'','automatic',settings?.model,await db.get(target.assignmentId,c));
                     await db.audit('worker','auto_publish_grade',target.id,c);
                   }
                 }
@@ -1427,11 +1428,25 @@ export async function createHomework({externalAuth} = {}) {
             );
           teacher();
           const b = await body(req);
+          if(route[2]==='maximum' && !route[3] && method==='PUT'){
+            const updated=await db.tx(async c=>{
+              const current=await requireAssignment(a.id,user,c);
+              assert(b.editRevision===(current.editRevision||0),'作业已在另一处修改，请重新打开后核对满分',409);
+              await changePublishedMaximum(db,current,b.maxPoints,c);
+              current.editRevision=(current.editRevision||0)+1;
+              current.updatedAt=now();
+              await db.put('assignment',current,c);
+              await db.audit(user.id,'change_assignment_maximum',a.id,c);
+              return {maxPoints:current.maxPoints,editRevision:current.editRevision};
+            });
+            return (json(res,updated),true);
+          }
           if(route[2]==='metadata'&&method==='PUT'){
             const [classes,students]=await Promise.all([availableClasses(),availableStudents()]);
             await db.tx(async c=>{const current=await requireAssignment(a.id,user,c);
               assert(!current.deletedAt,'请先从回收站恢复作业',409);
               assert(Number(b.editRevision||0)===Number(current.editRevision||0),'作业已在另一处修改，当前输入仍保留，请重新打开核对',409);
+              if(b.publishedMaximum!==undefined)await changePublishedMaximum(db,current,b.publishedMaximum,c);
               assert(text(b.title,120),'请填写作业名称');
               const individualRecipients=b.individualRecipients ?? Object.fromEntries(Object.entries(current.individualRecipients||{}).filter(([key])=>b.classIds?.some(id=>String(id).replace(/^bookself-class:/,'')===key)));
               const audience=assignmentAudience({...b,individualRecipients},classes,students,{allowEmpty:!current.published&&!!current.libraryDraft,priorRecipients:current.individualRecipients});
@@ -1662,7 +1677,7 @@ export async function createHomework({externalAuth} = {}) {
               "请上传附件或填写答案",
             );
             assert(a.version > 0, "教师尚未确认评分标准");
-            const makeupMax=offline ? (a.makeupMaxPoints || scoreMaximum(a,earlier.map(s=>s.publishedGrade))) : null;
+            const makeupMax=offline ? (a.maximumEdited ? a.maxPoints : a.makeupMaxPoints || scoreMaximum(a,earlier.map(s=>s.publishedGrade))) : null;
             const s = {
               id: submissionId,
               type: "submission",
@@ -1848,7 +1863,8 @@ export async function createHomework({externalAuth} = {}) {
           if (route[2] === "publish" && method === "POST") {
             await db.tx(async (c) => {
               const current = await requireSubmission(s.id, user, c);
-              assert(!(await db.get(s.assignmentId,c))?.deletedAt,"请先恢复作业再继续批阅",409);
+              const assignment=await db.get(s.assignmentId,c);
+              assert(!assignment?.deletedAt,"请先恢复作业再继续批阅",409);
               assert(
                 !["queued", "grading", "returned"].includes(current.status),
                 "请等待初批完成，或先退回提交",
@@ -1867,7 +1883,7 @@ export async function createHomework({externalAuth} = {}) {
                 "请逐题核对并确认分数",
               );
               if(b.feedbackDrafts!==undefined)await publishFeedbackDrafts(db,current,b.feedbackDrafts,user,c);
-              publishedResult(current,reviewed,user.id,now(),text(b.teacherNote,4000));
+              publishedResult(current,reviewed,user.id,now(),text(b.teacherNote,4000),'teacher','',assignment);
               current.teacherReviewDraft=null;
               await db.put("submission", current, c);
               await db.audit(user.id, "publish_grade", s.id, c);

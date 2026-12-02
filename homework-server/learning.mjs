@@ -25,16 +25,22 @@ export function reviewDraft(s, entry, actor, at) {
   const previous=draft&&draft.jobId===s.jobId?draft.questions||[]:[];
   return {jobId:s.jobId,revision:(draft?.revision||0)+1,questions:[...previous.filter(q=>q.id!==entry.id),entry],savedAt:at,actor};
 }
-export function publishedResult(s, result, actor, at, note='', source='teacher', model='') {
+export function publishedResult(s, result, actor, at, note='', source='teacher', model='', assignment) {
   if(s.publishedGrade) s.gradeHistory=[...(s.gradeHistory||[]),structuredClone(s.publishedGrade)];
   s.publishedGrade={...result,questions:result.questions.map(q=>({...q,type:s.rubricSnapshot.find(r=>r.id===q.id)?.type||'short'})),
-    teacherNote:note,publishedAt:at,answerVersion:s.version,revision:(s.gradeHistory?.length||0)+1,source,model,
+    teacherNote:note,publishedAt:at,answerVersion:s.version,revision:Math.max(s.gradeHistory?.length||0,s.publishedGrade?.revision||0)+1,source,model,
     questionsSnapshot:visibleQuestions({...s,publishedGrade:null})};
   if(s.offlineMakeup?.mode==='questions' && s.offlineMakeup.maxPoints>0 && result.maxPoints>0 && Number.isFinite(result.total)){
     s.publishedGrade.total=s.offlineMakeup.scorePolicy==='cap-raw'
       ? Math.min(result.total,s.offlineMakeup.maxPoints)
       : Math.round(result.total/result.maxPoints*s.offlineMakeup.maxPoints*1e6)/1e6;
     s.publishedGrade.maxPoints=s.offlineMakeup.maxPoints;
+  }
+  if(assignment?.maximumEdited){
+    const grade=s.publishedGrade;
+    grade.gradingScaleMaxPoints=grade.maxPoints;
+    grade.maxPoints=assignment.maxPoints;
+    if(Number.isFinite(grade.total))grade.total=Math.min(grade.total,grade.maxPoints);
   }
   s.status='published';s.updatedAt=at;
   s.reviewRequests=(s.reviewRequests||[]).map(r=>r.status==='open'?{...r,status:'resolved',resolvedAt:at,resolvedBy:actor}:r);

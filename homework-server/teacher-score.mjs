@@ -13,7 +13,7 @@ export function offlineScoreSheet(submission,assignment){
   assert(marks.every(q=>questions.some(ref=>ref.id===String(q.id))),'题目与原成绩不一致，请先核对评分标准',409);
   const maxPoints=Number(grade?.maxPoints||scoreMaximum(assignment));
   assert(Number.isFinite(maxPoints)&&maxPoints>0,'请先为这份作业设置有效满分',409);
-  return {submissionId:submission.id||null,revision:grade?grade.revision||1:0,questionVersion:createHash('sha256').update(JSON.stringify([assignment.version,questions.map(q=>[q.id,q.maxPoints])])).digest('hex'),questions,maxPoints,total:grade?.total??null,questionEntryPending:!marks.length||Boolean(grade?.questionEntryPending),scorePolicy:submission.offlineEvidence?.scorePolicy||assignment.offlineEdition?.scorePolicy||'scaled',rawMaxPoints:Number(submission.offlineEvidence?.maxPoints)||questions.reduce((n,q)=>n+q.maxPoints,0)};
+  return {submissionId:submission.id||null,revision:grade?grade.revision||1:0,questionVersion:createHash('sha256').update(JSON.stringify([assignment.version,maxPoints,questions.map(q=>[q.id,q.maxPoints])])).digest('hex'),questions,maxPoints,total:grade?.total??null,questionEntryPending:!marks.length||Boolean(grade?.questionEntryPending),scorePolicy:submission.offlineEvidence?.scorePolicy||assignment.offlineEdition?.scorePolicy||'scaled',rawMaxPoints:Number(submission.offlineEvidence?.maxPoints)||questions.reduce((n,q)=>n+q.maxPoints,0)};
 }
 
 export function editOfflineQuestionScores(submission,assignment,body,actor,at){
@@ -35,11 +35,12 @@ export function editOfflineQuestionScores(submission,assignment,body,actor,at){
     if(edits.has(q.id)){Object.assign(mark,{score:edits.get(q.id),needsReview:edits.get(q.id)===null,updatedAt:at,updatedBy:actor});delete mark.pointResults;}
     return mark;
   });
-  const full=sheet.maxPoints,convert=raw=>sheet.scorePolicy==='cap-raw'?Math.min(raw,full):raw*full/sheet.rawMaxPoints;
+  const full=sheet.maxPoints,scale=previous?.gradingScaleMaxPoints||assignment.gradingScaleMaxPoints||full;
+  const convert=raw=>sheet.scorePolicy==='cap-raw'?Math.min(raw,scale):raw*scale/sheet.rawMaxPoints;
   const sum=rows=>rows.reduce((n,q)=>n+(Number.isFinite(q.score)?q.score:0),0),complete=questions.every(q=>Number.isFinite(q.score));
   const adjustment=Number.isFinite(previous?.total)&&!sheet.questionEntryPending?previous.total-convert(sum(previous.questions||[])):Number(previous?.questionTotalAdjustment)||0;
   const total=complete?round(Math.max(0,Math.min(full,convert(sum(questions))+adjustment))):sheet.questionEntryPending?previous?.total??null:null;
-  const grade={...(previous||{scoreOnly:true,source:'teacher-question-entry',publishedAt:at}),questions,total,maxPoints:full,absent:total===null,revision:Number(sheet.revision)+1,updatedAt:at,updatedBy:actor};
+  const grade={...(previous||{scoreOnly:true,source:'teacher-question-entry',publishedAt:at}),questions,total,maxPoints:full,...(assignment.maximumEdited?{gradingScaleMaxPoints:scale}:{}),absent:total===null,revision:Number(sheet.revision)+1,updatedAt:at,updatedBy:actor};
   if(sheet.questionEntryPending&&!complete)grade.questionEntryPending=true;else delete grade.questionEntryPending;
   if(!complete&&!sheet.questionEntryPending)grade.questionTotalAdjustment=adjustment;else delete grade.questionTotalAdjustment;
   if(sheet.questionEntryPending&&complete)grade.manualTotal=false;
@@ -57,6 +58,7 @@ export function editTeacherScore(submission, assignment, body, actor, at) {
   assert(Number(body.revision) === Number(previous ? previous.revision || 1 : 0), '成绩已在别处更新，请刷新后再修改', 409);
   const max = body.maxPoints === undefined ? scoreMaximum({...assignment,maxPoints:previous?.maxPoints||assignment.maxPoints}) : body.maxPoints;
   assert(typeof max==='number' && Number.isFinite(max) && max > 0 && max<=1000000, '请填写大于 0 的满分，再保存成绩', 400);
+  if(assignment.maximumEdited)assert(max===assignment.maxPoints,'作业满分已更新，请刷新后再录分',409);
   const blank = body.score === null;
   assert(blank || typeof body.score === 'number' && Number.isFinite(body.score) && body.score >= 0 && body.score <= max, `请输入 0–${max} 之间的分数，或选择留空`, 400);
   const total = blank ? null : Math.round(body.score * 10) / 10;
