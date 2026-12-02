@@ -16,7 +16,7 @@ import {mountGradeJourney} from './grade-journey.js';
 import {mountGradeHeatmap} from './grade-heatmap.js';
 import {scoreBadge,scoreLegend} from './score-bands.js';
 import {viewMemory} from './view-memory.js';
-import {mountCorrectionReference,mountAssignmentPaper} from './correction-workspace.js';
+import {mountCorrectionReference,mountMobileCorrection,mountAssignmentPaper} from './correction-workspace.js';
 import {showAssignmentRoster} from './assignment-roster.js';
 import {highlightText} from './search-text.js';
 import {assignmentRecords,gradeSummary,questionTotals} from './learning-model.js';
@@ -212,12 +212,13 @@ export function createLearningUI(ctx){
        back.onclick=()=>reference.openForWriting(partEditor||field);
      }else{back.textContent='查看原题';heading.append(back);back.onclick=()=>{if($('.correction-reference-body').hidden)$('[data-collapse-reference]').click();$('.correction-reference').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});$('[data-reference=question]').click();$('[data-reference=question]').focus({preventScroll:true});};}}
     if(mode==='history')reference.openHistory();
+    const mobile=mountMobileCorrection(form.closest('.correction-workspace'),{number:m.questionNumber||m.questionId,history:mode==='history',flushDraft:autosave.flush,onError:toast});
     async function syncOnReturn(){if(!form.isConnected||document.hidden||m.verification?.status!=='manual')return;
       try{const {review,feedback}=await api(endpoint+'/verification');if(review&&form.isConnected){m.verification=review;if(feedback)m.correctionFeedback=feedback;reference.refreshHistory();paintVerification();}}catch{}
     }
     window.addEventListener('focus',syncOnReturn);document.addEventListener('visibilitychange',syncOnReturn);
     paintVerification();
-    const cleanup=state.viewCleanup;state.viewCleanup=()=>{window.removeEventListener('focus',syncOnReturn);document.removeEventListener('visibilitychange',syncOnReturn);clearTimeout(reviewTimer);correctionInk?.destroy();reference.destroy();cleanup?.();};
+    const cleanup=state.viewCleanup;state.viewCleanup=()=>{window.removeEventListener('focus',syncOnReturn);document.removeEventListener('visibilitychange',syncOnReturn);clearTimeout(reviewTimer);mobile.destroy();correctionInk?.destroy();reference.destroy();cleanup?.();};
     for(const [direction,step] of [['prev',-1],['next',1]])$('[data-correction-nav='+direction+']').onclick=async e=>{const target=queue[index+step];if(!target)return;const button=e.currentTarget;button.disabled=true;try{await autosave.flush();go(route(target));}catch(error){toast(error.message);button.disabled=false;}};
     const correctionCleanup=state.viewCleanup;state.viewCleanup=()=>{lessons.destroy();correctionCleanup?.();};
     return;

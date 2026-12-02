@@ -1,3 +1,4 @@
+import {mobileToolsIcon} from './disclosure-menu.js';
 import {showCorrectionHistory} from './student-correction-history.js';
 import {mountQuestionSlices} from './question-slices.js';
 import {questionMarker} from './question-marker.js';
@@ -115,6 +116,109 @@ export function mountCorrectionReference(root,{mistake:m,state,api,metadata,h,fi
   delete panel.dataset.ready;if(!panel.hidden){const pending=tasks.get('history');if(pending)pending.finally(()=>{if(!destroyed){delete panel.dataset.ready;load('history');}});else load('history');}
  },destroy(){destroyed=true;peek?.destroy();reader?.destroy();gallery?.destroy();questionGallery?.destroy();}};
 }
+
+
+// Keep the same form, readers and draft handlers when switching panes or rotating the phone.
+export function mountMobileCorrection(workspace,{number,history=false,flushDraft,onError}){
+  const media=matchMedia('(max-width:700px), (max-height:500px) and (max-width:950px) and (pointer:coarse)');
+  const find=selector=>workspace.querySelector(selector);
+  const closeLink=find('.correction-heading-info > :is(button,a)');
+  const submitNext=find('[data-correction-save=next]');
+  const note=find('[name=note]').closest('details');
+  let ui,pane=history?'history':'question';
+  function enter(){
+    const frame=document.createElement('dialog');
+    frame.className='mobile-correction-frame';
+    frame.setAttribute('aria-label','第 '+number+' 题订正');
+    workspace.before(frame);
+    frame.append(workspace);
+    const bar=document.createElement('header');
+    bar.className='mobile-correction-bar';
+    bar.innerHTML='<button type="button" data-mobile-back aria-label="返回"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><strong></strong><div role="group" aria-label="订正视图"><button type="button" data-pane="question">原题</button><button type="button" data-pane="edit">写订正</button></div>';
+    bar.querySelector('strong').textContent='第 '+number+' 题';
+    const tools=document.createElement('div');
+    tools.className='mobile-correction-tools';
+    tools.innerHTML='<div class="mobile-tool-list" role="group" aria-label="订正工具" hidden></div><button type="button" class="mobile-tool-toggle" aria-expanded="false" aria-label="展开订正工具">'+mobileToolsIcon+'</button>';
+    const notice=document.createElement('div');notice.className='mobile-correction-notice';notice.setAttribute('role','status');
+    workspace.prepend(bar);workspace.append(tools,notice);
+    const list=tools.firstElementChild,toggle=tools.lastElementChild;
+    list.id='correction-tools-'+(++mobileToolId);toggle.setAttribute('aria-controls',list.id);
+    const reference=find('.correction-reference');
+    const caption=document.createElement('p');caption.className='mobile-correction-caption';reference.prepend(caption);
+    function closeMenu(focus=false){
+      list.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','展开订正工具');
+      if(focus)toggle.focus({preventScroll:true});
+    }
+    const positions=new Map();
+    function show(next){
+      const previous=pane;
+      if(previous!==next&&previous!=='edit')positions.set(previous,reference.scrollTop);
+      pane=next;workspace.dataset.mobilePane=next;
+      caption.hidden=next!=='answer'&&next!=='history';
+      caption.textContent=next==='answer'?'我的原作答 · '+find('.correction-score-context strong').textContent:'订正记录';
+      bar.querySelectorAll('[data-pane]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pane===next)));
+      if(next!=='edit'){
+        const tab=next==='answer'&&!workspace.classList.contains('frq-workspace')?'answer':next==='history'?'history':'question';
+        find('[data-reference='+tab+']').click();
+        if(previous!==next)reference.scrollTop=positions.get(next)||0;
+      }
+    }
+    function add(label,run,disabled=false){
+      const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;
+      b.onclick=()=>{closeMenu(true);run?.();};list.append(b);return b;
+    }
+    function reveal(detail){
+      show('edit');detail.open=true;
+      detail.querySelector('summary')?.focus({preventScroll:true});
+      detail.scrollIntoView({block:'start'});
+    }
+    function openMenu(){
+      list.replaceChildren();
+      add('我的原作答',()=>show('answer'));add('订正记录',()=>show('history'));
+      const lesson=find('[data-correction-lesson] button');if(lesson)add(lesson.textContent,()=>lesson.click());
+      if(pane==='question'){
+        for(const b of reference.querySelectorAll('.question-tools button:not([hidden])')){
+          add(b.getAttribute('aria-pressed')==='true'&&b.classList.contains('question-pen')?'关闭高亮':b.textContent,()=>b.click(),b.disabled);
+        }
+      }
+      add('拍照或添加附件',()=>reveal(find('.correction-attachments')));
+      add('手写订正',()=>reveal(find('[data-correction-ink]')));
+      add('复习笔记',()=>reveal(note));
+      if(document.querySelector('#mike-companion'))add('问问 Mike').dataset.openStudentMike='';
+      for(const b of workspace.querySelectorAll('[data-correction-nav]'))if(!b.disabled)add(b.textContent,()=>b.click());
+      if(pane==='edit'&&!submitNext.hidden)add(submitNext.textContent,()=>submitNext.click(),submitNext.disabled);
+      list.hidden=false;toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','收起订正工具');
+      list.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+    }
+    toggle.onclick=()=>list.hidden?openMenu():closeMenu(true);
+    const dismiss=e=>{if(!list.hidden&&!tools.contains(e.target))closeMenu();};
+    frame.addEventListener('pointerdown',dismiss);
+    async function leave(){
+      if(closeLink.matches('a')){
+        try{await flushDraft();}catch(error){onError(error.message);return;}
+      }
+      closeLink.click();
+    }
+    frame.addEventListener('cancel',e=>{if(e.target!==frame)return;e.preventDefault();if(!list.hidden)closeMenu(true);else leave();});
+    bar.querySelector('[data-mobile-back]').onclick=leave;
+    bar.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{closeMenu();show(b.dataset.pane);});
+    const viewport=window.visualViewport;
+    function fit(){
+      if(viewport&&viewport.scale===1){frame.style.setProperty('--correction-height',viewport.height+'px');frame.style.top=viewport.offsetTop+'px';}
+    }
+    frame.showModal();show(pane);fit();
+    viewport?.addEventListener('resize',fit);viewport?.addEventListener('scroll',fit);
+    ui=()=>{
+      viewport?.removeEventListener('resize',fit);viewport?.removeEventListener('scroll',fit);
+      frame.close();frame.before(workspace);bar.remove();tools.remove();notice.remove();caption.remove();frame.remove();
+      delete workspace.dataset.mobilePane;
+    };
+  }
+  function sync(){if(media.matches&&!ui)enter();else if(!media.matches&&ui){ui();ui=null;}}
+  sync();media.addEventListener('change',sync);
+  return {destroy(){media.removeEventListener('change',sync);ui?.();}};
+}
+let mobileToolId=0;
 
 // Read-only paper view shared by a grade card's direct original-question entry.
 export async function mountAssignmentPaper(root,{assignmentId,submissionId,state,api,metadata,h,onClose}){

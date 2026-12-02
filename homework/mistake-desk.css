@@ -167,3 +167,108 @@
 
 .cb-choice{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border:0;border-bottom:1px solid #dce3df;padding:8px 0;margin:0}
 .cb-choice legend{font-weight:600}.cb-choice label{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border:1px solid #c6d4d0;border-radius:5px;cursor:pointer}.cb-choice label:has(:checked){background:#e4f3ed;border-color:#487e69}.cb-choice input{width:auto;margin:0}
+
+/* The focused phone reader stays inside its original route and form scope. */
+html:has(.mobile-correction-frame[open]){overflow:hidden;overscroll-behavior:none}
+#main dialog.mobile-correction-frame{
+  position:fixed;inset:0 0 auto;margin:0;padding:0;box-sizing:border-box;
+  width:100%;max-width:none;height:var(--correction-height,100dvh);max-height:none;
+  overflow:hidden;overscroll-behavior:contain;background:white;color:#193447;border:0;border-radius:0;
+}
+#main .mobile-correction-frame>.correction-workspace{
+  position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);gap:0;
+  container-type:normal;box-sizing:border-box;width:100%;height:100%;min-height:0;max-width:none;
+  padding:0!important;margin:0;border:0;border-radius:0;box-shadow:none;background:white;overflow:hidden;
+}
+#main .mobile-correction-bar{
+  display:flex;align-items:center;gap:5px;min-height:50px;margin:0;
+  padding:env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) 0 max(4px,env(safe-area-inset-left));
+  border:0;border-bottom:1px solid #dce5e9;background:white;color:#193447;
+}
+.mobile-correction-bar strong{font-size:15px;line-height:1.2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mobile-correction-bar div{margin-inline-start:auto;display:flex;flex:none}
+#main .mobile-correction-bar button{
+  display:grid;place-items:center;width:auto;min-width:44px;min-height:44px;margin:0;padding:0 10px;
+  border:0;border-radius:0;background:transparent;color:#546973;font:600 15px/1.2 system-ui;
+}
+#main .mobile-correction-bar button[aria-pressed=true]{color:#173c52;box-shadow:inset 0 -3px #275b70}
+.mobile-correction-bar svg,.mobile-tool-toggle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
+#main .mobile-correction-frame .correction-layout{display:block;min-height:0;height:100%;margin:0}
+#main .mobile-correction-frame :is(.correction-heading-info,.correction-reference-head,.correction-question-nav,.correction-back-reference,.question-tools,.correction-editor>h2,[data-correction-save=next]),
+#main .mobile-correction-frame [data-mobile-pane=edit] .correction-reference,
+#main .mobile-correction-frame [data-mobile-pane]:not([data-mobile-pane=edit]) .correction-editor,
+#main .mobile-correction-frame #correction-form>details:not([open]){display:none}
+#main .mobile-correction-frame :is(.correction-reference,.correction-editor){
+  position:static;box-sizing:border-box;width:100%;height:100%;min-height:0;max-height:none;
+  margin:0;padding:12px max(12px,env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  overflow:auto;overscroll-behavior:contain;scroll-padding-block:12px 76px;border:0;border-radius:0;background:white;
+}
+#main .mobile-correction-frame .correction-reference-panel{margin:0;padding:0}
+#main .mobile-correction-frame .correction-prompt{font-size:17px;line-height:1.65;padding:0;background:transparent}
+.mobile-correction-caption{font-size:14px;font-weight:650;color:#425e6e;margin:0 0 12px}
+#main .mobile-correction-frame .frq-pair{display:block}
+#main .mobile-correction-frame .frq-pair>section{border:0;padding:0}
+#main .mobile-correction-frame .frq-pair>section>div{max-height:none;overflow:visible}
+#main .mobile-correction-frame .frq-pair h3,
+#main .mobile-correction-frame [data-mobile-pane=answer] .frq-pair>section:first-child,
+#main .mobile-correction-frame [data-mobile-pane=question] .frq-pair>section:nth-child(2){display:none}
+#main .mobile-correction-frame .correction-reference :is(.review-studio,.reader-body){height:max(200px,calc(var(--correction-height,100dvh) - 145px))!important}
+#main .mobile-correction-frame .correction-editor :is(textarea[name=correction],[data-part-editor]){
+  box-sizing:border-box;width:100%;min-height:clamp(155px,38dvh,350px);font-size:16px;line-height:1.6;
+}
+#main .mobile-correction-frame .mcq-letters button{min-height:44px;min-width:44px}
+#main .mobile-correction-frame .correction-save-actions{position:static;padding:0;margin:0;box-shadow:none;background:transparent}
+#main .mobile-correction-frame .correction-save-actions button{min-height:46px}
+.mobile-correction-tools{
+  position:absolute;bottom:max(14px,env(safe-area-inset-bottom));right:max(14px,env(safe-area-inset-right));z-index:4;
+  display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;
+}
+#main .mobile-tool-toggle{
+  display:grid;place-items:center;width:50px;min-width:50px;height:50px;min-height:50px;border:0;
+  border-radius:50%;padding:0;color:white;background:#173c52;box-shadow:0 3px 12px #13354840;pointer-events:auto;
+}
+.mobile-tool-toggle svg{transition:transform .18s ease}
+.mobile-tool-toggle[aria-expanded=true] svg,.mobile-desk-menu[open] .mobile-tool-toggle svg{transform:rotate(45deg)}
+#main .mobile-correction-tools .mobile-tool-list:not([hidden]),#main .mobile-desk-menu[open] .mobile-tool-list{
+  display:grid;min-width:165px;max-width:calc(100vw - 32px);max-height:calc(var(--correction-height,100dvh) - 136px);
+  overflow:auto;overscroll-behavior:contain;pointer-events:auto;padding:4px;background:white;
+  border:1px solid #c9d6db;border-radius:12px;box-shadow:0 6px 24px #19354730;
+}
+#main .mobile-tool-list button{
+  width:100%;min-height:44px;text-align:start;padding:8px 14px;background:transparent;color:#193447;
+  font:550 15px/1.3 system-ui;border:0;border-radius:7px;
+}
+#main .mobile-tool-list button:disabled{opacity:.5}
+#main .mobile-tool-list button:focus-visible{outline:2px solid #478598;outline-offset:-2px}
+@media(prefers-reduced-motion:reduce){.mobile-tool-toggle svg{transition:none}}
+@media(max-width:700px){
+  .cb-dialog{box-sizing:border-box;width:100%;max-width:100%;max-height:100dvh;border:0;border-radius:0}
+  .cb-dialog .cb-body{padding:12px max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .cb-dialog header{padding:4px 12px;min-height:44px}
+  .cb-dialog header h2{font-size:16px}
+  .cb-dialog :is(button,.cb-pick,select){min-height:44px}
+}
+
+#main .mobile-correction-frame [data-mobile-pane=edit] .correction-layout{
+  box-sizing:border-box;padding-bottom:calc(72px + env(safe-area-inset-bottom));
+}
+#main .mobile-correction-frame [data-mobile-pane=edit] .correction-editor{padding-bottom:14px}
+#main .mobile-correction-frame [data-mobile-pane=edit] .correction-save-actions{
+  position:absolute;z-index:2;left:max(12px,env(safe-area-inset-left));right:calc(76px + env(safe-area-inset-right));
+  bottom:max(16px,env(safe-area-inset-bottom));width:auto;
+}
+#main .mobile-correction-frame [data-mobile-pane=edit]::after{
+  content:"";position:absolute;pointer-events:none;inset:auto 0 0;height:calc(71px + env(safe-area-inset-bottom));
+  background:white;border-top:1px solid #dce5e9;
+}
+.mobile-correction-notice{display:none}
+.mobile-correction-notice.visible{display:block;position:absolute;bottom:calc(80px + env(safe-area-inset-bottom));left:12px;right:12px;z-index:5;width:fit-content;max-width:calc(100% - 24px);box-sizing:border-box;margin:auto;padding:8px 12px;border-radius:8px;background:#193447;color:white;font-size:14px;pointer-events:none}
+#main .mobile-desk-menu{position:fixed;z-index:15;bottom:calc(72px + env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));margin:0;padding:0;border:0;background:transparent}
+#main .mobile-desk-menu[hidden]{display:none}
+#main .mobile-desk-menu summary{list-style:none;cursor:pointer}
+.mobile-desk-menu summary::-webkit-details-marker{display:none}
+#main .mobile-desk-menu .mobile-tool-list :is(select,button){width:100%;min-height:44px}
+#main .mobile-desk-menu .mobile-tool-list [hidden]{display:none}
+.mistake-desk:has(.mobile-desk-menu:not([hidden])) #mistakes-list{padding-bottom:62px}
+
+.mobile-correction-frame>#mike-companion:not([data-chat-open]){visibility:hidden!important}
