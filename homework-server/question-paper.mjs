@@ -43,7 +43,23 @@ function wrapped(value, size, measure) {
   return lines;
 }
 
-export async function questionPaperPDF({paper, questions = [], readAttachment}) {
+function referenceRows(questions) {
+  return questions.map((q,i) => {
+    const choice = q.type === 'choice';
+    const answer = choice && q.correctOptions?.length ? q.correctOptions.join(', ') : q.answer;
+    const details = [];
+    if (!choice && q.criteria && q.criteria !== answer) details.push(q.criteria);
+    for (const point of q.scoringPoints || []) {
+      if (point.criterion) details.push(point.maxPoints+' 分　'+point.criterion);
+    }
+    const label = q.manualGradingRequired ? '（待核对）' : '';
+    return {heading:'第 '+(i+1)+' 题'+label+(choice && answer ? '　'+answer : ''),
+      details:[...(!choice && answer ? [answer] : []), ...details], missing:!answer && !details.length};
+  });
+}
+
+export async function questionPaperPDF({paper, questions = [], readAttachment, answerKey, readAnswerAttachment}) {
+  const references = answerKey ? referenceRows(questions) : [];
   const rows = publicRows(questions);
   const used = new Set(rows.flatMap(q => q.images));
   const extras = [...new Set(paper.questionFiles || [])].filter(id => !used.has(id));
@@ -56,6 +72,8 @@ export async function questionPaperPDF({paper, questions = [], readAttachment}) 
   compactFont ||= readFile(new URL('./fonts/PaperText.ttf', import.meta.url)).then(bytes => ({bytes, face:fontkit.create(bytes)}));
   const compact = await compactFont;
   const texts = [paper.title,paper.instructions,paper.readingScope,paper.submissionGuide,
+    ...(answerKey ? ['教师版 · 参考答案', '未设置参考答案', '见卷末参考答案', '原始答案附件', answerKey.answerText,
+      ...references.flatMap(r=>[r.heading,...r.details])] : []),
     ...rows.flatMap(q => [q.sourceLabel,q.prompt,...q.options.map(o => o.text)])].filter(Boolean);
   const rare = texts.some(text => Array.from(text).some(ch => ch.codePointAt(0)>31 && !compact.face.hasGlyphForCodePoint(ch.codePointAt(0))));
   if (rare) fullFont ||= readFile(new URL('./fonts/NotoSansSC-Regular.ttf', import.meta.url));
@@ -91,6 +109,7 @@ export async function questionPaperPDF({paper, questions = [], readAttachment}) 
   page.drawText('MIKE  /  ECONOMICS', {x:M,y:y-8,size:9,font:small,color:muted});
   y -= 24;
   block(paper.title,21);
+  if (answerKey) block('教师版 · 参考答案',11,muted);
   if (rows.length) block('共 '+rows.length+' 题',10,muted);
   for (const value of [paper.instructions,paper.readingScope && '本次范围　'+paper.readingScope,paper.submissionGuide && '作答要求　'+paper.submissionGuide]) block(value,11);
   y -= 4;
@@ -193,8 +212,7 @@ export async function questionPaperPDF({paper, questions = [], readAttachment}) 
 
   // These are separately uploaded student-facing originals. Keep their page boxes,
   // rotations and vector artwork, including landscape tables and diagrams.
-  for (const id of extras) {
-    const attachment = await readAttachment(id);
+  async function appendOriginal(attachment) {
     if (attachment.mime === 'application/pdf') {
       const original = await PDFDocument.load(attachment.bytes);
       for (const p of await doc.copyPages(original,original.getPageIndices())) doc.addPage(p);
@@ -202,6 +220,23 @@ export async function questionPaperPDF({paper, questions = [], readAttachment}) 
       const img = await embedAttachment(attachment);
       const scale = Math.min(WIDTH/img.width,(TOP-BOTTOM)/img.height);
       start(); picture({img,width:img.width*scale,height:img.height*scale},true);
+    }
+  }
+  for (const id of extras) await appendOriginal(await readAttachment(id));
+  if (answerKey) {
+    start();
+    block('参考答案',19);
+    block(paper.title,11,muted);
+    for (const ref of references) {
+      need(ref.details.length || ref.missing ? 48 : 23);
+      block(ref.heading,12);
+      for (const line of ref.details) block(line,10);
+      if (ref.missing) block(answerKey.answerText || answerKey.answerFiles?.length ? '见卷末参考答案' : '未设置参考答案',10,muted);
+    }
+    block(answerKey.answerText,11);
+    if (answerKey.answerFiles?.length) {
+      block('原始答案附件',12);
+      for (const id of new Set(answerKey.answerFiles)) await appendOriginal(await readAnswerAttachment(id));
     }
   }
   async function embedAttachment({mime,bytes}) {

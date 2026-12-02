@@ -1,3 +1,5 @@
+import {deepseek} from './ai.mjs';
+import {paperEntrySheet,editPaperEntries,gradeWrittenEntries} from './paper-entry.mjs';
 import {changePublishedMaximum} from './assignment-maximum.mjs';
 import {categoryOf} from '../homework/assessment-category.js';
 import {readAssessmentCategory} from './validation.mjs';
@@ -307,7 +309,7 @@ export async function createHomework({externalAuth} = {}) {
     if(file.purpose==='board'&&await library.canReadBoardAttachment(file,user,availableClasses))return true;
     return canReadReferencedFile(db,file,user);
   };
-  const library=createLibrary({db,files,requireAssignment,decrypt});
+  const library=createLibrary({db,files,requireAssignment,decrypt,sendQuestionPaper});
   // Desk and roster summaries carry totals only. Read full evidence only for a
   // current zero with a passed correction, so eligibility matches the gradebook.
   async function effectiveZeros(rows, assignments, c) {
@@ -336,13 +338,17 @@ export async function createHomework({externalAuth} = {}) {
       if(next) next(); else renderingPapers--;
     }
   }
-  async function sendQuestionPaper(req,res,user,key,paper,questions) {
+  async function sendQuestionPaper(req,res,user,key,paper,questions,answerKey) {
     rate(req,'pdf',40,user.id);
     if (!activePapers.has(key)) {
       assert(waitingPapers.length < 48,'同时导出的试卷较多，请稍后再试',503);
       const pending = buildPaper(async () => {
         const {questionPaperPDF}=await import('./question-paper.mjs');
-        return questionPaperPDF({paper,questions,readAttachment:async id => {
+        return questionPaperPDF({paper,questions,answerKey,readAnswerAttachment:async id => {
+          const f=await db.get(id);
+          assert(f?.purpose==='answer' && f.owner===user.id,'参考答案附件无法读取，请检查原件',422);
+          return {mime:f.mime,bytes:Buffer.from(await (await files.read(f)).transformToByteArray())};
+        },readAttachment:async id => {
           const f = await db.get(id);
           assert(f && (f.purpose==='question' || (f.purpose==='library' && f.mime?.startsWith('image/'))),
             '有一份原题附件暂时无法读取，请联系老师检查题纸',422);
@@ -352,7 +358,7 @@ export async function createHomework({externalAuth} = {}) {
       activePapers.set(key,pending);
     }
     const bytes = await activePapers.get(key);
-    const name=String(paper.title || '试卷').replace(/[\\/\x00-\x1f]/g,'-')+'-题目.pdf';
+    const name=String(paper.title || '试卷').replace(/[\\/\x00-\x1f]/g,'-')+(answerKey?'-含答案.pdf':'-题目.pdf');
     res.writeHead(200,{'Content-Type':'application/pdf','Content-Length':bytes.length,
       'Cache-Control':'private, no-store','Content-Disposition':`attachment; filename="paper.pdf"; filename*=UTF-8''${encodeURIComponent(name)}`}).end(bytes);
   }
@@ -1346,6 +1352,18 @@ export async function createHomework({externalAuth} = {}) {
             const key=id=>String(id).replace(/^bookself-class:/,'');
             const assigned=a.classIds.map(id=>({id,name:classes.find(c=>key(c.id)===key(id))?.name||'历史班级'}));
             const recovered=await recover(submissions,{assignmentId:a.id},[a]),roster=assignmentRoster(a,students,recovered);
+            if(url.searchParams.has('paperEntries')){
+              const groups=new Map();
+              for(const s of submissions){if(!groups.has(s.studentId))groups.set(s.studentId,[]);groups.get(s.studentId).push(s);}
+              let emptySheet;
+              for(const row of roster.rows){
+                try{
+                  const current=assignmentRecords(groups.get(row.id)||[])[0]?.latest;
+                  const sheet=current?paperEntrySheet(current,a):(emptySheet??=paperEntrySheet({},a));
+                  if(sheet)row.paperEntry={submissionId:current?.id||null,stamp:sheet.stamp,revision:sheet.revision,questionVersion:sheet.questionVersion,questions:sheet.questions};
+                }catch(e){row.scoreError=e.message;}
+              }
+            }
             if(url.searchParams.has('questionScores')&&(a.offline||a.format==='score')){
               const groups=new Map();for(const entry of recovered){if(!groups.has(entry.studentId))groups.set(entry.studentId,[]);groups.get(entry.studentId).push(entry);}
               for(const row of roster.rows){try{const record=assignmentRecords(groups.get(row.id)||[],[a])[0],current=record?.effective||record?.latest;
@@ -1355,8 +1373,19 @@ export async function createHomework({externalAuth} = {}) {
             }
             return(json(res,{...roster,classes:assigned}),true);
           }
+          if(method==='POST' && route[2]==='grade-written-entries' && !route[3]){
+            teacher();assert(a.published&&!a.deletedAt,'请先发布或恢复作业',409);
+            rate(req,'paper-grade',40,user.id);
+            const b=await body(req),s=b.submissionId?await db.get(b.submissionId):null;
+            assert(!b.submissionId || s?.type==='submission' && s.assignmentId===a.id,'未找到这份作答',404);
+            const sheet=offlineScoreSheet(s||{},a,true);
+            assert(b.stamp===paperEntrySheet(s||{},a).stamp,'作答或成绩已更新，请刷新名单',409);
+            const marks=await gradeWrittenEntries(sheet.questions,b.entries,messages=>deepseek(db,decrypt,messages,{json:true,maxTokens:1700}));
+            return(json(res,{marks}),true);
+          }
+          const paperEntry=route[2]==='paper-entry-grid' && !route[3];
           const classEntry = route[2]==='class-scores' && !route[3];
-          const gridEntry=route[2]==='question-score-grid'&&!route[3];
+          const gridEntry=paperEntry || route[2]==='question-score-grid'&&!route[3];
           const questionEntry=gridEntry||route[2]==='students'&&route[3]&&route[4]==='question-scores'&&!route[5];
           if(method==='PATCH' && (classEntry || questionEntry || (route[2]==='students' && route[3] && route[4]==='score' && !route[5])) || method==='GET'&&questionEntry&&!gridEntry){
             teacher();
@@ -1384,15 +1413,20 @@ export async function createHomework({externalAuth} = {}) {
                   (historical && {id:historical.studentId,name:historical.studentName,classIds:historical.classIds});
                 assert(member,'学生不在这份作业的所选班级中',403);
                 const record=assignmentRecords(attempts,[assignment])[0];
-                const current=record?.effective || record?.latest;
+                const current=paperEntry ? record?.latest : record?.effective || record?.latest;
                 const entry=current || {id:'teacher-score:'+hash(a.id+':'+member.id),type:'submission',assignmentId:a.id,studentId:member.id,studentName:member.name,classIds:member.classIds,manualScoreEntry:true,status:'published',createdAt:now(),version:assignment.version,text:'',files:[],rubricSnapshot:[]};
                 if(questionEntry&&method==='GET'){results.push({...offlineScoreSheet(entry,assignment),submissionId:current?.id||null,studentName:member.name});continue;}
                 assert((b.submissionId||null)===(current?.id||null),'成绩版本已更新，请刷新后再修改',409);
                 if(questionEntry)assert(typeof b.questionVersion==='string','请重新打开逐题录分后保存',409);
-                const next=questionEntry?editOfflineQuestionScores(entry,assignment,b,user.id,now()):editTeacherScore(entry,assignment,b,user.id,now());
+                const next=paperEntry?editPaperEntries(entry,assignment,b,user.id,now(),current||{}):questionEntry?editOfflineQuestionScores(entry,assignment,b,user.id,now()):editTeacherScore(entry,assignment,b,user.id,now());
+                if(paperEntry && current){
+                  const changed=new Set(b.entries.filter(e=>Object.hasOwn(e,'answer')).map(e=>e.questionId));
+                  if(changed.size)await db.put('teacher-answer-history',{id:id(),submissionId:current.id,assignmentId:a.id,
+                    previous:paperEntrySheet(current,assignment).questions.filter(q=>changed.has(q.id)).map(({id,answer,score,blank})=>({id,answer,score,blank})),at:now(),by:user.id},c);
+                }
                 await c.query(`UPDATE ${db.jobs} SET status='cancelled',finished=now(),lease=NULL WHERE target=$1 AND kind='grade' AND status IN ('queued','running')`,[entry.id]);
                 await db.put('submission',next,c);
-                await db.audit(user.id,questionEntry?'teacher_question_scores':'teacher_score',next.id,c);
+                await db.audit(user.id,paperEntry?'teacher_paper_entry':questionEntry?'teacher_question_scores':'teacher_score',next.id,c);
                 results.push(next);
               }
               return results;
@@ -1400,6 +1434,19 @@ export async function createHomework({externalAuth} = {}) {
             const results=method==='GET'?await saveEntries():await db.tx(saveEntries);
             if(method==='GET')return(json(res,{sheet:results[0]}),true);
             return(json(res,classEntry||gridEntry?{saved:results.length}:{submission:publicSubmission(results[0])}),true);
+          }
+          if(method==='GET' && route[2]==='answer-pdf' && !route[3]){
+            teacher();
+            assert(!a.deletedAt,'这份作业已移入回收站',404);
+            const snapshot=a.published && a.version ? await db.get(a.id+':v'+a.version) : null;
+            const questions=a.published ? snapshot?.rubric || a.rubric || [] : a.draftRubric || a.rubric || [];
+            const paper=a.published ? snapshot?.paper || paperOf(a) : capturePaper(a,questions);
+            const source=snapshot || a;
+            assert(questions.length || paper.questionFiles?.length,'这份作业尚无可导出的题目',409);
+            const answerKey={answerText:source.answerText || '',answerFiles:source.answerFiles || []};
+            const key='teacher-answer:'+a.id+':'+hash(JSON.stringify([paper,questions,answerKey]));
+            await sendQuestionPaper(req,res,user,key,paper,questions,answerKey);
+            return true;
           }
           if(method==='GET'&&route[2]==='pdf'){
             const rules=attemptRules(a,user.id);

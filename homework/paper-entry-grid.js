@@ -1,0 +1,87 @@
+import {fitPanels} from './fit-panels.js';
+import {scoreTone} from './score-grid.js';
+import {validTeacherItemScore} from './score-entry.js';
+
+export function paperEntryGrid({api,assignmentId,h,toast,reload}){
+  const path='assignments/'+encodeURIComponent(assignmentId);
+  const changes=new Map(),graded=new Map();
+  let host,rows=[],all=[],page=0,sizing,busy=false,closed=false,lastFilter='',message='';
+  const leave=e=>{if(changes.size){e.preventDefault();e.returnValue='';}};
+  window.addEventListener('beforeunload',leave);
+  function cell(row,q,i){
+    const ref=row.paperEntry?.questions.find(r=>r.id===q.id);
+    if(!ref)return '<td>—</td>';
+    const edit=changes.get(row.id)?.edits.get(q.id)||{};
+    const value=edit.answer??ref.answer,blank=edit.answer===''||edit.answer===undefined&&ref.blank;
+    const score=Object.hasOwn(edit,'score')?edit.score:edit.answer===undefined?ref.score:null;
+    const attrs=' aria-label="'+h(row.name)+' 第 '+(i+1)+' 题';
+    const allowed=ref.options;
+    const answer=ref.type==='choice'&&!ref.multiple?
+      '<select data-answer'+attrs+'作答"><option value="pending">待录</option><option value=""'+(blank?' selected':'')+'>未作答</option>'+[...new Set(allowed)].map(c=>'<option'+(c===value?' selected':'')+'>'+h(c)+'</option>').join('')+'</select>':
+      ref.type==='choice'?'<input data-answer maxlength="20"'+attrs+'作答" placeholder="如 AC" value="'+h(value)+'">':
+      '<textarea data-answer rows="2" maxlength="12000"'+attrs+'作答" placeholder="'+(ref.hasFiles?'已有作答附件':'作答')+'">'+h(value)+'</textarea>';
+    return '<td data-q="'+h(q.id)+'" data-tone="'+scoreTone(score,ref.maxPoints,blank)+'">'+answer+'<input data-points type="number" min="0" step="any"'+attrs+'得分" value="'+(score??'')+'" placeholder="'+(edit.answer!==undefined?'自动':'得分')+'"></td>';
+  }
+  function status(){
+    const b=host.querySelector('[data-save]');b.disabled=busy||!changes.size;
+    host.querySelector('[data-status]').textContent=busy?'正在批阅并保存…':message|| (changes.size?'已修改 '+changes.size+' 名学生':'录入作答后自动批阅；手填得分优先。');
+  }
+  function render(target,visible,every){
+    if(closed)return;
+    host=target;rows=visible;all=every;
+    const filter=rows.map(r=>r.id).join('|');if(filter!==lastFilter){page=0;lastFilter=filter;}
+    const pages=Math.max(1,Math.ceil(rows.length/30));page=Math.min(page,pages-1);
+    const questions=[...new Map(all.flatMap(r=>(r.paperEntry?.questions||[]).map(q=>[q.id,q]))).values()];
+    host.innerHTML='<div class="sg-toolbar"><span role="status" data-status></span><div>'+(pages>1?'<button data-prev>上一页</button> '+(page+1)+' / '+pages+' <button data-next>下一页</button> ':'')+'<button type="button" class="primary" data-save>批阅并保存</button></div></div><div class="sg-scroll"><table class="score-grid pe-grid"><thead><tr><th>学生</th><th>总分</th>'+questions.map((q,i)=>'<th>第 '+(i+1)+' 题<small>/ '+q.maxPoints+'</small></th>').join('')+'</tr></thead><tbody>'+rows.slice(page*30,(page+1)*30).map(r=>'<tr data-person="'+h(r.id)+'"><th scope="row">'+h(r.name)+'<small>'+h(r.scoreError||r.username||'')+'</small></th><td>'+(r.grade?r.grade.total+' / '+r.grade.maxPoints:'—')+'</td>'+questions.map((q,i)=>cell(r,q,i)).join('')+'</tr>').join('')+'</tbody></table></div>';
+    if(!questions.length)message='这份作业尚无逐题评分标准';
+    if(pages>1)for(const [name,step] of [['prev',-1],['next',1]]){
+      const b=host.querySelector('[data-'+name+']');b.disabled=busy||page+step<0||page+step>=pages;b.onclick=()=>{page+=step;render(host,rows,all);};
+    }
+    if(busy)for(const el of host.querySelectorAll('input,textarea,select'))el.disabled=true;
+    host.oninput=e=>{
+      const t=e.target,td=t.closest('[data-q]');if(!td)return;
+      const id=t.closest('[data-person]').dataset.person,row=all.find(r=>r.id===id);
+      const q=row.paperEntry.questions.find(q=>q.id===td.dataset.q);
+      let draft=changes.get(id);if(!draft){draft={sheet:row.paperEntry,edits:new Map()};changes.set(id,draft);}
+      const edit=draft.edits.get(q.id)||{};
+      if(t.hasAttribute('data-answer')){
+        if(t.tagName==='SELECT' && t.value==='pending'){delete edit.answer;t.value=q.blank?'':q.answer||'pending';}
+        else if(t.value===q.answer&&(t.value!==''||q.blank))delete edit.answer;
+        else edit.answer=t.value;
+        if(!Object.hasOwn(edit,'score')){const n=td.querySelector('[data-points]');n.value=edit.answer===undefined?q.score??'':'';n.placeholder=edit.answer===undefined?'得分':'自动';}
+      }else{
+        const n=t.validity.badInput?NaN:t.value===''?null:Number(t.value);
+        if(edit.answer!==undefined?n===null:n===q.score)delete edit.score;else edit.score=n;
+      }
+      if(Object.keys(edit).length)draft.edits.set(q.id,edit);else draft.edits.delete(q.id);
+      if(!draft.edits.size)changes.delete(id);
+      td.dataset.tone=scoreTone(Object.hasOwn(edit,'score')?edit.score:edit.answer===undefined?q.score:null,q.maxPoints,edit.answer===''||edit.answer===undefined&&q.blank);
+      message='';status();
+    };
+    host.querySelector('[data-save]').onclick=save;status();sizing??=fitPanels(host,'.sg-scroll');sizing.schedule();
+  }
+  async function save(){
+    if(busy||!changes.size)return;
+    const batch=[...changes].map(([studentId,{sheet,edits}])=>({studentId,submissionId:sheet.submissionId,stamp:sheet.stamp,revision:sheet.revision,questionVersion:sheet.questionVersion,entries:[...edits].map(([questionId,e])=>({questionId,...e}))}));
+    if(batch.length>100){message='每次最多保存 100 名学生';status();return;}
+    if(batch.some(b=>b.entries.some(e=>Object.hasOwn(e,'score')&&e.score!==null&&!validTeacherItemScore(e.score)))){message='请填写有效的非负得分';status();return;}
+    busy=true;message='';render(host,rows,all);
+    try{
+      for(const b of batch){
+        const refs=changes.get(b.studentId).sheet.questions;
+        const written=b.entries.filter(e=>e.answer?.trim() && !Object.hasOwn(e,'score') && refs.find(q=>q.id===e.questionId)?.type!=='choice');
+        const key=e=>JSON.stringify([b.studentId,b.stamp,e.questionId,e.answer]);
+        for(const e of written)if(graded.has(key(e)))e.score=graded.get(key(e));
+        const pending=written.filter(e=>e.score===undefined);
+        for(let i=0;i<pending.length;i+=10){
+          if(pending.slice(i,i+10).some(e=>refs.find(q=>q.id===e.questionId)?.hasFiles))throw Error('本题已有作答附件，请核对后填写得分');
+          const {marks}=await api(path+'/grade-written-entries',{method:'POST',signal:AbortSignal.timeout(100000),body:{submissionId:b.submissionId,stamp:b.stamp,entries:pending.slice(i,i+10)}});
+          for(const m of marks){const e=b.entries.find(e=>e.questionId===m.questionId);graded.set(key(e),m.score);e.score=m.score;}
+        }
+      }
+      await api(path+'/paper-entry-grid',{method:'PATCH',body:{entries:batch}});
+      changes.clear();graded.clear();toast('已保存 '+batch.length+' 名学生的作答与得分');if(!closed)await reload();
+    }catch(e){message=e.message;}finally{busy=false;if(!closed)render(host,rows,all);}
+  }
+  return {render,destroy(){closed=true;sizing?.destroy();window.removeEventListener('beforeunload',leave);}};
+}

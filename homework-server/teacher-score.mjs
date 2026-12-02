@@ -2,10 +2,13 @@ import {scoreMaximum,validTeacherItemScore} from '../homework/score-entry.js';
 import {assert} from './validation.mjs';
 import {createHash} from 'node:crypto';
 
-export function offlineScoreSheet(submission,assignment){
-  assert((assignment.offline||assignment.format==='score')&&!submission.offlineMakeup,'这份记录不支持线下逐题录分',400);
+export function offlineScoreSheet(submission,assignment,paperEntry=false){
+  assert(paperEntry || (assignment.offline||assignment.format==='score')&&!submission.offlineMakeup,'这份记录不支持线下逐题录分',400);
   const grade=submission.publishedGrade,marks=grade?.questions||[];
-  const refs=submission.rubricSnapshot?.length?submission.rubricSnapshot:marks.length?marks:assignment.rubric||[];
+  const currentRubric=assignment.rubric||[];
+  const legacyRefs=paperEntry && (!submission.version || submission.version===assignment.version)
+    ? marks.map(m=>({...currentRubric.find(q=>String(q.id)===String(m.id)),...m})) : marks;
+  const refs=submission.rubricSnapshot?.length?submission.rubricSnapshot:marks.length?legacyRefs:currentRubric;
   assert(refs.length>0,'这份作业还没有逐题评分标准，请先在编辑作业中设置题目和满分',409);
   const byId=new Map(marks.map(q=>[String(q.id),q]));
   const questions=refs.map(q=>({...q,id:String(q.id),maxPoints:Number(byId.get(String(q.id))?.maxPoints??q.maxPoints),score:byId.get(String(q.id))?.score??null}));
@@ -13,11 +16,11 @@ export function offlineScoreSheet(submission,assignment){
   assert(marks.every(q=>questions.some(ref=>ref.id===String(q.id))),'题目与原成绩不一致，请先核对评分标准',409);
   const maxPoints=Number(grade?.maxPoints||scoreMaximum(assignment));
   assert(Number.isFinite(maxPoints)&&maxPoints>0,'请先为这份作业设置有效满分',409);
-  return {submissionId:submission.id||null,revision:grade?grade.revision||1:0,questionVersion:createHash('sha256').update(JSON.stringify([assignment.version,maxPoints,questions.map(q=>[q.id,q.maxPoints])])).digest('hex'),questions,maxPoints,total:grade?.total??null,questionEntryPending:!marks.length||Boolean(grade?.questionEntryPending),scorePolicy:submission.offlineEvidence?.scorePolicy||assignment.offlineEdition?.scorePolicy||'scaled',rawMaxPoints:Number(submission.offlineEvidence?.maxPoints)||questions.reduce((n,q)=>n+q.maxPoints,0)};
+  return {submissionId:submission.id||null,revision:grade?grade.revision||1:0,questionVersion:createHash('sha256').update(JSON.stringify([assignment.version,maxPoints,questions.map(q=>[q.id,q.maxPoints])])).digest('hex'),questions,maxPoints,total:grade?.total??null,questionEntryPending:!marks.length||Boolean(grade?.questionEntryPending),scorePolicy:submission.offlineMakeup?.scorePolicy||submission.offlineEvidence?.scorePolicy||assignment.offlineEdition?.scorePolicy||'scaled',rawMaxPoints:Number(submission.offlineMakeup?.originalMax||submission.offlineEvidence?.maxPoints)||questions.reduce((n,q)=>n+q.maxPoints,0)};
 }
 
-export function editOfflineQuestionScores(submission,assignment,body,actor,at){
-  const sheet=offlineScoreSheet(submission,assignment),previous=submission.publishedGrade;
+export function editOfflineQuestionScores(submission,assignment,body,actor,at,paperEntry=false){
+  const sheet=offlineScoreSheet(submission,assignment,paperEntry),previous=submission.publishedGrade;
   assert(submission.status==='published','这份记录正在处理中，请完成后再录分',409);
   assert(Number(body.revision)===Number(sheet.revision),'成绩已在别处更新，请刷新后再修改',409);
   if(body.questionVersion!==undefined)assert(body.questionVersion===sheet.questionVersion,'题目或满分已更新，请重新打开录分',409);
