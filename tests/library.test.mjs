@@ -30,6 +30,8 @@ test('Library access is class scoped and teacher keys never inherit student rele
  const {library,call}=fixture();await assert.rejects(call({...student,classIds:['other']},'library/unit'));
  await assert.rejects(call({id:'otherTeacher',role:'teacher'},'library/questions'));
  await assert.rejects(call(student,'library/publish','POST',{}));
+ await assert.rejects(call(student,'library/answer-pdf','POST',{}),e=>e.status===403);
+ await assert.rejects(call(student,'library/assembled-papers'),e=>e.status===403);
  assert.deepEqual((await call(student,'library/catalog')).units.map(u=>u.id),[UNIT]);
  assert.equal((await call(teacher,'library/catalog')).units.length,2);
  assert.equal(await library.canReadFile({id:'locked',purpose:'library'},student),false);

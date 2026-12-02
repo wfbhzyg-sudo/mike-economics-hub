@@ -15,7 +15,13 @@ export function validateItems(items,pages){
  return {id,type:'choice',sliceOnly,prompt,options,regions,answer,sourcePages:text(q.sourcePages,200),checked:true,maxPoints:1};});
 }
 export function choiceScore(questions,answers){
- const rows=questions.filter(q=>q.type==='choice').map(q=>{const picked=answers?.[q.id]||'';assert(!picked||q.options?.some(o=>o.label===picked),'选项无效');const manual=q.manualGradingRequired===true||!q.options?.some(o=>o.label===q.correctOptions?.[0]);return {id:q.id,score:manual?null:picked===q.correctOptions[0]?q.maxPoints:0,maxPoints:q.maxPoints,selectedOptions:picked?[picked]:[],needsReview:manual,evidence:'',feedback:''};});
+ const rows=questions.filter(q=>q.type==='choice').map(q=>{
+   const value=answers?.[q.id]||'',selected=value?[...new Set([...value])].sort():[];
+   const options=(q.options||[]).map(o=>typeof o==='string'?o:o.label);
+   assert((q.choiceMode==='multiple'||selected.length<=1)&&selected.every(c=>options.includes(c)||!options.length&&/^[A-J]$/.test(c)),'选项无效');
+   const key=[...(q.correctOptions||[])].sort(),manual=q.manualGradingRequired===true||!key.length||key.some(c=>options.length&&!options.includes(c));
+   return {id:q.id,score:manual?null:selected.join('')===key.join('')?q.maxPoints:0,maxPoints:q.maxPoints,selectedOptions:selected,needsReview:manual,evidence:'',feedback:''};
+ });
  return {scoreOnly:true,questions:rows,total:rows.some(q=>q.score===null)?null:rows.reduce((n,q)=>n+q.score,0),maxPoints:rows.reduce((n,q)=>n+q.maxPoints,0),needsReview:rows.some(q=>q.needsReview)};
 }
 export function manualAssignmentScore(questions,answers={}){return combineScores(choiceScore(questions,answers),{questions:questions.filter(q=>q.type!=='choice').map(q=>({id:q.id,score:null,maxPoints:q.maxPoints,needsReview:true,evidence:'',feedback:''}))});}

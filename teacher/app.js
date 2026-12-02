@@ -370,6 +370,28 @@ function toggleBank(id,focus=true){
  drawBankList();$('#bank-list').scrollTop=scroll;drawBankCart();
  if(focus)[...$$('[data-bank-pick]')].find(x=>x.dataset.bankPick===id)?.focus({preventScroll:true});
 }
+async function openAssembledPapers(){
+ const dlg=document.createElement('dialog');dlg.className='tw-dialog';
+ dlg.innerHTML='<div class="tw-dialog-form"><h2>已组作业</h2><div data-papers aria-live="polite">正在读取…</div><p class="tw-form-error" role="alert"></p><div class="tw-dialog-actions"><button type="button" class="tw-button" data-close>关闭</button></div></div>';
+ document.body.append(dlg);dlg.showModal();
+ const close=()=>dlg.close();dlg.querySelector('[data-close]').onclick=close;
+ window.addEventListener('hashchange',close,{once:true});
+ dlg.onclose=()=>{window.removeEventListener('hashchange',close);dlg.remove();};
+ try{
+  const {papers}=await hw('library/assembled-papers');
+  if(!dlg.open)return;
+  dlg.querySelector('[data-papers]').innerHTML=papers.length?table(['作业','状态',''],papers.map(a=>`<tr><td>${h(a.title)}</td><td>${a.published?'已发布':'草稿'}</td><td><button class="tw-button tw-small" data-paper="${h(a.id)}">下载含答案 PDF</button></td></tr>`)):'还没有已保存的组卷';
+  dlg.querySelector('[data-papers]').onclick=async e=>{
+   const b=e.target.closest('[data-paper]');if(!b)return;
+   b.disabled=true;
+   try{
+    const {downloadAnswerPaper}=await import('../homework/answer-paper.js');
+    await downloadAnswerPaper('assignments/'+encodeURIComponent(b.dataset.paper)+'/answer-pdf',papers.find(a=>a.id===b.dataset.paper).title);
+   }catch(error){dlg.querySelector('.tw-form-error').textContent=error.message;}
+   finally{b.disabled=false;}
+  };
+ }catch(error){dlg.querySelector('[data-papers]').textContent=error.message;}
+}
 function openBankPublish({items=[...bankState.selected.values()],title='',keepCart=false}={}){
  if(!items.length)return toast('先从题库选择题目');
  const classes=state.meta.classes.filter(c=>!c.archived);
@@ -382,8 +404,20 @@ function openBankPublish({items=[...bankState.selected.values()],title='',keepCa
  ${categoryField()}${scoreModeField()}
  <label class="tw-field"><span>截止时间（可选）</span><input name="dueAt" type="datetime-local"></label>
  <label class="tw-check"><input type="checkbox" name="allowLate" checked><span>允许补交</span></label><p class="tw-form-error" role="alert"></p>
- <div class="tw-dialog-actions"><button type="button" class="tw-button" data-bank-cancel>取消</button><button type="submit" name="draft" class="tw-button">保存草稿</button><button class="tw-button tw-primary" type="submit">发布作业</button></div></form>`;
+ <div class="tw-dialog-actions"><button type="button" class="tw-button" data-bank-cancel>取消</button><button type="button" class="tw-button" data-bank-pdf>下载含答案 PDF</button><button type="submit" name="draft" class="tw-button">保存草稿</button><button class="tw-button tw-primary" type="submit">发布作业</button></div></form>`;
  document.body.append(dlg);dlg.showModal();dlg.querySelector('[data-bank-cancel]').onclick=()=>dlg.close();
+ const pdf=dlg.querySelector('[data-bank-pdf]');
+ pdf.onclick=async()=>{
+  const f=pdf.form,err=f.querySelector('.tw-form-error');err.textContent='';
+  for(const el of f.querySelectorAll('[data-library-points]'))if(!el.reportValidity())return;
+  pdf.disabled=true;
+  try{
+   const {downloadAnswerPaper}=await import('../homework/answer-paper.js');
+   const title=f.elements.title.value.trim()||'题库组卷';
+   await downloadAnswerPaper('library/answer-pdf',title,{title,questionIds:items.map(q=>q.id),versions:items.map(q=>q.version||1),maxPointsByQuestion:readGradingPoints(f)},state.csrf);
+  }catch(error){err.textContent=error.message;}
+  finally{pdf.disabled=false;}
+ };
  const readAudience=bindAudiencePicker(dlg.querySelector('.audience-picker'),{classes,value:{},escape:h,students:()=>hw('students')});
  paperCheckButton(dlg.querySelector('[data-bank-cancel]'),async()=>({questions:items,audience:{...readAudience(),dueAt:dlg.querySelector('[name=dueAt]').value},classes,students:(await hw('students')).students,title:dlg.querySelector('[name=title]').value}));
  dlg.querySelector('form').onsubmit=async e=>{
@@ -451,7 +485,7 @@ async function bank(){
  }
  const hasAudit=bankState.questions.some(q=>q.canEdit!==false);
  main.innerHTML=`<div class="bank-head">${subjectSwitcher(bankCourses.map(([id])=>id),bankState.course,{className:'bank-seg',attribute:'bank-course'})}
-  <div class="bank-head-actions"><button type="button" id="bank-build" class="tw-button" aria-haspopup="dialog">一键组卷</button><button class="tw-button tw-primary" id="bank-publish" disabled>组卷</button><details class="work-tools bank-more"><summary aria-label="更多题库操作">⋯</summary><div class="work-tools-menu">${hasAudit?'<a href="#bank/crop">图表待补</a>':''}<a href="#bank/issues">学生题面反馈</a><a href="#library">课程教学包</a></div></details></div></div>
+  <div class="bank-head-actions"><button type="button" id="bank-build" class="tw-button" aria-haspopup="dialog">一键组卷</button><button class="tw-button tw-primary" id="bank-publish" disabled>组卷</button><details class="work-tools bank-more"><summary aria-label="更多题库操作">⋯</summary><div class="work-tools-menu"><button type="button" data-bank-papers>已组作业</button>${hasAudit?'<a href="#bank/crop">图表待补</a>':''}<a href="#bank/issues">学生题面反馈</a><a href="#library">课程教学包</a></div></details></div></div>
   <div id="bank-filter-anchor"><div class="bank-workspace-filters" role="group" aria-label="筛选题目">
   <select id="bank-unit" aria-label="单元"></select><select id="bank-topic" aria-label="Topic"></select><select id="bank-topicEnd" aria-label="结束 Topic"></select>
   <select id="bank-type" aria-label="题型"><option value="">全部题型</option><option value="choice">MCQ</option><option value="short">FRQ</option></select>
@@ -538,6 +572,7 @@ async function bank(){
  $('#bank-cart').onclick=updateCart;dialog.onclick=updateCart;
  $('[data-bank-show-cart]').onclick=()=>dialog.showModal();
  $('[data-bank-close-cart]').onclick=()=>dialog.close();
+ $('[data-bank-papers]').onclick=e=>{e.currentTarget.closest('details').open=false;openAssembledPapers();};
  const build=$('#bank-build');
  build.onclick=async()=>{
    build.disabled=true;

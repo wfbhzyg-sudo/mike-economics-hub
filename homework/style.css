@@ -2029,3 +2029,9 @@ main:focus,main:focus-visible {outline:none;}
 .roster-paper:has(.sg-scroll) .paper-head{margin-bottom:10px}.roster-paper:has(.sg-scroll) .roster-toolbar{margin-block:5px}
 
 .work-editor-fields {display:grid;gap:inherit;min-width:0}
+
+.pe-grid td[data-q] {min-width:95px;vertical-align:top}
+.pe-grid td[data-q] > * {display:block;margin:0 auto 3px}
+.pe-grid select,.pe-grid textarea {font:inherit;border:1px solid #cbd9de;border-radius:5px;background:white;color:inherit;padding:4px}
+.pe-grid textarea {width:160px;max-width:28vw;resize:vertical}
+.pe-grid input[data-points] {height:28px;border-bottom:1px solid #bacbd1}

@@ -153,9 +153,18 @@ export function createWorkspaceUI(ctx) {
     if (!a) return;
     dialog(
       a.title,
-      `<div class="dialog-options">${link("edit/" + a.id, "编辑作业")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}${link("answer/" + a.id, "参考答案与评分标准")}<button class="secondary" data-copy>复用为新作业</button><button class="danger" data-delete>移入回收站</button></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
+      `<div class="dialog-options">${link("edit/" + a.id, "编辑作业")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}${link("answer/" + a.id, "参考答案与评分标准")}${(a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length)?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button><button class="danger" data-delete>移入回收站</button></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
       (d) => {
         d.querySelectorAll("a").forEach((a) => (a.onclick = () => d.close()));
+        const pdf=$('[data-answer-pdf]',d);
+        if(pdf)pdf.onclick=async()=>{
+          pdf.disabled=true;
+          try{
+            const {downloadAnswerPaper}=await import('./answer-paper.js');
+            await downloadAnswerPaper('assignments/'+encodeURIComponent(a.id)+'/answer-pdf',a.title);
+          }catch(error){$('.form-error',d).textContent=error.message;}
+          finally{pdf.disabled=false;}
+        };
         const maximum=$('[data-maximum]',d);
         if(maximum)maximum.onclick=async()=>{
           maximum.disabled=true;

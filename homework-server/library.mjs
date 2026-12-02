@@ -35,7 +35,7 @@ function broadcastBoard(wallKey, event='update'){
 }
 const plainClass = value => String(value || '').replace(/^bookself-class:/, '');
 
-export function createLibrary({db,files,requireAssignment,decrypt}){
+export function createLibrary({db,files,requireAssignment,decrypt,sendQuestionPaper}){
  const ownerKey=id=>String(id||'').replace(/^bookself:/,'');
  const sharedOwner=process.env.HOMEWORK_OWNER_UNIVERSAL_ID||process.env.HOMEWORK_OWNER_BOOKSELF_ID;
  const canEdit=(unit,user)=>user.role==='teacher'&&unit.owner===user.id;
@@ -489,6 +489,26 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    await db.put('assignment',a,c);await db.audit(user.id,'library_draft_edit',a.id,c);return a;
   });
   json(res,{assignment:publish?{id:a.id,title:a.title,published:a.published}:a});return true;
+ }
+ if(route[1]==='assembled-papers' && method==='GET'){
+   teacher();json(res,{papers:await db.bankExportPapers(user.id)});return true;
+ }
+ if(route[1]==='answer-pdf' && method==='POST'){
+   teacher();
+   const b=await bdy(), ids=b.questionIds;
+   assert(Array.isArray(ids) && ids.length && ids.length<=500 && ids.every(id=>typeof id==='string' && id.length<=240),'每次请选择 1–500 道题');
+   const chosen=validateSelection(ids,await db.getMany(ids,undefined,'library-question'));
+   const units=new Map();
+   for(const unitId of new Set(chosen.map(q=>q.unitId))) units.set(unitId,await unitFor(user,unitId));
+   const questions=chosen.map((q,i)=>{
+     assert(!b.versions || (q.version||1)===b.versions[i],'所选题目已更新，请刷新题库后重新组卷',409);
+     const row=bankDraftQuestion(q,units.get(q.unitId),i,b.maxPointsByQuestion||{});
+     assert(Number.isFinite(row.maxPoints) && row.maxPoints>0 && row.maxPoints<=100,'请先填写各题的满分');
+     return row;
+   });
+   const paper={title:text(b.title,120)||'题库组卷'};
+   await sendQuestionPaper(req,res,user,'bank-answer:'+user.id+':'+hash(JSON.stringify([paper,questions])),paper,questions,{});
+   return true;
  }
  if(route[1]==='publish'&&method==='POST'){
  teacher();const b=await bdy(), draft=b.draft===true;

@@ -60,3 +60,18 @@ test('mock export checks ownership, accepts active and submitted snapshots and p
   assert.equal(sent.length,2);assert.deepEqual(sent[0].map(q=>q.id),['Q2','Q1']);
   assert.deepEqual(sent[0][0].questionImages,['fig']);assert.equal(sent[0][0].answer,undefined);
 });
+
+test('teacher appendix preserves question order, multiple answers, FRQ points and the original key',async()=>{
+  const original=await PDFDocument.create();original.addPage().drawText('ORIGINAL_KEY');
+  const questions=[{id:'9',type:'choice',prompt:'Choose two',correctOptions:['A','C']},
+    {id:'2',type:'short',prompt:'Explain',answer:'Supply shifts left',criteria:'Explain costs',
+      scoringPoints:[{criterion:'Higher input costs',maxPoints:2}]},
+    {id:'4',type:'choice',prompt:'Pending',manualGradingRequired:true}];
+  const bytes=await questionPaperPDF({paper:{title:'期中考试'},questions,
+    answerKey:{answerText:'REFERENCE_NOTES',answerFiles:['private']},
+    readAnswerAttachment:async id=>{assert.equal(id,'private');return {mime:'application/pdf',bytes:await original.save()};}});
+  const pages=await unpack(bytes), key=pages[1].text.replace(/\s+/g,' ');
+  assert.doesNotMatch(pages[0].text,/Supply shifts left|ORIGINAL_KEY/);
+  assert.match(key,/第 1 题\s*A, C.*第 2 题.*Supply shifts left.*Explain costs.*Higher input costs.*第 3 题.*待核对.*REFERENCE_NOTES/u);
+  assert.match(pages.at(-1).text,/ORIGINAL_KEY/);
+});

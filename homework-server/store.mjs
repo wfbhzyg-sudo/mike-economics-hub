@@ -92,9 +92,16 @@ export function createStore(connectionString, schema = "homework") {
         WHERE s.id=$1 AND s.kind='submission'`,[key]);
       return rows[0]?.value;
     },
-    async getMany(keys, client = pool) {
+    async bankExportPapers(teacherId) {
+      const {rows}=await pool.query(`SELECT id, data->>'title' AS title, data->'published' AS published
+        FROM ${table} WHERE kind='assignment' AND data->>'teacherId'=$1 AND data->>'deletedAt' IS NULL
+        AND (data ? 'librarySourceUnit' OR data->>'libraryDraft'='true' OR data->>'libraryUnit' IS NOT NULL)
+        ORDER BY created DESC, id`,[teacherId]);
+      return rows;
+    },
+    async getMany(keys, client = pool, kind) {
       if (!keys.length) return [];
-      return (await client.query(`SELECT data FROM ${table} WHERE id=ANY($1::text[])`, [[...new Set(keys)]]))
+      return (await client.query(`SELECT data FROM ${table} WHERE id=ANY($1::text[])${kind?' AND kind=$2':''}`, kind?[[...new Set(keys)],kind]:[[...new Set(keys)]]))
         .rows.map((row) => row.data);
     },
     async latestReceipt({studentId,assignmentId}, client = pool) {

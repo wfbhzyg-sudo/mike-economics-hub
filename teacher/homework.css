@@ -1992,6 +1992,12 @@
 
 .homework-surface .work-editor-fields{display:grid;gap:inherit;min-width:0}
 
+.homework-surface .pe-grid td[data-q]{min-width:95px;vertical-align:top}
+.homework-surface .pe-grid td[data-q] > *{display:block;margin:0 auto 3px}
+.homework-surface .pe-grid select,.homework-surface .pe-grid textarea{font:inherit;border:1px solid #cbd9de;border-radius:5px;background:white;color:inherit;padding:4px}
+.homework-surface .pe-grid textarea{width:160px;max-width:28vw;resize:vertical}
+.homework-surface .pe-grid input[data-points]{height:28px;border-bottom:1px solid #bacbd1}
+
 /* V3 workspaces: task-first layout, semantic sections and stable touch targets. */
 .homework-surface{
   --navy: var(--ui-primary);
