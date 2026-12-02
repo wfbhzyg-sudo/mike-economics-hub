@@ -52,12 +52,13 @@ export function applyRecovery(submissions, reviews, assignments) {
     const assignment=assignmentMap.get(s.assignmentId);
     if (s.status!=='published'||!saved?.length||!current.has(s.id)||!Number.isFinite(grade?.total)||!Number.isFinite(base?.total)||!grade.maxPoints||assignment?.deletedAt||assignment?.published===false) return s;
     const scale=grade.gradingScaleMaxPoints||grade.maxPoints;
-    let room=Math.max(0,decimal(scale-base.total));
     const byQuestion=Object.create(null),verifiedQuestionIds=[];
     const points=new Map((s.offlineEvidence ? grade.questions : base.questions)?.map(q=>[q.id,q]));
     const rawMax=s.offlineEvidence?.maxPoints||s.offlineMakeup?.originalMax;
     const capped=(s.offlineEvidence||s.offlineMakeup)?.scorePolicy==='cap-raw' || assignment?.offlineEdition?.scorePolicy==='cap-raw';
     const unit=rawMax>0&&!capped?scale/rawMax:1;
+    const extra=[...points.values()].reduce((n,q)=>n+(Number.isFinite(q.score)?Math.max(0,q.score-q.maxPoints)*unit:0),0);
+    let room=Math.max(0,decimal(scale+extra-base.total));
     for(const review of saved.sort((a,b)=>a.questionId.localeCompare(b.questionId,undefined,{numeric:true}))){
       const q=points.get(review.questionId);
       if (!q || !Number.isFinite(q.score) || review.rubricHash!==signature(s.rubricSnapshot?.find(q=>q.id===review.questionId))) continue;

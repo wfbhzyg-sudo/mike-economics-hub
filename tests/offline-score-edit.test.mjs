@@ -16,7 +16,7 @@ test('one imported MCQ mark updates total and revision while preserving original
 });
 test('stale and malformed question edits cannot modify a grade',()=>{
  assert.throws(()=>edit(original,1,0),e=>e.status===409);
- for(const score of [-1,1.1,null,'1','',NaN,Infinity])assert.throws(()=>edit(original,score),e=>e.status===400);
+ for(const score of [-1,null,'1','',NaN,Infinity])assert.throws(()=>edit(original,score),e=>e.status===400);
  assert.throws(()=>editOfflineQuestionScore(original,assignment,{questionId:'1',score:1,revision:1},'t','now'),e=>e.status===400);
  for(const s of [{...original,offlineMakeup:{mode:'questions'}},{...original,status:'grading'}])assert.throws(()=>edit(s),e=>e.status===400);
  assert.throws(()=>edit(original,1,1,{format:'mcq'}),e=>e.status===400);
@@ -54,4 +54,13 @@ test('editable offline markup targets stable question IDs while read-only views 
  const html=offlineAnswers(original,String,{editable:true});
  assert.match(html,/data-edit-offline-question="bank-id-7"/);assert.match(html,/aria-label="修改第 1 题得分"/);
  assert.doesNotMatch(offlineAnswers(original,String),/data-edit-offline-question/);
+});
+
+test('extra item marks survive repeat edits and bypass the original cap on imported papers',()=>{
+  const graded=edit(original,2.5);
+  assert.deepEqual([graded.publishedGrade.total,graded.publishedGrade.maxPoints],[3.5,2]);
+  assert.equal(edit(graded,1,2).publishedGrade.total,2);
+  const capped={...original,offlineEvidence:{...original.offlineEvidence,scorePolicy:'cap-raw'},publishedGrade:{...original.publishedGrade,maxPoints:1}};
+  const bonus=edit(capped,2);
+  assert.equal(bonus.publishedGrade.total,2);assert.equal(edit(bonus,1,2).publishedGrade.total,1);
 });

@@ -53,7 +53,7 @@ body[data-mike-news] .teacher-mike img{border-bottom:2px solid #e6a774}
  .lo-panel-bar>.lo-switch{padding:0;border:0;gap:2px}
  .lo-panel-bar>.lo-switch button{white-space:nowrap;padding:0 8px}
  .lo-menu button.lo-narrow-only{display:block}
- .lo-page #lo-matrix{--lo-student-w:100px;--lo-col-w:105px;width:calc(var(--lo-student-w) + var(--lo-cols) * var(--lo-col-w));min-width:100%}
+ .lo-page #lo-matrix{--lo-student-w:100px;--lo-col-w:105px;--lo-ap-w:64px;width:calc(var(--lo-student-w) + var(--lo-ap-w) + var(--lo-cols) * var(--lo-col-w));min-width:100%}
  #lo-matrix :is(.lo-trend-head,.lo-avg-head,.lo-trend,.lo-avg,.lo-login-name){display:none}
  #lo-matrix .lo-compact-score{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:10px;color:#435461}
  .homework-surface .assignment-row.assignment-management-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:3px 4px;padding:8px 5px 7px 9px}

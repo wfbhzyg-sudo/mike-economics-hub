@@ -31,8 +31,9 @@ export function publishedResult(s, result, actor, at, note='', source='teacher',
     teacherNote:note,publishedAt:at,answerVersion:s.version,revision:Math.max(s.gradeHistory?.length||0,s.publishedGrade?.revision||0)+1,source,model,
     questionsSnapshot:visibleQuestions({...s,publishedGrade:null})};
   if(s.offlineMakeup?.mode==='questions' && s.offlineMakeup.maxPoints>0 && result.maxPoints>0 && Number.isFinite(result.total)){
+    const bonus=result.questions.reduce((n,q)=>n+Math.max(0,q.score-q.maxPoints),0);
     s.publishedGrade.total=s.offlineMakeup.scorePolicy==='cap-raw'
-      ? Math.min(result.total,s.offlineMakeup.maxPoints)
+      ? Math.min(result.total-bonus,s.offlineMakeup.maxPoints)+bonus
       : Math.round(result.total/result.maxPoints*s.offlineMakeup.maxPoints*1e6)/1e6;
     s.publishedGrade.maxPoints=s.offlineMakeup.maxPoints;
   }

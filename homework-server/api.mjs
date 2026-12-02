@@ -18,7 +18,7 @@ import {studentPerformance,performanceAdvice} from './student-performance.mjs';
 import {deskTask,deskSubmissions} from './desk-task.mjs';
 import {questionLessonReference} from './lesson-reference.mjs';
 import {assignmentCourse,classKey,singleClassCourse,courseLabel,namedCourse} from '../homework/course-scope.js';
-import {scoreMaximum} from '../homework/score-entry.js';
+import {scoreMaximum,validTeacherItemScore} from '../homework/score-entry.js';
 import {editTeacherScore,editOfflineQuestionScore,editOfflineQuestionScores,offlineScoreSheet} from './teacher-score.mjs';
 import {receiptCorrections,assignmentRecords,assignmentState,correctionCounts,retryWorkMode,usesTotalOnlyEditor} from '../homework/learning-model.js';
 import {sendJSON} from './json-response.mjs';
@@ -1829,7 +1829,7 @@ export async function createHomework({externalAuth} = {}) {
               assert(b.jobId===current.jobId,'批阅版本已更新，请重新打开复核',409);
               assert(Number(b.revision||0)===Number(current.teacherReviewDraft?.revision||0),'另一处已保存复核，请重新打开核对',409);
               const ref=current.rubricSnapshot.find(q=>q.id===b.question?.id);assert(ref,'无效题号');
-              const q=b.question;assert(['string','number'].includes(typeof q.score)&&String(q.score).trim()!==''&&Number.isFinite(Number(q.score))&&q.score>=0&&q.score<=ref.maxPoints,'请核对本题得分');
+              const q=b.question;assert(['string','number'].includes(typeof q.score)&&String(q.score).trim()!==''&&validTeacherItemScore(Number(q.score)),'请核对本题得分');
               const entry={id:ref.id,score:Number(q.score),maxPoints:ref.maxPoints,evidence:boundedText(q.evidence,4000,'作答依据'),feedback:boundedText(q.feedback,4000,'反馈'),checked:q.checked===true,needsReview:false};
               assert(entry.checked,'请核对本题得分并勾选确认');
               current.teacherReviewDraft=reviewDraft(current,entry,user.id,now());
@@ -1874,7 +1874,7 @@ export async function createHomework({externalAuth} = {}) {
                 409,
               );
               if(b.reviewRevision!==undefined)assert(Number(b.reviewRevision)===Number(current.teacherReviewDraft?.revision||0),'复核草稿已更新，请重新打开核对',409);
-              const reviewed = grade(b, current.rubricSnapshot, {scoreOnly:true});
+              const reviewed = grade(b, current.rubricSnapshot, {scoreOnly:true,teacherExtraCredit:true});
               assert(
                 reviewed.questions.every(
                   (q) => q.score !== null && !q.needsReview,

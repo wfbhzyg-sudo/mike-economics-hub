@@ -3,7 +3,7 @@ import {subjectInfo} from '../homework/subject-catalog.js';
 import {publicOpening,recordOpening} from './student-report-opening.mjs';
 import {readFile} from 'node:fs/promises';
 import {resultParts} from './student-report.mjs';
-import {courseCharts,recoveryLift} from './report-charts.mjs';
+import {courseCharts,recoveryLift,latestExamStat} from './report-charts.mjs';
 import {html} from './student-report-figures.mjs';
 import {buildReportAnalysis,selectedItems,teacherTasks} from './student-report-analysis.mjs';
 
@@ -27,6 +27,7 @@ function summary(c){
   return `<header class="bandhead"><h2><span class="subject-tag">${html(c.label)}</span>${html(classes||'学科表现')}</h2>
     <span class="stat">课堂表现 <strong>${index?number(index.level):'—'}</strong> 档</span>
     <span class="stat">当前均分 <strong class="average">${rate(c.average)}</strong></span>
+    ${latestExamStat(c.latestExam)}
     <span class="stat" title="${html(note)}">订正提升 <strong>${signed(lift)}</strong> 个百分点</span>
     <span class="stat">已出分 <strong>${c.graded}</strong> 份</span></header>
     ${c.evidence?.breakdown?'<details class="evidence-note"><summary>课堂表现计算依据'+(index?' · '+index.value+'%':'')+'</summary>'+weightDetails(c.evidence)+'</details>':''}

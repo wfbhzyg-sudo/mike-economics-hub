@@ -56,3 +56,15 @@ test('later online and make-up grades use the assigned denominator and retain ra
     assert.deepEqual([s.publishedGrade.total,s.publishedGrade.maxPoints,s.publishedGrade.questions[0].score],[mode==='makeup'?30:60,25,60]);
   }
 });
+
+test('a teacher can publish an over-rubric item and an automatic grade remains rubric-bound',async()=>{
+  const {grade}=await import('../homework-server/validation.mjs');
+  const rubric=[{id:'q',type:'short',maxPoints:2}];
+  const body={questions:[{id:'q',score:4}]};
+  assert.throws(()=>grade(body,rubric,{scoreOnly:true}),/评分范围/);
+  const result=grade(body,rubric,{scoreOnly:true,teacherExtraCredit:true});
+  assert.deepEqual([result.total,result.maxPoints],[4,2]);
+  const makeup={rubricSnapshot:rubric,offlineMakeup:{mode:'questions',scorePolicy:'cap-raw',maxPoints:1}};
+  publishedResult(makeup,result,'teacher','now');
+  assert.deepEqual([makeup.publishedGrade.total,makeup.publishedGrade.maxPoints],[3,1]);
+});

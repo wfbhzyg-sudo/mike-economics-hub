@@ -1,3 +1,6 @@
+import {weightedPerformance} from './weighted-performance.js';
+import {assignmentCourse} from './course-scope.js';
+import {subjectIds,subjectInfo} from './subject-catalog.js';
 // Pure aggregation for the teacher learning overview.
 // Score, audience and neutral-status rules stay in grade-journey-model.js so the
 // overview can never disagree with the existing gradebook.
@@ -72,8 +75,15 @@ function countsAsSubmitted(cell){
 
 export function buildRows(data, students, assignments, scopeClass = '') {
   const scope = new Set(assignments.map(assignment => assignment.id));
+  const apCourses=Map.groupBy(assignments.filter(a=>a.published&&!a.deletedAt&&countsForAverage(a)),a=>assignmentCourse(a,data.classes));
+  const eligibleCourses=subjectIds.filter(course=>apCourses.has(course)&&subjectInfo(course).apReference);
   return students.map(student => {
     const cells = cellsFor(data, student, assignments, scopeClass);
+    const grades=new Map(cells.filter(c=>c.status==='graded').map(c=>[c.assignment.id,c.record.grade]));
+    const apEstimates=eligibleCourses.flatMap(course=>{
+      const band=weightedPerformance(apCourses.get(course),grades).index;
+      return band?[{course,level:band.level}]:[];
+    });
     const summary = cellSummary(cells);
     const submitted = cells.filter(countsAsSubmitted).length;
     const published = cells.filter(cell => cell.rate !== null).length;
@@ -86,7 +96,7 @@ export function buildRows(data, students, assignments, scopeClass = '') {
     const total = cells.filter(cell => cell.required || cell.record).length;
     const average = summary.average;
     return {
-      student, cells, summary, average, total, submitted, published, needsReview, reviewing,
+      student, cells, apEstimates, summary, average, total, submitted, published, needsReview, reviewing,
       missing, attention, unconfirmed, openCorrections,
       completion: total ? round1(submitted / total * 100) : 0,
       publishedPercent: total ? round1(published / total * 100) : 0,

@@ -21,6 +21,7 @@
   --lo-band-4-ink: #33603a;
   --lo-band-5: #d0e5d9;
   --lo-band-5-ink: #1f4f38;
+  --lo-ap-w: 72px;
   --lo-student-w: 146px;
   --lo-avg-w: 66px;
   --lo-col-w: 70px;
@@ -326,7 +327,7 @@ body[data-section="analytics"] #workspace {
   /* Fixed layout keeps the header-defined column widths even with long names,
      and the explicit width keeps the sticky offsets aligned with the columns. */
   table-layout: fixed;
-  width: calc(var(--lo-student-w) + var(--lo-avg-w) + var(--lo-cols, 0) * var(--lo-col-w) + var(--lo-trend-w));
+  width: calc(var(--lo-student-w) + var(--lo-ap-w) + var(--lo-avg-w) + var(--lo-cols, 0) * var(--lo-col-w) + var(--lo-trend-w));
   min-width: 0;
   border-collapse: separate;
   border-spacing: 0;
@@ -350,7 +351,7 @@ body[data-section="analytics"] #workspace {
 .lo-matrix thead th.lo-student-head,
 .lo-matrix thead th.lo-avg-head { z-index: 7; }
 .lo-matrix thead th.lo-student-head { left: 0; text-align: left; padding-left: 10px; }
-.lo-matrix thead th.lo-avg-head { left: calc(var(--lo-student-w) + var(--lo-trend-w)); }
+.lo-matrix thead th.lo-avg-head { left: calc(var(--lo-student-w) + var(--lo-ap-w) + var(--lo-trend-w)); }
 .lo-matrix thead th.lo-trend-head { width: var(--lo-trend-w); }
 .lo-matrix th.lo-student-head { width: var(--lo-student-w); min-width: var(--lo-student-w); max-width: var(--lo-student-w); }
 .lo-matrix th.lo-avg-head { width: var(--lo-avg-w); min-width: var(--lo-avg-w); max-width: var(--lo-avg-w); }
@@ -413,7 +414,7 @@ body[data-section="analytics"] #workspace {
 }
 .lo-matrix td.lo-avg {
   position: sticky;
-  left: calc(var(--lo-student-w) + var(--lo-trend-w));
+  left: calc(var(--lo-student-w) + var(--lo-ap-w) + var(--lo-trend-w));
   z-index: 3;
   border-right: 1px solid var(--lo-line-soft);
   text-align: center;
@@ -1033,9 +1034,15 @@ body[data-section="analytics"] #workspace {
 /* The sheet already has a titled close bar; keep a single close affordance. */
 .lo-sheet-body .lo-detail-head [data-close-detail] { display: none; }
 
+.lo-matrix thead th.lo-ap-head, .lo-matrix td.lo-ap {
+  position: sticky; left: var(--lo-student-w); width: var(--lo-ap-w);
+  text-align: center; z-index: 3; background: #fff;
+}
+.lo-matrix thead th.lo-ap-head { z-index: 7; background: #f3f5f2; }
+.lo-ap .lo-band-pill { display: inline-block; margin: 1px 2px; }
 .lo-matrix thead th.lo-trend-head, .lo-matrix td.lo-trend {
   position: sticky;
-  left: var(--lo-student-w);
+  left: calc(var(--lo-student-w) + var(--lo-ap-w));
   z-index: 3;
   background: #fff;
 }

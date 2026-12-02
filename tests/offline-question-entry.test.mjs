@@ -21,7 +21,7 @@ test('a prior total-only entry is kept during entry and replaced by the question
 test('batch edits save one revision/history, preserve other answers and reject malformed batches atomically',()=>{
  const original={...fresh,choices:{'bank-17':'A'},rubricSnapshot:refs,offlineEvidence:{total:0,maxPoints:4},publishedGrade:{revision:1,total:0,maxPoints:8,questions:refs.map(q=>({id:q.id,score:0,maxPoints:q.maxPoints}))}};
  const result=edit(original,[{questionId:'bank-17',score:1},{questionId:'bank-42',score:2}]);assert.equal(result.publishedGrade.total,6);assert.equal(result.gradeHistory.length,1);assert.equal(result.publishedGrade.revision,2);assert.deepEqual(result.choices,original.choices);assert.deepEqual(result.offlineEvidence,original.offlineEvidence);
- for(const entries of [[],[{questionId:'1',score:1}],[{questionId:'bank-17',score:2}],[{questionId:'bank-17',score:0},{questionId:'bank-17',score:1}],[{questionId:'bank-17',score:'1'}],[{questionId:'bank-17',score:1},{questionId:'bank-42',score:4}]])assert.throws(()=>edit(original,entries),e=>e.status===400);
+ for(const entries of [[],[{questionId:'1',score:1}],[{questionId:'bank-17',score:Infinity}],[{questionId:'bank-17',score:0},{questionId:'bank-17',score:1}],[{questionId:'bank-17',score:'1'}],[{questionId:'bank-17',score:1},{questionId:'bank-42',score:-1}]])assert.throws(()=>edit(original,entries),e=>e.status===400);
  assert.equal(original.publishedGrade.total,0);
 });
 test('stale grade or question versions and incompatible records are rejected',()=>{

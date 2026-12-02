@@ -84,6 +84,11 @@ function averages(c){
     distributionChart(group,c.average,Number.isFinite(c.average)?'学生均分 '+pct(c.average):'学生暂无均分','班级均分 '+pct(group.meanRate))+'</article>').join('')+'</div>';
 }
 
+export function latestExamStat(exam){
+  return '<span class="stat rr-latest-exam"><span>最近一次考试</span><strong>'+(exam?html(exam.score)+' / '+html(exam.max):'—')+'</strong>'+
+    (exam?'<small title="'+html(exam.title)+'">'+html(exam.title)+'</small>':'')+'</span>';
+}
+
 export function courseCharts(c,{student=false,includeMock=true}={}){
   const {cells,weakRow,info}=chapters(c,student);
   const trend='<section class="rr-card"><header><h3>作业与考试得分率</h3><small>○ 首次　■ 当前</small></header>'+trendFigure(c,true,!student)+'</section>';
@@ -92,7 +97,7 @@ export function courseCharts(c,{student=false,includeMock=true}={}){
   const bench='<h3>班级历次考试</h3><small>整班首次成绩 · 匿名人数分布</small>';
   const classPanel=student?'<details class="rr-card"><summary>本班历次考试</summary>'+exams(c)+'</details>':'<section class="rr-card exam-panel"><header>'+bench+'</header>'+exams(c)+'</section>';
   const averagePanel=student?'<details class="rr-card"><summary>本期班级均分分布</summary>'+averages(c)+'</details>':'<section class="rr-card rr-period-panel"><header><h3>本期班级均分分布</h3><small>已出分作业与考试 · 每人计一次</small></header>'+averages(c)+'</section>';
-  return '<div class="rr-charts">'+(student?weakRow+cells:cells)+'<div class="rr-pair">'+trend+skills+'</div>'+(student?'':weakRow)+mockPanel+classPanel+averagePanel+info+'</div>';
+  return '<div class="rr-charts">'+(student?latestExamStat(c.latestExam)+weakRow+cells:cells)+'<div class="rr-pair">'+trend+skills+'</div>'+(student?'':weakRow)+mockPanel+classPanel+averagePanel+info+'</div>';
 }
 export function recoveryLift(c){
   const {gain}=correctionProgress(c.cells.filter(c=>c.status==='graded').map(c=>c.record),[]);

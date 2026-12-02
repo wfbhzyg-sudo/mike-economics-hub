@@ -52,6 +52,11 @@ test('changing a stored label recalculates the scoped report and exam comment',{
     const args={db,teacherId:'t',query:new URLSearchParams({student:'p',class:'C',period:'4w'}),at:new Date('2026-12-02T00:00:00Z'),
       availableClasses:async()=>[{id:'C',course:'micro',name:'微观'}],availableStudents:async()=>[{id:'p',classIds:['C'],name:'学生'}],correctionReview:{reviews:async()=>[]}};
     const first=await readStudentReport(args);
+    assert.deepEqual(first.courses[0].latestExam,{title:'Paper A',score:20,max:100,date:base.createdAt});
+    const {buildRows}=await import('../homework/learning-analytics-model.js');
+    const work=await db.list('assignment'),subs=await db.list('submission'),classes=await args.availableClasses(),people=await args.availableStudents();
+    const [row]=buildRows({assignments:work,submissions:subs,classes,mistakes:[]},people,work,'C');
+    assert.deepEqual(row.apEstimates,[{course:'micro',level:first.courses[0].evidence.index.level}]);
     assert.equal(first.courses[0].evidence.index.value,62);assert.match(examOpening(first.courses),/4 分/);
     await db.put('assignment',{...exam,assessmentCategory:'homework'});
     const next=await readStudentReport(args);
