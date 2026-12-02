@@ -44,3 +44,8 @@
  .row-actions{grid-area:2/2;justify-content:flex-end}
  .row-button{height:38px;min-height:38px;padding:0 9px}
 }
+
+.report-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.report-tools #status{margin-right:auto}
+.report-tools button{margin-top:10px}
+.report-tools:has(button:not([hidden]))+#report{margin-top:8px}

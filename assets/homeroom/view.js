@@ -1,13 +1,13 @@
 const $=id=>document.getElementById(id);
 const key=location.hash.slice(1);
-const form=$('viewer'), frame=$('report'), status=$('status');
+const form=$('viewer'), frame=$('report'), status=$('status'), save=$('save-report');
 let observer=null, busy=false;
 async function api(action,fields={}){
   const response=await fetch('/api/homework/homeroom-view',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({action,...fields}),cache:'no-store',credentials:'omit'});
   const result=await response.json();if(!response.ok)throw Error(result.error||'暂时无法查看，请稍后重试。');return result;
 }
 function clearReport(){
-  observer?.disconnect();observer=null;frame.hidden=true;frame.removeAttribute('srcdoc');
+  observer?.disconnect();observer=null;frame.hidden=true;save.hidden=true;frame.removeAttribute('srcdoc');
 }
 frame.onload=()=>{
   if(frame.hidden)return;
@@ -17,6 +17,27 @@ frame.onload=()=>{
   }
   const size=()=>{if(!frame.hidden)frame.style.height=Math.ceil(content.getBoundingClientRect().height+2)+'px';};
   observer?.disconnect();observer=new ResizeObserver(size);observer.observe(content);size();
+  save.hidden=!content.dataset.filename;
+};
+save.onclick=async()=>{
+  const paper=frame.contentDocument?.querySelector('main[data-filename]');
+  if(busy||frame.hidden||!paper)return;
+  busy=true;
+  for(const control of form.elements)control.disabled=true;
+  save.disabled=true;
+  save.textContent='正在保存…';
+  status.textContent='';
+  try{
+    const {saveReportPng}=await import('/assets/report-png.js');
+    await saveReportPng(paper);
+  }catch{
+    status.textContent='长图未保存，请重试。';
+  }finally{
+    busy=false;
+    for(const control of form.elements)control.disabled=false;
+    save.disabled=false;
+    save.textContent='保存长图';
+  }
 };
 for(const select of form.querySelectorAll('select'))select.onchange=()=>{clearReport();status.textContent='';};
 form.onsubmit=async event=>{
