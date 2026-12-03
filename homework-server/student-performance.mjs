@@ -1,4 +1,4 @@
-import {examColumns,selectedPaper} from '../homework/exam-groups.js';
+import {examColumns,selectedPaper,paperApplies} from '../homework/exam-groups.js';
 import {weightedPerformance} from '../homework/weighted-performance.js';
 import {categoryOf} from '../homework/assessment-category.js';
 import {assignmentRecords,countsForAverage} from '../homework/learning-model.js';
@@ -29,11 +29,14 @@ export function testsAllSkills(a){
 }
 
 export function studentPerformance(submissions,assignments,mistakes,classes=[],library=[],at=Date.now(),gradedSubmissions=submissions){
-  const grades=new Map(assignmentRecords(gradedSubmissions.filter(s=>s.status!=='returned')).map(r=>[r.assignmentId,r.grade]));
+  const records=new Map(assignmentRecords(gradedSubmissions.filter(s=>s.status!=='returned')).map(r=>[r.assignmentId,r]));
+  const grades=new Map([...records].map(([id,r])=>[id,r.grade]));
   const columns=examColumns(assignments);
   const chosen=new Map();
+  const applies=p=>paperApplies(p,gradedSubmissions[0]?.studentId,records.get(p.id)?.effective?.classIds);
+  for(const col of columns)if(col.examScope&&applies(col))chosen.set(col.id,col.id);
   for(const exam of columns.filter(a=>a.examPapers)){
-    const paperIds=exam.examPapers.map(p=>p.id);
+    const paperIds=exam.examPapers.filter(applies).map(p=>p.id);
     const eligible=paperIds.filter(key=>{const g=grades.get(key);return !g?.absent&&Number.isFinite(g?.total)&&g.maxPoints>0;});
     const source=selectedPaper(exam,gradedSubmissions[0]?.studentId,eligible);
     for(const key of paperIds)chosen.set(key,source);

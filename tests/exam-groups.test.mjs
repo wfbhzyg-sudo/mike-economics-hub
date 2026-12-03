@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createStore} from '../homework-server/store.mjs';
-import {examGroupView,saveExamGroup} from '../homework-server/exam-groups.mjs';
+import {examGroupView,saveExamGroup,showRosterMakeups} from '../homework-server/exam-groups.mjs';
 import {examColumns,compatibleExam,examChartRows} from '../homework/exam-groups.js';
 import {scopedAssignments,buildRows,questionStats} from '../homework/learning-analytics-model.js';
 import {readStudentReport} from '../homework-server/student-report.mjs';
@@ -34,6 +34,57 @@ test('one column per exam, one grade per student, separate papers and original d
 });
 
 const url=process.env.TEST_DATABASE_URL;
+test('a shared makeup has a separate original per class, including partial linking, reports, rosters and reversal',{skip:!url},async()=>{
+  const db=createStore(url,'cross_exam_'+process.pid+'_'+Date.now());
+  const second={...exam,id:'exam-c2',classIds:['bookself-class:c2']};
+  const shared={...makeup,classIds:['c1','bookself-class:c2'],individualRecipients:{c1:['A'],c2:['B']}};
+  const persons=[{id:'A',name:'A',classIds:['c1']},{id:'B',name:'B',classIds:['c2']}];
+  const marks=[submission('A',shared.id,58,60),{...submission('B',shared.id,22,60),classIds:['c2']}];
+  const rooms=[...classes,{id:'c2',name:'微观 2',course:'微观'}];
+  const link=async (scope,target)=>{
+    const p=await db.get(shared.id);
+    const v=await examGroupView(db,p,target,rooms,undefined,scope);
+    assert.deepEqual(v.scores.map(s=>s.studentId),[scope==='c1'?'A':'B']);
+    return db.tx(c=>saveExamGroup(db,p,{classId:scope,target,version:v.version},rooms,'teacher',c));
+  };
+  const check=async()=>{
+    const assignments=[exam,second,await db.get(shared.id)];
+    const data={students:persons,classes:rooms,assignments,submissions:marks};
+    return {data,cols:scopedAssignments(data),rows:buildRows(data,persons,scopedAssignments(data))};
+  };
+  try{
+    await db.init();
+    for(const p of [exam,second,shared])await db.put('assignment',p);
+    for(const s of marks)await db.put('submission',s);
+    await assert.rejects(link('c1',second.id),/同科目/);
+    await link('c1',exam.id);
+    const partial=await check();
+    assert.equal(partial.rows[1].cells.find(c=>c.assignment.id===exam.id).rate,null);
+    assert.equal(partial.rows[1].cells.find(c=>c.assignment.id===shared.id).rate,36.7);
+    assert.deepEqual(scopedAssignments(partial.data,{classId:'c1'}).map(a=>a.id),[exam.id]);
+    await link('c2',second.id);
+    const full=await check();
+    assert.equal(full.cols.length,2);
+    assert.deepEqual(full.rows.map(r=>r.cells.filter(c=>c.status==='graded').map(c=>[c.assignment.id,c.record.grade.total])),[[[exam.id,58]],[[second.id,22]]]);
+    const sqlRows=await db.reportCurrentRows([shared.id]);
+    assert.deepEqual(examChartRows(full.cols,sqlRows).map(r=>[r.person,r.assignment,r.score]).sort(),[['A',exam.id,58],['B',second.id,22]]);
+    const recoveredRoster={rows:persons.map(p=>({...p,state:'unrecorded'}))};
+    const root=full.cols.find(c=>c.id===second.id);
+    showRosterMakeups(root,recoveredRoster,root.examPapers,sqlRows);
+    assert.equal(recoveredRoster.rows[0].state,'unrecorded');
+    assert.equal(recoveredRoster.rows[1].examResult.score,22);
+    for(const student of persons){
+      for(const scope of [student.classIds[0],'']){
+        const report=await readStudentReport({db,teacherId:'teacher',query:new URLSearchParams({student:student.id,class:scope}),availableClasses:async()=>rooms,availableStudents:async()=>persons,correctionReview:{reviews:async()=>[]}});
+        const course=report.courses.find(c=>c.course==='micro');
+        assert.equal(course.graded,1);assert.equal(course.latestExam.score,student.id==='A'?58:22);
+      }
+    }
+    await link('c1','');
+    assert.deepEqual((await db.get(shared.id)).makeupForByClass,{c2:second.id});
+    assert.equal((await db.get(marks[0].id)).publishedGrade.total,58);
+  }finally{await db.pool.end();}
+});
 test('verified association, conflict selection, student report and reversal preserve every submission',{skip:!url},async()=>{
   const db=createStore(url,'exam_groups_'+process.pid+'_'+Date.now());
   const choose=async(paper,target,choices={})=>{

@@ -1,4 +1,4 @@
-import {compatibleExam} from './exam-groups.js';
+import {compatibleExam,examTargets,hasExamLink} from './exam-groups.js';
 import {scoreMaximum} from './score-entry.js';
 import {assessmentCategories,categoryField,categoryOf,isAssessmentCategory} from './assessment-category.js';
 import {scoreModeField} from './assignment-navigation.js';
@@ -90,6 +90,14 @@ export function createWorkspaceUI(ctx) {
   function menu(a) {
     return `<button type="button" class="secondary row-more" data-more="${h(a.id)}" aria-label="更多操作：${h(a.title)}" title="更多作业操作">⋯</button>`;
   }
+  function examBadge(a){
+    const targets=examTargets(a),keys=(a.classIds||[]).map(classKey);
+    const scope=state.assignmentClass?keys.filter(key=>key===classKey(state.assignmentClass)):keys;
+    const linked=scope.filter(key=>targets[key]).length;
+    if(!linked&&!hasExamLink(a)&&(!/补考|make[- ]?up/i.test(a.title)||categoryOf(a).id==='homework'))return '';
+    const label=!linked?'补考待归并':linked===scope.length?'补考已归并':'补考部分已归并';
+    return '<button type="button" class="badge exam-group-badge" data-tone="'+(linked===scope.length?'sage':'sand')+'" data-exam-badge="'+h(a.id)+'">'+label+'</button>';
+  }
   function row(a) {
     const t = teacher(),
       info = assignmentState(a, state.submissions),
@@ -119,11 +127,12 @@ export function createWorkspaceUI(ctx) {
         ? `<span>Topic ${h(a.libraryPackTopic)}</span>` : '';
       const counts=state.assignmentClass?state.rosterByClass?.[state.assignmentClass]?.[a.id]:state.rosterSummaries?.[a.id], summary=counts||{submitted:records.length,review:review.length,published:done.length};
       const stat=(filter,text,cls)=>link('overview/'+a.id+'/'+filter+scopeSuffix,text,'roster-count '+cls);
-      return `<article class="assignment-row assignment-management-row"><div class="task-copy"><div class="task-title"><span class="subject-tag" data-subject="${subject}" data-subject-tone="${subjectInfo(subject)?.tone||'slate'}">${courseLabel(subject)}</span>${link(target,highlightText(a.title,state.assignmentSearch),'task-name')}${categoryBadge(a)}${!a.published?'<span class="badge" data-tone="lilac">草稿</span>':''}</div><div class="meta">${packTopic}${publicationLabel(a)}<span>${h(audienceLabel(state.classes,a))}</span><span>${a.opensAt&&Date.parse(a.opensAt)>Date.now()?'开放 '+date(a.opensAt)+(a.dueAt?' · 截止 '+date(a.dueAt):''):a.dueAt?'截止 '+date(a.dueAt):'不限截止时间'}</span></div></div><div class="task-stats">${a.published?(state.assignmentClass&&!counts?'<span class="hint">班级人数待同步</span>':offline?`${stat('recorded',(summary.recorded??done.filter(r=>r.grade?.total!=null).length)+' 已录分','is-submitted')}${stat('unrecorded',summary.unrecorded==null?(state.rosterError?'名单待重试':'同步名单…'):summary.unrecorded+' 待录分','is-neutral')}`:`${stat('submitted',summary.submitted+' 已提交','is-submitted')}${stat('missing',summary.missing==null?(state.rosterError?'名单待重试':counts?'—':'同步名单…'):summary.missing+(opensLater?' 待开始':' 未提交'),!opensLater&&summary.missing>0?'is-missing':'is-neutral')}${stat('published',summary.published+' 已出分','is-neutral')}${summary.review?stat('review',summary.review+' 待处理','is-review'):''}`):'<span class="hint">发布后查看名单</span>'}</div><div class="actions task-actions">${link(target,opensLater?'查看安排':action,'primary')}${menu(a)}</div></article>`;
+      return `<article class="assignment-row assignment-management-row"><div class="task-copy"><div class="task-title"><span class="subject-tag" data-subject="${subject}" data-subject-tone="${subjectInfo(subject)?.tone||'slate'}">${courseLabel(subject)}</span>${link(target,highlightText(a.title,state.assignmentSearch),'task-name')}${categoryBadge(a)}${examBadge(a)}${!a.published?'<span class="badge" data-tone="lilac">草稿</span>':''}</div><div class="meta">${packTopic}${publicationLabel(a)}<span>${h(audienceLabel(state.classes,a))}</span><span>${a.opensAt&&Date.parse(a.opensAt)>Date.now()?'开放 '+date(a.opensAt)+(a.dueAt?' · 截止 '+date(a.dueAt):''):a.dueAt?'截止 '+date(a.dueAt):'不限截止时间'}</span></div></div><div class="task-stats">${a.published?(state.assignmentClass&&!counts?'<span class="hint">班级人数待同步</span>':offline?`${stat('recorded',(summary.recorded??done.filter(r=>r.grade?.total!=null).length)+' 已录分','is-submitted')}${stat('unrecorded',summary.unrecorded==null?(state.rosterError?'名单待重试':'同步名单…'):summary.unrecorded+' 待录分','is-neutral')}`:`${stat('submitted',summary.submitted+' 已提交','is-submitted')}${stat('missing',summary.missing==null?(state.rosterError?'名单待重试':counts?'—':'同步名单…'):summary.missing+(opensLater?' 待开始':' 未提交'),!opensLater&&summary.missing>0?'is-missing':'is-neutral')}${stat('published',summary.published+' 已出分','is-neutral')}${summary.review?stat('review',summary.review+' 待处理','is-review'):''}`):'<span class="hint">发布后查看名单</span>'}</div><div class="actions task-actions">${link(target,opensLater?'查看安排':action,'primary')}${menu(a)}</div></article>`;
     }
     return `<article class="assignment-row compact-task" data-tone="${tone}"><div class="task-copy"><div class="task-title">${target?link(target, highlightText(a.title,state.assignmentSearch), "task-name"):`<strong class="task-name">${highlightText(a.title,state.assignmentSearch)}</strong>`}<span class="badge" data-tone="${tone}">${t ? (a.published ? "已发布" : "草稿") : h(studentAction.label)}</span></div><div class="meta">${categoryBadge(a)}${studentSubject(a)}${t ? `<span>${a.classIds.map((id) => h(state.classes.find((c) => c.id === id)?.name || "班级")).join(" · ")}</span>` : ""}<span>${!t&&studentAction.opensLater?"开放 "+date(a.opensAt):a.dueAt ? "截止 " + date(a.dueAt) : "不限截止时间"}</span></div>${score ? `<p class="assignment-types">${questions.length} 题 · ${score} 分${a.paper?.files?.length ? " · 题纸 " + a.paper.files.reduce((n, f) => n + f.pages, 0) + " 页" : ""}</p>` : ""}${t && a.published ? `<div class="task-stats">${link("overview/" + a.id, records.length + " 人已提交", "text-button")}${review.length ? link("reviews/" + a.id, review.length + " 份待复核", "text-button attention") : ""}<span>${done.length} 人已出分</span></div>` : ""}</div><div class="actions task-actions">${target?link(target, action, "primary"):`<button class="secondary" disabled>${h(action)}</button>`}${t ? link("edit/" + a.id, "编辑") : ""}${t ? menu(a) : ""}</div></article>`;
   }
   function bindActions() {
+    for(const b of $$('[data-exam-badge]'))b.onclick=()=>examGroupDialog(state.assignments.find(a=>a.id===b.dataset.examBadge));
     $$("[data-more]").forEach(
       (b) =>
         (b.onclick = () =>
@@ -174,34 +183,58 @@ export function createWorkspaceUI(ctx) {
     });
   }
   function examGroupDialog(a) {
-    const isOriginal=state.assignments.some(p=>p.makeupFor===a.id);
-    const targets=state.assignments.filter(p=>compatibleExam(a,p,state.classes)||p.id===a.makeupFor);
+    const isOriginal=state.assignments.some(p=>Object.values(examTargets(p)).includes(a.id));
+    const scopes=[...new Set((a.classIds||[]).map(classKey))];
+    const nameOf=key=>state.classes.find(c=>classKey(c.id)===key)?.name||key;
+    let scope=scopes.includes(classKey(state.assignmentClass))?classKey(state.assignmentClass):scopes[0]||'';
+    const targetMenu=()=>{
+      const value=examTargets(a)[scope]||'';
+      const targets=state.assignments.filter(p=>p.id===value||compatibleExam(a,p,state.classes,scope));
+      return '<option value="">'+(isOriginal?'本卷为正考':'独立计分')+'</option>'+(isOriginal?[]:targets).map(p=>'<option value="'+h(p.id)+'"'+(p.id===value?' selected':'')+'>'+h(p.title)+' · '+h(audienceLabel(state.classes,p))+'</option>').join('');
+    };
     const path='assignments/'+encodeURIComponent(a.id)+'/exam-group';
-    dialog('补考成绩归并',`<form><strong>${h(a.title)}</strong><label>对应正考<select name="target"><option value="">${isOriginal?'本卷为正考':'独立计分'}</option>${(isOriginal?[]:targets).map(p=>'<option value="'+h(p.id)+'"'+(p.id===a.makeupFor?' selected':'')+'>'+h(p.title)+' · '+h(audienceLabel(state.classes,p))+'</option>').join('')}</select></label><div data-preview aria-live="polite"></div><p class="form-error" role="alert"></p><button type="submit" class="primary" disabled>保存归并设置</button></form>`,d=>{
+    dialog('补考成绩归并',`<form><strong>${h(a.title)}</strong>${scopes.length>1?'<label>补考班级<select name="classId">'+scopes.map(key=>'<option value="'+h(key)+'"'+(scope===key?' selected':'')+'>'+h(nameOf(key))+'</option>').join('')+'</select></label>':''}<label>对应正考<select name="target">${targetMenu()}</select></label><div data-preview aria-live="polite"></div><p data-receipt role="status" hidden></p><p class="form-error" role="alert"></p><button type="submit" class="primary" disabled>保存归并设置</button></form>`,d=>{
       const form=$('form',d),select=form.elements.target,preview=$('[data-preview]',d),save=$('[type=submit]',form),error=$('.form-error',d);
-      let version='',request=0;
+      const scopeInput=form.elements.classId,receipt=$('[data-receipt]',d);
+      let version='',request=0,view;
       const load=async()=>{
         const seq=++request;version='';save.disabled=true;error.textContent='';preview.textContent='正在核对已出分记录…';
         try{
-          const view=await api(path+'?target='+encodeURIComponent(select.value));
+          const fresh=await api(path+'?'+new URLSearchParams({target:select.value,class:scope}));
           if(seq!==request||!d.open)return;
-          version=view.version;
+          view=fresh;version=view.version;
           const labels=new Map(view.papers.map(p=>[p.id,p.title]));
-          preview.innerHTML='<p>'+view.papers.map(p=>h(p.title)+' · '+p.count+' 人已出分').join('<br>')+'</p>'+
+          const current=select.value===view.linked;
+          const notice=isOriginal?'本卷为正考':!select.value?'本班补考独立计分':(current?'本班成绩已归入《':'保存后本班成绩将归入《')+labels.get(select.value)+'》';
+          preview.innerHTML='<p><strong>'+h(notice)+'</strong></p>'+
+            (!isOriginal?'<p>'+view.scores.map(s=>h(s.name||s.studentId)+' '+s.score+'/'+s.max).join('、')+'</p>':'')+
+            (!isOriginal&&select.options.length===1?'<p>本班暂无科目、类别和题型相符的已发布正考卷。</p>':'')+
+            '<p>'+view.papers.map(p=>h(p.title)+' · '+p.count+' 人已出分').join('<br>')+'</p>'+
             (view.conflicts.length?'<p>以下学生有多份成绩。未选定前暂不计入均分。</p>':'')+
             view.conflicts.map(row=>'<label>'+h(row.name||row.studentId)+'<select data-person="'+h(row.studentId)+'"><option value="">待选定</option>'+row.scores.map(s=>'<option value="'+h(s.id)+'"'+(row.selected===s.id?' selected':'')+'>'+h(labels.get(s.id))+' · '+s.score+' / '+s.max+'</option>').join('')+'</select></label>').join('');
-          save.disabled=false;
+          refreshSave();
         }catch(err){if(seq===request){preview.textContent='';error.textContent=err.message;}}
       };
-      select.onchange=load;
+      const refreshSave=()=>{
+        const changed=[...form.querySelectorAll('[data-person]')].some(el=>el.value!==(view?.conflicts.find(c=>c.studentId===el.dataset.person)?.selected||''));
+        save.disabled=!version||(!changed&&select.value===view?.linked);
+      };
+      select.onchange=()=>{receipt.hidden=true;load();};
+      if(scopeInput)scopeInput.onchange=()=>{scope=scopeInput.value;select.innerHTML=targetMenu();receipt.hidden=true;load();};
+      preview.onchange=refreshSave;
       form.onsubmit=async event=>{
         event.preventDefault();if(!version||save.disabled)return;
-        const choices=Object.fromEntries([...form.querySelectorAll('[data-person]')].filter(el=>el.value).map(el=>[el.dataset.person,el.value]));
-        save.disabled=true;select.disabled=true;
+        const choices=Object.fromEntries([...form.querySelectorAll('[data-person]')].filter(el=>el.value!==view.conflicts.find(c=>c.studentId===el.dataset.person)?.selected).map(el=>[el.dataset.person,el.value]));
+        save.disabled=true;select.disabled=true;preview.inert=true;if(scopeInput)scopeInput.disabled=true;
         try{
-          const result=await put(path,{target:select.value,version,choices});
-          a.makeupFor=result.target||null;d.close();toast(result.unresolved?'已保存，仍有 '+result.unresolved+' 人待选定成绩':'成绩归并设置已保存');
-        }catch(err){await load();error.textContent=err.message;}finally{select.disabled=false;}
+          const result=await put(path,{classId:scope,target:select.value,version,choices});
+          Object.assign(a,{makeupFor:result.makeupFor,makeupForByClass:result.makeupForByClass});
+          const badge=$$('[data-exam-badge]').find(b=>b.dataset.examBadge===a.id);
+          if(badge){const box=document.createElement('div');box.innerHTML=examBadge(a);if(box.firstElementChild){badge.replaceWith(box.firstElementChild);bindActions();}else badge.remove();}
+          const label=result.target?select.selectedOptions[0].textContent:a.title;
+          receipt.hidden=false;receipt.textContent=nameOf(scope)+' · '+(result.target?'已归入 '+label+'（本班补考 '+result.scoreCount+' 人已出分）':isOriginal?'已保存计分选择':'已恢复独立计分')+(result.unresolved?'，'+result.unresolved+' 人待选定':'');
+          await load();
+        }catch(err){await load();error.textContent=err.message;}finally{select.disabled=false;preview.inert=false;if(scopeInput)scopeInput.disabled=false;}
       };
       // dialog() opens the modal after binding its controls.
       queueMicrotask(load);
@@ -211,7 +244,7 @@ export function createWorkspaceUI(ctx) {
     if (!a) return;
     dialog(
       a.title,
-      `<div class="dialog-options">${link("edit/" + a.id, "编辑作业")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}${(a.makeupFor||categoryOf(a).id!=='homework')?'<button type="button" class="secondary" data-exam-group>补考成绩归并</button>':''}${link("answer/" + a.id, "参考答案与评分标准")}${(a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length)?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button><button class="danger" data-delete>移入回收站</button></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
+      `<div class="dialog-options">${link("edit/" + a.id, "编辑作业")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}${(hasExamLink(a)||categoryOf(a).id!=='homework')?'<button type="button" class="secondary" data-exam-group>补考成绩归并</button>':''}${link("answer/" + a.id, "参考答案与评分标准")}${(a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length)?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button><button class="danger" data-delete>移入回收站</button></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
       (d) => {
         d.querySelectorAll("a").forEach((a) => (a.onclick = () => d.close()));
         const group=$('[data-exam-group]',d);
