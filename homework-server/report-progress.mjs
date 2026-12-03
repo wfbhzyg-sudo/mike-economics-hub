@@ -33,8 +33,9 @@ export function chaptersFor(course,cells,units,bank,mistakes,unitFilter=''){
       if(seen.has(q.id)||!validScore(q.score,q.maxPoints))continue;
       seen.add(q.id);
       const meta=source.get(q.id)||{},lib=bank.get(meta.libraryQuestionId);
-      let ref=questionLessonReference(meta,cell.assignment);
-      if(!ref.topic&&lib&&(lib.version||1)===(meta.libraryVersion||1))ref=questionLessonReference(lib,cell.assignment);
+      const paper=cell.sourceAssignment||cell.assignment;
+      let ref=questionLessonReference(meta,paper);
+      if(!ref.topic&&lib&&(lib.version||1)===(meta.libraryVersion||1))ref=questionLessonReference(lib,paper);
       const t=topics.get(ref.topic);
       if(!t||ref.unit!==t.unit){coverage.unmapped++;continue;}
       t.earned+=q.score;t.possible+=q.maxPoints;t.count++;

@@ -1,3 +1,4 @@
+import {compatibleExam} from './exam-groups.js';
 import {scoreMaximum} from './score-entry.js';
 import {assessmentCategories,categoryField,categoryOf,isAssessmentCategory} from './assessment-category.js';
 import {scoreModeField} from './assignment-navigation.js';
@@ -172,13 +173,49 @@ export function createWorkspaceUI(ctx) {
       });
     });
   }
+  function examGroupDialog(a) {
+    const isOriginal=state.assignments.some(p=>p.makeupFor===a.id);
+    const targets=state.assignments.filter(p=>compatibleExam(a,p,state.classes)||p.id===a.makeupFor);
+    const path='assignments/'+encodeURIComponent(a.id)+'/exam-group';
+    dialog('补考成绩归并',`<form><strong>${h(a.title)}</strong><label>对应正考<select name="target"><option value="">${isOriginal?'本卷为正考':'独立计分'}</option>${(isOriginal?[]:targets).map(p=>'<option value="'+h(p.id)+'"'+(p.id===a.makeupFor?' selected':'')+'>'+h(p.title)+' · '+h(audienceLabel(state.classes,p))+'</option>').join('')}</select></label><div data-preview aria-live="polite"></div><p class="form-error" role="alert"></p><button type="submit" class="primary" disabled>保存归并设置</button></form>`,d=>{
+      const form=$('form',d),select=form.elements.target,preview=$('[data-preview]',d),save=$('[type=submit]',form),error=$('.form-error',d);
+      let version='',request=0;
+      const load=async()=>{
+        const seq=++request;version='';save.disabled=true;error.textContent='';preview.textContent='正在核对已出分记录…';
+        try{
+          const view=await api(path+'?target='+encodeURIComponent(select.value));
+          if(seq!==request||!d.open)return;
+          version=view.version;
+          const labels=new Map(view.papers.map(p=>[p.id,p.title]));
+          preview.innerHTML='<p>'+view.papers.map(p=>h(p.title)+' · '+p.count+' 人已出分').join('<br>')+'</p>'+
+            (view.conflicts.length?'<p>以下学生有多份成绩。未选定前暂不计入均分。</p>':'')+
+            view.conflicts.map(row=>'<label>'+h(row.name||row.studentId)+'<select data-person="'+h(row.studentId)+'"><option value="">待选定</option>'+row.scores.map(s=>'<option value="'+h(s.id)+'"'+(row.selected===s.id?' selected':'')+'>'+h(labels.get(s.id))+' · '+s.score+' / '+s.max+'</option>').join('')+'</select></label>').join('');
+          save.disabled=false;
+        }catch(err){if(seq===request){preview.textContent='';error.textContent=err.message;}}
+      };
+      select.onchange=load;
+      form.onsubmit=async event=>{
+        event.preventDefault();if(!version||save.disabled)return;
+        const choices=Object.fromEntries([...form.querySelectorAll('[data-person]')].filter(el=>el.value).map(el=>[el.dataset.person,el.value]));
+        save.disabled=true;select.disabled=true;
+        try{
+          const result=await put(path,{target:select.value,version,choices});
+          a.makeupFor=result.target||null;d.close();toast(result.unresolved?'已保存，仍有 '+result.unresolved+' 人待选定成绩':'成绩归并设置已保存');
+        }catch(err){await load();error.textContent=err.message;}finally{select.disabled=false;}
+      };
+      // dialog() opens the modal after binding its controls.
+      queueMicrotask(load);
+    });
+  }
   function actions(a) {
     if (!a) return;
     dialog(
       a.title,
-      `<div class="dialog-options">${link("edit/" + a.id, "编辑作业")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}${link("answer/" + a.id, "参考答案与评分标准")}${(a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length)?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button><button class="danger" data-delete>移入回收站</button></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
+      `<div class="dialog-options">${link("edit/" + a.id, "编辑作业")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}${(a.makeupFor||categoryOf(a).id!=='homework')?'<button type="button" class="secondary" data-exam-group>补考成绩归并</button>':''}${link("answer/" + a.id, "参考答案与评分标准")}${(a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length)?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button><button class="danger" data-delete>移入回收站</button></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
       (d) => {
         d.querySelectorAll("a").forEach((a) => (a.onclick = () => d.close()));
+        const group=$('[data-exam-group]',d);
+        if(group)group.onclick=()=>{d.close();examGroupDialog(a);};
         const pdf=$('[data-answer-pdf]',d);
         if(pdf)pdf.onclick=async()=>{
           pdf.disabled=true;

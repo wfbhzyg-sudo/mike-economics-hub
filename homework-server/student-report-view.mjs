@@ -41,7 +41,7 @@ function analysisCard(key,item,report,readOnly){
   const cls=isTask?'task '+key:'sw '+key.toLowerCase();
   const heading=isTask?publicOpening(item?.title)||'本期暂无':label;
   const text=item?(publicOpening(item.edited)||[publicOpening(item.text),publicOpening(item.advice)].filter(Boolean).join('')):isTask?'':'待更多学习记录。';
-  const cell=item?.assignmentId&&report.courses.flatMap(c=>c.cells).find(c=>c.assignment.id===item.assignmentId);
+  const cell=item?.assignmentId&&report.courses.flatMap(c=>c.cells).find(c=>c.assignment.id===item.assignmentId||c.sourceAssignment?.id===item.assignmentId);
   const receipt=cell?.record?.effective?.id;
   const link=receipt?'work/review/'+encodeURIComponent(receipt):cell?'work/overview/'+encodeURIComponent(cell.assignment.id):'';
   const body=`${isTask?'<small class="priority">'+label+'</small>':'<span class="monogram" aria-hidden="true">'+key+'</span>'}<span class="copy"><b>${html(heading)}</b>${text?'<span class="interpretation">'+html(text)+'</span>':''}</span>`;

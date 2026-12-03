@@ -1,3 +1,4 @@
+import {examColumns,selectedPaper} from '../homework/exam-groups.js';
 import {weightedPerformance} from '../homework/weighted-performance.js';
 import {categoryOf} from '../homework/assessment-category.js';
 import {assignmentRecords,countsForAverage} from '../homework/learning-model.js';
@@ -29,6 +30,15 @@ export function testsAllSkills(a){
 
 export function studentPerformance(submissions,assignments,mistakes,classes=[],library=[],at=Date.now(),gradedSubmissions=submissions){
   const grades=new Map(assignmentRecords(gradedSubmissions.filter(s=>s.status!=='returned')).map(r=>[r.assignmentId,r.grade]));
+  const columns=examColumns(assignments);
+  const chosen=new Map();
+  for(const exam of columns.filter(a=>a.examPapers)){
+    const paperIds=exam.examPapers.map(p=>p.id);
+    const eligible=paperIds.filter(key=>{const g=grades.get(key);return !g?.absent&&Number.isFinite(g?.total)&&g.maxPoints>0;});
+    const source=selectedPaper(exam,gradedSubmissions[0]?.studentId,eligible);
+    for(const key of paperIds)chosen.set(key,source);
+  }
+  assignments=assignments.filter(a=>!chosen.has(a.id)||chosen.get(a.id)===a.id);
   const bank=new Map(library.map(q=>[q.id,q]));
   // For a zero-score redo, the newly graded attempt replaces the earlier evidence.
   const retried=new Set(submissions.filter(s=>s.retryOf && s.status!=='returned' && Number.isFinite(s.publishedGrade?.total)).map(s=>s.assignmentId));

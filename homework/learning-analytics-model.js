@@ -1,3 +1,4 @@
+import {papersOf} from './exam-groups.js';
 import {weightedPerformance} from './weighted-performance.js';
 import {assignmentCourse} from './course-scope.js';
 import {subjectIds,subjectInfo} from './subject-catalog.js';
@@ -32,9 +33,9 @@ export function periodRange(period, now = new Date()) {
 const classKey = id => String(id || '').replace(/^bookself-class:/, '');
 const inClass = (ids, classId) => (ids || []).some(id => classKey(id) === classKey(classId));
 
-export function scopedAssignments(data, {classId = '', unit = '', period = 'all', assignmentId = '',includeBonus=false} = {}, now = new Date()) {
+export function scopedAssignments(data, {classId = '', unit = '', period = 'all', assignmentId = '',includeBonus=false,papers=false} = {}, now = new Date()) {
   const range = periodRange(period, now);
-  const all = visibleAssignments(data);
+  const all = visibleAssignments(data,papers||includeBonus);
   return all.filter(assignment =>
     (includeBonus || countsForAverage(assignment)) && inRange(assignment, range) &&
     (!classId || inClass(assignment.classIds, classId)) &&
@@ -49,7 +50,7 @@ export function scopedStudents(data, {classId = '', homeroom = '', assignments =
   const students=homeroom ? data.students.filter(student=>student.homeroom===homeroom) : data.students;
   if (!classId) return students.slice();
   const snapshot = new Map();
-  for (const assignment of assignments) {
+  for (const assignment of assignments.flatMap(papersOf)) {
     for (const member of assignment.audience?.students || []) {
       if (!member?.id) continue;
       const classes = snapshot.get(member.id) || new Set();
@@ -74,7 +75,7 @@ function countsAsSubmitted(cell){
 }
 
 export function buildRows(data, students, assignments, scopeClass = '') {
-  const scope = new Set(assignments.map(assignment => assignment.id));
+  const scope = new Set(assignments.flatMap(papersOf).map(assignment => assignment.id));
   const apCourses=Map.groupBy(assignments.filter(a=>a.published&&!a.deletedAt&&countsForAverage(a)),a=>assignmentCourse(a,data.classes));
   const eligibleCourses=subjectIds.filter(course=>apCourses.has(course)&&subjectInfo(course).apReference);
   return students.map(student => {
@@ -212,7 +213,7 @@ export function questionById(stats, questionId) {
 
 export function studentProfile(data, student, assignments) {
   const row = buildRows(data, [student], assignments)[0];
-  const scope = new Set(assignments.map(assignment => assignment.id));
+  const scope = new Set(assignments.flatMap(papersOf).map(assignment => assignment.id));
   const mistakes = (data.mistakes || []).filter(item => item.studentId === student.id && scope.has(item.assignmentId));
   const weak = mistakes
     .filter(item => item.maxPoints > 0 && (item.progressStatus || item.status)!=='verified')
@@ -273,7 +274,7 @@ function latestSubmitted(data, studentId, allowed) {
 // Split a student's published points by question type. Choice answers are scored
 // automatically; written answers carry teacher-reviewed points in the same grade.
 export function typeBreakdown(data, studentId, assignments) {
-  const allowed=assignments && new Set(assignments.map(a=>a.id));
+  const allowed=assignments && new Set(cellsFor(data,{id:studentId},assignments).filter(c=>c.status==='graded').map(c=>(c.sourceAssignment||c.assignment).id));
   const buckets = {choice: {score: 0, total: 0, questions: 0}, written: {score: 0, total: 0, questions: 0}};
   for (const submission of latestSubmitted(data, studentId, allowed).values()) {
     const grade = submission.publishedGrade;
@@ -291,7 +292,7 @@ export function typeBreakdown(data, studentId, assignments) {
 }
 
 export function correctionSummary(data, studentId, assignments) {
-  const scope = assignments && new Set(assignments.map(a => a.id));
+  const scope = assignments && new Set(assignments.flatMap(papersOf).map(a => a.id));
   return correctionCounts((data.mistakes || []).filter(item => item.studentId === studentId && (!scope || scope.has(item.assignmentId))));
 }
 

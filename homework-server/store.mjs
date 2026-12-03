@@ -246,11 +246,11 @@ export function createStore(connectionString, schema = "homework") {
           AND jsonb_typeof(s.data#>'{publishedGrade,total}')='number' AND s.data#>>'{publishedGrade,absent}' IS DISTINCT FROM 'true'`,[teacherId,ids,[classId,'bookself-class:'+classId]]);
       return rows;
     },
-    async reportCurrentRows(ids){
+    async reportCurrentRows(ids,client=pool){
       if(!ids.length)return [];
       // Pick the effective published snapshot before excluding absences. Pending
       // replacements keep the previous grade, matching assignmentRecords.
-      const {rows}=await pool.query(`SELECT id,assignment,person,classes,score,max FROM (
+      const {rows}=await client.query(`SELECT id,assignment,person,classes,score,max FROM (
         SELECT DISTINCT ON (data->>'assignmentId',data->>'studentId') id,
           data->>'assignmentId' AS assignment,data->>'studentId' AS person,data->'classIds' AS classes,
           data#>'{publishedGrade,total}' AS score,coalesce(nullif(data#>'{publishedGrade,maxPoints}','null'),
@@ -262,6 +262,11 @@ export function createStore(connectionString, schema = "homework") {
       ) latest WHERE absent IS DISTINCT FROM 'true' AND jsonb_typeof(score)='number'`,[ids]);
       return rows;
     },
+    async examGroupMembers(teacherId,rootId,client=pool){
+      const {rows}=await client.query(`SELECT id,data->>'title' AS title,data->>'makeupFor' AS "makeupFor" FROM ${table}
+        WHERE kind='assignment' AND data->>'teacherId'=$1 AND data->>'makeupFor'=$2 AND data->>'deletedAt' IS NULL ORDER BY id`,[teacherId,rootId]);
+      return rows;
+    },
     async reportAssignments(teacherId, studentId, classIds, submittedIds, includeClassWork=false) {
       // Return assignment metadata and this student's snapshot only. Rubrics, files and class rosters can be large.
       const result = await pool.query(`SELECT jsonb_build_object(
@@ -269,6 +274,7 @@ export function createStore(connectionString, schema = "homework") {
           'course', data->'course', 'libraryUnit', data->'libraryUnit', 'libraryCourse', data->'libraryCourse',
           'libraryUnits', data->'libraryUnits', 'librarySourceUnit', data->'librarySourceUnit',
           'offline', data->'offline', 'format', data->'format', 'assessmentType', data->'assessmentType', 'assessmentMode', data->'assessmentMode',
+          'makeupFor',data->'makeupFor','examScoreChoices',data->'examScoreChoices',
           'assessmentCategory', data->'assessmentCategory', 'scoreMode', data->'scoreMode', 'offlineType', data->'offlineType', 'libraryCollection', data->'libraryCollection', 'performanceTransfer', data->'performanceTransfer',
           'opensAt', data->'opensAt', 'createdAt', data->'createdAt', 'dueAt', data->'dueAt',
           'forStudent', coalesce(((data->'classIds' ?| $3::text[] AND ${audienceSql('$5','$2')}) OR a.id=ANY($4::text[]) OR snapshot.person IS NOT NULL),false),
