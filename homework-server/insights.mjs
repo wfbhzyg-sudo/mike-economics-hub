@@ -1,5 +1,6 @@
 // Deterministic facts + optional AI phrasing for teacher learning reports.
 // The teacher always reviews a draft; nothing reaches a student before publish.
+import {papersOf} from '../homework/exam-groups.js';
 import {createHash} from 'node:crypto';
 import {assignmentRecords, countsForAverage} from '../homework/learning-model.js';
 import {deepseek} from './ai.mjs';
@@ -36,7 +37,7 @@ export function insightData({assignments, submissions, mistakes = [], students})
 
 // Rules version is part of the data version so a report generated under older
 // fact-building rules is treated as stale instead of silently re-used.
-const FACTS_RULES_VERSION = 6;
+const FACTS_RULES_VERSION = 7;
 const sorted = (list, key = item => item.id) => list.slice().sort((a, b) => String(key(a)).localeCompare(String(key(b))));
 
 function reportData(scope, data) {
@@ -84,9 +85,10 @@ export function insightVersion({scope, data}) {
     studentId: scope.studentId || null,
   };
   const assignments = scopedAssignments(data, scope);
-  const ids = new Set(assignments.map(a => a.id));
+  const ids = new Set(assignments.flatMap(papersOf).map(a => a.id));
   const studentInScope = submission => !scope.studentId || submission.studentId === scope.studentId;
-  const rows = sorted(assignments.map(a => ({
+  const rows = sorted(assignments.flatMap(papersOf).map(a => ({
+    makeupFor:a.makeupFor, examScoreChoices:a.examScoreChoices,
     id: a.id,
     version: a.version ?? null,
     published: a.published !== false,
@@ -147,7 +149,7 @@ export function insightVersion({scope, data}) {
 
 function knowledgeFacts(data, assignments, studentIds) {
   const scores = new Map();
-  const scope=new Set(assignments.map(a=>a.id));
+  const scope=new Set(assignments.flatMap(papersOf).map(a=>a.id));
   const submissions=data.submissions.filter(s=>scope.has(s.assignmentId)&&studentIds.has(s.studentId));
   for(const {effective:s,grade} of assignmentRecords(submissions)){
     if(!Number.isFinite(grade?.total))continue;
@@ -210,7 +212,7 @@ export function buildInsightFacts({scope, data}) {
   add('c.missing', `未交 ${stats.missing}`, `未交 ${stats.missing} 人次。`);
   add('c.review', `待复核 ${stats.needsReview}`, `${stats.needsReview} 份提交等待复核，暂不计入平均。`);
   const studentIds = new Set(rows.map(row => row.student.id));
-  const corrections = (data.mistakes || []).filter(item => (item.progressStatus || item.status) === 'todo' && studentIds.has(item.studentId) && assignments.some(a => a.id === item.assignmentId));
+  const corrections = (data.mistakes || []).filter(item => (item.progressStatus || item.status) === 'todo' && studentIds.has(item.studentId) && assignments.some(a => papersOf(a).some(p=>p.id===item.assignmentId)));
   add('c.corrections', `待订正 ${corrections.length}`, `${new Set(corrections.map(item => item.studentId)).size} 名学生共有 ${corrections.length} 道题待订正。`);
   const per = assignments.map(assignment => {
     const rates = rows.map(row => row.cells.find(cell => cell.assignment.id === assignment.id)?.rate).filter(rate => rate !== null && rate !== undefined);

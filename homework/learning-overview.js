@@ -273,7 +273,7 @@ export function mountLearningOverview(ctx, initialData) {
 
   function draw() {
     if (destroyed) return;
-    const classScope = scopedAssignments(data, {classId: filter.classId, period: 'all'});
+    const classScope = scopedAssignments(data, {classId: filter.classId, period: 'all',papers:tab==='diagnosis'});
     const units = unitsOf(classScope);
     if (filter.unit && !units.includes(filter.unit)) filter.unit = '';
     if (filter.assignmentId && !classScope.some(item => item.id === filter.assignmentId)) filter.assignmentId = '';
@@ -298,7 +298,7 @@ export function mountLearningOverview(ctx, initialData) {
     const stats = overviewStats(rows, assignments);
     const studentIds=new Set(students.map(student=>student.id));
     const diagnosticData={...data,submissions:data.submissions.filter(s=>studentIds.has(s.studentId))};
-    const diagnoses = assignmentDiagnostics(diagnosticData, assignments);
+    const diagnoses = assignmentDiagnostics(diagnosticData,scopedAssignments(data,{classId:filter.classId,unit:filter.unit,period:filter.period,assignmentId:filter.assignmentId,papers:true}));
     questionCache = new Map();
 
     const needle = filter.query.trim().toLowerCase();
@@ -436,12 +436,12 @@ export function mountLearningOverview(ctx, initialData) {
   function cellMarkup(cell) {
     const band = cell.status === 'graded' && cell.rate !== null ? scoreBand(cell.rate) : null;
     const short = {pending: '待复核', attention: '待处理', todo: '进行中', missing: '未交', absent: '留空', unassigned: '未分配'};
-    const label = cell.rate === null ? '—' : formatPercent(cell.rate);
+    const label = cell.status==='conflict'?'待选定':cell.rate === null ? '—' : formatPercent(cell.rate);
     const isSelected = Boolean(selected && selected.studentId === cell.student.id && selected.assignmentId === cell.assignment.id);
     const detail = cell.rate === null ? cell.label : `${formatPercent(cell.rate)}${cell.pendingUpdate ? '，新版本待更新' : ''}`;
-    const offline = Boolean(cell.required || cell.record?.grade);
+    const offline = cell.status!=='conflict' && Boolean(cell.required || cell.record?.grade);
     const aria = `${cell.student.name}，${cell.assignment.title || assignmentLabel(cell.assignment)}，${detail}${offline ? '，双击可修改成绩，留空不计均分' : ''}`;
-    return `<td class="lo-cell-td"><button type="button" class="lo-cell${isSelected ? ' selected' : ''}" data-cell data-s="${h(cell.student.id)}" data-a="${h(cell.assignment.id)}" ${offline ? 'data-offline="true"' : ''} ${band ? `data-band="${band.level}"` : ''} data-status="${cell.status}" aria-pressed="${isSelected}" aria-label="${h(aria)}" data-tip-title="${h(cell.assignment.title || assignmentLabel(cell.assignment))}" data-tip-score="${h(cell.record?.grade ? cell.record.grade.total+' / '+cell.record.grade.maxPoints : cell.label)}" data-tip-date="${h(longDate(workDate(cell.assignment)))}" data-tip-state="${h(cell.label)}" tabindex="-1">${cell.record?.grade?.scoreSources?scoreSources(cell.record.grade):''}${cell.pendingUpdate ? '<i class="lo-pending" aria-hidden="true"></i>' : ''}<span>${h(label)}</span></button></td>`;
+    return `<td class="lo-cell-td"><button type="button" class="lo-cell${isSelected ? ' selected' : ''}" data-cell data-s="${h(cell.student.id)}" data-a="${h(cell.assignment.id)}" ${offline ? 'data-offline="true"' : ''} ${band ? `data-band="${band.level}"` : ''} data-status="${cell.status}" aria-pressed="${isSelected}" aria-label="${h(aria)}" data-tip-title="${h(cell.sourceAssignment?.title || cell.assignment.title || assignmentLabel(cell.assignment))}" data-tip-score="${h(cell.record?.grade ? cell.record.grade.total+' / '+cell.record.grade.maxPoints : cell.label)}" data-tip-date="${h(longDate(workDate(cell.assignment)))}" data-tip-state="${h(cell.label)}" tabindex="-1">${cell.record?.grade?.scoreSources?scoreSources(cell.record.grade):''}${cell.pendingUpdate ? '<i class="lo-pending" aria-hidden="true"></i>' : ''}<span>${h(label)}</span></button></td>`;
   }
 
   function averageMarkup(row) {
@@ -967,15 +967,16 @@ function renderDetail() {
   }
 
   function detailMarkup(row, cell) {
-    const assignment = cell.assignment;
+    if(cell.status==='conflict')return '<div class="lo-detail-empty"><h2>待选定成绩</h2><p>这名学生有多份已出分试卷。请在作业管理中打开该考试的「补考成绩归并」，选择计入的试卷。</p></div>';
+    const assignment = cell.sourceAssignment || cell.assignment;
     const record = cell.record;
     const grade = record?.grade;
     const chip = rowStatus(row);
     const stats = questionCache.get(assignment.id) || (assignment.questions?.length ? questionStats(context.diagnosticData||data, assignment.id) : null);
     if (stats) questionCache.set(assignment.id, stats);
     const summary = stats || {questions: [], graded: 0};
-    const current = selected?.questionId && selected.studentId === row.student.id && selected.assignmentId === assignment.id ? summary.questions.find(question => question.id === selected.questionId) : null;
-    if (current) return questionMarkup(row, cell, summary, current);
+    const current = selected?.questionId && selected.studentId === row.student.id && selected.assignmentId === cell.assignment.id ? summary.questions.find(question => question.id === selected.questionId) : null;
+    if (current) return questionMarkup(row, {...cell,assignment}, summary, current);
     const own = grade?.questions || [];
     return `<div class="lo-detail-inner">
       <header class="lo-detail-head">
@@ -992,7 +993,7 @@ function renderDetail() {
       <dl class="lo-detail-meta">
         <div><dt>截止</dt><dd>${h(assignment.dueAt ? longDate(assignment.dueAt) : '不限')}</dd></div>
         <div><dt>最近提交</dt><dd>${h(record?.latest?.submittedAt ? longDate(record.latest.submittedAt) : '尚未提交')}</dd></div>
-        <div><dt>班级平均</dt><dd>${formatPercent(cellAverage(assignment.id))}</dd></div>
+        <div><dt>班级平均</dt><dd>${formatPercent(cellAverage(cell.assignment.id))}</dd></div>
       </dl>
       <div class="lo-detail-links">
         ${cell.required || grade ? '<button type="button" class="lo-btn" data-edit-score>修改成绩</button>' : ''}
@@ -1005,7 +1006,7 @@ function renderDetail() {
           <li class="lo-qlist-head" aria-hidden="true"><span>题</span><span>作答状态</span><span>首答</span><span>正确率</span></li>
           ${summary.questions.map((question, index) => {
             const hit = own.find(item => item.id === question.id);
-            return `<li><button type="button" data-question data-s="${h(row.student.id)}" data-a="${h(assignment.id)}" data-q="${h(question.id)}" title="查看第 ${index + 1} 题原题与选项分布">
+            return `<li><button type="button" data-question data-s="${h(row.student.id)}" data-a="${h(cell.assignment.id)}" data-q="${h(question.id)}" title="查看第 ${index + 1} 题原题与选项分布">
               <span class="lo-q-index">${h(/^\d+$/.test(question.id)?question.id:index+1)}</span>
               <span class="lo-q-prompt">${correctionBadge(hit,grade,record?.effective,question) || h(trim(question.prompt,54))}</span>
               <span class="lo-q-own">${hit ? `${hit.score}/${hit.maxPoints}` : '—'}</span>
@@ -1122,7 +1123,7 @@ function renderDetail() {
       button.tabIndex = active ? 0 : -1;
       $(`#lo-panel-${name}`).hidden = !active;
     }
-    if (redraw) { if(tab==='reports')void showLearningReport();if(tab==='students')renderStudents(context.visible);renderDetail(); }
+    if (redraw) draw();
   }
 
   async function refresh() {
@@ -1301,6 +1302,8 @@ function renderDetail() {
   }
 
   function offlineEditor(cell) {
+    if(cell.status==='conflict')return;
+    if(cell.sourceAssignment)cell={...cell,assignment:cell.sourceAssignment};
     const grade = cell.record?.grade, submission = cell.record?.effective || cell.record?.latest;
     const max = scoreMaximum({...cell.assignment,maxPoints:grade?.maxPoints||cell.assignment.maxPoints},data.submissions.filter(s=>s.assignmentId===cell.assignment.id).map(s=>s.publishedGrade));
     const blank = grade?.total == null;

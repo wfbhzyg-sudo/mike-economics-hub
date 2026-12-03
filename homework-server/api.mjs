@@ -1,6 +1,7 @@
 import {correctionTiming, correctionSubmissionsPaused, requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
 import {deepseek} from './ai.mjs';
 import {paperEntrySheet,editPaperEntries,gradeWrittenEntries} from './paper-entry.mjs';
+import {examGroupView,saveExamGroup} from './exam-groups.mjs';
 import {changePublishedMaximum} from './assignment-maximum.mjs';
 import {categoryOf} from '../homework/assessment-category.js';
 import {readAssessmentCategory} from './validation.mjs';
@@ -71,7 +72,7 @@ const safeUser = (u) => ({
   canManageGrading: u.role === "teacher" && (!u.unified || u.canManageGrading === true),
 });
 export const publicAssignment = (a) => ({
-  assessmentCategory:categoryOf(a).id,
+  assessmentCategory:categoryOf(a).id, makeupFor:a.makeupFor||undefined,
   scoreMode:a.scoreMode==='bonus'?'bonus':'average',
   supportsCorrectionReview:Boolean(a.offlineEdition || (!a.offline && a.format!=='score')),
   correctionCredit:a.correctionCredit===true, performanceTransfer:a.performanceTransfer===true,
@@ -1015,6 +1016,8 @@ export async function createHomework({externalAuth} = {}) {
         const member=roster.find(person=>person.id===studentId);
         const owned=(await db.getMany(visible.map(s=>s.assignmentId))).filter(a=>a.type==='assignment'&&a.teacherId===user.id&&a.published&&!a.deletedAt);
         const inScope=a=>!scope||a.classIds?.some(id=>classKey(id)===scope);
+        const anchors=[...new Set(owned.map(a=>a.makeupFor).filter(key=>key&&!owned.some(a=>a.id===key)))];
+        if(anchors.length)owned.push(...(await db.getMany(anchors)).filter(a=>a.type==='assignment'&&a.teacherId===user.id&&a.published&&!a.deletedAt));
         const assignments=owned.filter(inScope);
         const inClass=member&&(!scope||member.classIds?.some(id=>classKey(id)===scope));
         const historical=assignments.some(a=>!scope||a.recipients?.students?.some(s=>s.id===studentId&&s.classIds?.some(id=>classKey(id)===scope))||visible.some(s=>s.assignmentId===a.id&&s.classIds?.some(id=>classKey(id)===scope)));
@@ -1092,6 +1095,7 @@ export async function createHomework({externalAuth} = {}) {
         const assignmentIndex=new Map(assignments.map(a=>[a.id,a]));
         const performance=user.role==='student'&&url.searchParams.get('performance')==='1'?await performanceOf(work,classes,mistakes,submissions):undefined;
         return (json(res,{classes,insights,students,performance,assignments:assignments.map(a=>{const publicData=publicAssignment(a);
+          if(a.examScoreChoices)publicData.examScoreChoices=user.role==='teacher'?a.examScoreChoices:{[user.id]:a.examScoreChoices[user.id]};
           if(user.role==='student'){const eligible=audienceClasses(a,user);if(eligible.length)publicData.classIds=eligible;}
           if(user.role==='teacher')publicData.questions?.forEach((q,i)=>{const ref=a.rubric[i];q.sourcePages=ref.sourcePages||'';q.correctOptions=ref.manualGradingRequired?[]:ref.correctOptions||[];});
           return {...publicData,...(user.role==='teacher'?{individualRecipients:a.individualRecipients}:{}),audience:user.role==='teacher'?{confirmedAt:a.recipients?.at||null,students:(a.recipients?.students||[]).map(u=>({id:u.id,classIds:u.classIds}))}:{confirmedAt:a.recipients?.at||null,required:Boolean(a.recipients?.students?.some(u=>u.id===user.id&&u.classIds.some(c=>a.classIds.includes(c))))}}}),submissions:submissions.filter(x=>user.role==='student'||x.status!=='draft').map(x=>{
@@ -1458,6 +1462,20 @@ export async function createHomework({externalAuth} = {}) {
             const key='teacher-answer:'+a.id+':'+hash(JSON.stringify([paper,questions,answerKey]));
             await sendQuestionPaper(req,res,user,key,paper,questions,answerKey);
             return true;
+          }
+          if(route[2]==='exam-group'&&!route[3]&&['GET','PUT'].includes(method)){
+            teacher();
+            const classes=await availableClasses();
+            if(method==='GET'){
+              const view=await examGroupView(db,a,url.searchParams.get('target')??a.makeupFor??'',classes);
+              if(view.conflicts.length){
+                const names=new Map((await availableStudents()).map(s=>[s.id,s.name]));
+                view.conflicts.forEach(r=>{r.name=names.get(r.studentId)||r.studentId;});
+              }
+              return (json(res,view),true);
+            }
+            const b=await body(req);
+            return (json(res,await db.tx(async c=>saveExamGroup(db,await requireAssignment(a.id,user,c),b,classes,user.id,c))),true);
           }
           if(method==='GET'&&route[2]==='pdf'){
             const rules=attemptRules(a,user.id);

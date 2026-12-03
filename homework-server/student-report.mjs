@@ -1,3 +1,4 @@
+import {examColumns,examChartRows,papersOf} from '../homework/exam-groups.js';
 import {subjectIds,subjectInfo} from '../homework/subject-catalog.js';
 import {classKey, courseLabel, assignmentCourse, singleClassCourse} from '../homework/course-scope.js';
 import {assignmentHistory, PERIODS, periodRange} from '../homework/learning-analytics-model.js';
@@ -37,8 +38,15 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   const term=personal?(query.get('q')||'').trim().slice(0,120).toLowerCase():'';
   const wanted=personal?query.get('course'):null;
   const inFilter = a => countsForAverage(a) && inRange(a,dates) && (!wanted||assignmentCourse(a,classes)===wanted) && (!term||a.title?.toLowerCase().includes(term)) && (!unit || a.libraryUnit === unit) && (!assignmentId || a.id === assignmentId);
-  const assignments=permitted.filter(inFilter);
-  const classWorks=candidates.filter(a=>inFilter(a)&&(!scope||shares(a.classIds,scope)));
+  const inScope=candidates.filter(a=>!scope||shares(a.classIds,scope));
+  const classColumns=examColumns(inScope).filter(a=>inFilter(a)||(assignmentId&&papersOf(a).some(p=>p.id===assignmentId)&&inFilter({...a,id:assignmentId})));
+  const classWorks=classColumns.flatMap(papersOf);
+  const allowed=new Set(permitted.map(a=>a.id));
+  const columns=classColumns.filter(a=>papersOf(a).some(p=>allowed.has(p.id))).map(a=>{
+    const papers=papersOf(a).filter(p=>allowed.has(p.id)).map(p=>({...p,audience:{required:true}}));
+    return a.examPapers?{...a,examPapers:papers}:papers[0];
+  });
+  const assignments=columns.flatMap(papersOf);
   const ids = new Set(assignments.map(a => a.id)), raw = attempts.filter(s => ids.has(s.assignmentId));
   const [reviews,notes,bank,published,mocks,units,examRows,currentRows,homeroom] = await Promise.all([
     correctionReview.reviews(personal?{studentId:id}:{teacherId,studentId:id}),
@@ -46,7 +54,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
     db.reportQuestionRefs(raw.flatMap(s => (s.rubricSnapshot || []).map(q => q.libraryQuestionId).filter(Boolean))),
     personal ? [] : db.find('insight-report',{teacherId,studentId:id,status:'published'}),
     !chaptersOnly && current && !unit && !assignmentId ? db.reportSubmittedMocks(id) : [],
-    db.reportCatalog(),chaptersOnly ? [] : db.reportExamRows(assignments.filter(isReportExam).map(a=>a.id)),
+    db.reportCatalog(),chaptersOnly ? [] : db.reportExamRows(classColumns.filter(a=>isReportExam(a)&&columns.some(c=>c.id===a.id)).flatMap(papersOf).map(a=>a.id)),
     chaptersOnly ? [] : db.reportCurrentRows(classWorks.map(a=>a.id)),
     chaptersOnly ? null : db.get('homeroom:'+id),
   ]);
@@ -56,7 +64,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   const reviewIndex = new Map(reviews.map(r => [JSON.stringify([r.submissionId,r.questionId]),r]));
   const mistakes = mistakeRows(raw,assignments,notes).map(m => attachReview(m,reviewIndex.get(JSON.stringify([m.submissionId,m.questionId])),grades.get(m.submissionId)));
   // Include assigned work even when a historical recipient never submitted it.
-  const history = assignmentHistory({submissions},person,assignments.map(a=>({...a,audience:{required:true}})));
+  const history = assignmentHistory({submissions,assignments},person,columns);
   if(personal && chaptersOnly){
     const chapters=chaptersFor(wanted,history,units,bankById,mistakes,unit);
     return {courses:[{course:wanted,chapters}]};
@@ -67,7 +75,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
     raw.some(s=>shares(s.classIds,c.id)));
   const displayClasses = classScope.length ? classScope : historicalClasses;
   const membership=new Map(roster.map(s=>[s.id,s.classIds]));
-  const examCharts=examDistributions(assignments,displayClasses,examRows,id,membership);
+  const examCharts=examDistributions(classColumns.filter(a=>columns.some(c=>c.id===a.id)),displayClasses,examChartRows(classColumns,examRows),id,membership);
   // Published totals already include manual changes. Only credited corrections
   // need their rubric and grade history to reproduce the report's current grade.
   if(currentRows.length){
@@ -78,9 +86,9 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
       for(const r of currentRows)if(recovered.has(r.id))r.score=recovered.get(r.id);
     }
   }
-  const worksByCourse=Map.groupBy(classWorks,a=>assignmentCourse(a,classes));
+  const worksByCourse=Map.groupBy(classColumns,a=>assignmentCourse(a,classes));
   const courseOf=new Map([...worksByCourse].flatMap(([course,works])=>works.map(a=>[a.id,course])));
-  const rowsByCourse=Map.groupBy(currentRows,r=>courseOf.get(r.assignment));
+  const rowsByCourse=Map.groupBy(examChartRows(classColumns,currentRows),r=>courseOf.get(r.assignment));
   const mockAttempts = mocks.filter(a => (!wanted||a.course===wanted) && visibleStudentMock(a,current,classScope) && inRange({createdAt:a.submittedAt},dates));
   const latestNote = published.filter(r => r.audience?.kind === 'student' && r.audience.studentId === id &&
     (!scope || classKey(r.scope?.classId) === scope) && (r.scope?.unit || '') === unit && !assignmentId &&
@@ -90,7 +98,8 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   const courses = [...subjectIds,'mixed','unknown'].filter(c=>groups.has(c)).map(course => {
     const cells = history.filter(c => assignmentCourse(c.assignment,classes) === course);
     const scopeIds = new Set(cells.map(c => c.assignment.id));
-    const errors = mistakes.filter(m => scopeIds.has(m.assignmentId));
+    const paperIds=new Set(cells.flatMap(c=>papersOf(c.assignment).map(p=>p.id)));
+    const errors = mistakes.filter(m => paperIds.has(m.assignmentId));
     const evidence = values.find(v => v.course === course);
     const publishedGrades = cells.filter(c => c.status === 'graded');
     // Assignment history is already ordered by work date, newest first.
@@ -149,7 +158,7 @@ export function resultParts(cell){
     const recovered=g.scoreSources?.recovered??0;
     return {first:evidence.total,recovered,adjustment:num(g.total-evidence.total-recovered),resubmission:0,total:g.total,max:g.maxPoints};
   }
-  if (cell.assignment.offline || cell.assignment.format==='score' || effective.manualScoreEntry) return totalOnly;
+  if ((cell.sourceAssignment||cell.assignment).offline || (cell.sourceAssignment||cell.assignment).format==='score' || effective.manualScoreEntry) return totalOnly;
   const independent=(s,grade)=>grade.scoreSources?.original ?? s.gradeHistory?.find(h=>!h.manualTotal && Number.isFinite(h.total))?.total ??
     grade.scoreSources?.first ?? (grade.manualTotal ? null : grade.total);
   const base=independent(effective,g);
