@@ -15,10 +15,10 @@ test('offline evidence links source and choice, and preserves the teacher grade 
  const next=editTeacherScore(s,a,{score:7,revision:1},'teacher','2026-11-23');
  assert.deepEqual(next.publishedGrade.questions,s.publishedGrade.questions);assert.deepEqual(next.offlineEvidence,s.offlineEvidence);
 });
-test('correction credit respects the recorded scale and preserves the independent grade',()=>{
+test('correction recovers the original item points and preserves the independent grade',()=>{
  const review={status:'passed',submissionId:s.id,questionId:'1',rubricHash:hash(JSON.stringify(q))};
  const [next]=applyRecovery([s],[review],[a]);
- assert.equal(next.publishedGrade.total,4.5);assert.equal(next.publishedGrade.scoreSources.recovered,.5);assert.equal(s.publishedGrade.total,4);
+ assert.equal(next.publishedGrade.total,5);assert.equal(next.publishedGrade.scoreSources.recovered,1);assert.equal(s.publishedGrade.total,4);
 });
 test('a scored exam covers every skill while each skill score requires its own evidence',()=>{
  for(const title of ['Unit 2 Progress Check FRQ','Monthly Test','Quiz','考试','随堂测','Test 1'])assert(testsAllSkills({title}));
@@ -48,8 +48,8 @@ test('accepted offline corrections are distinguished from scaled points and capp
   const [next]=applyRecovery([original],[passed],[a]);
   const metrics=questionStats({submissions:[next],assignments:[{...a,questions:[q]}]},a.id).questions[0];
   assert.equal(metrics.correct,0);assert.equal(metrics.corrected,1);assert.equal(metrics.afterRate,100);
-  assert.equal(next.publishedGrade.total,Math.min(total+.5,10));
-  if(total<10){const out=resultParts({status:'graded',assignment:a,record:{grade:next.publishedGrade,effective:next}});assert.equal(out.first,4);assert.equal(out.recovered,.5);}
+  assert.equal(next.publishedGrade.total,Math.min(total+1,10));
+  if(total<10){const out=resultParts({status:'graded',assignment:a,record:{grade:next.publishedGrade,effective:next}});assert.equal(out.first,4);assert.equal(out.recovered,1);}
  }
 });
 
