@@ -66,7 +66,7 @@ export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
      const books=count(values[3],d=>d.records.filter(r=>!r.resolved).length);
      onCounts?.({guide:[work,corrections,questions,books].every(n=>n!==null)?work+corrections+questions+books:null,reviews:work,corrections});
     const actions=[['work/reviews','待批阅 / 复核',work,'份'],['corrections/todo','待核对订正',corrections,'条'],
-       [questions?'bank/issues':'feedback','题面 / 教材反馈',questions===null||books===null?null:questions+books,'条']];
+       ['bank/issues','题面反馈',questions,'条'],['feedback/open','教材反馈',books,'条']];
      today.innerHTML='<strong>今日待办</strong>'+(!actions.some(([, ,n])=>n!==0)
        ? '<small>暂无待处理事项</small>'
        : actions.map(([route,label,n,unit])=>link(route,label+' '+(n===null?'· 暂不可用':n+' '+unit))).join(''));

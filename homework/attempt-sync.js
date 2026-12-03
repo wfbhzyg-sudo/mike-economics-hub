@@ -56,3 +56,48 @@ export const attachments={
   put:row=>operation('readwrite',s=>s.put(row)),
   remove:id=>operation('readwrite',s=>s.delete(id))
 };
+
+// Immutable keys let a returning tab acknowledge precisely the snapshot it recovered.
+export function attemptDrafts(scope, storage = () => localStorage) {
+  const prefix = scope + ':draft:';
+  let previous;
+  function pending() {
+    const result = [];
+    try {
+      const db = storage();
+      for (let i = 0; i < db.length; i++) {
+        const key = db.key(i);
+        if (key !== scope && !key?.startsWith(prefix)) continue;
+        const raw = db.getItem(key);
+        try {
+          const draft = JSON.parse(raw);
+          if (draft?.answers) result.push({key, raw, draft});
+        } catch {}
+      }
+    } catch {}
+    return result.sort((a, b) => (b.draft.savedAt || 0) - (a.draft.savedAt || 0));
+  }
+  function clear() {
+    if (!previous) return;
+    try {
+      const db = storage();
+      if (db.getItem(previous.key) === previous.raw) db.removeItem(previous.key);
+    } catch {}
+    previous = null;
+  }
+  return {
+    pending,
+    restore(entry) { previous = entry; },
+    write(draft) {
+      try {
+        const raw = JSON.stringify({...draft, savedAt: Date.now()});
+        const key = prefix + crypto.randomUUID();
+        storage().setItem(key, raw);
+        clear();
+        previous = {key, raw};
+        return true;
+      } catch { return false; }
+    },
+    clear
+  };
+}

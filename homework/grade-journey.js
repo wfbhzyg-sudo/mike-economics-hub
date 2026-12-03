@@ -147,6 +147,12 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
      catch(error){toast(error.message);}finally{closing=false;}
    }
    $('[data-close-record]').onclick=()=>void closeRecord();
+   detailDrawer.addEventListener('click', event => {
+     if(event.target !== detailDrawer)return;
+     const box = detailDrawer.getBoundingClientRect();
+     if(event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) void closeRecord();
+   });
    detailDrawer.oncancel=event=>{event.preventDefault();void closeRecord();};
    const board=document.createElement('div');board.className='gj-glance';
    board.innerHTML=`<section data-insight="skills"><header><h2>学习表现与技能</h2><button type="button" data-grade-open="skills">评分依据</button></header><div data-grade-index></div><div class="gj-skill-strip"></div></section>

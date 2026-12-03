@@ -249,3 +249,16 @@ body .paper .badge.ui-flow-status { color:var(--ui-muted); background:white; bor
 }
 .ui-action-groups > section { display:grid; gap:8px; min-width:0; }
 .ui-action-groups > section + section { border-top:1px solid var(--ui-line); padding-top:8px; }
+
+.gj-record-drawer > header { position: sticky; top: 0; z-index: 1; background: var(--surface, white); }
+@media (min-width: 768px) and (max-width: 1180px) {
+  dialog.ui-drawer { --drawer-w: 420px; }
+}
+@media (max-width: 767px) {
+  .class-roster-head [data-copy],
+  .homework-surface .roster-paper .assignment-detail-tabs > button,
+  .gj-record-bar .gj-view-switch button { min-width: 44px; min-height: 44px; }
+  .homework-surface .roster-paper .assignment-detail-tabs,
+  .gj-record-bar .gj-view-switch { gap: 8px; }
+  .class-roster-head p:has([data-copy]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+}
