@@ -88,7 +88,7 @@ export function insightVersion({scope, data}) {
   const ids = new Set(assignments.flatMap(papersOf).map(a => a.id));
   const studentInScope = submission => !scope.studentId || submission.studentId === scope.studentId;
   const rows = sorted(assignments.flatMap(papersOf).map(a => ({
-    makeupFor:a.makeupFor, examScoreChoices:a.examScoreChoices,
+    makeupFor:a.makeupFor,makeupForByClass:a.makeupForByClass, examScoreChoices:a.examScoreChoices,
     id: a.id,
     version: a.version ?? null,
     published: a.published !== false,

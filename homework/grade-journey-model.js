@@ -1,4 +1,4 @@
-import {examColumns,selectedPaper} from './exam-groups.js';
+import {examColumns,selectedPaper,paperApplies} from './exam-groups.js';
 import {classKey} from './course-scope.js';
 import {audienceClasses} from './assignment-audience.js';
 import {submissionLabel} from './ui-labels.js';
@@ -7,9 +7,12 @@ export const rateOf=g=>g?.maxPoints>0&&Number.isFinite(g.total)?Math.round(g.tot
 export const workDate=a=>a.dueAt||a.createdAt||'';
 export function visibleAssignments(data,papers=false){const used=new Set(data.submissions.filter(s=>s.status!=='draft').map(s=>s.assignmentId));const visible=data.assignments.filter(a=>(a.published!==false&&!a.deletedAt)||used.has(a.id)).sort((a,b)=>workDate(a).localeCompare(workDate(b))||a.id.localeCompare(b.id));return papers?visible:examColumns(visible);}
 export function cellFor(a,student,record,time=Date.now(),scopeClass=''){
+ if(!paperApplies(a,student.id,record?.effective?.classIds||record?.latest?.classIds,student.classIds)){
+   return {assignment:a,student,rate:null,status:'unassigned',label:'—',required:false};
+ }
  const scoped=scopeClass&&Object.keys(a.individualRecipients||{}).length>0;
  const matches=id=>!scoped||classKey(id)===classKey(scopeClass);
- if(scoped&&record&&!(record.effective?.classIds||record.latest.classIds)?.some(matches))record=undefined;
+ if(scoped&&record&&!a.examScope&&!(record.effective?.classIds||record.latest.classIds)?.some(matches))record=undefined;
  const rate=record?.grade?.absent?null:rateOf(record?.grade),latest=record?.latest,inClass=audienceClasses(a,student).some(matches),required=a.published!==false&&(inClass||a.audience?.required||a.audience?.students?.some(u=>u.id===student.id&&(!scoped||u.classIds?.some(matches)))),known=a.audience?.confirmedAt;
  let status,label;if(record?.grade?.absent){status='absent';label='留空';}else if(rate!==null){status='graded';label=rate+'%';}
  else if(latest){status=['needs_review','returned','failed'].includes(latest.status)?'attention':'pending';label=submissionLabel(latest.status);}
@@ -22,7 +25,7 @@ export function cellsFor(data,student,assignments=visibleAssignments(data),scope
  return assignments.map(exam=>{
    const cell=paper=>cellFor(paper,student,map.get(paper.id),time,scopeClass);
    if(!exam.examPapers)return cell(exam);
-   const papers=exam.examPapers.map(cell);
+   const papers=exam.examPapers.map(p=>scopeClass&&p.examScope&&!p.examScope.includes(classKey(scopeClass))?{assignment:p,student,rate:null,status:'unassigned',label:'—',required:false}:cell(p));
    const scored=papers.filter(p=>p.status==='graded');
    const choice=selectedPaper(exam,student.id,scored.map(p=>p.assignment.id));
    if(choice===null)return {...papers[0],assignment:exam,record:null,status:'conflict',label:'待选定成绩',rate:null,pendingUpdate:false};

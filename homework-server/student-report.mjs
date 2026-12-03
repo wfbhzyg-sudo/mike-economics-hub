@@ -1,4 +1,4 @@
-import {examColumns,examChartRows,papersOf} from '../homework/exam-groups.js';
+import {examColumns,examChartRows,papersOf,paperApplies} from '../homework/exam-groups.js';
 import {subjectIds,subjectInfo} from '../homework/subject-catalog.js';
 import {classKey, courseLabel, assignmentCourse, singleClassCourse} from '../homework/course-scope.js';
 import {assignmentHistory, PERIODS, periodRange} from '../homework/learning-analytics-model.js';
@@ -39,11 +39,13 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   const wanted=personal?query.get('course'):null;
   const inFilter = a => countsForAverage(a) && inRange(a,dates) && (!wanted||assignmentCourse(a,classes)===wanted) && (!term||a.title?.toLowerCase().includes(term)) && (!unit || a.libraryUnit === unit) && (!assignmentId || a.id === assignmentId);
   const inScope=candidates.filter(a=>!scope||shares(a.classIds,scope));
-  const classColumns=examColumns(inScope).filter(a=>inFilter(a)||(assignmentId&&papersOf(a).some(p=>p.id===assignmentId)&&inFilter({...a,id:assignmentId})));
+  const classColumns=examColumns(inScope).filter(a=>!scope||shares(a.classIds,scope)).filter(a=>inFilter(a)||(assignmentId&&papersOf(a).some(p=>p.id===assignmentId)&&inFilter({...a,id:assignmentId})));
   const classWorks=classColumns.flatMap(papersOf);
   const allowed=new Set(permitted.map(a=>a.id));
-  const columns=classColumns.filter(a=>papersOf(a).some(p=>allowed.has(p.id))).map(a=>{
-    const papers=papersOf(a).filter(p=>allowed.has(p.id)).map(p=>({...p,audience:{required:true}}));
+  const attemptsByPaper=Map.groupBy(attempts,s=>s.assignmentId);
+  const eligible=p=>allowed.has(p.id)&&paperApplies(p,id,attemptsByPaper.get(p.id)?.[0]?.classIds,person.classIds);
+  const columns=classColumns.filter(a=>papersOf(a).some(eligible)).map(a=>{
+    const papers=papersOf(a).filter(eligible).map(p=>({...p,audience:{required:true}}));
     return a.examPapers?{...a,examPapers:papers}:papers[0];
   });
   const assignments=columns.flatMap(papersOf);
@@ -75,7 +77,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
     raw.some(s=>shares(s.classIds,c.id)));
   const displayClasses = classScope.length ? classScope : historicalClasses;
   const membership=new Map(roster.map(s=>[s.id,s.classIds]));
-  const examCharts=examDistributions(classColumns.filter(a=>columns.some(c=>c.id===a.id)),displayClasses,examChartRows(classColumns,examRows),id,membership);
+  const examCharts=examDistributions(classColumns.filter(a=>columns.some(c=>c.id===a.id)),displayClasses,examChartRows(classColumns,examRows,membership),id,membership);
   // Published totals already include manual changes. Only credited corrections
   // need their rubric and grade history to reproduce the report's current grade.
   if(currentRows.length){
@@ -88,7 +90,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   }
   const worksByCourse=Map.groupBy(classColumns,a=>assignmentCourse(a,classes));
   const courseOf=new Map([...worksByCourse].flatMap(([course,works])=>works.map(a=>[a.id,course])));
-  const rowsByCourse=Map.groupBy(examChartRows(classColumns,currentRows),r=>courseOf.get(r.assignment));
+  const rowsByCourse=Map.groupBy(examChartRows(classColumns,currentRows,membership),r=>courseOf.get(r.assignment));
   const mockAttempts = mocks.filter(a => (!wanted||a.course===wanted) && visibleStudentMock(a,current,classScope) && inRange({createdAt:a.submittedAt},dates));
   const latestNote = published.filter(r => r.audience?.kind === 'student' && r.audience.studentId === id &&
     (!scope || classKey(r.scope?.classId) === scope) && (r.scope?.unit || '') === unit && !assignmentId &&

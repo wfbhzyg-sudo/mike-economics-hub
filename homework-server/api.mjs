@@ -1,7 +1,8 @@
 import {correctionTiming, correctionSubmissionsPaused, requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
 import {deepseek} from './ai.mjs';
 import {paperEntrySheet,editPaperEntries,gradeWrittenEntries} from './paper-entry.mjs';
-import {examGroupView,saveExamGroup} from './exam-groups.mjs';
+import {examTargets,examColumns} from '../homework/exam-groups.js';
+import {examGroupView,saveExamGroup,showRosterMakeups} from './exam-groups.mjs';
 import {changePublishedMaximum} from './assignment-maximum.mjs';
 import {categoryOf} from '../homework/assessment-category.js';
 import {readAssessmentCategory} from './validation.mjs';
@@ -72,7 +73,7 @@ const safeUser = (u) => ({
   canManageGrading: u.role === "teacher" && (!u.unified || u.canManageGrading === true),
 });
 export const publicAssignment = (a) => ({
-  assessmentCategory:categoryOf(a).id, makeupFor:a.makeupFor||undefined,
+  assessmentCategory:categoryOf(a).id, makeupFor:a.makeupFor||undefined,makeupForByClass:a.makeupForByClass||undefined,
   scoreMode:a.scoreMode==='bonus'?'bonus':'average',
   supportsCorrectionReview:Boolean(a.offlineEdition || (!a.offline && a.format!=='score')),
   correctionCredit:a.correctionCredit===true, performanceTransfer:a.performanceTransfer===true,
@@ -1016,7 +1017,7 @@ export async function createHomework({externalAuth} = {}) {
         const member=roster.find(person=>person.id===studentId);
         const owned=(await db.getMany(visible.map(s=>s.assignmentId))).filter(a=>a.type==='assignment'&&a.teacherId===user.id&&a.published&&!a.deletedAt);
         const inScope=a=>!scope||a.classIds?.some(id=>classKey(id)===scope);
-        const anchors=[...new Set(owned.map(a=>a.makeupFor).filter(key=>key&&!owned.some(a=>a.id===key)))];
+        const anchors=[...new Set(owned.flatMap(a=>Object.values(examTargets(a))).filter(key=>key&&!owned.some(a=>a.id===key)))];
         if(anchors.length)owned.push(...(await db.getMany(anchors)).filter(a=>a.type==='assignment'&&a.teacherId===user.id&&a.published&&!a.deletedAt));
         const assignments=owned.filter(inScope);
         const inClass=member&&(!scope||member.classIds?.some(id=>classKey(id)===scope));
@@ -1280,10 +1281,17 @@ export async function createHomework({externalAuth} = {}) {
             availableStudents(),db.teacherWorklist(user.id)]);
 
           const submissionsByWork=Map.groupBy(await effectiveZeros(submissions,assignments),s=>s.assignmentId);
-          const summaries={}, byClass={};
+          const columns=new Map(examColumns(assignments).filter(a=>a.examPapers).map(a=>[a.id,a]));
+          const summaries={}, byClass={},marks=new Map();
+          const sourceMarks=p=>{
+            if(!marks.has(p.id))marks.set(p.id,assignmentRecords(submissionsByWork.get(p.id)||[]).filter(r=>r.grade&&!r.grade.absent).map(r=>({id:r.effective.id,person:r.studentId,assignment:p.id,score:r.grade.total,max:r.grade.maxPoints,classes:r.effective.classIds})));
+            return marks.get(p.id);
+          };
           for(const a of assignments){
-            const {rows,counts}=assignmentRoster(a,students,submissionsByWork.get(a.id)||[]);
-            summaries[a.id]=counts;
+            const roster=assignmentRoster(a,students,submissionsByWork.get(a.id)||[]);
+            const {rows}=roster,exam=columns.get(a.id);
+            if(exam)showRosterMakeups(a,roster,exam.examPapers,exam.examPapers.slice(1).flatMap(sourceMarks));
+            summaries[a.id]=exam?rosterCounts(rows,a.offline||a.format==='score'):roster.counts;
             for(const id of a.classIds){
               byClass[id]??={};
               byClass[id][a.id]=rosterCounts(rows.filter(r=>r.classIds.includes(id)),a.offline||a.format==='score');
@@ -1386,6 +1394,21 @@ export async function createHomework({externalAuth} = {}) {
                 const sheet=offlineScoreSheet(current||{},a);row.sheet={submissionId:current?.id||null,revision:sheet.revision,questionVersion:sheet.questionVersion,questions:sheet.questions.map(q=>({id:q.id,maxPoints:q.maxPoints,score:q.score,...(q.type==='choice' && current?.choices && !current.manualScoreEntry && !current.choices[q.id] ? {unanswered:true} : {})}))};
               }catch(e){row.scoreError=e.message;}}
             }
+            if(!url.searchParams.has('paperEntries')){
+              const members=await db.examGroupMembers(user.id,a.id);
+              if(members.length){
+                const exam=examColumns([a,...members]).find(e=>e.id===a.id);
+                const grades=await db.reportCurrentRows(members.map(p=>p.id));
+                const passed=grades.length?await db.reportCreditReviews(grades.map(g=>g.id)):[];
+                if(passed.length){
+                  const snapshots=await db.reportCreditSnapshots([...new Set(passed.map(r=>r.submissionId))]);
+                  const totals=new Map(applyRecovery(snapshots,passed,members).map(s=>[s.id,s.publishedGrade.total]));
+                  for(const g of grades)if(totals.has(g.id))g.score=totals.get(g.id);
+                }
+                if(exam?.examPapers)showRosterMakeups(a,roster,exam.examPapers,grades);
+                roster.counts=rosterCounts(roster.rows,a.offline||a.format==='score');
+              }
+            }
             return(json(res,{...roster,classes:assigned}),true);
           }
           if(method==='POST' && route[2]==='grade-written-entries' && !route[3]){
@@ -1467,10 +1490,11 @@ export async function createHomework({externalAuth} = {}) {
             teacher();
             const classes=await availableClasses();
             if(method==='GET'){
-              const view=await examGroupView(db,a,url.searchParams.get('target')??a.makeupFor??'',classes);
-              if(view.conflicts.length){
+              const scope=classKey(url.searchParams.get('class'));
+              const view=await examGroupView(db,a,url.searchParams.get('target')??examTargets(a)[scope]??a.makeupFor??'',classes,undefined,scope);
+              if(view.conflicts.length||view.scores.length){
                 const names=new Map((await availableStudents()).map(s=>[s.id,s.name]));
-                view.conflicts.forEach(r=>{r.name=names.get(r.studentId)||r.studentId;});
+                [...view.conflicts,...view.scores].forEach(r=>{r.name=names.get(r.studentId)||r.studentId;});
               }
               return (json(res,view),true);
             }

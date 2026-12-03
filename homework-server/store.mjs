@@ -263,8 +263,10 @@ export function createStore(connectionString, schema = "homework") {
       return rows;
     },
     async examGroupMembers(teacherId,rootId,client=pool){
-      const {rows}=await client.query(`SELECT id,data->>'title' AS title,data->>'makeupFor' AS "makeupFor" FROM ${table}
-        WHERE kind='assignment' AND data->>'teacherId'=$1 AND data->>'makeupFor'=$2 AND data->>'deletedAt' IS NULL ORDER BY id`,[teacherId,rootId]);
+      const {rows}=await client.query(`SELECT id,data->>'title' AS title,data->'classIds' AS "classIds",data->'individualRecipients' AS "individualRecipients",
+        data->'makeupForByClass' AS "makeupForByClass",jsonb_build_object('scorePolicy',data#>'{offlineEdition,scorePolicy}') AS "offlineEdition",data->>'makeupFor' AS "makeupFor" FROM ${table}
+        WHERE kind='assignment' AND data->>'teacherId'=$1 AND (data->>'makeupFor'=$2 OR data ? 'makeupForByClass' AND EXISTS (
+          SELECT 1 FROM jsonb_each_text(COALESCE(NULLIF(data->'makeupForByClass','null'),'{}')) AS link WHERE link.value=$2)) AND data->>'deletedAt' IS NULL ORDER BY id`,[teacherId,rootId]);
       return rows;
     },
     async reportAssignments(teacherId, studentId, classIds, submittedIds, includeClassWork=false) {
@@ -274,7 +276,7 @@ export function createStore(connectionString, schema = "homework") {
           'course', data->'course', 'libraryUnit', data->'libraryUnit', 'libraryCourse', data->'libraryCourse',
           'libraryUnits', data->'libraryUnits', 'librarySourceUnit', data->'librarySourceUnit',
           'offline', data->'offline', 'format', data->'format', 'assessmentType', data->'assessmentType', 'assessmentMode', data->'assessmentMode',
-          'makeupFor',data->'makeupFor','examScoreChoices',data->'examScoreChoices',
+          'makeupFor',data->'makeupFor','makeupForByClass',data->'makeupForByClass','examScoreChoices',data->'examScoreChoices',
           'assessmentCategory', data->'assessmentCategory', 'scoreMode', data->'scoreMode', 'offlineType', data->'offlineType', 'libraryCollection', data->'libraryCollection', 'performanceTransfer', data->'performanceTransfer',
           'opensAt', data->'opensAt', 'createdAt', data->'createdAt', 'dueAt', data->'dueAt',
           'forStudent', coalesce(((data->'classIds' ?| $3::text[] AND ${audienceSql('$5','$2')}) OR a.id=ANY($4::text[]) OR snapshot.person IS NOT NULL),false),
