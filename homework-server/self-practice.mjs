@@ -1,3 +1,4 @@
+import {requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
 import {correctionNoteKey} from './student-correction-history.mjs';
 import {accuracyLimit, difficultyPool, questionAccuracy} from './question-accuracy.mjs';
 import {recallService} from './recall.mjs';
@@ -322,6 +323,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
   }
 
   async function correct(user, id, body) {
+    requireCorrectionSubmissionsOpen();
     return db.tx(async (client) => {
       const attempt = await loadAttempt(user, id, client);
       assert(attempt.status === 'submitted', '交卷后才能订正', 409);

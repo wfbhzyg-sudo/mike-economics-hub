@@ -1,3 +1,4 @@
+import {correctionSubmissionsPaused, requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
 import {deepseek} from './ai.mjs';
 import {paperEntrySheet,editPaperEntries,gradeWrittenEntries} from './paper-entry.mjs';
 import {changePublishedMaximum} from './assignment-maximum.mjs';
@@ -63,6 +64,7 @@ const safeUser = (u) => ({
   id: u.id,
   name: u.name,
   username: u.username,
+  ...(u.role === "student" ? {correctionSubmissionsPaused: correctionSubmissionsPaused()} : {}),
   role: u.role,
   classIds: u.classIds || [],
   unified: Boolean(u.unified),
@@ -1146,6 +1148,7 @@ export async function createHomework({externalAuth} = {}) {
       }
       if(route[0]==='mistakes'&&route[1]&&route[2]&&!route[3]&&method==='PUT'){
         assert(user.role==='student','请使用学生账号');const b=await body(req);
+        if(b.correction || b.files?.length) requireCorrectionSubmissionsOpen();
         const key='mistake:'+hash(user.id+':'+route[1]+':'+route[2]);
         const saved=await db.tx(async c=>{
           const correction={id:id(),text:boundedText(b.correction,10000,'订正'),files:b.files||[],createdAt:now()};
@@ -1194,6 +1197,7 @@ export async function createHomework({externalAuth} = {}) {
         if (method === "POST") {
           rate(req, "upload", 100, user.id);
           const purpose = url.searchParams.get("purpose");
+          if(purpose === "correction-source" && user.role === "student") requireCorrectionSubmissionsOpen();
           assert(
             ["answer", "question", "submission", "board", "correction-source"].includes(purpose),
             "附件用途不正确",

@@ -1,3 +1,4 @@
+import {requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
 import {correctionLetters,validCorrectionChoice,joinChoiceCorrection} from '../homework/choice-correction.js';
 import {randomBytes} from 'node:crypto';
 import {id,hash,now} from './store.mjs';
@@ -87,6 +88,7 @@ async function evidencePage(file,page,box,files){
 export async function correctionBooks({user,route,method,db,files,body,req,res,json,correctionRows,correctionReview,sendQuestionPaper,rate,decrypt}){
   assert(user.role==='student','请使用学生账号',403);
   const [,key,action]=route;
+  if(method==='POST' && ['pages','segments','recognize','return'].includes(action)) requireCorrectionSubmissionsOpen();
   const send=v=>(json(res,v),true);
   if(key==='topics'&&method==='GET'){
     const {lessonFocus}=await import('../homework/lesson-focus.js'),topics=Object.create(null);
@@ -103,6 +105,7 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
     const seen=new Set(),cached=new Map(),sources=new Map(),results=[];
     let items=request.items;
     if(assignmentId){
+      requireCorrectionSubmissionsOpen();
       assert(typeof assignmentId==='string'&&assignmentId.length<=200,'请选择作业');
       const rows=await correctionRows(user,assignmentId);
       const reviews=await correctionReview.reviews({studentId:user.id,assignmentId});
