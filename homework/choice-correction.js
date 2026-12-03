@@ -1,3 +1,5 @@
+export const correctionPauseMessage = '订正提交已暂停';
+
 // Preserve the selected letter independently of the editable explanation while
 // keeping the existing persisted correction-text format backward compatible.
 export function splitChoiceCorrection(value=''){

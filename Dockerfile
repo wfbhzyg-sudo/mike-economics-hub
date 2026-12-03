@@ -1,6 +1,7 @@
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
+ENV STUDENT_CORRECTION_SUBMISSIONS_PAUSED=1
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 COPY --chown=node:node assets ./assets

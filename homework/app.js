@@ -1,3 +1,4 @@
+import {correctionPauseMessage} from './choice-correction.js';
 import {categoryField} from './assessment-category.js';
 import {scoreModeField} from './assignment-navigation.js';
 import {fitPanels} from './fit-panels.js';
@@ -879,7 +880,9 @@ async function resultPage(id,focusId) {
  }
  if(g&&state.user.role==='student'&&s.correctionSummary?.open){
   const host=main.querySelector('.receipt-next');
-  if(host){
+  if(host && state.user.correctionSubmissionsPaused){
+   const notice=document.createElement('span');notice.className='hint';notice.textContent=correctionPauseMessage;host.append(notice);
+  }else if(host){
    const upload=document.createElement('button');upload.type='button';upload.className='secondary';upload.textContent='整份作业订正';host.append(upload);
    upload.onclick=async()=>{
     const {openBooks}=await import('./correction-books.js');

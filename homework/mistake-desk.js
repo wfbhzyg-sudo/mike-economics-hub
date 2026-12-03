@@ -64,13 +64,13 @@ export function mountMistakeDesk(ctx,{onRefresh}){
  rail.onclick=e=>{const t=e.target.closest('[data-topic]')?.dataset.topic;if(!t||select.disabled)return;if(![...select.options].some(o=>o.value===t))select.add(new Option(t,t));select.value=t;select.dispatchEvent(new Event('change'));};
  $('[data-count-mode]').onchange=e=>{metric=e.target.value;positionedFor=null;rail.scrollLeft=0;heat();};
  $('[data-make-book]').onclick=()=>{closePreview();closeBook=openBooks({ctx,selection:basket,onRefresh});};
- $('[data-whole-paper]').onclick=()=>{
+ $('[data-whole-paper]')?.addEventListener('click',()=>{
    const sources=new Map();
    for(const group of scoped)for(const row of [group,...(group.occurrences||[])]){
      if(row.source!=='mock'&&!row.pendingUpdate&&!['passed','manual','queued','running'].includes(row.verification?.status))sources.set(row.assignmentId,row.assignmentTitle);
    }
    closePreview();closeBook=openBooks({ctx,assignments:sources,onRefresh});
- };
+ });
  $('[data-books]').onclick=()=>{closePreview();closeBook=openBooks({ctx,onRefresh});};
  for(const b of shell.querySelectorAll('[data-scroll-topics]'))b.onclick=()=>rail.scrollBy({left:Number(b.dataset.scrollTopics)*rail.clientWidth*.75,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
  const rowFor=el=>el?.closest('[data-inline-assignment]');

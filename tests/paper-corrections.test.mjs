@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import {correctionBooks} from '../homework-server/correction-books.mjs';
 import {locatePaperRegions} from '../homework-server/paper-segments.mjs';
 import {createCorrectionReview} from '../homework-server/correction-review.mjs';
+import {createSelfPractice} from '../homework-server/self-practice.mjs';
 import {validCorrectionChoice} from '../homework/choice-correction.js';
 
 test('only known question IDs and non-overlapping normalized crops can be suggested',async()=>{
@@ -62,4 +63,24 @@ test('mixed paper keeps separate crops, requires a personal MCQ answer and revie
     const {width,height}=await sharp(bytes.get(entry.files[0])).metadata();
     assert.equal(width,300);assert.equal(height,mcq?160:200);
   }
+});
+
+test('paused corrections stop paper processing and mock resubmissions but keep the bookshelf open', async (t) => {
+  const previous = process.env.STUDENT_CORRECTION_SUBMISSIONS_PAUSED;
+  t.after(() => {
+    if (previous === undefined) delete process.env.STUDENT_CORRECTION_SUBMISSIONS_PAUSED;
+    else process.env.STUDENT_CORRECTION_SUBMISSIONS_PAUSED = previous;
+  });
+  process.env.STUDENT_CORRECTION_SUBMISSIONS_PAUSED = '1';
+  const user = {id:'student', role:'student'};
+  const ctx = {user, method:'POST', rate(){}, db:{find:async () => []}};
+  const paused = {status:423, message:'订正提交已暂停'};
+  for (const action of ['pages','segments','recognize','return']) {
+    await assert.rejects(correctionBooks({...ctx, route:['correction-books','cb-test',action]}), paused);
+  }
+  await assert.rejects(correctionBooks({...ctx, route:['correction-books'], body:async () => ({assignmentId:'paper'})}), paused);
+  await assert.rejects(createSelfPractice({db:{}}).correct(user, 'attempt', {}), paused);
+  let result;
+  await correctionBooks({...ctx, method:'GET', route:['correction-books'], json:(_, data) => {result=data;}});
+  assert.deepEqual(result, {books:[]});
 });

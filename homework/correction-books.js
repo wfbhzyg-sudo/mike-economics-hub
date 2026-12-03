@@ -1,3 +1,4 @@
+import {correctionPauseMessage} from './choice-correction.js';
 import {openPDF,pdfLibrary} from './pdf-reader.js';
 
 const names={open:'待交回',queued:'待验收',running:'验收中',passed:'已通过',revise:'需补充',manual:'待教师核对'};
@@ -49,8 +50,8 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh}){
  if(observed.has(current)&&observed.get(current)!==latest)onRefresh?.();
  observed.set(current,latest);
  }
- async function showBook(){clearTimeout(timer);step='book';frame(book.assignmentId?book.items[0].title:book.code,'<div class="cb-tools"><button class="text-button" data-shelf>我的错题册</button>'+(book.assignmentId?'':pdfLink())+'<label class="primary cb-pick">上传订正 PDF / 照片<input data-upload type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp"></label></div><div data-receipts></div>');$('[data-shelf]').onclick=()=>act(shelf);
- $('[data-upload]').onchange=e=>{const files=[...e.target.files];e.target.value='';act(()=>upload(files));};void receipts().catch(e=>message(e.message));}
+ async function showBook(){clearTimeout(timer);step='book';frame(book.assignmentId?book.items[0].title:book.code,'<div class="cb-tools"><button class="text-button" data-shelf>我的错题册</button>'+(book.assignmentId?'':pdfLink())+(state.user.correctionSubmissionsPaused?'<span class="hint">'+correctionPauseMessage+'</span>':'<label class="primary cb-pick">上传订正 PDF / 照片<input data-upload type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp"></label>')+'</div><div data-receipts></div>');$('[data-shelf]').onclick=()=>act(shelf);
+ $('[data-upload]')?.addEventListener('change',e=>{const files=[...e.target.files];e.target.value='';act(()=>upload(files));});void receipts().catch(e=>message(e.message));}
  async function segment(file,page){
    const {segments}=await api('correction-books/'+book.id+'/segments',{method:'POST',body:{fileId:file.id,page},signal:AbortSignal.timeout(75000)});
    const base={file,page,mode:'manual',tag:'',box:null};
