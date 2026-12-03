@@ -11,7 +11,7 @@ import {assignmentCourse,courseLabel,coursesFor,selectedCourse,rememberCourse} f
 import {mountInk} from './ink.js';
 import {mountLessonLinks} from './lesson-panel.js';
 import {mistakeNavigation,bindMistakeNavigation,matchingMistakes,mistakeTopic,mistakeTopicOptions,needsCorrection,topicWorkCounts} from './mistake-navigation.js';
-import {correctionPauseMessage,feedbackMarkup,feedbackTitle,splitChoiceCorrection,joinChoiceCorrection,correctionLetters,validCorrectionChoice} from './choice-correction.js';
+import {correctionPauseMessage,correctionBlockReason,correctionDeadlineLabel,feedbackMarkup,feedbackTitle,splitChoiceCorrection,joinChoiceCorrection,correctionLetters,validCorrectionChoice} from './choice-correction.js';
 import {mountGradeJourney} from './grade-journey.js';
 import {mountGradeHeatmap} from './grade-heatmap.js';
 import {scoreBadge,scoreLegend} from './score-bands.js';
@@ -68,7 +68,8 @@ export function createLearningUI(ctx){
   state.viewCleanup=()=>{clearTimeout(timer);window.removeEventListener('online',online);window.removeEventListener('beforeunload',beforeUnload);if(!done){cache();if(dirty&&!conflict&&!up.busy())void save().catch(()=>{});}};
   form.addEventListener('input',changed);form.elements.status.addEventListener('change',changed);
   formHandler(form,async()=>{
-    if(state.user.correctionSubmissionsPaused)throw Error(correctionPauseMessage);
+    const blocked=correctionBlockReason(state.user,m.correctionDueAt);
+    if(blocked)throw Error(blocked);
     if(m.type==='choice'&&!validCorrectionChoice(m,form.elements.correctionChoice?.value))throw Error('请先选择本次订正的答案。');
     if(up.busy())throw Error('请等待附件上传完成');
     if(up.pending())throw Error('还有文件未添加，请重试或选择不添加后再保存订正。');
@@ -129,7 +130,7 @@ export function createLearningUI(ctx){
     const paperQueue=allRows.filter(x=>x.assignmentId===m.assignmentId);
     const route=x=>'mistakes/'+x.assignmentId+'/'+encodeURIComponent(x.questionId);
     let queue,index;
-    main.innerHTML=`<section class="paper correction-workspace"><h1 class="sr-only" tabindex="-1">第 ${h(m.questionNumber||m.questionId)} 题订正</h1><div class="correction-heading-info"><div class="correction-score-context"><strong>原得分 ${m.score} / ${m.maxPoints}</strong>${m.type==='choice'?`<span>原作答 ${h(m.originalChoice||'未作答')}</span>`:''}</div><div data-correction-lesson></div>${link('mistakes','返回错题集','text-button')}</div><div class="correction-layout"><section class="correction-reference" aria-label="原题与作答参考"></section><section class="correction-editor"><h2>${latestCorrection?'继续补充订正':'写下新的解题思路'}</h2>${m.feedback?`<details><summary>老师反馈</summary><p class="instructions">${h(m.feedback)}</p></details>`:''}<form id="correction-form" class="stack"><aside class="lesson-pinned" data-lesson-pinned hidden></aside>${area('我的订正答案','correction',initial.correction,'placeholder="对照原题，按题号写下修改后的答案…" maxlength="10000"')}<details class="lib-handwriting" data-correction-ink><summary>手写订正</summary><div data-ink-host></div></details><details class="correction-attachments" ${(initial.files||[]).length?'open':''}><summary>拍照或添加订正附件</summary><div id="correction-upload"></div></details><details ${initial.note?'open':''}><summary>复习笔记（可选）</summary>${area('下次要记住什么','note',initial.note,'maxlength="5000"')}</details><label class="field"><span>复习状态</span><select name="status">${[['todo','待订正'],['review','待复习'],['mastered','我已掌握（自评）']].map(([v,t])=>`<option value="${v}" ${initial.status===v?'selected':''}>${t}</option>`).join('')}</select></label><p class="draft-feedback" id="correction-draft-status" role="status">${cached?'已恢复此设备的订正草稿。':remote&&!remote.cleared?'已恢复账户订正草稿。':'输入后自动保存草稿。'}</p><div id="correction-conflict" class="draft-conflict" hidden></div><p class="form-error" role="alert"></p><div class="correction-save-actions"><button class="primary" type="submit" data-correction-save="stay">保存订正</button><button class="secondary" type="submit" data-correction-save="next">保存并下一题</button></div><div data-saved-verdict>${feedbackMarkup(m.correctionFeedback,h)}</div></form><nav class="correction-question-nav"><button type="button" class="text-button" data-correction-nav="prev">上一题</button><span></span><button type="button" class="text-button" data-correction-nav="next">下一题</button></nav></section></div></section>`;
+    main.innerHTML=`<section class="paper correction-workspace"><h1 class="sr-only" tabindex="-1">第 ${h(m.questionNumber||m.questionId)} 题订正</h1><div class="correction-heading-info"><div class="correction-score-context"><strong>原得分 ${m.score} / ${m.maxPoints}</strong>${m.type==='choice'?`<span>原作答 ${h(m.originalChoice||'未作答')}</span>`:''}</div><div data-correction-lesson></div>${link('mistakes','返回错题集','text-button')}</div><div class="correction-layout"><section class="correction-reference" aria-label="原题与作答参考"></section><section class="correction-editor"><h2>${latestCorrection?'继续补充订正':'写下新的解题思路'}</h2>${m.feedback?`<details><summary>老师反馈</summary><p class="instructions">${h(m.feedback)}</p></details>`:''}<form id="correction-form" class="stack">${m.correctionDueAt?'<p class="hint">'+h(correctionDeadlineLabel(m.correctionDueAt))+'</p>':''}<aside class="lesson-pinned" data-lesson-pinned hidden></aside>${area('我的订正答案','correction',initial.correction,'placeholder="对照原题，按题号写下修改后的答案…" maxlength="10000"')}<details class="lib-handwriting" data-correction-ink><summary>手写订正</summary><div data-ink-host></div></details><details class="correction-attachments" ${(initial.files||[]).length?'open':''}><summary>拍照或添加订正附件</summary><div id="correction-upload"></div></details><details ${initial.note?'open':''}><summary>复习笔记（可选）</summary>${area('下次要记住什么','note',initial.note,'maxlength="5000"')}</details><label class="field"><span>复习状态</span><select name="status">${[['todo','待订正'],['review','待复习'],['mastered','我已掌握（自评）']].map(([v,t])=>`<option value="${v}" ${initial.status===v?'selected':''}>${t}</option>`).join('')}</select></label><p class="draft-feedback" id="correction-draft-status" role="status">${cached?'已恢复此设备的订正草稿。':remote&&!remote.cleared?'已恢复账户订正草稿。':'输入后自动保存草稿。'}</p><div id="correction-conflict" class="draft-conflict" hidden></div><p class="form-error" role="alert"></p><div class="correction-save-actions"><button class="primary" type="submit" data-correction-save="stay">保存订正</button><button class="secondary" type="submit" data-correction-save="next">保存并下一题</button></div><div data-saved-verdict>${feedbackMarkup(m.correctionFeedback,h)}</div></form><nav class="correction-question-nav"><button type="button" class="text-button" data-correction-nav="prev">上一题</button><span></span><button type="button" class="text-button" data-correction-nav="next">下一题</button></nav></section></div></section>`;
     const lessons=mountLessonLinks(main,api);
     lessons.mount($('[data-correction-lesson]'),m,{number:m.questionNumber||m.questionId,
       pinHost:$('[data-lesson-pinned]'),libraryUnit:m.libraryUnit,course:m.course,review:m.review});
@@ -146,10 +147,17 @@ export function createLearningUI(ctx){
     let reviewTimer;
     const recallHost=document.createElement('div');recallHost.hidden=true;form.after(recallHost);
     const checkRecall=mountRecall(recallHost,api,{assignmentId:m.assignmentId,questionId:m.questionId,course:unitCourse(m.libraryUnit)||assignmentCourse(data.assignments.find(a=>a.id===m.assignmentId)||{course:m.course},data.classes||[])});
+    let finishQueue=false,deadlineTimer;
     function updateSubmit(){
+      const blocked=correctionBlockReason(state.user,m.correctionDueAt);
       const missing=m.type==='choice'&&!validCorrectionChoice(m,form.elements.correctionChoice.value);
       const locked=['queued','running','manual','passed'].includes(m.verification?.status);
-      form.querySelectorAll('[data-correction-save]').forEach(b=>{b.disabled=state.user.correctionSubmissionsPaused||missing||locked;b.title=state.user.correctionSubmissionsPaused?correctionPauseMessage:missing?'请先选择订正选项':'';});
+      form.querySelectorAll('[data-correction-save]').forEach(b=>{
+        b.disabled=Boolean(blocked)||missing||locked;
+        b.title=blocked||(missing?'请先选择订正选项':'');
+      });
+      form.querySelector('[data-correction-save=stay]').textContent=blocked||(finishQueue?'提交并查看进度':'提交验收');
+      form.querySelector('[data-correction-save=next]').hidden=Boolean(blocked)||index<0||index+1>=queue.length;
     }
     form.addEventListener('input',updateSubmit);
     function paintVerification(){
@@ -179,11 +187,16 @@ export function createLearningUI(ctx){
       nav.setAttribute('aria-label',title+'的错题');nav.querySelector('span').textContent=title+' '+(index+1)+' / '+queue.length+' 道失分题';
       nav.querySelector('[data-correction-nav=prev]').disabled=index<=0;
       nav.querySelector('[data-correction-nav=next]').disabled=!hasNext;
-      form.querySelector('[data-correction-save=next]').hidden=state.user.correctionSubmissionsPaused||!hasNext;
-      form.querySelector('[data-correction-save=stay]').textContent=state.user.correctionSubmissionsPaused?correctionPauseMessage:finish?'提交并查看进度':'提交验收';
+      finishQueue=finish;updateSubmit();
     }
     updateQueue(ctx.topicQueue,ctx.topicLabel,ctx.finishTopic);
     ctx.onQueueReady?.(updateQueue);
+    function scheduleDeadline(){
+      const remaining=Date.parse(m.correctionDueAt)-Date.now();
+      if(remaining>0)deadlineTimer=setTimeout(scheduleDeadline,Math.min(remaining,2147483647));
+      else updateSubmit();
+    }
+    if(m.correctionDueAt&&!state.user.correctionSubmissionsPaused)scheduleDeadline();
     let autosave,correctionInk;const up=uploadWidget($('#correction-upload'),'submission',initial.files||[],()=>autosave?.changed());bindPreviews();
     autosave=correctionDraft(form,up,m,initial,remote,cached,endpoint,()=>queue[index+1]?route(queue[index+1]):null,feedback=>{
       const status=$('#correction-draft-status'),receipt=$('[data-saved-verdict]');
@@ -219,7 +232,7 @@ export function createLearningUI(ctx){
     }
     window.addEventListener('focus',syncOnReturn);document.addEventListener('visibilitychange',syncOnReturn);
     paintVerification();
-    const cleanup=state.viewCleanup;state.viewCleanup=()=>{window.removeEventListener('focus',syncOnReturn);document.removeEventListener('visibilitychange',syncOnReturn);clearTimeout(reviewTimer);mobile.destroy();correctionInk?.destroy();reference.destroy();cleanup?.();};
+    const cleanup=state.viewCleanup;state.viewCleanup=()=>{window.removeEventListener('focus',syncOnReturn);document.removeEventListener('visibilitychange',syncOnReturn);clearTimeout(reviewTimer);clearTimeout(deadlineTimer);mobile.destroy();correctionInk?.destroy();reference.destroy();cleanup?.();};
     for(const [direction,step] of [['prev',-1],['next',1]])$('[data-correction-nav='+direction+']').onclick=async e=>{const target=queue[index+step];if(!target)return;const button=e.currentTarget;button.disabled=true;try{await autosave.flush();go(route(target));}catch(error){toast(error.message);button.disabled=false;}};
     const correctionCleanup=state.viewCleanup;state.viewCleanup=()=>{lessons.destroy();correctionCleanup?.();};
     return;

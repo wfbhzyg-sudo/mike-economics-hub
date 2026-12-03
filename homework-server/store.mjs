@@ -99,6 +99,11 @@ export function createStore(connectionString, schema = "homework") {
         ORDER BY created DESC, id`,[teacherId]);
       return rows;
     },
+    async correctionDeadlines(assignmentIds) {
+      if (!assignmentIds.length) return new Map();
+      const {rows} = await pool.query("SELECT id, data->>'correctionDueAt' AS deadline FROM "+table+" WHERE kind='assignment' AND id=ANY($1::text[])", [[...new Set(assignmentIds)]]);
+      return new Map(rows.map(row=>[row.id,row.deadline]));
+    },
     async getMany(keys, client = pool, kind) {
       if (!keys.length) return [];
       return (await client.query(`SELECT data FROM ${table} WHERE id=ANY($1::text[])${kind?' AND kind=$2':''}`, kind?[[...new Set(keys)],kind]:[[...new Set(keys)]]))

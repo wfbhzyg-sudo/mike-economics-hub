@@ -69,7 +69,7 @@ export function mistakeRows(submissions, assignments, notes=[], bindings=[], {pr
       const progressStatus=!submitted || feedback?.state==='incorrect' ? 'todo' : meta.status==='mastered' ? 'mastered' : 'review';
       const lastCorrectionAt=submitted ? last.createdAt : undefined;
       if(progressOnly){rows.push({submissionId:record.effective.id,questionId:q.id,progressStatus,lastCorrectionAt,...(feedback?{correctionFeedback:{state:feedback.state}}:{})});continue;}
-      rows.push({progressStatus,lastCorrectionAt,choiceMode:raw?.choiceMode||fallback?.choiceMode||'single',
+      rows.push({...(record.assignment.correctionDueAt?{correctionDueAt:record.assignment.correctionDueAt}:{}),progressStatus,lastCorrectionAt,choiceMode:raw?.choiceMode||fallback?.choiceMode||'single',
         correctionFeedback:feedback,assignmentId:record.assignmentId,assignmentTitle:record.assignment.title||'作业',course:record.assignment.course||'',studentId:record.studentId,
         libraryQuestionId:raw?.libraryQuestionId||fallback?.libraryQuestionId||null,source:'assignment',
         libraryUnit:record.assignment.libraryUnit||null,submissionId:record.effective.id,questionId:q.id,questionNumber:index+1,prompt:ref.prompt||'',type:ref.type||'short',knowledge:ref.knowledge||'',

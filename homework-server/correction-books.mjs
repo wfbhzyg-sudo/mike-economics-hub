@@ -1,5 +1,5 @@
 import {requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
-import {correctionLetters,validCorrectionChoice,joinChoiceCorrection} from '../homework/choice-correction.js';
+import {correctionDeadlinePassed,correctionDeadlineMessage,correctionLetters,validCorrectionChoice,joinChoiceCorrection} from '../homework/choice-correction.js';
 import {randomBytes} from 'node:crypto';
 import {id,hash,now} from './store.mjs';
 import {assert} from './validation.mjs';
@@ -12,7 +12,13 @@ const kind='correction-book';
 const full=[0,0,1,1], writing=[.065,.58,.87,.34];
 const codeOf=()=> 'W-'+randomBytes(5).toString('hex').toUpperCase();
 const label=i=>'Q'+String(i+1).padStart(2,'0');
-const brief=b=>({id:b.id,code:b.code,createdAt:b.createdAt,assignmentId:b.assignmentId,items:b.items.map(({tag,source,topic,title,number,credit,question})=>({tag,source,topic,title,number,credit,...(question?.type==='choice'?{type:'choice',letters:correctionLetters(question),multiple:question.choiceMode==='multiple'}:{})}))});
+function brief(book, deadlineFor=()=>null){
+  const items=book.items.map(({tag,source,topic,title,number,credit,question,assignmentId})=>({
+    tag,source,topic,title,number,credit,correctionDueAt:deadlineFor(assignmentId)||null,
+    ...(question?.type==='choice'?{type:'choice',letters:correctionLetters(question),multiple:question.choiceMode==='multiple'}:{})
+  }));
+  return {id:book.id,code:book.code,createdAt:book.createdAt,assignmentId:book.assignmentId,items};
+}
 const sig=row=>hash(JSON.stringify([row.submissionId||row.assignmentId,row.questionId,row.gradeRevision||0,row.prompt,row.options,row.questionImages,row.maxPoints,row.score]));
 const referenceVersion=(s,row)=>hash(JSON.stringify((row.source==='mock'?s?.questions:s?.rubricSnapshot)?.find(q=>q.id===row.questionId)||null));
 const receiptKey=(user,item,digest)=>'paper-receipt:'+hash(JSON.stringify([user,item.version,digest]));
@@ -97,7 +103,7 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
   }
   if(!key&&method==='GET'){
     const books=await db.find(kind,{studentId:user.id});
-    return send({books:books.map(brief)});
+    return send({books:books.map(b=>brief(b))});
   }
   if(!key&&method==='POST'){
     rate(req,'book-create',40,user.id);
@@ -121,6 +127,7 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
       if(!sources.has(ref.assignmentId))sources.set(ref.assignmentId,await db.get(ref.assignmentId));
       const a=sources.get(ref.assignmentId);
       assert(row&&!row.pendingUpdate&&(row.source==='mock'||a?.published&&!a.deletedAt),'题目或成绩已更新，请刷新错题集',409);
+      if(assignmentId) requireCorrectionSubmissionsOpen(a.correctionDueAt);
       const canonical=(!assignmentId&&row.libraryQuestionId)||JSON.stringify([row.assignmentId,row.questionId]);
       assert(!seen.has(canonical),'同一题只能选一次，请选择要订正的作业来源');seen.add(canonical);
       const submissionKey=row.submissionId||row.assignmentId;
@@ -145,10 +152,15 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
       if(existing)return existing;
       return db.put(kind,{id:key,code:codeOf(),assignmentId,studentId:user.id,createdAt:now(),items:results},c);
     },key);
-    return send({book:brief(book)});
+    return send({book:brief(book,id=>sources.get(id)?.correctionDueAt)});
   }
   const book=key?.startsWith('cb-')?await db.get(key):null;
   assert(book?.studentId===user.id,'找不到这本错题册',404);
+  const deadlines=()=>db.correctionDeadlines(book.items.filter(i=>i.source!=='mock').map(i=>i.assignmentId));
+  if(method==='POST' && ['pages','segments','recognize'].includes(action)){
+    const dates=await deadlines();
+    assert(book.items.some(i=>!correctionDeadlinePassed(dates.get(i.assignmentId))),correctionDeadlineMessage,423);
+  }
   if(!action&&method==='GET'){
     const rowsByAssignment=new Map();
     for(const item of book.items){
@@ -156,7 +168,8 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
       if(!rowsByAssignment.has(item.assignmentId))rowsByAssignment.set(item.assignmentId,await correctionRows(user,item.assignmentId));
       item.question.choiceMode=rowsByAssignment.get(item.assignmentId).find(r=>r.questionId===item.questionId)?.choiceMode||'single';
     }
-    return send({book:brief(book)});
+    const dates=await deadlines();
+    return send({book:brief(book,id=>dates.get(id))});
   }
   if(action==='pdf'&&method==='GET'){
     for(const assignmentId of new Set(book.items.map(i=>i.assignmentId))){
@@ -251,9 +264,10 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
     assert(item.reference===referenceVersion(original,row),'原题评分依据已更新，请重新导出错题册',409);
     return {...row,studentId:user.id};
   }
-  await resolve();
+  const currentRow=await resolve();
   const existing=await correctionReview.get(item.submissionId,item.questionId);
   if(existing&&['passed','running','queued','manual'].includes(existing.status))return send({tag:item.tag,reused:true,review:reviewView(existing)});
+  requireCorrectionSubmissionsOpen(currentRow.correctionDueAt);
   const images=[],transcript=[];
   for(const p of parts){
     const {data,text}=await evidencePage(p.file,p.page,p.box,files);
@@ -266,6 +280,7 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
     if(duplicate||previous&&['passed','running','queued','manual'].includes(previous.status))return {reused:true,review:reviewView(previous)};
     const row=await resolve(c),a=await db.get(item.assignmentId,c);
     assert(row.source==='mock'||a.published&&!a.deletedAt,'作业已变更',409);
+    requireCorrectionSubmissionsOpen(a.correctionDueAt);
     // Two different questions may share a photograph only when the selected writing areas are distinct.
     for(const part of parts){
       const pageKey='paper-regions:'+hash(user.id+':'+part.file.digest+':'+part.page);

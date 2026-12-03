@@ -1,3 +1,4 @@
+import {correctionTiming} from './correction-intake.mjs';
 import {questionLessonReference} from './lesson-reference.mjs';
 import {assert,text} from './validation.mjs';
 export function validateRegions(regions,pages){
@@ -34,5 +35,5 @@ export function validateTiming(input,maxMinutes=180){
  const minutes=Number(input.timeLimitMinutes||0);assert(Number.isFinite(minutes)&&minutes>=0&&minutes<=maxMinutes,'时长应为 0–'+maxMinutes+' 分钟');
  assert(!input.opensAt||Number.isFinite(Date.parse(input.opensAt)),'开放时间无效');assert(!input.dueAt||Number.isFinite(Date.parse(input.dueAt)),'截止时间无效');
  assert(!input.dueAt||!input.opensAt||Date.parse(input.opensAt)<Date.parse(input.dueAt),'截止时间应晚于开放时间');
- return {timeLimitMinutes:minutes,opensAt:input.opensAt||null,dueAt:input.dueAt||null};
+ return {...correctionTiming(input),timeLimitMinutes:minutes,opensAt:input.opensAt||null,dueAt:input.dueAt||null};
 }

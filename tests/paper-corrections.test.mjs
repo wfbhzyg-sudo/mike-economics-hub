@@ -5,7 +5,8 @@ import {correctionBooks} from '../homework-server/correction-books.mjs';
 import {locatePaperRegions} from '../homework-server/paper-segments.mjs';
 import {createCorrectionReview} from '../homework-server/correction-review.mjs';
 import {createSelfPractice} from '../homework-server/self-practice.mjs';
-import {validCorrectionChoice} from '../homework/choice-correction.js';
+import {correctionTiming} from '../homework-server/correction-intake.mjs';
+import {correctionBlockReason,correctionDeadlinePassed,validCorrectionChoice} from '../homework/choice-correction.js';
 
 test('only known question IDs and non-overlapping normalized crops can be suggested',async()=>{
   const items=['Q01','Q02','Q03'].map((tag,i)=>({tag,number:i+4,question:{}}));
@@ -24,6 +25,7 @@ test('mixed paper keeps separate crops, requires a personal MCQ answer and revie
   const rows=new Map(),bytes=new Map();
   const db={
     get:async k=>rows.get(k)?.data,
+    correctionDeadlines:async ids=>new Map(ids.map(k=>[k,rows.get(k)?.data.correctionDueAt])),
     put:async(kind,data)=>{rows.set(data.id,{kind,data});return data;},
     find:async(kind,filters)=>[...rows.values()].filter(r=>r.kind===kind&&Object.entries(filters).every(([k,v])=>Array.isArray(v)?v.includes(r.data[k]):v===r.data[k])).map(r=>r.data),
     tx:fn=>fn({}),query:async()=>({rows:await db.find('correction-review',{status:'queued'})})
@@ -33,10 +35,12 @@ test('mixed paper keeps separate crops, requires a personal MCQ answer and revie
     {id:'frq',type:'short',answer:'Costs rise, so supply shifts left.'}].map(q=>({...q,prompt:'Explain the supply shift.'}));
   await db.put('assignment',assignment);
   await db.put('submission',{id:'s',studentId:user.id,assignmentId:'a',status:'published',publishedGrade:{total:0,maxPoints:2},rubricSnapshot:questions});
-  const correctionRows=async()=>questions.map((q,i)=>({...q,questionNumber:i+1,questionId:q.id,assignmentId:'a',submissionId:'s',source:'assignment',studentId:user.id,assignmentTitle:'Supply'}));
+  const correctionRows=async()=>questions.map((q,i)=>({...q,correctionDueAt:assignment.correctionDueAt,questionNumber:i+1,questionId:q.id,assignmentId:'a',submissionId:'s',source:'assignment',studentId:user.id,assignmentTitle:'Supply'}));
   const original=await sharp({create:{width:300,height:400,channels:3,background:'white'}}).jpeg().toBuffer();
   bytes.set('source',original);await db.put('file',{id:'source',digest:'sample',owner:'one',purpose:'correction-source',mime:'image/jpeg'});
+  let expireDuringUpload=false;
   const files={read:async f=>({transformToByteArray:()=>bytes.get(f.id)}),upload:async(buf,meta)=>{
+    if(expireDuringUpload)assignment.correctionDueAt='2000-01-01T00:00:00Z';
     const id='crop'+bytes.size;bytes.set(id,buf);return db.put('file',{id,...meta,size:buf.length,mime:'image/jpeg'});
   }};
   const reasoning='Costs rise, so supply shifts left.';
@@ -49,6 +53,20 @@ test('mixed paper keeps separate crops, requires a personal MCQ answer and revie
   const choice={tag:'Q01',parts:[{fileId,page,box:[0,0,1,.4]}]};
   const frq={tag:'Q02',parts:[{fileId,page,box:[0,.5,1,.5]}]};
   for(const pick of [undefined,'C','AB'])await assert.rejects(call([book.id,'return'],{...choice,choice:pick}),/请选择|请先选择/);
+  const closed={status:423,message:'这份作业的订正已截止'};
+  assignment.correctionDueAt='2000-01-01T00:00:00Z';
+  await assert.rejects(call([],{assignmentId:'a'}),closed);
+  assert.equal((await call([book.id],{},'GET')).book.items[0].correctionDueAt,assignment.correctionDueAt);
+  await assert.rejects(call([book.id,'segments'],{}),closed);
+  const fileCount=bytes.size;
+  await assert.rejects(call([book.id,'return'],frq),closed);
+  assert.equal(bytes.size,fileCount);
+  assignment.correctionDueAt=null;
+  expireDuringUpload=true;
+  await assert.rejects(call([book.id,'return'],frq),closed);
+  expireDuringUpload=false;
+  assert.equal((await db.find('mistake-note',{})).length,0);
+  assignment.correctionDueAt=null;
   await call([book.id,'return'],frq);
   await call([book.id,'return'],{...choice,choice:'B'});
   await correctionReview.processQueue();
@@ -83,4 +101,16 @@ test('paused corrections stop paper processing and mock resubmissions but keep t
   let result;
   await correctionBooks({...ctx, method:'GET', route:['correction-books'], json:(_, data) => {result=data;}});
   assert.deepEqual(result, {books:[]});
+});
+
+test('correction deadlines are optional, timezone-aware, and independent of the homework due date',()=>{
+  const deadline='2030-12-03T02:00:00.000Z', at=Date.parse(deadline);
+  assert.deepEqual(correctionTiming({dueAt:deadline}),{});
+  for(const value of [null,''])assert.deepEqual(correctionTiming({correctionDueAt:value}),{correctionDueAt:null});
+  assert.deepEqual(correctionTiming({correctionDueAt:'2030-12-03T10:00:00+08:00'}),{correctionDueAt:deadline});
+  for(const invalid of [true,'bad','2030-12-03T10:00'])assert.throws(()=>correctionTiming({correctionDueAt:invalid}),/订正截止时间无效/);
+  assert.equal(correctionDeadlinePassed(null, at), false);
+  assert.equal(correctionDeadlinePassed(deadline, at-1), false);
+  assert.equal(correctionDeadlinePassed(deadline, at), true);
+  assert.equal(correctionBlockReason({correctionSubmissionsPaused:true},'2000-01-01T00:00:00Z'),'订正提交已暂停');
 });
