@@ -1,4 +1,18 @@
 export const correctionPauseMessage = '订正提交已暂停';
+export const correctionDeadlineMessage = '这份作业的订正已截止';
+
+export function correctionDeadlinePassed(dueAt, at=Date.now()) {
+  return Boolean(dueAt) && at >= Date.parse(dueAt);
+}
+
+export function correctionBlockReason(user, dueAt) {
+  return user.correctionSubmissionsPaused ? correctionPauseMessage : correctionDeadlinePassed(dueAt) ? correctionDeadlineMessage : '';
+}
+
+const deadlineFormat=new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+export function correctionDeadlineLabel(dueAt) {
+  return dueAt ? '订正截止 '+deadlineFormat.format(new Date(dueAt)) : '';
+}
 
 // Preserve the selected letter independently of the editable explanation while
 // keeping the existing persisted correction-text format backward compatible.

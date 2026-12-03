@@ -1,4 +1,4 @@
-import {correctionSubmissionsPaused, requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
+import {correctionTiming, correctionSubmissionsPaused, requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
 import {deepseek} from './ai.mjs';
 import {paperEntrySheet,editPaperEntries,gradeWrittenEntries} from './paper-entry.mjs';
 import {changePublishedMaximum} from './assignment-maximum.mjs';
@@ -86,7 +86,7 @@ export const publicAssignment = (a) => ({
   questionFiles: paperOf(a).questionFiles,
   paper:paperOf(a),readingScope:paperOf(a).readingScope,submissionGuide:paperOf(a).submissionGuide,mainQuestionFile:paperOf(a).mainQuestionFile,
   classIds: a.classIds,
-  dueAt: a.dueAt,
+  dueAt: a.dueAt, correctionDueAt:a.correctionDueAt||null,
   gradingMode:a.gradingMode||"manual", allowLate:Boolean(a.allowLate), allowResubmit:a.allowResubmit!==false,
   version: a.version,
   questions: a.rubric?.map((q) => ({
@@ -1166,12 +1166,18 @@ export async function createHomework({externalAuth} = {}) {
           assert(Number(b.revision||0)===(old?.revision||0),'订正已在另一处更新，请刷新后重试',409);
           const entry={...old,id:key,studentId:user.id,assignmentId:route[1],questionId:route[2],note:boundedText(b.note,5000,'笔记'),status:['todo','review','mastered'].includes(b.status)?b.status:'todo',revision:(old?.revision||0)+1,updatedAt:now(),corrections:old?.corrections||[]};
           if(b.correction||b.files?.length){
+            requireCorrectionSubmissionsOpen(row.correctionDueAt);
             if(row.type==='choice'){
               correction.choice=b.choice;
               assert(validCorrectionChoice(row,correction.choice)&&splitChoiceCorrection(correction.text).choice===correction.choice,'请先选择本题有效的订正选项');
             }
             await files.validate(b.files||[],user.id,'submission',c);entry.corrections.push(correction);entry.status=b.status==='mastered'?'mastered':'review';}
-          const verification=(b.correction||b.files?.length)?await correctionReview.queue(row,correction,c,row.source==='mock'?null:await db.get(row.assignmentId,c)):null;
+          let verification=null;
+          if(b.correction||b.files?.length){
+            const assignment=row.source==='mock'?null:await db.get(row.assignmentId,c);
+            requireCorrectionSubmissionsOpen(assignment?.correctionDueAt);
+            verification=await correctionReview.queue(row,correction,c,assignment);
+          }
           entry.lastMutationId=mutationId||null;entry.lastMutationHash=mutationHash;await db.put('mistake-note',entry,c);if(b.draftRevision!==undefined)await db.put('mistake-draft',{id:draftKey,studentId:user.id,assignmentId:route[1],questionId:route[2],revision:(draft?.revision||0)+1,updatedAt:now(),cleared:true},c);return {note:entry,feedback:verification?null:row.correctionFeedback,verification};
         });return (json(res,saved),true);
       }
@@ -1319,6 +1325,7 @@ export async function createHomework({externalAuth} = {}) {
             course: text(b.course, 80) || "经济学",
             instructions: text(b.instructions, 20000),
             ...audience,
+            ...correctionTiming(b),
             dueAt: b.dueAt ? new Date(b.dueAt).toISOString() : null,
             questionFiles: b.questionFiles||[],
             mainQuestionFile:b.questionFiles?.[0]||null,readingScope:boundedText(b.readingScope,500,"完成范围"),submissionGuide:boundedText(b.submissionGuide,1000,"提交要求"),
@@ -1334,7 +1341,7 @@ export async function createHomework({externalAuth} = {}) {
           if(b.draftToken){
             const digest=hash(user.id+':assignment:'+b.draftToken);
             a.id=[digest.slice(0,8),digest.slice(8,12),'8'+digest.slice(13,16),'a'+digest.slice(17,20),digest.slice(20,32)].join('-');
-            const signature=hash(JSON.stringify({...a,createdAt:undefined}));
+            const signature=hash(JSON.stringify({...a,correctionDueAt:a.correctionDueAt||undefined,createdAt:undefined}));
             const draft=await db.tx(async c=>{
               const prior=await db.get(a.id,c);
               if(prior){
@@ -1503,8 +1510,8 @@ export async function createHomework({externalAuth} = {}) {
               const audience=assignmentAudience({...b,individualRecipients},classes,students,{allowEmpty:!current.published&&!!current.libraryDraft,priorRecipients:current.individualRecipients});
               assert(!b.dueAt||Number.isFinite(Date.parse(b.dueAt)),'截止时间格式不正确');
               const audienceChanged=JSON.stringify(audience)!==JSON.stringify({classIds:current.classIds,individualRecipients:current.individualRecipients||{}});
-              current.metadataHistory||=[];current.metadataHistory.push({assessmentCategory:categoryOf(current).id,scoreMode:current.scoreMode||'average',title:current.title,course:current.course,classIds:current.classIds,individualRecipients:current.individualRecipients,dueAt:current.dueAt,gradingMode:current.gradingMode,allowLate:current.allowLate,allowResubmit:current.allowResubmit,at:now(),actor:user.id});
-              if(current.libraryDraft)Object.assign(current,validateTiming(b));
+              current.metadataHistory||=[];current.metadataHistory.push({assessmentCategory:categoryOf(current).id,scoreMode:current.scoreMode||'average',title:current.title,course:current.course,classIds:current.classIds,individualRecipients:current.individualRecipients,dueAt:current.dueAt,correctionDueAt:current.correctionDueAt||null,gradingMode:current.gradingMode,allowLate:current.allowLate,allowResubmit:current.allowResubmit,at:now(),actor:user.id});
+              Object.assign(current,current.libraryDraft?validateTiming(b):correctionTiming(b));
               if(b.assessmentCategory!==undefined)current.assessmentCategory=readAssessmentCategory(b.assessmentCategory);
               if(b.scoreMode!==undefined){assert(['average','bonus'].includes(b.scoreMode),'成绩统计方式无效');current.scoreMode=b.scoreMode;}
               Object.assign(current,{title:boundedText(b.title,120,'作业名称'),course:b.course===undefined?current.course:boundedText(b.course,80,'课程'),...audience,dueAt:b.dueAt?new Date(b.dueAt).toISOString():null,gradingMode:b.gradingMode==='auto'?'auto':'manual',allowLate:Boolean(b.allowLate),allowResubmit:b.allowResubmit!==false,editRevision:(current.editRevision||0)+1,updatedAt:now()});
@@ -1540,6 +1547,7 @@ export async function createHomework({externalAuth} = {}) {
           assert(!a.deletedAt,'作业已在回收站，请先恢复再修改或批阅',409);
           if(route[2]==='settings'&&method==='PUT'){
             await db.tx(async c=>{const current=await requireAssignment(a.id,user,c);assert(!current.deletedAt,'请先恢复作业再修改',409);
+              Object.assign(current,correctionTiming(b));
               current.gradingMode=b.gradingMode==='auto'?'auto':'manual';current.allowLate=Boolean(b.allowLate);current.allowResubmit=b.allowResubmit!==false;
               assert(!b.dueAt||Number.isFinite(Date.parse(b.dueAt)),'截止时间格式不正确');current.dueAt=b.dueAt?new Date(b.dueAt).toISOString():null;current.editRevision=(current.editRevision||0)+1;current.updatedAt=now();
               await db.put('assignment',current,c);await db.audit(user.id,'assignment_settings',a.id,c);
