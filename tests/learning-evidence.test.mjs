@@ -100,6 +100,30 @@ test('a capped offline paper restores whole raw points and still verifies mistak
  }
 });
 
+test('whole correction points use each item loss and never pool fractions or round the original grade',()=>{
+ const items=[{id:'1',maxPoints:3,score:1.5},{id:'2',maxPoints:2,score:1.5},
+   {id:'3',maxPoints:4.1,score:3.1},{id:'4',maxPoints:1,score:.5}];
+ for(const source of [{},{offlineMakeup:{originalMax:15}},{offlineEvidence:{maxPoints:15}}]){
+   const original={...make('sub','a','08'),...source,rubricSnapshot:items,
+     publishedGrade:{total:3.5,maxPoints:10,questions:items}};
+   const events=items.map(item=>event(original,item));
+   const recover=total=>applyRecovery([{...original,publishedGrade:{...original.publishedGrade,total}}],
+     [...events].reverse().concat(events[0]),[assignment('a')])[0].publishedGrade;
+   const grade=recover(3.5);
+   assert.equal(grade.total,5.5);
+   assert.equal(grade.scoreSources.recovered,2);
+   assert.deepEqual({...grade.scoreSources.byQuestion},{1:1,3:1});
+   assert.deepEqual(grade.verifiedQuestionIds,['1','2','3','4']);
+   const limited=recover(8.5);
+   assert.equal(limited.total,9.5);
+   assert.deepEqual({...limited.scoreSources.byQuestion},{1:1});
+   const full=recover(9.5);
+   assert.equal(full.total,9.5);
+   assert.equal(full.scoreSources?.recovered??0,0);
+   assert.deepEqual(full.verifiedQuestionIds,grade.verifiedQuestionIds);
+ }
+});
+
 test('student receipt distinguishes capped recovery, changed grades and missing first scores',async()=>{
   const {receiptEvidence}=await import('../homework/learning-evidence.js');
   const receipt=(grade,history=[])=>receiptEvidence({publishedGrade:{maxPoints:18,...grade},gradeHistory:history});

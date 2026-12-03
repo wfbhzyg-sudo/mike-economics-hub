@@ -735,7 +735,7 @@ export function createWorkspaceUI(ctx) {
   function correctionSettings(form,a){
     if(!a.published||((a.offline||a.format==='score')&&!a.offlineEdition))return;
     const panel=document.createElement('details');panel.className='cd-settings';
-    panel.innerHTML='<summary>订正设置</summary><label><input type="checkbox" data-credit>通过后补回本题失分</label><label><input type="checkbox" data-transfer>作为订正后独立迁移练习</label><output aria-live="polite"></output>';
+    panel.innerHTML='<summary>订正设置</summary><label><input type="checkbox" data-credit>通过后按本题失分补回整分</label><label><input type="checkbox" data-transfer>作为订正后独立迁移练习</label><output aria-live="polite"></output>';
     form.before(panel);
     const [credit,transfer]=panel.querySelectorAll('input'),out=panel.querySelector('output');
     credit.checked=a.correctionCredit===true;transfer.checked=a.performanceTransfer===true;

@@ -40,10 +40,10 @@ test('changing a published maximum preserves points, conversions and report perc
     const review={id:'pass',assignmentId:'work',status:'passed',submissionId:s.id,questionId:'q',rubricHash:hash(JSON.stringify(s.rubricSnapshot[0]))};
     await db.put('correction-review',review);
     const credited=applyRecovery([await db.get(s.id)],[review],[await db.get('work')])[0];
-    assert.equal(credited.publishedGrade.total,100);
+    assert.equal(credited.publishedGrade.total,80);
     await change(55);
     const over=applyRecovery([await db.get(s.id)],[review],[await db.get('work')])[0].publishedGrade;
-    assert.deepEqual([over.total,over.maxPoints],[100,55]);
+    assert.deepEqual([over.total,over.maxPoints],[80,55]);
     assert.equal((await db.get('work')).maxPoints,55);
   }finally{await db.pool.end();}
 });

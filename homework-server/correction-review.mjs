@@ -43,6 +43,12 @@ export function evidenceChecked(criterion,checks,reasoning,attachments){
 }
 
 
+function wholePointsRemaining(score, maximum) {
+  // Equal decimal fractions can subtract to just under a whole point in binary.
+  const tolerance = Number.EPSILON * Math.max(1, Math.abs(score), Math.abs(maximum));
+  return Math.max(0, Math.floor(maximum - score + tolerance));
+}
+
 export function applyRecovery(submissions, reviews, assignments) {
   if (!reviews.length) return submissions;
   const assignmentMap = new Map(assignments.map(a=>[a.id,a]));
@@ -57,18 +63,19 @@ export function applyRecovery(submissions, reviews, assignments) {
     const points=new Map((s.offlineEvidence ? grade.questions : base.questions)?.map(q=>[q.id,q]));
     const rawMax=s.offlineEvidence?.maxPoints||s.offlineMakeup?.originalMax;
     const capped=(s.offlineEvidence||s.offlineMakeup)?.scorePolicy==='cap-raw' || assignment?.offlineEdition?.scorePolicy==='cap-raw';
-    const unit=rawMax>0&&!capped?scale/rawMax:1;
-    const extra=[...points.values()].reduce((n,q)=>n+(Number.isFinite(q.score)?Math.max(0,q.score-q.maxPoints)*unit:0),0);
-    let room=Math.max(0,decimal(scale+extra-base.total));
+    // Only pre-existing extra marks use the original grade conversion.
+    const bonusScale=rawMax>0&&!capped?scale/rawMax:1;
+    const extra=[...points.values()].reduce((n,q)=>n+(Number.isFinite(q.score)?Math.max(0,q.score-q.maxPoints)*bonusScale:0),0);
+    let room=wholePointsRemaining(base.total,scale+extra);
     for(const review of saved.sort((a,b)=>a.questionId.localeCompare(b.questionId,undefined,{numeric:true}))){
       const q=points.get(review.questionId);
-      if (!q || !Number.isFinite(q.score) || review.rubricHash!==signature(s.rubricSnapshot?.find(q=>q.id===review.questionId))) continue;
+      if (!q || !Number.isFinite(q.score) || !Number.isFinite(q.maxPoints) || review.rubricHash!==signature(s.rubricSnapshot?.find(q=>q.id===review.questionId))) continue;
       if(q.score<q.maxPoints && !verifiedQuestionIds.includes(q.id))verifiedQuestionIds.push(q.id);
       else continue;
-      const delta=decimal(Math.min(room,Math.max(0,(q.maxPoints-q.score)*unit)));
-      if(delta){byQuestion[q.id]=delta;room=decimal(room-delta);}
+      const delta=Math.min(room,wholePointsRemaining(q.score,q.maxPoints));
+      if(delta){byQuestion[q.id]=delta;room-=delta;}
     }
-    const recovered=decimal(Object.values(byQuestion).reduce((a,b)=>a+b,0));
+    const recovered=Object.values(byQuestion).reduce((a,b)=>a+b,0);
     if (!recovered) return verifiedQuestionIds.length?{...s,publishedGrade:{...grade,verifiedQuestionIds}}:s;
     const sum=decimal(base.total+recovered);
     const total=grade.manualTotal ? grade.total : sum;
