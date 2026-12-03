@@ -1,3 +1,4 @@
+import {confirmAction} from '../homework/workspace-controls.js';
 import {cropDrag,regionBox} from './crop-geometry.js';
 
 // Drafts belong to the question, not the displayed PDF page.
@@ -64,7 +65,8 @@ export function mountCropEditor({main,queue,hw,h,toast,dirty}){
    finally{if(!disposed&&request===seq)$('.slice-stage').setAttribute('aria-busy','false');}
  }
  async function openQuestion(index){
-   if(saving)return;if(changed()&&!confirm('本题有未保存的切片，放弃修改并切换题目？'))return;
+   if(saving)return;if(changed()&&!await confirmAction('本题有未保存的切片，放弃修改并切换题目？'))return;
+   if(disposed||saving)return;
    qi=index;q=queue[qi];if(!q){main.innerHTML='<section class="tw-empty"><h2>图表待补</h2><p>当前没有可处理的题目。</p><a class="tw-button" href="#bank">返回题库</a></section>';return;}
    parts=(q.questionImages||[]).map((image,index)=>({image,index,mode:'replace',page:Number(q.regions?.[index]?.page||q.sourcePages?.[0]||1),bbox:q.regions?.[index]?.bbox?.slice()||null,edited:false}));
    if(!parts.length)parts=[blank(Number(q.sourcePages?.[0]||1))];active=0;

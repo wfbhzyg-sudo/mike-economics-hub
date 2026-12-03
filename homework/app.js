@@ -1,3 +1,5 @@
+import {scoreBadge} from './score-bands.js';
+import {openWorkspaceDialog} from './workspace-controls.js';
 import {correctionBlockReason,correctionDeadlineLabel} from './choice-correction.js';
 import {categoryField} from './assessment-category.js';
 import {scoreModeField} from './assignment-navigation.js';
@@ -101,7 +103,7 @@ const date = (value) =>
       })
     : "不限时间";
 const badge = (value) =>
-  `<span class="badge" data-state="${h(value)}">${h(['queued','grading','needs_review','published','returned','failed'].includes(value) ? submissionLabel(value, state.user?.role) : labels[value] || '状态待确认')}</span>`;
+  `<span class="badge ui-flow-status" data-state="${h(value)}">${h(['queued','grading','needs_review','published','returned','failed'].includes(value) ? submissionLabel(value, state.user?.role) : labels[value] || '状态待确认')}</span>`;
 const field = (label, name, value = "", type = "text", extra = "") =>
   `<label class="field"><span>${label}</span><input name="${name}" type="${type}" value="${h(value)}" ${extra}></label>`;
 const area = (label, name, value = "", extra = "") =>
@@ -412,7 +414,7 @@ function uploadWidget(root, purpose, initial = [], onChange = () => {}) {
   const queue=uploadQueues.get(key)||{ids:[...initial],pending:[],busy:false};
   const ids=queue.ids;
   root.dataset.purpose=purpose;
-  root.innerHTML = `${purpose==='submission'?'<div class="capture-actions"><label class="capture-button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4v15H4Z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg><span>拍照添加</span><input type="file" class="camera-input" accept="image/*" capture="environment" aria-label="拍照添加作业"></label></div>':''}<div class="file-list"></div>${['answer','question'].includes(purpose)?'<div class="answer-inline-preview"></div>':''}<label class="upload"><span class="upload-icon" aria-hidden="true">${icon('up')}</span><strong>${purpose==='submission'?'从相册或文件添加':'点击上传，或将文件拖到这里'}</strong><small class="muted">JPG / PNG / WebP / PDF · 单文件 20 MB</small><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple aria-label="上传${purpose==='answer'?'参考答案':purpose==='question'?'题目':'作业'}"></label><progress value="0" max="100" hidden aria-label="文件上传进度"></progress><p class="hint upload-status" role="status">最多 20 页，合计 50 MB。HEIC 请先转为 JPG。</p><div class="upload-recovery" hidden></div><div class="upload-undo" hidden></div>`;
+  root.innerHTML = `${purpose==='submission'?'<div class="capture-actions" role="group" aria-label="添加作答照片或文件"><label class="capture-button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4v15H4Z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg><span>拍照添加</span><input type="file" class="camera-input" accept="image/*" capture="environment" aria-label="拍照添加作业"></label></div>':''}<div class="file-list"></div>${['answer','question'].includes(purpose)?'<div class="answer-inline-preview"></div>':''}<label class="upload"><span class="upload-icon" aria-hidden="true">${icon('up')}</span><strong>${purpose==='submission'?'从相册或文件添加':'点击上传，或将文件拖到这里'}</strong><small class="muted">JPG / PNG / WebP / PDF · 单文件 20 MB</small><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple aria-label="上传${purpose==='answer'?'参考答案':purpose==='question'?'题目':'作业'}"></label><progress value="0" max="100" hidden aria-label="文件上传进度"></progress><p class="hint upload-status" role="status">最多 20 页，合计 50 MB。HEIC 请先转为 JPG。</p><div class="upload-recovery" hidden></div><div class="upload-undo" hidden></div>`;
   const list=$('.file-list',root),status=$('.upload-status',root),progress=$('progress',root),input=$('.upload input',root),camera=$('.camera-input',root),zone=$('.upload',root),recovery=$('.upload-recovery',root),undo=$('.upload-undo',root);
   const notify=()=>queue.notify?.();
   function draw(){
@@ -490,10 +492,12 @@ async function answerPage(id) {
   state.paperFileIds=[...a.questionFiles];
   const questions = a.draftRubric || a.rubric || [];
   main.innerHTML = `<section class="paper answer-editor">${head("ANSWER KEY / " + h(a.course), "参考答案与评分", a.title, `<button class="secondary" type="button" id="save-answer-draft">保存草稿</button>`)}<p id="answer-save-status" class="answer-save-status" role="status">已保存的答案仅教师可见</p><nav class="editor-steps" aria-label="发布步骤"><button id="back-to-paper" class="text-button" type="button">1 题纸与信息</button><span aria-current="step">2 核对答案</span><span>3 确认发布</span></nav><div class="answer-work-area" data-work-editor><div class="split"><details class="answer-source" ${questions.length&&innerWidth<900?"":"open"}><summary><strong>参考答案原件</strong>${badge(a.status)}<span>仅教师可见</span></summary><section><form id="source-form" class="stack"><div id="answer-upload"></div><details ${a.answerFiles.length ? "" : "open"}><summary>粘贴或编辑文字答案</summary>${area("答案内容", "answerText", a.answerText, 'placeholder="可直接粘贴答案、题号与评分说明…"')}</details>${studentPaperSettings(a)}<p class="form-error" role="alert"></p><div class="actions"><button type="submit" class="secondary">保存原始答案</button><button type="button" id="parse-answer" class="primary">AI 整理评分点</button></div><p class="hint">上传的答案保留原件。参考答案仅教师可见。整理后核对评分点，再发布作业。</p></form>${a.answerFiles.length ? `<button class="link" data-preview="${a.answerFiles[0]}">打开原始答案</button>` : ""}${["queued", "parsing"].includes(a.status) ? '<div class="status-line" id="parse-status">正在后台整理答案。你可以离开页面，任务会继续保存。</div>' : ""}${a.error ? `<p class="error">${h(a.error)}</p>` : ""}</section></details><section><div class="section-head"><h2>核对评分点</h2><span class="hint">${a.version ? "当前 v" + a.version : "待确认"}</span></div><div class="rubric-tools"><span id="rubric-summary" role="status"></span>${a.published?'':'<button type="button" class="text-button" id="shuffle-questions">打乱题序</button><button type="button" class="text-button" id="undo-shuffle" hidden>撤销打乱</button>'}<button type="button" class="text-button" id="toggle-questions">展开全部</button></div><form id="rubric-form"><div id="questions">${questions.length ? rubricEditor(questions) : empty("先整理，再确认", "使用左侧答案生成评分点，也可以手动添加。")}</div><button type="button" id="add-question" class="secondary">添加题目</button><hr class="rule"><label class="check"><input type="checkbox" name="confirmed" required>我已核对每题答案、满分和评分点</label><p class="hint">确认后，学生即可提交。参考答案保持私密，发布成绩只展示得分和反馈。修改评分标准会生成新版本。</p><p class="form-error" role="alert"></p><label class="check"><input type="checkbox" name="paperChecked" required>我已检查学生题纸、完成范围和题号定位</label></form></section></div><div class="form-actions"><button type="button" class="secondary" id="preview-student-paper">预览学生题纸</button><button type="submit" form="rubric-form" class="primary wide">继续 · 发布前确认</button></div></div></section>`;
-  let sourceDirty=false,sourceEdit=0,sourceSaving=null;
+  let sourceDirty=false,sourceEdit=0,sourceSaving=null,sourceTimer;
   const draftStatus=$('#answer-save-status'),sourceForm=$('#source-form'),rubricForm=$('#rubric-form');
   const isCurrent=()=>renderId===state.routeVersion&&sourceForm.isConnected;
-  const markDirty=()=>{sourceDirty=true;sourceEdit++;draftStatus.textContent=sourceSaving?'正在保存，包含最新修改…':'有未保存的修改';draftStatus.dataset.state='pending';document.dispatchEvent(new Event('homework:dirty'));};
+  const markDirty=()=>{sourceDirty=true;sourceEdit++;draftStatus.textContent=sourceSaving?'正在保存，包含最新修改…':'有未保存的修改';draftStatus.dataset.state='pending';document.dispatchEvent(new Event('homework:dirty'));clearTimeout(sourceTimer);
+    sourceTimer=setTimeout(()=>{if(isCurrent())void saveSource().catch(()=>{if(isCurrent()){draftStatus.dataset.state='error';draftStatus.textContent='草稿待保存';$('#save-answer-draft').hidden=false;}});},650);
+  };
   $("#source-form").addEventListener("input", markDirty);
   $("#rubric-form").addEventListener("input", markDirty);
   const au = uploadWidget(
@@ -527,9 +531,10 @@ async function answerPage(id) {
           result=await put(`assignments/${id}/source`,{...b,answerFiles:[...au.ids()],questionFiles:[...qu.ids()],sourceRevision:revision,draftRubric:readRubric(rubricForm)});
           revision=result.assignment.sourceRevision;sourceDirty=sourceEdit!==edit;
         }
-        draftStatus.textContent='草稿已保存 · 发布后生效';draftStatus.dataset.state='saved';
+        draftStatus.textContent='已自动保存 '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});draftStatus.dataset.state='saved';
+        $('#save-answer-draft').hidden=true;
         if(isCurrent())document.dispatchEvent(new Event('homework:saved'));return result;
-      }catch(e){draftStatus.textContent='未保存成功 · 修改仍在页面，请重试';draftStatus.dataset.state='error';throw e;}
+      }catch(e){draftStatus.textContent='未保存成功 · 修改仍在页面，请重试';draftStatus.dataset.state='error';if(isCurrent())$('#save-answer-draft').hidden=false;throw e;}
       finally{sourceSaving=null;controls.forEach((b,i)=>b.disabled=previous[i]);}
     })();
     return sourceSaving;
@@ -541,6 +546,7 @@ async function answerPage(id) {
     try{return await fn();}finally{controls.forEach((b,i)=>b.disabled=previous[i]);}
   };
   click("#back-to-paper",async()=>{await saveSource();if(isCurrent())go("edit/"+id);});
+  $('#save-answer-draft').hidden=true;$('#save-answer-draft').textContent='重试保存';
   click('#save-answer-draft',async()=>{await saveSource();if(isCurrent())toast('答案草稿已保存');});
   formHandler($("#source-form"),async()=>{await saveSource();if(isCurrent())toast('原始答案已保存');},{announceSaved:false});
   click("#parse-answer",async()=>{
@@ -774,6 +780,7 @@ function reviews(assignmentId) {
     const options=classes.map(c=>'<option value="'+h(c.id)+'">'+h(c.name)+'</option>').join('');
     main.innerHTML=`<section class="paper">${head('','已出分作业','',link('reviews','待处理'))}${classes.length>1?'<label class="roster-class-label">班级 <select id="review-history-class"><option value="">全部班级</option>'+options+'</select></label>':''}<div id="review-history-list" data-work-scroll></div></section>`;
     const select=$('#review-history-class');
+    if(embedded)embeddedContext.placeClassControl?.(select);
     if(select && classes.some(c=>c.id===scope.get('class','')))select.value=scope.get('class','');
     function draw(){
       const classId=select?.value||'';
@@ -841,7 +848,8 @@ async function resultPage(id,focusId) {
      ${s.offlineEvidence&&q?.type==='short'?`<div class="recap-feedback"><strong>参考答案</strong><p class="instructions">${h(q.referenceAnswer||'待核对')}</p>${!response?.text&&!response?.files?.length?'<p class="hint">原表未提供作答原文。</p>':''}</div>`:''}
      ${s.offlineEvidence&&row.pointResults?.length?`<div class="recap-feedback"><strong>原卷分项得分</strong><p>${row.pointResults.map(p=>`(${h(p.id)}) ${h(p.earned)} / ${h(p.maxPoints)}`).join(' · ')}</p></div>`:''}
      ${row.feedback?`<div class="recap-feedback"><strong>教师反馈</strong><p class="instructions">${h(row.feedback)}</p></div>`:''}
-     <div class="recap-actions"><div data-recap-lesson></div><details class="recap-menu"><summary>更多操作 <span aria-hidden="true">⋯</span></summary><div class="recap-menu-content"><div data-recap-study></div>${row.evidence?`<details class="evidence"><summary>查看历史作答依据</summary><p class="instructions">${h(row.evidence)}</p></details>`:''}<details class="review-appeal"><summary>申请评分复核</summary>${appeal}</details></div></details>
+     <div class="recap-actions"><div data-recap-lesson></div><div data-recap-study></div>${row.evidence?`<details class="evidence"><summary>查看历史作答依据</summary><p class="instructions">${h(row.evidence)}</p></details>`:''}<button type="button" class="text-button" data-recap-appeal>申请复核</button>
+     <dialog class="ui-decision recap-appeal-dialog" aria-label="申请评分复核"><div><button type="button" data-close-recap-appeal>关闭</button>${appeal}</div></dialog>
      ${s.historyQuestions?.includes(String(row.id))?link('mistakes/'+s.assignmentId+'/'+encodeURIComponent(row.id)+'/history/'+encodeURIComponent(s.id),'订正记录','text-button'):''}${hasLoss(row)?link('mistakes/'+s.assignmentId+'/'+encodeURIComponent(row.id),'去订正','primary'):''}</div>
     </div></details>`;
  }
@@ -850,6 +858,35 @@ async function resultPage(id,focusId) {
  const statusTitle=interrupted?'批阅暂时中断':s.status==='returned'?'需要补充作答':uncertain?'等待老师确认':s.status==='grading'?'正在后台批阅':'作业已提交';
  const steps=`<ol class="grading-steps"><li class="complete"><span></span><div><strong>已保存原件</strong><p>提交编号 ${h(s.id.slice(0,12).toUpperCase())}</p></div></li><li class="${s.status==='grading'?'current':''}"><span></span><div><strong>${interrupted?'批阅暂时中断':s.status==='returned'?'需要补充作答':uncertain?'待教师复核':s.status==='grading'?'正在后台批阅':'排队等待批阅'}</strong><p>${interrupted?'作答已安全保存，等待老师重试或直接复核；无需重复交卷。':s.status==='returned'?h(s.returnedReason):uncertain?'老师核对后，成绩会显示在这里。':'可以关闭页面，任务会继续保留。'}</p></div></li><li><span></span><div><strong>成绩与错题自动归档</strong><p>结果返回后，在“成绩”中随时查看。</p></div></li></ol>`;
  main.innerHTML=`<section class="paper result-paper">${head('',a.title,g?'':statusTitle,deskReturnLink||link('grades','成绩档案'))}<div class="submission-confirmation"><span class="receipt-check${state.justSubmitted===s.id?' freshly-saved':''}" aria-hidden="true">${icon("check")}</span><div><strong>${s.choices?'作答记录已保存':'作业已提交，原件已保存'}</strong><p>${date(s.submittedAt)} · ${attachedPages?attachedPages+" 页附件"+(s.text?" · 含文字作答":""):s.choices?(s.questions?.length||Object.keys(s.choices).length)+" 道题 · 在线作答":"文字作答"}</p></div><span class="receipt-id">编号 ${h(s.id.slice(0,8).toUpperCase())}</span></div><div class="result-layout"><section class="result-main">${g?`<div class="result-score"><span class="grade-current">当前得分</span><strong>${g.total??'—'}<small>/${g.maxPoints}</small></strong><span>${g.total==null?'留空，不计均分':Math.round(g.total/g.maxPoints*1000)/10+'%'}</span>${g.manualTotal?'<p class="hint">总分由教师调整；逐题分数保留原复核结果。</p>':''}</div>${types.choice.max&&types.short.max?`<div class="score-breakdown">${types.choice.max?`<span>选择题 <strong>${types.choice.score}/${types.choice.max}</strong></span>`:''}${types.short.max?`<span>简答题 <strong>${types.short.score}/${types.short.max}</strong></span>`:''}</div>`:''}${s.status!=='published'?'<p class="status-line">此前成绩保留；新一轮批阅或复核完成后会更新。</p>':''}<div class="section-head"><h2>作业回顾</h2><span class="hint">${g.questions.filter(hasLoss).length} 道失分题</span></div><div class="filter-tabs" role="group" aria-label="题目筛选"><button data-question-filter="wrong" aria-pressed="true">失分题</button><button data-question-filter="all" aria-pressed="false">全部题目</button><button type="button" data-review-toggle aria-controls="question-results">全部收起</button></div><details class="recap-directory"><summary>题目导航</summary><div>${g.questions.map((q,index)=>`<button type="button" data-recap-jump="${index+1}" data-tone="${q.score>=q.maxPoints?'good':hasLoss(q)?'loss':'pending'}" aria-label="定位第 ${index+1} 题">${index+1}</button>`).join('')}</div></details><div data-review-paper></div><div id="question-results" class="recap-list" tabindex="0" aria-label="逐题回顾">${g.questions.map(recapQuestion).join('')}</div><p id="all-correct" class="empty-inline" hidden>这次没有失分题。你可以切换到全部题目查看得分。</p>${g.teacherNote?`<p class="instructions">${h(g.teacherNote)}</p>`:''}<p class="hint">${g.source==='automatic'?'自动批阅':'教师已确认'} · ${date(g.publishedAt)}${g.answerVersion!=null?' · 答案 v'+g.answerVersion:''}</p><div class="task-action-row">${link('mistakes','查看错题集','primary')}<a class="paper-download" href="/api/homework/submissions/${s.id}/pdf?kind=grade" download>${downloadLabel('下载批改 PDF')}</a></div>`:steps+`<div class="actions">${link('assignments','返回作业列表','primary')}${s.status==='returned'?link('submit/'+s.assignmentId,'补充作业'):''}</div>`}</section><aside class="submission-receipt"><h2>题纸与作答</h2><div class="task-action-row receipt-tools">${s.paper?.questionFiles?.length?link('paper/'+s.id,'查看本次作业题纸','document-link'):''}${paperDownload('receipt',s.id)}</div><p class="meta">${date(s.submittedAt)}${s.late?' · 迟交':''}</p><div class="file-list">${fileMarkup(s.files)}</div><details ${s.text?'open':''}><summary>文字作答</summary><p class="instructions">${h(s.text||'本次作答见附件。')}</p></details><div class="task-action-row receipt-tools"><a class="paper-download" href="/api/homework/submissions/${s.id}/pdf" download>${downloadLabel('导出我的作答 PDF')}</a>${retryLink||((s.status==='returned'||(!a.offline&&a.format!=='score'&&!a.makeupMode&&a.allowResubmit===true&&(!a.dueAt||Date.parse(a.dueAt)>Date.now()||a.allowLate)))?link('submit/'+s.assignmentId,'补充或重新提交','document-link'):'')}</div>${s.gradeHistory?.length?`<details class="grade-revisions"><summary>历次成绩版本</summary>${s.gradeHistory.map(v=>`<p>${date(v.publishedAt)} · ${v.total??'留空'}/${v.maxPoints}${v.answerVersion!=null?' · 答案 v'+v.answerVersion:''}</p>`).join('')}</details>`:''}</aside></div></section>`;
+ if(g){
+  const wrong=g.questions?.filter(hasLoss)||[];
+  const score=main.querySelector('.result-score');
+  if(score){
+    if(g.total!=null&&g.maxPoints>0)score.insertAdjacentHTML('beforeend',scoreBadge(g.total/g.maxPoints*100,a.course));
+    const status=document.createElement('div');status.className='recap-score-actions';
+    const summary=document.createElement('span');summary.textContent=wrong.length+' 道失分题';
+    status.append(summary);
+    if(wrong.length)status.insertAdjacentHTML('beforeend',link('mistakes/'+encodeURIComponent(s.assignmentId)+'/'+encodeURIComponent(wrong[0].id),'去订正','primary'));
+    else if(s.frqFeedback?.length){
+      const button=document.createElement('button');button.type='button';button.className='primary';button.textContent='查看老师批注';
+      button.onclick=()=>{
+        const feedback=main.querySelector('.frq-feedback,[data-frq-feedback]');
+        feedback?.scrollIntoView({block:'nearest'});
+      };
+      status.append(button);
+    }
+    score.after(status);
+  }
+ }
+ if(g&&!s.offlineEvidence){
+  const receipt=main.querySelector('.submission-receipt'),confirmation=main.querySelector('.submission-confirmation');
+  if(receipt&&confirmation){
+    const folded=document.createElement('details');
+    folded.className='recap-receipt';
+    folded.innerHTML='<summary>提交回执与原件</summary>';
+    receipt.before(folded);folded.append(confirmation,receipt);
+  }
+ }
  if(s.offlineEvidence){
   main.querySelector('.submission-receipt')?.remove();
   main.querySelector('.result-layout').style.gridTemplateColumns='minmax(0,1fr)';
@@ -914,8 +951,12 @@ async function resultPage(id,focusId) {
     }
     study.mount(row.querySelector('[data-recap-study]'),q,true);
   });
-  const closeMenus=bindDisclosureMenus(main,'.recap-menu');
-  const old=state.viewCleanup;state.viewCleanup=()=>{closeMenus();study.destroy();lessons.destroy();old?.();};
+  $$('[data-recap-appeal]').forEach(button=>button.onclick=()=>{
+    const dialog=button.closest('.recap-actions').querySelector('dialog');
+    openWorkspaceDialog(dialog,button);
+    dialog.querySelector('[data-close-recap-appeal]').onclick=()=>dialog.close();
+  });
+  const old=state.viewCleanup;state.viewCleanup=()=>{study.destroy();lessons.destroy();old?.();};
 
  }
  if(g){
@@ -1165,6 +1206,9 @@ async function render(scroll = true) {
   const version = ++state.routeVersion;
   main.setAttribute("aria-busy", "true");
   const [route = "assignments", id, questionId, libraryMode, libraryDetail] = (embedded?embeddedRoute:location.hash.slice(1)).split('?')[0].split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
+  if((!route||route==='assignments')&&!main.querySelector('.assignment-card,.assignment-management-row')){
+    main.innerHTML='<div class="ui-loading-skeleton ui-assignment-loading" role="status"><span class="sr-only">正在打开作业列表…</span><i></i><i></i><i></i></div>';
+  }
   try {
     await refresh(embedded ? embeddedRoute : location.hash.slice(1), version);
     if (version !== state.routeVersion) return;
@@ -1177,7 +1221,7 @@ async function render(scroll = true) {
       return;
     }
     nav?.select(teacher?(['gradebook','device'].includes(route)?2:['reviews','review'].includes(route)?1:0):route==='library'?0:route==='mistakes'?3:route==='self-practice'?4:['grades','history','result'].includes(route)?2:1);
-    const workspace=createWorkspaceUI({state,main,h,head,link,date,api,post,put,go,toast,field,area,formHandler,uploadWidget,metadata});
+    const workspace=createWorkspaceUI({state,main,h,head,link,date,api,post,put,go,toast,field,area,formHandler,uploadWidget,metadata,placeClassControl:embedded?embeddedContext.placeClassControl:null});
     const task=['submit','paper','review','answer','new','edit','mcq-import','mcq'].includes(route);
     if(!embedded){document.body.dataset.workTask=task?'true':'false';document.body.dataset.workRoute=route;}
     document.documentElement.dataset.homeworkRoute=route;

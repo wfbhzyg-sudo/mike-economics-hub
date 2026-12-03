@@ -1,5 +1,5 @@
 import {assignmentRecords, assignmentState, correctionCounts} from './learning-model.js';
-import {studentAssignmentAction} from './assignment-navigation.js';
+import {studentAssignmentAction, assignmentOpensLater} from './assignment-navigation.js';
 
 const DAY = 86400000;
 
@@ -35,11 +35,13 @@ export function nextAssignment(assignments, submissions, now = Date.now()) {
     .filter(a => a.published !== false && !a.deletedAt)
     .map(a => ({assignment: a, state: assignmentState(a, submissions, now)}))
     .filter(({state}) => state.key === 'todo' || state.key === 'processing');
-  open.sort((a, b) => {
-    const ad = a.state.draft || a.assignment.attemptProgress ? 1 : 0;
-    const bd = b.state.draft || b.assignment.attemptProgress ? 1 : 0;
-    return bd - ad || workDate(a.assignment) - workDate(b.assignment);
-  });
+  const rank=({assignment,state})=>{
+    if(state.key==='processing'||assignmentOpensLater(assignment,now))return 4;
+    if(state.draft||assignment.attemptProgress)return 0;
+    const due=Date.parse(assignment.dueAt||'');
+    return !Number.isFinite(due)?2:due>=now?1:3;
+  };
+  open.sort((a,b)=>rank(a)-rank(b)||(rank(a)===3?-1:1)*(workDate(a.assignment)-workDate(b.assignment)));
   if (!open.length) return null;
   const {assignment, state} = open[0];
   const action = studentAssignmentAction(assignment, submissions, now);

@@ -47,13 +47,12 @@ export async function showLectures({main,state,hw,toast,mode,origin}){
  }
  function table(){
    const l=list();let rows=l.items.map((q,i)=>({q,i})).filter(({q,i})=>[q.title,q.original,q.question,i+1].some(v=>clean(v).includes(clean(term))));
-   root.querySelector('[data-list]').innerHTML=rows.length?rows.map(({q,i})=>'<button class="ld-question" data-question="'+h(q.key)+'" '+(q.key===selected?'aria-current="true"':'')+'><span>'+String(i+1).padStart(2,'0')+'</span><strong>'+h(q.title)+'</strong><span class="ld-rate" aria-label="'+rateLabel(stats[q.key])+'">'+percent(stats[q.key])+'</span>'+(q.key===l.cursor?'<i aria-label="上次讲到">●</i>':'')+'</button>').join(''):'<p class="ld-muted">'+(l.items.length?'没有匹配的题目。':'题单里还没有题目。')+'</p>';
+   root.querySelector('[data-list]').innerHTML=rows.length?rows.map(({q,i})=>'<div class="ld-directory-row"><button class="ld-question" data-question="'+h(q.key)+'" '+(q.key===selected?'aria-current="true"':'')+'><span>'+String(i+1).padStart(2,'0')+'</span><strong>'+h(q.title)+'</strong><span class="ld-rate" aria-label="'+rateLabel(stats[q.key])+'">'+percent(stats[q.key])+'</span>'+(q.key===l.cursor?'<i aria-label="上次讲到">●</i>':'')+'</button><div class="ld-order">'+action('up','↑',false,'aria-label="上移第 '+(i+1)+' 题" data-key="'+h(q.key)+'" '+(i?'':'disabled'))+action('down','↓',false,'aria-label="下移第 '+(i+1)+' 题" data-key="'+h(q.key)+'" '+(i===l.items.length-1?'disabled':''))+'</div></div>').join(''):'<p class="ld-muted">'+(l.items.length?'没有匹配的题目。':'题单里还没有题目。')+'</p>';
  }
  async function detail(){
    const n=++readNumber,q=row(),target=root.querySelector('[data-paper]');closeReaders(readers);if(!target)return;
    if(!q){target.innerHTML='<div class="ld-empty"><h2>准备第一道讲评题</h2>'+action('add','添加题目',true)+'</div>';return;}
-   const i=list().items.indexOf(q);
-   target.innerHTML='<header><h2>'+h(q.title)+'</h2>'+action('edit','编辑')+'</header><div class="ld-paper-body"><div data-read role="status">正在读取原题…</div>'+(q.note?'<details class="ld-private"><summary>教师笔记</summary><p>'+h(q.note)+'</p></details>':'')+'</div><footer>'+action('project','从此题讲评',true)+action('up','上移',false,i?'':'disabled')+action('down','下移',false,i===list().items.length-1?'disabled':'')+action('replace','换题')+action('remove','移出')+'</footer>';
+   target.innerHTML='<header><h2>'+h(q.title)+'</h2>'+action('edit','编辑')+'</header><div class="ld-paper-body"><div data-read role="status">正在读取原题…</div>'+(q.note?'<details class="ld-private"><summary>教师笔记</summary><p>'+h(q.note)+'</p></details>':'')+'</div><footer>'+action('project','从此题讲评',true)+action('replace','换题')+action('remove','移出')+'</footer>';
    const el=target.querySelector('[data-read]');
    try{const {a,q:original}=await sourceFor(q.key);if(closed||n!==readNumber||!el.isConnected)return;el.removeAttribute('role');el.innerHTML=statistics(stats[q.key],original)+originalQuestion(h,a,original,false);mountOriginalReaders(el,readers,hw,()=>closed||n!==readNumber);}
    catch(e){if(el.isConnected)el.textContent=e.message;}
@@ -185,7 +184,7 @@ export async function showLectures({main,state,hw,toast,mode,origin}){
      const item=row(),el=modal('从题单移出？','<p>'+h(item.title)+'</p><footer>'+action('confirm','移出题单',true)+'</footer>');
      el.querySelector('[data-action=confirm]').onclick=async()=>{if(await change({action:'remove',key:item.key})){el.close();draw();}};return;
    }
-   if((a==='up'||a==='down')&&await change({action:'move',key:selected,step:a==='up'?-1:1})){draw();root.querySelector('[data-question][aria-current]')?.focus({preventScroll:true});}
+   if((a==='up'||a==='down')&&await change({action:'move',key:e.target.closest('[data-key]')?.dataset.key||selected,step:a==='up'?-1:1})){draw();root.querySelector('[data-question][aria-current]')?.focus({preventScroll:true});}
  };
  draw();
  if(mode==='play'&&list().items.length)await project(list().cursor||list().items[0].key,true);

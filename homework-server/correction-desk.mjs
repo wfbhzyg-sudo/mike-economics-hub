@@ -35,7 +35,8 @@ function inScope(work,n,user,scope){
 export async function correctionQueue(db,user,scope,params){
   const status=params.get('status')||'manual';
   assert(status==='all'||alternatives.includes(status),'未知验收状态');
-  const limit=30,offset=Number(params.get('offset')||0);
+  const summary=params.get('summary')==='1';
+  const limit=summary?0:30,offset=Number(params.get('offset')||0);
   assert(Number.isSafeInteger(offset)&&offset>=0,'无效的分页位置');
   const classId=classKey(params.get('class'));if(classId)assert(scope.classes.some(c=>c.id===classId),'无权访问该班级',403);
   const {rows}=await db.query(`WITH members AS (SELECT * FROM jsonb_to_recordset($2::jsonb) AS m(id text,name text,"classIds" jsonb)),
@@ -79,6 +80,7 @@ export async function correctionQueue(db,user,scope,params){
       LEFT JOIN LATERAL (SELECT ord::int num FROM jsonb_array_elements(CASE WHEN p.mock THEN source.data->'questions' ELSE source.data->'rubricSnapshot' END)
         WITH ORDINALITY q(v,ord) WHERE q.v->>'id'=p."questionId" LIMIT 1) numbers ON true),'[]') items`,
     [user.id,JSON.stringify(scope.students),JSON.stringify(scope.classes),classId,params.get('student')||'',params.get('work')||'',(params.get('q')||'').trim().slice(0,120),status,limit,offset,params.get('question')||'',params.get('version')||'']);
+  if(summary)return {pending:rows[0].pending,total:rows[0].total};
   return {...rows[0],classes:scope.classes,limit};
 }
 

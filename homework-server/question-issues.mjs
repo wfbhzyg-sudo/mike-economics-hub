@@ -25,6 +25,9 @@ export function questionIssues(db,question){
             await db.put(kind,{...row,status:route[1]==='inspect'?'checking':'resolved',reply:reply||row.reply||'',updatedVersion,updatedAt:now()},c);}}},'question-issue-group:'+b.group);
         return {handled:true};
       }
+      if(req&&new URL(req.url,'http://local').searchParams.get('summary')==='1'){
+        return {open:new Set(visible.filter(report=>report.status!=='resolved').map(report=>report.group)).size};
+      }
       const groups=new Map();
       for(const r of visible){const g=groups.get(r.group)||{key:r.group,title:r.title,label:r.label,bankId:r.bankId,reasons:[],sources:new Set(),notes:new Set(),people:new Set(),open:0,unchecked:0,lastReply:'',replyAt:''};
         if(r.reply&&String(r.updatedAt||'')>=g.replyAt){g.lastReply=r.reply;g.replyAt=String(r.updatedAt||'');}

@@ -84,3 +84,8 @@ body:has(#preview.attachment-dialog[open]){overflow:hidden}
 .review-studio .rv-gallery-bar[hidden]{display:none}
 
 .review-studio .rv-gallery[data-single-page][data-text-only]{grid-template-rows:minmax(0,1fr)}
+.rv-appeal { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:3px 12px; color:#704402; background:#fef4e2; }
+.rv-appeal button { min-height:var(--control-h,36px); color:inherit; border:0; background:transparent; text-decoration:underline; padding:0 8px; }
+.rv-score-row:has(.rv-appeal-dot) { position:relative; }
+.rv-appeal-dot { position:absolute; top:2px; left:3px; color:#9b5d0c; font-size:9px; }
+.review-studio:has(.rv-appeal) { grid-template-rows: auto auto minmax(0,1fr); }

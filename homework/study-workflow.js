@@ -1,3 +1,4 @@
+import {bindWideTable, undoToast} from './workspace-controls.js';
 import {questionIssue} from './student-actions.js';
 import {subjectIds,subjectInfo} from './subject-catalog.js';
 import {coursesFor,selectedCourse,rememberCourse,courseLabel,singleClassCourse} from './course-scope.js';
@@ -288,7 +289,22 @@ export async function renderBookmarks({main,api,state,link,head,toast}) {
         }catch{if(row.isConnected)preview.textContent='原题暂不可查看。可以保留或移除书签。';}
       };
       const remove=row.querySelector('[data-remove]');
-      remove.onclick=async()=>{remove.disabled=true;try{await action(api,'question-bookmarks/'+part(r.id),{},'DELETE');items.splice(items.indexOf(r),1);draw();filter.focus();}catch(e){toast(e.message);remove.disabled=false;}};
+      remove.onclick=()=>{
+        if(remove.disabled)return;
+        remove.disabled=true;
+        const originalIndex=items.indexOf(r);
+        if(originalIndex<0)return;
+        items.splice(originalIndex,1);
+        draw();filter.focus();
+        const restore=()=>{
+          if(!items.includes(r))items.splice(Math.min(originalIndex,items.length),0,r);
+          if(list.isConnected)draw();
+        };
+        undoToast('书签将在 5 秒后移除',restore,async()=>{
+          try{await action(api,'question-bookmarks/'+part(r.id),{expectedAt:r.at},'DELETE');}
+          catch(error){restore();toast(error.message);}
+        });
+      };
     });
   }
   main.querySelector('[data-blocked]').onclick=async e=>{
@@ -312,7 +328,7 @@ export async function renderBookmarks({main,api,state,link,head,toast}) {
   };draw();
 }
 
-export async function renderMockStatistics({main,api,state,initialView}){
+export async function renderMockStatistics({main,api,state,initialView,placeClassControl}){
   const version=state.version;
   const localDay=ms=>new Date(ms+8*3600000).toISOString().slice(0,10);
   const today=localDay(Date.now()),from=localDay(Date.now()-29*86400000);
@@ -331,7 +347,14 @@ export async function renderMockStatistics({main,api,state,initialView}){
     <p class="mock-filter-error" role="alert"></p></div><footer><button type="button" data-reset-mock>重置全部筛选</button><button type="button" data-cancel-range>取消</button><button type="button" data-apply-range>应用</button></footer></dialog></div></form>
     <p role="status"></p><details class="mock-summary" open><summary>班级概况</summary><div data-overview></div></details><div class="mock-mobile-views" role="group" aria-label="统计视图"><button type="button" data-mock-view="attempts" aria-pressed="true">学生走势</button><button type="button" data-mock-view="topics" aria-pressed="false">章节表现</button></div><div class="study-stat-grid" data-mobile-view="attempts"><section class="study-panel" data-attempts></section><aside class="study-panel" data-topics></aside></div></div>`;
   const root=main.querySelector('.study-stats'), form=root.querySelector('form'),status=root.querySelector('[role=status]');
-  let serial=0,drawer,ascending=memory.get('ascending',false),zeroOnly=memory.get('zeroOnly',false);
+  const classControl=form.elements.classId;
+  if(placeClassControl){
+    form.id='teacher-mock-filters';
+    classControl.setAttribute('form', form.id);
+    placeClassControl(classControl);
+    classControl.onchange=event=>form.onchange(event);
+  }
+  let serial=0,drawer,stopScan,ascending=memory.get('ascending',false),zeroOnly=memory.get('zeroOnly',false);
 
   const saved=memory.get('filters',{});
   for(const key of ['classId','course','from','to','topic','timer']){
@@ -367,10 +390,15 @@ export async function renderMockStatistics({main,api,state,initialView}){
     const rows=data.rows.filter(row=>!zeroOnly||!row.count).sort((a,b)=>(ascending?a.count-b.count:b.count-a.count)||a.name.localeCompare(b.name,'zh-CN'));
     list.innerHTML=`<div class="mock-table-heading"><h2>交卷记录</h2><label><input type="checkbox" data-zero ${zeroOnly?'checked':''}>仅看 0 次</label></div><div class="mock-table-scroll" tabindex="0" role="region" aria-label="按学生汇总交卷记录"><table class="mock-roster"><thead><tr><th scope="col">学生</th><th scope="col" aria-sort="${ascending?'ascending':'descending'}"><button type="button" data-sort>已交次数 ${ascending?'↑':'↓'}</button></th><th scope="col">最近交卷</th><th scope="col">累计正确率</th><th scope="col">成绩趋势</th>${data.weeks.map(w=>`<th scope="col">${esc(w.slice(5))} 周</th>`).join('')}</tr></thead><tbody>${rows.map((row,index)=>`
       <tr data-roster-student="${esc(row.id)}"><th scope="row"><button type="button" class="mock-student-toggle" data-student="${esc(row.id)}" aria-expanded="false" aria-controls="mock-student-detail-${index}" aria-label="${esc(row.name)} · 个人模考表现"><span>${esc(row.name)}</span><span class="mock-row-chevron" aria-hidden="true"></span></button></th><td><strong>${row.count} 次</strong>${row.active?`<small>${row.active} 份进行中</small>`:''}</td><td>${row.last?esc(nl(row.last)):'—'}</td><td>${accuracyBadge(row.max?row.score/row.max*100:null)}</td><td>${mockTrendMarkup(row.trends)}</td>${data.weeks.map(w=>`<td>${row.weeks[w]||'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${rows.length?'<p class="mock-trend-note">成绩趋势按学科显示最近 8 次交卷，左旧右新。纵轴 0–100%，pp 为较上次变化的百分点。</p>':'<p class="hint">暂无匹配的学生。</p>'}`;
+    stopScan=bindWideTable(list.querySelector('table'),list.querySelector('.mock-table-scroll'));
     list.querySelector('.mock-table-scroll').scrollLeft=scrollLeft;
     list.querySelector('.mock-table-scroll').scrollTop=scrollTop;
     const topics=root.querySelector('[data-topics]');
-    topics.innerHTML='<h2>章节表现</h2>'+topicGrid(data.chapters,esc);
+    topics.innerHTML='<details class="mock-topic-panel"><summary>章节表现</summary>'+topicGrid(data.chapters,esc)+'</details>';
+    const panel=topics.firstElementChild;
+    panel.open=memory.get('showTopics',true);
+    panel.ontoggle=()=>{memory.set({showTopics:panel.open});root.querySelector('.study-stat-grid').toggleAttribute('data-hide-topics',!panel.open);};
+    root.querySelector('.study-stat-grid').toggleAttribute('data-hide-topics',!panel.open);
     list.querySelector('[data-sort]').onclick=()=>{ascending=!ascending;memory.set({ascending});paint(data);list.querySelector('[data-sort]').focus();};
     list.querySelector('[data-zero]').onchange=e=>{zeroOnly=e.currentTarget.checked;memory.set({zeroOnly});paint(data);list.querySelector('[data-zero]').focus();};
     drawer=createMockStudentDetail({table:list.querySelector('.mock-roster'),api,filters:()=>new URLSearchParams(new FormData(form))});

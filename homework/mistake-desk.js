@@ -4,29 +4,23 @@ import {mistakeTopic,topicWorkCounts} from './mistake-navigation.js';
 import {openBooks} from './correction-books.js';
 const key=m=>m.libraryQuestionId||JSON.stringify([m.assignmentId,m.questionId]);
 
-function mountMobileDeskTools(shell){
- const media=matchMedia('(max-width:700px)');
- const details=document.createElement('details');details.className='mobile-desk-menu';
+function mountDeskTools(shell){
+ const details=document.createElement('details');
+ details.className='mobile-desk-menu';
  details.innerHTML='<summary class="mobile-tool-toggle" aria-label="错题集工具">'+mobileToolsIcon+'</summary><div class="mobile-tool-list"></div>';
- shell.append(details);
- const panel=details.lastElementChild;
- const controls=[...shell.querySelectorAll('.md-metric,[data-books],[data-make-book]')].map(control=>{
-   const place=document.createComment('desk tool');control.before(place);return {control,place};
- });
- function placeTools(){
-   details.open=false;details.hidden=!media.matches;
-   for(const {control,place} of controls){if(media.matches)panel.append(control);else place.after(control);}
- }
- placeTools();media.addEventListener('change',placeTools);
+ details.lastElementChild.append(...shell.querySelectorAll('.md-metric,[data-books],[data-make-book]'));
+ shell.querySelector('.md-command').append(details);
  const unbind=bindDisclosureMenus(shell,'.mobile-desk-menu');
- panel.addEventListener('click',e=>{if(e.target.closest('button'))details.open=false;});
- panel.addEventListener('change',()=>{details.open=false;details.firstElementChild.focus();});
- return ()=>{media.removeEventListener('change',placeTools);unbind();for(const {control,place} of controls)place.replaceWith(control);details.remove();};
+ details.lastElementChild.addEventListener('click',event=>{
+   if(event.target.closest('button'))details.open=false;
+ });
+ details.lastElementChild.addEventListener('change',()=>{details.open=false;details.firstElementChild.focus();});
+ return unbind;
 }
 
-export function mountMistakeDesk(ctx,{onRefresh}){
- const {main,h,toast,state}=ctx,$=s=>main.querySelector(s),shell=$('.mistake-desk'),select=$('#mistake-topic'),list=$('#mistakes-list'),rail=$('.md-topics');
- const releaseTools=mountMobileDeskTools(shell);
+export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
+ const {main,h,toast,state}=ctx,$=s=>main.querySelector(s),shell=$('.mistake-desk'),list=$('#mistakes-list'),rail=$('.md-topics');
+ const releaseTools=mountDeskTools(shell);
  let outline={};
  ctx.api('correction-books/topics').then(r=>{outline=r.topics;if(shell.isConnected)heat();}).catch(()=>{});
  const basket=new Map();let visible=[],scoped=[],course,metric='pending',preview,delay,closeBook,saved;
@@ -43,16 +37,16 @@ export function mountMistakeDesk(ctx,{onRefresh}){
  preview.onpointerenter=()=>clearTimeout(delay);preview.onpointerleave=closePreview;}
  let positionedFor=null,paintedTopic;
  function heat(){
- paintedTopic=select.value;
+ paintedTopic=currentTopic();
  const focusTopic=rail.contains(document.activeElement)?document.activeElement.dataset.topic:null;
  const offsets=rail.scrollLeft,counts=topicWorkCounts(scoped),total=new Map();
  for(const g of scoped)for(const t of new Set([g,...(g.occurrences||[])].map(m=>mistakeTopic(m)||'unknown')))total.set(t,(total.get(t)||0)+1);
- const topics=new Set([...(outline[course]||[]),...Array.from(select.querySelectorAll('option:not([data-provisional])'),o=>o.value).filter(t=>t!=='all'),...total.keys()]);
- if(outline[course] && select.value!=='all' && !topics.has(select.value)){
-   select.value='all';select.dispatchEvent(new Event('change'));return;
+ const topics=new Set([...(outline[course]||[]),...total.keys()]);
+ if(outline[course] && currentTopic()!=='all' && !topics.has(currentTopic())){
+   selectTopic('all');return;
  }
  const group=new Map();for(const t of [...topics].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))){const u=t==='unknown'?'待关联':'Unit '+t.split('.')[0];if(!group.has(u))group.set(u,[]);group.get(u).push(t);}
- rail.innerHTML='<button type="button" data-topic="all" aria-pressed="'+(select.value==='all')+'">全部</button>'+[...group].map(([u,topics])=>'<div class="md-unit"><small>'+h(u)+'</small><div>'+topics.map(t=>{const n=metric==='pending'?(counts.get(t)?.pending||0):(total.get(t)||0),tone=n===0?0:n===1?1:n<=3?2:n<=7?3:4;return '<button type="button" data-topic="'+h(t)+'" data-tone="'+tone+'" aria-pressed="'+(select.value===t)+'" aria-label="'+h(t)+' · '+n+' 题"><small>'+h(t==='unknown'?'待关联':t)+'</small><b>'+n+'</b></button>';}).join('')+'</div></div>').join('');
+ rail.innerHTML='<button type="button" data-topic="all" aria-pressed="'+(currentTopic()==='all')+'">全部</button>'+[...group].map(([u,topics])=>'<div class="md-unit"><small>'+h(u)+'</small><div>'+topics.map(t=>{const n=metric==='pending'?(counts.get(t)?.pending||0):(total.get(t)||0),tone=n===0?0:n===1?1:n<=3?2:n<=7?3:4;return '<button type="button" data-topic="'+h(t)+'" data-tone="'+tone+'" aria-pressed="'+(currentTopic()===t)+'" aria-label="'+h(t)+' · '+n+' 题"><small>'+h(t==='unknown'?'待关联':t)+'</small><b>'+n+'</b></button>';}).join('')+'</div></div>').join('');
  const current=rail.querySelector('[aria-pressed=true]:not([data-topic=all])');
  const first=rail.querySelector('[data-tone]:not([data-tone="0"])');
  const target=current||first;
@@ -62,7 +56,7 @@ export function mountMistakeDesk(ctx,{onRefresh}){
  }else rail.scrollLeft=offsets;
  if(focusTopic)rail.querySelector('[data-topic="'+CSS.escape(focusTopic)+'"]')?.focus({preventScroll:true});
  }
- rail.onclick=e=>{const t=e.target.closest('[data-topic]')?.dataset.topic;if(!t||select.disabled)return;if(![...select.options].some(o=>o.value===t))select.add(new Option(t,t));select.value=t;select.dispatchEvent(new Event('change'));};
+ rail.onclick=e=>{const t=e.target.closest('[data-topic]')?.dataset.topic;if(t)selectTopic(t);};
  $('[data-count-mode]').onchange=e=>{metric=e.target.value;positionedFor=null;rail.scrollLeft=0;heat();};
  $('[data-make-book]').onclick=()=>{closePreview();closeBook=openBooks({ctx,selection:basket,onRefresh});};
  $('[data-whole-paper]')?.addEventListener('click',()=>{
@@ -86,7 +80,7 @@ export function mountMistakeDesk(ctx,{onRefresh}){
  const outside=e=>{if(preview&&!preview.contains(e.target)&&!e.target.closest('[data-peek]'))closePreview();};
  document.addEventListener('keydown',esc);document.addEventListener('pointerdown',outside);list.addEventListener('scroll',closePreview);
  return {update(rows,all,subject){
- const repaint=subject!==course||all!==scoped||paintedTopic!==select.value;
+ const repaint=subject!==course||all!==scoped||paintedTopic!==currentTopic();
  if(subject!==course){positionedFor=null;rail.scrollLeft=0;}
  visible=rows;scoped=all;course=subject;closePreview();if(repaint)heat();
  for(const row of list.querySelectorAll('[data-inline-assignment]')){const m=find(row),box=document.createElement('input');box.type='checkbox';box.dataset.pick='';box.checked=basket.has(key(m));box.setAttribute('aria-label','选择 '+m.assignmentTitle+' 原题 '+m.questionNumber);row.prepend(box);

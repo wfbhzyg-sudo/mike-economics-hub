@@ -1657,3 +1657,17 @@ body[data-section=analytics]:has(.lo-page[data-tab=reports]) .tw-page{width:100%
 .lo-assignment-tools>summary{cursor:pointer;min-height:36px;align-content:center;padding-inline:8px}
 .lo-assignment-tools>div{display:flex;flex-wrap:wrap;gap:4px;padding:4px 0}
 .lo-diag-actions{flex-wrap:wrap}.lo-section-head h3 small{font-weight:400}
+.lo-page .lo-toolbar { align-items: start; }
+.lo-shared-filters { flex: 1; min-width: 0; }
+.lo-shared-filters .lo-search { display: block; }
+.lo-shared-filters .ui-filter-fields .lo-field { display: grid; }
+.lo-shared-filters .ui-filter-toolbar .lo-field > span { color: var(--ui-muted); font-size: 12px; }
+.lo-report-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.lo-page[data-tab=matrix] .lo-body:has(.lo-detail[hidden]) { grid-template-columns: minmax(0,1fr); }
+#lo-sheet.ui-drawer .lo-sheet-bar { position: sticky; top: 0; z-index:1; background: var(--surface); }
+@media(max-width:760px) {
+  .lo-page .lo-toolbar { display: grid; grid-template-columns: minmax(0,1fr) auto; }
+  .lo-shared-filters { grid-column: 1 / -1; grid-row: 2; }
+  .lo-toolbar #lo-more { grid-column: 2; grid-row: 1; }
+  .lo-shared-filters .lo-search { flex: 1 1 11rem; }
+}

@@ -1,3 +1,4 @@
+import {confirmAction} from './workspace-controls.js';
 import {fitPanels} from './fit-panels.js';
 import {scoreTone} from './score-grid.js';
 import {validTeacherItemScore} from './score-entry.js';
@@ -115,8 +116,8 @@ export function paperEntryGrid({api,userId,assignmentId,h,toast,reload}){
       if(cell.getBoundingClientRect().top<pane.getBoundingClientRect().top||cell.getBoundingClientRect().bottom>pane.getBoundingClientRect().bottom)
         pane.scrollTop+=cell.getBoundingClientRect().top-pane.getBoundingClientRect().top-pane.querySelector('thead').offsetHeight;
     };
-    host.querySelector('[data-discard]').onclick=()=>{
-      if(!confirm('放弃本作业全部未保存的作答和分值？'))return;
+    host.querySelector('[data-discard]').onclick=async()=>{
+      if(!await confirmAction('放弃本作业全部未保存的作答和分值？'))return;
       changes.clear();graded.clear();persist();message='';render(host,rows,all);
     };
     host.querySelector('[data-save]').onclick=save;status();
