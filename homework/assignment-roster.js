@@ -1,4 +1,3 @@
-import {bindDisclosureMenus} from './disclosure-menu.js';
 import {scoreGrid} from './score-grid.js';
 import {mountReviewPanel} from './learning-evidence.js';
 import {openDiscussion} from './study-workflow.js';
@@ -27,25 +26,14 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
  const detailMeta=[classes.map(c=>c.name).join(' · '),opensLater?'尚未开放，'+date(a.opensAt)+' 开始':'',a.dueAt?'截止 '+date(a.dueAt):''].filter(Boolean).join(' · ');
  main.innerHTML=`<section class="paper roster-paper">${head('',a.title,detailMeta,backLink+link('edit/'+id,'编辑作业','secondary')+(['mcq','mixed'].includes(a.format)?link('mcq-analysis/'+id,'逐题分析','secondary'):'' )+(a.published&&classes.length&&a.questions?.length?'<button type="button" class="secondary" data-discussion-admin>同伴思路记录</button>':''))}<div class="assignment-detail-tabs" role="tablist" aria-label="作业详情"><button type="button" role="tab" data-detail="submissions" aria-selected="true">${offline?"学生成绩":"学生提交"}</button>${a.published && (a.rubric?.length || data.rows.some(r=>r.sheet?.questions?.length))?'<button type="button" role="tab" data-detail="entry" aria-selected="false">纸笔录入</button>':''}<button type="button" role="tab" data-detail="paper"  aria-selected="false">题纸与要求</button><button type="button" role="tab" data-detail="chapters" aria-selected="false">复习章节</button></div><section id="assignment-students" role="tabpanel">${classes.length>1?`<label class="roster-class-label">查看班级 <select id="roster-class" aria-label="筛选班级"><option value="">全部班级</option>${classes.map(c=>`<option value="${h(c.id)}">${h(c.name)}</option>`).join('')}</select></label>`:''}<div class="roster-toolbar"><div class="filter-tabs" role="group" aria-label="${offline?"录分状态":"提交状态"}">${filters.map(([v,label])=>`<button type="button" data-roster-filter="${v}" aria-pressed="${v===filter}">${label}</button>`).join('')}</div><div class="roster-search"><input id="roster-search" type="search" placeholder="搜索姓名或账号" aria-label="搜索姓名或账号"></div></div><p class="sr-only" id="roster-count" role="status"></p><div id="roster-rows" ${offline?"":"data-work-scroll"}></div><div id="paper-entry-rows" hidden></div></section><section id="assignment-paper" role="tabpanel" hidden></section><section id="assignment-chapters" role="tabpanel" hidden></section><section id="assignment-corrections" role="tabpanel" hidden></section></section>`;
  const $=s=>main.querySelector(s),scrollRoot=!offline && main.id==='homework-main' ? $('#roster-rows') : main.closest('#teacher-content')||main;
- const paper=$('.roster-paper'),actions=paper.querySelector('.paper-head .actions');
- const tools=document.createElement('details');tools.className='roster-more';
- tools.innerHTML='<summary aria-label="更多作业操作">⋯</summary><div></div>';
- const more=tools.lastElementChild;
- for(const el of [...actions.children])if(!el.classList.contains('roster-back'))more.append(el);
- if(more.childElementCount)actions.append(tools);
- const filtersMenu=document.createElement('details');filtersMenu.className='roster-more roster-scope';
- filtersMenu.innerHTML='<summary>筛选</summary><div></div>';
- const toolbar=$('.roster-toolbar'),scope=filtersMenu.lastElementChild;
- toolbar.append(filtersMenu);
- filtersMenu.querySelector('summary').textContent='显示选项';
+ const paper=$('.roster-paper');
+ const toolbar=$('.roster-toolbar');
  const totals=document.createElement('label');totals.className='entry-totals';
  totals.innerHTML='<input type="checkbox"> 显示总分列';const totalsBox=totals.firstElementChild;
  totalsBox.checked=memory.get('showTotals',false);
  paper.toggleAttribute('data-show-totals',totalsBox.checked);
  totalsBox.onchange=()=>{paper.toggleAttribute('data-show-totals',totalsBox.checked);memory.set({showTotals:totalsBox.checked});};
- scope.append(totals);
- const releaseMenus=bindDisclosureMenus(paper,'.roster-more');
- more.addEventListener('click',()=>{tools.open=false;});
+ toolbar.append(totals);
  let entryGrid,entryData,loadingEntry=false;
  async function loadEntries(){
    if(loadingEntry)return;
@@ -65,13 +53,18 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
      button.setAttribute('role','tab');button.setAttribute('aria-selected','false');button.setAttribute('aria-controls','assignment-corrections');
      button.textContent='订正';$('.assignment-detail-tabs').append(button);
    }else{
-   const host=document.createElement('details');
-   host.className='evidence-review';host.innerHTML='<summary>订正验收</summary><div></div>';
-   $('#assignment-students').prepend(host);
-   host.addEventListener('toggle',()=>{
-     closeReview?.();
-     closeReview=host.open?mountReviewPanel(host.querySelector('div'),ctx,a,data.rows):null;
-   });
+     const host=document.createElement('section');
+     host.className='evidence-review';
+     host.innerHTML='<button type="button" class="secondary" aria-expanded="false" aria-controls="roster-correction-review">订正验收</button><div id="roster-correction-review" hidden></div>';
+     $('#assignment-students').prepend(host);
+     const toggle=host.querySelector('button'), panel=host.querySelector('div');
+     toggle.onclick=()=>{
+       panel.hidden=!panel.hidden;
+       toggle.setAttribute('aria-expanded',String(!panel.hidden));
+       closeReview?.();
+       closeReview=panel.hidden?null:mountReviewPanel(panel,ctx,a,data.rows);
+       if(panel.hidden)panel.replaceChildren();
+     };
    }
  }
  const admin=$('[data-discussion-admin]');let notesDialog;
@@ -107,7 +100,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
   const anchor=e.target.closest('.roster-action a');if(anchor){save();memory.set({selected:anchor.getAttribute('href')});state.reviewReturn={assignmentId:id,route:'overview/'+encodeURIComponent(id)+'/'+filter+'/'+(classId?encodeURIComponent(classId):'all-classes')+(fromHistory?'/published':'')};state.gradeReturn=null;}
  };
  main.addEventListener('click',onClick);
- state.viewCleanup=()=>{releaseMenus();grid?.destroy();entryGrid?.destroy();closeReview?.();notesDialog?.close();scoreDialog?.close();save();main.removeEventListener('click',onClick);};
+ state.viewCleanup=()=>{grid?.destroy();entryGrid?.destroy();closeReview?.();notesDialog?.close();scoreDialog?.close();save();main.removeEventListener('click',onClick);};
  state.restoreView=()=>{scrollRoot.scrollTo({top:memory.get('top',0),behavior:'instant'});const selected=[...main.querySelectorAll('.roster-action a')].find(a=>a.getAttribute('href')===memory.get('selected',''));selected?.focus({preventScroll:true});};
  const label=r=>({queued:'排队中',grading:'批阅中',needs_review:r.scoreReady?'待复核':'分数待确认',published:'已出分',returned:'已退回补充'})[r.status]||'—';
  const matches=r=>filter==='all'||filter==='review'&&r.needsReview||filter==='published'&&(r.examResult?!r.examResult.conflict:r.grade)||r.state===filter;
@@ -129,7 +122,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
   if(editor){const host=[...main.querySelectorAll('[data-student]')].find(el=>el.dataset.student===editingStudent);if(host)host.append(editor);else $('#roster-rows').prepend(editor);}
   $('#roster-clear')?.addEventListener('click',()=>{filter='all';term='';classId='';$('#roster-search').value='';if($('#roster-class'))$('#roster-class').value='';main.querySelectorAll('[data-roster-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rosterFilter==='all')));draw();save();$('#roster-search').focus();});
  }
- main.querySelectorAll('[data-roster-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.rosterFilter;filtersMenu.open=false;main.querySelectorAll('[data-roster-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();save();});
+ main.querySelectorAll('[data-roster-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.rosterFilter;main.querySelectorAll('[data-roster-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();save();});
  $('#roster-search').oninput=e=>{term=e.target.value.trim();draw();save();};$('#roster-class')?.addEventListener('change',e=>{classId=e.target.value;draw();save();});
  let correctionVersion=0;
  async function showCorrections(){

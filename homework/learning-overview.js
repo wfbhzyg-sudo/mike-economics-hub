@@ -3,7 +3,7 @@ import {classLearningReport,renderClassReport,reportStyles,topicMatrix,bindTopic
 import {originalQuestion as renderOriginalPaper,mountOriginalReaders} from './lecture-paper.js';
 import {openCorrectionEvidence} from './correction-evidence.js';
 import {correctionsBySubmission,questionCorrection,correctionProgress,correctionLog} from './correction-progress.js';
-import {bindDisclosureMenus} from './disclosure-menu.js';
+import {anchorWorkspacePopover} from './workspace-controls.js';
 import {unitIdentity,subjectInfo} from './subject-catalog.js';
 import {studentReportUrl} from './student-report-link.js';
 import {scoreSources,showTeacherEvidence} from './learning-evidence.js';
@@ -141,17 +141,7 @@ export function mountLearningOverview(ctx, initialData) {
     <label class="lo-search"><span class="lo-sr">查找学生</span><input id="lo-query" type="search" placeholder="查找学生姓名或账号" autocomplete="off" spellcheck="false"></label>
     <button type="button" class="lo-btn lo-filter" id="lo-filter" aria-haspopup="dialog" aria-expanded="false"><span data-filter-label>筛选</span><i class="lo-filter-count" hidden></i></button>
 
-    <details class="lo-more" id="lo-more">
-      <summary class="lo-btn lo-icon" title="更多操作" aria-label="更多操作"><span aria-hidden="true">⋯</span></summary>
-      <div class="lo-menu" role="menu">
-        <button type="button" role="menuitem" class="lo-narrow-only" data-class-entry>按班录入线下成绩</button><button type="button" role="menuitem" id="lo-refresh">刷新数据</button>
-        <a role="menuitem" href="/teacher/homeroom-links.html">班主任报告链接</a>
-        <button type="button" role="menuitem" data-action="export">导出当前范围 CSV</button>
-        <button type="button" role="menuitem" data-action="class-report">班级学情摘要</button>
-        <button type="button" role="menuitem" data-action="legend">五色分档说明</button>
-        <button type="button" role="menuitem" data-action="clear">清除筛选与排序</button>
-      </div>
-    </details>
+
 
   </div>
   <button type="button" class="lo-stats-toggle" aria-controls="lo-stats" aria-expanded="false"><span id="lo-scope-label"></span><strong>班级概况</strong></button>
@@ -165,7 +155,7 @@ export function mountLearningOverview(ctx, initialData) {
   </div>
   <div class="lo-body" id="lo-body">
     <div class="lo-panel" id="lo-panel-matrix" role="tabpanel" aria-labelledby="lo-tab-matrix" ${tab === 'matrix' ? '' : 'hidden'}>
-      <header class="lo-panel-bar"><strong>班级成绩</strong><button type="button" class="lo-btn" data-class-entry>按班录入线下成绩</button>
+      <header class="lo-panel-bar"><strong>班级成绩</strong><button class="lo-btn lo-band-help" type="button" popovertarget="lo-legend-popover" aria-label="五色分档说明">?</button><button type="button" class="lo-btn" data-class-entry>按班录入线下成绩</button><button type="button" class="lo-btn" id="lo-refresh">刷新数据</button>
       <div class="lo-switch" role="group" aria-label="手机查看方式">
         <button type="button" data-mview="list" aria-pressed="${mobileView === 'list'}" aria-label="学生列表">名单</button>
         <button type="button" data-mview="grid" aria-pressed="${mobileView === 'grid'}" aria-label="成绩矩阵">矩阵</button>
@@ -190,7 +180,7 @@ export function mountLearningOverview(ctx, initialData) {
       </div>
     </div>
     <div class="lo-panel" id="lo-panel-reports" role="tabpanel" aria-labelledby="lo-tab-reports" ${tab === 'reports' ? '' : 'hidden'}>
-      <header class="lo-panel-bar"><div class="lo-report-actions"><a class="lo-btn" href="/teacher/homeroom-links.html">班主任报告链接</a><button type="button" class="lo-btn lo-primary" data-full-report>全屏报告</button><button type="button" class="lo-btn" data-action="class-report">班级摘要</button>${ai ? '<button type="button" class="lo-btn" data-action="report-history">报告历史</button><button type="button" class="lo-btn" data-action="ai-report">分析学情</button>' : ''}</div></header>
+      <header class="lo-panel-bar"><div class="lo-report-actions"><a class="lo-btn" href="/teacher/homeroom-links.html">班主任报告链接</a><button type="button" class="lo-btn lo-primary" data-full-report>全屏报告</button><button type="button" class="lo-btn" data-action="class-report">班级摘要</button><button type="button" class="lo-btn" data-action="export">导出 CSV</button>${ai ? '<button type="button" class="lo-btn" data-action="report-history">报告历史</button><button type="button" class="lo-btn" data-action="ai-report">分析学情</button>' : ''}</div></header>
       <div class="lo-report-overview" id="lo-report-overview"></div>
     </div>
     <aside class="lo-detail" id="lo-detail" aria-label="题目详情" hidden></aside>
@@ -211,10 +201,9 @@ export function mountLearningOverview(ctx, initialData) {
     </div>
     <div class="lo-sheet-actions"><button type="button" class="lo-btn" data-filter-reset>重置</button><button type="button" class="lo-btn lo-primary" data-filter-apply>应用</button></div>
   </dialog>
-  <dialog class="lo-sheet lo-legend-sheet" id="lo-legend-sheet" aria-label="五色分档说明">
-    <div class="lo-sheet-bar"><strong>五色分档 · 课堂参考</strong><button type="button" class="lo-btn" data-close-legend>关闭</button></div>
-    <div class="lo-legend-body"></div>
-  </dialog>
+  <div id="lo-legend-popover" class="ui-anchored-popover lo-legend-popover" popover aria-label="五色分档说明">
+    <strong>五色分档 · 课堂参考</strong><div class="lo-legend-body"></div>
+  </div>
   <style>${reportStyles}</style>
   <dialog class="lo-full-report" aria-label="班级学习报告"><header><b>班级学习报告</b><button type="button" class="lo-btn" data-end-full>关闭</button></header><div data-report-paper></div></dialog>
   <dialog class="lo-sheet lo-report-sheet" id="lo-report-sheet" aria-label="班级学情摘要">
@@ -248,6 +237,7 @@ export function mountLearningOverview(ctx, initialData) {
     primary:[...(!ctx.placeClassControl?[$('#lo-class-field')]:[]),$('#lo-period').closest('label'),$('#lo-unit-field')],
     search:$('.lo-search'),
     extra:sets.filter(([, , ,advanced])=>advanced).map(([,id])=>source(id).closest('label')),
+    clearAll:clearFilters,
     conditions:()=>[
       ...sets.flatMap(([key,id,defaultValue,extra])=>{
         const control=source(id);
@@ -260,7 +250,7 @@ export function mountLearningOverview(ctx, initialData) {
     ],
   });
   $('#lo-filter').hidden=true;
-  const releaseMenu=bindDisclosureMenus(root,'#lo-more');
+  anchorWorkspacePopover($('.lo-band-help'), $('#lo-legend-popover'));
   const statsHost = $('#lo-stats');
   const statsToggle=$('.lo-stats-toggle');
   statsToggle.onclick=()=>statsToggle.setAttribute('aria-expanded',String(statsToggle.getAttribute('aria-expanded')!=='true'));
@@ -272,7 +262,6 @@ export function mountLearningOverview(ctx, initialData) {
   const sheet = $('#lo-sheet');
   const sheetBody = $('#lo-sheet-body');
   const filterSheet = $('#lo-filter-sheet');
-  const legendSheet = $('#lo-legend-sheet');
   const reportSheet = $('#lo-report-sheet');
   const fullReport=$('.lo-full-report'),reportHub=$('#lo-report-overview'),paper=fullReport.querySelector('[data-report-paper]');
   const unbindHeat=bindTopicMatrix(main);
@@ -570,7 +559,7 @@ export function mountLearningOverview(ctx, initialData) {
     const prior=host.querySelector('[data-profile-evidence]');
     host.innerHTML = `<div class="lo-profile-head">
       <button type="button" class="lo-back lo-mobile-only" data-profile-back>← 返回学生列表</button>
-      <div class="lo-profile-title"><div><h2>${h(row.student.name)}</h2><p>${[row.student.username,row.student.homeroom&&'行政班 '+row.student.homeroom,classLabel()].filter(Boolean).map(h).join(' · ')}</p></div><div class="lo-profile-head-actions"><a class="lo-btn lo-primary" href="${h(studentReportUrl(row.student.id,filter))}" target="_blank" rel="noopener">查看学习报告</a><details class="lo-more"><summary class="lo-btn lo-icon" aria-label="更多学生档案操作">⋯</summary><div class="lo-menu">${ai ? `<button type="button" data-ai-profile="${h(row.student.id)}">整理学习建议</button>` : ''}<a class="lo-btn" href="#work/gradebook/${encodeURIComponent(row.student.id)}">完整成绩轨迹</a></div></details></div></div>
+      <div class="lo-profile-title"><div><h2>${h(row.student.name)}</h2><p>${[row.student.username,row.student.homeroom&&'行政班 '+row.student.homeroom,classLabel()].filter(Boolean).map(h).join(' · ')}</p></div><div class="lo-profile-head-actions"><a class="lo-btn lo-primary" href="${h(studentReportUrl(row.student.id,filter))}" target="_blank" rel="noopener">查看学习报告</a>${ai ? `<button type="button" class="lo-btn" data-ai-profile="${h(row.student.id)}">整理学习建议</button>` : ''}<a class="lo-btn" href="#work/gradebook/${encodeURIComponent(row.student.id)}">完整成绩轨迹</a></div></div>
       <div class="lo-profile-metrics">
         <div><span>平均</span><strong class="lo-band-pill" data-band="${profile.row.band?.level || ''}">${formatPercent(profile.row.average)}</strong></div>
         <div><span>已出分</span><strong>${profile.row.published}<small>/${profile.row.total}</small></strong></div>
@@ -1196,6 +1185,8 @@ function renderDetail() {
   }
 
   function clearFilters() {
+    filter.period = '4w';
+    filter.classId = '';
     filter.homeroom = ''; filter.unit = ''; filter.assignmentId = ''; filter.status = 'all'; filter.query = ''; filter.sort = 'name'; filter.direction = 'asc';
     draw();
   }
@@ -1501,7 +1492,6 @@ function renderDetail() {
     const action = target.closest('[data-action]')?.dataset.action;
     if (action === 'export') { exportCSV(); return; }
     if (action === 'clear') { clearFilters(); return; }
-    if (action === 'legend') { if (!legendSheet.open) legendSheet.showModal(); return; }
     if (action === 'class-report') { openClassReport(); return; }
     if (action === 'ai-report') { void openAiReport(); return; }
     const aiProfile = target.closest('[data-ai-profile]');
@@ -1522,7 +1512,6 @@ function renderDetail() {
     if (target.closest('#lo-filter')) { openFilterSheet(); return; }
     if (target.closest('#lo-refresh')) { void refresh(); return; }
     if (target.closest('[data-close-filter]')) { filterSheet.close(); return; }
-    if (target.closest('[data-close-legend]')) { legendSheet.close(); return; }
     if (target.closest('[data-filter-reset]')) {
       writeFilterDraft({unit:'', assignmentId:'', sort:'name', direction:'asc', status:'all', query:''});
       return;
@@ -1655,13 +1644,12 @@ function renderDetail() {
     destroy() {
       reportTicket++;unbindHeat();if(fullReport.open)fullReport.close();
       if (destroyed) return;
-      destroyed = true;lectureDialog?.close();releaseMenu();sharedFilters.destroy();stopTableScan?.();hideTip();disposeOriginals();
+      destroyed = true;lectureDialog?.close();sharedFilters.destroy();stopTableScan?.();hideTip();disposeOriginals();
       wide.removeEventListener('change', onMedia);
       clearTimeout(filter.timer);
       if (scrollFrame) cancelAnimationFrame(scrollFrame);
       if (sheet.open) sheet.close();
       if (filterSheet.open) filterSheet.close();
-      if (legendSheet.open) legendSheet.close();
       if (reportSheet.open) reportSheet.close();
       root.remove();
     },

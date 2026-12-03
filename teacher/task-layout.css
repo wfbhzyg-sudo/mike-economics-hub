@@ -29,7 +29,7 @@ body[data-mike-news] .teacher-mike img{border-bottom:2px solid #e6a774}
 .mock-range-trigger,.mock-filter-dialog footer button{min-height:44px}
 .mock-filter-dialog [data-apply-range]{background:#15354b;color:white}
 @media(max-width:900px){
- .class-workspace-nav:has(.tw-new-class[data-has-class=true]:not([open])){display:none}
+ .class-workspace-nav:has(.tw-new-class[data-has-class=true]) > :is(.tw-class-list,.tw-section-head){display:none}
  .class-roster-head:has(.class-mobile-switch) #class-roster-title,.class-roster-head:has(.class-mobile-switch) p:has(.tw-class-code){display:none}
  .class-roster-head .class-mobile-switch{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
  .class-roster-head .class-mobile-switch>.tw-note{display:none}
@@ -49,7 +49,7 @@ body[data-mike-news] .teacher-mike img{border-bottom:2px solid #e6a774}
  .lo-stats-toggle[aria-expanded=false]+.lo-stats{display:none}
  .lo-page .lo-tab-note{display:none}
  #lo-panel-matrix>.lo-panel-bar{display:flex;align-items:center;justify-content:space-between;padding:2px 7px}
- #lo-panel-matrix>.lo-panel-bar>button{display:none}
+ #lo-panel-matrix>.lo-panel-bar>button{display:inline-flex;align-items:center}
  .lo-panel-bar>.lo-switch{padding:0;border:0;gap:2px}
  .lo-panel-bar>.lo-switch button{white-space:nowrap;padding:0 8px}
  .lo-menu button.lo-narrow-only{display:block}
@@ -111,7 +111,7 @@ body[data-section=work][data-teacher-list=""] .tw-page:has([data-work-scroll], [
 
 @media(min-width:600px) and (max-height:460px){
   .homework-surface .roster-paper .paper-head,.homework-surface .roster-paper .assignment-detail-tabs {margin-block:0;padding-block:3px}
-  .homework-surface .roster-paper .roster-toolbar {display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:6px;margin-block:4px}
+  .homework-surface .roster-paper .roster-toolbar {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-block:4px}
   .homework-surface .roster-paper .roster-toolbar .roster-search {width:auto;min-width:0}
   .homework-surface .roster-paper .roster-toolbar input {max-width:150px}
   .homework-surface .roster-paper #roster-rows[data-work-scroll] .student-submission-row {
@@ -234,13 +234,15 @@ body[data-section=feedback] .tw-page-heading,body[data-section=books] .tw-page:h
 }
 
 #roster-table tbody tr:has(.class-profile-link){cursor:pointer}
-#roster-table td:has(.student-row-menu){text-align:end;width:1%;white-space:nowrap}
-#roster-table .student-row-menu>summary{min-width:44px;min-height:44px;display:inline-grid;place-items:center}
+#roster-table td:has([data-manage]){text-align:end;width:1%;white-space:nowrap}
 @media(max-width:760px){
  #roster-table .tw-action-table tr{display:flex;flex-flow:row nowrap;align-items:center;justify-content:space-between;gap:8px}
  #roster-table .tw-action-table td:first-child{min-width:0;flex:1}
- #roster-table .tw-action-table td:has(.student-row-menu){flex:none;width:auto;display:block}
- #roster-table .tw-action-table td:has(.student-row-menu)::before{display:none}
+ #roster-table .tw-action-table td:has([data-manage]){flex:none;width:auto;display:block}
+ #roster-table .tw-action-table td:has([data-manage])::before{display:none}
+ #roster-table [data-manage]{min-width:44px;min-height:44px;padding-inline:10px}
+ .homework-surface .roster-paper :is(.roster-toolbar button,.roster-class-label select){min-height:44px}
+ .homework-surface .roster-paper .roster-toolbar .filter-tabs{gap:8px}
 }
 
 @media(min-width:540px) and (max-height:510px) and (orientation:landscape){
@@ -251,7 +253,7 @@ body[data-section=feedback] .tw-page-heading,body[data-section=books] .tw-page:h
  .homework-surface .roster-paper[data-roster-view=entry] .pe-grid thead small{display:inline;margin-left:3px}
 }
 
-.roster-more .entry-totals{display:none}
+.roster-toolbar .entry-totals{display:none}
 @media(max-width:900px){.roster-paper[data-roster-view=entry] .entry-totals{display:flex;align-items:center;gap:6px;min-height:38px}}
 .tw-profile-evidence{margin-block:12px;padding-block:4px;border-block-start:1px solid #d5dfe1}
 .tw-profile-evidence>summary{cursor:pointer;font-weight:650;padding-block:8px}
@@ -328,6 +330,12 @@ body > .tw-brand {
 }
 #teacher-class-slot:not([hidden]) + #publish-shortcut { margin-left: 0; }
 .tw-brand .tw-account { position: relative; inset: auto; flex: 0 0 auto; }
+.tw-brand > #publish-shortcut[hidden] { display:none; }
+.class-roster-title-row { display:flex;align-items:center;flex-wrap:wrap;gap:8px; }
+.class-roster-title-row h2 { overflow-wrap:anywhere; }
+.class-settings .tw-class-menu { min-width:170px; }
+.bank-head-actions { gap:8px; flex-wrap:wrap; }
+#teacher-list-actions:not([hidden]) { display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
 .tw-brand .tw-account :is(button,a) { color: var(--ui-ink); }
 .tw-brand :is(a,select,button,summary):focus-visible { outline: 2px solid #a6d4ff; outline-offset: 2px; }
 .tw-nav-group h2 {
@@ -359,7 +367,11 @@ body > .tw-brand {
 @media(max-width:760px) {
   body > .tw-brand { padding: 5px 10px; gap: 8px; min-height: 55px; }
   .tw-brand #toggle-teacher-sidebar, .tw-header-class > span { display: none; }
-  .tw-brand .tw-header-class select { width: min(40vw, 180px); font-size: 16px; }
+  .tw-brand .tw-header-class select { width: min(30vw, 180px); font-size: 16px; }
+  .tw-brand .tw-account { display:block; }
+  .tw-brand .tw-account summary { min-height:44px; max-width:76px; }
+  .class-settings > summary, .class-roster-head [data-copy], .tw-new-class > summary { min-height:44px; }
+  .class-roster-title-row,.class-roster-head,.roster-toolbar { gap:8px; }
   body > #mobile-navigation.tw-mobile-nav { display: grid; grid-template-columns: repeat(5,minmax(44px,1fr)); gap: 8px; padding-inline: 8px; }
   #mobile-navigation > :is(a,button) { min-height: 44px; }
   body[data-section=guide] .tw-page { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }

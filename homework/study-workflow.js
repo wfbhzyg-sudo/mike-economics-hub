@@ -1,4 +1,4 @@
-import {bindWideTable, undoToast} from './workspace-controls.js';
+import {anchorWorkspacePopover, bindWideTable, openWorkspaceDialog, undoToast} from './workspace-controls.js';
 import {questionIssue} from './student-actions.js';
 import {subjectIds,subjectInfo} from './subject-catalog.js';
 import {coursesFor,selectedCourse,rememberCourse,courseLabel,singleClassCourse} from './course-scope.js';
@@ -116,7 +116,7 @@ export function openDiscussion({api,user,assignmentId,item='',version,classes,tr
   d.className='study-sheet';
   if(!teacher)d.dataset.studentDiscussion='';
   d.setAttribute('aria-label',teacher?'同伴思路记录':'同伴思路');
-  d.innerHTML=`<header><div><strong>${teacher?'同伴思路记录':'同伴思路'}</strong>${item?`<small>第 ${esc(item)} 题</small>`:''}</div><button type="button" class="study-close" data-close aria-label="关闭同伴思路">×</button></header>
+  d.innerHTML=`<header><div><strong>${teacher?'同伴思路记录':'同伴思路'}</strong>${item?`<small>第 ${esc(item)} 题</small>`:''}</div><div class="study-header-actions">${teacher?'':'<button type="button" data-blocked>屏蔽管理</button>'}<button type="button" class="study-close" data-close aria-label="关闭同伴思路">×</button></div></header>
     <div class="study-filters"><label>讨论班级 <select>${classes.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
     ${teacher?`<label>开放方式 <select data-policy><option value="attempt">保存首次作答后</option><option value="open">作业开放后</option><option value="review">成绩公布后复盘</option><option value="closed">关闭</option></select></label>
     <label>记录 <select data-status-filter><option value="all">全部帖子</option><option value="reported">举报待处理</option><option value="handled">已处理</option></select></label>`:''}</div>
@@ -160,12 +160,13 @@ export function openDiscussion({api,user,assignmentId,item='',version,classes,tr
       }
     }catch(e){if(d.open&&rev===epoch){loaded=false;status.textContent=e.message;list.replaceChildren();if(form)form.hidden=true;}}
   }
-  function postMarkup(p){
+  function postMarkup(p,index){
+    const popoverId='thought-actions-'+index+'-'+clientId;
     return `<article data-post="${esc(p.id)}"><div class="study-post-meta"><strong>${esc(p.mine?'我':p.alias)}</strong><small>${teacher?`第 ${esc(p.item)} 题 · 版本 ${esc(p.version)} · `:''}${esc(nl(p.createdAt))}${p.editedAt?' · 已编辑':''}${p.state==='hidden'?' · 已隐藏':''}</small></div><p>${esc(p.body)}</p>
       <div class="study-actions">
         ${p.mine||teacher?`<small>有用 ${p.up}　没用 ${p.down}</small>`:`<button type="button" data-vote="1" aria-pressed="${p.myVote===1}">有用 ${p.up}</button><button type="button" data-vote="-1" aria-pressed="${p.myVote===-1}">没用 ${p.down}</button>`}
         ${teacher?`<button type="button" data-moderate>${p.state==='hidden'?'恢复':'隐藏'}</button>${p.reports?.length?`<button type="button" data-keep>保留帖子</button>`:''}`:
-        `<details><summary>更多</summary><div>${p.mine?'<button type="button" data-edit>编辑</button><button type="button" data-withdraw>撤回</button>':'<button type="button" data-report>举报</button><button type="button" data-block>屏蔽此人</button>'}</div></details>`}
+        `<button type="button" popovertarget="${popoverId}">帖子操作</button><div id="${popoverId}" class="ui-anchored-popover study-post-actions" popover>${p.mine?'<button type="button" data-edit>编辑</button><button type="button" data-withdraw>撤回</button>':'<button type="button" data-report>举报</button><button type="button" data-block>屏蔽此人</button>'}</div>`}
       </div>${p.reports?.length?`<small>举报理由：${esc(p.reports.join('、'))}</small>`:''}${p.moderation?`<small>处理于 ${esc(nl(p.moderation.at))} · ${esc(p.moderation.reason)}</small>`:''}</article>`;
   }
   const actionRequest=payload=>action(api,base+'?'+query(),payload);
@@ -177,24 +178,33 @@ export function openDiscussion({api,user,assignmentId,item='',version,classes,tr
   }
   function bindRow(p){
     const row=list.querySelector('[data-post="'+CSS.escape(p.id)+'"]');
+    const actions=row.querySelector('[popover]'), opener=row.querySelector('[popovertarget]');
+    if(actions)anchorWorkspacePopover(opener,actions);
     function rowAction(selector,action,title,field,value='',extra={}){
       const trigger=row.querySelector(selector);
       if(!trigger)return;
       trigger.onclick=()=>{
-        const prior=row.querySelector('.study-inline');prior?.remove();
-        const editor=document.createElement('form');editor.className='study-inline';
-        editor.innerHTML=`<strong>${esc(title)}</strong>${field?`<textarea required maxlength="${action==='edit'?400:160}" aria-label="${esc(title)}"></textarea>`:''}<p role="status"></p><footer><button type="button" data-cancel>取消</button><button type="submit" class="primary">${action==='edit'?'提交审核':'确认'}</button></footer>`;
-        row.append(editor);
+        if(actions?.matches(':popover-open'))actions.hidePopover();
+        const decision=document.createElement('dialog');
+        decision.className='ui-decision study-edit-dialog';decision.setAttribute('aria-label',title);
+        const editor=document.createElement('form');
+        editor.innerHTML=`<h2>${esc(title)}</h2>${field?`<textarea required maxlength="${action==='edit'?400:160}" aria-label="${esc(title)}"></textarea>`:''}<p role="status"></p><footer><button type="button" data-cancel>取消</button><button type="submit" class="primary">${action==='edit'?'提交审核':'确认'}</button></footer>`;
+        decision.append(editor);d.append(decision);
         const text=editor.querySelector('textarea'),msg=editor.querySelector('p'),send=editor.querySelector('[type=submit]');
-        if(text){text.value=value;text.focus();}else editor.querySelector('[data-cancel]').focus();
-        editor.querySelector('[data-cancel]').onclick=()=>{editor.remove();trigger.focus();};
+        const cancel=editor.querySelector('[data-cancel]');
+        if(text)text.value=value;
+        (text||cancel).autofocus=true;
+        openWorkspaceDialog(decision,opener||trigger);
+        decision.addEventListener('close',()=>decision.remove(),{once:true});
+        cancel.onclick=()=>decision.close();
+        decision.addEventListener('cancel',e=>{if(send.disabled)e.preventDefault();});
         editor.onsubmit=async e=>{
           e.preventDefault();if(send.disabled)return;
-          send.disabled=true;if(text)text.readOnly=true;
+          send.disabled=true;cancel.disabled=true;if(text)text.readOnly=true;
           msg.textContent=action==='edit'?'正在审核，原帖仍按原样显示…':'正在保存…';
-          try{await actionRequest({action,postId:p.id,revision:p.revision,...extra,...(field?{[field]:text.value}:{})});await refresh();}
+          try{await actionRequest({action,postId:p.id,revision:p.revision,...extra,...(field?{[field]:text.value}:{})});decision.close();await refresh();}
           catch(err){msg.textContent=err.message;}
-          finally{send.disabled=false;if(text)text.readOnly=false;}
+          finally{send.disabled=false;cancel.disabled=false;if(text)text.readOnly=false;}
         };
       };
     }
@@ -215,6 +225,9 @@ export function openDiscussion({api,user,assignmentId,item='',version,classes,tr
     d.querySelector('[data-status-filter]').onchange=()=>{offset=0;void refresh();};
   }
   if(form){
+    const blocked=d.querySelector('[data-blocked]');
+    blocked.onclick=()=>openBlockedStudents({api,parent:d,trigger:blocked,onChange:()=>void refresh()});
+    list.addEventListener('scroll',()=>list.querySelector(':popover-open')?.hidePopover(),{passive:true});
     restore(classId);form.hidden=true;
     form.elements[0].addEventListener('input',()=>{
       remember(classId);form.querySelector('[data-review-note]').textContent='正文经 DeepSeek 审核后对本班可见';
@@ -249,6 +262,36 @@ export function openDiscussion({api,user,assignmentId,item='',version,classes,tr
   return d;
 }
 
+async function openBlockedStudents({api,parent,trigger,onChange}) {
+  const dialog=document.createElement('dialog');
+  dialog.className='study-sheet';dialog.setAttribute('aria-label','屏蔽管理');
+  dialog.innerHTML='<header><strong>屏蔽管理</strong><button type="button" data-close>关闭</button></header><p class="study-action-status" role="status"></p><div class="study-feed">正在读取…</div>';
+  parent.append(dialog);openWorkspaceDialog(dialog,trigger);
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  const feed=dialog.querySelector('.study-feed'), status=dialog.querySelector('[role=status]');
+  let changed=false;
+  dialog.addEventListener('close',()=>{dialog.remove();if(changed&&parent.open)onChange();},{once:true});
+  const empty=()=>{if(!feed.childElementCount)feed.textContent='当前没有屏蔽的同学。';};
+  try{
+    const {items}=await api('question-blocks');
+    feed.replaceChildren();
+    for(const row of items){
+      const div=document.createElement('p');
+      div.innerHTML=esc(row.alias)+' <button type="button">解除屏蔽</button>';
+      feed.append(div);
+      const button=div.querySelector('button');
+      button.onclick=async()=>{
+        button.disabled=true;status.textContent='';
+        try{
+          await action(api,'question-blocks/'+part(row.id),{},'DELETE');changed=true;
+          if(!dialog.open){if(parent.open)onChange();return;}
+          div.remove();empty();dialog.querySelector('[data-close]').focus();
+        }catch(e){status.textContent=e.message;button.disabled=false;}
+      };
+    }
+    empty();
+  }catch(e){feed.textContent=e.message;}
+}
 export async function renderBookmarks({main,api,state,link,head,toast}) {
   const version=state.routeVersion;
   const [{items},{classes}]=await Promise.all([api('question-bookmarks'),
@@ -260,7 +303,7 @@ export async function renderBookmarks({main,api,state,link,head,toast}) {
   main.innerHTML=`<section class="paper study-bookmarks">${head('','我的错题集','',link('grades','成绩档案','text-button'))}
     ${mistakeNavigation(link,esc,{current:'bookmarks',subjects,subject:active})}
     <div class="study-filters"><label class="field"><span>查找书签</span><input type="search" placeholder="作业或知识点"></label>
-    <button type="button" class="text-button" data-blocked>屏蔽管理</button></div><div data-book-list></div></section>`;
+    </div><div data-book-list></div></section>`;
   bindMistakeNavigation(main);
   const filter=main.querySelector('input'), list=main.querySelector('[data-book-list]');
   let selected=active,mistakes;
@@ -307,21 +350,6 @@ export async function renderBookmarks({main,api,state,link,head,toast}) {
       };
     });
   }
-  main.querySelector('[data-blocked]').onclick=async e=>{
-    const trigger=e.currentTarget;
-    const d=document.createElement('dialog');d.className='study-sheet';
-    d.innerHTML='<header><strong>屏蔽管理</strong><button type="button" data-close>关闭</button></header><div class="study-feed"></div>';
-    document.body.append(d);d.showModal();d.querySelector('[data-close]').onclick=()=>d.close();d.onclose=()=>{d.remove();trigger.focus();};
-    const feed=d.querySelector('.study-feed');
-    try{
-      const {items}=await api('question-blocks');
-      if(!items.length)feed.textContent='当前没有屏蔽的同学。';
-      for(const row of items){
-        const div=document.createElement('p');div.innerHTML=esc(row.alias)+'　<button type="button">解除屏蔽</button>';feed.append(div);
-        div.querySelector('button').onclick=async()=>{try{await action(api,'question-blocks/'+part(row.id),{},'DELETE');div.remove();if(!feed.childElementCount)feed.textContent='当前没有屏蔽的同学。';}catch(e){toast(e.message);}};
-      }
-    }catch(e){feed.textContent=e.message;}
-  };
   filter.oninput=draw;for(const button of main.querySelectorAll('[data-mistake-course]'))button.onclick=()=>{
     selected=button.dataset.mistakeCourse;if(selected!=='all')rememberCourse(state.user.id,selected);
     main.querySelectorAll('[data-mistake-course]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));draw();

@@ -42,7 +42,7 @@ function renderQuestion(q, original, attempt, open) {
       ${q.prompt||original?.prompt?`<p>${html(q.prompt||original.prompt)}</p>`:''}
       ${files.length?`<div class="mock-question-tools"><button type="button" data-mock-zoom aria-pressed="false">放大原题</button></div><div class="mock-question-images">${files.map((file,i)=>`<figure><img loading="lazy" decoding="async" src="/api/homework/files/${part(file)}?mock=${part(attempt.id)}" alt="第 ${q.index} 题原题片段 ${i+1} / ${files.length}"><button type="button" data-mock-img-retry hidden>图片加载失败 · 重试</button></figure>`).join('')}</div>`:!q.prompt&&!original?.prompt?'<p class="hint">原题资料暂不可查看</p>':''}
       ${labels.some(label=>optionText[label])?`<ul class="mock-option-text">${labels.map(label=>`<li><b>${html(label)}.</b> ${html(optionText[label]||'')}</li>`).join('')}</ul>`:''}
-      ${saved.length?`<details class="mock-saved-corrections"><summary>有订正 · ${saved.length} 条</summary>${saved.map(item=>`<p><small>${html(time(item.createdAt))}</small> ${html(item.text||'已提交订正')}</p>`).join('')}</details>`:q.loss?'<p class="hint">待订正</p>':''}
+      ${saved.length?`<section class="mock-saved-corrections" aria-label="订正记录"><strong>订正 · ${saved.length} 条</strong>${saved.map(item=>`<p><small>${html(time(item.createdAt))}</small> ${html(item.text||'已提交订正')}</p>`).join('')}</section>`:q.loss?'<p class="hint">待订正</p>':''}
     </div></details>`;
 }
 

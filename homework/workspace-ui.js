@@ -7,7 +7,6 @@ import {isLibraryDraft} from './library-draft.js';
 import {paperCheckButton} from './paper-check.js';
 import {isSubject,subjectInfo} from './subject-catalog.js';
 import {audiencePicker,bindAudiencePicker,audienceLabel} from './audience-picker.js';
-import {bindDisclosureMenus} from './disclosure-menu.js';
 import {assignmentCourse,courseLabel,coursesFor,courseTabs,selectedCourse,rememberCourse,classKey,namedCourse,singleClassCourse} from './course-scope.js';
 import {studentAssignmentAction,assignmentOpensLater,publicationTime,byPublication,byLearningPriority} from './assignment-navigation.js';
 import {studentFocusMarkup} from './student-home.js';
@@ -248,7 +247,7 @@ export function createWorkspaceUI(ctx) {
     if (!a) return;
     dialog(
       a.title,
-      `<div class="dialog-options ui-action-groups"><section aria-label="编辑与设置">${link("edit/" + a.id, "编辑作业")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}${(hasExamLink(a)||categoryOf(a).id!=='homework')?'<button type="button" class="secondary" data-exam-group>补考成绩归并</button>':''}${link("answer/" + a.id, "参考答案与评分标准")}</section><section aria-label="导出与复用">${(a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length)?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button></section><section aria-label="危险操作"><button class="danger" data-delete>移入回收站</button></section></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
+      `<div class="dialog-options ui-action-groups"><section aria-label="内容编辑">${link("edit/" + a.id, "编辑作业")}${link("answer/" + a.id, "参考答案与评分标准")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}</section><section aria-label="分发与归并">${(hasExamLink(a)||categoryOf(a).id!=='homework')?'<button type="button" class="secondary" data-exam-group>补考成绩归并</button>':''}${(a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length)?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button></section><section aria-label="危险操作"><button class="danger" data-delete>移入回收站</button></section></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
       (d) => {
         d.querySelectorAll("a").forEach((a) => (a.onclick = () => d.close()));
         const group=$('[data-exam-group]',d);
@@ -426,27 +425,20 @@ export function createWorkspaceUI(ctx) {
     const toolbar=t?`<div class="assignment-toolbar teacher-filters">${filterTabs}
       <div class="assignment-search-controls">${classField}${categoryFilter}${searchField}
         <details class="teacher-filter-menu"><summary>筛选与排序</summary><div class="filter-panel">${courseField}<label><span>${sortLabel}</span>${sortControl}</label></div></details>
-      </div></div>`:`<div class="assignment-toolbar">${filterTabs}${categoryFilter}
-      <details class="student-find"><summary>查找与排序</summary>
-      <div class="student-sort-panel"><div class="student-search-row">${searchField}<button type="button" data-clear-search hidden>清除</button></div>
-      <div class="student-sort-choices" role="group" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<button type="button" data-student-order="${value}">${label}</button>`).join('')}</div></div></details></div>`;
-    main.innerHTML = `<section class="paper workspace-home"${t?"":' data-student-assignments'}>${head("", t ? "作业管理" : "我的学习", t ? "" : state.classes.map((c) => c.name).join(" · "), t && !ctx.placeClassControl ? link("new", "新建作业", "primary") + `<details class="work-tools"><summary aria-label="更多作业操作" title="更多作业操作">⋯</summary><div class="work-tools-menu"><a href="/teacher/#bank" data-bank-start>从题库出题</a>${link("trash","回收站")}</div></details>` : "")}${t ? "" : `<div data-student-focus></div>`+courseTabs(subjects,subject,{all:true})+`<div data-course-summary></div>`}${toolbar}<p class="sr-only" id="assignment-count" role="status"></p><div id="task-workspace" ${t?"data-work-scroll":""}></div></section>`;
+      </div></div>`:`<div class="assignment-toolbar student-assignment-toolbar">${filterTabs}
+      <div class="student-assignment-search">${searchField}<button type="button" data-clear-search hidden>清除</button></div>${categoryFilter}
+      <select id="student-assignment-order" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select></div>`;
+    main.innerHTML = `<section class="paper workspace-home"${t?"":' data-student-assignments'}>${head("", t ? "作业管理" : "我的学习", t ? "" : state.classes.map((c) => c.name).join(" · "), t && !ctx.placeClassControl ? link("new", "新建作业", "primary") + link("trash","回收站","text-button") : "")}${t ? "" : `<div data-student-focus></div>`+courseTabs(subjects,subject,{all:true})+`<div data-course-summary></div>`}${toolbar}<p class="sr-only" id="assignment-count" role="status"></p><div id="task-workspace" ${t?"data-work-scroll":""}></div></section>`;
     const agenda=t?null:mountRecallAgenda(main.querySelector('#task-workspace'),api);
     const sortPicker = $('#assignment-publish-order');
     if (sortPicker) {
       sortPicker.value = publishOrder;
       sortPicker.onchange = () => { publishOrder = sortPicker.value; draw(); };
     }
-    const releaseTools=bindDisclosureMenus(main,t?'.work-tools':'.task-more-filters,.student-find');
-    const findMenu=$('.student-find');
-    if(findMenu)main.querySelector('.paper-head').append(findMenu);
-    for(const button of main.querySelectorAll('[data-student-order]')){
-      button.onclick=()=>{
-        publishOrder=button.dataset.studentOrder;
-        findMenu.open=false;
-        draw();
-        findMenu.querySelector('summary').focus({preventScroll:true});
-      };
+    const studentOrder=$('#student-assignment-order');
+    if(studentOrder){
+      studentOrder.value=publishOrder;
+      studentOrder.onchange=()=>{publishOrder=studentOrder.value;draw();};
     }
     const classControl=$('#assignment-class');
     ctx.placeClassControl?.(classControl);
@@ -482,7 +474,6 @@ export function createWorkspaceUI(ctx) {
       });
       toolbar.querySelector('.assignment-search-controls').remove();
     }
-    const more=$('.task-more-filters');
     const clearSearch=$('[data-clear-search]');
     if(clearSearch)clearSearch.onclick=()=>{$('#assignment-search').value='';draw();$('#assignment-search').focus();};
     function draw() {
@@ -506,16 +497,7 @@ export function createWorkspaceUI(ctx) {
 
       state.assignmentSearch = search.value;
       sharedFilters?.update();
-      if(more){
-        const extra=filters.find(([key])=>key===state.assignmentFilter && ['processing','closed'].includes(key));
-        more.querySelector('summary').textContent=extra?extra[1]:'更多状态';
-        more.toggleAttribute('data-selected',Boolean(extra));
-        const trigger=findMenu.querySelector('summary');
-        trigger.textContent='排序 · '+studentOrders[publishOrder]+(state.assignmentSearch?' · 已筛选':'');
-        trigger.title=state.assignmentSearch?'查找：'+state.assignmentSearch:'查找与排序';
-        for(const button of findMenu.querySelectorAll('[data-student-order]'))button.setAttribute('aria-pressed',String(button.dataset.studentOrder===publishOrder));
-        clearSearch.hidden=!state.assignmentSearch;
-      }
+      if(clearSearch)clearSearch.hidden=!state.assignmentSearch;
       const term = state.assignmentSearch.trim().toLocaleLowerCase(),
         base = state.assignments.filter(
           (a) =>
@@ -571,7 +553,7 @@ export function createWorkspaceUI(ctx) {
           if(t)for(const control of [classControl,$("#assignment-course")]){if(control)control.value="";}
           for(const button of $$("[data-filter]"))button.setAttribute("aria-pressed",String(button.dataset.filter==="all"));
           draw();
-          (findMenu?.querySelector('summary')||$("#assignment-search")).focus({preventScroll:true});
+          $("#assignment-search").focus({preventScroll:true});
         });
         return;
       }
@@ -665,7 +647,7 @@ export function createWorkspaceUI(ctx) {
     $$("[data-filter]").forEach(
       (b) =>
         (b.onclick = () => {
-          if(more?.open){more.open=false;if(more.contains(b))more.querySelector('summary').focus({preventScroll:true});}
+
           state.assignmentFilter = b.dataset.filter;
           $$("[data-filter]").forEach((x) =>
             x.setAttribute("aria-pressed", x === b),
@@ -727,7 +709,7 @@ export function createWorkspaceUI(ctx) {
     const listScroll=t && main.id==='homework-main' ? $('#task-workspace') : main.id==='homework-main' ? document.scrollingElement : main;
     const saved=state.assignmentListPosition;
     if(saved){requestAnimationFrame(()=>{listScroll.scrollTop=saved.top;const target=main.querySelector('[href="'+CSS.escape(saved.href||'')+'"]');target?.focus({preventScroll:true});});}
-    state.viewCleanup=()=>{clearTimeout(watchTimer);releaseTools?.();sharedFilters?.destroy();state.assignmentListPosition={top:listScroll.scrollTop,href:document.activeElement?.getAttribute('href')};};
+    state.viewCleanup=()=>{clearTimeout(watchTimer);sharedFilters?.destroy();state.assignmentListPosition={top:listScroll.scrollTop,href:document.activeElement?.getAttribute('href')};};
   }
   async function trash() {
     const { assignments } = await api("assignments?trash=1");

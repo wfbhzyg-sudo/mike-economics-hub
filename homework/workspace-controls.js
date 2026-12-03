@@ -61,8 +61,23 @@ export function requestText(title, value, options) {
   return ask(title, {value, confirmLabel: '保存', ...options});
 }
 
+// Native popovers handle outside clicks and Escape. Anchor the panel after the trigger,
+// or above it when there is more room there.
+export function anchorWorkspacePopover(trigger, panel) {
+  panel.addEventListener('beforetoggle', event => {
+    if (event.newState !== 'open') return;
+    const rect = trigger.getBoundingClientRect();
+    const gap = 8, below = innerHeight - rect.bottom - gap, above = rect.top - gap;
+    panel.style.setProperty('--popover-x', rect.left + 'px');
+    const flip = below < 162 && above > below;
+    panel.style.setProperty('--popover-edge', (flip ? innerHeight - rect.top + gap : rect.bottom + gap) + 'px');
+    panel.style.setProperty('--popover-space', (flip ? above : below) - gap + 'px');
+    panel.toggleAttribute('data-popover-above', flip);
+  });
+}
+
 // Pass existing controls to preserve their IDs, labels, and event handlers.
-export function mountWorkspaceFilters(host, {primary = [], search, extra = [], conditions}) {
+export function mountWorkspaceFilters(host, {primary = [], search, extra = [], conditions, clearAll}) {
   if (primary.length > 3) throw new RangeError('最多三个常驻筛选');
   host.classList.add('ui-filters');
   const toolbar = document.createElement('div');
@@ -112,6 +127,14 @@ export function mountWorkspaceFilters(host, {primary = [], search, extra = [], c
         };
         return chip;
       }));
+      if (clearAll && selected.length) {
+        const clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'ui-filter-clear';
+        clear.textContent = '清除筛选';
+        clear.onclick = () => { clearAll(); update(0); };
+        chips.append(clear);
+      }
     }
     if (focusAfter !== undefined) {
       const next = chips.children[Math.min(focusAfter, chips.children.length - 1)];
