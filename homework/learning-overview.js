@@ -1,8 +1,9 @@
+import {confirmAction, bindWideTable, mountWorkspaceFilters} from './workspace-controls.js';
 import {classLearningReport,renderClassReport,reportStyles,topicMatrix,bindTopicMatrix} from './class-learning-report.js';
 import {originalQuestion as renderOriginalPaper,mountOriginalReaders} from './lecture-paper.js';
 import {openCorrectionEvidence} from './correction-evidence.js';
 import {correctionsBySubmission,questionCorrection,correctionProgress,correctionLog} from './correction-progress.js';
-import {bindDisclosureMenus} from './disclosure-menu.js';
+import {anchorWorkspacePopover} from './workspace-controls.js';
 import {unitIdentity,subjectInfo} from './subject-catalog.js';
 import {studentReportUrl} from './student-report-link.js';
 import {scoreSources,showTeacherEvidence} from './learning-evidence.js';
@@ -113,7 +114,7 @@ export function mountLearningOverview(ctx, initialData) {
   let diagOpen = memory.get('diagOpen', false) === true;
   let mobileView = memory.get('mobileView', 'list') === 'grid' ? 'grid' : 'list';
   let selected = storedSelection && typeof storedSelection === 'object' ? storedSelection : null;
-  let profileId = memory.get('profileId', '');
+  let profileId = ctx.initialStudent || memory.get('profileId', '');
   let questionCache = new Map();
   let context = {assignments: [], rows: [], visible: [], stats: null};
   // Reports are deterministic rule summaries, kept so the copy button can hand
@@ -140,31 +141,21 @@ export function mountLearningOverview(ctx, initialData) {
     <label class="lo-search"><span class="lo-sr">查找学生</span><input id="lo-query" type="search" placeholder="查找学生姓名或账号" autocomplete="off" spellcheck="false"></label>
     <button type="button" class="lo-btn lo-filter" id="lo-filter" aria-haspopup="dialog" aria-expanded="false"><span data-filter-label>筛选</span><i class="lo-filter-count" hidden></i></button>
 
-    <details class="lo-more" id="lo-more">
-      <summary class="lo-btn lo-icon" title="更多操作" aria-label="更多操作"><span aria-hidden="true">⋯</span></summary>
-      <div class="lo-menu" role="menu">
-        <button type="button" role="menuitem" class="lo-narrow-only" data-class-entry>按班录入线下成绩</button><button type="button" role="menuitem" id="lo-refresh">刷新数据</button>
-        <a role="menuitem" href="/teacher/homeroom-links.html">班主任报告链接</a>
-        <button type="button" role="menuitem" data-action="export">导出当前范围 CSV</button>
-        <button type="button" role="menuitem" data-action="class-report">班级学情摘要</button>
-        <button type="button" role="menuitem" data-action="legend">五色分档说明</button>
-        <button type="button" role="menuitem" data-action="clear">清除筛选与排序</button>
-      </div>
-    </details>
+
 
   </div>
   <button type="button" class="lo-stats-toggle" aria-controls="lo-stats" aria-expanded="false"><span id="lo-scope-label"></span><strong>班级概况</strong></button>
   <div class="lo-stats" id="lo-stats" aria-live="polite"></div>
   <div class="lo-tabs" role="tablist" aria-label="学情视图">
-    <button type="button" role="tab" id="lo-tab-matrix" aria-controls="lo-panel-matrix" aria-selected="${tab === 'matrix'}" tabindex="${tab === 'matrix' ? 0 : -1}" data-tab="matrix">成绩总览</button>
-    <button type="button" role="tab" id="lo-tab-diagnosis" aria-controls="lo-panel-diagnosis" aria-selected="${tab === 'diagnosis'}" tabindex="${tab === 'diagnosis' ? 0 : -1}" data-tab="diagnosis">题目诊断</button>
-    <button type="button" role="tab" id="lo-tab-students" aria-controls="lo-panel-students" aria-selected="${tab === 'students'}" tabindex="${tab === 'students' ? 0 : -1}" data-tab="students">学生档案</button>
-    <button type="button" role="tab" id="lo-tab-reports" aria-controls="lo-panel-reports" aria-selected="${tab === 'reports'}" tabindex="${tab === 'reports' ? 0 : -1}" data-tab="reports">学情诊断</button>
+    <button type="button" role="tab" id="lo-tab-matrix" aria-controls="lo-panel-matrix" aria-selected="${tab === 'matrix'}" tabindex="${tab === 'matrix' ? 0 : -1}" data-tab="matrix">成绩矩阵</button>
+    <button type="button" role="tab" id="lo-tab-diagnosis" aria-controls="lo-panel-diagnosis" aria-selected="${tab === 'diagnosis'}" tabindex="${tab === 'diagnosis' ? 0 : -1}" data-tab="diagnosis">逐题诊断</button>
+    <button type="button" role="tab" id="lo-tab-students" aria-controls="lo-panel-students" aria-selected="${tab === 'students'}" tabindex="${tab === 'students' ? 0 : -1}" data-tab="students">学生个体</button>
+    <button type="button" role="tab" id="lo-tab-reports" aria-controls="lo-panel-reports" aria-selected="${tab === 'reports'}" tabindex="${tab === 'reports' ? 0 : -1}" data-tab="reports">班级报告</button>
     <span class="lo-tab-note" id="lo-count"></span>
   </div>
   <div class="lo-body" id="lo-body">
     <div class="lo-panel" id="lo-panel-matrix" role="tabpanel" aria-labelledby="lo-tab-matrix" ${tab === 'matrix' ? '' : 'hidden'}>
-      <header class="lo-panel-bar"><strong>班级成绩</strong><button type="button" class="lo-btn" data-class-entry>按班录入线下成绩</button>
+      <header class="lo-panel-bar"><strong>班级成绩</strong><button class="lo-btn lo-band-help" type="button" popovertarget="lo-legend-popover" aria-label="五色分档说明">?</button><button type="button" class="lo-btn" data-class-entry>按班录入线下成绩</button><button type="button" class="lo-btn" id="lo-refresh">刷新数据</button>
       <div class="lo-switch" role="group" aria-label="手机查看方式">
         <button type="button" data-mview="list" aria-pressed="${mobileView === 'list'}" aria-label="学生列表">名单</button>
         <button type="button" data-mview="grid" aria-pressed="${mobileView === 'grid'}" aria-label="成绩矩阵">矩阵</button>
@@ -189,12 +180,12 @@ export function mountLearningOverview(ctx, initialData) {
       </div>
     </div>
     <div class="lo-panel" id="lo-panel-reports" role="tabpanel" aria-labelledby="lo-tab-reports" ${tab === 'reports' ? '' : 'hidden'}>
-      <header class="lo-panel-bar"><div><button type="button" class="lo-btn lo-primary" data-full-report>全屏查看报告</button><button type="button" class="lo-btn" data-action="class-report">班级摘要</button>${ai ? '<button type="button" class="lo-btn" data-action="report-history">报告历史</button><button type="button" class="lo-btn" data-action="ai-report">分析学情</button>' : ''}</div></header>
+      <header class="lo-panel-bar"><div class="lo-report-actions"><a class="lo-btn" href="/teacher/homeroom-links.html">班主任报告链接</a><button type="button" class="lo-btn lo-primary" data-full-report>全屏报告</button><button type="button" class="lo-btn" data-action="class-report">班级摘要</button><button type="button" class="lo-btn" data-action="export">导出 CSV</button>${ai ? '<button type="button" class="lo-btn" data-action="report-history">报告历史</button><button type="button" class="lo-btn" data-action="ai-report">分析学情</button>' : ''}</div></header>
       <div class="lo-report-overview" id="lo-report-overview"></div>
     </div>
-    <aside class="lo-detail" id="lo-detail" aria-label="成绩详情"></aside>
+    <aside class="lo-detail" id="lo-detail" aria-label="题目详情" hidden></aside>
   </div>
-  <dialog class="lo-sheet" id="lo-sheet" aria-label="成绩详情">
+  <dialog class="lo-sheet ui-drawer" id="lo-sheet" aria-label="成绩详情">
     <div class="lo-sheet-bar"><strong id="lo-sheet-title">成绩详情</strong><button type="button" class="lo-btn" data-close-detail>关闭</button></div>
     <div class="lo-sheet-body" id="lo-sheet-body"></div>
   </dialog>
@@ -210,10 +201,9 @@ export function mountLearningOverview(ctx, initialData) {
     </div>
     <div class="lo-sheet-actions"><button type="button" class="lo-btn" data-filter-reset>重置</button><button type="button" class="lo-btn lo-primary" data-filter-apply>应用</button></div>
   </dialog>
-  <dialog class="lo-sheet lo-legend-sheet" id="lo-legend-sheet" aria-label="五色分档说明">
-    <div class="lo-sheet-bar"><strong>五色分档 · 课堂参考</strong><button type="button" class="lo-btn" data-close-legend>关闭</button></div>
-    <div class="lo-legend-body"></div>
-  </dialog>
+  <div id="lo-legend-popover" class="ui-anchored-popover lo-legend-popover" popover aria-label="五色分档说明">
+    <strong>五色分档 · 课堂参考</strong><div class="lo-legend-body"></div>
+  </div>
   <style>${reportStyles}</style>
   <dialog class="lo-full-report" aria-label="班级学习报告"><header><b>班级学习报告</b><button type="button" class="lo-btn" data-end-full>关闭</button></header><div data-report-paper></div></dialog>
   <dialog class="lo-sheet lo-report-sheet" id="lo-report-sheet" aria-label="班级学情摘要">
@@ -231,9 +221,36 @@ export function mountLearningOverview(ctx, initialData) {
 </section>`;
 
   const root = document.getElementById('lo-page');
+  const classControl = root.querySelector('#lo-class');
+  ctx.placeClassControl?.(classControl);
   const $ = selector => root.querySelector(selector);
   const $$ = selector => [...root.querySelectorAll(selector)];
-  const releaseMenu=bindDisclosureMenus(root,'#lo-more');
+  const toolbar=$('.lo-toolbar'), filterHost=document.createElement('div');
+  filterHost.className='lo-shared-filters';toolbar.querySelector('.lo-title').after(filterHost);
+  const sets=[
+    ['classId','lo-class',''],['period','lo-period','4w'],['unit','lo-unit',''],
+    ['assignmentId','lo-assignment','',true],['homeroom','lo-homeroom','',true],
+    ['status','lo-status','all',true],['sort','lo-sort','name/asc',true],
+  ];
+  const source=id=>id==='lo-class'?classControl:$('#'+id);
+  const sharedFilters=mountWorkspaceFilters(filterHost,{
+    primary:[...(!ctx.placeClassControl?[$('#lo-class-field')]:[]),$('#lo-period').closest('label'),$('#lo-unit-field')],
+    search:$('.lo-search'),
+    extra:sets.filter(([, , ,advanced])=>advanced).map(([,id])=>source(id).closest('label')),
+    clearAll:clearFilters,
+    conditions:()=>[
+      ...sets.flatMap(([key,id,defaultValue,extra])=>{
+        const control=source(id);
+        const value=key==='sort'?filter.sort+'/'+filter.direction:filter[key];
+        return value!==defaultValue&&control.selectedOptions.length?[{label:control.selectedOptions[0].textContent,extra,clear:()=>{
+          control.value=defaultValue;control.dispatchEvent(new Event('change',{bubbles:true}));
+        }}]:[];
+      }),
+      ...(filter.query.trim()?[{label:'搜索 '+filter.query.trim(),clear:()=>{filter.query='';$('#lo-query').value='';draw();}}]:[]),
+    ],
+  });
+  $('#lo-filter').hidden=true;
+  anchorWorkspacePopover($('.lo-band-help'), $('#lo-legend-popover'));
   const statsHost = $('#lo-stats');
   const statsToggle=$('.lo-stats-toggle');
   statsToggle.onclick=()=>statsToggle.setAttribute('aria-expanded',String(statsToggle.getAttribute('aria-expanded')!=='true'));
@@ -245,7 +262,6 @@ export function mountLearningOverview(ctx, initialData) {
   const sheet = $('#lo-sheet');
   const sheetBody = $('#lo-sheet-body');
   const filterSheet = $('#lo-filter-sheet');
-  const legendSheet = $('#lo-legend-sheet');
   const reportSheet = $('#lo-report-sheet');
   const fullReport=$('.lo-full-report'),reportHub=$('#lo-report-overview'),paper=fullReport.querySelector('[data-report-paper]');
   const unbindHeat=bindTopicMatrix(main);
@@ -279,7 +295,7 @@ export function mountLearningOverview(ctx, initialData) {
     if (filter.assignmentId && !classScope.some(item => item.id === filter.assignmentId)) filter.assignmentId = '';
     const unitScope = filter.unit ? classScope.filter(item => item.libraryUnit === filter.unit) : classScope;
 
-    fill($('#lo-class'), [['', '全部班级'], ...classes.map(item => [item.id, `${item.name}${item.archived ? ' · 已归档' : ''}`])], filter.classId);
+    fill(classControl, [['', '全部班级'], ...classes.map(item => [item.id, `${item.name}${item.archived ? ' · 已归档' : ''}`])], filter.classId);
     const classCourse=singleClassCourse(classes.find(item=>item.id===filter.classId));
     const courseTag=$('#lo-class-course');courseTag.hidden=!classCourse;courseTag.dataset.course=classCourse;
     courseTag.textContent=classCourse?courseLabel(classCourse):'';
@@ -318,6 +334,8 @@ export function mountLearningOverview(ctx, initialData) {
     if(tab==='reports'||fullReport.open)void showLearningReport();
     renderCount(visible.length, rows.length);
     renderMatrix(assignments, visible);
+    const table=matrixHost.matches('table')?matrixHost:matrixHost.querySelector('table');
+    if(table)stopTableScan=bindWideTable(table,scrollHost);
     renderList(visible);
     renderStudents(visible);
     renderDiagnosis(diagnoses);
@@ -390,11 +408,14 @@ export function mountLearningOverview(ctx, initialData) {
     $('#lo-period').value = filter.period;
     $('#lo-unit').value = filter.unit;
     $('#lo-assignment').value = filter.assignmentId;
-    $('#lo-class').value = filter.classId;
+    classControl.value = filter.classId;
+    sharedFilters.update();
   }
 
   // ---------- matrix ----------
+  let stopTableScan;
   function renderMatrix(assignments, rows) {
+    stopTableScan?.();
     const columns = assignments.slice(-24).reverse();
     const truncated = assignments.length - columns.length;
     const sortState = key => filter.sort === key ? (filter.direction === 'asc' ? 'ascending' : 'descending') : 'none';
@@ -538,7 +559,7 @@ export function mountLearningOverview(ctx, initialData) {
     const prior=host.querySelector('[data-profile-evidence]');
     host.innerHTML = `<div class="lo-profile-head">
       <button type="button" class="lo-back lo-mobile-only" data-profile-back>← 返回学生列表</button>
-      <div class="lo-profile-title"><div><h2>${h(row.student.name)}</h2><p>${[row.student.username,row.student.homeroom&&'行政班 '+row.student.homeroom,classLabel()].filter(Boolean).map(h).join(' · ')}</p></div><div class="lo-profile-head-actions"><a class="lo-btn lo-primary" href="${h(studentReportUrl(row.student.id,filter))}" target="_blank" rel="noopener">查看学习报告</a><details class="lo-more"><summary class="lo-btn lo-icon" aria-label="更多学生档案操作">⋯</summary><div class="lo-menu">${ai ? `<button type="button" data-ai-profile="${h(row.student.id)}">整理学习建议</button>` : ''}<a class="lo-btn" href="#work/gradebook/${encodeURIComponent(row.student.id)}">完整成绩轨迹</a></div></details></div></div>
+      <div class="lo-profile-title"><div><h2>${h(row.student.name)}</h2><p>${[row.student.username,row.student.homeroom&&'行政班 '+row.student.homeroom,classLabel()].filter(Boolean).map(h).join(' · ')}</p></div><div class="lo-profile-head-actions"><a class="lo-btn lo-primary" href="${h(studentReportUrl(row.student.id,filter))}" target="_blank" rel="noopener">查看学习报告</a>${ai ? `<button type="button" class="lo-btn" data-ai-profile="${h(row.student.id)}">整理学习建议</button>` : ''}<a class="lo-btn" href="#work/gradebook/${encodeURIComponent(row.student.id)}">完整成绩轨迹</a></div></div>
       <div class="lo-profile-metrics">
         <div><span>平均</span><strong class="lo-band-pill" data-band="${profile.row.band?.level || ''}">${formatPercent(profile.row.average)}</strong></div>
         <div><span>已出分</span><strong>${profile.row.published}<small>/${profile.row.total}</small></strong></div>
@@ -950,7 +971,7 @@ function renderDetail() {
       sheetBody.innerHTML = markup;
       if(selected?.questionId)mountOriginals(sheetBody);
       $('#lo-sheet-title').textContent = found ? `${found.row.student.name} · ${(found.cell.assignment.title || assignmentLabel(found.cell.assignment))}` : '成绩详情';
-    }else if(wide.matches&&selected?.questionId)mountOriginals(detailHost);
+    }
   }
 
   function emptyDetailMarkup() {
@@ -1080,7 +1101,7 @@ function renderDetail() {
     memory.set({selection: selected});
     paintSelection();
     renderDetail();
-    if (!wide.matches && !sheet.open) openSheet(document.activeElement);
+    if (!sheet.open) openSheet(document.activeElement);
     if (sheet.open) {
       const back = sheetBody.querySelector('[data-back-question]') || sheetBody.querySelector('[data-close-detail]');
       if (back) queueMicrotask(() => { if (sheet.open) back.focus({preventScroll: true}); });
@@ -1092,7 +1113,7 @@ function renderDetail() {
     $('#lo-sheet-title').textContent = '成绩详情';
     sheetBody.innerHTML = tab==='diagnosis' ? diagDetailMarkup() : detailHost.innerHTML;
     if (!sheet.open) sheet.showModal();
-    if(tab==='diagnosis')mountOriginals(sheetBody);
+    if(tab==='diagnosis'||selected?.questionId)mountOriginals(sheetBody);
     const close = sheetBody.querySelector('[data-close-detail]');
     (close || sheet.querySelector('[data-close-detail]'))?.focus({preventScroll: true});
   }
@@ -1164,6 +1185,8 @@ function renderDetail() {
   }
 
   function clearFilters() {
+    filter.period = '4w';
+    filter.classId = '';
     filter.homeroom = ''; filter.unit = ''; filter.assignmentId = ''; filter.status = 'all'; filter.query = ''; filter.sort = 'name'; filter.direction = 'asc';
     draw();
   }
@@ -1201,6 +1224,7 @@ function renderDetail() {
   if (legendHost) legendHost.innerHTML = `<ul class="lo-legend-list">${[[1, '0–<20%'], [2, '20–<40%'], [3, '40–<60%'], [4, '60–<80%'], [5, '≥80%']].map(([level, range]) => `<li><span class="lo-band-pill" data-band="${level}">${range}</span><span>课堂 AP 参考 ${level}</span></li>`).join('')}</ul><p>分档由教师按每次作业得分率设定，不等同于 AP 官方 1–5 分换算。未出成绩不计 0 分，待复核不计 0 分。</p>`;
 
   // ---------- events ----------
+  classControl.addEventListener('change', event => { filter.classId = event.target.value; filter.unit = ''; filter.assignmentId = ''; profileId = ''; selected = null; draw(); });
   root.addEventListener('change', event => {
     const id = event.target.id;
     if(id==='lo-diag-order'){
@@ -1209,8 +1233,7 @@ function renderDetail() {
       if(row)row.classList.add('lo-reordered');
       $('#lo-diag-order').focus({preventScroll:true});return;
     }
-    if (id === 'lo-class') { filter.classId = event.target.value; filter.unit = ''; filter.assignmentId = ''; profileId = ''; selected = null; draw(); }
-    else if (id === 'lo-homeroom') { filter.homeroom = event.target.value; draw(); }
+    if (id === 'lo-homeroom') { filter.homeroom = event.target.value; draw(); }
     else if (id === 'lo-status') { filter.status = event.target.value; draw(); }
     else if (id === 'lo-sort') { [filter.sort,filter.direction] = event.target.value.split('/'); draw(); }
     else if (id === 'lo-unit') { filter.unit = event.target.value; filter.assignmentId = ''; draw(); }
@@ -1241,10 +1264,10 @@ function renderDetail() {
     const cls = form.elements.classId, work = form.elements.work;
     let cells = [], busy = false, currentClass = '', currentWork = '';
     const dirty = () => [...roster.querySelectorAll('input')].some(i => i.value !== i.defaultValue || i.validity.badInput);
-    const canLeave = () => !busy && (!dirty() || window.confirm('放弃这次尚未保存的成绩？'));
-    const close = () => { if (canLeave()) dialog.close(); };
+    const canLeave = async () => !busy && (!dirty() || confirmAction('放弃这次尚未保存的成绩？'));
+    const close = async () => { if (await canLeave() && dialog.open) dialog.close(); };
     form.querySelector('[data-close]').onclick = close;
-    dialog.oncancel = e => {e.preventDefault(); close();};
+    dialog.oncancel = e => {e.preventDefault(); void close();};
     dialog.onclose = () => dialog.remove();
     const byClass = id => scopedAssignments(data,{classId:id,period:'all',includeBonus:true})
       .filter(a => (a.offline || a.format==='score') && a.published && !a.deletedAt).sort(newestAssignmentFirst);
@@ -1273,8 +1296,8 @@ function renderDetail() {
       fill(work, assignments.map(a => [a.id,a.title || '线下作业']), assignments.find(a=>a.id===filter.assignmentId)?.id || assignments[0]?.id || '');
       showRoster();
     }
-    cls.onchange = () => {if(canLeave()) showWorks(); else cls.value=currentClass;};
-    work.onchange = () => {if(canLeave()) showRoster(); else work.value=currentWork;};
+    cls.onchange = async () => {const value=cls.value;cls.value=currentClass;if(await canLeave()&&dialog.open){cls.value=value;showWorks();}};
+    work.onchange = async () => {const value=work.value;work.value=currentWork;if(await canLeave()&&dialog.open){work.value=value;showRoster();}};
     roster.oninput = () => {save.disabled=!dirty();};
     roster.onkeydown = e => {
       if(e.key==='Enter'){e.preventDefault();const i=Number(e.target.dataset.index ?? e.target.dataset.max);
@@ -1363,7 +1386,7 @@ function renderDetail() {
     if(target.closest('[data-end-full]')){fullReport.close();return;}
     if(target.closest('[data-report-retry]')){void showLearningReport();return;}
     const reportClass=target.closest('[data-report-class]');
-    if(reportClass){$('#lo-class').value=reportClass.dataset.reportClass;$('#lo-class').dispatchEvent(new Event('change',{bubbles:true}));return;}
+    if(reportClass){classControl.value=reportClass.dataset.reportClass;classControl.dispatchEvent(new Event('change',{bubbles:true}));return;}
     const reportQuestion=target.closest('[data-report-work]');
     if(reportQuestion){
       if(fullReport.open)fullReport.close();
@@ -1469,7 +1492,6 @@ function renderDetail() {
     const action = target.closest('[data-action]')?.dataset.action;
     if (action === 'export') { exportCSV(); return; }
     if (action === 'clear') { clearFilters(); return; }
-    if (action === 'legend') { if (!legendSheet.open) legendSheet.showModal(); return; }
     if (action === 'class-report') { openClassReport(); return; }
     if (action === 'ai-report') { void openAiReport(); return; }
     const aiProfile = target.closest('[data-ai-profile]');
@@ -1490,7 +1512,6 @@ function renderDetail() {
     if (target.closest('#lo-filter')) { openFilterSheet(); return; }
     if (target.closest('#lo-refresh')) { void refresh(); return; }
     if (target.closest('[data-close-filter]')) { filterSheet.close(); return; }
-    if (target.closest('[data-close-legend]')) { legendSheet.close(); return; }
     if (target.closest('[data-filter-reset]')) {
       writeFilterDraft({unit:'', assignmentId:'', sort:'name', direction:'asc', status:'all', query:''});
       return;
@@ -1577,10 +1598,8 @@ function renderDetail() {
   });
 
   const onMedia = () => {
-    if (wide.matches) {
-      if (sheet.open) sheet.close();
-      mountOriginals(detailHost);
-    }
+    detailHost.hidden=tab!=='diagnosis'||!wide.matches;
+    if(!detailHost.hidden&&!sheet.open)mountOriginals(detailHost);
   };
   wide.addEventListener('change', onMedia);
 
@@ -1625,13 +1644,12 @@ function renderDetail() {
     destroy() {
       reportTicket++;unbindHeat();if(fullReport.open)fullReport.close();
       if (destroyed) return;
-      destroyed = true;lectureDialog?.close();releaseMenu();hideTip();disposeOriginals();
+      destroyed = true;lectureDialog?.close();sharedFilters.destroy();stopTableScan?.();hideTip();disposeOriginals();
       wide.removeEventListener('change', onMedia);
       clearTimeout(filter.timer);
       if (scrollFrame) cancelAnimationFrame(scrollFrame);
       if (sheet.open) sheet.close();
       if (filterSheet.open) filterSheet.close();
-      if (legendSheet.open) legendSheet.close();
       if (reportSheet.open) reportSheet.close();
       root.remove();
     },

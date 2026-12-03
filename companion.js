@@ -42,8 +42,11 @@ if (teacherWorkspace) {
 syncLayer();
 new MutationObserver(syncLayer).observe(document.body,{attributes:true,attributeFilter:['open'],subtree:true,childList:true});
 document.addEventListener('fullscreenchange',syncLayer);
-const syncPaperSurface=()=>host.toggleAttribute('data-paper-active',document.body.dataset.mcqActive==='true');
-new MutationObserver(syncPaperSurface).observe(document.body,{attributes:true,attributeFilter:['data-mcq-active']});
+const syncPaperSurface=()=>{
+  host.toggleAttribute('data-paper-active',document.body.dataset.mcqActive==='true');
+  host.toggleAttribute('data-ink-active',document.body.classList.contains('ink-fullscreen-open'));
+};
+new MutationObserver(syncPaperSurface).observe(document.body,{attributes:true,attributeFilter:['data-mcq-active','class']});
 syncPaperSurface();
 
 const $=s=>ui.querySelector(s),launcher=$('.mike-launcher'),panel=$('.mike-chat'),log=$('.mike-chat-messages'),form=$('form'),input=$('textarea'),status=$('.mike-chat-status');let csrf='',user=null,controller=null,requestId=null,captured='',mode='learning',lastFocus=null,motion=null;
@@ -467,6 +470,9 @@ function rememberPosition(){
 
 }
 function resize(){
+  const viewport=window.visualViewport;
+  const editing=document.activeElement?.matches?.('input,textarea,[contenteditable=true]')||ui.activeElement?.matches?.('input,textarea,[contenteditable=true]');
+  host.toggleAttribute('data-keyboard',!!(editing&&viewport?.scale===1&&innerHeight-viewport.height>140));
   if(position&&Number.isFinite(position.x)&&Number.isFinite(position.y)&&!launcher.hidden){
     launcher.style.right=launcher.style.bottom='auto';
     launcher.style.left=Math.max(4,Math.min(innerWidth-launcher.offsetWidth-4,position.x*(innerWidth-launcher.offsetWidth)))+'px';

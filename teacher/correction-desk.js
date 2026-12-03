@@ -5,7 +5,7 @@ import {createCorrectionMedia} from './correction-media.js';
 import {escapeHtml as h} from './graphs.js';
 const labels={manual:'待核对',passed:'已通过',revise:'需补充',queued:'验收中',recorded:'历史留存'};
 const when=t=>t?new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'时间未记录';
-const stateTag=s=>'<span class="cd-state" data-state="'+h(s)+'">'+h(labels[s]||'历史留存')+'</span>';
+const stateTag=s=>'<span class="cd-state ui-flow-status" data-state="'+h(s)+'">'+h(labels[s]||'历史留存')+'</span>';
 const uid=r=>JSON.stringify([r.noteId,r.entryId]);
 const drafts=new Map();
 function optionLines(options){
@@ -13,7 +13,7 @@ function optionLines(options){
   return entries.map(([k,v])=>[k,typeof v==='string'?v:v?.text||v?.label||'']).filter(([k,v])=>v&&v!==k).map(([k,v])=>'<li><b>'+h(k)+'</b> '+h(v)+'</li>').join('');
 }
 
-export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initialClass,toast}){
+export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initialClass,placeClassControl,showBack=true,toast}){
   const shell=document.createElement('section');shell.className='cd';main.replaceChildren(shell);
   const scoped=scopeKind==='work'||scopeKind==='student',store='teacher-corrections:'+state.user.id+':'+[scopeKind,scopeId,initialClass].join(':');
   let memory={};try{memory=JSON.parse(sessionStorage.getItem(store)||'{}');}catch{}
@@ -26,6 +26,29 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   const draftKey=r=>state.user.id+':'+uid(r);
   shell.innerHTML='<div class="cd-bar"><div class="cd-tabs"><button data-tab="todo">待核对 <b></b></button><button data-tab="all">全部记录</button></div><button class="cd-filters-btn" aria-expanded="false">筛选</button><div class="cd-filters"><input type="search" placeholder="搜索学生或作业" aria-label="搜索学生或作业"><select data-class aria-label="筛选班级"></select><select data-status aria-label="筛选状态"><option value="">全部状态</option>'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></div></div><div class="cd-frame"><aside class="cd-queue"><header><strong></strong><span class="cd-total"></span><button data-hide>收起</button></header><div class="cd-rows"></div><footer><button data-prev>上一页</button><span></span><button data-next>下一页</button></footer></aside><section class="cd-current"><button data-list aria-expanded="false">记录列表</button><div class="cd-read" tabindex="-1"></div><div class="cd-foot"></div></section></div>';
   const $=s=>shell.querySelector(s),all=s=>[...shell.querySelectorAll(s)],read=$('.cd-read'),foot=$('.cd-foot');
+  const classControl=$('[data-class]');
+  const queueMode=document.createElement('div');
+  queueMode.className='cd-mode';
+  queueMode.setAttribute('role','group');
+  queueMode.setAttribute('aria-label','订正查看方式');
+  queueMode.innerHTML='<button type="button" data-flow>按时间流</button><button type="button" data-grouped>按同题聚合</button>';
+  $('.cd-bar').after(queueMode);
+  function setGroup(useGroup){
+    if(busy||stopped||(useGroup&&group)||(!useGroup&&!group))return;
+    const row=rows.find(r=>uid(r)===selected);
+    if(useGroup&&(!row?.paperVersion||row.mock))return;
+    group=useGroup?{workId:row.workId,questionId:row.questionId,paperVersion:row.paperVersion}:null;
+    offset=0;void load(selected);
+  }
+  $('[data-flow]').onclick=()=>setGroup(false);
+  $('[data-grouped]').onclick=()=>setGroup(true);
+  function syncQueueMode(){
+    const row=rows.find(r=>uid(r)===selected);
+    $('[data-flow]').setAttribute('aria-pressed',String(!group));
+    $('[data-grouped]').setAttribute('aria-pressed',String(!!group));
+    $('[data-grouped]').disabled=!row?.paperVersion||!!row.mock;
+  }
+  placeClassControl?.(classControl,{remember:!scoped});
   const tools=document.createElement('details');tools.className='cd-tools';tools.innerHTML='<summary aria-label="订正工具">'+mobileToolsIcon+'</summary><div class="cd-tool-list"><button type="button" data-jump=".cd-response">本次订正</button><button type="button" data-jump=".cd-original">原题</button><button type="button" data-records>记录列表</button><button type="button" data-filters>筛选记录</button><button type="button" data-group hidden>同题核对</button></div>';
   $('.cd-bar').append(tools);
   const unbind=bindDisclosureMenus(shell,'.cd-tools'),panels=fitPanels(main,'.cd',120);
@@ -40,12 +63,12 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     if(button.hasAttribute('data-filters')){filter(true);$('.cd-filters input').focus();}
     if(button.hasAttribute('data-group'))$('.cd-question-tools [aria-pressed]')?.click();
   };
-  if(scoped){
+  if(scoped&&showBack){
     const back=document.createElement('a');back.className='cd-back';
     back.href=scopeKind==='work'?'#work/overview/'+encodeURIComponent(scopeId)+'/all/'+encodeURIComponent(initialClass||'all-classes'):'#student/'+encodeURIComponent(scopeId.replace(/^bookself:/,''));
     back.textContent=scopeKind==='work'?'‹ 返回作业':'‹ 返回学生档案';$('.cd-bar').before(back);shell.classList.add('cd-scoped');
   }
-  const clean=()=>{unbind();panels.destroy();stopped=true;seq++;readSeq++;clearTimeout(timer);clearInterval(refreshTimer);dropPaper();media?.destroy();document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
+  const clean=()=>{unbind();panels.destroy();stopped=true;seq++;readSeq++;clearTimeout(timer);clearInterval(refreshTimer);dropPaper();media?.destroy();document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);document.removeEventListener('keydown',shortcuts);};
   state.viewCleanup=clean;
   function filter(on){$('.cd-filters').classList.toggle('cd-open',on);$('.cd-filters-btn').setAttribute('aria-expanded',String(on));}
   function queue(on){$('.cd-queue').classList.toggle('cd-open',on);$('[data-list]').setAttribute('aria-expanded',String(on));if(on)$('[aria-current=true]')?.focus({preventScroll:true});}
@@ -56,6 +79,18 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     if(!e.target.closest('.cd-queue,[data-list]')&&$('.cd-queue').classList.contains('cd-open'))queue(false);
   }
   function escape(e){if(e.key==='Escape'&&!document.querySelector('dialog:modal')){if($('.cd-filters').classList.contains('cd-open')){filter(false);(tools.offsetWidth?tools.querySelector('summary'):$('.cd-filters-btn')).focus();}if($('.cd-queue').classList.contains('cd-open')){queue(false);focusListTrigger();}}}
+  function shortcuts(event){
+    if(event.defaultPrevented||event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.isComposing||busy||loading||
+      !shell.isConnected||document.querySelector('dialog:modal')||
+      event.target.closest?.('input,textarea,select,[contenteditable=true]'))return;
+    const key=event.key.toLowerCase();
+    const form=foot.querySelector('form'),button=key==='a'?form?.querySelector('[value=passed]'):key==='r'?form?.querySelector('[value=revise]'):null;
+    if(button&&!button.disabled){event.preventDefault();form.requestSubmit(button);return;}
+    const index=rows.findIndex(row=>uid(row)===selected);
+    const row=key==='j'?rows[index+1]:key==='k'?rows[index-1]:null;
+    if(row){event.preventDefault();void pick(uid(row));}
+  }
+  document.addEventListener('keydown',shortcuts);
   document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);
   function chrome(){
     all('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));
@@ -87,8 +122,8 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
       const focusedRow=document.activeElement?.closest('.cd-row');
       const focusedId=focusedRow&&shell.contains(focusedRow)&&rows[Number(focusedRow.dataset.i)]?uid(rows[Number(focusedRow.dataset.i)]):'';
       if(!data.items.length&&offset>0){offset=Math.max(0,Math.floor((data.total-1)/data.limit)*data.limit);return load(prefer);}
-      page=data;rows=data.items;const old=selected;selected=rows.some(r=>uid(r)===prefer)?prefer:rows[0]?uid(rows[0]):'';
-      $('[data-class]').innerHTML='<option value="">全部班级</option>'+page.classes.map(c=>'<option value="'+h(c.id)+'">'+h(c.name)+'</option>').join('');$('[data-class]').value=cls;
+      page=data;rows=data.items;const old=selected;selected=rows.some(r=>uid(r)===prefer)?prefer:rows[0]?uid(rows[0]):'';syncQueueMode();
+      classControl.innerHTML='<option value="">全部班级</option>'+page.classes.map(c=>'<option value="'+h(c.id)+'">'+h(c.name)+'</option>').join('');classControl.value=cls;
       list();chrome();persist();
       if(!selected){
         clearDetail();message(read,term||cls||status||group?'没有符合筛选条件的记录。':tab==='todo'?'当前待核对的订正已处理完。':'还没有已提交的订正。');
@@ -124,12 +159,12 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     let paper=$('[data-paper]');const files=$('[data-files]');
     if(group&&paperView?.signature===signature){$('.cd-original').replaceWith(paperView.article);paper=paperView.paper;}
     else{dropPaper();paperView={signature,article:$('.cd-original'),paper,media:createCorrectionMedia(shell,d)};paperView.media.attach(paper,q?.files||[],'原题附图');}
-    media.attach(files,d.correction.files,'订正原件');actions();
+    media.attach(files,d.correction.files,'订正原件');syncQueueMode();actions();
     const row=rows.find(r=>uid(r)===selected);
     if(row?.paperVersion&&!row.mock){
       const tools=document.createElement('div');tools.className='cd-question-tools';
       const toggle=document.createElement('button');toggle.type='button';toggle.textContent=group?'退出同题核对':'同题核对';toggle.setAttribute('aria-pressed',String(!!group));
-      toggle.onclick=()=>{group=group?null:{workId:row.workId,questionId:row.questionId,paperVersion:row.paperVersion};offset=0;void load(selected);};tools.append(toggle);
+      toggle.onclick=()=>setGroup(!group);tools.append(toggle);
       if(group&&page.total>1){const next=document.createElement('button');next.type='button';next.textContent='下一条';const i=rows.indexOf(row);next.disabled=i===rows.length-1&&offset+page.limit>=page.total;next.onclick=()=>{if(i+1<rows.length)void pick(uid(rows[i+1]));else{offset+=page.limit;void load('');}};tools.append(next);}
       $('.cd-identity').append(tools);
       const action=$('.cd-tool-list [data-group]');action.hidden=false;action.textContent=toggle.textContent;
@@ -159,7 +194,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   $('[data-list]').onclick=()=>queue(true);$('[data-hide]').onclick=()=>{queue(false);focusListTrigger();};
   $('.cd-filters-btn').onclick=()=>filter(!$('.cd-filters').classList.contains('cd-open'));
   all('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;offset=0;status='';filter(false);chrome();void load('');});
-  $('[data-class]').onchange=e=>{cls=e.target.value;offset=0;filter(false);void load('');};
+  classControl.onchange=e=>{cls=e.target.value;offset=0;filter(false);void load('');};
   $('[data-status]').onchange=e=>{status=e.target.value;offset=0;filter(false);void load('');};
   $('input').oninput=e=>{term=e.target.value;offset=0;clearTimeout(timer);timer=setTimeout(()=>void load(''),220);};
   $('input').onkeydown=e=>{if(e.key==='Enter'){filter(false);clearTimeout(timer);void load('');}};

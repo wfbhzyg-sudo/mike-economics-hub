@@ -1,15 +1,10 @@
 /* Teacher directory and its lecture sheets. All styles are bounded to these surfaces. */
-body[data-section=guide]{background:#f6f5f0}
-body[data-section=guide] .tw-shell{display:block;background:transparent}
-body[data-section=guide] .tw-sidebar,body[data-section=guide] .tw-mobile-nav,body[data-section=guide] .workspace-vignette{display:none}
+body[data-section=guide]{background:var(--shell-ground)}
 body[data-section=guide] .tw-page{max-width:1320px;background:transparent;margin:auto;padding:clamp(18px,3vw,38px) clamp(16px,4vw,64px) 24px;width:100%}
-body[data-section=guide] .tw-brand{background:#142e3b;border-bottom:1px solid #30464c}
 body[data-section=guide] .tw-page-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 16px;margin:0;border:0}
 body[data-section=guide] .tw-page-heading h1{font:650 clamp(26px,3vw,39px)/1.18 var(--tw-serif);letter-spacing:-.045em;color:#132d35}
 body[data-section=guide] .tw-page-heading p,body[data-section=guide] .tw-top-controls:has(#context-controls[hidden])> #context-controls{display:none}
 body[data-section=guide] #workspace{padding:0;margin:0}
-.guide-scope{display:inline-flex;align-items:center;gap:8px;font:550 13px var(--tw-sans);color:#445d61;max-width:min(46%,300px)}
-.guide-scope select{appearance:none;height:44px;min-height:44px;width:auto;min-width:0;max-width:100%;font:inherit;color:#142f38;background:#fffefa;border:1px solid #c7cec9;border-radius:9px;padding:0 30px 0 10px;background:#fffefa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7' viewBox='0 0 12 7'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23365158' stroke-width='1.4'/%3E%3C/svg%3E") right 10px center/12px no-repeat}
 .guide-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
 .guide-grid a,.guide-foot a{text-decoration:none}
 .guide-lecture{grid-column:span 7;grid-row:span 2;position:relative;isolation:isolate;display:flex;min-height:232px;align-items:center;overflow:hidden;color:#fffaf1;background:#0b1822;border-radius:14px}
@@ -47,7 +42,7 @@ body[data-section=guide] #workspace{padding:0;margin:0}
 .guide :is(a,button):focus-visible{outline:3px solid #277a97;outline-offset:2px}.guide-lecture a:focus-visible,.gt-analysis a:focus-visible{outline-color:#e9c976}
 @media(hover:hover){.guide-tile nav a:hover,.guide-foot a:hover,.guide-tile h2 a:hover{text-decoration:underline;text-underline-offset:4px}.guide-tile:hover{box-shadow:0 4px 12px #1f35330c}.guide-primary:hover{background:white}.guide-primary span{transition:transform .2s ease-out}.guide-primary:hover span{transform:translateX(3px)}}
 @media(max-width:960px){.guide-grid{gap:10px}.guide-tile{padding:12px 12px 6px}.guide-tile nav a,.guide-foot a{min-height:44px}.guide-lecture{grid-column:span 7}.gt-assignment,.gt-review{grid-column:span 5}.guide-tile h2{font-size:18px}.guide-tile header{gap:4px}.guide-glyph{width:22px}.guide-open{width:24px}.guide-ink{padding:23px;max-width:85%}.guide-tile nav{margin-top:6px}.gt-assignment nav,.gt-review nav{gap:0 12px}}
-@media(max-width:720px){.guide-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.guide-lecture{grid-column:1/-1;grid-row:auto;min-height:184px}.guide-ink{max-width:79%;padding:19px 17px}.guide-ink h2{font-size:33px}.guide-last{font-size:12px}.guide-hero-actions{margin-top:8px}.guide-tile,.gt-assignment,.gt-review{grid-column:span 1;justify-content:space-between}.gt-analysis{grid-column:1/-1}.guide-tile h2{font-size:16px}.gt-assignment,.gt-review{justify-content:flex-start}.gt-assignment nav,.gt-review nav{display:grid;gap:0}.gt-assignment nav a,.gt-review nav a{justify-content:flex-start}.guide-open{display:none}.guide-tile nav a{font-size:13px}.guide-foot{align-items:flex-start}.guide-foot>div{gap:0 12px}.guide-scope>span{display:none}body[data-section=guide] .tw-page{padding:16px 12px 20px}.gt-analysis nav{column-gap:18px}.guide-hero-actions a{font-size:13px}.guide-glyph .tw-icon{width:17px;height:17px}}
+@media(max-width:720px){.guide-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.guide-lecture{grid-column:1/-1;grid-row:auto;min-height:184px}.guide-ink{max-width:79%;padding:19px 17px}.guide-ink h2{font-size:33px}.guide-last{font-size:12px}.guide-hero-actions{margin-top:8px}.guide-tile,.gt-assignment,.gt-review{grid-column:span 1;justify-content:space-between}.gt-analysis{grid-column:1/-1}.guide-tile h2{font-size:16px}.gt-assignment,.gt-review{justify-content:flex-start}.gt-assignment nav,.gt-review nav{display:grid;gap:0}.gt-assignment nav a,.gt-review nav a{justify-content:flex-start}.guide-open{display:none}.guide-tile nav a{font-size:13px}.guide-foot{align-items:flex-start}.guide-foot>div{gap:0 12px}body[data-section=guide] .tw-page{padding:16px 12px 20px}.gt-analysis nav{column-gap:18px}.guide-hero-actions a{font-size:13px}.guide-glyph .tw-icon{width:17px;height:17px}}
 @media(prefers-reduced-motion:reduce){.guide *{transition:none!important;animation:none!important}}
 
 .tw-brand .guide-return{display:none}
@@ -130,3 +125,13 @@ body[data-section=lecture] #workspace{margin-top:12px}
   }
   .ld-panes aside [data-list] {grid-column:1/-1}
 }
+
+.guide-today {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  min-height: 48px; margin-bottom: 12px; padding: 5px 10px;
+  background: var(--surface); border: 1px solid var(--ui-line); border-radius: var(--radius-md);
+}
+.guide-today a { display: inline-flex; gap: 8px; align-items: center; min-height: var(--control-h); padding: 4px 9px; border-radius: 6px; background: var(--ui-selected); text-decoration: none; }
+.guide-today small { color: var(--ui-muted); }
+.guide-today[data-highlight=true] { outline: 2px solid var(--ui-focus); }
+@media(max-width:760px) { .guide-today > strong { width: 100%; } }

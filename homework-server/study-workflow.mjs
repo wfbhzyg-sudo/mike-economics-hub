@@ -382,7 +382,13 @@ export function createStudyWorkflow({db, requireAssignment, decrypt, reviewModel
     const assignmentId=boundedText(b.assignmentId,160,'作业'), questionId=boundedText(b.questionId,160,'题目');
     const key='bookmark:'+asKey(user.id,source,assignmentId,version,questionId);
     if(method==='DELETE'){
-      await db.tx(async c=>{const old=await db.get(route[1]||key,c);if(old?.kind==='question-bookmark'&&old.studentId===user.id&&(!b.creationId||b.creationId===old.creationId))await db.remove(old.id,c);},'question-bookmarks:'+user.id);
+      await db.tx(async c=>{
+        const old=await db.get(route[1]||key,c);
+        if(old?.kind!=='question-bookmark'||old.studentId!==user.id)return;
+        if(b.creationId&&b.creationId!==old.creationId)return;
+        assert(!b.expectedAt||b.expectedAt===old.updatedAt,'这条书签已更新，请刷新列表后再移除。',409);
+        await db.remove(old.id,c);
+      },'question-bookmarks:'+user.id);
       return {saved:false};
     }
     const creationId=id();

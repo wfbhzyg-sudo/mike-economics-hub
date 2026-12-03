@@ -69,7 +69,7 @@ export function exampleMarkup(items, escape, {focus, canPin = false} = {}) {
         <div class="lf-options">${item.options.map((text,i)=>`<button type="button" data-lf-choice="${i}" aria-pressed="false"><b>${letter(i)}</b><span>${escape(text)}</span></button>`).join('')}</div></fieldset>
         <p class="lf-feedback" role="status" aria-live="polite"></p>
         ${transfer?`<div class="lf-transfer" hidden>${transfer}</div>`:''}
-        ${goals?`<details class="lf-notes"><summary>Learning goals</summary>${goals}</details>`:''}
+        ${goals?`<section class="lf-notes" aria-label="Learning goals">${goals}</section>`:''}
         ${canPin?`<button type="button" class="lesson-pin lf-pin" lang="zh-CN" data-pin-example="${index}">固定这个知识点</button>`:''}
       </div></details>`;
   });

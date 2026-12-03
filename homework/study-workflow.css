@@ -509,3 +509,5 @@ dialog.student-recall-dialog{box-sizing:border-box;width:min(870px,calc(100vw - 
 .student-recall-dialog [role=status]:empty{display:none}
 @media(pointer:coarse){.recall-slot>button,.recall-slot>[data-agenda-attempt]>button,.student-recall-dialog :is(.recall-option,.recall-help,[data-close],form>button){min-height:44px}}
 @media(max-width:670px){.student-recall-dialog .recall-body{grid-template-columns:minmax(0,1fr)}.student-recall-dialog .recall-answer{border-inline-start:0;border-top:1px solid #d3dfe2;padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+.mock-topic-panel > summary { min-height:44px; padding:8px; font-weight:650; cursor:pointer; }
+@media(min-width:901px){ .study-stat-grid[data-hide-topics] { grid-template-columns:minmax(0,1fr) auto; } }

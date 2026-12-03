@@ -1,3 +1,4 @@
+import {confirmAction} from './workspace-controls.js';
 import {openGridDraft} from './view-memory.js';
 import {validTeacherItemScore} from './score-entry.js';
 import {fitPanels} from './fit-panels.js';
@@ -25,7 +26,7 @@ export function scoreGrid({api,userId,assignmentId,h,link,toast,reload}){
   if(pages>1){const nav=document.createElement('div');nav.className='sg-pages';nav.innerHTML='<button type="button" data-prev>上一页</button><span>'+(page+1)+' / '+pages+' 页 · '+rows.length+' 名学生</span><button type="button" data-next>下一页</button>';host.querySelector('.sg-toolbar').insertBefore(nav,host.querySelector('[data-grid-save]'));nav.querySelector('[data-prev]').disabled=page===0;nav.querySelector('[data-next]').disabled=page===pages-1;nav.querySelector('[data-prev]').onclick=()=>{page--;render(host,rows,all);};nav.querySelector('[data-next]').onclick=()=>{page++;render(host,rows,all);};}
   host.oninput=e=>{const input=e.target;if(!input.matches('[data-question]'))return;const row=all.find(r=>r.id===input.dataset.student),q=row.sheet.questions.find(q=>q.id===input.dataset.question);let d=drafts.get(row.id);if(!d){const {submissionId,revision,questionVersion}=row.sheet;d={sheet:{submissionId,revision,questionVersion},edits:new Map()};drafts.set(row.id,d);}const value=input.validity.badInput?'invalid':input.value===''?null:Number(input.value);if(value===q.score)d.edits.delete(q.id);else d.edits.set(q.id,value);if(!d.edits.size)drafts.delete(row.id);input.closest('td').dataset.tone=scoreTone(value,q.maxPoints,q.unanswered);input.classList.toggle('is-changed',d.edits.has(q.id));session.schedule();status();};
   host.onkeydown=e=>{if(!e.target.matches('[data-question]')||e.key!=='Enter')return;e.preventDefault();const inputs=[...host.querySelectorAll('input[data-question="'+CSS.escape(e.target.dataset.question)+'"]')],next=inputs[inputs.indexOf(e.target)+(e.shiftKey?-1:1)];next?.focus();next?.select();};
-  const discard=host.querySelector('[data-grid-discard]');discard.onclick=()=>{if(!confirm('放弃本作业全部未保存的分值？'))return;drafts.clear();session.persist();error='';render(host,rows,all);};
+  const discard=host.querySelector('[data-grid-discard]');discard.onclick=async()=>{if(!await confirmAction('放弃本作业全部未保存的分值？'))return;drafts.clear();session.persist();error='';render(host,rows,all);};
   host.querySelector('[data-grid-save]').onclick=save;status();sizing??=fitPanels(host,'.sg-scroll');sizing.schedule();
  }
  function status(){const n=pending();const discard=host.querySelector('[data-grid-discard]');discard.hidden=!n;discard.disabled=session.busy;host.querySelector('[data-grid-status]').textContent=n?'已修改 '+drafts.size+' 名学生 · '+n+' 处':'直接输入分数 · Enter 下一位 · Tab 下一题';host.querySelector('[data-grid-save]').disabled=session.busy||!n;}

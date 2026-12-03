@@ -85,6 +85,6 @@ export function studentRecoveryMarkup(value,h) {
     '<div><small>补回分数</small><strong>'+fmt.format(value.recovered)+' <small>分</small></strong></div>'+
     '<div><small>均分提升</small><strong>'+change+' <small>个百分点</small></strong></div></div>'+
     (value.gain>0?'<p class="cr-change">补分前 <b>'+fmt.format(value.before)+'%</b> → 当前 <b>'+fmt.format(value.average)+'%</b></p>':'')+
-    (value.entries.length?'<details class="cr-more"><summary>逐题订正记录</summary>'+correctionLog(value.entries,h)+'</details>':'')+
+    (value.entries.length?'<details class="cr-more"><summary>逐题订正记录</summary>'+correctionLog(value.entries,h,{limit:Infinity})+'</details>':'')+
     (value.fixed?'<p class="cr-empty">教师已指定总分的作业，订正仍计入通过题数，均分按指定总分统计。</p>':'')+'</section>';
 }

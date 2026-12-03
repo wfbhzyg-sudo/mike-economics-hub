@@ -1,0 +1,212 @@
+// Shared native dialogs and filters. Views keep ownership of their data.
+export function openWorkspaceDialog(dialog, trigger = document.activeElement) {
+  if (dialog.open) return;
+  dialog.showModal();
+  dialog.addEventListener('close', () => {
+    if (trigger?.isConnected && trigger.getClientRects().length) {
+      trigger.focus({preventScroll: true});
+    }
+  }, {once: true});
+}
+
+let activeDecision;
+function ask(title, {message, value, confirmLabel = '确认', cancelLabel = '取消'} = {}) {
+  // A second navigation or button press cannot share the first approval.
+  if (activeDecision) return Promise.resolve(null);
+  const dialog = document.createElement('dialog');
+  dialog.className = 'ui-decision';
+  dialog.setAttribute('aria-label', title);
+  dialog.innerHTML = '<form method="dialog"><h2></h2><p></p><label hidden><span></span><input name="answer"></label><footer><button type="submit" value="cancel" autofocus></button><button type="submit" value="accept" class="ui-control-primary"></button></footer></form>';
+  dialog.querySelector('h2').textContent = title;
+  const description = dialog.querySelector('p');
+  description.textContent = message || '';
+  description.hidden = !message;
+  const input = dialog.querySelector('input');
+  const editing = value !== undefined;
+  if (editing) {
+    input.value = value;
+    input.parentElement.hidden = false;
+    input.parentElement.querySelector('span').textContent = title;
+    dialog.querySelector('[autofocus]').removeAttribute('autofocus');
+    input.autofocus = true;
+  }
+  dialog.querySelector('[value="cancel"]').textContent = cancelLabel;
+  const accept = dialog.querySelector('[value="accept"]');
+  accept.textContent = confirmLabel;
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      input.form.requestSubmit(accept);
+    }
+  });
+  document.body.append(dialog);
+  activeDecision = dialog;
+  openWorkspaceDialog(dialog);
+  if (editing) input.select();
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => {
+      const answer = dialog.returnValue === 'accept' ? (editing ? input.value : true) : null;
+      activeDecision = null;
+      dialog.remove();
+      resolve(answer);
+    }, {once: true});
+  });
+}
+
+export async function confirmAction(message, options) {
+  return (await ask('请确认操作', {message, ...options})) === true;
+}
+
+export function requestText(title, value, options) {
+  return ask(title, {value, confirmLabel: '保存', ...options});
+}
+
+// Native popovers handle outside clicks and Escape. Anchor the panel after the trigger,
+// or above it when there is more room there.
+export function anchorWorkspacePopover(trigger, panel) {
+  panel.addEventListener('beforetoggle', event => {
+    if (event.newState !== 'open') return;
+    const rect = trigger.getBoundingClientRect();
+    const gap = 8, below = innerHeight - rect.bottom - gap, above = rect.top - gap;
+    panel.style.setProperty('--popover-x', rect.left + 'px');
+    const flip = below < 162 && above > below;
+    panel.style.setProperty('--popover-edge', (flip ? innerHeight - rect.top + gap : rect.bottom + gap) + 'px');
+    panel.style.setProperty('--popover-space', (flip ? above : below) - gap + 'px');
+    panel.toggleAttribute('data-popover-above', flip);
+  });
+}
+
+// Pass existing controls to preserve their IDs, labels, and event handlers.
+export function mountWorkspaceFilters(host, {primary = [], search, extra = [], conditions, clearAll}) {
+  if (primary.length > 3) throw new RangeError('最多三个常驻筛选');
+  host.classList.add('ui-filters');
+  const toolbar = document.createElement('div');
+  toolbar.className = 'ui-filter-toolbar';
+  toolbar.append(...primary);
+  if (search) toolbar.append(search);
+  const more = document.createElement('details');
+  more.className = 'ui-filter-more';
+  const summary = document.createElement('summary');
+  const fields = document.createElement('div');
+  fields.className = 'ui-filter-fields';
+  fields.append(...extra);
+  more.append(summary, fields);
+  if (extra.length) toolbar.append(more);
+  const chips = document.createElement('div');
+  chips.className = 'ui-filter-chips';
+  chips.setAttribute('role', 'group');
+  chips.setAttribute('aria-label', '已选筛选条件');
+  host.append(toolbar, chips);
+  more.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && more.open) {
+      event.stopPropagation();
+      more.open = false;
+      summary.focus();
+    }
+  });
+  const onOutside = event => { if (!more.contains(event.target)) more.open = false; };
+  document.addEventListener('click', onOutside);
+  let lastLabels;
+  function update(focusAfter) {
+    const selected = conditions();
+    const count = selected.filter(item => item.extra).length;
+    summary.textContent = count ? '更多筛选（' + count + '）' : '更多筛选';
+    chips.hidden = !selected.length;
+    const labels=JSON.stringify(selected.map(item=>item.label));
+    if(labels!==lastLabels){
+      lastLabels=labels;
+      chips.replaceChildren(...selected.map(item => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.textContent = item.label + ' ×';
+        chip.setAttribute('aria-label', '清除' + item.label);
+        chip.onclick = () => {
+          const index = [...chips.children].indexOf(chip);
+          item.clear();
+          update(index);
+        };
+        return chip;
+      }));
+      if (clearAll && selected.length) {
+        const clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'ui-filter-clear';
+        clear.textContent = '清除筛选';
+        clear.onclick = () => { clearAll(); update(0); };
+        chips.append(clear);
+      }
+    }
+    if (focusAfter !== undefined) {
+      const next = chips.children[Math.min(focusAfter, chips.children.length - 1)];
+      (next || (extra.length ? summary : toolbar.querySelector('input,select,button')))?.focus();
+    }
+  }
+  update();
+  return {update, destroy: () => document.removeEventListener('click', onOutside)};
+}
+
+// Apply feedback to table cells without changing focus or triggering a render.
+export function bindWideTable(table, scroller) {
+  const life = new AbortController();
+  const {signal} = life;
+  let row, column = -1;
+  function clear() {
+    row?.removeAttribute('data-scan-row');
+    if (column !== -1) {
+      for (const item of table.rows) item.cells[column]?.removeAttribute('data-scan-column');
+    }
+    row = null;
+    column = -1;
+  }
+  table.addEventListener('pointerover', event => {
+    const cell = event.target.closest('td,th');
+    if (event.pointerType !== 'mouse' || !cell || cell.closest('table') !== table ||
+        (row === cell.parentElement && column === cell.cellIndex)) return;
+    clear();
+    row = cell.parentElement;
+    column = cell.cellIndex;
+    row.setAttribute('data-scan-row', '');
+    for (const item of table.rows) item.cells[column]?.setAttribute('data-scan-column', '');
+  }, {signal});
+  table.addEventListener('pointerleave', clear, {signal});
+  const shade = () => scroller.toggleAttribute('data-table-scrolled', scroller.scrollLeft > 0);
+  scroller.addEventListener('scroll', shade, {passive:true, signal});
+  for (const cell of table.querySelectorAll('td')) {
+    if (cell.textContent.trim() === '—') cell.classList.add('ui-no-data');
+  }
+  scroller.classList.add('ui-wide-table');
+  shade();
+  return () => { clear(); life.abort(); };
+}
+
+export function undoToast(message, undo, commit) {
+  const toast = document.createElement('div');
+  toast.className = 'ui-undo-toast';
+  toast.setAttribute('role','status');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = '撤销';
+  const label = document.createElement('span');
+  label.textContent = message;
+  toast.append(label, button);
+  const parent=document.querySelector('dialog:modal')||document.body;
+  let stack=parent.querySelector(':scope > .ui-undo-stack');
+  if(!stack){
+    stack=document.createElement('div');
+    stack.className='ui-undo-stack';
+    parent.append(stack);
+    if(stack.showPopover){stack.popover='manual';stack.showPopover();}
+  }
+  stack.append(toast);
+  const remove=()=>{toast.remove();if(!stack.childElementCount)stack.remove();};
+  const timer = setTimeout(async () => {
+    remove();
+    if(commit)await commit();
+  }, 5000);
+  button.onclick = async () => {
+    button.disabled = true;
+    clearTimeout(timer);
+    try { await undo(); remove(); }
+    catch (error) { label.textContent = error.message; button.disabled = false; }
+  };
+}

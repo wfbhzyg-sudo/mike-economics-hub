@@ -25,11 +25,8 @@ function stateLabel(key) {
 function hero(summary, {h, link, date, now}) {
   const next = summary.next;
   if (!next) {
-    return `<article class="sh-hero sh-hero-empty">
-      <div><p class="sh-eyebrow">最近截止</p><h2>暂时没有待完成的作业</h2>
-      <p class="sh-saved">已完成的成绩与订正入口在这里。</p></div>
-      <div class="sh-actions">${link('grades', '查看成绩', 'secondary')}${summary.corrections.open ? link('mistakes', `去订正 ${summary.corrections.open} 题`, 'primary') : ''}</div>
-    </article>`;
+    return `<section class="sh-focus-grid sh-hero"><article class="sh-next"><small>下一步</small>
+      <h2>暂时没有待完成的作业</h2></article>${focusStats(summary,h)}</section>`;
   }
   const {assignment, progress, action, target} = next;
   const percent = progress.total ? Math.round((progress.answered / progress.total) * 100) : null;
@@ -40,20 +37,27 @@ function hero(summary, {h, link, date, now}) {
     progress.total ? `已保存 ${progress.answered}/${progress.total} 题` : progress.answered ? `已保存 ${progress.answered} 题` : '还没有保存作答',
     next.state.draft?.updatedAt ? `上次保存 ${date(next.state.draft.updatedAt)}` : '',
   ].filter(Boolean).join(' · ');
-  return `<article class="sh-hero">
-    <div class="sh-hero-main">
+  return `<section class="sh-focus-grid sh-hero">
+    <article class="sh-next">
       <p class="sh-eyebrow">最近截止 · ${h(dueLabel(assignment, now))}</p>
       <h2>${h(assignment.title)}</h2>
-      <p class="sh-meta">${h(assignment.libraryUnit || assignment.course || '')}${assignment.format ? ` · ${h(assignment.format === 'mcq' ? '选择题' : '作业')}` : ''}</p>
+      <p class="sh-meta">${h(assignment.libraryCourse || '')}${assignment.format ? ` · ${h(assignment.format === 'mcq' ? '选择题' : '作业')}` : ''}</p>
       ${progress.total ? `<div class="sh-meter" role="img" aria-label="已保存 ${progress.answered}/${progress.total} 题"><span style="width:${percent}%"></span></div>` : ''}
       <p class="sh-saved">${h(saved)}${next.state.key === 'processing' ? ' · 已提交，等待批阅' : ''}</p>
-      <div class="sh-actions">${primary}${summary.corrections.open ? link('mistakes', `待订正 ${summary.corrections.open} 题`, 'secondary') : ''}</div>
-    </div>
-    <div class="sh-hero-side">
-      <a class="sh-stat" href="#grades"><span>最近成绩</span><strong>${summary.recent[0]?.rate != null ? summary.recent[0].rate + '%' : '—'}</strong><small>${summary.recent[0] ? h(summary.recent[0].assignment?.title || '最近一次作业') : '还没有已发布成绩'}</small></a>
-      <a class="sh-stat" href="#mistakes"><span>待订正</span><strong>${summary.corrections.open}</strong><small>${summary.corrections.review ? `另有 ${summary.corrections.review} 题已提交订正` : '去错题集 ›'}</small></a>
-    </div>
-  </article>`;
+      <div class="sh-actions">${primary}</div>
+    </article>${focusStats(summary,h)}
+  </section>`;
+}
+
+function focusStats(summary,h) {
+  return `<div class="sh-mini"><a href="#grades"><span>最近成绩</span><strong>${summary.recent[0]?.rate != null ? summary.recent[0].rate + '%' : '—'}</strong><small>${h(summary.recent[0]?.assignment?.title || '暂无出分')}</small></a>
+    <a href="#mistakes" aria-label="待订正 ${summary.corrections.open} 题"><span>待订正</span><strong>${summary.corrections.open} 题</strong><small>查看错题</small></a></div>`;
+}
+
+export function studentFocusMarkup({state,h,link,date,now=Date.now()}){
+  const summary=studentHomeSummary({assignments:state.assignments||[],submissions:state.submissions||[],mistakes:state.learning?.mistakes||[],now});
+  const advice=insightsMarkup(state,h);
+  return hero(summary,{h,link,date,now})+(advice?`<details class="sh-advice"><summary>老师的学习建议</summary>${advice}</details>`:'');
 }
 
 function trail(summary, h) {

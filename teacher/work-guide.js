@@ -13,19 +13,19 @@ const tiles=[
  ['extended','games','拓展学习记录','game',[['games','学习记录'],['games/cooperation','班级合作']]]
 ];
 
-export async function showGuide({main,state,hw,h,icon}){
+export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
  const grid=document.createElement('div');grid.className='guide';
  const classId=state.classId;
- const tile=([kind,route,title,glyph,items])=>'<article class="guide-tile gt-'+kind+'"><header><span class="guide-glyph">'+icon(glyph)+'</span><h2><a href="#'+route+'">'+title+'</a></h2><span aria-hidden="true" class="guide-open">↗</span></header><nav aria-label="'+title+'">'+shortcuts(items.filter(([target])=>target!==route))+'</nav></article>';
- grid.innerHTML='<div class="guide-grid"><section class="guide-lecture"><div class="guide-ink"><h2>课堂讲评</h2><div class="guide-last" aria-live="polite"></div><div class="guide-hero-actions"></div></div></section>'+tiles.map(tile).join('')+'</div><footer class="guide-foot"><div>'+link('home','今日待办')+link('feedback','反馈中心')+link('books','教材资源')+(state.meta.capabilities.admin?link('settings','批改设置'):'')+'</div><button class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-pixel.png" alt="" width="24" height="24">Mike</button></footer>';
+ const tile=([kind,route,title,glyph,items])=>'<article class="guide-tile gt-'+kind+'"><header><span class="guide-glyph">'+icon(glyph)+'</span><h2><a href="#'+route+'">'+title+'</a></h2><span aria-hidden="true" class="guide-open">↗</span></header><nav aria-label="'+title+'">'+shortcuts(items.filter(([target])=>target!==route).slice(0,2))+'</nav></article>';
+ grid.innerHTML='<div class="guide-today" aria-label="今日待办" tabindex="-1" aria-busy="true"><span>今日待办</span><small>正在读取…</small></div><div class="guide-grid"><section class="guide-lecture"><div class="guide-ink"><h2>课堂讲评</h2><div class="guide-last" aria-live="polite"></div><div class="guide-hero-actions"></div></div></section>'+tiles.map(tile).join('')+'</div><footer class="guide-foot"><div>'+link('feedback','反馈中心')+link('books','教材资源')+(state.meta.capabilities.admin?link('settings','批改设置'):'')+'</div><button class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-pixel.png" alt="" width="24" height="24">Mike</button></footer>';
  const previous=state.guideReturn;
  state.guideReturn=null;
  grid.addEventListener('click',event=>{
    const control=event.target.closest('a[href^="#"]');
    if(!control||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-   const group=control.closest('header,nav,.guide-foot,.guide-hero-actions');
+   const group=control.closest('header,nav,.guide-foot,.guide-hero-actions,.guide-today');
    state.guideReturn={
-     group:[...grid.querySelectorAll('header,nav,.guide-foot,.guide-hero-actions')].indexOf(group),
+     group:[...grid.querySelectorAll('header,nav,.guide-foot,.guide-hero-actions,.guide-today')].indexOf(group),
      slot:[...group.querySelectorAll('a')].indexOf(control),
      top:control.getBoundingClientRect().top,width:window.innerWidth,classId,
      heroHeight:hero.getBoundingClientRect().height,
@@ -39,7 +39,7 @@ export async function showGuide({main,state,hw,h,icon}){
  main.replaceChildren(grid);
  function restore(){
    if(!previous)return;
-   const group=grid.querySelectorAll('header,nav,.guide-foot,.guide-hero-actions')[previous.group];
+   const group=grid.querySelectorAll('header,nav,.guide-foot,.guide-hero-actions,.guide-today')[previous.group];
    const control=group?.querySelectorAll('a')[previous.slot];
    if(!control)return;
    const page=main.closest('.tw-page');
@@ -51,6 +51,30 @@ export async function showGuide({main,state,hw,h,icon}){
  function releaseSpace(){
    hero.style.minHeight='';last.style.minHeight='';actions.firstElementChild.style.width='';
  }
+ const today=grid.querySelector('.guide-today');
+ if(fromToday){today.focus({preventScroll:true});today.dataset.highlight='true';}
+ function updateToday() {
+   const count=(result,read)=>result.status==='fulfilled'?read(result.value):null;
+   void Promise.allSettled([
+     hw('desk-task'),hw('correction-desk?status=manual&summary=1'),
+     hw('question-issues?summary=1'),api('teacher/inbox'),
+   ]).then(values=>{
+     if(!today.isConnected)return;
+     const work=count(values[0],d=>(d.task?.grading||0)+(d.task?.requests||0));
+     const corrections=count(values[1],d=>d.total);
+     const questions=count(values[2],d=>d.open);
+     const books=count(values[3],d=>d.records.filter(r=>!r.resolved).length);
+     onCounts?.({guide:[work,corrections,questions,books].every(n=>n!==null)?work+corrections+questions+books:null,reviews:work,corrections});
+    const actions=[['work/reviews','待批阅 / 复核',work,'份'],['corrections/todo','待核对订正',corrections,'条'],
+       ['bank/issues','题面反馈',questions,'条'],['feedback/open','教材反馈',books,'条']];
+     today.innerHTML='<strong>今日待办</strong>'+(!actions.some(([, ,n])=>n!==0)
+       ? '<small>暂无待处理事项</small>'
+       : actions.map(([route,label,n,unit])=>link(route,label+' '+(n===null?'· 暂不可用':n+' '+unit))).join(''));
+     today.setAttribute('aria-busy','false');
+     if(previous?.group===0)restore();
+   });
+ }
+ updateToday();
  if(!classId){actions.innerHTML='<a class="guide-primary" href="#classes">管理班级 <span aria-hidden="true">→</span></a>';restore();releaseSpace();return;}
  actions.innerHTML='<a class="guide-placeholder" tabindex="-1" aria-disabled="true"></a><a class="guide-secondary" href="#lecture">管理题单</a>';
  if(sameLayout)actions.firstElementChild.style.width=previous.actionWidth+'px';

@@ -1,12 +1,28 @@
 /* Shared task controls for teacher and student workspaces. */
 :root {
+  --shell-ground: #f1f4f7;
+  --surface: #ffffff;
+  --tone-good-bg: #e7f5ee;
+  --tone-good-ink: #146346;
+  --tone-warn-bg: #fef4e2;
+  --tone-warn-ink: #8a5308;
+  --tone-bad-bg: #fdecec;
+  --tone-bad-ink: #a32626;
+  --tone-info-bg: #ebf2fc;
+  --tone-info-ink: #1f4f8a;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --control-h: 36px;
+  --sidebar-w: 224px;
+  --drawer-w: 440px;
   --ui-primary: #11283f;
-  --ui-primary-hover: #243f5b;
-  --ui-ink: #171c21;
-  --ui-muted: #505d69;
-  --ui-line: #cdd4dc;
-  --ui-selected: #e7eef6;
-  --ui-selected-ink: #183a5d;
+  --ui-primary-hover: #1b3b5c;
+  --ui-ink: #172b3e;
+  --ui-muted: #5a6b7c;
+  --ui-line: #dce3ec;
+  --ui-selected: #eaf1f8;
+  --ui-selected-ink: #11283f;
   --ui-focus: #17639e;
   --ui-control-radius: 7px;
   --ui-control-size: 14px;
@@ -21,3 +37,5 @@
   --ui-tool-wash: #f1f5f8;
   --ui-tool-line: #d2dde5;
 }
+
+@media (max-width: 760px) { :root { --control-h: 44px; } }

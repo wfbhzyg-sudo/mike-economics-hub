@@ -1,4 +1,5 @@
-import {accuracyLimits,accuracyOptions} from './accuracy-filter.js';
+import {confirmAction} from './workspace-controls.js';
+import {accuracyLimits} from './accuracy-filter.js';
 import {flaggedBookmarks} from './student-actions.js';
 import {subjectIds,subjectInfo,isSubject} from './subject-catalog.js';
 import {paperDownload} from './paper-download.js';
@@ -110,7 +111,7 @@ export function createSelfPracticeUI(ctx) {
   <div class="sp-create-grid">
     <section class="sp-card sp-picker" aria-labelledby="sp-pick-title">
       <div class="sp-card-head"><h2 id="sp-pick-title">选择章节</h2><span class="sp-muted" data-available>${settings.topics.length?`可练 ${available} 题`:"请选择章节"}</span></div>
-      <div class="sp-difficulty"><label for="sp-difficulty">全站首答正确率</label><select id="sp-difficulty">${accuracyOptions()}</select><small data-rate-hint></small></div>
+      <div class="sp-difficulty"><label for="sp-difficulty">难度</label><select id="sp-difficulty"><option value="">全部题目</option><option value="60">偏难题（正确率低于 60%）</option><option value="40">高错题（正确率低于 40%）</option><option value="20">挑战题（正确率低于 20%）</option></select><small data-rate-hint></small></div>
       <div class="sp-units" data-units>${units.length ? units.map((unit) => unitMarkup(unit, settings)).join('') : '<p class="sp-empty">老师尚未向你所在班级开放可自主练习的章节。</p>'}</div>
     </section>
     <section class="sp-card sp-setup" aria-labelledby="sp-setup-title">
@@ -543,8 +544,8 @@ export function createSelfPracticeUI(ctx) {
     retrySave.onclick=()=>sync();retrySubmit.onclick=()=>submitPaper(expired());
     page.querySelector('[data-exit]').onclick=async()=>{
       if(submitting)return;const saved=await sync();if(!current()||savedRevConflict)return;
-      if(!saved&&!confirm('还有答案未同步。离开前建议重试保存，仍要离开吗？'))return;
-      go('self-practice');
+      if(!saved&&!await confirmAction('还有答案未同步。离开前建议重试保存，仍要离开吗？'))return;
+      if(current()&&!submitting)go('self-practice');
     };
     const keyHandler=event=>{
       if(!current()||event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey)return;

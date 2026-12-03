@@ -118,3 +118,4 @@
 :host([data-decision]) .mike-launcher[aria-expanded=false]{display:none!important}
 
 .mike-chat-status .mike-connect-action{margin-inline-start:6px;padding:6px 12px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;font:inherit;font-weight:650;cursor:pointer}.mike-connect-action:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+:host([data-keyboard]) .mike-launcher,:host([data-ink-active]) .mike-launcher { visibility:hidden; pointer-events:none; }

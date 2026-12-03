@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portal 本地验收</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f7;color:#172b3e;font:16px/1.6 system-ui,sans-serif}header,details{background:white;padding:10px 3vw;border-bottom:1px solid #dce3ec}header{display:flex;align-items:center;gap:18px;flex-wrap:wrap}strong{font-size:19px}select,a{font:inherit;color:#11283f}select{padding:5px;border-radius:6px}summary{cursor:pointer}ol{max-width:950px}li{margin:8px 0}.stage{width:100%;overflow:auto;padding:8px 0}iframe{display:block;border:0;background:white;margin:auto}
+</style><header><strong>Portal · 重构预览</strong><label>界面 <select id="role"><option value="/teacher/#guide">教师 · 工作导航</option><option value="/teacher/#work/assignments">教师 · 作业管理与筛选</option><option value="/teacher/#classes">教师 · 班级与学生</option><option value="/teacher/#bank">教师 · 题库与组卷</option><option value="/teacher/#corrections/todo">教师 · 订正核对</option><option value="/teacher/homeroom-links.html">教师 · 班主任报告链接</option><option value="/teacher/#analytics">教师 · 成绩与学情</option><option value="/homework/#assignments">学生 · 作业中心</option><option value="/homework/#grades">学生 · 成绩档案</option><option value="/homework/#mistakes">学生 · 错题集</option><option value="/homework/#mcq/demo-current">学生 · 在线作答</option><option value="/teacher/#work/answer/demo-paper-draft">教师 · 参考答案与题纸</option><option value="/teacher/#work/overview/demo-current">教师 · 作业提交名单</option><option value="/teacher/#library/micro-unit-2/2.1/bank">教师 · 教学包题目核对</option><option value="/teacher/#settings">教师 · 批改设置</option><option value="/teacher/#feedback">教师 · 反馈收件箱</option><option value="/homework/#result/sub0001">学生 · 回顾与同伴思路</option></select></label><label>视口 <select id="size"><option value="1440,900">桌面 1440 × 900</option><option value="390,844">手机 390 × 844</option></select></label><a id="direct" target="_blank" rel="noopener">单独打开</a></header>
+<details><summary>阶段 1 修改方案与验收范围</summary>
+<ol><li>调整 teacher/index.html、teacher/app.js、teacher/workspace.css 与 teacher/style.css。顶栏放返回入口、教学班、发布作业与账户。侧栏按课堂与今日、备课与出题、批阅与订正、学情与班务分组。低频入口折叠，管理员权限按现有能力判断。手机保留导航、作业、批阅、学情、更多。学生沿用五个入口和 Mike。</li>
+<li>统一教学班切换。沿用 state.classId、当前用户的 sessionStorage 上下文及各页面已有的数据范围。按班页面先检查未保存状态，再更新；取消时恢复原班级、草稿和焦点。保留跨班列表的全部范围，行政班仍是独立筛选项。</li>
+<li>在 homework/ 增加师生共用的原生组件。筛选栏接受页面已有筛选状态、变更与清除回调，最多三个常用条件和搜索，低频条件收进「更多筛选」。每个已选条件可通过键盘或点击独立清除。复用 ui-tokens.css、workspace-colors.css 和现有布局令牌，桌面控件 36px、手机至少 44px。</li>
+<li>用原生 dialog 封装详情抽屉、确认与文本输入。桌面抽屉宽 440px，小屏从底部打开。定义默认焦点、Esc 取消、关闭后焦点与滚动恢复，兼容减少动效偏好。保留确认、取消、空输入的区别，危险操作只提交一次。</li>
+<li>逐项替换班级改名与归档、账号调整、切换班级、离开草稿、退出、切片切换、分数录入、作答和批注等浏览器弹窗。异步确认只消费一次导航意图，验证链接、后退和前进；关闭浏览器标签继续使用浏览器提供的 beforeunload 保护。</li>
+<li>阶段 1 验收覆盖两个指定视口，逐项检查菜单、键盘与触控、管理员入口、筛选清除、弹层取消、双击确认、教学班切换，以及旧 Hash 和返回位置。对新增业务资源检查 unified-server.mjs 与 Dockerfile。工作导航待办融合与题库/学情接入排在阶段 2，学生页面重排在阶段 3。</li></ol>
+<p>使用虚构样本。班级改名与归档写入预览进程的内存，重启后恢复样本。<a href="/implementation">查看含六项专项的执行清单</a></p></details>
+<div class="stage"><iframe title="教学系统本地预览" id="screen"></iframe></div>
+<script>
+const role=document.querySelector('#role'),size=document.querySelector('#size'),screenView=document.querySelector('iframe'),direct=document.querySelector('#direct');
+function changeRole(){direct.href=role.value;screenView.src=role.value}
+function resize(){[screenView.width,screenView.height]=size.value.split(',')}
+role.onchange=changeRole;size.onchange=resize;resize();changeRole();
+</script></html>

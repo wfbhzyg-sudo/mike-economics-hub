@@ -1,3 +1,5 @@
+import {scoreBadge} from './score-bands.js';
+import {openWorkspaceDialog,confirmAction} from './workspace-controls.js';
 import {correctionBlockReason,correctionDeadlineLabel} from './choice-correction.js';
 import {categoryField} from './assessment-category.js';
 import {scoreModeField} from './assignment-navigation.js';
@@ -14,7 +16,6 @@ import {deskPage,onDeskPage,taskChangeKey,affectsDeskTask} from '../assets/noteb
 import {mountLessonLinks} from './lesson-panel.js';
 import {resultBadge} from './result-badge.js';
 import {questionMarker} from './question-marker.js';
-import {bindDisclosureMenus,mobileToolsIcon} from './disclosure-menu.js';
 import {viewMemory} from './view-memory.js';
 import {studyControls} from './study-workflow.js';
 import {classKey as discussionClassKey} from './course-scope.js';
@@ -56,7 +57,7 @@ const h = (value) =>
       ],
   );
 const icon = (name) =>
-  `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${{ practice: "M5 4h14M5 10h9M5 16h6M15 16l2 2 3-4", book: "M12 5v16M12 5C9 2 5 2 2 3v16c4-1 7-1 10 2 3-3 6-3 10-2V3c-3-1-7-1-10 2Z", work: "M8 3H4v18h16V3h-4M8 2h8v5H8ZM8 11h8M8 15h5", clock: "M12 8v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0", check: "m5 12 4 4L19 6", up: "M12 20V4m-6 6 6-6 6 6", rotate: "M20 7V3m0 4h-4M20 7a8 8 0 1 0 0 10", close: "m6 6 12 12M18 6 6 18", left: "M19 12H5m6-6-6 6 6 6", right: "M5 12h14m-6-6 6 6-6 6", external: "M6 18 18 6M6 6h12v12" }[name]}"/></svg>`;
+  `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${{ practice: "M5 4h14M5 10h9M5 16h6M15 16l2 2 3-4", book: "M12 5v16M12 5C9 2 5 2 2 3v16c4-1 7-1 10 2 3-3 6-3 10-2V3c-3-1-7-1-10 2Z", work: "M8 3H4v18h16V3h-4M8 2h8v5H8ZM8 11h8M8 15h5", clock: "M12 8v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0", check: "m5 12 4 4L19 6", up: "M12 20V4m-6 6 6-6 6 6", rotate: "M20 7V3m0 4h-4M20 7a8 8 0 1 0 0 10", close: "m6 6 12 12M18 6 6 18", left: "M19 12H5m6-6-6 6 6 6", right: "M5 12h14m-6-6 6 6-6 6", chevron: "m6 9 6 6 6-6", external: "M6 18 18 6M6 6h12v12" }[name]}"/></svg>`;
 const state = {
   user: null,
   csrf: "",
@@ -101,7 +102,7 @@ const date = (value) =>
       })
     : "不限时间";
 const badge = (value) =>
-  `<span class="badge" data-state="${h(value)}">${h(['queued','grading','needs_review','published','returned','failed'].includes(value) ? submissionLabel(value, state.user?.role) : labels[value] || '状态待确认')}</span>`;
+  `<span class="badge ui-flow-status" data-state="${h(value)}">${h(['queued','grading','needs_review','published','returned','failed'].includes(value) ? submissionLabel(value, state.user?.role) : labels[value] || '状态待确认')}</span>`;
 const field = (label, name, value = "", type = "text", extra = "") =>
   `<label class="field"><span>${label}</span><input name="${name}" type="${type}" value="${h(value)}" ${extra}></label>`;
 const area = (label, name, value = "", extra = "") =>
@@ -131,22 +132,6 @@ function sizeTitleFields() {
 }
 const head = (eyebrow, title, description = "", actions = "") =>
   `<div class="paper-head"><div><h1>${h(title)}</h1>${/^(ANSWER KEY|SUBMIT) \/ /.test(eyebrow) ? `<p class="context">${eyebrow.split(" / ").slice(1).join(" / ")}</p>` : ""}${description ? `<p>${h(description)}</p>` : ""}</div>${actions ? `<div class="actions">${actions}${embedded && document.body.dataset.workTask==="true" ? '<button type="button" class="secondary" data-open-teacher-mike>Mike</button>' : ""}</div>` : ""}</div>`;
-function mountTeacherPaperTools(root){
-  const actions=root.querySelector('.paper-head .actions');
-  if(!actions)return;
-  const secondary=[...actions.querySelectorAll('a,[data-open-teacher-mike]'),...root.querySelectorAll('#shuffle-questions,#undo-shuffle,#toggle-questions,#preview-student-paper')];
-  if(secondary.length<2)return;
-  const tools=document.createElement('details');tools.className='teacher-paper-tools';
-  tools.innerHTML='<summary aria-label="更多作业操作">'+mobileToolsIcon+'</summary><div class="teacher-tool-items"></div>';
-  actions.append(tools);
-  const list=tools.lastElementChild;list.append(...secondary);
-  if(!list.querySelector('[href="#guide"]')){
-    const back=document.createElement('a');back.href='#guide';back.dataset.teacherReturn='';back.textContent='工作导航';list.append(back);
-  }
-  list.addEventListener('click',e=>{if(e.target.closest('a,button'))tools.open=false;});
-  const release=bindDisclosureMenus(root,'.teacher-paper-tools'),previous=state.viewCleanup;
-  state.viewCleanup=()=>{release();previous?.();};
-}
 const empty = (title, copy, action = "") =>
   `<div class="empty"><h2>${h(title)}</h2><p>${h(copy)}</p>${action}</div>`;
 const link = (route, label, kind = "secondary") =>
@@ -274,9 +259,31 @@ function installNavigation() {
     });
   }
   nav={select(index){dock.querySelectorAll('a').forEach((a,i)=>a.setAttribute('aria-current',i===index?'page':'false'));},destroy(){dock.replaceChildren();}};
-  $("#account").hidden = false;
-  $("#account").innerHTML = h(state.user.name) + icon("external");
-  $("#account").onclick = () => go("account");
+  const account=$("#account"), unified=state.user.unified;
+  account.hidden=false;
+  account.innerHTML=h(state.user.name)+icon(unified?"chevron":"external");
+  account.onclick=unified?null:()=>go("account");
+  if(unified){
+    $("#student-account-menu")?.remove();
+    const panel=document.createElement('div');
+    panel.id='student-account-menu';panel.className='student-account-menu';panel.popover='auto';
+    panel.setAttribute('aria-label','我的账户');
+    panel.innerHTML=`<strong>${h(state.user.name)}</strong><p role="status" data-account-classes></p><a href="/?account=password">修改密码</a><button type="button" id="account-signout">退出登录</button>`;
+    account.after(panel);
+    account.setAttribute('popovertarget',panel.id);
+    const classes=panel.querySelector('[data-account-classes]');
+    panel.addEventListener('toggle',async event=>{
+      if(event.newState!=='open')return;
+      classes.textContent='正在读取班级…';
+      try{
+        const result=await api('classes');
+        classes.textContent=result.classes.map(c=>c.name).join(' · ')||'尚未加入班级';
+      }catch{classes.textContent='暂时无法读取班级，再打开可重试。';}
+    });
+    click('#account-signout',logout);
+  }else{
+    account.removeAttribute('popovertarget');
+  }
   document.body.classList.remove("no-auth");
 }
 async function loginResult(value) {
@@ -302,6 +309,7 @@ function showLogin(register = false) {
   nav = null;
   dock.hidden = true;
   $("#account").hidden = true;
+  $("#student-account-menu")?.remove();
   document.body.classList.add("no-auth");
   main.setAttribute("aria-busy", "false");
   main.innerHTML = `<section class="paper login"><div class="login-story"><img class="login-mark" src="/assets/mike-hub-mark.svg" alt=""><h1>每一份思考，<br>都有回应。</h1><p>交作业，看反馈。<br>让经济学的每一步推理，都更清楚。</p></div><form class="login-form stack"><h2>${register ? "加入你的班级" : "打开作业工作台"}</h2>${register ? field("姓名", "name", "", "text", 'required autocomplete="name" maxlength="80"') + field("班级邀请码", "invite", "", "text", 'required autocomplete="off"') : ""}${field("账号", "username", "", "text", 'required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40"')}${field("密码", "password", "", "password", `required autocomplete="${register ? "new-password" : "current-password"}" minlength="10" maxlength="200"`)}<p class="form-error" role="alert"></p><button type="submit" class="primary wide">${register ? "加入班级" : "登录"} </button><div class="login-bottom"><button type="button" id="switch-login">${register ? "已有账号，返回登录" : "学生首次使用 · 加入班级"}</button><span class="hint">${register ? "邀请码由教师提供" : "教师与学生使用同一登录入口"}</span></div></form></section>`;
@@ -412,7 +420,7 @@ function uploadWidget(root, purpose, initial = [], onChange = () => {}) {
   const queue=uploadQueues.get(key)||{ids:[...initial],pending:[],busy:false};
   const ids=queue.ids;
   root.dataset.purpose=purpose;
-  root.innerHTML = `${purpose==='submission'?'<div class="capture-actions"><label class="capture-button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4v15H4Z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg><span>拍照添加</span><input type="file" class="camera-input" accept="image/*" capture="environment" aria-label="拍照添加作业"></label></div>':''}<div class="file-list"></div>${['answer','question'].includes(purpose)?'<div class="answer-inline-preview"></div>':''}<label class="upload"><span class="upload-icon" aria-hidden="true">${icon('up')}</span><strong>${purpose==='submission'?'从相册或文件添加':'点击上传，或将文件拖到这里'}</strong><small class="muted">JPG / PNG / WebP / PDF · 单文件 20 MB</small><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple aria-label="上传${purpose==='answer'?'参考答案':purpose==='question'?'题目':'作业'}"></label><progress value="0" max="100" hidden aria-label="文件上传进度"></progress><p class="hint upload-status" role="status">最多 20 页，合计 50 MB。HEIC 请先转为 JPG。</p><div class="upload-recovery" hidden></div><div class="upload-undo" hidden></div>`;
+  root.innerHTML = `${purpose==='submission'?'<div class="capture-actions" role="group" aria-label="添加作答照片或文件"><label class="capture-button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4v15H4Z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg><span>拍照添加</span><input type="file" class="camera-input" accept="image/*" capture="environment" aria-label="拍照添加作业"></label></div>':''}<div class="file-list"></div>${['answer','question'].includes(purpose)?'<div class="answer-inline-preview"></div>':''}<label class="upload"><span class="upload-icon" aria-hidden="true">${icon('up')}</span><strong>${purpose==='submission'?'从相册或文件添加':'点击上传，或将文件拖到这里'}</strong><small class="muted">JPG / PNG / WebP / PDF · 单文件 20 MB</small><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple aria-label="上传${purpose==='answer'?'参考答案':purpose==='question'?'题目':'作业'}"></label><progress value="0" max="100" hidden aria-label="文件上传进度"></progress><p class="hint upload-status" role="status">最多 20 页，合计 50 MB。HEIC 请先转为 JPG。</p><div class="upload-recovery" hidden></div><div class="upload-undo" hidden></div>`;
   const list=$('.file-list',root),status=$('.upload-status',root),progress=$('progress',root),input=$('.upload input',root),camera=$('.camera-input',root),zone=$('.upload',root),recovery=$('.upload-recovery',root),undo=$('.upload-undo',root);
   const notify=()=>queue.notify?.();
   function draw(){
@@ -477,7 +485,7 @@ function skillOptions(skill,allowGraph=true){
 function pointEditor(points=[]){return points.map(p=>`<div class="scoring-point" data-point><label class="field"><span>得分条件</span><input name="criterion" value="${h(p.criterion)}" maxlength="3000" required></label><label class="field"><span>分值</span><input name="pointMax" type="number" min="0.5" max="100" step="0.5" value="${h(p.maxPoints)}" required></label><label class="field"><span>技能（可选）</span><select name="pointSkill">${skillOptions(p.skill)}</select></label><button type="button" class="icon-btn remove-point" aria-label="移除此评分点">${icon('close')}</button></div>`).join('');}
 function paperLocationFields(q={}){const files=(state.paperFileIds||[]).map(id=>state.files.get(id)).filter(f=>f?.mime==='application/pdf');return `<div class="field-row paper-location-fields"><label class="field"><span>学生题纸定位（可选）</span><select name="paperFileId"><option value="">不关联 PDF</option>${files.map(f=>`<option value="${h(f.id)}" ${q.paperFileId===f.id?'selected':''}>${h(f.name)}</option>`).join('')}</select></label>${field('所在页','paperPage',q.paperPage||'','number','min="1" step="1" placeholder="页码"')}</div>`;}
 function refreshPaperSelectors(ids){state.paperFileIds=[...ids];const files=ids.map(id=>state.files.get(id)).filter(f=>f?.mime==='application/pdf');$$('[name=paperFileId]').forEach(select=>{const old=select.value;select.innerHTML='<option value="">不关联 PDF</option>'+files.map(f=>`<option value="${h(f.id)}">${h(f.name)}</option>`).join('');select.value=old;});const main=$('[name=mainQuestionFile]');if(main){const old=main.value;main.innerHTML=files.map(f=>`<option value="${h(f.id)}">${h(f.name)}</option>`).join('')||'<option value="">无 PDF 主题纸</option>';if(files.some(f=>f.id===old))main.value=old;}}
-function studentPaperSettings(a){return `<details class="student-paper-settings"><summary>学生题纸与提交说明</summary><div class="stack"><span class="badge">学生可见</span><div id="question-upload"></div><label class="field"><span>主作业 PDF</span><select name="mainQuestionFile">${a.questionFiles.map(id=>state.files.get(id)).filter(f=>f?.mime==='application/pdf').map(f=>`<option value="${f.id}" ${a.mainQuestionFile===f.id?'selected':''}>${h(f.name)}</option>`).join('')}</select></label>${field('本次完成范围','readingScope',a.readingScope||'','text','maxlength="500"')}${area('提交要求','submissionGuide',a.submissionGuide||'','maxlength="1000"')}${area('学生可见的题目要求','instructions',a.instructions)}${a.published?area('本次题纸修改说明','paperChangeNote',a.paperChangeNote||'','maxlength="500" placeholder="说明改动的题号或页面；重新发布后学生可见。"'):''}</div></details>`;}
+function studentPaperSettings(a){return `<section class="student-paper-settings" aria-label="学生题纸与提交说明"><strong>学生题纸与提交说明</strong><div class="stack"><span class="badge">学生可见</span><div id="question-upload"></div><label class="field"><span>主作业 PDF</span><select name="mainQuestionFile">${a.questionFiles.map(id=>state.files.get(id)).filter(f=>f?.mime==='application/pdf').map(f=>`<option value="${f.id}" ${a.mainQuestionFile===f.id?'selected':''}>${h(f.name)}</option>`).join('')}</select></label>${field('本次完成范围','readingScope',a.readingScope||'','text','maxlength="500"')}${area('提交要求','submissionGuide',a.submissionGuide||'','maxlength="1000"')}${area('学生可见的题目要求','instructions',a.instructions)}${a.published?area('本次题纸修改说明','paperChangeNote',a.paperChangeNote||'','maxlength="500" placeholder="说明改动的题号或页面；重新发布后学生可见。"'):''}</div></section>`;}
 function rubricEditor(questions){return questions.map((q,i)=>`<details class="rubric-question" data-question ${questions.length===1?"open":""}><summary class="rubric-summary"><strong data-question-label>第 ${h(q.id)} 题</strong><span data-question-score>${q.maxPoints} 分</span><span class="rubric-edit-label">展开编辑</span></summary><div class="question-bar"><h3>第 ${i+1} 题</h3><label>题号<input name="qid" value="${h(q.id)}" required maxlength="30" aria-label="第 ${i+1} 题题号"></label><label>满分<input name="points" type="number" min="0.5" max="100" step="0.5" value="${h(q.maxPoints)}" required aria-label="第 ${i+1} 题满分"></label><button type="button" class="icon-btn remove-question" aria-label="删除第 ${i+1} 题">${icon('close')}</button></div><div class="stack"><label class="field"><span>题型</span><select name="questionType"><option value="short" ${q.type!=='choice'?'selected':''}>简答题</option><option value="choice" ${q.type==='choice'?'selected':''}>选择题</option></select></label>${area('题目（学生可见）','prompt',q.prompt)}${area('参考答案','answer',q.answer,'required')}<div class="choice-settings stack" ${q.type==='choice'?'':'hidden'}><label class="field"><span>技能（可选）</span><select name="choiceSkill">${skillOptions(String(q.skill||'').slice(0,1),false)}</select></label><div class="field-row"><label class="field"><span>选择方式</span><select name="choiceMode"><option value="single" ${q.choiceMode!=='multiple'?'selected':''}>单选</option><option value="multiple" ${q.choiceMode==='multiple'?'selected':''}>多选</option></select></label>${field('正确选项','correctOptions',(Array.isArray(q.correctOptions)?q.correctOptions.join(', '):q.correctOptions||''),'text','placeholder="例如 B 或 A, C"')}</div><p class="hint">选项完全一致得满分，多选漏选或错选不得分。</p></div>${area('评分说明与可接受的表达','criteria',q.criteria,'required')}<div class="short-settings" ${q.type==='choice'?'hidden':''}><h3 class="scoring-heading">逐点评分</h3><div class="point-list">${pointEditor(q.scoringPoints)}</div><button type="button" class="secondary add-point">添加评分点</button><p class="hint">各评分点分值之和须等于本题满分。未确认逐点评分的题目会进入教师复核。</p></div>${field('知识点（可选）','knowledge',q.knowledge||'')}${paperLocationFields(q)}${field('答案出处','sourcePages',q.sourcePages||'文字答案')}</div></details>`).join('');}
 function readRubric(root=document){return $$('[data-question]',root).map(el=>({id:$('[name=qid]',el).value,paperFileId:$('[name=paperFileId]',el).value,paperPage:$('[name=paperPage]',el).value,prompt:$('[name=prompt]',el).value,answer:$('[name=answer]',el).value,criteria:$('[name=criteria]',el).value,maxPoints:Number($('[name=points]',el).value),sourcePages:$('[name=sourcePages]',el).value,type:$('[name=questionType]',el).value,choiceMode:$('[name=choiceMode]',el).value,correctOptions:$('[name=correctOptions]',el).value,knowledge:$('[name=knowledge]',el).value,skill:$('[name=choiceSkill]',el).value,scoringPoints:$$('[data-point]',el).map(p=>({criterion:$('[name=criterion]',p).value,maxPoints:Number($('[name=pointMax]',p).value),skill:$('[name=pointSkill]',p).value}))}));}
 
@@ -489,11 +497,13 @@ async function answerPage(id) {
   if (renderId !== state.routeVersion) return;
   state.paperFileIds=[...a.questionFiles];
   const questions = a.draftRubric || a.rubric || [];
-  main.innerHTML = `<section class="paper answer-editor">${head("ANSWER KEY / " + h(a.course), "参考答案与评分", a.title, `<button class="secondary" type="button" id="save-answer-draft">保存草稿</button>`)}<p id="answer-save-status" class="answer-save-status" role="status">已保存的答案仅教师可见</p><nav class="editor-steps" aria-label="发布步骤"><button id="back-to-paper" class="text-button" type="button">1 题纸与信息</button><span aria-current="step">2 核对答案</span><span>3 确认发布</span></nav><div class="answer-work-area" data-work-editor><div class="split"><details class="answer-source" ${questions.length&&innerWidth<900?"":"open"}><summary><strong>参考答案原件</strong>${badge(a.status)}<span>仅教师可见</span></summary><section><form id="source-form" class="stack"><div id="answer-upload"></div><details ${a.answerFiles.length ? "" : "open"}><summary>粘贴或编辑文字答案</summary>${area("答案内容", "answerText", a.answerText, 'placeholder="可直接粘贴答案、题号与评分说明…"')}</details>${studentPaperSettings(a)}<p class="form-error" role="alert"></p><div class="actions"><button type="submit" class="secondary">保存原始答案</button><button type="button" id="parse-answer" class="primary">AI 整理评分点</button></div><p class="hint">上传的答案保留原件。参考答案仅教师可见。整理后核对评分点，再发布作业。</p></form>${a.answerFiles.length ? `<button class="link" data-preview="${a.answerFiles[0]}">打开原始答案</button>` : ""}${["queued", "parsing"].includes(a.status) ? '<div class="status-line" id="parse-status">正在后台整理答案。你可以离开页面，任务会继续保存。</div>' : ""}${a.error ? `<p class="error">${h(a.error)}</p>` : ""}</section></details><section><div class="section-head"><h2>核对评分点</h2><span class="hint">${a.version ? "当前 v" + a.version : "待确认"}</span></div><div class="rubric-tools"><span id="rubric-summary" role="status"></span>${a.published?'':'<button type="button" class="text-button" id="shuffle-questions">打乱题序</button><button type="button" class="text-button" id="undo-shuffle" hidden>撤销打乱</button>'}<button type="button" class="text-button" id="toggle-questions">展开全部</button></div><form id="rubric-form"><div id="questions">${questions.length ? rubricEditor(questions) : empty("先整理，再确认", "使用左侧答案生成评分点，也可以手动添加。")}</div><button type="button" id="add-question" class="secondary">添加题目</button><hr class="rule"><label class="check"><input type="checkbox" name="confirmed" required>我已核对每题答案、满分和评分点</label><p class="hint">确认后，学生即可提交。参考答案保持私密，发布成绩只展示得分和反馈。修改评分标准会生成新版本。</p><p class="form-error" role="alert"></p><label class="check"><input type="checkbox" name="paperChecked" required>我已检查学生题纸、完成范围和题号定位</label></form></section></div><div class="form-actions"><button type="button" class="secondary" id="preview-student-paper">预览学生题纸</button><button type="submit" form="rubric-form" class="primary wide">继续 · 发布前确认</button></div></div></section>`;
-  let sourceDirty=false,sourceEdit=0,sourceSaving=null;
+  main.innerHTML = `<section class="paper answer-editor">${head("ANSWER KEY / " + h(a.course), "参考答案与评分", a.title, `<button class="secondary" type="button" id="save-answer-draft">保存草稿</button>`)}<p id="answer-save-status" class="answer-save-status" role="status">已保存的答案仅教师可见</p><nav class="editor-steps" aria-label="发布步骤"><button id="back-to-paper" class="text-button" type="button">1 题纸与信息</button><span aria-current="step">2 核对答案</span><span>3 确认发布</span></nav><div class="answer-work-area" data-work-editor><div class="split"><details class="answer-source" ${questions.length&&innerWidth<900?"":"open"}><summary><strong>参考答案原件</strong>${badge(a.status)}<span>仅教师可见</span></summary><section><form id="source-form" class="stack"><div id="answer-upload"></div>${area("粘贴或编辑文字答案", "answerText", a.answerText, 'placeholder="可直接粘贴答案、题号与评分说明…"')}${studentPaperSettings(a)}<p class="form-error" role="alert"></p><div class="actions"><button type="submit" class="secondary">保存原始答案</button><button type="button" id="parse-answer" class="primary">AI 整理评分点</button></div><p class="hint">上传的答案保留原件。参考答案仅教师可见。整理后核对评分点，再发布作业。</p></form>${a.answerFiles.length ? `<button class="link" data-preview="${a.answerFiles[0]}">打开原始答案</button>` : ""}${["queued", "parsing"].includes(a.status) ? '<div class="status-line" id="parse-status">正在后台整理答案。你可以离开页面，任务会继续保存。</div>' : ""}${a.error ? `<p class="error">${h(a.error)}</p>` : ""}</section></details><section><div class="section-head"><h2>核对评分点</h2><span class="hint">${a.version ? "当前 v" + a.version : "待确认"}</span></div><div class="rubric-tools"><span id="rubric-summary" role="status"></span>${a.published?'':'<button type="button" class="text-button" id="shuffle-questions">打乱题序</button><button type="button" class="text-button" id="undo-shuffle" hidden>撤销打乱</button>'}<button type="button" class="text-button" id="toggle-questions">展开全部</button></div><form id="rubric-form"><div id="questions">${questions.length ? rubricEditor(questions) : empty("先整理，再确认", "使用左侧答案生成评分点，也可以手动添加。")}</div><button type="button" id="add-question" class="secondary">添加题目</button><hr class="rule"><label class="check"><input type="checkbox" name="confirmed" required>我已核对每题答案、满分和评分点</label><p class="hint">确认后，学生即可提交。参考答案保持私密，发布成绩只展示得分和反馈。修改评分标准会生成新版本。</p><p class="form-error" role="alert"></p><label class="check"><input type="checkbox" name="paperChecked" required>我已检查学生题纸、完成范围和题号定位</label></form></section></div><div class="form-actions"><button type="button" class="secondary" id="preview-student-paper">预览学生题纸</button><button type="submit" form="rubric-form" class="primary wide">继续 · 发布前确认</button></div></div></section>`;
+  let sourceDirty=false,sourceEdit=0,sourceSaving=null,sourceTimer;
   const draftStatus=$('#answer-save-status'),sourceForm=$('#source-form'),rubricForm=$('#rubric-form');
   const isCurrent=()=>renderId===state.routeVersion&&sourceForm.isConnected;
-  const markDirty=()=>{sourceDirty=true;sourceEdit++;draftStatus.textContent=sourceSaving?'正在保存，包含最新修改…':'有未保存的修改';draftStatus.dataset.state='pending';document.dispatchEvent(new Event('homework:dirty'));};
+  const markDirty=()=>{sourceDirty=true;sourceEdit++;draftStatus.textContent=sourceSaving?'正在保存，包含最新修改…':'有未保存的修改';draftStatus.dataset.state='pending';document.dispatchEvent(new Event('homework:dirty'));clearTimeout(sourceTimer);
+    sourceTimer=setTimeout(()=>{if(isCurrent())void saveSource().catch(()=>{if(isCurrent()){draftStatus.dataset.state='error';draftStatus.textContent='草稿待保存';$('#save-answer-draft').hidden=false;}});},650);
+  };
   $("#source-form").addEventListener("input", markDirty);
   $("#rubric-form").addEventListener("input", markDirty);
   const au = uploadWidget(
@@ -527,9 +537,10 @@ async function answerPage(id) {
           result=await put(`assignments/${id}/source`,{...b,answerFiles:[...au.ids()],questionFiles:[...qu.ids()],sourceRevision:revision,draftRubric:readRubric(rubricForm)});
           revision=result.assignment.sourceRevision;sourceDirty=sourceEdit!==edit;
         }
-        draftStatus.textContent='草稿已保存 · 发布后生效';draftStatus.dataset.state='saved';
+        draftStatus.textContent='已自动保存 '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});draftStatus.dataset.state='saved';
+        $('#save-answer-draft').hidden=true;
         if(isCurrent())document.dispatchEvent(new Event('homework:saved'));return result;
-      }catch(e){draftStatus.textContent='未保存成功 · 修改仍在页面，请重试';draftStatus.dataset.state='error';throw e;}
+      }catch(e){draftStatus.textContent='未保存成功 · 修改仍在页面，请重试';draftStatus.dataset.state='error';if(isCurrent())$('#save-answer-draft').hidden=false;throw e;}
       finally{sourceSaving=null;controls.forEach((b,i)=>b.disabled=previous[i]);}
     })();
     return sourceSaving;
@@ -541,6 +552,7 @@ async function answerPage(id) {
     try{return await fn();}finally{controls.forEach((b,i)=>b.disabled=previous[i]);}
   };
   click("#back-to-paper",async()=>{await saveSource();if(isCurrent())go("edit/"+id);});
+  $('#save-answer-draft').hidden=true;$('#save-answer-draft').textContent='重试保存';
   click('#save-answer-draft',async()=>{await saveSource();if(isCurrent())toast('答案草稿已保存');});
   formHandler($("#source-form"),async()=>{await saveSource();if(isCurrent())toast('原始答案已保存');},{announceSaved:false});
   click("#parse-answer",async()=>{
@@ -774,6 +786,7 @@ function reviews(assignmentId) {
     const options=classes.map(c=>'<option value="'+h(c.id)+'">'+h(c.name)+'</option>').join('');
     main.innerHTML=`<section class="paper">${head('','已出分作业','',link('reviews','待处理'))}${classes.length>1?'<label class="roster-class-label">班级 <select id="review-history-class"><option value="">全部班级</option>'+options+'</select></label>':''}<div id="review-history-list" data-work-scroll></div></section>`;
     const select=$('#review-history-class');
+    if(embedded)embeddedContext.placeClassControl?.(select);
     if(select && classes.some(c=>c.id===scope.get('class','')))select.value=scope.get('class','');
     function draw(){
       const classId=select?.value||'';
@@ -841,15 +854,46 @@ async function resultPage(id,focusId) {
      ${s.offlineEvidence&&q?.type==='short'?`<div class="recap-feedback"><strong>参考答案</strong><p class="instructions">${h(q.referenceAnswer||'待核对')}</p>${!response?.text&&!response?.files?.length?'<p class="hint">原表未提供作答原文。</p>':''}</div>`:''}
      ${s.offlineEvidence&&row.pointResults?.length?`<div class="recap-feedback"><strong>原卷分项得分</strong><p>${row.pointResults.map(p=>`(${h(p.id)}) ${h(p.earned)} / ${h(p.maxPoints)}`).join(' · ')}</p></div>`:''}
      ${row.feedback?`<div class="recap-feedback"><strong>教师反馈</strong><p class="instructions">${h(row.feedback)}</p></div>`:''}
-     <div class="recap-actions"><div data-recap-lesson></div><details class="recap-menu"><summary>更多操作 <span aria-hidden="true">⋯</span></summary><div class="recap-menu-content"><div data-recap-study></div>${row.evidence?`<details class="evidence"><summary>查看历史作答依据</summary><p class="instructions">${h(row.evidence)}</p></details>`:''}<details class="review-appeal"><summary>申请评分复核</summary>${appeal}</details></div></details>
+     <div class="recap-actions"><div data-recap-lesson></div><div data-recap-study></div>${row.evidence?`<button type="button" class="text-button" data-recap-evidence aria-expanded="false" aria-controls="recap-evidence-${index+1}">历史作答依据</button>`:''}<button type="button" class="text-button" data-recap-appeal>申请复核</button>
+     <dialog class="ui-decision recap-appeal-dialog" aria-label="申请评分复核"><div><button type="button" data-close-recap-appeal>关闭</button>${appeal}</div></dialog>
      ${s.historyQuestions?.includes(String(row.id))?link('mistakes/'+s.assignmentId+'/'+encodeURIComponent(row.id)+'/history/'+encodeURIComponent(s.id),'订正记录','text-button'):''}${hasLoss(row)?link('mistakes/'+s.assignmentId+'/'+encodeURIComponent(row.id),'去订正','primary'):''}</div>
+     ${row.evidence?`<p class="instructions recap-evidence" id="recap-evidence-${index+1}" hidden>${h(row.evidence)}</p>`:''}
     </div></details>`;
  }
  const types=questionTotals(g,s.questions||[]),uncertain=s.status==='needs_review',interrupted=s.status==='failed';
  const attachedPages=s.files.reduce((n,id)=>n+(state.files.get(id)?.pages||0),0);
  const statusTitle=interrupted?'批阅暂时中断':s.status==='returned'?'需要补充作答':uncertain?'等待老师确认':s.status==='grading'?'正在后台批阅':'作业已提交';
  const steps=`<ol class="grading-steps"><li class="complete"><span></span><div><strong>已保存原件</strong><p>提交编号 ${h(s.id.slice(0,12).toUpperCase())}</p></div></li><li class="${s.status==='grading'?'current':''}"><span></span><div><strong>${interrupted?'批阅暂时中断':s.status==='returned'?'需要补充作答':uncertain?'待教师复核':s.status==='grading'?'正在后台批阅':'排队等待批阅'}</strong><p>${interrupted?'作答已安全保存，等待老师重试或直接复核；无需重复交卷。':s.status==='returned'?h(s.returnedReason):uncertain?'老师核对后，成绩会显示在这里。':'可以关闭页面，任务会继续保留。'}</p></div></li><li><span></span><div><strong>成绩与错题自动归档</strong><p>结果返回后，在“成绩”中随时查看。</p></div></li></ol>`;
- main.innerHTML=`<section class="paper result-paper">${head('',a.title,g?'':statusTitle,deskReturnLink||link('grades','成绩档案'))}<div class="submission-confirmation"><span class="receipt-check${state.justSubmitted===s.id?' freshly-saved':''}" aria-hidden="true">${icon("check")}</span><div><strong>${s.choices?'作答记录已保存':'作业已提交，原件已保存'}</strong><p>${date(s.submittedAt)} · ${attachedPages?attachedPages+" 页附件"+(s.text?" · 含文字作答":""):s.choices?(s.questions?.length||Object.keys(s.choices).length)+" 道题 · 在线作答":"文字作答"}</p></div><span class="receipt-id">编号 ${h(s.id.slice(0,8).toUpperCase())}</span></div><div class="result-layout"><section class="result-main">${g?`<div class="result-score"><span class="grade-current">当前得分</span><strong>${g.total??'—'}<small>/${g.maxPoints}</small></strong><span>${g.total==null?'留空，不计均分':Math.round(g.total/g.maxPoints*1000)/10+'%'}</span>${g.manualTotal?'<p class="hint">总分由教师调整；逐题分数保留原复核结果。</p>':''}</div>${types.choice.max&&types.short.max?`<div class="score-breakdown">${types.choice.max?`<span>选择题 <strong>${types.choice.score}/${types.choice.max}</strong></span>`:''}${types.short.max?`<span>简答题 <strong>${types.short.score}/${types.short.max}</strong></span>`:''}</div>`:''}${s.status!=='published'?'<p class="status-line">此前成绩保留；新一轮批阅或复核完成后会更新。</p>':''}<div class="section-head"><h2>作业回顾</h2><span class="hint">${g.questions.filter(hasLoss).length} 道失分题</span></div><div class="filter-tabs" role="group" aria-label="题目筛选"><button data-question-filter="wrong" aria-pressed="true">失分题</button><button data-question-filter="all" aria-pressed="false">全部题目</button><button type="button" data-review-toggle aria-controls="question-results">全部收起</button></div><details class="recap-directory"><summary>题目导航</summary><div>${g.questions.map((q,index)=>`<button type="button" data-recap-jump="${index+1}" data-tone="${q.score>=q.maxPoints?'good':hasLoss(q)?'loss':'pending'}" aria-label="定位第 ${index+1} 题">${index+1}</button>`).join('')}</div></details><div data-review-paper></div><div id="question-results" class="recap-list" tabindex="0" aria-label="逐题回顾">${g.questions.map(recapQuestion).join('')}</div><p id="all-correct" class="empty-inline" hidden>这次没有失分题。你可以切换到全部题目查看得分。</p>${g.teacherNote?`<p class="instructions">${h(g.teacherNote)}</p>`:''}<p class="hint">${g.source==='automatic'?'自动批阅':'教师已确认'} · ${date(g.publishedAt)}${g.answerVersion!=null?' · 答案 v'+g.answerVersion:''}</p><div class="task-action-row">${link('mistakes','查看错题集','primary')}<a class="paper-download" href="/api/homework/submissions/${s.id}/pdf?kind=grade" download>${downloadLabel('下载批改 PDF')}</a></div>`:steps+`<div class="actions">${link('assignments','返回作业列表','primary')}${s.status==='returned'?link('submit/'+s.assignmentId,'补充作业'):''}</div>`}</section><aside class="submission-receipt"><h2>题纸与作答</h2><div class="task-action-row receipt-tools">${s.paper?.questionFiles?.length?link('paper/'+s.id,'查看本次作业题纸','document-link'):''}${paperDownload('receipt',s.id)}</div><p class="meta">${date(s.submittedAt)}${s.late?' · 迟交':''}</p><div class="file-list">${fileMarkup(s.files)}</div><details ${s.text?'open':''}><summary>文字作答</summary><p class="instructions">${h(s.text||'本次作答见附件。')}</p></details><div class="task-action-row receipt-tools"><a class="paper-download" href="/api/homework/submissions/${s.id}/pdf" download>${downloadLabel('导出我的作答 PDF')}</a>${retryLink||((s.status==='returned'||(!a.offline&&a.format!=='score'&&!a.makeupMode&&a.allowResubmit===true&&(!a.dueAt||Date.parse(a.dueAt)>Date.now()||a.allowLate)))?link('submit/'+s.assignmentId,'补充或重新提交','document-link'):'')}</div>${s.gradeHistory?.length?`<details class="grade-revisions"><summary>历次成绩版本</summary>${s.gradeHistory.map(v=>`<p>${date(v.publishedAt)} · ${v.total??'留空'}/${v.maxPoints}${v.answerVersion!=null?' · 答案 v'+v.answerVersion:''}</p>`).join('')}</details>`:''}</aside></div></section>`;
+ main.innerHTML=`<section class="paper result-paper">${head('',a.title,g?'':statusTitle,deskReturnLink||link('grades','成绩档案'))}<div class="submission-confirmation"><span class="receipt-check${state.justSubmitted===s.id?' freshly-saved':''}" aria-hidden="true">${icon("check")}</span><div><strong>${s.choices?'作答记录已保存':'作业已提交，原件已保存'}</strong><p>${date(s.submittedAt)} · ${attachedPages?attachedPages+" 页附件"+(s.text?" · 含文字作答":""):s.choices?(s.questions?.length||Object.keys(s.choices).length)+" 道题 · 在线作答":"文字作答"}</p></div><span class="receipt-id">编号 ${h(s.id.slice(0,8).toUpperCase())}</span></div><div class="result-layout"><section class="result-main">${g?`<div class="result-score"><span class="grade-current">当前得分</span><strong>${g.total??'—'}<small>/${g.maxPoints}</small></strong><span>${g.total==null?'留空，不计均分':Math.round(g.total/g.maxPoints*1000)/10+'%'}</span>${g.manualTotal?'<p class="hint">总分由教师调整；逐题分数保留原复核结果。</p>':''}</div>${types.choice.max&&types.short.max?`<div class="score-breakdown">${types.choice.max?`<span>选择题 <strong>${types.choice.score}/${types.choice.max}</strong></span>`:''}${types.short.max?`<span>简答题 <strong>${types.short.score}/${types.short.max}</strong></span>`:''}</div>`:''}${s.status!=='published'?'<p class="status-line">此前成绩保留；新一轮批阅或复核完成后会更新。</p>':''}<div class="section-head"><h2>作业回顾</h2><span class="hint">${g.questions.filter(hasLoss).length} 道失分题</span></div><div class="filter-tabs" role="group" aria-label="题目筛选"><button data-question-filter="wrong" aria-pressed="true">失分题</button><button data-question-filter="all" aria-pressed="false">全部题目</button><button type="button" data-review-toggle aria-controls="question-results">全部收起</button></div><nav class="recap-directory" aria-label="题目导航"><div>${g.questions.map((q,index)=>`<button type="button" data-recap-jump="${index+1}" data-tone="${q.score>=q.maxPoints?'good':hasLoss(q)?'loss':'pending'}" aria-label="定位第 ${index+1} 题">${index+1}</button>`).join('')}</div></nav><div data-review-paper></div><div id="question-results" class="recap-list" tabindex="0" aria-label="逐题回顾">${g.questions.map(recapQuestion).join('')}</div><p id="all-correct" class="empty-inline" hidden>这次没有失分题。你可以切换到全部题目查看得分。</p>${g.teacherNote?`<p class="instructions">${h(g.teacherNote)}</p>`:''}<p class="hint">${g.source==='automatic'?'自动批阅':'教师已确认'} · ${date(g.publishedAt)}${g.answerVersion!=null?' · 答案 v'+g.answerVersion:''}</p><div class="task-action-row">${link('mistakes','查看错题集','primary')}<a class="paper-download" href="/api/homework/submissions/${s.id}/pdf?kind=grade" download>${downloadLabel('下载批改 PDF')}</a></div>`:steps+`<div class="actions">${link('assignments','返回作业列表','primary')}${s.status==='returned'?link('submit/'+s.assignmentId,'补充作业'):''}</div>`}</section><aside class="submission-receipt"><h2>题纸与作答</h2><div class="task-action-row receipt-tools">${s.paper?.questionFiles?.length?link('paper/'+s.id,'查看本次作业题纸','document-link'):''}${paperDownload('receipt',s.id)}</div><p class="meta">${date(s.submittedAt)}${s.late?' · 迟交':''}</p><div class="file-list">${fileMarkup(s.files)}</div><section><h3>文字作答</h3><p class="instructions">${h(s.text||'本次作答见附件。')}</p></section><div class="task-action-row receipt-tools"><a class="paper-download" href="/api/homework/submissions/${s.id}/pdf" download>${downloadLabel('导出我的作答 PDF')}</a>${retryLink||((s.status==='returned'||(!a.offline&&a.format!=='score'&&!a.makeupMode&&a.allowResubmit===true&&(!a.dueAt||Date.parse(a.dueAt)>Date.now()||a.allowLate)))?link('submit/'+s.assignmentId,'补充或重新提交','document-link'):'')}</div>${s.gradeHistory?.length?`<details class="grade-revisions"><summary>历次成绩版本</summary>${s.gradeHistory.map(v=>`<p>${date(v.publishedAt)} · ${v.total??'留空'}/${v.maxPoints}${v.answerVersion!=null?' · 答案 v'+v.answerVersion:''}</p>`).join('')}</details>`:''}</aside></div></section>`;
+ if(g){
+  const wrong=g.questions?.filter(hasLoss)||[];
+  const score=main.querySelector('.result-score');
+  if(score){
+    if(g.total!=null&&g.maxPoints>0)score.insertAdjacentHTML('beforeend',scoreBadge(g.total/g.maxPoints*100,a.course));
+    const status=document.createElement('div');status.className='recap-score-actions';
+    const summary=document.createElement('span');summary.textContent=wrong.length+' 道失分题';
+    status.append(summary);
+    if(wrong.length)status.insertAdjacentHTML('beforeend',link('mistakes/'+encodeURIComponent(s.assignmentId)+'/'+encodeURIComponent(wrong[0].id),'去订正','primary'));
+    else if(s.frqFeedback?.length){
+      const button=document.createElement('button');button.type='button';button.className='primary';button.textContent='查看老师批注';
+      button.onclick=()=>{
+        const feedback=main.querySelector('.frq-feedback,[data-frq-feedback]');
+        feedback?.scrollIntoView({block:'nearest'});
+      };
+      status.append(button);
+    }
+    score.after(status);
+  }
+ }
+ if(g&&!s.offlineEvidence){
+  const receipt=main.querySelector('.submission-receipt'),confirmation=main.querySelector('.submission-confirmation');
+  if(receipt&&confirmation){
+    const folded=document.createElement('details');
+    folded.className='recap-receipt';
+    folded.innerHTML='<summary>提交回执与原件</summary>';
+    receipt.before(folded);folded.append(confirmation,receipt);
+  }
+ }
  if(s.offlineEvidence){
   main.querySelector('.submission-receipt')?.remove();
   main.querySelector('.result-layout').style.gridTemplateColumns='minmax(0,1fr)';
@@ -914,8 +958,17 @@ async function resultPage(id,focusId) {
     }
     study.mount(row.querySelector('[data-recap-study]'),q,true);
   });
-  const closeMenus=bindDisclosureMenus(main,'.recap-menu');
-  const old=state.viewCleanup;state.viewCleanup=()=>{closeMenus();study.destroy();lessons.destroy();old?.();};
+  $$('[data-recap-evidence]').forEach(button=>button.onclick=()=>{
+    const evidence=document.getElementById(button.getAttribute('aria-controls'));
+    evidence.hidden=!evidence.hidden;
+    button.setAttribute('aria-expanded',String(!evidence.hidden));
+  });
+  $$('[data-recap-appeal]').forEach(button=>button.onclick=()=>{
+    const dialog=button.closest('.recap-actions').querySelector('dialog');
+    openWorkspaceDialog(dialog,button);
+    dialog.querySelector('[data-close-recap-appeal]').onclick=()=>dialog.close();
+  });
+  const old=state.viewCleanup;state.viewCleanup=()=>{study.destroy();lessons.destroy();old?.();};
 
  }
  if(g){
@@ -1066,11 +1119,11 @@ async function devicePage() {
   main.innerHTML = `<section class="paper">${head("", "批改设置", "选择批改方式，批改完成后自动发布成绩。")}
     <div class="device-grid"><section>
       <h2 class="device-title">${cloud ? "DeepSeek 云端" : "本机批改"}</h2>
-      <p class="device-status" role="status"><span class="device-dot ${d?.online ? "online" : ""}"></span>${status}</p>
+      <p class="device-status" data-device-state="${d?.revoked?"paused":d?.online?"ready":"waiting"}" role="status"><span class="device-dot ${d?.online ? "online" : ""}"></span>${status}</p>
       <dl class="device-detail"><div><dt>当前模型</dt><dd>${h(s.model)}</dd></div><div><dt>运行位置</dt><dd>${cloud ? "Railway · Mac 关机仍可处理" : "你的 Mac · 开机联网时处理"}</dd></div><div><dt>成绩发布</dt><dd>AI 仅给分，批改完成后自动发布</dd></div></dl>
       ${d?.lastError ? `<p class="error" role="alert">${h(d.lastError)}</p>` : ""}
       <hr class="rule"><p class="hint">${cloud ? "图片和 PDF 会与教师答案一起发送给 DeepSeek，按实际调用计费。连接中断时，作业保留在队列中。" : "本机模式由运行批改服务的电脑处理。休眠或断网后作业仍保留，重新连接会继续。"}</p>
-      <div class="form-actions"><button id="device-test" class="secondary">测试连接与图片识别</button><button id="device-pause" class="quiet">${d?.revoked ? "恢复批改" : "暂停批改"}</button></div>
+      <div class="form-actions"><button id="device-test" class="secondary">测试连接与图片识别</button><button type="button" id="device-pause" class="${d?.revoked?"secondary":"quiet"}" data-device-action="${d?.revoked?"resume":"pause"}">${d?.revoked ? "恢复批改" : "暂停批改"}</button></div>
       <p id="test-status" class="status-line" hidden role="status"></p>
     </section><section><details class="device-connection" ${cloud&&!s.hasApiKey?"open":""}><summary>连接设置</summary>
       <form id="settings-form" class="stack">
@@ -1108,7 +1161,16 @@ async function devicePage() {
     toast("批改设置已保存");
     await render();
   });
-  click("#device-pause", async () => { await post("device/pause", { paused: !d?.revoked }); render(); });
+  click("#device-pause", async e => {
+    const paused=!d?.revoked, label=paused?"暂停批改":"恢复批改";
+    const message=paused?"暂停后，新提交仍会保存并等待批改。":"恢复后，等待中的作业会继续批改。";
+    const trigger=e.currentTarget;
+    if(await confirmAction(message,{confirmLabel:label})&&trigger.isConnected){
+      await post("device/pause", {paused});
+      await render();
+    }
+    if(trigger.isConnected)requestAnimationFrame(()=>trigger.focus({preventScroll:true}));
+  });
   click("#device-test", async () => {
     const { jobId } = await post("device/test");
     const el = $("#test-status"); el.hidden = false;
@@ -1124,6 +1186,12 @@ async function devicePage() {
     pollTimer = setTimeout(poll, 3000);
   });
 }
+async function logout(){
+  await post("logout");
+  state.user=null;
+  location.hash="login";
+  showLogin();
+}
 function accountPage() {
   const teacher = state.user.role === "teacher";
   main.innerHTML = `<section class="paper">${head("ACCOUNT / 通用账号与班级", state.user.name, teacher ? "教师账户" : "学生账户", `<button id="logout" class="secondary">退出登录</button>`)}<div class="split"><section><h2>我的班级</h2><div class="class-list">${state.classes.map((c) => `<div class="class-line"><span>${h(c.name)}</span>${teacher ? `<div><span class="hint">${c.source === "bookself" ? "注册班级码" : "原作业班级码"}</span><code>${h(c.invite)}</code></div>` : ""}</div>`).join("") || `<p class="muted">${state.user.unified ? (teacher ? '尚无可用班级，请在教师端确认。' : '暂未关联到班级，请联系老师核对注册信息。') : '尚未加入班级'}</p>`}</div>${state.user.unified ? `<p class="hint">${teacher ? "与 Mike 通用账号共用班级和班级码。班级调整请在教师工作台的“班级与学生”完成。" : "已沿用注册时的班级，无需再次加入。需要转班时，请联系老师。"}</p>` : `<hr class="rule"><form id="class-form" class="stack">${field(teacher ? "新班级名称" : "加入另一个班级", "value", "", "text", `required placeholder="${teacher ? "例如：AP 宏观 2026 A 班" : "输入班级邀请码"}"`)}<p class="form-error" role="alert"></p><button type="submit" class="primary">${teacher ? "创建班级" : "加入班级"}</button></form>${teacher ? '<p class="hint" style="margin-top:20px">学生使用 Mike 通用账号登录，再通过此邀请码加入作业班级。</p>' : ""}`}</section><section><h2>修改密码</h2><form id="password-form" class="stack" style="margin-top:24px">${field("当前密码", "current", "", "password", 'required autocomplete="current-password"')}${field("新密码", "password", "", "password", 'required minlength="10" maxlength="200" autocomplete="new-password"')}${field("确认新密码", "confirm", "", "password", 'required minlength="10" maxlength="200" autocomplete="new-password"')}<p class="hint">使用至少 10 位密码。修改后，其他设备需要重新登录。</p><p class="form-error" role="alert"></p><button type="submit" class="secondary">更新密码</button></form></section></div></section>`;
@@ -1132,12 +1200,7 @@ function accountPage() {
     passwordForm.parentElement.innerHTML='<h2>统一账号</h2><p class="muted">使用 Mike 通用账号，班级与学习进度保持同步。</p><p class="hint">新作业、提交记录与成绩直接保存到当前账号。</p><a class="secondary" href="/?account=password">修改通用账号密码</a>';
     const accountColumn=$('.split > section:last-child');if(state.user.canManageGrading)accountColumn.insertAdjacentHTML('beforeend','<div class="section-gap">'+link('device','批改设置')+'</div>');
   }
-  click("#logout", async () => {
-    await post("logout");
-    state.user = null;
-    location.hash = "login";
-    showLogin();
-  });
+  click("#logout",logout);
   if($("#class-form"))formHandler($("#class-form"), async (b) => {
     if (teacher) await post("classes", { name: b.value });
     else {
@@ -1165,6 +1228,9 @@ async function render(scroll = true) {
   const version = ++state.routeVersion;
   main.setAttribute("aria-busy", "true");
   const [route = "assignments", id, questionId, libraryMode, libraryDetail] = (embedded?embeddedRoute:location.hash.slice(1)).split('?')[0].split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
+  if((!route||route==='assignments')&&!main.querySelector('.assignment-card,.assignment-management-row')){
+    main.innerHTML='<div class="ui-loading-skeleton ui-assignment-loading" role="status"><span class="sr-only">正在打开作业列表…</span><i></i><i></i><i></i></div>';
+  }
   try {
     await refresh(embedded ? embeddedRoute : location.hash.slice(1), version);
     if (version !== state.routeVersion) return;
@@ -1177,7 +1243,7 @@ async function render(scroll = true) {
       return;
     }
     nav?.select(teacher?(['gradebook','device'].includes(route)?2:['reviews','review'].includes(route)?1:0):route==='library'?0:route==='mistakes'?3:route==='self-practice'?4:['grades','history','result'].includes(route)?2:1);
-    const workspace=createWorkspaceUI({state,main,h,head,link,date,api,post,put,go,toast,field,area,formHandler,uploadWidget,metadata});
+    const workspace=createWorkspaceUI({state,main,h,head,link,date,api,post,put,go,toast,field,area,formHandler,uploadWidget,metadata,placeClassControl:embedded?embeddedContext.placeClassControl:null});
     const task=['submit','paper','review','answer','new','edit','mcq-import','mcq'].includes(route);
     if(!embedded){document.body.dataset.workTask=task?'true':'false';document.body.dataset.workRoute=route;}
     document.documentElement.dataset.homeworkRoute=route;
@@ -1214,7 +1280,6 @@ async function render(scroll = true) {
     else if (route === "device") await devicePage();
     else if (route === "account") accountPage();
     else workspace.dashboard();
-    if(embedded&&version===state.routeVersion&&document.body.dataset.workTask==='true')mountTeacherPaperTools(main);
     if (embedded && version === state.routeVersion && main.querySelector('[data-work-scroll], [data-work-editor]')) {
       const panels = fitPanels(main, '[data-work-scroll], [data-work-editor]', 48);
       if (route === 'reviews' && id !== 'published') {

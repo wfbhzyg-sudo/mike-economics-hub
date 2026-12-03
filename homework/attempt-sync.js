@@ -21,13 +21,13 @@ export function mergeDraft(base,local,remote){
 
 export function compareDraft(host,conflicts){
   return new Promise(resolve=>{
-    const d=document.createElement('dialog');d.className='mcq-modal sync-compare';d.setAttribute('aria-label','选择要保存的版本');
-    d.innerHTML='<form><h2>两台设备改了同一处</h2><div></div><button>保存所选版本</button> <button type="button">稍后处理</button></form>';const form=d.querySelector('form');host.append(d);
+    const d=document.createElement('dialog');d.className='mcq-modal sync-compare';d.setAttribute('aria-label','选择要保留的作答');
+    d.innerHTML='<form><h2>两台设备改了同一处</h2><div></div><button>保存所选作答</button> <button type="button">稍后处理</button></form>';const form=d.querySelector('form');host.append(d);
     let accepted=false;
     conflicts.forEach(({path,mine,theirs,choose},i)=>{
-      const row=document.createElement('fieldset'),legend=document.createElement('legend');
+      const row=document.createElement('fieldset');row.className='sync-difference';const legend=document.createElement('legend');
       legend.textContent=(path[0]==='整卷'?'整卷':'第 '+path[0]+' 题')+' · '+({text:'简答文字',answers:'选项',files:'附件',flags:'标记',excluded:'排除选项',freeText:'文字'}[path[1]]||path[1]);row.append(legend);
-      for(const [label,value] of [['本机',mine],['账户',theirs]]){
+      for(const [label,value] of [['这台设备',mine],['另一台设备已保存',theirs]]){
         const el=document.createElement('label'),option=document.createElement('input');option.type='radio';option.name='choice'+i;option.required=true;option.onchange=()=>choose(value);
         el.append(option,label+'　'+(path[1]==='files'?value.length+' 个附件':path[1]==='flags'?(value?'已标记':'未标记'):Array.isArray(value)?(value.join('、')||'未排除'):String(value||'空白')));
         if(path[1]==='files')for(const [i,id] of value.entries()){const a=document.createElement('a');a.href='/api/homework/files/'+encodeURIComponent(id);a.target='_blank';a.rel='noopener';a.textContent=' 附件 '+(i+1);el.append(a);}
@@ -56,3 +56,48 @@ export const attachments={
   put:row=>operation('readwrite',s=>s.put(row)),
   remove:id=>operation('readwrite',s=>s.delete(id))
 };
+
+// Immutable keys let a returning tab acknowledge precisely the snapshot it recovered.
+export function attemptDrafts(scope, storage = () => localStorage) {
+  const prefix = scope + ':draft:';
+  let previous;
+  function pending() {
+    const result = [];
+    try {
+      const db = storage();
+      for (let i = 0; i < db.length; i++) {
+        const key = db.key(i);
+        if (key !== scope && !key?.startsWith(prefix)) continue;
+        const raw = db.getItem(key);
+        try {
+          const draft = JSON.parse(raw);
+          if (draft?.answers) result.push({key, raw, draft});
+        } catch {}
+      }
+    } catch {}
+    return result.sort((a, b) => (b.draft.savedAt || 0) - (a.draft.savedAt || 0));
+  }
+  function clear() {
+    if (!previous) return;
+    try {
+      const db = storage();
+      if (db.getItem(previous.key) === previous.raw) db.removeItem(previous.key);
+    } catch {}
+    previous = null;
+  }
+  return {
+    pending,
+    restore(entry) { previous = entry; },
+    write(draft) {
+      try {
+        const raw = JSON.stringify({...draft, savedAt: Date.now()});
+        const key = prefix + crypto.randomUUID();
+        storage().setItem(key, raw);
+        clear();
+        previous = {key, raw};
+        return true;
+      } catch { return false; }
+    },
+    clear
+  };
+}

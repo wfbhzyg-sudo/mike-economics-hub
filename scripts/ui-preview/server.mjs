@@ -1,0 +1,225 @@
+// Development-only server. API responses are generated in memory from test fixtures.
+import http from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {extname, resolve, sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {buildData, FIXTURE_CLASSES} from '../../tests/fixtures/learning-overview-data.js';
+
+const root=fileURLToPath(new URL('../../',import.meta.url));
+const data=buildData();
+const student=data.students[0];
+const demoClasses=FIXTURE_CLASSES.map((c,i)=>({...c,code:'DEMO'+(i+1),students:i?0:data.students.length}));
+const classes=()=>demoClasses.map(c=>({...c,id:'bookself-class:'+c.id}));
+const studentMemberships=data.students.map(s=>({...s,id:'bookself:'+s.id,classIds:['bookself-class:c1'],homeroom:'示例高二 3 班'}));
+const assignments=data.assignments.map(a=>({...a,answerFiles:[],answerText:'示例：说明供给、需求变化及因果关系。',rubric:a.questions,classIds:a.classIds.map(id=>'bookself-class:'+id)}));
+const bankUnits=[{id:'micro-unit-2',course:'micro',title:'Unit 2 · 供求',resources:[{kind:'pptx',fileId:'demo-pptx',topicId:'2.1'}],topics:[{id:'2.1',name:'需求'},{id:'2.2',name:'供给'},{id:'2.3',name:'弹性'}]}];
+const bankQuestions=assignments.slice(0,4).flatMap((a,x)=>a.questions.slice(0,4).map((q,i)=>({...q,id:'bank-'+x+'-'+i,unitId:'micro-unit-2',unitTitle:'Unit 2 · 供求',course:'micro',status:i%3?'ready':'needs_review',number:i+1,topic:bankUnits[0].topics[i%3].id,questionImages:['demo-graph']})));
+const reviewBase=data.submissions.find(s=>s.status==='published'&&s.studentId===student.id);
+const work=assignments.find(a=>a.id===reviewBase.assignmentId);
+const reviewFixture={...reviewBase,assignment:work,studentName:student.name,jobId:'demo-job',
+  rubricSnapshot:work.questions,questions:work.questions,
+  publishedGrade:{...reviewBase.publishedGrade,questions:reviewBase.publishedGrade.questions.map((q,i)=>({...q,evidence:i===0?'示例历史依据：首次作答标出了需求曲线。':q.evidence}))},
+  reviewRequests:[{status:'open',questionId:work.questions[0].id,reason:'我在第二步写了弹性的计算过程，想请老师看一下。'}]};
+const correctionRows=studentMemberships.slice(0,3).map((s,i)=>({noteId:'demo-note-'+i,entryId:'demo-entry',name:s.name,
+  workId:work.id,paperVersion:work.version,questionId:work.questions[0].id,number:1,title:work.title,status:'manual',at:new Date().toISOString()}));
+const rooms=[
+  {name:'示例高二 3 班',students:28,expires:Date.now()+2*86400000,key:'demo.homeroom-link',status:'active'},
+  {name:'示例高二 4 班',students:26,expires:Date.now()-86400000,status:'expired'},
+];
+const currentWork={...work,id:'demo-current',title:'供求与弹性 · 课堂练习',format:'mixed',assessmentMode:'homework',
+  libraryUnit:'micro-unit-2',opensAt:new Date(Date.now()-7200000).toISOString(),dueAt:new Date(Date.now()+36*3600000).toISOString(),
+  questions:[{...bankQuestions[0],id:'q1',prompt:'如果需求增加，均衡价格如何变化？',questionImages:['demo-graph'],promptSupplement:true,options:[{label:'A',text:'上升'},{label:'B',text:'下降'},{label:'C',text:'不变'},{label:'D',text:'无法判断'}]},
+    {id:'q2',type:'short',maxPoints:3,prompt:'使用供给和需求曲线解释市场均衡。',options:[],questionImages:[]}]};
+assignments.unshift(currentWork);
+let draftWork={...currentWork,id:'demo-paper-draft',title:'供求 · 参考答案草稿',published:false,sourceRevision:0,rubric:currentWork.questions};
+let currentAttempt={version:currentWork.version,revision:1,startedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),
+  index:0,answers:{},flags:[],excluded:{},files:[],responses:{}};
+const notes=new Map(),correctionDrafts=new Map();
+const diagram='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 250"><rect width="440" height="250" fill="#fff"/><path d="M64 30v172h323" fill="none" stroke="#172b3e" stroke-width="2"/><path d="M101 60l235 124" stroke="#17639e" stroke-width="4"/><path d="M109 188l222-127" stroke="#a56123" stroke-width="4"/><g font-family="sans-serif" font-size="14" fill="#172b3e"><text x="38" y="26">Price</text><text x="334" y="226">Quantity</text><text x="339" y="187">D</text><text x="340" y="65">S</text></g></svg>';
+const mockBook={id:'demo-bookmark',creationId:'demo-bookmark-created',assignmentId:work.id,questionId:work.questions[0].id,
+  title:work.title,number:1,source:'assignment',course:'micro',at:new Date().toISOString()};
+let hasBookmark=true;
+let gradingPaused=false, blockedStudents=[{id:'demo-block',alias:'同学 C'}];
+const ideas=[
+  {id:'demo-idea-1',mine:true,body:'我先标出需求和供给曲线，再找交点。',up:2,down:0,revision:1},
+  {id:'demo-idea-2',alias:'同学 B',body:'先判断曲线移动还是沿曲线移动。',up:3,down:0,revision:1},
+].map(idea=>({...idea,createdAt:new Date().toISOString()}));
+const teacher={id:'preview-teacher',name:'预览教师',role:'teacher'};
+const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.jpg':'image/jpeg'};
+const allowedRoots=new Set(['teacher','homework','assets']);
+const allowedFiles=new Set(['companion.js','companion.css','motion.js','portal-nav.js']);
+function fixture(url,role){
+  const path=url.pathname;
+  const user=role==='teacher'?teacher:{...student,role:'student',unified:true};
+  const submissions=role==='teacher'?data.submissions:data.submissions.filter(s=>s.studentId===student.id);
+  if(['/api/portal/session','/api/homework/me'].includes(path))return {user,csrf:'local-fixture',teacherWorkspace:true};
+  if(path==='/api/teacher-portal/core/teacher/workspace' && role==='teacher')return {classes:demoClasses,books:[{id:'ap-microeconomics',title:'微观经济学'}],capabilities:{admin:true,reviewContent:false}};
+  if(path==='/api/teacher-portal/core/teacher/performance'&&role==='teacher')return {students:url.searchParams.get('class')==='c1'?data.students:[]};
+  if(path==='/api/teacher-portal/core/teacher/inbox'&&role==='teacher')return {records:[]};
+  if(path==='/api/teacher-portal/core/quest/learning/diagnostics'&&role==='teacher')return {groups:[],drafts:[],assignments:[],attempted:0,total:data.students.length};
+  if(path==='/api/homework/desk-task')return {task:role==='teacher'?{grading:4,requests:1}:{id:'demo-current',title:'供求与弹性 · 课堂练习'}};
+  if(path.startsWith('/api/homework/desk-task/'))return {submissions:[{id:reviewFixture.id,title:work.title,name:student.name}]};
+  if(path==='/api/homework/question-issues')return url.searchParams.get('summary')==='1'?{open:0}:{groups:[]};
+  if(path==='/api/homework/library/catalog')return {units:bankUnits};
+  if(path==='/api/homework/library/unit')return {unit:bankUnits[0],releases:[]};
+  if(path==='/api/homework/library/focus')return {focus:{title:'需求与供给',summary:'需求曲线向右移动时，均衡价格和数量上升。',examples:[]}};
+  if(path==='/api/homework/library/board')return {notes:[],counts:{},total:0};
+  if(path.startsWith('/api/homework/mistakes/')&&path.endsWith('/draft'))return {draft:correctionDrafts.get(path)||null};
+  if(path.startsWith('/api/homework/mistakes/')&&path.endsWith('/verification'))return {review:null};
+  if(path==='/api/homework/library/questions')return {questions:bankQuestions,revision:'local-rev-1'};
+  if(path==='/api/homework/library/sources')return {sources:[]};
+  if(path==='/api/homework/library/assembled-papers'&&role==='teacher')return {papers:[currentWork]};
+  if(path==='/api/homework/companion/settings'&&role==='teacher')return {studentDaily:20,teacherDaily:40};
+  if(path==='/api/homework/device'&&role==='teacher')return {device:{online:true,modelReady:true,revoked:gradingPaused},settings:{execution:'cloud',model:'示例模型',hasApiKey:true}};
+  if(path==='/api/homework/question-blocks'&&role==='student')return {items:blockedStudents};
+  if(path.startsWith('/api/homework/question-discussion/'))return {items:ideas,allowedPolicies:['attempt','open','review','closed'],policy:'review',revision:'demo-discussion'};
+  if(path==='/api/homework/library/question-accuracy')return {rates:Object.fromEntries(bankQuestions.map(q=>[q.id,{correct:4,total:10}]))};
+  if(path==='/api/homework/homeroom-links'&&role==='teacher')return {rooms};
+  if(path==='/api/homework/correction-desk'&&role==='teacher'){
+    const items=url.searchParams.get('class')==='bookself-class:c2'?[]:correctionRows;
+    return {classes:classes(),items,total:items.length,limit:30,pending:items.length};
+  }
+  if(path.startsWith('/api/homework/correction-desk/')&&role==='teacher'){
+    const row=correctionRows.find(r=>r.noteId===path.split('/').at(-2));
+    if(row)return {...row,classes:[demoClasses[0].name],kind:'choice',round:1,question:{text:work.questions[0].prompt,options:work.questions[0].options,files:[]},
+      first:{choice:'B',text:'',files:[]},correction:{choice:'A',text:'曲线移动和沿曲线移动要区分。',files:[]},decision:{id:row.noteId,revision:1}};
+  }
+  if(path==='/api/homework/mcq/attempt/demo-current'&&role==='student')return {assignment:currentWork,attempt:currentAttempt};
+  if(path==='/api/homework/submissions/'+reviewFixture.id)return {submission:reviewFixture};
+  if(path.startsWith('/api/homework/submissions/')){
+    const submission=submissions.find(x=>x.id===path.split('/').at(-1));
+    const assignment=submission&&assignments.find(a=>a.id===submission.assignmentId);
+    if(assignment)return {submission:{...submission,assignment,questions:assignment.questions,rubricSnapshot:assignment.questions}};
+  }
+  if(path==='/api/homework/library/notes')return {note:notes.get(url.searchParams.get('questionId'))||{revision:0,pages:[[]],text:'',annotations:[]}};
+  if(path==='/api/homework/question-bookmarks')return {items:hasBookmark?[mockBook]:[]};
+  if(path==='/api/homework/learning/my-report')return {topics:[{unit:'micro-unit-2',id:'2.3',name:'弹性',rate:64}],sampled:1,chapters:[],records:[],advice:[]};
+  if(path==='/api/homework/correction-books/topics')return {topics:{micro:['2.1','2.2','2.3','2.4','3.1']}};
+  if(path==='/api/homework/experiment-discussion')return {items:[]};
+  if(path==='/api/homework/students'&&role==='teacher')return {students:studentMemberships};
+  if(path==='/api/homework/assignments/roster-summary'&&role==='teacher'){
+    const summaries=Object.fromEntries(assignments.map(assignment=>{
+      const latest=new Map();
+      for(const record of submissions){
+        if(record.assignmentId===assignment.id&&record.status!=='draft')latest.set(record.studentId,record);
+      }
+      const rows=[...latest.values()];
+      return [assignment.id,{submitted:latest.size,missing:data.students.length-latest.size,
+        review:rows.filter(row=>row.status==='needs_review').length,
+        published:rows.filter(row=>row.status==='published').length}];
+    }));
+    return {summaries,byClass:{'bookself-class:c1':summaries,'bookself-class:c2':{}}};
+  }
+  if(path==='/api/homework/mock-stats'&&role==='teacher'){
+    const weeks=Array.from({length:16},(_,index)=>new Date(Date.now()-(15-index)*7*86400000).toISOString().slice(0,10));
+    const students=studentMemberships.slice(0,6);
+    const rows=students.map((s,i)=>({id:s.id,name:s.name,count:i+1,last:new Date().toISOString(),score:3,max:5,
+      weeks:{[weeks.at(-1)]:i+1,[weeks.at(-3)]:1},trends:{}}));
+    return {classes:classes(),students,stats:{participants:6,roster:6,attempts:21,correct:18,points:30,durationSamples:6,median:550},
+      rows,weeks,chapters:[]};
+  }
+  if(/^\/api\/homework\/assignments\/[^/]+\/roster$/.test(path)&&role==='teacher'){
+    const assignmentId=path.split('/').at(-2);
+    const rows=studentMemberships.slice(0,6).map(s=>{
+      const attempt=data.submissions.find(x=>x.assignmentId===assignmentId&&'bookself:'+x.studentId===s.id);
+      return {...s,state:attempt?'submitted':'missing',grade:attempt?.publishedGrade,submittedAt:attempt?.submittedAt,submissionId:attempt?.id};
+    });
+    return {rows,classes:classes()};
+  }
+  if(/^\/api\/homework\/assignments\/[^/]+$/.test(path)){
+    const assignment=assignments.find(a=>a.id===path.split('/').at(-1));
+    if(path.endsWith('/demo-paper-draft')&&role==='teacher')return {assignment:draftWork};
+    if(assignment)return {assignment,submissions:submissions.filter(s=>s.assignmentId===assignment.id)};
+  }
+  if(path.startsWith('/api/homework/lecture-desk/') && role==='teacher')return path.endsWith('/c1')?{count:12,position:3,name:'供需与弹性'}:{count:0};
+  if(path==='/api/quest/companion-outfit')return {outfit:null};
+  if(path==='/api/homework/companion/position')return {position:null};
+  if(path==='/api/homework/self-practice/recall/agenda')return {items:[]};
+  if(path==='/api/homework/learning')return {assignments,submissions:role==='teacher'?submissions.map(s=>({...s,studentId:'bookself:'+s.studentId})):submissions,classes:role==='teacher'?classes():classes().slice(0,1),students:role==='teacher'?studentMemberships:[student],
+    mistakes:data.mistakes.filter(m=>role==='teacher'||m.studentId===student.id).map(m=>({...m,topic:m.libraryUnit||'2.3',lessonReference:{unit:'micro-unit-2',topic:m.libraryUnit||'2.3'}})),insights:[]};
+  if(path==='/api/homework/assignments')return {assignments};
+  if(path==='/api/homework/submissions')return {submissions};
+  if(path==='/api/homework/classes')return {classes:role==='teacher'?classes():classes().slice(0,1)};
+}
+const port=Number(process.argv[2]||18836);
+http.createServer(async(req,res)=>{
+  const respond=(status,type,body)=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; form-action 'self'; base-uri 'none'"});res.end(body)};
+  try{
+    if(req.headers.host!=='127.0.0.1:'+port)return respond(403,'text/plain','Local preview only');
+    const url=new URL(req.url,'http://127.0.0.1');
+    const path=decodeURIComponent(url.pathname);
+    if(req.method==='GET'&&(path==='/api/homework/library/board/stream'||path.startsWith('/api/homework/question-discussion/')&&path.endsWith('/events')))return respond(200,'text/event-stream','retry: 60000\n\n');
+    if(path==='/api/homework/files/demo-graph'&&req.method==='GET')return respond(200,'image/svg+xml',diagram);
+    if(req.method!=='GET'&&req.method!=='HEAD'){
+      if(req.headers['x-csrf-token']==='local-fixture'&&(
+        path==='/api/homework/mcq/attempt/demo-current'||path==='/api/homework/library/notes'||path==='/api/homework/library/notes/export'||path==='/api/homework/question-bookmarks/demo-bookmark'||path==='/api/homework/question-blocks/demo-block'||path==='/api/homework/device/pause'||path==='/api/homework/assignments/demo-paper-draft/source'||path.startsWith('/api/homework/mistakes/')&&path.endsWith('/draft'))){
+        let body='';
+        for await(const chunk of req){body+=chunk;if(body.length>100000)return respond(413,'application/json','{}');}
+        const payload=body?JSON.parse(body):{};
+        if(path.endsWith('/demo-paper-draft/source')&&req.method==='PUT'){
+          if(payload.sourceRevision!==draftWork.sourceRevision)return respond(409,'application/json',JSON.stringify({error:'草稿有更新'}));
+          const {answerText, draftRubric}=payload;
+          draftWork={...draftWork,answerText,draftRubric,sourceRevision:draftWork.sourceRevision+1};
+          return respond(200,'application/json',JSON.stringify({assignment:draftWork}));
+        }
+        if(path==='/api/homework/device/pause'&&req.method==='POST'&&req.headers.referer?.startsWith('http://127.0.0.1:'+port+'/teacher/')){
+          gradingPaused=payload.paused===true;
+          return respond(200,'application/json','{}');
+        }
+        if(path==='/api/homework/question-blocks/demo-block'&&req.method==='DELETE'){
+          blockedStudents=[];
+          return respond(200,'application/json','{}');
+        }
+        if(path.endsWith('/demo-current')&&req.method==='POST'){
+          if(payload.revision!==currentAttempt.revision)return respond(409,'application/json',JSON.stringify({error:'作答有更新'}));
+          currentAttempt={...currentAttempt,...payload,revision:currentAttempt.revision+1,updatedAt:new Date().toISOString()};
+          return respond(200,'application/json',JSON.stringify({attempt:currentAttempt}));
+        }
+        if(path.endsWith('/notes')&&req.method==='PUT'){
+          const note={...payload,revision:(notes.get(payload.questionId)?.revision||0)+1};
+          notes.set(payload.questionId,note);
+          return respond(200,'application/json',JSON.stringify({note}));
+        }
+        if(path.endsWith('/export')&&req.method==='POST'){
+          const note=notes.get(payload.questionId);
+          if(note)return respond(200,'application/json',JSON.stringify({note,file:{id:'demo-ink-pdf',name:'示例手写'}}));
+        }
+        if(path.startsWith('/api/homework/mistakes/')&&path.endsWith('/draft')&&req.method==='PUT'){
+          const draft={...payload,revision:(correctionDrafts.get(path)?.revision||0)+1};
+          correctionDrafts.set(path,draft);
+          return respond(200,'application/json',JSON.stringify({draft}));
+        }
+        if(path.endsWith('/demo-bookmark')&&req.method==='DELETE'){
+          hasBookmark=false;return respond(200,'application/json','{}');
+        }
+      }
+      if(req.method==='PATCH'&&req.headers['x-csrf-token']==='local-fixture'&&
+        ['/api/teacher-portal/core/teacher/classes','/api/teacher-portal/core/teacher/workspace/class'].includes(path)){
+        let text='';
+        for await(const chunk of req){text+=chunk;if(text.length>4096)return respond(413,'application/json','{}');}
+        const {id,classId,name,archived}=JSON.parse(text);
+        const cls=demoClasses.find(c=>c.id===(id||classId));
+        if(!cls)return respond(404,'application/json','{}');
+        if(id&&typeof name==='string'&&name.trim())cls.name=name.trim();
+        if(classId&&typeof archived==='boolean')cls.archived=archived;
+        return respond(200,'application/json',JSON.stringify({class:cls}));
+      }
+      return respond(405,'application/json',JSON.stringify({error:'此操作尚未配置本地模拟写入'}));
+    }
+    if(path.startsWith('/api/')){
+      const referrer=req.headers.referer;
+      const role=(referrer?new URL(referrer).pathname.startsWith('/teacher/'):req.headers.cookie?.includes('preview-role=teacher'))?'teacher':'student';
+      const value=fixture(url,role);
+      return respond(value?200:404,'application/json',JSON.stringify(value??{error:'此功能尚未配置预览样本'}));
+    }
+    let relative=path.endsWith('/')?path.slice(1)+'index.html':path.slice(1);
+    if(path==='/')relative='scripts/ui-preview/index.html';
+    else if(path==='/implementation')return respond(200,'text/plain; charset=utf-8',await readFile(resolve(root,'scripts/ui-preview/IMPLEMENTATION.md')));
+    else if(!allowedRoots.has(relative.split('/')[0])&&!allowedFiles.has(relative))return respond(404,'text/plain','Not found');
+    const file=resolve(root,relative);
+    const type=types[extname(file)];
+    if(!file.startsWith(resolve(root)+sep)||!type||relative.split('/').some(p=>p.startsWith('.')))return respond(404,'text/plain','Not found');
+    if(path==='/teacher/homeroom-links.html')res.setHeader('Set-Cookie','preview-role=teacher; Path=/; SameSite=Strict');
+    respond(200,type,await readFile(file));
+  }catch{return respond(404,'text/plain','Not found')}
+}).listen(port,'127.0.0.1',()=>console.log('Preview http://127.0.0.1:'+port+'/'));

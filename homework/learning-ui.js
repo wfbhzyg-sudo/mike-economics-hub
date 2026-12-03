@@ -1,3 +1,4 @@
+import {openWorkspaceDialog} from './workspace-controls.js';
 import {showCorrectionHistory} from './student-correction-history.js';
 import {mountRecall} from './student-actions.js';
 import {mountFrqParts} from './frq-parts.js';
@@ -10,7 +11,7 @@ import {renderBookmarks} from './study-workflow.js';
 import {assignmentCourse,courseLabel,coursesFor,selectedCourse,rememberCourse} from './course-scope.js';
 import {mountInk} from './ink.js';
 import {mountLessonLinks} from './lesson-panel.js';
-import {mistakeNavigation,bindMistakeNavigation,matchingMistakes,mistakeTopic,mistakeTopicOptions,needsCorrection,topicWorkCounts} from './mistake-navigation.js';
+import {mistakeNavigation,bindMistakeNavigation,matchingMistakes,mistakeTopic,needsCorrection,topicWorkCounts} from './mistake-navigation.js';
 import {correctionPauseMessage,correctionBlockReason,correctionDeadlineLabel,feedbackMarkup,feedbackTitle,splitChoiceCorrection,joinChoiceCorrection,correctionLetters,validCorrectionChoice} from './choice-correction.js';
 import {mountGradeJourney} from './grade-journey.js';
 import {mountGradeHeatmap} from './grade-heatmap.js';
@@ -42,6 +43,10 @@ export function createLearningUI(ctx){
  async function overview(id,filter,classId,origin){return showAssignmentRoster(ctx,id,filter,classId,origin);}
  function correctionDraft(form,up,m,initial,remote,cached,endpoint,getNextRoute,onStay){
   const status=$('#correction-draft-status'),conflictBox=$('#correction-conflict');
+  const sync=document.createElement('button');
+  sync.type='button';sync.className='secondary correction-sync';sync.textContent='立即同步';sync.hidden=true;
+  status.after(sync);
+  let comparison;
   const key=`hw-correction:${state.user.id}:${m.assignmentId}:${m.questionId}`;
   let revision=remote?.revision||0,dirty=Boolean(cached),change=0,timer,writing=Promise.resolve(),done=false,conflict=false,mutationId=cached?.mutationId||crypto.randomUUID();
   let finalId=crypto.randomUUID(),lastCommitted=null;
@@ -50,22 +55,43 @@ export function createLearningUI(ctx){
   function setStatus(message){status.textContent=message;}
   function changed(){done=false;dirty=true;change++;finalId=crypto.randomUUID();mutationId=crypto.randomUUID();cache();clearTimeout(timer);setStatus(up.busy()?'正在添加订正附件…':'有更改，正在保存订正草稿…');if(!up.busy()&&!conflict)timer=setTimeout(()=>save().catch(handleError),900);}
   async function showConflict(){
-    conflict=true;clearTimeout(timer);setStatus('草稿在另一处有更新，本页内容已保留。');
+    conflict=true;clearTimeout(timer);sync.hidden=false;sync.textContent='比较作答';setStatus('另一台设备也修改了这道题。你在这里的作答已保留，请选择要继续的内容。');
     let current,currentNote;try{current=(await api(endpoint+'/draft')).draft;currentNote=(await api('learning?mistakeBook=1')).mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(row=>row.assignmentId===m.assignmentId&&row.questionId===m.questionId);}catch(e){setStatus(e.message+' 本页内容已保留，请暂时不要关闭页面。');return;}
-    conflictBox.hidden=false;conflictBox.innerHTML=`<p>选择要继续编辑的版本。保存订正前不会更改原成绩。</p>${up.pending()?'<p>载入账户版本时，本页未上传的文件需要重新选择。</p>':''}<details><summary>查看账户中的版本</summary><p class="instructions">${h(current?.cleared?'该版本已保存为订正记录。':current?.correction||'没有文字答案')}</p><p class="instructions">${h(current?.note||'')}</p><p class="hint">${current?.files?.length||0} 个附件</p></details><div class="actions"><button type="button" class="secondary" data-keep-local>继续编辑本页版本</button><button type="button" class="secondary" data-load-account>载入账户版本</button></div>`;
-    $('[data-keep-local]',conflictBox).onclick=async()=>{finalId=crypto.randomUUID();revision=current?.revision||0;if(currentNote)m.revision=currentNote.revision;conflict=false;conflictBox.hidden=true;mutationId=crypto.randomUUID();dirty=true;cache();await save().catch(handleError);};
-    $('[data-load-account]',conflictBox).onclick=()=>{if(up.busy()){setStatus('请等待附件处理完成后再切换版本。');return;}up.discardQueue();try{sessionStorage.setItem(key+':previous',JSON.stringify({...snapshot(),updatedAt:Date.now()}));sessionStorage.removeItem(key);}catch{}done=true;go('mistakes/'+m.assignmentId+'/'+encodeURIComponent(m.questionId));};
+    if(!form.isConnected)return;
+    const local=snapshot();
+    const labels=[['这台设备',local.correction,local.note,local.files?.length||0],
+      ['另一台设备已保存',current?.cleared?'此前已保存为订正记录。':current?.correction,current?.note,current?.files?.length||0]];
+    comparison?.remove();
+    comparison=document.createElement('dialog');
+    comparison.className='ui-decision correction-comparison';
+    comparison.setAttribute('aria-label','比较第 '+(m.questionNumber||m.questionId)+' 题订正');
+    comparison.innerHTML=`<div><h2>第 ${h(m.questionNumber||m.questionId)} 题 · 比较订正</h2>
+      ${labels.map(([title,answer,note,files])=>`<section class="sync-difference"><strong>${title}</strong>
+        <p>${h(answer||'未填写作答')}</p>${note?`<p>${h(note)}</p>`:''}<small>${files} 个附件</small></section>`).join('')}
+      ${up.pending()?'<p>如果使用另一台设备的作答，本页尚未上传的文件需要重新选择。</p>':''}
+      <footer><button type="button" data-close-compare>稍后处理</button><button type="button" data-load-account>使用另一台设备的作答</button>
+      <button type="button" class="ui-control-primary" data-keep-local>保留这台设备的作答</button></footer></div>`;
+    conflictBox.hidden=false;
+    conflictBox.replaceChildren(comparison);
+    comparison.querySelector('[data-close-compare]').onclick=()=>comparison.close();
+    openWorkspaceDialog(comparison,sync);
+    $('[data-keep-local]',conflictBox).onclick=async()=>{finalId=crypto.randomUUID();revision=current?.revision||0;if(currentNote)m.revision=currentNote.revision;conflict=false;comparison?.close();conflictBox.hidden=true;sync.textContent='立即同步';mutationId=crypto.randomUUID();dirty=true;cache();await save().catch(handleError);};
+    $('[data-load-account]',conflictBox).onclick=()=>{if(up.busy()){setStatus('请等待附件处理完成后再切换版本。');return;}up.discardQueue();try{sessionStorage.setItem(key+':previous',JSON.stringify({...snapshot(),updatedAt:Date.now()}));sessionStorage.removeItem(key);}catch{}done=true;comparison?.close();go('mistakes/'+m.assignmentId+'/'+encodeURIComponent(m.questionId));};
   }
-  function handleError(e){if(e.status===409){void showConflict();return;}setStatus(e.message+(cache()?' 当前内容已在此页面暂存。':' 请暂时不要关闭页面。'));if(e.retryable&&form.isConnected&&!conflict)timer=setTimeout(()=>save().catch(handleError),3000);}
+  function handleError(e){if(e.status===409){void showConflict();return;}sync.hidden=false;sync.textContent='立即同步';setStatus(cache()?'当前订正已留在这台设备，联网后可立即同步。':e.message+' 请保留这个页面，避免丢失刚刚的修改。');if(e.retryable&&form.isConnected&&!conflict)timer=setTimeout(()=>save().catch(handleError),3000);}
   function save(){
     if(up.busy())return Promise.reject(Error('附件仍在上传，请稍等。'));if(conflict)return Promise.reject(Error('请先选择要继续编辑的草稿版本。'));
     const body=snapshot(),captured=change;
-    writing=writing.catch(()=>{}).then(async()=>{if(conflict)throw Error('请先处理草稿版本冲突。');const {draft}=await put(endpoint+'/draft',{...body,revision});revision=draft.revision;if(captured===change)dirty=false;cache();if(form.isConnected&&captured===change)setStatus(up.pending()?'订正草稿已保存，仍有附件待重试。':'订正草稿已保存到账户 · 尚未保存为订正记录');return draft;});return writing;
+    writing=writing.catch(()=>{}).then(async()=>{if(conflict)throw Error('请先处理草稿版本冲突。');const {draft}=await put(endpoint+'/draft',{...body,revision});revision=draft.revision;if(captured===change)dirty=false;cache();if(form.isConnected&&captured===change){
+      sync.hidden=true;
+      setStatus(up.pending()?'订正草稿已保存，仍有附件待重试。':'草稿已保存 '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}));
+    }return draft;});return writing;
   }
+  sync.onclick=()=>conflict?(comparison?openWorkspaceDialog(comparison,sync):void showConflict()):void save().catch(handleError);
   const online=()=>{if(dirty&&!conflict&&!done&&!up.busy()){clearTimeout(timer);timer=setTimeout(()=>save().catch(handleError),300);}};
   const beforeUnload=e=>{if(!done)cache();if(dirty||up.busy()||up.pending()){e.preventDefault();e.returnValue='';}};
   window.addEventListener('online',online);window.addEventListener('beforeunload',beforeUnload);
-  state.viewCleanup=()=>{clearTimeout(timer);window.removeEventListener('online',online);window.removeEventListener('beforeunload',beforeUnload);if(!done){cache();if(dirty&&!conflict&&!up.busy())void save().catch(()=>{});}};
+  state.viewCleanup=()=>{comparison?.close();clearTimeout(timer);window.removeEventListener('online',online);window.removeEventListener('beforeunload',beforeUnload);if(!done){cache();if(dirty&&!conflict&&!up.busy())void save().catch(()=>{});}};
   form.addEventListener('input',changed);form.elements.status.addEventListener('change',changed);
   formHandler(form,async()=>{
     const blocked=correctionBlockReason(state.user,m.correctionDueAt);
@@ -243,25 +269,28 @@ export function createLearningUI(ctx){
   const occurrences=data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]);
   const subjects=[...new Set([...coursesFor(data.assignments,data.classes||[]),...occurrences.map(subjectOf)])];
   let subject=selectedCourse(state.user.id,subjects),visibleRows=[];
-  main.innerHTML=`<section class="paper mistake-desk"><div class="md-toolbar"><h1 class="sr-only">我的错题集</h1>${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}<div class="md-command"><label class="md-metric"><select aria-label="Topic 数量口径" data-count-mode><option value="pending">待订正题数</option><option value="total">累计错题数</option></select></label>${state.user.correctionSubmissionsPaused?'<span class="hint">'+correctionPauseMessage+'</span>':'<button type="button" class="primary" data-whole-paper>整份作业订正</button>'}<button type="button" class="secondary" data-books>我的错题册</button><button type="button" class="primary" data-make-book disabled>导出 PDF</button><div class="md-status-bar"><div class="filter-result-line"><p id="mistake-count" role="status"></p></div><p id="topic-progress" role="status" tabindex="-1" hidden></p></div></div></div><div class="md-strip"><button aria-label="向左查看 Topic" data-scroll-topics="-1">‹</button><nav class="md-topics" aria-label="按 Topic 选择"></nav><button aria-label="向右查看 Topic" data-scroll-topics="1">›</button></div><div class="md-context">
+  main.innerHTML=`<section class="paper mistake-desk"><div class="md-toolbar"><h1 class="sr-only">我的错题集</h1>${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}<div class="md-command"><label class="md-metric"><select aria-label="Topic 数量口径" data-count-mode><option value="pending">待订正题数</option><option value="total">累计错题数</option></select></label>${state.user.correctionSubmissionsPaused?'<span class="hint">'+correctionPauseMessage+'</span>':'<button type="button" class="primary" data-whole-paper aria-label="整份作业订正">整份订正</button>'}<button type="button" class="secondary" data-books>我的错题册</button><button type="button" class="primary" data-make-book disabled>导出 PDF</button><div class="md-status-bar"><div class="filter-result-line"><p id="mistake-count" role="status"></p></div><p id="topic-progress" role="status" tabindex="-1" hidden></p></div></div></div><div class="md-strip"><button aria-label="向左查看 Topic" data-scroll-topics="-1">‹</button><nav class="md-topics" aria-label="按 Topic 选择"></nav><button aria-label="向右查看 Topic" data-scroll-topics="1">›</button></div><div class="md-context">
     <label class="md-assignment-field"><span class="sr-only">按作业筛选错题</span><select id="mistake-assignment"></select></label>
     <details class="mistake-extra"><summary>筛选</summary><div class="learning-filters mistake-nav-filters">
       <label class="field"><span>关键词</span><input id="mistake-search" type="search" placeholder="作业、知识点或题号"></label>
       <label class="field"><span>复习状态</span><select id="mistake-state"><option value="">全部</option><option value="todo">待订正</option><option value="verified">已订正</option><option value="review">已提交订正</option><option value="mastered">已掌握（自评）</option></select></label>
       <div class="md-filter-actions"><button type="button" class="text-button" id="clear-mistake-filters">清除筛选</button><button type="button" class="secondary" data-filter-close>关闭</button></div>
     </div></details>
-    <div class="topic-picker"><label class="field"><span class="sr-only">Topic</span><select id="mistake-topic"></select></label><button type="button" class="primary" id="topic-start" hidden>开始订正</button></div>
+    <div class="topic-picker"><button type="button" class="primary" id="topic-start" hidden>开始订正</button></div>
   </div><div data-round-feedback></div><div class="md-panes"><div id="mistakes-list" aria-label="错题列表"></div><section class="md-reader" aria-label="订正工作区"><button type="button" class="md-list-toggle" aria-expanded="true">收起题栏</button><p class="md-idle">选择一道错题，查看原题与上次作答。</p></section></div></section>`;
   bindMistakeNavigation(main);
   $('#mistake-search').value=memory.get('query','');$('#mistake-state').value=memory.get('status','');
-  const topicControl=$('#mistake-topic'),startTopic=$('#topic-start'),progress=$('#topic-progress');
+  let selectedTopic='all';
+  const startTopic=$('#topic-start'),progress=$('#topic-progress');
   let pendingRows=[],finished=false,needsRefresh=false,lastSaved=null,reviewTimer;
   const filterMenu=$('.mistake-extra'),filterTrigger=filterMenu.querySelector('summary');
   const releaseFilter=bindDisclosureMenus(main,'.mistake-extra');
   $('[data-filter-close]').onclick=()=>{filterMenu.open=false;filterTrigger.focus({preventScroll:true});};
-  const compactDesk=matchMedia('(max-width:700px)'),statusBar=$('.md-status-bar');
-  function placeStatusBar(){(compactDesk.matches?$('.md-command'):$('.md-context')).append(statusBar);}
-  placeStatusBar();compactDesk.addEventListener('change',placeStatusBar);
+  const strip=$('.md-strip'),context=$('.md-context'),row=document.createElement('div');
+  row.className='md-filter-row';
+  strip.before(row);row.append(strip,context);
+  const summary=document.createElement('div');summary.className='md-results-line';
+  row.after(summary);summary.append($('.md-status-bar'),startTopic);
   const assignmentControl=$('#mistake-assignment');
   let courseRows=[],sourceRows=[];
   function setSourceRows(){
@@ -292,18 +321,13 @@ export function createLearningUI(ctx){
     assignmentControl.value=memory.get('assignment:'+subject,'');
     if(assignmentControl.selectedIndex<0)assignmentControl.selectedIndex=0;
     setSourceRows();
-    const options=mistakeTopicOptions(courseRows),counts=topicWorkCounts(courseRows);
-    topicControl.innerHTML='<option value="all">全部 Topic</option>'+options.map(([topic,title])=>
-      `<option value="${topic||'unknown'}">${topic?h('Topic '+topic+(title?' · '+title:'')):'未标注 Topic'} · 待订正 ${counts.get(topic||'unknown').pending}</option>`).join('');
-    const saved=memory.get('topic:'+subject,'all');
-    // The catalog also contains chapters with zero mistakes. Keep a previously
-    // selected one while the separately loaded outline is being resolved.
-    if(/^\d+\.\d+$/.test(saved)&&![...topicControl.options].some(o=>o.value===saved)){
-      const provisional=new Option('Topic '+saved,saved);provisional.dataset.provisional='';topicControl.add(provisional);
-    }
-    topicControl.value=[...topicControl.options].some(o=>o.value===saved)?saved:'all';
+    selectedTopic=memory.get('topic:'+subject,'all');
   }
-  const desk=mountMistakeDesk(ctx,{onRefresh:()=>{if(!closed&&!busy)void refreshRows();}});
+  const desk=mountMistakeDesk(ctx,{
+    currentTopic:()=>selectedTopic,
+    selectTopic:topic=>{if(busy)return;selectedTopic=topic;void filterDraw();},
+    onRefresh:()=>{if(!closed&&!busy)void refreshRows();},
+  });
   setTopicChoices();
   function excerpt(m,term){
     if(!term||m.assignmentTitle.toLocaleLowerCase().includes(term.toLocaleLowerCase()))return '';
@@ -327,7 +351,7 @@ export function createLearningUI(ctx){
   const suggested=document.createElement('div');suggested.className='student-recall-offer';suggested.hidden=true;
 
   const draw=()=>{
-    const term=$('#mistake-search').value.trim(),status=$('#mistake-state').value,topic=topicControl.value;
+    const term=$('#mistake-search').value.trim(),status=$('#mistake-state').value,topic=selectedTopic;
     const scoped=sourceRows;
     const rows=matchingMistakes(scoped,m=>(topic==='all'||(mistakeTopic(m)||'unknown')===topic) &&
       (!status||(m.progressStatus||m.status)===status) &&
@@ -352,7 +376,7 @@ export function createLearningUI(ctx){
     clearTimeout(reviewTimer);
     if(finished && !needsRefresh && totals.waiting){
       const waiting=scoped.flatMap(m=>[m,...(m.occurrences||[])]).filter(m=>(mistakeTopic(m)||'unknown')===topic && ['queued','running','manual'].includes(m.verification?.status)).map(m=>m.verification);
-      const sameView=()=>!closed&&!active&&!busy&&finished&&topic===topicControl.value;
+      const sameView=()=>!closed&&!active&&!busy&&finished&&topic===selectedTopic;
       const check=async()=>{
         if(!sameView())return;
         try{
@@ -383,7 +407,7 @@ export function createLearningUI(ctx){
   draw();
 
   const courseControls=$$('[data-mistake-course]');
-  const filters=[...courseControls,assignmentControl,topicControl,startTopic,$('#mistake-search'),$('#mistake-state'),$('#clear-mistake-filters')].filter(Boolean);
+  const filters=[...courseControls,assignmentControl,startTopic,$('#mistake-search'),$('#mistake-state'),$('#clear-mistake-filters')].filter(Boolean);
   async function refreshRows(){
     try{
       const fresh=await api('learning?mistakeBook=1');if(closed)return;
@@ -420,7 +444,7 @@ export function createLearningUI(ctx){
       else active?.applyFilters?.();
     }catch(e){
       // A pending attachment or unresolved draft keeps its question and scope on screen.
-      assignmentControl.value=previous.assignment;topicControl.value=previous.topic;
+      assignmentControl.value=previous.assignment;selectedTopic=previous.topic;
       $('#mistake-search').value=previous.term;$('#mistake-state').value=previous.status;
       setSourceRows();draw();toast(e.message);
     }finally{
@@ -439,10 +463,10 @@ export function createLearningUI(ctx){
     }catch(e){toast(e.message);}finally{busy=false;}
   };
   assignmentControl.onchange=()=>{setSourceRows();void filterDraw();};
-  $('#mistake-search').oninput=filterDraw;$('#mistake-state').onchange=filterDraw;topicControl.onchange=filterDraw;
+  $('#mistake-search').oninput=filterDraw;$('#mistake-state').onchange=filterDraw;
   $('#clear-mistake-filters').onclick=async()=>{
     if(busy)return;
-    $('#mistake-search').value='';$('#mistake-state').value='';topicControl.value='all';
+    $('#mistake-search').value='';$('#mistake-state').value='';selectedTopic='all';
     assignmentControl.value='';setSourceRows();await filterDraw();
     if(filterMenu.open)$('#mistake-search').focus({preventScroll:true});
   };
@@ -460,10 +484,10 @@ export function createLearningUI(ctx){
       let updateQueue;
       const selectedQueue=(a,q)=>{
         if(round)return pendingRows;
-        if(topicControl.value==='all'&&!assignmentControl.value&&!$('#mistake-search').value.trim()&&!$('#mistake-state').value)return null;
+        if(selectedTopic==='all'&&!assignmentControl.value&&!$('#mistake-search').value.trim()&&!$('#mistake-state').value)return null;
         return visibleRows.map(item=>[item,...item.occurrences].find(r=>r.assignmentId===a&&r.questionId===q)||item);
       };
-      const queueLabel=()=>topicControl.value==='all'?(assignmentControl.value?assignmentControl.selectedOptions[0].textContent:'筛选结果'):topicControl.value==='unknown'?'未标注 Topic':'Topic '+topicControl.value;
+      const queueLabel=()=>selectedTopic==='all'?(assignmentControl.value?assignmentControl.selectedOptions[0].textContent:'筛选结果'):selectedTopic==='unknown'?'未标注 Topic':'Topic '+selectedTopic;
       active.applyFilters=()=>{
         round=false;
         const [,a,q]=active.route.split('/').map(decodeURIComponent);
@@ -506,7 +530,7 @@ export function createLearningUI(ctx){
     if(trigger.target==='_blank'||!trigger.hash.startsWith('#mistakes/')||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
     e.preventDefault();void openRow(trigger);
   });
-  state.viewCleanup=()=>{closed=true;releaseFilter();compactDesk.removeEventListener('change',placeStatusBar);desk.destroy();clearTimeout(reviewTimer);if(active){active.local.routeVersion++;active.local.viewCleanup?.();active=null;}};
+  state.viewCleanup=()=>{closed=true;releaseFilter();desk.destroy();clearTimeout(reviewTimer);if(active){active.local.routeVersion++;active.local.viewCleanup?.();active=null;}};
   state.restoreView=()=>{main.scrollTo({top:memory.get('top',0),behavior:'instant'});const a=[...list.querySelectorAll('a')].find(a=>a.getAttribute('href')===memory.get('selected',''));a?.focus({preventScroll:true});};
  }
  return {gradebook,overview,mistakes};

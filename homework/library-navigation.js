@@ -4,7 +4,7 @@ export function libraryLocation(units, last, unitArg = '', topicArg = '', modeAr
   const resume = !unitArg && units.some(unit => unit.id === last.unit);
   const unitId = explicitUnit ? unitArg : unitArg ? 'micro-unit-2' : resume ? last.unit : units.find(unit=>unit.id==='micro-unit-2')?.id || units[0]?.id;
   // Older course switches omitted the topic segment, e.g. /macro-unit-1/slides.
-  if (explicitUnit && !modeArg && ['slides','textbook','project','packs','bank','practice','progress','exams'].includes(topicArg)) {
+  if (explicitUnit && !modeArg && ['slides','textbook','project','packs','bank','practice','progress','exams','board'].includes(topicArg)) {
     return {unitId, topicId:['progress','exams'].includes(topicArg)?'all':'', mode:topicArg};
   }
   return {unitId, topicId:explicitUnit ? topicArg : unitArg || (resume ? last.topic : ''),

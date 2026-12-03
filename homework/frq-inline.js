@@ -1,3 +1,4 @@
+import {confirmAction} from './workspace-controls.js';
 import {mountReviewGallery} from './review-gallery.js';
 import {createPinLayer} from './frq-pin-layer.js';
 
@@ -131,9 +132,11 @@ export function mountInlineFeedback(host,{submission:s,userId,api,onChange=()=>{
   for(const b of all('[data-source]'))b.onclick=()=>{if(source===b.dataset.source)return;source=b.dataset.source;selected='';showSource();render();};
   for(const b of all('[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;render();};
   $('[data-retry]').onclick=()=>{if(draft())flushOne();else void show(current);};
-  $('[data-resolve]').onclick=()=>{
-    if(!confirm('用服务器上的最新草稿替换本页尚未同步的批注？'))return;
-    const id=current;try{sessionStorage.removeItem(prefix+id);}catch{}
+  $('[data-resolve]').onclick=async()=>{
+    const id=current;
+    if(!await confirmAction('用服务器上的最新草稿替换本页尚未同步的批注？'))return;
+    if(current!==id||closed||!host.isConnected)return;
+    try{sessionStorage.removeItem(prefix+id);}catch{}
     drafts.delete(id);current=null;void show(id);
   };
   function dirty(){return [...drafts.values()].some(e=>e.draft.dirty());}
