@@ -41,7 +41,7 @@ export function createPinDraft({data,backup,write,journal,notify,delay=500}){
     set(next){pins=next;if(error?.status!==409){error=null;schedule();}persist();notify();}};
 }
 
-export function mountInlineFeedback(host,{submission:s,userId,api,onChange=()=>{}}){
+export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,api,onChange=()=>{}}){
   const pending=new Map((s.feedbackDrafts||[]).map(ref=>[ref.id,ref]));
   const drafts=new Map(),loads=new Map(),questions=(s.rubricSnapshot||[]).filter(q=>q.type==='short');
   const prefix='hw-frq-draft:'+userId+':'+s.id+':';
@@ -72,7 +72,9 @@ export function mountInlineFeedback(host,{submission:s,userId,api,onChange=()=>{
     if(loads.has(id))return loads.get(id);
     const url='submissions/'+encodeURIComponent(s.id)+'/frq-feedback/'+encodeURIComponent(id);
     const promise=(async()=>{
-      const data=await api(url);
+      const data=initialFeedback?.submissionId===s.id && initialFeedback.question===id
+        ? initialFeedback.data : await api(url);
+      if(initialFeedback?.question===id)initialFeedback=null;
       const d=createPinDraft({data,backup:readBackup(id),write:body=>api(url,{method:'PUT',body}),
         journal:value=>{try{if(value)sessionStorage.setItem(prefix+id,JSON.stringify(value));else sessionStorage.removeItem(prefix+id);}catch{}},
         notify:()=>signal(id,data,d)});

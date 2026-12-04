@@ -360,9 +360,10 @@ async function work(route='assignments',admin=false){
  // Session validation and the module download are independent; keep errors
  // handled even if navigation cancels this mount before the module is ready.
  const session=initialSession?Promise.resolve(initialSession):hw('me').then(value=>({value}),error=>({error}));
- const focus=route.match(/^review\/([^/]+)\/item-[^/]+$/);
+ const focus=route.match(/^review\/([^/]+)(?:\/item-([^/]+))?$/);
+ const guideClass=focus && state.lastHash==='#guide' && classId ? '&class='+encodeURIComponent(classId) : '';
  const initialData=route==='reviews' ? hw('submissions?view=review-inbox')
-   : focus ? hw('submissions/'+encodeURIComponent(decodeURIComponent(focus[1]))+'?view=review-focus') : null;
+   : focus ? hw('submissions/'+focus[1]+'?view=review-focus&feedback='+encodeURIComponent(focus[2]?decodeURIComponent(focus[2]):'')+guideClass) : null;
  const [homework,opening]=await Promise.all([loadHomework(),initialData,loadTeacherStyles('work',route),
    focus ? import('../homework/review-studio.js') : null]);
  if(version!==state.version)return;

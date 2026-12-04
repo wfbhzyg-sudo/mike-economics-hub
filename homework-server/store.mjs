@@ -166,12 +166,15 @@ export function createStore(connectionString, schema = "homework") {
       ${inbox ? `AND s.data->>'status' IS DISTINCT FROM 'draft' AND (s.data->>'status'='needs_review' OR s.data->'reviewRequests' @> '[{"status":"open"}]'::jsonb)` : ''}`,[teacherId]);
       return rows.map(row=>row.item);
     },
-    async reviewQueue(teacherId, assignmentId, selectedId) {
+    async reviewQueue(teacherId, assignmentId, selectedId, classId='', members=[]) {
       const {rows}=await pool.query(`SELECT s.id FROM ${table} a JOIN ${table} s
         ON s.kind='submission' AND s.data->>'assignmentId'=a.id
         WHERE a.kind='assignment' AND a.id=$2 AND a.data->>'teacherId'=$1 AND a.data->>'deletedAt' IS NULL
         AND (s.id=$3 OR s.data->>'status'='needs_review')
-        ORDER BY s.data->>'submittedAt',s.id`, [teacherId, assignmentId, selectedId]);
+        ${classId?`AND a.data->'classIds' ?| $4 AND s.data->>'studentId'=ANY($5::text[])
+          AND (coalesce(jsonb_array_length(s.data->'classIds'),0)=0 OR s.data->'classIds' ?| $4)
+          AND (a.data->'individualRecipients'->$6 IS NULL OR a.data->'individualRecipients'->$6 ? (s.data->>'studentId'))`:''}
+        ORDER BY s.data->>'submittedAt',s.id`, [teacherId, assignmentId, selectedId,...(classId?[[classId,'bookself-class:'+classId],members,classId]:[])]);
       return rows;
     },
     async reportSubmittedMocks(studentId){

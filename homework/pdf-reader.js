@@ -4,15 +4,34 @@ let libraryPromise,importAttempt=0;
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export async function pdfLibrary(){
  if(!libraryPromise){
-   const retry=importAttempt++ ? '?retry='+importAttempt : '';
-   libraryPromise=import('/assets/pdfjs/pdf.mjs'+retry).then(lib=>{
-     lib.GlobalWorkerOptions.workerSrc='/assets/pdfjs/pdf.worker.mjs'+retry;
+   const retry=importAttempt++ ? '&retry='+importAttempt : '';
+   libraryPromise=import('/assets/pdfjs/pdf.mjs?v=cbabeebf4df6'+retry).then(lib=>{
+     lib.GlobalWorkerOptions.workerSrc='/assets/pdfjs/pdf.worker.mjs?v=43710009ea26'+retry;
      return lib;
    }).catch(error=>{libraryPromise=null;throw error;});
  }
  return libraryPromise;
 }
-export function openPDF(fileId,lib,query=''){return lib.getDocument({url:'/api/homework/files/'+encodeURIComponent(fileId)+query,cMapUrl:'/assets/pdfjs/cmaps/',cMapPacked:true,standardFontDataUrl:'/assets/pdfjs/standard_fonts/',wasmUrl:'/assets/pdfjs/wasm/',isEvalSupported:false,disableAutoFetch:true,disableStream:true,rangeChunkSize:131072});}
+const pdfOptions={cMapUrl:'/assets/pdfjs/cmaps/',cMapPacked:true,standardFontDataUrl:'/assets/pdfjs/standard_fonts/',wasmUrl:'/assets/pdfjs/wasm/',isEvalSupported:false};
+export function openPDF(fileId,lib,query='',stream=false){
+ return lib.getDocument({...pdfOptions,url:'/api/homework/files/'+encodeURIComponent(fileId)+query,disableAutoFetch:!stream,disableStream:!stream,rangeChunkSize:stream?262144:131072});
+}
+// Small teacher attachments can transfer while the PDF engine starts. Keep range
+// reads for long scans and keep every file request scoped to the current reader.
+export async function openAttachmentPDF(file,query,signal){
+ const small=file.size>0 && file.size<=1024*1024;
+ const data=small ? fetch('/api/homework/files/'+encodeURIComponent(file.id)+query,{signal}).then(response=>{
+   if(!response.ok)throw Error('暂时无法读取本页');
+   return response.arrayBuffer();
+ }) : null;
+ const [lib,bytes]=await Promise.all([pdfLibrary(),data]);
+ signal.throwIfAborted();
+ if(bytes)return lib.getDocument({...pdfOptions,data:bytes});
+ // Allow a normal class-sized scan to keep arriving during reading. For long
+ // books, unknown sizes, or data saver, fetch only requested ranges.
+ const stream=file.size>0 && file.size<=8*1024*1024 && !navigator.connection?.saveData;
+ return openPDF(file.id,lib,query,stream);
+}
 export function mountPDFReader(root,{fileId,title='作业题纸',hasPaperImage=false,storageKey='',initialPage=null,initialOffset=0,loadPosition,savePosition}={}){
  const interactionEvents=new AbortController();let userInteracted=false;for(const name of ['pointerdown','keydown','wheel','touchstart'])root.addEventListener(name,e=>{userInteracted=true;if(name==='wheel'||((name==='pointerdown'||name==='touchstart')&&e.target.closest('.reader-scroll')))++jumpId;},{passive:true,signal:interactionEvents.signal});
  let pdfLib,rotation=0,panel="",matches=[],selectedMatch=-1,indexing=false,searchTimer,jumpId=0,thumbRunning=false;

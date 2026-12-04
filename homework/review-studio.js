@@ -9,7 +9,7 @@ import {bindDisclosureMenus} from './disclosure-menu.js';
 import {mountReviewGallery} from './review-gallery.js';
 import {createReviewSaver,questionReviewEvidence} from './review-save.js';
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function mountReviewStudio(root,{submission:s,initialQuestion,title,name,files,userId,queue=[],api,put,post,go,toast,reload,returnToQueue=false,backRoute='reviews'}={}) {
+export function mountReviewStudio(root,{submission:s,initialQuestion,initialFeedback,title,name,files,userId,queue=[],api,put,post,go,toast,reload,returnToQueue=false,backRoute='reviews'}={}) {
   const backLabel=backRoute.startsWith('overview/')?'作业名单':backRoute.startsWith('gradebook')?'成绩档案':'作业批阅';
   const grading=['queued','grading'].includes(s.status),draft=s.teacherReviewDraft?.jobId===s.jobId?s.teacherReviewDraft:null;
   const initial=(s.status==='needs_review'?s.suggestedGrade:s.publishedGrade)||s.suggestedGrade;
@@ -25,7 +25,7 @@ export function mountReviewStudio(root,{submission:s,initialQuestion,title,name,
   let active=0,timer,closed=false,publishing=false,stopPoll,resizePointer=false,saveErrorMessage='';
   document.body.classList.add('review-active');
   const hasFrq=s.rubricSnapshot.some(q=>q.type==='short');
-  const feedback=hasFrq?mountInlineFeedback($('[data-inline-feedback]'),{submission:s,userId,api,onChange:()=>{if(!closed)update();}}):null;
+  const feedback=hasFrq?mountInlineFeedback($('[data-inline-feedback]'),{submission:s,initialFeedback,userId,api,onChange:()=>{if(!closed)update();}}):null;
   let gallery=null,galleryKey='',preferredSource=initialQuestion?'answer':'auto';if(!hasFrq&&!s.choices)gallery=mountReviewGallery($('.rv-gallery'),{files,text:s.text||'',storageKey:'hw-review-gallery:'+userId+':'+s.id});
   const valid=(q,i)=>q.value.trim()!==''&&validTeacherItemScore(Number(q.value))&&!inputs[i].validity.badInput;
   const persist=revision=>{try{const edits=cacheRows();if(edits.length)sessionStorage.setItem(cacheKey,JSON.stringify({revision,rows:edits}));else sessionStorage.removeItem(cacheKey);}catch{}};

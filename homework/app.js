@@ -338,7 +338,7 @@ async function refresh(route = 'assignments', version = state.routeVersion, open
     if(version===state.routeVersion)Object.assign(state,{assignments:[assignment],submissions,classes:[]});
     return;
   }
-  if (state.user?.role==='teacher' && (route==='reviews' || /^review\/[^/]+\/item-[^/]+$/.test(route))) {
+  if (state.user?.role==='teacher' && (route==='reviews' || (opening && /^review\/[^/]+$/.test(route)) || /^review\/[^/]+\/item-[^/]+$/.test(route))) {
     const inbox=route==='reviews' ? opening || await api('submissions?view=review-inbox') : null;
     if (version===state.routeVersion) Object.assign(state,{assignments:[],classes:[],submissions:inbox?.submissions || []});
     return;
@@ -1062,7 +1062,7 @@ async function reviewPage(id,source,opening=null) {
   const queueRoute=Object.hasOwn(deskQueueLabels,deskQueue)?'reviews/queue/'+deskQueue:null;
   const renderId = state.routeVersion;
   const focused=source?.startsWith('item-');
-  const [{submission:s,queue:focusedQueue},pending]=await Promise.all([
+  const [{submission:s,queue:focusedQueue,initialFeedback},pending]=await Promise.all([
     opening || api('submissions/'+encodeURIComponent(id)+(focused?'?view=review-focus':'')),queueRoute?api('desk-task/'+deskQueue):null
   ]);
   if(renderId!==state.routeVersion)return;
@@ -1132,11 +1132,13 @@ async function reviewPage(id,source,opening=null) {
     return;
   }
   // Original question slices fetch their images directly. Metadata is only needed for student uploads.
-  const reviewFiles=[...new Set([...s.files,...Object.values(s.responses||{}).flatMap(r=>r?.files||[])])];
+  // Inline FRQ feedback carries its own versioned file manifest; other question types use the gallery.
+  const reviewFiles=s.rubricSnapshot.length && s.rubricSnapshot.every(q=>q.type==='short') ? [] :
+    [...new Set([...s.files,...Object.values(s.responses||{}).flatMap(r=>r?.files||[])])];
   const [{mountReviewStudio}]=await Promise.all([import('./review-studio.js'),metadata(reviewFiles)]);
   if (renderId !== state.routeVersion) return;
   const queue=pending?.submissions||focusedQueue||state.submissions.filter(q=>q.assignmentId===s.assignmentId&&(q.status==='needs_review'||q.id===s.id));
-  state.viewCleanup=mountReviewStudio(main,{initialQuestion:source?.startsWith('item-')?source.slice(5):undefined,returnToQueue:!!(deskHome&&queueRoute),backRoute:queueRoute|| (state.reviewReturn?.assignmentId===s.assignmentId?state.reviewReturn.route:state.gradeReturn?.submissionId===id?state.gradeReturn.route:'reviews'),submission:s,title:a?.title||'作业复核',name,files:reviewFiles.map(id=>state.files.get(id)).filter(Boolean),userId:state.user.id,queue,api,put,post,go:route=>go(queueRoute&&route.startsWith('review/')?route+'/from-'+deskQueue:route),toast,reload:()=>render(false)});
+  state.viewCleanup=mountReviewStudio(main,{initialFeedback,initialQuestion:source?.startsWith('item-')?source.slice(5):undefined,returnToQueue:!!(deskHome&&queueRoute),backRoute:queueRoute|| (state.reviewReturn?.assignmentId===s.assignmentId?state.reviewReturn.route:state.gradeReturn?.submissionId===id?state.gradeReturn.route:'reviews'),submission:s,title:a?.title||'作业复核',name,files:reviewFiles.map(id=>state.files.get(id)).filter(Boolean),userId:state.user.id,queue,api,put,post,go:route=>go(queueRoute&&route.startsWith('review/')?route+'/from-'+deskQueue:route),toast,reload:()=>render(false)});
 }
 
 async function devicePage() {

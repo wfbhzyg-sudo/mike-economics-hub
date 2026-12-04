@@ -107,7 +107,7 @@ export async function correctionDetail(db,user,scope,noteId,entryId){
   const paper=q&&!mock?await paperFor(db,sub):{};
   const src=q&&!mock?sourcesFor(sub,q,paper):{question:{ids:q?.questionImages||[],text:q?.prompt||''},answer:{ids:[],text:''}};
   const docs=await db.getMany([...new Set([...src.question.ids,...src.answer.ids,...(entry.files||[])])]);
-  const attachments=(ids,purposes)=>ids.flatMap(id=>{const f=docs.find(v=>v.id===id);return f&&purposes.includes(f.purpose)?[{id,mime:f.mime,pages:f.pages||1,name:f.name}]:[];});
+  const attachments=(ids,purposes)=>ids.flatMap(id=>{const f=docs.find(v=>v.id===id);return f&&purposes.includes(f.purpose)?[{id,mime:f.mime,size:f.size,pages:f.pages||1,name:f.name}]:[];});
   let paperFiles=attachments(src.question.ids,['library','question']);
   const start=src.question.start;
   if(start&&paperFiles.some(f=>f.id===start.fileId)){

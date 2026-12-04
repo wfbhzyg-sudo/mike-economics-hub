@@ -249,7 +249,7 @@ try {
     assignmentId: a.id,
     clientId: "text-test",
     text: "AD shifts right and both price level and real GDP increase.",
-    files: [],
+    files: [img.id, pd.id],
   };
   await student.request(
     "submissions",
@@ -265,6 +265,18 @@ try {
   check("submission idempotent", () =>
     assert.equal(duplicate.id, submission.id),
   );
+  const focusedPath='submissions/'+submission.id+'?view=review-focus&feedback=1&class=';
+  const focused=await teacher.request(focusedPath+encodeURIComponent(cls.id));
+  check('focused FRQ includes only its own versioned answer manifest',()=>{
+    assert.equal(focused.initialFeedback.submissionId,submission.id);
+    assert.equal(focused.initialFeedback.question,'1');
+    assert.deepEqual(focused.initialFeedback.data.documents.answer.files.map(f=>f.id),submission.files);
+    assert(focused.initialFeedback.data.documents.answer.files.every(f=>f.size>0));
+    assert(focused.queue.some(row=>row.id===submission.id));
+  });
+  await teacher.request(focusedPath+encodeURIComponent(other.id),'GET',undefined,404);
+  const self=await student.request(focusedPath+encodeURIComponent(cls.id));
+  assert(!self.initialFeedback && !self.queue);
   const queuedStatus=await student.request('submissions/'+submission.id+'/status');
   check('poll status is small, stable and contains no answers or unpublished grades',()=>{
     assert.deepEqual(Object.keys(queuedStatus).sort(),['id','revision','status']);
