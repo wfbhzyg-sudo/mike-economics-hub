@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {teacherAssets} from '../auth/teacher-assets.mjs';
+
+test('teacher pages can load their static and lazy teacher module dependencies',async()=>{
+ const allowed=new Set(teacherAssets);
+ const root=new URL('../teacher/',import.meta.url);
+ for(const file of teacherAssets.filter(file=>file.endsWith('.js'))){
+  const src=await readFile(new URL(file,root),'utf8');
+  for(const match of src.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)['"](\.{1,2}\/[^'"]+\.js)['"]/g)){
+   const url=new URL(match[1],new URL(file,root));
+   if(url.href.startsWith(root.href))assert.ok(allowed.has(url.href.slice(root.href.length)),file+' requires '+match[1]);
+  }
+ }
+});
 test('production image includes the shared companion entry and stylesheet',async()=>{
  const docker=await readFile(new URL('../Dockerfile',import.meta.url),'utf8');
  const copies=docker.split('\n').filter(line=>line.startsWith('COPY ')).join(' ');
