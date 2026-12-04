@@ -1,5 +1,4 @@
 import {confirmAction} from './workspace-controls.js';
-import {accuracyLimits} from './accuracy-filter.js';
 import {flaggedBookmarks} from './student-actions.js';
 import {subjectIds,subjectInfo,isSubject} from './subject-catalog.js';
 import {paperDownload} from './paper-download.js';
@@ -74,13 +73,13 @@ export function createSelfPracticeUI(ctx) {
     destroy=()=>{++creationVersion;};
     main.innerHTML = '<section class="paper sp-loading"><p>正在读取可练习章节…</p></section>';
     let settings = readCreate(course);
-    settings.maxAccuracy=accuracyLimits.includes(Number(settings.maxAccuracy))?Number(settings.maxAccuracy):null;
-    const catalogFor=limit=>api('self-practice/catalog?course='+encodeURIComponent(settings.course)+(limit?'&maxAccuracy='+limit:''));
+    settings.level=['review','balanced','challenge'].includes(settings.level)?settings.level:'balanced';
+    const catalogFor=()=>api('self-practice/catalog?course='+encodeURIComponent(settings.course));
     let catalog;
     let attempts = [];
     try {
       [catalog, attempts] = await Promise.all([
-        catalogFor(settings.maxAccuracy),
+        catalogFor(),
         api('self-practice/attempts').then((value) => value.attempts || []).catch(() => []),
       ]);
     } catch (error) {
@@ -111,8 +110,8 @@ export function createSelfPracticeUI(ctx) {
   <div class="sp-create-grid">
     <section class="sp-card sp-picker" aria-labelledby="sp-pick-title">
       <div class="sp-card-head"><h2 id="sp-pick-title">选择章节</h2><span class="sp-muted" data-available>${settings.topics.length?`可练 ${available} 题`:"请选择章节"}</span></div>
-      <div class="sp-difficulty"><label for="sp-difficulty">难度</label><select id="sp-difficulty"><option value="">全部题目</option><option value="60">偏难题（正确率低于 60%）</option><option value="40">高错题（正确率低于 40%）</option><option value="20">挑战题（正确率低于 20%）</option></select><small data-rate-hint></small></div>
-      <div class="sp-units" data-units>${units.length ? units.map((unit) => unitMarkup(unit, settings)).join('') : '<p class="sp-empty">老师尚未向你所在班级开放可自主练习的章节。</p>'}</div>
+      <div class="sp-difficulty"><label for="sp-difficulty">难度</label><select id="sp-difficulty"><option value="review">巩固</option><option value="balanced">均衡</option><option value="challenge">挑战</option></select><small data-rate-hint></small></div>
+      <button type="button" class="secondary" data-all-topics>选择本学科全部开放章节</button><div class="sp-units" data-units>${units.length ? units.map((unit) => unitMarkup(unit, settings)).join('') : '<p class="sp-empty">老师尚未向你所在班级开放可自主练习的章节。</p>'}</div>
     </section>
     <section class="sp-card sp-setup" aria-labelledby="sp-setup-title">
       <div class="sp-configuration">
@@ -145,28 +144,13 @@ export function createSelfPracticeUI(ctx) {
     const recent = page.querySelector('[data-recent]');
     let creating=false;
 
-    let rateRequest=0,loadingRate=false;
-    const rateSelect=page.querySelector('#sp-difficulty'), rateHint=page.querySelector('[data-rate-hint]');
-    rateSelect.value=settings.maxAccuracy||'';
-    rateSelect.onchange=async()=>{
-      const request=++rateRequest,limit=Number(rateSelect.value)||null;
-      loadingRate=true;paint();
-      try{
-        const next=await catalogFor(limit);
-        if(request!==rateRequest||version!==creationVersion)return;
-        const opened=new Set([...unitsHost.querySelectorAll('details[open]')].map(el=>el.dataset.unit));
-        catalog=next;units=next.units||[];settings.maxAccuracy=limit;
-        const visible=new Set(units.flatMap(u=>u.topics.map(t=>t.id)));
-        settings.topics=settings.topics.filter(id=>visible.has(id));
-        unitsHost.innerHTML=units.length?units.map(unit=>unitMarkup(unit,settings)).join(''):'<p class="sp-empty">暂无开放章节。</p>';
-        for(const detail of unitsHost.querySelectorAll('details'))detail.open=opened.has(detail.dataset.unit);
-        updateUnitCheckboxes();
-      }catch(error){
-        if(request!==rateRequest||version!==creationVersion)return;
-        rateSelect.value=settings.maxAccuracy||'';toast(error.message||'未能读取可练题数，请重试。');
-      }finally{
-        if(request===rateRequest&&version===creationVersion){loadingRate=false;paint();}
-      }
+    const rateSelect=page.querySelector('#sp-difficulty'),rateHint=page.querySelector('[data-rate-hint]');
+    rateSelect.value=settings.level;
+    rateSelect.onchange=()=>{settings.level=rateSelect.value;paint();};
+    page.querySelector('[data-all-topics]').onclick=()=>{
+      settings.topics=[...availableByTopic].filter(([,count])=>count>0).map(([id])=>id);
+      unitsHost.querySelectorAll('[data-topic]').forEach(input=>input.checked=!input.disabled);
+      updateUnitCheckboxes();paint();
     };
     const setup=page.querySelector('.sp-setup');
     const configuration=setup.querySelector('.sp-configuration');
@@ -225,8 +209,8 @@ export function createSelfPracticeUI(ctx) {
       if(applyButton)applyButton.disabled=values.timer==='countdown'&&!validMinutes;
       quickSummary.textContent=`${settings.count} 题`;
       quickTimer.textContent=settings.timer==='countdown'?`倒计时 ${settings.minutes} 分钟 ▾`:'正计时 ▾';
-      rateHint.textContent=loadingRate?'正在核对可练题数…':settings.maxAccuracy?'每题至少 5 人首答；题量不足时可放宽门槛。':'';
-      start.disabled = loadingRate || creating || !settings.topics.length || settings.count > availableCount || (settings.timer==='countdown'&&!validMinutes);
+      rateHint.textContent={review:'侧重间隔重做个人错题，并练习同知识点新题。',balanced:'兼顾个人薄弱点、未见新题和跨章节覆盖。',challenge:'减少原题重做，侧重薄弱知识点的新情境。'}[settings.level];
+      start.disabled = creating || !settings.topics.length || settings.count > availableCount || (settings.timer==='countdown'&&!validMinutes);
       if (!units.length) start.disabled = true;
     };
 
@@ -296,14 +280,14 @@ export function createSelfPracticeUI(ctx) {
       creating=true;start.disabled = true;
       start.textContent = '正在组卷…';
       try {
-        const signature=JSON.stringify([settings.course,[...settings.topics].sort(),settings.count,settings.timer,settings.minutes,settings.maxAccuracy]);
+        const signature=JSON.stringify([settings.course,[...settings.topics].sort(),settings.count,settings.timer,settings.minutes,settings.level]);
         if(settings.pendingSignature!==signature){settings.pendingSignature=signature;settings.pendingClientId=crypto.randomUUID();saveCreate(settings);}
         const clientId=settings.pendingClientId;
         const {attempt} = await post('self-practice/attempts', {
           clientId,
           course: settings.course,
           topicIds: settings.topics,
-          maxAccuracy: settings.maxAccuracy,
+          level: settings.level,
           questionCount: settings.count,
           timerMode: settings.timer,
           timeLimitMinutes: settings.timer === 'countdown' ? settings.minutes : 0,
@@ -348,7 +332,7 @@ export function createSelfPracticeUI(ctx) {
   function recentMarkup(attempts, h) {
     if (!attempts.length) return '<p class="sp-empty">还没有模考记录。</p>';
     return `<div class="sp-recent-list">${attempts.map((attempt) => `<button type="button" class="sp-recent-row" data-open-attempt="${h(attempt.id)}" data-status="${h(attempt.status)}">
-      <span class="sp-recent-main"><strong>${h(courseName(attempt.course))} · ${attempt.topicIds.length} 章 · ${attempt.questionCount} 题</strong><small>${new Date(attempt.createdAt).toLocaleString('zh-CN', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</small></span>
+      <span class="sp-recent-main"><strong>${attempt.taskId?'模考作业 · ':''}${h(courseName(attempt.course))} · ${attempt.topicIds.length} 章 · ${attempt.questionCount} 题</strong><small>${new Date(attempt.createdAt).toLocaleString('zh-CN', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'})}</small></span>
       <span class="sp-recent-side">${attempt.result ? `<b>${attempt.result.total}/${attempt.result.maxPoints}</b><small>${accuracyBadge(attempt.result.percent)}</small>` : attempt.status === 'active' ? '<b>继续</b>' : attempt.status === 'created' ? '<b>未开始</b>' : '<b>已交卷</b>'}</span>
     </button>`).join('')}</div>`;
   }
@@ -465,7 +449,7 @@ export function createSelfPracticeUI(ctx) {
             dirty=true;if(current())persistLocal();
             if(error.status===409){
               // The server may have auto-submitted while the last save was in flight.
-              try{const latest=await api(`self-practice/attempts/${encodeURIComponent(id)}`);if(latest.attempt.status==='submitted'){if(current()){views.clear();removeLocal(LOCAL_KEY+id);go('self-practice/result/'+encodeURIComponent(id));}return false;}}catch{}
+              try{const latest=await api(`self-practice/attempts/${encodeURIComponent(id)}`);if(latest.attempt.status==='submitted'){if(current()){views.clear();go('self-practice/result/'+encodeURIComponent(id));}return false;}}catch{}
               savedRevConflict=true;setSave('答案版本已更新');showConflict();
             }else{setSave('尚未保存到账号，请保持本页并重试');if(current())retrySave.hidden=false;}
             return false;
@@ -534,8 +518,8 @@ export function createSelfPracticeUI(ctx) {
       submitting=true;frozen=true;clearTimeout(saveTimer);closeDialogs();paintState();retrySubmit.hidden=true;setSave(auto?'时间到，正在交卷…':'正在交卷…');
       try{
         await sync();if(!current()||savedRevConflict)return;
-        await post(`self-practice/attempts/${encodeURIComponent(id)}/submit`,{revision,answers:{...answers},flags:[...flags]});
-        if(!current())return;views.clear();removeLocal(LOCAL_KEY+id);clearInterval(timer);go('self-practice/result/'+encodeURIComponent(id));
+        const receipt=await post(`self-practice/attempts/${encodeURIComponent(id)}/submit`,{revision,answers:{...answers},flags:[...flags]});
+        if(!current())return;views.clear();if(!receipt.autoSubmitted||!dirty)removeLocal(LOCAL_KEY+id);clearInterval(timer);go('self-practice/result/'+encodeURIComponent(id));
       }catch(error){
         if(!current())return;frozen=expired();retrySubmit.hidden=false;setSave(frozen?'时间已到，交卷未确认，请重试':'交卷失败，答案已保留，请重试');toast(error.message);
       }finally{if(current()){submitting=false;paintState();}}
@@ -636,6 +620,22 @@ export function createSelfPracticeUI(ctx) {
       const stimulus=item.querySelector('.sp-wrong-images');marker.attachImages(stimulus);
       const prompt=stimulus.querySelector('p');if(prompt)marker.attachText(prompt,'prompt');
     }
+    if(attempt.taskId){
+      for(const button of main.querySelectorAll('[data-again]'))button.textContent='另开一次自由练习';
+      const back=document.createElement('a');back.href='#assignments';back.className='secondary';back.textContent='返回我的作业';main.querySelector('.sp-result-head').append(back);
+    }
+    const localDraft=readJSON(LOCAL_KEY+id,null);
+    if(localDraft?.dirty && result.autoSubmitted){
+      const differences=attempt.questions.flatMap((q,i)=>{
+        const chosen=localDraft.answers?.[q.id]||'未答',received=attempt.answers?.[q.id]||'未答';
+        return chosen!==received?['第 '+(i+1)+' 题：本机 '+h(chosen)+'，已交 '+h(received)]:[];
+      });
+      if(differences.length){
+        const details=document.createElement('details');
+        details.innerHTML='<summary>查看本机未同步的答案（'+differences.length+' 题）</summary><p>成绩按截止前收到的答案计算。可向老师出示以下记录。</p>'+differences.map(x=>'<p>'+x+'</p>').join('');
+        main.querySelector('.sp-result-head').after(details);
+      }
+    }
     let generating=false,retryClientId=null;
     main.querySelectorAll('[data-again]').forEach((button) => {
       button.onclick = async () => {
@@ -646,7 +646,7 @@ export function createSelfPracticeUI(ctx) {
             clientId,
             course: attempt.course,
             topicIds: attempt.topicIds,
-            maxAccuracy: attempt.maxAccuracy,
+            ...(attempt.level?{level:attempt.level}:{maxAccuracy:attempt.maxAccuracy}),
             questionCount: attempt.questions.length,
             timerMode: attempt.timerMode,
             timeLimitMinutes: attempt.timeLimitMinutes,

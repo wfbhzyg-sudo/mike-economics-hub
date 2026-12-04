@@ -605,7 +605,7 @@ async function bank(){
        const select=$('#bank-'+key);
        return select.selectedIndex>0?[{label:select.selectedOptions[0].textContent,extra:advanced.includes(key),clear:()=>clearCondition(key)}]:[];
      }),
-     ...(bankState.q.trim()?[{label:'搜索 '+bankState.q.trim(),clear:()=>{
+     ...(bankState.q.trim()?[{search:true,label:'搜索 '+bankState.q.trim(),clear:()=>{
        const search=$('#bank-search');search.value='';search.dispatchEvent(new Event('input'));
      }}]:[]),
    ],

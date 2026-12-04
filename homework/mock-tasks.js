@@ -1,0 +1,128 @@
+import {subjectIds,subjectInfo} from './subject-catalog.js';
+import {classKey} from './course-scope.js';
+
+const root='self-practice/tasks';
+const time=value=>new Date(value).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+function status(task,p,at=Date.now()){
+  if(p?.status==='submitted')return p.autoSubmitted?'已自动交卷':'已交卷';
+  if(p)return Date.parse(p.deadlineAt)<=at?'到时收卷':'进行中';
+  if(Date.parse(task.dueAt)<=at)return '未开考已截止';
+  if(Date.parse(task.opensAt)>at)return '尚未开放';
+  return '未开始';
+}
+export function mountMockList(host,{api,link,h,state,refresh}){
+  const teacher=state.user.role==='teacher';
+  let tasks=[],failed=false;
+  async function load(){
+    try{
+      ({tasks}=await api(root));failed=false;
+      if(host.isConnected)refresh();
+    }catch{
+      failed=true;
+      if(!host.isConnected)return;
+      host.innerHTML='<button type="button" class="secondary">重新读取模考作业</button>';host.firstElementChild.onclick=load;
+    }
+  }
+  load();
+  return ({course,term,category})=>{
+    const counts={all:0};
+    if(failed)return counts;
+    const cls=state.assignmentClass||state.workspaceClassId;
+    const base=tasks.filter(t=>(!teacher||!cls||classKey(t.classId)===classKey(cls))&&(!course||course==='all'||t.course===course)
+      &&(!category||category==='homework')&&t.title.toLocaleLowerCase().includes(term));
+    const rows=base.filter(t=>{
+      let key='published';
+      if(!teacher)key=t.progress?.status==='submitted'?'done':(!t.progress&&Date.parse(t.dueAt)<=Date.now())?'closed':'todo';
+      counts.all++;counts[key]=(counts[key]||0)+1;
+      return state.assignmentFilter==='all'||state.assignmentFilter===key;
+    });
+    host.innerHTML=rows.length?'<h2>自主模考作业</h2>'+rows.map(t=>'<article class="assignment-row"><div><strong>'+link('mock-task/'+encodeURIComponent(t.id),h(t.title),'task-name')+'</strong><div class="meta">'+h(subjectInfo(t.course)?.label||t.course)+' · '+t.questionCount+' 题 · '+t.timeLimitMinutes+' 分钟 · '+time(t.dueAt)+' 截止</div></div>'+link('mock-task/'+encodeURIComponent(t.id),teacher?'查看名单':status(t,t.progress),'secondary')+'</article>').join(''):'';
+    return counts;
+  };
+}
+export async function mockTaskPage(ctx,id){
+  const {main,api,go,h,post,state,link}=ctx,teacher=state.user.role==='teacher';
+  const host=document.createElement('section');host.className='paper sp-create';main.replaceChildren(host);
+  if(!id && teacher){
+    host.innerHTML='<h1>布置自主模考</h1>'+link('new','返回新建作业')+`<form class="compact-editor" data-mock-form>
+      <label>作业名称<input required maxlength="120" name="title" value="自主模考"></label>
+      <label>教学班<select required name="classId">${state.classes.map(c=>`<option value="${h(c.id)}">${h(c.name)}</option>`).join('')}</select></label>
+      <label>学科<select name="course">${subjectIds.map(k=>`<option value="${h(k)}">${h(subjectInfo(k).label)}</option>`).join('')}</select></label>
+      <fieldset><legend>考试范围</legend><label><input type="checkbox" name="whole" checked>全部已开放章节</label><div data-topics></div></fieldset>
+      <label>组卷方式<select name="mode"><option value="personal">因人组卷 · 按完成计入</option><option value="common">全班同卷 · 查看分数</option></select></label>
+      <label>选题侧重<select name="level"><option value="review">巩固</option><option value="balanced" selected>均衡</option><option value="challenge">挑战</option></select></label>
+      <label>题量<select name="count">${[10,20,30,45,60].map(n=>`<option ${n===20?'selected':''}>${n}</option>`).join('')}</select></label>
+      <label>开卷后限时（分钟）<input type="number" name="minutes" min="1" max="240" value="25" required></label>
+      <label>开放时间（留空即刻开放）<input type="datetime-local" name="opening"></label>
+      <label>截止时间<input type="datetime-local" name="due" required></label>
+      <label>截止规则<select name="rule"><option value="hard">到截止时间统一收卷</option><option value="latest">截止前可开卷，开卷后给足时长</option></select></label>
+      <details><summary>个别学生时长</summary><div data-extra></div></details>
+      <p role="status" data-status></p><button type="submit" class="primary">发布模考作业</button></form>`;
+    const form=host.querySelector('form'),f=form.elements,msg=host.querySelector('[data-status]'),topics=host.querySelector('[data-topics]'),extra=host.querySelector('[data-extra]');
+    const selected=state.classes.find(c=>classKey(c.id)===classKey(state.workspaceClassId));if(selected)f.classId.value=selected.id;
+    const clientId=crypto.randomUUID();let request=0,ready=false,roster;
+    const scope=async()=>{
+      const generation=++request;
+      ready=false;topics.replaceChildren();extra.replaceChildren();msg.textContent='正在读取班级范围…';
+      try{
+        if(!f.classId.value)throw Error('请先建立教学班。');
+        roster??=api('students').catch(e=>{roster=null;throw e;});
+        const [{units},{students}]=await Promise.all([api(root+'/topics?'+new URLSearchParams({course:f.course.value,classId:f.classId.value})),roster]);
+        if(generation!==request||!host.isConnected)return;
+        topics.innerHTML=units.map(u=>`<fieldset><legend>${h(u.title)}</legend>${u.topics.map(t=>`<label><input type="checkbox" value="${h(t.id)}"> ${h(t.id)} ${h(t.name)}</label>`).join('')}</fieldset>`).join('');
+        extra.innerHTML=students.filter(s=>s.classIds.some(k=>classKey(k)===classKey(f.classId.value))).map(s=>`<label>${h(s.name)}<input type="number" min="1" max="240" data-student="${h(s.id)}" placeholder="随班"></label>`).join('');
+        ready=units.length>0;msg.textContent=ready?'':'此班尚未开放该学科的题库。';
+      }catch(e){if(generation===request){msg.textContent=e.message;const retry=document.createElement('button');retry.type='button';retry.textContent='重试';retry.onclick=scope;msg.append(retry);}}
+    };
+    f.classId.onchange=f.course.onchange=scope;f.whole.onchange=()=>{topics.hidden=f.whole.checked;};f.whole.onchange();
+    f.mode.onchange=()=>{f.level.closest('label').hidden=f.mode.value==='common';};
+    const submit=form.querySelector('[type=submit]');
+    form.onsubmit=async e=>{
+      e.preventDefault();if(!ready||submit.disabled)return;
+      const topicIds=f.whole.checked?[]:[...topics.querySelectorAll(':checked')].map(x=>x.value);
+      if(!f.whole.checked&&!topicIds.length){msg.textContent='请选择至少一个章节。';return;}
+      submit.disabled=true;msg.textContent='正在核对题量并发布…';
+      try{
+        const out=await post(root,{clientId,title:f.title.value,classId:f.classId.value,course:f.course.value,topicIds,questionCount:Number(f.count.value),mode:f.mode.value,level:f.level.value,
+          timeLimitMinutes:Number(f.minutes.value),extensions:Object.fromEntries([...extra.querySelectorAll('input')].filter(i=>i.value).map(i=>[i.dataset.student,Number(i.value)])),
+          opensAt:f.opening.value?new Date(f.opening.value).toISOString():null,dueAt:new Date(f.due.value).toISOString(),deadlineRule:f.rule.value});
+        if(host.isConnected)go('mock-task/'+encodeURIComponent(out.id));
+      }catch(e){msg.textContent=e.message;submit.disabled=false;}
+    };
+    await scope();return;
+  }
+  const url=root+'/'+encodeURIComponent(id),{task,progress,students,serverNow}=await api(url);
+  if(!host.isConnected)return;
+  host.innerHTML='<h1>'+h(task.title)+'</h1>'+link('assignments','返回作业列表')+'<p>'+h(subjectInfo(task.course)?.label||task.course)+' · '+task.questionCount+' 题 · '+task.timeLimitMinutes+' 分钟 · '+(task.mode==='common'?'全班同卷':'因人组卷')+'</p><p>'+(task.opensAt?time(task.opensAt)+' 开放 · ':'')+time(task.dueAt)+(task.deadlineRule==='hard'?' 统一收卷':' 关闭开卷入口，已开卷可用满时长')+'</p>';
+  if(teacher){
+    host.innerHTML+='<h2>提交名单 · '+students.filter(s=>s.progress?.status==='submitted').length+' / '+students.length+'</h2><button type="button" class="secondary" data-refresh>刷新名单</button>'+students.map(s=>'<div class="assignment-row"><strong>'+h(s.name)+'</strong><span>'+status(task,s.progress)+(s.progress?.topics?.some(t=>t.correct<t.count)?' · 待巩固 '+s.progress.topics.filter(t=>t.correct<t.count).map(t=>h(t.topic)).join('、'):'')+(s.progress?.status==='submitted'&&task.mode==='common'?' · '+s.progress.total+' / '+task.questionCount:'')+'</span></div>').join('');
+    host.querySelector('[data-refresh]').onclick=()=>mockTaskPage(ctx,id).catch(e=>ctx.toast(e.message));return;
+  }
+  const offset=Date.parse(serverNow)-Date.now();
+  host.innerHTML+='<p data-message role="status"></p><button type="button" class="primary" data-open></button>';
+  const button=host.querySelector('[data-open]'),message=host.querySelector('[data-message]');
+  function paintStart(){
+    const at=Date.now()+offset,phase=status(task,progress,at),canStart=phase==='未开始';
+    const end=task.deadlineRule==='hard'?Math.min(at+task.timeLimitMinutes*60000,Date.parse(task.dueAt)):at+task.timeLimitMinutes*60000;
+    message.textContent=canStart?'现在开卷可作答约 '+Math.ceil((end-at)/60000)+' 分钟，预计 '+time(end)+' 收卷。离开页面也继续计时。':phase;
+    button.disabled=!canStart&&!progress;
+    button.textContent=progress?(progress.status==='submitted'?'查看成绩与订正':'继续本次作答'):'打开试卷并开始';
+  }
+  paintStart();
+  if(!progress){
+    // Repaint the preflight clock locally, including a page left open before release.
+    function tick(){
+      if(!host.isConnected||button.dataset.opening)return;
+      paintStart();
+      if(Date.now()+offset<Date.parse(task.dueAt))setTimeout(tick,15000);
+    }
+    setTimeout(tick,15000);
+  }
+  // Refresh the displayed policy on return to the page without polling the server.
+  host.onfocusin=()=>{if(!button.dataset.opening)paintStart();};
+  host.querySelector('[data-open]').onclick=async e=>{
+    const button=e.currentTarget;button.disabled=true;button.dataset.opening='true';
+    try{const {attempt}=await post(url+'/open',{});if(host.isConnected)go('self-practice/'+(attempt.status==='submitted'?'result/':'attempt/')+encodeURIComponent(attempt.id));}
+    catch(error){host.querySelector('[data-message]').textContent=error.message;delete button.dataset.opening;button.disabled=false;}
+  };
+}

@@ -63,9 +63,9 @@ export function requestText(title, value, options) {
 
 // Native popovers handle outside clicks and Escape. Anchor the panel after the trigger,
 // or above it when there is more room there.
-export function anchorWorkspacePopover(trigger, panel) {
-  panel.addEventListener('beforetoggle', event => {
-    if (event.newState !== 'open') return;
+export function anchorWorkspacePopover(trigger, panel, {follow = false} = {}) {
+  let tracking, observer, frame;
+  function position() {
     const rect = trigger.getBoundingClientRect();
     const gap = 8, below = innerHeight - rect.bottom - gap, above = rect.top - gap;
     panel.style.setProperty('--popover-x', rect.left + 'px');
@@ -73,7 +73,31 @@ export function anchorWorkspacePopover(trigger, panel) {
     panel.style.setProperty('--popover-edge', (flip ? innerHeight - rect.top + gap : rect.bottom + gap) + 'px');
     panel.style.setProperty('--popover-space', (flip ? above : below) - gap + 'px');
     panel.toggleAttribute('data-popover-above', flip);
-  });
+  }
+  function stop() {
+    tracking?.abort();
+    observer?.disconnect();
+    cancelAnimationFrame(frame);
+  }
+  function queuePosition() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(position);
+  }
+  function toggle(event) {
+    stop();
+    if (event.newState !== 'open') return;
+    position();
+    if (!follow) return;
+    tracking = new AbortController();
+    observer = new ResizeObserver(queuePosition);
+    observer.observe(trigger);
+    observer.observe(trigger.parentElement);
+    const options = {signal:tracking.signal, passive:true};
+    window.addEventListener('resize', queuePosition, options);
+    document.addEventListener('scroll', queuePosition, {...options, capture:true});
+  }
+  panel.addEventListener('beforetoggle', toggle);
+  return () => { stop(); panel.removeEventListener('beforetoggle', toggle); };
 }
 
 // Pass existing controls to preserve their IDs, labels, and event handlers.
@@ -96,7 +120,10 @@ export function mountWorkspaceFilters(host, {primary = [], search, extra = [], c
   chips.className = 'ui-filter-chips';
   chips.setAttribute('role', 'group');
   chips.setAttribute('aria-label', '已选筛选条件');
-  host.append(toolbar, chips);
+  const row = document.createElement('div');
+  row.className = 'ui-filter-row';
+  row.append(toolbar, chips);
+  host.append(row);
   more.addEventListener('keydown', event => {
     if (event.key === 'Escape' && more.open) {
       event.stopPropagation();
@@ -108,11 +135,13 @@ export function mountWorkspaceFilters(host, {primary = [], search, extra = [], c
   document.addEventListener('click', onOutside);
   let lastLabels;
   function update(focusAfter) {
-    const selected = conditions();
+    const active = conditions();
+    const selected = active.filter(item => item.extra || item.search);
+    const showReset = Boolean(clearAll && active.length);
     const count = selected.filter(item => item.extra).length;
     summary.textContent = count ? '更多筛选（' + count + '）' : '更多筛选';
-    chips.hidden = !selected.length;
-    const labels=JSON.stringify(selected.map(item=>item.label));
+    chips.hidden = !selected.length && !showReset;
+    const labels=JSON.stringify([showReset, ...selected.map(item=>item.label)]);
     if(labels!==lastLabels){
       lastLabels=labels;
       chips.replaceChildren(...selected.map(item => {
@@ -127,7 +156,7 @@ export function mountWorkspaceFilters(host, {primary = [], search, extra = [], c
         };
         return chip;
       }));
-      if (clearAll && selected.length) {
+      if (showReset) {
         const clear = document.createElement('button');
         clear.type = 'button';
         clear.className = 'ui-filter-clear';

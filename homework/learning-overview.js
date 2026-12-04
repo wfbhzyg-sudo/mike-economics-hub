@@ -246,7 +246,7 @@ export function mountLearningOverview(ctx, initialData) {
           control.value=defaultValue;control.dispatchEvent(new Event('change',{bubbles:true}));
         }}]:[];
       }),
-      ...(filter.query.trim()?[{label:'搜索 '+filter.query.trim(),clear:()=>{filter.query='';$('#lo-query').value='';draw();}}]:[]),
+      ...(filter.query.trim()?[{search:true,label:'搜索 '+filter.query.trim(),clear:()=>{filter.query='';$('#lo-query').value='';draw();}}]:[]),
     ],
   });
   $('#lo-filter').hidden=true;
