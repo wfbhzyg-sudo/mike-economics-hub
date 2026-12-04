@@ -39,6 +39,11 @@ export async function correctionQueue(db,user,scope,params,{onePerStudent=false}
   const limit=summary?0:onePerStudent?scope.students.length:30,offset=Number(params.get('offset')||0);
   assert(Number.isSafeInteger(offset)&&offset>=0,'无效的分页位置');
   const classId=classKey(params.get('class'));if(classId)assert(scope.classes.some(c=>c.id===classId),'无权访问该班级',403);
+  // A pending decision can only come from a live manual review. Historical
+  // events deliberately convert 'manual' to 'recorded' in the general query.
+  const manual=status==='manual';
+  const reviewStatus=manual?"r.data->>'status'":"COALESCE(r.data->>'status',NULLIF(event.status,'manual'),'recorded')";
+  const reviewUpdated=manual?"COALESCE(r.data->>'revision','')":"COALESCE(r.data->>'revision',event.changed,'')";
   const {rows}=await db.query(`WITH members AS (SELECT * FROM jsonb_to_recordset($2::jsonb) AS m(id text,name text,"classIds" jsonb)),
     classes AS (SELECT * FROM jsonb_to_recordset($3::jsonb) AS c(id text,name text,course text)),
     records AS (
@@ -50,16 +55,16 @@ export async function correctionQueue(db,user,scope,params,{onePerStudent=false}
           SELECT 1 FROM ${db.table} newer WHERE newer.kind='submission' AND newer.data->>'assignmentId'=a.id
             AND newer.data->>'studentId'=n.data->>'studentId' AND newer.data->>'status'<>'draft'
             AND (COALESCE(newer.data->>'submittedAt',newer.data->>'createdAt',''),newer.id)>(COALESCE(s.data->>'submittedAt',s.data->>'createdAt',''),s.id)))
-          THEN 'recorded' ELSE COALESCE(r.data->>'status',NULLIF(event.status,'manual'),'recorded') END AS raw,COALESCE(e.v->>'createdAt',r.data->>'createdAt','') AS at,
-        COALESCE(r.data->>'revision',event.changed,'') AS updated,e.ord::integer AS round,sc.ids AS "classIds",s.id AS snapshot
+          THEN 'recorded' ELSE ${reviewStatus} END AS raw,COALESCE(e.v->>'createdAt',r.data->>'createdAt','') AS at,
+        ${reviewUpdated} AS updated,e.ord::integer AS round,sc.ids AS "classIds",s.id AS snapshot
       FROM ${db.table} n JOIN ${db.table} a ON a.id=n.data->>'assignmentId'
-      LEFT JOIN members m ON m.id=n.data->>'studentId'
+      ${onePerStudent?'JOIN':'LEFT JOIN'} members m ON m.id=n.data->>'studentId'
       CROSS JOIN LATERAL jsonb_array_elements(n.data->'corrections') WITH ORDINALITY e(v,ord)
-      LEFT JOIN ${db.table} r ON r.kind='correction-review' AND r.data->>'assignmentId'=a.id AND r.data->>'studentId'=n.data->>'studentId' AND r.data->>'noteKey'=n.id AND r.data->>'correctionId'=e.v->>'id'
+      ${manual?'JOIN':'LEFT JOIN'} ${db.table} r ON r.kind='correction-review' ${manual?"AND r.data->>'status'='manual'":''} AND r.data->>'assignmentId'=a.id AND r.data->>'studentId'=n.data->>'studentId' AND r.data->>'noteKey'=n.id AND r.data->>'correctionId'=e.v->>'id'
       LEFT JOIN ${db.table} s ON s.kind='submission' AND s.id=COALESCE(r.data->>'submissionId',e.v->>'submissionId') AND s.data->>'assignmentId'=a.id AND s.data->>'studentId'=n.data->>'studentId'
       LEFT JOIN ${db.table} u ON u.id=n.data->>'studentId' AND u.kind='user'
-      LEFT JOIN LATERAL (SELECT v.data->>'status' status,v.data->>'at' changed FROM ${db.table} v WHERE v.kind='correction-review-event' AND r.id IS NULL
-        AND v.data->>'assignmentId'=a.id AND v.data->>'studentId'=n.data->>'studentId' AND v.data->>'correctionId'=e.v->>'id' ORDER BY v.data->>'at' DESC LIMIT 1) event ON true
+      ${manual?'':`LEFT JOIN LATERAL (SELECT v.data->>'status' status,v.data->>'at' changed FROM ${db.table} v WHERE v.kind='correction-review-event' AND r.id IS NULL
+        AND v.data->>'assignmentId'=a.id AND v.data->>'studentId'=n.data->>'studentId' AND v.data->>'correctionId'=e.v->>'id' ORDER BY v.data->>'at' DESC LIMIT 1) event ON true`}
       CROSS JOIN LATERAL (SELECT COALESCE(array_agg(c.id),ARRAY[]::text[]) ids FROM classes c
         WHERE (a.data->'classIds' ? c.id OR a.data->'classIds' ? ('bookself-class:'||c.id))
         AND (COALESCE(s.data->'classIds',m."classIds",'[]') ? c.id OR COALESCE(s.data->'classIds',m."classIds",'[]') ? ('bookself-class:'||c.id))
