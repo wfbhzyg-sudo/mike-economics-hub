@@ -1,7 +1,34 @@
+const openingPhotos=new WeakMap();
+const scopeQuery=detail=>'?'+new URLSearchParams({deskNote:detail.noteId,deskEntry:detail.entryId});
+const fileURL=(file,query)=>'/api/homework/files/'+encodeURIComponent(file.id)+query;
+const smallPhoto=file=>file?.mime?.startsWith('image/')&&file.size>0&&file.size<=1024*1024;
+const conserveData=()=>navigator.connection?.saveData||['slow-2g','2g'].includes(navigator.connection?.effectiveType);
+
+// Keep the actual elements. Private student photos must not rely on an HTTP
+// cache hit between the authorized detail arriving and the viewer mounting.
+export function prepareCorrectionPhotos(detail,signal){
+  const files=detail.correction?.files;
+  if(signal.aborted||detail.correction?.missingSource||!smallPhoto(files?.[0]))return;
+  const photos=new Map(),query=scopeQuery(detail);
+  const pair=files.slice(0,2),conserve=conserveData();
+  // For two small photos, queue the adjacent one first and give both the same
+  // priority in this task. The viewer never waits for its neighbour to paint.
+  const compactPair=pair.length===2&&pair.every(smallPhoto)&&pair[0].size+pair[1].size<=320*1024&&!conserve;
+  for(const index of compactPair?[1,0]:[0,1]){
+    const file=pair[index];
+    if(!smallPhoto(file)||(index&&conserve))break;
+    const img=new Image();img.fetchPriority=!index||compactPair?'high':'auto';img.src=fileURL(file,query);
+    photos.set(file.id,img);
+  }
+  const dispose=()=>{for(const img of photos.values())img.removeAttribute('src');photos.clear();};
+  signal.addEventListener('abort',dispose,{once:true});
+  openingPhotos.set(detail,{photos,consume(){signal.removeEventListener('abort',dispose);openingPhotos.delete(detail);}});
+}
+
 // The desk lives longer than a selected paper. Cancel bitmap work whenever the
 // teacher picks another record, including renders already inside PDF.js.
 export function createCorrectionMedia(root,detail){
-  const query='?'+new URLSearchParams({deskNote:detail.noteId,deskEntry:detail.entryId});
+  const query=scopeQuery(detail);
   const reading=new AbortController(),docs=new Map(),tasks=new Set(),generation=new WeakMap(),inFlight=new WeakMap(),source=new WeakMap();let closed=false,zoomDialog=null;
   const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);void paint(e.target);}},
     {rootMargin:'200px'});
@@ -28,13 +55,13 @@ export function createCorrectionMedia(root,detail){
     }catch{if(!current())return;const failed=docs.get(file);docs.delete(file);failed?.then(t=>t.destroy()).catch(()=>{});
       const retry=document.createElement('span');retry.textContent='本页未载入，点击重试';el.replaceChildren(retry);el.dataset.failed='true';}
   }
-  const url=f=>'/api/homework/files/'+encodeURIComponent(f.id)+query;
-  function media(el,f,page,large=false,warmPhoto=false){
+  const url=f=>fileURL(f,query);
+  function media(el,f,page,large=false,warmPhoto=false,prepared=null){
     source.set(el,f);
     if(f.mime==='application/pdf'){
       el.dataset.file=f.id;el.dataset.page=page;if(!el.childElementCount)el.textContent='正在读取第 '+page+' 页…';if(large)void paint(el);else observer.observe(el);
     }else{
-      const image=document.createElement('img');image.alt=f.name||'作答图片';image.loading=large||warmPhoto?'eager':'lazy';if(large)image.fetchPriority='high';else if(warmPhoto)image.fetchPriority='low';image.src=url(f);
+      const image=prepared||new Image();image.alt=f.name||'作答图片';image.loading=large||warmPhoto?'eager':'lazy';if(large)image.fetchPriority='high';
       image.onerror=()=>{
         if(closed||!image.isConnected)return;
         const target=image.parentElement;el.dataset.failed='true';
@@ -43,6 +70,7 @@ export function createCorrectionMedia(root,detail){
           retry.onclick=()=>{delete el.dataset.failed;target.replaceChildren(image);image.src=url(f);};target.replaceChildren(retry);
         }else target.textContent='图片未载入，点击重试';
       };el.append(image);
+      if(!prepared||(image.complete&&!image.naturalWidth))image.src=url(f);
     }
   }
   function enlarge(pages,index){
@@ -86,7 +114,8 @@ export function createCorrectionMedia(root,detail){
   }
   function attach(host,files,label,{primary=false}={}){
     if(!host)return;
-    const pages=[];
+    const pages=[],prepared=primary?openingPhotos.get(detail):null;
+    prepared?.consume();
     for(const [i,f] of files.entries()){
       if(!/^image\//.test(f.mime)&&f.mime!=='application/pdf')continue;
       for(let page=f.from||1;page<=(f.to||f.pages||1);page++){
@@ -94,8 +123,8 @@ export function createCorrectionMedia(root,detail){
         const button=document.createElement('button');button.type='button';button.className='cd-preview';button.setAttribute('aria-label','放大'+name);
         const cap=document.createElement('small');cap.textContent=name+' ↗';const surface=document.createElement('span');
         button.append(surface,cap);host.append(button);
-        const warmPhoto=primary&&i===1&&f.size>0&&f.size<=1024*1024&&!navigator.connection?.saveData;
-        media(surface,f,page,primary&&i===0&&page===(f.from||1),warmPhoto);
+        const warmPhoto=primary&&i===1&&smallPhoto(f)&&!conserveData();
+        media(surface,f,page,primary&&i===0&&page===(f.from||1),warmPhoto,prepared?.photos.get(f.id));
         const index=pages.push({file:f,page,name,trigger:button})-1;
         button.onclick=()=>{if(surface.dataset.failed){delete surface.dataset.failed;surface.replaceChildren();media(surface,f,page,true);}else enlarge(pages,index);};
       }

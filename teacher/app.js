@@ -432,7 +432,15 @@ async function render(){
      list:hw('correction-desk?'+new URLSearchParams({class:fourth,status:'manual',q:'',offset:0,[part]:third})),
      detail:hw('correction-desk/'+entry.map(encodeURIComponent).join('/')),
    } : null;
-   if(opening){opening.list.catch(()=>{});opening.detail.catch(()=>{});}
+   if(opening){
+     const route=location.hash,signal=state.controller.signal;
+     opening.detail=Promise.all([opening.list,opening.detail,import('./correction-media.js')]).then(([queue,detail,media])=>{
+       if(!signal.aborted&&location.hash===route&&detail.noteId===entry[0]&&detail.entryId===entry[1]&&
+          queue.items.some(row=>row.noteId===entry[0]&&row.entryId===entry[1]))media.prepareCorrectionPhotos(detail,signal);
+       return detail;
+     });
+     opening.detail.catch(()=>{});
+   }
    const [{mountCorrectionDesk}]=await Promise.all([import('./correction-desk.js'),loadTeacherStyles(key)]);
    if(version!==state.version)return;
    await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,initialEntry:entry,opening,placeClassControl,toast});
