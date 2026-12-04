@@ -193,18 +193,19 @@ function placeClassControl(select, {remember = true} = {}) {
  slot.replaceChildren(control);
  slot.hidden=false;
 }
-let choosingContext=false;
-async function chooseContext(key, value) {
- if(choosingContext||state[key]===value)return;
- choosingContext=true;
- try{
-   if(state.dirty&&!await confirmAction('当前有修改尚未保存，是否切换教学范围？',{confirmLabel:'切换'}))return;
-   state.dirty=false;
-   state[key]=value;
-   persist();
-   await render();
-   $('#context-'+(key==='classId'?'class':key))?.focus({preventScroll:true});
- }finally{choosingContext=false;}
+let confirmingContext=false;
+async function chooseContext(key,value){
+ if(confirmingContext||state[key]===value)return;
+ if(state.dirty){
+   confirmingContext=true;
+   try{if(!await confirmAction('当前有修改尚未保存，是否切换教学范围？',{confirmLabel:'切换'}))return;}
+   finally{confirmingContext=false;}
+ }
+ state.dirty=false;
+ state[key]=value;
+ persist();
+ await render();
+ if(state[key]===value)$('#context-'+(key==='classId'?'class':key))?.focus({preventScroll:true});
 }
 function controls(section) {
  const subject=singleClassCourse(classroom());
