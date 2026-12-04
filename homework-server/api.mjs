@@ -1,3 +1,6 @@
+import {classAttention} from './class-attention.mjs';
+import {attemptRules as studentTiming} from './mcq-model.mjs';
+import {attemptProgress} from '../homework/student-agenda.js';
 import {correctionTiming, correctionSubmissionsPaused, requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
 import {deepseek} from './ai.mjs';
 import {paperEntrySheet,editPaperEntries,gradeWrittenEntries} from './paper-entry.mjs';
@@ -20,7 +23,7 @@ import {validateTiming} from './mcq-model.mjs';
 import {correctionProgress} from '../homework/correction-progress.js';
 import {createCorrectionReview,applyRecovery,attachReview,reviewView} from './correction-review.mjs';
 import {studentPerformance,performanceAdvice} from './student-performance.mjs';
-import {deskTask,deskSubmissions} from './desk-task.mjs';
+import {studentAgenda,deskTask,deskSubmissions} from './desk-task.mjs';
 import {questionLessonReference} from './lesson-reference.mjs';
 import {assignmentCourse,classKey,singleClassCourse,courseLabel,namedCourse} from '../homework/course-scope.js';
 import {scoreMaximum,validTeacherItemScore} from '../homework/score-entry.js';
@@ -1282,6 +1285,15 @@ export async function createHomework({externalAuth} = {}) {
           return true;
         }
       }
+      if(method==='GET'&&route[0]==='class-attention'&&route.length===2){
+        teacher();res.setHeader('Cache-Control','private, no-store');
+        return (json(res,await classAttention(db,user,await deskScope(availableClasses,availableStudents),route[1],Date.now(),url.searchParams.get('all')==='1')),true);
+      }
+      if(method==='GET'&&route.join('/')==='student-agenda'){
+        assert(user.role==='student','仅学生可查看',403);
+        res.setHeader('Cache-Control','private, no-store');
+        return (json(res,{userId:user.id,...await studentAgenda(db,user,Date.now(),effectiveZeros,await availableClasses())}),true);
+      }
       if(method==='GET'&&route[0]==='desk-task'&&route.length===2){
         teacher();assert(['grading','requests'].includes(route[1]),'未知待办',404);
         return (json(res,{submissions:await deskSubmissions(db,user,route[1])}),true);
@@ -1330,10 +1342,8 @@ export async function createHomework({externalAuth} = {}) {
           }
           const assignments=all.map(a=>{
             const attempt=attempts.get(`${a.id}:${a.version}`);
-            return {...publicAssignment(a),classIds:audienceClasses(a,user),
-              attemptProgress:attempt?{started:true,index:Math.max(0,Math.min(Number.isInteger(attempt.index)?attempt.index:0,(a.rubric?.length||1)-1)),
-                updatedAt:attempt.updatedAt||attempt.startedAt,
-                answered:Object.values(attempt.answers||{}).filter(Boolean).length+Object.values(attempt.responses||{}).filter(r=>r?.text?.trim()||r?.files?.length).length}:null};
+            return {...publicAssignment(studentTiming(a,user.id)),classIds:audienceClasses(a,user),
+              attemptProgress:attemptProgress(attempt,a.rubric||[])};
           });
           return (json(res,{assignments}),true);
         }

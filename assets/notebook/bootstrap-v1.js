@@ -118,9 +118,13 @@ function installTask(link,teacher){
     active=controller;
     const timeout=setTimeout(()=>controller.abort(),10000);
     try{
-      const response=await fetch('/api/homework/desk-task',{cache:'no-store',signal:controller.signal});
+      const response=await fetch(teacher?'/api/homework/desk-task':'/api/homework/student-agenda',{cache:'no-store',signal:controller.signal});
       if(!response.ok)throw Error();
-      const {task}=await response.json();
+      const data=await response.json();
+      let subject='all',category='';
+      try{subject=sessionStorage.getItem('mike-course:'+data.userId)||'all';category=JSON.parse(sessionStorage.getItem('hw-filters:'+data.userId+':all')||'{}').assignmentCategory||'';}catch{}
+      if(!teacher && subject!=='all'&&!data.courses.includes(subject))subject='all';
+      const task=teacher?data.task:data.tasks.find(t=>(subject==='all'||t.course===subject)&&(!category||t.category===category));
       if(version!==revision)return;
       const tasks=[];
       if(task&&teacher){
@@ -130,7 +134,7 @@ function installTask(link,teacher){
       if(task&&!teacher&&task.title&&task.id){
         const due=task.dueAt&&new Date(task.dueAt);
         const when=due?new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(due):'';
-        tasks.push({label:task.title,href:'/homework/#submit/'+encodeURIComponent(task.id),detail:when?(due.getTime()<Date.now()?'可补交 · 原截止 ':'截止 ')+when:'不限截止时间'});
+        tasks.push({label:task.title,href:'/homework/#'+task.target,detail:[task.course==='micro'?'AP 微观':task.course==='macro'?'AP 宏观':'',task.total?'已答 '+task.answered+'/'+task.total+' 题':'',task.action,when?'截止 '+when:''].filter(Boolean).join(' · ')});
       }
       render(tasks);
       const status=document.getElementById('status');

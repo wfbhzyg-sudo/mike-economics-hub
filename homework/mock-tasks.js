@@ -24,7 +24,7 @@ export function mountMockList(host,{api,link,h,state,refresh}){
     }
   }
   load();
-  return ({course,term,category})=>{
+  return ({course,term,category,omit})=>{
     const counts={all:0};
     if(failed)return counts;
     const cls=state.assignmentClass||state.workspaceClassId;
@@ -36,7 +36,8 @@ export function mountMockList(host,{api,link,h,state,refresh}){
       counts.all++;counts[key]=(counts[key]||0)+1;
       return state.assignmentFilter==='all'||state.assignmentFilter===key;
     });
-    host.innerHTML=rows.length?'<h2>自主模考作业</h2>'+rows.map(t=>'<article class="assignment-row mock-task-row"><div><strong>'+link('mock-task/'+encodeURIComponent(t.id),h(t.title),'task-name')+'</strong><div class="meta">'+h(subjectInfo(t.course)?.label||t.course)+' · '+t.questionCount+' 题 · '+t.timeLimitMinutes+' 分钟 · '+time(t.dueAt)+' 截止</div></div>'+link('mock-task/'+encodeURIComponent(t.id),teacher?'查看名单':status(t,t.progress),'secondary')+'</article>').join(''):'';
+    const visible=rows.filter(t=>!omit?.has(t.id));
+    host.innerHTML=visible.length?'<h2>自主模考作业</h2>'+visible.map(t=>'<article class="assignment-row mock-task-row"><div><strong>'+link('mock-task/'+encodeURIComponent(t.id),h(t.title),'task-name')+'</strong><div class="meta">'+h(subjectInfo(t.course)?.label||t.course)+' · '+t.questionCount+' 题 · '+t.timeLimitMinutes+' 分钟 · '+time(t.dueAt)+' 截止</div></div>'+link('mock-task/'+encodeURIComponent(t.id),teacher?'查看名单':status(t,t.progress),'secondary')+'</article>').join(''):'';
     return counts;
   };
 }

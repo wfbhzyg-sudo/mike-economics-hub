@@ -9,7 +9,7 @@ import {bindDisclosureMenus} from './disclosure-menu.js';
 import {mountReviewGallery} from './review-gallery.js';
 import {createReviewSaver,questionReviewEvidence} from './review-save.js';
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function mountReviewStudio(root,{submission:s,title,name,files,userId,queue=[],api,put,post,go,toast,reload,returnToQueue=false,backRoute='reviews'}={}) {
+export function mountReviewStudio(root,{submission:s,initialQuestion,title,name,files,userId,queue=[],api,put,post,go,toast,reload,returnToQueue=false,backRoute='reviews'}={}) {
   const backLabel=backRoute.startsWith('overview/')?'作业名单':backRoute.startsWith('gradebook')?'成绩档案':'作业批阅';
   const grading=['queued','grading'].includes(s.status),draft=s.teacherReviewDraft?.jobId===s.jobId?s.teacherReviewDraft:null;
   const initial=(s.status==='needs_review'?s.suggestedGrade:s.publishedGrade)||s.suggestedGrade;
@@ -26,7 +26,7 @@ export function mountReviewStudio(root,{submission:s,title,name,files,userId,que
   document.body.classList.add('review-active');
   const hasFrq=s.rubricSnapshot.some(q=>q.type==='short');
   const feedback=hasFrq?mountInlineFeedback($('[data-inline-feedback]'),{submission:s,userId,api,onChange:()=>{if(!closed)update();}}):null;
-  let gallery=null,galleryKey='',preferredSource='auto';if(!hasFrq&&!s.choices)gallery=mountReviewGallery($('.rv-gallery'),{files,text:s.text||'',storageKey:'hw-review-gallery:'+userId+':'+s.id});
+  let gallery=null,galleryKey='',preferredSource=initialQuestion?'answer':'auto';if(!hasFrq&&!s.choices)gallery=mountReviewGallery($('.rv-gallery'),{files,text:s.text||'',storageKey:'hw-review-gallery:'+userId+':'+s.id});
   const valid=(q,i)=>q.value.trim()!==''&&validTeacherItemScore(Number(q.value))&&!inputs[i].validity.badInput;
   const persist=revision=>{try{const edits=cacheRows();if(edits.length)sessionStorage.setItem(cacheKey,JSON.stringify({revision,rows:edits}));else sessionStorage.removeItem(cacheKey);}catch{}};
   const saver=createReviewSaver({revision:draft?.revision||0,save:async(question,revision)=>{const value=await put('submissions/'+s.id+'/review-draft',{jobId:s.jobId,revision,question});const row=rows.find(q=>q.id===question.id);row.saved=String(question.score);return value.draft;},onChange:state=>{persist(state.revision);if(closed)return;if(!state.saving&&!state.pending.length&&!state.error&&!cacheRows().length)document.dispatchEvent(new Event('homework:saved'));shell.dataset.saveProblem=String(!!state.error);$('#review-save-status').textContent=state.error?'未保存':state.saving?'保存中…':state.pending.length?'待保存':recovered?'已恢复草稿':'已保存';$('.rv-save-retry').hidden=!state.error;if(state.error){saveErrorMessage=state.error.message;error.textContent=saveErrorMessage;$('.rv-save-retry').disabled=state.error.status===409;}else if(saveErrorMessage){if(error.textContent===saveErrorMessage)error.textContent='';saveErrorMessage='';}update();}});
@@ -109,7 +109,7 @@ export function mountReviewStudio(root,{submission:s,title,name,files,userId,que
   const online=()=>{if(saver.snapshot().error?.status!==409)void saver.flush().catch(()=>{});};window.addEventListener('beforeunload',beforeUnload);window.addEventListener('online',online);
   const viewport=window.visualViewport;const viewportSize=()=>{if(viewport&&viewport.scale===1){shell.style.height=viewport.height+'px';shell.style.top=viewport.offsetTop+'px';}else{shell.style.height='';shell.style.top='';}};viewport?.addEventListener('resize',viewportSize);viewport?.addEventListener('scroll',viewportSize);viewportSize();
   rows.forEach((q,i)=>{if(q.value!==q.saved&&valid(q,i))saver.set(q.id,Number(q.value));});if(recovered)timer=setTimeout(()=>void saver.flush().catch(()=>{}),450);
-  select(0);update();if(s.error)error.textContent=s.error;
+  select(Math.max(0,rows.findIndex(q=>String(q.id)===initialQuestion)));update();if(s.error)error.textContent=s.error;
   if(grading){const poll=async()=>{if(closed)return;try{if(!document.hidden){const result=await readSubmissionStatus(api,s.id);if(closed)return;if(result.status!==s.status){reload();return;}}}catch{}if(!closed)stopPoll=setTimeout(poll,6000);};stopPoll=setTimeout(poll,6000);}
   return ()=>{disposeMenus();closed=true;clearTimeout(timer);clearTimeout(stopPoll);persist(saver.snapshot().revision);void saver.flush().catch(()=>{});feedback?.destroy();gallery?.destroy();dialog.close();requestDialog?.close();window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('online',online);viewport?.removeEventListener('resize',viewportSize);viewport?.removeEventListener('scroll',viewportSize);document.body.classList.remove('review-active');};
 }
