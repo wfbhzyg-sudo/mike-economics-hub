@@ -3,7 +3,7 @@ import {bindDisclosureMenus,mobileToolsIcon} from '../homework/disclosure-menu.j
 import {chooseReturnReason} from '../homework/correction-return.js';
 import {attachSourcePages} from './correction-source.js';
 import {createCorrectionMedia} from './correction-media.js';
-import {escapeHtml as h} from './graphs.js';
+import {escapeHTML as h} from '../homework/search-text.js';
 const labels={manual:'待核对',passed:'已通过',revise:'需补充',queued:'验收中',recorded:'历史留存'};
 const when=t=>t?new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'时间未记录';
 const stateTag=s=>'<span class="cd-state ui-flow-status" data-state="'+h(s)+'">'+h(labels[s]||'历史留存')+'</span>';

@@ -100,6 +100,13 @@ const server=http.createServer(async(req,res)=>{
   if(relative.startsWith('assets/notebook/')&&publicAssets.has(relative))res.setHeader('Vary','Accept-Encoding');
   if(relative.startsWith('assets/homeroom/'))res.setHeader('Cache-Control','no-store');
   else if(publicAssets.has(relative))res.setHeader('Cache-Control',/^companion\.(js|css)$/.test(relative)?'public, no-cache':'public, max-age=86400');
+  if(relative==='teacher/index.html'){
+   const session={user:auth.publicUser(signed),csrf:auth.csrf(req)};
+   const json=JSON.stringify(session).replaceAll('<','\\u003c');
+   const html=(await readFile(file,'utf8')).replace('<!--teacher-identity-->',()=>'<script type="application/json" id="teacher-identity">'+json+'</script>');
+   res.setHeader('Cache-Control','private, no-store');
+   res.writeHead(200);res.end(req.method==='HEAD'?undefined:html);return;
+  }
   if(relative==='desk-login.html'){
    const bytes=Buffer.from((await readFile(file,'utf8')).replace('<!--notebook-stage-->',()=>deskShell));
    res.setHeader('Content-Length',bytes.length);res.writeHead(200);res.end(req.method==='HEAD'?undefined:bytes);return;

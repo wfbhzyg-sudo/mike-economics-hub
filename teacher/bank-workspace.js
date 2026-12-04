@@ -1,0 +1,374 @@
+import {mountWorkspaceFilters, undoToast} from '../homework/workspace-controls.js';
+import {categoryField} from '../homework/assessment-category.js';
+import {scoreModeField} from '../homework/assignment-navigation.js';
+import {paperCheckButton} from '../homework/paper-check.js';
+import {accuracyOptions, belowAccuracy, compareAccuracy} from '../homework/accuracy-filter.js';
+import {subjectIds, subjectInfo, unitCourse} from '../homework/subject-catalog.js';
+import {audiencePicker, bindAudiencePicker} from '/homework/audience-picker.js';
+import {subjectSwitcher} from '../homework/course-scope.js';
+import {bindDisclosureMenus} from '../homework/disclosure-menu.js';
+import {gradingFields, readGradingPoints} from '../homework/library-grading.js';
+import {canonicalQuestions, questionHasTopic} from '../homework/library-packs.js';
+import {mountCropEditor} from './crop-editor.js';
+import {bankMatch, bankStem, draftKey, openBankPreview, readBankDraft, writeBankDraft} from './question-bank.js';
+import {highlightText, escapeHTML as h} from '../homework/search-text.js';
+
+export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table, toast}) {
+  const bankState={course:'all',unit:'',topic:'',type:'',status:'all',q:'',page:1,selected:new Map(),catalog:null,activeUnitIds:new Set()};
+  let bankOwner='',undoSelection=null;
+  function bankRate(q){
+   const stat=bankState.rates?.[q.id];
+   return stat && String(q.version||1)===stat.version ? stat : null;
+  }
+  function bankUsesRates(){return Boolean(bankState.accuracySort || bankState.maxAccuracy);}
+
+  function persistBank() {
+   try { writeBankDraft(localStorage,bankOwner,bankState); }
+   catch { toast('浏览器无法保存选题，离开前请完成组卷。'); }
+  }
+  const bankTypeLabel={choice:'选择题',short:'简答题'};
+  const bankCourses=[['all','全部学科'],...subjectIds.map(id=>[id,subjectInfo(id).label])];
+  function bankUnits(){
+   return (bankState.catalog?.units||[]).filter(u=>!u.archived&&(bankState.course==='all'||unitCourse(u)===bankState.course));
+  }
+  function bankFiltered(all){
+   const {course,unit,topic,type,status}=bankState;
+   const term=bankState.q.trim().toLowerCase();
+   const separator=topic.indexOf('|');
+   const topicUnit=separator<0?'':topic.slice(0,separator),topicId=separator<0?'':topic.slice(separator+1);
+   const range=new Set([topicId]);
+   if(bankState.topicEnd&&topicUnit){
+    const topics=bankUnits().find(u=>u.id===topicUnit)?.topics||[];
+    const start=topics.findIndex(t=>t.id===topicId),end=topics.findIndex(t=>t.id===bankState.topicEnd);
+    if(start>=0&&end>=start)for(const t of topics.slice(start,end+1))range.add(t.id);
+   }
+   const filtered=all.filter(q=>bankState.activeUnitIds.has(q.unitId)&&(course==='all'||q.course===course)&&(!unit||q.unitId===unit)&&
+    (!topic||(topic==='unmapped'?!(q.topic||q.relatedTopics?.length):(q.unitId===topicUnit&&[...range].some(id=>questionHasTopic(q,id)))))&&
+    (!type||q.type===type)&&(status==='all'||(status==='ready')===(q.status==='ready'))&&
+    belowAccuracy(bankRate(q),bankState.maxAccuracy)&&(!term||bankMatch(q,term)));
+   return bankState.accuracySort ? filtered.sort((a,b)=>compareAccuracy(bankRate(a),bankRate(b),bankState.accuracySort)) : filtered;
+  }
+  function bankUnitLabel(t){return String(t||'').match(/Unit\s*\d+/i)?.[0]||t||'';}
+  function bankQuestionRow(q){
+   const selected=bankState.selected.has(q.id),img=q.questionImages?.[0];
+   const stem=bankStem(q)||('题目 '+(q.number||'')),term=bankState.q.trim(),match=bankMatch(q,term);
+   const title=match?.field==='题面'?match.snippet:stem.slice(0,108)+(stem.length>108?'…':'');
+   const rate=bankRate(q);
+   const rateText=bankUsesRates()&&q.type==='choice' ? (rate?' · 首答 '+Number((100*rate.correct/rate.total).toFixed(1))+'%（'+rate.correct+'/'+rate.total+'）':' · 样本不足') : '';
+   const extra=match&&match.field!=='题面'?match.field+' · '+highlightText(match.snippet,term):'';
+   return `<article class="bank-row ${selected?'is-selected':''}" data-bank-q="${h(q.id)}"><button type="button" class="bank-pick" data-bank-pick="${h(q.id)}" ${img?'':'disabled'} aria-pressed="${selected}" aria-label="${selected?'移出':'加入'}：${h(stem.slice(0,40))}">${selected?'✓':'+'}</button><button type="button" class="bank-row-preview" data-bank-preview="${h(q.id)}" aria-label="查看第 ${h(q.number||'')} 题原题 · ${h(title)}"><span class="bank-thumb">${img?`<img loading="lazy" src="/api/homework/files/${encodeURIComponent(img)}" alt="">`:'无图'}</span><span class="bank-copy"><strong>${highlightText(q.number||'',term)}. ${highlightText(title,term)}</strong><small>${extra||[bankUnitLabel(q.unitTitle||q.unitId),q.topicTitle,bankTypeLabel[q.type]||q.type].filter(Boolean).map(h).join(' · ')}${rateText}${q.status!=='ready'?' · '+badge('待核对','warn'):''}</small></span></button><span class="bank-answer">${q.type==='choice'?'答案 '+h(q.answer||'—'):'FRQ'}</span>${q.canEdit!==false&&q.status!=='ready'?`<button type="button" class="bank-crop-btn" data-bank-crop="${h(q.id)}" title="手动框选图表">补图</button>`:''}</article>`;
+  }
+  function bankSelectedMarkup(){
+   const items=[...bankState.selected.values()],unset=items.filter(q=>q.type==='short'&&!(q.maxPoints>0)).length,points=items.reduce((sum,q)=>sum+(Number(q.maxPoints)||(q.type==='choice'?1:0)),0);
+   return {html:`<div class="bank-cart-head"><div><strong>已选 ${items.length} 道</strong><p>${unset?'已知 '+points+' 分 · '+unset+' 题待设满分':'共 '+points+' 分'}</p></div>${items.length?`<button type="button" class="tw-text" data-bank-clear>清空</button>`:undoSelection?'<button type="button" class="tw-text" data-bank-undo>撤销清空</button>':''}</div>${items.length?`<ol class="bank-cart-list">${items.map((q,index)=>`<li><span>${h(q.number||'')}</span><p>${h(String(q.searchText||q.prompt||'').replace(/\s+/g,' ').slice(0,54))}</p><div class="bank-cart-move"><button type="button" data-bank-move="-1" data-bank-id="${h(q.id)}" aria-label="上移第 ${index+1} 题" ${index===0?'disabled':''}>↑</button><button type="button" data-bank-move="1" data-bank-id="${h(q.id)}" aria-label="下移第 ${index+1} 题" ${index===items.length-1?'disabled':''}>↓</button></div><button type="button" data-bank-remove="${h(q.id)}" aria-label="移出第 ${h(q.number||'')} 题">×</button></li>`).join('')}</ol>`:'<div class="bank-cart-empty"><strong>还没有选题</strong><p>从左侧题库加入任意题目，可跨单元组合。</p></div>'}` ,count:items.length,points,unset};
+  }
+  function drawBankCart(){
+   const root=$('#bank-cart');if(!root)return;
+   const cart=bankSelectedMarkup();
+   for(const host of [root,$('#bank-cart-dialog [data-bank-cart-body]')].filter(Boolean)){
+    const scroll=host.querySelector('.bank-cart-list')?.scrollTop||0;
+    host.innerHTML=cart.html;
+    const list=host.querySelector('.bank-cart-list');if(list)list.scrollTop=scroll;
+   }
+   const bar=$('#bank-mobile-cart');if(bar){bar.hidden=cart.count===0&&!undoSelection;bar.querySelector('[data-bank-count]').textContent=cart.count;bar.querySelector('[data-bank-points]').textContent=cart.unset?'满分待确认':cart.points+' 分';}
+   $('#bank-publish').disabled=cart.count===0;$('#bank-publish').textContent=cart.count?'组卷 · '+cart.count+' 题':'组卷';
+   $('[data-bank-publish-quick]')?.toggleAttribute('disabled',cart.count===0);
+  }
+  function drawBankList(){
+   const all=bankState.questions||[],list=bankFiltered(all),pageSize=40,pages=Math.max(1,Math.ceil(list.length/pageSize));bankState.page=Math.min(bankState.page,pages);
+   const waiting=bankUsesRates()&&!bankState.rates;
+   const bulk=$('[data-bank-bulk]');
+   bulk.hidden=!bankUsesRates();
+   bulk.disabled=waiting||!list.some(q=>bankRate(q)&&q.questionImages?.length&&!q.deletedAt&&!bankState.selected.has(q.id));
+   const page=list.slice((bankState.page-1)*pageSize,bankState.page*pageSize);
+   $('#bank-count').textContent=`共 ${list.length} 道可选`;
+   bankState.filterView?.update();
+   const box=$('#bank-list');
+   if(waiting){
+     $('#bank-count').textContent=bankState.rateError?'正确率暂不可用':'正在读取首答统计…';
+     box.innerHTML=bankState.rateError?'<button type="button" class="tw-button" data-bank-retry-rates>重试</button>':'';
+     $('#bank-pager').replaceChildren();return;
+   }
+   box.innerHTML=page.length?page.map(bankQuestionRow).join(''):(bankState.maxAccuracy?empty('没有符合这组条件的题目','仅统计至少 5 人首答的选择题。可放宽正确率门槛，或扩大 Topic 范围。'):empty('没有匹配的题目','调整课程、单元、题型或关键词后再试。'));
+   $('#bank-pager').innerHTML=`<button class="tw-button tw-small" data-bank-page="prev" ${bankState.page<=1?'disabled':''}>上一页</button><span>第 ${bankState.page} / ${pages} 页</span><button class="tw-button tw-small" data-bank-page="next" ${bankState.page>=pages?'disabled':''}>下一页</button>`;
+  }
+  function toggleBank(id,focus=true){
+   if(bankState.selected.has(id))bankState.selected.delete(id);
+   else{
+    const q=bankState.questions.find(x=>x.id===id);
+    if(!q?.questionImages?.length)return toast('请先补全原题');
+    bankState.selected.set(id,q);
+   }
+   undoSelection=null;persistBank();
+   const scroll=$('#bank-list').scrollTop;
+   drawBankList();$('#bank-list').scrollTop=scroll;drawBankCart();
+   if(focus)[...$$('[data-bank-pick]')].find(x=>x.dataset.bankPick===id)?.focus({preventScroll:true});
+  }
+  async function openAssembledPapers(){
+   const dlg=document.createElement('dialog');dlg.className='tw-dialog';
+   dlg.innerHTML='<div class="tw-dialog-form"><h2>已组作业</h2><div data-papers aria-live="polite">正在读取…</div><p class="tw-form-error" role="alert"></p><div class="tw-dialog-actions"><button type="button" class="tw-button" data-close>关闭</button></div></div>';
+   document.body.append(dlg);dlg.showModal();
+   const close=()=>dlg.close();dlg.querySelector('[data-close]').onclick=close;
+   window.addEventListener('hashchange',close,{once:true});
+   dlg.onclose=()=>{window.removeEventListener('hashchange',close);dlg.remove();};
+   try{
+    const {papers}=await hw('library/assembled-papers');
+    if(!dlg.open)return;
+    dlg.querySelector('[data-papers]').innerHTML=papers.length?table(['作业','状态',''],papers.map(a=>`<tr><td>${h(a.title)}</td><td>${a.published?'已发布':'草稿'}</td><td><button class="tw-button tw-small" data-paper="${h(a.id)}">下载含答案 PDF</button></td></tr>`)):'还没有已保存的组卷';
+    dlg.querySelector('[data-papers]').onclick=async e=>{
+     const b=e.target.closest('[data-paper]');if(!b)return;
+     b.disabled=true;
+     try{
+      const {downloadAnswerPaper}=await import('../homework/answer-paper.js');
+      await downloadAnswerPaper('assignments/'+encodeURIComponent(b.dataset.paper)+'/answer-pdf',papers.find(a=>a.id===b.dataset.paper).title);
+     }catch(error){dlg.querySelector('.tw-form-error').textContent=error.message;}
+     finally{b.disabled=false;}
+    };
+   }catch(error){dlg.querySelector('[data-papers]').textContent=error.message;}
+  }
+  function openBankPublish({items=[...bankState.selected.values()],title='',keepCart=false}={}){
+   if(!items.length)return toast('先从题库选择题目');
+   const classes=state.meta.classes.filter(c=>!c.archived);
+   const clientId=crypto.randomUUID(),dlg=document.createElement('dialog');dlg.className='tw-dialog bank-publish-dialog';
+   const leave=()=>dlg.close();window.addEventListener('hashchange',leave,{once:true});
+   dlg.addEventListener('close',()=>{window.removeEventListener('hashchange',leave);dlg.remove();},{once:true});
+   dlg.innerHTML=`<form class="tw-dialog-form"><h2>题库组卷</h2><details class="bank-paper-tools"><summary>试卷工具 · ${items.length} 题</summary><div><button type="button" class="tw-button" data-bank-pdf>下载含答案 PDF</button></div></details>
+   ${audiencePicker(classes,{},h)}
+   <label class="tw-field"><span>作业名称</span><input name="title" required maxlength="120" value="${h(title||(items.length>1?'题库组卷 · '+new Date().toISOString().slice(0,10):'题库练习'))}"></label>
+   ${gradingFields(items,h)}
+   <div class="assignment-schedule">${categoryField()}<label class="tw-field"><span>作业截止时间（可选）</span><input name="dueAt" type="datetime-local"></label><label class="tw-field"><span>订正截止时间（留空不限）</span><input name="correctionDueAt" type="datetime-local"></label></div>
+   <details class="assignment-settings"><summary>评分与提交设置</summary>${scoreModeField()}<label class="tw-check"><input type="checkbox" name="allowLate" checked><span>允许补交</span></label></details><p class="tw-form-error" role="alert"></p>
+   <div class="tw-dialog-actions"><button type="button" class="tw-button" data-bank-cancel>取消</button><button type="submit" name="draft" class="tw-button">保存草稿</button><button class="tw-button tw-primary" type="submit">发布作业</button></div></form>`;
+   document.body.append(dlg);dlg.showModal();dlg.querySelector('[data-bank-cancel]').onclick=()=>dlg.close();
+   const pdf=dlg.querySelector('[data-bank-pdf]');
+   pdf.onclick=async()=>{
+    const f=pdf.form,err=f.querySelector('.tw-form-error');err.textContent='';
+    for(const el of f.querySelectorAll('[data-library-points]'))if(!el.reportValidity())return;
+    pdf.disabled=true;
+    try{
+     const {downloadAnswerPaper}=await import('../homework/answer-paper.js');
+     const title=f.elements.title.value.trim()||'题库组卷';
+     await downloadAnswerPaper('library/answer-pdf',title,{title,questionIds:items.map(q=>q.id),versions:items.map(q=>q.version||1),maxPointsByQuestion:readGradingPoints(f)},state.csrf);
+    }catch(error){err.textContent=error.message;}
+    finally{pdf.disabled=false;}
+   };
+   const readAudience=bindAudiencePicker(dlg.querySelector('.audience-picker'),{classes,value:{},escape:h,students:()=>hw('students')});
+   paperCheckButton(dlg.querySelector('[data-bank-pdf]'),async()=>({questions:items,audience:{...readAudience(),dueAt:dlg.querySelector('[name=dueAt]').value},classes,students:(await hw('students')).students,title:dlg.querySelector('[name=title]').value}));
+   dlg.querySelector('form').onsubmit=async e=>{
+    e.preventDefault();const f=e.currentTarget,err=f.querySelector('.tw-form-error'),draft=e.submitter?.name==='draft';
+    const audience=readAudience();err.textContent='';
+    if(!draft&&(!audience.classIds.length||Object.values(audience.individualRecipients).some(ids=>!ids.length))){err.textContent='请选择班级或学生';return;}
+    const buttons=[...f.querySelectorAll('button[type=submit]')];buttons.forEach(b=>b.disabled=true);
+    try{
+     const {assignment}=await hw('library/publish',{method:'POST',body:{clientId,draft,...audience,assessmentCategory:f.elements.assessmentCategory.value,scoreMode:f.elements.scoreMode.value,maxPointsByQuestion:readGradingPoints(f),title:f.elements.title.value.trim(),dueAt:f.elements.dueAt.value?new Date(f.elements.dueAt.value).toISOString():null,correctionDueAt:f.elements.correctionDueAt.value?new Date(f.elements.correctionDueAt.value).toISOString():null,allowLate:f.elements.allowLate.checked,questionIds:items.map(q=>q.id)}});
+     dlg.close();if(!keepCart){bankState.selected.clear();undoSelection=null;try{localStorage.removeItem(draftKey(bankOwner));}catch{}}
+     toast(draft?'草稿已保存':'作业已发布');
+     location.hash=draft?'work/edit/'+assignment.id:'work/assignments';
+    }catch(error){err.textContent=error.message;buttons.forEach(b=>b.disabled=false);}
+   };
+  }
+  function drawBankFacets(){
+   const units=bankUnits();
+   const active=units.find(u=>u.id===bankState.unit);
+   if(!active)bankState.unit='';
+   const options=active?[active]:units;
+   const groups=options.map(u=>`<optgroup label="${h(u.title)}">${u.topics.map(t=>`<option value="${h(u.id+'|'+t.id)}">${h(t.id+' '+(t.name||t.title||''))}</option>`).join('')}</optgroup>`).join('');
+   const unit=$('#bank-unit'),topic=$('#bank-topic');
+   unit.innerHTML='<option value="">全部单元</option>'+units.map(u=>`<option value="${h(u.id)}">${h(bankState.course==='all'?(bankCourses.find(([id])=>unitCourse(u)===id)?.[1]||'')+' · '+bankUnitLabel(u.title):bankUnitLabel(u.title))}</option>`).join('');
+   unit.value=bankState.unit;
+   topic.innerHTML='<option value="">全部 Topic</option>'+groups+'<option value="unmapped">未归类</option>';
+   topic.value=bankState.topic;
+   if(topic.selectedIndex<0)topic.value=bankState.topic='';
+   const rangeEnd=$('#bank-topicEnd');
+   const [unitId,startId]=bankState.topic.split('|');
+   const choices=(options.find(u=>u.id===unitId)?.topics||[]);
+   const start=choices.findIndex(t=>t.id===startId);
+   const later=start<0?[]:choices.slice(start+1);
+   if(!later.some(t=>t.id===bankState.topicEnd))bankState.topicEnd='';
+   rangeEnd.innerHTML='<option value="">仅此 Topic</option>'+later.map(t=>`<option value="${h(t.id)}">至 ${h(t.id)}</option>`).join('');
+   rangeEnd.value=bankState.topicEnd;rangeEnd.hidden=!later.length;
+   for(const button of $$('[data-bank-course]')){
+    const selected=button.dataset.bankCourse===bankState.course;
+    button.classList.toggle('is-active',selected);button.setAttribute('aria-pressed',String(selected));
+   }
+  }
+  async function bank(){
+   const version=state.version;
+   const known=bankOwner===state.user.id&&bankState.questions?bankState.revision||'':'';
+   const [catalog,data]=await Promise.all([hw('library/catalog'),hw('library/questions?unit=all&knownRevision='+encodeURIComponent(known))]);
+   if(version!==state.version)return;
+   bankState.catalog=catalog;
+   bankState.activeUnitIds=new Set(catalog.units.filter(u=>!u.archived).map(u=>u.id));
+   if(!data.unchanged){bankState.questions=canonicalQuestions(data.questions||[]);bankState.revision=data.revision;}
+   if(bankOwner!==state.user.id){
+    bankOwner=state.user.id;undoSelection=null;
+    let storage;try{storage=localStorage;}catch{}
+    Object.assign(bankState,readBankDraft(storage,bankOwner,bankState.questions),{page:1,q:''});
+   }else{
+    const latest=new Map(bankState.questions.map(q=>[q.id,q]));
+    bankState.selected=new Map([...bankState.selected.keys()].filter(id=>latest.has(id)).map(id=>[id,latest.get(id)]));
+   }
+   bankState.rates=null;bankState.rateError=false;
+   let pendingRates=false;
+   async function ensureRates(){
+     if(!bankUsesRates()||bankState.rates||pendingRates)return;
+     pendingRates=true;bankState.rateError=false;drawBankList();
+     try{const data=await hw('library/question-accuracy');if(version===state.version)bankState.rates=data.rates;}
+     catch{if(version===state.version)bankState.rateError=true;}
+     finally{pendingRates=false;if(version===state.version&&$('#bank-list'))drawBankList();}
+   }
+   const hasAudit=bankState.questions.some(q=>q.canEdit!==false);
+   main.innerHTML=`<div class="bank-head">${subjectSwitcher(bankCourses.map(([id])=>id),bankState.course,{className:'bank-seg',attribute:'bank-course'})}
+    <div class="bank-head-actions"><button type="button" id="bank-build" class="tw-button" aria-haspopup="dialog">一键组卷</button><button class="tw-button tw-primary" id="bank-publish" disabled>组卷</button><button type="button" class="tw-button" data-bank-papers>已组作业</button>${hasAudit?'<details class="work-tools bank-more"><summary>题库维护</summary><div class="work-tools-menu"><a href="#bank/crop">图表待补</a><a href="#bank/issues">学生题面反馈</a></div></details>':'<a class="tw-button" href="#bank/issues">学生题面反馈</a>'}</div></div>
+    <div id="bank-filter-anchor"><div class="bank-workspace-filters" role="group" aria-label="筛选题目">
+    <select id="bank-unit" aria-label="单元"></select><select id="bank-topic" aria-label="Topic"></select><select id="bank-topicEnd" aria-label="结束 Topic"></select>
+    <select id="bank-type" aria-label="题型"><option value="">全部题型</option><option value="choice">MCQ</option><option value="short">FRQ</option></select>
+    <select id="bank-status" aria-label="核对状态"><option value="all">全部状态</option><option value="ready">已复核</option><option value="needs_review">待核对</option></select>
+    <select id="bank-accuracySort" aria-label="题目排序"><option value="">默认顺序</option><option value="asc">正确率从低到高</option><option value="desc">正确率从高到低</option></select>
+    <select id="bank-maxAccuracy" aria-label="全站首答正确率">${accuracyOptions()}</select>
+    <button type="button" class="tw-button tw-small" data-bank-bulk hidden>按顺序选题</button><button type="button" class="tw-text" data-bank-reset>清除筛选</button></div></div>
+    <div class="bank-layout bank-workspace-layout"><section class="bank-results" aria-labelledby="bank-result-title">
+    <div class="bank-search"><strong id="bank-result-title">匹配题目</strong><input type="search" id="bank-search" aria-label="搜索题库" placeholder="搜索题干、知识点或题号" value="${h(bankState.q)}"><span id="bank-count" role="status"></span></div>
+    <div id="bank-list" class="bank-list" tabindex="0" aria-label="题目列表"></div><div id="bank-pager" class="bank-pager"></div></section><aside class="bank-cart" id="bank-cart" aria-label="作业选题"></aside></div>
+    <div class="bank-mobile-cart" id="bank-mobile-cart" hidden><button type="button" class="tw-button" data-bank-show-cart>已选 <strong data-bank-count>0</strong> 道 ›</button><span data-bank-points>0 分</span><button type="button" class="tw-button tw-primary" data-bank-publish-quick>组卷</button></div>
+    <dialog id="bank-cart-dialog" class="tw-dialog bank-cart-dialog" aria-label="作业选题"><header><strong>作业选题</strong><button type="button" class="tw-button" data-bank-close-cart>关闭</button></header><div data-bank-cart-body></div></dialog>`;
+   $('#bank-type').value=bankState.type;$('#bank-status').value=bankState.status;
+   drawBankFacets();drawBankList();drawBankCart();ensureRates();
+   const filterHost=$('#bank-filter-anchor'), oldFields=filterHost.firstElementChild;
+   const topicGroup=document.createElement('div');
+   topicGroup.className='bank-topic-scope';
+   topicGroup.setAttribute('role','group');
+   topicGroup.setAttribute('aria-label','单元和 Topic');
+   topicGroup.append($('#bank-unit'),$('#bank-topic'));
+   const advanced=['topicEnd','status','accuracySort','maxAccuracy'];
+   const clearCondition=key=>{
+     const control=$('#bank-'+key);
+     control.selectedIndex=0;
+     control.dispatchEvent(new Event('change'));
+   };
+   bankState.filterView=mountWorkspaceFilters(filterHost,{
+     primary:[$('.bank-seg'),topicGroup,$('#bank-type')],search:$('#bank-search'),
+     extra:advanced.map(key=>$('#bank-'+key)),
+     conditions:()=>[
+       ...['unit','topic','type',...advanced].flatMap(key=>{
+         const select=$('#bank-'+key);
+         return select.selectedIndex>0?[{label:select.selectedOptions[0].textContent,extra:advanced.includes(key),clear:()=>clearCondition(key)}]:[];
+       }),
+       ...(bankState.q.trim()?[{search:true,label:'搜索 '+bankState.q.trim(),clear:()=>{
+         const search=$('#bank-search');search.value='';search.dispatchEvent(new Event('input'));
+       }}]:[]),
+     ],
+   });
+   filterHost.append($('[data-bank-bulk]'),$('[data-bank-reset]'));
+   oldFields.remove();
+   function revealFirstQuestion() {
+     const results=$('.bank-results');
+     if(matchMedia('(max-width:900px)').matches&&results?.getBoundingClientRect().top<0)results.scrollIntoView({block:'start',behavior:'instant'});
+   }
+   const update=({save=true}={})=>{bankState.page=1;$('#bank-list').scrollTop=0;if(save)persistBank();drawBankList();};
+   $$('[data-bank-course]').forEach(b=>b.onclick=()=>{
+    bankState.course=b.dataset.bankCourse;
+    if(bankState.unit&&!bankUnits().some(u=>u.id===bankState.unit))bankState.unit='';
+    if(bankState.topic==='unmapped')bankState.topic='';
+    drawBankFacets();update();
+   });
+   $('#bank-unit').onchange=e=>{bankState.unit=e.target.value;drawBankFacets();update();};
+   for(const key of ['topic','type','status','topicEnd','accuracySort','maxAccuracy']){
+    const select=$('#bank-'+key);select.value=bankState[key];
+    select.onchange=()=>{bankState[key]=select.value;if(key==='topic'){bankState.topicEnd='';drawBankFacets();}update();ensureRates();};
+   }
+   $('[data-bank-bulk]').onclick=()=>{
+    const pool=bankFiltered(bankState.questions).filter(q=>bankRate(q)&&q.questionImages?.length&&!q.deletedAt&&!bankState.selected.has(q.id));
+    if(!pool.length)return;
+    const dialog=document.createElement('dialog');dialog.className='tw-dialog';
+    dialog.setAttribute('aria-label','按顺序选题');
+    dialog.innerHTML=`<form class="tw-dialog-form"><h2>按顺序选题</h2><label class="tw-field">从当前结果中取前几题<input name="count" type="number" inputmode="numeric" min="1" max="${pool.length}" step="1" value="${Math.min(10,pool.length)}" required></label><p class="tw-note">可再选 ${pool.length} 题，已选题目会保留。</p><div class="tw-dialog-actions"><button type="button" class="tw-button" data-cancel>取消</button><button type="submit" class="tw-button tw-primary">加入组卷</button></div></form>`;
+    document.body.append(dialog);dialog.onclose=()=>dialog.remove();
+    dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
+    dialog.querySelector('form').onsubmit=e=>{
+     e.preventDefault();const count=e.currentTarget.elements.count.valueAsNumber;
+     if(!Number.isInteger(count)||count<1||count>pool.length)return;
+     for(const q of pool.slice(0,count))bankState.selected.set(q.id,q);
+     undoSelection=null;persistBank();drawBankList();drawBankCart();dialog.close();
+     toast('已加入 '+count+' 题');
+    };
+    dialog.showModal();dialog.querySelector('input').select();
+   };
+   $('#bank-search').oninput=e=>{bankState.q=e.target.value;update({save:false});};
+   $('[data-bank-reset]').onclick=()=>{
+    Object.assign(bankState,{unit:'',topic:'',topicEnd:'',type:'',status:'all',accuracySort:'',maxAccuracy:'',q:''});
+    $('#bank-type').value='';$('#bank-status').value='all';$('#bank-accuracySort').value='';$('#bank-maxAccuracy').value='';$('#bank-search').value='';drawBankFacets();update();
+   };
+   let preview;
+   $('#bank-list').onclick=e=>{
+    if(e.target.closest('[data-bank-retry-rates]')){ensureRates();return;}
+    const from=e.target.closest('[data-bank-preview]');
+    if(from){
+     const id=from.dataset.bankPreview,question=bankState.questions.find(q=>q.id===id);
+     if(question)preview=openBankPreview({question,from,query:bankState.q,isSelected:()=>bankState.selected.has(id),
+      toggle:()=>toggleBank(id,false),restore:()=>[...$$('[data-bank-preview]')].find(b=>b.dataset.bankPreview===id),
+      sourcePage:page=>hw('library/questions/'+encodeURIComponent(id)+'/source-page?page='+page)});
+     return;
+    }
+    const crop=e.target.closest('[data-bank-crop]');if(crop){location.hash='bank/crop/'+encodeURIComponent(crop.dataset.bankCrop);return;}const pick=e.target.closest('[data-bank-pick]');if(pick)toggleBank(pick.dataset.bankPick);};
+   $('#bank-pager').onclick=e=>{const b=e.target.closest('[data-bank-page]');if(!b)return;bankState.page+=b.dataset.bankPage==='next'?1:-1;drawBankList();$('#bank-list').scrollTop=0;$('#bank-list').focus({preventScroll:true});revealFirstQuestion();};
+   const dialog=$('#bank-cart-dialog');
+   const updateCart=e=>{
+    const rm=e.target.closest('[data-bank-remove]');
+    const move=e.target.closest('[data-bank-move]');
+    if(move){
+      const keys=[...bankState.selected.keys()],index=keys.indexOf(move.dataset.bankId),next=index+Number(move.dataset.bankMove);
+      if(index<0||next<0||next>=keys.length)return;
+      [keys[index],keys[next]]=[keys[next],keys[index]];
+      bankState.selected=new Map(keys.map(id=>[id,bankState.selected.get(id)]));
+    }else if(rm){bankState.selected.delete(rm.dataset.bankRemove);undoSelection=null;}
+    else if(e.target.closest('[data-bank-clear]')){
+     const snapshot=undoSelection=new Map(bankState.selected);
+     bankState.selected.clear();
+     undoToast('已清空选题',()=>{
+       if(undoSelection!==snapshot)return;
+       bankState.selected=snapshot;undoSelection=null;persistBank();
+       if(dialog.isConnected){drawBankList();drawBankCart();}
+     });
+    }
+    else if(e.target.closest('[data-bank-undo]')&&undoSelection){bankState.selected=undoSelection;undoSelection=null;}
+    else return;
+    const host=e.currentTarget;persistBank();
+    drawBankList();drawBankCart();
+    (host.querySelector('[data-bank-undo]')||host.querySelector('[data-bank-remove]')||host.querySelector('[data-bank-close-cart]')||$('#bank-search')).focus({preventScroll:true});
+   };
+   $('#bank-cart').onclick=updateCart;dialog.onclick=updateCart;
+   $('[data-bank-show-cart]').onclick=()=>dialog.showModal();
+   $('[data-bank-close-cart]').onclick=()=>dialog.close();
+   $('[data-bank-papers]').onclick=openAssembledPapers;
+   const build=$('#bank-build');
+   build.onclick=async()=>{
+     build.disabled=true;
+     try{
+       const {openPaperBuilder}=await import('./paper-builder.js');
+       if(build.isConnected)openPaperBuilder({catalog,questions:bankState.questions,initial:bankState,trigger:build,
+         arrange:(items,title)=>openBankPublish({items,title,keepCart:true})});
+     }catch{toast('无法打开组卷，请重试');}finally{build.disabled=false;}
+   };
+   $('#bank-publish').onclick=()=>openBankPublish();
+   $('[data-bank-publish-quick]').onclick=()=>openBankPublish();
+   const cleanup=bindDisclosureMenus(main,'.bank-more');
+   state.viewCleanup=()=>{cleanup();bankState.filterView?.destroy();bankState.filterView=null;if(preview?.open)preview.close();if(dialog.open)dialog.close();};
+   $('.bank-more')?.addEventListener('click',e=>{if(e.target.closest('a'))$('.bank-more').open=false;});
+  }
+
+  const cropVisual=/(figure|graph|table|diagram|chart|shown|curve|axis|slope|shift)/i;
+  function cropCandidate(q){
+   if(q.status!=='ready'||q.type!=='choice'||!cropVisual.test(String(q.prompt||q.searchText||'')))return false;
+   if(!(q.questionImages||[]).length)return true;
+   const b=q.regions?.[0]?.bbox;return Array.isArray(b)&&b.length===4&&b[3]-b[1]>0&&b[3]-b[1]<130;
+  }
+  async function bankCrop(focusId=''){
+   const version=state.version,data=await hw('library/questions?unit=all');if(version!==state.version)return;
+   let queue=data.questions.filter(q=>q.canEdit!==false&&cropCandidate(q));
+   const focus=data.questions.find(q=>q.id===focusId&&q.canEdit!==false);if(focus)queue=[focus,...queue.filter(q=>q.id!==focusId)];
+   const view=mountCropEditor({main,queue,hw,h,toast,dirty:value=>state.dirty=value});state.viewCleanup=()=>view.destroy();
+  }
+
+  return {bank, bankCrop};
+}

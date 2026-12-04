@@ -128,3 +128,32 @@ test('desk queues and their review links skip full homework collections',()=>{
   }
   assert(workspaceCollections('reviews/assignment-1').includes('submissions'));
 });
+
+test('a remembered class loads in parallel but only a current class is handed to the guide', async () => {
+  const {loadGuideStartup} = await import('../teacher/startup.js');
+  const workspace = deferred(), calls = [];
+  const task = loadGuideStartup(path => {
+    calls.push(path);
+    if (path.endsWith('/workspace')) return workspace.promise;
+    if (path.endsWith('/old')) return Promise.reject(Error('no longer a member'));
+    return Promise.resolve({classId:'new'});
+  }, {user:{id:'teacher',role:'teacher'}}, () => 'old');
+  assert.deepEqual(calls, ['/api/homework/class-attention/old','/api/teacher-portal/core/teacher/workspace']);
+  workspace.resolve({classes:[{id:'new'}]});
+  const {firstAttention} = await task;
+  assert.equal(firstAttention.classId, 'new');
+  assert.deepEqual(await firstAttention.result, {classId:'new'});
+});
+
+test('first visits load only the selected accessible class and remembered visits request it once', async () => {
+  const {loadGuideStartup} = await import('../teacher/startup.js');
+  for (const selected of [undefined,'b']) {
+    const calls = [];
+    const task = await loadGuideStartup(async path => {
+      calls.push(path);
+      return path.endsWith('/workspace') ? {classes:[{id:'a'},{id:'b'}]} : {classId:path.split('/').pop()};
+    }, {user:{id:'teacher',role:'teacher'}}, () => selected);
+    assert.equal((await task.firstAttention.result).classId, selected || 'a');
+    assert.equal(calls.filter(path => path.includes('class-attention')).length, 1);
+  }
+});

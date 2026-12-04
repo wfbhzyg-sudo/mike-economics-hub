@@ -1168,3 +1168,16 @@ body[data-section="bank"] #mobile-navigation{padding-right:8px}
   .bank-workspace-layout .bank-pick {width:32px}
   .bank-workspace-layout .bank-crop-btn {font-size:12px}
 }
+
+/* Shared desktop frame, including the guide before a course is opened. */
+@media(min-width:901px){
+html[data-teacher-workspace=true] body{height:100dvh;overflow:hidden}
+.tw-shell{height:calc(100dvh - var(--teacher-header-height));grid-template-columns:132px minmax(0,1fr);max-width:none!important;margin:0!important}
+.tw-sidebar{height:100%;overflow:auto;position:relative!important;top:0!important;padding:20px 8px!important}
+.tw-sidebar nav{position:static!important}
+.tw-sidebar nav a{font-size:13px;padding:12px 8px;gap:7px}
+.tw-page{height:100%;overflow:auto;min-height:0;padding:18px 24px!important}
+.tw-sidebar-end{font-size:12px}
+.tw-page-heading h1{font-size:25px}
+.tw-page-heading p{display:none}
+}

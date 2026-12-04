@@ -1,5 +1,5 @@
 import {fitPanels} from '../homework/fit-panels.js';
-import {escapeHtml as h} from './graphs.js';
+import {escapeHTML as h} from '../homework/search-text.js';
 import {originalQuestion,mountOriginalReaders} from '../homework/lecture-paper.js';
 import {bankStem} from './question-bank.js';
 
