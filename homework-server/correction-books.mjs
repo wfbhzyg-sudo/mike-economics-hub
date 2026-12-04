@@ -81,7 +81,7 @@ async function sourcePage(file,page,files){
   }
   return value;
 }
-async function evidencePage(file,page,box,files){
+export async function evidencePage(file,page,box,files){
   const {default:sharp}=await import('sharp');
   const {bytes,words}=await sourcePage(file,page,files);
   const text=words.filter(i=>i.x>=box[0]-.002&&i.x<=box[0]+box[2]&&i.y>=box[1]-.002&&i.y<=box[1]+box[3]).map(i=>i.text).join(' ').slice(0,6000);
@@ -195,13 +195,13 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
     const mapKey='map:'+hash(book.id+':'+f.id),mapping=await db.get(mapKey);
     const record=mapping?.pages.find(p=>p.page===page);
     assert(record&&record.mode==='manual','这页不能用于整份订正');
-    if(record.segments)return send({segments:record.segments});
+    if(record.segmentsVersion===2&&record.segments)return send({segments:record.segments});
     const {data}=await evidencePage(f,page,full,files);
     const {locatePaperRegions}=await import('./paper-segments.mjs');
     const segments=await locatePaperRegions(db,decrypt,book.items,data);
     await db.tx(async c=>{
       const map=await db.get(mapKey,c);
-      map.pages.find(p=>p.page===page).segments=segments;
+      Object.assign(map.pages.find(p=>p.page===page),{segments,segmentsVersion:2});
       await db.put('correction-page-map',map,c);
     },mapKey);
     return send({segments});

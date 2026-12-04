@@ -6,15 +6,27 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh}){
  const {main,h,api,post,state}=ctx;
  const dialog=document.createElement('dialog');dialog.className='cb-dialog';main.append(dialog);
  let book,books=[],parts=[],timer,working=false,step=selection?'basket':'books',observed=new Map(),docs=new Map();
- const choices=new Map();
+ const choices=new Map(),previewCache=new Map();let observer;
+ async function previewPage(p){
+   const key=p.file.id+':'+p.page;
+   if(previewCache.has(key))return previewCache.get(key);
+   const pending=(async()=>{
+     if(p.file.mime!=='application/pdf'){const img=new Image();img.src='/api/homework/files/'+encodeURIComponent(p.file.id);await img.decode();return img;}
+     if(!docs.has(p.file.id))docs.set(p.file.id,pdfLibrary().then(lib=>openPDF(p.file.id,lib).promise));
+     const page=await (await docs.get(p.file.id)).getPage(p.page),base=page.getViewport({scale:1}),v=page.getViewport({scale:Math.min(1.5,1000/Math.max(base.width,base.height))});
+     const canvas=document.createElement('canvas');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);
+     await page.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;return canvas;
+   })();previewCache.set(key,pending);if(previewCache.size>6)previewCache.delete(previewCache.keys().next().value);
+   try{return await pending;}catch(e){previewCache.delete(key);throw e;}
+ }
  const $=s=>dialog.querySelector(s);
  const fresh=()=>dialog.isConnected&&dialog.open;
  function close(){if(working)return;dialog.close();}
  dialog.addEventListener('cancel',e=>{if(working)e.preventDefault();});
- dialog.onclose=()=>{clearTimeout(timer);for(const d of docs.values())d.then(v=>v.destroy()).catch(()=>{});dialog.remove();};
+ dialog.onclose=()=>{observer?.disconnect();previewCache.clear();clearTimeout(timer);for(const d of docs.values())d.then(v=>v.destroy()).catch(()=>{});dialog.remove();};
  dialog.showModal();
  const header=(title)=>'<header><h2>'+h(title)+'</h2><button type="button" data-close aria-label="关闭">×</button></header>';
- function frame(title,body){dialog.innerHTML=header(title)+'<div class="cb-body">'+body+'</div><p data-message role="status"></p>';bind();}
+ function frame(title,body){observer?.disconnect();dialog.innerHTML=header(title)+'<div class="cb-body">'+body+'</div><p data-message role="status"></p>';bind();}
  function lockControls(busy){
    const body=dialog.querySelector('.cb-body');if(body)body.inert=busy;
    const input=dialog.querySelector('[data-upload]');if(input)input.disabled=busy;
@@ -96,8 +108,17 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh}){
  const picks=questions.map(i=>'<fieldset class="cb-choice"><legend>第 '+h(i.number)+' 题 · '+(i.multiple?'多选':'单选')+'</legend>'+i.letters.map(l=>'<label><input type="'+(i.multiple?'checkbox':'radio')+'" name="pick-'+i.tag+'" data-pick-answer="'+i.tag+'" value="'+l+'" '+((choices.get(i.tag)||'').includes(l)?'checked':'')+'>'+l+'</label>').join('')+'</fieldset>').join('');
  frame('核对题号',parts.map((p,i)=>{
  const blocked=['foreign','stem'].includes(p.mode)||p.expiredTag;
- return '<div class="cb-line cb-map"><span>'+h(p.file.name)+' · p.'+p.page+(p.box?' · 已切分':p.error?' · 识别失败':book.assignmentId&&!p.tag?' · 待核对':'')+'</span>'+(blocked?'<small>'+(p.expiredTag?h(p.expiredTag)+' 订正已截止，已跳过':({foreign:'其他册，已跳过',stem:'原题页，已跳过'})[p.mode])+'</small>':'<select aria-label="第 '+(i+1)+' 个区域对应题号" data-map="'+i+'"><option value="">跳过此区域</option>'+book.items.filter(it=>!closed(it)&&(!p.locked||p.locked===it.tag)).map(it=>'<option value="'+it.tag+'" '+(it.tag===p.tag?'selected':'')+'>'+h(title(it))+'</option>').join('')+'</select><button data-crop="'+i+'">预览 / 框选</button>'+(p.mode==='manual'?'<button data-split="'+i+'">同页另题</button>'+(p.error?'<button data-retry-segment="'+i+'">重试识别</button>':p.inspected||book.assignmentId?'':'<button data-read="'+i+'">识别题签</button>'):'')+(parts.slice(0,i).some(prev=>p.tag&&prev.tag===p.tag)?'<button data-earlier="'+i+'">提前一页</button>':''))+'</div>';
+ return '<div class="cb-line cb-map"><span>'+h(p.file.name)+' · p.'+p.page+(p.box?' · 已切分':p.error?' · 识别失败':book.assignmentId&&!p.tag?' · 待核对':'')+'</span>'+(blocked?'<small>'+(p.expiredTag?h(p.expiredTag)+' 订正已截止，已跳过':({foreign:'其他册，已跳过',stem:'原题页，已跳过'})[p.mode])+'</small>':'<select aria-label="第 '+(i+1)+' 个区域对应题号" data-map="'+i+'"><option value="">跳过此区域</option>'+book.items.filter(it=>!closed(it)&&(!p.locked||p.locked===it.tag)).map(it=>'<option value="'+it.tag+'" '+(it.tag===p.tag?'selected':'')+'>'+h(title(it))+'</option>').join('')+'</select><button data-crop="'+i+'">'+(p.box?'<canvas data-thumb="'+i+'" aria-label="本题切片预览"></canvas>':'')+'预览 / 框选</button>'+(p.mode==='manual'?'<button data-split="'+i+'">同页另题</button>'+(p.error?'<button data-retry-segment="'+i+'">重试识别</button>':p.inspected||book.assignmentId?'':'<button data-read="'+i+'">识别题签</button>'):'')+(parts.slice(0,i).some(prev=>p.tag&&prev.tag===p.tag)?'<button data-earlier="'+i+'">提前一页</button>':''))+'</div>';
  }).join('')+picks+'<footer><button class="secondary" data-back>返回</button><button class="primary" data-submit '+(!selectedTags.length||pending()?'disabled':'')+'>交回订正</button></footer>');
+ observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){
+   const canvas=entry.target;observer.unobserve(canvas);const p=parts[Number(canvas.dataset.thumb)];
+   previewPage(p).then(img=>{if(!canvas.isConnected)return;
+     const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,[x,y,bw,bh]=p.box;
+     const scale=Math.min(1,360/(bw*w),150/(bh*h));canvas.width=Math.max(1,Math.round(w*bw*scale));canvas.height=Math.max(1,Math.round(h*bh*scale));
+     canvas.getContext('2d').drawImage(img,x*w,y*h,bw*w,bh*h,0,0,canvas.width,canvas.height);
+   }).catch(()=>{canvas.replaceWith('请打开原页核对');});
+ }},{root:dialog.querySelector('.cb-body')});
+ for(const c of dialog.querySelectorAll('[data-thumb]'))observer.observe(c);
  for(const el of dialog.querySelectorAll('[data-pick-answer]'))el.onchange=()=>{
    const tag=el.dataset.pickAnswer;
    choices.set(tag,[...dialog.querySelectorAll('[data-pick-answer="'+tag+'"]:checked')].map(e=>e.value).sort().join(''));
@@ -151,8 +172,9 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh}){
  }
  frame('框选作答区域','<div class="cb-crop"><img alt="作答页" draggable="false"><i></i></div><footer><button data-cancel>取消</button><button class="primary" data-save>使用此区域</button></footer>');
  const stage=$('.cb-crop'),img=$('img'),mark=$('.cb-crop i');img.src=src;let box=p.box||(p.mode==='answer'?[.065,.58,.87,.34]:[0,0,1,1]),anchor;
- const paint=()=>Object.assign(mark.style,{left:box[0]*100+'%',top:box[1]*100+'%',width:box[2]*100+'%',height:box[3]*100+'%'});
- const point=e=>{const r=stage.getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))];};
+ const paint=()=>Object.assign(mark.style,{left:(img.offsetLeft+box[0]*img.clientWidth)+'px',top:(img.offsetTop+box[1]*img.clientHeight)+'px',width:(box[2]*img.clientWidth)+'px',height:(box[3]*img.clientHeight)+'px'});
+ const resize=new ResizeObserver(()=>{if(stage.isConnected)paint();else resize.disconnect();});resize.observe(img);img.onload=paint;
+ const point=e=>{const r=img.getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))];};
  stage.onpointerdown=e=>{anchor=point(e);stage.setPointerCapture(e.pointerId);};stage.onpointermove=e=>{if(!anchor)return;const [x,y]=point(e);box=[Math.min(anchor[0],x),Math.min(anchor[1],y),Math.abs(anchor[0]-x),Math.abs(anchor[1]-y)];paint();};
  stage.onpointerup=stage.onpointercancel=()=>{anchor=null;};paint();
  $('[data-cancel]').onclick=mapping;$('[data-save]').onclick=()=>{if(box[2]<.025||box[3]<.025)return message('请拖出完整的作答区域');p.box=box;mapping();};
