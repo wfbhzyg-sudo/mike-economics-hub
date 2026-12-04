@@ -130,11 +130,11 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
    const panel=$('#assignment-corrections');
    panel.innerHTML='<p role="status">正在读取订正记录…</p>';
    try{
-     const {mountCorrectionDesk}=await import('../teacher/correction-desk.js');
+     const [{mountCorrectionDesk},{createCorrectionMedia}]=await Promise.all([import('../teacher/correction-desk.js'),import('../teacher/correction-media.js')]);
      if(requested!==correctionVersion||tab!=='corrections'||version!==state.routeVersion||!panel.isConnected)return;
      const owner={user:state.user};
      closeReview=()=>owner.viewCleanup?.();
-     await mountCorrectionDesk({main:panel,hw:api,state:owner,scopeKind:'work',scopeId:id,initialClass:classId,showBack:false,toast});
+     await mountCorrectionDesk({main:panel,hw:api,state:owner,createCorrectionMedia,scopeKind:'work',scopeId:id,initialClass:classId,showBack:false,toast});
    }catch(error){if(tab==='corrections'&&panel.isConnected)panel.textContent=error.message;}
  }
  let paperReady=false,chaptersReady=false;

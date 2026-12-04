@@ -427,23 +427,26 @@ async function render(){
  }else if(key==='library')await work(location.hash.slice(1)||'library');else if(key==='bank')await openBank(part,third);else if(key==='corrections'){
    const entry=location.hash.slice(1).split('/').slice(4,6).map(decodeURIComponent);
    const exact=entry.length===2 && fourth && ['student','work'].includes(part);
-   // Both reads are authorized separately. Only a row still in this class queue can consume the detail.
-   const opening=exact ? {
-     list:hw('correction-desk?'+new URLSearchParams({class:fourth,status:'manual',q:'',offset:0,[part]:third})),
-     detail:hw('correction-desk/'+entry.map(encodeURIComponent).join('/')),
-   } : null;
-   if(opening){
+   const mediaModule=import('./correction-media.js');
+   let opening=null;
+   if(exact){
      const route=location.hash,signal=state.controller.signal;
-     opening.detail=Promise.all([opening.list,opening.detail,import('./correction-media.js')]).then(([queue,detail,media])=>{
-       if(!signal.aborted&&location.hash===route&&detail.noteId===entry[0]&&detail.entryId===entry[1]&&
-          queue.items.some(row=>row.noteId===entry[0]&&row.entryId===entry[1]))media.prepareCorrectionPhotos(detail,signal);
-       return detail;
+     const params=new URLSearchParams({class:fourth,status:'manual',q:'',offset:0,[part]:third,openNote:entry[0],openEntry:entry[1]});
+     const packet=hw('correction-desk?'+params);
+     const list=packet.then(({focus,...queue})=>queue);
+     const detail=Promise.all([packet,mediaModule]).then(async ([page,media])=>{
+       if(signal.aborted||location.hash!==route||!page.items.some(row=>row.noteId===entry[0]&&row.entryId===entry[1]))return null;
+       // A tab spanning a rolling deployment may reach the previous API.
+       const focused=Object.hasOwn(page,'focus')?page.focus:await hw('correction-desk/'+entry.map(encodeURIComponent).join('/'));
+       if(!focused||focused.noteId!==entry[0]||focused.entryId!==entry[1])throw Error('这份订正已更新，请重新打开。');
+       if(!signal.aborted&&location.hash===route)media.prepareCorrectionPhotos(focused,signal);
+       return focused;
      });
-     opening.detail.catch(()=>{});
+     list.catch(()=>{});detail.catch(()=>{});opening={list,detail};
    }
-   const [{mountCorrectionDesk}]=await Promise.all([import('./correction-desk.js'),loadTeacherStyles(key)]);
+   const [{mountCorrectionDesk},media]=await Promise.all([import('./correction-desk.js'),mediaModule,loadTeacherStyles(key)]);
    if(version!==state.version)return;
-   await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,initialEntry:entry,opening,placeClassControl,toast});
+   await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,initialEntry:entry,opening,createCorrectionMedia:media.createCorrectionMedia,placeClassControl,toast});
  }else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon});}
  catch(e){if(version!==state.version||e.name==='AbortError')return;surface.hidden=true;main.innerHTML=empty('暂时无法打开',h(errorText(e)),'<button class="tw-button tw-primary" id="retry-page">重新连接</button>');$('#retry-page').onclick=()=>void render();}
  finally{if(version===state.version){main.setAttribute('aria-busy','false');state.lastHash=renderedHash;if(document.activeElement===document.body||document.activeElement===main||document.activeElement?.id==='teacher-content')(surface.hidden?main:$('#homework-main')).focus({preventScroll:true});state.restoreView?.();}}
