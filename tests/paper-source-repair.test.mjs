@@ -9,7 +9,7 @@ test('only matching original pages in the same student workbook and assignment c
   const old={fileId:'bad',page:1,box:[0,0,1,1]},entry={id:'e',paper:{bookId:'b',tag:'Q01',parts:[structuredClone(old)]},files:['old'],choice:'B',review:'passed'};
   const note={id:'n',studentId:'s',assignmentId:'a',questionId:'q',corrections:[entry]};
   const map={studentId:'s',bookId:'b',fileId:'good',pages:[{page:1,mode:'manual'},{page:2,mode:'foreign'}]};
-  const items=[{assignmentId:'a',tag:'Q01',questionId:'q'}],records={n:note,b:{studentId:'s',items},good:{id:'good',owner:'s',purpose:'correction-source'},['map:'+hash('b:good')]:map};
+  const items=[{assignmentId:'a',tag:'Q01',questionId:'q'}],records={n:note,b:{id:'b',studentId:'s',items},good:{id:'good',owner:'s',purpose:'correction-source'},['map:'+hash('b:good')]:map};
   const db={get:async k=>records[k],find:async()=>[map,{...map,bookId:'other'}],table:'notes',tx:async fn=>fn({query:async()=>({rows:[{data:note}]})}),put:async()=>{}};
   const detail={noteId:'n',entryId:'e',correction:{parts:[old]}},source={fileId:'good',page:1},user={role:'teacher',id:'t'};
   assert.deepEqual(await deskPaperSources(db,detail),[source]);
