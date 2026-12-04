@@ -29,13 +29,20 @@ export function createCorrectionMedia(root,detail){
       const retry=document.createElement('span');retry.textContent='本页未载入，点击重试';el.replaceChildren(retry);el.dataset.failed='true';}
   }
   const url=f=>'/api/homework/files/'+encodeURIComponent(f.id)+query;
-  function media(el,f,page,large=false){
+  function media(el,f,page,large=false,warmPhoto=false){
     source.set(el,f);
     if(f.mime==='application/pdf'){
       el.dataset.file=f.id;el.dataset.page=page;if(!el.childElementCount)el.textContent='正在读取第 '+page+' 页…';if(large)void paint(el);else observer.observe(el);
     }else{
-      const image=document.createElement('img');image.alt=f.name||'作答图片';image.loading=large?'eager':'lazy';if(large)image.fetchPriority='high';image.src=url(f);
-      image.onerror=()=>{if(closed||image.parentElement!==el)return;el.textContent='图片未载入，点击重试';el.dataset.failed='true';};el.append(image);
+      const image=document.createElement('img');image.alt=f.name||'作答图片';image.loading=large||warmPhoto?'eager':'lazy';if(large)image.fetchPriority='high';else if(warmPhoto)image.fetchPriority='low';image.src=url(f);
+      image.onerror=()=>{
+        if(closed||!image.isConnected)return;
+        const target=image.parentElement;el.dataset.failed='true';
+        if(target.classList.contains('cd-lg')){
+          const retry=document.createElement('button');retry.type='button';retry.textContent='重新载入图片';
+          retry.onclick=()=>{delete el.dataset.failed;target.replaceChildren(image);image.src=url(f);};target.replaceChildren(retry);
+        }else target.textContent='图片未载入，点击重试';
+      };el.append(image);
     }
   }
   function enlarge(pages,index){
@@ -57,9 +64,10 @@ export function createCorrectionMedia(root,detail){
       generation.set(host,(generation.get(host)||0)+1);inFlight.get(host)?.cancel();host.replaceChildren();
       index=i;const {trigger,name}=pages[index],surface=trigger.firstElementChild;
       const photo=surface.querySelector('img'),thumbnail=surface.querySelector('canvas');
-      if(photo?.complete&&photo.naturalWidth){
+      if(photo){
+        photo.loading='eager';photo.fetchPriority='high';
         surface.style.minHeight=surface.offsetHeight+'px';host.append(photo);
-        restorePhoto=()=>{surface.replaceChildren(photo);surface.style.removeProperty('min-height');};
+        restorePhoto=()=>{if(surface.dataset.failed)surface.textContent='图片未载入，点击重试';else surface.replaceChildren(photo);surface.style.removeProperty('min-height');};
       }else if(thumbnail){
         const preview=document.createElement('canvas');preview.width=thumbnail.width;preview.height=thumbnail.height;
         preview.getContext('2d').drawImage(thumbnail,0,0);host.append(preview);
@@ -85,7 +93,9 @@ export function createCorrectionMedia(root,detail){
         const name=label+(files.length>1?' '+(i+1):'')+(f.sourcePage?' · 原第 '+f.sourcePage+' 页':f.mime==='application/pdf'?' · 第 '+page+' 页':'');
         const button=document.createElement('button');button.type='button';button.className='cd-preview';button.setAttribute('aria-label','放大'+name);
         const cap=document.createElement('small');cap.textContent=name+' ↗';const surface=document.createElement('span');
-        button.append(surface,cap);host.append(button);media(surface,f,page,primary&&i===0&&page===(f.from||1));
+        button.append(surface,cap);host.append(button);
+        const warmPhoto=primary&&i===1&&f.size>0&&f.size<=1024*1024&&!navigator.connection?.saveData;
+        media(surface,f,page,primary&&i===0&&page===(f.from||1),warmPhoto);
         const index=pages.push({file:f,page,name,trigger:button})-1;
         button.onclick=()=>{if(surface.dataset.failed){delete surface.dataset.failed;surface.replaceChildren();media(surface,f,page,true);}else enlarge(pages,index);};
       }
