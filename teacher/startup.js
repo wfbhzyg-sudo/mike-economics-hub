@@ -4,9 +4,9 @@ export function selectedTeacherClass(classes, selected) {
 
 // These independently authorized reads can overlap. Keep no shared response
 // cache: every page load still validates its current cookie and current classes.
-export async function loadTeacherStartup(request, {homework = false} = {}) {
+export async function loadTeacherStartup(request, {homework = false, session: identity = null} = {}) {
   const [session, metadata, homeworkSession] = await Promise.all([
-    request('/api/portal/session'),
+    identity || request('/api/portal/session'),
     request('/api/teacher-portal/core/teacher/workspace'),
     homework ? request('/api/homework/me').then(value => ({value}), error => ({error})) : null,
   ]);
@@ -29,20 +29,68 @@ async function readGuide(path) {
   return response.json();
 }
 
+export function takeTeacherIdentity() {
+  const element = document.getElementById('teacher-identity');
+  if (!element) return null;
+  element.remove();
+  try { return JSON.parse(element.textContent); } catch { return null; }
+}
+
+export async function loadGuideStartup(request, identity, rememberedClass) {
+  const readAttention = id => {
+    const result = request('/api/homework/class-attention/'+encodeURIComponent(id));
+    result.catch(() => {}); // The class list can change before this settles.
+    return result;
+  };
+  const expected = identity && rememberedClass(identity.user.id);
+  const early = expected ? readAttention(expected) : null;
+  const startup = await loadTeacherStartup(request, {session:identity});
+  const {user} = startup.session;
+  if (user?.role !== 'teacher') return startup;
+  const cls = selectedTeacherClass(startup.metadata.classes, expected || rememberedClass(user.id));
+  if (cls) startup.firstAttention = {
+    teacher:user.id, classId:cls.id, result:cls.id === expected ? early : readAttention(cls.id),
+  };
+  return startup;
+}
+
 if (typeof document !== 'undefined' && document.querySelector('script[data-guide-start]') &&
     ['', '#guide', '#home'].includes(location.hash)) {
-  earlyGuide = loadTeacherStartup(readGuide).then(startup => {
-    const {session, metadata} = startup;
-    if (session.user?.role !== 'teacher') return startup;
-    let selected;
-    try { selected = JSON.parse(sessionStorage.getItem('teacher-context:'+session.user.id))?.classId; } catch {}
-    const cls = selectedTeacherClass(metadata.classes, selected);
-    if (cls) {
-      const result = readGuide('/api/homework/class-attention/'+encodeURIComponent(cls.id));
-      result.catch(()=>{}); // The guide consumes the result after the UI is ready.
-      startup.firstAttention = {teacher:session.user.id, classId:cls.id, result};
-    }
-    return startup;
+  earlyGuide = loadGuideStartup(readGuide, takeTeacherIdentity(), id => {
+    try { return JSON.parse(sessionStorage.getItem('teacher-context:'+id))?.classId; } catch { return null; }
   });
   earlyGuide.catch(()=>{}); // start() owns error handling and retry.
+}
+
+// Preserve stylesheet precedence across deep links and repeated visits.
+const styleLoads = new WeakMap();
+export function loadTeacherStyles(section) {
+  const groups = new Set([section, 'detail']);
+  if (['work', 'library', 'settings'].includes(section)) groups.add('embedded');
+  const sheets = [...document.querySelectorAll('template[data-teacher-pages]')].filter(
+    slot => slot.dataset.teacherPages.split(' ').some(group => groups.has(group))
+  );
+  return Promise.all(sheets.map(slot => {
+    if (!styleLoads.has(slot)) {
+      const link = slot.content.firstElementChild.cloneNode();
+      const loaded = new Promise((resolve, reject) => {
+        link.onload = resolve;
+        link.onerror = () => {
+          link.remove();
+          styleLoads.delete(slot);
+          reject(Error('页面样式暂时无法读取，请重试'));
+        };
+      });
+      styleLoads.set(slot, loaded);
+      slot.before(link);
+    }
+    return styleLoads.get(slot);
+  }));
+}
+
+if (typeof document !== 'undefined') {
+  const section = location.hash.slice(1).split('/')[0];
+  if (section && !['guide', 'home'].includes(section)) {
+    loadTeacherStyles(section).catch(() => {}); // render() handles retries.
+  }
 }
