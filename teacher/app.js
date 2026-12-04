@@ -13,12 +13,11 @@ import {correctionProgress,correctionLog} from '../homework/correction-progress.
 import {teacherEvidenceReader,showTeacherEvidence} from '../homework/learning-evidence.js';
 import {subjectSwitcher,singleClassCourse,classKey} from '../homework/course-scope.js';
 import {bindDisclosureMenus} from '../homework/disclosure-menu.js';
-import {renderMockStatistics} from '/homework/study-workflow.js';
 import {accuracyBadge} from '../homework/score-bands.js';
 import {gradingFields,readGradingPoints} from '../homework/library-grading.js';
 import {canonicalQuestions,questionHasTopic} from '../homework/library-packs.js';
 import {mountCropEditor} from './crop-editor.js';
-import {loadTeacherStartup} from './startup.js';
+import {loadTeacherStartup, selectedTeacherClass, takeGuideStartup} from './startup.js';
 import {bankMatch,bankStem,draftKey,openBankPreview,readBankDraft,writeBankDraft} from './question-bank.js';
 import {submissionLabel} from '../homework/ui-labels.js';
 import {scoreBadge,scoreLegend} from '../homework/score-bands.js';
@@ -28,7 +27,6 @@ import {highlightText} from '../homework/search-text.js';
 import {renderStimulus,escapeHtml as h} from './graphs.js';
 import {hasItemScores} from '../homework/offline-answers.js';
 import {assignmentRecords,gradeSummary,correctionCounts, countsForAverage} from '../homework/learning-model.js';
-import {mountLearningOverview} from '../homework/learning-overview.js';
 import {deskPage,onDeskPage} from '../assets/notebook/desk-context.js';
 const deskOrigin=deskPage(new URLSearchParams(location.search));
 const deskHref=deskOrigin===null?'/':onDeskPage('/',deskOrigin);
@@ -124,7 +122,7 @@ function accountDrawer(){
 function classroom(){return state.meta.classes.find(c=>c.id===state.classId);}
 function classRequired(){if(classroom())return true;main.innerHTML=empty('先选择一个班级','沿用学生注册时填写的通用班级码，所有教学记录都保存在同一账号下。',button('classes','管理班级',true));return false;}
 function persist(){try{sessionStorage.setItem('teacher-context:'+state.user.id,JSON.stringify({classId:state.classId,book:state.book,course:state.course}));}catch{}}
-async function metadata(value){state.meta=value||await api('teacher/workspace');if(!state.meta.classes.some(c=>c.id===state.classId))state.classId=state.meta.classes.find(c=>!c.archived)?.id||state.meta.classes[0]?.id||'';if(!state.meta.books.some(b=>b.id===state.book))state.book=state.meta.books[0]?.id;persist();}
+async function metadata(value){state.meta=value||await api('teacher/workspace');state.classId=selectedTeacherClass(state.meta.classes,state.classId)?.id||'';if(!state.meta.books.some(b=>b.id===state.book))state.book=state.meta.books[0]?.id;persist();}
 const mikeDock = '<button type="button" class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-pixel.png" width="24" height="24" alt=""><span>Mike</span></button>';
 function navigation(section) {
  const current = location.hash.slice(1);
@@ -780,7 +778,7 @@ async function work(route='assignments',admin=false){
 }
 async function analytics(initialTab,initialStudent){
  const version=state.version;
- const data=await hw('learning');if(version!==state.version)return;
+ const [data,{mountLearningOverview}]=await Promise.all([hw('learning'),import('../homework/learning-overview.js')]);if(version!==state.version)return;
  main.innerHTML='';
  let reader=teacherEvidenceReader(hw);
  const view=mountLearningOverview({state,main,h,toast,initialTab,initialStudent,placeClassControl,lectureSync,launchLecture,classTopics:(classId,ids)=>hw('learning/class-topics',{method:'POST',body:{classId,ids}}),link:button,load:()=>hw('learning'),readEvidence:(...args)=>reader(...args),resetEvidence:()=>{reader=teacherEvidenceReader(hw);},ai:(path,options={})=>hw(path,{...options,signal:AbortSignal.timeout(130000)})},data);
@@ -813,6 +811,7 @@ async function render(){
  const readingPage=['games','student','settings','feedback','books','question','home','mock-stats'].includes(key)||document.body.dataset.library==='true'||key==='work'&&part==='result';
  document.body.toggleAttribute('data-reading-page',readingPage);
  if(readingPage&&location.hash!==state.lastHash)$('#teacher-content').scrollTop=0;
+ if(key!=='guide'){state.guideToday=null;state.firstAttention=null;}
  controls(key);
  const taskList=key==='work'&&['assignments','reviews'].includes(part||'assignments')&&!third?(part||'assignments'):'';
  const sharedTitle=taskList==='assignments'?'作业管理':taskList==='reviews'?'作业批阅':'';
@@ -826,7 +825,7 @@ async function render(){
    await showGuide({main,state,hw,api,h,icon,fromToday,onCounts:guideCounts});
  }else if(key==='lecture'){
    const {showLectures}=await import('./lecture-desk.js');if(state.version===version)await showLectures({main,state,hw,toast,mode:part,origin:third});
- }else if(key==='library')await work(location.hash.slice(1)||'library');else if(key==='bank'){if(part==='crop')await bankCrop(third);else if(part==='issues'){const host=document.createElement('section');main.replaceChildren(host);await teacherQuestionIssues(host,hw);}else await bank();}else if(key==='corrections'){const {mountCorrectionDesk}=await import('./correction-desk.js');if(version!==state.version)return;await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,initialEntry:location.hash.slice(1).split('/').slice(4,6).map(decodeURIComponent),placeClassControl,toast});}else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats')await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon});}
+ }else if(key==='library')await work(location.hash.slice(1)||'library');else if(key==='bank'){if(part==='crop')await bankCrop(third);else if(part==='issues'){const host=document.createElement('section');main.replaceChildren(host);await teacherQuestionIssues(host,hw);}else await bank();}else if(key==='corrections'){const {mountCorrectionDesk}=await import('./correction-desk.js');if(version!==state.version)return;await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,initialEntry:location.hash.slice(1).split('/').slice(4,6).map(decodeURIComponent),placeClassControl,toast});}else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon});}
  catch(e){if(version!==state.version||e.name==='AbortError')return;surface.hidden=true;main.innerHTML=empty('暂时无法打开',h(errorText(e)),'<button class="tw-button tw-primary" id="retry-page">重新连接</button>');$('#retry-page').onclick=()=>void render();}
  finally{if(version===state.version){main.setAttribute('aria-busy','false');state.lastHash=renderedHash;if(document.activeElement===document.body||document.activeElement===main||document.activeElement?.id==='teacher-content')(surface.hidden?main:$('#homework-main')).focus({preventScroll:true});state.restoreView?.();}}
 }
@@ -886,6 +885,8 @@ $('#teacher-logout').onclick=async()=>{
 async function start(){try{state.controller=new AbortController();
  const initialRoute=location.hash.slice(1).split('/')[0]||'guide',usesHomework=['library','work','settings'].includes(initialRoute);
  if(usesHomework)void loadHomework().catch(()=>{});
- const {session,metadata:initialMetadata,homeworkSession}=await loadTeacherStartup(request,{homework:usesHomework});
+ const early=['guide','home'].includes(initialRoute)?takeGuideStartup():null;
+ const {session,metadata:initialMetadata,homeworkSession,firstAttention}=await (early||loadTeacherStartup(request,{homework:usesHomework}));
+ state.firstAttention=firstAttention;
  state.initialHomeworkSession=homeworkSession;if(!session.user){location.replace('/?next=/teacher/');return;}if(session.user.role!=='teacher'){location.replace('/');return;}state.user=session.user;state.csrf=session.csrf;$('#teacher-name').textContent=state.user.name;try{const stored=JSON.parse(sessionStorage.getItem('teacher-context:'+state.user.id)||'{}');for(const key of ['classId','book','course'])if(typeof stored[key]==='string')state[key]=stored[key];}catch{}await metadata(initialMetadata);await render();}catch(e){main.setAttribute('aria-busy','false');main.innerHTML=empty('暂时无法连接工作台',h(e.message),'<button class="tw-button tw-primary" id="start-again">重新连接</button>');$('#start-again').onclick=start;}}
 void start();

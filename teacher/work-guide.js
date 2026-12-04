@@ -16,6 +16,7 @@ const tiles=[
 export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
  const grid=document.createElement('div');grid.className='guide';
  const classId=state.classId;
+ const first=state.firstAttention;state.firstAttention=null;
  const tile=([kind,route,title,glyph,items])=>'<article class="guide-tile gt-'+kind+'"><header><span class="guide-glyph">'+icon(glyph)+'</span><h2><a href="#'+route+'">'+title+'</a></h2><span aria-hidden="true" class="guide-open">↗</span></header><nav aria-label="'+title+'">'+shortcuts(items.filter(([target])=>target!==route).slice(0,2))+'</nav></article>';
  grid.innerHTML='<div class="guide-today" aria-label="今日待办" tabindex="-1" aria-busy="true"><span>今日待办</span><small>正在读取…</small></div><div class="guide-grid"><section class="guide-lecture"><div class="guide-ink"><h2>课堂讲评</h2><div class="guide-last" aria-live="polite"></div><div class="guide-hero-actions"></div></div></section>'+tiles.map(tile).join('')+'</div><footer class="guide-foot"><div>'+link('feedback','反馈中心')+link('books','教材资源')+(state.meta.capabilities.admin?link('settings','批改设置'):'')+'</div><button class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-pixel.png" alt="" width="24" height="24">Mike</button></footer>';
  const attention=document.createElement('section');attention.className='guide-attention';
@@ -23,11 +24,11 @@ export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
  attention.innerHTML='<h2>课前关注'+(className?' <small>'+h(className)+'</small>':'')+'</h2><div aria-live="polite"></div>';
  grid.prepend(attention);
  const body=attention.lastElementChild;
- async function loadAttention(all=false){
+ async function loadAttention(all=false, initial=null){
    if(!classId){body.textContent='选择教学班后查看';return;}
    body.textContent='正在读取…';
    try{
-     const {items,total}=await hw('class-attention/'+encodeURIComponent(classId)+(all?'?all=1':''));
+     const {items,total}=await (initial || hw('class-attention/'+encodeURIComponent(classId)+(all?'?all=1':'')));
      if(!grid.isConnected||classId!==state.classId)return;
      body.innerHTML=items.length?items.map(r=>'<div class="guide-person"><b>'+h(r.name)+'</b><span>'+h(r.reason)+'</span><nav>'+r.links.map(l=>link(h(l.path),h(l.label))).join('')+'</nav></div>').join(''):'当前班级暂无需要优先跟进的记录';
      if(total>3){const toggle=document.createElement('button');toggle.type='button';toggle.textContent=all?'收起':'查看全部 '+total+' 人';toggle.onclick=()=>loadAttention(!all);body.append(toggle);}
@@ -52,7 +53,7 @@ export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
  const hero=grid.querySelector('.guide-lecture'),actions=grid.querySelector('.guide-hero-actions'),last=grid.querySelector('.guide-last');
  const sameLayout=previous?.width===innerWidth&&previous.classId===classId;
  if(sameLayout){hero.style.minHeight=previous.heroHeight+'px';last.style.minHeight=previous.summaryHeight+'px';}
- main.replaceChildren(grid);void loadAttention();
+ main.replaceChildren(grid);void loadAttention(false,first?.teacher===state.user.id&&first.classId===classId?first.result:null);
  function restore(){
    if(!previous)return;
    const group=grid.querySelectorAll('header,nav,.guide-foot,.guide-hero-actions,.guide-today')[previous.group];
@@ -71,10 +72,19 @@ export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
  if(fromToday){today.focus({preventScroll:true});today.dataset.highlight='true';}
  function updateToday() {
    const count=(result,read)=>result.status==='fulfilled'?read(result.value):null;
-   void Promise.allSettled([
-     hw('desk-task'),hw('correction-desk?status=manual&summary=1'),
-     hw('question-issues?summary=1'),api('teacher/inbox'),
-   ]).then(values=>{
+   // All-class counts are independent of the selected class. Share an
+   // in-flight read across rapid switches, and discard it on leaving the guide.
+   let summary=state.guideToday;
+   if(!summary||summary.teacher!==state.user.id||Date.now()-summary.at>=15000){
+     const options={signal:AbortSignal.timeout(15000)};
+     const result=Promise.allSettled([
+       hw('desk-task',options),hw('correction-desk?status=manual&summary=1',options),
+       hw('question-issues?summary=1',options),api('teacher/inbox',options),
+     ]);
+     summary=state.guideToday={teacher:state.user.id,at:Date.now(),result};
+   }
+   void summary.result.then(values=>{
+     if(values.some(v=>v.status==='rejected')&&state.guideToday===summary)state.guideToday=null;
      if(!today.isConnected)return;
      const work=count(values[0],d=>(d.task?.grading||0)+(d.task?.requests||0));
      const corrections=count(values[1],d=>d.total);
