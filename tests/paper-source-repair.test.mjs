@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
-import {deskPaperSources,deskPaperPage} from '../homework-server/paper-repair.mjs';
+import {deskPaperSources,deskPaperPage,setPaperMatch} from '../homework-server/paper-repair.mjs';
 import {verifyPaperRegions} from '../homework-server/paper-verification.mjs';
 import {hash} from '../homework-server/store.mjs';
 
@@ -15,10 +15,13 @@ test('only matching original pages in the same student workbook and assignment c
   assert.deepEqual(await deskPaperSources(db,detail),[source]);
   const bytes=await sharp({create:{width:100,height:120,channels:3,background:'white'}}).png().toBuffer();
   const files={read:async()=>({transformToByteArray:()=>bytes}),upload:async()=>({id:'cropped'})},ctx={db,detail,source,index:0,files,user},input={previous:old.box,previousParts:[old],box:[0,.1,.9,.7],replaceAll:true};
+  await setPaperMatch(db,user,detail,{missing:true,previousMissing:false,previousParts:[old]});
+  assert.equal(entry.paper.missingSource,true);assert.deepEqual(entry.files,['old']);assert.equal(entry.review,'passed');
+  await assert.rejects(setPaperMatch(db,user,detail,{missing:false,previousMissing:false,previousParts:[old]}),{status:409});
   await assert.rejects(deskPaperPage({...ctx,source:{...source,page:2},input}),{status:404});
   await assert.rejects(deskPaperPage({...ctx,input:{...input,previousParts:[]}}),{status:409});
   await deskPaperPage({...ctx,input});
-  assert.deepEqual(entry.files,['cropped']);assert.deepEqual(entry.paper.initialParts,[old]);assert.equal(entry.paper.parts[0].fileId,'good');assert.equal(entry.review,'passed');assert.equal(entry.choice,'B');
+  assert.equal(entry.paper.missingSource,false);assert.deepEqual(entry.files,['cropped']);assert.deepEqual(entry.paper.initialParts,[old]);assert.equal(entry.paper.parts[0].fileId,'good');assert.equal(entry.review,'passed');assert.equal(entry.choice,'B');
   items.push({assignmentId:'another'});await assert.rejects(deskPaperSources(db,detail),{status:404});
 });
 

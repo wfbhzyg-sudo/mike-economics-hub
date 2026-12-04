@@ -800,6 +800,11 @@ export async function createHomework({externalAuth} = {}) {
         teacher();
         const scope=await deskScope(availableClasses,availableStudents);
         if(method==='GET'&&!route[1])return(json(res,await correctionQueue(db,user,scope,url.searchParams)),true);
+        if(route.length===4&&route[3]==='paper-match'&&method==='PUT'){
+          const detail=await correctionDetail(db,user,scope,route[1],route[2]);
+          const {setPaperMatch}=await import('./paper-repair.mjs');
+          return(json(res,await setPaperMatch(db,user,detail,await body(req))),true);
+        }
         if(route.length===4&&route[3]==='paper-sources'&&method==='GET'){
           const detail=await correctionDetail(db,user,scope,route[1],route[2]);
           const {deskPaperSources}=await import('./paper-repair.mjs');
