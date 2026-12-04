@@ -8,6 +8,17 @@ async function bookScope(db,detail){
   assert(book?.studentId===note?.studentId&&book?.items?.length&&book.items.every(i=>i.assignmentId===note.assignmentId)&&book.items.some(i=>i.tag===entry.paper.tag&&i.questionId===note.questionId),'本题没有可切换的同作业原页',404);
   return {book,entry,note};
 }
+export async function setPaperMatch(db,user,detail,input){
+  assert(user.role==='teacher'&&typeof input?.missing==='boolean'&&typeof input.previousMissing==='boolean'&&Array.isArray(input.previousParts),'请选择原件状态');
+  return db.tx(async c=>{
+    const {rows}=await c.query('SELECT data FROM '+db.table+' WHERE id=$1 FOR UPDATE',[detail.noteId]);
+    const note=rows[0]?.data,entry=note?.corrections?.find(e=>e.id===detail.entryId),parts=entry?.paper?.parts;
+    assert(parts?.length&&Boolean(entry.paper.missingSource)===input.previousMissing&&JSON.stringify(parts.map(({fileId,page,box})=>({fileId,page,box})))===JSON.stringify(input.previousParts),'订正记录已变化，请刷新',409);
+    entry.paper.missingSource=input.missing;
+    entry.paper.matchCheckedBy=user.id;entry.paper.matchCheckedAt=new Date().toISOString();
+    await db.put('mistake-note',note,c);return {missing:input.missing};
+  },detail.noteId);
+}
 const eligible=(p,tag)=>['manual','answer','photo'].includes(p.mode)&&(!p.tag||p.tag===tag);
 export async function deskPaperSources(db,detail){
   const {book,entry,note}=await bookScope(db,detail);
@@ -47,6 +58,7 @@ export async function deskPaperPage({db,files,user,detail,index,input,source}){
       entry.paper.parts=entry.paper.parts.filter((_,i)=>keep[i]);
       entry.files=entry.files.filter((_,i)=>keep[i]);
     }
+    if(entry.paper.parts.length===1)entry.paper.missingSource=false;
     entry.paper.textInAnswerArea=false;entry.paper.transcript=entry.paper.parts.length===1?text:'';
     await db.put('mistake-note',current,c);
   },detail.noteId);

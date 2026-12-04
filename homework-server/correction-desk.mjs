@@ -135,7 +135,7 @@ export async function correctionDetail(db,user,scope,noteId,entryId){
     firstScore,credit,potential,creditEnabled:!mock&&work.correctionCredit===true&&!review?.practiceOnly,
     question:q?{text:src.question.text,options:q.optionText||q.options||[],files:paperFiles,start:src.question.start||null}:null,
     first:{choice:mock?result?.selected||result?.choice||work.answers?.[q?.id]||'':sub?.choices?.[q?.id]||'',text:src.answer.text,files:attachments(src.answer.ids,['submission'])},
-    correction:{parts:(entry.paper?.parts||[]).map(({fileId,page,box})=>({fileId,page,box})),choice:split.choice||entry.choice||'',text:split.explanation,files:attachments(entry.files||[],['submission']).map((f,i)=>({...f,sourcePage:entry.paper?.parts?.find(p=>p.fileId===f.id)?.page||entry.paper?.parts?.[i]?.page||null}))}};
+    correction:{...(entry.paper?.missingSource?{missingSource:true}:{}),parts:(entry.paper?.parts||[]).map(({fileId,page,box})=>({fileId,page,box})),choice:split.choice||entry.choice||'',text:split.explanation,files:attachments(entry.files||[],['submission']).map((f,i)=>({...f,sourcePage:entry.paper?.parts?.find(p=>p.fileId===f.id)?.page||entry.paper?.parts?.[i]?.page||null}))}};
 }
 
 

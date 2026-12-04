@@ -158,6 +158,7 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
     if(!q || !correction || signature(q)!==r.rubricHash)return {status:'manual',feedback:manual};
     const choice=q.type==='choice';
     let submitted=correction, paperParts;
+    if(correction.paper?.missingSource)return {status:'manual',feedback:'已上传的原页中未找到本题作答，请核对原卷。'};
     if(correction.paper){
       paperParts=await images(correction.files||[]);
       if(!choice&&correction.paper.textInAnswerArea&&correction.paper.transcript?.trim().length>=8){

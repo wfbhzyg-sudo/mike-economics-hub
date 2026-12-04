@@ -9,6 +9,13 @@ export function attachSourcePages(host,d,hw,refresh){
       dialog.querySelector('strong').textContent=d.name+' · 第 '+d.number+' 题 · 原第 '+part.page+' 页';
       const img=dialog.querySelector('img'),mark=dialog.querySelector('i'),save=dialog.querySelector('[data-save]'),msg=dialog.querySelector('[role=status]');
       let sourcePath=path,box=part.box.slice(),start=null,busy=false;
+      const match=document.createElement('button');match.type='button';match.textContent=d.correction.missingSource?'恢复本题切片':'标记原件缺少本题';
+      dialog.querySelector('[data-tools]').append(match);
+      match.onclick=async()=>{
+        if(busy)return;busy=true;match.disabled=true;save.disabled=true;
+        try{await hw(path.split('/paper/')[0]+'/paper-match',{method:'PUT',body:{missing:!d.correction.missingSource,previousMissing:Boolean(d.correction.missingSource),previousParts:d.correction.parts}});dialog.close();refresh();}
+        catch(e){msg.textContent=e.message;match.disabled=false;}finally{busy=false;}
+      };
       const switcher=dialog.querySelector('[data-switch]'),select=dialog.querySelector('select');
       switcher.onclick=async()=>{
         switcher.disabled=true;
