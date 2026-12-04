@@ -800,10 +800,15 @@ export async function createHomework({externalAuth} = {}) {
         teacher();
         const scope=await deskScope(availableClasses,availableStudents);
         if(method==='GET'&&!route[1])return(json(res,await correctionQueue(db,user,scope,url.searchParams)),true);
+        if(route.length===4&&route[3]==='paper-sources'&&method==='GET'){
+          const detail=await correctionDetail(db,user,scope,route[1],route[2]);
+          const {deskPaperSources}=await import('./paper-repair.mjs');
+          return(json(res,{pages:await deskPaperSources(db,detail)}),true);
+        }
         if(route.length===5&&route[3]==='paper'&&/^\d+$/.test(route[4])&&['GET','PUT'].includes(method)){
           const detail=await correctionDetail(db,user,scope,route[1],route[2]);
           const {deskPaperPage}=await import('./paper-repair.mjs');
-          const result=await deskPaperPage({db,files,user,detail,index:Number(route[4]),input:method==='PUT'?await body(req):null});
+          const result=await deskPaperPage({db,files,user,detail,index:Number(route[4]),input:method==='PUT'?await body(req):null,source:url.searchParams.has('source')?{fileId:url.searchParams.get('source'),page:Number(url.searchParams.get('page'))}:null});
           if(method==='PUT')return(json(res,result),true);
           res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':result.length,'Cache-Control':'private, no-store'});res.end(result);return true;
         }
