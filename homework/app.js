@@ -22,16 +22,12 @@ import {studyControls} from './study-workflow.js';
 import {classKey as discussionClassKey} from './course-scope.js';
 import {submissionLabel} from './ui-labels.js';
 import {loadWorkspaceData} from './route-data.js';
-import {showLibrary} from './library-ui.js';
-import {createMCQUI} from './mcq.js?v=study-20261118';
 import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
 import {createWorkspaceUI,arrangeAssignmentFields} from "./workspace-ui.js";
 import {offlineAnswers,hasItemScores,bindOfflineOriginals} from "./offline-answers.js";
 import {openScoreEntry,scoreMaximum} from './score-entry.js';
 import {assignmentRecords,assignmentState,questionTotals,usesTotalOnlyEditor} from "./learning-model.js";
-import {createLearningUI} from "./learning-ui.js";
-import {createSelfPracticeUI} from "./self-practice.js?v=accuracy-20261127";
 // Keep the floating assistant above the on-screen keyboard on student pages.
 if (window.visualViewport) {
   const viewport = window.visualViewport;
@@ -327,7 +323,7 @@ function showLogin(register = false) {
     loginResult(await post(register ? "register" : "login", b)),
   );
 }
-async function refresh(route = 'assignments', version = state.routeVersion) {
+async function refresh(route = 'assignments', version = state.routeVersion, opening=null) {
   // A route change can beat the autosave debounce. Read the new view only after the outgoing edit settles.
   const pending=state.studentExitSave;
   if(pending){
@@ -340,6 +336,11 @@ async function refresh(route = 'assignments', version = state.routeVersion) {
   if(state.user?.role==='student' && submitRoute){
     const {assignment,submissions}=await api('assignments/'+encodeURIComponent(decodeURIComponent(submitRoute[1]))+'?view=submit');
     if(version===state.routeVersion)Object.assign(state,{assignments:[assignment],submissions,classes:[]});
+    return;
+  }
+  if (state.user?.role==='teacher' && (route==='reviews' || /^review\/[^/]+\/item-[^/]+$/.test(route))) {
+    const inbox=route==='reviews' ? opening || await api('submissions?view=review-inbox') : null;
+    if (version===state.routeVersion) Object.assign(state,{assignments:[],classes:[],submissions:inbox?.submissions || []});
     return;
   }
   const studentHome = state.user?.role !== 'teacher' && ['','assignments'].includes(route.split(/[/?]/)[0]);
@@ -780,7 +781,7 @@ async function submitPage(id) {
 function submissionRows(rows) {
   return rows
     .map((s) => {
-      const a = state.assignments.find((a) => a.id === s.assignmentId);
+      const a = state.assignments.find((a) => a.id === s.assignmentId) || {title:s.assignmentTitle,course:s.assignmentCourse};
       return `<article class="assignment-row"><div><h2>${h(s.studentName || a?.title || "作业提交")}</h2><div class="meta"><span>${h(a?.course || "作业")}</span><span>${h(s.studentName ? a?.title : "提交于 " + date(s.submittedAt))}</span><span>${s.studentName ? date(s.submittedAt) : "评分标准 v" + s.version}</span></div></div><div class="actions">${badge(s.status)}${link((state.user.role === "teacher" ? "review/" : "result/") + s.id, state.user.role === "teacher" ? "复核分数" : "查看成绩", "primary")}</div></article>`;
     })
     .join("");
@@ -1056,11 +1057,14 @@ async function resultPage(id,focusId) {
  }
 }
 
-async function reviewPage(id,source) {
+async function reviewPage(id,source,opening=null) {
   const deskQueue=source?.startsWith('from-')?source.slice(5):null;
   const queueRoute=Object.hasOwn(deskQueueLabels,deskQueue)?'reviews/queue/'+deskQueue:null;
   const renderId = state.routeVersion;
-  const [{submission:s},pending]=await Promise.all([api('submissions/'+encodeURIComponent(id)),queueRoute?api('desk-task/'+deskQueue):null]);
+  const focused=source?.startsWith('item-');
+  const [{submission:s,queue:focusedQueue},pending]=await Promise.all([
+    opening || api('submissions/'+encodeURIComponent(id)+(focused?'?view=review-focus':'')),queueRoute?api('desk-task/'+deskQueue):null
+  ]);
   if(renderId!==state.routeVersion)return;
   s.files ||= [];
   s.rubricSnapshot ||= s.publishedGrade?.questionsSnapshot || [];
@@ -1127,11 +1131,11 @@ async function reviewPage(id,source) {
     });
     return;
   }
-  const reviewFiles=[...s.files,...(s.choices?s.rubricSnapshot.flatMap(q=>q.questionImages||[]):[])];
-  await metadata(reviewFiles);
-  const {mountReviewStudio}=await import("./review-studio.js");
+  // Original question slices fetch their images directly. Metadata is only needed for student uploads.
+  const reviewFiles=[...new Set([...s.files,...Object.values(s.responses||{}).flatMap(r=>r?.files||[])])];
+  const [{mountReviewStudio}]=await Promise.all([import('./review-studio.js'),metadata(reviewFiles)]);
   if (renderId !== state.routeVersion) return;
-  const queue=pending?.submissions||state.submissions.filter(q=>q.assignmentId===s.assignmentId&&(q.status==='needs_review'||q.id===s.id));
+  const queue=pending?.submissions||focusedQueue||state.submissions.filter(q=>q.assignmentId===s.assignmentId&&(q.status==='needs_review'||q.id===s.id));
   state.viewCleanup=mountReviewStudio(main,{initialQuestion:source?.startsWith('item-')?source.slice(5):undefined,returnToQueue:!!(deskHome&&queueRoute),backRoute:queueRoute|| (state.reviewReturn?.assignmentId===s.assignmentId?state.reviewReturn.route:state.gradeReturn?.submissionId===id?state.gradeReturn.route:'reviews'),submission:s,title:a?.title||'作业复核',name,files:reviewFiles.map(id=>state.files.get(id)).filter(Boolean),userId:state.user.id,queue,api,put,post,go:route=>go(queueRoute&&route.startsWith('review/')?route+'/from-'+deskQueue:route),toast,reload:()=>render(false)});
 }
 
@@ -1243,7 +1247,14 @@ function accountPage() {
     toast("密码已更新");
   });
 }
-async function render(scroll = true) {
+function routeTools(route) {
+  if (route==='library') return import('./library-ui.js');
+  if (route==='self-practice') return import('./self-practice.js?v=accuracy-20261127');
+  if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=study-20261118');
+  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js');
+  return null;
+}
+async function render(scroll = true, opening=null) {
   $("#preview").close();document.querySelector("#work-dialog")?.close();
   clearTimeout(noticeTimer);$("#notice").classList.remove("visible");
   state.viewCleanup?.();state.viewCleanup=null;state.restoreView=null;
@@ -1257,7 +1268,7 @@ async function render(scroll = true) {
     main.innerHTML='<div class="ui-loading-skeleton ui-assignment-loading" role="status"><span class="sr-only">正在打开作业列表…</span><i></i><i></i><i></i></div>';
   }
   try {
-    await refresh(embedded ? embeddedRoute : location.hash.slice(1), version);
+    const [tools]=await Promise.all([routeTools(route),refresh(embedded ? embeddedRoute : location.hash.slice(1), version, opening)]);
     if (version !== state.routeVersion) return;
     const teacher = state.user.role === "teacher";
     if (
@@ -1272,12 +1283,11 @@ async function render(scroll = true) {
     const task=['submit','paper','review','answer','new','edit','mcq-import','mcq'].includes(route);
     if(!embedded){document.body.dataset.workTask=task?'true':'false';document.body.dataset.workRoute=route;}
     document.documentElement.dataset.homeworkRoute=route;
-    const learning=createLearningUI({state,main,api,post,put,h,head,link,badge,date,click,formHandler,area,field,bindPreviews,fileMarkup,metadata,uploadWidget,toast,go,paperSurface,bindPaperSurface});
-    const mcqUI=createMCQUI({main,state,api,post,put,go,h,toast});
-    const spUI=createSelfPracticeUI({main,state,api,post,put,go,h,toast});
-    if(route === 'self-practice'){state.viewCleanup=()=>spUI.destroy();await spUI.render(id || 'create', questionId);}
+    const learning=tools?.createLearningUI?.({state,main,api,post,put,h,head,link,badge,date,click,formHandler,area,field,bindPreviews,fileMarkup,metadata,uploadWidget,toast,go,paperSurface,bindPaperSurface});
+    const mcqUI=tools?.createMCQUI?.({main,state,api,post,put,go,h,toast});
+    if(route === 'self-practice'){const spUI=tools.createSelfPracticeUI({main,state,api,post,put,go,h,toast});state.viewCleanup=()=>spUI.destroy();await spUI.render(id || 'create', questionId);}
     else if(route==='mock-task')await mockTaskPage({main,state,api,post,go,h,toast,link},id);
-    else if(route === 'library')await showLibrary({main,state,api,post,put,go,toast},id,questionId,libraryMode,libraryDetail);
+    else if(route === 'library')await tools.showLibrary({main,state,api,post,put,go,toast},id,questionId,libraryMode,libraryDetail);
     else if(route === "mcq-import")await mcqUI.imports(id);
     else if(route === "mcq")await mcqUI.attempt(id);
     else if(route === "mcq-analysis")await mcqUI.analysis(id);
@@ -1302,7 +1312,7 @@ async function render(scroll = true) {
     else if(route==="mistakes")await learning.mistakes(id,questionId,libraryMode,libraryDetail);
     else if(route==="overview"&&id)await learning.overview(id,questionId,libraryMode,libraryDetail);
     else if (route === "result" && id) await resultPage(id,questionId);
-    else if (route === "review" && id) await reviewPage(id,questionId);
+    else if (route === "review" && id) await reviewPage(id,questionId,opening);
     else if (route === "device") await devicePage();
     else if (route === "account") accountPage();
     else workspace.dashboard();
@@ -1349,11 +1359,12 @@ async function render(scroll = true) {
 }
 export async function mountTeacherHomework(route="assignments",context={}) {
   if(!embedded)throw Error("请从教师工作台打开");
-  embeddedRoute=route;embeddedContext=context;state.workspaceClassId=context.classId?"bookself-class:"+context.classId:"";const generation=++embeddedGeneration;
+  const {opening,...controls}=context;
+  embeddedRoute=route;embeddedContext=controls;state.workspaceClassId=context.classId?"bookself-class:"+context.classId:"";const generation=++embeddedGeneration;
   const pending=context.session || api("me");
   const session=await pending;if(generation!==embeddedGeneration)return;state.user=session.user;state.csrf=session.csrf;
   if(state.user?.role!=="teacher")throw Error("此页面仅供教师使用");
-  await render();
+  await render(true,opening);
 }
 export function unmountTeacherHomework(){$("#preview").close();document.querySelector("#work-dialog")?.close();embeddedGeneration++;state.routeVersion++;clearTimeout(pollTimer);state.viewCleanup?.();state.viewCleanup=null;clearPDFs();main.replaceChildren();}
 if(embedded){

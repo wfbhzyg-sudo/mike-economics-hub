@@ -14,7 +14,7 @@ function optionLines(options){
   return entries.map(([k,v])=>[k,typeof v==='string'?v:v?.text||v?.label||'']).filter(([k,v])=>v&&v!==k).map(([k,v])=>'<li><b>'+h(k)+'</b> '+h(v)+'</li>').join('');
 }
 
-export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initialClass,initialEntry=[],placeClassControl,showBack=true,toast}){
+export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initialClass,initialEntry=[],opening=null,placeClassControl,showBack=true,toast}){
   const shell=document.createElement('section');shell.className='cd';main.replaceChildren(shell);
   const scoped=scopeKind==='work'||scopeKind==='student',store='teacher-corrections:'+state.user.id+':'+[scopeKind,scopeId,initialClass].join(':');
   let memory={};try{memory=JSON.parse(sessionStorage.getItem(store)||'{}');}catch{}
@@ -112,13 +112,13 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   function message(host,txt,retry){host.replaceChildren();const line=document.createElement('p');line.textContent=txt;host.append(line);
     if(retry){const b=document.createElement('button');b.className='tw-button';b.textContent='重试';b.onclick=retry;host.append(b);}}
   function clearDetail(){all("[data-jump]").forEach(b=>b.hidden=true);tools.querySelector("[data-group]").hidden=true;readSeq++;dropPaper();detail=null;media?.destroy();media=null;foot.replaceChildren();read.replaceChildren();}
-  async function load(prefer=selected,background=false){
+  async function load(prefer=selected,background=false,initial=null){
     const ticket=++seq;loading=true;if(!background){clearDetail();message(read,'正在读取订正记录…');shell.setAttribute('aria-busy','true');}
     const params=new URLSearchParams({class:cls,status:tab==='todo'?'manual':status||'all',q:term,offset});
     if(scoped)params.set(scopeKind,scopeId);
     if(group){params.set('work',group.workId);params.set('question',group.questionId);params.set('version',group.paperVersion);}
     try{
-      const data=await hw('correction-desk?'+params);if(stopped||ticket!==seq)return;
+      const data=await (initial?.list || hw('correction-desk?'+params));if(stopped||ticket!==seq)return;
       if(background&&(busy||shell.querySelector('textarea:focus,input:focus,select:focus')||shell.querySelector('dialog[open]')))return;
       if(background&&JSON.stringify(data)===JSON.stringify(page))return;
       const oldSelected=rows.find(r=>uid(r)===selected);
@@ -133,20 +133,20 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
         if(term||status||cls!==initialClass&&cls||group){const reset=document.createElement('button');reset.type='button';reset.className='tw-button';reset.textContent='清除附加筛选';
           reset.onclick=()=>{term='';status='';cls=initialClass||'';group=null;offset=0;chrome();void load('');};read.append(reset);}
       }
-      else if(!background||old!==selected||rows.find(r=>uid(r)===selected)?.status!==detail?.status||oldSelected?.updated!==rows.find(r=>uid(r)===selected)?.updated)await pick(selected);
+      else if(!background||old!==selected||rows.find(r=>uid(r)===selected)?.status!==detail?.status||oldSelected?.updated!==rows.find(r=>uid(r)===selected)?.updated)await pick(selected,false,selected===prefer ? initial?.detail : null);
       if(background&&focusedId&&document.activeElement===document.body){
         const i=rows.findIndex(r=>uid(r)===focusedId);if(i>=0)all('.cd-row')[i]?.focus({preventScroll:true});
       }
     }catch(e){if(!stopped&&ticket===seq&&!background){clearDetail();rows=[];$('.cd-rows').replaceChildren();message(read,e.message,()=>load());}}
     finally{if(ticket===seq){loading=false;shell.removeAttribute('aria-busy');}}
   }
-  async function pick(id,fromList=false){
+  async function pick(id,fromList=false,initial=null){
     const row=rows.find(r=>uid(r)===id);if(!row||busy)return;selected=id;persist();for(const b of all('.cd-row'))b.setAttribute('aria-current',String(uid(rows[Number(b.dataset.i)])===id));
     if(fromList&&getComputedStyle($('.cd-queue')).display==='none')read.focus({preventScroll:true});
     const keepPaper=group&&paperView&&row.workId===group.workId&&row.paperVersion===group.paperVersion&&row.questionId===group.questionId;
     if(keepPaper){readSeq++;detail=null;media?.destroy();media=null;foot.replaceChildren();const response=$('.cd-response section');if(response)message(response,'正在读取下一份订正…');$('.cd-identity')?.replaceChildren();}
     else{clearDetail();read.scrollTop=0;message(read,'正在读取题面和订正…');}const ticket=readSeq;
-    try{const d=await hw('correction-desk/'+[row.noteId,row.entryId].map(encodeURIComponent).join('/'));if(stopped||ticket!==readSeq)return;detail=d;changeMore=false;render();}
+    try{const d=await (initial || hw('correction-desk/'+[row.noteId,row.entryId].map(encodeURIComponent).join('/')));if(stopped||ticket!==readSeq)return;detail=d;changeMore=false;render();}
     catch(e){if(!stopped&&ticket===readSeq){clearDetail();message(read,e.message,()=>pick(id));}}
   }
   function render(){
@@ -205,6 +205,6 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   $('input').oninput=e=>{term=e.target.value;offset=0;clearTimeout(timer);timer=setTimeout(()=>void load(''),220);};
   $('input').onkeydown=e=>{if(e.key==='Enter'){filter(false);clearTimeout(timer);void load('');}};
   $('[data-prev]').onclick=()=>{offset=Math.max(0,offset-page.limit);void load('');};$('[data-next]').onclick=()=>{offset+=page.limit;void load('');};
-  chrome();await load();
+  chrome();await load(selected,false,opening);
   if(!stopped)refreshTimer=setInterval(()=>{if(!document.hidden&&!busy&&!loading&&!shell.querySelector('input:focus,textarea:focus,select:focus,.cd-filters.cd-open')&&!document.querySelector('dialog:modal'))void load(selected,true);},45000);
 }

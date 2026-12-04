@@ -151,7 +151,7 @@ export function createStore(connectionString, schema = "homework") {
         [classes.flatMap(id=>[id,'bookself-class:'+id]),classes,student.id]);
       return rows.flatMap(row=>[...(row.rubric||[]),...(row.draft||[])]);
     },
-    async teacherWorklist(teacherId) {
+    async teacherWorklist(teacherId, {inbox = false} = {}) {
       const {rows}=await pool.query(`SELECT jsonb_build_object(
         'id',s.id,'assignmentId',s.data->'assignmentId','studentId',s.data->'studentId',
         'studentName',COALESCE(s.data->'studentName',u.data->'name'),'classIds',s.data->'classIds',
@@ -160,10 +160,19 @@ export function createStore(connectionString, schema = "homework") {
         'reviewRequests',CASE WHEN s.data->'reviewRequests' @> '[{"status":"open"}]'::jsonb THEN '[{"status":"open"}]'::jsonb ELSE '[]'::jsonb END,
         'publishedGrade',CASE WHEN jsonb_typeof(s.data->'publishedGrade')='object' THEN jsonb_build_object(
           'total',s.data#>'{publishedGrade,total}','maxPoints',s.data#>'{publishedGrade,maxPoints}') END
-      ) AS item FROM ${table} a JOIN ${table} s ON s.kind='submission' AND s.data->>'assignmentId'=a.id
+      ) ${inbox ? "|| jsonb_build_object('assignmentTitle',a.data->'title','assignmentCourse',a.data->'course')" : ''} AS item FROM ${table} a JOIN ${table} s ON s.kind='submission' AND s.data->>'assignmentId'=a.id
       LEFT JOIN ${table} u ON u.id=s.data->>'studentId' AND u.kind='user'
-      WHERE a.kind='assignment' AND a.data->>'teacherId'=$1 AND a.data->>'deletedAt' IS NULL`,[teacherId]);
+      WHERE a.kind='assignment' AND a.data->>'teacherId'=$1 AND a.data->>'deletedAt' IS NULL
+      ${inbox ? `AND s.data->>'status' IS DISTINCT FROM 'draft' AND (s.data->>'status'='needs_review' OR s.data->'reviewRequests' @> '[{"status":"open"}]'::jsonb)` : ''}`,[teacherId]);
       return rows.map(row=>row.item);
+    },
+    async reviewQueue(teacherId, assignmentId, selectedId) {
+      const {rows}=await pool.query(`SELECT s.id FROM ${table} a JOIN ${table} s
+        ON s.kind='submission' AND s.data->>'assignmentId'=a.id
+        WHERE a.kind='assignment' AND a.id=$2 AND a.data->>'teacherId'=$1 AND a.data->>'deletedAt' IS NULL
+        AND (s.id=$3 OR s.data->>'status'='needs_review')
+        ORDER BY s.data->>'submittedAt',s.id`, [teacherId, assignmentId, selectedId]);
+      return rows;
     },
     async reportSubmittedMocks(studentId){
       const {rows}=await pool.query(`SELECT id,data->>'studentId' AS "studentId",data->'classIds' AS "classIds",

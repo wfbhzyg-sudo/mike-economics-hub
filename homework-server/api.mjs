@@ -1752,9 +1752,9 @@ export async function createHomework({externalAuth} = {}) {
       }
       if (route[0] === "submissions") {
         if (method === "GET" && !route[1]) {
-          if(url.searchParams.get('view')==='worklist'){
+          if(['worklist','review-inbox'].includes(url.searchParams.get('view'))){
             teacher();
-            return (json(res,{submissions:await db.teacherWorklist(user.id)}),true);
+            return (json(res,{submissions:await db.teacherWorklist(user.id,{inbox:url.searchParams.get('view')==='review-inbox'})}),true);
           }
           const assignments = user.role === 'teacher' ? (await db.find('assignment',{teacherId:user.id})).map(a=>a.id) : [];
           const users = user.role === 'teacher' ? await db.list('user') : [];
@@ -1946,7 +1946,9 @@ export async function createHomework({externalAuth} = {}) {
               const student=(await availableStudents()).find(person=>person.id===s.studentId);
               detail.studentName=student?.name || (await db.get(s.studentId))?.name || "历史学生";
             }
-            return (json(res,{submission:{...detail,...(historyQuestions?{historyQuestions}:{}),...(correctionSummary?{correctionSummary,correctionRows:correctionRowsForReceipt}:{}),responses:s.responses||{},assignment:publicAssignment(receiptAssignment??await db.get(s.assignmentId))}}),true);
+            const queue = user.role==='teacher' && url.searchParams.get('view')==='review-focus' && !route[2]
+              ? await db.reviewQueue(user.id,s.assignmentId,s.id) : null;
+            return (json(res,{...(queue ? {queue} : {}),submission:{...detail,...(historyQuestions?{historyQuestions}:{}),...(correctionSummary?{correctionSummary,correctionRows:correctionRowsForReceipt}:{}),responses:s.responses||{},assignment:publicAssignment(receiptAssignment??await db.get(s.assignmentId))}}),true);
           }
           teacher();
           const b = await body(req);
