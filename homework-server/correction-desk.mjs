@@ -64,7 +64,7 @@ export async function correctionQueue(db,user,scope,params){
         WHERE (a.data->'classIds' ? c.id OR a.data->'classIds' ? ('bookself-class:'||c.id))
         AND (COALESCE(s.data->'classIds',m."classIds",'[]') ? c.id OR COALESCE(s.data->'classIds',m."classIds",'[]') ? ('bookself-class:'||c.id))
         AND (a.kind='assignment' OR c.course='' OR c.course=a.data->>'course')) sc
-      WHERE n.kind='mistake-note' AND (COALESCE(e.v->>'text','')<>'' OR COALESCE(e.v->>'choice','')<>'' OR jsonb_array_length(COALESCE(e.v->'files','[]'))>0 OR r.id IS NOT NULL)
+      WHERE n.kind='mistake-note' AND (${params.get('paper')==='1'?"e.v->'paper'->'parts' IS NOT NULL":params.get('attachments')==='1'?"jsonb_array_length(COALESCE(e.v->'files','[]'))>0":"TRUE"}) AND (COALESCE(e.v->>'text','')<>'' OR COALESCE(e.v->>'choice','')<>'' OR jsonb_array_length(COALESCE(e.v->'files','[]'))>0 OR r.id IS NOT NULL)
         AND ((a.kind='assignment' AND a.data->>'teacherId'=$1 AND a.data->>'published'='true' AND a.data->>'deletedAt' IS NULL) OR
           (a.kind='self-practice-attempt' AND a.data->>'studentId'=m.id AND a.data->>'status'='submitted' AND cardinality(sc.ids)>0))
         AND ($4='' OR $4=ANY(sc.ids)) AND ($5='' OR m.id=$5 OR n.data->>'studentId'=$5) AND ($6='' OR a.id=$6)
@@ -135,7 +135,7 @@ export async function correctionDetail(db,user,scope,noteId,entryId){
     firstScore,credit,potential,creditEnabled:!mock&&work.correctionCredit===true&&!review?.practiceOnly,
     question:q?{text:src.question.text,options:q.optionText||q.options||[],files:paperFiles,start:src.question.start||null}:null,
     first:{choice:mock?result?.selected||result?.choice||work.answers?.[q?.id]||'':sub?.choices?.[q?.id]||'',text:src.answer.text,files:attachments(src.answer.ids,['submission'])},
-    correction:{choice:split.choice||entry.choice||'',text:split.explanation,files:attachments(entry.files||[],['submission']).map((f,i)=>({...f,sourcePage:entry.paper?.parts?.find(p=>p.fileId===f.id)?.page||entry.paper?.parts?.[i]?.page||null}))}};
+    correction:{parts:(entry.paper?.parts||[]).map(({fileId,page,box})=>({fileId,page,box})),choice:split.choice||entry.choice||'',text:split.explanation,files:attachments(entry.files||[],['submission']).map((f,i)=>({...f,sourcePage:entry.paper?.parts?.find(p=>p.fileId===f.id)?.page||entry.paper?.parts?.[i]?.page||null}))}};
 }
 
 

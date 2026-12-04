@@ -13,8 +13,11 @@ test('only known question IDs and non-overlapping normalized crops can be sugges
   const valid={tag:'Q01',box:[.1,.1,.8,.3]};
   const regions=[valid,{tag:'Q02',box:[.1,.6,.8,.3]},{tag:'Q03',box:[.12,.6,.8,.3]},
     {tag:'Q99',box:[0,0,1,1]},{tag:'Q02',box:[0,.6,.8,1]}];
-  const result=await locatePaperRegions(null,null,items,Buffer.from('test'),async()=>({regions}));
+  const result=await locatePaperRegions(null,null,items,Buffer.from('test'),async()=>({regions:regions.map(r=>({...r,number:items.find(i=>i.tag===r.tag)?.number}))}));
   assert.deepEqual(result,[valid]);
+  for(const regions of [[{...valid,number:9}],[{...valid,number:4,box:[0,0,.03,.5]}],[{...valid,number:4},{...valid,number:4,box:[0,.7,.8,.2]}]]){
+    assert.deepEqual(await locatePaperRegions(null,null,items,Buffer.from('test'),async()=>({regions})),[]);
+  }
   const question={options:[{label:'A'},{label:'B'}],choiceMode:'multiple'};
   for(const invalid of ['','AA','C','A,B'])assert.equal(validCorrectionChoice(question,invalid),false);
   assert.equal(validCorrectionChoice(question,'AB'),true);

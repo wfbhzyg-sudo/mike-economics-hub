@@ -1,6 +1,7 @@
 import {fitPanels} from '../homework/fit-panels.js';
 import {bindDisclosureMenus,mobileToolsIcon} from '../homework/disclosure-menu.js';
 import {chooseReturnReason} from '../homework/correction-return.js';
+import {attachSourcePages} from './correction-source.js';
 import {createCorrectionMedia} from './correction-media.js';
 import {escapeHtml as h} from './graphs.js';
 const labels={manual:'待核对',passed:'已通过',revise:'需补充',queued:'验收中',recorded:'历史留存'};
@@ -159,7 +160,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     let paper=$('[data-paper]');const files=$('[data-files]');
     if(group&&paperView?.signature===signature){$('.cd-original').replaceWith(paperView.article);paper=paperView.paper;}
     else{dropPaper();paperView={signature,article:$('.cd-original'),paper,media:createCorrectionMedia(shell,d)};paperView.media.attach(paper,q?.files||[],'原题附图');}
-    media.attach(files,d.correction.files,'订正原件');syncQueueMode();actions();
+    media.attach(files,d.correction.files,d.correction.parts?.length?'本题切片':'订正原件');attachSourcePages(files,d,hw,()=>pick(uid(d)));syncQueueMode();actions();
     const row=rows.find(r=>uid(r)===selected);
     if(row?.paperVersion&&!row.mock){
       const tools=document.createElement('div');tools.className='cd-question-tools';
