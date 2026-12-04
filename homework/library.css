@@ -43,8 +43,8 @@ body:has(.library-work) .mike-launcher{top:auto!important;right:8px!important;le
 /* Narrow layouts keep touch-sized controls even with a mouse or keyboard. */
 @media(max-width:900px){
  .library-work button,.lib-dialog button,.library-work summary,.lib-dialog summary,.ink-tools button,.ink-tools summary,.ink-pages button,.ink-footer button{min-height:var(--ui-hit-size)}
- .lib-mobile-context{height:auto;min-height:48px;gap:4px}
- .lib-mobile-context>[data-directory]{min-width:0;overflow-wrap:anywhere;text-align:left}
+ .lib-mobile-context{height:auto;min-height:48px;flex-wrap:wrap;justify-content:flex-start;gap:8px;padding:6px 12px}
+ .lib-mobile-context>[data-directory]{min-width:max-content;white-space:nowrap;text-align:left}
  .lib-context-more>summary{gap:4px;white-space:nowrap;padding-inline:6px}
  .lib-reader-tools>button{min-width:44px}
 }
@@ -106,6 +106,9 @@ dialog.lib-dialog.lib-source-dialog{padding:22px 22px 18px;max-width:100vw}
 .lib-answer-options button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:52px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:12px;text-align:left;overflow:hidden}
 .lib-answer-options button b{font-size:14px}
 .lib-answer-options button span{color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* Text choices share readable rows; letter-only keys keep their compact grid. */
+.lib-review .lib-answer-options.has-answer-text {grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));grid-auto-rows:1fr}
+.lib-review .lib-answer-options.has-answer-text button {display:grid;grid-template-columns:1.4em minmax(0,1fr);align-content:center;align-items:baseline;overflow-wrap:anywhere;min-height:44px}
 .lib-answer-options button[aria-pressed="true"]{border-color:var(--sage-strong,#34766b);background:#e7f0ed;box-shadow:inset 0 0 0 1px #34766b}
 .lib-answer-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .lib-answer-actions button{min-height:40px}
@@ -240,8 +243,8 @@ dialog.lib-board-detail:not([open]),dialog.lib-board-dialog:not([open]){display:
 .library-manual-points{border:1px solid #d4c5a7!important;border-radius:8px;padding:10px!important;background:#f5f0e4;min-width:0}.library-manual-points legend{font-size:13px;font-weight:600}.library-manual-points p{font-size:12px;line-height:1.5;margin:4px 0 8px}.library-manual-points label{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}.library-manual-points label>span{flex:1;min-width:0;overflow-wrap:anywhere}.library-manual-points input{width:88px;min-width:0;min-height:36px;font-size:16px;padding:5px}
 
 .bank-publish-dialog .library-manual-points label,.lib-dialog .library-manual-points label{display:grid;grid-template-columns:minmax(0,1fr) 88px;align-items:center}.bank-publish-dialog .library-manual-points input,.lib-dialog .library-manual-points input{width:88px!important;max-width:88px!important;min-width:0!important}
-.lib-bank-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto}
-.lib-bank-actions>button,.lib-bank-actions>details>summary{min-height:40px;white-space:nowrap}
+.lib-bank-actions{display:flex;align-items:center;gap:8px;flex:0 1 auto;min-width:0;max-width:100%}
+.lib-bank-actions>button,.lib-bank-actions>details>summary{min-height:44px;white-space:nowrap}
 .lib-bank-actions .lib-selection-more>div{left:0;right:auto}
 .lib-bank-actions [data-selected-view]{margin-left:0}
 @media(max-width:900px){.lib-bank-actions>button,.lib-bank-actions>details>summary{min-height:44px}.lib-bank-top .lib-search{flex-basis:100%}}

@@ -397,3 +397,22 @@ body > .tw-brand {
 .cd:has(.cd-mode) { grid-template-rows:auto auto minmax(0,1fr); }
 .cd.cd-scoped:has(.cd-mode) { grid-template-rows:auto auto auto minmax(0,1fr); }
 #assignment-corrections > .cd { height:clamp(340px, calc(100dvh - 232px), 850px); }
+
+#teacher-list-actions > a {
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  min-inline-size:6em; padding-inline:10px; border-radius:var(--ui-control-radius);
+}
+#teacher-list-actions > .tw-text {
+  border:1px solid var(--ui-tool-line);background:var(--surface);color:var(--ui-tool-ink);text-decoration:none;
+}
+@media(max-width:760px) {
+  .homework-surface .roster-paper .paper-head {flex-wrap:wrap}
+  .homework-surface .roster-paper .paper-head .actions {flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  body #mobile-navigation.tw-mobile-nav > :is(button,a) {border-radius:var(--ui-control-radius)}
+}
+
+@media(max-width:360px) {
+  body .tw-brand {width:100%;min-width:0;box-sizing:border-box;padding-inline:6px;column-gap:4px}
+  .tw-brand #teacher-class-slot {flex:1 1 0;min-width:0}
+  .tw-brand #teacher-class-slot :is(label,select) {box-sizing:border-box;max-width:100%;min-width:0}
+}

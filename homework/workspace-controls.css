@@ -100,13 +100,13 @@ body .brand > .ui-desk-anchor { order: -10; margin-left: 0; display: inline-flex
 .ui-loading-skeleton { display: grid; gap: 10px; padding: 6px; max-width: 100%; }
 .ui-loading-skeleton i { display: block; min-height: 66px; border: 1px solid var(--ui-line); background: linear-gradient(100deg,var(--shell-ground),#e7edf3 48%,var(--shell-ground)); border-radius: var(--radius-md); }
 @media(prefers-reduced-motion:reduce) { .ui-loading-skeleton i { background:var(--shell-ground); } }
-.ui-flow-status { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; color: var(--ui-muted); border: 1px solid var(--ui-line); border-radius: 999px; background: var(--surface); }
+.ui-flow-status { display: inline-flex; white-space:nowrap; flex-shrink:0; align-items: center; gap: 5px; padding: 2px 8px; color: var(--ui-muted); border: 1px solid var(--ui-line); border-radius: 999px; background: var(--surface); }
 .ui-flow-status::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 body .assignment-toolbar.ui-filters { display:block; }
 
 body .assignment-management-row .task-stats .roster-count {
   color: var(--ui-muted); background: var(--shell-ground); border: 1px solid var(--ui-line); border-radius: 999px;
-  padding-inline:3px; gap:3px; font-variant-numeric:tabular-nums;
+  box-sizing:border-box; padding:0 5px; gap:3px; min-height:var(--control-h); line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums;
 }
 .assignment-management-row .ui-flow-status::before { flex:none; }
 body .assignment-management-row .task-stats .is-submitted { color:var(--ui-ink); background:var(--surface); }
@@ -115,10 +115,11 @@ body .assignment-management-row .task-stats .is-missing { color:#b42318; backgro
 body .assignment-management-row .task-stats .is-zero { color:#697582; background:transparent; border-color:transparent; }
 .assignment-management-row .is-zero::before { background:#c3ccd5; }
 body .assignment-management-row .task-stats .is-review { color:var(--tone-warn-ink); background:var(--tone-warn-bg); }
-.assignment-management-row .task-stats progress { max-width:100%; width:38px; align-self:center; accent-color:var(--ui-primary); }
+.assignment-management-row .task-stats progress { max-width:100%; width:30px; align-self:center; accent-color:var(--ui-primary); }
 @media(max-width:767px){
+  .assignment-management-row {container-type:inline-size; container-name:assignment-row;}
   body .assignment-row.assignment-management-row .task-stats {
-    display:grid; grid-column:1/-1; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px;
+    display:grid; grid-column:1/-1; grid-template-columns:repeat(4,minmax(max-content,1fr)); gap:8px;
   }
   body .assignment-management-row .task-stats progress { grid-column:1/-1; width:100%; height:5px; }
   body .assignment-management-row .task-stats .is-submitted { grid-column:1; }
@@ -126,7 +127,12 @@ body .assignment-management-row .task-stats .is-review { color:var(--tone-warn-i
   body .assignment-management-row .task-stats .is-published { grid-column:3; }
   body .assignment-management-row .task-stats .is-review { grid-column:4; }
   body .assignment-management-row .task-stats .hint { grid-column:1/-1; }
-  body .assignment-management-row .task-stats .roster-count { min-height:44px; min-width:0; justify-content:center; white-space:normal; overflow-wrap:anywhere; }
+  body .assignment-management-row .task-stats .roster-count { min-height:44px; min-width:0; padding-inline:2px; gap:2px; font-size:12px; justify-content:center; white-space:nowrap; }
+}
+@container assignment-row (max-width:20rem) {
+  body .assignment-row.assignment-management-row .task-stats {grid-template-columns:repeat(2,minmax(0,1fr));}
+  body .assignment-management-row .task-stats .is-published {grid-column:1;}
+  body .assignment-management-row .task-stats .is-review {grid-column:2;}
 }
 @media(max-width:760px) { .ui-filter-toolbar .filter-tabs { gap: 8px; } }
 .ui-wide-table :is(th,td):is([data-scan-column],tr[data-scan-row] > *) { box-shadow: inset 0 0 0 100vmax rgb(51 107 158 / 8%); }
@@ -297,3 +303,67 @@ body .paper .badge.ui-flow-status { color:var(--ui-muted); background:white; bor
 [data-mock-form] select,[data-mock-form] input:not([type=checkbox]) {width:100%;min-width:0;min-height:44px}
 [data-mock-tasks]:not(:empty) {margin-block:16px}
 @media(max-width:640px){[data-mock-form]{grid-template-columns:minmax(0,1fr)}}
+
+/* Short task controls share a box whether rendered as a link, button or summary. */
+body :is(.task-actions,.task-action-row,.roster-paper .paper-head .actions,.lib-bank-actions,.lib-teacher-actions,.lib-source-links,.recap-actions,.study-controls,.ui-decision footer,.sp-dialog footer,.ui-filter-toolbar .filter-tabs,.student-assignment-toolbar .filter-tabs) > :is(button,a),
+body .lib-bank-actions > details > summary,
+body .recap-actions [data-recap-lesson] button {
+  box-sizing:border-box;
+  min-height:var(--ui-hit-size);
+  border-radius:var(--ui-control-radius);
+  font-size:var(--ui-control-size);
+  line-height:1.25;
+  white-space:nowrap;
+}
+body :is(.recap-actions,.roster-paper .paper-head .actions,.task-action-row) > .text-button,
+body .lib-source-links a {
+  display:inline-flex; align-items:center; justify-content:center;
+  padding-inline:10px; border:1px solid var(--ui-tool-line);
+  background:var(--surface); color:var(--ui-tool-ink); text-decoration:none;
+}
+body :is(.task-action-row,.lib-bank-actions,.recap-actions,.study-controls) {gap:var(--ui-action-gap);flex-wrap:wrap}
+body .student-assignment-toolbar .filter-tabs button,
+body .ui-filter-toolbar .filter-tabs button {flex:1 0 max-content; border-radius:var(--ui-control-radius)}
+body .rv-header :is(.rv-back,.rv-toggle-scores,.rv-students button,.rv-work-menu > summary) {
+  box-sizing:border-box; min-height:44px; border-radius:var(--ui-control-radius);
+}
+body .rv-header .rv-back span {font-size:var(--ui-control-size)}
+@media(max-width:760px) {
+  .roster-paper .paper-head .actions {width:100%;flex-wrap:wrap}
+  body .roster-paper .paper-head .actions > :is(a,button) {flex:1 0 max-content}
+  body .lib-bank-top .lib-bank-actions {display:grid;width:100%;grid-template-columns:repeat(2,minmax(max-content,1fr))}
+  body .lib-bank-actions > details > summary {text-align:center}
+}
+
+body .assignment-row.mock-task-row {
+  display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:8px 12px;
+}
+.mock-task-row > div {min-width:0;overflow-wrap:anywhere}
+.mock-task-row > .secondary {
+  display:inline-flex;justify-content:center;align-items:center;box-sizing:border-box;
+  min-width:7em;min-height:44px;padding-inline:10px;white-space:nowrap;border-radius:var(--ui-control-radius);
+}
+
+/* Give peer filters the same column even when the last row is incomplete. */
+body :is(.ui-filter-toolbar,.student-assignment-toolbar,.roster-toolbar) .filter-tabs {
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:var(--ui-action-gap);
+}
+body :is(.ui-filter-toolbar,.student-assignment-toolbar,.roster-toolbar) .filter-tabs button {
+  min-height:var(--ui-hit-size);padding-inline:6px;line-height:1.25;white-space:nowrap;
+}
+body .recap-actions .study-controls > button {min-width:6em}
+@media(max-width:760px) {
+  body :is(.student-assignment-toolbar,.roster-toolbar) .filter-tabs {
+    width:100%;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,5rem),1fr));
+  }
+  body .roster-paper .paper-head .actions {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  }
+  body .roster-paper .paper-head .actions > :is(button,a) {justify-content:center;text-align:center}
+}
+@media(min-width:375px) and (max-width:760px) {
+  body :is(.student-assignment-toolbar,.roster-toolbar) .filter-tabs {
+    grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(max-content,1fr);overflow-x:auto;
+  }
+  body :is(.student-assignment-toolbar,.roster-toolbar) .filter-tabs button {padding-inline:3px}
+}

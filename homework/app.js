@@ -348,7 +348,7 @@ function chooseAssignmentMode(){
  const back=embedded&&embeddedContext?.returnToGuide
    ? '<a class="secondary" href="#guide" data-teacher-return>返回工作导航</a>'
    : link('assignments','返回作业列表');
- main.innerHTML=`<section class="paper assignment-start">${head('','新建作业','',back)}<div class="assignment-modes">${embedded?'<a href="#bank" data-teacher-return class="assignment-mode"><strong>从题库选题</strong><span>选用已有题目，组卷并布置给班级。</span></a>':''}${link('mock-task','<strong>自主模考</strong><span>按教学班布置限时模考，支持因人组卷和全班同卷。</span>','assignment-mode')}${link('mcq-import','<strong>在线作答</strong><span>从 PDF 切题，学生逐题在线作答。</span>','assignment-mode')}${link('new/upload','<strong>上传作答</strong><span>发布题纸，学生提交照片、PDF 或文字。</span>','assignment-mode')}</div><p class="hint">切题草稿可在「在线作答」中继续。</p></section>`;
+ main.innerHTML=`<section class="paper assignment-start">${head('','新建作业','',back)}<div class="assignment-modes">${embedded?'<a href="#bank" data-teacher-return class="assignment-mode"><strong>从题库选题</strong><span>选用已有题目，组卷并布置给班级。</span></a>':''}${link('mock-task','<strong>自主模考</strong><span>布置限时模考，可选因人组卷或全班同卷。</span>','assignment-mode')}${link('mcq-import','<strong>在线作答</strong><span>从 PDF 切题，学生逐题在线作答。</span>','assignment-mode')}${link('new/upload','<strong>上传作答</strong><span>发布题纸，学生提交照片、PDF 或文字。</span>','assignment-mode')}</div><p class="hint">切题草稿可在「在线作答」中继续。</p></section>`;
 }
 async function newAssignment() {
  if(!state.classes.length){go('account');toast('请先在教师端确认班级，作业工作台会自动同步');return;}

@@ -1160,3 +1160,11 @@ body[data-section="bank"] #mobile-navigation{padding-right:8px}
   .paper-builder .pb-topic,.paper-builder .pb-check,.paper-builder summary{min-height:44px;}
   .bank-head:has(#bank-build){flex-wrap:wrap;}
 }
+
+@media(min-width:901px) {
+  .bank-workspace-layout .bank-pick,.bank-workspace-layout .bank-crop-btn {
+    box-sizing:border-box;height:32px;min-width:32px;border-radius:var(--ui-control-radius);border-color:var(--ui-tool-line);
+  }
+  .bank-workspace-layout .bank-pick {width:32px}
+  .bank-workspace-layout .bank-crop-btn {font-size:12px}
+}

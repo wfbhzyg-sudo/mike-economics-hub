@@ -36,7 +36,7 @@ export function mountMockList(host,{api,link,h,state,refresh}){
       counts.all++;counts[key]=(counts[key]||0)+1;
       return state.assignmentFilter==='all'||state.assignmentFilter===key;
     });
-    host.innerHTML=rows.length?'<h2>自主模考作业</h2>'+rows.map(t=>'<article class="assignment-row"><div><strong>'+link('mock-task/'+encodeURIComponent(t.id),h(t.title),'task-name')+'</strong><div class="meta">'+h(subjectInfo(t.course)?.label||t.course)+' · '+t.questionCount+' 题 · '+t.timeLimitMinutes+' 分钟 · '+time(t.dueAt)+' 截止</div></div>'+link('mock-task/'+encodeURIComponent(t.id),teacher?'查看名单':status(t,t.progress),'secondary')+'</article>').join(''):'';
+    host.innerHTML=rows.length?'<h2>自主模考作业</h2>'+rows.map(t=>'<article class="assignment-row mock-task-row"><div><strong>'+link('mock-task/'+encodeURIComponent(t.id),h(t.title),'task-name')+'</strong><div class="meta">'+h(subjectInfo(t.course)?.label||t.course)+' · '+t.questionCount+' 题 · '+t.timeLimitMinutes+' 分钟 · '+time(t.dueAt)+' 截止</div></div>'+link('mock-task/'+encodeURIComponent(t.id),teacher?'查看名单':status(t,t.progress),'secondary')+'</article>').join(''):'';
     return counts;
   };
 }
@@ -95,7 +95,15 @@ export async function mockTaskPage(ctx,id){
   if(!host.isConnected)return;
   host.innerHTML='<h1>'+h(task.title)+'</h1>'+link('assignments','返回作业列表')+'<p>'+h(subjectInfo(task.course)?.label||task.course)+' · '+task.questionCount+' 题 · '+task.timeLimitMinutes+' 分钟 · '+(task.mode==='common'?'全班同卷':'因人组卷')+'</p><p>'+(task.opensAt?time(task.opensAt)+' 开放 · ':'')+time(task.dueAt)+(task.deadlineRule==='hard'?' 统一收卷':' 关闭开卷入口，已开卷可用满时长')+'</p>';
   if(teacher){
-    host.innerHTML+='<h2>提交名单 · '+students.filter(s=>s.progress?.status==='submitted').length+' / '+students.length+'</h2><button type="button" class="secondary" data-refresh>刷新名单</button>'+students.map(s=>'<div class="assignment-row"><strong>'+h(s.name)+'</strong><span>'+status(task,s.progress)+(s.progress?.topics?.some(t=>t.correct<t.count)?' · 待巩固 '+s.progress.topics.filter(t=>t.correct<t.count).map(t=>h(t.topic)).join('、'):'')+(s.progress?.status==='submitted'&&task.mode==='common'?' · '+s.progress.total+' / '+task.questionCount:'')+'</span></div>').join('');
+    const roster=students.map(s=>{
+      const weak=s.progress?.topics?.filter(t=>t.correct<t.count).map(t=>h(t.topic))||[];
+      const score=s.progress?.status==='submitted'&&task.mode==='common'?' · '+s.progress.total+' / '+task.questionCount:'';
+      return '<div class="assignment-row mock-task-row"><div><strong>'+h(s.name)+'</strong>'+
+        (weak.length?'<div class="meta">待巩固 '+weak.join('、')+'</div>':'')+'</div>'+
+        '<span class="ui-flow-status">'+status(task,s.progress)+score+'</span></div>';
+    });
+    host.innerHTML+='<h2>提交名单 · '+students.filter(s=>s.progress?.status==='submitted').length+' / '+students.length+
+      '</h2><button type="button" class="secondary" data-refresh>刷新名单</button>'+roster.join('');
     host.querySelector('[data-refresh]').onclick=()=>mockTaskPage(ctx,id).catch(e=>ctx.toast(e.message));return;
   }
   const offset=Date.parse(serverNow)-Date.now();

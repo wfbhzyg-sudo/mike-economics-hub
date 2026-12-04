@@ -135,3 +135,12 @@ body[data-section=lecture] #workspace{margin-top:12px}
 .guide-today small { color: var(--ui-muted); }
 .guide-today[data-highlight=true] { outline: 2px solid var(--ui-focus); }
 @media(max-width:760px) { .guide-today > strong { width: 100%; } }
+
+.guide-hero-actions > a {
+  justify-content:center;inline-size:8em;max-inline-size:100%;box-sizing:border-box;
+  padding-inline:10px;border-radius:var(--ui-control-radius);
+}
+.guide-hero-actions .guide-secondary {border:1px solid currentColor;text-decoration:none!important}
+@media(max-width:360px){
+  .guide-grid .guide-tile {grid-column:1/-1}
+}
