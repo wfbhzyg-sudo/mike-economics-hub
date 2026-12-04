@@ -1,4 +1,4 @@
-import {pdfLibrary,openPDF} from './pdf-reader.js';
+import {openAttachmentPDF} from './pdf-reader.js';
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function mountReviewGallery(root,{files=[],text='',storageKey='',initialFileId='',label='学生作答',fullscreen=true,fitContent=false,marker=null}={}) {
@@ -6,7 +6,7 @@ export function mountReviewGallery(root,{files=[],text='',storageKey='',initialF
   const pages=files.flatMap(f=>Array.from({length:f.mime==='application/pdf'?Math.max(1,f.pages||1):1},(_,i)=>({file:f,page:i+1,key:f.id+':'+(i+1)})));
   if(text.trim())pages.push({text,key:'text'});
   let persistTimer;let current=0,stamp=0,destroyed=false,asset=null,pdfRender=null,renderTimer,resizeFrame,gestureFrame,gesture=null,drag=null,lastTap=null;
-  const docs=new Map(),images=new Map(),positions=new Map();let zoom=1,rotation=0,mode='width';
+  const reading=new AbortController(),docs=new Map(),images=new Map(),positions=new Map();let zoom=1,rotation=0,mode='width';
   let cached;try{cached=JSON.parse(sessionStorage.getItem(storageKey));}catch{}
   if(cached?.positions)for(const [k,v] of cached.positions)positions.set(k,v);
   if(Number.isInteger(cached?.current))current=clamp(cached.current,0,Math.max(0,pages.length-1));
@@ -39,11 +39,20 @@ export function mountReviewGallery(root,{files=[],text='',storageKey='',initialF
   function changeView(fn,point){
     if(!asset||asset.text)return;const box=viewport.getBoundingClientRect(),old=stage.getBoundingClientRect();const x=point?.x??box.left+viewport.clientWidth/2,y=point?.y??box.top+Math.min(viewport.clientHeight/2,240);
     const rx=(x-old.left)/old.width,ry=(y-old.top)/old.height;fn();layout();const next=stage.getBoundingClientRect();viewport.scrollLeft+=next.left+rx*next.width-x;viewport.scrollTop+=next.top+ry*next.height-y;remember();
-    clearTimeout(renderTimer);renderTimer=setTimeout(()=>void renderPDF(),180);
+    clearTimeout(renderTimer);renderTimer=setTimeout(()=>void renderPDF(),80);
   }
   function setZoom(value,point){changeView(()=>{zoom=clamp(value,.5,4);},point);}
-  async function imageFor(p){if(!images.has(p.file.id)){const img=new Image();img.decoding='async';img.draggable=false;img.alt=label;const ready=new Promise((resolve,reject)=>{img.onload=()=>resolve(img);img.onerror=()=>{images.delete(p.file.id);reject(Error('图片暂未加载，请重试'));};});img.src=sourceUrl(p);images.set(p.file.id,ready);}return images.get(p.file.id);}
-  async function pdfFor(p){if(!docs.has(p.file.id)){const lib=await pdfLibrary();if(destroyed)throw Error('closed');const task=openPDF(p.file.id,lib);docs.set(p.file.id,task);}const task=docs.get(p.file.id);try{return await task.promise;}catch(e){if(docs.get(p.file.id)===task)docs.delete(p.file.id);void task.destroy().catch(()=>{});throw e;}}
+  async function imageFor(p,priority='auto'){if(!images.has(p.file.id)){const img=new Image();img.decoding='async';img.fetchPriority=priority;img.draggable=false;img.alt=label;const ready=new Promise((resolve,reject)=>{img.onload=()=>resolve(img);img.onerror=()=>{images.delete(p.file.id);reject(Error('图片暂未加载，请重试'));};});img.src=sourceUrl(p);images.set(p.file.id,ready);}return images.get(p.file.id);}
+  async function pdfFor(p){
+    const id=p.file.id;
+    let opening=docs.get(id);
+    if(!opening){opening=openAttachmentPDF(p.file,'',reading.signal);docs.set(id,opening);}
+    try{return await (await opening).promise;}
+    catch(error){
+      if(docs.get(id)===opening){docs.delete(id);void opening.then(task=>task.destroy()).catch(()=>{});}
+      throw error;
+    }
+  }
   async function renderPDF(){
     const target=asset,token=stamp;if(!target?.pdf||destroyed)return;pdfRender?.cancel();const canvas=document.createElement('canvas'),scale=fitScale()*zoom,density=Math.min(devicePixelRatio||1,2,Math.sqrt(9000000/(target.w*target.h*scale*scale))),view=target.pdf.getViewport({scale:scale*density});canvas.width=Math.ceil(view.width);canvas.height=Math.ceil(view.height);const task=target.pdf.render({canvasContext:canvas.getContext('2d'),viewport:view});pdfRender=task;
     try{await task.promise;if(destroyed||token!==stamp||target!==asset)return;canvas.className='rv-sheet';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',label+' PDF，第 '+pages[current].page+' 页');target.el.replaceWith(canvas);target.el=canvas;layout();status.textContent='';}
@@ -57,7 +66,9 @@ export function mountReviewGallery(root,{files=[],text='',storageKey='',initialF
       const position=positions.get(p.key);zoom=position?.zoom||1;rotation=position?.rotation||0;mode=position?.mode||'width';
       if(p.text){const article=document.createElement('article');article.textContent=p.text;stage.append(article);asset={text:true};marker?.attachText?.(stage,article);status.textContent='';}
       else if(p.file.mime==='application/pdf'){const doc=await pdfFor(p),pdf=await doc.getPage(p.page);if(destroyed||token!==stamp)return;const size=pdf.getViewport({scale:1}),el=document.createElement('canvas');el.className='rv-sheet';stage.append(el);asset={w:size.width,h:size.height,el,pdf};layout();await renderPDF();}
-      else{const img=await imageFor(p);if(destroyed||token!==stamp)return;img.className='rv-sheet';stage.append(img);asset={w:img.naturalWidth,h:img.naturalHeight,el:img};layout();status.textContent='';}
+      else{const first=imageFor(p,'high'),next=pages[current+1]?.file;
+        if(next?.mime?.startsWith('image/')&&next.size>0&&next.size<=1024*1024&&!navigator.connection?.saveData)void imageFor(pages[current+1],'low').catch(()=>{});
+        const img=await first;if(destroyed||token!==stamp)return;img.className='rv-sheet';stage.append(img);asset={w:img.naturalWidth,h:img.naturalHeight,el:img};layout();status.textContent='';}
       if(destroyed||token!==stamp)return;if(marker&&p.file)marker.attachPage(stage,p.key,()=>rotation);viewport.scrollLeft=position?.left||0;viewport.scrollTop=position?.top||0;controls();remember();
       // Decode adjacent photos only, and keep a bounded cache for large uploads.
       for(const neighbor of [pages[current+1],pages[current-1]])if(neighbor?.file?.mime.startsWith('image/'))void imageFor(neighbor).catch(()=>{});
@@ -103,7 +114,7 @@ export function mountReviewGallery(root,{files=[],text='',storageKey='',initialF
   viewport.addEventListener('touchcancel',()=>{gesture=null;lastTap=null;cancelAnimationFrame(gestureFrame);},{passive:true});
   viewport.addEventListener('scroll',remember,{passive:true});
   const keydown=e=>{if(e.target.closest('input,textarea,select,[contenteditable]'))return;if(e.key==='Escape'){if(!$('.rv-album').hidden){e.preventDefault();e.stopPropagation();album(false);}else if(root.closest('.review-studio')?.dataset.imageOnly==='true')full();return;}if(['ArrowLeft','ArrowRight','+','-'].includes(e.key)){e.preventDefault();if(e.key==='ArrowLeft')void show(current-1);if(e.key==='ArrowRight')void show(current+1);if(e.key==='+')setZoom(zoom*1.25);if(e.key==='-')setZoom(zoom/1.25);}};root.addEventListener('keydown',keydown);
-  let width=0;const observer=new ResizeObserver(()=>{if(width===viewport.clientWidth&&mode!=='page')return;width=viewport.clientWidth;cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{layout();clearTimeout(renderTimer);renderTimer=setTimeout(()=>void renderPDF(),180);});});observer.observe(viewport);
+  let width=0;const observer=new ResizeObserver(()=>{if(width===viewport.clientWidth&&mode!=='page')return;const firstSize=!width;width=viewport.clientWidth;if(firstSize&&!asset)return;cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{layout();clearTimeout(renderTimer);renderTimer=setTimeout(()=>void renderPDF(),180);});});observer.observe(viewport);
   if(pages.length)void show(current,false);else{status.textContent=label+'暂无可查看的附件或文字';controls();}
-  return {showKey(key){const i=pages.findIndex(p=>p.key===key);if(i>=0&&i!==current)return show(i);},showFile(id){const i=pages.findIndex(p=>p.file?.id===id);if(i>=0&&i!==current)void show(i);},destroy(){remember();clearTimeout(persistTimer);try{sessionStorage.setItem(storageKey,JSON.stringify({current,positions:[...positions]}));}catch{}destroyed=true;stamp++;observer.disconnect();clearTimeout(renderTimer);cancelAnimationFrame(resizeFrame);cancelAnimationFrame(gestureFrame);pdfRender?.cancel();for(const task of thumbnailTasks)task.cancel();for(const task of docs.values())void task.destroy().catch(()=>{});images.clear();}};
+  return {showKey(key){const i=pages.findIndex(p=>p.key===key);if(i>=0&&i!==current)return show(i);},showFile(id){const i=pages.findIndex(p=>p.file?.id===id);if(i>=0&&i!==current)void show(i);},destroy(){remember();clearTimeout(persistTimer);try{sessionStorage.setItem(storageKey,JSON.stringify({current,positions:[...positions]}));}catch{}destroyed=true;stamp++;observer.disconnect();clearTimeout(renderTimer);cancelAnimationFrame(resizeFrame);cancelAnimationFrame(gestureFrame);pdfRender?.cancel();for(const task of thumbnailTasks)task.cancel();reading.abort();for(const opening of docs.values())void opening.then(task=>task.destroy()).catch(()=>{});images.clear();}};
 }

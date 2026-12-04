@@ -1942,13 +1942,28 @@ export async function createHomework({externalAuth} = {}) {
             if(user.role==="student" && (s.offlineEvidence||s.offlineMakeup?.mode==='questions'))detail.questions=offlineResultQuestions(s,detail.questions);
             if(user.role==='student' && !route[2] && url.searchParams.get('receipt')==='1')detail.frqFeedback=await publishedCounts(db,s);
             if(user.role==='teacher'&&!route[2]&&s.rubricSnapshot?.some(q=>q.type==='short'))detail.feedbackDrafts=await feedbackDrafts(db,s);
+            const focused=user.role==='teacher' && !route[2] && url.searchParams.get('view')==='review-focus';
+            const focusClass=focused?classKey(url.searchParams.get('class')):'';
+            const focusScope=focusClass?await deskScope(availableClasses,availableStudents):null;
+            const members=focusScope?.students.filter(person=>person.classIds.includes(focusClass));
+            if(focusClass)assert(focusScope.classes.some(cls=>cls.id===focusClass)&&members.some(p=>p.id===s.studentId),'本班没有这份作答',404);
             if(user.role==="teacher" && !detail.studentName){
-              const student=(await availableStudents()).find(person=>person.id===s.studentId);
+              const student=(members || await availableStudents()).find(person=>person.id===s.studentId);
               detail.studentName=student?.name || (await db.get(s.studentId))?.name || "历史学生";
             }
-            const queue = user.role==='teacher' && url.searchParams.get('view')==='review-focus' && !route[2]
-              ? await db.reviewQueue(user.id,s.assignmentId,s.id) : null;
-            return (json(res,{...(queue ? {queue} : {}),submission:{...detail,...(historyQuestions?{historyQuestions}:{}),...(correctionSummary?{correctionSummary,correctionRows:correctionRowsForReceipt}:{}),responses:s.responses||{},assignment:publicAssignment(receiptAssignment??await db.get(s.assignmentId))}}),true);
+            const queue=focused ? await db.reviewQueue(user.id,s.assignmentId,s.id,focusClass,members?.map(p=>p.id)) : null;
+            if(focusClass)assert(queue.some(row=>row.id===s.id),'本班没有这份作答',404);
+            let initialFeedback;
+            if(queue && url.searchParams.has('feedback')){
+              const first=s.rubricSnapshot?.[0], requested=url.searchParams.get('feedback');
+              const question=requested?s.rubricSnapshot?.find(q=>String(q.id)===requested):first;
+              if(question?.type==='short'){
+                const id=String(question.id);
+                const data=await frqAnnotations({db,s,user,question:id,method:'GET',requireSubmission});
+                initialFeedback={submissionId:s.id,question:id,data};
+              }
+            }
+            return (json(res,{...(initialFeedback?{initialFeedback}:{}),...(queue ? {queue} : {}),submission:{...detail,...(historyQuestions?{historyQuestions}:{}),...(correctionSummary?{correctionSummary,correctionRows:correctionRowsForReceipt}:{}),responses:s.responses||{},assignment:publicAssignment(receiptAssignment??await db.get(s.assignmentId))}}),true);
           }
           teacher();
           const b = await body(req);

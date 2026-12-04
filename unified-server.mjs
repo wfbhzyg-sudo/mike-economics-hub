@@ -98,6 +98,9 @@ const server=http.createServer(async(req,res)=>{
   res.setHeader('Content-Type',type);res.setHeader('Vary','Cookie, Accept-Encoding');
   if(/^assets\/notebook\/(desk-v1\.css|bootstrap-v1\.js)$/.test(relative))res.setHeader('Cache-Control','private, max-age=86400');
   if(relative.startsWith('assets/notebook/')&&publicAssets.has(relative))res.setHeader('Vary','Accept-Encoding');
+  // Only fingerprinted vendor code can be reused. Teacher/student files never use this policy.
+  const pdfVersion=relative==='assets/pdfjs/pdf.mjs'?'cbabeebf4df6':relative==='assets/pdfjs/pdf.worker.mjs'?'43710009ea26':null;
+  if(pdfVersion && u.searchParams.get('v')===pdfVersion)res.setHeader('Cache-Control','private, max-age=31536000, immutable');
   if(relative.startsWith('assets/homeroom/'))res.setHeader('Cache-Control','no-store');
   else if(publicAssets.has(relative))res.setHeader('Cache-Control',/^companion\.(js|css)$/.test(relative)?'public, no-cache':'public, max-age=86400');
   if(relative==='teacher/index.html'){

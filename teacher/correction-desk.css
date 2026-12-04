@@ -121,3 +121,5 @@ body[data-section=corrections] .tw-sidebar{contain:size;overflow:auto}
 .cd-tabs button {white-space:nowrap}
 @media(max-width:760px){.cd-tabs button{min-height:var(--ui-hit-size)}}
 .cd-source-dialog{box-sizing:border-box;width:min(94vw,850px);max-height:94dvh;padding:12px;border:1px solid #bccddd;border-radius:10px}.cd-source-dialog header,.cd-source-dialog footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px}.cd-source-scroll{max-height:72dvh;overflow:auto;text-align:center}.cd-source-image{display:inline-block;position:relative;max-width:100%;vertical-align:top}.cd-source-image img{display:block;max-width:100%;max-height:70dvh;touch-action:none}.cd-source-image i{position:absolute;box-sizing:border-box;pointer-events:none;border:2px solid #2467a2;background:#3878bc1c}
+
+@media(max-width:700px){.cd-pair:has(.cd-response .cd-preview) .cd-response{grid-row:1}}

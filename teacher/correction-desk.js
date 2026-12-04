@@ -164,7 +164,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     else{dropPaper();paperView={signature,article:$('.cd-original'),paper,media:createCorrectionMedia(shell,d)};paperView.media.attach(paper,q?.files||[],'原题附图');}
     if(d.correction.missingSource){
       const notice=document.createElement('p');notice.className='cd-feedback';notice.textContent='已核对原件，未找到本题作答。需要补充对应题目的纸面照片。';files.append(notice);
-    }else media.attach(files,d.correction.files,d.correction.parts?.length?'本题切片':'订正原件');
+    }else media.attach(files,d.correction.files,d.correction.parts?.length?'本题切片':'订正原件',{primary:true});
     attachSourcePages(files,d,hw,()=>pick(uid(d)));syncQueueMode();actions();
     const row=rows.find(r=>uid(r)===selected);
     if(row?.paperVersion&&!row.mock){

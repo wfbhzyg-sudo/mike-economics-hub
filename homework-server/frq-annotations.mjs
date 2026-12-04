@@ -105,7 +105,7 @@ export async function frqAnnotations({db,s,user,question,method,body,requireSubm
     const ids=[...new Set(Object.values(sources).flatMap(source=>source.ids))];
     const meta=new Map(await Promise.all(ids.map(async id=>[id,await db.get(id,c)])));
     const documents=Object.fromEntries(Object.entries(sources).map(([k,source])=>[k,{
-      text:source.text,start:source.start||null,files:source.ids.map(id=>meta.get(id)).filter(f=>f?.mime && (k==='answer'?f.purpose==='submission':['question','library'].includes(f.purpose))).map(f=>({id:f.id,mime:f.mime,name:f.name,pages:f.mime==='application/pdf'?Math.max(1,f.pages||1):1}))
+      text:source.text,start:source.start||null,files:source.ids.map(id=>meta.get(id)).filter(f=>f?.mime && (k==='answer'?f.purpose==='submission':['question','library'].includes(f.purpose))).map(f=>({id:f.id,mime:f.mime,name:f.name,size:f.size,pages:f.mime==='application/pdf'?Math.max(1,f.pages||1):1}))
     }]));
     if(method==='PUT'){
       assert(current.status!=='draft'&&current.status!=='returned','此作答已变更，请重新打开',409);
