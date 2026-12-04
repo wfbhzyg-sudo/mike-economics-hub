@@ -3911,21 +3911,21 @@
 
 /* Assignment workflow: one task per row, compact configuration and readable paper. */
 .homework-surface .search-hit{background:#f8e7a7;color:inherit;border-radius:2px;padding:0 1px}
-.homework-surface .assignment-management-row{display:grid;grid-template-columns:minmax(0,1fr) 350px 148px;gap:12px;padding:18px 16px;align-items:center}
+.homework-surface .assignment-management-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(25.5rem,max-content) 148px;gap:12px;padding:18px 16px;align-items:center}
 .homework-surface .assignment-management-row .task-copy{min-width:0}
 .homework-surface .assignment-management-row .task-title{justify-content:flex-start}
 .homework-surface .assignment-management-row .task-name{font-size:16px;line-height:1.5;font-weight:600;overflow-wrap:anywhere}
 .homework-surface .assignment-management-row .task-stats{display:flex;flex-wrap:wrap;gap:8px;margin:0;align-items:center}
 .homework-surface .roster-count{border-radius:6px;padding:6px 9px;font-size:13px;white-space:nowrap;text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
 @media(min-width:921px){
-  .homework-surface .assignment-management-row .task-stats{display:grid;grid-template-columns:38px repeat(4,minmax(0,1fr));gap:6px;font-variant-numeric:tabular-nums}
+  .homework-surface .assignment-management-row .task-stats{display:grid;grid-template-columns:30px repeat(4,minmax(max-content,1fr));gap:6px;font-variant-numeric:tabular-nums}
   .homework-surface .task-stats progress{grid-column:1}
   .homework-surface .task-stats .is-submitted{grid-column:2}
   .homework-surface .task-stats :is(.is-zero,.is-missing,.is-neutral,.is-unrecorded){grid-column:3}
   .homework-surface .task-stats .is-published{grid-column:4}
   .homework-surface .task-stats .is-review{grid-column:5}
   .homework-surface .assignment-management-row .task-stats>.hint{grid-column:1/-1}
-  .homework-surface .assignment-management-row .task-stats>.roster-count{grid-row:1;justify-content:center;white-space:normal;overflow-wrap:anywhere}
+  .homework-surface .assignment-management-row .task-stats>.roster-count{grid-row:1;justify-content:center;white-space:nowrap}
 }
 .homework-surface .assignment-management-row .task-actions{gap:6px;flex-wrap:nowrap;justify-content:flex-end}
 .homework-surface .assignment-management-row .task-actions>a,.homework-surface .assignment-management-row .task-actions>button{min-height:36px;padding:7px 11px;font-size:13px}

@@ -299,7 +299,7 @@ export async function showLibrary({main,state,api,post,put,go,toast},unitOrTopic
     const title=choice?(q.status==='ready'?'修改答案':'核对答案'):'评分要点';
     const letters=options.map(o=>'<button type="button" data-answer="'+h(o.label)+'" aria-pressed="false"><b>'+h(o.label)+'</b> '+h(o.text)+'</button>').join('');
     return '<details class="lib-review" data-review-id="'+h(q.id)+'" '+(q.status!=='ready'||reviewDrafts.has(q.id)?'open':'')+'><summary>'+title+'</summary>'+
-      (choice?'<div class="lib-answer-options" role="group" aria-label="选择参考答案">'+letters+'</div><button type="button" class="primary" data-answer-save>保存并核对</button>':'')+
+      (choice?'<div class="lib-answer-options'+(options.some(o=>o.text)?' has-answer-text':'')+'" role="group" aria-label="选择参考答案">'+letters+'</div><button type="button" class="primary" data-answer-save>保存并核对</button>':'')+
       '<div class="lib-answer-actions">'+
       (choice?'<button type="button" data-suggest>AI 建议答案</button>':'')+
       '<button type="button" data-answer-upload>'+(choice?'上传答案':'上传评分要点')+'</button><button type="button" data-reslice-toggle>框选 / 多页切片</button></div>'+

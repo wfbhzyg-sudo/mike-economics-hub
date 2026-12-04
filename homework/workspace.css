@@ -1972,21 +1972,21 @@ legend {
 
 /* Assignment workflow: one task per row, compact configuration and readable paper. */
 .search-hit{background:#f8e7a7;color:inherit;border-radius:2px;padding:0 1px}
-.assignment-management-row{display:grid;grid-template-columns:minmax(0,1fr) 350px 148px;gap:12px;padding:18px 16px;align-items:center}
+.assignment-management-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(25.5rem,max-content) 148px;gap:12px;padding:18px 16px;align-items:center}
 .assignment-management-row .task-copy{min-width:0}
 .assignment-management-row .task-title{justify-content:flex-start}
 .assignment-management-row .task-name{font-size:16px;line-height:1.5;font-weight:600;overflow-wrap:anywhere}
 .assignment-management-row .task-stats{display:flex;flex-wrap:wrap;gap:8px;margin:0;align-items:center}
 .roster-count{border-radius:6px;padding:6px 9px;font-size:13px;white-space:nowrap;text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
 @media(min-width:921px){
-  .assignment-management-row .task-stats{display:grid;grid-template-columns:38px repeat(4,minmax(0,1fr));gap:6px;font-variant-numeric:tabular-nums}
+  .assignment-management-row .task-stats{display:grid;grid-template-columns:30px repeat(4,minmax(max-content,1fr));gap:6px;font-variant-numeric:tabular-nums}
   .task-stats progress{grid-column:1}
   .task-stats .is-submitted{grid-column:2}
   .task-stats :is(.is-zero,.is-missing,.is-neutral,.is-unrecorded){grid-column:3}
   .task-stats .is-published{grid-column:4}
   .task-stats .is-review{grid-column:5}
   .assignment-management-row .task-stats>.hint{grid-column:1/-1}
-  .assignment-management-row .task-stats>.roster-count{grid-row:1;justify-content:center;white-space:normal;overflow-wrap:anywhere}
+  .assignment-management-row .task-stats>.roster-count{grid-row:1;justify-content:center;white-space:nowrap}
 }
 .assignment-management-row .task-actions{gap:6px;flex-wrap:nowrap;justify-content:flex-end}
 .assignment-management-row .task-actions>a,.assignment-management-row .task-actions>button{min-height:36px;padding:7px 11px;font-size:13px}

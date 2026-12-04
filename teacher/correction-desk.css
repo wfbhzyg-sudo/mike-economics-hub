@@ -115,3 +115,7 @@ body[data-section=corrections] .tw-sidebar{contain:size;overflow:auto}
 
 .cd-current{container:correction-column / inline-size}
 @container correction-column (max-width:680px){.cd-pair{grid-template-columns:minmax(0,1fr)}}
+
+.cd-tabs {display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.cd-tabs button {white-space:nowrap}
+@media(max-width:760px){.cd-tabs button{min-height:var(--ui-hit-size)}}
