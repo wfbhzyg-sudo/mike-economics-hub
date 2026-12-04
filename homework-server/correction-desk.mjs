@@ -95,9 +95,9 @@ export async function correctionDetail(db,user,scope,noteId,entryId){
   const work=await db.get(note.assignmentId);assert(inScope(work,note,user,scope),'找不到订正记录',404);
   const index=note.corrections.findIndex((e,i)=>entryKey(e,i)===entryId);assert(index>=0,'找不到本次订正',404);
   const entry=note.corrections[index],mock=work.type==='self-practice-attempt';
-  const reviews=(await db.find('correction-review',{studentId:note.studentId,assignmentId:work.id})).filter(r=>r.noteKey===note.id);
-  const review=reviews.find(r=>r.correctionId===entry.id&&r.studentId===note.studentId);
-  const events=await db.find('correction-review-event',{assignmentId:work.id,studentId:note.studentId});
+  const filters={studentId:note.studentId,assignmentId:work.id};
+  const [reviews,events]=await Promise.all([db.find('correction-review',filters),db.find('correction-review-event',filters)]);
+  const review=reviews.find(r=>r.noteKey===note.id&&r.correctionId===entry.id&&r.studentId===note.studentId);
   const eventFor=id=>id&&events.filter(e=>e.correctionId===id).sort((a,b)=>b.at.localeCompare(a.at))[0];
   const historic=eventFor(entry.id),prior=eventFor(note.corrections[index-1]?.id);
   const subId=review?.submissionId||entry.submissionId;
@@ -118,8 +118,7 @@ export async function correctionDetail(db,user,scope,noteId,entryId){
   const split=splitChoiceCorrection(entry.text||''),result=mock?work.result?.questions?.find(x=>x.id===q?.id):null;
   let firstScore=null,credit=0,potential=null,current=true;
   if(sub&&q){
-    const submissions=await db.find('submission',{assignmentId:work.id,studentId:note.studentId});
-    const allReviews=await db.find('correction-review',{submissionId:sub.id});
+    const [submissions,allReviews]=await Promise.all([db.find('submission',filters),db.find('correction-review',{submissionId:sub.id})]);
     const calculated=applyRecovery(submissions,allReviews,[work]).find(s=>s.id===sub.id);
     const original=sub.gradeHistory?.find(g=>!g.manualTotal)||sub.publishedGrade;
     const score=original?.questions?.find(s=>String(s.id)===String(q.id));

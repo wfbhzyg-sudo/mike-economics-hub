@@ -802,7 +802,20 @@ export async function createHomework({externalAuth} = {}) {
       if(route[0]==='correction-desk'){
         teacher();
         const scope=await deskScope(availableClasses,availableStudents);
-        if(method==='GET'&&!route[1])return(json(res,await correctionQueue(db,user,scope,url.searchParams)),true);
+        if(method==='GET'&&!route[1]){
+          const params=url.searchParams;
+          const page=await correctionQueue(db,user,scope,params);
+          const note=params.get('openNote'),entry=params.get('openEntry');
+          if(note&&entry&&params.get('class')&&(params.get('student')||params.get('work'))&&params.get('status')==='manual'){
+            // Reuse this request's fresh roster. Read the detail only while
+            // the exact round is on the requested class and student's page.
+            const inQueue=page.items?.some(row=>row.noteId===note&&row.entryId===entry);
+            const focus=inQueue?await correctionDetail(db,user,scope,note,entry)
+              .catch(e=>{if(e.status===404)return null;throw e;}):null;
+            return (json(res,{...page,focus}),true);
+          }
+          return(json(res,page),true);
+        }
         if(route.length===4&&route[3]==='paper-match'&&method==='PUT'){
           const detail=await correctionDetail(db,user,scope,route[1],route[2]);
           const {setPaperMatch}=await import('./paper-repair.mjs');

@@ -2,7 +2,6 @@ import {fitPanels} from '../homework/fit-panels.js';
 import {bindDisclosureMenus,mobileToolsIcon} from '../homework/disclosure-menu.js';
 import {chooseReturnReason} from '../homework/correction-return.js';
 import {attachSourcePages} from './correction-source.js';
-import {createCorrectionMedia} from './correction-media.js';
 import {escapeHTML as h} from '../homework/search-text.js';
 const labels={manual:'待核对',passed:'已通过',revise:'需补充',queued:'验收中',recorded:'历史留存'};
 const when=t=>t?new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'时间未记录';
@@ -14,7 +13,11 @@ function optionLines(options){
   return entries.map(([k,v])=>[k,typeof v==='string'?v:v?.text||v?.label||'']).filter(([k,v])=>v&&v!==k).map(([k,v])=>'<li><b>'+h(k)+'</b> '+h(v)+'</li>').join('');
 }
 
-export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initialClass,initialEntry=[],opening=null,placeClassControl,showBack=true,toast}){
+export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initialClass,initialEntry=[],opening=null,createCorrectionMedia,placeClassControl,showBack=true,toast}){
+  if(!createCorrectionMedia){
+    ({createCorrectionMedia}=await import('./correction-media.js'));
+    if(!main.isConnected)return;
+  }
   const shell=document.createElement('section');shell.className='cd';main.replaceChildren(shell);
   const scoped=scopeKind==='work'||scopeKind==='student',store='teacher-corrections:'+state.user.id+':'+[scopeKind,scopeId,initialClass].join(':');
   let memory={};try{memory=JSON.parse(sessionStorage.getItem(store)||'{}');}catch{}
