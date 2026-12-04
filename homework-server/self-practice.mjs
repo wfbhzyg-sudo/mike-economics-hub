@@ -1,3 +1,5 @@
+import {mockTasks} from './mock-tasks.mjs';
+import {personalPaper,personalEvidence,practiceLevels} from './personal-paper.mjs';
 import {requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
 import {correctionNoteKey} from './student-correction-history.mjs';
 import {accuracyLimit, difficultyPool, questionAccuracy} from './question-accuracy.mjs';
@@ -38,7 +40,7 @@ function practiceError(error) {
 }
 
 export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
-  const byId = new Map();
+  const taskHandler=mockTasks({db,studentUnits,eligibleByUnit,makeAttempt,settle});
 
   async function eligibleByUnit(units,c) {
     // Importers store original question crops as `question`; recrops use `library`.
@@ -118,12 +120,12 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
   }
 
   async function saveAnswers(user, id, body) {
-    return db.tx(async (client) => {
+    const saved=await db.tx(async (client) => {
       let attempt = await loadAttempt(user, id, client);
       if (attempt.status === 'submitted') throw new PracticeError(409, '这次练习已经交卷');
       if (attempt.status === 'created') throw new PracticeError(409, '请先开始答题');
       attempt = await settle(attempt, client);
-      if (attempt.status === 'submitted') throw new PracticeError(409, '时间已到，答案已按截止前保存内容提交');
+      if (attempt.status === 'submitted') return null;
       assert(Number.isInteger(Number(body?.revision)), '缺少答案版本', 400);
       if (Number(body.revision) !== attempt.revision) throw new PracticeError(409, '答案已在另一台设备更新，请刷新后重试');
       const answers = normalizeAnswers(attempt, {...(attempt.answers || {}), ...(body?.answers || {})});
@@ -145,6 +147,8 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       await db.put('self-practice-attempt', next, client);
       return {revision: next.revision, savedAt: next.updatedAt, index: next.index};
     }, `self-practice:${user.id}`);
+    if(saved===null)throw new PracticeError(409,'时间已到，答案已按截止前保存内容提交');
+    return saved;
   }
 
   async function submit(user, id, body) {
@@ -215,13 +219,27 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
         questions.push({...question, unitId: unit.id});
       }
     }
-    const drawn = drawPaper({questions, topicIds: input.topicIds, count: input.questionCount});
-    const attempt = {
+    const level=body.level;
+    if(level!=null)assert(practiceLevels.includes(level),'请选择有效的练习难度');
+    const drawn=level?personalPaper(questions,input.topicIds,input.questionCount,level,await personalEvidence(db,user.id,questions))
+      :drawPaper({questions,topicIds:input.topicIds,count:input.questionCount});
+    return db.tx(async client=>{
+      const prior=await db.get(attemptId,client);
+      if(prior)return {attempt:publicAttempt(prior),created:false};
+      const attempt=makeAttempt(user,{...input,level},drawn,attemptId);
+      await db.put('self-practice-attempt',attempt,client);
+      return {attempt:publicAttempt(attempt),created:true};
+    },'self-practice:'+user.id);
+  }
+
+  function makeAttempt(user,input,drawn,attemptId){
+    return {
       id: attemptId,
       type: 'self-practice-attempt',
       studentId: user.id,
       classIds: [...(user.classIds || [])],
       clientId: input.clientId,
+      level:input.level,
       course: input.course,
       topicIds: input.topicIds,
       ...(input.maxAccuracy ? {maxAccuracy: input.maxAccuracy} : {}),
@@ -257,8 +275,6 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       createdAt: now(),
       updatedAt: now(),
     };
-    await db.put('self-practice-attempt', attempt);
-    return {attempt: publicAttempt(attempt), created: true};
   }
 
   async function start(user, id) {
@@ -303,6 +319,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
     const attempts = await db.practiceSummaries(user.id);
     return attempts.map((attempt) => ({
       id: attempt.id,
+      taskId:attempt.taskId||null,
       course: attempt.course,
       topicIds: attempt.topicIds,
       questionCount: attempt.questionCount,
@@ -381,6 +398,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
     const query = new URL(ctx.req.url, 'http://local').searchParams;
     const student = () => assert(user.role === 'student', '自主模考仅对学生开放', 403);
     try {
+      if(route[1]==='tasks'){json(res,await taskHandler(ctx));return true;}
       if (route[1] === 'catalog' && method === 'GET') {
         student();
         return (json(res, await catalog(user, query.get('course') || '', accuracyLimit(query.get('maxAccuracy')))), true);

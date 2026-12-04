@@ -317,9 +317,17 @@ export function createStore(connectionString, schema = "homework") {
         ORDER BY id LIMIT $3`,[cutoff,afterId,Math.max(1,Math.min(200,limit))]);
       return rows;
     },
+    async mockProgress(ids) {
+      if(!ids.length)return [];
+      const {rows}=await pool.query(`SELECT id,data->>'studentId' AS "studentId",data->>'taskId' AS "taskId",
+        data->>'status' AS status,data->>'deadlineAt' AS "deadlineAt",data->>'submittedAt' AS "submittedAt",
+        data->'autoSubmitted' AS "autoSubmitted",data#>'{result,total}' AS total,data#>'{result,topics}' AS topics
+        FROM ${table} WHERE kind='self-practice-attempt' AND id=ANY($1::text[])`,[ids]);
+      return rows;
+    },
     async practiceSummaries(studentId) {
       const {rows}=await pool.query(`SELECT jsonb_build_object(
-        'id',id,'course',data->'course','topicIds',data->'topicIds','questionCount',data->'questionCount',
+        'id',id,'taskId',data->'taskId','course',data->'course','topicIds',data->'topicIds','questionCount',data->'questionCount',
         'timerMode',data->'timerMode','timeLimitMinutes',data->'timeLimitMinutes','status',data->'status',
         'createdAt',data->'createdAt','submittedAt',data->'submittedAt','startedAt',data->'startedAt',
         'result',CASE WHEN jsonb_typeof(data->'result')='object' THEN jsonb_build_object(

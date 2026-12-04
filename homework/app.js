@@ -1,5 +1,6 @@
+import {mockTaskPage} from './mock-tasks.js';
 import {scoreBadge} from './score-bands.js';
-import {openWorkspaceDialog,confirmAction} from './workspace-controls.js';
+import {openWorkspaceDialog,confirmAction,anchorWorkspacePopover} from './workspace-controls.js';
 import {correctionBlockReason,correctionDeadlineLabel} from './choice-correction.js';
 import {categoryField} from './assessment-category.js';
 import {scoreModeField} from './assignment-navigation.js';
@@ -258,7 +259,8 @@ function installNavigation() {
       if (main.getAttribute("aria-busy") !== "true") void render(false);
     });
   }
-  nav={select(index){dock.querySelectorAll('a').forEach((a,i)=>a.setAttribute('aria-current',i===index?'page':'false'));},destroy(){dock.replaceChildren();}};
+  let releaseAccountMenu;
+  nav={select(index){dock.querySelectorAll('a').forEach((a,i)=>a.setAttribute('aria-current',i===index?'page':'false'));},destroy(){releaseAccountMenu?.();dock.replaceChildren();}};
   const account=$("#account"), unified=state.user.unified;
   account.hidden=false;
   account.innerHTML=h(state.user.name)+icon(unified?"chevron":"external");
@@ -266,11 +268,18 @@ function installNavigation() {
   if(unified){
     $("#student-account-menu")?.remove();
     const panel=document.createElement('div');
-    panel.id='student-account-menu';panel.className='student-account-menu';panel.popover='auto';
+    panel.id='student-account-menu';panel.className='ui-anchored-popover student-account-menu';panel.popover='auto';
     panel.setAttribute('aria-label','我的账户');
     panel.innerHTML=`<strong>${h(state.user.name)}</strong><p role="status" data-account-classes></p><a href="/?account=password">修改密码</a><button type="button" id="account-signout">退出登录</button>`;
     account.after(panel);
     account.setAttribute('popovertarget',panel.id);
+    releaseAccountMenu=anchorWorkspacePopover(account,panel,{follow:true});
+    panel.addEventListener('keydown',event=>{
+      if(event.key!=='Escape')return;
+      event.preventDefault();
+      panel.hidePopover();
+      account.focus({preventScroll:true});
+    });
     const classes=panel.querySelector('[data-account-classes]');
     panel.addEventListener('toggle',async event=>{
       if(event.newState!=='open')return;
@@ -339,7 +348,7 @@ function chooseAssignmentMode(){
  const back=embedded&&embeddedContext?.returnToGuide
    ? '<a class="secondary" href="#guide" data-teacher-return>返回工作导航</a>'
    : link('assignments','返回作业列表');
- main.innerHTML=`<section class="paper assignment-start">${head('','新建作业','',back)}<div class="assignment-modes">${embedded?'<a href="#bank" data-teacher-return class="assignment-mode"><strong>从题库选题</strong><span>选用已有题目，组卷并布置给班级。</span></a>':''}${link('mcq-import','<strong>在线作答</strong><span>从 PDF 切题，学生逐题在线作答。</span>','assignment-mode')}${link('new/upload','<strong>上传作答</strong><span>发布题纸，学生提交照片、PDF 或文字。</span>','assignment-mode')}</div><p class="hint">切题草稿可在「在线作答」中继续。</p></section>`;
+ main.innerHTML=`<section class="paper assignment-start">${head('','新建作业','',back)}<div class="assignment-modes">${embedded?'<a href="#bank" data-teacher-return class="assignment-mode"><strong>从题库选题</strong><span>选用已有题目，组卷并布置给班级。</span></a>':''}${link('mock-task','<strong>自主模考</strong><span>按教学班布置限时模考，支持因人组卷和全班同卷。</span>','assignment-mode')}${link('mcq-import','<strong>在线作答</strong><span>从 PDF 切题，学生逐题在线作答。</span>','assignment-mode')}${link('new/upload','<strong>上传作答</strong><span>发布题纸，学生提交照片、PDF 或文字。</span>','assignment-mode')}</div><p class="hint">切题草稿可在「在线作答」中继续。</p></section>`;
 }
 async function newAssignment() {
  if(!state.classes.length){go('account');toast('请先在教师端确认班级，作业工作台会自动同步');return;}
@@ -1251,6 +1260,7 @@ async function render(scroll = true) {
     const mcqUI=createMCQUI({main,state,api,post,put,go,h,toast});
     const spUI=createSelfPracticeUI({main,state,api,post,put,go,h,toast});
     if(route === 'self-practice'){state.viewCleanup=()=>spUI.destroy();await spUI.render(id || 'create', questionId);}
+    else if(route==='mock-task')await mockTaskPage({main,state,api,post,go,h,toast,link},id);
     else if(route === 'library')await showLibrary({main,state,api,post,put,go,toast},id,questionId,libraryMode,libraryDetail);
     else if(route === "mcq-import")await mcqUI.imports(id);
     else if(route === "mcq")await mcqUI.attempt(id);

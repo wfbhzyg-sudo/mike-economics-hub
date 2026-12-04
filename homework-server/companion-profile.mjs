@@ -1,5 +1,9 @@
 // Newest first. Roles determine which illustrated improvements each reader sees.
 export const releases = [{
+  id:'2026-12-04-assigned-mock',date:'2026-12-04',title:'自主模考作业',
+  items:[{audience:'teacher',art:'roster',title:'布置限时自主模考',text:'在新建作业中选择自主模考，设置教学班、范围和时长，发布后可查看提交名单。'},
+    {audience:'student',art:'book',title:'从我的作业打开模考',text:'看清收卷时间，点击开卷才开始计时。自由模考现在可以按自己的错题和薄弱知识点选题。'}]
+},{
   id:'2026-11-30-inline-feedback',date:'2026-11-30',title:'简答题同页批阅',
   items:[{audience:'teacher',art:'roster',title:'边看作答，边打分和批注',text:'在原题或作答上点勾叉，写下评语，草稿会自动保存。整份改完后点「发布成绩与批注」；只改了评语时点「发布批注」。'},
     {audience:'student',art:'book',title:'在作答上看老师的反馈',text:'老师发布后，从作业回顾打开「查看老师批注」，点勾叉即可查看对应评语。'}]

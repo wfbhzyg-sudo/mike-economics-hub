@@ -228,6 +228,8 @@ export function publicAttempt(attempt, {includeResult = false} = {}) {
   return {
     id: attempt.id,
     course: attempt.course,
+    ...(attempt.taskId?{taskId:attempt.taskId}:{}),
+    ...(attempt.level?{level:attempt.level}:{}),
     topicIds: attempt.topicIds,
     questionCount: attempt.questions.length,
     maxAccuracy: attempt.maxAccuracy || null,
