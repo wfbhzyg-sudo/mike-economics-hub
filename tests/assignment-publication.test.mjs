@@ -27,7 +27,7 @@ test('learning order resumes the saved question and keeps the closest open deadl
  const due=task('due',{dueAt:'2026-11-25'}),late=task('late',{dueAt:'2026-11-20',allowLate:true});
  const future=task('not-yet',{opensAt:'2026-11-26',dueAt:'2026-11-27'}),graded=task('graded');
  const subs=[{id:'s',assignmentId:'graded',status:'published',publishedGrade:{total:1}}];
- assert.deepEqual(byLearningPriority([graded,future,late,old,due,active],subs,now).slice(0,4).map(a=>a.id),['active','due','old','late']);
+ assert.deepEqual(byLearningPriority([graded,future,late,old,due,active],subs,now).slice(0,4).map(a=>a.id),['due','active','old','late']);
  const resume=studentAssignmentAction(active,subs,now);
  assert.equal(resume.target,'mcq/active');assert.equal(resume.action,'继续第 7 题');
  assert.equal(studentAssignmentAction(future,subs,now).target,null);

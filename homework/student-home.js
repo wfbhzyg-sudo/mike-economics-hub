@@ -1,3 +1,5 @@
+import {progressLabel} from './student-agenda.js';
+import {courseLabel} from './course-scope.js';
 import {studyReportMarkup} from './study-workflow.js';
 import {classKey} from './course-scope.js';
 import {studentHomeSummary} from './student-home-model.js';
@@ -57,7 +59,15 @@ function focusStats(summary,h) {
 export function studentFocusMarkup({state,h,link,date,now=Date.now()}){
   const summary=studentHomeSummary({assignments:state.assignments||[],submissions:state.submissions||[],mistakes:state.learning?.mistakes||[],now});
   const advice=insightsMarkup(state,h);
-  return hero(summary,{h,link,date,now})+(advice?`<details class="sh-advice"><summary>老师的学习建议</summary>${advice}</details>`:'');
+  const item=state.nextTasks?.[0];
+  if(!state.nextTasks)return hero(summary,{h,link,date,now});
+  const alternate=state.nextTasks?.[1];
+  const meta=item?[courseLabel(item.course),item.reason,progressLabel(item),item.dueAt?(item.allowLate?'可补交 · ':'')+dueLabel(item,now):''].filter(Boolean).join(' · '):'';
+  const primary='<section class="sh-focus-grid sh-hero"><article class="sh-next"><small>下一步</small><h2>'+h(item?.title||'当前没有待办')+'</h2>'+
+    (item?'<p>'+h(meta)+'</p>'+link(item.target,item.action,'primary'):'')+
+    (alternate&&item.rank<=2&&alternate.rank<=2?'<p class="sh-saved">'+h(alternate.title+' · '+(alternate.rank===2?alternate.action:dueLabel(alternate,now)))+'</p>':'')+
+    '</article>'+focusStats(summary,h)+'</section>';
+  return primary+(advice?`<details class="sh-advice"><summary>老师的学习建议</summary>${advice}</details>`:'');
 }
 
 function trail(summary, h) {

@@ -14,13 +14,15 @@ function optionLines(options){
   return entries.map(([k,v])=>[k,typeof v==='string'?v:v?.text||v?.label||'']).filter(([k,v])=>v&&v!==k).map(([k,v])=>'<li><b>'+h(k)+'</b> '+h(v)+'</li>').join('');
 }
 
-export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initialClass,placeClassControl,showBack=true,toast}){
+export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initialClass,initialEntry=[],placeClassControl,showBack=true,toast}){
   const shell=document.createElement('section');shell.className='cd';main.replaceChildren(shell);
   const scoped=scopeKind==='work'||scopeKind==='student',store='teacher-corrections:'+state.user.id+':'+[scopeKind,scopeId,initialClass].join(':');
   let memory={};try{memory=JSON.parse(sessionStorage.getItem(store)||'{}');}catch{}
   let tab=['all','todo'].includes(scopeKind)?scopeKind:memory.tab||(scoped?'all':'todo'),status=memory.status||'',term=memory.term||'',cls=initialClass||memory.cls||'';
   let group=memory.group||null;
   let selected=memory.selected||'',offset=memory.offset||0,rows=[],page=null,detail=null,media=null,stopped=false,loading=false,busy=false,seq=0,readSeq=0,timer,refreshTimer,changeMore=false;
+  let exact=initialEntry.length===2;
+  if(exact){tab='todo';status='';term='';group=null;offset=0;selected=JSON.stringify(initialEntry);}
   const persist=()=>{try{sessionStorage.setItem(store,JSON.stringify({tab,status,term,cls,selected,offset,group}));}catch{}};
   let paperView=null;
   function dropPaper(){paperView?.media.destroy();paperView=null;}
@@ -123,11 +125,11 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
       const focusedRow=document.activeElement?.closest('.cd-row');
       const focusedId=focusedRow&&shell.contains(focusedRow)&&rows[Number(focusedRow.dataset.i)]?uid(rows[Number(focusedRow.dataset.i)]):'';
       if(!data.items.length&&offset>0){offset=Math.max(0,Math.floor((data.total-1)/data.limit)*data.limit);return load(prefer);}
-      page=data;rows=data.items;const old=selected;selected=rows.some(r=>uid(r)===prefer)?prefer:rows[0]?uid(rows[0]):'';syncQueueMode();
+      page=data;rows=data.items;const old=selected,missingOriginal=exact&&!rows.some(r=>uid(r)===prefer);exact=false;selected=rows.some(r=>uid(r)===prefer)?prefer:!missingOriginal&&rows[0]?uid(rows[0]):'';syncQueueMode();
       classControl.innerHTML='<option value="">全部班级</option>'+page.classes.map(c=>'<option value="'+h(c.id)+'">'+h(c.name)+'</option>').join('');classControl.value=cls;
       list();chrome();persist();
       if(!selected){
-        clearDetail();message(read,term||cls||status||group?'没有符合筛选条件的记录。':tab==='todo'?'当前待核对的订正已处理完。':'还没有已提交的订正。');
+        clearDetail();message(read,missingOriginal?'这份订正已离开待核对列表。':term||cls||status||group?'没有符合筛选条件的记录。':tab==='todo'?'当前待核对的订正已处理完。':'还没有已提交的订正。');
         if(term||status||cls!==initialClass&&cls||group){const reset=document.createElement('button');reset.type='button';reset.className='tw-button';reset.textContent='清除附加筛选';
           reset.onclick=()=>{term='';status='';cls=initialClass||'';group=null;offset=0;chrome();void load('');};read.append(reset);}
       }

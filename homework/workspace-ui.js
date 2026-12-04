@@ -1,3 +1,4 @@
+import {progressLabel} from './student-agenda.js';
 import {mountMockList} from './mock-tasks.js';
 import {mountWorkspaceFilters, undoToast} from './workspace-controls.js';
 import {compatibleExam,examTargets,hasExamLink} from './exam-groups.js';
@@ -9,7 +10,7 @@ import {paperCheckButton} from './paper-check.js';
 import {isSubject,subjectInfo} from './subject-catalog.js';
 import {audiencePicker,bindAudiencePicker,audienceLabel} from './audience-picker.js';
 import {assignmentCourse,courseLabel,coursesFor,courseTabs,selectedCourse,rememberCourse,classKey,namedCourse,singleClassCourse} from './course-scope.js';
-import {studentAssignmentAction,assignmentOpensLater,publicationTime,byPublication,byLearningPriority} from './assignment-navigation.js';
+import {studentAssignmentAction,assignmentOpensLater,publicationTime,byPublication} from './assignment-navigation.js';
 import {studentFocusMarkup} from './student-home.js';
 import {highlightText} from './search-text.js';
 import { assignmentState, assignmentRecords, correctionCounts } from "./learning-model.js";
@@ -334,7 +335,7 @@ export function createWorkspaceUI(ctx) {
       hover: `hsl(${hue} ${sat + 6}% ${light - 2}%)`,
     };
   }
-  function studentCard(a, bySubmission) {
+  function studentCard(a, bySubmission, task) {
     const info = assignmentState(a, state.submissions),
       action = studentAssignmentAction(a, state.submissions),
       offline = Boolean(a.offline || a.format === "score"),
@@ -352,10 +353,10 @@ export function createWorkspaceUI(ctx) {
         rate = max ? Math.round((total / max) * 10000)/100 : null;
       detail = `<p class="card-score"><strong>${total}</strong><span>/ ${max || "?"}</span>${rate != null ? `<em>${rate}%</em>` : ""}${remaining ? `<span class="card-correct">需订正 ${remaining} 题</span>` : ""}${progress?.review ? `<span>已提交订正 ${progress.review} 题</span>` : ""}${progress?.verified ? `<span>已验收 ${progress.verified} 题</span>` : ""}</p>`;
     } else if ((!offline && info.key === "todo") || action.resume) {
-      const total = action.resume || ["mcq","mixed"].includes(a.format) ? questions.length : 0,
-        answered = Math.max(Number(a.attemptProgress?.answered || 0), info.draft ? Object.values(info.draft.choices || {}).filter(Boolean).length : 0);
+      const total = task?.total ?? (action.resume || ["mcq","mixed"].includes(a.format) ? questions.length : 0),
+        answered = task?.answered ?? Math.max(Number(a.attemptProgress?.answered || 0), info.draft ? Object.values(info.draft.choices || {}).filter(Boolean).length : 0);
       detail = total
-        ? `<p class="card-progress">${answered ? "已保存 " + answered + "/" + total + " 题" : "共 " + total + " 题"}</p>`
+        ? `<p class="card-progress">${'已答 '+answered+'/'+total+' 题'}</p>`
         : (info.draft ? '<p class="card-progress">草稿已保存</p>' : "");
     }
     const title = action.target ? link(action.target, highlightText(a.title, state.assignmentSearch), "card-title") : `<span class="card-title">${highlightText(a.title, state.assignmentSearch)}</span>`;
@@ -479,6 +480,7 @@ export function createWorkspaceUI(ctx) {
     const clearSearch=$('[data-clear-search]');
     if(clearSearch)clearSearch.onclick=()=>{$('#assignment-search').value='';draw();$('#assignment-search').focus();};
     function draw() {
+      const taskScope=(state.nextTasks||[]).filter(x=>(subject==='all'||x.course===subject)&&(!category||x.category===category));
       const fixed=singleClassCourse(state.classes.find(c=>c.id===state.assignmentClass));
       const picker=$("#assignment-course");
       if(picker){
@@ -492,7 +494,8 @@ export function createWorkspaceUI(ctx) {
         $('[data-course-summary]').innerHTML=studentSummaryMarkup(scoped);
         const insights=(state.learning?.insights||[]).filter(r=>subject==='all'||namedCourse(state.classes.find(c=>classKey(c.id)===classKey(r.scope?.classId))?.name)===subject);
         const focus=$('[data-student-focus]');
-        const focusHtml=studentFocusMarkup({state:{...state,assignments:scoped,
+        const scopedIds=new Set(scoped.map(a=>a.id));
+        const focusHtml=studentFocusMarkup({state:{...state,nextTasks:taskScope,assignments:scoped,submissions:state.submissions.filter(s=>scopedIds.has(s.assignmentId)),
           learning:{...state.learning,insights,mistakes:(state.learning?.mistakes||[]).filter(row=>subject==='all'||scoped.some(a=>a.id===row.assignmentId))}},h,link,date});
         if(focus.__html!==focusHtml){focus.__html=focusHtml;focus.innerHTML=focusHtml;}
       }
@@ -514,7 +517,11 @@ export function createWorkspaceUI(ctx) {
             ? a.published
             : !a.published
           : assignmentState(a, state.submissions).key === k);
-      const mockCounts=drawMocks({course:t?fixed||state.assignmentCourse:subject,term,category});
+      const priority=!t&&publishOrder==='priority';
+      const extras=priority&&['all','todo'].includes(state.assignmentFilter)?taskScope.filter(x=>x.kind!=='assignment'&&x.title.toLocaleLowerCase().includes(term)):[];
+      const mockHost=main.querySelector('[data-mock-tasks]');
+      if(priority)$('#task-workspace').after(mockHost);else $('#task-workspace').before(mockHost);
+      const mockCounts=drawMocks({omit:new Set(extras.filter(x=>x.kind==='mock').map(x=>x.id)),course:t?fixed||state.assignmentCourse:subject,term,category});
       const mockCount=mockCounts[state.assignmentFilter]||0;
       $$("[data-count]").forEach(
         (el) =>
@@ -528,7 +535,7 @@ export function createWorkspaceUI(ctx) {
         const menu=main.querySelector('.ui-filter-more');
         menu.hidden=draft&&(!picker||picker.disabled);
       }
-      const rows = !t && publishOrder==='priority' ? byLearningPriority(filtered,state.submissions) : state.assignmentFilter === 'draft' ? filtered : byPublication(filtered, publishOrder);
+      const rows = state.assignmentFilter === 'draft' ? filtered : byPublication(filtered, publishOrder==='priority'?'desc':publishOrder);
       $("#assignment-count").textContent = `${rows.length+mockCount} 份作业`;
       try {
         sessionStorage.setItem(
@@ -545,8 +552,8 @@ export function createWorkspaceUI(ctx) {
       } catch {}
       const pane = $("#task-workspace");
       pane.className = "";
-      if (!rows.length && mockCount){pane.replaceChildren();return;}
-      if (!rows.length) {
+      if (!rows.length && !extras.length && mockCount){pane.replaceChildren();return;}
+      if (!rows.length && !extras.length) {
         pane.innerHTML = `<div class="empty"><h2>${state.assignments.length ? "没有符合条件的作业" : t ? "准备第一份作业" : "老师发布后，作业会出现在这里"}</h2>${state.assignments.length ? '<button class="secondary" data-reset>清空筛选</button>' : t ? link("new", "新建作业", "primary") : link("account", "查看我的班级")}</div>`;
         $("[data-reset]")?.addEventListener("click", () => {
           setCategory("");
@@ -563,7 +570,14 @@ export function createWorkspaceUI(ctx) {
         return;
       }
       if (!t) {
-        pane.innerHTML = `<div class="assignment-grid">${rows.map(a=>studentCard(a,bySubmission)).join("")}</div>`;
+        const taskById=new Map(taskScope.filter(x=>x.kind==='assignment').map(x=>[x.id,x]));
+        const cards=new Map(rows.map(a=>[a.id,studentCard(a,bySubmission,taskById.get(a.id))]));
+        const ordered=[];
+        if(priority)for(const task of taskScope){
+          if(task.kind==='assignment'&&cards.has(task.id)){ordered.push(cards.get(task.id));cards.delete(task.id);}
+          else if(extras.includes(task))ordered.push('<article class="assignment-row"><div><strong>'+link(task.target,h(task.title),'task-name')+'</strong><p>'+h([task.reason,progressLabel(task)].filter(Boolean).join(' · '))+'</p></div>'+link(task.target,task.action,'secondary')+'</article>');
+        }
+        pane.innerHTML='<div class="assignment-grid">'+[...ordered,...cards.values()].join('')+'</div>';
         bindActions();
         return;
       }
@@ -696,11 +710,11 @@ export function createWorkspaceUI(ctx) {
           const {updates}=await api('learning/correction-updates');
           const status=new Map(updates.map(r=>[r.id,r]));
           if(pending.some(({verification:v})=>status.get(v.id)?.status!==v.status || status.get(v.id)?.revision!==v.revision)){
-            const fresh=await api('learning');
+            const [fresh,updatedAgenda]=await Promise.all([api('learning'),api('student-agenda')]);
             if(!view.isConnected||version!==state.routeVersion)return;
             const grades=new Map(fresh.submissions.map(s=>[s.id,s.publishedGrade]));
             for(const s of state.submissions)if(grades.has(s.id))s.publishedGrade=grades.get(s.id);
-            state.learning=fresh;indexProgress();draw();
+            state.learning=fresh;state.nextTasks=updatedAgenda.tasks;indexProgress();draw();
           }
         }
       }catch{/* Keep the last confirmed counts until the next successful read. */}

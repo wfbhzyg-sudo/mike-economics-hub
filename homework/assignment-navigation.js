@@ -1,3 +1,5 @@
+import {assignmentCourse} from './course-scope.js';
+import {categoryOf} from './assessment-category.js';
 import {assignmentState,retryWorkMode} from './learning-model.js';
 
 // Course practice and the assignment centre must lead to the same next action.
@@ -53,26 +55,28 @@ export function byPublication(assignments, order = 'desc') {
   }).map(item => item.a);
 }
 
-export function byLearningPriority(assignments, submissions, now=Date.now()){
-  const byAssignment=new Map();
-  for(const s of submissions){
-    if(!byAssignment.has(s.assignmentId))byAssignment.set(s.assignmentId,[]);
-    byAssignment.get(s.assignmentId).push(s);
-  }
-  const ranked=byPublication(assignments).map(a=>{
-    const task=studentAssignmentAction(a,byAssignment.get(a.id)||[],now);
-    const actionable=!task.opensLater && (task.resume || (task.info.key==='todo' && task.info.canSubmit && task.target));
-    const active=actionable && Boolean(task.resume || task.info.draft);
-    const due=Date.parse(a.dueAt||''),upcoming=actionable && due>=now;
-    const recent=Date.parse(a.attemptProgress?.updatedAt||task.info.draft?.updatedAt||'')||0;
-    return {a,rank:active?0:upcoming?1:actionable?2:3,due,upcoming,recent};
-  }).sort((x,y)=>x.rank-y.rank || (x.rank===0?y.recent-x.recent:x.rank===1?x.due-y.due:0));
-  // Keep an imminent deadline visible even if the student has several older drafts.
-  if(ranked[0]?.rank===0){
-    const soon=ranked.slice(1).filter(x=>x.upcoming && x.due-now<=7*86400000).sort((x,y)=>x.due-y.due)[0];
-    if(soon){ranked.splice(ranked.indexOf(soon),1);ranked.splice(1,0,soon);}
-  }
-  return ranked.map(x=>x.a);
+export function assignmentTask(a, submissions, classes=[], now=Date.now()){
+  if(a.published===false||a.deletedAt||assignmentOpensLater(a,now))return null;
+  const {info,action,target}=studentAssignmentAction(a,submissions,now);
+  if(info.key!=='todo'||!info.canSubmit||!target||info.latest?.publishedGrade?.absent)return null;
+  const progress=a.attemptProgress,deadline=Date.parse(a.dueAt||''),active=Boolean(progress||info.draft);
+  const urgent=!a.allowLate&&deadline>=now&&deadline-now<=86400000;
+  const questionMode=['mcq','mixed'].includes(a.format)||(a.offline||a.format==='score')&&retryWorkMode(a)==='questions';
+  const ids=(a.questions||[]).map(q=>String(q.id??q));
+  const answered=progress?.answered??(typeof progress==='number'?progress:ids.filter(id=>info.draft?.choices?.[id]).length);
+  return {kind:'assignment',id:a.id,title:a.title,dueAt:a.dueAt||null,course:assignmentCourse(a,classes),category:categoryOf(a).id,
+    action,target,reason:urgent?'即将截止':active?'上次未完成':info.label,allowLate:Boolean(a.allowLate),
+    answered:questionMode?answered:null,total:questionMode?(progress?.total??ids.length):null,
+    rank:urgent?1:active?2:3,order:urgent?deadline:active?-(Date.parse(progress?.updatedAt||info.draft?.updatedAt||'')||0):
+      deadline>=now?deadline:Number.isFinite(deadline)?1e14-deadline:1e15};
+}
+export function compareTasks(a,b){return a.rank-b.rank||a.order-b.order||a.id.localeCompare(b.id);}
+
+export function byLearningPriority(assignments,submissions,now=Date.now()){
+  const grouped=Map.groupBy(submissions,s=>s.assignmentId);
+  return byPublication(assignments).map(a=>({a,task:assignmentTask(a,grouped.get(a.id)||[],[],now)}))
+    .sort((x,y)=>x.task&&y.task?compareTasks(x.task,y.task):Number(Boolean(y.task))-Number(Boolean(x.task)))
+    .map(x=>x.a);
 }
 
 export function scoreModeField(mode='average',attribute='name="scoreMode"'){

@@ -11,6 +11,13 @@ function rules(task,studentId){
   const {id,title,course,classId,questionCount,timeLimitMinutes,opensAt,dueAt,deadlineRule,mode,level}=task;
   return {id,title,course,classId,questionCount,timeLimitMinutes:task.extensions?.[studentId]||timeLimitMinutes,opensAt,dueAt,deadlineRule,mode,level};
 }
+export async function studentMocks(db,user){
+  const keys=(user.classIds||[]).map(classKey);
+  const rows=await db.find(kind,{classId:keys.flatMap(k=>[k,'bookself-class:'+k])});
+  const progress=await db.mockProgress(rows.map(t=>attemptIdFor(user.id,'assigned/'+t.id)));
+  const byTask=new Map(progress.map(r=>[r.taskId,r]));
+  return rows.map(t=>({...rules(t,user.id),progress:byTask.get(t.id)||null}));
+}
 export function mockDeadline(task,at){
   const end=at+task.timeLimitMinutes*60000;
   return new Date(task.deadlineRule==='hard'?Math.min(end,Date.parse(task.dueAt)):end).toISOString();
@@ -68,11 +75,8 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
     if(!route[2]){
       if(method==='POST'){enforceTeacher();return publish(ctx,await ctx.body(ctx.req));}
       assert(method==='GET','不支持此操作',405);
-      const keys=(user.classIds||[]).map(classKey);
-      const rows=teacher?await db.find(kind,{teacherId:user.id}):await db.find(kind,{classId:keys.flatMap(k=>[k,'bookself-class:'+k])});
-      const progress=teacher?[]:await db.mockProgress(rows.map(t=>attemptIdFor(user.id,'assigned/'+t.id)));
-      const byTask=new Map(progress.map(r=>[r.taskId,r]));
-      return {tasks:rows.filter(t=>canRead(t,user)).map(t=>({...rules(t,user.id),progress:byTask.get(t.id)||null}))};
+      if(!teacher)return {tasks:await studentMocks(db,user)};
+      return {tasks:(await db.find(kind,{teacherId:user.id})).map(t=>({...rules(t,user.id),progress:null}))};
     }
     const task=await db.get(route[2]);
     assert(canRead(task,user),'找不到这份模考作业',404);

@@ -32,11 +32,11 @@ function inScope(work,n,user,scope){
 
 // Only project queue headings here. Never select submissions, full papers or attachment bytes
 // for every row. Historical rounds use their own last decision, not the latest round's status.
-export async function correctionQueue(db,user,scope,params){
+export async function correctionQueue(db,user,scope,params,{onePerStudent=false}={}){
   const status=params.get('status')||'manual';
   assert(status==='all'||alternatives.includes(status),'未知验收状态');
   const summary=params.get('summary')==='1';
-  const limit=summary?0:30,offset=Number(params.get('offset')||0);
+  const limit=summary?0:onePerStudent?scope.students.length:30,offset=Number(params.get('offset')||0);
   assert(Number.isSafeInteger(offset)&&offset>=0,'无效的分页位置');
   const classId=classKey(params.get('class'));if(classId)assert(scope.classes.some(c=>c.id===classId),'无权访问该班级',403);
   const {rows}=await db.query(`WITH members AS (SELECT * FROM jsonb_to_recordset($2::jsonb) AS m(id text,name text,"classIds" jsonb)),
@@ -72,7 +72,8 @@ export async function correctionQueue(db,user,scope,params){
     ), scoped AS (SELECT *, CASE raw WHEN 'running' THEN 'queued' ELSE raw END AS status FROM records
       WHERE $7='' OR strpos(lower(name||' '||title||' '||"questionId"),lower($7))>0),
     chosen AS (SELECT * FROM scoped WHERE $8='all' OR status=$8),
-    page AS (SELECT * FROM chosen ORDER BY CASE WHEN $8='manual' THEN at END ASC,at DESC,"noteId","entryId" LIMIT $9 OFFSET $10)
+    candidates AS (${onePerStudent?'SELECT DISTINCT ON ("studentId") * FROM chosen ORDER BY "studentId",at,"noteId","entryId"':'SELECT * FROM chosen'}),
+    page AS (SELECT * FROM candidates ORDER BY CASE WHEN $8='manual' THEN at END ASC,at DESC,"noteId","entryId" LIMIT $9 OFFSET $10)
     SELECT (SELECT count(*)::integer FROM scoped WHERE status='manual') pending,(SELECT count(*)::integer FROM chosen) total,
     COALESCE((SELECT jsonb_agg((to_jsonb(p)-'snapshot') || jsonb_build_object('number',numbers.num)
       ORDER BY CASE WHEN $8='manual' THEN at END ASC,at DESC,"noteId","entryId") FROM page p

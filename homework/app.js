@@ -328,20 +328,29 @@ function showLogin(register = false) {
   );
 }
 async function refresh(route = 'assignments', version = state.routeVersion) {
+  // A route change can beat the autosave debounce. Read the new view only after the outgoing edit settles.
+  const pending=state.studentExitSave;
+  if(pending){
+    const saved=await pending;
+    if(state.studentExitSave===pending)state.studentExitSave=null;
+    if(version!==state.routeVersion)return;
+    if(!saved)toast('上次修改暂存在本机，联网后请回到作答页同步。');
+  }
   const submitRoute=route.split('?')[0].match(/^submit\/([^/]+)$/);
   if(state.user?.role==='student' && submitRoute){
     const {assignment,submissions}=await api('assignments/'+encodeURIComponent(decodeURIComponent(submitRoute[1]))+'?view=submit');
     if(version===state.routeVersion)Object.assign(state,{assignments:[assignment],submissions,classes:[]});
     return;
   }
-  const studentHome = state.user?.role !== 'teacher' && route.split(/[/?]/)[0] === 'assignments';
-  const [data, learning] = await Promise.all([
+  const studentHome = state.user?.role !== 'teacher' && ['','assignments'].includes(route.split(/[/?]/)[0]);
+  const [data, learning, agenda] = await Promise.all([
     loadWorkspaceData(key=>api(key==='submissions' && state.user?.role==='teacher' && ['assignments','reviews','review'].includes(route.split('/')[0])?'submissions?view=worklist':key), route, embedded && !['assignments','reviews','review'].includes(route.split('/')[0]) ? embeddedContext.classId : ''),
     studentHome ? api('learning').catch(() => null) : Promise.resolve(null),
+    studentHome ? api('student-agenda') : null,
   ]);
   if (version === state.routeVersion) {
     Object.assign(state, data);
-    if (studentHome) state.learning = learning;
+    if (studentHome) {state.learning = learning;state.nextTasks=agenda.tasks;}
   }
 }
 function chooseAssignmentMode(){
@@ -759,7 +768,7 @@ async function submitPage(id) {
  function beforeUnload(e){if(dirty&&!submitted)cache();if(widget.busy()||widget.pending()||dirty){e.preventDefault();e.returnValue='';}}
  const online=()=>{clearTimeout(autosave);let attempts=0;const retry=async()=>{if(!form.isConnected||!dirty||submitted)return;try{await save(true);}catch(e){setStatus(e.message+(localSaved?' 当前内容已在此页面暂存。':' 请暂时不要关闭页面。'));if(e.retryable&&form.isConnected)autosave=setTimeout(retry,Math.min(5000,1500*++attempts));}};autosave=setTimeout(retry,300);};
  window.addEventListener('beforeunload',beforeUnload);window.addEventListener('online',online);
- const disposal=state.viewCleanup;state.viewCleanup=()=>{disposal?.();clearTimeout(autosave);window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('online',online);if(!submitted&&dirty){cache();if(!widget.busy())void save(true).catch(()=>{});}};
+ const disposal=state.viewCleanup;state.viewCleanup=()=>{disposal?.();clearTimeout(autosave);window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('online',online);if(!submitted&&dirty){cache();if(!widget.busy())state.studentExitSave=save(true).then(()=>true,()=>false);}};
  textArea.addEventListener('input',changed);summary();setStatus(status.textContent);if(dirty){cache();online();}
  $$('[data-mode]',form).forEach(b=>b.onclick=()=>{$$('[data-mode]',form).forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.mode==='text'){$('#typed-answer').open=true;textArea.focus();}else if(b.dataset.mode==='pdf'){const input=$('.upload input',form);input.accept='application/pdf';input.click();input.accept='image/jpeg,image/png,image/webp,application/pdf';}else $('.camera-input',form).click();});
  click('#save-draft',async()=>{clearTimeout(autosave);await save(true);toast('草稿已保存，稍后可以继续');});
@@ -1069,7 +1078,14 @@ async function reviewPage(id,source) {
       ${(a?.offline||a?.format==='score')?'<button type="button" class="primary" data-open-question-entry>逐题录分</button>':''}
       ${detailed?'<details class="offline-score-edit"><summary>修改总分</summary>':'<p>原表仅记录总分。</p>'}
       ${valid?`<form id="offline-grade-form" class="stack"><label class="field"><span>线下分数</span><input name="score" type="number" inputmode="decimal" min="0" step="0.1" value="${g.total??''}"></label><p class="hint">留空表示待录分，0 分作为有效成绩。</p><button type="submit" class="primary">保存成绩</button></form>`:'<p class="hint">请先为这份作业设置有效满分。</p>'}${detailed?'</details><div data-work-scroll>'+offlineAnswers(s,h,{editable:true})+'</div>':''}</section>`;
-    if(detailed)bindOfflineOriginals(main.querySelector('.offline-answers'));
+    if(detailed){
+      bindOfflineOriginals(main.querySelector('.offline-answers'));
+      if(source?.startsWith('item-')){
+        const mark=[...main.querySelectorAll('[data-edit-offline-question]')].find(b=>b.dataset.editOfflineQuestion===source.slice(5));
+        const row=mark?.closest('details');if(row)row.open=true;
+        mark?.closest('.oa-line')?.scrollIntoView({block:'center'});
+      }
+    }
     const frqs=s.rubricSnapshot.map((q,index)=>({id:String(q.id),number:index+1,type:q.type})).filter(q=>q.type==='short');
     if(frqs.length&&detailed){
       const {mountInlineFeedback}=await import('./frq-inline.js');
@@ -1116,7 +1132,7 @@ async function reviewPage(id,source) {
   const {mountReviewStudio}=await import("./review-studio.js");
   if (renderId !== state.routeVersion) return;
   const queue=pending?.submissions||state.submissions.filter(q=>q.assignmentId===s.assignmentId&&(q.status==='needs_review'||q.id===s.id));
-  state.viewCleanup=mountReviewStudio(main,{returnToQueue:!!(deskHome&&queueRoute),backRoute:queueRoute|| (state.reviewReturn?.assignmentId===s.assignmentId?state.reviewReturn.route:state.gradeReturn?.submissionId===id?state.gradeReturn.route:'reviews'),submission:s,title:a?.title||'作业复核',name,files:reviewFiles.map(id=>state.files.get(id)).filter(Boolean),userId:state.user.id,queue,api,put,post,go:route=>go(queueRoute&&route.startsWith('review/')?route+'/from-'+deskQueue:route),toast,reload:()=>render(false)});
+  state.viewCleanup=mountReviewStudio(main,{initialQuestion:source?.startsWith('item-')?source.slice(5):undefined,returnToQueue:!!(deskHome&&queueRoute),backRoute:queueRoute|| (state.reviewReturn?.assignmentId===s.assignmentId?state.reviewReturn.route:state.gradeReturn?.submissionId===id?state.gradeReturn.route:'reviews'),submission:s,title:a?.title||'作业复核',name,files:reviewFiles.map(id=>state.files.get(id)).filter(Boolean),userId:state.user.id,queue,api,put,post,go:route=>go(queueRoute&&route.startsWith('review/')?route+'/from-'+deskQueue:route),toast,reload:()=>render(false)});
 }
 
 async function devicePage() {

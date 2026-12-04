@@ -1,5 +1,6 @@
 import {assignmentRecords, assignmentState, correctionCounts} from './learning-model.js';
-import {studentAssignmentAction, assignmentOpensLater} from './assignment-navigation.js';
+import {assignmentTask,compareTasks} from './student-agenda.js';
+import {studentAssignmentAction} from './assignment-navigation.js';
 
 const DAY = 86400000;
 
@@ -23,27 +24,18 @@ function answeredQuestions(assignment, submission) {
     answered += Object.keys(submission.choices || {}).length;
     if (submission.text && String(submission.text).trim()) answered += 1;
   }
-  if (Number.isFinite(Number(assignment.attemptProgress))) {
-    answered = Math.max(answered, Number(assignment.attemptProgress));
+  if (Number.isFinite(Number(assignment.attemptProgress?.answered??assignment.attemptProgress))) {
+    answered = Math.max(answered, Number(assignment.attemptProgress?.answered??assignment.attemptProgress));
   }
   return {answered: total ? Math.min(answered, total) : answered, total};
 }
 
 // The one assignment a student should act on first: a saved draft, then the nearest deadline.
 export function nextAssignment(assignments, submissions, now = Date.now()) {
-  const open = assignments
-    .filter(a => a.published !== false && !a.deletedAt)
-    .map(a => ({assignment: a, state: assignmentState(a, submissions, now)}))
-    .filter(({state}) => state.key === 'todo' || state.key === 'processing');
-  const rank=({assignment,state})=>{
-    if(state.key==='processing'||assignmentOpensLater(assignment,now))return 4;
-    if(state.draft||assignment.attemptProgress)return 0;
-    const due=Date.parse(assignment.dueAt||'');
-    return !Number.isFinite(due)?2:due>=now?1:3;
-  };
-  open.sort((a,b)=>rank(a)-rank(b)||(rank(a)===3?-1:1)*(workDate(a.assignment)-workDate(b.assignment)));
-  if (!open.length) return null;
-  const {assignment, state} = open[0];
+  const items=assignments.map(assignment=>({assignment,task:assignmentTask(assignment,submissions,[],now)}))
+    .filter(item=>item.task).sort((a,b)=>compareTasks(a.task,b.task));
+  if(!items.length)return null;
+  const {assignment}=items[0],state=assignmentState(assignment,submissions,now);
   const action = studentAssignmentAction(assignment, submissions, now);
   return {
     assignment,

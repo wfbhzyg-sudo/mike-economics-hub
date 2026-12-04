@@ -144,3 +144,9 @@ body[data-section=lecture] #workspace{margin-top:12px}
 @media(max-width:360px){
   .guide-grid .guide-tile {grid-column:1/-1}
 }
+
+.guide-attention{background:var(--tw-surface,#fff);border:1px solid #d6dee2;border-radius:12px;padding:12px 16px;color:#172e42;margin-bottom:10px}
+.guide-attention h2{font-size:1.03rem;margin:0 0 6px}.guide-attention h2 small{font-weight:500;color:#506477;margin-inline-start:.5em}
+.guide-attention>div{color:#485766;font-size:.86rem}.guide-person{display:grid;grid-template-columns:minmax(5em,.65fr) minmax(10em,1fr) minmax(10em,1.35fr);align-items:center;gap:6px 12px;padding:6px 0}
+.guide-person+.guide-person{border-top:1px solid #e5e9ec}.guide-person nav{display:flex;flex-wrap:wrap;gap:4px 12px}.guide-person a{color:#165579;text-decoration:underline;text-underline-offset:.18em;overflow-wrap:anywhere;padding:4px 0}.guide-person i{margin-inline-start:.25em}
+@media(max-width:650px){.guide-person{grid-template-columns:auto 1fr}.guide-person nav{grid-column:1/-1}.guide-attention{padding:9px 12px}}

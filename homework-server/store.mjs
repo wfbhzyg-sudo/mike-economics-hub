@@ -321,6 +321,7 @@ export function createStore(connectionString, schema = "homework") {
       if(!ids.length)return [];
       const {rows}=await pool.query(`SELECT id,data->>'studentId' AS "studentId",data->>'taskId' AS "taskId",
         data->>'status' AS status,data->>'deadlineAt' AS "deadlineAt",data->>'submittedAt' AS "submittedAt",
+        data->'index' AS index,(SELECT count(*)::int FROM jsonb_each_text(COALESCE(data->'answers','{}')) ans WHERE length(trim(ans.value))>0) AS answered,
         data->'autoSubmitted' AS "autoSubmitted",data#>'{result,total}' AS total,data#>'{result,topics}' AS topics
         FROM ${table} WHERE kind='self-practice-attempt' AND id=ANY($1::text[])`,[ids]);
       return rows;
