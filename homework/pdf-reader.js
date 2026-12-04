@@ -12,7 +12,10 @@ export async function pdfLibrary(){
  }
  return libraryPromise;
 }
-export function openPDF(fileId,lib,query=''){return lib.getDocument({url:'/api/homework/files/'+encodeURIComponent(fileId)+query,cMapUrl:'/assets/pdfjs/cmaps/',cMapPacked:true,standardFontDataUrl:'/assets/pdfjs/standard_fonts/',wasmUrl:'/assets/pdfjs/wasm/',isEvalSupported:false,disableAutoFetch:true,disableStream:true,rangeChunkSize:131072});}
+const pdfOptions={cMapUrl:'/assets/pdfjs/cmaps/',cMapPacked:true,standardFontDataUrl:'/assets/pdfjs/standard_fonts/',wasmUrl:'/assets/pdfjs/wasm/',isEvalSupported:false};
+export function openPDF(fileId,lib,query='',stream=false){
+ return lib.getDocument({...pdfOptions,url:'/api/homework/files/'+encodeURIComponent(fileId)+query,disableAutoFetch:!stream,disableStream:!stream,rangeChunkSize:stream?262144:131072});
+}
 // Small teacher attachments can transfer while the PDF engine starts. Keep range
 // reads for long scans and keep every file request scoped to the current reader.
 export async function openAttachmentPDF(file,query,signal){
@@ -23,7 +26,11 @@ export async function openAttachmentPDF(file,query,signal){
  }) : null;
  const [lib,bytes]=await Promise.all([pdfLibrary(),data]);
  signal.throwIfAborted();
- return bytes ? lib.getDocument({data:bytes,cMapUrl:'/assets/pdfjs/cmaps/',cMapPacked:true,standardFontDataUrl:'/assets/pdfjs/standard_fonts/',wasmUrl:'/assets/pdfjs/wasm/',isEvalSupported:false}) : openPDF(file.id,lib,query);
+ if(bytes)return lib.getDocument({...pdfOptions,data:bytes});
+ // Allow a normal class-sized scan to keep arriving during reading. For long
+ // books, unknown sizes, or data saver, fetch only requested ranges.
+ const stream=file.size>0 && file.size<=8*1024*1024 && !navigator.connection?.saveData;
+ return openPDF(file.id,lib,query,stream);
 }
 export function mountPDFReader(root,{fileId,title='作业题纸',hasPaperImage=false,storageKey='',initialPage=null,initialOffset=0,loadPosition,savePosition}={}){
  const interactionEvents=new AbortController();let userInteracted=false;for(const name of ['pointerdown','keydown','wheel','touchstart'])root.addEventListener(name,e=>{userInteracted=true;if(name==='wheel'||((name==='pointerdown'||name==='touchstart')&&e.target.closest('.reader-scroll')))++jumpId;},{passive:true,signal:interactionEvents.signal});
