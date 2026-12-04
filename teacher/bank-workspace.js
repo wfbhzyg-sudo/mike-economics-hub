@@ -192,11 +192,9 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     button.classList.toggle('is-active',selected);button.setAttribute('aria-pressed',String(selected));
    }
   }
-  async function bank(){
+  function knownRevision(){return bankOwner===state.user.id && bankState.questions ? bankState.revision || '' : '';}
+  async function bank([catalog,data]){
    const version=state.version;
-   const known=bankOwner===state.user.id&&bankState.questions?bankState.revision||'':'';
-   const [catalog,data]=await Promise.all([hw('library/catalog'),hw('library/questions?unit=all&knownRevision='+encodeURIComponent(known))]);
-   if(version!==state.version)return;
    bankState.catalog=catalog;
    bankState.activeUnitIds=new Set(catalog.units.filter(u=>!u.archived).map(u=>u.id));
    if(!data.unchanged){bankState.questions=canonicalQuestions(data.questions||[]);bankState.revision=data.revision;}
@@ -370,5 +368,5 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const view=mountCropEditor({main,queue,hw,h,toast,dirty:value=>state.dirty=value});state.viewCleanup=()=>view.destroy();
   }
 
-  return {bank, bankCrop};
+  return {bank, bankCrop, knownRevision};
 }

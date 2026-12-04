@@ -64,9 +64,11 @@ if (typeof document !== 'undefined' && document.querySelector('script[data-guide
 
 // Preserve stylesheet precedence across deep links and repeated visits.
 const styleLoads = new WeakMap();
-export function loadTeacherStyles(section) {
+export function loadTeacherStyles(section, route = '') {
   const groups = new Set([section, 'detail']);
-  if (['work', 'library', 'settings'].includes(section)) groups.add('embedded');
+  if (section==='work' && route==='reviews') groups.add('inbox');
+  else if (section==='work' && route.startsWith('review/')) groups.add('review');
+  else if (['work', 'library', 'settings'].includes(section)) groups.add('embedded');
   const sheets = [...document.querySelectorAll('template[data-teacher-pages]')].filter(
     slot => slot.dataset.teacherPages.split(' ').some(group => groups.has(group))
   );
@@ -89,8 +91,8 @@ export function loadTeacherStyles(section) {
 }
 
 if (typeof document !== 'undefined') {
-  const section = location.hash.slice(1).split('/')[0];
+  const [section,...parts] = location.hash.slice(1).split('/');
   if (section && !['guide', 'home'].includes(section)) {
-    loadTeacherStyles(section).catch(() => {}); // render() handles retries.
+    loadTeacherStyles(section, parts.join('/')).catch(() => {}); // render() handles retries.
   }
 }

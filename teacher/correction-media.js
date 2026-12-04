@@ -1,5 +1,3 @@
-import {pdfLibrary,openPDF} from '../homework/pdf-reader.js';
-
 // The desk lives longer than a selected paper. Cancel bitmap work whenever the
 // teacher picks another record, including renders already inside PDF.js.
 export function createCorrectionMedia(root,detail){
@@ -12,7 +10,15 @@ export function createCorrectionMedia(root,detail){
     const current=()=>!closed&&el.isConnected&&generation.get(el)===draw;
     const file=el.dataset.file,page=Number(el.dataset.page),density=Number(el.dataset.zoom||1);
     try{
-      if(!docs.has(file)){docs.set(file,pdfLibrary().then(lib=>{if(closed)throw Error();return openPDF(file,lib,query); }));}
+      if(!docs.has(file)){
+        const loading=import('../homework/pdf-reader.js').then(async ({pdfLibrary,openPDF})=>{
+          if(closed)throw Error('已离开订正记录');
+          const library=await pdfLibrary();
+          if(closed)throw Error('已离开订正记录');
+          return openPDF(file,library,query);
+        });
+        docs.set(file,loading);
+      }
       const doc=await (await docs.get(file)).promise,p=await doc.getPage(page);if(!current())return;
       const base=p.getViewport({scale:1}),width=Math.max(300,el.clientWidth||500);
       const view=p.getViewport({scale:Math.min(2.5,1600/base.width,width*density*Math.min(devicePixelRatio,2)/base.width)});
