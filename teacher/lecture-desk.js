@@ -139,7 +139,10 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
      const n=++seq,l=list(),i=l.items.findIndex(q=>q.key===key);if(i<0){el.close();return;}
      const q=l.items[i];el.querySelector('h2').textContent=q.title;viewport.textContent='正在读取原题…';viewport.scrollTop=0;closeReaders(projectionReaders);
      prev.disabled=i===0;next.disabled=i===l.items.length-1;prev.hidden=next.hidden=l.items.length===1;labelDirectory();
-     try{const result=await sourceFor(key);if(n!==seq||!el.open)return;viewport.innerHTML='<div class="ld-projection-layout">'+originalQuestion(h,result.a,result.q,false)+statistics(stats[key],result.q)+'</div>';mountOriginalReaders(viewport,projectionReaders,hw,()=>!el.open||seq!==n,prepareOriginalPDF);}
+     try{const result=await sourceFor(key);if(n!==seq||!el.open)return;viewport.innerHTML='<div class="ld-projection-layout">'+originalQuestion(h,result.a,result.q,false)+statistics(stats[key],result.q)+'</div>';
+       for(const pane of viewport.querySelector('.ld-projection-layout').children) pane.tabIndex=0;
+       mountOriginalReaders(viewport,projectionReaders,hw,()=>!el.open||seq!==n,prepareOriginalPDF);
+     }
      catch(e){if(n===seq&&el.open)viewport.textContent=e.message;}
    }
    function labelDirectory(){
