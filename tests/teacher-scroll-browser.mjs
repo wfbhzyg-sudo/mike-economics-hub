@@ -39,12 +39,14 @@ try {
   await page.evaluate(async () => {
     const {showLectures}=await import('/teacher/lecture-desk.js');
     const items=Array.from({length:60},(_,i)=>({key:String(i+1),title:i===55?'APMicroeconomics'.repeat(7):'题目 '+(i+1)}));
-    const list={id:'list',name:'测试题单',items,cursor:'56'},doc={active:list.id,lists:[list],stats:{56:{type:'choice',graded:5,rate:60,distribution:[{label:'A',count:3}]}}};
+    const list={id:'list',name:'测试题单',items,cursor:'56'};
+    const distribution=Array.from({length:26},(_,i)=>({label:String.fromCharCode(65+i),count:1}));
+    const doc={active:list.id,lists:[list],stats:{56:{type:'choice',graded:26,rate:4,distribution}}};
     const hw=async(path,request)=>{
       if(request?.body.action==='present')list.cursor=request.body.key;
       if(path.includes('/original?')){
         const key=new URLSearchParams(path.split('?')[1]).get('key');
-        return {a:{},q:{id:key,prompt:'原题 '+key,questionImages:['wide','wide'],options:[{label:'A',text:'最后一个选项'}]}};
+        return {a:{},q:{id:key,prompt:'原题 '+key+' — '+('Consider the market shown in each figure. ').repeat(15),questionImages:['wide','wide'],options:[{label:'A',text:'最后一个选项'}]}};
       }
       return doc;
     };
@@ -52,23 +54,35 @@ try {
   });
   const jump=page.locator('.ld-project [data-directory]'),directory=page.locator('#ld-project-directory');
   const modal=page.locator('.ld-project[open]');
-  for(const width of [1280,850,390]){
-    await page.setViewportSize({width,height:720});
+  for(const [width,height,split] of [[1280,720,true],[1024,768,true],[390,844,false]]){
+    await page.setViewportSize({width,height});
     const image=modal.locator('.lo-original img').first();
     await image.evaluate(img=>img.decode());
-    const layout=await modal.evaluate(dialog=>{
-      const paper=dialog.querySelector('.lo-original').getBoundingClientRect();
+    const layout=await modal.evaluate((dialog,split)=>{
+      const pane=dialog.querySelector('.lo-original'),paper=pane.getBoundingClientRect();
       const image=dialog.querySelector('img').getBoundingClientRect();
       const stats=dialog.querySelector('.ld-stats').getBoundingClientRect();
       const main=dialog.querySelector('main');
+      if(split) pane.scrollTop=pane.scrollHeight;
+      const statsAfter=dialog.querySelector('.ld-stats').getBoundingClientRect();
       return {full:dialog.getBoundingClientRect().width===innerWidth,
         imageFits:image.width>0&&image.right<=paper.right+1,
-        statsClear:stats.top>=paper.bottom-1,
+        statsClear:split ? stats.left>=paper.right && stats.top===paper.top : stats.top>=paper.bottom-1,
+        scrollWorks:split ? pane.scrollTop>0 && main.scrollTop===0 && statsAfter.top===stats.top : main.scrollHeight>main.clientHeight,
         overflow:main.scrollWidth-main.clientWidth};
-    });
-    assert.deepEqual(layout,{full:true,imageFits:true,statsClear:true,overflow:0},'Lecture at '+width+'px');
+    },split);
+    assert.deepEqual(layout,{full:true,imageFits:true,statsClear:true,scrollWorks:true,overflow:0},'Lecture at '+width+'px');
   }
   await page.setViewportSize({width:1280,height:720});
+  const paper=modal.locator('.lo-original'),stats=modal.locator('.ld-stats');
+  await paper.evaluate(el=>el.scrollTop=0);
+  await stats.evaluate(el=>el.scrollTop=el.scrollHeight);
+  assert.ok(await stats.evaluate(el=>el.scrollTop>0));
+  assert.equal(await paper.evaluate(el=>el.scrollTop),0);
+  await stats.evaluate(el=>el.scrollTop=0);
+  await paper.focus();await page.keyboard.press('PageDown');
+  await page.waitForFunction(()=>document.querySelector('.ld-project .lo-original').scrollTop>0);
+  assert.equal(await stats.evaluate(el=>el.scrollTop),0);
   await jump.click();
   const active=directory.locator('[aria-current=true]');
   await page.setViewportSize({width:390,height:844});

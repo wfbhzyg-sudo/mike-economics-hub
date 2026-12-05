@@ -82,11 +82,27 @@ body[data-section=lecture] #workspace{margin-top:12px}
 @media(max-width:680px){.ld-panes{grid-template-columns:1fr}.ld-panes>aside,.ld-panes>article{padding:10px}.ld-panes [data-list]{max-height:148px}.ld-panes article [data-read]{max-height:none}.ld-bar{gap:6px}.ld-bar label{flex:1 1 120px}.ld-primary-actions{margin-left:0}.ld-panes article>footer{gap:5px}.ld-modal{padding:12px}}
 .ld-order,.ld-batch{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0}.ld-order .tw-button{flex:1;padding-inline:5px}.ld-rate{font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto;font-size:12px;font-weight:650;flex:none}.ld-question strong{flex:1}.ld-question i{margin-left:0}.ld-pick small{margin-left:auto}.ld-pick i{margin-left:0}.ld-batch span{font-size:13px;width:100%}.ld-batch .tw-button{font-size:12px;padding-inline:8px;flex:1}.ld-list-extra{border-top:1px solid #d4dbd4;padding-top:12px;margin-top:12px}.ld-list-extra>button{color:#973d35}.ld-list-extra details{margin-top:10px}.ld-list-extra summary{cursor:pointer;min-height:36px}.ld-list-extra select{max-width:75%}
 .ld-stats{padding:14px;border:1px solid #d3dfdc;border-radius:10px;background:#f1f6f4;margin-bottom:14px;min-width:0}.ld-stats header{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:10px}.ld-stats header strong{font-size:28px;color:#193d44}.ld-stats header small{margin-left:auto;color:#586e73;font-size:12px}.ld-stats header span{font-size:14px}.ld-stats p{margin:0}.ld-distribution{display:grid;gap:8px}.ld-dist-row{display:grid;grid-template-columns:minmax(1em,auto) minmax(30px,1fr) auto;align-items:center;gap:8px;font-size:13px}.ld-dist-row>span{max-width:7em;overflow-wrap:anywhere}.ld-dist-row>div{height:10px;background:#dae5e2;border-radius:5px;overflow:hidden}.ld-dist-row i{display:block;height:100%;background:#477b7b}.ld-dist-row strong{font-size:12px;font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap}
-/* Give the complete original a single reading column, including multi-page slices. */
+/* The phone layout follows reading order: original, then the class breakdown. */
 .ld-project>main {width:min(100%,1120px)}
 .ld-projection-layout {display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .ld-projection-layout .ld-stats {margin:0}
 .ld-projection-layout .ld-distribution {max-width:36rem}
+/* Short landscape phone windows keep one scroll surface. */
+@media (min-width:48rem) and (min-height:30rem) and (orientation:landscape),
+       (min-width:48rem) and (hover:hover) and (pointer:fine) {
+  .ld-project>main {width:min(100%,96rem);min-height:0;overflow:hidden}
+  .ld-projection-layout {
+    height:100%;grid-template-columns:minmax(0,1fr) clamp(13rem,22%,20rem);
+    grid-template-rows:minmax(0,1fr);gap:clamp(12px,2vw,32px)
+  }
+  .ld-projection-layout>.lo-original,
+  .ld-projection-layout>.ld-stats {
+    min-height:0;overflow:auto;overscroll-behavior:contain
+  }
+  .ld-projection-layout>.ld-stats {align-self:start;max-height:100%;box-sizing:border-box}
+}
+.ld-projection-layout>[tabindex]:focus-visible {outline:2px solid #457084;outline-offset:-2px}
+
 .ld-modal .ld-pick {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;text-align:start}
 .ld-modal .ld-pick>span {min-width:0}
 @media(max-width:600px){
