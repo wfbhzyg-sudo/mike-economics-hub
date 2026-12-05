@@ -20,6 +20,20 @@ test('private Core transport preserves public Host, Origin, cookies and exact bo
   assert.deepEqual(await response.json(),{host:'core.example',origin:'https://core.example',cookie:'old=value',body:'{"name":"学生"}'});
   assert.deepEqual(response.headers.getSetCookie(),['session=one; HttpOnly','csrf=two; SameSite=Strict']);
 });
+test('class removal delivers the complete DELETE confirmation to Core',async t=>{
+  const payload=Buffer.from(JSON.stringify({classId:'example-class',studentId:'example-student',confirm:true}));
+  const {send,url}=await fixture(t,async(req,res)=>{
+    const chunks=[];
+    for await(const chunk of req)chunks.push(chunk);
+    res.setHeader('Content-Type','application/json');
+    res.end(JSON.stringify({method:req.method,bytes:req.headers['content-length'],body:Buffer.concat(chunks).toString()}));
+  });
+  const response=await send(url+'/api/teacher/students',{
+    method:'DELETE',redirect:'manual',headers:{'Content-Type':'application/json'},body:payload
+  });
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{method:'DELETE',bytes:String(payload.length),body:payload.toString()});
+});
 test('private Core transport does not follow redirects or replay credentials',async t=>{
   let calls=0;const {send,url}=await fixture(t,(_req,res)=>{calls++;res.writeHead(307,{Location:'https://elsewhere.example'}).end();});
   const response=await send(url,{redirect:'manual'});await response.text();assert.equal(response.status,307);assert.equal(calls,1);
