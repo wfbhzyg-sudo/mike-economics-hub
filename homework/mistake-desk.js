@@ -1,6 +1,7 @@
 import {correctionDeadlinePassed} from './choice-correction.js';
 import {bindDisclosureMenus,mobileToolsIcon} from './disclosure-menu.js';
 import {mistakeTopic,topicWorkCounts} from './mistake-navigation.js';
+import {phoneMenuQuery} from './workspace-controls.js';
 import {openBooks} from './correction-books.js';
 const key=m=>m.libraryQuestionId||JSON.stringify([m.assignmentId,m.questionId]);
 
@@ -15,7 +16,21 @@ function mountDeskTools(shell){
    if(event.target.closest('button'))details.open=false;
  });
  details.lastElementChild.addEventListener('change',()=>{details.open=false;details.firstElementChild.focus();});
- return unbind;
+ // The phone sheet shares the same controls as the larger-screen disclosure.
+ const phoneGroup=document.createElement('div');
+ phoneGroup.className='md-phone-tools';
+ phoneGroup.dataset.phoneTools='';
+ details.after(phoneGroup);
+ const narrow=matchMedia(phoneMenuQuery);
+ function place(){
+   const phone=narrow.matches && document.body.dataset.phoneShell==='student';
+   details.open=false;
+   const source=phone?details.lastElementChild:phoneGroup;
+   (phone?phoneGroup:details.lastElementChild).append(...source.children);
+   details.hidden=phone;phoneGroup.hidden=!phone;
+ }
+ place();narrow.addEventListener('change',place);
+ return ()=>{narrow.removeEventListener('change',place);unbind();};
 }
 
 export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){

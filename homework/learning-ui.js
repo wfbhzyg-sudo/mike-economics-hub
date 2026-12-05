@@ -269,7 +269,7 @@ export function createLearningUI(ctx){
   const occurrences=data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]);
   const subjects=[...new Set([...coursesFor(data.assignments,data.classes||[]),...occurrences.map(subjectOf)])];
   let subject=selectedCourse(state.user.id,subjects),visibleRows=[];
-  main.innerHTML=`<section class="paper mistake-desk"><div class="md-toolbar"><h1 class="sr-only">我的错题集</h1>${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}<div class="md-command"><label class="md-metric"><select aria-label="Topic 数量口径" data-count-mode><option value="pending">待订正题数</option><option value="total">累计错题数</option></select></label>${state.user.correctionSubmissionsPaused?'<span class="hint">'+correctionPauseMessage+'</span>':'<button type="button" class="primary" data-whole-paper aria-label="整份作业订正">整份订正</button>'}<button type="button" class="secondary" data-books>我的错题册</button><button type="button" class="primary" data-make-book disabled>导出 PDF</button><div class="md-status-bar"><div class="filter-result-line"><p id="mistake-count" role="status"></p></div><p id="topic-progress" role="status" tabindex="-1" hidden></p></div></div></div><div class="md-strip"><button aria-label="向左查看 Topic" data-scroll-topics="-1">‹</button><nav class="md-topics" aria-label="按 Topic 选择"></nav><button aria-label="向右查看 Topic" data-scroll-topics="1">›</button></div><div class="md-context">
+  main.innerHTML=`<section class="paper mistake-desk" data-phone-owner><div class="md-toolbar"><h1 class="sr-only">我的错题集</h1>${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}<div class="md-command"><label class="md-metric"><select aria-label="Topic 数量口径" data-count-mode><option value="pending">待订正题数</option><option value="total">累计错题数</option></select></label>${state.user.correctionSubmissionsPaused?'<span class="hint">'+correctionPauseMessage+'</span>':'<button type="button" class="primary" data-whole-paper aria-label="整份作业订正">整份订正</button>'}<button type="button" class="secondary" data-books>我的错题册</button><button type="button" class="primary" data-make-book disabled>导出 PDF</button><div class="md-status-bar"><div class="filter-result-line"><p id="mistake-count" role="status"></p></div><p id="topic-progress" role="status" tabindex="-1" hidden></p></div></div></div><div class="md-strip"><button aria-label="向左查看 Topic" data-scroll-topics="-1">‹</button><nav class="md-topics" aria-label="按 Topic 选择"></nav><button aria-label="向右查看 Topic" data-scroll-topics="1">›</button></div><div class="md-context">
     <label class="md-assignment-field"><span class="sr-only">按作业筛选错题</span><select id="mistake-assignment"></select></label>
     <details class="mistake-extra"><summary>筛选</summary><div class="learning-filters mistake-nav-filters">
       <label class="field"><span>关键词</span><input id="mistake-search" type="search" placeholder="作业、知识点或题号"></label>
@@ -287,7 +287,7 @@ export function createLearningUI(ctx){
   const releaseFilter=bindDisclosureMenus(main,'.mistake-extra');
   $('[data-filter-close]').onclick=()=>{filterMenu.open=false;filterTrigger.focus({preventScroll:true});};
   const strip=$('.md-strip'),context=$('.md-context'),row=document.createElement('div');
-  row.className='md-filter-row';
+  row.className='md-filter-row';row.dataset.phoneTools='';
   strip.before(row);row.append(strip,context);
   const summary=document.createElement('div');summary.className='md-results-line';
   row.after(summary);summary.append($('.md-status-bar'),startTopic);

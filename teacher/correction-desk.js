@@ -1,4 +1,4 @@
-import {enterQuestion} from '../homework/workspace-controls.js';
+import {closePhoneMenu,enterQuestion} from '../homework/workspace-controls.js';
 import {fitPanels} from '../homework/fit-panels.js';
 import {bindDisclosureMenus,mobileToolsIcon} from '../homework/disclosure-menu.js';
 import {chooseReturnReason} from '../homework/correction-return.js';
@@ -31,11 +31,12 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   let paperView=null, lastReadId='';
   function dropPaper(){paperView?.media.destroy();paperView=null;}
   const draftKey=r=>state.user.id+':'+uid(r);
-  shell.innerHTML='<div class="cd-bar"><div class="cd-tabs"><button data-tab="todo">待核对 <b></b></button><button data-tab="all">全部记录</button></div><button class="cd-filters-btn" aria-expanded="false">筛选</button><div class="cd-filters"><input type="search" placeholder="搜索学生或作业" aria-label="搜索学生或作业"><select data-class aria-label="筛选班级"></select><select data-status aria-label="筛选状态"><option value="">全部状态</option>'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></div></div><div class="cd-frame"><aside class="cd-queue"><header><strong></strong><span class="cd-total"></span><button data-hide>收起</button></header><div class="cd-rows"></div><footer><button data-prev>上一页</button><span></span><button data-next>下一页</button></footer></aside><section class="cd-current"><button data-list aria-expanded="false">记录列表</button><div class="cd-read" tabindex="-1"></div><div class="cd-foot"></div></section></div>';
+  shell.innerHTML='<div class="cd-bar" data-phone-tools><div class="cd-tabs"><button data-tab="todo">待核对 <b></b></button><button data-tab="all">全部记录</button></div><button class="cd-filters-btn" aria-expanded="false">筛选</button><div class="cd-filters"><input type="search" placeholder="搜索学生或作业" aria-label="搜索学生或作业"><select data-class aria-label="筛选班级"></select><select data-status aria-label="筛选状态"><option value="">全部状态</option>'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></div></div><div class="cd-frame"><aside class="cd-queue" data-phone-tools data-phone-group="记录列表"><header><strong></strong><span class="cd-total"></span><button data-hide>收起</button></header><div class="cd-rows"></div><footer><button data-prev>上一页</button><span></span><button data-next>下一页</button></footer></aside><section class="cd-current"><button data-list aria-expanded="false">记录列表</button><div class="cd-read" tabindex="-1"></div><div class="cd-foot"></div></section></div>';
   const $=s=>shell.querySelector(s),all=s=>[...shell.querySelectorAll(s)],read=$('.cd-read'),foot=$('.cd-foot');
   const classControl=$('[data-class]');
   const queueMode=document.createElement('div');
   queueMode.className='cd-mode';
+  queueMode.dataset.phoneTools='';
   queueMode.setAttribute('role','group');
   queueMode.setAttribute('aria-label','订正查看方式');
   queueMode.innerHTML='<button type="button" data-flow>按时间流</button><button type="button" data-grouped>按同题聚合</button>';
@@ -58,14 +59,23 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   placeClassControl?.(classControl,{remember:!scoped});
   const tools=document.createElement('details');tools.className='cd-tools';tools.innerHTML='<summary aria-label="订正工具">'+mobileToolsIcon+'</summary><div class="cd-tool-list"><button type="button" data-jump=".cd-response">本次订正</button><button type="button" data-jump=".cd-original">原题</button><button type="button" data-records>记录列表</button><button type="button" data-filters>筛选记录</button><button type="button" data-group hidden>同题核对</button></div>';
   $('.cd-bar').append(tools);
+  const jumps=document.createElement('div');jumps.className='cd-phone-jumps';jumps.dataset.phoneTools='';
+  jumps.innerHTML='<button type="button" data-jump=".cd-original">查看原题</button><button type="button" data-jump=".cd-response">查看本次订正</button>';
+  queueMode.after(jumps);
+  function jumpTo(selector){
+    const section=read.querySelector(selector);
+    if(!section)return;
+    closePhoneMenu();
+    if(selector==='.cd-original' && section.hasAttribute('data-folded'))section.querySelector('.cd-source-toggle')?.click();
+    read.scrollTop+=section.getBoundingClientRect().top-read.getBoundingClientRect().top;
+    read.focus({preventScroll:true});
+  }
+  jumps.onclick=event=>{const target=event.target.closest('[data-jump]');if(target)jumpTo(target.dataset.jump);};
   const unbind=bindDisclosureMenus(shell,'.cd-tools'),panels=fitPanels(main,'.cd',120);
   tools.querySelector('div').onclick=e=>{
     const button=e.target.closest('button');if(!button)return;
     tools.open=false;tools.querySelector('summary').focus({preventScroll:true});
-    if(button.dataset.jump){
-      const section=read.querySelector(button.dataset.jump);
-      if(section){read.scrollTop+=section.getBoundingClientRect().top-read.getBoundingClientRect().top;read.focus({preventScroll:true});}
-    }
+    if(button.dataset.jump)jumpTo(button.dataset.jump);
     if(button.hasAttribute('data-records'))queue(true);
     if(button.hasAttribute('data-filters')){filter(true);$('.cd-filters input').focus();}
     if(button.hasAttribute('data-group'))$('.cd-question-tools [aria-pressed]')?.click();
@@ -115,7 +125,9 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   }
   function message(host,txt,retry){host.replaceChildren();const line=document.createElement('p');line.textContent=txt;host.append(line);
     if(retry){const b=document.createElement('button');b.className='tw-button';b.textContent='重试';b.onclick=retry;host.append(b);}}
-  function clearDetail(){all("[data-jump]").forEach(b=>b.hidden=true);tools.querySelector("[data-group]").hidden=true;readSeq++;dropPaper();detail=null;media?.destroy();media=null;foot.replaceChildren();read.replaceChildren();}
+  function clearDetail(){if(document.body.dataset.section==='corrections'){
+    const context=document.querySelector('.phone-context');if(context)context.textContent='订正记录';
+  }all("[data-jump]").forEach(b=>b.hidden=true);tools.querySelector("[data-group]").hidden=true;readSeq++;dropPaper();detail=null;media?.destroy();media=null;foot.replaceChildren();read.replaceChildren();}
   async function load(prefer=selected,background=false,initial=null){
     const ticket=++seq;loading=true;if(!background){clearDetail();message(read,'正在读取订正记录…');shell.setAttribute('aria-busy','true');}
     const params=new URLSearchParams({class:cls,status:tab==='todo'?'manual':status||'all',q:term,offset});
@@ -157,8 +169,24 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   }
   function render(){
     all("[data-jump]").forEach(b=>b.hidden=false);
+    if(document.body.dataset.section==='corrections'){
+      const context=document.querySelector('.phone-context');
+      if(context)context.textContent='订正 '+(offset+rows.findIndex(r=>uid(r)===selected)+1)+' / '+page.total;
+    }
     const d=detail,q=d.question,lines=optionLines(q?.options),first=d.first;
     read.innerHTML='<header class="cd-identity"><small>'+h(d.classes.join('、')||'历史班级')+' · '+stateTag(d.status)+'</small><h2>'+h(d.name)+' <small>'+ (d.number?'第 '+d.number+' 题':'题号 '+h(d.questionId))+(d.kind?' · '+(d.kind==='choice'?'选择题':'简答题'):'')+'</small></h2><p>'+h(d.title)+(d.topic?' · Topic '+h(d.topic):'')+'</p></header><div class="cd-pair"><article class="cd-original"><h3>原题</h3><section><p class="cd-prompt">'+h(q?.text||(!q?'这次提交未留存可确认的原题版本。':!q.files.length?'未留存题干。':''))+'</p>'+(lines?'<ol>'+lines+'</ol>':'')+'<div data-paper></div></section></article><article class="cd-response"><h3>本次订正 <small>第 '+d.round+' 次 · '+when(d.at)+'</small></h3><section>'+(d.correction.choice?'<p class="cd-choice">'+(first.choice?'首次 '+h(first.choice)+' → ':'')+'<b>本次 '+h(d.correction.choice)+'</b></p>':'')+'<p class="cd-answer">'+h(d.correction.text||(!d.correction.choice&&!d.correction.files.length?'这次订正未留存原文。':''))+'</p><div data-files></div>'+(d.previous?'<details><summary>上次处理意见</summary><p>'+h(d.previous)+'</p></details>':'')+(d.feedback?'<p class="cd-feedback">'+h(d.feedback)+'</p>':'')+'</section></article></div>';
+    const original=$('.cd-original');
+    const originalButton=document.createElement('button');
+    originalButton.type='button';originalButton.className='cd-source-toggle';
+    originalButton.textContent='收起原题';originalButton.setAttribute('aria-expanded','true');
+    originalButton.onclick=()=>{
+      const folded=original.toggleAttribute('data-folded');
+      originalButton.textContent=folded?'展开原题':'收起原题';
+      originalButton.setAttribute('aria-expanded',String(!folded));
+    };
+    original.querySelector('h3').append(originalButton);
+    if(q?.text && (lines || q.files?.length || q.text.length>100))originalButton.click();
+    if(!lines && !q?.files?.length && (q?.text||'').length<=100)originalButton.hidden=true;
     if(!first.choice&&!first.text&&!first.files.length){
       const hint=document.createElement('small');hint.className='cd-missing';hint.textContent='首次作答原文未留存';read.append(hint);
     }
@@ -202,7 +230,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
       finally{busy=false;shell.inert=false;}
     };
   }
-  $('.cd-rows').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;queue(false);void pick(uid(rows[Number(b.dataset.i)]),true);};
+  $('.cd-rows').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;closePhoneMenu();queue(false);void pick(uid(rows[Number(b.dataset.i)]),true);};
   $('[data-list]').onclick=()=>queue(true);$('[data-hide]').onclick=()=>{queue(false);focusListTrigger();};
   $('.cd-filters-btn').onclick=()=>filter(!$('.cd-filters').classList.contains('cd-open'));
   all('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;offset=0;status='';filter(false);chrome();void load('');});

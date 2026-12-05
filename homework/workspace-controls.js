@@ -70,6 +70,97 @@ export function openWorkspaceDialog(dialog, trigger = document.activeElement) {
   dialog.addEventListener('close', restore);
 }
 
+// Keep the original controls inside their view so delegated events and draft values survive.
+export const phoneMenuQuery='(max-width:760px), (max-width:950px) and (max-height:520px) and (pointer:coarse)';
+// On iOS the keyboard can resize only the visual viewport.
+export function fitPhoneSheet(dialog) {
+  const viewport=window.visualViewport;
+  if(!viewport || !matchMedia(phoneMenuQuery).matches)return;
+  const fit=()=>{
+    const inset=viewport.scale===1?Math.max(0,innerHeight-viewport.height-viewport.offsetTop):0;
+    dialog.style.setProperty('--phone-keyboard',inset+'px');
+    dialog.style.setProperty('--phone-room',Math.floor(viewport.height)+'px');
+  };
+  fit();
+  viewport.addEventListener('resize',fit);
+  viewport.addEventListener('scroll',fit,{passive:true});
+  dialog.addEventListener('close',()=>{
+    viewport.removeEventListener('resize',fit);
+    viewport.removeEventListener('scroll',fit);
+  },{once:true});
+}
+
+let activePhoneMenu;
+export function closePhoneMenu() {
+  activePhoneMenu?.();
+}
+
+export function openPhoneMenu(trigger, globalControls, navigation) {
+  closePhoneMenu();
+  const groups = [...document.querySelectorAll('[data-phone-tools]')].filter(node =>
+    node.parentElement.getClientRects().length && !node.closest('[hidden], dialog:not([open])'));
+  const owner = groups[0]?.closest('[data-phone-owner]') || groups[0]?.parentElement || document.body;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'ui-drawer phone-menu';
+  dialog.setAttribute('aria-label','工作台菜单');
+  dialog.innerHTML = '<header><h2>菜单</h2><button type="button" autofocus>完成</button></header><div class="phone-menu-body"></div>';
+  owner.append(dialog);
+  const body = dialog.lastElementChild;
+  const places = [];
+  function move(node, target) {
+    if (!node || !node.isConnected || node.hidden) return;
+    const marker = document.createComment('mobile menu');
+    node.before(marker);
+    places.push([node, marker]);
+    target.append(node);
+  }
+  for (const node of [...globalControls, ...groups]) {
+    if (node?.dataset.phoneGroup) {
+      const group = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = node.dataset.phoneGroup;
+      group.append(summary);
+      body.append(group);
+      move(node,group);
+    } else move(node,body);
+  }
+  const routes = document.createElement('details');
+  routes.open = !groups.length;
+  routes.innerHTML = '<summary>页面导航</summary>';
+  body.append(routes);
+  for (const node of navigation) move(node,routes);
+  const mq = matchMedia(phoneMenuQuery);
+  function finish() {
+    if (activePhoneMenu !== finish) return;
+    activePhoneMenu = null;
+    observer.disconnect();
+    mq.removeEventListener('change',finish);
+    if (dialog.open) dialog.close();
+    for (const [node, marker] of places) marker.replaceWith(node);
+    removeClosedDialog(dialog);
+    if (trigger.isConnected && !document.querySelector('dialog:modal')) trigger.focus({preventScroll:true});
+  }
+  // Some list filters rebuild their entire view without changing the URL.
+  const observer = new MutationObserver(()=>{ if (!dialog.isConnected) finish(); });
+  for(let ancestor=owner;ancestor;ancestor=ancestor.parentElement)observer.observe(ancestor,{childList:true});
+  activePhoneMenu = finish;
+  mq.addEventListener('change',finish);
+  dialog.firstElementChild.querySelector('button').onclick = finish;
+  dialog.addEventListener('keydown',event=>{
+    // A native search input consumes Escape and clears its value before dialog cancellation.
+    if(event.key==='Escape' && !event.isComposing && event.target.matches('input[type=search]')){
+      event.preventDefault();event.stopPropagation();finish();
+    }
+  });
+  dialog.addEventListener('cancel',event=>{event.preventDefault();finish();});
+  dialog.addEventListener('close',finish,{once:true});
+  dialog.addEventListener('click',event=>{
+    if (event.target===dialog || event.target.closest('a[href],[data-open-teacher-mike],[data-open-student-mike]')) finish();
+  });
+  dialog.showModal();
+  fitPhoneSheet(dialog);
+}
+
 let activeDecision;
 function ask(title, {message, value, confirmLabel = '确认', cancelLabel = '取消'} = {}) {
   // A second navigation or button press cannot share the first approval.
@@ -183,6 +274,7 @@ export function mountWorkspaceFilters(host, {primary = [], search, extra = [], c
   chips.setAttribute('aria-label', '已选筛选条件');
   const row = document.createElement('div');
   row.className = 'ui-filter-row';
+  if (host.closest('#workspace,#homework-main,#main')) row.dataset.phoneTools = '';
   row.append(toolbar, chips);
   host.append(row);
   more.addEventListener('keydown', event => {

@@ -427,7 +427,7 @@ export function createWorkspaceUI(ctx) {
     const toolbar=t?`<div class="assignment-toolbar teacher-filters">${filterTabs}
       <div class="assignment-search-controls">${classField}${categoryFilter}${searchField}
         <details class="teacher-filter-menu"><summary>筛选与排序</summary><div class="filter-panel">${courseField}<label><span>${sortLabel}</span>${sortControl}</label></div></details>
-      </div></div>`:`<div class="assignment-toolbar student-assignment-toolbar">${filterTabs}
+      </div></div>`:`<div class="assignment-toolbar student-assignment-toolbar" data-phone-tools>${filterTabs}
       <div class="student-assignment-search">${searchField}<button type="button" data-clear-search hidden>清除</button></div>${categoryFilter}
       <select id="student-assignment-order" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select></div>`;
     main.innerHTML = `<section class="paper workspace-home"${t?"":' data-student-assignments'}>${head("", t ? "作业管理" : "我的学习", t ? "" : state.classes.map((c) => c.name).join(" · "), t && !ctx.placeClassControl ? link("new", "新建作业", "primary") + link("trash","回收站","text-button") : "")}${t ? "" : `<div data-student-focus></div>`+courseTabs(subjects,subject,{all:true})+`<div data-course-summary></div>`}${toolbar}<div data-mock-tasks></div><p class="sr-only" id="assignment-count" role="status"></p><div id="task-workspace" ${t?"data-work-scroll":""}></div></section>`;
@@ -477,6 +477,8 @@ export function createWorkspaceUI(ctx) {
       });
       toolbar.querySelector('.assignment-search-controls').remove();
     }
+    const subjectTabs=main.querySelector('[data-student-assignments] > [data-subject-switch]');
+    if(subjectTabs)subjectTabs.dataset.phoneTools='';
     const clearSearch=$('[data-clear-search]');
     if(clearSearch)clearSearch.onclick=()=>{$('#assignment-search').value='';draw();$('#assignment-search').focus();};
     function draw() {

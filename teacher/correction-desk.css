@@ -123,3 +123,45 @@ body[data-section=corrections] .tw-sidebar{contain:size;overflow:auto}
 .cd-source-dialog{box-sizing:border-box;width:min(94vw,850px);max-height:94dvh;padding:12px;border:1px solid #bccddd;border-radius:10px}.cd-source-dialog header,.cd-source-dialog footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px}.cd-source-scroll{max-height:72dvh;overflow:auto;text-align:center}.cd-source-image{display:inline-block;position:relative;max-width:100%;vertical-align:top}.cd-source-image img{display:block;max-width:100%;max-height:70dvh;touch-action:none}.cd-source-image i{position:absolute;box-sizing:border-box;pointer-events:none;border:2px solid #2467a2;background:#3878bc1c}
 
 @media(max-width:700px){.cd-pair:has(.cd-response .cd-preview) .cd-response{grid-row:1}}
+
+.cd .cd-source-toggle {display:none}
+@media (max-width:760px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
+  body[data-phone-shell] .cd:has(.cd-mode) {grid-template-rows:minmax(0,1fr)}
+  body[data-phone-shell] .cd.cd-scoped:has(.cd-mode) {grid-template-rows:auto minmax(0,1fr)}
+  body[data-phone-shell] .cd .cd-frame {grid-template-columns:minmax(0,1fr)}
+  body[data-phone-shell] .cd .cd-read {padding:10px 12px;scrollbar-gutter:auto}
+  body[data-phone-shell] .cd .cd-pair {grid-template-columns:minmax(0,1fr)}
+  .cd .cd-original h3 {display:flex;align-items:center;justify-content:space-between;min-height:44px}
+  .cd .cd-source-toggle {display:inline-flex;align-items:center;min-height:44px;border:0;background:transparent;color:var(--ui-primary);padding:0 6px;font-size:13px}
+  .cd-original[data-folded] > section > :not(.cd-prompt) {display:none}
+  .cd-original[data-folded] .cd-prompt {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .cd .cd-foot {padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  .cd .cd-decisions {grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+  .cd-decisions .cd-primary {order:1}
+  .cd .cd-decisions button:only-child {grid-column:1/-1}
+  .cd .phone-menu .cd-bar, .cd .phone-menu .cd-filters {display:grid;position:static;margin:0;padding:0;gap:8px;border:0;box-shadow:none}
+  .cd .phone-menu .cd-filters :is(select,input) {width:100%;max-width:100%}
+  .cd .phone-menu .cd-mode {display:flex;margin:0;gap:6px}
+  .cd .phone-menu .cd-queue {position:static;display:flex;width:100%;box-shadow:none}
+  .cd .phone-menu .cd-rows {overflow:visible;max-height:none}
+  .cd .phone-menu :is(.cd-tools,.cd-filters-btn,[data-hide]) {display:none}
+  body[data-section=corrections][data-phone-shell] .tw-page {padding-top:0}
+  body[data-section=corrections][data-phone-shell] #workspace {margin-top:0}
+  .cd .cd-read :is(.cd-answer,.cd-prompt,.cd-choice,ol) {font-size:16px;line-height:1.55}
+  .cd .cd-original h3 {padding-block:0}
+  .cd .phone-menu .cd-tabs, .cd .phone-menu .cd-filters {width:100%}
+  .cd .phone-menu .cd-bar {justify-content:stretch}
+  .cd .phone-menu .cd-mode button {flex:1}
+  body .cd dialog.correction-return-dialog {
+    --enter-pose:translateY(100%);--exit-pose:var(--enter-pose);
+    inset:auto 0 var(--phone-keyboard,0px);margin:0 auto;width:min(100%,600px);max-width:100%;
+    max-height:min(90dvh,var(--phone-room,100dvh));overflow:auto;overscroll-behavior:contain;
+    border-radius:14px 14px 0 0;padding-bottom:max(12px,env(safe-area-inset-bottom));
+  }
+  .cd .correction-return-dialog :is(textarea,select) {font-size:16px}
+  .cd .correction-return-dialog .return-actions {position:sticky;bottom:0;background:var(--surface,white);padding-block:4px}
+}
+
+.cd-phone-jumps {display:none}
+.cd .phone-menu .cd-phone-jumps:has(button:not([hidden])) {display:flex;gap:8px}
+.cd .phone-menu .cd-phone-jumps button {min-height:44px;flex:1}

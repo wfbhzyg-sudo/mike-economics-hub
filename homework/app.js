@@ -1,6 +1,6 @@
 import {mockTaskPage} from './mock-tasks.js';
 import {scoreBadge} from './score-bands.js';
-import {openWorkspaceDialog,confirmAction,anchorWorkspacePopover, removeClosedDialog, watchWorkspaceView} from './workspace-controls.js';
+import {openWorkspaceDialog,openPhoneMenu,closePhoneMenu,confirmAction,anchorWorkspacePopover, removeClosedDialog, watchWorkspaceView} from './workspace-controls.js';
 import {correctionBlockReason,correctionDeadlineLabel} from './choice-correction.js';
 import {categoryField} from './assessment-category.js';
 import {scoreModeField} from './assignment-navigation.js';
@@ -289,6 +289,9 @@ function installNavigation() {
   }else{
     account.removeAttribute('popovertarget');
   }
+  document.body.dataset.phoneShell='student';
+  const menu=$('.phone-launch');
+  menu.onclick=()=>openPhoneMenu(menu,[],[dock,account,$('#student-account-menu'),$('.ui-desk-anchor')]);
   document.body.classList.remove("no-auth");
 }
 async function loginResult(value) {
@@ -315,6 +318,7 @@ function showLogin(register = false) {
   dock.hidden = true;
   $("#account").hidden = true;
   $("#student-account-menu")?.remove();
+  closePhoneMenu();delete document.body.dataset.phoneShell;
   document.body.classList.add("no-auth");
   main.setAttribute("aria-busy", "false");
   main.innerHTML = `<section class="paper login"><div class="login-story"><img class="login-mark" src="/assets/mike-hub-mark.svg" alt=""><h1>每一份思考，<br>都有回应。</h1><p>交作业，看反馈。<br>让经济学的每一步推理，都更清楚。</p></div><form class="login-form stack"><h2>${register ? "加入你的班级" : "打开作业工作台"}</h2>${register ? field("姓名", "name", "", "text", 'required autocomplete="name" maxlength="80"') + field("班级邀请码", "invite", "", "text", 'required autocomplete="off"') : ""}${field("账号", "username", "", "text", 'required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40"')}${field("密码", "password", "", "password", `required autocomplete="${register ? "new-password" : "current-password"}" minlength="10" maxlength="200"`)}<p class="form-error" role="alert"></p><button type="submit" class="primary wide">${register ? "加入班级" : "登录"} </button><div class="login-bottom"><button type="button" id="switch-login">${register ? "已有账号，返回登录" : "学生首次使用 · 加入班级"}</button><span class="hint">${register ? "邀请码由教师提供" : "教师与学生使用同一登录入口"}</span></div></form></section>`;
@@ -1257,6 +1261,7 @@ function routeTools(route) {
   return null;
 }
 async function render(scroll = true, opening=null) {
+  if(!embedded)closePhoneMenu();
   $("#preview").close();document.querySelector("#work-dialog")?.close();
   clearTimeout(noticeTimer);$("#notice").classList.remove("visible");
   state.viewCleanup?.();state.viewCleanup=null;state.restoreView=null;
@@ -1373,7 +1378,7 @@ export async function mountTeacherHomework(route="assignments",context={}) {
 export function unmountTeacherHomework({resetMotion=true}={}){if(resetMotion)watchWorkspaceView(main,null);$("#preview").close();document.querySelector("#work-dialog")?.close();embeddedGeneration++;state.routeVersion++;clearTimeout(pollTimer);state.viewCleanup?.();state.viewCleanup=null;clearPDFs();main.replaceChildren();}
 if(embedded){
   // Delegate anchors because many reused views render their links dynamically.
-  main.addEventListener('click',event=>{const a=event.target.closest('a[href^="#"]');if(!a)return;const route=a.getAttribute('href').slice(1);if(a.hasAttribute('data-teacher-return')||route==='classes'||route.startsWith('work/'))return;event.preventDefault();go(route);});
+  main.addEventListener('click',event=>{const a=event.target.closest('a[href^="#"]');if(!a||!main.contains(a))return;const route=a.getAttribute('href').slice(1);if(a.hasAttribute('data-teacher-return')||route==='classes'||route.startsWith('work/'))return;event.preventDefault();go(route);});
 }else{
   window.addEventListener("hashchange", event => {
     const from=new URL(event.oldURL).hash,to=new URL(event.newURL).hash;
