@@ -1,7 +1,7 @@
 import {deskPage,onDeskPage} from '../assets/notebook/desk-context.js';
 import * as T from 'three';
 import {portalCatalog,sideName} from './catalog.js';
-import {studio,W,H,NOTE_W,NOTE_H,corners,PAPER_Z,NOTE_Z,gutterRise,lampHome,penHome,bendLeaf,bendPoint,leafTangency,curlHeight} from './studio.js';
+import {studio,W,H,NOTE_W,NOTE_H,corners,PAPER_Z,NOTE_Z,gutterRise,lampHome,penHome,pagePoint,bendPoint,leafTangency,curlHeight} from './studio.js';
 import loader from '../assets/notebook/loader.svg';
 
 const $=id=>document.getElementById(id);
@@ -16,10 +16,19 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const hover=matchMedia('(hover:hover) and (pointer:fine)');
 const narrow=()=>innerWidth<=720&&innerHeight>innerWidth;
 const smooth=t=>t*t*(3-2*t);
+const easeCoverOpen=t=>t<.5?3.4*t**3+.075*(1-(1-2*t)**2):1-(2-2*t)**3.2/2;
+const easeCoverClose=t=>1-(1-t)**2.6*(1-.14*Math.sin(Math.PI*t));
+const easePageTurn=t=>1-(1-t)**3*Math.cos(Math.PI*t*.12);
+const easeCardPeel=t=>1-(1-t)**3.6;
 const mix=T.MathUtils.lerp;
 const clamp01=t=>T.MathUtils.clamp(t,0,1);
 
 const project=new T.Vector3(),bending=new T.Vector3();
+const plateTL=new T.Vector3(),plateBR=new T.Vector3();
+let viewHalfW=1,viewHalfH=1,baseX=0,baseY=0;
+let pointerTargetX=0,pointerTargetY=0,parallaxX=0,parallaxY=0;
+let diveZoom=1,diveTargetX=0,diveTargetY=0,diveGoalZoom=1,diveGoalX=0,diveGoalY=0;
+let curtainTimer,hideTimer,navTimer,hoverTimer;
 let phase='cover',scene=null,renderer=null,camera=null;
 let frame=0,lastTime=0,openness=0,spreadIndex=0,side=0,viewSide=0;
 let motion=null,hovered=null,activeEntry=null,activeCorner=1;
@@ -113,7 +122,7 @@ function coverMotion(open,after){
   const start=openness,target=open?1:0;
   const lift=coverLift;
   setPhase(open?'opening':'closing',open?'正在翻开笔记本':'正在合上笔记本');
-  begin('cover',open?.68:.63,t=>{openness=mix(start,target,smooth(t));coverLift=lift*(1-t);},()=>{
+  begin('cover',open?.74:.58,t=>{openness=mix(start,target,open?easeCoverOpen(t):easeCoverClose(t));coverLift=lift*(1-t);},()=>{
     if(open){setPhase('open',chapters[spreadIndex].name);if(keyboardFocus)focusEntry();}
     else{
       activeEntry=null;spreadIndex=side=viewSide=0;journalOrigin=null;trimJournal();rememberPage();
@@ -133,8 +142,8 @@ function go(direction,keyboard=false){
   if(narrow()&&((direction>0&&side<finalSide(spreadIndex))||(direction<0&&side>firstSide(spreadIndex)))){
     const start=viewSide,newSide=side+direction;
     setPhase('shifting');
-    begin('side',.49,t=>{
-      const progress=smooth(t);
+    begin('side',.42,t=>{
+      const progress=easePageTurn(t);
       viewSide=mix(start,newSide,progress);
       sideCurl=(inherited*(1-progress)+Math.sin(Math.PI*progress)*.9)*direction;
     },()=>{
@@ -159,8 +168,8 @@ async function turnTo(nextSpread,nextSide,direction,keyboard,inherited=0,after){
   setPhase('turning',direction>0?'往后翻页':'往前翻页');
   configureTurn(low,high);
   poseTurn(low,high,from,inherited);
-  begin('page',.66,t=>{
-    const p=smooth(t);
+  begin('page',.62,t=>{
+    const p=easePageTurn(t);
     poseTurn(low,high,mix(from,to,p),inherited*(1-p));
     viewSide=mix(startSide,nextSide,p);
   },()=>{
@@ -235,7 +244,7 @@ function focusEntry(){
   const first=visibleEntries()[0];
   (buttons.get(first)||prev).focus({preventScroll:true});
 }
-function clearHover(){hovered=null;wake();}
+function clearHover(){clearTimeout(hoverTimer);hovered=null;wake();}
 function cornerFor(event,button){
   const r=button.getBoundingClientRect();
   return (event.clientX>=r.left+r.width/2?1:0)+(event.clientY<r.top+r.height/2?2:0);
@@ -249,6 +258,8 @@ function connectNotes(){
     if(!hover.matches||e.pointerType==='touch'||phase!=='open')return;
     const card=pageCards().find(card=>card.item===entry);
     if(card)card.corner=cornerFor(e,note);
+    clearTimeout(hoverTimer);
+    hoverTimer=setTimeout(()=>{if(phase==='open'&&hovered===entry)prepareDestination(entry);},120);
     hovered=entry;wake();
   };
   note.onpointerleave=()=>{if(hovered===entry)clearHover();};
@@ -293,23 +304,33 @@ function dropPen(){
   if(id!==undefined&&pen.hasPointerCapture(id))pen.releasePointerCapture(id);
   wake();
 }
-function unitsPerPixel(){return (camera.top-camera.bottom)/canvas.clientHeight;}
+const dragRay=new T.Raycaster(),dragPointer=new T.Vector2(),dragPlane=new T.Plane(new T.Vector3(0,0,1));
+function pointerOnPen(x,y){
+  const bounds=canvas.getBoundingClientRect();
+  dragPointer.set((x-bounds.left)/bounds.width*2-1,1-(y-bounds.top)/bounds.height*2);
+  dragRay.setFromCamera(dragPointer,camera);
+  dragPlane.constant=-scene.pencil.position.z;
+  return dragRay.ray.intersectPlane(dragPlane,project);
+}
 function movePen(x,y){
   const inset=.82;
-  penGoal.x=T.MathUtils.clamp(x,camera.position.x+camera.left+inset,camera.position.x+camera.right-inset);
-  penGoal.y=T.MathUtils.clamp(y,camera.position.y+camera.bottom+.38,camera.position.y+camera.top-.38);
+  penGoal.x=T.MathUtils.clamp(x,baseX-viewHalfW+inset,baseX+viewHalfW-inset);
+  penGoal.y=T.MathUtils.clamp(y,baseY-viewHalfH+.38,baseY+viewHalfH-.38);
   penMoved=true;wake();
 }
 pen.onpointerdown=e=>{
   if(!scene||!e.isPrimary||e.button!==0||!['open','cover'].includes(phase))return;
-  penDrag={id:e.pointerId,x:e.clientX,y:e.clientY,px:scene.pencil.position.x,py:scene.pencil.position.y,angle:penAngle};
+  const point=pointerOnPen(e.clientX,e.clientY);
+  if(!point)return;
+  penDrag={id:e.pointerId,x:e.clientX,y:e.clientY,offsetX:scene.pencil.position.x-point.x,offsetY:scene.pencil.position.y-point.y,angle:penAngle};
   mobileGesture=null;pen.setPointerCapture(e.pointerId);holdPen();
 };
 pen.onpointermove=e=>{
   if(!penDrag||penDrag.id!==e.pointerId)return;
-  const dx=e.clientX-penDrag.x,dy=e.clientY-penDrag.y,rate=unitsPerPixel();
+  const dx=e.clientX-penDrag.x,dy=e.clientY-penDrag.y;
   if(Math.hypot(dx,dy)<3)return;
-  movePen(penDrag.px+dx*rate,penDrag.py-dy*rate);
+  const point=pointerOnPen(e.clientX,e.clientY);
+  if(point)movePen(point.x+penDrag.offsetX,point.y+penDrag.offsetY);
   penAngle=penDrag.angle+T.MathUtils.clamp(dx*.002,-.20,.20);
 };
 pen.onpointerup=pen.onpointercancel=pen.onlostpointercapture=e=>{if(penDrag?.id===e.pointerId)dropPen();};
@@ -401,6 +422,12 @@ function peel(entry,corner,origin){
   activeEntry=entry;activeCorner=corner;previousFocus=origin;
   const card=pageCards().find(c=>c.item===entry);
   const inherited=card?.lift||0;
+  if(card&&!reduce.matches){
+    card.root.getWorldPosition(project);
+    diveGoalZoom=1.08;diveGoalX=project.x*.35;diveGoalY=project.y*.35;
+  }
+  clearTimeout(hideTimer);clearTimeout(navTimer);
+  curtainTimer=setTimeout(()=>showCurtain(entry),reduce.matches?0:190);
   clearHover();prepareDestination(entry);
   const target=new URL(entry.href,location.href);
   if(target.origin===location.origin&&routeStyles.has(target.pathname)&&!navigator.connection?.saveData){
@@ -418,10 +445,10 @@ function peel(entry,corner,origin){
     if(motion?.kind==='peel')motion=null;
     navigate(entry);
   };
-  const deadline=setTimeout(leave,360);
-  begin('peel',.32,t=>{
+  const deadline=setTimeout(leave,430);
+  begin('peel',.38,t=>{
     if(!card)return;
-    const u=smooth(t),[sx,sy]=corners[activeCorner];
+    const u=easeCardPeel(t),[sx,sy]=corners[activeCorner];
     resetCard(card,card.slot);
     if(card.stub){
       card.ticketBody.visible=true;card.rect.visible=false;
@@ -434,13 +461,20 @@ function peel(entry,corner,origin){
     card.shadow.visible=u<.99;
     card.shadow.material.opacity=.6*(1-u)*(1-u);
     card.shadow.position.set(.006+sx*.29*u,-.014+sy*.3*u,-.020-.98*u);
-    card.root.position.add(new T.Vector3(-sx*.29*u,-sy*.3*u,.98*u));
+    card.root.position.add(project.set(-sx*.29*u,-sy*.3*u,.98*u));
     card.root.rotation.z+=sx*.17*u;
   },leave);
 }
-function navigate(entry){
-  $('loading').hidden=false;
+function showCurtain(entry){
+  const curtain=$('loading');
   $('destination').textContent=entry.title;
+  curtain.hidden=false;
+  // Commit the transparent frame before the class starts the transition.
+  if(!curtain.classList.contains('is-entering')){void curtain.offsetWidth;curtain.classList.add('is-entering');}
+}
+function navigate(entry){
+  clearTimeout(curtainTimer);
+  showCurtain(entry);
   try{
     const target=new URL(entry.href,location.href);
     if(target.origin===location.origin&&routeStyles.has(target.pathname))
@@ -450,11 +484,15 @@ function navigate(entry){
   rememberPage(routeStyles.has(new URL(entry.href,location.href).pathname));
   try{sessionStorage.setItem(returnKey,JSON.stringify({spreadIndex,side,at:Date.now()}));}catch{}
   // Let the sketch reach the screen before handing the tab to the normal browser navigation.
-  requestAnimationFrame(()=>setTimeout(()=>{if(phase==='loading')location.assign(entry.href);},0));
+  navTimer=setTimeout(()=>{if(phase==='loading'&&activeEntry===entry)location.assign(entry.href);},reduce.matches?0:60);
 }
 function returnToPage(){
   try{sessionStorage.removeItem(returnKey);}catch{}
-  activeEntry=null;$('loading').hidden=true;setPhase('open','已回到这一页');
+  clearTimeout(curtainTimer);clearTimeout(navTimer);clearTimeout(hideTimer);
+  diveGoalZoom=1;diveGoalX=diveGoalY=0;
+  activeEntry=null;$('loading').classList.remove('is-entering');
+  hideTimer=setTimeout(()=>{$('loading').hidden=true;},reduce.matches?0:220);
+  setPhase('open','已回到这一页');
   previousFocus?.focus({preventScroll:true});previousFocus=null;
 }
 
@@ -558,7 +596,8 @@ function curlSurface(face,direction,amount){
   face.geometry.computeVertexNormals();
 }
 function poseTurn(low,high,t,corner){
-  bendLeaf(scene.leaf,t,corner);
+  scene.leaf.uniforms.uTurn.value=t;
+  scene.leaf.uniforms.uCorner.value=corner;
   const z=PAPER_Z;
   scene.leaf.faces.forEach(face=>{face.position.z=z;});
   // Bury the stack under the moving paper while it is still covering that stack.
@@ -601,21 +640,43 @@ function syncPaperTask(){
   wake();
 }
 document.addEventListener('notebook:task',syncPaperTask);
-function deviceCamera(){
+window.addEventListener('pointermove',e=>{
+  if(!renderer||!hover.matches||e.pointerType==='touch'||reduce.matches||narrow()||penHeld)return;
+  pointerTargetX=(e.clientX/innerWidth*2-1)*.085;
+  pointerTargetY=(1-e.clientY/innerHeight*2)*.055;
+  wake();
+},{passive:true});
+document.documentElement.addEventListener('pointerleave',()=>{pointerTargetX=pointerTargetY=0;wake();});
+function damp(value,goal,ratio){
+  const next=mix(value,goal,ratio);
+  return Math.abs(next-goal)<.0001?goal:next;
+}
+function deviceCamera(dt){
   const width=viewportWidth=canvas.clientWidth,height=viewportHeight=canvas.clientHeight,aspect=width/height,mobile=narrow();
   const closedH=mobile?Math.max(5.86,3.86/aspect):Math.max(5.78,10.24/aspect);
   const openH=mobile?Math.max(6.1,3.82/aspect):Math.max(6.0,10.68/aspect);
   const heightUnits=mix(closedH,openH,openness);
   const openX=mobile?mix(-W/2,W/2,viewSide):0;
-  camera.top=heightUnits/2;camera.bottom=-heightUnits/2;camera.left=-heightUnits*aspect/2;camera.right=-camera.left;
-  camera.position.set(mix(mobile?W/2:.13,openX,openness),mobile?-.04:0,15);
+  const track=!mobile&&!reduce.matches&&(phase==='open'||phase==='cover');
+  const px=track?pointerTargetX:0,py=track?pointerTargetY:0;
+  const ratio=reduce.matches?1:1-Math.exp(-5*dt);
+  parallaxX=damp(parallaxX,px,ratio);parallaxY=damp(parallaxY,py,ratio);
+  if(reduce.matches){diveGoalZoom=1;diveGoalX=diveGoalY=0;}
+  const diveRatio=reduce.matches?1:1-Math.exp(-12*dt);
+  diveZoom=damp(diveZoom,diveGoalZoom,diveRatio);
+  diveTargetX=damp(diveTargetX,diveGoalX,diveRatio);diveTargetY=damp(diveTargetY,diveGoalY,diveRatio);
+  viewHalfH=heightUnits/(2*diveZoom);viewHalfW=viewHalfH*aspect;
+  baseX=mix(mobile?W/2:.13,openX,openness)+diveTargetX;baseY=(mobile?-.04:0)+diveTargetY;
+  camera.fov=mobile?28:26;camera.aspect=aspect;
+  camera.position.set(baseX+parallaxX,baseY+parallaxY,viewHalfH/Math.tan(T.MathUtils.degToRad(camera.fov/2)));
+  camera.lookAt(baseX+parallaxX*.25,baseY+parallaxY*.25,0);
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
   scene.hinge.position.z=.14*(1-openness);
   scene.hinge.rotation.y=(1-openness)*Math.PI-coverLift*.025;
   // Place the lamp in the exposed desk margin. Keep the 44px touch target
   // inside the screen and left of the bookmark, even while the camera pans.
-  const unit=heightUnits/height;
-  const propX=mobile?camera.position.x+camera.left+37*unit:lampHome.x-.23;
+  const unit=viewHalfH*2/height;
+  const propX=mobile?baseX-viewHalfW+37*unit:lampHome.x-.23;
   const propY=mobile?H/2+.14+30*unit:lampHome.y;
   const lampScale=mobile?Math.min(.48,42*unit):1;
   scene.lamp.root.position.set(propX,propY,0);
@@ -624,9 +685,9 @@ function deviceCamera(){
   scene.pool.position.set(propX+lampScale*1.16,propY-lampScale*.87,-.195);
   scene.pool.rotation.z=-.39;
   scene.pencil.scale.setScalar(mobile?.67:1);
-  const helperX=mobile?camera.position.x+W*.18:penHome.x;
+  const helperX=mobile?baseX+W*.18:penHome.x;
   const helperY=mobile?-2.64:penHome.y;
-  if(!penHeld&&(!penMoved||(phase!=='open'&&phase!=='cover')&&Math.abs(penGoal.x-camera.position.x)>camera.right-.66)){
+  if(!penHeld&&(!penMoved||(phase!=='open'&&phase!=='cover')&&Math.abs(penGoal.x-baseX)>viewHalfW-.66)){
     penGoal.x=helperX;penGoal.y=helperY;penAngle=mobile?-.16:-1.10;penMoved=false;
     if(mobile||firstDraw){scene.pencil.position.x=helperX;scene.pencil.position.y=helperY;}
   }
@@ -639,14 +700,17 @@ function deviceCamera(){
     const openAnchor=mobile?openX+.46:.55;
     const desiredX=mix(closedAnchor,openAnchor,openness);
     // Reserve the right-edge paper index and an 8px gap, including on a 320px phone.
-    const limitX=camera.position.x+camera.right-111*unit-scene.bookmark.width/2;
+    const limitX=baseX+viewHalfW-111*unit-scene.bookmark.width/2;
     ribbon.position.set(mobile?Math.min(desiredX,limitX):desiredX,H/2+mix(.21,.15,openness),-.052);
     const returning=tab.hasAttribute('data-return'),unread=!returning&&tab.hasAttribute('data-unread');
     const label=returning?'返回原页':tab.dataset.loadState==='error'?'重试日志':'最新变化',content=label+unread;
     if(content!==bookmarkContent){paint(label,unread);bookmarkContent=content;}
   }
   scene.scene.updateMatrixWorld(true);
+  return parallaxX!==px||parallaxY!==py||diveZoom!==diveGoalZoom||diveTargetX!==diveGoalX||diveTargetY!==diveGoalY;
 }
+// Recovery and registration can return to login after the camera has gone idle.
+new MutationObserver(wake).observe(document.body,{attributes:true,attributeFilter:['data-account-mode']});
 new MutationObserver(wake).observe(tab,{attributes:true,attributeFilter:['data-unread','data-load-state']});
 
 let viewportWidth=1,viewportHeight=1;
@@ -660,7 +724,18 @@ function positionRect(button,pts,min=0){
   const width=Math.max(w,min),height=Math.max(h,min);
   Object.assign(button.style,{left:l+(w-width)/2+'px',top:t+(h-height)/2+'px',width:width+'px',height:height+'px'});
 }
+function syncLoginPlate(){
+  if(!locked||document.body.dataset.accountMode!=='login')return;
+  const [x,y]=xy(scene.hinge.localToWorld(plateTL.set(-W*.14,H*.12,-.185)));
+  const [right]=xy(scene.hinge.localToWorld(plateBR.set(-W*.86,-H*.38,-.185)));
+  const width=Math.min(viewportWidth-16,Math.max(248,right-x));
+  const style=document.documentElement.style;
+  style.setProperty('--plate-left',T.MathUtils.clamp((x+right-width)/2,8,viewportWidth-width-8).toFixed(2)+'px');
+  style.setProperty('--plate-top',Math.max(0,y).toFixed(2)+'px');
+  style.setProperty('--plate-width',width.toFixed(2)+'px');
+}
 function controlsOnScene(){
+  syncLoginPlate();
   if(phase==='cover'){
     const [x,y]=xy(project.set(W*.86,-H*.413,.318));
     cover.style.left=x+'px';cover.style.top=y+'px';
@@ -668,13 +743,13 @@ function controlsOnScene(){
   if(phase==='open')for(const card of pageCards()){
     const button=buttons.get(card.item);
     if(button.hidden)continue;
-    const quad=[[-1,-1],[-1,1],[1,1],[1,-1]].map(([x,y])=>xy(card.root.localToWorld(new T.Vector3(x*card.w/2,y*card.h/2,0))));
+    const quad=[[-1,-1],[-1,1],[1,1],[1,-1]].map(([x,y])=>xy(card.root.localToWorld(project.set(x*card.w/2,y*card.h/2,0))));
     positionRect(button,quad);
     for(const {action,rect,card:owner} of taskLinks){
       if(owner!==card)continue;
       const [left,top,right,bottom]=rect;
       const points=[[left,top],[right,top],[left,bottom],[right,bottom]].map(([x,y])=>
-        xy(card.root.localToWorld(new T.Vector3((x/960-.5)*card.w,(.5-y/1160)*card.h,0))));
+        xy(card.root.localToWorld(project.set((x/960-.5)*card.w,(.5-y/1160)*card.h,0))));
       positionRect(action,points);
     }
   }
@@ -691,7 +766,7 @@ function controlsOnScene(){
     positionRect(tab,corners,44);
   }
   positionRect(lamp,[xy(narrow()?scene.lamp.root.localToWorld(project.set(.12,-.08,.5)):scene.lamp.button.getWorldPosition(project))],44);
-  const pencilPoints=[[-1,-.10],[-1,.10],[1,.10],[1,-.10]].map(([x,y])=>xy(scene.pencil.localToWorld(new T.Vector3(x,y,0))));
+  const pencilPoints=[[-1,-.10],[-1,.10],[1,.10],[1,-.10]].map(([x,y])=>xy(scene.pencil.localToWorld(project.set(x,y,0))));
   positionRect(pen,pencilPoints,44);
 }
 function objectMotion(dt){
@@ -703,6 +778,7 @@ function objectMotion(dt){
   const pose=lampAmount*.032+.045;
   scene.lamp.button.scale.y=1+pose;
   scene.lamp.bulb.intensity=lampAmount*14;
+  scene.rim.intensity=.22+.24*lampAmount;
   scene.key.intensity=.59+.35*lampAmount;
   scene.lamp.shadeUnder.material.emissiveIntensity=lampAmount*.79;
   scene.pool.material.opacity=lampAmount;
@@ -753,7 +829,10 @@ function contactMesh(source){
   mesh.matrixWorld.copy(source.matrixWorld);
   const pos=mesh.geometry.attributes.position;
   for(const [i,index] of entry.indices.entries()){
-    source.getVertexPosition(index,contactPoint);
+    if(source===scene.leaf.faces[0]){
+      const base=geo.attributes.position;
+      pagePoint(base.getX(index),base.getY(index),scene.leaf.uniforms.uTurn.value,scene.leaf.uniforms.uCorner.value,contactPoint);
+    }else source.getVertexPosition(index,contactPoint);
     pos.setXYZ(i,contactPoint.x,contactPoint.y,contactPoint.z);
   }
   if(entry.indices.length)mesh.geometry.computeBoundingSphere();
@@ -770,7 +849,8 @@ function placePen(dt){
     &&restingContact.x===x&&restingContact.y===y&&restingContact.angle===angle&&restingContact.scale===scale;
   if(cached)support=restingContact.height;
   else if(Math.abs(x)<W+scale+.12&&Math.abs(y)<H/2+scale+.12){
-    const visible=[...scene.boards,...scene.leaf.faces.filter(face=>face.visible)];
+    const visible=[...scene.boards];
+    if(scene.leaf.faces[0].visible)visible.push(scene.leaf.faces[0]);
     for(const spread of scene.spreads){
       if(!spread)continue;
       for(const face of spread.sides)if(face.visible)visible.push(face);
@@ -845,7 +925,7 @@ function draw(now){
   }
   const props=objectMotion(dt);
   if(phase!=='turning')prepareStatic(dt);
-  deviceCamera();
+  const camSettling=deviceCamera(dt);
   const settlingPen=placePen(dt);
   const drawingInk=revealInks(now);
   try{renderer.render(scene.scene,camera);}catch(error){
@@ -853,11 +933,14 @@ function draw(now){
   }
   controlsOnScene();
   if(firstDraw){
-    firstDraw=false;still.hidden=true;document.body.dataset.ready='3d';$('masthead').hidden=false;
+    firstDraw=false;document.body.dataset.ready='3d';
+    still.classList.add('is-faded');still.inert=true;
+    setTimeout(()=>{still.hidden=true;},reduce.matches?0:280);
+    $('masthead').hidden=false;requestAnimationFrame(()=>$('masthead').classList.add('is-ready'));
     if(phase==='cover'&&openingOnLoad)requestAnimationFrame(()=>coverMotion(true));
   }
   const lifts=phase==='open'&&pageCards().some(card=>card.lift>0&&card.lift<1);
-  if(props||motion||lifts||settlingPen||drawingInk)wake();else lastTime=0;
+  if(props||motion||lifts||settlingPen||drawingInk||camSettling)wake();else lastTime=0;
 }
 function resize(){
   if(!renderer||!scene)return;
@@ -904,7 +987,7 @@ export async function start(apps,animateOpening,canPresent,guest=false){
     context.toneMapping=T.ACESFilmicToneMapping;context.toneMappingExposure=1.12;
     scene=await studio(guest?[]:chapters,narrow());
     if(!canPresent()){context.dispose();return;}
-    syncPaperTask();renderer=context;camera=new T.OrthographicCamera(-6,6,4,-4,.01,40);
+    syncPaperTask();renderer=context;camera=new T.PerspectiveCamera(26,1.5,.2,60);
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback();});
     window.addEventListener('resize',resize);
     openingOnLoad=originPage===null&&animateOpening&&!reduce.matches;
@@ -923,7 +1006,9 @@ export async function start(apps,animateOpening,canPresent,guest=false){
 export async function unlock(apps,showDesk){
   if(!locked||!renderer||!scene)throw Error('Cover is unavailable');
   const sections=portalCatalog(apps);
-  const spreads=await scene.addSpreads(sections);
+  const layout=document.querySelector('.login-layout');
+  layout?.classList.add('is-unlocking');
+  const [spreads]=await Promise.all([scene.addSpreads(sections),new Promise(done=>setTimeout(done,reduce.matches?0:220))]);
   if(!renderer)throw Error('Cover lost its graphics context');
   chapters=sections;catalogCount=chapters.length;scene.spreads=spreads;spreadIndex=side=viewSide=0;
   connectNotes();syncPaperTask();dropPen();locked=false;
