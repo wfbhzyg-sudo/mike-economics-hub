@@ -50,7 +50,7 @@ try {
       }
       return doc;
     };
-    await showLectures({main:document.querySelector('#outer'),state:{classId:'test'},hw,mode:'play',toast:()=>{}});
+    await showLectures({main:document.querySelector('#outer'),state:{classId:'test',user:{id:'qa'}},hw,mode:'play',toast:()=>{}});
   });
   const jump=page.locator('.ld-project [data-directory]'),directory=page.locator('#ld-project-directory');
   const modal=page.locator('.ld-project[open]');
