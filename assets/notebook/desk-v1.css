@@ -171,3 +171,10 @@ body:not([data-ready="3d"]) #news-tab{visibility:hidden}
 .desk-task:hover,.desk-task:focus-visible{background:#40644b14}
 
 body[data-desk-return] #desk-start{background:radial-gradient(ellipse at 26% 18%,#625044,#372c26 75%)}
+#desk-start{transition:opacity 260ms ease-out}
+#desk-start.is-faded{opacity:0}
+#masthead{opacity:0;transform:translateY(-6px);transition:opacity 300ms,transform 300ms cubic-bezier(.22,1,.36,1)}
+#masthead.is-ready{opacity:1;transform:none}
+#loading{opacity:0;pointer-events:none;transition:opacity 210ms cubic-bezier(.22,1,.36,1)}
+#loading.is-entering{opacity:1;pointer-events:auto}
+#loading #sketch g path{animation-duration:.44s}

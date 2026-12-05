@@ -10,7 +10,6 @@ export const corners=[[-1,-1],[1,-1],[-1,1],[1,1]];
 export const lampHome=new T.Vector3(-4.07,1.52,.38);
 export const penHome=new T.Vector3(3.98,-.86,.11);
 const ink='#263546', serif='"Songti SC","Noto Serif CJK SC","STSong",Georgia,serif';
-const stationary=new T.Vector3();
 const lettering='"Desk Hand","Kaiti SC",KaiTi,serif';
 export const PAPER_Z=.04;
 export const NOTE_Z=PAPER_Z+.049;
@@ -53,24 +52,41 @@ function inset(g,x,y,w,h,r,color,width){
   g.strokeStyle=color;g.lineWidth=width;
   g.beginPath();g.roundRect(x,y,w,h,r);g.stroke();
 }
-function coverSurface(image){
-  const c=stock(image,1360,1920),g=c.getContext('2d');g.scale(2,2);
-  g.fillStyle='#302b251b';g.fillRect(0,0,680,960);
-  const edge=g.createLinearGradient(0,0,90,0);edge.addColorStop(0,'#626e67');edge.addColorStop(.79,'#707e72');edge.addColorStop(.88,'#58675f');edge.addColorStop(1,'#705c4c00');
-  g.fillStyle=edge;g.fillRect(0,0,90,960);
-  inset(g,61,23,593,914,21,'#2c1c129e',2);
-  inset(g,72,34,571,891,16,'#e1b685a8',1);
-  for(let y=45;y<919;y+=13)stroke(g,[[28,y],[34,y+5]],'#d7af7c9a',2.5);
-  g.save();g.translate(357,170);
-  for(const [r,c] of [[55,'#2c231a'],[63,'#d7ad7f']]){
-    g.beginPath();g.ellipse(0,0,r,r*.84,0,0,2*Math.PI);g.lineWidth=1.9;g.strokeStyle=c;g.stroke();
+function coverMaterials(image,mobile){
+  const albedo=stock(image,1360,1920),rough=canvas(680,960),metal=canvas(680,960),bump=canvas(680,960);
+  // Register all four finishes in the same 680 × 960 cover coordinates.
+  const layers=[albedo,rough,metal,bump].map(surface=>surface.getContext('2d'));
+  layers[0].scale(2,2);
+  function paint(colors,draw){
+    layers.forEach((g,i)=>draw(g,colors[i]));
   }
-  stroke(g,[[-31,-22],[-31,25],[34,25]],'#282723',2);stroke(g,[[-25,17],[26,-21]],'#2a2e2c',2.8);stroke(g,[[-25,-15],[28,17]],'#50301d',2.8);
-  g.restore();
-
-  text(g,'Mike 的经济一页通',357,293,59,{align:'center',font:lettering,color:'#3f342e',weight:400});
-  stroke(g,[[236,325],[478,325]],'#433227a0',1);
-  return c;
+  function fill(g,color,x,y,w,h){g.fillStyle=color;g.fillRect(x,y,w,h);}
+  paint(['#302b251b','#dbdbdb','#000','#808080'],(g,c)=>fill(g,c,0,0,680,960));
+  paint(['#707e72','#ebebeb','#000','#909090'],(g,c)=>fill(g,c,0,0,86,960));
+  paint(['#4c5d52','#dedede','#000','#484848'],(g,c)=>fill(g,c,81,0,5,960));
+  const foil=['#dfb879','#404040','#d4d4d4','#bcbcbc'];
+  const pressed=['#44342c','#e6e6e6','#000','#585858'];
+  paint(pressed,(g,c)=>inset(g,61,23,593,914,21,c,2));
+  paint(foil,(g,c)=>inset(g,72,34,571,891,16,c,2));
+  paint(['#d7af7c','#9e9e9e','#000','#c7c7c7'],(g,c)=>{
+    for(let y=45;y<919;y+=13)stroke(g,[[28,y],[34,y+5]],c,2.5);
+  });
+  for(const [r,finish] of [[55,pressed],[63,foil]])paint(finish,(g,c)=>{
+    g.beginPath();g.ellipse(357,170,r,r*.84,0,0,2*Math.PI);g.lineWidth=2.5;g.strokeStyle=c;g.stroke();
+  });
+  paint(pressed,(g,c)=>{
+    stroke(g,[[326,148],[326,195],[391,195]],c,2);
+    stroke(g,[[332,187],[383,149]],c,2.8);stroke(g,[[332,155],[385,187]],c,2.8);
+    text(g,'Mike 的经济一页通',357,293,59,{align:'center',font:lettering,color:c,weight:400});
+  });
+  paint(foil,(g,c)=>stroke(g,[[236,325],[478,325]],c,2));
+  // Fine grain from the existing stock also breaks up highlights between stitches.
+  layers[3].save();layers[3].globalCompositeOperation='soft-light';layers[3].globalAlpha=.24;
+  layers[3].drawImage(image,0,0,680,960);layers[3].restore();
+  const dataMap=c=>{const map=new T.CanvasTexture(c);map.anisotropy=4;return map;};
+  return new T.MeshPhysicalMaterial({color:'#fffaf1',map:texture(albedo),roughness:1,roughnessMap:dataMap(rough),
+    metalness:1,metalnessMap:dataMap(metal),bumpMap:dataMap(bump),bumpScale:mobile?.012:.018,
+    sheen:.36,sheenRoughness:.72,sheenColor:new T.Color('#dfba8e'),clearcoat:.06,clearcoatRoughness:.62});
 }
 function paperSurface(image,chapter,side,index){
   const c=stock(image,600,848),g=c.getContext('2d');
@@ -275,6 +291,40 @@ export function bendPoint(x,t,out){
   return out.set((Math.sin(phi+curve*x)-Math.sin(phi))/curve,0,(Math.cos(phi)-Math.cos(phi+curve*x))/curve);
 }
 export const leafTangency=(x,t)=>Math.PI*t+Math.sin(Math.PI*t)*1.08*x/W;
+function bindPageTurnShader(mat,faceSign,uniforms,depth=false){
+  mat.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,uniforms);
+    shader.vertexShader=`uniform float uTurn, uCorner;
+      const float pageW=${W}, pageH=${H}, faceSign=${faceSign.toFixed(1)};
+      varying float vPageX;
+    `+shader.vertexShader;
+    const bend=`
+      float px=position.x, phi=3.14159265359*uTurn;
+      float curve=sin(phi)*1.08/pageW, tangent=phi+curve*px;
+      vec2 normalXZ=vec2(-sin(tangent),cos(tangent));
+      vec2 arc=abs(curve)<0.00001 ? px*vec2(cos(phi),sin(phi))
+        : vec2(sin(tangent)-sin(phi),cos(phi)-cos(tangent))/curve;
+      float outer=max(0.0,(px/pageW-0.69)/0.31), bottom=max(0.0,(-position.y/pageH-0.32)/0.18);
+      float gutter=0.036*exp(-(px-0.23)*(px-0.23)/0.031)-0.019*exp(-px*px/0.0025);
+      vec2 xz=arc+normalXZ*(faceSign*0.001+0.26*uCorner*outer*outer*bottom*bottom+gutter*cos(phi));
+      vec3 transformed=vec3(xz.x,position.y,xz.y);
+      vPageX=px;`;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',bend);
+    if(!depth){
+      shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',`
+        float pageAngle=3.14159265359*uTurn;
+        float tangency=pageAngle+sin(pageAngle)*1.08*position.x/pageW;
+        vec3 objectNormal=faceSign*vec3(-sin(tangency),0.0,cos(tangency));`);
+      shader.fragmentShader='uniform float uTurn;\n varying float vPageX;\n'+shader.fragmentShader;
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        float lift=sin(3.14159265359*uTurn);
+        outgoingLight*=1.0-exp(-vPageX*9.5)*(0.04+0.14*lift);
+        outgoingLight+=diffuseColor.rgb*vec3(1.0,0.81,0.59)*lift*0.045;
+        #include <opaque_fragment>`);
+    }
+  };
+  mat.customProgramCacheKey=()=>'page-turn:'+faceSign+':'+depth;
+}
 function leafMesh(scene){
   const geom=new T.PlaneGeometry(W,H,64,18);
   geom.translate(W/2,0,0);
@@ -283,29 +333,29 @@ function leafMesh(scene){
   for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));
   for(let i=0;i<idx.length;i+=3)[idx[i+1],idx[i+2]]=[idx[i+2],idx[i+1]];
   const faces=[mesh(scene,geom,material('#fffaf0'),0,0,0),mesh(scene,back,material('#fffaf0'),0,0,0,false)];
-  return {faces,base:geom.attributes.position.array.slice()};
+  const uniforms={uTurn:{value:0},uCorner:{value:0}};
+  faces.forEach((face,i)=>{
+    face.frustumCulled=false;
+    bindPageTurnShader(face.material,i?-1:1,uniforms);
+    if(face.castShadow){
+      face.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});
+      bindPageTurnShader(face.customDepthMaterial,1,uniforms,true);
+    }
+  });
+  return {faces,uniforms};
 }
 export function curlHeight(x,y,direction,strength){
   const outer=Math.max(0,((direction*x)/W-.19)/.31);
   const bottom=Math.max(0,(-y/H-.32)/.18);
   return .26*strength*outer*outer*bottom*bottom;
 }
-export function bendLeaf(leaf,t,corner){
-  for(const [f,face] of leaf.faces.entries()){
-    const geo=face.geometry,p=geo.attributes.position,n=geo.attributes.normal;
-    const offset=f===0?.001:-.001;
-    for(let i=0;i<p.count;i++){
-      const x=leaf.base[3*i],angle=leafTangency(x,t),sx=-Math.sin(angle),sz=Math.cos(angle);
-      bendPoint(x,t,stationary);const y=leaf.base[3*i+1];
-      const curled=curlHeight(x-W/2,y,1,corner)+gutterRise(x)*Math.cos(Math.PI*t);
-      p.setXYZ(i,stationary.x+sx*(offset+curled),y,stationary.z+sz*(offset+curled));
-      n.setXYZ(i,f?-sx:sx,0,f?-sz:sz);
-    }
-    p.needsUpdate=true;
-    n.needsUpdate=true;
-    geo.computeBoundingSphere();
-    face.frustumCulled=false;
-  }
+// Only the pencil's low-resolution contact mesh needs CPU positions during a turn.
+export function pagePoint(x,y,t,corner,out){
+  bendPoint(x,t,out);
+  const angle=leafTangency(x,t);
+  const rise=.001+curlHeight(x-W/2,y,1,corner)+gutterRise(x)*Math.cos(Math.PI*t);
+  out.x-=Math.sin(angle)*rise;out.y=y;out.z+=Math.cos(angle)*rise;
+  return out;
 }
 function shapingDesk(scene,image){
   const deskCanvas=canvas(1280,850),g=deskCanvas.getContext('2d');
@@ -396,13 +446,7 @@ export async function studio(chapters,mobile){
   const binding=material('#785133'),leafEdge=material('#d3bda1'),cream=material('#e9dcc2');
   const backBoard=rounded(book,binding,W/2,0,-.10,W+.17,H+.18,.16,.075);
   const frontBoard=rounded(hinge,binding,-W/2,0,-.10,W+.17,H+.18,.15,.075);
-  const coverArt=coverSurface(skin);
-  const emboss=canvas(340,480),eg=emboss.getContext('2d');
-  eg.fillStyle='#888';eg.fillRect(0,0,340,480);eg.scale(.5,.5);
-  text(eg,'Mike 的经济一页通',357,293,59,{align:'center',font:lettering,color:'#555',weight:400});
-  stroke(eg,[[61,23],[61,937]],'#676767',4);
-  const cover=flat(hinge,material('#fffaf1',texture(coverArt)),-W/2,0,-.178,W+.115,H+.13,false);
-  if(!mobile){cover.material.bumpMap=new T.CanvasTexture(emboss);cover.material.bumpScale=.008;}
+  const cover=flat(hinge,coverMaterials(skin,mobile),-W/2,0,-.178,W+.115,H+.13,false);
   cover.rotation.y=Math.PI;
   rounded(book,material('#463427'),0,0,-.09,.18,H+.11,.15,.055);
   for(const [parent,sign] of [[hinge,-1],[book,1]]){
@@ -467,5 +511,6 @@ export async function studio(chapters,mobile){
   const key=new T.DirectionalLight('#efe5d2',.93);key.position.set(-4.2,4.3,8.2);
   key.castShadow=true;key.shadow.mapSize.setScalar(mobile?1024:2048);key.shadow.camera.left=-7;key.shadow.camera.right=7;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;key.shadow.bias=-.0004;key.shadow.normalBias=.024;key.shadow.radius=6;key.shadow.blurSamples=7;
   const room=new T.HemisphereLight('#e1e3e4','#a18b75',1.10);scene.add(key,room);
-  return {scene,book,hinge,boards:[backBoard,frontBoard,cover],spreads,addSpreads,leaf,bookmark,lamp,pencil,pool,key,room,coverArt};
+  const rim=new T.DirectionalLight('#ffddb3',.38);rim.position.set(4.5,-2.8,5.2);scene.add(rim);
+  return {scene,book,hinge,boards:[backBoard,frontBoard,cover],spreads,addSpreads,leaf,bookmark,lamp,pencil,pool,key,room,rim};
 }

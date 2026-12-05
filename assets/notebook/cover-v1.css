@@ -144,3 +144,12 @@
 @media(max-height:540px) and (orientation:landscape){.notebook-login[data-account-mode="login"] .login-layout{padding-bottom:26px}}
 
 .notebook-login .submit{font-family:"Desk Hand",var(--serif);font-size:18px}
+.notebook-login[data-ready="3d"][data-account-mode="login"] .login-layout{
+  position:fixed;left:var(--plate-left);top:var(--plate-top);width:var(--plate-width);
+  margin:0;padding:0;transform:none;transform-origin:50% 8%;
+  max-height:calc(100dvh - var(--plate-top) - 3px);overflow:auto;overscroll-behavior:contain;
+}
+.notebook-login[data-ready="3d"][data-account-mode="login"] .login-layout.is-unlocking{
+  transition:opacity 220ms,transform 260ms cubic-bezier(.22,1,.36,1);
+  opacity:0;transform:perspective(700px) rotateX(-7deg) translateY(-8px);
+}
