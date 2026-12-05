@@ -47,6 +47,7 @@ test('returned, teacher-reviewed and accepted rounds keep their individual writi
   assert.equal((await f.submit('新答案：B\n'+reasoning)).status,'passed');
   const rounds=await f.history();
   assert.deepEqual(rounds.map(e=>[e.round,e.status]),[[3,'passed'],[2,'revise'],[1,'revise']]);
+  assert.deepEqual(rounds.map(e=>e.id),['round-3','round-2','round-1']);
   assert.equal(rounds[1].feedback,'请核对移动方向。');
   assert.match(rounds[0].text,/shift supply left/);
   assert.match(rounds[1].text,/to the right/);

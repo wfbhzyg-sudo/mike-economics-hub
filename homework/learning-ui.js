@@ -1,4 +1,4 @@
-import {openWorkspaceDialog} from './workspace-controls.js';
+import {confirmAction,openWorkspaceDialog} from './workspace-controls.js';
 import {showCorrectionHistory} from './student-correction-history.js';
 import {mountRecall} from './student-actions.js';
 import {mountFrqParts} from './frq-parts.js';
@@ -36,7 +36,7 @@ export function createLearningUI(ctx){
   const view=mountGradeJourney(ctx,data,student,{teacher,back:teacher?'gradebook':'',mountPaper:(host,assignmentId,submissionId,onClose)=>mountAssignmentPaper(host,{assignmentId,submissionId,state,api,metadata,h,onClose}),mountCorrection:async(host,assignmentId,questionId,onClose)=>{
    const local={...state,routeVersion:0,viewCleanup:null,restoreView:null,correctionNavigation:null};let closed=false;
    const refreshReceipt=()=>{void view.refreshReceipt().catch(()=>{if(!closed)toast('成绩暂未刷新，可在成绩页重新查看。');});};
-   const open=async(route)=>{if(closed)return;local.viewCleanup?.();local.viewCleanup=null;local.correctionNavigation=null;const version=++local.routeVersion;const [,a,q]=route.split('/').map(decodeURIComponent);const child=createLearningUI({...ctx,main:host,state:local,go:r=>void open(r).catch(e=>toast(e.message)),link:(r,t,c)=>r==='mistakes'?'<button type="button" class="secondary" data-inline-close>收起订正</button>':link(r,t,c),onVerificationChange:refreshReceipt,onCorrectionSaved:async(next,mode)=>{refreshReceipt();if(mode==='next'&&next)await open(next);}});await child.mistakes(a,q);if(closed||version!==local.routeVersion)return;focusCorrection(host);const b=host.querySelector('[data-inline-close]');if(b)b.onclick=async()=>{try{await onClose();}catch(e){toast(e.message);}};};
+   const open=async(route)=>{if(closed)return;local.viewCleanup?.();local.viewCleanup=null;local.correctionNavigation=null;const version=++local.routeVersion;const [,a,q,mode]=route.split('/').map(decodeURIComponent);const child=createLearningUI({...ctx,main:host,state:local,go:r=>void open(r).catch(e=>toast(e.message)),link:(r,t,c)=>r==='mistakes'?'<button type="button" class="secondary" data-inline-close>收起订正</button>':link(r,t,c),onVerificationChange:refreshReceipt,onCorrectionSaved:async(next,mode)=>{refreshReceipt();if(mode==='next'&&next)await open(next);}});await child.mistakes(a,q,mode);if(closed||version!==local.routeVersion)return;if(mode!=='edit')focusCorrection(host);const b=host.querySelector('[data-inline-close]');if(b)b.onclick=async()=>{try{await onClose();}catch(e){toast(e.message);}};};
    try{await open('mistakes/'+encodeURIComponent(assignmentId)+'/'+encodeURIComponent(questionId));}catch(error){closed=true;local.routeVersion++;local.viewCleanup?.();throw error;}return {flush:()=>local.correctionNavigation?.(),destroy(){closed=true;local.routeVersion++;local.viewCleanup?.();local.viewCleanup=null;}};
   }});state.viewCleanup=()=>view.destroy();
  }
@@ -133,11 +133,52 @@ export function createLearningUI(ctx){
   else if(dirty)online();
   return {changed,async flush(){if(up.busy())throw Error('附件仍在上传，请稍等。');if(up.pending())throw Error('还有附件未添加，请重试或选择不添加后再切换题目。');clearTimeout(timer);await writing.catch(()=>{});if(dirty)await save();}};
  }
+ function revisionAction(m,entry,flush){
+  const eligible=()=>m?.verification?.status==='revise' && entry.id && m.corrections.at(-1)?.id===entry.id &&
+    !correctionBlockReason(state.user,m.correctionDueAt);
+  if(!eligible())return;
+  return async button=>{
+    const view=state.routeVersion;
+    const isCurrent=()=>button.isConnected && view===state.routeVersion;
+    try{
+      await flush?.();
+      if(!isCurrent())return;
+      const path='mistakes/'+[m.assignmentId,m.questionId].map(encodeURIComponent).join('/');
+      const key='hw-correction:'+state.user.id+':'+m.assignmentId+':'+m.questionId;
+      const [check,{draft}]=await Promise.all([api(path+'/verification'),api(path+'/draft')]);
+      if(!isCurrent())return;
+      if(!eligible()||check.review?.status!=='revise'||check.review.revision!==m.verification.revision){
+        toast('订正状态已更新，请重新打开记录。');return;
+      }
+      if(sessionStorage.getItem(key)){go(path+'/edit');return;}
+      const prior=splitChoiceCorrection(entry.text);
+      const correction=m.type==='choice'?joinChoiceCorrection(entry.choice||prior.choice,prior.explanation):entry.text;
+      const files=[...entry.files];
+      const active=draft&&!draft.cleared;
+      const same=active&&draft.correction===correction&&JSON.stringify(draft.files)===JSON.stringify(files);
+      const hasAnswer=active&&(draft.correction||draft.files?.length);
+      const replace=!same&&(!hasAnswer||await confirmAction('这道题已有修改。请选择接下来要编辑的内容。',{
+        confirmLabel:'使用退回内容',cancelLabel:'继续现有草稿'
+      }));
+      if(!isCurrent())return;
+      if(replace){
+        await put(path+'/draft',{correction,files,note:active?draft.note:m.note,status:active?draft.status:'todo',
+          revision:draft?.revision||0,mutationId:crypto.randomUUID()});
+      }
+      if(isCurrent())go(path+'/edit');
+    }catch(error){toast(error.status===409?'草稿已在另一处更新，请重新打开后继续。':error.message);}
+  };
+ }
  async function mistakes(assignmentId,questionId,mode,submissionId){
   if(mode==='history'&&submissionId){
     const endpoint='mistakes/'+encodeURIComponent(assignmentId)+'/'+encodeURIComponent(questionId);
     main.innerHTML=`<section class="paper">${head('','第 '+questionId+' 题 · 订正记录','',link('result/'+encodeURIComponent(submissionId),'返回作业回顾'))}<div data-archived-history></div></section>`;
-    await showCorrectionHistory($('[data-archived-history]'),endpoint,{...ctx,submissionId});return;
+    await showCorrectionHistory($('[data-archived-history]'),endpoint,{...ctx,submissionId,revisionAction:async entry=>{
+      const data=await load('learning?mistakeBook=1');
+      const current=data?.mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(m=>
+        m.assignmentId===assignmentId&&m.questionId===questionId&&m.submissionId===submissionId);
+      return revisionAction(current,entry);
+    }});return;
   }
   if(assignmentId==='bookmarks'&&!questionId)return renderBookmarks(ctx);
   const data=await load('learning?mistakeBook=1');if(!data)return;
@@ -242,7 +283,7 @@ export function createLearningUI(ctx){
       form.closest('.correction-workspace').classList.add('has-frq-parts');
       if(!latestCorrection)$('.correction-editor h2').classList.add('sr-only');
     }
-    const reference=mountCorrectionReference($('.correction-reference'),{mistake:m,state,api,metadata,h,fileMarkup,bindPreviews,date,onOriginal:text=>partEditor?.updateOriginal(text),compact:Boolean(ctx.onCorrectionSaved),onEdit:()=>{const editor=$('.correction-editor');editor.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});(partEditor||editor.querySelector('[data-correct-choice][tabindex="0"], [name=correction]')).focus({preventScroll:true});}});
+    const reference=mountCorrectionReference($('.correction-reference'),{mistake:m,state,api,metadata,h,fileMarkup,bindPreviews,date,onOriginal:text=>partEditor?.updateOriginal(text),compact:Boolean(ctx.onCorrectionSaved),revisionAction:entry=>revisionAction(m,entry,autosave.flush),onEdit:()=>{const editor=$('.correction-editor');editor.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});(partEditor||editor.querySelector('[data-correct-choice][tabindex="0"], [name=correction]')).focus({preventScroll:true});}});
     {const heading=$('.correction-editor h2'),back=document.createElement('button');back.type='button';back.className='text-button correction-back-reference';const field=$('#correction-form [name=correction]');
      if(reference.openForWriting && field){
        const row=document.createElement('div'),label=field.closest('label');
@@ -252,7 +293,10 @@ export function createLearningUI(ctx){
        back.onclick=()=>reference.openForWriting(partEditor||field);
      }else{back.textContent='查看原题';heading.append(back);back.onclick=()=>{if($('.correction-reference-body').hidden)$('[data-collapse-reference]').click();$('.correction-reference').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});$('[data-reference=question]').click();$('[data-reference=question]').focus({preventScroll:true});};}}
     if(mode==='history')reference.openHistory();
-    const mobile=mountMobileCorrection(form.closest('.correction-workspace'),{number:m.questionNumber||m.questionId,history:mode==='history',flushDraft:autosave.flush,onError:toast});
+    const mobile=mountMobileCorrection(form.closest('.correction-workspace'),{number:m.questionNumber||m.questionId,history:mode==='history',editing:mode==='edit',flushDraft:autosave.flush,onError:toast});
+    if(mode==='edit'&&!form.closest('.mobile-correction-frame')){
+      (partEditor||form.querySelector('[name=correction]')).focus();
+    }
     async function syncOnReturn(){if(!form.isConnected||document.hidden||m.verification?.status!=='manual')return;
       try{const {review,feedback}=await api(endpoint+'/verification');if(review&&form.isConnected){m.verification=review;if(feedback)m.correctionFeedback=feedback;reference.refreshHistory();paintVerification();}}catch{}
     }
@@ -493,20 +537,20 @@ export function createLearningUI(ctx){
         const [,a,q]=active.route.split('/').map(decodeURIComponent);
         updateQueue?.(selectedQueue(a,q),queueLabel(),false);
       };
-      const open=async(route)=>{if(closed||active?.host!==host)return;local.viewCleanup?.();const version=++local.routeVersion;local.viewCleanup=null;local.correctionNavigation=null;const [,a,q]=route.split('/').map(decodeURIComponent);
+      const open=async(route)=>{if(closed||active?.host!==host)return;local.viewCleanup?.();const version=++local.routeVersion;local.viewCleanup=null;local.correctionNavigation=null;const [,a,q,mode]=route.split('/').map(decodeURIComponent);
         updateQueue=null;host.innerHTML='<p role="status">正在打开原题与订正…</p>';
-        selectRow(route);
+        selectRow(route.split('/').slice(0,3).join('/'));
         const topicQueue=selectedQueue(a,q),last=round&&topicQueue.at(-1)?.assignmentId===a&&topicQueue.at(-1)?.questionId===q;
         const child=createLearningUI({...ctx,main:host,state:local,topicQueue,topicLabel:queueLabel(),finishTopic:last,onQueueReady:fn=>{updateQueue=fn;if(!round)fn(selectedQueue(a,q),queueLabel(),false);},go:r=>void open(r).catch(e=>toast(e.message)),link:(r,t,c)=>r==='mistakes'?'<button type="button" class="secondary" data-inline-close>收起订正</button>':link(r,t,c),onCorrectionSaved:async(next,mode)=>{if(closed||active?.host!==host||version!==local.routeVersion)return;
           active.saved=true;
           if(round&&last){finished=true;lastSaved={a,q};await closeInline({focus:false,refresh:true});if(!closed){progress.focus();progress.scrollIntoView({block:'nearest'});}}
           else if(mode==='next'&&next)await open(next);}});
-        try{await child.mistakes(a,q);}catch(error){
+        try{await child.mistakes(a,q,mode);}catch(error){
           if(closed||active?.host!==host||version!==local.routeVersion)return;
           host.innerHTML=`<p role="alert">${h(error.message)}</p><button type="button" class="secondary" data-retry>重试</button><button type="button" class="text-button" data-inline-close>收起订正</button>`;
           host.querySelector('[data-retry]').onclick=()=>open(route);
         }
-        if(closed||active?.host!==host||version!==local.routeVersion)return;focusCorrection(host);const close=host.querySelector('[data-inline-close]');if(close)close.onclick=async()=>{try{await closeInline();}catch(e){toast(e.message);}};
+        if(closed||active?.host!==host||version!==local.routeVersion)return;if(mode!=='edit')focusCorrection(host);const close=host.querySelector('[data-inline-close]');if(close)close.onclick=async()=>{try{await closeInline();}catch(e){toast(e.message);}};
       };
       await open(trigger.getAttribute('href').slice(1));
     }catch(e){toast(e.message);if(active&&!active.local.correctionNavigation){active.local.viewCleanup?.();active.host.remove();active.row.removeAttribute('aria-current');active.trigger.setAttribute('aria-expanded','false');active=null;}}

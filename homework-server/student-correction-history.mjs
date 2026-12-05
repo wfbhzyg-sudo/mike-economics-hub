@@ -35,7 +35,7 @@ export async function studentCorrectionHistory(db,student,assignment,question,su
   return entries.flatMap((e,index)=>{
     if(submissionId && (e.submissionId?e.submissionId!==submissionId:!single))return [];
     const decision=e.id&&decisions.get(e.id);
-    return {round:index+1,text:e.text||'',choice:e.choice||'',files:e.files||[],createdAt:e.createdAt,
+    return {id:e.id,round:index+1,text:e.text||'',choice:e.choice||'',files:e.files||[],createdAt:e.createdAt,
       status:decision?.status==='running'?'queued':decision?.status||'recorded',feedback:decision?.feedback||''};
   }).reverse();
 }

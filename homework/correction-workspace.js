@@ -59,7 +59,7 @@ function writingReference(root, pair, getReader) {
     destroy(){finish(false);cancelAnimationFrame(frame);removeClosedDialog(dialog);marker.remove();}
   };
 }
-export function mountCorrectionReference(root,{mistake:m,state,api,metadata,h,fileMarkup,bindPreviews,date,compact=false,onEdit,onOriginal}){
+export function mountCorrectionReference(root,{mistake:m,state,api,metadata,h,fileMarkup,bindPreviews,date,compact=false,onEdit,onOriginal,revisionAction}){
  let destroyed=false,reader=null,gallery=null,questionGallery=null;const tasks=new Map();
  const compare=m.type!=='choice';
  const tabs=[['question',compare?'原题与原作答':'原题'],...(!compare?[['answer','我的原作答']]:[]),['history','订正记录 · '+m.corrections.length]];
@@ -105,7 +105,7 @@ export function mountCorrectionReference(root,{mistake:m,state,api,metadata,h,fi
   const originalText=compare && evidence.text ? `<p class="correction-prompt correction-answer-text">${h(evidence.text)}</p>` : '';
   panel.innerHTML=caption+originalText+'<div class="review-studio correction-gallery"><div class="rv-gallery"></div></div>';gallery=mountReviewGallery(panel.querySelector('.rv-gallery'),{files:evidence.files.map(id=>state.files.get(id)).filter(Boolean),text:compare?'':evidence.text,label:'我的原作答',fullscreen:false,storageKey:'correction-answer:'+state.user.id+':'+m.submissionId+':'+m.questionId});
  }
- function history(panel){return showCorrectionHistory(panel,'mistakes/'+encodeURIComponent(m.assignmentId)+'/'+encodeURIComponent(m.questionId),{api,metadata,h,fileMarkup,bindPreviews,date});}
+ function history(panel){return showCorrectionHistory(panel,'mistakes/'+encodeURIComponent(m.assignmentId)+'/'+encodeURIComponent(m.questionId),{api,metadata,h,fileMarkup,bindPreviews,date,revisionAction});}
  function load(id){const panel=compare && id!=='history' ? $('[data-frq-'+id+']') : $('#correction-panel-'+id);if(panel.dataset.ready||tasks.has(id))return;panel.setAttribute('aria-busy','true');panel.innerHTML='<p class="hint" role="status">正在打开参考资料…</p>';const task=({question,answer,history}[id])(panel).then(()=>{if(!destroyed)panel.dataset.ready='true';}).catch(e=>{if(destroyed)return;panel.innerHTML=`<p class="error" role="alert">${h(e.message)}</p><button type="button" class="secondary">重试加载</button>`;panel.querySelector('button').onclick=()=>load(id);}).finally(()=>{tasks.delete(id);if(!destroyed)panel.setAttribute('aria-busy','false');});tasks.set(id,task);}
  const buttons=[...root.querySelectorAll('[role=tab]')];function select(id){if($('.correction-reference-body').hidden)$('[data-collapse-reference]').click();buttons.forEach(b=>{const active=b.dataset.reference===id;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;$('#correction-panel-'+b.dataset.reference).hidden=!active;});load(id);if(compare&&id==='question')load('answer');}
  buttons.forEach((b,i)=>{b.onclick=()=>select(b.dataset.reference);b.onkeydown=e=>{let n;if(e.key==='ArrowRight')n=(i+1)%buttons.length;if(e.key==='ArrowLeft')n=(i+buttons.length-1)%buttons.length;if(e.key==='Home')n=0;if(e.key==='End')n=buttons.length-1;if(n!==undefined){e.preventDefault();buttons[n].focus();select(buttons[n].dataset.reference);}};});
@@ -120,13 +120,13 @@ export function mountCorrectionReference(root,{mistake:m,state,api,metadata,h,fi
 
 
 // Keep the same form, readers and draft handlers when switching panes or rotating the phone.
-export function mountMobileCorrection(workspace,{number,history=false,flushDraft,onError}){
+export function mountMobileCorrection(workspace,{number,history=false,editing=false,flushDraft,onError}){
   const media=matchMedia('(max-width:700px), (max-height:500px) and (max-width:950px) and (pointer:coarse)');
   const find=selector=>workspace.querySelector(selector);
   const closeLink=find('.correction-heading-info > :is(button,a)');
   const submitNext=find('[data-correction-save=next]');
   const note=find('[name=note]').closest('details');
-  let ui,pane=history?'history':'question';
+  let ui,pane=history?'history':editing?'edit':'question';
   function enter(){
     const frame=document.createElement('dialog');
     frame.className='mobile-correction-frame';
