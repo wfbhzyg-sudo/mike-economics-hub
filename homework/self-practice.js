@@ -8,7 +8,7 @@ import {mountLessonLinks} from './lesson-panel.js';
 import {accuracyBadge} from './score-bands.js';
 import {topicGrid,bindTopicGrid} from './topic-grid.js';
 import {resultBadge} from './result-badge.js';
-import {questionView,answerNavigation,bindQuestionPaper,questionIndexMarkup,bindQuestionIndex} from './question-view.js';
+import {questionView,answerNavigation,bindQuestionPaper,questionIndexMarkup,bindQuestionIndex,mountQuestionMenu} from './question-view.js';
 import {questionMarker} from './question-marker.js';
 import {studyControls} from './study-workflow.js';
 import {courseLabel as courseName,selectedCourse,rememberCourse,subjectSwitcher} from './course-scope.js';
@@ -485,6 +485,7 @@ export function createSelfPracticeUI(ctx) {
       lessons.mount(tools,q,{number:index+1,course:paper.course,compact:true});
       calculator.mount(tools,{number:index+1,place:panel=>answerHost.append(panel)});
       study.mount(tools,q,false);
+      mountQuestionMenu(tools);
       answerHost.querySelectorAll('[data-choice]').forEach(button=>button.onclick=()=>choose(button.dataset.choice));
       for(const dot of answerHost.querySelectorAll('[data-strike]'))dot.onclick=()=>{
         if(frozen||!current())return;if(expired()){submitPaper(true);return;}

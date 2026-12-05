@@ -257,7 +257,7 @@ try {
       await launcher.click();
       const sheet=page.locator('.phone-menu:modal');
       await sheet.locator('#assignment-search').fill('价格');
-      await sheet.getByText('页面导航',{exact:true}).click();
+      assert.equal(await sheet.locator('#dock').isVisible(),true);
       await sheet.locator('#account').click();
       await sheet.locator('#student-account-menu:popover-open').waitFor();
       await page.keyboard.press('Escape');
@@ -265,7 +265,6 @@ try {
       assert.equal(await page.locator('#assignment-search').inputValue(),'价格');
       assert.equal(await launcher.evaluate(el=>el===document.activeElement),true);
       await launcher.click();
-      await sheet.getByText('页面导航',{exact:true}).click();
       await sheet.locator('a[href="#mistakes"]').click();
       await page.waitForSelector('.mistake-desk');
       assert.equal(await page.locator('dialog:modal').count(),0);

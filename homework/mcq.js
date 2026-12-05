@@ -5,7 +5,7 @@ import {mergeDraft,compareDraft,attachments,attemptDrafts} from './attempt-sync.
 import {paperDownload} from './paper-download.js';
 import {readingPositions} from './reading-positions.js';
 import {mountLessonLinks} from './lesson-panel.js';
-import {questionView,answerNavigation,bindQuestionPaper,questionIndexMarkup,bindQuestionIndex} from './question-view.js';
+import {questionView,answerNavigation,bindQuestionPaper,questionIndexMarkup,bindQuestionIndex,mountQuestionMenu} from './question-view.js';
 import {questionMarker} from './question-marker.js';
 import {studyControls} from './study-workflow.js';
 import {classKey} from './course-scope.js';
@@ -194,10 +194,11 @@ export function createMCQUI(ctx){
  const textButton=$('#mcq-text');if(textButton)toolContent.append(textButton);
  lessons.mount(toolContent,q,{number:index+1,compact:true});
  study?.mount(toolContent,q,a.assessmentMode!=='exam'&&!a.timeLimitMinutes);
+ mountQuestionMenu(tools);
  closeStudyTools=bindDisclosureMenus(main,'.mcq-study-tools');
  if(a.assessmentMode==='exam'||a.timeLimitMinutes){
    const notice=document.createElement('span');
-   notice.className='mcq-exam-note';notice.textContent='测验中仅提供操作帮助';
+   notice.className='mcq-exam-note';notice.dataset.phoneTools='';notice.textContent='测验中仅提供操作帮助';
    tools.parentElement.append(notice);
  }
  $('#mcq-flag').onclick=()=>{flags.has(q.id)?flags.delete(q.id):flags.add(q.id);update();changed()};if($('#mcq-clear'))$('#mcq-clear').onclick=()=>{delete answers[q.id];update();changed()};for(const dot of main.querySelectorAll('[data-strike]'))dot.onclick=()=>{

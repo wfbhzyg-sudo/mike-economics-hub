@@ -1,0 +1,160 @@
+/* Independent of the embedded teacher workspace. */
+body[data-phone-shell=student] {
+  --student-route-time: 140ms;
+  --student-step-time: 120ms;
+  --student-press-time: 90ms;
+  --student-sheet-in: 220ms;
+  --student-sheet-out: 160ms;
+}
+
+body[data-phone-shell=student] .ui-view-enter {
+  animation: student-view-enter var(--student-route-time) var(--ease-out);
+}
+body[data-phone-shell=student] :is(.ui-question-enter,[role=tabpanel]:not([hidden])) {
+  animation-duration: var(--student-step-time);
+}
+@keyframes student-view-enter {
+  from {opacity:.82;translate:0 4px}
+  to {opacity:1;translate:none}
+}
+
+body[data-phone-shell=student] :is(.work-nav-item,.assignment-card a,.sh-actions a,.sh-mini a,button,summary) {
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out), scale var(--student-press-time) var(--ease-out);
+}
+body[data-phone-shell=student] :is(.work-nav-item,.assignment-card a,.sh-actions a,button,summary):active:not(:disabled,[aria-disabled=true]) {scale:.985}
+body[data-phone-shell=student] :is(.mcq-option,[data-choice],.primary,.ui-control-primary):active:not(:disabled) {transform:none}
+
+body[data-phone-shell=student] dialog {
+  --enter-time:var(--student-sheet-in);
+  --exit-time:var(--student-sheet-out);
+  --enter-pose:translateY(9px) scale(.985);
+  --exit-pose:translateY(5px) scale(.99);
+}
+body[data-phone-shell=student] dialog:is(.ink-fullscreen,.frq-writing-reference,.mobile-correction-frame) {
+  --enter-pose:scale(.992);
+  --exit-pose:scale(.992);
+}
+body[data-phone-shell=student] dialog[open]::backdrop {transition-duration:var(--student-sheet-in)}
+body[data-phone-shell=student] dialog:not([open])::backdrop {transition-duration:var(--student-sheet-out)}
+body[data-phone-shell=student] :is(.correction-reference-body,.gj-detail):not([hidden]) {
+  animation:student-view-enter var(--student-route-time) var(--ease-out);
+}
+@supports (transition-behavior:allow-discrete) {
+  body[data-phone-shell=student] :is(.student-calculator,.mobile-tool-list) {
+    opacity:1;translate:none;
+    transition:opacity var(--student-route-time) var(--ease-out),
+      translate var(--student-route-time) var(--ease-out),display var(--student-route-time) allow-discrete;
+  }
+  body[data-phone-shell=student] :is(.student-calculator,.mobile-tool-list)[hidden] {opacity:0;translate:0 4px;pointer-events:none;interactivity:inert}
+  @starting-style {
+    body[data-phone-shell=student] :is(.student-calculator,.mobile-tool-list):not([hidden]) {opacity:0;translate:0 4px}
+  }
+}
+body[data-phone-shell=student] details:not(:has(> [popover]))::details-content {
+  transition:opacity var(--dur-ui) var(--ease-out), translate var(--dur-ui) var(--ease-out),
+    content-visibility var(--student-sheet-out) allow-discrete;
+}
+body[data-phone-shell=student] details:not([open])::details-content {pointer-events:none;interactivity:inert}
+body[data-phone-shell=student] .mcq-study-tools:not(:has(> div > :not([hidden]))) {display:none}
+.question-menu-mike {display:none}
+
+@media (max-width:760px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
+  body[data-phone-shell=student] > .brand {padding-inline:max(12px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
+  body[data-phone-shell=student] > .brand .phone-launch {min-width:84px;font-size:14px}
+  .phone-menu-icon {position:relative;width:15px;height:12px}
+  .phone-menu-icon::before,.phone-menu-icon::after {
+    content:"";position:absolute;inset:3px 0 auto;height:2px;border-radius:1px;background:currentColor;
+    transition:transform var(--dur-ui) var(--ease-out);
+  }
+  .phone-menu-icon::after {transform:translateY(5px)}
+  .phone-launch[aria-expanded=true] .phone-menu-icon::before {transform:translateY(2px) rotate(45deg)}
+  .phone-launch[aria-expanded=true] .phone-menu-icon::after {transform:translateY(2px) rotate(-45deg)}
+
+  body[data-phone-shell=student] dialog:is(.phone-menu,.mcq-palette-dialog,.cb-dialog) {
+    --enter-pose:translateY(30px);
+    --exit-pose:translateY(22px);
+  }
+  body[data-phone-shell=student] dialog.phone-menu {
+    border-radius:20px 20px 0 0;
+    box-shadow:0 -10px 36px #11283f25;
+    scrollbar-width:thin;
+  }
+  body[data-phone-shell=student] .phone-menu > header {
+    border-bottom:1px solid var(--ui-line);
+    min-height:54px;
+  }
+  body[data-phone-shell=student] .phone-menu > header > button {
+    border:0;border-radius:10px;background:var(--ui-selected);color:var(--ui-selected-ink);
+    min-width:64px;min-height:44px;font-weight:650;
+  }
+  body[data-phone-shell=student] .phone-menu-body {gap:8px}
+  body[data-phone-shell=student] #dock .work-nav-item {
+    align-items:center;gap:8px;background:#f2f6fa;border-radius:8px;padding:6px 9px;min-height:44px;min-width:0;
+  }
+  body[data-phone-shell=student] #dock .work-nav-item[aria-current=page] {background:#e2edf8;color:#11283f}
+  body[data-phone-shell=student] .phone-menu .question-tools {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;align-items:stretch;
+  }
+  body[data-phone-shell=student] .phone-menu .question-tools > :is(button,details) {
+    box-sizing:border-box;width:100%;min-height:44px;margin:0;border:1px solid var(--ui-line);border-radius:9px;
+    background:#f3f7fa;color:var(--ui-ink);font-size:14px;
+  }
+  body[data-phone-shell=student] .phone-menu .question-tools > [hidden] {display:none}
+  body[data-phone-shell=student] .phone-menu .question-tools > .mcq-study-tools {grid-column:1/-1}
+  body[data-phone-shell=student] .phone-menu .mcq-study-tools > div {position:static;border:0;background:transparent}
+  body[data-phone-shell=student] .phone-menu .question-menu-mike {display:inline-flex;justify-content:center;align-items:center}
+
+  body[data-phone-shell=student] #main > .paper[data-student-assignments] {padding:12px 10px}
+  body[data-phone-shell=student] .workspace-home > .paper-head {margin-bottom:8px;padding-bottom:0;border-bottom:0}
+  body[data-phone-shell=student] .workspace-home > .paper-head h1 {font-size:20px}
+  body[data-phone-shell=student] .workspace-home > .paper-head p {margin:4px 0;font-size:12px}
+  body[data-phone-shell=student] .sh-focus-grid {gap:8px;margin-block:8px 12px}
+  body[data-phone-shell=student] .sh-focus-grid .sh-next {padding:12px;border-radius:13px}
+  body[data-phone-shell=student] .sh-next h2 {font-size:clamp(18px,5vw,23px);overflow-wrap:anywhere}
+  body[data-phone-shell=student] .sh-next :is(.primary,.sh-actions .primary) {min-height:44px}
+  body[data-phone-shell=student] .sh-mini {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  body[data-phone-shell=student] .sh-mini a {min-width:0;padding:9px;overflow-wrap:anywhere}
+  body[data-phone-shell=student] :is(.assignment-card,.gj-detail,.md-reader) {border-radius:12px}
+
+  body[data-phone-shell=student][data-mcq-active=true] .mcq-top {
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 8px;padding-block:2px 4px;
+  }
+  body[data-phone-shell=student] .mcq-top h1 {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body[data-phone-shell=student] .mcq-top :is(#mcq-back,[data-exit]) {min-height:44px;margin:0}
+  body[data-phone-shell=student] .mcq-top .mcq-session-status {
+    grid-column:auto;max-width:min(42vw,180px);min-height:0;justify-content:flex-end;text-align:end;
+  }
+  body[data-phone-shell=student] .mcq-question > .question-view-toolbar {
+    display:flex;flex-wrap:nowrap;align-items:center;min-height:44px;
+  }
+  body[data-phone-shell=student] #mcq-question-heading {flex:1;min-width:0;width:auto}
+  body[data-phone-shell=student] .question-menu-toggle {
+    min-height:44px;padding:0 10px;border:1px solid var(--ui-line);border-radius:9px;background:#eef4f9;color:var(--ui-ink);
+    font-size:14px;
+  }
+  body[data-phone-shell=student] .answer-pair :is([data-choice],[data-strike]) {min-height:44px}
+  body[data-phone-shell=student] .answer-pair [data-choice] {gap:8px;padding-inline:8px;overflow-wrap:anywhere}
+  body[data-phone-shell=student] .answer-pair .strike-dot {border-inline-start:1px solid var(--ui-line);background:#f7f9fb}
+  body[data-phone-shell=student] .answer-pair [aria-checked=true] {background:#193d60;color:white}
+  body[data-phone-shell=student][data-mcq-question-type=choice] .question-option-transcript:not(:has(mark,.mark-text-active)) {display:none}
+  body[data-phone-shell=student][data-mcq-active=true][data-mcq-question-type=choice] .mcq-work:has([data-question-format=text]) {
+    height:auto;min-height:100%;align-content:start;grid-template-rows:auto auto auto auto;
+  }
+  body[data-phone-shell=student][data-mcq-active=true][data-mcq-question-type=choice] .mcq-question [data-question-format=text] {
+    flex:0 0 auto;min-height:0;overflow:visible;padding:10px;
+  }
+  body[data-phone-shell=student] .question-paper {border-color:var(--ui-line);border-radius:10px}
+  body[data-phone-shell=student] .question-paper .mcq-question-text {overflow-wrap:anywhere}
+  body[data-phone-shell=student] .answer-navigation > button {min-height:44px}
+  body[data-phone-shell=student] #main .mobile-correction-bar {gap:2px}
+  body[data-phone-shell=student] #main .mobile-correction-bar button {padding-inline:7px;font-size:14px}
+  body[data-phone-shell=student] #main .mobile-correction-tools .mobile-tool-list:not([hidden]) {
+    animation:student-view-enter var(--student-route-time) var(--ease-out);
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  body[data-phone-shell=student] :is(button,a,summary):active {scale:1}
+  body[data-phone-shell=student] details::details-content {transition:none!important;translate:none!important}
+}

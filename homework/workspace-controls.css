@@ -571,7 +571,6 @@ body .ui-undo-toast.ui-leaving { opacity: 0; transform: translateY(8px); transit
   body[data-phone-shell=teacher] > .tw-shell {grid-template-columns:minmax(0,1fr)}
   body[data-phone-shell=teacher] > .tw-shell > .tw-sidebar {display:none}
   body[data-phone-shell=teacher][data-work-task=true] .tw-shell {min-height:calc(100dvh - 48px)}
-  body[data-phone-shell=student]:is([data-work-route=assignments],[data-work-route=grades],[data-work-route=mistakes]) #mike-companion:not([data-chat-open]):not([data-in-reading-dialog]) {visibility:hidden}
   body[data-phone-shell=student] .phone-menu #dock .student-mike-slot {
     display:flex!important;flex-direction:row;justify-content:flex-start;align-items:center;
     min-height:44px;background:transparent;color:var(--ui-ink);font:inherit;

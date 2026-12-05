@@ -8,11 +8,12 @@ const startedAt = new Date().toISOString();
 const options = ['A','B','C','D','E'].map(label => ({label,text:label+' 选项'}));
 const choice = id => ({id, type:'choice', prompt:'An economy’s output rose from 120 to 150. What was the percentage change?', options, optionLabels:options.map(o=>o.label), questionImages:[], maxPoints:1});
 const short = {id:'3',type:'short',prompt:'Explain how an increase in investment affects aggregate demand.',questionImages:[],maxPoints:2};
-const assignment = {id:'work',title:'经济学练习',version:1,course:'macro',format:'mixed',questionFiles:[],questions:[choice('1'),choice('2'),short]};
+const exercise = {id:'work',title:'经济学练习',version:1,course:'macro',format:'mixed',questionFiles:[],questions:[choice('1'),choice('2'),short]};
 const blank = {startedAt,revision:1,version:1,sequence:1,index:0,answers:{},flags:[],excluded:{},responses:{},files:[]};
 const types = {js:'text/javascript',mjs:'text/javascript',css:'text/css',html:'text/html',svg:'image/svg+xml',woff2:'font/woff2',webp:'image/webp',png:'image/png'};
 
 for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,true],[390,844,true],[320,640,true],[844,390,true]]) {
+  const assignment = {...exercise};
   const browser = mobile && !process.env.CALCULATOR_CHROMIUM_ONLY ? await webkit.launch({executablePath:process.env.WEBKIT_EXECUTABLE_PATH})
     : await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
   try {
@@ -50,7 +51,13 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     const panel=page.getByRole('region',{name:'计算器',exact:true});
     const input=panel.getByRole('textbox',{name:'输入算式'});
     const close=panel.getByRole('button',{name:'关闭计算器'});
-    const open=async()=>{await trigger.click();await panel.waitFor();};
+    const toolMenu=page.locator('.question-menu-toggle');
+    const calculatorTrigger=page.locator('.student-calculator-trigger');
+    const open=async()=>{
+      await calculatorTrigger.waitFor({state:'attached'});
+      if(await toolMenu.isVisible())await toolMenu.click();
+      await trigger.click();await panel.waitFor();
+    };
     async function checkBounds() {
       const viewport=await page.evaluate(()=>[innerWidth,innerHeight]);
       assert.deepEqual(viewport,[width,height]);
@@ -70,10 +77,23 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     }
     const goto=route=>page.goto(base+'/homework/#'+route);
     await goto('mcq/work');
-    await trigger.waitFor();
+    await calculatorTrigger.waitFor({state:'attached'});
     assert.equal(calculatorChunks,0,'calculator code and styles are lazy');
     const paper=page.locator('.question-paper');
     const before=await paper.boundingBox();
+    if(await toolMenu.isVisible()){
+      await toolMenu.click();
+      const sheet=page.locator('dialog.phone-menu:modal');
+      await sheet.getByRole('button',{name:'计算器',exact:true}).waitFor();
+      if(process.env.CALCULATOR_SCREENSHOTS&&width===390)await page.screenshot({path:join(process.env.CALCULATOR_SCREENSHOTS,'question-tools.png'),animations:'disabled'});
+      await page.keyboard.press('Escape');
+      assert.equal(await toolMenu.getAttribute('aria-expanded'),'false');
+      assert(await toolMenu.evaluate(button=>button===document.activeElement));
+      await toolMenu.click();
+      assert.equal(await page.locator('dialog.phone-menu:modal').count(),1);
+      await sheet.getByRole('button',{name:'完成',exact:true}).click();
+      assert(await toolMenu.evaluate(button=>button===document.activeElement));
+    }
     await open();await checkBounds();
     if(width>=700 && height>=768) {
       const firstChoice=page.locator('[data-choice=A]');
@@ -94,11 +114,19 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     assert.equal(writes.length,0,'calculator must not write an answer draft');
     await input.press('Escape');
     await panel.waitFor({state:'hidden'});
-    assert(await trigger.evaluate(button=>document.activeElement===button));
+    assert(await (await toolMenu.isVisible()?toolMenu:trigger).evaluate(button=>document.activeElement===button));
     await open();
     await input.fill('125×(1+0.08');
     await page.locator('#mcq-next').click();
     await panel.waitFor();
+    assert.equal(await input.inputValue(),'125×(1+0.08');
+    assert.equal(await panel.locator('[data-calc-question]').textContent(),'第 2 题');
+    await page.evaluate(()=>{
+      for(let i=0;i<5;i++){
+        document.querySelector('#mcq-prev').click();
+        document.querySelector('#mcq-next').click();
+      }
+    });
     assert.equal(await input.inputValue(),'125×(1+0.08');
     assert.equal(await panel.locator('[data-calc-question]').textContent(),'第 2 题');
     await checkBounds();
@@ -113,7 +141,7 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     await page.locator('[data-strike=B]').click();
     assert.equal(await page.locator('[data-choice=E]').getAttribute('aria-checked'),'true');
     assert.equal(await page.locator('[data-strike=B]').getAttribute('aria-pressed'),'true');
-    assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+    assert.equal(await calculatorTrigger.getAttribute('aria-expanded'),'true');
     await page.locator('#mcq-next').click();
     await panel.waitFor();
     await checkBounds();
@@ -135,7 +163,7 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     await page.locator('[data-strike=D]').click();
     assert.equal(await page.locator('[data-choice=A]').getAttribute('aria-checked'),'true');
     assert.equal(await page.locator('[data-strike=D]').getAttribute('aria-pressed'),'true');
-    assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+    assert.equal(await calculatorTrigger.getAttribute('aria-expanded'),'true');
     await input.fill('25×');
     await page.locator('#mcq-next').click();
     await panel.waitFor();
@@ -144,7 +172,7 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     await panel.locator('.calc-steps').getByText('第 2 题',{exact:true}).waitFor();
     await close.click();
     await page.locator('#mcq-prev').click();
-    assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+    assert.equal(await calculatorTrigger.getAttribute('aria-expanded'),'false');
     await page.waitForFunction(()=>document.querySelector('[data-save]')?.textContent==='已保存到账号');
     await goto('submit/paper');
     await open();await checkBounds();
@@ -152,8 +180,11 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     await panel.getByText('= 9',{exact:true}).waitFor();
     await close.click();
     userId='another-fixture-student';
+    assignment.assessmentMode='exam';
+    assignment.timeLimitMinutes=35;
     await page.goto(base+'/homework/?accountFixture=2#mcq/work');
     await open();
+    assert(await page.locator('#mcq-timer').isVisible(),'the assessment clock stays visible while using the calculator');
     assert.equal(await panel.locator('li').count(),0,'switching accounts cannot expose previous history');
     assert.equal(await page.locator('#student-calculator').count(),1);
     assert.equal(await page.evaluate(()=>document.scrollingElement.scrollWidth),width);

@@ -1,4 +1,4 @@
-import {removeClosedDialog} from './workspace-controls.js';
+import {enterQuestion,removeClosedDialog} from './workspace-controls.js';
 import {mobileToolsIcon} from './disclosure-menu.js';
 import {showCorrectionHistory} from './student-correction-history.js';
 import {mountQuestionSlices} from './question-slices.js';
@@ -158,6 +158,7 @@ export function mountMobileCorrection(workspace,{number,history=false,flushDraft
       caption.hidden=next!=='answer'&&next!=='history';
       caption.textContent=next==='answer'?'我的原作答 · '+find('.correction-score-context strong').textContent:'订正记录';
       bar.querySelectorAll('[data-pane]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pane===next)));
+      if (previous!==next&&next==='edit')enterQuestion(find('.correction-editor'));
       if(next!=='edit'){
         const tab=next==='answer'&&!workspace.classList.contains('frq-workspace')?'answer':next==='history'?'history':'question';
         find('[data-reference='+tab+']').click();
