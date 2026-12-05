@@ -86,7 +86,7 @@ const keypad = [
   ['1'], ['2'], ['3'], ['0'], ['.', '小数点']
 ];
 
-export function createCalculator(trigger, {scope, number, place}) {
+export function createCalculator(trigger, {scope}) {
   const store = historyStore(scope);
   const panel = document.createElement('section');
   panel.id = 'student-calculator';
@@ -94,7 +94,7 @@ export function createCalculator(trigger, {scope, number, place}) {
   panel.hidden = true;
   panel.setAttribute('aria-labelledby', 'student-calculator-heading');
   trigger.setAttribute('aria-controls', panel.id);
-  panel.innerHTML = `<header><h2 id="student-calculator-heading">计算器</h2><button type="button" data-calc-close aria-label="关闭计算器">×</button></header>
+  panel.innerHTML = `<header><div class="calc-title"><h2 id="student-calculator-heading">计算器</h2><span data-calc-question></span></div><button type="button" data-calc-close aria-label="关闭计算器">×</button></header>
     <div class="calc-display">
       <input type="text" inputmode="none" maxlength="${maxExpression}" autocomplete="off" spellcheck="false" aria-label="输入算式" placeholder="输入算式">
       <button type="button" data-calc-run aria-label="计算结果">=</button>
@@ -110,6 +110,7 @@ export function createCalculator(trigger, {scope, number, place}) {
   const input = panel.querySelector('input'), history = panel.querySelector('ol');
   const error = panel.querySelector('.calc-error'), keys = panel.querySelector('.calc-keys');
   const status = panel.querySelector('[data-calc-status]');
+  let number, beforeOpen = [];
 
   function render(rows) {
     const fragment = document.createDocumentFragment();
@@ -196,9 +197,7 @@ export function createCalculator(trigger, {scope, number, place}) {
     }
   };
   panel.querySelector('[data-calc-run]').onclick = execute;
-  const viewport = trigger.closest('main');
   const scrollParent = () => panel.closest('.mcq-answerbar');
-  let beforeOpen;
 
   function close() {
     if (panel.hidden) return;
@@ -215,14 +214,19 @@ export function createCalculator(trigger, {scope, number, place}) {
       close();
     }
   };
-  place(panel);
   return {
+    mount({number: questionNumber, place}) {
+      number = questionNumber;
+      panel.querySelector('[data-calc-question]').textContent = Number.isInteger(number) ? '第 ' + number + ' 题' : '';
+      beforeOpen = [];
+      place(panel);
+    },
     toggle() {
       if (!panel.hidden) {
         close();
         return;
       }
-      beforeOpen = [viewport, scrollParent()].filter(Boolean).map(node => [node, node.scrollTop]);
+      beforeOpen = [trigger.closest('main'), scrollParent()].filter(Boolean).map(node => [node, node.scrollTop]);
       render(store.read());
       panel.hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
