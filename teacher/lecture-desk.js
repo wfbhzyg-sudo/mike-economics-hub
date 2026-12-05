@@ -14,7 +14,7 @@ function statistics(stat,question={}){
  const counts=new Map(stat.distribution.map(x=>[x.label,x.count])),labels=[...new Set([...(question.options||[]).map(o=>o.label),...counts.keys()])];
  return '<section class="ld-stats" aria-label="本班作答统计"><header><span>'+rateLabel(stat)+'</span><strong>'+percent(stat)+'</strong><small>'+stat.graded+' 份已评分</small></header>'+(stat.type==='choice'?'<div class="ld-distribution" aria-label="选项分布">'+labels.map(label=>{const count=counts.get(label)||0,rate=Math.round(count/stat.graded*1000)/10;return '<div class="ld-dist-row"><span>'+h(label)+'</span><div><i style="width:'+Math.min(rate,100)+'%"></i></div><strong>'+count+' 人 · '+rate+'%</strong></div>';}).join('')+'</div>':'')+'</section>';
 }
-export async function showLectures({main,state,hw,toast,mode,origin}){
+export async function showLectures({main,state,hw,toast,mode,origin,prepareOriginalPDF}){
  const cls=state.classId;
  if(!cls){main.innerHTML='<a class="tw-button" href="#classes">先选择班级</a>';return;}
  const root=document.createElement('section');root.className='lecture-desk';main.replaceChildren(root);
@@ -54,7 +54,7 @@ export async function showLectures({main,state,hw,toast,mode,origin}){
    if(!q){target.innerHTML='<div class="ld-empty"><h2>准备第一道讲评题</h2>'+action('add','添加题目',true)+'</div>';return;}
    target.innerHTML='<header><h2>'+h(q.title)+'</h2>'+action('edit','编辑')+'</header><div class="ld-paper-body"><div data-read role="status">正在读取原题…</div>'+(q.note?'<details class="ld-private"><summary>教师笔记</summary><p>'+h(q.note)+'</p></details>':'')+'</div><footer>'+action('project','从此题讲评',true)+action('replace','换题')+action('remove','移出')+'</footer>';
    const el=target.querySelector('[data-read]');
-   try{const {a,q:original}=await sourceFor(q.key);if(closed||n!==readNumber||!el.isConnected)return;el.removeAttribute('role');el.innerHTML=statistics(stats[q.key],original)+originalQuestion(h,a,original,false);mountOriginalReaders(el,readers,hw,()=>closed||n!==readNumber);}
+   try{const {a,q:original}=await sourceFor(q.key);if(closed||n!==readNumber||!el.isConnected)return;el.removeAttribute('role');el.innerHTML=originalQuestion(h,a,original,false)+statistics(stats[q.key],original);mountOriginalReaders(el,readers,hw,()=>closed||n!==readNumber,prepareOriginalPDF);}
    catch(e){if(el.isConnected)el.textContent=e.message;}
  }
  function draw(){if(closed)return;choose();const l=list();
@@ -139,7 +139,7 @@ export async function showLectures({main,state,hw,toast,mode,origin}){
      const n=++seq,l=list(),i=l.items.findIndex(q=>q.key===key);if(i<0){el.close();return;}
      const q=l.items[i];el.querySelector('h2').textContent=q.title;viewport.textContent='正在读取原题…';viewport.scrollTop=0;closeReaders(projectionReaders);
      prev.disabled=i===0;next.disabled=i===l.items.length-1;prev.hidden=next.hidden=l.items.length===1;labelDirectory();
-     try{const result=await sourceFor(key);if(n!==seq||!el.open)return;viewport.innerHTML='<div class="ld-projection-layout">'+originalQuestion(h,result.a,result.q,false)+statistics(stats[key],result.q)+'</div>';mountOriginalReaders(viewport,projectionReaders,hw,()=>!el.open||seq!==n);}
+     try{const result=await sourceFor(key);if(n!==seq||!el.open)return;viewport.innerHTML='<div class="ld-projection-layout">'+originalQuestion(h,result.a,result.q,false)+statistics(stats[key],result.q)+'</div>';mountOriginalReaders(viewport,projectionReaders,hw,()=>!el.open||seq!==n,prepareOriginalPDF);}
      catch(e){if(n===seq&&el.open)viewport.textContent=e.message;}
    }
    function labelDirectory(){
