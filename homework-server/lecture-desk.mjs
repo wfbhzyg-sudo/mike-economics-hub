@@ -1,3 +1,4 @@
+import {lectureBoard} from './lecture-board.mjs';
 import {randomUUID} from 'node:crypto';
 import {assert,boundedText} from './validation.mjs';
 import {classKey} from '../homework/course-scope.js';
@@ -56,6 +57,7 @@ export async function lectureDesk({db,library,publicAssignment,user,classes,avai
   const cls=classKey(route[1]);
   assert(cls&&classes.some(c=>classKey(c.id)===cls),'无权查看该班讲评',403);
   const id='lecture-desk:'+JSON.stringify([user.id,cls]);
+  if(route[2]==='board')return lectureBoard({db,deskId:id,user,cls,url,method,readBody});
   const toClient=doc=>({revision:doc.revision,lists:doc.lists,active:doc.active,deletedLists:(doc.deletedLists||[]).map(l=>({id:l.id,name:l.name,count:l.items.length,deletedAt:l.deletedAt}))});
   const workCache=new Map();let members;
   const statsFor=async(refs,c)=>{

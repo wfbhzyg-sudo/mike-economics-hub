@@ -84,3 +84,21 @@ test('batch add deduplicates atomically and enforces the full list capacity befo
  const full={revision:1,active:'main',lists:[{id:'main',items:Array.from({length:299},(_,i)=>({key:String(i)}))}]};
  assert.throws(()=>updateLecture(full,{action:'add-below'},[{key:'new1'},{key:'new2'}]));assert.equal(full.lists[0].items.length,299);assert.equal(full.revision,1);
 });
+
+test('lecture ink is scoped to the teacher, class and version; replay and undo leave the source intact',async()=>{
+ const {call,src,rows}=fixture();rows.get('w').classIds.push('bookself-class:D');
+ const original=structuredClone(rows.get('w')),classes=[{id:'C'},{id:'D'}];
+ for(const cls of ['C','D'])await call([],{action:'add',revision:0,ref:src(1)},'',{route:['lecture-desk',cls],classes});
+ const key=lectureKey(src(1)),query='?'+new URLSearchParams({list:'main',key});
+ const board=(cls,body,over={})=>call([],body,query,{route:['lecture-desk',cls,'board'],classes,...over});
+ const stroke={id:'f377dd89-1826-4700-953a-e9df9333b49e',type:'draw',color:'red',width:4,target:'pdf:f:2',points:[120,200,3000,7000]};
+ const draw={owner:'t',ops:[stroke]};
+ await board('C',draw);await board('C',draw);
+ assert.equal((await board('C')).strokes.length,1);assert.deepEqual((await board('D')).strokes,[]);
+ await assert.rejects(board('C',draw,{user:{id:'other'}}),e=>e.status===403);
+ await assert.rejects(board('C',null,{classes:[{id:'D'}]}),e=>e.status===403);
+ await assert.rejects(call(['board'],null,'?'+new URLSearchParams({list:'main',key:lectureKey({...src(1),version:1})})),e=>e.status===404);
+ await assert.rejects(board('C',{owner:'t',ops:[{...stroke,points:[-1,5]}]}));
+ await board('C',{owner:'t',ops:[{type:'remove',id:stroke.id}]});await board('C',draw);
+ assert.deepEqual((await board('C')).strokes,[]);assert.deepEqual(rows.get('w'),original);
+});
