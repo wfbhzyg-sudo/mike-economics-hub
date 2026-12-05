@@ -61,6 +61,7 @@ body[data-section=lecture] #workspace{margin-top:12px}
 .ld-panes aside>input{width:100%}
 .ld-panes [data-list]{max-height:57dvh;overflow:auto}
 .ld-question,.ld-pick,.ld-directory button{width:100%;text-align:left;background:transparent;color:inherit;display:flex;align-items:baseline;gap:8px;min-height:44px;border:0;border-bottom:1px solid #dedfd8;padding:10px 7px}
+.ld-directory button{overflow-wrap:anywhere}
 .ld-question[aria-current=true],.ld-directory button[aria-current=true]{background:#e7efec;box-shadow:inset 3px 0 #346260}
 .ld-question span,.ld-muted{color:#59696e;font-size:13px}.ld-question strong{font-weight:550;overflow-wrap:anywhere}.ld-question i{color:#477977;margin-left:auto;font-size:10px}
 .ld-panes article>footer{border-top:1px solid #d4dbd4;flex-wrap:wrap;padding-top:10px;margin-top:12px}

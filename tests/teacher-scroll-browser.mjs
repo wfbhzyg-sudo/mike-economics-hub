@@ -9,7 +9,7 @@ try {
     const path = new URL(route.request().url()).pathname;
     if (path === '/') return route.fulfill({contentType:'text/html',body:`<!doctype html>
       <link rel="stylesheet" href="/teacher/work-guide.css">
-      <link rel="stylesheet" href="/homework/learning-overview.css">
+      <link rel="stylesheet" href="/teacher/lecture-view.css">
       <style>body{margin:0;padding:30px 0 120px}#outer{height:85vh;overflow:auto;padding:10px}
         #pane{height:var(--visible-room);overflow:auto}#pane>div{height:2000px}</style>
       <main id="outer"><div id="pane"><div></div></div></main>`});
@@ -36,7 +36,7 @@ try {
   assert.equal(bounds.final,bounds.initial);
   await page.evaluate(async () => {
     const {showLectures}=await import('/teacher/lecture-desk.js');
-    const items=Array.from({length:60},(_,i)=>({key:String(i+1),title:'题目 '+(i+1)}));
+    const items=Array.from({length:60},(_,i)=>({key:String(i+1),title:i===55?'APMicroeconomics'.repeat(7):'题目 '+(i+1)}));
     const list={id:'list',name:'测试题单',items,cursor:'56'},doc={active:list.id,lists:[list]};
     const hw=async(path,request)=>{
       if(request?.body.action==='present')list.cursor=request.body.key;
@@ -51,6 +51,10 @@ try {
   const jump=page.locator('.ld-project [data-directory]'),directory=page.locator('#ld-project-directory');
   await jump.click();
   const active=directory.locator('[aria-current=true]');
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await directory.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  assert.ok(await page.locator('.ld-project [data-end]').evaluate(button=>button.getBoundingClientRect().right<=innerWidth));
+  await page.setViewportSize({width:1280,height:720});
   assert.ok(await active.evaluate(el=>{
     const box=el.getBoundingClientRect(),parent=el.parentElement.getBoundingClientRect();
     return document.activeElement===el && box.top>=parent.top && box.bottom<=parent.bottom;
