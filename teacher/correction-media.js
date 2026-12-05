@@ -1,3 +1,4 @@
+import {removeClosedDialog} from '../homework/workspace-controls.js';
 const openingPhotos=new WeakMap();
 const scopeQuery=detail=>'?'+new URLSearchParams({deskNote:detail.noteId,deskEntry:detail.entryId});
 const fileURL=(file,query)=>'/api/homework/files/'+encodeURIComponent(file.id)+query;
@@ -150,7 +151,7 @@ export function createCorrectionMedia(root,detail){
     dialog.onkeydown=event=>{if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();show(index+(event.key==='ArrowRight'?1:-1));}};
     button('more').onclick=()=>{scale+=.5;draw();};button('less').onclick=()=>{scale-=.5;draw();};
     button('close').onclick=()=>dialog.close();
-    dialog.onclose=()=>{clearTimeout(nextPhotoTimer);restorePhoto?.();inFlight.get(host)?.cancel();dialog.remove();if(zoomDialog===dialog)zoomDialog=null;if(!closed&&pages[index].trigger.isConnected)pages[index].trigger.focus({preventScroll:true});};
+    dialog.onclose=()=>{clearTimeout(nextPhotoTimer);restorePhoto?.();inFlight.get(host)?.cancel();removeClosedDialog(dialog);if(zoomDialog===dialog)zoomDialog=null;if(!closed&&pages[index].trigger.isConnected)pages[index].trigger.focus({preventScroll:true});};
     document.body.append(dialog);dialog.showModal();show(index);
   }
   function attach(host,files,label,{primary=false}={}){

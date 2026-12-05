@@ -1,3 +1,4 @@
+import {removeClosedDialog} from './workspace-controls.js';
 import {unitIdentity} from './subject-catalog.js';
 import {exampleMarkup,bindExamples} from './lesson-examples.js';
 import {questionLessonReference} from './lesson-reference.js';
@@ -68,7 +69,7 @@ export function mountLessonLinks(root, api) {
     request = null;
     dialog?.removeEventListener('cancel', cancel);
     if (dialog?.open) dialog.close();
-    dialog?.remove();
+    removeClosedDialog(dialog);
     dialog = null;
     media?.removeEventListener('change', changeMode);
     if (restore && opener?.isConnected) opener.focus({preventScroll:true});

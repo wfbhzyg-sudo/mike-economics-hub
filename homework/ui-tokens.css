@@ -1,5 +1,12 @@
 /* Shared task controls for teacher and student workspaces. */
 :root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --dur-micro: 120ms;
+  --dur-ui: 180ms;
+  --dur-sheet: 260ms;
+  --dur-view: 160ms;
+  --dur-chip: 140ms;
   --shell-ground: #f1f4f7;
   --surface: #ffffff;
   --tone-good-bg: #e7f5ee;

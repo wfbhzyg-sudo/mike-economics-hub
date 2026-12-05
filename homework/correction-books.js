@@ -1,3 +1,4 @@
+import {removeClosedDialog} from './workspace-controls.js';
 import {correctionPauseMessage,correctionDeadlineMessage,correctionDeadlineLabel,correctionDeadlinePassed} from './choice-correction.js';
 import {openPDF,pdfLibrary} from './pdf-reader.js';
 
@@ -23,7 +24,7 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh}){
  const fresh=()=>dialog.isConnected&&dialog.open;
  function close(){if(working)return;dialog.close();}
  dialog.addEventListener('cancel',e=>{if(working)e.preventDefault();});
- dialog.onclose=()=>{observer?.disconnect();previewCache.clear();clearTimeout(timer);for(const d of docs.values())d.then(v=>v.destroy()).catch(()=>{});dialog.remove();};
+ dialog.onclose=()=>{observer?.disconnect();previewCache.clear();clearTimeout(timer);for(const d of docs.values())d.then(v=>v.destroy()).catch(()=>{});removeClosedDialog(dialog);};
  dialog.showModal();
  const header=(title)=>'<header><h2>'+h(title)+'</h2><button type="button" data-close aria-label="关闭">×</button></header>';
  function frame(title,body){observer?.disconnect();dialog.innerHTML=header(title)+'<div class="cb-body">'+body+'</div><p data-message role="status"></p>';bind();}

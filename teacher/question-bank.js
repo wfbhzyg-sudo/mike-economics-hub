@@ -1,3 +1,4 @@
+import {removeClosedDialog} from '../homework/workspace-controls.js';
 import {accuracyLimits} from '../homework/accuracy-filter.js';
 import {isSubject} from '../homework/subject-catalog.js';
 import {highlightText,escapeHTML as h} from '../homework/search-text.js';
@@ -82,7 +83,7 @@ export function openBankPreview({question:q,query,from,isSelected,toggle,restore
       const image=new Image();image.alt='原卷第 '+page+' 页';image.src=result.image;view.replaceChildren(image);view.scrollIntoView({block:'nearest'});
     } catch { if(dialog.open&&ticket===request)view.textContent='原卷暂时无法加载，请再点一次页码。'; }
   });
-  dialog.addEventListener('close',()=>{request++;pageCache.clear();dialog.remove();(from.isConnected?from:restore())?.focus({preventScroll:true});},{once:true});
+  dialog.addEventListener('close',()=>{request++;pageCache.clear();removeClosedDialog(dialog);(from.isConnected?from:restore())?.focus({preventScroll:true});},{once:true});
   document.body.append(dialog);dialog.showModal();
   return dialog;
 }

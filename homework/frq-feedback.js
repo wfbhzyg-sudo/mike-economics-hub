@@ -1,3 +1,4 @@
+import {removeClosedDialog} from './workspace-controls.js';
 import {mountReviewGallery} from './review-gallery.js';
 import {createPinLayer} from './frq-pin-layer.js';
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -72,6 +73,6 @@ export function openFrqFeedback({submissionId,questions,initial,api,trigger}){
   const close=()=>dialog.close();
   $('[data-close]').onclick=close;dialog.oncancel=e=>{e.preventDefault();close();};
   const onRoute=()=>dialog.close();
-  dialog.onclose=()=>{request++;marker.clearPage();gallery?.destroy();window.removeEventListener('hashchange',onRoute);dialog.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});};
+  dialog.onclose=()=>{request++;marker.clearPage();gallery?.destroy();window.removeEventListener('hashchange',onRoute);removeClosedDialog(dialog);if(trigger?.isConnected)trigger.focus({preventScroll:true});};
   window.addEventListener('hashchange',onRoute);document.body.append(dialog);dialog.showModal();void load();
 }

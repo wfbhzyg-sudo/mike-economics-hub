@@ -1,3 +1,4 @@
+import {removeClosedDialog} from '../homework/workspace-controls.js';
 import {fitPanels} from '../homework/fit-panels.js';
 import {escapeHTML as h} from '../homework/search-text.js';
 import {originalQuestion,mountOriginalReaders} from '../homework/lecture-paper.js';
@@ -80,7 +81,7 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    const focus=document.activeElement,el=document.createElement('dialog');dialog=el;el.className='ld-modal';el.setAttribute('aria-label',title);
    el.innerHTML='<header><h2>'+h(title)+'</h2><button type="button" data-dismiss aria-label="关闭">×</button></header>'+body;
    document.body.append(el);el.querySelector('[data-dismiss]').onclick=()=>el.close();
-   el.onclose=()=>{el.remove();if(dialog===el)dialog=null;if(!closed){if(focus?.isConnected)focus.focus({preventScroll:true});else root.querySelector('[data-question][aria-current]')?.focus({preventScroll:true});}};el.showModal();return el;
+   el.onclose=()=>{removeClosedDialog(el);if(dialog===el)dialog=null;if(!closed){if(focus?.isConnected)focus.focus({preventScroll:true});else root.querySelector('[data-question][aria-current]')?.focus({preventScroll:true});}};el.showModal();return el;
  }
  function editList(){
    const el=modal('管理讲评单','<form><label>题单名称<input required name="name" maxlength="80" value="'+h(list().name)+'"></label><footer>'+action('create','另建题单')+'<button class="tw-button tw-primary">保存名称</button></footer></form>');
@@ -174,7 +175,7 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    };
    el.oncancel=e=>{if(!directory.hidden){e.preventDefault();closeDirectory();}};
    el.onkeydown=e=>{if(e.target.closest('input,select,textarea,details,.pdf-reader'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();(e.key==='ArrowLeft'?prev:next).click();}};
-   el.querySelector('[data-end]').onclick=()=>el.close();el.onclose=()=>{closeReaders(projectionReaders);el.remove();if(present===el)present=null;if(closed)return;if(direct)location.hash=origin==='analysis'?'analytics/diagnosis':origin==='manager'?'lecture':'guide';else {draw();root.querySelector('[data-action=resume]')?.focus({preventScroll:true});}};
+   el.querySelector('[data-end]').onclick=()=>el.close();el.onclose=()=>{closeReaders(projectionReaders);removeClosedDialog(el);if(present===el)present=null;if(closed)return;if(direct)location.hash=origin==='analysis'?'analytics/diagnosis':origin==='manager'?'lecture':'guide';else {draw();root.querySelector('[data-action=resume]')?.focus({preventScroll:true});}};
    el.showModal();await show();
  }
  root.onclick=async e=>{

@@ -1,3 +1,4 @@
+import {removeClosedDialog} from '../homework/workspace-controls.js';
 import {subjectInfo,unitCourse} from '../homework/subject-catalog.js';
 import {escapeHTML as h} from '../homework/search-text.js';
 import {automaticGradeReady} from '../homework/library-grading.js';
@@ -119,6 +120,6 @@ export function openPaperBuilder({catalog,questions,initial,trigger,arrange}){
   $('[data-close]').onclick=()=>dlg.close();
   const leave=()=>dlg.close();
   window.addEventListener('hashchange',leave,{once:true});
-  dlg.onclose=()=>{window.removeEventListener('hashchange',leave);dlg.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});};
+  dlg.onclose=()=>{window.removeEventListener('hashchange',leave);removeClosedDialog(dlg);if(trigger.isConnected)trigger.focus({preventScroll:true});};
   document.body.append(dlg);dlg.showModal();return dlg;
 }

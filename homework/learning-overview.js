@@ -1,4 +1,4 @@
-import {confirmAction, bindWideTable, mountWorkspaceFilters} from './workspace-controls.js';
+import {confirmAction, bindWideTable, mountWorkspaceFilters, removeClosedDialog} from './workspace-controls.js';
 import {classLearningReport,renderClassReport,reportStyles,topicMatrix,bindTopicMatrix} from './class-learning-report.js';
 import {originalQuestion as renderOriginalPaper,mountOriginalReaders} from './lecture-paper.js';
 import {openCorrectionEvidence} from './correction-evidence.js';
@@ -107,7 +107,7 @@ export function mountLearningOverview(ctx, initialData) {
       }
       mountOriginals(dlg);
     }
-    dlg.onclose=()=>{release();lectureDialog=null;dlg.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});};dlg.showModal();paint();
+    dlg.onclose=()=>{release();lectureDialog=null;removeClosedDialog(dlg);if(trigger.isConnected)trigger.focus({preventScroll:true});};dlg.showModal();paint();
   }
   let lastAiScope=null,aiGeneration=0;
   let diagnosisReturn = null;
@@ -1268,7 +1268,7 @@ function renderDetail() {
     const close = async () => { if (await canLeave() && dialog.open) dialog.close(); };
     form.querySelector('[data-close]').onclick = close;
     dialog.oncancel = e => {e.preventDefault(); void close();};
-    dialog.onclose = () => dialog.remove();
+    dialog.onclose = () => removeClosedDialog(dialog);
     const byClass = id => scopedAssignments(data,{classId:id,period:'all',includeBonus:true})
       .filter(a => (a.offline || a.format==='score') && a.published && !a.deletedAt).sort(newestAssignmentFirst);
     const options = classes.map(c => [c.id,c.name]);
@@ -1339,7 +1339,7 @@ function renderDetail() {
     const form = dialog.querySelector('form'), input = form.elements.score, maximum=form.elements.maxPoints, absent = form.elements.absent, error = form.querySelector('.lo-offline-error');
     absent.onchange = () => { input.disabled = absent.checked; if (!absent.checked) input.focus(); };
     dialog.querySelector('[data-offline-cancel]').onclick = () => dialog.close();
-    dialog.addEventListener('close', () => dialog.remove());
+    dialog.addEventListener('close', () => removeClosedDialog(dialog));
     form.onsubmit = async event => {
       event.preventDefault(); error.textContent = '';
       const max=Number(maximum.value);if(!Number.isFinite(max)||max<=0){error.textContent='请填写大于 0 的满分';maximum.focus();return;}

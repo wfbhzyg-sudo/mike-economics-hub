@@ -1,3 +1,4 @@
+import {removeClosedDialog} from '../homework/workspace-controls.js';
 import {mountWorkspaceFilters, undoToast} from '../homework/workspace-controls.js';
 import {categoryField} from '../homework/assessment-category.js';
 import {scoreModeField} from '../homework/assignment-navigation.js';
@@ -110,7 +111,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    document.body.append(dlg);dlg.showModal();
    const close=()=>dlg.close();dlg.querySelector('[data-close]').onclick=close;
    window.addEventListener('hashchange',close,{once:true});
-   dlg.onclose=()=>{window.removeEventListener('hashchange',close);dlg.remove();};
+   dlg.onclose=()=>{window.removeEventListener('hashchange',close);removeClosedDialog(dlg);};
    try{
     const {papers}=await hw('library/assembled-papers');
     if(!dlg.open)return;
@@ -131,7 +132,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const classes=state.meta.classes.filter(c=>!c.archived);
    const clientId=crypto.randomUUID(),dlg=document.createElement('dialog');dlg.className='tw-dialog bank-publish-dialog';
    const leave=()=>dlg.close();window.addEventListener('hashchange',leave,{once:true});
-   dlg.addEventListener('close',()=>{window.removeEventListener('hashchange',leave);dlg.remove();},{once:true});
+   dlg.addEventListener('close',()=>{window.removeEventListener('hashchange',leave);removeClosedDialog(dlg);},{once:true});
    dlg.innerHTML=`<form class="tw-dialog-form"><h2>题库组卷</h2><details class="bank-paper-tools"><summary>试卷工具 · ${items.length} 题</summary><div><button type="button" class="tw-button" data-bank-pdf>下载含答案 PDF</button></div></details>
    ${audiencePicker(classes,{},h)}
    <label class="tw-field"><span>作业名称</span><input name="title" required maxlength="120" value="${h(title||(items.length>1?'题库组卷 · '+new Date().toISOString().slice(0,10):'题库练习'))}"></label>
@@ -281,7 +282,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     const dialog=document.createElement('dialog');dialog.className='tw-dialog';
     dialog.setAttribute('aria-label','按顺序选题');
     dialog.innerHTML=`<form class="tw-dialog-form"><h2>按顺序选题</h2><label class="tw-field">从当前结果中取前几题<input name="count" type="number" inputmode="numeric" min="1" max="${pool.length}" step="1" value="${Math.min(10,pool.length)}" required></label><p class="tw-note">可再选 ${pool.length} 题，已选题目会保留。</p><div class="tw-dialog-actions"><button type="button" class="tw-button" data-cancel>取消</button><button type="submit" class="tw-button tw-primary">加入组卷</button></div></form>`;
-    document.body.append(dialog);dialog.onclose=()=>dialog.remove();
+    document.body.append(dialog);dialog.onclose=()=>removeClosedDialog(dialog);
     dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
     dialog.querySelector('form').onsubmit=e=>{
      e.preventDefault();const count=e.currentTarget.elements.count.valueAsNumber;

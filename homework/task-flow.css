@@ -28,7 +28,7 @@
  .mistake-row.is-expanded{grid-template-columns:minmax(0,1fr)}.mistake-inline .paper-head{flex-wrap:wrap;gap:6px}.mistake-inline .paper-head h1{font-size:17px}.mistake-inline .correction-layout{gap:8px}.mistake-inline .correction-editor{padding:10px}.mistake-inline .correction-editor textarea[name=correction]{min-height:120px}
 }
 @media(max-width:359px){.mcq-work .mcq-choice-row{grid-template-columns:1fr auto}.mcq-work .mcq-choice-row .mcq-letters{grid-column:1/-1;justify-content:center}.mcq-work .mcq-choice-row>button{justify-self:stretch}body[data-mcq-active=true] .mcq-work{padding-bottom:160px}body[data-mcq-active=true] .mike-launcher{bottom:165px}}
-@media(prefers-reduced-motion:no-preference){.assignment-mode{transition:background-color .16s ease,border-color .16s ease}.assignment-mode:hover{border-color:#456b68;background:#e1eae4}.mistake-inline{animation:task-reveal .18s ease-out}.mcq-key-toolbar button{transition:background-color .12s ease,color .12s ease}@keyframes task-reveal{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
+@media(prefers-reduced-motion:no-preference){.assignment-mode{transition:background-color var(--dur-micro) var(--ease-out),border-color var(--dur-micro) var(--ease-out)}.assignment-mode:hover{border-color:#456b68;background:#e1eae4}.mistake-inline{animation:task-reveal var(--dur-ui) var(--ease-out)}.mcq-key-toolbar button{transition:background-color var(--dur-micro) var(--ease-out),color var(--dur-micro) var(--ease-out)}@keyframes task-reveal{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
 @media(prefers-reduced-motion:reduce){.mistake-inline,.assignment-mode,.mcq-key-toolbar button{animation:none;transition:none;scroll-behavior:auto}}
 
 .mcq-mobile-question-list{display:grid;gap:6px;margin:12px 0}.mcq-mobile-question-list button{display:flex;justify-content:space-between;gap:10px;text-align:left}.mcq-mobile-question-list span{font-size:12px}.mcq-mobile-question-list [aria-current=true]{background:#e1e9e4;border-color:#456b68}
@@ -177,6 +177,6 @@ body[data-mcq-active=true] .mcq-choice-row>span {display:block;font-weight:650}
 .editor-steps>[aria-current=step]{font-weight:700;color:#172f46}
 .correction-receipt{display:block;color:#415647;font-size:.76rem}
 @media(max-width:480px){.editor-steps>button,.editor-steps>span{padding-inline:3px;font-size:12px}}
-@media(prefers-reduced-motion:no-preference){.receipt-check.freshly-saved svg path,.receipt-check.freshly-saved svg polyline{stroke-dasharray:48;animation:receipt-ink .28s ease-out both}@keyframes receipt-ink{from{stroke-dashoffset:48}to{stroke-dashoffset:0}}}
+@media(prefers-reduced-motion:no-preference){.receipt-check.freshly-saved svg path,.receipt-check.freshly-saved svg polyline{stroke-dasharray:48;animation:receipt-ink var(--dur-ui) var(--ease-out) both}@keyframes receipt-ink{from{stroke-dashoffset:48}to{stroke-dashoffset:0}}}
 .correction-receipt svg{vertical-align:middle}
-@media(prefers-reduced-motion:no-preference){.correction-receipt .freshly-saved path{stroke-dasharray:48;animation:receipt-ink .28s ease-out both}}
+@media(prefers-reduced-motion:no-preference){.correction-receipt .freshly-saved path{stroke-dasharray:48;animation:receipt-ink var(--dur-ui) var(--ease-out) both}}
