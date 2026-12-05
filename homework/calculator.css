@@ -1,0 +1,155 @@
+body .student-calculator {
+  --calc-ink: #142e44;
+  --calc-line: #d4dee6;
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+  margin: 8px 0 0;
+  padding: 10px;
+  min-width: 0;
+  scroll-margin: 8px;
+  border: 1px solid var(--calc-line);
+  border-radius: 16px;
+  color: var(--calc-ink);
+  background: #f1f5f8;
+}
+
+body .student-calculator header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+body .student-calculator :is(h2, h3, p) {
+  margin: 0;
+  color: inherit;
+}
+
+body .student-calculator h2 {font-size: 16px;}
+body .student-calculator h3 {font-size: 13px;}
+body .student-calculator button {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--calc-line);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 650;
+  color: inherit;
+  background: #fff;
+  cursor: pointer;
+}
+
+body .student-calculator [data-calc-close] {
+  width: 40px;
+  height: 40px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+}
+
+body .student-calculator :is(button,input):focus-visible {
+  outline: 2px solid #235980;
+  outline-offset: 2px;
+}
+
+body .student-calculator .calc-display {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px;
+  align-items: stretch;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+body .student-calculator .calc-display input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--calc-line);
+  border-radius: 9px;
+  color: var(--calc-ink);
+  background: #fff;
+  font: 600 16px/1.35 ui-monospace, monospace;
+  box-sizing: border-box;
+}
+
+body .student-calculator [data-calc-run] {
+  color: white;
+  background: #142e44;
+  border-color: transparent;
+  font-size: 19px;
+}
+
+body .student-calculator .calc-error {
+  grid-column: 1 / -1;
+  color: #962f25;
+  font-size: 13px;
+}
+
+body .student-calculator .calc-keys {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+body .student-calculator .calc-operation {background: #e5edf4;}
+body .student-calculator button:active {box-shadow: inset 0 0 0 2px #5c86ad75;}
+body .student-calculator .calc-history {margin-top: 12px;}
+body .student-calculator :is(.calc-empty, .calc-steps) {color: #486276; font-size: 12px;}
+
+body .student-calculator .calc-history ol {
+  max-height: clamp(100px, 24dvh, 211px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  margin: 5px 0 0;
+  padding: 0 3px;
+}
+body .student-calculator .calc-history li {padding: 4px 0 7px;}
+body .student-calculator .calc-history li + li {border-top: 1px solid var(--calc-line);}
+
+body .student-calculator .calc-reuse {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font: 550 14px/1.35 ui-monospace, monospace;
+}
+
+body .student-calculator .calc-steps {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 1px 8px;
+  padding: 3px 6px 0;
+  overflow-wrap: anywhere;
+}
+
+/* The calculator occupies its own row after the answer navigation. */
+body[data-mcq-active=true] .mcq-answerbar:has(> .student-calculator:not([hidden])) {
+  display: block;
+  overscroll-behavior: contain;
+}
+
+body[data-mcq-active=true][data-mcq-question-type=short] .mcq-answerbar:has(> .student-calculator:not([hidden])) {
+  position: static;
+}
+
+@media (max-width: 699px) {
+  body[data-mcq-active=true][data-mcq-question-type=choice] .mcq-work:has(.student-calculator:not([hidden])) {
+    height: auto;
+    min-height: 100%;
+    grid-template-rows: auto minmax(220px, 1fr) auto auto;
+  }
+
+  body .student-calculator {margin-inline: auto;}
+  body .student-calculator .calc-keys button {min-height: 44px;}
+}

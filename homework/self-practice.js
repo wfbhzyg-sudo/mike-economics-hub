@@ -1,3 +1,4 @@
+import {mountCalculatorButton} from './calculator-button.js';
 import {confirmAction, removeClosedDialog, enterQuestion} from './workspace-controls.js';
 import {flaggedBookmarks} from './student-actions.js';
 import {subjectIds,subjectInfo,isSubject} from './subject-catalog.js';
@@ -467,7 +468,9 @@ export function createSelfPracticeUI(ctx) {
       const q=questions[index];if(!q.optionLabels.includes(choice))return;
       answers[q.id]=choice;excluded[q.id]=(excluded[q.id]||[]).filter(x=>x!==choice);paintState();scheduleSave();
     };
+    let closeCalculator;
     const paintQuestion=()=>{
+      closeCalculator?.();
       lessons.destroy();
       const q=questions[index],view=views.get(q.id)||{};
       const screen=questionView(q,h,{number:index+1,zoom:view.zoom,textOpen:view.text,label:`第 ${index+1} / ${questions.length} 题`});
@@ -481,6 +484,7 @@ export function createSelfPracticeUI(ctx) {
       }
       paperElement.addEventListener('scroll',storeView,{passive:true});
       lessons.mount(tools,q,{number:index+1,course:paper.course,compact:true});
+      closeCalculator=mountCalculatorButton(tools,{scope:['mock',state.user.id,id],number:index+1,toast,place:panel=>answerHost.append(panel)});
       study.mount(tools,q,false);
       answerHost.querySelectorAll('[data-choice]').forEach(button=>button.onclick=()=>choose(button.dataset.choice));
       for(const dot of answerHost.querySelectorAll('[data-strike]'))dot.onclick=()=>{
@@ -533,7 +537,7 @@ export function createSelfPracticeUI(ctx) {
     };
     const keyHandler=event=>{
       if(!current()||event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey)return;
-      if(document.querySelector('dialog[open]')||!(event.target===document.body||page.contains(event.target)))return;
+      if(document.querySelector('dialog[open]')||event.target.closest?.('.student-calculator')||!(event.target===document.body||page.contains(event.target)))return;
       if(event.target.closest?.('input,textarea,select,[contenteditable=true]'))return;
       const q=questions[index],letter=event.key.toUpperCase();
       if(q.optionLabels.includes(letter)){event.preventDefault();choose(letter);}
@@ -544,7 +548,7 @@ export function createSelfPracticeUI(ctx) {
     const online=()=>{if(expired())submitPaper(true);else if(dirty)sync();};
     const unload=event=>{if(dirty){event.preventDefault();event.returnValue='';}};
     window.addEventListener('pagehide',views.flush);document.addEventListener('keydown',keyHandler);window.addEventListener('online',online);window.addEventListener('beforeunload',unload);
-    destroy=()=>{views.flush();window.removeEventListener('pagehide',views.flush);study.destroy();disposed=true;++creationVersion;document.removeEventListener('keydown',keyHandler);window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);document.body.classList.remove('sp-immersive');delete document.body.dataset.mcqActive;delete document.body.dataset.mcqQuestionType;clearInterval(timer);clearTimeout(saveTimer);closeDialogs();};
+    destroy=()=>{views.flush();window.removeEventListener('pagehide',views.flush);closeCalculator?.();study.destroy();disposed=true;++creationVersion;document.removeEventListener('keydown',keyHandler);window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);document.body.classList.remove('sp-immersive');delete document.body.dataset.mcqActive;delete document.body.dataset.mcqQuestionType;clearInterval(timer);clearTimeout(saveTimer);closeDialogs();};
     paintQuestion();setSave(dirty?'有未同步答案':'已保存到账号');if(savedRevConflict)showConflict();else if(dirty)sync();timer=setInterval(tick,1000);tick();
   }
 
