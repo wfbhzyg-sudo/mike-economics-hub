@@ -1,5 +1,5 @@
 import {startLectureScreen} from '../homework/lecture-screen.js';
-import {confirmAction, requestText, openWorkspaceDialog, watchWorkspaceView} from '../homework/workspace-controls.js';
+import {confirmAction, requestText, openWorkspaceDialog, openPhoneMenu, closePhoneMenu, watchWorkspaceView} from '../homework/workspace-controls.js';
 import {showGuide} from './work-guide.js';
 import {subjectInfo} from '../homework/subject-catalog.js';
 import {singleClassCourse, classKey} from '../homework/course-scope.js';
@@ -134,7 +134,11 @@ function navigation(section) {
    `<button type="button" class="teacher-dock-more" data-open-more aria-haspopup="dialog" aria-controls="more-menu" ${mobileActive?'':'aria-current="page"'}>${icon('more')}更多</button>`;
  $('[data-open-more]').onclick=e=>openWorkspaceDialog($('#more-menu'),e.currentTarget);
  const moreItems=navGroups.flatMap(([,items])=>items).filter(([id])=>!mobile.some(([mobileId])=>id===mobileId));
- $('#more-navigation').innerHTML=[...moreItems,...secondary].map(navLink).join('')+mikeDock;
+ $('#more-navigation').innerHTML=mobile.map(item=>navLink(item).replace('<a ','<a class="phone-route" ')).join('')+[...moreItems,...secondary].map(navLink).join('')+mikeDock;
+ $('.phone-launch').onclick=e=>openPhoneMenu(e.currentTarget,
+   [$('#teacher-class-slot'),$('#context-controls'),...document.querySelectorAll('#teacher-list-actions:not([hidden]) a:not(.tw-primary)')],
+   [$('#more-navigation'),$('#publish-shortcut'),$('.tw-account'),$('.tw-desk-anchor')]);
+ document.body.dataset.phoneShell='teacher';
 }
 
 function guideCounts(counts) {
@@ -227,8 +231,8 @@ async function classes(){
  const memory=viewMemory(state.user.id+':classes:'+state.classId+':'+state.book);
  const current=classroom();const [data,membership]=current?await Promise.all([api('teacher/performance?'+qs({class:current.id,book:state.book})),hw('students')]):[null,null];
  if(version!==state.version)return;
- main.innerHTML=`<div class="class-workspace"><aside class="class-workspace-nav"><div class="tw-section-head"><h2>我的班级</h2><span class="tw-note">${state.meta.classes.length} 个班</span></div><div class="tw-class-list">${state.meta.classes.map(c=>`<article class="tw-class-row" data-current="${c.id===state.classId}"><div><h3><button type="button" class="class-name-link" data-class-view="${c.id}" aria-label="查看${h(c.name)}名单" aria-pressed="${c.id===state.classId}">${h(c.name)} <span aria-hidden="true">›</span></button> ${c.archived?'<span class="ui-flow-status">已归档</span>':''}</h3><p>${c.students} 位学生${singleClassCourse(c)?' · '+subjectInfo(singleClassCourse(c)).label:''}</p></div></article>`).join('')||'<p class="tw-muted">还没有班级。创建后把班级码交给学生注册即可。</p>'}</div><details class="tw-new-class" data-has-class="${Boolean(current)}"><summary>新建班级</summary><form class="tw-inline-form" id="create-class">${field('新班级名称','name','','text','required maxlength="80" placeholder="例如：AP 宏观 3 班"')}<button class="tw-button" type="submit">创建班级</button><p class="tw-form-error" role="alert"></p></form></details></aside><div class="class-workspace-main">${data?`<section class="class-roster">
-  <div class="class-roster-head"><div><div class="class-roster-title-row"><h2 id="class-roster-title" tabindex="-1">${h(current.name)} <small>${current.students} 人</small></h2><details class="tw-class-more class-settings"><summary class="tw-button">班级设置</summary><div class="tw-class-menu"><button data-rename="${current.id}">重命名班级</button><button data-archive="${current.id}">${current.archived?'恢复班级':'归档班级'}</button><button class="tw-button tw-small" id="export-class">导出学情数据（JSON）</button></div></details></div><p>班级码 <strong class="tw-class-code">${h(current.code)}</strong> <button class="tw-text" type="button" data-copy="${h(current.code)}">复制</button></p></div><button class="tw-button tw-primary" type="button" data-add-student="${current.id}">添加学生</button></div>
+ main.innerHTML=`<div class="class-workspace" data-phone-owner><aside class="class-workspace-nav"><div class="tw-section-head"><h2>我的班级</h2><span class="tw-note">${state.meta.classes.length} 个班</span></div><div class="tw-class-list">${state.meta.classes.map(c=>`<article class="tw-class-row" data-current="${c.id===state.classId}"><div><h3><button type="button" class="class-name-link" data-class-view="${c.id}" aria-label="查看${h(c.name)}名单" aria-pressed="${c.id===state.classId}">${h(c.name)} <span aria-hidden="true">›</span></button> ${c.archived?'<span class="ui-flow-status">已归档</span>':''}</h3><p>${c.students} 位学生${singleClassCourse(c)?' · '+subjectInfo(singleClassCourse(c)).label:''}</p></div></article>`).join('')||'<p class="tw-muted">还没有班级。创建后把班级码交给学生注册即可。</p>'}</div><details class="tw-new-class" data-has-class="${Boolean(current)}"><summary>新建班级</summary><form class="tw-inline-form" id="create-class">${field('新班级名称','name','','text','required maxlength="80" placeholder="例如：AP 宏观 3 班"')}<button class="tw-button" type="submit">创建班级</button><p class="tw-form-error" role="alert"></p></form></details></aside><div class="class-workspace-main">${data?`<section class="class-roster">
+  <div class="class-roster-head"><div><div class="class-roster-title-row"><h2 id="class-roster-title" tabindex="-1">${h(current.name)} <small>${current.students} 人</small></h2><details class="tw-class-more class-settings" data-phone-tools><summary class="tw-button">班级设置</summary><div class="tw-class-menu"><button data-rename="${current.id}">重命名班级</button><button data-archive="${current.id}">${current.archived?'恢复班级':'归档班级'}</button><button class="tw-button tw-small" id="export-class">导出学情数据（JSON）</button></div></details></div><p>班级码 <strong class="tw-class-code">${h(current.code)}</strong> <button class="tw-text" type="button" data-copy="${h(current.code)}">复制</button></p></div><button class="tw-button tw-primary" type="button" data-add-student="${current.id}">添加学生</button></div>
   <div class="class-roster-tools"><strong>学生名单</strong><div class="tw-filter">${field('查找学生','studentSearch','','search','id="student-search" placeholder="姓名或账号"')}</div></div>
   <div id="roster-table" class="class-roster-scroll" tabindex="0" aria-label="学生名单"></div></section>`:'<p class="tw-note">创建班级后，可在这里管理学生名单。</p>'}</div></div>${createStudentDialog()}${accountDrawer()}`;
  state.viewCleanup=bindDisclosureMenus(main,'.tw-class-more');
@@ -400,6 +404,7 @@ function errorText(e) {
   return message || '请稍后重试。';
 }
 async function render(){
+ closePhoneMenu();
  const fromToday=location.hash==='#home';
  if(fromToday)history.replaceState(history.state,'','#guide');
  const renderedHash=location.hash;
@@ -419,6 +424,7 @@ async function render(){
  $('#publish-shortcut').hidden=taskList==='assignments';
  actions.innerHTML=taskList==='assignments'?'<a class="tw-button tw-primary" href="#work/new">新建作业</a><a class="tw-text" href="#work/trash">回收站</a>':taskList==='reviews'?'<a class="tw-button" href="#work/reviews/published">已出分作业</a>':'';
  if(sharedTitle){$('#page-title').textContent=sharedTitle;document.title=sharedTitle+' · Mike 的经济一页通';}
+ $('.phone-context').textContent=sharedTitle||title;
  try{
    if(!['guide','work','bank','corrections'].includes(key)){
      await loadTeacherStyles(key);

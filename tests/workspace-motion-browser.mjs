@@ -19,6 +19,12 @@ try {
       const url=new URL(route.request().url()),path=url.pathname;
       if(path.startsWith('/api/')){
         let value={};
+        if(path.endsWith('/me'))value={user:{id:'fixture-student',role:'student',name:'示例学生',unified:true},csrf:'fixture'};
+        if(path.endsWith('/me') && page.url().includes('/teacher/'))value={user:{id:'fixture',role:'teacher',name:'示例教师'},csrf:'fixture'};
+        if(path.endsWith('/roster-summary'))value={summaries:{},byClass:{}};
+        for(const key of ['assignments','submissions','classes'])if(path.endsWith('/'+key))value={[key]:[]};
+        if(path.endsWith('/learning'))value={assignments:[],classes:[],mistakes:[],insights:[],submissions:[]};
+        if(path.endsWith('/student-agenda')||path.endsWith('/self-practice/tasks'))value={tasks:[]};
         if(path.endsWith('/session'))value={user:{id:'fixture',name:'测试',role:'teacher'},csrf:'fixture'};
         if(path.endsWith('/workspace'))value={classes:[],books:[],capabilities:{}};
         if(path.endsWith('/correction-desk'))value={items:rows,total:rows.length,pending:rows.length,classes:[],limit:25};
@@ -31,6 +37,7 @@ try {
         return route.fulfill({json:value});
       }
       if(path==='/teacher/')return route.fulfill({contentType:'text/html',body:await readFile(new URL('teacher/index.html',root),'utf8')});
+      if(path==='/homework/')return route.fulfill({contentType:'text/html',body:studentPage});
       if(path==='/practice') {
         return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="zh-CN"><meta name="viewport" content="width=device-width,initial-scale=1">'+styles+'<main id="main"></main><div id="notice"></div></html>'});
       }
@@ -38,7 +45,7 @@ try {
       if(path==='/companion.js'||path==='/assets/notebook/arrival.js')return route.fulfill({contentType:'text/javascript',body:''});
       try {
         const body=await readFile(new URL('.'+path,root));
-        return route.fulfill({body,contentType:path.endsWith('.css')?'text/css':path.endsWith('.js')?'text/javascript':undefined});
+        return route.fulfill({body,contentType:path.endsWith('.css')?'text/css':path.endsWith('.js')?'text/javascript':path.endsWith('.svg')?'image/svg+xml':undefined});
       }catch{return route.fulfill({status:404,body:''});}
     });
     await page.goto('http://localhost/teacher/#corrections');
@@ -49,6 +56,27 @@ try {
       await page.waitForFunction(()=>getComputedStyle(document.querySelector('.tw-shell')).gridTemplateColumns.startsWith('64px'));
       await toggle.click();
       await page.waitForFunction(()=>getComputedStyle(document.querySelector('.tw-shell')).gridTemplateColumns.startsWith('224px'));
+    }
+    if(viewport.width<=760){
+      const launcher=page.getByRole('button',{name:'工作台菜单'});
+      await launcher.click();
+      const sheet=page.locator('.phone-menu:modal');
+      await sheet.locator('summary').filter({hasText:'记录列表'}).click();
+      assert.equal(await sheet.locator('.cd-row:visible').count(),7);
+      await sheet.locator('.cd-row').first().click();
+      await page.waitForFunction(()=>!document.querySelector('dialog:modal'));
+      await launcher.click();
+      await sheet.getByRole('searchbox').fill('练习');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(()=>!document.querySelector('dialog:modal') && document.activeElement.matches('.phone-launch'));
+      await launcher.click();
+      assert.equal(await sheet.getByRole('searchbox').inputValue(),'练习');
+      await sheet.getByRole('searchbox').fill('');
+      await page.setViewportSize({width:844,height:390});
+      await page.waitForFunction(()=>!document.querySelector('dialog:modal'));
+      assert.equal(await page.locator('#teacher-class-slot').evaluate(el=>el.parentElement.matches('.tw-brand')),true);
+      await page.setViewportSize(viewport);
+      await page.waitForTimeout(280); // The search field debounces its list request for 220 ms.
     }
     await page.keyboard.press('j'); await page.keyboard.press('j');
     await page.waitForFunction(()=>document.querySelector('.cd-identity h2')?.textContent.includes('练习 3'));
@@ -208,6 +236,44 @@ try {
     await page.evaluate(()=>{for(let i=0;i<3;i++)document.querySelector('#mcq-next').click();});
     await page.locator('[data-choice="C"]').click();
     await page.waitForFunction(()=>window.mcqWrites.some(a=>a?.m1==='B' && a?.m4==='C'));
+    if(viewport.width<=760){
+      await page.goto('http://localhost/teacher/#work/assignments');
+      const teacherMenu=page.getByRole('button',{name:'工作台菜单'});
+      await page.waitForSelector('.assignment-toolbar .ui-filter-row',{state:'attached'});
+      await teacherMenu.click();
+      const workMenu=page.locator('.phone-menu:modal');
+      await workMenu.locator('#assignment-search').fill('市场');
+      await workMenu.getByRole('button',{name:'完成',exact:true}).click();
+      assert.equal(await page.locator('#assignment-search').inputValue(),'市场');
+      await teacherMenu.click();
+      await workMenu.getByText('页面导航',{exact:true}).click();
+      await workMenu.locator('a[href="#corrections"]').click();
+      await page.waitForSelector('.cd-read .cd-identity');
+      assert.equal(new URL(page.url()).hash,'#corrections');
+      await page.goto('http://localhost/homework/#assignments');
+      const launcher=page.getByRole('button',{name:'工作台菜单'});
+      await page.waitForSelector('[data-student-assignments]');
+      assert.equal(await page.locator('#assignment-search').isVisible(),false);
+      await launcher.click();
+      const sheet=page.locator('.phone-menu:modal');
+      await sheet.locator('#assignment-search').fill('价格');
+      await sheet.getByText('页面导航',{exact:true}).click();
+      await sheet.locator('#account').click();
+      await sheet.locator('#student-account-menu:popover-open').waitFor();
+      await page.keyboard.press('Escape');
+      await sheet.getByRole('button',{name:'完成',exact:true}).click();
+      assert.equal(await page.locator('#assignment-search').inputValue(),'价格');
+      assert.equal(await launcher.evaluate(el=>el===document.activeElement),true);
+      await launcher.click();
+      await sheet.getByText('页面导航',{exact:true}).click();
+      await sheet.locator('a[href="#mistakes"]').click();
+      await page.waitForSelector('.mistake-desk');
+      assert.equal(await page.locator('dialog:modal').count(),0);
+      await launcher.click();
+      await sheet.locator('#mistake-assignment').waitFor();
+      await sheet.getByRole('button',{name:'我的错题册'}).waitFor();
+      await page.keyboard.press('Escape');
+    }
     assert.deepEqual(errors,[]);
     console.log(viewport.width+'×'+viewport.height+' PASS: native surfaces, backdrop, focus, rapid correction/review, practice autosave, routes, tab, toast and reduced motion');
     await page.close();

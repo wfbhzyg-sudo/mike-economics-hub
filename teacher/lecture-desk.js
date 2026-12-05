@@ -1,5 +1,5 @@
 import {startLectureScreen,attachLectureScreen} from '../homework/lecture-screen.js';
-import {removeClosedDialog} from '../homework/workspace-controls.js';
+import {closePhoneMenu,removeClosedDialog} from '../homework/workspace-controls.js';
 import {fitPanels} from '../homework/fit-panels.js';
 import {escapeHTML as h} from '../homework/search-text.js';
 import {originalQuestion,mountOriginalReaders,enableLectureZoom} from '../homework/lecture-paper.js';
@@ -59,8 +59,9 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    try{const {a,q:original}=await sourceFor(q.key);if(closed||n!==readNumber||!el.isConnected)return;el.removeAttribute('role');el.innerHTML=originalQuestion(h,a,original,false)+statistics(stats[q.key],original);mountOriginalReaders(el,readers,hw,()=>closed||n!==readNumber,prepareOriginalPDF);}
    catch(e){if(el.isConnected)el.textContent=e.message;}
  }
- function draw(){if(closed)return;choose();const l=list();
-   root.innerHTML='<div class="ld-bar"><label><span class="ld-muted">讲评单</span><select aria-label="选择讲评单" data-choose>'+doc.lists.map(x=>'<option value="'+h(x.id)+'" '+(x.id===l.id?'selected':'')+'>'+h(x.name)+'</option>').join('')+'</select></label>'+action('list-tools','管理题单')+'<div class="ld-primary-actions">'+(l.items.length?action('add','添加题目'):'')+(l.items.length?action('resume',l.cursor?'继续讲评':'开始讲评',true):'')+'</div></div><button type="button" class="tw-button ld-directory-toggle" '+(l.items.length?'':'hidden')+' aria-expanded="false" aria-controls="lecture-directory">题目目录 · '+l.items.length+'</button><div class="ld-panes"><aside id="lecture-directory"><header><h2>题目目录</h2><span>'+l.items.length+'</span></header><input type="search" data-search aria-label="搜索当前题单" placeholder="查题名或题号" value="'+h(term)+'"><div data-list></div></aside><article data-paper></article></div>';
+ function draw(){if(closed)return;closePhoneMenu();choose();const l=list();
+   root.innerHTML='<div class="ld-bar"><label><span class="ld-muted">讲评单</span><select aria-label="选择讲评单" data-choose>'+doc.lists.map(x=>'<option value="'+h(x.id)+'" '+(x.id===l.id?'selected':'')+'>'+h(x.name)+'</option>').join('')+'</select></label>'+action('list-tools','管理题单',false,'data-phone-tools')+'<div class="ld-primary-actions">'+(l.items.length?action('add','添加题目'):'')+(l.items.length?action('resume',l.cursor?'继续讲评':'开始讲评',true):'')+'</div></div><button type="button" class="tw-button ld-directory-toggle" '+(l.items.length?'':'hidden')+' aria-expanded="false" aria-controls="lecture-directory">题目目录 · '+l.items.length+'</button><div class="ld-panes"><aside id="lecture-directory"><header><h2>题目目录</h2><span>'+l.items.length+'</span></header><input type="search" data-search aria-label="搜索当前题单" placeholder="查题名或题号" value="'+h(term)+'"><div data-list></div></aside><article data-paper></article></div>';
+   root.querySelector('.ld-bar label').dataset.phoneTools='';
    root.querySelector('[data-search]').oninput=e=>{term=e.target.value;table();};
    root.querySelector('[data-choose]').onchange=async e=>{if(await change({action:'activate',list:e.target.value})){selected='';term='';draw();}};
    const tools=document.createElement('div');tools.className='ld-order';tools.innerHTML='<select aria-label="题单排序"><option value="">排序</option><option value="asc">正确率：从低到高</option><option value="desc">正确率：从高到低</option></select>';root.querySelector('aside>header').append(tools);
@@ -195,6 +196,7 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
  root.onclick=async e=>{
    const q=e.target.closest('[data-question]');if(q){selected=q.dataset.question;table();const toggle=root.querySelector('.ld-directory-toggle');toggle.setAttribute('aria-expanded','false');(toggle.offsetWidth?toggle:root.querySelector('[data-question][aria-current=true]'))?.focus({preventScroll:true});void detail();return;}
    const a=e.target.closest('[data-action]')?.dataset.action;if(!a||busy)return;
+   if(a==='list-tools')closePhoneMenu();
    if(a==='add'||a==='replace')return picker(a==='replace');if(a==='edit')return edit();if(a==='list-tools')return editList();
    if(a==='sort-asc'||a==='sort-desc'){if(await change({action:'sort',direction:a==='sort-asc'?'asc':'desc'})){draw();toast('题目顺序已保存');}return;}
    if(a==='project'||a==='resume'){startLectureScreen();return project(a==='project'?selected:list().cursor||list().items[0]?.key);}
