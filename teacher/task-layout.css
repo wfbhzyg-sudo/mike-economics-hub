@@ -416,3 +416,5 @@ body > .tw-brand {
   .tw-brand #teacher-class-slot {flex:1 1 0;min-width:0}
   .tw-brand #teacher-class-slot :is(label,select) {box-sizing:border-box;max-width:100%;min-width:0}
 }
+
+.homework-surface .assignment-row .meta > span { min-width:0; overflow-wrap:anywhere; }
