@@ -204,7 +204,10 @@ export function createCalculator(trigger, {scope}) {
     panel.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
     for (const [node, top] of beforeOpen) node.scrollTop = top;
-    if (trigger.isConnected) trigger.focus({preventScroll:true});
+    if (trigger.isConnected) {
+      const target = trigger.getClientRects().length ? trigger : trigger.closest('.mcq-question')?.querySelector('.question-menu-toggle');
+      target?.focus({preventScroll:true});
+    }
   }
 
   panel.querySelector('[data-calc-close]').onclick = close;

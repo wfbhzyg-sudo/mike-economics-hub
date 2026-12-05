@@ -24,7 +24,9 @@ function syncLayer(){
 }
 document.addEventListener('click',event=>{
   const trigger=event.target.closest('[data-open-student-mike]');if(!trigger)return;
-  host.hidden=false;syncLayer();open(false);lastFocus=trigger.closest('.mobile-correction-tools')?.querySelector('.mobile-tool-toggle')||trigger;
+  const returnTo=trigger.closest('.mobile-correction-tools')?.querySelector('.mobile-tool-toggle')||
+    (trigger.getClientRects().length?trigger:document.activeElement);
+  host.hidden=false;syncLayer();open(false);lastFocus=returnTo;
 });
 const teacherWorkspace = document.documentElement.dataset.teacherWorkspace === 'true';
 if (teacherWorkspace) {
@@ -45,8 +47,9 @@ document.addEventListener('fullscreenchange',syncLayer);
 const syncPaperSurface=()=>{
   host.toggleAttribute('data-paper-active',document.body.dataset.mcqActive==='true');
   host.toggleAttribute('data-ink-active',document.body.classList.contains('ink-fullscreen-open'));
+  host.toggleAttribute('data-student-workspace',document.body.dataset.phoneShell==='student');
 };
-new MutationObserver(syncPaperSurface).observe(document.body,{attributes:true,attributeFilter:['data-mcq-active','class']});
+new MutationObserver(syncPaperSurface).observe(document.body,{attributes:true,attributeFilter:['data-mcq-active','data-phone-shell','class']});
 syncPaperSurface();
 
 const $=s=>ui.querySelector(s),launcher=$('.mike-launcher'),panel=$('.mike-chat'),log=$('.mike-chat-messages'),form=$('form'),input=$('textarea'),status=$('.mike-chat-status');let csrf='',user=null,controller=null,requestId=null,captured='',mode='learning',lastFocus=null,motion=null;
@@ -328,7 +331,8 @@ async function api(path,options={}){
   return response.json();
 }
 function setMode(value){mode=value;host.dataset.mode=value;$('.mike-mode').hidden=value!=='exam';$('.mike-mode').textContent='测验中 · 只提供操作帮助';$('#mike-context').disabled=value==='exam';$('.mike-attachments').hidden=value==='exam';$('.mike-clip').hidden=value==='exam';if(value==='exam'){captureVersion++;if(!controller)$('[type=submit]').disabled=false;setScreenshot('');clearCitation();}}
-function animate(open){motion?.cancel();if(matchMedia('(prefers-reduced-motion:reduce)').matches||$('#mike-motion').checked)return Promise.resolve();motion=panel.animate(open?[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(5px)'}],{duration:open?180:130,easing:'cubic-bezier(.2,.8,.2,1)'});return motion.finished.catch(()=>{})}
+const nativeStudentMotion=()=>host.hasAttribute('data-student-workspace')&&CSS.supports('transition-behavior','allow-discrete');
+function animate(open){motion?.cancel();if(nativeStudentMotion()||matchMedia('(prefers-reduced-motion:reduce)').matches||$('#mike-motion').checked)return Promise.resolve();motion=panel.animate(open?[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(5px)'}],{duration:open?180:130,easing:'cubic-bezier(.2,.8,.2,1)'});return motion.finished.catch(()=>{})}
 const backgroundState=new Map();
 function restoreBackground(){
   for(const [node,wasInert] of backgroundState)node.inert=wasInert;
@@ -397,10 +401,10 @@ async function connect(showNews=false){
 function open(showNews=false){
   if(!panel.hidden)return;
   lastFocus=ui.activeElement||document.activeElement;host.dataset.chatOpen='';
-  panel.hidden=false;launcher.setAttribute('aria-expanded','true');launcher.hidden=true;
+  panel.hidden=false;panel.inert=false;launcher.setAttribute('aria-expanded','true');launcher.hidden=true;
   updateCitationLabel();syncModal();animate(true);input.focus({preventScroll:true});void connect(showNews);
 }
-async function close(){if(citedPaper&&!screenshot&&citedPaper.querySelector('.question-slice img'))clearCitation();++connectionId;for(const d of panel.querySelectorAll('details[open]'))d.open=false;leaveDrawer();captureVersion++;if(!controller)$('[type=submit]').disabled=false;await animate(false);panel.hidden=true;delete host.dataset.chatOpen;restoreBackground();launcher.hidden=false;resize();launcher.setAttribute('aria-expanded','false');(lastFocus?.isConnected?lastFocus:launcher).focus();}
+async function close(){if(citedPaper&&!screenshot&&citedPaper.querySelector('.question-slice img'))clearCitation();++connectionId;for(const d of panel.querySelectorAll('details[open]'))d.open=false;leaveDrawer();captureVersion++;if(!controller)$('[type=submit]').disabled=false;if(!nativeStudentMotion())await animate(false);panel.inert=true;panel.hidden=true;delete host.dataset.chatOpen;restoreBackground();launcher.hidden=false;resize();launcher.setAttribute('aria-expanded','false');(lastFocus?.isConnected?lastFocus:launcher).focus({preventScroll:true});}
 let drag=null,moved=false,newsPress=false;
 launcher.title='点击提问 · 拖动可调整位置';
 launcher.addEventListener('pointerdown',e=>{if(e.button!==0)return;newsPress=e.target===launcherText;const b=launcher.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:b.left,top:b.top};moved=false;launcher.setPointerCapture(e.pointerId)});

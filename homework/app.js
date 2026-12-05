@@ -1,7 +1,7 @@
 import {mountCalculatorButton} from './calculator-button.js';
 import {mockTaskPage} from './mock-tasks.js';
 import {scoreBadge} from './score-bands.js';
-import {openWorkspaceDialog,openPhoneMenu,closePhoneMenu,confirmAction,anchorWorkspacePopover, removeClosedDialog, watchWorkspaceView} from './workspace-controls.js';
+import {openWorkspaceDialog,openPhoneMenu,closePhoneMenu,confirmAction,anchorWorkspacePopover,afterWorkspaceExit,removeClosedDialog,watchWorkspaceView} from './workspace-controls.js';
 import {correctionBlockReason,correctionDeadlineLabel} from './choice-correction.js';
 import {categoryField} from './assessment-category.js';
 import {scoreModeField} from './assignment-navigation.js';
@@ -292,7 +292,7 @@ function installNavigation() {
   }
   document.body.dataset.phoneShell='student';
   const menu=$('.phone-launch');
-  menu.onclick=()=>openPhoneMenu(menu,[],[dock,account,$('#student-account-menu'),$('.ui-desk-anchor')]);
+  menu.onclick=()=>openPhoneMenu(menu,[],[dock,account,$('#student-account-menu'),$('.ui-desk-anchor')],{scope:main});
   document.body.classList.remove("no-auth");
 }
 async function loginResult(value) {
@@ -412,8 +412,12 @@ async function preview(id,ids=[id],trigger=null) {
   }catch{if(version===previewVersion&&dialog.open)content.innerHTML='<p class="attachment-loading" role="alert">暂时无法打开预览。请关闭后重试，已上传文件仍保留。</p>';}
 }
 $("#preview").addEventListener("close", () => {
-  if($("#preview").open)return;
-  resetPreview();if(previewTrigger?.isConnected)previewTrigger.focus({preventScroll:true});previewTrigger=null;
+  const dialog=$("#preview");
+  if(dialog.open)return;
+  const closedVersion=++previewVersion;
+  if(previewTrigger?.isConnected&&!document.querySelector('dialog:modal'))previewTrigger.focus({preventScroll:true});
+  previewTrigger=null;
+  afterWorkspaceExit(dialog,()=>{if(!dialog.open&&closedVersion===previewVersion)resetPreview();});
 });
 $("#preview .close").onclick = () => $("#preview").close();
 $("#preview").addEventListener("click", (e) => {
@@ -1277,7 +1281,7 @@ async function render(scroll = true, opening=null) {
   const stopViewMotion=watchWorkspaceView(main,(embedded?embeddedRoute:location.hash.slice(1)).split('?')[0]||'assignments');
   main.setAttribute("aria-busy", "true");
   const [route = "assignments", id, questionId, libraryMode, libraryDetail] = (embedded?embeddedRoute:location.hash.slice(1)).split('?')[0].split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
-  if((!route||route==='assignments')&&!main.querySelector('.assignment-card,.assignment-management-row')){
+  if((!route||route==='assignments')&&(embedded?!main.querySelector('.assignment-card,.assignment-management-row'):!main.querySelector(':scope > :not(.loading)'))){
     main.innerHTML='<div class="ui-loading-skeleton ui-assignment-loading" role="status"><span class="sr-only">正在打开作业列表…</span><i></i><i></i><i></i></div>';
   }
   try {

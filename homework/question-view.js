@@ -1,16 +1,48 @@
 import {questionSlices,bindSliceRetries} from './question-slices.js';
+import {closePhoneMenu,openPhoneMenu} from './workspace-controls.js';
+
+// The phone menu moves the same controls, including the calculator trigger.
+export function mountQuestionMenu(tools) {
+  if (document.body.dataset.phoneShell !== 'student') return;
+  const toolbar = tools.parentElement;
+  const scope = toolbar.closest('.mcq-question');
+  scope.dataset.phoneOwner = '';
+  tools.dataset.phoneTools = '';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'phone-launch question-menu-toggle';
+  button.setAttribute('aria-haspopup','dialog');
+  button.setAttribute('aria-expanded','false');
+  button.textContent = '题目工具';
+  toolbar.append(button);
+  button.onclick = () => {
+    openPhoneMenu(button,[],[],{scope,title:'题目工具'});
+    const sheet = scope.querySelector('.phone-menu:modal');
+    sheet?.addEventListener('click',event => {
+      if (event.target.closest('.student-calculator-trigger,#mcq-text,#mcq-zoom,.question-pen,[data-open-student-mike]')) closePhoneMenu();
+    },{capture:true});
+  };
+  const mike = document.createElement('button');
+  mike.type = 'button';
+  mike.className = 'question-menu-mike';
+  mike.dataset.openStudentMike = '';
+  mike.textContent = '问 Mike';
+  tools.append(mike);
+}
 // Assignment and mock sessions pass the same student-visible question model here.
 export function questionView(q, h, {number, zoom = false, textOpen = false, label = ''}) {
   const options = (q.options || q.optionLabels || []).map(o => typeof o === 'string'
     ? {label:o,text:q.optionText?.[o] || ''} : o);
   const images = q.questionImages || [];
   const hasText = Boolean(q.prompt || options.some(o => o.text));
-  const text = `<p class="mcq-question-text">${h(q.prompt || '')}</p>${options.filter(o => o.text).map(o => `<p>${h(o.label)}. ${h(o.text)}</p>`).join('')}`;
+  const stem = `<p class="mcq-question-text">${h(q.prompt || '')}</p>`;
+  const optionText = options.filter(o => o.text).map(o => `<p>${h(o.label)}. ${h(o.text)}</p>`).join('');
+  const text = stem + optionText;
   // Text is the only source of written choices when there are no facsimile slices.
   const paper = questionSlices(images,'第 '+h(number)+' 题');
   return {
     tools:`<div class="mcq-toolbar question-view-toolbar"><strong id="mcq-question-heading" tabindex="-1">${h(label || '第 '+number+' 题')}</strong><div class="question-tools" role="group" aria-label="题面工具"><button type="button" id="mcq-flag">⚑ 标记</button><button type="button" id="mcq-zoom" ${images.length?'':'hidden'} aria-pressed="${zoom}">${zoom?'适应宽度':'放大题面'}</button><button type="button" id="mcq-text" ${images.length&&hasText?'':'hidden'} aria-expanded="${textOpen}" aria-controls="mcq-accessible">文字版</button></div></div>`,
-    paper:`<div class="mcq-paper question-paper ${zoom?'zoom':''}">${paper && q.promptSupplement ? `<p class="mcq-question-text">${h(q.prompt)}</p>` : ''}${paper || text}</div><section id="mcq-accessible" class="mcq-card" ${textOpen?'':'hidden'}>${text}</section>`,
+    paper:`<div class="mcq-paper question-paper ${zoom?'zoom':''}" data-question-format="${paper?'scan':'text'}">${paper && q.promptSupplement ? stem : ''}${paper || stem+`<div class="question-option-transcript">${optionText}</div>`}</div><section id="mcq-accessible" class="mcq-card" ${textOpen?'':'hidden'}>${text}</section>`,
     choices:q.type === 'short' ? '' : `<div class="mcq-choice-row"><span>我的答案 <small>⊖ 排除</small></span><div class="mcq-letters" role="radiogroup" aria-label="选择答案">${options.map(o=>`<div class="answer-pair"><button type="button" role="radio" aria-label="选项 ${h(o.label)}${o.text?' '+h(o.text):''}" data-choice="${h(o.label)}"><span>${h(o.label)}</span>${o.text ? `<small>${h(o.text)}</small>` : ''}</button><button type="button" class="strike-dot" data-strike="${h(o.label)}" aria-label="排除选项 ${h(o.label)}" title="排除或恢复 ${h(o.label)}">⊖</button></div>`).join('')}</div></div>`,
   };
 }
