@@ -1,3 +1,4 @@
+import {startLectureScreen,attachLectureScreen} from './lecture-screen.js';
 import {confirmAction, bindWideTable, mountWorkspaceFilters, removeClosedDialog} from './workspace-controls.js';
 import {classLearningReport,renderClassReport,reportStyles,topicMatrix,bindTopicMatrix} from './class-learning-report.js';
 import {originalQuestion as renderOriginalPaper,mountOriginalReaders,enableLectureZoom} from './lecture-paper.js';
@@ -81,7 +82,7 @@ export function mountLearningOverview(ctx, initialData) {
     return (context?.diagnoses||[]).flatMap(d=>d.questions.filter(q=>lectureIds.has(lectureKey(d.assignment,q))).map(q=>({a:d.assignment,q,number:/^\d+$/.test(q.id)?q.id:d.questions.indexOf(q)+1})));
   }
   function openLecture(trigger){
-    const items=lectureItems();if(!items.length)return;
+    const items=lectureItems();if(!items.length)return;startLectureScreen();
     const dlg=document.createElement('dialog');dlg.className='lo-lecture';dlg.setAttribute('aria-label','课堂讲评');lectureDialog=dlg;document.body.append(dlg);
     let index=Math.max(0,items.findIndex(({a,q})=>lectureKey(a,q)===memory.get('lectureCursor','')));
     function release(){for(const [el,r] of originalReaders)if(dlg.contains(el)){r.destroy();originalReaders.delete(el);}}
@@ -91,6 +92,7 @@ export function mountLearningOverview(ctx, initialData) {
       const navigation=items.length>1?'<footer><button data-prev>上一题</button><span aria-live="polite">'+(index+1)+' / '+items.length+'</span><button data-next>下一题</button></footer>':'';
       dlg.innerHTML='<header><div><small>课堂讲评</small><h2>'+h(a.title)+'</h2></div><button data-end>结束</button></header><main><h3>第 '+number+' 题</h3>'+originalQuestion(a,q,false)+'</main>'+navigation;
       enableLectureZoom(dlg);
+      attachLectureScreen(dlg);
       dlg.querySelector('[data-end]').onclick=()=>dlg.close();
       if(navigation){
         const prev=dlg.querySelector('[data-prev]'),next=dlg.querySelector('[data-next]');

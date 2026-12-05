@@ -33,3 +33,15 @@ body:has(.lo-lecture[open]) #mike-companion{visibility:hidden!important}
 .lo-zoom-image img {display:block;width:100%;height:auto}
 .lo-lecture .reader-scroll {height:clamp(15rem,65dvh,75rem)}
 .lo-lecture.ld-project>header,.lo-lecture.ld-project>footer {padding-inline:clamp(12px,2.1vw,36px)}
+.lecture-screen-actions {display:flex;gap:6px;flex:none}
+.lo-lecture .lecture-scan {position:relative;display:block;overflow:hidden}
+.lo-lecture .lecture-scan img {position:absolute;max-width:none;height:auto}
+@media(min-width:760px) and (orientation:landscape){
+  .lo-lecture>main,.lo-lecture.ld-project>main {container-type:size;padding-block:clamp(8px,1.1vh,16px)}
+  .lo-lecture .lo-zoom-frame {margin-block:0}
+  .lo-lecture .lo-zoom-frame+.lo-zoom-frame {margin-top:.35em}
+  .lo-lecture .lecture-fit:not([aria-pressed=true]) {margin-inline:auto;--fit-width:calc(99cqh * var(--scan-ratio));width:clamp(var(--read-floor),max(var(--fit-width),calc((var(--read-floor) - var(--fit-width)) * 500)),100%)}
+  .lo-lecture .lo-original:has(>.lo-original-options):has(>.lo-zoom-frame):not(:has(.lo-zoom-frame~.lo-zoom-frame)) {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;gap:0 .7em}
+  .lo-lecture .lo-prompt {grid-column:1/-1}
+  .lo-lecture .lo-original-options {margin:0}
+}
