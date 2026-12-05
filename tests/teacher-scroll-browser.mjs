@@ -54,35 +54,20 @@ try {
   });
   const jump=page.locator('.ld-project [data-directory]'),directory=page.locator('#ld-project-directory');
   const modal=page.locator('.ld-project[open]');
-  for(const [width,height,split] of [[1280,720,true],[1024,768,true],[390,844,false]]){
+  for(const [width,height] of [[1280,720],[1024,768],[390,844]]){
     await page.setViewportSize({width,height});
     const image=modal.locator('.lo-original img').first();
     await image.evaluate(img=>img.decode());
-    const layout=await modal.evaluate((dialog,split)=>{
-      const pane=dialog.querySelector('.lo-original'),paper=pane.getBoundingClientRect();
-      const image=dialog.querySelector('img').getBoundingClientRect();
-      const stats=dialog.querySelector('.ld-stats').getBoundingClientRect();
-      const main=dialog.querySelector('main');
-      if(split) pane.scrollTop=pane.scrollHeight;
-      const statsAfter=dialog.querySelector('.ld-stats').getBoundingClientRect();
-      return {full:dialog.getBoundingClientRect().width===innerWidth,
-        imageFits:image.width>0&&image.right<=paper.right+1,
-        statsClear:split ? stats.left>=paper.right && stats.top===paper.top : stats.top>=paper.bottom-1,
-        scrollWorks:split ? pane.scrollTop>0 && main.scrollTop===0 && statsAfter.top===stats.top : main.scrollHeight>main.clientHeight,
-        overflow:main.scrollWidth-main.clientWidth};
-    },split);
-    assert.deepEqual(layout,{full:true,imageFits:true,statsClear:true,scrollWorks:true,overflow:0},'Lecture at '+width+'px');
+    const normal=(await image.boundingBox()).width;
+    assert(normal>width*.9);
+    const zoom=modal.locator('.lo-zoom-image').first();
+    await zoom.click();assert((await image.boundingBox()).width>normal*1.5);
+    await zoom.click();assert.equal((await image.boundingBox()).width,normal);
+    assert.equal(await modal.locator('.ld-stats,[data-projector],.pj-bar').count(),0);
+    const main=modal.locator('main');
+    assert(await main.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight>e.clientHeight));
   }
   await page.setViewportSize({width:1280,height:720});
-  const paper=modal.locator('.lo-original'),stats=modal.locator('.ld-stats');
-  await paper.evaluate(el=>el.scrollTop=0);
-  await stats.evaluate(el=>el.scrollTop=el.scrollHeight);
-  assert.ok(await stats.evaluate(el=>el.scrollTop>0));
-  assert.equal(await paper.evaluate(el=>el.scrollTop),0);
-  await stats.evaluate(el=>el.scrollTop=0);
-  await paper.focus();await page.keyboard.press('PageDown');
-  await page.waitForFunction(()=>document.querySelector('.ld-project .lo-original').scrollTop>0);
-  assert.equal(await stats.evaluate(el=>el.scrollTop),0);
   await jump.click();
   const active=directory.locator('[aria-current=true]');
   await page.setViewportSize({width:390,height:844});

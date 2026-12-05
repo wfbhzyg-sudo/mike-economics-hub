@@ -102,3 +102,12 @@ test('lecture ink is scoped to the teacher, class and version; replay and undo l
  await board('C',{owner:'t',ops:[{type:'remove',id:stroke.id}]});await board('C',draw);
  assert.deepEqual((await board('C')).strokes,[]);assert.deepEqual(rows.get('w'),original);
 });
+
+test('projected paper resumes without reading the class grade distribution',async()=>{
+ const {call,src}=fixture();
+ const saved=await call([],{action:'add',revision:0,ref:src(1)}),key=saved.lists[0].items[0].key;
+ await call([],{action:'present',key,revision:saved.revision});
+ const paper=await call([],null,'?view=paper',{availableStudents:()=>assert.fail('unnecessary roster read')});
+ assert.equal(paper.lists[0].cursor,key);assert.equal(paper.stats,undefined);
+ assert('stats' in await call([]));
+});

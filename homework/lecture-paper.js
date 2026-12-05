@@ -32,3 +32,21 @@ export function mountOriginalReaders(host,originalReaders,load,isClosed,prepareO
       details.ontoggle=show;void show();
     }
   }
+
+// Each slice can be enlarged without leaving its question or obscuring nearby options.
+export function enableLectureZoom(host){
+  for(const link of host.querySelectorAll('.lo-original-image')){
+    const frame=document.createElement('div');
+    frame.className='lo-zoom-frame';
+    const button=document.createElement('button');
+    button.type='button';button.className='lo-zoom-image';button.setAttribute('aria-pressed','false');
+    button.title='放大原图';button.setAttribute('aria-label',button.title+' · '+link.querySelector('img').alt);
+    button.append(...link.childNodes);frame.append(button);link.replaceWith(frame);
+    button.onclick=()=>{
+      const zoomed=button.getAttribute('aria-pressed')!=='true';
+      button.setAttribute('aria-pressed',String(zoomed));button.title=zoomed?'还原原图':'放大原图';
+      button.setAttribute('aria-label',button.title+' · '+button.querySelector('img').alt);
+      if(!zoomed)frame.scrollLeft=0;
+    };
+  }
+}
