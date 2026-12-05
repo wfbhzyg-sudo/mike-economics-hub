@@ -1,7 +1,7 @@
 // Browsers require the original user gesture, before any question or route fetch.
 let session;
 const mounted=new WeakMap();
-export function startLectureScreen(){
+export function startLectureScreen(onDenied){
   const root=document.documentElement;
   if(document.fullscreenElement||!root.requestFullscreen||!document.fullscreenEnabled||session)return;
   const current={};session=current;
@@ -11,7 +11,7 @@ export function startLectureScreen(){
   current.clean=()=>{clearTimeout(timeout);window.removeEventListener('hashchange',abandon);};
   root.requestFullscreen().then(()=>{
     if(session!==current&&!session&&document.fullscreenElement===root)document.exitFullscreen().catch(()=>{});
-  }).catch(()=>{if(session===current){current.clean();session=null;}});
+  }).catch(()=>{if(session===current){current.clean();session=null;onDenied?.();}});
 }
 export function endLectureScreen(){
   if(!session)return;session.clean();session=null;
@@ -22,11 +22,16 @@ export function attachLectureScreen(dialog){
   const b=document.createElement('button');b.type='button';b.textContent='全屏';
   const header=dialog.querySelector('header'),group=document.createElement('div');group.className='lecture-screen-actions';
   group.append(b,header.querySelector('[data-end]'));header.append(group);
+  const hint=document.createElement('span');hint.hidden=true;hint.setAttribute('role','status');group.prepend(hint);
+  function denied(){
+    hint.textContent='请从浏览器菜单进入全屏';hint.hidden=false;
+  }
   function sync(){
+    hint.hidden=true;
     b.hidden=!!document.fullscreenElement||!document.fullscreenEnabled;
     if(!document.fullscreenElement&&session){session.clean();session=null;}
   }
-  b.hidden=!!document.fullscreenElement||!document.fullscreenEnabled;b.onclick=startLectureScreen;
+  b.hidden=!!document.fullscreenElement||!document.fullscreenEnabled;b.onclick=()=>startLectureScreen(denied);
   document.addEventListener('fullscreenchange',sync);
   function cleanup(){document.removeEventListener('fullscreenchange',sync);dialog.removeEventListener('close',close);mounted.delete(dialog);}
   function close(){cleanup();endLectureScreen();}
