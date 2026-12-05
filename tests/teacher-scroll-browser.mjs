@@ -13,6 +13,8 @@ try {
       <style>body{margin:0;padding:30px 0 120px}#outer{height:85vh;overflow:auto;padding:10px}
         #pane{height:var(--visible-room);overflow:auto}#pane>div{height:2000px}</style>
       <main id="outer"><div id="pane"><div></div></div></main>`});
+    if (path==='/api/homework/files/wide') return route.fulfill({contentType:'image/svg+xml',
+      body:'<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="900"><rect width="100%" height="100%" fill="gray"/></svg>'});
     if (!/\.(js|css)$/.test(path)) return route.abort();
     return route.fulfill({body:await readFile(new URL('..'+path,import.meta.url)),
       contentType:path.endsWith('.css')?'text/css':'text/javascript'});
@@ -37,18 +39,36 @@ try {
   await page.evaluate(async () => {
     const {showLectures}=await import('/teacher/lecture-desk.js');
     const items=Array.from({length:60},(_,i)=>({key:String(i+1),title:i===55?'APMicroeconomics'.repeat(7):'题目 '+(i+1)}));
-    const list={id:'list',name:'测试题单',items,cursor:'56'},doc={active:list.id,lists:[list]};
+    const list={id:'list',name:'测试题单',items,cursor:'56'},doc={active:list.id,lists:[list],stats:{56:{type:'choice',graded:5,rate:60,distribution:[{label:'A',count:3}]}}};
     const hw=async(path,request)=>{
       if(request?.body.action==='present')list.cursor=request.body.key;
       if(path.includes('/original?')){
         const key=new URLSearchParams(path.split('?')[1]).get('key');
-        return {a:{},q:{id:key,prompt:'原题 '+key}};
+        return {a:{},q:{id:key,prompt:'原题 '+key,questionImages:['wide','wide'],options:[{label:'A',text:'最后一个选项'}]}};
       }
       return doc;
     };
     await showLectures({main:document.querySelector('#outer'),state:{classId:'test'},hw,mode:'play',toast:()=>{}});
   });
   const jump=page.locator('.ld-project [data-directory]'),directory=page.locator('#ld-project-directory');
+  const modal=page.locator('.ld-project[open]');
+  for(const width of [1280,850,390]){
+    await page.setViewportSize({width,height:720});
+    const image=modal.locator('.lo-original img').first();
+    await image.evaluate(img=>img.decode());
+    const layout=await modal.evaluate(dialog=>{
+      const paper=dialog.querySelector('.lo-original').getBoundingClientRect();
+      const image=dialog.querySelector('img').getBoundingClientRect();
+      const stats=dialog.querySelector('.ld-stats').getBoundingClientRect();
+      const main=dialog.querySelector('main');
+      return {full:dialog.getBoundingClientRect().width===innerWidth,
+        imageFits:image.width>0&&image.right<=paper.right+1,
+        statsClear:stats.top>=paper.bottom-1,
+        overflow:main.scrollWidth-main.clientWidth};
+    });
+    assert.deepEqual(layout,{full:true,imageFits:true,statsClear:true,overflow:0},'Lecture at '+width+'px');
+  }
+  await page.setViewportSize({width:1280,height:720});
   await jump.click();
   const active=directory.locator('[aria-current=true]');
   await page.setViewportSize({width:390,height:844});

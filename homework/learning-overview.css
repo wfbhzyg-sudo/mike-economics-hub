@@ -1514,14 +1514,6 @@ body[data-section="analytics"] #workspace {
 .lo-diag-head {flex-wrap:wrap}
 .lo-diag-section .lo-section-head {flex-wrap:wrap}
 .lo-diag-section select {font:inherit;min-height:32px;border:1px solid var(--lo-line);border-radius:6px;background:white}
-.lo-original {min-width:0;overflow-wrap:anywhere}
-.lo-original-image {display:block;margin-block:8px;cursor:zoom-in}
-.lo-original-image img {display:block;width:100%;height:auto}
-.lo-original-options {list-style:none;padding:0;white-space:pre-wrap}
-.lo-original-options li {margin:6px 0}
-.lo-original-photo {width:100%;height:auto}
-.lo-source-file .homework-surface {min-width:0}
-.lo-source-file .reader-scroll {height:min(48vh,440px)}
 
 .lo-page {--lo-col-w:105px}
 .lo-matrix th.lo-col span {white-space:normal;overflow-wrap:anywhere;line-height:1.35;overflow:visible;text-overflow:clip}

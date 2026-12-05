@@ -1,3 +1,12 @@
+.lo-original {min-width:0;overflow-wrap:anywhere}
+.lo-original-image {display:block;margin-block:8px;cursor:zoom-in}
+.lo-original-image img {display:block;width:100%;height:auto}
+.lo-original-options {list-style:none;padding:0;white-space:pre-wrap}
+.lo-original-options li {margin:6px 0}
+.lo-original-photo {width:100%;height:auto}
+.lo-source-file .homework-surface {min-width:0}
+.lo-source-file .reader-scroll {height:min(48vh,440px)}
+
 .lo-lecture[open]{position:fixed;inset:0;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:white;color:#172e40;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
 .lo-lecture>header,.lo-lecture>footer{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:9px max(14px,calc((100vw - 1020px)/2));background:#193447;color:#fff}
 .lo-lecture>header>div{min-width:0}.lo-lecture>header small{font-size:12px;color:#c5d6df}

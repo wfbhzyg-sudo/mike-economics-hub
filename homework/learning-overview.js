@@ -750,7 +750,7 @@ export function mountLearningOverview(ctx, initialData) {
     return [filter.classId,state.classId,...(ids.length===1?ids:[])].map(x=>String(x||'').replace(/^bookself-class:/,'')).find(x=>ids.includes(x))||'';
   }
   function mountOriginals(host){
-    mountOriginalReaders(host,originalReaders,ai,()=>destroyed);
+    mountOriginalReaders(host,originalReaders,ai,()=>destroyed,ctx.prepareOriginalPDF);
     const pick=host.querySelector('[data-lecture-pick]'),d=context.diagnoses?.find(x=>x.assignment.id===diagId),q=d?.questions.find(x=>x.id===diagQuestion);
     if(!ctx.lectureSync||!pick||!q)return;
     const cls=lectureClass(d.assignment);pick.disabled=true;

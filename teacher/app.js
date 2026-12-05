@@ -59,6 +59,7 @@ const table=(heads,rows)=>{const actions=heads.includes('操作');return `<div c
 function toast(message){const el=$('#tw-toast');el.textContent=message;el.classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('visible'),4000);}
 async function request(url,options={}){const controller=state.controller;const r=await fetch(url,{credentials:'same-origin',cache:'no-store',signal:options.signal||AbortSignal.any([controller?.signal||new AbortController().signal,AbortSignal.timeout(25000)]),...options,headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf,...options.headers},body:options.body===undefined?undefined:JSON.stringify(options.body)});const value=await r.json();if(!r.ok){if(r.status===401){location.replace('/?next='+encodeURIComponent(location.pathname+location.hash));}const error=Error(value.error||'暂时无法完成，请重试');error.status=r.status;throw error;}return value;}
 const api=(path,options)=>request('/api/teacher-portal/core/'+path,options);
+const prepareOriginalPDF=()=>loadTeacherStyles('reader');
 const hw=(path,options)=>request('/api/homework/'+path,options);
 const mutate=(path,method,body)=>api(path,{method,body});
 function download(value,name){const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -375,7 +376,7 @@ async function analytics(initialTab,initialStudent){
  const [data,{mountLearningOverview},{teacherEvidenceReader}]=await Promise.all([hw('learning'),import('../homework/learning-overview.js'),import('../homework/learning-evidence.js')]);if(version!==state.version)return;
  main.innerHTML='';
  let reader=teacherEvidenceReader(hw);
- const view=mountLearningOverview({state,main,h,toast,initialTab,initialStudent,placeClassControl,lectureSync,launchLecture,classTopics:(classId,ids)=>hw('learning/class-topics',{method:'POST',body:{classId,ids}}),link:button,load:()=>hw('learning'),readEvidence:(...args)=>reader(...args),resetEvidence:()=>{reader=teacherEvidenceReader(hw);},ai:(path,options={})=>hw(path,{...options,signal:AbortSignal.timeout(130000)})},data);
+ const view=mountLearningOverview({state,main,h,toast,initialTab,initialStudent,placeClassControl,lectureSync,launchLecture,prepareOriginalPDF,classTopics:(classId,ids)=>hw('learning/class-topics',{method:'POST',body:{classId,ids}}),link:button,load:()=>hw('learning'),readEvidence:(...args)=>reader(...args),resetEvidence:()=>{reader=teacherEvidenceReader(hw);},ai:(path,options={})=>hw(path,{...options,signal:AbortSignal.timeout(130000)})},data);
  state.viewCleanup=()=>view.destroy();
 }
 async function lectureSync(cls,a,q,remove){
@@ -423,7 +424,7 @@ async function render(){
    if(key==='guide'){
    await showGuide({main,state,hw,api,h,icon,fromToday,onCounts:guideCounts});
  }else if(key==='lecture'){
-   const {showLectures}=await import('./lecture-desk.js');if(state.version===version)await showLectures({main,state,hw,toast,mode:part,origin:third});
+   const {showLectures}=await import('./lecture-desk.js');if(state.version===version)await showLectures({main,state,hw,toast,mode:part,origin:third,prepareOriginalPDF});
  }else if(key==='library')await work(location.hash.slice(1)||'library');else if(key==='bank')await openBank(part,third);else if(key==='corrections'){
    const entry=location.hash.slice(1).split('/').slice(4,6).map(decodeURIComponent);
    const exact=entry.length===2 && fourth && ['student','work'].includes(part);

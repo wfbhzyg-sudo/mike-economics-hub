@@ -11,7 +11,7 @@ export function originalQuestion(h,assignment,question,showKey=true) {
       <p class="lo-note">${Number.isFinite(question.maxPoints)?h(question.maxPoints)+' 分':''}${showKey&&question.correctOptions?.length?' · 参考答案 '+h(question.correctOptions.join('、')):''}${question.sourcePages?' · '+h(question.sourcePages):''}</p></section>`;
   }
 
-export function mountOriginalReaders(host,originalReaders,load,isClosed) {
+export function mountOriginalReaders(host,originalReaders,load,isClosed,prepareOriginalPDF) {
     for(const details of host.querySelectorAll('.lo-source-file')){
       const el=details.querySelector('[data-original-file]');
       async function show(){
@@ -22,7 +22,7 @@ export function mountOriginalReaders(host,originalReaders,load,isClosed) {
           const {file}=await load('files/'+encodeURIComponent(id)+'?meta=1');
           if(!el.isConnected||isClosed())return;
           if(file.mime==='application/pdf'){
-            const {mountPDFReader}=await import('./pdf-reader.js');
+            const [{mountPDFReader}]=await Promise.all([import('./pdf-reader.js'), prepareOriginalPDF?.()]);
             if(el.isConnected&&!isClosed())originalReaders.set(el,mountPDFReader(el,{fileId:id,title:'原题',initialPage:Number(el.dataset.page)}));
           }else if(file.mime.startsWith('image/')){
             el.innerHTML=`<img class="lo-original-photo" src="/api/homework/files/${encodeURIComponent(id)}" alt="原题附件">`;
