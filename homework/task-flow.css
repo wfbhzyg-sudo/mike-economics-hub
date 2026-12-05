@@ -180,3 +180,6 @@ body[data-mcq-active=true] .mcq-choice-row>span {display:block;font-weight:650}
 @media(prefers-reduced-motion:no-preference){.receipt-check.freshly-saved svg path,.receipt-check.freshly-saved svg polyline{stroke-dasharray:48;animation:receipt-ink var(--dur-ui) var(--ease-out) both}@keyframes receipt-ink{from{stroke-dashoffset:48}to{stroke-dashoffset:0}}}
 .correction-receipt svg{vertical-align:middle}
 @media(prefers-reduced-motion:no-preference){.correction-receipt .freshly-saved path{stroke-dasharray:48;animation:receipt-ink var(--dur-ui) var(--ease-out) both}}
+
+.student-calculator-trigger {white-space: nowrap;}
+.student-calculator-trigger svg {vertical-align: -3px;margin-inline-end: 4px;}

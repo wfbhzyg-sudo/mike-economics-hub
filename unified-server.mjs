@@ -37,6 +37,7 @@ pages.add('homework/correction-progress.js');
 pages.add('homework/correction-evidence.js');
 for(const file of ['homework/paper-check.js','homework/frq-feedback.js','homework/frq-pin-layer.js','homework/frq-feedback.css'])pages.add(file);
 pages.add('homework/learning-evidence.css');
+for(const file of ['homework/calculator-button.js','homework/calculator.js','homework/calculator.css'])pages.add(file);
 const compressed=new Map();
 const deskShell=(await readFile(resolve(root,'desk.html'),'utf8')).match(/<main id="desk"[\s\S]*?<\/main>/)[0];
 const notebookEnabled=process.env.NOTEBOOK_HOME_ENABLED!=='0';
