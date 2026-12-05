@@ -103,7 +103,8 @@ export async function lectureDesk({db,library,publicAssignment,user,classes,avai
       const {a,q,number}=await resolve(row);return {a,q,number};
     }
     assert(!route[2],'未知的讲评页面',404);
-    return url.searchParams.has('summary')?view(doc):withStats(doc);
+    if(url.searchParams.has('summary'))return view(doc);
+    return url.searchParams.get('view')==='paper'?toClient(doc):withStats(doc);
   }
   assert(method==='POST'&&!route[2],'未知的讲评操作',405);
   const b=await readBody();

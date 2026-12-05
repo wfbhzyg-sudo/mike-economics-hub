@@ -1,6 +1,6 @@
 import {confirmAction, bindWideTable, mountWorkspaceFilters, removeClosedDialog} from './workspace-controls.js';
 import {classLearningReport,renderClassReport,reportStyles,topicMatrix,bindTopicMatrix} from './class-learning-report.js';
-import {originalQuestion as renderOriginalPaper,mountOriginalReaders} from './lecture-paper.js';
+import {originalQuestion as renderOriginalPaper,mountOriginalReaders,enableLectureZoom} from './lecture-paper.js';
 import {openCorrectionEvidence} from './correction-evidence.js';
 import {correctionsBySubmission,questionCorrection,correctionProgress,correctionLog} from './correction-progress.js';
 import {anchorWorkspacePopover} from './workspace-controls.js';
@@ -86,18 +86,11 @@ export function mountLearningOverview(ctx, initialData) {
     let index=Math.max(0,items.findIndex(({a,q})=>lectureKey(a,q)===memory.get('lectureCursor','')));
     function release(){for(const [el,r] of originalReaders)if(dlg.contains(el)){r.destroy();originalReaders.delete(el);}}
     function paint(){
-      release();const {a,q,number}=items[index],distribution=q.distribution||[],sample=distribution.reduce((n,row)=>n+row.count,0);
+      release();const {a,q,number}=items[index];
       memory.set({lectureCursor:lectureKey(a,q)});
       const navigation=items.length>1?'<footer><button data-prev>上一题</button><span aria-live="polite">'+(index+1)+' / '+items.length+'</span><button data-next>下一题</button></footer>':'';
       dlg.innerHTML='<header><div><small>课堂讲评</small><h2>'+h(a.title)+'</h2></div><button data-end>结束</button></header><main><h3>第 '+number+' 题</h3>'+originalQuestion(a,q,false)+'</main>'+navigation;
-      if(q.type==='choice'){
-        const panel=document.createElement('details'),safe=sample>=10&&distribution.every(o=>!o.count||o.count>=5);
-        panel.innerHTML='<summary>查看匿名选项分布</summary>'+(safe?'<ul>'+distribution.map(o=>{
-          const percent=Math.round(o.count*100/sample);
-          return '<li><b>'+h(o.label)+'</b><span aria-hidden="true"><i style="width:'+percent+'%"></i></span><strong>'+percent+'%</strong></li>';
-        }).join('')+'</ul>':'<p>当前样本不足以匿名展示分布。</p>');
-        dlg.querySelector('main').append(panel);
-      }
+      enableLectureZoom(dlg);
       dlg.querySelector('[data-end]').onclick=()=>dlg.close();
       if(navigation){
         const prev=dlg.querySelector('[data-prev]'),next=dlg.querySelector('[data-next]');

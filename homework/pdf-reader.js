@@ -98,7 +98,14 @@ export function mountPDFReader(root,{fileId,title='作业题纸',hasPaperImage=f
  }
  function update(){
   scheduled=false;if(destroyed||layoutFrozen||!pages.length||!scroll.clientWidth||!scroll.clientHeight)return;
-  const center=scroll.scrollTop+Math.min(scroll.clientHeight*.25,140);let nearest=0;for(let i=0;i<pages.length;i++){if(pages[i].el.offsetTop<=center)nearest=i;else break;}if(scroll.scrollHeight-scroll.clientHeight-scroll.scrollTop<=2)nearest=pages.length-1;current=nearest+1;controls();
+  let nearest=current-1;
+  const travel=scroll.scrollHeight-scroll.clientHeight;
+  if(travel>2){
+   const center=scroll.scrollTop+Math.min(scroll.clientHeight*.25,140);nearest=0;
+   for(let i=1;i<pages.length&&pages[i].el.offsetTop<=center;i++)nearest=i;
+   if(travel-scroll.scrollTop<=2)nearest=pages.length-1;
+  }
+  current=nearest+1;controls();
   const visible=pages.map((p,i)=>({i,d:Math.abs(i-nearest)})).filter(x=>x.d<=1).sort((a,b)=>a.d-b.d);
   for(const i of [...rendered])if(Math.abs(i-nearest)>1&&!pages[i].pending){pages[i].canvas.width=0;pages[i].canvas.height=0;pages[i].canvas.style.visibility='hidden';pages[i].el.classList.remove('is-rendered');pages[i].layer?.cancel();pages[i].layer=null;pages[i].text.replaceChildren();pages[i].highlights.replaceChildren();rendered.delete(i);}
   for(const {i} of visible)if(busyCount<2&&!rendered.has(i)&&!active.has(i)&&!pages[i].el.classList.contains('render-failed'))void renderPage(i);
