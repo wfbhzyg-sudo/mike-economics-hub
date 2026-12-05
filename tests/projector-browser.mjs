@@ -37,7 +37,7 @@ try{
  assert.equal(await p.evaluate(()=>window.boardRequests),0);
  const full=d.getByRole('button',{name:'全屏',exact:true});
  await p.evaluate(()=>{const root=document.documentElement;root.requestFullscreen=()=>Promise.reject(Error('Browser denied fullscreen'));});
- await full.click();assert(await d.locator('.lo-prompt').isVisible());assert(await full.isVisible());
+ await full.click();assert(await d.locator('.lo-prompt').isVisible());assert(await full.isVisible());await d.getByText('请从浏览器菜单进入全屏').waitFor();
  await p.evaluate(()=>delete document.documentElement.requestFullscreen);
  await full.click();await p.waitForFunction(()=>document.fullscreenElement===document.documentElement);
  await d.locator('[data-end]').click();await p.waitForFunction(()=>!document.fullscreenElement);

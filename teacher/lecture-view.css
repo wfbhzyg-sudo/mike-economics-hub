@@ -45,3 +45,6 @@ body:has(.lo-lecture[open]) #mike-companion{visibility:hidden!important}
   .lo-lecture .lo-prompt {grid-column:1/-1}
   .lo-lecture .lo-original-options {margin:0}
 }
+
+.lecture-screen-actions {align-items:center}
+.lecture-screen-actions [role=status] {max-width:12em;font-size:clamp(12px,1.2vw,17px);line-height:1.3}
