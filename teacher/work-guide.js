@@ -1,3 +1,4 @@
+import {startLectureScreen} from '../homework/lecture-screen.js';
 const link=(href,text)=>'<a href="#'+href+'">'+text+'<i aria-hidden="true">↗</i></a>';
 const shortcuts=items=>items.map(([href,text])=>link(href,text)).join('');
 
@@ -105,6 +106,9 @@ export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
  actions.innerHTML='<a class="guide-placeholder" tabindex="-1" aria-disabled="true"></a><a class="guide-secondary" href="#lecture">管理题单</a>';
  if(sameLayout)actions.firstElementChild.style.width=previous.actionWidth+'px';
  restore();
+ actions.addEventListener('click',e=>{
+   if(!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.target.closest('a')?.hash==='#lecture/play')startLectureScreen();
+ });
  const lifetime=new AbortController();state.viewCleanup=()=>lifetime.abort();let sequence=0,lastRead=0;
  async function refresh(){
    const n=++sequence;lastRead=Date.now();

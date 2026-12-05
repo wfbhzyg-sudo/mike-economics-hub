@@ -1,0 +1,34 @@
+// Browsers require the original user gesture, before any question or route fetch.
+let session;
+const mounted=new WeakMap();
+export function startLectureScreen(){
+  const root=document.documentElement;
+  if(document.fullscreenElement||!root.requestFullscreen||!document.fullscreenEnabled||session)return;
+  const current={};session=current;
+  const abandon=()=>{if(!location.hash.startsWith('#lecture/play'))endLectureScreen();};
+  window.addEventListener('hashchange',abandon);
+  const timeout=setTimeout(()=>{if(!document.querySelector('dialog.lo-lecture[open]'))endLectureScreen();},15000);
+  current.clean=()=>{clearTimeout(timeout);window.removeEventListener('hashchange',abandon);};
+  root.requestFullscreen().then(()=>{
+    if(session!==current&&!session&&document.fullscreenElement===root)document.exitFullscreen().catch(()=>{});
+  }).catch(()=>{if(session===current){current.clean();session=null;}});
+}
+export function endLectureScreen(){
+  if(!session)return;session.clean();session=null;
+  if(document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{});
+}
+export function attachLectureScreen(dialog){
+  mounted.get(dialog)?.();
+  const b=document.createElement('button');b.type='button';b.textContent='全屏';
+  const header=dialog.querySelector('header'),group=document.createElement('div');group.className='lecture-screen-actions';
+  group.append(b,header.querySelector('[data-end]'));header.append(group);
+  function sync(){
+    b.hidden=!!document.fullscreenElement||!document.fullscreenEnabled;
+    if(!document.fullscreenElement&&session){session.clean();session=null;}
+  }
+  b.hidden=!!document.fullscreenElement||!document.fullscreenEnabled;b.onclick=startLectureScreen;
+  document.addEventListener('fullscreenchange',sync);
+  function cleanup(){document.removeEventListener('fullscreenchange',sync);dialog.removeEventListener('close',close);mounted.delete(dialog);}
+  function close(){cleanup();endLectureScreen();}
+  mounted.set(dialog,cleanup);dialog.addEventListener('close',close,{once:true});
+}

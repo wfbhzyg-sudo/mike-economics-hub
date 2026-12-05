@@ -41,12 +41,61 @@ export function enableLectureZoom(host){
     const button=document.createElement('button');
     button.type='button';button.className='lo-zoom-image';button.setAttribute('aria-pressed','false');
     button.title='放大原图';button.setAttribute('aria-label',button.title+' · '+link.querySelector('img').alt);
-    button.append(...link.childNodes);frame.append(button);link.replaceWith(frame);
-    button.onclick=()=>{
+    button.append(...link.childNodes);frame.append(button);link.replaceWith(frame);fitSingleScan(button);
+    let previousTop=0;
+    button.onclick=event=>{
+      const main=button.closest('main'),before=button.getBoundingClientRect();
       const zoomed=button.getAttribute('aria-pressed')!=='true';
       button.setAttribute('aria-pressed',String(zoomed));button.title=zoomed?'还原原图':'放大原图';
       button.setAttribute('aria-label',button.title+' · '+button.querySelector('img').alt);
-      if(!zoomed)frame.scrollLeft=0;
+      if(zoomed){
+        previousTop=main.scrollTop;
+        if(event.detail&&before.width&&before.height){
+          const after=button.getBoundingClientRect(),x=(event.clientX-before.left)/before.width,y=(event.clientY-before.top)/before.height;
+          frame.scrollLeft+=after.left+x*after.width-event.clientX;
+          main.scrollTop+=after.top+y*after.height-event.clientY;
+        }
+      }else{frame.scrollLeft=0;main.scrollTop=previousTop;}
     };
   }
+}
+
+// Fit a complete scanned question by trimming only its blank paper margin.
+// Long scans stay at reading size; teachers can always zoom in further.
+const scanBounds=new Map();
+function contentBox(img){
+  const w=img.naturalWidth,h=img.naturalHeight;
+  if(!w||!h||w*h>4000000)return;
+  if(scanBounds.has(img.src))return scanBounds.get(img.src);
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return;
+  ctx.drawImage(img,0,0);
+  let pixels;try{pixels=ctx.getImageData(0,0,w,h).data;}catch{return;}
+  let left=w,top=h,right=-1,bottom=-1;
+  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
+    if(pixels[i+3]>16&&Math.min(pixels[i],pixels[i+1],pixels[i+2])<238){
+      if(x<left)left=x;if(x>right)right=x;if(top===h)top=y;bottom=y;
+    }
+  }
+  if(right<left)return;
+  left=Math.max(0,left-12);top=Math.max(0,top-12);right=Math.min(w,right+13);bottom=Math.min(h,bottom+13);
+  const box={left,top,w:right-left,h:bottom-top};
+  if(scanBounds.size>=48)scanBounds.delete(scanBounds.keys().next().value);
+  scanBounds.set(img.src,box);return box;
+}
+function fitSingleScan(button){
+  const img=button.querySelector('img'),paper=button.closest('.lo-original');
+  if(!paper||paper.querySelector('.lo-prompt,.lo-original-options,.lo-source-file')||paper.querySelectorAll('img').length!==1)return;
+  function ready(){
+    if(!button.isConnected)return;
+    const box=contentBox(img);if(!box)return;
+    const plane=document.createElement('span');plane.className='lecture-scan';
+    plane.style.aspectRatio=box.w+'/'+box.h;
+    img.style.width=(100*img.naturalWidth/box.w)+'%';
+    img.style.left=(-100*box.left/box.w)+'%';img.style.top=(-100*box.top/box.h)+'%';
+    plane.append(img);button.append(plane);button.classList.add('lecture-fit');
+    button.style.setProperty('--scan-ratio',String(box.w/box.h));
+    button.style.setProperty('--read-floor',Math.min(100,100*box.w/img.naturalWidth*.96)+'%');
+  }
+  if(img.complete&&img.naturalWidth)ready();else img.addEventListener('load',ready,{once:true});
 }

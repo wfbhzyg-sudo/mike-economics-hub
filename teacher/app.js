@@ -1,3 +1,4 @@
+import {startLectureScreen} from '../homework/lecture-screen.js';
 import {confirmAction, requestText, openWorkspaceDialog, watchWorkspaceView} from '../homework/workspace-controls.js';
 import {showGuide} from './work-guide.js';
 import {subjectInfo} from '../homework/subject-catalog.js';
@@ -387,6 +388,7 @@ async function lectureSync(cls,a,q,remove){
  return hw(base,{method:'POST',body:{action:remove?'remove':'add',revision:doc.revision,list:l.id,key,ref}});
 }
 function launchLecture(cls,items){
+ startLectureScreen();
  state.classId=classKey(cls);persist();
  state.lectureStats={cls:state.classId,items:new Map(items.map(({a,q})=>[JSON.stringify(['work',a.id,a.version||1,String(q.id)]),q.distribution]))};location.hash='lecture/play/analysis';
 }

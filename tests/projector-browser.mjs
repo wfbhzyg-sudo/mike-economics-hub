@@ -35,5 +35,11 @@ try{
  await d.locator('[data-next]').click();await d.locator('h2').filter({hasText:'q2'}).waitFor();
  await p.keyboard.press('ArrowLeft');await d.locator('h2').filter({hasText:'q1'}).waitFor();
  assert.equal(await p.evaluate(()=>window.boardRequests),0);
+ const full=d.getByRole('button',{name:'全屏',exact:true});
+ await p.evaluate(()=>{const root=document.documentElement;root.requestFullscreen=()=>Promise.reject(Error('Browser denied fullscreen'));});
+ await full.click();assert(await d.locator('.lo-prompt').isVisible());assert(await full.isVisible());
+ await p.evaluate(()=>delete document.documentElement.requestFullscreen);
+ await full.click();await p.waitForFunction(()=>document.fullscreenElement===document.documentElement);
+ await d.locator('[data-end]').click();await p.waitForFunction(()=>!document.fullscreenElement);
  assert.deepEqual(errors,[]);
 }finally{await browser.close();}

@@ -1,3 +1,4 @@
+import {startLectureScreen,attachLectureScreen} from '../homework/lecture-screen.js';
 import {removeClosedDialog} from '../homework/workspace-controls.js';
 import {fitPanels} from '../homework/fit-panels.js';
 import {escapeHTML as h} from '../homework/search-text.js';
@@ -189,14 +190,14 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    el.oncancel=e=>{if(!directory.hidden){e.preventDefault();closeDirectory();}};
    el.onkeydown=e=>{if(e.target.closest('input,select,textarea,details,.pdf-reader'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();(e.key==='ArrowLeft'?prev:next).click();}};
    el.querySelector('[data-end]').onclick=()=>el.close();el.onclose=()=>{clearTimeout(warmTimer);closeReaders(projectionReaders);removeClosedDialog(el);if(present===el)present=null;if(closed)return;if(direct)location.hash=origin==='analysis'?'analytics/diagnosis':origin==='manager'?'lecture':'guide';else {draw();root.querySelector('[data-action=resume]')?.focus({preventScroll:true});}};
-   el.showModal();await show();
+   attachLectureScreen(el);el.showModal();await show();
  }
  root.onclick=async e=>{
    const q=e.target.closest('[data-question]');if(q){selected=q.dataset.question;table();const toggle=root.querySelector('.ld-directory-toggle');toggle.setAttribute('aria-expanded','false');(toggle.offsetWidth?toggle:root.querySelector('[data-question][aria-current=true]'))?.focus({preventScroll:true});void detail();return;}
    const a=e.target.closest('[data-action]')?.dataset.action;if(!a||busy)return;
    if(a==='add'||a==='replace')return picker(a==='replace');if(a==='edit')return edit();if(a==='list-tools')return editList();
    if(a==='sort-asc'||a==='sort-desc'){if(await change({action:'sort',direction:a==='sort-asc'?'asc':'desc'})){draw();toast('题目顺序已保存');}return;}
-   if(a==='project'||a==='resume')return project(a==='project'?selected:list().cursor||list().items[0]?.key);
+   if(a==='project'||a==='resume'){startLectureScreen();return project(a==='project'?selected:list().cursor||list().items[0]?.key);}
    if(a==='remove'){
      const item=row(),el=modal('从题单移出？','<p>'+h(item.title)+'</p><footer>'+action('confirm','移出题单',true)+'</footer>');
      el.querySelector('[data-action=confirm]').onclick=async()=>{if(await change({action:'remove',key:item.key})){el.close();draw();}};return;
