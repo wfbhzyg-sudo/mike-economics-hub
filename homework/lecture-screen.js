@@ -26,14 +26,24 @@ export function attachLectureScreen(dialog){
   function denied(){
     hint.textContent='请从浏览器菜单进入全屏';hint.hidden=false;
   }
+  let timer;
+  function checkSize(){
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+      if(!document.fullscreenElement)return;
+      const small=innerWidth+32<screen.width||innerHeight+100<screen.height;
+      hint.textContent=small?'窗口仍未铺满，请从浏览器菜单进入全屏':'';
+      hint.hidden=!small;
+    },1000);
+  }
   function sync(){
     hint.hidden=true;
     b.hidden=!!document.fullscreenElement||!document.fullscreenEnabled;
-    if(!document.fullscreenElement&&session){session.clean();session=null;}
+    checkSize();if(!document.fullscreenElement&&session){session.clean();session=null;}
   }
   b.hidden=!!document.fullscreenElement||!document.fullscreenEnabled;b.onclick=()=>startLectureScreen(denied);
-  document.addEventListener('fullscreenchange',sync);
-  function cleanup(){document.removeEventListener('fullscreenchange',sync);dialog.removeEventListener('close',close);mounted.delete(dialog);}
+  document.addEventListener('fullscreenchange',sync);window.addEventListener('resize',checkSize);checkSize();
+  function cleanup(){clearTimeout(timer);window.removeEventListener('resize',checkSize);document.removeEventListener('fullscreenchange',sync);dialog.removeEventListener('close',close);mounted.delete(dialog);}
   function close(){cleanup();endLectureScreen();}
   mounted.set(dialog,cleanup);dialog.addEventListener('close',close,{once:true});
 }
