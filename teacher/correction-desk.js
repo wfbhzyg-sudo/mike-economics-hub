@@ -1,3 +1,4 @@
+import {enterQuestion} from '../homework/workspace-controls.js';
 import {fitPanels} from '../homework/fit-panels.js';
 import {bindDisclosureMenus,mobileToolsIcon} from '../homework/disclosure-menu.js';
 import {chooseReturnReason} from '../homework/correction-return.js';
@@ -21,7 +22,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   let group=memory.group||null;
   let selected=memory.selected||'',offset=memory.offset||0,rows=[],page=null,detail=null,media=null,stopped=false,loading=false,busy=false,seq=0,readSeq=0,timer,refreshTimer,changeMore=false;
   const persist=()=>{try{sessionStorage.setItem(store,JSON.stringify({tab,status,term,cls,selected,offset,group}));}catch{}};
-  let paperView=null;
+  let paperView=null, lastReadId='';
   function dropPaper(){paperView?.media.destroy();paperView=null;}
   const draftKey=r=>state.user.id+':'+uid(r);
   shell.innerHTML='<div class="cd-bar"><div class="cd-tabs"><button data-tab="todo">待核对 <b></b></button><button data-tab="all">全部记录</button></div><button class="cd-filters-btn" aria-expanded="false">筛选</button><div class="cd-filters"><input type="search" placeholder="搜索学生或作业" aria-label="搜索学生或作业"><select data-class aria-label="筛选班级"></select><select data-status aria-label="筛选状态"><option value="">全部状态</option>'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></div></div><div class="cd-frame"><aside class="cd-queue"><header><strong></strong><span class="cd-total"></span><button data-hide>收起</button></header><div class="cd-rows"></div><footer><button data-prev>上一页</button><span></span><button data-next>下一页</button></footer></aside><section class="cd-current"><button data-list aria-expanded="false">记录列表</button><div class="cd-read" tabindex="-1"></div><div class="cd-foot"></div></section></div>';
@@ -143,7 +144,9 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     const keepPaper=group&&paperView&&row.workId===group.workId&&row.paperVersion===group.paperVersion&&row.questionId===group.questionId;
     if(keepPaper){readSeq++;detail=null;media?.destroy();media=null;foot.replaceChildren();const response=$('.cd-response section');if(response)message(response,'正在读取下一份订正…');$('.cd-identity')?.replaceChildren();}
     else{clearDetail();read.scrollTop=0;message(read,'正在读取题面和订正…');}const ticket=readSeq;
-    try{const d=await hw('correction-desk/'+[row.noteId,row.entryId].map(encodeURIComponent).join('/'));if(stopped||ticket!==readSeq)return;detail=d;changeMore=false;render();}
+    try{const d=await hw('correction-desk/'+[row.noteId,row.entryId].map(encodeURIComponent).join('/'));if(stopped||ticket!==readSeq)return;detail=d;changeMore=false;render();
+      if(lastReadId && lastReadId!==id)enterQuestion(read.querySelector(keepPaper?'.cd-response':'.cd-pair'));
+      lastReadId=id;}
     catch(e){if(!stopped&&ticket===readSeq){clearDetail();message(read,e.message,()=>pick(id));}}
   }
   function render(){

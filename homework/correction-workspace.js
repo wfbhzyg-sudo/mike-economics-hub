@@ -1,3 +1,4 @@
+import {removeClosedDialog} from './workspace-controls.js';
 import {mobileToolsIcon} from './disclosure-menu.js';
 import {showCorrectionHistory} from './student-correction-history.js';
 import {mountQuestionSlices} from './question-slices.js';
@@ -55,7 +56,7 @@ function writingReference(root, pair, getReader) {
       move(dialog.querySelector('.frq-reading-stage'));
       select(active);switches[active].focus({preventScroll:true});
     },
-    destroy(){finish(false);cancelAnimationFrame(frame);dialog.remove();marker.remove();}
+    destroy(){finish(false);cancelAnimationFrame(frame);removeClosedDialog(dialog);marker.remove();}
   };
 }
 export function mountCorrectionReference(root,{mistake:m,state,api,metadata,h,fileMarkup,bindPreviews,date,compact=false,onEdit,onOriginal}){

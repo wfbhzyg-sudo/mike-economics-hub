@@ -1,4 +1,4 @@
-import {confirmAction, requestText, openWorkspaceDialog, mountWorkspaceFilters, undoToast} from '../homework/workspace-controls.js';
+import {confirmAction, requestText, openWorkspaceDialog, mountWorkspaceFilters, undoToast, removeClosedDialog, watchWorkspaceView} from '../homework/workspace-controls.js';
 import {categoryField} from '../homework/assessment-category.js';
 import {scoreModeField} from '../homework/assignment-navigation.js';
 import {showGuide} from './work-guide.js';
@@ -461,7 +461,7 @@ async function openAssembledPapers(){
  document.body.append(dlg);dlg.showModal();
  const close=()=>dlg.close();dlg.querySelector('[data-close]').onclick=close;
  window.addEventListener('hashchange',close,{once:true});
- dlg.onclose=()=>{window.removeEventListener('hashchange',close);dlg.remove();};
+ dlg.onclose=()=>{window.removeEventListener('hashchange',close);removeClosedDialog(dlg);};
  try{
   const {papers}=await hw('library/assembled-papers');
   if(!dlg.open)return;
@@ -482,7 +482,7 @@ function openBankPublish({items=[...bankState.selected.values()],title='',keepCa
  const classes=state.meta.classes.filter(c=>!c.archived);
  const clientId=crypto.randomUUID(),dlg=document.createElement('dialog');dlg.className='tw-dialog bank-publish-dialog';
  const leave=()=>dlg.close();window.addEventListener('hashchange',leave,{once:true});
- dlg.addEventListener('close',()=>{window.removeEventListener('hashchange',leave);dlg.remove();},{once:true});
+ dlg.addEventListener('close',()=>{window.removeEventListener('hashchange',leave);removeClosedDialog(dlg);},{once:true});
  dlg.innerHTML=`<form class="tw-dialog-form"><h2>题库组卷</h2><details class="bank-paper-tools"><summary>试卷工具 · ${items.length} 题</summary><div><button type="button" class="tw-button" data-bank-pdf>下载含答案 PDF</button></div></details>
  ${audiencePicker(classes,{},h)}
  <label class="tw-field"><span>作业名称</span><input name="title" required maxlength="120" value="${h(title||(items.length>1?'题库组卷 · '+new Date().toISOString().slice(0,10):'题库练习'))}"></label>
@@ -634,7 +634,7 @@ async function bank(){
   const dialog=document.createElement('dialog');dialog.className='tw-dialog';
   dialog.setAttribute('aria-label','按顺序选题');
   dialog.innerHTML=`<form class="tw-dialog-form"><h2>按顺序选题</h2><label class="tw-field">从当前结果中取前几题<input name="count" type="number" inputmode="numeric" min="1" max="${pool.length}" step="1" value="${Math.min(10,pool.length)}" required></label><p class="tw-note">可再选 ${pool.length} 题，已选题目会保留。</p><div class="tw-dialog-actions"><button type="button" class="tw-button" data-cancel>取消</button><button type="submit" class="tw-button tw-primary">加入组卷</button></div></form>`;
-  document.body.append(dialog);dialog.onclose=()=>dialog.remove();
+  document.body.append(dialog);dialog.onclose=()=>removeClosedDialog(dialog);
   dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
   dialog.querySelector('form').onsubmit=e=>{
    e.preventDefault();const count=e.currentTarget.elements.count.valueAsNumber;
@@ -807,7 +807,8 @@ async function render(){
  const fromToday=location.hash==='#home';
  if(fromToday)history.replaceState(history.state,'','#guide');
  const renderedHash=location.hash;
- dirtyForms.clear();state.restoreView=null;state.controller?.abort();state.viewCleanup?.();state.viewCleanup=null;state.controller=new AbortController();const version=++state.version;state.homework?.unmountTeacherHomework();surface.hidden=true;status.textContent='';main.setAttribute('aria-busy','true');main.innerHTML='<div class="ui-loading-skeleton" role="status"><span class="sr-only">正在读取教学记录…</span><i></i><i></i><i></i></div>';
+ const stopViewMotion=watchWorkspaceView(main,renderedHash.split('?')[0]||'guide');
+ dirtyForms.clear();state.restoreView=null;state.controller?.abort();state.viewCleanup?.();state.viewCleanup=null;state.controller=new AbortController();const version=++state.version;state.homework?.unmountTeacherHomework({resetMotion:renderedHash.split('?')[0]!==state.lastHash?.split('?')[0]});surface.hidden=true;status.textContent='';main.setAttribute('aria-busy','true');main.innerHTML='<div class="ui-loading-skeleton" role="status"><span class="sr-only">正在读取教学记录…</span><i></i><i></i><i></i></div>';
  const [section='library',part='',third='',fourth='']=location.hash.slice(1).split('/').map(x=>{try{return decodeURIComponent(x);}catch{return x;}}),key=section&&titles[section]?section:'guide';main.classList.toggle('tw-host-toolbar',['work','library'].includes(key)||key==='settings'&&part!=='audit');document.body.dataset.section=key;document.body.dataset.library=String(key==='library'||key==='work'&&part==='library');document.body.dataset.workTask=(key==='work'&&['new','edit','answer','review','mcq-import','mcq'].includes(part))?'true':'false';const [title,description]=key==='bank'&&part==='issues'?['学生题面反馈','']:titles[document.body.dataset.library==='true'?'library':key];$('.tw-page-heading').hidden=key==='settings'&&part!=='audit'||key==='bank'&&part==='crop';$('#page-title').textContent=title;$('#page-description').textContent=description;$('#publish-shortcut').hidden=key==='work'&&['new','edit','answer','mcq-import','review','mcq'].includes(part);document.title=title+' · Mike 的经济一页通';navigation(document.body.dataset.library==='true'?'library':key==='student'?'classes':key==='question'?'books':key);if(key==='books'&&part==='progress'&&state.meta.books.some(b=>b.id===third))state.book=third;
  const readingPage=['games','student','settings','feedback','books','question','home','mock-stats'].includes(key)||document.body.dataset.library==='true'||key==='work'&&part==='result';
  document.body.toggleAttribute('data-reading-page',readingPage);
@@ -827,7 +828,7 @@ async function render(){
    const {showLectures}=await import('./lecture-desk.js');if(state.version===version)await showLectures({main,state,hw,toast,mode:part,origin:third});
  }else if(key==='library')await work(location.hash.slice(1)||'library');else if(key==='bank'){if(part==='crop')await bankCrop(third);else if(part==='issues'){const host=document.createElement('section');main.replaceChildren(host);await teacherQuestionIssues(host,hw);}else await bank();}else if(key==='corrections'){const {mountCorrectionDesk}=await import('./correction-desk.js');if(version!==state.version)return;await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,placeClassControl,toast});}else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats')await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon});}
  catch(e){if(version!==state.version||e.name==='AbortError')return;surface.hidden=true;main.innerHTML=empty('暂时无法打开',h(errorText(e)),'<button class="tw-button tw-primary" id="retry-page">重新连接</button>');$('#retry-page').onclick=()=>void render();}
- finally{if(version===state.version){main.setAttribute('aria-busy','false');state.lastHash=renderedHash;if(document.activeElement===document.body||document.activeElement===main||document.activeElement?.id==='teacher-content')(surface.hidden?main:$('#homework-main')).focus({preventScroll:true});state.restoreView?.();}}
+ finally{stopViewMotion?.();if(version===state.version){main.setAttribute('aria-busy','false');state.lastHash=renderedHash;if(document.activeElement===document.body||document.activeElement===main||document.activeElement?.id==='teacher-content')(surface.hidden?main:$('#homework-main')).focus({preventScroll:true});state.restoreView?.();}}
 }
 bindDisclosureMenus($('.tw-brand'),'.tw-account');
 $('.tw-skip').addEventListener('click', event => {

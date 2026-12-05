@@ -1,4 +1,4 @@
-import {openWorkspaceDialog} from './workspace-controls.js';
+import {openWorkspaceDialog, enterQuestion} from './workspace-controls.js';
 import {validTeacherItemScore} from './score-entry.js';
 import {mountInlineFeedback} from './frq-inline.js';
 import {readSubmissionStatus} from './submission-poll.js';
@@ -53,6 +53,7 @@ export function mountReviewStudio(root,{submission:s,title,name,files,userId,que
 
   }
   function select(index,focus=false){const previous=active;active=Math.max(0,Math.min(rows.length-1,index));$$('[data-grade]').forEach((el,i)=>{el.dataset.active=String(i===active);el.querySelector('.rv-question-id').setAttribute('aria-pressed',String(i===active));});const q=s.rubricSnapshot[active],inline=q?.type==='short';
+    if(previous!==active)enterQuestion($('.rv-document'));
     if(previous!==active||!shell.dataset.evidenceReady){
       shell.dataset.evidenceReady='true';const plain=$('.rv-document>.rv-gallery');plain.hidden=inline;
       $('.rv-source-switch').hidden=inline||!s.choices;

@@ -227,7 +227,7 @@ html:has(.mobile-correction-frame[open]){overflow:hidden;overscroll-behavior:non
   display:grid;place-items:center;width:50px;min-width:50px;height:50px;min-height:50px;border:0;
   border-radius:50%;padding:0;color:white;background:#173c52;box-shadow:0 3px 12px #13354840;pointer-events:auto;
 }
-.mobile-tool-toggle svg{transition:transform .18s ease}
+.mobile-tool-toggle svg{transition:transform var(--dur-ui) var(--ease-out)}
 .mobile-tool-toggle[aria-expanded=true] svg,.mobile-desk-menu[open] .mobile-tool-toggle svg{transform:rotate(45deg)}
 #main .mobile-correction-tools .mobile-tool-list:not([hidden]),#main .mobile-desk-menu[open] .mobile-tool-list{
   display:grid;min-width:165px;max-width:calc(100vw - 32px);max-height:calc(var(--correction-height,100dvh) - 136px);

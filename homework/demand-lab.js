@@ -1,3 +1,4 @@
+import {removeClosedDialog} from './workspace-controls.js';
 // A fixed supply schedule and a parallel demand shift, measured in quantity units.
 export function equilibrium(shift){
   const p=(90+shift)/3;
@@ -62,7 +63,7 @@ export function mountDemandLab(host,{teacher}){
   if(teacher){const trigger=section.querySelector('[data-project]');trigger.onclick=()=>{
     if(expanded){section.parentElement.close();return;}
     const dialog=document.createElement('dialog');dialog.className='demand-projection';dialog.setAttribute('aria-label','Market equilibrium projection');host.append(dialog);dialog.append(section);
-    dialog.onclose=()=>{expanded=false;host.prepend(section);dialog.remove();trigger.textContent='投影';trigger.focus();};expanded=true;trigger.textContent='退出投影';dialog.showModal();trigger.focus();
+    dialog.onclose=()=>{expanded=false;host.prepend(section);removeClosedDialog(dialog);trigger.textContent='投影';trigger.focus();};expanded=true;trigger.textContent='退出投影';dialog.showModal();trigger.focus();
   };}
   update(0);
 }

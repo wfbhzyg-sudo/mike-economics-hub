@@ -819,8 +819,8 @@ progress {
   opacity: 0;
   pointer-events: none;
   transition:
-    transform 0.2s ease,
-    opacity 0.2s ease;
+    transform var(--dur-ui) var(--ease-out),
+    opacity var(--dur-ui) var(--ease-out);
 }
 #notice.visible {
   opacity: 1;
@@ -1781,7 +1781,7 @@ main:focus,main:focus-visible {outline:none;}
 .sh-hero h2 { margin:0; font-family:var(--serif); font-size:24px; line-height:1.25; text-wrap:balance; }
 .sh-meta { margin:4px 0 0; color:var(--muted); font-size:13px; }
 .sh-meter { margin:12px 0 6px; height:8px; border-radius:999px; background:#e7e2d6; overflow:hidden; }
-.sh-meter span { display:block; height:100%; min-width:2px; border-radius:999px; background:#5c7a63; transition:width .16s ease; }
+.sh-meter span { display:block; height:100%; min-width:2px; border-radius:999px; background:#5c7a63; }
 .sh-saved { margin:0; color:var(--muted); font-size:13px; }
 .sh-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
 .sh-actions .primary, .sh-actions .secondary { min-height:42px; display:inline-flex; align-items:center; justify-content:center; padding:0 16px; }

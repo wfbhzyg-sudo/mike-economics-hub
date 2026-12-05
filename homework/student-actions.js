@@ -1,3 +1,4 @@
+import {removeClosedDialog} from './workspace-controls.js';
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function flaggedBookmarks(anchor,{api,source,assignmentId,version,items}){
   if(!anchor||!items?.length)return;
@@ -61,7 +62,7 @@ export function mountRecall(host,api,ref,onFinished){
         };
         if(current.status==='submitted')done(current);
         form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');if(b.disabled)return;b.disabled=true;try{const r=await api(url+'/submit',{method:'POST',body:{...ref,choice:form.elements.choice.value,helped:form.helped.checked}});done(r.attempt);}catch(err){status.textContent=err.message;b.disabled=false;}};
-        dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.onclose=()=>{dialog.remove();if(attempt?.status==='submitted')onFinished?.();if(label.isConnected)label.focus({preventScroll:true});};dialog.showModal();
+        dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.onclose=()=>{removeClosedDialog(dialog);if(attempt?.status==='submitted')onFinished?.();if(label.isConnected)label.focus({preventScroll:true});};dialog.showModal();
       }catch(e){label.textContent='重试再练 · '+e.message;}finally{label.disabled=false;}
     };
   }
@@ -84,7 +85,7 @@ export function questionIssue(host,api,ref){
     d.innerHTML='<form><header><h2>报告题面问题</h2><button type="button" data-close>关闭</button></header><label>问题类型<select name="reason">'+['缺少图表','选项不完整','题干看不清','其他问题'].map(s=>'<option>'+s+'</option>').join('')+'</select></label><label>补充说明<textarea name="note" maxlength="400" rows="2"></textarea></label><p role="status"></p><button type="submit">提交反馈</button></form>';
     (host.closest('main')||host).append(d);const form=d.querySelector('form'),status=form.querySelector('[role=status]'),send=form.querySelector('[type=submit]');
     form.onsubmit=e=>e.preventDefault();form.reason.value=draft.reason;form.note.value=draft.note;form.oninput=()=>draft={reason:form.reason.value,note:form.note.value};
-    d.onclose=()=>{d.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});};d.querySelector('[data-close]').onclick=()=>d.close();d.showModal();
+    d.onclose=()=>{removeClosedDialog(d);if(trigger.isConnected)trigger.focus({preventScroll:true});};d.querySelector('[data-close]').onclick=()=>d.close();d.showModal();
     function receipt(item){status.textContent=(item.status==='open'?'已报告 · 等待教师查看':item.status==='checking'?'教师核对中':'教师已处理')+(item.reply?' · '+item.reply:'')+(item.updatedVersion?' · 题库 v'+item.updatedVersion+'（本卷 v'+item.reportedVersion+'）':'');trigger.setAttribute('aria-label','查看题面反馈');form.querySelector('h2').textContent=item.reason;
       const note=document.createElement('p');note.className='issue-receipt-note';
       note.textContent=item.note||'';if(note.textContent)status.before(note);

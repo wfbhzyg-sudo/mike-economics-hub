@@ -1,3 +1,4 @@
+import {removeClosedDialog} from './workspace-controls.js';
 export const returnReasons = [
   {code:'analysis', label:'解析不完整', prompt:'请补上从题目条件到答案的关键推理或计算步骤。'},
   {code:'concept', label:'知识点理解错误', prompt:'请重新核对本题涉及的经济学概念，再用它解释你的答案。'},
@@ -25,7 +26,7 @@ export function chooseReturnReason(trigger,{title='退回订正',draft={},onInpu
     const cancel=()=>dialog.close();
     window.addEventListener('hashchange',cancel,{once:true});
     dialog.addEventListener('close',()=>{
-      window.removeEventListener('hashchange',cancel);dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});resolve(result);
+      window.removeEventListener('hashchange',cancel);removeClosedDialog(dialog);if(trigger.isConnected)trigger.focus({preventScroll:true});resolve(result);
     },{once:true});
     form.querySelector('[data-cancel]').onclick=cancel;
     form.onsubmit=e=>{

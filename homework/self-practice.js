@@ -1,4 +1,4 @@
-import {confirmAction} from './workspace-controls.js';
+import {confirmAction, removeClosedDialog, enterQuestion} from './workspace-controls.js';
 import {flaggedBookmarks} from './student-actions.js';
 import {subjectIds,subjectInfo,isSubject} from './subject-catalog.js';
 import {paperDownload} from './paper-download.js';
@@ -55,7 +55,7 @@ export function createSelfPracticeUI(ctx) {
   let destroy = null;
   let creationVersion=0;
   const dialogs=new Set();
-  const closeDialogs=()=>{lessons.destroy();for(const dialog of dialogs){dialog.close();dialog.remove();}dialogs.clear();};
+  const closeDialogs=()=>{lessons.destroy();for(const dialog of dialogs){dialog.close();removeClosedDialog(dialog);}dialogs.clear();};
   const attachDialog=dialog=>{dialogs.add(dialog);dialog.addEventListener('close',()=>dialogs.delete(dialog));document.body.append(dialog);};
 
   function readCreate(course) {
@@ -174,7 +174,7 @@ export function createSelfPracticeUI(ctx) {
         compact.removeEventListener('change',resize);
         if(dialog.returnValue==='apply')Object.assign(settings,draft);
         draft=null;applyButton=null;
-        setup.prepend(configuration);dialog.remove();minutesInput.value=settings.minutes;
+        setup.prepend(configuration);removeClosedDialog(dialog);minutesInput.value=settings.minutes;
         if(page.isConnected){paint();if(compact.matches)openSettings.focus({preventScroll:true});}
       },{once:true});
       actions.querySelector('[data-cancel]').onclick=()=>dialog.close();
@@ -353,7 +353,7 @@ export function createSelfPracticeUI(ctx) {
     dialog.innerHTML = `<header><h2>全部模考记录</h2><button type="button" class="sp-icon" data-close aria-label="关闭">×</button></header>
       <div class="sp-history-body">${recentMarkup(attempts, h)}</div>`;
     attachDialog(dialog);
-    dialog.addEventListener('close', () => dialog.remove());
+    dialog.addEventListener('close', () => removeClosedDialog(dialog));
     dialog.querySelector('[data-close]').onclick = () => dialog.close();
     dialog.querySelectorAll('[data-open-attempt]').forEach((button) => {
       button.onclick = () => {
@@ -496,11 +496,11 @@ export function createSelfPracticeUI(ctx) {
       answerHost.querySelector('[data-next]').onclick=()=>index===questions.length-1?review():goTo(index+1);
       paintState();
     };
-    const goTo=next=>{if(submitting||!current())return;const target=Math.max(0,Math.min(questions.length-1,next));if(target===index)return;index=target;paintQuestion();scheduleSave();main.scrollTo({top:0});questionHost.querySelector('#mcq-question-heading').focus({preventScroll:true});};
+    const goTo=next=>{if(submitting||!current())return;const target=Math.max(0,Math.min(questions.length-1,next));if(target===index)return;index=target;paintQuestion();enterQuestion(questionHost);scheduleSave();main.scrollTo({top:0});questionHost.querySelector('#mcq-question-heading').focus({preventScroll:true});};
     const paletteDialog=()=>{
       if(!current())return;closeDialogs();const dialog=document.createElement('dialog');dialog.className='sp-dialog mcq-palette-dialog';
       dialog.innerHTML=`<header><h2>答题卡</h2><button type="button" class="sp-icon" data-close aria-label="关闭">×</button></header><section class="sp-submit-body"><p>未答 ${questions.filter(q=>!answers[q.id]).length} 题 · 标记 ${flags.size} 题</p>${questionIndexMarkup}<div class="task-action-row paper-palette-actions">${paperDownload('mock',id)}</div></section><footer><button type="button" class="primary wide" data-review>检查并提交</button></footer>`;
-      attachDialog(dialog);dialog.addEventListener('close',()=>dialog.remove());dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+      attachDialog(dialog);dialog.addEventListener('close',()=>removeClosedDialog(dialog));dialog.querySelector('[data-close]').onclick=()=>dialog.close();
       bindQuestionIndex(dialog,{questions,index,answered:q=>Boolean(answers[q.id]),flags,jump:n=>{dialog.close();goTo(n);}});
       dialog.querySelector('[data-review]').onclick=()=>{dialog.close();review();};dialog.showModal();
     };
@@ -510,7 +510,7 @@ export function createSelfPracticeUI(ctx) {
         await sync();if(!current()||frozen)return;
         closeDialogs();const unanswered=questions.filter(q=>!answers[q.id]).length,dialog=document.createElement('dialog');dialog.className='sp-dialog sp-submit-dialog mcq-palette-dialog';
         dialog.innerHTML=`<header><h2>检查并提交</h2><button type="button" class="sp-icon" data-close aria-label="关闭">×</button></header><div class="sp-submit-body"><p>${questions.length} 题中已答 <strong>${questions.length-unanswered}</strong> 题，未答 <strong>${unanswered}</strong> 题。</p>${unanswered?'<p class="sp-warn">未答题按 0 分计。交卷后不能修改原答案。</p>':''}${dirty?'<p class="sp-warn">还有答案未同步，交卷时会再次保存。</p>':''}${questionIndexMarkup}</div><footer><button type="button" class="secondary" data-close>再看看</button><button type="button" class="primary" data-confirm>确认交卷</button></footer>`;
-        attachDialog(dialog);bindQuestionIndex(dialog,{questions,index,answered:q=>Boolean(answers[q.id]),flags,jump:n=>{dialog.close();goTo(n);}});dialog.addEventListener('close',()=>dialog.remove());dialog.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dialog.close());dialog.querySelector('[data-confirm]').onclick=()=>{dialog.close();submitPaper(false);};dialog.showModal();
+        attachDialog(dialog);bindQuestionIndex(dialog,{questions,index,answered:q=>Boolean(answers[q.id]),flags,jump:n=>{dialog.close();goTo(n);}});dialog.addEventListener('close',()=>removeClosedDialog(dialog));dialog.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dialog.close());dialog.querySelector('[data-confirm]').onclick=()=>{dialog.close();submitPaper(false);};dialog.showModal();
       }finally{reviewing=false;}
     };
     const submitPaper=async(auto)=>{

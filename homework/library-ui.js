@@ -1,3 +1,4 @@
+import {removeClosedDialog} from './workspace-controls.js';
 import {categoryField} from './assessment-category.js';
 import {paperCheckButton} from './paper-check.js';
 import {subjectIds,subjectInfo,unitIdentity,unitCourse} from './subject-catalog.js';
@@ -19,7 +20,7 @@ const recall=(key,fallback)=>{try{return JSON.parse(sessionStorage.getItem(key))
 export async function showLibrary({main,state,api,post,put,go,toast},unitOrTopic='',topicOrMode='',readerMode='',viewDetail=''){
  let disposed=false,content,readerCleanup,questions,sources,dialog,sourceReader,closeBankMenus,boardCleanup;
  const events=new AbortController();
- state.viewCleanup=()=>{disposed=true;events.abort();boardCleanup?.();closeBankMenus?.();readerCleanup?.();content?.libraryDispose?.();sourceReader?.destroy?.();dialog?.close();dialog?.remove();document.body.classList.remove('library-focused','library-project');};
+ state.viewCleanup=()=>{disposed=true;events.abort();boardCleanup?.();closeBankMenus?.();readerCleanup?.();content?.libraryDispose?.();sourceReader?.destroy?.();dialog?.close();removeClosedDialog(dialog);document.body.classList.remove('library-focused','library-project');};
  const teacher=state.user.role==='teacher',$=s=>main.querySelector(s);
  const {units}=await api('library/catalog');if(disposed)return;
  if(!units.length){main.innerHTML='<section class="library-work"><h1>课程教学包</h1><p>老师开放课程后，课件与教材会显示在这里。</p></section>';return;}
@@ -157,8 +158,8 @@ export async function showLibrary({main,state,api,post,put,go,toast},unitOrTopic
     d.querySelector('[data-board-reportopen]')?.addEventListener('click',()=>{d.querySelector('[data-board-reportform]').hidden=false;});
     d.querySelector('[data-board-reportcancel]')?.addEventListener('click',()=>{d.querySelector('[data-board-reportform]').hidden=true;});
     d.querySelector('[data-board-reportform]')?.addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.currentTarget;const reason=new FormData(f).get('reason');const detail=String(new FormData(f).get('detail')||'').trim();try{await post(`library/board/${n.id}/report`,{reason:detail?reason+'：'+detail:reason});toast('已提交举报，老师会尽快处理');d.close();}catch(err){toast(err.message);}});
-    d.querySelector('[data-board-pin]')?.addEventListener('click',async ev=>{const button=ev.currentTarget;button.disabled=true;try{await api(`library/board/${n.id}`,{method:'PATCH',body:{pinned:!n.pinned}});toast(n.pinned?'已取消置顶':'已置顶');d.close();d.remove();load();}catch(err){toast(err.message);button.disabled=false;}});
-    d.querySelector('[data-board-hide]')?.addEventListener('click',async ev=>{const button=ev.currentTarget;button.disabled=true;try{await api(`library/board/${n.id}`,{method:'PATCH',body:{status:n.status==='hidden'?'visible':'hidden'}});toast(n.status==='hidden'?'已恢复显示':'已隐藏便签');d.close();d.remove();load();}catch(err){toast(err.message);button.disabled=false;}});
+    d.querySelector('[data-board-pin]')?.addEventListener('click',async ev=>{const button=ev.currentTarget;button.disabled=true;try{await api(`library/board/${n.id}`,{method:'PATCH',body:{pinned:!n.pinned}});toast(n.pinned?'已取消置顶':'已置顶');d.close();removeClosedDialog(d);load();}catch(err){toast(err.message);button.disabled=false;}});
+    d.querySelector('[data-board-hide]')?.addEventListener('click',async ev=>{const button=ev.currentTarget;button.disabled=true;try{await api(`library/board/${n.id}`,{method:'PATCH',body:{status:n.status==='hidden'?'visible':'hidden'}});toast(n.status==='hidden'?'已恢复显示':'已隐藏便签');d.close();removeClosedDialog(d);load();}catch(err){toast(err.message);button.disabled=false;}});
    },'lib-board-detail');
   }
   function openAll(){
@@ -189,7 +190,7 @@ export async function showLibrary({main,state,api,post,put,go,toast},unitOrTopic
  }
  async function openSheet(title,markup,bind,extraClass=''){
   const active=document.activeElement,trigger=active?.closest('details')?.querySelector(':scope > summary')||active;
-  dialog?.close();dialog?.remove();dialog=document.createElement('dialog');dialog.className='lib-dialog';dialog.setAttribute('aria-labelledby','library-dialog-title');dialog.innerHTML=`<header><h2 id="library-dialog-title">${h(title)}</h2><button type="button" data-close aria-label="关闭面板">×</button></header>${markup}`;if(extraClass)dialog.classList.add(extraClass);document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});dialog.addEventListener('close',()=>{if(!disposed&&trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});dialog.showModal();bind?.(dialog);
+  dialog?.close();removeClosedDialog(dialog);dialog=document.createElement('dialog');dialog.className='lib-dialog';dialog.setAttribute('aria-labelledby','library-dialog-title');dialog.innerHTML=`<header><h2 id="library-dialog-title">${h(title)}</h2><button type="button" data-close aria-label="关闭面板">×</button></header>${markup}`;if(extraClass)dialog.classList.add(extraClass);document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});dialog.addEventListener('close',()=>{if(!disposed&&trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});dialog.showModal();bind?.(dialog);
  }
   async function release(){try{
    const classes=(await api('classes')).classes;if(disposed)return;

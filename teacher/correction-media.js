@@ -1,3 +1,4 @@
+import {removeClosedDialog} from '../homework/workspace-controls.js';
 import {pdfLibrary,openPDF} from '../homework/pdf-reader.js';
 
 // The desk lives longer than a selected paper. Cancel bitmap work whenever the
@@ -37,7 +38,7 @@ export function createCorrectionMedia(root,detail){
     dialog.querySelector('strong').textContent=label;let scale=1;const host=dialog.querySelector('.cd-lg');
     function draw(){host.style.width=scale*100+'%';host.dataset.zoom=scale;host.replaceChildren();media(host,f,page,true);dialog.querySelector('output').textContent=(scale*100)+'%';dialog.querySelector('[data-less]').disabled=scale<=1;dialog.querySelector('[data-more]').disabled=scale>=3;}
     dialog.querySelector('[data-more]').onclick=()=>{scale+=.5;draw();};dialog.querySelector('[data-less]').onclick=()=>{scale-=.5;draw();};
-    dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.onclose=()=>{dialog.remove();zoomDialog=null;if(trigger.isConnected)trigger.focus({preventScroll:true});};
+    dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.onclose=()=>{removeClosedDialog(dialog);zoomDialog=null;if(trigger.isConnected)trigger.focus({preventScroll:true});};
     document.body.append(dialog);dialog.showModal();draw();
   }
   function attach(host,files,label){
