@@ -1,3 +1,4 @@
+import {removeClosedDialog} from './workspace-controls.js';
 export function bindReportTopics(root,{onLeave}={}){
   const dialog=document.createElement('dialog');
   dialog.className='rr-dialog';
@@ -34,5 +35,5 @@ export function bindReportTopics(root,{onLeave}={}){
   };
   root.addEventListener('click',open);
   dialog.addEventListener('click',e=>{if(e.target.closest('a')){onLeave?.();dialog.close()}});
-  return ()=>{root.removeEventListener('click',open);dialog.remove()};
+  return ()=>{root.removeEventListener('click',open);if(dialog.open)dialog.close();removeClosedDialog(dialog)};
 }

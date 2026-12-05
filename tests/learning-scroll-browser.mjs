@@ -35,7 +35,7 @@ try {
     });
     assert.deepEqual(await metrics(), before, 'scrolling at the boundary must not resize the workspace');
     const edges = await page.evaluate(() =>
-      ['.lo-diag-head','.lo-diag-metrics','.lo-qtable'].map(selector => {
+      ['.lo-diag-head','.lo-diag-summary','.lo-qtable'].map(selector => {
         const box = document.querySelector(selector).getBoundingClientRect();
         return [Math.round(box.left), Math.round(box.right)];
       }));

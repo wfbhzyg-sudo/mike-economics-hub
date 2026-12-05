@@ -1,3 +1,4 @@
+import {afterWorkspaceExit} from './workspace-controls.js';
 export const mobileToolsIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>';
 
 // Keep contextual menus visible inside narrow and independently scrolling readers.
@@ -28,13 +29,18 @@ export function bindDisclosureMenus(root, selector) {
       {left: viewport?.offsetLeft || 0, top: viewport?.offsetTop || 0, width: viewport?.width || innerWidth, height: viewport?.height || innerHeight});
     Object.assign(panel.style, {position:'fixed', inset:'auto', margin:'0', left:p.left+'px', top:p.top+'px', width:p.width+'px', maxHeight:p.maxHeight+'px', overflowY:'auto', zIndex:'150'});
     panel.setAttribute('data-positioned','');
+    panel.toggleAttribute('data-popover-above', p.top < trigger.getBoundingClientRect().top);
   };
   function close(entry, restore = false) {
     if (!entry) return;
     entry.details.open = false;
     if (entry.panel.hidePopover && entry.panel.matches(':popover-open')) entry.panel.hidePopover();
-    entry.panel.removeAttribute('data-positioned');
-    entry.panel.style.cssText = entry.originalStyle;
+    afterWorkspaceExit(entry.panel, () => {
+      if (entry.details.open) return;
+      entry.panel.removeAttribute('data-positioned');
+      entry.panel.removeAttribute('data-popover-above');
+      entry.panel.style.cssText = entry.originalStyle;
+    });
     if (active === entry) active = null;
     if (restore && entry.trigger.isConnected) entry.trigger.focus({preventScroll:true});
   }

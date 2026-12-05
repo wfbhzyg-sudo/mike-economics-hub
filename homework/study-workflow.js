@@ -1,4 +1,4 @@
-import {anchorWorkspacePopover, bindWideTable, openWorkspaceDialog, undoToast} from './workspace-controls.js';
+import {anchorWorkspacePopover, bindWideTable, openWorkspaceDialog, undoToast, removeClosedDialog} from './workspace-controls.js';
 import {questionIssue} from './student-actions.js';
 import {subjectIds,subjectInfo} from './subject-catalog.js';
 import {coursesFor,selectedCourse,rememberCourse,courseLabel,singleClassCourse} from './course-scope.js';
@@ -195,7 +195,7 @@ export function openDiscussion({api,user,assignmentId,item='',version,classes,tr
         if(text)text.value=value;
         (text||cancel).autofocus=true;
         openWorkspaceDialog(decision,opener||trigger);
-        decision.addEventListener('close',()=>decision.remove(),{once:true});
+        decision.addEventListener('close',()=>removeClosedDialog(decision),{once:true});
         cancel.onclick=()=>decision.close();
         decision.addEventListener('cancel',e=>{if(send.disabled)e.preventDefault();});
         editor.onsubmit=async e=>{
@@ -257,7 +257,7 @@ export function openDiscussion({api,user,assignmentId,item='',version,classes,tr
       finally{send.disabled=false;select.disabled=false;text.readOnly=false;}
     };
   }
-  d.addEventListener('close',()=>{epoch++;remember(classId);stream?.close();d.remove();trigger?.focus({preventScroll:true});},{once:true});
+  d.addEventListener('close',()=>{epoch++;remember(classId);stream?.close();removeClosedDialog(d);trigger?.focus({preventScroll:true});},{once:true});
   void refresh(true);
   return d;
 }
@@ -270,7 +270,7 @@ async function openBlockedStudents({api,parent,trigger,onChange}) {
   dialog.querySelector('[data-close]').onclick=()=>dialog.close();
   const feed=dialog.querySelector('.study-feed'), status=dialog.querySelector('[role=status]');
   let changed=false;
-  dialog.addEventListener('close',()=>{dialog.remove();if(changed&&parent.open)onChange();},{once:true});
+  dialog.addEventListener('close',()=>{removeClosedDialog(dialog);if(changed&&parent.open)onChange();},{once:true});
   const empty=()=>{if(!feed.childElementCount)feed.textContent='当前没有屏蔽的同学。';};
   try{
     const {items}=await api('question-blocks');

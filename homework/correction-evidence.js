@@ -1,3 +1,4 @@
+import {removeClosedDialog} from './workspace-controls.js';
 import {splitChoiceCorrection} from './choice-correction.js';
 
 const labels={recorded:'已提交',passed:'订正通过',manual:'待教师核对',revise:'需补充',queued:'待验收'};
@@ -21,7 +22,7 @@ export function openCorrectionEvidence(trigger) {
   dialog.setAttribute('aria-label',title.textContent);dialog.className='correction-reader';
   dialog.append(head,body);body.setAttribute('aria-live','polite');
   document.body.append(dialog);dialog.showModal();
-  dialog.onclose=()=>{controller.abort();dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});};
+  dialog.onclose=()=>{controller.abort();removeClosedDialog(dialog);if(trigger.isConnected)trigger.focus({preventScroll:true});};
   dialog.onclick=e=>{if(e.target===dialog && (e.clientX<dialog.getBoundingClientRect().left || e.clientX>dialog.getBoundingClientRect().right || e.clientY<dialog.getBoundingClientRect().top || e.clientY>dialog.getBoundingClientRect().bottom))dialog.close();};
   async function load(){
     body.replaceChildren(el('p','正在读取订正…'));

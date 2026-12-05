@@ -1,6 +1,6 @@
 import {mockTaskPage} from './mock-tasks.js';
 import {scoreBadge} from './score-bands.js';
-import {openWorkspaceDialog,confirmAction,anchorWorkspacePopover} from './workspace-controls.js';
+import {openWorkspaceDialog,confirmAction,anchorWorkspacePopover, removeClosedDialog, watchWorkspaceView} from './workspace-controls.js';
 import {correctionBlockReason,correctionDeadlineLabel} from './choice-correction.js';
 import {categoryField} from './assessment-category.js';
 import {scoreModeField} from './assignment-navigation.js';
@@ -635,7 +635,7 @@ async function answerPage(id) {
       main.append(d);
       paperCheckButton(d.querySelector('[data-return]'),async()=>({questions,audience:a,classes:state.classes,students:(await api('students')).students,title:a.title,files:qu.ids(),meta:file=>api('files/'+encodeURIComponent(file)+'?meta=1')}));
       d.querySelector('[data-paper-step]').onclick=()=>{d.close();go('edit/'+id);};
-      d.querySelector('[data-return]').onclick=()=>d.close();d.querySelector('[data-confirm]').onclick=()=>{accepted=true;d.close()};d.onclose=()=>{d.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});resolve(accepted)};d.showModal();
+      d.querySelector('[data-return]').onclick=()=>d.close();d.querySelector('[data-confirm]').onclick=()=>{accepted=true;d.close()};d.onclose=()=>{removeClosedDialog(d);if(trigger?.isConnected)trigger.focus({preventScroll:true});resolve(accepted)};d.showModal();
     });
     if(!confirmed||!isCurrent())return;
     await withLockedEditor(async()=>{
@@ -1264,6 +1264,7 @@ async function render(scroll = true, opening=null) {
   if (!state.user) return showLogin();
   clearTimeout(pollTimer);
   const version = ++state.routeVersion;
+  const stopViewMotion=watchWorkspaceView(main,(embedded?embeddedRoute:location.hash.slice(1)).split('?')[0]||'assignments');
   main.setAttribute("aria-busy", "true");
   const [route = "assignments", id, questionId, libraryMode, libraryDetail] = (embedded?embeddedRoute:location.hash.slice(1)).split('?')[0].split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
   if((!route||route==='assignments')&&!main.querySelector('.assignment-card,.assignment-management-row')){
@@ -1356,6 +1357,7 @@ async function render(scroll = true, opening=null) {
     main.innerHTML = `<section class="paper">${head("WORKSPACE", "暂时无法打开")}<p class="error" role="alert">${h(e.message)}</p><div class="form-actions"><button id="retry" class="primary">重试</button>${link("assignments", "返回作业列表")}</div></section>`;
     click("#retry", () => render());
   } finally {
+    stopViewMotion?.();
     if(version===state.routeVersion)main.setAttribute("aria-busy", "false");
   }
 }
@@ -1368,7 +1370,7 @@ export async function mountTeacherHomework(route="assignments",context={}) {
   if(state.user?.role!=="teacher")throw Error("此页面仅供教师使用");
   await render(true,opening);
 }
-export function unmountTeacherHomework(){$("#preview").close();document.querySelector("#work-dialog")?.close();embeddedGeneration++;state.routeVersion++;clearTimeout(pollTimer);state.viewCleanup?.();state.viewCleanup=null;clearPDFs();main.replaceChildren();}
+export function unmountTeacherHomework({resetMotion=true}={}){if(resetMotion)watchWorkspaceView(main,null);$("#preview").close();document.querySelector("#work-dialog")?.close();embeddedGeneration++;state.routeVersion++;clearTimeout(pollTimer);state.viewCleanup?.();state.viewCleanup=null;clearPDFs();main.replaceChildren();}
 if(embedded){
   // Delegate anchors because many reused views render their links dynamically.
   main.addEventListener('click',event=>{const a=event.target.closest('a[href^="#"]');if(!a)return;const route=a.getAttribute('href').slice(1);if(a.hasAttribute('data-teacher-return')||route==='classes'||route.startsWith('work/'))return;event.preventDefault();go(route);});

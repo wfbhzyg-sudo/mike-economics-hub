@@ -1,12 +1,73 @@
+// Only wait for this surface's own paint. Native close, focus and business
+// callbacks always complete independently of this disposal.
+export function afterWorkspaceExit(node, finish) {
+  const fade = node?.getAnimations?.().find(animation => animation.transitionProperty === 'opacity');
+  if (fade) fade.finished.then(finish, finish);
+  else finish();
+}
+
+export function removeClosedDialog(dialog) {
+  if (!dialog || dialog.open) return;
+  afterWorkspaceExit(dialog, () => { if (!dialog.open) dialog.remove(); });
+}
+
+const renderedViews = new WeakMap();
+const mountingViews = new WeakMap();
+// Observe only the route's mount, so a slow data read cannot fade content
+// that was already painted. Sorting or editing the same view stays still.
+export function watchWorkspaceView(root, route) {
+  mountingViews.get(root)?.disconnect();
+  mountingViews.delete(root);
+  if (renderedViews.get(root) === route) return;
+  renderedViews.set(root, route);
+  if (!route) return;
+  const motion = /^(review\/|mcq\/|self-practice\/attempt\/)/.test(route) ? 'ui-question-enter' : 'ui-view-enter';
+  function enter(records) {
+    for (const record of records) for (const child of record.addedNodes) {
+      if (child.nodeType === 1 && child.parentNode === root && !child.hidden &&
+          !child.matches('dialog, [popover], script, style, template, .ui-loading-skeleton, .sp-loading')) {
+        child.classList.add(motion);
+      }
+    }
+  }
+  const observer = new MutationObserver(enter);
+  observer.observe(root, {childList:true});
+  mountingViews.set(root, observer);
+  return () => {
+    if (mountingViews.get(root) !== observer) return;
+    enter(observer.takeRecords());
+    observer.disconnect();
+    mountingViews.delete(root);
+  };
+}
+
+export function enterQuestion(element) {
+  if (!element) return;
+  element.classList.add('ui-question-enter');
+  const fade = element.getAnimations?.().find(animation => animation.animationName === 'ui-question-enter');
+  if (fade) {
+    fade.currentTime = 0;
+    fade.finished.then(() => element.classList.remove('ui-question-enter'), () => {});
+  } else element.classList.remove('ui-question-enter');
+}
+
+const dialogFocusHandlers = new WeakMap();
 // Shared native dialogs and filters. Views keep ownership of their data.
 export function openWorkspaceDialog(dialog, trigger = document.activeElement) {
   if (dialog.open) return;
   dialog.showModal();
-  dialog.addEventListener('close', () => {
+  const previous = dialogFocusHandlers.get(dialog);
+  if (previous) dialog.removeEventListener('close', previous);
+  function restore() {
+    if (dialog.open) return;
+    dialogFocusHandlers.delete(dialog);
+    dialog.removeEventListener('close', restore);
     if (trigger?.isConnected && trigger.getClientRects().length) {
       trigger.focus({preventScroll: true});
     }
-  }, {once: true});
+  }
+  dialogFocusHandlers.set(dialog, restore);
+  dialog.addEventListener('close', restore);
 }
 
 let activeDecision;
@@ -47,7 +108,7 @@ function ask(title, {message, value, confirmLabel = '确认', cancelLabel = '取
     dialog.addEventListener('close', () => {
       const answer = dialog.returnValue === 'accept' ? (editing ? input.value : true) : null;
       activeDecision = null;
-      dialog.remove();
+      removeClosedDialog(dialog);
       resolve(answer);
     }, {once: true});
   });
@@ -143,11 +204,13 @@ export function mountWorkspaceFilters(host, {primary = [], search, extra = [], c
     chips.hidden = !selected.length && !showReset;
     const labels=JSON.stringify([showReset, ...selected.map(item=>item.label)]);
     if(labels!==lastLabels){
+      const previous = new Set([...chips.children].map(button => button.textContent));
       lastLabels=labels;
       chips.replaceChildren(...selected.map(item => {
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.textContent = item.label + ' ×';
+        if (!previous.has(chip.textContent)) chip.classList.add('ui-chip-enter');
         chip.setAttribute('aria-label', '清除' + item.label);
         chip.onclick = () => {
           const index = [...chips.children].indexOf(chip);
@@ -227,7 +290,11 @@ export function undoToast(message, undo, commit) {
     if(stack.showPopover){stack.popover='manual';stack.showPopover();}
   }
   stack.append(toast);
-  const remove=()=>{toast.remove();if(!stack.childElementCount)stack.remove();};
+  const remove=()=>{
+    toast.inert=true;
+    toast.classList.add('ui-leaving');
+    afterWorkspaceExit(toast,()=>{toast.remove();if(!stack.childElementCount)stack.remove();});
+  };
   const timer = setTimeout(async () => {
     remove();
     if(commit)await commit();

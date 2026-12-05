@@ -1,4 +1,4 @@
-import {anchorWorkspacePopover, openWorkspaceDialog} from './workspace-controls.js';
+import {anchorWorkspacePopover, openWorkspaceDialog, removeClosedDialog} from './workspace-controls.js';
 const noteSaves = new Map();
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export async function mountInk(root,{api,put,post,userId,scope,background=null,onExport,aspect=545/755,exportLabel='保存为 PDF 并加入本题答案',exportHint='草稿自动保存，添加后仍需交卷。'}){
@@ -23,10 +23,11 @@ export async function mountInk(root,{api,put,post,userId,scope,background=null,o
    if(!fullscreen)return;
    const dialog=fullscreen;
    fullscreen=null;
+   if(dialog.open)dialog.close();
    if(origin?.isConnected)origin.replaceWith(root);
    document.documentElement.style.overflow=previousOverflow;
    document.body.classList.remove('ink-fullscreen-open');
-   dialog.remove();
+   removeClosedDialog(dialog);
    fullscreenButton.focus({preventScroll:true});
    if(!disposed)schedule();
  }

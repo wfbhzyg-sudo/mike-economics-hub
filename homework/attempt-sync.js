@@ -1,3 +1,4 @@
+import {removeClosedDialog} from './workspace-controls.js';
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function mergeDraft(base,local,remote){
   const merged={...remote,index:local.index,views:{...remote.views,...local.views},answers:{},excluded:{},responses:{},flags:[]},conflicts=[];
@@ -36,7 +37,7 @@ export function compareDraft(host,conflicts){
       form.querySelector('div').append(row);
     });
     form.onsubmit=e=>{e.preventDefault();accepted=true;d.close();};form.querySelector('[type=button]').onclick=()=>d.close();
-    d.onclose=()=>{d.remove();resolve(accepted);};d.showModal();
+    d.onclose=()=>{removeClosedDialog(d);resolve(accepted);};d.showModal();
   });
 }
 

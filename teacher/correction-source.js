@@ -1,3 +1,4 @@
+import {removeClosedDialog} from '../homework/workspace-controls.js';
 export function attachSourcePages(host,d,hw,refresh){
   for(const [index,part] of (d.correction.parts||[]).entries()){
     const action=document.createElement('button');action.type='button';action.className='tw-button';
@@ -36,7 +37,7 @@ export function attachSourcePages(host,d,hw,refresh){
       img.onpointercancel=img.onpointerup=()=>{start=null;};img.onerror=()=>{msg.textContent='原页载入失败，请重新打开';save.disabled=true;};img.src='/api/homework/'+path;
       save.onclick=async()=>{busy=true;save.disabled=true;try{await hw(sourcePath,{method:'PUT',body:{previous:part.box,previousParts:d.correction.parts,box}});dialog.close();refresh();}catch(e){msg.textContent=e.message;save.disabled=false;}finally{busy=false;}};
       dialog.querySelector('[data-close]').onclick=()=>{if(!busy)dialog.close();};dialog.oncancel=e=>{if(busy)e.preventDefault();};
-      dialog.onclose=()=>{dialog.remove();if(action.isConnected)action.focus();};
+      dialog.onclose=()=>{removeClosedDialog(dialog);if(action.isConnected)action.focus();};
       document.body.append(dialog);dialog.showModal();draw();
     };
   }
