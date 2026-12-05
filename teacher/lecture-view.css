@@ -48,3 +48,61 @@ body:has(.lo-lecture[open]) #mike-companion{visibility:hidden!important}
 
 .lecture-screen-actions {align-items:center}
 .lecture-screen-actions [role=status] {max-width:12em;font-size:clamp(12px,1.2vw,17px);line-height:1.3}
+
+.lecture-desk .ld-bar{padding:8px 10px;border:1px solid #d7e3ee;border-radius:12px;background:#eef5fb}
+.lecture-desk .ld-panes{grid-template-columns:minmax(230px,.85fr) minmax(0,2fr)}
+.lecture-desk .ld-panes>aside,.lecture-desk .ld-panes>article{border-color:#d8e2eb;background:#fff}
+.lecture-desk .ld-panes aside>header{flex-wrap:wrap;justify-content:flex-start}
+.lecture-desk .ld-panes aside>header>span{font-size:12px;font-variant-numeric:tabular-nums;color:#4a657c}
+.lecture-desk .ld-order{display:flex;flex-wrap:nowrap;gap:4px;max-width:100%}
+.lecture-desk .ld-order select{width:8em;font-size:12px}
+.lecture-desk .ld-order .ld-reorder{flex:none;min-height:34px;padding:4px 7px;white-space:nowrap}
+.lecture-desk .ld-reorder[aria-pressed=true]{background:#deebf7;border-color:#92b2cc}
+.lecture-desk [data-search]{margin-bottom:6px}
+.lecture-desk .ld-directory-row{gap:3px}
+.lecture-desk .ld-question,.ld-project .ld-project-list button{
+  display:grid;grid-template-columns:2.1em minmax(0,1fr) auto;align-items:center;gap:6px;
+  min-width:0;min-height:44px;padding:6px 8px;text-align:left;border:1px solid transparent;
+  border-radius:7px;background:transparent;color:#193447;
+}
+.lecture-desk .ld-question strong,.ld-project .ld-project-list strong{min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.lecture-desk .ld-question strong small{display:block;color:#4a657c;font-size:11px}
+.lecture-desk .ld-question[aria-current=true],.ld-project .ld-project-list [aria-current=true]{
+  border-color:#c5dbed;background:#eaf3fb;box-shadow:inset 3px 0 #2b668d;
+}
+.lecture-desk .ld-question:focus-visible,.ld-project .ld-project-list button:focus-visible{outline-offset:-2px}
+.lecture-desk .ld-rate{min-width:3.5em;padding:2px 5px;border-radius:5px;background:#edf3f8;color:#2b526f;text-align:center}
+.lecture-desk .ld-stats{border-color:#d8e2eb;background:#f2f7fb}
+.lecture-desk .ld-dist-row>div{background:#dce8f2}
+.lecture-desk .ld-dist-row i{background:#406e91}
+.ld-number{
+  display:inline-grid;place-items:center;min-width:2em;min-height:2em;padding:0 3px;
+  border-radius:6px;background:#e8eff6;color:#2b526f;font:700 12px/1 var(--tw-sans);
+  font-variant-numeric:tabular-nums;box-sizing:border-box;
+}
+.lecture-desk .ld-move{display:flex;gap:2px}
+.lecture-desk .ld-move .tw-button{min-height:34px;min-width:30px;padding:0 4px}
+.lecture-desk .ld-panes article>header{justify-content:flex-start;border-bottom:1px solid #e5edf4;padding-bottom:8px}
+.lecture-desk .ld-panes article>header h2{margin:0;font:700 clamp(15px,1.5vw,20px)/1.25 var(--tw-sans)}
+.lecture-desk .ld-panes article>header .ld-number{flex:none}
+.ld-question-menu{position:relative}
+.ld-question-menu summary{display:flex;align-items:center;gap:5px;min-height:36px;padding-inline:8px;cursor:pointer;color:#2b526f;font-size:13px}
+.ld-question-menu summary::after{content:'⌄'}
+.ld-question-menu>div{position:absolute;z-index:3;inset:auto auto calc(100% + 6px) 0;display:flex;gap:3px;padding:5px;border:1px solid #d8e2eb;border-radius:8px;background:#fff;white-space:nowrap;box-shadow:0 8px 24px #19344720}
+.ld-project>header small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ld-project>header h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.lo-lecture.ld-project>.ld-directory:not([hidden]){
+  display:flex;flex-direction:column;gap:10px;align-self:stretch;box-sizing:border-box;
+  width:min(100%,55rem);padding:16px clamp(10px,3vw,26px);overflow:hidden;
+}
+.ld-project>.ld-directory>header h3{margin:0;color:#193447;font:700 clamp(20px,3vw,32px)/1.2 var(--tw-sans)}
+.ld-project-list{display:grid;align-content:start;gap:4px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px}
+.ld-project .ld-project-list button{background:#f3f7fb;font-size:clamp(14px,1.8vw,21px)}
+.ld-project [data-directory]{background:#e2edf7;border-color:#b4cadd;font-variant-numeric:tabular-nums}
+@media(hover:hover){.lecture-desk .ld-question:hover,.ld-project .ld-project-list button:hover{background:#e3eff8}}
+@media(max-width:680px){
+  .lecture-desk .ld-panes{grid-template-columns:minmax(0,1fr)}
+  .lecture-desk .ld-move .tw-button{min-width:38px;min-height:44px}
+  .lo-lecture.ld-project>header,.lo-lecture.ld-project>footer{gap:6px;padding-inline:8px}
+  .lo-lecture.ld-project :is(header,footer) button{padding-inline:7px}
+}

@@ -13,7 +13,7 @@ const blank = {startedAt,revision:1,version:1,sequence:1,index:0,answers:{},flag
 const types = {js:'text/javascript',mjs:'text/javascript',css:'text/css',html:'text/html',svg:'image/svg+xml',woff2:'font/woff2',webp:'image/webp',png:'image/png'};
 
 for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,true],[390,844,true],[320,640,true],[844,390,true]]) {
-  const browser = mobile ? await webkit.launch({executablePath:process.env.WEBKIT_EXECUTABLE_PATH})
+  const browser = mobile && !process.env.CALCULATOR_CHROMIUM_ONLY ? await webkit.launch({executablePath:process.env.WEBKIT_EXECUTABLE_PATH})
     : await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
   try {
     const page = await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
@@ -95,12 +95,17 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     await input.press('Escape');
     await panel.waitFor({state:'hidden'});
     assert(await trigger.evaluate(button=>document.activeElement===button));
-    await page.locator('#mcq-next').click();
     await open();
+    await input.fill('125×(1+0.08');
+    await page.locator('#mcq-next').click();
+    await panel.waitFor();
+    assert.equal(await input.inputValue(),'125×(1+0.08');
+    assert.equal(await panel.locator('[data-calc-question]').textContent(),'第 2 题');
+    await checkBounds();
     await panel.getByRole('button',{name:'重用算式 1+2×3'}).click();
     assert.equal(await input.inputValue(),'1+2×3');
     await calculate('36−6÷2');
-    await panel.getByText('第 2 题',{exact:true}).waitFor();
+    await panel.locator('.calc-steps').getByText('第 2 题',{exact:true}).waitFor();
     await panel.getByText('第 1 题',{exact:true}).waitFor();
     await panel.getByText('= 33',{exact:true}).waitFor();
     if(process.env.CALCULATOR_SCREENSHOTS)await page.screenshot({path:join(process.env.CALCULATOR_SCREENSHOTS,width+'.png')});
@@ -110,7 +115,8 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     assert.equal(await page.locator('[data-strike=B]').getAttribute('aria-pressed'),'true');
     assert.equal(await trigger.getAttribute('aria-expanded'),'true');
     await page.locator('#mcq-next').click();
-    await open();
+    await panel.waitFor();
+    await checkBounds();
     assert.equal(await panel.locator('li').count(),2,'short questions share the assignment history');
     await close.click();
     await page.waitForFunction(()=>document.querySelector('.mcq-save')?.textContent.includes('已保存'));
@@ -130,7 +136,14 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     assert.equal(await page.locator('[data-choice=A]').getAttribute('aria-checked'),'true');
     assert.equal(await page.locator('[data-strike=D]').getAttribute('aria-pressed'),'true');
     assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+    await input.fill('25×');
     await page.locator('#mcq-next').click();
+    await panel.waitFor();
+    assert.equal(await input.inputValue(),'25×');
+    await calculate('25×2');
+    await panel.locator('.calc-steps').getByText('第 2 题',{exact:true}).waitFor();
+    await close.click();
+    await page.locator('#mcq-prev').click();
     assert.equal(await trigger.getAttribute('aria-expanded'),'false');
     await page.waitForFunction(()=>document.querySelector('[data-save]')?.textContent==='已保存到账号');
     await goto('submit/paper');

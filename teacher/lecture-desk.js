@@ -20,7 +20,7 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
  const cls=state.classId;
  if(!cls){main.innerHTML='<a class="tw-button" href="#classes">先选择班级</a>';return;}
  const root=document.createElement('section');root.className='lecture-desk';main.replaceChildren(root);
- const base='lecture-desk/'+esc(cls),readers=new Map(),cache=new Map();let dialog,present,closed=false,doc,stats={},selected='',term='',busy=false,readNumber=0,pickNumber=0;
+ const base='lecture-desk/'+esc(cls),readers=new Map(),cache=new Map();let dialog,present,closed=false,doc,stats={},selected='',term='',organizing=false,busy=false,readNumber=0,pickNumber=0;
  const list=()=>doc.lists.find(l=>l.id===doc.active);
  const row=()=>list().items.find(q=>q.key===selected);
  const onError=e=>{if(!closed&&e.name!=='AbortError')toast(e.message);};
@@ -49,12 +49,18 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
  }
  function table(){
    const l=list();let rows=l.items.map((q,i)=>({q,i})).filter(({q,i})=>[q.title,q.original,q.question,i+1].some(v=>clean(v).includes(clean(term))));
-   root.querySelector('[data-list]').innerHTML=rows.length?rows.map(({q,i})=>'<div class="ld-directory-row"><button class="ld-question" data-question="'+h(q.key)+'" '+(q.key===selected?'aria-current="true"':'')+'><span>'+String(i+1).padStart(2,'0')+'</span><strong>'+h(q.title)+'</strong><span class="ld-rate" aria-label="'+rateLabel(stats[q.key])+'">'+percent(stats[q.key])+'</span>'+(q.key===l.cursor?'<i aria-label="上次讲到">●</i>':'')+'</button><div class="ld-order">'+action('up','↑',false,'aria-label="上移第 '+(i+1)+' 题" data-key="'+h(q.key)+'" '+(i?'':'disabled'))+action('down','↓',false,'aria-label="下移第 '+(i+1)+' 题" data-key="'+h(q.key)+'" '+(i===l.items.length-1?'disabled':''))+'</div></div>').join(''):'<p class="ld-muted">'+(l.items.length?'没有匹配的题目。':'题单里还没有题目。')+'</p>';
+   root.querySelector('[data-list]').innerHTML=rows.length?rows.map(({q,i})=>{
+     const stat=stats[q.key],rate=percent(stat),resume=q.key===l.cursor;
+     return '<div class="ld-directory-row"><button class="ld-question" data-question="'+h(q.key)+'" '+(q.key===selected?'aria-current="true"':'')+'>'+
+       '<span class="ld-number">'+(i+1)+'</span><strong>'+h(q.title)+(resume?'<small>上次讲到</small>':'')+'</strong>'+
+       (rate==='—'?'':'<span class="ld-rate" aria-label="'+rateLabel(stat)+' '+rate+'">'+rate+'</span>')+'</button>'+
+       (organizing?'<div class="ld-move">'+action('up','↑',false,'aria-label="上移第 '+(i+1)+' 题" data-key="'+h(q.key)+'" '+(i?'':'disabled'))+action('down','↓',false,'aria-label="下移第 '+(i+1)+' 题" data-key="'+h(q.key)+'" '+(i===l.items.length-1?'disabled':''))+'</div>':'')+'</div>';
+   }).join(''):'<p class="ld-muted">'+(l.items.length?'没有匹配的题目。':'题单里还没有题目。')+'</p>';
  }
  async function detail(){
    const n=++readNumber,q=row(),target=root.querySelector('[data-paper]');closeReaders(readers);if(!target)return;
    if(!q){target.innerHTML='<div class="ld-empty"><h2>准备第一道讲评题</h2>'+action('add','添加题目',true)+'</div>';return;}
-   target.innerHTML='<header><h2>'+h(q.title)+'</h2>'+action('edit','编辑')+'</header><div class="ld-paper-body"><div data-read role="status">正在读取原题…</div>'+(q.note?'<details class="ld-private"><summary>教师笔记</summary><p>'+h(q.note)+'</p></details>':'')+'</div><footer>'+action('project','从此题讲评',true)+action('replace','换题')+action('remove','移出')+'</footer>';
+   target.innerHTML='<header><span class="ld-number">'+(list().items.indexOf(q)+1)+'</span><h2>'+h(q.title)+'</h2></header><div class="ld-paper-body"><div data-read role="status">正在读取原题…</div>'+(q.note?'<details class="ld-private"><summary>教师笔记</summary><p>'+h(q.note)+'</p></details>':'')+'</div><footer>'+action('project','从此题讲评',true)+'<details class="ld-question-menu"><summary>题目操作</summary><div>'+action('edit','编辑')+action('replace','换题')+action('remove','移出')+'</div></details></footer>';
    const el=target.querySelector('[data-read]');
    try{const {a,q:original}=await sourceFor(q.key);if(closed||n!==readNumber||!el.isConnected)return;el.removeAttribute('role');el.innerHTML=originalQuestion(h,a,original,false)+statistics(stats[q.key],original);mountOriginalReaders(el,readers,hw,()=>closed||n!==readNumber,prepareOriginalPDF);}
    catch(e){if(el.isConnected)el.textContent=e.message;}
@@ -64,12 +70,21 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    root.querySelector('.ld-bar label').dataset.phoneTools='';
    root.querySelector('[data-search]').oninput=e=>{term=e.target.value;table();};
    root.querySelector('[data-choose]').onchange=async e=>{if(await change({action:'activate',list:e.target.value})){selected='';term='';draw();}};
-   const tools=document.createElement('div');tools.className='ld-order';tools.innerHTML='<select aria-label="题单排序"><option value="">排序</option><option value="asc">正确率：从低到高</option><option value="desc">正确率：从高到低</option></select>';root.querySelector('aside>header').append(tools);
-   tools.querySelector('select').onchange=async e=>{if(e.target.value&&await change({action:'sort',direction:e.target.value})){draw();toast('题目顺序已保存');}};
+   const tools=document.createElement('div');tools.className='ld-order';tools.innerHTML='<select aria-label="题单排序"><option value="">排序</option><option value="asc">正确率从低到高</option><option value="desc">正确率从高到低</option></select><button type="button" class="tw-button ld-reorder" aria-pressed="'+organizing+'" '+(l.items.length<2?'disabled':'')+'>调整顺序</button>';root.querySelector('aside>header').append(tools);
+   const reorder=tools.querySelector('button');
+   reorder.onclick=()=>{organizing=!organizing;reorder.setAttribute('aria-pressed',String(organizing));table();revealSelection();};
    const toggle=root.querySelector('.ld-directory-toggle');
+   tools.querySelector('select').onchange=async e=>{
+     if(e.target.value&&await change({action:'sort',direction:e.target.value})){
+       table();revealSelection();e.target.value='';toast('题目顺序已保存');
+       const number=root.querySelector('[data-paper]>header .ld-number');
+       if(number)number.textContent=list().items.indexOf(row())+1;
+     }
+   };
    toggle.onclick=()=>{
      const expanded=toggle.getAttribute('aria-expanded')==='false';
      toggle.setAttribute('aria-expanded',String(expanded));
+     toggle.textContent=expanded?'返回题面':'题目目录 · '+list().items.length;
      if(expanded){
        revealSelection();
        root.querySelector('[data-question][aria-current]')?.focus({preventScroll:true});
@@ -136,12 +151,13 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    if(!direct){try{doc=await hw(base);stats=doc.stats||{};if(closed)return;}catch(e){onError(e);return;}}
    const el=document.createElement('dialog'),projectionReaders=new Map();present=el;el.className='lo-lecture ld-project';el.setAttribute('aria-label','课堂讲评');document.body.append(el);
    let seq=0,warmTimer;
-   el.innerHTML='<header><div><h2></h2></div><button data-end>结束讲评</button></header><main tabindex="0"></main><nav class="ld-directory" id="ld-project-directory" aria-label="题目目录" hidden></nav><footer><button data-prev>上一题</button><button data-directory aria-controls="ld-project-directory" aria-expanded="false"></button><button data-next>下一题</button></footer>';
+   el.innerHTML='<header><div><small></small><h2></h2></div><button data-end>结束讲评</button></header><main tabindex="0"></main><nav class="ld-directory" id="ld-project-directory" aria-label="题目目录" hidden><header><h3>题目目录</h3></header><div class="ld-project-list"></div></nav><footer><button data-prev>上一题</button><button data-directory aria-controls="ld-project-directory" aria-expanded="false"></button><button data-next>下一题</button></footer>';
    const viewport=el.querySelector('main'),directory=el.querySelector('.ld-directory'),prev=el.querySelector('[data-prev]'),next=el.querySelector('[data-next]'),jump=el.querySelector('[data-directory]');
+   const entries=directory.querySelector('.ld-project-list');
    async function show(){
      clearTimeout(warmTimer);
      const n=++seq,l=list(),i=l.items.findIndex(q=>q.key===key);if(i<0){el.close();return;}
-     const q=l.items[i];el.querySelector('h2').textContent=q.title;closeReaders(projectionReaders);viewport.textContent='正在读取原题…';viewport.scrollTop=0;
+     const q=l.items[i];el.querySelector('h2').textContent=q.title;el.querySelector('header small').textContent=l.name;closeReaders(projectionReaders);viewport.textContent='正在读取原题…';viewport.scrollTop=0;
      prev.disabled=i===0;next.disabled=i===l.items.length-1;prev.hidden=next.hidden=l.items.length===1;labelDirectory();
      try{const result=await sourceFor(key);if(n!==seq||!el.open)return;viewport.innerHTML=originalQuestion(h,result.a,result.q,false);
        enableLectureZoom(viewport);
@@ -180,12 +196,13 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    prev.onclick=()=>move(list().items.findIndex(q=>q.key===key)-1);next.onclick=()=>move(list().items.findIndex(q=>q.key===key)+1);
    jump.onclick=()=>{
      if(!directory.hidden){closeDirectory();return;}
-     directory.replaceChildren(...list().items.map((q,i)=>{
-       const btn=document.createElement('button');btn.textContent=(i+1)+'　'+q.title;
+     entries.replaceChildren(...list().items.map((q,i)=>{
+       const btn=document.createElement('button');
+       btn.innerHTML='<span class="ld-number">'+(i+1)+'</span><strong>'+h(q.title)+'</strong>';
        btn.setAttribute('aria-current',String(q.key===key));btn.onclick=()=>void move(i);return btn;
      }));
      viewport.inert=true;directory.hidden=false;labelDirectory();
-     revealSelection(directory);
+     revealSelection(entries);
      directory.querySelector('[aria-current=true]')?.focus({preventScroll:true});
    };
    el.oncancel=e=>{if(!directory.hidden){e.preventDefault();closeDirectory();}};
@@ -194,7 +211,7 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    attachLectureScreen(el);el.showModal();await show();
  }
  root.onclick=async e=>{
-   const q=e.target.closest('[data-question]');if(q){selected=q.dataset.question;table();const toggle=root.querySelector('.ld-directory-toggle');toggle.setAttribute('aria-expanded','false');(toggle.offsetWidth?toggle:root.querySelector('[data-question][aria-current=true]'))?.focus({preventScroll:true});void detail();return;}
+   const q=e.target.closest('[data-question]');if(q){selected=q.dataset.question;table();const toggle=root.querySelector('.ld-directory-toggle');toggle.setAttribute('aria-expanded','false');toggle.textContent='题目目录 · '+list().items.length;(toggle.offsetWidth?toggle:root.querySelector('[data-question][aria-current=true]'))?.focus({preventScroll:true});void detail();return;}
    const a=e.target.closest('[data-action]')?.dataset.action;if(!a||busy)return;
    if(a==='list-tools')closePhoneMenu();
    if(a==='add'||a==='replace')return picker(a==='replace');if(a==='edit')return edit();if(a==='list-tools')return editList();
@@ -204,7 +221,16 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
      const item=row(),el=modal('从题单移出？','<p>'+h(item.title)+'</p><footer>'+action('confirm','移出题单',true)+'</footer>');
      el.querySelector('[data-action=confirm]').onclick=async()=>{if(await change({action:'remove',key:item.key})){el.close();draw();}};return;
    }
-   if((a==='up'||a==='down')&&await change({action:'move',key:e.target.closest('[data-key]')?.dataset.key||selected,step:a==='up'?-1:1})){draw();root.querySelector('[data-question][aria-current]')?.focus({preventScroll:true});}
+   if(a==='up'||a==='down'){
+     const key=e.target.closest('[data-key]')?.dataset.key||selected;
+     if(await change({action:'move',key,step:a==='up'?-1:1})){
+       table();
+       const number=root.querySelector('[data-paper]>header .ld-number');
+       if(number)number.textContent=list().items.indexOf(row())+1;
+       const controls=[...root.querySelectorAll('[data-key]')].filter(button=>button.dataset.key===key&&!button.disabled);
+       (controls.find(button=>button.dataset.action===a)||controls[0])?.focus();
+     }
+   }
  };
  if(mode==='play'&&list().items.length){await project(list().cursor||list().items[0].key,true);return;}
  draw();if(mode==='add')await picker();

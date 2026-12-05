@@ -29,6 +29,8 @@ body .student-calculator :is(h2, h3, p) {
 
 body .student-calculator h2 {font-size: 16px;}
 body .student-calculator h3 {font-size: 13px;}
+body .student-calculator .calc-title {display:flex;align-items:baseline;gap:8px}
+body .student-calculator [data-calc-question] {font-size:12px;color:#486276;font-variant-numeric:tabular-nums}
 body .student-calculator button {
   min-width: 0;
   min-height: 36px;
