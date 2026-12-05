@@ -184,7 +184,7 @@ export function createMCQUI(ctx){
    if(paper.scrollTop===(old.y||0)&&paper.scrollLeft===(old.x||0))return;
    storeView();
  },{passive:true});
- closeCalculator=mountCalculatorButton(tools,{scope:[storage],number:index+1,toast});
+ closeCalculator=mountCalculatorButton(tools,{scope:[storage],number:index+1,toast,place:panel=>$('.mcq-answerbar').append(panel)});
  const learningTools=document.createElement('details');
  learningTools.className='mcq-study-tools';
  learningTools.innerHTML='<summary>学习工具</summary><div></div>';

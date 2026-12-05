@@ -47,7 +47,7 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
       catch {return route.fulfill({status:404});}
     });
     const trigger=page.getByRole('button',{name:'计算器',exact:true});
-    const panel=page.getByRole('dialog',{name:'计算器'});
+    const panel=page.getByRole('region',{name:'计算器',exact:true});
     const input=panel.getByRole('textbox',{name:'输入算式'});
     const close=panel.getByRole('button',{name:'关闭计算器'});
     const open=async()=>{await trigger.click();await panel.waitFor();};
@@ -56,7 +56,12 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
       assert.deepEqual(viewport,[width,height]);
       await panel.evaluate(el=>Promise.allSettled(el.getAnimations().map(animation=>animation.finished)));
       const box=await panel.boundingBox();
-      assert(box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,JSON.stringify(box));
+      assert(box.x>=0&&box.x+box.width<=width,JSON.stringify(box));
+      const navigation = page.locator('.answer-navigation');
+      if (await navigation.count()) {
+        assert(box.y >= (await navigation.boundingBox()).y + (await navigation.boundingBox()).height,
+          'calculator occupies its own row below all answer controls');
+      }
       assert(await panel.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
     }
     async function calculate(expression) {
@@ -70,8 +75,15 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     const paper=page.locator('.question-paper');
     const before=await paper.boundingBox();
     await open();await checkBounds();
+    if(width>=700 && height>=768) {
+      const firstChoice=page.locator('[data-choice=A]');
+      assert(await firstChoice.evaluate(button=>{
+        const {x,y,width,height}=button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(x+width/2,y+height/2));
+      }), 'opening in a tall right rail keeps option A in view');
+    }
     const after=await paper.boundingBox();
-    assert.deepEqual(after,before,'opening the calculator should not shift the paper');
+    if(width>=1000)assert.equal(after.width,before.width,'opening the calculator keeps the question column width');
     for(const digit of ['1','加','2','乘','3']) await panel.getByRole('button',{name:digit,exact:true}).click();
     await panel.getByRole('button',{name:'计算结果'}).click();
     await panel.getByText('2 × 3 = 6',{exact:true}).waitFor();
@@ -92,7 +104,11 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     await panel.getByText('第 1 题',{exact:true}).waitFor();
     await panel.getByText('= 33',{exact:true}).waitFor();
     if(process.env.CALCULATOR_SCREENSHOTS)await page.screenshot({path:join(process.env.CALCULATOR_SCREENSHOTS,width+'.png')});
-    await close.click();
+    await page.locator('[data-choice=E]').click();
+    await page.locator('[data-strike=B]').click();
+    assert.equal(await page.locator('[data-choice=E]').getAttribute('aria-checked'),'true');
+    assert.equal(await page.locator('[data-strike=B]').getAttribute('aria-pressed'),'true');
+    assert.equal(await trigger.getAttribute('aria-expanded'),'true');
     await page.locator('#mcq-next').click();
     await open();
     assert.equal(await panel.locator('li').count(),2,'short questions share the assignment history');
@@ -109,9 +125,13 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     await panel.getByText('= 25',{exact:true}).waitFor();
     await input.press('a');
     assert.equal(await page.locator('[data-choice][aria-checked=true]').count(),0,'calculator typing must not select an answer');
-    await close.click();
     await page.locator('[data-choice=A]').click();
-    assert.equal(await page.locator('[data-choice][aria-checked=true]').count(),1);
+    await page.locator('[data-strike=D]').click();
+    assert.equal(await page.locator('[data-choice=A]').getAttribute('aria-checked'),'true');
+    assert.equal(await page.locator('[data-strike=D]').getAttribute('aria-pressed'),'true');
+    assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+    await page.locator('#mcq-next').click();
+    assert.equal(await trigger.getAttribute('aria-expanded'),'false');
     await page.waitForFunction(()=>document.querySelector('[data-save]')?.textContent==='已保存到账号');
     await goto('submit/paper');
     await open();await checkBounds();

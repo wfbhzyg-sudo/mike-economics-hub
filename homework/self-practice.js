@@ -484,7 +484,7 @@ export function createSelfPracticeUI(ctx) {
       }
       paperElement.addEventListener('scroll',storeView,{passive:true});
       lessons.mount(tools,q,{number:index+1,course:paper.course,compact:true});
-      closeCalculator=mountCalculatorButton(tools,{scope:['mock',state.user.id,id],number:index+1,toast});
+      closeCalculator=mountCalculatorButton(tools,{scope:['mock',state.user.id,id],number:index+1,toast,place:panel=>answerHost.append(panel)});
       study.mount(tools,q,false);
       answerHost.querySelectorAll('[data-choice]').forEach(button=>button.onclick=()=>choose(button.dataset.choice));
       for(const dot of answerHost.querySelectorAll('[data-strike]'))dot.onclick=()=>{
@@ -537,7 +537,7 @@ export function createSelfPracticeUI(ctx) {
     };
     const keyHandler=event=>{
       if(!current()||event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey)return;
-      if(document.querySelector('dialog[open]:not(.student-calculator)')||event.target.closest?.('.student-calculator')||!(event.target===document.body||page.contains(event.target)))return;
+      if(document.querySelector('dialog[open]')||event.target.closest?.('.student-calculator')||!(event.target===document.body||page.contains(event.target)))return;
       if(event.target.closest?.('input,textarea,select,[contenteditable=true]'))return;
       const q=questions[index],letter=event.key.toUpperCase();
       if(q.optionLabels.includes(letter)){event.preventDefault();choose(letter);}

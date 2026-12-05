@@ -1,24 +1,17 @@
 body .student-calculator {
   --calc-ink: #142e44;
   --calc-line: #d4dee6;
-  position: fixed;
-  inset: auto var(--calc-right, 16px) 16px auto;
-  width: min(318px, calc(100vw - 32px));
-  max-width: none;
-  height: fit-content;
-  min-height: 0;
-  max-height: var(--calc-room, calc(100dvh - 32px));
+  width: 100%;
+  max-width: 420px;
   box-sizing: border-box;
-  margin: 0;
-  padding: 14px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  z-index: 130;
+  margin: 8px 0 0;
+  padding: 10px;
+  min-width: 0;
+  scroll-margin: 8px;
   border: 1px solid var(--calc-line);
   border-radius: 16px;
   color: var(--calc-ink);
   background: #f1f5f8;
-  box-shadow: 0 16px 48px #152d4640, 0 1px 4px #152d4619;
 }
 
 body .student-calculator header {
@@ -140,19 +133,23 @@ body .student-calculator .calc-steps {
   overflow-wrap: anywhere;
 }
 
-body .student-calculator::backdrop {background: #142e4459;}
+/* The calculator occupies its own row after the answer navigation. */
+body[data-mcq-active=true] .mcq-answerbar:has(> .student-calculator:not([hidden])) {
+  display: block;
+  overscroll-behavior: contain;
+}
 
-@media (max-width: 760px), (max-width: 950px) and (max-height: 520px) and (pointer: coarse) {
-  body .student-calculator:modal {
-    --enter-pose: translateY(14px);
-    --exit-pose: var(--enter-pose);
-    inset: auto 0 var(--phone-keyboard, 0px);
-    margin: 0 auto;
-    width: min(100%, 420px);
-    max-height: calc(var(--phone-room, 100dvh) - 8px);
-    padding-bottom: max(14px, env(safe-area-inset-bottom));
-    border-radius: 16px 16px 0 0;
+body[data-mcq-active=true][data-mcq-question-type=short] .mcq-answerbar:has(> .student-calculator:not([hidden])) {
+  position: static;
+}
+
+@media (max-width: 699px) {
+  body[data-mcq-active=true][data-mcq-question-type=choice] .mcq-work:has(.student-calculator:not([hidden])) {
+    height: auto;
+    min-height: 100%;
+    grid-template-rows: auto minmax(220px, 1fr) auto auto;
   }
 
+  body .student-calculator {margin-inline: auto;}
   body .student-calculator .calc-keys button {min-height: 44px;}
 }

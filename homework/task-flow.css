@@ -99,7 +99,7 @@ dialog.mcq-modal,.homework-surface dialog.mcq-modal{height:fit-content;backgroun
  body[data-mcq-active=true] .mcq-choice-row>span{display:none}
  body[data-mcq-active=true] .mcq-letters{padding:2px 0}
  body[data-mcq-active=true] .mcq-answerbar .mcq-toolbar{flex-wrap:nowrap;gap:6px;padding:0}
- body[data-mcq-active=true] .mcq-answerbar button{padding:6px 8px;font-size:12px}
+ body[data-mcq-active=true] .mcq-answerbar :is(.mcq-choice-row,.answer-navigation) button{padding:6px 8px;font-size:12px}
  body[data-mcq-active=true] .mike-launcher{bottom:70px}
 }
 body[data-mcq-active=true][data-mcq-question-type] .mike-launcher{top:8px!important;right:10px!important;bottom:auto!important;left:auto!important;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;place-content:center}

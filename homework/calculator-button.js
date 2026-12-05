@@ -15,11 +15,10 @@ function loadStyles() {
   });
 }
 
-export function mountCalculatorButton(tools, {scope, number, toast}) {
+export function mountCalculatorButton(tools, {scope, number, toast, place = panel => tools.after(panel)}) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'student-calculator-trigger';
-  button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-expanded', 'false');
   button.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8 7h8m-8 6h3m2 0h3m-8 4h3m2 0h3"/></svg><span>计算器</span>';
   tools.append(button);
@@ -32,7 +31,7 @@ export function mountCalculatorButton(tools, {scope, number, toast}) {
       if (!panel) {
         const [{createCalculator}] = await Promise.all([import('./calculator.js'), loadStyles()]);
         if (disposed || !button.isConnected || button.disabled) return;
-        panel = createCalculator(button, {scope, number});
+        panel = createCalculator(button, {scope, number, place});
       }
       panel.toggle();
     } catch {

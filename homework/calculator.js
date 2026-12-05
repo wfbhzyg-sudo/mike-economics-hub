@@ -1,5 +1,3 @@
-import {phoneMenuQuery, fitPhoneSheet} from './workspace-controls.js';
-
 const maxExpression = 120;
 const maxEntries = 50;
 const format = value => String(Number(value.toPrecision(12)));
@@ -88,14 +86,15 @@ const keypad = [
   ['1'], ['2'], ['3'], ['0'], ['.', '小数点']
 ];
 
-export function createCalculator(trigger, {scope, number}) {
+export function createCalculator(trigger, {scope, number, place}) {
   const store = historyStore(scope);
-  const dialog = document.createElement('dialog');
-  dialog.id = 'student-calculator';
-  dialog.className = 'student-calculator';
-  dialog.setAttribute('aria-labelledby', 'student-calculator-heading');
-  trigger.setAttribute('aria-controls', dialog.id);
-  dialog.innerHTML = `<header><h2 id="student-calculator-heading">计算器</h2><button type="button" data-calc-close aria-label="关闭计算器" autofocus>×</button></header>
+  const panel = document.createElement('section');
+  panel.id = 'student-calculator';
+  panel.className = 'student-calculator';
+  panel.hidden = true;
+  panel.setAttribute('aria-labelledby', 'student-calculator-heading');
+  trigger.setAttribute('aria-controls', panel.id);
+  panel.innerHTML = `<header><h2 id="student-calculator-heading">计算器</h2><button type="button" data-calc-close aria-label="关闭计算器">×</button></header>
     <div class="calc-display">
       <input type="text" inputmode="none" maxlength="${maxExpression}" autocomplete="off" spellcheck="false" aria-label="输入算式" placeholder="输入算式">
       <button type="button" data-calc-run aria-label="计算结果">=</button>
@@ -108,9 +107,9 @@ export function createCalculator(trigger, {scope, number}) {
       <p class="calc-empty">暂无计算记录</p>
     </section>
     <p class="sr-only" data-calc-status role="status"></p>`;
-  const input = dialog.querySelector('input'), history = dialog.querySelector('ol');
-  const error = dialog.querySelector('.calc-error'), keys = dialog.querySelector('.calc-keys');
-  const status = dialog.querySelector('[data-calc-status]');
+  const input = panel.querySelector('input'), history = panel.querySelector('ol');
+  const error = panel.querySelector('.calc-error'), keys = panel.querySelector('.calc-keys');
+  const status = panel.querySelector('[data-calc-status]');
 
   function render(rows) {
     const fragment = document.createDocumentFragment();
@@ -147,7 +146,7 @@ export function createCalculator(trigger, {scope, number}) {
     }
     history.replaceChildren(fragment);
     history.hidden = !rows.length;
-    dialog.querySelector('.calc-empty').hidden = Boolean(rows.length);
+    panel.querySelector('.calc-empty').hidden = Boolean(rows.length);
     history.scrollTop = 0;
   }
 
@@ -196,58 +195,45 @@ export function createCalculator(trigger, {scope, number}) {
       execute();
     }
   };
-  dialog.querySelector('[data-calc-run]').onclick = execute;
-  dialog.querySelector('[data-calc-close]').onclick = () => dialog.close();
-  dialog.onkeydown = event => {
+  panel.querySelector('[data-calc-run]').onclick = execute;
+  const viewport = trigger.closest('main');
+  const scrollParent = () => panel.closest('.mcq-answerbar');
+  let beforeOpen;
+
+  function close() {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    for (const [node, top] of beforeOpen) node.scrollTop = top;
+    if (trigger.isConnected) trigger.focus({preventScroll:true});
+  }
+
+  panel.querySelector('[data-calc-close]').onclick = close;
+  panel.onkeydown = event => {
     if (event.key === 'Escape' && !event.defaultPrevented) {
       event.preventDefault();
-      dialog.close();
+      close();
     }
   };
-  function placeDesktopPanel() {
-    const rail = trigger.closest('.mcq-work')?.querySelector('.mcq-answerbar');
-    const edge = rail?.getBoundingClientRect();
-    const room = edge ? innerHeight - edge.bottom - 24 : 0;
-    // Dock under the answers when there is room. Short windows keep a floating panel.
-    if (room >= 320) {
-      dialog.style.setProperty('--calc-room', room + 'px');
-      dialog.style.setProperty('--calc-right', Math.max(16, innerWidth - edge.right) + 'px');
-    } else {
-      dialog.style.removeProperty('--calc-room');
-      dialog.style.removeProperty('--calc-right');
-    }
-  }
-  dialog.onclose = () => {
-    if (dialog.open) return;
-    window.removeEventListener('resize', placeDesktopPanel);
-    trigger.setAttribute('aria-expanded', 'false');
-    if (trigger.isConnected) trigger.focus({preventScroll:true});
-  };
-  document.body.append(dialog);
+  place(panel);
   return {
     toggle() {
-      if (dialog.open) {
-        dialog.close();
+      if (!panel.hidden) {
+        close();
         return;
       }
+      beforeOpen = [viewport, scrollParent()].filter(Boolean).map(node => [node, node.scrollTop]);
       render(store.read());
-      const phone = matchMedia(phoneMenuQuery).matches;
-      if (phone) {
-        dialog.showModal();
-        fitPhoneSheet(dialog);
-      } else {
-        placeDesktopPanel();
-        window.addEventListener('resize', placeDesktopPanel);
-        dialog.show();
-        input.focus({preventScroll:true});
-      }
+      panel.hidden = false;
       trigger.setAttribute('aria-expanded', 'true');
+      const closeButton = panel.querySelector('[data-calc-close]');
+      closeButton.focus({preventScroll:true});
+      // A short right rail should retain the options already in view.
+      const destination = scrollParent() && matchMedia('(min-width:700px)').matches ? closeButton : panel;
+      destination.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
     },
     destroy() {
-      window.removeEventListener('resize', placeDesktopPanel);
-      dialog.onclose = null;
-      if (dialog.open) dialog.close();
-      dialog.remove();
+      panel.remove();
     }
   };
 }
