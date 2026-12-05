@@ -21,6 +21,10 @@ export function createCoreRequest({request=httpRequest,fetchRequest=(...args)=>f
         resolve(new Response(noBody?null:Readable.toWeb(res),{status:res.statusCode,headers}));
       });
       req.once('error',reject);
+      // DELETE does not automatically frame a body in Node's HTTP client.
+      if(options.body!=null && !req.hasHeader('transfer-encoding')){
+        req.setHeader('Content-Length',Buffer.byteLength(options.body));
+      }
       req.end(options.body);
     });
   };
