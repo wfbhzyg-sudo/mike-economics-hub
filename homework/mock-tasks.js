@@ -51,21 +51,28 @@ export async function mockTaskPage(ctx,id){
   const host=document.createElement('section');host.className='paper sp-create';main.replaceChildren(host);
   if(!id && teacher){
     host.innerHTML='<h1>布置自主模考</h1>'+link('new','返回新建作业')+`<form class="compact-editor" data-mock-form>
-      <label>作业名称<input required maxlength="120" name="title" value="自主模考"></label>
+      <h2>范围与组卷</h2><label>作业名称<input required maxlength="120" name="title" value="自主模考"></label>
       <label>教学班<select required name="classId">${state.classes.map(c=>`<option value="${h(c.id)}">${h(c.name)}</option>`).join('')}</select></label>
       <label>学科<select name="course">${subjectIds.map(k=>`<option value="${h(k)}">${h(subjectInfo(k).label)}</option>`).join('')}</select></label>
       <fieldset><legend>考试范围</legend><label><input type="checkbox" name="whole" checked>全部已开放章节</label><div data-topics></div></fieldset>
       <label>组卷方式<select name="mode"><option value="personal">因人组卷 · 按完成计入</option><option value="common">全班同卷 · 查看分数</option></select></label>
       <label>选题侧重<select name="level"><option value="review">巩固</option><option value="balanced" selected>均衡</option><option value="challenge">挑战</option></select></label>
       <label>题量<select name="count">${[10,20,30,45,60].map(n=>`<option ${n===20?'selected':''}>${n}</option>`).join('')}</select></label>
-      <label>开卷后限时（分钟）<input type="number" name="minutes" min="1" max="240" value="25" required></label>
+      <h2>计时规则</h2><label>开卷后限时（分钟）<input type="number" name="minutes" min="1" max="240" value="25" required></label>
       <label>开放时间（留空即刻开放）<input type="datetime-local" name="opening"></label>
       <label>截止时间<input type="datetime-local" name="due" required></label>
       <label>截止规则<select name="rule"><option value="hard">到截止时间统一收卷</option><option value="latest">截止前可开卷，开卷后给足时长</option></select></label>
-      <details><summary>个别学生时长</summary><div data-extra></div></details>
-      <p role="status" data-status></p><button type="submit" class="primary">发布模考作业</button></form>`;
+      <output data-time-example></output><details><summary>个别学生时长</summary><div data-extra></div></details>
+      <h2>确认发布</h2><p role="status" data-status></p><button type="submit" class="primary">发布模考作业</button></form>`;
     const form=host.querySelector('form'),f=form.elements,msg=host.querySelector('[data-status]'),topics=host.querySelector('[data-topics]'),extra=host.querySelector('[data-extra]');
     const selected=state.classes.find(c=>classKey(c.id)===classKey(state.workspaceClassId));if(selected)f.classId.value=selected.id;
+    const clock=new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',month:'numeric',day:'numeric',hour12:false});
+    const previewDeadline=()=>{
+      const start=Math.max(Date.now(),Date.parse(f.opening.value)||0),due=Date.parse(f.due.value),duration=Number(f.minutes.value)*60000;
+      const end=f.rule.value==='hard'?Math.min(start+duration,due):start+duration;
+      form.querySelector('[data-time-example]').textContent=duration>0&&due>start?'若在 '+clock.format(start)+' 开卷，将于 '+clock.format(end)+' 收卷。':'';
+    };
+    form.addEventListener('input',previewDeadline);previewDeadline();
     const clientId=crypto.randomUUID();let request=0,ready=false,roster;
     const scope=async()=>{
       const generation=++request;

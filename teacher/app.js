@@ -12,7 +12,7 @@ import {highlightText, escapeHTML as h} from '../homework/search-text.js';
 import {deskPage, onDeskPage} from '../assets/notebook/desk-context.js';
 const deskOrigin=deskPage(new URLSearchParams(location.search));
 const deskHref=deskOrigin===null?'/':onDeskPage('/',deskOrigin);
-document.querySelector('.tw-brand > a').href=deskHref;
+document.querySelector('.tw-desk-anchor').href=deskHref;
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const main=$('#workspace'),surface=$('.homework-surface'),status=$('#workspace-status');
 const paths={check:'m4 12 5 5L20 6',trend:'M3 18l6-6 4 3 8-10m-6 0h6v6',home:'M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9',people:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 4a4 4 0 0 1 0 8m6 9v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',work:'M9 4H5v17h14V4h-4M9 2h6v5H9zM8 13l3 3 5-6',book:'M12 5v16M12 5C8 2 5 2 2 3v16c4-1 6 0 10 2 4-2 6-3 10-2V3c-3-1-6-1-10 2',game:'M6 8h12l4 10a2 2 0 0 1-3 2l-4-3H9l-4 3a2 2 0 0 1-3-2L6 8ZM7 10v5m-2-2.5h4m7-1h.01m3 2h.01',chat:'M21 11a9 8 0 0 1-9 8H9l-6 3 2-6a8 8 0 1 1 16-5ZM8 11h.01M12 11h.01M16 11h.01',layers:'M12 2 2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5',settings:'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',more:'M5 12h.01M12 12h.01M19 12h.01',arrow:'M19 12H5m6-6-6 6 6 6',chart:'M4 21V11h4v10m4 0V6h4v15m4 0V2h2v19',bars:'M4 20h16M7 20v-7m5 7V8m5 12v-4'};
@@ -127,14 +127,15 @@ function navigation(section) {
  const secondaryOpen=secondaryActive||folded?.open;
  $('#teacher-navigation').innerHTML=navGroups.map(([name,items],i)=>`<section class="tw-nav-group" aria-labelledby="tw-group-${i}"><h2 id="tw-group-${i}">${name}</h2>${items.map(navLink).join('')}</section>`).join('')+
    `<details id="teacher-secondary" class="tw-nav-secondary" ${secondaryOpen?'open':''}><summary title="更多功能">${icon('more')}<span>更多功能</span></summary>${secondary.map(navLink).join('')}${mikeDock}</details>`;
- const mobile=[['guide','导航','home'],['work/assignments','作业','work'],['work/reviews','批阅','chart'],['analytics','学情','bars']];
+ const mobile=[['guide','今日','home'],['work/assignments','作业','work'],['work/reviews','批阅','chart'],['analytics','学情','bars']];
  const mobileActive=mobile.some(([id])=>active(id));
- if(state.guideCounts)guideCounts(state.guideCounts);
+
  $('#mobile-navigation').innerHTML=mobile.map(navLink).join('')+
-   `<button type="button" class="teacher-dock-more" data-open-more aria-haspopup="dialog" aria-controls="more-menu" ${mobileActive?'':'aria-current="page"'}>${icon('more')}更多</button>`;
+   `<button type="button" class="teacher-dock-more" data-open-more aria-haspopup="dialog" aria-controls="more-menu" ${mobileActive?'':'aria-current="page"'}>${icon('more')}全部</button>`;
+ if(state.guideCounts)guideCounts(state.guideCounts);
  $('[data-open-more]').onclick=e=>openWorkspaceDialog($('#more-menu'),e.currentTarget);
  const moreItems=navGroups.flatMap(([,items])=>items).filter(([id])=>!mobile.some(([mobileId])=>id===mobileId));
- $('#more-navigation').innerHTML=mobile.map(item=>navLink(item).replace('<a ','<a class="phone-route" ')).join('')+[...moreItems,...secondary].map(navLink).join('')+mikeDock;
+ $('#more-navigation').innerHTML=mobile.map(item=>navLink(item).replace('<a ','<a class="phone-route" ')).join('')+[...moreItems,...secondary].map(navLink).join('')+mikeDock+'<a href="#work/trash">作业回收站</a><a href="'+h(deskHref)+'">返回一页通</a>';
  $('.phone-launch').onclick=e=>openPhoneMenu(e.currentTarget,
    [document.body.hasAttribute('data-phone-class') ? null : $('#teacher-class-slot'),$('#context-controls'),...document.querySelectorAll('#teacher-list-actions:not([hidden]) a:not(.tw-primary)')],
    [$('#more-navigation'),$('#publish-shortcut'),$('.tw-account'),$('.tw-desk-anchor')]);
@@ -144,6 +145,11 @@ function navigation(section) {
 function guideCounts(counts) {
  state.guideCounts=counts;
  const {guide,reviews,corrections}=counts;
+ for(const [route,n] of [['guide',guide],['work/reviews',(Number(reviews)||0)+(Number(corrections)||0)]]){
+   const slot=$('#mobile-navigation [data-nav-route="'+route+'"]');
+   slot?.querySelector('.tw-nav-count')?.remove();
+   if(slot && n>0){const badge=document.createElement('small');badge.className='tw-nav-count';badge.textContent=n>99?'99+':String(n);badge.setAttribute('aria-label',n+' 项待办');slot.append(badge);}
+ }
  for(const [route,count] of [['guide',guide],['work/reviews',reviews],['corrections',corrections]]){
    const item=$('#teacher-navigation [data-nav-route="'+route+'"]');
    item?.querySelector('.tw-nav-count')?.remove();
@@ -175,7 +181,23 @@ function placeClassControl(select, {remember = true} = {}) {
    });
  }
  label?.remove();
- slot.replaceChildren(control);
+ const pill=document.createElement('button');pill.type='button';pill.className='class-pill';
+ pill.setAttribute('aria-haspopup','dialog');
+ const syncPill=()=>{pill.textContent=(select.selectedOptions[0]?.textContent||'教学班')+' ⌄';};
+ syncPill();select.addEventListener('change',syncPill);
+ pill.onclick=()=>{
+   const d=document.createElement('dialog');d.className='compact-option-sheet';d.setAttribute('aria-label','切换教学班');
+   const head=document.createElement('h2');head.textContent='切换教学班';d.append(head);
+   for(const opt of select.options){
+     const b=document.createElement('button');b.type='button';b.disabled=opt.disabled;b.setAttribute('aria-pressed',String(opt.selected));
+     const cls=state.meta.classes.find(c=>classKey(opt.value)===classKey(c.id));
+     b.textContent=opt.textContent+(cls&&typeof cls.students==='number'&&!opt.textContent.includes('人')?' · '+cls.students+' 人':'');
+     b.onclick=()=>{d.close();if(!select.isConnected||opt.selected)return;select.value=opt.value;select.dispatchEvent(new Event('change',{bubbles:true}));syncPill();};d.append(b);
+   }
+   const cancel=document.createElement('button');cancel.textContent='关闭';cancel.onclick=()=>d.close();d.append(cancel);
+   d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);openWorkspaceDialog(d,pill);
+ };
+ slot.replaceChildren(control,pill);
  slot.hidden=false;
 }
 let confirmingContext=false;
@@ -420,8 +442,24 @@ async function render(){
  const sharedTitle=taskList==='assignments'?'作业管理':taskList==='reviews'?'作业批阅':'';
  document.body.dataset.teacherList=taskList||(['analytics','classes'].includes(key)?key:'');
  const phoneList=!!taskList || (['classes','library','bank','books'].includes(key) && !part) || (key==='analytics' && !third) || (key==='work' && part==='reviews' && third==='published');
- document.body.toggleAttribute('data-phone-list',phoneList);
+ const deep = key==='work' && !['assignments','reviews',''].includes(part) || ['student','question'].includes(key) || key==='guide' && !!part || key==='bank' && !!part || key==='lecture' && !!part;
+ document.body.toggleAttribute('data-compact-detail',deep);
+ document.body.toggleAttribute('data-phone-list',phoneList || !deep);
+ const back=$('.compact-back');
+ back.href='#'+(key==='work'?(part==='review'?'work/reviews':'work/assignments'):key==='student'?'classes':key==='question'?'books':key);
+ $('.account-desk').href=deskHref;
+ const shortcut=$('#publish-shortcut');
+ shortcut.dataset.mobileAction=key==='guide'||key==='work'&&part==='assignments'?'作业':key==='work'&&part==='reviews'&&!third?'已出分':'';
+ const mobileAction=$('.compact-action');
+ mobileAction.textContent=shortcut.dataset.mobileAction==='作业'?'+ 作业':shortcut.dataset.mobileAction;
+ mobileAction.href=shortcut.dataset.mobileAction==='已出分'?'#work/reviews/published':'#work/new';
+ mobileAction.hidden=!shortcut.dataset.mobileAction;
+ $('#teacher-name').dataset.initial=Array.from(state.user.name||'师')[0];
  document.body.toggleAttribute('data-phone-class',phoneList || (key==='guide' && !part) || key==='mock-stats');
+ const hub=$('#review-hub');
+ hub.hidden=!(key==='work'&&part==='reviews'||key==='corrections');
+ const currentTab=key==='corrections'?1:third==='queue'&&fourth==='requests'?2:0;
+ Array.from(hub.children).forEach((a,i)=>i===currentTab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  const actions=$('#teacher-list-actions');
  actions.hidden=!taskList;
  $('#publish-shortcut').hidden=taskList==='assignments';

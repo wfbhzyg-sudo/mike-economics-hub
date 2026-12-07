@@ -6,6 +6,10 @@ export function createReviewSaver({revision=0, save, onChange=()=>{}}) {
   return {
     set(id,score){pending.set(id,{id,score});error=null;notify();},
     snapshot,
+    rebase(nextRevision,{discard=false}={}){
+      if(running)throw Error('请等待保存完成');
+      revision=nextRevision;if(discard)pending.clear();error=null;notify();
+    },
     async flush(){
       if(running){await running;if(pending.size)return this.flush();return;}
       if(!pending.size)return;

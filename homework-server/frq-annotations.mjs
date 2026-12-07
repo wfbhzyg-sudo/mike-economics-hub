@@ -118,14 +118,14 @@ export async function frqAnnotations({db,s,user,question,method,body,requireSubm
       else {
         assert(body.revision===(entry?.revision||0),'另一窗口已更新批注，请重新打开后核对',409);
         if(!entry){entry={id:question,version,revision:0,published:[]};record.questions.push(entry);}
-        Object.assign(entry,{draft:pins,revision:entry.revision+1,mutation:body.mutation,digest});
+        Object.assign(entry,{savedAt:now(),draft:pins,revision:entry.revision+1,mutation:body.mutation,digest});
         if(body.action==='publish'){entry.published=pins;entry.publishedAt=now();}
         await db.put('frq-feedback',record,c);
         await db.audit(user.id,'frq_feedback_'+body.action,current.id,c);
       }
     }
     return {documents,version,marks:teacher?(entry?.draft||[]):entry.published,publishedAt:entry?.publishedAt||null,
-      ...(teacher?{revision:entry?.revision||0,lastMutation:entry?.mutation||null,unpublished:JSON.stringify(entry?.draft||[])!==JSON.stringify(entry?.published||[])}:{})};
+      ...(teacher?{savedAt:entry?.savedAt||null,revision:entry?.revision||0,lastMutation:entry?.mutation||null,unpublished:JSON.stringify(entry?.draft||[])!==JSON.stringify(entry?.published||[])}:{})};
   };
   return method==='PUT'?db.tx(run,key(s.id)):run();
 }

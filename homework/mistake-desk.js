@@ -41,7 +41,7 @@ export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
  const basket=new Map();let visible=[],scoped=[],course,metric='pending',preview,delay,closeBook,saved;
  const storage='correction-basket:'+state.user.id;
  try{saved=JSON.parse(sessionStorage.getItem(storage)||'[]');if(Array.isArray(saved))for(const m of saved.slice(0,30))basket.set(key(m),m);}catch{}
- function picked(){const btn=$('[data-make-book]');btn.textContent='导出 · '+basket.size;btn.disabled=!basket.size;btn.hidden=!basket.size;
+ function picked(){const btn=$('[data-make-book]');btn.textContent='加入错题册 · '+basket.size;btn.disabled=!basket.size;btn.hidden=!basket.size;
  btn.setAttribute('aria-label','导出 PDF · 已选 '+basket.size+' 道，最多 30 道');
  try{sessionStorage.setItem(storage,JSON.stringify([...basket.values()].map(({assignmentId,questionId,libraryQuestionId,assignmentTitle,questionNumber})=>({assignmentId,questionId,libraryQuestionId,assignmentTitle,questionNumber}))));}catch{}}
  function closePreview(){clearTimeout(delay);preview?.remove();preview=null;}
@@ -81,7 +81,7 @@ export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
    }
    closePreview();closeBook=openBooks({ctx,assignments:sources,onRefresh});
  });
- $('[data-books]').onclick=()=>{closePreview();closeBook=openBooks({ctx,onRefresh});};
+ $('[data-books]').onclick=()=>{closePreview();location.hash='mistakes/books';};
  for(const b of shell.querySelectorAll('[data-scroll-topics]'))b.onclick=()=>rail.scrollBy({left:Number(b.dataset.scrollTopics)*rail.clientWidth*.75,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
  const rowFor=el=>el?.closest('[data-inline-assignment]');
  const find=r=>visible.find(m=>m.assignmentId===r.dataset.inlineAssignment&&m.questionId===r.dataset.inlineQuestion);
@@ -99,6 +99,14 @@ export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
  if(subject!==course){positionedFor=null;rail.scrollLeft=0;}
  visible=rows;scoped=all;course=subject;closePreview();if(repaint)heat();
  for(const row of list.querySelectorAll('[data-inline-assignment]')){const m=find(row),box=document.createElement('input');box.type='checkbox';box.dataset.pick='';box.checked=basket.has(key(m));box.setAttribute('aria-label','选择 '+m.assignmentTitle+' 原题 '+m.questionNumber);row.prepend(box);
+ const copy=row.querySelector('h2')?.parentElement;
+ if(copy&&!copy.querySelector('.mistake-excerpt')){
+   const excerpt=document.createElement('p');excerpt.className='mistake-excerpt';
+   excerpt.textContent=m.prompt?.trim()||(m.questionImages?.length?'图表题 · 查看原题':'');
+   if(excerpt.textContent)copy.append(excerpt);
+   const reason=m.verification?.status==='revise'?m.verification.feedback||m.feedback:'';
+   if(reason){const tip=document.createElement('p');tip.className='mistake-diagnosis';tip.textContent=reason.slice(0,60);copy.append(tip);}
+ }
  const peekBtn=document.createElement('button');peekBtn.type='button';peekBtn.dataset.peek='';peekBtn.setAttribute('aria-label','预览原题');peekBtn.title='预览原题';peekBtn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';row.querySelector('.actions')?.append(peekBtn);}
  picked();},destroy(){releaseTools();closePreview();closeBook?.();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',outside);}};
 }

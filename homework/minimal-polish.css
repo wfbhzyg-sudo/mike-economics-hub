@@ -1,0 +1,52 @@
+:root{--shell-ground:#f7f7f5;--surface:#fff;--surface-subtle:#f2f3f0;--ui-primary:#11283f;--ui-selected:#edf2f7}
+body{font-variant-numeric:tabular-nums}
+.workspace-vignette,.compact-back{display:none}
+:is(.tw-page,.homework-surface,body>#main) :is(.work-section-heading,.reader-heading,.section-head){background:var(--surface-subtle);color:var(--ui-ink);border-bottom:1px solid var(--ui-rule)}
+:is(.gj-view-switch,.bank-seg,.paper-view-switch,.rv-source-switch,.review-hub,.book-tabs){display:inline-flex;align-items:center;gap:2px;max-width:100%;padding:3px;border-radius:9px;background:var(--surface-subtle)}
+:is(.review-hub,.book-tabs)>a{padding:5px 12px;border-radius:7px;text-decoration:none;color:var(--ui-ink-secondary);white-space:nowrap}
+:is(.gj-view-switch,.bank-seg,.paper-view-switch,.rv-source-switch,.review-hub,.book-tabs)>[aria-current=page],:is(.gj-view-switch,.rv-source-switch)>[aria-pressed=true]{background:#fff;color:var(--ui-primary);box-shadow:0 1px 3px #11283f21}
+.tw-sidebar #teacher-navigation a[aria-current=page]{background:#edf2f7;color:#11283f;box-shadow:inset 3px 0 #11283f}
+.cb-inline{display:block;width:100%;max-width:none;position:static;margin:0;border:0;padding:0;background:#fff;color:inherit}
+.cb-inline .cb-body{max-height:none}
+.cb-line [data-feedback]{grid-column:1/-1;margin:0;color:var(--ui-muted);overflow-wrap:anywhere}
+.cb-editor{margin:8px 0}.cb-editor summary{cursor:pointer}.cb-editor label{display:grid;gap:4px;margin:8px 0}
+.cb-editor ol{padding:0;list-style:none}.cb-editor li{display:flex;align-items:center;gap:5px;padding:5px 0;border-bottom:1px solid var(--ui-rule)}
+.cb-editor li span{margin-inline-end:auto}.book-tabs,.review-hub{margin:4px 0 8px}
+[hidden].review-hub,.compact-action{display:none}
+.assignment-row.assignment-management-row{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:row;gap:5px;align-content:start;padding:12px 14px}
+.assignment-management-row :is(.task-meta-line,.task-tags,.task-bottom){display:flex;align-items:center;gap:6px;min-width:0}
+.assignment-management-row .task-meta-line>.meta{margin-left:auto;min-width:0;text-align:right}
+.assignment-management-row .task-tags,.assignment-management-row .row-more{flex:none}
+.assignment-management-row .task-copy{grid-column:auto}.assignment-management-row .task-title{display:block;text-align:left}
+.assignment-management-row .task-bottom>.task-stats{display:flex;flex-wrap:wrap;min-width:0;gap:4px;align-items:center}
+.assignment-management-row .task-stats progress{width:48px;height:4px;accent-color:var(--ui-primary)}
+.assignment-management-row .task-bottom>.actions{margin-left:auto;flex:none}
+.correction-modes{display:flex;gap:3px;background:var(--surface-subtle);padding:3px;border-radius:8px;width:fit-content}
+.correction-modes button{border:0;background:transparent;padding:5px 12px}.correction-modes [aria-pressed=true]{background:#fff;color:var(--ui-primary);box-shadow:0 1px 3px #11283f21}
+form[data-input-mode] :is(.lib-handwriting,.correction-attachments):not([open]),form[data-input-mode] :is(.lib-handwriting,.correction-attachments)>summary{display:none}
+.mistake-excerpt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:3px 0;font-size:13px}
+.mistake-diagnosis{background:#fbf3e1;color:#795725;padding:2px 6px}
+.ui-draft-comparison{width:min(540px,95vw);max-height:80dvh;border:1px solid var(--ui-rule);border-radius:12px;padding:16px;color:var(--ui-ink);overflow:auto}
+.ui-draft-comparison::backdrop{background:#11283f60}
+.draft-columns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.draft-columns section{min-width:0;background:var(--surface-subtle);border-radius:8px;padding:8px}.draft-columns pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.ui-draft-comparison form{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
+form[data-input-mode=photo] .frq-parts,form[data-input-mode=ink] .frq-parts{display:none}
+.class-pill,.compact-subject{display:none}
+
+/* Keep the three rows aligned inside both the standalone and embedded workspace. */
+:is(#homework-main,#main,#workspace) .assignment-management-row.assignment-row {
+  display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;
+}
+:is(#homework-main,#main,#workspace) .assignment-management-row > :is(.task-meta-line,.task-copy,.task-bottom) {
+  width:100%;min-width:0;max-width:none;position:static;box-sizing:border-box;
+}
+:is(#homework-main,#main,#workspace) .assignment-management-row :is(.task-title,.task-name) {
+  display:block;width:100%;max-width:none;min-width:0;text-align:start;position:static;
+}
+:is(#homework-main,#main,#workspace) .assignment-management-row .task-name::after {content:none}
+:is(#homework-main,#main,#workspace) .task-bottom>.task-stats {
+  position:static;display:flex;flex-flow:row wrap;align-items:center;flex:1 1 auto;min-width:0;gap:5px;
+}
+:is(#homework-main,#main,#workspace) .task-bottom>.task-actions {
+  position:relative;display:flex;align-items:center;justify-content:end;flex:0 0 auto;width:auto;min-width:0;margin-inline-start:auto;
+}

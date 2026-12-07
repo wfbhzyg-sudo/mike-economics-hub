@@ -1,4 +1,4 @@
-import {confirmAction} from './workspace-controls.js';
+import {compareDrafts} from './workspace-controls.js';
 import {mountReviewGallery} from './review-gallery.js';
 import {createPinLayer} from './frq-pin-layer.js';
 
@@ -135,11 +135,18 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
   for(const b of all('[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;render();};
   $('[data-retry]').onclick=()=>{if(draft())flushOne();else void show(current);};
   $('[data-resolve]').onclick=async()=>{
-    const id=current;
-    if(!await confirmAction('用服务器上的最新草稿替换本页尚未同步的批注？'))return;
-    if(current!==id||closed||!host.isConnected)return;
-    try{sessionStorage.removeItem(prefix+id);}catch{}
-    drafts.delete(id);current=null;void show(id);
+    const id=current,local=entry();if(!local)return;
+    const url='submissions/'+encodeURIComponent(s.id)+'/frq-feedback/'+encodeURIComponent(id);
+    try{
+      const remote=await api(url);if(current!==id||closed)return;
+      const format=marks=>marks.map((m,i)=>(i+1)+'. '+(m.kind==='good'?'✓':'×')+' '+(m.source==='answer'?'作答':'原题')+' '+(m.comment||'')).join('\n')||'暂无批注';
+      const choice=await compareDrafts({title:'多设备批注版本冲突',local:format(local.draft.pins),remote:(remote.savedAt?new Date(remote.savedAt).toLocaleString()+'\n':'')+format(remote.marks),allowLocal:remote.version===local.data.version});
+      if(!choice||closed||current!==id)return;
+      if(choice==='local')await api(url,{method:'PUT',body:{action:'save',version:remote.version,revision:remote.revision,pins:local.draft.pins,mutation:crypto.randomUUID()}});
+      try{sessionStorage.removeItem(prefix+id);}catch{}
+      drafts.delete(id);current=null;await show(id);
+    }catch(e){status.textContent='草稿仍保留 · '+e.message;}
+
   };
   function dirty(){return [...drafts.values()].some(e=>e.draft.dirty());}
   async function flush(){

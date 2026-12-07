@@ -5,6 +5,7 @@ export function mistakeNavigation(link, h, {current, subjects, subject}) {
   return `<div class="mistake-navigation">
     <nav class="mistake-views" aria-label="复习视图">
       ${link('mistakes','错题',current === 'mistakes' ? 'mistake-current' : '')}
+      ${link('mistakes/books','我的错题册',current === 'books' ? 'mistake-current' : '')}
       ${link('mistakes/bookmarks','我的书签',current === 'bookmarks' ? 'mistake-current' : '')}
     </nav>
     ${subjects.length > 1 ? subjectSwitcher(subjects,subject,{attribute:'mistake-course'}) :

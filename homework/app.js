@@ -227,6 +227,14 @@ const go = (route) => {
   if (location.hash === "#" + target) {embeddedRoute=route;render();}
   else location.hash = target;
 };
+function syncMobileSubject(){
+  const select=document.querySelector('#mobile-subject');if(!select)return;
+  const choices=()=>[...main.querySelectorAll('[data-subject-switch] button')].filter(b=>!b.disabled);
+  const buttons=choices();select.hidden=buttons.length<2||document.body.hasAttribute('data-compact-detail');
+  select.onpointerdown=()=>{const selected=choices().findIndex(b=>b.matches('[aria-pressed=true],[aria-selected=true]'));if(selected>=0)select.selectedIndex=selected;};
+  select.replaceChildren(...buttons.map((b,i)=>new Option(b.textContent,String(i),false,b.matches('[aria-pressed=true],[aria-selected=true]'))));
+  select.onchange=()=>choices()[select.selectedIndex]?.click();
+}
 function installNavigation() {
   if(embedded)return;
   nav?.destroy();
@@ -245,7 +253,7 @@ function installNavigation() {
         { label: "模考", route: "self-practice", icon: "practice" },
       ];
   dock.hidden = false;
-  dock.innerHTML = items.map((item,i)=>`<a href="#${item.route}" class="work-nav-item" aria-current="${i===0?'page':'false'}"><span>${icon(item.icon)}</span>${item.label}</a>`).join('');
+  dock.innerHTML = items.map((item,i)=>`<a href="#${item.route}" class="work-nav-item" data-mobile-label="${item.route==='library'?'教学包':item.route==='self-practice'?'自测':item.label}" aria-current="${i===0?'page':'false'}"><span>${icon(item.icon)}</span>${item.label}</a>`).join('');
   if(!teacher){const partner=document.createElement('button');partner.type='button';partner.className='work-nav-item student-mike-slot';partner.dataset.openStudentMike='';partner.setAttribute('aria-label','打开 Mike 经济学伙伴');partner.innerHTML='<img width="20" height="20" alt="" src="/assets/mike-pixel.png"><span>Mike</span>';dock.append(partner);}
   const assignmentsLink = dock.querySelector('a[href="#assignments"]');
   if (!teacher && assignmentsLink) {
@@ -260,6 +268,8 @@ function installNavigation() {
   nav={select(index){dock.querySelectorAll('a').forEach((a,i)=>a.setAttribute('aria-current',i===index?'page':'false'));},destroy(){releaseAccountMenu?.();dock.replaceChildren();}};
   const account=$("#account"), unified=state.user.unified;
   account.hidden=false;
+  account.dataset.initial=Array.from(state.user.name||'我')[0];
+  account.setAttribute('aria-label',state.user.name+'的账户');
   account.innerHTML=h(state.user.name)+icon(unified?"chevron":"external");
   account.onclick=unified?null:()=>go("account");
   if(unified){
@@ -267,7 +277,7 @@ function installNavigation() {
     const panel=document.createElement('div');
     panel.id='student-account-menu';panel.className='ui-anchored-popover student-account-menu';panel.popover='auto';
     panel.setAttribute('aria-label','我的账户');
-    panel.innerHTML=`<strong>${h(state.user.name)}</strong><p role="status" data-account-classes></p><a href="/?account=password">修改密码</a><button type="button" id="account-signout">退出登录</button>`;
+    panel.innerHTML=`<strong>${h(state.user.name)}</strong><p role="status" data-account-classes></p><button type="button" data-open-student-mike>Mike 学习伙伴</button><a href="${h($(".ui-desk-anchor")?.href||"/")}">返回一页通书桌</a><a href="/?account=password">修改密码</a><button type="button" id="account-signout">退出登录</button>`;
     account.after(panel);
     account.setAttribute('popovertarget',panel.id);
     releaseAccountMenu=anchorWorkspacePopover(account,panel,{follow:true});
@@ -1282,7 +1292,12 @@ async function render(scroll = true, opening=null) {
   main.setAttribute("aria-busy", "true");
   const [route = "assignments", id, questionId, libraryMode, libraryDetail] = (embedded?embeddedRoute:location.hash.slice(1)).split('?')[0].split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
   if (!embedded) {
-    const list = !id && ['','assignments','grades','history','mistakes','library'].includes(route);
+    const list = !id && ['','assignments','grades','history','mistakes','library','self-practice'].includes(route) || (route==='mistakes'&&id==='books');
+    document.body.toggleAttribute('data-compact-detail',!list);
+    const back=$('.compact-back');
+    if(back)back.href='#'+({result:'grades',submit:'assignments',paper:'assignments',mcq:'assignments'}[route]||route);
+    const top=$('.brand-title');
+    if(top)top.dataset.mobileTitle=({assignments:'我的作业',grades:'我的成绩',history:'我的成绩',mistakes:'错题本',library:'课程教学包','self-practice':'自主模考'}[route]||'作业中心');
     document.body.toggleAttribute('data-phone-list', state.user.role === 'student' && list);
   }
   if((!route||route==='assignments')&&(embedded?!main.querySelector('.assignment-card,.assignment-management-row'):!main.querySelector(':scope > :not(.loading)'))){
@@ -1352,6 +1367,7 @@ async function render(scroll = true, opening=null) {
       const previous = state.viewCleanup;
       state.viewCleanup = () => { panels.destroy(); previous?.(); };
     }
+    if(!embedded && version===state.routeVersion && state.user.role==='student')syncMobileSubject();
     sizeTitleFields();
     if (version === state.routeVersion) {
       const heading = main.querySelector('h1')?.textContent?.trim();
