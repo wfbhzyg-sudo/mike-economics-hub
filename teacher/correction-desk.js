@@ -1,6 +1,6 @@
 import {closePhoneMenu,enterQuestion} from '../homework/workspace-controls.js';
 import {fitPanels} from '../homework/fit-panels.js';
-import {bindDisclosureMenus,mobileToolsIcon} from '../homework/disclosure-menu.js';
+import {bindDisclosureMenus} from '../homework/disclosure-menu.js';
 import {chooseReturnReason} from '../homework/correction-return.js';
 import {attachSourcePages} from './correction-source.js';
 import {escapeHTML as h} from '../homework/search-text.js';
@@ -64,7 +64,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     $('[data-grouped]').disabled=!row?.paperVersion||!!row.mock;
   }
   placeClassControl?.(classControl,{remember:!scoped});
-  const tools=document.createElement('details');tools.className='cd-tools';tools.innerHTML='<summary aria-label="订正工具">'+mobileToolsIcon+'</summary><div class="cd-tool-list"><button type="button" data-jump=".cd-response">本次订正</button><button type="button" data-jump=".cd-original">原题</button><button type="button" data-records>记录列表</button><button type="button" data-filters>筛选记录</button><button type="button" data-group hidden>同题核对</button></div>';
+  const tools=document.createElement('details');tools.className='cd-tools';tools.innerHTML='<summary aria-label="订正工具"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h5m4 0h7M4 16h9m4 0h3"/><circle cx="11" cy="8" r="2"/><circle cx="15" cy="16" r="2"/></svg><span>工具</span></summary><div class="cd-tool-list"><button type="button" data-jump=".cd-response">本次订正</button><button type="button" data-jump=".cd-original">原题</button><button type="button" data-records>记录列表</button><button type="button" data-filters>筛选记录</button><button type="button" data-group hidden>同题核对</button></div>';
   $('.cd-bar').append(tools);
   const jumps=document.createElement('div');jumps.className='cd-phone-jumps';jumps.dataset.phoneTools='';
   jumps.innerHTML='<button type="button" data-jump=".cd-original">查看原题</button><button type="button" data-jump=".cd-response">查看本次订正</button>';

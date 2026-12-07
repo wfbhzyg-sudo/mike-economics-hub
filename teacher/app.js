@@ -15,10 +15,10 @@ const deskHref=deskOrigin===null?'/':onDeskPage('/',deskOrigin);
 document.querySelector('.tw-desk-anchor').href=deskHref;
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const main=$('#workspace'),surface=$('.homework-surface'),status=$('#workspace-status');
-const paths={check:'m4 12 5 5L20 6',trend:'M3 18l6-6 4 3 8-10m-6 0h6v6',home:'M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9',people:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 4a4 4 0 0 1 0 8m6 9v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',work:'M9 4H5v17h14V4h-4M9 2h6v5H9zM8 13l3 3 5-6',book:'M12 5v16M12 5C8 2 5 2 2 3v16c4-1 6 0 10 2 4-2 6-3 10-2V3c-3-1-6-1-10 2',game:'M6 8h12l4 10a2 2 0 0 1-3 2l-4-3H9l-4 3a2 2 0 0 1-3-2L6 8ZM7 10v5m-2-2.5h4m7-1h.01m3 2h.01',chat:'M21 11a9 8 0 0 1-9 8H9l-6 3 2-6a8 8 0 1 1 16-5ZM8 11h.01M12 11h.01M16 11h.01',layers:'M12 2 2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5',settings:'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',more:'M5 12h.01M12 12h.01M19 12h.01',arrow:'M19 12H5m6-6-6 6 6 6',chart:'M4 21V11h4v10m4 0V6h4v15m4 0V2h2v19',bars:'M4 20h16M7 20v-7m5 7V8m5 12v-4'};
+const paths={projector:'M3 4h18v12H3zM12 16v5m-5 0 5-4 5 4m-7-14 5 3-5 3z',close:'M6 6l12 12M18 6 6 18',plus:'M12 5v14M5 12h14',chevron:'m7 10 5 5 5-5',trash:'M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6',check:'m4 12 5 5L20 6',trend:'M3 18l6-6 4 3 8-10m-6 0h6v6',home:'M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9',people:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 4a4 4 0 0 1 0 8m6 9v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',work:'M9 4H5v17h14V4h-4M9 2h6v5H9zM8 13l3 3 5-6',book:'M12 5v16M12 5C8 2 5 2 2 3v16c4-1 6 0 10 2 4-2 6-3 10-2V3c-3-1-6-1-10 2',game:'M6 8h12l4 10a2 2 0 0 1-3 2l-4-3H9l-4 3a2 2 0 0 1-3-2L6 8ZM7 10v5m-2-2.5h4m7-1h.01m3 2h.01',chat:'M21 11a9 8 0 0 1-9 8H9l-6 3 2-6a8 8 0 1 1 16-5ZM8 11h.01M12 11h.01M16 11h.01',layers:'M12 2 2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5',settings:'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',more:'M5 12h.01M12 12h.01M19 12h.01',arrow:'M19 12H5m6-6-6 6 6 6',chart:'M4 21V11h4v10m4 0V6h4v15m4 0V2h2v19',bars:'M4 20h16M7 20v-7m5 7V8m5 12v-4'};
 const icon=n=>`<svg class="tw-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[n]||paths.work}"/></svg>`;
 const navGroups = [
- ['课堂与今日', [['guide','工作导航','home'],['lecture','课堂讲评','book']]],
+ ['课堂与今日', [['guide','工作导航','home'],['lecture','课堂讲评','projector']]],
  ['备课与出题', [['library','课程教学包','book'],['bank','题库与组卷','layers']]],
  ['批阅与订正', [['work/assignments','作业管理','work'],['work/reviews','作业批阅','chart'],['corrections','订正核对','check']]],
  ['学情与班务', [['analytics','成绩与学情','bars'],['classes','班级与学生','people'],['mock-stats','自主模考统计','trend']]],
@@ -135,7 +135,7 @@ function navigation(section) {
  if(state.guideCounts)guideCounts(state.guideCounts);
  $('[data-open-more]').onclick=e=>openWorkspaceDialog($('#more-menu'),e.currentTarget);
  const moreItems=navGroups.flatMap(([,items])=>items).filter(([id])=>!mobile.some(([mobileId])=>id===mobileId));
- $('#more-navigation').innerHTML=mobile.map(item=>navLink(item).replace('<a ','<a class="phone-route" ')).join('')+[...moreItems,...secondary].map(navLink).join('')+mikeDock+'<a href="#work/trash">作业回收站</a><a href="'+h(deskHref)+'">返回一页通</a>';
+ $('#more-navigation').innerHTML=mobile.map(item=>navLink(item).replace('<a ','<a class="phone-route" ')).join('')+[...moreItems,...secondary].map(navLink).join('')+mikeDock+'<a class="menu-utility" href="#work/trash">'+icon('trash')+'<span>作业回收站</span></a><a class="menu-utility" href="'+h(deskHref)+'">'+icon('arrow')+'<span>返回一页通</span></a>';
  $('.phone-launch').onclick=e=>openPhoneMenu(e.currentTarget,
    [document.body.hasAttribute('data-phone-class') ? null : $('#teacher-class-slot'),$('#context-controls'),...document.querySelectorAll('#teacher-list-actions:not([hidden]) a:not(.tw-primary)')],
    [$('#more-navigation'),$('#publish-shortcut'),$('.tw-account'),$('.tw-desk-anchor')]);
@@ -183,18 +183,25 @@ function placeClassControl(select, {remember = true} = {}) {
  label?.remove();
  const pill=document.createElement('button');pill.type='button';pill.className='class-pill';
  pill.setAttribute('aria-haspopup','dialog');
- const syncPill=()=>{pill.textContent=(select.selectedOptions[0]?.textContent||'教学班')+' ⌄';};
+ const syncPill=()=>{pill.innerHTML=icon('people')+'<span>'+h(select.selectedOptions[0]?.textContent||'教学班')+'</span>'+icon('chevron');};
  syncPill();select.addEventListener('change',syncPill);
  pill.onclick=()=>{
    const d=document.createElement('dialog');d.className='compact-option-sheet';d.setAttribute('aria-label','切换教学班');
-   const head=document.createElement('h2');head.textContent='切换教学班';d.append(head);
+   d.innerHTML='<header><h2>切换教学班</h2><button type="button" class="sheet-close" aria-label="关闭">'+icon('close')+'</button></header><div class="class-options"></div>';
+   d.querySelector('.sheet-close').onclick=()=>d.close();
+   const list=d.querySelector('.class-options');
    for(const opt of select.options){
-     const b=document.createElement('button');b.type='button';b.disabled=opt.disabled;b.setAttribute('aria-pressed',String(opt.selected));
+     const row=document.createElement('button');
+     row.type='button';row.disabled=opt.disabled;row.setAttribute('aria-pressed',String(opt.selected));
      const cls=state.meta.classes.find(c=>classKey(opt.value)===classKey(c.id));
-     b.textContent=opt.textContent+(cls&&typeof cls.students==='number'&&!opt.textContent.includes('人')?' · '+cls.students+' 人':'');
-     b.onclick=()=>{d.close();if(!select.isConnected||opt.selected)return;select.value=opt.value;select.dispatchEvent(new Event('change',{bubbles:true}));syncPill();};d.append(b);
+     const label=opt.textContent.trim(), count=label.match(/\s*·\s*(\d+)\s*人$/);
+     const size=count?Number(count[1]):cls?.students;
+     row.innerHTML='<span class="class-symbol">'+icon(cls?'people':'layers')+'</span><strong>'+h(count?label.slice(0,count.index):label)+'</strong>'+
+       (typeof size==='number'?'<small>'+size+' 人</small>':'')+'<span class="class-indicator">'+(opt.selected?icon('check'):'')+'</span>';
+     row.onclick=()=>{d.close();if(!select.isConnected||opt.selected)return;select.value=opt.value;select.dispatchEvent(new Event('change',{bubbles:true}));syncPill();};
+     list.append(row);
    }
-   const cancel=document.createElement('button');cancel.textContent='关闭';cancel.onclick=()=>d.close();d.append(cancel);
+   const manage=document.createElement('a');manage.href='#classes';manage.className='class-manage';manage.textContent='管理教学班';manage.addEventListener('click',()=>d.close());d.append(manage);
    d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);openWorkspaceDialog(d,pill);
  };
  slot.replaceChildren(control,pill);
@@ -257,6 +264,13 @@ async function classes(){
   <div class="class-roster-head"><div><div class="class-roster-title-row"><h2 id="class-roster-title" tabindex="-1">${h(current.name)} <small>${current.students} 人</small></h2><details class="tw-class-more class-settings" data-phone-tools><summary class="tw-button">班级设置</summary><div class="tw-class-menu"><button data-rename="${current.id}">重命名班级</button><button data-archive="${current.id}">${current.archived?'恢复班级':'归档班级'}</button><button class="tw-button tw-small" id="export-class">导出学情数据（JSON）</button></div></details></div><p>班级码 <strong class="tw-class-code">${h(current.code)}</strong> <button class="tw-text" type="button" data-copy="${h(current.code)}">复制</button></p></div><button class="tw-button tw-primary" type="button" data-add-student="${current.id}">添加学生</button></div>
   <div class="class-roster-tools"><strong>学生名单</strong><div class="tw-filter">${field('查找学生','studentSearch','','search','id="student-search" placeholder="姓名或账号"')}</div></div>
   <div id="roster-table" class="class-roster-scroll" tabindex="0" aria-label="学生名单"></div></section>`:'<p class="tw-note">创建班级后，可在这里管理学生名单。</p>'}</div></div>${createStudentDialog()}${accountDrawer()}`;
+ const addStudent=main.querySelector('[data-add-student]');
+ if(addStudent){
+   const action=document.createElement('button');action.type='button';
+   action.className='compact-class-action';action.dataset.addStudent=addStudent.dataset.addStudent;
+   action.innerHTML=icon('plus')+'<span>学生</span>';action.setAttribute('aria-label','添加学生');
+   $('.compact-action').after(action);
+ }
  state.viewCleanup=bindDisclosureMenus(main,'.tw-class-more');
  main.querySelectorAll('.tw-class-menu').forEach(menu=>menu.addEventListener('click',e=>{
   if(e.target.closest('button')){const details=menu.parentElement;details.open=false;details.querySelector('summary').focus({preventScroll:true});}
@@ -445,13 +459,14 @@ async function render(){
  const deep = key==='work' && !['assignments','reviews',''].includes(part) || ['student','question'].includes(key) || key==='guide' && !!part || key==='bank' && !!part || key==='lecture' && !!part;
  document.body.toggleAttribute('data-compact-detail',deep);
  document.body.toggleAttribute('data-phone-list',phoneList || !deep);
+ $('.compact-class-action')?.remove();
  const back=$('.compact-back');
  back.href='#'+(key==='work'?(part==='review'?'work/reviews':'work/assignments'):key==='student'?'classes':key==='question'?'books':key);
  $('.account-desk').href=deskHref;
  const shortcut=$('#publish-shortcut');
  shortcut.dataset.mobileAction=key==='guide'||key==='work'&&part==='assignments'?'作业':key==='work'&&part==='reviews'&&!third?'已出分':'';
  const mobileAction=$('.compact-action');
- mobileAction.textContent=shortcut.dataset.mobileAction==='作业'?'+ 作业':shortcut.dataset.mobileAction;
+ mobileAction.innerHTML=shortcut.dataset.mobileAction==='作业'?icon('plus')+'<span>新建作业</span>':h(shortcut.dataset.mobileAction);
  mobileAction.href=shortcut.dataset.mobileAction==='已出分'?'#work/reviews/published':'#work/new';
  mobileAction.hidden=!shortcut.dataset.mobileAction;
  $('#teacher-name').dataset.initial=Array.from(state.user.name||'师')[0];
@@ -465,7 +480,7 @@ async function render(){
  $('#publish-shortcut').hidden=taskList==='assignments';
  actions.innerHTML=taskList==='assignments'?'<a class="tw-button tw-primary" href="#work/new">新建作业</a><a class="tw-text" href="#work/trash">回收站</a>':taskList==='reviews'?'<a class="tw-button" href="#work/reviews/published">已出分作业</a>':'';
  if(sharedTitle){$('#page-title').textContent=sharedTitle;document.title=sharedTitle+' · Mike 的经济一页通';}
- $('.phone-context').textContent=sharedTitle||title;
+ $('.phone-context').textContent=(key==='work'&&({new:'新建作业','mock-task':'限时自主模考','mcq-import':'在线作答导入'}[part]))||sharedTitle||title;
  try{
    if(!['guide','work','bank','corrections'].includes(key)){
      await loadTeacherStyles(key);
