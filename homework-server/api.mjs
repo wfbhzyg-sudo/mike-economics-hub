@@ -3,6 +3,7 @@ import {attemptRules as studentTiming} from './mcq-model.mjs';
 import {attemptProgress} from '../homework/student-agenda.js';
 import {correctionTiming, correctionSubmissionsPaused, requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
 import {deepseek} from './ai.mjs';
+import {attentionReport} from './attention-report.mjs';
 import {paperEntrySheet,editPaperEntries,gradeWrittenEntries} from './paper-entry.mjs';
 import {examTargets,examColumns} from '../homework/exam-groups.js';
 import {examGroupView,saveExamGroup,showRosterMakeups} from './exam-groups.mjs';
@@ -1297,6 +1298,16 @@ export async function createHomework({externalAuth} = {}) {
           stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy?.());stream.pipe(res);
           return true;
         }
+      }
+      if(route[0]==='class-attention'&&route[2]==='report'&&route.length===3&&['GET','POST'].includes(method)){
+        teacher();
+        res.setHeader('Cache-Control','private, no-store');
+        if(method==='POST')rate(req,'attention-report-update',12,user.id);
+        const classId=classKey(route[1]),scope=await deskScope(availableClasses,availableStudents);
+        const {items}=await classAttention(db,user,scope,classId,Date.now(),true);
+        const report=await attentionReport({db,teacherId:user.id,classId,items,generate:method==='POST',
+          ask:messages=>deepseek(db,decrypt,messages,{json:true,maxTokens:1000})});
+        return (json(res,report),true);
       }
       if(method==='GET'&&route[0]==='class-attention'&&route.length===2){
         teacher();res.setHeader('Cache-Control','private, no-store');

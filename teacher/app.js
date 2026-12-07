@@ -430,7 +430,13 @@ async function render(){
      await loadTeacherStyles(key);
      if(version!==state.version)return;
    }
-   if(key==='guide'){
+   if(key==='guide'&&part==='report'){
+     $('.tw-page-heading').hidden=true;
+     $('.phone-context').textContent='课前关注报告';
+     document.title='课前关注报告 · Mike 的经济一页通';
+     const {showAttentionReport}=await import('./attention-report.js');
+     if(version===state.version)await showAttentionReport({main,state,hw,h});
+   }else if(key==='guide'){
    await showGuide({main,state,hw,api,h,icon,fromToday,onCounts:guideCounts});
  }else if(key==='lecture'){
    const {showLectures}=await import('./lecture-desk.js');if(state.version===version)await showLectures({main,state,hw,toast,mode:part,origin:third,prepareOriginalPDF});

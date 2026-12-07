@@ -20,30 +20,19 @@ export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
  const first=state.firstAttention;state.firstAttention=null;
  const tile=([kind,route,title,glyph,items])=>'<article class="guide-tile gt-'+kind+'"><header><h2><a href="#'+route+'"><span class="guide-glyph">'+icon(glyph)+'</span>'+title+'<i aria-hidden="true">→</i></a></h2></header><nav aria-label="'+title+'">'+shortcuts(items.filter(([target])=>target!==route))+'</nav></article>';
  grid.innerHTML='<div class="guide-today" aria-label="今日待办" tabindex="-1" aria-busy="true"><span>今日待办</span><small>正在读取…</small></div><div class="guide-grid"><section class="guide-lecture"><div class="guide-ink"><h2>课堂讲评</h2><div class="guide-last" aria-live="polite"></div><div class="guide-hero-actions"></div></div></section>'+tiles.map(tile).join('')+'</div><footer class="guide-foot"><div>'+link('feedback','反馈中心')+link('books','教材资源')+(state.meta.capabilities.admin?link('settings','批改设置'):'')+'</div><button class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-pixel.png" alt="" width="24" height="24">Mike</button></footer>';
- const attention=document.createElement('section');attention.className='guide-attention';
+ const attention=document.createElement('section');
+ attention.className='guide-attention';
  const className=state.meta.classes.find(c=>c.id===classId)?.name;
- attention.innerHTML='<h2>课前关注'+(className?' <small>'+h(className)+'</small>':'')+'</h2><div aria-live="polite"></div>';
+ attention.innerHTML=classId?'<a class="guide-report-cover" href="#guide/report"><div><small>'+h(className||'当前班级')+'</small><h2>课前关注报告</h2><p aria-live="polite">正在读取关注记录…</p></div><span>阅读报告 <i aria-hidden="true">→</i></span></a>':'<p>选择教学班后查看课前关注报告</p>';
  grid.querySelector('.guide-today').after(attention);
- const body=attention.lastElementChild;
- function label(item){
-   const title=h(item.reason),kind=h(item.kind);
-   if(item.links.length===1)return '<a class="guide-chip" data-kind="'+kind+'" href="#'+h(item.links[0].path)+'">'+title+'</a>';
-   return '<details class="guide-evidence"><summary class="guide-chip" data-kind="'+kind+'">'+title+'</summary><div>'+item.links.map(l=>link(h(l.path),h(l.label))).join('')+'</div></details>';
- }
- function person(r){
-   const primary=r.labels.slice(0,2).map(label).join('');
-   const more=r.labels.length>2?'<details class="guide-extra"><summary aria-label="更多关注原因">+'+(r.labels.length-2)+'</summary>'+r.labels.slice(2).map(label).join('')+'</details>':'';
-   return '<article class="guide-student"><a class="guide-name" href="#analytics/students/'+h(encodeURIComponent(r.id))+'">'+h(r.name)+'</a><div>'+primary+more+'</div></article>';
- }
- async function loadAttention(all=false, initial=null){
-   if(!classId){body.textContent='选择教学班后查看';return;}
-   body.textContent='正在读取…';
+ async function loadAttention(initial){
+   if(!classId)return;
+   const line=attention.querySelector('p');
    try{
-     const {items,total}=await (initial || hw('class-attention/'+encodeURIComponent(classId)+(all?'?all=1':'')));
-     if(!grid.isConnected||classId!==state.classId)return;
-     body.innerHTML=items.length?'<div class="guide-students">'+items.map(person).join('')+'</div>':'当前班级暂无需要优先跟进的记录';
-     if(total>3){const toggle=document.createElement('button');toggle.type='button';toggle.textContent=all?'收起':'查看全部 '+total+' 人';toggle.onclick=()=>loadAttention(!all);body.append(toggle);}
-   }catch{if(grid.isConnected){body.textContent='暂时无法读取 ';const retry=document.createElement('button');retry.type='button';retry.textContent='重试';retry.onclick=()=>loadAttention(all);body.append(retry);}}
+     const {items,total}=await (initial||hw('class-attention/'+encodeURIComponent(classId)));
+     if(!attention.isConnected||classId!==state.classId)return;
+     line.textContent=total?total+' 人需关注 · '+items.map(s=>s.name).join('、'):'当前班级暂无待跟进记录';
+   }catch{line.textContent='打开报告查看最新记录';}
  }
  const previous=state.guideReturn;
  state.guideReturn=null;
@@ -62,7 +51,7 @@ export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
  main.replaceChildren(grid);
  const lifetime=new AbortController();
  state.viewCleanup=()=>lifetime.abort();
- void loadAttention(false,first?.teacher===state.user.id&&first.classId===classId?first.result:null);
+ void loadAttention(first?.teacher===state.user.id&&first.classId===classId?first.result:null);
  function restore(){
    if(!previous)return;
    const group=grid.querySelectorAll('header,nav,.guide-foot,.guide-hero-actions,.guide-today')[previous.group];
