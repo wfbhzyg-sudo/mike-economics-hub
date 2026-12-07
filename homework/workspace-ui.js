@@ -145,6 +145,11 @@ export function createWorkspaceUI(ctx) {
         timing:a.published?cardTiming(a):'未发布',badges:!a.published?'<span class="ui-flow-status">草稿</span>':examBadge(a)||categoryBadge(a),
         meta:`${packTopic}${publicationLabel(a)}<span>${h(audienceLabel(state.classes,a))}</span><span>${a.opensAt&&Date.parse(a.opensAt)>Date.now()?'开放 '+date(a.opensAt)+(a.dueAt?' · 截止 '+date(a.dueAt):''):a.dueAt?'截止 '+date(a.dueAt):'不限截止时间'}</span>`,
         stats:a.published?(!counts?'<span class="hint">'+(state.rosterError?'班级人数待重试':'正在核对人数…')+'</span>':offline?`${stat('recorded',(summary.recorded??done.filter(r=>r.grade?.total!=null).length)+(summary.unrecorded!=null?'/'+(Number(summary.recorded||0)+summary.unrecorded):'')+' 已录','is-submitted')}${stat('unrecorded',summary.unrecorded==null?(state.rosterError?'名单待重试':'同步名单…'):summary.unrecorded+' 待录','is-unrecorded')}`:`${stat('submitted',summary.submitted+(total?'/'+total:'')+' 已交'+rosterProgress,'is-submitted')}${stat('missing',summary.missing==null?(state.rosterError?'名单待重试':counts?'—':'同步名单…'):summary.missing+(opensLater?' 待开始':' 未提交'),!opensLater&&summary.missing>0?'is-missing':summary.missing===0?'is-zero':'is-neutral')}${stat('published',summary.published+' 已出分','is-published')}${summary.review?stat('review',summary.review+' 待处理','is-review'):''}`):'<span class="hint">发布后查看名单</span>',
+        phoneStats:a.published?phoneWorkStatus([
+          ['已出分',offline?counts?.recorded:counts?.published,offline?'recorded':'published'],
+          ['未出分',offline?counts?.unrecorded:counts?.ungraded,offline?'unrecorded':'ungraded'],
+          [opensLater?'待开始':'未提交',offline?null:counts?.missing,'missing']
+        ],filter=>'overview/'+a.id+'/'+filter+scopeSuffix,counts?(offline?'线下作业不统计提交人数':''):(state.rosterError?'名单待重试':'正在核对人数')):'',
         actions:`${a.published&&!opensLater?submissionButton(a.id,'名单'):link(target,opensLater?'查看安排':'编辑','primary')}`,more:menu(a)
       });
     }
@@ -397,8 +402,15 @@ export function createWorkspaceUI(ctx) {
   function submissionButton(id,label) {
     return `<button type="button" class="primary" data-submission-preview="${h(id)}" aria-haspopup="dialog" aria-expanded="false">${label}</button>`;
   }
-  function managementRow({subject,title,badges,meta,timing,stats,actions,more='',kind=''}) {
-    return `<article class="assignment-row assignment-management-row${kind}"><div class="task-meta-line"><div class="task-tags"><span class="subject-tag" data-subject="${subject}" data-subject-tone="${subjectInfo(subject)?.tone||'slate'}">${courseLabel(subject)}</span>${badges}</div><div class="meta">${meta}</div><span class="task-timing">${h(timing||'')}</span>${more}</div><div class="task-copy"><div class="task-title">${title}</div></div><div class="task-bottom"><div class="task-stats">${stats}</div><div class="actions task-actions">${actions}</div></div></article>`;
+  function phoneWorkStatus(items,routeFor,description='') {
+    const cells=items.map(([label,count,filter])=>{
+      const content='<span>'+label+'</span><b>'+(count==null?'—':h(String(count)))+'</b>';
+      return count!=null&&routeFor?link(routeFor(filter),content,count===0?'work-status-cell is-empty':'work-status-cell'):'<span class="work-status-cell">'+content+'</span>';
+    });
+    return '<div class="phone-work-status" aria-label="作业人数" role="group"'+(description?' title="'+h(description)+'"':'')+'>'+cells.join('')+'</div>';
+  }
+  function managementRow({subject,title,badges,meta,timing,stats,phoneStats='',actions,more='',kind=''}) {
+    return `<article class="assignment-row assignment-management-row${kind}"><div class="task-meta-line"><div class="task-tags"><span class="subject-tag" data-subject="${subject}" data-subject-tone="${subjectInfo(subject)?.tone||'slate'}">${courseLabel(subject)}</span>${badges}</div><div class="meta">${meta}</div><span class="task-timing">${h(timing||'')}</span>${more}</div><div class="task-copy"><div class="task-title">${title}</div></div><div class="task-bottom"><div class="task-stats">${stats}</div>${phoneStats}<div class="actions task-actions">${actions}</div></div></article>`;
   }
   function mockManagementRow(mock) {
     const target='mock-task/'+encodeURIComponent(mock.id);
@@ -416,6 +428,10 @@ export function createWorkspaceUI(ctx) {
       title:link(target,highlightText(mock.title,state.assignmentSearch),'task-name'),
       badges:'<span class="assessment-badge" data-category="homework">自主模考</span>',
       timing:cardTiming(mock),meta:`${publicationLabel(mock)}${audience?'<span>'+h(audience)+'</span>':''}<span>${mock.questionCount} 题 · ${mock.timeLimitMinutes} 分钟</span><span>${scheduled?'开放 '+date(mock.opensAt)+' · ':''}截止 ${date(mock.dueAt)}</span>`,
+      phoneStats:phoneWorkStatus([
+        ['已出分',counts?.published],['未出分',counts?.published==null?null:counts.submitted-counts.published],
+        [scheduled?'待开始':'未提交',counts?.missing]
+      ]),
       stats,actions:scheduled?link(target,'查看安排','primary'):submissionButton(mock.id,'进度')});
   }
   function categoryBadge(assignment){
