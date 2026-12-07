@@ -1644,3 +1644,55 @@ body[data-section=analytics]:has(.lo-page[data-tab=reports]) .tw-page{width:100%
   .lo-toolbar #lo-more { grid-column: 2; grid-row: 1; }
   .lo-shared-filters .lo-search { flex: 1 1 11rem; }
 }
+
+.lo-work-title-trigger, #lo-panel-matrix .lo-tools-trigger[hidden] {display:none}
+#lo-matrix-tools:not([popover]) {display:flex;gap:6px}
+.lo-work-title form {display:flex;align-items:center;justify-content:space-between}
+.lo-work-title h2,.lo-work-title p {margin:0}
+.lo-work-title p {padding-block:12px;overflow-wrap:anywhere}
+@media (max-width:767px) {
+  #lo-page {gap:4px}
+  #lo-page .lo-toolbar {display:flex;align-items:center;justify-content:space-between;min-height:34px;padding:0;gap:8px}
+  #lo-page .lo-toolbar>.lo-shared-filters,#lo-page .lo-toolbar>.lo-class-course {display:none}
+  #lo-page .lo-toolbar>.lo-title {font:650 16px/1.35 system-ui;margin:0}
+  #lo-page #lo-filter {display:inline-flex;align-items:center;gap:4px;min-height:34px;margin-inline-start:auto;padding:4px 11px}
+  #lo-page #lo-filter .lo-filter-count:not([hidden]) {position:static}
+  #lo-page .lo-tabs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:0}
+  #lo-page .lo-tabs button {min-width:0;padding:3px 0;min-height:36px;line-height:1.3}
+  #lo-page .lo-tab-note {display:none}
+  #lo-page .lo-stats-toggle {min-height:30px;padding-block:2px;margin:0}
+  #lo-page #lo-panel-matrix>.lo-panel-bar {display:flex;align-items:center;gap:5px;padding:3px 6px;flex-wrap:nowrap}
+  #lo-panel-matrix .lo-panel-bar>strong {font-size:12px;white-space:nowrap}
+  #lo-page .lo-panel-bar :is(.lo-btn,.lo-switch button) {min-height:34px;padding:2px 7px;font-size:12px}
+  #lo-page .lo-switch {margin-inline-start:auto;white-space:nowrap}
+  #lo-page .lo-tools-trigger {order:1}
+  #lo-page #lo-matrix-tools[popover]:not(:popover-open) {display:none}
+  #lo-page #lo-matrix-tools:popover-open {display:grid;position:fixed;inset:var(--popover-edge) max(12px,env(safe-area-inset-right)) auto auto;padding:5px;margin:0;gap:3px;border:1px solid var(--lo-line);border-radius:9px;background:white;box-shadow:0 5px 16px #16304224}
+  #lo-page #lo-matrix-tools[data-popover-above]:popover-open {inset-block:auto var(--popover-edge)}
+  #lo-matrix-tools button {text-align:start}
+  #lo-page #lo-matrix {--lo-student-w:77px;--lo-ap-w:47px;--lo-col-w:63px;--lo-row:36px;table-layout:fixed}
+  #lo-matrix :is(th,td) {box-sizing:border-box}
+  #lo-matrix thead th {height:auto;padding:2px 3px;vertical-align:middle;line-height:1.2;background:#edf2f4}
+  #lo-matrix th.lo-col>.lo-work-label {display:none}
+  #lo-matrix th.lo-col>.lo-work-title-trigger {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;white-space:normal;width:100%;max-height:2.6em;padding:0;border:0;background:transparent;font:600 11px/1.3 system-ui;color:var(--lo-ink);text-align:center}
+  #lo-matrix th.lo-col small {margin:2px 0 0;line-height:1.2}
+  #lo-matrix .lo-sort {min-width:0;white-space:normal;padding:2px;line-height:1.2}
+  #lo-page #lo-matrix .lo-ap {padding:2px;line-height:1.2}
+  #lo-page #lo-matrix .lo-ap .lo-band-pill {min-height:0;padding:2px;margin:1px 0;white-space:nowrap;font:650 10px/1.25 system-ui}
+  #lo-page #lo-matrix .lo-cell-td {padding:2px}
+  #lo-page #lo-matrix .lo-cell {width:100%;min-width:0;height:34px;min-height:34px;padding:2px;font-size:12px}
+  #lo-page #lo-matrix .lo-student {padding:2px 4px;line-height:1.2}
+  #lo-page #lo-matrix .lo-student-link {min-height:25px;padding:1px 0}
+  #lo-page #lo-matrix .lo-compact-score {gap:2px}
+  #lo-page #lo-filter-sheet {box-sizing:border-box;max-height:85dvh;overflow:auto;overscroll-behavior:contain}
+  #lo-filter-sheet .lo-filter-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #lo-filter-sheet .lo-filter-grid :is(select,input) {font-size:16px;min-width:0;width:100%;height:38px}
+  #lo-page .lo-sheet-actions {position:sticky;bottom:0;background:white}
+}
+@media(max-width:767px) {
+  #lo-page .lo-panel-bar .lo-switch {background:transparent;border:0;padding:0;gap:0}
+  #lo-page .lo-switch button {border:0;background:transparent;color:var(--lo-muted)}
+  #lo-page .lo-switch button[aria-pressed=true] {background:var(--lo-navy);color:white}
+  #lo-page .lo-tabs [role=tab] {background:transparent;border-radius:0}
+  #lo-page .lo-tabs [role=tab][aria-selected=true] {color:var(--lo-navy)}
+}

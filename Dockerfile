@@ -13,6 +13,8 @@ COPY --chown=node:node tests/subject-compatibility.test.mjs ./tests/subject-comp
 RUN node scripts/check-curriculum.mjs && node --test tests/subject-compatibility.test.mjs
 COPY --chown=node:node auth ./auth
 COPY --chown=node:node teacher ./teacher
+COPY --chown=node:node scripts/stamp-workspace-styles.mjs ./scripts/stamp-workspace-styles.mjs
+RUN node scripts/stamp-workspace-styles.mjs
 COPY scripts/pack-workspace-styles.mjs ./scripts/
 RUN node scripts/pack-workspace-styles.mjs
 COPY --chown=node:node teacher-server.mjs ./

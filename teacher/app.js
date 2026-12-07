@@ -133,6 +133,7 @@ function navigation(section) {
 
  $('#mobile-navigation').innerHTML=mobile.map(navLink).join('')+
    `<button type="button" class="teacher-dock-more" data-open-more aria-haspopup="dialog" aria-controls="more-menu" ${mobileActive?'':'aria-current="page"'}>${icon('more')}全部</button>`;
+ $('#mobile-navigation [data-nav-route="analytics"]').href='#analytics/matrix';
  if(state.guideCounts)guideCounts(state.guideCounts);
  $('[data-open-more]').onclick=e=>openWorkspaceDialog($('#more-menu'),e.currentTarget);
  const moreItems=navGroups.flatMap(([,items])=>items).filter(([id])=>!mobile.some(([mobileId])=>id===mobileId));
@@ -540,6 +541,7 @@ document.addEventListener('click',e=>{
  if(a.hash===location.hash){
    e.preventDefault();
    $('#more-menu').close();
+   if(a.matches('#mobile-navigation [data-nav-route="analytics"]')) $('#lo-tab-matrix')?.click();
  }
 });
 
