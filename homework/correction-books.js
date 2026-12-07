@@ -60,7 +60,8 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inli
  }
  async function shelf(){
  step='books';books=(await api('correction-books')).books;if(!fresh())return;
- frame('我的错题册',books.length?books.map((b,i)=>'<button class="cb-book" data-book="'+i+'"><b>'+h(b.title||b.code)+'</b><span>'+new Date(b.createdAt).toLocaleDateString()+' · '+b.items.length+' 题　›</span></button>').join(''):'<p>在错题本勾选题目，即可加入你的第一本错题册。</p>');
+ books.sort((a,b)=>Date.parse(b.updatedAt||b.createdAt)-Date.parse(a.updatedAt||a.createdAt));
+ frame('我的错题册',books.length?books.map((b,i)=>'<button class="cb-book" data-book="'+i+'"><svg class="cb-book-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 3v18m3-13h5"/></svg><b>'+h(b.title||b.code)+'</b><small>'+new Date(b.createdAt).toLocaleDateString()+'</small><span>'+b.items.length+' 题 ›</span></button>').join(''):'<p>在错题本勾选题目，即可加入你的第一本错题册。</p>');
  for(const el of dialog.querySelectorAll('[data-book]'))el.onclick=()=>act(async()=>{book=(await api('correction-books/'+books[Number(el.dataset.book)].id)).book;choices.clear();automatic.clear();parts=[];await showBook();});
  }
  async function receipts(){

@@ -171,7 +171,7 @@ export function createLearningUI(ctx){
  }
  async function mistakes(assignmentId,questionId,mode,submissionId){
   if(assignmentId==='books'&&!questionId){
-    main.innerHTML='<section class="paper"><nav class="book-tabs" aria-label="复习视图">'+link('mistakes','错题本')+'<a href="#mistakes/books" aria-current="page">我的错题册</a>'+link('mistakes/bookmarks','我的书签')+'</nav><div data-books-page></div></section>';
+    main.innerHTML='<section class="paper"><div class="book-hub-bar"><nav class="book-tabs" aria-label="复习视图">'+link('mistakes','错题本')+'<a href="#mistakes/books" aria-current="page">我的错题册</a>'+link('mistakes/bookmarks','我的书签')+'</nav>'+link('mistakes','选题建册','book-start')+'</div><div data-books-page></div></section>';
     const host=main.querySelector('[data-books-page]');
     const {openBooks}=await import('./correction-books.js');
     if(host.isConnected)state.viewCleanup=openBooks({ctx:{...ctx,main:host},inline:true});
