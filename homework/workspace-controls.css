@@ -690,7 +690,16 @@ dialog.submission-sheet::backdrop {background:#102a4359}
   flex:0 1 auto; min-height:0; overflow:auto; overscroll-behavior-y:contain;
   padding:4px 16px 10px; background:var(--surface,white);
 }
-.submission-sheet .submission-bands,.submission-sheet .submission-pending-list {display:block}
+.submission-sheet .submission-bands {display:block}
+.submission-sheet .submission-group > ul,.submission-sheet .submission-pending-list {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
+}
+.submission-sheet .submission-preview-body {--roster-fill:#edf1f4;--roster-ink:#425361}
+.submission-sheet [data-tone="1"] {--roster-fill:#f3d6d2;--roster-ink:#853c35}
+.submission-sheet [data-tone="2"] {--roster-fill:#f4dec5;--roster-ink:#7e4c22}
+.submission-sheet [data-tone="3"] {--roster-fill:#f2e9ba;--roster-ink:#655414}
+.submission-sheet [data-tone="4"] {--roster-fill:#d7e8c5;--roster-ink:#3f5c29}
+.submission-sheet [data-tone="5"] {--roster-fill:#31634c;--roster-ink:#fff}
 .submission-sheet .submission-group {border:0}
 .submission-sheet .submission-group h3,.submission-sheet .submission-pending-title {
   display:flex;flex-direction:row;align-items:center;gap:7px;margin:0;padding:8px 0 4px;
@@ -699,10 +708,12 @@ dialog.submission-sheet::backdrop {background:#102a4359}
 .submission-sheet .submission-group h3 {justify-content:flex-start}
 .submission-sheet .submission-group h3::before {content:"";width:8px;height:8px;border-radius:50%;background:var(--band)}
 .submission-sheet .submission-preview-body li {
-  display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:12px;padding:5px 0;min-height:30px;box-sizing:border-box;
-  line-height:1.4;font-size:14px;border-bottom:1px solid var(--ui-line);
+  display:flex;align-items:baseline;justify-content:space-between;gap:4px 6px;
+  min-width:0;min-height:32px;padding:6px 8px;box-sizing:border-box;
+  background:var(--roster-fill);color:var(--roster-ink);border:0;border-radius:6px;
+  font-size:13px;line-height:1.4;
 }
-.submission-sheet .submission-preview-body li small {flex:none;white-space:nowrap;font-size:13px}
+.submission-sheet .submission-preview-body li small {flex:none;white-space:nowrap;font-size:12px;font-weight:650;color:inherit}
 .submission-sheet > footer {
   padding:8px max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
 }
