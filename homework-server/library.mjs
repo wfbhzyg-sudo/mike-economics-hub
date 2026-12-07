@@ -310,13 +310,27 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  if(route[1]==='classifications'&&!route[2]&&method==='PATCH'){
    teacher();
    const unit=await unitFor(user,requestedUnit);requireEdit(unit,user);
-   const {changes}=await bdy();
+   const {changes,examSource}=await bdy();
    assert(Array.isArray(changes)&&changes.length>0&&changes.length<=250,'每次可核对 1–250 道题');
    assert(new Set(changes.map(r=>r.id)).size===changes.length,'同一批不能重复修改题目');
-   const course=unitCourse(unit),catalog=new Map((await db.list('library-unit'))
+   const destination=examSource?await unitFor(user,examSource.unitId):unit;
+   requireEdit(destination,user);
+   const course=unitCourse(destination),catalog=new Map((await db.list('library-unit'))
      .filter(u=>unitCourse(u)===course&&canTeach(u,user)).flatMap(u=>(u.topics||[]).map(t=>[t.id,t])));
    await db.tx(async c=>{
     const questions=new Map((await db.getMany(changes.map(r=>r.id),c,'library-question')).map(q=>[q.id,q]));
+    let sourceTitle;
+    if(examSource){
+      const [source]=await db.getMany([examSource.id],c,'library-source');
+      assert(source?.collection==='exam'&&source.unitId===unit.id&&source.owner===user.id&&source.course===unitCourse(unit),'原卷归属已变化',409);
+      assert(['macro','micro'].includes(course)&&['macro','micro'].includes(source.course)&&course!==source.course,'请选择正确的宏观或微观原卷目录');
+      assert(typeof examSource.title==='string'&&examSource.title.trim().length>0&&examSource.title.length<=160,'请填写原卷名称');
+      const members=await db.find('library-question',{sourceId:source.id},c);
+      assert(members.length===changes.length&&members.every(q=>questions.has(q.id)&&q.unitId===unit.id&&q.collection==='exam'),'请同时核对这份原卷的全部题目',409);
+      sourceTitle=examSource.title.trim();
+      await db.put('library-source',{...source,course,unitId:destination.id,unitNumber:unitIdentity(destination).number,title:sourceTitle},c);
+      await db.audit(user.id,'library_exam_source_course',source.id,c);
+    }
     for(const change of changes){
      const q=questions.get(change.id);
      assert(q&&q.unitId===unit.id&&Array.isArray(q.questionImages),'题目不在本单元',404);
@@ -325,6 +339,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
      assert(catalog.has(topic)&&Array.isArray(relatedTopics)&&relatedTopics.length<=12&&relatedTopics.every(t=>catalog.has(t)),'考点不在本学科');
      assert(skill===q.skill||/^[1-4](?:\.[A-D])?$/.test(skill||'')||(skill===null&&!q.skill),'Skill 无效');
      const next={...q,topic,relatedTopics:[...new Set(relatedTopics)].filter(t=>t!==topic),chapterKey:catalog.get(topic).chapterKey||null,skill,updatedAt:now()};
+     if(examSource)Object.assign(next,{unitId:destination.id,course,source:sourceTitle});
      if(change.searchText!==undefined){
        assert(typeof change.searchText==='string'&&change.searchText.trim().length>0&&change.searchText.length<=16000,'题面检索文字无效');
        next.searchText=change.searchText.trim();
