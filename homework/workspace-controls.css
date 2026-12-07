@@ -500,21 +500,21 @@ body .ui-undo-toast.ui-leaving { opacity: 0; transform: translateY(8px); transit
     background:transparent; color:inherit; border:0; border-radius:6px; cursor:pointer;
   }
   body[data-phone-shell] [data-phone-tools]:not(.phone-menu *),
-  body[data-phone-shell=teacher] > #mobile-navigation.tw-mobile-nav,
+  body[data-phone-shell=teacher]:not([data-phone-list]) > #mobile-navigation.tw-mobile-nav,
   body[data-phone-shell=teacher] > .tw-brand > :not(.phone-context,.phone-launch),
   body[data-phone-shell=teacher] #context-controls:not(.phone-menu *),
-  body[data-phone-shell=student] > #dock:not([hidden]),
+  body[data-phone-shell=student]:not([data-phone-list]) > #dock:not([hidden]),
   body[data-phone-shell=student] > .brand > :is(.ui-desk-anchor,.workspace-vignette,#account) { display:none !important; }
   body[data-phone-shell=teacher] > .tw-brand, body[data-phone-shell=student] > .brand {
     box-sizing:border-box; width:100%; min-height:48px; height:48px; padding:2px 10px 2px 16px;
   }
-  body[data-phone-shell=teacher][data-phone-list] > .tw-brand > #teacher-class-slot:not([hidden]) {
+  body[data-phone-shell=teacher][data-phone-class] > .tw-brand > #teacher-class-slot:not([hidden]) {
     display:flex !important; min-width:0; flex:1; margin:0;
   }
-  body[data-phone-list] #teacher-class-slot .tw-header-class {display:flex; min-width:0; max-width:100%}
-  body[data-phone-list] #teacher-class-slot .tw-header-class > span {display:none}
-  body[data-phone-list] #teacher-class-slot select {min-width:44px; max-width:100%; min-height:44px; font-size:16px}
-  body[data-phone-list] .tw-brand:has(#teacher-class-slot:not([hidden])) .phone-context {display:none}
+  body[data-phone-class] #teacher-class-slot .tw-header-class {display:flex; min-width:0; max-width:100%}
+  body[data-phone-class] #teacher-class-slot .tw-header-class > span {display:none}
+  body[data-phone-class] #teacher-class-slot select {min-width:44px; max-width:100%; min-height:44px; font-size:16px}
+  body[data-phone-class] .tw-brand:has(#teacher-class-slot:not([hidden])) .phone-context {display:none}
   body[data-phone-shell=teacher] .ui-filter-chips:not([hidden]) {flex-wrap:nowrap; align-items:center; overflow-x:auto; margin:0}
   body[data-phone-shell=teacher] .ui-filter-chips button {flex:none; min-width:44px; height:44px; min-height:44px}
   body[data-phone-shell=teacher] .phone-context {display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; }
@@ -522,6 +522,30 @@ body .ui-undo-toast.ui-leaving { opacity: 0; transform: translateY(8px); transit
   body[data-phone-shell=teacher] .tw-page-heading #page-description {display:none}
   body[data-phone-shell=teacher] .tw-page-heading:has(#teacher-list-actions:not([hidden])) h1 {display:none}
   body[data-phone-shell=teacher] .tw-page {padding-bottom:env(safe-area-inset-bottom)}
+  body[data-phone-list][data-phone-shell] {--phone-dock-h:calc(49px + env(safe-area-inset-bottom,0px))}
+  body[data-phone-list][data-phone-shell=teacher] > #mobile-navigation.tw-mobile-nav,
+  body[data-phone-list][data-phone-shell=student] > #dock:not([hidden]) {
+    position:fixed; inset:auto 0 0; z-index:20; box-sizing:border-box;
+    width:100%; height:var(--phone-dock-h); display:var(--phone-dock-display,grid); grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
+    gap:0; padding:2px max(4px,env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
+    border:0; border-top:1px solid var(--ui-line); border-radius:0; background:var(--surface);
+  }
+  body[data-phone-list][data-phone-shell=student] > #dock .work-nav-item,
+  body[data-phone-list][data-phone-shell=teacher] > #mobile-navigation > :is(a,button) {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    min-height:44px; min-width:0; padding:0 2px; font-size:12px; line-height:1.1;
+  }
+  body[data-phone-list][data-phone-shell=student] > #dock .student-mike-slot {display:none !important}
+  body[data-phone-list][data-phone-shell=student] > #dock:not([hidden]) {grid-template-columns:repeat(5,minmax(0,1fr))}
+  body[data-phone-shell=student] dialog.phone-menu .student-mike-slot {display:flex !important; align-items:center; gap:6px; min-height:44px}
+  body[data-phone-shell=student] .phone-menu .student-mike-slot img {width:20px; height:20px}
+  body[data-phone-list][data-phone-shell=teacher] #bank-filter-anchor:has(.ui-filter-chips[hidden]) [data-bank-reset] {display:none}
+  body[data-phone-list][data-phone-shell=teacher] .tw-page {padding-bottom:var(--phone-dock-h)}
+  body[data-phone-list][data-phone-shell=student] > #main {padding-bottom:calc(var(--phone-dock-h) + 6px)}
+  body[data-phone-list]:has(.mobile-correction-frame[open], .mistake-inline, .lo-page[data-tab=reports], .lo-page[data-tab=students] #lo-profile-layout[data-mobile-detail=true], .lo-full-report[open], .lo-lecture[open]) {
+    --phone-dock-h:0px; --phone-dock-display:none;
+  }
+
   body[data-phone-shell=student] > .brand .brand-title { margin:0; font-size:15px; }
   body[data-phone-shell=student] > .brand .brand-title img {height:24px;width:24px}
   body[data-phone-shell] dialog.phone-menu {

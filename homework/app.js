@@ -292,7 +292,7 @@ function installNavigation() {
   }
   document.body.dataset.phoneShell='student';
   const menu=$('.phone-launch');
-  menu.onclick=()=>openPhoneMenu(menu,[],[dock,account,$('#student-account-menu'),$('.ui-desk-anchor')],{scope:main});
+  menu.onclick=()=>openPhoneMenu(menu,[],[document.body.hasAttribute('data-phone-list') ? dock.querySelector('.student-mike-slot') : dock,account,$('#student-account-menu'),$('.ui-desk-anchor')],{scope:main});
   document.body.classList.remove("no-auth");
 }
 async function loginResult(value) {
@@ -1281,6 +1281,10 @@ async function render(scroll = true, opening=null) {
   const stopViewMotion=watchWorkspaceView(main,(embedded?embeddedRoute:location.hash.slice(1)).split('?')[0]||'assignments');
   main.setAttribute("aria-busy", "true");
   const [route = "assignments", id, questionId, libraryMode, libraryDetail] = (embedded?embeddedRoute:location.hash.slice(1)).split('?')[0].split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
+  if (!embedded) {
+    const list = !id && ['','assignments','grades','history','mistakes','library'].includes(route);
+    document.body.toggleAttribute('data-phone-list', state.user.role === 'student' && list);
+  }
   if((!route||route==='assignments')&&(embedded?!main.querySelector('.assignment-card,.assignment-management-row'):!main.querySelector(':scope > :not(.loading)'))){
     main.innerHTML='<div class="ui-loading-skeleton ui-assignment-loading" role="status"><span class="sr-only">正在打开作业列表…</span><i></i><i></i><i></i></div>';
   }
