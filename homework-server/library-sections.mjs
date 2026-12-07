@@ -43,7 +43,7 @@ export async function archiveSection(db,user,sourceId,unit,body){
     if(type==='choice')assert(Array.isArray(optionLabels)&&optionLabels.length>=2&&optionLabels.length<=5&&optionLabels.join('')==='ABCDE'.slice(0,optionLabels.length)&&optionLabels.includes(answer),'答案须对应题面选项');
     if(item.canonicalId){
      const canonical=await db.get(item.canonicalId,c);
-     assert(canonical?.type===type&&!canonical.canonicalQuestionId&&!canonical.deletedAt&&unitCourse(canonical.unitId)===course&&canonical.answer===answer&&JSON.stringify(canonical.optionLabels)===JSON.stringify(optionLabels),'同题原件与选项不匹配',409);
+     assert(canonical?.type===type&&!canonical.canonicalQuestionId&&!canonical.deletedAt&&unitCourse(canonical.unitId)===course&&canonical.answer===answer&&JSON.stringify(canonical.optionLabels?.length?canonical.optionLabels:['A','B','C','D','E'])===JSON.stringify(optionLabels),'同题原件与选项不匹配',409);
      const catalogUnit=await db.get(canonical.unitId,c);assert(catalogUnit?.owner===user.id,'同题原件不可编辑',403);
     }
     assert(item.reviewNote===undefined||(typeof item.reviewNote==='string'&&item.reviewNote.length<=300),'核对说明过长');
@@ -51,7 +51,7 @@ export async function archiveSection(db,user,sourceId,unit,body){
     assert(!await db.get(qid,c),'题目已存在',409);
     await db.put('library-question',{id:qid,...(item.canonicalId?{canonicalQuestionId:item.canonicalId}:{}),number,type,course,unitId:unit.id,sourceId:id,source:title,collection:'exam',topic,relatedTopics,skill,chapterKey:topics.get(topic).chapterKey||null,searchText,
      questionImages:slices.map(s=>s.fileId),sourcePages:[...new Set(slices.map(s=>s.page))],regions:slices.map(({page,bbox,shared})=>({page,bbox,shared:!!shared})),sharedMaterial:slices.some(s=>s.shared),
-     answer:type==='choice'?answer:'',optionLabels:type==='choice'?optionLabels:[],answerPages:[item.answerPage||keyPage],answerSource:'source-page-key',status:type==='choice'&&!item.reviewNote?'ready':'needs_review',maxPoints:type==='choice'?1:null,
+     answer:type==='choice'?answer:'',optionLabels:type==='choice'?optionLabels:[],answerPages:[item.answerPage||keyPage],answerSource:'source-page-key',status:type==='choice'&&!item.reviewNote?'ready':'review',maxPoints:type==='choice'?1:null,
      reviewFlags:item.reviewNote?[item.reviewNote]:type==='choice'?[]:['布置前请确认简答题满分与评分点'],version:1,updatedAt:now()},c);
    }
    count=items.length;

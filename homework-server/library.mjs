@@ -418,7 +418,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
        const q=byId.get(question.id),target=byId.get(canonicalId);
        assert(q&&target&&q.id!==target.id&&q.unitId===unit.id&&target.unitId===unit.id&&!target.canonicalQuestionId&&!target.deletedAt&&!q.deletedAt,'请选择本单元的有效原题',409);
        assert(!q.canonicalQuestionId||q.canonicalQuestionId===target.id,'同题关系已改变',409);
-       assert(q.type===target.type&&q.number===target.number&&q.searchText&&q.searchText===target.searchText&&q.questionImages?.length&&JSON.stringify(q.questionImages)===JSON.stringify(target.questionImages),'两份来源的题面、选项或图表不同',409);
+       assert(q.type===target.type&&q.answer===target.answer&&q.number===target.number&&q.searchText&&q.searchText===target.searchText&&q.questionImages?.length&&JSON.stringify(q.questionImages)===JSON.stringify(target.questionImages),'两份来源的题面、选项或图表不同',409);
        if(q.canonicalQuestionId!==target.id){
          assert(!(await db.find('library-question',{canonicalQuestionId:q.id},c)).length,'此题已代表其他来源，请保留它作为原题',409);
          await db.put('library-question',{...q,canonicalQuestionId:target.id,updatedAt:now()},c);await db.audit(user.id,'library_verified_copy',q.id,c);
