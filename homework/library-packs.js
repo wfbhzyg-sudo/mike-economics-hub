@@ -4,7 +4,67 @@ export function canonicalQuestions(questions,{includeSourceAliases=false}={}){co
 function choiceSkills(course) {
  return Object.fromEntries((subjectInfo(course)?.skills||[]).flatMap((s,i)=>s.choice?[[String(i+1),s.english]]:[]));
 }
-export function buildPacks(questions,{topic='',unitLabel='Unit',collection='topic',course=unitCourse(questions[0]?.unitId)||'micro'}={}){
+export function lastAssessedTopic(question) {
+ const topics=[question.topic,...(question.relatedTopics||[])].filter(t=>/^\d+\.\d+$/.test(t));
+ return topics.sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).at(-1)||'';
+}
+
+const packLimit=25;
+export function buildPacks(questions,options={}){
+ const {topic='',collection='topic',course=unitCourse(questions[0]?.unitId)||'micro'}=options;
+ if(!['macro','micro'].includes(course))return legacyPacks(questions,options);
+ if(collection!=='topic'){
+  if(!questions.some(q=>Number(q.unitId?.split('-').at(-1))>=4))return legacyPacks(questions,options);
+  const sources=new Map();
+  for(const q of canonicalQuestions(questions).filter(q=>q.collection===collection&&!q.deletedAt)){
+   const target=lastAssessedTopic(q);
+   if(!target)continue;
+   const key=(q.sourceId||q.source)+':'+target;
+   if(!sources.has(key))sources.set(key,{target,rows:[]});
+   sources.get(key).rows.push(q);
+  }
+  return [...sources.entries()].sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true})).flatMap(([key,{target,rows}])=>
+   skillPacks(rows,target,course).map(p=>({...p,id:key+':'+p.id,title:rows[0].source+' · '+p.title})));
+ }
+ if(Number(topic.split('.')[0])<4)return legacyPacks(questions.filter(q=>Number(lastAssessedTopic(q).split('.')[0])<4),options);
+ const rows=canonicalQuestions(questions).filter(q=>!q.deletedAt&&q.collection!=='exam'&&lastAssessedTopic(q)===topic&&(!q.unitId||unitCourse(q.unitId)===course));
+ return skillPacks(rows,topic,course);
+}
+
+function skillPacks(rows,topic,course){
+ const result=[];
+ for(const type of ['choice','short']){
+  const groups=new Map();
+  for(const q of rows.filter(q=>q.type===type)){
+   const skill=String(q.skill||'').match(/^[1-4](?=\.|$)/)?.[0];
+   if(!skill)continue;
+   if(!groups.has(skill))groups.set(skill,[]);
+   groups.get(skill).push(q);
+  }
+  const blocks=[];
+  for(const [skill,items] of [...groups].sort(([a],[b])=>a.localeCompare(b))){
+   items.sort((a,b)=>String(a.skill).localeCompare(String(b.skill))||String(a.sourceId||a.source).localeCompare(String(b.sourceId||b.source))||a.number-b.number||a.id.localeCompare(b.id));
+   const total=Math.ceil(items.length/packLimit);
+   for(let n=0;n<total;n++){
+    const part=items.slice(Math.ceil(n*items.length/total),Math.ceil((n+1)*items.length/total));
+    const prev=blocks.at(-1);
+    if(total===1&&prev&&prev.skills.at(-1)!==skill&&prev.items.length+part.length<=packLimit){
+     prev.items.push(...part);prev.skills.push(skill);
+    }else blocks.push({skills:[skill],items:part});
+   }
+  }
+  const seen=new Map();
+  for(const {items,skills} of blocks){
+   const key=skills.join('+'),n=(seen.get(key)||0)+1;seen.set(key,n);
+   const repeated=blocks.filter(b=>b.skills.join('+')===key).length>1;
+   const pending=items.filter(q=>q.status!=='ready').length;
+   result.push({id:(type==='short'?'frq':'mcq')+'-skill-'+key+'-'+n,title:'Topic '+topic+' · Skill '+key+' · '+(type==='choice'?'MCQ':'FRQ')+(repeated?' · '+n:''),note:skills.map(s=>subjectInfo(course).skills[Number(s)-1].name).join('、'),skillTopic:topic,questionIds:items.map(q=>q.id),count:items.length,ready:!pending,pending});
+  }
+ }
+ return result;
+}
+
+function legacyPacks(questions,{topic='',unitLabel='Unit',collection='topic',course=unitCourse(questions[0]?.unitId)||'micro'}={}){
  questions=canonicalQuestions(questions,{includeSourceAliases:collection!=='topic'});
  const packs=[];
  const add=(id,title,rows,note='',skillTopic='')=>{if(!rows.length)return;rows=[...rows].sort((a,b)=>String(a.sourceId||a.source).localeCompare(String(b.sourceId||b.source))||a.number-b.number);for(let i=0;i<rows.length;i+=40){const part=rows.slice(i,i+40);packs.push({id:id+':'+i,title:title+(rows.length>40?` · Part ${i/40+1}`:''),note,...(skillTopic?{skillTopic}:{}),questionIds:part.map(q=>q.id),count:part.length,ready:part.every(q=>q.status==='ready'),pending:part.filter(q=>q.status!=='ready').length});}};
@@ -38,7 +98,7 @@ export function matchLegacySkillPack(title, questionIds, questions, unit) {
   const matches = [];
   for (const {id:topic} of unit.topics) {
     if (!questionHasTopic(first, topic)) continue;
-    const pack = buildPacks(inUnit,{topic}).find(p =>
+    const pack = legacyPacks(inUnit,{topic}).find(p =>
       p.skillTopic === topic && p.title === 'Topic '+topic+' · '+title &&
       p.count === questionIds.length && p.questionIds.every((id,i) => id === questionIds[i]));
     if (pack) matches.push(pack);

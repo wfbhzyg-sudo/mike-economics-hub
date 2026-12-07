@@ -4,7 +4,8 @@ import {unitIdentity,unitCourse,subjectInfo} from '../homework/subject-catalog.j
 import {assignmentAudience} from './assignment-audience.mjs';
 import {topicLesson} from './lesson-content.mjs';
 import {classKey,namedCourse} from '../homework/course-scope.js';
-import {questionHasTopic,matchLegacySkillPack} from '../homework/library-packs.js';
+import {publishedQuestionUses,attachQuestionUses} from './question-usage.mjs';
+import {questionHasTopic,lastAssessedTopic,matchLegacySkillPack} from '../homework/library-packs.js';
 import {applyDraftItems} from './library-draft.mjs';
 import {bankDraftQuestion,isLibraryDraft,draftItemKey} from '../homework/library-draft.js';
 import {automaticGradeReady} from '../homework/library-grading.js';
@@ -306,8 +307,34 @@ async function handle({req,res,route,method,user,json,availableClasses,available
      .map(({id,correct,total,version}) => [id,{correct,total,version}]))});
    return true;
  }
+ if(route[1]==='classifications'&&!route[2]&&method==='PATCH'){
+   teacher();
+   const unit=await unitFor(user,requestedUnit);requireEdit(unit,user);
+   const {changes}=await bdy();
+   assert(Array.isArray(changes)&&changes.length>0&&changes.length<=250,'每次可核对 1–250 道题');
+   assert(new Set(changes.map(r=>r.id)).size===changes.length,'同一批不能重复修改题目');
+   const course=unitCourse(unit),catalog=new Map((await db.list('library-unit'))
+     .filter(u=>unitCourse(u)===course&&canTeach(u,user)).flatMap(u=>(u.topics||[]).map(t=>[t.id,t])));
+   await db.tx(async c=>{
+    const questions=new Map((await db.getMany(changes.map(r=>r.id),c,'library-question')).map(q=>[q.id,q]));
+    for(const change of changes){
+     const q=questions.get(change.id);
+     assert(q&&q.unitId===unit.id&&Array.isArray(q.questionImages),'题目不在本单元',404);
+     assert(hash(JSON.stringify([q.topic||'',q.relatedTopics||[],q.skill||'',q.version||1,q.searchText||'']))===change.expected,'题目已更新，请重新核对',409);
+     const {topic,relatedTopics,skill}=change;
+     assert(catalog.has(topic)&&Array.isArray(relatedTopics)&&relatedTopics.length<=12&&relatedTopics.every(t=>catalog.has(t)),'考点不在本学科');
+     assert(skill===q.skill||/^[1-4](?:\.[A-D])?$/.test(skill||'')||(skill===null&&!q.skill),'Skill 无效');
+     const next={...q,topic,relatedTopics:[...new Set(relatedTopics)].filter(t=>t!==topic),chapterKey:catalog.get(topic).chapterKey||null,skill,updatedAt:now()};
+     if(catalog.get(topic).bigIdea)next.bigIdea=catalog.get(topic).bigIdea;
+     await db.put('library-question',next,c);await db.audit(user.id,'library_question_classification',q.id,c);
+    }
+   });
+   json(res,{updated:changes.length});return true;
+ }
  if (route[1] === 'questions' && !route[2] && method === 'GET') {
    teacher();
+   const history=query.get('usage')==='1'?await publishedQuestionUses(db,user.id):null;
+   const includeHistory=rows=>history?attachQuestionUses(rows,history):rows;
    if (requestedUnit === 'all') {
      const units = new Map((await db.list('library-unit')).filter(unit=>canTeach(unit,user)).map(unit => [unit.id, {unit,title: unit.title, topics: unit.topics || [], course: unitCourse(unit.id)}]));
      // Only the open teacher tab can reuse the snapshot. Scope is checked on every request.
@@ -318,15 +345,30 @@ async function handle({req,res,route,method,user,json,availableClasses,available
        // PostgreSQL row versions also change on imports that preserve application timestamps.
        const result=await db.query(`SELECT md5(string_agg(md5(id)||xmin::text, ',' ORDER BY id)) AS stamp
          FROM ${db.table} WHERE kind='library-question' AND data->>'unitId'=ANY($1::text[])`,[[...units.keys()]]);
-       revision=hash(JSON.stringify([user.id,scope,result.rows[0].stamp]));
+       revision=hash(JSON.stringify([user.id,scope,result.rows[0].stamp,history]));
        if(revision===query.get('knownRevision')){json(res,{unchanged:true,revision});return true;}
      }
      const questions = (await db.find('library-question',{unitId:[...units.keys()]})).map(q => ({...forTeacher(q,units.get(q.unitId).unit,user), unitTitle: units.get(q.unitId)?.title || q.unitId, course: units.get(q.unitId)?.course || 'unknown', topicTitle: (units.get(q.unitId)?.topics || []).find(t => t.id === q.topic)?.title || ''}));
-     json(res, {questions,...(revision?{revision}:{})});
+     json(res, {questions:includeHistory(questions),...(revision?{revision}:{})});
      return true;
    }
    const unit=await unitFor(user,requestedUnit);
-   json(res,{questions:(await db.list('library-question',undefined,requestedUnit)).filter(q=>q.unitId===requestedUnit).map(q=>forTeacher(q,unit,user))});
+   let rows=(await db.list('library-question',undefined,requestedUnit)).filter(q=>q.unitId===requestedUnit).map(q=>forTeacher(q,unit,user));
+   if(query.get('packScope')==='1'&&unitIdentity(unit).number>=4){
+    const course=unitCourse(unit),others=(await db.list('library-unit')).filter(u=>u.id!==unit.id&&unitCourse(u)===course&&canTeach(u,user));
+    const byId=new Map(others.map(u=>[u.id,u])),topics=new Set(unit.topics.map(t=>t.id));
+    if(others.length){
+     const ids=[...byId.keys()];
+     const extra=db.query&&db.table?(await db.query(`SELECT data FROM ${db.table} WHERE kind='library-question' AND data->>'unitId'=ANY($1::text[]) AND (data->'relatedTopics' ?| $2::text[] OR data->>'topic'=ANY($2::text[]))`,[ids,[...topics]])).rows.map(r=>r.data):await db.find('library-question',{unitId:ids});
+     rows.push(...extra.filter(q=>topics.has(lastAssessedTopic(q))).map(q=>forTeacher(q,byId.get(q.unitId),user)));
+    }
+   }
+   if(history?.length){
+    const ids=(await db.list('library-unit')).filter(u=>u.id!==unit.id&&canTeach(u,user)).map(u=>u.id);
+    const aliases=!ids.length?[]:db.query&&db.table?(await db.query(`SELECT id,data->>'canonicalQuestionId' AS "canonicalQuestionId",data->'supersedes' AS supersedes,data->>'status' AS status FROM ${db.table} WHERE kind='library-question' AND data->>'unitId'=ANY($1::text[]) AND (data ? 'canonicalQuestionId' OR data ? 'supersedes')`,[ids])).rows:await db.find('library-question',{unitId:ids});
+    attachQuestionUses(rows,history,aliases);
+   }else if(history)attachQuestionUses(rows,[]);
+   json(res,{questions:rows});
    return true;
  }
 
@@ -523,8 +565,11 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  const primary=unitMap.get(unitIds[0]);assert(primary,'题目所属单元不存在');
  let skillTopic=b.skillTopic;
  if (skillTopic!==undefined) {
-   assert(typeof skillTopic==='string' && unitIds.length===1 && primary.topics.some(t=>t.id===skillTopic) &&
-     chosen.every(q=>q.type==='choice' && questionHasTopic(q,skillTopic)),
+   const target=unitMap.get(unitCourse(primary)+'-unit-'+String(skillTopic).split('.')[0]);
+   const recent=target&&unitIdentity(target).number>=4&&['micro','macro'].includes(unitCourse(target));
+   assert(typeof skillTopic==='string' && canTeach(target||{},user) && target?.topics.some(t=>t.id===skillTopic) &&
+     (recent?chosen.every(q=>unitCourse(q.unitId)===unitCourse(target)&&lastAssessedTopic(q)===skillTopic)
+      :unitIds.length===1&&primary.id===target.id&&chosen.every(q=>q.type==='choice'&&questionHasTopic(q,skillTopic))),
      '所选题目与作业包的 Topic 不一致，请重新打开作业包');
  } else if (unitIds.length===1 && title.startsWith('Skill ')) {
    const legacy=matchLegacySkillPack(title,b.questionIds,bankQuestions,primary);

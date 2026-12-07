@@ -1,3 +1,4 @@
+import {usageLabel,openUsage} from '../homework/question-usage.js';
 import {removeClosedDialog} from '../homework/workspace-controls.js';
 import {accuracyLimits} from '../homework/accuracy-filter.js';
 import {isSubject} from '../homework/subject-catalog.js';
@@ -58,7 +59,7 @@ export function openBankPreview({question:q,query,from,isSelected,toggle,restore
   const render=(v)=>highlightText(v,query);
   const options=choices(q);
   const context=fields(q).filter(([field,value])=>['Topic','来源'].includes(field)&&value).map(([field,value])=>'<p>'+h(field)+' · '+render(value)+'</p>').join('');
-  dialog.innerHTML='<header><strong>原题 · '+render(q.number||'')+'</strong><button type="button" class="tw-button" data-close autofocus>关闭</button></header><div class="bank-preview-scroll">'+
+  dialog.innerHTML='<header><strong>原题 · '+render(q.number||'')+'</strong><button type="button" class="tw-button" data-close autofocus>关闭</button></header><div class="bank-preview-scroll">'+usageLabel(q)+
     (match?'<p class="bank-preview-match">'+h(match.field)+' · '+render(match.snippet)+'</p>':'')+
     slices.map((id,i)=>'<figure><img '+(i?'loading="lazy"':'')+' src="/api/homework/files/'+encodeURIComponent(id)+'" alt="'+(q.regions?.[i]?.shared?'共用材料 · ':'')+'第 '+(i+1)+' 张原题切片"><figcaption>'+(q.regions?.[i]?.shared?'共用材料 · ':'')+'切片 '+(i+1)+' / '+slices.length+(q.regions?.[i]?.page?' · 原卷第 '+h(q.regions[i].page)+' 页':'')+'</figcaption></figure>').join('')+
     (bankStem(q)?'<details '+(slices.length?'':'open')+'><summary>题面文字</summary><p>'+render(bankStem(q))+'</p></details>':'')+
@@ -71,6 +72,7 @@ export function openBankPreview({question:q,query,from,isSelected,toggle,restore
   let request=0;
   const pageCache=new Map();
   dialog.addEventListener('click',async event=>{
+    const use=event.target.closest('[data-question-use]');if(use)return openUsage(q,use);
     if(event.target.closest('[data-close]')) return dialog.close();
     const button=event.target.closest('[data-source-page]');
     if(!button)return;

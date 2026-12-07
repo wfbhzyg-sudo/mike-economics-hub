@@ -1,3 +1,4 @@
+import {usageLabel,openUsage} from '../homework/question-usage.js';
 import {removeClosedDialog} from '../homework/workspace-controls.js';
 import {mountWorkspaceFilters, undoToast} from '../homework/workspace-controls.js';
 import {categoryField} from '../homework/assessment-category.js';
@@ -15,7 +16,7 @@ import {bankMatch, bankStem, draftKey, openBankPreview, readBankDraft, writeBank
 import {highlightText, escapeHTML as h} from '../homework/search-text.js';
 
 export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table, toast}) {
-  const bankState={course:'all',unit:'',topic:'',type:'',status:'all',q:'',page:1,selected:new Map(),catalog:null,activeUnitIds:new Set()};
+  const bankState={course:'all',unit:'',topic:'',type:'',status:'all',usage:'',q:'',page:1,selected:new Map(),catalog:null,activeUnitIds:new Set()};
   let bankOwner='',undoSelection=null;
   function bankRate(q){
    const stat=bankState.rates?.[q.id];
@@ -46,6 +47,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const filtered=all.filter(q=>bankState.activeUnitIds.has(q.unitId)&&(course==='all'||q.course===course)&&(!unit||q.unitId===unit)&&
     (!topic||(topic==='unmapped'?!(q.topic||q.relatedTopics?.length):(q.unitId===topicUnit&&[...range].some(id=>questionHasTopic(q,id)))))&&
     (!type||q.type===type)&&(status==='all'||(status==='ready')===(q.status==='ready'))&&
+    (!bankState.usage||(bankState.usage==='used')===Boolean(q.assignmentHistory?.length))&&
     belowAccuracy(bankRate(q),bankState.maxAccuracy)&&(!term||bankMatch(q,term)));
    return bankState.accuracySort ? filtered.sort((a,b)=>compareAccuracy(bankRate(a),bankRate(b),bankState.accuracySort)) : filtered;
   }
@@ -57,7 +59,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const rate=bankRate(q);
    const rateText=bankUsesRates()&&q.type==='choice' ? (rate?' · 首答 '+Number((100*rate.correct/rate.total).toFixed(1))+'%（'+rate.correct+'/'+rate.total+'）':' · 样本不足') : '';
    const extra=match&&match.field!=='题面'?match.field+' · '+highlightText(match.snippet,term):'';
-   return `<article class="bank-row ${selected?'is-selected':''}" data-bank-q="${h(q.id)}"><button type="button" class="bank-pick" data-bank-pick="${h(q.id)}" ${img?'':'disabled'} aria-pressed="${selected}" aria-label="${selected?'移出':'加入'}：${h(stem.slice(0,40))}">${selected?'✓':'+'}</button><button type="button" class="bank-row-preview" data-bank-preview="${h(q.id)}" aria-label="查看第 ${h(q.number||'')} 题原题 · ${h(title)}"><span class="bank-thumb">${img?`<img loading="lazy" src="/api/homework/files/${encodeURIComponent(img)}" alt="">`:'无图'}</span><span class="bank-copy"><strong>${highlightText(q.number||'',term)}. ${highlightText(title,term)}</strong><small>${extra||[bankUnitLabel(q.unitTitle||q.unitId),q.topicTitle,bankTypeLabel[q.type]||q.type].filter(Boolean).map(h).join(' · ')}${rateText}${q.status!=='ready'?' · '+badge('待核对','warn'):''}</small></span></button><span class="bank-answer">${q.type==='choice'?'答案 '+h(q.answer||'—'):'FRQ'}</span>${q.canEdit!==false&&q.status!=='ready'?`<button type="button" class="bank-crop-btn" data-bank-crop="${h(q.id)}" title="手动框选图表">补图</button>`:''}</article>`;
+   return `<article class="bank-row ${selected?'is-selected':''}" data-bank-q="${h(q.id)}"><button type="button" class="bank-pick" data-bank-pick="${h(q.id)}" ${img?'':'disabled'} aria-pressed="${selected}" aria-label="${selected?'移出':'加入'}：${h(stem.slice(0,40))}">${selected?'✓':'+'}</button><button type="button" class="bank-row-preview" data-bank-preview="${h(q.id)}" aria-label="查看第 ${h(q.number||'')} 题原题 · ${h(title)}"><span class="bank-thumb">${img?`<img loading="lazy" src="/api/homework/files/${encodeURIComponent(img)}" alt="">`:'无图'}</span><span class="bank-copy"><strong>${highlightText(q.number||'',term)}. ${highlightText(title,term)}</strong><small>${extra||[bankUnitLabel(q.unitTitle||q.unitId),q.topicTitle,bankTypeLabel[q.type]||q.type].filter(Boolean).map(h).join(' · ')}${rateText}${q.status!=='ready'?' · '+badge('待核对','warn'):''}</small></span></button><div class="bank-use-meta">${usageLabel(q)}<span class="bank-answer">${q.type==='choice'?'答案 '+h(q.answer||'—'):'FRQ'}</span></div>${q.canEdit!==false&&q.status!=='ready'?`<button type="button" class="bank-crop-btn" data-bank-crop="${h(q.id)}" title="手动框选图表">补图</button>`:''}</article>`;
   }
   function bankSelectedMarkup(){
    const items=[...bankState.selected.values()],unset=items.filter(q=>q.type==='short'&&!(q.maxPoints>0)).length,points=items.reduce((sum,q)=>sum+(Number(q.maxPoints)||(q.type==='choice'?1:0)),0);
@@ -223,6 +225,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     <select id="bank-unit" aria-label="单元"></select><select id="bank-topic" aria-label="Topic"></select><select id="bank-topicEnd" aria-label="结束 Topic"></select>
     <select id="bank-type" aria-label="题型"><option value="">全部题型</option><option value="choice">MCQ</option><option value="short">FRQ</option></select>
     <select id="bank-status" aria-label="核对状态"><option value="all">全部状态</option><option value="ready">已复核</option><option value="needs_review">待核对</option></select>
+    <select id="bank-usage" aria-label="布置记录"><option value="">全部布置状态</option><option value="unused">仅未布置</option><option value="used">仅已布置</option></select>
     <select id="bank-accuracySort" aria-label="题目排序"><option value="">默认顺序</option><option value="asc">正确率从低到高</option><option value="desc">正确率从高到低</option></select>
     <select id="bank-maxAccuracy" aria-label="全站首答正确率">${accuracyOptions()}</select>
     <button type="button" class="tw-button tw-small" data-bank-bulk hidden>按顺序选题</button><button type="button" class="tw-text" data-bank-reset>清除筛选</button></div></div>
@@ -239,7 +242,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    topicGroup.setAttribute('role','group');
    topicGroup.setAttribute('aria-label','单元和 Topic');
    topicGroup.append($('#bank-unit'),$('#bank-topic'));
-   const advanced=['topicEnd','status','accuracySort','maxAccuracy'];
+   const advanced=['topicEnd','status','usage','accuracySort','maxAccuracy'];
    const clearCondition=key=>{
      const control=$('#bank-'+key);
      control.selectedIndex=0;
@@ -272,7 +275,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     drawBankFacets();update();
    });
    $('#bank-unit').onchange=e=>{bankState.unit=e.target.value;drawBankFacets();update();};
-   for(const key of ['topic','type','status','topicEnd','accuracySort','maxAccuracy']){
+   for(const key of ['topic','type','status','topicEnd','usage','accuracySort','maxAccuracy']){
     const select=$('#bank-'+key);select.value=bankState[key];
     select.onchange=()=>{bankState[key]=select.value;if(key==='topic'){bankState.topicEnd='';drawBankFacets();}update();ensureRates();};
    }
@@ -295,12 +298,13 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    };
    $('#bank-search').oninput=e=>{bankState.q=e.target.value;update({save:false});};
    $('[data-bank-reset]').onclick=()=>{
-    Object.assign(bankState,{unit:'',topic:'',topicEnd:'',type:'',status:'all',accuracySort:'',maxAccuracy:'',q:''});
-    $('#bank-type').value='';$('#bank-status').value='all';$('#bank-accuracySort').value='';$('#bank-maxAccuracy').value='';$('#bank-search').value='';drawBankFacets();update();
+    Object.assign(bankState,{unit:'',topic:'',topicEnd:'',type:'',status:'all',usage:'',accuracySort:'',maxAccuracy:'',q:''});
+    $('#bank-type').value='';$('#bank-status').value='all';$('#bank-usage').value='';$('#bank-accuracySort').value='';$('#bank-maxAccuracy').value='';$('#bank-search').value='';drawBankFacets();update();
    };
    let preview;
    $('#bank-list').onclick=e=>{
     if(e.target.closest('[data-bank-retry-rates]')){ensureRates();return;}
+    const use=e.target.closest('[data-question-use]');if(use){openUsage(bankState.questions.find(q=>q.id===use.dataset.questionUse),use);return;}
     const from=e.target.closest('[data-bank-preview]');
     if(from){
      const id=from.dataset.bankPreview,question=bankState.questions.find(q=>q.id===id);
