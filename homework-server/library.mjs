@@ -325,6 +325,10 @@ async function handle({req,res,route,method,user,json,availableClasses,available
      assert(catalog.has(topic)&&Array.isArray(relatedTopics)&&relatedTopics.length<=12&&relatedTopics.every(t=>catalog.has(t)),'考点不在本学科');
      assert(skill===q.skill||/^[1-4](?:\.[A-D])?$/.test(skill||'')||(skill===null&&!q.skill),'Skill 无效');
      const next={...q,topic,relatedTopics:[...new Set(relatedTopics)].filter(t=>t!==topic),chapterKey:catalog.get(topic).chapterKey||null,skill,updatedAt:now()};
+     if(change.searchText!==undefined){
+       assert(typeof change.searchText==='string'&&change.searchText.trim().length>0&&change.searchText.length<=16000,'题面检索文字无效');
+       next.searchText=change.searchText.trim();
+     }
      if(catalog.get(topic).bigIdea)next.bigIdea=catalog.get(topic).bigIdea;
      await db.put('library-question',next,c);await db.audit(user.id,'library_question_classification',q.id,c);
     }
