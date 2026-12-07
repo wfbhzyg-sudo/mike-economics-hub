@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Readable} from 'node:stream';
 import {PDFDocument} from 'pdf-lib';
 import {cropDrag,regionBox} from '../teacher/crop-geometry.js';
-import {resolveQuestionSource,replaceQuestionSlice} from '../homework-server/library-slices.mjs';
+import {resolveQuestionSource,replaceQuestionSlice,attachPublishedFigure} from '../homework-server/library-slices.mjs';
 import {createLibrary} from '../homework-server/library.mjs';
 
 test('Crop gestures draw in reverse, move within page and resize all eight handles',()=>{
@@ -26,6 +26,19 @@ test('Replacing one slice preserves sibling images and appending retains cross-p
  assert.deepEqual(appended.questionImages,['a','c','d']);assert.deepEqual(appended.regions.map(r=>r.page),[1,2,3]);
  assert.throws(()=>replaceQuestionSlice(q,{fileId:'x',index:4}));
 });
+test('Published figure repair keeps attempts on the same edition and never alters keys or points',()=>{
+ const before={id:'bank-q',sourcePages:[2],questionImages:['body']};
+ const after=replaceQuestionSlice(before,{mode:'prepend',fileId:'diagram',page:1,bbox:[3,4,66,68]});
+ const item={id:'20',libraryQuestionId:before.id,questionImages:['body'],sourcePages:[2],maxPoints:1,correctOptions:['C']};
+ const paper={version:1,questionFiles:['body']};
+ const a={version:1,rubric:[item],draftRubric:[item],questionFiles:['body'],publishedPaper:paper},v={version:1,rubric:[item],paper};
+ const result=attachPublishedFigure(a,v,'20',before,after);
+ for(const r of [result.assignment.rubric,result.assignment.draftRubric,result.edition.rubric])assert.deepEqual(r,[{...item,questionImages:['diagram','body'],sourcePages:[1,2]}]);
+ assert.equal(result.assignment.version,1);assert.deepEqual(result.assignment.publishedPaper.questionFiles,['body','diagram']);
+ assert.deepEqual(result.edition.paper.questionFiles,['body','diagram']);assert.deepEqual(item.questionImages,['body']);
+ assert.throws(()=>attachPublishedFigure(a,v,'22',before,after));assert.throws(()=>attachPublishedFigure(result.assignment,result.edition,'20',before,after));
+});
+
 test('Source lookup prefers exact source id and refuses ambiguous or other-teacher PDFs',async()=>{
  const rows=[{id:'src1',owner:'t',title:'AP Micro · Exam',unitId:'micro-unit-2',fileId:'f1'},{id:'src2',owner:'t',title:'Exam',unitId:'micro-unit-2',fileId:'f2'},{id:'src3',owner:'other',title:'Exam',unitId:'micro-unit-2',fileId:'f3'}];
  const db={list:async()=>rows,get:async id=>id.startsWith('f')?{id,pages:3}:null},q={unitId:'micro-unit-2',source:'Exam',sourcePages:[2]};

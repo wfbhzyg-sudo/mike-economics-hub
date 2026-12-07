@@ -2068,7 +2068,12 @@ export async function createHomework({externalAuth} = {}) {
               assert(latest?.id===current.id,'请打开最近一次提交',409);
               if(current.status==='returned')return;
               const attempts=await db.find('mcq-attempt',{studentId:current.studentId,assignmentId:current.assignmentId},c);
-              for(const attempt of attempts.filter(item=>item.submittedId===current.id)){
+              const submittedAttempts=attempts.filter(item=>item.submittedId===current.id);
+              if(b.preserveChoices===true){
+                const active=submittedAttempts.find(t=>t.version===assignment.version);
+                assert(active&&current.choices&&Object.keys(active.answers||{}).length===Object.keys(current.choices).length&&Object.entries(current.choices).every(([id,choice])=>active.answers[id]===choice),'原作答未完整匹配，暂未退回',409);
+              }
+              for(const attempt of submittedAttempts){
                 await db.put('mcq-attempt-history',{...attempt,id:attempt.id+':'+(attempt.sequence||0)},c);
                 await db.put('mcq-attempt',{...attempt,sequence:(attempt.sequence||0)+1,revision:attempt.revision+1,
                   returnedFrom:current.id,submittedId:null,startedAt:null},c);
