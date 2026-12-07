@@ -19,6 +19,21 @@ export function offlineScoreSheet(submission,assignment,paperEntry=false){
   return {submissionId:submission.id||null,revision:grade?grade.revision||1:0,questionVersion:createHash('sha256').update(JSON.stringify([assignment.version,maxPoints,questions.map(q=>[q.id,q.maxPoints])])).digest('hex'),questions,maxPoints,total:grade?.total??null,questionEntryPending:!marks.length||Boolean(grade?.questionEntryPending),scorePolicy:submission.offlineMakeup?.scorePolicy||submission.offlineEvidence?.scorePolicy||assignment.offlineEdition?.scorePolicy||'scaled',rawMaxPoints:Number(submission.offlineMakeup?.originalMax||submission.offlineEvidence?.maxPoints)||questions.reduce((n,q)=>n+q.maxPoints,0)};
 }
 
+export function rosterScoreSheet(row, current, assignment){
+  const readOnly=Boolean(row.offlineMakeup || current?.offlineMakeup);
+  if(readOnly){
+    assert(current?.publishedGrade?.questions?.some(q=>Number.isFinite(q.score)),'暂无已公布的逐题分数',409);
+  }else{
+    assert(!current || current.status==='published','请在批阅页处理这份记录',409);
+  }
+  const sheet=offlineScoreSheet(current||{},assignment,readOnly);
+  const questions=sheet.questions.map(q=>({
+    id:q.id,maxPoints:q.maxPoints,score:q.score,
+    ...(q.type==='choice' && current?.choices && !current.manualScoreEntry && !current.choices[q.id] ? {unanswered:true} : {}),
+  }));
+  return {submissionId:current?.id||null,revision:sheet.revision,questionVersion:sheet.questionVersion,readOnly,questions};
+}
+
 export function editOfflineQuestionScores(submission,assignment,body,actor,at,paperEntry=false){
   const sheet=offlineScoreSheet(submission,assignment,paperEntry),previous=submission.publishedGrade;
   assert(submission.status==='published','这份记录正在处理中，请完成后再录分',409);
