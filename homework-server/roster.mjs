@@ -1,3 +1,4 @@
+import {hasPublishedScore,isUngradedSubmission} from '../homework/roster-status.js';
 import {audienceClasses} from '../homework/assignment-audience.js';
 const newer=(s,old)=>!old || ((s.submittedAt||s.createdAt||'').localeCompare(old.submittedAt||old.createdAt||'') || s.id.localeCompare(old.id))>0;
 const key=id=>String(id||'').replace(/^bookself-class:/,'');
@@ -39,5 +40,5 @@ export function assignmentRoster(assignment, students, submissions) {
 }
 
 export function rosterCounts(rows,offline,expected=rows.filter(r=>r.required).length) {
-  return {...(offline?{recorded:rows.filter(r=>r.state==='recorded').length,unrecorded:rows.filter(r=>r.state==='unrecorded').length}:{}),submitted:rows.filter(r=>r.state==='submitted').length,missing:rows.filter(r=>r.state==='missing').length,review:rows.filter(r=>r.needsReview).length,published:rows.filter(r=>r.examResult?!r.examResult.conflict:r.grade).length,unconfirmed:0,expected};
+  return {...(offline?{recorded:rows.filter(r=>r.state==='recorded').length,unrecorded:rows.filter(r=>r.state==='unrecorded').length}:{}),submitted:rows.filter(r=>r.state==='submitted').length,missing:rows.filter(r=>r.state==='missing').length,review:rows.filter(r=>r.needsReview).length,published:rows.filter(hasPublishedScore).length,ungraded:rows.filter(isUngradedSubmission).length,unconfirmed:0,expected};
 }

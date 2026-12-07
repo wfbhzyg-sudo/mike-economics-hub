@@ -1,3 +1,4 @@
+import {hasPublishedScore,isUngradedSubmission} from './roster-status.js';
 import {scoreGrid} from './score-grid.js';
 import {mountReviewPanel} from './learning-evidence.js';
 import {openDiscussion} from './study-workflow.js';
@@ -20,7 +21,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
  const memory=viewMemory(state.user.id+':roster:'+id);let filter=initialFilter||memory.get('filter','all'),term=origin==='scores'?'':memory.get('term',''),classId=initialClass??memory.get('classId',''),tab='submissions';
  const offline=Boolean(a.offline||a.format==='score');
  const opensLater=assignmentOpensLater(a),missingLabel=opensLater?'待开始':'未提交';
- const filters=offline?[['all','全部'],['recorded','已录分'],['unrecorded','待录分']]:[['all','全部'],['submitted','已提交'],['missing',missingLabel],['review','待处理'],['published','已出分']];
+ const filters=offline?[['all','全部'],['recorded','已录分'],['unrecorded','待录分']]:[['all','全部'],['submitted','已提交'],['ungraded','未出分'],['missing',missingLabel],['review','待处理'],['published','已出分']];
  if(!filters.some(([v])=>v===filter))filter='all';
  const classes=data.classes||a.classIds.map(id=>({id,name:state.classes.find(c=>classKey(c.id)===classKey(id))?.name||'历史班级'}));if(classId)classId=classes.find(c=>classKey(c.id)===classKey(classId))?.id||'';
  const detailMeta=[classes.map(c=>c.name).join(' · '),opensLater?'尚未开放，'+date(a.opensAt)+' 开始':'',a.dueAt?'截止 '+date(a.dueAt):''].filter(Boolean).join(' · ');
@@ -103,15 +104,15 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
  state.viewCleanup=()=>{grid?.destroy();entryGrid?.destroy();closeReview?.();notesDialog?.close();scoreDialog?.close();save();main.removeEventListener('click',onClick);};
  state.restoreView=()=>{scrollRoot.scrollTo({top:memory.get('top',0),behavior:'instant'});const selected=[...main.querySelectorAll('.roster-action a')].find(a=>a.getAttribute('href')===memory.get('selected',''));selected?.focus({preventScroll:true});};
  const label=r=>({queued:'排队中',grading:'批阅中',needs_review:r.scoreReady?'待复核':'分数待确认',published:'已出分',returned:'已退回补充'})[r.status]||'—';
- const matches=r=>filter==='all'||filter==='review'&&r.needsReview||filter==='published'&&(r.examResult?!r.examResult.conflict:r.grade)||r.state===filter;
+ const matches=r=>filter==='all'||filter==='review'&&r.needsReview||filter==='published'&&hasPublishedScore(r)||filter==='ungraded'&&isUngradedSubmission(r)||r.state===filter;
  function draw(){
   const editor=main.querySelector(".score-entry-inline"),editingStudent=editor?.closest("[data-student]")?.dataset.student||editor?.dataset.student; if(editor){editor.dataset.student=editingStudent||"";editor.remove();}
 
   const rosterRows=tab==='entry'&&entryData?entryData:data.rows;
   const scoped=classId?rosterRows.filter(r=>r.classIds.some(id=>classKey(id)===classKey(classId))):rosterRows;
   const submitted=scoped.filter(r=>r.state==='submitted').length,missing=scoped.filter(r=>r.state==='missing').length;
-  const published=scoped.filter(r=>r.examResult?!r.examResult.conflict:r.grade).length,review=scoped.filter(r=>r.needsReview).length;
-  const counts={all:scoped.length,submitted,missing,review,published,recorded:scoped.filter(r=>r.state==='recorded').length,unrecorded:scoped.filter(r=>r.state==='unrecorded').length};
+  const published=scoped.filter(hasPublishedScore).length,review=scoped.filter(r=>r.needsReview).length;
+  const counts={all:scoped.length,ungraded:scoped.filter(isUngradedSubmission).length,submitted,missing,review,published,recorded:scoped.filter(r=>r.state==='recorded').length,unrecorded:scoped.filter(r=>r.state==='unrecorded').length};
   for(const [v,label] of filters){const button=main.querySelector('[data-roster-filter="'+v+'"]');button.textContent=label+' '+counts[v];}
   const rows=scoped.filter(r=>matches(r)&&(!term||[r.name,r.username].some(v=>String(v||'').toLocaleLowerCase().includes(term.toLocaleLowerCase()))));
   $('#roster-count').textContent=rows.length+' 名学生';
