@@ -1,4 +1,5 @@
 import {automaticGradeReady,libraryOptions} from './library-grading.js';
+import {lastAssessedTopic} from './library-packs.js';
 
 export function isLibraryDraft(a){
   return !a.published && (a.libraryDraft || (a.copiedFrom && a.draftRubric?.some(q=>q.libraryQuestionId||q.draftKey)));
@@ -14,7 +15,7 @@ export function bankDraftQuestion(q,unit,index=0,points={}){
     criteria:q.criteria||(q.type==='choice'&&!pending?'与已确认的答案一致得分':''),scoringPoints:q.scoringPoints||[],
     questionImages:q.questionImages,sourcePages:q.source+' · 原题 '+q.number+' · p.'+(Array.isArray(q.sourcePages)?q.sourcePages:[q.sourcePages||1]).join(', '),
     knowledge:q.topic?['Topic '+q.topic,title].filter(Boolean).join(' · '):q.collection==='exam'?q.source:unit?.title||'',
-    lessonUnit:q.unitId,lessonTopic:q.topic||'',libraryChapter:q.chapterKey||'',libraryQuestionId:q.id,libraryVersion:q.version||1,
+    lessonUnit:q.unitId,lessonTopic:q.topic||'',libraryAssessedTopic:lastAssessedTopic(q),libraryChapter:q.chapterKey||'',libraryQuestionId:q.id,libraryVersion:q.version||1,
     libraryCanonicalId:q.canonicalQuestionId||q.id,libraryCollection:q.collection==='exam'?'exam':'unit'};
 }
 export function newDraftQuestion(key,type){

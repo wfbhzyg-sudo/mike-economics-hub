@@ -354,7 +354,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    }
    const unit=await unitFor(user,requestedUnit);
    let rows=(await db.list('library-question',undefined,requestedUnit)).filter(q=>q.unitId===requestedUnit).map(q=>forTeacher(q,unit,user));
-   if(query.get('packScope')==='1'&&unitIdentity(unit).number>=4){
+   if(query.get('packScope')==='1'&&['micro','macro'].includes(unitCourse(unit))){
     const course=unitCourse(unit),others=(await db.list('library-unit')).filter(u=>u.id!==unit.id&&unitCourse(u)===course&&canTeach(u,user));
     const byId=new Map(others.map(u=>[u.id,u])),topics=new Set(unit.topics.map(t=>t.id));
     if(others.length){
@@ -566,7 +566,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  let skillTopic=b.skillTopic;
  if (skillTopic!==undefined) {
    const target=unitMap.get(unitCourse(primary)+'-unit-'+String(skillTopic).split('.')[0]);
-   const recent=target&&unitIdentity(target).number>=4&&['micro','macro'].includes(unitCourse(target));
+   const recent=target&&['micro','macro'].includes(unitCourse(target))&&(unitIdentity(target).number>=4||unitIds.some(id=>id!==target.id));
    assert(typeof skillTopic==='string' && canTeach(target||{},user) && target?.topics.some(t=>t.id===skillTopic) &&
      (recent?chosen.every(q=>unitCourse(q.unitId)===unitCourse(target)&&lastAssessedTopic(q)===skillTopic)
       :unitIds.length===1&&primary.id===target.id&&chosen.every(q=>q.type==='choice'&&questionHasTopic(q,skillTopic))),
@@ -583,7 +583,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  const a=await db.tx(async c=>{const prior=await db.get(key,c);if(prior){const saved=await db.get(prior.assignmentId,c);if(saved)return saved;}
  const rubric=chosen.map((q,i)=>bankDraftQuestion(q,unitMap.get(q.unitId),i,pointOverrides));
  const publishedAt=now();
- const a={id:id(),type:'assignment',assessmentCategory:readAssessmentCategory(b.assessmentCategory),scoreMode:b.scoreMode==='bonus'?'bonus':'average',teacherId:user.id,title,...(skillTopic?{libraryPackTopic:skillTopic}:{}),course:courseLabel,...audience,...timing,assessmentMode:b.assessmentMode==='exam'?'exam':'practice',format:rubric.some(q=>q.type==='short')?'mixed':'mcq',instructions:'阅读原题并作答。简答题可以手写、输入或上传照片。',questionFiles:[...new Set(rubric.flatMap(q=>q.questionImages))],answerFiles:[],answerText:'',rubric,draftRubric:structuredClone(rubric),published:false,status:'draft',version:0,allowLate:b.allowLate===true,allowResubmit:b.allowResubmit===true,gradingMode:b.gradingMode==='auto'?'auto':'manual',createdAt:publishedAt,libraryUnit:unitIds.length===1&&!chosen.some(q=>q.collection==='exam')?primary.id:null,librarySourceUnit:unitIds.length===1?primary.id:'mixed',libraryUnits:unitIds,libraryCollection:chosen.some(q=>q.collection==='exam')?'exam':'unit',libraryCourse:courseIds.length===1?courseIds[0]:'mixed',libraryVersion:unitIds.length===1?primary.version:null};
+ const a={id:id(),type:'assignment',assessmentCategory:readAssessmentCategory(b.assessmentCategory),scoreMode:b.scoreMode==='bonus'?'bonus':'average',teacherId:user.id,title,...(skillTopic?{libraryPackTopic:skillTopic}:{}),course:courseLabel,...audience,...timing,assessmentMode:b.assessmentMode==='exam'?'exam':'practice',format:rubric.some(q=>q.type==='short')?'mixed':'mcq',instructions:'阅读原题并作答。简答题可以手写、输入或上传照片。',questionFiles:[...new Set(rubric.flatMap(q=>q.questionImages))],answerFiles:[],answerText:'',rubric,draftRubric:structuredClone(rubric),published:false,status:'draft',version:0,allowLate:b.allowLate===true,allowResubmit:b.allowResubmit===true,gradingMode:b.gradingMode==='auto'?'auto':'manual',createdAt:publishedAt,libraryUnit:skillTopic?unitCourse(primary)+'-unit-'+skillTopic.split('.')[0]:unitIds.length===1&&!chosen.some(q=>q.collection==='exam')?primary.id:null,librarySourceUnit:unitIds.length===1?primary.id:'mixed',libraryUnits:unitIds,libraryCollection:chosen.some(q=>q.collection==='exam')?'exam':'unit',libraryCourse:courseIds.length===1?courseIds[0]:'mixed',libraryVersion:unitIds.length===1?primary.version:null};
  if(draft){
   a.libraryDraft=true;a.editRevision=0;
   await db.put('assignment',a,c);await db.audit(user.id,'library_draft',a.id,c);

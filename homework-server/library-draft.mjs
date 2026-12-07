@@ -88,5 +88,9 @@ export async function applyDraftItems(a,items,{db,client,canTeach,user,publish})
     libraryUnit:unitIds.length===1&&!exam?unitIds[0]:null,librarySourceUnit:unitIds.length===1?unitIds[0]:'mixed',libraryVersion:unitIds.length===1?primary?.version:null});
   if(subjects.length){a.libraryCourse=subjects.length===1?subjects[0]:'mixed';a.course=subjects.length===1?subjectInfo(subjects[0])?.full||a.course:'跨学科';}
   if(!a.questionFiles.includes(a.mainQuestionFile))delete a.mainQuestionFile;
-  if(!rubric.length||rubric.some(q=>q.lessonTopic!==a.libraryPackTopic||q.type!=='choice')||unitIds.length!==1)delete a.libraryPackTopic;
+  if(a.libraryPackTopic){
+    const target=subjects.length===1?subjects[0]+'-unit-'+a.libraryPackTopic.split('.')[0]:'';
+    if(rubric.length&&target&&rubric.every(q=>(q.libraryAssessedTopic||q.lessonTopic)===a.libraryPackTopic))a.libraryUnit=target;
+    else delete a.libraryPackTopic;
+  }
 }
