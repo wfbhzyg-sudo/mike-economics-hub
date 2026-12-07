@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {groupSubmissionRows} from '../homework/submission-preview.js';
 
 test('five raw percentage bands retain zero, exact boundaries and extra credit', () => {
-  const rows=[115,80,79.99,60,40,20,0].map((total,id)=>({name:'S'+id,grade:{total,maxPoints:100}}));
+  const rows=[80,115,60,79.99,40,0,20].map((total,id)=>({name:'S'+id,grade:{total,maxPoints:100}}));
   const {bands,missing,count}=groupSubmissionRows(rows,'',false);
-  assert.deepEqual(bands,[['S0 (115%)','S1'],['S2','S3'],['S4'],['S5'],['S6']]);
+  assert.deepEqual(bands.map(b=>b.map(({rate})=>rate)),[[115,80],[79.99,60],[40],[20],[0]]);
   assert.deepEqual(missing,[]);
   assert.equal(count,7);
 });
@@ -24,7 +24,7 @@ test('scope, selected makeup and pending states keep each student in one group',
     {name:'J',state:'submitted',classIds:['other']}
   ].map(row=>({classIds:['bookself-class:example'],...row}));
   const {bands,missing,extra,count}=groupSubmissionRows(rows,'example',true);
-  assert.deepEqual(bands,[[],[],['A'],[],[]]);
+  assert.deepEqual(bands,[[],[],[{name:'A',rate:40}],[],[]]);
   assert.deepEqual(missing,['C']);
   assert.deepEqual(extra,{conflict:['B','I'],review:['D','H'],returned:['E'],unrecorded:['G']});
   assert.equal(count,8);
