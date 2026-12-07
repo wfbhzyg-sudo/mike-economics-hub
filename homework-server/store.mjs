@@ -179,7 +179,8 @@ export function createStore(connectionString, schema = "homework") {
     },
     async reportSubmittedMocks(studentId){
       const {rows}=await pool.query(`SELECT id,data->>'studentId' AS "studentId",data->'classIds' AS "classIds",
-        data->>'course' AS course,data->>'submittedAt' AS "submittedAt",jsonb_build_object('total',data#>'{result,total}',
+        data->>'course' AS course,data->>'status' AS status,data->>'replacesAttemptId' AS "replacesAttemptId",
+        data->>'submittedAt' AS "submittedAt",jsonb_build_object('total',data#>'{result,total}',
         'maxPoints',data#>'{result,maxPoints}','durationSeconds',data#>'{result,durationSeconds}') AS result
         FROM ${table} WHERE kind='self-practice-attempt' AND data->>'studentId'=$1 AND data->>'status'='submitted'
         AND jsonb_typeof(data#>'{result,questions}')='array' AND data#>'{result,questions}'<>'[]'::jsonb`,[studentId]);

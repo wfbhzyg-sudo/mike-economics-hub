@@ -1,4 +1,5 @@
 import {subjectIds,subjectInfo} from './subject-catalog.js';
+import {confirmAction} from './workspace-controls.js';
 import {classKey} from './course-scope.js';
 
 const root='self-practice/tasks';
@@ -104,20 +105,35 @@ export async function mockTaskPage(ctx,id){
     };
     await scope();return;
   }
-  const url=root+'/'+encodeURIComponent(id),{task,progress,students,serverNow}=await api(url);
+  const url=root+'/'+encodeURIComponent(id),{task,progress,students,serverNow,originalAttemptId}=await api(url);
   if(!host.isConnected)return;
   host.innerHTML='<h1>'+h(task.title)+'</h1>'+link('assignments','返回作业列表')+'<p>'+h(subjectInfo(task.course)?.label||task.course)+' · '+task.questionCount+' 题 · '+task.timeLimitMinutes+' 分钟 · '+(task.mode==='common'?'全班同卷':'因人组卷')+'</p><p>'+(task.opensAt?time(task.opensAt)+' 开放 · ':'')+time(task.dueAt)+(task.deadlineRule==='hard'?' 统一收卷':' 关闭开卷入口，已开卷可用满时长')+'</p>';
   if(teacher){
     host.className='paper mock-records';
     const common=task.mode==='common', submitted=students.filter(s=>s.progress?.status==='submitted').length;
-    const rows=students.map(({name,progress})=>{
+    const rows=students.map(({name,studentId,progress,retakeStatus})=>{
       const weak=progress?.topics?.filter(t=>t.correct<t.count).map(t=>h(t.topic))||[];
       const score=common && progress?.status==='submitted' && Number.isFinite(progress.total)
         ? progress.total+' / '+task.questionCount : '—';
-      return `<tr><th scope="row">${h(name)}</th><td><span class="ui-flow-status">${mockStatus(task,progress)}</span></td>${common?'<td class="mock-score">'+score+'</td>':''}<td>${weak.join('、')||'—'}</td></tr>`;
+      const retakeLabel={pending:Date.now()<Date.parse(task.dueAt)?'补考待开卷':'补考未开卷已截止',active:'补考进行中',submitted:'补考已计分'}[retakeStatus];
+      const retake=retakeLabel?h(retakeLabel)+(Number.isFinite(progress?.total)?' · 计分 '+progress.total+'/'+task.questionCount:''):progress?.status==='submitted' && Date.now()<Date.parse(task.dueAt)
+        ? '<button type="button" class="text-button" data-retake="'+h(studentId)+'">布置补考</button>':'';
+      return `<tr><th scope="row">${h(name)}</th><td><span class="ui-flow-status">${mockStatus(task,progress)}</span></td>${common?'<td class="mock-score">'+score+'</td>':''}<td>${weak.join('、')||'—'}</td><td>${retake}</td></tr>`;
     });
-    host.innerHTML+=`<div class="mock-records-heading"><h2>提交名单 <small>${submitted} / ${students.length}</small></h2><button type="button" class="secondary" data-refresh>刷新名单</button></div>${rows.length?`<table><thead><tr><th scope="col">学生</th><th scope="col">交卷状态</th>${common?'<th scope="col">得分</th>':''}<th scope="col">待巩固</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'<p class="hint">暂无学生记录。</p>'}`;
+    host.innerHTML+=`<div class="mock-records-heading"><h2>提交名单 <small>${submitted} / ${students.length}</small></h2><button type="button" class="secondary" data-refresh>刷新名单</button></div>${rows.length?`<table><thead><tr><th scope="col">学生</th><th scope="col">交卷状态</th>${common?'<th scope="col">得分</th>':''}<th scope="col">待巩固</th><th scope="col">个人补考</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'<p class="hint">暂无学生记录。</p>'}`;
+    host.addEventListener('click',async event=>{
+      const button=event.target.closest('[data-retake]');
+      if(!button||button.disabled)return;
+      const row=students.find(s=>s.studentId===button.dataset.retake);
+      if(!row || !await confirmAction('为'+row.name+'布置一次补考？交卷后按补考实际得分计入这份作业。',{confirmLabel:'布置补考'}))return;
+      button.disabled=true;
+      try{await post(url+'/retake',{studentId:row.studentId});if(host.isConnected)await mockTaskPage(ctx,id);}
+      catch(e){button.disabled=false;ctx.toast(e.message);}
+    });
     host.querySelector('[data-refresh]').onclick=()=>mockTaskPage(ctx,id).catch(e=>ctx.toast(e.message));return;
+  }
+  if(task.retake){
+    host.insertAdjacentHTML('beforeend','<p>个人补考 · 交卷后按本次得分计分。</p>'+link('self-practice/result/'+encodeURIComponent(originalAttemptId),'查看首次成绩'));
   }
   const offset=Date.parse(serverNow)-Date.now();
   host.innerHTML+='<p data-message role="status"></p><button type="button" class="primary" data-open></button>';
@@ -127,7 +143,7 @@ export async function mockTaskPage(ctx,id){
     const end=task.deadlineRule==='hard'?Math.min(at+task.timeLimitMinutes*60000,Date.parse(task.dueAt)):at+task.timeLimitMinutes*60000;
     message.textContent=canStart?'现在开卷可作答约 '+Math.ceil((end-at)/60000)+' 分钟，预计 '+time(end)+' 收卷。离开页面也继续计时。':phase;
     button.disabled=!canStart&&!progress;
-    button.textContent=progress?(progress.status==='submitted'?'查看成绩与订正':'继续本次作答'):'打开试卷并开始';
+    button.textContent=progress?(progress.status==='submitted'?'查看成绩与订正':'继续本次作答'):(task.retake?'开始个人补考':'打开试卷并开始');
   }
   paintStart();
   if(!progress){

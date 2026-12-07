@@ -384,9 +384,10 @@ export function createWorkspaceUI(ctx) {
   }
   function mockCard(mock,agendaTask) {
     const target=agendaTask?.target || 'mock-task/'+encodeURIComponent(mock.id);
-    const label=mockStatus(mock,mock.progress);
-    const key=mock.progress?.status==='submitted'?'done':label==='未开考已截止'?'closed':'todo';
-    const action=agendaTask?.action || (key==='done'?'查看结果':label==='进行中'?'继续作答':'查看模考');
+    const phase=mockStatus(mock,mock.progress);
+    const label=mock.retake?'个人补考 · '+phase:phase;
+    const key=mock.progress?.status==='submitted'?'done':phase==='未开考已截止'?'closed':'todo';
+    const action=agendaTask?.action || (key==='done'?'查看结果':phase==='进行中'?'继续作答':'查看模考');
     const subject=subjectInfo(mock.course);
     const meta=`<span class="assessment-badge" data-category="homework">自主模考</span><span class="subject-tag" data-subject-tone="${h(subject?.tone||'slate')}">${h(subject?.label||mock.course)}</span><span>截止 ${date(mock.dueAt)}</span>`;
     const details=[mock.questionCount?mock.questionCount+' 题':'',mock.timeLimitMinutes?mock.timeLimitMinutes+' 分钟':'',agendaTask?progressLabel(agendaTask):''].filter(Boolean);

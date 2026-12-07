@@ -199,6 +199,12 @@ export function attemptIdFor(studentId, clientId) {
   return `self-practice-attempt:${hash(`${studentId}\u0000${clientId}`).slice(0, 40)}`;
 }
 
+// Resolve replacements before applying the reporting period or topic filter.
+export function effectiveMockAttempts(rows) {
+  const replaced=new Set(rows.filter(a=>a.status==='submitted' && a.replacesAttemptId).map(a=>a.replacesAttemptId));
+  return rows.filter(a=>!replaced.has(a.id));
+}
+
 export function receiptIdFor(attemptId) {
   return `self-practice-receipt:${hash(attemptId).slice(0, 40)}`;
 }
