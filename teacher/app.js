@@ -136,7 +136,7 @@ function navigation(section) {
  const moreItems=navGroups.flatMap(([,items])=>items).filter(([id])=>!mobile.some(([mobileId])=>id===mobileId));
  $('#more-navigation').innerHTML=mobile.map(item=>navLink(item).replace('<a ','<a class="phone-route" ')).join('')+[...moreItems,...secondary].map(navLink).join('')+mikeDock;
  $('.phone-launch').onclick=e=>openPhoneMenu(e.currentTarget,
-   [$('#teacher-class-slot'),$('#context-controls'),...document.querySelectorAll('#teacher-list-actions:not([hidden]) a:not(.tw-primary)')],
+   [document.body.hasAttribute('data-phone-class') ? null : $('#teacher-class-slot'),$('#context-controls'),...document.querySelectorAll('#teacher-list-actions:not([hidden]) a:not(.tw-primary)')],
    [$('#more-navigation'),$('#publish-shortcut'),$('.tw-account'),$('.tw-desk-anchor')]);
  document.body.dataset.phoneShell='teacher';
 }
@@ -419,6 +419,9 @@ async function render(){
  const taskList=key==='work'&&['assignments','reviews'].includes(part||'assignments')&&!third?(part||'assignments'):'';
  const sharedTitle=taskList==='assignments'?'作业管理':taskList==='reviews'?'作业批阅':'';
  document.body.dataset.teacherList=taskList||(['analytics','classes'].includes(key)?key:'');
+ const phoneList=!!taskList || (['classes','library','bank','books'].includes(key) && !part) || (key==='analytics' && !third) || (key==='work' && part==='reviews' && third==='published');
+ document.body.toggleAttribute('data-phone-list',phoneList);
+ document.body.toggleAttribute('data-phone-class',phoneList || (key==='guide' && !part) || key==='mock-stats');
  const actions=$('#teacher-list-actions');
  actions.hidden=!taskList;
  $('#publish-shortcut').hidden=taskList==='assignments';

@@ -214,7 +214,8 @@ html:has(.mobile-correction-frame[open]){overflow:hidden;overscroll-behavior:non
 #main .mobile-correction-frame [data-mobile-pane=question] .frq-pair>section:nth-child(2){display:none}
 #main .mobile-correction-frame .correction-reference :is(.review-studio,.reader-body){height:max(200px,calc(var(--correction-height,100dvh) - 145px))!important}
 #main .mobile-correction-frame .correction-editor :is(textarea[name=correction],[data-part-editor]){
-  box-sizing:border-box;width:100%;min-height:clamp(155px,38dvh,350px);font-size:16px;line-height:1.6;
+  --editor-room:max(44px,calc(var(--correction-height,100dvh) - 154px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  box-sizing:border-box;width:100%;min-height:min(clamp(155px,38dvh,350px),var(--editor-room));max-height:var(--editor-room);font-size:16px;line-height:1.6;
 }
 #main .mobile-correction-frame .mcq-letters button{min-height:44px;min-width:44px}
 #main .mobile-correction-frame .correction-save-actions{position:static;padding:0;margin:0;box-shadow:none;background:transparent}
@@ -252,7 +253,7 @@ html:has(.mobile-correction-frame[open]){overflow:hidden;overscroll-behavior:non
 #main .mobile-correction-frame [data-mobile-pane=edit] .correction-layout{
   box-sizing:border-box;padding-bottom:calc(72px + env(safe-area-inset-bottom));
 }
-#main .mobile-correction-frame [data-mobile-pane=edit] .correction-editor{padding-bottom:14px}
+#main .mobile-correction-frame [data-mobile-pane=edit] .correction-editor{padding-bottom:14px;scroll-padding-block:8px}
 #main .mobile-correction-frame [data-mobile-pane=edit] .correction-save-actions{
   position:absolute;z-index:2;left:max(12px,env(safe-area-inset-left));right:calc(76px + env(safe-area-inset-right));
   bottom:max(16px,env(safe-area-inset-bottom));width:auto;

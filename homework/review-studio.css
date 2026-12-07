@@ -112,3 +112,8 @@ body:has(#preview.attachment-dialog[open]){overflow:hidden}
   .review-studio:not([data-expanded=true]) .rv-score-footer .rv-publish { min-height:44px; }
   .review-studio:not([data-expanded=true]):not([data-save-problem=true]) .rv-score-footer { padding-block:1px; }
 }
+
+@media (max-width:760px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
+  .review-studio .rv-score-row input {box-sizing:border-box; min-width:44px; min-height:44px; font-size:16px}
+  .review-studio .rv-score-row {padding-block:0}
+}

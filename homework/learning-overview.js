@@ -237,7 +237,7 @@ export function mountLearningOverview(ctx, initialData) {
       ...sets.flatMap(([key,id,defaultValue,extra])=>{
         const control=source(id);
         const value=key==='sort'?filter.sort+'/'+filter.direction:filter[key];
-        return value!==defaultValue&&control.selectedOptions.length?[{label:control.selectedOptions[0].textContent,extra,clear:()=>{
+        return value!==defaultValue&&control.selectedOptions.length?[{inHeader:id==='lo-class' && !!ctx.placeClassControl,label:control.selectedOptions[0].textContent,extra,clear:()=>{
           control.value=defaultValue;control.dispatchEvent(new Event('change',{bubbles:true}));
         }}]:[];
       }),
