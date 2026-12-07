@@ -66,12 +66,14 @@ export function mountReviewGallery(root,{files=[],text='',storageKey='',initialF
       const position=positions.get(p.key);zoom=position?.zoom||1;rotation=position?.rotation||0;mode=position?.mode||'width';
       if(p.text){const article=document.createElement('article');article.textContent=p.text;stage.append(article);asset={text:true};marker?.attachText?.(stage,article);status.textContent='';}
       else if(p.file.mime==='application/pdf'){const doc=await pdfFor(p),pdf=await doc.getPage(p.page);if(destroyed||token!==stamp)return;const size=pdf.getViewport({scale:1}),el=document.createElement('canvas');el.className='rv-sheet';stage.append(el);asset={w:size.width,h:size.height,el,pdf};layout();await renderPDF();}
-      else{const first=imageFor(p,'high'),next=pages[current+1]?.file;
-        if(next?.mime?.startsWith('image/')&&next.size>0&&next.size<=1024*1024&&!navigator.connection?.saveData)void imageFor(pages[current+1],'low').catch(()=>{});
-        const img=await first;if(destroyed||token!==stamp)return;img.className='rv-sheet';stage.append(img);asset={w:img.naturalWidth,h:img.naturalHeight,el:img};layout();status.textContent='';}
+      else{const img=await imageFor(p,'high');if(destroyed||token!==stamp)return;img.className='rv-sheet';stage.append(img);asset={w:img.naturalWidth,h:img.naturalHeight,el:img};layout();status.textContent='';}
       if(destroyed||token!==stamp)return;if(marker&&p.file)marker.attachPage(stage,p.key,()=>rotation);viewport.scrollLeft=position?.left||0;viewport.scrollTop=position?.top||0;controls();remember();
-      // Decode adjacent photos only, and keep a bounded cache for large uploads.
-      for(const neighbor of [pages[current+1],pages[current-1]])if(neighbor?.file?.mime.startsWith('image/'))void imageFor(neighbor).catch(()=>{});
+      // Finish the visible page before using spare bandwidth for the next small photo.
+      const next=pages[current+1],connection=navigator.connection;
+      if(!connection?.saveData && !['slow-2g','2g','3g'].includes(connection?.effectiveType)
+        && next?.file?.mime.startsWith('image/') && next.file.size>0 && next.file.size<=1024*1024){
+        void imageFor(next,'low').catch(()=>{});
+      }
       for(const id of [...images.keys()])if(!pages.slice(Math.max(0,current-1),current+2).some(p=>p.file?.id===id))images.delete(id);
     }catch(e){if(!destroyed&&token===stamp)showError(e.message==='closed'?'页面已关闭':e.message);}
   }

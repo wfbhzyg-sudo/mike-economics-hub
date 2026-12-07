@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {imageByteCache} from '../homework-server/image-cache.mjs';
 import {teacherAssignmentCards,learningPath,restoreLearningReferences} from '../homework/route-data.js';
+import {createStore} from '../homework-server/store.mjs';
 import {publicAssignment} from '../homework-server/api.mjs';
 import {studentAssignmentAction} from '../homework/assignment-navigation.js';
 test('assignment lists read cards and classes afresh without downloading the submission history',async()=>{
@@ -9,6 +10,23 @@ test('assignment lists read cards and classes afresh without downloading the sub
   const api=async key=>{calls.push(key);return key==='classes'?{classes:[]}:{assignments:[calls.length]};};
   await teacherAssignmentCards(api);await teacherAssignmentCards(api);
   assert.deepEqual(calls,['assignments?view=cards','classes','assignments?view=cards','classes']);
+});
+const dbUrl=process.env.CAPACITY_TEST_DATABASE_URL;
+test('teacher card projection scopes records and preserves legacy publication dates and paper formats',{skip:!dbUrl},async()=>{
+  assert(new URL(dbUrl).searchParams.get('host')?.startsWith('/tmp/mike-hw-qa-'));
+  const schema='mobile_cards_'+process.pid,db=createStore(dbUrl,schema);
+  try{
+    await db.init();
+    for(const [id,teacherId] of [['work','t'],['other','another']]){
+      await db.put('assignment',{id,teacherId,published:true,rubric:[{type:'choice',correctOptions:['A']},{type:'choice'}],classIds:['c']});
+    }
+    await db.put('answer-version',{id:'work:v1',confirmedAt:'2026-01-01'});
+    const [card]=await db.teacherAssignments('t',false,true);
+    assert.equal(card.id,'work');assert.equal(card.publishedAt,'2026-01-01');assert(card.hasAnswerPaper);
+    assert.deepEqual(card.rubric,[{type:'choice'}]);
+    assert.deepEqual((await db.teacherAssignments('t',false))[0].rubric[0].correctOptions,['A']);
+    assert.deepEqual(await db.teacherAssignments('unknown',false,true),[]);
+  }finally{await db.query('DROP SCHEMA IF EXISTS '+schema+' CASCADE');await db.pool.end();}
 });
 test('student card preserves resume action and grade denominator while omitting answer material',()=>{
   const a={id:'work',title:'quiz',published:true,format:'mcq',classIds:['a'],rubric:[{id:'1',type:'choice',prompt:'large prompt',maxPoints:3,options:['A','B'],questionImages:['file']}],questionFiles:[]};
