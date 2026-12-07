@@ -1,4 +1,4 @@
-import {usageLabel,openUsage} from '../homework/question-usage.js';
+import {usageLabel,openUsage,renderAudienceUsage} from '../homework/question-usage.js';
 import {removeClosedDialog} from '../homework/workspace-controls.js';
 import {mountWorkspaceFilters, undoToast} from '../homework/workspace-controls.js';
 import {categoryField} from '../homework/assessment-category.js';
@@ -10,7 +10,7 @@ import {audiencePicker, bindAudiencePicker} from '/homework/audience-picker.js';
 import {subjectSwitcher} from '../homework/course-scope.js';
 import {bindDisclosureMenus} from '../homework/disclosure-menu.js';
 import {gradingFields, readGradingPoints} from '../homework/library-grading.js';
-import {canonicalQuestions, questionHasTopic} from '../homework/library-packs.js';
+import {canonicalQuestions, questionHasTopic, lastAssessedTopic} from '../homework/library-packs.js';
 import {mountCropEditor} from './crop-editor.js';
 import {bankMatch, bankStem, draftKey, openBankPreview, readBankDraft, writeBankDraft} from './question-bank.js';
 import {highlightText, escapeHTML as h} from '../homework/search-text.js';
@@ -44,8 +44,8 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     const start=topics.findIndex(t=>t.id===topicId),end=topics.findIndex(t=>t.id===bankState.topicEnd);
     if(start>=0&&end>=start)for(const t of topics.slice(start,end+1))range.add(t.id);
    }
-   const filtered=all.filter(q=>bankState.activeUnitIds.has(q.unitId)&&(course==='all'||q.course===course)&&(!unit||q.unitId===unit)&&
-    (!topic||(topic==='unmapped'?!(q.topic||q.relatedTopics?.length):(q.unitId===topicUnit&&[...range].some(id=>questionHasTopic(q,id)))))&&
+   const filtered=all.filter(q=>bankState.activeUnitIds.has(q.unitId)&&(course==='all'||q.course===course)&&(!unit||q.unitId===unit||(topic&&topic!=='unmapped'&&unit===topicUnit)||(!topic&&[q.topic,...(q.relatedTopics||[])].some(t=>q.course+'-unit-'+String(t).split('.')[0]===unit)))&&
+    (!topic||(topic==='unmapped'?!(q.topic||q.relatedTopics?.length):(q.course===unitCourse(topicUnit)&&[...range].some(id=>questionHasTopic(q,id)))))&&
     (!type||q.type===type)&&(status==='all'||(status==='ready')===(q.status==='ready'))&&
     (!bankState.usage||(bankState.usage==='used')===Boolean(q.assignmentHistory?.length))&&
     belowAccuracy(bankRate(q),bankState.maxAccuracy)&&(!term||bankMatch(q,term)));
@@ -59,7 +59,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const rate=bankRate(q);
    const rateText=bankUsesRates()&&q.type==='choice' ? (rate?' · 首答 '+Number((100*rate.correct/rate.total).toFixed(1))+'%（'+rate.correct+'/'+rate.total+'）':' · 样本不足') : '';
    const extra=match&&match.field!=='题面'?match.field+' · '+highlightText(match.snippet,term):'';
-   return `<article class="bank-row ${selected?'is-selected':''}" data-bank-q="${h(q.id)}"><button type="button" class="bank-pick" data-bank-pick="${h(q.id)}" ${img?'':'disabled'} aria-pressed="${selected}" aria-label="${selected?'移出':'加入'}：${h(stem.slice(0,40))}">${selected?'✓':'+'}</button><button type="button" class="bank-row-preview" data-bank-preview="${h(q.id)}" aria-label="查看第 ${h(q.number||'')} 题原题 · ${h(title)}"><span class="bank-thumb">${img?`<img loading="lazy" src="/api/homework/files/${encodeURIComponent(img)}" alt="">`:'无图'}</span><span class="bank-copy"><strong>${highlightText(q.number||'',term)}. ${highlightText(title,term)}</strong><small>${extra||[bankUnitLabel(q.unitTitle||q.unitId),q.topicTitle,bankTypeLabel[q.type]||q.type].filter(Boolean).map(h).join(' · ')}${rateText}${q.status!=='ready'?' · '+badge('待核对','warn'):''}</small></span></button><div class="bank-use-meta">${usageLabel(q)}<span class="bank-answer">${q.type==='choice'?'答案 '+h(q.answer||'—'):'FRQ'}</span></div>${q.canEdit!==false&&q.status!=='ready'?`<button type="button" class="bank-crop-btn" data-bank-crop="${h(q.id)}" title="手动框选图表">补图</button>`:''}</article>`;
+   return `<article class="bank-row ${selected?'is-selected':''}" data-bank-q="${h(q.id)}"><button type="button" class="bank-pick" data-bank-pick="${h(q.id)}" ${img?'':'disabled'} aria-pressed="${selected}" aria-label="${selected?'移出':'加入'}：${h(stem.slice(0,40))}">${selected?'✓':'+'}</button><button type="button" class="bank-row-preview" data-bank-preview="${h(q.id)}" aria-label="查看第 ${h(q.number||'')} 题原题 · ${h(title)}"><span class="bank-thumb">${img?`<img loading="lazy" src="/api/homework/files/${encodeURIComponent(img)}" alt="">`:'无图'}</span><span class="bank-copy"><strong>${highlightText(q.number||'',term)}. ${highlightText(title,term)}</strong><small>${extra||[bankUnitLabel(q.unitTitle||q.unitId),q.topicTitle,lastAssessedTopic(q)&&q.unitId!==q.course+'-unit-'+lastAssessedTopic(q).split('.')[0]?'归包 Topic '+lastAssessedTopic(q):'',bankTypeLabel[q.type]||q.type].filter(Boolean).map(h).join(' · ')}${rateText}${q.status!=='ready'?' · '+badge('待核对','warn'):''}</small></span></button><div class="bank-use-meta">${usageLabel(q)}<span class="bank-answer">${q.type==='choice'?'答案 '+h(q.answer||'—'):'FRQ'}</span></div>${q.canEdit!==false&&q.status!=='ready'?`<button type="button" class="bank-crop-btn" data-bank-crop="${h(q.id)}" title="手动框选图表">补图</button>`:''}</article>`;
   }
   function bankSelectedMarkup(){
    const items=[...bankState.selected.values()],unset=items.filter(q=>q.type==='short'&&!(q.maxPoints>0)).length,points=items.reduce((sum,q)=>sum+(Number(q.maxPoints)||(q.type==='choice'?1:0)),0);
@@ -136,7 +136,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const leave=()=>dlg.close();window.addEventListener('hashchange',leave,{once:true});
    dlg.addEventListener('close',()=>{window.removeEventListener('hashchange',leave);removeClosedDialog(dlg);},{once:true});
    dlg.innerHTML=`<form class="tw-dialog-form"><h2>题库组卷</h2><details class="bank-paper-tools"><summary>试卷工具 · ${items.length} 题</summary><div><button type="button" class="tw-button" data-bank-pdf>下载含答案 PDF</button></div></details>
-   ${audiencePicker(classes,{},h)}
+   ${audiencePicker(classes,{},h)}<details data-audience-history hidden></details>
    <label class="tw-field"><span>作业名称</span><input name="title" required maxlength="120" value="${h(title||(items.length>1?'题库组卷 · '+new Date().toISOString().slice(0,10):'题库练习'))}"></label>
    ${gradingFields(items,h)}
    <div class="assignment-schedule">${categoryField()}<label class="tw-field"><span>作业截止时间（可选）</span><input name="dueAt" type="datetime-local"></label><label class="tw-field"><span>订正截止时间（留空不限）</span><input name="correctionDueAt" type="datetime-local"></label></div>
@@ -155,7 +155,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     }catch(error){err.textContent=error.message;}
     finally{pdf.disabled=false;}
    };
-   const readAudience=bindAudiencePicker(dlg.querySelector('.audience-picker'),{classes,value:{},escape:h,students:()=>hw('students')});
+   const readAudience=bindAudiencePicker(dlg.querySelector('.audience-picker'),{classes,value:{},escape:h,students:()=>hw('students'),change:v=>renderAudienceUsage(dlg.querySelector('[data-audience-history]'),items,v.classIds)});
    paperCheckButton(dlg.querySelector('[data-bank-pdf]'),async()=>({questions:items,audience:{...readAudience(),dueAt:dlg.querySelector('[name=dueAt]').value},classes,students:(await hw('students')).students,title:dlg.querySelector('[name=title]').value}));
    dlg.querySelector('form').onsubmit=async e=>{
     e.preventDefault();const f=e.currentTarget,err=f.querySelector('.tw-form-error'),draft=e.submitter?.name==='draft';

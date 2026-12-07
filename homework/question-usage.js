@@ -1,6 +1,18 @@
 import {escapeHTML as h} from './search-text.js';
 import {removeClosedDialog} from './workspace-controls.js';
 
+import {classKey} from './course-scope.js';
+
+export function renderAudienceUsage(node,questions,classIds){
+ const classes=new Set(classIds.map(classKey));
+ const used=questions.filter(q=>q.assignmentHistory?.length);
+ node.hidden=!classes.size||!used.length;
+ if(node.hidden){node.replaceChildren();return;}
+ const inClass=q=>q.assignmentHistory.some(a=>a.classIds?.some(id=>classes.has(classKey(id))));
+ const here=used.filter(inClass),elsewhere=used.filter(q=>!inClass(q));
+ node.innerHTML='<summary>所选班级布置过 '+here.length+' 题 · 仅其他班布置过 '+elsewhere.length+' 题</summary><ul>'+[...here,...elsewhere].map(q=>'<li>'+h(q.source)+' · 第 '+h(q.number)+' 题 · '+(inClass(q)?'所选班级':'其他班级')+'</li>').join('')+'</ul>';
+}
+
 export function usageLabel(q){
  if(!Array.isArray(q.assignmentHistory))return '';
  const count=q.assignmentHistory.length;

@@ -10,10 +10,10 @@ test('teacher bank includes cross-unit history and latest-topic membership and k
  const db=createStore(url,'bank_usage_qa_'+process.pid+'_'+Date.now());
  const {handle}=createLibrary({db});
  const teacher={id:'owner',role:'teacher'};
- async function request(path,b,user=teacher){
+ async function request(path,b,user=teacher,method=b?'PATCH':'GET'){
   const req=Readable.from(b?[Buffer.from(JSON.stringify(b))]:[]);req.url='/'+path;
   let result;
-  await handle({req,route:path.split('?')[0].split('/'),method:b?'PATCH':'GET',user,json:(_,value)=>{result=value}});
+  await handle({req,route:path.split('?')[0].split('/'),method,user,json:(_,value)=>{result=value}});
   return result;
  }
  try{
@@ -22,7 +22,7 @@ test('teacher bank includes cross-unit history and latest-topic membership and k
   const q={id:'q',unitId:'micro-unit-4',topic:'4.4',skill:'2.C',questionImages:[],version:1,status:'ready'};
   await db.put('library-question',q);
   await db.put('library-question',{...q,id:'old',unitId:'micro-unit-3',topic:'3.7',relatedTopics:['4.4'],canonicalQuestionId:'q'});
-  const assignment={id:'a',title:'Exam',teacherId:'owner',version:2,published:true,rubric:[]};
+  const assignment={id:'a',title:'Exam',teacherId:'owner',classIds:['class-a'],version:2,published:true,rubric:[]};
   await db.put('assignment',assignment);
   await db.put('answer-version',{id:'a:v1',rubric:[{libraryQuestionId:'old'}]});
   await db.put('assignment',{...assignment,id:'private',teacherId:'other',rubric:[{libraryQuestionId:'q'}]});
@@ -47,6 +47,9 @@ test('teacher bank includes cross-unit history and latest-topic membership and k
   assert.equal((await db.get('q')).searchText,'Compare the two demand curves.');
   assert.equal((await db.get('q')).version,1);
   await assert.rejects(request(route,{changes:[source]}),e=>e.status===409);
+  assert.deepEqual((await request(unit)).questions[0].assignmentHistory[0].classIds,['class-a']);
+  assert((await request('library/questions?unit=micro-unit-3&topicScope=1')).questions.some(row=>row.id==='q'));
+  assert(!(await request('library/questions?unit=micro-unit-3&packScope=1')).questions.some(row=>row.id==='q'));
   const dest={type:'library-unit',id:'macro-unit-1',owner:teacher.id,topics:[{id:'1.1'}]};
   await db.put('library-unit',dest);
   await db.put('library-source',{id:'exam-source',owner:teacher.id,course:'micro',unitId:q.unitId,collection:'exam',title:'Archived paper'});
@@ -59,6 +62,18 @@ test('teacher bank includes cross-unit history and latest-topic membership and k
   assert.equal((await db.get('exam-source')).unitId,dest.id);
   assert.equal((await db.get('exam-1')).source,'Macro paper');
   assert.equal((await db.get('exam-2')).unitId,dest.id);
+  const parent={...await db.get('exam-source'),fileId:'pdf',pages:10};await db.put('library-source',parent);
+  await db.put('file',{id:'pic',owner:teacher.id,purpose:'question',mime:'image/png'});
+  const item={type:'choice',number:1,skill:'2.A',topic:'1.1',searchText:'Question text?',answer:'B',optionLabels:['A','B'],slices:[{fileId:'pic',page:4,bbox:[0,0,100,100]}]};
+  const section={title:'Section',first:4,last:5,keyPage:6,items:[item]},path='library/sources/exam-source/sections?unit='+dest.id;
+  await assert.rejects(request(path,{...section,items:[item,{...item,number:2,topic:'8.8'}]},teacher,'POST'));
+  const result=await request(path,section,teacher,'POST');assert.equal(result.count,1);
+  assert.equal((await request(path,section,teacher,'POST')).sourceId,result.sourceId);
+  await assert.rejects(request(path,{...section,title:'Changed'},teacher,'POST'),e=>e.status===409);
+  const original=await db.get(result.sourceId+'-choice-1');await db.put('library-question',{...original,id:'copy'});
+  await request('library/questions/copy/verified-copy',{canonicalId:original.id},teacher,'PUT');
+  assert.equal((await db.get('copy')).canonicalQuestionId,original.id);
+  await assert.rejects(request('library/questions/'+original.id+'/verified-copy',{canonicalId:'copy'},teacher,'PUT'));
   assert.deepEqual((await db.get('a:v1')).rubric,[{libraryQuestionId:'old'}]);
  }finally{await db.query('DROP SCHEMA IF EXISTS '+db.table.split('.')[0]+' CASCADE');await db.pool.end()}
 });

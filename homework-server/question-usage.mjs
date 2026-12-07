@@ -1,7 +1,7 @@
 // Only references on a published paper establish that a teacher used a bank question.
 export async function publishedQuestionUses(db,teacherId){
  if(db.query&&db.table){
-  const {rows}=await db.query(`SELECT a.id,a.data->>'title' AS title,
+  const {rows}=await db.query(`SELECT a.id,a.data->>'title' AS title, COALESCE(a.data->'classIds','[]'::jsonb) AS "classIds",
      COALESCE(a.data->>'publishedAt',a.data->>'createdAt','') AS date,
      array_agg(DISTINCT q->>'libraryQuestionId' ORDER BY q->>'libraryQuestionId') AS ids
     FROM ${db.table} a
@@ -10,7 +10,7 @@ export async function publishedQuestionUses(db,teacherId){
     CROSS JOIN LATERAL jsonb_array_elements(COALESCE(NULLIF(v.data->'rubric','null'::jsonb),NULLIF(a.data->'rubric','null'::jsonb),'[]'::jsonb)) q
     WHERE a.kind='assignment' AND a.data->>'teacherId'=$1 AND a.data->>'published'='true'
      AND a.data->>'deletedAt' IS NULL AND q->>'libraryQuestionId' IS NOT NULL
-    GROUP BY a.id,a.data->>'title',COALESCE(a.data->>'publishedAt',a.data->>'createdAt','')
+    GROUP BY a.id,a.data->>'title',a.data->'classIds',COALESCE(a.data->>'publishedAt',a.data->>'createdAt','')
     ORDER BY date DESC,a.id`,[teacherId]);
   return rows;
  }
@@ -22,7 +22,7 @@ export async function publishedQuestionUses(db,teacherId){
    const v=await db.get(a.id+':v'+i);
    for(const q of v?.rubric||[])if(q.libraryQuestionId)ids.add(q.libraryQuestionId);
   }
-  if(ids.size)rows.push({id:a.id,title:a.title,date:a.publishedAt||a.createdAt||'',ids:[...ids]});
+  if(ids.size)rows.push({id:a.id,title:a.title,classIds:a.classIds||[],date:a.publishedAt||a.createdAt||'',ids:[...ids]});
  }
  return rows.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
 }
