@@ -16,9 +16,13 @@ function rules(task,studentId){
 export async function studentMocks(db,user){
   const keys=(user.classIds||[]).map(classKey);
   const rows=await db.find(kind,{classId:keys.flatMap(k=>[k,'bookself-class:'+k])});
-  const progress=await db.mockProgress(rows.map(t=>currentId(t,user.id)));
-  const byTask=new Map(progress.map(r=>[r.taskId,r]));
-  return rows.map(t=>({...rules(t,user.id),progress:byTask.get(t.id)||null}));
+  const ids=rows.flatMap(t=>t.retakes?.[user.id]?[originalId(t,user.id),currentId(t,user.id)]:[originalId(t,user.id)]);
+  const byId=new Map((await db.mockProgress(ids)).map(r=>[r.id,r]));
+  return rows.map(t=>{
+    const progress=byId.get(currentId(t,user.id))||null;
+    const effective=progress?.status==='submitted'?progress:byId.get(originalId(t,user.id));
+    return {...rules(t,user.id),progress,gradedAttemptId:effective?.status==='submitted'&&Number.isFinite(effective.total)?effective.id:null};
+  });
 }
 export function mockDeadline(task,at){
   const end=at+task.timeLimitMinutes*60000;
@@ -88,18 +92,21 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
         current.get(key).add(student.id);
       }
       const originals=new Map(snapshots.map(snapshot=>[snapshot.id,snapshot.students]));
-      const attempts=[], totals=new Map();
+      const attempts=[],retakes=[], totals=new Map();
       for (const task of tasks) {
         const members=new Set(current.get(classKey(task.classId)));
         for (const student of originals.get(task.id+':roster')||[]) members.add(student.id);
         totals.set(task.id,members.size);
-        for (const id of members) attempts.push(attemptIdFor(id,'assigned/'+task.id));
+        for (const id of members) {
+          attempts.push(originalId(task,id));
+          if(task.retakes?.[id])retakes.push(task.retakes[id]);
+        }
       }
-      const counts=await db.mockSubmissionCounts(attempts);
+      const counts=await db.mockSubmissionCounts(attempts,retakes);
       return {tasks:tasks.map(task=>{
         const total=totals.get(task.id), {submitted=0,scored=0}=counts.get(task.id)||{};
         return {...rules(task,user.id),publishedAt:task.createdAt,progress:null,
-          summary:{submitted,missing:total-submitted,published:task.mode==='common'?scored:null}};
+          summary:{submitted,missing:total-submitted,published:scored}};
       })};
     }
     const task=await db.get(route[2]);

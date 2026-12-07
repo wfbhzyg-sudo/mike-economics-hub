@@ -340,12 +340,14 @@ export function createStore(connectionString, schema = "homework") {
         ORDER BY id LIMIT $3`,[cutoff,afterId,Math.max(1,Math.min(200,limit))]);
       return rows;
     },
-    async mockSubmissionCounts(attemptIds) {
+    async mockSubmissionCounts(attemptIds,retakeIds=[]) {
       if (!attemptIds.length) return new Map();
-      const {rows}=await pool.query(`SELECT data->>'taskId' AS task, count(*)::int AS submitted,
-        count(*) FILTER (WHERE jsonb_typeof(data#>'{result,total}')='number')::int AS scored
-        FROM ${table} WHERE kind='self-practice-attempt' AND id=ANY($1::text[])
-          AND data->>'status'='submitted' GROUP BY data->>'taskId'`,[attemptIds]);
+      const {rows}=await pool.query(`SELECT task,count(*)::int AS submitted,count(*) FILTER (WHERE scored)::int AS scored
+        FROM (SELECT DISTINCT ON (data->>'taskId',data->>'studentId') data->>'taskId' AS task,
+          jsonb_typeof(data#>'{result,total}')='number' AS scored FROM ${table}
+          WHERE kind='self-practice-attempt' AND id=ANY($1::text[]) AND data->>'status'='submitted'
+          ORDER BY data->>'taskId',data->>'studentId',(id=ANY($2::text[])) DESC) AS effective
+        GROUP BY task`,[attemptIds.concat(retakeIds),retakeIds]);
       return new Map(rows.map(row=>[row.task,row]));
     },
     async mockProgress(ids) {

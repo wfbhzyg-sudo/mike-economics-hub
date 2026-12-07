@@ -404,6 +404,7 @@ function chooseAssignmentMode(){
    : link('assignments','返回作业列表');
  const mode=(glyph,title,note)=>icon(glyph)+'<strong>'+title+'</strong><span>'+note+'</span>';
  const modes=[
+   link('assignment-packs',mode('work','从作业包出题','按 Topic、Skill 或单元选用现成题单。'),'assignment-mode'),
    ...(embedded?['<a href="#bank" data-teacher-return class="assignment-mode">'+mode('book','题库组卷','选择已有题目，可混合 MCQ 与 FRQ。')+'</a>']:[]),
    link('mock-task',mode('clock','限时自主模考','为每位学生组卷，或全班使用同一份试卷。'),'assignment-mode'),
    link('mcq-import',mode('practice','在线作答 · PDF 导入','上传题纸后切题，学生在网页逐题作答。'),'assignment-mode'),
@@ -1311,7 +1312,7 @@ function accountPage() {
   });
 }
 function routeTools(route) {
-  if (route==='library') return import('./library-ui.js');
+  if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
   if (route==='self-practice') return import('./self-practice.js?v=accuracy-20261127');
   if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=study-20261118');
   if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js');
@@ -1347,7 +1348,7 @@ async function render(scroll = true, opening=null) {
     const teacher = state.user.role === "teacher";
     if (
       !teacher &&
-      ["new", "edit", "trash", "answer", "reviews", "review", "device", "overview", "gradebook"].includes(route)
+      ["new", "assignment-packs", "edit", "trash", "answer", "reviews", "review", "device", "overview", "gradebook"].includes(route)
     ) {
       go("assignments");
       return;
@@ -1361,7 +1362,7 @@ async function render(scroll = true, opening=null) {
     const mcqUI=tools?.createMCQUI?.({main,state,api,post,put,go,h,toast});
     if(route === 'self-practice'){const spUI=tools.createSelfPracticeUI({main,state,api,post,put,go,h,toast});state.viewCleanup=()=>spUI.destroy();await spUI.render(id || 'create', questionId);}
     else if(route==='mock-task')await mockTaskPage({main,state,api,post,go,h,toast,link},id);
-    else if(route === 'library')await tools.showLibrary({main,state,api,post,put,go,toast},id,questionId,libraryMode,libraryDetail);
+    else if(route === 'library'||route==='assignment-packs')await tools.showLibrary({main,state,api,post,put,go,toast,picking:route==='assignment-packs',classCourse:embeddedContext.classCourse},id,questionId,libraryMode,libraryDetail);
     else if(route === "mcq-import")await mcqUI.imports(id);
     else if(route === "mcq")await mcqUI.attempt(id);
     else if(route === "mcq-analysis")await mcqUI.analysis(id);

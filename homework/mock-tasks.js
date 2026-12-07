@@ -40,9 +40,11 @@ export function mountMockList(host,{api,state,refresh}){
       &&(!category||category==='homework')&&t.title.toLocaleLowerCase().includes(term));
     const rows=base.filter(t=>{
       let key='published';
-      if(!teacher)key=t.progress?.status==='submitted'?'done':(!t.progress&&Date.parse(t.dueAt)<=Date.now())?'closed':'todo';
+      if(!teacher)key=t.progress?.status==='submitted'?(t.gradedAttemptId?'done':'processing'):(!t.progress&&Date.parse(t.dueAt)<=Date.now())?'closed':'todo';
       counts.all++;counts[key]=(counts[key]||0)+1;
-      return state.assignmentFilter==='all'||state.assignmentFilter===key;
+      const priorGrade=!teacher&&key!=='done'&&Boolean(t.gradedAttemptId);
+      if(priorGrade)counts.done=(counts.done||0)+1;
+      return state.assignmentFilter==='all'||state.assignmentFilter===key||priorGrade&&state.assignmentFilter==='done';
     });
     return {counts,rows};
   };
@@ -110,17 +112,17 @@ export async function mockTaskPage(ctx,id){
   host.innerHTML='<h1>'+h(task.title)+'</h1>'+link('assignments','返回作业列表')+'<p>'+h(subjectInfo(task.course)?.label||task.course)+' · '+task.questionCount+' 题 · '+task.timeLimitMinutes+' 分钟 · '+(task.mode==='common'?'全班同卷':'因人组卷')+'</p><p>'+(task.opensAt?time(task.opensAt)+' 开放 · ':'')+time(task.dueAt)+(task.deadlineRule==='hard'?' 统一收卷':' 关闭开卷入口，已开卷可用满时长')+'</p>';
   if(teacher){
     host.className='paper mock-records';
-    const common=task.mode==='common', submitted=students.filter(s=>s.progress?.status==='submitted').length;
+    const submitted=students.filter(s=>s.progress?.status==='submitted').length;
     const rows=students.map(({name,studentId,progress,retakeStatus})=>{
       const weak=progress?.topics?.filter(t=>t.correct<t.count).map(t=>h(t.topic))||[];
-      const score=common && progress?.status==='submitted' && Number.isFinite(progress.total)
+      const score=progress?.status==='submitted' && Number.isFinite(progress.total)
         ? progress.total+' / '+task.questionCount : '—';
       const retakeLabel={pending:Date.now()<Date.parse(task.dueAt)?'补考待开卷':'补考未开卷已截止',active:'补考进行中',submitted:'补考已计分'}[retakeStatus];
       const retake=retakeLabel?h(retakeLabel)+(Number.isFinite(progress?.total)?' · 计分 '+progress.total+'/'+task.questionCount:''):progress?.status==='submitted' && Date.now()<Date.parse(task.dueAt)
         ? '<button type="button" class="text-button" data-retake="'+h(studentId)+'">布置补考</button>':'';
-      return `<tr><th scope="row">${h(name)}</th><td><span class="ui-flow-status">${mockStatus(task,progress)}</span></td>${common?'<td class="mock-score">'+score+'</td>':''}<td>${weak.join('、')||'—'}</td><td>${retake}</td></tr>`;
+      return `<tr><th scope="row">${h(name)}</th><td><span class="ui-flow-status">${mockStatus(task,progress)}</span></td><td class="mock-score">${score}</td><td>${weak.join('、')||'—'}</td><td>${retake}</td></tr>`;
     });
-    host.innerHTML+=`<div class="mock-records-heading"><h2>提交名单 <small>${submitted} / ${students.length}</small></h2><button type="button" class="secondary" data-refresh>刷新名单</button></div>${rows.length?`<table><thead><tr><th scope="col">学生</th><th scope="col">交卷状态</th>${common?'<th scope="col">得分</th>':''}<th scope="col">待巩固</th><th scope="col">个人补考</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'<p class="hint">暂无学生记录。</p>'}`;
+    host.innerHTML+=`<div class="mock-records-heading"><h2>提交名单 <small>${submitted} / ${students.length}</small></h2><button type="button" class="secondary" data-refresh>刷新名单</button></div>${rows.length?`<table><thead><tr><th scope="col">学生</th><th scope="col">交卷状态</th><th scope="col">得分</th><th scope="col">待巩固</th><th scope="col">个人补考</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'<p class="hint">暂无学生记录。</p>'}`;
     host.addEventListener('click',async event=>{
       const button=event.target.closest('[data-retake]');
       if(!button||button.disabled)return;
