@@ -22,12 +22,12 @@ export function readBankDraft(storage, userId, questions) {
     accuracySort:['asc','desc'].includes(filters.accuracySort)?filters.accuracySort:'',
     maxAccuracy:accuracyLimits.includes(Number(filters.maxAccuracy))?String(filters.maxAccuracy):'',
     unit:typeof filters.unit==='string'?filters.unit:'',topic:typeof filters.topic==='string'?filters.topic:'',
-    type:['choice','short'].includes(filters.type)?filters.type:'',status:['ready','needs_review'].includes(filters.status)?filters.status:'all'};
+    usage:['used','unused'].includes(filters.usage)?filters.usage:'',type:['choice','short'].includes(filters.type)?filters.type:'',status:['ready','needs_review'].includes(filters.status)?filters.status:'all'};
 }
 
 export function writeBankDraft(storage,userId,state) {
-  const {course,unit,topic,topicEnd,type,status,accuracySort,maxAccuracy}=state;
-  storage.setItem(draftKey(userId),JSON.stringify({ids:[...state.selected.keys()],filters:{course,unit,topic,topicEnd,type,status,accuracySort,maxAccuracy}}));
+  const {course,unit,topic,topicEnd,type,status,usage,accuracySort,maxAccuracy}=state;
+  storage.setItem(draftKey(userId),JSON.stringify({ids:[...state.selected.keys()],filters:{course,unit,topic,topicEnd,type,status,usage,accuracySort,maxAccuracy}}));
 }
 
 const norm=value=>String(value??'').replace(/\s+/g,' ').trim();
@@ -65,7 +65,7 @@ export function openBankPreview({question:q,query,from,isSelected,toggle,restore
     (bankStem(q)?'<details '+(slices.length?'':'open')+'><summary>题面文字</summary><p>'+render(bankStem(q))+'</p></details>':'')+
     (options.some(o=>o.length>1)?'<ol>'+options.map(v=>'<li>'+render(v)+'</li>').join('')+'</ol>':'')+context+
     (pages.length?'<div class="bank-source-pages">'+pages.map(p=>'<button class="tw-button" data-source-page="'+p+'">原卷第 '+p+' 页</button>').join('')+'</div><div data-page-view aria-live="polite"></div>':'')+
-    '</div><footer><span>'+h(q.type==='choice'?'参考答案 '+(q.answer||'待核对'):'简答题')+'</span>'+(q.canEdit!==false?'<a class="tw-text" href="#bank/crop/'+encodeURIComponent(q.id)+'">补图</a>':'')+'<button type="button" class="tw-button tw-primary" data-pick></button></footer>';
+    '</div><footer><span>'+h(q.type==='choice'?'参考答案 '+(q.answer||'待核对')+(q.answerSource==='source-page-key'?' · 原卷答案 p.'+(q.answerPages||[]).join(', '):''):'简答题')+'</span>'+(q.canEdit!==false?'<a class="tw-text" href="#bank/crop/'+encodeURIComponent(q.id)+'">补图</a>':'')+'<button type="button" class="tw-button tw-primary" data-pick></button></footer>';
   const pick=dialog.querySelector('[data-pick]');
   function update(){pick.textContent=isSelected()?'移出选题':'加入选题';pick.disabled=!slices.length;pick.setAttribute('aria-pressed',String(isSelected()));}
   update();pick.onclick=()=>{toggle();update();};

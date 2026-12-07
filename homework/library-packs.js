@@ -9,12 +9,13 @@ export function lastAssessedTopic(question) {
  return topics.sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).at(-1)||'';
 }
 
+export const hasPackSkill=q=>/^[1-4](?:\.[A-D])?$/.test(String(q.skill||'').trim().toUpperCase());
 const packLimit=25;
 export function buildPacks(questions,options={}){
  const {topic='',collection='topic',course=unitCourse(questions[0]?.unitId)||'micro'}=options;
  if(!['macro','micro'].includes(course))return legacyPacks(questions,options);
  if(collection!=='topic'){
-  if(!questions.some(q=>Number(q.unitId?.split('-').at(-1))>=4))return legacyPacks(questions,options);
+  if(collection==='exam'||!questions.some(q=>Number(q.unitId?.split('-').at(-1))>=4))return legacyPacks(questions,options);
   const sources=new Map();
   for(const q of canonicalQuestions(questions).filter(q=>q.collection===collection&&!q.deletedAt)){
    const target=lastAssessedTopic(q);
@@ -41,8 +42,8 @@ function skillPacks(rows,topic,course){
  for(const type of ['choice','short']){
   const groups=new Map();
   for(const q of rows.filter(q=>q.type===type)){
-   const skill=String(q.skill||'').trim().toUpperCase().match(/^[1-4](?:\.[A-Z])?$/)?.[0];
-   if(!skill)continue;
+   if(!hasPackSkill(q))continue;
+   const skill=String(q.skill).trim().toUpperCase();
    if(!groups.has(skill))groups.set(skill,[]);
    groups.get(skill).push(q);
   }
@@ -82,7 +83,7 @@ function legacyPacks(questions,{topic='',unitLabel='Unit',collection='topic',cou
   for(const [id,pack] of named)add('source:'+id,pack.title,pack.rows,'原卷顺序 · 保留共用材料');
   add('topic','Topic '+topic+' · MCQ',choice.filter(q=>!hasNamedPack(q)),'本课练习');
   for(const [skill,name] of Object.entries(choiceSkills(course)))add('skill'+skill,`Topic ${topic} · Skill ${skill} · ${name}`,choice.filter(q=>String(q.skill||'').match(/^\d+/)?.[0]===skill),'',topic);
-  const frq=questions.filter(q=>q.type==='short'&&(q.relatedTopics?.includes(topic)||q.topic===topic));
+  const frq=questions.filter(q=>q.type==='short'&&q.collection!=='exam'&&(q.relatedTopics?.includes(topic)||q.topic===topic));
   add('frq','Related FRQ',frq,unitLabel+' · 保留原卷共用材料');
  }else{
   const groups=new Map();

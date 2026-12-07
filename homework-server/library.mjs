@@ -1,3 +1,4 @@
+import {archiveSection} from './library-sections.mjs';
 import {readAssessmentCategory} from './validation.mjs';
 import {questionAccuracy} from './question-accuracy.mjs';
 import {unitIdentity,unitCourse,subjectInfo} from '../homework/subject-catalog.js';
@@ -157,6 +158,10 @@ async function handle({req,res,route,method,user,json,availableClasses,available
      : [];
    json(res, {unit: user.role === 'teacher' ? {...unit,topics:(unit.topics||[]).map(({focus,...topic})=>topic)} : publicUnit(unit), releases});
    return true;
+ }
+ if(route[1]==='sources'&&route[2]&&route[3]==='sections'&&method==='POST'){
+   teacher();const unit=await unitFor(user,requestedUnit);requireEdit(unit,user);
+   json(res,await archiveSection(db,user,route[2],unit,await bdy()));return true;
  }
  if (route[1] === 'sources' && method === 'GET') {
    teacher();const unit=await unitFor(user, requestedUnit);
@@ -373,13 +378,13 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    }
    const unit=await unitFor(user,requestedUnit);
    let rows=(await db.list('library-question',undefined,requestedUnit)).filter(q=>q.unitId===requestedUnit).map(q=>forTeacher(q,unit,user));
-   if(query.get('packScope')==='1'&&['micro','macro'].includes(unitCourse(unit))){
+   if((query.get('packScope')==='1'||query.get('topicScope')==='1')&&['micro','macro'].includes(unitCourse(unit))){
     const course=unitCourse(unit),others=(await db.list('library-unit')).filter(u=>u.id!==unit.id&&unitCourse(u)===course&&canTeach(u,user));
     const byId=new Map(others.map(u=>[u.id,u])),topics=new Set(unit.topics.map(t=>t.id));
     if(others.length){
      const ids=[...byId.keys()];
      const extra=db.query&&db.table?(await db.query(`SELECT data FROM ${db.table} WHERE kind='library-question' AND data->>'unitId'=ANY($1::text[]) AND (data->'relatedTopics' ?| $2::text[] OR data->>'topic'=ANY($2::text[]))`,[ids,[...topics]])).rows.map(r=>r.data):await db.find('library-question',{unitId:ids});
-     rows.push(...extra.filter(q=>topics.has(lastAssessedTopic(q))).map(q=>forTeacher(q,byId.get(q.unitId),user)));
+     rows.push(...extra.filter(q=>query.get('topicScope')==='1'?[q.topic,...(q.relatedTopics||[])].some(t=>topics.has(t)):topics.has(lastAssessedTopic(q))).map(q=>forTeacher(q,byId.get(q.unitId),user)));
     }
    }
    if(history?.length){
@@ -405,7 +410,23 @@ async function handle({req,res,route,method,user,json,availableClasses,available
        bbox: (question.regions || [])[0]?.bbox || [0,0,600,800] });
      return true;
    }
-   if (method === 'PUT' || method === 'PATCH') {
+   if(route[3]==='verified-copy'&&method==='PUT'){
+     teacher();const unit=await unitFor(user,question.unitId);requireEdit(unit,user);
+     const {canonicalId}=await bdy();
+     await db.tx(async c=>{
+       const byId=new Map((await db.getMany([question.id,canonicalId],c,'library-question')).map(q=>[q.id,q]));
+       const q=byId.get(question.id),target=byId.get(canonicalId);
+       assert(q&&target&&q.id!==target.id&&q.unitId===unit.id&&target.unitId===unit.id&&!target.canonicalQuestionId&&!target.deletedAt&&!q.deletedAt,'请选择本单元的有效原题',409);
+       assert(!q.canonicalQuestionId||q.canonicalQuestionId===target.id,'同题关系已改变',409);
+       assert(q.type===target.type&&q.answer===target.answer&&q.number===target.number&&q.searchText&&q.searchText===target.searchText&&q.questionImages?.length&&JSON.stringify(q.questionImages)===JSON.stringify(target.questionImages),'两份来源的题面、选项或图表不同',409);
+       if(q.canonicalQuestionId!==target.id){
+         assert(!(await db.find('library-question',{canonicalQuestionId:q.id},c)).length,'此题已代表其他来源，请保留它作为原题',409);
+         await db.put('library-question',{...q,canonicalQuestionId:target.id,updatedAt:now()},c);await db.audit(user.id,'library_verified_copy',q.id,c);
+       }
+     });
+     json(res,{canonicalId});return true;
+   }
+   if (!route[3] && (method === 'PUT' || method === 'PATCH')) {
      teacher();const unit=await unitFor(user,question.unitId);requireEdit(unit,user);const b = await bdy();
      const patch = {};
      if (b.answer !== undefined) {
@@ -414,6 +435,15 @@ async function handle({req,res,route,method,user,json,availableClasses,available
        assert(/^[A-E]$/.test(answer), '请选择 A–E 中的一个答案', 400);
        patch.answer = answer;
        patch.optionLabels = Array.isArray(question.optionLabels) && question.optionLabels.length ? question.optionLabels : ['A','B','C','D','E'];
+     }
+     if(b.keyPage!==undefined){
+       const source=await resolveQuestionSource(db,user,question);
+       assert(patch.answer&&source&&Number.isSafeInteger(b.keyPage)&&b.keyPage>=1&&b.keyPage<=source.file.pages,'答案页码不在原卷内');
+       patch.answerSource='source-page-key';patch.answerPages=[b.keyPage];
+       if(b.optionLabels!==undefined){
+         assert(Array.isArray(b.optionLabels)&&b.optionLabels.length>=2&&b.optionLabels.length<=5&&b.optionLabels.join('')==='ABCDE'.slice(0,b.optionLabels.length)&&b.optionLabels.includes(patch.answer),'选项范围无效');
+         patch.optionLabels=b.optionLabels;
+       }
      }
      if (b.answerFileId !== undefined) {
        const file = await db.get(String(b.answerFileId));
@@ -437,9 +467,12 @@ async function handle({req,res,route,method,user,json,availableClasses,available
      }
      patch.version = Number(question.version || 1) + 1;
      patch.updatedAt = now();
-     const next = {...question, ...patch};
-     await db.put('library-question', next);
-     await db.audit(user.id, 'library_question_review', question.id);
+     const next=await db.tx(async c=>{
+       const current=await db.get(question.id,c);
+       assert(current&&Number(current.version||1)===Number(question.version||1)&&Number(current.version||1)===Number(b.revision??question.version??1),'题目已更新，请重新核对',409);
+       const updated={...current,...patch};await db.put('library-question',updated,c);
+       await db.audit(user.id,'library_question_review',question.id,c);return updated;
+     });
      json(res, {question: next});
      return true;
    }
@@ -479,6 +512,8 @@ async function handle({req,res,route,method,user,json,availableClasses,available
        assert(Number.isInteger(page)&&page>=1&&page<=pdf.numPages,'页码超出原卷范围',400);
        specs.push({mode,index,page,bbox});
      }
+     const remove=b.removeIndices||[];
+     assert(Array.isArray(remove)&&new Set(remove).size===remove.length&&remove.every(i=>Number.isInteger(i)&&i>=0&&i<question.questionImages.length&&!used.has(i)),'待移除的切片无效或已被替换');
      const renderedPages=new Map(),prepared=[];
      for(const slice of specs){
        if(!renderedPages.has(slice.page))renderedPages.set(slice.page,await renderPage(pdf,slice.page));
@@ -493,6 +528,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
        const current=await db.get(question.id,c);
        assert(Number(current.version||1)===Number(b.revision),'题目已被更新，请重新打开后再切片',409);
        let updated=current;for(const slice of uploads)updated=replaceQuestionSlice(updated,{...slice,at:now()});
+       if(remove.length){updated.questionImages=updated.questionImages.filter((_,i)=>!remove.includes(i));updated.regions=updated.regions.filter((_,i)=>!remove.includes(i));}
        updated.version=Number(current.version||1)+1;
        await db.put('library-question-history',{id:current.id+':before-slice:'+id(),questionId:current.id,snapshot:current,at:now(),actor:user.id},c);
        await db.put('library-question',updated,c);await db.audit(user.id,'library_question_reslice',question.id,c);
