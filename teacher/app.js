@@ -307,7 +307,7 @@ async function openBank(part, id) {
  }
  const revision=bankWorkspace?.knownRevision() || '';
  const firstData=part==='crop' ? null :
-   Promise.all([hw('library/catalog'),hw('library/questions?unit=all&knownRevision='+encodeURIComponent(revision))]);
+   Promise.all([hw('library/catalog'),hw('library/questions?unit=all&usage=1&knownRevision='+encodeURIComponent(revision))]);
  const [{createBankWorkspace},initial]=await Promise.all([import('./bank-workspace.js'),firstData,styles]);
  if(version!==state.version)return;
  bankWorkspace??=createBankWorkspace({$, $$, badge, empty, hw, main, state, table, toast});
