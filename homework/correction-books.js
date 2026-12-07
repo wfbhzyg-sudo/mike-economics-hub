@@ -5,7 +5,7 @@ import {openPDF,pdfLibrary} from './pdf-reader.js';
 const names={open:'待交回',queued:'待验收',running:'验收中',passed:'已通过',revise:'需补充',manual:'待教师核对'};
 export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inline=false}){
  const {main,h,api,post,state}=ctx;
- const dialog=document.createElement('dialog');dialog.className=inline?'cb-dialog cb-inline':'cb-dialog';main.append(dialog);
+ const dialog=document.createElement(inline?'section':'dialog');dialog.className=inline?'cb-dialog cb-inline':'cb-dialog';main.append(dialog);
  let book,books=[],parts=[],timer,working=false,step=selection?'basket':'books',observed=new Map(),docs=new Map();
  const choices=new Map(),automatic=new Map(),previewCache=new Map();let observer;
  async function previewPage(p){
@@ -21,18 +21,18 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inli
    try{return await pending;}catch(e){previewCache.delete(key);throw e;}
  }
  const $=s=>dialog.querySelector(s);
- const fresh=()=>dialog.isConnected&&dialog.open;
+ const fresh=()=>dialog.isConnected&&(inline||dialog.open);
  function close(){if(working)return;if(inline)location.hash='mistakes';else dialog.close();}
  dialog.addEventListener('cancel',e=>{if(working)e.preventDefault();});
- dialog.onclose=()=>{observer?.disconnect();previewCache.clear();clearTimeout(timer);for(const d of docs.values())d.then(v=>v.destroy()).catch(()=>{});removeClosedDialog(dialog);};
- if(inline)dialog.show();else dialog.showModal();
- const header=(title)=>'<header><h2>'+h(title)+'</h2><button type="button" data-close aria-label="关闭">×</button></header>';
+ function release(){observer?.disconnect();previewCache.clear();clearTimeout(timer);for(const d of docs.values())d.then(v=>v.destroy()).catch(()=>{});if(inline)dialog.remove();else removeClosedDialog(dialog);}
+ if(!inline){dialog.onclose=release;dialog.showModal();}
+ const header=(title)=>inline&&step==='books'?'<h2 class="sr-only">'+h(title)+'</h2>':'<header><h2>'+h(title)+'</h2><button type="button" data-close aria-label="关闭">×</button></header>';
  function frame(title,body){dialog.dataset.step=step;observer?.disconnect();dialog.innerHTML=header(title)+'<div class="cb-body">'+body+'</div><p data-message role="status"></p>';bind();}
  function lockControls(busy){
    const body=dialog.querySelector('.cb-body');if(body)body.inert=busy;
    const input=dialog.querySelector('[data-upload]');if(input)input.disabled=busy;
  }
- function bind(){dialog.querySelector('[data-close]').onclick=close;lockControls(working);}
+ function bind(){const button=dialog.querySelector('[data-close]');if(button)button.onclick=close;lockControls(working);}
  function message(t){if($('[data-message]'))$('[data-message]').textContent=t;}
  async function act(fn){if(working)return;working=true;lockControls(true);dialog.setAttribute('aria-busy','true');try{await fn();}catch(e){message(e.message);}finally{working=false;lockControls(false);dialog.removeAttribute('aria-busy');}}
  const pdfLink=()=>'<a class="secondary" data-paper-download download href="/api/homework/correction-books/'+encodeURIComponent(book.id)+'/pdf">下载 PDF</a>';
@@ -60,7 +60,7 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inli
  }
  async function shelf(){
  step='books';books=(await api('correction-books')).books;if(!fresh())return;
- frame('我的错题册',books.length?books.map((b,i)=>'<button class="cb-book" data-book="'+i+'"><b>'+h(b.title||b.code)+'</b><span>'+new Date(b.createdAt).toLocaleDateString()+' · '+b.items.length+' 题　›</span></button>').join(''):'<p>在左侧勾选错题，即可制作第一本错题册。</p>');
+ frame('我的错题册',books.length?books.map((b,i)=>'<button class="cb-book" data-book="'+i+'"><b>'+h(b.title||b.code)+'</b><span>'+new Date(b.createdAt).toLocaleDateString()+' · '+b.items.length+' 题　›</span></button>').join(''):'<p>在错题本勾选题目，即可加入你的第一本错题册。</p>');
  for(const el of dialog.querySelectorAll('[data-book]'))el.onclick=()=>act(async()=>{book=(await api('correction-books/'+books[Number(el.dataset.book)].id)).book;choices.clear();automatic.clear();parts=[];await showBook();});
  }
  async function receipts(){
@@ -238,6 +238,6 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inli
  }
  if(assignmentId){
    frame('整份作业订正','');act(async()=>{book=(await post('correction-books',{assignmentId})).book;await showBook();});
- }else if(assignments)chooseAssignment();else if(selection)basket();else{frame('我的错题册','');act(shelf);}
- return ()=>{if(dialog.open)dialog.close();};
+ }else if(assignments)chooseAssignment();else if(selection)basket();else{frame('我的错题册','<p role="status">正在读取错题册…</p>');act(shelf);}
+ return ()=>{if(inline)release();else if(dialog.open)dialog.close();};
 }
