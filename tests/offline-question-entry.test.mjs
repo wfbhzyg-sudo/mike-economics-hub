@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {offlineScoreSheet,editOfflineQuestionScores,editOfflineQuestionScore} from '../homework-server/teacher-score.mjs';
+import {rosterScoreSheet,offlineScoreSheet,editOfflineQuestionScores,editOfflineQuestionScore} from '../homework-server/teacher-score.mjs';
 const refs=[{id:'bank-17',type:'choice',maxPoints:1,prompt:'First question',correctOptions:['B']},{id:'bank-42',type:'short',maxPoints:3,prompt:'Second question'}];
 const a={id:'a',offline:true,format:'score',published:true,version:1,maxPoints:8,rubric:refs};
 const fresh={status:'published',manualScoreEntry:true,rubricSnapshot:[],text:'',files:[]};
@@ -37,4 +37,18 @@ test('new per-question entries respect capped paper policies and allow all-zero 
  const capped={...a,maxPoints:2,offlineEdition:{scorePolicy:'cap-raw'}};
  const body={revision:0,entries:[{questionId:'bank-17',score:1},{questionId:'bank-42',score:3}]};assert.equal(editOfflineQuestionScores(fresh,capped,body,'t','now').publishedGrade.total,2);
  assert.equal(edit(fresh,refs.map(q=>({questionId:q.id,score:0}))).publishedGrade.total,0);
+});
+
+test('roster shows published makeup marks, including wrong and unanswered zeroes, without opening the offline editor',()=>{
+ const rubric=[...refs,{id:'blank',type:'choice',maxPoints:1}];
+ const makeup={id:'retake',status:'published',offlineMakeup:{mode:'questions'},choices:{'bank-17':'A'},rubricSnapshot:rubric,
+   publishedGrade:{total:2,maxPoints:8,questions:rubric.map((q,i)=>({id:q.id,maxPoints:q.maxPoints,score:i===1?2:0}))}};
+ const row={offlineMakeup:true};
+ const sheet=rosterScoreSheet(row,makeup,a);
+ assert.equal(sheet.readOnly,true);
+ assert.deepEqual(sheet.questions.map(q=>[q.id,q.score,!!q.unanswered]),[['bank-17',0,false],['bank-42',2,false],['blank',0,true]]);
+ assert.throws(()=>offlineScoreSheet(makeup,a),e=>e.status===400);
+ assert.throws(()=>rosterScoreSheet(row,{...makeup,publishedGrade:{total:2}},a),e=>e.status===409);
+ assert.throws(()=>rosterScoreSheet(row,{...makeup,status:'needs_review',publishedGrade:null},a),e=>e.status===409);
+ assert.equal(rosterScoreSheet({},fresh,a).readOnly,false);
 });

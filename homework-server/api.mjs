@@ -28,7 +28,7 @@ import {studentAgenda,deskTask,deskSubmissions} from './desk-task.mjs';
 import {questionLessonReference} from './lesson-reference.mjs';
 import {assignmentCourse,classKey,singleClassCourse,courseLabel,namedCourse} from '../homework/course-scope.js';
 import {scoreMaximum,validTeacherItemScore} from '../homework/score-entry.js';
-import {editTeacherScore,editOfflineQuestionScore,editOfflineQuestionScores,offlineScoreSheet} from './teacher-score.mjs';
+import {editTeacherScore,editOfflineQuestionScore,editOfflineQuestionScores,offlineScoreSheet,rosterScoreSheet} from './teacher-score.mjs';
 import {receiptCorrections,assignmentRecords,assignmentState,correctionCounts,retryWorkMode,usesTotalOnlyEditor} from '../homework/learning-model.js';
 import {sendJSON} from './json-response.mjs';
 import {loadUnifiedIdentity} from './unified-session.mjs';
@@ -1441,8 +1441,7 @@ export async function createHomework({externalAuth} = {}) {
             if(url.searchParams.has('questionScores')&&(a.offline||a.format==='score')){
               const groups=new Map();for(const entry of recovered){if(!groups.has(entry.studentId))groups.set(entry.studentId,[]);groups.get(entry.studentId).push(entry);}
               for(const row of roster.rows){try{const record=assignmentRecords(groups.get(row.id)||[],[a])[0],current=record?.effective||record?.latest;
-                assert(!row.offlineMakeup&&(!current||current.status==='published'),'请在批阅页处理这份记录',409);
-                const sheet=offlineScoreSheet(current||{},a);row.sheet={submissionId:current?.id||null,revision:sheet.revision,questionVersion:sheet.questionVersion,questions:sheet.questions.map(q=>({id:q.id,maxPoints:q.maxPoints,score:q.score,...(q.type==='choice' && current?.choices && !current.manualScoreEntry && !current.choices[q.id] ? {unanswered:true} : {})}))};
+                row.sheet=rosterScoreSheet(row,current,a);
               }catch(e){row.scoreError=e.message;}}
             }
             if(!url.searchParams.has('paperEntries')){
