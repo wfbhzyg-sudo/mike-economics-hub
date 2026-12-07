@@ -330,13 +330,22 @@ body .rv-header .rv-back span {font-size:var(--ui-control-size)}
   body .lib-bank-actions > details > summary {text-align:center}
 }
 
-body .assignment-row.mock-task-row {
-  display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:8px 12px;
-}
-.mock-task-row > div {min-width:0;overflow-wrap:anywhere}
-.mock-task-row > .secondary {
-  display:inline-flex;justify-content:center;align-items:center;box-sizing:border-box;
-  min-width:7em;min-height:44px;padding-inline:10px;white-space:nowrap;border-radius:var(--ui-control-radius);
+.assignment-card:has(.card-title) h3,.mock-management-row .task-copy,.mock-records h1 { min-width:0; overflow-wrap:anywhere; }
+.assignment-card header .ui-flow-status { flex:none; }
+.mock-management-row .task-stats { color:var(--ui-muted); font-size:.83rem; font-variant-numeric:tabular-nums; }
+.mock-records .mock-records-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; margin:16px 0 6px; }
+.mock-records-heading h2 { margin:0; font-size:1rem; }
+.mock-records-heading h2 small { color:var(--ui-muted); font-size:.8rem; font-weight:normal; }
+.mock-records table { width:100%; border-collapse:collapse; table-layout:fixed; font-variant-numeric:tabular-nums; }
+.mock-records :is(td,th) { overflow-wrap:anywhere; text-align:start; padding:7px 8px; border-bottom:1px solid var(--ui-line); }
+.mock-records thead th { background:var(--shell-ground); color:var(--ui-muted); font-size:.82rem; }
+.mock-records .mock-score { white-space:nowrap; }
+.mock-records .ui-flow-status { white-space:normal; }
+@media(max-width:767px) {
+  .homework-surface .assignment-row.mock-management-row { grid-template-columns:minmax(0,1fr) auto; }
+  .homework-surface .mock-management-row .task-actions { position:relative; z-index:1; }
+  .homework-surface .mock-management-row .task-actions > a { display:inline-flex; white-space:nowrap; }
+  .mock-records :is(td,th) { padding:6px 4px; font-size:.82rem; }
 }
 
 /* Give peer filters the same column even when the last row is incomplete. */
