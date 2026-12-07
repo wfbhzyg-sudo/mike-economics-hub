@@ -41,6 +41,12 @@ test('teacher bank includes cross-unit history and latest-topic membership and k
   assert.deepEqual((await db.get('q')).relatedTopics,['3.7']);
   assert.equal((await db.get('q')).version,1);
   await assert.rejects(request(route,body),e=>e.status===409);
+  const source={...body.changes[0],expected:hash(JSON.stringify([q.topic,['3.7'],q.skill,1,'']))};
+  await assert.rejects(request(route,{changes:[{...source,searchText:' '}]}));
+  await request(route,{changes:[{...source,searchText:'Compare the two demand curves.'}]});
+  assert.equal((await db.get('q')).searchText,'Compare the two demand curves.');
+  assert.equal((await db.get('q')).version,1);
+  await assert.rejects(request(route,{changes:[source]}),e=>e.status===409);
   assert.deepEqual((await db.get('a:v1')).rubric,[{libraryQuestionId:'old'}]);
  }finally{await db.query('DROP SCHEMA IF EXISTS '+db.table.split('.')[0]+' CASCADE');await db.pool.end()}
 });
