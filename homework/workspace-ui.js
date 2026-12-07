@@ -505,7 +505,7 @@ export function createWorkspaceUI(ctx) {
       const toolbar=$('.assignment-toolbar');
       const originalMenu=toolbar.querySelector('.teacher-filter-menu');
       const conditions=()=>[
-        ...(classControl?.value?[{label:classControl.selectedOptions[0].textContent,clear:()=>{
+        ...(classControl?.value?[{inHeader:!!ctx.placeClassControl,label:classControl.selectedOptions[0].textContent,clear:()=>{
           classControl.value='';classControl.dispatchEvent(new Event('change'));
         }}]:[]),
         ...(category?[{label:categoryPicker.selectedOptions[0].textContent,clear:()=>{setCategory('');draw();}}]:[]),

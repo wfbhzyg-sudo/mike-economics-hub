@@ -508,6 +508,15 @@ body .ui-undo-toast.ui-leaving { opacity: 0; transform: translateY(8px); transit
   body[data-phone-shell=teacher] > .tw-brand, body[data-phone-shell=student] > .brand {
     box-sizing:border-box; width:100%; min-height:48px; height:48px; padding:2px 10px 2px 16px;
   }
+  body[data-phone-shell=teacher][data-phone-list] > .tw-brand > #teacher-class-slot:not([hidden]) {
+    display:flex !important; min-width:0; flex:1; margin:0;
+  }
+  body[data-phone-list] #teacher-class-slot .tw-header-class {display:flex; min-width:0; max-width:100%}
+  body[data-phone-list] #teacher-class-slot .tw-header-class > span {display:none}
+  body[data-phone-list] #teacher-class-slot select {min-width:44px; max-width:100%; min-height:44px; font-size:16px}
+  body[data-phone-list] .tw-brand:has(#teacher-class-slot:not([hidden])) .phone-context {display:none}
+  body[data-phone-shell=teacher] .ui-filter-chips:not([hidden]) {flex-wrap:nowrap; align-items:center; overflow-x:auto; margin:0}
+  body[data-phone-shell=teacher] .ui-filter-chips button {flex:none; min-width:44px; height:44px; min-height:44px}
   body[data-phone-shell=teacher] .phone-context {display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; }
   body[data-phone-shell=teacher] .tw-page-heading:has(#teacher-list-actions[hidden]) {display:none}
   body[data-phone-shell=teacher] .tw-page-heading #page-description {display:none}

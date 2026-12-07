@@ -291,7 +291,9 @@ export function mountWorkspaceFilters(host, {primary = [], search, extra = [], c
   chips.setAttribute('aria-label', '已选筛选条件');
   const row = document.createElement('div');
   row.className = 'ui-filter-row';
-  if (host.closest('#workspace,#homework-main,#main')) row.dataset.phoneTools = '';
+  const phoneSummary = Boolean(host.closest('#workspace,#homework-main'));
+  const phone = matchMedia(phoneMenuQuery);
+  if (host.closest('#workspace,#homework-main,#main')) (phoneSummary ? toolbar : row).dataset.phoneTools = '';
   row.append(toolbar, chips);
   host.append(row);
   more.addEventListener('keydown', event => {
@@ -306,8 +308,9 @@ export function mountWorkspaceFilters(host, {primary = [], search, extra = [], c
   let lastLabels;
   function update(focusAfter) {
     const active = conditions();
-    const selected = active.filter(item => item.extra || item.search);
-    const showReset = Boolean(clearAll && active.length);
+    const showSummary = phoneSummary && phone.matches;
+    const selected = active.filter(item => showSummary ? !item.inHeader : item.extra || item.search);
+    const showReset = Boolean(clearAll && (showSummary ? selected.length : active.length));
     const count = selected.filter(item => item.extra).length;
     summary.textContent = count ? '更多筛选（' + count + '）' : '更多筛选';
     chips.hidden = !selected.length && !showReset;
@@ -339,11 +342,17 @@ export function mountWorkspaceFilters(host, {primary = [], search, extra = [], c
     }
     if (focusAfter !== undefined) {
       const next = chips.children[Math.min(focusAfter, chips.children.length - 1)];
-      (next || (extra.length ? summary : toolbar.querySelector('input,select,button')))?.focus();
+      const fallback = showSummary ? document.querySelector('.tw-brand .phone-launch') : (extra.length ? summary : toolbar.querySelector('input,select,button'));
+      (next || fallback)?.focus({preventScroll:true});
     }
   }
+  const resize = () => update();
+  if (phoneSummary) phone.addEventListener('change', resize);
   update();
-  return {update, destroy: () => document.removeEventListener('click', onOutside)};
+  return {update, destroy() {
+    document.removeEventListener('click', onOutside);
+    phone.removeEventListener('change', resize);
+  }};
 }
 
 // Apply feedback to table cells without changing focus or triggering a render.
