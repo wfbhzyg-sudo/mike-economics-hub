@@ -42,15 +42,15 @@ function percentage(rate) {
   return rounded + '%';
 }
 
-export function openSubmissionPreview({trigger, assignment, scope, scopeName, link, h, api, onClose}) {
+export function openSubmissionPreview({trigger, assignment, scope, scopeName, link, h, api, loadRows, recordRoute, recordLabel, onClose}) {
   const sheet = matchMedia('(max-width: 760px)').matches || !('showPopover' in HTMLElement.prototype);
   const panel = document.createElement(sheet ? 'dialog' : 'section');
   panel.id = 'assignment-submission-preview';
   panel.className = 'submission-preview ' + (sheet ? 'submission-sheet' : 'ui-anchored-popover');
   panel.setAttribute('aria-labelledby','submission-preview-title');
   if (!sheet) { panel.popover = 'auto'; panel.setAttribute('role','dialog'); }
-  const route = 'overview/' + encodeURIComponent(assignment.id) + '/all/' + (scope ? encodeURIComponent(scope) : 'all-classes') + '/scores';
-  panel.innerHTML = `<header><div><h2 id="submission-preview-title">${h(assignment.title)}</h2><small>${h(scopeName || '全部班级')}<span data-count></span></small></div><button type="button" class="secondary" aria-label="关闭名单">×</button></header><div class="submission-preview-body" aria-busy="true">正在读取名单…</div><footer><nav class="submission-pages" aria-label="名单翻页" hidden><button type="button" aria-label="上一页">‹</button><output aria-live="polite"></output><button type="button" aria-label="下一页">›</button></nav>${link(route,'查看完整分数记录','primary')}</footer>`;
+  const route = recordRoute || 'overview/' + encodeURIComponent(assignment.id) + '/all/' + (scope ? encodeURIComponent(scope) : 'all-classes') + '/scores';
+  panel.innerHTML = `<header><div><h2 id="submission-preview-title">${h(assignment.title)}</h2><small>${h(scopeName || '全部班级')}<span data-count></span></small></div><button type="button" class="secondary" aria-label="关闭名单">×</button></header><div class="submission-preview-body" aria-busy="true">正在读取名单…</div><footer><nav class="submission-pages" aria-label="名单翻页" hidden><button type="button" aria-label="上一页">‹</button><output aria-live="polite"></output><button type="button" aria-label="下一页">›</button></nav>${link(route,recordLabel || '查看完整分数记录','primary')}</footer>`;
   document.body.append(panel);
   const closeButton = panel.querySelector('header button');
   const body = panel.querySelector('.submission-preview-body');
@@ -143,7 +143,7 @@ export function openSubmissionPreview({trigger, assignment, scope, scopeName, li
     body.setAttribute('aria-busy','true');
     body.textContent = '正在读取名单…';
     try {
-      const {rows} = await api('assignments/' + encodeURIComponent(assignment.id) + '/roster');
+      const rows = loadRows ? await loadRows() : (await api('assignments/' + encodeURIComponent(assignment.id) + '/roster')).rows;
       if (disposed) return;
       const {bands, missing, extra, count} = groupSubmissionRows(rows, scope, assignment.offline || assignment.format === 'score');
       panel.querySelector('[data-count]').textContent = ' · ' + count + ' 人';

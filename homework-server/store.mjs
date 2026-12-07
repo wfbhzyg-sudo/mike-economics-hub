@@ -329,6 +329,14 @@ export function createStore(connectionString, schema = "homework") {
         ORDER BY id LIMIT $3`,[cutoff,afterId,Math.max(1,Math.min(200,limit))]);
       return rows;
     },
+    async mockSubmissionCounts(attemptIds) {
+      if (!attemptIds.length) return new Map();
+      const {rows}=await pool.query(`SELECT data->>'taskId' AS task, count(*)::int AS submitted,
+        count(*) FILTER (WHERE jsonb_typeof(data#>'{result,total}')='number')::int AS scored
+        FROM ${table} WHERE kind='self-practice-attempt' AND id=ANY($1::text[])
+          AND data->>'status'='submitted' GROUP BY data->>'taskId'`,[attemptIds]);
+      return new Map(rows.map(row=>[row.task,row]));
+    },
     async mockProgress(ids) {
       if(!ids.length)return [];
       const {rows}=await pool.query(`SELECT id,data->>'studentId' AS "studentId",data->>'taskId' AS "taskId",
