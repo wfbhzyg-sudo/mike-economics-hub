@@ -40,12 +40,13 @@ test('Related chapter access reuses one canonical question and self practice nev
 
 test('skill packs carry the selected topic through related questions and numbered parts', () => {
  const rows=Array.from({length:42},(_,i)=>({...question('q'+i,i+1,null,'3.6'),unitId:'micro-unit-3',skill:'1.A',relatedTopics:['3.7']}));
- for(const topic of ['3.6','3.7']){
-   const packs=buildPacks(rows,{topic}).filter(p=>p.skillTopic);
-   assert.deepEqual(packs.map(p=>p.title),[1,2].map(n=>`Topic ${topic} · Skill 1 · Principles and Models · Part ${n}`));
-   assert.deepEqual(packs.map(p=>p.id),['skill1:0','skill1:40']);
-   assert(packs.every(p=>p.skillTopic===topic));
- }
+ assert.deepEqual(buildPacks(rows,{topic:'3.6'}),[]);
+ const packs=buildPacks(rows,{topic:'3.7'}).filter(p=>p.skillTopic);
+ assert.deepEqual(packs.map(p=>p.title),[1,2].map(n=>`Topic 3.7 · Skill 1 · Principles and Models · Part ${n}`));
+ assert.deepEqual(packs.map(p=>p.id),['skill1:0','skill1:40']);
+ assert(packs.every(p=>p.skillTopic==='3.7'));
+ const incoming={...rows[0],unitId:'micro-unit-2',type:'short'};
+ assert.equal(buildPacks([incoming],{topic:'3.7'})[0].skillTopic,'3.7');
 });
 
 test('recover legacy titles only from a unique complete ordered pack in the same course', () => {

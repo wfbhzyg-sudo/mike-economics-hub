@@ -26,7 +26,12 @@ export function buildPacks(questions,options={}){
   return [...sources.entries()].sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true})).flatMap(([key,{target,rows}])=>
    skillPacks(rows,target,course).map(p=>({...p,id:key+':'+p.id,title:rows[0].source+' · '+p.title})));
  }
- if(Number(topic.split('.')[0])<4)return legacyPacks(questions.filter(q=>Number(lastAssessedTopic(q).split('.')[0])<4),options);
+ if(Number(topic.split('.')[0])<4){
+  const rows=questions.filter(q=>lastAssessedTopic(q)===topic);
+  const targetUnit=course+'-unit-'+topic.split('.')[0];
+  const crossUnit=new Set(rows.filter(q=>q.unitId&&q.unitId!==targetUnit).map(q=>q.id));
+  return legacyPacks(rows,options).map(pack=>pack.questionIds.some(id=>crossUnit.has(id))?{...pack,skillTopic:topic}:pack);
+ }
  const rows=canonicalQuestions(questions).filter(q=>!q.deletedAt&&q.collection!=='exam'&&lastAssessedTopic(q)===topic&&(!q.unitId||unitCourse(q.unitId)===course));
  return skillPacks(rows,topic,course);
 }
