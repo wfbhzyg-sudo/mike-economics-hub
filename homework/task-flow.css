@@ -114,7 +114,6 @@ body[data-mcq-active=true] .mike-launcher span{display:none}
 .answer-pair:has([aria-checked="true"]) { border-color:#29545b; background:#e6f1ed }
 .mcq-work .answer-pair button,.sp-run .answer-pair button { margin:0; flex:1; min-width:0; border:0; border-radius:0; background:transparent; color:#243d4f; cursor:pointer }
 .mcq-work .answer-pair [aria-checked=true],.sp-run .answer-pair [aria-checked=true] { background:#244b52;color:white }
-.sp-run .answer-pair .excluded,.mcq-work .answer-pair .excluded { text-decoration:line-through; color:#586969 }
 .mcq-work .answer-pair .strike-dot,.sp-run .answer-pair .strike-dot { flex:0 0 44px; min-width:44px; min-height:44px; padding:0; font:20px/1 system-ui; color:#5b7278 }
 .answer-pair .strike-dot[aria-pressed=true] { background:#e4e8e8; color:#253f4b }
 @media(min-width:700px) {
@@ -163,7 +162,6 @@ body[data-mcq-active=true] .mcq-choice-row>span {display:block;font-weight:650}
    width:auto; flex:0 0 clamp(62px,7vw,88px); border-left:1px solid #c9d6d2; font-size:18px;
  }
  .strike-dot::after {content:"排除";margin-left:4px;font:500 12px/1.2 system-ui}
- .strike-dot[aria-pressed=true]::after {content:"恢复"}
  body[data-mcq-active=true] .mcq-answerbar:has(.mcq-choice-row) {max-height:calc(100dvh - 75px);overflow:auto}
 }
 .correction-verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem 1.1rem;margin:.65rem 0;padding:.65rem .85rem;border-inline-start:3px solid currentColor;border-radius:4px;color:#324958;background:#eef2f4;overflow-wrap:anywhere}

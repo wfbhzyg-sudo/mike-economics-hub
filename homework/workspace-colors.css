@@ -66,9 +66,6 @@ body :is(.mcq-work,.sp-run) .answer-pair:has([aria-checked=true]) {
 body :is(.mcq-work,.sp-run) .answer-pair [data-choice][aria-checked=true] {
   background:var(--ui-primary);color:white;
 }
-body :is(.mcq-work,.sp-run) .answer-pair .strike-dot[aria-pressed=true] {
-  background:#dce2e9;color:#313f4a;
-}
 body .mcq-work,.mcq-modal {--ink:var(--ui-ink);--line:var(--ui-line)}
 body .mcq-work {background:#fff;color:var(--ui-ink)}
 body .mcq-work .mcq-answerbar {background:var(--shell-ground);border-color:var(--ui-line)}
