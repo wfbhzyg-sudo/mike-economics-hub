@@ -32,6 +32,41 @@ test('class-scoped evidence and action fallbacks on PostgreSQL',{skip:!url},asyn
     assert.equal((await classAttention(db,teacher,scope,'A',now)).items.length,0,'same question reused across assignments');
     await db.put('submission',{...sub,id:'s2',assignmentId:'second',submittedAt:at(-2),rubricSnapshot:[{...work.rubric[0],prompt:'Different economics question'}]});
     assert.equal((await classAttention(db,teacher,scope,'A',now)).items[0].links.length,2);
+    const homework={...work,assessmentCategory:'homework',correctionCredit:true,correctionDueAt:at(12)};
+    const snapshot={students:[{id:student.id,classIds:['A']}]};
+    for(let n=1;n<=3;n++){
+      const d={...homework,id:'grade-'+n,dueAt:at(-180+n),recipients:snapshot};
+      await db.put('assignment',d);
+      await db.put('submission',{...sub,id:'grade-s'+n,assignmentId:d.id,submittedAt:at(-100+n),publishedGrade:{total:n===1?0:5,maxPoints:10,questions:[{id:'q',score:0,maxPoints:1}]}});
+      await db.put('assignment',{...homework,id:'miss-'+n,recipients:snapshot,dueAt:at(-5+n)});
+    }
+    await db.put('assignment',{...homework,id:'offline',offline:true,dueAt:at(-1)});
+    await db.put('assignment',{...homework,id:'future',dueAt:at(6)});
+    await db.put('assignment',{...homework,id:'other-recipient',individualRecipients:{A:['other']},dueAt:at(-1)});
+    // The two newer existing scores would interrupt the low streak. Scope them to exams.
+    await db.put('assignment',{...work,assessmentCategory:'unit-test'});
+    await db.put('assignment',{...work,id:'second',assessmentCategory:'unit-test'});
+    const reasons=async()=>(await classAttention(db,teacher,scope,'A',now)).items[0].labels;
+    let labels=await reasons();
+    assert.deepEqual(labels.slice(0,3).map(l=>l.kind),['deadline','missing','low']);
+    assert.equal(labels.find(l=>l.kind==='todo').links.length,3);
+    assert.deepEqual(labels.find(l=>l.kind==='missing').links.map(l=>l.path),['miss-3','miss-2','miss-1'].map(id=>'work/overview/'+id+'/missing/A'));
+    const paper={id:'book',studentId:'s',assignmentId:'grade-1',items:[{tag:'Q01',submissionId:'grade-s1',questionId:'q'}]};
+    await db.put('correction-book',paper);
+    await db.put('correction-page-map',{id:'upload',studentId:'s',bookId:'book',pages:[{mode:'answer',tag:'Q01'}]});
+    labels=await reasons();
+    assert.equal(labels.find(l=>l.kind==='deadline').links.length,2);
+    assert(!labels.some(l=>l.kind==='todo'));
+    await db.put('assignment',{...homework,id:'grade-3',correctionDueAt:at(-1)});
+    const revision={...note,id:'grade-note',assignmentId:'grade-2',corrections:[{id:'returned',submissionId:'grade-s2',text:'Attempt',createdAt:at(-95)}]};
+    await db.put('mistake-note',revision);
+    await db.put('correction-review',{...review,id:'grade-review',noteKey:revision.id,correctionId:'returned',submissionId:'grade-s2',assignmentId:'grade-2',status:'revise',finishedAt:at(-90)});
+    labels=await reasons();
+    assert(labels.some(l=>l.kind==='revise'));
+    await db.put('mistake-note',{...revision,corrections:[...revision.corrections,{id:'new-round',submissionId:'grade-s2',createdAt:at(-1),text:'Revised'}]});
+    labels=await reasons();assert(!labels.some(l=>['deadline','revise'].includes(l.kind)));
+    await db.put('submission',{...sub,id:'grade-s3',assignmentId:'grade-3',submittedAt:at(-97),publishedGrade:{total:6,maxPoints:10,questions:[]}});
+    assert(!(await reasons()).some(l=>l.kind==='low'));
     const mock={id:'assigned',type:'assigned-mock',teacherId:'owner',classId:'B',course:'macro',title:'Assigned practice',questionCount:10,dueAt:at(5),timeLimitMinutes:20};
     await db.put('assigned-mock',mock);let first=(await agenda())[0];assert.equal(first.target,'mock-task/assigned');
     const attempt={id:attemptIdFor('s','assigned/assigned'),status:'active',studentId:'s',taskId:'assigned',index:7,answers:{q:'A'},deadlineAt:at(1)};

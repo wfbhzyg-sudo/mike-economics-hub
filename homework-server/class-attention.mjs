@@ -1,6 +1,7 @@
 import {classKey} from '../homework/course-scope.js';
 import {questionLessonReference} from './lesson-reference.mjs';
 import {correctionQueue} from './correction-desk.mjs';
+import {attentionEvidence} from './attention-signals.mjs';
 import {assert} from './validation.mjs';
 
 export async function classAttention(db,user,scope,id,now=Date.now(),all=false){
@@ -10,7 +11,8 @@ export async function classAttention(db,user,scope,id,now=Date.now(),all=false){
   if(!members.length)return {items:[],total:0};
   const names=new Map(members.map(s=>[s.id,s.name]));
   const params=new URLSearchParams({class:cls.id,status:'manual'});
-  const [corrections,{rows}]=await Promise.all([
+  const [signals,corrections,{rows}]=await Promise.all([
+    attentionEvidence(db,user.id,cls.id,members.map(m=>m.id),now),
     correctionQueue(db,user,{classes:[cls],students:members},params,{onePerStudent:true}),
     db.query(`WITH latest AS (
       SELECT DISTINCT ON (a.id,s.data->>'studentId') s.id AS sid,a.id AS aid,s.data->>'studentId' AS student,
@@ -39,24 +41,30 @@ export async function classAttention(db,user,scope,id,now=Date.now(),all=false){
         SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
           'id',q.v->'id','number',q.ord,'bank',q.v->'libraryQuestionId','lessonUnit',q.v->'lessonUnit',
           'identity',md5(concat_ws(' ',NULLIF(lower(trim(q.v->>'prompt')),''),NULLIF((q.v->'questionImages')::text,'[]'))),'lessonTopic',q.v->'lessonTopic','lessonReference',q.v->'lessonReference','topic',q.v->'topic',
-          'unitId',q.v->'unitId','knowledge',q.v->'knowledge','corrected',EXISTS(SELECT 1 FROM ${db.table} v
+          'unitId',q.v->'unitId','knowledge',q.v->'knowledge','passedAt',(SELECT v.data->>'finishedAt' FROM ${db.table} v
             WHERE v.kind='correction-review' AND v.data->>'submissionId'=r.sid AND v.data->>'questionId'=q.v->>'id'
-              AND v.data->>'status'='passed'))) ORDER BY q.ord) items
+              AND v.data->>'status'='passed' LIMIT 1))) ORDER BY q.ord) items
         FROM jsonb_array_elements(r.scores) score JOIN jsonb_array_elements(r.rubric) WITH ORDINALITY q(v,ord)
           ON q.v->>'id'=score->>'id' WHERE r.position<=2 AND r.status='published' AND jsonb_typeof(score->'score')='number' AND (score->>'score')::numeric<(score->>'maxPoints')::numeric
       ) qs ON TRUE WHERE r.position<=2 OR r.requested OR r.status='needs_review' ORDER BY r.at DESC,r.sid`,
       [user.id,[cls.id,'bookself-class:'+cls.id],members.map(m=>m.id),cls.id,new Date(now-14*86400000).toISOString()])
   ]);
-  const seen=new Set(),items=[];
-  function add(student,reason,links){if(!names.has(student)||seen.has(student))return;seen.add(student);items.push({name:names.get(student),reason,links});}
+  const people=new Map();
+  function add(student,reason,links,kind,priority,time=0){
+    if(!names.has(student))return;
+    if(!people.has(student))people.set(student,{id:student,name:names.get(student),labels:[]});
+    const labels=people.get(student).labels;
+    if(!labels.some(l=>l.kind===kind))labels.push({kind,reason,links,priority,time:Number.isFinite(time)?time:0});
+  }
+  for(const s of signals)add(s.student,s.label,s.links,s.kind,s.priority,s.time);
   for(const r of corrections.items){
     const path=['corrections','student',r.studentId,cls.id,r.noteId,r.entryId].map(encodeURIComponent).join('/');
-    add(r.studentId,'订正等待核对',[{label:r.title+(r.number?' · 第 '+r.number+' 题':''),path}]);
+    add(r.studentId,'订正等待核对',[{label:r.title+(r.number?' · 第 '+r.number+' 题':''),path}],'review',7);
   }
   const answer=(r,q)=>({label:r.title+(q?' · 第 '+q.number+' 题':''),path:'work/review/'+encodeURIComponent(r.sid)+(q?'/item-'+encodeURIComponent(q.id):'')});
-  for(const r of rows)if(r.requested||r.status==='needs_review')add(r.student,r.requested?'提出了成绩复核请求':'作答等待批阅',[answer(r)]);
+  for(const r of rows)if(r.requested||r.status==='needs_review')add(r.student,r.requested?'提出了成绩复核请求':'作答等待批阅',[answer(r)],r.requested?'request':'grading',8);
   for(const [student,records] of Map.groupBy(rows.filter(r=>r.status==='published'),r=>r.student)){
-    const [newer,older]=records;if(!older||seen.has(student))continue;
+    const [newer,older]=records;if(!older)continue;
     for(const q of newer.questions){
       const ref=questionLessonReference(q,newer);
       if(!ref.unit||!ref.topic)continue;
@@ -64,8 +72,17 @@ export async function classAttention(db,user,scope,id,now=Date.now(),all=false){
         const prev=questionLessonReference(p,older);
         return prev.unit===ref.unit&&prev.topic===ref.topic&&!(p.bank&&p.bank===q.bank)&&p.identity!==q.identity;
       });
-      if(match){add(student,'最近两份作业在 Topic '+ref.topic+' 均有失分'+(match.corrected&&q.corrected?' · 两题均已订正':''),[answer(newer,q),answer(older,match)]);break;}
+      if(match){
+        const after=Date.parse(match.passedAt)<Date.parse(newer.at);
+        add(student,'Topic '+ref.topic+(after?' · 订正后再错':' · 两份作业均有失分'),[answer(newer,q),answer(older,match)],'topic',after?3:6,Date.parse(newer.at));
+        break;
+      }
     }
   }
+  const compare=(a,b)=>a.priority-b.priority||(a.kind==='deadline'&&b.kind==='deadline'?a.time-b.time:b.time-a.time);
+  const items=[...people.values()].map(p=>{
+    p.labels.sort(compare);
+    return {...p,reason:p.labels[0].reason,links:p.labels[0].links};
+  }).sort((a,b)=>compare(a.labels[0],b.labels[0])||b.labels.length-a.labels.length||a.id.localeCompare(b.id));
   return {items:all?items:items.slice(0,3),total:items.length};
 }
