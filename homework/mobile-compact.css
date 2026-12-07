@@ -186,7 +186,14 @@
   #homework-main .assignment-mode>.ui-icon {grid-area:1/1/3/2;width:32px;height:32px;box-sizing:border-box;padding:7px;background:#edf3f2;border-radius:8px}
   #homework-main .assignment-mode>strong {grid-area:1/2;line-height:1.35}
   #homework-main .assignment-mode>span {grid-area:2/2;color:#536975;font-size:12px;line-height:1.4}
+  #homework-main .assignment-mode>strong::after {content:none}
   #homework-main .assignment-mode::after {content:'›';position:static;grid-area:1/3/3/4;color:#71838a}
+  body[data-phone-shell=teacher][data-compact-detail]>.tw-brand:has(.compact-action[hidden]) {
+    display:grid;grid-template-columns:minmax(54px,1fr) minmax(0,max-content) minmax(54px,1fr);align-items:center;
+  }
+  body[data-phone-shell=teacher][data-compact-detail]>.tw-brand>.compact-back {grid-area:1/1;justify-self:start;margin:0}
+  body[data-phone-shell=teacher][data-compact-detail]>.tw-brand>.phone-context {grid-area:1/2;justify-self:center;margin:0;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body[data-phone-shell=teacher][data-compact-detail]>.tw-brand>.tw-account {grid-area:1/3;justify-self:end;margin:0}
   body[data-compact-detail] #homework-main .assignment-start .paper-head {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   body[data-compact-detail] #homework-main .assignment-start .paper-head:focus-within {position:static;clip-path:none;width:auto;height:auto}
   .book-hub-bar .book-tabs {min-width:0}
