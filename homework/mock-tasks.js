@@ -27,7 +27,7 @@ export function mountMockList(host,{api,state,refresh}){
   return ({course,term,category})=>{
     const counts={all:0};
     if(failed)return {counts,rows:[]};
-    const cls=state.assignmentClass||state.workspaceClassId;
+    const cls=state.assignmentClass;
     const base=tasks.filter(t=>(!teacher||!cls||classKey(t.classId)===classKey(cls))&&(!course||course==='all'||t.course===course)
       &&(!category||category==='homework')&&t.title.toLocaleLowerCase().includes(term));
     const rows=base.filter(t=>{
