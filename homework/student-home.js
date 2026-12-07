@@ -1,6 +1,6 @@
 import {progressLabel} from './student-agenda.js';
 import {courseLabel} from './course-scope.js';
-import {studyReportMarkup} from './study-workflow.js';
+import {studyReportMarkup} from './study-report-markup.js';
 import {classKey} from './course-scope.js';
 import {studentHomeSummary} from './student-home-model.js';
 

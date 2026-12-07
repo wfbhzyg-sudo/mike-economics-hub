@@ -14,7 +14,7 @@ for(const area of ['homework','teacher']){
         const css=await readFile(new URL(path.slice(1),root),'utf8');
         if(/@import\s/i.test(css))throw Error('Nested stylesheet import in '+path);
         return css.replace(/url\(\s*(["']?)([^'"()\s]+)\1\s*\)/gi,(url,quote,src)=>
-          /^(?:[a-z][a-z\d+.-]*:|\/|#)/i.test(src)?url:'url("'+new URL(src,'https://bundle.invalid'+path).pathname+'")');
+          /^(?:[a-z][a-z\d+.-]*:|\/|#)/i.test(src)?url:'url("'+new URL(src,'https://bundle.invalid'+path).href.slice('https://bundle.invalid'.length)+'")');
       }));
       const content=sheets.join('\n'), hash=createHash('sha256').update(content).digest('hex').slice(0,16);
       const path=area+'/layout-'+hash+'.css';

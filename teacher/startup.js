@@ -63,7 +63,14 @@ if (typeof document !== 'undefined' && document.querySelector('script[data-guide
 }
 
 // On a direct link start the embedded workspace download before teacher/app.js finishes loading.
+let earlyWork;
+export function takeWorkStartup(){
+  const startup=earlyWork;earlyWork=null;
+  return startup;
+}
 if(typeof document!=='undefined' && document.querySelector('script[data-guide-start]') && /^#(?:work\/|library(?:\/|$))/.test(location.hash)){
+  earlyWork=loadTeacherStartup(readGuide,{homework:true,session:takeTeacherIdentity()});
+  earlyWork.catch(()=>{});
   void import('../homework/app.js').catch(()=>{});
 }
 

@@ -1311,18 +1311,18 @@ export async function createHomework({externalAuth} = {}) {
           const range = method === 'GET' ? byteRange(req.headers.range, size) : null;
           if (range === false) {res.writeHead(416, {'Content-Range':`bytes */${size}`, 'Accept-Ranges':'bytes'}).end();return true;}
           const originalTag=courseFileETag(f,{download,range:Boolean(req.headers.range)});
-          const thumbnail=url.searchParams.get('thumb')==='1' && !download && !req.headers.range && method==='GET' && f.mime.startsWith('image/');
+          const thumbnail=url.searchParams.get('thumb')==='1' && !download && !req.headers.range && f.mime.startsWith('image/');
           const etag=thumbnail && originalTag ? originalTag.replace('"sha256-','"thumb-v1-') : originalTag;
           const cacheHeaders={'Cache-Control':'private, no-cache', 'Vary':'Cookie', ...(etag?{'ETag':etag}:{})};
           if(matchesETag(req.headers['if-none-match'],etag)){
             res.writeHead(304,cacheHeaders).end();return true;
           }
-          if(method==='GET' && !download && !req.headers.range && f.mime.startsWith('image/') && (thumbnail || originalTag)){
+          if(!download && !req.headers.range && f.mime.startsWith('image/') && (thumbnail || (method==='GET' && originalTag))){
             // If thumbnail creation is busy or the input is unsupported, fall through to the original.
             const bytes=await files.imageBytes(f,originalTag,thumbnail).catch(error=>{if(!thumbnail)throw error;return null;});
             if(bytes){
               res.writeHead(200,{...cacheHeaders,'Content-Type':thumbnail?'image/webp':f.mime,'Content-Length':bytes.length,
-                'Accept-Ranges':'bytes','Content-Disposition':"inline; filename*=UTF-8''"+encodeURIComponent(f.name)}).end(bytes);
+                'Accept-Ranges':'bytes','Content-Disposition':"inline; filename*=UTF-8''"+encodeURIComponent(f.name)}).end(method==='HEAD'?undefined:bytes);
               return true;
             }
             if(thumbnail){delete cacheHeaders.ETag;cacheHeaders['Cache-Control']='private, no-store';}

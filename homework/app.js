@@ -15,11 +15,9 @@ import {audiencePicker,bindAudiencePicker,audienceLabel} from './audience-picker
 import {paperDownload,downloadLabel} from './paper-download.js';
 import {receiptEvidence,receiptActions} from './learning-evidence.js';
 import {deskPage,onDeskPage,taskChangeKey,affectsDeskTask} from '../assets/notebook/desk-context.js';
-import {mountLessonLinks} from './lesson-panel.js';
 import {resultBadge} from './result-badge.js';
 import {questionMarker} from './question-marker.js';
 import {viewMemory} from './view-memory.js';
-import {studyControls} from './study-workflow.js';
 import {classKey as discussionClassKey} from './course-scope.js';
 import {submissionLabel} from './ui-labels.js';
 import {loadWorkspaceData,teacherAssignmentCards,learningPath,restoreLearningReferences} from './route-data.js';
@@ -762,7 +760,8 @@ async function submitPage(id) {
    (cached.text!==savedText||JSON.stringify(cached.files)!==JSON.stringify(savedFiles));
  let clientId=useCache?cached.clientId:draft?.clientId||crypto.randomUUID();
  const initialFiles=useCache?cached.files:savedFiles,initialText=useCache?cached.text:savedText;
- await metadata([...a.questionFiles,...initialFiles]);if(version!==state.routeVersion)return;
+ const [{studyControls},{mountLessonLinks}]=await Promise.all([import('./study-workflow.js'),import('./lesson-panel.js'),metadata([...a.questionFiles,...initialFiles])]);
+ if(version!==state.routeVersion)return;
  const expired=!policy.zeroRetryOf&&a.dueAt&&Date.parse(a.dueAt)<Date.now()&&!a.allowLate&&latest?.status!=='returned';
  const locked=!policy.canSubmit;
  const hasPDF=a.questionFiles.some(id=>state.files.get(id)?.mime==='application/pdf');
@@ -1018,6 +1017,8 @@ async function resultPage(id,focusId) {
  if(focusId){const target=[...main.querySelectorAll('[data-review-id]')].find(row=>row.dataset.reviewId===String(focusId));target?.scrollIntoView({block:'nearest'});}
  if(state.justSubmitted===s.id)delete state.justSubmitted;
  if(g){
+  const [{studyControls},{mountLessonLinks}]=await Promise.all([import('./study-workflow.js'),import('./lesson-panel.js')]);
+  if(version!==state.routeVersion)return;
   const classes=(state.classes||[]).filter(c=>(a.classIds||[]).some(id=>discussionClassKey(id)===discussionClassKey(c.id)));
   const study=studyControls({api,toast,user:state.user,assignmentId:a.id,version:s.version||a.version,classes});
   const lessons=mountLessonLinks(main,api);

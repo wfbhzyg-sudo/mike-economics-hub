@@ -6,7 +6,7 @@ import {singleClassCourse, classKey} from '../homework/course-scope.js';
 import {bindDisclosureMenus} from '../homework/disclosure-menu.js';
 import {accuracyBadge} from '../homework/score-bands.js';
 import {teacherAssignmentCards,learningPath,restoreLearningReferences} from '../homework/route-data.js';
-import {loadTeacherStyles, loadTeacherStartup, selectedTeacherClass, takeGuideStartup, takeTeacherIdentity} from './startup.js';
+import {loadTeacherStyles, loadTeacherStartup, selectedTeacherClass, takeGuideStartup, takeWorkStartup, takeTeacherIdentity} from './startup.js';
 import {viewMemory} from '../homework/view-memory.js';
 import {prepareForm, validateForm} from '../homework/form-feedback.js';
 import {highlightText, escapeHTML as h} from '../homework/search-text.js';
@@ -580,7 +580,7 @@ $('#teacher-logout').onclick=async()=>{
 async function start(){try{state.controller=new AbortController();
  const initialRoute=location.hash.slice(1).split('/')[0]||'guide',usesHomework=['library','work','settings'].includes(initialRoute);
  if(usesHomework)void loadHomework().catch(()=>{});
- const early=['guide','home'].includes(initialRoute)?takeGuideStartup():null;
+ const early=['guide','home'].includes(initialRoute)?takeGuideStartup():usesHomework?takeWorkStartup():null;
  const {session,metadata:initialMetadata,homeworkSession,firstAttention}=await (early||loadTeacherStartup(request,{homework:usesHomework,session:takeTeacherIdentity()}));
  state.firstAttention=firstAttention;
  state.initialHomeworkSession=homeworkSession;if(!session.user){location.replace('/?next=/teacher/');return;}if(session.user.role!=='teacher'){location.replace('/');return;}state.user=session.user;state.csrf=session.csrf;$('#teacher-name').textContent=state.user.name;try{const stored=JSON.parse(sessionStorage.getItem('teacher-context:'+state.user.id)||'{}');for(const key of ['classId','book','course'])if(typeof stored[key]==='string')state[key]=stored[key];}catch{}await metadata(initialMetadata);await render();}catch(e){main.setAttribute('aria-busy','false');main.innerHTML=empty('暂时无法连接工作台',h(e.message),'<button class="tw-button tw-primary" id="start-again">重新连接</button>');$('#start-again').onclick=start;}}
