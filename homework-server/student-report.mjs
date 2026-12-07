@@ -7,6 +7,7 @@ import {inRange, progressChange, workDate} from '../homework/grade-journey-model
 import {applyRecovery, attachReview} from './correction-review.mjs';
 import {mistakeRows} from './learning.mjs';
 import {studentPerformance} from './student-performance.mjs';
+import {effectiveMockAttempts} from './self-practice-model.mjs';
 import {isReportExam,chaptersFor,examDistributions,periodDistributions,mockHistoryOf} from './report-progress.mjs';
 import {visibleStudentMock} from './study-workflow.mjs';
 import {assert} from './validation.mjs';
@@ -91,7 +92,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   const worksByCourse=Map.groupBy(classColumns,a=>assignmentCourse(a,classes));
   const courseOf=new Map([...worksByCourse].flatMap(([course,works])=>works.map(a=>[a.id,course])));
   const rowsByCourse=Map.groupBy(examChartRows(classColumns,currentRows,membership),r=>courseOf.get(r.assignment));
-  const mockAttempts = mocks.filter(a => (!wanted||a.course===wanted) && visibleStudentMock(a,current,classScope) && inRange({createdAt:a.submittedAt},dates));
+  const mockAttempts = effectiveMockAttempts(mocks).filter(a => (!wanted||a.course===wanted) && visibleStudentMock(a,current,classScope) && inRange({createdAt:a.submittedAt},dates));
   const latestNote = published.filter(r => r.audience?.kind === 'student' && r.audience.studentId === id &&
     (!scope || classKey(r.scope?.classId) === scope) && (r.scope?.unit || '') === unit && !assignmentId &&
     (period === 'all' || r.scope?.period === period) && inRange({createdAt:r.publishedAt},dates)).sort((a,b) => String(b.publishedAt).localeCompare(String(a.publishedAt)))[0];

@@ -9,7 +9,7 @@ import {hash, id, now} from './store.mjs';
 import {assert, boundedText} from './validation.mjs';
 import {chapterLink} from './review-links.mjs';
 import {paperOf,questionLocation} from './paper.mjs';
-import {publicAttempt, optionLabels, publicOptionText} from './self-practice-model.mjs';
+import {publicAttempt, effectiveMockAttempts, optionLabels, publicOptionText} from './self-practice-model.mjs';
 import {classKey, namedCourse, singleClassCourse} from '../homework/course-scope.js';
 
 const policies = ['attempt', 'open', 'review', 'closed'];
@@ -260,7 +260,7 @@ export function createStudyWorkflow({db, requireAssignment, decrypt, reviewModel
         db.find('self-practice-attempt',{studentId:id,status:'submitted'}),
         db.list('library-unit'),db.find('mistake-note',{studentId:id})
       ]);
-      const authorized=stored.filter(a=>validResult(a)&&inScope(a)&&(!course||a.course===course)).sort(mockOrder);
+      const authorized=effectiveMockAttempts(stored).filter(a=>validResult(a)&&inScope(a)&&(!course||a.course===course)).sort(mockOrder);
       const current=authorized.filter(a=>inFilters(a,a.submittedAt)&&a.result.questions.some(matches));
       const attempts=allHistory?authorized:current;
       const withinTopic=allHistory?'':topic;
@@ -283,7 +283,7 @@ export function createStudyWorkflow({db, requireAssignment, decrypt, reviewModel
     const detailStudent=query.get('detailStudent')||'';
     assert(!detailStudent||selected.some(s=>s.id===detailStudent),'无权查看此学生',403);
     const stored=selected.length?await db.find('self-practice-attempt',{studentId:selected.map(s=>s.id),status:['submitted','active']}):[];
-    const attempts=[...new Map(stored.filter(a=>validResult(a)&&inFilters(a,a.submittedAt)&&a.result.questions.some(matches)).map(a=>[a.id,a])).values()]
+    const attempts=[...new Map(effectiveMockAttempts(stored).filter(a=>validResult(a)&&inFilters(a,a.submittedAt)&&a.result.questions.some(matches)).map(a=>[a.id,a])).values()]
       .sort(mockOrder);
     const stats=summarizeMock(attempts,selected.length,matches);
     const rows=new Map(selected.map(s=>[s.id,{id:s.id,name:s.name,count:0,active:0,last:null,score:0,max:0,weeks:{},trends:new Map()}]));

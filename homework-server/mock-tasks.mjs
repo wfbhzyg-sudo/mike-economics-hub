@@ -7,14 +7,16 @@ import {classKey,courseOf,drawPaper,fingerprint,PRACTICE_COUNTS,attemptIdFor,que
 import {personalEvidence,personalPaper,practiceLevels} from './personal-paper.mjs';
 
 const kind='assigned-mock';
+function originalId(task,studentId){return attemptIdFor(studentId,'assigned/'+task.id);}
+function currentId(task,studentId){return task.retakes?.[studentId] || originalId(task,studentId);}
 function rules(task,studentId){
   const {id,title,course,classId,questionCount,timeLimitMinutes,opensAt,dueAt,deadlineRule,mode,level}=task;
-  return {id,title,course,classId,questionCount,timeLimitMinutes:task.extensions?.[studentId]||timeLimitMinutes,opensAt,dueAt,deadlineRule,mode,level};
+  return {id,title,...(task.retakes?.[studentId]?{retake:true}:{}),course,classId,questionCount,timeLimitMinutes:task.extensions?.[studentId]||timeLimitMinutes,opensAt,dueAt,deadlineRule,mode,level};
 }
 export async function studentMocks(db,user){
   const keys=(user.classIds||[]).map(classKey);
   const rows=await db.find(kind,{classId:keys.flatMap(k=>[k,'bookself-class:'+k])});
-  const progress=await db.mockProgress(rows.map(t=>attemptIdFor(user.id,'assigned/'+t.id)));
+  const progress=await db.mockProgress(rows.map(t=>currentId(t,user.id)));
   const byTask=new Map(progress.map(r=>[r.taskId,r]));
   return rows.map(t=>({...rules(t,user.id),progress:byTask.get(t.id)||null}));
 }
@@ -102,20 +104,47 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
     }
     const task=await db.get(route[2]);
     assert(canRead(task,user),'找不到这份模考作业',404);
+    if(method==='POST' && route[3]==='retake' && route.length===4){
+      enforceTeacher();
+      const {studentId}=await ctx.body(ctx.req);
+      const members=await ctx.availableStudents();
+      assert(members.some(s=>s.id===studentId && s.classIds?.some(k=>classKey(k)===classKey(task.classId))),'学生不在该班',404);
+      return db.tx(async c=>{
+        const latest=await db.get(task.id,c);
+        assert(canRead(latest,user),'找不到这份模考作业',404);
+        if(latest.retakes?.[studentId])return {granted:true};
+        assert(Date.now()<Date.parse(latest.dueAt),'模考已截止',409);
+        const first=await db.get(originalId(latest,studentId),c);
+        assert(first?.studentId===studentId && first.taskId===latest.id && first.status==='submitted','仅可为已交卷学生布置补考',409);
+        const retakes={...latest.retakes,[studentId]:attemptIdFor(studentId,'retake/'+latest.id)};
+        await db.put(kind,{...latest,retakes},c);
+        await db.audit(user.id,'assigned_mock_retake_granted',retakes[studentId],c);
+        return {granted:true};
+      },task.id);
+    }
     if(teacher){
       assert(method==='GET','不支持此操作',405);
       const members=(await ctx.availableStudents()).filter(s=>s.classIds?.some(k=>classKey(k)===classKey(task.classId)));
       const original=await db.get(task.id+':roster');
       const roster=new Map((original?.students||[]).map(s=>[s.id,s]));
       for(const member of members)roster.set(member.id,member);
-      const progress=await db.mockProgress([...roster.keys()].map(id=>attemptIdFor(id,'assigned/'+task.id)));
-      const byStudent=new Map(progress.map(p=>[p.studentId,p]));
-      return {task:rules(task),students:[...roster.values()].map(s=>({name:s.name,studentId:s.id,progress:byStudent.get(s.id)||null}))};
+      const ids=[...roster.keys()].map(id=>originalId(task,id));
+      const progress=await db.mockProgress(ids.concat(Object.values(task.retakes||{})));
+      const byId=new Map(progress.map(p=>[p.id,p]));
+      return {task:rules(task),students:[...roster.values()].map(s=>{
+        const original=byId.get(originalId(task,s.id))||null;
+        const retakeId=task.retakes?.[s.id], retake=byId.get(retakeId);
+        return {name:s.name,studentId:s.id,progress:retake?.status==='submitted'?retake:original,
+          ...(retakeId?{retakeStatus:retake?.status||'pending',originalAttemptId:original?.id}:{})};
+      })};
     }
-    const attemptId=attemptIdFor(user.id,'assigned/'+task.id),policy=rules(task,user.id);
-    if(method==='GET')return {task:policy,progress:(await db.mockProgress([attemptId]))[0]||null,serverNow:now()};
+    const policy=rules(task,user.id);
+    if(method==='GET')return {task:policy,progress:(await db.mockProgress([currentId(task,user.id)]))[0]||null,
+      ...(policy.retake?{originalAttemptId:originalId(task,user.id)}:{}),serverNow:now()};
     assert(method==='POST'&&route[3]==='open','不支持此操作',405);
     return db.tx(async c=>{
+      const latest=await db.get(task.id,c);
+      const attemptId=currentId(latest,user.id);
       const existing=await db.get(attemptId,c);
       if(existing){const prior=await settle(existing,c);return {attempt:{id:prior.id,status:prior.status}};}
       const checkWindow=()=>assert((!policy.opensAt||Date.parse(policy.opensAt)<=Date.now())&&Date.now()<Date.parse(policy.dueAt),'当前不在可开卷时间内',409);
@@ -132,6 +161,7 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
       });
       checkWindow();
       const started=Date.now(),attempt=makeAttempt(user,{...policy,timerMode:'countdown',topicIds:task.topicIds},questions,attemptId);
+      if(latest.retakes?.[user.id])attempt.replacesAttemptId=originalId(task,user.id);
       Object.assign(attempt,{taskId:task.id,status:'active',startedAt:new Date(started).toISOString(),deadlineAt:mockDeadline(policy,started)});
       await db.put('self-practice-attempt',attempt,c);
       return {attempt:{id:attempt.id,status:attempt.status}};
