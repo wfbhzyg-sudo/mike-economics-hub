@@ -652,11 +652,27 @@ dialog.submission-sheet::backdrop { background:#102a4359; }
   .submission-group h3 { flex-direction:column; gap:0; padding:2px; font-size:clamp(10px,2.9vw,13px); white-space:nowrap; }
   .submission-preview-body li { flex-direction:column; align-items:flex-start; gap:0; padding:1px 2px; font-size:.79rem; }
   .submission-preview-body li small,.submission-group h3 small { font-size:.69rem; line-height:1.2; }
-  .submission-pages button,.submission-sheet header button { min-width:40px; height:40px; }
-  .submission-sheet footer a { min-height:42px; }
+  .submission-pages button,.submission-sheet header button { min-width:44px; height:44px; }
+  .submission-sheet footer a { min-height:44px; }
 }
 @media (max-width: 767px) {
   .homework-surface .assignment-row.assignment-management-row:has([data-submission-preview]) { grid-template-columns:minmax(0,1fr) auto; }
   .homework-surface .assignment-management-row .task-actions:has([data-submission-preview]) { position:relative; z-index:1; align-items:center; }
   .homework-surface .assignment-management-row [data-submission-preview] { white-space:nowrap; min-height:44px; }
+}
+
+@media (min-width:761px) and (max-width:950px) and (max-height:520px) and (pointer:coarse) {
+  body .assignment-management-row .task-stats a.roster-count,
+  .homework-surface .assignment-management-row :is(.task-name,[data-submission-preview]) {
+    min-height:44px; align-content:center;
+  }
+  body .submission-preview :is(header button,.submission-pages button,footer a) { min-height:44px; min-width:44px; }
+  body .review-studio :is(.rv-header button,.rv-header summary,.rv-appeal button,
+    .rv-source-switch button,.rv-question-id,.rv-publish) { min-height:44px; min-width:44px; }
+  body .lo-page :is(.lo-tabs button,.lo-btn,.lo-refresh,.lo-sort,.lo-student-link,button.lo-cell) {
+    min-height:44px; min-width:44px;
+  }
+  body[data-phone-shell] :is(.brand-title,.gj-view-switch button,.answer-navigation button) {
+    min-height:44px; min-width:44px;
+  }
 }

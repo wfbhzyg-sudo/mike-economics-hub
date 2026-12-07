@@ -146,7 +146,8 @@ body[data-phone-shell=student] .mcq-study-tools:not(:has(> div > :not([hidden]))
   }
   body[data-phone-shell=student] .question-paper {border-color:var(--ui-line);border-radius:10px}
   body[data-phone-shell=student] .question-paper .mcq-question-text {overflow-wrap:anywhere}
-  body[data-phone-shell=student] .answer-navigation > button {min-height:44px}
+  body[data-phone-shell=student] .answer-navigation > button {min-width:44px;min-height:44px}
+  body[data-phone-shell=student] .mcq-short .lib-handwriting > summary {min-height:44px;align-content:center}
   body[data-phone-shell=student] #main .mobile-correction-bar {gap:2px}
   body[data-phone-shell=student] #main .mobile-correction-bar button {padding-inline:7px;font-size:14px}
   body[data-phone-shell=student] #main .mobile-correction-tools .mobile-tool-list:not([hidden]) {
