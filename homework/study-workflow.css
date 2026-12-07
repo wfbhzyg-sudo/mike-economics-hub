@@ -547,11 +547,13 @@ dialog.student-recall-dialog{box-sizing:border-box;width:min(870px,calc(100vw - 
   .study-stats .mock-roster tr[data-has-attempts=false]>:is(:nth-child(3),:nth-child(5)) {display:none}
   .study-stats .study-panel:has(.mock-roster) {padding:0;border:0}
   .study-stats .mock-table-scroll {border-inline:0;border-radius:0}
-  .study-stats .mock-roster tr[data-roster-student] {background:#fff}
-  .study-stats .mock-roster tr[data-roster-student][data-expanded] {background:#eaf2f7;box-shadow:inset 3px 0 #315a74}
-  .study-stats .mock-roster tr[data-roster-student]>:is(td,th) {background:transparent;box-shadow:none}
   .study-stats .mock-personal {background:#f5f8fa;border-block-end:1px solid #cad8e0}
   .study-stats .mock-personal-grid>section {background:transparent;border:0;box-shadow:none}
   .study-stats .mock-summary {border-block:1px solid #d5e0e6}
 
+}
+@media(max-width:900px) {
+  .study-stats .mock-roster tr[data-roster-student] {background:#fff}
+  .study-stats .mock-roster tr[data-roster-student][data-expanded] {background:#eaf2f7;box-shadow:inset 3px 0 #315a74}
+  .study-stats .mock-roster tr[data-roster-student]>:is(td,th) {background:transparent;box-shadow:none}
 }
