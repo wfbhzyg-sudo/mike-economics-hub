@@ -80,6 +80,8 @@ test('assigned exam publish, authorization, concurrent start, expiry and roster 
     assert.equal((await call(b,ppath)).task.retake,undefined);
     const row=async()=> (await call(teacher,ppath)).students.find(s=>s.studentId===a.id);
     assert.equal((await row()).retakeStatus,'pending');assert.equal((await row()).progress.total,1);
+    assert.equal((await call(a,path)).tasks.find(t=>t.id===personal.id).gradedAttemptId,candidates.id);
+    assert.equal((await call(teacher,path)).tasks.find(t=>t.id===personal.id).summary.published,1);
     const [again,repeat]=await Promise.all([call(a,ppath+'/open','POST'),call(a,ppath+'/open','POST')]);
     assert.notEqual(again.attempt.id,candidates.id);assert.equal(again.attempt.id,repeat.attempt.id);
     assert.equal((await row()).progress.id,candidates.id);assert.equal((await row()).retakeStatus,'active');
@@ -90,10 +92,11 @@ test('assigned exam publish, authorization, concurrent start, expiry and roster 
     assert.equal((await row()).progress.total,0);assert.equal((await row()).progress.id,active.id);
     assert.equal((await row()).retakeStatus,'submitted');assert.equal((await row()).progress.autoSubmitted,true);
     assert.equal((await service.result(a,candidates.id)).result.total,1);
+    assert.equal((await call(a,path)).tasks.find(t=>t.id===personal.id).gradedAttemptId,active.id);
     const grades=effectiveMockAttempts(await db.reportSubmittedMocks(a.id));
     assert(!grades.some(i=>i.id===candidates.id));assert(grades.some(i=>i.id===active.id));
     await grant(teacher,a.id);assert.equal((await call(a,ppath+'/open','POST')).attempt.id,active.id);
-    assert.deepEqual((await call(teacher,path)).tasks.find(t=>t.id===personal.id).summary,{submitted:1,missing:1,published:null});
+    assert.deepEqual((await call(teacher,path)).tasks.find(t=>t.id===personal.id).summary,{submitted:1,missing:1,published:1});
     await call(teacher,task+'/retake','POST',{studentId:a.id});
     const manual=(await call(a,task+'/open','POST')).attempt;
     await service.submit(a,manual.id,{revision:0,answers:{[first.questions[0].id]:'A'}});

@@ -412,7 +412,7 @@ async function work(route='assignments',admin=false){
    focus ? import('../homework/review-studio.js') : null]);
  if(version!==state.version)return;
  main.innerHTML=route.startsWith('library')||route.startsWith('new')||route.startsWith('answer')||route.startsWith('edit')?'':tabsMarkup;surface.hidden=false;
- await homework.mountTeacherHomework(route,{classId,opening,placeClassControl,returnToGuide:Boolean(state.guideReturn)&&(!state.lastHash||state.lastHash==='#guide'),session:session.then(result=>{if(result.error)throw result.error;return result.value;})});
+ await homework.mountTeacherHomework(route,{classId,classCourse:state.meta&&classId?singleClassCourse(classroom()):'',opening,placeClassControl,returnToGuide:Boolean(state.guideReturn)&&(!state.lastHash||state.lastHash==='#guide'),session:session.then(result=>{if(result.error)throw result.error;return result.value;})});
 }
 async function analytics(initialTab,initialStudent){
  const version=state.version;
@@ -463,7 +463,7 @@ async function render(){
  document.body.toggleAttribute('data-phone-list',phoneList || !deep);
  $('.compact-class-action')?.remove();
  const back=$('.compact-back');
- back.href='#'+(key==='work'?(part==='review'?'work/reviews':'work/assignments'):key==='student'?'classes':key==='question'?'books':key);
+ back.href='#'+(key==='work'?(part==='assignment-packs'?'work/new':part==='review'?'work/reviews':'work/assignments'):key==='student'?'classes':key==='question'?'books':key);
  $('.account-desk').href=deskHref;
  const shortcut=$('#publish-shortcut');
  shortcut.dataset.mobileAction=key==='guide'||key==='work'&&part==='assignments'?'作业':key==='work'&&part==='reviews'&&!third?'已出分':'';
@@ -482,7 +482,7 @@ async function render(){
  $('#publish-shortcut').hidden=taskList==='assignments';
  actions.innerHTML=taskList==='assignments'?'<a class="tw-button tw-primary" href="#work/new">新建作业</a><a class="tw-text" href="#work/trash">回收站</a>':taskList==='reviews'?'<a class="tw-button" href="#work/reviews/published">已出分作业</a>':'';
  if(sharedTitle){$('#page-title').textContent=sharedTitle;document.title=sharedTitle+' · Mike 的经济一页通';}
- $('.phone-context').textContent=(key==='work'&&({new:'新建作业','mock-task':'限时自主模考','mcq-import':'在线作答导入'}[part]))||sharedTitle||title;
+ $('.phone-context').textContent=(key==='work'&&({new:'新建作业','assignment-packs':'从作业包出题','mock-task':'限时自主模考','mcq-import':'在线作答导入'}[part]))||sharedTitle||title;
  try{
    if(!['guide','work','bank','corrections'].includes(key)){
      await loadTeacherStyles(key);

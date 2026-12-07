@@ -388,10 +388,11 @@ export function createWorkspaceUI(ctx) {
     return `<article class="assignment-card"${tintAttrs} data-state="${key}"><header><h3>${title}</h3><span class="ui-flow-status">${h(label)}</span></header><p class="card-meta">${meta}</p>${detail}<footer>${target?link(target,action,'primary'):''}</footer></article>`;
   }
   function mockCard(mock,agendaTask) {
-    const target=agendaTask?.target || 'mock-task/'+encodeURIComponent(mock.id);
+    const graded=state.assignmentFilter==='done'&&mock.gradedAttemptId;
+    const target=graded?'self-practice/result/'+encodeURIComponent(graded):agendaTask?.target || 'mock-task/'+encodeURIComponent(mock.id);
     const phase=mockStatus(mock,mock.progress);
-    const label=mock.retake?'个人补考 · '+phase:phase;
-    const key=mock.progress?.status==='submitted'?'done':phase==='未开考已截止'?'closed':'todo';
+    const label=graded?'已出分':mock.retake?'个人补考 · '+phase:phase;
+    const key=graded||mock.progress?.status==='submitted'?'done':phase==='未开考已截止'?'closed':'todo';
     const action=agendaTask?.action || (key==='done'?'查看结果':phase==='进行中'?'继续作答':'查看模考');
     const subject=subjectInfo(mock.course);
     const meta=`<span class="assessment-badge" data-category="homework">自主模考</span><span class="subject-tag" data-subject-tone="${h(subject?.tone||'slate')}">${h(subject?.label||mock.course)}</span><span>截止 ${date(mock.dueAt)}</span>`;

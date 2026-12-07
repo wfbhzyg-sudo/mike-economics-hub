@@ -3,7 +3,7 @@
 export function workspaceCollections(route = 'assignments') {
   const [page, detail] = route.split('/');
   if (/^(reviews\/queue\/|review\/[^/]+\/from-)(grading|requests)$/.test(route)) return [];
-  if (['library', 'mcq', 'mcq-analysis', 'device', 'trash', 'paper', 'grades',
+  if (['library', 'assignment-packs', 'mcq', 'mcq-analysis', 'device', 'trash', 'paper', 'grades',
     'history', 'gradebook', 'mistakes', 'overview', 'self-practice'].includes(page)) return [];
   if (page === 'mock-task') return detail ? [] : ['classes'];
   if (page === 'new' && detail !== 'upload') return [];
