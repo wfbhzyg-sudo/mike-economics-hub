@@ -24,6 +24,10 @@ test('skill packs cover choices and FRQs exactly once, even at split boundaries'
   assert.deepEqual(buildPacks(rows.map(q=>({...q,source:'Unit check',collection:'progress'})),{collection:'progress'}).flatMap(p=>p.questionIds).sort(),rows.map(q=>q.id).sort());
  }
 });
+test('distinct AP subskills remain visible when two small groups share a pack',()=>{
+ const [pack]=buildPacks([question(1,'1.A'),question(2,'1.B')],{topic:'4.2'});
+ assert.match(pack.title,/1\.A\+1\.B/);
+});
 test('usage follows published revisions, deduplicates aliases and protects other teachers',async()=>{
  const a={id:'paper',teacherId:'teacher',published:true,title:'Practice',version:2,rubric:[{libraryQuestionId:'b'}]};
  const papers=[a,{...a,id:'draft',published:false},{...a,id:'trash',deletedAt:'today'},{...a,id:'private',teacherId:'other'}];

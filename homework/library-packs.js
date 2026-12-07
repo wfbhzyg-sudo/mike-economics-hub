@@ -36,7 +36,7 @@ function skillPacks(rows,topic,course){
  for(const type of ['choice','short']){
   const groups=new Map();
   for(const q of rows.filter(q=>q.type===type)){
-   const skill=String(q.skill||'').match(/^[1-4](?=\.|$)/)?.[0];
+   const skill=String(q.skill||'').trim().toUpperCase().match(/^[1-4](?:\.[A-Z])?$/)?.[0];
    if(!skill)continue;
    if(!groups.has(skill))groups.set(skill,[]);
    groups.get(skill).push(q);
@@ -58,7 +58,7 @@ function skillPacks(rows,topic,course){
    const key=skills.join('+'),n=(seen.get(key)||0)+1;seen.set(key,n);
    const repeated=blocks.filter(b=>b.skills.join('+')===key).length>1;
    const pending=items.filter(q=>q.status!=='ready').length;
-   result.push({id:(type==='short'?'frq':'mcq')+'-skill-'+key+'-'+n,title:'Topic '+topic+' · Skill '+key+' · '+(type==='choice'?'MCQ':'FRQ')+(repeated?' · '+n:''),note:skills.map(s=>subjectInfo(course).skills[Number(s)-1].name).join('、'),skillTopic:topic,questionIds:items.map(q=>q.id),count:items.length,ready:!pending,pending});
+   result.push({id:(type==='short'?'frq':'mcq')+'-skill-'+key+'-'+n,title:'Topic '+topic+' · Skill '+key+' · '+(type==='choice'?'MCQ':'FRQ')+(repeated?' · '+n:''),note:[...new Set(skills.map(s=>subjectInfo(course).skills[parseInt(s,10)-1].name))].join('、'),skillTopic:topic,questionIds:items.map(q=>q.id),count:items.length,ready:!pending,pending});
   }
  }
  return result;
