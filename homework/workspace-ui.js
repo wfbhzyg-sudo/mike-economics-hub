@@ -433,7 +433,12 @@ export function createWorkspaceUI(ctx) {
       <select id="student-assignment-order" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select></div>`;
     main.innerHTML = `<section class="paper workspace-home"${t?"":' data-student-assignments'}>${head("", t ? "作业管理" : "我的学习", t ? "" : state.classes.map((c) => c.name).join(" · "), t && !ctx.placeClassControl ? link("new", "新建作业", "primary") + link("trash","回收站","text-button") : "")}${t ? "" : `<div data-student-focus></div>`+courseTabs(subjects,subject,{all:true})+`<div data-course-summary></div>`}${toolbar}<div data-mock-tasks></div><p class="sr-only" id="assignment-count" role="status"></p><div id="task-workspace" ${t?"data-work-scroll":""}></div></section>`;
     if(!t)main.querySelector('[data-subject-switch]')?.setAttribute('data-phone-tools','');
-    const drawMocks=mountMockList(main.querySelector('[data-mock-tasks]'),{api,link,h,state,refresh:draw});
+    let closePreview, pendingSummary;
+    function afterPreview(refresh) {
+      if (!closePreview) refresh();
+      else if (!pendingSummary || refresh !== draw) pendingSummary = refresh;
+    }
+    const drawMocks=mountMockList(main.querySelector('[data-mock-tasks]'),{api,link,h,state,refresh:()=>afterPreview(draw)});
     const agenda=t?null:mountRecallAgenda(main.querySelector('#task-workspace'),api);
     const sortPicker = $('#assignment-publish-order');
     if (sortPicker) {
@@ -483,7 +488,6 @@ export function createWorkspaceUI(ctx) {
     if(subjectTabs)subjectTabs.dataset.phoneTools='';
     const clearSearch=$('[data-clear-search]');
     if(clearSearch)clearSearch.onclick=()=>{$('#assignment-search').value='';draw();$('#assignment-search').focus();};
-    let closePreview, pendingSummary;
     main.querySelector('#task-workspace').addEventListener('click', event => {
       const trigger = event.target.closest('[data-submission-preview]');
       if (!trigger) return;
@@ -717,7 +721,6 @@ export function createWorkspaceUI(ctx) {
     draw();
     const version=state.routeVersion;
     let request=0;
-    const afterPreview = refresh => { if (closePreview) pendingSummary = refresh; else refresh(); };
     const loadSummary=()=>{const seq=++request;return api('assignments/roster-summary').then(data=>{if(version!==state.routeVersion||seq!==request)return;state.rosterSummaries=data.summaries;state.rosterByClass=data.byClass;state.rosterError=false;afterPreview(draw);}).catch(()=>{if(version!==state.routeVersion||seq!==request)return;state.rosterError=true;afterPreview(()=>{draw();const b=document.createElement('button');b.className='text-button roster-retry';b.textContent='班级名单同步失败 · 重试';b.onclick=()=>{b.disabled=true;loadSummary();};$('#task-workspace').prepend(b);});});};
     if(t){
       $('#task-workspace').addEventListener('exam-group-saved',()=>{
