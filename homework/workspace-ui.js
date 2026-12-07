@@ -1,6 +1,6 @@
 import {openSubmissionPreview} from './submission-preview.js';
 import {progressLabel} from './student-agenda.js';
-import {mountMockList,mockStatus} from './mock-tasks.js';
+import {mountMockList,mockStatus,mockSubmissionRows} from './mock-tasks.js';
 import {mountWorkspaceFilters, undoToast} from './workspace-controls.js';
 import {compatibleExam,examTargets,hasExamLink} from './exam-groups.js';
 import {scoreMaximum} from './score-entry.js';
@@ -134,7 +134,13 @@ export function createWorkspaceUI(ctx) {
       const rosterProgress=total>0
         ? `<progress max="${total}" value="${counts.submitted}" aria-label="已交作业进度"></progress>`
         : '';
-      return `<article class="assignment-row assignment-management-row"><div class="task-copy"><div class="task-title"><span class="subject-tag" data-subject="${subject}" data-subject-tone="${subjectInfo(subject)?.tone||'slate'}">${courseLabel(subject)}</span>${link(target,highlightText(a.title,state.assignmentSearch),'task-name')}${categoryBadge(a)}${examBadge(a)}${!a.published?'<span class="ui-flow-status">草稿</span>':''}</div><div class="meta">${packTopic}${publicationLabel(a)}<span>${h(audienceLabel(state.classes,a))}</span><span>${a.opensAt&&Date.parse(a.opensAt)>Date.now()?'开放 '+date(a.opensAt)+(a.dueAt?' · 截止 '+date(a.dueAt):''):a.dueAt?'截止 '+date(a.dueAt):'不限截止时间'}</span></div></div><div class="task-stats">${a.published?(!counts?'<span class="hint">'+(state.rosterError?'班级人数待重试':'正在核对人数…')+'</span>':offline?`${stat('recorded',(summary.recorded??done.filter(r=>r.grade?.total!=null).length)+' 已录分','is-submitted')}${stat('unrecorded',summary.unrecorded==null?(state.rosterError?'名单待重试':'同步名单…'):summary.unrecorded+' 待录分','is-unrecorded')}`:`${rosterProgress}${stat('submitted',summary.submitted+' 已提交','is-submitted')}${stat('missing',summary.missing==null?(state.rosterError?'名单待重试':counts?'—':'同步名单…'):summary.missing+(opensLater?' 待开始':' 未提交'),!opensLater&&summary.missing>0?'is-missing':summary.missing===0?'is-zero':'is-neutral')}${stat('published',summary.published+' 已出分','is-published')}${summary.review?stat('review',summary.review+' 待处理','is-review'):''}`):'<span class="hint">发布后查看名单</span>'}</div><div class="actions task-actions">${a.published&&!opensLater?`<button type="button" class="primary" data-submission-preview="${h(a.id)}" aria-haspopup="dialog" aria-expanded="false">${action}</button>`:link(target,opensLater?'查看安排':action,'primary')}${menu(a)}</div></article>`;
+      return managementRow({
+        subject,title:link(target,highlightText(a.title,state.assignmentSearch),'task-name'),
+        badges:categoryBadge(a)+examBadge(a)+(!a.published?'<span class="ui-flow-status">草稿</span>':''),
+        meta:`${packTopic}${publicationLabel(a)}<span>${h(audienceLabel(state.classes,a))}</span><span>${a.opensAt&&Date.parse(a.opensAt)>Date.now()?'开放 '+date(a.opensAt)+(a.dueAt?' · 截止 '+date(a.dueAt):''):a.dueAt?'截止 '+date(a.dueAt):'不限截止时间'}</span>`,
+        stats:a.published?(!counts?'<span class="hint">'+(state.rosterError?'班级人数待重试':'正在核对人数…')+'</span>':offline?`${stat('recorded',(summary.recorded??done.filter(r=>r.grade?.total!=null).length)+' 已录分','is-submitted')}${stat('unrecorded',summary.unrecorded==null?(state.rosterError?'名单待重试':'同步名单…'):summary.unrecorded+' 待录分','is-unrecorded')}`:`${rosterProgress}${stat('submitted',summary.submitted+' 已提交','is-submitted')}${stat('missing',summary.missing==null?(state.rosterError?'名单待重试':counts?'—':'同步名单…'):summary.missing+(opensLater?' 待开始':' 未提交'),!opensLater&&summary.missing>0?'is-missing':summary.missing===0?'is-zero':'is-neutral')}${stat('published',summary.published+' 已出分','is-published')}${summary.review?stat('review',summary.review+' 待处理','is-review'):''}`):'<span class="hint">发布后查看名单</span>',
+        actions:`${a.published&&!opensLater?submissionButton(a.id,action):link(target,opensLater?'查看安排':action,'primary')}${menu(a)}`
+      });
     }
     return `<article class="assignment-row compact-task" data-tone="${tone}"><div class="task-copy"><div class="task-title">${target?link(target, highlightText(a.title,state.assignmentSearch), "task-name"):`<strong class="task-name">${highlightText(a.title,state.assignmentSearch)}</strong>`}<span class="badge" data-tone="${tone}">${t ? (a.published ? "已发布" : "草稿") : h(studentAction.label)}</span></div><div class="meta">${categoryBadge(a)}${studentSubject(a)}${t ? `<span>${a.classIds.map((id) => h(state.classes.find((c) => c.id === id)?.name || "班级")).join(" · ")}</span>` : ""}<span>${!t&&studentAction.opensLater?"开放 "+date(a.opensAt):a.dueAt ? "截止 " + date(a.dueAt) : "不限截止时间"}</span></div>${score ? `<p class="assignment-types">${questions.length} 题 · ${score} 分${a.paper?.files?.length ? " · 题纸 " + a.paper.files.reduce((n, f) => n + f.pages, 0) + " 页" : ""}</p>` : ""}${t && a.published ? `<div class="task-stats">${link("overview/" + a.id, records.length + " 人已提交", "text-button")}${review.length ? link("reviews/" + a.id, review.length + " 份待复核", "text-button attention") : ""}<span>${done.length} 人已出分</span></div>` : ""}</div><div class="actions task-actions">${target?link(target, action, "primary"):`<button class="secondary" disabled>${h(action)}</button>`}${t ? link("edit/" + a.id, "编辑") : ""}${t ? menu(a) : ""}</div></article>`;
   }
@@ -381,10 +387,29 @@ export function createWorkspaceUI(ctx) {
     return assignmentCard({key,dueAt:mock.dueAt,title:link(target,highlightText(mock.title,state.assignmentSearch),'card-title'),label,meta,
       detail:'<p class="card-progress">'+h(details.join(' · '))+'</p>',target,action});
   }
+  function submissionButton(id,label) {
+    return `<button type="button" class="primary" data-submission-preview="${h(id)}" aria-haspopup="dialog" aria-expanded="false">${label}</button>`;
+  }
+  function managementRow({subject,title,badges,meta,stats,actions,kind=''}) {
+    return `<article class="assignment-row assignment-management-row${kind}"><div class="task-copy"><div class="task-title"><span class="subject-tag" data-subject="${subject}" data-subject-tone="${subjectInfo(subject)?.tone||'slate'}">${courseLabel(subject)}</span>${title}${badges}</div><div class="meta">${meta}</div></div><div class="task-stats">${stats}</div><div class="actions task-actions">${actions}</div></article>`;
+  }
   function mockManagementRow(mock) {
-    const target='mock-task/'+encodeURIComponent(mock.id), subject=subjectInfo(mock.course);
+    const target='mock-task/'+encodeURIComponent(mock.id);
     const audience=state.classes.find(c=>classKey(c.id)===classKey(mock.classId))?.name;
-    return `<article class="assignment-row assignment-management-row mock-management-row"><div class="task-copy"><div class="task-title"><span class="subject-tag" data-subject-tone="${h(subject?.tone||'slate')}">${h(subject?.label||mock.course)}</span>${link(target,highlightText(mock.title,state.assignmentSearch),'task-name')}<span class="assessment-badge" data-category="homework">自主模考</span></div><div class="meta">${audience?'<span>'+h(audience)+'</span>':''}<span>截止 ${date(mock.dueAt)}</span></div></div><div class="task-stats"><span>${mock.questionCount} 题</span><span>${mock.timeLimitMinutes} 分钟</span></div><div class="actions task-actions">${link(target,'查看名单','primary')}</div></article>`;
+    const counts=mock.summary, total=counts?counts.submitted+counts.missing:0;
+    const scheduled=assignmentOpensLater(mock);
+    const count=(value,label,tone)=>`<span class="roster-count ui-flow-status ${tone}">${value} ${label}</span>`;
+    const stats=counts?[
+      total?`<progress max="${total}" value="${counts.submitted}" aria-label="已交作业进度"></progress>`:'',
+      count(counts.submitted,'已提交','is-submitted'),
+      count(counts.missing,scheduled?'待开始':'未提交',!counts.missing?'is-zero':scheduled?'is-neutral':'is-missing'),
+      counts.published!=null?count(counts.published,'已出分','is-published'):''
+    ].join(''):'<span class="hint">暂无提交统计</span>';
+    return managementRow({kind:' mock-management-row',subject:mock.course,
+      title:link(target,highlightText(mock.title,state.assignmentSearch),'task-name'),
+      badges:'<span class="assessment-badge" data-category="homework">自主模考</span>',
+      meta:`${publicationLabel(mock)}${audience?'<span>'+h(audience)+'</span>':''}<span>${mock.questionCount} 题 · ${mock.timeLimitMinutes} 分钟</span><span>${scheduled?'开放 '+date(mock.opensAt)+' · ':''}截止 ${date(mock.dueAt)}</span>`,
+      stats,actions:scheduled?link(target,'查看安排','primary'):submissionButton(mock.id,'查看提交')});
   }
   function categoryBadge(assignment){
     const {id,label}=categoryOf(assignment);
@@ -457,6 +482,7 @@ export function createWorkspaceUI(ctx) {
       if (!closePreview) refresh();
       else if (!pendingSummary || refresh !== draw) pendingSummary = refresh;
     }
+    let listedMocks=new Map();
     const drawMocks=mountMockList(main.querySelector('[data-mock-tasks]'),{api,link,h,state,refresh:()=>afterPreview(draw)});
     const agenda=t?null:mountRecallAgenda(main.querySelector('#task-workspace'),api);
     const sortPicker = $('#assignment-publish-order');
@@ -511,11 +537,15 @@ export function createWorkspaceUI(ctx) {
       const trigger = event.target.closest('[data-submission-preview]');
       if (!trigger) return;
       closePreview?.(false);
-      const assignment = state.assignments.find(a => a.id === trigger.dataset.submissionPreview);
+      const id=trigger.dataset.submissionPreview, mock=listedMocks.get(id);
+      const assignment = mock || state.assignments.find(a => a.id === id);
       if (!assignment) return;
-      const scope = state.assignmentClass;
+      const scope = mock?.classId || state.assignmentClass;
       closePreview = openSubmissionPreview({trigger, assignment, scope, link, h, api,
         scopeName: state.classes.find(c => classKey(c.id) === classKey(scope))?.name,
+        loadRows:mock?async()=>mockSubmissionRows(await api('self-practice/tasks/'+encodeURIComponent(id))):undefined,
+        recordRoute:mock?'mock-task/'+encodeURIComponent(id):undefined,
+        recordLabel:mock?.mode==='personal'?'查看完整作答记录':undefined,
         onClose(restore) {
           closePreview = null;
           if (pendingSummary) {
@@ -570,6 +600,7 @@ export function createWorkspaceUI(ctx) {
       const priority=!t&&publishOrder==='priority';
       const extras=priority&&['all','todo'].includes(state.assignmentFilter)?taskScope.filter(x=>x.kind!=='assignment'&&x.title.toLocaleLowerCase().includes(term)):[];
       const {counts:mockCounts,rows:mockRows}=drawMocks({course:t?fixed||state.assignmentCourse:subject,term,category});
+      if(t)listedMocks=new Map(mockRows.map(mock=>[mock.id,mock]));
       const mockCount=mockCounts[state.assignmentFilter]||0;
       $$("[data-count]").forEach(
         (el) =>
@@ -583,7 +614,7 @@ export function createWorkspaceUI(ctx) {
         const menu=main.querySelector('.ui-filter-more');
         menu.hidden=draft&&(!picker||picker.disabled);
       }
-      const rows = state.assignmentFilter === 'draft' ? filtered : byPublication(filtered, publishOrder==='priority'?'desc':publishOrder);
+      const rows = t || state.assignmentFilter === 'draft' ? filtered : byPublication(filtered, publishOrder==='priority'?'desc':publishOrder);
       $("#assignment-count").textContent = `${rows.length+mockCount} 份作业`;
       try {
         sessionStorage.setItem(
@@ -635,11 +666,14 @@ export function createWorkspaceUI(ctx) {
         bindActions();
         return;
       }
+      const mocks=new Set(mockRows.map(mock=>({...mock,published:true})));
+      const teacherRows=byPublication([...rows,...mocks],publishOrder);
+      const renderTeacherRow=assignment=>mocks.has(assignment)?mockManagementRow(assignment):row(assignment);
       if (state.assignmentFilter !== "all" || term) {
         pane.innerHTML = section(
           "作业 · " + (rows.length+mockCount),
           "blue",
-          mockRows.map(mockManagementRow).join("")+rows.map(row).join(""),
+          teacherRows.map(renderTeacherRow).join(""),
         );
         bindActions();
         return;
@@ -647,8 +681,8 @@ export function createWorkspaceUI(ctx) {
       let primary = "",
         secondary = "";
       if (t) {
-        const published=rows.filter(a=>a.published),draft=rows.filter(a=>!a.published);
-        if(published.length||mockCount)primary+=section('已发布 · '+(published.length+mockCount),'blue',mockRows.map(mockManagementRow).join('')+published.map(row).join(''));
+        const published=teacherRows.filter(a=>a.published),draft=rows.filter(a=>!a.published);
+        if(published.length)primary+=section('已发布 · '+published.length,'blue',published.map(renderTeacherRow).join(''));
         if(draft.length)primary+=section('草稿 · '+draft.length,'lilac',draft.map(row).join(''));
       } else {
         const todo = rows

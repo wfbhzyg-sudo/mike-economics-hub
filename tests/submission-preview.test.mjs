@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {mockSubmissionRows} from '../homework/mock-tasks.js';
 import {groupSubmissionRows} from '../homework/submission-preview.js';
 
 test('five raw percentage bands retain zero, exact boundaries and extra credit', () => {
@@ -30,3 +31,15 @@ test('scope, selected makeup and pending states keep each student in one group',
   assert.equal(count,8);
 });
 
+
+test('assigned mocks show actual accuracy for either paper mode, with active attempts still unsubmitted',()=>{
+  for(const mode of ['personal','common']){
+    const rows=mockSubmissionRows({task:{mode,classId:'demo',questionCount:20},students:[
+      {name:'A',progress:{status:'submitted',total:17}},{name:'B',progress:{status:'submitted',total:0}},
+      {name:'C',progress:{status:'active',total:2}},{name:'D',progress:null},
+      {name:'E',progress:{status:'submitted',total:null}}]});
+    const {bands,missing,extra}=groupSubmissionRows(rows,'demo',false);
+    assert.deepEqual(bands,[[{name:'A',rate:85}],[],[],[],[{name:'B',rate:0}]]);
+    assert.deepEqual(missing,['C','D']);assert.deepEqual(extra.review,['E']);
+  }
+});

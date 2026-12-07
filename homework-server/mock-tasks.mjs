@@ -76,7 +76,29 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
       if(method==='POST'){enforceTeacher();return publish(ctx,await ctx.body(ctx.req));}
       assert(method==='GET','不支持此操作',405);
       if(!teacher)return {tasks:await studentMocks(db,user)};
-      return {tasks:(await db.find(kind,{teacherId:user.id})).map(t=>({...rules(t,user.id),progress:null}))};
+      const tasks=await db.find(kind,{teacherId:user.id});
+      if (!tasks.length) return {tasks:[]};
+      const [students,snapshots]=await Promise.all([ctx.availableStudents(),db.getMany(tasks.map(t=>t.id+':roster'),undefined,'assigned-mock-roster')]);
+      const current=new Map();
+      for (const student of students) for (const cls of student.classIds||[]) {
+        const key=classKey(cls);
+        if (!current.has(key)) current.set(key,new Set());
+        current.get(key).add(student.id);
+      }
+      const originals=new Map(snapshots.map(snapshot=>[snapshot.id,snapshot.students]));
+      const attempts=[], totals=new Map();
+      for (const task of tasks) {
+        const members=new Set(current.get(classKey(task.classId)));
+        for (const student of originals.get(task.id+':roster')||[]) members.add(student.id);
+        totals.set(task.id,members.size);
+        for (const id of members) attempts.push(attemptIdFor(id,'assigned/'+task.id));
+      }
+      const counts=await db.mockSubmissionCounts(attempts);
+      return {tasks:tasks.map(task=>{
+        const total=totals.get(task.id), {submitted=0,scored=0}=counts.get(task.id)||{};
+        return {...rules(task,user.id),publishedAt:task.createdAt,progress:null,
+          summary:{submitted,missing:total-submitted,published:task.mode==='common'?scored:null}};
+      })};
     }
     const task=await db.get(route[2]);
     assert(canRead(task,user),'找不到这份模考作业',404);

@@ -10,6 +10,13 @@ export function mockStatus(task,p,at=Date.now()){
   if(Date.parse(task.opensAt)>at)return '尚未开放';
   return '未开始';
 }
+export function mockSubmissionRows({task,students}) {
+  return students.map(({name,progress})=>{
+    const submitted=progress?.status==='submitted';
+    return {name,classIds:[task.classId],required:true,state:submitted?'submitted':'missing',
+      grade:submitted && Number.isFinite(progress.total)?{total:progress.total,maxPoints:task.questionCount}:null};
+  });
+}
 export function mountMockList(host,{api,state,refresh}){
   const teacher=state.user.role==='teacher';
   let tasks=[],failed=false;
