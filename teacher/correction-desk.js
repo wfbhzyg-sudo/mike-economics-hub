@@ -69,6 +69,44 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   const jumps=document.createElement('div');jumps.className='cd-phone-jumps';jumps.dataset.phoneTools='';
   jumps.innerHTML='<button type="button" data-jump=".cd-original">查看原题</button><button type="button" data-jump=".cd-response">查看本次订正</button>';
   queueMode.after(jumps);
+  const compact=matchMedia('(max-width:760px), (max-width:950px) and (max-height:520px) and (pointer:coarse)');
+  const current=$('.cd-current'),listButton=$('[data-list]'),bar=$('.cd-bar');
+  const panel=tools.querySelector('.cd-tool-list'),toolsLabel=tools.querySelector('summary span');
+  const decisionJump=document.createElement('button');
+  decisionJump.type='button';decisionJump.dataset.jump='.cd-foot';decisionJump.textContent='处理订正';decisionJump.hidden=true;
+  panel.append(decisionJump);
+  const reviewLinks=document.createElement('nav');
+  reviewLinks.className='cd-review-links';reviewLinks.setAttribute('aria-label','批阅分类');
+  if(document.body.dataset.section==='corrections'){
+    for(const a of document.querySelectorAll('#review-hub a:not([aria-current])'))reviewLinks.append(a.cloneNode(true));
+  }
+  function fitReadingOrder(){
+    const response=read.querySelector('.cd-response'),original=read.querySelector('.cd-original');
+    if(compact.matches){
+      if(original&&response){original.before(response);response.append(foot);}
+      else current.append(foot);
+    }else{
+      if(original&&response)response.before(original);
+      current.append(foot);
+    }
+    decisionJump.hidden=!compact.matches||!foot.querySelector('button');
+  }
+  function fitTools(){
+    tools.open=false;
+    if(compact.matches){
+      panel.append(queueMode);
+      if(reviewLinks.childElementCount)panel.append(reviewLinks);
+      bar.insertBefore(listButton,tools);
+    }else{
+      bar.after(queueMode);current.prepend(listButton);reviewLinks.remove();
+    }
+    toolsLabel.textContent=compact.matches?'更多':'工具';
+    tools.querySelector('summary').setAttribute('aria-label',compact.matches?'更多订正工具':'订正工具');
+    updateListLabel();
+    fitReadingOrder();
+  }
+  fitTools();
+  compact.addEventListener('change',fitTools);
   function jumpTo(selector){
     const section=read.querySelector(selector);
     if(!section)return;
@@ -92,11 +130,11 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     back.href=scopeKind==='work'?'#work/overview/'+encodeURIComponent(scopeId)+'/all/'+encodeURIComponent(initialClass||'all-classes'):'#student/'+encodeURIComponent(scopeId.replace(/^bookself:/,''));
     back.textContent=scopeKind==='work'?'‹ 返回作业':'‹ 返回学生档案';$('.cd-bar').before(back);shell.classList.add('cd-scoped');
   }
-  const clean=()=>{unbind();panels.destroy();stopped=true;seq++;readSeq++;clearTimeout(timer);clearInterval(refreshTimer);dropPaper();media?.destroy();document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);document.removeEventListener('keydown',shortcuts);};
+  const clean=()=>{compact.removeEventListener('change',fitTools);unbind();panels.destroy();stopped=true;seq++;readSeq++;clearTimeout(timer);clearInterval(refreshTimer);dropPaper();media?.destroy();document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);document.removeEventListener('keydown',shortcuts);};
   state.viewCleanup=clean;
   function filter(on){$('.cd-filters').classList.toggle('cd-open',on);$('.cd-filters-btn').setAttribute('aria-expanded',String(on));}
   function queue(on){$('.cd-queue').classList.toggle('cd-open',on);$('[data-list]').setAttribute('aria-expanded',String(on));if(on)$('[aria-current=true]')?.focus({preventScroll:true});}
-  function focusListTrigger(){(tools.offsetWidth?tools.querySelector('summary'):$('[data-list]')).focus();}
+  function focusListTrigger(){if(compact.matches){listButton.focus();return;}(tools.offsetWidth?tools.querySelector('summary'):$('[data-list]')).focus();}
   function outside(e){
     if(!shell.isConnected)return;
     if(!e.target.closest('.cd-tools,.cd-filters,.cd-filters-btn'))filter(false);
@@ -122,10 +160,15 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     tools.toggleAttribute('data-filtered',Boolean(cls||term||tab==='all'&&status||group));
     $('.cd-filters-btn').textContent=cls||term||tab==='all'&&status?'已筛选':'筛选';
   }
+  function updateListLabel(){
+    const label=page?'记录列表（'+page.total+'）':'记录列表';
+    listButton.textContent=compact.matches?'记录列表':label+'⌄';
+    listButton.setAttribute('aria-label',label);
+  }
   function list(){
     if(!page)return;
     $('.cd-tabs b').textContent=page.pending;$('.cd-queue header strong').textContent=tab==='todo'?'等待最久优先':'最近提交优先';
-    $('.cd-total').textContent=page.total+' 条';$('[data-list]').textContent='记录列表（'+page.total+'）⌄';
+    $('.cd-total').textContent=page.total+' 条';updateListLabel();
     $('.cd-rows').innerHTML=rows.map((r,i)=>'<button class="cd-row" data-i="'+i+'" aria-current="'+(selected===uid(r))+'"><span><strong>'+h(r.name)+'</strong>'+stateTag(r.status)+'</span><span><span>'+h(r.title)+'</span><small>'+(r.number||/^\d+$/.test(r.questionId)?'第 '+h(r.number||r.questionId)+' 题':'第 '+r.round+' 次订正')+'</small></span><span><small>'+h((r.classIds||[]).map(id=>page.classes.find(c=>c.id===id)?.name).filter(Boolean).join('、')||'历史班级')+'</small><time>'+when(r.at)+'</time></span></button>').join('');
     $('.cd-queue footer').hidden=page.total<=page.limit;$('[data-prev]').disabled=offset===0;$('[data-next]').disabled=offset+page.limit>=page.total;
     $('.cd-queue footer span').textContent=(1+Math.floor(offset/page.limit))+' / '+Math.max(1,Math.ceil(page.total/page.limit));
@@ -134,7 +177,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     if(retry){const b=document.createElement('button');b.className='tw-button';b.textContent='重试';b.onclick=retry;host.append(b);}}
   function clearDetail(){if(document.body.dataset.section==='corrections'){
     const context=document.querySelector('.phone-context');if(context)context.textContent='订正记录';
-  }all("[data-jump]").forEach(b=>b.hidden=true);tools.querySelector("[data-group]").hidden=true;readSeq++;dropPaper();detail=null;media?.destroy();media=null;foot.replaceChildren();read.replaceChildren();}
+  }all("[data-jump]").forEach(b=>b.hidden=true);tools.querySelector("[data-group]").hidden=true;readSeq++;dropPaper();detail=null;media?.destroy();media=null;foot.replaceChildren();current.append(foot);read.replaceChildren();}
   async function load(prefer=selected,background=false,initial=null){
     const ticket=++seq;loading=true;if(!background){clearDetail();message(read,'正在读取订正记录…');shell.setAttribute('aria-busy','true');}
     const params=new URLSearchParams({class:cls,status:tab==='todo'?'manual':status||'all',q:term,offset});
@@ -192,7 +235,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
       originalButton.setAttribute('aria-expanded',String(!folded));
     };
     original.querySelector('h3').append(originalButton);
-    if(q?.text && (lines || q.files?.length || q.text.length>100))originalButton.click();
+    if(q && (lines || q.files?.length || q.text?.length>100))originalButton.click();
     if(!lines && !q?.files?.length && (q?.text||'').length<=100)originalButton.hidden=true;
     if(!first.choice&&!first.text&&!first.files.length){
       const hint=document.createElement('small');hint.className='cd-missing';hint.textContent='首次作答原文未留存';read.append(hint);
@@ -221,6 +264,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     const d=detail,regular=d.status==='manual',editing=!!d.decision&&(regular||changeMore);
     const score=d.mock?'自主模考 · 仅记录订正':[(d.firstScore?'本题首次 '+d.firstScore.score+' / '+d.firstScore.max+' 分':''),d.status==='passed'&&d.credit?'订正补回 '+d.credit+' 分':d.creditEnabled&&Number.isFinite(d.potential)?'本题可补 '+d.potential+' 分':d.creditEnabled?'按作业规则补分':'仅记录订正'].filter(Boolean).join(' · ');
     foot.innerHTML=(editing?'<form><div class="cd-decisions">'+(d.status!=='passed'?'<button class="cd-primary" value="passed">通过订正</button>':'')+(d.status!=='revise'?'<button value="revise" data-open-return aria-haspopup="dialog">'+(d.status==='passed'?'撤销通过并退回':'退回补充')+'</button>':'')+'</div></form>':'')+'<div class="cd-score"><small>'+h(score)+'</small>'+(d.decision&&!regular?'<button data-change>'+(changeMore?'取消':'更改验收决定…')+'</button>':'')+'</div><p class="cd-error" role="alert"></p>';
+    fitReadingOrder();
     const more=foot.querySelector('[data-change]');if(more)more.onclick=()=>{changeMore=!changeMore;actions();};
     if(!editing)return;
     foot.querySelector('form').onsubmit=async e=>{e.preventDefault();const decision=e.submitter?.value;if(busy||!decision)return;
@@ -238,7 +282,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     };
   }
   $('.cd-rows').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;closePhoneMenu();queue(false);void pick(uid(rows[Number(b.dataset.i)]),true);};
-  $('[data-list]').onclick=()=>queue(true);$('[data-hide]').onclick=()=>{queue(false);focusListTrigger();};
+  listButton.onclick=()=>queue(!$('.cd-queue').classList.contains('cd-open'));$('[data-hide]').onclick=()=>{queue(false);focusListTrigger();};
   $('.cd-filters-btn').onclick=()=>filter(!$('.cd-filters').classList.contains('cd-open'));
   all('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;offset=0;status='';filter(false);chrome();void load('');});
   classControl.onchange=e=>{cls=e.target.value;offset=0;filter(false);void load('');};
