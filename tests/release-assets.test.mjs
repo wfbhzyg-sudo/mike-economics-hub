@@ -30,3 +30,11 @@ test('worker production image includes its runtime module dependency graph',asyn
  const pending=['worker.mjs'],seen=new Set();
  while(pending.length){const name=pending.pop();if(seen.has(name))continue;seen.add(name);assert(copies.has('local-worker/'+name),'Missing worker image module: '+name);const source=await readFile(new URL('../local-worker/'+name,import.meta.url),'utf8');for(const m of source.matchAll(/(?:from\s*|import\s*\(\s*)['"]\.\/([^'"]+\.mjs)['"]/g))pending.push(m[1]);}
 });
+
+test('teacher and student shell styles carry the content revisions used by the release', async () => {
+ const {execFileSync}=await import('node:child_process');
+ const {fileURLToPath}=await import('node:url');
+ execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/stamp-workspace-styles.mjs',import.meta.url)), '--check']);
+ const docker=await readFile(new URL('../Dockerfile',import.meta.url),'utf8');
+ assert.ok(docker.includes('RUN node scripts/stamp-workspace-styles.mjs'));
+});
