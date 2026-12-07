@@ -286,12 +286,12 @@ body > .tw-brand {
   gap: 12px;
   padding: 5px 20px;
   align-items: center;
-  background: var(--ui-primary);
-  color: white;
-  border-bottom: 1px solid rgb(255 255 255 / 18%);
+  background: var(--surface);
+  color: var(--ui-ink);
+  border-bottom: 1px solid var(--ui-line);
 }
 .tw-brand > .tw-desk-anchor { flex: 0 0 auto; order: -3; font: 650 15px var(--tw-sans); min-height: 44px; }
-.tw-brand > .tw-desk-anchor img { filter: brightness(0) invert(1); width: 26px; height: 26px; }
+.tw-brand > .tw-desk-anchor img { width: 26px; height: 26px; }
 .tw-brand > #toggle-teacher-sidebar { order: -2; }
 #toggle-teacher-sidebar {
   display: grid;
@@ -299,7 +299,7 @@ body > .tw-brand {
   min-height: var(--control-h);
   min-width: var(--control-h);
   padding: 4px;
-  border: 1px solid rgb(255 255 255 / 32%);
+  border: 1px solid var(--ui-line);
   border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
@@ -322,8 +322,8 @@ body > .tw-brand {
   margin-left: auto;
   min-height: var(--control-h);
   padding: 4px 10px;
-  background: #fff;
-  color: var(--ui-primary);
+  background: var(--ui-primary);
+  color: white;
   font: 650 13px var(--tw-sans);
 }
 #teacher-class-slot:not([hidden]) + #publish-shortcut { margin-left: 0; }
@@ -335,11 +335,11 @@ body > .tw-brand {
 .bank-head-actions { gap:8px; flex-wrap:wrap; }
 #teacher-list-actions:not([hidden]) { display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
 .tw-brand .tw-account :is(button,a) { color: var(--ui-ink); }
-.tw-brand :is(a,select,button,summary):focus-visible { outline: 2px solid #a6d4ff; outline-offset: 2px; }
+.tw-brand :is(a,select,button,summary):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .tw-nav-group h2 {
   margin: 9px 10px 4px;
   font: 650 12px var(--tw-sans);
-  color: var(--on-navy-muted, #bfccda);
+  color: var(--ui-muted);
 }
 .tw-sidebar #teacher-navigation a { min-height: 38px; padding-block: 6px; }
 #teacher-secondary { padding-top: 8px; margin-top: 12px; }
