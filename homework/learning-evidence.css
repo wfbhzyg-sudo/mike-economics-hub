@@ -99,7 +99,28 @@ body .gj-chart-actions>div[hidden],body .gj-chart-footer[hidden] {display:none}
 /* Answer and elimination are distinct hit targets within one question option. */
 body :is(.mcq-work,.sp-run) .answer-pair {gap:6px}
 body :is(.mcq-work,.sp-run) .answer-pair .strike-dot {background:#f4f7fa}
-body :is(.mcq-work,.sp-run) .answer-pair .strike-dot[aria-pressed=true] {background:#dee8ef;color:#203c54}
+body :is(.mcq-work,.sp-run) .answer-pair:has(.excluded) {
+  background:#dfe5eb; border-color:#8797a7;
+}
+body :is(.mcq-work,.sp-run) .answer-pair [data-choice].excluded {
+  position:relative; background:transparent; color:#425364; text-decoration:none;
+}
+.answer-pair [data-choice].excluded > :is(span,small) {
+  color:inherit; text-decoration:line-through 2px;
+}
+/* A scanned choice can contain just one letter. Cross the available answer area. */
+.answer-pair [data-choice].excluded:not(:has(small)) > span { text-decoration:none; }
+.answer-pair [data-choice].excluded:not(:has(small))::after {
+  content:""; position:absolute; inset-inline:6px; top:50%;
+  border-top:2px solid currentColor; pointer-events:none;
+}
+body :is(.mcq-work,.sp-run) .answer-pair .strike-dot[aria-pressed=true] {
+  background:#4c6072; color:white;
+}
+.strike-dot[aria-pressed=true] > span { display:none; }
+.answer-pair .strike-dot[aria-pressed=true]::after {
+  content:"恢复"; margin:0; font:600 13px/1.2 system-ui;
+}
 @media(max-width:380px){body[data-work-route=assignments] .assignment-toolbar .filter-tabs:has(.task-more-filters){gap:5px}}
 @media(min-width:801px) and (max-width:1120px){
  .roster-paper #roster-rows :is(.roster-table-head,.student-submission-row){grid-template-columns:minmax(95px,1.4fr) minmax(62px,.85fr) minmax(72px,1fr) minmax(36px,.5fr) minmax(72px,.85fr);gap:8px;padding-inline:10px}

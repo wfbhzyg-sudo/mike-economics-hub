@@ -36,7 +36,7 @@ body[data-section=guide] #workspace{padding:0;margin:0}
   .guide-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   .guide-ink{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px}
   .guide-last{grid-column:1/-1;grid-row:2}
-  .guide-hero-actions a,.guide-foot :is(a,button),.guide-tile nav a{min-height:44px}
+  .guide-hero-actions a,.guide-foot :is(a,button),.guide-tile nav a,.guide-tile h2 a{min-height:44px}
   .guide-tile nav{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:430px){
@@ -185,3 +185,7 @@ body[data-section=lecture] #workspace{margin-top:12px}
 .ar-person>summary:after{content:'＋';color:#657d7a}.ar-person[open]>summary:after{content:'−'}.ar-person>summary span{color:#54666a;font-size:14px}
 .ar-person-body{padding:0 10px 12px;border-inline-start:2px solid var(--ink);margin:0 0 12px 2px}.ar-evidence{margin-bottom:8px}.ar-evidence strong{font-size:13px}.ar-evidence ul{padding:0;margin:0;list-style:none}.ar-evidence a,.ar-profile{display:inline-flex;align-items:center;min-height:32px}.ar-empty{padding:24px 0}
 @media(max-width:760px){.guide-today a{min-height:44px}.attention-paper{padding:12px 15px;border-radius:5px}.ar-title{padding:10px 0}.ar-overview{display:block;padding:10px 0 14px}.ar-chart{gap:13px;margin-top:6px}.ar-count{display:flex;flex-wrap:wrap;gap:0 4px}.ar-count progress{margin-top:3px}.ar-summary{padding:10px 12px}.ar-summary button,.ar-evidence a,.ar-back,.ar-profile{min-height:44px}.ar-person>summary{grid-template-columns:minmax(4em,.4fr) minmax(0,1fr) auto;gap:6px}.ar-sections>section{margin-top:16px}}
+
+@media (min-width:761px) and (max-width:950px) and (max-height:520px) and (pointer:coarse) {
+  .guide :is(.guide-hero-actions a,.guide-foot a,.guide-foot button,.guide-tile a,.guide-today a) { min-height:44px; }
+}

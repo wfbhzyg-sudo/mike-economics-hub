@@ -241,3 +241,9 @@
  .gj-record-bar .gj-view-switch button{padding-inline:7px}
  .gj-record-bar:has(.gj-view-switch[hidden]){gap:0}
 }
+
+@media (max-width:760px), (min-width:761px) and (max-width:950px) and (max-height:520px) and (pointer:coarse) {
+  .gj-glance [data-grade-open], .gj-glance [data-grade-chapters] a {
+    min-height:var(--ui-hit-size); align-content:center;
+  }
+}
