@@ -145,3 +145,44 @@ body[data-phone-shell=teacher] {--control-ink:#18364a;--control-line:#cbd7dc;--c
     margin:0;overflow-y:auto;overscroll-behavior:contain;
   }
 }
+
+/* Phone correction reading */
+@media (max-width:760px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
+  body[data-section=corrections]:has(.cd-review-links) #review-hub {display:none}
+  body[data-phone-shell] :is(#workspace,#homework-main) .cd:has(.cd-tools) {
+    grid-template-rows:auto minmax(0,1fr);
+  }
+  body[data-phone-shell] :is(#workspace,#homework-main) .cd.cd-scoped:has(.cd-tools) {
+    grid-template-rows:auto auto minmax(0,1fr);
+  }
+  :is(#workspace,#homework-main) .cd>.cd-bar {
+    display:flex;align-items:center;gap:4px;justify-content:flex-start;margin:0 0 4px;
+  }
+  :is(#workspace,#homework-main) .cd-bar>.cd-tabs {margin-right:auto}
+  :is(#workspace,#homework-main) .cd-bar>[data-list],
+  :is(#workspace,#homework-main) .cd-bar>.cd-tools {display:block}
+  :is(#workspace,#homework-main) .cd-bar>[data-list] {
+    width:auto;margin:0;align-self:center;min-height:40px;padding:4px 8px;
+    font-size:13px;white-space:nowrap;background:transparent;border-color:transparent;
+  }
+  .cd-bar .cd-filters-btn,.cd .cd-tool-list :is([data-records],[data-group]) {display:none}
+  :is(#workspace,#homework-main) .cd .cd-tool-list .cd-mode {
+    display:grid;gap:0;margin:3px 0 0;padding-top:3px;border-top:1px solid var(--line);
+  }
+  :is(#workspace,#homework-main) .cd-tool-list .cd-mode button {
+    text-align:start;min-height:40px;padding-inline:12px;
+  }
+  .cd-tool-list .cd-review-links {display:flex;border-top:1px solid var(--line);gap:4px}
+  .cd-review-links a {flex:1;color:var(--ink);text-align:center;padding:10px 4px}
+  .cd .cd-response .cd-foot {margin:0;padding:5px 4px 7px;background:transparent}
+  .cd .cd-response .cd-decisions {display:flex;justify-content:flex-end;gap:6px}
+  .cd .cd-decisions button {width:auto;min-height:40px;padding:5px 12px}
+  .cd .cd-response .cd-score {margin-top:3px}
+  .cd .cd-response .cd-score small {font-size:12px}
+  .cd .cd-response {grid-row:1}
+  .cd .cd-response section p:last-child {margin-bottom:4px}
+  .cd .cd-bar .cd-tools>summary {min-height:40px}
+  .cd .cd-queue:not(.cd-open),.cd .cd-question-tools [aria-pressed],.cd-bar .cd-filters:not(.cd-open) {display:none}
+  .cd .cd-queue.cd-open {position:absolute;inset:0;z-index:2;display:flex;background:#f7fafb}
+  .cd .cd-queue.cd-open [data-hide] {display:block}
+}
