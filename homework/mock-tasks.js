@@ -3,20 +3,20 @@ import {classKey} from './course-scope.js';
 
 const root='self-practice/tasks';
 const time=value=>new Date(value).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
-function status(task,p,at=Date.now()){
+export function mockStatus(task,p,at=Date.now()){
   if(p?.status==='submitted')return p.autoSubmitted?'已自动交卷':'已交卷';
   if(p)return Date.parse(p.deadlineAt)<=at?'到时收卷':'进行中';
   if(Date.parse(task.dueAt)<=at)return '未开考已截止';
   if(Date.parse(task.opensAt)>at)return '尚未开放';
   return '未开始';
 }
-export function mountMockList(host,{api,link,h,state,refresh}){
+export function mountMockList(host,{api,state,refresh}){
   const teacher=state.user.role==='teacher';
   let tasks=[],failed=false;
   async function load(){
     try{
       ({tasks}=await api(root));failed=false;
-      if(host.isConnected)refresh();
+      if(host.isConnected){host.replaceChildren();refresh();}
     }catch{
       failed=true;
       if(!host.isConnected)return;
@@ -24,9 +24,9 @@ export function mountMockList(host,{api,link,h,state,refresh}){
     }
   }
   load();
-  return ({course,term,category,omit})=>{
+  return ({course,term,category})=>{
     const counts={all:0};
-    if(failed)return counts;
+    if(failed)return {counts,rows:[]};
     const cls=state.assignmentClass||state.workspaceClassId;
     const base=tasks.filter(t=>(!teacher||!cls||classKey(t.classId)===classKey(cls))&&(!course||course==='all'||t.course===course)
       &&(!category||category==='homework')&&t.title.toLocaleLowerCase().includes(term));
@@ -36,9 +36,7 @@ export function mountMockList(host,{api,link,h,state,refresh}){
       counts.all++;counts[key]=(counts[key]||0)+1;
       return state.assignmentFilter==='all'||state.assignmentFilter===key;
     });
-    const visible=rows.filter(t=>!omit?.has(t.id));
-    host.innerHTML=visible.length?'<h2>自主模考作业</h2>'+visible.map(t=>'<article class="assignment-row mock-task-row"><div><strong>'+link('mock-task/'+encodeURIComponent(t.id),h(t.title),'task-name')+'</strong><div class="meta">'+h(subjectInfo(t.course)?.label||t.course)+' · '+t.questionCount+' 题 · '+t.timeLimitMinutes+' 分钟 · '+time(t.dueAt)+' 截止</div></div>'+link('mock-task/'+encodeURIComponent(t.id),teacher?'查看名单':status(t,t.progress),'secondary')+'</article>').join(''):'';
-    return counts;
+    return {counts,rows};
   };
 }
 export async function mockTaskPage(ctx,id){
@@ -96,22 +94,22 @@ export async function mockTaskPage(ctx,id){
   if(!host.isConnected)return;
   host.innerHTML='<h1>'+h(task.title)+'</h1>'+link('assignments','返回作业列表')+'<p>'+h(subjectInfo(task.course)?.label||task.course)+' · '+task.questionCount+' 题 · '+task.timeLimitMinutes+' 分钟 · '+(task.mode==='common'?'全班同卷':'因人组卷')+'</p><p>'+(task.opensAt?time(task.opensAt)+' 开放 · ':'')+time(task.dueAt)+(task.deadlineRule==='hard'?' 统一收卷':' 关闭开卷入口，已开卷可用满时长')+'</p>';
   if(teacher){
-    const roster=students.map(s=>{
-      const weak=s.progress?.topics?.filter(t=>t.correct<t.count).map(t=>h(t.topic))||[];
-      const score=s.progress?.status==='submitted'&&task.mode==='common'?' · '+s.progress.total+' / '+task.questionCount:'';
-      return '<div class="assignment-row mock-task-row"><div><strong>'+h(s.name)+'</strong>'+
-        (weak.length?'<div class="meta">待巩固 '+weak.join('、')+'</div>':'')+'</div>'+
-        '<span class="ui-flow-status">'+status(task,s.progress)+score+'</span></div>';
+    host.className='paper mock-records';
+    const common=task.mode==='common', submitted=students.filter(s=>s.progress?.status==='submitted').length;
+    const rows=students.map(({name,progress})=>{
+      const weak=progress?.topics?.filter(t=>t.correct<t.count).map(t=>h(t.topic))||[];
+      const score=common && progress?.status==='submitted' && Number.isFinite(progress.total)
+        ? progress.total+' / '+task.questionCount : '—';
+      return `<tr><th scope="row">${h(name)}</th><td><span class="ui-flow-status">${mockStatus(task,progress)}</span></td>${common?'<td class="mock-score">'+score+'</td>':''}<td>${weak.join('、')||'—'}</td></tr>`;
     });
-    host.innerHTML+='<h2>提交名单 · '+students.filter(s=>s.progress?.status==='submitted').length+' / '+students.length+
-      '</h2><button type="button" class="secondary" data-refresh>刷新名单</button>'+roster.join('');
+    host.innerHTML+=`<div class="mock-records-heading"><h2>提交名单 <small>${submitted} / ${students.length}</small></h2><button type="button" class="secondary" data-refresh>刷新名单</button></div>${rows.length?`<table><thead><tr><th scope="col">学生</th><th scope="col">交卷状态</th>${common?'<th scope="col">得分</th>':''}<th scope="col">待巩固</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'<p class="hint">暂无学生记录。</p>'}`;
     host.querySelector('[data-refresh]').onclick=()=>mockTaskPage(ctx,id).catch(e=>ctx.toast(e.message));return;
   }
   const offset=Date.parse(serverNow)-Date.now();
   host.innerHTML+='<p data-message role="status"></p><button type="button" class="primary" data-open></button>';
   const button=host.querySelector('[data-open]'),message=host.querySelector('[data-message]');
   function paintStart(){
-    const at=Date.now()+offset,phase=status(task,progress,at),canStart=phase==='未开始';
+    const at=Date.now()+offset,phase=mockStatus(task,progress,at),canStart=phase==='未开始';
     const end=task.deadlineRule==='hard'?Math.min(at+task.timeLimitMinutes*60000,Date.parse(task.dueAt)):at+task.timeLimitMinutes*60000;
     message.textContent=canStart?'现在开卷可作答约 '+Math.ceil((end-at)/60000)+' 分钟，预计 '+time(end)+' 收卷。离开页面也继续计时。':phase;
     button.disabled=!canStart&&!progress;
