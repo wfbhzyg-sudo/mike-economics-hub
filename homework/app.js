@@ -22,7 +22,7 @@ import {viewMemory} from './view-memory.js';
 import {studyControls} from './study-workflow.js';
 import {classKey as discussionClassKey} from './course-scope.js';
 import {submissionLabel} from './ui-labels.js';
-import {loadWorkspaceData} from './route-data.js';
+import {loadWorkspaceData,teacherAssignmentCards,learningPath,restoreLearningReferences} from './route-data.js';
 import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
 import {createWorkspaceUI,arrangeAssignmentFields} from "./workspace-ui.js";
@@ -153,7 +153,7 @@ async function api(path, options = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30000);
   try {
-    const response = await fetch("/api/homework/" + path, {
+    const response = await fetch("/api/homework/" + learningPath(path), {
       credentials: "same-origin",
       ...options,
       signal: options.signal || controller.signal,
@@ -175,7 +175,7 @@ async function api(path, options = {}) {
     if(affectsDeskTask(path,options)){
       try{localStorage.setItem(taskChangeKey,crypto.randomUUID());}catch{}
     }
-    return value;
+    return restoreLearningReferences(value);
   } catch (error) {
     if (controller.signal.aborted) {const error=new Error("连接超时，请稍后重试。已保存的内容不会丢失。");error.retryable=true;throw error;}
     if(error instanceof TypeError){const networkError=new Error(navigator.onLine?"连接暂时中断，请重试。已上传文件仍保留。":"网络已断开，请联网后继续。当前草稿会暂存。");networkError.retryable=true;throw networkError;}
@@ -341,7 +341,7 @@ function showLogin(register = false) {
   state.classes = [];
   state.assignments = [];
   state.submissions = [];
-  state.files.clear();
+  state.files=new Map();
   state.csrf = "";
   clearTimeout(pollTimer);
   nav?.destroy();
@@ -378,10 +378,20 @@ async function refresh(route = 'assignments', version = state.routeVersion, open
     if (version===state.routeVersion) Object.assign(state,{assignments:[],classes:[],submissions:inbox?.submissions || []});
     return;
   }
+  if(state.user?.role==='teacher' && (!route || route==='assignments')){
+    const {assignments,classes}=opening || await teacherAssignmentCards(api);
+    if(version===state.routeVersion)Object.assign(state,{assignments,classes,submissions:[]});
+    return;
+  }
+  if(state.user?.role==='student' && /^result\/[^/]+/.test(route)){
+    const {classes}=await api('classes');
+    if(version===state.routeVersion)Object.assign(state,{classes,assignments:[],submissions:[]});
+    return;
+  }
   const studentHome = state.user?.role !== 'teacher' && ['','assignments'].includes(route.split(/[/?]/)[0]);
   const [data, learning, agenda] = await Promise.all([
-    loadWorkspaceData(key=>api(key==='submissions' && state.user?.role==='teacher' && ['assignments','reviews','review'].includes(route.split('/')[0])?'submissions?view=worklist':key), route, embedded && !['assignments','reviews','review'].includes(route.split('/')[0]) ? embeddedContext.classId : ''),
-    studentHome ? api('learning').catch(() => null) : Promise.resolve(null),
+    loadWorkspaceData(key=>api(studentHome && ['assignments','submissions'].includes(key) ? key+'?view=cards' : key==='submissions' && state.user?.role==='teacher' && ['assignments','reviews','review'].includes(route.split('/')[0])?'submissions?view=worklist':key), route, embedded && !['assignments','reviews','review'].includes(route.split('/')[0]) ? embeddedContext.classId : ''),
+    studentHome ? api('learning?view=home').catch(() => null) : Promise.resolve(null),
     studentHome ? api('student-agenda') : null,
   ]);
   if (version === state.routeVersion) {
@@ -418,14 +428,13 @@ async function newAssignment() {
 }
 async function metadata(ids) {
   if (!Array.isArray(ids) || !ids.length) return;
-  await Promise.all(
-    ids
-      .filter((x) => !state.files.has(x))
-      .map(async (id) => {
-        const { file } = await api(`files/${id}?meta=1`);
-        state.files.set(id, file);
-      }),
-  );
+  const cache=state.files, missing=[...new Set(ids)].filter(id=>!cache.has(id));
+  for(let i=0;i<missing.length;i+=20){
+    const batch=missing.slice(i,i+20);
+    const files=batch.length===1 ? [(await api('files/'+encodeURIComponent(batch[0])+'?meta=1')).file]
+      : (await post('files/metadata',{ids:batch})).files;
+    for(const file of files)cache.set(file.id,file);
+  }
 }
 let previewGallery=null,previewVersion=0,previewTrigger=null;
 function resetPreview(){
@@ -892,7 +901,7 @@ async function resultPage(id,focusId) {
  const a=state.assignments.find(x=>x.id===s.assignmentId)||s.assignment||{title:'作业提交'};
  await metadata(s.files);if(version!==state.routeVersion)return;
  const g=s.publishedGrade;
- const retryThis=state.user.role==='student' && assignmentState(a,state.submissions).zeroRetryOf===s.id;
+ const retryThis=state.user.role==='student' && (s.canRetryZero ?? (assignmentState(a,state.submissions).zeroRetryOf===s.id));
  const retryLink=retryThis?link('submit/'+s.assignmentId,'重新作答','primary'):'';
  if((a.offline||a.format==='score')&&!s.offlineEvidence&&!s.offlineMakeup&&!s.frqFeedback?.length){
   const total=g?.total??null,max=Number(g?.maxPoints??0),rate=total!==null&&max?Math.round(total/max*1000)/10:null;

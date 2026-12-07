@@ -11,6 +11,25 @@ export function workspaceCollections(route = 'assignments') {
   return ['assignments', 'submissions', 'classes'];
 }
 
+// Restore the per-submission assignment reference from this same, freshly authorized response.
+export function learningPath(path) {
+  if(!/^learning(?:\?|$)/.test(path) || path.includes('view=home'))return path;
+  return path+(path.includes('?')?'&':'?')+'assignmentRefs=1';
+}
+export function restoreLearningReferences(data) {
+  if(!data?.assignmentRefs)return data;
+  const assignments=new Map(data.assignments.map(a=>[a.id,a]));
+  for(const submission of data.submissions){
+    if(submission.assignmentRef){submission.assignment=assignments.get(submission.assignmentId);delete submission.assignmentRef;}
+  }
+  return data;
+}
+
+export async function teacherAssignmentCards(api) {
+  const [{assignments},{classes}]=await Promise.all([api('assignments?view=cards'),api('classes')]);
+  return {assignments,classes};
+}
+
 export async function loadWorkspaceData(api, route, classId = '') {
   const collections = workspaceCollections(route);
   const values = await Promise.all(collections.map(async key => [key, (await api(key))[key]]));

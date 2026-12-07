@@ -262,7 +262,7 @@ export function createWorkspaceUI(ctx) {
     if (!a) return;
     dialog(
       a.title,
-      `<div class="dialog-options ui-action-groups"><section aria-label="内容编辑">${link("edit/" + a.id, "编辑作业")}${link("answer/" + a.id, "参考答案与评分标准")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}</section><section aria-label="分发与归并">${(hasExamLink(a)||categoryOf(a).id!=='homework')?'<button type="button" class="secondary" data-exam-group>补考成绩归并</button>':''}${(a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length)?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button></section><section aria-label="危险操作"><button class="danger" data-delete>移入回收站</button></section></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
+      `<div class="dialog-options ui-action-groups"><section aria-label="内容编辑">${link("edit/" + a.id, "编辑作业")}${link("answer/" + a.id, "参考答案与评分标准")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}</section><section aria-label="分发与归并">${(hasExamLink(a)||categoryOf(a).id!=='homework')?'<button type="button" class="secondary" data-exam-group>补考成绩归并</button>':''}${(a.hasAnswerPaper ?? (a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length))?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button></section><section aria-label="危险操作"><button class="danger" data-delete>移入回收站</button></section></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
       (d) => {
         d.querySelectorAll("a").forEach((a) => (a.onclick = () => d.close()));
         const group=$('[data-exam-group]',d);
@@ -280,7 +280,7 @@ export function createWorkspaceUI(ctx) {
         if(maximum)maximum.onclick=async()=>{
           maximum.disabled=true;
           try{
-            const {assignment}=await api('assignments/'+a.id);
+            const {assignment}=await api('assignments/'+a.id+'?view=maximum');
             if(d.open && maximum.isConnected){d.close();maximumDialog(assignment);}
           }catch(err){$('.form-error',d).textContent=err.message;maximum.disabled=false;}
         };
@@ -805,7 +805,7 @@ export function createWorkspaceUI(ctx) {
           const {updates}=await api('learning/correction-updates');
           const status=new Map(updates.map(r=>[r.id,r]));
           if(pending.some(({verification:v})=>status.get(v.id)?.status!==v.status || status.get(v.id)?.revision!==v.revision)){
-            const [fresh,updatedAgenda]=await Promise.all([api('learning'),api('student-agenda')]);
+            const [fresh,updatedAgenda]=await Promise.all([api('learning?view=home'),api('student-agenda')]);
             if(!view.isConnected||version!==state.routeVersion)return;
             const grades=new Map(fresh.submissions.map(s=>[s.id,s.publishedGrade]));
             for(const s of state.submissions)if(grades.has(s.id))s.publishedGrade=grades.get(s.id);

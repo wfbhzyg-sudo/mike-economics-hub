@@ -5,6 +5,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
+import {imageByteCache} from "./image-cache.mjs";
 import { id, now, hash } from "./store.mjs";
 import { assert, text } from "./validation.mjs";
 export const MAX_FILE = 20 * 1024 * 1024,
@@ -30,6 +31,7 @@ export function createFiles(store) {
     },
   });
   const Bucket = process.env.S3_BUCKET;
+  const cachedImage=imageByteCache();
   return {
     async upload(bytes, { owner, purpose, name, evidenceKey }) {
       if(evidenceKey){
@@ -93,6 +95,7 @@ export function createFiles(store) {
         width,
         height,
         size: bytes.length,
+        ...(mime.startsWith("image/") ? {sha256:hash(bytes)} : {}),
         originalSize: originalBytes.length, originalMime,
         ...(purpose==="correction-source"?{digest:hash(originalBytes)}:{}),
         createdAt: now(),
@@ -126,6 +129,15 @@ export function createFiles(store) {
       });
       copy.originalKey=file.originalKey||(file.originalSize?file.id+"/original":file.id);copy.originalSize=file.originalSize||file.size;copy.originalMime=file.originalMime||file.mime;
       await store.put("file",copy);return copy;
+    },
+    async imageBytes(file, tag, thumb) {
+      if(!['image/png','image/jpeg','image/webp'].includes(file.mime) || !(file.size>0)
+        || file.size>(thumb?4*1024*1024:512*1024) || (!thumb&&!tag))return null;
+      return cachedImage(tag && (thumb?'thumb-v1:':'original:')+tag,async()=>{
+        const body=await this.read(file);
+        const bytes=Buffer.from(await body.transformToByteArray());
+        return thumb ? sharp(bytes,{limitInputPixels:30000000}).resize({width:256,height:256,fit:'inside',withoutEnlargement:true}).webp({quality:78}).toBuffer() : bytes;
+      });
     },
     async readOriginal(file, range) {
       return (await s3.send(new GetObjectCommand({Bucket,Key:file.originalKey||(file.originalSize?file.id+"/original":file.id),...(range?{Range:`bytes=${range.start}-${range.end}`}:{})}))).Body;

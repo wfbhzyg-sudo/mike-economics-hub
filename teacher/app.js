@@ -5,6 +5,7 @@ import {subjectInfo} from '../homework/subject-catalog.js';
 import {singleClassCourse, classKey} from '../homework/course-scope.js';
 import {bindDisclosureMenus} from '../homework/disclosure-menu.js';
 import {accuracyBadge} from '../homework/score-bands.js';
+import {teacherAssignmentCards,learningPath,restoreLearningReferences} from '../homework/route-data.js';
 import {loadTeacherStyles, loadTeacherStartup, selectedTeacherClass, takeGuideStartup, takeTeacherIdentity} from './startup.js';
 import {viewMemory} from '../homework/view-memory.js';
 import {prepareForm, validateForm} from '../homework/form-feedback.js';
@@ -61,7 +62,7 @@ function toast(message){const el=$('#tw-toast');el.textContent=message;el.classL
 async function request(url,options={}){const controller=state.controller;const r=await fetch(url,{credentials:'same-origin',cache:'no-store',signal:options.signal||AbortSignal.any([controller?.signal||new AbortController().signal,AbortSignal.timeout(25000)]),...options,headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf,...options.headers},body:options.body===undefined?undefined:JSON.stringify(options.body)});const value=await r.json();if(!r.ok){if(r.status===401){location.replace('/?next='+encodeURIComponent(location.pathname+location.hash));}const error=Error(value.error||'暂时无法完成，请重试');error.status=r.status;throw error;}return value;}
 const api=(path,options)=>request('/api/teacher-portal/core/'+path,options);
 const prepareOriginalPDF=()=>loadTeacherStyles('reader');
-const hw=(path,options)=>request('/api/homework/'+path,options);
+const hw=(path,options)=>request('/api/homework/'+learningPath(path),options).then(restoreLearningReferences);
 const mutate=(path,method,body)=>api(path,{method,body});
 function download(value,name){const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 const dirtyForms=new Set();
@@ -404,7 +405,7 @@ async function work(route='assignments',admin=false){
  const session=initialSession?Promise.resolve(initialSession):hw('me').then(value=>({value}),error=>({error}));
  const focus=route.match(/^review\/([^/]+)(?:\/item-([^/]+))?$/);
  const guideClass=focus && state.lastHash==='#guide' && classId ? '&class='+encodeURIComponent(classId) : '';
- const initialData=route==='reviews' ? hw('submissions?view=review-inbox')
+ const initialData=route==='assignments' ? teacherAssignmentCards(hw) : route==='reviews' ? hw('submissions?view=review-inbox')
    : focus ? hw('submissions/'+focus[1]+'?view=review-focus&feedback='+encodeURIComponent(focus[2]?decodeURIComponent(focus[2]):'')+guideClass) : null;
  const [homework,opening]=await Promise.all([loadHomework(),initialData,loadTeacherStyles('work',route),
    focus ? import('../homework/review-studio.js') : null]);

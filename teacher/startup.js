@@ -62,6 +62,11 @@ if (typeof document !== 'undefined' && document.querySelector('script[data-guide
   earlyGuide.catch(()=>{}); // start() owns error handling and retry.
 }
 
+// On a direct link start the embedded workspace download before teacher/app.js finishes loading.
+if(typeof document!=='undefined' && document.querySelector('script[data-guide-start]') && /^#(?:work\/|library(?:\/|$))/.test(location.hash)){
+  void import('../homework/app.js').catch(()=>{});
+}
+
 // Preserve stylesheet precedence across deep links and repeated visits.
 const styleLoads = new WeakMap();
 export function loadTeacherStyles(section, route = '') {

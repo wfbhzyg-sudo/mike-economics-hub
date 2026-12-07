@@ -85,7 +85,7 @@ const server = createServer(async (request, response) => {
     if (
       !(
         pages.has(relative) ||
-        homeworkAsset ||
+        homeworkAsset || /^homework\/layout-[a-f0-9]{16}\.css$/.test(relative) ||
         (relative.startsWith("assets/") &&
           !relative.split("/").some((part) => part.startsWith(".")))
       ) ||

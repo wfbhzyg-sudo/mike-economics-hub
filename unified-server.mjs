@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {createHash} from 'node:crypto';
 import {teacherAssets} from './auth/teacher-assets.mjs';
 import {deskPage} from './assets/notebook/desk-context.js';
 import {bookselfTarget} from './homework-server/review-links.mjs';
@@ -40,6 +41,7 @@ for(const file of ['homework/paper-check.js','homework/frq-feedback.js','homewor
 pages.add('homework/learning-evidence.css');
 for(const file of ['homework/calculator-button.js','homework/calculator.js','homework/calculator.css'])pages.add(file);
 const compressed=new Map();
+const assetTags=new Map();
 const deskShell=(await readFile(resolve(root,'desk.html'),'utf8')).match(/<main id="desk"[\s\S]*?<\/main>/)[0];
 const notebookEnabled=process.env.NOTEBOOK_HOME_ENABLED!=='0';
 const server=http.createServer(async(req,res)=>{
@@ -95,7 +97,7 @@ const server=http.createServer(async(req,res)=>{
    else if(!publicAssets.has(relative)){res.writeHead(401,{'Content-Type':'application/json'}).end('{"error":"请先登录"}');return;}
   }else if((relative==='login.html'||relative==='desk-login.html')&&u.searchParams.get('account')!=='password'){auth.redirect(res,'/');return;}
   const file=resolve(root,relative),type=types[extname(file)];
-  if(!file.startsWith(root+sep)||!type||!(pages.has(relative)||relative.startsWith('assets/'))){res.writeHead(404).end();return;}
+  if(!file.startsWith(root+sep)||!type||!(pages.has(relative)||relative.startsWith('assets/')||/^(?:teacher|homework)\/layout-[a-f0-9]{16}\.css$/.test(relative))){res.writeHead(404).end();return;}
   const info=await stat(file);if(!info.isFile()){res.writeHead(404).end();return;}
   res.setHeader('Content-Type',type);res.setHeader('Vary','Cookie, Accept-Encoding');
   if(/^assets\/notebook\/(desk-v1\.css|bootstrap-v1\.js)$/.test(relative))res.setHeader('Cache-Control','private, max-age=86400');
@@ -105,6 +107,16 @@ const server=http.createServer(async(req,res)=>{
   if(pdfVersion && u.searchParams.get('v')===pdfVersion)res.setHeader('Cache-Control','private, max-age=31536000, immutable');
   if(relative.startsWith('assets/homeroom/'))res.setHeader('Cache-Control','no-store');
   else if(publicAssets.has(relative))res.setHeader('Cache-Control',/^companion\.(js|css)$/.test(relative)?'public, no-cache':'public, max-age=86400');
+  if(signed && /^(?:teacher|homework)\/[^/]+\.(?:css|js)$/.test(relative) && !publicAssets.has(relative)){
+   // Revalidate only after the session and teacher role checks. No personalized HTML or API responses.
+   let tag=assetTags.get(file);
+   if(!tag||tag.mtime!==info.mtimeMs){
+     tag={mtime:info.mtimeMs,value:'W/"'+createHash('sha256').update(await readFile(file)).digest('base64url')+'"'};
+     assetTags.set(file,tag);
+   }
+   res.setHeader('Cache-Control','private, no-cache');res.setHeader('ETag',tag.value);
+   if(req.headers['if-none-match']?.split(',').some(t=>t.trim()===tag.value)){res.writeHead(304).end();return;}
+  }
   if(relative==='teacher/index.html'){
    const session={user:auth.publicUser(signed),csrf:auth.csrf(req)};
    const json=JSON.stringify(session).replaceAll('<','\\u003c');
