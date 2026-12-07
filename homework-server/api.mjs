@@ -76,7 +76,9 @@ const safeUser = (u) => ({
   unified: Boolean(u.unified),
   canManageGrading: u.role === "teacher" && (!u.unified || u.canManageGrading === true),
 });
-export const publicAssignment = (a) => ({
+export function publicAssignment(a, cards=false) {
+  const paper=cards===true ? null : paperOf(a);
+  return {
   assessmentCategory:categoryOf(a).id, makeupFor:a.makeupFor||undefined,makeupForByClass:a.makeupForByClass||undefined,
   scoreMode:a.scoreMode==='bonus'?'bonus':'average',
   supportsCorrectionReview:Boolean(a.offlineEdition || (!a.offline && a.format!=='score')),
@@ -88,22 +90,28 @@ export const publicAssignment = (a) => ({
   publishedAt: a.publishedAt || null,
   course: a.course,
   libraryUnit:a.libraryUnit||null, libraryUnits:a.libraryUnits||[], libraryCollection:a.libraryCollection||null, libraryCourse:a.libraryCourse||null,
-  instructions: paperOf(a).instructions,
-  questionFiles: paperOf(a).questionFiles,
-  paper:paperOf(a),readingScope:paperOf(a).readingScope,submissionGuide:paperOf(a).submissionGuide,mainQuestionFile:paperOf(a).mainQuestionFile,
+  ...(paper ? {instructions:paper.instructions,questionFiles:paper.questionFiles,paper,readingScope:paper.readingScope,submissionGuide:paper.submissionGuide,mainQuestionFile:paper.mainQuestionFile} : {}),
   classIds: a.classIds,
   dueAt: a.dueAt, correctionDueAt:a.correctionDueAt||null,
   gradingMode:a.gradingMode||"manual", allowLate:Boolean(a.allowLate), allowResubmit:a.allowResubmit!==false,
   version: a.version,
-  questions: a.rubric?.map((q) => ({
+  questions: cards===true ? a.rubric?.map(q=>({id:q.id})) : a.rubric?.map((q) => ({
     id: q.id,
     prompt: q.prompt, ...(q.promptSupplement?{promptSupplement:true}:{}),
     maxPoints: q.maxPoints, type:q.type||"short", knowledge:q.knowledge||"",
-    options:q.options||[],questionImages:q.questionImages||[],paperLocation:questionLocation(paperOf(a),q.id),lessonReference:questionLessonReference(q,a),
+    options:q.options||[],questionImages:q.questionImages||[],paperLocation:questionLocation(paper,q.id),lessonReference:questionLessonReference(q,a),
   })),
   createdAt: a.createdAt,
   deletedAt: a.deletedAt || null,
-});
+  };
+}
+function submissionCard(s) {
+  const grade=s.publishedGrade;
+  return {id:s.id,assignmentId:s.assignmentId,status:s.status,createdAt:s.createdAt,updatedAt:s.updatedAt,
+    submittedAt:s.submittedAt,manualScoreEntry:Boolean(s.manualScoreEntry),offlineMakeup:s.offlineMakeup?{mode:s.offlineMakeup.mode}:null,
+    ...(s.status==='draft'?{text:Boolean(s.text?.trim()),choices:s.choices}:{}),
+    publishedGrade:grade?{total:grade.total,absent:grade.absent,maxPoints:grade.maxPoints??(grade.questions||[]).reduce((n,q)=>n+Number(q.maxPoints||0),0)}:null};
+}
 const publicSubmission = (s) => ({
   id: s.id, createdAt: s.createdAt, offlineMakeup:s.offlineMakeup, manualScoreEntry: Boolean(s.manualScoreEntry), offlineEvidence:s.offlineEvidence ? {total:s.offlineEvidence.total,maxPoints:s.offlineEvidence.maxPoints}:undefined,
   assignmentId: s.assignmentId,
@@ -789,11 +797,15 @@ export async function createHomework({externalAuth} = {}) {
         for(const student of students)if(labels.has(student.id))student.homeroom=labels.get(student.id);
       }
       const accessibleWork = async (c) => {
-        const allAssignments=user.role==='teacher'?await db.find('assignment',{teacherId:user.id},c):await db.list('assignment',c);
-        const allSubmissions=await db.find('submission',user.role==='teacher'?{assignmentId:allAssignments.map(a=>a.id)}:{studentId:user.id},c);
-        const assignments=allAssignments.filter(a=>user.role==='teacher'?a.teacherId===user.id:(studentCanAccessAssignment(a,user))||allSubmissions.some(s=>s.studentId===user.id&&s.assignmentId===a.id&&s.status!=='draft'));
-        const submissions=allSubmissions.filter(s=>user.role==='teacher'?assignments.some(a=>a.id===s.assignmentId):s.studentId===user.id);
-        return {assignments,submissions};
+        if(user.role==='student'){
+          const [visible,submissions]=await Promise.all([db.studentAssignments(user,c),db.find('submission',{studentId:user.id},c)]);
+          const known=new Set(visible.map(a=>a.id));
+          const historical=[...new Set(submissions.filter(s=>s.status!=='draft'&&!known.has(s.assignmentId)).map(s=>s.assignmentId))];
+          return {assignments:[...visible,...await db.getMany(historical,c,'assignment')],submissions};
+        }
+        const allAssignments=await db.find('assignment',{teacherId:user.id},c);
+        const submissions=await db.find('submission',{assignmentId:allAssignments.map(a=>a.id)},c);
+        return {assignments:allAssignments,submissions};
       };
       if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
         teacher();const a=await requireAssignment(route[1],user),key='review-links:'+hash(a.id);
@@ -1127,15 +1139,22 @@ export async function createHomework({externalAuth} = {}) {
           mistakes=groupMistakes([...mistakes,...mockMistakes(attempts,notes,privateDrafts).map(verified)]);
         }
         const insights=user.role==='student'?(await db.find('insight-report',{studentId:user.id})).filter(r=>r.status==='published'&&r.audience?.kind==='student').map(r=>({id:r.id,scope:r.scope,dataVersion:r.dataVersion,templateVersion:r.templateVersion,headline:r.headline,stats:r.stats,metrics:r.metrics,evidence:r.evidence,status:r.status,source:r.source,observations:r.observations,nextSteps:r.nextSteps,limitations:r.limitations,publishedAt:r.publishedAt})).slice(0,3):[];
+        if(user.role==='student' && url.searchParams.get('view')==='home'){
+          const progress=mistakes.map(({assignmentId,submissionId,progressStatus,status,verification})=>
+            ({assignmentId,submissionId,progressStatus,status,verification:verification?{id:verification.id,status:verification.status,revision:verification.revision}:null}));
+          return (json(res,{insights,mistakes:progress,submissions:submissions.map(submissionCard)}),true);
+        }
         const assignmentIndex=new Map(assignments.map(a=>[a.id,a]));
         const performance=user.role==='student'&&url.searchParams.get('performance')==='1'?await performanceOf(work,classes,mistakes,submissions):undefined;
-        return (json(res,{classes,insights,students,performance,assignments:assignments.map(a=>{const publicData=publicAssignment(a);
+        const assignmentRefs=url.searchParams.get('assignmentRefs')==='1';
+        return (json(res,{...(assignmentRefs?{assignmentRefs:true}:{}),classes,insights,students,performance,assignments:assignments.map(a=>{const publicData=publicAssignment(a);
           if(a.examScoreChoices)publicData.examScoreChoices=user.role==='teacher'?a.examScoreChoices:{[user.id]:a.examScoreChoices[user.id]};
           if(user.role==='student'){const eligible=audienceClasses(a,user);if(eligible.length)publicData.classIds=eligible;}
           if(user.role==='teacher')publicData.questions?.forEach((q,i)=>{const ref=a.rubric[i];q.sourcePages=ref.sourcePages||'';q.correctOptions=ref.manualGradingRequired?[]:ref.correctOptions||[];});
           return {...publicData,...(user.role==='teacher'?{individualRecipients:a.individualRecipients}:{}),audience:user.role==='teacher'?{confirmedAt:a.recipients?.at||null,students:(a.recipients?.students||[]).map(u=>({id:u.id,classIds:u.classIds}))}:{confirmedAt:a.recipients?.at||null,required:Boolean(a.recipients?.students?.some(u=>u.id===user.id&&u.classIds.some(c=>a.classIds.includes(c))))}}}),submissions:submissions.filter(x=>user.role==='student'||x.status!=='draft').map(x=>{
             const a=assignmentIndex.get(x.assignmentId)||{};
-            if(!x.offlineEvidence)return {...publicSubmission(x),studentId:x.studentId,assignment:publicAssignment(a)};
+            if(!x.offlineEvidence)return {...publicSubmission(x),studentId:x.studentId,
+              ...(assignmentRefs&&a.id?{assignmentRef:true}:{assignment:publicAssignment(a)})};
             // The class-wide response already includes each assignment's question list once.
             const {rubric,...summary}=a;
             return {...publicSubmission({...x,rubricSnapshot:[]}),studentId:x.studentId,assignment:publicAssignment(summary)};
@@ -1221,6 +1240,18 @@ export async function createHomework({externalAuth} = {}) {
         });return (json(res,saved),true);
       }
       if (route[0] === "files") {
+        if(method==='POST' && route.length===2 && route[1]==='metadata'){
+          const {ids}=await body(req);
+          assert(Array.isArray(ids) && ids.length>0 && ids.length<=20 && ids.every(id=>typeof id==='string'&&id.length>0&&id.length<=256),'附件列表无效');
+          const unique=[...new Set(ids)], records=await db.getMany(unique,undefined,'file');
+          assert(records.length===unique.length,'附件不存在或无权查看',404);
+          // Keep concurrent permission reads bounded for large galleries.
+          for(let i=0;i<records.length;i+=4){
+            const allowed=await Promise.all(records.slice(i,i+4).map(f=>f?.mime && authorizeFile(f,user,availableClasses)));
+            assert(allowed.every(Boolean),'附件不存在或无权查看',404);
+          }
+          return (json(res,{files:records}),true);
+        }
         if(route[1]&&route[2]==='reading'&&['GET','PUT'].includes(method)){
           const f=await db.get(route[1]);assert(f?.mime==='application/pdf'&&await authorizeFile(f,user,availableClasses),'附件不存在或无权查看',404);
           const key='reading:'+hash(user.id+':'+f.id);
@@ -1279,10 +1310,22 @@ export async function createHomework({externalAuth} = {}) {
           const size = download ? (f.originalSize || f.size) : f.size;
           const range = method === 'GET' ? byteRange(req.headers.range, size) : null;
           if (range === false) {res.writeHead(416, {'Content-Range':`bytes */${size}`, 'Accept-Ranges':'bytes'}).end();return true;}
-          const etag=courseFileETag(f,{download,range:Boolean(req.headers.range)});
+          const originalTag=courseFileETag(f,{download,range:Boolean(req.headers.range)});
+          const thumbnail=url.searchParams.get('thumb')==='1' && !download && !req.headers.range && f.mime.startsWith('image/');
+          const etag=thumbnail && originalTag ? originalTag.replace('"sha256-','"thumb-v1-') : originalTag;
           const cacheHeaders={'Cache-Control':'private, no-cache', 'Vary':'Cookie', ...(etag?{'ETag':etag}:{})};
           if(matchesETag(req.headers['if-none-match'],etag)){
             res.writeHead(304,cacheHeaders).end();return true;
+          }
+          if(!download && !req.headers.range && f.mime.startsWith('image/') && (thumbnail || (method==='GET' && originalTag))){
+            // If thumbnail creation is busy or the input is unsupported, fall through to the original.
+            const bytes=await files.imageBytes(f,originalTag,thumbnail).catch(error=>{if(!thumbnail)throw error;return null;});
+            if(bytes){
+              res.writeHead(200,{...cacheHeaders,'Content-Type':thumbnail?'image/webp':f.mime,'Content-Length':bytes.length,
+                'Accept-Ranges':'bytes','Content-Disposition':"inline; filename*=UTF-8''"+encodeURIComponent(f.name)}).end(method==='HEAD'?undefined:bytes);
+              return true;
+            }
+            if(thumbnail){delete cacheHeaders.ETag;cacheHeaders['Cache-Control']='private, no-store';}
           }
           const downloadName=(download?(f.originalMime||f.mime):f.mime)==='application/pdf'&&!/\.pdf$/i.test(f.name)?f.name+'.pdf':f.name;
           const headers = {
@@ -1354,7 +1397,7 @@ export async function createHomework({externalAuth} = {}) {
         }
         if (method === "GET" && !route[1]) {
           if (user.role === "teacher") {
-            const assignments = await db.teacherAssignments(user.id, url.searchParams.get("trash")==="1");
+            const assignments = await db.teacherAssignments(user.id, url.searchParams.get("trash")==="1", url.searchParams.get("view")==="cards");
             return (json(res, {assignments}), true);
           }
           const all = await db.studentAssignments(user);
@@ -1366,7 +1409,7 @@ export async function createHomework({externalAuth} = {}) {
           }
           const assignments=all.map(a=>{
             const attempt=attempts.get(`${a.id}:${a.version}`);
-            return {...publicAssignment(studentTiming(a,user.id)),classIds:audienceClasses(a,user),
+            return {...publicAssignment(studentTiming(a,user.id),url.searchParams.get("view")==="cards"),classIds:audienceClasses(a,user),
               attemptProgress:attemptProgress(attempt,a.rubric||[])};
           });
           return (json(res,{assignments}),true);
@@ -1568,6 +1611,11 @@ export async function createHomework({externalAuth} = {}) {
             const scope={studentId:user.id,assignmentId:a.id};
             const attempts=await recover(await db.find('submission',scope),scope,[a]);
             return (json(res,{assignment:{...publicAssignment(a),classIds:audienceClasses(a,user)},submissions:attempts.map(publicSubmission)}),true);
+          }
+          if(method==='GET' && !route[2] && url.searchParams.get('view')==='maximum'){
+            teacher();
+            const grades=scoreMaximum(a)==null ? (await db.find('submission',{assignmentId:a.id})).map(s=>s.publishedGrade) : [];
+            return (json(res,{assignment:{...a,maxPoints:scoreMaximum(a,grades)}}),true);
           }
           if (method === "GET")
             return (
@@ -1784,6 +1832,7 @@ export async function createHomework({externalAuth} = {}) {
           const scope=user.role==='teacher'?{assignmentId:assignments}:{studentId:user.id};
           const raw=await db.find('submission',scope);
           const rows=await recover(raw,scope,await db.getMany([...new Set(raw.map(s=>s.assignmentId))]));
+          if(user.role==='student' && url.searchParams.get('view')==='cards')return (json(res,{submissions:rows.map(submissionCard)}),true);
           return (
             json(res, {
               submissions: rows.map((s) =>
@@ -1871,12 +1920,16 @@ export async function createHomework({externalAuth} = {}) {
             const payload=await frqAnnotations({db,s,user,question:route[3],method,body:method==='PUT'?(teacher(),await body(req)):null,requireSubmission});
             return (json(res,payload),true);
           }
-          let receiptAssignment, correctionSummary, correctionRowsForReceipt, historyQuestions;
+          let receiptAssignment, receiptRetry, correctionSummary, correctionRowsForReceipt, historyQuestions;
           if(method==='GET'&&(!route[2]||route[2]==='pdf')){
             const scope={assignmentId:s.assignmentId,studentId:s.studentId};
             const [attempts,reviews,assignment]=await Promise.all([db.find('submission',scope),correctionReview.reviews(scope),db.get(s.assignmentId)]);
             receiptAssignment=assignment;
             const all=applyRecovery(attempts,reviews,assignment?[assignment]:[]);
+            if(user.role==='student' && !route[2] && url.searchParams.get('receipt')==='1' && assignment){
+              receiptAssignment=studentTiming(assignment,user.id);
+              receiptRetry=assignmentState(receiptAssignment,all).zeroRetryOf===s.id;
+            }
             if (user.role==='student' && !route[2] && url.searchParams.get('receipt')==='1' && assignment && s.publishedGrade?.questions?.length) {
               const notes=await db.find('mistake-note',scope);
               historyQuestions=notes.filter(n=>n.corrections?.some(e=>e.submissionId?e.submissionId===s.id:attempts.length===1)).map(n=>String(n.questionId));
@@ -1986,7 +2039,7 @@ export async function createHomework({externalAuth} = {}) {
                 initialFeedback={submissionId:s.id,question:id,data};
               }
             }
-            return (json(res,{...(initialFeedback?{initialFeedback}:{}),...(queue ? {queue} : {}),submission:{...detail,...(historyQuestions?{historyQuestions}:{}),...(correctionSummary?{correctionSummary,correctionRows:correctionRowsForReceipt}:{}),responses:s.responses||{},assignment:publicAssignment(receiptAssignment??await db.get(s.assignmentId))}}),true);
+            return (json(res,{...(initialFeedback?{initialFeedback}:{}),...(queue ? {queue} : {}),submission:{...detail,...(receiptRetry!==undefined?{canRetryZero:receiptRetry}:{}),...(historyQuestions?{historyQuestions}:{}),...(correctionSummary?{correctionSummary,correctionRows:correctionRowsForReceipt}:{}),responses:s.responses||{},assignment:publicAssignment(receiptAssignment??await db.get(s.assignmentId))}}),true);
           }
           teacher();
           const b = await body(req);

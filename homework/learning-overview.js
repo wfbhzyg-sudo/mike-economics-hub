@@ -9,7 +9,7 @@ import {unitIdentity,subjectInfo} from './subject-catalog.js';
 import {studentReportUrl} from './student-report-link.js';
 import {scoreSources,showTeacherEvidence} from './learning-evidence.js';
 import {courseLabel,singleClassCourse} from './course-scope.js';
-import {studyReportMarkup} from './study-workflow.js';
+import {studyReportMarkup} from './study-report-markup.js';
 import {scoreMaximum} from './score-entry.js';
 // Teacher-facing learning overview: class matrix, student profiles and
 // assignment-level detail. Data comes from the existing /learning payload so

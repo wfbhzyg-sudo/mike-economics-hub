@@ -15,14 +15,12 @@ import {audiencePicker,bindAudiencePicker,audienceLabel} from './audience-picker
 import {paperDownload,downloadLabel} from './paper-download.js';
 import {receiptEvidence,receiptActions} from './learning-evidence.js';
 import {deskPage,onDeskPage,taskChangeKey,affectsDeskTask} from '../assets/notebook/desk-context.js';
-import {mountLessonLinks} from './lesson-panel.js';
 import {resultBadge} from './result-badge.js';
 import {questionMarker} from './question-marker.js';
 import {viewMemory} from './view-memory.js';
-import {studyControls} from './study-workflow.js';
 import {classKey as discussionClassKey} from './course-scope.js';
 import {submissionLabel} from './ui-labels.js';
-import {loadWorkspaceData} from './route-data.js';
+import {loadWorkspaceData,teacherAssignmentCards,learningPath,restoreLearningReferences} from './route-data.js';
 import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
 import {createWorkspaceUI,arrangeAssignmentFields} from "./workspace-ui.js";
@@ -153,7 +151,7 @@ async function api(path, options = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30000);
   try {
-    const response = await fetch("/api/homework/" + path, {
+    const response = await fetch("/api/homework/" + learningPath(path), {
       credentials: "same-origin",
       ...options,
       signal: options.signal || controller.signal,
@@ -175,7 +173,7 @@ async function api(path, options = {}) {
     if(affectsDeskTask(path,options)){
       try{localStorage.setItem(taskChangeKey,crypto.randomUUID());}catch{}
     }
-    return value;
+    return restoreLearningReferences(value);
   } catch (error) {
     if (controller.signal.aborted) {const error=new Error("连接超时，请稍后重试。已保存的内容不会丢失。");error.retryable=true;throw error;}
     if(error instanceof TypeError){const networkError=new Error(navigator.onLine?"连接暂时中断，请重试。已上传文件仍保留。":"网络已断开，请联网后继续。当前草稿会暂存。");networkError.retryable=true;throw networkError;}
@@ -341,7 +339,7 @@ function showLogin(register = false) {
   state.classes = [];
   state.assignments = [];
   state.submissions = [];
-  state.files.clear();
+  state.files=new Map();
   state.csrf = "";
   clearTimeout(pollTimer);
   nav?.destroy();
@@ -378,10 +376,21 @@ async function refresh(route = 'assignments', version = state.routeVersion, open
     if (version===state.routeVersion) Object.assign(state,{assignments:[],classes:[],submissions:inbox?.submissions || []});
     return;
   }
+  if(state.user?.role==='teacher' && (!route || route==='assignments')){
+    const {assignments,classes}=opening || await teacherAssignmentCards(api);
+    if(version===state.routeVersion)Object.assign(state,{assignments,classes,submissions:[]});
+    return;
+  }
+  const receiptRoute=route.split('?')[0].match(/^result\/([^/]+)(?:\/|$)/);
+  if(state.user?.role==='student' && receiptRoute){
+    const [{classes},receipt]=await Promise.all([api('classes'),api('submissions/'+receiptRoute[1]+'?receipt=1')]);
+    if(version===state.routeVersion)Object.assign(state,{classes,assignments:[],submissions:[]});
+    return receipt;
+  }
   const studentHome = state.user?.role !== 'teacher' && ['','assignments'].includes(route.split(/[/?]/)[0]);
   const [data, learning, agenda] = await Promise.all([
-    loadWorkspaceData(key=>api(key==='submissions' && state.user?.role==='teacher' && ['assignments','reviews','review'].includes(route.split('/')[0])?'submissions?view=worklist':key), route, embedded && !['assignments','reviews','review'].includes(route.split('/')[0]) ? embeddedContext.classId : ''),
-    studentHome ? api('learning').catch(() => null) : Promise.resolve(null),
+    loadWorkspaceData(key=>api(studentHome && ['assignments','submissions'].includes(key) ? key+'?view=cards' : key==='submissions' && state.user?.role==='teacher' && ['assignments','reviews','review'].includes(route.split('/')[0])?'submissions?view=worklist':key), route, embedded && !['assignments','reviews','review'].includes(route.split('/')[0]) ? embeddedContext.classId : ''),
+    studentHome ? api('learning?view=home').catch(() => null) : Promise.resolve(null),
     studentHome ? api('student-agenda') : null,
   ]);
   if (version === state.routeVersion) {
@@ -418,14 +427,13 @@ async function newAssignment() {
 }
 async function metadata(ids) {
   if (!Array.isArray(ids) || !ids.length) return;
-  await Promise.all(
-    ids
-      .filter((x) => !state.files.has(x))
-      .map(async (id) => {
-        const { file } = await api(`files/${id}?meta=1`);
-        state.files.set(id, file);
-      }),
-  );
+  const cache=state.files, missing=[...new Set(ids)].filter(id=>!cache.has(id));
+  for(let i=0;i<missing.length;i+=20){
+    const batch=missing.slice(i,i+20);
+    const files=batch.length===1 ? [(await api('files/'+encodeURIComponent(batch[0])+'?meta=1')).file]
+      : (await post('files/metadata',{ids:batch})).files;
+    for(const file of files)cache.set(file.id,file);
+  }
 }
 let previewGallery=null,previewVersion=0,previewTrigger=null;
 function resetPreview(){
@@ -753,7 +761,8 @@ async function submitPage(id) {
    (cached.text!==savedText||JSON.stringify(cached.files)!==JSON.stringify(savedFiles));
  let clientId=useCache?cached.clientId:draft?.clientId||crypto.randomUUID();
  const initialFiles=useCache?cached.files:savedFiles,initialText=useCache?cached.text:savedText;
- await metadata([...a.questionFiles,...initialFiles]);if(version!==state.routeVersion)return;
+ const [{studyControls},{mountLessonLinks}]=await Promise.all([import('./study-workflow.js'),import('./lesson-panel.js'),metadata([...a.questionFiles,...initialFiles])]);
+ if(version!==state.routeVersion)return;
  const expired=!policy.zeroRetryOf&&a.dueAt&&Date.parse(a.dueAt)<Date.now()&&!a.allowLate&&latest?.status!=='returned';
  const locked=!policy.canSubmit;
  const hasPDF=a.questionFiles.some(id=>state.files.get(id)?.mime==='application/pdf');
@@ -885,14 +894,14 @@ function reviews(assignmentId) {
   );
   main.innerHTML = `<section class="paper">${head(teacher ? "REVIEW / 教师复核" : "SUBMISSIONS / 我的记录", teacher ? "作业批阅" : "提交记录", teacher ? "核对初评分，也可以直接改分后发布。" : "每次提交都会保留。成绩发布后，可在这里查看成绩。", teacher?link("reviews/published","已出分作业"):link("assignments","返回作业列表"))}<div ${teacher?"data-work-scroll":""}>${rows.length ? submissionRows(rows) : empty(teacher ? "暂无待复核作业" : "还没有提交记录", teacher ? "需要人工评分的作答会显示在这里。" : "完成一份作业后，你的提交记录会出现在这里。")}</div></section>`;
 }
-async function resultPage(id,focusId) {
- const version=state.routeVersion,{submission:s}=await api('submissions/'+id+'?receipt=1');
+async function resultPage(id,focusId,receipt) {
+ const version=state.routeVersion,{submission:s}=receipt || await api('submissions/'+id+'?receipt=1');
  if(s.publishedGrade&&s.publishedGrade.maxPoints==null)s.publishedGrade.maxPoints=(s.publishedGrade.questions||[]).reduce((n,q)=>n+Number(q.maxPoints||0),0);
  s.files||=[];s.reviewRequests||=[];
  const a=state.assignments.find(x=>x.id===s.assignmentId)||s.assignment||{title:'作业提交'};
  await metadata(s.files);if(version!==state.routeVersion)return;
  const g=s.publishedGrade;
- const retryThis=state.user.role==='student' && assignmentState(a,state.submissions).zeroRetryOf===s.id;
+ const retryThis=state.user.role==='student' && (s.canRetryZero ?? (assignmentState(a,state.submissions).zeroRetryOf===s.id));
  const retryLink=retryThis?link('submit/'+s.assignmentId,'重新作答','primary'):'';
  if((a.offline||a.format==='score')&&!s.offlineEvidence&&!s.offlineMakeup&&!s.frqFeedback?.length){
   const total=g?.total??null,max=Number(g?.maxPoints??0),rate=total!==null&&max?Math.round(total/max*1000)/10:null;
@@ -1009,6 +1018,8 @@ async function resultPage(id,focusId) {
  if(focusId){const target=[...main.querySelectorAll('[data-review-id]')].find(row=>row.dataset.reviewId===String(focusId));target?.scrollIntoView({block:'nearest'});}
  if(state.justSubmitted===s.id)delete state.justSubmitted;
  if(g){
+  const [{studyControls},{mountLessonLinks}]=await Promise.all([import('./study-workflow.js'),import('./lesson-panel.js')]);
+  if(version!==state.routeVersion)return;
   const classes=(state.classes||[]).filter(c=>(a.classIds||[]).some(id=>discussionClassKey(id)===discussionClassKey(c.id)));
   const study=studyControls({api,toast,user:state.user,assignmentId:a.id,version:s.version||a.version,classes});
   const lessons=mountLessonLinks(main,api);
@@ -1331,7 +1342,7 @@ async function render(scroll = true, opening=null) {
     main.innerHTML='<div class="ui-loading-skeleton ui-assignment-loading" role="status"><span class="sr-only">正在打开作业列表…</span><i></i><i></i><i></i></div>';
   }
   try {
-    const [tools]=await Promise.all([routeTools(route),refresh(embedded ? embeddedRoute : location.hash.slice(1), version, opening)]);
+    const [tools,routeData]=await Promise.all([routeTools(route),refresh(embedded ? embeddedRoute : location.hash.slice(1), version, opening)]);
     if (version !== state.routeVersion) return;
     const teacher = state.user.role === "teacher";
     if (
@@ -1374,7 +1385,7 @@ async function render(scroll = true, opening=null) {
     else if (["grades","history","gradebook"].includes(route)){state.reviewReturn=null;await learning.gradebook(id);}
     else if(route==="mistakes")await learning.mistakes(id,questionId,libraryMode,libraryDetail);
     else if(route==="overview"&&id)await learning.overview(id,questionId,libraryMode,libraryDetail);
-    else if (route === "result" && id) await resultPage(id,questionId);
+    else if (route === "result" && id) await resultPage(id,questionId,routeData);
     else if (route === "review" && id) await reviewPage(id,questionId,opening);
     else if (route === "device") await devicePage();
     else if (route === "account") accountPage();

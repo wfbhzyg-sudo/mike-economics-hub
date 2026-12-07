@@ -122,8 +122,18 @@ export function createStore(connectionString, schema = "homework") {
         ORDER BY COALESCE(data->>'submittedAt',data->>'createdAt','') DESC,id DESC LIMIT 1`,[studentId,assignmentId]);
       return rows.map(r=>r.receipt);
     },
-    async teacherAssignments(teacherId, trash) {
-      const {rows} = await pool.query(`SELECT a.data, v.data->>'confirmedAt' AS first_publication
+    async teacherAssignments(teacherId, trash, cards = false) {
+      // List cards never need the original questions, answer keys or marking guides.
+      const fields = ['id','title','classIds','individualRecipients','course','libraryUnit','libraryUnits','librarySourceUnit',
+        'libraryCourse','libraryPackTopic','libraryCollection','published','publishedAt','opensAt','dueAt','format','offline',
+        'assessmentCategory','assessmentType','assessmentMode','offlineType','makeupFor','makeupForByClass','scoreMode'];
+      const projection = cards ? `jsonb_strip_nulls(jsonb_build_object(${fields.map(k=>`'${k}',a.data->'${k}'`).join(',')},
+        'rubric',(SELECT jsonb_agg(DISTINCT jsonb_build_object('type',q->'type')) FROM jsonb_array_elements(coalesce(nullif(a.data->'rubric','null'),nullif(a.data->'questions','null'),'[]')) q),
+        'hasAnswerPaper', coalesce(jsonb_array_length(nullif(a.data->'rubric','null')),0)>0
+          OR coalesce(jsonb_array_length(nullif(a.data->'draftRubric','null')),0)>0
+          OR coalesce(jsonb_array_length(nullif(a.data->'questionFiles','null')),0)>0
+          OR coalesce(jsonb_array_length(nullif(a.data#>'{publishedPaper,questionFiles}','null')),0)>0))` : 'a.data';
+      const {rows} = await pool.query(`SELECT ${projection} AS data, v.data->>'confirmedAt' AS first_publication
         FROM ${table} a ${firstPublicationJoin}
         WHERE a.kind='assignment' AND a.data->>'teacherId'=$1
           AND (a.data->>'deletedAt' IS NOT NULL)=$2
