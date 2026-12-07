@@ -674,18 +674,39 @@ body .ui-undo-toast.ui-leaving { opacity: 0; transform: translateY(8px); transit
 .submission-pages { margin-right:auto; display:flex; align-items:center; gap:6px; }
 .submission-pages output { font-size:.82rem; white-space:nowrap; }
 .submission-pages button[aria-disabled="true"] { opacity:.35; }
-dialog.submission-sheet { position:fixed; inset:auto 0 0; width:min(100%,768px); max-width:100%; max-height:calc(100dvh - 8px); margin:0 auto; border-radius:14px 14px 0 0; }
-dialog.submission-sheet::backdrop { background:#102a4359; }
-.submission-sheet > footer { padding-bottom:max(4px,env(safe-area-inset-bottom)); }
-@media(max-width:760px) {
-  .submission-preview > header,.submission-preview > footer { padding-inline:8px; padding-block-start:3px; }
-  .submission-preview-body { padding:3px 3px; }
-  .submission-group h3 { flex-direction:column; gap:0; padding:2px; font-size:clamp(10px,2.9vw,13px); white-space:nowrap; }
-  .submission-preview-body li { flex-direction:column; align-items:flex-start; gap:0; padding:1px 2px; font-size:.79rem; }
-  .submission-preview-body li small,.submission-group h3 small { font-size:.69rem; line-height:1.2; }
-  .submission-pages button,.submission-sheet header button { min-width:44px; height:44px; }
-  .submission-sheet footer a { min-height:44px; }
+dialog.submission-sheet {
+  position:fixed; inset:auto 0 0; margin:0 auto; padding:0;
+  width:min(100%,768px); max-width:100%; max-height:calc(100vh - 12px);
+  max-height:min(90dvh,calc(100dvh - env(safe-area-inset-top,0px) - 8px));
+  border-radius:18px 18px 0 0; isolation:isolate;
 }
+dialog.submission-sheet[open] {display:flex;flex-direction:column}
+dialog.submission-sheet::backdrop {background:#102a4359}
+.submission-sheet > header,.submission-sheet > footer {flex:none;background:var(--surface,white)}
+.submission-sheet > header {padding:10px 16px;align-items:center}
+.submission-sheet > header > div {min-width:0}
+.submission-sheet > header button {width:44px;height:44px;min-width:44px;border:0;border-radius:50%;background:var(--shell-ground,#edf2f5)}
+.submission-sheet .submission-preview-body {
+  flex:0 1 auto; min-height:0; overflow:auto; overscroll-behavior-y:contain;
+  padding:4px 16px 10px; background:var(--surface,white);
+}
+.submission-sheet .submission-bands,.submission-sheet .submission-pending-list {display:block}
+.submission-sheet .submission-group {border:0}
+.submission-sheet .submission-group h3,.submission-sheet .submission-pending-title {
+  display:flex;flex-direction:row;align-items:center;gap:7px;margin:0;padding:8px 0 4px;
+  background:transparent;border:0;color:var(--ui-ink);font-size:13px;line-height:1.4;
+}
+.submission-sheet .submission-group h3 {justify-content:flex-start}
+.submission-sheet .submission-group h3::before {content:"";width:8px;height:8px;border-radius:50%;background:var(--band)}
+.submission-sheet .submission-preview-body li {
+  display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:12px;padding:5px 0;min-height:30px;box-sizing:border-box;
+  line-height:1.4;font-size:14px;border-bottom:1px solid var(--ui-line);
+}
+.submission-sheet .submission-preview-body li small {flex:none;white-space:nowrap;font-size:13px}
+.submission-sheet > footer {
+  padding:8px max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+}
+.submission-sheet > footer a {width:100%;min-height:44px;box-sizing:border-box;border-radius:9px}
 @media (max-width: 767px) {
   .homework-surface .assignment-row.assignment-management-row:has([data-submission-preview]) { grid-template-columns:minmax(0,1fr) auto; }
   .homework-surface .assignment-management-row .task-actions:has([data-submission-preview]) { position:relative; z-index:1; align-items:center; }

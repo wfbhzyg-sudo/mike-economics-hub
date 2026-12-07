@@ -43,7 +43,7 @@ function percentage(rate) {
 }
 
 export function openSubmissionPreview({trigger, assignment, scope, scopeName, link, h, api, loadRows, recordRoute, recordLabel, onClose}) {
-  const sheet = matchMedia('(max-width: 760px)').matches || !('showPopover' in HTMLElement.prototype);
+  const sheet = matchMedia('(max-width: 760px), (max-width: 950px) and (max-height: 520px) and (pointer: coarse)').matches || !('showPopover' in HTMLElement.prototype);
   const panel = document.createElement(sheet ? 'dialog' : 'section');
   panel.id = 'assignment-submission-preview';
   panel.className = 'submission-preview ' + (sheet ? 'submission-sheet' : 'ui-anchored-popover');
@@ -61,10 +61,12 @@ export function openSubmissionPreview({trigger, assignment, scope, scopeName, li
   const [previous,next] = pager.querySelectorAll('button');
   previous.onclick = () => showPage(page - 1);
   next.onclick = () => showPage(page + 1);
-  const observer = new ResizeObserver(scheduleFit);
-  observer.observe(document.documentElement);
-  window.visualViewport?.addEventListener('resize',scheduleFit);
-  document.fonts.ready.then(scheduleFit);
+  const observer = sheet ? null : new ResizeObserver(scheduleFit);
+  if (observer) {
+    observer.observe(document.documentElement);
+    window.visualViewport?.addEventListener('resize',scheduleFit);
+    document.fonts.ready.then(scheduleFit);
+  }
   function scheduleFit() {
     if (disposed || !columns.length) return;
     cancelAnimationFrame(resizeFrame);
@@ -75,7 +77,7 @@ export function openSubmissionPreview({trigger, assignment, scope, scopeName, li
     disposed = true;
     const focus = document.activeElement;
     const returnFocus = restore && (focus === document.body || panel.contains(focus) || focus === trigger);
-    observer.disconnect();
+    observer?.disconnect();
     window.visualViewport?.removeEventListener('resize',scheduleFit);
     cancelAnimationFrame(resizeFrame);
     unanchor?.();
@@ -89,7 +91,7 @@ export function openSubmissionPreview({trigger, assignment, scope, scopeName, li
   }
   function group(label,items,tone) {
     const entries = items.map(({name,value}) => `<li><span>${h(name)}</span>${value?'<small>'+h(value)+'</small>':''}</li>`).join('');
-    return `<section class="submission-group" data-tone="${tone}"><h3>${h(label)}<small>${items.length} 人</small></h3><ul>${entries}</ul></section>`;
+    return `<section class="submission-group" data-tone="${tone}"${sheet && !items.length ? ' hidden' : ''}><h3>${h(label)}<small>${items.length} 人</small></h3><ul>${entries}</ul></section>`;
   }
   function showPage(index) {
     page = Math.max(0,Math.min(index,pageCount-1));
@@ -149,13 +151,19 @@ export function openSubmissionPreview({trigger, assignment, scope, scopeName, li
       panel.querySelector('[data-count]').textContent = ' · ' + count + ' 人';
       body.innerHTML = '<div class="submission-bands">' + bands.map((students,i)=>group(bandLabels[i],students.map(({name,rate})=>({name,value:percentage(rate)})),5-i)).join('')
         + group('未提交',missing.map(name=>({name})),'missing') + '</div>';
+      const pending = Object.entries(extraLabels).flatMap(([key,label])=>(extra[key]||[]).map(name=>({name,label})));
+      if (pending.length) {
+        body.insertAdjacentHTML('beforeend',`<h3 class="submission-pending-title">待处理 · ${pending.length} 人</h3><ul class="submission-pending-list">${pending.map(({name,label})=>'<li><span>'+h(name)+'</span><small>'+h(label)+'</small></li>').join('')}</ul>`);
+      }
+      if (sheet) {
+        if (!count) body.textContent = '当前范围暂无学生记录。';
+        return;
+      }
       columns = Array.from(body.firstElementChild.children,section => {
         const list = section.querySelector('ul');
         return {heading:section.querySelector('h3'),list,items:Array.from(list.children)};
       });
-      const pending = Object.entries(extraLabels).flatMap(([key,label])=>(extra[key]||[]).map(name=>({name,label})));
       if (pending.length) {
-        body.insertAdjacentHTML('beforeend',`<h3 class="submission-pending-title">待处理 · ${pending.length} 人</h3><ul class="submission-pending-list">${pending.map(({name,label})=>'<li><span>'+h(name)+'</span><small>'+h(label)+'</small></li>').join('')}</ul>`);
         pendingTitle = body.querySelector('.submission-pending-title');
         const items = Array.from(body.lastElementChild.children);
         for (let i=0;i<items.length;i+=6) pendingRows.push({items:items.slice(i,i+6)});
