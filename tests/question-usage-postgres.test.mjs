@@ -47,6 +47,18 @@ test('teacher bank includes cross-unit history and latest-topic membership and k
   assert.equal((await db.get('q')).searchText,'Compare the two demand curves.');
   assert.equal((await db.get('q')).version,1);
   await assert.rejects(request(route,{changes:[source]}),e=>e.status===409);
+  const dest={type:'library-unit',id:'macro-unit-1',owner:teacher.id,topics:[{id:'1.1'}]};
+  await db.put('library-unit',dest);
+  await db.put('library-source',{id:'exam-source',owner:teacher.id,course:'micro',unitId:q.unitId,collection:'exam',title:'Archived paper'});
+  const archived=['exam-1','exam-2'].map(id=>({...q,id,sourceId:'exam-source',collection:'exam'}));
+  for(const record of archived)await db.put('library-question',record);
+  const transfer={examSource:{id:'exam-source',unitId:dest.id,title:'Macro paper'},changes:archived.map(row=>({...body.changes[0],id:row.id,topic:'1.1',relatedTopics:[]}))};
+  await assert.rejects(request(route,{...transfer,changes:transfer.changes.slice(1)}),e=>e.status===409);
+  assert.equal((await db.get('exam-source')).course,'micro');
+  assert.equal((await request(route,transfer)).updated,2);
+  assert.equal((await db.get('exam-source')).unitId,dest.id);
+  assert.equal((await db.get('exam-1')).source,'Macro paper');
+  assert.equal((await db.get('exam-2')).unitId,dest.id);
   assert.deepEqual((await db.get('a:v1')).rubric,[{libraryQuestionId:'old'}]);
  }finally{await db.query('DROP SCHEMA IF EXISTS '+db.table.split('.')[0]+' CASCADE');await db.pool.end()}
 });

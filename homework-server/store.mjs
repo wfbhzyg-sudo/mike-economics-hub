@@ -359,7 +359,7 @@ export function createStore(connectionString, schema = "homework") {
     },
     // Filter before transferring JSON (rubrics and paper snapshots can be large).
     async find(kind, filters, client = pool) {
-      const allowed = new Set(['studentId','assignmentId','questionId','submissionId','owner','teacherId','unitId','version','status','threadKey','postId','classId']);
+      const allowed = new Set(['studentId','assignmentId','questionId','submissionId','owner','teacherId','unitId','sourceId','version','status','threadKey','postId','classId']);
       const values = [kind], clauses = ['kind=$1'];
       for (const [field, value] of Object.entries(filters)) {
         if (!allowed.has(field)) throw new Error('Invalid record filter');
