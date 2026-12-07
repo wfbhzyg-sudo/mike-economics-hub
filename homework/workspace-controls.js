@@ -232,13 +232,13 @@ export function requestText(title, value, options) {
 
 // Native popovers handle outside clicks and Escape. Anchor the panel after the trigger,
 // or above it when there is more room there.
-export function anchorWorkspacePopover(trigger, panel, {follow = false} = {}) {
+export function anchorWorkspacePopover(trigger, panel, {follow = false, minSpace = 162} = {}) {
   let tracking, observer, frame;
   function position() {
     const rect = trigger.getBoundingClientRect();
     const gap = 8, below = innerHeight - rect.bottom - gap, above = rect.top - gap;
     panel.style.setProperty('--popover-x', rect.left + 'px');
-    const flip = below < 162 && above > below;
+    const flip = below < minSpace && above > below;
     panel.style.setProperty('--popover-edge', (flip ? innerHeight - rect.top + gap : rect.bottom + gap) + 'px');
     panel.style.setProperty('--popover-space', (flip ? above : below) - gap + 'px');
     panel.toggleAttribute('data-popover-above', flip);

@@ -1,3 +1,4 @@
+import {openSubmissionPreview} from './submission-preview.js';
 import {progressLabel} from './student-agenda.js';
 import {mountMockList} from './mock-tasks.js';
 import {mountWorkspaceFilters, undoToast} from './workspace-controls.js';
@@ -133,7 +134,7 @@ export function createWorkspaceUI(ctx) {
       const rosterProgress=total>0
         ? `<progress max="${total}" value="${counts.submitted}" aria-label="已交作业进度"></progress>`
         : '';
-      return `<article class="assignment-row assignment-management-row"><div class="task-copy"><div class="task-title"><span class="subject-tag" data-subject="${subject}" data-subject-tone="${subjectInfo(subject)?.tone||'slate'}">${courseLabel(subject)}</span>${link(target,highlightText(a.title,state.assignmentSearch),'task-name')}${categoryBadge(a)}${examBadge(a)}${!a.published?'<span class="ui-flow-status">草稿</span>':''}</div><div class="meta">${packTopic}${publicationLabel(a)}<span>${h(audienceLabel(state.classes,a))}</span><span>${a.opensAt&&Date.parse(a.opensAt)>Date.now()?'开放 '+date(a.opensAt)+(a.dueAt?' · 截止 '+date(a.dueAt):''):a.dueAt?'截止 '+date(a.dueAt):'不限截止时间'}</span></div></div><div class="task-stats">${a.published?(!counts?'<span class="hint">'+(state.rosterError?'班级人数待重试':'正在核对人数…')+'</span>':offline?`${stat('recorded',(summary.recorded??done.filter(r=>r.grade?.total!=null).length)+' 已录分','is-submitted')}${stat('unrecorded',summary.unrecorded==null?(state.rosterError?'名单待重试':'同步名单…'):summary.unrecorded+' 待录分','is-unrecorded')}`:`${rosterProgress}${stat('submitted',summary.submitted+' 已提交','is-submitted')}${stat('missing',summary.missing==null?(state.rosterError?'名单待重试':counts?'—':'同步名单…'):summary.missing+(opensLater?' 待开始':' 未提交'),!opensLater&&summary.missing>0?'is-missing':summary.missing===0?'is-zero':'is-neutral')}${stat('published',summary.published+' 已出分','is-published')}${summary.review?stat('review',summary.review+' 待处理','is-review'):''}`):'<span class="hint">发布后查看名单</span>'}</div><div class="actions task-actions">${link(target,opensLater?'查看安排':action,'primary')}${menu(a)}</div></article>`;
+      return `<article class="assignment-row assignment-management-row"><div class="task-copy"><div class="task-title"><span class="subject-tag" data-subject="${subject}" data-subject-tone="${subjectInfo(subject)?.tone||'slate'}">${courseLabel(subject)}</span>${link(target,highlightText(a.title,state.assignmentSearch),'task-name')}${categoryBadge(a)}${examBadge(a)}${!a.published?'<span class="ui-flow-status">草稿</span>':''}</div><div class="meta">${packTopic}${publicationLabel(a)}<span>${h(audienceLabel(state.classes,a))}</span><span>${a.opensAt&&Date.parse(a.opensAt)>Date.now()?'开放 '+date(a.opensAt)+(a.dueAt?' · 截止 '+date(a.dueAt):''):a.dueAt?'截止 '+date(a.dueAt):'不限截止时间'}</span></div></div><div class="task-stats">${a.published?(!counts?'<span class="hint">'+(state.rosterError?'班级人数待重试':'正在核对人数…')+'</span>':offline?`${stat('recorded',(summary.recorded??done.filter(r=>r.grade?.total!=null).length)+' 已录分','is-submitted')}${stat('unrecorded',summary.unrecorded==null?(state.rosterError?'名单待重试':'同步名单…'):summary.unrecorded+' 待录分','is-unrecorded')}`:`${rosterProgress}${stat('submitted',summary.submitted+' 已提交','is-submitted')}${stat('missing',summary.missing==null?(state.rosterError?'名单待重试':counts?'—':'同步名单…'):summary.missing+(opensLater?' 待开始':' 未提交'),!opensLater&&summary.missing>0?'is-missing':summary.missing===0?'is-zero':'is-neutral')}${stat('published',summary.published+' 已出分','is-published')}${summary.review?stat('review',summary.review+' 待处理','is-review'):''}`):'<span class="hint">发布后查看名单</span>'}</div><div class="actions task-actions">${a.published&&!opensLater?`<button type="button" class="primary" data-submission-preview="${h(a.id)}" aria-haspopup="dialog" aria-expanded="false">${action}</button>`:link(target,opensLater?'查看安排':action,'primary')}${menu(a)}</div></article>`;
     }
     return `<article class="assignment-row compact-task" data-tone="${tone}"><div class="task-copy"><div class="task-title">${target?link(target, highlightText(a.title,state.assignmentSearch), "task-name"):`<strong class="task-name">${highlightText(a.title,state.assignmentSearch)}</strong>`}<span class="badge" data-tone="${tone}">${t ? (a.published ? "已发布" : "草稿") : h(studentAction.label)}</span></div><div class="meta">${categoryBadge(a)}${studentSubject(a)}${t ? `<span>${a.classIds.map((id) => h(state.classes.find((c) => c.id === id)?.name || "班级")).join(" · ")}</span>` : ""}<span>${!t&&studentAction.opensLater?"开放 "+date(a.opensAt):a.dueAt ? "截止 " + date(a.dueAt) : "不限截止时间"}</span></div>${score ? `<p class="assignment-types">${questions.length} 题 · ${score} 分${a.paper?.files?.length ? " · 题纸 " + a.paper.files.reduce((n, f) => n + f.pages, 0) + " 页" : ""}</p>` : ""}${t && a.published ? `<div class="task-stats">${link("overview/" + a.id, records.length + " 人已提交", "text-button")}${review.length ? link("reviews/" + a.id, review.length + " 份待复核", "text-button attention") : ""}<span>${done.length} 人已出分</span></div>` : ""}</div><div class="actions task-actions">${target?link(target, action, "primary"):`<button class="secondary" disabled>${h(action)}</button>`}${t ? link("edit/" + a.id, "编辑") : ""}${t ? menu(a) : ""}</div></article>`;
   }
@@ -482,7 +483,30 @@ export function createWorkspaceUI(ctx) {
     if(subjectTabs)subjectTabs.dataset.phoneTools='';
     const clearSearch=$('[data-clear-search]');
     if(clearSearch)clearSearch.onclick=()=>{$('#assignment-search').value='';draw();$('#assignment-search').focus();};
+    let closePreview, pendingSummary;
+    main.querySelector('#task-workspace').addEventListener('click', event => {
+      const trigger = event.target.closest('[data-submission-preview]');
+      if (!trigger) return;
+      closePreview?.(false);
+      const assignment = state.assignments.find(a => a.id === trigger.dataset.submissionPreview);
+      if (!assignment) return;
+      const scope = state.assignmentClass;
+      closePreview = openSubmissionPreview({trigger, assignment, scope, link, h, api,
+        scopeName: state.classes.find(c => classKey(c.id) === classKey(scope))?.name,
+        onClose(restore) {
+          closePreview = null;
+          if (pendingSummary) {
+            const refresh = pendingSummary;
+            pendingSummary = null;
+            refresh();
+            if (restore) main.querySelector('[data-submission-preview="' + CSS.escape(assignment.id) + '"]')?.focus({preventScroll:true});
+          }
+        }
+      });
+    });
     function draw() {
+      pendingSummary = null;
+      closePreview?.(false);
       const taskScope=(state.nextTasks||[]).filter(x=>(subject==='all'||x.course===subject)&&(!category||x.category===category));
       const fixed=singleClassCourse(state.classes.find(c=>c.id===state.assignmentClass));
       const picker=$("#assignment-course");
@@ -693,7 +717,8 @@ export function createWorkspaceUI(ctx) {
     draw();
     const version=state.routeVersion;
     let request=0;
-    const loadSummary=()=>{const seq=++request;return api('assignments/roster-summary').then(data=>{if(version!==state.routeVersion||seq!==request)return;state.rosterSummaries=data.summaries;state.rosterByClass=data.byClass;state.rosterError=false;draw();}).catch(()=>{if(version!==state.routeVersion||seq!==request)return;state.rosterError=true;draw();const b=document.createElement('button');b.className='text-button roster-retry';b.textContent='班级名单同步失败 · 重试';b.onclick=()=>{b.disabled=true;loadSummary();};$('#task-workspace').prepend(b);});};
+    const afterPreview = refresh => { if (closePreview) pendingSummary = refresh; else refresh(); };
+    const loadSummary=()=>{const seq=++request;return api('assignments/roster-summary').then(data=>{if(version!==state.routeVersion||seq!==request)return;state.rosterSummaries=data.summaries;state.rosterByClass=data.byClass;state.rosterError=false;afterPreview(draw);}).catch(()=>{if(version!==state.routeVersion||seq!==request)return;state.rosterError=true;afterPreview(()=>{draw();const b=document.createElement('button');b.className='text-button roster-retry';b.textContent='班级名单同步失败 · 重试';b.onclick=()=>{b.disabled=true;loadSummary();};$('#task-workspace').prepend(b);});});};
     if(t){
       $('#task-workspace').addEventListener('exam-group-saved',()=>{
         state.rosterSummaries=null;state.rosterByClass=null;state.rosterError=false;
@@ -731,7 +756,7 @@ export function createWorkspaceUI(ctx) {
     const listScroll=t && main.id==='homework-main' ? $('#task-workspace') : main.id==='homework-main' ? document.scrollingElement : main;
     const saved=state.assignmentListPosition;
     if(saved){requestAnimationFrame(()=>{listScroll.scrollTop=saved.top;const target=main.querySelector('[href="'+CSS.escape(saved.href||'')+'"]');target?.focus({preventScroll:true});});}
-    state.viewCleanup=()=>{clearTimeout(watchTimer);sharedFilters?.destroy();state.assignmentListPosition={top:listScroll.scrollTop,href:document.activeElement?.getAttribute('href')};};
+    state.viewCleanup=()=>{pendingSummary=null;closePreview?.(false);clearTimeout(watchTimer);sharedFilters?.destroy();state.assignmentListPosition={top:listScroll.scrollTop,href:document.activeElement?.getAttribute('href')};};
   }
   async function trash() {
     const { assignments } = await api("assignments?trash=1");
