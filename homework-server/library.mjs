@@ -11,7 +11,7 @@ import {applyDraftItems} from './library-draft.mjs';
 import {bankDraftQuestion,isLibraryDraft,draftItemKey} from '../homework/library-draft.js';
 import {automaticGradeReady} from '../homework/library-grading.js';
 import {answerSuggestionInput,withAnswerSuggestion} from './library-answer-review.mjs';
-import {resolveQuestionSource,replaceQuestionSlice} from './library-slices.mjs';
+import {resolveQuestionSource,replaceQuestionSlice,attachPublishedFigure} from './library-slices.mjs';
 import {drawTypedAnnotations} from './typed-annotations.mjs';
 import {readFile} from 'node:fs/promises';
 import fontkit from '@pdf-lib/fontkit';
@@ -504,8 +504,8 @@ async function handle({req,res,route,method,user,json,availableClasses,available
      const {pdf}=await questionPDF(unit.owner,question),specs=[],used=new Set();
      for(const slice of slices){
        const mode=slice.mode||'replace',index=slice.index===undefined?0:Number(slice.index),page=Number(slice.page);
-       assert(['append','replace'].includes(mode),'切片操作无效',400);
-       assert(mode==='append'||Number.isInteger(index)&&index>=0&&index<(question.questionImages||[]).length&&!used.has(index),'替换切片无效或重复',400);
+       assert(['append','replace','prepend'].includes(mode)&&(mode!=='prepend'||slices.length===1),'切片操作无效',400);
+       assert(mode!=='replace'||Number.isInteger(index)&&index>=0&&index<(question.questionImages||[]).length&&!used.has(index),'替换切片无效或重复',400);
        if(mode==='replace')used.add(index);
        const bbox=slice.bbox;
        assert(Array.isArray(bbox)&&bbox.length===4&&bbox.every(Number.isFinite)&&bbox[0]>=0&&bbox[1]>=0&&bbox[2]-bbox[0]>=12&&bbox[3]-bbox[1]>=12,'框选范围无效或过小',400);
@@ -514,6 +514,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
      }
      const remove=b.removeIndices||[];
      assert(Array.isArray(remove)&&new Set(remove).size===remove.length&&remove.every(i=>Number.isInteger(i)&&i>=0&&i<question.questionImages.length&&!used.has(i)),'待移除的切片无效或已被替换');
+     if(b.publishedTarget)assert(slices.length===1&&specs[0].mode==='prepend'&&!remove.length,'只可为已发布题目补充原卷图');
      const renderedPages=new Map(),prepared=[];
      for(const slice of specs){
        if(!renderedPages.has(slice.page))renderedPages.set(slice.page,await renderPage(pdf,slice.page));
@@ -530,6 +531,15 @@ async function handle({req,res,route,method,user,json,availableClasses,available
        let updated=current;for(const slice of uploads)updated=replaceQuestionSlice(updated,{...slice,at:now()});
        if(remove.length){updated.questionImages=updated.questionImages.filter((_,i)=>!remove.includes(i));updated.regions=updated.regions.filter((_,i)=>!remove.includes(i));}
        updated.version=Number(current.version||1)+1;
+       if(b.publishedTarget){
+         const target=b.publishedTarget,assignment=await requireAssignment(target.assignmentId,user,c);
+         assert(assignment.published&&!assignment.deletedAt&&assignment.version===target.version,'作业发布状态已变化',409);
+         const edition=await db.get(assignment.id+':v'+assignment.version,c);
+         assert(edition?.assignmentId===assignment.id,'当前发布版本不可用',409);
+         const repaired=attachPublishedFigure(assignment,edition,target.questionId,current,updated);
+         await db.put('assignment',repaired.assignment,c);await db.put('answer-version',repaired.edition,c);
+         await db.audit(user.id,'attach_published_question_figure',assignment.id,c);
+       }
        await db.put('library-question-history',{id:current.id+':before-slice:'+id(),questionId:current.id,snapshot:current,at:now(),actor:user.id},c);
        await db.put('library-question',updated,c);await db.audit(user.id,'library_question_reslice',question.id,c);
        return updated;
