@@ -150,7 +150,7 @@ export function mountLearningOverview(ctx, initialData) {
   </div>
   <div class="lo-body" id="lo-body">
     <div class="lo-panel" id="lo-panel-matrix" role="tabpanel" aria-labelledby="lo-tab-matrix" ${tab === 'matrix' ? '' : 'hidden'}>
-      <header class="lo-panel-bar"><strong>班级成绩</strong><button class="lo-btn lo-band-help" type="button" popovertarget="lo-legend-popover" aria-label="五色分档说明">?</button><button type="button" class="lo-btn" data-class-entry>按班录入线下成绩</button><button type="button" class="lo-btn" id="lo-refresh">刷新数据</button>
+      <header class="lo-panel-bar"><strong>班级成绩</strong><button class="lo-btn lo-band-help" type="button" popovertarget="lo-legend-popover" aria-label="五色分档说明">?</button><button type="button" class="lo-btn lo-tools-trigger" aria-label="成绩操作" popovertarget="lo-matrix-tools" hidden>操作</button><div id="lo-matrix-tools"><button type="button" class="lo-btn" data-class-entry>按班录入线下成绩</button><button type="button" class="lo-btn" id="lo-refresh">刷新数据</button></div>
       <div class="lo-switch" role="group" aria-label="手机查看方式">
         <button type="button" data-mview="list" aria-pressed="${mobileView === 'list'}" aria-label="学生列表">名单</button>
         <button type="button" data-mview="grid" aria-pressed="${mobileView === 'grid'}" aria-label="成绩矩阵">矩阵</button>
@@ -184,6 +184,7 @@ export function mountLearningOverview(ctx, initialData) {
     <div class="lo-sheet-bar"><strong id="lo-sheet-title">成绩详情</strong><button type="button" class="lo-btn" data-close-detail>关闭</button></div>
     <div class="lo-sheet-body" id="lo-sheet-body"></div>
   </dialog>
+  <dialog class="lo-sheet lo-work-title" aria-label="作业名称"><form method="dialog"><h2>作业名称</h2><button class="lo-btn">关闭</button></form><p></p></dialog>
   <dialog class="lo-sheet lo-filter-sheet" id="lo-filter-sheet" aria-label="筛选与排序">
     <div class="lo-sheet-bar"><strong>筛选与排序</strong><button type="button" class="lo-btn" data-close-filter>关闭</button></div>
     <div class="lo-filter-grid"><label class="lo-field"><span>行政班</span><select id="lo-filter-homeroom"></select></label><label class="lo-field"><span>时间范围</span><select id="lo-filter-period"></select></label>
@@ -244,7 +245,19 @@ export function mountLearningOverview(ctx, initialData) {
       ...(filter.query.trim()?[{search:true,label:'搜索 '+filter.query.trim(),clear:()=>{filter.query='';$('#lo-query').value='';draw();}}]:[]),
     ],
   });
-  $('#lo-filter').hidden=true;
+  const matrixTools=$('#lo-matrix-tools');
+  const toolsTrigger=$('.lo-tools-trigger');
+  function fitToolbar() {
+    $('#lo-filter').hidden=!small.matches;
+    toolsTrigger.hidden=!small.matches;
+    matrixTools.toggleAttribute('popover',small.matches);
+  }
+  fitToolbar();
+  small.addEventListener('change',fitToolbar);
+  anchorWorkspacePopover(toolsTrigger,matrixTools);
+  matrixTools.addEventListener('click',event=>{
+    if(event.target.closest('button') && matrixTools.matches(':popover-open')) matrixTools.hidePopover();
+  });
   anchorWorkspacePopover($('.lo-band-help'), $('#lo-legend-popover'));
   const statsHost = $('#lo-stats');
   const statsToggle=$('.lo-stats-toggle');
@@ -423,7 +436,7 @@ export function mountLearningOverview(ctx, initialData) {
       <th scope="col" class="lo-ap-head" aria-sort="${sortState('ap')}" title="多科时按当前范围内最高的预估 AP 分排序">${sortButton('ap', '预估 AP 分')}</th>
       <th scope="col" class="lo-trend-head" aria-sort="${sortState('trend')}">${sortButton('trend', '趋势')}</th>
       <th scope="col" class="lo-avg-head" aria-sort="${sortState('average')}">${sortButton('average', '平均')}</th>
-      ${columns.map(assignment => `<th scope="col" class="lo-col" title="${h(`${assignment.title || ''}${assignment.dueAt ? ` · 截止 ${longDate(assignment.dueAt)}` : ''}`)}"><span>${h(assignment.title || assignmentLabel(assignment))}</span><small>${h(monthDay(workDate(assignment)))}</small></th>`).join('')}
+      ${columns.map(assignment => `<th scope="col" class="lo-col" title="${h(`${assignment.title || ''}${assignment.dueAt ? ` · 截止 ${longDate(assignment.dueAt)}` : ''}`)}"><span class="lo-work-label">${h(assignment.title || assignmentLabel(assignment))}</span><button type="button" class="lo-work-title-trigger" aria-haspopup="dialog">${h(assignment.title || assignmentLabel(assignment))}</button><small>${h(monthDay(workDate(assignment)))}</small></th>`).join('')}
     </tr></thead>`;
     const body = rows.map(row => {
       const student = row.student;
@@ -1389,6 +1402,13 @@ function renderDetail() {
       const id=reportQuestion.dataset.reportQuestion;
       openDiagQuestion(id,[...diagHost.querySelectorAll('[data-diag-question]')].find(b=>b.dataset.diagQuestion===id));return;
     }
+    const titleButton=target.closest('.lo-work-title-trigger');
+    if (titleButton) {
+      const dialog=$('.lo-work-title');
+      dialog.querySelector('p').textContent=titleButton.closest('th').title || titleButton.textContent;
+      dialog.showModal();
+      return;
+    }
     if (target.closest('[data-class-entry]')) { openClassEntry(); return; }
     if (target.closest('[data-edit-score]')) { const found=findSelection(); if(found) offlineEditor(found.cell); return; }
     const cell = target.closest('[data-cell]');
@@ -1641,6 +1661,7 @@ function renderDetail() {
       if (destroyed) return;
       destroyed = true;lectureDialog?.close();sharedFilters.destroy();stopTableScan?.();hideTip();disposeOriginals();
       wide.removeEventListener('change', onMedia);
+      small.removeEventListener('change', fitToolbar);
       clearTimeout(filter.timer);
       if (scrollFrame) cancelAnimationFrame(scrollFrame);
       if (sheet.open) sheet.close();

@@ -540,7 +540,7 @@ body .ui-undo-toast.ui-leaving { opacity: 0; transform: translateY(8px); transit
   body[data-phone-list][data-phone-shell=teacher] #bank-filter-anchor:has(.ui-filter-chips[hidden]) [data-bank-reset] {display:none}
   body[data-phone-list][data-phone-shell=teacher] .tw-page {padding-bottom:var(--phone-dock-h)}
   body[data-phone-list][data-phone-shell=student] > #main {padding-bottom:calc(var(--phone-dock-h) + 6px)}
-  body[data-phone-list]:has(.mobile-correction-frame[open], .mistake-inline, .lo-page[data-tab=reports], .lo-page[data-tab=students] #lo-profile-layout[data-mobile-detail=true], .lo-full-report[open], .lo-lecture[open]) {
+  body[data-phone-list]:has(.mobile-correction-frame[open], .mistake-inline, .lo-full-report[open], .lo-lecture[open]) {
     --phone-dock-h:0px; --phone-dock-display:none;
   }
 
