@@ -85,7 +85,10 @@
     position:static;inset:auto;transform:none;display:flex!important;align-items:center;justify-content:center;
     margin:0;overflow:hidden;line-height:1;text-indent:0;color:#18334b;
   }
-  body[data-phone-shell=student]>.brand>#account::before {position:static;text-indent:0;color:#18334b;flex:none}
+  body[data-phone-shell=student]>.brand>#account::before {
+    display:inline-block;position:static;width:auto;height:auto;flex:none;margin:0;
+    border:0;background:none;text-indent:0;color:#18334b;
+  }
   [data-books-page] .cb-book {width:100%;justify-content:space-between;text-align:start}
   [data-books-page] .cb-book>b {min-width:0;overflow-wrap:anywhere}
   [data-books-page] .cb-book>span {flex:none;white-space:nowrap;font-size:.78rem}
