@@ -499,10 +499,8 @@ body .ui-undo-toast.ui-leaving { opacity: 0; transform: translateY(8px); transit
     flex:none; min-height:44px; padding:0 12px; font:600 15px/1.2 system-ui;
     background:transparent; color:inherit; border:0; border-radius:6px; cursor:pointer;
   }
-  body[data-phone-shell] [data-phone-tools]:not(.phone-menu *),
   body[data-phone-shell=teacher]:not([data-phone-list]) > #mobile-navigation.tw-mobile-nav,
   body[data-phone-shell=teacher] > .tw-brand > :not(.phone-context,.phone-launch),
-  body[data-phone-shell=teacher] #context-controls:not(.phone-menu *),
   body[data-phone-shell=student]:not([data-phone-list]) > #dock:not([hidden]),
   body[data-phone-shell=student] > .brand > :is(.ui-desk-anchor,.workspace-vignette,#account) { display:none !important; }
   body[data-phone-shell=teacher] > .tw-brand, body[data-phone-shell=student] > .brand {

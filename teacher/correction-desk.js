@@ -39,10 +39,10 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   queueMode.dataset.phoneTools='';
   queueMode.setAttribute('role','group');
   queueMode.setAttribute('aria-label','订正查看方式');
-  queueMode.innerHTML='<button type="button" data-flow>按时间流</button><button type="button" data-grouped>按同题聚合</button>';
+  queueMode.innerHTML='<button type="button" data-flow>按时间流</button><button type="button" data-grouped>按题</button><button type="button" data-by-student>按学生</button>';
   $('.cd-bar').after(queueMode);
   function setGroup(useGroup){
-    if(busy||stopped||(useGroup&&group)||(!useGroup&&!group))return;
+    if(busy||stopped||(useGroup&&group&&!group.student)||(!useGroup&&!group))return;
     const row=rows.find(r=>uid(r)===selected);
     if(useGroup&&(!row?.paperVersion||row.mock))return;
     group=useGroup?{workId:row.workId,questionId:row.questionId,paperVersion:row.paperVersion}:null;
@@ -50,10 +50,17 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   }
   $('[data-flow]').onclick=()=>setGroup(false);
   $('[data-grouped]').onclick=()=>setGroup(true);
+  $('[data-by-student]').onclick=()=>{
+    const row=rows.find(r=>uid(r)===selected);
+    if(!row||busy||stopped)return;
+    group={student:row.studentId};offset=0;void load(selected);
+  };
   function syncQueueMode(){
     const row=rows.find(r=>uid(r)===selected);
     $('[data-flow]').setAttribute('aria-pressed',String(!group));
-    $('[data-grouped]').setAttribute('aria-pressed',String(!!group));
+    $('[data-grouped]').setAttribute('aria-pressed',String(!!group&&!group.student));
+    $('[data-by-student]').setAttribute('aria-pressed',String(!!group?.student));
+    $('[data-by-student]').disabled=!row||scoped;
     $('[data-grouped]').disabled=!row?.paperVersion||!!row.mock;
   }
   placeClassControl?.(classControl,{remember:!scoped});
@@ -132,7 +139,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     const ticket=++seq;loading=true;if(!background){clearDetail();message(read,'正在读取订正记录…');shell.setAttribute('aria-busy','true');}
     const params=new URLSearchParams({class:cls,status:tab==='todo'?'manual':status||'all',q:term,offset});
     if(scoped)params.set(scopeKind,scopeId);
-    if(group){params.set('work',group.workId);params.set('question',group.questionId);params.set('version',group.paperVersion);}
+    if(group?.student)params.set('student',group.student);else if(group){params.set('work',group.workId);params.set('question',group.questionId);params.set('version',group.paperVersion);}
     try{
       const data=await (initial?.list || hw('correction-desk?'+params));if(stopped||ticket!==seq)return;
       if(background&&(busy||shell.querySelector('textarea:focus,input:focus,select:focus')||shell.querySelector('dialog[open]')))return;
@@ -194,7 +201,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     media?.destroy();media=createCorrectionMedia(shell,d);
     const signature=JSON.stringify([d.questionId,q?.text,q?.options,q?.files]);
     let paper=$('[data-paper]');const files=$('[data-files]');
-    if(group&&paperView?.signature===signature){$('.cd-original').replaceWith(paperView.article);paper=paperView.paper;}
+    if(group&&!group.student&&paperView?.signature===signature){$('.cd-original').replaceWith(paperView.article);paper=paperView.paper;}
     else{dropPaper();paperView={signature,article:$('.cd-original'),paper,media:createCorrectionMedia(shell,d)};paperView.media.attach(paper,q?.files||[],'原题附图');}
     if(d.correction.missingSource){
       const notice=document.createElement('p');notice.className='cd-feedback';notice.textContent='已核对原件，未找到本题作答。需要补充对应题目的纸面照片。';files.append(notice);
@@ -205,7 +212,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
       const tools=document.createElement('div');tools.className='cd-question-tools';
       const toggle=document.createElement('button');toggle.type='button';toggle.textContent=group?'退出同题核对':'同题核对';toggle.setAttribute('aria-pressed',String(!!group));
       toggle.onclick=()=>setGroup(!group);tools.append(toggle);
-      if(group&&page.total>1){const next=document.createElement('button');next.type='button';next.textContent='下一条';const i=rows.indexOf(row);next.disabled=i===rows.length-1&&offset+page.limit>=page.total;next.onclick=()=>{if(i+1<rows.length)void pick(uid(rows[i+1]));else{offset+=page.limit;void load('');}};tools.append(next);}
+      if(group&&!group.student&&page.total>1){const next=document.createElement('button');next.type='button';next.textContent='下一条';const i=rows.indexOf(row);next.disabled=i===rows.length-1&&offset+page.limit>=page.total;next.onclick=()=>{if(i+1<rows.length)void pick(uid(rows[i+1]));else{offset+=page.limit;void load('');}};tools.append(next);}
       $('.cd-identity').append(tools);
       const action=$('.cd-tool-list [data-group]');action.hidden=false;action.textContent=toggle.textContent;
     }

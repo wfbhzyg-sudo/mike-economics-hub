@@ -10,7 +10,7 @@ let compactFont, fullFont;
 function publicRows(questions) {
   return questions.map((q, index) => ({
     number: index + 1,
-    sourceLabel:q.sourceLabel, paperLocation:q.paperLocation,
+    workbookTag:q.workbookTag,sourceLabel:q.sourceLabel, paperLocation:q.paperLocation,
     sourceNumber: String(q.number || q.id || '').match(/^\d{1,4}(?:[.(）)（-]?[a-z\d]{1,3}[)）]?)?$/i)?.[0] || '',
     prompt: String(q.prompt || ''),
     points: Number.isFinite(q.maxPoints) ? q.maxPoints : null,
@@ -130,7 +130,7 @@ export async function questionPaperPDF({paper, questions = [], readAttachment, a
   for (const q of rows) {
     if(paper.workbook)start();
     const source = q.sourceNumber && q.sourceNumber !== String(q.number) ? ' · 原题 '+q.sourceNumber : '';
-    const heading = '第 '+q.number+' 题'+source;
+    const heading = paper.workbook&&q.workbookTag?q.workbookTag+(q.sourceNumber?' · 原题 '+q.sourceNumber:''):'第 '+q.number+' 题'+source;
     const body = wrapped(q.prompt,11,measure);
     const options = q.options.filter(o=>o.text).flatMap(o=>wrapped(o.label+'.  '+o.text,11,measure));
     const originals = [];
@@ -169,7 +169,7 @@ export async function questionPaperPDF({paper, questions = [], readAttachment, a
     y -= 3;
     const header = continued => {
       if(paper.workbook){
-        write(paper.workbook+' / Q'+String(q.number).padStart(2,'0')+' / STEM',M,y-10,10,ink);y-=19;
+        write(paper.workbook+' / '+(q.workbookTag||'Q'+String(q.number).padStart(2,'0'))+' / STEM',M,y-10,10,ink);y-=19;
         for(const line of wrapped(q.sourceLabel||'',9,measure)){write(line,M,y-9,9,muted);y-=13;}
       }
       write(heading+(continued?'（续）':''),M,y-14,12,ink);
@@ -203,7 +203,7 @@ export async function questionPaperPDF({paper, questions = [], readAttachment, a
     if(paper.workbook){
       if(y<H*.42+56){start();header(true);}
       const top=H*.42;
-      write(paper.workbook+' / Q'+String(q.number).padStart(2,'0')+' / RESPONSE',M,top+24,10,ink);
+      write(paper.workbook+' / '+(q.workbookTag||'Q'+String(q.number).padStart(2,'0'))+' / RESPONSE',M,top+24,10,ink);
       write('在框内写下新答案和理由，拍照时请保留上方题签。',M,top+9,9,muted);
       page.drawRectangle({x:W*.065,y:H*.08,width:W*.87,height:H*.34,borderWidth:.7,borderColor:rule});
     }

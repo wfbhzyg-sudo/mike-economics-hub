@@ -424,3 +424,21 @@ export function undoToast(message, undo, commit) {
     catch (error) { label.textContent = error.message; button.disabled = false; }
   };
 }
+
+// A conflict requires a deliberate choice against the exact revision displayed.
+export function compareDrafts({title,local,remote,allowLocal=true}){
+  const d=document.createElement('dialog');d.className='ui-draft-comparison';
+  d.setAttribute('aria-label',title);
+  const heading=document.createElement('h2');heading.textContent=title;d.append(heading);
+  const columns=document.createElement('div');columns.className='draft-columns';d.append(columns);
+  for(const [label,text] of [['本机草稿',local],['账号已保存',remote]]){
+    const section=document.createElement('section'),h=document.createElement('h3'),pre=document.createElement('pre');
+    h.textContent=label;pre.textContent=text;section.append(h,pre);columns.append(section);
+  }
+  const form=document.createElement('form');form.method='dialog';
+  for(const [v,label] of [['','稍后'],['remote','采用账号版'],['local','保留本机草稿']]){
+    const b=document.createElement('button');b.value=v;b.textContent=label;b.disabled=v==='local'&&!allowLocal;form.append(b);
+  }
+  d.append(form);document.body.append(d);openWorkspaceDialog(d);
+  return new Promise(resolve=>d.addEventListener('close',()=>{const choice=d.returnValue;removeClosedDialog(d);resolve(choice);},{once:true}));
+}

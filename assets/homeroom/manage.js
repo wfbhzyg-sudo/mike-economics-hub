@@ -62,11 +62,13 @@ async function change(action,room){
     if(result.skipped)$('status').textContent+=' '+result.skipped+' 个链接需要手动替换。';
   }catch(error){$('status').textContent=error.message;}finally{busy=false;refresh();}
 }
-$('rooms').onclick=event=>{
+$('rooms').onclick=async event=>{
   const target=event.target.closest('button[data-action]');if(!target||busy)return;
   const room=rooms.find(r=>r.name===target.dataset.room);if(!room)return;
   if(['copy','message'].includes(target.dataset.action)){
     if(copyable(room)){
+      if(target.dataset.action==='message'&&!await confirmAction('复制给 '+room.name+' 班主任的消息？链接有效至 '+date(room.expires)+'。',{confirmLabel:'确认复制'}))return;
+      if(!copyable(room))return;
       const link=urlFor(room);
       const text=target.dataset.action==='message'
         ? `各位老师好，${room.name}的经济学学习报告已更新，供班主任了解本班学习情况。\n专属链接：${link}\n有效期至 ${date(room.expires)}（北京时间）。请仅在本班工作范围内使用，谢谢！`

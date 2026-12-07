@@ -170,6 +170,13 @@ export function createLearningUI(ctx){
   };
  }
  async function mistakes(assignmentId,questionId,mode,submissionId){
+  if(assignmentId==='books'&&!questionId){
+    main.innerHTML='<section class="paper"><nav class="book-tabs" aria-label="复习视图">'+link('mistakes','错题本')+'<a href="#mistakes/books" aria-current="page">我的错题册</a>'+link('mistakes/bookmarks','我的书签')+'</nav><div data-books-page></div></section>';
+    const host=main.querySelector('[data-books-page]');
+    const {openBooks}=await import('./correction-books.js');
+    if(host.isConnected)state.viewCleanup=openBooks({ctx:{...ctx,main:host},inline:true});
+    return;
+  }
   if(mode==='history'&&submissionId){
     const endpoint='mistakes/'+encodeURIComponent(assignmentId)+'/'+encodeURIComponent(questionId);
     main.innerHTML=`<section class="paper">${head('','第 '+questionId+' 题 · 订正记录','',link('result/'+encodeURIComponent(submissionId),'返回作业回顾'))}<div data-archived-history></div></section>`;
@@ -278,6 +285,17 @@ export function createLearningUI(ctx){
         if(receipt.firstElementChild)receipt.scrollIntoView({block:'nearest',behavior:'instant'});
       });
     });const inkDetails=$('[data-correction-ink]');inkDetails.ontoggle=async()=>{if(!inkDetails.open||inkDetails.dataset.loaded)return;inkDetails.dataset.loaded='true';try{const host=$('[data-ink-host]');const mounted=await mountInk(host,{api,post,put,userId:state.user.id,scope:{assignmentId:m.assignmentId,questionId:m.questionId,correctionId:m.submissionId},exportLabel:'保存为 PDF 并加入订正',exportHint:state.user.correctionSubmissionsPaused?'添加后会保存到订正草稿。':'添加后请点击保存订正。原成绩保持不变。',onExport:async file=>{up.append(file);$('.correction-attachments').open=true;autosave.changed();toast('手写 PDF 已加入订正附件')}});if(!host.isConnected)mounted.destroy();else correctionInk=mounted}catch(e){inkDetails.dataset.loaded='';toast(e.message)}};state.correctionNavigation=()=>autosave.flush();
+    const modes=document.createElement('div');modes.className='correction-modes';modes.setAttribute('role','group');modes.setAttribute('aria-label','订正方式');
+    const photos=form.querySelector('.correction-attachments'),textField=form.elements.correction.closest('label');
+    if(textField && photos){
+      textField.before(modes);
+      for(const [mode,name] of [['text','打字'],['photo','拍照'],['ink','手写']]){
+        const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.mode=mode;
+        b.onclick=()=>{form.dataset.inputMode=mode;for(const button of modes.children)button.setAttribute('aria-pressed',String(button===b));
+          photos.open=mode==='photo';inkDetails.open=mode==='ink';textField.hidden=!!form.querySelector('.frq-parts')||mode!=='text';};modes.append(b);
+      }
+      modes.children[initial.files?.length?1:0].click();
+    }
     const partEditor=mountFrqParts(form.elements.correction,m,cacheKey+':part');
     if(partEditor){
       form.closest('.correction-workspace').classList.add('has-frq-parts');

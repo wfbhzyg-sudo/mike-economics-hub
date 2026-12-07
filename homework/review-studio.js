@@ -1,4 +1,4 @@
-import {openWorkspaceDialog, enterQuestion} from './workspace-controls.js';
+import {compareDrafts,openWorkspaceDialog, enterQuestion} from './workspace-controls.js';
 import {validTeacherItemScore} from './score-entry.js';
 import {mountInlineFeedback} from './frq-inline.js';
 import {readSubmissionStatus} from './submission-poll.js';
@@ -29,7 +29,7 @@ export function mountReviewStudio(root,{submission:s,initialQuestion,initialFeed
   let gallery=null,galleryKey='',preferredSource=initialQuestion?'answer':'auto';if(!hasFrq&&!s.choices)gallery=mountReviewGallery($('.rv-gallery'),{files,text:s.text||'',storageKey:'hw-review-gallery:'+userId+':'+s.id});
   const valid=(q,i)=>q.value.trim()!==''&&validTeacherItemScore(Number(q.value))&&!inputs[i].validity.badInput;
   const persist=revision=>{try{const edits=cacheRows();if(edits.length)sessionStorage.setItem(cacheKey,JSON.stringify({revision,rows:edits}));else sessionStorage.removeItem(cacheKey);}catch{}};
-  const saver=createReviewSaver({revision:draft?.revision||0,save:async(question,revision)=>{const value=await put('submissions/'+s.id+'/review-draft',{jobId:s.jobId,revision,question});const row=rows.find(q=>q.id===question.id);row.saved=String(question.score);return value.draft;},onChange:state=>{persist(state.revision);if(closed)return;if(!state.saving&&!state.pending.length&&!state.error&&!cacheRows().length)document.dispatchEvent(new Event('homework:saved'));shell.dataset.saveProblem=String(!!state.error);$('#review-save-status').textContent=state.error?'未保存':state.saving?'保存中…':state.pending.length?'待保存':recovered?'已恢复草稿':'已保存';$('.rv-save-retry').hidden=!state.error;if(state.error){saveErrorMessage=state.error.message;error.textContent=saveErrorMessage;$('.rv-save-retry').disabled=state.error.status===409;}else if(saveErrorMessage){if(error.textContent===saveErrorMessage)error.textContent='';saveErrorMessage='';}update();}});
+  const saver=createReviewSaver({revision:draft?.revision||0,save:async(question,revision)=>{const value=await put('submissions/'+s.id+'/review-draft',{jobId:s.jobId,revision,question});const row=rows.find(q=>q.id===question.id);row.saved=String(question.score);return value.draft;},onChange:state=>{persist(state.revision);if(closed)return;if(!state.saving&&!state.pending.length&&!state.error&&!cacheRows().length)document.dispatchEvent(new Event('homework:saved'));shell.dataset.saveProblem=String(!!state.error);$('#review-save-status').textContent=state.error?'未保存':state.saving?'保存中…':state.pending.length?'待保存':recovered?'已恢复草稿':'已保存';$('.rv-save-retry').hidden=!state.error;if(state.error){saveErrorMessage=state.error.message;error.textContent=saveErrorMessage;$('.rv-save-retry').disabled=false;$('.rv-save-retry').textContent=state.error.status===409?'核对版本':'重试保存';}else if(saveErrorMessage){if(error.textContent===saveErrorMessage)error.textContent='';saveErrorMessage='';}update();}});
   function update(){
     const missing=rows.filter((q,i)=>!valid(q,i)).length,max=rows.reduce((n,q)=>n+q.max,0),total=rows.reduce((n,q)=>n+(Number(q.value)||0),0);
     $('#review-total').textContent=(missing?'—':Number(total.toFixed(4)))+' / '+max;
@@ -80,7 +80,25 @@ export function mountReviewStudio(root,{submission:s,initialQuestion,initialFeed
   const correctionButton=$('[data-review-correction]');
   if(correctionButton)correctionButton.onclick=()=>{if(!rows[active])return;Object.assign(correctionButton.dataset,{s:s.studentId,a:s.assignmentId,q:rows[active].id,submission:s.id});correctionButton.closest('details').open=false;openCorrectionEvidence(correctionButton);};
   $('.rv-back').onclick=()=>leave(backRoute);$$('[data-student]').forEach(b=>b.onclick=()=>leave('review/'+(b.dataset.student==='prev'?prev:next).id));
-  $('.rv-save-retry').onclick=async()=>{error.textContent='';try{await saver.flush();}catch{}};
+  $('.rv-save-retry').onclick=async()=>{
+    error.textContent='';
+    try{
+      if(saver.snapshot().error?.status===409){
+        const {submission:latest}=await api('submissions/'+encodeURIComponent(s.id));
+        if(closed)return;
+        const remote=latest.teacherReviewDraft,edits=new Set(saver.snapshot().pending.map(q=>q.id));
+        if(latest.jobId!==s.jobId||['returned','queued','grading'].includes(latest.status)){error.textContent='作答版本或批阅状态已变，请返回后重新打开。';return;}
+        const remoteScore=row=>remote?.questions.find(q=>q.id===row.id)?.score??latest.publishedGrade?.questions?.find(q=>q.id===row.id)?.score??row.initial;
+        const local=rows.filter(q=>edits.has(q.id));
+        const describe=read=>local.map(q=>'第 '+q.n+' 题　'+(read(q)??'—')+' / '+q.max).join('\n');
+        const choice=await compareDrafts({title:'评分草稿版本冲突',local:describe(q=>q.value),remote:(remote?.savedAt?new Date(remote.savedAt).toLocaleString()+'\n':'')+describe(remoteScore)});
+        if(!choice||closed)return;
+        rows.forEach((q,i)=>{q.saved=String(remoteScore(q)??'');if(choice==='remote'||!edits.has(q.id))inputs[i].value=q.value=q.saved;});
+        saver.rebase(remote?.revision||0,{discard:choice==='remote'});
+      }
+      await saver.flush();
+    }catch(e){error.textContent=e.message;}
+  };
   form.onsubmit=async e=>{
     e.preventDefault();if(publishing||grading||$('.rv-publish').disabled)return;const missing=rows.findIndex((q,i)=>!valid(q,i));if(missing>=0){expand(true);select(missing,true);error.textContent='请填写所有题目的有效分数';return;}
     publishing=true;feedback?.lock(true);update();error.textContent='';

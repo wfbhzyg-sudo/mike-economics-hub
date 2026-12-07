@@ -1,48 +1,60 @@
 /* Shared task controls for teacher and student workspaces. */
 :root {
+  --shadow-focus: 0 0 0 3px rgba(29, 95, 167, 0.18);
+  --shadow-lg: 0 12px 36px -6px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 16px 32px -8px rgba(15, 23, 42, 0.10);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -4px rgba(15, 23, 42, 0.05);
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --tone-purple-ink: #5b21b6;
+  --tone-purple-bg: #f5f3ff;
+  --ui-rule: rgba(15, 23, 42, 0.12);
+  --ui-line-strong: rgba(15, 23, 42, 0.15);
+  --ui-ink-secondary: #334155;
+  --surface-hover: #ebede9;
+  --surface-subtle: #f2f3f0;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --dur-micro: 120ms;
   --dur-ui: 180ms;
-  --dur-sheet: 260ms;
+  --dur-sheet: 240ms;
   --dur-view: 160ms;
   --dur-chip: 140ms;
-  --shell-ground: #f1f4f7;
+  --shell-ground: #f7f7f5;
   --surface: #ffffff;
-  --tone-good-bg: #e7f5ee;
-  --tone-good-ink: #146346;
-  --tone-warn-bg: #fef4e2;
-  --tone-warn-ink: #8a5308;
-  --tone-bad-bg: #fdecec;
-  --tone-bad-ink: #a32626;
-  --tone-info-bg: #ebf2fc;
-  --tone-info-ink: #1f4f8a;
-  --radius-sm: 6px;
+  --tone-good-bg: #ecfdf3;
+  --tone-good-ink: #166534;
+  --tone-warn-bg: #fef9e7;
+  --tone-warn-ink: #92400e;
+  --tone-bad-bg: #fef2f2;
+  --tone-bad-ink: #991b1b;
+  --tone-info-bg: #eff6ff;
+  --tone-info-ink: #1e40af;
+  --radius-sm: 7px;
   --radius-md: 10px;
-  --radius-lg: 14px;
-  --control-h: 36px;
-  --sidebar-w: 224px;
-  --drawer-w: 440px;
+  --radius-lg: 12px;
+  --control-h: 34px;
+  --sidebar-w: 212px;
+  --drawer-w: 460px;
   --ui-primary: #11283f;
-  --ui-primary-hover: #1b3b5c;
-  --ui-ink: #172b3e;
-  --ui-muted: #5a6b7c;
-  --ui-line: #dce3ec;
-  --ui-selected: #eaf1f8;
+  --ui-primary-hover: #1b3a57;
+  --ui-ink: #0f172a;
+  --ui-muted: #64748b;
+  --ui-line: rgba(15, 23, 42, 0.08);
+  --ui-selected: #edf2f7;
   --ui-selected-ink: #11283f;
-  --ui-focus: #17639e;
-  --ui-control-radius: 7px;
-  --ui-control-size: 14px;
-  --ui-page-title: 22px;
-  --ui-section-title: 18px;
-  --ui-hit-size: 44px;
+  --ui-focus: #1d5fa7;
+  --ui-control-radius: 8px;
+  --ui-control-size: 13px;
+  --ui-page-title: 17px;
+  --ui-section-title: 15px;
+  --ui-hit-size: 34px;
 }
 
 :root {
-  --ui-action-gap: 8px;
-  --ui-tool-ink: #29485e;
-  --ui-tool-wash: #f1f5f8;
-  --ui-tool-line: #d2dde5;
+  --ui-action-gap: 6px;
+  --ui-tool-ink: #1e293b;
+  --ui-tool-wash: #f2f3f0;
+  --ui-tool-line: rgba(15, 23, 42, 0.12);
 }
 
 @media (max-width: 760px) { :root { --control-h: 44px; } }
