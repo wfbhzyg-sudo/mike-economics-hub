@@ -50,3 +50,8 @@ form[data-input-mode=photo] .frq-parts,form[data-input-mode=ink] .frq-parts{disp
 :is(#homework-main,#main,#workspace) .task-bottom>.task-actions {
   position:relative;display:flex;align-items:center;justify-content:end;flex:0 0 auto;width:auto;min-width:0;margin-inline-start:auto;
 }
+[data-books-page]>.cb-inline {
+  display:block; position:static; inset:auto; width:100%; height:auto; min-height:0;
+  max-width:none; max-height:none; box-shadow:none; border:0; border-radius:0; overflow:visible;
+}
+[data-books-page] .cb-inline .cb-body { min-height:0;height:auto; }

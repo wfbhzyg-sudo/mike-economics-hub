@@ -78,3 +78,15 @@
   #bank-filter-anchor details:not([open])>.ui-filter-fields {display:none}
   #bank-filter-anchor details[open]>.ui-filter-fields {position:absolute;inset-inline-end:0;width:min(290px,80vw);max-width:85vw}
 }
+@media(max-width:760px),(max-width:950px) and (max-height:520px) and (pointer:coarse){
+  body[data-phone-shell=student]>.brand {display:flex;flex-flow:row nowrap;align-items:center;gap:6px}
+  body[data-phone-shell=student]>.brand>.brand-title {flex:1 1 auto;min-width:0;width:auto;overflow:hidden}
+  body[data-phone-shell=student]>.brand>#account:not([hidden]) {
+    position:static;inset:auto;transform:none;display:flex!important;align-items:center;justify-content:center;
+    margin:0;overflow:hidden;line-height:1;text-indent:0;color:#18334b;
+  }
+  body[data-phone-shell=student]>.brand>#account::before {position:static;text-indent:0;color:#18334b;flex:none}
+  [data-books-page] .cb-book {width:100%;justify-content:space-between;text-align:start}
+  [data-books-page] .cb-book>b {min-width:0;overflow-wrap:anywhere}
+  [data-books-page] .cb-book>span {flex:none;white-space:nowrap;font-size:.78rem}
+}
