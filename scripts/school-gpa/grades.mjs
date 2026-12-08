@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import {assignmentRecords} from '../../homework/learning-model.js';
+import {audienceClasses} from '../../homework/assignment-audience.js';
+import {categoryOf} from '../../homework/assessment-category.js';
+import {applyRecovery} from '../../homework-server/correction-review.mjs';
+
+export const origin = 'https://nebs.nekko.cn:12345';
+
+export function officialScores({assignment: a, submissions, reviews, links}, config) {
+  assert(a.id === config.assignmentId && a.teacherId === config.teacherId && a.classIds.includes(config.classId), '作业与教师或班级不符');
+  assert(a.published && !a.deletedAt && !a.practiceOnly && !a.examGroup && !a.makeupFor && a.scoreMode !== 'bonus', '作业范围已变更');
+  assert(categoryOf(a).id === 'homework', '仅支持普通作业');
+  assert(Number.isFinite(config.maximum) && config.maximum > 0 && Array.isArray(a.rubric) && a.rubric.length, '缺少作业满分或题目');
+  const students = new Map();
+  const schoolIds = new Set();
+  for (const link of links) {
+    if (link.teacherId !== a.teacherId || link.classId !== config.classId || link.schoolOrigin !== origin ||
+        String(link.schoolCourseId) !== config.courseId || link.audience !== (config.audience || 'class')) continue;
+    assert(!students.has(link.studentId) && !schoolIds.has(link.schoolStudentId), '账号映射重复');
+    students.set(link.studentId, link.schoolStudentId);
+    schoolIds.add(link.schoolStudentId);
+  }
+  const snapshot = a.recipients?.students;
+  const records = assignmentRecords(applyRecovery(submissions, reviews, [a]));
+  const scores = [], held = [];
+  for (const row of records) {
+    const s = row.effective, g = s?.publishedGrade;
+    if (s?.assignmentId !== a.id || s?.status !== 'published' || !g || g.absent || row.pendingUpdate) continue;
+    const recipient = snapshot?.find(r => r.id === s.studentId);
+    if (snapshot && !recipient) continue;
+    if (!audienceClasses(a, {id:s.studentId, classIds:recipient?.classIds || [config.classId]}).includes(config.classId)) continue;
+    const student = students.get(s.studentId);
+    if (!student) { held.push('缺学校账号映射'); continue; }
+    const q = g.questions || [], ids = new Set(q.map(x => x.id));
+    const rubric = s.rubricSnapshot || [];
+    const valid = q.length && ids.size === q.length && rubric.length === q.length && a.rubric.length === q.length &&
+      rubric.every(x => ids.has(x.id)) && q.every(x => Number.isFinite(x.score) && x.score >= 0 && Number.isFinite(x.maxPoints) && x.maxPoints > 0);
+    const raw = q.reduce((n,x) => n+x.score,0), maximum = q.reduce((n,x) => n+x.maxPoints,0);
+    const recovered = g.scoreSources?.recovered || 0;
+    const same = (x,y) => Number.isFinite(x) && Number.isFinite(y) && Math.abs(x-y)<1e-7;
+    if (!valid || g.manualTotal || g.needsReview || !same(raw,g.scoreSources?.first ?? g.total) ||
+        !same(raw+recovered,g.total) || (s.offlineEvidence && !same(raw,s.offlineEvidence.total)) ||
+        config.maximum > maximum || !same(maximum,g.maxPoints)) {
+      held.push('正式分与逐题依据需核对'); continue;
+    }
+    const points = raw+recovered >= config.maximum ? config.maximum+2 :
+      raw+recovered === 0 ? 0 : Number((raw+recovered+Math.floor(q.length/10)).toFixed(6));
+    scores.push({student_id:student,points,recovered});
+  }
+  return {scores,held};
+}
