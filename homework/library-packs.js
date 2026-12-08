@@ -25,6 +25,44 @@ export function buildPacks(questions,options={}){
  return skillPacks(rows,topic,course);
 }
 
+// Topic MCQs use the main CED skill; original papers and FRQs keep their own grouping.
+export function assignmentPacks(questions,options){
+ const {topic,course,collection}=options;
+ if(collection!=='topic'||!['micro','macro'].includes(course))return buildPacks(questions,options);
+ const groups=new Map();
+ const skills=choiceSkills(course);
+ for(const q of canonicalQuestions(questions)){
+  if(q.type!=='choice'||q.deletedAt||q.collection==='exam'||lastAssessedTopic(q)!==topic)continue;
+  if(q.unitId&&unitCourse(q.unitId)!==course)continue;
+  const family=mcqPackSkill(q,skills);
+  if(!family)continue;
+  if(!groups.has(family))groups.set(family,[]);
+  groups.get(family).push(q);
+ }
+ const packs=[];
+ for(const [family,name] of Object.entries(skills)){
+  const rows=groups.get(family);
+  if(!rows)continue;
+  rows.sort((a,b)=>String(a.sourceId||a.source||'').localeCompare(String(b.sourceId||b.source||''),'en',{numeric:true})||a.number-b.number||a.id.localeCompare(b.id));
+  const parts=Math.ceil(rows.length/packLimit);
+  const size=Math.floor(rows.length/parts),extra=rows.length%parts;
+  let start=0;
+  for(let i=0;i<parts;i++){
+   const end=start+size+Number(i<extra),part=rows.slice(start,end);
+   const pending=part.filter(q=>q.status!=='ready').length;
+   packs.push({id:'mcq-family-'+family+'-'+(i+1),title:'Topic '+topic+' · Skill '+family+' · MCQ'+(parts>1?' · Part '+(i+1)+'/'+parts:''),
+    note:name,skillTopic:topic,questionIds:part.map(q=>q.id),count:part.length,pending,ready:!pending});
+   start=end;
+  }
+ }
+ return packs.concat(buildPacks(questions.filter(q=>q.type==='short'),options));
+}
+
+export function mcqPackSkill(q,skills=choiceSkills(unitCourse(q.unitId)||'micro')){
+ const m=/^(\d+)(?:\.[A-D])?$/.exec(String(q.skill||'').trim().toUpperCase());
+ return m&&Object.hasOwn(skills,m[1])?m[1]:null;
+}
+
 // Prefer one original section per question type. Other editions keep their own
 // source order and remain assignable without duplicating them in the main paper.
 function progressPacks(questions,{unitLabel='Unit'}){
