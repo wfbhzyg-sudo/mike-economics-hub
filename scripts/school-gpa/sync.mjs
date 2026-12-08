@@ -34,7 +34,8 @@ export async function reconcile({source,config,state,save,api,now=Date.now(),pre
   if (!state.item && !scores.length && !state.create) return {status:'等待正式成绩',held:held.length};
   const verifyMeta=item=>assert(item && item.title===title && item.type_id===metadata.type_id && Number(item.max_points)===config.maximum && Number(item.weight)===1,'学校列名、满分、权重或类别已变化');
   if (!state.item) {
-    const existing=book.items.filter(i=>i.title===title);
+    const titleKey=value=>String(value).normalize('NFKC').toLowerCase().replace(/\b(?:topic|unit|ap classroom)\b/g,'').replace(/[^a-z0-9.\u4e00-\u9fff]+/g,'');
+    const existing=book.items.filter(i=>i.title===title || (config.intakeMode==='new' && titleKey(i.title)===titleKey(title)));
     if (config.itemId) {
       const item=book.items.find(i=>i.id===config.itemId);verifyMeta(item);state.item=item.id;
     } else {

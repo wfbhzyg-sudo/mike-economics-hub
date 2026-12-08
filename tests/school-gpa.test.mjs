@@ -63,3 +63,23 @@ test('旧作业只从接管以后通过的订正开始上调，重复触发不�
   await f.sync();assert.equal(f.book.rows[0].records[0].points,9);
   await f.sync();assert.equal(f.puts(),1);
 });
+
+test('automatic publication separates class and individual courses and holds ambiguous rosters',async()=>{
+  const {scopeFor,isOrdinary}=await import('../scripts/school-gpa/intake.mjs');
+  const base={published:true,classIds:['bookself-class:C'],title:'Topic 1.2',assessmentCategory:'homework'};
+  const row=(studentId,schoolCourseId,audience)=>({studentId,schoolCourseId,audience,classId:base.classIds[0]});
+  const links=[row('s','cohort','class'),row('u','cohort','class'),row('s','solo','individual')];
+  assert.equal(scopeFor(base,base.classIds[0],links).courseId,'cohort');
+  const target=ids=>({...base,individualRecipients:{C:ids}});
+  assert.equal(scopeFor(target(['s']),base.classIds[0],links).courseId,'solo');
+  assert.equal(scopeFor(target(['u']),base.classIds[0],links).courseId,'cohort');
+  assert.equal(scopeFor(target(['unknown']),base.classIds[0],links),null);
+  assert.equal(scopeFor(base,base.classIds[0],[...links,row('s','another','class')]),null);
+  for(const patch of [{assessmentCategory:'midterm'},{practiceOnly:true},{title:'期中考试 FRQ 订正作业'},{scoreMode:'bonus'}])
+    assert.equal(isOrdinary({...base,...patch}),false);
+});
+test('an existing school column with a similar normalized title requires a confirmed ID',async()=>{
+  const f=fixture();f.config.intakeMode='new';f.source.assignment.title='Topic 3.1 MCQ';
+  f.book.items.push({id:5,title:'Unit 3.1 · MCQ'});
+  await assert.rejects(f.sync(Date.now()),/已有同名/);assert.equal(f.puts(),0);
+});
