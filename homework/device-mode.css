@@ -1,5 +1,15 @@
-/* Three-End Smart Device Mode System (Phone / Tablet / Desktop) + 117-Screen Visual Architecture */
+/* Three-End Smart Device Mode System (Phone / Tablet / Desktop)
+   - Desktop & Tablet receive the full redesigned UI architecture.
+   - Phone mode on real phones (<= 760px) preserves the existing mobile UI untouched,
+     adding only the 3-mode picker & account-menu switcher. */
 :root {
+  --ink-wash: #dce6f1;
+  --ink-paper: #ffffff;
+}
+
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]),
+dialog.ui-device-picker,
+.ui-mode-menu-block {
   --shell-ground: #f7f7f5;
   --surface: #ffffff;
   --surface-subtle: #f2f3f0;
@@ -13,8 +23,6 @@
   --ui-rule: #e5e7eb;
   --ui-line: #e5e7eb;
   --ui-line-strong: #cbd5e1;
-  --ink-wash: #dce6f1;
-  --ink-paper: #ffffff;
 }
 
 /* Invert 2D hand-drawn SVG washes cleanly inside solid dark primary controls */
@@ -259,7 +267,7 @@ dialog.ui-device-picker::before {
 }
 
 /* Account Menu Embedded 3-Mode Live Switcher */
-.tw-account > div {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .tw-account > div {
   width: 242px !important;
   padding: 10px !important;
   border-radius: 12px !important;
@@ -267,7 +275,17 @@ dialog.ui-device-picker::before {
   background: #ffffff !important;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14) !important;
 }
-.ui-anchored-popover.student-account-menu {
+@media (min-width: 761px) {
+  html[data-ui-mode="phone"] .tw-brand .tw-account > div {
+    width: 242px !important;
+    padding: 10px !important;
+    border-radius: 12px !important;
+    border: 1px solid #e5e7eb !important;
+    background: #ffffff !important;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14) !important;
+  }
+}
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .ui-anchored-popover.student-account-menu {
   --popover-width: min(260px, calc(100vw - 16px));
   border-radius: 12px;
   border: 1px solid var(--ui-rule);
@@ -344,44 +362,51 @@ dialog.ui-device-picker::before {
 }
 
 /* ==========================================================================
-   2. Universal Bug Eradication & Shared Design System (All Modes, Matrix Safe)
+   2. Desktop & Tablet Bug Eradication & Shared Design System
+      (Strictly scoped to desktop & tablet — Phone mode stays 100% untouched!)
    ========================================================================== */
 
 /* D02: Eliminate all curved parenthesis inset shadows on rounded rows/navs (NEVER touches #lo-matrix) */
-.tw-sidebar #teacher-navigation a[aria-current="page"],
-#dock .work-nav-item[aria-current="page"],
-.tw-class-row[data-current="true"],
-.ld-question[aria-current="true"],
-.ld-directory button[aria-current="true"],
-.cd-row[aria-current="true"],
-.lib-unit-tree button[aria-current="page"],
-.mistake-desk .md-panes .mistake-row[aria-current="true"],
-[data-student-results] .gj-list-row.selected,
-.fa-list button[aria-pressed="true"],
-.lo-profile-row.active {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) :is(
+  .tw-sidebar #teacher-navigation a[aria-current="page"],
+  #dock .work-nav-item[aria-current="page"],
+  .tw-class-row[data-current="true"],
+  .ld-question[aria-current="true"],
+  .ld-directory button[aria-current="true"],
+  .cd-row[aria-current="true"],
+  .lib-unit-tree button[aria-current="page"],
+  .mistake-desk .md-panes .mistake-row[aria-current="true"],
+  [data-student-results] .gj-list-row.selected,
+  .fa-list button[aria-pressed="true"],
+  .lo-profile-row.active
+) {
   position: relative;
   box-shadow: none !important;
 }
-.tw-sidebar #teacher-navigation a[aria-current="page"],
-.ld-question[aria-current="true"],
-.ld-directory button[aria-current="true"],
-.cd-row[aria-current="true"],
-.mistake-desk .md-panes .mistake-row[aria-current="true"],
-[data-student-results] .gj-list-row.selected,
-.fa-list button[aria-pressed="true"],
-.lo-profile-row.active {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) :is(
+  .tw-sidebar #teacher-navigation a[aria-current="page"],
+  .ld-question[aria-current="true"],
+  .ld-directory button[aria-current="true"],
+  .cd-row[aria-current="true"],
+  .mistake-desk .md-panes .mistake-row[aria-current="true"],
+  [data-student-results] .gj-list-row.selected,
+  .fa-list button[aria-pressed="true"],
+  .lo-profile-row.active
+) {
   background: var(--ui-selected) !important;
   color: var(--ui-primary) !important;
 }
-.tw-sidebar #teacher-navigation a[aria-current="page"]::before,
-.tw-class-row[data-current="true"]::before,
-.ld-question[aria-current="true"]::before,
-.ld-directory button[aria-current="true"]::before,
-.cd-row[aria-current="true"]::before,
-.mistake-desk .md-panes .mistake-row[aria-current="true"]::before,
-[data-student-results] .gj-list-row.selected::before,
-.fa-list button[aria-pressed="true"]::before,
-.lo-profile-row.active::before {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) :is(
+  .tw-sidebar #teacher-navigation a[aria-current="page"],
+  .tw-class-row[data-current="true"],
+  .ld-question[aria-current="true"],
+  .ld-directory button[aria-current="true"],
+  .cd-row[aria-current="true"],
+  .mistake-desk .md-panes .mistake-row[aria-current="true"],
+  [data-student-results] .gj-list-row.selected,
+  .fa-list button[aria-pressed="true"],
+  .lo-profile-row.active
+)::before {
   content: "";
   position: absolute;
   left: 0;
@@ -393,10 +418,48 @@ dialog.ui-device-picker::before {
   pointer-events: none;
 }
 
+/* Prevent button overlap in 学生个体 (查看学习报告 / 整理学习建议 / 完整成绩轨迹), 班级报告, and 学生档案 */
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .lo-profile-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .lo-profile-title > div:first-child {
+  flex: 1 1 200px;
+  min-width: 170px;
+}
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .lo-profile-head-actions {
+  flex: 0 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .lo-profile-head-actions .lo-btn,
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .lo-report-actions .lo-btn {
+  flex: 0 0 auto !important;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .tw-student-header .tw-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .tw-student-header .tw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 /* D03: Fix heading-embedded <details><summary> giant inherited 20px font bug (班级设置 / 题库维护) */
-body .class-settings > summary,
-body .bank-head-actions .bank-more > summary,
-body .bank-more > summary {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body :is(.class-settings > summary, .bank-head-actions .bank-more > summary, .bank-more > summary) {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
@@ -412,23 +475,21 @@ body .bank-more > summary {
   letter-spacing: 0;
   list-style: none;
 }
-body .class-settings > summary::-webkit-details-marker,
-body .bank-more > summary::-webkit-details-marker {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body :is(.class-settings > summary, .bank-more > summary)::-webkit-details-marker {
   display: none;
 }
-body .class-settings > summary:hover,
-body .bank-more > summary:hover {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body :is(.class-settings > summary, .bank-more > summary):hover {
   background: var(--surface-subtle);
   color: var(--ui-primary);
 }
 
 /* Clean programmatic focus rings (preserve crisp keyboard :focus-visible) */
-body :is(a, button, summary, [tabindex]):focus:not(:focus-visible) {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body :is(a, button, summary, [tabindex]):focus:not(:focus-visible) {
   outline: none;
 }
 
 /* Unified 2D hand-drawn ink highlighter nib & unified Bank active subject pill */
-body .question-pen::before {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body .question-pen::before {
   content: "";
   display: inline-block;
   width: 14px;
@@ -440,15 +501,14 @@ body .question-pen::before {
   transform: none;
   background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M13.8 5.2 L18.8 10.2 L11.2 17.8 L6.2 12.8 Z' fill='%23DCE6F1' stroke='%2311283F' stroke-width='1.7' stroke-linejoin='round'/%3E%3Cpath d='M6.2 12.8 L4.4 17.8 L9.2 17.8 L11.2 17.8' fill='%23FFFFFF' stroke='%2311283F' stroke-width='1.65' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-body [data-bank-course].is-active,
-body [data-bank-course][aria-pressed="true"] {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body :is([data-bank-course].is-active, [data-bank-course][aria-pressed="true"]) {
   background: var(--ui-primary) !important;
   border-color: var(--ui-primary) !important;
   color: #ffffff !important;
 }
 
 /* D04 & D10: Universal custom <select> appearance (excluding #lo-panel-matrix) & non-wrapping labels */
-body :is(.tw-brand, .brand, .tw-page, #main, .homework-surface, dialog):not(#lo-panel-matrix) select:not([multiple]):not([size]) {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body :is(.tw-brand, .brand, .tw-page, #main, .homework-surface, dialog):not(#lo-panel-matrix) select:not([multiple]):not([size]) {
   -webkit-appearance: none;
   appearance: none;
   box-sizing: border-box;
@@ -461,24 +521,24 @@ body :is(.tw-brand, .brand, .tw-page, #main, .homework-surface, dialog):not(#lo-
   background-repeat: no-repeat;
   background-position: right 9px center;
 }
-[data-student-assignments] .assignment-sort-field::after {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) [data-student-assignments] .assignment-sort-field::after {
   content: none !important;
 }
-body :is(.tw-context label > span, .tw-header-class > span, .roster-class-label, .entry-jump, .ld-bar label > span, .study-scope-row label > span, .bookmark-filters label > span, [data-bookmark-search] > span) {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body :is(.tw-context label > span, .tw-header-class > span, .roster-class-label, .entry-jump, .ld-bar label > span, .study-scope-row label > span, .bookmark-filters label > span, [data-bookmark-search] > span) {
   white-space: nowrap;
 }
-#roster-table .class-profile-link {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #roster-table .class-profile-link {
   color: var(--ui-ink);
   font-weight: 600;
   text-decoration: none;
 }
-#roster-table .class-profile-link:hover {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #roster-table .class-profile-link:hover {
   color: var(--ui-primary);
   text-decoration: underline;
 }
 
-/* Soften harsh black circle on global platform feedback button */
-body :is(.tw-brand, .brand) > .platform-feedback-trigger {
+/* Soften harsh black circle on global platform feedback button (Desktop & Tablet only) */
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body :is(.tw-brand, .brand) > .platform-feedback-trigger {
   width: 32px;
   height: 32px;
   min-width: 32px;
@@ -489,91 +549,77 @@ body :is(.tw-brand, .brand) > .platform-feedback-trigger {
   background: var(--surface-subtle);
   color: var(--ui-ink-secondary);
 }
-body :is(.tw-brand, .brand) > .platform-feedback-trigger:hover {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body :is(.tw-brand, .brand) > .platform-feedback-trigger:hover {
   background: var(--ui-selected);
   color: var(--ui-primary);
   border-color: var(--ui-line-strong);
 }
-body :is(.tw-brand, .brand) > .platform-feedback-trigger svg {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body :is(.tw-brand, .brand) > .platform-feedback-trigger svg {
   width: 16px;
   height: 16px;
 }
 
-/* D05: Eliminate muddy flesh-brown student cards (#F0E2D8) — pure crisp white hairline cards everywhere */
-body .assignment-card,
-body .assignment-card[data-urgency] {
+/* D05: Eliminate muddy flesh-brown student cards (#F0E2D8) on Desktop & Tablet */
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body :is(.assignment-card, .assignment-card[data-urgency]) {
   max-width: none;
   background: #ffffff !important;
   border: 1px solid var(--ui-rule) !important;
   border-radius: 12px;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
-body .assignment-card:hover,
-body .assignment-card[data-urgency]:hover {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body :is(.assignment-card, .assignment-card[data-urgency]):hover {
   border-color: var(--ui-line-strong) !important;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
 }
 
-/* D09: Converge 6+ muddy greenish/swamp surfaces into the 3-tier warm neutral stone system */
-.ld-panes > aside,
-.ld-panes > article,
-.ld-modal,
-.attention-paper,
-.guide-report-cover {
+/* D09: Converge muddy greenish/swamp surfaces on Desktop & Tablet */
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) :is(.ld-panes > aside, .ld-panes > article, .ld-modal, .attention-paper, .guide-report-cover) {
   background: #ffffff;
   border-color: var(--ui-rule);
 }
-.guide-report-cover {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .guide-report-cover {
   border-inline-start: 3px solid var(--ui-primary);
   border-radius: 11px;
 }
-.guide-lecture {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .guide-lecture {
   background: var(--ui-selected);
   border-color: #d6e2ee;
 }
-.guide-glyph {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .guide-glyph {
   background: var(--ui-selected);
   color: var(--ui-primary);
 }
-.cd-queue,
-.mistake-desk .md-panes #mistakes-list,
-:is(.library-work, .lib-dialog) .lib-directory {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) :is(.cd-queue, .mistake-desk .md-panes #mistakes-list, .library-work .lib-directory, .lib-dialog .lib-directory) {
   background: #fafaf9;
   border-color: var(--ui-rule);
 }
-.cd-original h3,
-.cd-response h3,
-.homework-surface #roster-rows[data-work-scroll] > .roster-table-head,
-.roster-table-head {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) :is(.cd-original h3, .cd-response h3, .homework-surface #roster-rows[data-work-scroll] > .roster-table-head, .roster-table-head) {
   background: var(--surface-subtle) !important;
   color: var(--ui-ink-secondary);
 }
-.lib-pitfalls {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .lib-pitfalls {
   background: #faf6f0;
   border: 1px solid #eadfce;
 }
-.lib-pitfalls h2 {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .lib-pitfalls h2 {
   color: #7c2d12;
 }
-.review-studio {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .review-studio {
   background: var(--shell-ground);
   --rv-ink: var(--ui-ink);
   --rv-muted: var(--ui-muted);
   --rv-line: var(--ui-rule);
 }
-.review-studio .rv-header,
-.review-studio .rv-score-panel,
-.review-studio .rv-gallery-bar,
-.review-studio .rv-source-switch {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .review-studio :is(.rv-header, .rv-score-panel, .rv-gallery-bar, .rv-source-switch) {
   background: #ffffff;
   border-color: var(--ui-rule);
 }
-.review-studio .rv-score-row[data-active="true"] {
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .review-studio .rv-score-row[data-active="true"] {
   background: var(--ui-selected);
 }
 
-/* Hide redundant global class switcher in top bar when already on #classes management page */
-body[data-section="classes"] > .tw-brand > #teacher-class-slot:not([hidden]) {
+/* Hide redundant global class switcher in top bar when already on #classes management page (Desktop & Tablet) */
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body[data-section="classes"] > .tw-brand > #teacher-class-slot:not([hidden]) {
   display: none !important;
 }
 
@@ -1597,8 +1643,49 @@ html[data-ui-mode="tablet"] .review-studio .rv-publish {
   }
   html[data-ui-mode="phone"] [data-student-assignments] #task-workspace > .assignment-grid,
   html[data-ui-mode="phone"] .sh-focus-grid.sh-hero,
-  html[data-ui-mode="phone"] .guide-grid {
+  html[data-ui-mode="phone"] .guide-grid,
+  html[data-ui-mode="phone"] .lo-profile-layout,
+  html[data-ui-mode="phone"] .lo-diag-layout,
+  html[data-ui-mode="phone"] .mistake-desk .md-panes,
+  html[data-ui-mode="phone"] .class-workspace,
+  html[data-ui-mode="phone"] .cd-layout,
+  html[data-ui-mode="phone"] .cd-body,
+  html[data-ui-mode="phone"] .bank-layout,
+  html[data-ui-mode="phone"] .submission-layout {
     grid-template-columns: minmax(0, 1fr) !important;
+  }
+  html[data-ui-mode="phone"] .lo-profile-layout:not(:has(.lo-profile-head)) .lo-profile,
+  html[data-ui-mode="phone"] .lo-profile-layout[data-mobile-detail="false"] .lo-profile {
+    display: none !important;
+  }
+  html[data-ui-mode="phone"] .lo-profile-layout:has(.lo-profile-head):not([data-mobile-detail="false"]) .lo-profile-list {
+    display: none !important;
+  }
+  html[data-ui-mode="phone"] .lo-profile .lo-back.lo-mobile-only,
+  html[data-ui-mode="phone"] .lo-diag-body .lo-back.lo-mobile-only {
+    display: inline-flex !important;
+    margin-bottom: 8px;
+  }
+  html[data-ui-mode="phone"] .lo-profile-title {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+  html[data-ui-mode="phone"] .lo-profile-head-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  html[data-ui-mode="phone"] .lo-profile-head-actions .lo-btn {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    min-height: 38px !important;
+  }
+  html[data-ui-mode="phone"] .lo-profile-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px 12px !important;
   }
   html[data-ui-mode="phone"] #homework-main .assignment-management-row {
     display: flex !important;
