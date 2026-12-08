@@ -702,7 +702,7 @@ export async function createHomework({externalAuth} = {}) {
       if(route[0]==='platform-feedback'){
         const {platformFeedback}=await import('./platform-feedback.mjs');
         if(method==='POST')rate(req,'platform-feedback',30,user.id);
-        const value=await platformFeedback({db,user,method,route,url,input:['POST','PATCH'].includes(method)?await body(req,6000):{}});
+        const value=await platformFeedback({db,user,method,route,url,availableClasses,availableStudents,input:['POST','PATCH'].includes(method)?await body(req,6000):{}});
         return (json(res,value),true);
       }
       if(route.join('/')==='homeroom-links' && ['GET','POST'].includes(method)){

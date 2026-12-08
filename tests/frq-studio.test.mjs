@@ -14,7 +14,7 @@ test('shape and sticky note survive the existing ink storage format; eraser hits
   }
 });
 test('same feedback retry writes once; student and ordinary teacher cannot read or mark another entry',async()=>{
-  const records=new Map(),db={tx:fn=>fn(),get:id=>records.get(id),put:(_,v)=>records.set(v.id,v),find:(_,f)=>[...records.values()].filter(x=>x.day===f.day)};
+  const records=new Map(),db={questionIssuesBetween:async()=>[],tx:fn=>fn(),get:id=>records.get(id),put:(_,v)=>records.set(v.id,v),find:(_,f)=>[...records.values()].filter(x=>x.day===f.day)};
   const student={id:'test-student',unified:true,role:'student'},owner={id:'test-owner',role:'teacher',unified:true,canManageGrading:true};
   const base={db,user:student,route:['platform-feedback'],url:new URL('https://test.invalid'),input:{clientId:crypto.randomUUID(),text:'无法翻页',category:'功能异常',source:'mcq'}};
   const {id}=await platformFeedback({...base,method:'POST'});assert.equal((await platformFeedback({...base,method:'POST'})).id,id);assert.equal(records.size,1);

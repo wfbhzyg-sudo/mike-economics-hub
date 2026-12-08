@@ -37,7 +37,21 @@ export async function dailyFeedback(main){
       if(gen!==generation||!host.isConnected)return;picker.value=data.day;
       status.textContent=data.rows.length?data.rows.length+' 条反馈':'当天暂无反馈';
       for(const row of data.rows){
-        const card=document.createElement('article'),heading=document.createElement('strong'),note=document.createElement('p'),button=document.createElement('button');
+        const card=document.createElement('article'),heading=document.createElement('strong'),note=document.createElement('p');
+        if(row.kind==='question-issue'){
+          const detail=document.createElement('a'),state={open:'待处理',checking:'核对中',resolved:'已处理'};
+          heading.textContent=[clock.format(new Date(row.createdAt)),'题面反馈',row.category,state[row.status]].join(' · ');
+          detail.href='#bank/issues/'+encodeURIComponent(row.group);
+          detail.textContent=[row.title,row.label].filter(Boolean).join(' · ');
+          card.append(heading,detail);
+          if(row.text){note.textContent=row.text;card.append(note);}
+          if(row.reply){
+            const reply=document.createElement('p');reply.textContent='教师回复 · '+row.reply;card.append(reply);
+          }
+          list.append(card);
+          continue;
+        }
+        const button=document.createElement('button');
         heading.textContent=[clock.format(new Date(row.createdAt)),row.role==='teacher'?'教师':'学生',sources[row.source]||'工作台',row.category].join(' · ');
         note.textContent=row.text;button.type='button';button.textContent=row.status==='closed'?'已处理 · 重新打开':'标记已处理';
         button.onclick=async()=>{button.disabled=true;try{await request('/'+encodeURIComponent(row.id),'PATCH',{status:row.status==='closed'?'open':'closed'});if(gen===generation)await load(picker.value);}catch(error){status.textContent=error.message;button.disabled=false;}};
