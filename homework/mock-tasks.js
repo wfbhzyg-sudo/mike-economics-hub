@@ -1,6 +1,6 @@
 import {subjectIds,subjectInfo} from './subject-catalog.js';
 import {confirmAction} from './workspace-controls.js';
-import {classKey} from './course-scope.js';
+import {classKey,singleClassCourse} from './course-scope.js';
 
 const root='self-practice/tasks';
 const time=value=>new Date(value).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -57,7 +57,7 @@ export async function mockTaskPage(ctx,id){
       <h2>范围与组卷</h2><label>作业名称<input required maxlength="120" name="title" value="自主模考"></label>
       <label>教学班<select required name="classId">${state.classes.map(c=>`<option value="${h(c.id)}">${h(c.name)}</option>`).join('')}</select></label>
       <label>学科<select name="course">${subjectIds.map(k=>`<option value="${h(k)}">${h(subjectInfo(k).label)}</option>`).join('')}</select></label>
-      <fieldset><legend>考试范围</legend><label><input type="checkbox" name="whole" checked>全部已开放章节</label><div data-topics></div></fieldset>
+      <fieldset><legend>考试范围</legend><div class="mock-range-modes"><label><input type="radio" name="rangeMode" value="all" checked>全部已开放章节</label><label><input type="radio" name="rangeMode" value="custom">自选 Unit / Topic</label></div><div data-topics></div></fieldset>
       <label>组卷方式<select name="mode"><option value="personal">因人组卷 · 按完成计入</option><option value="common">全班同卷 · 查看分数</option></select></label>
       <label>选题侧重<select name="level"><option value="review">巩固</option><option value="balanced" selected>均衡</option><option value="challenge">挑战</option></select></label>
       <label>题量<select name="count">${[10,20,30,45,60].map(n=>`<option ${n===20?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -85,18 +85,37 @@ export async function mockTaskPage(ctx,id){
         roster??=api('students').catch(e=>{roster=null;throw e;});
         const [{units},{students}]=await Promise.all([api(root+'/topics?'+new URLSearchParams({course:f.course.value,classId:f.classId.value})),roster]);
         if(generation!==request||!host.isConnected)return;
-        topics.innerHTML=units.map(u=>`<fieldset><legend>${h(u.title)}</legend>${u.topics.map(t=>`<label><input type="checkbox" value="${h(t.id)}"> ${h(t.id)} ${h(t.name)}</label>`).join('')}</fieldset>`).join('');
+        const byNumber=(a,b)=>a.localeCompare(b,'en',{numeric:true});
+        const ordered=units.filter(u=>u.topics.length).map(u=>({...u,topics:[...u.topics].sort((a,b)=>byNumber(a.id,b.id))}))
+          .sort((a,b)=>byNumber(a.topics[0].id,b.topics[0].id));
+        topics.innerHTML=ordered.map(u=>`<fieldset class="mock-range-unit"><legend><label><input type="checkbox" data-unit-all> 全选 ${h(u.title)}</label></legend><div class="mock-range-topics">${u.topics.map(t=>`<label><input type="checkbox" data-topic value="${h(t.id)}"><span>${h(t.id)}${t.name&&t.name!==t.id?' '+h(t.name):''}</span></label>`).join('')}</div></fieldset>`).join('');
         extra.innerHTML=students.filter(s=>s.classIds.some(k=>classKey(k)===classKey(f.classId.value))).map(s=>`<label>${h(s.name)}<input type="number" min="1" max="240" data-student="${h(s.id)}" placeholder="随班"></label>`).join('');
-        ready=units.length>0;msg.textContent=ready?'':'此班尚未开放该学科的题库。';
+        ready=ordered.length>0;msg.textContent=ready?'':'此班尚未开放该学科的题库。';
       }catch(e){if(generation===request){msg.textContent=e.message;const retry=document.createElement('button');retry.type='button';retry.textContent='重试';retry.onclick=scope;msg.append(retry);}}
     };
-    f.classId.onchange=f.course.onchange=scope;f.whole.onchange=()=>{topics.hidden=f.whole.checked;};f.whole.onchange();
+    function classScope(){
+      const fixed=singleClassCourse(state.classes.find(c=>classKey(c.id)===classKey(f.classId.value)));
+      if(fixed)f.course.value=fixed;
+      f.course.disabled=Boolean(fixed);
+      return scope();
+    }
+    f.classId.onchange=classScope;f.course.onchange=scope;
+    const showRange=()=>{topics.hidden=f.rangeMode.value==='all';};
+    for(const radio of f.rangeMode)radio.onchange=showRange;
+    showRange();
+    topics.onchange=e=>{
+      const field=e.target.closest('fieldset');if(!field)return;
+      const parent=field.querySelector('[data-unit-all]'),children=[...field.querySelectorAll('[data-topic]')];
+      if(e.target===parent)for(const input of children)input.checked=parent.checked;
+      const n=children.filter(input=>input.checked).length;
+      parent.checked=n===children.length;parent.indeterminate=n>0&&n<children.length;
+    };
     f.mode.onchange=()=>{f.level.closest('label').hidden=f.mode.value==='common';};
     const submit=form.querySelector('[type=submit]');
     form.onsubmit=async e=>{
       e.preventDefault();if(!ready||submit.disabled)return;
-      const topicIds=f.whole.checked?[]:[...topics.querySelectorAll(':checked')].map(x=>x.value);
-      if(!f.whole.checked&&!topicIds.length){msg.textContent='请选择至少一个章节。';return;}
+      const topicIds=f.rangeMode.value==='all'?[]:[...topics.querySelectorAll('[data-topic]:checked')].map(x=>x.value);
+      if(f.rangeMode.value==='custom'&&!topicIds.length){msg.textContent='请选择至少一个章节。';return;}
       submit.disabled=true;msg.textContent='正在核对题量并发布…';
       try{
         const out=await post(root,{clientId,title:f.title.value,classId:f.classId.value,course:f.course.value,topicIds,questionCount:Number(f.count.value),mode:f.mode.value,level:f.level.value,
@@ -105,7 +124,7 @@ export async function mockTaskPage(ctx,id){
         if(host.isConnected)go('mock-task/'+encodeURIComponent(out.id));
       }catch(e){msg.textContent=e.message;submit.disabled=false;}
     };
-    await scope();return;
+    await classScope();return;
   }
   const url=root+'/'+encodeURIComponent(id),{task,progress,students,serverNow,originalAttemptId}=await api(url);
   if(!host.isConnected)return;
