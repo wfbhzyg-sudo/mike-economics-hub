@@ -816,7 +816,9 @@ async function submitPage(id) {
  let submitted=false,autosave,dirty=Boolean(useCache),writing=Promise.resolve(),localSaved=true,revision=0;
  const widget=uploadWidget($('#student-upload'),'submission',initialFiles,changed);
  const writingQuestions=(a.questions||[]).filter(q=>q.type==='short');
- if(!locked && writingQuestions.length){
+ const useDesk=!locked&&!a.offline&&writingQuestions.length>0&&writingQuestions.length===a.questions.length;
+ let desk;
+ if(!useDesk && !locked && writingQuestions.length){
    const tools=document.createElement('div');tools.className='studio-actions';
    const select=document.createElement('select');select.setAttribute('aria-label','选择手写题号');
    for(const q of writingQuestions)select.add(new Option('第 '+q.id+' 题',q.id));
@@ -851,6 +853,7 @@ async function submitPage(id) {
      }catch(error){toast(error.message);}finally{trigger.disabled=false;}
    };
  }
+
  const snapshot=()=>({assignmentId:id,paperVersion:a.paper?.version||a.version,text:textArea.value,files:[...widget.ids()],clientId});
  function cache(){try{localStorage.setItem(cacheKey,JSON.stringify({...snapshot(),updatedAt:Date.now()}));localSaved=true;}catch{localSaved=false;}}
  function setStatus(message){status.textContent=message;mobileStatus.textContent=message;}
@@ -859,7 +862,7 @@ async function submitPage(id) {
  function save(isDraft){
   if(widget.busy())return Promise.reject(Error('附件仍在上传，请稍等。已经添加的页面会保留。'));
   if(!isDraft&&widget.pending())return Promise.reject(Error('还有文件未添加。请重试，或选择不添加后再提交。'));
-  const body={...snapshot(),draft:isDraft},captured=revision;
+  const body={...snapshot(),draft:isDraft,writingDesk:Boolean(desk)},captured=revision;
   writing=writing.catch(()=>{}).then(()=>post('submissions',body)).then(value=>{if(captured===revision)dirty=false;if(form.isConnected&&isDraft&&captured===revision)setStatus(widget.pending()?'已添加的作答已保存，仍有文件待重试。':'草稿已保存 · 尚未提交 · '+date(new Date()));return value;});return writing;
  }
  function beforeUnload(e){if(dirty&&!submitted)cache();if(widget.busy()||widget.pending()||dirty){e.preventDefault();e.returnValue='';}}
@@ -869,9 +872,14 @@ async function submitPage(id) {
  textArea.addEventListener('input',changed);summary();setStatus(status.textContent);if(dirty){cache();online();}
  $$('[data-mode]',form).forEach(b=>b.onclick=()=>{$$('[data-mode]',form).forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.mode==='text'){$('#typed-answer').open=true;textArea.focus();}else if(b.dataset.mode==='pdf'){const input=$('.upload input',form);input.accept='application/pdf';input.click();input.accept='image/jpeg,image/png,image/webp,application/pdf';}else $('.camera-input',form).click();});
  click('#save-draft',async()=>{clearTimeout(autosave);await save(true);toast('草稿已保存，稍后可以继续');});
- formHandler(form,async()=>{if(locked)throw Error('请联系老师开放提交');clearTimeout(autosave);const controls=$$('input,textarea,button',form).map(el=>({el,disabled:el.disabled}));controls.forEach(({el})=>el.disabled=true);try{const {submission}=await save(false);state.justSubmitted=submission.id;submitted=true;localStorage.removeItem(cacheKey);sessionStorage.removeItem(cacheKey);toast('提交成功，原件已保存');if(form.isConnected)go('result/'+submission.id);}finally{controls.forEach(({el,disabled})=>el.disabled=disabled);}});
+ formHandler(form,async()=>{if(locked)throw Error('请联系老师开放提交');clearTimeout(autosave);const controls=$$('input,textarea,button',form).map(el=>({el,disabled:el.disabled}));controls.forEach(({el})=>el.disabled=true);try{await desk?.sync();const {submission}=await save(false);state.justSubmitted=submission.id;submitted=true;localStorage.removeItem(cacheKey);sessionStorage.removeItem(cacheKey);toast('提交成功，原件已保存');if(form.isConnected)go('result/'+submission.id);}finally{controls.forEach(({el,disabled})=>el.disabled=disabled);}});
  if(hasPDF){const paper=$('.submit-paper'),paneScroll={reading:0,answer:0};let readingAnchors=[];const switchPane=value=>{if(value===paper.dataset.mobilePane)return;paneScroll[paper.dataset.mobilePane]=main.scrollTop;if(paper.dataset.mobilePane==='reading')readingAnchors=$$('.assignment-reading .pdf-preview').map(el=>{const reader=pdfTasks.get(el);return {reader,position:reader?.position()};});paper.dataset.mobilePane=value;if(value==='reading')for(const x of readingAnchors)if(x.reader&&x.position)x.reader.setZoom(x.position.zoom,x.position);$$('[data-paper-pane]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paperPane===value));main.scrollTo({top:paneScroll[value]||0,behavior:'instant'});if(value==='answer'){const heading=paper.querySelector('.submission-compose h2');heading.tabIndex=-1;heading.focus({preventScroll:true});if(heading.getBoundingClientRect().top>main.getBoundingClientRect().bottom-72)heading.scrollIntoView({block:'center',behavior:'instant'});}else paper.querySelector('[data-paper-pane=reading]').focus({preventScroll:true});};$$('[data-paper-pane]').forEach(b=>b.onclick=()=>switchPane(b.dataset.paperPane));$('[data-open-answer]').onclick=()=>switchPane('answer');const divider=$('.reader-divider'),layout=$('.submission-layout');let ratio=62;const resize=value=>{ratio=Math.min(72,Math.max(45,value));layout.style.setProperty('--reading-width',ratio+'%');divider.setAttribute('aria-valuenow',Math.round(ratio));};divider.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();resize(ratio+(e.key==='ArrowRight'?2:-2));}};divider.onpointerdown=e=>{divider.setPointerCapture(e.pointerId);divider.dataset.dragging='true';};divider.onpointermove=e=>{if(divider.dataset.dragging==='true'){const rect=layout.getBoundingClientRect();resize((e.clientX-rect.left)/rect.width*100);}};divider.onpointerup=divider.onpointercancel=()=>delete divider.dataset.dragging;}
- bindPreviews();bindPaperSurface();
+ if(useDesk){
+   const {mountUploadWriting}=await import('./upload-writing.js');
+   if(version!==state.routeVersion)return;
+   desk=mountUploadWriting({main,a,qs:writingQuestions,state,api,put,post,go,h,clientId,form,changed});
+   const old=state.viewCleanup;state.viewCleanup=()=>{desk.destroy();old?.();};
+ }else{bindPreviews();bindPaperSurface();}
 }
 
 function submissionRows(rows) {

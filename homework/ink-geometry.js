@@ -1,6 +1,13 @@
 // Normalized paper coordinates survive resizing; hit testing uses CSS pixels.
-export function shapePoints(tool,start,end){
+export function shapePoints(tool,start,end,aspect=1){
   if(tool==='line')return [start,end];
+  if(tool==='arrow'){
+    const x=end[0]-start[0],y=(end[1]-start[1])/aspect;
+    const angle=Math.atan2(y,x),length=Math.min(.035,Math.hypot(x,y)*.35);
+    const clamp=n=>Math.max(0,Math.min(1,n));
+    const wing=a=>[clamp(end[0]-length*Math.cos(a)),clamp(end[1]-length*aspect*Math.sin(a)),.5];
+    return [start,end,wing(angle-.52),end,wing(angle+.52)];
+  }
   const cx=(start[0]+end[0])/2,cy=(start[1]+end[1])/2;
   const rx=(end[0]-start[0])/2,ry=(end[1]-start[1])/2;
   return Array.from({length:65},(_,i)=>{
