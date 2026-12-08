@@ -13,20 +13,8 @@ export const hasPackSkill=q=>/^[1-4](?:\.[A-D])?$/.test(String(q.skill||'').trim
 const packLimit=25;
 export function buildPacks(questions,options={}){
  const {topic='',collection='topic',course=unitCourse(questions[0]?.unitId)||'micro'}=options;
- if(!['macro','micro'].includes(course))return legacyPacks(questions,options);
- if(collection!=='topic'){
-  if(collection==='exam'||!questions.some(q=>Number(q.unitId?.split('-').at(-1))>=4))return legacyPacks(questions,options);
-  const sources=new Map();
-  for(const q of canonicalQuestions(questions).filter(q=>q.collection===collection&&!q.deletedAt)){
-   const target=lastAssessedTopic(q);
-   if(!target)continue;
-   const key=(q.sourceId||q.source)+':'+target;
-   if(!sources.has(key))sources.set(key,{target,rows:[]});
-   sources.get(key).rows.push(q);
-  }
-  return [...sources.entries()].sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true})).flatMap(([key,{target,rows}])=>
-   skillPacks(rows,target,course).map(p=>({...p,id:key+':'+p.id,title:rows[0].source+' · '+p.title})));
- }
+ if(collection==='progress')return progressPacks(questions,options);
+ if(!['macro','micro'].includes(course)||collection!=='topic')return legacyPacks(questions,options);
  if(Number(topic.split('.')[0])<4){
   const rows=questions.filter(q=>lastAssessedTopic(q)===topic);
   const targetUnit=course+'-unit-'+topic.split('.')[0];
@@ -35,6 +23,78 @@ export function buildPacks(questions,options={}){
  }
  const rows=canonicalQuestions(questions).filter(q=>!q.deletedAt&&q.collection!=='exam'&&lastAssessedTopic(q)===topic&&(!q.unitId||unitCourse(q.unitId)===course));
  return skillPacks(rows,topic,course);
+}
+
+// Prefer one original section per question type. Other editions keep their own
+// source order and remain assignable without duplicating them in the main paper.
+function progressPacks(questions,{unitLabel='Unit'}){
+ const groups=new Map();
+ for(const q of canonicalQuestions(questions.filter(q=>!q.deletedAt),{includeSourceAliases:true})){
+  if(q.collection!=='progress')continue;
+  const key=(q.sourceId||q.source||'progress')+':'+q.type;
+  if(!groups.has(key))groups.set(key,{key,source:q.source||unitLabel,type:q.type,rows:[]});
+  groups.get(key).rows.push(q);
+ }
+ const sections=[...groups.values()];
+ const byNumber=(a,b)=>a.number-b.number||a.id.localeCompare(b.id);
+ for(const section of sections){
+  section.rows.sort((a,b)=>a.number-b.number||Number(b.status==='ready')-Number(a.status==='ready')||byNumber(a,b));
+  // Old and reviewed imports may both point at the same source file and printed slot.
+  const slots=new Set();
+  section.rows=section.rows.filter(q=>{
+   if(!q.sourceId||!(Number(q.number)>0))return true;
+   const slot=Number(q.number);
+   if(slots.has(slot))return false;
+   slots.add(slot);return true;
+  });
+  section.source=section.rows[0].source||unitLabel;
+  section.reviewed=section.rows.filter(q=>q.status==='ready').length;
+  section.revisions=section.rows.filter(q=>q.supersedes?.length).length;
+ }
+ // Prefer a named Progress Check over supplementary worksheets, then the
+ // most complete edition. Ties favor reviewed questions and revised originals.
+ const named=s=>Number(/progress[ _-]*check/i.test(s.source));
+ sections.sort((a,b)=>named(b)-named(a)||b.rows.length-a.rows.length||b.reviewed-a.reviewed||b.revisions-a.revisions||a.key.localeCompare(b.key,'en',{numeric:true}));
+ const editionOf=s=>(s.source.match(/\b(?:retake|make[ -]?up|(?:form|version)\s+[b-z0-9]\w*)\b|补考/i)?.[0]||'').toLowerCase();
+ const original=sections.filter(s=>!editionOf(s));
+ const primary=['choice','short'].map(t=>original.find(s=>s.type===t)).filter(Boolean);
+ const make=(id,title,parts,alternate)=>{
+  const seen=new Set(),rows=[];
+  for(const part of parts)for(const q of part.rows){
+   const key=q.canonicalQuestionId||q.id;
+   if(!seen.has(key)){seen.add(key);rows.push(q);}
+  }
+  const pending=rows.filter(q=>q.status!=='ready').length;
+  const note=['choice','short'].map(t=>{
+   const label=t==='choice'?'MCQ':'FRQ',n=rows.filter(q=>q.type===t).length;
+   return n?label+' '+n+' 题':alternate?'':'暂无 '+label;
+  }).filter(Boolean).join(' · ');
+  return {id,title,questionIds:rows.map(q=>q.id),count:rows.length,ready:!pending,pending,note,alternate};
+ };
+ const packs=primary.length?[make('original',unitLabel+' Progress Check',primary,false)]:[];
+ const used=new Set(primary);
+ const editions=new Map();
+ for(const s of sections){
+  const edition=editionOf(s);
+  if(!edition)continue;
+  if(!editions.has(edition))editions.set(edition,[]);
+  editions.get(edition).push(s);
+ }
+ for(const [edition,parts] of editions){
+  const choice=parts.filter(s=>s.type==='choice'),short=parts.filter(s=>s.type==='short');
+  // Only pair explicitly matching editions when their companion is unambiguous.
+  if(choice.length===1&&short.length===1){
+   packs.push(make('edition:'+edition,unitLabel+' Progress Check · '+edition,[choice[0],short[0]],true));
+   parts.forEach(s=>used.add(s));
+  }
+ }
+ const titles=new Map();
+ for(const s of sections){
+  if(used.has(s))continue;
+  const n=(titles.get(s.source)||0)+1;titles.set(s.source,n);
+  packs.push(make(s.key+':0',s.source+(n>1?' · '+n:''),[s],true));
+ }
+ return packs;
 }
 
 function skillPacks(rows,topic,course){
@@ -54,8 +114,12 @@ function skillPacks(rows,topic,course){
    for(let n=0;n<total;n++){
     const part=items.slice(Math.ceil(n*items.length/total),Math.ceil((n+1)*items.length/total));
     const prev=blocks.at(-1);
-    if(total===1&&prev&&prev.skills.at(-1)!==skill&&prev.items.length+part.length<=packLimit){
-     prev.items.push(...part);prev.skills.push(skill);
+    const family=skill.split('.')[0];
+    const sameFamily=type==='choice'&&blocks.find(b=>b.skills.every(s=>s.split('.')[0]===family)&&b.items.length+part.length<=packLimit);
+    const target=sameFamily||(total===1&&prev&&prev.skills.at(-1)!==skill&&prev.items.length+part.length<=packLimit?prev:null);
+    if(target){
+     target.items.push(...part);
+     if(!target.skills.includes(skill))target.skills.push(skill);
     }else blocks.push({skills:[skill],items:part});
    }
   }

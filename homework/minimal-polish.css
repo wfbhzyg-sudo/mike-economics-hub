@@ -265,3 +265,10 @@ body[data-phone-shell=teacher] {--control-ink:#18364a;--control-line:#cbd7dc;--c
   #workspace .study-stats .mock-personal .topic-cell summary {height:30px;width:30px}
   .tw-brand .tw-header-class select {background-color:#f2f6f8;border:1px solid #c8d6dc;border-radius:8px;min-height:34px;padding-inline-start:10px;color:#23465a}
 }
+
+/* Assigned mock range picker */
+[data-mock-form] .mock-range-modes {display:flex;flex-wrap:wrap;gap:4px 16px}
+[data-mock-form] .mock-range-unit {min-width:0;margin:8px 0;padding:6px 12px;border:1px solid var(--line);border-radius:8px}
+[data-mock-form] .mock-range-topics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:2px 12px}
+[data-mock-form] :is(.mock-range-modes,.mock-range-unit) label {display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
+[data-mock-form] :is(.mock-range-modes,.mock-range-unit) input {width:1rem;height:1rem;flex:none;margin:0}

@@ -36,3 +36,34 @@ test('usage follows published revisions, deduplicates aliases and protects other
  const rows=attachQuestionUses([{id:'a',canonicalQuestionId:'c'},{id:'c'},{id:'b',status:'ready',supersedes:['c']},{id:'fresh'}],uses);
  assert.deepEqual(rows.map(q=>q.assignmentHistory.map(x=>x.id)),[['paper'],['paper'],['paper'],[]]);
 });
+
+test('Monopoly absorbs two broad Skill 1 questions into a compatible 23-question group',()=>{
+ const rows=[question(0,'1'),question(1,'1'),...Array.from({length:46},(_,i)=>question(i+2,'1.A')),question(48,'2')];
+ const packs=buildPacks(rows,{topic:'4.2'});
+ assert.deepEqual(packs.map(p=>p.count),[25,24]);
+ assert.match(packs[0].title,/1\+1\.A/);
+ assert.deepEqual(new Set(packs.flatMap(p=>p.questionIds)),new Set(rows.map(q=>q.id)));
+});
+
+test('unit Progress Check retains MCQ then FRQ, includes untagged questions, and separates editions',()=>{
+ const make=(n,source,type='choice')=>({...question(n,''),id:source+'-'+n,source,sourceId:source,type,collection:'progress',topic:''});
+ const exam='Unit 4 Progress Check',mcq=Array.from({length:45},(_,i)=>make(i+1,exam+' MCQ'));
+ const frq={...make(1,exam+' FRQ','short'),status:'needs_review'};
+ const other=make(2,'Supplementary FRQ','short');
+ const retry=[make(1,exam+' MCQ Retake'),make(1,exam+' FRQ Retake','short')];
+ const rows=[...mcq.reverse(),frq,other,...retry];
+ const [paper,...others]=buildPacks(rows,{collection:'progress',unitLabel:'Unit 4'});
+ assert.equal(paper.count,46);assert.equal(paper.pending,1);
+ assert.deepEqual(paper.questionIds,[...mcq.reverse().map(q=>q.id),frq.id]);
+ assert.equal(others.length,2);assert(others.every(p=>p.alternate));
+ assert.deepEqual(others.find(p=>p.count===2).questionIds,retry.map(q=>q.id));
+ assert.deepEqual(buildPacks(rows.reverse(),{collection:'progress',unitLabel:'Unit 4'}),[paper,...others]);
+});
+
+test('a legacy and a reviewed row for one printed slot in the same original appear once',()=>{
+ const q={...question(1,''),sourceId:'file',source:'Unit 4 Progress Check',collection:'progress',type:'short'};
+ const copy={...q,id:'duplicate-import',source:'AP Micro · Unit 4 Progress Check',status:'review'};
+ const other={...q,id:'second',number:2};
+ const [p]=buildPacks([copy,other,q],{collection:'progress'});
+ assert.deepEqual(p.questionIds,[q.id,other.id]);assert.equal(p.pending,0);
+});
