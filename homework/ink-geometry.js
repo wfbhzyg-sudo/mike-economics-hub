@@ -15,6 +15,7 @@ export function shapePoints(tool,start,end,aspect=1){
     return [Math.min(1,Math.max(0,cx+rx*Math.cos(angle))),Math.min(1,Math.max(0,cy+ry*Math.sin(angle))),.5];
   });
 }
+const unit=n=>Math.max(0,Math.min(1,n));
 export function dashedSegments(start,end,aspect=1){
   const dx=end[0]-start[0],dy=(end[1]-start[1])/aspect;
   const dist=Math.hypot(dx,dy);
@@ -24,8 +25,8 @@ export function dashedSegments(start,end,aspect=1){
   for(let i=0;i<count;i++){
     const t0=i/count,t1=Math.min(1,(i+.56)/count);
     out.push([
-      [start[0]+(end[0]-start[0])*t0,start[1]+(end[1]-start[1])*t0,.5],
-      [start[0]+(end[0]-start[0])*t1,start[1]+(end[1]-start[1])*t1,.5],
+      [unit(start[0]+(end[0]-start[0])*t0),unit(start[1]+(end[1]-start[1])*t0),.5],
+      [unit(start[0]+(end[0]-start[0])*t1),unit(start[1]+(end[1]-start[1])*t1),.5],
     ]);
   }
   return out;
@@ -41,8 +42,10 @@ export function touches(stroke,point,width,height,radius=10){
 }
 export function erasePartialStrokes(strokes,point,width,height,radius=12){
   const out=[];
-  for(const stroke of strokes){
+  for(let si=0;si<strokes.length;si++){
+    const stroke=strokes[si];
     if(!touches(stroke,point,width,height,radius)){out.push(stroke);continue;}
+    if(out.length+(strokes.length-si)>=1480)continue;
     const r2=(radius+stroke.width*width/2)**2;
     const dense=[];
     for(let i=0;i<stroke.points.length;i++){
@@ -53,7 +56,7 @@ export function erasePartialStrokes(strokes,point,width,height,radius=12){
         const steps=Math.min(24,Math.max(1,Math.ceil(segLen/6)));
         for(let s=1;s<steps;s++){
           const t=s/steps;
-          dense.push([prev[0]+(p[0]-prev[0])*t,prev[1]+(p[1]-prev[1])*t,prev[2]+(p[2]-prev[2])*t]);
+          dense.push([unit(prev[0]+(p[0]-prev[0])*t),unit(prev[1]+(p[1]-prev[1])*t),unit(prev[2]+(p[2]-prev[2])*t)]);
         }
       }
       dense.push(p);
@@ -61,10 +64,10 @@ export function erasePartialStrokes(strokes,point,width,height,radius=12){
     let run=[];
     for(const pt of dense){
       const hit=((pt[0]-point[0])*width)**2+((pt[1]-point[1])*height)**2<=r2;
-      if(hit){if(run.length>=2)out.push({...stroke,points:run});run=[];}
+      if(hit){if(run.length>=2&&out.length+(strokes.length-si)<1490)out.push({...stroke,points:run});run=[];}
       else run.push(pt);
     }
-    if(run.length>=2)out.push({...stroke,points:run});
+    if(run.length>=2&&out.length+(strokes.length-si)<1495)out.push({...stroke,points:run});
   }
   return out;
 }

@@ -53,6 +53,11 @@ export const PAPER_TEMPLATES = [
 const PREFS_KEY = 'mike-notability-prefs-v1';
 
 export function readNotabilityPrefs() {
+  const validInk = new Set(NOTABILITY_INK_COLORS.map(([hex]) => hex));
+  const validHi = new Set(NOTABILITY_HIGHLIGHT_COLORS.map(([hex]) => hex));
+  const validShapes = new Set(SHAPE_ITEMS.map(([id]) => id));
+  const validTpls = new Set(PAPER_TEMPLATES.map(([id]) => id));
+  const num = (v, lo, hi, fb) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : fb);
   const defaults = {
     pen: { color: '#132941', width: 0.0028, monoline: false },
     highlight: { color: '#e9c74b', width: 0.019, straight: false },
@@ -62,14 +67,25 @@ export function readNotabilityPrefs() {
     paper: { template: 'ruled', tone: 'white' },
   };
   try {
-    const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+    const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {};
+    const penColor = typeof raw.pen?.color === 'string' && validInk.has(raw.pen.color.toLowerCase()) ? raw.pen.color.toLowerCase() : defaults.pen.color;
+    const hiColor = typeof raw.highlight?.color === 'string' && validHi.has(raw.highlight.color.toLowerCase()) ? raw.highlight.color.toLowerCase() : defaults.highlight.color;
+    const textColor = typeof raw.text?.color === 'string' && validInk.has(raw.text.color.toLowerCase()) ? raw.text.color.toLowerCase() : defaults.text.color;
+    const shapeColor = typeof raw.shape?.color === 'string' && validInk.has(raw.shape.color.toLowerCase()) ? raw.shape.color.toLowerCase() : defaults.shape.color;
     return {
-      pen: { ...defaults.pen, ...(raw.pen || {}) },
-      highlight: { ...defaults.highlight, ...(raw.highlight || {}) },
-      text: { ...defaults.text, ...(raw.text || {}) },
-      eraser: { ...defaults.eraser, ...(raw.eraser || {}) },
-      shape: { ...defaults.shape, ...(raw.shape || {}) },
-      paper: { ...defaults.paper, ...(raw.paper || {}) },
+      pen: { color: penColor, width: num(raw.pen?.width, 0.0012, 0.02, defaults.pen.width), monoline: Boolean(raw.pen?.monoline) },
+      highlight: { color: hiColor, width: num(raw.highlight?.width, 0.01, 0.03, defaults.highlight.width), straight: Boolean(raw.highlight?.straight) },
+      text: { color: textColor, size: Math.round(num(raw.text?.size, 8, 36, defaults.text.size)) },
+      eraser: { mode: raw.eraser?.mode === 'partial' ? 'partial' : 'stroke', radius: num(raw.eraser?.radius, 5, 30, defaults.eraser.radius) },
+      shape: {
+        kind: validShapes.has(raw.shape?.kind) ? raw.shape.kind : defaults.shape.kind,
+        color: shapeColor,
+        width: num(raw.shape?.width, 0.0012, 0.02, defaults.shape.width),
+      },
+      paper: {
+        template: validTpls.has(raw.paper?.template) ? raw.paper.template : defaults.paper.template,
+        tone: raw.paper?.tone === 'cream' ? 'cream' : 'white',
+      },
     };
   } catch {
     return defaults;
@@ -221,6 +237,8 @@ export function mountNotabilityDesk({ root, sheet, prefs, getState, actions }) {
 
   function positionPopover() {
     if (popover.hidden || !anchorBtn || !anchorBtn.isConnected) return;
+    popover.style.maxHeight = '';
+    popover.style.overflowY = '';
     const rect = anchorBtn.getBoundingClientRect();
     const popW = Math.min(304, window.innerWidth - 20);
     popover.style.width = popW + 'px';
@@ -228,8 +246,14 @@ export function mountNotabilityDesk({ root, sheet, prefs, getState, actions }) {
     const left = Math.max(10, Math.min(center - popW / 2, window.innerWidth - popW - 10));
     const popH = popover.offsetHeight || 240;
     const belowTop = rect.bottom + 9;
-    const placeAbove = belowTop + popH > window.innerHeight - 10 && rect.top > popH + 16;
-    const top = placeAbove ? Math.max(8, rect.top - popH - 9) : belowTop;
+    const placeAbove = belowTop + popH > window.innerHeight - 10 && rect.top > window.innerHeight - belowTop;
+    const maxAvail = Math.max(140, placeAbove ? rect.top - 16 : window.innerHeight - belowTop - 10);
+    if (popH > maxAvail) {
+      popover.style.maxHeight = Math.round(maxAvail) + 'px';
+      popover.style.overflowY = 'auto';
+    }
+    const effectiveH = Math.min(popH, maxAvail);
+    const top = placeAbove ? Math.max(8, rect.top - effectiveH - 9) : Math.max(8, belowTop);
     popover.style.left = Math.round(left) + 'px';
     popover.style.top = Math.round(top) + 'px';
     popover.dataset.placement = placeAbove ? 'above' : 'below';
@@ -738,7 +762,7 @@ export function bindDeskTabs(root) {
       event.preventDefault();
       dragging = true;
       handle.dataset.dragging = 'true';
-      handle.setPointerCapture(event.pointerId);
+      try { handle.setPointerCapture?.(event.pointerId); } catch {}
     };
     handle.onpointermove = event => {
       if (!dragging) return;

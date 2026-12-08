@@ -95,12 +95,13 @@ export function paperText({layer,sheet,items,page,changed,locked,status,getDefau
         if(locked())return;
         e.preventDefault();e.stopPropagation();
         resizing={pointer:e.pointerId,id:a.id,x:e.clientX,fromW:a.width};
-        handle.setPointerCapture(e.pointerId);
+        try{handle.setPointerCapture?.(e.pointerId);}catch{}
       };
       handle.onpointermove=e=>{
         if(resizing?.pointer!==e.pointerId)return;
         const cur=active();if(!cur)return;
-        cur.width=clamp(resizing.fromW+(e.clientX-resizing.x)/Math.max(1,layer.clientWidth),.12,1-cur.x);
+        const maxW=Math.max(.08,1-cur.x);
+        cur.width=clamp(resizing.fromW+(e.clientX-resizing.x)/Math.max(1,layer.clientWidth),Math.min(.12,maxW),maxW);
         syncVisual(cur);
       };
       const doneResize=()=>{if(resizing){resizing=null;changed();}};
@@ -135,7 +136,7 @@ export function paperText({layer,sheet,items,page,changed,locked,status,getDefau
         el.onpointerdown=e=>{
           if(locked()||editing||selected!==a.id||e.target.tagName!=='SPAN'||e.target.classList.contains('paper-text-resize'))return;
           start={id:e.pointerId,x:e.clientX,y:e.clientY,fromX:a.x,fromY:a.y,moved:false};
-          e.target.setPointerCapture(e.pointerId);
+          try{e.target.setPointerCapture?.(e.pointerId);}catch{}
         };
         el.onpointermove=e=>{
           if(start?.id!==e.pointerId)return;
@@ -188,7 +189,7 @@ export function paperText({layer,sheet,items,page,changed,locked,status,getDefau
     if(locked())return;clear();
     if(items().length>=100){status('每份答题纸最多可放 100 条文字');return;}
     const style=defaultStyle();
-    x=clamp(x,0,.9);const a={id:crypto.randomUUID(),kind:'answer-text',page:page(),x,y:clamp(y,0,.95),width:Math.min(.64,1-x),size:clamp(Number(style.size)||16,8,36),color:style.color||'#132941',text:''};
+    x=clamp(x,0,.88);const a={id:crypto.randomUUID(),kind:'answer-text',page:page(),x,y:clamp(y,0,.95),width:Math.min(.64,1-x),size:clamp(Math.round(Number(style.size)||16),8,36),color:style.color||'#132941',text:''};
     items().push(a);edit(a);
   }
   function applyStyle({size,color}={}){
@@ -217,7 +218,7 @@ export function paperText({layer,sheet,items,page,changed,locked,status,getDefau
   }
   buttons.move.onpointerdown=e=>{
     const a=active();if(!a||locked())return;e.preventDefault();end();if(!active())return;
-    drag={pointer:e.pointerId,id:a.id,x:e.clientX,y:e.clientY,fromX:a.x,fromY:a.y};buttons.move.setPointerCapture(e.pointerId);
+    drag={pointer:e.pointerId,id:a.id,x:e.clientX,y:e.clientY,fromX:a.x,fromY:a.y};try{buttons.move.setPointerCapture?.(e.pointerId);}catch{}
   };
   buttons.move.onpointermove=e=>{if(drag?.pointer!==e.pointerId)return;const a=active();if(a)move(a,drag.fromX+(e.clientX-drag.x)/layer.clientWidth,drag.fromY+(e.clientY-drag.y)/layer.clientHeight);};
   function finish(){if(drag){drag=null;changed();}if(resizing){resizing=null;changed();}}

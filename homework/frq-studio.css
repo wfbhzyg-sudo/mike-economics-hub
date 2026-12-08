@@ -95,10 +95,10 @@ body[data-mcq-active=true] .mcq-question.writing-desk:not(:has(>.writing-split-h
   background:linear-gradient(180deg,#e9eef4 76%,rgba(233,238,244,0));border-radius:0;
 }
 .nb-pill-shell{
-  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;min-width:0;
+  display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:nowrap;min-width:0;max-width:100%;
 }
 .nb-pill{
-  display:inline-flex;align-items:center;gap:3px;max-width:100%;overflow-x:auto;scrollbar-width:none;
+  display:inline-flex;align-items:center;gap:3px;flex:0 1 auto;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none;
   padding:4px 7px;border-radius:999px;background:rgba(255,255,255,.97);
   border:1px solid #cfd9e4;
   box-shadow:0 6px 20px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.05);
@@ -136,7 +136,13 @@ body[data-mcq-active=true] .mcq-question.writing-desk:not(:has(>.writing-split-h
 .nb-tool-btn[aria-pressed=true] .nb-caret-dot{color:#0f2740;opacity:1}
 
 /* Compact Attachment Pill on Right of Notability Bar */
-.nb-side-actions{display:inline-flex;align-items:center;gap:6px}
+.nb-side-actions{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
+@media(max-width:1120px),(max-height:560px){
+  .writing-ink .nb-tool-btn{min-width:38px;min-height:36px;padding:3px 5px 5px}
+  .writing-ink .nb-tool-btn.nb-icon-only{min-width:32px;padding:3px 4px}
+  .writing-ink .nb-attach-pill span{display:none}
+  .writing-ink .nb-attach-pill{width:38px;height:38px;min-height:38px;padding:0}
+}
 .nb-side-actions:empty{display:none}
 .writing-ink .nb-attach-pill{
   position:relative;display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:5px;

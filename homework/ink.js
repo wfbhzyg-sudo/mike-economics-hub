@@ -8,7 +8,7 @@ const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 export async function mountInk(root,{api,put,post,userId,scope,desk=false,existingText='',onAnswerText,onContent,onStatus,background=null,onExport,reference,mountReference,questionLabel,questionChoices,changeQuestion,trigger,aspect=545/755,exportLabel='保存为 PDF 并加入本题答案',exportHint='草稿自动保存，添加后仍需交卷。'}){
  let undo=[],startPoint,strokeSnapshot=null,sticky=false;
  const prefs=readNotabilityPrefs();
- let disposed=false,note,dirty=false,timer,active=null,redo=[],page=0,tool='pen',color=prefs.pen.color||'#132941',strokeWidth=prefs.pen.width||.003,mode=background?'hand':'write',version=0,saving=Promise.resolve(),conflict=false,frame;
+ let disposed=false,note,dirty=false,timer,active=null,redo=[],page=0,tool='pen',color=desk?(prefs.pen.color||'#132941'):'#132941',strokeWidth=desk?(prefs.pen.width||.003):.003,mode=background?'hand':'write',version=0,saving=Promise.resolve(),conflict=false,frame;
  const key='mike-ink:'+userId+':'+JSON.stringify(scope),query=new URLSearchParams(scope),stored=()=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
  await noteSaves.get(key)?.catch(()=>{});
  note=(await api('library/notes?'+query))?.note||{revision:0,pages:[[]],text:'',annotations:[]};note.pages||=[[]];note.annotations||=[];if(note.inherited&&desk){dirty=true;delete note.inherited;}const local=stored();let pendingWrite=local?.pendingWrite||'';
@@ -210,13 +210,13 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
    nbDesk?.closePopover();
    if(mode==='text'){e.preventDefault();addText(...point(e));return;}
    if(mode==='hand')return;
-   paper?.clear();e.preventDefault();active=e.pointerId;canvas.setPointerCapture(active);startPoint=point(e);
+   paper?.clear();e.preventDefault();active=e.pointerId;try{canvas.setPointerCapture?.(active);}catch{}startPoint=point(e);
    syncActiveStrokeStyle();
    strokeSnapshot=note.pages[page].slice();
    undo.push(strokeSnapshot);if(undo.length>32)undo.shift();redo=[];
    if(tool==='eraser')erase(startPoint);
    else if(tool==='dashed'){
-     const segs=dashedSegments(startPoint,startPoint,width/height);
+     const segs=dashedSegments(startPoint,startPoint,height>0&&width>0?width/height:.72);
      note.pages[page]=[...strokeSnapshot,...segs.map(pts=>({tool:'pen',color,width:strokeWidth,points:pts}))];
    }else{
      const effectiveWidth=desk?strokeWidth:(tool==='highlight'?.025:.003);
