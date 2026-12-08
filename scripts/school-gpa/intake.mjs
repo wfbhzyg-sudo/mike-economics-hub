@@ -47,7 +47,14 @@ export async function collectPublished(db,teacherId){
             if(!scope||!max){result.push({classId,status:!scope?'核对学校课程':'核对满分'});continue;}
             const config={teacherId,classId,assignmentId:a.id,...scope,maximum:max,intakeMode:'new'};
             const id=createHash('sha256').update(JSON.stringify([teacherId,scope.courseId,a.id])).digest('hex');
-            await db.query('INSERT INTO homework.school_score_sync(id,config) VALUES($1,$2) ON CONFLICT DO NOTHING',[id,config]);
+            const insert=await db.query('INSERT INTO homework.school_score_sync(id,config) VALUES($1,$2) ON CONFLICT DO NOTHING',[id,config]);
+            if(!insert.rowCount){
+              const {rows:[existing]}=await db.query(`SELECT config FROM homework.school_score_sync WHERE config->>'teacherId'=$1
+                AND config->>'courseId'=$2 AND config->>'assignmentId'=$3`,[teacherId,scope.courseId,a.id]);
+              if(!existing || existing.config.classId!==classId || (existing.config.audience||'class')!==scope.audience){
+                result.push({classId,courseId:scope.courseId,status:'学校列已关联其他范围'});continue;
+              }
+            }
             result.push({classId,courseId:scope.courseId,status:'已接入'});
           }
         }
