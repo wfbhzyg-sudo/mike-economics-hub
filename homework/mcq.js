@@ -166,7 +166,7 @@ export function createMCQUI(ctx){
  function jump(n){if(submitting)return;const previous=index;storeView();index=Math.max(0,Math.min(a.questions.length-1,n));render();if(index!==previous)enterQuestion($('.mcq-question'));changed();main.scrollTo({top:0,behavior:'instant'});$('#mcq-question-heading')?.focus({preventScroll:true});}
  function update(){const q=a.questions[index];main.querySelectorAll('[data-choice]').forEach(b=>{const val=b.dataset.choice;b.setAttribute('aria-checked',String(answers[q.id]===val));b.classList.toggle('excluded',(excluded[q.id]||[]).includes(val));b.tabIndex=answers[q.id]===val||(!answers[q.id]&&val===q.options[0]?.label)?0:-1});const clear=$('#mcq-clear');if(clear)clear.disabled=!answers[q.id];const f=$('#mcq-flag');f.setAttribute('aria-pressed',String(flags.has(q.id)));f.textContent=flags.has(q.id)?'⚑ 已标记':'⚑ 标记';for(const dot of main.querySelectorAll('[data-strike]'))dot.setAttribute('aria-pressed',String((excluded[q.id]||[]).includes(dot.dataset.strike)));}
  function render(){closeStudyTools?.();lessons.destroy();ink?.destroy();ink=null;inkStatus='';const q=a.questions[index];document.body.dataset.mcqQuestionType=q.type;const view=views.get(q.id)||{},response=responses[q.id]||{text:'',files:[]};const frq=q.type==='short';const screen=questionView(frq&&q.questionImages?.length?{...q,prompt:'',promptSupplement:false}:q,h,{number:index+1,zoom:view.zoom,textOpen:view.text,label:`第 ${index+1} / ${a.questions.length} 题${q.type==='short'?' · 简答':''}${Number.isFinite(q.maxPoints)?' · '+q.maxPoints+' 分':''}`});
- base(a.title,`<section class="mcq-question ${frq?'writing-desk':''}">${screen.tools}${frq?deskTabs:''}${screen.paper}${q.type==='short'?`<section class="mcq-card mcq-short writing-answer"><header class="writing-title"><h2>我的答案</h2><label class="writing-attach">添加附件<input id="mcq-files" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple></label></header><textarea id="mcq-free" maxlength="30000" aria-label="本题文字答案" placeholder="在这里输入答案…">${h(response.text)}</textarea><div data-ink></div><div id="mcq-attachments"></div>${freeText||files.length?`<details class="mcq-legacy"><summary>之前保存的共同作答（已保留）</summary><p class="mcq-question-text">${h(freeText)}</p><p>旧版本内容会一并提交；本题答案请填写在上方，旧内容不会自动算作每题已答。</p>${files.map((f,i)=>`<a href="/api/homework/files/${encodeURIComponent(f)}" target="_blank" rel="noopener">原附件 ${i+1}</a>`).join(" · ")}</details>`:""}</section>`:''}</section><div class="mcq-answerbar">${screen.choices}${answerNavigation({choice:q.type!=='short',first:index===0,last:index===a.questions.length-1})}</div>`);
+ base(a.title,`<section class="mcq-question ${frq?'writing-desk':''}">${screen.tools}${frq?deskTabs:''}${screen.paper}${q.type==='short'?`<section class="mcq-card mcq-short writing-answer"><header class="writing-title"><h2>我的答案</h2><label class="writing-attach">添加附件<input id="mcq-files" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple></label></header><div data-ink></div><div id="mcq-attachments"></div>${freeText||files.length?`<details class="mcq-legacy"><summary>之前保存的共同作答（已保留）</summary><p class="mcq-question-text">${h(freeText)}</p><p>旧版本内容会一并提交；本题答案请填写在上方，旧内容不会自动算作每题已答。</p>${files.map((f,i)=>`<a href="/api/homework/files/${encodeURIComponent(f)}" target="_blank" rel="noopener">原附件 ${i+1}</a>`).join(" · ")}</details>`:""}</section>`:''}</section><div class="mcq-answerbar">${screen.choices}${answerNavigation({choice:q.type!=='short',first:index===0,last:index===a.questions.length-1})}</div>`);
  showStatus(lastSave);paintClock();update();
  const tools=$('.question-tools'),marker=questionMarker(tools,JSON.stringify(['assignment',state.user.id,id,a.version,String(q.id)]),toast);
  const paper=bindQuestionPaper(main,marker,{view,changed:storeView});
@@ -211,17 +211,18 @@ export function createMCQUI(ctx){
  };
  main.querySelectorAll('[data-choice]').forEach((b,i,all)=>{b.onkeydown=e=>{if(['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.key)){e.preventDefault();const n=(i+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)+all.length)%all.length;all[n].focus();all[n].click()}};b.onclick=()=>{const val=b.dataset.choice;answers[q.id]=val;excluded[q.id]=(excluded[q.id]||[]).filter(x=>x!==val);update();changed()}});
  $('#mcq-prev').onclick=()=>jump(index-1);$('#mcq-next').onclick=()=>index<a.questions.length-1?jump(index+1):palette(true);$('#mcq-palette').onclick=()=>palette(false);
- if($('#mcq-free')){
+ if(frq){
    bindDeskTabs($('.writing-desk'));if(q.questionImages?.length){$('#mcq-accessible').hidden=true;$('#mcq-text').hidden=true;}
-   const host=$('[data-ink]'),field=$('#mcq-free');
-   mountInk(host,{api,put,post,userId:state.user.id,scope:inkScopes(q),desk:true,
+   const host=$('[data-ink]');
+   mountInk(host,{api,put,post,userId:state.user.id,scope:inkScopes(q),desk:true,existingText:response.text,
+     onAnswerText:value=>{if((responses[q.id]?.text||'')!==value){(responses[q.id]||={text:'',files:[]}).text=value;changed();}},
      onContent:has=>{if(has)drawn.add(q.id);else drawn.delete(q.id);},
      onStatus:value=>{if(host.isConnected){inkStatus=value==='已保存'?'':value;showStatus(lastSave);}}
    }).then(mounted=>{
      if(disposed||!host.isConnected){mounted.destroy();return;}
-     ink=mounted;host.querySelector('[data-desk-text]').replaceWith(field);field.dataset.deskText='';
+     ink=mounted;
    }).catch(fail);
-   $('#mcq-free').oninput=e=>{(responses[q.id]||={text:'',files:[]}).text=e.target.value;changed()};showFiles();$('#mcq-files').onchange=async e=>{const picker=e.target;uploading++;try{for(const file of [...picker.files]){if(file.size>20*1024*1024||!file.size)throw Error('请选择 20 MB 以内的非空附件');const row={id:crypto.randomUUID(),scope:storage,q:q.id,name:file.name,bytes:await file.arrayBuffer()};
+   showFiles();$('#mcq-files').onchange=async e=>{const picker=e.target;uploading++;try{for(const file of [...picker.files]){if(file.size>20*1024*1024||!file.size)throw Error('请选择 20 MB 以内的非空附件');const row={id:crypto.randomUUID(),scope:storage,q:q.id,name:file.name,bytes:await file.arrayBuffer()};
        try{await attachments.put(row);}catch(err){
          if(!navigator.onLine)throw Error('本机暂存空间不可用，请保持本页并在联网后重新添加附件。');
          const out=await transmit(row);const answer=responses[q.id]||={text:'',files:[]};if(!answer.files.includes(out.file.id))answer.files.push(out.file.id);changed();showFiles();

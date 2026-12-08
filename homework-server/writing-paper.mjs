@@ -1,6 +1,5 @@
-import {readFile} from 'node:fs/promises';
+import {embedPaperFont} from './paper-font.mjs';
 import {PDFDocument,rgb} from 'pdf-lib';
-import fontkit from '@pdf-lib/fontkit';
 import {hash} from './store.mjs';
 import {drawTypedAnnotations} from './typed-annotations.mjs';
 
@@ -20,8 +19,7 @@ export async function writingPDF(files,n,owner,questionId,evidenceKey,client){
   }
   const labels=(n.annotations||[]).filter(a=>a.text.trim());
   if(labels.length){
-    pdf.registerFontkit(fontkit);
-    const font=await pdf.embedFont(await readFile(new URL('./fonts/NotoSansSC-Regular.ttf',import.meta.url)),{subset:false});
+    const font=await embedPaperFont(pdf,labels.map(a=>a.text));
     drawTypedAnnotations(pdf,font,labels);
   }
   return files.upload(Buffer.from(await pdf.save()),{owner,purpose:'submission',name:'第 '+questionId+' 题手写作答.pdf',evidenceKey},client);
@@ -36,9 +34,10 @@ export async function bindWriting({db,files,c,a,user,run,responses}){
     const q=keys.get(n.id);
     if(!q||n.owner!==user.id)continue;
     const ink=n.pages.some(p=>p.length)||n.annotations?.some(a=>a.text.trim());
+    if(n.positionedText&&!ink&&!n.answerText){if(responses[q])responses[q].text='';continue;}
     if(!ink&&!n.answerText)continue;
     const r=responses[q]||={text:'',files:[]};
-    if(n.answerText)r.text=n.answerText;
+    if(n.positionedText||n.answerText)r.text=n.answerText||'';
     if(!ink)continue;
     const file=await writingPDF(files,n,user.id,q,'ink-'+hash(n.id+':'+n.revision),c);
     if(!r.files.includes(file.id))r.files.push(file.id);

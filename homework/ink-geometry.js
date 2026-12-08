@@ -28,7 +28,13 @@ export function touches(stroke,point,width,height){
 // PostgreSQL JSONB reorders object keys. Compare the actual drawing and writing.
 export function sameAnswerSheet(a,b){
   const content=n=>[n.pages.map(page=>page.map(s=>[s.tool,s.color,s.width,s.points])),
-    (n.annotations||[]).map(t=>[t.id,t.kind||'',t.page,t.x,t.y,t.width,t.color,(t.text||'').trim()]),
-    (n.text||'').trim(),(n.answerText||'').trim()];
+    (n.annotations||[]).map(t=>[t.id,t.kind||'',t.page,t.x,t.y,t.width,t.size||11,t.color,(t.text||'').trim()]),
+    Boolean(n.positionedText),(n.text||'').trim(),(n.answerText||'').trim()];
   return a&&b&&JSON.stringify(content(a))===JSON.stringify(content(b));
+}
+
+export function positionedAnswerText(annotations){
+  return annotations.filter(a=>a.kind==='answer-text'&&a.text.trim())
+    .sort((a,b)=>a.page-b.page||a.y-b.y||a.x-b.x)
+    .map(a=>a.text.trim()).join('\n');
 }

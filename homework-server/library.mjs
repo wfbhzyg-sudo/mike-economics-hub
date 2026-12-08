@@ -1,3 +1,4 @@
+import {positionedAnswerText} from '../homework/ink-geometry.js';
 import {sameAnswerSheet} from '../homework/ink-geometry.js';
 import {writingPDF,deskScope} from './writing-paper.mjs';
 import {archiveSection} from './library-sections.mjs';
@@ -690,7 +691,9 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  }
  assert(method==='PUT'||method==='POST','不支持的操作',405);if(route[2]==='export')assert(!b.resourceId,'请在作业中导出手写答案');const d=cleanDrawing(b);
  if(b.deskRun&&/^[0-9a-f-]{36}$/i.test(b.deskWriteId||''))d.deskWriteId=b.deskWriteId;
- if(b.deskRun&&b.answerText!==undefined)d.answerText=boundedText(b.answerText,30000,'本题文字');
+ if(b.deskRun&&b.positionedText===true){
+   d.positionedText=true;d.answerText=boundedText(positionedAnswerText(d.annotations||[]),30000,'本题文字');
+ }else if(b.deskRun&&b.answerText!==undefined)d.answerText=boundedText(b.answerText,30000,'本题文字');
  const n=await db.tx(async c=>{const old=await db.get(key,c);
  if(b.deskRun&&old&&sameAnswerSheet(old,d))return old;
  const acknowledged=b.deskRun&&b.previousWrite&&b.previousWrite===old?.deskWriteId;

@@ -57,8 +57,6 @@ body[data-mcq-active=true] .mcq-question.writing-desk{
 .writing-tool-row svg{display:block;width:19px;height:19px}.writing-tool-row button:disabled{opacity:.45}
 .writing-ink .ink-scroll{max-height:none;min-height:0;overflow:visible;margin:7px 0;background:white;border:1px solid #cdd7df;border-radius:5px;padding:8px}
 .writing-ink .ink-scroll .ink-sheet{width:100%;min-width:0;max-width:none;box-shadow:none;margin:0;background:repeating-linear-gradient(white 0 29px,#e5edf3 29px 30px)}
-.writing-answer [data-desk-text],.writing-answer #mcq-free{width:100%;min-height:60px;margin:0;padding:8px 10px;resize:vertical;background:white;color:#183149;border:0;border-bottom:1px solid #e1e8ed;font:16px/1.55 system-ui}
-.writing-desk .ink-text-editor:not([hidden]){position:fixed;inset:auto 15px 72px auto;z-index:45;width:min(370px,calc(100% - 30px));max-height:50dvh;overflow:auto;background:white}
 .writing-desk .ink-pages{justify-content:center;gap:5px}.writing-tabs{display:none}
 body[data-mcq-active=true][data-mcq-question-type=short] .mcq-work:has(.writing-desk)>.mcq-answerbar{position:relative;inset:auto;padding:4px 0;margin:0;z-index:2}
 .mcq-work:has(.writing-desk)>.mcq-error:empty{display:none}
@@ -71,3 +69,17 @@ body[data-mcq-active=true][data-mcq-question-type=short] .mcq-work:has(.writing-
  .writing-desk[data-pane=write]>.question-paper,.writing-desk[data-pane=read]>.writing-answer{display:none}
  .writing-desk .writing-answer{padding-inline:4px}.writing-title{padding:3px 5px}.writing-ink .ink-tools .writing-tool-row span{display:none}
 }
+
+/* Answer text lives in the same coordinate space as pen strokes. */
+.writing-ink .paper-text-item{position:absolute;box-sizing:border-box;min-height:1.35em;line-height:1.35;font-family:Arial,"PingFang SC",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;text-align:start}
+.writing-ink .paper-text-item span{pointer-events:auto;touch-action:manipulation;cursor:text}
+.writing-ink .paper-text-item.is-selected{outline:1px dashed #5680a1;z-index:1}
+.writing-ink .paper-text-item textarea{display:block;box-sizing:border-box;width:100%;min-height:1.35em!important;max-height:none;margin:0;padding:0;border:0!important;border-radius:0;outline:none!important;box-shadow:none!important;resize:none;overflow:hidden;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;line-height:inherit;pointer-events:auto}
+.writing-ink .paper-text-actions{position:absolute;z-index:2;display:flex;pointer-events:auto;gap:2px;padding:3px;border-radius:8px;background:#17364c;box-shadow:0 2px 7px #102d4030}
+.writing-ink .paper-text-actions[hidden]{display:none}
+.writing-ink .paper-text-actions button{min-width:30px;min-height:30px;width:auto;margin:0;padding:2px 5px;line-height:1;color:white;background:transparent;border:0;border-radius:5px;font:600 13px/1.1 system-ui;white-space:nowrap}
+.writing-ink .paper-text-actions button:focus-visible,.writing-ink .paper-text-actions button:hover{background:#38576c}
+.writing-ink [data-text-action=move]{touch-action:none;cursor:move}
+
+.writing-ink .paper-text-item.is-selected span{touch-action:none;cursor:move}
+.writing-ink .paper-text-item textarea{position:absolute;top:0;left:0;overflow-y:auto}

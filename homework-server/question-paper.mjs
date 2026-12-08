@@ -1,11 +1,10 @@
-import {readFile} from 'node:fs/promises';
-import fontkit from '@pdf-lib/fontkit';
+import {embedPaperFont} from './paper-font.mjs';
 import {PDFDocument, rgb, StandardFonts} from 'pdf-lib';
 import {assert} from './validation.mjs';
 
 const W = 595.28, H = 841.89, M = 46, BOTTOM = 52, TOP = H - 49, WIDTH = W - 2 * M;
 const ink = rgb(.07,.14,.21), muted = rgb(.30,.36,.41), rule = rgb(.76,.80,.82);
-let compactFont, fullFont;
+
 
 function publicRows(questions) {
   return questions.map((q, index) => ({
@@ -68,16 +67,11 @@ export async function questionPaperPDF({paper, questions = [], readAttachment, a
   }
   assert(rows.length || extras.length || paper.instructions, '这份记录没有可导出的题面', 409);
   const doc = await PDFDocument.create();
-  doc.registerFontkit(fontkit);
-  compactFont ||= readFile(new URL('./fonts/PaperText.ttf', import.meta.url)).then(bytes => ({bytes, face:fontkit.create(bytes)}));
-  const compact = await compactFont;
   const texts = [paper.title,paper.instructions,paper.readingScope,paper.submissionGuide,
     ...(answerKey ? ['教师版 · 参考答案', '未设置参考答案', '见卷末参考答案', '原始答案附件', answerKey.answerText,
       ...references.flatMap(r=>[r.heading,...r.details])] : []),
     ...rows.flatMap(q => [q.sourceLabel,q.prompt,...q.options.map(o => o.text)])].filter(Boolean);
-  const rare = texts.some(text => Array.from(text).some(ch => ch.codePointAt(0)>31 && !compact.face.hasGlyphForCodePoint(ch.codePointAt(0))));
-  if (rare) fullFont ||= readFile(new URL('./fonts/NotoSansSC-Regular.ttf', import.meta.url));
-  const font = await doc.embedFont(rare ? await fullFont : compact.bytes, {subset:false, features:{liga:false,clig:false}});
+  const font = await embedPaperFont(doc,texts);
   const small = await doc.embedFont(StandardFonts.Helvetica);
   // A CJK font can substitute alternate digit glyphs in mixed-script text.
   // Keep Latin text and numbers in a PDF-native font with searchable encoding.

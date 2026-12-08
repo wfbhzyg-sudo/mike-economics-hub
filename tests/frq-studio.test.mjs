@@ -51,3 +51,23 @@ test('a late acknowledgement of the same write survives JSONB key order and text
  const local={pages:[[stroke]],answerText:'Explanation. '},remote={pages:[[{tool:'pen',color:stroke.color,width:stroke.width,points:stroke.points}]],answerText:'Explanation.',revision:1};
  assert.ok(sameAnswerSheet(local,remote));assert.equal(sameAnswerSheet(local,{...remote,pages:[[]]}),false);
 });
+
+test('positioned answers preserve geometry and size, omit deleted text and private notes',async()=>{
+  const {positionedAnswerText,sameAnswerSheet}=await import('../homework/ink-geometry.js');
+  const a={id:'first-text',kind:'answer-text',page:0,x:.13,y:.24,width:.52,color:'#132941',size:18,text:'One'};
+  const b={...a,id:'second-text',page:1,y:.05,text:'Two'};
+  const note={pages:[[],[]],annotations:[b,{...b,id:'sticky-001',kind:'sticky',text:'Old note'},a],text:'Private'};
+  const saved=cleanDrawing(note);
+  assert.deepEqual(saved.annotations,note.annotations);
+  assert.equal(positionedAnswerText(saved.annotations),'One\nTwo');
+  assert.equal(positionedAnswerText(saved.annotations.slice(0,2)),'Two');
+  assert.ok(!sameAnswerSheet(note,{...note,annotations:[b,note.annotations[1],{...a,size:20}]}));
+  assert.throws(()=>cleanDrawing({...note,annotations:[{...a,size:37}]}));
+});
+test('deleting the last answer object clears the old transcript and keeps the uploaded file',async()=>{
+  const {bindWriting,deskScope}=await import('../homework-server/writing-paper.mjs');
+  const {hash}=await import('../homework-server/store.mjs');const id='library-note:'+hash('u:'+deskScope('assignment:a:v1:1','r'));
+  const responses={'1':{text:'Old text',files:['student-file']}};
+  await bindWriting({db:{getMany:async()=>[{id,owner:'u',pages:[[]],positionedText:true,annotations:[],answerText:''}]},a:{id:'a',version:1,rubric:[{id:'1',type:'short'}]},user:{id:'u'},run:'r',responses});
+  assert.deepEqual(responses['1'],{text:'',files:['student-file']});
+});
