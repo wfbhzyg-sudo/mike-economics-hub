@@ -45,14 +45,15 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
   const pending=new Map((s.feedbackDrafts||[]).map(ref=>[ref.id,ref]));
   const drafts=new Map(),loads=new Map(),questions=(s.rubricSnapshot||[]).filter(q=>q.type==='short');
   const prefix='hw-frq-draft:'+userId+':'+s.id+':';
-  let current=null,source='answer',mode='view',selected='',removed=null,gallery=null,serial=0,closed=false,locked=false;
+  const panes=new Map();
+  let current=null,mode='view',selected='',removed=null,serial=0,closed=false,locked=false;
   host.classList.add('frq-feedback','frq-inline');
-  host.innerHTML='<div class="fa-tools"><div role="group" aria-label="批注原件"><button type="button" data-source="answer">学生作答</button><button type="button" data-source="question">原题</button></div><div role="group" aria-label="批注工具"><button type="button" data-mode="view">浏览</button><button type="button" data-mode="good">✓ 正确</button><button type="button" data-mode="bad">× 有误</button></div></div><div class="fa-view"><div class="rv-gallery"></div></div><div class="fi-notes"><select aria-label="本题批注"></select><textarea aria-label="本处评语" maxlength="600" rows="1" placeholder="写评语（可选）" hidden></textarea><button type="button" data-remove hidden>移除</button><button type="button" data-undo hidden>撤销移除</button><span role="status"></span><button type="button" data-retry hidden>重试</button><button type="button" data-resolve hidden>载入服务器草稿</button></div>';
+  host.innerHTML='<div class="fa-tools"><div role="group" aria-label="批注工具"><button type="button" data-mode="view">浏览</button><button type="button" data-mode="good">✓ 正确</button><button type="button" data-mode="bad">× 有误</button></div></div><div class="fi-compare"></div><div class="fi-notes"><select aria-label="本题批注"></select><textarea aria-label="本处评语" maxlength="600" rows="1" placeholder="写评语（可选）" hidden></textarea><button type="button" data-remove hidden>移除</button><button type="button" data-undo hidden>撤销移除</button><span role="status"></span><button type="button" data-retry hidden>重试</button><button type="button" data-resolve hidden>载入服务器草稿</button></div>';
   const $=sel=>host.querySelector(sel),all=sel=>[...host.querySelectorAll(sel)];
   const input=$('textarea'),picker=$('select'),status=$('[role=status]');
   const entry=()=>drafts.get(current),draft=()=>entry()?.draft;
   const readBackup=id=>{try{return JSON.parse(sessionStorage.getItem(prefix+id));}catch{return null;}};
-  const marker=createPinLayer({getMarks:()=>(draft()?.pins||[]).map((mark,i)=>({mark,n:i+1})).filter(x=>x.mark.source===source),
+  const makeMarker=source=>createPinLayer({getMarks:()=>(draft()?.pins||[]).map((mark,i)=>({mark,n:i+1})).filter(x=>x.mark.source===source),
     mode:()=>locked?'view':mode,selected:()=>selected,onPin:id=>choose(id,false),onPlace:anchor=>{
       const d=draft();if(!d||locked||mode==='view'||d.error?.status===409)return;
       const mark={id:crypto.randomUUID(),kind:mode,source,comment:'',...anchor};selected=mark.id;removed=null;
@@ -95,25 +96,54 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
     picker.value=m?.id||'';picker.disabled=!marks.length;
     input.hidden=!m;if(m&&input.value!==m.comment)input.value=m.comment;
     $('[data-remove]').hidden=!m;$('[data-undo]').hidden=!removed;
-    for(const b of all('[data-source]')){b.disabled=!available(entry()?.data.documents[b.dataset.source]);b.setAttribute('aria-pressed',String(source===b.dataset.source));}
-    for(const b of all('[data-mode]')){b.disabled=!available(entry()?.data.documents[source]);b.setAttribute('aria-pressed',String(mode===b.dataset.mode));}
-    marker.repaint();updateStatus();
+    for(const b of all('[data-mode]')){b.disabled=!panes.size;b.setAttribute('aria-pressed',String(mode===b.dataset.mode));}
+    for(const pane of panes.values()){pane.textMarker?.repaint();pane.fileMarker?.repaint();}
+    updateStatus();
   }
-  function clearGallery(){marker.clearPage();gallery?.destroy();gallery=null;const g=document.createElement('div');g.className='rv-gallery';$('.fa-view').replaceChildren(g);}
-  function showSource(key){
-    clearGallery();const doc=entry().data.documents[source],g=$('.rv-gallery');
-    if(!available(doc)){g.textContent='暂无原件';return;}
-    gallery=mountReviewGallery(g,{fullscreen:!!host.closest('.review-studio'),files:doc.files,text:doc.text,label:source==='answer'?'学生作答':'原题',marker,
-      storageKey:'frq-reader:'+s.id+':'+current+':'+entry().data.version+':'+source});
-    const page=key||(doc.start?.fileId?doc.start.fileId+':'+doc.start.page:null);
-    return page?gallery.showKey(page):null;
+  function clearGallery(){
+    for(const pane of panes.values()){
+      pane.textMarker?.clearPage();pane.fileMarker?.clearPage();pane.gallery?.destroy();
+    }
+    panes.clear();
+    $('.fi-compare').replaceChildren();
+  }
+  function showDocuments(data){
+    for(const source of ['question','answer']){
+      const whole=source==='answer' && s.rubricSnapshot.length>1 && !Object.keys(s.responses||{}).length && !Object.keys(s.choices||{}).length;
+      const doc=data.documents[source],title=source==='question'?'原题':whole?'学生作答 · 整卷':'学生作答';
+
+      const section=document.createElement('section');
+      section.className='fi-document';section.dataset.documentSource=source;section.setAttribute('aria-label',title);
+      const heading=document.createElement('h3');heading.textContent=title;section.append(heading);
+      $('.fi-compare').append(section);
+      if(!available(doc)){
+        const empty=document.createElement('p');empty.textContent=source==='question'?'本题未附原题':'未提交本题作答';
+        section.append(empty);continue;
+      }
+      const pane={};panes.set(source,pane);
+      if(doc.text?.trim()){
+        const viewport=document.createElement('div');viewport.className='rv-viewport fi-text';viewport.tabIndex=0;
+        viewport.setAttribute('aria-label',source==='question'?'题干':'学生文字作答');
+        const stage=document.createElement('div'),article=document.createElement('article');
+        stage.className='fi-text-stage';article.textContent=doc.text;stage.append(article);viewport.append(stage);section.append(viewport);
+        pane.textMarker=makeMarker(source);pane.textMarker.attachText(stage,article);
+      }
+      if(doc.files.length){
+        const g=document.createElement('div');g.className='rv-gallery';section.append(g);
+        pane.fileMarker=makeMarker(source);
+        pane.gallery=mountReviewGallery(g,{files:doc.files,label:title+'附件',marker:pane.fileMarker,
+          fullscreen:!!host.closest('.review-studio'),storageKey:'frq-reader:'+s.id+':'+current+':'+data.version+':'+source+':files'});
+        if(doc.start?.fileId)pane.gallery.showKey(doc.start.fileId+':'+doc.start.page);
+      }
+    }
   }
   async function choose(id,jump){
     selected=id;const m=draft()?.pins.find(p=>p.id===id);
     if(m&&jump){
-      const key=m.fileId?m.fileId+':'+m.page:'text';
-      if(source!==m.source){source=m.source;await showSource(key);}else await gallery?.showKey(key);
-      if(selected!==id)return;marker.reveal(id);
+      const pane=panes.get(m.source),question=current;
+      if(m.fileId)await pane?.gallery?.showKey(m.fileId+':'+m.page);
+      if(selected!==id||current!==question)return;
+      (m.fileId?pane?.fileMarker:pane?.textMarker)?.reveal(id);
     }
     render();
   }
@@ -123,7 +153,7 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
     flushOne();const token=++serial;clearGallery();current=id;selected='';removed=null;mode='view';status.textContent='';$('[data-retry]').hidden=true;$('[data-resolve]').hidden=true;host.hidden=!id;render();
     if(!id)return;
     status.textContent='正在读取批注…';
-    try{const e=await fetchEntry(id);if(token!==serial||closed)return;source=available(e.data.documents.answer)?'answer':'question';showSource();render();}
+    try{const e=await fetchEntry(id);if(token!==serial||closed)return;showDocuments(e.data);render();}
     catch(e){if(token===serial&&!closed){status.textContent=e.message;$('[data-retry]').hidden=false;}}
   }
   picker.onchange=()=>void choose(picker.value,true);
@@ -131,7 +161,6 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
   input.onblur=flushOne;
   $('[data-remove]').onclick=()=>{const d=draft(),i=d.pins.findIndex(p=>p.id===selected);if(i<0)return;removed={i,pin:d.pins[i]};selected='';d.set(d.pins.filter((_,n)=>n!==i));render();};
   $('[data-undo]').onclick=()=>{if(!removed)return;const d=draft(),next=[...d.pins];next.splice(removed.i,0,removed.pin);selected=removed.pin.id;removed=null;d.set(next);render();};
-  for(const b of all('[data-source]'))b.onclick=()=>{if(source===b.dataset.source)return;source=b.dataset.source;selected='';showSource();render();};
   for(const b of all('[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;render();};
   $('[data-retry]').onclick=()=>{if(draft())flushOne();else void show(current);};
   $('[data-resolve]').onclick=async()=>{
