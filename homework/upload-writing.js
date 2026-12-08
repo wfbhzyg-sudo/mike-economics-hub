@@ -39,7 +39,7 @@ export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,f
       bindQuestionIndex(menu,{questions:qs,index,flags,answered:q=>answeredIds.has(q.id),jump:i=>{menu.close();jump(i);}});menu.showModal();
     };
     let ready=false;
-    mounting=mountInk(host,{api,put,post,userId:state.user.id,scope:scope(q),desk:true,typedAnswer:true,
+    mounting=mountInk(host,{api,put,post,userId:state.user.id,scope:scope(q),desk:true,
       onContent:has=>{if(has)answeredIds.add(q.id);else answeredIds.delete(q.id);remember();if(ready&&!disposed)changed();},
       onStatus:message=>{if(host.isConnected&&!disposed)$('.mcq-save').textContent=message;}
     }).then(instance=>{if(disposed||!host.isConnected){instance.destroy();return;}ink=instance;ready=true;}).catch(error=>{if(host.isConnected)$('.mcq-error').textContent=error.message;throw error;});
