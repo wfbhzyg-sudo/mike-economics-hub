@@ -760,7 +760,12 @@ async function submitPage(id) {
  const savedText=draft?.text??(policy.zeroRetryOf?'':latest?.text)??'';
  const useCache=cached&&(!draft||cached.updatedAt>Date.parse(draft.updatedAt))&&
    (cached.text!==savedText||JSON.stringify(cached.files)!==JSON.stringify(savedFiles));
- let clientId=useCache?cached.clientId:draft?.clientId||crypto.randomUUID();
+ const structuredFRQ=!a.offline&&a.questions?.length&&a.questions.every(q=>q.type==='short');
+ const cachedDeskId=structuredFRQ&&cached?.paperVersion===(a.paper?.version||a.version)?cached.clientId:null;
+ // An ink-only draft can have identical (empty) shared text and file fields.
+ // Use the same sheet and receipt key across reloads, even before the first draft POST.
+ const clientId=(useCache&&cached.clientId)||draft?.clientId||cachedDeskId||
+   (structuredFRQ?'v'+a.version+'-'+(latest?.id||'first'):crypto.randomUUID());
  const initialFiles=useCache?cached.files:savedFiles,initialText=useCache?cached.text:savedText;
  const [{studyControls},{mountLessonLinks}]=await Promise.all([import('./study-workflow.js'),import('./lesson-panel.js'),metadata([...a.questionFiles,...initialFiles])]);
  if(version!==state.routeVersion)return;
