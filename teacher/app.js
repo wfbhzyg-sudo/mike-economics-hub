@@ -185,7 +185,8 @@ function navigation(section) {
  const folded=$('#teacher-secondary');
  const secondaryOpen=secondaryActive||folded?.open;
  hideSidebarTooltip();
- sidebarNav.innerHTML=navGroups.map(([name,items],i)=>`<section class="tw-nav-group" aria-labelledby="tw-group-${i}"><h2 id="tw-group-${i}">${name}</h2>${items.map(item=>navLink(item,true)).join('')}</section>`).join('')+
+ const groups=state.user.username==='wfbhzyg'?[...navGroups,['平台反馈',[['daily-feedback','每日反馈','chat']]]]:navGroups;
+ sidebarNav.innerHTML=groups.map(([name,items],i)=>`<section class="tw-nav-group" aria-labelledby="tw-group-${i}"><h2 id="tw-group-${i}">${name}</h2>${items.map(item=>navLink(item,true)).join('')}</section>`).join('')+
    `<details id="teacher-secondary" class="tw-nav-secondary" ${secondaryOpen?'open':''}><summary>${icon('more')}<span>更多功能</span></summary>${secondary.map(item=>navLink(item,true)).join('')}${mikeDock}</details>`;
  const mobile=[['guide','今日','home'],['work/assignments','作业','work'],['work/reviews','批阅','chart'],['analytics','学情','bars']];
  const mobileActive=mobile.some(([id])=>active(id));
@@ -195,7 +196,7 @@ function navigation(section) {
  $('#mobile-navigation [data-nav-route="analytics"]').href='#analytics/matrix';
  if(state.guideCounts)guideCounts(state.guideCounts);
  $('[data-open-more]').onclick=e=>openWorkspaceDialog($('#more-menu'),e.currentTarget);
- const moreItems=navGroups.flatMap(([,items])=>items).filter(([id])=>!mobile.some(([mobileId])=>id===mobileId));
+ const moreItems=groups.flatMap(([,items])=>items).filter(([id])=>!mobile.some(([mobileId])=>id===mobileId));
  $('#more-navigation').innerHTML=mobile.map(item=>navLink(item).replace('<a ','<a class="phone-route" ')).join('')+[...moreItems,...secondary].map(item=>navLink(item)).join('')+mikeDock+'<a class="menu-utility" href="#work/trash">'+icon('trash')+'<span>作业回收站</span></a><a class="menu-utility" href="'+h(deskHref)+'">'+icon('arrow')+'<span>返回一页通</span></a>';
  $('.phone-launch').onclick=e=>openPhoneMenu(e.currentTarget,
    [document.body.hasAttribute('data-phone-class') ? null : $('#teacher-class-slot'),$('#context-controls'),...document.querySelectorAll('#teacher-list-actions:not([hidden]) a:not(.tw-primary)')],
@@ -493,7 +494,7 @@ function launchLecture(cls,items){
  state.classId=classKey(cls);persist();
  state.lectureStats={cls:state.classId,items:new Map(items.map(({a,q})=>[JSON.stringify(['work',a.id,a.version||1,String(q.id)]),q.distribution]))};location.hash='lecture/play/analysis';
 }
-const titles={guide:['教学工作台',''],lecture:['课堂讲评',''],corrections:['订正记录',''],'mock-stats':['自主模考统计','查看学生自主练习的参与和答题情况。'],library:['课程教学包','从备课到订正，沿同一条学习路径。'],home:['教师工作台','备课、批阅与学情，在同一处完成。'],classes:['班级与学生','同一份名单，连接每一步学习。'],student:['完整学生档案','作业与考试表现优先，拓展学习记录单独查看。'],books:['教材与题库','核对内容，追踪当前版本的审核状态。'],question:['题目详情','原始模型、图表、答案与解释。'],work:['作业与批阅','发布题纸、确认答案，回应每一份思考。'],bank:['题库','全部单元自由组合，教学包只是题库的预设。'],games:['拓展学习记录',''],feedback:['反馈中心','把学生遇到的问题，变成可跟进的改进。'],analytics:['成绩与学情','成绩总览、题目诊断与学情报告。'],settings:['批改设置','批改方式与教学操作记录。']};
+const titles={'daily-feedback':['每日反馈',''],guide:['教学工作台',''],lecture:['课堂讲评',''],corrections:['订正记录',''],'mock-stats':['自主模考统计','查看学生自主练习的参与和答题情况。'],library:['课程教学包','从备课到订正，沿同一条学习路径。'],home:['教师工作台','备课、批阅与学情，在同一处完成。'],classes:['班级与学生','同一份名单，连接每一步学习。'],student:['完整学生档案','作业与考试表现优先，拓展学习记录单独查看。'],books:['教材与题库','核对内容，追踪当前版本的审核状态。'],question:['题目详情','原始模型、图表、答案与解释。'],work:['作业与批阅','发布题纸、确认答案，回应每一份思考。'],bank:['题库','全部单元自由组合，教学包只是题库的预设。'],games:['拓展学习记录',''],feedback:['反馈中心','把学生遇到的问题，变成可跟进的改进。'],analytics:['成绩与学情','成绩总览、题目诊断与学情报告。'],settings:['批改设置','批改方式与教学操作记录。']};
 function errorText(e) {
   if (e?.name === 'TimeoutError') return '连接超时，请重试。已保存的教学记录不会丢失。';
   const message = String(e?.message || '');
@@ -580,7 +581,7 @@ async function render(){
    const [{mountCorrectionDesk},media]=await Promise.all([import('./correction-desk.js'),mediaModule,loadTeacherStyles(key)]);
    if(version!==state.version)return;
    await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,initialEntry:entry,opening,createCorrectionMedia:media.createCorrectionMedia,placeClassControl,toast});
- }else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon});}
+ }else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='daily-feedback'){const {dailyFeedback}=await import('/homework/platform-feedback.js');if(version===state.version)await dailyFeedback(main);}else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon});}
  catch(e){if(version!==state.version||e.name==='AbortError')return;surface.hidden=true;main.innerHTML=empty('暂时无法打开',h(errorText(e)),'<button class="tw-button tw-primary" id="retry-page">重新连接</button>');$('#retry-page').onclick=()=>void render();}
  finally{stopViewMotion?.();if(version===state.version){main.setAttribute('aria-busy','false');state.lastHash=renderedHash;if(document.activeElement===document.body||document.activeElement===main||document.activeElement?.id==='teacher-content')(surface.hidden?main:$('#homework-main')).focus({preventScroll:true});state.restoreView?.();}}
 }
@@ -646,3 +647,5 @@ async function start(){try{state.controller=new AbortController();
  state.firstAttention=firstAttention;
  state.initialHomeworkSession=homeworkSession;if(!session.user){location.replace('/?next=/teacher/');return;}if(session.user.role!=='teacher'){location.replace('/');return;}state.user=session.user;state.csrf=session.csrf;$('#teacher-name').textContent=state.user.name;try{const stored=JSON.parse(sessionStorage.getItem('teacher-context:'+state.user.id)||'{}');for(const key of ['classId','book','course'])if(typeof stored[key]==='string')state[key]=stored[key];}catch{}await metadata(initialMetadata);await render();}catch(e){main.setAttribute('aria-busy','false');main.innerHTML=empty('暂时无法连接工作台',h(e.message),'<button class="tw-button tw-primary" id="start-again">重新连接</button>');$('#start-again').onclick=start;}}
 void start();
+
+document.addEventListener('click',async event=>{const b=event.target.closest('[data-platform-feedback]');if(b){const {openFeedback}=await import('/homework/platform-feedback.js');openFeedback(b);}});
