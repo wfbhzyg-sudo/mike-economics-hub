@@ -151,3 +151,8 @@ const server=http.createServer(async(req,res)=>{
 });
 server.listen(Number(process.env.PORT||8080),'0.0.0.0',()=>console.log('Unified economics portal ready'));
 process.on('SIGTERM',()=>server.close(async()=>{await auth.close();process.exit(0);}));
+
+if (process.env.SCHOOL_GPA_PILOT) {
+  import('./scripts/school-gpa/cloud.mjs').then(m=>m.startCloudSync())
+    .catch(()=>console.error('School grade sync configuration unavailable'));
+}
