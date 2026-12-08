@@ -75,3 +75,11 @@ test('teacher appendix preserves question order, multiple answers, FRQ points an
   assert.match(key,/第 1 题\s*A, C.*第 2 题.*Supply shifts left.*Explain costs.*Higher input costs.*第 3 题.*待核对.*REFERENCE_NOTES/u);
   assert.match(pages.at(-1).text,/ORIGINAL_KEY/);
 });
+
+test('common written-response instructions export with a compact searchable Chinese font', async () => {
+  const prompt = '比较企业的边际收益和成本。';
+  const bytes = await questionPaperPDF({paper:{title:'专题练习',instructions:'学生手写作答'},questions:[{type:'short',prompt}]});
+  assert.ok(bytes.length < 400_000);
+  const [page] = await unpack(bytes);
+  assert.ok(page.text.replace(/\s/g,'').includes(prompt));
+});

@@ -4,3 +4,4 @@ https://fonts.gstatic.com/s/notosanssc/v41/k3kCo84MPvpLmixcA63oeAL7Iqp5IZJF9bmaG
 SIL Open Font License 1.1 (see LICENSE).
 Server-side PDF export only; never loaded by the web page.
 PaperText.ttf is a compact subset of the same font for question papers and answer-key labels. Uncommon text uses the original font.
+The compact subset includes the existing PDF character set plus the Chinese characters used in homework, teacher and homework-server interfaces and economics instructions. It is prepared offline with HarfBuzz hb-subset to preserve Chinese outlines.
