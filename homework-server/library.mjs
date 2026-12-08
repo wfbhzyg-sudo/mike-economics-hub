@@ -1,3 +1,4 @@
+import {sameAnswerSheet} from '../homework/ink-geometry.js';
 import {writingPDF,deskScope} from './writing-paper.mjs';
 import {archiveSection} from './library-sections.mjs';
 import {readAssessmentCategory} from './validation.mjs';
@@ -687,8 +688,13 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    }
    json(res,{note:n||{id:key,pages:[[]],text:'',revision:0}});return true;
  }
- assert(method==='PUT'||method==='POST','不支持的操作',405);if(route[2]==='export')assert(!b.resourceId,'请在作业中导出手写答案');const d=cleanDrawing(b);if(b.deskRun&&b.answerText!==undefined)d.answerText=boundedText(b.answerText,30000,'本题文字');
- const n=await db.tx(async c=>{const old=await db.get(key,c);assert(Number.isInteger(d.revision)&&d.revision===(old?.revision||0),'其他设备已更新笔记，本机草稿保留，请先重新读取云端版本',409);const n={...d,annotations:d.annotations??old?.annotations??[],id:key,owner:user.id,scope,revision:d.revision+1,updatedAt:now(),createdAt:old?.createdAt||now()};if(old)await db.put('library-note-history',{...old,id:old.id+':v'+old.revision},c);await db.put('library-note',n,c);return n;},'note:'+key);
+ assert(method==='PUT'||method==='POST','不支持的操作',405);if(route[2]==='export')assert(!b.resourceId,'请在作业中导出手写答案');const d=cleanDrawing(b);
+ if(b.deskRun&&/^[0-9a-f-]{36}$/i.test(b.deskWriteId||''))d.deskWriteId=b.deskWriteId;
+ if(b.deskRun&&b.answerText!==undefined)d.answerText=boundedText(b.answerText,30000,'本题文字');
+ const n=await db.tx(async c=>{const old=await db.get(key,c);
+ if(b.deskRun&&old&&sameAnswerSheet(old,d))return old;
+ const acknowledged=b.deskRun&&b.previousWrite&&b.previousWrite===old?.deskWriteId;
+ assert(Number.isInteger(d.revision)&&(d.revision===(old?.revision||0)||acknowledged),'其他设备已更新笔记，本机草稿保留，请先重新读取云端版本',409);const n={...d,annotations:d.annotations??old?.annotations??[],id:key,owner:user.id,scope,revision:(old?.revision||0)+1,updatedAt:now(),createdAt:old?.createdAt||now()};if(old)await db.put('library-note-history',{...old,id:old.id+':v'+old.revision},c);await db.put('library-note',n,c);return n;},'note:'+key);
  if(route[2]==='export'){
  assert(!b.resourceId,'请在作业中导出手写答案');const file=await writingPDF(files,n,user.id,b.questionId);json(res,{note:n,file});return true;}
  json(res,{note:n});return true;

@@ -24,3 +24,11 @@ export function touches(stroke,point,width,height){
     return (x-t*dx)**2+(y-t*dy)**2<=distance**2;
   });
 }
+
+// PostgreSQL JSONB reorders object keys. Compare the actual drawing and writing.
+export function sameAnswerSheet(a,b){
+  const content=n=>[n.pages.map(page=>page.map(s=>[s.tool,s.color,s.width,s.points])),
+    (n.annotations||[]).map(t=>[t.id,t.kind||'',t.page,t.x,t.y,t.width,t.color,(t.text||'').trim()]),
+    (n.text||'').trim(),(n.answerText||'').trim()];
+  return a&&b&&JSON.stringify(content(a))===JSON.stringify(content(b));
+}

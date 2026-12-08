@@ -1,6 +1,6 @@
 import {writingTools} from './writing-desk.js';
 import {anchorWorkspacePopover, fitPhoneSheet, openWorkspaceDialog, removeClosedDialog} from './workspace-controls.js';
-import {shapePoints,touches} from './ink-geometry.js';
+import {shapePoints,touches,sameAnswerSheet} from './ink-geometry.js';
 const noteSaves = new Map();
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export async function mountInk(root,{api,put,post,userId,scope,desk=false,typedAnswer=false,onContent,onStatus,background=null,onExport,reference,mountReference,questionLabel,questionChoices,changeQuestion,trigger,aspect=545/755,exportLabel='保存为 PDF 并加入本题答案',exportHint='草稿自动保存，添加后仍需交卷。'}){
@@ -8,7 +8,9 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,typedA
  let disposed=false,note,dirty=false,timer,active=null,redo=[],page=0,tool='pen',color='#132941',mode=background?'hand':'write',version=0,saving=Promise.resolve(),conflict=false,frame;
  const key='mike-ink:'+userId+':'+JSON.stringify(scope),query=new URLSearchParams(scope),stored=()=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
  await noteSaves.get(key)?.catch(()=>{});
- note=(await api('library/notes?'+query)).note;note.annotations||=[];if(note.inherited&&desk){dirty=true;delete note.inherited;}const local=stored();if(local?.dirty){if(local.revision===note.revision){note={...note,pages:local.pages,text:local.text,annotations:local.annotations||[],answerText:local.answerText};dirty=true}else conflict=true;}
+ note=(await api('library/notes?'+query)).note;note.annotations||=[];if(note.inherited&&desk){dirty=true;delete note.inherited;}const local=stored();let pendingWrite=local?.pendingWrite||'';
+ if(local?.dirty){if(desk&&sameAnswerSheet(local,note)){localStorage.removeItem(key);dirty=false;}
+ else if(local.revision===note.revision||(desk&&pendingWrite&&pendingWrite===note.deskWriteId)){note={...note,pages:local.pages,text:local.text,annotations:local.annotations||[],answerText:local.answerText};dirty=true}else conflict=true;}
  const popoverId='ink-options-'+crypto.randomUUID();
  root.classList.toggle('writing-ink',desk);
  root.innerHTML=`<div class="ink-tools" role="toolbar" aria-label="书写工具"><button data-mode="hand" aria-label="浏览与移动页面" aria-pressed="${mode==='hand'}">浏览</button><button data-mode="write" data-tool="pen" aria-pressed="${mode==='write'}">笔</button><button data-tool="highlight" aria-pressed="false">高亮</button><button data-mode="text" aria-label="添加文字批注" aria-pressed="false">T 文字</button>${reference||desk?'<button data-tool="eraser">擦除</button>':''}<button data-undo aria-label="撤销笔画">撤销</button><button type="button" popovertarget="${popoverId}">书写选项</button><div id="${popoverId}" class="ui-anchored-popover ink-tool-popover" popover>${reference||desk?'<button data-tool="line">直线</button><button data-tool="arrow">箭头</button><button data-tool="ellipse">圆 / 椭圆</button><button data-sticky>添加便签</button>':''}<label class="ink-color">颜色<select aria-label="画笔颜色"><option value="#132941">墨蓝</option><option value="#8a4438">赭红</option><option value="#33664f">深绿</option><option value="#e9c74b">黄色</option></select></label><button data-redo>重做笔画</button><button data-save>重试保存</button><button data-page-note>本页笔记</button></div><span role="status" data-status></span></div><div class="ink-conflict" ${conflict?'':'hidden'} role="alert">另一台设备也修改了这页。请选择接下来要用的草稿。<button data-local>下载本机备份</button><button data-cloud>使用云端版本</button><button data-keep-local>保留本机版本</button></div><div class="ink-scroll">${desk?'<textarea data-desk-text aria-label="本题文字答案" rows="2" placeholder="在这里输入答案…" maxlength="30000"></textarea>':''}<div class="ink-sheet" style="aspect-ratio:${aspect}">${background?'<canvas class="ink-background" aria-label="教材原页"></canvas>':''}<canvas class="ink-canvas" aria-label="手写区域" tabindex="0"></canvas><div class="ink-text-layer"></div></div></div>${!background?'<div class="ink-pages"><button data-prev>上一页</button><span data-page></span><button data-next>下一页</button><button data-add>添加答题页</button></div>':''}<label class="ink-note" ${note.text?'':'hidden'}>${background?'本页笔记':'作答备忘（仅自己可见）'}<textarea rows="2" placeholder="记录疑问或复习要点…">${h(note.text)}</textarea></label>${onExport?`<div class="ink-footer"><button class="primary" data-export>${h(exportLabel)}</button><span>${h(exportHint)}</span></div>`:''}<section class="ink-text-editor" hidden aria-label="文字批注编辑"><header><strong>文字批注</strong><button data-text-done>完成</button></header><textarea data-annotation-text rows="3" maxlength="3000" placeholder="写下你的疑问、推导或复习重点…" aria-label="批注文字"></textarea><div><button data-text-delete>删除此批注</button><span>文字随页面保存 · 点击页面可新增</span></div></section><p class="ink-error" role="alert"></p>`;
@@ -92,14 +94,16 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,typedA
  function lockConflict(){if(disposed)return;root.querySelectorAll('button,textarea,select').forEach(el=>{if(!el.matches('[data-local],[data-cloud],[data-keep-local]'))el.disabled=conflict;});}
  lockConflict();
  function status(s){if(!disposed){$('[data-status]').textContent=s;onStatus?.(s);}}
- function persist(){try{localStorage.setItem(key,JSON.stringify({...note,dirty:true}))}catch{status('本机空间不足，请保持在线保存');}}
+ function persist(){try{localStorage.setItem(key,JSON.stringify({...note,dirty:true,...(desk?{pendingWrite}:{} )}))}catch{status('本机空间不足，请保持在线保存');}}
  const content=()=>Boolean(note.pages.some(p=>p.length)||note.annotations?.some(a=>a.text.trim())||note.answerText?.trim());
  if(desk&&typedAnswer){
    $('[data-desk-text]').value=note.answerText||'';
    $('[data-desk-text]').oninput=e=>{note.answerText=e.target.value;changed();};
  }
  function changed(){onContent?.(content());dirty=true;version++;persist();status('正在保存…');clearTimeout(timer);timer=setTimeout(()=>void save().catch(()=>{}),650);}
- async function save(){clearTimeout(timer);if(conflict)throw Error('请先处理版本冲突');saving=saving.catch(()=>{}).then(async()=>{if(!dirty)return;const v=version,payload={...scope,...structuredClone(note)};try{const d=await put('library/notes',payload);note.revision=d.note.revision;if(v===version){dirty=false;localStorage.removeItem(key);status('已保存')}else persist();}catch(e){if(e.status===409){conflict=true;$('[data-local]').hidden=false;$('.ink-conflict').hidden=false;lockConflict();}status('未同步 · 本机草稿已保留');if(!disposed)$('.ink-error').textContent=e.message;throw e;}});noteSaves.set(key,saving);const pending=saving;void pending.finally(()=>{if(noteSaves.get(key)===pending)noteSaves.delete(key)}).catch(()=>{});return saving;}
+ async function save(){clearTimeout(timer);if(conflict)throw Error('请先处理版本冲突');saving=saving.catch(()=>{}).then(async()=>{if(!dirty)return;const v=version,payload={...scope,...structuredClone(note)};
+ if(desk){payload.previousWrite=pendingWrite;pendingWrite=payload.deskWriteId=crypto.randomUUID();persist();}
+ try{const d=await put('library/notes',payload);note.revision=d.note.revision;if(desk)note.deskWriteId=d.note.deskWriteId;if(v===version){dirty=false;localStorage.removeItem(key);status('已保存')}else persist();}catch(e){if(e.status===409){conflict=true;$('[data-local]').hidden=false;$('.ink-conflict').hidden=false;lockConflict();}status('未同步 · 本机草稿已保留');if(!disposed)$('.ink-error').textContent=e.message;throw e;}});noteSaves.set(key,saving);const pending=saving;void pending.finally(()=>{if(noteSaves.get(key)===pending)noteSaves.delete(key)}).catch(()=>{});return saving;}
  function draw(){frame=null;if(disposed)return;const dpr=Math.min(devicePixelRatio||1,2),w=sheet.clientWidth,hh=sheet.clientHeight;if(w!==width||hh!==height){width=w;height=hh;canvas.width=w*dpr;canvas.height=hh*dpr;}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);for(const s of note.pages[page]){ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=s.tool==='highlight'?.3:1;for(let i=0;i<s.points.length;i++){const p=s.points[i],prev=s.points[Math.max(0,i-1)],ww=s.width*width*(.5+p[2]/2);ctx.lineWidth=ww;ctx.beginPath();ctx.moveTo(prev[0]*width,prev[1]*height);ctx.lineTo(p[0]*width+.01,p[1]*height);ctx.stroke();}}ctx.globalAlpha=1;textLayer();$('[data-undo]').disabled=conflict||(!note.pages[page].length&&!undo.length);$('[data-redo]').disabled=conflict||!redo.length;if($('[data-page]')){$('[data-page]').textContent=(page+1)+' / '+note.pages.length;$('[data-prev]').disabled=conflict||page===0;$('[data-next]').disabled=conflict||page===note.pages.length-1;$('[data-add]').disabled=conflict||note.pages.length>=8;}}
  const schedule=()=>{frame??=requestAnimationFrame(draw)};
  function point(e){const r=canvas.getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)),e.pressure||.5]}
@@ -151,7 +155,7 @@ export async function flushDeskNotes({userId,scopes,put}){
     await noteSaves.get(key);
     const cached=JSON.parse(localStorage.getItem(key)||'null');
     if(!cached?.dirty)continue;
-    await put('library/notes',{...scope,...cached});
+    await put('library/notes',{...scope,...cached,previousWrite:cached.pendingWrite||'',deskWriteId:crypto.randomUUID()});
     if(localStorage.getItem(key)===JSON.stringify(cached))localStorage.removeItem(key);
   }
 }
