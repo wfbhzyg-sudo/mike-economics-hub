@@ -22,9 +22,10 @@ globalThis.fetch=async (url,opt)=>{
 const api=schoolClient('fixture-only');
 await db.connect();
 try {
- await db.query('CREATE SCHEMA homework;CREATE TABLE homework.records (id text PRIMARY KEY,kind text,data jsonb)');
+ await db.query('CREATE SCHEMA homework;CREATE TABLE homework.records (id text PRIMARY KEY,kind text,data jsonb,created timestamptz DEFAULT now())');
  await db.query('CREATE ROLE homework_app');
  await db.query(await fs.readFile(new URL('../scripts/school-gpa/schema.sql',import.meta.url),'utf8'));
+ await db.query(await fs.readFile(new URL('../scripts/school-gpa/intake.sql',import.meta.url),'utf8'));
  const {rows:[access]}=await db.query("SELECT has_table_privilege('homework_app','homework.school_score_sync','SELECT') AS readable, has_column_privilege('homework_app','homework.school_score_sync','checked_at','UPDATE') AS receipt, has_column_privilege('homework_app','homework.school_score_sync','enabled','UPDATE') AS settings");
  assert.deepEqual(access,{readable:true,receipt:true,settings:false});
  const put=(kind,obj)=>db.query('INSERT INTO homework.records VALUES($1,$2,$3) ON CONFLICT(id) DO UPDATE SET data=excluded.data',[obj.id,kind,obj]);
@@ -42,5 +43,21 @@ try {
  await put('submission',sub(2,0));await step([8,0,null]);
  for(const q of rubric.slice(7))await put('correction-review',{id:'R'+q.id,submissionId:'sub1',questionId:q.id,rubricHash:createHash('sha256').update(JSON.stringify(q)).digest('hex'),status:'passed'});
  await step([12,0,null]);await step([12,0,null]);assert.deepEqual(ops,['POST','PUT','PUT','PUT']);
+ await db.query("INSERT INTO homework.school_score_policy(teacher_id,capture_from) VALUES('T',now()-interval '1 minute')");
+ const urls=ops.length;
+ const putEvent=(id,status)=>put('correction-review-event',{id,teacherId:'T',studentId:'S1',assignmentId:'NEW',reviewId:'R0',correctionId:'cor0',revision:1,status});
+ await put('assignment',{...a,id:'NEW',published:false});await put('assignment',{...a,id:'NEW'});
+ await put('assignment',{...a,id:'EXAM',assessmentCategory:'midterm'});
+ await putEvent('e1','passed');await putEvent('e1','passed');await putEvent('e2','revise');
+ const noSchool=new Proxy({},{get(){throw Error('学校 API 被调用');}});
+ await db.query('GRANT USAGE ON SCHEMA homework TO homework_app; GRANT SELECT ON homework.records TO homework_app; SET ROLE homework_app');
+ await runCloudCycle(db,noSchool,'T');await runCloudCycle(db,noSchool,'T');
+ await db.query('RESET ROLE');
+ assert.equal(ops.length,urls);
+ assert.equal((await db.query("SELECT count(*)::int n FROM homework.school_score_decision")).rows[0].n,2);
+ const enroll=await db.query("SELECT config,enabled FROM homework.school_score_sync WHERE config->>'assignmentId'='NEW'");
+ assert.equal(enroll.rowCount,1);assert.equal(enroll.rows[0].enabled,false);assert.equal(enroll.rows[0].config.maximum,10);
+ assert.equal((await db.query("SELECT FROM homework.school_score_sync WHERE config->>'assignmentId'='EXAM'")).rowCount,0);
+ console.log('Paused mode: publish, correction approval, reversal and repeated polling verified without contacting school.');
  console.log('Isolated cloud worker + PostgreSQL + school request adapter: 5 cycles verified, 1 item created, 3 writes');
 }finally{await db.end();}

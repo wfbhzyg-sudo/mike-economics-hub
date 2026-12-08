@@ -42,6 +42,10 @@ export async function runBinding({db,api,config,dir,preview=false}) {
       await fs.rename(tmp,file);
       const d=await fs.open(dir,'r');try {await d.sync();} finally {await d.close();}
     };
+    if(!preview){
+      const {rows}=await db.query('SELECT writes_allowed FROM homework.school_score_policy WHERE teacher_id=$1',[config.teacherId]);
+      assert(!rows.length,'此教师由云端接管，独立运行器仅可预览');
+    }
     const source=await loadSource(db,config);
     return await reconcile({source,config,state,save,api,preview});
   } finally {await db.query('SELECT pg_advisory_unlock(hashtext($1))',[lock]);}
