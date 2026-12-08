@@ -369,6 +369,49 @@ body > .tw-brand {
   body.tw-sidebar-compact .tw-nav-group + .tw-nav-group { border-top: 1px solid var(--tw-line); padding-top: 4px; margin-top: 4px; }
   body.tw-sidebar-compact #teacher-secondary > summary::after { display: none; }
 }
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  /* Keep every icon in the same column and row while its label fades. */
+  #teacher-navigation { grid-template-columns: minmax(0, 1fr); }
+  #teacher-navigation :is(a, summary, .teacher-mike) {
+    box-sizing: border-box;
+    width: 100%;
+    justify-content: flex-start;
+    padding-inline: 13px 4px;
+  }
+  #teacher-navigation :is(.tw-icon, .teacher-mike img) { flex: none; }
+  #teacher-navigation .teacher-mike { padding-inline-start: 11px; }
+  #teacher-secondary > summary { min-height: 38px; }
+  #teacher-navigation .teacher-mike { overflow: hidden; }
+  #teacher-navigation .teacher-mike span { white-space: nowrap; }
+  body.tw-sidebar-compact #teacher-navigation :is(a, #teacher-secondary > summary) {
+    justify-content: flex-start;
+    padding-inline: 13px 4px;
+  }
+  body.tw-sidebar-compact #teacher-navigation :is(.tw-nav-group h2, a span, #teacher-secondary > summary span, .teacher-mike span) {
+    position: static;
+  }
+  body.tw-sidebar-compact #teacher-navigation .tw-nav-group h2 { width: auto; height: auto; }
+  body.tw-sidebar-compact #teacher-navigation .tw-nav-group + .tw-nav-group {
+    border-top: 0;
+    padding-top: 0;
+    margin-top: 0;
+  }
+  body > .tw-sidebar-tooltip:not([hidden]) {
+    position: fixed;
+    inset: var(--sidebar-tooltip-y) auto auto var(--sidebar-tooltip-x);
+    z-index: 45;
+    margin: 0;
+    padding: 5px 9px;
+    border: 1px solid var(--ui-line);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ui-ink);
+    box-shadow: 0 3px 12px rgb(17 40 63 / .12);
+    font: 600 13px/20px var(--tw-sans);
+    white-space: nowrap;
+    transform: translateY(-50%);
+  }
+}
 @media(max-width:760px) {
   body > .tw-brand { padding: 5px 10px; gap: 8px; }
   .tw-brand #toggle-teacher-sidebar, .tw-header-class > span { display: none; }
