@@ -33,9 +33,9 @@ export function createFiles(store) {
   const Bucket = process.env.S3_BUCKET;
   const cachedImage=imageByteCache();
   return {
-    async upload(bytes, { owner, purpose, name, evidenceKey }) {
+    async upload(bytes, { owner, purpose, name, evidenceKey },client) {
       if(evidenceKey){
-        const existing=await store.get(evidenceKey);
+        const existing=await store.get(evidenceKey,client);
         if(existing?.owner===owner&&existing.purpose===purpose)return existing;
       }
       assert(
@@ -109,7 +109,7 @@ export function createFiles(store) {
           ContentType: mime,
         }),
       );
-      await store.put("file", file);
+      await store.put("file", file,client);
       return file;
     },
     async rotate(file) {

@@ -23,7 +23,7 @@ export function sourcesFor(s,q,paper) {
   const images=q.questionImages||[];
   return {
     question:{ids:images.length?images:paper.questionFiles||[],text:q.prompt||'',start:images.length?null:location||null},
-    answer:{ids:response?.files||(shared?s.files||[]:[]),text:response?.text||(shared?s.text||'':'')},
+    answer:{ids:[...new Set([...(response?.files||(shared?s.files||[]:[])),...(s.sharedAnswer?.files||[])])],text:[response?.text||(shared?s.text||'':''),s.sharedAnswer?.text].filter(Boolean).join('\n\n')},
   };
 }
 

@@ -26,3 +26,21 @@ test('same feedback retry writes once; student and ordinary teacher cannot read 
   await platformFeedback({...base,user:owner,method:'PATCH',route:[...base.route,id],input:{status:'closed'}});
   assert.equal(records.get(id).handledBy,owner.id);
 });
+
+test('writing desk binds the submitted run only, retains uploads and excludes private notes',async()=>{
+  const {bindWriting,deskScope}=await import('../homework-server/writing-paper.mjs');
+  const {hash}=await import('../homework-server/store.mjs');
+  const owner='qa',a={id:'a',version:2,rubric:[{id:'1',type:'short'},{id:'2',type:'short'}]},run='attempt-1';
+  const key=(q,r=run)=>'library-note:'+hash(owner+':'+deskScope('assignment:a:v2:'+q,r));
+  const stroke={tool:'pen',color:'#132941',width:.005,points:shapePoints('arrow',[.2,.1,.5],[.8,.6,.5],.72)};
+  const records=[{id:key(1),owner,pages:[[stroke]],revision:2,text:'private memo'},
+    {id:key(2),owner,pages:[[]],revision:4,answerText:'second answer'},
+    {id:key(2,'attempt-0'),owner,pages:[[stroke]],revision:4,answerText:'old answer'}];
+  const db={getMany:async keys=>records.filter(n=>keys.includes(n.id))},files={upload:async(bytes,f)=>{
+    assert.equal(bytes.subarray(0,5).toString(),'%PDF-');assert.equal(f.owner,owner);return {id:f.evidenceKey};}};
+  const responses={'1':{text:'first answer',files:['old-upload']}};
+  const bind=()=>bindWriting({db,files,a,user:{id:owner},run,responses});
+  await bind();await bind();assert.equal(responses['1'].text,'first answer');
+  assert.equal(responses['1'].files.length,2);assert.equal(responses['1'].files[0],'old-upload');
+  assert.deepEqual(responses['2'],{text:'second answer',files:[]});
+});

@@ -41,7 +41,7 @@ const pages = new Set([
   "artwork.css",
   "使用说明.txt",
 ]);
-for(const f of ['homework/minimal-polish.css','homework/mobile-compact.css','homework/workspace-colors.css','homework/platform-feedback.js','homework/frq-studio.css','homework/ink-geometry.js','homework/workspace-controls.js','homework/workspace-controls.css','companion.js','companion.css','homework/lesson-panel.js','homework/lesson-examples.js','homework/mistake-navigation.js','homework/lesson-review.css','homework/mcq.js','homework/reading-positions.js','homework/mcq-import.js','homework/mcq.css'])pages.add(f);
+for(const f of ['homework/minimal-polish.css','homework/mobile-compact.css','homework/workspace-colors.css','homework/platform-feedback.js','homework/frq-studio.css','homework/ink-geometry.js','homework/writing-desk.js','homework/upload-writing.js','homework/workspace-controls.js','homework/workspace-controls.css','companion.js','companion.css','homework/lesson-panel.js','homework/lesson-examples.js','homework/mistake-navigation.js','homework/lesson-review.css','homework/mcq.js','homework/reading-positions.js','homework/mcq-import.js','homework/mcq.css'])pages.add(f);
 pages.add('homework/assessment-category.js');
 pages.add('homework/exam-groups.js');
 pages.add('homework/correction-return.js');

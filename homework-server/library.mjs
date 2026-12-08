@@ -1,3 +1,4 @@
+import {writingPDF,deskScope} from './writing-paper.mjs';
 import {archiveSection} from './library-sections.mjs';
 import {readAssessmentCategory} from './validation.mjs';
 import {questionAccuracy} from './question-accuracy.mjs';
@@ -12,12 +13,12 @@ import {bankDraftQuestion,isLibraryDraft,draftItemKey} from '../homework/library
 import {automaticGradeReady} from '../homework/library-grading.js';
 import {answerSuggestionInput,withAnswerSuggestion} from './library-answer-review.mjs';
 import {resolveQuestionSource,replaceQuestionSlice,attachPublishedFigure} from './library-slices.mjs';
-import {drawTypedAnnotations} from './typed-annotations.mjs';
-import {readFile} from 'node:fs/promises';
-import fontkit from '@pdf-lib/fontkit';
-import {PDFDocument,rgb} from 'pdf-lib';
+
+
+
+
 import {hash,id,now} from './store.mjs';
-import {assert,text} from './validation.mjs';
+import {assert,text,boundedText} from './validation.mjs';
 import {readBody} from './files.mjs';
 import {capturePaper} from './paper.mjs';
 import {captureRecipients} from './roster.mjs';
@@ -659,15 +660,37 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  json(res,{assignment:{id:a.id,title:a.title,published:a.published}},201);return true;
  }
  if(route[1]==='notes'){
- const query=new URL(req.url,'http://local').searchParams,b=method==='GET'?Object.fromEntries(query):await bdy();let scope;
+ const query=new URL(req.url,'http://local').searchParams,b=method==='GET'?Object.fromEntries(query):await bdy();let scope,baseScope,deskAssignment;
  if(b.resourceId){const u=await unitFor(user,b.unitId);let r=u.resources.find(r=>r.fileId===b.resourceId),canonical=r?canonicalResourcePage(r,b.page):null;if(!canonical){r=u.resources.find(r=>r.sourceFileId===b.resourceId);const page=Number(b.page),max=Number(r?.sourcePages||r?.pages||0);if(r&&Number.isInteger(page)&&page>=1&&page<=max)canonical={fileId:b.resourceId,page};}assert(r&&canonical&&(user.role==='teacher'||r.audience!=='teacher'),'无法查看这份资料',403);scope='resource:'+canonical.fileId+':'+canonical.page;}
- else{const a=await requireAssignment(b.assignmentId,user);assert(user.role==='student','手写作答仅用于自己的作业',403);if(b.correctionId){const submission=await db.get(b.correctionId);assert(submission?.studentId===user.id&&submission.assignmentId===a.id&&submission.publishedGrade&&submission.rubricSnapshot?.some(q=>q.id===b.questionId),'无法打开这份订正',403);scope='correction:'+submission.id+':'+b.questionId;}else{const q=a.rubric?.find(q=>q.id===b.questionId);assert(q?.type==='short','请在简答题内手写作答');scope='assignment:'+a.id+':v'+a.version+':'+q.id;}}
+ else{const a=await requireAssignment(b.assignmentId,user);assert(user.role==='student','手写作答仅用于自己的作业',403);if(b.deskRun){deskAssignment=a;assert(Number(b.paperVersion)===a.version,'题纸版本已变化，请重新打开',409);}if(b.correctionId){const submission=await db.get(b.correctionId);assert(submission?.studentId===user.id&&submission.assignmentId===a.id&&submission.publishedGrade&&submission.rubricSnapshot?.some(q=>q.id===b.questionId),'无法打开这份订正',403);scope='correction:'+submission.id+':'+b.questionId;}else{const q=a.rubric?.find(q=>q.id===b.questionId);assert(q?.type==='short','请在简答题内手写作答');scope='assignment:'+a.id+':v'+a.version+':'+q.id;}}
+ if(b.deskRun){
+   assert(!b.resourceId&&!b.correctionId&&/^(attempt-\d+|paper-[a-zA-Z0-9-]{1,80})$/.test(b.deskRun),'答题纸版本无效');
+   baseScope=scope;scope=deskScope(scope,b.deskRun);
+   if(method!=='GET'&&b.deskRun.startsWith('attempt-')){
+     const attempt=await db.get('attempt:'+hash(user.id+':'+deskAssignment.id+':'+deskAssignment.version));
+     if(attempt){
+       const limit=(deskAssignment.accommodations?.find(x=>x.studentId===user.id)||{}).timeLimitMinutes??deskAssignment.timeLimitMinutes;
+       assert(!attempt.submittedId&&b.deskRun==='attempt-'+(attempt.sequence||0),'本次作答已结束，请重新打开',409);
+       assert(!limit||Date.now()<Date.parse(attempt.startedAt)+limit*60000,'作答时间已到',409);
+     }
+   }
+ }
  const key='library-note:'+hash(user.id+':'+scope);
- if(method==='GET'){const n=await db.get(key);json(res,{note:n||{id:key,pages:[[]],text:'',revision:0}});return true;}
- assert(method==='PUT'||method==='POST','不支持的操作',405);if(route[2]==='export')assert(!b.resourceId,'请在作业中导出手写答案');const d=cleanDrawing(b);
+ if(method==='GET'){
+   let n=await db.get(key);
+   if(!n&&baseScope&&(b.deskRun==='attempt-0'||b.deskRun.startsWith('paper-'))){
+     const old=await db.get('library-note:'+hash(user.id+':'+baseScope));
+     if(old&&old.owner===user.id){
+       const receipts=await db.latestReceipt({studentId:user.id,assignmentId:deskAssignment.id});
+       if(!receipts.some(s=>s.status!=='draft'))n={id:key,pages:old.pages,annotations:old.annotations||[],text:old.text,revision:0,inherited:true};
+     }
+   }
+   json(res,{note:n||{id:key,pages:[[]],text:'',revision:0}});return true;
+ }
+ assert(method==='PUT'||method==='POST','不支持的操作',405);if(route[2]==='export')assert(!b.resourceId,'请在作业中导出手写答案');const d=cleanDrawing(b);if(b.deskRun&&b.answerText!==undefined)d.answerText=boundedText(b.answerText,30000,'本题文字');
  const n=await db.tx(async c=>{const old=await db.get(key,c);assert(Number.isInteger(d.revision)&&d.revision===(old?.revision||0),'其他设备已更新笔记，本机草稿保留，请先重新读取云端版本',409);const n={...d,annotations:d.annotations??old?.annotations??[],id:key,owner:user.id,scope,revision:d.revision+1,updatedAt:now(),createdAt:old?.createdAt||now()};if(old)await db.put('library-note-history',{...old,id:old.id+':v'+old.revision},c);await db.put('library-note',n,c);return n;},'note:'+key);
  if(route[2]==='export'){
- assert(!b.resourceId,'请在作业中导出手写答案');const pdf=await PDFDocument.create();let textFont;if(n.annotations?.length){pdf.registerFontkit(fontkit);textFont=await pdf.embedFont(await readFile(new URL('./fonts/NotoSansSC-Regular.ttf',import.meta.url)),{subset:false});}for(let i=0;i<n.pages.length;i++){const page=pdf.addPage([595,842]);page.drawText('Question '+b.questionId+' | Handwritten answer | Page '+(i+1),{x:25,y:818,size:10});for(const s of n.pages[i]){const color=rgb(...s.color.slice(1).match(/../g).map(v=>parseInt(v,16)/255));for(let k=0;k<s.points.length;k++){const p=s.points[k],prev=s.points[Math.max(0,k-1)];page.drawLine({start:{x:25+prev[0]*545,y:790-prev[1]*755},end:{x:25+p[0]*545+.001,y:790-p[1]*755},thickness:Math.max(.4,s.width*545*(.5+p[2]/2)),color,opacity:s.tool==='highlight'?.35:1});}}}if(textFont)drawTypedAnnotations(pdf,textFont,n.annotations);const file=await files.upload(Buffer.from(await pdf.save()),{owner:user.id,purpose:'submission',name:'第 '+b.questionId+' 题手写作答.pdf'});json(res,{note:n,file});return true;}
+ assert(!b.resourceId,'请在作业中导出手写答案');const file=await writingPDF(files,n,user.id,b.questionId);json(res,{note:n,file});return true;}
  json(res,{note:n});return true;
  }
  assert(false,'没有这个教学包操作',404);

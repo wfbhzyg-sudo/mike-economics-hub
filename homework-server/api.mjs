@@ -1,3 +1,4 @@
+import {bindWriting} from './writing-paper.mjs';
 import {classAttention} from './class-attention.mjs';
 import {attemptRules as studentTiming} from './mcq-model.mjs';
 import {attemptProgress} from '../homework/student-agenda.js';
@@ -1877,9 +1878,17 @@ export async function createHomework({externalAuth} = {}) {
             assert(!late||a.allowLate||b.draft||policy.zeroRetryOf||earlier[0]?.status==='returned','已超过截止时间，请联系教师开放补交');
             assert(offline||b.draft||policy.zeroRetryOf||a.allowResubmit!==false||!earlier.length||earlier[0].status==='returned','这份作业不允许再次提交，请联系老师');
             await files.validate(b.files || [], user.id, "submission", c);
-            const content = boundedText(b.text, 40000, "作业文字");
+            let content = boundedText(b.text, 40000, "作业文字");
+            const responses={};
+            const sharedFiles=b.files||[], sharedText=content;
+            if(!b.draft && b.writingDesk && !offline){
+              await bindWriting({db,files,c,a,user,run:'paper-'+b.clientId,responses});
+              const parts=Object.entries(responses).filter(([,r])=>r.text).map(([q,r])=>'第 '+q+' 题\n'+r.text);
+              content=[content,...parts].filter(Boolean).join('\n\n');
+            }
+            const submittedFiles=[...new Set([...sharedFiles,...Object.values(responses).flatMap(r=>r.files)])];
             assert(
-              b.draft || content || (b.files || []).length,
+              b.draft || content || submittedFiles.length,
               "请上传附件或填写答案",
             );
             assert(a.version > 0, "教师尚未确认评分标准");
@@ -1891,7 +1900,8 @@ export async function createHomework({externalAuth} = {}) {
               assignmentId: a.id,
               clientId: text(b.clientId, 100),
               text: content,
-              files: b.files || [],
+              files: submittedFiles,
+              ...(Object.keys(responses).length?{responses,sharedAnswer:{files:sharedFiles,text:sharedText}}:{}),
               paperSnapshot:structuredClone(paperOf(a)),
               classIds:audienceClasses(a,user),late, ...(policy.zeroRetryOf?{retryOf:policy.zeroRetryOf}:{}), ...(offline?{offlineMakeup:{mode:'upload',maxPoints:makeupMax}}:{}),
               status: "draft",
