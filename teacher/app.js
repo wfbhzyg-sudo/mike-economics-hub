@@ -25,7 +25,65 @@ const navGroups = [
  ['学情与班务', [['analytics','成绩与学情','bars'],['classes','班级与学生','people'],['mock-stats','自主模考统计','trend']]],
 ];
 const sidebarToggle = $('#toggle-teacher-sidebar');
+const sidebarNav = $('#teacher-navigation');
+const sidebarRail = sidebarNav.closest('.tw-sidebar');
+const desktopSidebar = matchMedia('(min-width: 761px) and (hover: hover) and (pointer: fine)');
+const tooltip = document.createElement('div');
+tooltip.className = 'tw-sidebar-tooltip';
+tooltip.setAttribute('aria-hidden', 'true'); // The destination is already the control's accessible name.
+tooltip.hidden = true;
+document.body.append(tooltip);
+let tooltipAnchor, tooltipTimer;
+function hideSidebarTooltip() {
+ clearTimeout(tooltipTimer);
+ tooltip.hidden = true;
+ tooltipAnchor = null;
+}
+function showSidebarTooltip(trigger) {
+ if (!desktopSidebar.matches || !document.body.classList.contains('tw-sidebar-compact') || !trigger) return;
+ clearTimeout(tooltipTimer);
+ if (trigger === tooltipAnchor) return;
+ const label = trigger.getAttribute('aria-label') || trigger.querySelector('span')?.textContent;
+ if (!label) return;
+ tooltipAnchor = trigger;
+ tooltip.textContent = label;
+ positionSidebarTooltip();
+}
+function positionSidebarTooltip() {
+ if (!tooltipAnchor) return;
+ const rect = tooltipAnchor.getBoundingClientRect(), rail = sidebarRail.getBoundingClientRect();
+ const center = rect.top + rect.height / 2;
+ if (center < rail.top || center > rail.bottom) { hideSidebarTooltip(); return; }
+ tooltip.style.setProperty('--sidebar-tooltip-x', rail.right + 5 + 'px');
+ tooltip.style.setProperty('--sidebar-tooltip-y', Math.max(17, Math.min(innerHeight - 17, center)) + 'px');
+ tooltip.hidden = false;
+}
+const tooltipControl = node => node?.closest?.('a, summary, .teacher-mike');
+function leaveSidebarTooltip(event) {
+ const related = event.relatedTarget;
+ if (!tooltipAnchor || tooltipControl(related) === tooltipAnchor || (related instanceof Node && tooltip.contains(related))) return;
+ clearTimeout(tooltipTimer);
+ tooltipTimer = setTimeout(hideSidebarTooltip, 150);
+}
+sidebarNav.addEventListener('pointerover', event => {
+ if (event.pointerType === 'mouse') showSidebarTooltip(tooltipControl(event.target));
+});
+sidebarNav.addEventListener('pointerout', leaveSidebarTooltip);
+sidebarNav.addEventListener('focusin', event => {
+ if (event.target.matches(':focus-visible')) showSidebarTooltip(tooltipControl(event.target));
+});
+sidebarNav.addEventListener('focusout', leaveSidebarTooltip);
+sidebarNav.addEventListener('click', hideSidebarTooltip);
+sidebarRail.addEventListener('scroll', positionSidebarTooltip, {passive:true});
+tooltip.addEventListener('pointerenter', () => clearTimeout(tooltipTimer));
+tooltip.addEventListener('pointerleave', leaveSidebarTooltip);
+document.addEventListener('keydown', event => {
+ if (event.key === 'Escape' && tooltipAnchor) hideSidebarTooltip();
+});
+desktopSidebar.addEventListener('change', hideSidebarTooltip);
+window.addEventListener('resize', hideSidebarTooltip);
 function setSidebar(compact) {
+ hideSidebarTooltip();
  document.body.classList.toggle('tw-sidebar-compact', compact);
  sidebarToggle.setAttribute('aria-expanded', String(!compact));
  sidebarToggle.title = compact ? '展开侧栏' : '收起侧栏';
@@ -120,24 +178,25 @@ function navigation(section) {
    if(id==='analytics')return section==='analytics'||current.startsWith('work/gradebook');
    return id===section;
  };
- const navLink=([id,title,glyph])=>`<a href="#${id}" data-nav-route="${id}" title="${title}" ${active(id)?'aria-current="page"':''}>${icon(glyph)}<span>${title}</span></a>`;
+ const navLink=([id,title,glyph],sidebar=false)=>`<a href="#${id}" data-nav-route="${id}" ${sidebar?'':'title="'+title+'"'} ${active(id)?'aria-current="page"':''}>${icon(glyph)}<span>${title}</span></a>`;
  const secondary=[['games','拓展学习记录','game'],['feedback','反馈中心','chat'],['books','教材资源','book']];
  if(state.meta.capabilities.admin)secondary.push(['settings','批改设置','settings']);
  const secondaryActive=secondary.some(([id])=>active(id));
  const folded=$('#teacher-secondary');
  const secondaryOpen=secondaryActive||folded?.open;
- $('#teacher-navigation').innerHTML=navGroups.map(([name,items],i)=>`<section class="tw-nav-group" aria-labelledby="tw-group-${i}"><h2 id="tw-group-${i}">${name}</h2>${items.map(navLink).join('')}</section>`).join('')+
-   `<details id="teacher-secondary" class="tw-nav-secondary" ${secondaryOpen?'open':''}><summary title="更多功能">${icon('more')}<span>更多功能</span></summary>${secondary.map(navLink).join('')}${mikeDock}</details>`;
+ hideSidebarTooltip();
+ sidebarNav.innerHTML=navGroups.map(([name,items],i)=>`<section class="tw-nav-group" aria-labelledby="tw-group-${i}"><h2 id="tw-group-${i}">${name}</h2>${items.map(item=>navLink(item,true)).join('')}</section>`).join('')+
+   `<details id="teacher-secondary" class="tw-nav-secondary" ${secondaryOpen?'open':''}><summary>${icon('more')}<span>更多功能</span></summary>${secondary.map(item=>navLink(item,true)).join('')}${mikeDock}</details>`;
  const mobile=[['guide','今日','home'],['work/assignments','作业','work'],['work/reviews','批阅','chart'],['analytics','学情','bars']];
  const mobileActive=mobile.some(([id])=>active(id));
 
- $('#mobile-navigation').innerHTML=mobile.map(navLink).join('')+
+ $('#mobile-navigation').innerHTML=mobile.map(item=>navLink(item)).join('')+
    `<button type="button" class="teacher-dock-more" data-open-more aria-haspopup="dialog" aria-controls="more-menu" ${mobileActive?'':'aria-current="page"'}>${icon('more')}全部</button>`;
  $('#mobile-navigation [data-nav-route="analytics"]').href='#analytics/matrix';
  if(state.guideCounts)guideCounts(state.guideCounts);
  $('[data-open-more]').onclick=e=>openWorkspaceDialog($('#more-menu'),e.currentTarget);
  const moreItems=navGroups.flatMap(([,items])=>items).filter(([id])=>!mobile.some(([mobileId])=>id===mobileId));
- $('#more-navigation').innerHTML=mobile.map(item=>navLink(item).replace('<a ','<a class="phone-route" ')).join('')+[...moreItems,...secondary].map(navLink).join('')+mikeDock+'<a class="menu-utility" href="#work/trash">'+icon('trash')+'<span>作业回收站</span></a><a class="menu-utility" href="'+h(deskHref)+'">'+icon('arrow')+'<span>返回一页通</span></a>';
+ $('#more-navigation').innerHTML=mobile.map(item=>navLink(item).replace('<a ','<a class="phone-route" ')).join('')+[...moreItems,...secondary].map(item=>navLink(item)).join('')+mikeDock+'<a class="menu-utility" href="#work/trash">'+icon('trash')+'<span>作业回收站</span></a><a class="menu-utility" href="'+h(deskHref)+'">'+icon('arrow')+'<span>返回一页通</span></a>';
  $('.phone-launch').onclick=e=>openPhoneMenu(e.currentTarget,
    [document.body.hasAttribute('data-phone-class') ? null : $('#teacher-class-slot'),$('#context-controls'),...document.querySelectorAll('#teacher-list-actions:not([hidden]) a:not(.tw-primary)')],
    [$('#more-navigation'),$('#publish-shortcut'),$('.tw-account'),$('.tw-desk-anchor')]);
