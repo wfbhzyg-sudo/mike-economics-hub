@@ -57,62 +57,66 @@ form[data-input-mode=photo] .frq-parts,form[data-input-mode=ink] .frq-parts{disp
 [data-books-page] .cb-inline .cb-body { min-height:0;height:auto; }
 
 /* Teacher controls share one baseline. The content, not the control, sets chip width. */
-body[data-phone-shell=teacher] {--control-ink:#18364a;--control-line:#cbd7dc;--control-mist:#f1f5f6;--control-focus:#167879}
+body[data-phone-shell=teacher] {--control-ink:var(--ui-ink);--control-line:var(--ui-line-strong);--control-mist:var(--surface-subtle);--control-focus:var(--ui-primary)}
 #homework-main .ui-filter-toolbar:has(#assignment-category) {align-items:center}
 #homework-main .ui-filter-toolbar :is(.assignment-category-filter,.search-field):has(:is(#assignment-category,#assignment-search)) {display:flex;align-items:center;min-width:0;margin:0}
 #homework-main .ui-filter-toolbar :is(#assignment-category,#assignment-search,.ui-filter-more>summary) {
-  box-sizing:border-box;height:40px;min-height:40px;margin:0;line-height:1.25;
-  border:1px solid var(--control-line);border-radius:9px;background-color:#fff;color:var(--control-ink);font-weight:500;
+  box-sizing:border-box;height:36px;min-height:36px;margin:0;line-height:1.25;
+  border:1px solid var(--control-line);border-radius:8px;background-color:#fff;color:var(--control-ink);font-weight:500;
 }
-#homework-main :is(#assignment-category,#assignment-search) {width:100%;padding-inline:11px}
-#homework-main #assignment-category {-webkit-appearance:none;appearance:none;padding-right:27px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23476370' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+#homework-main :is(#assignment-category,#assignment-search) {width:100%;padding-inline:10px}
+#homework-main #assignment-category {-webkit-appearance:none;appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' viewBox='0 0 11 7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' fill='none' stroke='%23475569' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
 #homework-main .assignment-management-row .task-bottom>.task-stats {display:flex;flex-flow:row wrap;align-items:center;gap:5px;flex:1 1 auto}
 #homework-main .assignment-management-row .task-bottom .roster-count {
   display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
-  width:auto;min-width:0;height:auto;min-height:28px;box-sizing:border-box;
-  gap:4px;padding:4px 9px;border:1px solid #dbe3e7;border-radius:7px;
-  color:#334d5b;background:#f6f8f9;line-height:1.25;font-size:12px;font-weight:550;white-space:nowrap;
+  width:auto;min-width:0;height:auto;min-height:26px;box-sizing:border-box;
+  gap:4px;padding:3px 8px;border:1px solid var(--ui-rule);border-radius:6px;
+  color:var(--ui-ink-secondary);background:var(--surface-subtle);line-height:1.25;font-size:11.5px;font-weight:550;white-space:nowrap;
 }
-#homework-main .assignment-management-row .task-bottom .is-submitted {background:#edf6f2;color:#225947;border-color:#d0e6da}
-#homework-main .assignment-management-row .task-bottom .is-missing {background:#fff1ef;color:#943e34;border-color:#efd7d1}
-#homework-main .assignment-management-row .task-bottom .is-zero {color:#5d6d75}
-#homework-main .assignment-management-row .task-bottom .is-review {background:#fff6e8;color:#815615}
+#homework-main .assignment-management-row .task-bottom .is-submitted {background:var(--tone-good-bg);color:var(--tone-good-ink);border-color:#bbf7d0}
+#homework-main .assignment-management-row .task-bottom .is-missing {background:var(--tone-bad-bg);color:var(--tone-bad-ink);border-color:#fecaca}
+#homework-main .assignment-management-row .task-bottom .is-zero {color:var(--ui-muted)}
+#homework-main .assignment-management-row .task-bottom .is-review {background:var(--tone-warn-bg);color:var(--tone-warn-ink)}
 .assignment-management-row .roster-count:has(progress) {position:relative;overflow:hidden}
 :is(#homework-main,#main) .assignment-management-row .task-bottom .roster-count progress {
   position:absolute;inset:auto 6px 0;pointer-events:none;width:calc(100% - 12px);max-width:none;height:2px;margin:0;appearance:none;border:0;border-radius:2px;
-  overflow:hidden;background:#e3eaeb;color:#659788;accent-color:#659788;
+  overflow:hidden;background:#e2e8f0;color:var(--ui-primary);accent-color:var(--ui-primary);
 }
-#homework-main .task-bottom progress::-webkit-progress-bar {background:#e3eaeb}
-#homework-main .task-bottom progress::-webkit-progress-value {background:#659788}
-#homework-main .task-bottom progress::-moz-progress-bar {background:#659788}
+#homework-main .task-bottom progress::-webkit-progress-bar {background:#e2e8f0}
+#homework-main .task-bottom progress::-webkit-progress-value {background:var(--ui-primary)}
+#homework-main .task-bottom progress::-moz-progress-bar {background:var(--ui-primary)}
 #homework-main .task-meta-line .meta>span+span::before {content:' · '}
 #more-menu header,.compact-option-sheet header {display:flex;align-items:center;justify-content:space-between;gap:12px}
-#more-menu header h2,.compact-option-sheet h2 {margin:0;font-size:18px;letter-spacing:-.025em;color:#173144;line-height:1.35}
+#more-menu header h2,.compact-option-sheet h2 {margin:0;font-size:16px;font-weight:650;letter-spacing:-.01em;color:var(--ui-ink);line-height:1.35}
 :is(#more-menu,.compact-option-sheet) header .sheet-close {
- display:grid;place-items:center;flex:none;width:38px;height:38px;min-height:38px;margin:0;padding:0;
- background:#f2f5f6;border:1px solid #dce4e7;border-radius:50%;color:#405765;
+ display:grid;place-items:center;flex:none;width:30px;height:30px;min-width:30px;min-height:30px;margin:0;padding:0;
+ background:var(--surface-subtle);border:1px solid var(--ui-line);border-radius:50%;color:var(--ui-ink-secondary);
 }
-.sheet-close svg {width:16px;height:16px}
-:is(#more-menu,.compact-option-sheet) :focus-visible,#homework-main .roster-count:focus-visible {outline:2px solid #187e82;outline-offset:2px}
+.sheet-close svg {width:14px;height:14px}
+:is(#more-menu,.compact-option-sheet) .sheet-close:focus:not(:focus-visible) {outline:none}
+:is(#more-menu,.compact-option-sheet) :focus-visible,#homework-main .roster-count:focus-visible {outline:2px solid var(--ui-focus);outline-offset:2px}
 :where(#workspace,#main,#homework-main) .book-tabs>a,
-#review-hub>a {display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:30px;padding:4px 10px;text-align:center;border-radius:7px;line-height:1.25}
+#review-hub>a {display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:28px;padding:3px 10px;text-align:center;border-radius:7px;line-height:1.25;font-weight:600}
 @media (hover:hover){
-  .class-options button:not([aria-pressed=true]):hover,#more-menu #more-navigation>a:not(.phone-route):hover {background:#edf3f3}
-  #homework-main .task-stats .roster-count:hover {border-color:#8ba8a4}
+  .class-options button:not([aria-pressed=true]):hover,#more-menu #more-navigation>a:not(.phone-route):hover {background:var(--ui-selected)}
+  #homework-main .task-stats .roster-count:hover {border-color:var(--ui-primary)}
 }
 .task-timing {display:none}
 .book-hub-bar {display:flex;align-items:center;justify-content:space-between;gap:6px;margin-block-end:10px}
-.book-hub-bar .book-start {flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:4px 12px;border-radius:8px;color:white;background:#173c4b;text-decoration:none;font-weight:600;font-size:13px}
+.book-hub-bar .book-start {flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 12px;border-radius:8px;color:white;background:var(--ui-primary);text-decoration:none;font-weight:600;font-size:12.5px}
+[data-books-page] .cb-inline>header {position:static;background:var(--surface-subtle);color:var(--ui-ink);border:1px solid var(--ui-rule);border-radius:10px;padding:8px 12px;margin-bottom:8px}
+[data-books-page] .cb-inline>header h2 {color:var(--ui-ink);font-size:14.5px;font-weight:650}
+[data-books-page] .cb-inline>header button {display:grid;place-items:center;width:28px;height:28px;min-width:28px;min-height:28px;border-radius:50%;background:#fff;border:1px solid var(--ui-line);color:var(--ui-ink-secondary);font-size:17px;line-height:1;padding:0}
 [data-books-page] .cb-inline .cb-body {padding-inline:0}
 [data-books-page] .cb-body>.cb-book {
   display:grid;grid-template-columns:34px minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:10px;row-gap:2px;
-  width:100%;padding:9px 6px;border:0;border-bottom:1px solid #dfe7e7;border-radius:0;text-align:start;background:white;
+  width:100%;padding:10px;margin-bottom:6px;border:1px solid var(--ui-rule);border-radius:10px;text-align:start;background:white;
 }
-[data-books-page] .cb-book .cb-book-glyph {grid-column:1;grid-row:1/3;width:34px;height:34px;padding:7px;box-sizing:border-box;border-radius:8px;background:#eef4f3;fill:none;stroke:#365d60;stroke-width:1.5;stroke-linejoin:round}
-[data-books-page] .cb-book>b {grid-column:2;grid-row:1;color:#1c3442;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
-[data-books-page] .cb-book>small {grid-column:2;grid-row:2;color:#526875;font:500 12px/1.3 system-ui}
-[data-books-page] .cb-book>span {grid-column:3;grid-row:1/3;color:#405866}
-.assignment-start .assignment-mode>.ui-icon {width:26px;height:26px;color:#345969}
+[data-books-page] .cb-book .cb-book-glyph {grid-column:1;grid-row:1/3;width:34px;height:34px;padding:7px;box-sizing:border-box;border-radius:8px;background:var(--ui-selected);fill:none;stroke:var(--ui-primary);stroke-width:1.5;stroke-linejoin:round}
+[data-books-page] .cb-book>b {grid-column:2;grid-row:1;color:var(--ui-ink);white-space:normal;overflow-wrap:anywhere;line-height:1.38;font-size:13.5px}
+[data-books-page] .cb-book>small {grid-column:2;grid-row:2;color:var(--ui-muted);font:500 11.5px/1.3 system-ui}
+[data-books-page] .cb-book>span {grid-column:3;grid-row:1/3;color:var(--ui-ink-secondary);font-weight:600}
+.assignment-start .assignment-mode>.ui-icon {width:26px;height:26px;color:var(--ui-primary)}
 
 .compact-class-action {display:none}
 
@@ -120,7 +124,7 @@ body[data-phone-shell=teacher] {--control-ink:#18364a;--control-line:#cbd7dc;--c
 .phone-work-status {display:none}
 @media (max-width:767px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
   :is(#main,#homework-main,#workspace) .assignment-row.assignment-management-row:has(.phone-work-status) {
-    display:grid;grid-template:"meta meta" auto "title actions" auto "stats stats" auto / minmax(0,1fr) auto;
+    display:grid;grid-template:"meta meta" auto "title title" auto "stats actions" auto / minmax(0,1fr) auto;
     gap:6px 8px;align-items:center;
   }
   .assignment-management-row:has(.phone-work-status) .task-meta-line {grid-area:meta}
@@ -131,24 +135,24 @@ body[data-phone-shell=teacher] {--control-ink:#18364a;--control-line:#cbd7dc;--c
   .assignment-management-row .phone-work-status {grid-area:stats;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:0}
   .phone-work-status>.work-status-cell {
     box-sizing:border-box;min-width:0;display:flex;align-items:center;justify-content:space-between;
-    gap:2px;height:36px;padding-inline:clamp(4px,1.4vw,9px);border-radius:6px;background:#f1f4f6;color:#344e60;
-    white-space:nowrap;text-decoration:none;font-size:12px;line-height:1.2;font-weight:500;font-variant-numeric:tabular-nums;
+    gap:2px;height:28px;padding-inline:clamp(4px,1.3vw,8px);border-radius:6px;background:var(--surface-subtle);color:var(--ui-ink-secondary);
+    white-space:nowrap;text-decoration:none;font-size:11.5px;line-height:1.2;font-weight:500;font-variant-numeric:tabular-nums;
   }
-  .phone-work-status>.work-status-cell:first-child {background:#edf6f2;color:#205c46}
-  .phone-work-status>a.work-status-cell:last-child:not(.is-empty) {background:#fcf0ee;color:#853b34}
-  .phone-work-status>.work-status-cell b {font-size:13px}
+  .phone-work-status>.work-status-cell:first-child {background:var(--tone-good-bg);color:var(--tone-good-ink)}
+  .phone-work-status>a.work-status-cell:last-child:not(.is-empty) {background:var(--tone-bad-bg);color:var(--tone-bad-ink)}
+  .phone-work-status>.work-status-cell b {font-size:12.5px}
   .assignment-toolbar:has(.ui-filter-more[open]) {position:relative;z-index:8;overflow:visible}
   .assignment-toolbar .ui-filter-more {position:relative}
+  .assignment-toolbar .ui-filter-more:not([open])>.ui-filter-fields {display:none!important}
   .assignment-toolbar .ui-filter-more[open]>.ui-filter-fields {
     position:absolute;inset:calc(100% + 5px) 0 auto auto;z-index:2;box-sizing:border-box;
-    width:min(17rem,calc(100vw - 40px));min-width:0;max-width:none;max-height:min(54dvh,20rem);
+    width:min(17rem,calc(100vw - 32px));min-width:0;max-width:none;max-height:min(54dvh,20rem);
     margin:0;overflow-y:auto;overscroll-behavior:contain;
   }
 }
 
 /* Phone correction reading */
 @media (max-width:760px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
-  body[data-section=corrections]:has(.cd-review-links) #review-hub {display:none}
   body[data-phone-shell] :is(#workspace,#homework-main) .cd:has(.cd-tools) {
     grid-template-rows:auto minmax(0,1fr);
   }
