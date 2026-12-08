@@ -34,10 +34,19 @@ body > #dock, .tw-sidebar { background:var(--shell-ground); }
 .tw-brand .tw-brand-more { background:var(--surface); border-color:var(--ui-line); color:var(--ui-ink); }
 .tw-account > div { background:var(--surface); color:var(--ui-ink); }
 .tw-account > div :is(a,button) { color:inherit; }
-#dock .work-nav-item[aria-current=page], .tw-sidebar nav a[aria-current=page],
-.tw-mobile-nav :is(a,button)[aria-current=page] {
+.tw-sidebar nav a[aria-current=page] {
   background:var(--ui-selected); color:var(--ui-primary); font-weight:700;
   box-shadow:inset 3px 0 var(--ui-primary);
+}
+@media (min-width:761px) {
+  #dock .work-nav-item[aria-current=page] {
+    background:var(--ui-selected); color:var(--ui-primary); font-weight:700;
+    box-shadow:inset 3px 0 var(--ui-primary);
+  }
+}
+.tw-mobile-nav :is(a,button)[aria-current=page] {
+  background:transparent; color:var(--ui-primary); font-weight:700;
+  box-shadow:none;
 }
 @media (hover:hover) {
   #dock .work-nav-item:not([aria-current=page]):hover, .tw-sidebar nav a:not([aria-current=page]):hover,
