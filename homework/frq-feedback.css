@@ -23,3 +23,29 @@ dialog.frq-feedback{position:fixed;inset:0;box-sizing:border-box;margin:auto;pad
 
 .review-studio .rv-mobile-release{display:none}
 @media(max-width:779px){.review-studio[data-expanded=false] .rv-mobile-release:not([hidden]){display:inline-flex;flex:none;background:#163a4e;color:white;padding:4px 10px;font-weight:600}}
+
+/* The two submitted sources share the scoring workspace, each with its own reader. */
+.fi-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;min-height:0;overflow:hidden;background:#ccd6dc}
+.fi-document{container-type:inline-size;display:flex;flex-direction:column;min-width:0;min-height:0;background:white;overflow:hidden}
+.fi-document h3{flex:none;margin:0;padding:7px 12px;border-bottom:1px solid #dce3e7;background:#f1f5f7;color:#213f51;font:600 14px/1.4 system-ui}
+.fi-document>p{padding:0 12px;color:#526570}
+.fi-document .fi-text{min-height:0;overflow:auto;cursor:text;overscroll-behavior:auto}
+.fi-text-stage{position:relative}
+.fi-text-stage article{padding:10px 14px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#142c3a;font:16px/1.6 system-ui}
+.fi-document:has(>.rv-gallery) .fi-text{max-height:32%;border-bottom:1px solid #dce3e7}
+.fi-document>.rv-gallery{flex:1;min-height:0;background:#eef2f4}
+.frq-inline .fa-tools{justify-content:flex-start}
+@container(max-width:520px){
+ .fi-document .rv-gallery-bar{gap:2px;padding-inline:4px}
+ .fi-document .rv-page-strip,.fi-document .rv-tool-divider,.fi-document .rv-fit,.fi-document .rv-zoom{display:none}
+}
+@media(max-width:779px){
+ .fi-compare{display:block;overflow:auto;overscroll-behavior:contain}
+ .fi-document+.fi-document{border-top:2px solid #cbd7de}
+ .fi-document:has(>.rv-gallery) .fi-text,.fi-document .fi-text{max-height:min(24dvh,200px)}
+ .fi-document>.rv-gallery{flex:none;height:clamp(180px,35dvh,330px)}
+}
+.review-studio[data-image-only=true] .fi-compare:has([data-gallery=fullscreen][aria-pressed=true]){display:flex}
+.review-studio[data-image-only=true] .fi-compare .fi-document:has([data-gallery=fullscreen][aria-pressed=true]){flex:1}
+.review-studio[data-image-only=true] .fi-compare:has([data-gallery=fullscreen][aria-pressed=true]) .fi-document:not(:has([data-gallery=fullscreen][aria-pressed=true])){display:none}
+.review-studio[data-image-only=true] .fi-document>.rv-gallery{height:auto;flex:1}
