@@ -44,3 +44,10 @@ test('writing desk binds the submitted run only, retains uploads and excludes pr
   assert.equal(responses['1'].files.length,2);assert.equal(responses['1'].files[0],'old-upload');
   assert.deepEqual(responses['2'],{text:'second answer',files:[]});
 });
+
+test('a late acknowledgement of the same write survives JSONB key order and text normalization',async()=>{
+ const {sameAnswerSheet}=await import('../homework/ink-geometry.js');
+ const stroke={points:[[.1,.1,.5]],width:.002,color:'#132941',tool:'pen'};
+ const local={pages:[[stroke]],answerText:'Explanation. '},remote={pages:[[{tool:'pen',color:stroke.color,width:stroke.width,points:stroke.points}]],answerText:'Explanation.',revision:1};
+ assert.ok(sameAnswerSheet(local,remote));assert.equal(sameAnswerSheet(local,{...remote,pages:[[]]}),false);
+});
