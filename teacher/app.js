@@ -11,13 +11,15 @@ import {viewMemory} from '../homework/view-memory.js';
 import {prepareForm, validateForm} from '../homework/form-feedback.js';
 import {highlightText, escapeHTML as h} from '../homework/search-text.js';
 import {deskPage, onDeskPage} from '../assets/notebook/desk-context.js';
+import {handdrawnIcon} from '../homework/handdrawn-icons.js';
+import {installDeviceMode, setWorkspaceShellRole} from '../homework/device-mode.js';
 const deskOrigin=deskPage(new URLSearchParams(location.search));
 const deskHref=deskOrigin===null?'/':onDeskPage('/',deskOrigin);
 document.querySelector('.tw-desk-anchor').href=deskHref;
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const main=$('#workspace'),surface=$('.homework-surface'),status=$('#workspace-status');
-const paths={projector:'M3 4h18v12H3zM12 16v5m-5 0 5-4 5 4m-7-14 5 3-5 3z',close:'M6 6l12 12M18 6 6 18',plus:'M12 5v14M5 12h14',chevron:'m7 10 5 5 5-5',trash:'M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6',check:'m4 12 5 5L20 6',trend:'M3 18l6-6 4 3 8-10m-6 0h6v6',home:'M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9',people:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 4a4 4 0 0 1 0 8m6 9v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',work:'M9 4H5v17h14V4h-4M9 2h6v5H9zM8 13l3 3 5-6',book:'M12 5v16M12 5C8 2 5 2 2 3v16c4-1 6 0 10 2 4-2 6-3 10-2V3c-3-1-6-1-10 2',game:'M6 8h12l4 10a2 2 0 0 1-3 2l-4-3H9l-4 3a2 2 0 0 1-3-2L6 8ZM7 10v5m-2-2.5h4m7-1h.01m3 2h.01',chat:'M21 11a9 8 0 0 1-9 8H9l-6 3 2-6a8 8 0 1 1 16-5ZM8 11h.01M12 11h.01M16 11h.01',layers:'M12 2 2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5',settings:'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',more:'M5 12h.01M12 12h.01M19 12h.01',arrow:'M19 12H5m6-6-6 6 6 6',chart:'M4 21V11h4v10m4 0V6h4v15m4 0V2h2v19',bars:'M4 20h16M7 20v-7m5 7V8m5 12v-4'};
-const icon=n=>`<svg class="tw-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[n]||paths.work}"/></svg>`;
+const icon=n=>handdrawnIcon(n,'tw-icon');
+const shortNavLabels={guide:'今日',lecture:'讲评',library:'课包',bank:'题库','work/assignments':'作业','work/reviews':'批阅',corrections:'订正',analytics:'学情',classes:'班级','mock-stats':'模考',games:'拓展',feedback:'反馈',books:'教材',settings:'设置','daily-feedback':'日报'};
 const navGroups = [
  ['课堂与今日', [['guide','工作导航','home'],['lecture','课堂讲评','projector']]],
  ['备课与出题', [['library','课程教学包','book'],['bank','题库与组卷','layers']]],
@@ -165,7 +167,7 @@ function classroom(){return state.meta.classes.find(c=>c.id===state.classId);}
 function classRequired(){if(classroom())return true;main.innerHTML=empty('先选择一个班级','沿用学生注册时填写的通用班级码，所有教学记录都保存在同一账号下。',button('classes','管理班级',true));return false;}
 function persist(){try{sessionStorage.setItem('teacher-context:'+state.user.id,JSON.stringify({classId:state.classId,book:state.book,course:state.course}));}catch{}}
 async function metadata(value){state.meta=value||await api('teacher/workspace');state.classId=selectedTeacherClass(state.meta.classes,state.classId)?.id||'';if(!state.meta.books.some(b=>b.id===state.book))state.book=state.meta.books[0]?.id;persist();}
-const mikeDock = '<button type="button" class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-pixel.png" width="24" height="24" alt=""><span>Mike</span></button>';
+const mikeDock = '<button type="button" class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-companion-sketch.svg" width="24" height="24" alt=""><span>Mike</span></button>';
 function navigation(section) {
  const current = location.hash.slice(1);
  const inReview = /^work\/reviews?(?:\/|$)/.test(current) ||
@@ -178,7 +180,7 @@ function navigation(section) {
    if(id==='analytics')return section==='analytics'||current.startsWith('work/gradebook');
    return id===section;
  };
- const navLink=([id,title,glyph],sidebar=false)=>`<a href="#${id}" data-nav-route="${id}" ${sidebar?'':'title="'+title+'"'} ${active(id)?'aria-current="page"':''}>${icon(glyph)}<span>${title}</span></a>`;
+ const navLink=([id,title,glyph],sidebar=false)=>`<a href="#${id}" data-nav-route="${id}" data-short-label="${h(shortNavLabels[id]||Array.from(title).slice(0,2).join(''))}" ${sidebar?'':'title="'+title+'"'} ${active(id)?'aria-current="page"':''}>${icon(glyph)}<span>${title}</span></a>`;
  const secondary=[['games','拓展学习记录','game'],['feedback','反馈中心','chat'],['books','教材资源','book']];
  if(state.meta.capabilities.admin)secondary.push(['settings','批改设置','settings']);
  const secondaryActive=secondary.some(([id])=>active(id));
@@ -201,7 +203,7 @@ function navigation(section) {
  $('.phone-launch').onclick=e=>openPhoneMenu(e.currentTarget,
    [document.body.hasAttribute('data-phone-class') ? null : $('#teacher-class-slot'),$('#context-controls'),...document.querySelectorAll('#teacher-list-actions:not([hidden]) a:not(.tw-primary)')],
    [$('#more-navigation'),$('#publish-shortcut'),$('.tw-account'),$('.tw-desk-anchor')]);
- document.body.dataset.phoneShell='teacher';
+ setWorkspaceShellRole('teacher');
 }
 
 function guideCounts(counts) {
@@ -646,7 +648,7 @@ async function start(){try{state.controller=new AbortController();
  const early=['guide','home'].includes(initialRoute)?takeGuideStartup():usesHomework?takeWorkStartup():null;
  const {session,metadata:initialMetadata,homeworkSession,firstAttention}=await (early||loadTeacherStartup(request,{homework:usesHomework,session:takeTeacherIdentity()}));
  state.firstAttention=firstAttention;
- state.initialHomeworkSession=homeworkSession;if(!session.user){location.replace('/?next=/teacher/');return;}if(session.user.role!=='teacher'){location.replace('/');return;}state.user=session.user;state.csrf=session.csrf;$('#teacher-name').textContent=state.user.name;try{const stored=JSON.parse(sessionStorage.getItem('teacher-context:'+state.user.id)||'{}');for(const key of ['classId','book','course'])if(typeof stored[key]==='string')state[key]=stored[key];}catch{}await metadata(initialMetadata);await render();}catch(e){main.setAttribute('aria-busy','false');main.innerHTML=empty('暂时无法连接工作台',h(e.message),'<button class="tw-button tw-primary" id="start-again">重新连接</button>');$('#start-again').onclick=start;}}
+ state.initialHomeworkSession=homeworkSession;if(!session.user){location.replace('/?next=/teacher/');return;}if(session.user.role!=='teacher'){location.replace('/');return;}state.user=session.user;state.csrf=session.csrf;$('#teacher-name').textContent=state.user.name;installDeviceMode({role:'teacher',menuContainer:$('.tw-account > div')});try{const stored=JSON.parse(sessionStorage.getItem('teacher-context:'+state.user.id)||'{}');for(const key of ['classId','book','course'])if(typeof stored[key]==='string')state[key]=stored[key];}catch{}await metadata(initialMetadata);await render();}catch(e){main.setAttribute('aria-busy','false');main.innerHTML=empty('暂时无法连接工作台',h(e.message),'<button class="tw-button tw-primary" id="start-again">重新连接</button>');$('#start-again').onclick=start;}}
 void start();
 
 document.addEventListener('click',async event=>{const b=event.target.closest('[data-platform-feedback]');if(b){const {openFeedback}=await import('/homework/platform-feedback.js');openFeedback(b);}});

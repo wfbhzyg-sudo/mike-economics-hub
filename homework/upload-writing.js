@@ -1,12 +1,14 @@
 import {mountInk,flushDeskNotes} from './ink.js';
 import {deskTabs,bindDeskTabs} from './writing-desk.js';
-import {answerNavigation,questionIndexMarkup,bindQuestionIndex} from './question-view.js';
+import {answerNavigation,questionIndexMarkup,bindQuestionIndex,mountQuestionMenu} from './question-view.js';
+import {createCalculatorTool} from './calculator-button.js';
 import {mountQuestionSlices} from './question-slices.js';
 import {mountPDFReader} from './pdf-reader.js';
 import {paperDownload} from './paper-download.js';
 
-export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,form,changed}){
+export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,form,changed,toast=()=>{}}){
   const scope=q=>({assignmentId:a.id,questionId:q.id,deskRun:'paper-'+clientId,paperVersion:a.version});
+  const calculator=createCalculatorTool({scope:['paper',state.user.id,a.id,a.version],toast});
   const navKey='writing-position:'+state.user.id+':'+a.id+':'+clientId;
   let saved={};try{saved=JSON.parse(localStorage.getItem(navKey)||'{}');}catch{}
   const answeredIds=new Set(saved.answered||[]),flags=new Set(saved.flags||[]);
@@ -22,8 +24,11 @@ export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,f
   function render(){
     ink?.destroy();ink=null;reader?.destroy();reader=null;
     const q=qs[index];
-    $('[data-page-host]').innerHTML=`<section class="mcq-question writing-desk"><div class="mcq-toolbar question-view-toolbar"><strong id="mcq-question-heading" tabindex="-1">第 ${index+1} / ${qs.length} 题</strong><button data-flag type="button" aria-pressed="${flags.has(q.id)}">${flags.has(q.id)?'⚑ 已标记':'⚑ 标记'}</button></div>${deskTabs}<div class="mcq-paper question-paper"></div><section class="mcq-card mcq-short writing-answer"><header class="writing-title"><h2>我的答案</h2><button type="button" data-upload>附件与提交</button></header><div data-ink></div></section></section>`;
+    $('[data-page-host]').innerHTML=`<section class="mcq-question writing-desk"><div class="mcq-toolbar question-view-toolbar"><strong id="mcq-question-heading" tabindex="-1">第 ${index+1} / ${qs.length} 题</strong><div class="question-tools" role="group" aria-label="题面工具"><button data-flag type="button" aria-pressed="${flags.has(q.id)}">${flags.has(q.id)?'⚑ 已标记':'⚑ 标记'}</button></div></div>${deskTabs}<div class="mcq-paper question-paper"></div><section class="mcq-card mcq-short writing-answer"><header class="writing-title"><h2>我的答案</h2><button type="button" data-upload>附件与提交</button></header><div data-ink></div></section></section>`;
     $('.mcq-answerbar').innerHTML=answerNavigation({choice:false,first:index===0,last:index===qs.length-1});
+    const tools=$('.question-tools');
+    calculator.mount(tools,{number:index+1,place:panel=>$('.mcq-answerbar').append(panel)});
+    mountQuestionMenu(tools);
     const host=$('[data-ink]'),paper=$('.question-paper'),fileId=q.paperLocation?.fileId||a.mainQuestionFile||a.questionFiles?.find(f=>state.files.get(f)?.mime==='application/pdf');
     const images=q.questionImages?.length?q.questionImages:!fileId?(a.questionFiles||[]).filter(f=>state.files.get(f)?.mime?.startsWith('image/')):[];
     if(images.length)reader=mountQuestionSlices(paper,images);
@@ -48,5 +53,5 @@ export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,f
   function jump(i){index=Math.max(0,Math.min(qs.length-1,i));remember();render();$('#mcq-question-heading').focus({preventScroll:true});}
   render();
   return {async sync(){await mounting;ink?.checkpoint();await ink?.save();await flushDeskNotes({userId:state.user.id,scopes:qs.map(scope),put});},
-    destroy(){disposed=true;ink?.destroy();reader?.destroy();dialog.close();delete document.body.dataset.mcqActive;delete document.body.dataset.mcqQuestionType;}};
+    destroy(){disposed=true;calculator.destroy();ink?.destroy();reader?.destroy();dialog.close();delete document.body.dataset.mcqActive;delete document.body.dataset.mcqQuestionType;}};
 }
