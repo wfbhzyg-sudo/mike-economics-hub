@@ -401,7 +401,7 @@ async function openBank(part, id) {
    const [{teacherQuestionIssues}]=await Promise.all([import('../homework/student-actions.js'),styles]);
    if(version!==state.version)return;
    const host=document.createElement('section');main.replaceChildren(host);
-   return teacherQuestionIssues(host,hw);
+   return teacherQuestionIssues(host,hw,id);
  }
  const revision=bankWorkspace?.knownRevision() || '';
  const firstData=part==='crop' ? null :

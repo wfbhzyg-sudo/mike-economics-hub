@@ -7,17 +7,23 @@ const reasons=['缺少图表','选项不完整','题干看不清','其他问题'
 const key=(...parts)=>hash(JSON.stringify(parts));
 const receipt=r=>r?{status:r.status,reason:r.reason,note:r.note,reply:r.reply||'',reportedVersion:r.reportedVersion||r.version,updatedVersion:r.updatedVersion||null}:null;
 
+export async function visibleQuestionIssueReports({db,availableClasses,availableStudents}, timeRange){
+  const reports=await (timeRange?db.questionIssuesBetween(...timeRange):db.list(kind));
+  if(!reports.length)return [];
+  const [classes,students]=await Promise.all([availableClasses(),availableStudents()]);
+  const roster=new Map(students.map(s=>[s.id,s]));
+  return reports.filter(r=>{
+    const student=roster.get(r.studentId);
+    return student&&classes.some(c=>r.classIds.includes(classKey(c.id))&&student.classIds?.some(id=>classKey(id)===classKey(c.id)));
+  });
+}
+
 export function questionIssues(db,question){
   return async ctx=>{
     const {user,method,route,req}=ctx;
     if(user.role==='teacher'){
       assert(method==='GET'||method==='POST'&&['resolve','inspect'].includes(route[1]),'操作无效',405);
-      const [classes,students,reports]=await Promise.all([ctx.availableClasses(),ctx.availableStudents(),db.list(kind)]);
-      const roster=new Map(students.map(s=>[s.id,s]));
-      const visible=reports.filter(r=>{
-        const student=roster.get(r.studentId);
-        return student&&classes.some(c=>r.classIds.includes(classKey(c.id))&&student.classIds?.some(id=>classKey(id)===classKey(c.id)));
-      });
+      const visible=await visibleQuestionIssueReports({...ctx,db});
       if(method==='POST'){
         const b=await ctx.body(req),reply=boundedText(b.reply,280,'处理说明').trim();if(route[1]==='resolve')assert(reply,'请填写处理说明');
         const group=visible.filter(r=>r.group===b.group);assert(group.length,'未找到反馈',404);

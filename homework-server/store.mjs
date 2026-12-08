@@ -378,6 +378,11 @@ export function createStore(connectionString, schema = "homework") {
           WHERE q->'questionImages' ? $2) LIMIT 1`,[studentId,fileId]);
       return rows.length>0;
     },
+    async questionIssuesBetween(start, end) {
+      const {rows}=await pool.query(`SELECT data FROM ${table}
+        WHERE kind='student-question-issue' AND data->>'createdAt' >= $1 AND data->>'createdAt' < $2`,[start,end]);
+      return rows.map(row=>row.data);
+    },
     // Filter before transferring JSON (rubrics and paper snapshots can be large).
     async find(kind, filters, client = pool) {
       const allowed = new Set(['day','studentId','assignmentId','questionId','submissionId','owner','teacherId','unitId','sourceId','canonicalQuestionId','version','status','threadKey','postId','classId']);
