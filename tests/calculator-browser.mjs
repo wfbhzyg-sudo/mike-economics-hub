@@ -62,14 +62,32 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
       const viewport=await page.evaluate(()=>[innerWidth,innerHeight]);
       assert.deepEqual(viewport,[width,height]);
       await panel.evaluate(el=>Promise.allSettled(el.getAnimations().map(animation=>animation.finished)));
+      assert.equal(await panel.evaluate(el=>getComputedStyle(el).position),'fixed','calculator floats out of document flow');
       const box=await panel.boundingBox();
       assert(box.x>=0&&box.x+box.width<=width,JSON.stringify(box));
-      const navigation = page.locator('.answer-navigation');
-      if (await navigation.count()) {
-        assert(box.y >= (await navigation.boundingBox()).y + (await navigation.boundingBox()).height,
-          'calculator occupies its own row below all answer controls');
-      }
+      assert(box.y>=0&&box.y+box.height<=height,JSON.stringify(box));
       assert(await panel.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+      return box;
+    }
+    async function dragHeaderBy(dx,dy) {
+      const dragBar=panel.locator('header[data-calc-drag]');
+      const bar=await dragBar.boundingBox();
+      const sx=bar.x+Math.min(72,bar.width*0.35), sy=bar.y+bar.height/2;
+      await page.mouse.move(sx,sy);
+      await page.mouse.down();
+      await page.mouse.move(sx+dx,sy+dy,{steps:4});
+      await page.mouse.up();
+      return checkBounds();
+    }
+    async function resizeCornerBy(dx,dy) {
+      const grip=panel.locator('[data-calc-resize="se"]');
+      const b=await grip.boundingBox();
+      const sx=b.x+b.width/2, sy=b.y+b.height/2;
+      await page.mouse.move(sx,sy);
+      await page.mouse.down();
+      await page.mouse.move(sx+dx,sy+dy,{steps:4});
+      await page.mouse.up();
+      return checkBounds();
     }
     async function calculate(expression) {
       await input.fill(expression);
@@ -80,7 +98,9 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     await calculatorTrigger.waitFor({state:'attached'});
     assert.equal(calculatorChunks,0,'calculator code and styles are lazy');
     const paper=page.locator('.question-paper');
+    const nav=page.locator('.answer-navigation');
     const before=await paper.boundingBox();
+    const navBefore=await nav.boundingBox();
     if(await toolMenu.isVisible()){
       await toolMenu.click();
       const sheet=page.locator('dialog.phone-menu:modal');
@@ -94,7 +114,7 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
       await sheet.getByRole('button',{name:'完成',exact:true}).click();
       assert(await toolMenu.evaluate(button=>button===document.activeElement));
     }
-    await open();await checkBounds();
+    await open();const initialBox=await checkBounds();
     if(width>=700 && height>=768) {
       const firstChoice=page.locator('[data-choice=A]');
       assert(await firstChoice.evaluate(button=>{
@@ -103,7 +123,20 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
       }), 'opening in a tall right rail keeps option A in view');
     }
     const after=await paper.boundingBox();
-    if(width>=1000)assert.equal(after.width,before.width,'opening the calculator keeps the question column width');
+    const navAfter=await nav.boundingBox();
+    assert.equal(after.width,before.width,'opening the calculator keeps the question column width');
+    assert.equal(after.height,before.height,'opening the calculator never shrinks the question sheet');
+    assert.equal(after.y,before.y,'opening the calculator never pushes the question sheet upward');
+    assert.equal(navAfter.y,navBefore.y,'opening the calculator never shifts the answer navigation bar');
+    if(width>=700 && height>=700) {
+      const moved=await dragHeaderBy(-90,48);
+      assert(Math.abs(moved.x-initialBox.x)>=40 && Math.abs(moved.y-initialBox.y)>=25,'calculator header can be freely dragged');
+      const resized=await resizeCornerBy(56,64);
+      assert(resized.width>=moved.width+40 && resized.height>=moved.height+40,'calculator corner handle freely resizes window');
+      await panel.locator('header[data-calc-drag]').dblclick({position:{x:56,y:14}});
+      const restored=await checkBounds();
+      assert.equal(Math.round(restored.width),Math.round(initialBox.width),'double-clicking header restores default size');
+    }
     for(const digit of ['1','加','2','乘','3']) await panel.getByRole('button',{name:digit,exact:true}).click();
     await panel.getByRole('button',{name:'计算结果'}).click();
     await panel.getByText('2 × 3 = 6',{exact:true}).waitFor();
@@ -117,6 +150,7 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     assert(await (await toolMenu.isVisible()?toolMenu:trigger).evaluate(button=>document.activeElement===button));
     await open();
     await input.fill('125×(1+0.08');
+    if(width<700 && height<700) await dragHeaderBy(0,-300);
     await page.locator('#mcq-next').click();
     await panel.waitFor();
     assert.equal(await input.inputValue(),'125×(1+0.08');
@@ -138,15 +172,26 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     await panel.getByText('= 33',{exact:true}).waitFor();
     if(process.env.CALCULATOR_SCREENSHOTS)await page.screenshot({path:join(process.env.CALCULATOR_SCREENSHOTS,width+'.png')});
     await page.locator('[data-choice=E]').click();
+    if(width<700 && height<700) await dragHeaderBy(0,300);
     await page.locator('[data-strike=B]').click();
     assert.equal(await page.locator('[data-choice=E]').getAttribute('aria-checked'),'true');
     assert.equal(await page.locator('[data-strike=B]').getAttribute('aria-pressed'),'true');
     assert.equal(await calculatorTrigger.getAttribute('aria-expanded'),'true');
+    if(width<700 && height<700) await dragHeaderBy(0,-300);
     await page.locator('#mcq-next').click();
     await panel.waitFor();
     await checkBounds();
     assert.equal(await panel.locator('li').count(),2,'short questions share the assignment history');
+    const desk=page.locator('.writing-desk');
+    const deskWithCalc=await desk.boundingBox();
+    const navWithCalc=await nav.boundingBox();
     await close.click();
+    await panel.waitFor({state:'hidden'});
+    const deskClosed=await desk.boundingBox();
+    const navClosed=await nav.boundingBox();
+    assert.equal(deskWithCalc.y,deskClosed.y,'calculator never pushes FRQ writing desk vertically');
+    assert.equal(deskWithCalc.height,deskClosed.height,'calculator never shrinks FRQ writing desk height');
+    assert.equal(navWithCalc.y,navClosed.y,'calculator never shifts FRQ bottom navigation bar');
     await page.waitForFunction(()=>document.querySelector('.mcq-save')?.textContent.includes('已保存'));
     await page.reload();
     await open();
@@ -160,6 +205,7 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     await input.press('a');
     assert.equal(await page.locator('[data-choice][aria-checked=true]').count(),0,'calculator typing must not select an answer');
     await page.locator('[data-choice=A]').click();
+    if(width<700 && height<700) await dragHeaderBy(0,-300);
     await page.locator('[data-strike=D]').click();
     assert.equal(await page.locator('[data-choice=A]').getAttribute('aria-checked'),'true');
     assert.equal(await page.locator('[data-strike=D]').getAttribute('aria-pressed'),'true');

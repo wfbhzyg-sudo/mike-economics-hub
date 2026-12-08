@@ -55,6 +55,34 @@ export function evaluateExpression(input) {
 
 // Store only the entered arithmetic, scoped to this account and attempt.
 const unsaved = new Map();
+const unsavedBoxes = new Map();
+const EDGE = 6;
+
+export function calculatorLimits(vw, vh) {
+  const availW = Math.max(180, vw - EDGE * 2);
+  const availH = Math.max(200, vh - EDGE * 2);
+  return {
+    vw,
+    vh,
+    edge: EDGE,
+    minW: Math.min(236, availW),
+    maxW: Math.min(540, availW),
+    minH: Math.min(266, availH),
+    maxH: Math.min(680, availH)
+  };
+}
+
+export function clampCalculatorBox(raw, vw, vh) {
+  const lim = calculatorLimits(vw, vh);
+  const width = Math.round(Math.min(lim.maxW, Math.max(lim.minW, Number(raw?.width) || 292)));
+  const height = Math.round(Math.min(lim.maxH, Math.max(lim.minH, Number(raw?.height) || 356)));
+  const maxLeft = Math.max(EDGE, vw - width - EDGE);
+  const maxTop = Math.max(EDGE, vh - height - EDGE);
+  const left = Math.round(Math.min(maxLeft, Math.max(EDGE, Number.isFinite(raw?.left) ? raw.left : maxLeft)));
+  const top = Math.round(Math.min(maxTop, Math.max(EDGE, Number.isFinite(raw?.top) ? raw.top : maxTop)));
+  return {left, top, width, height};
+}
+
 function historyStore(scope) {
   const key = 'mike-calculator:' + JSON.stringify(scope);
   function read() {
@@ -79,6 +107,32 @@ function historyStore(scope) {
   }};
 }
 
+function boxStore(scope) {
+  const key = 'mike-calculator-box:' + JSON.stringify(scope);
+  return {
+    read() {
+      if (unsavedBoxes.has(key)) return unsavedBoxes.get(key);
+      try {
+        const raw = JSON.parse(sessionStorage.getItem(key));
+        if (raw && [raw.left, raw.top, raw.width, raw.height].every(Number.isFinite)) return raw;
+      } catch {}
+      return null;
+    },
+    write(box) {
+      try {
+        sessionStorage.setItem(key, JSON.stringify(box));
+        unsavedBoxes.delete(key);
+      } catch {
+        unsavedBoxes.set(key, box);
+      }
+    },
+    clear() {
+      unsavedBoxes.delete(key);
+      try { sessionStorage.removeItem(key); } catch {}
+    }
+  };
+}
+
 const keypad = [
   ['(', '左括号'], [')', '右括号'], ['%', '百分数'], ['⌫', '退格'], ['AC', '清除当前算式'],
   ['7'], ['8'], ['9'], ['×', '乘'], ['÷', '除'],
@@ -88,13 +142,14 @@ const keypad = [
 
 export function createCalculator(trigger, {scope}) {
   const store = historyStore(scope);
+  const geometry = boxStore(scope);
   const panel = document.createElement('section');
   panel.id = 'student-calculator';
   panel.className = 'student-calculator';
   panel.hidden = true;
   panel.setAttribute('aria-labelledby', 'student-calculator-heading');
   trigger.setAttribute('aria-controls', panel.id);
-  panel.innerHTML = `<header><div class="calc-title"><h2 id="student-calculator-heading">计算器</h2><span data-calc-question></span></div><button type="button" data-calc-close aria-label="关闭计算器">×</button></header>
+  panel.innerHTML = `<header data-calc-drag title="拖动移动计算器，双击恢复默认位置"><div class="calc-title"><svg class="calc-drag-grip" width="10" height="14" viewBox="0 0 10 14" fill="currentColor" aria-hidden="true"><circle cx="2.5" cy="2.5" r="1.15"/><circle cx="7.5" cy="2.5" r="1.15"/><circle cx="2.5" cy="7" r="1.15"/><circle cx="7.5" cy="7" r="1.15"/><circle cx="2.5" cy="11.5" r="1.15"/><circle cx="7.5" cy="11.5" r="1.15"/></svg><h2 id="student-calculator-heading">计算器</h2><span data-calc-question></span></div><button type="button" data-calc-close aria-label="关闭计算器">×</button></header>
     <div class="calc-display">
       <input type="text" inputmode="none" maxlength="${maxExpression}" autocomplete="off" spellcheck="false" aria-label="输入算式" placeholder="输入算式">
       <button type="button" data-calc-run aria-label="计算结果">=</button>
@@ -106,11 +161,96 @@ export function createCalculator(trigger, {scope}) {
       <ol></ol>
       <p class="calc-empty">暂无计算记录</p>
     </section>
-    <p class="sr-only" data-calc-status role="status"></p>`;
+    <p class="sr-only" data-calc-status role="status"></p>
+    <div class="calc-resize calc-resize-e" data-calc-resize="e" aria-hidden="true"></div>
+    <div class="calc-resize calc-resize-w" data-calc-resize="w" aria-hidden="true"></div>
+    <div class="calc-resize calc-resize-s" data-calc-resize="s" aria-hidden="true"></div>
+    <div class="calc-resize calc-resize-sw" data-calc-resize="sw" aria-hidden="true"></div>
+    <div class="calc-resize calc-resize-se" data-calc-resize="se" role="separator" tabindex="0" aria-label="调整计算器大小"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M10.5 4.2L4.2 10.5M10.5 7.8L7.8 10.5"/></svg></div>`;
+  const header = panel.querySelector('header');
   const input = panel.querySelector('input'), history = panel.querySelector('ol');
   const error = panel.querySelector('.calc-error'), keys = panel.querySelector('.calc-keys');
   const status = panel.querySelector('[data-calc-status]');
-  let number, beforeOpen = [];
+  const watchedAnimations = new WeakSet();
+  let number, box = null, userPlaced = false;
+
+  function defaultBox() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const width = Math.min(vh < 500 ? 280 : 292, vw - EDGE * 2);
+    const height = vh < 500 ? Math.min(306, vh - 16)
+      : vw < 360 ? Math.min(268, vh - 16)
+      : vw < 700 ? Math.min(292, vh - 16)
+      : Math.min(362, vh - 24);
+    const desk = document.querySelector('.mcq-question.writing-desk');
+    const bar = document.querySelector('.mcq-answerbar');
+    const topBar = document.querySelector('.mcq-top');
+    const deskRect = desk?.getClientRects().length ? desk.getBoundingClientRect() : null;
+    const barRect = bar?.getClientRects().length ? bar.getBoundingClientRect() : null;
+    const topRect = topBar?.getClientRects().length ? topBar.getBoundingClientRect() : null;
+    const minTop = Math.max(EDGE, Math.ceil((topRect ? topRect.bottom : 52) + 8));
+
+    if (deskRect && vw >= 700) {
+      const bottomLimit = barRect && barRect.top > vh * 0.6 ? barRect.top - 12 : vh - 16;
+      return clampCalculatorBox({
+        left: Math.max(16, deskRect.left + 12),
+        top: Math.max(minTop, bottomLimit - height),
+        width,
+        height
+      }, vw, vh);
+    }
+    if (barRect && vw >= 700 && barRect.left > vw * 0.42) {
+      return clampCalculatorBox({
+        left: barRect.left - width - 14,
+        top: minTop,
+        width,
+        height
+      }, vw, vh);
+    }
+    return clampCalculatorBox({
+      left: vw - width - (vw < 700 ? 12 : 20),
+      top: vh - height - (vw < 700 ? 12 : 20),
+      width,
+      height
+    }, vw, vh);
+  }
+
+  function containingOffset() {
+    let node = panel.parentElement;
+    while (node && node !== document.documentElement) {
+      const cs = getComputedStyle(node);
+      const trapsFixed = cs.transform !== 'none' ||
+        (cs.translate && cs.translate !== 'none') ||
+        (cs.scale && cs.scale !== 'none') ||
+        (cs.rotate && cs.rotate !== 'none') ||
+        cs.filter !== 'none' ||
+        (cs.backdropFilter && cs.backdropFilter !== 'none') ||
+        (cs.webkitBackdropFilter && cs.webkitBackdropFilter !== 'none') ||
+        cs.perspective !== 'none' ||
+        /\b(paint|layout|strict|content)\b/.test(cs.contain) ||
+        /\b(transform|translate|scale|rotate|filter|perspective|backdrop-filter)\b/.test(cs.willChange);
+      if (trapsFixed) {
+        for (const anim of node.getAnimations?.() || []) {
+          if (!watchedAnimations.has(anim)) {
+            watchedAnimations.add(anim);
+            anim.finished.then(() => { if (!panel.hidden && box) applyBox(box); }, () => {});
+          }
+        }
+        const rect = node.getBoundingClientRect();
+        return {x: rect.left, y: rect.top};
+      }
+      node = node.parentElement;
+    }
+    return {x: 0, y: 0};
+  }
+
+  function applyBox(next) {
+    box = clampCalculatorBox(next, window.innerWidth, window.innerHeight);
+    const origin = panel.isConnected ? containingOffset() : {x: 0, y: 0};
+    panel.style.width = box.width + 'px';
+    panel.style.height = box.height + 'px';
+    panel.style.left = (box.left - origin.x) + 'px';
+    panel.style.top = (box.top - origin.y) + 'px';
+  }
 
   function render(rows) {
     const fragment = document.createDocumentFragment();
@@ -197,13 +337,121 @@ export function createCalculator(trigger, {scope}) {
     }
   };
   panel.querySelector('[data-calc-run]').onclick = execute;
-  const scrollParent = () => panel.closest('.mcq-answerbar');
+
+  header.addEventListener('pointerdown', event => {
+    if (event.button > 0 || event.target.closest('button, input, a, [data-calc-resize]')) return;
+    event.preventDefault();
+    if (!box) applyBox(defaultBox());
+    const pointerId = event.pointerId;
+    const startX = event.clientX, startY = event.clientY;
+    const startLeft = box.left, startTop = box.top;
+    let moved = false;
+    panel.dataset.dragging = 'true';
+    try { header.setPointerCapture?.(pointerId); } catch {}
+
+    const onMove = e => {
+      if (e.pointerId !== pointerId) return;
+      const dx = e.clientX - startX, dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) < 2) return;
+      moved = true;
+      userPlaced = true;
+      applyBox({...box, left: startLeft + dx, top: startTop + dy});
+    };
+    const onEnd = e => {
+      if (e.pointerId !== pointerId) return;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      delete panel.dataset.dragging;
+      if (moved) geometry.write(box);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+  });
+
+  header.addEventListener('dblclick', event => {
+    if (event.target.closest('button, input, a')) return;
+    userPlaced = false;
+    geometry.clear();
+    applyBox(defaultBox());
+  });
+
+  for (const handle of panel.querySelectorAll('[data-calc-resize]')) {
+    const dir = handle.dataset.calcResize;
+    handle.addEventListener('pointerdown', event => {
+      if (event.button > 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!box) applyBox(defaultBox());
+      const pointerId = event.pointerId;
+      const startX = event.clientX, startY = event.clientY;
+      const start = {...box};
+      let resized = false;
+      panel.dataset.resizing = 'true';
+      try { handle.setPointerCapture?.(pointerId); } catch {}
+
+      const onMove = e => {
+        if (e.pointerId !== pointerId) return;
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+        const lim = calculatorLimits(window.innerWidth, window.innerHeight);
+        let {left, top, width, height} = start;
+        if (dir.includes('e')) {
+          width = Math.min(lim.maxW, Math.max(lim.minW, start.width + dx), lim.vw - start.left - EDGE);
+        }
+        if (dir.includes('w')) {
+          const right = start.left + start.width;
+          width = Math.min(lim.maxW, Math.max(lim.minW, start.width - dx), right - EDGE);
+          left = right - width;
+        }
+        if (dir.includes('s')) {
+          height = Math.min(lim.maxH, Math.max(lim.minH, start.height + dy), lim.vh - start.top - EDGE);
+        }
+        resized = true;
+        userPlaced = true;
+        applyBox({left, top, width, height});
+      };
+      const onEnd = e => {
+        if (e.pointerId !== pointerId) return;
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onEnd);
+        window.removeEventListener('pointercancel', onEnd);
+        delete panel.dataset.resizing;
+        if (resized) geometry.write(box);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onEnd);
+      window.addEventListener('pointercancel', onEnd);
+    });
+  }
+
+  panel.querySelector('[data-calc-resize="se"]').addEventListener('keydown', event => {
+    const step = event.shiftKey ? 32 : 16;
+    const delta = {
+      ArrowRight: [step, 0],
+      ArrowLeft: [-step, 0],
+      ArrowDown: [0, step],
+      ArrowUp: [0, -step]
+    }[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    if (!box) applyBox(defaultBox());
+    userPlaced = true;
+    applyBox({...box, width: box.width + delta[0], height: box.height + delta[1]});
+    geometry.write(box);
+  });
+
+  function onViewportResize() {
+    if (panel.hidden) return;
+    applyBox(userPlaced && box ? box : defaultBox());
+    if (userPlaced && box) geometry.write(box);
+  }
+  window.addEventListener('resize', onViewportResize);
 
   function close() {
     if (panel.hidden) return;
     panel.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
-    for (const [node, top] of beforeOpen) node.scrollTop = top;
     if (trigger.isConnected) {
       const target = trigger.getClientRects().length ? trigger : trigger.closest('.mcq-question')?.querySelector('.question-menu-toggle');
       target?.focus({preventScroll:true});
@@ -221,25 +469,31 @@ export function createCalculator(trigger, {scope}) {
     mount({number: questionNumber, place}) {
       number = questionNumber;
       panel.querySelector('[data-calc-question]').textContent = Number.isInteger(number) ? '第 ' + number + ' 题' : '';
-      beforeOpen = [];
       place(panel);
+      if (!panel.hidden) {
+        applyBox(userPlaced && box ? box : defaultBox());
+      }
     },
     toggle() {
       if (!panel.hidden) {
         close();
         return;
       }
-      beforeOpen = [trigger.closest('main'), scrollParent()].filter(Boolean).map(node => [node, node.scrollTop]);
       render(store.read());
+      if (!box) {
+        const saved = geometry.read();
+        if (saved) {
+          userPlaced = true;
+          box = saved;
+        }
+      }
       panel.hidden = false;
+      applyBox(userPlaced && box ? box : defaultBox());
       trigger.setAttribute('aria-expanded', 'true');
-      const closeButton = panel.querySelector('[data-calc-close]');
-      closeButton.focus({preventScroll:true});
-      // A short right rail should retain the options already in view.
-      const destination = scrollParent() && matchMedia('(min-width:700px)').matches ? closeButton : panel;
-      destination.scrollIntoView({block:'nearest', inline:'nearest', behavior:'instant'});
+      panel.querySelector('[data-calc-close]').focus({preventScroll:true});
     },
     destroy() {
+      window.removeEventListener('resize', onViewportResize);
       panel.remove();
     }
   };
