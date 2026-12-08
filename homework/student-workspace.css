@@ -1,5 +1,5 @@
 /* Independent of the embedded teacher workspace. */
-body[data-phone-shell=student] {
+body:is([data-phone-shell=student],[data-shell-role=student]) {
   --student-route-time: 140ms;
   --student-step-time: 120ms;
   --student-press-time: 90ms;
@@ -7,10 +7,10 @@ body[data-phone-shell=student] {
   --student-sheet-out: 160ms;
 }
 
-body[data-phone-shell=student] .ui-view-enter {
+body:is([data-phone-shell=student],[data-shell-role=student]) .ui-view-enter {
   animation: student-view-enter var(--student-route-time) var(--ease-out);
 }
-body[data-phone-shell=student] :is(.ui-question-enter,[role=tabpanel]:not([hidden])) {
+body:is([data-phone-shell=student],[data-shell-role=student]) :is(.ui-question-enter,[role=tabpanel]:not([hidden])) {
   animation-duration: var(--student-step-time);
 }
 @keyframes student-view-enter {
@@ -18,45 +18,45 @@ body[data-phone-shell=student] :is(.ui-question-enter,[role=tabpanel]:not([hidde
   to {opacity:1;translate:none}
 }
 
-body[data-phone-shell=student] :is(.work-nav-item,.assignment-card a,.sh-actions a,.sh-mini a,button,summary) {
+body:is([data-phone-shell=student],[data-shell-role=student]) :is(.work-nav-item,.assignment-card a,.sh-actions a,.sh-mini a,button,summary) {
   transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out),
     border-color var(--dur-micro) var(--ease-out), scale var(--student-press-time) var(--ease-out);
 }
-body[data-phone-shell=student] :is(.work-nav-item,.assignment-card a,.sh-actions a,button,summary):active:not(:disabled,[aria-disabled=true]) {scale:.985}
-body[data-phone-shell=student] :is(.mcq-option,[data-choice],.primary,.ui-control-primary):active:not(:disabled) {transform:none}
+body:is([data-phone-shell=student],[data-shell-role=student]) :is(.work-nav-item,.assignment-card a,.sh-actions a,button,summary):active:not(:disabled,[aria-disabled=true]) {scale:.985}
+body:is([data-phone-shell=student],[data-shell-role=student]) :is(.mcq-option,[data-choice],.primary,.ui-control-primary):active:not(:disabled) {transform:none}
 
-body[data-phone-shell=student] dialog {
+body:is([data-phone-shell=student],[data-shell-role=student]) dialog {
   --enter-time:var(--student-sheet-in);
   --exit-time:var(--student-sheet-out);
   --enter-pose:translateY(9px) scale(.985);
   --exit-pose:translateY(5px) scale(.99);
 }
-body[data-phone-shell=student] dialog:is(.ink-fullscreen,.frq-writing-reference,.mobile-correction-frame) {
+body:is([data-phone-shell=student],[data-shell-role=student]) dialog:is(.ink-fullscreen,.frq-writing-reference,.mobile-correction-frame) {
   --enter-pose:scale(.992);
   --exit-pose:scale(.992);
 }
-body[data-phone-shell=student] dialog[open]::backdrop {transition-duration:var(--student-sheet-in)}
-body[data-phone-shell=student] dialog:not([open])::backdrop {transition-duration:var(--student-sheet-out)}
-body[data-phone-shell=student] :is(.correction-reference-body,.gj-detail):not([hidden]) {
+body:is([data-phone-shell=student],[data-shell-role=student]) dialog[open]::backdrop {transition-duration:var(--student-sheet-in)}
+body:is([data-phone-shell=student],[data-shell-role=student]) dialog:not([open])::backdrop {transition-duration:var(--student-sheet-out)}
+body:is([data-phone-shell=student],[data-shell-role=student]) :is(.correction-reference-body,.gj-detail):not([hidden]) {
   animation:student-view-enter var(--student-route-time) var(--ease-out);
 }
 @supports (transition-behavior:allow-discrete) {
-  body[data-phone-shell=student] :is(.student-calculator,.mobile-tool-list) {
+  body:is([data-phone-shell=student],[data-shell-role=student]) :is(.student-calculator,.mobile-tool-list) {
     opacity:1;translate:none;
     transition:opacity var(--student-route-time) var(--ease-out),
       translate var(--student-route-time) var(--ease-out),display var(--student-route-time) allow-discrete;
   }
-  body[data-phone-shell=student] :is(.student-calculator,.mobile-tool-list)[hidden] {opacity:0;translate:0 4px;pointer-events:none;interactivity:inert}
+  body:is([data-phone-shell=student],[data-shell-role=student]) :is(.student-calculator,.mobile-tool-list)[hidden] {opacity:0;translate:0 4px;pointer-events:none;interactivity:inert}
   @starting-style {
-    body[data-phone-shell=student] :is(.student-calculator,.mobile-tool-list):not([hidden]) {opacity:0;translate:0 4px}
+    body:is([data-phone-shell=student],[data-shell-role=student]) :is(.student-calculator,.mobile-tool-list):not([hidden]) {opacity:0;translate:0 4px}
   }
 }
-body[data-phone-shell=student] details:not(:has(> [popover]))::details-content {
+body:is([data-phone-shell=student],[data-shell-role=student]) details:not(:has(> [popover]))::details-content {
   transition:opacity var(--dur-ui) var(--ease-out), translate var(--dur-ui) var(--ease-out),
     content-visibility var(--student-sheet-out) allow-discrete;
 }
-body[data-phone-shell=student] details:not([open])::details-content {pointer-events:none;interactivity:inert}
-body[data-phone-shell=student] .mcq-study-tools:not(:has(> div > :not([hidden]))) {display:none}
+body:is([data-phone-shell=student],[data-shell-role=student]) details:not([open])::details-content {pointer-events:none;interactivity:inert}
+body:is([data-phone-shell=student],[data-shell-role=student]) .mcq-study-tools:not(:has(> div > :not([hidden]))) {display:none}
 .question-menu-mike {display:none}
 
 @media (max-width:760px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {

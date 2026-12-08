@@ -1,4 +1,5 @@
 import {removeClosedDialog} from './workspace-controls.js';
+import {handdrawnIcon} from './handdrawn-icons.js';
 import {categoryField} from './assessment-category.js';
 import {paperCheckButton} from './paper-check.js';
 import {subjectIds,subjectInfo,unitIdentity,unitCourse} from './subject-catalog.js';
@@ -164,7 +165,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   return `<article class="lib-board-card${n.pinned?' is-pinned':''}" data-board-note="${h(n.id)}" data-kind="${h(n.kind)}" tabindex="0" role="button" aria-label="打开 ${h(n.authorName)} 的便签">
    <header><span class="lib-board-ava">${h((n.authorName||'?').slice(0,1))}</span><div class="lib-board-who"><b>${h(n.authorName)}</b><small>${n.authorLeft?'<em>已离开班级</em>':h(n.authorClassLabel||'')}${n.authorLeft||n.authorClassLabel?' · ':''}${timeAgo(n.createdAt)}</small></div><span class="lib-board-tag">${n.authorRole==='teacher'?'老师提示':BOARD_LABEL[n.kind]||'便签'}</span></header>
    <p class="lib-board-text">${highlightText(n.body,'')}</p>
-   ${(imgs||pdfs)?`<div class="lib-board-files">${imgs?`<span>🖼 ${imgs} 张图片</span>`:''}${pdfs?`<span>📄 PDF</span>`:''}</div>`:''}
+   ${(imgs||pdfs)?`<div class="lib-board-files">${imgs?`<span>${handdrawnIcon('image','ui-icon')} ${imgs} 张图片</span>`:''}${pdfs?`<span>${handdrawnIcon('pdf','ui-icon')} PDF</span>`:''}</div>`:''}
    <footer><button type="button" class="lib-board-useful${n.usefulByMe?' is-on':''}" data-board-useful aria-pressed="${n.usefulByMe?'true':'false'}">有用 ${n.useful||0}</button><span>${n.pinned?'已置顶':''}</span></footer>
    ${full?'':''}
   </article>`;
@@ -187,7 +188,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   }
   function refreshCountsOnly(){api('library/board?'+qsObj()).then(d=>{st.counts=d.counts||{};st.total=d.total||0;paintCounts();}).catch(()=>{});}
   function openDetail(n){
-   const att=(n.attachments||[]).map(a=>a.mime?.startsWith('image/')?`<a class="lib-board-img" href="/api/homework/files/${encodeURIComponent(a.fileId)}" target="_blank" rel="noopener"><img decoding="async" src="/api/homework/files/${encodeURIComponent(a.fileId)}?thumb=1" alt="${h(a.name)}" loading="lazy"></a>`:`<a class="lib-board-pdf" href="/api/homework/files/${encodeURIComponent(a.fileId)}" target="_blank" rel="noopener">📄 ${h(a.name)}</a>`).join('');
+   const att=(n.attachments||[]).map(a=>a.mime?.startsWith('image/')?`<a class="lib-board-img" href="/api/homework/files/${encodeURIComponent(a.fileId)}" target="_blank" rel="noopener"><img decoding="async" src="/api/homework/files/${encodeURIComponent(a.fileId)}?thumb=1" alt="${h(a.name)}" loading="lazy"></a>`:`<a class="lib-board-pdf" href="/api/homework/files/${encodeURIComponent(a.fileId)}" target="_blank" rel="noopener">${handdrawnIcon('pdf','ui-icon')} ${h(a.name)}</a>`).join('');
    const reportForm=`<form class="lib-board-report" data-board-reportform hidden><label>举报原因<select name="reason"><option>与本章无关</option><option>不友善内容</option><option>疑似广告</option><option>其他</option></select></label><textarea name="detail" maxlength="200" placeholder="补充说明（可选）"></textarea><div><button type="submit">提交举报</button><button type="button" data-board-reportcancel>取消</button></div></form>`;
    const moderate=teacher?`<div class="lib-board-moderate"><button type="button" data-board-pin>${n.pinned?'取消置顶':'置顶'}</button><button type="button" data-board-hide>${n.status==='hidden'?'恢复显示':'隐藏'}</button></div>`:'';
    openSheet('便签详情',`<article class="lib-board-detail"><header><span class="lib-board-ava">${h((n.authorName||'?').slice(0,1))}</span><div><b>${h(n.authorName)}</b><small>${n.authorLeft?'已离开班级':h(n.authorClassLabel||'')} · ${timeAgo(n.createdAt)} · ${n.authorRole==='teacher'?'老师提示':BOARD_LABEL[n.kind]||''}</small></div></header><p class="lib-board-full">${highlightText(n.body,'')}</p>${att?`<div class="lib-board-attachments">${att}</div>`:''}<footer><button type="button" data-board-useful2 class="${n.usefulByMe?'is-on':''}">有用 ${n.useful||0}</button>${(n.mine||teacher)?'':`<button type="button" data-board-reportopen>举报</button>`}${moderate}</footer>${reportForm}</article>`,d=>{

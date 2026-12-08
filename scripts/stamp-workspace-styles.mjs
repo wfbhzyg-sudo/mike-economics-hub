@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
-const styles = ['workspace-colors', 'minimal-polish', 'mobile-compact'];
+const styles = ['workspace-colors', 'minimal-polish', 'mobile-compact', 'device-mode'];
 const revisions = new Map();
 for (const name of styles) {
   const path = '/homework/' + name + '.css';

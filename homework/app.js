@@ -27,6 +27,8 @@ import {createWorkspaceUI,arrangeAssignmentFields} from "./workspace-ui.js";
 import {offlineAnswers,hasItemScores,bindOfflineOriginals} from "./offline-answers.js";
 import {openScoreEntry,scoreMaximum} from './score-entry.js';
 import {assignmentRecords,assignmentState,questionTotals,usesTotalOnlyEditor} from "./learning-model.js";
+import {handdrawnIcon} from './handdrawn-icons.js';
+import {installDeviceMode, setWorkspaceShellRole} from './device-mode.js';
 // Keep the floating assistant above the on-screen keyboard on student pages.
 if (window.visualViewport) {
   const viewport = window.visualViewport;
@@ -52,8 +54,7 @@ const h = (value) =>
         c
       ],
   );
-const icon = (name) =>
-  `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${{ practice: "M5 4h14M5 10h9M5 16h6M15 16l2 2 3-4", book: "M12 5v16M12 5C9 2 5 2 2 3v16c4-1 7-1 10 2 3-3 6-3 10-2V3c-3-1-7-1-10 2Z", work: "M8 3H4v18h16V3h-4M8 2h8v5H8ZM8 11h8M8 15h5", clock: "M12 8v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0", check: "m5 12 4 4L19 6", up: "M12 20V4m-6 6 6-6 6 6", rotate: "M20 7V3m0 4h-4M20 7a8 8 0 1 0 0 10", close: "m6 6 12 12M18 6 6 18", left: "M19 12H5m6-6-6 6 6 6", right: "M5 12h14m-6-6 6 6-6 6", chevron: "m6 9 6 6 6-6", external: "M6 18 18 6M6 6h12v12" }[name]}"/></svg>`;
+const icon = (name) => handdrawnIcon(name, "ui-icon");
 const state = {
   user: null,
   csrf: "",
@@ -272,7 +273,7 @@ function installNavigation() {
       ];
   dock.hidden = false;
   dock.innerHTML = items.map((item,i)=>`<a href="#${item.route}" class="work-nav-item" data-mobile-label="${item.route==='library'?'教学包':item.route==='self-practice'?'自测':item.label}" aria-current="${i===0?'page':'false'}"><span>${icon(item.icon)}</span>${item.label}</a>`).join('');
-  if(!teacher){const partner=document.createElement('button');partner.type='button';partner.className='work-nav-item student-mike-slot';partner.dataset.openStudentMike='';partner.setAttribute('aria-label','打开 Mike 经济学伙伴');partner.innerHTML='<img width="20" height="20" alt="" src="/assets/mike-pixel.png"><span>Mike</span>';dock.append(partner);}
+  if(!teacher){const partner=document.createElement('button');partner.type='button';partner.className='work-nav-item student-mike-slot';partner.dataset.openStudentMike='';partner.setAttribute('aria-label','打开 Mike 经济学伙伴');partner.innerHTML='<img width="20" height="20" alt="" src="/assets/mike-companion-sketch.svg"><span>Mike</span>';dock.append(partner);}
   const assignmentsLink = dock.querySelector('a[href="#assignments"]');
   if (!teacher && assignmentsLink) {
     assignmentsLink.addEventListener("click", event => {
@@ -315,10 +316,12 @@ function installNavigation() {
       }catch{classes.textContent='暂时无法读取班级，再打开可重试。';}
     });
     click('#account-signout',logout);
+    installDeviceMode({role:'student',menuContainer:panel});
   }else{
     account.removeAttribute('popovertarget');
+    installDeviceMode({role:'student'});
   }
-  document.body.dataset.phoneShell='student';
+  setWorkspaceShellRole('student');
   const menu=$('.phone-launch');
   menu.onclick=()=>openPhoneMenu(menu,[],[document.body.hasAttribute('data-phone-list') ? dock.querySelector('.student-mike-slot') : dock,account,$('#student-account-menu'),$('.ui-desk-anchor')],{scope:main});
   document.body.classList.remove("no-auth");
@@ -347,10 +350,10 @@ function showLogin(register = false) {
   dock.hidden = true;
   $("#account").hidden = true;
   $("#student-account-menu")?.remove();
-  closePhoneMenu();delete document.body.dataset.phoneShell;
+  closePhoneMenu();setWorkspaceShellRole('');
   document.body.classList.add("no-auth");
   main.setAttribute("aria-busy", "false");
-  main.innerHTML = `<section class="paper login"><div class="login-story"><img class="login-mark" src="/assets/mike-hub-mark.svg" alt=""><h1>每一份思考，<br>都有回应。</h1><p>交作业，看反馈。<br>让经济学的每一步推理，都更清楚。</p></div><form class="login-form stack"><h2>${register ? "加入你的班级" : "打开作业工作台"}</h2>${register ? field("姓名", "name", "", "text", 'required autocomplete="name" maxlength="80"') + field("班级邀请码", "invite", "", "text", 'required autocomplete="off"') : ""}${field("账号", "username", "", "text", 'required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40"')}${field("密码", "password", "", "password", `required autocomplete="${register ? "new-password" : "current-password"}" minlength="10" maxlength="200"`)}<p class="form-error" role="alert"></p><button type="submit" class="primary wide">${register ? "加入班级" : "登录"} </button><div class="login-bottom"><button type="button" id="switch-login">${register ? "已有账号，返回登录" : "学生首次使用 · 加入班级"}</button><span class="hint">${register ? "邀请码由教师提供" : "教师与学生使用同一登录入口"}</span></div></form></section>`;
+  main.innerHTML = `<section class="paper login"><div class="login-story"><img class="login-mark" src="/assets/mike-hub-handdrawn.svg" alt=""><h1>每一份思考，<br>都有回应。</h1><p>交作业，看反馈。<br>让经济学的每一步推理，都更清楚。</p></div><form class="login-form stack"><h2>${register ? "加入你的班级" : "打开作业工作台"}</h2>${register ? field("姓名", "name", "", "text", 'required autocomplete="name" maxlength="80"') + field("班级邀请码", "invite", "", "text", 'required autocomplete="off"') : ""}${field("账号", "username", "", "text", 'required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40"')}${field("密码", "password", "", "password", `required autocomplete="${register ? "new-password" : "current-password"}" minlength="10" maxlength="200"`)}<p class="form-error" role="alert"></p><button type="submit" class="primary wide">${register ? "加入班级" : "登录"} </button><div class="login-bottom"><button type="button" id="switch-login">${register ? "已有账号，返回登录" : "学生首次使用 · 加入班级"}</button><span class="hint">${register ? "邀请码由教师提供" : "教师与学生使用同一登录入口"}</span></div></form></section>`;
   click("#switch-login", () => showLogin(!register));
   formHandler($(".login-form"), async (b) =>
     loginResult(await post(register ? "register" : "login", b)),
@@ -494,7 +497,7 @@ function uploadWidget(root, purpose, initial = [], onChange = () => {}) {
   const queue=uploadQueues.get(key)||{ids:[...initial],pending:[],busy:false};
   const ids=queue.ids;
   root.dataset.purpose=purpose;
-  root.innerHTML = `${purpose==='submission'?'<div class="capture-actions" role="group" aria-label="添加作答照片或文件"><label class="capture-button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4v15H4Z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg><span>拍照添加</span><input type="file" class="camera-input" accept="image/*" capture="environment" aria-label="拍照添加作业"></label></div>':''}<div class="file-list"></div>${['answer','question'].includes(purpose)?'<div class="answer-inline-preview"></div>':''}<label class="upload"><span class="upload-icon" aria-hidden="true">${icon('up')}</span><strong>${purpose==='submission'?'从相册或文件添加':'点击上传，或将文件拖到这里'}</strong><small class="muted">JPG / PNG / WebP / PDF · 单文件 20 MB</small><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple aria-label="上传${purpose==='answer'?'参考答案':purpose==='question'?'题目':'作业'}"></label><progress value="0" max="100" hidden aria-label="文件上传进度"></progress><p class="hint upload-status" role="status">最多 20 页，合计 50 MB。HEIC 请先转为 JPG。</p><div class="upload-recovery" hidden></div><div class="upload-undo" hidden></div>`;
+  root.innerHTML = `${purpose==='submission'?`<div class="capture-actions" role="group" aria-label="添加作答照片或文件"><label class="capture-button">${icon('camera')}<span>拍照添加</span><input type="file" class="camera-input" accept="image/*" capture="environment" aria-label="拍照添加作业"></label></div>`:''}<div class="file-list"></div>${['answer','question'].includes(purpose)?'<div class="answer-inline-preview"></div>':''}<label class="upload"><span class="upload-icon" aria-hidden="true">${icon('up')}</span><strong>${purpose==='submission'?'从相册或文件添加':'点击上传，或将文件拖到这里'}</strong><small class="muted">JPG / PNG / WebP / PDF · 单文件 20 MB</small><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple aria-label="上传${purpose==='answer'?'参考答案':purpose==='question'?'题目':'作业'}"></label><progress value="0" max="100" hidden aria-label="文件上传进度"></progress><p class="hint upload-status" role="status">最多 20 页，合计 50 MB。HEIC 请先转为 JPG。</p><div class="upload-recovery" hidden></div><div class="upload-undo" hidden></div>`;
   const list=$('.file-list',root),status=$('.upload-status',root),progress=$('progress',root),input=$('.upload input',root),camera=$('.camera-input',root),zone=$('.upload',root),recovery=$('.upload-recovery',root),undo=$('.upload-undo',root);
   const notify=()=>queue.notify?.();
   function draw(){
@@ -774,9 +777,11 @@ async function submitPage(id) {
  const hasPDF=a.questionFiles.some(id=>state.files.get(id)?.mime==='application/pdf');
  const max=scoreMaximum(a);
  main.innerHTML=`<section class="paper submit-paper ${hasPDF?'pdf-submission':''}" data-mobile-pane="reading">${head('',a.title,`${a.dueAt?'截止 '+date(a.dueAt):'不限截止时间'}${max?' · 满分 '+max+' 分':''}`,deskReturnLink||link('assignments','返回作业列表'))}${hasPDF?'<div class="paper-view-switch" role="group" aria-label="看题与作答"><button type="button" data-paper-pane="reading" aria-pressed="true">题目</button><button type="button" data-paper-pane="answer" aria-pressed="false">上传作答</button></div>':''}<div class="submission-layout"><section class="assignment-reading">${paperSurface(a)}${latest?`<div class="previous-submission"><p>上次提交 ${date(latest.submittedAt)}</p>${badge(latest.status)}${link('result/'+latest.id,'查看上次提交')}${record.grade?`<p class="hint">已有成绩 ${record.grade.total}/${record.grade.maxPoints}，新结果出来前会保留。</p>`:''}</div>`:''}</section>${hasPDF?'<div class="reader-divider" role="separator" tabindex="0" aria-label="调整题纸与作答宽度" aria-orientation="vertical" aria-valuemin="45" aria-valuemax="72" aria-valuenow="62"></div>':''}<section class="submission-compose"><div class="section-head"><h2>我的作答</h2></div>${locked?`<p class="status-line" role="status">${expired?'已过截止时间。你可以继续保存草稿，请联系老师开放补交。':'老师已关闭重新提交。原作答和成绩仍可查看。'}</p>`:''}<form id="submit-form" class="stack"><div id="student-upload"></div><details id="typed-answer" ${initialText?'open':''}><summary>文字作答</summary>${area('按题号填写答案','answer',initialText,'maxlength="40000" placeholder="例如：第 1 题… 第 2 题…"')}</details><div class="submit-check"><p id="page-summary" aria-live="polite"></p><label class="check"><input type="checkbox" name="submissionChecked" required>我已确认题号完整、文字清楚、没有漏页</label></div><p class="draft-feedback" id="draft-status" role="status">${useCache?'已恢复这台设备上未完成的草稿。':draft?'已恢复账户草稿。':policy.zeroRetryOf?'重做已开启，新成绩公布后会计入统计。':latest?'已带入上次作答。请保留正确页面，只替换或补充需要修改的部分。':'自动保存草稿；点击提交后老师才会收到。'}</p><p class="form-error" role="alert"></p><div class="actions submit-actions"><button type="button" id="save-draft" class="secondary">保存草稿</button><button type="submit" class="primary desktop-submit" ${locked?'disabled':''}>${latest?'提交新版本':'提交作业'}</button></div></form></section></div><div class="mobile-submit-bar"><div><p id="mobile-page-summary"></p><p id="mobile-save-status" class="hint"></p></div>${hasPDF?'<button type="button" data-open-answer class="primary">上传作答</button>':''}<button type="submit" form="submit-form" class="primary" ${locked?'disabled':''}>${latest?'提交新版本':'提交作业'}</button></div></section>`;
+ const writingQuestions=(a.questions||[]).filter(q=>q.type==='short');
+ const useDesk=!locked&&!a.offline&&writingQuestions.length>0&&writingQuestions.length===a.questions.length;
  const lessons=mountLessonLinks(main,api),lessonDispose=state.viewCleanup;
  const calculatorTools=$('.assignment-reading .paper-brief-line');
- const closeCalculator=state.user.role==='student'&&!locked&&(a.questionFiles.length||a.questions?.length)
+ const closeCalculator=!useDesk&&state.user.role==='student'&&!locked&&(a.questionFiles.length||a.questions?.length)
    ? mountCalculatorButton(calculatorTools,{scope:['paper', state.user.id, id, a.version],toast})
    : null;
  state.viewCleanup=()=>{closeCalculator?.();lessons.destroy();lessonDispose?.();};
@@ -820,8 +825,6 @@ async function submitPage(id) {
  const form=$('#submit-form'),textArea=$('[name=answer]',form),status=$('#draft-status'),pageSummary=$('#page-summary'),mobileSummary=$('#mobile-page-summary'),mobileStatus=$('#mobile-save-status');
  let submitted=false,autosave,dirty=Boolean(useCache),writing=Promise.resolve(),localSaved=true,revision=0;
  const widget=uploadWidget($('#student-upload'),'submission',initialFiles,changed);
- const writingQuestions=(a.questions||[]).filter(q=>q.type==='short');
- const useDesk=!locked&&!a.offline&&writingQuestions.length>0&&writingQuestions.length===a.questions.length;
  let desk;
  if(!useDesk && !locked && writingQuestions.length){
    const tools=document.createElement('div');tools.className='studio-actions';
@@ -882,7 +885,7 @@ async function submitPage(id) {
  if(useDesk){
    const {mountUploadWriting}=await import('./upload-writing.js');
    if(version!==state.routeVersion)return;
-   desk=mountUploadWriting({main,a,qs:writingQuestions,state,api,put,post,go,h,clientId,form,changed});
+   desk=mountUploadWriting({main,a,qs:writingQuestions,state,api,put,post,go,h,clientId,form,changed,toast});
    const old=state.viewCleanup;state.viewCleanup=()=>{desk.destroy();old?.();};
  }else{bindPreviews();bindPaperSurface();}
 }

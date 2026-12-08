@@ -23,14 +23,15 @@ function mountDeskTools(shell){
  details.after(phoneGroup);
  const narrow=matchMedia(phoneMenuQuery);
  function place(){
-   const phone=narrow.matches && document.body.dataset.phoneShell==='student';
+   const explicit=document.documentElement.dataset.uiMode;
+   const phone=(explicit ? explicit==='phone' : narrow.matches) && document.body.dataset.phoneShell==='student';
    details.open=false;
    const source=phone?details.lastElementChild:phoneGroup;
    (phone?phoneGroup:details.lastElementChild).append(...source.children);
    details.hidden=phone;phoneGroup.hidden=!phone;
  }
- place();narrow.addEventListener('change',place);
- return ()=>{narrow.removeEventListener('change',place);unbind();};
+ place();narrow.addEventListener('change',place);document.addEventListener('ui-device-mode-change',place);
+ return ()=>{narrow.removeEventListener('change',place);document.removeEventListener('ui-device-mode-change',place);unbind();};
 }
 
 export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){

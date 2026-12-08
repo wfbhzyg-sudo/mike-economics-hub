@@ -294,7 +294,8 @@ export function createLearningUI(ctx){
         b.onclick=()=>{form.dataset.inputMode=mode;for(const button of modes.children)button.setAttribute('aria-pressed',String(button===b));
           photos.open=mode==='photo';inkDetails.open=mode==='ink';textField.hidden=!!form.querySelector('.frq-parts')||mode!=='text';};modes.append(b);
       }
-      modes.children[initial.files?.length?1:0].click();
+      const preferInk = document.documentElement.dataset.uiMode === 'tablet' && !initial.files?.length && !String(initial.correction || '').trim() && !form.querySelector('.frq-parts');
+      modes.children[initial.files?.length ? 1 : preferInk ? 2 : 0].click();
     }
     const partEditor=mountFrqParts(form.elements.correction,m,cacheKey+':part');
     if(partEditor){

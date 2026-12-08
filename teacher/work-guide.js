@@ -1,5 +1,5 @@
 import {startLectureScreen} from '../homework/lecture-screen.js';
-const link=(href,text)=>'<a href="#'+href+'">'+text+'<i aria-hidden="true">↗</i></a>';
+const link=(href,text)=>'<a href="#'+href+'">'+text+'<i aria-hidden="true">›</i></a>';
 const shortcuts=items=>items.map(([href,text])=>link(href,text)).join('');
 
 const tiles=[
@@ -19,7 +19,7 @@ export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
  const classId=state.classId;
  const first=state.firstAttention;state.firstAttention=null;
  const tile=([kind,route,title,glyph,items])=>'<article class="guide-tile gt-'+kind+'"><header><h2><a href="#'+route+'"><span class="guide-glyph">'+icon(glyph)+'</span>'+title+'<i aria-hidden="true">→</i></a></h2></header><nav aria-label="'+title+'">'+shortcuts(items.filter(([target])=>target!==route))+'</nav></article>';
- grid.innerHTML='<div class="guide-today" aria-label="今日待办" tabindex="-1" aria-busy="true"><span>今日待办</span><small>正在读取…</small></div><div class="guide-grid"><section class="guide-lecture"><div class="guide-ink"><h2>课堂讲评</h2><div class="guide-last" aria-live="polite"></div><div class="guide-hero-actions"></div></div></section>'+tiles.map(tile).join('')+'</div><footer class="guide-foot"><div>'+link('feedback','反馈中心')+link('books','教材资源')+(state.meta.capabilities.admin?link('settings','批改设置'):'')+'</div><button class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-pixel.png" alt="" width="24" height="24">Mike</button></footer>';
+ grid.innerHTML='<div class="guide-today" aria-label="今日待办" tabindex="-1" aria-busy="true"><span>今日待办</span><small>正在读取…</small></div><div class="guide-grid"><section class="guide-lecture"><div class="guide-ink"><h2>课堂讲评</h2><div class="guide-last" aria-live="polite"></div><div class="guide-hero-actions"></div></div></section>'+tiles.map(tile).join('')+'</div><footer class="guide-foot"><div>'+link('feedback','反馈中心')+link('books','教材资源')+(state.meta.capabilities.admin?link('settings','批改设置'):'')+'</div><button class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-companion-sketch.svg" alt="" width="24" height="24">Mike</button></footer>';
  const attention=document.createElement('section');
  attention.className='guide-attention';
  const className=state.meta.classes.find(c=>c.id===classId)?.name;
@@ -29,9 +29,11 @@ export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
    if(!classId)return;
    const line=attention.querySelector('p');
    try{
-     const {items,total}=await (initial||hw('class-attention/'+encodeURIComponent(classId)));
+     const data=await (initial||hw('class-attention/'+encodeURIComponent(classId)));
      if(!attention.isConnected||classId!==state.classId)return;
-     line.textContent=total?total+' 人需关注 · '+items.map(s=>s.name).join('、'):'当前班级暂无待跟进记录';
+     const items=Array.isArray(data?.items)?data.items:[];
+     const total=typeof data?.total==='number'?data.total:items.length;
+     line.textContent=total?total+' 人需关注'+(items.length?' · '+items.map(s=>s.name).join('、'):''):(data?.summary?.text||'当前班级暂无待跟进记录');
    }catch{line.textContent='打开报告查看最新记录';}
  }
  const previous=state.guideReturn;
@@ -84,7 +86,7 @@ export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
      const work=count(values[0],d=>(d.task?.grading||0)+(d.task?.requests||0));
      const corrections=count(values[1],d=>d.total);
      const questions=count(values[2],d=>d.open);
-     const books=count(values[3],d=>d.records.filter(r=>!r.resolved).length);
+     const books=count(values[3],d=>(d?.records||[]).filter(r=>!r.resolved).length);
      onCounts?.({guide:[work,corrections,questions,books].every(n=>n!==null)?work+corrections+questions+books:null,reviews:work,corrections});
     const actions=[['work/reviews','待批阅 / 复核',work,'份'],['corrections/todo','待核对订正',corrections,'条'],
        ['bank/issues','题面反馈',questions,'条'],['feedback/open','教材反馈',books,'条']];

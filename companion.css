@@ -119,8 +119,12 @@
 
 .mike-chat-status .mike-connect-action{margin-inline-start:6px;padding:6px 12px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;font:inherit;font-weight:650;cursor:pointer}.mike-connect-action:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 :host([data-keyboard]) .mike-launcher,:host([data-ink-active]) .mike-launcher { visibility:hidden; pointer-events:none; }
+.mike-launcher img[src*="companion-sketch"],.mike-chat header img[src*="companion-sketch"]{image-rendering:auto;border-radius:50%}
+:host(:not([data-notebook])) .mike-launcher > .mike-wear,:host(:not([data-notebook])) .mike-chat header > :is(.mike-wear,.mike-avatar){display:none!important}
+:host(:not([data-notebook])) .mike-launcher:has(> .mike-wear) > img,:host(:not([data-notebook])) .mike-chat header > img{display:block!important}
+:host([data-phone-mode][data-student-workspace]:not([data-in-reading-dialog])) .mike-launcher {display:none!important}
 @media (max-width:760px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
-  :host([data-student-workspace]:not([data-in-reading-dialog])) .mike-launcher {display:none!important}
+  :host([data-phone-mode][data-student-workspace]:not([data-in-reading-dialog])) .mike-launcher {display:none!important}
 }
 @supports (transition-behavior:allow-discrete) {
   :host([data-student-workspace]) .mike-chat {

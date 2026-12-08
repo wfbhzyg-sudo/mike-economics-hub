@@ -46,6 +46,9 @@ pages.add('homework/assessment-category.js');
 pages.add('homework/exam-groups.js');
 pages.add('homework/correction-return.js');
 pages.add('homework/weighted-performance.js');
+pages.add('homework/handdrawn-icons.js');
+pages.add('homework/device-mode.js');
+pages.add('homework/device-mode.css');
 pages.add('teacher/homeroom-links.html');
 const compressed = new Map();
 const server = createServer(async (request, response) => {

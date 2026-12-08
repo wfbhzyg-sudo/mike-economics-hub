@@ -74,10 +74,15 @@ export function openWorkspaceDialog(dialog, trigger = document.activeElement) {
 
 // Keep the original controls inside their view so delegated events and draft values survive.
 export const phoneMenuQuery='(max-width:760px), (max-width:950px) and (max-height:520px) and (pointer:coarse)';
+function activePhoneLayout() {
+  const explicit = typeof document !== 'undefined' ? document.documentElement.dataset.uiMode : '';
+  if (explicit) return explicit === 'phone';
+  return matchMedia(phoneMenuQuery).matches;
+}
 // On iOS the keyboard can resize only the visual viewport.
 export function fitPhoneSheet(dialog) {
   const viewport=window.visualViewport;
-  if(!viewport || !matchMedia(phoneMenuQuery).matches)return;
+  if(!viewport || !activePhoneLayout())return;
   const fit=()=>{
     const inset=viewport.scale===1?Math.max(0,innerHeight-viewport.height-viewport.offsetTop):0;
     dialog.style.setProperty('--phone-keyboard',inset+'px');
@@ -308,7 +313,7 @@ export function mountWorkspaceFilters(host, {primary = [], search, extra = [], c
   let lastLabels;
   function update(focusAfter) {
     const active = conditions();
-    const showSummary = phoneSummary && phone.matches;
+    const showSummary = phoneSummary && activePhoneLayout();
     const selected = active.filter(item => showSummary ? !item.inHeader : item.extra || item.search);
     const showReset = Boolean(clearAll && (showSummary ? selected.length : active.length));
     const count = selected.filter(item => item.extra).length;
@@ -347,11 +352,15 @@ export function mountWorkspaceFilters(host, {primary = [], search, extra = [], c
     }
   }
   const resize = () => update();
-  if (phoneSummary) phone.addEventListener('change', resize);
+  if (phoneSummary) {
+    phone.addEventListener('change', resize);
+    document.addEventListener('ui-device-mode-change', resize);
+  }
   update();
   return {update, destroy() {
     document.removeEventListener('click', onOutside);
     phone.removeEventListener('change', resize);
+    document.removeEventListener('ui-device-mode-change', resize);
   }};
 }
 
