@@ -371,7 +371,10 @@ body > .tw-brand {
 }
 @media (min-width: 761px) and (hover: hover) and (pointer: fine) {
   /* Keep every icon in the same column and row while its label fades. */
+  body .tw-shell .tw-sidebar { padding-inline: 8px; }
   #teacher-navigation { grid-template-columns: minmax(0, 1fr); }
+  /* Group headings stay on one line during intermediate sidebar widths. */
+  #teacher-navigation .tw-nav-group h2 { overflow: hidden; white-space: nowrap; }
   #teacher-navigation :is(a, summary, .teacher-mike) {
     box-sizing: border-box;
     width: 100%;
