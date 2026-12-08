@@ -11,7 +11,7 @@ export function cleanDrawing(b){
    assert(a&&typeof a.id==='string'&&/^[a-zA-Z0-9_-]{8,80}$/.test(a.id)&&!ids.has(a.id),'批注编号无效');ids.add(a.id);
    assert(Number.isInteger(a.page)&&a.page>=0&&a.page<pages.length,'批注页码无效');
    assert([a.x,a.y,a.width].every(Number.isFinite)&&a.x>=0&&a.x<=.98&&a.y>=0&&a.y<=.98&&a.width>=.08&&a.width<=1-a.x+.001,'批注位置无效');
-   return {id:a.id,page:a.page,x:a.x,y:a.y,width:a.width,text:boundedText(a.text,3000,'文字批注'),color:['#132941','#8a4438','#33664f'].includes(a.color)?a.color:'#132941'};
+   return {...(a.kind==='sticky'?{kind:'sticky'}:{}),id:a.id,page:a.page,x:a.x,y:a.y,width:a.width,text:boundedText(a.text,3000,'文字批注'),color:['#132941','#8a4438','#33664f'].includes(a.color)?a.color:'#132941'};
   });
  }
  return {pages,text:boundedText(b.text,12000,'笔记'),revision:Number(b.revision),...(annotations?{annotations}:{})};

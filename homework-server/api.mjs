@@ -698,6 +698,12 @@ export async function createHomework({externalAuth} = {}) {
         );
       const teacher = () =>
         assert(user.role === "teacher", "此操作仅对教师开放", 403);
+      if(route[0]==='platform-feedback'){
+        const {platformFeedback}=await import('./platform-feedback.mjs');
+        if(method==='POST')rate(req,'platform-feedback',30,user.id);
+        const value=await platformFeedback({db,user,method,route,url,input:['POST','PATCH'].includes(method)?await body(req,6000):{}});
+        return (json(res,value),true);
+      }
       if(route.join('/')==='homeroom-links' && ['GET','POST'].includes(method)){
         teacher();
         const {manageShares}=await import('./homeroom-share.mjs');
@@ -1140,8 +1146,8 @@ export async function createHomework({externalAuth} = {}) {
         }
         const insights=user.role==='student'?(await db.find('insight-report',{studentId:user.id})).filter(r=>r.status==='published'&&r.audience?.kind==='student').map(r=>({id:r.id,scope:r.scope,dataVersion:r.dataVersion,templateVersion:r.templateVersion,headline:r.headline,stats:r.stats,metrics:r.metrics,evidence:r.evidence,status:r.status,source:r.source,observations:r.observations,nextSteps:r.nextSteps,limitations:r.limitations,publishedAt:r.publishedAt})).slice(0,3):[];
         if(user.role==='student' && url.searchParams.get('view')==='home'){
-          const progress=mistakes.map(({assignmentId,submissionId,progressStatus,status,verification})=>
-            ({assignmentId,submissionId,progressStatus,status,verification:verification?{id:verification.id,status:verification.status,revision:verification.revision}:null}));
+          const progress=mistakes.map(({assignmentId,submissionId,questionId,progressStatus,status,verification})=>
+            ({assignmentId,submissionId,questionId,progressStatus,status,verification:verification?{id:verification.id,status:verification.status,revision:verification.revision}:null}));
           return (json(res,{insights,mistakes:progress,submissions:submissions.map(submissionCard)}),true);
         }
         const assignmentIndex=new Map(assignments.map(a=>[a.id,a]));

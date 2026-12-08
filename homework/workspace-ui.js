@@ -377,6 +377,12 @@ export function createWorkspaceUI(ctx) {
         ? `<p class="card-progress">${'已答 '+answered+'/'+total+' 题'}</p>`
         : (info.draft ? '<p class="card-progress">草稿已保存</p>' : "");
     }
+    if(state.assignmentFilter==='correct'){
+      const mistakes=bySubmission.get(info.latest?.id)||[];
+      const first=mistakes.find(m=>!['review','verified','mastered'].includes(m.progressStatus||m.status));
+      if(first?.questionId){action.target='mistakes/'+encodeURIComponent(a.id)+'/'+encodeURIComponent(first.questionId);action.action='去订正';}
+      else action.action='查看进度';
+    }
     const title = action.target ? link(action.target, highlightText(a.title, state.assignmentSearch), "card-title") : `<span class="card-title">${highlightText(a.title, state.assignmentSearch)}</span>`;
     return assignmentCard({key:info.key, dueAt:a.dueAt, title, label:action.label,
       meta:categoryBadge(a)+studentSubject(a)+publicationLabel(a,true)+'<span>'+due+'</span>',detail,
@@ -453,7 +459,7 @@ export function createWorkspaceUI(ctx) {
     }
     if(!t)indexProgress();
     let category = '';
-    let publishOrder = t ? 'desc' : 'priority';
+    let publishOrder = 'desc';
     try {
       const saved = JSON.parse(sessionStorage.getItem(key) || "{}");
       Object.assign(state, saved);
@@ -468,14 +474,12 @@ export function createWorkspaceUI(ctx) {
           ["draft", "草稿"],
         ]
       : [
-          ["all", "全部"],
-          ["todo", "待完成"],
-          ["processing", "批阅中"],
-          ["done", "已出分"],
-          ["closed", "已截止"],
+          ["todo", "未完成"],
+          ["correct", "待订正"],
+          ["done", "已完成"],
         ];
     if (!filters.some(([key]) => key === state.assignmentFilter))
-      state.assignmentFilter = "all";
+      state.assignmentFilter = t ? "all" : "todo";
     const subjects=coursesFor(state.assignments,state.classes);
     let subject=t?'all':selectedCourse(state.user.id,['all',...subjects],'all');
     const subjectOf=a=>{
@@ -496,7 +500,7 @@ export function createWorkspaceUI(ctx) {
     const toolbar=t?`<div class="assignment-toolbar teacher-filters">${filterTabs}
       <div class="assignment-search-controls">${classField}${categoryFilter}${searchField}
         <details class="teacher-filter-menu"><summary>筛选与排序</summary><div class="filter-panel">${courseField}<label><span>${sortLabel}</span>${sortControl}</label></div></details>
-      </div></div>`:`<div class="assignment-toolbar student-assignment-toolbar" data-phone-tools>${filterTabs}
+      </div></div>`:`<div class="studio-list-tabs">${filterTabs}</div><div class="assignment-toolbar student-assignment-toolbar" data-phone-tools>
       <div class="student-assignment-search">${searchField}<button type="button" data-clear-search hidden>清除</button></div>${categoryFilter}
       <select id="student-assignment-order" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select></div>`;
     main.innerHTML = `<section class="paper workspace-home"${t?"":' data-student-assignments'}>${head("", t ? "作业管理" : "我的学习", t ? "" : state.classes.map((c) => c.name).join(" · "), t && !ctx.placeClassControl ? link("new", "新建作业", "primary") + link("trash","回收站","text-button") : "")}${t ? "" : `<div data-student-focus></div>`+courseTabs(subjects,subject,{all:true})+`<div data-course-summary></div>`}${toolbar}<div data-mock-tasks></div><p class="sr-only" id="assignment-count" role="status"></p><div id="task-workspace" ${t?"data-work-scroll":""}></div></section>`;
@@ -507,6 +511,7 @@ export function createWorkspaceUI(ctx) {
       else if (!pendingSummary || refresh !== draw) pendingSummary = refresh;
     }
     let listedMocks=new Map();
+    state.studentThreeLists=!t;
     const drawMocks=mountMockList(main.querySelector('[data-mock-tasks]'),{api,link,h,state,refresh:()=>afterPreview(draw)});
     const agenda=t?null:mountRecallAgenda(main.querySelector('#task-workspace'),api);
     const sortPicker = $('#assignment-publish-order');
@@ -581,6 +586,7 @@ export function createWorkspaceUI(ctx) {
         }
       });
     });
+    let visibleLimit=24, listScope='';
     function draw() {
       pendingSummary = null;
       closePreview?.(false);
@@ -614,15 +620,20 @@ export function createWorkspaceUI(ctx) {
             (t?(fixed || !state.assignmentCourse || subjectOf(a) === state.assignmentCourse):(subject==='all'||assignmentCourse(a,state.classes)===subject)) &&
             inCategory(a) && a.title.toLocaleLowerCase().includes(term),
         );
+      const studentGroups = new Map(t ? [] : base.map(a => {
+        const info=assignmentState(a,state.submissions);
+        const progress=correctionCounts(bySubmission.get(info.latest?.id));
+        const group=['todo','closed'].includes(info.key) ? 'todo' : info.key==='done' && (progress.open || progress.review) ? 'correct' : 'done';
+        return [a.id,group];
+      }));
       const matches = (a, k) =>
         k === "all" ||
         (t
           ? k === "published"
             ? a.published
             : !a.published
-          : assignmentState(a, state.submissions).key === k);
+          : studentGroups.get(a.id) === k);
       const priority=!t&&publishOrder==='priority';
-      const extras=priority&&['all','todo'].includes(state.assignmentFilter)?taskScope.filter(x=>x.kind!=='assignment'&&x.title.toLocaleLowerCase().includes(term)):[];
       const {counts:mockCounts,rows:mockRows}=drawMocks({course:t?fixed||state.assignmentCourse:subject,term,category});
       if(t)listedMocks=new Map(mockRows.map(mock=>[mock.id,mock]));
       const mockCount=mockCounts[state.assignmentFilter]||0;
@@ -655,17 +666,17 @@ export function createWorkspaceUI(ctx) {
       } catch {}
       const pane = $("#task-workspace");
       pane.className = "";
-      if (!rows.length && !extras.length && !mockCount) {
+      if (!rows.length && !mockCount) {
         pane.innerHTML = `<div class="empty"><h2>${state.assignments.length ? "没有符合条件的作业" : t ? "准备第一份作业" : "老师发布后，作业会出现在这里"}</h2>${state.assignments.length ? '<button class="secondary" data-reset>清空筛选</button>' : t ? link("new", "新建作业", "primary") : link("account", "查看我的班级")}</div>`;
         $("[data-reset]")?.addEventListener("click", () => {
           setCategory("");
-          state.assignmentFilter = "all";
+          state.assignmentFilter = t ? "all" : "todo";
           state.assignmentSearch = "";
           state.assignmentClass = "";
           state.assignmentCourse = "";
           $("#assignment-search").value="";
           if(t)for(const control of [classControl,$("#assignment-course")]){if(control)control.value="";}
-          for(const button of $$("[data-filter]"))button.setAttribute("aria-pressed",String(button.dataset.filter==="all"));
+          for(const button of $$("[data-filter]"))button.setAttribute("aria-pressed",String(button.dataset.filter===state.assignmentFilter));
           draw();
           $("#assignment-search").focus({preventScroll:true});
         });
@@ -678,15 +689,19 @@ export function createWorkspaceUI(ctx) {
         const ordered=[];
         if(priority)for(const task of taskScope){
           if(task.kind==='assignment'&&cards.has(task.id)){ordered.push(cards.get(task.id));cards.delete(task.id);}
-          else if(task.kind==='mock' && extras.includes(task)){
-            const mock=remainingMocks.get(task.id) || {...task,questionCount:task.total,progress:task.target.startsWith('self-practice/attempt/')?{status:'active',deadlineAt:task.dueAt}:null};
-            ordered.push(mockCard(mock,task));remainingMocks.delete(task.id);
+          else if(task.kind==='mock' && remainingMocks.has(task.id)){
+            ordered.push(mockCard(remainingMocks.get(task.id),task));remainingMocks.delete(task.id);
           }
-          else if(extras.includes(task))ordered.push('<article class="assignment-row"><div><strong>'+link(task.target,h(task.title),'task-name')+'</strong><p>'+h([task.reason,progressLabel(task)].filter(Boolean).join(' · '))+'</p></div>'+link(task.target,task.action,'secondary')+'</article>');
         }
         const otherMocks=[...remainingMocks.values()].map(mock=>mockCard(mock));
-        const studentRows=priority?[...ordered,...cards.values(),...otherMocks]:[...otherMocks,...cards.values()];
-        pane.innerHTML='<div class="assignment-grid">'+studentRows.join('')+'</div>';
+        const studentRows=priority?[...ordered,...cards.values(),...otherMocks]:byPublication([...rows,...mockRows.map(m=>({...m,published:true,publishedAt:m.publishedAt||m.createdAt||m.opensAt}))],publishOrder).map(a=>cards.get(a.id)||mockCard(remainingMocks.get(a.id)));
+        const scopeKey=JSON.stringify([state.assignmentFilter,publishOrder,subject,category,term]);
+        if(scopeKey!==listScope){listScope=scopeKey;visibleLimit=24;}
+        pane.innerHTML='<div class="assignment-grid">'+studentRows.slice(0,visibleLimit).join('')+'</div>';
+        if(studentRows.length>visibleLimit){
+          const more=document.createElement('button');more.type='button';more.className='secondary';more.textContent='加载更多';pane.append(more);
+          more.onclick=()=>{const grid=pane.querySelector('.assignment-grid');grid.insertAdjacentHTML('beforeend',studentRows.slice(visibleLimit,visibleLimit+24).join(''));visibleLimit+=24;if(visibleLimit>=studentRows.length)more.remove();};
+        }
         bindActions();
         return;
       }

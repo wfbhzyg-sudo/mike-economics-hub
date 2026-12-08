@@ -15,10 +15,10 @@ function feedback(link,message){
   let timer;const close=()=>{clearTimeout(timer);el.remove();host.removeEventListener('close',close);window.removeEventListener('hashchange',close);if(dismiss===close)dismiss=null;};
   dismiss=close;host.addEventListener('close',close,{once:true});window.addEventListener('hashchange',close,{once:true});timer=setTimeout(close,7000);
 }
-export function paperDownload(kind,id) {
+export function paperDownload(kind,id,label='导出整卷 PDF') {
   const [prefix,suffix]=locations[kind];
   const path='/api/homework/'+prefix+'/'+encodeURIComponent(id)+'/'+suffix;
-  return `<a class="paper-download" href="${path}" data-paper-download download>${downloadLabel('导出整卷 PDF')}</a>`;
+  return `<a class="paper-download" href="${path}" data-paper-download download>${downloadLabel(label)}</a>`;
 }
 
 // Keep the reader, answers and running timer in place when a download fails.
