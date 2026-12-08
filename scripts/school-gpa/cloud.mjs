@@ -34,7 +34,7 @@ export async function startCloudSync() {
       ...(process.env.HOMEWORK_DB_TLS_CERT ? {ssl:{ca:Buffer.from(process.env.HOMEWORK_DB_TLS_CERT,'base64').toString(),rejectUnauthorized:true,
         checkServerIdentity:(_host,cert)=>cert.fingerprint256===process.env.HOMEWORK_DB_TLS_FINGERPRINT?undefined:new Error('Database TLS certificate changed')}}:{})});
     try {await db.connect();await runCloudCycle(db,api,teacherId);}
-    catch {console.error('School grade sync cycle unavailable');}
+    catch (error) {console.error('School grade sync cycle unavailable', error.code || error.name);}
     finally {await db.end().catch(()=>{});}
     await sleep(300000);
   }
