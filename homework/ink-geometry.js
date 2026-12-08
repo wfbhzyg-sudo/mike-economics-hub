@@ -15,14 +15,58 @@ export function shapePoints(tool,start,end,aspect=1){
     return [Math.min(1,Math.max(0,cx+rx*Math.cos(angle))),Math.min(1,Math.max(0,cy+ry*Math.sin(angle))),.5];
   });
 }
-export function touches(stroke,point,width,height){
-  const distance=10+stroke.width*width/2;
+export function dashedSegments(start,end,aspect=1){
+  const dx=end[0]-start[0],dy=(end[1]-start[1])/aspect;
+  const dist=Math.hypot(dx,dy);
+  if(dist<.008)return [[start,end]];
+  const step=.024,count=Math.min(28,Math.max(2,Math.round(dist/step)));
+  const out=[];
+  for(let i=0;i<count;i++){
+    const t0=i/count,t1=Math.min(1,(i+.56)/count);
+    out.push([
+      [start[0]+(end[0]-start[0])*t0,start[1]+(end[1]-start[1])*t0,.5],
+      [start[0]+(end[0]-start[0])*t1,start[1]+(end[1]-start[1])*t1,.5],
+    ]);
+  }
+  return out;
+}
+export function touches(stroke,point,width,height,radius=10){
+  const distance=radius+stroke.width*width/2;
   return stroke.points.some((b,i)=>{
     const a=stroke.points[Math.max(0,i-1)],dx=(b[0]-a[0])*width,dy=(b[1]-a[1])*height;
     const x=(point[0]-a[0])*width,y=(point[1]-a[1])*height;
     const t=Math.max(0,Math.min(1,(x*dx+y*dy)/(dx*dx+dy*dy||1)));
     return (x-t*dx)**2+(y-t*dy)**2<=distance**2;
   });
+}
+export function erasePartialStrokes(strokes,point,width,height,radius=12){
+  const out=[];
+  for(const stroke of strokes){
+    if(!touches(stroke,point,width,height,radius)){out.push(stroke);continue;}
+    const r2=(radius+stroke.width*width/2)**2;
+    const dense=[];
+    for(let i=0;i<stroke.points.length;i++){
+      const p=stroke.points[i];
+      if(i>0){
+        const prev=stroke.points[i-1];
+        const segLen=Math.hypot((p[0]-prev[0])*width,(p[1]-prev[1])*height);
+        const steps=Math.min(24,Math.max(1,Math.ceil(segLen/6)));
+        for(let s=1;s<steps;s++){
+          const t=s/steps;
+          dense.push([prev[0]+(p[0]-prev[0])*t,prev[1]+(p[1]-prev[1])*t,prev[2]+(p[2]-prev[2])*t]);
+        }
+      }
+      dense.push(p);
+    }
+    let run=[];
+    for(const pt of dense){
+      const hit=((pt[0]-point[0])*width)**2+((pt[1]-point[1])*height)**2<=r2;
+      if(hit){if(run.length>=2)out.push({...stroke,points:run});run=[];}
+      else run.push(pt);
+    }
+    if(run.length>=2)out.push({...stroke,points:run});
+  }
+  return out;
 }
 
 // PostgreSQL JSONB reorders object keys. Compare the actual drawing and writing.

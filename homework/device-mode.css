@@ -1482,6 +1482,9 @@ html[data-ui-mode="tablet"] body[data-shell-role="student"]:not([data-mcq-active
 /* Tablet Apple Pencil Split Handwriting & Tactile 44px Review Scoring */
 @media (min-width: 720px) {
   html[data-ui-mode="tablet"] body[data-mcq-active="true"] .mcq-question.writing-desk {
+    grid-template-columns: minmax(0, var(--frq-read-w, 42%)) 12px minmax(0, 1fr);
+  }
+  html[data-ui-mode="tablet"] body[data-mcq-active="true"] .mcq-question.writing-desk:not(:has(> .writing-split-handle)) {
     grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
   }
   html[data-ui-mode="tablet"] dialog.ink-fullscreen.frq-studio[open] .studio-panes {

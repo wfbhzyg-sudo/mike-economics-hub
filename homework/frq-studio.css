@@ -29,57 +29,399 @@ dialog.platform-feedback{max-height:min(85dvh,var(--phone-room,100dvh))}
 .frq-studio .ink-text-editor:not([hidden]){bottom:calc(max(12px,env(safe-area-inset-bottom)) + var(--phone-keyboard,0px));max-height:min(65dvh,var(--phone-room,100dvh))}
 .frq-studio .ink-text-anchor:not(.ink-sticky){background:#f5f8faed!important;border-color:#c0cdd6!important}
 
-/* FRQ shares the MCQ frame and navigation. Only the answer surface changes. */
+/* ==========================================================================
+   Notability-Inspired FRQ Split Workspace & Floating Pencil Case Studio
+   ========================================================================== */
 body[data-mcq-active=true][data-mcq-question-type=short] .mcq-work:has(.writing-desk){
   display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
-  height:100%;min-height:0;max-width:1560px;margin:auto;gap:7px;padding-bottom:0;overflow:hidden;
+  height:100%;min-height:0;max-width:1620px;margin:auto;gap:6px;padding-bottom:0;overflow:hidden;
 }
 .mcq-work>[data-page-host]{min-height:0;display:grid}
+
 body[data-mcq-active=true] .mcq-question.writing-desk{
-  display:grid;grid-template-columns:minmax(0,43fr) minmax(0,57fr);grid-template-rows:auto minmax(0,1fr);
-  width:100%;max-width:none;min-height:0;margin:0;padding:0;gap:6px 12px;overflow:hidden;
+  --frq-read-w:42%;
+  display:grid;
+  grid-template-columns:minmax(0,var(--frq-read-w)) 12px minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);
+  width:100%;max-width:none;min-height:0;margin:0;padding:0;gap:6px 0;overflow:hidden;
 }
-.writing-desk .question-view-toolbar{grid-area:1/1;min-width:0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+body[data-mcq-active=true] .mcq-question.writing-desk:not(:has(>.writing-split-handle)){
+  grid-template-columns:minmax(0,43fr) minmax(0,57fr);gap:6px 12px;
+}
+
+.writing-desk .question-view-toolbar{grid-area:1/1;min-width:0;display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding-right:4px}
 .writing-desk .question-tools{flex-wrap:wrap}
-.writing-desk .mcq-paper.question-paper{grid-area:2/1;min-width:0;min-height:0;height:100%;max-height:none;overflow:auto;margin:0;padding:8px;background:white;border:1px solid #ccd8e0;border-radius:9px;overscroll-behavior:contain}
+.writing-desk .mcq-paper.question-paper{
+  grid-area:2/1;min-width:0;min-height:0;height:100%;max-height:none;overflow:auto;margin:0;
+  padding:14px 16px;background:#ffffff;border:1px solid #d4dee7;border-radius:12px;
+  box-shadow:0 1px 3px rgba(15,23,42,.04);overscroll-behavior:contain;
+}
 .writing-desk .question-paper figure{margin:0}.writing-desk .question-paper img{height:auto}
-.writing-desk .writing-answer{grid-area:1/2/3/3;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0;padding:0 10px 8px;border:1px solid #cad6df;border-radius:10px;background:#f2f5f8}
-.writing-title{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 3px}
-.writing-title h2{margin:0;font:650 17px/1.4 system-ui;color:#172f45}
-.writing-title button,.writing-title .writing-attach{font:inherit;font-size:13px;display:inline-flex;align-items:center;min-height:32px;margin:0;padding:4px 8px;border-radius:6px;color:#24465e;background:#fff;border:1px solid #c5d3dc;cursor:pointer;position:relative}
+
+/* Notability Split-View Draggable Divider */
+.writing-split-handle{
+  grid-area:1/2/3/3;display:grid;place-items:center;cursor:col-resize;touch-action:none;user-select:none;
+}
+.writing-split-handle>span{
+  width:4px;height:38px;border-radius:99px;background:#c8d4e0;transition:background-color .15s,height .15s;
+}
+.writing-split-handle:is(:hover,:focus-visible,[data-dragging=true])>span{
+  background:#11283f;height:52px;
+}
+
+/* Right Pane: Notability Studio Desk Surface */
+.writing-desk .writing-answer{
+  grid-area:1/3/3/4;display:flex;flex-direction:column;min-width:0;min-height:0;
+  overflow:auto;overscroll-behavior:contain;margin:0;padding:8px 12px 12px;
+  border:1px solid #cfd9e3;border-radius:14px;background:#e9eef4;
+}
+.writing-desk:not(:has(>.writing-split-handle)) .writing-answer{grid-area:1/2/3/3}
+
+.writing-title{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 3px}
+.writing-title[hidden]{display:none!important}
+.writing-title h2{margin:0;font:650 16px/1.35 system-ui;color:#172f45}
+.writing-title button,.writing-title .writing-attach{
+  font:inherit;font-size:12.5px;display:inline-flex;align-items:center;gap:5px;min-height:32px;margin:0;
+  padding:4px 10px;border-radius:999px;color:#24465e;background:#fff;border:1px solid #c8d4e0;cursor:pointer;position:relative;
+}
 .writing-attach input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}.writing-attach:focus-within{outline:2px solid #397dba}
-.writing-ink{min-width:0}.writing-ink [hidden],.writing-submit:not([open]){display:none!important}
-.writing-ink .ink-tools{display:flex;flex-wrap:nowrap;align-items:center;position:sticky;top:0;z-index:3;gap:3px;padding:4px;background:#e9eff4;border-radius:8px}
-.writing-ink .ink-tools>[data-mode=hand],.writing-ink .ink-tools>[data-status]{display:none}
-.writing-tool-row{flex:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));min-width:0;gap:2px}
-.writing-ink .ink-tools .writing-tool-row button,.writing-ink .ink-tools>[popovertarget]{display:grid;place-content:center;justify-items:center;gap:2px;min-width:0;min-height:42px;padding:3px 2px;background:transparent;color:#30485b;border:1px solid transparent;border-radius:6px;font:500 12px/1.15 system-ui;white-space:nowrap}
-.writing-ink .ink-tools .writing-tool-row button[aria-pressed=true]{color:white;background:#173a56}
-.writing-tool-row svg{display:block;width:19px;height:19px}.writing-tool-row button:disabled{opacity:.45}
-.writing-ink .ink-scroll{max-height:none;min-height:0;overflow:visible;margin:7px 0;background:white;border:1px solid #cdd7df;border-radius:5px;padding:8px}
-.writing-ink .ink-scroll .ink-sheet{width:100%;min-width:0;max-width:none;box-shadow:none;margin:0;background:repeating-linear-gradient(white 0 29px,#e5edf3 29px 30px)}
-.writing-desk .ink-pages{justify-content:center;gap:5px}.writing-tabs{display:none}
+
+.writing-ink{min-width:0;display:flex;flex-direction:column;flex:1}
+.writing-ink [hidden],.writing-submit:not([open]){display:none!important}
+
+/* Notability Centered Floating Pill Pencil Case */
+.writing-ink .ink-tools.nb-desk-bar{
+  position:sticky;top:0;z-index:12;display:block;padding:2px 0 8px;
+  background:linear-gradient(180deg,#e9eef4 76%,rgba(233,238,244,0));border-radius:0;
+}
+.nb-pill-shell{
+  display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;min-width:0;
+}
+.nb-pill{
+  display:inline-flex;align-items:center;gap:3px;max-width:100%;overflow-x:auto;scrollbar-width:none;
+  padding:4px 7px;border-radius:999px;background:rgba(255,255,255,.97);
+  border:1px solid #cfd9e4;
+  box-shadow:0 6px 20px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.05);
+}
+.nb-pill::-webkit-scrollbar{display:none}
+.nb-group{display:inline-flex;align-items:center;gap:2px}
+.nb-sep{width:1px;height:24px;background:#dce4ec;margin:0 3px;flex:none}
+
+.writing-ink .nb-tool-btn{
+  position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  min-width:44px;min-height:40px;padding:4px 7px 6px;margin:0;border:0;border-radius:12px;
+  background:transparent;color:#334155;font:550 11px/1.1 system-ui,-apple-system,sans-serif;
+  white-space:nowrap;cursor:pointer;transition:background-color .14s,color .14s,transform .1s;
+}
+.writing-ink .nb-tool-btn.nb-icon-only{min-width:36px;padding:4px 6px;border-radius:999px}
+.writing-ink .nb-tool-btn:hover:not(:disabled){background:#f1f5f9;color:#0f172a}
+.writing-ink .nb-tool-btn:disabled{opacity:.36;cursor:default}
+.writing-ink .nb-tool-btn[aria-pressed=true]{
+  background:#ecf3fa;color:#0f2740;box-shadow:inset 0 0 0 1.5px rgba(17,40,63,.16);font-weight:650;
+}
+.nb-tool-glyph{display:grid;place-items:center;width:20px;height:20px}
+.nb-tool-glyph svg{width:19px;height:19px;display:block}
+.nb-tool-label{font-size:10.5px;line-height:1.1}
+
+/* Live Ink Color Bar / Caret on Pen, Highlighter, Text & Shapes */
+.nb-color-bar{
+  position:absolute;bottom:2.5px;left:50%;transform:translateX(-50%);
+  width:10px;height:3px;border-radius:99px;background:var(--nb-accent,#132941);
+  transition:width .15s,height .15s;
+}
+.nb-tool-btn[aria-pressed=true] .nb-color-bar{width:20px;height:3.5px}
+.nb-caret-dot{
+  position:absolute;top:2px;right:3px;font-size:8.5px;line-height:1;color:#64748b;opacity:.75;
+}
+.nb-tool-btn[aria-pressed=true] .nb-caret-dot{color:#0f2740;opacity:1}
+
+/* Compact Attachment Pill on Right of Notability Bar */
+.nb-side-actions{display:inline-flex;align-items:center;gap:6px}
+.nb-side-actions:empty{display:none}
+.writing-ink .nb-attach-pill{
+  position:relative;display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:5px;
+  height:40px;min-height:40px;padding:0 13px;margin:0;box-sizing:border-box;
+  border-radius:999px;background:rgba(255,255,255,.97);border:1px solid #cfd9e4;color:#1e3a54;
+  font:600 12.5px/1 system-ui,-apple-system,sans-serif;cursor:pointer;
+  box-shadow:0 4px 12px rgba(15,23,42,.06);white-space:nowrap;
+}
+.nb-attach-pill:hover{background:#ffffff;border-color:#94a3b8}
+.nb-attach-pill svg{width:15px;height:15px;flex:none}
+.nb-attach-pill input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+
+/* Notability Floating Tool Settings Popover Window (小窗口) */
+.nb-popover{
+  position:fixed;z-index:85;box-sizing:border-box;padding:14px 15px;
+  border-radius:16px;background:rgba(255,255,255,.98);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid #cbd5e1;
+  box-shadow:0 18px 44px rgba(15,23,42,.18),0 3px 10px rgba(15,23,42,.07);
+  color:#0f172a;display:grid;gap:10px;
+}
+.nb-popover::before{
+  content:"";position:absolute;left:var(--nb-arrow-x,50%);width:11px;height:11px;
+  background:#ffffff;transform:translateX(-50%) rotate(45deg);
+}
+.nb-popover[data-placement=below]::before{top:-6px;border-left:1px solid #cbd5e1;border-top:1px solid #cbd5e1}
+.nb-popover[data-placement=above]::before{bottom:-6px;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1}
+
+.nb-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nb-pop-head strong{font:700 13.5px/1.2 system-ui,-apple-system,sans-serif;color:#0f172a}
+.nb-pop-badge{
+  font:600 11px/1.2 ui-monospace,SFMono-Regular,system-ui,sans-serif;
+  color:#475569;background:#f1f5f9;padding:3px 7px;border-radius:999px;
+}
+.nb-section-label{font:600 11.5px/1.2 system-ui,-apple-system,sans-serif;color:#64748b;margin-bottom:-3px}
+
+/* Live Stroke & Text Preview Well */
+.nb-wave-box{
+  height:42px;display:grid;place-items:center;border-radius:10px;
+  background:#f8fafc;border:1px solid #e2e8f0;overflow:hidden;
+}
+.nb-wave-svg{width:100%;height:42px;display:block}
+.nb-text-preview{
+  min-height:44px;display:flex;align-items:center;justify-content:center;padding:6px 10px;
+  border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;
+  font-family:Arial,"PingFang SC",sans-serif;font-weight:500;line-height:1.25;text-align:center;
+}
+
+/* Segmented Controls Inside Popover */
+.writing-ink .nb-popover button{transition:none}
+.writing-ink :is(.nb-tool-btn,.nb-popover button):focus:not(:focus-visible){outline:none!important;box-shadow:none}
+.nb-seg{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:3px;
+  border-radius:10px;background:#eef2f6;
+}
+.writing-ink .nb-seg button{
+  min-height:30px;padding:4px 8px;border:0!important;outline:none;background-image:none;
+  border-radius:7px;background:transparent;
+  color:#475569;font:600 12px/1.1 system-ui,-apple-system,sans-serif;cursor:pointer;
+}
+.writing-ink .nb-seg button[aria-pressed=true]{
+  background:#ffffff!important;color:#0f2740!important;box-shadow:0 1px 3px rgba(15,23,42,.1)!important;
+}
+
+/* Thickness Preset Dots & Fine Slider */
+.nb-thickness-row{
+  display:flex;align-items:center;justify-content:space-around;gap:6px;padding:2px 0;
+}
+.writing-ink .nb-dot-btn{
+  width:36px;height:36px;min-width:36px;min-height:36px;padding:0;border-radius:50%;
+  border:1.5px solid #e2e8f0;background:#f8fafc;display:grid;place-items:center;cursor:pointer;
+}
+.writing-ink .nb-dot-btn:hover{border-color:#94a3b8;background:#ffffff}
+.writing-ink .nb-dot-btn[aria-pressed=true]{
+  border-color:#11283f;background:#ffffff;box-shadow:0 0 0 2px rgba(17,40,63,.16);
+}
+.nb-dot-btn i{display:block;border-radius:50%;pointer-events:none}
+
+.nb-slider{width:100%;margin:0;accent-color:#11283f;height:22px;cursor:pointer}
+
+/* Tactile Circular Ink & Highlighter Color Swatches */
+.nb-swatch-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;justify-items:center;padding:2px 0;
+}
+.nb-swatch-grid.nb-swatch-6{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.writing-ink .nb-swatch{
+  width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border-radius:50%;
+  background:var(--sw);border:2px solid rgba(15,23,42,.12);cursor:pointer;
+  transition:transform .12s,box-shadow .12s;
+}
+.writing-ink .nb-swatch:hover{transform:scale(1.08)}
+.writing-ink .nb-swatch[aria-pressed=true]{
+  border-color:#ffffff;box-shadow:0 0 0 2.5px #11283f;transform:scale(1.08);
+}
+
+/* Font Size Controls in Text Popover */
+.nb-size-controls{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:6px;align-items:center}
+.writing-ink .nb-step-btn{
+  width:36px;height:34px;min-height:34px;padding:0;border-radius:8px;
+  border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font:700 12.5px/1 system-ui;cursor:pointer;
+}
+.nb-size-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.writing-ink .nb-size-presets button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:34px;padding:2px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;
+  color:#334155;font:700 12px/1.05 system-ui;cursor:pointer;
+}
+.nb-size-presets button small{font:500 9.5px/1.1 system-ui;color:#64748b}
+.writing-ink .nb-size-presets button[aria-pressed=true]{
+  background:#11283f;border-color:#11283f;color:#ffffff;
+}
+.nb-size-presets button[aria-pressed=true] small{color:#dce6f1}
+.nb-pop-hint{margin:0;font:450 11.5px/1.4 system-ui;color:#64748b}
+
+/* Shapes & Paper Template Grids */
+.nb-shape-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.writing-ink .nb-shape-choice{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:52px;padding:6px 4px;border-radius:10px;border:1px solid #e2e8f0;
+  background:#f8fafc;color:#334155;font:600 11px/1.1 system-ui;cursor:pointer;
+}
+.nb-shape-choice svg{width:19px;height:19px}
+.writing-ink .nb-shape-choice[aria-pressed=true]{
+  background:#ecf3fa;border-color:#11283f;color:#0f2740;box-shadow:inset 0 0 0 1px #11283f;
+}
+
+.nb-paper-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.writing-ink .nb-paper-choice{
+  display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 2px;
+  border-radius:9px;border:1px solid #e2e8f0;background:#f8fafc;color:#334155;
+  font:600 10.5px/1.15 system-ui;cursor:pointer;
+}
+.writing-ink .nb-paper-choice[aria-pressed=true]{
+  background:#ecf3fa;border-color:#11283f;color:#0f2740;
+}
+.nb-paper-thumb{
+  width:34px;height:26px;border-radius:4px;border:1px solid #cbd5e1;background:#ffffff;display:block;
+}
+.nb-paper-thumb[data-tpl=ruled]{background:repeating-linear-gradient(180deg,#fff 0 6px,#cbd5e1 6px 7px)}
+.nb-paper-thumb[data-tpl=wide]{background:repeating-linear-gradient(180deg,#fff 0 10px,#cbd5e1 10px 11px)}
+.nb-paper-thumb[data-tpl=grid]{background:linear-gradient(#dce5ee 1px,transparent 1px) 0 0/7px 7px,linear-gradient(90deg,#dce5ee 1px,#fff 1px) 0 0/7px 7px}
+.nb-paper-thumb[data-tpl=dotted]{background:radial-gradient(#94a3b8 .9px,#fff .9px) 0 0/7px 7px}
+
+.writing-ink .nb-clear-page-btn,.writing-ink .nb-memo-toggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:34px;
+  padding:6px 10px;border-radius:9px;border:1px solid #e2e8f0;background:#f8fafc;
+  color:#334155;font:600 12px/1.2 system-ui;cursor:pointer;
+}
+.writing-ink .nb-clear-page-btn{color:#991b1b;background:#fef2f2;border-color:#fecaca}
+.writing-ink .nb-clear-page-btn:hover{background:#fee2e2}
+.nb-clear-page-btn svg{width:15px;height:15px}
+
+/* Elevated Notability Paper Sheet & Selectable Rulings */
+.writing-ink .ink-scroll{
+  max-height:none;min-height:0;overflow:visible;margin:2px 0 8px;padding:2px 2px 6px;
+  background:transparent;border:0;
+}
+.writing-ink .ink-scroll .ink-sheet{
+  --paper-bg:#ffffff;
+  --paper-line:#e2ebf3;
+  --paper-margin:rgba(224,122,122,.26);
+  width:100%;min-width:0;max-width:none;margin:0;
+  border-radius:6px;border:1px solid #d2dce6;
+  box-shadow:0 3px 14px rgba(15,23,42,.07),0 1px 3px rgba(15,23,42,.04);
+  background-color:var(--paper-bg);
+  background-image:
+    linear-gradient(90deg,transparent 42px,var(--paper-margin) 42px 43px,transparent 43px),
+    repeating-linear-gradient(180deg,transparent 0 29px,var(--paper-line) 29px 30px);
+}
+.writing-ink .ink-scroll .ink-sheet[data-paper-tone=cream]{
+  --paper-bg:#fcfaf2;
+  --paper-line:#e6e0ce;
+  --paper-margin:rgba(196,110,96,.24);
+}
+.writing-ink .ink-scroll .ink-sheet[data-paper-template=wide]{
+  background-image:
+    linear-gradient(90deg,transparent 42px,var(--paper-margin) 42px 43px,transparent 43px),
+    repeating-linear-gradient(180deg,transparent 0 39px,var(--paper-line) 39px 40px);
+}
+.writing-ink .ink-scroll .ink-sheet[data-paper-template=grid]{
+  background-image:
+    linear-gradient(var(--paper-line) 1px,transparent 1px),
+    linear-gradient(90deg,var(--paper-line) 1px,transparent 1px);
+  background-size:24px 24px;
+}
+.writing-ink .ink-scroll .ink-sheet[data-paper-template=dotted]{
+  background-image:radial-gradient(#b6c4d2 1.15px,transparent 1.15px);
+  background-size:22px 22px;
+}
+.writing-ink .ink-scroll .ink-sheet[data-paper-template=blank]{
+  background-image:none;
+}
+
+.nb-page-corner{
+  position:absolute;top:7px;right:10px;z-index:1;pointer-events:none;
+  font:600 10.5px/1 ui-monospace,SFMono-Regular,system-ui,sans-serif;color:#94a3b8;
+}
+
+/* Notability Floating Page Footer */
+.writing-desk .ink-pages{
+  justify-content:center;gap:6px;padding:4px 0 2px;
+}
+.writing-desk .ink-pages button{
+  min-height:30px;padding:4px 10px;border-radius:999px;border:1px solid #cbd5e1;
+  background:#ffffff;color:#1e3a54;font:600 12px/1 system-ui;
+}
+.writing-desk .ink-pages [data-page]{
+  font:600 12px/1 system-ui;color:#475569;padding:0 4px;
+}
+
+.writing-tabs{display:none}
 body[data-mcq-active=true][data-mcq-question-type=short] .mcq-work:has(.writing-desk)>.mcq-answerbar{position:relative;inset:auto;padding:4px 0;margin:0;z-index:2}
 .mcq-work:has(.writing-desk)>.mcq-error:empty{display:none}
 .writing-submit header{display:flex;justify-content:space-between;align-items:center}.writing-submit[open]{max-height:83dvh;overflow:auto}.writing-submit .desktop-submit{display:inline-flex!important}
+
 @media(max-width:700px){
- body[data-mcq-active=true] .mcq-question.writing-desk{grid-template: auto auto minmax(0,1fr)/minmax(0,1fr);gap:4px}
+ body[data-mcq-active=true] .mcq-question.writing-desk{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)!important;gap:4px}
+ .writing-split-handle{display:none!important}
  .writing-desk .question-view-toolbar{grid-area:1/1}.writing-desk .writing-tabs{grid-area:2/1;display:flex;justify-self:start;gap:3px;background:#eaf0f4;border-radius:7px;padding:2px}
  .writing-tabs button{min-height:34px;border:0;border-radius:5px;padding:4px 12px;color:#294257;background:transparent}.writing-tabs button[aria-pressed=true]{background:#183b55;color:white}
- .writing-desk .writing-answer,.writing-desk .mcq-paper.question-paper{grid-area:3/1}
+ .writing-desk .writing-answer,.writing-desk .mcq-paper.question-paper{grid-area:3/1!important}
  .writing-desk[data-pane=write]>.question-paper,.writing-desk[data-pane=read]>.writing-answer{display:none}
- .writing-desk .writing-answer{padding-inline:4px}.writing-title{padding:3px 5px}.writing-ink .ink-tools .writing-tool-row span{display:none}
+ .writing-desk .writing-answer{padding:6px 6px 10px}
+ .nb-pill-shell{flex-wrap:nowrap;gap:5px}
+ .nb-pill{padding:3px 5px;gap:1px;flex:0 1 auto;min-width:0}
+ .nb-sep{margin:0 1px;height:20px}
+ .writing-ink .nb-tool-label{display:none}
+ .writing-ink .nb-tool-btn{min-width:31px;min-height:34px;padding:3px 3px 5px;border-radius:9px}
+ .writing-ink .nb-tool-btn.nb-icon-only{min-width:28px;padding:3px}
+ .nb-tool-glyph{width:18px;height:18px}
+ .nb-tool-glyph svg{width:17px;height:17px}
+ .writing-ink .nb-attach-pill span{display:none}
+ .writing-ink .nb-attach-pill{width:36px;height:36px;min-height:36px;padding:0;flex:none}
 }
 
-/* Answer text lives in the same coordinate space as pen strokes. */
-.writing-ink .paper-text-item{position:absolute;box-sizing:border-box;min-height:1.35em;line-height:1.35;font-family:Arial,"PingFang SC",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;text-align:start}
-.writing-ink .paper-text-item span{pointer-events:auto;touch-action:manipulation;cursor:text}
-.writing-ink .paper-text-item.is-selected{outline:1px dashed #5680a1;z-index:1}
-.writing-ink .paper-text-item textarea{display:block;box-sizing:border-box;width:100%;min-height:1.35em!important;max-height:none;margin:0;padding:0;border:0!important;border-radius:0;outline:none!important;box-shadow:none!important;resize:none;overflow:hidden;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;line-height:inherit;pointer-events:auto}
-.writing-ink .paper-text-actions{position:absolute;z-index:2;display:flex;pointer-events:auto;gap:2px;padding:3px;border-radius:8px;background:#17364c;box-shadow:0 2px 7px #102d4030}
+/* Answer text lives in the same coordinate space as pen strokes — Notability Blue Selection Box */
+.writing-ink .paper-text-item{
+  position:absolute;box-sizing:border-box;min-height:1.35em;line-height:1.35;
+  font-family:Arial,"PingFang SC",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;
+  pointer-events:none;text-align:start;padding:1px 3px;border-radius:4px;
+}
+.writing-ink .paper-text-item span:not(.paper-text-resize){pointer-events:auto;touch-action:manipulation;cursor:text}
+.writing-ink .paper-text-item.is-selected{
+  outline:1.5px solid #2563eb;background:rgba(37,99,235,.03);z-index:2;
+}
+.writing-ink .paper-text-resize{display:none}
+.writing-ink .paper-text-item.is-selected .paper-text-resize{
+  display:block;position:absolute;right:-5px;top:50%;transform:translateY(-50%);
+  width:8px;height:22px;border-radius:99px;background:#2563eb;border:1.5px solid #ffffff;
+  box-shadow:0 1px 3px rgba(15,23,42,.25);pointer-events:auto;touch-action:none;cursor:ew-resize;
+}
+.writing-ink .paper-text-item textarea{
+  display:block;position:absolute;top:0;left:0;box-sizing:border-box;width:100%;
+  min-height:1.35em!important;max-height:none;margin:0;padding:1px 3px;
+  border:0!important;border-radius:0;outline:none!important;box-shadow:none!important;
+  resize:none;overflow-y:auto;background:transparent;color:inherit;font:inherit;
+  letter-spacing:inherit;line-height:inherit;pointer-events:auto;
+}
+.writing-ink .paper-text-actions{
+  position:absolute;z-index:3;display:flex;align-items:center;pointer-events:auto;
+  gap:2px;padding:3px 5px;border-radius:999px;background:rgba(15,39,64,.95);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 6px 18px rgba(15,23,42,.22);max-width:calc(100% - 4px);overflow-x:auto;scrollbar-width:none;
+}
 .writing-ink .paper-text-actions[hidden]{display:none}
-.writing-ink .paper-text-actions button{min-width:30px;min-height:30px;width:auto;margin:0;padding:2px 5px;line-height:1;color:white;background:transparent;border:0;border-radius:5px;font:600 13px/1.1 system-ui;white-space:nowrap}
-.writing-ink .paper-text-actions button:focus-visible,.writing-ink .paper-text-actions button:hover{background:#38576c}
+.writing-ink .paper-text-actions button{
+  min-width:28px;min-height:28px;width:auto;margin:0;padding:2px 6px;line-height:1;
+  color:#ffffff;background:transparent;border:0;border-radius:999px;
+  font:600 12.5px/1.1 system-ui;white-space:nowrap;cursor:pointer;
+}
+.writing-ink .paper-text-actions button:focus-visible,.writing-ink .paper-text-actions button:hover:not(:disabled){background:rgba(255,255,255,.16)}
+.writing-ink .paper-text-actions button:disabled{opacity:.4}
+.writing-ink .paper-text-size-readout{
+  font:650 11px/1 ui-monospace,SFMono-Regular,system-ui;color:#cbd5e1;padding:0 3px;
+}
+.writing-ink .paper-text-swatches{
+  display:inline-flex;align-items:center;gap:4px;padding:0 5px;margin:0 2px;
+  border-inline:1px solid rgba(255,255,255,.18);
+}
+.writing-ink .paper-text-actions .paper-text-swatch{
+  width:16px;height:16px;min-width:16px;min-height:16px;padding:0;border-radius:50%;
+  background:var(--sw);border:1.5px solid rgba(255,255,255,.65);
+}
+.writing-ink .paper-text-actions .paper-text-swatch[aria-pressed=true]{
+  border-color:#ffffff;box-shadow:0 0 0 1.5px #60a5fa;transform:scale(1.12);
+}
 .writing-ink [data-text-action=move]{touch-action:none;cursor:move}
-
-.writing-ink .paper-text-item.is-selected span{touch-action:none;cursor:move}
-.writing-ink .paper-text-item textarea{position:absolute;top:0;left:0;overflow-y:auto}
+.writing-ink .paper-text-item.is-selected span:not(.paper-text-resize){touch-action:none;cursor:move}

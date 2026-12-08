@@ -1,20 +1,762 @@
 import {handdrawnIcon} from './handdrawn-icons.js';
-export function writingTools(toolbar){
-  const buttons=[['[data-mode=text]','text','文字'],['[data-tool=pen]','pen','钢笔'],['[data-tool=highlight]','high','荧光笔'],['[data-tool=eraser]','erase','笔画擦'],['[data-tool=line]','line','直线'],['[data-tool=arrow]','arrowTool','箭头'],['[data-tool=ellipse]','circle','椭圆'],['[data-undo]','undo','撤销']];
-  const group=document.createElement('div');group.className='writing-tool-row';toolbar.prepend(group);
-  for(const [selector,icon,name] of buttons){
-    const button=toolbar.querySelector(selector);group.append(button);
-    button.innerHTML=handdrawnIcon(icon,'ui-icon')+'<span>'+name+'</span>';
-    button.title=name;button.setAttribute('aria-label',name);
-  }
-  toolbar.querySelector('.ink-tool-popover').prepend(toolbar.querySelector('[data-mode=hand]'));
-  toolbar.querySelector('[popovertarget]').textContent='更多';
-}
-export const deskTabs='<div class="writing-tabs" role="group" aria-label="答题视图"><button type="button" data-desk-pane="read" aria-pressed="false">原题</button><button type="button" data-desk-pane="write" aria-pressed="true">答题纸</button></div>';
-export function bindDeskTabs(root){
-  root.dataset.pane='write';
-  for(const b of root.querySelectorAll('[data-desk-pane]'))b.onclick=()=>{
-    root.dataset.pane=b.dataset.deskPane;
-    for(const x of root.querySelectorAll('[data-desk-pane]'))x.setAttribute('aria-pressed',String(x===b));
+
+export const NOTABILITY_INK_COLORS = [
+  ['#132941', '深墨蓝'],
+  ['#111827', '炭黑'],
+  ['#1d4ed8', '钴蓝'],
+  ['#c2410c', '朱砂红'],
+  ['#8a4438', '赭红'],
+  ['#33664f', '松石绿'],
+  ['#6d28d9', '紫罗兰'],
+  ['#64748b', '石墨灰'],
+];
+
+export const NOTABILITY_HIGHLIGHT_COLORS = [
+  ['#e9c74b', '荧光黄'],
+  ['#6ee7b7', '薄荷绿'],
+  ['#93c5fd', '天青蓝'],
+  ['#fca5a5', '珊瑚粉'],
+  ['#fdba74', '暖杏橙'],
+  ['#c4b5fd', '薰衣草紫'],
+];
+
+export const PEN_WIDTH_PRESETS = [
+  [0.0018, '极细', 4],
+  [0.0028, '细', 6],
+  [0.0044, '中', 8.5],
+  [0.0066, '粗', 11.5],
+  [0.0096, '特粗', 14.5],
+];
+
+export const HIGHLIGHT_WIDTH_PRESETS = [
+  [0.013, '细', 7],
+  [0.019, '标准', 10],
+  [0.025, '宽', 13],
+  [0.030, '特宽', 16],
+];
+
+export const SHAPE_ITEMS = [
+  ['line', 'line', '直线'],
+  ['dashed', 'dashed', '虚线'],
+  ['arrow', 'arrowTool', '箭头'],
+  ['ellipse', 'circle', '椭圆'],
+];
+
+export const PAPER_TEMPLATES = [
+  ['ruled', '标准横线'],
+  ['wide', '宽距横线'],
+  ['grid', '方格坐标'],
+  ['dotted', '点阵纸'],
+  ['blank', '空白纸'],
+];
+
+const PREFS_KEY = 'mike-notability-prefs-v1';
+
+export function readNotabilityPrefs() {
+  const defaults = {
+    pen: { color: '#132941', width: 0.0028, monoline: false },
+    highlight: { color: '#e9c74b', width: 0.019, straight: false },
+    text: { color: '#132941', size: 16 },
+    eraser: { mode: 'stroke', radius: 12 },
+    shape: { kind: 'line', color: '#132941', width: 0.0034 },
+    paper: { template: 'ruled', tone: 'white' },
   };
+  try {
+    const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+    return {
+      pen: { ...defaults.pen, ...(raw.pen || {}) },
+      highlight: { ...defaults.highlight, ...(raw.highlight || {}) },
+      text: { ...defaults.text, ...(raw.text || {}) },
+      eraser: { ...defaults.eraser, ...(raw.eraser || {}) },
+      shape: { ...defaults.shape, ...(raw.shape || {}) },
+      paper: { ...defaults.paper, ...(raw.paper || {}) },
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export function writeNotabilityPrefs(prefs) {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {}
+}
+
+function strokeWaveSvg({ color, width, highlight = false, monoline = false }) {
+  const px = highlight
+    ? Math.max(8, Math.min(20, width * 620))
+    : Math.max(1.4, Math.min(9.5, width * 760));
+  const opacity = highlight ? 0.42 : 1;
+  const cap = highlight ? 'butt' : 'round';
+  return `<svg viewBox="0 0 220 42" class="nb-wave-svg" aria-hidden="true">
+    <path d="M16 27 C52 9, 86 35, 120 20 C152 6, 178 31, 204 16" fill="none" stroke="${color}" stroke-width="${px.toFixed(1)}" stroke-linecap="${cap}" stroke-linejoin="round" opacity="${opacity}"/>
+    ${!highlight && !monoline ? `<circle cx="204" cy="16" r="${Math.max(1, px * 0.36).toFixed(1)}" fill="${color}"/>` : ''}
+  </svg>`;
+}
+
+export function mountNotabilityDesk({ root, sheet, prefs, getState, actions }) {
+  const toolbar = root.querySelector('.ink-tools');
+  toolbar.classList.add('nb-desk-bar');
+
+  // Relocate outer attachment trigger into the sleek Notability top utility slot
+  const answerCard = root.closest('.writing-answer');
+  const titleHeader = answerCard?.querySelector(':scope > .writing-title');
+  const attachControl = titleHeader?.querySelector('.writing-attach, [data-upload]');
+
+  toolbar.innerHTML = `
+    <div class="nb-pill-shell">
+      <div class="nb-pill" role="group" aria-label="Notability 书写工具栏">
+        <div class="nb-group nb-history-group">
+          <button type="button" class="nb-tool-btn nb-icon-only" data-undo title="撤销 (Undo)" aria-label="撤销">${handdrawnIcon('undo', 'ui-icon')}</button>
+          <button type="button" class="nb-tool-btn nb-icon-only" data-redo title="重做 (Redo)" aria-label="重做">${handdrawnIcon('redo', 'ui-icon')}</button>
+        </div>
+        <span class="nb-sep" aria-hidden="true"></span>
+        <div class="nb-group nb-main-tools">
+          <button type="button" class="nb-tool-btn nb-has-popover" data-nb-tool="text" data-mode="text" aria-label="文字工具（再次点击调整字号与颜色）" title="文字 · 再次点击设置颜色与字号">
+            <span class="nb-tool-glyph">${handdrawnIcon('text', 'ui-icon')}</span>
+            <span class="nb-tool-label">文字</span>
+            <span class="nb-color-bar" data-open-popover="text" title="打开文字样式设置"></span>
+          </button>
+          <button type="button" class="nb-tool-btn nb-has-popover" data-nb-tool="pen" data-tool="pen" aria-label="钢笔（再次点击调整颜色与粗细）" title="钢笔 · 再次点击设置颜色与粗细">
+            <span class="nb-tool-glyph">${handdrawnIcon('pen', 'ui-icon')}</span>
+            <span class="nb-tool-label">钢笔</span>
+            <span class="nb-color-bar" data-open-popover="pen" title="打开钢笔颜色与粗细设置"></span>
+          </button>
+          <button type="button" class="nb-tool-btn nb-has-popover" data-nb-tool="highlight" data-tool="highlight" aria-label="荧光笔（再次点击调整颜色与粗细）" title="荧光笔 · 再次点击设置颜色与粗细">
+            <span class="nb-tool-glyph">${handdrawnIcon('high', 'ui-icon')}</span>
+            <span class="nb-tool-label">荧光笔</span>
+            <span class="nb-color-bar" data-open-popover="highlight" title="打开荧光笔设置"></span>
+          </button>
+          <button type="button" class="nb-tool-btn nb-has-popover" data-nb-tool="eraser" data-tool="eraser" aria-label="橡皮擦（再次点击调整擦除方式）" title="橡皮擦 · 再次点击设置整笔/局部擦除">
+            <span class="nb-tool-glyph">${handdrawnIcon('erase', 'ui-icon')}</span>
+            <span class="nb-tool-label">橡皮</span>
+            <span class="nb-caret-dot" data-open-popover="eraser" title="打开橡皮擦设置">▾</span>
+          </button>
+          <button type="button" class="nb-tool-btn nb-has-popover" data-nb-tool="shape" data-shape-trigger aria-label="图形与经济学曲线工具（再次点击切换直线、虚线、箭头、椭圆）" title="经济学绘图（直线/虚线/箭头/椭圆）">
+            <span class="nb-tool-glyph" data-shape-glyph>${handdrawnIcon('line', 'ui-icon')}</span>
+            <span class="nb-tool-label" data-shape-label>直线</span>
+            <span class="nb-color-bar" data-open-popover="shape" title="打开图形工具与颜色粗细设置"></span>
+          </button>
+          <button type="button" class="nb-tool-btn" data-nb-tool="hand" data-mode="hand" aria-label="浏览与滚动页面" title="手掌滚动浏览">
+            <span class="nb-tool-glyph">${handdrawnIcon('hand', 'ui-icon')}</span>
+            <span class="nb-tool-label">浏览</span>
+          </button>
+        </div>
+        <span class="nb-sep" aria-hidden="true"></span>
+        <div class="nb-group nb-utility-group">
+          <button type="button" class="nb-tool-btn nb-has-popover" data-paper-trigger aria-label="纸张模板与背景设置" title="切换横线、方格坐标纸或护眼底色">
+            <span class="nb-tool-glyph">${handdrawnIcon('paperGrid', 'ui-icon')}</span>
+            <span class="nb-tool-label">纸张</span>
+          </button>
+        </div>
+      </div>
+      <div class="nb-side-actions"></div>
+    </div>
+    <div class="nb-popover" hidden role="dialog" aria-label="工具样式设置"></div>
+    <span role="status" data-status hidden></span>
+  `;
+
+  const sideActions = toolbar.querySelector('.nb-side-actions');
+  if (attachControl) {
+    attachControl.classList.add('nb-attach-pill');
+    const fileInput = attachControl.querySelector('input[type="file"]');
+    const labelText = attachControl.textContent.trim() || '附件';
+    if (fileInput) {
+      attachControl.innerHTML = `${handdrawnIcon('clip', 'ui-icon')}<span>${labelText}</span>`;
+      attachControl.append(fileInput);
+    } else {
+      attachControl.innerHTML = `${handdrawnIcon('clip', 'ui-icon')}<span>${labelText}</span>`;
+    }
+    sideActions.append(attachControl);
+    if (titleHeader && !titleHeader.querySelector('button, label, input, a')) {
+      titleHeader.hidden = true;
+    }
+  }
+
+  const popover = toolbar.querySelector('.nb-popover');
+  let openKind = null;
+  let anchorBtn = null;
+
+  function applyPaperAppearance() {
+    sheet.dataset.paperTemplate = prefs.paper.template || 'ruled';
+    sheet.dataset.paperTone = prefs.paper.tone || 'white';
+  }
+
+  function syncToolbarIndicators() {
+    const st = getState();
+    const activeText = st.selectedTextStyle || prefs.text;
+
+    const textBtn = toolbar.querySelector('[data-nb-tool="text"]');
+    textBtn.style.setProperty('--nb-accent', activeText.color);
+    textBtn.setAttribute('aria-pressed', String(st.mode === 'text'));
+
+    const penBtn = toolbar.querySelector('[data-nb-tool="pen"]');
+    penBtn.style.setProperty('--nb-accent', prefs.pen.color);
+    penBtn.style.setProperty('--ink-pen-tip', prefs.pen.color);
+    penBtn.setAttribute('aria-pressed', String(st.mode === 'write' && st.tool === 'pen'));
+
+    const hiBtn = toolbar.querySelector('[data-nb-tool="highlight"]');
+    hiBtn.style.setProperty('--nb-accent', prefs.highlight.color);
+    hiBtn.style.setProperty('--ink-hi', prefs.highlight.color);
+    hiBtn.setAttribute('aria-pressed', String(st.mode === 'write' && st.tool === 'highlight'));
+
+    const eraseBtn = toolbar.querySelector('[data-nb-tool="eraser"]');
+    eraseBtn.setAttribute('aria-pressed', String(st.mode === 'write' && st.tool === 'eraser'));
+
+    const shapeMeta = SHAPE_ITEMS.find(([k]) => k === prefs.shape.kind) || SHAPE_ITEMS[0];
+    const shapeBtn = toolbar.querySelector('[data-nb-tool="shape"]');
+    const isShape = st.mode === 'write' && SHAPE_ITEMS.some(([k]) => k === st.tool);
+    shapeBtn.style.setProperty('--nb-accent', prefs.shape.color);
+    shapeBtn.setAttribute('aria-pressed', String(isShape));
+    shapeBtn.querySelector('[data-shape-glyph]').innerHTML = handdrawnIcon(shapeMeta[1], 'ui-icon');
+    shapeBtn.querySelector('[data-shape-label]').textContent = shapeMeta[2];
+
+    const handBtn = toolbar.querySelector('[data-nb-tool="hand"]');
+    handBtn.setAttribute('aria-pressed', String(st.mode === 'hand'));
+
+    const paperBtn = toolbar.querySelector('[data-paper-trigger]');
+    paperBtn.setAttribute('aria-expanded', String(openKind === 'paper'));
+    applyPaperAppearance();
+  }
+
+  function positionPopover() {
+    if (popover.hidden || !anchorBtn || !anchorBtn.isConnected) return;
+    const rect = anchorBtn.getBoundingClientRect();
+    const popW = Math.min(304, window.innerWidth - 20);
+    popover.style.width = popW + 'px';
+    const center = rect.left + rect.width / 2;
+    const left = Math.max(10, Math.min(center - popW / 2, window.innerWidth - popW - 10));
+    const popH = popover.offsetHeight || 240;
+    const belowTop = rect.bottom + 9;
+    const placeAbove = belowTop + popH > window.innerHeight - 10 && rect.top > popH + 16;
+    const top = placeAbove ? Math.max(8, rect.top - popH - 9) : belowTop;
+    popover.style.left = Math.round(left) + 'px';
+    popover.style.top = Math.round(top) + 'px';
+    popover.dataset.placement = placeAbove ? 'above' : 'below';
+    popover.style.setProperty('--nb-arrow-x', Math.round(Math.max(18, Math.min(popW - 18, center - left))) + 'px');
+  }
+
+  function closePopover() {
+    if (popover.hidden) return;
+    popover.hidden = true;
+    openKind = null;
+    anchorBtn = null;
+    syncToolbarIndicators();
+  }
+
+  function renderPopoverContent(kind) {
+    const st = getState();
+    if (kind === 'pen') {
+      const mm = (prefs.pen.width * 1000).toFixed(1);
+      popover.innerHTML = `
+        <div class="nb-pop-head">
+          <strong>钢笔样式</strong>
+          <span class="nb-pop-badge" data-pen-size-readout>${mm} mm</span>
+        </div>
+        <div class="nb-wave-box" data-pen-wave>${strokeWaveSvg({ color: prefs.pen.color, width: prefs.pen.width, monoline: prefs.pen.monoline })}</div>
+        <div class="nb-seg" role="group" aria-label="笔触压感模式">
+          <button type="button" data-pen-feel="pressure" aria-pressed="${!prefs.pen.monoline}">压感钢笔</button>
+          <button type="button" data-pen-feel="monoline" aria-pressed="${Boolean(prefs.pen.monoline)}">等宽绘图笔</button>
+        </div>
+        <div class="nb-section-label">笔迹粗细</div>
+        <div class="nb-thickness-row" role="group" aria-label="钢笔预设粗细">
+          ${PEN_WIDTH_PRESETS.map(([w, label, px]) => `
+            <button type="button" class="nb-dot-btn" data-pen-width="${w}" aria-label="${label}" title="${label}" aria-pressed="${Math.abs(prefs.pen.width - w) < 0.0004}">
+              <i style="width:${px}px;height:${px}px;background:${prefs.pen.color}"></i>
+            </button>
+          `).join('')}
+        </div>
+        <input type="range" class="nb-slider" data-pen-slider min="14" max="115" step="1" value="${Math.round(prefs.pen.width * 10000)}" aria-label="微调钢笔粗细">
+        <div class="nb-section-label">墨水颜色</div>
+        <div class="nb-swatch-grid" role="group" aria-label="钢笔颜色">
+          ${NOTABILITY_INK_COLORS.map(([hex, name]) => `
+            <button type="button" class="nb-swatch" data-pen-color="${hex}" style="--sw:${hex}" title="${name}" aria-label="${name}" aria-pressed="${prefs.pen.color === hex}"></button>
+          `).join('')}
+        </div>
+      `;
+      return;
+    }
+
+    if (kind === 'highlight') {
+      popover.innerHTML = `
+        <div class="nb-pop-head">
+          <strong>荧光笔样式</strong>
+          <span class="nb-pop-badge">${prefs.highlight.straight ? '直线模式' : '自由涂抹'}</span>
+        </div>
+        <div class="nb-wave-box" data-hi-wave>${strokeWaveSvg({ color: prefs.highlight.color, width: prefs.highlight.width, highlight: true })}</div>
+        <div class="nb-seg" role="group" aria-label="荧光笔涂抹模式">
+          <button type="button" data-hi-mode="free" aria-pressed="${!prefs.highlight.straight}">自由涂抹</button>
+          <button type="button" data-hi-mode="straight" aria-pressed="${Boolean(prefs.highlight.straight)}">直线荧光</button>
+        </div>
+        <div class="nb-section-label">荧光粗细</div>
+        <div class="nb-thickness-row" role="group" aria-label="荧光笔粗细">
+          ${HIGHLIGHT_WIDTH_PRESETS.map(([w, label, px]) => `
+            <button type="button" class="nb-dot-btn" data-hi-width="${w}" aria-label="${label}" title="${label}" aria-pressed="${Math.abs(prefs.highlight.width - w) < 0.002}">
+              <i style="width:${px + 6}px;height:${px}px;border-radius:4px;background:${prefs.highlight.color};opacity:.78"></i>
+            </button>
+          `).join('')}
+        </div>
+        <div class="nb-section-label">荧光颜色</div>
+        <div class="nb-swatch-grid nb-swatch-6" role="group" aria-label="荧光笔颜色">
+          ${NOTABILITY_HIGHLIGHT_COLORS.map(([hex, name]) => `
+            <button type="button" class="nb-swatch nb-swatch-hi" data-hi-color="${hex}" style="--sw:${hex}" title="${name}" aria-label="${name}" aria-pressed="${prefs.highlight.color === hex}"></button>
+          `).join('')}
+        </div>
+      `;
+      return;
+    }
+
+    if (kind === 'text') {
+      const activeText = st.selectedTextStyle || prefs.text;
+      const sz = Math.round(activeText.size || 16);
+      const col = (activeText.color || '#132941').toLowerCase();
+      popover.innerHTML = `
+        <div class="nb-pop-head">
+          <strong>文字样式</strong>
+          <span class="nb-pop-badge">${st.selectedTextStyle ? '当前选中文字' : '新文字默认'} · ${sz} pt</span>
+        </div>
+        <div class="nb-text-preview" style="color:${col};font-size:${Math.min(26, Math.max(12, sz))}px">Aa 供求均衡 P* = MC</div>
+        <div class="nb-section-label">字号大小</div>
+        <div class="nb-size-controls">
+          <button type="button" class="nb-step-btn" data-text-step="-2" aria-label="减小字号" ${sz <= 8 ? 'disabled' : ''}>A−</button>
+          <div class="nb-size-presets" role="group" aria-label="预设字号">
+            ${[[12, '小'], [16, '标准'], [20, '中'], [26, '大']].map(([val, name]) => `
+              <button type="button" data-text-size="${val}" aria-pressed="${sz === val}">${val}<small>${name}</small></button>
+            `).join('')}
+          </div>
+          <button type="button" class="nb-step-btn" data-text-step="2" aria-label="增大字号" ${sz >= 36 ? 'disabled' : ''}>A+</button>
+        </div>
+        <div class="nb-section-label">文字颜色</div>
+        <div class="nb-swatch-grid" role="group" aria-label="文字颜色">
+          ${NOTABILITY_INK_COLORS.map(([hex, name]) => `
+            <button type="button" class="nb-swatch" data-nb-text-color="${hex}" style="--sw:${hex}" title="${name}" aria-label="${name}" aria-pressed="${col === hex}"></button>
+          `).join('')}
+        </div>
+        <p class="nb-pop-hint">点击纸面任意位置即可原位打字；拖动文字框右侧手柄可调宽度。</p>
+      `;
+      return;
+    }
+
+    if (kind === 'eraser') {
+      popover.innerHTML = `
+        <div class="nb-pop-head">
+          <strong>橡皮擦设置</strong>
+          <span class="nb-pop-badge">${prefs.eraser.mode === 'partial' ? '局部擦除' : '整笔擦除'}</span>
+        </div>
+        <div class="nb-seg" role="group" aria-label="擦除模式">
+          <button type="button" data-eraser-mode="stroke" aria-pressed="${prefs.eraser.mode !== 'partial'}">整笔擦除</button>
+          <button type="button" data-eraser-mode="partial" aria-pressed="${prefs.eraser.mode === 'partial'}">局部精细擦</button>
+        </div>
+        <div class="nb-section-label">橡皮大小</div>
+        <div class="nb-thickness-row" role="group" aria-label="橡皮大小">
+          ${[[7, '精细', 8], [12, '标准', 13], [22, '宽幅', 18]].map(([r, label, px]) => `
+            <button type="button" class="nb-dot-btn" data-eraser-radius="${r}" title="${label}" aria-label="${label}" aria-pressed="${prefs.eraser.radius === r}">
+              <i style="width:${px}px;height:${px}px;background:#cbd5e1;border:1.5px solid #475569"></i>
+            </button>
+          `).join('')}
+        </div>
+        <button type="button" class="nb-clear-page-btn" data-clear-page-ink>${handdrawnIcon('trash', 'ui-icon')}<span>清空本页全部手写笔迹（可撤销）</span></button>
+      `;
+      return;
+    }
+
+    if (kind === 'shape') {
+      popover.innerHTML = `
+        <div class="nb-pop-head">
+          <strong>经济学图形工具</strong>
+          <span class="nb-pop-badge">${(SHAPE_ITEMS.find(([k]) => k === prefs.shape.kind) || SHAPE_ITEMS[0])[2]}</span>
+        </div>
+        <div class="nb-shape-grid" role="group" aria-label="选择几何图形">
+          ${SHAPE_ITEMS.map(([id, icon, label]) => `
+            <button type="button" class="nb-shape-choice" data-shape-kind="${id}" aria-pressed="${prefs.shape.kind === id}">
+              ${handdrawnIcon(icon, 'ui-icon')}
+              <span>${label}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="nb-section-label">线条粗细</div>
+        <div class="nb-thickness-row" role="group" aria-label="图形线条粗细">
+          ${[[0.0020, '细', 5], [0.0034, '标准', 8], [0.0052, '粗', 11], [0.0076, '特粗', 14]].map(([w, label, px]) => `
+            <button type="button" class="nb-dot-btn" data-shape-width="${w}" title="${label}" aria-label="${label}" aria-pressed="${Math.abs(prefs.shape.width - w) < 0.0005}">
+              <i style="width:${px}px;height:${px}px;background:${prefs.shape.color}"></i>
+            </button>
+          `).join('')}
+        </div>
+        <div class="nb-section-label">线条颜色</div>
+        <div class="nb-swatch-grid" role="group" aria-label="图形线条颜色">
+          ${NOTABILITY_INK_COLORS.map(([hex, name]) => `
+            <button type="button" class="nb-swatch" data-shape-color="${hex}" style="--sw:${hex}" title="${name}" aria-label="${name}" aria-pressed="${prefs.shape.color === hex}"></button>
+          `).join('')}
+        </div>
+      `;
+      return;
+    }
+
+    if (kind === 'paper') {
+      const memoOpen = !root.querySelector('.ink-note')?.hidden;
+      popover.innerHTML = `
+        <div class="nb-pop-head">
+          <strong>纸张模板与底色</strong>
+          <span class="nb-pop-badge">仅辅助书写对齐</span>
+        </div>
+        <div class="nb-paper-grid" role="group" aria-label="纸张线格模板">
+          ${PAPER_TEMPLATES.map(([id, label]) => `
+            <button type="button" class="nb-paper-choice" data-paper-tpl="${id}" aria-pressed="${prefs.paper.template === id}">
+              <span class="nb-paper-thumb" data-tpl="${id}"></span>
+              <span>${label}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="nb-section-label">纸张底色</div>
+        <div class="nb-seg" role="group" aria-label="纸张底色">
+          <button type="button" data-paper-tone="white" aria-pressed="${prefs.paper.tone !== 'cream'}">纯白答题纸</button>
+          <button type="button" data-paper-tone="cream" aria-pressed="${prefs.paper.tone === 'cream'}">护眼米白纸</button>
+        </div>
+        <button type="button" class="nb-memo-toggle" data-toggle-memo aria-pressed="${memoOpen}">${memoOpen ? '收起私密作答备忘' : '打开私密作答备忘（仅自己可见）'}</button>
+      `;
+    }
+  }
+
+  function openPopover(kind, button) {
+    if (openKind === kind && !popover.hidden) {
+      closePopover();
+      return;
+    }
+    openKind = kind;
+    anchorBtn = button;
+    renderPopoverContent(kind);
+    popover.hidden = false;
+    syncToolbarIndicators();
+    positionPopover();
+  }
+
+  // Prevent focus theft when clicking popover swatches/controls while editing on-paper text
+  popover.addEventListener('pointerdown', event => {
+    if (event.target.tagName !== 'INPUT') event.preventDefault();
+  });
+
+  popover.addEventListener('input', event => {
+    const slider = event.target.closest('[data-pen-slider]');
+    if (slider) {
+      prefs.pen.width = Number(slider.value) / 10000;
+      writeNotabilityPrefs(prefs);
+      actions.syncActiveStrokeStyle();
+      const badge = popover.querySelector('[data-pen-size-readout]');
+      if (badge) badge.textContent = (prefs.pen.width * 1000).toFixed(1) + ' mm';
+      const wave = popover.querySelector('[data-pen-wave]');
+      if (wave) wave.innerHTML = strokeWaveSvg({ color: prefs.pen.color, width: prefs.pen.width, monoline: prefs.pen.monoline });
+      for (const dot of popover.querySelectorAll('[data-pen-width]')) {
+        dot.setAttribute('aria-pressed', String(Math.abs(prefs.pen.width - Number(dot.dataset.penWidth)) < 0.0004));
+      }
+    }
+  });
+
+  popover.addEventListener('click', event => {
+    const t = event.target;
+    const penFeel = t.closest('[data-pen-feel]');
+    if (penFeel) {
+      prefs.pen.monoline = penFeel.dataset.penFeel === 'monoline';
+      writeNotabilityPrefs(prefs);
+      actions.syncActiveStrokeStyle();
+      renderPopoverContent('pen');
+      return;
+    }
+    const penW = t.closest('[data-pen-width]');
+    if (penW) {
+      prefs.pen.width = Number(penW.dataset.penWidth);
+      writeNotabilityPrefs(prefs);
+      actions.syncActiveStrokeStyle();
+      renderPopoverContent('pen');
+      return;
+    }
+    const penC = t.closest('[data-pen-color]');
+    if (penC) {
+      prefs.pen.color = penC.dataset.penColor;
+      writeNotabilityPrefs(prefs);
+      actions.syncActiveStrokeStyle();
+      syncToolbarIndicators();
+      renderPopoverContent('pen');
+      return;
+    }
+    const hiMode = t.closest('[data-hi-mode]');
+    if (hiMode) {
+      prefs.highlight.straight = hiMode.dataset.hiMode === 'straight';
+      writeNotabilityPrefs(prefs);
+      actions.syncActiveStrokeStyle();
+      renderPopoverContent('highlight');
+      return;
+    }
+    const hiW = t.closest('[data-hi-width]');
+    if (hiW) {
+      prefs.highlight.width = Number(hiW.dataset.hiWidth);
+      writeNotabilityPrefs(prefs);
+      actions.syncActiveStrokeStyle();
+      renderPopoverContent('highlight');
+      return;
+    }
+    const hiC = t.closest('[data-hi-color]');
+    if (hiC) {
+      prefs.highlight.color = hiC.dataset.hiColor;
+      writeNotabilityPrefs(prefs);
+      actions.syncActiveStrokeStyle();
+      syncToolbarIndicators();
+      renderPopoverContent('highlight');
+      return;
+    }
+    const textSizeBtn = t.closest('[data-text-size]');
+    if (textSizeBtn) {
+      const nextSize = Number(textSizeBtn.dataset.textSize);
+      prefs.text.size = nextSize;
+      writeNotabilityPrefs(prefs);
+      actions.applyTextStyle({ size: nextSize });
+      syncToolbarIndicators();
+      renderPopoverContent('text');
+      return;
+    }
+    const textStepBtn = t.closest('[data-text-step]');
+    if (textStepBtn) {
+      const cur = (getState().selectedTextStyle || prefs.text).size || 16;
+      const nextSize = Math.max(8, Math.min(36, cur + Number(textStepBtn.dataset.textStep)));
+      prefs.text.size = nextSize;
+      writeNotabilityPrefs(prefs);
+      actions.applyTextStyle({ size: nextSize });
+      syncToolbarIndicators();
+      renderPopoverContent('text');
+      return;
+    }
+    const textColorBtn = t.closest('[data-nb-text-color]');
+    if (textColorBtn) {
+      const nextColor = textColorBtn.dataset.nbTextColor;
+      prefs.text.color = nextColor;
+      writeNotabilityPrefs(prefs);
+      actions.applyTextStyle({ color: nextColor });
+      syncToolbarIndicators();
+      renderPopoverContent('text');
+      return;
+    }
+    const eraserMode = t.closest('[data-eraser-mode]');
+    if (eraserMode) {
+      prefs.eraser.mode = eraserMode.dataset.eraserMode;
+      writeNotabilityPrefs(prefs);
+      renderPopoverContent('eraser');
+      return;
+    }
+    const eraserRad = t.closest('[data-eraser-radius]');
+    if (eraserRad) {
+      prefs.eraser.radius = Number(eraserRad.dataset.eraserRadius);
+      writeNotabilityPrefs(prefs);
+      renderPopoverContent('eraser');
+      return;
+    }
+    if (t.closest('[data-clear-page-ink]')) {
+      actions.clearCurrentPageInk();
+      closePopover();
+      return;
+    }
+    const shapeKind = t.closest('[data-shape-kind]');
+    if (shapeKind) {
+      prefs.shape.kind = shapeKind.dataset.shapeKind;
+      writeNotabilityPrefs(prefs);
+      actions.selectTool(prefs.shape.kind);
+      syncToolbarIndicators();
+      renderPopoverContent('shape');
+      return;
+    }
+    const shapeW = t.closest('[data-shape-width]');
+    if (shapeW) {
+      prefs.shape.width = Number(shapeW.dataset.shapeWidth);
+      writeNotabilityPrefs(prefs);
+      actions.syncActiveStrokeStyle();
+      renderPopoverContent('shape');
+      return;
+    }
+    const shapeC = t.closest('[data-shape-color]');
+    if (shapeC) {
+      prefs.shape.color = shapeC.dataset.shapeColor;
+      writeNotabilityPrefs(prefs);
+      actions.syncActiveStrokeStyle();
+      syncToolbarIndicators();
+      renderPopoverContent('shape');
+      return;
+    }
+    const paperTpl = t.closest('[data-paper-tpl]');
+    if (paperTpl) {
+      prefs.paper.template = paperTpl.dataset.paperTpl;
+      writeNotabilityPrefs(prefs);
+      applyPaperAppearance();
+      renderPopoverContent('paper');
+      return;
+    }
+    const paperTone = t.closest('[data-paper-tone]');
+    if (paperTone) {
+      prefs.paper.tone = paperTone.dataset.paperTone;
+      writeNotabilityPrefs(prefs);
+      applyPaperAppearance();
+      renderPopoverContent('paper');
+      return;
+    }
+    if (t.closest('[data-toggle-memo]')) {
+      actions.toggleMemo();
+      closePopover();
+    }
+  });
+
+  // Toolbar tool activation + Notability tap-again (or direct color-dot click) popover trigger
+  toolbar.querySelector('.nb-pill').addEventListener('pointerdown', event => {
+    if (event.target.closest('[data-nb-tool="text"], [data-open-popover="text"]')) {
+      event.preventDefault();
+    }
+  });
+
+  toolbar.querySelector('.nb-pill').addEventListener('click', event => {
+    const directPop = event.target.closest('[data-open-popover]');
+    const toolBtn = event.target.closest('[data-nb-tool]');
+    const paperBtn = event.target.closest('[data-paper-trigger]');
+
+    if (paperBtn) {
+      openPopover('paper', paperBtn);
+      return;
+    }
+    if (!toolBtn) return;
+
+    const kind = toolBtn.dataset.nbTool;
+    const st = getState();
+
+    if (kind === 'hand') {
+      closePopover();
+      actions.setMode('hand');
+      syncToolbarIndicators();
+      return;
+    }
+
+    if (kind === 'text') {
+      const alreadyActive = st.mode === 'text';
+      if (!alreadyActive) actions.setMode('text', { keepSelection: true });
+      syncToolbarIndicators();
+      if (alreadyActive || directPop) openPopover('text', toolBtn);
+      else closePopover();
+      return;
+    }
+
+    if (kind === 'pen' || kind === 'highlight' || kind === 'eraser') {
+      const alreadyActive = st.mode === 'write' && st.tool === kind;
+      if (!alreadyActive) actions.selectTool(kind);
+      syncToolbarIndicators();
+      if (alreadyActive || directPop) openPopover(kind, toolBtn);
+      else closePopover();
+      return;
+    }
+
+    if (kind === 'shape') {
+      const alreadyActive = st.mode === 'write' && SHAPE_ITEMS.some(([k]) => k === st.tool);
+      if (!alreadyActive) actions.selectTool(prefs.shape.kind);
+      syncToolbarIndicators();
+      if (alreadyActive || directPop) openPopover('shape', toolBtn);
+      else closePopover();
+    }
+  });
+
+  const onDocPointerDown = event => {
+    if (popover.hidden) return;
+    if (popover.contains(event.target) || (anchorBtn && anchorBtn.contains(event.target))) return;
+    closePopover();
+  };
+  const onDocKeyDown = event => {
+    if (event.key === 'Escape' && !popover.hidden) {
+      event.stopPropagation();
+      closePopover();
+      anchorBtn?.focus({ preventScroll: true });
+    }
+  };
+  const onReposition = () => {
+    if (!popover.hidden) positionPopover();
+  };
+
+  document.addEventListener('pointerdown', onDocPointerDown, true);
+  document.addEventListener('keydown', onDocKeyDown, true);
+  window.addEventListener('resize', onReposition);
+  window.addEventListener('scroll', onReposition, true);
+
+  syncToolbarIndicators();
+
+  return {
+    closePopover,
+    refresh() {
+      syncToolbarIndicators();
+      if (openKind === 'text' && !popover.hidden) renderPopoverContent('text');
+    },
+    destroy() {
+      document.removeEventListener('pointerdown', onDocPointerDown, true);
+      document.removeEventListener('keydown', onDocKeyDown, true);
+      window.removeEventListener('resize', onReposition);
+      window.removeEventListener('scroll', onReposition, true);
+    },
+  };
+}
+
+export const deskTabs = '<div class="writing-tabs" role="group" aria-label="答题视图"><button type="button" data-desk-pane="read" aria-pressed="false">原题</button><button type="button" data-desk-pane="write" aria-pressed="true">答题纸</button></div>';
+
+const SPLIT_RATIO_KEY = 'mike-frq-split-ratio';
+
+export function bindDeskTabs(root) {
+  root.dataset.pane = 'write';
+  for (const b of root.querySelectorAll('[data-desk-pane]')) {
+    b.onclick = () => {
+      root.dataset.pane = b.dataset.deskPane;
+      for (const x of root.querySelectorAll('[data-desk-pane]')) x.setAttribute('aria-pressed', String(x === b));
+    };
+  }
+
+  // Inject smooth Notability Split-View draggable divider between Question & Paper
+  if (!root.querySelector('.writing-split-handle')) {
+    const handle = document.createElement('div');
+    handle.className = 'writing-split-handle';
+    handle.setAttribute('role', 'separator');
+    handle.setAttribute('aria-orientation', 'vertical');
+    handle.setAttribute('aria-label', '拖动调整题目与答题纸左右比例');
+    handle.tabIndex = 0;
+    handle.title = '左右拖动调整题面与答题纸宽度（双击恢复默认）';
+    handle.innerHTML = '<span></span>';
+
+    let ratio = 42;
+    try {
+      const saved = Number(localStorage.getItem(SPLIT_RATIO_KEY));
+      if (Number.isFinite(saved) && saved >= 28 && saved <= 64) ratio = saved;
+    } catch {}
+
+    const applyRatio = next => {
+      ratio = Math.max(28, Math.min(64, Math.round(next * 10) / 10));
+      root.style.setProperty('--frq-read-w', ratio + '%');
+      root.style.setProperty('--frq-write-w', (100 - ratio) + '%');
+      handle.setAttribute('aria-valuenow', String(Math.round(ratio)));
+      try { localStorage.setItem(SPLIT_RATIO_KEY, String(ratio)); } catch {}
+    };
+    applyRatio(ratio);
+
+    let dragging = false;
+    handle.onpointerdown = event => {
+      event.preventDefault();
+      dragging = true;
+      handle.dataset.dragging = 'true';
+      handle.setPointerCapture(event.pointerId);
+    };
+    handle.onpointermove = event => {
+      if (!dragging) return;
+      const rect = root.getBoundingClientRect();
+      if (rect.width > 300) applyRatio(((event.clientX - rect.left) / rect.width) * 100);
+    };
+    const stopDrag = () => {
+      dragging = false;
+      delete handle.dataset.dragging;
+    };
+    handle.onpointerup = handle.onpointercancel = handle.onlostpointercapture = stopDrag;
+    handle.ondblclick = () => applyRatio(42);
+    handle.onkeydown = event => {
+      if (event.key === 'ArrowLeft') { event.preventDefault(); applyRatio(ratio - 3); }
+      else if (event.key === 'ArrowRight') { event.preventDefault(); applyRatio(ratio + 3); }
+    };
+
+    const answerPane = root.querySelector('.writing-answer');
+    if (answerPane) answerPane.before(handle);
+  }
 }

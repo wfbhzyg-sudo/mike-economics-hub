@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shapePoints,touches} from '../homework/ink-geometry.js';
-import {cleanDrawing} from '../homework-server/library-model.mjs';
+import {shapePoints,dashedSegments,touches,erasePartialStrokes} from '../homework/ink-geometry.js';
+import {cleanDrawing,PEN_TEXT_COLORS,HIGHLIGHT_COLORS} from '../homework-server/library-model.mjs';
 import {platformFeedback} from '../homework-server/platform-feedback.mjs';
 
 test('shape and sticky note survive the existing ink storage format; eraser hits the middle of a line',()=>{
@@ -70,4 +70,32 @@ test('deleting the last answer object clears the old transcript and keeps the up
   const responses={'1':{text:'Old text',files:['student-file']}};
   await bindWriting({db:{getMany:async()=>[{id,owner:'u',pages:[[]],positionedText:true,annotations:[],answerText:''}]},a:{id:'a',version:1,rubric:[{id:'1',type:'short'}]},user:{id:'u'},run:'r',responses});
   assert.deepEqual(responses['1'],{text:'',files:['student-file']});
+});
+
+test('Notability pen, highlighter, dashed line, partial eraser and colored text survive server validation and PDF export',async()=>{
+  const {writingPDF}=await import('../homework-server/writing-paper.mjs');
+  const penStrokes=PEN_TEXT_COLORS.map((color,i)=>({
+    tool:'pen',color,width:0.0018+i*0.001,points:[[.1,.1+i*.08,.5],[.8,.1+i*.08,.5]]
+  }));
+  const hiStrokes=HIGHLIGHT_COLORS.map((color,i)=>({
+    tool:'highlight',color,width:0.013+i*0.003,points:[[.1,.5+i*.05,.5],[.8,.5+i*.05,.5]]
+  }));
+  const dashes=dashedSegments([.15,.2,.5],[.75,.75,.5],.72).map(points=>({
+    tool:'pen',color:'#1d4ed8',width:0.0034,points
+  }));
+  const annotations=PEN_TEXT_COLORS.map((color,i)=>({
+    id:`nb-text-item-${i}`,kind:'answer-text',page:0,x:.1,y:.05+i*.08,width:.6,size:12+i*2,color,text:`Equilibrium P* ${i}`
+  }));
+  const saved=cleanDrawing({revision:1,pages:[[...penStrokes,...hiStrokes,...dashes]],annotations});
+  assert.equal(saved.pages[0].length,penStrokes.length+hiStrokes.length+dashes.length);
+  assert.deepEqual(saved.annotations.map(a=>a.color),PEN_TEXT_COLORS);
+
+  // Partial eraser splits a single horizontal line through its center into two outer segments
+  const split=erasePartialStrokes([penStrokes[0]],[.45,.1,.5],800,1100,14);
+  assert.equal(split.length,2);
+  assert.ok(split[0].points.at(-1)[0]<.45 && split[1].points[0][0]>.45);
+
+  let pdfBytes=null;
+  await writingPDF({upload:async bytes=>{pdfBytes=bytes;return {id:'pdf-1'};}},saved,'u','q1','ev-1');
+  assert.equal(pdfBytes.subarray(0,5).toString(),'%PDF-');
 });

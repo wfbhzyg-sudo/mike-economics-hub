@@ -1,9 +1,12 @@
 import {automaticGradeReady} from '../homework/library-grading.js';
 import {assert,boundedText} from './validation.mjs';
 export const UNIT='micro-unit-2';
+export const PEN_TEXT_COLORS=['#132941','#111827','#1d4ed8','#c2410c','#8a4438','#33664f','#6d28d9','#64748b'];
+export const HIGHLIGHT_COLORS=['#e9c74b','#6ee7b7','#93c5fd','#fca5a5','#fdba74','#c4b5fd'];
+export const STROKE_COLORS=[...PEN_TEXT_COLORS,...HIGHLIGHT_COLORS];
 export function cleanDrawing(b){
  assert(Array.isArray(b.pages)&&b.pages.length>0&&b.pages.length<=8,'手写稿限 1–8 页');let count=0;
- const pages=b.pages.map(page=>{assert(Array.isArray(page)&&page.length<=1500,'笔画过多，请另起一页');return page.map(s=>{assert(['pen','highlight'].includes(s.tool)&&['#132941','#8a4438','#33664f','#e9c74b'].includes(s.color),'画笔无效');assert(Number.isFinite(s.width)&&s.width>=.001&&s.width<=.03,'线宽无效');assert(Array.isArray(s.points)&&s.points.length&&s.points.length<=8000,'笔画数据无效');count+=s.points.length;assert(count<=70000,'笔迹过多，请将已完成部分保存为附件');return {tool:s.tool,color:s.color,width:s.width,points:s.points.map(p=>{assert(Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&p[0]>=0&&p[0]<=1&&p[1]>=0&&p[1]<=1&&p[2]>=0&&p[2]<=1,'笔迹坐标无效');return p;})};});});
+ const pages=b.pages.map(page=>{assert(Array.isArray(page)&&page.length<=1500,'笔画过多，请另起一页');return page.map(s=>{const strokeColor=typeof s.color==='string'?s.color.toLowerCase():'';assert(['pen','highlight'].includes(s.tool)&&STROKE_COLORS.includes(strokeColor),'画笔无效');assert(Number.isFinite(s.width)&&s.width>=.001&&s.width<=.03,'线宽无效');assert(Array.isArray(s.points)&&s.points.length&&s.points.length<=8000,'笔画数据无效');count+=s.points.length;assert(count<=70000,'笔迹过多，请将已完成部分保存为附件');return {tool:s.tool,color:strokeColor,width:s.width,points:s.points.map(p=>{assert(Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)&&p[0]>=0&&p[0]<=1&&p[1]>=0&&p[1]<=1&&p[2]>=0&&p[2]<=1,'笔迹坐标无效');return p;})};});});
  let annotations;
  if(b.annotations!==undefined){
   assert(Array.isArray(b.annotations)&&b.annotations.length<=100,'文字批注最多100条');
@@ -12,7 +15,8 @@ export function cleanDrawing(b){
    assert(Number.isInteger(a.page)&&a.page>=0&&a.page<pages.length,'批注页码无效');
    assert([a.x,a.y,a.width].every(Number.isFinite)&&a.x>=0&&a.x<=.98&&a.y>=0&&a.y<=.98&&a.width>=.08&&a.width<=1-a.x+.001,'批注位置无效');
    if(a.size!==undefined)assert(Number.isFinite(a.size)&&a.size>=8&&a.size<=36,'字号无效');
-   return {...(['sticky','answer-text'].includes(a.kind)?{kind:a.kind}:{}),...(a.size?{size:a.size}:{}),id:a.id,page:a.page,x:a.x,y:a.y,width:a.width,text:boundedText(a.text,a.kind==='answer-text'?30000:3000,'文字'),color:['#132941','#8a4438','#33664f'].includes(a.color)?a.color:'#132941'};
+   const textColor=typeof a.color==='string'?a.color.toLowerCase():'';
+   return {...(['sticky','answer-text'].includes(a.kind)?{kind:a.kind}:{}),...(a.size?{size:a.size}:{}),id:a.id,page:a.page,x:a.x,y:a.y,width:a.width,text:boundedText(a.text,a.kind==='answer-text'?30000:3000,'文字'),color:PEN_TEXT_COLORS.includes(textColor)?textColor:'#132941'};
   });
  }
  return {pages,text:boundedText(b.text,12000,'笔记'),revision:Number(b.revision),...(annotations?{annotations}:{})};
