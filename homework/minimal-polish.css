@@ -202,3 +202,66 @@ body[data-phone-shell=teacher] {--control-ink:#18364a;--control-line:#cbd7dc;--c
 @media(max-width:760px), (max-width:950px) and (max-height:520px) and (pointer:coarse){
   body[data-phone-shell=teacher][data-compact-detail] .assignment-pack-picker>header {display:none}
 }
+
+/* Desktop teacher task layouts */
+@media (min-width:1101px) {
+  /* Focused work routes hide the sidebar even when its compact preference is set. */
+  body[data-work-task=true] > .tw-shell {grid-template-columns:minmax(0,1fr)}
+  body[data-work-task=true] > .tw-shell > .tw-page {grid-column:1/-1}
+}
+@media (min-width:1001px) {
+  /* Keep metadata together. Let the title, score filters and roster share the next row. */
+  #homework-main .assignment-row.assignment-management-row {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"meta meta" "title bottom";
+    align-items:center;gap:3px 12px;padding:8px 12px;min-height:0;
+  }
+  #homework-main .assignment-management-row>.task-meta-line {grid-area:meta}
+  #homework-main .assignment-management-row>.task-copy {grid-area:title}
+  #homework-main .assignment-management-row>.task-bottom {grid-area:bottom;gap:8px}
+  #homework-main .assignment-management-row>.task-bottom:has(.phone-work-status)>.task-stats {display:contents}
+  #homework-main .task-bottom:has(.phone-work-status)>.task-stats>:not(.is-review,.is-submitted,.hint) {display:none}
+  #homework-main .task-bottom:has(.phone-work-status)>.task-stats>.is-submitted {font-size:11px;min-height:26px}
+  #homework-main .task-bottom>.phone-work-status {display:grid;grid-template-columns:repeat(3,minmax(4.9em,1fr));gap:4px}
+  #homework-main .phone-work-status>.work-status-cell {display:flex;align-items:center;justify-content:space-between;gap:5px;padding:4px 7px;
+    min-height:30px;box-sizing:border-box;border-radius:6px;background:#f0f3f5;color:#344e60;text-decoration:none;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  #homework-main .phone-work-status>.work-status-cell:first-child {background:#e8f3ed;color:#235540}
+  #homework-main .phone-work-status>.work-status-cell:last-child:not(.is-empty):is(a) {background:#faefeb;color:#884333}
+  #homework-main a.work-status-cell:is(:hover,:focus-visible) {text-decoration:underline}
+  #homework-main .assignment-start .assignment-modes {grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:10px}
+  #homework-main .assignment-start .assignment-mode {min-height:0;align-content:start;gap:8px;padding:16px}
+  #homework-main .assignment-start .assignment-mode strong {font-size:18px;line-height:1.35}
+  #homework-main .assignment-start .assignment-mode>span:not(.mode-number) {font-size:14px;line-height:1.5}
+  .tw-brand>.compact-action,body:not([data-work-task=true])>.tw-brand>.compact-back,
+  .tw-brand #publish-shortcut[hidden],body[data-work-task=true]>.tw-brand #publish-shortcut {display:none}
+  body[data-section=work]:has(.workspace-home) #publish-shortcut {display:none}
+  .submission-preview:not(.submission-sheet) .submission-group ul {padding:2px}
+  .submission-preview:not(.submission-sheet) .submission-group li {border:0;border-radius:4px;margin:0 2px;background:color-mix(in srgb,var(--band) 12%,white);color:color-mix(in srgb,var(--band) 72%,#162332)}
+  .submission-preview:not(.submission-sheet) li small {color:inherit;font-variant-numeric:tabular-nums}
+  #workspace .cd:has(>.cd-mode) {
+    grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"tabs mode filters" "frame frame frame";gap:7px 12px
+  }
+  #workspace .cd.cd-scoped:has(>.cd-mode) {grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"back back back" "tabs mode filters" "frame frame frame"}
+  #workspace .cd-back {grid-area:back}
+  #workspace .cd>.cd-bar {display:contents}
+  #workspace .cd-bar>.cd-tabs {grid-area:tabs;align-self:center}
+  #workspace .cd-bar>.cd-filters {grid-area:filters;justify-self:end;flex-wrap:wrap;justify-content:flex-end}
+  #workspace .cd>.cd-mode {grid-area:mode;align-self:center;display:flex;gap:3px;margin:0}
+  #workspace .cd>.cd-frame {grid-area:frame}
+  #workspace .cd .cd-identity {margin-bottom:8px}
+  #workspace .cd .cd-read {padding:12px 14px}
+  #workspace .cd .cd-foot {padding:6px 12px}
+  #workspace .lo-page {--lo-col-w:86px;--lo-student-w:128px;--lo-trend-w:83px}
+  #workspace #lo-panel-matrix .lo-panel-bar {padding:4px 8px}
+  #workspace #lo-matrix th.lo-col>.lo-work-label {display:none}
+  #workspace #lo-matrix th.lo-col>.lo-work-title-trigger {
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+    width:100%;max-height:2.7em;padding:0;border:0;background:transparent;color:inherit;
+    font:inherit;line-height:1.35;text-align:inherit;white-space:normal;overflow-wrap:anywhere;cursor:pointer;
+  }
+  #workspace .lo-matrix .lo-cell {height:32px;min-height:32px}
+  #workspace .study-stats>.study-stat-filter {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 10px}
+  #workspace .study-stats .mock-range-trigger {width:auto;min-height:34px;border:1px solid #cbd7dc;border-radius:7px;background:white;color:#24485d;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
+  #workspace .study-stats .mock-personal .topic-unit {display:grid;grid-template-columns:3.4em minmax(0,1fr);align-items:start;gap:5px;margin-block:5px}
+  #workspace .study-stats .mock-personal .topic-cell summary {height:30px;width:30px}
+  .tw-brand .tw-header-class select {background-color:#f2f6f8;border:1px solid #c8d6dc;border-radius:8px;min-height:34px;padding-inline-start:10px;color:#23465a}
+}
