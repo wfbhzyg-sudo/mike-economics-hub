@@ -1,3 +1,4 @@
+import {windowClosed} from './late-window.js';
 import {returnedOnlyBlocked} from './choice-correction.js';
 import {submissionLabel} from './ui-labels.js';
 
@@ -66,10 +67,11 @@ export function assignmentState(a, submissions, time=Date.now()) {
   const zeroRetry=last?.status==='published' && last.publishedGrade?.total===0 &&
     a.published!==false && !a.deletedAt && !(a.opensAt && Date.parse(a.opensAt)>time);
   const draft=attempts.filter(s=>s.status==='draft'&&(!latest||Date.parse(s.updatedAt||s.createdAt)>Date.parse(latest.submittedAt||latest.createdAt))).sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''))[0];
-  const closed=Boolean(a.dueAt&&Date.parse(a.dueAt)<time&&!a.allowLate&&latest?.status!=='returned');
+  const ended=windowClosed(a,time);
+  const closed=ended||Boolean(a.dueAt&&Date.parse(a.dueAt)<time&&!a.allowLate&&latest?.status!=='returned');
   const canSubmit=!closed&&(!latest||latest.status==='returned'||a.allowResubmit!==false);
   const base={latest,draft,canSubmit};
-  if(zeroRetry) return {...base,canSubmit:true,zeroRetryOf:last.id,key:'todo',label:draft?'重做中':'零分待重做'};
+  if(zeroRetry&&!ended) return {...base,canSubmit:true,zeroRetryOf:last.id,key:'todo',label:draft?'重做中':'零分待重做'};
   if(offline){
     if(latest?.offlineMakeup && !['published','returned'].includes(latest.status))
       return {...base,canSubmit:false,key:'processing',label:submissionLabel(latest.status)};
@@ -81,7 +83,7 @@ export function assignmentState(a, submissions, time=Date.now()) {
       return {...base,canSubmit:true,key:'todo',label:draft?'草稿待提交':'可补交'};
     return {...base,canSubmit:false,key:'offline',label:'待老师录分'};
   }
-  if(latest?.status==='returned')return {...base,key:'todo',label:submissionLabel('returned')};
+  if(latest?.status==='returned')return {...base,key:ended?'closed':'todo',label:ended?'补交已截止':submissionLabel('returned')};
   // An optional resubmission draft belongs to the editor, not the list of work still owed.
   if(latest?.status==='published')return {...base,key:'done',label:'已出分'};
   if(latest)return {...base,key:'processing',label:submissionLabel(latest.status)};

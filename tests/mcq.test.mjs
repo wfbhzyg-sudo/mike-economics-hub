@@ -372,3 +372,18 @@ test('offline capped makeup counts each correct choice and caps only the total',
   assert.equal(s.publishedGrade.questions.reduce((sum,q)=>sum+q.score,0),hits);
  }
 });
+
+test('weekly window permits late answers, then only settles the previously saved work',async()=>{
+  const f=await prepare();
+  const a={id:'week',type:'assignment',teacherId:'teacher',classIds:['class'],version:1,format:'mcq',published:true,rubric:[{...item(),type:'choice',correctOptions:['C'],maxPoints:1}],publishedPaper:{},assessmentMode:'practice',allowLate:true,dueAt:new Date(Date.now()-120000).toISOString(),lateUntil:new Date(Date.now()+120000).toISOString()};
+  await f.db.put('assignment',a);
+  const path='mcq/attempt/'+a.id;
+  await call(f.handler,f.student,path,'POST',{revision:0,answers:{'1':'C'}});
+  a.lateUntil=new Date(Date.now()-60000).toISOString();await f.db.put('assignment',a);
+  await assert.rejects(call(f.handler,f.student,path,'POST',{revision:1,answers:{'1':'A'}}),/补交期限已过/);
+  const response=await call(f.handler,f.student,path+'/submit','POST',{revision:1,answers:{'1':'A'}});
+  const saved=await f.db.get(response.value.submittedId);
+  assert.equal(saved.choices['1'],'C');assert.equal(saved.late,true);
+  const repeat=await call(f.handler,f.student,path+'/submit','POST',{revision:1});assert.equal(repeat.value.submittedId,saved.id);
+  await assert.rejects(call(f.handler,f.student,path+'/restart','POST',{receiptId:saved.id}),/补交期限已过/);
+});

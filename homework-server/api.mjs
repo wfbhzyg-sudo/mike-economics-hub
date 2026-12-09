@@ -1,3 +1,5 @@
+import {windowClosed} from '../homework/late-window.js';
+import {applyWeeklyHomework} from './weekly-homework.mjs';
 import {bindWriting} from './writing-paper.mjs';
 import {classAttention} from './class-attention.mjs';
 import {attemptRules as studentTiming} from './mcq-model.mjs';
@@ -93,7 +95,7 @@ export function publicAssignment(a, cards=false) {
   libraryUnit:a.libraryUnit||null, libraryUnits:a.libraryUnits||[], libraryCollection:a.libraryCollection||null, libraryCourse:a.libraryCourse||null,
   ...(paper ? {instructions:paper.instructions,questionFiles:paper.questionFiles,paper,readingScope:paper.readingScope,submissionGuide:paper.submissionGuide,mainQuestionFile:paper.mainQuestionFile} : {}),
   classIds: a.classIds,
-  dueAt: a.dueAt, correctionDueAt:a.correctionDueAt||null,
+  dueAt: a.dueAt, lateUntil:a.lateUntil||null, correctionDueAt:a.correctionDueAt||null,
   gradingMode:a.gradingMode||"manual", allowLate:Boolean(a.allowLate), allowResubmit:a.allowResubmit!==false,
   version: a.version,
   questions: cards===true ? a.rubric?.map(q=>({id:q.id})) : a.rubric?.map((q) => ({
@@ -1633,7 +1635,7 @@ export async function createHomework({externalAuth} = {}) {
           if(method==='GET' && url.searchParams.get('view')==='submit' && user.role==='student'){
             const scope={studentId:user.id,assignmentId:a.id};
             const attempts=await recover(await db.find('submission',scope),scope,[a]);
-            return (json(res,{assignment:{...publicAssignment(a),classIds:audienceClasses(a,user)},submissions:attempts.map(publicSubmission)}),true);
+            return (json(res,{assignment:{...publicAssignment(studentTiming(a,user.id)),classIds:audienceClasses(a,user)},submissions:attempts.map(publicSubmission)}),true);
           }
           if(method==='GET' && !route[2] && url.searchParams.get('view')==='maximum'){
             teacher();
@@ -1643,7 +1645,7 @@ export async function createHomework({externalAuth} = {}) {
           if (method === "GET")
             return (
               json(res, {
-                assignment: user.role === "teacher" ? a : {...publicAssignment(a),classIds:audienceClasses(a,user)},
+                assignment: user.role === "teacher" ? a : {...publicAssignment(studentTiming(a,user.id)),classIds:audienceClasses(a,user)},
               }),
               true
             );
@@ -1826,6 +1828,7 @@ export async function createHomework({externalAuth} = {}) {
               current.jobId = null;
               if(recipients && !current.recipients){assert(JSON.stringify(current.classIds)===JSON.stringify(recipients.classIds)&&JSON.stringify(current.individualRecipients)===JSON.stringify(a.individualRecipients),'班级已在另一处修改，请重新确认发布',409);current.recipients=recipients;}
               current.published = true;
+              if(version===1)await applyWeeklyHomework(db,current,c);
               await db.put("assignment", current, c);
               await db.audit(
                 user.id,
@@ -1875,7 +1878,7 @@ export async function createHomework({externalAuth} = {}) {
           assert(user.role === "student", "请使用学生账号提交");
           const b = await body(req);
           const result = await db.tx(async (c) => {
-            const a = await requireAssignment(b.assignmentId, user, c);
+            const a = studentTiming(await requireAssignment(b.assignmentId, user, c),user.id);
             const late=Boolean(a.dueAt&&Date.parse(a.dueAt)<Date.now());
             const submissionId = hash(
               `${user.id}:${a.id}:${text(b.clientId, 100)}`,
@@ -1883,6 +1886,7 @@ export async function createHomework({externalAuth} = {}) {
             assert(text(b.clientId, 100), "缺少提交凭证");
             const previous = await db.get(submissionId, c);
             if (previous && previous.status !== "draft") return previous;
+            assert(b.draft||!windowClosed(a),'补交期限已过，已保存的作答仍保留',409);
             assert(b.draft||b.paperVersion===undefined||Number(b.paperVersion)===paperOf(a).version,'题纸已更新，请先重新打开作业查看新版；已保存的作答会保留',409);
             const earlier=(await db.find('submission',{studentId:user.id,assignmentId:a.id},c)).filter(s=>s.status!=='draft')
               .sort((a,b)=>(b.submittedAt||b.createdAt||'').localeCompare(a.submittedAt||a.createdAt||'') || b.id.localeCompare(a.id));
