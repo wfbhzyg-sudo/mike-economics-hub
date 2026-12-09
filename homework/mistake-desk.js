@@ -1,4 +1,4 @@
-import {correctionDeadlinePassed} from './choice-correction.js';
+import {correctionDeadlinePassed,returnedOnlyBlocked} from './choice-correction.js';
 import {bindDisclosureMenus,mobileToolsIcon} from './disclosure-menu.js';
 import {mistakeTopic,topicWorkCounts} from './mistake-navigation.js';
 import {phoneMenuQuery} from './workspace-controls.js';
@@ -78,7 +78,7 @@ export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
  $('[data-whole-paper]')?.addEventListener('click',()=>{
    const sources=new Map();
    for(const group of scoped)for(const row of [group,...(group.occurrences||[])]){
-     if(row.source!=='mock'&&!correctionDeadlinePassed(row.correctionDueAt)&&!row.pendingUpdate&&!['passed','manual','queued','running'].includes(row.verification?.status))sources.set(row.assignmentId,row.assignmentTitle);
+     if(row.source!=='mock'&&!returnedOnlyBlocked(row.correctionIntake,row.verification?.status)&&!correctionDeadlinePassed(row.correctionDueAt)&&!row.pendingUpdate&&!['passed','manual','queued','running'].includes(row.verification?.status))sources.set(row.assignmentId,row.assignmentTitle);
    }
    closePreview();closeBook=openBooks({ctx,assignments:sources,onRefresh});
  });

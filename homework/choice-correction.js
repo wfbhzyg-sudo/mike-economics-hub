@@ -5,7 +5,12 @@ export function correctionDeadlinePassed(dueAt, at=Date.now()) {
   return Boolean(dueAt) && at >= Date.parse(dueAt);
 }
 
-export function correctionBlockReason(user, dueAt) {
+export const returnedOnlyMessage = '期中考试仅接受已退回题目的再次订正';
+export function returnedOnlyBlocked(policy, status) {
+  return policy === 'returned-only' && status !== 'revise';
+}
+export function correctionBlockReason(user, dueAt, row) {
+  if (returnedOnlyBlocked(row?.correctionIntake, row?.verification?.status)) return returnedOnlyMessage;
   return user.correctionSubmissionsPaused ? correctionPauseMessage : correctionDeadlinePassed(dueAt) ? correctionDeadlineMessage : '';
 }
 

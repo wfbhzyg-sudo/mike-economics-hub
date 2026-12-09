@@ -1,5 +1,5 @@
 import {requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
-import {correctionDeadlinePassed,correctionDeadlineMessage,correctionLetters,validCorrectionChoice,joinChoiceCorrection} from '../homework/choice-correction.js';
+import {returnedOnlyMessage,returnedOnlyBlocked,correctionDeadlinePassed,correctionDeadlineMessage,correctionLetters,validCorrectionChoice,joinChoiceCorrection} from '../homework/choice-correction.js';
 import {randomBytes} from 'node:crypto';
 import {id,hash,now} from './store.mjs';
 import {assert} from './validation.mjs';
@@ -12,9 +12,9 @@ const kind='correction-book';
 const full=[0,0,1,1], writing=[.065,.58,.87,.34];
 const codeOf=()=> 'W-'+randomBytes(5).toString('hex').toUpperCase();
 const label=i=>'Q'+String(i+1).padStart(2,'0');
-function brief(book, deadlineFor=()=>null){
-  const items=book.items.map(({tag,source,topic,title,number,credit,question,assignmentId,questionId})=>({
-    tag,source,topic,title,number,credit,assignmentId,questionId,correctionDueAt:deadlineFor(assignmentId)||null,
+function brief(book, deadlineFor=()=>null, blockedFor=()=>false){
+  const items=book.items.map(({tag,source,topic,title,number,credit,question,assignmentId,submissionId,questionId})=>({
+    tag,source,topic,title,number,credit,assignmentId,questionId,correctionDueAt:deadlineFor(assignmentId)||null,...(blockedFor(assignmentId,submissionId,questionId)?{correctionBlocked:returnedOnlyMessage}:{}),
     ...(question?.type==='choice'?{type:'choice',letters:correctionLetters(question),multiple:question.choiceMode==='multiple'}:{})
   }));
   return {id:book.id,code:book.code,title:book.title||book.items[0]?.title||book.code,revision:book.revision||0,updatedAt:book.updatedAt||book.createdAt,createdAt:book.createdAt,assignmentId:book.assignmentId,items};
@@ -149,9 +149,10 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
       assert(typeof assignmentId==='string'&&assignmentId.length<=200,'请选择作业');
       const rows=await correctionRows(user,assignmentId);
       const reviews=await correctionReview.reviews({studentId:user.id,assignmentId});
+      const returned=new Set(reviews.filter(r=>r.status==='revise').map(r=>JSON.stringify([r.submissionId,r.questionId])));
       const locked=new Set(reviews.filter(r=>['passed','manual','queued','running'].includes(r.status)).map(r=>JSON.stringify([r.submissionId,r.questionId])));
       cached.set(assignmentId,rows);
-      items=rows.filter(r=>!r.pendingUpdate&&!locked.has(JSON.stringify([r.submissionId,r.questionId]))).map(r=>({assignmentId,questionId:r.questionId}));
+      items=rows.filter(r=>!r.pendingUpdate&&(r.correctionIntake!=='returned-only'||returned.has(JSON.stringify([r.submissionId,r.questionId])))&&!locked.has(JSON.stringify([r.submissionId,r.questionId]))).map(r=>({assignmentId,questionId:r.questionId}));
       assert(items.length,'这份作业目前没有可以提交的订正',409);
     }else assert(Array.isArray(items)&&items.length>=1&&items.length<=30,'每册请选择 1–30 道错题');
     await collect(items,assignmentId,cached,sources,results);
@@ -208,10 +209,21 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
     },key);
     return send(result);
   }
-  const deadlines=()=>db.correctionDeadlines(book.items.filter(i=>i.source!=='mock').map(i=>i.assignmentId));
+  async function currentPolicy(){
+    const policies=await db.correctionPolicies(book.items.filter(i=>i.source!=='mock').map(i=>i.assignmentId));
+    const restricted=[...policies.values()].filter(p=>p.mode==='returned-only').map(p=>p.id);
+    const reviews=restricted.length?await correctionReview.reviews({studentId:user.id,assignmentId:restricted}):[];
+    const returned=new Set(reviews.filter(r=>r.status==='revise').map(r=>JSON.stringify([r.submissionId,r.questionId])));
+    return {
+      deadline:id=>policies.get(id)?.deadline,
+      blocked:(id,submission,question)=>policies.get(id)?.mode==='returned-only'&&!returned.has(JSON.stringify([submission,question]))
+    };
+  }
   if(method==='POST' && ['pages','segments','recognize'].includes(action)){
-    const dates=await deadlines();
-    assert(book.items.some(i=>!correctionDeadlinePassed(dates.get(i.assignmentId))),correctionDeadlineMessage,423);
+    const policy=await currentPolicy();
+    const eligible=book.items.filter(i=>!policy.blocked(i.assignmentId,i.submissionId,i.questionId));
+    assert(eligible.length,returnedOnlyMessage,423);
+    assert(eligible.some(i=>!correctionDeadlinePassed(policy.deadline(i.assignmentId))),correctionDeadlineMessage,423);
   }
   if(!action&&method==='GET'){
     const rowsByAssignment=new Map();
@@ -220,8 +232,8 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
       if(!rowsByAssignment.has(item.assignmentId))rowsByAssignment.set(item.assignmentId,await correctionRows(user,item.assignmentId));
       item.question.choiceMode=rowsByAssignment.get(item.assignmentId).find(r=>r.questionId===item.questionId)?.choiceMode||'single';
     }
-    const dates=await deadlines();
-    return send({book:brief(book,id=>dates.get(id))});
+    const policy=await currentPolicy();
+    return send({book:brief(book,policy.deadline,policy.blocked)});
   }
   if(action==='pdf'&&method==='GET'){
     for(const assignmentId of new Set(book.items.map(i=>i.assignmentId))){
@@ -324,6 +336,7 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
   const currentRow=await resolve();
   const existing=await correctionReview.get(item.submissionId,item.questionId);
   if(existing&&['passed','running','queued','manual'].includes(existing.status))return send({tag:item.tag,reused:true,review:reviewView(existing)});
+  assert(!returnedOnlyBlocked(currentRow.correctionIntake,existing?.status),returnedOnlyMessage,423);
   requireCorrectionSubmissionsOpen(currentRow.correctionDueAt);
   const images=[],transcript=[];
   for(const p of parts){

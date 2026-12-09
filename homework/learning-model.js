@@ -1,3 +1,4 @@
+import {returnedOnlyBlocked} from './choice-correction.js';
 import {submissionLabel} from './ui-labels.js';
 
 // One effective result per assignment. Pending replacements do not erase a grade.
@@ -103,7 +104,7 @@ export function receiptCorrections(rows, submissionId) {
   for (const row of rows) {
     if (row.submissionId !== submissionId) continue;
     const status = row.progressStatus || row.status;
-    if (status === 'todo') {
+    if (status === 'todo' && !returnedOnlyBlocked(row.correctionIntake,row.verification?.status)) {
       result.open++;
       result.next ??= row.questionId;
     } else if (status === 'review') {
