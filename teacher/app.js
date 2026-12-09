@@ -297,7 +297,7 @@ function controls(section) {
    const select=document.createElement('select');
    select.id='context-class';
    if(!state.meta.classes.length){select.add(new Option('尚无班级',''));select.disabled=true;}
-   for(const c of state.meta.classes)select.add(new Option((c.managed?c.courseName+' · ':'')+c.name+(c.archived?' · 已归档':''),c.id));
+   for(const c of state.meta.classes)select.add(new Option((c.managed?[c.courseName,c.term].filter(Boolean).join(' · ')+' · ':'')+c.name+(c.archived?' · 已归档':''),c.id));
    select.value=state.classId;
    select.onchange=()=>{const value=select.value;select.value=state.classId;void chooseContext('classId',value);};
    placeClassControl(select);
@@ -559,6 +559,9 @@ async function render(){
    if(!['guide','work','bank','corrections'].includes(key)){
      await loadTeacherStyles(key);
      if(version!==state.version)return;
+   }
+   if(classroom()?.managed&&!['micro','macro'].includes(classroom().course)&&(['library','bank','games','books','question'].includes(key)||key==='work'&&['library','assignment-packs'].includes(part))){
+     main.innerHTML=`<section class="tw-panel"><h2>${h(classroom().courseName)}</h2><p>本课程尚未接入教学资源。可先上传本课作业。</p><a class="tw-button" href="#work/new/upload">上传作业</a></section>`;return;
    }
    if(key==='guide'&&part==='report'){
      $('.tw-page-heading').hidden=true;

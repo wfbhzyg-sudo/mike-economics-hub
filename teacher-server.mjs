@@ -2,7 +2,7 @@ import {readBody} from './homework-server/files.mjs';
 import {coreRequest} from './auth/core-request.mjs';
 const allowed=new Map([
  ['teacher/platform/overview',['GET']],
- ...['courses','teachers','classes','preview','enroll'].map(action=>['teacher/platform/'+action,['POST']]),
+ ...['courses','activate','teachers','classes','preview','enroll'].map(action=>['teacher/platform/'+action,['POST']]),
  ['teacher/workspace/routes',['GET']],
  ['teacher/workspace',['GET']],['teacher/workspace/class',['PATCH']],['teacher/workspace/questions',['GET']],['teacher/workspace/review-log',['GET']],['teacher/workspace/student',['GET']],['teacher/workspace/audit',['GET']],
  ['teacher/classes',['GET','POST','PATCH']],['teacher/students',['PATCH','DELETE']],['teacher/students/account',['PATCH','POST']],['teacher/performance',['GET']],['teacher/inbox',['GET']],['teacher/feedback',['PATCH']],['teacher/question',['GET']],['teacher/reviews',['POST']],

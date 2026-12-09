@@ -12,19 +12,21 @@ function options(select,list,display){
 }
 async function refresh(){
  const data=await request('overview');
+ options($('activate').elements.id,data.courses.filter(c=>!c.active),x=>x.name);
  options($('classes').elements.course,data.courses,x=>x.name);
- options($('classes').elements.teacherId,data.teachers,x=>x.name+' · '+x.username);
- options($('roster').elements.classId,data.classes,x=>[data.courses.find(c=>c.id===x.course)?.name,x.name,data.teachers.find(t=>t.id===x.teacher_id)?.name].join(' · '));
+ options($('classes').elements.teacherId,data.teachers,x=>x.name+' · '+x.username+' · 可建 '+x.remaining+' 班');
+ options($('roster').elements.classId,data.classes,x=>[data.courses.find(c=>c.id===x.course)?.name,x.term,x.name,data.teachers.find(t=>t.id===x.teacher_id)?.name].join(' · '));
 }
 for(const tab of document.querySelectorAll('[data-tab]'))tab.onclick=()=>{
+ $('release').hidden=tab.dataset.tab!=='courses';
  for(const id of forms)$(id).hidden=id!==tab.dataset.tab;
  for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b===tab));
  $('notice').textContent='';
 };
-for(const id of forms)$(id).onsubmit=async e=>{
+for(const id of [...forms,'activate'])$(id).onsubmit=async e=>{
  e.preventDefault();const form=e.currentTarget,b=form.querySelector('button');b.disabled=true;
  try{const r=await request(id,Object.fromEntries(new FormData(form)));form.reset();
- $('notice').textContent=r.password?'账号 '+r.username+' 已创建。请单独交付初始密码（仅显示一次）\n'+r.password:'已创建';await refresh();}
+ $('notice').textContent=r.password?'账号 '+r.username+' 已创建。请单独交付初始密码（仅显示一次）\n'+r.password:id==='activate'?'课程已开放':'已创建';await refresh();}
  catch(err){$('notice').append(document.createTextNode('\n'+err.message));}finally{b.disabled=false;}
 };
 function table(rows){
@@ -39,7 +41,7 @@ $('roster').oninput=resetReview;
 $('roster').onsubmit=async e=>{
  e.preventDefault();resetReview();const form=e.currentTarget,b=form.querySelector('button'),source=form.elements.list.value,classId=form.elements.classId.value;b.disabled=true;
  try{const rows=source.trim().split(/\r?\n/).filter(x=>x.trim()).map(line=>{
-  const fields=line.trim().split(/[,，\t]/).map(s=>s.trim());if(fields.length!==2)throw Error('每行须包含用户名和姓名两列');return {username:fields[0],name:fields[1]};
+  const fields=line.trim().split(/[,，\t]/).map(s=>s.trim());if(fields.length!==2&&fields.length!==3)throw Error('每行须包含用户名和姓名，可另加学校编号');return {username:fields[0],name:fields[1],schoolId:fields[2]};
  });const data=await request('preview',{classId,rows});if(form.elements.list.value!==source||form.elements.classId.value!==classId)return;
  table(data.rows);review={classId,rows:data.rows};$('apply').hidden=data.rows.some(x=>x.status==='conflict')||data.rows.every(x=>x.status==='enrolled');
  $('roster-status').textContent=data.rows.some(x=>x.status==='conflict')?'请核对有冲突的账号，再次核对名单。':'已核对 '+data.rows.length+' 人';

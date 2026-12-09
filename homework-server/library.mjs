@@ -44,7 +44,7 @@ export function createLibrary({db,files,requireAssignment,decrypt,sendQuestionPa
  const ownerKey=id=>String(id||'').replace(/^bookself:/,'');
  const sharedOwner=process.env.HOMEWORK_OWNER_UNIVERSAL_ID||process.env.HOMEWORK_OWNER_BOOKSELF_ID;
  const canEdit=(unit,user)=>user.role==='teacher'&&unit.owner===user.id;
- const canTeach=(unit,user)=>canEdit(unit,user)||(user.role==='teacher'&&Boolean(sharedOwner)&&ownerKey(unit.owner)===ownerKey(sharedOwner));
+ const canTeach=(unit,user)=>canEdit(unit,user)||(user.role==='teacher'&&Boolean(sharedOwner)&&ownerKey(unit.owner)===ownerKey(sharedOwner)&&(!user.managedCourseIds||user.managedCourseIds.includes(unitCourse(unit.id))));
  const visibleTo=(unit,user,releases)=>user.role==='teacher'?canTeach(unit,user):
    releases.some(r=>releaseAppliesToUnit(r,unit)&&r.classIds.some(c=>user.classIds?.some(id=>classKey(id)===classKey(c))));
  const requireEdit=(unit,user)=>assert(canEdit(unit,user),'共用题库由课程维护教师更新',403);

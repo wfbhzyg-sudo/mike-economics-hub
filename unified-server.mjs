@@ -85,7 +85,8 @@ const server=http.createServer(async(req,res)=>{
     auth.redirect(res,'/?account=password');return;
   }
   if((path==='/platform'||path==='/platform/'||path.startsWith('/assets/platform/'))&&!auth.platformOwner(signed)){
-   res.writeHead(signed?403:401,{'Cache-Control':'no-store'}).end('仅平台管理员可访问');return;
+   if(!signed&&(path==='/platform'||path==='/platform/')){auth.redirect(res,'/?next=%2Fplatform%2F');return;}
+   res.writeHead(signed?403:401,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}).end('仅平台管理员可访问');return;
   }
   if(path==='/teacher'||path.startsWith('/teacher/')){
    if(process.env.TEACHER_WORKSPACE_ENABLED!=='1'){res.writeHead(404).end();return;}

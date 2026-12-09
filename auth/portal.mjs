@@ -12,7 +12,7 @@ export async function createPortalAuth(env=process.env){
   const legacy=teacher
    ? 'SELECT c.id,c.name,c.code,c.created_at FROM econquest.classes c WHERE c.teacher_id=$1'
    : "SELECT c.id,c.name,NULL::text AS code,c.created_at FROM econquest.users u JOIN econquest.classes c ON c.id=ANY(u.class_ids) WHERE u.id=$1 AND u.role='student'";
-  const membership=teacher?'c.teacher_id=$1':'EXISTS(SELECT 1 FROM econquest.ap_enrollments e WHERE e.class_id=c.id AND e.student_id=$1)';
+  const membership=teacher?'c.teacher_id=$1':'p.active AND EXISTS(SELECT 1 FROM econquest.ap_enrollments e WHERE e.class_id=c.id AND e.student_id=$1)';
   const rows=(await pool.query(`SELECT l.*,NULL::text AS course,NULL::text AS "courseName" FROM (${legacy}) l
     UNION ALL SELECT c.id,c.name,NULL,NULL,c.course,p.name FROM econquest.ap_classes c JOIN econquest.ap_courses p ON p.id=c.course
     WHERE ${membership} ORDER BY created_at NULLS LAST,name,id`,[user.id])).rows;
