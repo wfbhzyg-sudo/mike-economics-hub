@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import {deepseek} from './ai.mjs';
 import {correctionFeedback} from './correction-feedback.mjs';
 import {returnReasons} from '../homework/correction-return.js';
-import {splitChoiceCorrection} from '../homework/choice-correction.js';
+import {splitChoiceCorrection,returnedOnlyBlocked,returnedOnlyMessage} from '../homework/choice-correction.js';
 import {publicOptionText} from './self-practice-model.mjs';
 import {assignmentRecords} from '../homework/learning-model.js';
 import {hash,id,now} from './store.mjs';
@@ -113,6 +113,7 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
     const mock=row.source==='mock';
     const submissionId=row.submissionId||row.assignmentId;
     const key=reviewKey(submissionId,row.questionId),last=await db.get(key,c);
+    assert(!returnedOnlyBlocked(assignment?.correctionIntake,last?.status),returnedOnlyMessage,423);
     assert(!last||!['queued','running','manual','passed'].includes(last.status),'本题订正已提交验收或已通过',409);
     const next={id:key,assignmentId:row.assignmentId,studentId:row.studentId,teacherId:assignment?.teacherId||null,
       submissionId,questionId:row.questionId,mock,practiceOnly:!mock&&assignment?.correctionCredit!==true,gradeRevision:row.gradeRevision,correctionId:correction.id,
@@ -178,7 +179,7 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
       }
     }
     const verdict=choice?correctionFeedback(q,submitted):null;
-    if(correction.paper&&choice&&verdict?.state==='incorrect')return {status:'revise',feedback:'这次选择的答案仍有误，请对照原题再订正。'};
+    if(correction.paper&&choice&&verdict?.state==='incorrect')return {status:'manual',feedback:manual};
     const reasoning=choice?splitChoiceCorrection(submitted.text).explanation:submitted.text;
     const criteria=q.scoringPoints||[];
     const hasKey=choice?verdict?.state!=='pending'&&Boolean(verdict?.answer):Boolean(q.answer?.trim()||criteria.length);
@@ -195,7 +196,7 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
       {type:'text',text:'原题与评分依据\n'+original},...questionParts,
       {type:'text',text:'本次学生订正\n'+JSON.stringify({choice:verdict?.choice,reasoning})},...responseParts,
     ];
-    const messages=[{role:'system',content:prompt+(correction.paper?' 学生作答区图片为准。对于清晰、可确定的实质错误，返回 revise，feedback 用一句话说明需要重看的地方，并在 checks 中以 reasoning 为 id、met 为 true 原样引用可核实的错误推理。无法确定、题面缺失或切片疑似属于另一题，返回 manual。文本与笔迹不符、空白或只复述原题，均不可通过。':'')},{role:'user',content:questionParts.length||responseParts.length?content:content.map(p=>p.text).join('\n')}];
+    const messages=[{role:'system',content:prompt+(correction.paper?' 学生作答区图片为准。有推理但答错时交老师核对。无法确定、题面缺失或切片疑似属于另一题，返回 manual。文本与笔迹不符、空白或只复述原题，均不可通过。':'')},{role:'user',content:questionParts.length||responseParts.length?content:content.map(p=>p.text).join('\n')}];
     const signal=AbortSignal.timeout(reviewTimeout);
     const request=()=>reviewModel(db,decrypt,messages,{json:true,maxTokens:1500,signal});
     let result=await request();
@@ -209,7 +210,6 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
       result=await request();
     }
     if(canPass&&result?.status==='passed'&&verified())return {status:'passed',feedback:'题意、答案与订正推理相符。',checks};
-    if(correction.paper&&canPass&&result?.status==='revise'&&verified()&&typeof result.feedback==='string'&&result.feedback.trim())return {status:'revise',feedback:result.feedback.trim().slice(0,240),checks};
     if(result?.status==='answer_only'&&result.answerOnly===true)return {status:'revise',feedback:missingReason};
     return {status:'manual',feedback:manual};
   }

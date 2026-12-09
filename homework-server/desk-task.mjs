@@ -1,3 +1,4 @@
+import {returnedOnlyBlocked} from '../homework/choice-correction.js';
 import {audienceSql} from './assignment-audience.mjs';
 import {classKey,assignmentCourse,coursesFor} from '../homework/course-scope.js';
 import {assignmentRecords} from '../homework/learning-model.js';
@@ -57,7 +58,7 @@ export async function studentAgenda(db,user,now,effectiveZeros,classes=[]){
     db.query(`SELECT id,data->>'title' AS title,data->>'dueAt' AS "dueAt",
       data->'classIds' AS "classIds",data->'individualRecipients' AS "individualRecipients",
       (SELECT row FROM jsonb_array_elements(data->'accommodations') row WHERE row->>'studentId'=$3 LIMIT 1) AS accommodation,data->>'course' AS course,data->>'libraryUnit' AS "libraryUnit",data->'libraryUnits' AS "libraryUnits",data->>'libraryCourse' AS "libraryCourse",
-      data->>'correctionDueAt' AS "correctionDueAt",data->'correctionCredit' AS "correctionCredit",data->'version' AS version,
+      data->>'correctionIntake' AS "correctionIntake",data->>'correctionDueAt' AS "correctionDueAt",data->'correctionCredit' AS "correctionCredit",data->'version' AS version,
       data->>'assessmentCategory' AS "assessmentCategory",data->>'assessmentMode' AS "assessmentMode",data->>'libraryCollection' AS "libraryCollection",
       ARRAY(SELECT q->>'id' FROM jsonb_array_elements(data->'rubric') q) AS questions,
       data->>'opensAt' AS "opensAt",data->>'allowLate'='true' AS "allowLate",
@@ -113,7 +114,7 @@ export async function studentAgenda(db,user,now,effectiveZeros,classes=[]){
     const mistakes=mistakeRows(receipts.rows,candidates,notes,[],{progressOnly:true}).sort((a,b)=>sequence.get(a.submissionId)-sequence.get(b.submissionId));
     for(const m of mistakes){
       const r=attachReview(m,reviewByQuestion.get(JSON.stringify([m.submissionId,m.questionId])));
-      if(r.progressStatus!=='todo')continue;
+      if(r.progressStatus!=='todo'||returnedOnlyBlocked(r.correctionIntake,r.verification?.status))continue;
       const a=byReceipt.get(m.submissionId),course=assignmentCourse(a,classes);
       if(subjects.has(course))continue;
       subjects.add(course);

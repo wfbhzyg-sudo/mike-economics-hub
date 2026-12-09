@@ -28,7 +28,7 @@ test('mixed paper keeps separate crops, requires a personal MCQ answer and revie
   const rows=new Map(),bytes=new Map();
   const db={
     get:async k=>rows.get(k)?.data,
-    correctionDeadlines:async ids=>new Map(ids.map(k=>[k,rows.get(k)?.data.correctionDueAt])),
+    correctionPolicies:async ids=>new Map(ids.map(k=>[k,{id:k,deadline:rows.get(k)?.data.correctionDueAt,mode:rows.get(k)?.data.correctionIntake}])),
     put:async(kind,data)=>{rows.set(data.id,{kind,data});return data;},
     find:async(kind,filters)=>[...rows.values()].filter(r=>r.kind===kind&&Object.entries(filters).every(([k,v])=>Array.isArray(v)?v.includes(r.data[k]):v===r.data[k])).map(r=>r.data),
     tx:fn=>fn({}),query:async()=>({rows:await db.find('correction-review',{status:'queued'})})
@@ -38,7 +38,7 @@ test('mixed paper keeps separate crops, requires a personal MCQ answer and revie
     {id:'frq',type:'short',answer:'Costs rise, so supply shifts left.'}].map(q=>({...q,prompt:'Explain the supply shift.'}));
   await db.put('assignment',assignment);
   await db.put('submission',{id:'s',studentId:user.id,assignmentId:'a',status:'published',publishedGrade:{total:0,maxPoints:2},rubricSnapshot:questions});
-  const correctionRows=async()=>questions.map((q,i)=>({...q,correctionDueAt:assignment.correctionDueAt,questionNumber:i+1,questionId:q.id,assignmentId:'a',submissionId:'s',source:'assignment',studentId:user.id,assignmentTitle:'Supply'}));
+  const correctionRows=async()=>questions.map((q,i)=>({...q,correctionIntake:assignment.correctionIntake,correctionDueAt:assignment.correctionDueAt,questionNumber:i+1,questionId:q.id,assignmentId:'a',submissionId:'s',source:'assignment',studentId:user.id,assignmentTitle:'Supply'}));
   const original=await sharp({create:{width:300,height:400,channels:3,background:'white'}}).jpeg().toBuffer();
   bytes.set('source',original);await db.put('file',{id:'source',digest:'sample',owner:'one',purpose:'correction-source',mime:'image/jpeg'});
   let expireDuringUpload=false;
@@ -65,6 +65,14 @@ test('mixed paper keeps separate crops, requires a personal MCQ answer and revie
   await assert.rejects(call([book.id,'return'],frq),closed);
   assert.equal(bytes.size,fileCount);
   assignment.correctionDueAt=null;
+  assignment.correctionIntake='returned-only';
+  const onlyReturned={status:423,message:'期中考试仅接受已退回题目的再次订正'};
+  await assert.rejects(call([book.id,'pages'],{fileId}),onlyReturned);
+  await assert.rejects(call([book.id,'return'],frq),onlyReturned);
+  await assert.rejects(call([],{assignmentId:'a'}),/没有可以提交/);
+  assert((await call([book.id],{},'GET')).book.items.every(i=>i.correctionBlocked));
+  assert.equal(bytes.size,fileCount);
+  delete assignment.correctionIntake;
   expireDuringUpload=true;
   await assert.rejects(call([book.id,'return'],frq),closed);
   expireDuringUpload=false;
@@ -76,9 +84,19 @@ test('mixed paper keeps separate crops, requires a personal MCQ answer and revie
   const {receipts}=await call([book.id,'receipts'],{},'GET');
   assert.deepEqual(receipts.map(r=>r.status),['passed','passed']);
   assert.equal((await call([book.id,'return'],frq)).reused,true);
+  assignment.correctionIntake='returned-only';
+  const prior=await correctionReview.get('s','choice');
+  await correctionReview.teacherDecision(prior.id,'teacher',{revision:prior.revision,status:'revise',reason:'再看供给的方向'},null,prior.correctionId);
+  const revised=await call([],{assignmentId:'a'});
+  assert.deepEqual(revised.book.items.map(i=>i.questionId),['choice']);
+  const previousBook=(await call([book.id],{},'GET')).book;
+  assert.deepEqual(previousBook.items.map(i=>!!i.correctionBlocked),[false,true]);
+  await call([book.id,'return'],{tag:'Q01',choice:'A',parts:[{fileId,page,box:[0,0,1,.39]}]});
+  await correctionReview.processQueue();
+  assert.equal((await correctionReview.get('s','choice')).status,'manual');
   const notes=await db.find('mistake-note',{});
   for(const note of notes){
-    assert.equal(note.corrections.length,1);
+    assert.equal(note.corrections.length,note.questionId==='choice'?2:1);
     const entry=note.corrections[0],mcq=note.questionId==='choice';
     assert.equal(entry.choice,mcq?'B':'');
     const {width,height}=await sharp(bytes.get(entry.files[0])).metadata();

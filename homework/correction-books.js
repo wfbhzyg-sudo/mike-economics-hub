@@ -36,7 +36,7 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inli
  function message(t){if($('[data-message]'))$('[data-message]').textContent=t;}
  async function act(fn){if(working)return;working=true;lockControls(true);dialog.setAttribute('aria-busy','true');try{await fn();}catch(e){message(e.message);}finally{working=false;lockControls(false);dialog.removeAttribute('aria-busy');}}
  const pdfLink=()=>'<a class="secondary" data-paper-download download href="/api/homework/correction-books/'+encodeURIComponent(book.id)+'/pdf">下载 PDF</a>';
- const closed=i=>correctionDeadlinePassed(i?.correctionDueAt);
+ const closed=i=>i?.correctionBlocked||correctionDeadlinePassed(i?.correctionDueAt);
  const title=i=>i.tag+' · '+i.title+' · 原题 '+i.number;
  function chooseAssignment(){
  frame('整份作业订正',assignments.size?'<label class="field"><span>作业</span><select data-assignment>'+[...assignments].map(([id,title])=>'<option value="'+h(id)+'">'+h(title)+'</option>').join('')+'</select></label><footer><button class="primary" data-start>下一步</button></footer>':'<p>当前科目没有待提交订正的作业。</p>');
@@ -73,7 +73,7 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inli
  const passed=r.receipts.filter(v=>v.status==='passed').length;
  receiptList.innerHTML='<p><progress value="'+passed+'" max="'+items.size+'" aria-label="验收进度"></progress> '+passed+' / '+items.size+' 已通过</p>'+r.receipts.map(v=>{
    const i=items.get(v.tag);
-   return '<div class="cb-line"><b>'+h(v.tag)+'</b><span>'+h(i.title)+' · 原题 '+h(i.number)+(i.source==='mock'?' · 模考练习':i.credit?' · 可补分':' · 仅验收')+(i.correctionDueAt?' · '+h(correctionDeadlineLabel(i.correctionDueAt)):'')+'</span><small>'+h(closed(i)&&v.status==='open'?'订正已截止':names[v.status]||v.status)+'</small></div>'+
+   return '<div class="cb-line"><b>'+h(v.tag)+'</b><span>'+h(i.title)+' · 原题 '+h(i.number)+(i.source==='mock'?' · 模考练习':i.credit?' · 可补分':' · 仅验收')+(i.correctionDueAt?' · '+h(correctionDeadlineLabel(i.correctionDueAt)):'')+'</span><small>'+h(closed(i)&&v.status==='open'?(i.correctionBlocked||'订正已截止'):names[v.status]||v.status)+'</small></div>'+
      (v.status==='revise'?'<p class="instructions">'+h(v.feedback||'请补充订正。')+' <button type="button" data-retake="'+h(v.tag)+'">重拍这题</button> <a href="#mistakes/'+encodeURIComponent(i.assignmentId)+'/'+encodeURIComponent(i.questionId)+'/edit">线上补写</a></p>':'');
  }).join('');
 
@@ -114,7 +114,7 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inli
    section.querySelector('a')?.addEventListener('click',()=>{if(!inline)close();});
    $('[data-receipts]').before(section);
  }
- async function showBook(){clearTimeout(timer);step='book';const blocked=state.user.correctionSubmissionsPaused?correctionPauseMessage:book.items.every(closed)?correctionDeadlineMessage:'';frame(book.title||book.code,'<div class="cb-tools"><button class="text-button" data-shelf>我的错题册</button>'+(book.assignmentId?'':pdfLink())+(blocked?'<span class="hint">'+blocked+'</span>':'<label class="primary cb-pick">上传订正 PDF / 照片<input data-upload type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp"></label>')+'</div><div data-receipts></div>');$('[data-shelf]').onclick=()=>act(shelf);editor();
+ async function showBook(){clearTimeout(timer);step='book';const blocked=state.user.correctionSubmissionsPaused?correctionPauseMessage:book.items.every(closed)?(book.items.find(i=>i.correctionBlocked)?.correctionBlocked||correctionDeadlineMessage):'';frame(book.title||book.code,'<div class="cb-tools"><button class="text-button" data-shelf>我的错题册</button>'+(book.assignmentId?'':pdfLink())+(blocked?'<span class="hint">'+blocked+'</span>':'<label class="primary cb-pick">上传订正 PDF / 照片<input data-upload type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp"></label>')+'</div><div data-receipts></div>');$('[data-shelf]').onclick=()=>act(shelf);editor();
  $('[data-upload]')?.addEventListener('change',e=>{const files=[...e.target.files];e.target.value='';act(()=>upload(files));});void receipts().catch(e=>message(e.message));}
  async function segment(file,page){
    const {segments}=await api('correction-books/'+book.id+'/segments',{method:'POST',body:{fileId:file.id,page},signal:AbortSignal.timeout(75000)});
@@ -217,7 +217,7 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inli
  }
  parts=parts.filter(p=>!batch.includes(p));choices.delete(tag);sent++;
  }
- parts=[];choices.clear();automatic.clear();await showBook();message('已处理 '+sent+' 道题，可在这里查看验收结果。');onRefresh?.();
+ parts=[];choices.clear();automatic.clear();await reloadBook();message('已处理 '+sent+' 道题，可在这里查看验收结果。');onRefresh?.();
  });
  }
  async function crop(index){

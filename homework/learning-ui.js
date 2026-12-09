@@ -94,7 +94,7 @@ export function createLearningUI(ctx){
   state.viewCleanup=()=>{comparison?.close();clearTimeout(timer);window.removeEventListener('online',online);window.removeEventListener('beforeunload',beforeUnload);if(!done){cache();if(dirty&&!conflict&&!up.busy())void save().catch(()=>{});}};
   form.addEventListener('input',changed);form.elements.status.addEventListener('change',changed);
   formHandler(form,async()=>{
-    const blocked=correctionBlockReason(state.user,m.correctionDueAt);
+    const blocked=correctionBlockReason(state.user,m.correctionDueAt,m);
     if(blocked)throw Error(blocked);
     if(m.type==='choice'&&!validCorrectionChoice(m,form.elements.correctionChoice?.value))throw Error('请先选择本次订正的答案。');
     if(up.busy())throw Error('请等待附件上传完成');
@@ -135,7 +135,7 @@ export function createLearningUI(ctx){
  }
  function revisionAction(m,entry,flush){
   const eligible=()=>m?.verification?.status==='revise' && entry.id && m.corrections.at(-1)?.id===entry.id &&
-    !correctionBlockReason(state.user,m.correctionDueAt);
+    !correctionBlockReason(state.user,m.correctionDueAt,m);
   if(!eligible())return;
   return async button=>{
     const view=state.routeVersion;
@@ -223,7 +223,7 @@ export function createLearningUI(ctx){
     const checkRecall=mountRecall(recallHost,api,{assignmentId:m.assignmentId,questionId:m.questionId,course:unitCourse(m.libraryUnit)||assignmentCourse(data.assignments.find(a=>a.id===m.assignmentId)||{course:m.course},data.classes||[])});
     let finishQueue=false,deadlineTimer;
     function updateSubmit(){
-      const blocked=correctionBlockReason(state.user,m.correctionDueAt);
+      const blocked=correctionBlockReason(state.user,m.correctionDueAt,m);
       const missing=m.type==='choice'&&!validCorrectionChoice(m,form.elements.correctionChoice.value);
       const locked=['queued','running','manual','passed'].includes(m.verification?.status);
       form.querySelectorAll('[data-correction-save]').forEach(b=>{

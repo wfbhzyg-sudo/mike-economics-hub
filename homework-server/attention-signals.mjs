@@ -8,7 +8,7 @@ const enc=encodeURIComponent;
 export async function attentionEvidence(db,teacher,cls,students,now){
   const table=db.table, aliases=[cls,'bookself-class:'+cls];
   const {rows:works}=await db.query(`SELECT id,data->>'title' title,(SELECT cid FROM jsonb_array_elements_text(data->'classIds') cid WHERE cid=ANY($2) LIMIT 1) AS scope,data->>'format' format,data->'offline' offline,
-    data->>'dueAt' AS "dueAt",data->>'correctionDueAt' AS "correctionDueAt",data->'correctionCredit' AS credit,
+    data->>'dueAt' AS "dueAt",data->>'correctionIntake' AS "correctionIntake",data->>'correctionDueAt' AS "correctionDueAt",data->'correctionCredit' AS credit,
     data->>'assessmentCategory' AS "assessmentCategory",data->>'assessmentType' AS "assessmentType",data->>'assessmentMode' AS "assessmentMode",
     data->>'offlineType' AS "offlineType",data->>'libraryCollection' AS "libraryCollection",
     data->'accommodations' accommodations,data->'individualRecipients'->$3 AS audience,
@@ -80,7 +80,7 @@ export function studentSignals(works,submissions,notes,paper,students,cls,now){
         if(processing.has(key(student,s.id,q)))continue;
         const n=decisions.get(key(student,w.id,q));
         const active=n&&(n.sid?n.sid===s.id:Date.parse(n.at)>=Date.parse(s.submitted));
-        if(active&&n.status!=='revise')continue;
+        if(active&&n.status!=='revise'||!active&&w.correctionIntake==='returned-only')continue;
         // Without a deadline or correction credit, untouched practice is optional.
         if(!active&&!w.credit&&!Number.isFinite(end))continue;
         const item={time:active?Date.parse(n.finished):time,link:{label:w.title+' · 第 '+number+' 题',

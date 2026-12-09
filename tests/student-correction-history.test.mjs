@@ -120,3 +120,18 @@ test('receipts keep different submissions to the same question separate',async()
   assert.deepEqual(await read('unknown'),[]);
   assert.equal((await f.history()).length,3);
 });
+
+test('restricted exams allow only the same returned question to start another round',async()=>{
+  const f=fixture(async()=>({status:'manual'}));
+  const assignment=await f.db.get(f.scope.assignmentId);
+  assignment.correctionIntake='returned-only';
+  await assert.rejects(f.submit('新答案：B'),e=>e.status===423);
+  delete assignment.correctionIntake;
+  const first=await f.submit('新答案：B');
+  assert.equal(first.status,'revise');
+  assignment.correctionIntake='returned-only';
+  const second=await f.submit('新答案：B\nHigher costs shift supply left.');
+  assert.equal(second.status,'manual');
+  await assert.rejects(f.submit('新答案：B'),e=>e.status===423);
+  assert.deepEqual((await f.history()).map(r=>r.status),['manual','revise']);
+});
