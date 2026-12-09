@@ -13,6 +13,7 @@ import {id as newId,now} from './store.mjs';
 import {assert, HttpError} from './validation.mjs';
 import {
   DEFAULT_MINUTES,
+  MAX_SCREEN_SWITCHES,
   PRACTICE_COUNTS,
   PracticeError,
   attemptIdFor,
@@ -24,6 +25,7 @@ import {
   fingerprint,
   isOverdue,
   normalizeAnswers,
+  normalizeProctor,
   publicAttempt,
   publicQuestion,
   questionEligible,
@@ -200,6 +202,108 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
     }, `self-practice:${user.id}`);
   }
 
+  async function recordProctor(user, id, body) {
+    return db.tx(async (client) => {
+      let attempt = await loadAttempt(user, id, client);
+      if (attempt.status === 'created') throw new PracticeError(409, '请先开始答题');
+      if (attempt.status !== 'submitted') attempt = await settle(attempt, client);
+      if (attempt.status === 'submitted') {
+        const proctor = normalizeProctor(attempt.proctor);
+        return {
+          ...proctor,
+          forcedSubmitted: Boolean(proctor.forcedSubmit),
+          alreadySubmitted: true,
+          receiptId: attempt.receiptId,
+          result: attempt.result,
+        };
+      }
+      const episodeId = String(body?.episodeId || '').trim().slice(0, 80);
+      assert(episodeId.length >= 4, '缺少切屏事件编号', 400);
+      const reason = String(body?.reason || 'visibility').trim().slice(0, 40) || 'visibility';
+      const awayMs = Math.max(0, Math.min(86_400_000, Math.round(Number(body?.awayMs) || 0)));
+      const currentProctor = normalizeProctor(attempt.proctor);
+      const existingIdx = currentProctor.events.findIndex((e) => e.id === episodeId);
+
+      let events = [...currentProctor.events];
+      let switchCount = currentProctor.switchCount;
+      let totalAwayMs = currentProctor.awayMs;
+      if (existingIdx >= 0) {
+        const prev = events[existingIdx];
+        if (awayMs > prev.awayMs) {
+          totalAwayMs += awayMs - prev.awayMs;
+          events[existingIdx] = {...prev, awayMs};
+        }
+      } else {
+        switchCount += 1;
+        totalAwayMs += awayMs;
+        events.push({id: episodeId, reason, awayMs, at: now()});
+        if (events.length > 15) events = events.slice(-15);
+      }
+
+      const willForce = switchCount >= MAX_SCREEN_SWITCHES;
+      let merged = attempt;
+      if (willForce && body?.answers && typeof body.answers === 'object') {
+        const answers = normalizeAnswers(attempt, {...(attempt.answers || {}), ...body.answers});
+        const validIds = new Set(attempt.questions.map((q) => q.id));
+        const flags = Array.isArray(body.flags) ? [...new Set(body.flags.filter((qid) => validIds.has(qid)))] : attempt.flags;
+        const index = Number.isInteger(Number(body.index))
+          ? Math.max(0, Math.min(attempt.questions.length - 1, Number(body.index)))
+          : attempt.index;
+        merged = {
+          ...attempt,
+          answers,
+          flags,
+          excluded: body.excluded
+            ? Object.fromEntries(attempt.questions.map((q) => [q.id, optionLabels(q).filter((v) => Array.isArray(body.excluded[q.id]) && body.excluded[q.id].includes(v) && answers[q.id] !== v)]))
+            : attempt.excluded,
+          index,
+        };
+      }
+
+      const nextProctor = normalizeProctor({...currentProctor, switchCount, awayMs: totalAwayMs, events});
+      const nextAttempt = {...merged, proctor: nextProctor, updatedAt: now()};
+
+      if (willForce) {
+        const finalized = finalizeAttempt(nextAttempt, {
+          autoSubmitted: true,
+          forcedByProctor: true,
+          forcedReason: 'screen_switch_limit',
+          receiptId: receiptIdFor(attempt.id),
+        });
+        await db.put('self-practice-attempt', finalized, client);
+        await notifyMockChange(db, client, finalized.studentId);
+        await db.put('self-practice-receipt', {
+          id: finalized.receiptId,
+          type: 'self-practice-receipt',
+          attemptId: finalized.id,
+          studentId: finalized.studentId,
+          total: finalized.result.total,
+          maxPoints: finalized.result.maxPoints,
+          submittedAt: finalized.submittedAt,
+          autoSubmitted: true,
+          forcedByProctor: true,
+          createdAt: finalized.submittedAt,
+        }, client);
+        await db.audit(user.id, 'self_practice_proctor_force_submit', finalized.id, client);
+        return {
+          ...normalizeProctor(finalized.proctor),
+          forcedSubmitted: true,
+          receiptId: finalized.receiptId,
+          result: finalized.result,
+          revision: finalized.revision,
+        };
+      }
+
+      await db.put('self-practice-attempt', nextAttempt, client);
+      await db.audit(user.id, 'self_practice_proctor_switch', `${nextAttempt.id}:${switchCount}`, client);
+      return {
+        ...nextProctor,
+        forcedSubmitted: false,
+        revision: nextAttempt.revision,
+      };
+    }, `self-practice:${user.id}`);
+  }
+
   async function create(user, body) {
     if (user.role !== 'student') throw new PracticeError(403, '自主模考仅对学生开放');
     const units = await studentUnits(user, body?.course);
@@ -267,6 +371,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       })),
       answers: {},
       flags: [],
+      proctor: normalizeProctor(),
       index: 0,
       revision: 0,
       status: 'created',
@@ -334,12 +439,14 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       createdAt: attempt.createdAt,
       submittedAt: attempt.submittedAt,
       startedAt: attempt.startedAt,
+      proctor: normalizeProctor(attempt.proctor),
       result: attempt.result ? {
         total: attempt.result.total,
         maxPoints: attempt.result.maxPoints,
         percent: attempt.result.percent,
         durationSeconds: attempt.result.durationSeconds,
         autoSubmitted: attempt.result.autoSubmitted,
+        forcedSubmit: Boolean(attempt.result.forcedSubmit || attempt.proctor?.forcedSubmit),
       } : null,
     }));
   }
@@ -448,6 +555,11 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
         const payload = await body(ctx.req);
         return (json(res, await submit(user, id, payload)), true);
       }
+      if (route[3] === 'proctor' && method === 'POST') {
+        student();
+        const payload = await body(ctx.req);
+        return (json(res, await recordProctor(user, id, payload)), true);
+      }
       if (route[3] === 'result' && method === 'GET') {
         student();
         return (json(res, {attempt: await result(user, id)}), true);
@@ -463,7 +575,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
     }
   }
 
-  return {handle, sweep, catalog, create, start, get, saveAnswers, submit, result, list, correct, canReadFile,canReadRecall:recall.canRead};
+  return {handle, sweep, catalog, create, start, get, saveAnswers, submit, recordProctor, result, list, correct, canReadFile,canReadRecall:recall.canRead};
 }
 
 export function startSelfPracticeSweeper(module) {

@@ -585,7 +585,7 @@ policyStyle.textContent='html[data-mock-closed] #mike-companion,html[data-mock-c
 document.head.append(policyStyle);
 // Keep the facade standalone so the Bookself and EconQuest origins can use it.
 window.mikeExam=createExamMonitor(scopes=>{
-  const blocked=scopes===null?Boolean(profile?.student||document.querySelector('.sp-run')):scopes.some(scope=>scope.personalPractice!==true);
+  const blocked=scopes===null?Boolean(profile?.student||document.querySelector('.sp-run')):scopes.length>0;
   examBlocked=blocked;
   document.documentElement.toggleAttribute('data-mock-closed',blocked);
   if(blocked&&scopes){

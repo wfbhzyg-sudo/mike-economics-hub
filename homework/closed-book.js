@@ -13,6 +13,31 @@ function monitorExam(){
 export function examChanged(){
   monitorExam();window.mikeExam?.examChanged();
 }
+export function isExamFullscreen(){
+  return Boolean(document.fullscreenElement||document.webkitFullscreenElement);
+}
+export function canRequestExamFullscreen(){
+  const el=document.documentElement;
+  if(typeof el?.requestFullscreen!=='function'&&typeof el?.webkitRequestFullscreen!=='function')return false;
+  if(document.fullscreenEnabled===false&&document.webkitFullscreenEnabled!==true)return false;
+  return true;
+}
+export async function requestExamFullscreen(){
+  if(isExamFullscreen()||!canRequestExamFullscreen())return isExamFullscreen();
+  const el=document.documentElement;
+  try{
+    if(typeof el.requestFullscreen==='function')await el.requestFullscreen({navigationUI:'hide'});
+    else if(typeof el.webkitRequestFullscreen==='function')await el.webkitRequestFullscreen();
+  }catch{}
+  return isExamFullscreen();
+}
+export async function exitExamFullscreen(){
+  if(!isExamFullscreen())return;
+  try{
+    if(typeof document.exitFullscreen==='function')await document.exitFullscreen();
+    else if(typeof document.webkitExitFullscreen==='function')await document.webkitExitFullscreen();
+  }catch{}
+}
 export function guardLesson(host,course,topic,reload){
   monitorExam();
   host.dataset.examFocus='';

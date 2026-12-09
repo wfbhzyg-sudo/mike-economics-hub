@@ -21,7 +21,7 @@ function attemptCard(a) {
     <span class="mock-card-head"><time datetime="${html(a.submittedAt)}">${html(time(a.submittedAt))}</time><span aria-hidden="true">↗</span></span>
     <small>${html(courseLabel(a.course))} · ${a.questionCount} 题</small>
     <span class="mock-card-score">${accuracyBadge(a.percent)}<span>${html(points(a.total,a.max))}</span></span>
-    <span>用时 ${html(duration(a.duration))} · ${a.auto?'到时交卷':a.timerMode==='countdown'?'倒计时':'正计时'}</span>
+    <span>用时 ${html(duration(a.duration))} · ${a.forcedSubmit?'切屏强制交卷':a.auto?'到时交卷':a.timerMode==='countdown'?'倒计时':'正计时'}${a.switchCount?` · 切屏 ${a.switchCount} 次`:''}</span>
     <span>失分 ${a.losses} · 未答 ${a.unanswered}${a.pending?' · 缺计分 '+a.pending:''}</span>
     ${compare?`<small title="同科上一次 ${compare.previousCount} 题">较上次 ${html(delta)} · 上次 ${compare.previousCount} 题</small>`:''}
     ${a.matched!==null?`<small>命中 ${a.matched} 题</small>`:''}

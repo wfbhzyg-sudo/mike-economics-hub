@@ -1379,7 +1379,7 @@ function accountPage() {
 }
 function routeTools(route) {
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
-  if (route==='self-practice') return import('./self-practice.js?v=accuracy-20261127');
+  if (route==='self-practice') return import('./self-practice.js?v=proctor-20261209');
   if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=study-20261118');
   if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js');
   return null;

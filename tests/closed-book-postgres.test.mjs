@@ -46,7 +46,9 @@ test('independent sessions enforce both mock lifecycles, topic scope and overlap
     const attempt=await practice.start(user,created.attempt.id);await change;
     await denied(focus(device2,'micro-unit-1','1.1'));
     await denied(call(library.handle,device2,'library/focus?bank=q0'));
-    assert.equal((await call(chat,device2,'companion')).mode,'learning');
+    for(const p of ['companion','companion/chat-archive:any','companion/receipt/old'])
+      await denied(call(chat,device2,p));
+    await denied(call(chat,device2,'companion','POST',{message:'hello',requestId:'x'}));
     assert.equal((await call(chat,device2,'companion/exam-policy')).scopes[0].personalPractice,true);
     assert.equal(modelCalls,0);
     assert((await focus(device2,'macro-unit-1','1.1')).focus);

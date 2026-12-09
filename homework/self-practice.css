@@ -524,6 +524,7 @@ body.sp-immersive main { margin: 0; max-width: none; padding: 0; }
 .sp-create, .sp-result { background: var(--sp-bg); }
 body.sp-immersive { background: var(--sp-bg); }
 .sp-run { width: 100%; }
+.sp-run > .mcq-question { flex: 1 1 auto; }
 .sp-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .sp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; border: 1px solid var(--sp-line); background: #fff; }
 .sp-legend i[data-dot="answered"] { background: var(--sp-soft); border-color: #b9d3ca; }
@@ -680,3 +681,161 @@ body.sp-immersive #main {
 .sp-difficulty select{max-width:100%;min-height:36px;padding:4px 8px;border:1px solid #bac7d0;border-radius:6px;background:#fff;color:#172e42;font:inherit}
 .sp-difficulty small{color:#526471}
 @media(max-width:600px){.sp-difficulty select{height:44px;min-height:44px}}
+
+/* Cross-OS exam screen lock, 3-strike anti-switch proctoring & anti-screenshot */
+html:has(body[data-exam-locked="true"]),
+body[data-exam-locked="true"] {
+  overscroll-behavior: none;
+}
+body[data-exam-locked="true"] #mike-companion,
+body[data-exam-locked="true"] [data-open-student-mike] {
+  display: none !important;
+}
+body[data-exam-locked="true"] .sp-run,
+body[data-exam-locked="true"] .sp-run *:not(.student-calculator input) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+body[data-exam-locked="true"] .sp-run img {
+  -webkit-user-drag: none;
+  pointer-events: auto;
+}
+.sp-proctor-watermark {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background-repeat: repeat;
+  background-size: 330px 210px;
+}
+body[data-exam-veiled="true"] .sp-run :is(.mcq-question, .mcq-answerbar) {
+  filter: blur(22px);
+  opacity: .16;
+  pointer-events: none !important;
+}
+.sp-proctor-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #c5d9d2;
+  background: #eaf3f0;
+  color: #1f544b;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sp-proctor-pill svg { flex: 0 0 auto; }
+.sp-proctor-pill[data-strikes="1"] {
+  background: #fdf3dc;
+  border-color: #e6c987;
+  color: #7c5614;
+}
+.sp-proctor-pill[data-strikes="2"],
+.sp-proctor-pill[data-strikes="3"] {
+  background: #fbe9e7;
+  border-color: #e4b0aa;
+  color: #8c2f2a;
+}
+.sp-fullscreen-btn {
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sp-proctor-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f2f6f4;
+  border: 1px solid #d5e2dd;
+  color: #35544d;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.sp-proctor-dialog {
+  width: min(440px, calc(100vw - 28px));
+  border-color: #dec1ba;
+}
+.sp-proctor-dialog::backdrop {
+  background: rgba(15, 29, 44, .72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.sp-proctor-dialog header {
+  gap: 10px;
+}
+.sp-proctor-dialog-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #fdf2dc;
+  color: #8a5a12;
+  flex: 0 0 auto;
+}
+.sp-proctor-dialog-icon[data-danger="true"],
+.sp-proctor-dialog[data-forced="true"] .sp-proctor-dialog-icon {
+  background: #fbe8e6;
+  color: #962f2a;
+}
+.sp-proctor-error {
+  color: var(--sp-error);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.sp-proctor-error:empty { display: none; }
+.sp-proctor-result-tag,
+.sp-proctor-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fdf3dc;
+  border: 1px solid #e7cb8b;
+  color: #7c5614;
+  font-size: 12px;
+  font-weight: 600;
+}
+.sp-proctor-result-tag[data-forced="true"] {
+  background: #fbe9e7;
+  border-color: #e4b0aa;
+  color: #8c2f2a;
+}
+@media (max-width: 700px) {
+  .sp-run .mcq-session-status {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 6px;
+  }
+  .sp-proctor-pill {
+    padding: 3px 8px;
+    font-size: 11.5px;
+  }
+  .sp-fullscreen-btn {
+    min-height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 11.5px !important;
+  }
+}
+@media print {
+  body[data-exam-locked="true"] > * {
+    display: none !important;
+  }
+  body[data-exam-locked="true"]::before {
+    content: "自主模考锁屏监考进行中，严禁打印或导出题面。";
+    display: block;
+    padding: 56px 24px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: #17324d;
+  }
+}

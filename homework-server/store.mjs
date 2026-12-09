@@ -371,7 +371,9 @@ export function createStore(connectionString, schema = "homework") {
       const {rows}=await pool.query(`SELECT id,data->>'studentId' AS "studentId",data->>'taskId' AS "taskId",
         data->>'status' AS status,data->>'deadlineAt' AS "deadlineAt",data->>'submittedAt' AS "submittedAt",
         data->'index' AS index,(SELECT count(*)::int FROM jsonb_each_text(COALESCE(data->'answers','{}')) ans WHERE length(trim(ans.value))>0) AS answered,
-        data->'autoSubmitted' AS "autoSubmitted",data#>'{result,total}' AS total,data#>'{result,topics}' AS topics
+        data->'autoSubmitted' AS "autoSubmitted",data#>'{result,total}' AS total,data#>'{result,topics}' AS topics,
+        CASE WHEN jsonb_typeof(data#>'{proctor,switchCount}')='number' THEN (data#>>'{proctor,switchCount}')::int ELSE 0 END AS "switchCount",
+        COALESCE((data#>>'{proctor,forcedSubmit}')='true',false) AS "forcedSubmit"
         FROM ${table} WHERE kind='self-practice-attempt' AND id=ANY($1::text[])`,[ids]);
       return rows;
     },
@@ -380,9 +382,11 @@ export function createStore(connectionString, schema = "homework") {
         'id',id,'taskId',data->'taskId','course',data->'course','topicIds',data->'topicIds','questionCount',data->'questionCount',
         'timerMode',data->'timerMode','timeLimitMinutes',data->'timeLimitMinutes','status',data->'status',
         'createdAt',data->'createdAt','submittedAt',data->'submittedAt','startedAt',data->'startedAt',
+        'proctor',data->'proctor',
         'result',CASE WHEN jsonb_typeof(data->'result')='object' THEN jsonb_build_object(
           'total',data#>'{result,total}','maxPoints',data#>'{result,maxPoints}','percent',data#>'{result,percent}',
-          'durationSeconds',data#>'{result,durationSeconds}','autoSubmitted',data#>'{result,autoSubmitted}') END
+          'durationSeconds',data#>'{result,durationSeconds}','autoSubmitted',data#>'{result,autoSubmitted}',
+          'forcedSubmit',COALESCE((data#>>'{proctor,forcedSubmit}')='true',false)) END
         ) AS item FROM ${table} WHERE kind='self-practice-attempt' AND data->>'studentId'=$1
         ORDER BY data->>'createdAt' DESC NULLS LAST,created DESC,id DESC LIMIT 30`,[studentId]);
       return rows.map(r=>r.item);

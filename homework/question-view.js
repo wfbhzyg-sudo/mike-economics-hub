@@ -2,7 +2,7 @@ import {questionSlices,bindSliceRetries} from './question-slices.js';
 import {closePhoneMenu,openPhoneMenu} from './workspace-controls.js';
 
 // The phone menu moves the same controls, including the calculator trigger.
-export function mountQuestionMenu(tools) {
+export function mountQuestionMenu(tools, {allowMike = true} = {}) {
   if (document.body.dataset.phoneShell !== 'student') return;
   const toolbar = tools.parentElement;
   const scope = toolbar.closest('.mcq-question');
@@ -22,12 +22,14 @@ export function mountQuestionMenu(tools) {
       if (event.target.closest('.student-calculator-trigger,#mcq-text,#mcq-zoom,.question-pen,[data-open-student-mike]')) closePhoneMenu();
     },{capture:true});
   };
-  const mike = document.createElement('button');
-  mike.type = 'button';
-  mike.className = 'question-menu-mike';
-  mike.dataset.openStudentMike = '';
-  mike.textContent = '问 Mike';
-  tools.append(mike);
+  if (allowMike) {
+    const mike = document.createElement('button');
+    mike.type = 'button';
+    mike.className = 'question-menu-mike';
+    mike.dataset.openStudentMike = '';
+    mike.textContent = '问 Mike';
+    tools.append(mike);
+  }
 }
 // Assignment and mock sessions pass the same student-visible question model here.
 export function questionView(q, h, {number, zoom = false, textOpen = false, label = ''}) {

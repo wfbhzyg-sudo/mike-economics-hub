@@ -1,3 +1,4 @@
+import {requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
 import {subjectIds,subjectInfo} from './subject-catalog.js';
 import {confirmAction} from './workspace-controls.js';
 import {classKey,singleClassCourse} from './course-scope.js';
@@ -5,7 +6,7 @@ import {classKey,singleClassCourse} from './course-scope.js';
 const root='self-practice/tasks';
 const time=value=>new Date(value).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
 export function mockStatus(task,p,at=Date.now()){
-  if(p?.status==='submitted')return p.autoSubmitted?'已自动交卷':'已交卷';
+  if(p?.status==='submitted')return p.forcedSubmit?'切屏强制交卷':p.autoSubmitted?'已自动交卷':'已交卷';
   if(p)return Date.parse(p.deadlineAt)<=at?'到时收卷':'进行中';
   if(Date.parse(task.dueAt)<=at)return '未开考已截止';
   if(Date.parse(task.opensAt)>at)return '尚未开放';
@@ -140,7 +141,8 @@ export async function mockTaskPage(ctx,id){
       const retakeLabel={pending:Date.now()<Date.parse(task.dueAt)?'补考待开卷':'补考未开卷已截止',active:'补考进行中',submitted:'补考已计分'}[retakeStatus];
       const retake=retakeLabel?h(retakeLabel)+(Number.isFinite(progress?.total)?' · 计分 '+progress.total+'/'+task.questionCount:''):progress?.status==='submitted' && Date.now()<Date.parse(task.dueAt)
         ? '<button type="button" class="text-button" data-retake="'+h(studentId)+'">布置补考</button>':'';
-      return `<tr><th scope="row">${h(name)}</th><td><span class="ui-flow-status">${mockStatus(task,progress)}</span></td><td class="mock-score">${score}</td><td>${weak.join('、')||'—'}</td><td>${retake}</td></tr>`;
+      const switchNote=progress?.switchCount?` <small class="sp-proctor-count">切屏 ${progress.switchCount} 次</small>`:'';
+      return `<tr><th scope="row">${h(name)}</th><td><span class="ui-flow-status">${mockStatus(task,progress)}</span>${switchNote}</td><td class="mock-score">${score}</td><td>${weak.join('、')||'—'}</td><td>${retake}</td></tr>`;
     });
     host.innerHTML+=`<div class="mock-records-heading"><h2>提交名单 <small>${submitted} / ${students.length}</small></h2><button type="button" class="secondary" data-refresh>刷新名单</button></div>${rows.length?`<table><thead><tr><th scope="col">学生</th><th scope="col">交卷状态</th><th scope="col">得分</th><th scope="col">待巩固</th><th scope="col">个人补考</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'<p class="hint">暂无学生记录。</p>'}`;
     host.addEventListener('click',async event=>{
@@ -158,7 +160,7 @@ export async function mockTaskPage(ctx,id){
     host.insertAdjacentHTML('beforeend','<p>个人补考 · 交卷后按本次得分计分。</p>'+link('self-practice/result/'+encodeURIComponent(originalAttemptId),'查看首次成绩'));
   }
   const offset=Date.parse(serverNow)-Date.now();
-  host.innerHTML+='<p>开考后，AI 助手和本次范围内的学习重点将暂停使用，交卷后恢复。</p><p data-message role="status"></p><button type="button" class="primary" data-open></button>';
+  host.innerHTML+='<p>开考后将进入锁屏监考：禁止切屏、截屏与提示，AI 助手及本次范围内的学习重点关闭，累计切屏 3 次将触发强制交卷。</p><p data-message role="status"></p><button type="button" class="primary" data-open></button>';
   const button=host.querySelector('[data-open]'),message=host.querySelector('[data-message]');
   function paintStart(){
     const at=Date.now()+offset,phase=mockStatus(task,progress,at),canStart=phase==='未开始';
@@ -181,7 +183,8 @@ export async function mockTaskPage(ctx,id){
   host.onfocusin=()=>{if(!button.dataset.opening)paintStart();};
   host.querySelector('[data-open]').onclick=async e=>{
     const button=e.currentTarget;button.disabled=true;button.dataset.opening='true';
-    try{const {attempt}=await post(url+'/open',{});if(host.isConnected)go('self-practice/'+(attempt.status==='submitted'?'result/':'attempt/')+encodeURIComponent(attempt.id));}
-    catch(error){host.querySelector('[data-message]').textContent=error.message;delete button.dataset.opening;button.disabled=false;}
+    if(progress?.status!=='submitted')void requestExamFullscreen();
+    try{const {attempt}=await post(url+'/open',{});if(attempt.status==='submitted')void exitExamFullscreen();if(host.isConnected)go('self-practice/'+(attempt.status==='submitted'?'result/':'attempt/')+encodeURIComponent(attempt.id));}
+    catch(error){void exitExamFullscreen();host.querySelector('[data-message]').textContent=error.message;delete button.dataset.opening;button.disabled=false;}
   };
 }

@@ -164,7 +164,7 @@ function studentMockHistory({attempts, currentCount, authorizedCount, catalog, n
     const lost=questions.filter(q=>q.loss), corrected=countMockCorrections(attempt,questions,notes);
     if(historyFilter==='loss'&&!lost.length||historyFilter==='uncorrected'&&lost.length===corrected)return [];
     return [{id:attempt.id,course:attempt.course,submittedAt:attempt.submittedAt,timerMode:attempt.timerMode,
-      auto:attempt.result.autoSubmitted,questionCount:questions.length,
+      auto:attempt.result.autoSubmitted,forcedSubmit:Boolean(attempt.proctor?.forcedSubmit),switchCount:Number(attempt.proctor?.switchCount)||0,questionCount:questions.length,
       percent,total:attempt.result.total,max:attempt.result.maxPoints,duration:Number.isFinite(attempt.result.durationSeconds)&&attempt.result.durationSeconds>=0?attempt.result.durationSeconds:null,
       losses:lost.length,unanswered:questions.filter(q=>!q.chosen).length,pending:questions.filter(q=>!q.foundScore).length,
       corrected,comparison,matched:focusTopic||focusQuestion?hits.length:null}];
@@ -324,7 +324,8 @@ export function createStudyWorkflow({db, requireAssignment, decrypt, reviewModel
       stats, chapters:[...catalog.values()], rows:[...rows.values()].map(({trends,...row})=>({...row,trends:[...trends].map(([course,points])=>({course,points:points.reverse()}))})),weeks:[...weeks].sort().reverse(),more:visible.length>offset+25,
       attempts:visible.slice(offset,offset+25).map(a=>({id:a.id,name:people.get(a.studentId).name,course:a.course,submittedAt:a.submittedAt,timerMode:a.timerMode,
         topics:[...new Set(a.result.questions.map(q=>q.topic).filter(Boolean))],questionCount:a.result.questions.length,
-        total:a.result.total,max:a.result.maxPoints,percent:mockScorePercent(a.result),duration:a.result.durationSeconds,auto:a.result.autoSubmitted}))};
+        total:a.result.total,max:a.result.maxPoints,percent:mockScorePercent(a.result),duration:a.result.durationSeconds,auto:a.result.autoSubmitted,
+        forcedSubmit:Boolean(a.proctor?.forcedSubmit),switchCount:Number(a.proctor?.switchCount)||0}))};
   }
 
   async function question(user, source, key, item, version, c) {

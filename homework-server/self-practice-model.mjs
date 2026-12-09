@@ -9,6 +9,30 @@ export const TIMER_MODES = ['countup', 'countdown'];
 export const DEFAULT_MINUTES = 25;
 export const MIN_MINUTES = 1;
 export const MAX_MINUTES = 240;
+export const MAX_SCREEN_SWITCHES = 3;
+
+export function normalizeProctor(proctor) {
+  const switchCount = Math.max(0, Math.trunc(Number(proctor?.switchCount) || 0));
+  const awayMs = Math.max(0, Math.trunc(Number(proctor?.awayMs) || 0));
+  const events = Array.isArray(proctor?.events)
+    ? proctor.events.slice(-15).map((e) => ({
+        id: String(e?.id || '').slice(0, 80),
+        reason: String(e?.reason || 'visibility').slice(0, 40),
+        awayMs: Math.max(0, Math.trunc(Number(e?.awayMs) || 0)),
+        at: e?.at || null,
+      }))
+    : [];
+  return {
+    maxSwitches: MAX_SCREEN_SWITCHES,
+    switchCount,
+    remaining: Math.max(0, MAX_SCREEN_SWITCHES - switchCount),
+    awayMs,
+    awaySeconds: Math.round(awayMs / 1000),
+    forcedSubmit: Boolean(proctor?.forcedSubmit),
+    forcedReason: proctor?.forcedReason || null,
+    events,
+  };
+}
 
 export class PracticeError extends Error {
   constructor(status, message, extra = {}) {
@@ -244,6 +268,7 @@ export function publicAttempt(attempt, {includeResult = false} = {}) {
     createdAt: attempt.createdAt,
     submittedAt: attempt.submittedAt,
     autoSubmitted: Boolean(attempt.autoSubmitted),
+    proctor: normalizeProctor(attempt.proctor),
     index: attempt.index || 0,
     answers: {...(attempt.answers || {})},
     flags: [...(attempt.flags || [])],
@@ -305,6 +330,7 @@ export function scoreAttempt(attempt, submittedAt = new Date()) {
     durationSeconds,
     submittedAt: new Date(submittedAt).toISOString(),
     autoSubmitted: Boolean(attempt.autoSubmitted),
+    proctor: normalizeProctor(attempt.proctor),
     topics: Object.values(topics).sort((a, b) => String(a.topic).localeCompare(String(b.topic))),
     questions: perQuestion,
   };
@@ -314,10 +340,20 @@ export function isOverdue(attempt, now = new Date()) {
   return attempt.status === 'active' && attempt.deadlineAt && Date.parse(attempt.deadlineAt) <= new Date(now).getTime();
 }
 
-export function finalizeAttempt(attempt, {now = new Date(), autoSubmitted = false, receiptId = ''} = {}) {
-  const submittedAt = autoSubmitted && attempt.deadlineAt ? new Date(attempt.deadlineAt) : now;
+export function finalizeAttempt(attempt, {now = new Date(), autoSubmitted = false, forcedByProctor = false, forcedReason = null, receiptId = ''} = {}) {
+  const deadlineMs = attempt.deadlineAt ? Date.parse(attempt.deadlineAt) : NaN;
+  const nowDate = new Date(now);
+  const submittedAt = autoSubmitted && !forcedByProctor && Number.isFinite(deadlineMs)
+    ? new Date(deadlineMs)
+    : (Number.isFinite(deadlineMs) && deadlineMs < nowDate.getTime() ? new Date(deadlineMs) : nowDate);
+  const proctor = normalizeProctor({
+    ...(attempt.proctor || {}),
+    forcedSubmit: Boolean(forcedByProctor || attempt.proctor?.forcedSubmit),
+    forcedReason: forcedReason || attempt.proctor?.forcedReason || (forcedByProctor ? 'screen_switch_limit' : null),
+  });
   const next = {
     ...attempt,
+    proctor,
     status: 'submitted',
     submittedAt: new Date(submittedAt).toISOString(),
     autoSubmitted: Boolean(autoSubmitted),
