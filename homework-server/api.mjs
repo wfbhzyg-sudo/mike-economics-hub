@@ -1040,7 +1040,7 @@ export async function createHomework({externalAuth} = {}) {
         assert(user.role==='student','请使用学生账号',403);
         const q=new URLSearchParams({student:user.id});
         const course=url.searchParams.get('course');
-        assert(isSubject(course)||['mixed','unknown'].includes(course),'学科无效');
+        assert(isSubject(course)||['mixed','unknown'].includes(course)||(auth.registeredClasses||[]).some(c=>c.managed&&c.course===course),'学科无效');
         q.set('course',course);
         for(const key of ['from','to']){
           const value=url.searchParams.get(key);

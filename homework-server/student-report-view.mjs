@@ -58,7 +58,7 @@ export function reportPanels(report,facts,state={},readOnly=false){
 
 export async function renderStudentReport(report,facts=buildReportAnalysis(report),state={},{readOnly=false}={}){
   const [charts,layout]=await styles,courses=report.courses,note=report.latestNote;
-  const reportTitle=courses.every(c=>!subjectInfo(c.course)||subjectInfo(c.course).family==='economics')?'经济学学习报告':'学习报告';
+  const reportTitle=courses.every(c=>['mixed','unknown'].includes(c.course)||subjectInfo(c.course)?.family==='economics')?'经济学学习报告':'学习报告';
   const scope=[report.period,report.unit,report.assignmentTitle].filter(Boolean).join(' · ');
   const panels=reportPanels(report,facts,state,readOnly);
   const missing=[];
