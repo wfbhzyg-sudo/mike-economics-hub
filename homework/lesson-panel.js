@@ -1,63 +1,139 @@
 import {removeClosedDialog} from './workspace-controls.js';
 import {unitIdentity} from './subject-catalog.js';
+import {diagramMarkup} from './lesson-diagrams.js';
+import {renderLatex, fallbackExprToLatexList, formatEconText, splitBilingualRule} from './latex-math.js';
 import {exampleMarkup,bindExamples} from './lesson-examples.js';
 import {questionLessonReference} from './lesson-reference.js';
 import {reviewLinksMarkup} from './review-links.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const anchors = [
-  ['goals', 'Learning goals'],
-  ['rule', 'Core relationship'],
-  ['apply', 'How to apply it'],
-  ['pitfall', 'Common pitfalls'],
-];
 
 export function focusMarkup(focus, {canPin = false} = {}) {
   if (typeof focus === 'string') focus = focus.trim() ? {goal:focus.trim()} : null;
-  if (!focus) return '<p class="lesson-panel-status">This topic’s study notes are being prepared.</p>';
+  if (!focus) return '<p class="lesson-panel-status">本节学习重点正在整理中（This topic’s study notes are being prepared）。</p>';
   const primaryTerm = focus.terms?.[0]?.[0];
-  const source = focus.source||{};
+  const source = focus.source || {};
   const citation = source.filePage
-    ? [source.book,'PDF p. '+source.filePage,source.printedPage&&'printed p. '+source.printedPage].filter(Boolean).join(' · ')
-    : [source.book,...(source.path||[])].filter(Boolean).join(' › ');
-  const sections = {
-    goals: [...new Set([focus.goal || (!focus.goals?.length ? focus.concept : ''), ...(focus.goals||[])].filter(Boolean))],
-    rule: [focus.rule].filter(Boolean),
-    apply: [focus.apply].filter(Boolean),
-    pitfall: [...new Set([focus.pitfall, ...(focus.pitfalls||[])].filter(Boolean))],
-  };
-  const text = (value='') => {
-    const pos = primaryTerm ? value.toLowerCase().indexOf(primaryTerm.toLowerCase()) : -1;
-    return pos === -1 ? escape(value) : escape(value.slice(0, pos)) +
-      '<strong><u>' + escape(value.slice(pos, pos + primaryTerm.length)) + '</u></strong>' +
-      escape(value.slice(pos + primaryTerm.length));
-  };
-  if (focus.examples?.some(item=>item.clue)) {
-    return `<article class="lesson-focus-content" lang="en">
-      <p class="lf-intro">${text(focus.concept || focus.goal)}</p>
-      ${exampleMarkup(focus.examples,escape,{focus,canPin})}
-      ${citation?`<p class="lesson-focus-source">${escape(citation)}</p>`:''}
-    </article>`;
-  }
-  return `<article class="lesson-focus-content" lang="en">
-    <div class="lesson-focus-terms">${(focus.terms||[]).map(([term, zh]) =>
-      `<span><strong><u>${escape(term)}</u></strong> <span lang="zh-CN">${escape(zh)}</span></span>`).join('')}</div>
-    ${exampleMarkup(focus.examples,escape)}
-    ${anchors.filter(([id])=>sections[id].length).map(([id, title]) => `<section id="focus-${id}" data-focus=${id} tabindex="-1"><h2>${title}</h2>
-      ${sections[id].length > 1 ? '<ul>' + sections[id].map(item => '<li>' + text(item) + '</li>').join('') + '</ul>' : '<p>' + text(sections[id][0]) + '</p>'}
-      ${canPin && (id === 'rule' || id === 'apply') ? `<button type="button" class="lesson-pin" data-pin="${id}" lang="zh-CN">固定这条重点</button>` : ''}
-    </section>`).join('')}
-    ${citation?`<p class="lesson-focus-source">${escape(citation)}</p>`:''}
+    ? [source.book, 'PDF p. ' + source.filePage, source.printedPage && 'printed p. ' + source.printedPage].filter(Boolean).join(' · ')
+    : [source.book, ...(source.path || [])].filter(Boolean).join(' › ');
+
+  const goals = [...new Set([...(focus.goals || []), ...(!focus.goals?.length ? [focus.goal || focus.concept] : [])].filter(Boolean))];
+  const pitfalls = [...new Set([...(focus.pitfalls || []), ...(!focus.pitfalls?.length && focus.pitfall ? [focus.pitfall] : [])].filter(Boolean))];
+  const terms = Array.isArray(focus.terms) ? focus.terms : [];
+  const formulas = Array.isArray(focus.formulas) ? focus.formulas : [];
+  const mechanisms = Array.isArray(focus.mechanisms) ? focus.mechanisms : [];
+  const applySteps = Array.isArray(focus.applySteps) ? focus.applySteps : [];
+
+  const highlightPrimary = (value = '') => formatEconText(value, {primaryTerm});
+  const fmt = (value = '') => formatEconText(value);
+  const ruleSplit = focus.rule ? splitBilingualRule(focus.rule) : null;
+
+  const hasRichGuide = Boolean(focus.titleZh || formulas.length || mechanisms.length || focus.diagram);
+  const jumpItems = [
+    goals.length && ['focus-goals', '考纲目标'],
+    terms.length && ['focus-terms', '中英词汇'],
+    (focus.rule || formulas.length || mechanisms.length) && ['focus-rule', '原理与公式'],
+    focus.diagram && ['focus-diagram', '标准图解'],
+    (focus.apply || applySteps.length) && ['focus-apply', '解题步骤'],
+    pitfalls.length && ['focus-pitfall', '易错辨析'],
+    focus.examples?.length && ['focus-practice', `自测练习 (${focus.examples.length})`],
+  ].filter(Boolean);
+
+  return `<article class="lesson-focus-content">
+    <header class="lf-hero">
+      ${focus.unitBadge ? `<div class="lf-hero-meta"><span class="lf-unit-badge">${escape(focus.unitBadge)}</span><span class="lf-part-tag">Part I · 自学重点精讲</span></div>` : ''}
+      ${(focus.titleEn || focus.titleZh) ? `<h2 class="lf-topic-title"><span lang="en">${escape(focus.titleEn || '')}</span>${focus.titleZh ? ` <span class="lf-topic-title-zh" lang="zh-CN">· ${escape(focus.titleZh)}</span>` : ''}</h2>` : ''}
+      ${(focus.concept || focus.goal) ? `<p class="lf-intro" lang="en">${highlightPrimary(focus.concept || focus.goal)}</p>` : ''}
+      ${focus.conceptZh ? `<p class="lf-intro-zh" lang="zh-CN">${fmt(focus.conceptZh)}</p>` : ''}
+      ${hasRichGuide && jumpItems.length > 2 ? `<nav class="lf-jump-nav" aria-label="本节重点快速定位">${jumpItems.map(([id, label]) =>
+        `<button type="button" data-lf-jump="${id}">${escape(label)}</button>`).join('')}</nav>` : ''}
+    </header>
+
+    ${goals.length ? `<section id="focus-goals" data-focus="goals" class="lf-section lf-goals-section" tabindex="-1">
+      <div class="lf-section-head"><span class="lf-section-num">01</span><h2>考纲学习目标 · Learning Goals</h2></div>
+      ${focus.goal && focus.goals?.length ? `<p class="lf-section-lead">${fmt(focus.goal)}</p>` : ''}
+      <ul class="lf-goal-list">${goals.map(item => `<li>${highlightPrimary(item)}</li>`).join('')}</ul>
+    </section>` : ''}
+
+    ${terms.length ? `<section id="focus-terms" class="lf-section lf-terms-section" tabindex="-1">
+      <div class="lf-section-head"><span class="lf-section-num">02</span><h2>核心经济关键词中英对照 · Key Terms</h2></div>
+      ${terms.some(t => t[2]) ? `<div class="lf-glossary-grid">${terms.map(([term, zh, def]) =>
+        `<div class="lf-glossary-item">
+          <div class="lf-glossary-term"><strong lang="en"><u>${escape(term)}</u></strong><span class="lf-glossary-zh" lang="zh-CN">${escape(zh)}</span></div>
+          ${def ? `<p class="lf-glossary-def" lang="zh-CN">${fmt(def)}</p>` : ''}
+        </div>`).join('')}</div>`
+      : `<div class="lesson-focus-terms">${terms.map(([term, zh]) =>
+        `<span><strong lang="en"><u>${escape(term)}</u></strong> <span lang="zh-CN">${escape(zh)}</span></span>`).join('')}</div>`}
+    </section>` : ''}
+
+    ${(focus.rule || formulas.length || mechanisms.length) ? `<section id="focus-rule" data-focus="rule" class="lf-section lf-rule-section" tabindex="-1">
+      <div class="lf-section-head">
+        <span class="lf-section-num">03</span>
+        <h2>核心原理、公式与因果机制 · Core Principles &amp; Formulas</h2>
+        ${canPin && focus.rule ? `<button type="button" class="lesson-pin" data-pin="rule" lang="zh-CN">固定这条重点</button>` : ''}
+      </div>
+      ${ruleSplit ? `<div class="lf-principle-card">
+        <div class="lf-principle-eyebrow">CED 核心定律 · Core Principle</div>
+        <p class="lf-principle-en"${ruleSplit.zh ? ' lang="en"' : ''}>${highlightPrimary(ruleSplit.en)}</p>
+        ${ruleSplit.zh ? `<p class="lf-principle-zh" lang="zh-CN">${fmt(ruleSplit.zh)}</p>` : ''}
+      </div>` : ''}
+      ${formulas.length ? `<div class="lf-subblock lf-formulas-block">
+        <div class="lf-subhead"><span class="lf-subhead-bar" aria-hidden="true"></span><h3>核心公式与判别式 · Key Formulas</h3></div>
+        <div class="lf-formula-stack">${formulas.map((f, idx) => {
+          const latexList = Array.isArray(f.latex) && f.latex.length ? f.latex : fallbackExprToLatexList(f.expr);
+          return `<div class="lf-formula-card">
+            <div class="lf-formula-head">
+              <span class="lf-formula-badge">公式 ${idx + 1}</span>
+              <strong class="lf-formula-label">${fmt(f.label)}</strong>
+            </div>
+            <div class="lf-math-stage" role="group" aria-label="${escape(f.label)}">
+              ${latexList.map(tex => `<div class="lf-math-row">${renderLatex(tex, {display: true})}</div>`).join('')}
+            </div>
+            ${f.note ? `<p class="lf-formula-note">${fmt(f.note)}</p>` : ''}
+          </div>`;
+        }).join('')}</div>
+      </div>` : ''}
+      ${mechanisms.length ? `<div class="lf-subblock lf-mechanisms-block">
+        <div class="lf-subhead"><span class="lf-subhead-bar" aria-hidden="true"></span><h3>因果传导与底层机制 · Causal Mechanisms</h3></div>
+        <div class="lf-mechanism-list">${mechanisms.map((m, idx) =>
+          `<div class="lf-mechanism-item">
+            <span class="lf-mech-num" aria-hidden="true">${String(idx + 1).padStart(2, '0')}</span>
+            <div class="lf-mech-body">
+              <h4>${fmt(m.title)}</h4>
+              <p>${fmt(m.detail)}</p>
+            </div>
+          </div>`).join('')}</div>
+      </div>` : ''}
+    </section>` : ''}
+
+    ${focus.diagram ? `<div id="focus-diagram" tabindex="-1">${diagramMarkup(focus.diagram)}</div>` : ''}
+
+    ${(focus.apply || applySteps.length) ? `<section id="focus-apply" data-focus="apply" class="lf-section lf-apply-section" tabindex="-1">
+      <div class="lf-section-head">
+        <span class="lf-section-num">04</span>
+        <h2>标准化解题步骤与实战应用 · How to Apply It</h2>
+        ${canPin && focus.apply ? `<button type="button" class="lesson-pin" data-pin="apply" lang="zh-CN">固定解题步骤</button>` : ''}
+      </div>
+      ${focus.apply ? `<p class="lf-section-lead">${highlightPrimary(focus.apply)}</p>` : ''}
+      ${applySteps.length ? `<ol class="lf-apply-steps">${applySteps.map(step => `<li>${fmt(step)}</li>`).join('')}</ol>` : ''}
+    </section>` : ''}
+
+    ${pitfalls.length ? `<section id="focus-pitfall" data-focus="pitfall" class="lf-section lf-pitfall-section" tabindex="-1">
+      <div class="lf-section-head"><span class="lf-section-num">05</span><h2>AP 高频易错点与概念辨析 · Common Pitfalls</h2></div>
+      <ul class="lf-pitfall-list">${pitfalls.map(item => `<li>${fmt(item)}</li>`).join('')}</ul>
+    </section>` : ''}
+
+    ${exampleMarkup(focus.examples, escape, {focus, canPin})}
+    ${citation ? `<p class="lesson-focus-source">参考来源 · ${escape(citation)}</p>` : ''}
   </article>`;
 }
 
 export function revealFocus(root, id) {
-  if (!['focus-goals','focus-rule','focus-apply','focus-pitfall'].includes(id)) return null;
-  const target = root.querySelector('#'+id);
-  for (let el=target?.parentElement; el && el!==root; el=el.parentElement) {
-    if (el.tagName==='DETAILS') el.open=true;
-    if (el.classList.contains('lf-transfer')) el.hidden=false;
+  if (!['focus-goals','focus-terms','focus-rule','focus-diagram','focus-apply','focus-pitfall','focus-practice'].includes(id)) return null;
+  const target = root.querySelector('#' + id);
+  for (let el = target?.parentElement; el && el !== root; el = el.parentElement) {
+    if (el.tagName === 'DETAILS') el.open = true;
   }
   return target;
 }
@@ -92,30 +168,31 @@ export function mountLessonLinks(root, api) {
       const params = new URLSearchParams(Object.entries(reference).filter(([,value]) => value));
       const data = await api('library/focus?' + params, {signal: controller.signal});
       if (controller.signal.aborted) return;
-      heading.textContent = data.topic ? `${data.topic.id} ${data.topic.title || ''}` : `${data.unit.title} · 学习重点`;
+      const zhSuffix = data.focus?.titleZh ? ` · ${data.focus.titleZh}` : '';
+      heading.textContent = data.topic ? `${data.topic.id} ${data.topic.title || ''}${zhSuffix}` : `${data.unit.title} · 学习重点`;
       body.innerHTML = data.topic ? focusMarkup(data.focus, {canPin: Boolean(current.pinHost)}) :
         `<p>选择本单元的主题</p><div class="lesson-directory">${data.topics.map(t =>
           `<button type="button" data-lesson-topic="${escape(t.id)}">${escape(t.id + ' ' + (t.title || ''))}</button>`).join('')}</div>`;
       if (data.topic) {
-        bindExamples(body,data.focus?.examples);
+        bindExamples(body, data.focus?.examples);
         const path = '#library/' + encodeURIComponent(data.unit.id) + '/' + encodeURIComponent(data.topic.id);
         body.insertAdjacentHTML('beforeend', `<div class="lesson-panel-links">
-          <a target="_blank" rel="noopener" href="/homework/${path}">打开教学包 ↗</a>
+          <a target="_blank" rel="noopener" href="/homework/${path}">打开教学包完整视图 ↗</a>
           ${data.hasTextbook ? `<a target="_blank" rel="noopener" href="/homework/?lessonStart=${encodeURIComponent(data.unit.id+'/'+data.topic.id)}${path}/textbook">查看教材原页 ↗</a>` : ''}
         </div>`);
       }
-      if (current.review) body.insertAdjacentHTML('beforeend', reviewLinksMarkup(current.review,escape,{compact:true}));
+      if (current.review) body.insertAdjacentHTML('beforeend', reviewLinksMarkup(current.review, escape, {compact:true}));
       body.querySelectorAll('[data-lesson-topic]').forEach(button => {
-        button.onclick = () => show({unit:data.unit.id,topic:button.dataset.lessonTopic});
+        button.onclick = () => show({unit:data.unit.id, topic:button.dataset.lessonTopic});
       });
       body.querySelectorAll('[data-pin],[data-pin-example]').forEach(button => {
         button.onclick = () => {
           const host = current.pinHost;
-          const item=button.hasAttribute('data-pin-example') ? data.focus.examples[Number(button.dataset.pinExample)] : null;
-          const label=item?.term || data.topic.title || '';
-          const note=item ? item.rule+' '+item.coach : data.focus[button.dataset.pin];
-          host.innerHTML = `<strong>已固定 · ${escape(data.topic.id+' '+label)}</strong>
-            <button type="button" aria-label="移除固定重点">×</button><p lang="en">${escape(note)}</p>`;
+          const item = button.hasAttribute('data-pin-example') ? data.focus.examples[Number(button.dataset.pinExample)] : null;
+          const label = item ? `${item.term}（${item.translation}）` : (data.focus?.titleZh || data.topic.title || '');
+          const note = item ? `${item.rule} ${item.coach}` : data.focus[button.dataset.pin];
+          host.innerHTML = `<strong>已固定 · ${escape(data.topic.id + ' ' + label)}</strong>
+            <button type="button" aria-label="移除固定重点">×</button><p>${formatEconText(note)}</p>`;
           host.hidden = false;
           host.querySelector('button').onclick = () => {
             host.hidden = true;
@@ -125,7 +202,7 @@ export function mountLessonLinks(root, api) {
           close(true);
         };
       });
-      const target = revealFocus(body,current.anchor);
+      const target = revealFocus(body, current.anchor);
       if (target) body.scrollTop = target.offsetTop;
       else body.scrollTop = 0;
     } catch (error) {
@@ -135,7 +212,7 @@ export function mountLessonLinks(root, api) {
         '<p role="alert">学习重点暂时无法加载。</p><button type="button" data-retry-lesson>重试</button>';
       const retry = body.querySelector('[data-retry-lesson]');
       if (retry) retry.onclick = () => show(reference);
-      if (current.review) body.insertAdjacentHTML('beforeend', reviewLinksMarkup(current.review,escape,{compact:true}));
+      if (current.review) body.insertAdjacentHTML('beforeend', reviewLinksMarkup(current.review, escape, {compact:true}));
     }
   }
   function mount(host, question, context = {}) {
@@ -146,7 +223,7 @@ export function mountLessonLinks(root, api) {
     button.className = 'lesson-link';
     button.setAttribute('aria-haspopup','dialog');
     const topicTitle = String(question?.knowledge || '').match(/^Topic\s+\d+\.\d+\s*·\s*(.+)/i)?.[1];
-    const label = context.compact ? '' : reference.topic ? [reference.topic,topicTitle].filter(Boolean).join(' ') : reference.unit ? 'Unit ' + unitIdentity(reference.unit)?.number : '';
+    const label = context.compact ? '' : reference.topic ? [reference.topic, topicTitle].filter(Boolean).join(' ') : reference.unit ? 'Unit ' + unitIdentity(reference.unit)?.number : '';
     button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 5h5a4 4 0 0 1 4 4v12a4 4 0 0 0-4-4H3zM21 5h-5a4 4 0 0 0-4 4v12a4 4 0 0 1 4-4h5z"/></svg><span>查看重点' + (label ? ' · ' + escape(label) : '') + '</span>';
     if (context.compact && reference.topic) button.title = '查看重点 · ' + reference.topic;
     button.onclick = () => {
@@ -156,7 +233,7 @@ export function mountLessonLinks(root, api) {
       dialog = document.createElement('dialog');
       dialog.className = 'lesson-panel';
       dialog.setAttribute('aria-label','学习重点');
-      dialog.innerHTML = `<header><div><small>课程教学包</small><h2>学习重点</h2></div>
+      dialog.innerHTML = `<header><div><small>课程教学包 · AP CED 对齐</small><h2>学习重点</h2></div>
         <button type="button" data-lesson-close>${context.number ? '回到第 ' + escape(context.number) + ' 题' : '返回题目'}</button></header>
         <div data-lesson-body></div>`;
       dialog.querySelector('[data-lesson-close]').onclick = () => close(true);

@@ -1,5 +1,9 @@
 // Newest first. Roles determine which illustrated improvements each reader sees.
 export const releases = [{
+  id:'2026-12-09-ced-study-focus',date:'2026-12-09',title:'课程包学习重点与自测题全面升级',
+  items:[{audience:'student',art:'book',title:'中英对照、LaTeX 公式与标准图解',text:'宏微观全部 78 节学习重点已按最新 AP CED 大纲重写：配有中英核心词汇、LaTeX 排版公式、分步标准图解与每节 3 道即选即评自测题。'},
+    {audience:'teacher',art:'book',title:'紧贴最新 CED 考纲与排除范围',text:'教学包各 Topic 均与最新 AP 宏微观考纲对齐（含充足准备金框架与洛伦兹曲线考纲边界），学生在做题与订正侧栏也可随时查看并固定重点。'}]
+},{
   id:'2026-12-04-assigned-mock',date:'2026-12-04',title:'自主模考作业',
   items:[{audience:'teacher',art:'roster',title:'布置限时自主模考',text:'在新建作业中选择自主模考，设置教学班、范围和时长，发布后可查看提交名单。'},
     {audience:'student',art:'book',title:'从我的作业打开模考',text:'看清收卷时间，点击开卷才开始计时。自由模考现在可以按自己的错题和薄弱知识点选题。'}]
