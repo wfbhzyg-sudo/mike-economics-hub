@@ -126,10 +126,11 @@ export function createSelfPracticeUI(ctx) {
       <div class="sp-field"><span class="sp-label">计时方式</span><div class="sp-seg" data-timers data-mode="timer"><button type="button" data-timer="countup" aria-pressed="${settings.timer === 'countup'}">正计时</button><button type="button" data-timer="countdown" aria-pressed="${settings.timer === 'countdown'}">倒计时</button></div></div>
       <div class="sp-field" data-minutes-row ${settings.timer === 'countdown' ? '' : 'hidden'}><label class="sp-label" for="sp-minutes">考试时长</label><div class="sp-inline"><input id="sp-minutes" type="number" min="1" max="240" step="1" value="${settings.minutes}" inputmode="numeric"><span>分钟</span></div><p class="sp-warn" data-minutes-warn role="status"></p></div>
       <div class="sp-summary" data-summary aria-live="polite"></div>
+      <p class="sp-proctor-note">开考后将锁定当前屏幕，关闭 AI 助手与所选章节学习重点；累计切屏 3 次触发强制交卷。</p>
       </div>
       <div class="sp-create-actions">
         <button type="button" class="sp-settings-trigger" data-open-settings aria-haspopup="dialog" title="调整题量与计时"><strong data-quick-summary></strong><span data-quick-timer></span></button>
-        <p>开考后将锁定当前屏幕，关闭 AI 助手与所选章节学习重点；累计切屏 3 次触发强制交卷。</p><button type="button" class="primary sp-start" data-start>一键开始</button>
+        <button type="button" class="primary sp-start" data-start>一键开始</button>
       </div>
     </section>
   </div>

@@ -351,9 +351,13 @@ async function measureOuterZones(page) {
       shell: rect('.uw-shell'),
       header: rect('.uw-header'),
       stage,
+      stemCard: rect('[data-uw-stem-card]'),
       split: rect('.uw-stage > .writing-split-handle'),
       answerPane: rect('[data-uw-answer-pane]'),
       footer,
+      prevBtn: rect('#mcq-prev'),
+      paletteBtn: rect('#mcq-palette'),
+      nextBtn: rect('#mcq-next'),
       questionType: document.querySelector('.uw-shell')?.dataset.questionType,
       scrollWidth: document.scrollingElement.scrollWidth,
       innerWidth: window.innerWidth,
@@ -468,6 +472,13 @@ async function verifyViewport({engineName, browserType, launchOptions, viewport,
     assert.equal(z1.questionType, 'choice');
     assert.ok(z1.scrollWidth <= z1.innerWidth + 1, `Q1 overflow ${z1.scrollWidth} > ${z1.innerWidth}`);
     assert.ok(z1.mainOccupancy >= 0.8, `Q1 occupancy ${z1.mainOccupancy} < 0.8`);
+    // Verify single-row bottom navigation bar (prev, palette, next share exact same row!)
+    assert.ok(Math.abs(z1.prevBtn.y - z1.paletteBtn.y) <= 2.5, 'prev and palette must sit on same row');
+    assert.ok(Math.abs(z1.prevBtn.y - z1.nextBtn.y) <= 2.5, 'prev and next must sit on same row');
+    if (viewport.width > 700) {
+      assert.ok(Math.abs(z1.stemCard.y - z1.answerPane.y) <= 1.5, 'left question sheet and right answer sheet must align at top');
+      assert.ok(Math.abs(z1.stemCard.height - z1.answerPane.height) <= 1.5, 'left and right sheets must match height');
+    }
     await page.locator('[data-choice="A"]').click();
 
     // Step to Q2 (Notability Short-Answer FRQ) -> verify ZERO outer layout shift!

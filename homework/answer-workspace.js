@@ -83,8 +83,8 @@ registerQuestionRenderer('choice', {
     answerPane.innerHTML = `<section class="uw-choice-desk">
       <div class="mcq-choice-row uw-choice-card">
         <div class="uw-choice-head">
-          <span>我的答案 <small>${multi ? '多选 · ⊖ 排除' : '⊖ 排除'}</small></span>
-          <button id="mcq-clear" type="button" title="清除本题答案">清除</button>
+          <span>选择答案 <small>${multi ? '多选 · 右侧 ⊖ 可排除干扰项' : '单选 · 右侧 ⊖ 可排除干扰项'}</small></span>
+          <button id="mcq-clear" type="button" title="清除本题答案">清除选择</button>
         </div>
         <div class="mcq-letters" role="${multi ? 'group' : 'radiogroup'}" aria-label="选择答案">
           ${opts
@@ -430,18 +430,23 @@ export function createAnswerWorkspace({
       </div>
     </header>
     <section class="mcq-question writing-desk uw-stage" data-question data-pane="write">
-      <div class="mcq-toolbar question-view-toolbar uw-stem-toolbar">
-        <strong id="mcq-question-heading" tabindex="-1"></strong>
-        <div class="question-tools" role="group" aria-label="题面工具"></div>
-      </div>
       ${deskTabs}
-      <div class="uw-stem-pane" data-uw-stem-pane></div>
+      <div class="uw-stem-card" data-uw-stem-card>
+        <div class="mcq-toolbar question-view-toolbar uw-stem-toolbar">
+          <strong id="mcq-question-heading" tabindex="-1"></strong>
+          <div class="question-tools" role="group" aria-label="题面工具"></div>
+        </div>
+        <div class="uw-stem-pane" data-uw-stem-pane></div>
+      </div>
       <div class="uw-answer-pane writing-answer-slot" data-uw-answer-pane data-answers></div>
     </section>
     <footer class="mcq-answerbar uw-footer">
       <div class="mcq-toolbar answer-navigation" aria-label="答题导航">
         <button id="mcq-prev" type="button" data-prev>上一题</button>
-        <button id="mcq-palette" type="button" data-palette aria-label="打开答题卡">题号</button>
+        <div class="uw-nav-center">
+          <div class="uw-quick-pills" data-uw-quick-pills role="group" aria-label="题号快捷跳转"></div>
+          <button id="mcq-palette" type="button" data-palette aria-label="打开答题卡">答题卡</button>
+        </div>
         <button id="mcq-next" type="button" data-next class="primary">下一题</button>
       </div>
     </footer>
@@ -457,6 +462,7 @@ export function createAnswerWorkspace({
   const answerPane = shell.querySelector('[data-uw-answer-pane]');
   const footer = shell.querySelector('.uw-footer');
   const prevBtn = shell.querySelector('#mcq-prev');
+  const quickPillsHost = shell.querySelector('[data-uw-quick-pills]');
   const paletteBtn = shell.querySelector('#mcq-palette');
   const nextBtn = shell.querySelector('#mcq-next');
   const exitBtn = shell.querySelector('[data-exit]');
@@ -775,6 +781,17 @@ export function createAnswerWorkspace({
     }
   }
 
+  const quickPillButtons = questions.map((item, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'uw-q-pill';
+    btn.dataset.qIdx = String(idx);
+    btn.textContent = String(idx + 1);
+    btn.onclick = () => goTo(idx);
+    quickPillsHost?.append(btn);
+    return btn;
+  });
+
   function updateControls() {
     if (disposed) return;
     const q = questions[index];
@@ -786,10 +803,24 @@ export function createAnswerWorkspace({
       flagBtn.setAttribute('aria-pressed', String(flagged));
       flagBtn.textContent = flagged ? '⚑ 已标记' : '⚑ 标记';
     }
+    let answeredCount = 0;
+    questions.forEach((item, idx) => {
+      const done = Boolean(isAnswered(item));
+      const marked = Boolean(isFlagged(item));
+      if (done) answeredCount++;
+      const pill = quickPillButtons[idx];
+      if (!pill) return;
+      pill.disabled = isLocked();
+      pill.dataset.answered = String(done);
+      pill.dataset.flagged = String(marked);
+      pill.setAttribute('aria-current', idx === index ? 'step' : 'false');
+      pill.setAttribute('aria-label', `第 ${idx + 1} 题 · ${done ? '已答' : '未答'}${marked ? ' · 已标记' : ''}`);
+    });
     prevBtn.disabled = index === 0 || isLocked();
     nextBtn.disabled = isLocked();
     nextBtn.textContent = index === questions.length - 1 ? '检查并交卷' : '下一题';
     paletteBtn.disabled = submitting;
+    paletteBtn.textContent = `答题卡 ${answeredCount}/${questions.length}`;
     activeAdapter?.update?.();
   }
 
@@ -840,6 +871,7 @@ export function createAnswerWorkspace({
 
     stemPane.innerHTML = screen.paper;
     stemToolbar.querySelector('.mcq-exam-note')?.remove();
+    stemToolbar.querySelectorAll('.question-menu-toggle').forEach((el) => el.remove());
 
     const customCleanup = mountCustomStem
       ? mountCustomStem({question: q, index, paperEl: stemPane.querySelector('.question-paper'), toolsHost})
@@ -910,8 +942,16 @@ export function createAnswerWorkspace({
       lessons?.mount?.(toolContent, q, {number: index + 1, compact: true});
       study?.mount?.(toolContent, q, Boolean(allowDiscussion));
       closeStudyTools = bindDisclosureMenus(shell, '.mcq-study-tools');
-    } else if (examMode && study) {
-      study.mount(toolsHost, q, false);
+    } else if (examMode && (study || (textBtn && !textBtn.hidden))) {
+      const auxTools = document.createElement('details');
+      auxTools.className = 'uw-aux-tools';
+      auxTools.innerHTML = '<summary>题面辅助</summary><div></div>';
+      toolsHost.append(auxTools);
+      const auxContent = auxTools.lastElementChild;
+      if (textBtn && !textBtn.hidden) auxContent.append(textBtn);
+      study?.mount?.(auxContent, q, false);
+      if (!auxContent.children.length) auxTools.remove();
+      else closeStudyTools = bindDisclosureMenus(shell, '.uw-aux-tools');
     }
 
     mountQuestionMenu(toolsHost, {allowMike: !examMode});
@@ -964,6 +1004,7 @@ export function createAnswerWorkspace({
     storeCurrentView();
     index = nextIdx;
     paintQuestion();
+    quickPillButtons[index]?.scrollIntoView?.({block: 'nearest', inline: 'center'});
     enterQuestion(stage);
     onIndexChange(index);
     headingEl.focus({preventScroll: true});

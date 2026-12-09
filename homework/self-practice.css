@@ -640,8 +640,9 @@ body.sp-immersive #main {
 .sp-run .sp-question-images .mark-image img{width:100%;height:auto;max-height:none}
 .sp-run .sp-question-images[data-zoom=true] .mark-image{width:180%}
 
-.sp-configuration {display:grid;gap:16px;min-width:0}
-.sp-create-actions {display:flex;align-items:center}
+.sp-configuration {display:grid;gap:14px;min-width:0}
+.sp-create-actions {display:flex;align-items:center;margin-top:12px}
+.sp-create-actions .sp-start {width:100%;min-height:44px;white-space:nowrap;font-weight:650}
 .sp-settings-trigger {display:none}
 @media(max-width:900px) {
   .sp-create {padding-bottom:calc(84px + env(safe-area-inset-bottom))}
