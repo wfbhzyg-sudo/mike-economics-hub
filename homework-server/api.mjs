@@ -1472,11 +1472,15 @@ export async function createHomework({externalAuth} = {}) {
           const a = await requireAssignment(route[1], user);
           if(route[2]==='roster'&&method==='GET'){
             teacher();
-            const [students,submissions,classes]=await Promise.all([availableStudents(),db.find('submission',{assignmentId:a.id}),availableClasses()]);
+            const paperEntries=url.searchParams.has('paperEntries');
+            const [students,submissions,classes,reviews,members]=await Promise.all([
+              availableStudents(),db.find('submission',{assignmentId:a.id}),availableClasses(),
+              correctionReview.reviews({assignmentId:a.id}),paperEntries?[]:db.examGroupMembers(user.id,a.id)
+            ]);
             const key=id=>String(id).replace(/^bookself-class:/,'');
             const assigned=a.classIds.map(id=>({id,name:classes.find(c=>key(c.id)===key(id))?.name||'历史班级'}));
-            const recovered=await recover(submissions,{assignmentId:a.id},[a]),roster=assignmentRoster(a,students,recovered);
-            if(url.searchParams.has('paperEntries')){
+            const recovered=applyRecovery(submissions,reviews,[a]),roster=assignmentRoster(a,students,recovered);
+            if(paperEntries){
               const groups=new Map();
               for(const s of submissions){if(!groups.has(s.studentId))groups.set(s.studentId,[]);groups.get(s.studentId).push(s);}
               let emptySheet;
@@ -1494,22 +1498,27 @@ export async function createHomework({externalAuth} = {}) {
                 row.sheet=rosterScoreSheet(row,current,a);
               }catch(e){row.scoreError=e.message;}}
             }
-            if(!url.searchParams.has('paperEntries')){
-              const members=await db.examGroupMembers(user.id,a.id);
-              if(members.length){
-                const exam=examColumns([a,...members]).find(e=>e.id===a.id);
-                const grades=await db.reportCurrentRows(members.map(p=>p.id));
-                const passed=grades.length?await db.reportCreditReviews(grades.map(g=>g.id)):[];
-                if(passed.length){
-                  const snapshots=await db.reportCreditSnapshots([...new Set(passed.map(r=>r.submissionId))]);
-                  const totals=new Map(applyRecovery(snapshots,passed,members).map(s=>[s.id,s.publishedGrade.total]));
-                  for(const g of grades)if(totals.has(g.id))g.score=totals.get(g.id);
-                }
-                if(exam?.examPapers)showRosterMakeups(a,roster,exam.examPapers,grades);
-                roster.counts=rosterCounts(roster.rows,a.offline||a.format==='score');
+            if(members.length){
+              const exam=examColumns([a,...members]).find(e=>e.id===a.id);
+              const grades=await db.reportCurrentRows(members.map(p=>p.id));
+              const passed=grades.length?await db.reportCreditReviews(grades.map(g=>g.id)):[];
+              if(passed.length){
+                const snapshots=await db.reportCreditSnapshots([...new Set(passed.map(r=>r.submissionId))]);
+                const totals=new Map(applyRecovery(snapshots,passed,members).map(s=>[s.id,s.publishedGrade.total]));
+                for(const g of grades)if(totals.has(g.id))g.score=totals.get(g.id);
               }
+              if(exam?.examPapers)showRosterMakeups(a,roster,exam.examPapers,grades);
+              roster.counts=rosterCounts(roster.rows,a.offline||a.format==='score');
             }
-            return(json(res,{...roster,classes:assigned}),true);
+            // The list needs the assignment header, not its paper, rubric snapshots or answer files.
+            const assignment=url.searchParams.get('view')==='overview' ? {
+              id:a.id,title:a.title,classIds:a.classIds,format:a.format,offline:a.offline,published:a.published,
+              version:a.version,opensAt:a.opensAt,dueAt:a.dueAt,offlineEdition:Boolean(a.offlineEdition),
+              supportsCorrectionReview:a.supportsCorrectionReview,performanceTransfer:a.performanceTransfer,
+              maximumEdited:a.maximumEdited,maxPoints:scoreMaximum(a,roster.rows.map(row=>row.grade)),
+              hasQuestions:Boolean(a.questions?.length),hasRubric:Boolean(a.rubric?.length)
+            } : undefined;
+            return(json(res,{...roster,classes:assigned,assignment}),true);
           }
           if(method==='POST' && route[2]==='grade-written-entries' && !route[3]){
             teacher();assert(a.published&&!a.deletedAt,'请先发布或恢复作业',409);

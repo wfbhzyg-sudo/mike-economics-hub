@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadTeacherStartup} from '../teacher/startup.js';
-import {loadWorkspaceData, workspaceCollections} from '../homework/route-data.js';
+import {loadWorkspaceData, workspaceCollections, reviewRosterOrigin} from '../homework/route-data.js';
 import {loadUnifiedIdentity} from '../homework-server/unified-session.mjs';
 
 const deferred = () => {
@@ -155,5 +155,16 @@ test('first visits load only the selected accessible class and remembered visits
     }, {user:{id:'teacher',role:'teacher'}}, () => selected);
     assert.equal((await task.firstAttention.result).classId, selected || 'a');
     assert.equal(calls.filter(path => path.includes('class-attention')).length, 1);
+  }
+});
+
+
+test('roster review links retain their originating assignment, filter, class and published history',()=>{
+  const route='review/s2/roster/parent/submitted/bookself-class%3Ac2/published';
+  assert.equal(reviewRosterOrigin(route),'overview/parent/submitted/bookself-class%3Ac2/published');
+  assert.deepEqual(workspaceCollections(route),[]);
+  assert.equal(reviewRosterOrigin('review/s2/roster/parent/all/all-classes'),'overview/parent/all/all-classes');
+  for(const other of ['review/s2','review/s2/from-grading','review/s2/item-q','review/s2/roster/%/all/c1','review/s2/roster/parent/all/c1/unknown']){
+    assert.equal(reviewRosterOrigin(other),'');
   }
 });

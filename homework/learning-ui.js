@@ -40,7 +40,7 @@ export function createLearningUI(ctx){
    try{await open('mistakes/'+encodeURIComponent(assignmentId)+'/'+encodeURIComponent(questionId));}catch(error){closed=true;local.routeVersion++;local.viewCleanup?.();throw error;}return {flush:()=>local.correctionNavigation?.(),destroy(){closed=true;local.routeVersion++;local.viewCleanup?.();local.viewCleanup=null;}};
   }});state.viewCleanup=()=>view.destroy();
  }
- async function overview(id,filter,classId,origin){return showAssignmentRoster(ctx,id,filter,classId,origin);}
+ async function overview(id,filter,classId,origin,opening){return showAssignmentRoster(ctx,id,filter,classId,origin,opening);}
  function correctionDraft(form,up,m,initial,remote,cached,endpoint,getNextRoute,onStay){
   const status=$('#correction-draft-status'),conflictBox=$('#correction-conflict');
   const sync=document.createElement('button');

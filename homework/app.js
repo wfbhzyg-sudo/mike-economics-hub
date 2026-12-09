@@ -20,7 +20,7 @@ import {questionMarker} from './question-marker.js';
 import {viewMemory} from './view-memory.js';
 import {classKey as discussionClassKey} from './course-scope.js';
 import {submissionLabel} from './ui-labels.js';
-import {loadWorkspaceData,teacherAssignmentCards,learningPath,restoreLearningReferences} from './route-data.js';
+import {reviewRosterOrigin,loadWorkspaceData,teacherAssignmentCards,learningPath,restoreLearningReferences} from './route-data.js';
 import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
 import {createWorkspaceUI,arrangeAssignmentFields} from "./workspace-ui.js";
@@ -1171,11 +1171,11 @@ async function resultPage(id,focusId,receipt) {
  }
 }
 
-async function reviewPage(id,source,opening=null) {
+async function reviewPage(id,source,opening=null,rosterRoute='') {
   const deskQueue=source?.startsWith('from-')?source.slice(5):null;
   const queueRoute=Object.hasOwn(deskQueueLabels,deskQueue)?'reviews/queue/'+deskQueue:null;
   const renderId = state.routeVersion;
-  const focused=source?.startsWith('item-');
+  const focused=source?.startsWith('item-')||Boolean(rosterRoute);
   const [{submission:s,queue:focusedQueue,initialFeedback},pending]=await Promise.all([
     opening || api('submissions/'+encodeURIComponent(id)+(focused?'?view=review-focus':'')),queueRoute?api('desk-task/'+deskQueue):null
   ]);
@@ -1188,7 +1188,7 @@ async function reviewPage(id,source,opening=null) {
     if(renderId!==state.routeVersion)return;
     const g=s.publishedGrade||{}, max=Number(g.maxPoints||a?.maxPoints||0);
     const personal=embedded && source==='profile' && s.studentId?.startsWith('bookself:');
-    const returnLink=personal?'<a class="secondary" data-teacher-return href="#student/'+encodeURIComponent(s.studentId.slice(9))+'">返回学生档案</a>':embedded&&source==='matrix'?'<a class="secondary" data-teacher-return href="#analytics">返回成绩与学情</a>':link(queueRoute||state.reviewReturn?.route||'overview/'+s.assignmentId,'返回成绩名单');
+    const returnLink=personal?'<a class="secondary" data-teacher-return href="#student/'+encodeURIComponent(s.studentId.slice(9))+'">返回学生档案</a>':embedded&&source==='matrix'?'<a class="secondary" data-teacher-return href="#analytics">返回成绩与学情</a>':link(rosterRoute||queueRoute||state.reviewReturn?.route||'overview/'+s.assignmentId,'返回成绩名单');
     const detailed=Boolean(g.questions?.length);
     const valid=Number.isFinite(max)&&max>0;
     main.innerHTML=`<section class="paper result-paper">${head('',a?.title||'线下成绩',name,returnLink)}
@@ -1251,8 +1251,21 @@ async function reviewPage(id,source,opening=null) {
     [...new Set([...s.files,...Object.values(s.responses||{}).flatMap(r=>r?.files||[])])];
   const [{mountReviewStudio}]=await Promise.all([import('./review-studio.js'),metadata(reviewFiles)]);
   if (renderId !== state.routeVersion) return;
-  const queue=pending?.submissions||focusedQueue||state.submissions.filter(q=>q.assignmentId===s.assignmentId&&(q.status==='needs_review'||q.id===s.id));
-  state.viewCleanup=mountReviewStudio(main,{initialFeedback,initialQuestion:source?.startsWith('item-')?source.slice(5):undefined,returnToQueue:!!(deskHome&&queueRoute),backRoute:queueRoute|| (state.reviewReturn?.assignmentId===s.assignmentId?state.reviewReturn.route:state.gradeReturn?.submissionId===id?state.gradeReturn.route:'reviews'),submission:s,title:a?.title||'作业复核',name,files:reviewFiles.map(id=>state.files.get(id)).filter(Boolean),userId:state.user.id,queue,api,put,post,go:route=>go(queueRoute&&route.startsWith('review/')?route+'/from-'+deskQueue:route),toast,reload:()=>render(false)});
+  let queue=pending?.submissions||focusedQueue||state.submissions.filter(q=>q.assignmentId===s.assignmentId&&(q.status==='needs_review'||q.id===s.id));
+  if(rosterRoute){
+    const rosterId=decodeURIComponent(rosterRoute.split('/')[1]);
+    const memory=viewMemory(state.user.id+':roster:'+rosterId);
+    const visible=new Set(memory.get('reviewRoute','')===rosterRoute?memory.get('reviewIds',[]):[]);
+    queue=queue.filter(row=>row.id===id||visible.has(row.id));
+  }
+  const reviewGo=route=>{
+    if(route.startsWith('review/')){
+      if(rosterRoute)route+='/roster/'+rosterRoute.slice('overview/'.length);
+      else if(queueRoute)route+='/from-'+deskQueue;
+    }
+    go(route);
+  };
+  state.viewCleanup=mountReviewStudio(main,{initialFeedback,initialQuestion:source?.startsWith('item-')?source.slice(5):undefined,returnToQueue:Boolean(rosterRoute||deskHome&&queueRoute),backRoute:rosterRoute||queueRoute|| (state.reviewReturn?.assignmentId===s.assignmentId?state.reviewReturn.route:state.gradeReturn?.submissionId===id?state.gradeReturn.route:'reviews'),submission:s,title:a?.title||'作业复核',name,files:reviewFiles.map(id=>state.files.get(id)).filter(Boolean),userId:state.user.id,queue,api,put,post,go:reviewGo,toast,reload:()=>render(false)});
 }
 
 async function devicePage() {
@@ -1437,9 +1450,9 @@ async function render(scroll = true, opening=null) {
     else if (route === "reviews") {state.reviewReturn=null;state.gradeReturn=null;if(id==='queue'&&Object.hasOwn(deskQueueLabels,questionId))await deskReviews(questionId,version);else reviews(id);}
     else if (["grades","history","gradebook"].includes(route)){state.reviewReturn=null;await learning.gradebook(id);}
     else if(route==="mistakes")await learning.mistakes(id,questionId,libraryMode,libraryDetail);
-    else if(route==="overview"&&id)await learning.overview(id,questionId,libraryMode,libraryDetail);
+    else if(route==="overview"&&id)await learning.overview(id,questionId,libraryMode,libraryDetail,opening);
     else if (route === "result" && id) await resultPage(id,questionId,routeData);
-    else if (route === "review" && id) await reviewPage(id,questionId,opening);
+    else if (route === "review" && id) await reviewPage(id,questionId,opening,reviewRosterOrigin(embedded?embeddedRoute:location.hash.slice(1)));
     else if (route === "device") await devicePage();
     else if (route === "account") accountPage();
     else workspace.dashboard();
