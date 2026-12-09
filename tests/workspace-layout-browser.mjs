@@ -59,11 +59,11 @@ try {
         trigger.click();
       });
       const fixture=page.locator('#menu-fixture');
-      await fixture.locator('dialog input').fill('需求');
+      await fixture.locator('dialog.phone-menu').getByRole('textbox',{name:'筛选', exact:true}).fill('需求');
       await page.keyboard.press('Escape');
-      await fixture.locator('dialog').waitFor({state:'detached'});
+      await fixture.locator('dialog.phone-menu').waitFor({state:'detached'});
       assert.equal(await fixture.locator(':scope > [data-phone-tools] input').inputValue(),'需求');
-      assert.ok(await fixture.locator('button').evaluate(el=>el===document.activeElement));
+      assert.ok(await fixture.locator(':scope > button').evaluate(el=>el===document.activeElement));
     }
     await page.goto(base+'/teacher/homeroom-links.html');
     await page.locator('.link-row').first().waitFor();
