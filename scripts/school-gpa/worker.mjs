@@ -15,7 +15,7 @@ export async function loadSource(db,c) {
     const [assignment]=await rows("SELECT data FROM homework.records WHERE kind='assignment' AND id=$1 AND data->>'teacherId'=$2",[c.assignmentId,c.teacherId]);
     assert(assignment,'找不到指定教师的作业');
     const links=await rows("SELECT data FROM homework.records WHERE kind='school-enrollment-link' AND data->>'teacherId'=$1 AND data->>'classId'=$2",[c.teacherId,c.classId]);
-    const submissions=await rows("SELECT data - ARRAY['answers','attachments','questionFiles','draftGrade'] AS data FROM homework.records WHERE kind='submission' AND data->>'assignmentId'=$1",[c.assignmentId]);
+    const submissions=await rows("SELECT data - ARRAY['answers','attachments','questionFiles','draftGrade','files','responses','paperSnapshot','text','teacherReviewDraft','suggestedGrade','gradeHistory'] AS data FROM homework.records WHERE kind='submission' AND data->>'assignmentId'=$1",[c.assignmentId]);
     const reviews=await rows("SELECT data - ARRAY['reasoning','attachments'] AS data FROM homework.records WHERE kind='correction-review' AND data->>'submissionId'=ANY($1::text[]) AND data->>'status'='passed'",[submissions.map(s=>s.id)]);
     await db.query('COMMIT');
     return {assignment,links,submissions,reviews};
@@ -45,6 +45,8 @@ export async function runBinding({db,api,config,dir,preview=false}) {
     if(!preview){
       const {rows}=await db.query('SELECT writes_allowed FROM homework.school_score_policy WHERE teacher_id=$1',[config.teacherId]);
       assert(!rows.length,'此教师由云端接管，独立运行器仅可预览');
+      const managed=await db.query("SELECT 1 FROM homework.records WHERE kind='school-managed-binding' AND data->'config'->>'courseId'=$1 AND data->>'status'='enabled' LIMIT 1",[config.courseId]);
+      assert(!managed.rowCount,'此学校课程已有教师登记任务');
     }
     const source=await loadSource(db,config);
     return await reconcile({source,config,state,save,api,preview});

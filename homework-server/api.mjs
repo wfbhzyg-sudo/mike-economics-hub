@@ -29,7 +29,7 @@ import {createCorrectionReview,applyRecovery,attachReview,reviewView} from './co
 import {studentPerformance,performanceAdvice} from './student-performance.mjs';
 import {studentAgenda,deskTask,deskSubmissions} from './desk-task.mjs';
 import {questionLessonReference} from './lesson-reference.mjs';
-import {assignmentCourse,classKey,singleClassCourse,courseLabel,namedCourse} from '../homework/course-scope.js';
+import {assignmentCourse,reviewedCourse,conflictingCourse,classKey,singleClassCourse,courseLabel,namedCourse} from '../homework/course-scope.js';
 import {scoreMaximum,validTeacherItemScore} from '../homework/score-entry.js';
 import {editTeacherScore,editOfflineQuestionScore,editOfflineQuestionScores,offlineScoreSheet,rosterScoreSheet} from './teacher-score.mjs';
 import {receiptCorrections,assignmentRecords,assignmentState,correctionCounts,retryWorkMode,usesTotalOnlyEditor} from '../homework/learning-model.js';
@@ -91,7 +91,7 @@ export function publicAssignment(a, cards=false) {
   title: a.title,
   published: Boolean(a.published),
   publishedAt: a.publishedAt || null,
-  course: a.course,
+  course: a.course,courseId:a.courseId,displayCourseId:reviewedCourse(a)||undefined,courseName:a.courseName,courseRevision:a.courseRevision,
   libraryUnit:a.libraryUnit||null, libraryUnits:a.libraryUnits||[], libraryCollection:a.libraryCollection||null, libraryCourse:a.libraryCourse||null,
   ...(paper ? {instructions:paper.instructions,questionFiles:paper.questionFiles,paper,readingScope:paper.readingScope,submissionGuide:paper.submissionGuide,mainQuestionFile:paper.mainQuestionFile} : {}),
   classIds: a.classIds,
@@ -284,6 +284,7 @@ export async function createHomework({externalAuth} = {}) {
       s.id,
       {
         assignmentId: a.id,
+        courseId:a.courseId,courseName:a.courseName||a.course,
         title: a.title,
         instructions: a.instructions,
         version: a.version,
@@ -568,9 +569,12 @@ export async function createHomework({externalAuth} = {}) {
                   if(target.choiceGrade)result=combineScores(target.choiceGrade,result);
                   target.suggestedGrade = result;
                   target.status = "needs_review";
-                  if([2,3].includes(b.protocolVersion) && !result.needsReview && Number.isFinite(result.total)){
+                  const assignment=await db.get(target.assignmentId,c);
+                  const resolvedCourse=assignment && assignmentCourse(assignment);
+                  const teacherValidation=assignment?.courseId && !['micro','macro'].includes(resolvedCourse);
+                  if(!teacherValidation && [2,3].includes(b.protocolVersion) && !result.needsReview && Number.isFinite(result.total)){
                     const settings=await db.get('model-settings',c);
-                    publishedResult(target,result,'worker',now(),'','automatic',settings?.model,await db.get(target.assignmentId,c));
+                    publishedResult(target,result,'worker',now(),'','automatic',settings?.model,assignment);
                     await db.audit('worker','auto_publish_grade',target.id,c);
                   }
                 }
@@ -703,6 +707,25 @@ export async function createHomework({externalAuth} = {}) {
         );
       const teacher = () =>
         assert(user.role === "teacher", "此操作仅对教师开放", 403);
+      if(route[0]==='course-attribution'){
+        teacher();assert(externalAuth,'需要统一账号',403);
+        const {courseAttribution}=await import('./course-attribution.mjs');
+        return await courseAttribution({db,user,availableClasses,req,res,url,route,method,body,json});
+      }
+      if(route[0]==='co-review'){
+        teacher();assert(externalAuth,'需要统一账号',403);
+        const {coReview}=await import('./co-review.mjs');
+        return await coReview({db,files,req,res,route,method,url,user,auth,externalAuth,body,json});
+      }
+      if(route[0]==='school-connection'){
+        const {schoolConnections}=await import('./school-connections.mjs');
+        return await schoolConnections({db,req,res,route,method,json,body,user,externalAuth,availableClasses,availableStudents,rate});
+      }
+      if(route[0]==='course-reports'){
+        assert(externalAuth,'此入口需要统一账号',403);
+        const {courseReports}=await import('./course-reports.mjs');
+        return await courseReports({db,req,res,route,method,url,user,auth,externalAuth,availableClasses,availableStudents,correctionReview,body,json,rate});
+      }
       if(route[0]==='platform-feedback'){
         const {platformFeedback}=await import('./platform-feedback.mjs');
         if(method==='POST')rate(req,'platform-feedback',30,user.id);
@@ -1443,7 +1466,7 @@ export async function createHomework({externalAuth} = {}) {
             type: "assignment",
             teacherId: user.id,
             title: text(b.title, 120),
-            ...(managedCourse?{courseId:managedCourse,courseName:selectedClasses[0].courseName}:{}),
+            ...(managedCourse?{courseId:managedCourse,courseName:selectedClasses[0].courseName,courseRevision:selectedClasses[0].courseRevision,courseSkills:selectedClasses[0].courseSkills}:{}),
             course: managedCourse || text(b.course, 80) || "经济学",
             instructions: text(b.instructions, 20000),
             ...audience,
@@ -1702,6 +1725,7 @@ export async function createHomework({externalAuth} = {}) {
             await db.tx(async c=>{const current=await requireAssignment(a.id,user,c);const classIds=current.classIds.filter(x=>classes.some(k=>k.id===x));
               assert(classIds.length||isLibraryDraft(current),'请先确认原班级仍在你的班级列表中');
               copy={id:id(),type:'assignment',assessmentCategory:categoryOf(current).id,scoreMode:current.scoreMode||'average',teacherId:user.id,title:('副本 · '+current.title).slice(0,120),course:current.course,classIds,dueAt:null,instructions:current.instructions,questionFiles:[...current.questionFiles],mainQuestionFile:current.mainQuestionFile,readingScope:current.readingScope,submissionGuide:current.submissionGuide,answerFiles:[...current.answerFiles],answerText:current.answerText,draftRubric:structuredClone(current.draftRubric||current.rubric||[]),sourceRevision:0,editRevision:0,gradingMode:current.gradingMode,allowLate:false,allowResubmit:current.allowResubmit!==false,version:0,published:false,status:'draft',format:current.format,individualRecipients:current.individualRecipients,timeLimitMinutes:current.timeLimitMinutes,assessmentMode:current.assessmentMode,copiedFrom:current.id,createdAt:now()};
+              for(const key of ['courseId','courseName','courseRevision','courseSkills'])if(current[key]!=null)copy[key]=structuredClone(current[key]);
               if(isLibraryDraft(current)||current.libraryDraftPublished||current.rubric?.some(q=>q.libraryQuestionId)){
                 for(const k of ['libraryUnit','libraryUnits','librarySourceUnit','libraryPackTopic','libraryVersion','libraryCollection','libraryCourse'])if(current[k]!==undefined)copy[k]=current[k];
                 copy.libraryDraft=true;copy.rubric=structuredClone(current.rubric||current.draftRubric||[]);copy.draftRubric=structuredClone(copy.rubric);
@@ -1828,6 +1852,7 @@ export async function createHomework({externalAuth} = {}) {
               current.jobId = null;
               if(recipients && !current.recipients){assert(JSON.stringify(current.classIds)===JSON.stringify(recipients.classIds)&&JSON.stringify(current.individualRecipients)===JSON.stringify(a.individualRecipients),'班级已在另一处修改，请重新确认发布',409);current.recipients=recipients;}
               current.published = true;
+              assert(!conflictingCourse(current),'作业的课程与题库单元不一致，请核对课程归属',409);
               if(version===1)await applyWeeklyHomework(db,current,c);
               await db.put("assignment", current, c);
               await db.audit(

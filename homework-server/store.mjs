@@ -296,7 +296,7 @@ export function createStore(connectionString, schema = "homework") {
       // Return assignment metadata and this student's snapshot only. Rubrics, files and class rosters can be large.
       const result = await pool.query(`SELECT jsonb_build_object(
           'id', a.id, 'title', data->'title', 'published', true, 'classIds', data->'classIds',
-          'course', data->'course', 'libraryUnit', data->'libraryUnit', 'libraryCourse', data->'libraryCourse',
+          'course', data->'course', 'courseId',data->'courseId','courseName',data->'courseName','courseRevision',data->'courseRevision','courseResolution',data->'courseResolution','courseSkills',data->'courseSkills', 'libraryUnit', data->'libraryUnit', 'libraryCourse', data->'libraryCourse',
           'libraryUnits', data->'libraryUnits', 'librarySourceUnit', data->'librarySourceUnit',
           'offline', data->'offline', 'format', data->'format', 'assessmentType', data->'assessmentType', 'assessmentMode', data->'assessmentMode',
           'makeupFor',data->'makeupFor','makeupForByClass',data->'makeupForByClass','examScoreChoices',data->'examScoreChoices',
@@ -312,6 +312,14 @@ export function createStore(connectionString, schema = "homework") {
           AND ((data->'classIds' ?| $3::text[] AND ($6::boolean OR ${audienceSql('$5','$2')})) OR a.id=ANY($4::text[]) OR snapshot.person IS NOT NULL)`,
         [teacherId, studentId, classIds, submittedIds, [...new Set(classIds.map(id=>id.replace(/^bookself-class:/,'')))],includeClassWork]);
       return result.rows.map(row => row.work);
+    },
+    async personalCourseHistory(studentId) {
+      const {rows}=await pool.query(`SELECT DISTINCT a.data->>'courseId' AS "courseId", a.data->>'libraryCourse' AS "libraryCourse",
+        a.data->>'course' AS course, a.data->>'courseName' AS "courseName", a.data->>'libraryUnit' AS "libraryUnit"
+        FROM ${table} s JOIN ${table} a ON a.id=s.data->>'assignmentId' AND a.kind='assignment'
+        WHERE s.kind='submission' AND s.data->>'studentId'=$1 AND s.data->>'status'='published'
+        AND jsonb_typeof(s.data->'publishedGrade')='object' AND a.data->>'published'='true' AND a.data->>'deletedAt' IS NULL`,[studentId]);
+      return rows;
     },
     async hasPublishedCourseGrade(studentId,course){
       const result=await pool.query(`SELECT 1 FROM ${table} s JOIN ${table} a ON a.id=s.data->>'assignmentId' AND a.kind='assignment'
@@ -336,6 +344,20 @@ export function createStore(connectionString, schema = "homework") {
           unitId ? [kind, unitId] : [kind],
         )
       ).rows.map((r) => r.data);
+    },
+    async visiblePracticeUnits(user,course,client=pool){
+      if(user.role!=='student'||!user.classIds?.length)return [];
+      const classes=user.classIds.map(id=>String(id).replace(/^bookself-class:/,''));
+      const {rows}=await client.query(`SELECT u.data FROM ${table} u WHERE u.kind='library-unit'
+        AND ($1::text='' OR u.id=$1||'-unit-'||substring(u.id from '([0-9]+)$'))
+        AND EXISTS(SELECT 1 FROM ${table} r CROSS JOIN LATERAL jsonb_array_elements_text(r.data->'classIds') c(id)
+        WHERE r.kind='library-release' AND r.data->>'unitId'=u.id
+          AND (COALESCE(r.data->>'owner','')='' OR coalesce(nullif(r.data->>'libraryOwner',''),r.data->>'owner')=u.data->>'owner')
+          AND regexp_replace(c.id,'^bookself-class:','')=ANY($2::text[])
+          AND (COALESCE($3::jsonb->>regexp_replace(c.id,'^bookself-class:',''),'')='' OR
+            u.id=($3::jsonb->>regexp_replace(c.id,'^bookself-class:',''))||'-unit-'||substring(u.id from '([0-9]+)$')))
+        ORDER BY u.created DESC`,[course||'',classes,user.classCourses||{}]);
+      return rows.map(r=>r.data);
     },
     async activeMockScopes(studentId) {
       const {rows}=await pool.query(`SELECT DISTINCT data->>'course' AS course,data->'topicIds' AS topics,
@@ -405,7 +427,7 @@ export function createStore(connectionString, schema = "homework") {
     },
     // Filter before transferring JSON (rubrics and paper snapshots can be large).
     async find(kind, filters, client = pool) {
-      const allowed = new Set(['day','userId','studentId','assignmentId','questionId','submissionId','owner','teacherId','unitId','sourceId','canonicalQuestionId','version','status','threadKey','postId','classId']);
+      const allowed = new Set(['day','userId','studentId','assignmentId','questionId','submissionId','owner','teacherId','unitId','sourceId','canonicalQuestionId','version','status','term','threadKey','postId','classId']);
       const values = [kind], clauses = ['kind=$1'];
       for (const [field, value] of Object.entries(filters)) {
         if (!allowed.has(field)) throw new Error('Invalid record filter');

@@ -18,6 +18,7 @@ function matches(actual,expected) {
 // Each binding owns one gradebook column. Persist a request before sending it.
 // A restarted worker verifies the original operation before scheduling another.
 export async function reconcile({source,config,state,save,api,now=Date.now(),preview=false}) {
+  if(preview && (state.pending || state.create))return {status:'等待已有请求回读'};
   assert(!config.correctionsOnly || Number.isSafeInteger(config.itemId),'历史订正需要绑定学校已有项目');
   const due=source.assignment.dueAt;
   if (!due && !config.onPublication && !config.correctionsOnly) return {status:'未设截止日期'};
@@ -25,14 +26,14 @@ export async function reconcile({source,config,state,save,api,now=Date.now(),pre
   const {scores,held}=officialScores(source,config);
   await api.verify();
   let book=await api.book(config.courseId);
-  const categories=book.types.filter(t=>t.name.trim().toLowerCase()==='homework');
+  const categories=book.types.filter(t=>config.typeId!=null ? t.id===config.typeId : t.name.trim().toLowerCase()==='homework');
   assert.equal(categories.length,1,'Homework 类别不唯一');
   const title=config.title || source.assignment.title;
-  const metadata={type_id:categories[0].id,title,max_points:config.maximum,weight:1};
+  const metadata={type_id:categories[0].id,title,max_points:config.maximum,weight:config.weight??1};
   if (state.config) assert.deepEqual(state.config,{...config,title},'试点绑定已变化，需重新核对');
   if (state.blocked) return {status:'待核对',reason:state.blocked};
   if (!state.item && !scores.length && !state.create) return {status:'等待正式成绩',held:held.length};
-  const verifyMeta=item=>assert(item && item.title===title && item.type_id===metadata.type_id && Number(item.max_points)===config.maximum && Number(item.weight)===1,'学校列名、满分、权重或类别已变化');
+  const verifyMeta=item=>assert(item && item.title===title && item.type_id===metadata.type_id && Number(item.max_points)===config.maximum && Number(item.weight)===metadata.weight,'学校列名、满分、权重或类别已变化');
   if (!state.item) {
     const titleKey=value=>String(value).normalize('NFKC').toLowerCase().replace(/\b(?:topic|unit|ap classroom)\b/g,'').replace(/[^a-z0-9.\u4e00-\u9fff]+/g,'');
     const existing=book.items.filter(i=>i.title===title || (config.intakeMode==='new' && titleKey(i.title)===titleKey(title)));
@@ -94,7 +95,7 @@ export async function reconcile({source,config,state,save,api,now=Date.now(),pre
     if (!actual || (prior ? !matches(actual,prior) : actual.points!==null || actual.comment)) {conflicts++;continue;}
     const points=config.correctionsOnly && state.openingPoints[r.student_id]>=config.maximum
       ? config.maximum+2 : r.points;
-    if (actual.points!=null && points<=actual.points) continue;
+    if (actual.points!=null && (config.scorePolicy ? points===actual.points : points<=actual.points)) continue;
     writes.push({student_id:r.student_id,points});
   }
   if (state.pending) {

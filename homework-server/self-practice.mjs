@@ -65,6 +65,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
   }
 
   async function studentUnits(user, course,c) {
+    if(db.visiblePracticeUnits)return db.visiblePracticeUnits(user,course,c);
     const units = (await db.list('library-unit',c)).filter((unit) => !course || courseOf(unit) === course);
     const releases = await db.list('library-release',c);
     return visibleUnitsForStudent(units, user, releases).filter((unit) => !course || courseOf(unit) === course);

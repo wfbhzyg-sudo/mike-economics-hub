@@ -7,7 +7,9 @@ const kinds=['units','questions','files'];
 const check=(ok,message)=>{if(!ok)throw new Error(message);};
 
 // Checks an additive import in memory. The baseline is a read-only ID and metadata inventory.
-export function checkContent(batch,baseline={}) {
+export function checkContent(batch,baseline={},courses=[]) {
+  check(Array.isArray(courses),'请提供管理后台导出的课程目录');
+  const configs=new Map(courses.map(c=>[c.id,c.curriculum?.skillDefinitions || []]));
   const used=new Set(),units=new Map(),files=new Set(),questions=new Map();
   function reserve(id,kind){
     check(typeof id==='string'&&id.trim()===id&&id.length>0,'缺少稳定编号 · '+kind);
@@ -75,7 +77,9 @@ export function checkContent(batch,baseline={}) {
     if(q.type==='choice')check(topics.has(q.topic),'选择题缺少主章节 · '+q.id);
     if(q.skill!=null&&q.skill!==''){
       const m=/^(\d+)(?:\.?[A-Za-z]|\.\d+)?$/.exec(String(q.skill));
-      const skill=m&&subjectInfo(identity.course).skills.find(s=>s.id===Number(m[1]));
+      const definitions=configs.get(identity.course)?.length ? configs.get(identity.course) : subjectInfo(identity.course)?.skills;
+      check(definitions?.length,'请提供课程 '+identity.course+' 的技能目录 · '+q.id);
+      const skill=definitions.find(s=>typeof s.code==='string' && s.code.toUpperCase()===String(q.skill).toUpperCase()) || (m && definitions.find(s=>s.id===Number(m[1])));
       check(skill&&(q.type!=='choice'||skill.choice),'技能不属于本学科或题型 · '+q.id);
     }
     check(Array.isArray(q.questionImages)&&q.questionImages.length>0&&q.questionImages.every(id=>files.has(id)),'题面切片缺失 · '+q.id);
@@ -85,14 +89,14 @@ export function checkContent(batch,baseline={}) {
       check(canonical&&canonical!==q&&!canonical.canonicalQuestionId&&unitIdentity(canonical.unitId)?.course===identity.course,'原题关联无效 · '+q.id);
     }
   }
-  return {subjects:subjectIds.length,units:changed.size,questions:rows(batch,'questions').length,files:rows(batch,'files').length};
+  return {subjects:new Set([...subjectIds,...configs.keys()]).size,units:changed.size,questions:rows(batch,'questions').length,files:rows(batch,'files').length};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   try{
-    const [input,previous,...extra]=process.argv.slice(2);
-    check(extra.length===0,'用法：node scripts/check-curriculum.mjs [新增资料.json] [已有资料清单.json]');
+    const [input,previous,catalog,...extra]=process.argv.slice(2);
+    check(extra.length===0,'用法：node scripts/check-curriculum.mjs [新增资料.json] [已有资料清单.json] [课程目录.json]');
     const read=async file=>JSON.parse(await fs.readFile(file,'utf8'));
-    console.log(JSON.stringify(checkContent(input?await read(input):{},previous?await read(previous):{})));
+    console.log(JSON.stringify(checkContent(input?await read(input):{},previous?await read(previous):{},catalog?await read(catalog):[])));
   }catch(e){console.error(e.message);process.exitCode=1;}
 }

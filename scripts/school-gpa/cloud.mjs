@@ -1,4 +1,5 @@
 import pg from 'pg';
+import {managedCycle} from './managed.mjs';
 import {collectPublished,isOrdinary,scopeFor} from './intake.mjs';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {loadSource} from './worker.mjs';
@@ -22,12 +23,18 @@ export async function runCloudCycle(db,api,teacherId) {
   for (const {id} of bindings.rows) {
     const {rows:[lock]}=await db.query("SELECT pg_try_advisory_lock(hashtext('school-gpa-cloud'),hashtext($1)) ok",[id]);
     if (!lock.ok) continue;
+    let courseLock;
     try {
       const {rows:[binding]}=await db.query(`SELECT config,state FROM homework.school_score_sync
         WHERE config->>'teacherId'=$1 AND ${selected} AND id=$3 AND NOT EXISTS
         (SELECT FROM homework.school_score_policy WHERE teacher_id=$1 AND NOT writes_allowed)`,[...params,id]);
       if (!binding) continue;
       const {config,state}=binding;
+      const key='school-gpa:'+config.courseId;
+      if(!(await db.query('SELECT pg_try_advisory_lock(hashtext($1)) AS ok',[key])).rows[0].ok)continue;
+      courseLock=key;
+      const managed=await db.query("SELECT 1 FROM homework.records WHERE kind='school-managed-binding' AND data->'config'->>'courseId'=$1 AND data->>'status'='enabled' LIMIT 1",[config.courseId]);
+      if(managed.rowCount)throw Error('该课程已有教师登记任务，请先核对归属');
       const save=value=>db.query('UPDATE homework.school_score_sync SET state=$2 WHERE id=$1',[id,value]);
       const events=config.intakeMode==='history'||config.intakeMode==='new' ?
         (await db.query(`SELECT pending.event_id FROM homework.school_score_sync s CROSS JOIN LATERAL (${pendingDecisions}) pending WHERE s.id=$1`,[id])).rows : [];
@@ -47,19 +54,30 @@ export async function runCloudCycle(db,api,teacherId) {
     } catch(e) {
       const result={status:'待核对',reason:e.reason || e.code || String(e.message).slice(0,150)};
       await db.query('UPDATE homework.school_score_sync SET checked_at=now(),result=$2 WHERE id=$1',[id,result]);
-    } finally {await db.query("SELECT pg_advisory_unlock(hashtext('school-gpa-cloud'),hashtext($1))",[id]);}
+    } finally {if(courseLock)await db.query('SELECT pg_advisory_unlock(hashtext($1))',[courseLock]);
+      await db.query("SELECT pg_advisory_unlock(hashtext('school-gpa-cloud'),hashtext($1))",[id]);}
   }
 }
 export async function startCloudSync() {
-  const {token,teacherId}=JSON.parse(process.env.SCHOOL_GPA_PILOT);
-  if (!token || !teacherId) throw Error('学校试点配置不完整');
-  const api=schoolClient(token);
-  for (;;) {
-    const db=new pg.Client({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:8000,
+  const pilot=process.env.SCHOOL_GPA_PILOT?JSON.parse(process.env.SCHOOL_GPA_PILOT):null;
+  if(pilot&&(!pilot.token||!pilot.teacherId))throw Error('学校试点配置不完整');
+  const api=pilot?schoolClient(pilot.token):null;
+  const identity=process.env.SCHOOL_GPA_MANAGED==='1'&&process.env.IDENTITY_DATABASE_URL?new pg.Pool({connectionString:process.env.IDENTITY_DATABASE_URL,max:1,connectionTimeoutMillis:8000}):null;
+  const connection=()=>new pg.Client({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:8000,
       application_name:'mike-school-score-pilot',
       ...(process.env.HOMEWORK_DB_TLS_CERT ? {ssl:{ca:Buffer.from(process.env.HOMEWORK_DB_TLS_CERT,'base64').toString(),rejectUnauthorized:true,
         checkServerIdentity:(_host,cert)=>cert.fingerprint256===process.env.HOMEWORK_DB_TLS_FINGERPRINT?undefined:new Error('Database TLS certificate changed')}}:{})});
-    try {await db.connect();await runCloudCycle(db,api,teacherId);}
+  for (;;) {
+    const db=connection();
+    try {await db.connect();if(pilot)await runCloudCycle(db,api,pilot.teacherId);
+      if(identity){
+        const second=connection();
+        try{
+          await second.connect();
+          const done=await Promise.allSettled([db,second].map((client,lane)=>managedCycle(client,pilot?.teacherId,schoolClient,identity,lane,2)));
+          for(const job of done)if(job.status==='rejected')throw job.reason;
+        }finally{await second.end().catch(()=>{});}
+      }}
     catch (error) {console.error('School grade sync cycle unavailable', error.code || error.name);}
     finally {await db.end().catch(()=>{});}
     await sleep(300000);

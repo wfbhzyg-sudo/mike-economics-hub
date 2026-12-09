@@ -105,7 +105,7 @@ const server=http.createServer(async(req,res)=>{
   if(signed&&path==='/'&&u.searchParams.get('account')==='password')relative='login.html';
   if(!signed){
    if(['index.html','desk.html','login.html','desk-login.html'].includes(relative))relative=notebook?'desk-login.html':'login.html';
-   else if(relative==='homework/index.html'){auth.redirect(res,'/?next='+encodeURIComponent(safePath(req.url)));return;}
+   else if(relative==='homework/index.html'||relative==='assets/course-center/index.html'){auth.redirect(res,'/?next='+encodeURIComponent(safePath(req.url)));return;}
    else if(!publicAssets.has(relative)){res.writeHead(401,{'Content-Type':'application/json'}).end('{"error":"请先登录"}');return;}
   }else if((relative==='login.html'||relative==='desk-login.html')&&u.searchParams.get('account')!=='password'){auth.redirect(res,'/');return;}
   const file=resolve(root,relative),type=types[extname(file)];
@@ -162,7 +162,7 @@ const server=http.createServer(async(req,res)=>{
 server.listen(Number(process.env.PORT||8080),'0.0.0.0',()=>console.log('Unified economics portal ready'));
 process.on('SIGTERM',()=>server.close(async()=>{await auth.close();process.exit(0);}));
 
-if (process.env.SCHOOL_GPA_PILOT) {
+if (process.env.SCHOOL_GPA_PILOT || process.env.SCHOOL_GPA_MANAGED==='1') {
   import('./scripts/school-gpa/cloud.mjs').then(m=>m.startCloudSync())
     .catch(()=>console.error('School grade sync configuration unavailable'));
 }

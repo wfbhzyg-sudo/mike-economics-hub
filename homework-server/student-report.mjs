@@ -17,7 +17,7 @@ const num = value => Math.round(value * 10) / 10;
 
 
 
-export async function readStudentReport({db, teacherId, query, availableClasses, availableStudents, correctionReview, personal=false, chaptersOnly=false, at = new Date()}) {
+export async function readStudentReport({db, teacherId, query, availableClasses, availableStudents, correctionReview, personal=false, chaptersOnly=false, summaryOnly=false, at = new Date()}) {
   const id = query.get('student'), scope = classKey(query.get('class')), unit = query.get('unit') || '';
   const period = query.get('period') || 'all', assignmentId = query.get('assignment') || '';
   assert(id && id.length <= 200 && unit.length <= 120 && assignmentId.length <= 200 && PERIODS.some(([p]) => p === period),'学生或筛选条件无效');
@@ -37,7 +37,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   const person = current || permitted.find(a => a.recipient)?.recipient || {id,name:'历史学生'};
   const dates = personal ? {from:query.get('from')||'',to:query.get('to')||''} : periodRange(period,at);
   const term=personal?(query.get('q')||'').trim().slice(0,120).toLowerCase():'';
-  const wanted=personal?query.get('course'):null;
+  const wanted=query.get('course')||null;
   const inFilter = a => countsForAverage(a) && inRange(a,dates) && (!wanted||assignmentCourse(a,classes)===wanted) && (!term||a.title?.toLowerCase().includes(term)) && (!unit || a.libraryUnit === unit) && (!assignmentId || a.id === assignmentId);
   const inScope=candidates.filter(a=>!scope||shares(a.classIds,scope));
   const classColumns=examColumns(inScope).filter(a=>!scope||shares(a.classIds,scope)).filter(a=>inFilter(a)||(assignmentId&&papersOf(a).some(p=>p.id===assignmentId)&&inFilter({...a,id:assignmentId})));
@@ -51,6 +51,13 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   });
   const assignments=columns.flatMap(papersOf);
   const ids = new Set(assignments.map(a => a.id)), raw = attempts.filter(s => ids.has(s.assignmentId));
+  if(summaryOnly){
+    assert(wanted&&scope,'摘要需要指定学科和教学班');
+    const reviews=await correctionReview.reviews({teacherId,studentId:id});
+    const graded=assignmentHistory({submissions:applyRecovery(raw,reviews,assignments),assignments},person,columns)
+      .filter(cell=>cell.status==='graded'&&assignmentCourse(cell.assignment,classes)===wanted);
+    return {courses:[{course:wanted,cells:graded,graded:graded.length,average:graded.length?gradeSummary(graded.map(c=>c.record)).average:null}]};
+  }
   const [reviews,notes,bank,published,mocks,units,examRows,currentRows,homeroom] = await Promise.all([
     correctionReview.reviews(personal?{studentId:id}:{teacherId,studentId:id}),
     db.find('mistake-note',{studentId:id,assignmentId:[...ids]}),
@@ -93,13 +100,13 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   const courseOf=new Map([...worksByCourse].flatMap(([course,works])=>works.map(a=>[a.id,course])));
   const rowsByCourse=Map.groupBy(examChartRows(classColumns,currentRows,membership),r=>courseOf.get(r.assignment));
   const mockAttempts = effectiveMockAttempts(mocks).filter(a => (!wanted||a.course===wanted) && visibleStudentMock(a,current,classScope) && inRange({createdAt:a.submittedAt},dates));
-  const latestNote = published.filter(r => r.audience?.kind === 'student' && r.audience.studentId === id &&
+  const latestNote = published.filter(r => (!wanted||r.scope?.course===wanted||singleClassCourse(classes.find(c=>classKey(c.id)===classKey(r.scope?.classId)))===wanted) && r.audience?.kind === 'student' && r.audience.studentId === id &&
     (!scope || classKey(r.scope?.classId) === scope) && (r.scope?.unit || '') === unit && !assignmentId &&
     (period === 'all' || r.scope?.period === period) && inRange({createdAt:r.publishedAt},dates)).sort((a,b) => String(b.publishedAt).localeCompare(String(a.publishedAt)))[0];
   const groups = new Set([...assignments.map(a=>assignmentCourse(a,classes)),...mockAttempts.map(a=>a.course)]);
   if(!unit && !assignmentId) for(const c of classScope) if(singleClassCourse(c)) groups.add(singleClassCourse(c));
   const scopedCourses=displayClasses.filter(c=>c.managed).map(singleClassCourse).filter(Boolean);
-  const courses = [...new Set([...subjectIds,...scopedCourses,...groups,'mixed','unknown'])].filter(c=>groups.has(c)).map(course => {
+  const courses = [...new Set([...subjectIds,...scopedCourses,...groups,'mixed','unknown'])].filter(c=>groups.has(c)&&(!wanted||c===wanted)).map(course => {
     const cells = history.filter(c => assignmentCourse(c.assignment,classes) === course);
     const scopeIds = new Set(cells.map(c => c.assignment.id));
     const paperIds=new Set(cells.flatMap(c=>papersOf(c.assignment).map(p=>p.id)));

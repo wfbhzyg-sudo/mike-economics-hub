@@ -16,6 +16,11 @@ const add=(point,earned,possible,weight)=>{
 };
 const sameSkill=value=>String(value||'').match(/^([1-9]\d*)(?:[A-Z]|\b)/i)?.[1]||'';
 
+function resolveSkill(value,definitions){
+  const code=String(value||'').toUpperCase();
+  return (code && definitions.find(s=>s.code?.toUpperCase()===code)?.id) || sameSkill(value);
+}
+
 function independentGrade(s){
   if(s.publishedGrade?.total===null || s.status==='returned')return null;
   if(s.offlineEvidence && s.publishedGrade?.questions?.length)return s.publishedGrade;
@@ -54,25 +59,26 @@ export function studentPerformance(submissions,assignments,mistakes,classes=[],l
     const order=old && (String(date).localeCompare(String(old.date)) || s.id.localeCompare(old.s.id));
     if(!old || (retried.has(s.assignmentId)?order>0:order<0)) evidenceByAssignment.set(s.assignmentId,{s,grade,date});
   }
-  const bindings=q=>{
+  const bindings=(q,definitions)=>{
     const item=bank.get(q?.libraryQuestionId);
     const bankSkill=item&&(item.version||1)===(q.libraryVersion||1)?item.skill:null;
-    const skill=sameSkill(q?.skill||bankSkill);
+    const skill=resolveSkill(q?.skill||bankSkill,definitions);
     return q?.type==='choice'?skill:'';
   };
   const questionSkills=(info,q,definitions)=>{
-    const choiceSkill=bindings(info);
+    const choiceSkill=bindings(info,definitions);
     if(choiceSkill&&definitions[Number(choiceSkill)-1]?.choice)return [{skill:choiceSkill,score:q.score,max:q.maxPoints,pointId:''}];
     if(info?.type!=='short')return [];
     return (info.scoringPoints||[]).flatMap(p=>{
-      const skill=sameSkill(p.skill),earned=q.pointResults?.find(item=>item.id===p.id)?.earned;
+      const skill=resolveSkill(p.skill,definitions),earned=q.pointResults?.find(item=>item.id===p.id)?.earned;
       return skill&&definitions[Number(skill)-1]&&Number.isFinite(earned)&&earned>=0&&earned<=p.maxPoints?[{skill,score:earned,max:p.maxPoints,pointId:p.id}]:[];
     });
   };
-  return [...new Set([...subjectIds,...enrolledCourses(classes).map(c=>c.id)])].map(course=>{
-    const supplied=classes.find(c=>c.managed&&c.course===course&&Array.isArray(c.courseSkills))?.courseSkills;
+  return [...new Set([...subjectIds,...enrolledCourses(classes).map(c=>c.id),...assignments.map(a=>a.courseId).filter(Boolean)])].map(course=>{
+    const snapshot=assignments.find(a=>a.courseId===course && a.courseSkills?.length);
+    const supplied=classes.find(c=>c.managed&&c.course===course&&Array.isArray(c.courseSkills))?.courseSkills || snapshot?.courseSkills;
     const valid=supplied?.length>0 && supplied.length<=32 && supplied.every((s,i)=>s?.id===i+1&&typeof s.name==='string'&&s.name.length>0&&s.name.length<=100&&typeof s.choice==='boolean');
-    const definitions=subjectInfo(course)?.skills||(valid?supplied:[]);
+    const definitions=valid?supplied:(subjectInfo(course)?.skills||[]);
     const first=numbers(),transfer=numbers();
     let comprehensiveAssessments=0;
     const skills=Array.from({length:definitions.length},()=>({...numbers(),questions:new Set(),references:[]}));
@@ -148,7 +154,7 @@ export function studentPerformance(submissions,assignments,mistakes,classes=[],l
 }
 
 export async function performanceAdvice({db,decrypt,studentId,value}){
-  const skill=subjectInfo(value?.course)?.skills[(value?.focus||0)-1]?.name;
+  const skill=value?.axes?.find(axis=>axis.skill===value.focus)?.name||subjectInfo(value?.course)?.skills[(value?.focus||0)-1]?.name;
   if(!skill)return {text:'做完更多独立练习后，可以查看各项技能的表现。'};
   const axis=value.axes[value.focus-1];
   const fallback={text:'先打开「'+skill+'」查看失分依据，再独立完成一道同技能的新题。'};

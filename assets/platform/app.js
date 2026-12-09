@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const forms=['courses','teachers','classes'];
 const statuses={new:'新建账号',reuse:'复用账号',enrolled:'已在班内',conflict:'姓名或身份不符'};
-let csrf='',review=null;
+let csrf='',review=null,catalog=[];
 async function request(route,body){
  const response=await fetch('/api/teacher-portal/core/teacher/platform/'+route,{method:body?'POST':'GET',cache:'no-store',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},...(body?{body:JSON.stringify(body)}:{})});
  const result=await response.json();if(!response.ok)throw Error(result.error||'操作失败，请重试');return result;
@@ -12,11 +12,39 @@ function options(select,list,display){
 }
 async function refresh(){
  const data=await request('overview');
- options($('activate').elements.id,data.courses.filter(c=>!c.active),x=>x.name);
+ catalog=data.courses;
+ options($('activate').elements.id,catalog,x=>x.name+' · '+(x.active?'第 '+x.revision+' 版':'草稿'));
+ loadCourse();
+ options($('map-class').elements.classId,data.legacy.filter(c=>!c.course),x=>x.name+' · '+(data.teachers.find(t=>t.id===x.teacher_id)?.name||''));
+ options($('map-class').elements.course,catalog,x=>x.name);
+ options($('room-invite').elements.roomId,data.rooms,x=>x.term+' · '+x.name);
+ options($('room-access').elements.roomId,data.rooms,x=>x.term+' · '+x.name);
+ options($('reviewer').elements.classId,data.classes,x=>x.term+' · '+x.name);
+ options($('withdraw').elements.classId,data.classes,x=>x.term+' · '+x.name);
  options($('classes').elements.course,data.courses,x=>x.name);
  options($('classes').elements.teacherId,data.teachers,x=>x.name+' · '+x.username+' · 可建 '+x.remaining+' 班');
  options($('roster').elements.classId,data.classes,x=>[data.courses.find(c=>c.id===x.course)?.name,x.term,x.name,data.teachers.find(t=>t.id===x.teacher_id)?.name].join(' · '));
 }
+function loadCourse(){
+ const form=$('activate'), row=catalog.find(c=>c.id===form.elements.id.value), values=row?.curriculum||{};
+ for(const key of ['ced','units','skills','assessment','framework'])form.elements[key].value=values[key]||'';
+ form.elements.definitions.value=(values.skillDefinitions||[]).map(s=>[s.code||s.id,s.name,s.choice?'单选':'主观'].join(' | ')).join('\n');
+ form.dataset.revision=row?.revision??0;
+ form.querySelector('button').textContent=row?.active?'保存新版本':'确认开放课程';
+}
+$('activate').elements.id.onchange=loadCourse;
+$('export-catalog').onclick=()=>{
+ const url=URL.createObjectURL(new Blob([JSON.stringify(catalog,null,2)],{type:'application/json'}));
+ const link=document.createElement('a');link.href=url;link.download='course-catalog.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+for(const id of ['map-class','withdraw','room','room-access','reviewer'])$(id).onsubmit=async event=>{
+ event.preventDefault();const form=event.currentTarget, button=event.submitter, data=Object.fromEntries(new FormData(form));
+ const action=id==='room-access'?data.kind:id;
+ if(button?.name==='revoke')data.revoke=true;
+ button.disabled=true;const out=form.closest('section').querySelector('output');
+ try{const result=await request(action,data);form.reset();out.textContent=result.changed===0?'没有符合条件的记录':'已保存';await refresh();}
+ catch(err){out.textContent=err.message;}finally{button.disabled=false;}
+};
 for(const tab of document.querySelectorAll('[data-tab]'))tab.onclick=()=>{
  $('release').hidden=tab.dataset.tab!=='courses';
  for(const id of forms)$(id).hidden=id!==tab.dataset.tab;
@@ -25,8 +53,18 @@ for(const tab of document.querySelectorAll('[data-tab]'))tab.onclick=()=>{
 };
 for(const id of [...forms,'activate'])$(id).onsubmit=async e=>{
  e.preventDefault();const form=e.currentTarget,b=form.querySelector('button');b.disabled=true;
- try{const r=await request(id,Object.fromEntries(new FormData(form)));form.reset();
- $('notice').textContent=r.password?'账号 '+r.username+' 已创建。请单独交付初始密码（仅显示一次）\n'+r.password:id==='activate'?'课程已开放':'已创建';await refresh();}
+ try{const data=Object.fromEntries(new FormData(form)); let action=id;
+ if(id==='activate'){
+   const row=catalog.find(c=>c.id===data.id);action=row?.active?'revise':'activate';data.revision=Number(form.dataset.revision);
+   const lines=data.definitions.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+   data.skillDefinitions=lines.map((line,i)=>{const [code,name,kind,...extra]=line.split('|').map(s=>s.trim());
+     if(!code||!name||extra.length||!['单选','主观'].includes(kind))throw Error('第 '+(i+1)+' 行请填写：代码 | 名称 | 单选或主观');
+     return {id:i+1,code,name,choice:kind==='单选'};
+   });
+   delete data.definitions;if(!data.framework)delete data.framework;
+ }
+ const r=await request(action,data);form.reset();
+ $('notice').textContent=r.password?'账号 '+r.username+' 已创建。请单独交付初始密码（仅显示一次）\n'+r.password:id==='activate'?'已保存课程版本 '+r.revision:'已创建';await refresh();}
  catch(err){$('notice').append(document.createTextNode('\n'+err.message));}finally{b.disabled=false;}
 };
 function table(rows){
@@ -53,3 +91,17 @@ $('apply').onclick=async()=>{
  catch(err){$('roster-status').textContent=err.message;}finally{b.disabled=false;for(const el of fields)el.disabled=false;}
 };
 try{const r=await fetch('/api/portal/session',{cache:'no-store'});csrf=(await r.json()).csrf;await refresh();}catch(e){$('notice').textContent=e.message;}
+
+$('room-invite').onsubmit=async event=>{
+ event.preventDefault();const f=event.currentTarget,button=event.submitter,link=$('room-invitation'),out=f.closest('section').querySelector('output');
+ button.disabled=true;link.hidden=true;
+ try{
+   const response=await fetch('/api/homework/course-reports/'+(button.name==='revoke'?'revoke-invite':'invite'),{
+     method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({room:f.elements.roomId.value,username:f.elements.username.value})});
+   const data=await response.json();if(!response.ok)throw Error(data.error||'签发失败');
+   if(data.path){link.href=data.path;link.hidden=false;
+     try{await navigator.clipboard.writeText(new URL(data.path,location.origin).href);out.textContent='已复制，仅受任人登录后可用';}
+     catch{out.textContent='链接已生成，可长按复制';}
+   }else out.textContent='链接已撤销';
+ }catch(error){out.textContent=error.message;}finally{button.disabled=false;}
+};

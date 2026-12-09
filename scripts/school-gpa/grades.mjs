@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {assignmentRecords} from '../../homework/learning-model.js';
+import {conflictingCourse} from '../../homework/course-scope.js';
 import {audienceClasses} from '../../homework/assignment-audience.js';
 import {categoryOf} from '../../homework/assessment-category.js';
 import {applyRecovery} from '../../homework-server/correction-review.mjs';
@@ -8,6 +9,7 @@ export const origin = 'https://nebs.nekko.cn:12345';
 
 export function officialScores({assignment: a, submissions, reviews, links}, config) {
   assert(a.id === config.assignmentId && a.teacherId === config.teacherId && a.classIds.includes(config.classId), '作业与教师或班级不符');
+  assert(!conflictingCourse(a),'课程归属冲突，需核对后登分');
   assert(a.published && !a.deletedAt && !a.practiceOnly && !a.examGroup && !a.makeupFor && a.scoreMode !== 'bonus', '作业范围已变更');
   assert(categoryOf(a).id === 'homework', '仅支持普通作业');
   assert(Number.isFinite(config.maximum) && config.maximum > 0 && Array.isArray(a.rubric) && a.rubric.length, '缺少作业满分或题目');
@@ -40,10 +42,12 @@ export function officialScores({assignment: a, submissions, reviews, links}, con
     const same = (x,y) => Number.isFinite(x) && Number.isFinite(y) && Math.abs(x-y)<1e-7;
     if (!valid || g.manualTotal || g.needsReview || !same(raw,g.scoreSources?.first ?? g.total) ||
         !same(raw+recovered,g.total) || (s.offlineEvidence && !same(raw,s.offlineEvidence.total)) ||
-        config.maximum > maximum || !same(maximum,g.maxPoints)) {
+        (!config.scorePolicy && config.maximum > maximum) || (config.scorePolicy==='raw' && !same(config.maximum,maximum)) || !same(maximum,g.maxPoints)) {
       held.push('正式分与逐题依据需核对'); continue;
     }
-    const points = raw+recovered >= config.maximum ? config.maximum+2 :
+    if(config.scorePolicy && !['raw','proportional'].includes(config.scorePolicy))throw Error('学校计分规则无效');
+    const measured=raw+recovered;
+    const points = config.scorePolicy ? Number((config.scorePolicy==='raw'?measured:measured/maximum*config.maximum).toFixed(6)) : raw+recovered >= config.maximum ? config.maximum+2 :
       raw+recovered === 0 ? 0 : Number((raw+recovered+Math.floor(q.length/10)).toFixed(6));
     scores.push({student_id:student,points,recovered});
   }

@@ -99,7 +99,9 @@ export function representativeWorks(report,items){
 }
 
 export function reportScope(teacher,query){
-  return hash(JSON.stringify([teacher,...['student','class','unit','period','assignment'].map(k=>query.get(k)||'')]));
+  const fields=[teacher,...['student','class','unit','period','assignment'].map(k=>query.get(k)||'')];
+  if(query.get('course'))fields.push(query.get('course'));
+  return hash(JSON.stringify(fields));
 }
 const pending=new Map();
 export async function personalizeReport(db,decrypt,scope,facts,request=deepseek){

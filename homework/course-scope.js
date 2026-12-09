@@ -23,7 +23,23 @@ export function enrolledCourses(classes=[]){
  }
  return [...courses.values()];
 }
+// Strong stored IDs disagreeing cannot be resolved by a classroom display name.
+export function courseSourceStamp(a){
+ return JSON.stringify([a.courseId||'',a.libraryCourse||'',a.libraryUnit||'',a.librarySourceUnit||'',a.libraryUnits||[],a.course||'',a.classIds||[]]);
+}
+export function reviewedCourse(a){
+ const r=a.courseResolution;
+ return r&&validCourseCode(r.id)&&r.source===courseSourceStamp(a)?r.id:'';
+}
+export function conflictingCourse(a) {
+ if(reviewedCourse(a))return false;
+ const ids=[a.courseId,a.libraryCourse,...[a.libraryUnit,a.librarySourceUnit,...(a.libraryUnits||[])].map(unitCourse)].filter(validCourseCode);
+ return a.libraryCourse!=='mixed' && new Set(ids).size>1;
+}
 export function assignmentCourse(a,classes=[]) {
+ if(validCourseCode(a.displayCourseId))return a.displayCourseId;
+ const decision=reviewedCourse(a);if(decision)return decision;
+ if(conflictingCourse(a))return 'unknown';
  const stored=a.courseId||a.libraryCourse;
  if(validCourseCode(stored)&&!isSubject(stored)){
    const label=a.courseName||(a.course!==stored?a.course:'');
