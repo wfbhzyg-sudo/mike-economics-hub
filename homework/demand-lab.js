@@ -1,4 +1,4 @@
-import {removeClosedDialog} from './workspace-controls.js';
+import {removeClosedDialog} from './workspace-dialogs.js';
 // A fixed supply schedule and a parallel demand shift, measured in quantity units.
 export function equilibrium(shift){
   const p=(90+shift)/3;

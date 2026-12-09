@@ -1,4 +1,4 @@
-import {removeClosedDialog} from '../homework/workspace-controls.js';
+import {removeClosedDialog} from '../homework/workspace-dialogs.js';
 const openingPhotos=new WeakMap();
 const scopeQuery=detail=>'?'+new URLSearchParams({deskNote:detail.noteId,deskEntry:detail.entryId});
 const fileURL=(file,query)=>'/api/homework/files/'+encodeURIComponent(file.id)+query;

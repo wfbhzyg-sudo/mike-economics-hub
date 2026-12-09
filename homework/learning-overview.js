@@ -1,10 +1,12 @@
 import {startLectureScreen,attachLectureScreen} from './lecture-screen.js';
-import {confirmAction, bindWideTable, mountWorkspaceFilters, removeClosedDialog} from './workspace-controls.js';
+import {confirmAction, removeClosedDialog} from './workspace-dialogs.js';
+import {bindWideTable} from './workspace-table.js';
+import {mountWorkspaceFilters} from './workspace-filters.js';
 import {classLearningReport,renderClassReport,reportStyles,topicMatrix,bindTopicMatrix} from './class-learning-report.js';
 import {originalQuestion as renderOriginalPaper,mountOriginalReaders,enableLectureZoom} from './lecture-paper.js';
 import {openCorrectionEvidence} from './correction-evidence.js';
 import {correctionsBySubmission,questionCorrection,correctionProgress,correctionLog} from './correction-progress.js';
-import {anchorWorkspacePopover} from './workspace-controls.js';
+import {anchorWorkspacePopover} from './workspace-popover.js';
 import {unitIdentity,subjectInfo} from './subject-catalog.js';
 import {studentReportUrl} from './student-report-link.js';
 import {scoreSources,showTeacherEvidence} from './learning-evidence.js';

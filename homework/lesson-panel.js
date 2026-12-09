@@ -1,5 +1,5 @@
 import {guardLesson,examFocusMessage} from './closed-book.js';
-import {removeClosedDialog} from './workspace-controls.js';
+import {removeClosedDialog} from './workspace-dialogs.js';
 import {unitIdentity} from './subject-catalog.js';
 import {diagramMarkup} from './lesson-diagrams.js';
 import {renderLatex, fallbackExprToLatexList, formatEconText, splitBilingualRule} from './latex-math.js';

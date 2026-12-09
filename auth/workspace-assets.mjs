@@ -1,0 +1,18 @@
+export const workspaceAssets = [
+  'homework/account-page.js',
+  'homework/assignment-counts.css',
+  'homework/assignment-editor.js',
+  'homework/phone-layout.js',
+  'homework/phone-menu.css',
+  'homework/phone-menu.js',
+  'homework/student-assignment-cards.css',
+  'homework/student-assignment-cards.js',
+  'homework/submission-preview.css',
+  'homework/workspace-dialogs.js',
+  'homework/workspace-filters.js',
+  'homework/workspace-motion.css',
+  'homework/workspace-motion.js',
+  'homework/workspace-popover.js',
+  'homework/workspace-table.js',
+  'homework/workspace-undo.js',
+];

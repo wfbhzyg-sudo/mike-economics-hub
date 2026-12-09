@@ -1,0 +1,30 @@
+body .assignment-management-row .task-stats .roster-count {
+  color: var(--ui-muted); background: var(--shell-ground); border: 1px solid var(--ui-line); border-radius: 999px;
+  box-sizing:border-box; padding:0 5px; gap:3px; min-height:var(--control-h); line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.assignment-management-row .ui-flow-status::before { flex:none; }
+body .assignment-management-row .task-stats .is-submitted { color:var(--ui-ink); background:var(--surface); }
+.assignment-management-row .is-submitted::before { background:#16a34a; }
+body .assignment-management-row .task-stats .is-missing { color:#b42318; background:var(--surface); }
+body .assignment-management-row .task-stats .is-zero { color:#697582; background:transparent; border-color:transparent; }
+.assignment-management-row .is-zero::before { background:#c3ccd5; }
+body .assignment-management-row .task-stats .is-review { color:var(--tone-warn-ink); background:var(--tone-warn-bg); }
+.assignment-management-row .task-stats progress { max-width:100%; width:30px; align-self:center; accent-color:var(--ui-primary); }
+@media(max-width:767px){
+  .assignment-management-row {container-type:inline-size; container-name:assignment-row;}
+  body .assignment-row.assignment-management-row .task-stats {
+    display:grid; grid-column:1/-1; grid-template-columns:repeat(4,minmax(max-content,1fr)); gap:8px;
+  }
+  body .assignment-management-row .task-stats progress { grid-column:1/-1; width:100%; height:5px; }
+  body .assignment-management-row .task-stats .is-submitted { grid-column:1; }
+  body .assignment-management-row .task-stats :is(.is-missing,.is-zero,.is-neutral,.is-unrecorded) { grid-column:2; }
+  body .assignment-management-row .task-stats .is-published { grid-column:3; }
+  body .assignment-management-row .task-stats .is-review { grid-column:4; }
+  body .assignment-management-row .task-stats .hint { grid-column:1/-1; }
+  body .assignment-management-row .task-stats .roster-count { min-height:44px; min-width:0; padding-inline:2px; gap:2px; font-size:12px; justify-content:center; white-space:nowrap; }
+}
+@container assignment-row (max-width:20rem) {
+  body .assignment-row.assignment-management-row .task-stats {grid-template-columns:repeat(2,minmax(0,1fr));}
+  body .assignment-management-row .task-stats .is-published {grid-column:1;}
+  body .assignment-management-row .task-stats .is-review {grid-column:2;}
+}

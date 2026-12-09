@@ -1,6 +1,6 @@
 import {requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
 import {subjectIds,subjectInfo} from './subject-catalog.js';
-import {confirmAction} from './workspace-controls.js';
+import {confirmAction} from './workspace-dialogs.js';
 import {classKey,singleClassCourse} from './course-scope.js';
 
 const root='self-practice/tasks';

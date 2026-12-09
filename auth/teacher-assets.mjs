@@ -1,7 +1,7 @@
 export const teacherAssets = [
   'index.html', 'app.js', 'work-guide.js', 'work-guide.css', 'attention-report.js', 'lecture-desk.js', 'lecture-view.css','projector.js','projector-store.js',
   'correction-desk.js', 'correction-source.js', 'correction-media.js', 'correction-desk.css',
-  'startup.js', 'bank-workspace.js', 'student-profile.js', 'paper-builder.js', 'balanced-paper.js', 'question-bank.js',
+  'startup.js', 'sidebar.js', 'bank-workspace.js', 'student-profile.js', 'paper-builder.js', 'balanced-paper.js', 'question-bank.js',
   'crop-geometry.js', 'crop-editor.js', 'style.css', 'workspace.css', 'task-layout.css',
   'homework.css', 'graphs.js', 'graph-projections.js'
 ];

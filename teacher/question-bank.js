@@ -1,5 +1,5 @@
 import {usageLabel,openUsage} from '../homework/question-usage.js';
-import {removeClosedDialog} from '../homework/workspace-controls.js';
+import {removeClosedDialog} from '../homework/workspace-dialogs.js';
 import {accuracyLimits} from '../homework/accuracy-filter.js';
 import {isSubject} from '../homework/subject-catalog.js';
 import {highlightText,escapeHTML as h} from '../homework/search-text.js';

@@ -1,4 +1,4 @@
-import {afterWorkspaceExit} from './workspace-controls.js';
+import {afterWorkspaceExit} from './workspace-dialogs.js';
 export const mobileToolsIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>';
 
 // Keep contextual menus visible inside narrow and independently scrolling readers.

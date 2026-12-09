@@ -1,5 +1,5 @@
 import {questionSlices,bindSliceRetries} from './question-slices.js';
-import {closePhoneMenu,openPhoneMenu} from './workspace-controls.js';
+import {closePhoneMenu, openPhoneMenu} from './phone-menu.js';
 
 // The phone menu moves the same controls, including the calculator trigger.
 export function mountQuestionMenu(tools, {allowMike = true} = {}) {

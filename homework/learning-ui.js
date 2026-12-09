@@ -1,4 +1,4 @@
-import {confirmAction,openWorkspaceDialog} from './workspace-controls.js';
+import {confirmAction, openWorkspaceDialog} from './workspace-dialogs.js';
 import {showCorrectionHistory} from './student-correction-history.js';
 import {mountRecall} from './student-actions.js';
 import {mountFrqParts} from './frq-parts.js';

@@ -1,3 +1,4 @@
+import {workspaceAssets} from './auth/workspace-assets.mjs';
 import http from 'node:http';
 import {createHash} from 'node:crypto';
 import {teacherAssets} from './auth/teacher-assets.mjs';
@@ -31,6 +32,7 @@ for(const f of ['companion.js','companion.css','assets/mike-pixel.png','assets/m
 for(let stage=0;stage<5;stage++)publicAssets.add('assets/companion/quest-mike-'+stage+'.webp');
 for(const file of ['homework/subject-catalog.js','homework/subject-definitions.js','homework/workspace-primitives.css'])pages.add(file);
 pages.add('homework/assessment-category.js');
+for (const path of workspaceAssets) pages.add(path);
 pages.add('homework/late-window.js');
 pages.add('homework/exam-groups.js');
 pages.add('homework/correction-return.js');

@@ -1,4 +1,4 @@
-import {removeClosedDialog} from './workspace-controls.js';
+import {removeClosedDialog} from './workspace-dialogs.js';
 import {correctionPauseMessage,correctionDeadlineMessage,correctionDeadlineLabel,correctionDeadlinePassed} from './choice-correction.js';
 import {openPDF,pdfLibrary} from './pdf-reader.js';
 

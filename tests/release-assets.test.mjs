@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {workspaceAssets} from '../auth/workspace-assets.mjs';
 import {teacherAssets} from '../auth/teacher-assets.mjs';
 
 test('teacher pages can load their static and lazy teacher module dependencies',async()=>{
@@ -19,9 +20,20 @@ test('production image includes the shared companion entry and stylesheet',async
  const copies=docker.split('\n').filter(line=>line.startsWith('COPY ')).join(' ');
  for(const file of ['companion.js','companion.css'])assert.ok(copies.split(/\s+/).includes(file),'Missing public asset in Docker COPY: '+file);
 });
-test('homework module dependencies are available through the authenticated asset allowlist',async()=>{
- const {readdir}=await import('node:fs/promises');const server=await readFile(new URL('../unified-server.mjs',import.meta.url),'utf8');
- for(const name of await readdir(new URL('../homework/',import.meta.url))){if(!name.endsWith('.js'))continue;const source=await readFile(new URL('../homework/'+name,import.meta.url),'utf8');for(const m of source.matchAll(/(?:from\s*|import\s*)['"]\.\/([^'"]+\.js)['"]/g))assert.ok(server.includes("'homework/"+m[1]+"'"),'Missing routed dependency: '+name+' -> '+m[1]);}
+test('homework module dependencies are available through the authenticated asset allowlist', async () => {
+  const {readdir} = await import('node:fs/promises');
+  const root = new URL('../homework/', import.meta.url);
+  const server = await readFile(new URL('../unified-server.mjs', import.meta.url), 'utf8');
+  const allowed = new Set(workspaceAssets);
+  for (const match of server.matchAll(/['"](homework\/[^'"]+\.js)['"]/g)) allowed.add(match[1]);
+  for (const name of await readdir(root)) {
+    if (!name.endsWith('.js')) continue;
+    const source = await readFile(new URL(name, root), 'utf8');
+    const imports = source.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)['"]\.\/([^'"]+\.js)['"]/g);
+    for (const match of imports) {
+      assert.ok(allowed.has('homework/' + match[1]), 'Missing routed dependency: ' + name + ' -> ' + match[1]);
+    }
+  }
 });
 
 test('worker production image includes its runtime module dependency graph',async()=>{
@@ -37,4 +49,17 @@ test('teacher and student shell styles carry the content revisions used by the r
  execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/stamp-workspace-styles.mjs',import.meta.url)), '--check']);
  const docker=await readFile(new URL('../Dockerfile',import.meta.url),'utf8');
  assert.ok(docker.includes('RUN node scripts/stamp-workspace-styles.mjs'));
+});
+
+test('both Portal servers register the component assets shipped in the image', async () => {
+  const root = new URL('../', import.meta.url);
+  for (const file of ['unified-server.mjs', 'legacy-server.mjs']) {
+    const server = await readFile(new URL(file, root), 'utf8');
+    assert.match(server, /import \{workspaceAssets\} from '.\/auth\/workspace-assets.mjs'/);
+    assert.match(server, /for \(const path of workspaceAssets\) pages.add\(path\)/);
+  }
+  for (const path of workspaceAssets) {
+    assert.ok(path.startsWith('homework/'), path);
+    assert.ok((await readFile(new URL(path, root))).length, path);
+  }
 });

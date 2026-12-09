@@ -113,8 +113,8 @@ body:is([data-phone-shell=student],[data-shell-role=student]) .mcq-study-tools:n
   body[data-phone-shell=student] .sh-focus-grid .sh-next {padding:12px;border-radius:13px}
   body[data-phone-shell=student] .sh-next h2 {font-size:clamp(18px,5vw,23px);overflow-wrap:anywhere}
   body[data-phone-shell=student] .sh-next :is(.primary,.sh-actions .primary) {min-height:44px}
-  body[data-phone-shell=student] .sh-mini {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  body[data-phone-shell=student] .sh-mini a {min-width:0;padding:9px;overflow-wrap:anywhere}
+  body[data-phone-shell=student] :where([data-student-assignments], .sh-home) .sh-mini {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  body[data-phone-shell=student] :where([data-student-assignments], .sh-home) .sh-mini a {min-width:0;padding:9px;overflow-wrap:anywhere}
   body[data-phone-shell=student] :is(.assignment-card,.gj-detail,.md-reader) {border-radius:12px}
 
   body[data-phone-shell=student][data-mcq-active=true] .mcq-top {

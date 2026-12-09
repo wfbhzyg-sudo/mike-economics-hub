@@ -1,0 +1,117 @@
+/* The browser owns visibility, focus and top-layer membership. Discrete
+   display/overlay transitions keep the last frame paintable after close(). */
+body dialog {
+  --enter-pose: translateY(8px) scale(.96);
+  --exit-pose: translateY(4px) scale(.98);
+  --enter-time: var(--dur-sheet);
+  --exit-time: var(--dur-view);
+}
+body dialog:is(.ui-drawer, #more-menu, .lo-sheet, [data-student-discussion]) {
+  --exit-time: var(--dur-sheet);
+  --enter-pose: translateX(100%);
+  --exit-pose: var(--enter-pose);
+}
+body dialog.lesson-panel { --enter-pose: translateX(-100%); --exit-pose: var(--enter-pose); }
+body dialog:is(.ink-fullscreen, .lo-lecture, .lo-full-report) {
+  --exit-time: var(--dur-sheet);
+  --enter-pose: scale(.985);
+  --exit-pose: var(--enter-pose);
+}
+@media (max-width: 760px) {
+  body dialog:is(.ui-drawer, #more-menu, .lo-sheet) { --enter-pose: translateY(100%); }
+}
+body [popover]:not(.ui-undo-stack) {
+  --enter-pose: translateY(-6px) scale(.97);
+  --exit-pose: var(--enter-pose);
+  --enter-time: var(--dur-ui);
+  --exit-time: var(--dur-ui);
+  transform-origin: top center;
+}
+body [popover][data-popover-above] { --enter-pose: translateY(6px) scale(.97); transform-origin: bottom center; }
+@supports (transition-behavior: allow-discrete) {
+  body :is(dialog, [popover]:not(.ui-undo-stack)) {
+    opacity: 0;
+    transform: var(--exit-pose);
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: var(--exit-time);
+    transition-timing-function: var(--ease-in);
+    transition-behavior: allow-discrete;
+  }
+  body dialog:not([open]), body [popover]:not(:popover-open) { pointer-events: none; interactivity: inert; }
+  body :is(dialog[open], [popover]:popover-open:not(.ui-undo-stack)) {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--enter-time);
+    transition-timing-function: var(--ease-out);
+  }
+  body dialog::backdrop {
+    opacity: 0;
+    transition-property: opacity, display, overlay;
+    transition-duration: var(--exit-time, var(--dur-view));
+    transition-timing-function: var(--ease-in);
+    transition-behavior: allow-discrete;
+  }
+  body dialog:not([open])::backdrop { pointer-events: none; }
+  body dialog[open]::backdrop { opacity: 1; transition-duration: var(--dur-sheet); transition-timing-function: var(--ease-out); }
+  @starting-style {
+    body :is(dialog[open], [popover]:popover-open:not(.ui-undo-stack)) { opacity: 0; transform: var(--enter-pose); }
+    body dialog[open]::backdrop { opacity: 0; }
+  }
+}
+
+@keyframes ui-view-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes ui-question-enter { from { opacity: .72; } to { opacity: 1; } }
+@keyframes ui-chip-enter { from { opacity: 0; transform: scale(.96); } }
+@keyframes ui-disclose { from { opacity: 0; translate: 0 4px; } }
+@keyframes ui-skeleton-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+.ui-view-enter, [role="tabpanel"]:not([hidden]) { animation: ui-view-enter var(--dur-view) var(--ease-out); }
+.ui-question-enter { animation: ui-question-enter var(--dur-micro) var(--ease-out); }
+.ui-filter-chips .ui-chip-enter { animation: ui-chip-enter var(--dur-chip) var(--ease-out); }
+details[open] > :is(.ui-filter-fields, .tw-class-menu, .rv-work-menu, .work-tools-menu):not([popover]) {
+  animation: ui-disclose var(--dur-ui) var(--ease-out);
+}
+@supports selector(details::details-content) {
+  details:not(:has(> [popover]))::details-content {
+    opacity: 0; translate: 0 3px;
+    transition: opacity var(--dur-ui) var(--ease-out), translate var(--dur-ui) var(--ease-out);
+  }
+  details:not(:has(> [popover]))[open]::details-content { opacity: 1; translate: none; }
+}
+details > summary::after, #teacher-secondary > summary::after { transition: transform var(--dur-ui) var(--ease-out); }
+body :is(.cd-first, .cd-response details, .mcq-short .lib-handwriting) > summary { list-style: none; }
+body :is(.cd-first, .cd-response details, .mcq-short .lib-handwriting) > summary::-webkit-details-marker { display: none; }
+body :is(.cd-first, .cd-response details, .mcq-short .lib-handwriting) > summary::before {
+  content: "▸"; display: inline-block; margin-inline-end: .4em;
+  transition: transform var(--dur-ui) var(--ease-out);
+}
+body :is(.cd-first, .cd-response details, .mcq-short .lib-handwriting)[open] > summary::before { transform: rotate(90deg); }
+.ui-filter-more > summary::after {
+  content: ""; width: 6px; height: 6px; margin-inline-start: 8px;
+  border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg);
+}
+.ui-filter-more[open] > summary::after { transform: rotate(225deg); }
+body :is(button, .tw-sidebar a, .tw-mobile-nav a, .assignment-card, .assignment-management-row,
+  .bank-row, .lo-cell, .ui-wide-table :is(th,td), [data-choice], .mcq-option) {
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+body :is(.primary, .tw-primary, .ui-control-primary, [data-choice], .mcq-option):active:not(:disabled) { transform: scale(.985); }
+body #tw-toast, body #notice, body .ui-undo-toast { transition: opacity var(--dur-ui) var(--ease-in), transform var(--dur-ui) var(--ease-in); }
+body :is(#notice,#tw-toast).visible, body .ui-undo-toast { transition-timing-function: var(--ease-out); }
+body .ui-undo-toast.ui-leaving { opacity: 0; transform: translateY(8px); transition-timing-function: var(--ease-in); }
+@starting-style { body .ui-undo-toast { opacity: 0; transform: translateY(8px); } }
+.ui-loading-skeleton i { position: relative; overflow: hidden; background: var(--shell-ground); }
+.ui-loading-skeleton i::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 18%, rgb(215 227 239 / 46%) 50%, transparent 82%) center / 200% 100%;
+  animation: ui-skeleton-sweep 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, *::backdrop {
+    animation: none !important; transition: none !important; scroll-behavior: auto !important;
+  }
+  body :is(.primary, .tw-primary, .ui-control-primary, [data-choice], .mcq-option):active:not(:disabled) { transform: none; }
+  details::details-content { transition: none !important; translate: none !important; }
+  .ui-loading-skeleton i::after { content: none; }
+}

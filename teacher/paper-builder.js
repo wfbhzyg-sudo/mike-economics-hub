@@ -1,4 +1,4 @@
-import {removeClosedDialog} from '../homework/workspace-controls.js';
+import {removeClosedDialog} from '../homework/workspace-dialogs.js';
 import {subjectInfo,unitCourse} from '../homework/subject-catalog.js';
 import {escapeHTML as h} from '../homework/search-text.js';
 import {automaticGradeReady} from '../homework/library-grading.js';

@@ -1,5 +1,5 @@
 import { BRAND_LOGO_SVG, handdrawnIcon } from './handdrawn-icons.js';
-import { closePhoneMenu } from './workspace-controls.js';
+import {closePhoneMenu} from './phone-menu.js';
 
 export const DEVICE_MODE_STORAGE_KEY = 'mike-ui-device-mode';
 const VALID_MODES = new Set(['phone', 'tablet', 'desktop']);

@@ -1,4 +1,4 @@
-import {confirmAction, removeClosedDialog} from './workspace-controls.js';
+import {confirmAction, removeClosedDialog} from './workspace-dialogs.js';
 import {categoryField} from './assessment-category.js';
 import {scoreModeField} from './assignment-navigation.js';
 import {shuffledOrder} from './library-draft.js';

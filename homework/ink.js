@@ -1,6 +1,8 @@
 import {paperText} from './paper-text.js';
 import {mountNotabilityDesk,readNotabilityPrefs,NOTABILITY_INK_COLORS} from './writing-desk.js';
-import {anchorWorkspacePopover, fitPhoneSheet, openWorkspaceDialog, removeClosedDialog} from './workspace-controls.js';
+import {anchorWorkspacePopover} from './workspace-popover.js';
+import {fitPhoneSheet} from './phone-layout.js';
+import {openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
 import {shapePoints,dashedSegments,touches,erasePartialStrokes,sameAnswerSheet,positionedAnswerText} from './ink-geometry.js';
 const noteSaves = new Map();
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -1,4 +1,4 @@
-import {removeClosedDialog} from './workspace-controls.js';
+import {removeClosedDialog} from './workspace-dialogs.js';
 import {questionMarker} from './question-marker.js';
 import {textIndex,findText,highlightText} from './search-text.js';
 let libraryPromise,importAttempt=0;

@@ -55,3 +55,5 @@
   .link-row .row-actions { grid-area:3/1/4/-1; justify-content:flex-start; gap:8px; }
   .link-row .row-button { min-height:44px; }
 }
+
+.link-manager .homeroom-tag{display:inline-block;vertical-align:middle;font:600 12px/1.7 system-ui;color:#51436d;background:#f0ecf6;padding:0 7px;border-radius:5px}

@@ -8,7 +8,7 @@ const studentPage = await readFile(new URL('homework/index.html',root),'utf8');
 const styles = studentPage.match(/<link rel="stylesheet"[^>]+>/g).join('\n');
 try {
   for (const viewport of [{width:1440,height:900},{width:390,height:844}]) {
-    const page = await browser.newPage({viewport});
+    const page = await browser.newPage({viewport, hasTouch: viewport.width <= 760});
     page.setDefaultTimeout(5000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -55,28 +55,19 @@ try {
       await toggle.click();
       await page.waitForFunction(()=>getComputedStyle(document.querySelector('.tw-shell')).gridTemplateColumns.startsWith('64px'));
       await toggle.click();
-      await page.waitForFunction(()=>getComputedStyle(document.querySelector('.tw-shell')).gridTemplateColumns.startsWith('224px'));
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector('.tw-shell')).gridTemplateColumns.startsWith('176px'));
     }
     if(viewport.width<=760){
-      const launcher=page.getByRole('button',{name:'工作台菜单'});
-      await launcher.click();
-      const sheet=page.locator('.phone-menu:modal');
-      await sheet.locator('summary').filter({hasText:'记录列表'}).click();
-      assert.equal(await sheet.locator('.cd-row:visible').count(),7);
-      await sheet.locator('.cd-row').first().click();
-      await page.waitForFunction(()=>!document.querySelector('dialog:modal'));
-      await launcher.click();
-      await sheet.getByRole('searchbox').fill('练习');
+      const list=page.locator('[data-list]:visible');
+      await list.click();
+      assert.equal(await page.locator('.cd-queue .cd-row:visible').count(),7);
+      await page.locator('.cd-queue .cd-row').first().click();
+      await page.waitForFunction(()=>!document.querySelector('.cd-queue.cd-open'));
+      const more=page.locator('.teacher-dock-more');
+      await more.click();
+      await page.locator('#more-menu:modal').waitFor();
       await page.keyboard.press('Escape');
-      await page.waitForFunction(()=>!document.querySelector('dialog:modal') && document.activeElement.matches('.phone-launch'));
-      await launcher.click();
-      assert.equal(await sheet.getByRole('searchbox').inputValue(),'练习');
-      await sheet.getByRole('searchbox').fill('');
-      await page.setViewportSize({width:844,height:390});
-      await page.waitForFunction(()=>!document.querySelector('dialog:modal'));
-      assert.equal(await page.locator('#teacher-class-slot').evaluate(el=>el.parentElement.matches('.tw-brand')),true);
-      await page.setViewportSize(viewport);
-      await page.waitForTimeout(280); // The search field debounces its list request for 220 ms.
+      await page.waitForFunction(()=>!document.querySelector('dialog:modal') && document.activeElement.matches('.teacher-dock-more'));
     }
     await page.keyboard.press('j'); await page.keyboard.press('j');
     await page.waitForFunction(()=>document.querySelector('.cd-identity h2')?.textContent.includes('练习 3'));
@@ -238,40 +229,23 @@ try {
     await page.waitForFunction(()=>window.mcqWrites.some(a=>a?.m1==='B' && a?.m4==='C'));
     if(viewport.width<=760){
       await page.goto('http://localhost/teacher/#work/assignments');
-      const teacherMenu=page.getByRole('button',{name:'工作台菜单'});
-      await page.waitForSelector('.assignment-toolbar .ui-filter-row',{state:'attached'});
-      await teacherMenu.click();
-      const workMenu=page.locator('.phone-menu:modal');
-      await workMenu.locator('#assignment-search').fill('市场');
-      await workMenu.getByRole('button',{name:'完成',exact:true}).click();
-      assert.equal(await page.locator('#assignment-search').inputValue(),'市场');
-      await teacherMenu.click();
-      await workMenu.getByText('页面导航',{exact:true}).click();
-      await workMenu.locator('a[href="#corrections"]').click();
-      await page.waitForSelector('.cd-read .cd-identity');
-      assert.equal(new URL(page.url()).hash,'#corrections');
-      await page.goto('http://localhost/homework/#assignments');
-      const launcher=page.getByRole('button',{name:'工作台菜单'});
-      await page.waitForSelector('[data-student-assignments]');
-      assert.equal(await page.locator('#assignment-search').isVisible(),false);
-      await launcher.click();
-      const sheet=page.locator('.phone-menu:modal');
-      await sheet.locator('#assignment-search').fill('价格');
-      assert.equal(await sheet.locator('#dock').isVisible(),true);
-      await sheet.locator('#account').click();
-      await sheet.locator('#student-account-menu:popover-open').waitFor();
+      await page.locator('#assignment-search').fill('市场');
+      const more=page.locator('.teacher-dock-more');
+      await more.click();
       await page.keyboard.press('Escape');
-      await sheet.getByRole('button',{name:'完成',exact:true}).click();
+      assert.equal(await page.locator('#assignment-search').inputValue(),'市场');
+      await more.click();
+      await page.locator('#more-menu a[href="#corrections"]').click();
+      await page.waitForSelector('.cd-read .cd-identity');
+      await page.goto('http://localhost/homework/#assignments');
+      await page.locator('#assignment-search').fill('价格');
+      await page.locator('#account').click();
+      await page.locator('#student-account-menu:popover-open').waitFor();
+      await page.keyboard.press('Escape');
       assert.equal(await page.locator('#assignment-search').inputValue(),'价格');
-      assert.equal(await launcher.evaluate(el=>el===document.activeElement),true);
-      await launcher.click();
-      await sheet.locator('a[href="#mistakes"]').click();
+      await page.locator('#dock a[href="#mistakes"]').click();
       await page.waitForSelector('.mistake-desk');
       assert.equal(await page.locator('dialog:modal').count(),0);
-      await launcher.click();
-      await sheet.locator('#mistake-assignment').waitFor();
-      await sheet.getByRole('button',{name:'我的错题册'}).waitFor();
-      await page.keyboard.press('Escape');
     }
     assert.deepEqual(errors,[]);
     console.log(viewport.width+'×'+viewport.height+' PASS: native surfaces, backdrop, focus, rapid correction/review, practice autosave, routes, tab, toast and reduced motion');

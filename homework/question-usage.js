@@ -1,5 +1,5 @@
 import {escapeHTML as h} from './search-text.js';
-import {removeClosedDialog} from './workspace-controls.js';
+import {removeClosedDialog} from './workspace-dialogs.js';
 
 import {classKey} from './course-scope.js';
 

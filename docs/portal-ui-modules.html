@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portal 页面模块维护指南</title>
+<style>
+:root{color-scheme:light;font:16px/1.65 system-ui,sans-serif;color:#203347;background:#f5f7fa}
+body{box-sizing:border-box;max-width:58rem;margin:auto;padding:2rem clamp(1rem,4vw,3rem) 4rem;background:#fff}
+h1{font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.25}h2{margin:2rem 0 .5rem;font-size:1.25rem;border-bottom:1px solid #dce3ea;padding-bottom:.3rem}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:.65rem .4rem;border-bottom:1px solid #e5eaef}th:first-child{width:27%}
+code{color:#234969;font-size:.91em;overflow-wrap:anywhere}pre{background:#f4f6f8;padding:1rem;white-space:pre-wrap;overflow-wrap:anywhere}
+li+li{margin-top:.45rem}a{color:#214e72}p{margin:.7rem 0}
+@media print{body{padding:0}h2{break-after:avoid}tr,pre{break-inside:avoid}}
+</style></head>
+<body>
+<main><h1>Portal 页面模块维护指南</h1>
+<p>教师工作台 <code>/teacher/</code> 和学生作业端 <code>/homework/</code> 共用一部分交互。改页面时从下表找文件。只有确实需要在两个页面上一起改变的行为，才放进共享组件。</p>
+<h2>常见修改从哪里开始</h2>
+<table><thead><tr><th scope="col">想改什么</th><th scope="col">先看这些文件</th></tr></thead><tbody>
+<tr><td>学生作业卡、模考卡、焦点卡</td><td><code>homework/student-assignment-cards.js</code> 与同名 CSS 管卡片内容和表现。列表筛选与排序、进出页面仍由 <code>homework/workspace-ui.js</code> 组织。</td></tr>
+<tr><td>教师作业行的已交、未交和待批数量</td><td><code>homework/assignment-counts.css</code> 管这些数字的颜色、网格和窄屏换行。字段来源与行操作在 <code>homework/workspace-ui.js</code>。</td></tr>
+<tr><td>点击人数后打开的提交名单</td><td><code>homework/submission-preview.js</code> 与同名 CSS 管预览。完整名单页由 <code>homework/assignment-roster.js</code> 管，验证时分别走两个入口。</td></tr>
+<tr><td>作业编辑表单</td><td><code>homework/assignment-editor.js</code> 管现有作业、题库草稿的编辑流程和表单分组。改表单分组后也检查新建作业，两处共用 <code>arrangeAssignmentFields</code>。</td></tr>
+<tr><td>教师侧栏、手机菜单和账户页</td><td><code>teacher/sidebar.js</code> 管折叠与提示，<code>teacher/app.js</code> 管导航目的地。手机菜单看 <code>homework/phone-menu.js</code> 和同名 CSS，触控横屏和竖屏的判断集中在 <code>homework/phone-layout.js</code>。学生 <code>#account</code> 的整页内容在 <code>homework/account-page.js</code>。</td></tr>
+<tr><td>跨页控件</td><td><code>homework/workspace-filters.js</code>、<code>workspace-dialogs.js</code>、<code>workspace-popover.js</code>、<code>workspace-table.js</code>、<code>workspace-undo.js</code> 分别对应筛选、对话框、浮层定位、宽表和撤销。转场与减少动态效果在 <code>workspace-motion.js</code> 及同名 CSS。老入口 <code>workspace-controls.js</code> 保留原有导出。</td></tr>
+<tr><td>班主任报告链接管理页</td><td><code>teacher/homeroom-links.html</code>、<code>assets/homeroom/manage.js</code> 与 <code>assets/homeroom/style.css</code>。管理页样式以 <code>.link-manager</code> 为界，另行检查分享给班主任的阅读页面。</td></tr>
+</tbody></table>
+<h2>给现有页面加一个功能</h2>
+<ol>
+<li>先明确入口、角色、页面根节点和离开时的行为。例如给作业卡加操作，事件在列表容器内绑定，选择器限定在卡片内。共用对话框从具体模块导入。</li>
+<li>给新布局一个属于该组件的类名或 <code>data-*</code> 根节点。对于已经上线的规则，可用 <code>:where([data-student-assignments])</code> 限定范围并保持原有优先级。挂到文档顶层的弹窗使用自身的专有根类。</li>
+<li>实际测量可用宽度。教师侧栏展开后内容可能比浏览器窄得多。内容列允许收缩，操作区预留点击面积，超长标题单独换行，宽表在自己的容器内横向滚动。</li>
+<li>保留已有 Hash、API、权限判断及草稿字段。切页后才返回的读取结果，要先核对路由版本再更新页面。仅该页面需要的重型模块可参照 <code>homework/app.js</code> 中的 <code>routeTools</code> 延后载入。</li>
+<li>新增工作台静态文件查 <code>auth/workspace-assets.mjs</code> 和 <code>auth/teacher-assets.mjs</code>。核实对应 HTML 入口、两种服务入口及 Docker 复制路径。教师嵌入页的 <code>teacher/homework.css</code> 由 <code>homework/style.css</code> 与 <code>homework/workspace.css</code> 生成，修改源文件后运行 <code>node scripts/scope-homework.mjs</code>。</li>
+</ol>
+<h2>怎样验收</h2>
+<p>在仓库根目录启动模拟预览，在另一终端运行浏览器检查。测试需要 Playwright 与本机 Chromium；若使用现成 QA 工具，可用 <code>PLAYWRIGHT_MODULE_URL</code> 和 <code>CHROMIUM_EXECUTABLE_PATH</code> 指定位置。涉及数据库的测试使用独立 QA 数据库。</p>
+<pre><code># 第一个终端
+node scripts/ui-preview/server.mjs 19252
+
+# 第二个终端
+node tests/workspace-layout-browser.mjs 19252
+node tests/workspace-motion-browser.mjs
+PREVIEW_PORT=19252 node tests/review-roster-browser.mjs
+node scripts/stamp-workspace-styles.mjs --check
+npm test</code></pre>
+<p>布局测试覆盖桌面、平板、手机竖屏和触控横屏。要检查进入页面、打开弹窗、离开再返回，以及相邻页面能否复用同名子元素而不被误排成网格。改批阅时还应走一次改分、发布和返回原班名单。生产构建会合并连续的样式文件，发布前也在打包副本上走一遍预览与布局测试。</p>
+<h2>剩余的耦合</h2>
+<p><code>homework/device-mode.css</code> 仍集中覆盖多个页面的响应式布局。后续可按批阅、学情、编辑分别迁移，每次只移走已为该视图建立桌面与触控对照的规则。<code>homework/app.js</code> 还协调部分作答、批阅与路由生命周期；拆这部分前，应给同一草稿的离开、刷新、断线恢复和换题准备可重复验证的数据。</p>
+</main></body></html>

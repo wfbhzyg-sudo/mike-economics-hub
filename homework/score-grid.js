@@ -1,4 +1,4 @@
-import {confirmAction} from './workspace-controls.js';
+import {confirmAction} from './workspace-dialogs.js';
 import {openGridDraft} from './view-memory.js';
 import {validTeacherItemScore} from './score-entry.js';
 import {fitPanels} from './fit-panels.js';

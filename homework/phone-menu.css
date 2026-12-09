@@ -1,0 +1,126 @@
+.phone-launch, .phone-context, .phone-route { display:none; }
+#more-menu #more-navigation > .phone-route { display:none; }
+@media (max-width:760px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
+  body[data-phone-shell] .phone-launch {
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; margin-left:auto;
+    flex:none; min-height:44px; padding:0 12px; font:600 15px/1.2 system-ui;
+    background:transparent; color:inherit; border:0; border-radius:6px; cursor:pointer;
+  }
+  body[data-phone-shell=teacher]:not([data-phone-list]) > #mobile-navigation.tw-mobile-nav,
+  body[data-phone-shell=teacher] > .tw-brand > :not(.phone-context,.phone-launch),
+  body[data-phone-shell=student]:not([data-phone-list]) > #dock:not([hidden]),
+  body[data-phone-shell=student] > .brand > :is(.ui-desk-anchor,.workspace-vignette,#account) { display:none !important; }
+  body[data-phone-shell=teacher] > .tw-brand, body[data-phone-shell=student] > .brand {
+    box-sizing:border-box; width:100%; min-height:48px; height:48px; padding:2px 10px 2px 16px;
+  }
+  body[data-phone-shell=teacher][data-phone-class] > .tw-brand > #teacher-class-slot:not([hidden]) {
+    display:flex !important; min-width:0; flex:1; margin:0;
+  }
+  body[data-phone-class] #teacher-class-slot .tw-header-class {display:flex; min-width:0; max-width:100%}
+  body[data-phone-class] #teacher-class-slot .tw-header-class > span {display:none}
+  body[data-phone-class] #teacher-class-slot select {min-width:44px; max-width:100%; min-height:44px; font-size:16px}
+  body[data-phone-class] .tw-brand:has(#teacher-class-slot:not([hidden])) .phone-context {display:none}
+  body[data-phone-shell=teacher] .ui-filter-chips:not([hidden]) {flex-wrap:nowrap; align-items:center; overflow-x:auto; margin:0}
+  body[data-phone-shell=teacher] .ui-filter-chips button {flex:none; min-width:44px; height:44px; min-height:44px}
+  body[data-phone-shell=teacher] .phone-context {display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; }
+  body[data-phone-shell=teacher] .tw-page-heading:has(#teacher-list-actions[hidden]) {display:none}
+  body[data-phone-shell=teacher] .tw-page-heading #page-description {display:none}
+  body[data-phone-shell=teacher] .tw-page-heading:has(#teacher-list-actions:not([hidden])) h1 {display:none}
+  body[data-phone-shell=teacher] .tw-page {padding-bottom:env(safe-area-inset-bottom)}
+  body[data-phone-list][data-phone-shell] {--phone-dock-h:calc(49px + env(safe-area-inset-bottom,0px))}
+  body[data-phone-list][data-phone-shell=teacher] > #mobile-navigation.tw-mobile-nav,
+  body[data-phone-list][data-phone-shell=student] > #dock:not([hidden]) {
+    position:fixed; inset:auto 0 0; z-index:20; box-sizing:border-box;
+    width:100%; height:var(--phone-dock-h); display:var(--phone-dock-display,grid); grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
+    gap:0; padding:2px max(4px,env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
+    border:0; border-top:1px solid var(--ui-line); border-radius:0; background:var(--surface);
+  }
+  body[data-phone-list][data-phone-shell=student] > #dock .work-nav-item,
+  body[data-phone-list][data-phone-shell=teacher] > #mobile-navigation > :is(a,button) {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    min-height:44px; min-width:0; padding:0 2px; font-size:12px; line-height:1.1;
+  }
+  body[data-phone-list][data-phone-shell=student] > #dock .student-mike-slot {display:none !important}
+  body[data-phone-list][data-phone-shell=student] > #dock:not([hidden]) {grid-template-columns:repeat(5,minmax(0,1fr))}
+  body[data-phone-shell=student] dialog.phone-menu .student-mike-slot {display:flex !important; align-items:center; gap:6px; min-height:44px}
+  body[data-phone-shell=student] .phone-menu .student-mike-slot img {width:20px; height:20px}
+  body[data-phone-list][data-phone-shell=teacher] #bank-filter-anchor:has(.ui-filter-chips[hidden]) [data-bank-reset] {display:none}
+  body[data-phone-list][data-phone-shell=teacher] .tw-page {padding-bottom:var(--phone-dock-h)}
+  body[data-phone-list][data-phone-shell=student] > #main {padding-bottom:calc(var(--phone-dock-h) + 6px)}
+  body[data-phone-list]:has(.mobile-correction-frame[open], .mistake-inline, .lo-full-report[open], .lo-lecture[open]) {
+    --phone-dock-h:0px; --phone-dock-display:none;
+  }
+
+  body[data-phone-shell=student] > .brand .brand-title { margin:0; font-size:15px; }
+  body[data-phone-shell=student] > .brand .brand-title img {height:24px;width:24px}
+  body[data-phone-shell] dialog.phone-menu {
+    box-sizing:border-box; position:fixed; inset:auto 0 var(--phone-keyboard,0px); margin:0 auto; width:min(100%,600px);
+    height:auto; max-height:min(88dvh,var(--phone-room,100dvh)); overflow-y:auto; overscroll-behavior:contain;
+    background:var(--surface,white); color:var(--ui-ink,#173247); padding:0 0 env(safe-area-inset-bottom);
+    border:1px solid var(--ui-line); border-radius:16px 16px 0 0; text-align:start;
+  }
+  .phone-menu > header {position:sticky;top:0;z-index:2;background:var(--surface,white);padding:4px 16px;display:flex;justify-content:space-between;align-items:center}
+  .phone-menu h2 {margin:0;font:650 17px/1.3 system-ui}
+  .phone-menu-body {display:grid;gap:12px;padding:12px 16px 18px;min-width:0}
+  .phone-menu-body > *, .phone-menu-body details { min-width:0;max-width:100%;margin:0; }
+  .phone-menu-body > details > summary {cursor:pointer;min-height:44px;align-content:center;font-weight:650;border-top:1px solid var(--ui-line);}
+  .phone-menu-body > details > :is(a,button), .phone-menu #more-navigation > :is(a,button),
+  .phone-menu #dock > :is(a,button) {
+    display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;
+    background:transparent;color:var(--ui-ink);font:inherit;text-decoration:none;border:0;
+  }
+  .phone-menu #more-navigation, .phone-menu #dock:not([hidden]) {display:grid;position:static;inset:auto;width:auto;height:auto;max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;gap:4px;border:0;box-shadow:none;background:transparent;}
+  .phone-menu #more-navigation a[aria-current=page], .phone-menu #dock a[aria-current=page] {background:var(--ui-selected);border-radius:6px;color:var(--ui-primary)}
+  .phone-menu .ui-desk-anchor svg, .phone-menu .tw-desk-anchor img, .phone-menu #more-navigation svg {width:22px;height:22px}
+  .phone-menu .tw-account {position:static;display:block;color:inherit}
+  .phone-menu .tw-account > div {position:static;box-shadow:none}
+  .phone-menu #teacher-class-slot {margin:0}
+  .phone-menu .tw-header-class {display:flex;align-items:center;gap:10px}
+  .phone-menu #teacher-class-slot select {flex:1;min-width:0;color:var(--ui-ink);background:white}
+  .phone-menu :is(input,select) {min-height:44px;max-width:100%;font-size:16px}
+  .phone-menu .ui-filter-toolbar, .phone-menu .ui-filter-fields {display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:8px}
+  .phone-menu .ui-filter-more:not([open]) .ui-filter-fields {display:none}
+  .phone-menu .ui-filter-fields {position:static;box-shadow:none}
+  .phone-menu .ui-filter-row :is(select,input) {width:100%;max-width:100%}
+  .phone-menu .ui-filter-row {display:grid}
+  .phone-menu::backdrop {background:rgb(17 40 63 / 40%)}
+  body[data-phone-shell=teacher] #teacher-list-actions a:not(.tw-primary) {display:none}
+  body[data-phone-shell=teacher] .tw-page-heading:has(#teacher-list-actions:not([hidden])):not(:has(.tw-primary)),
+  body[data-phone-shell=teacher][data-teacher-list=assignments]:has(#task-workspace .empty a[href="#work/new"]) .tw-page-heading {display:none}
+  .phone-menu .phone-menu-body :is(select,input[type=search]) {box-sizing:border-box}
+  .phone-menu .student-assignment-toolbar {display:grid;gap:8px}
+  .phone-menu .student-assignment-toolbar :is(label,input,select) {max-width:100%;min-width:0}
+  .phone-menu .md-filter-row {display:grid;gap:10px}
+  .phone-menu .md-phone-tools {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+  .phone-menu #dock .work-nav-item span {height:auto;width:auto}
+  .phone-menu .ui-desk-anchor, .phone-menu .tw-desk-anchor {color:var(--ui-primary)}
+  body[data-phone-shell] .phone-launch {position:relative;order:10}
+  body[data-phone-shell=student] > .brand .brand-title {margin-inline-end:auto;order:0}
+  body[data-phone-shell] dialog.phone-menu .filter-tabs {
+    display:grid;grid-column:1/-1;grid-auto-flow:row;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,78px),1fr));gap:4px;
+    width:100%;overflow:visible;white-space:normal;
+  }
+  body[data-phone-shell] dialog.phone-menu .ui-filter-toolbar {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;
+  }
+  body[data-phone-shell] dialog.phone-menu .ui-filter-toolbar > :is(details,.filter-tabs) {grid-column:1/-1}
+  .phone-menu [data-subject-switch]:has(> button:only-child){display:none}
+  body[data-phone-shell] dialog.phone-menu::backdrop {background:rgb(17 40 63 / 40%)}
+  body:has(.cd-tools[data-filtered],.ui-filter-chips:not([hidden]) button) .phone-launch::after {
+    content:'';width:6px;height:6px;background:#8bd7e7;border-radius:50%;position:absolute;top:6px;right:4px;
+  }
+  .phone-menu .tw-account { color:var(--ui-ink); }
+  .phone-menu .tw-account > summary { display:list-item;min-height:44px;align-content:center; }
+  .phone-menu .tw-account:not([open]) > div {display:none}
+  .phone-menu .class-settings .tw-class-menu {position:static;box-shadow:none;max-width:100%}
+  .phone-menu .gj-filters > summary {display:list-item;min-height:44px}
+  body[data-phone-shell=teacher] > .tw-brand {display:flex}
+  body[data-phone-shell=teacher] > .tw-shell {grid-template-columns:minmax(0,1fr)}
+  body[data-phone-shell=teacher] > .tw-shell > .tw-sidebar {display:none}
+  body[data-phone-shell=teacher][data-work-task=true] .tw-shell {min-height:calc(100dvh - 48px)}
+  body[data-phone-shell=student] .phone-menu #dock .student-mike-slot {
+    display:flex!important;flex-direction:row;justify-content:flex-start;align-items:center;
+    min-height:44px;background:transparent;color:var(--ui-ink);font:inherit;
+  }
+}

@@ -1,5 +1,5 @@
 import {guardLesson,examFocusMessage} from './closed-book.js';
-import {removeClosedDialog} from './workspace-controls.js';
+import {removeClosedDialog} from './workspace-dialogs.js';
 import {handdrawnIcon} from './handdrawn-icons.js';
 import {categoryField} from './assessment-category.js';
 import {paperCheckButton} from './paper-check.js';

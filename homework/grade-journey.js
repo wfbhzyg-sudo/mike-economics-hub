@@ -1,5 +1,6 @@
 import {windowClosed} from './late-window.js';
-import {enterQuestion,openWorkspaceDialog} from './workspace-controls.js';
+import {enterQuestion} from './workspace-motion.js';
+import {openWorkspaceDialog} from './workspace-dialogs.js';
 import {publicationTime} from './assignment-navigation.js';
 import {subjectInfo} from './subject-catalog.js';
 import {bindReportTopics} from './report-topic-dialog.js';

@@ -1,4 +1,5 @@
-import {compareDrafts,openWorkspaceDialog, enterQuestion} from './workspace-controls.js';
+import {compareDrafts, openWorkspaceDialog} from './workspace-dialogs.js';
+import {enterQuestion} from './workspace-motion.js';
 import {validTeacherItemScore} from './score-entry.js';
 import {mountInlineFeedback} from './frq-inline.js';
 import {readSubmissionStatus} from './submission-poll.js';

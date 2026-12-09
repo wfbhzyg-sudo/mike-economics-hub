@@ -1,5 +1,6 @@
 import {startLectureScreen,attachLectureScreen} from '../homework/lecture-screen.js';
-import {closePhoneMenu,removeClosedDialog} from '../homework/workspace-controls.js';
+import {closePhoneMenu} from '../homework/phone-menu.js';
+import {removeClosedDialog} from '../homework/workspace-dialogs.js';
 import {fitPanels} from '../homework/fit-panels.js';
 import {escapeHTML as h} from '../homework/search-text.js';
 import {originalQuestion,mountOriginalReaders,enableLectureZoom} from '../homework/lecture-paper.js';

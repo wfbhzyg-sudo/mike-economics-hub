@@ -1,4 +1,5 @@
-import {fitPhoneSheet,removeClosedDialog} from './workspace-controls.js';
+import {fitPhoneSheet} from './phone-layout.js';
+import {removeClosedDialog} from './workspace-dialogs.js';
 export const returnReasons = [
   {code:'analysis', label:'解析不完整', prompt:'请补上从题目条件到答案的关键推理或计算步骤。'},
   {code:'concept', label:'知识点理解错误', prompt:'请重新核对本题涉及的经济学概念，再用它解释你的答案。'},

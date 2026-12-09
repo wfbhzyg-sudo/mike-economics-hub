@@ -1,4 +1,4 @@
-import {confirmAction} from '/homework/workspace-controls.js';
+import {confirmAction} from '/homework/workspace-dialogs.js';
 const $=id=>document.getElementById(id);
 let csrf,rooms=[],busy=false;
 const urlFor=room=>room.key?new URL('/homeroom/#'+room.key,location.origin).href:'';

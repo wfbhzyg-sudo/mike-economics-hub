@@ -1,4 +1,4 @@
-import {removeClosedDialog} from './workspace-controls.js';
+import {removeClosedDialog} from './workspace-dialogs.js';
 export function bindReportTopics(root,{onLeave}={}){
   const dialog=document.createElement('dialog');
   dialog.className='rr-dialog';

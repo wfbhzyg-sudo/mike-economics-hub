@@ -1,6 +1,7 @@
 import {usageLabel,openUsage,renderAudienceUsage} from '../homework/question-usage.js';
-import {removeClosedDialog} from '../homework/workspace-controls.js';
-import {mountWorkspaceFilters, undoToast} from '../homework/workspace-controls.js';
+import {removeClosedDialog} from '../homework/workspace-dialogs.js';
+import {mountWorkspaceFilters} from '../homework/workspace-filters.js';
+import {undoToast} from '../homework/workspace-undo.js';
 import {categoryField} from '../homework/assessment-category.js';
 import {scoreModeField} from '../homework/assignment-navigation.js';
 import {paperCheckButton} from '../homework/paper-check.js';

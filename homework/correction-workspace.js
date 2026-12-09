@@ -1,4 +1,5 @@
-import {enterQuestion,removeClosedDialog} from './workspace-controls.js';
+import {enterQuestion} from './workspace-motion.js';
+import {removeClosedDialog} from './workspace-dialogs.js';
 import {mobileToolsIcon} from './disclosure-menu.js';
 import {showCorrectionHistory} from './student-correction-history.js';
 import {mountQuestionSlices} from './question-slices.js';

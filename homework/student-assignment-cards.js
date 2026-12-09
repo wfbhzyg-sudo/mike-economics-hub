@@ -1,0 +1,88 @@
+import {deadlineText} from './late-window.js';
+import {progressLabel} from './student-agenda.js';
+import {mockStatus} from './mock-tasks.js';
+import {scoreMaximum} from './score-entry.js';
+import {subjectInfo} from './subject-catalog.js';
+import {studentAssignmentAction} from './assignment-navigation.js';
+import {highlightText} from './search-text.js';
+import {assignmentState, correctionCounts} from './learning-model.js';
+
+export function createStudentAssignmentCards({state, h, date, link, categoryBadge, studentSubject, publicationLabel}) {
+  function studentSummaryMarkup(assignments=state.assignments) {
+    const now = Date.now();
+    const week = assignments.filter((a) => {
+      const due = Date.parse(a.dueAt || "");
+      return Number.isFinite(due) && due > now && due - now <= 7 * 86400000 && assignmentState(a, state.submissions, now).key !== "done";
+    }).length;
+    return week ? `<p class="hint">近 7 天截止 · ${week} 份</p>` : "";
+  }
+  const DAY_MS = 86400000;
+  function cardTint(a, now = Date.now()) {
+    const due = Date.parse(a.dueAt || "");
+    if (!Number.isFinite(due) || due <= now) return null;
+    const days = Math.min(14, (due - now) / DAY_MS);
+    const t = 1 - days / 14;
+    const hue = Math.round(118 - 112 * t);
+    const sat = Math.round(31 + 13 * t);
+    const light = Math.round(95 - 4 * t);
+    return {
+      base: `hsl(${hue} ${sat}% ${light}%)`,
+      border: `hsl(${hue} ${sat + 6}% ${light - 7}%)`,
+      hover: `hsl(${hue} ${sat + 6}% ${light - 2}%)`,
+    };
+  }
+  function studentCard(a, bySubmission, task) {
+    const info = assignmentState(a, state.submissions),
+      action = studentAssignmentAction(a, state.submissions),
+      offline = Boolean(a.offline || a.format === "score"),
+      questions = a.questions || [],
+      grade = info.latest?.publishedGrade,
+      gradeMax = Number.isFinite(Number(grade?.maxPoints)) && Number(grade.maxPoints) > 0 ? Number(grade.maxPoints) : (grade?.questions || []).reduce((n, q) => n + Number(q.maxPoints || 0), 0),
+      max = gradeMax || scoreMaximum(a),
+      tone = { todo: "blue", processing: "lilac", done: "sage", closed: "sand", offline: "sand" }[info.key] || "blue";
+    const due = action.opensLater ? `开放 ${date(a.opensAt)}` : deadlineText(a,date);
+    let detail = "";
+    if (info.key === "done" && grade && grade.total != null) {
+      const total = Number(grade.total ?? 0),
+        progress = correctionCounts(bySubmission.get(info.latest.id)),
+        remaining = progress.open,
+        rate = max ? Math.round((total / max) * 10000)/100 : null;
+      detail = `<p class="card-score"><strong>${total}</strong><span>/ ${max || "?"}</span>${rate != null ? `<em>${rate}%</em>` : ""}${remaining ? `<span class="card-correct">需订正 ${remaining} 题</span>` : ""}${progress?.review ? `<span>已提交订正 ${progress.review} 题</span>` : ""}${progress?.verified ? `<span>已验收 ${progress.verified} 题</span>` : ""}</p>`;
+    } else if ((!offline && info.key === "todo") || action.resume) {
+      const total = task?.total ?? (action.resume || ["mcq","mixed"].includes(a.format) ? questions.length : 0),
+        answered = task?.answered ?? Math.max(Number(a.attemptProgress?.answered || 0), info.draft ? Object.values(info.draft.choices || {}).filter(Boolean).length : 0);
+      detail = total
+        ? `<p class="card-progress">${'已答 '+answered+'/'+total+' 题'}</p>`
+        : (info.draft ? '<p class="card-progress">草稿已保存</p>' : "");
+    }
+    if(state.assignmentFilter==='correct'){
+      const mistakes=bySubmission.get(info.latest?.id)||[];
+      const first=mistakes.find(m=>!['review','verified','mastered'].includes(m.progressStatus||m.status));
+      if(first?.questionId){action.target='mistakes/'+encodeURIComponent(a.id)+'/'+encodeURIComponent(first.questionId);action.action='去订正';}
+      else action.action='查看进度';
+    }
+    const title = action.target ? link(action.target, highlightText(a.title, state.assignmentSearch), "card-title") : `<span class="card-title">${highlightText(a.title, state.assignmentSearch)}</span>`;
+    return assignmentCard({key:info.key, dueAt:a.dueAt, title, label:action.label,
+      meta:categoryBadge(a)+studentSubject(a)+publicationLabel(a,true)+'<span>'+due+'</span>',detail,
+      target:action.target, action:action.action});
+  }
+  function assignmentCard({key,dueAt,title,label,meta,detail,target,action}) {
+    const tint=key==='todo' && cardTint({dueAt});
+    const tintAttrs=tint?` data-urgency="1" style="--card-tint:${tint.base};--card-tint-border:${tint.border};--card-tint-hover:${tint.hover}"`:'';
+    return `<article class="assignment-card"${tintAttrs} data-state="${key}"><header><h3>${title}</h3><span class="ui-flow-status">${h(label)}</span></header><p class="card-meta">${meta}</p>${detail}<footer>${target?link(target,action,'primary'):''}</footer></article>`;
+  }
+  function mockCard(mock,agendaTask) {
+    const graded=state.assignmentFilter==='done'&&mock.gradedAttemptId;
+    const target=graded?'self-practice/result/'+encodeURIComponent(graded):agendaTask?.target || 'mock-task/'+encodeURIComponent(mock.id);
+    const phase=mockStatus(mock,mock.progress);
+    const label=graded?'已出分':mock.retake?'个人补考 · '+phase:phase;
+    const key=graded||mock.progress?.status==='submitted'?'done':phase==='未开考已截止'?'closed':'todo';
+    const action=agendaTask?.action || (key==='done'?'查看结果':phase==='进行中'?'继续作答':'查看模考');
+    const subject=subjectInfo(mock.course);
+    const meta=`<span class="assessment-badge" data-category="homework">自主模考</span><span class="subject-tag" data-subject-tone="${h(subject?.tone||'slate')}">${h(subject?.label||mock.course)}</span><span>截止 ${date(mock.dueAt)}</span>`;
+    const details=[mock.questionCount?mock.questionCount+' 题':'',mock.timeLimitMinutes?mock.timeLimitMinutes+' 分钟':'',agendaTask?progressLabel(agendaTask):''].filter(Boolean);
+    return assignmentCard({key,dueAt:mock.dueAt,title:link(target,highlightText(mock.title,state.assignmentSearch),'card-title'),label,meta,
+      detail:'<p class="card-progress">'+h(details.join(' · '))+'</p>',target,action});
+  }
+  return {studentSummaryMarkup, studentCard, mockCard};
+}

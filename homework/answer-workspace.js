@@ -5,7 +5,8 @@ import {
   exitExamFullscreen,
 } from './closed-book.js';
 import {createCalculatorTool} from './calculator-button.js';
-import {removeClosedDialog, enterQuestion} from './workspace-controls.js';
+import {removeClosedDialog} from './workspace-dialogs.js';
+import {enterQuestion} from './workspace-motion.js';
 import {bindDisclosureMenus} from './disclosure-menu.js';
 import {
   questionView,

@@ -1,4 +1,4 @@
-import {fitPhoneSheet} from './workspace-controls.js';
+import {fitPhoneSheet} from './phone-layout.js';
 const endpoint='/api/homework/platform-feedback';
 const clock=new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Shanghai'});
 const sources={assignments:'我的作业',submit:'上传作答',mcq:'逐题作答',mistakes:'错题集',grades:'我的成绩','self-practice':'自主模考',guide:'工作导航',work:'作业工作台',analytics:'成绩与学情',library:'课程教学包',corrections:'订正核对',bank:'题库与组卷',classes:'班级与学生'};

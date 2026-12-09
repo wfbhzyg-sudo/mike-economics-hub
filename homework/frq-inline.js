@@ -1,4 +1,4 @@
-import {compareDrafts} from './workspace-controls.js';
+import {compareDrafts} from './workspace-dialogs.js';
 import {mountReviewGallery} from './review-gallery.js';
 import {createPinLayer} from './frq-pin-layer.js';
 

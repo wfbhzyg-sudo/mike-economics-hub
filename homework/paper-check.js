@@ -1,4 +1,4 @@
-import {removeClosedDialog} from './workspace-controls.js';
+import {removeClosedDialog} from './workspace-dialogs.js';
 import {audienceClasses} from './assignment-audience.js';
 import {classKey} from './course-scope.js';
 

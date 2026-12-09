@@ -1,4 +1,4 @@
-import {confirmAction} from '../homework/workspace-controls.js';
+import {confirmAction} from '../homework/workspace-dialogs.js';
 import {cropDrag,regionBox} from './crop-geometry.js';
 
 // Drafts belong to the question, not the displayed PDF page.

@@ -1,7 +1,7 @@
 import {correctionDeadlinePassed,returnedOnlyBlocked} from './choice-correction.js';
 import {bindDisclosureMenus,mobileToolsIcon} from './disclosure-menu.js';
 import {mistakeTopic,topicWorkCounts} from './mistake-navigation.js';
-import {phoneMenuQuery} from './workspace-controls.js';
+import {phoneMenuQuery} from './phone-layout.js';
 import {openBooks} from './correction-books.js';
 const key=m=>m.libraryQuestionId||JSON.stringify([m.assignmentId,m.questionId]);
 

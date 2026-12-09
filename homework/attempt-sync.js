@@ -1,4 +1,4 @@
-import {removeClosedDialog} from './workspace-controls.js';
+import {removeClosedDialog} from './workspace-dialogs.js';
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function mergeDraft(base,local,remote){
   const merged={...remote,index:local.index,views:{...remote.views,...local.views},answers:{},excluded:{},responses:{},flags:[]},conflicts=[];

@@ -1,16 +1,16 @@
+import {createAssignmentEditor, maximumField} from './assignment-editor.js';
+export {arrangeAssignmentFields} from './assignment-editor.js';
 import {deadlineText} from './late-window.js';
 import {openSubmissionPreview} from './submission-preview.js';
-import {progressLabel} from './student-agenda.js';
-import {mountMockList,mockStatus,mockSubmissionRows} from './mock-tasks.js';
-import {mountWorkspaceFilters, undoToast} from './workspace-controls.js';
+import {createStudentAssignmentCards} from './student-assignment-cards.js';
+import {mountMockList,mockSubmissionRows} from './mock-tasks.js';
+import {mountWorkspaceFilters} from './workspace-filters.js';
+import {undoToast} from './workspace-undo.js';
 import {compatibleExam,examTargets,hasExamLink} from './exam-groups.js';
 import {scoreMaximum} from './score-entry.js';
-import {assessmentCategories,categoryField,categoryOf,isAssessmentCategory} from './assessment-category.js';
-import {scoreModeField} from './assignment-navigation.js';
-import {isLibraryDraft} from './library-draft.js';
-import {paperCheckButton} from './paper-check.js';
+import {assessmentCategories,categoryOf,isAssessmentCategory} from './assessment-category.js';
 import {isSubject,subjectInfo} from './subject-catalog.js';
-import {audiencePicker,bindAudiencePicker,audienceLabel} from './audience-picker.js';
+import {audienceLabel} from './audience-picker.js';
 import {assignmentCourse,courseLabel,coursesFor,courseTabs,selectedCourse,rememberCourse,classKey,namedCourse,singleClassCourse} from './course-scope.js';
 import {studentAssignmentAction,assignmentOpensLater,publicationTime,byPublication} from './assignment-navigation.js';
 import {studentFocusMarkup} from './student-home.js';
@@ -38,29 +38,6 @@ function publicationLabel(a, student = false) {
 }
 
 import {mountRecallAgenda} from './student-actions.js';
-export function arrangeAssignmentFields(form){
-  const fields=form.querySelector('.work-editor-fields'),basics=fields.querySelector('.editor-basics');
-  const policy=basics.querySelector('.editor-policy'),audience=basics.querySelector('.audience-picker');
-  if(audience)basics.prepend(audience);
-  const schedule=document.createElement('div');schedule.className='assignment-schedule';
-  for(const name of ['opensAt','dueAt','correctionDueAt','assessmentCategory','publishedMaximum']){
-    const label=form.elements.namedItem(name)?.closest('label');if(label)schedule.append(label);
-  }
-  fields.append(schedule);
-  const settings=document.createElement('details');settings.className='assignment-settings';
-  settings.innerHTML='<summary>评分与提交设置</summary>';settings.append(policy);fields.append(settings);
-  const notes=fields.querySelector('.editor-notes .work-section-body');
-  if(notes){
-    const aside=notes.closest('aside'),fold=document.createElement('details');
-    fold.className='assignment-notes';fold.innerHTML='<summary>输入题目或补充作答要求</summary>';
-    fold.append(notes);aside.replaceWith(fold);
-    if([...notes.querySelectorAll('input,textarea')].some(el=>el.value.trim()))fold.open=true;
-  }
-  form.addEventListener('invalid',event=>{
-    for(let el=event.target.parentElement;el&&el!==form;el=el.parentElement)if(el.tagName==='DETAILS')el.open=true;
-  },true);
-}
-
 export function createWorkspaceUI(ctx) {
   const {
     state,
@@ -75,10 +52,7 @@ export function createWorkspaceUI(ctx) {
     go,
     toast,
     field,
-    area,
     formHandler,
-    uploadWidget,
-    metadata,
   } = ctx;
   const $ = (s, r = main) => r.querySelector(s),
     $$ = (s, r = main) => [...r.querySelectorAll(s)];
@@ -186,18 +160,8 @@ export function createWorkspaceUI(ctx) {
     d.showModal();
     return d;
   }
-  function maximumField(a, required=false) {
-    if(!a.published)return '';
-    const full=scoreMaximum(a)??scoreMaximum(a,state.submissions.filter(s=>s.assignmentId===a.id).map(s=>s.publishedGrade));
-    return field('作业满分','publishedMaximum',full??'','number','min="0.000001" max="1000000" step="any" inputmode="decimal"'+(required||full?' required':''));
-  }
-  function readMaximum(form, payload) {
-    const input=form.elements.publishedMaximum;
-    if(input && input.value!=='' && (input.defaultValue==='' || Number(input.value)!==Number(input.defaultValue)))payload.publishedMaximum=Number(input.value);
-    else delete payload.publishedMaximum;
-  }
   function maximumDialog(a) {
-    dialog('调整满分',`<p class="dialog-task-name">${h(a.title)}</p><form class="stack">${maximumField(a,true)}<p class="hint">已录入的得分保留，得分率按新满分计算。</p><p class="form-error" role="alert"></p><div class="actions"><button class="primary" type="submit">保存满分</button></div></form>`,d=>{
+    dialog('调整满分',`<p class="dialog-task-name">${h(a.title)}</p><form class="stack">${maximumField(a,ctx,true)}<p class="hint">已录入的得分保留，得分率按新满分计算。</p><p class="form-error" role="alert"></p><div class="actions"><button class="primary" type="submit">保存满分</button></div></form>`,d=>{
       const form=$('form',d);
       formHandler(form,async()=>{
         const saved=await put('assignments/'+a.id+'/maximum',{maxPoints:form.elements.publishedMaximum.valueAsNumber,editRevision:a.editRevision||0});
@@ -331,82 +295,9 @@ export function createWorkspaceUI(ctx) {
       },
     );
   }
-  function studentSummaryMarkup(assignments=state.assignments) {
-    const now = Date.now();
-    const week = assignments.filter((a) => {
-      const due = Date.parse(a.dueAt || "");
-      return Number.isFinite(due) && due > now && due - now <= 7 * 86400000 && assignmentState(a, state.submissions, now).key !== "done";
-    }).length;
-    return week ? `<p class="hint">近 7 天截止 · ${week} 份</p>` : "";
-  }
-  const DAY_MS = 86400000;
-  function cardTint(a, now = Date.now()) {
-    const due = Date.parse(a.dueAt || "");
-    if (!Number.isFinite(due) || due <= now) return null;
-    const days = Math.min(14, (due - now) / DAY_MS);
-    const t = 1 - days / 14;
-    const hue = Math.round(118 - 112 * t);
-    const sat = Math.round(31 + 13 * t);
-    const light = Math.round(95 - 4 * t);
-    return {
-      base: `hsl(${hue} ${sat}% ${light}%)`,
-      border: `hsl(${hue} ${sat + 6}% ${light - 7}%)`,
-      hover: `hsl(${hue} ${sat + 6}% ${light - 2}%)`,
-    };
-  }
-  function studentCard(a, bySubmission, task) {
-    const info = assignmentState(a, state.submissions),
-      action = studentAssignmentAction(a, state.submissions),
-      offline = Boolean(a.offline || a.format === "score"),
-      questions = a.questions || [],
-      grade = info.latest?.publishedGrade,
-      gradeMax = Number.isFinite(Number(grade?.maxPoints)) && Number(grade.maxPoints) > 0 ? Number(grade.maxPoints) : (grade?.questions || []).reduce((n, q) => n + Number(q.maxPoints || 0), 0),
-      max = gradeMax || scoreMaximum(a),
-      tone = { todo: "blue", processing: "lilac", done: "sage", closed: "sand", offline: "sand" }[info.key] || "blue";
-    const due = action.opensLater ? `开放 ${date(a.opensAt)}` : deadlineText(a,date);
-    let detail = "";
-    if (info.key === "done" && grade && grade.total != null) {
-      const total = Number(grade.total ?? 0),
-        progress = correctionCounts(bySubmission.get(info.latest.id)),
-        remaining = progress.open,
-        rate = max ? Math.round((total / max) * 10000)/100 : null;
-      detail = `<p class="card-score"><strong>${total}</strong><span>/ ${max || "?"}</span>${rate != null ? `<em>${rate}%</em>` : ""}${remaining ? `<span class="card-correct">需订正 ${remaining} 题</span>` : ""}${progress?.review ? `<span>已提交订正 ${progress.review} 题</span>` : ""}${progress?.verified ? `<span>已验收 ${progress.verified} 题</span>` : ""}</p>`;
-    } else if ((!offline && info.key === "todo") || action.resume) {
-      const total = task?.total ?? (action.resume || ["mcq","mixed"].includes(a.format) ? questions.length : 0),
-        answered = task?.answered ?? Math.max(Number(a.attemptProgress?.answered || 0), info.draft ? Object.values(info.draft.choices || {}).filter(Boolean).length : 0);
-      detail = total
-        ? `<p class="card-progress">${'已答 '+answered+'/'+total+' 题'}</p>`
-        : (info.draft ? '<p class="card-progress">草稿已保存</p>' : "");
-    }
-    if(state.assignmentFilter==='correct'){
-      const mistakes=bySubmission.get(info.latest?.id)||[];
-      const first=mistakes.find(m=>!['review','verified','mastered'].includes(m.progressStatus||m.status));
-      if(first?.questionId){action.target='mistakes/'+encodeURIComponent(a.id)+'/'+encodeURIComponent(first.questionId);action.action='去订正';}
-      else action.action='查看进度';
-    }
-    const title = action.target ? link(action.target, highlightText(a.title, state.assignmentSearch), "card-title") : `<span class="card-title">${highlightText(a.title, state.assignmentSearch)}</span>`;
-    return assignmentCard({key:info.key, dueAt:a.dueAt, title, label:action.label,
-      meta:categoryBadge(a)+studentSubject(a)+publicationLabel(a,true)+'<span>'+due+'</span>',detail,
-      target:action.target, action:action.action});
-  }
-  function assignmentCard({key,dueAt,title,label,meta,detail,target,action}) {
-    const tint=key==='todo' && cardTint({dueAt});
-    const tintAttrs=tint?` data-urgency="1" style="--card-tint:${tint.base};--card-tint-border:${tint.border};--card-tint-hover:${tint.hover}"`:'';
-    return `<article class="assignment-card"${tintAttrs} data-state="${key}"><header><h3>${title}</h3><span class="ui-flow-status">${h(label)}</span></header><p class="card-meta">${meta}</p>${detail}<footer>${target?link(target,action,'primary'):''}</footer></article>`;
-  }
-  function mockCard(mock,agendaTask) {
-    const graded=state.assignmentFilter==='done'&&mock.gradedAttemptId;
-    const target=graded?'self-practice/result/'+encodeURIComponent(graded):agendaTask?.target || 'mock-task/'+encodeURIComponent(mock.id);
-    const phase=mockStatus(mock,mock.progress);
-    const label=graded?'已出分':mock.retake?'个人补考 · '+phase:phase;
-    const key=graded||mock.progress?.status==='submitted'?'done':phase==='未开考已截止'?'closed':'todo';
-    const action=agendaTask?.action || (key==='done'?'查看结果':phase==='进行中'?'继续作答':'查看模考');
-    const subject=subjectInfo(mock.course);
-    const meta=`<span class="assessment-badge" data-category="homework">自主模考</span><span class="subject-tag" data-subject-tone="${h(subject?.tone||'slate')}">${h(subject?.label||mock.course)}</span><span>截止 ${date(mock.dueAt)}</span>`;
-    const details=[mock.questionCount?mock.questionCount+' 题':'',mock.timeLimitMinutes?mock.timeLimitMinutes+' 分钟':'',agendaTask?progressLabel(agendaTask):''].filter(Boolean);
-    return assignmentCard({key,dueAt:mock.dueAt,title:link(target,highlightText(mock.title,state.assignmentSearch),'card-title'),label,meta,
-      detail:'<p class="card-progress">'+h(details.join(' · '))+'</p>',target,action});
-  }
+  const {studentSummaryMarkup, studentCard, mockCard} = createStudentAssignmentCards({
+    state, h, date, link, categoryBadge, studentSubject, publicationLabel
+  });
   function submissionButton(id,label) {
     return `<button type="button" class="primary" data-submission-preview="${h(id)}" aria-haspopup="dialog" aria-expanded="false">${label}</button>`;
   }
@@ -879,124 +770,6 @@ export function createWorkspaceUI(ctx) {
         }),
     );
   }
-  function correctionSettings(form,a){
-    if(!a.published||((a.offline||a.format==='score')&&!a.offlineEdition))return;
-    const panel=document.createElement('details');panel.className='cd-settings';
-    panel.innerHTML='<summary>订正设置</summary><label><input type="checkbox" data-credit>通过后按本题失分补回整分</label><label><input type="checkbox" data-transfer>作为订正后独立迁移练习</label><output aria-live="polite"></output>';
-    form.before(panel);
-    const [credit,transfer]=panel.querySelectorAll('input'),out=panel.querySelector('output');
-    credit.checked=a.correctionCredit===true;transfer.checked=a.performanceTransfer===true;
-    panel.onchange=async()=>{credit.disabled=transfer.disabled=true;out.textContent='保存中…';
-      try{await put('correction-reviews/'+encodeURIComponent(a.id)+'/settings',{enabled:credit.checked,transfer:transfer.checked});a.correctionCredit=credit.checked;a.performanceTransfer=transfer.checked;out.textContent='已保存';}
-      catch(e){credit.checked=a.correctionCredit===true;transfer.checked=a.performanceTransfer===true;out.textContent=e.message;}
-      finally{credit.disabled=transfer.disabled=false;}
-    };
-  }
-  async function edit(id) {
-    const stamp = state.routeVersion,
-      { assignment: a } = await api("assignments/" + id);
-    if(!isLibraryDraft(a))await metadata(a.questionFiles);
-    if (stamp !== state.routeVersion) return;
-    const local=value=>value?new Date(Date.parse(value)-new Date(value).getTimezoneOffset()*60000).toISOString().slice(0,16):'';
-    const due=local(a.dueAt);
-    if(isLibraryDraft(a)){
-      const {mountDraftQuestions}=await import('./draft-question-editor.js');if(stamp!==state.routeVersion)return;
-      main.innerHTML=`<section class="paper edit-paper">${head('','题库草稿','',link('assignments','返回作业列表'))}
-        <form id="library-draft" class="compact-editor" data-work-editor><div class="work-editor-fields"><section class="editor-basics">
-          <div class="editor-title-date">${field('作业名称','title',a.title,'text','required maxlength="120"')}${field('开放时间（可选）','opensAt',local(a.opensAt),'datetime-local')}${field('作业截止时间（可选）','dueAt',due,'datetime-local')}${field('订正截止时间（留空不限）','correctionDueAt',local(a.correctionDueAt),'datetime-local')}</div>
-          ${audiencePicker(state.classes,a,h)}
-          <div class="editor-policy">${categoryField(categoryOf(a).id)}${scoreModeField(a.scoreMode)}<label class="check"><input name="allowLate" type="checkbox" ${a.allowLate?'checked':''}>允许补交</label><label class="check"><input name="allowResubmit" type="checkbox" ${a.allowResubmit?'checked':''}>允许重交</label>${field('时长（分钟，选填）','durationMinutes',a.timeLimitMinutes||'','number','min="1" max="180"')}</div>
-        </section><section class="draft-question-editor" aria-label="草稿题单"></section>
-        </div><div class="editor-footer"><p class="form-error" role="alert"></p><span id="library-draft-status" role="status"></span><button type="submit" name="save" class="secondary">保存草稿</button><button type="submit" name="publish" class="primary">发布作业</button></div></form></section>`;
-      const form=$('#library-draft'),status=form.querySelector('#library-draft-status');arrangeAssignmentFields(form);
-      const dirty=()=>{status.textContent='有未保存的修改';document.dispatchEvent(new Event('homework:dirty'));};
-      const editor=mountDraftQuestions(form.querySelector('.draft-question-editor'),{assignment:a,api,h,changed:dirty});
-      form.addEventListener('input',e=>{if(!e.target.closest('.draft-question-editor'))dirty();});
-      const readAudience=bindAudiencePicker(form.querySelector('.audience-picker'),{classes:state.classes,value:a,escape:h,students:()=>api('students')});
-      paperCheckButton(form.querySelector('[name=save]'),async()=>({questions:editor.questions(),audience:{...a,...readAudience(),dueAt:form.elements.dueAt.value,timeLimitMinutes:form.elements.durationMinutes.value},classes:state.classes,students:(await api('students')).students,title:form.elements.title.value,files:[...new Set(editor.questions().flatMap(q=>q.questionImages||[]))],meta:id=>api('files/'+encodeURIComponent(id)+'?meta=1')}));
-      let revision=a.editRevision||0;
-      form.onsubmit=async e=>{
-        e.preventDefault();
-        const publishing=e.submitter?.name==='publish',out=form.querySelector('[role=alert]'),buttons=[...form.querySelectorAll('[type=submit]')];out.textContent='';
-        const payload={...readAudience(),items:editor.items(),assessmentCategory:form.elements.assessmentCategory.value,scoreMode:form.elements.scoreMode.value,title:form.elements.title.value,opensAt:form.elements.opensAt.value?new Date(form.elements.opensAt.value).toISOString():null,dueAt:form.elements.dueAt.value?new Date(form.elements.dueAt.value).toISOString():null,correctionDueAt:form.elements.correctionDueAt.value?new Date(form.elements.correctionDueAt.value).toISOString():null,timeLimitMinutes:Number(form.elements.durationMinutes.value)||null,allowLate:form.elements.allowLate.checked,allowResubmit:form.elements.allowResubmit.checked,editRevision:revision,gradingMode:a.gradingMode};
-        if(form.inert)return;form.inert=true;buttons.forEach(b=>b.disabled=true);
-        try{
-          if(publishing){await post('library/drafts/'+id+'/publish',payload);document.dispatchEvent(new Event('homework:saved'));toast('作业已发布');go('overview/'+id);}
-          else{const saved=await put('library/drafts/'+id,payload);revision=saved.assignment.editRevision;editor.saved(saved.assignment);status.textContent='草稿已保存';document.dispatchEvent(new Event('homework:saved'));}
-        }catch(error){out.textContent=error.message;}
-        finally{form.inert=false;buttons.forEach(b=>b.disabled=false);}
-      };
-      return;
-    }
-    if ((['mcq','mixed'].includes(a.format)||a.makeupMode) && a.published) {
-      main.innerHTML=`<section class="paper edit-paper">${head('','编辑作业','',link('assignments','返回作业列表'))}<form id="edit-assignment" class="compact-editor" data-work-editor><div class="work-editor-fields"><section class="editor-basics"><div class="editor-title-date">${area('作业名称','title',a.title,'required maxlength="120" rows="1"')}${field('作业截止时间（可选）','dueAt',due,'datetime-local')}${field('订正截止时间（留空不限）','correctionDueAt',local(a.correctionDueAt),'datetime-local')}</div>${audiencePicker(state.classes,a,h)}<div class="editor-policy">${categoryField(categoryOf(a).id)}${scoreModeField(a.scoreMode)}${maximumField(a)}<label class="check"><input name="allowLate" type="checkbox" ${a.allowLate?'checked':''}>允许补交</label><label class="check" ${a.makeupMode?'hidden':''}><input name="allowResubmit" type="checkbox" ${a.allowResubmit!==false?'checked':''}>允许重交</label><span>${a.makeupMode==='upload'?'支持照片、PDF 或文字补交':a.format==='mcq'?'选择题自动计分 · 批改完成后自动发布':'选择题交卷出分 · 简答题批改后出分'}</span></div></section><div class="work-section" data-tone="sage" ${a.makeupMode?'hidden':''}><div class="work-section-body"><p>本次已发布 ${(a.rubric||[]).length} 道题。这里修改布置安排，学生已交作答与历史成绩保留。</p>${link('mcq-analysis/'+id,'查看题目与更正选择题答案')}</div></div></div><div class="editor-footer"><p class="form-error" role="alert"></p><p id="edit-save-status" role="status"></p><button type="submit" class="primary">保存修改</button></div></form></section>`;
-      const form=$('#edit-assignment');arrangeAssignmentFields(form);correctionSettings(form,a);const readAudience=bindAudiencePicker(form.querySelector('.audience-picker'),{classes:state.classes,value:a,escape:h,students:()=>api('students')});let revision=a.editRevision||0;
-      formHandler(form,async b=>{readMaximum(form,b);Object.assign(b,readAudience());b.allowLate=form.elements.allowLate.checked;b.allowResubmit=form.elements.allowResubmit.checked;b.editRevision=revision;b.gradingMode=a.makeupMode?a.gradingMode:'manual';if(b.dueAt)b.dueAt=new Date(b.dueAt).toISOString();b.correctionDueAt=b.correctionDueAt?new Date(b.correctionDueAt).toISOString():null;const result=await put('assignments/'+id+'/metadata',b);revision=result.assignment.editRevision;if(form.elements.publishedMaximum)form.elements.publishedMaximum.defaultValue=form.elements.publishedMaximum.value;$('#edit-save-status').textContent='布置安排已保存；题目和历史成绩保留。';toast('修改已保存');});return;
-    }
-    main.innerHTML = `<section class="paper edit-paper">${head('',a.published?'编辑作业':'题纸与信息','',link('assignments','返回作业列表'))}<nav class="editor-steps" aria-label="发布步骤"><span aria-current="step">1 题纸与信息</span><button type="button" class="text-button" id="step-answer">2 编辑题目与答案 →</button><span>3 确认发布</span></nav><form id="edit-assignment" class="compact-editor" data-work-editor><div class="work-editor-fields"><section class="editor-basics"><div class="editor-title-date">${area('作业名称','title',a.title,'required maxlength="120" rows="1"')}${field('作业截止时间（可选）','dueAt',due,'datetime-local')}${field('订正截止时间（留空不限）','correctionDueAt',local(a.correctionDueAt),'datetime-local')}</div>${audiencePicker(state.classes,a,h)}<div class="editor-policy">${categoryField(categoryOf(a).id)}${scoreModeField(a.scoreMode)}${maximumField(a)}<label class="check"><input name="allowLate" type="checkbox" ${a.allowLate?'checked':''}>允许补交</label><label class="check"><input name="allowResubmit" type="checkbox" ${a.allowResubmit!==false?'checked':''}>允许重交</label><input type="hidden" name="gradingMode" value="manual"><span>批改完成后自动出分</span></div></section><div class="editor-content"><section class="work-section" data-tone="blue"><header class="work-section-heading"><h2>学生题纸</h2><span>学生可见</span></header><div class="work-section-body"><div id="edit-question-upload"></div></div></section><aside class="editor-notes work-section" data-tone="sage"><header class="work-section-heading"><h2>作答要求</h2></header><div class="work-section-body stack">${field('完成范围','readingScope',a.readingScope||'','text','maxlength="500" placeholder="例如：第 1–10 题"')}${area('提交要求','submissionGuide',a.submissionGuide||'','maxlength="1000" rows="3"')}${area('题目或补充说明','instructions',a.instructions||'','maxlength="20000" rows="4"')}${a.published?field('题纸修改说明','paperChangeNote','','text','maxlength="500" placeholder="替换题纸时填写"'):''}<p class="answer-privacy">参考答案 · 仅教师可见<br><span>${a.answerFiles?.length||a.answerText?'已保存原始答案':'下一步上传参考答案'}</span></p></div></aside></div></div><div class="editor-footer"><p class="form-error" role="alert"></p><p class="hint" id="edit-save-status" role="status"></p><div class="actions"><button type="submit" class="secondary">保存修改</button><button type="submit" name="next" value="answer" class="primary">保存并设置答案</button></div></div></form></section>`;
-    const form = $("#edit-assignment");
-    arrangeAssignmentFields(form);correctionSettings(form,a);
-    const readAudience=bindAudiencePicker(form.querySelector(".audience-picker"),{classes:state.classes,value:a,escape:h,students:()=>api("students")});
-    let sourceChanged = false,
-      revision = a.editRevision || 0,
-      sourceRevision = a.sourceRevision || 0,
-      next = false;
-    const up = uploadWidget(
-      $("#edit-question-upload"),
-      "question",
-      a.questionFiles,
-      () => (sourceChanged = true),
-    );
-    [
-      "readingScope",
-      "submissionGuide",
-      "instructions",
-      "paperChangeNote",
-    ].forEach((n) =>
-      form.elements[n]?.addEventListener("input", () => (sourceChanged = true)),
-    );
-    form.addEventListener(
-      "submit",
-      (e) => {
-        next = e.submitter?.name === "next";
-      },
-      { capture: true },
-    );
-    $("#step-answer").onclick = () => form.requestSubmit(form.elements.next);
-    formHandler(form, async (b) => {
-      if (up.busy() || up.pending())
-        throw Error("请完成上传或移除未完成的文件");
-      readMaximum(form,b);
-      Object.assign(b,readAudience());
-      b.allowLate = form.elements.allowLate.checked;
-      b.allowResubmit = form.elements.allowResubmit.checked;
-      b.editRevision = revision;
-      if (b.dueAt) b.dueAt = new Date(b.dueAt).toISOString();
-      b.correctionDueAt=b.correctionDueAt?new Date(b.correctionDueAt).toISOString():null;
-      const result = await put("assignments/" + id + "/metadata", b);
-      revision = result.assignment.editRevision;
-      if(form.elements.publishedMaximum)form.elements.publishedMaximum.defaultValue=form.elements.publishedMaximum.value;
-      if (sourceChanged) {
-        const result = await put("assignments/" + id + "/source", {
-          ...b,
-          answerText: a.answerText,
-          answerFiles: a.answerFiles,
-          questionFiles: up.ids(),
-          mainQuestionFile: up.ids().includes(a.mainQuestionFile)
-            ? a.mainQuestionFile
-            : up.ids()[0],
-          sourceRevision,
-          draftRubric: a.draftRubric || a.rubric || [],
-        });
-        sourceRevision = result.assignment.sourceRevision;
-        sourceChanged = false;
-      }
-      $("#edit-save-status").textContent =
-        "修改已保存到账户" +
-        (a.published ? "；题纸更改请继续确认后发布。" : "。");
-      toast("修改已保存");
-      if (next) go("answer/" + id);
-    });
-  }
+  const edit = createAssignmentEditor(ctx);
   return { dashboard, trash, edit, actions };
 }

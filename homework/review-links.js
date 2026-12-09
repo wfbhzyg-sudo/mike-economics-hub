@@ -1,4 +1,4 @@
-import {removeClosedDialog} from './workspace-controls.js';
+import {removeClosedDialog} from './workspace-dialogs.js';
 export function reviewLinksMarkup(review,h,{compact=false}={}){
  const links=review?.links||[];
  if(!links.length)return compact?'':'<p class="review-links-empty">复习章节待老师关联</p>';

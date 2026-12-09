@@ -1,3 +1,4 @@
+import {workspaceAssets} from './auth/workspace-assets.mjs';
 import { createServer } from "node:http";
 import { createReadStream } from "node:fs";
 import { stat, readFile } from "node:fs/promises";
@@ -43,6 +44,7 @@ const pages = new Set([
 ]);
 for(const f of ['homework/minimal-polish.css','homework/mobile-compact.css','homework/workspace-colors.css','homework/platform-feedback.js','homework/frq-studio.css','homework/answer-workspace.js','homework/answer-workspace.css','homework/ink-geometry.js','homework/writing-desk.js','homework/paper-text.js','homework/upload-writing.js','homework/workspace-controls.js','homework/workspace-controls.css','companion.js','companion.css','homework/lesson-panel.js','homework/closed-book.js','homework/lesson-diagrams.js','homework/latex-math.js','homework/lesson-examples.js','homework/mistake-navigation.js','homework/lesson-review.css','homework/mcq.js','homework/reading-positions.js','homework/mcq-import.js','homework/mcq.css'])pages.add(f);
 pages.add('homework/assessment-category.js');
+for (const path of workspaceAssets) pages.add(path);
 pages.add('homework/late-window.js');
 pages.add('homework/exam-groups.js');
 pages.add('homework/correction-return.js');

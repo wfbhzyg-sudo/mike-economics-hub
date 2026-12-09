@@ -1,4 +1,4 @@
-import {removeClosedDialog} from '../homework/workspace-controls.js';
+import {removeClosedDialog} from '../homework/workspace-dialogs.js';
 export function attachSourcePages(host,d,hw,refresh){
   for(const [index,part] of (d.correction.parts||[]).entries()){
     const action=document.createElement('button');action.type='button';action.className='tw-button';

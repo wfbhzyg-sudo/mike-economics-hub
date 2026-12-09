@@ -1,4 +1,7 @@
-import {anchorWorkspacePopover, bindWideTable, openWorkspaceDialog, undoToast, removeClosedDialog} from './workspace-controls.js';
+import {anchorWorkspacePopover} from './workspace-popover.js';
+import {bindWideTable} from './workspace-table.js';
+import {openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
+import {undoToast} from './workspace-undo.js';
 import {questionIssue} from './student-actions.js';
 import {subjectIds,subjectInfo} from './subject-catalog.js';
 import {coursesFor,selectedCourse,rememberCourse,courseLabel,singleClassCourse} from './course-scope.js';

@@ -1,5 +1,8 @@
+import {mountSidebar} from './sidebar.js';
 import {startLectureScreen} from '../homework/lecture-screen.js';
-import {confirmAction, requestText, openWorkspaceDialog, openPhoneMenu, closePhoneMenu, watchWorkspaceView} from '../homework/workspace-controls.js';
+import {confirmAction, requestText, openWorkspaceDialog} from '../homework/workspace-dialogs.js';
+import {openPhoneMenu, closePhoneMenu} from '../homework/phone-menu.js';
+import {watchWorkspaceView} from '../homework/workspace-motion.js';
 import {showGuide} from './work-guide.js';
 import {subjectInfo} from '../homework/subject-catalog.js';
 import {singleClassCourse, classKey} from '../homework/course-scope.js';
@@ -26,85 +29,8 @@ const navGroups = [
  ['批阅与订正', [['work/assignments','作业管理','work'],['work/reviews','作业批阅','chart'],['corrections','订正核对','check']]],
  ['学情与班务', [['analytics','成绩与学情','bars'],['classes','班级与学生','people'],['mock-stats','自主模考统计','trend']]],
 ];
-const sidebarToggle = $('#toggle-teacher-sidebar');
 const sidebarNav = $('#teacher-navigation');
-const sidebarRail = sidebarNav.closest('.tw-sidebar');
-const desktopSidebar = matchMedia('(min-width: 761px) and (hover: hover) and (pointer: fine)');
-const tooltip = document.createElement('div');
-tooltip.className = 'tw-sidebar-tooltip';
-tooltip.setAttribute('aria-hidden', 'true'); // The destination is already the control's accessible name.
-tooltip.hidden = true;
-document.body.append(tooltip);
-let tooltipAnchor, tooltipTimer;
-function hideSidebarTooltip() {
- clearTimeout(tooltipTimer);
- tooltip.hidden = true;
- tooltipAnchor = null;
-}
-function showSidebarTooltip(trigger) {
- if (!desktopSidebar.matches || !document.body.classList.contains('tw-sidebar-compact') || !trigger) return;
- clearTimeout(tooltipTimer);
- if (trigger === tooltipAnchor) return;
- const label = trigger.getAttribute('aria-label') || trigger.querySelector('span')?.textContent;
- if (!label) return;
- tooltipAnchor = trigger;
- tooltip.textContent = label;
- positionSidebarTooltip();
-}
-function positionSidebarTooltip() {
- if (!tooltipAnchor) return;
- const rect = tooltipAnchor.getBoundingClientRect(), rail = sidebarRail.getBoundingClientRect();
- const center = rect.top + rect.height / 2;
- if (center < rail.top || center > rail.bottom) { hideSidebarTooltip(); return; }
- tooltip.style.setProperty('--sidebar-tooltip-x', rail.right + 5 + 'px');
- tooltip.style.setProperty('--sidebar-tooltip-y', Math.max(17, Math.min(innerHeight - 17, center)) + 'px');
- tooltip.hidden = false;
-}
-const tooltipControl = node => node?.closest?.('a, summary, .teacher-mike');
-function leaveSidebarTooltip(event) {
- const related = event.relatedTarget;
- if (!tooltipAnchor || tooltipControl(related) === tooltipAnchor || (related instanceof Node && tooltip.contains(related))) return;
- clearTimeout(tooltipTimer);
- tooltipTimer = setTimeout(hideSidebarTooltip, 150);
-}
-sidebarNav.addEventListener('pointerover', event => {
- if (event.pointerType === 'mouse') showSidebarTooltip(tooltipControl(event.target));
-});
-sidebarNav.addEventListener('pointerout', leaveSidebarTooltip);
-sidebarNav.addEventListener('focusin', event => {
- if (event.target.matches(':focus-visible')) showSidebarTooltip(tooltipControl(event.target));
-});
-sidebarNav.addEventListener('focusout', leaveSidebarTooltip);
-sidebarNav.addEventListener('click', hideSidebarTooltip);
-sidebarRail.addEventListener('scroll', positionSidebarTooltip, {passive:true});
-tooltip.addEventListener('pointerenter', () => clearTimeout(tooltipTimer));
-tooltip.addEventListener('pointerleave', leaveSidebarTooltip);
-document.addEventListener('keydown', event => {
- if (event.key === 'Escape' && tooltipAnchor) hideSidebarTooltip();
-});
-desktopSidebar.addEventListener('change', hideSidebarTooltip);
-window.addEventListener('resize', hideSidebarTooltip);
-function setSidebar(compact) {
- hideSidebarTooltip();
- document.body.classList.toggle('tw-sidebar-compact', compact);
- sidebarToggle.setAttribute('aria-expanded', String(!compact));
- sidebarToggle.title = compact ? '展开侧栏' : '收起侧栏';
- sidebarToggle.setAttribute('aria-label', sidebarToggle.title);
-}
-const tabletSidebar = matchMedia('(min-width:768px) and (max-width:1180px)');
-let sidebarPreference;
-try { sidebarPreference = sessionStorage.getItem('teacher-sidebar-compact'); } catch {}
-let compactSidebar = sidebarPreference == null ? tabletSidebar.matches : sidebarPreference === '1';
-setSidebar(compactSidebar);
-tabletSidebar.addEventListener('change', () => {
- if (sidebarPreference == null) setSidebar(compactSidebar = tabletSidebar.matches);
-});
-sidebarToggle.onclick = () => {
- compactSidebar = !compactSidebar;
- setSidebar(compactSidebar);
- sidebarPreference = compactSidebar ? '1' : '0';
- try { sessionStorage.setItem('teacher-sidebar-compact', sidebarPreference); } catch {}
-};
+const sidebar = mountSidebar(sidebarNav, $('#toggle-teacher-sidebar'));
 const courses=[['micro','AP 微观'],['macro','AP 宏观'],['as','AS 经济学'],['al','A Level 经济学']];
 const state={user:null,csrf:'',meta:null,classId:'',book:'ap-microeconomics',course:'micro',controller:null,version:0,homework:null,lastHash:'',dirty:false};
 const qs=o=>new URLSearchParams(Object.entries(o).filter(([,v])=>v!==undefined&&v!==null&&v!=='')).toString();
@@ -186,7 +112,7 @@ function navigation(section) {
  const secondaryActive=secondary.some(([id])=>active(id));
  const folded=$('#teacher-secondary');
  const secondaryOpen=secondaryActive||folded?.open;
- hideSidebarTooltip();
+ sidebar.hideTooltip();
  const groups=state.user.username==='wfbhzyg'?[...navGroups,['平台反馈',[['daily-feedback','每日反馈','chat']]]]:navGroups;
  sidebarNav.innerHTML=groups.map(([name,items],i)=>`<section class="tw-nav-group" aria-labelledby="tw-group-${i}"><h2 id="tw-group-${i}">${name}</h2>${items.map(item=>navLink(item,true)).join('')}</section>`).join('')+
    `<details id="teacher-secondary" class="tw-nav-secondary" ${secondaryOpen?'open':''}><summary>${icon('more')}<span>更多功能</span></summary>${secondary.map(item=>navLink(item,true)).join('')}${mikeDock}</details>`;

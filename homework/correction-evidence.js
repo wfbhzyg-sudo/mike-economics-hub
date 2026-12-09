@@ -1,4 +1,4 @@
-import {removeClosedDialog} from './workspace-controls.js';
+import {removeClosedDialog} from './workspace-dialogs.js';
 import {splitChoiceCorrection} from './choice-correction.js';
 
 const labels={recorded:'已提交',passed:'订正通过',manual:'待教师核对',revise:'需补充',queued:'待验收'};

@@ -1,4 +1,5 @@
-import {closePhoneMenu,enterQuestion} from '../homework/workspace-controls.js';
+import {closePhoneMenu} from '../homework/phone-menu.js';
+import {enterQuestion} from '../homework/workspace-motion.js';
 import {fitPanels} from '../homework/fit-panels.js';
 import {bindDisclosureMenus} from '../homework/disclosure-menu.js';
 import {chooseReturnReason} from '../homework/correction-return.js';

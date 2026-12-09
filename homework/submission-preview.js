@@ -1,5 +1,6 @@
+import {phoneMenuQuery} from './phone-layout.js';
 import {classKey} from './course-scope.js';
-import {anchorWorkspacePopover} from './workspace-controls.js';
+import {anchorWorkspacePopover} from './workspace-popover.js';
 
 const bandLabels = ['≥80%', '60–<80%', '40–<60%', '20–<40%', '<20%'];
 const extraLabels = {review:'已交待出分', returned:'待重交', unrecorded:'待录分', conflict:'待核分'};
@@ -43,7 +44,7 @@ function percentage(rate) {
 }
 
 export function openSubmissionPreview({trigger, assignment, scope, scopeName, link, h, api, loadRows, recordRoute, recordLabel, onClose}) {
-  const sheet = matchMedia('(max-width: 760px), (max-width: 950px) and (max-height: 520px) and (pointer: coarse)').matches || !('showPopover' in HTMLElement.prototype);
+  const sheet = matchMedia(phoneMenuQuery).matches || !('showPopover' in HTMLElement.prototype);
   const panel = document.createElement(sheet ? 'dialog' : 'section');
   panel.id = 'assignment-submission-preview';
   panel.className = 'submission-preview ' + (sheet ? 'submission-sheet' : 'ui-anchored-popover');
