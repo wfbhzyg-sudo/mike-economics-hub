@@ -15,6 +15,7 @@ for(const width of [1440,390]){
  const rubric=[{id:'q1',type:'short',maxPoints:5,prompt:'解释需求变化。'}];
  const score={total:2,maxPoints:5,questions:[{id:'q1',score:2,maxPoints:5}]};
  const feedback={question:'q1',version:'v1',marks:[],revision:0,unpublished:false,documents:{question:{files:[],text:'解释需求变化。'},answer:{files:[],text:'需求增加。'}}};
+ const questionImage={id:'demo-graph',mime:'image/svg+xml',pages:1};
  let markData=structuredClone(feedback),value=2,published=false,failPublish=true;
  const calls=[], detail=[], posts=[];
  await page.route('**/api/homework/**',async route=>{
@@ -30,7 +31,7 @@ for(const width of [1440,390]){
    const m=/^submissions\/(s-[abc])(?:\/(.+))?$/.exec(path);
    if(!m)return route.continue();
    const [,id,action]=m;
-   if(!action){detail.push(id);return route.fulfill({json:{submission:{id,studentId:id,studentName:people.find(row=>'s-'+row[0]===id)[1],assignmentId:header.id,assignment:header,jobId:'job',files:[],status:published&&id==='s-a'?'published':'needs_review',suggestedGrade:score,publishedGrade:published&&id==='s-a'?{...score,total:value,questions:[{id:'q1',score:value}]}:null,rubricSnapshot:rubric},queue:people.map(([id])=>({id:'s-'+id})),initialFeedback:{submissionId:id,question:'q1',data:markData}}});}
+   if(!action){detail.push(id);return route.fulfill({json:{submission:{id,studentId:id,studentName:people.find(row=>'s-'+row[0]===id)[1],assignmentId:header.id,assignment:header,jobId:'job',files:[],status:published&&id==='s-a'?'published':'needs_review',suggestedGrade:score,publishedGrade:published&&id==='s-a'?{...score,total:value,questions:[{id:'q1',score:value}]}:null,rubricSnapshot:rubric},queue:people.map(([id])=>({id:'s-'+id})),initialFeedback:{submissionId:id,question:'q1',data:{...markData,documents:{...markData.documents,question:{...markData.documents.question,files:id==='s-a'?[questionImage]:[]}}}}}});}
    const body=req.postDataJSON();
    if(action==='frq-feedback/q1'){
      if(method==='PUT'){markData={...markData,marks:body.pins,revision:markData.revision+1,unpublished:true};}
@@ -52,9 +53,14 @@ for(const width of [1440,390]){
  assert.equal(await page.locator('.student-submission-row').count(),2);
  await first.click();
  await page.locator('.rv-publish').waitFor({state:'attached'});
+ const question=page.locator('[data-document-source="question"]');
+ await question.locator('.rv-stage img').waitFor();
+ assert.equal(await question.getByText(rubric[0].prompt).count(),0);
  assert.match(page.url(),/roster\/roster-fixture\/submitted/);
  await page.locator('[data-student=next]').click();
  await page.waitForFunction(()=>location.hash.startsWith('#work/review/s-c/'));
+ await question.getByText('本题没有原题图片').waitFor();
+ assert.equal(await question.getByText(rubric[0].prompt).count(),0);
  await page.locator('[data-student=prev]').click();
  await page.waitForFunction(()=>location.hash.startsWith('#work/review/s-a/'));
  await page.reload();

@@ -3,7 +3,6 @@ import {mountReviewGallery} from './review-gallery.js';
 import {createPinLayer} from './frq-pin-layer.js';
 
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const available=d=>d&&(d.files.length||d.text);
 
 // Keep the exact in-flight mutation for a lost response, separately from any
 // newer keystrokes. Journal entries are scoped to teacher, submission and item.
@@ -116,16 +115,17 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
       section.className='fi-document';section.dataset.documentSource=source;section.setAttribute('aria-label',title);
       const heading=document.createElement('h3');heading.textContent=title;section.append(heading);
       $('.fi-compare').append(section);
-      if(!available(doc)){
-        const empty=document.createElement('p');empty.textContent=source==='question'?'本题未附原题':'未提交本题作答';
+      const answerText=source==='answer' ? doc?.text : null;
+      if(!doc?.files.length&&!answerText?.trim()){
+        const empty=document.createElement('p');empty.textContent=source==='question'?'本题没有原题图片':'未提交本题作答';
         section.append(empty);continue;
       }
       const pane={};panes.set(source,pane);
-      if(doc.text?.trim()){
+      if(answerText?.trim()){
         const viewport=document.createElement('div');viewport.className='rv-viewport fi-text';viewport.tabIndex=0;
-        viewport.setAttribute('aria-label',source==='question'?'题干':'学生文字作答');
+        viewport.setAttribute('aria-label','学生文字作答');
         const stage=document.createElement('div'),article=document.createElement('article');
-        stage.className='fi-text-stage';article.textContent=doc.text;stage.append(article);viewport.append(stage);section.append(viewport);
+        stage.className='fi-text-stage';article.textContent=answerText;stage.append(article);viewport.append(stage);section.append(viewport);
         pane.textMarker=makeMarker(source);pane.textMarker.attachText(stage,article);
       }
       if(doc.files.length){
