@@ -1,7 +1,8 @@
+import {submissionCloseTime} from './late-window.js';
 // A due date is not an exam timer. Both still enforce the earliest hard deadline.
 export function attemptClock(assignment, attempt, now=Date.now()) {
   const rawEnd=assignment.timeLimitMinutes ? Date.parse(attempt.startedAt)+assignment.timeLimitMinutes*60000 : Infinity;
-  const rawDue=assignment.dueAt&&!assignment.allowLate ? Date.parse(assignment.dueAt) : Infinity;
+  const rawDue=Math.min(assignment.dueAt&&!assignment.allowLate ? Date.parse(assignment.dueAt) : Infinity,submissionCloseTime(assignment)+1);
   const end=Number.isFinite(rawEnd)?rawEnd:Infinity,due=Number.isFinite(rawDue)?rawDue:Infinity;
   const deadline=Math.min(end,due);
   const left=Math.max(0,deadline-now),expired=left===0;

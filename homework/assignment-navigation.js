@@ -59,13 +59,15 @@ export function assignmentTask(a, submissions, classes=[], now=Date.now()){
   if(a.published===false||a.deletedAt||assignmentOpensLater(a,now))return null;
   const {info,action,target}=studentAssignmentAction(a,submissions,now);
   if(info.key!=='todo'||!info.canSubmit||!target||info.latest?.publishedGrade?.absent)return null;
-  const progress=a.attemptProgress,deadline=Date.parse(a.dueAt||''),active=Boolean(progress||info.draft);
-  const urgent=!a.allowLate&&deadline>=now&&deadline-now<=86400000;
+  const inLateWindow=Boolean(a.allowLate&&a.dueAt&&now>Date.parse(a.dueAt));
+  const nextDeadline=(inLateWindow||!a.dueAt?a.lateUntil:null)||a.dueAt||null;
+  const progress=a.attemptProgress,deadline=Date.parse(nextDeadline||''),active=Boolean(progress||info.draft);
+  const urgent=(!a.allowLate||Boolean(a.lateUntil))&&deadline>=now&&deadline-now<=86400000;
   const questionMode=['mcq','mixed'].includes(a.format)||(a.offline||a.format==='score')&&retryWorkMode(a)==='questions';
   const ids=(a.questions||[]).map(q=>String(q.id??q));
   const answered=progress?.answered??(typeof progress==='number'?progress:ids.filter(id=>info.draft?.choices?.[id]).length);
-  return {kind:'assignment',id:a.id,title:a.title,dueAt:a.dueAt||null,course:assignmentCourse(a,classes),category:categoryOf(a).id,
-    action,target,reason:urgent?'即将截止':active?'上次未完成':info.label,allowLate:Boolean(a.allowLate),
+  return {kind:'assignment',id:a.id,title:a.title,dueAt:nextDeadline,course:assignmentCourse(a,classes),category:categoryOf(a).id,
+    action,target,reason:urgent?'即将截止':active?'上次未完成':info.label,allowLate:Boolean(a.allowLate),inLateWindow,
     answered:questionMode?answered:null,total:questionMode?(progress?.total??ids.length):null,
     rank:urgent?1:active?2:3,order:urgent?deadline:active?-(Date.parse(progress?.updatedAt||info.draft?.updatedAt||'')||0):
       deadline>=now?deadline:Number.isFinite(deadline)?1e14-deadline:1e15};

@@ -7,7 +7,7 @@ import {studentHomeSummary} from './student-home-model.js';
 const DAY = 86400000;
 
 function dueLabel(assignment, now) {
-  const due = Date.parse(assignment.dueAt || '');
+  const due = Date.parse(assignment.dueAt || assignment.lateUntil || '');
   if (!Number.isFinite(due)) return '未设置截止时间';
   const when = new Date(due);
   const time = when.toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit', hour12: false});
@@ -62,7 +62,7 @@ export function studentFocusMarkup({state,h,link,date,now=Date.now()}){
   const item=state.nextTasks?.[0];
   if(!state.nextTasks)return hero(summary,{h,link,date,now});
   const alternate=state.nextTasks?.[1];
-  const meta=item?[courseLabel(item.course),item.reason,progressLabel(item),item.dueAt?(item.allowLate?'可补交 · ':'')+dueLabel(item,now):''].filter(Boolean).join(' · '):'';
+  const meta=item?[courseLabel(item.course),item.reason,progressLabel(item),item.dueAt?(item.inLateWindow&&item.reason!=='可补交'?'可补交 · ':'')+dueLabel(item,now):''].filter(Boolean).join(' · '):'';
   const primary='<section class="sh-focus-grid sh-hero"><article class="sh-next"><small>下一步</small><h2>'+h(item?.title||'当前没有待办')+'</h2>'+
     (item?'<p>'+h(meta)+'</p>'+link(item.target,item.action,'primary'):'')+
     (alternate&&item.rank<=2&&alternate.rank<=2?'<p class="sh-saved">'+h(alternate.title+' · '+(alternate.rank===2?alternate.action:dueLabel(alternate,now)))+'</p>':'')+

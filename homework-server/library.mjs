@@ -1,3 +1,5 @@
+import {windowClosed} from '../homework/late-window.js';
+import {applyWeeklyHomework} from './weekly-homework.mjs';
 import {mockScopes,closedFocus} from './closed-book.mjs';
 import {positionedAnswerText} from '../homework/ink-geometry.js';
 import {sameAnswerSheet} from '../homework/ink-geometry.js';
@@ -107,6 +109,7 @@ async function publishPaper(a, user, students, c) {
  Object.assign(a,{published:true,status:'ready',version:1,publishedAt,updatedAt:publishedAt,
    recipients:captureRecipients(a.classIds,students,publishedAt,a.individualRecipients)});
  delete a.libraryDraft;
+ await applyWeeklyHomework(db,a,c);
  a.publishedPaper=capturePaper(a,a.rubric,1);
  await db.put('assignment',a,c);
  await db.put('answer-version',{id:a.id+':v1',assignmentId:a.id,version:1,rubric:a.rubric,paper:a.publishedPaper,answerFiles:[],confirmedBy:user.id,confirmedAt:publishedAt},c);
@@ -677,6 +680,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  if(b.deskRun){
    assert(!b.resourceId&&!b.correctionId&&/^(attempt-\d+|paper-[a-zA-Z0-9-]{1,80})$/.test(b.deskRun),'答题纸版本无效');
    baseScope=scope;scope=deskScope(scope,b.deskRun);
+   if(method!=='GET')assert(!windowClosed({...deskAssignment,...deskAssignment.accommodations?.find(x=>x.studentId===user.id)}),'补交期限已过，手写草稿仍保留',409);
    if(method!=='GET'&&b.deskRun.startsWith('attempt-')){
      const attempt=await db.get('attempt:'+hash(user.id+':'+deskAssignment.id+':'+deskAssignment.version));
      if(attempt){
