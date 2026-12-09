@@ -1,3 +1,4 @@
+import {mockScopes,mockEvents,requireAssistant} from './closed-book.mjs';
 import {hash,id,now} from './store.mjs';
 import {assert,boundedText} from './validation.mjs';
 import {deepseek} from './ai.mjs';
@@ -72,6 +73,7 @@ function approvedExcerpt(review,draft){
 }
 export function companionSystem(user){return COMPANION_SYSTEM+'\n'+(user.role==='student'?STUDENT_TUTOR:'当前账户已由服务器验证为教师。可直接讨论经济概念与教学设计，但不声称读取私有答案或执行操作。');}
 export function createCompanion({db,decrypt,callModel=deepseek}){
+ const subscribe=mockEvents(db);
  // Timed assigned assessments retain server-side protection across tabs.
  async function locked(user,assessment){
    if(user.role!=='student')return false;
@@ -84,6 +86,13 @@ export function createCompanion({db,decrypt,callModel=deepseek}){
  }
  return async({req,res,route,method,user,body,json,csrf})=>{
  if(route[0]!=='companion')return false;assert(['GET','POST','DELETE'].includes(method),'不支持的操作',405);
+ if(route[1]==='exam-policy'&&method==='GET'){
+   json(res,{student:user.role==='student',scopes:await mockScopes(db,user)});return true;
+ }
+ if(route[1]==='exam-events'&&method==='GET'){
+   assert(user.role==='student','仅学生可订阅',403);
+   await subscribe(res,user);return true;
+ }
  const profileId='companion-profile:'+hash(user.id);
  const readProfile=async c=>(await db.get(profileId,c))||{id:profileId};
  if(route[1]==='profile'&&method==='POST'){
@@ -112,6 +121,7 @@ export function createCompanion({db,decrypt,callModel=deepseek}){
    const p=await body(req);assert([p.x,p.y].every(v=>Number.isFinite(v)&&v>=0&&v<=1),'位置不在屏幕范围内');
    await db.put('companion-position',{id:key,userId:user.id,x:p.x,y:p.y});json(res,{ok:true});return true;
  }
+ await requireAssistant(db,user);
  const receiptView=async(r,active)=>({reply:active?EXAM:r.reply,profile:profileView(await readProfile(),user.role),mode:active?'exam':'learning',screenshotUsed:!active&&Boolean(r.screenshotUsed),contextUsed:!active&&Boolean(r.contextUsed)});
  if(route[1]==='receipt'){
    assert(method==='GET'&&route.length===3&&route[2].length<=80,'请求标识无效',400);
@@ -167,9 +177,14 @@ export function createCompanion({db,decrypt,callModel=deepseek}){
      const guarded=user.role==='student'&&(onExercise||Boolean(image)||scope.exercise===true||explainPart);
      const system=companionSystem(user)+(guarded?'\n'+EXERCISE_HELP:'');
      const options={maxTokens:user.role==='student'?450:1500,signal:controller.signal};
+     let pendingText='',lastFlush=0;
      if(streaming&&!guarded)options.onToken=async token=>{
+       pendingText+=token;
+       if(Date.now()-lastFlush<250)return;
+       lastFlush=Date.now();
+       await requireAssistant(db,user);
        if(await locked(user,assessment))throw Object.assign(Error('测验已开始，当前只提供操作帮助。'),{assessment:true});
-       send('delta',{text:token});
+       send('delta',{text:pendingText});pendingText='';
      };
      // An independent concept does not need the exam's operands or answer choices.
      // Keep label transcription separate from the concept. Review the combined answer against the original.
@@ -241,6 +256,7 @@ export function createCompanion({db,decrypt,callModel=deepseek}){
      }
    }
  }
+ await requireAssistant(db,user);
  const isLocked=await locked(user,assessment);if(isLocked)reply=EXAM;
  const profile=await db.tx(async c=>{
  const p=await readProfile(c);

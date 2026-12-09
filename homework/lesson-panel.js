@@ -1,3 +1,4 @@
+import {guardLesson,examFocusMessage} from './closed-book.js';
 import {removeClosedDialog} from './workspace-controls.js';
 import {unitIdentity} from './subject-catalog.js';
 import {diagramMarkup} from './lesson-diagrams.js';
@@ -162,12 +163,15 @@ export function mountLessonLinks(root, api) {
     const controller = new AbortController();
     request = controller;
     const body = dialog.querySelector('[data-lesson-body]');
+    const guard=(host,unit,topic,onRestore)=>guardLesson(host,unitIdentity(unit)?.course,topic,onRestore);
+    if(reference.topic&&!guard(body,reference.unit,reference.topic,()=>show(reference)))return;
     const heading = dialog.querySelector('h2');
     body.innerHTML = '<p role="status">正在打开学习重点…</p>';
     try {
       const params = new URLSearchParams(Object.entries(reference).filter(([,value]) => value));
       const data = await api('library/focus?' + params, {signal: controller.signal});
       if (controller.signal.aborted) return;
+      if(data.topic&&!guard(body,data.unit.id,data.topic.id,()=>show(reference)))return;
       const zhSuffix = data.focus?.titleZh ? ` · ${data.focus.titleZh}` : '';
       heading.textContent = data.topic ? `${data.topic.id} ${data.topic.title || ''}${zhSuffix}` : `${data.unit.title} · 学习重点`;
       body.innerHTML = data.topic ? focusMarkup(data.focus, {canPin: Boolean(current.pinHost)}) :
@@ -193,6 +197,7 @@ export function mountLessonLinks(root, api) {
           const note = item ? `${item.rule} ${item.coach}` : data.focus[button.dataset.pin];
           host.innerHTML = `<strong>已固定 · ${escape(data.topic.id + ' ' + label)}</strong>
             <button type="button" aria-label="移除固定重点">×</button><p>${formatEconText(note)}</p>`;
+          guard(host,data.unit.id,data.topic.id,()=>{host.hidden=true;host.replaceChildren();host.removeAttribute('data-exam-focus');});
           host.hidden = false;
           host.querySelector('button').onclick = () => {
             host.hidden = true;
@@ -207,6 +212,11 @@ export function mountLessonLinks(root, api) {
       else body.scrollTop = 0;
     } catch (error) {
       if (controller.signal.aborted) return;
+      if(error.status===423){
+        body.textContent=examFocusMessage;body.dataset.examBlocked='';
+        if(!reference.topic)guard(body,reference.unit,'',()=>show(reference));
+        return;
+      }
       body.innerHTML = error.status === 403 ? '<p role="status">老师尚未向你的班级开放这份教学包。</p>' :
         error.status === 404 ? '<p role="status">这道题的对应章节尚未关联，或教学资料仍在准备。</p>' :
         '<p role="alert">学习重点暂时无法加载。</p><button type="button" data-retry-lesson>重试</button>';

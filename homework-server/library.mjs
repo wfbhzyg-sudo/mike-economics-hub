@@ -1,3 +1,4 @@
+import {mockScopes,closedFocus} from './closed-book.mjs';
 import {positionedAnswerText} from '../homework/ink-geometry.js';
 import {sameAnswerSheet} from '../homework/ink-geometry.js';
 import {writingPDF,deskScope} from './writing-paper.mjs';
@@ -148,6 +149,10 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    const savedTopics = unit.topics || [];
    const topics = savedTopics.map(t => ({id:t.id, title:t.title || t.name}));
    const topic = topics.find(t => t.id === topicId);
+   if(topic){
+     const scopes=await mockScopes(db,user);
+     assert(!scopes.some(s=>s.course===unitCourse(unit)&&(!s.topics?.length||s.topics.includes(topic.id))),closedFocus,423);
+   }
    const focus = topicLesson(unitId, savedTopics.find(t => t.id === topicId));
    const hasTextbook = Boolean(topic && unit.resources?.some(resource => resource.kind === 'textbook' &&
      (!resource.topicId || resource.topicId === topic.id) && (user.role === 'teacher' || resource.audience !== 'teacher')));

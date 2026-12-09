@@ -1,3 +1,4 @@
+import {examChanged} from './closed-book.js';
 import {createCalculatorTool} from './calculator-button.js';
 import {confirmAction, removeClosedDialog, enterQuestion} from './workspace-controls.js';
 import {flaggedBookmarks} from './student-actions.js';
@@ -124,7 +125,7 @@ export function createSelfPracticeUI(ctx) {
       </div>
       <div class="sp-create-actions">
         <button type="button" class="sp-settings-trigger" data-open-settings aria-haspopup="dialog" title="调整题量与计时"><strong data-quick-summary></strong><span data-quick-timer></span></button>
-        <button type="button" class="primary sp-start" data-start>一键开始</button>
+        <p>开考后，AI 助手和所选章节的学习重点将暂停使用，交卷后恢复。</p><button type="button" class="primary sp-start" data-start>一键开始</button>
       </div>
     </section>
   </div>
@@ -383,6 +384,7 @@ export function createSelfPracticeUI(ctx) {
         ({attempt:paper}=await post(`self-practice/attempts/${encodeURIComponent(id)}/start`,{}));
         if(!current())return;
       }
+      examChanged();
       if(paper.status!=='active'||!paper.questions.length)throw Error('本次练习尚未开始，请重试');
     }catch(error){
       if(!current())return;
@@ -482,7 +484,6 @@ export function createSelfPracticeUI(ctx) {
         views.set(q.id,next);
       }
       paperElement.addEventListener('scroll',storeView,{passive:true});
-      lessons.mount(tools,q,{number:index+1,course:paper.course,compact:true});
       calculator.mount(tools,{number:index+1,place:panel=>answerHost.append(panel)});
       study.mount(tools,q,false);
       mountQuestionMenu(tools);
@@ -523,6 +524,7 @@ export function createSelfPracticeUI(ctx) {
       try{
         await sync();if(!current()||savedRevConflict)return;
         const receipt=await post(`self-practice/attempts/${encodeURIComponent(id)}/submit`,{revision,answers:{...answers},flags:[...flags]});
+        examChanged();
         if(!current())return;views.clear();if(!receipt.autoSubmitted||!dirty)removeLocal(LOCAL_KEY+id);clearInterval(timer);go('self-practice/result/'+encodeURIComponent(id));
       }catch(error){
         if(!current())return;frozen=expired();retrySubmit.hidden=false;setSave(frozen?'时间已到，交卷未确认，请重试':'交卷失败，答案已保留，请重试');toast(error.message);

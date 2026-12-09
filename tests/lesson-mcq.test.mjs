@@ -91,7 +91,7 @@ test('figure and table answer keys agree with the values in their stimuli', () =
 test('the focus endpoint serves the same complete chapter to teachers and released students with legacy records', async () => {
   const {createLibrary} = await import('../homework-server/library.mjs');
   const unit = {id:'micro-unit-2', type:'library-unit', owner:'teacher-test', topics:[{id:'2.3', title:'Elasticity', focus:'需求价格弹性。'}], resources:[]};
-  const db = {get: async id => id === unit.id ? unit : undefined, list: async () => [{unitId:unit.id, owner:unit.owner, classIds:['class-a']}]};
+  const db = {activeMockScopes:async()=>[],get: async id => id === unit.id ? unit : undefined, list: async () => [{unitId:unit.id, owner:unit.owner, classIds:['class-a']}]};
   const library = createLibrary({db});
   async function read(user) {
     let data;

@@ -330,6 +330,12 @@ export function createStore(connectionString, schema = "homework") {
         )
       ).rows.map((r) => r.data);
     },
+    async activeMockScopes(studentId) {
+      const {rows}=await pool.query(`SELECT DISTINCT data->>'course' AS course,data->'topicIds' AS topics
+        FROM ${table} WHERE kind='self-practice-attempt' AND data->>'studentId'=$1
+        AND data->>'status'='active'`,[studentId]);
+      return rows;
+    },
     async overduePracticeIds(cutoff, afterId = '', limit = 200) {
       // Validate dates before casting: one malformed legacy row must not stop
       // every classroom deadline. Return only identifiers, never paper JSON.

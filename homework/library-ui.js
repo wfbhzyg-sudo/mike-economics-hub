@@ -1,3 +1,4 @@
+import {guardLesson,examFocusMessage} from './closed-book.js';
 import {removeClosedDialog} from './workspace-controls.js';
 import {handdrawnIcon} from './handdrawn-icons.js';
 import {categoryField} from './assessment-category.js';
@@ -128,18 +129,19 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   boardCleanup?.();boardCleanup=null;
   content.innerHTML='<div data-topic-focus><p role="status">正在加载学习重点…</p></div>';
   const host=content.querySelector('[data-topic-focus]');
+  if(!teacher&&!guardLesson(host,group,topic.id,overview))return;
   try{
    const {focus}=await api('library/focus?'+new URLSearchParams({unit:unitId,topic:topic.id})), anchor=new URLSearchParams(location.search).get('focus');
-   if(disposed||!host.isConnected)return;
+   if(disposed||!host.isConnected||host.hasAttribute('data-exam-blocked'))return;
    host.innerHTML=focusMarkup(focus);
    bindExamples(host,focus?.examples);
    if(unitId==='micro-unit-2'&&['2.1','2.6'].includes(topic.id)){
      const {mountDemandLab}=await import('./demand-lab.js');
-     if(disposed||!host.isConnected)return;
+     if(disposed||!host.isConnected||host.hasAttribute('data-exam-blocked'))return;
      const lab=document.createElement('div');host.append(lab);mountDemandLab(lab,{teacher});
    }
    revealFocus(host,'focus-'+anchor)?.scrollIntoView({block:'start'});
-  }catch(e){if(!disposed&&host.isConnected){host.innerHTML='<p role="alert">学习重点暂时无法加载。</p><button type="button">重试</button>';host.querySelector('button').onclick=overview;}}
+  }catch(e){if(!disposed&&host.isConnected){if(e.status===423){host.textContent=examFocusMessage;host.dataset.examBlocked='';return;}host.innerHTML='<p role="alert">学习重点暂时无法加载。</p><button type="button">重试</button>';host.querySelector('button').onclick=overview;}}
  }
 
  const BOARD_LABEL={discovery:'发现',key:'重点',question:'疑问',resource:'资源',teacher:'老师提示'};

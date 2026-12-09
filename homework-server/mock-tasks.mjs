@@ -1,3 +1,4 @@
+import {notifyMockChange} from './closed-book.mjs';
 import {now,hash} from './store.mjs';
 import {assert} from './validation.mjs';
 import {singleClassCourse} from '../homework/course-scope.js';
@@ -171,6 +172,7 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
       if(latest.retakes?.[user.id])attempt.replacesAttemptId=originalId(task,user.id);
       Object.assign(attempt,{taskId:task.id,status:'active',startedAt:new Date(started).toISOString(),deadlineAt:mockDeadline(policy,started)});
       await db.put('self-practice-attempt',attempt,c);
+      await notifyMockChange(db,c,user.id);
       return {attempt:{id:attempt.id,status:attempt.status}};
     },'self-practice:'+user.id);
   }

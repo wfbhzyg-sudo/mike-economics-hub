@@ -1,3 +1,4 @@
+import {notifyMockChange} from './closed-book.mjs';
 import {mockTasks} from './mock-tasks.mjs';
 import {personalPaper,personalEvidence,practiceLevels} from './personal-paper.mjs';
 import {requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
@@ -104,6 +105,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       receiptId: receiptIdFor(attempt.id),
     });
     await db.put('self-practice-attempt', finalized, client);
+    await notifyMockChange(db,client,finalized.studentId);
     await db.put('self-practice-receipt', {
       id: finalized.receiptId,
       type: 'self-practice-receipt',
@@ -159,6 +161,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       if (attempt.deadlineAt && Date.parse(attempt.deadlineAt) <= Date.now()) {
         const finalized = finalizeAttempt(attempt, {autoSubmitted: true, receiptId: receiptIdFor(attempt.id)});
         await db.put('self-practice-attempt', finalized, client);
+        await notifyMockChange(db,client,finalized.studentId);
         await db.put('self-practice-receipt', {
           id: finalized.receiptId,
           type: 'self-practice-receipt',
@@ -180,6 +183,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       }
       const finalized = finalizeAttempt(attempt, {receiptId: receiptIdFor(attempt.id)});
       await db.put('self-practice-attempt', finalized, client);
+      await notifyMockChange(db,client,finalized.studentId);
       await db.put('self-practice-receipt', {
         id: finalized.receiptId,
         type: 'self-practice-receipt',
@@ -288,6 +292,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
         : null;
       const next = {...attempt, status: 'active', startedAt: startedAt.toISOString(), deadlineAt, updatedAt: now()};
       await db.put('self-practice-attempt', next, client);
+      await notifyMockChange(db,client,user.id);
       return publicAttempt(next);
     }, `self-practice:${user.id}`);
   }
