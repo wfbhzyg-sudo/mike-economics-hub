@@ -24,3 +24,8 @@ test('teacher scope follows a single-subject class and preserves a choice for mi
  assert.equal(singleClassCourse({course:'macro',name:'周五班'}),'macro');
  for(const c of [null,{name:'联合练习'},{name:'AP Micro / Macro'}])assert.equal(singleClassCourse(c),'');
 });
+
+test('managed AP course codes take priority over similar economics aliases',()=>{
+ const c={id:'bookself-class:ap1',course:'micro-history',courseName:'AP History',managed:true,name:'教学班 A'};
+ assert.equal(assignmentCourse({course:'micro-history',classIds:['ap1']},[c]),'micro-history');
+});

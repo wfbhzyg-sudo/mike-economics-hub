@@ -17,8 +17,11 @@ export function assignmentCourse(a,classes=[]) {
  if(isSubject(a.libraryCourse)||a.libraryCourse==='mixed')return a.libraryCourse;
  const units=[a.libraryUnit,a.librarySourceUnit,...(a.libraryUnits||[])].map(u=>unitCourse(u)||namedCourse(u)).filter(Boolean);
  if(units.length)return new Set(units).size>1?'mixed':units[0];
+ const assignedClasses=classes.filter(c=>(a.classIds||[]).some(id=>classKey(id)===classKey(c.id)));
+ const exact=assignedClasses.find(c=>c.managed&&c.course===a.course);
+ if(exact&&managedCourse(exact))return exact.course;
  const explicit=namedCourse(a.course);if(explicit)return explicit;
- const names=classes.filter(c=>(a.classIds||[]).some(id=>classKey(id)===classKey(c.id))).map(c=>managedCourse(c)||namedCourse(c.course)||namedCourse(c.name)).filter(Boolean);
+ const names=assignedClasses.map(c=>managedCourse(c)||namedCourse(c.course)||namedCourse(c.name)).filter(Boolean);
  return names.length?(new Set(names).size>1?'mixed':names[0]):'unknown';
 }
 export function coursesFor(assignments,classes=[]) {
