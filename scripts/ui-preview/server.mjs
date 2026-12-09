@@ -4,6 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {extname, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildData, FIXTURE_CLASSES} from '../../tests/fixtures/learning-overview-data.js';
+import {lessonFocus} from '../../homework/lesson-focus.js';
+import {topicLesson} from '../../homework-server/lesson-content.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const data=buildData();
@@ -12,8 +14,32 @@ const demoClasses=FIXTURE_CLASSES.map((c,i)=>({...c,code:'DEMO'+(i+1),students:i
 const classes=()=>demoClasses.map(c=>({...c,id:'bookself-class:'+c.id}));
 const studentMemberships=data.students.map(s=>({...s,id:'bookself:'+s.id,classIds:['bookself-class:c1'],homeroom:'示例高二 3 班'}));
 const assignments=data.assignments.map(a=>({...a,answerFiles:[],answerText:'示例：说明供给、需求变化及因果关系。',rubric:a.questions,classIds:a.classIds.map(id=>'bookself-class:'+id)}));
-const bankUnits=[{id:'micro-unit-2',course:'micro',title:'Unit 2 · 供求',resources:[{kind:'pptx',fileId:'demo-pptx',topicId:'2.1'}],topics:[{id:'2.1',name:'需求'},{id:'2.2',name:'供给'},{id:'2.3',name:'弹性'}]}];
-const bankQuestions=assignments.slice(0,4).flatMap((a,x)=>a.questions.slice(0,4).map((q,i)=>({...q,id:'bank-'+x+'-'+i,unitId:'micro-unit-2',unitTitle:'Unit 2 · 供求',course:'micro',status:i%3?'ready':'needs_review',number:i+1,topic:bankUnits[0].topics[i%3].id,questionImages:['demo-graph']})));
+const UNIT_TITLES={
+  'micro-unit-1':'Unit 1 · Basic Economic Concepts 基本经济概念',
+  'micro-unit-2':'Unit 2 · Supply and Demand 供给与需求',
+  'micro-unit-3':'Unit 3 · Production, Cost & Perfect Competition 生产、成本与完全竞争',
+  'micro-unit-4':'Unit 4 · Imperfect Competition 不完全竞争',
+  'micro-unit-5':'Unit 5 · Factor Markets 要素市场',
+  'micro-unit-6':'Unit 6 · Market Failure & Role of Government 市场失灵与政府角色',
+  'macro-unit-1':'Unit 1 · Basic Economic Concepts 宏观基本经济概念',
+  'macro-unit-2':'Unit 2 · Economic Indicators & Business Cycle 经济指标与经济周期',
+  'macro-unit-3':'Unit 3 · National Income & Price Determination 国民收入与价格决定',
+  'macro-unit-4':'Unit 4 · Financial Sector 金融部门与货币政策',
+  'macro-unit-5':'Unit 5 · Long-Run Consequences of Stabilization Policies 稳定政策的长期影响',
+  'macro-unit-6':'Unit 6 · Open Economy—International Trade & Finance 开放经济与国际金融',
+};
+const bankUnits=Object.entries(UNIT_TITLES).map(([unitId,title])=>{
+  const [course,,num]=unitId.split('-');
+  const topics=Object.entries(lessonFocus)
+    .filter(([k])=>k.startsWith(`${course}:${num}.`))
+    .map(([k,v])=>{
+      const id=k.split(':')[1];
+      const name=[v.titleEn,v.titleZh].filter(Boolean).join(' · ')||v.terms?.[0]?.join(' ')||id;
+      return {id,name,title:name};
+    });
+  return {id:unitId,course,title,resources:unitId==='micro-unit-2'?[{kind:'pptx',fileId:'demo-pptx',topicId:'2.1'}]:[],topics};
+});
+const bankQuestions=assignments.slice(0,4).flatMap((a,x)=>a.questions.slice(0,4).map((q,i)=>({...q,id:'bank-'+x+'-'+i,unitId:'micro-unit-2',unitTitle:UNIT_TITLES['micro-unit-2'],course:'micro',status:i%3?'ready':'needs_review',number:i+1,topic:['2.1','2.2','2.3'][i%3],questionImages:['demo-graph']})));
 const reviewBase=data.submissions.find(s=>s.status==='published'&&s.studentId===student.id);
 const work=assignments.find(a=>a.id===reviewBase.assignmentId);
 const reviewFixture={...reviewBase,assignment:work,studentName:student.name,jobId:'demo-job',
@@ -61,8 +87,16 @@ function fixture(url,role){
   if(path.startsWith('/api/homework/desk-task/'))return {submissions:[{id:reviewFixture.id,title:work.title,name:student.name}]};
   if(path==='/api/homework/question-issues')return url.searchParams.get('summary')==='1'?{open:0}:{groups:[]};
   if(path==='/api/homework/library/catalog')return {units:bankUnits};
-  if(path==='/api/homework/library/unit')return {unit:bankUnits[0],releases:[]};
-  if(path==='/api/homework/library/focus')return {focus:{title:'需求与供给',summary:'需求曲线向右移动时，均衡价格和数量上升。',examples:[]}};
+  if(path==='/api/homework/library/unit'){
+    const unit=bankUnits.find(u=>u.id===url.searchParams.get('unit'))||bankUnits[0];
+    return {unit,releases:[{id:'demo-rel',unitId:unit.id,classIds:['bookself-class:c1']}]};
+  }
+  if(path==='/api/homework/library/focus'){
+    const unit=bankUnits.find(u=>u.id===url.searchParams.get('unit'))||bankUnits[1];
+    const topicId=url.searchParams.get('topic')||'';
+    const found=unit.topics.find(t=>t.id===topicId)||null;
+    return {unit:{id:unit.id,title:unit.title},topics:unit.topics.map(t=>({id:t.id,title:t.title||t.name})),topic:found?{id:found.id,title:found.title||found.name}:null,focus:found?topicLesson(unit.id,found):null,hasTextbook:false};
+  }
   if(path==='/api/homework/library/board')return {notes:[],counts:{},total:0};
   if(path.startsWith('/api/homework/mistakes/')&&path.endsWith('/draft'))return {draft:correctionDrafts.get(path)||null};
   if(path.startsWith('/api/homework/mistakes/')&&path.endsWith('/verification'))return {review:null};
