@@ -15,6 +15,7 @@ import {publishedResult} from './learning.mjs';
 import {deepseek} from './ai.mjs';
 import {openPDF,renderPage} from './pdf-pages.mjs';
 import {validateItems,choiceScore,studentItems,attemptRules,validateTiming} from './mcq-model.mjs';
+import {MAX_SCREEN_SWITCHES,normalizeProctor} from './self-practice-model.mjs';
 import {captureRecipients} from './roster.mjs';
 import {capturePaper} from './paper.mjs';
 import {SLICE_SYSTEM,KEY_SYSTEM,CONTINUATION_SYSTEM,SLICE_LIMITS,sliceResult,continuationResult,labelOptions} from './mcq-extraction.mjs';
@@ -85,12 +86,97 @@ export function createMCQ({db,files,decrypt,requireAssignment,queueGrade,effecti
  const key=existing?.id||canonicalKey;
  const scope={studentId:user.id,assignmentId:a.id};
  if(method==='GET'){
-   const attempt=existing;
+   const attempt=existing?{...existing,proctor:normalizeProctor(existing.proctor)}:null;
    const prior=offline||!attempt||attempt.submittedId?await db.latestReceipt(scope):[];
    const policy=assignmentState(a,await effectiveZeros(prior,[a]));
    if(offline&&!attempt?.submittedId)assert(policy.canSubmit,'本作业未开放补交或已有成绩',409);
    const zeroRetry=Boolean(policy.zeroRetryOf || (!attempt?.submittedId && attempt?.zeroRetryOf));
-   json(res,{assignment:{id:a.id,title:a.title,version:a.version,classIds:audienceClasses(a,user),questions:studentItems(a),dueAt:a.dueAt,lateUntil:a.lateUntil||null,timeLimitMinutes:a.timeLimitMinutes,assessmentMode:a.assessmentMode,zeroRetry,allowResubmit:zeroRetry||(!offline&&a.allowResubmit),allowLate:Boolean(a.allowLate||attempt?.returnedFrom||zeroRetry)},attempt:attempt||null});return true;
+   json(res,{assignment:{id:a.id,title:a.title,version:a.version,classIds:audienceClasses(a,user),questions:studentItems(a),dueAt:a.dueAt,lateUntil:a.lateUntil||null,timeLimitMinutes:a.timeLimitMinutes,assessmentMode:a.assessmentMode,zeroRetry,allowResubmit:zeroRetry||(!offline&&a.allowResubmit),allowLate:Boolean(a.allowLate||attempt?.returnedFrom||zeroRetry)},attempt});return true;
+ }
+ async function finalizeSubmission({c,current,t,prior,ended,writingDesk}){
+   if(writingDesk||t.writingDesk)await bindWriting({db,files,c,a,user,run:'attempt-'+(t.sequence||0),responses:t.responses||={}});
+   const submittedFiles=[...new Set([...(t.files||[]),...Object.values(t.responses||{}).flatMap(r=>r.files)])],pageLabels=new Map();
+   let page=1;
+   for(const fid of submittedFiles){const file=await db.get(fid,c),count=Math.max(1,file?.pages||1);pageLabels.set(fid,count===1?String(page):page+'–'+(page+count-1));page+=count;}
+   const proctor=t.proctor?normalizeProctor(t.proctor):undefined;
+   const sid=hash(key+':submission:'+(t.sequence||0));
+   const s={id:sid,type:'submission',studentId:user.id,assignmentId:a.id,clientId:key,text:a.rubric.filter(q=>q.type==='choice').map(q=>q.id+': '+(t.answers[q.id]||'未答')).join('\n')+'\n'+a.rubric.filter(q=>q.type==='short').map(q=>'第 '+q.id+' 题：\n'+(t.responses?.[q.id]?.text||'')+(t.responses?.[q.id]?.files?.length?'\n本题作答见附件第 '+t.responses[q.id].files.map(fid=>pageLabels.get(fid)).join('、')+' 页':'')).join('\n\n')+(t.freeText?'\n历史共同作答（学生已标注题号）：\n'+t.freeText:''),files:submittedFiles,late:Boolean(current.dueAt&&Date.parse(current.dueAt)<Date.now()),...(proctor?{proctor,...(proctor.forcedSubmit?{forcedSubmit:true,autoSubmitted:true}:{})}:{}),...(t.zeroRetryOf?{retryOf:t.zeroRetryOf}:{}),...(offline?{offlineMakeup:{mode:'questions',...(a.offlineEdition?.scorePolicy==='cap-raw'?{scorePolicy:'cap-raw'}:{}),maxPoints:current.makeupMaxPoints||current.gradingScaleMaxPoints||scoreMaximum(current,prior.map(p=>p.publishedGrade)),originalMax:a.rubric.reduce((sum,q)=>sum+q.maxPoints,0)}}:{}),responses:structuredClone(t.responses||{}),choices:t.answers,flaggedQuestions:[...t.flags],paperSnapshot:structuredClone(a.publishedPaper||capturePaper(a)),rubricSnapshot:structuredClone(a.rubric),classIds:user.classIds,version:a.version,submittedAt:submissionTimeAfter(prior.find(entry=>entry.id===t.zeroRetryOf)),createdAt:now(),updatedAt:now(),status:'needs_review',suggestedGrade:choiceScore(a.rubric,t.answers)};
+   if(a.rubric.some(q=>q.type==='short'))await queueGrade(s,a,c);
+   else {
+     if(!s.suggestedGrade.needsReview)publishedResult(s,s.suggestedGrade,'system',now(),'','automatic','',current);
+     await db.put('submission',s,c);
+   }
+   t.submittedId=sid;
+   return sid;
+ }
+ if(method==='POST'&&route[3]==='proctor'){
+   const b=await body(req);
+   const out=await db.tx(async c=>{
+     const current=attemptRules(await requireAssignment(a.id,user,c),user.id);
+     assert(current.version===a.version,'题目版本已更新，请重新打开',409);
+     let t=await db.get(key,c);
+     if(t?.submittedId){
+       const p=normalizeProctor(t.proctor);
+       return {...p,forcedSubmitted:Boolean(p.forcedSubmit),alreadySubmitted:true,submittedId:t.submittedId};
+     }
+     const episodeId=String(b?.episodeId||'').trim().slice(0,80);
+     assert(episodeId.length>=4,'缺少切屏事件编号',400);
+     const reason=String(b?.reason||'visibility').trim().slice(0,40)||'visibility';
+     const awayMs=Math.max(0,Math.min(86_400_000,Math.round(Number(b?.awayMs)||0)));
+     const prior=await db.latestReceipt(scope,c);
+     const policy=assignmentState(current,await effectiveZeros(prior,[current],c));
+     const zeroRetryOf=t?.zeroRetryOf||(!t&&policy.zeroRetryOf);
+     if(!t)t={id:key,studentId:user.id,assignmentId:a.id,version:a.version,startedAt:now(),revision:0,answers:{},responses:{},freeText:'',files:[],flags:[],excluded:{},index:0,mode:a.assessmentMode,...(zeroRetryOf?{zeroRetryOf}:{})};
+     const currentProctor=normalizeProctor(t.proctor);
+     const idx=currentProctor.events.findIndex(e=>e.id===episodeId);
+     let events=[...currentProctor.events],switchCount=currentProctor.switchCount,totalAwayMs=currentProctor.awayMs;
+     if(idx>=0){
+       if(awayMs>events[idx].awayMs){totalAwayMs+=awayMs-events[idx].awayMs;events[idx]={...events[idx],awayMs};}
+     }else{
+       switchCount+=1;totalAwayMs+=awayMs;events.push({id:episodeId,reason,awayMs,at:now()});
+       if(events.length>15)events=events.slice(-15);
+     }
+     const willForce=switchCount>=MAX_SCREEN_SWITCHES;
+     if(willForce){
+       const ended=windowClosed(current);
+       const pastDue=!zeroRetryOf&&!t?.returnedFrom&&current.dueAt&&Date.parse(current.dueAt)<=Date.now()&&!current.allowLate;
+       const expired=ended||pastDue||(a.timeLimitMinutes&&Date.now()>Date.parse(t.startedAt)+a.timeLimitMinutes*60000);
+       if(!expired){
+         if(b?.answers&&typeof b.answers==='object'){
+           const nextAnswers={...(t.answers||{})};
+           for(const [qid,v] of Object.entries(b.answers)){
+             const q=a.rubric.find(item=>item.id===qid);
+             if(q&&(!v||(q.type==='choice'&&q.options.some(o=>o.label===v))))nextAnswers[qid]=v;
+           }
+           t.answers=nextAnswers;
+         }
+         if(b?.responses&&typeof b.responses==='object'&&!Array.isArray(b.responses)){
+           const nextResp={...(t.responses||{})};
+           for(const [qid,resp] of Object.entries(b.responses)){
+             if(!a.rubric.some(item=>item.id===qid&&item.type==='short')||!resp||typeof resp!=='object')continue;
+             const textVal=String(resp.text||'').slice(0,30000);
+             const prevFiles=Array.isArray(nextResp[qid]?.files)?nextResp[qid].files:[];
+             nextResp[qid]={text:textVal,files:prevFiles};
+           }
+           t.responses=nextResp;
+         }
+         if(Array.isArray(b?.flags))t.flags=b.flags.filter(x=>a.rubric.some(q=>q.id===x));
+         if(!ended&&b?.writingDesk)t.writingDesk=true;
+       }
+       t.proctor=normalizeProctor({...currentProctor,switchCount,awayMs:totalAwayMs,events,forcedSubmit:true,forcedReason:'screen_switch_limit'});
+       t.revision++;t.updatedAt=now();
+       const sid=await finalizeSubmission({c,current,t,prior,ended,writingDesk:!ended&&b?.writingDesk});
+       await db.put('mcq-attempt',t,c);
+       await db.audit(user.id,'mcq_proctor_force_submit',sid,c);
+       return {...t.proctor,forcedSubmitted:true,submittedId:sid,revision:t.revision};
+     }
+     t.proctor=normalizeProctor({...currentProctor,switchCount,awayMs:totalAwayMs,events});
+     t.updatedAt=now();
+     await db.put('mcq-attempt',t,c);
+     await db.audit(user.id,'mcq_proctor_switch',`${t.id}:${switchCount}`,c);
+     return {...t.proctor,forcedSubmitted:false,revision:t.revision};
+   },'submission:'+user.id+':'+a.id);
+   json(res,out);return true;
  }
  assert(method==='POST'&&(!route[3]||['submit','restart'].includes(route[3])),'不支持的操作',405);
  const b=await body(req);
@@ -118,13 +204,13 @@ export function createMCQ({db,files,decrypt,requireAssignment,queueGrade,effecti
    if(t?.submittedId){
      assert(policy.zeroRetryOf || (!offline&&current.allowResubmit),'教师未开放重交',409);
      await db.put('mcq-attempt-history',{...t,id:t.id+':'+(t.sequence||0)},c);
-     t={id:key,studentId:user.id,assignmentId:a.id,version:a.version,sequence:(t.sequence||0)+1,mode:a.assessmentMode,revision:0,startedAt:now(),answers:{},responses:{},freeText:'',files:[],views:{},flags:[],excluded:{},index:0,...(policy.zeroRetryOf?{zeroRetryOf:policy.zeroRetryOf}:{})};
+     t={id:key,studentId:user.id,assignmentId:a.id,version:a.version,sequence:(t.sequence||0)+1,mode:a.assessmentMode,revision:0,startedAt:now(),answers:{},responses:{},freeText:'',files:[],views:{},flags:[],excluded:{},proctor:normalizeProctor(),index:0,...(policy.zeroRetryOf?{zeroRetryOf:policy.zeroRetryOf}:{})};
    }
    if(t?.returnedFrom && !t.startedAt)t.startedAt=now();
    const zeroRetryOf=t?.zeroRetryOf||(!t&&policy.zeroRetryOf);
    const pastDue=!zeroRetryOf&&!t?.returnedFrom&&current.dueAt&&Date.parse(current.dueAt)<=Date.now()&&!current.allowLate;
    assert(!pastDue||submit&&t,'已截止，请联系教师开放补交',409);
-   if(!t)t={id:key,studentId:user.id,assignmentId:a.id,version:a.version,startedAt:now(),revision:0,answers:{},responses:{},freeText:'',files:[],flags:[],excluded:{},index:0,mode:a.assessmentMode,...(zeroRetryOf?{zeroRetryOf}:{})};
+   if(!t)t={id:key,studentId:user.id,assignmentId:a.id,version:a.version,startedAt:now(),revision:0,answers:{},responses:{},freeText:'',files:[],flags:[],excluded:{},proctor:normalizeProctor(),index:0,mode:a.assessmentMode,...(zeroRetryOf?{zeroRetryOf}:{})};
    assert(Number(b.revision)===t.revision,'其他设备更新了答案，请刷新后继续；本机草稿已保留',409);
  const expired=ended||pastDue||(a.timeLimitMinutes&&Date.now()>Date.parse(t.startedAt)+a.timeLimitMinutes*60000);assert(!expired||route[3]==='submit','作答时间已到，请交卷',409);
  if(!expired){const answers=b.answers||{};for(const [id,v]of Object.entries(answers)){const q=a.rubric.find(q=>q.id===id);assert(q&&(!v||q.type==='choice'&&q.options.some(o=>o.label===v)),'答案无效')}t.answers=answers;
@@ -135,13 +221,12 @@ export function createMCQ({db,files,decrypt,requireAssignment,queueGrade,effecti
  let textLength=0;const normalized={};for(const [id,response] of Object.entries(responses)){assert(a.rubric.some(q=>q.id===id&&q.type==='short'),'简答题号无效');assert(response&&typeof response==='object'&&Array.isArray(response.files||[]),'简答附件格式无效');const text=boundedText(response.text,30000,'简答文字'),ids=response.files||[];textLength+=text.length;await files.validate(ids,user.id,'submission',c);Object.defineProperty(normalized,id,{value:{text,files:[...new Set(ids)]},enumerable:true});}
  t.freeText=boundedText(b.freeText===undefined?t.freeText:b.freeText,30000,'简答文字');assert(textLength+t.freeText.length<=30000,'简答文字合计不能超过 30000 字');t.responses=normalized;t.files=b.files===undefined?(t.files||[]):b.files;await files.validate(t.files,user.id,'submission',c);await files.validate([...new Set([...t.files,...Object.values(t.responses).flatMap(r=>r.files)])],user.id,'submission',c);t.flags=Array.isArray(b.flags)?b.flags.filter(x=>a.rubric.some(q=>q.id===x)):[];t.excluded=Object.fromEntries(a.rubric.filter(q=>q.type==='choice').map(q=>[q.id,(b.excluded?.[q.id]||[]).filter(v=>q.options.some(o=>o.label===v))]));t.index=Math.max(0,Math.min(a.rubric.length-1,Number(b.index)||0));}
  if(!ended&&b.writingDesk)t.writingDesk=true;
- t.revision++;t.updatedAt=now();if(route[3]==='submit'){if((!ended&&b.writingDesk)||t.writingDesk)await bindWriting({db,files,c,a,user,run:'attempt-'+(t.sequence||0),responses:t.responses||={}});const submittedFiles=[...new Set([...(t.files||[]),...Object.values(t.responses||{}).flatMap(r=>r.files)])],pageLabels=new Map();let page=1;for(const fid of submittedFiles){const file=await db.get(fid,c),count=Math.max(1,file?.pages||1);pageLabels.set(fid,count===1?String(page):page+'–'+(page+count-1));page+=count;}const sid=hash(key+':submission:'+(t.sequence||0)),s={id:sid,type:'submission',studentId:user.id,assignmentId:a.id,clientId:key,text:a.rubric.filter(q=>q.type==='choice').map(q=>q.id+': '+(t.answers[q.id]||'未答')).join('\n')+'\n'+a.rubric.filter(q=>q.type==='short').map(q=>'第 '+q.id+' 题：\n'+(t.responses?.[q.id]?.text||'')+(t.responses?.[q.id]?.files?.length?'\n本题作答见附件第 '+t.responses[q.id].files.map(fid=>pageLabels.get(fid)).join('、')+' 页':'')).join('\n\n')+(t.freeText?'\n历史共同作答（学生已标注题号）：\n'+t.freeText:''),files:submittedFiles,late:Boolean(current.dueAt&&Date.parse(current.dueAt)<Date.now()),...(t.zeroRetryOf?{retryOf:t.zeroRetryOf}:{}),...(offline?{offlineMakeup:{mode:'questions',...(a.offlineEdition?.scorePolicy==='cap-raw'?{scorePolicy:'cap-raw'}:{}),maxPoints:current.makeupMaxPoints||current.gradingScaleMaxPoints||scoreMaximum(current,prior.map(p=>p.publishedGrade)),originalMax:a.rubric.reduce((sum,q)=>sum+q.maxPoints,0)}}:{}),responses:structuredClone(t.responses||{}),choices:t.answers,flaggedQuestions:[...t.flags],paperSnapshot:structuredClone(a.publishedPaper||capturePaper(a)),rubricSnapshot:structuredClone(a.rubric),classIds:user.classIds,version:a.version,submittedAt:submissionTimeAfter(prior.find(entry=>entry.id===t.zeroRetryOf)),createdAt:now(),updatedAt:now(),status:'needs_review',suggestedGrade:choiceScore(a.rubric,t.answers)};
- if(a.rubric.some(q=>q.type==='short'))await queueGrade(s,a,c);
- else {
-   if(!s.suggestedGrade.needsReview)publishedResult(s,s.suggestedGrade,'system',now(),'','automatic','',current);
-   await db.put('submission',s,c);
+ t.revision++;t.updatedAt=now();
+ if(route[3]==='submit'){
+   const sid=await finalizeSubmission({c,current,t,prior,ended,writingDesk:!ended&&b.writingDesk});
+   await db.audit(user.id,'mcq_submit',sid,c);
  }
- t.submittedId=sid;await db.audit(user.id,'mcq_submit',sid,c)}await db.put('mcq-attempt',t,c);return t},'submission:'+user.id+':'+a.id);json(res,{attempt:result,submittedId:result.submittedId});return true;
+ await db.put('mcq-attempt',t,c);return t},'submission:'+user.id+':'+a.id);json(res,{attempt:result,submittedId:result.submittedId});return true;
  }
  assert(false,'没有这个选择题操作',404);
  };

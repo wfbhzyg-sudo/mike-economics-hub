@@ -1,57 +1,147 @@
-import {mountInk,flushDeskNotes} from './ink.js';
-import {deskTabs,bindDeskTabs} from './writing-desk.js';
-import {answerNavigation,questionIndexMarkup,bindQuestionIndex,mountQuestionMenu} from './question-view.js';
-import {createCalculatorTool} from './calculator-button.js';
+import {flushDeskNotes} from './ink.js';
+import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js';
 import {mountQuestionSlices} from './question-slices.js';
 import {mountPDFReader} from './pdf-reader.js';
 import {paperDownload} from './paper-download.js';
+import {mountLessonLinks} from './lesson-panel.js';
+import {studyControls} from './study-workflow.js';
 
 export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,form,changed,toast=()=>{}}){
+  const examMode=a.assessmentMode==='exam'||Boolean(a.timeLimitMinutes);
   const scope=q=>({assignmentId:a.id,questionId:q.id,deskRun:'paper-'+clientId,paperVersion:a.version});
-  const calculator=createCalculatorTool({scope:['paper',state.user.id,a.id,a.version],toast});
   const navKey='writing-position:'+state.user.id+':'+a.id+':'+clientId;
+  const proctorKey='uw-proctor:'+navKey;
   let saved={};try{saved=JSON.parse(localStorage.getItem(navKey)||'{}');}catch{}
+  const readEpisodes=()=>{try{return JSON.parse(localStorage.getItem(proctorKey)||'[]')||[];}catch{return [];}};
+  const writeEpisodes=list=>{try{if(list?.length)localStorage.setItem(proctorKey,JSON.stringify(list));else localStorage.removeItem(proctorKey);}catch{}};
   const answeredIds=new Set(saved.answered||[]),flags=new Set(saved.flags||[]);
+  let index=Math.max(0,Math.min(qs.length-1,Number(saved.index)||0)),ink=null,ready=false,disposed=false;
   function remember(){try{localStorage.setItem(navKey,JSON.stringify({index,answered:[...answeredIds],flags:[...flags]}));}catch{}}
-  let index=Math.max(0,Math.min(qs.length-1,Number(saved.index)||0)),ink,reader,mounting,disposed=false;
-  const work=document.createElement('section');work.className='mcq-work';
-  work.innerHTML=`<header class="mcq-toolbar mcq-top"><button type="button" data-leave>← 作业</button><h1>${h(a.title)}</h1><span class="mcq-save" role="status"></span></header><div data-page-host></div><div class="mcq-answerbar"></div><p class="mcq-error" role="alert"></p><dialog class="mcq-modal writing-submit"><header><h2>检查并交卷</h2><button type="button" data-dismiss>返回作答</button></header></dialog>`;
-  const dialog=work.querySelector('dialog');
-  const original=form.closest('.submit-paper');original.before(work);dialog.append(form);original.hidden=true;
-  const $=s=>work.querySelector(s);
-  $('[data-leave]').onclick=()=>go('assignments');$('[data-dismiss]').onclick=()=>dialog.close();
-  document.body.dataset.mcqActive='true';document.body.dataset.mcqQuestionType='short';
-  function render(){
-    ink?.destroy();ink=null;reader?.destroy();reader=null;
-    const q=qs[index];
-    $('[data-page-host]').innerHTML=`<section class="mcq-question writing-desk"><div class="mcq-toolbar question-view-toolbar"><strong id="mcq-question-heading" tabindex="-1">第 ${index+1} / ${qs.length} 题</strong><div class="question-tools" role="group" aria-label="题面工具"><button data-flag type="button" aria-pressed="${flags.has(q.id)}">${flags.has(q.id)?'⚑ 已标记':'⚑ 标记'}</button></div></div>${deskTabs}<div class="mcq-paper question-paper"></div><section class="mcq-card mcq-short writing-answer"><header class="writing-title"><h2>我的答案</h2><button type="button" data-upload>附件与提交</button></header><div data-ink></div></section></section>`;
-    $('.mcq-answerbar').innerHTML=answerNavigation({choice:false,first:index===0,last:index===qs.length-1});
-    const tools=$('.question-tools');
-    calculator.mount(tools,{number:index+1,place:panel=>$('.mcq-answerbar').append(panel)});
-    mountQuestionMenu(tools);
-    const host=$('[data-ink]'),paper=$('.question-paper'),fileId=q.paperLocation?.fileId||a.mainQuestionFile||a.questionFiles?.find(f=>state.files.get(f)?.mime==='application/pdf');
-    const images=q.questionImages?.length?q.questionImages:!fileId?(a.questionFiles||[]).filter(f=>state.files.get(f)?.mime?.startsWith('image/')):[];
-    if(images.length)reader=mountQuestionSlices(paper,images);
-    else if(fileId)reader=mountPDFReader(paper,{fileId,title:a.title,initialPage:q.paperLocation?.page||1});
-    else paper.textContent=q.prompt||a.instructions||'';
-    bindDeskTabs($('.writing-desk'));$('[data-upload]').onclick=()=>dialog.showModal();
-    $('[data-flag]').onclick=e=>{flags.has(q.id)?flags.delete(q.id):flags.add(q.id);remember();e.currentTarget.setAttribute('aria-pressed',String(flags.has(q.id)));e.currentTarget.textContent=flags.has(q.id)?'⚑ 已标记':'⚑ 标记';};
-    $('#mcq-prev').onclick=()=>jump(index-1);$('#mcq-next').onclick=()=>index===qs.length-1?dialog.showModal():jump(index+1);
-    $('#mcq-palette').onclick=()=>{
-      const menu=document.createElement('dialog');menu.className='mcq-modal mcq-palette-dialog';
-      menu.innerHTML='<div class="mcq-toolbar"><h2>题号菜单</h2><button type="button">关闭</button></div>'+questionIndexMarkup+paperDownload('assignment',a.id);
-      work.append(menu);menu.querySelector('button').onclick=()=>menu.close();menu.onclose=()=>menu.remove();
-      bindQuestionIndex(menu,{questions:qs,index,flags,answered:q=>answeredIds.has(q.id),jump:i=>{menu.close();jump(i);}});menu.showModal();
-    };
-    let ready=false;
-    mounting=mountInk(host,{api,put,post,userId:state.user.id,scope:scope(q),desk:true,
-      onContent:has=>{if(has)answeredIds.add(q.id);else answeredIds.delete(q.id);remember();if(ready&&!disposed)changed();},
-      onStatus:message=>{if(host.isConnected&&!disposed)$('.mcq-save').textContent=message;}
-    }).then(instance=>{if(disposed||!host.isConnected){instance.destroy();return;}ink=instance;ready=true;}).catch(error=>{if(host.isConnected)$('.mcq-error').textContent=error.message;throw error;});
-    mounting.catch(()=>{});
+
+  const mountHost=document.createElement('div');
+  mountHost.className='uw-upload-host';
+  const original=form.closest('.submit-paper');
+  original.before(mountHost);
+  original.hidden=true;
+
+  const dialog=document.createElement('dialog');
+  dialog.className='mcq-modal writing-submit';
+  dialog.innerHTML='<header><h2>检查并交卷</h2><button type="button" data-dismiss>返回作答</button></header>';
+  dialog.append(form);
+  dialog.querySelector('[data-dismiss]').onclick=()=>dialog.close();
+
+  const lessons=!examMode?mountLessonLinks(mountHost,api):null;
+  const study=state.user?.role==='student'?studyControls({api,toast,user:state.user,assignmentId:a.id,version:a.version}):null;
+
+  const workspace=createAnswerWorkspace({
+    host:mountHost,
+    mode:examMode?'exam':'practice',
+    title:a.title,
+    exitLabel:'← 作业',
+    user:state.user,
+    scopeId:`paper:${a.id}:${a.version}`,
+    calculatorScope:['paper',state.user.id,a.id,a.version],
+    markerScopeForQuestion:q=>JSON.stringify(['paper',state.user.id,a.id,a.version,String(q.id)]),
+    questions:qs,
+    initialIndex:index,
+    h,
+    toast,
+    lessons,
+    study,
+    allowDiscussion:false,
+    paperDownloadMarkup:!examMode?paperDownload('assignment',a.id):'',
+    isFlagged:q=>flags.has(q.id),
+    isAnswered:q=>answeredIds.has(q.id),
+    onToggleFlag:q=>{
+      flags.has(q.id)?flags.delete(q.id):flags.add(q.id);
+      remember();
+    },
+    onIndexChange:nextIdx=>{
+      index=nextIdx;ready=false;remember();
+    },
+    onExit:()=>go('assignments'),
+    onRequestSubmit:({fromDialog}={})=>{
+      if(fromDialog?.open)fromDialog.close();
+      dialog.showModal();
+    },
+    mountCustomStem:({question:q,paperEl})=>{
+      const fileId=q.paperLocation?.fileId||a.mainQuestionFile||a.questionFiles?.find(f=>state.files.get(f)?.mime==='application/pdf');
+      const images=q.questionImages?.length?q.questionImages:!fileId?(a.questionFiles||[]).filter(f=>state.files.get(f)?.mime?.startsWith('image/')):[];
+      if(images.length){
+        const sliceReader=mountQuestionSlices(paperEl,images);
+        return ()=>sliceReader?.destroy?.();
+      }
+      if(fileId){
+        const pdfReader=mountPDFReader(paperEl,{fileId,title:a.title,initialPage:q.paperLocation?.page||1});
+        return ()=>pdfReader?.destroy?.();
+      }
+      paperEl.textContent=q.prompt||a.instructions||'';
+      return ()=>{}
+    },
+    frqAdapter:{
+      uploadButtonLabel:'附件与提交',
+      onOpenUploadDialog:()=>dialog.showModal(),
+      inkConfig:q=>({
+        api,put,post,userId:state.user.id,scope:scope(q),
+        onContent:has=>{
+          if(has)answeredIds.add(q.id);else answeredIds.delete(q.id);
+          remember();
+          if(ready&&!disposed)changed();
+        },
+        onStatus:message=>{if(!disposed)workspace.setSaveStatus(message);},
+      }),
+      onInkMounted:instance=>{ink=instance;ready=Boolean(instance);},
+      onError:err=>{if(!disposed)workspace.setError(err.message);},
+    },
+    proctorConfig:examMode?{
+      maxSwitches:MAX_PROCTOR_SWITCHES,
+      initialProctor:{switchCount:0,maxSwitches:MAX_PROCTOR_SWITCHES},
+      initialPendingEpisodes:readEpisodes(),
+      onPersistEpisodes:writeEpisodes,
+      beforeForceSubmit:async()=>{
+        ink?.checkpoint?.();
+        await ink?.save?.();
+        await flushDeskNotes({userId:state.user.id,scopes:qs.map(scope),put});
+      },
+      sendStrike:async()=>{
+        const count=readEpisodes().length;
+        if(count>=MAX_PROCTOR_SWITCHES){
+          if(form.elements.submissionChecked)form.elements.submissionChecked.checked=true;
+          form.requestSubmit();
+          return {switchCount:count,maxSwitches:MAX_PROCTOR_SWITCHES,forcedSubmitted:true};
+        }
+        return {switchCount:count,maxSwitches:MAX_PROCTOR_SWITCHES,forcedSubmitted:false};
+      },
+      onForcedSubmitted:()=>{writeEpisodes([]);},
+    }:null,
+  });
+  workspace.shell.append(dialog);
+
+  // Preserve custom palette behavior while opening upload dialog on final step
+  const nextBtn=workspace.shell.querySelector('#mcq-next');
+  if(nextBtn){
+    nextBtn.onclick=()=>workspace.getIndex()===qs.length-1?dialog.showModal():workspace.goTo(workspace.getIndex()+1);
   }
-  function jump(i){index=Math.max(0,Math.min(qs.length-1,i));remember();render();$('#mcq-question-heading').focus({preventScroll:true});}
-  render();
-  return {async sync(){await mounting;ink?.checkpoint();await ink?.save();await flushDeskNotes({userId:state.user.id,scopes:qs.map(scope),put});},
-    destroy(){disposed=true;calculator.destroy();ink?.destroy();reader?.destroy();dialog.close();delete document.body.dataset.mcqActive;delete document.body.dataset.mcqQuestionType;}};
+  const exitBtn=workspace.shell.querySelector('[data-exit]');
+  if(exitBtn&&examMode){
+    exitBtn.onclick=()=>dialog.showModal();
+  }
+
+  return {
+    async sync(){
+      await workspace.syncActiveQuestion();
+      ink?.checkpoint?.();
+      await ink?.save?.();
+      await flushDeskNotes({userId:state.user.id,scopes:qs.map(scope),put});
+    },
+    destroy(){
+      disposed=true;
+      lessons?.destroy?.();
+      study?.destroy?.();
+      workspace.destroy();
+      if(dialog.open)dialog.close();
+      dialog.remove();
+      mountHost.remove();
+    },
+  };
 }

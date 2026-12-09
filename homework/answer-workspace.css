@@ -1,0 +1,734 @@
+/* ==========================================================================
+   Unified Answering Workspace Control (.uw-shell)
+   Constant 3-Zone Geometry (Header / Split Stage / Bottom Nav) across
+   Choice, Short-Answer (Notability FRQ), and all future question types,
+   with Exam Mode (locked proctoring) and Non-Exam Mode (open study tools).
+   ========================================================================== */
+
+html:has(body[data-exam-locked="true"]),
+body[data-exam-locked="true"] {
+  overscroll-behavior: none;
+}
+
+html:has(body[data-exam-locked="true"]) #mike-companion,
+body[data-exam-locked="true"] #mike-companion,
+body[data-exam-locked="true"] [data-open-student-mike] {
+  display: none !important;
+  visibility: hidden !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+body[data-exam-locked="true"] .uw-shell,
+body[data-exam-locked="true"] .uw-shell *:not(.student-calculator input, .writing-ink textarea, .writing-ink [contenteditable="true"], .ink-text-editor textarea, .mcq-short textarea, .uw-generic-desk input, .uw-generic-desk textarea) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body[data-exam-locked="true"] .uw-shell .question-paper img {
+  -webkit-user-drag: none;
+}
+
+body[data-exam-veiled="true"] .uw-shell :is(.uw-stage, .uw-footer) {
+  filter: blur(22px);
+  opacity: .16;
+  pointer-events: none !important;
+}
+
+/* Outer 3-Zone Shell: immutable dimensions regardless of question type */
+.uw-upload-host {
+  display: contents;
+}
+
+html body[data-mcq-active="true"] :is(#main, #homework-main):has(.uw-shell) {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #edf1ee;
+}
+
+html body[data-mcq-active="true"] .mcq-work.uw-shell {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto minmax(0, 1fr) auto auto !important;
+  align-content: stretch !important;
+  width: 100% !important;
+  max-width: 1620px !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  margin: 0 auto !important;
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom)) !important;
+  gap: 6px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  background: transparent;
+}
+
+/* Zone 1: Fixed Top Chrome Bar */
+html body[data-mcq-active="true"] .uw-shell > .uw-header {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 6px 12px !important;
+  min-height: 40px;
+  padding: 2px 4px !important;
+  margin: 0 !important;
+  position: static !important;
+}
+
+/* Leave breathing room for top-right Mike launcher pill in Non-Exam Mode */
+html body[data-uw-mode="practice"][data-mcq-active="true"] .uw-shell > .uw-header {
+  padding-right: 48px !important;
+}
+
+html body[data-mcq-active="true"] .uw-shell > .uw-header > h1 {
+  margin: 0 !important;
+  font-size: 16px !important;
+  font-weight: 700;
+  line-height: 1.3;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html body[data-mcq-active="true"] .uw-shell > .uw-header > [data-exit] {
+  min-height: 34px !important;
+  padding: 0 11px !important;
+  font-size: 13px !important;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+
+html body[data-mcq-active="true"] .uw-shell .mcq-session-status {
+  grid-column: 3 !important;
+  grid-row: 1 !important;
+  max-width: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  flex-wrap: nowrap;
+  gap: 6px 8px !important;
+}
+
+html body[data-mcq-active="true"] .uw-shell .mcq-top .mcq-save {
+  inline-size: auto !important;
+  min-block-size: 0 !important;
+  min-height: 28px !important;
+  padding: 2px 8px !important;
+  border-radius: 999px;
+  font-size: 12px !important;
+  white-space: nowrap;
+}
+
+html body[data-mcq-active="true"] .uw-shell button.mcq-save {
+  border: 1px solid #cad6d0;
+  background: #ffffff;
+}
+
+.uw-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #c9d7e4;
+  background: #eef4fa;
+  color: #1e4668;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.uw-mode-pill svg {
+  flex: 0 0 auto;
+}
+
+/* Zone 2: Constant Split-Pane Stage (>82% viewport height) */
+html body[data-mcq-active="true"] .uw-shell > .uw-stage {
+  --frq-read-w: 48%;
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, var(--frq-read-w)) 12px minmax(0, 1fr) !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 6px 0 !important;
+  overflow: hidden !important;
+}
+
+.uw-stage > .uw-stem-toolbar {
+  grid-area: 1 / 1 !important;
+  min-width: 0;
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 0 4px 2px 2px !important;
+}
+
+.uw-stage > .uw-stem-toolbar .question-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.uw-stage > .uw-stem-toolbar .question-tools button,
+.uw-stage > .uw-stem-toolbar .mcq-study-tools summary {
+  min-height: 32px !important;
+  padding: 3px 10px !important;
+  font-size: 12.5px !important;
+  border-radius: 8px;
+}
+
+.uw-stage > .writing-tabs {
+  display: none !important;
+}
+
+.uw-stage > .uw-stem-pane {
+  grid-area: 2 / 1 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+html body[data-mcq-active="true"] .uw-stage > .uw-stem-pane > .question-paper {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 14px 16px !important;
+  background: #ffffff;
+  border: 1px solid #cfd9d5;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+}
+
+.uw-stage > .uw-stem-pane > #mcq-accessible:not([hidden]) {
+  flex: 0 0 40%;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+
+.uw-stage > .writing-split-handle {
+  grid-area: 1 / 2 / 3 / 3 !important;
+  display: grid !important;
+  place-items: center;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+/* Pluggable Right-Hand Answer Slot */
+.uw-stage > .uw-answer-pane {
+  grid-area: 1 / 3 / 3 / 4 !important;
+  display: flex !important;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 1) Choice Renderer Inside Right Answer Slot */
+.uw-choice-desk {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #ffffff;
+  border: 1px solid #cfd9d5;
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-sizing: border-box;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+}
+
+html body[data-mcq-active="true"] .uw-choice-desk > .uw-choice-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 12px !important;
+}
+
+.uw-choice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.uw-choice-head > span {
+  display: inline-flex !important;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #17324d;
+}
+
+.uw-choice-head > span small {
+  font-size: 12px;
+  font-weight: 450;
+  color: #5b6e78;
+}
+
+html body[data-mcq-active="true"] .uw-choice-head > #mcq-clear {
+  min-height: 30px !important;
+  padding: 2px 10px !important;
+  font-size: 12.5px !important;
+  border: 1px solid #cdd8d4 !important;
+  border-radius: 999px !important;
+  background: #f8faf9 !important;
+}
+
+html body[data-mcq-active="true"] .uw-choice-desk .mcq-letters {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 9px !important;
+  width: 100% !important;
+  padding: 0 !important;
+}
+
+html body[data-mcq-active="true"] .uw-choice-desk .answer-pair {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch;
+  min-height: 50px;
+  border: 1px solid #c8d5d1;
+  border-radius: 11px;
+  background: #ffffff;
+  transition: border-color .14s, background-color .14s;
+}
+
+html body[data-mcq-active="true"] .uw-choice-desk .answer-pair:hover {
+  border-color: #8fb2a8;
+  background: #f7fbf9;
+}
+
+html body[data-mcq-active="true"] .uw-choice-desk .answer-pair:has([data-choice][aria-checked="true"]) {
+  border-color: #245750;
+  background: #e6f2ee;
+  box-shadow: inset 0 0 0 1px #245750;
+}
+
+html body[data-mcq-active="true"] .uw-choice-desk .answer-pair > [data-choice] {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px 14px !important;
+  text-align: left;
+  font-size: 15px !important;
+  font-weight: 600;
+}
+
+html body[data-mcq-active="true"] .uw-choice-desk .answer-pair > [data-choice] > span {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #edf2f0;
+  color: #1b394e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+html body[data-mcq-active="true"] .uw-choice-desk .answer-pair > [data-choice][aria-checked="true"] {
+  background: #23534d !important;
+  color: #ffffff !important;
+}
+
+html body[data-mcq-active="true"] .uw-choice-desk .answer-pair > [data-choice][aria-checked="true"] > span {
+  background: rgba(255, 255, 255, .2);
+  color: #ffffff;
+}
+
+html body[data-mcq-active="true"] .uw-choice-desk .answer-pair > [data-choice] > small {
+  font-size: 14px;
+  font-weight: 450;
+  line-height: 1.45;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+html body[data-mcq-active="true"] .uw-choice-desk .answer-pair > .strike-dot {
+  flex: 0 0 72px !important;
+  width: 72px !important;
+  min-width: 60px !important;
+  border-left: 1px solid #d2deda !important;
+  font-size: 15px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 2) FRQ / Notability Renderer Inside Right Answer Slot */
+.uw-stage > .uw-answer-pane > .uw-frq-desk {
+  grid-area: auto !important;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  margin: 0 !important;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* 3) Future Generic / Numeric Renderer Inside Right Answer Slot */
+.uw-generic-desk {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  height: 100%;
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #cfd9d5;
+  box-sizing: border-box;
+  overflow: auto;
+}
+
+.uw-generic-input,
+.uw-generic-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #bfcdd4;
+  border-radius: 10px;
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+}
+
+/* Zone 3: Fixed Bottom Navigation Dock (100% stationary across all question types!) */
+html body[data-mcq-active="true"] .uw-shell > .uw-footer.mcq-answerbar {
+  grid-column: 1 / -1 !important;
+  grid-row: 3 !important;
+  position: relative !important;
+  inset: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 6px 12px !important;
+  background: #ffffff !important;
+  border: 1px solid #cfd9d5 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .04) !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+  z-index: 5 !important;
+}
+
+html body[data-mcq-active="true"] .uw-shell > .uw-footer > .answer-navigation {
+  display: grid !important;
+  grid-template-columns: minmax(96px, 148px) minmax(96px, 156px) minmax(112px, 168px) !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  width: 100% !important;
+  gap: 10px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+html body[data-mcq-active="true"] .uw-shell > .uw-footer > .answer-navigation > button {
+  min-height: 38px !important;
+  padding: 6px 14px !important;
+  font-size: 13.5px !important;
+  font-weight: 600;
+  border-radius: 9px;
+}
+
+html body[data-mcq-active="true"] .uw-shell > .mcq-error:empty {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Phone Adaptive Stage (<= 700px): Same 3-Zone Outer Frame, Zero Jump!
+   ========================================================================== */
+@media (max-width: 700px) {
+  html body[data-mcq-active="true"] .mcq-work.uw-shell {
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom)) !important;
+    gap: 4px !important;
+  }
+
+  html body[data-mcq-active="true"] .uw-shell > .uw-header {
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    min-height: 0 !important;
+    gap: 2px 6px !important;
+    padding: 1px 2px !important;
+  }
+
+  html body[data-uw-mode="practice"][data-mcq-active="true"] .uw-shell > .uw-header {
+    padding-right: 44px !important;
+  }
+
+  html body[data-mcq-active="true"] .uw-shell > .uw-header > [data-exit] {
+    min-height: 30px !important;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+  }
+
+  html body[data-mcq-active="true"] .uw-shell > .uw-header > h1 {
+    font-size: 13.5px !important;
+  }
+
+  html body[data-mcq-active="true"] .uw-shell .mcq-session-status {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    justify-content: flex-start !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 4px !important;
+  }
+
+  html body[data-mcq-active="true"] .uw-shell .mcq-session-status::-webkit-scrollbar {
+    display: none;
+  }
+
+  html body[data-mcq-active="true"] .uw-shell .mcq-session-status > :is(.sp-proctor-pill, .uw-mode-pill, .sp-fullscreen-btn, .mcq-save) {
+    min-height: 24px !important;
+    padding: 1px 7px !important;
+    font-size: 11px !important;
+    flex: 0 0 auto;
+  }
+
+  html body[data-mcq-active="true"] .uw-shell .mcq-session-status > #mcq-timer {
+    margin-left: auto;
+    font-size: 11.5px !important;
+    flex: 0 0 auto;
+  }
+
+  .uw-stage > .writing-split-handle {
+    display: none !important;
+  }
+
+  /* Mobile Stack Layout (Choice & compact question types) */
+  html body[data-mcq-active="true"] .uw-shell > .uw-stage[data-mobile-layout="stack"] {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+  }
+
+  .uw-stage[data-mobile-layout="stack"] > .uw-stem-toolbar {
+    flex: 0 0 auto;
+    padding: 0 !important;
+  }
+
+  .uw-stage[data-mobile-layout="stack"] > .uw-stem-pane {
+    flex: 0 1 auto;
+    height: auto;
+    max-height: 48%;
+    min-height: 0;
+  }
+
+  .uw-stage[data-mobile-layout="stack"].has-mobile-figure > .uw-stem-pane {
+    flex: 1 1 auto;
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+  }
+
+  html body[data-mcq-active="true"] .uw-stage[data-mobile-layout="stack"] > .uw-stem-pane > .question-paper {
+    flex: 0 1 auto !important;
+    height: auto !important;
+    padding: 8px 10px !important;
+    border-radius: 11px;
+  }
+
+  html body[data-mcq-active="true"] .uw-stage[data-mobile-layout="stack"].has-mobile-figure > .uw-stem-pane > .question-paper {
+    flex: 1 1 auto !important;
+    height: 100% !important;
+  }
+
+  .uw-stage[data-mobile-layout="stack"].has-mobile-figure .mcq-figure-toggle {
+    display: inline-flex;
+    align-self: flex-start;
+    min-height: 30px !important;
+    padding: 2px 10px !important;
+    font-size: 12px !important;
+    border-radius: 999px;
+  }
+
+  .uw-stage[data-mobile-layout="stack"] > .uw-answer-pane {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .uw-stage[data-mobile-layout="stack"].has-mobile-figure > .uw-answer-pane {
+    flex: 0 0 auto;
+    max-height: 46%;
+  }
+
+  .uw-choice-desk {
+    padding: 8px 10px;
+    border-radius: 11px;
+  }
+
+  html body[data-mcq-active="true"] .uw-choice-desk > .uw-choice-card {
+    gap: 6px !important;
+  }
+
+  .uw-choice-head > span {
+    font-size: 12.5px;
+  }
+
+  html body[data-mcq-active="true"] .uw-choice-desk .mcq-letters {
+    grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)) !important;
+    gap: 5px !important;
+  }
+
+  /* When options carry written text, keep single-column readability if >12 chars, else compact pills */
+  html body[data-mcq-active="true"] .uw-choice-desk .mcq-letters:has([data-choice] > small) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 5px !important;
+  }
+
+  html body[data-mcq-active="true"] .uw-choice-desk .answer-pair {
+    min-height: 40px;
+    border-radius: 9px;
+  }
+
+  html body[data-mcq-active="true"] .uw-choice-desk .mcq-letters:not(:has([data-choice] > small)) .answer-pair {
+    flex-direction: column !important;
+  }
+
+  html body[data-mcq-active="true"] .uw-choice-desk .mcq-letters:not(:has([data-choice] > small)) .answer-pair > [data-choice] {
+    justify-content: center;
+    padding: 6px 4px !important;
+  }
+
+  html body[data-mcq-active="true"] .uw-choice-desk .mcq-letters:not(:has([data-choice] > small)) .answer-pair > .strike-dot {
+    flex: 0 0 28px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 28px !important;
+    border-left: 0 !important;
+    border-top: 1px solid #d7e2de !important;
+    font-size: 14px !important;
+  }
+
+  html body[data-mcq-active="true"] .uw-choice-desk .mcq-letters:has([data-choice] > small) .answer-pair > [data-choice] {
+    padding: 6px 9px !important;
+    font-size: 13.5px !important;
+  }
+
+  html body[data-mcq-active="true"] .uw-choice-desk .mcq-letters:has([data-choice] > small) .answer-pair > .strike-dot {
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+  }
+
+  .uw-choice-desk .strike-dot::after {
+    content: none !important;
+  }
+
+  /* Mobile Tabs Layout (FRQ / Short-Answer & Rich Canvas Types) */
+  html body[data-mcq-active="true"] .uw-shell > .uw-stage[data-mobile-layout="tabs"] {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto minmax(0, 1fr) !important;
+    gap: 4px !important;
+  }
+
+  .uw-stage[data-mobile-layout="tabs"] > .uw-stem-toolbar {
+    grid-area: 1 / 1 !important;
+  }
+
+  .uw-stage[data-mobile-layout="tabs"] > .writing-tabs {
+    grid-area: 2 / 1 !important;
+    display: flex !important;
+    justify-self: start;
+    gap: 3px;
+    background: #e6edf2;
+    border-radius: 8px;
+    padding: 2px;
+  }
+
+  .uw-stage[data-mobile-layout="tabs"] > .uw-stem-pane,
+  .uw-stage[data-mobile-layout="tabs"] > .uw-answer-pane {
+    grid-area: 3 / 1 !important;
+    height: 100% !important;
+    max-height: none !important;
+  }
+
+  .uw-stage[data-mobile-layout="tabs"][data-pane="write"] > .uw-stem-pane,
+  .uw-stage[data-mobile-layout="tabs"][data-pane="read"] > .uw-answer-pane {
+    display: none !important;
+  }
+
+  /* Mobile Zone 3 Bottom Dock */
+  html body[data-mcq-active="true"] .uw-shell > .uw-footer.mcq-answerbar {
+    padding: 4px 8px !important;
+    border-radius: 10px !important;
+  }
+
+  html body[data-mcq-active="true"] .uw-shell > .uw-footer > .answer-navigation {
+    grid-template-columns: 1fr auto 1fr !important;
+    gap: 6px !important;
+  }
+
+  html body[data-mcq-active="true"] .uw-shell > .uw-footer > .answer-navigation > button {
+    min-height: 38px !important;
+    padding: 5px 10px !important;
+    font-size: 13px !important;
+  }
+}
+
+@media print {
+  body[data-exam-locked="true"] > * {
+    display: none !important;
+  }
+  body[data-exam-locked="true"]::before {
+    content: "考试模式锁屏监考进行中，严禁打印或导出题面。";
+    display: block;
+    padding: 56px 24px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: #17324d;
+  }
+}

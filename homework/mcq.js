@@ -1,21 +1,18 @@
 import {windowClosed,deadlineText} from './late-window.js';
-import {createCalculatorTool} from './calculator-button.js';
-import {removeClosedDialog, enterQuestion} from './workspace-controls.js';
-import {bindDisclosureMenus} from './disclosure-menu.js';
+import {requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
+import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js';
+import {removeClosedDialog} from './workspace-controls.js';
 import {mergeDraft,compareDraft,attachments,attemptDrafts} from './attempt-sync.js';
 import {paperDownload} from './paper-download.js';
 import {readingPositions} from './reading-positions.js';
 import {mountLessonLinks} from './lesson-panel.js';
-import {questionView,answerNavigation,bindQuestionPaper,questionIndexMarkup,bindQuestionIndex,mountQuestionMenu} from './question-view.js';
-import {questionMarker} from './question-marker.js';
 import {studyControls} from './study-workflow.js';
 import {classKey} from './course-scope.js';
 import {attemptClock} from './mcq-session.js';
-import {bindDeskTabs,deskTabs} from './writing-desk.js';
-import {mountInk,flushDeskNotes} from './ink.js';
+import {flushDeskNotes} from './ink.js';
 import {createImportUI} from './mcq-import.js';
 export function createMCQUI(ctx){
- const {main,state,api,post,put,go,h,toast}=ctx,$=s=>main.querySelector(s);let disposed=false,timer,uploading=0,ink=null,study=null,closeStudyTools,calculator;const lessons=mountLessonLinks(main,api);state.viewCleanup=()=>{calculator?.destroy();closeStudyTools?.();lessons.destroy();study?.destroy();ink?.destroy();disposed=true;clearTimeout(timer);delete document.body.dataset.mcqActive;delete document.body.dataset.mcqQuestionType};
+ const {main,state,api,post,put,go,h,toast}=ctx,$=s=>main.querySelector(s);let disposed=false,timer,uploading=0,ink=null,study=null,workspace=null;const lessons=mountLessonLinks(main,api);state.viewCleanup=()=>{workspace?.destroy();workspace=null;lessons.destroy();study?.destroy();ink?.destroy();disposed=true;clearTimeout(timer);delete document.body.dataset.mcqActive;delete document.body.dataset.mcqQuestionType};
  const fail=e=>{if(!disposed&&$('.mcq-error'))$('.mcq-error').textContent=e.message};
  function base(title,body){main.innerHTML=`<section class="mcq-work"><header class="mcq-toolbar mcq-top"><button id="mcq-back">← 作业</button><h1>${h(title)}</h1><div class="mcq-session-status"><button type="button" class="mcq-save" aria-label="查看同步详情"></button><button id="mcq-retry-save" hidden>重试保存</button><span id="mcq-timer"></span></div></header>${body}<p class="mcq-error" role="alert"></p></section>`;$('#mcq-back').onclick=()=>go('assignments')}
  async function analysis(id){const d=await api('mcq/analysis/'+id);if(disposed)return;base(d.assignment.title,`<section class="mcq-card"><div class="mcq-toolbar"><h2>逐题分析 · v${d.assignment.version}</h2><span>本版本 ${d.currentCount} 份提交</span><button id="mcq-roster">查看提交名单</button></div><div class="mcq-analysis">${d.questions.filter(q=>q.type==='choice').map(q=>`<details><summary>第 ${h(q.id)} 题 · 答对 ${q.distribution[q.correctOptions[0]]||0} / ${d.currentCount} · 未答 ${q.unanswered}</summary><div class="mcq-toolbar"><button data-analysis-zoom aria-pressed="false">放大题面</button></div><div class="mcq-import-grid"><div class="mcq-paper">${q.questionImages.map(f=>`<img src="/api/homework/files/${encodeURIComponent(f)}" alt="第 ${h(q.id)} 题">`).join('')}</div><div><strong>已确认答案 ${h(q.correctOptions[0])}</strong><p>${h(q.sourcePages||'')}</p><button data-change-key="${h(q.id)}">修改答案与预览重算</button>${q.options.map(o=>`<div class="mcq-distribution"><b>${o.label}</b><meter min="0" max="${Math.max(1,d.currentCount)}" value="${q.distribution[o.label]}"></meter><span>${q.distribution[o.label]} 人</span></div>`).join('')}</div></div></details>`).join('')}</div><p>修改已发布题目会产生新版本；已发布的历史成绩保留，重新评分需先复核。</p></section>`);$('#mcq-roster').onclick=()=>go('overview/'+id);main.querySelectorAll('[data-analysis-zoom]').forEach(b=>b.onclick=()=>{const zoom=b.closest('details').querySelector('.mcq-paper').classList.toggle('zoom');b.setAttribute('aria-pressed',String(zoom));b.textContent=zoom?'适应宽度':'放大题面'});
@@ -58,9 +55,11 @@ export function createMCQUI(ctx){
  if(windowClosed(a)&&(!t||!t.startedAt&&!t.submittedId)){
    base(a.title,'<section class="mcq-card"><h2>补交已截止</h2></section>');showRemainingDrafts();return;
  }
- if(t?.submittedId){if(windowClosed(a)){a.allowResubmit=false;a.zeroRetry=false;}base(a.title,`<section class="mcq-card"><h2>${a.zeroRetry?'零分可重做':'已提交'}</h2><p>${a.zeroRetry?'重新交卷并出分后，按新成绩统计。':'回执已保存 · 批改完成后可查看成绩'}</p><div class="task-action-row"><button id="mcq-result" class="${a.zeroRetry?'secondary':'primary'}">查看提交与成绩</button>${paperDownload('receipt',t.submittedId)}${a.allowResubmit?`<button id="mcq-restart" class="${a.zeroRetry?'primary':'secondary'}">重新作答</button>`:''}</div></section>`);showRemainingDrafts();$('#mcq-result').onclick=()=>go('result/'+t.submittedId);if($('#mcq-restart'))$('#mcq-restart').onclick=async event=>{const button=event.currentTarget;button.disabled=true;try{t=(await post('mcq/attempt/'+id+'/restart',{receiptId:t.submittedId,revision:0,answers:{}})).attempt;if(!disposed)start()}catch(e){fail(e);button.disabled=false}};return;}
- if(!t||t.returnedFrom&&!t.startedAt){base(a.title,`<section class="mcq-card mcq-preflight"><h2>${a.questions.length} 道题 · ${a.timeLimitMinutes?a.timeLimitMinutes+' 分钟':'不限时'}</h2><p>${a.lateUntil?h(deadlineText(a,v=>new Date(v).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})))+'。':''}选择答案后自动保存，刷新页面可继续。${a.timeLimitMinutes?'开始后持续计时，离开页面不暂停。':''}</p><p>${a.assessmentMode==='exam'?'测验期间 Mike 仅提供操作帮助。':'Mike 可解释一般概念，不代答当前作业。'}</p><div class="task-action-row"><button id="mcq-start" class="primary">开始作答</button>${!a.timeLimitMinutes && a.assessmentMode!=='exam'?paperDownload('assignment',id):''}</div></section>`);$('#mcq-start').onclick=async event=>{const button=event.currentTarget;button.disabled=true;try{t=(await post('mcq/attempt/'+id,t ? {...t,revision:t.revision} : {revision:0,answers:{},flags:[],index:0})).attempt;if(!disposed)start()}catch(e){fail(e);button.disabled=false}};return;}start();
+ const isExamMode=()=>a.assessmentMode==='exam'||Boolean(a.timeLimitMinutes);
+ if(t?.submittedId){if(windowClosed(a)){a.allowResubmit=false;a.zeroRetry=false;}base(a.title,`<section class="mcq-card"><h2>${a.zeroRetry?'零分可重做':'已提交'}</h2><p>${a.zeroRetry?'重新交卷并出分后，按新成绩统计。':'回执已保存 · 批改完成后可查看成绩'}</p><div class="task-action-row"><button id="mcq-result" class="${a.zeroRetry?'secondary':'primary'}">查看提交与成绩</button>${paperDownload('receipt',t.submittedId)}${a.allowResubmit?`<button id="mcq-restart" class="${a.zeroRetry?'primary':'secondary'}">重新作答</button>`:''}</div></section>`);showRemainingDrafts();$('#mcq-result').onclick=()=>go('result/'+t.submittedId);if($('#mcq-restart'))$('#mcq-restart').onclick=async event=>{const button=event.currentTarget;button.disabled=true;if(isExamMode())void requestExamFullscreen();try{t=(await post('mcq/attempt/'+id+'/restart',{receiptId:t.submittedId,revision:0,answers:{}})).attempt;if(!disposed)start()}catch(e){if(isExamMode())void exitExamFullscreen();fail(e);button.disabled=false}};return;}
+ if(!t||t.returnedFrom&&!t.startedAt){base(a.title,`<section class="mcq-card mcq-preflight"><h2>${a.questions.length} 道题 · ${a.timeLimitMinutes?a.timeLimitMinutes+' 分钟':'不限时'}</h2><p>${a.lateUntil?h(deadlineText(a,v=>new Date(v).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})))+'。':''}选择答案后自动保存，刷新页面可继续。${a.timeLimitMinutes?'开始后持续计时，离开页面不暂停。':''}</p><p>${isExamMode()?'本场作业开启考试模式：全程锁屏监考，关闭 AI 助手与学习重点，累计切屏 3 次将触发强制交卷。':'非考试模式：Mike 可解释一般概念（不代答当前作业），并可查看学习重点或随时返回保存草稿。'}</p><div class="task-action-row"><button id="mcq-start" class="primary">开始作答</button>${!isExamMode()?paperDownload('assignment',id):''}</div></section>`);$('#mcq-start').onclick=async event=>{const button=event.currentTarget;button.disabled=true;if(isExamMode())void requestExamFullscreen();try{t=(await post('mcq/attempt/'+id,t ? {...t,revision:t.revision} : {revision:0,answers:{},flags:[],index:0})).attempt;if(!disposed)start()}catch(e){if(isExamMode())void exitExamFullscreen();fail(e);button.disabled=false}};return;}start();
  function start(selectedDraft){
+ const examMode=isExamMode();
  const drafts=attemptDrafts(draftScope()),copies=selectedDraft?[selectedDraft]:drafts.pending();
  if(copies.length>1 && !attemptClock(a,t).expired){
    base(a.title,'<section class="mcq-card"><h2>选择要继续的本机草稿</h2><p>其他草稿仍会保留。</p><div class="task-action-row" data-copies></div></section>');
@@ -69,19 +68,21 @@ export function createMCQUI(ctx){
      const when=entry.draft.savedAt?new Date(entry.draft.savedAt).toLocaleString():'较早保存';
      const answers=a.questions.flatMap((q,i)=>{const value=entry.draft.answers[q.id]||entry.draft.responses?.[q.id]?.text;return value?['第 '+(i+1)+' 题 '+String(value).slice(0,16)]:[];});
      button.textContent=when+' · '+(answers.slice(0,2).join('，')||'查看草稿');
-     button.onclick=()=>start(entry);$('[data-copies]').append(button);
+     button.onclick=()=>{if(examMode)void requestExamFullscreen();start(entry);};$('[data-copies]').append(button);
    }
    return;
  }
  document.body.dataset.mcqActive='true';let index=Math.max(0,Math.min(t.index||0,a.questions.length-1)),answers={...t.answers},flags=new Set(t.flags),excluded={...t.excluded},freeText=t.freeText||'',files=t.files||[],responses=structuredClone(t.responses||{}),revision=t.revision,saving=Promise.resolve(),dirty=false,saveError=false,conflict=false,generation=0,submitting=false,lastSave='已保存',saveTimer;const initialViews={...t.views},storage=draftScope();
- calculator=createCalculatorTool({scope:[storage],toast});
+ const proctorStorageKey='uw-proctor:'+storage;
+ const readProctorEpisodes=()=>{try{return JSON.parse(localStorage.getItem(proctorStorageKey)||'[]')||[];}catch{return [];}};
+ const writeProctorEpisodes=list=>{try{if(list?.length)localStorage.setItem(proctorStorageKey,JSON.stringify(list));else localStorage.removeItem(proctorStorageKey);}catch{}};
  let comparisonDraft=null,queueChecked=false,baseDraft=structuredClone(t),pendingCount=0,flushing=null,comparing=false,lastConfirmed=t.updatedAt||t.startedAt;
  function useDraft(d){answers={...d.answers};flags=new Set(d.flags);excluded={...d.excluded};index=d.index||0;freeText=d.freeText||'';files=d.files||[];responses=structuredClone(d.responses||{});}
  {const cached=copies.length===1?copies[0].draft:null;if(cached){drafts.restore(copies[0]);comparisonDraft=cached.comparisonDraft||null;Object.assign(initialViews,cached.views);useDraft(cached);dirty=true;if(cached.needsCompare||cached.revision!==revision){baseDraft=cached.baseDraft||null;conflict=saveError=true;lastSave='两台设备有更新 · 查看同步';}}}
  const inkScopes=q=>({assignmentId:id,questionId:q.id,deskRun:'attempt-'+(t.sequence||0),paperVersion:a.version});
  const drawn=new Set();
  const views=readingPositions(storage+':reading',initialViews);
- function clearLocalAttempt(){views.clear();drafts.clear();}
+ function clearLocalAttempt(){views.clear();drafts.clear();writeProctorEpisodes([]);}
  const requested=new URLSearchParams(location.hash.split('?')[1]||'').get('question');
  if(requested){const qIndex=a.questions.findIndex(q=>String(q.id)===requested);if(qIndex>=0)index=qIndex;}
  index=Math.max(0,Math.min(Number.isInteger(index)?index:0,a.questions.length-1));
@@ -90,9 +91,12 @@ export function createMCQUI(ctx){
  let deadlineActive=false,checkingDeadline=false,receiptId='',blockedRevision,automaticRetries=0;
  function inkPending(){try{return a.questions.filter(q=>q.type==='short'&&localStorage.getItem('mike-ink:'+state.user.id+':'+JSON.stringify({assignmentId:id,questionId:q.id}))).length;}catch{return null;}}
  let refreshSyncDetails,inkStatus='';
- function showStatus(text){lastSave=text;if(disposed)return;const status=$('.mcq-save');if(!status)return;
-   status.textContent=inkStatus||(pendingCount&&!saveError&&!deadlineActive?'附件待同步 '+pendingCount+' 份':text);status.onclick=syncDetails;status.setAttribute('aria-label',status.textContent+'，查看同步详情');refreshSyncDetails?.();
-   const retry=$('#mcq-retry-save');if(retry){retry.hidden=!saveError&&!pendingCount&&!deadlineActive;retry.textContent=receiptId?'查看回执':deadlineActive?'核对交卷状态':conflict?'查看不同作答':'立即同步';retry.onclick=()=>{if(receiptId)go('result/'+receiptId);else if(deadlineActive){automaticRetries=0;void finishDeadline();}else void reconcile().catch(fail);};}
+ function showStatus(text){lastSave=text;if(disposed)return;
+   const shown=inkStatus||(pendingCount&&!saveError&&!deadlineActive?'附件待同步 '+pendingCount+' 份':text);
+   workspace?.setSaveStatus(shown,{ariaLabel:shown+'，查看同步详情'});
+   refreshSyncDetails?.();
+   const retry=workspace?.retrySaveBtn||$('#mcq-retry-save');
+   if(retry){retry.hidden=!saveError&&!pendingCount&&!deadlineActive;retry.textContent=receiptId?'查看回执':deadlineActive?'核对交卷状态':conflict?'查看不同作答':'立即同步';retry.onclick=()=>{if(receiptId)go('result/'+receiptId);else if(deadlineActive){automaticRetries=0;void finishDeadline();}else void reconcile().catch(fail);};}
  }
  async function reconcile(){
    if(disposed||comparing)return;
@@ -102,7 +106,8 @@ export function createMCQUI(ctx){
        const mine=snapshot(),{merged,conflicts}=mergeDraft(baseDraft,mine,remote);
        comparisonDraft={local:mine,account:remote};persist();
        if(conflicts.length&&!(await compareDraft(main,conflicts)))return;
-       if(disposed)return;useDraft(merged);revision=remote.revision;baseDraft=structuredClone(remote);conflict=saveError=false;dirty=true;generation++;persist();render();
+       if(disposed)return;useDraft(merged);revision=remote.revision;baseDraft=structuredClone(remote);conflict=saveError=false;dirty=true;generation++;persist();
+       workspace?.goTo(index);workspace?.repaintQuestion();showStatus(lastSave);
      }finally{comparing=false;}
    }
    await save();await flushFiles();
@@ -155,7 +160,7 @@ export function createMCQUI(ctx){
        if(!answer.files.includes(out.file.id)){answer.files.push(out.file.id);changed();}
        await save();
        if(conflict||!baseDraft?.responses?.[row.q]?.files?.includes(out.file.id))return;
-       await attachments.remove(row.id);pendingCount--;showFiles();
+       await attachments.remove(row.id);pendingCount--;workspace?.paintAttachments();
      }}finally{uploading--;showStatus(lastSave);}
    })().finally(()=>{flushing=null;});return flushing;
  }
@@ -166,86 +171,17 @@ export function createMCQUI(ctx){
    showStatus(local?'已有交卷回执 · 本机修改另存为草稿':'已有交卷回执 · 作答仅在此页，请保持页面打开');
    throw Object.assign(Error('这份作业已有回执，请核对本机作答。'),{receipt:receiptId});
  }baseDraft=structuredClone(r.attempt);comparisonDraft=null;lastConfirmed=r.attempt.updatedAt||new Date().toISOString();revision=r.attempt.revision;saveError=false;conflict=false;if(!disposed&&$('.mcq-error'))$('.mcq-error').textContent='';dirty=gen!==generation;if(dirty)persist();else drafts.clear();showStatus(dirty?'保存中…':'已保存 '+new Date(lastConfirmed).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}))}catch(e){if(e.receipt)throw e;saveError=true;conflict=e.status===409;const local=persist();showStatus(!local?'作答还在这个页面 · 请保持页面打开':conflict?'另一台设备也有修改 · 本机作答已保留':'作答已留在本机 · 联网后可同步');fail(conflict?Error('请核对两处作答，再选择要保留的内容。'):e);throw e}});return saving;}
- function storeView(){const paper=$('.mcq-paper');if(paper)views.set(a.questions[index].id,{zoom:paper.classList.contains('zoom'),x:paper.scrollLeft,y:paper.scrollTop,text:!$('#mcq-accessible')?.hidden});}
- function jump(n){if(submitting)return;const previous=index;storeView();index=Math.max(0,Math.min(a.questions.length-1,n));render();if(index!==previous)enterQuestion($('.mcq-question'));changed();main.scrollTo({top:0,behavior:'instant'});$('#mcq-question-heading')?.focus({preventScroll:true});}
- function update(){const q=a.questions[index];main.querySelectorAll('[data-choice]').forEach(b=>{const val=b.dataset.choice;b.setAttribute('aria-checked',String(answers[q.id]===val));b.classList.toggle('excluded',(excluded[q.id]||[]).includes(val));b.tabIndex=answers[q.id]===val||(!answers[q.id]&&val===q.options[0]?.label)?0:-1});const clear=$('#mcq-clear');if(clear)clear.disabled=!answers[q.id];const f=$('#mcq-flag');f.setAttribute('aria-pressed',String(flags.has(q.id)));f.textContent=flags.has(q.id)?'⚑ 已标记':'⚑ 标记';for(const dot of main.querySelectorAll('[data-strike]'))dot.setAttribute('aria-pressed',String((excluded[q.id]||[]).includes(dot.dataset.strike)));}
- function render(){closeStudyTools?.();lessons.destroy();ink?.destroy();ink=null;inkStatus='';const q=a.questions[index];document.body.dataset.mcqQuestionType=q.type;const view=views.get(q.id)||{},response=responses[q.id]||{text:'',files:[]};const frq=q.type==='short';const screen=questionView(frq&&q.questionImages?.length?{...q,prompt:'',promptSupplement:false}:q,h,{number:index+1,zoom:view.zoom,textOpen:view.text,label:`第 ${index+1} / ${a.questions.length} 题${q.type==='short'?' · 简答':''}${Number.isFinite(q.maxPoints)?' · '+q.maxPoints+' 分':''}`});
- base(a.title,`<section class="mcq-question ${frq?'writing-desk':''}">${screen.tools}${frq?deskTabs:''}${screen.paper}${q.type==='short'?`<section class="mcq-card mcq-short writing-answer"><header class="writing-title"><h2>我的答案</h2><label class="writing-attach">添加附件<input id="mcq-files" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple></label></header><div data-ink></div><div id="mcq-attachments"></div>${freeText||files.length?`<details class="mcq-legacy"><summary>之前保存的共同作答（已保留）</summary><p class="mcq-question-text">${h(freeText)}</p><p>旧版本内容会一并提交；本题答案请填写在上方，旧内容不会自动算作每题已答。</p>${files.map((f,i)=>`<a href="/api/homework/files/${encodeURIComponent(f)}" target="_blank" rel="noopener">原附件 ${i+1}</a>`).join(" · ")}</details>`:""}</section>`:''}</section><div class="mcq-answerbar">${screen.choices}${answerNavigation({choice:q.type!=='short',first:index===0,last:index===a.questions.length-1})}</div>`);
- showStatus(lastSave);paintClock();update();
- const tools=$('.question-tools'),marker=questionMarker(tools,JSON.stringify(['assignment',state.user.id,id,a.version,String(q.id)]),toast);
- const paper=bindQuestionPaper(main,marker,{view,changed:storeView});
- if(q.type==='choice'&&q.questionImages?.length){
-   const toggle=document.createElement('button');
-   toggle.type='button';toggle.className='mcq-figure-toggle';
-   toggle.setAttribute('aria-expanded','true');toggle.textContent='收起题图';
-   paper.before(toggle);
-   toggle.onclick=()=>{
-     const collapsed=paper.classList.toggle('mcq-figure-collapsed');
-     toggle.setAttribute('aria-expanded',String(!collapsed));
-     toggle.textContent=collapsed?'展开题图':'收起题图';
-   };
-   $('.mcq-question').classList.add('has-mobile-figure');
- }
- paper.addEventListener('scroll',()=>{
-   if(disposed||submitting)return;
-   const old=views.get(q.id)||{};
-   if(paper.scrollTop===(old.y||0)&&paper.scrollLeft===(old.x||0))return;
-   storeView();
- },{passive:true});
- calculator.mount(tools,{number:index+1,place:panel=>$('.mcq-answerbar').append(panel)});
- const learningTools=document.createElement('details');
- learningTools.className='mcq-study-tools';
- learningTools.innerHTML='<summary>学习工具</summary><div></div>';
- tools.append(learningTools);
- const toolContent=learningTools.lastElementChild;
- const textButton=$('#mcq-text');if(textButton)toolContent.append(textButton);
- lessons.mount(toolContent,q,{number:index+1,compact:true});
- study?.mount(toolContent,q,a.assessmentMode!=='exam'&&!a.timeLimitMinutes);
- mountQuestionMenu(tools);
- closeStudyTools=bindDisclosureMenus(main,'.mcq-study-tools');
- if(a.assessmentMode==='exam'||a.timeLimitMinutes){
-   const notice=document.createElement('span');
-   notice.className='mcq-exam-note';notice.dataset.phoneTools='';notice.textContent='测验中仅提供操作帮助';
-   tools.parentElement.append(notice);
- }
- $('#mcq-flag').onclick=()=>{flags.has(q.id)?flags.delete(q.id):flags.add(q.id);update();changed()};if($('#mcq-clear'))$('#mcq-clear').onclick=()=>{delete answers[q.id];update();changed()};for(const dot of main.querySelectorAll('[data-strike]'))dot.onclick=()=>{
-   const label=dot.dataset.strike,set=new Set(excluded[q.id]||[]);
-   if(set.has(label))set.delete(label);else{set.add(label);if(answers[q.id]===label)delete answers[q.id];}
-   excluded[q.id]=[...set];update();changed();
- };
- main.querySelectorAll('[data-choice]').forEach((b,i,all)=>{b.onkeydown=e=>{if(['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.key)){e.preventDefault();const n=(i+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)+all.length)%all.length;all[n].focus();all[n].click()}};b.onclick=()=>{const val=b.dataset.choice;answers[q.id]=val;excluded[q.id]=(excluded[q.id]||[]).filter(x=>x!==val);update();changed()}});
- $('#mcq-prev').onclick=()=>jump(index-1);$('#mcq-next').onclick=()=>index<a.questions.length-1?jump(index+1):palette(true);$('#mcq-palette').onclick=()=>palette(false);
- if(frq){
-   bindDeskTabs($('.writing-desk'));if(q.questionImages?.length){$('#mcq-accessible').hidden=true;$('#mcq-text').hidden=true;}
-   const host=$('[data-ink]');
-   mountInk(host,{api,put,post,userId:state.user.id,scope:inkScopes(q),desk:true,existingText:response.text,
-     onAnswerText:value=>{if((responses[q.id]?.text||'')!==value){(responses[q.id]||={text:'',files:[]}).text=value;changed();}},
-     onContent:has=>{if(has)drawn.add(q.id);else drawn.delete(q.id);},
-     onStatus:value=>{if(host.isConnected){inkStatus=value==='已保存'?'':value;showStatus(lastSave);}}
-   }).then(mounted=>{
-     if(disposed||!host.isConnected){mounted.destroy();return;}
-     ink=mounted;
-   }).catch(fail);
-   showFiles();$('#mcq-files').onchange=async e=>{const picker=e.target;uploading++;try{for(const file of [...picker.files]){if(file.size>20*1024*1024||!file.size)throw Error('请选择 20 MB 以内的非空附件');const row={id:crypto.randomUUID(),scope:storage,q:q.id,name:file.name,bytes:await file.arrayBuffer()};
-       try{await attachments.put(row);}catch(err){
-         if(!navigator.onLine)throw Error('本机暂存空间不可用，请保持本页并在联网后重新添加附件。');
-         const out=await transmit(row);const answer=responses[q.id]||={text:'',files:[]};if(!answer.files.includes(out.file.id))answer.files.push(out.file.id);changed();showFiles();
-       }}picker.value='';if(flushing)await flushing;await flushFiles();}catch(err){fail(err);showStatus('附件尚未同步');}finally{uploading--;}};}
- }
- function showFiles(){if(disposed||!$('#mcq-attachments'))return;const files=responses[a.questions[index].id]?.files||[];$('#mcq-attachments').innerHTML=files.map((f,i)=>`<span class="mcq-attachment"><a href="/api/homework/files/${encodeURIComponent(f)}" target="_blank" rel="noopener">附件 ${i+1} ↗</a><button data-remove-file="${i}" aria-label="移除附件 ${i+1}">×</button></span>`).join('');main.querySelectorAll('[data-remove-file]').forEach(b=>b.onclick=()=>{files.splice(Number(b.dataset.removeFile),1);changed();showFiles()})}
- const answered=q=>q.type==='short'?Boolean(drawn.has(q.id)||responses[q.id]?.text.trim()||responses[q.id]?.files.length):Boolean(answers[q.id]);
+ const answered=q=>q.type==='short'?Boolean(drawn.has(q.id)||responses[q.id]?.text?.trim()||responses[q.id]?.files?.length):Boolean(answers[q.id]||responses[q.id]?.text?.trim());
  let submitPromise=null;
- function submit(){if(submitPromise)return submitPromise;if(deadlineActive||attemptClock(a,t).expired)return Promise.reject(Error('时间已到，请在顶栏核对交卷状态'));if(uploading||pendingCount)return Promise.reject(Error('还有本机附件未同步，请先重试同步'));submitting=true;clearTimeout(saveTimer);const work=$('.mcq-work'),controls=[...main.querySelectorAll('.mcq-work button,.mcq-work input,.mcq-work textarea,.mcq-palette-dialog button')].map(el=>[el,el.disabled]);for(const [el] of controls)el.disabled=true;work?.setAttribute('aria-busy','true');showStatus('正在交卷…');
- submitPromise=(async()=>{try{ink?.checkpoint();await ink?.save();await flushDeskNotes({userId:state.user.id,scopes:a.questions.filter(q=>q.type==='short').map(inkScopes),put});await save();await saving;if(receiptId)throw Error('请在顶栏查看现有回执');const r=await post('mcq/attempt/'+id+'/submit',snapshot());state.justSubmitted=r.submittedId;clearLocalAttempt();if(!disposed)go('result/'+r.submittedId);return r;}catch(e){persist();if(!disposed)showStatus(saveError?lastSave:'交卷未完成 · 请重试');throw e;}finally{submitting=false;submitPromise=null;work?.removeAttribute('aria-busy');for(const [el,disabled] of controls)if(el.isConnected)el.disabled=disabled;}})();return submitPromise;
+ function submit(){if(submitPromise)return submitPromise;if(deadlineActive||attemptClock(a,t).expired)return Promise.reject(Error('时间已到，请在顶栏核对交卷状态'));if(uploading||pendingCount)return Promise.reject(Error('还有本机附件未同步，请先重试同步'));submitting=true;clearTimeout(saveTimer);workspace?.setSubmitting(true);showStatus('正在交卷…');
+ submitPromise=(async()=>{try{await workspace?.syncActiveQuestion();ink?.checkpoint?.();await ink?.save?.();await flushDeskNotes({userId:state.user.id,scopes:a.questions.filter(q=>q.type==='short').map(inkScopes),put});await save();await saving;if(receiptId)throw Error('请在顶栏查看现有回执');const r=await post('mcq/attempt/'+id+'/submit',snapshot());state.justSubmitted=r.submittedId;clearLocalAttempt();if(!disposed)go('result/'+r.submittedId);return r;}catch(e){persist();if(!disposed)showStatus(saveError?lastSave:'交卷未完成 · 请重试');throw e;}finally{submitting=false;submitPromise=null;workspace?.setSubmitting(false);}})();return submitPromise;
  }
- function palette(final){const trigger=document.activeElement,d=document.createElement('dialog');d.className='mcq-modal mcq-palette-dialog';d.setAttribute('aria-label',final?'交卷前检查':'题号菜单');d.innerHTML=`<div class="mcq-toolbar"><h2>${final?'交卷前检查':'题号菜单'}</h2><button data-close>关闭</button></div><p>未答 ${a.questions.filter(q=>!answered(q)).length} 题 · 标记 ${flags.size} 题</p>${questionIndexMarkup}<p role="alert"></p><div class="task-action-row paper-palette-actions">${paperDownload('assignment',id)}${final?'<button id="mcq-final" class="primary">确认交卷</button>':''}</div>`;main.append(d);d.showModal();d.addEventListener('cancel',e=>{if(submitting)e.preventDefault()});d.querySelector('[data-close]').onclick=()=>d.close();let jumped=false;d.onclose=()=>{removeClosedDialog(d);if(jumped){$('#mcq-question-heading')?.focus({preventScroll:true});return;}if(trigger?.isConnected)trigger.focus({preventScroll:true});else $('#mcq-palette')?.focus({preventScroll:true})};bindQuestionIndex(d,{questions:a.questions,index,answered,flags,jump:n=>{jumped=true;d.close();jump(n);}});if(final)d.querySelector('#mcq-final').onclick=async e=>{const buttons=[...d.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);e.target.textContent='正在交卷…';try{await submit();d.close()}catch(e){d.querySelector('[role=alert]').textContent=e.message;buttons.forEach(b=>b.disabled=false);d.querySelector('#mcq-final').textContent='重试交卷'}};
- }
- function paintClock(){const clock=attemptClock(a,t);const el=$('#mcq-timer');if(el){el.hidden=!clock.label;el.textContent=clock.label;el.dataset.urgent=String(clock.urgent);}return clock;}
+ function paintClock(){const clock=attemptClock(a,t);workspace?.setTimer({text:clock.label||'',hidden:!clock.label,urgent:Boolean(clock.urgent)});return clock;}
  async function finishDeadline(){
    if(disposed||checkingDeadline||receiptId)return;
    deadlineActive=checkingDeadline=true;
    clearTimeout(timer);clearTimeout(saveTimer);
-   main.querySelectorAll('.mcq-question button,.mcq-question input,.mcq-question textarea,.mcq-answerbar button').forEach(el=>{el.disabled=true;});
+   workspace?.setLocked(true);workspace?.closeDialogs();
    const retained=!dirty||persist();
    const suffix=retained?'':' · 作答仅在此页，请保持页面打开';
    try{
@@ -289,8 +225,113 @@ export function createMCQUI(ctx){
      }
    }finally{checkingDeadline=false;}
  }
+ workspace=createAnswerWorkspace({
+   host:main,
+   mode:examMode?'exam':'practice',
+   title:a.title,
+   exitLabel:'← 作业',
+   user:state.user,
+   scopeId:`mcq:${id}:${a.version}:${t.sequence||0}`,
+   calculatorScope:['assignment',state.user.id,id,a.version],
+   markerScopeForQuestion:q=>JSON.stringify(['assignment',state.user.id,id,a.version,String(q.id)]),
+   questions:a.questions,
+   initialIndex:index,
+   h,
+   toast,
+   views,
+   lessons:!examMode?lessons:null,
+   study,
+   allowDiscussion:!examMode,
+   interactiveSaveStatus:true,
+   onOpenSyncDetails:syncDetails,
+   paperDownloadMarkup:!examMode?paperDownload('assignment',id):'',
+   getChoice:q=>answers[q.id]||'',
+   getExcluded:q=>excluded[q.id]||[],
+   isFlagged:q=>flags.has(q.id),
+   isAnswered:answered,
+   getCustomValue:q=>responses[q.id]?.text??answers[q.id]??'',
+   onChoose:(q,val)=>{
+     if(val)answers[q.id]=val;else delete answers[q.id];
+     excluded[q.id]=(excluded[q.id]||[]).filter(x=>x!==val);
+     changed();
+   },
+   onToggleStrike:(q,label)=>{
+     const set=new Set(excluded[q.id]||[]);
+     if(set.has(label))set.delete(label);else{set.add(label);if(answers[q.id]===label)delete answers[q.id];}
+     excluded[q.id]=[...set];
+     changed();
+   },
+   onClearChoice:q=>{delete answers[q.id];changed();},
+   onToggleFlag:q=>{flags.has(q.id)?flags.delete(q.id):flags.add(q.id);changed();},
+   onCustomValue:(q,val)=>{
+     answers[q.id]=val;
+     (responses[q.id]||={text:'',files:[]}).text=val;
+     changed();
+     workspace?.updateControls();
+   },
+   onIndexChange:nextIdx=>{index=nextIdx;inkStatus='';changed();},
+   onExit:()=>go('assignments'),
+   onRequestSubmit:()=>submit(),
+   frqAdapter:{
+     allowFiles:true,
+     legacyMarkup:()=>freeText||files.length?`<details class="mcq-legacy"><summary>之前保存的共同作答（已保留）</summary><p class="mcq-question-text">${h(freeText)}</p><p>旧版本内容会一并提交；本题答案请填写在上方，旧内容不会自动算作每题已答。</p>${files.map((f,i)=>`<a href="/api/homework/files/${encodeURIComponent(f)}" target="_blank" rel="noopener">原附件 ${i+1}</a>`).join(' · ')}</details>`:'',
+     getFiles:q=>responses[q.id]?.files||[],
+     onRemoveFile:(q,idx)=>{const list=responses[q.id]?.files;if(list){list.splice(idx,1);changed();}},
+     onSelectFiles:async(q,picker,paintAttachments)=>{
+       uploading++;
+       try{
+         for(const file of [...picker.files]){
+           if(file.size>20*1024*1024||!file.size)throw Error('请选择 20 MB 以内的非空附件');
+           const row={id:crypto.randomUUID(),scope:storage,q:q.id,name:file.name,bytes:await file.arrayBuffer()};
+           try{await attachments.put(row);}catch{
+             if(!navigator.onLine)throw Error('本机暂存空间不可用，请保持本页并在联网后重新添加附件。');
+             const out=await transmit(row);
+             const answer=responses[q.id]||={text:'',files:[]};
+             if(!answer.files.includes(out.file.id))answer.files.push(out.file.id);
+             changed();paintAttachments();
+           }
+         }
+         picker.value='';
+         if(flushing)await flushing;
+         await flushFiles();
+       }catch(err){fail(err);showStatus('附件尚未同步');}finally{uploading--;}
+     },
+     inkConfig:q=>({
+       api,put,post,userId:state.user.id,scope:inkScopes(q),
+       existingText:(responses[q.id]||{}).text||'',
+       onAnswerText:value=>{if((responses[q.id]?.text||'')!==value){(responses[q.id]||={text:'',files:[]}).text=value;changed();}},
+       onContent:has=>{if(has)drawn.add(q.id);else drawn.delete(q.id);},
+       onStatus:value=>{inkStatus=value==='已保存'?'':value;showStatus(lastSave);},
+     }),
+     onInkMounted:mounted=>{ink=mounted;},
+     onError:fail,
+   },
+   proctorConfig:examMode?{
+     maxSwitches:MAX_PROCTOR_SWITCHES,
+     initialProctor:t.proctor,
+     initialPendingEpisodes:readProctorEpisodes(),
+     onPersistEpisodes:writeProctorEpisodes,
+     beforeForceSubmit:async()=>{
+       ink?.checkpoint?.();
+       await ink?.save?.();
+       await flushDeskNotes({userId:state.user.id,scopes:a.questions.filter(q=>q.type==='short').map(inkScopes),put});
+       await save().catch(()=>{});
+     },
+     sendStrike:({episodeId,reason,awayMs})=>post('mcq/attempt/'+id+'/proctor',{episodeId,reason,awayMs,...snapshot()}),
+     checkAlreadySubmitted:async()=>{
+       const latest=await api('mcq/attempt/'+id);
+       return latest?.attempt?.submittedId?{submittedId:latest.attempt.submittedId}:null;
+     },
+     onForcedSubmitted:out=>{
+       const subId=out?.submittedId;
+       clearLocalAttempt();
+       if(subId){receiptId=state.justSubmitted=subId;if(!disposed)go('result/'+subId);}
+     },
+   }:null,
+ });
+ showStatus(lastSave);paintClock();
  const tick=()=>{if(disposed||receiptId)return;if(paintClock().expired){void finishDeadline();return;}timer=setTimeout(tick,1000)};
- const online=()=>{if(deadlineActive){automaticRetries=0;void finishDeadline();return;}if(!conflict)void reconcile().catch(fail);},unload=e=>{if(dirty||uploading||submitting){persist();e.preventDefault();e.returnValue=''}};window.addEventListener('online',online);window.addEventListener('beforeunload',unload);window.addEventListener('pagehide',views.flush);const old=state.viewCleanup;state.viewCleanup=()=>{views.flush();window.removeEventListener('pagehide',views.flush);clearTimeout(saveTimer);if(dirty){persist();if(!deadlineActive)state.studentExitSave=save().then(()=>true,()=>false);}window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);old()};render();tick();if(deadlineActive){void flushFiles().catch(fail);return;}if(conflict)void reconcile().catch(fail);else{if(dirty)void save().catch(()=>{});void flushFiles().catch(fail);}
+ const online=()=>{if(deadlineActive){automaticRetries=0;void finishDeadline();return;}if(!conflict)void reconcile().catch(fail);},unload=e=>{if(dirty||uploading||submitting){persist();e.preventDefault();e.returnValue=''}};window.addEventListener('online',online);window.addEventListener('beforeunload',unload);window.addEventListener('pagehide',views.flush);const old=state.viewCleanup;state.viewCleanup=()=>{views.flush();window.removeEventListener('pagehide',views.flush);clearTimeout(saveTimer);if(dirty){persist();if(!deadlineActive)state.studentExitSave=save().then(()=>true,()=>false);}window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);old()};tick();if(deadlineActive){void flushFiles().catch(fail);return;}if(conflict)void reconcile().catch(fail);else{if(dirty)void save().catch(()=>{});void flushFiles().catch(fail);}
  }
  }
  return {imports:id=>createImportUI(ctx).imports(id),attempt,analysis};

@@ -178,17 +178,26 @@ export function createCalculator(trigger, {scope}) {
     const vw = window.innerWidth, vh = window.innerHeight;
     const width = Math.min(vh < 500 ? 280 : 292, vw - EDGE * 2);
     const height = vh < 500 ? Math.min(306, vh - 16)
-      : vw < 360 ? Math.min(268, vh - 16)
-      : vw < 700 ? Math.min(292, vh - 16)
+      : vw < 700 ? Math.min(268, vh - 16)
       : Math.min(362, vh - 24);
+    const answerPane = document.querySelector('[data-uw-answer-pane]');
     const desk = document.querySelector('.mcq-question.writing-desk');
     const bar = document.querySelector('.mcq-answerbar');
     const topBar = document.querySelector('.mcq-top');
+    const answerRect = answerPane?.getClientRects().length ? answerPane.getBoundingClientRect() : null;
     const deskRect = desk?.getClientRects().length ? desk.getBoundingClientRect() : null;
     const barRect = bar?.getClientRects().length ? bar.getBoundingClientRect() : null;
     const topRect = topBar?.getClientRects().length ? topBar.getBoundingClientRect() : null;
     const minTop = Math.max(EDGE, Math.ceil((topRect ? topRect.bottom : 52) + 8));
 
+    if (answerRect && vw >= 700 && answerRect.left > vw * 0.35) {
+      return clampCalculatorBox({
+        left: Math.max(Math.min(108, Math.floor(answerRect.left - width - 6)), answerRect.left - width - 14),
+        top: minTop + 6,
+        width,
+        height
+      }, vw, vh);
+    }
     if (deskRect && vw >= 700) {
       const bottomLimit = barRect && barRect.top > vh * 0.6 ? barRect.top - 12 : vh - 16;
       return clampCalculatorBox({
@@ -208,7 +217,9 @@ export function createCalculator(trigger, {scope}) {
     }
     return clampCalculatorBox({
       left: vw - width - (vw < 700 ? 12 : 20),
-      top: vh - height - (vw < 700 ? 12 : 20),
+      top: vw < 700 && vh >= 700
+        ? (barRect ? barRect.top - height - 8 : vh - height - 64)
+        : vh - height - (vw < 700 ? 12 : 20),
       width,
       height
     }, vw, vh);

@@ -1,6 +1,6 @@
-import {examChanged,isExamFullscreen,canRequestExamFullscreen,requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
-import {createCalculatorTool} from './calculator-button.js';
-import {confirmAction, removeClosedDialog, enterQuestion} from './workspace-controls.js';
+import {examChanged,requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
+import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js';
+import {removeClosedDialog} from './workspace-controls.js';
 import {flaggedBookmarks} from './student-actions.js';
 import {subjectIds,subjectInfo,isSubject} from './subject-catalog.js';
 import {paperDownload} from './paper-download.js';
@@ -9,33 +9,12 @@ import {mountLessonLinks} from './lesson-panel.js';
 import {accuracyBadge} from './score-bands.js';
 import {topicGrid,bindTopicGrid} from './topic-grid.js';
 import {resultBadge} from './result-badge.js';
-import {questionView,answerNavigation,bindQuestionPaper,questionIndexMarkup,bindQuestionIndex,mountQuestionMenu} from './question-view.js';
 import {questionMarker} from './question-marker.js';
 import {studyControls} from './study-workflow.js';
 import {enrolledCourses,courseLabel as courseName,selectedCourse,rememberCourse,subjectSwitcher} from './course-scope.js';
 const DAY = 86_400_000;
 const CREATE_KEY = 'sp:create';
 const LOCAL_KEY = 'sp:attempt:';
-const MAX_PROCTOR_SWITCHES = 3;
-const PROCTOR_LOCK_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true"><path d="M7.6 10.6 V7.8 C7.6 5.1, 9.5 3.4, 12 3.4 C14.5 3.4, 16.4 5.1, 16.4 7.8 V10.6" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/><rect x="5.4" y="10.6" width="13.2" height="9.8" rx="2.6" stroke="currentColor" stroke-width="1.85"/><path d="M12 14.2 V16.8" stroke="currentColor" stroke-width="1.95" stroke-linecap="round"/></svg>';
-const PROCTOR_SHIELD_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M12 3.2 L18.8 5.9 V11.7 C18.8 16.1, 15.9 19.3, 12 20.8 C8.1 19.3, 5.2 16.1, 5.2 11.7 V5.9 Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8.3 V13.1 M12 16.2 H12.02" stroke="currentColor" stroke-width="1.95" stroke-linecap="round"/></svg>';
-
-function proctorReasonText(reason) {
-  return {
-    visibility: '切出当前标签页或切换应用',
-    window_blur: '窗口失去焦点或打开悬浮小窗',
-    fullscreen_exit: '退出全屏锁定界面',
-    split_screen: '开启分屏或缩小考试窗口',
-  }[reason] || '离开当前锁定考试界面';
-}
-
-function proctorWatermarkDataUri(user, attemptId) {
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const who = [user?.name, user?.username || user?.id].filter(Boolean).join(' · ').slice(0, 34) || '考生';
-  const stamp = `${new Date().toLocaleDateString('zh-CN')} · ${String(attemptId || '').slice(-8)}`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="330" height="210" viewBox="0 0 330 210"><g transform="rotate(-23 165 105)" fill="rgba(23,50,77,0.056)" font-family="system-ui,-apple-system,sans-serif" font-size="12.5" font-weight="600"><text x="18" y="88">${esc(who)} · 严禁截屏外传</text><text x="36" y="114" font-size="11">${esc(stamp)} · 锁屏监考</text></g></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-}
 
 
 function formatClock(seconds) {
@@ -434,59 +413,26 @@ export function createSelfPracticeUI(ctx) {
     let index=Math.min(questions.length-1,Math.max(0,(useLocal?local.index:paper.index)||0));
     let revision=paper.revision,dirty=useLocal,saving=null,editVersion=0;
     let savedRevConflict=useLocal&&local.revision!==undefined&&local.revision!==revision;
-    let frozen=savedRevConflict,submitting=false,reviewing=false;
+    let frozen=savedRevConflict,submitting=false;
     const maxSwitches=Number(paper.proctor?.maxSwitches)||MAX_PROCTOR_SWITCHES;
     const serverEventIds=new Set((paper.proctor?.events||[]).map(e=>e?.id).filter(Boolean));
     let pendingEpisodes=Array.isArray(local?.pendingEpisodes)?local.pendingEpisodes.filter(e=>e?.id&&!serverEventIds.has(e.id)):[];
-    let serverSwitchCount=Number(paper.proctor?.switchCount)||0;
-    const totalSwitches=()=>serverSwitchCount+pendingEpisodes.length;
-    if(totalSwitches()>=maxSwitches)frozen=true;
     const serverOffset=Date.parse(paper.serverNow||new Date().toISOString())-Date.now();
     const seconds=()=>paper.timerMode==='countdown'?Math.max(0,Math.ceil((Date.parse(paper.deadlineAt)-Date.now()-serverOffset)/1000)):Math.max(0,Math.floor((Date.now()+serverOffset-Date.parse(paper.startedAt))/1000));
     const expired=()=>paper.timerMode==='countdown'&&seconds()<=0;
     const views=readingPositions(LOCAL_KEY+state.user.id+':'+id+':reading',local?.views);
-    document.body.classList.add('sp-immersive');
-    document.body.dataset.mcqActive='true';
-    document.body.dataset.mcqQuestionType='choice';
-    document.body.dataset.examLocked='true';
-    main.innerHTML=`<section class="sp-run mcq-work" data-page="run" translate="no" spellcheck="false" data-gramm="false">
-      <div class="sp-proctor-watermark" data-proctor-watermark aria-hidden="true"></div>
-      <header class="mcq-toolbar mcq-top"><button type="button" data-exit aria-label="提前检查并交卷">提前交卷</button><h1>${courseName(paper.course)} · 模考</h1><div class="mcq-session-status"><span class="sp-proctor-pill" data-proctor-pill data-strikes="0" role="status">${PROCTOR_LOCK_SVG}<span data-proctor-text></span></span><button type="button" class="secondary sp-fullscreen-btn" data-lock-fullscreen hidden>全屏锁定</button><span class="mcq-save" data-save role="status"></span><button type="button" data-retry-save hidden>重试保存</button><button type="button" data-retry-submit hidden>重试交卷</button><span id="mcq-timer" data-timer role="timer"></span></div></header>
-      <section class="mcq-question" data-question></section><div class="mcq-answerbar" data-answers></div>
-    </section>`;
     const study=studyControls({api,toast,user:state.user,source:'mock',assignmentId:id});
-    const page=main.firstElementChild,questionHost=page.querySelector('[data-question]'),answerHost=page.querySelector('[data-answers]'),saveState=page.querySelector('[data-save]'),timerHost=page.querySelector('[data-timer]'),retrySave=page.querySelector('[data-retry-save]'),retrySubmit=page.querySelector('[data-retry-submit]');
-    const proctorPill=page.querySelector('[data-proctor-pill]'),proctorText=page.querySelector('[data-proctor-text]'),fullscreenBtn=page.querySelector('[data-lock-fullscreen]');
-    page.querySelector('[data-proctor-watermark]').style.backgroundImage=proctorWatermarkDataUri(state.user,id);
     const persistLocal=()=>writeJSON(LOCAL_KEY+id,{answers,excluded,flags:[...flags],index,revision,dirty,pendingEpisodes,savedAt:Date.now()});
-    const setSave=text=>{if(current())saveState.textContent=text;};
-    const paintProctor=()=>{
-      if(!current())return;
-      const count=Math.min(maxSwitches,totalSwitches());
-      proctorPill.dataset.strikes=String(count);
-      proctorText.textContent=`锁屏监考 · 切屏 ${count}/${maxSwitches}`;
-      fullscreenBtn.hidden=!canRequestExamFullscreen()||isExamFullscreen();
-    };
-    const paintState=()=>{
-      const q=questions[index],selected=answers[q.id];
-      answerHost.querySelectorAll('[data-choice]').forEach((button,i)=>{button.setAttribute('aria-checked',String(button.dataset.choice===selected));button.tabIndex=selected?(button.dataset.choice===selected?0:-1):(i===0?0:-1);button.disabled=frozen;button.classList.toggle("excluded",(excluded[q.id]||[]).includes(button.dataset.choice));});
-      for(const dot of answerHost.querySelectorAll('[data-strike]')){dot.disabled=frozen;dot.setAttribute('aria-pressed',String((excluded[q.id]||[]).includes(dot.dataset.strike)));}
-      const flag=questionHost.querySelector('#mcq-flag');
-      if(flag){flag.disabled=frozen;flag.setAttribute('aria-pressed',String(flags.has(q.id)));flag.textContent=flags.has(q.id)?'⚑ 已标记':'⚑ 标记';}
-      const clearBtn=answerHost.querySelector('#mcq-clear');
-      if(clearBtn)clearBtn.disabled=frozen||!selected;
-      const prevBtn=answerHost.querySelector('[data-prev]');
-      if(prevBtn)prevBtn.disabled=index===0||submitting||frozen;
-      const nextBtn=answerHost.querySelector('[data-next]');
-      if(nextBtn)nextBtn.disabled=submitting||savedRevConflict||frozen;
-    };
+
+    let workspace=null;
+    const setSave=text=>{if(current())workspace?.setSaveStatus(text);};
     const showConflict=()=>{
-      if(!current()||page.querySelector('.sp-conflict'))return;
-      frozen=true;paintState();
+      if(!current()||workspace?.shell.querySelector('.sp-conflict'))return;
+      frozen=true;workspace?.setLocked(true);
       const bar=document.createElement('div');bar.className='sp-conflict';bar.setAttribute('role','alert');
       bar.innerHTML='<p>另一台设备更新了答案。本机未同步内容已暂存，请载入账号里的最新答案后继续。</p><button type="button" class="secondary">载入账号里的答案</button>';
       bar.querySelector('button').onclick=()=>{writeJSON(LOCAL_KEY+id+':conflict-backup',readJSON(LOCAL_KEY+id,null));removeLocal(LOCAL_KEY+id);reload();};
-      page.prepend(bar);
+      workspace?.shell.prepend(bar);
     };
     const sync=async()=>{
       if(savedRevConflict)return false;
@@ -500,15 +446,13 @@ export function createSelfPracticeUI(ctx) {
           try{
             const out=await put(`self-practice/attempts/${encodeURIComponent(id)}/answers`,payload);
             revision=out.revision;dirty=editVersion!==sentVersion;
-            // Do not replace a newer screen's local draft after navigation.
-            if(current()){persistLocal();retrySave.hidden=true;setSave(dirty?'正在保存最新答案…':'已保存到账号');}
+            if(current()){persistLocal();if(workspace)workspace.retrySaveBtn.hidden=true;setSave(dirty?'正在保存最新答案…':'已保存到账号');}
           }catch(error){
             dirty=true;if(current())persistLocal();
             if(error.status===409){
-              // The server may have auto-submitted while the last save was in flight.
               try{const latest=await api(`self-practice/attempts/${encodeURIComponent(id)}`);if(latest.attempt.status==='submitted'){if(current()){views.clear();go('self-practice/result/'+encodeURIComponent(id));}return false;}}catch{}
               savedRevConflict=true;setSave('答案版本已更新');showConflict();
-            }else{setSave('尚未保存到账号，请保持本页并重试');if(current())retrySave.hidden=false;}
+            }else{setSave('尚未保存到账号，请保持本页并重试');if(current()&&workspace)workspace.retrySaveBtn.hidden=false;}
             return false;
           }
           if(!current())return !dirty;
@@ -518,336 +462,120 @@ export function createSelfPracticeUI(ctx) {
       try{return await saving;}finally{saving=null;}
     };
     const scheduleSave=()=>{dirty=true;editVersion++;const stored=persistLocal();setSave(stored?'正在保存…':'正在保存；本机无法暂存，请勿关闭本页');clearTimeout(saveTimer);saveTimer=setTimeout(()=>sync(),450);};
-    const choose=(choice)=>{
-      if(frozen||!current())return;
-      if(expired()){submitPaper(true);return;}
-      const q=questions[index];if(!q.optionLabels.includes(choice))return;
-      answers[q.id]=choice;excluded[q.id]=(excluded[q.id]||[]).filter(x=>x!==choice);paintState();scheduleSave();
-    };
-    const calculator=createCalculatorTool({scope:['mock',state.user.id,id],toast});
-    const paintQuestion=()=>{
-      lessons.destroy();
-      const q=questions[index],view=views.get(q.id)||{};
-      const screen=questionView(q,h,{number:index+1,zoom:view.zoom,textOpen:view.text,label:`第 ${index+1} / ${questions.length} 题`});
-      questionHost.innerHTML=screen.tools+screen.paper;
-      answerHost.innerHTML=screen.choices+answerNavigation({choice:true,first:index===0,last:index===questions.length-1});
-      const tools=questionHost.querySelector('.question-tools'),marker=questionMarker(tools,JSON.stringify(['mock',state.user.id,id,q.id]),toast);
-      const paperElement=bindQuestionPaper(page,marker,{view,changed:storeView,firstTextKey:'prompt'});
-      function storeView(){
-        const next={zoom:paperElement.classList.contains('zoom'),text:!questionHost.querySelector('#mcq-accessible').hidden,x:paperElement.scrollLeft,y:paperElement.scrollTop};
-        views.set(q.id,next);
-      }
-      paperElement.addEventListener('scroll',storeView,{passive:true});
-      calculator.mount(tools,{number:index+1,place:panel=>answerHost.append(panel)});
-      study.mount(tools,q,false);
-      mountQuestionMenu(tools,{allowMike:false});
-      answerHost.querySelectorAll('[data-choice]').forEach(button=>button.onclick=()=>choose(button.dataset.choice));
-      for(const dot of answerHost.querySelectorAll('[data-strike]'))dot.onclick=()=>{
-        if(frozen||!current())return;if(expired()){submitPaper(true);return;}
-        const label=dot.dataset.strike,set=new Set(excluded[q.id]||[]);
-        if(set.has(label))set.delete(label);else{set.add(label);if(answers[q.id]===label)delete answers[q.id];}
-        excluded[q.id]=[...set];paintState();scheduleSave();
-      };
-      questionHost.querySelector('#mcq-flag').onclick=()=>{if(frozen)return;if(flags.has(q.id))flags.delete(q.id);else flags.add(q.id);paintState();scheduleSave();};
-      answerHost.querySelector('#mcq-clear').onclick=()=>{if(frozen)return;delete answers[q.id];paintState();scheduleSave();};
-      answerHost.querySelector('[data-palette]').onclick=paletteDialog;
-      answerHost.querySelector('[data-prev]').onclick=()=>goTo(index-1);
-      answerHost.querySelector('[data-next]').onclick=()=>index===questions.length-1?review():goTo(index+1);
-      paintState();
-    };
-    const goTo=next=>{if(submitting||frozen||!current())return;const target=Math.max(0,Math.min(questions.length-1,next));if(target===index)return;index=target;paintQuestion();enterQuestion(questionHost);scheduleSave();main.scrollTo({top:0});questionHost.querySelector('#mcq-question-heading').focus({preventScroll:true});};
-    const paletteDialog=()=>{
-      if(frozen||!current())return;closeDialogs();const dialog=document.createElement('dialog');dialog.className='sp-dialog mcq-palette-dialog';
-      dialog.innerHTML=`<header><h2>答题卡</h2><button type="button" class="sp-icon" data-close aria-label="关闭">×</button></header><section class="sp-submit-body"><p>未答 ${questions.filter(q=>!answers[q.id]).length} 题 · 标记 ${flags.size} 题</p>${questionIndexMarkup}<p class="sp-proctor-note">锁屏监考中已关闭题面导出、学习重点与 AI 助手，交卷后可下载试卷并查看解析。</p></section><footer><button type="button" class="primary wide" data-review>检查并提交</button></footer>`;
-      attachDialog(dialog);dialog.addEventListener('close',()=>removeClosedDialog(dialog));dialog.querySelector('[data-close]').onclick=()=>dialog.close();
-      bindQuestionIndex(dialog,{questions,index,answered:q=>Boolean(answers[q.id]),flags,jump:n=>{dialog.close();goTo(n);}});
-      dialog.querySelector('[data-review]').onclick=()=>{dialog.close();review();};dialog.showModal();
-    };
-    const review=async({fromExit=false}={})=>{
-      if(frozen||reviewing||!current())return;reviewing=true;
-      try{
-        await sync();if(!current()||frozen)return;
-        closeDialogs();const unanswered=questions.filter(q=>!answers[q.id]).length,dialog=document.createElement('dialog');dialog.className='sp-dialog sp-submit-dialog mcq-palette-dialog';
-        dialog.innerHTML=`<header><h2>${fromExit?'提前交卷确认':'检查并提交'}</h2><button type="button" class="sp-icon" data-close aria-label="关闭">×</button></header><div class="sp-submit-body">${fromExit?'<p class="sp-proctor-note">锁屏监考期间不可中途退出考试；如需结束本次模考，请确认交卷。</p>':''}<p>${questions.length} 题中已答 <strong>${questions.length-unanswered}</strong> 题，未答 <strong>${unanswered}</strong> 题。</p>${unanswered?'<p class="sp-warn">未答题按 0 分计。交卷后不能修改原答案。</p>':''}${dirty?'<p class="sp-warn">还有答案未同步，交卷时会再次保存。</p>':''}${questionIndexMarkup}</div><footer><button type="button" class="secondary" data-close>继续作答</button><button type="button" class="primary" data-confirm>确认交卷</button></footer>`;
-        attachDialog(dialog);bindQuestionIndex(dialog,{questions,index,answered:q=>Boolean(answers[q.id]),flags,jump:n=>{dialog.close();goTo(n);}});dialog.addEventListener('close',()=>removeClosedDialog(dialog));dialog.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dialog.close());dialog.querySelector('[data-confirm]').onclick=()=>{dialog.close();submitPaper(false);};dialog.showModal();
-      }finally{reviewing=false;}
-    };
     const submitPaper=async(auto)=>{
       if(submitting||savedRevConflict||!current())return;
-      submitting=true;frozen=true;clearTimeout(saveTimer);closeDialogs();paintState();retrySubmit.hidden=true;setSave(auto?'时间到，正在交卷…':'正在交卷…');
+      submitting=true;frozen=true;clearTimeout(saveTimer);
+      workspace?.closeDialogs();workspace?.setSubmitting(true);workspace?.setLocked(true);
+      if(workspace)workspace.retrySubmitBtn.hidden=true;
+      setSave(auto?'时间到，正在交卷…':'正在交卷…');
       try{
         await sync();if(!current()||savedRevConflict)return;
         const receipt=await post(`self-practice/attempts/${encodeURIComponent(id)}/submit`,{revision,answers:{...answers},flags:[...flags]});
         examChanged();
         if(!current())return;views.clear();if(!receipt.autoSubmitted||!dirty)removeLocal(LOCAL_KEY+id);clearInterval(timer);void exitExamFullscreen();go('self-practice/result/'+encodeURIComponent(id));
       }catch(error){
-        if(!current())return;frozen=expired()||totalSwitches()>=maxSwitches;retrySubmit.hidden=false;setSave(frozen?'时间已到，交卷未确认，请重试':'交卷失败，答案已保留，请重试');toast(error.message);
-      }finally{if(current()){submitting=false;paintState();}}
+        if(!current())return;frozen=expired()||(workspace?.getSwitchCount()||0)>=maxSwitches;
+        if(workspace){workspace.retrySubmitBtn.hidden=false;workspace.setLocked(frozen);}
+        setSave(frozen?'时间已到，交卷未确认，请重试':'交卷失败，答案已保留，请重试');toast(error.message);
+        throw error;
+      }finally{if(current()){submitting=false;workspace?.setSubmitting(false);}}
     };
 
-    let proctorDialog=null,activeEpisode=null,proctorSending=null,blurTimer=null,veilTimer=null;
-    let lastResolvedAt=0,hadFocus=document.hasFocus(),enteredFullscreen=isExamFullscreen(),unloading=false;
-    const coarsePointer=()=>Boolean(window.matchMedia?.('(pointer: coarse)').matches);
-    const baselineWidths={P:0,L:0};
-    const orientationKey=()=>window.innerWidth>=window.innerHeight?'L':'P';
-    const recordBaseline=()=>{const k=orientationKey();baselineWidths[k]=Math.max(baselineWidths[k],window.innerWidth||0);};
-    recordBaseline();
-    const isSplitShrunk=()=>{
-      if(!coarsePointer())return false;
-      const base=baselineWidths[orientationKey()];
-      return base>0&&window.innerWidth<base*0.78;
-    };
-    const closeProctorDialog=()=>{
-      if(!proctorDialog)return;
-      const dlg=proctorDialog;proctorDialog=null;
-      try{if(dlg.open)dlg.close();}catch{}
-      removeClosedDialog(dlg);
-    };
-    const completeForcedSubmit=()=>{
+    workspace=createAnswerWorkspace({
+      host:main,
+      mode:'exam',
+      title:`${courseName(paper.course)} · 模考`,
+      user:state.user,
+      scopeId:id,
+      calculatorScope:['mock',state.user.id,id],
+      markerScopeForQuestion:q=>JSON.stringify(['mock',state.user.id,id,q.id]),
+      questions,
+      initialIndex:index,
+      h,
+      toast,
+      views,
+      study,
+      getChoice:q=>answers[q.id]||'',
+      getExcluded:q=>excluded[q.id]||[],
+      isFlagged:q=>flags.has(q.id),
+      isAnswered:q=>Boolean(answers[q.id]),
+      onChoose:(q,choice)=>{
+        if(frozen||!current())return;
+        if(expired()){void submitPaper(true);return;}
+        const opts=(q.optionLabels||q.options||[]).map(o=>typeof o==='string'?o:o.label);
+        if(!opts.includes(choice))return;
+        answers[q.id]=choice;excluded[q.id]=(excluded[q.id]||[]).filter(x=>x!==choice);scheduleSave();
+      },
+      onToggleStrike:(q,label)=>{
+        if(frozen||!current())return;
+        if(expired()){void submitPaper(true);return;}
+        const set=new Set(excluded[q.id]||[]);
+        if(set.has(label))set.delete(label);else{set.add(label);if(answers[q.id]===label)delete answers[q.id];}
+        excluded[q.id]=[...set];scheduleSave();
+      },
+      onClearChoice:q=>{
+        if(frozen||!current())return;
+        delete answers[q.id];scheduleSave();
+      },
+      onToggleFlag:q=>{
+        if(frozen||!current())return;
+        if(flags.has(q.id))flags.delete(q.id);else flags.add(q.id);
+        scheduleSave();
+      },
+      onIndexChange:nextIdx=>{
+        index=nextIdx;scheduleSave();
+      },
+      onRequestSubmit:()=>submitPaper(false),
+      proctorConfig:{
+        maxSwitches,
+        initialProctor:paper.proctor,
+        initialPendingEpisodes:pendingEpisodes,
+        onPersistEpisodes:list=>{pendingEpisodes=[...list];persistLocal();},
+        sendStrike:({episodeId,reason,awayMs})=>api(`self-practice/attempts/${encodeURIComponent(id)}/proctor`,{
+          method:'POST',
+          keepalive:true,
+          body:{episodeId,reason,awayMs,answers:{...answers},excluded:structuredClone(excluded),flags:[...flags],index},
+        }),
+        checkAlreadySubmitted:async()=>{
+          const latest=await api(`self-practice/attempts/${encodeURIComponent(id)}`);
+          return latest?.attempt?.status==='submitted'?latest.attempt:null;
+        },
+        onForcedSubmitted:()=>{
+          if(!current())return;
+          submitting=true;frozen=true;
+          clearInterval(timer);clearTimeout(saveTimer);
+          examChanged();views.clear();removeLocal(LOCAL_KEY+id);
+          go('self-practice/result/'+encodeURIComponent(id));
+        },
+      },
+    });
+
+    if(frozen)workspace.setLocked(true);
+    workspace.retrySaveBtn.onclick=()=>sync();
+    workspace.retrySubmitBtn.onclick=()=>submitPaper(expired());
+    const tick=()=>{
       if(!current())return;
-      submitting=true;frozen=true;
-      clearInterval(timer);clearTimeout(saveTimer);clearTimeout(blurTimer);
-      closeDialogs();closeProctorDialog();
-      delete document.body.dataset.examVeiled;
-      examChanged();views.clear();removeLocal(LOCAL_KEY+id);
-      void exitExamFullscreen();
-      toast('累计切屏已达 3 次，已触发强制自动交卷');
-      go('self-practice/result/'+encodeURIComponent(id));
+      workspace.setTimer({text:formatClock(seconds()),low:paper.timerMode==='countdown'&&seconds()<=60});
+      if(expired()&&!frozen)void submitPaper(true);
     };
-    const flushProctorQueue=()=>{
-      if(proctorSending)return proctorSending;
-      if(!pendingEpisodes.length)return Promise.resolve();
-      proctorSending=(async()=>{
-        while(pendingEpisodes.length&&current()){
-          const ep=pendingEpisodes[0];
-          const awayMs=Math.max(0,Number(ep.awayMs)||(ep.startedAt?Date.now()-ep.startedAt:0));
-          try{
-            const out=await api(`self-practice/attempts/${encodeURIComponent(id)}/proctor`,{
-              method:'POST',
-              keepalive:true,
-              body:{episodeId:ep.id,reason:ep.reason,awayMs,answers:{...answers},excluded:structuredClone(excluded),flags:[...flags],index},
-            });
-            pendingEpisodes=pendingEpisodes.filter(item=>item.id!==ep.id);
-            serverSwitchCount=Math.max(serverSwitchCount,Number(out?.switchCount)||0);
-            if(current()){persistLocal();paintProctor();}
-            if(out?.forcedSubmitted||out?.alreadySubmitted||serverSwitchCount>=maxSwitches){
-              completeForcedSubmit();
-              return;
-            }
-          }catch(error){
-            if(error?.status===409){
-              try{const latest=await api(`self-practice/attempts/${encodeURIComponent(id)}`);if(latest?.attempt?.status==='submitted'){completeForcedSubmit();return;}}catch{}
-            }
-            if(current()&&totalSwitches()>=maxSwitches){
-              const msg=proctorDialog?.querySelector('[data-proctor-error]');
-              if(msg)msg.textContent='当前网络暂未连通，请检查网络后点击下方按钮完成强制交卷。';
-              const retryBtn=proctorDialog?.querySelector('[data-retry-force]');
-              if(retryBtn)retryBtn.hidden=false;
-            }
-            return;
-          }
-        }
-      })();
-      return proctorSending.finally(()=>{proctorSending=null;});
-    };
-    const showProctorDialog=(reason,forced)=>{
-      if(!current())return;
-      closeDialogs();
-      document.body.dataset.examVeiled='true';
-      const count=Math.min(maxSwitches,totalSwitches());
-      const remaining=Math.max(0,maxSwitches-count);
-      if(!proctorDialog){
-        proctorDialog=document.createElement('dialog');
-        proctorDialog.className='sp-dialog sp-proctor-dialog';
-        proctorDialog.addEventListener('cancel',e=>e.preventDefault());
-        document.body.append(proctorDialog);
-      }
-      proctorDialog.dataset.forced=String(Boolean(forced));
-      if(forced){
-        frozen=true;paintState();
-        proctorDialog.innerHTML=`<header><span class="sp-proctor-dialog-icon" data-danger="true">${PROCTOR_SHIELD_SVG}</span><h2>累计切屏满 ${maxSwitches} 次 · 强制交卷</h2></header>
-          <div class="sp-submit-body">
-            <p>检测到<strong>${h(proctorReasonText(reason))}</strong>（第 <strong>${count} / ${maxSwitches}</strong> 次）。</p>
-            <p class="sp-warn">已达到切屏上限，答题界面已锁定并自动提交当前已保存答案。</p>
-            <p class="sp-proctor-error" data-proctor-error role="status">正在向服务器同步强制交卷结果…</p>
-          </div>
-          <footer><button type="button" class="primary wide" data-retry-force hidden>立即完成强制交卷</button></footer>`;
-        proctorDialog.querySelector('[data-retry-force]').onclick=()=>{
-          proctorDialog.querySelector('[data-proctor-error]').textContent='正在重试提交…';
-          void flushProctorQueue();
-        };
-      }else{
-        proctorDialog.innerHTML=`<header><span class="sp-proctor-dialog-icon">${PROCTOR_SHIELD_SVG}</span><h2>锁屏监考警告 · 第 ${count} / ${maxSwitches} 次切屏</h2></header>
-          <div class="sp-submit-body">
-            <p>检测到<strong>${h(proctorReasonText(reason))}</strong>。</p>
-            <p class="sp-warn">本次模考全程严禁切屏、分屏、退出全屏或查看外部提示。你仅剩 <strong>${remaining}</strong> 次容错机会，累计满 <strong>${maxSwitches}</strong> 次将立即强制交卷。</p>
-            <p class="sp-proctor-error" data-proctor-split-warn role="status"></p>
-          </div>
-          <footer><button type="button" class="primary wide" data-resume-lock>恢复锁屏并继续作答</button></footer>`;
-        proctorDialog.querySelector('[data-resume-lock]').onclick=async()=>{
-          lastResolvedAt=Date.now();
-          await requestExamFullscreen();
-          if(isExamFullscreen())enteredFullscreen=true;
-          if(isSplitShrunk()){
-            proctorDialog.querySelector('[data-proctor-split-warn]').textContent='请先关闭分屏或悬浮小窗，将浏览器恢复为全屏宽度后再继续作答。';
-            return;
-          }
-          if(activeEpisode){
-            const ep=pendingEpisodes.find(item=>item.id===activeEpisode.id);
-            if(ep)ep.awayMs=Math.max(0,Date.now()-activeEpisode.startedAt);
-            activeEpisode=null;
-            persistLocal();
-          }
-          lastResolvedAt=Date.now();
-          hadFocus=document.hasFocus();
-          delete document.body.dataset.examVeiled;
-          closeProctorDialog();
-          paintProctor();
-          void flushProctorQueue();
-        };
-      }
-      if(!proctorDialog.open){try{proctorDialog.showModal();}catch{}}
-    };
-    const triggerSwitchViolation=(reason)=>{
-      if(!current()||submitting||unloading||totalSwitches()>=maxSwitches)return;
-      document.body.dataset.examVeiled='true';
-      if(activeEpisode||Date.now()-lastResolvedAt<900)return;
-      const episode={id:crypto.randomUUID(),reason,startedAt:Date.now(),awayMs:0};
-      activeEpisode=episode;
-      pendingEpisodes.push(episode);
-      persistLocal();
-      paintProctor();
-      const forced=totalSwitches()>=maxSwitches;
-      showProctorDialog(reason,forced);
-      void flushProctorQueue();
-    };
-
-    fullscreenBtn.onclick=async()=>{
-      lastResolvedAt=Date.now();
-      await requestExamFullscreen();
-      if(isExamFullscreen())enteredFullscreen=true;
-      paintProctor();
-    };
-
-    const onVisibilityChange=()=>{
-      if(!current()||unloading)return;
-      if(document.visibilityState==='hidden')triggerSwitchViolation('visibility');
-    };
-    const onWindowFocus=()=>{hadFocus=true;clearTimeout(blurTimer);};
-    const onWindowBlur=()=>{
-      if(!current()||unloading||!hadFocus)return;
-      clearTimeout(blurTimer);
-      blurTimer=setTimeout(()=>{
-        if(!current()||unloading||submitting)return;
-        if(document.visibilityState==='hidden'||!document.hasFocus())triggerSwitchViolation('window_blur');
-      },120);
-    };
-    const onFullscreenChange=()=>{
-      if(!current()||unloading)return;
-      const active=isExamFullscreen();
-      paintProctor();
-      if(active){enteredFullscreen=true;return;}
-      if(enteredFullscreen){
-        enteredFullscreen=false;
-        triggerSwitchViolation('fullscreen_exit');
-      }
-    };
-    const onViewportResize=()=>{
-      if(!current()||unloading)return;
-      if(isSplitShrunk())triggerSwitchViolation('split_screen');
-      else recordBaseline();
-    };
-    const inCalculator=target=>Boolean(target?.closest?.('.student-calculator'));
-    const blockExamClipboard=event=>{
-      if(!current()||inCalculator(event.target))return;
-      event.preventDefault();
-    };
-    const guardShortcuts=event=>{
-      if(!current())return;
-      if(event.key==='PrintScreen'||event.code==='PrintScreen'){
-        event.preventDefault();
-        document.body.dataset.examVeiled='true';
-        try{void navigator.clipboard?.writeText?.('');}catch{}
-        toast('锁屏监考期间严禁截屏或导出题面');
-        clearTimeout(veilTimer);
-        veilTimer=setTimeout(()=>{if(current()&&!proctorDialog?.open)delete document.body.dataset.examVeiled;},1800);
-        return;
-      }
-      if(event.key==='F12'||((event.ctrlKey||event.metaKey)&&event.shiftKey&&['I','J','C'].includes(event.key.toUpperCase()))){
-        event.preventDefault();return;
-      }
-      if((event.ctrlKey||event.metaKey)&&['p','s','u','f','g','c','x','v'].includes(event.key.toLowerCase())){
-        if(inCalculator(event.target)&&['c','x','v'].includes(event.key.toLowerCase()))return;
-        event.preventDefault();
-        if(['p','s'].includes(event.key.toLowerCase()))toast('锁屏监考期间禁止打印或保存题面');
-      }
-    };
-
-    const tick=()=>{if(!current())return;timerHost.textContent=formatClock(seconds());timerHost.dataset.low=paper.timerMode==='countdown'&&seconds()<=60?'true':'false';if(expired()&&!frozen)submitPaper(true);};
-    retrySave.onclick=()=>sync();retrySubmit.onclick=()=>submitPaper(expired());
-    page.querySelector('[data-exit]').onclick=()=>{if(!submitting&&!frozen)void review({fromExit:true});};
-    const keyHandler=event=>{
-      if(!current()||event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey)return;
-      if(document.querySelector('dialog[open]')||event.target.closest?.('.student-calculator')||!(event.target===document.body||page.contains(event.target)))return;
-      if(event.target.closest?.('input,textarea,select,[contenteditable=true]'))return;
-      const q=questions[index],letter=event.key.toUpperCase();
-      if(q.optionLabels.includes(letter)){event.preventDefault();choose(letter);}
-      else if(event.target.closest('[role=radio]')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){
-        event.preventDefault();const n=q.optionLabels.indexOf(event.target.closest('[data-choice]').dataset.choice),step=['ArrowLeft','ArrowUp'].includes(event.key)?-1:1,label=q.optionLabels[(n+step+q.optionLabels.length)%q.optionLabels.length];choose(label);answerHost.querySelector(`[data-choice="${label}"]`).focus();
-      }else if(event.key==='ArrowRight'){event.preventDefault();goTo(index+1);}else if(event.key==='ArrowLeft'){event.preventDefault();goTo(index-1);}
-    };
-    const online=()=>{if(pendingEpisodes.length)void flushProctorQueue();if(expired())submitPaper(true);else if(dirty)sync();};
-    const unload=event=>{unloading=true;setTimeout(()=>{unloading=false;},1500);if(dirty){event.preventDefault();event.returnValue='';}};
+    const online=()=>{if(expired())void submitPaper(true);else if(dirty)void sync();};
+    const unload=event=>{if(dirty){event.preventDefault();event.returnValue='';}};
     window.addEventListener('pagehide',views.flush);
-    document.addEventListener('visibilitychange',onVisibilityChange);
-    window.addEventListener('focus',onWindowFocus);
-    window.addEventListener('blur',onWindowBlur);
-    document.addEventListener('fullscreenchange',onFullscreenChange);
-    document.addEventListener('webkitfullscreenchange',onFullscreenChange);
-    window.addEventListener('resize',onViewportResize);
-    document.addEventListener('contextmenu',blockExamClipboard);
-    document.addEventListener('copy',blockExamClipboard);
-    document.addEventListener('cut',blockExamClipboard);
-    document.addEventListener('paste',blockExamClipboard);
-    document.addEventListener('dragstart',blockExamClipboard);
-    document.addEventListener('keydown',guardShortcuts,true);
-    document.addEventListener('keyup',guardShortcuts,true);
-    document.addEventListener('keydown',keyHandler);
     window.addEventListener('online',online);
     window.addEventListener('beforeunload',unload);
     destroy=()=>{
       views.flush();
       window.removeEventListener('pagehide',views.flush);
-      document.removeEventListener('visibilitychange',onVisibilityChange);
-      window.removeEventListener('focus',onWindowFocus);
-      window.removeEventListener('blur',onWindowBlur);
-      document.removeEventListener('fullscreenchange',onFullscreenChange);
-      document.removeEventListener('webkitfullscreenchange',onFullscreenChange);
-      window.removeEventListener('resize',onViewportResize);
-      document.removeEventListener('contextmenu',blockExamClipboard);
-      document.removeEventListener('copy',blockExamClipboard);
-      document.removeEventListener('cut',blockExamClipboard);
-      document.removeEventListener('paste',blockExamClipboard);
-      document.removeEventListener('dragstart',blockExamClipboard);
-      document.removeEventListener('keydown',guardShortcuts,true);
-      document.removeEventListener('keyup',guardShortcuts,true);
-      document.removeEventListener('keydown',keyHandler);
       window.removeEventListener('online',online);
       window.removeEventListener('beforeunload',unload);
-      calculator.destroy();study.destroy();
+      study.destroy();
+      workspace.destroy();
       disposed=true;++creationVersion;
-      document.body.classList.remove('sp-immersive');
-      delete document.body.dataset.mcqActive;
-      delete document.body.dataset.mcqQuestionType;
-      delete document.body.dataset.examLocked;
-      delete document.body.dataset.examVeiled;
-      clearInterval(timer);clearTimeout(saveTimer);clearTimeout(blurTimer);clearTimeout(veilTimer);
-      closeProctorDialog();closeDialogs();
-      void exitExamFullscreen();
+      clearInterval(timer);clearTimeout(saveTimer);
+      closeDialogs();
     };
-    paintQuestion();paintProctor();setSave(dirty?'有未同步答案':'已保存到账号');
-    if(totalSwitches()>=maxSwitches){showProctorDialog(pendingEpisodes.at(-1)?.reason||'visibility',true);void flushProctorQueue();}
-    else{if(pendingEpisodes.length)void flushProctorQueue();if(savedRevConflict)showConflict();else if(dirty)sync();}
+    setSave(dirty?'有未同步答案':'已保存到账号');
+    if(savedRevConflict)showConflict();else if(dirty)void sync();
     timer=setInterval(tick,1000);tick();
   }
 

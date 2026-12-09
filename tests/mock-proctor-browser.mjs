@@ -123,7 +123,7 @@ const library = createLibrary({db});
 const companion = createCompanion({db});
 
 const shellHtml = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="/homework/ui-tokens.css"><link rel="stylesheet" href="/homework/style.css"><link rel="stylesheet" href="/homework/mcq.css"><link rel="stylesheet" href="/homework/self-practice.css"><link rel="stylesheet" href="/homework/device-mode.css">
+<link rel="stylesheet" href="/homework/ui-tokens.css"><link rel="stylesheet" href="/homework/style.css"><link rel="stylesheet" href="/homework/mcq.css"><link rel="stylesheet" href="/homework/self-practice.css"><link rel="stylesheet" href="/homework/frq-studio.css"><link rel="stylesheet" href="/homework/answer-workspace.css"><link rel="stylesheet" href="/homework/device-mode.css">
 </head><body data-shell-role="student"><main id="main"></main><div id="notice" role="status"></div>
 <script type="module" src="/companion.js"></script>
 <script type="module">
