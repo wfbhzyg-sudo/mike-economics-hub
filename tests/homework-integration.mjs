@@ -351,6 +351,14 @@ try {
   await teacher.request(blankPath,'PATCH',{score:1,submissionId:null,revision:0},409);
   const roster=await teacher.request(`assignments/${a.id}/roster`);
   check('teacher entry does not claim a student submitted; no confirmation required',()=>{const row=roster.rows.find(x=>x.id===blankId);assert.equal(row.state,'missing');assert.equal(row.grade.total,0);assert.equal(roster.counts.unconfirmed,0);});
+  const overview=await teacher.request(`assignments/${a.id}/roster?questionScores=1&view=overview`);
+  check('roster overview carries the header and fresh grades without the assignment paper',()=>{
+    assert.equal(overview.assignment.id,a.id);
+    assert.equal(overview.assignment.title,a.title);
+    assert.deepEqual(overview.rows,roster.rows);
+    for(const key of ['paper','publishedPaper','rubric','questions','recipients','answerFiles'])assert.equal(overview.assignment[key],undefined);
+  });
+  await student.request(`assignments/${a.id}/roster?view=overview`,'GET',undefined,403);
   for (const [name, file] of [
     ["image", img],
     ["pdf", pd],

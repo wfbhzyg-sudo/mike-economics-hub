@@ -5,7 +5,7 @@ import {subjectInfo} from '../homework/subject-catalog.js';
 import {singleClassCourse, classKey} from '../homework/course-scope.js';
 import {bindDisclosureMenus} from '../homework/disclosure-menu.js';
 import {accuracyBadge} from '../homework/score-bands.js';
-import {teacherAssignmentCards,learningPath,restoreLearningReferences} from '../homework/route-data.js';
+import {reviewRosterOrigin,teacherAssignmentCards,learningPath,restoreLearningReferences} from '../homework/route-data.js';
 import {loadTeacherStyles, loadTeacherStartup, selectedTeacherClass, takeGuideStartup, takeWorkStartup, takeTeacherIdentity} from './startup.js';
 import {viewMemory} from '../homework/view-memory.js';
 import {prepareForm, validateForm} from '../homework/form-feedback.js';
@@ -466,9 +466,12 @@ async function work(route='assignments',admin=false){
  // Session validation and the module download are independent; keep errors
  // handled even if navigation cancels this mount before the module is ready.
  const session=initialSession?Promise.resolve(initialSession):hw('me').then(value=>({value}),error=>({error}));
- const focus=route.match(/^review\/([^/]+)(?:\/item-([^/]+))?$/);
+ const roster=route.match(/^overview\/([^/?#]+)/);
+ const rosterOrigin=reviewRosterOrigin(route);
+ const focus=rosterOrigin ? route.match(/^review\/([^/]+)/) : route.match(/^review\/([^/]+)(?:\/item-([^/]+))?$/);
  const guideClass=focus && state.lastHash==='#guide' && classId ? '&class='+encodeURIComponent(classId) : '';
  const initialData=route==='assignments' ? teacherAssignmentCards(hw) : route==='reviews' ? hw('submissions?view=review-inbox')
+   : roster ? hw('assignments/'+roster[1]+'/roster?questionScores=1&view=overview')
    : focus ? hw('submissions/'+focus[1]+'?view=review-focus&feedback='+encodeURIComponent(focus[2]?decodeURIComponent(focus[2]):'')+guideClass) : null;
  const [homework,opening]=await Promise.all([loadHomework(),initialData,loadTeacherStyles('work',route),
    focus ? import('../homework/review-studio.js') : null]);
@@ -526,7 +529,7 @@ async function render(){
  $('.compact-class-action')?.remove();
  const back=$('.compact-back');
  const fromNew=part==='assignment-packs'||part==='new'&&!!third||['mock-task','mcq-import'].includes(part)&&!third;
- back.href='#'+(key==='work'?(fromNew?'work/new':part==='review'?'work/reviews':'work/assignments'):key==='student'?'classes':key==='question'?'books':key);
+ back.href='#'+(key==='work'?(fromNew?'work/new':part==='review'?'work/'+(reviewRosterOrigin(location.hash.slice(6))||'reviews'):'work/assignments'):key==='student'?'classes':key==='question'?'books':key);
  $('.account-desk').href=deskHref;
  const shortcut=$('#publish-shortcut');
  shortcut.dataset.mobileAction=key==='guide'||key==='work'&&part==='assignments'?'作业':key==='work'&&part==='reviews'&&!third?'已出分':'';

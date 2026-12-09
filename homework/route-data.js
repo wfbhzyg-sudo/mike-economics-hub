@@ -2,6 +2,7 @@
 // no response cache, so returning after a publish, transfer or review reloads it.
 export function workspaceCollections(route = 'assignments') {
   const [page, detail] = route.split('/');
+  if (reviewRosterOrigin(route)) return [];
   if (/^(reviews\/queue\/|review\/[^/]+\/from-)(grading|requests)$/.test(route)) return [];
   if (['library', 'assignment-packs', 'mcq', 'mcq-analysis', 'device', 'trash', 'paper', 'grades',
     'history', 'gradebook', 'mistakes', 'overview', 'self-practice'].includes(page)) return [];
@@ -9,6 +10,17 @@ export function workspaceCollections(route = 'assignments') {
   if (page === 'new' && detail !== 'upload') return [];
   if (['new', 'edit', 'answer', 'mcq-import', 'account'].includes(page)) return ['classes'];
   return ['assignments', 'submissions', 'classes'];
+}
+
+// The review URL carries the roster origin through reloads, copied links and manual student switches.
+export function reviewRosterOrigin(route) {
+  const match = /^review\/[^/]+\/roster\/([^/?#]+)\/(all|submitted|ungraded|missing|review|published|recorded|unrecorded)\/([^/?#]+)(\/published)?$/.exec(route);
+  if (!match) return '';
+  try {
+    const assignment = encodeURIComponent(decodeURIComponent(match[1]));
+    const classroom = encodeURIComponent(decodeURIComponent(match[3]));
+    return `overview/${assignment}/${match[2]}/${classroom}${match[4] || ''}`;
+  } catch { return ''; }
 }
 
 // Restore the per-submission assignment reference from this same, freshly authorized response.

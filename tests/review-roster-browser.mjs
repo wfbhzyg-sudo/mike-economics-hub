@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+// Start scripts/ui-preview/server.mjs on the same loopback port before running.
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE_URL||'playwright');
+const root='http://127.0.0.1:'+Number(process.env.PREVIEW_PORT||18836);
+const browser=await chromium.launch({channel:'chrome'});
+try{
+for(const width of [1440,390]){
+ const page=await browser.newPage({viewport:{width,height:width===390?844:900},hasTouch:width===390});
+ page.setDefaultTimeout(6500);
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ const roster='work/overview/roster-fixture/submitted/bookself-class%3Ac2/published';
+ const header={id:'roster-fixture',title:'4.2 FRQ 课堂练习（模拟）',classIds:['bookself-class:c1','bookself-class:c2'],format:'mixed',published:true,version:1,hasQuestions:true,hasRubric:true};
+ const people=[['a','同学甲','c2'],['b','同学乙','c1'],['c','同学丙','c2']];
+ const rubric=[{id:'q1',type:'short',maxPoints:5,prompt:'解释需求变化。'}];
+ const score={total:2,maxPoints:5,questions:[{id:'q1',score:2,maxPoints:5}]};
+ const feedback={question:'q1',version:'v1',marks:[],revision:0,unpublished:false,documents:{question:{files:[],text:'解释需求变化。'},answer:{files:[],text:'需求增加。'}}};
+ let markData=structuredClone(feedback),value=2,published=false,failPublish=true;
+ const calls=[], detail=[], posts=[];
+ await page.route('**/api/homework/**',async route=>{
+   const req=route.request(),url=new URL(req.url()),path=url.pathname.slice(14),method=req.method();
+   calls.push(path);
+   if(path==='assignments/roster-fixture/roster'){
+     assert.equal(url.searchParams.get('view'),'overview');
+     return route.fulfill({json:{assignment:header,classes:header.classIds.map((id,i)=>({id,name:'教学班 '+(i+1)})),rows:people.map(([id,name,cls])=>({id,name,classIds:['bookself-class:'+cls],submissionId:'s-'+id,state:'submitted',status:id==='a'&&published?'published':'needs_review',needsReview:!(id==='a'&&published),scoreReady:true,grade:id==='a'&&published?{total:value,maxPoints:5}:null}))}});
+   }
+   if(path==='assignments/roster-fixture'){
+     return route.fulfill({json:{assignment:{...header,rubric,questionFiles:[]}}});
+   }
+   const m=/^submissions\/(s-[abc])(?:\/(.+))?$/.exec(path);
+   if(!m)return route.continue();
+   const [,id,action]=m;
+   if(!action){detail.push(id);return route.fulfill({json:{submission:{id,studentId:id,studentName:people.find(row=>'s-'+row[0]===id)[1],assignmentId:header.id,assignment:header,jobId:'job',files:[],status:published&&id==='s-a'?'published':'needs_review',suggestedGrade:score,publishedGrade:published&&id==='s-a'?{...score,total:value,questions:[{id:'q1',score:value}]}:null,rubricSnapshot:rubric},queue:people.map(([id])=>({id:'s-'+id})),initialFeedback:{submissionId:id,question:'q1',data:markData}}});}
+   const body=req.postDataJSON();
+   if(action==='frq-feedback/q1'){
+     if(method==='PUT'){markData={...markData,marks:body.pins,revision:markData.revision+1,unpublished:true};}
+     return route.fulfill({json:markData});
+   }
+   if(action==='review-draft')return route.fulfill({json:{draft:{revision:body.revision+1}}});
+   if(action==='publish'||action==='publish-feedback'){
+     posts.push({id,body,action});
+     if(failPublish){failPublish=false;return route.fulfill({status:409,json:{error:'模拟发布冲突'}});}
+     if(action==='publish')value=body.questions[0].score;
+     published=true;markData.unpublished=false;
+     return route.fulfill({json:{ok:true}});
+   }
+   throw Error(path);
+ });
+ await page.goto(root+'/teacher/#'+roster);
+ const first=page.locator('[data-student="a"] a');
+ await first.waitFor();
+ assert.equal(await page.locator('.student-submission-row').count(),2);
+ await first.click();
+ await page.locator('.rv-publish').waitFor({state:'attached'});
+ assert.match(page.url(),/roster\/roster-fixture\/submitted/);
+ await page.locator('[data-student=next]').click();
+ await page.waitForFunction(()=>location.hash.startsWith('#work/review/s-c/'));
+ await page.locator('[data-student=prev]').click();
+ await page.waitForFunction(()=>location.hash.startsWith('#work/review/s-a/'));
+ await page.reload();
+ await page.getByRole('button',{name:'返回作答名单'}).waitFor();
+ await page.locator('[data-mode=good]').click();
+ await page.locator('[aria-label="学生文字作答"]').press('Enter');
+ await page.getByLabel('本处评语').fill('需求曲线判断正确。');
+ const input=page.getByRole('spinbutton',{name:'第 1 题得分'});
+ if(width===390)await page.locator('.rv-expand').click();
+ await input.fill('4');
+ const submit=page.locator('.rv-mobile-release:visible,.rv-publish:visible').first();
+ await submit.click();
+ await page.getByText('模拟发布冲突').waitFor();
+ assert.match(page.url(),/review\/s-a/);
+ const last=calls.length,t=Date.now();
+ await submit.click();
+ await first.waitFor();
+ const elapsed=Date.now()-t;
+ assert.equal(new URL(page.url()).hash,'#'+roster);
+ assert.equal(await page.locator('#roster-class').inputValue(),'bookself-class:c2');
+ assert.equal(await page.locator('[data-student="a"] .roster-score').textContent(),'4 / 5');
+ assert.equal(posts.at(-1).id,'s-a');assert.equal(posts.at(-1).body.feedbackDrafts[0].revision,markData.revision);
+ assert.equal(markData.marks[0].comment,'需求曲线判断正确。');
+ assert.equal(calls.slice(last).filter(p=>p.endsWith('/roster')).length,1);
+ assert(!calls.slice(last).includes('assignments/roster-fixture'));
+ await first.click();
+ await page.getByRole('combobox',{name:'本题批注'}).selectOption(markData.marks[0].id);
+ await page.getByLabel('本处评语').fill('补充反馈。');
+ await page.locator('.rv-mobile-release:visible,.rv-publish:visible').first().click();
+ await first.waitFor();
+ assert.equal(posts.at(-1).action,'publish-feedback');
+ assert.equal(markData.marks[0].comment,'补充反馈。');
+ await first.click();
+ await page.getByRole('button',{name:'返回作答名单'}).click();
+ await first.waitFor();
+ assert.equal(new URL(page.url()).hash,'#'+roster);
+ assert(!detail.includes('s-b'));
+ await page.locator('[data-detail="paper"]').click();
+ await page.waitForFunction(()=>document.querySelector('#assignment-paper')?.textContent.includes('解释需求变化'));
+ assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({width,elapsed,detail,publish:posts.map(p=>p.id),rosterRequests:1,fullAssignmentOnReturn:0}));
+ await page.close();
+}
+}finally{await browser.close();}
