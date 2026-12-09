@@ -95,11 +95,11 @@ export function createSelfPracticeUI(ctx) {
     if(tabs.length&&!tabs.includes(settings.course))return creation(tabs[0]);
     attempts=attempts.filter(a=>a.course===settings.course);
 
-    const counts = catalog.counts;
+    const counts = Array.isArray(catalog?.counts) && catalog.counts.length ? catalog.counts : [5, 10, 15, 20];
     if (!counts.includes(settings.count)) settings.count = counts[0];
-    let units = catalog.units || [];
+    let units = catalog?.units || [];
     const availableByTopic = new Map();
-    for (const unit of units) for (const topic of unit.topics) availableByTopic.set(topic.id, topic.count);
+    for (const unit of units) for (const topic of unit.topics || []) availableByTopic.set(topic.id, topic.count ?? 0);
     settings.topics = [...new Set(settings.topics || [])].filter((id) => availableByTopic.has(id));
     const available = availableQuestionCount(catalog, settings.topics);
 

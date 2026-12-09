@@ -62,7 +62,7 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    if(!q){target.innerHTML='<div class="ld-empty"><h2>准备第一道讲评题</h2>'+action('add','添加题目',true)+'</div>';return;}
    target.innerHTML='<header><span class="ld-number">'+(list().items.indexOf(q)+1)+'</span><h2>'+h(q.title)+'</h2></header><div class="ld-paper-body"><div data-read role="status">正在读取原题…</div>'+(q.note?'<details class="ld-private"><summary>教师笔记</summary><p>'+h(q.note)+'</p></details>':'')+'</div><footer>'+action('project','从此题讲评',true)+'<details class="ld-question-menu"><summary>题目操作</summary><div>'+action('edit','编辑')+action('replace','换题')+action('remove','移出')+'</div></details></footer>';
    const el=target.querySelector('[data-read]');
-   try{const {a,q:original}=await sourceFor(q.key);if(closed||n!==readNumber||!el.isConnected)return;el.removeAttribute('role');el.innerHTML=originalQuestion(h,a,original,false)+statistics(stats[q.key],original);mountOriginalReaders(el,readers,hw,()=>closed||n!==readNumber,prepareOriginalPDF);}
+   try{const res=await sourceFor(q.key)||{},a=res.a||res.assignment||{},original=res.q||res.question||{};if(closed||n!==readNumber||!el.isConnected)return;el.removeAttribute('role');el.innerHTML=originalQuestion(h,a,original,false)+statistics(stats[q.key],original);mountOriginalReaders(el,readers,hw,()=>closed||n!==readNumber,prepareOriginalPDF);}
    catch(e){if(el.isConnected)el.textContent=e.message;}
  }
  function draw(){if(closed)return;closePhoneMenu();choose();const l=list();
@@ -159,11 +159,11 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
      const n=++seq,l=list(),i=l.items.findIndex(q=>q.key===key);if(i<0){el.close();return;}
      const q=l.items[i];el.querySelector('h2').textContent=q.title;el.querySelector('header small').textContent=l.name;closeReaders(projectionReaders);viewport.textContent='正在读取原题…';viewport.scrollTop=0;
      prev.disabled=i===0;next.disabled=i===l.items.length-1;prev.hidden=next.hidden=l.items.length===1;labelDirectory();
-     try{const result=await sourceFor(key);if(n!==seq||!el.open)return;viewport.innerHTML=originalQuestion(h,result.a,result.q,false);
+     try{const result=await sourceFor(key)||{};if(n!==seq||!el.open)return;viewport.innerHTML=originalQuestion(h,result.a||result.assignment||{},result.q||result.question||{},false);
        enableLectureZoom(viewport);
        const upcoming=l.items[i+1],net=navigator.connection;
        if(upcoming&&!net?.saveData&&!['2g','slow-2g'].includes(net?.effectiveType))warmTimer=setTimeout(async()=>{
-         try{const data=await sourceFor(upcoming.key),id=data.q.questionImages?.[0];
+         try{const data=await sourceFor(upcoming.key)||{},id=(data.q||data.question)?.questionImages?.[0];
            if(id&&n===seq&&el.open){const img=new Image();img.fetchPriority='low';img.src='/api/homework/files/'+encodeURIComponent(id);}
          }catch{}
        },900);

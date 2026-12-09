@@ -606,4 +606,539 @@
   [data-books-page] .cb-book{width:100%;justify-content:space-between;text-align:start}
   [data-books-page] .cb-book>b{min-width:0;overflow-wrap:anywhere}
   [data-books-page] .cb-book>span{flex:none;white-space:nowrap;font-size:.78rem}
+
+  /* ==========================================================================
+     13. Phone ~80%+ Main Content Compression & Unified 4-Tier UI Control Polish
+     ========================================================================== */
+
+  /* 13.1 Slimmer 42px Top Bar, 46px Bottom Dock & Zero Wasted Outer Padding */
+  body[data-phone-shell=teacher]>.tw-brand,
+  body[data-phone-shell=student]:not([data-mcq-active=true])>.brand{
+    height:42px!important;min-height:42px!important;padding:2px 10px!important;gap:6px;
+  }
+  body[data-phone-shell=teacher] .tw-account #teacher-name,
+  body[data-phone-shell=student]>.brand>#account:not([hidden]),
+  body[data-phone-shell]>:is(.tw-brand,.brand)>.platform-feedback-trigger{
+    width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;flex:0 0 30px!important;
+  }
+  body[data-phone-shell=student]>.brand>.compact-subject:not([hidden]){
+    height:30px;min-height:30px;padding:0 22px 0 8px;
+  }
+  body[data-phone-list][data-phone-shell]{
+    --phone-dock-h:calc(46px + env(safe-area-inset-bottom,0px))!important;
+  }
+  body[data-phone-list][data-phone-shell=teacher]>#mobile-navigation>:is(a,button),
+  body[data-phone-list][data-phone-shell=student]>#dock .work-nav-item{
+    min-height:42px!important;padding:1px 0!important;gap:1px!important;
+  }
+  body[data-phone-shell=teacher]:not([data-compact-detail]) .tw-page{
+    padding:6px 10px calc(var(--phone-dock-h,46px) + 10px)!important;
+  }
+  body[data-phone-shell=teacher][data-compact-detail] .tw-page{
+    padding:8px 10px 16px!important;
+  }
+  body[data-phone-shell=student]:not([data-mcq-active=true])>#main{
+    padding:6px 10px calc(var(--phone-dock-h,46px) + 10px)!important;
+  }
+  body[data-phone-shell=teacher]:is(
+    [data-section=bank],
+    [data-section=lecture],
+    [data-section=analytics],
+    [data-section=corrections],
+    [data-section=classes],
+    [data-section=mock-stats],
+    [data-section=guide],
+    [data-teacher-list]
+  ) .tw-page>.tw-page-heading,
+  body[data-phone-shell=teacher] :is(#context-controls:empty,#workspace-status:empty){
+    display:none!important;
+  }
+  body[data-phone-shell=teacher] :is(.tw-top-controls,#workspace,.homework-surface){
+    margin-top:0!important;padding-top:0!important;
+  }
+
+  /* 13.2 Unified Apple / Linear Segmented Pill Tracks (#edf1f5 track + #ffffff active pill) */
+  body[data-phone-shell] :is(
+    #homework-main .filter-tabs,
+    [data-student-assignments] .studio-list-tabs .filter-tabs,
+    [data-student-assignments] .student-assignment-toolbar .filter-tabs,
+    [data-student-assignments]>[data-subject-switch],
+    [data-student-results] .gj-view-switch,
+    .mistake-desk .mistake-views,
+    #review-hub,
+    #workspace .cd-tabs,
+    #bank-filter-anchor .bank-seg,
+    #lo-page .lo-panel-bar .lo-switch,
+    .study-stats .mock-mobile-views
+  ){
+    box-sizing:border-box;
+    align-items:center;
+    gap:2px!important;
+    padding:3px!important;
+    border-radius:9px!important;
+    background:#edf1f5!important;
+    border:1px solid rgba(15,23,42,.05)!important;
+    box-shadow:inset 0 1px 1px rgba(15,23,42,.03)!important;
+  }
+  body[data-phone-shell] :is(
+    #homework-main .filter-tabs,
+    [data-student-assignments] .studio-list-tabs .filter-tabs,
+    [data-student-assignments] .student-assignment-toolbar .filter-tabs,
+    #bank-filter-anchor .bank-seg
+  ){
+    display:flex!important;width:100%!important;
+  }
+  body[data-phone-shell] :is(
+    #homework-main .filter-tabs,
+    [data-student-assignments] .studio-list-tabs .filter-tabs,
+    [data-student-assignments] .student-assignment-toolbar .filter-tabs,
+    [data-student-assignments]>[data-subject-switch],
+    [data-student-results] .gj-view-switch,
+    .mistake-desk .mistake-views,
+    #review-hub,
+    #workspace .cd-tabs,
+    #bank-filter-anchor .bank-seg,
+    #lo-page .lo-panel-bar .lo-switch,
+    .study-stats .mock-mobile-views
+  )>:is(button,a){
+    flex:1 1 auto;
+    display:inline-flex!important;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    min-height:26px!important;
+    height:26px!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:0 9px!important;
+    border:0!important;
+    border-bottom:0!important;
+    border-radius:7px!important;
+    background:transparent!important;
+    color:var(--ui-ink-secondary)!important;
+    font:600 12px/1 system-ui,-apple-system,sans-serif!important;
+    text-decoration:none!important;
+    white-space:nowrap;
+    box-shadow:none!important;
+  }
+  body[data-phone-shell] :is(
+    #homework-main .filter-tabs,
+    [data-student-assignments] .studio-list-tabs .filter-tabs,
+    [data-student-assignments] .student-assignment-toolbar .filter-tabs,
+    [data-student-assignments]>[data-subject-switch],
+    [data-student-results] .gj-view-switch,
+    .mistake-desk .mistake-views,
+    #review-hub,
+    #workspace .cd-tabs,
+    #bank-filter-anchor .bank-seg,
+    #lo-page .lo-panel-bar .lo-switch,
+    .study-stats .mock-mobile-views
+  )>:is([aria-pressed=true],[aria-selected=true],[aria-current=page],.is-active,.mistake-current){
+    background:#fff!important;
+    color:var(--ui-primary)!important;
+    font-weight:700!important;
+    border:0!important;
+    border-bottom:0!important;
+    box-shadow:0 1px 2.5px rgba(15,23,42,.1),0 0 0 .5px rgba(15,23,42,.04)!important;
+  }
+
+  /* 13.3 Strict Single-Primary-CTA Discipline & Subtle Disabled Primary Buttons */
+  body[data-phone-shell] :is(
+    [data-student-assignments] #task-workspace .assignment-card :is(a.primary,button.primary),
+    body[data-teacher-list=reviews] #homework-main .assignment-row .actions :is(a.primary,button.primary),
+    body[data-section=lecture] .ld-panes article>footer .tw-primary
+  ),
+  body[data-phone-shell=teacher][data-teacher-list=reviews]>.tw-brand>.compact-action:not([hidden]){
+    background:#fff!important;
+    color:var(--ui-primary)!important;
+    border:1px solid var(--ui-line-strong)!important;
+    font-weight:600!important;
+    box-shadow:none!important;
+  }
+  body[data-phone-shell] :is(button.primary,.tw-button.tw-primary,.lo-btn-primary,#bank-publish):disabled{
+    background:#f1f5f9!important;
+    color:#94a3b8!important;
+    border:1px solid #e2e8f0!important;
+    box-shadow:none!important;
+    opacity:1!important;
+  }
+
+  /* 13.4 Unified 2D SVG Chevrons on Mobile Filter Disclosures & Selectors */
+  body[data-phone-shell] :is(
+    .ui-filter-more>summary,
+    .mistake-extra>summary,
+    .ld-directory-toggle,
+    .library-work .lib-mobile-unit,
+    .library-work .lib-unit-picker>summary,
+    .study-stats .mock-summary>summary,
+    #lo-page .lo-stats-toggle
+  ){
+    display:inline-flex!important;
+    align-items:center;
+    box-sizing:border-box;
+    padding-inline:9px 24px!important;
+    border:1px solid var(--ui-line-strong)!important;
+    border-radius:8px!important;
+    background-color:#fff!important;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 11 7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' fill='none' stroke='%23475569' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+    background-repeat:no-repeat!important;
+    background-position:right 8px center!important;
+    color:var(--ui-ink)!important;
+    font:600 12px/1.2 system-ui,-apple-system,sans-serif!important;
+    list-style:none!important;
+    white-space:nowrap;
+  }
+  body[data-phone-shell] :is(
+    .ui-filter-more>summary,
+    .mistake-extra>summary,
+    .library-work .lib-unit-picker>summary,
+    .study-stats .mock-summary>summary
+  )::-webkit-details-marker,
+  body[data-phone-shell] :is(
+    .ui-filter-more>summary,
+    .mistake-extra>summary,
+    .ld-directory-toggle,
+    .library-work .lib-mobile-unit,
+    .library-work .lib-unit-picker>summary,
+    .study-stats .mock-summary>summary,
+    #lo-page .lo-stats-toggle
+  )::before,
+  body[data-phone-shell] :is(
+    .ui-filter-more>summary,
+    .mistake-extra>summary,
+    .ld-directory-toggle,
+    .library-work .lib-mobile-unit,
+    .library-work .lib-unit-picker>summary,
+    .study-stats .mock-summary>summary,
+    #lo-page .lo-stats-toggle
+  )::after{
+    content:none!important;display:none!important;
+  }
+
+  /* 13.5 Student Home (我的作业): Horizontal Focus Card + Compact KPI Row + 1-Row Search/Filter */
+  body[data-phone-shell=student] #main>.paper[data-student-assignments]{
+    display:flex!important;flex-wrap:wrap;align-items:center;gap:5px 8px;
+    padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;
+  }
+  body[data-phone-shell=student] [data-student-assignments]>:is([data-student-focus],.studio-list-tabs,.student-assignment-toolbar,[data-mock-tasks],#task-workspace){
+    flex:0 0 100%;width:100%;min-width:0;margin:0!important;
+  }
+  body[data-phone-shell=student] [data-student-assignments]>:is([data-course-summary],[data-mock-tasks]):empty{
+    display:none!important;
+  }
+  body[data-phone-shell=student] [data-student-assignments]>.paper-head{
+    order:-2;flex:0 0 auto;margin:0!important;padding:0!important;border:0!important;
+  }
+  body[data-phone-shell=student] [data-student-assignments]>.paper-head p{
+    margin:0!important;padding:1px 7px;border-radius:999px;background:#edf1f5;
+    color:var(--ui-ink-secondary);font:600 11px/1.35 system-ui;
+  }
+  body[data-phone-shell=student] [data-student-assignments]>[data-course-summary]{
+    order:-1;flex:0 1 auto;margin:0!important;
+  }
+  body[data-phone-shell=student] [data-student-assignments]>[data-course-summary] p{
+    margin:0!important;font-size:11.5px;color:var(--ui-muted);line-height:1.3;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .sh-focus-grid{
+    display:grid!important;grid-template-columns:minmax(0,1fr);gap:6px!important;margin:0!important;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .sh-focus-grid .sh-next{
+    position:relative;
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto!important;
+    align-items:center;
+    column-gap:10px;
+    row-gap:2px;
+    padding:8px 10px 8px 13px!important;
+    border-radius:10px!important;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .sh-focus-grid .sh-next::before{
+    content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--ui-primary);
+  }
+  body[data-phone-shell=student] [data-student-assignments] .sh-next>:is(small,.sh-eyebrow,h2,p,.sh-meter){
+    grid-column:1;margin:0!important;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .sh-next>:is(small,.sh-eyebrow){
+    justify-self:start;width:fit-content;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .sh-next h2{
+    font-size:14.5px!important;line-height:1.28;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .sh-next p{
+    font-size:11.5px!important;line-height:1.3;color:var(--ui-muted);
+  }
+  body[data-phone-shell=student] [data-student-assignments] .sh-next>:is(.sh-actions,a.primary,.sh-action-disabled){
+    grid-column:2;grid-row:1/6;align-self:center;margin:0!important;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .sh-mini{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .sh-mini a{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:baseline;
+    gap:1px 6px;
+    padding:6px 10px!important;
+    border-radius:10px!important;
+    background:#fff;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .sh-mini a>:first-child{
+    grid-column:1;font-size:12px!important;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .sh-mini a>strong{
+    grid-column:2;grid-row:1;font-size:16px!important;line-height:1.15;justify-self:end;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .sh-mini a>:last-child{
+    grid-column:1/-1;font-size:11px!important;line-height:1.25;color:var(--ui-muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .student-assignment-toolbar{
+    display:grid!important;
+    grid-template-columns:minmax(0,1.25fr) auto auto!important;
+    align-items:center;
+    gap:5px!important;
+    padding:0!important;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .student-assignment-toolbar>:is(.student-assignment-search,label,select){
+    min-width:0;margin:0!important;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .student-assignment-toolbar :is(input,select){
+    height:32px!important;min-height:32px!important;width:100%;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .student-assignment-toolbar select{
+    padding:0 21px 0 7px!important;max-width:98px;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .assignment-card{
+    padding:9px 11px!important;margin-bottom:7px!important;
+  }
+  body[data-phone-shell=student] [data-student-assignments] .assignment-card footer :is(a.primary,button.primary){
+    min-height:30px!important;height:30px!important;padding:0 11px!important;font-size:12px!important;
+  }
+
+  /* 13.6 Student Grades (我的成绩): Zero Top Gap + 2-Col Compact Glance + Full-Height List */
+  body[data-phone-shell=student] .gj-page[data-student-results]{
+    padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;
+  }
+  body[data-phone-shell=student] [data-student-results]>.paper-head:not(:has(a)){
+    display:none!important;
+  }
+  body[data-phone-shell=student] [data-student-results]>.paper-head{
+    margin:0 0 4px!important;padding:0!important;min-height:0!important;justify-content:flex-end;
+  }
+  body[data-phone-shell=student] [data-student-results]>[data-subject-switch],
+  body[data-phone-shell=student] [data-student-results]>.course-scope{
+    margin:0 0 4px!important;min-height:0!important;
+  }
+  body[data-phone-shell=student] [data-student-results] .gj-summary{
+    margin:0 0 6px!important;padding:5px 10px!important;min-height:32px!important;
+    background:#fff!important;border:1px solid var(--ui-rule)!important;
+    border-inline-start:3px solid var(--ui-primary)!important;border-radius:9px!important;font-size:12px;
+  }
+  body[data-phone-shell=student] .gj-journey .gj-glance{
+    display:grid!important;
+    grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;
+    gap:0!important;
+    margin:0 0 6px!important;
+    padding:5px 8px!important;
+    background:#fff;
+    border:1px solid var(--ui-rule)!important;
+    border-radius:10px;
+  }
+  body[data-phone-shell=student] .gj-glance [data-insight=skills]:not([hidden]){
+    grid-column:1/-1;border-bottom:1px solid var(--ui-line);padding:2px 2px 5px!important;
+  }
+  body[data-phone-shell=student] .gj-glance [data-insight=chapters]{
+    padding:2px 7px 2px 2px!important;border-top:0!important;
+  }
+  body[data-phone-shell=student] .gj-glance [data-insight=recovery]{
+    padding:2px 2px 2px 7px!important;border-top:0!important;border-inline-start:1px solid var(--ui-line)!important;
+  }
+  body[data-phone-shell=student] .gj-glance header h2{font-size:13px!important}
+  body[data-phone-shell=student] .gj-glance header button{
+    min-height:22px!important;height:22px!important;padding:0 6px!important;font-size:11px!important;
+  }
+  body[data-phone-shell=student] .gj-recovery-metrics strong{font-size:15px!important}
+  body[data-phone-shell=student] .gj-recovery-metrics small{font-size:10px!important}
+  body[data-phone-shell=student] [data-student-results] .gj-record-bar{
+    margin:0 0 5px!important;gap:5px!important;
+  }
+  body[data-phone-shell=student] [data-student-results] .gj-record-bar .gj-fields :is(input,select){
+    height:32px!important;min-height:32px!important;
+  }
+  body[data-phone-shell=student] [data-student-results] .gj-list{
+    max-height:calc(100dvh - 255px)!important;
+    background:#fff;border:1px solid var(--ui-rule);border-radius:10px;
+  }
+  body[data-phone-shell=student] [data-student-results] .gj-chart-wrap{
+    background:#fff;border:1px solid var(--ui-rule)!important;border-radius:10px!important;padding:6px 8px!important;
+  }
+
+  /* 13.7 Student Mistake Desk (错题本) & Library (教学包): ~80% Reading/List Area */
+  body[data-phone-shell=student] #main>.mistake-desk{
+    padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;
+    height:calc(100dvh - 42px - var(--phone-dock-h,46px) - 12px)!important;min-height:340px!important;
+  }
+  body[data-phone-shell=student] .mistake-desk .md-toolbar{
+    gap:4px 6px!important;margin:0 0 4px!important;padding:0!important;
+  }
+  body[data-phone-shell=student] .mistake-desk .mistake-course-name{
+    padding:2px 8px;border-radius:999px;background:#edf1f5;font-size:11.5px;font-weight:600;
+  }
+  body[data-phone-shell=student] .mistake-desk .md-toolbar .md-command{
+    min-height:30px!important;gap:5px!important;margin:0!important;
+  }
+  body[data-phone-shell=student] .mistake-desk .md-command :is(button,select){
+    min-height:30px!important;height:30px!important;
+  }
+  body[data-phone-shell=student] .mistake-desk .md-filter-row{
+    gap:4px!important;padding:5px 7px!important;background:#fff;border:1px solid var(--ui-rule);border-radius:10px;
+  }
+  body[data-phone-shell=student] .mistake-desk .md-filter-row>.md-strip{
+    padding:1px 0!important;border-block:0!important;
+  }
+  body[data-phone-shell=student] .md-filter-row .md-topics button{
+    min-width:38px!important;min-height:34px!important;height:34px!important;
+  }
+  body[data-phone-shell=student] .md-filter-row .md-assignment-field select,
+  body[data-phone-shell=student] .md-context .mistake-extra>summary{
+    height:32px!important;min-height:32px!important;
+  }
+  body[data-phone-shell=student] .mistake-desk .md-results-line{
+    display:flex;align-items:center;justify-content:space-between;
+    min-height:0!important;margin:2px 2px 3px!important;padding:0!important;
+  }
+  body[data-phone-shell=student] .mistake-desk #mistake-count{
+    margin:0!important;font-size:11.5px!important;line-height:1.25;color:var(--ui-muted);
+  }
+  body[data-phone-shell] .library-work :is(.lib-mobile-unit,.lib-unit-picker>summary){
+    width:100%;justify-content:space-between;min-height:34px!important;height:34px!important;margin-bottom:6px!important;
+  }
+
+  /* 13.8 Teacher Question Bank (题库): Collapse 6 Rows into 3 Balanced Rows (+155px List Space!) */
+  body[data-phone-shell=teacher][data-section=bank] .bank-head{
+    margin:0 0 5px!important;gap:5px!important;
+  }
+  body[data-phone-shell=teacher][data-section=bank] .bank-head-actions>.bank-more{
+    height:auto!important;min-height:0!important;padding:0!important;border:0!important;background:transparent!important;
+  }
+  body[data-phone-shell=teacher][data-section=bank] .bank-head-actions>:is(button,a):not(.bank-more),
+  body[data-phone-shell=teacher][data-section=bank] .bank-more>summary{
+    height:30px!important;min-height:30px!important;padding:0 10px!important;
+    border-radius:7px!important;background:#fff!important;border:1px solid var(--ui-line-strong)!important;
+    color:var(--ui-ink)!important;font:600 12px/1 system-ui!important;
+  }
+  body[data-phone-shell=teacher][data-section=bank] .bank-results{
+    padding:8px 10px!important;
+  }
+  body[data-phone-shell=teacher][data-section=bank] .bank-results>.bank-search{
+    margin:0 0 4px!important;min-height:0!important;
+  }
+  body[data-phone-shell=teacher] #workspace #bank-filter-anchor{
+    margin:0 0 6px!important;
+  }
+  body[data-phone-shell=teacher] #bank-filter-anchor .ui-filter-toolbar{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1.08fr) minmax(84px,.88fr)!important;
+    gap:5px!important;
+  }
+  body[data-phone-shell=teacher] #bank-filter-anchor .bank-seg{
+    grid-column:1/-1!important;
+  }
+  body[data-phone-shell=teacher] #bank-filter-anchor .bank-topic-scope{
+    display:contents!important;
+  }
+  body[data-phone-shell=teacher] #bank-filter-anchor #bank-unit{grid-column:1}
+  body[data-phone-shell=teacher] #bank-filter-anchor #bank-topic{grid-column:2}
+  body[data-phone-shell=teacher] #bank-filter-anchor #bank-type{grid-column:3}
+  body[data-phone-shell=teacher] #bank-filter-anchor #bank-search{
+    grid-column:1/3!important;
+  }
+  body[data-phone-shell=teacher] #bank-filter-anchor .ui-filter-more{
+    grid-column:3!important;width:100%;
+  }
+  body[data-phone-shell=teacher] #bank-filter-anchor .ui-filter-more>summary{
+    width:100%!important;justify-content:space-between;height:32px!important;min-height:32px!important;
+  }
+  body[data-phone-shell=teacher] #bank-filter-anchor .ui-filter-toolbar :is(select,input){
+    height:32px!important;min-height:32px!important;padding-inline:8px 22px;
+  }
+  body[data-phone-shell=teacher] #bank-filter-anchor #bank-search{padding-inline:9px!important}
+  body[data-phone-shell=teacher] #bank-filter-anchor:has(.ui-filter-chips[hidden])>[data-bank-reset],
+  body[data-phone-shell=teacher] #bank-filter-anchor:has(.ui-filter-chips:not([hidden]) .ui-filter-clear)>[data-bank-reset]{
+    display:none!important;
+  }
+
+  /* 13.9 Teacher Lecture (讲评), Assignments (作业), Reviews (批阅), Analytics (学情), Classes & Mock Stats */
+  body[data-phone-shell=teacher][data-section=lecture] .lecture-desk .ld-bar{
+    display:flex!important;flex-wrap:wrap;align-items:center;gap:5px!important;
+    padding:5px 7px!important;margin:0 0 5px!important;
+    background:#fff;border:1px solid var(--ui-rule);border-radius:10px;
+  }
+  body[data-phone-shell=teacher][data-section=lecture] .ld-bar>label{
+    flex:1 1 112px;min-width:96px;margin:0!important;display:flex;align-items:center;
+  }
+  body[data-phone-shell=teacher][data-section=lecture] .ld-bar>.ld-primary-actions{
+    display:contents!important;
+  }
+  body[data-phone-shell=teacher][data-section=lecture] .ld-bar>label>.ld-muted{display:none!important}
+  body[data-phone-shell=teacher][data-section=lecture] .ld-bar select{
+    width:100%;height:30px!important;min-height:30px!important;padding-inline:8px 22px!important;
+  }
+  body[data-phone-shell=teacher][data-section=lecture] .ld-bar :is(button,a,.tw-button){
+    flex:0 0 auto;height:30px!important;min-height:30px!important;padding:0 8px!important;font-size:12px!important;border-radius:7px!important;
+  }
+  body[data-phone-shell=teacher][data-section=lecture] .ld-directory-toggle{
+    width:100%!important;justify-content:space-between;height:30px!important;min-height:30px!important;
+    margin:0 0 5px!important;
+  }
+
+  body[data-phone-shell=teacher] #homework-main>.paper:is(.workspace-home,:not(.roster-paper)){
+    padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;
+  }
+  body[data-phone-shell=teacher] #homework-main>.paper>.paper-head{
+    border:0!important;padding:0!important;margin:0!important;min-height:0!important;
+  }
+  body[data-phone-shell=teacher][data-teacher-list=assignments] #homework-main .assignment-toolbar{
+    margin:0 0 6px!important;padding-top:0!important;border-top:0!important;
+  }
+  body[data-phone-shell=teacher][data-teacher-list=assignments] #homework-main .ui-filter-toolbar :is(#assignment-category,#assignment-search,.ui-filter-more>summary){
+    height:32px!important;min-height:32px!important;
+  }
+  body[data-phone-shell=teacher][data-teacher-list=assignments] #task-workspace .work-section:only-child>.work-section-heading{
+    display:none!important;
+  }
+
+  body[data-phone-shell=teacher] #review-hub:not([hidden]){
+    margin:0 0 5px!important;
+  }
+  body[data-phone-shell=teacher][data-section=corrections] #workspace .cd-bar{
+    margin:0 0 5px!important;
+  }
+
+  body[data-phone-shell=teacher][data-section=analytics] .lo-page{gap:4px!important}
+  body[data-phone-shell=teacher] #lo-page .lo-toolbar{min-height:28px!important;margin:0!important}
+  body[data-phone-shell=teacher] #lo-page .lo-stats-toggle{
+    align-self:start;width:auto!important;max-width:calc(100% - 140px);
+    justify-content:flex-start;gap:5px;
+    min-height:28px!important;height:28px!important;
+    margin:-32px 54px 0 82px!important;
+  }
+  body[data-phone-shell=teacher] #lo-page .lo-stats-toggle strong::after{
+    content:none!important;display:none!important;
+  }
+  body[data-phone-shell=teacher] #lo-page .lo-tabs button{min-height:30px!important;padding-block:4px!important}
+
+  body[data-phone-shell=teacher][data-section=classes] .class-workspace-nav{
+    padding:0 0 4px!important;
+  }
+  body[data-phone-shell=teacher][data-section=classes] .class-workspace-nav .tw-class-row[data-current=true] .class-name-link,
+  body[data-phone-shell=teacher][data-section=classes] .class-workspace-nav .class-name-link[aria-pressed=true]{
+    background:#fff!important;border:1.5px solid var(--ui-primary)!important;color:var(--ui-primary)!important;font-weight:700;
+  }
+
+  body[data-phone-shell=teacher][data-section=mock-stats] .study-stats{gap:5px!important}
+  body[data-phone-shell=teacher][data-section=mock-stats] .study-stats .mock-summary{margin:0 0 4px!important}
+  body[data-phone-shell=teacher][data-section=mock-stats] .study-stats .mock-summary>summary{
+    width:100%;justify-content:space-between;min-height:28px!important;height:28px!important;
+  }
 }

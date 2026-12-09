@@ -1,14 +1,15 @@
-export function originalQuestion(h,assignment,question,showKey=true) {
+export function originalQuestion(h,assignment={},question={},showKey=true) {
+    const a=assignment||{}, q=question||{};
     const url=id=>'/api/homework/files/'+encodeURIComponent(id);
-    const images=question.questionImages||[], loc=question.paperLocation;
-    const options=(question.options||[]).filter(o=>o.text?.trim());
-    const originals=loc?.fileId?[loc.fileId]:(assignment.questionFiles||[]);
-    const paper=images.length?images.map((id,i)=>`<a class="lo-original-image" href="${url(id)}" target="_blank" rel="noopener" title="打开原图"><img src="${url(id)}" loading="lazy" alt="第 ${h(question.id)} 题 · 原题切片 ${i+1} / ${images.length}"></a>`).join(''):
+    const images=q.questionImages||[], loc=q.paperLocation;
+    const options=(q.options||[]).filter(o=>o.text?.trim());
+    const originals=loc?.fileId?[loc.fileId]:(a.questionFiles||[]);
+    const paper=images.length?images.map((id,i)=>`<a class="lo-original-image" href="${url(id)}" target="_blank" rel="noopener" title="打开原图"><img src="${url(id)}" loading="lazy" alt="第 ${h(q.id)} 题 · 原题切片 ${i+1} / ${images.length}"></a>`).join(''):
       originals.map((id,i)=>{const src=url(id)+(loc?.page?'#page='+Number(loc.page):'');return `<details class="lo-source-file" ${loc||originals.length===1?'open':''}><summary>原题附件 ${i+1}${loc?.page?' · 第 '+Number(loc.page)+' 页':''}</summary><div class="homework-surface"><div data-original-file="${h(id)}" data-page="${Number(loc?.page)||1}"></div></div><a href="${src}" target="_blank" rel="noopener">打开完整原件</a></details>`}).join('');
-    return `<section class="lo-original" aria-label="完整原题">${question.prompt?`<p class="lo-prompt">${h(question.prompt)}</p>`:''}${paper}
+    return `<section class="lo-original" aria-label="完整原题">${q.prompt?`<p class="lo-prompt">${h(q.prompt)}</p>`:''}${paper}
       ${options.length?`<ul class="lo-original-options">${options.map(o=>`<li><b>${h(o.label)}.</b> ${h(o.text)}</li>`).join('')}</ul>`:''}
-      ${!paper&&!question.prompt&&!options.length?'<p>这道题尚未关联原题。</p>':''}
-      <p class="lo-note">${Number.isFinite(question.maxPoints)?h(question.maxPoints)+' 分':''}${showKey&&question.correctOptions?.length?' · 参考答案 '+h(question.correctOptions.join('、')):''}${question.sourcePages?' · '+h(question.sourcePages):''}</p></section>`;
+      ${!paper&&!q.prompt&&!options.length?'<p>这道题尚未关联原题。</p>':''}
+      <p class="lo-note">${Number.isFinite(q.maxPoints)?h(q.maxPoints)+' 分':''}${showKey&&q.correctOptions?.length?' · 参考答案 '+h(q.correctOptions.join('、')):''}${q.sourcePages?' · '+h(q.sourcePages):''}</p></section>`;
   }
 
 export function mountOriginalReaders(host,originalReaders,load,isClosed,prepareOriginalPDF,readerOptions) {
