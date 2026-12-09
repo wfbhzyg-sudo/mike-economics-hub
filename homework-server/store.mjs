@@ -313,6 +313,13 @@ export function createStore(connectionString, schema = "homework") {
         [teacherId, studentId, classIds, submittedIds, [...new Set(classIds.map(id=>id.replace(/^bookself-class:/,'')))],includeClassWork]);
       return result.rows.map(row => row.work);
     },
+    async hasPublishedCourseGrade(studentId,course){
+      const result=await pool.query(`SELECT 1 FROM ${table} s JOIN ${table} a ON a.id=s.data->>'assignmentId' AND a.kind='assignment'
+        WHERE s.kind='submission' AND s.data->>'studentId'=$1 AND s.data->'publishedGrade' IS NOT NULL
+        AND a.data->>'published'='true' AND a.data->>'deletedAt' IS NULL
+        AND $2 IN (a.data->>'courseId',a.data->>'libraryCourse') LIMIT 1`,[studentId,course]);
+      return result.rowCount>0;
+    },
     async submissionsForTeacherStudent(teacherId, studentId, client = pool) {
       const result=await client.query(`SELECT s.data FROM ${table} s
         JOIN ${table} a ON a.id=s.data->>'assignmentId' AND a.kind='assignment'
@@ -331,7 +338,10 @@ export function createStore(connectionString, schema = "homework") {
       ).rows.map((r) => r.data);
     },
     async activeMockScopes(studentId) {
-      const {rows}=await pool.query(`SELECT DISTINCT data->>'course' AS course,data->'topicIds' AS topics
+      const {rows}=await pool.query(`SELECT DISTINCT data->>'course' AS course,data->'topicIds' AS topics,
+        (data->>'type'='self-practice-attempt' AND COALESCE(data->>'taskId','')=''
+          AND COALESCE(data->>'replacesAttemptId','')='' AND COALESCE(data->>'clientId','')<>''
+          AND data->>'clientId' !~ '^(assigned|retake)/') AS "personalPractice"
         FROM ${table} WHERE kind='self-practice-attempt' AND data->>'studentId'=$1
         AND data->>'status'='active'`,[studentId]);
       return rows;

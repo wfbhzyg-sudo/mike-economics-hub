@@ -246,7 +246,7 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
     section.hidden=!performance;
     section.querySelector('[data-grade-open]').hidden=!performance;
     $('[data-grade-index]').textContent=index?'第 '+index.level+' 档 · '+index.value+' 分'+(performance.next!=null?' · 距下一档 '+performance.next+' 分':''):'积累样本中';
-    const skillNames=subjectInfo(subject)?.skills||[];
+    const skillNames=subjectInfo(subject)?.skills||performance?.axes||[];
     section.querySelector('.gj-skill-strip').innerHTML=(performance?.axes||[]).map(axis=>{
       const level=axis.band,caption=level==null?'待积累':level+' 档';
       return '<button type="button" data-grade-open="skills" data-axis="'+h(axis.skill)+'"><span>'+h(skillNames.find(item=>item.id===axis.skill)?.name||('技能 '+axis.skill))+'</span><b>'+caption+'</b><i aria-hidden="true">'+[1,2,3,4,5].map(n=>'<em'+(n<=level?' data-lit="'+n+'"':'')+'></em>').join('')+'</i></button>';

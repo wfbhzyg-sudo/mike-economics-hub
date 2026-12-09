@@ -20,7 +20,7 @@ import {deskScope,correctionQueue,correctionDetail,canSeeMock,canReadDeskFile} f
 import {lectureDesk} from './lecture-desk.mjs';
 import {frqAnnotations,publishedCounts,feedbackDrafts,publishFeedbackDrafts} from './frq-annotations.mjs';
 import {submittedCorrections} from './correction-evidence.mjs';
-import {isSubject} from '../homework/subject-catalog.js';
+import {isSubject,validCourseCode} from '../homework/subject-catalog.js';
 import {validateTiming} from './mcq-model.mjs';
 import {correctionProgress} from '../homework/correction-progress.js';
 import {createCorrectionReview,applyRecovery,attachReview,reviewView} from './correction-review.mjs';
@@ -209,7 +209,8 @@ export async function createHomework({externalAuth} = {}) {
       const ownerId=process.env.HOMEWORK_OWNER_UNIVERSAL_ID||process.env.HOMEWORK_OWNER_BOOKSELF_ID;
       const canManageGrading=signed.role==='teacher'&&signed.id===ownerId;
       const managedOnly=signed.role==='teacher'&&!canManageGrading&&registeredClasses.every(c=>c.managed);
-      const user = {...stored,...(managedOnly?{managedCourseIds:[...new Set(registeredClasses.map(c=>c.course))]}:{}),classIds,name:signed.name,role:signed.role,unified:true,canManageGrading,mustChangePassword:signed.must_change_password===true||signed.mustChangePassword===true};
+      const classCourses=Object.fromEntries(registeredClasses.filter(c=>c.managed).map(c=>[classKey(c.id),c.course]));
+      const user = {...stored,...(signed.role==='student'?{classCourses}:{}),...(managedOnly?{managedCourseIds:[...new Set(registeredClasses.map(c=>c.course))]}:{}),classIds,name:signed.name,role:signed.role,unified:true,canManageGrading,mustChangePassword:signed.must_change_password===true||signed.mustChangePassword===true};
       return {user,session:{id:'unified',csrf:externalAuth.csrf(req),external:true},signed,registeredClasses};
     }
     const raw = (req.headers.cookie || "")
@@ -1040,7 +1041,8 @@ export async function createHomework({externalAuth} = {}) {
         assert(user.role==='student','请使用学生账号',403);
         const q=new URLSearchParams({student:user.id});
         const course=url.searchParams.get('course');
-        assert(isSubject(course)||['mixed','unknown'].includes(course)||(auth.registeredClasses||[]).some(c=>c.managed&&c.course===course),'学科无效');
+        assert(isSubject(course)||['mixed','unknown'].includes(course)||(auth.registeredClasses||[]).some(c=>c.managed&&c.course===course)||
+          (validCourseCode(course)&&await db.hasPublishedCourseGrade?.(user.id,course)),'学科无效');
         q.set('course',course);
         for(const key of ['from','to']){
           const value=url.searchParams.get(key);
@@ -1102,7 +1104,7 @@ export async function createHomework({externalAuth} = {}) {
       if(route[0]==='learning'&&route[1]==='performance-advice'&&method==='POST'){
         assert(user.role==='student','请使用学生账号',403);
         const {course}=await body(req);
-        assert(isSubject(course),'学科无效');
+        assert(isSubject(course)||(auth.registeredClasses||[]).some(c=>c.managed&&c.course===course),'学科无效');
         const work=await accessibleWork();
         const reviews=await correctionReview.reviews({studentId:user.id});
         const byQuestion=new Map(reviews.map(r=>[JSON.stringify([r.submissionId,r.questionId]),r]));
@@ -1439,6 +1441,7 @@ export async function createHomework({externalAuth} = {}) {
             type: "assignment",
             teacherId: user.id,
             title: text(b.title, 120),
+            ...(managedCourse?{courseId:managedCourse,courseName:selectedClasses[0].courseName}:{}),
             course: managedCourse || text(b.course, 80) || "经济学",
             instructions: text(b.instructions, 20000),
             ...audience,

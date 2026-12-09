@@ -3,9 +3,9 @@ import {removeClosedDialog} from './workspace-controls.js';
 import {handdrawnIcon} from './handdrawn-icons.js';
 import {categoryField} from './assessment-category.js';
 import {paperCheckButton} from './paper-check.js';
-import {subjectIds,subjectInfo,unitIdentity,unitCourse} from './subject-catalog.js';
+import {subjectInfo,unitIdentity,unitCourse} from './subject-catalog.js';
 import {audiencePicker,bindAudiencePicker} from './audience-picker.js';
-import {selectedCourse,rememberCourse,subjectSwitcher} from './course-scope.js';
+import {enrolledCourses,courseLabel,selectedCourse,rememberCourse,subjectSwitcher} from './course-scope.js';
 import {gradingFields,readGradingPoints} from './library-grading.js';
 import {bindDisclosureMenus} from './disclosure-menu.js';
 import {studentAssignmentAction} from './assignment-navigation.js';
@@ -26,11 +26,29 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  state.viewCleanup=()=>{disposed=true;events.abort();boardCleanup?.();closeBankMenus?.();readerCleanup?.();content?.libraryDispose?.();sourceReader?.destroy?.();dialog?.close();removeClosedDialog(dialog);document.body.classList.remove('library-focused','library-project');};
  const teacher=state.user.role==='teacher',$=s=>main.querySelector(s);
  if(picking&&!teacher)throw Error('此入口仅供教师使用');
- const {units}=await api('library/catalog');if(disposed)return;
+ const {units:visibleUnits,classes=[]}=await api('library/catalog');if(disposed)return;
+ const units=picking&&classCourse?visibleUnits.filter(u=>unitCourse(u)===classCourse):visibleUnits;
+ const enrolled=enrolledCourses(classes);
+ if(!teacher && (unitOrTopic==='course'||(!unitOrTopic && enrolled.length>1))){
+   const requested=unitOrTopic==='course'?topicOrMode:'';
+   const entry=enrolled.find(c=>c.id===requested);
+   const first=entry&&units.find(u=>unitCourse(u)===requested);
+   if(first){
+     rememberCourse(state.user.id,requested);
+     go('library/'+first.id);
+     return;
+   }
+   main.innerHTML='<section class="course-directory"><h1>我的课程</h1><nav aria-label="已选学科">'+enrolled.map(c=>{
+     const count=units.filter(u=>unitCourse(u)===c.id).length;
+     return '<a href="#library/course/'+encodeURIComponent(c.id)+'" '+(requested===c.id?'aria-current="page"':'')+'><strong>'+h(c.name)+'</strong><span>'+h(count?count+' 个开放单元':'教材待开放')+'</span></a>';
+   }).join('')+'</nav>'+(requested?'<p role="status">'+(entry?h(entry.name)+'的教材尚未开放。':'当前未选修这门课。')+'</p>':'')+'</section>';
+   if(entry)rememberCourse(state.user.id,entry.id);
+   return;
+ }
  if(!units.length&&picking){main.innerHTML='<section class="paper"><h1>从作业包出题</h1><p>目前还没有可用的课程作业包。</p><button type="button" data-new-assignment>返回新建作业</button></section>';main.querySelector('[data-new-assignment]').onclick=()=>go('new');return;}
  if(!units.length){main.innerHTML='<section class="library-work"><h1>课程教学包</h1><p>老师开放课程后，课件与教材会显示在这里。</p></section>';return;}
  const memoryKey=(picking?'pack-picker:'+String(classCourse||'all')+':':'lib-last:')+state.user.id;
- const last=recall(memoryKey,{});if(!teacher&&!unitOrTopic){const preferred=selectedCourse(state.user.id,subjectIds,'');if(preferred&&unitCourse(last.unit)!==preferred){const target=units.find(u=>unitCourse(u)===preferred);if(target){last.unit=target.id;last.topic='';last.detail='';}}}
+ const last=recall(memoryKey,{});if(!teacher&&!unitOrTopic){const preferred=selectedCourse(state.user.id,enrolled.map(c=>c.id),'');if(preferred&&unitCourse(last.unit)!==preferred){const target=units.find(u=>unitCourse(u)===preferred);if(target){last.unit=target.id;last.topic='';last.detail='';}}}
  const shortcut=unitOrTopic==='go'&&['slides','textbook','packs'].includes(topicOrMode)?topicOrMode:'';
  const resolved=shortcut?{...libraryLocation(units,last),mode:shortcut}:libraryLocation(units,last,unitOrTopic,topicOrMode,readerMode);
  if(picking){
@@ -45,6 +63,13 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  }
  const {unitId,topicId,mode}=resolved;viewDetail=viewDetail||(!unitOrTopic&&!picking?last.detail||'':'');
  const {unit,releases:initialReleases}=picking?{unit:units.find(u=>u.id===unitId),releases:[]}:await api('library/unit?unit='+unitId);if(disposed)return;let releases=initialReleases;
+ if(!['micro','macro'].includes(unitCourse(unitId)) && !picking){
+   if(!teacher)rememberCourse(state.user.id,unitCourse(unitId));
+   remember(memoryKey,{unit:unitId,topic:topicId,mode});
+   const {showChapterPack}=await import('./chapter-pack.js');
+   if(!disposed)await showChapterPack({main,api,unit,units,enrolled,topicId,mode,teacher,disposed:()=>disposed});
+   return;
+ }
  const releaseCount=()=>new Set(releases.flatMap(r=>r.classIds)).size;
  const releaseText=()=>releaseCount()?'资料开放 · '+releaseCount()+' 班':'资料未开放';
  const previewRef=mode==='preview'?packReference(viewDetail):null;
@@ -64,7 +89,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
    const setScope=(id,t,m)=>go(['assignment-packs',id,t,m].map(encodeURIComponent).join('/'));
    const courseUnits=units.filter(u=>unitCourse(u)===group);
    const paperMode=previewRef?.collection==='progress'?'progress':previewRef?.collection==='exam'?'exams':mode;
-   const courseField=field('course','学科',subjectIds.filter(c=>units.some(u=>unitCourse(u)===c)).map(c=>option(c,subjectInfo(c).label,c===group)).join(''));
+   const courseField=field('course','学科',[...new Set(units.map(unitCourse))].map(c=>option(c,subjectInfo(c)?.label||units.find(u=>unitCourse(u)===c)?.courseName||courseLabel(c),c===group)).join(''));
    const unitField=field('unit','单元',courseUnits.map(u=>option(u.id,'Unit '+unitIdentity(u.id).number,u.id===unitId)).join(''));
    const scopeField=field('scope','作业包范围',(unit.topics||[]).map(t=>option(t.id,'Topic '+t.id+' · '+(t.name||t.title||''),!unitScope&&t.id===topic.id)).join('')+option('progress','Unit Progress Check',paperMode==='progress')+option('exams','历年真题',paperMode==='exams'));
    main.innerHTML='<section class="library-work assignment-pack-picker"><header><h1>从作业包出题</h1><a href="'+href('new')+'">返回新建作业</a></header><div class="pack-scope">'+courseField+unitField+scopeField+'</div><div data-content><p role="status">正在读取作业包…</p></div><p class="lib-error" role="alert"></p></section>';
@@ -86,8 +111,8 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   };
   const activeMode=['progress','exams','preview'].includes(mode)?'packs':mode;
   const tabs=teacher?[['','学习重点'],['slides','课件'],['textbook','教材'],['packs','作业包'],['board','本章便签'],['bank','本课预设题单与核对']]:[['','学习重点'],['slides','课件'],['textbook','教材'],['practice','作业包'],['board','本章便签']];
-  const tree=()=>`${subjectSwitcher(subjectIds.filter(c=>units.some(u=>unitCourse(u)===c)),group,{className:'lib-course-tabs',attribute:'course',english:true})}<nav class="lib-unit-tree" aria-label="课程目录">${units.filter(u=>unitCourse(u)===group).map(u=>`<details ${u.id===unitId?'open':''}><summary>${h(u.title.replace(/^AP (Micro|Macro)economics /,''))}</summary><div>${(u.topics||[]).map(t=>`<button data-unit-topic="${u.id}/${t.id}" ${u.id===unitId&&t.id===topic.id&&!unitScope?'aria-current="page"':''}><b>${h(t.id)}</b><span>${h(t.name||t.title)}</span></button>`).join('')}${teacher?`<button data-unit-topic="${u.id}/all" data-target-mode="progress" ${u.id===unitId&&unitScope&&(mode==='progress'||previewRef?.collection==='progress')?'aria-current="page"':''}>Progress Check</button>`:''}</div></details>`).join('')}${teacher?`<button class="lib-exam-nav" data-exams ${unitScope&&(mode==='exams'||previewRef?.collection==='exam')?'aria-current="page"':''}>历年真题</button>`:''}</nav>`;
-  main.innerHTML=`<section class="library-work" data-reading="${['slides','textbook','project'].includes(mode)}"><div class="lib-mobile-context"><button data-directory aria-expanded="false" aria-label="选择课程、单元和主题">${subjectInfo(group).english} / ${unitLabel} / ${unitScope?'Papers':topic.id} <span>⌄</span></button><div class="lib-teacher-actions">${teacher?`<button type="button" class="lib-release-button" data-open="${releaseCount()>0}" data-release>${releaseCount()?`资料开放 · ${releaseCount()} 班`:'开放资料与题库'}</button>`:''}<div class="lib-source-links">${teacher?unit.resources.filter(r=>r.kind==='pptx'&&(!r.topicId||r.topicId===topic.id)).map(r=>`<a href="/api/homework/files/${encodeURIComponent(r.fileId)}?download=1">下载原始 PPTX</a>`).join(''):''}</div></div></div><div class="lib-layout"><aside class="lib-directory">${tree()}</aside><div class="lib-content"><header class="lib-topic-heading"><h1>${unitScope?(mode==='exams'||previewRef?.collection==='exam'?subjectInfo(group).english+' · Past Papers':unitLabel+(mode==='bank'?' · Question Bank':' · Progress Check')):h(topic.id+' '+(topic.name||topic.title))}</h1>${unitScope?'':`<span>${h(topic.bigIdea||'')}</span>`}</header><nav class="lib-tabs" aria-label="本课内容">${tabs.map(([m,title])=>`<button data-view="${m}" aria-current="${activeMode===m?'page':'false'}">${title}</button>`).join('')}</nav><div data-content></div></div></div><p class="lib-error" role="alert"></p></section>`;
+  const tree=()=>`${!teacher&&enrolled.length>1?'<a href="#library">我的课程</a>':''}${subjectSwitcher([...new Set(units.map(unitCourse).filter(Boolean))],group,{className:'lib-course-tabs',attribute:'course',english:true})}<nav class="lib-unit-tree" aria-label="课程目录">${units.filter(u=>unitCourse(u)===group).map(u=>`<details ${u.id===unitId?'open':''}><summary>${h(u.title.replace(/^AP (Micro|Macro)economics /,''))}</summary><div>${(u.topics||[]).map(t=>`<button data-unit-topic="${u.id}/${t.id}" ${u.id===unitId&&t.id===topic.id&&!unitScope?'aria-current="page"':''}><b>${h(t.id)}</b><span>${h(t.name||t.title)}</span></button>`).join('')}${teacher?`<button data-unit-topic="${u.id}/all" data-target-mode="progress" ${u.id===unitId&&unitScope&&(mode==='progress'||previewRef?.collection==='progress')?'aria-current="page"':''}>Progress Check</button>`:''}</div></details>`).join('')}${teacher?`<button class="lib-exam-nav" data-exams ${unitScope&&(mode==='exams'||previewRef?.collection==='exam')?'aria-current="page"':''}>历年真题</button>`:''}</nav>`;
+  main.innerHTML=`<section class="library-work" data-reading="${['slides','textbook','project'].includes(mode)}"><div class="lib-mobile-context"><button data-directory aria-expanded="false" aria-label="选择课程、单元和主题">${h(subjectInfo(group)?.english||unit.courseName||courseLabel(group))} / ${unitLabel} / ${unitScope?'Papers':topic.id} <span>⌄</span></button><div class="lib-teacher-actions">${teacher?`<button type="button" class="lib-release-button" data-open="${releaseCount()>0}" data-release>${releaseCount()?`资料开放 · ${releaseCount()} 班`:'开放资料与题库'}</button>`:''}<div class="lib-source-links">${teacher?unit.resources.filter(r=>r.kind==='pptx'&&(!r.topicId||r.topicId===topic.id)).map(r=>`<a href="/api/homework/files/${encodeURIComponent(r.fileId)}?download=1">下载原始 PPTX</a>`).join(''):''}</div></div></div><div class="lib-layout"><aside class="lib-directory">${tree()}</aside><div class="lib-content"><header class="lib-topic-heading"><h1>${unitScope?(mode==='exams'||previewRef?.collection==='exam'?h(subjectInfo(group)?.english||unit.courseName||courseLabel(group))+' · Past Papers':unitLabel+(mode==='bank'?' · Question Bank':' · Progress Check')):h(topic.id+' '+(topic.name||topic.title))}</h1>${unitScope?'':`<span>${h(topic.bigIdea||'')}</span>`}</header><nav class="lib-tabs" aria-label="本课内容">${tabs.map(([m,title])=>`<button data-view="${m}" aria-current="${activeMode===m?'page':'false'}">${title}</button>`).join('')}</nav><div data-content></div></div></div><p class="lib-error" role="alert"></p></section>`;
   content=$('[data-content]');
   // Keep one set of controls in normal flow: beside the heading on desktop,
   // beside the directory selector on mobile. Neither can cover the Big Idea.
@@ -293,7 +318,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   const frqs=qs.filter(q=>q.type==='short');
   const packRows=(show)=>items.map((p,i)=>({p,i})).filter(({p})=>show(p)).map(({p,i})=>`<article><button data-preview-pack="${i}"><strong>${h(p.title)}</strong><small>${p.count} 题${p.note?' · '+h(p.note):''}</small></button><span class="lib-status" data-ready="${p.ready}">${p.ready?'已核对':p.pending+' 待核对'}</span><button data-pack="${i}">${picking?'使用整包':'布置'}</button></article>`).join('');
   const list=collection==='progress'?`<div class="lib-pack-list">${packRows(p=>!p.alternate)||'<p class="lib-empty">当前没有可用的原考题目。</p>'}</div>${items.some(p=>p.alternate)?`<details class="lib-pending-packs"><summary>补考与其他原卷 · ${items.filter(p=>p.alternate).length}</summary><div class="lib-pack-list">${packRows(p=>p.alternate)}</div></details>`:''}`:`<div class="lib-pack-list">${packRows(p=>p.ready)||'<p class="lib-empty">本范围暂无已核对作业包。待核对作业包也可布置，由教师评分。</p>'}</div>${items.some(p=>!p.ready)?`<details class="lib-pending-packs"><summary>待核对作业包 · 可布置 · ${items.filter(p=>!p.ready).length}</summary><div class="lib-pack-list">${packRows(p=>!p.ready)}</div></details>`:''}`;
-  content.innerHTML=`<div class="lib-pack-heading" ${picking||collection!=='topic'?'hidden':''}><p>${collection==='topic'?'Topic '+topic.id+' · 可布置练习':collection==='progress'?unitLabel+' · Progress Check':'Past papers · '+subjectInfo(group).english}</p>${collection==='topic'?'<button data-unit-papers>Unit Progress Check</button>':''}</div>${missingSkill.length?`<span class="hint">${missingSkill.length} 题待核对 Skill</span>${picking?'':' <button data-missing-skill>查看题目</button>'}`:''}${list}${collection==='topic'&&!items.some(p=>p.id.startsWith('frq'))?`<div class="lib-pack-note">本主题暂无 FRQ 对应题。${frqs.length?` <button data-unit-frq>查看 ${unitLabel} FRQ（${frqs.length}）</button>`:''}</div>`:''}${ss.length?`<details class="lib-source-list"><summary>原卷与待核对资料 · ${ss.filter(s=>s.collection===collection).length} 份</summary>${ss.filter(s=>s.collection===collection).map((s,i)=>`<div><span>${h(s.title)}<small>${h(s.reviewNote||'')} · ${s.questionCount||0} 题</small></span><button data-source-id="${h(s.id)}">核对原卷</button></div>`).join('')}</details>`:''}`;
+  content.innerHTML=`<div class="lib-pack-heading" ${picking||collection!=='topic'?'hidden':''}><p>${collection==='topic'?'Topic '+topic.id+' · 可布置练习':collection==='progress'?unitLabel+' · Progress Check':'Past papers · '+h(subjectInfo(group)?.english||unit.courseName||courseLabel(group))}</p>${collection==='topic'?'<button data-unit-papers>Unit Progress Check</button>':''}</div>${missingSkill.length?`<span class="hint">${missingSkill.length} 题待核对 Skill</span>${picking?'':' <button data-missing-skill>查看题目</button>'}`:''}${list}${collection==='topic'&&!items.some(p=>p.id.startsWith('frq'))?`<div class="lib-pack-note">本主题暂无 FRQ 对应题。${frqs.length?` <button data-unit-frq>查看 ${unitLabel} FRQ（${frqs.length}）</button>`:''}</div>`:''}${ss.length?`<details class="lib-source-list"><summary>原卷与待核对资料 · ${ss.filter(s=>s.collection===collection).length} 份</summary>${ss.filter(s=>s.collection===collection).map((s,i)=>`<div><span>${h(s.title)}<small>${h(s.reviewNote||'')} · ${s.questionCount||0} 题</small></span><button data-source-id="${h(s.id)}">核对原卷</button></div>`).join('')}</details>`:''}`;
   $('[data-missing-skill]')?.addEventListener('click',()=>bank({ids:missingSkill.map(q=>q.id),topic:'',type:'',title:'待标 Skill',context:'missing-skill-'+topic.id}));
   $('[data-unit-papers]')?.addEventListener('click',()=>go(route('all','progress')));
   $('[data-unit-frq]')?.addEventListener('click',()=>go(route('all','bank')+'/frq'));

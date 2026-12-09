@@ -8,3 +8,23 @@ window.HUB_APPS = [
   { id: 'micro-materials', shortName: '微观材料', name: 'AP 微观学习材料', entryLabel: '进入微观学习材料', url: 'https://www.wolai.com/8bZk12F5qDGB5bw9EzJS26', theme: 'course', template: 'course-art', subject: 'micro', kind: 'materials', caption: '考纲 · PPT · 复习笔记', description: '白皮书、考纲、PPT 与复习笔记' },
   { id: 'macro-materials', shortName: '宏观材料', name: 'AP 宏观学习材料', entryLabel: '进入宏观学习材料', url: 'https://www.wolai.com/2ePCpWjmYeWXzuCp3xS1Mn', theme: 'course', template: 'course-art', subject: 'macro', kind: 'materials', caption: '考纲 · PPT · 复习笔记', description: '教案、白皮书、考纲、PPT 与复习笔记' }
 ];
+
+// One catalog feeds both the flat view and the notebook, including in-place sign-in.
+window.readClassroomApps=async function(){
+  const base=window.HUB_APPS;
+  const general=base.filter(app=>!['micro-materials','macro-materials','econquest','nebs'].includes(app.id));
+  try{
+    const response=await fetch('/api/portal/my-courses',{cache:'no-store'});
+    if(!response.ok)return general;
+    const {role,courses}=await response.json();
+    if(role!=='student')return base;
+    const ids=new Set(courses.map(c=>c.id));
+    const visible=base.filter(app=>{
+      if(app.id==='micro-materials'||app.id==='macro-materials')return ids.has(app.subject);
+      if(app.id==='econquest'||app.id==='nebs')return ids.has('micro')||ids.has('macro');
+      return true;
+    });
+    return [...visible,...courses.map(c=>({id:'pack-'+c.id,name:c.name,shortName:c.name,
+      entryLabel:'进入课程',url:'/homework/#library/course/'+encodeURIComponent(c.id)}))];
+  }catch{return general;}
+};

@@ -99,7 +99,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   const groups = new Set([...assignments.map(a=>assignmentCourse(a,classes)),...mockAttempts.map(a=>a.course)]);
   if(!unit && !assignmentId) for(const c of classScope) if(singleClassCourse(c)) groups.add(singleClassCourse(c));
   const scopedCourses=displayClasses.filter(c=>c.managed).map(singleClassCourse).filter(Boolean);
-  const courses = [...new Set([...subjectIds,...scopedCourses,'mixed','unknown'])].filter(c=>groups.has(c)).map(course => {
+  const courses = [...new Set([...subjectIds,...scopedCourses,...groups,'mixed','unknown'])].filter(c=>groups.has(c)).map(course => {
     const cells = history.filter(c => assignmentCourse(c.assignment,classes) === course);
     const scopeIds = new Set(cells.map(c => c.assignment.id));
     const paperIds=new Set(cells.flatMap(c=>papersOf(c.assignment).map(p=>p.id)));

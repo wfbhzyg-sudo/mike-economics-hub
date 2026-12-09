@@ -27,7 +27,7 @@ import {capturePaper} from './paper.mjs';
 import {captureRecipients} from './roster.mjs';
 import {validateTiming} from './mcq-model.mjs';
 import {questionFingerprint} from './review-links.mjs';
-import {UNIT,publicUnit,cleanDrawing,validateSelection,releaseAppliesToUnit} from './library-model.mjs';
+import {UNIT,publicUnit,cleanDrawing,validateSelection,studentCanReadUnit,releaseAppliesToUnit} from './library-model.mjs';
 import {canonicalResourcePage} from '../homework/library-page-map.js';
 import {deepseek} from './ai.mjs';
 import sharp from 'sharp';
@@ -47,7 +47,7 @@ export function createLibrary({db,files,requireAssignment,decrypt,sendQuestionPa
  const canEdit=(unit,user)=>user.role==='teacher'&&unit.owner===user.id;
  const canTeach=(unit,user)=>canEdit(unit,user)||(user.role==='teacher'&&Boolean(sharedOwner)&&ownerKey(unit.owner)===ownerKey(sharedOwner)&&(!user.managedCourseIds||user.managedCourseIds.includes(unitCourse(unit.id))));
  const visibleTo=(unit,user,releases)=>user.role==='teacher'?canTeach(unit,user):
-   releases.some(r=>releaseAppliesToUnit(r,unit)&&r.classIds.some(c=>user.classIds?.some(id=>classKey(id)===classKey(c))));
+   studentCanReadUnit(unit,user,releases);
  const requireEdit=(unit,user)=>assert(canEdit(unit,user),'共用题库由课程维护教师更新',403);
  const forTeacher=(q,unit,user)=>({...q,canEdit:canEdit(unit,user)});
  const overlaps=(first,second)=>first.some(a=>second.some(b=>classKey(a)===classKey(b)));
@@ -126,9 +126,10 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    const releases = user.role === 'teacher' ? [] : await db.list('library-release');
    const units = (await db.list('library-unit'))
      .filter(unit => visibleTo(unit, user, releases))
-     .map(({id, title, questionCount, topics=[]}) => ({id, title, questionCount, topics:topics.map(({id,name,title})=>({id,name,title}))}))
+     .map(({id, title, courseName, questionCount, topics=[]}) => ({id, title, courseName, questionCount, topics:topics.map(({id,name,title})=>({id,name,title}))}))
      .sort((a, b) => a.id.localeCompare(b.id,'en',{numeric:true}));
-   json(res, {units});
+   const classes=user.role==='student'?await availableClasses():undefined;
+   json(res,{units,...(classes?{classes:classes.map(({id,name,course,courseName,managed})=>({id,name,course,courseName,managed}))}:{})});
    return true;
  }
  if (route[1] === 'focus' && method === 'GET') {
@@ -649,8 +650,11 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    if (legacy) {title=legacy.title;skillTopic=legacy.skillTopic;}
  }
  const courseIds=[...new Set(unitIds.map(unitId=>unitCourse(unitId)))];
- assert(courseIds.every(id=>subjectInfo(id)),'有题目所属学科尚未登记，请先核对题库单元',400);
- const courseLabel=courseIds.length===1?subjectInfo(courseIds[0]).full:'跨学科';
+ assert(courseIds.every(id=>subjectInfo(id)||classes.some(c=>c.managed&&c.course===id)),'有题目所属学科尚未登记，请先核对题库单元',400);
+ for(const selected of classes.filter(c=>c.managed&&audience.classIds.some(id=>classKey(id)===classKey(c.id)))){
+   assert(courseIds.length===1&&courseIds[0]===selected.course,'所选题目与教学班学科不一致',400);
+ }
+ const courseLabel=courseIds.length===1?(subjectInfo(courseIds[0])?.full||classes.find(c=>c.course===courseIds[0])?.courseName):'跨学科';
  const timing=validateTiming({...b,timeLimitMinutes:b.timeLimitMinutes??b.durationMinutes});
  const key='library-publish:'+hash(user.id+b.clientId);
  const a=await db.tx(async c=>{const prior=await db.get(key,c);if(prior){const saved=await db.get(prior.assignmentId,c);if(saved)return saved;}

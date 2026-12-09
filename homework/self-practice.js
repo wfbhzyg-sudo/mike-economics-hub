@@ -12,7 +12,7 @@ import {resultBadge} from './result-badge.js';
 import {questionView,answerNavigation,bindQuestionPaper,questionIndexMarkup,bindQuestionIndex,mountQuestionMenu} from './question-view.js';
 import {questionMarker} from './question-marker.js';
 import {studyControls} from './study-workflow.js';
-import {courseLabel as courseName,selectedCourse,rememberCourse,subjectSwitcher} from './course-scope.js';
+import {enrolledCourses,courseLabel as courseName,selectedCourse,rememberCourse,subjectSwitcher} from './course-scope.js';
 const DAY = 86_400_000;
 const CREATE_KEY = 'sp:create';
 const LOCAL_KEY = 'sp:attempt:';
@@ -60,9 +60,9 @@ export function createSelfPracticeUI(ctx) {
   const closeDialogs=()=>{lessons.destroy();for(const dialog of dialogs){dialog.close();removeClosedDialog(dialog);}dialogs.clear();};
   const attachDialog=dialog=>{dialogs.add(dialog);dialog.addEventListener('close',()=>dialogs.delete(dialog));document.body.append(dialog);};
 
-  function readCreate(course) {
+  function readCreate(course,allowed) {
     const legacy=readJSON(CREATE_KEY+':'+state.user.id,{});
-    course=course||selectedCourse(state.user.id,subjectIds,isSubject(legacy.course)?legacy.course:subjectIds[0]);
+    course=course||selectedCourse(state.user.id,allowed,allowed.includes(legacy.course)?legacy.course:allowed[0]||'');
     return {...{course,topics:[],count:10,timer:'countup',minutes:25},...(legacy.course===course?legacy:{}),...readJSON(CREATE_KEY+':'+state.user.id+':'+course,{}),course};
   }
   function saveCreate(value) {
@@ -74,7 +74,13 @@ export function createSelfPracticeUI(ctx) {
     const version=++creationVersion;
     destroy=()=>{++creationVersion;};
     main.innerHTML = '<section class="paper sp-loading"><p>正在读取可练习章节…</p></section>';
-    let settings = readCreate(course);
+    let cohort;
+    try{cohort=enrolledCourses((await api('classes')).classes);}catch(error){
+      if(version===creationVersion){main.innerHTML='<p role="alert">'+h(error.message)+'</p><button data-retry>重试</button>';main.querySelector('[data-retry]').onclick=()=>creation(course);}return;
+    }
+    if(version!==creationVersion)return;
+    const enrolled=cohort.map(c=>c.id);
+    let settings=readCreate(enrolled.includes(course)?course:'',enrolled);
     settings.level=['review','balanced','challenge'].includes(settings.level)?settings.level:'balanced';
     const catalogFor=()=>api('self-practice/catalog?course='+encodeURIComponent(settings.course));
     let catalog;
@@ -91,9 +97,8 @@ export function createSelfPracticeUI(ctx) {
       return;
     }
     if(version!==creationVersion)return;
-    const availableCourses=new Set([...(catalog.courses||[]),...attempts.map(a=>a.course)]);
-    const tabs=subjectIds.filter(id=>availableCourses.has(id));
-    if(tabs.length&&!tabs.includes(settings.course))return creation(tabs[0]);
+    const tabs=enrolled.length?enrolled:(catalog.courses||[]);
+    if(!enrolled.length&&tabs.length&&!tabs.includes(settings.course)){settings=readCreate(tabs[0],tabs);catalog=await catalogFor();if(version!==creationVersion)return;}
     attempts=attempts.filter(a=>a.course===settings.course);
 
     const counts = Array.isArray(catalog?.counts) && catalog.counts.length ? catalog.counts : [5, 10, 15, 20];
@@ -107,7 +112,7 @@ export function createSelfPracticeUI(ctx) {
     main.innerHTML = `<section class="paper sp-create" data-page="create">
   <header class="sp-create-head">
     <div><h1>自主模考</h1><p class="sp-sub">模考不计入班级成绩。</p></div>
-    ${subjectSwitcher(tabs.length?tabs:[settings.course],settings.course,{className:'sp-course',attribute:'course',label:'选择学科',tabs:true})}
+    ${subjectSwitcher(tabs,settings.course,{className:'sp-course',attribute:'course',label:'选择学科',tabs:true})}
   </header>
   <div class="sp-create-grid">
     <section class="sp-card sp-picker" aria-labelledby="sp-pick-title">
@@ -125,7 +130,7 @@ export function createSelfPracticeUI(ctx) {
       </div>
       <div class="sp-create-actions">
         <button type="button" class="sp-settings-trigger" data-open-settings aria-haspopup="dialog" title="调整题量与计时"><strong data-quick-summary></strong><span data-quick-timer></span></button>
-        <p>开考后，AI 助手和所选章节的学习重点将暂停使用，交卷后恢复。</p><button type="button" class="primary sp-start" data-start>一键开始</button>
+        <p>自选模考中可以问 Mike 知识点；所选章节的学习重点交卷后恢复。</p><button type="button" class="primary sp-start" data-start>一键开始</button>
       </div>
     </section>
   </div>

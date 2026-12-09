@@ -602,7 +602,7 @@ export function createWorkspaceUI(ctx) {
         agenda(subject);
         const scoped=state.assignments.filter(a=>inCategory(a)&&(subject==='all'||assignmentCourse(a,state.classes)===subject));
         $('[data-course-summary]').innerHTML=studentSummaryMarkup(scoped);
-        const insights=(state.learning?.insights||[]).filter(r=>subject==='all'||namedCourse(state.classes.find(c=>classKey(c.id)===classKey(r.scope?.classId))?.name)===subject);
+        const insights=(state.learning?.insights||[]).filter(r=>subject==='all'||singleClassCourse(state.classes.find(c=>classKey(c.id)===classKey(r.scope?.classId)))===subject);
         const focus=$('[data-student-focus]');
         const scopedIds=new Set(scoped.map(a=>a.id));
         const focusHtml=studentFocusMarkup({state:{...state,nextTasks:taskScope,assignments:scoped,submissions:state.submissions.filter(s=>scopedIds.has(s.assignmentId)),

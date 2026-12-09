@@ -12,6 +12,11 @@ export function topicLesson(unitId, topic) {
     ...expandedLessonFocus[key],
     examples: lessonExamples[key] || [],
   };
+  if (!topic.focus && topic.reading?.length) {
+    const [intro]=topic.reading;
+    return {titleEn:topic.title,titleZh:topic.titleZh,concept:intro.lead,conceptZh:intro.explanationZh,
+      goals:topic.reading.map(page=>page.title),applySteps:intro.steps||[]};
+  }
   const saved = topic.focus;
   // Older imports put a short directory summary in this field, not a lesson document.
   if (typeof saved === 'string') {

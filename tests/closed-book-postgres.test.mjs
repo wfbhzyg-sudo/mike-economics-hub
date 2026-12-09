@@ -46,9 +46,8 @@ test('independent sessions enforce both mock lifecycles, topic scope and overlap
     const attempt=await practice.start(user,created.attempt.id);await change;
     await denied(focus(device2,'micro-unit-1','1.1'));
     await denied(call(library.handle,device2,'library/focus?bank=q0'));
-    for(const path of ['companion','companion/chat-archive:any','companion/receipt/old'])
-      await denied(call(chat,device2,path));
-    await denied(call(chat,device2,'companion','POST',{message:'hello',requestId:'x'}));
+    assert.equal((await call(chat,device2,'companion')).mode,'learning');
+    assert.equal((await call(chat,device2,'companion/exam-policy')).scopes[0].personalPractice,true);
     assert.equal(modelCalls,0);
     assert((await focus(device2,'macro-unit-1','1.1')).focus);
     assert((await focus(other,'micro-unit-1','1.1')).focus);
@@ -56,6 +55,10 @@ test('independent sessions enforce both mock lifecycles, topic scope and overlap
     assert((await focus(device2,'micro-unit-1','1.2')).focus);
     change=notified();const assigned=(await call(practice.handle,user,path+'/'+task.id+'/open','POST')).attempt;await change;
     await denied(focus(device2,'micro-unit-1','1.2'));
+    for(const path of ['companion','companion/chat-archive:any','companion/receipt/old'])
+      await denied(call(chat,device2,path));
+    await denied(call(chat,device2,'companion','POST',{message:'hello',requestId:'x'}));
+    assert.equal(modelCalls,0);
     const q=attempt.questions[0].id;
     await practice.saveAnswers(user,attempt.id,{revision:0,answers:{[q]:'B'}});
     const resumed=await practice.get(device2,attempt.id);

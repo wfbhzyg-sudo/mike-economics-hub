@@ -4,14 +4,14 @@ import {HttpError} from './validation.mjs';
 
 const channel='homework_mock_policy';
 const key=id=>createHash('sha256').update(id).digest('hex');
-export const closedAI='自主模考进行中，交卷后可继续使用 AI 助手。';
+export const closedAI='教师布置的模考进行中，交卷后可继续使用 Mike。';
 export const closedFocus='本章节在当前模考范围内，交卷后可查看学习重点。';
 
 export async function mockScopes(db,user){
   return user.role==='student'?db.activeMockScopes(user.id):[];
 }
 export async function requireAssistant(db,user){
-  if((await mockScopes(db,user)).length)throw Object.assign(new HttpError(423,closedAI),{assessment:true});
+  if((await mockScopes(db,user)).some(scope=>scope.personalPractice!==true))throw Object.assign(new HttpError(423,closedAI),{assessment:true});
 }
 // PostgreSQL only delivers this notification after the transition commits.
 export async function notifyMockChange(db,client,studentId){

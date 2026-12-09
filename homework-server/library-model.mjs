@@ -1,3 +1,5 @@
+import {classKey} from '../homework/course-scope.js';
+import {unitCourse} from '../homework/subject-catalog.js';
 import {automaticGradeReady} from '../homework/library-grading.js';
 import {assert,boundedText} from './validation.mjs';
 export const UNIT='micro-unit-2';
@@ -21,7 +23,7 @@ export function cleanDrawing(b){
  }
  return {pages,text:boundedText(b.text,12000,'笔记'),revision:Number(b.revision),...(annotations?{annotations}:{})};
 }
-export function publicUnit(u){return {id:u.id,title:u.title,version:u.version,topics:(u.topics||[]).map(({teacherNotes,focus,...t})=>t),resources:(u.resources||[]).filter(r=>r.audience!=='teacher'),questionCount:u.questionCount};}
+export function publicUnit(u){return {id:u.id,title:u.title,version:u.version,courseName:u.courseName,skillLabels:u.skillLabels,draft:u.draft,topics:(u.topics||[]).map(({teacherNotes,focus,...t})=>t),resources:(u.resources||[]).filter(r=>r.audience!=='teacher'),questionCount:u.questionCount};}
 export function validateSelection(ids,questions,{requireReady=false}={}){
  assert(Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length,'请选择至少一道题，题目不能重复');
  const byId=new Map(questions.map(q=>[q.id,q]));
@@ -31,4 +33,12 @@ export function validateSelection(ids,questions,{requireReady=false}={}){
 
 export function releaseAppliesToUnit(release, unit) {
   return release.unitId === unit.id && (!release.owner || (release.libraryOwner || release.owner) === unit.owner);
+}
+
+export function studentCanReadUnit(unit,user,releases){
+ const enrolled=new Set((user.classIds||[]).map(classKey)),course=unitCourse(unit);
+ return releases.some(r=>releaseAppliesToUnit(r,unit)&&(r.classIds||[]).some(id=>{
+   const key=classKey(id),declared=user.classCourses?.[key];
+   return enrolled.has(key)&&(!declared||declared===course);
+ }));
 }

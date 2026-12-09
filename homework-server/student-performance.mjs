@@ -4,7 +4,7 @@ import {categoryOf} from '../homework/assessment-category.js';
 import {assignmentRecords,countsForAverage} from '../homework/learning-model.js';
 import {questionLessonReference} from './lesson-reference.mjs';
 import {subjectIds,subjectInfo} from '../homework/subject-catalog.js';
-import {assignmentCourse} from '../homework/course-scope.js';
+import {assignmentCourse,enrolledCourses} from '../homework/course-scope.js';
 import {scoreBand} from '../homework/score-bands.js';
 
 const recency=28*24*3600*1000;
@@ -69,8 +69,10 @@ export function studentPerformance(submissions,assignments,mistakes,classes=[],l
       return skill&&definitions[Number(skill)-1]&&Number.isFinite(earned)&&earned>=0&&earned<=p.maxPoints?[{skill,score:earned,max:p.maxPoints,pointId:p.id}]:[];
     });
   };
-  return subjectIds.map(course=>{
-    const definitions=subjectInfo(course).skills;
+  return [...new Set([...subjectIds,...enrolledCourses(classes).map(c=>c.id)])].map(course=>{
+    const supplied=classes.find(c=>c.managed&&c.course===course&&Array.isArray(c.courseSkills))?.courseSkills;
+    const valid=supplied?.length>0 && supplied.length<=32 && supplied.every((s,i)=>s?.id===i+1&&typeof s.name==='string'&&s.name.length>0&&s.name.length<=100&&typeof s.choice==='boolean');
+    const definitions=subjectInfo(course)?.skills||(valid?supplied:[]);
     const first=numbers(),transfer=numbers();
     let comprehensiveAssessments=0;
     const skills=Array.from({length:definitions.length},()=>({...numbers(),questions:new Set(),references:[]}));
@@ -131,10 +133,12 @@ export function studentPerformance(submissions,assignments,mistakes,classes=[],l
     }
     const a=first.count>=2&&first.raw>=10?rate(first):null;
     const r=transfer.count>=3?rate(transfer):null;
-    const {index,weight,breakdown}=weightedPerformance(available,grades);
+    const {index,weight,breakdown}=subjectInfo(course)?.family==='economics'
+      ? weightedPerformance(available,grades)
+      : {index:null,weight:0,breakdown:null};
     const axes=skills.map((axis,i)=>{
       const value=axis.raw>=4&&axis.questions.size>=2?scoreBand(rate(axis)):null;
-      return {skill:i+1,comprehensiveAssessments,band:value?.level??null,value:value?.value??null,count:axis.questions.size,references:axis.references};
+      return {skill:i+1,name:definitions[i].name,comprehensiveAssessments,band:value?.level??null,value:value?.value??null,count:axis.questions.size,references:axis.references};
     });
     const focus=axes.filter(axis=>axis.band!==null).sort((a,b)=>a.value-b.value||b.count-a.count||a.skill-b.skill)[0]?.skill||null;
     return {course,index,weight,breakdown,next:index&&index.level<5?round(index.level*20-index.value):null,first:a===null?null:round(a),

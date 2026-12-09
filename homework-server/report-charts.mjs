@@ -8,10 +8,11 @@ const enc=encodeURIComponent;
 const empty=msg=>'<p class="rr-empty">'+msg+'</p>';
 
 function topicButton(t,weak=false,rank=0,report=false){
+  const topicLabel=({'psy-evidence':'研究方法','psy-data':'读懂数据'})[t.id]||t.id;
   const text=t.band?pct(t.band.value):'未积累';
   const desc=t.id+' '+t.name+' · '+text;
   return '<button type="button" class="'+(weak?'rr-weak':'rr-cell')+'" data-report-topic="'+html(t.unit+'/'+t.id)+'" data-level="'+(t.band?.level||0)+'" aria-label="'+html(desc)+'">'+
-    (weak?'<b>'+(report?String(rank+1).padStart(2,'0')+'　/　':'')+html(t.id)+'</b><span>'+html(t.name)+'</span><strong>'+(report?'首次 '+text+' · '+t.count+' 题':text)+'</strong>':'<b>'+html(report?t.id.split('.').at(-1):t.id)+'</b>'+(report?'':'<small>'+(t.band?.level||'—')+'</small>'))+'</button>';
+    (weak?'<b>'+(report?String(rank+1).padStart(2,'0')+'　/　':'')+html(t.id)+'</b><span>'+html(t.name)+'</span><strong>'+(report?'首次 '+text+' · '+t.count+' 题':text)+'</strong>':'<b>'+html(report?topicLabel.split('.').at(-1):topicLabel)+'</b>'+(report?'':'<small>'+(t.band?.level||'—')+'</small>'))+'</button>';
 }
 
 const unitLabels={micro:['基本概念','供给与需求','生产与成本','不完全竞争','要素市场','市场失灵'],macro:['基本概念','经济指标','国民收入','金融部门','政策与增长','开放经济']};
@@ -23,7 +24,7 @@ function chapters(c,student){
   const groups=Map.groupBy(topics,t=>t.unit);
   const weakRow='<section class="rr-card"><header><h3>'+(student?'优先复习':'学习记录 · 优先巩固')+'</h3>'+(student?'':'<small>订正通过 '+(c.verified||0)+' 题　·　待验收 '+(c.waiting||0)+' 题</small>')+'</header>'+(weak.length?'<div class="rr-weak-row">'+weak.map((t,i)=>topicButton(t,true,i,!student)).join('')+'</div>':empty(topics.some(t=>t.count>=5)?'已有充分记录的章节均达到 80%。':'累计至少五道已评分题后展示优先章节。'))+'</section>';
   const cells='<section class="rr-card"><header><h3>章节表现</h3>'+(student?'<small>首次得分 · 1–5 档</small>':heatLegend())+'</header>'+(groups.size?'<div class="rr-tape" tabindex="0" aria-label="按单元浏览章节">'+[...groups].map(([unit,ts])=>{
-    const n=unit.split('-').at(-1),short=unitLabels[c.course]?.[Number(n)-1];
+    const n=unit.split('-').at(-1),short=(subjectInfo(c.course)?.unitLabels||unitLabels[c.course])?.[Number(n)-1];
     return '<div class="rr-unit" style="--cells:'+ts.length+'"><small>'+(student?'Unit ':'U')+html(n)+(student||!short?'':'　'+html(short))+'</small><div>'+ts.map(t=>topicButton(t,false,0,!student)).join('')+'</div></div>';
   }).join('')+'</div>':empty('当前范围暂无章节记录。'))+
     (!student&&groups.size?'<small class="rr-coverage">格内为 Topic 尾号，按作业与考试首次逐题得分着色。</small>':'')+
@@ -33,7 +34,7 @@ function chapters(c,student){
   return {cells,weakRow,info};
 }
 export function skillBars(c, numbered=false){
-  const defs=subjectInfo(c.course)?.skills||[];
+  const defs=subjectInfo(c.course)?.skills||c.evidence?.axes||[];
   return '<div class="rr-skills">'+defs.map((s,i)=>{
     const a=c.evidence?.axes?.find(a=>a.skill===i+1),n=a?.band;
     return '<div class="rr-skill"><span>'+html(s.name)+'</span><span class="rr-segments" aria-hidden="true">'+[1,2,3,4,5].map(k=>'<i data-level="'+(k<=n?k:0)+'"'+(k===n?' class="current"':'')+'>'+(numbered?k:'')+'</i>').join('')+'</span><b>'+(n?n+' 档':'待积累')+'</b></div>';

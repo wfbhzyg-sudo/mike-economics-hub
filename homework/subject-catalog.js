@@ -34,10 +34,13 @@ export function namedSubject(value) {
   const ids=new Set(found.filter(a=>!found.some(b=>b.id!==a.id&&b.name.includes(a.name))).map(m=>m.id));
   return ids.size>1?'mixed':ids.values().next().value||'';
 }
+export function validCourseCode(id){
+  return typeof id==='string' && id.length<=80 && !reserved.has(id) && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id);
+}
 export function unitIdentity(value) {
   const id=typeof value==='string'?value:value?.id;
   const m=/^([a-z][a-z0-9-]*)-unit-([1-9]\d{0,2})$/.exec(id||'');
-  return m&&Number(m[2])<=byId.get(m[1])?.units?{course:m[1],number:Number(m[2])}:null;
+  return m&&validCourseCode(m[1])&&Number(m[2])<=(byId.get(m[1])?.units??999)?{course:m[1],number:Number(m[2])}:null;
 }
 export const unitCourse=value=>unitIdentity(value)?.course||'';
 export function topicUnitNumber(id) {

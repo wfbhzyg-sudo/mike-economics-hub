@@ -560,7 +560,16 @@ async function render(){
      await loadTeacherStyles(key);
      if(version!==state.version)return;
    }
-   if(classroom()?.managed&&!['micro','macro'].includes(classroom().course)&&(['library','bank','games','books','question'].includes(key)||key==='work'&&['library','assignment-packs'].includes(part))){
+   if(classroom()?.managed && !['micro','macro'].includes(classroom().course) && ['library','bank','books'].includes(key)){
+     const course=classroom().course;
+     const {units}=await hw('library/catalog');
+     if(version!==state.version)return;
+     const own=units.filter(u=>u.id.startsWith(course+'-unit-'));
+     if(!own.length){main.innerHTML='<section class="tw-panel"><h2>'+h(classroom().courseName)+'</h2><p>课程资料尚未接入。</p><a class="tw-button" href="#work/new/upload">上传作业</a></section>';return;}
+     const unit=own.find(u=>u.id===part)?.id||own[0].id;
+     await work(['library',unit,third||'',key==='bank'?'bank':fourth||''].join('/'));return;
+   }
+   if(classroom()?.managed&&!['micro','macro'].includes(classroom().course)&&!(key==='work'&&part==='library'&&third?.startsWith(classroom().course+'-unit-')||key==='work'&&part==='assignment-packs')&&(['library','bank','games','books','question'].includes(key)||key==='work'&&['library','assignment-packs'].includes(part))){
      main.innerHTML=`<section class="tw-panel"><h2>${h(classroom().courseName)}</h2><p>本课程尚未接入教学资源。可先上传本课作业。</p><a class="tw-button" href="#work/new/upload">上传作业</a></section>`;return;
    }
    if(key==='guide'&&part==='report'){

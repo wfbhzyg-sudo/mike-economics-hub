@@ -40,7 +40,7 @@ export function skillRadarSvg(axes,interactive=false){
 export function performanceMarkup(value,h,link,{teacher=false,reportBars=false}={}){
   if(!value)return '';
   const {index,axes,corrections}=value;
-  const skills=subjectInfo(value.course)?.skills||[];
+  const skills=subjectInfo(value.course)?.skills||value?.axes||[];
   const axis=value.focus?axes[value.focus-1]:null;
   const advice=axis?`${index?.level===5?'巩固':'先练'}${skills[axis.skill-1]?.name||''}`:'';
   return `<section class="evidence-performance" aria-label="${courseLabel(value.course)}学习表现">

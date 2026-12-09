@@ -63,11 +63,11 @@ try{
     await p.locator('[data-lesson-body] .lf-section').first().waitFor();
   }
   await exam.goto(origin+'/exam?'+attempt.id);await exam.locator('[data-choice="B"]').waitFor();
-  for(const p of [tab,phone,exam])await p.waitForSelector('html[data-mock-closed]',{state:'attached'});
+  await exam.waitForFunction(()=>window.mikeExam?.scopes?.some(s=>s.personalPractice));
   for(const p of [tab,phone]){
     await p.waitForFunction(()=>document.querySelector('[data-lesson-body]')?.textContent.includes('交卷后可查看'));
     assert.equal(await p.locator('[data-lesson-body] .lf-section').count(),0);
-    assert.equal((await p.request.get(origin+'/api/homework/companion')).status(),423);
+    assert.equal((await p.request.get(origin+'/api/homework/companion')).status(),200);
   }
   await a.setOffline(true);
   await exam.locator('[data-choice="B"]').click();

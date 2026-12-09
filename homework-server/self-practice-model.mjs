@@ -1,6 +1,6 @@
 import {accuracyLimit} from './question-accuracy.mjs';
 import {unitCourse,isSubject} from '../homework/subject-catalog.js';
-import {releaseAppliesToUnit} from './library-model.mjs';
+import {studentCanReadUnit} from './library-model.mjs';
 import {createHash} from 'node:crypto';
 import {questionHasTopic} from '../homework/library-packs.js';
 
@@ -35,11 +35,7 @@ export function courseOf(unitOrId) {
 
 export function visibleUnitsForStudent(units, user, releases) {
   if (user?.role !== 'student') return [];
-  const ids = Array.isArray(user.classIds) ? user.classIds : [];
-  return units.filter((unit) =>
-    releases.some((release) =>
-      releaseAppliesToUnit(release, unit) &&
-      (release.classIds || []).some((classId) => ids.some((own) => classKey(own) === classKey(classId)))));
+  return units.filter(unit=>studentCanReadUnit(unit,user,releases));
 }
 
 export function questionImageIds(question) {
@@ -125,7 +121,7 @@ export function validateCreate(body, {allowedTopics} = {}) {
   const clientId = String(body?.clientId || '').trim();
   if (!/^[A-Za-z0-9_.:-]{8,80}$/.test(clientId)) throw new PracticeError(400, '练习编号无效，请刷新后重试');
   const course = String(body?.course || '');
-  if (!isSubject(course)) throw new PracticeError(400, '请选择有效学科');
+  if (!isSubject(course)&&!Array.from(allowedTopics||[]).some(key=>key.startsWith(course+':'))) throw new PracticeError(400, '请选择有效学科');
   if (!Array.isArray(body?.topicIds) || !body.topicIds.length) throw new PracticeError(400, '请至少选择一个章节');
   const topicIds = [...new Set(body.topicIds.map((id) => String(id)))];
   if (topicIds.length > 80) throw new PracticeError(400, '一次最多选择 80 个章节');

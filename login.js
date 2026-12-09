@@ -13,7 +13,7 @@ async function next(animate=false){const a=params.get('authorize');if(a?.startsW
        ]);
        if(session.user&&!session.user.mustChangePassword){
          const teacher=session.user.role==='teacher'&&session.teacherWorkspace;
-         await scene.unlock(bootstrap.configureDesk(teacher),()=>{
+         await scene.unlock(await bootstrap.configureDesk(teacher),()=>{
            document.querySelector('.login-layout').remove();document.querySelector('.portal-title').remove();
            document.querySelectorAll('[data-login-style]').forEach(node=>node.remove());
            document.body.classList.remove('login-page','notebook-login');delete document.body.dataset.accountMode;

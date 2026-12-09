@@ -161,9 +161,9 @@ function installTask(link,teacher){
   window.addEventListener('online',invalidate);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)invalidate();});
 }
-export function configureDesk(teacher){
+export async function configureDesk(teacher){
 installNews();
-const apps=(window.HUB_APPS||[]).filter(app=>!teacher||app.id!=='homework-submit');
+const apps=(teacher?window.HUB_APPS||[]:await window.readClassroomApps()).filter(app=>!teacher||app.id!=='homework-submit');
 if(teacher)apps.unshift({id:'teacher-workspace',name:'教师工作台',url:'/teacher/'});
 const entries=apps.flatMap(app=>{
   try{
@@ -187,7 +187,7 @@ if(primary)installTask(primary,teacher);
 return entries;
 }
 async function boot(){
-const entries=configureDesk(document.body.dataset.primary==='teacher');
+const entries=await configureDesk(document.body.dataset.primary==='teacher');
 const flat=()=>{
   document.body.dataset.ready='2d';
   cover.hidden=true;fallback.hidden=false;

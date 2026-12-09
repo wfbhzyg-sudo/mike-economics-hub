@@ -274,9 +274,11 @@
   reduced.addEventListener('change',()=>{stop(true);layout(true);wake();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){const target=controller?.kind==='snap'?controller.to+controller.shift:null;stop(true);if(target!==null)setPosition(target);touchHeld=false;if(drag){drag=null;gallery.classList.remove('is-dragging');}if(scrub){clearTimeout(scrub.timer);scrub=null;nav.classList.remove('is-scrubbing');}}else{navProgress=null;indicatorReady=false;wake();}});
   window.addEventListener('pageshow',event=>{if(event.persisted){stop(true);layout(true);measureNav();if(selected)setPosition(anchor(apps.findIndex(a=>a.id===selected)));wake();}});
-  mount(window.HUB_APPS||[]);
-  if(performance.getEntriesByType('navigation')[0]?.type==='back_forward'){
+  window.readClassroomApps().then(items=>{
+    mount(items);
+    if(performance.getEntriesByType('navigation')[0]?.type==='back_forward'){
     const i=apps.findIndex(a=>a.id===history.state?.mikeHubSelection);if(i>=0)choose(i,{keyboard:true});
-  }
+    }
+  });
   window.MikeHub={mount,getState:()=>({selected,preview,visible:apps.map(a=>a.id),phase,indicator:{...indicator},position:position(),progress:navProgress??currentProgress(),settlement:controller?.kind==='snap'?{index:controller.index,velocity:scrollVelocity(),expansion:sceneProgress,target:controller.to+controller.shift}:null})};
 })();

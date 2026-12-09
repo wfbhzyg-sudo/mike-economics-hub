@@ -351,7 +351,7 @@ export async function renderBookmarks({main,api,state,link,head,toast}) {
     });
   }
   filter.oninput=draw;for(const button of main.querySelectorAll('[data-mistake-course]'))button.onclick=()=>{
-    selected=button.dataset.mistakeCourse;if(selected!=='all')rememberCourse(state.user.id,selected);
+    selected=button.dataset.mistakeCourse;rememberCourse(state.user.id,selected);
     main.querySelectorAll('[data-mistake-course]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));draw();
   };draw();
 }
