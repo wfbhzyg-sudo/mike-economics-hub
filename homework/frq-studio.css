@@ -431,3 +431,29 @@ body[data-mcq-active=true][data-mcq-question-type=short] .mcq-work:has(.writing-
 }
 .writing-ink [data-text-action=move]{touch-action:none;cursor:move}
 .writing-ink .paper-text-item.is-selected span:not(.paper-text-resize){touch-action:none;cursor:move}
+
+/* Both FRQ routes share the same header. Reserve space before the draft loads. */
+body[data-mcq-active=true][data-mcq-question-type=short] .mcq-work > .mcq-top {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+}
+body[data-mcq-active=true][data-mcq-question-type=short] .mcq-top > h1 {
+  min-width:0;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+body[data-mcq-active=true][data-mcq-question-type=short] .mcq-top > :is(.mcq-save,.mcq-session-status) {
+  grid-column:3;
+  grid-row:1;
+}
+body[data-mcq-active=true][data-mcq-question-type=short] .mcq-top .mcq-save {
+  box-sizing:border-box;
+  inline-size:8em;
+  min-block-size:1.5em;
+  line-height:1.5;
+  text-align:end;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
