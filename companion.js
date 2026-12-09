@@ -1,5 +1,5 @@
 const API='/api/homework/';
-let syncOpenLayer;
+let syncOpenLayer, examBlocked=false;
 const host=document.createElement('div');
 host.id='mike-companion';
 host.setAttribute('popover','manual');
@@ -11,7 +11,7 @@ const style=document.createElement('style');
 ui.innerHTML=`<button class="mike-launcher" aria-label="打开 Mike 经济学伙伴" aria-expanded="false"><img src="${defaultPortrait}" alt="" width="56" height="56"><span class="mike-launcher-label">问问 Mike</span></button><section class="mike-chat" role="dialog" aria-label="Mike 经济学伙伴" hidden><div class="mike-sheet-handle" aria-hidden="true"><span></span></div><header><img src="${defaultPortrait}" alt="" width="40" height="40"><div><strong>Mike 经济学伙伴</strong><small>经济学与平台使用</small></div><details class="mike-menu"><summary aria-label="对话菜单" title="对话菜单">•••</summary><div class="mike-menu-list"><button data-action="history" title="查看历史对话">历史</button><button data-action="new">新对话</button><footer class="mike-chat-options"><button data-action="hide">本页隐藏伙伴</button><label><input type="checkbox" id="mike-motion">减少动效</label></footer></div></details><button data-action="close" aria-label="关闭对话">×</button></header><div class="mike-mode" hidden></div><div class="mike-chat-messages" role="log" aria-live="polite"></div><form class="mike-composer"><label for="mike-message">向 Mike 提问</label><textarea id="mike-message" rows="2" maxlength="3000" placeholder="输入经济学或平台使用问题…"></textarea><figure class="mike-preview" hidden><button type="button" data-action="zoom-shot" aria-label="放大或缩小截图" aria-expanded="false"><img alt="待发送的截图"></button><figcaption>随本次提问发送给 DeepSeek</figcaption><button type="button" data-action="remove-shot">移除</button></figure><details id="mike-context-preview" hidden><summary>将发送的引用内容</summary><pre></pre></details><p class="mike-chat-status" role="status"></p><div class="mike-send-row"><details class="mike-clip"><summary>＋ 附件与引用</summary><div><label class="mike-context"><input type="checkbox" id="mike-context"><span class="mike-context-label">引用当前页面文字</span></label><div class="mike-attachments"><button type="button" data-action="capture">截取当前屏幕</button><button type="button" data-action="upload-shot">选择截图</button><button type="button" data-action="browser-shot" hidden>用浏览器截取标签页</button><input id="mike-shot-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></div></div></details><button type="button" data-action="stop" hidden>停止</button><button type="submit" aria-label="发送消息" title="发送消息">发送 <span aria-hidden="true">↑</span></button></div></form></section>`;ui.prepend(style);
 host.style.cssText='position:fixed!important;inset:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;overflow:visible!important;pointer-events:none!important;z-index:2147483647!important;color-scheme:light;visibility:hidden!important';
 function syncLayer(){
-  if(host.hidden)return;
+  if(host.hidden||examBlocked)return;
   const modals=[...document.querySelectorAll('dialog:modal')];
   const decision=modals.some(d=>d.matches('.publish-check,.bank-publish-dialog,.mcq-palette-dialog,.student-issue-dialog,.platform-feedback,.frq-studio,.sync-compare'));
   host.toggleAttribute('data-decision',decision);
@@ -402,7 +402,7 @@ async function connect(showNews=false){
   }
 }
 function open(showNews=false){
-  if(!panel.hidden)return;
+  if(examBlocked||!panel.hidden)return;
   lastFocus=ui.activeElement||document.activeElement;host.dataset.chatOpen='';
   panel.hidden=false;panel.inert=false;launcher.setAttribute('aria-expanded','true');launcher.hidden=true;
   updateCitationLabel();syncModal();animate(true);input.focus({preventScroll:true});void connect(showNews);
@@ -492,13 +492,83 @@ function resize(){
 function syncPreferences(){
  if(document.querySelector('#login-form'))return;
  return api('companion/position').then(saved=>{
-  csrf=saved.csrf;applyProfile(saved.profile);void refreshOutfit();
+  csrf=saved.csrf;applyProfile(saved.profile);if(saved.profile?.student)window.mikeExam.monitorExam();void refreshOutfit();
   if(positionEdited||drag)return;
   position=saved.position;
   if(!position){for(const edge of ['left','right','top','bottom'])launcher.style.removeProperty(edge);}
   resize();
 }).catch(()=>{});
 }
+function createExamMonitor(applyPolicy){
+  // The server authorizes every content request. This channel also withdraws
+  // material that was already visible when an exam started on another device.
+  let scopes=null,student=false,started=false,stream,timer,version=0,fetching=false;
+  function emit(value){
+    scopes=value;
+    applyPolicy(value);
+    window.dispatchEvent(new Event('mike:exam-policy'));
+  }
+  async function refresh(){
+    const ticket=++version;
+    if(fetching)return;
+    fetching=true;
+    try{
+      const res=await fetch('/api/homework/companion/exam-policy',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+      if(!res.ok)throw Error();
+      const policy=await res.json();
+      if(ticket!==version)return;
+      student=policy.student;
+      emit(policy.scopes);
+      if(student&&!document.hidden&&!stream&&window.EventSource){
+        stream=new EventSource('/api/homework/companion/exam-events');
+        stream.addEventListener('change',()=>{emit(null);void refresh();});
+        stream.onerror=()=>{emit(null);retry();};
+      }
+      if(student&&(!stream||stream.readyState!==EventSource.OPEN))retry();
+    }catch{if(ticket===version){emit(null);retry();}}
+    finally{
+      fetching=false;
+      if(ticket!==version&&!document.hidden&&navigator.onLine)void refresh();
+    }
+  }
+  function retry(){
+    clearTimeout(timer);
+    if(!document.hidden&&navigator.onLine)timer=setTimeout(refresh,5000);
+  }
+  function suspend(){
+    ++version;clearTimeout(timer);stream?.close();stream=null;
+    if(student)emit(null);
+  }
+  function monitorExam(){
+    if(started)return;
+    started=true;emit(null);
+    document.addEventListener('visibilitychange',()=>document.hidden?suspend():refresh());
+    window.addEventListener('pagehide',suspend);
+    window.addEventListener('pageshow',()=>void refresh());
+    window.addEventListener('online',()=>void refresh());
+    window.addEventListener('offline',suspend);
+    if(!document.hidden)void refresh();
+  }
+  function examChanged(){
+    monitorExam();void refresh();
+  }
+  return {get scopes(){return scopes;},monitorExam,examChanged};
+}
+const policyStyle=document.createElement('style');
+policyStyle.textContent='html[data-mock-closed] #mike-companion,html[data-mock-closed] [data-open-student-mike]{display:none!important}';
+document.head.append(policyStyle);
+// Keep the facade standalone so the Bookself and EconQuest origins can use it.
+window.mikeExam=createExamMonitor(scopes=>{
+  const blocked=scopes===null?Boolean(profile?.student||document.querySelector('.sp-run')):scopes.length>0;
+  examBlocked=blocked;
+  document.documentElement.toggleAttribute('data-mock-closed',blocked);
+  if(scopes?.length){
+    controller?.abort();++connectionId;log.replaceChildren();sentPictures.clear();
+    if(!panel.hidden)void close();
+    host.hidePopover?.();
+  }else if(!blocked)syncLayer();
+});
+if(document.documentElement.hasAttribute('data-exam-monitor'))window.mikeExam.monitorExam();
 syncPreferences();
 window.addEventListener('focus',()=>{if(profile)void refreshOutfit();});
 window.addEventListener('econquest:outfit-saved',()=>void refreshOutfit());

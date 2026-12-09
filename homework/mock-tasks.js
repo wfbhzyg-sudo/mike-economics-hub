@@ -158,7 +158,7 @@ export async function mockTaskPage(ctx,id){
     host.insertAdjacentHTML('beforeend','<p>个人补考 · 交卷后按本次得分计分。</p>'+link('self-practice/result/'+encodeURIComponent(originalAttemptId),'查看首次成绩'));
   }
   const offset=Date.parse(serverNow)-Date.now();
-  host.innerHTML+='<p data-message role="status"></p><button type="button" class="primary" data-open></button>';
+  host.innerHTML+='<p>开考后，AI 助手和本次范围内的学习重点将暂停使用，交卷后恢复。</p><p data-message role="status"></p><button type="button" class="primary" data-open></button>';
   const button=host.querySelector('[data-open]'),message=host.querySelector('[data-message]');
   function paintStart(){
     const at=Date.now()+offset,phase=mockStatus(task,progress,at),canStart=phase==='未开始';

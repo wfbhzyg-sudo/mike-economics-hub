@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {EventEmitter} from 'node:events';import {PDFDocument,StandardFonts,rgb} from 'pdf-lib';import {validateItems,choiceScore,combineScores,activeExam} from '../homework-server/mcq-model.mjs';import {createMCQ} from '../homework-server/mcq.mjs';import {createCompanion} from '../homework-server/companion.mjs';import {openPDF,renderPage} from '../homework-server/pdf-pages.mjs';
-function store(){const rows=new Map();let tail=Promise.resolve();return {rows,async latestReceipt(scope){const entries=await this.find('submission',scope);return entries.filter(s=>s.status!=='draft').sort((a,b)=>(b.submittedAt||b.createdAt||'').localeCompare(a.submittedAt||a.createdAt||'')||b.id.localeCompare(a.id)).slice(0,1)},async get(id){return structuredClone(rows.get(id)?.data)},async put(kind,data){rows.set(data.id,{kind,data:structuredClone(data)});return data},async remove(id){rows.delete(id)},async list(kind){return [...rows.values()].filter(r=>r.kind===kind).map(r=>structuredClone(r.data))},async find(kind,filters){return (await this.list(kind)).filter(r=>Object.entries(filters).every(([k,v])=>Array.isArray(v)?v.map(String).includes(String(r[k])):String(r[k])===String(v)))},tx(fn){const result=tail.then(()=>fn({}));tail=result.catch(()=>{});return result},async audit(){}}}
+function store(){const rows=new Map();let tail=Promise.resolve();return {rows,async activeMockScopes(studentId){return (await this.find("self-practice-attempt",{studentId,status:"active"})).map(a=>({course:a.course,topics:a.topicIds}));},async latestReceipt(scope){const entries=await this.find('submission',scope);return entries.filter(s=>s.status!=='draft').sort((a,b)=>(b.submittedAt||b.createdAt||'').localeCompare(a.submittedAt||a.createdAt||'')||b.id.localeCompare(a.id)).slice(0,1)},async get(id){return structuredClone(rows.get(id)?.data)},async put(kind,data){rows.set(data.id,{kind,data:structuredClone(data)});return data},async remove(id){rows.delete(id)},async list(kind){return [...rows.values()].filter(r=>r.kind===kind).map(r=>structuredClone(r.data))},async find(kind,filters){return (await this.list(kind)).filter(r=>Object.entries(filters).every(([k,v])=>Array.isArray(v)?v.map(String).includes(String(r[k])):String(r[k])===String(v)))},tx(fn){const result=tail.then(()=>fn({}));tail=result.catch(()=>{});return result},async audit(){}}}
 const item=()=>({id:'1',type:'choice',prompt:'Price falls. Which change explains this?',options:'ABCDE'.split('').map(label=>({label,text:'Option '+label})),regions:[{page:1,x:.05,y:.05,w:.9,h:.45}],answer:'C',sourcePages:'Answer key p.2 Q1 C',checked:true});
 function fixture(){const db=store();let uploads=0;const assets=new Map();const files={async read(f){return {transformToByteArray:async()=>assets.get(f.id)}},async upload(bytes,meta){const f={...meta,id:'crop'+(++uploads),mime:'image/jpeg'};assets.set(f.id,bytes);await db.put('file',f);return f},async validate(ids,owner){assert.ok(ids.every(id=>db.rows.get(id)?.data.owner===owner))}};const teacher={id:'teacher',role:'teacher'},student={id:'student',role:'student',classIds:['class']};const requireAssignment=async(id,user)=>{const a=await db.get(id);assert.ok(a&&a.type==='assignment');assert.ok(user.role==='teacher'?a.teacherId===user.id:a.classIds.some(c=>user.classIds.includes(c)));return a};const handler=createMCQ({db,files,decrypt:x=>x,requireAssignment,queueGrade:async(s,a)=>{s.status='queued';s.choiceGrade=choiceScore(a.rubric,s.choices);await db.put('submission',s)},callModel:async()=>({questions:[{...item(),number:'1',section:''}],keys:[{number:'1',section:'',answer:'C',page:1}]})});return {db,files,assets,teacher,student,handler};}
 async function call(handler,user,route,method='GET',data={}){let value,status;const req={headers:{},url:'/api/homework/'+route};const res=new EventEmitter();res.writeHead=n=>{status=n;return res};res.end=()=>{};await handler({req,res,user,route:route.split('/'),method,body:async()=>data,json:(_r,d,n=200)=>{value=d;status=n},availableClasses:async()=>[{id:'class'}],availableStudents:async()=>[{id:'student',classIds:['class']}]});return {value,status};}
@@ -122,7 +122,7 @@ test('key changes preserve active attempt identity, timer and receipt through ac
  const duplicate=(await call(f.handler,f.student,'mcq/attempt/'+a.id+'/submit','POST',{revision:0,answers:{'1':'A'}})).value;assert.equal(duplicate.submittedId,submitted.submittedId);assert.equal((await f.db.list('submission')).length,1);
 });
 
-test('page screenshot reaches the vision model without being stored in chat history including in self-practice',async()=>{
+test('page screenshot reaches the vision model without being stored in chat history and is blocked during a mock',async()=>{
  const db=store(), user={id:'s',role:'student'}, seen=[];
  const handler=createCompanion({db,callModel:async (_db,_key,m,options)=>{
    seen.push(m.at(-1).content);if(m[0].content.startsWith('Check the draft'))return {safe:true};return options.json?{allowed:true}:'横轴是什么？';
@@ -137,8 +137,8 @@ test('page screenshot reaches the vision model without being stored in chat hist
  assert.ok(!JSON.stringify([...db.rows.values()]).includes('data:image'));
  await assert.rejects(call(handler,user,'companion','POST',{...body,requestId:'bad',screenshot:'data:image/jpeg;base64,AAAA'}),/截图无法读取/);
  await db.put('self-practice-attempt',{id:'p',studentId:user.id,status:'active'});
- const mock=(await call(handler,user,'companion','POST',{...body,requestId:'mock-screenshot',assessment:'mock:p'})).value;
- assert.equal(mock.mode,'learning');assert.equal(mock.screenshotUsed,true);assert.equal(seen.length,6);
+ await assert.rejects(call(handler,user,'companion','POST',{...body,requestId:'mock-screenshot',assessment:'mock:p'}),e=>e.status===423);
+ assert.equal(seen.length,3);
 });
 
 test('a rejected exercise draft cannot leak through deltas, history or retry; a rewrite must pass the same check',async()=>{
@@ -305,16 +305,18 @@ test('a vetted lesson and its requested product survive a reviewer rewrite as on
  assert.equal(approved.length,2);assert.match(approved[1],/tea.*茶/s);assert.match(approved[1],/绝对值/);assert.equal(r.value.reply,approved[1]);
 });
 
-test('self-practice stays in learning mode; timed assigned assessments remain protected across tabs',async()=>{
+test('active mocks block companion across devices; timed assigned assessments remain protected across tabs',async()=>{
  const db=store(),user={id:'learner',role:'student'},handler=createCompanion({db});
  const probe=async assessment=>{let value;await handler({req:{url:'/companion?assessment='+encodeURIComponent(assessment),headers:{}},res:{},route:['companion'],method:'GET',user,json:(_,v)=>value=v});return value.mode};
  await db.put('self-practice-attempt',{id:'old',studentId:user.id,status:'active'});
- assert.equal(await probe(''),'learning');assert.equal(await probe('mock:old'),'learning');
+ await assert.rejects(probe(''),e=>e.status===423);await assert.rejects(probe('mock:old'),e=>e.status===423);
+ await db.put('self-practice-attempt',{id:'old',studentId:user.id,status:'submitted'});
  await db.put('assignment',{id:'work',version:1});
  await db.put('mcq-attempt',{id:'record',mode:'exam',assignmentId:'work',version:1,studentId:user.id,startedAt:new Date().toISOString()});
  assert.equal(await probe('work:work'),'exam');assert.equal(await probe(''),'learning');
  await db.put('self-practice-attempt',{id:'timer',studentId:user.id,status:'active',deadlineAt:new Date(Date.now()+60000).toISOString()});
- assert.equal(await probe('mock:timer'),'learning');assert.equal(await probe(''),'learning');
+ await assert.rejects(probe('mock:timer'),e=>e.status===423);await assert.rejects(probe(''),e=>e.status===423);
+ await db.put('self-practice-attempt',{id:'timer',studentId:user.id,status:'submitted'});
  await db.put('assignment',{id:'work',version:1,timeLimitMinutes:5});
  assert.equal(await probe(''),'exam');
 });
