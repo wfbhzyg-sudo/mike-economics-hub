@@ -751,7 +751,7 @@ export async function createHomework({externalAuth} = {}) {
         return (json(res, await startSession(user, res)), true);
       }
       if(route[0]==='students'&&method==='GET'&&!route[1]){
-        teacher();return (json(res,{students:(await availableStudents()).map(u=>({id:u.id,name:u.name,classIds:u.classIds||[]}))}),true);
+        teacher();return (json(res,{students:(await availableStudents()).map(u=>({id:u.id,name:u.name,username:u.username,classIds:u.classIds||[]}))}),true);
       }
       if (route[0] === "classes") {
         if (method === "GET")
@@ -759,7 +759,7 @@ export async function createHomework({externalAuth} = {}) {
             json(res, {
               classes: (await availableClasses())
                 .map((x) =>
-                  user.role === "teacher" ? x : { id: x.id, name: x.name },
+                  user.role === "teacher" ? x : { id: x.id, name: x.name, ...(x.managed?{managed:true,course:x.course,courseName:x.courseName}:{}) },
                 ),
             }),
             true
@@ -1429,13 +1429,16 @@ export async function createHomework({externalAuth} = {}) {
           const audience=assignmentAudience(b,classes,Object.keys(b.individualRecipients||{}).length?await availableStudents():[]);
           assert(!b.dueAt||Number.isFinite(Date.parse(b.dueAt)),"截止时间格式不正确");
           await files.validate(b.questionFiles||[],user.id,"question");
+          const selectedClasses=classes.filter(c=>audience.classIds.includes(c.id));
+          const selectedCourses=new Set(selectedClasses.map(c=>c.managed?c.course:null));
+          const managedCourse=selectedCourses.size===1?selectedClasses[0]?.course:null;
           if(b.draftToken!==undefined)assert(typeof b.draftToken==='string'&&/^[a-zA-Z0-9-]{8,80}$/.test(b.draftToken),'草稿标识无效');
           const a = {
             id: id(),
             type: "assignment",
             teacherId: user.id,
             title: text(b.title, 120),
-            course: text(b.course, 80) || "经济学",
+            course: managedCourse || text(b.course, 80) || "经济学",
             instructions: text(b.instructions, 20000),
             ...audience,
             ...correctionTiming(b),

@@ -20,6 +20,9 @@ async function next(animate=false){const a=params.get('authorize');if(a?.startsW
            document.body.dataset.primary=teacher?'teacher':'homework';
            document.title='Mike 的经济一页通';history.replaceState(null,'','/');
          });
+         if(session.platformManager&&!document.querySelector('.desk-platform-link')){
+           const link=document.createElement('a');link.className='desk-platform-link';link.href='/platform/';link.textContent='平台管理';document.querySelector('#desk').before(link);
+         }
          await import('/portal-nav.js?v=deskreturn1');return;
        }
      }

@@ -16,3 +16,5 @@ body:has([data-desk-index]) #masthead nav,body:has([data-desk-index]) #desk-star
 @media(max-width:720px){body:has(#desk) [data-desk-index] summary{width:91px;height:44px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){[data-desk-index][open] .portal-account-menu{animation:none}}
 body:has(#desk) [data-desk-index] summary::before{content:none;margin:0}
+
+.desk-platform-link{position:fixed;top:max(14px,env(safe-area-inset-top));right:calc(120px + env(safe-area-inset-right));z-index:15;display:grid;place-items:center;min-height:36px;padding:0 12px;border-radius:5px;background:#efe4cd;color:#352d23;font:600 14px/1.3 system-ui;text-decoration:none;box-shadow:0 2px 5px #231a1938}

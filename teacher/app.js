@@ -297,7 +297,7 @@ function controls(section) {
    const select=document.createElement('select');
    select.id='context-class';
    if(!state.meta.classes.length){select.add(new Option('尚无班级',''));select.disabled=true;}
-   for(const c of state.meta.classes)select.add(new Option(c.name+(c.archived?' · 已归档':''),c.id));
+   for(const c of state.meta.classes)select.add(new Option((c.managed?c.courseName+' · ':'')+c.name+(c.archived?' · 已归档':''),c.id));
    select.value=state.classId;
    select.onchange=()=>{const value=select.value;select.value=state.classId;void chooseContext('classId',value);};
    placeClassControl(select);
@@ -322,7 +322,13 @@ function controls(section) {
 async function classes(){
  const version=state.version;
  const memory=viewMemory(state.user.id+':classes:'+state.classId+':'+state.book);
- const current=classroom();const [data,membership]=current?await Promise.all([api('teacher/performance?'+qs({class:current.id,book:state.book})),hw('students')]):[null,null];
+ const current=classroom();
+ if(current?.managed){
+   const {students}=await hw('students');if(version!==state.version)return;
+   const roster=students.filter(s=>s.classIds.some(id=>classKey(id)===current.id));
+   main.innerHTML=`<section class="tw-panel"><div class="tw-section-head"><h2>${h(current.name)}</h2><span>${h(current.courseName)} · ${roster.length} 人</span></div><div class="class-roster-scroll"><table><thead><tr><th>姓名</th><th>账号</th></tr></thead><tbody>${roster.map(s=>`<tr><td>${h(s.name)}</td><td>${h(s.username)}</td></tr>`).join('')}</tbody></table></div></section>`;return;
+ }
+ const [data,membership]=current?await Promise.all([api('teacher/performance?'+qs({class:current.id,book:state.book})),hw('students')]):[null,null];
  if(version!==state.version)return;
  main.innerHTML=`<div class="class-workspace" data-phone-owner><aside class="class-workspace-nav"><div class="tw-section-head"><h2>我的班级</h2><span class="tw-note">${state.meta.classes.length} 个班</span></div><div class="tw-class-list">${state.meta.classes.map(c=>`<article class="tw-class-row" data-current="${c.id===state.classId}"><div><h3><button type="button" class="class-name-link" data-class-view="${c.id}" aria-label="查看${h(c.name)}名单" aria-pressed="${c.id===state.classId}">${h(c.name)} <span aria-hidden="true">›</span></button> ${c.archived?'<span class="ui-flow-status">已归档</span>':''}</h3><p>${c.students} 位学生${singleClassCourse(c)?' · '+subjectInfo(singleClassCourse(c)).label:''}</p></div></article>`).join('')||'<p class="tw-muted">还没有班级。创建后把班级码交给学生注册即可。</p>'}</div><details class="tw-new-class" data-has-class="${Boolean(current)}"><summary>新建班级</summary><form class="tw-inline-form" id="create-class">${field('新班级名称','name','','text','required maxlength="80" placeholder="例如：AP 宏观 3 班"')}<button class="tw-button" type="submit">创建班级</button><p class="tw-form-error" role="alert"></p></form></details></aside><div class="class-workspace-main">${data?`<section class="class-roster">
   <div class="class-roster-head"><div><div class="class-roster-title-row"><h2 id="class-roster-title" tabindex="-1">${h(current.name)} <small>${current.students} 人</small></h2><details class="tw-class-more class-settings" data-phone-tools><summary class="tw-button">班级设置</summary><div class="tw-class-menu"><button data-rename="${current.id}">重命名班级</button><button data-archive="${current.id}">${current.archived?'恢复班级':'归档班级'}</button><button class="tw-button tw-small" id="export-class">导出学情数据（JSON）</button></div></details></div><p>班级码 <strong class="tw-class-code">${h(current.code)}</strong> <button class="tw-text" type="button" data-copy="${h(current.code)}">复制</button></p></div><button class="tw-button tw-primary" type="button" data-add-student="${current.id}">添加学生</button></div>

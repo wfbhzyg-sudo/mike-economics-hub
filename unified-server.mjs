@@ -84,6 +84,9 @@ const server=http.createServer(async(req,res)=>{
   if(signed?.role==='student' && signed.must_change_password && ['/', '/login.html', '/desk.html', '/desk-login.html', '/homework', '/homework/', '/homework/index.html', '/enter/bookself', '/enter/econquest'].includes(path) && !(path==='/' && u.searchParams.get('account')==='password')){
     auth.redirect(res,'/?account=password');return;
   }
+  if((path==='/platform'||path==='/platform/'||path.startsWith('/assets/platform/'))&&!auth.platformOwner(signed)){
+   res.writeHead(signed?403:401,{'Cache-Control':'no-store'}).end('仅平台管理员可访问');return;
+  }
   if(path==='/teacher'||path.startsWith('/teacher/')){
    if(process.env.TEACHER_WORKSPACE_ENABLED!=='1'){res.writeHead(404).end();return;}
    if(!signed){auth.redirect(res,'/?next='+encodeURIComponent(safePath(req.url)));return;}
@@ -92,6 +95,7 @@ const server=http.createServer(async(req,res)=>{
   if(path==='/enter/bookself'||path==='/enter/econquest'){const target=new URL('/sso/start',auth.coreOrigin);const chapter=u.searchParams.get('chapter'),book=u.searchParams.get('book');const next=chapter||book?bookselfTarget(book,chapter):'/';if(path.endsWith('bookself')&&!next){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('未找到该复习章节，请返回错题集。');return;}target.searchParams.set('next',path.endsWith('econquest')?'/quest/':next);auth.redirect(res,target.href);return;}
   const notebook=notebookEnabled&&u.searchParams.get('view')!=='list';
   let relative=path==='/'||path==='/desk.html'?(notebook?'desk.html':'index.html'):path==='/homework'||path==='/homework/'?'homework/index.html':path.slice(1);
+  if(path==='/platform/'||path==='/platform')relative='assets/platform/index.html';
   if(path==='/homeroom/'||path==='/homeroom')relative='assets/homeroom/index.html';
   if(path==='/teacher'||path==='/teacher/')relative='teacher/index.html';
   if(signed&&path==='/'&&u.searchParams.get('account')==='password')relative='login.html';
@@ -138,6 +142,8 @@ const server=http.createServer(async(req,res)=>{
    let html=await readFile(file,'utf8');
    if(teacherDesk)html=html.replace('data-primary="homework"','data-primary="teacher"')
     .replace('<a data-entry="homework-submit" href="/homework/">电子作业工作台','<a data-entry="teacher-workspace" href="/teacher/">教师工作台');
+   if(auth.platformOwner(signed))html=html.replace('<main id="desk"', '<a class="desk-platform-link" href="/platform/">平台管理</a><main id="desk"');
+   res.setHeader('Cache-Control','private, no-store');
    if(returning)html=html.replace(/<link data-cover-preload [^>]+>\n?/g,'').replace('<body data-primary','<body data-desk-return data-primary');
    const bytes=Buffer.from(html);
    res.setHeader('Content-Length',bytes.length);res.writeHead(200);res.end(req.method==='HEAD'?undefined:bytes);return;

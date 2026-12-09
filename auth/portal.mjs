@@ -9,16 +9,25 @@ export async function createPortalAuth(env=process.env){
  // second roster or accept a class ID supplied by the homework browser.
  async function classrooms(user){
   const teacher=user.role==='teacher';
-  const rows=(await pool.query(teacher
-   ? 'SELECT c.id,c.name,c.code FROM econquest.classes c WHERE c.teacher_id=$1 ORDER BY c.created_at,c.id'
-   : "SELECT c.id,c.name FROM econquest.users u JOIN econquest.classes c ON c.id=ANY(u.class_ids) WHERE u.id=$1 AND u.role='student'",[user.id])).rows;
-  return rows.map(c=>({id:'bookself-class:'+c.id,name:c.name,source:'bookself',...(teacher?{invite:c.code}:{})}));
+  const legacy=teacher
+   ? 'SELECT c.id,c.name,c.code,c.created_at FROM econquest.classes c WHERE c.teacher_id=$1'
+   : "SELECT c.id,c.name,NULL::text AS code,c.created_at FROM econquest.users u JOIN econquest.classes c ON c.id=ANY(u.class_ids) WHERE u.id=$1 AND u.role='student'";
+  const membership=teacher?'c.teacher_id=$1':'EXISTS(SELECT 1 FROM econquest.ap_enrollments e WHERE e.class_id=c.id AND e.student_id=$1)';
+  const rows=(await pool.query(`SELECT l.*,NULL::text AS course,NULL::text AS "courseName" FROM (${legacy}) l
+    UNION ALL SELECT c.id,c.name,NULL,NULL,c.course,p.name FROM econquest.ap_classes c JOIN econquest.ap_courses p ON p.id=c.course
+    WHERE ${membership} ORDER BY created_at NULLS LAST,name,id`,[user.id])).rows;
+  return rows.map(c=>({id:'bookself-class:'+c.id,name:c.name,source:'bookself',...(c.course?{course:c.course,courseName:c.courseName,managed:true}:{}),...(teacher&&c.code?{invite:c.code}:{})}));
  }
  async function students(user){
   if(user.role!=='teacher')return [];
-  const rows=(await pool.query("SELECT DISTINCT u.id,u.name,u.username,u.class_ids FROM econquest.users u JOIN econquest.classes c ON c.id=ANY(u.class_ids) WHERE c.teacher_id=$1 AND u.role='student' ORDER BY u.name,u.id",[user.id])).rows;
-  return rows.map(u=>({id:'bookself:'+u.id,name:u.name,username:u.username,classIds:(u.class_ids||[]).map(id=>'bookself-class:'+id)}));
+  const rows=(await pool.query(`WITH members AS (
+    SELECT u.id,c.id AS class_id FROM econquest.classes c JOIN econquest.users u ON c.id=ANY(u.class_ids) WHERE c.teacher_id=$1 AND u.role='student'
+    UNION ALL SELECT e.student_id,c.id FROM econquest.ap_classes c JOIN econquest.ap_enrollments e ON e.class_id=c.id WHERE c.teacher_id=$1
+  ) SELECT u.id,u.name,u.username,array_agg(m.class_id ORDER BY m.class_id) AS class_ids FROM members m
+    JOIN econquest.users u ON u.id=m.id GROUP BY u.id ORDER BY u.name,u.id`,[user.id])).rows;
+  return rows.map(u=>({id:'bookself:'+u.id,name:u.name,username:u.username,classIds:u.class_ids.map(id=>'bookself-class:'+id)}));
  }
+ function platformOwner(u){return !!u&&u.role==='teacher'&&u.id===(env.HOMEWORK_OWNER_UNIVERSAL_ID||env.HOMEWORK_OWNER_BOOKSELF_ID);}
  async function reportAccess(teacherId){
   if(!teacherId.startsWith('bookself:'))return null;
   const user={id:teacherId.slice(9),role:'teacher'};
@@ -33,7 +42,7 @@ export async function createPortalAuth(env=process.env){
   const url=new URL(req.url,auth.portalOrigin);if(!url.pathname.startsWith('/api/portal/'))return false;
   try{
    const route=url.pathname.slice('/api/portal/'.length);auth.checkOrigin(req,auth.portalOrigin);
-   if(route==='session'&&req.method==='GET'){json(res,{user:auth.publicUser(await auth.session(req)),csrf:auth.csrf(req),coreOrigin:auth.coreOrigin,teacherWorkspace:env.TEACHER_WORKSPACE_ENABLED==='1',notebookEnabled:env.NOTEBOOK_HOME_ENABLED!=='0'});return true;}
+   if(route==='session'&&req.method==='GET'){const actor=await auth.session(req);json(res,{user:auth.publicUser(actor),platformManager:platformOwner(actor),csrf:auth.csrf(req),coreOrigin:auth.coreOrigin,teacherWorkspace:env.TEACHER_WORKSPACE_ENABLED==='1',notebookEnabled:env.NOTEBOOK_HOME_ENABLED!=='0'});return true;}
    if(['login','register','recover','password'].includes(route)&&req.method==='POST'){
     const bytes=await readBody(req,6000);let b;try{b=JSON.parse(bytes);}catch{throw Object.assign(Error('请输入有效内容'),{status:400});}
     if(route==='password'&&(!await auth.session(req)||req.headers['x-csrf-token']!==auth.csrf(req)))throw Object.assign(Error('请重新登录后再试'),{status:403});
@@ -50,5 +59,5 @@ export async function createPortalAuth(env=process.env){
    json(res,{error:'没有这个接口'},404);
   }catch(e){json(res,{error:e.status?e.message:'账号服务暂时不可用，请稍后重试'},e.status||503);}return true;
  }
- return {...auth,classrooms,students,reportAccess,handle,close:()=>pool.end()};
+ return {...auth,platformOwner,classrooms,students,reportAccess,handle,close:()=>pool.end()};
 }
