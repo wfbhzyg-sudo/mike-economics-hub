@@ -420,6 +420,11 @@ export function createStore(connectionString, schema = "homework") {
           WHERE q->'questionImages' ? $2) LIMIT 1`,[studentId,fileId]);
       return rows.length>0;
     },
+    async pendingQuestionIssueGroups() {
+      const {rows}=await pool.query(`SELECT DISTINCT data->>'group' AS "group",data->>'studentId' AS "studentId",data->'classIds' AS "classIds"
+        FROM ${table} WHERE kind='student-question-issue' AND data->>'status' IS DISTINCT FROM 'resolved'`);
+      return rows;
+    },
     async questionIssuesBetween(start, end) {
       const {rows}=await pool.query(`SELECT data FROM ${table}
         WHERE kind='student-question-issue' AND data->>'createdAt' >= $1 AND data->>'createdAt' < $2`,[start,end]);

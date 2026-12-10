@@ -7,8 +7,13 @@ const reasons=['缺少图表','选项不完整','题干看不清','其他问题'
 const key=(...parts)=>hash(JSON.stringify(parts));
 const receipt=r=>r?{status:r.status,reason:r.reason,note:r.note,reply:r.reply||'',reportedVersion:r.reportedVersion||r.version,updatedVersion:r.updatedVersion||null}:null;
 
-export async function visibleQuestionIssueReports({db,availableClasses,availableStudents}, timeRange){
+export async function visibleQuestionIssueReports(ctx, timeRange){
+  const {db}=ctx;
   const reports=await (timeRange?db.questionIssuesBetween(...timeRange):db.list(kind));
+  return filterVisibleReports(ctx,reports);
+}
+
+async function filterVisibleReports({availableClasses,availableStudents},reports){
   if(!reports.length)return [];
   const [classes,students]=await Promise.all([availableClasses(),availableStudents()]);
   const roster=new Map(students.map(s=>[s.id,s]));
@@ -23,6 +28,10 @@ export function questionIssues(db,question){
     const {user,method,route,req}=ctx;
     if(user.role==='teacher'){
       assert(method==='GET'||method==='POST'&&['resolve','inspect'].includes(route[1]),'操作无效',405);
+      if(method==='GET'&&req&&new URL(req.url,'http://local').searchParams.get('summary')==='1'){
+        const visible=await filterVisibleReports(ctx,await db.pendingQuestionIssueGroups());
+        return {open:new Set(visible.map(report=>report.group)).size};
+      }
       const visible=await visibleQuestionIssueReports({...ctx,db});
       if(method==='POST'){
         const b=await ctx.body(req),reply=boundedText(b.reply,280,'处理说明').trim();if(route[1]==='resolve')assert(reply,'请填写处理说明');
@@ -30,9 +39,6 @@ export function questionIssues(db,question){
         await db.tx(async c=>{for(const item of group){const row=await db.get(item.id,c);if(row&&row.status!=='resolved'){const bank=row.bankId&&await db.get(row.bankId,c);const updatedVersion=Number(bank?.version)>Number(row.reportedVersion)?bank.version:null;
             await db.put(kind,{...row,status:route[1]==='inspect'?'checking':'resolved',reply:reply||row.reply||'',updatedVersion,updatedAt:now()},c);}}},'question-issue-group:'+b.group);
         return {handled:true};
-      }
-      if(req&&new URL(req.url,'http://local').searchParams.get('summary')==='1'){
-        return {open:new Set(visible.filter(report=>report.status!=='resolved').map(report=>report.group)).size};
       }
       const groups=new Map();
       for(const r of visible){const g=groups.get(r.group)||{key:r.group,title:r.title,label:r.label,bankId:r.bankId,reasons:[],sources:new Set(),notes:new Set(),people:new Set(),open:0,unchecked:0,lastReply:'',replyAt:''};
