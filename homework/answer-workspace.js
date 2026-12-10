@@ -181,6 +181,9 @@ registerQuestionRenderer('choice', {
   },
 });
 
+const CLIP_MINI_SVG =
+  '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true"><path d="M16.2 7.4 L9.2 14.4 C8 15.6, 8 17.4, 9.2 18.6 C10.4 19.8, 12.2 19.8, 13.4 18.6 L20 12 C21.8 10.2, 21.8 7.3, 20 5.5 C18.2 3.7, 15.3 3.7, 13.5 5.5 L6.8 12.2 C4.4 14.6, 4.4 18.4, 6.8 20.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 // 2. Short-Answer / FRQ Notability Writing Studio Renderer
 registerQuestionRenderer('short', {
   type: 'short',
@@ -188,48 +191,94 @@ registerQuestionRenderer('short', {
   labelSuffix: () => ' · 简答',
   mount({answerPane, question, h, frqAdapter, isLocked}) {
     const attachHtml = frqAdapter?.uploadButtonLabel
-      ? `<button type="button" data-upload>${h(frqAdapter.uploadButtonLabel)}</button>`
+      ? `<button type="button" data-upload data-attach-trigger>${h(frqAdapter.uploadButtonLabel)}</button>`
       : frqAdapter?.allowFiles
-        ? `<label class="writing-attach">添加附件<input id="mcq-files" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple></label>`
+        ? `<button type="button" class="writing-attach" data-attach-trigger>附件</button><input id="mcq-files" class="nb-attach-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple>`
         : '';
     const legacyHtml = frqAdapter?.legacyMarkup ? frqAdapter.legacyMarkup() : '';
 
     answerPane.innerHTML = `<section class="mcq-card mcq-short writing-answer uw-frq-desk">
       <header class="writing-title"><h2>我的答案</h2>${attachHtml}</header>
+      <div id="mcq-attachments" class="nb-popover nb-attach-popover" data-attachments-popover role="dialog" aria-label="已上传附件" hidden></div>
       <div data-ink></div>
-      <div id="mcq-attachments"></div>
       ${legacyHtml}
     </section>`;
 
     let inkInstance = null;
     let disposed = false;
+    let mountedInkReady = false;
+    let lastFileCount = (frqAdapter?.getFiles ? frqAdapter.getFiles(question) || [] : []).length;
     const inkHost = answerPane.querySelector('[data-ink]');
     const attachHost = answerPane.querySelector('#mcq-attachments');
-    const uploadBtn = answerPane.querySelector('[data-upload]');
     const fileInput = answerPane.querySelector('#mcq-files');
 
-    if (uploadBtn && frqAdapter?.onOpenUploadDialog) {
-      uploadBtn.onclick = () => {
+    if (frqAdapter?.onOpenUploadDialog) {
+      answerPane.addEventListener('nb:request-upload-dialog', () => {
         if (!isLocked()) frqAdapter.onOpenUploadDialog();
-      };
+      });
     }
 
-    function paintAttachments() {
-      if (!attachHost || !frqAdapter?.getFiles) return;
-      const files = frqAdapter.getFiles(question) || [];
-      attachHost.innerHTML = files
-        .map(
-          (f, i) =>
-            `<span class="mcq-attachment"><a href="/api/homework/files/${encodeURIComponent(f)}" target="_blank" rel="noopener">附件 ${i + 1} ↗</a><button type="button" data-remove-file="${i}" aria-label="移除附件 ${i + 1}">×</button></span>`,
-        )
-        .join('');
+    function paintAttachments({autoOpen = true} = {}) {
+      if (!attachHost) return;
+      const files = frqAdapter?.getFiles ? frqAdapter.getFiles(question) || [] : [];
+      const prevCount = lastFileCount;
+      lastFileCount = files.length;
+      const attachTrigger = answerPane.querySelector('[data-attach-trigger]');
+      const countBadge = answerPane.querySelector('[data-attach-count]');
+      if (attachTrigger) {
+        attachTrigger.dataset.hasFiles = files.length ? 'true' : 'false';
+      }
+      if (countBadge) {
+        countBadge.hidden = !files.length;
+        countBadge.textContent = files.length ? String(files.length) : '';
+      }
+      if (!files.length) {
+        attachHost.hidden = true;
+        attachHost.replaceChildren();
+        if (attachTrigger) attachTrigger.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      const canRemove = Boolean(frqAdapter?.onRemoveFile);
+      const addLabel = frqAdapter?.onOpenUploadDialog ? '管理附件与提交' : '+ 继续添加附件';
+      attachHost.innerHTML = `
+        <div class="nb-pop-head">
+          <strong>已上传附件</strong>
+          <span class="nb-pop-badge">${files.length} 份</span>
+        </div>
+        <div class="nb-attach-items">
+          ${files
+            .map(
+              (f, i) =>
+                `<div class="nb-attach-item mcq-attachment"><a href="/api/homework/files/${encodeURIComponent(f)}" target="_blank" rel="noopener">${CLIP_MINI_SVG}<span>附件 ${i + 1}</span><small>↗</small></a>${canRemove ? `<button type="button" data-remove-file="${i}" aria-label="移除附件 ${i + 1}" title="移除附件 ${i + 1}">×</button>` : ''}</div>`,
+            )
+            .join('')}
+        </div>
+        ${
+          fileInput || frqAdapter?.onOpenUploadDialog
+            ? `<button type="button" class="nb-attach-add-btn" data-attach-add>${addLabel}</button>`
+            : ''
+        }
+      `;
       attachHost.querySelectorAll('[data-remove-file]').forEach((btn) => {
         btn.onclick = () => {
           if (isLocked()) return;
           frqAdapter.onRemoveFile?.(question, Number(btn.dataset.removeFile));
-          paintAttachments();
+          paintAttachments({autoOpen: false});
         };
       });
+      const addMoreBtn = attachHost.querySelector('[data-attach-add]');
+      if (addMoreBtn) {
+        addMoreBtn.onclick = () => {
+          if (isLocked()) return;
+          if (fileInput) fileInput.click();
+          else frqAdapter?.onOpenUploadDialog?.();
+        };
+      }
+      if (autoOpen && mountedInkReady && files.length > prevCount) {
+        attachHost.dispatchEvent(new CustomEvent('nb:open-attachments'));
+      } else {
+        attachHost.dispatchEvent(new CustomEvent('nb:sync-attachments'));
+      }
     }
 
     if (fileInput && frqAdapter?.onSelectFiles) {
@@ -239,7 +288,7 @@ registerQuestionRenderer('short', {
       };
     }
 
-    paintAttachments();
+    paintAttachments({autoOpen: false});
 
     const mounting = frqAdapter?.inkConfig
       ? mountInk(inkHost, {
@@ -252,6 +301,8 @@ registerQuestionRenderer('short', {
               return null;
             }
             inkInstance = mounted;
+            mountedInkReady = true;
+            paintAttachments({autoOpen: false});
             frqAdapter.onInkMounted?.(mounted);
             return mounted;
           })

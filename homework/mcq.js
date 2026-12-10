@@ -157,7 +157,7 @@ export function createMCQUI(ctx){
        const out=await transmit(row);
        if(disposed)return;
        const answer=responses[row.q]||={text:'',files:[]};
-       if(!answer.files.includes(out.file.id)){answer.files.push(out.file.id);changed();}
+       if(!answer.files.includes(out.file.id)){answer.files.push(out.file.id);changed();workspace?.paintAttachments();}
        await save();
        if(conflict||!baseDraft?.responses?.[row.q]?.files?.includes(out.file.id))return;
        await attachments.remove(row.id);pendingCount--;workspace?.paintAttachments();

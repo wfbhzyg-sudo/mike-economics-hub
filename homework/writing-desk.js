@@ -110,14 +110,25 @@ function strokeWaveSvg({ color, width, highlight = false, monoline = false }) {
   </svg>`;
 }
 
-export function mountNotabilityDesk({ root, sheet, prefs, getState, actions }) {
+export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getState, actions }) {
   const toolbar = root.querySelector('.ink-tools');
   toolbar.classList.add('nb-desk-bar');
 
-  // Relocate outer attachment trigger into the sleek Notability top utility slot
+  // Relocate outer attachment trigger & hidden file input into the single merged top bar
   const answerCard = root.closest('.writing-answer');
   const titleHeader = answerCard?.querySelector(':scope > .writing-title');
-  const attachControl = titleHeader?.querySelector('.writing-attach, [data-upload]');
+  const attachControl = titleHeader?.querySelector('[data-attach-trigger], .writing-attach, [data-upload]');
+  const hiddenFileInput = answerCard?.querySelector('#mcq-files');
+  const attachPopover = answerCard?.querySelector('#mcq-attachments');
+
+  const pageControlsHtml = hasPages
+    ? `<div class="nb-page-pill" role="group" aria-label="翻页与加页">
+        <button type="button" data-prev aria-label="上一页" title="上一页">‹</button>
+        <span data-page aria-live="polite">1/1</span>
+        <button type="button" data-next aria-label="下一页" title="下一页">›</button>
+        <button type="button" data-add aria-label="新增一页" title="新增一页（最多 8 页）">+</button>
+      </div>`
+    : '';
 
   toolbar.innerHTML = `
     <div class="nb-pill-shell">
@@ -166,7 +177,10 @@ export function mountNotabilityDesk({ root, sheet, prefs, getState, actions }) {
           </button>
         </div>
       </div>
-      <div class="nb-side-actions"></div>
+      <div class="nb-side-actions">
+        ${pageControlsHtml}
+        <button type="button" class="nb-zoom-btn" data-zoom-trigger aria-label="画布缩放设置" aria-expanded="false" title="缩放画布或全页预览（也支持双指捏合缩放）">100%</button>
+      </div>
     </div>
     <div class="nb-popover" hidden role="dialog" aria-label="工具样式设置"></div>
     <span role="status" data-status hidden></span>
@@ -175,23 +189,29 @@ export function mountNotabilityDesk({ root, sheet, prefs, getState, actions }) {
   const sideActions = toolbar.querySelector('.nb-side-actions');
   if (attachControl) {
     attachControl.classList.add('nb-attach-pill');
-    const fileInput = attachControl.querySelector('input[type="file"]');
-    const labelText = attachControl.textContent.trim() || '附件';
-    if (fileInput) {
-      attachControl.innerHTML = `${handdrawnIcon('clip', 'ui-icon')}<span>${labelText}</span>`;
-      attachControl.append(fileInput);
-    } else {
-      attachControl.innerHTML = `${handdrawnIcon('clip', 'ui-icon')}<span>${labelText}</span>`;
-    }
+    const rawLabel = attachControl.textContent.trim();
+    const shortLabel = rawLabel === '添加附件' ? '附件' : rawLabel || '附件';
+    attachControl.innerHTML = `${handdrawnIcon('clip', 'ui-icon')}<span class="nb-attach-label">${shortLabel}</span><b class="nb-attach-badge" data-attach-count hidden></b>`;
+    attachControl.setAttribute('aria-expanded', 'false');
+    attachControl.title = '查看或上传答案附件';
     sideActions.append(attachControl);
+    if (hiddenFileInput && hiddenFileInput.parentElement !== sideActions) {
+      hiddenFileInput.classList.add('nb-attach-input');
+      sideActions.append(hiddenFileInput);
+    }
     if (titleHeader && !titleHeader.querySelector('button, label, input, a')) {
       titleHeader.hidden = true;
     }
   }
+  if (attachPopover) {
+    toolbar.append(attachPopover);
+  }
 
   const popover = toolbar.querySelector('.nb-popover');
+  const zoomBtn = toolbar.querySelector('[data-zoom-trigger]');
   let openKind = null;
   let anchorBtn = null;
+  let dismissedAt = 0;
 
   function applyPaperAppearance() {
     sheet.dataset.paperTemplate = prefs.paper.template || 'ruled';
@@ -232,35 +252,63 @@ export function mountNotabilityDesk({ root, sheet, prefs, getState, actions }) {
 
     const paperBtn = toolbar.querySelector('[data-paper-trigger]');
     paperBtn.setAttribute('aria-expanded', String(openKind === 'paper'));
+    if (zoomBtn) zoomBtn.setAttribute('aria-expanded', String(openKind === 'zoom'));
+    if (attachControl && attachPopover) {
+      attachControl.setAttribute('aria-expanded', String(!attachPopover.hidden));
+    }
     applyPaperAppearance();
   }
 
-  function positionPopover() {
-    if (popover.hidden || !anchorBtn || !anchorBtn.isConnected) return;
-    popover.style.maxHeight = '';
-    popover.style.overflowY = '';
-    const rect = anchorBtn.getBoundingClientRect();
-    const popW = Math.min(304, window.innerWidth - 20);
-    popover.style.width = popW + 'px';
+  function positionFloatingBox(box, anchor, maxWidth = 304) {
+    if (!box || box.hidden || !anchor || !anchor.isConnected) return;
+    box.style.maxHeight = '';
+    box.style.overflowY = '';
+    const rect = anchor.getBoundingClientRect();
+    const popW = Math.min(maxWidth, window.innerWidth - 20);
+    box.style.width = popW + 'px';
     const center = rect.left + rect.width / 2;
     const left = Math.max(10, Math.min(center - popW / 2, window.innerWidth - popW - 10));
-    const popH = popover.offsetHeight || 240;
+    const popH = box.offsetHeight || 220;
     const belowTop = rect.bottom + 9;
     const placeAbove = belowTop + popH > window.innerHeight - 10 && rect.top > window.innerHeight - belowTop;
     const maxAvail = Math.max(140, placeAbove ? rect.top - 16 : window.innerHeight - belowTop - 10);
     if (popH > maxAvail) {
-      popover.style.maxHeight = Math.round(maxAvail) + 'px';
-      popover.style.overflowY = 'auto';
+      box.style.maxHeight = Math.round(maxAvail) + 'px';
+      box.style.overflowY = 'auto';
     }
     const effectiveH = Math.min(popH, maxAvail);
     const top = placeAbove ? Math.max(8, rect.top - effectiveH - 9) : Math.max(8, belowTop);
-    popover.style.left = Math.round(left) + 'px';
-    popover.style.top = Math.round(top) + 'px';
-    popover.dataset.placement = placeAbove ? 'above' : 'below';
-    popover.style.setProperty('--nb-arrow-x', Math.round(Math.max(18, Math.min(popW - 18, center - left))) + 'px');
+    box.style.left = Math.round(left) + 'px';
+    box.style.top = Math.round(top) + 'px';
+    box.dataset.placement = placeAbove ? 'above' : 'below';
+    box.style.setProperty('--nb-arrow-x', Math.round(Math.max(18, Math.min(popW - 18, center - left))) + 'px');
+  }
+
+  function positionPopover() {
+    positionFloatingBox(popover, anchorBtn, openKind === 'zoom' ? 256 : 304);
+  }
+
+  function closeAttachments() {
+    if (!attachPopover || attachPopover.hidden) return;
+    attachPopover.hidden = true;
+    if (attachControl) attachControl.setAttribute('aria-expanded', 'false');
+  }
+
+  function openAttachments() {
+    if (!attachPopover || !attachControl) return;
+    if (!popover.hidden) {
+      popover.hidden = true;
+      openKind = null;
+      anchorBtn = null;
+    }
+    attachPopover.hidden = false;
+    attachControl.setAttribute('aria-expanded', 'true');
+    positionFloatingBox(attachPopover, attachControl, 276);
+    syncToolbarIndicators();
   }
 
   function closePopover() {
+    closeAttachments();
     if (popover.hidden) return;
     popover.hidden = true;
     openKind = null;
@@ -438,10 +486,32 @@ export function mountNotabilityDesk({ root, sheet, prefs, getState, actions }) {
         </div>
         <button type="button" class="nb-memo-toggle" data-toggle-memo aria-pressed="${memoOpen}">${memoOpen ? '收起私密作答备忘' : '打开私密作答备忘（仅自己可见）'}</button>
       `;
+      return;
+    }
+
+    if (kind === 'zoom') {
+      const z = Number(st.zoom || 1);
+      const pct = Math.round(z * 100);
+      const fitActive = Math.abs(z - Number(st.fitZoom || 1)) < 0.015;
+      popover.innerHTML = `
+        <div class="nb-pop-head">
+          <strong>画布缩放</strong>
+          <span class="nb-pop-badge" data-zoom-badge>${pct}%</span>
+        </div>
+        <div class="nb-zoom-pop-row" role="group" aria-label="快捷缩放">
+          <button type="button" data-zoom-out ${st.conflict || z <= (st.minZoom || 0.45) + 0.01 ? 'disabled' : ''} aria-label="缩小">−</button>
+          <button type="button" data-zoom-reset aria-label="恢复 100%">100%</button>
+          <button type="button" data-zoom-in ${st.conflict || z >= (st.maxZoom || 3) - 0.01 ? 'disabled' : ''} aria-label="放大">+</button>
+          <button type="button" data-zoom-fit aria-pressed="${fitActive}" aria-label="全页预览或恢复">全页</button>
+        </div>
+        <input type="range" class="nb-slider" data-zoom-slider min="45" max="300" step="5" value="${pct}" aria-label="调节画布缩放比例">
+        <p class="nb-zoom-tip">支持双指捏合缩放与双指拖动浏览</p>
+      `;
     }
   }
 
   function openPopover(kind, button) {
+    closeAttachments();
     if (openKind === kind && !popover.hidden) {
       closePopover();
       return;
@@ -460,6 +530,14 @@ export function mountNotabilityDesk({ root, sheet, prefs, getState, actions }) {
   });
 
   popover.addEventListener('input', event => {
+    const zSlider = event.target.closest('[data-zoom-slider]');
+    if (zSlider) {
+      const next = Number(zSlider.value) / 100;
+      actions.setZoom?.(next, { deferRaster: true });
+      const zBadge = popover.querySelector('[data-zoom-badge]');
+      if (zBadge) zBadge.textContent = Math.round(next * 100) + '%';
+      return;
+    }
     const slider = event.target.closest('[data-pen-slider]');
     if (slider) {
       prefs.pen.width = Number(slider.value) / 10000;
@@ -622,6 +700,26 @@ export function mountNotabilityDesk({ root, sheet, prefs, getState, actions }) {
     if (t.closest('[data-toggle-memo]')) {
       actions.toggleMemo();
       closePopover();
+      return;
+    }
+    if (t.closest('[data-zoom-out]')) {
+      actions.zoomOut?.();
+      renderPopoverContent('zoom');
+      return;
+    }
+    if (t.closest('[data-zoom-in]')) {
+      actions.zoomIn?.();
+      renderPopoverContent('zoom');
+      return;
+    }
+    if (t.closest('[data-zoom-reset]')) {
+      actions.zoomReset?.();
+      renderPopoverContent('zoom');
+      return;
+    }
+    if (t.closest('[data-zoom-fit]')) {
+      actions.fitViewport?.();
+      renderPopoverContent('zoom');
     }
   });
 
@@ -680,20 +778,67 @@ export function mountNotabilityDesk({ root, sheet, prefs, getState, actions }) {
     }
   });
 
+  if (zoomBtn) {
+    zoomBtn.addEventListener('click', () => {
+      openPopover('zoom', zoomBtn);
+    });
+  }
+
+  const onAttachTriggerClick = () => {
+    if (attachControl.dataset.hasFiles === 'true') {
+      if (attachPopover?.hidden) openAttachments();
+      else closeAttachments();
+      return;
+    }
+    if (hiddenFileInput) {
+      hiddenFileInput.click();
+    } else {
+      attachControl.dispatchEvent(new CustomEvent('nb:request-upload-dialog', { bubbles: true }));
+    }
+  };
+  const onOpenAttachmentsEvt = () => {
+    openAttachments();
+  };
+  const onSyncAttachmentsEvt = () => {
+    if (attachPopover && !attachPopover.hidden) {
+      positionFloatingBox(attachPopover, attachControl, 276);
+    }
+    syncToolbarIndicators();
+  };
+  if (attachControl) attachControl.addEventListener('click', onAttachTriggerClick);
+  if (attachPopover) {
+    attachPopover.addEventListener('nb:open-attachments', onOpenAttachmentsEvt);
+    attachPopover.addEventListener('nb:sync-attachments', onSyncAttachmentsEvt);
+  }
+
   const onDocPointerDown = event => {
-    if (popover.hidden) return;
-    if (popover.contains(event.target) || (anchorBtn && anchorBtn.contains(event.target))) return;
-    closePopover();
+    const insideMainPop = !popover.hidden && (popover.contains(event.target) || (anchorBtn && anchorBtn.contains(event.target)));
+    const insideAttachPop = attachPopover && !attachPopover.hidden && (attachPopover.contains(event.target) || (attachControl && attachControl.contains(event.target)));
+    let closedAny = false;
+    if (!popover.hidden && !insideMainPop) {
+      popover.hidden = true;
+      openKind = null;
+      anchorBtn = null;
+      closedAny = true;
+      syncToolbarIndicators();
+    }
+    if (attachPopover && !attachPopover.hidden && !insideAttachPop) {
+      closeAttachments();
+      closedAny = true;
+    }
+    if (closedAny) dismissedAt = performance.now();
   };
   const onDocKeyDown = event => {
-    if (event.key === 'Escape' && !popover.hidden) {
+    if (event.key === 'Escape' && (!popover.hidden || (attachPopover && !attachPopover.hidden))) {
       event.stopPropagation();
+      const targetFocus = !popover.hidden ? anchorBtn : attachControl;
       closePopover();
-      anchorBtn?.focus({ preventScroll: true });
+      targetFocus?.focus({ preventScroll: true });
     }
   };
   const onReposition = () => {
     if (!popover.hidden) positionPopover();
+    if (attachPopover && !attachPopover.hidden) positionFloatingBox(attachPopover, attachControl, 276);
   };
 
   document.addEventListener('pointerdown', onDocPointerDown, true);
@@ -705,11 +850,23 @@ export function mountNotabilityDesk({ root, sheet, prefs, getState, actions }) {
 
   return {
     closePopover,
+    openAttachments,
+    closeAttachments,
+    wasRecentlyDismissed: () => performance.now() - dismissedAt < 90,
+    refreshZoom() {
+      if (openKind === 'zoom' && !popover.hidden) renderPopoverContent('zoom');
+    },
     refresh() {
       syncToolbarIndicators();
       if (openKind === 'text' && !popover.hidden) renderPopoverContent('text');
+      if (openKind === 'zoom' && !popover.hidden) renderPopoverContent('zoom');
     },
     destroy() {
+      if (attachControl) attachControl.removeEventListener('click', onAttachTriggerClick);
+      if (attachPopover) {
+        attachPopover.removeEventListener('nb:open-attachments', onOpenAttachmentsEvt);
+        attachPopover.removeEventListener('nb:sync-attachments', onSyncAttachmentsEvt);
+      }
       document.removeEventListener('pointerdown', onDocPointerDown, true);
       document.removeEventListener('keydown', onDocKeyDown, true);
       window.removeEventListener('resize', onReposition);

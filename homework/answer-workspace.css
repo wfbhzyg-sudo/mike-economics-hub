@@ -613,45 +613,63 @@ html body[data-mcq-active="true"] .uw-choice-desk .answer-pair > .strike-dot[ari
 .uw-stage > .uw-answer-pane > .uw-frq-desk {
   grid-area: auto !important;
   flex: 1 1 auto;
+  display: flex !important;
+  flex-direction: column !important;
   min-height: 0;
   height: 100%;
   margin: 0 !important;
-  padding: 0 12px 12px !important;
-  background: #eef2f6 !important;
+  padding: 0 !important;
+  background: #e8edf2 !important;
   border: 1px solid #cfd9d5 !important;
   border-radius: 14px !important;
   box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: hidden !important;
   box-sizing: border-box;
 }
 
 .uw-frq-desk .writing-ink .ink-tools.nb-desk-bar {
-  margin: 0 -12px 10px;
-  padding: 5px 14px;
+  flex: 0 0 auto;
+  position: static;
+  margin: 0;
+  padding: 0 10px;
+  height: 50px;
   min-height: 50px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: stretch;
   background: #f7faf8;
   border-bottom: 1px solid #dfe7ee;
 }
 
 .uw-frq-desk .nb-pill {
-  padding: 3px 6px;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, .06);
+  padding: 2px 5px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .05);
 }
 
 .uw-frq-desk .writing-ink .nb-tool-btn {
-  min-height: 36px;
-  padding: 3px 7px 5px;
+  min-width: 36px;
+  min-height: 32px;
+  padding: 2px 4px 4px;
 }
 
-.uw-frq-desk .writing-ink .nb-attach-pill {
-  height: 36px;
-  min-height: 36px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, .05);
+.uw-frq-desk .nb-sep {
+  margin: 0 2px;
+}
+
+.uw-frq-desk .nb-tool-glyph {
+  width: 18px;
+  height: 18px;
+}
+
+.uw-frq-desk .nb-tool-glyph svg {
+  width: 17px;
+  height: 17px;
+}
+
+.uw-frq-desk .nb-tool-label {
+  font-size: 9.5px;
+  line-height: 1;
 }
 
 /* 3) Future Generic / Numeric Renderer Inside Right Answer Slot */

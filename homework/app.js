@@ -888,9 +888,9 @@ async function submitPage(id) {
  formHandler(form,async()=>{if(locked)throw Error('请联系老师开放提交');clearTimeout(autosave);const controls=$$('input,textarea,button',form).map(el=>({el,disabled:el.disabled}));controls.forEach(({el})=>el.disabled=true);try{await desk?.sync();const {submission}=await save(false);state.justSubmitted=submission.id;submitted=true;localStorage.removeItem(cacheKey);sessionStorage.removeItem(cacheKey);toast('提交成功，原件已保存');if(form.isConnected)go('result/'+submission.id);}finally{controls.forEach(({el,disabled})=>el.disabled=disabled);}});
  if(hasPDF){const paper=$('.submit-paper'),paneScroll={reading:0,answer:0};let readingAnchors=[];const switchPane=value=>{if(value===paper.dataset.mobilePane)return;paneScroll[paper.dataset.mobilePane]=main.scrollTop;if(paper.dataset.mobilePane==='reading')readingAnchors=$$('.assignment-reading .pdf-preview').map(el=>{const reader=pdfTasks.get(el);return {reader,position:reader?.position()};});paper.dataset.mobilePane=value;if(value==='reading')for(const x of readingAnchors)if(x.reader&&x.position)x.reader.setZoom(x.position.zoom,x.position);$$('[data-paper-pane]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paperPane===value));main.scrollTo({top:paneScroll[value]||0,behavior:'instant'});if(value==='answer'){const heading=paper.querySelector('.submission-compose h2');heading.tabIndex=-1;heading.focus({preventScroll:true});if(heading.getBoundingClientRect().top>main.getBoundingClientRect().bottom-72)heading.scrollIntoView({block:'center',behavior:'instant'});}else paper.querySelector('[data-paper-pane=reading]').focus({preventScroll:true});};$$('[data-paper-pane]').forEach(b=>b.onclick=()=>switchPane(b.dataset.paperPane));$('[data-open-answer]').onclick=()=>switchPane('answer');const divider=$('.reader-divider'),layout=$('.submission-layout');let ratio=62;const resize=value=>{ratio=Math.min(72,Math.max(45,value));layout.style.setProperty('--reading-width',ratio+'%');divider.setAttribute('aria-valuenow',Math.round(ratio));};divider.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();resize(ratio+(e.key==='ArrowRight'?2:-2));}};divider.onpointerdown=e=>{divider.setPointerCapture(e.pointerId);divider.dataset.dragging='true';};divider.onpointermove=e=>{if(divider.dataset.dragging==='true'){const rect=layout.getBoundingClientRect();resize((e.clientX-rect.left)/rect.width*100);}};divider.onpointerup=divider.onpointercancel=()=>delete divider.dataset.dragging;}
  if(useDesk){
-   const {mountUploadWriting}=await import('./upload-writing.js');
+   const {mountUploadWriting}=await import('./upload-writing.js?v=frq-window-20261210');
    if(version!==state.routeVersion)return;
-   desk=mountUploadWriting({main,a,qs:writingQuestions,state,api,put,post,go,h,clientId,form,changed,toast});
+   desk=mountUploadWriting({main,a,qs:writingQuestions,state,api,put,post,go,h,clientId,form,widget,changed,toast});
    const old=state.viewCleanup;state.viewCleanup=()=>{desk.destroy();old?.();};
  }else{bindPreviews();bindPaperSurface();}
 }
@@ -1358,8 +1358,8 @@ async function logout(){
 function routeTools(route) {
   if (route==='account') return import('./account-page.js');
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
-  if (route==='self-practice') return import('./self-practice.js?v=unified-20261209-v2');
-  if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=unified-20261209-v2');
+  if (route==='self-practice') return import('./self-practice.js?v=frq-window-20261210');
+  if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=frq-window-20261210');
   if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js');
   return null;
 }

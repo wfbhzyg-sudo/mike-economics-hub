@@ -86,7 +86,7 @@ body[data-mcq-active=true] .mcq-question.writing-desk:not(:has(>.writing-split-h
 }
 .writing-attach input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}.writing-attach:focus-within{outline:2px solid #397dba}
 
-.writing-ink{min-width:0;display:flex;flex-direction:column;flex:1}
+.writing-ink{min-width:0;min-height:0;display:flex;flex-direction:column;flex:1 1 auto;overflow:hidden}
 .writing-ink [hidden],.writing-submit:not([open]){display:none!important}
 
 /* Notability Centered Floating Pill Pencil Case */
@@ -95,7 +95,9 @@ body[data-mcq-active=true] .mcq-question.writing-desk:not(:has(>.writing-split-h
   background:linear-gradient(180deg,#e9eef4 76%,rgba(233,238,244,0));border-radius:0;
 }
 .nb-pill-shell{
-  display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:nowrap;min-width:0;max-width:100%;
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;
+  width:100%;min-width:0;max-width:100%;
+  container-type:inline-size;container-name:nb-bar;
 }
 .nb-pill{
   display:inline-flex;align-items:center;gap:3px;flex:0 1 auto;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none;
@@ -135,25 +137,135 @@ body[data-mcq-active=true] .mcq-question.writing-desk:not(:has(>.writing-split-h
 }
 .nb-tool-btn[aria-pressed=true] .nb-caret-dot{color:#0f2740;opacity:1}
 
-/* Compact Attachment Pill on Right of Notability Bar */
-.nb-side-actions{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
-@media(max-width:1120px),(max-height:560px){
-  .writing-ink .nb-tool-btn{min-width:38px;min-height:36px;padding:3px 5px 5px}
-  .writing-ink .nb-tool-btn.nb-icon-only{min-width:32px;padding:3px 4px}
-  .writing-ink .nb-attach-pill span{display:none}
-  .writing-ink .nb-attach-pill{width:38px;height:38px;min-height:38px;padding:0}
-}
+/* Merged Single-Row Right Utility Cluster (Page Switch/Add + Zoom Trigger + Attachments Pill) */
+.nb-side-actions{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;position:relative}
 .nb-side-actions:empty{display:none}
+.nb-attach-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;margin:0;padding:0;border:0}
+
+.nb-page-pill{
+  display:inline-flex;align-items:center;gap:1px;height:36px;padding:0 3px;box-sizing:border-box;
+  border-radius:999px;background:rgba(255,255,255,.97);border:1px solid #cfd9e4;
+  box-shadow:0 1px 3px rgba(15,23,42,.05);flex:0 0 auto;
+}
+.writing-ink .nb-page-pill button{
+  min-height:28px!important;height:28px;min-width:24px;width:24px;padding:0!important;margin:0;
+  border:0!important;border-radius:999px!important;background:transparent!important;
+  color:#1e3a54;font:650 14px/1 system-ui,-apple-system,sans-serif;
+  display:inline-grid;place-items:center;cursor:pointer;
+}
+.writing-ink .nb-page-pill button:hover:not(:disabled){background:#eaf0f6!important;color:#0f2740}
+.writing-ink .nb-page-pill button:disabled{opacity:.32;cursor:default}
+.writing-ink .nb-page-pill [data-page]{
+  padding:0 4px;font:650 11.5px/1 ui-monospace,SFMono-Regular,system-ui,sans-serif;
+  color:#334e63;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.writing-ink .nb-page-pill [data-add]{
+  background:#e7f3ef!important;color:#175048!important;width:26px;min-width:26px;margin-left:2px;font-size:15px!important;
+}
+.writing-ink .nb-page-pill [data-add]:hover:not(:disabled){background:#d5eae3!important}
+
+.writing-ink .nb-zoom-btn{
+  display:inline-flex;align-items:center;justify-content:center;height:36px;min-height:36px!important;
+  min-width:48px;padding:0 9px!important;margin:0;box-sizing:border-box;
+  border-radius:999px!important;background:rgba(255,255,255,.97)!important;border:1px solid #cfd9e4!important;
+  color:#254259;font:650 11.5px/1 ui-monospace,SFMono-Regular,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer;
+  box-shadow:0 1px 3px rgba(15,23,42,.05);
+}
+.writing-ink .nb-zoom-btn:hover{background:#ffffff!important;border-color:#94a3b8!important;color:#0f2740}
+.writing-ink .nb-zoom-btn[aria-expanded=true],
+.writing-ink .nb-zoom-btn[data-fit-active=true]{
+  background:#edf5f3!important;border-color:#9fc5bc!important;color:#154a42!important;
+}
+
 .writing-ink .nb-attach-pill{
   position:relative;display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:5px;
-  height:40px;min-height:40px;padding:0 13px;margin:0;box-sizing:border-box;
-  border-radius:999px;background:rgba(255,255,255,.97);border:1px solid #cfd9e4;color:#1e3a54;
-  font:600 12.5px/1 system-ui,-apple-system,sans-serif;cursor:pointer;
-  box-shadow:0 4px 12px rgba(15,23,42,.06);white-space:nowrap;
+  height:36px;min-height:36px!important;padding:0 11px!important;margin:0;box-sizing:border-box;overflow:visible;
+  border-radius:999px!important;background:rgba(255,255,255,.97)!important;border:1px solid #cfd9e4!important;color:#1e3a54;
+  font:600 12px/1 system-ui,-apple-system,sans-serif;cursor:pointer;
+  box-shadow:0 1px 3px rgba(15,23,42,.05);white-space:nowrap;
 }
-.nb-attach-pill:hover{background:#ffffff;border-color:#94a3b8}
+.writing-ink .nb-attach-pill:hover{background:#ffffff!important;border-color:#94a3b8!important}
+.writing-ink .nb-attach-pill[data-has-files=true]{
+  background:#e8f4f0!important;border-color:#93c2b7!important;color:#144941!important;
+}
+.writing-ink .nb-attach-pill[aria-expanded=true]{
+  box-shadow:0 0 0 2px rgba(24,84,74,.16);
+}
 .nb-attach-pill svg{width:15px;height:15px;flex:none}
-.nb-attach-pill input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.nb-attach-badge{
+  display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;
+  border-radius:999px;background:#1a554c;color:#ffffff;font:700 10.5px/1 ui-monospace,system-ui;
+  box-sizing:border-box;
+}
+.nb-attach-badge[hidden]{display:none!important}
+
+/* Container-adaptive compaction when split pane narrows (zero second row, zero scrolling needed!) */
+@container nb-bar (max-width: 710px){
+  .writing-ink .nb-tool-label{display:none}
+  .writing-ink .nb-tool-btn{min-width:32px;min-height:32px;padding:3px 4px 5px;border-radius:9px}
+  .writing-ink .nb-tool-btn.nb-icon-only{min-width:28px;padding:3px}
+  .nb-sep{margin:0 1px;height:20px}
+  .nb-tool-glyph{width:18px;height:18px}
+  .nb-tool-glyph svg{width:17px;height:17px}
+  .writing-ink .nb-attach-pill .nb-attach-label{display:none}
+  .writing-ink .nb-attach-pill{width:34px;min-width:34px;height:34px;min-height:34px!important;padding:0!important}
+  .writing-ink .nb-attach-pill .nb-attach-badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;font-size:10px;border:1.5px solid #ffffff;box-shadow:0 1px 3px rgba(15,23,42,.2)}
+  .nb-page-pill{height:34px;padding:0 2px}
+  .writing-ink .nb-page-pill button{width:22px;min-width:22px;height:26px;min-height:26px!important}
+  .writing-ink .nb-page-pill [data-add]{width:24px;min-width:24px}
+  .writing-ink .nb-zoom-btn{height:34px;min-height:34px!important;min-width:42px;padding:0 6px!important;font-size:11px}
+}
+@media(max-width:1120px),(max-height:560px){
+  .writing-ink .nb-tool-label{display:none}
+  .writing-ink .nb-tool-btn{min-width:32px;min-height:32px;padding:3px 4px 5px}
+  .writing-ink .nb-tool-btn.nb-icon-only{min-width:28px;padding:3px}
+  .writing-ink .nb-attach-pill .nb-attach-label{display:none}
+  .writing-ink .nb-attach-pill{width:34px;min-width:34px;height:34px;min-height:34px!important;padding:0!important}
+  .writing-ink .nb-attach-pill .nb-attach-badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;font-size:10px;border:1.5px solid #ffffff;box-shadow:0 1px 3px rgba(15,23,42,.2)}
+}
+
+/* Floating Zoom Popover Controls */
+.nb-zoom-pop-row{display:grid;grid-template-columns:36px 1fr 36px auto;gap:5px;align-items:center}
+.writing-ink .nb-zoom-pop-row button{
+  min-height:32px!important;height:32px;padding:0 8px!important;margin:0;
+  border-radius:9px!important;border:1px solid #d4dde6!important;background:#f8fafc!important;
+  color:#1e3a54!important;font:650 12.5px/1 system-ui;cursor:pointer;
+}
+.writing-ink .nb-zoom-pop-row button:hover:not(:disabled){background:#eaf0f6!important;border-color:#9fb2c5!important}
+.writing-ink .nb-zoom-pop-row button:disabled{opacity:.35;cursor:default}
+.writing-ink .nb-zoom-pop-row button[data-zoom-fit][aria-pressed=true],
+.writing-ink .nb-zoom-pop-row button[data-zoom-fit][aria-pressed=true]:hover{
+  background:#184e46!important;border-color:#184e46!important;color:#ffffff!important;
+}
+.nb-zoom-tip{margin:0;font:500 11px/1.35 system-ui;color:#64748b;text-align:center}
+
+/* Floating Attachments Popover (zero vertical writing space lost; auto-opens on upload!) */
+.nb-attach-popover{z-index:86!important;gap:9px!important;padding:12px 13px!important}
+.nb-attach-items{display:grid;gap:6px;max-height:210px;overflow-y:auto}
+.nb-attach-item{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 8px 6px 10px;border-radius:10px;background:#f3f8f6;border:1px solid #cde0da;
+}
+.nb-attach-item a{
+  display:inline-flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0;
+  color:#154740;text-decoration:none;font:600 12.5px/1.2 system-ui;
+}
+.nb-attach-item a:hover{text-decoration:underline}
+.nb-attach-item a small{margin-left:auto;color:#527a73;font-size:12px}
+.nb-attach-item button{
+  display:inline-grid;place-items:center;flex:0 0 auto;
+  min-width:24px!important;width:24px;min-height:24px!important;height:24px;
+  padding:0!important;margin:0;border:0!important;border-radius:999px!important;
+  background:#e1eeea!important;color:#244c45!important;font-size:14px!important;line-height:1;cursor:pointer;
+}
+.nb-attach-item button:hover{background:#f8d7d5!important;color:#8c2620!important}
+.writing-ink .nb-attach-add-btn{
+  width:100%;min-height:34px!important;height:34px;padding:0 10px!important;margin:0;
+  border-radius:9px!important;border:1px dashed #93b8af!important;background:#f5faf8!important;
+  color:#164c44!important;font:600 12.5px/1 system-ui;cursor:pointer;
+}
+.writing-ink .nb-attach-add-btn:hover{background:#e7f3ef!important;border-style:solid!important}
 
 /* Notability Floating Tool Settings Popover Window (小窗口) */
 .nb-popover{
@@ -295,22 +407,34 @@ body[data-mcq-active=true] .mcq-question.writing-desk:not(:has(>.writing-split-h
 .writing-ink .nb-clear-page-btn:hover{background:#fee2e2}
 .nb-clear-page-btn svg{width:15px;height:15px}
 
-/* Elevated Notability Paper Sheet & Selectable Rulings */
+/* Fixed-Height, Variable-Width Writing Viewport Window & Scale-Locked Paper Sheet */
 .writing-ink .ink-scroll{
-  max-height:none;min-height:0;overflow:visible;margin:2px 0 8px;padding:2px 2px 6px;
-  background:transparent;border:0;
+  flex:1 1 auto;min-height:0;height:100%;width:100%;max-height:none;
+  overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;
+  margin:0;padding:12px;box-sizing:border-box;
+  background:#e8edf2;border:0;
+}
+.writing-ink .ink-stage{
+  width:max-content;min-width:100%;min-height:100%;
+  display:grid;place-items:start center;box-sizing:border-box;
 }
 .writing-ink .ink-scroll .ink-sheet{
+  --paper-scale:1;
   --paper-bg:#ffffff;
   --paper-line:#e2ebf3;
   --paper-margin:rgba(224,122,122,.26);
-  width:100%;min-width:0;max-width:none;margin:0;
+  position:relative;flex:none;min-width:0;max-width:none;margin:0;
   border-radius:6px;border:1px solid #d2dce6;
   box-shadow:0 3px 14px rgba(15,23,42,.07),0 1px 3px rgba(15,23,42,.04);
   background-color:var(--paper-bg);
   background-image:
-    linear-gradient(90deg,transparent 42px,var(--paper-margin) 42px 43px,transparent 43px),
-    repeating-linear-gradient(180deg,transparent 0 29px,var(--paper-line) 29px 30px);
+    linear-gradient(90deg,transparent calc(42px * var(--paper-scale)),var(--paper-margin) calc(42px * var(--paper-scale)) calc(42px * var(--paper-scale) + 1px),transparent calc(42px * var(--paper-scale) + 1px)),
+    linear-gradient(180deg,transparent calc(100% - 1px),var(--paper-line) calc(100% - 1px));
+  background-size:100% 100%,100% calc(30px * var(--paper-scale));
+  background-repeat:no-repeat,repeat-y;
+}
+.writing-ink .ink-scroll .ink-sheet .ink-canvas{
+  display:block;width:100%;height:100%;
 }
 .writing-ink .ink-scroll .ink-sheet[data-paper-tone=cream]{
   --paper-bg:#fcfaf2;
@@ -318,19 +442,19 @@ body[data-mcq-active=true] .mcq-question.writing-desk:not(:has(>.writing-split-h
   --paper-margin:rgba(196,110,96,.24);
 }
 .writing-ink .ink-scroll .ink-sheet[data-paper-template=wide]{
-  background-image:
-    linear-gradient(90deg,transparent 42px,var(--paper-margin) 42px 43px,transparent 43px),
-    repeating-linear-gradient(180deg,transparent 0 39px,var(--paper-line) 39px 40px);
+  background-size:100% 100%,100% calc(40px * var(--paper-scale));
 }
 .writing-ink .ink-scroll .ink-sheet[data-paper-template=grid]{
   background-image:
     linear-gradient(var(--paper-line) 1px,transparent 1px),
     linear-gradient(90deg,var(--paper-line) 1px,transparent 1px);
-  background-size:24px 24px;
+  background-size:calc(24px * var(--paper-scale)) calc(24px * var(--paper-scale));
+  background-repeat:repeat;
 }
 .writing-ink .ink-scroll .ink-sheet[data-paper-template=dotted]{
   background-image:radial-gradient(#b6c4d2 1.15px,transparent 1.15px);
-  background-size:22px 22px;
+  background-size:calc(22px * var(--paper-scale)) calc(22px * var(--paper-scale));
+  background-repeat:repeat;
 }
 .writing-ink .ink-scroll .ink-sheet[data-paper-template=blank]{
   background-image:none;
@@ -374,8 +498,16 @@ body[data-mcq-active=true][data-mcq-question-type=short] .mcq-work:has(.writing-
  .writing-ink .nb-tool-btn.nb-icon-only{min-width:28px;padding:3px}
  .nb-tool-glyph{width:18px;height:18px}
  .nb-tool-glyph svg{width:17px;height:17px}
- .writing-ink .nb-attach-pill span{display:none}
- .writing-ink .nb-attach-pill{width:36px;height:36px;min-height:36px;padding:0;flex:none}
+ .writing-ink .nb-attach-pill .nb-attach-label{display:none}
+ .writing-ink .nb-attach-pill{width:32px;min-width:32px;height:32px;min-height:32px!important;padding:0!important;flex:none;overflow:visible}
+ .writing-ink .nb-attach-pill .nb-attach-badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;font-size:10px;border:1.5px solid #ffffff;box-shadow:0 1px 3px rgba(15,23,42,.2)}
+ .nb-side-actions{gap:4px}
+ .nb-page-pill{height:32px;padding:0 2px}
+ .writing-ink .nb-page-pill button{width:20px;min-width:20px;height:24px;min-height:24px!important;font-size:13px!important}
+ .writing-ink .nb-page-pill [data-page]{padding:0 2px;font-size:11px}
+ .writing-ink .nb-page-pill [data-add]{width:22px;min-width:22px}
+ .writing-ink .nb-zoom-btn{height:32px;min-height:32px!important;min-width:38px;padding:0 5px!important;font-size:10.5px}
+ .writing-ink .ink-scroll{padding:8px}
 }
 
 /* Answer text lives in the same coordinate space as pen strokes — Notability Blue Selection Box */

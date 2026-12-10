@@ -1,0 +1,665 @@
+// Multi-engine (Chromium + WebKit) E2E verification for the FRQ Single-Row Merged Toolbar,
+// Fixed-Height Variable-Width Viewport Window, Two-Finger Pinch-to-Zoom, and Floating Attachments Popover.
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {mkdir, readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+
+const pw = await import(process.env.PLAYWRIGHT_MODULE_URL || 'playwright');
+const rootUrl = new URL('../', import.meta.url);
+const CAPTURE_DIR = process.env.CAPTURE_DIR || '';
+
+const TYPES = {
+  js: 'text/javascript; charset=utf-8',
+  mjs: 'text/javascript; charset=utf-8',
+  css: 'text/css; charset=utf-8',
+  html: 'text/html; charset=utf-8',
+  svg: 'image/svg+xml',
+  woff2: 'font/woff2',
+  webp: 'image/webp',
+  png: 'image/png',
+};
+
+const ONE_PIXEL_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC',
+  'base64',
+);
+
+function createTestServer() {
+  const attempts = new Map();
+  const notes = new Map();
+  const uploadedFiles = new Map();
+  let fileSeq = 0;
+
+  const frqAssignment = {
+    id: 'frq-window-qa',
+    title: 'AP Micro Unit 2 简答题专项训练',
+    version: 1,
+    course: 'micro',
+    format: 'mixed',
+    assessmentMode: 'homework',
+    timeLimitMinutes: null,
+    classIds: ['c1'],
+    questionFiles: [],
+    questions: [
+      {
+        id: 'q-frq-1',
+        type: 'short',
+        unitId: 'micro-unit-2',
+        topic: '2.6',
+        prompt:
+          '(a) Draw a correctly labeled graph of a perfectly competitive market for coffee showing equilibrium price P1 and quantity Q1.\n(b) Suppose the government imposes a per-unit excise tax on producers. Show the new equilibrium price paid by consumers (Pc), price received by producers (Pp), and shade the deadweight loss (DWL) completely.',
+        questionImages: [],
+        maxPoints: 6,
+      },
+      {
+        id: 'q-mcq-2',
+        type: 'choice',
+        unitId: 'micro-unit-2',
+        topic: '2.1',
+        prompt: 'Which determinant causes a movement along the demand curve rather than a shift?',
+        options: [
+          {label: 'A', text: 'A change in the good’s own price'},
+          {label: 'B', text: 'A change in consumer income'},
+          {label: 'C', text: 'A change in the price of a substitute'},
+          {label: 'D', text: 'A change in consumer expectations'},
+        ],
+        questionImages: [],
+        maxPoints: 1,
+      },
+    ],
+  };
+
+  const getAttempt = () => {
+    if (!attempts.has(frqAssignment.id)) {
+      attempts.set(frqAssignment.id, {
+        id: 'att-frq-window-qa',
+        assignmentId: frqAssignment.id,
+        studentId: 'stu-frq',
+        version: 1,
+        sequence: 1,
+        mode: 'homework',
+        startedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        revision: 1,
+        index: 0,
+        answers: {},
+        flags: [],
+        excluded: {},
+        responses: {},
+        files: [],
+      });
+    }
+    return attempts.get(frqAssignment.id);
+  };
+
+  const server = http.createServer(async (req, res) => {
+    const urlObj = new URL(req.url, 'http://127.0.0.1');
+    const path = urlObj.pathname;
+    const sendJson = (obj, code = 200) => {
+      res.writeHead(code, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'});
+      res.end(JSON.stringify(obj));
+    };
+    const readBuf = async () => {
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      return Buffer.concat(chunks);
+    };
+    const readJson = async () => {
+      const raw = (await readBuf()).toString('utf8');
+      return raw ? JSON.parse(raw) : {};
+    };
+
+    if (path === '/api/homework/me') {
+      return sendJson({
+        user: {id: 'stu-frq', username: 'stu_frq', name: '林同学', role: 'student', classIds: ['c1'], unified: true},
+        csrf: 'csrf-frq-window',
+      });
+    }
+    if (path === '/api/homework/classes') {
+      return sendJson({classes: [{id: 'c1', name: 'AP Micro A班', course: 'micro'}]});
+    }
+    if (path === '/api/homework/assignments') {
+      return sendJson({assignments: [frqAssignment]});
+    }
+    if (path === '/api/homework/submissions') {
+      return sendJson({submissions: []});
+    }
+    if (path === '/api/homework/library/focus') {
+      return sendJson({
+        unit: {id: 'micro-unit-2', title: 'Unit 2 Supply and Demand'},
+        topic: {id: '2.6', name: 'Market Equilibrium and Taxes', focus: {goal: 'Analyze excise tax incidence and DWL'}},
+      });
+    }
+    if (path === '/api/homework/library/notes') {
+      if (req.method === 'PUT') {
+        const body = await readJson();
+        const key = `${body.assignmentId || ''}:${body.questionId || ''}`;
+        const prev = notes.get(key) || {revision: 0};
+        const saved = {...body, revision: prev.revision + 1};
+        notes.set(key, saved);
+        return sendJson({note: saved});
+      }
+      const key = `${urlObj.searchParams.get('assignmentId') || ''}:${urlObj.searchParams.get('questionId') || ''}`;
+      return sendJson({
+        note: notes.get(key) || {revision: 0, pages: [[]], text: '', annotations: []},
+      });
+    }
+    if (path === '/api/homework/files' && req.method === 'POST') {
+      const buf = await readBuf();
+      const id = `file-qa-${++fileSeq}`;
+      const name = urlObj.searchParams.get('name') || `upload-${fileSeq}.png`;
+      uploadedFiles.set(id, {id, name, bytes: buf});
+      return sendJson({file: {id, name, mime: 'image/png', size: buf.length}});
+    }
+    if (path.startsWith('/api/homework/files/')) {
+      const id = decodeURIComponent(path.slice('/api/homework/files/'.length));
+      const f = uploadedFiles.get(id);
+      res.writeHead(200, {'Content-Type': 'image/png'});
+      return res.end(f?.bytes || ONE_PIXEL_PNG);
+    }
+    if (path === `/api/homework/mcq/attempt/${frqAssignment.id}`) {
+      const att = getAttempt();
+      if (req.method === 'POST') {
+        const body = await readJson();
+        Object.assign(att, {
+          index: body.index ?? att.index,
+          answers: body.answers ?? att.answers,
+          flags: body.flags ?? att.flags,
+          excluded: body.excluded ?? att.excluded,
+          responses: body.responses ?? att.responses,
+          revision: att.revision + 1,
+          updatedAt: new Date().toISOString(),
+        });
+      }
+      return sendJson({assignment: frqAssignment, attempt: att});
+    }
+    if (path.startsWith('/api/')) {
+      return sendJson({ok: true});
+    }
+
+    const relPath = path === '/' ? 'index.html' : path === '/homework/' ? 'homework/index.html' : path.slice(1);
+    try {
+      const fileUrl = new URL(relPath, rootUrl);
+      const data = await readFile(fileUrl);
+      const ext = relPath.split('.').pop();
+      res.writeHead(200, {'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': 'no-store'});
+      return res.end(data);
+    } catch {
+      res.writeHead(404);
+      res.end('Not found');
+    }
+  });
+
+  return {
+    server,
+    notes,
+    uploadedFiles,
+    reset() {
+      attempts.clear();
+      notes.clear();
+      uploadedFiles.clear();
+      fileSeq = 0;
+    },
+  };
+}
+
+async function launchBrowser(engineName) {
+  const opts = {headless: true};
+  if (engineName === 'chromium' && process.env.CHROMIUM_EXECUTABLE_PATH) {
+    opts.executablePath = process.env.CHROMIUM_EXECUTABLE_PATH;
+  }
+  if (engineName === 'webkit' && process.env.WEBKIT_EXECUTABLE_PATH) {
+    opts.executablePath = process.env.WEBKIT_EXECUTABLE_PATH;
+  }
+  return pw[engineName].launch(opts);
+}
+
+async function verifyDesktopFRQ(page, engineName, viewport, capturePrefix) {
+  await page.setViewportSize(viewport);
+  await page.goto(`${page._baseUrl}/homework/#mcq/frq-window-qa`, {waitUntil: 'domcontentloaded'});
+  await page.waitForSelector('.uw-frq-desk .nb-desk-bar .nb-page-pill', {timeout: 10000});
+  await page.waitForSelector('.uw-frq-desk .ink-scroll.nb-viewport .ink-canvas', {timeout: 10000});
+  await page.waitForTimeout(280);
+
+  // R1 & Single-Row Merged Toolbar:
+  // Verify NO extra horizontal strips (.nb-canvas-bar / .uw-attachments-bar / .ink-pages),
+  // writing viewport starts immediately under the 50px toolbar and occupies >90% of the desk height!
+  const layout = await page.evaluate(() => {
+    const desk = document.querySelector('.uw-frq-desk');
+    const deskRect = desk.getBoundingClientRect();
+    const leftHead = document.querySelector('.uw-stem-toolbar').getBoundingClientRect();
+    const toolbar = desk.querySelector('.ink-tools.nb-desk-bar').getBoundingClientRect();
+    const pagePill = desk.querySelector('.nb-page-pill').getBoundingClientRect();
+    const zoomBtn = desk.querySelector('[data-zoom-trigger]').getBoundingClientRect();
+    const attachBtn = desk.querySelector('[data-attach-trigger]').getBoundingClientRect();
+    const vp = desk.querySelector('.ink-scroll.nb-viewport').getBoundingClientRect();
+    return {
+      deskHeight: deskRect.height,
+      leftHeadBottom: leftHead.bottom,
+      toolbarTop: toolbar.top,
+      toolbarBottom: toolbar.bottom,
+      toolbarHeight: toolbar.height,
+      pagePillTop: pagePill.top,
+      pagePillBottom: pagePill.bottom,
+      zoomBtnRight: zoomBtn.right,
+      attachBtnRight: attachBtn.right,
+      toolbarRight: toolbar.right,
+      vpTop: vp.top,
+      vpHeight: vp.height,
+      vpRatio: vp.height / deskRect.height,
+      hasLegacyCanvasBar: Boolean(desk.querySelector('.nb-canvas-bar')),
+      hasLegacyAttachBar: Boolean(desk.querySelector('.uw-attachments-bar')),
+      hasOldBottomPages: Boolean(desk.querySelector('.ink-pages')),
+      pageText: desk.querySelector('[data-page]')?.textContent?.trim(),
+      zoomText: desk.querySelector('[data-zoom-trigger]')?.textContent?.trim(),
+    };
+  });
+
+  assert.equal(layout.hasLegacyCanvasBar, false, `[${engineName}] Must NOT render a second page/zoom strip compressing writing space`);
+  assert.equal(layout.hasLegacyAttachBar, false, `[${engineName}] Must NOT render a separate attachment strip compressing writing space`);
+  assert.equal(layout.hasOldBottomPages, false, `[${engineName}] Must NOT render bottom scrolling .ink-pages`);
+  assert.ok(layout.toolbarHeight <= 56, `[${engineName}] Merged single-row toolbar must stay compact (${layout.toolbarHeight}px)`);
+  assert.ok(Math.abs(layout.leftHeadBottom - layout.toolbarBottom) <= 3, `[${engineName}] Left header and right toolbar dividers must align (${layout.leftHeadBottom} vs ${layout.toolbarBottom})`);
+  assert.ok(Math.abs(layout.vpTop - layout.toolbarBottom) <= 2, `[${engineName}] Writing viewport must begin IMMEDIATELY below toolbar`);
+  assert.ok(layout.vpRatio >= 0.90, `[${engineName}] Writing viewport must occupy >=90% of desk height (${(layout.vpRatio * 100).toFixed(1)}%)`);
+  assert.ok(layout.pagePillTop >= layout.toolbarTop - 1 && layout.pagePillBottom <= layout.toolbarBottom + 1, `[${engineName}] Page controls must live inside single top toolbar`);
+  assert.ok(layout.attachBtnRight <= layout.toolbarRight + 2, `[${engineName}] Attachment pill must stay inside toolbar bounds`);
+  assert.equal(layout.pageText, '1/1', `[${engineName}] Compact page readout should read '1/1'`);
+
+  // Draw a pen stroke on the canvas
+  const canvasBox = await page.locator('.uw-frq-desk .ink-canvas').boundingBox();
+  assert.ok(canvasBox && canvasBox.width > 200, `[${engineName}] Ink canvas must have measurable size`);
+  await page.mouse.move(canvasBox.x + 80, canvasBox.y + 90);
+  await page.mouse.down();
+  await page.mouse.move(canvasBox.x + 210, canvasBox.y + 160, {steps: 8});
+  await page.mouse.move(canvasBox.x + 320, canvasBox.y + 110, {steps: 8});
+  await page.mouse.up();
+  await page.waitForTimeout(160);
+
+  // Add a text box on the writing paper
+  await page.click('.uw-frq-desk [data-nb-tool="text"]');
+  await page.waitForTimeout(80);
+  await page.mouse.click(canvasBox.x + 110, canvasBox.y + 220);
+  await page.waitForSelector('.uw-frq-desk .paper-text-item textarea', {timeout: 5000});
+  await page.fill('.uw-frq-desk .paper-text-item textarea', 'DWL = 1/2 * (Pc - Pp) * (Q1 - Qt)');
+  await page.click('.uw-frq-desk [data-nb-tool="pen"]');
+  await page.waitForTimeout(180);
+
+  // R3: Upload 2 PNG attachments -> MUST auto-open floating popover with ZERO compression of writing height!
+  const vpHeightBeforeAttach = await page.evaluate(() => document.querySelector('.uw-frq-desk .ink-scroll.nb-viewport').getBoundingClientRect().height);
+
+  await page.setInputFiles('#mcq-files', [
+    {name: 'diagram-part-a.png', mimeType: 'image/png', buffer: ONE_PIXEL_PNG},
+  ]);
+  await page.waitForSelector('#mcq-attachments:not([hidden])', {timeout: 5000});
+  await page.waitForTimeout(150);
+
+  const afterUpload1 = await page.evaluate(() => {
+    const desk = document.querySelector('.uw-frq-desk');
+    const pop = document.querySelector('#mcq-attachments');
+    const pr = pop.getBoundingClientRect();
+    const vp = desk.querySelector('.ink-scroll.nb-viewport').getBoundingClientRect();
+    const trigger = desk.querySelector('[data-attach-trigger]');
+    const badge = desk.querySelector('[data-attach-count]');
+    return {
+      popHidden: pop.hidden,
+      popTop: pr.top,
+      popBottom: pr.bottom,
+      popRight: pr.right,
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+      vpHeight: vp.height,
+      itemCount: pop.querySelectorAll('.nb-attach-item').length,
+      hasFilesAttr: trigger?.dataset.hasFiles,
+      badgeHidden: badge?.hidden,
+      badgeText: badge?.textContent?.trim(),
+    };
+  });
+
+  assert.equal(afterUpload1.popHidden, false, `[${engineName}] Floating attachments popover must auto-open immediately on upload`);
+  assert.equal(afterUpload1.itemCount, 1, `[${engineName}] Popover must list 1 uploaded attachment`);
+  assert.equal(afterUpload1.hasFilesAttr, 'true', `[${engineName}] Attachment pill must highlight active state`);
+  assert.equal(afterUpload1.badgeHidden, false, `[${engineName}] Attachment count badge must be visible`);
+  assert.equal(afterUpload1.badgeText, '1', `[${engineName}] Attachment count badge must read '1'`);
+  assert.ok(Math.abs(afterUpload1.vpHeight - vpHeightBeforeAttach) <= 0.5, `[${engineName}] Uploading/showing attachments must steal 0px of writing viewport height (${vpHeightBeforeAttach} -> ${afterUpload1.vpHeight})`);
+  assert.ok(afterUpload1.popRight <= afterUpload1.innerWidth && afterUpload1.popBottom <= afterUpload1.innerHeight, `[${engineName}] Floating attachments popover must stay cleanly inside viewport`);
+
+  // Upload 2nd attachment
+  await page.setInputFiles('#mcq-files', [
+    {name: 'graph-part-b.png', mimeType: 'image/png', buffer: ONE_PIXEL_PNG},
+  ]);
+  await page.waitForFunction(() => document.querySelectorAll('#mcq-attachments .nb-attach-item').length === 2, {timeout: 5000});
+  assert.equal((await page.locator('.uw-frq-desk [data-attach-count]').textContent())?.trim(), '2');
+
+  if (CAPTURE_DIR && capturePrefix) {
+    await page.screenshot({path: join(CAPTURE_DIR, `${capturePrefix}-attach-open.png`)});
+  }
+
+  // Tapping canvas closes floating attachments popover cleanly while emerald badge '2' remains visible in top bar
+  await page.mouse.click(canvasBox.x + 80, canvasBox.y + 320);
+  await page.waitForTimeout(140);
+  assert.equal(await page.evaluate(() => document.querySelector('#mcq-attachments').hidden), true, `[${engineName}] Tapping canvas must dismiss floating attachments popover`);
+  assert.equal((await page.locator('.uw-frq-desk [data-attach-count]').textContent())?.trim(), '2');
+
+  if (CAPTURE_DIR && capturePrefix) {
+    await page.screenshot({path: join(CAPTURE_DIR, `${capturePrefix}-default.png`)});
+  }
+
+  // R2a: Drag horizontal split handle LEFT (wider writing window) then RIGHT (narrower writing window)
+  // Verify: viewport width changes, viewport HEIGHT stays fixed, paper & strokes & text fontSize stay 100% invariant,
+  // AND toolbar stays single-row (container-adaptive compaction)!
+  const baseline = await page.evaluate(() => {
+    const vp = document.querySelector('.uw-frq-desk .ink-scroll.nb-viewport').getBoundingClientRect();
+    const sheet = document.querySelector('.uw-frq-desk .ink-sheet').getBoundingClientRect();
+    const textItem = document.querySelector('.uw-frq-desk .paper-text-item');
+    return {
+      vpWidth: vp.width,
+      vpHeight: vp.height,
+      sheetWidth: sheet.width,
+      sheetHeight: sheet.height,
+      fontSize: parseFloat(getComputedStyle(textItem).fontSize),
+    };
+  });
+
+  const handle = await page.locator('.writing-split-handle').boundingBox();
+  assert.ok(handle, `[${engineName}] Split handle must be visible on desktop`);
+
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + handle.width / 2 - 140, handle.y + handle.height / 2, {steps: 10});
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+
+  const afterWiden = await page.evaluate(() => {
+    const vp = document.querySelector('.uw-frq-desk .ink-scroll.nb-viewport').getBoundingClientRect();
+    const sheet = document.querySelector('.uw-frq-desk .ink-sheet').getBoundingClientRect();
+    const textItem = document.querySelector('.uw-frq-desk .paper-text-item');
+    return {
+      vpWidth: vp.width,
+      vpHeight: vp.height,
+      sheetWidth: sheet.width,
+      sheetHeight: sheet.height,
+      fontSize: parseFloat(getComputedStyle(textItem).fontSize),
+    };
+  });
+
+  assert.ok(afterWiden.vpWidth >= baseline.vpWidth + 80, `[${engineName}] Widening split pane must widen viewport window`);
+  assert.ok(Math.abs(afterWiden.vpHeight - baseline.vpHeight) <= 1.5, `[${engineName}] Widening must NOT change viewport height (${baseline.vpHeight} -> ${afterWiden.vpHeight})`);
+  assert.ok(Math.abs(afterWiden.sheetWidth - baseline.sheetWidth) <= 1, `[${engineName}] Widening must NOT distort paper width`);
+  assert.ok(Math.abs(afterWiden.sheetHeight - baseline.sheetHeight) <= 1, `[${engineName}] Widening must NOT distort paper height`);
+  assert.ok(Math.abs(afterWiden.fontSize - baseline.fontSize) <= 0.2, `[${engineName}] Widening must NOT distort text fontSize`);
+
+  // Drag RIGHT by 320px (narrower than paper width!)
+  const handle2 = await page.locator('.writing-split-handle').boundingBox();
+  await page.mouse.move(handle2.x + handle2.width / 2, handle2.y + handle2.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handle2.x + handle2.width / 2 + 320, handle2.y + handle2.height / 2, {steps: 12});
+  await page.mouse.up();
+  await page.waitForTimeout(220);
+
+  const afterNarrow = await page.evaluate(() => {
+    const vpEl = document.querySelector('.uw-frq-desk .ink-scroll.nb-viewport');
+    const vp = vpEl.getBoundingClientRect();
+    const sheet = document.querySelector('.uw-frq-desk .ink-sheet').getBoundingClientRect();
+    const textItem = document.querySelector('.uw-frq-desk .paper-text-item');
+    const tb = document.querySelector('.uw-frq-desk .nb-desk-bar').getBoundingClientRect();
+    return {
+      vpWidth: vp.width,
+      vpHeight: vp.height,
+      scrollWidth: vpEl.scrollWidth,
+      clientWidth: vpEl.clientWidth,
+      sheetWidth: sheet.width,
+      sheetHeight: sheet.height,
+      fontSize: parseFloat(getComputedStyle(textItem).fontSize),
+      toolbarHeight: tb.height,
+    };
+  });
+
+  assert.ok(afterNarrow.vpWidth <= afterWiden.vpWidth - 200, `[${engineName}] Narrowing split pane must narrow viewport window`);
+  assert.ok(Math.abs(afterNarrow.vpHeight - baseline.vpHeight) <= 1.5, `[${engineName}] Narrowing must NOT change viewport height (${baseline.vpHeight} -> ${afterNarrow.vpHeight})`);
+  assert.ok(Math.abs(afterNarrow.sheetWidth - baseline.sheetWidth) <= 1, `[${engineName}] Narrowing must NOT distort paper width`);
+  assert.ok(Math.abs(afterNarrow.sheetHeight - baseline.sheetHeight) <= 1, `[${engineName}] Narrowing must NOT distort paper height`);
+  assert.ok(Math.abs(afterNarrow.fontSize - baseline.fontSize) <= 0.2, `[${engineName}] Narrowing must NOT distort text fontSize`);
+  assert.ok(afterNarrow.scrollWidth > afterNarrow.clientWidth, `[${engineName}] Narrow viewport must allow horizontal panning`);
+  assert.ok(afterNarrow.toolbarHeight <= 56, `[${engineName}] Narrow split pane toolbar must stay single-row (${afterNarrow.toolbarHeight}px)`);
+
+  if (CAPTURE_DIR && capturePrefix) {
+    await page.screenshot({path: join(CAPTURE_DIR, `${capturePrefix}-narrow.png`)});
+  }
+
+  // Restore comfortable split width
+  const handle3 = await page.locator('.writing-split-handle').boundingBox();
+  await page.mouse.move(handle3.x + handle3.width / 2, handle3.y + handle3.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handle3.x + handle3.width / 2 - 180, handle3.y + handle3.height / 2, {steps: 8});
+  await page.mouse.up();
+  await page.waitForTimeout(180);
+
+  // R2b: Test Two-Finger Pinch-to-Zoom (spread out & pinch in)
+  const pinchCheck = await page.evaluate(async () => {
+    const vp = document.querySelector('.uw-frq-desk .ink-scroll.nb-viewport');
+    const canvas = document.querySelector('.uw-frq-desk .ink-canvas');
+    const sheet = document.querySelector('.uw-frq-desk .ink-sheet');
+    const vr = vp.getBoundingClientRect();
+    const cx = vr.left + vr.width / 2;
+    const cy = vr.top + vr.height / 2;
+    const w0 = sheet.getBoundingClientRect().width;
+    const vpH0 = vr.height;
+
+    const firePtr = (type, id, x, y, target = canvas) => {
+      target.dispatchEvent(new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId: id,
+        pointerType: 'touch',
+        button: 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+        clientX: x,
+        clientY: y,
+      }));
+    };
+
+    // Spread apart: 80 -> 144 (1.8x)
+    firePtr('pointerdown', 101, cx - 40, cy);
+    firePtr('pointerdown', 102, cx + 40, cy);
+    firePtr('pointermove', 101, cx - 72, cy);
+    firePtr('pointermove', 102, cx + 72, cy);
+    firePtr('pointerup', 101, cx - 72, cy, window);
+    firePtr('pointerup', 102, cx + 72, cy, window);
+    await new Promise(r => setTimeout(r, 180));
+
+    const wZoomIn = sheet.getBoundingClientRect().width;
+    const vpHIn = vp.getBoundingClientRect().height;
+
+    // Pinch together: 140 -> 56
+    firePtr('pointerdown', 201, cx - 70, cy);
+    firePtr('pointerdown', 202, cx + 70, cy);
+    firePtr('pointermove', 201, cx - 28, cy);
+    firePtr('pointermove', 202, cx + 28, cy);
+    firePtr('pointerup', 201, cx - 28, cy, window);
+    firePtr('pointerup', 202, cx + 28, cy, window);
+    await new Promise(r => setTimeout(r, 180));
+
+    const wZoomOut = sheet.getBoundingClientRect().width;
+    const vpHOut = vp.getBoundingClientRect().height;
+    return {w0, vpH0, wZoomIn, vpHIn, wZoomOut, vpHOut};
+  });
+
+  assert.ok(pinchCheck.wZoomIn > pinchCheck.w0 * 1.45, `[${engineName}] Two-finger pinch-out must zoom paper in`);
+  assert.ok(pinchCheck.wZoomOut < pinchCheck.w0 * 0.85, `[${engineName}] Two-finger pinch-in must zoom paper out`);
+  assert.ok(Math.abs(pinchCheck.vpHIn - pinchCheck.vpH0) <= 1.5, `[${engineName}] Pinch zoom-in must keep viewport height constant`);
+  assert.ok(Math.abs(pinchCheck.vpHOut - pinchCheck.vpH0) <= 1.5, `[${engineName}] Pinch zoom-out must keep viewport height constant`);
+
+  // Open floating Zoom Popover from top toolbar and test '全页' fit + '+' zoom + '+' add page + scroll pinning
+  await page.click('.uw-frq-desk [data-zoom-trigger]');
+  await page.waitForSelector('.uw-frq-desk .nb-popover:not([hidden]) [data-zoom-fit]', {timeout: 5000});
+  await page.click('.uw-frq-desk .nb-popover [data-zoom-fit]');
+  await page.waitForTimeout(160);
+
+  const fitState = await page.evaluate(() => {
+    const vp = document.querySelector('.uw-frq-desk .ink-scroll.nb-viewport').getBoundingClientRect();
+    const sheet = document.querySelector('.uw-frq-desk .ink-sheet').getBoundingClientRect();
+    return {vpHeight: vp.height, sheetHeight: sheet.height};
+  });
+  assert.ok(fitState.sheetHeight <= fitState.vpHeight + 4, `[${engineName}] '全页' in Zoom Popover must fit whole sheet inside viewport (${fitState.sheetHeight} <= ${fitState.vpHeight})`);
+
+  if (CAPTURE_DIR && capturePrefix) {
+    await page.screenshot({path: join(CAPTURE_DIR, `${capturePrefix}-zoom-pop.png`)});
+  }
+
+  // Zoom to >135%, add page directly in top toolbar, scroll viewport to bottom -> top toolbar controls NEVER move!
+  await page.click('.uw-frq-desk .nb-popover [data-zoom-reset]');
+  await page.click('.uw-frq-desk .nb-popover [data-zoom-in]');
+  await page.click('.uw-frq-desk .nb-popover [data-zoom-in]');
+  await page.click('.uw-frq-desk [data-add]');
+  await page.waitForTimeout(180);
+
+  const pinnedAfterScroll = await page.evaluate(() => {
+    const vp = document.querySelector('.uw-frq-desk .ink-scroll.nb-viewport');
+    const pillBefore = document.querySelector('.uw-frq-desk .nb-page-pill').getBoundingClientRect();
+    vp.scrollTop = vp.scrollHeight;
+    vp.scrollLeft = vp.scrollWidth;
+    const pillAfter = document.querySelector('.uw-frq-desk .nb-page-pill').getBoundingClientRect();
+    return {
+      scrolledY: vp.scrollTop,
+      pageText: document.querySelector('.uw-frq-desk [data-page]').textContent.trim(),
+      beforeTop: pillBefore.top,
+      afterTop: pillAfter.top,
+      afterBottom: pillAfter.bottom,
+      innerHeight: window.innerHeight,
+    };
+  });
+
+  assert.equal(pinnedAfterScroll.pageText, '2/2', `[${engineName}] Adding page must advance compact counter to '2/2'`);
+  assert.ok(pinnedAfterScroll.scrolledY > 100, `[${engineName}] Zoomed writing window must scroll vertically`);
+  assert.ok(Math.abs(pinnedAfterScroll.afterTop - pinnedAfterScroll.beforeTop) <= 1.5, `[${engineName}] Page controls must stay pinned in top bar when scrolling zoomed paper`);
+  assert.ok(pinnedAfterScroll.afterBottom <= pinnedAfterScroll.innerHeight, `[${engineName}] Page controls must remain inside viewport`);
+
+  // Re-open floating attachments popover by clicking top bar badge, remove both attachments -> hides cleanly
+  await page.click('.uw-frq-desk [data-attach-trigger]');
+  await page.waitForSelector('#mcq-attachments:not([hidden]) [data-remove-file="0"]', {timeout: 5000});
+  await page.click('#mcq-attachments [data-remove-file="0"]');
+  await page.waitForTimeout(100);
+  assert.equal((await page.locator('.uw-frq-desk [data-attach-count]').textContent())?.trim(), '1');
+  await page.click('#mcq-attachments [data-remove-file="0"]');
+  await page.waitForTimeout(100);
+
+  const cleared = await page.evaluate(() => ({
+    popHidden: document.querySelector('#mcq-attachments')?.hidden,
+    badgeHidden: document.querySelector('.uw-frq-desk [data-attach-count]')?.hidden,
+    hasFiles: document.querySelector('.uw-frq-desk [data-attach-trigger]')?.dataset.hasFiles,
+  }));
+  assert.equal(cleared.popHidden, true, `[${engineName}] Attachments popover must close when last attachment is removed`);
+  assert.equal(cleared.badgeHidden, true, `[${engineName}] Badge must hide when count returns to 0`);
+  assert.equal(cleared.hasFiles, 'false', `[${engineName}] Trigger must reset to neutral state`);
+}
+
+async function verifyMobileFRQ(page, engineName, capturePrefix) {
+  await page.setViewportSize({width: 390, height: 844});
+  await page.goto(`${page._baseUrl}/homework/#mcq/frq-window-qa`, {waitUntil: 'domcontentloaded'});
+  await page.waitForSelector('.uw-frq-desk .nb-desk-bar .nb-page-pill', {timeout: 10000});
+  await page.click('.writing-tabs button[data-desk-pane="write"]');
+  await page.waitForTimeout(240);
+
+  const vpHeightBefore = await page.evaluate(() => document.querySelector('.uw-frq-desk .ink-scroll.nb-viewport').getBoundingClientRect().height);
+
+  await page.setInputFiles('#mcq-files', [
+    {name: 'phone-work.png', mimeType: 'image/png', buffer: ONE_PIXEL_PNG},
+  ]);
+  await page.waitForSelector('#mcq-attachments:not([hidden])', {timeout: 5000});
+  await page.waitForTimeout(150);
+
+  const mobileLayout = await page.evaluate(() => {
+    const desk = document.querySelector('.uw-frq-desk');
+    const deskRect = desk.getBoundingClientRect();
+    const tb = desk.querySelector('.nb-desk-bar').getBoundingClientRect();
+    const vp = desk.querySelector('.ink-scroll.nb-viewport').getBoundingClientRect();
+    const pop = document.querySelector('#mcq-attachments').getBoundingClientRect();
+    const badge = desk.querySelector('[data-attach-count]').getBoundingClientRect();
+    return {
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+      tbHeight: tb.height,
+      vpHeight: vp.height,
+      vpRatio: vp.height / deskRect.height,
+      popRight: pop.right,
+      popBottom: pop.bottom,
+      badgeWidth: badge.width,
+      badgeRight: badge.right,
+    };
+  });
+
+  assert.ok(mobileLayout.tbHeight <= 54, `[${engineName}/mobile] Single merged top bar must stay compact (${mobileLayout.tbHeight}px)`);
+  assert.ok(Math.abs(mobileLayout.vpHeight - vpHeightBefore) <= 0.5, `[${engineName}/mobile] Uploading attachment must steal 0px of writing height`);
+  assert.ok(mobileLayout.vpRatio >= 0.88, `[${engineName}/mobile] Writing viewport must occupy >=88% of mobile desk (${(mobileLayout.vpRatio * 100).toFixed(1)}%)`);
+  assert.ok(mobileLayout.badgeWidth > 10 && mobileLayout.badgeRight <= mobileLayout.innerWidth, `[${engineName}/mobile] Corner attachment badge fits cleanly`);
+  assert.ok(mobileLayout.popRight <= mobileLayout.innerWidth && mobileLayout.popBottom <= mobileLayout.innerHeight, `[${engineName}/mobile] Floating attachments popover fits cleanly on phone`);
+
+  if (CAPTURE_DIR && capturePrefix) {
+    await page.screenshot({path: join(CAPTURE_DIR, `${capturePrefix}-mobile-attach.png`)});
+  }
+  // Dismiss popover and capture unobstructed writing canvas on mobile
+  const vpBox = await page.locator('.uw-frq-desk .ink-scroll.nb-viewport').boundingBox();
+  await page.mouse.click(vpBox.x + 60, vpBox.y + 300);
+  await page.waitForTimeout(120);
+  if (CAPTURE_DIR && capturePrefix) {
+    await page.screenshot({path: join(CAPTURE_DIR, `${capturePrefix}-mobile-clean.png`)});
+  }
+}
+
+async function main() {
+  if (CAPTURE_DIR) await mkdir(CAPTURE_DIR, {recursive: true});
+  const srv = createTestServer();
+  const {server} = srv;
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const {port} = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    const engines = ['chromium'];
+    if (process.env.WEBKIT_EXECUTABLE_PATH) engines.push('webkit');
+
+    for (const engineName of engines) {
+      srv.reset();
+      const browser = await launchBrowser(engineName);
+      try {
+        const context = await browser.newContext();
+        const page = await context.newPage();
+        page._baseUrl = baseUrl;
+        const errors = [];
+        page.on('pageerror', err => errors.push(err.message));
+
+        await verifyDesktopFRQ(
+          page,
+          engineName,
+          engineName === 'chromium' ? {width: 1440, height: 900} : {width: 1280, height: 800},
+          engineName === 'chromium' ? 'frq-desktop' : '',
+        );
+        await context.close();
+
+        if (engineName === 'chromium') {
+          srv.reset();
+          const mCtx = await browser.newContext();
+          const mPage = await mCtx.newPage();
+          mPage._baseUrl = baseUrl;
+          mPage.on('pageerror', err => errors.push(err.message));
+          await verifyMobileFRQ(mPage, engineName, 'frq');
+          await mCtx.close();
+        }
+
+        assert.deepEqual(errors, [], `[${engineName}] Unexpected page errors: ${errors.join('; ')}`);
+        console.log(`PASS [${engineName}] Single-row merged FRQ toolbar, fixed-height viewport window, pinch-to-zoom & floating attachments verified.`);
+      } finally {
+        await browser.close();
+      }
+    }
+  } finally {
+    server.close();
+  }
+}
+
+main().catch(err => {
+  console.error(err);
+  process.exit(1);
+});

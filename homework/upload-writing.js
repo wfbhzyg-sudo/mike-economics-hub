@@ -6,7 +6,7 @@ import {paperDownload} from './paper-download.js';
 import {mountLessonLinks} from './lesson-panel.js';
 import {studyControls} from './study-workflow.js';
 
-export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,form,changed,toast=()=>{}}){
+export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,form,widget,changed,toast=()=>{}}){
   const examMode=a.assessmentMode==='exam'||Boolean(a.timeLimitMinutes);
   const scope=q=>({assignmentId:a.id,questionId:q.id,deskRun:'paper-'+clientId,paperVersion:a.version});
   const navKey='writing-position:'+state.user.id+':'+a.id+':'+clientId;
@@ -81,6 +81,7 @@ export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,f
     frqAdapter:{
       uploadButtonLabel:'附件与提交',
       onOpenUploadDialog:()=>dialog.showModal(),
+      getFiles:()=>widget?[...widget.ids()]:[],
       inkConfig:q=>({
         api,put,post,userId:state.user.id,scope:scope(q),
         onContent:has=>{
@@ -116,6 +117,7 @@ export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,f
     }:null,
   });
   workspace.shell.append(dialog);
+  dialog.addEventListener('close',()=>{if(!disposed)workspace.paintAttachments();});
 
   // Preserve custom palette behavior while opening upload dialog on final step
   const nextBtn=workspace.shell.querySelector('#mcq-next');
