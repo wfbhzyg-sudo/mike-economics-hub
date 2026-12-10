@@ -1,3 +1,4 @@
+import {managedWriter} from './merge-scope.mjs';
 import {createHash} from 'node:crypto';
 import {currentRoster} from './current-roster.mjs';
 import {schoolClient} from './api.mjs';
@@ -18,11 +19,12 @@ export async function managedResult({db,api,config,state,save,preview,book,membe
    if(!(await api.courses()).some(c=>String(c.id)===config.courseId))throw Error('该学校开课已不在本人的授课范围');
  }
  const actual=book||await api.book(config.courseId),active=new Set(actual.rows.map(r=>String(r.student_id)));
- const mapped=new Map(source.links.filter(l=>l.schoolOrigin===origin&&String(l.schoolCourseId)===config.courseId).map(l=>[l.studentId,String(l.schoolStudentId)]));
- if(config.members.some(m=>m.mapping==='course'&&mapped.get(m.studentId)!==m.schoolStudentId))throw Error('原学校学生编号映射已经变化，请重新预览');
- source.links=config.members.filter(m=>active.has(m.schoolStudentId)&&(!members||members.has(m.studentId))).map(m=>({...m,schoolOrigin:origin,teacherId:config.teacherId,classId:config.classId,schoolCourseId:config.courseId,audience:'class'}));
+ const mapped=new Map(source.links.filter(l=>l.schoolOrigin===origin&&String(l.schoolCourseId)===config.courseId).map(l=>[JSON.stringify([l.classId,l.studentId]),String(l.schoolStudentId)]));
+ if(config.members.some(m=>m.mapping==='course'&&(m.classIds||[config.classId]).some(id=>mapped.get(JSON.stringify([id,m.studentId]))!==m.schoolStudentId)))throw Error('原学校学生编号映射已经变化，请重新预览');
+ source.links=config.members.filter(m=>active.has(m.schoolStudentId)&&(!members||members.has(m.studentId))).map(m=>({...m,schoolOrigin:origin,teacherId:config.teacherId,classId:m.classIds?.[0]||config.classId,schoolCourseId:config.courseId,audience:'class'}));
  // Capture an immutable mapping when this assignment is accepted. Retired students are never written.
  const retired=config.members.length-source.links.length;
+ if(config.classIds&&retired&&!preview)throw Error('合列的在册名单或学校编号已变化，需重新核对');
  let firstRead=true;
  const verifiedApi={...api,verify:async()=>{},book:async course=>{
    if(firstRead&&course===config.courseId){firstRead=false;return actual;}
@@ -54,6 +56,7 @@ export async function managedCycle(db,legacyTeacher,clientFor=schoolClient,ident
      if(!binding)continue;
      previousFailures=Number(binding.data.failures)||0;
      const {config,state={}}=binding.data;
+     if(!managedWriter(config.teacherId))throw Error('当前教师仅开放登分预览');
      const accountKey='school-account:'+config.teacherId;
      if(!(await db.query('SELECT pg_try_advisory_lock(hashtext($1)) AS ok',[accountKey])).rows[0].ok)continue;
      account=accountKey;
@@ -72,6 +75,7 @@ export async function managedCycle(db,legacyTeacher,clientFor=schoolClient,ident
        if(!live.rowCount)throw Error('学校连接或绑定已暂停');
        const current=await currentRoster(identity,config);
        const targets=action==='put'?new Set(args[1].records.map(r=>String(r.student_id))):null;
+       if(config.classIds&&current.size!==config.members.length)throw Error('合列名单已变化，需重新核对');
        if(config.members.some(m=>(targets?targets.has(m.schoolStudentId):members.has(m.studentId))&&!current.has(m.studentId)))throw Error('本班名单已变化，请重新核对');
        return api[action](...args);
      };

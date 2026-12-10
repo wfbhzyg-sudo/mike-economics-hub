@@ -719,7 +719,7 @@ export async function createHomework({externalAuth} = {}) {
       }
       if(route[0]==='school-connection'){
         const {schoolConnections}=await import('./school-connections.mjs');
-        return await schoolConnections({db,req,res,route,method,json,body,user,externalAuth,availableClasses,availableStudents,rate});
+        return await schoolConnections({db,req,res,route,method,json,body,user,auth,externalAuth,availableClasses,availableStudents,rate});
       }
       if(route[0]==='course-reports'){
         assert(externalAuth,'此入口需要统一账号',403);

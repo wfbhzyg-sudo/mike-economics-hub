@@ -2,3 +2,5 @@
 
 #evidence{display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin:.75rem 0 1.2rem}#evidence a{display:inline-flex;align-items:center}
 #review-list{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}#submission-review h4{margin:.5rem 0}#submission-review p{white-space:pre-wrap}#submission-review form{margin-top:.5rem}
+
+#merge-classes{grid-column:1/-1;min-width:0;margin:0;border:1px solid #d5e1ea;border-radius:.5rem;padding:.4rem .7rem}#merge-classes label{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;margin-right:1rem}#merge-classes input{width:1.1rem;min-height:0;margin:0}#merge-pending button{margin:.5rem .5rem 0 0}

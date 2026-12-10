@@ -8,7 +8,8 @@ import {applyRecovery} from '../../homework-server/correction-review.mjs';
 export const origin = 'https://nebs.nekko.cn:12345';
 
 export function officialScores({assignment: a, submissions, reviews, links}, config) {
-  assert(a.id === config.assignmentId && a.teacherId === config.teacherId && a.classIds.includes(config.classId), '作业与教师或班级不符');
+  const classIds=config.classIds||[config.classId];
+  assert(a.id === config.assignmentId && a.teacherId === config.teacherId && classIds.every(id=>a.classIds.includes(id)), '作业与教师或班级不符');
   assert(!conflictingCourse(a),'课程归属冲突，需核对后登分');
   assert(a.published && !a.deletedAt && !a.practiceOnly && !a.examGroup && !a.makeupFor && a.scoreMode !== 'bonus', '作业范围已变更');
   assert(categoryOf(a).id === 'homework', '仅支持普通作业');
@@ -16,12 +17,13 @@ export function officialScores({assignment: a, submissions, reviews, links}, con
   const students = new Map();
   const schoolIds = new Set();
   for (const link of links) {
-    if (link.teacherId !== a.teacherId || link.classId !== config.classId || link.schoolOrigin !== origin ||
+    if (link.teacherId !== a.teacherId || !classIds.includes(link.classId) || link.schoolOrigin !== origin ||
         String(link.schoolCourseId) !== config.courseId || link.audience !== (config.audience || 'class')) continue;
     assert(!students.has(link.studentId) && !schoolIds.has(link.schoolStudentId), '账号映射重复');
     students.set(link.studentId, link.schoolStudentId);
     schoolIds.add(link.schoolStudentId);
   }
+  const memberClasses=new Map((config.members||[]).map(m=>[m.studentId,m.classIds||[config.classId]]));
   const snapshot = a.recipients?.students;
   const records = assignmentRecords(applyRecovery(submissions, reviews, [a]));
   const scores = [], held = [];
@@ -30,7 +32,8 @@ export function officialScores({assignment: a, submissions, reviews, links}, con
     if (s?.assignmentId !== a.id || s?.status !== 'published' || !g || g.absent || row.pendingUpdate) continue;
     const recipient = snapshot?.find(r => r.id === s.studentId);
     if (snapshot && !recipient) continue;
-    if (!audienceClasses(a, {id:s.studentId, classIds:recipient?.classIds || [config.classId]}).includes(config.classId)) continue;
+    const approved=memberClasses.get(s.studentId)||[config.classId];
+    if (!audienceClasses(a,{id:s.studentId,classIds:recipient?.classIds||approved}).some(id=>approved.includes(id)&&classIds.includes(id)))continue;
     const student = students.get(s.studentId);
     if (!student) { held.push('缺学校账号映射'); continue; }
     const q = g.questions || [], ids = new Set(q.map(x => x.id));

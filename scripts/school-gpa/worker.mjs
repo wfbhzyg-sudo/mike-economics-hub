@@ -14,7 +14,7 @@ export async function loadSource(db,c) {
     const rows=async(sql,args)=>(await db.query(sql,args)).rows.map(r=>r.data);
     const [assignment]=await rows("SELECT data FROM homework.records WHERE kind='assignment' AND id=$1 AND data->>'teacherId'=$2",[c.assignmentId,c.teacherId]);
     assert(assignment,'找不到指定教师的作业');
-    const links=await rows("SELECT data FROM homework.records WHERE kind='school-enrollment-link' AND data->>'teacherId'=$1 AND data->>'classId'=$2",[c.teacherId,c.classId]);
+    const links=await rows("SELECT data FROM homework.records WHERE kind='school-enrollment-link' AND data->>'teacherId'=$1 AND data->>'classId'=ANY($2::text[])",[c.teacherId,c.classIds||[c.classId]]);
     const submissions=await rows("SELECT data - ARRAY['answers','attachments','questionFiles','draftGrade','files','responses','paperSnapshot','text','teacherReviewDraft','suggestedGrade','gradeHistory'] AS data FROM homework.records WHERE kind='submission' AND data->>'assignmentId'=$1",[c.assignmentId]);
     const reviews=await rows("SELECT data - ARRAY['reasoning','attachments'] AS data FROM homework.records WHERE kind='correction-review' AND data->>'submissionId'=ANY($1::text[]) AND data->>'status'='passed'",[submissions.map(s=>s.id)]);
     await db.query('COMMIT');

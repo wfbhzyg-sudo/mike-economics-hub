@@ -1,3 +1,4 @@
+import {bindingValues,showMergeClasses,showMergeInbox} from './merge.js';
 import {rememberCourse} from '/homework/course-scope.js';
 const $=id=>document.getElementById(id);
 let csrf='',ctx,review,preview,school,works=[],sequence=0;
@@ -89,7 +90,7 @@ async function loadShared(reset){
 $('load-past').onclick=run(()=>loadShared(true));$('more-past').onclick=run(()=>loadShared(false));
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 async function schoolStatus(){
- school=await api('school-connection/status');$('connection').textContent=school.connected?'已连接 '+school.username:'尚未连接学校账号';
+ school=await api('school-connection/status');if(school.admin)await showMergeInbox(api,run);$('connection').textContent=school.connected?'已连接 '+school.username+(school.enabled?'':' · 仅预览'):'尚未连接学校账号';
  $('connect').hidden=school.connected;$('disconnect').hidden=!school.connected;$('binding').hidden=!school.connected;
  $('authorize').hidden=$('check').hidden=true;
  $('bindings').replaceChildren();
@@ -103,8 +104,10 @@ async function schoolStatus(){
    const data=await api('assignments?view=cards');works=data.assignments||[];refreshWorks();
  }
 }
-function resetPreview(){preview=null;$('enable').hidden=true;$('scores').replaceChildren();}
-function refreshWorks(){select(binding.elements.assignmentId,works.filter(a=>a.published&&a.classIds?.includes(binding.elements.classId.value)),a=>a.title);}
+function resetPreview(){preview=null;$('request-merge').hidden=true;$('enable').hidden=true;$('scores').replaceChildren();}
+function refreshWorks(){select(binding.elements.assignmentId,works.filter(a=>a.published&&a.classIds?.includes(binding.elements.classId.value)),a=>a.title);refreshMerge();}
+function refreshMerge(){showMergeClasses(works.find(a=>a.id===binding.elements.assignmentId.value),ctx.classes,binding.elements.classId.value);}
+binding.elements.assignmentId.onchange=refreshMerge;
 $('connect').onclick=run(async()=>{const r=await api('school-connection/connect',{});$('authorize').href=r.url;$('authorize').hidden=$('check').hidden=false;});
 $('check').onclick=run(async()=>{const r=await api('school-connection/poll',{});if(r.status==='connected')await schoolStatus();$('status').textContent=r.message||({pending:'等待学校确认',connected:'学校账号已连接'}[r.status]);});
 $('disconnect').onclick=run(async()=>{await api('school-connection/disconnect',{});resetPreview();await schoolStatus();$('status').textContent='平台连接已断开。如需使令牌彻底失效，请在学校账号中撤销授权。';});
@@ -114,12 +117,18 @@ binding.elements.courseId.onchange=run(async()=>{
  if(!courseId)return;const result=await api('school-connection/modules',{courseId});if(serial===sequence)select(binding.elements.typeId,result.types,t=>t.name);
 });
 binding.onsubmit=run(async()=>{
- const values=fields(binding),data=await api('school-connection/preview',values);if(JSON.stringify(fields(binding))!==JSON.stringify(values))return;
+ const values=bindingValues(binding),data=await api('school-connection/preview',values);if(JSON.stringify(bindingValues(binding))!==JSON.stringify(values))return;
  preview={...values,fingerprint:data.fingerprint};const scores=new Map((data.result.cells||[]).map(r=>[r.number,r.points]));
  $('scores').textContent='已匹配 '+data.matched+' 人，待核对 '+data.missing+' 人。'+data.result.status;
  const list=document.createElement('ul');for(const row of data.members){const li=document.createElement('li');li.textContent=row.name+' → '+row.school+'　学校 '+(row.current==null?'空白':row.current+' 分')+' → 平台 '+(scores.has(row.number)?scores.get(row.number)+' 分':'暂无可登记分')+(row.commentPresent?' · 学校已有备注':'');list.append(li);}for(const row of data.unmatched){const li=document.createElement('li');li.textContent=row.name+' · '+row.reason;list.append(li);}$('scores').append(list);
- $('enable').hidden=!school.enabled||Boolean(data.missing)||!data.matched;
+ if(data.merged){
+   const label=({required:'需申请审批',pending:'等待管理员审批',approved:'合列范围已批准',rejected:'申请已退回'}[data.approval]||'需重新核对');
+   const p=document.createElement('p');p.textContent=label+' · 合列后 '+data.matched+' 人，跨班重复 '+data.duplicate+' 人'+(data.approvalNote?' · '+data.approvalNote:'');$('scores').prepend(p);
+ }
+ $('request-merge').hidden=!data.merged||!['required','rejected'].includes(data.approval)||Boolean(data.missing)||data.classCounts.some(c=>!c.matched);
+ $('enable').hidden=!school.enabled||Boolean(data.missing)||!data.matched||(data.merged&&data.approval!=='approved');
 });
+$('request-merge').onclick=run(async()=>{if(!preview)return;await api('school-connection/request-merge',preview);resetPreview();$('status').textContent='合列申请已提交，可重新预览查看审批进度';});
 $('enable').onclick=run(async()=>{if(!preview)return;await api('school-connection/enable',preview);resetPreview();await schoolStatus();$('status').textContent='已启用该作业的学校登记';});
 await run(async()=>{
  const me=await api('me');csrf=me.csrf;

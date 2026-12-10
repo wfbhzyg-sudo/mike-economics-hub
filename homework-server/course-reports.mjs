@@ -59,7 +59,7 @@ export async function courseReports(ctx){
   }
   if(action==='context'&&method==='GET'){
     const [classes,students,rooms]=await Promise.all([availableClasses(),availableStudents(),externalAuth.adviserRooms(auth.signed)]);
-    json(res,{classes:classes.filter(c=>c.term&&singleClassCourse(c)).map(({id,name,term})=>({id,name,term})),students:students.map(({id,name,classIds})=>({id,name,classIds})),rooms});return true;
+    json(res,{classes:classes.filter(c=>c.term&&singleClassCourse(c)).map(c=>({id:c.id,name:c.name,term:c.term,course:singleClassCourse(c)})),students:students.map(({id,name,classIds})=>({id,name,classIds})),rooms});return true;
   }
   if(['preview','publish','withdraw'].includes(action)&&method==='POST'){
     const b=await body(req,8000),classes=await availableClasses();
