@@ -768,6 +768,7 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body:not(.review-acti
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .tw-brand > .tw-desk-anchor {
   display: inline-flex;
+  margin-inline-end: auto;
   align-items: center;
   gap: 8px;
   font: 700 16px/1.2 system-ui, -apple-system, "PingFang SC", sans-serif;
@@ -780,12 +781,6 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .tw-brand > .tw-desk-
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #teacher-class-slot .class-pill {
   display: none !important;
-}
-html[data-ui-mode="desktop"] .tw-brand > #toggle-teacher-sidebar {
-  margin-inline-end: auto;
-}
-html[data-ui-mode="tablet"] .tw-brand > .tw-desk-anchor {
-  margin-inline-end: auto;
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .tw-brand > #teacher-class-slot:not([hidden]) {
   margin-inline-start: 0 !important;
@@ -1947,9 +1942,6 @@ html[data-ui-mode="desktop"] .sp-seg button {
   }
   html[data-ui-mode="desktop"] .tw-brand > #toggle-teacher-sidebar {
     display: none;
-  }
-  html[data-ui-mode="desktop"] .tw-brand > .tw-desk-anchor {
-    margin-inline-end: auto;
   }
   html[data-ui-mode="desktop"] .tw-brand .tw-header-class > span {
     display: none;
