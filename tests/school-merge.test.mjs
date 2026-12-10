@@ -33,7 +33,7 @@ test('read-only is default and cannot be lifted by approval; applicant cannot ap
   assert.equal(managedWriter(alice.id,{SCHOOL_GPA_MANAGED_WRITERS:alice.id}),false);
   assert.equal(approvalCurrent({scope:'a',expiresAt:'2000-01-01'},'a'),false);
   assert.equal(approvalCurrent({scope:'b',expiresAt:'2099-01-01'},'a'),false);
-  await assert.rejects(()=>reviewMerge({admin:true,user:alice,action:'decide',method:'POST',input:{id:'merge-approval:school-binding:x',version:2,decision:'approved'},db:{get:async()=>({teacherId:alice.id,status:'pending',version:2,expiresAt:'2099-01-01'})}}),err=>err.status===403);
+  await assert.rejects(()=>reviewMerge({admin:true,user:alice,action:'decide',method:'POST',input:{id:'merge-approval:school-binding:'+('0'.repeat(64)),version:2,decision:'approved'},db:{get:async()=>({teacherId:alice.id,status:'pending',version:2,expiresAt:'2099-01-01'})}}),err=>err.status===403);
 });
 test('live worker holds a merged scope when a reviewed membership or school number changes',async()=>{
   const config={teacherId:'bookself:t',classIds:[a.id,b.id],members:collect(work).members};

@@ -50,7 +50,7 @@ export async function schoolConnections(ctx){
  const action=route[1],id=connectionId(user.id),saved=await db.get(id);
  const admin=externalAuth.platformOwner(ctx.auth.signed)||(process.env.SCHOOL_GPA_MERGE_REVIEWER_IDS||'').split(',').map(id=>id.trim()).includes(user.id);
  const input=method==='POST'?await body(req,12000):{};
- if(['requests','decide'].includes(action))return reviewMerge({db,user,admin,action,method,input,res,json,checkCurrent:r=>checkApprovalScope(db,externalAuth,r)});
+ if(['requests','inspect','decide'].includes(action))return reviewMerge({db,user,admin,action,method,input,res,json,checkCurrent:r=>checkApprovalScope(db,externalAuth,r)});
  if(action==='enable')assert(managedWriter(user.id),'当前教师仅开放登分预览',409);
  if(action==='status'&&method==='GET'){
    const rows=await db.find(bindingKind,{teacherId:user.id});
@@ -133,7 +133,7 @@ export async function schoolConnections(ctx){
      if(approvalCurrent(current,scope)&&['pending','approved'].includes(current.status))return;
      const selection={courseId,classId:cls.id,classIds:config.classIds,assignmentId:work.id,typeId,maximum,weight,scorePolicy:config.scorePolicy};
      const expiresAt=new Date(Date.now()+7*86400000).toISOString();
-     await db.put(mergeKind,{id:approvalId,version:(current?.version||0)+1,status:'pending',teacherId:user.id,selection,scope,summary,expiresAt},c);
+     await db.put(mergeKind,{id:approvalId,version:(current?.version||0)+1,status:'pending',teacherId:user.id,selection,scope,summary,requestedAt:new Date().toISOString(),expiresAt},c);
      await db.audit(user.id,'school_merge_requested',approvalId,c);
    },approvalId);
    json(res,{ok:true});return true;
