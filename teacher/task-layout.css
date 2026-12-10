@@ -446,7 +446,12 @@ body > .tw-brand {
 .ld-order { display:flex; gap:8px; }
 .ld-order button { min-width:var(--control-h); padding-inline:4px; }
 .tw-nav-count { margin-left:auto; min-width:20px; padding:0 4px; text-align:center; border-radius:999px; color:var(--ui-primary); background:#d9e5f0; font-variant-numeric:tabular-nums; }
-.tw-sidebar-compact .tw-nav-count { display:none; }
+@media (min-width:761px) {
+  .tw-sidebar-compact #teacher-navigation a { position:relative; }
+  .tw-sidebar-compact #teacher-navigation .tw-nav-count {
+    position:absolute; top:1px; right:1px; min-width:16px; padding:1px 3px; font:700 10px/1.15 system-ui;
+  }
+}
 .cd:has(.cd-mode) { grid-template-rows:auto auto minmax(0,1fr); }
 .cd.cd-scoped:has(.cd-mode) { grid-template-rows:auto auto auto minmax(0,1fr); }
 #assignment-corrections > .cd { height:clamp(340px, calc(100dvh - 232px), 850px); }

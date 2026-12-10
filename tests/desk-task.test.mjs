@@ -45,6 +45,9 @@ test('only completed desk work invalidates the paper, not answer autosaves or dr
   }
   assert.equal(affectsDeskTask('submissions',{method:'POST',body:{draft:false}}),true);
   assert.equal(affectsDeskTask('submissions',{method:'POST',body:{draft:true}}),false);
+  assert.equal(affectsDeskTask('correction-desk/n/e',{method:'PUT'}),true);
+  assert.equal(affectsDeskTask('correction-desk?summary=1',{method:'GET'}),false);
+  assert.equal(affectsDeskTask('question-issues/resolve',{method:'POST'}),true);
   assert.equal(affectsDeskTask('mcq/attempt/a',{method:'POST'}),false);
   assert.equal(affectsDeskTask('submissions/a/review-draft',{method:'PUT'}),false);
 });

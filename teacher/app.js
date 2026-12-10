@@ -3,6 +3,7 @@ import {startLectureScreen} from '../homework/lecture-screen.js';
 import {confirmAction, requestText, openWorkspaceDialog} from '../homework/workspace-dialogs.js';
 import {openPhoneMenu, closePhoneMenu} from '../homework/phone-menu.js';
 import {watchWorkspaceView} from '../homework/workspace-motion.js';
+import {createTeacherTodos} from './todo-counts.js';
 import {showGuide} from './work-guide.js';
 import {subjectInfo} from '../homework/subject-catalog.js';
 import {singleClassCourse, classKey} from '../homework/course-scope.js';
@@ -13,7 +14,7 @@ import {loadTeacherStyles, loadTeacherStartup, selectedTeacherClass, takeGuideSt
 import {viewMemory} from '../homework/view-memory.js';
 import {prepareForm, validateForm} from '../homework/form-feedback.js';
 import {highlightText, escapeHTML as h} from '../homework/search-text.js';
-import {deskPage, onDeskPage} from '../assets/notebook/desk-context.js';
+import {deskPage, onDeskPage, taskChangeKey, affectsDeskTask, announceDeskTaskChange} from '../assets/notebook/desk-context.js?v=teacher-todos-1';
 import {handdrawnIcon} from '../homework/handdrawn-icons.js';
 import {installDeviceMode, setWorkspaceShellRole} from '../homework/device-mode.js';
 const deskOrigin=deskPage(new URLSearchParams(location.search));
@@ -45,7 +46,25 @@ const empty=(title,copy,action='')=>`<div class="tw-empty"><h2>${title}</h2><p>$
 const tabs=(items,active)=>`<nav class="tw-tabs" aria-label="当前功能">${items.map(([route,title])=>`<a href="#${route}" ${active===route?'aria-current="page"':''}>${title}</a>`).join('')}</nav>`;
 const table=(heads,rows)=>{const actions=heads.includes('操作');return `<div class="tw-table-wrap ${actions?'tw-action-table':''}" tabindex="0" role="region" aria-label="${h(heads.join('、'))}"><table class="tw-table"><thead><tr>${heads.map(t=>`<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>{let i=0;return row.replace(/<td(?=[ >])/g,()=>`<td data-label="${h(heads[i++]||'')}"`);}).join('')}</tbody></table></div>${actions?'':'<p class="tw-table-hint">左右滑动查看完整表格</p>'}`;};
 function toast(message){const el=$('#tw-toast');el.textContent=message;el.classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('visible'),4000);}
-async function request(url,options={}){const controller=state.controller;const r=await fetch(url,{credentials:'same-origin',cache:'no-store',signal:options.signal||AbortSignal.any([controller?.signal||new AbortController().signal,AbortSignal.timeout(25000)]),...options,headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf,...options.headers},body:options.body===undefined?undefined:JSON.stringify(options.body)});const value=await r.json();if(!r.ok){if(r.status===401){location.replace('/?next='+encodeURIComponent(location.pathname+location.hash));}const error=Error(value.error||'暂时无法完成，请重试');error.status=r.status;throw error;}return value;}
+async function request(url,options={}){
+ const routeSignal=state.controller?.signal;
+ const response=await fetch(url,{
+   credentials:'same-origin',cache:'no-store',...options,
+   signal:options.signal||AbortSignal.any([...(routeSignal?[routeSignal]:[]),AbortSignal.timeout(25000)]),
+   headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf,...options.headers},
+   body:options.body===undefined?undefined:JSON.stringify(options.body),
+ });
+ const value=await response.json();
+ if(!response.ok){
+   if(response.status===401)location.replace('/?next='+encodeURIComponent(location.pathname+location.hash));
+   const error=Error(value.error||'暂时无法完成，请重试');error.status=response.status;throw error;
+ }
+ if((url.startsWith('/api/homework/')&&affectsDeskTask(url.slice('/api/homework/'.length),options))||
+    (url==='/api/teacher-portal/core/teacher/feedback'&&options.method==='PATCH'&&options.body?.action!=='retry')){
+   announceDeskTaskChange();
+ }
+ return value;
+}
 const api=(path,options)=>request('/api/teacher-portal/core/'+path,options);
 const prepareOriginalPDF=()=>loadTeacherStyles('reader');
 const hw=(path,options)=>request('/api/homework/'+learningPath(path),options).then(restoreLearningReferences);
@@ -122,35 +141,35 @@ function navigation(section) {
  $('#mobile-navigation').innerHTML=mobile.map(item=>navLink(item)).join('')+
    `<button type="button" class="teacher-dock-more" data-open-more aria-haspopup="dialog" aria-controls="more-menu" ${mobileActive?'':'aria-current="page"'}>${icon('more')}全部</button>`;
  $('#mobile-navigation [data-nav-route="analytics"]').href='#analytics/matrix';
- if(state.guideCounts)guideCounts(state.guideCounts);
+
  $('[data-open-more]').onclick=e=>openWorkspaceDialog($('#more-menu'),e.currentTarget);
  const moreItems=groups.flatMap(([,items])=>items).filter(([id])=>!mobile.some(([mobileId])=>id===mobileId));
  $('#more-navigation').innerHTML=mobile.map(item=>navLink(item).replace('<a ','<a class="phone-route" ')).join('')+[...moreItems,...secondary].map(item=>navLink(item)).join('')+mikeDock+'<a class="menu-utility" href="#work/trash">'+icon('trash')+'<span>作业回收站</span></a><a class="menu-utility" href="'+h(deskHref)+'">'+icon('arrow')+'<span>返回一页通</span></a>';
  $('.phone-launch').onclick=e=>openPhoneMenu(e.currentTarget,
    [document.body.hasAttribute('data-phone-class') ? null : $('#teacher-class-slot'),$('#context-controls'),...document.querySelectorAll('#teacher-list-actions:not([hidden]) a:not(.tw-primary)')],
    [$('#more-navigation'),$('#publish-shortcut'),$('.tw-account'),$('.tw-desk-anchor')]);
+ if(state.todos.current)paintTodoBadges(state.todos.current);
+ state.todos.refresh();
  setWorkspaceShellRole('teacher');
 }
 
-function guideCounts(counts) {
- state.guideCounts=counts;
- const {guide,reviews,corrections}=counts;
- for(const [route,n] of [['guide',guide],['work/reviews',(Number(reviews)||0)+(Number(corrections)||0)]]){
-   const slot=$('#mobile-navigation [data-nav-route="'+route+'"]');
-   slot?.querySelector('.tw-nav-count')?.remove();
-   if(slot && n>0){const badge=document.createElement('small');badge.className='tw-nav-count';badge.textContent=n>99?'99+':String(n);badge.setAttribute('aria-label',n+' 项待办');slot.append(badge);}
- }
- for(const [route,count] of [['guide',guide],['work/reviews',reviews],['corrections',corrections]]){
-   const item=$('#teacher-navigation [data-nav-route="'+route+'"]');
-   item?.querySelector('.tw-nav-count')?.remove();
-   if(!item||!count)continue;
-   const countBadge=document.createElement('small');
-   countBadge.className='tw-nav-count';
-   countBadge.textContent=count>99?'99+':count;
-   countBadge.setAttribute('aria-label',count+' 项待办');
-   item.append(countBadge);
+function paintTodoBadges({guide,reviews,corrections,questions,books}) {
+ const counts={guide,'work/reviews':reviews,corrections,bank:questions,feedback:books};
+ for(const item of document.querySelectorAll('[data-nav-route]')){
+   const route=item.dataset.navRoute;
+   if(!(route in counts))continue;
+   // The phone dock groups correction and grading queues under 批阅.
+   const n=route==='work/reviews'&&item.closest('#mobile-navigation')
+     ? (reviews===null||corrections===null?null:reviews+corrections) : counts[route];
+   let badge=item.querySelector('.tw-nav-count');
+   if(!n){badge?.remove();continue;}
+   if(!badge){badge=document.createElement('small');badge.className='tw-nav-count';item.append(badge);}
+   badge.textContent=n>99?'99+':String(n);
+   badge.setAttribute('aria-label',n+' 项待办');
  }
 }
+window.addEventListener(taskChangeKey,()=>state.todos?.invalidate());
+window.addEventListener('storage',event=>{if(event.key===taskChangeKey)state.todos?.invalidate();});
 
 function placeClassControl(select, {remember = true} = {}) {
  if(!select)return;
@@ -167,7 +186,7 @@ function placeClassControl(select, {remember = true} = {}) {
      const teachingClass=classKey(select.value);
      if(!state.meta.classes.some(c=>c.id===teachingClass))return;
      state.classId=teachingClass;
-     persist();
+     persist();state.todos.refresh();
    });
  }
  label?.remove();
@@ -449,7 +468,7 @@ async function render(){
  const readingPage=['games','student','settings','feedback','books','question','home','mock-stats'].includes(key)||document.body.dataset.library==='true'||key==='work'&&part==='result';
  document.body.toggleAttribute('data-reading-page',readingPage);
  if(readingPage&&location.hash!==state.lastHash)$('#teacher-content').scrollTop=0;
- if(key!=='guide'){state.guideToday=null;state.firstAttention=null;}
+ if(key!=='guide')state.firstAttention=null;
  controls(key);
  const taskList=key==='work'&&['assignments','reviews'].includes(part||'assignments')&&!third?(part||'assignments'):'';
  const sharedTitle=taskList==='assignments'?'作业管理':taskList==='reviews'?'作业批阅':'';
@@ -505,7 +524,7 @@ async function render(){
      const {showAttentionReport}=await import('./attention-report.js');
      if(version===state.version)await showAttentionReport({main,state,hw,h});
    }else if(key==='guide'){
-   await showGuide({main,state,hw,api,h,icon,fromToday,onCounts:guideCounts});
+   await showGuide({main,state,hw,h,icon,fromToday,todos:state.todos});
  }else if(key==='lecture'){
    const {showLectures}=await import('./lecture-desk.js');if(state.version===version)await showLectures({main,state,hw,toast,mode:part,origin:third,prepareOriginalPDF});
  }else if(key==='library')await work(location.hash.slice(1)||'library');else if(key==='bank')await openBank(part,third);else if(key==='corrections'){
@@ -595,7 +614,7 @@ async function start(){try{state.controller=new AbortController();
  const early=['guide','home'].includes(initialRoute)?takeGuideStartup():usesHomework?takeWorkStartup():null;
  const {session,metadata:initialMetadata,homeworkSession,firstAttention}=await (early||loadTeacherStartup(request,{homework:usesHomework,session:takeTeacherIdentity()}));
  state.firstAttention=firstAttention;
- state.initialHomeworkSession=homeworkSession;if(!session.user){location.replace('/?next=/teacher/');return;}if(session.user.role!=='teacher'){location.replace('/');return;}state.user=session.user;state.csrf=session.csrf;$('#teacher-name').textContent=state.user.name;installDeviceMode({role:'teacher',menuContainer:$('.tw-account > div')});try{const stored=JSON.parse(sessionStorage.getItem('teacher-context:'+state.user.id)||'{}');for(const key of ['classId','book','course'])if(typeof stored[key]==='string')state[key]=stored[key];}catch{}await metadata(initialMetadata);await render();}catch(e){main.setAttribute('aria-busy','false');main.innerHTML=empty('暂时无法连接工作台',h(e.message),'<button class="tw-button tw-primary" id="start-again">重新连接</button>');$('#start-again').onclick=start;}}
+ state.initialHomeworkSession=homeworkSession;if(!session.user){location.replace('/?next=/teacher/');return;}if(session.user.role!=='teacher'){location.replace('/');return;}state.user=session.user;state.csrf=session.csrf;$('#teacher-name').textContent=state.user.name;installDeviceMode({role:'teacher',menuContainer:$('.tw-account > div')});try{const stored=JSON.parse(sessionStorage.getItem('teacher-context:'+state.user.id)||'{}');for(const key of ['classId','book','course'])if(typeof stored[key]==='string')state[key]=stored[key];}catch{}await metadata(initialMetadata);state.todos?.dispose();state.todos=createTeacherTodos({hw,api,onCounts:paintTodoBadges});await render();}catch(e){main.setAttribute('aria-busy','false');main.innerHTML=empty('暂时无法连接工作台',h(e.message),'<button class="tw-button tw-primary" id="start-again">重新连接</button>');$('#start-again').onclick=start;}}
 void start();
 
 document.addEventListener('click',async event=>{const b=event.target.closest('[data-platform-feedback]');if(b){const {openFeedback}=await import('/homework/platform-feedback.js');openFeedback(b);}});

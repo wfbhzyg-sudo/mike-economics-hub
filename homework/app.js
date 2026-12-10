@@ -18,7 +18,7 @@ import {mountQuestionSlices,questionSlices,bindSliceRetries} from './question-sl
 import {audiencePicker,bindAudiencePicker,audienceLabel} from './audience-picker.js';
 import {paperDownload,downloadLabel} from './paper-download.js';
 import {receiptEvidence,receiptActions} from './learning-evidence.js';
-import {deskPage,onDeskPage,taskChangeKey,affectsDeskTask} from '../assets/notebook/desk-context.js';
+import {deskPage,onDeskPage,announceDeskTaskChange,affectsDeskTask} from '../assets/notebook/desk-context.js?v=teacher-todos-1';
 import {resultBadge} from './result-badge.js';
 import {questionMarker} from './question-marker.js';
 import {viewMemory} from './view-memory.js';
@@ -177,7 +177,7 @@ async function api(path, options = {}) {
       const error=new Error(value.error || "暂时无法完成操作");error.status=response.status;throw error;
     }
     if(affectsDeskTask(path,options)){
-      try{localStorage.setItem(taskChangeKey,crypto.randomUUID());}catch{}
+      announceDeskTaskChange();
     }
     return restoreLearningReferences(value);
   } catch (error) {

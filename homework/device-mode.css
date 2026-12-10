@@ -1962,7 +1962,6 @@ html[data-ui-mode="desktop"] .sp-seg button {
     padding: 10px 6px !important;
   }
   html[data-ui-mode="desktop"] .tw-sidebar .tw-nav-group h2,
-  html[data-ui-mode="desktop"] .tw-sidebar .tw-nav-count,
   html[data-ui-mode="desktop"] .tw-sidebar #teacher-secondary > summary::after {
     display: none !important;
   }
@@ -1975,6 +1974,15 @@ html[data-ui-mode="desktop"] .sp-seg button {
     padding: 6px 2px !important;
     min-height: 46px;
     text-align: center;
+  }
+  html[data-ui-mode="desktop"] .tw-sidebar #teacher-navigation a { position: relative; }
+  html[data-ui-mode="desktop"] .tw-sidebar .tw-nav-count {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    min-width: 16px;
+    padding: 1px 3px;
+    font: 700 10px/1.15 system-ui;
   }
   html[data-ui-mode="desktop"] .tw-sidebar #teacher-navigation a[data-short-label] > span {
     display: none !important;

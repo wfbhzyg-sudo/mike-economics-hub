@@ -91,7 +91,7 @@ function fixture(url,role){
   if(['/api/portal/session','/api/homework/me'].includes(path))return {user,csrf:'local-fixture',teacherWorkspace:true};
   if(path==='/api/teacher-portal/core/teacher/workspace' && role==='teacher')return {classes:demoClasses,books:[{id:'ap-microeconomics',title:'微观经济学'}],capabilities:{admin:true,reviewContent:false}};
   if(path==='/api/teacher-portal/core/teacher/performance'&&role==='teacher')return {students:url.searchParams.get('class')==='c1'?data.students:[]};
-  if(path==='/api/teacher-portal/core/teacher/inbox'&&role==='teacher')return {records:[]};
+  if(path==='/api/teacher-portal/core/teacher/inbox'&&role==='teacher')return url.searchParams.get('summary')==='1'?{open:0}:{records:[]};
   if(path==='/api/teacher-portal/core/quest/learning/diagnostics'&&role==='teacher')return {groups:[],drafts:[],assignments:[],attempted:0,total:data.students.length};
   if(path==='/api/homework/desk-task')return {task:role==='teacher'?{grading:4,requests:1}:{id:'demo-current',title:'供求与弹性 · 课堂练习'}};
   if(path.startsWith('/api/homework/desk-task/'))return {submissions:[{id:reviewFixture.id,title:work.title,name:student.name}]};

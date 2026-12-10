@@ -14,7 +14,7 @@ const tiles=[
  ['extended','games','拓展学习记录','game',[['games','学习记录'],['games/cooperation','班级合作']]]
 ];
 
-export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
+export async function showGuide({main,state,hw,h,icon,fromToday,todos}){
  const grid=document.createElement('div');grid.className='guide';
  const classId=state.classId;
  const first=state.firstAttention;state.firstAttention=null;
@@ -52,7 +52,7 @@ export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
  const actions=grid.querySelector('.guide-hero-actions'),last=grid.querySelector('.guide-last');
  main.replaceChildren(grid);
  const lifetime=new AbortController();
- state.viewCleanup=()=>lifetime.abort();
+
  void loadAttention(first?.teacher===state.user.id&&first.classId===classId?first.result:null);
  function restore(){
    if(!previous)return;
@@ -67,36 +67,23 @@ export async function showGuide({main,state,hw,api,h,icon,fromToday,onCounts}){
  }
  const today=grid.querySelector('.guide-today');
  if(fromToday){today.focus({preventScroll:true});today.dataset.highlight='true';}
- function updateToday() {
-   const count=(result,read)=>result.status==='fulfilled'?read(result.value):null;
-   // All-class counts are independent of the selected class. Share an
-   // in-flight read across rapid switches, and discard it on leaving the guide.
-   let summary=state.guideToday;
-   if(!summary||summary.teacher!==state.user.id||Date.now()-summary.at>=15000){
-     const options={signal:AbortSignal.timeout(15000)};
-     const result=Promise.allSettled([
-       hw('desk-task',options),hw('correction-desk?status=manual&summary=1',options),
-       hw('question-issues?summary=1',options),api('teacher/inbox',options),
-     ]);
-     summary=state.guideToday={teacher:state.user.id,at:Date.now(),result};
-   }
-   void summary.result.then(values=>{
-     if(values.some(v=>v.status==='rejected')&&state.guideToday===summary)state.guideToday=null;
-     if(!today.isConnected)return;
-     const work=count(values[0],d=>(d.task?.grading||0)+(d.task?.requests||0));
-     const corrections=count(values[1],d=>d.total);
-     const questions=count(values[2],d=>d.open);
-     const books=count(values[3],d=>(d?.records||[]).filter(r=>!r.resolved).length);
-     onCounts?.({guide:[work,corrections,questions,books].every(n=>n!==null)?work+corrections+questions+books:null,reviews:work,corrections});
-    const actions=[['work/reviews','待批阅 / 复核',work,'份'],['corrections/todo','待核对订正',corrections,'条'],
-       ['bank/issues','题面反馈',questions,'条'],['feedback/open','教材反馈',books,'条']];
-     today.innerHTML='<strong>全部班级待办</strong>'+actions.map(([route,label,n,unit])=>
-       '<a href="#'+route+'">'+label+' <b aria-label="'+(n===null?'数量暂不可用':n+' '+unit)+'">'+(n===null?'—':n)+'</b></a>').join('');
+ let restoreToday=previous?.group===0;
+ const queues=[['work/reviews','待批阅 / 复核','reviews','份'],['corrections/todo','待核对订正','corrections','条'],
+   ['bank/issues','题面反馈','questions','条'],['feedback/open','教材反馈','books','条']];
+ const unsubscribe=todos.subscribe(counts=>{
+   if(today.getAttribute('aria-busy')==='true'){
+     today.innerHTML='<strong>全部班级待办</strong>'+queues.map(([route,label])=>
+       '<a href="#'+route+'">'+label+' <b></b></a>').join('');
      today.setAttribute('aria-busy','false');
-     if(previous?.group===0)restore();
+   }
+   today.querySelectorAll('b').forEach((badge,index)=>{
+     const [,,key,unit]=queues[index],n=counts[key];
+     badge.textContent=n===null?'—':String(n);
+     badge.setAttribute('aria-label',n===null?'数量暂不可用':n+' '+unit);
    });
- }
- updateToday();
+   if(restoreToday){restoreToday=false;restore();}
+ });
+ state.viewCleanup=()=>{unsubscribe();lifetime.abort();};
  if(!classId){actions.innerHTML='<a class="guide-primary" href="#classes">管理班级 <span aria-hidden="true">→</span></a>';restore();return;}
  actions.innerHTML='<a class="guide-primary" href="#lecture">打开讲评 <span aria-hidden="true">→</span></a><a class="guide-secondary" href="#lecture">管理题单</a>';
  restore();
