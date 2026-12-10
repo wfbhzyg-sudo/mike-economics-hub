@@ -67,7 +67,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  const releaseText=()=>releaseCount()?'资料开放 · '+releaseCount()+' 班':'资料未开放';
  const previewRef=mode==='preview'?packReference(viewDetail):null;
  if(topicId && topicId!=='all' && !unit.topics.some(t=>t.id===topicId)){
-  const base='#'+(location.pathname.startsWith('/teacher')?'work/':'')+'library/'+encodeURIComponent(unitId);
+  const base='#'+(location.pathname.startsWith('/teacher')?'work/':'')+(picking?'assignment-packs/':'library/')+encodeURIComponent(unitId);
   main.innerHTML=`<section class="library-work"><h1>${h(unit.title)}</h1><p role="status">本单元目录中找不到主题 ${h(topicId)}，请选择要查看的主题。</p><nav class="lesson-directory" aria-label="本单元的主题">${unit.topics.map(t=>`<a href="${base}/${encodeURIComponent(t.id)}">${h(t.id+' '+(t.name||t.title||''))}</a>`).join('')}</nav></section>`;
   return;
  }
@@ -75,7 +75,25 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  if(!teacher)rememberCourse(state.user.id,group);
  remember(memoryKey,{unit:unitId,topic:topicId==='all'?'all':topic.id,mode,detail:viewDetail});
  const route=(t,m='')=>[picking&&m!=='bank'?'assignment-packs':'library',unitId,t,m].filter(Boolean).join('/');
+ const packParent=collection=>route(collection==='topic'?topic.id:'all',collection==='topic'?'packs':collection==='exam'?'exams':'progress');
  const href=r=>'#'+(location.pathname.startsWith('/teacher')?'work/':'')+r;
+ function openPackPreview(collection,item){
+   const parent=href(packParent(collection));
+   const target=route(unitScope?'all':topic.id,'preview')+'/'+encodeURIComponent(collection+':'+item.id);
+   if(location.hash===parent){
+     window.addEventListener('hashchange',event=>{
+       if(new URL(event.newURL).hash===href(target)&&location.hash===href(target)){
+         history.replaceState({...history.state,packParent:parent},'');
+       }
+     },{once:true});
+   }
+   go(target);
+ }
+ function returnToPacks(collection){
+   const parent=href(packParent(collection));
+   if(history.state?.packParent===parent)history.back();
+   else location.replace(parent);
+ }
  if(picking){
    const field=(key,label,options)=>'<label>'+label+'<select data-pack-field="'+key+'">'+options+'</select></label>';
    const option=(id,label,selected)=>'<option value="'+h(id)+'"'+(selected?' selected':'')+'>'+h(label)+'</option>';
@@ -85,7 +103,8 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
    const courseField=field('course','学科',[...new Set(units.map(unitCourse))].map(c=>option(c,subjectInfo(c)?.label||units.find(u=>unitCourse(u)===c)?.courseName||courseLabel(c),c===group)).join(''));
    const unitField=field('unit','单元',courseUnits.map(u=>option(u.id,'Unit '+unitIdentity(u.id).number,u.id===unitId)).join(''));
    const scopeField=field('scope','作业包范围',(unit.topics||[]).map(t=>option(t.id,'Topic '+t.id+' · '+(t.name||t.title||''),!unitScope&&t.id===topic.id)).join('')+option('progress','Unit Progress Check',paperMode==='progress')+option('exams','历年真题',paperMode==='exams'));
-   main.innerHTML='<section class="library-work assignment-pack-picker"><header><h1>从作业包出题</h1><a href="'+href('new')+'">返回新建作业</a></header><div class="pack-scope">'+courseField+unitField+scopeField+'</div><div data-content><p role="status">正在读取作业包…</p></div><p class="lib-error" role="alert"></p></section>';
+   const backToNew=previewRef?'':'<a href="'+href('new')+'">返回新建作业</a>';
+   main.innerHTML='<section class="library-work assignment-pack-picker"><header><h1>从作业包出题</h1>'+backToNew+'</header><div class="pack-scope">'+courseField+unitField+scopeField+'</div><div data-content><p role="status">正在读取作业包…</p></div><p class="lib-error" role="alert"></p></section>';
    content=$('[data-content]');
    const firstTopic=u=>setScope(u.id,u.topics?.[0]?.id||'all',u.topics?.length?'packs':'progress');
    $('[data-pack-field=course]').onchange=e=>firstTopic(units.find(u=>unitCourse(u)===e.target.value));
@@ -321,12 +340,22 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
     form.oninput=()=>remember(key,values());
     renderAudienceUsage(form.querySelector('[data-audience-history]'),selectedQuestions,readAudience().classIds);
     form.onsubmit=async e=>{
-     e.preventDefault();const v=values(),saveDraft=e.submitter===draftButton;err.textContent='';
+     e.preventDefault();if(publishButton.disabled)return;const v=values(),saveDraft=e.submitter===draftButton;err.textContent='';
      if(!saveDraft&&(!v.classIds.length||Object.values(v.individualRecipients).some(ids=>!ids.length))){err.textContent='请选择班级或学生';return;}
      remember(key,v);publishButton.disabled=draftButton.disabled=true;
      try{
       const {assignment}=await post('library/publish',{...v,draft:saveDraft,unitId,...(skillTopic?{skillTopic}:{}),questionIds:ids,dueAt:v.dueAt?new Date(v.dueAt).toISOString():null,correctionDueAt:v.correctionDueAt?new Date(v.correctionDueAt).toISOString():null,opensAt:v.opensAt?new Date(v.opensAt).toISOString():null,timeLimitMinutes:v.durationMinutes?Number(v.durationMinutes):null,gradingMode:'manual'});
-      sessionStorage.removeItem(key);d.close();toast(saveDraft?'草稿已保存':'作业已发布');go((saveDraft?'edit/':'overview/')+assignment.id);
+      sessionStorage.removeItem(key);
+      if(disposed||!d.open)return;
+      d.close();
+      toast(saveDraft?'草稿已保存':'作业已发布');
+      if(previewRef){
+       returnToPacks(previewRef.collection);
+      }else if(['packs','progress','exams'].includes(mode)){
+       questions=null;
+      }else{
+       go((saveDraft?'edit/':'overview/')+assignment.id);
+      }
      }catch(e){err.textContent=e.message;publishButton.disabled=draftButton.disabled=false;}
     };
    });
@@ -344,7 +373,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   $('[data-unit-papers]')?.addEventListener('click',()=>go(route('all','progress')));
   $('[data-unit-frq]')?.addEventListener('click',()=>go(route('all','bank')+'/frq'));
   main.querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>{const item=items[+b.dataset.pack];return publish(item.questionIds,item.title,item.skillTopic,item.assessmentCategory||'');});
-  main.querySelectorAll('[data-preview-pack]').forEach(b=>b.onclick=()=>go(route(unitScope?'all':topic.id,'preview')+'/'+encodeURIComponent(collection+':'+items[+b.dataset.previewPack].id)));
+  main.querySelectorAll('[data-preview-pack]').forEach(b=>b.onclick=()=>openPackPreview(collection,items[+b.dataset.previewPack]));
   main.querySelectorAll('[data-source-id]').forEach(b=>b.onclick=()=>sourceView(ss.find(s=>s.id===b.dataset.sourceId)));
  }
  async function sourceView(source){
@@ -362,7 +391,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   if(teacher){const pending=qs.filter(x=>x.status!=='ready').length;const top=$('.lib-bank-top');if(top&&pending)top.insertAdjacentHTML('beforeend',`<button data-review-queue>待核对 ${pending}</button>`);$('[data-review-queue]')?.addEventListener('click',()=>{statusFilter='pending';const sel=$('[data-filter-status]');if(sel)sel.value='pending';onlySelected=false;draw();});}
   if(matchMedia('(max-width:900px)').matches)$('.lib-bank-directory').open=false;
   closeBankMenus?.();closeBankMenus=bindDisclosureMenus(content,'.lib-filters');
-  $('[data-back-packs]')?.addEventListener('click',()=>go(route(initial.collection==='topic'?topic.id:'all',initial.collection==='topic'?'packs':initial.collection==='exam'?'exams':'progress')));
+  $('[data-back-packs]')?.addEventListener('click',()=>returnToPacks(initial.collection));
   const eligible=()=>packQuestions(qs,initial.ids);
   const visible=()=>eligible().filter(q=>onlySelected?selected.has(q.id):(!type||q.type===type)&&(!filterTopic||questionHasTopic(q,filterTopic))&&(!skill||String(q.skill||'').match(/^\d+/)?.[0]===skill)&&(!collection||q.collection===collection)&&(!usage||(usage==='used')===Boolean(q.assignmentHistory?.length))&&(!statusFilter||(statusFilter==='ready'?q.status==='ready':q.status!=='ready'))&&(!search||(`${q.number} ${q.searchText||''} ${q.source}`).toLowerCase().includes(search.toLowerCase())));
   function update(){

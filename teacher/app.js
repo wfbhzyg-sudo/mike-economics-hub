@@ -31,7 +31,7 @@ const navGroups = [
  ['学情与班务', [['analytics','成绩与学情','bars'],['classes','班级与学生','people'],['mock-stats','自主模考统计','trend']]],
 ];
 const sidebarNav = $('#teacher-navigation');
-const sidebar = mountSidebar(sidebarNav, $('#toggle-teacher-sidebar'));
+const sidebar = mountSidebar(sidebarNav);
 const courses=[['micro','AP 微观'],['macro','AP 宏观'],['as','AS 经济学'],['al','A Level 经济学']];
 const state={user:null,csrf:'',meta:null,classId:'',book:'ap-microeconomics',course:'micro',controller:null,version:0,homework:null,lastHash:'',dirty:false};
 const qs=o=>new URLSearchParams(Object.entries(o).filter(([,v])=>v!==undefined&&v!==null&&v!=='')).toString();
@@ -44,7 +44,7 @@ const button=(route,text,primary=false)=>`<a class="tw-button ${primary?'tw-prim
 const field=(label,name,value='',type='text',extra='')=>`<label class="tw-field"><span>${label}</span><input name="${name}" type="${type}" value="${h(value)}" ${extra}></label>`;
 const empty=(title,copy,action='')=>`<div class="tw-empty"><h2>${title}</h2><p>${copy}</p>${action}</div>`;
 const tabs=(items,active)=>`<nav class="tw-tabs" aria-label="当前功能">${items.map(([route,title])=>`<a href="#${route}" ${active===route?'aria-current="page"':''}>${title}</a>`).join('')}</nav>`;
-const table=(heads,rows)=>{const actions=heads.includes('操作');return `<div class="tw-table-wrap ${actions?'tw-action-table':''}" tabindex="0" role="region" aria-label="${h(heads.join('、'))}"><table class="tw-table"><thead><tr>${heads.map(t=>`<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>{let i=0;return row.replace(/<td(?=[ >])/g,()=>`<td data-label="${h(heads[i++]||'')}"`);}).join('')}</tbody></table></div>${actions?'':'<p class="tw-table-hint">左右滑动查看完整表格</p>'}`;};
+const table=(heads,rows,showScrollHint=true)=>{const actions=heads.includes('操作');return `<div class="tw-table-wrap ${actions?'tw-action-table':''}" tabindex="0" role="region" aria-label="${h(heads.join('、'))}"><table class="tw-table"><thead><tr>${heads.map(t=>`<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>{let i=0;return row.replace(/<td(?=[ >])/g,()=>`<td data-label="${h(heads[i++]||'')}"`);}).join('')}</tbody></table></div>${actions||!showScrollHint?'':'<p class="tw-table-hint">左右滑动查看完整表格</p>'}`;};
 function toast(message){const el=$('#tw-toast');el.textContent=message;el.classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('visible'),4000);}
 async function request(url,options={}){
  const routeSignal=state.controller?.signal;
@@ -125,7 +125,7 @@ function navigation(section) {
    if(id==='analytics')return section==='analytics'||current.startsWith('work/gradebook');
    return id===section;
  };
- const navLink=([id,title,glyph],sidebar=false)=>`<a href="#${id}" data-nav-route="${id}" data-short-label="${h(shortNavLabels[id]||Array.from(title).slice(0,2).join(''))}" ${sidebar?'':'title="'+title+'"'} ${active(id)?'aria-current="page"':''}>${icon(glyph)}<span>${title}</span></a>`;
+ const navLink=([id,title,glyph],sidebar=false)=>`<a href="#${id}" data-nav-route="${id}" aria-label="${h(title)}" data-short-label="${h(shortNavLabels[id]||Array.from(title).slice(0,2).join(''))}" ${sidebar?'':'title="'+title+'"'} ${active(id)?'aria-current="page"':''}>${icon(glyph)}<span>${title}</span></a>`;
  const secondary=[['games','拓展学习记录','game'],['feedback','反馈中心','chat'],['books','教材资源','book']];
  if(state.meta.capabilities.admin)secondary.push(['settings','批改设置','settings']);
  const secondaryActive=secondary.some(([id])=>active(id));
@@ -268,15 +268,14 @@ async function classes(){
  const version=state.version;
  const memory=viewMemory(state.user.id+':classes:'+state.classId+':'+state.book);
  const current=classroom();
- if(current?.managed){
-   const {students}=await hw('students');if(version!==state.version)return;
-   const roster=students.filter(s=>s.classIds.some(id=>classKey(id)===current.id));
-   main.innerHTML=`<section class="tw-panel"><div class="tw-section-head"><h2>${h(current.name)}</h2><span>${h(current.courseName)} · ${roster.length} 人</span></div><div class="class-roster-scroll"><table><thead><tr><th>姓名</th><th>账号</th></tr></thead><tbody>${roster.map(s=>`<tr><td>${h(s.name)}</td><td>${h(s.username)}</td></tr>`).join('')}</tbody></table></div></section>`;return;
- }
- const [data,membership]=current?await Promise.all([api('teacher/performance?'+qs({class:current.id,book:state.book})),hw('students')]):[null,null];
+ const managed=Boolean(current?.managed);
+ const [performance,membership]=current?await Promise.all([
+   managed?null:api('teacher/performance?'+qs({class:current.id,book:state.book})),hw('students')
+ ]):[null,null];
  if(version!==state.version)return;
- main.innerHTML=`<div class="class-workspace" data-phone-owner><aside class="class-workspace-nav"><div class="tw-section-head"><h2>我的班级</h2><span class="tw-note">${state.meta.classes.length} 个班</span></div><div class="tw-class-list">${state.meta.classes.map(c=>`<article class="tw-class-row" data-current="${c.id===state.classId}"><div><h3><button type="button" class="class-name-link" data-class-view="${c.id}" aria-label="查看${h(c.name)}名单" aria-pressed="${c.id===state.classId}">${h(c.name)} <span aria-hidden="true">›</span></button> ${c.archived?'<span class="ui-flow-status">已归档</span>':''}</h3><p>${c.students} 位学生${singleClassCourse(c)?' · '+subjectInfo(singleClassCourse(c)).label:''}</p></div></article>`).join('')||'<p class="tw-muted">还没有班级。创建后把班级码交给学生注册即可。</p>'}</div><details class="tw-new-class" data-has-class="${Boolean(current)}"><summary>新建班级</summary><form class="tw-inline-form" id="create-class">${field('新班级名称','name','','text','required maxlength="80" placeholder="例如：AP 宏观 3 班"')}<button class="tw-button" type="submit">创建班级</button><p class="tw-form-error" role="alert"></p></form></details></aside><div class="class-workspace-main">${data?`<section class="class-roster">
-  <div class="class-roster-head"><div><div class="class-roster-title-row"><h2 id="class-roster-title" tabindex="-1">${h(current.name)} <small>${current.students} 人</small></h2><details class="tw-class-more class-settings" data-phone-tools><summary class="tw-button">班级设置</summary><div class="tw-class-menu"><button data-rename="${current.id}">重命名班级</button><button data-archive="${current.id}">${current.archived?'恢复班级':'归档班级'}</button><button class="tw-button tw-small" id="export-class">导出学情数据（JSON）</button></div></details></div><p>班级码 <strong class="tw-class-code">${h(current.code)}</strong> <button class="tw-text" type="button" data-copy="${h(current.code)}">复制</button></p></div><button class="tw-button tw-primary" type="button" data-add-student="${current.id}">添加学生</button></div>
+ const data=managed?{students:membership.students.filter(s=>(s.classIds||[]).some(id=>classKey(id)===classKey(current.id)))}:performance;
+ main.innerHTML=`<div class="class-workspace" data-phone-owner><aside class="class-workspace-nav"><div class="tw-section-head"><h2>我的班级</h2><span class="tw-note">${state.meta.classes.length} 个班</span></div><div class="tw-class-list">${state.meta.classes.map(c=>`<article class="tw-class-row" data-current="${c.id===state.classId}"><div><h3><button type="button" class="class-name-link" data-class-view="${c.id}" aria-label="查看${h(c.name)}名单" aria-pressed="${c.id===state.classId}">${h(c.name)} <span aria-hidden="true">›</span></button> ${c.archived?'<span class="ui-flow-status">已归档</span>':''}</h3><p>${c.students} 位学生${c.courseName?' · '+h(c.courseName):singleClassCourse(c)?' · '+h(subjectInfo(singleClassCourse(c))?.label||singleClassCourse(c)):''}</p></div></article>`).join('')||'<p class="tw-muted">还没有班级。创建后把班级码交给学生注册即可。</p>'}</div><details class="tw-new-class" data-has-class="${Boolean(current)}"><summary>新建班级</summary><form class="tw-inline-form" id="create-class">${field('新班级名称','name','','text','required maxlength="80" placeholder="例如：AP 宏观 3 班"')}<button class="tw-button" type="submit">创建班级</button><p class="tw-form-error" role="alert"></p></form></details></aside><div class="class-workspace-main">${data?`<section class="class-roster">
+  <div class="class-roster-head"><div><div class="class-roster-title-row"><h2 id="class-roster-title" tabindex="-1">${h(current.name)} <small>${data.students.length} 人</small></h2>${managed?'':`<details class="tw-class-more class-settings" data-phone-tools><summary class="tw-button">班级设置</summary><div class="tw-class-menu"><button data-rename="${current.id}">重命名班级</button><button data-archive="${current.id}">${current.archived?'恢复班级':'归档班级'}</button><button class="tw-button tw-small" id="export-class">导出学情数据（JSON）</button></div></details>`}</div>${managed?`<p>${h(current.courseName)}</p>`:`<p>班级码 <strong class="tw-class-code">${h(current.code)}</strong> <button class="tw-text" type="button" data-copy="${h(current.code)}">复制</button></p>`}</div>${managed?'':`<button class="tw-button tw-primary" type="button" data-add-student="${current.id}">添加学生</button>`}</div>
   <div class="class-roster-tools"><strong>学生名单</strong><div class="tw-filter">${field('查找学生','studentSearch','','search','id="student-search" placeholder="姓名或账号"')}</div></div>
   <div id="roster-table" class="class-roster-scroll" tabindex="0" aria-label="学生名单"></div></section>`:'<p class="tw-note">创建班级后，可在这里管理学生名单。</p>'}</div></div>${createStudentDialog()}${accountDrawer()}`;
  const addStudent=main.querySelector('[data-add-student]');
@@ -310,10 +309,11 @@ async function classes(){
    const term=search.value.trim().toLowerCase();
    const roster=data.students.filter(s=>[s.name,s.username].join(' ').toLowerCase().includes(term));
    memory.set({query:term});
-   rosterHost.innerHTML=roster.length?table(['学生 / 账号','操作'],roster.map(s=>{
-    const others=(memberships.get('bookself:'+s.id)||[]).map(classKey).filter(id=>id!==classKey(current.id)).map(id=>classNames.get(id)).filter(Boolean);
+   rosterHost.innerHTML=roster.length?table(managed?['学生 / 账号']:['学生 / 账号','操作'],roster.map(s=>{
+    const others=(memberships.get(managed?s.id:'bookself:'+s.id)||[]).map(classKey).filter(id=>id!==classKey(current.id)).map(id=>classNames.get(id)).filter(Boolean);
+    if(managed)return `<tr><td><strong>${highlightText(s.name,term)}</strong><p>${highlightText(s.username,term)}${others.length?' · '+h(others.join('、')):''}</p></td></tr>`;
     return `<tr><td><a class="class-profile-link" href="#analytics/students/${encodeURIComponent('bookself:'+s.id)}">${highlightText(s.name,term)}</a><p>${highlightText(s.username,term)}${others.length?' · '+h(others.join('、')):''}</p></td><td><button class="tw-button tw-small" type="button" data-manage="${h(s.id)}">管理账号</button></td></tr>`;
-   })):(term?empty('未找到匹配的学生','','<button type="button" class="tw-button" data-clear-roster>清除搜索</button>'):empty('班级还没有学生','添加学生，或复制班级码邀请学生。'));
+   }),false):(term?empty('未找到匹配的学生','','<button type="button" class="tw-button" data-clear-roster>清除搜索</button>'):empty('班级还没有学生',managed?'':'添加学生，或复制班级码邀请学生。'));
   }
   search.oninput=draw;draw();
   rosterHost.scrollTop=memory.get('rosterTop',0);
@@ -331,6 +331,7 @@ async function classes(){
    rosterHost.scrollTop=memory.get('rosterTop',0);
    $$('#roster-table a').find(x=>x.getAttribute('href')===memory.get('selected',''))?.focus({preventScroll:true});
   };
+  if(managed)return;
   const accountDialog=$('#account-drawer');
   function openAccount(sid,trigger){const s=data.students.find(x=>x.id===sid);if(!s)return;const form=$('#account-form');form.reset();accountDialog.dataset.studentId=s.id;accountDialog.dataset.oldName=s.name;accountDialog.dataset.oldUsername=s.username;$('#account-drawer-sub').textContent=`${s.name} · @${s.username} · ${current.name}`;form.elements.name.value=s.name;form.elements.username.value=s.username;form.elements.password.type='password';const member=membership.students.find(x=>x.id==='bookself:'+sid);const ids=(member?.classIds||[]).map(x=>x.replace(/^bookself-class:/,''));accountDialog.dataset.membership=JSON.stringify(ids);$('#account-classes').innerHTML=classChoices('membership',ids);openWorkspaceDialog(accountDialog,trigger);form.elements.name.focus();}
   accountDialog.addEventListener('close',()=>{dirtyForms.delete($('#account-form'));state.dirty=dirtyForms.size>0;});
@@ -481,6 +482,11 @@ async function render(){
  const back=$('.compact-back');
  const fromNew=part==='assignment-packs'||part==='new'&&!!third||['mock-task','mcq-import'].includes(part)&&!third;
  back.href='#'+(key==='work'?(fromNew?'work/new':part==='review'?'work/'+(reviewRosterOrigin(location.hash.slice(6))||'reviews'):'work/assignments'):key==='student'?'classes':key==='question'?'books':key);
+ if(key==='work'&&['assignment-packs','library'].includes(part)&&location.hash.split('/')[4]==='preview'){
+   const collection=decodeURIComponent(location.hash.split('/')[5]||'').split(':')[0];
+   const parent={topic:'packs',progress:'progress',exam:'exams'}[collection];
+   if(parent)back.href='#work/'+part+'/'+encodeURIComponent(third)+'/'+(collection==='topic'?encodeURIComponent(fourth):'all')+'/'+parent;
+ }
  $('.account-desk').href=deskHref;
  const shortcut=$('#publish-shortcut');
  shortcut.dataset.mobileAction=key==='guide'||key==='work'&&part==='assignments'?'作业':key==='work'&&part==='reviews'&&!third?'已出分':'';

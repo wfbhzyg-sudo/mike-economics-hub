@@ -2085,42 +2085,42 @@ html[data-ui-mode="tablet"] body > .brand > .ui-desk-anchor {
   min-height: 38px;
 }
 
-/* Teacher Tablet 68px Left Compact Icon + 2-Char Label Rail */
-html[data-ui-mode="tablet"] body:not(.review-active):not([data-work-task="true"]) > .tw-shell {
+/* Shared teacher 64px Left Compact Icon + 2-Char Label Rail */
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) body:not(.review-active):not([data-work-task="true"]) > .tw-shell {
   display: grid !important;
-  grid-template-columns: var(--tablet-rail-w) minmax(0, 1fr) !important;
+  grid-template-columns: 64px minmax(0, 1fr) !important;
   width: 100%;
   margin: 0;
-  min-height: calc(100dvh - var(--tablet-header-h));
+
 }
-html[data-ui-mode="tablet"] body:not(.review-active):not([data-work-task="true"]) > .tw-shell > .tw-sidebar {
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) body:not(.review-active):not([data-work-task="true"]) > .tw-shell > .tw-sidebar {
   display: flex !important;
-  width: var(--tablet-rail-w) !important;
+  width: 64px !important;
   padding: 8px 6px 14px !important;
   background: #ffffff;
   border-right: 1px solid var(--ui-rule);
   overflow-y: auto;
   overflow-x: hidden;
 }
-html[data-ui-mode="tablet"] .tw-sidebar #teacher-navigation {
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar #teacher-navigation {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
-html[data-ui-mode="tablet"] .tw-sidebar .tw-nav-group {
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar .tw-nav-group {
   display: grid;
   gap: 2px;
 }
-html[data-ui-mode="tablet"] .tw-sidebar .tw-nav-group + .tw-nav-group {
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar .tw-nav-group + .tw-nav-group {
   margin-top: 4px;
   padding-top: 5px;
   border-top: 1px solid var(--ui-rule);
 }
-html[data-ui-mode="tablet"] .tw-sidebar .tw-nav-group h2,
-html[data-ui-mode="tablet"] .tw-sidebar #teacher-secondary > summary::after {
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar .tw-nav-group h2,
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar #teacher-secondary > summary::after {
   display: none !important;
 }
-html[data-ui-mode="tablet"] .tw-sidebar #teacher-navigation :is(a, #teacher-secondary > summary, .teacher-mike) {
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar #teacher-navigation :is(a, #teacher-secondary > summary, .teacher-mike) {
   position: relative;
   display: flex !important;
   flex-direction: column !important;
@@ -2135,12 +2135,12 @@ html[data-ui-mode="tablet"] .tw-sidebar #teacher-navigation :is(a, #teacher-seco
   text-align: center;
   overflow: visible !important;
 }
-html[data-ui-mode="tablet"] .tw-sidebar #teacher-navigation :is(a, #teacher-secondary > summary) > .tw-icon,
-html[data-ui-mode="tablet"] .tw-sidebar .teacher-mike img {
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar #teacher-navigation :is(a, #teacher-secondary > summary) > .tw-icon,
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar .teacher-mike img {
   width: 20px;
   height: 20px;
 }
-html[data-ui-mode="tablet"] .tw-sidebar #teacher-navigation :is(a, #teacher-secondary > summary, .teacher-mike) > span {
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar #teacher-navigation :is(a, #teacher-secondary > summary, .teacher-mike) > span {
   position: static !important;
   opacity: 1 !important;
   pointer-events: auto !important;
@@ -2148,10 +2148,10 @@ html[data-ui-mode="tablet"] .tw-sidebar #teacher-navigation :is(a, #teacher-seco
   line-height: 1.15;
   white-space: nowrap;
 }
-html[data-ui-mode="tablet"] .tw-sidebar #teacher-navigation a[data-short-label] > span {
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar #teacher-navigation a[data-short-label] > span {
   display: none !important;
 }
-html[data-ui-mode="tablet"] .tw-sidebar #teacher-navigation a[data-short-label]::after {
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar #teacher-navigation a[data-short-label]::after {
   content: attr(data-short-label);
   display: block;
   font-size: 11px;
@@ -2159,19 +2159,19 @@ html[data-ui-mode="tablet"] .tw-sidebar #teacher-navigation a[data-short-label]:
   line-height: 1.15;
   white-space: nowrap;
 }
-html[data-ui-mode="tablet"] .tw-sidebar #teacher-secondary > summary > span {
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar #teacher-secondary > summary > span {
   font-size: 0 !important;
 }
-html[data-ui-mode="tablet"] .tw-sidebar #teacher-secondary > summary > span::after {
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar #teacher-secondary > summary > span::after {
   content: "更多";
   font-size: 11px;
   font-weight: 600;
 }
-html[data-ui-mode="tablet"] .tw-sidebar .teacher-mike > span {
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar .teacher-mike > span {
   font-size: 11px !important;
   font-weight: 600;
 }
-html[data-ui-mode="tablet"] .tw-sidebar .tw-nav-count {
+html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) .tw-sidebar .tw-nav-count {
   display: inline-block !important;
   position: absolute;
   top: 2px;
@@ -2183,6 +2183,7 @@ html[data-ui-mode="tablet"] .tw-sidebar .tw-nav-count {
   color: #ffffff;
   font: 700 10px/1.15 system-ui;
 }
+html[data-ui-mode="tablet"] body:not(.review-active):not([data-work-task="true"]) > .tw-shell { min-height: calc(100dvh - var(--tablet-header-h)); }
 html[data-ui-mode="tablet"] .tw-page {
   padding: 10px 14px 16px !important;
 }

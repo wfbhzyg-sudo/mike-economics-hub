@@ -19,7 +19,7 @@ const MODE_OPTIONS = [
     title: '平板端',
     icon: 'tablet',
     detectHint: '检测到 iPad / 平板大屏',
-    summary: '左侧 68px 窄导览栏 · 双列白卡与 Apple Pencil 手写优先',
+    summary: '左侧紧凑导览栏 · 双列白卡与 Apple Pencil 手写优先',
   },
   {
     id: 'desktop',
@@ -27,7 +27,7 @@ const MODE_OPTIONS = [
     title: '电脑端',
     icon: 'desktop',
     detectHint: '检测到电脑桌面环境',
-    summary: '完整分组侧栏与多栏同屏 · 半屏分屏锁定不跳手机栏',
+    summary: '教师图标侧栏与多栏同屏 · 半屏分屏锁定不跳手机栏',
   },
 ];
 

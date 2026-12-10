@@ -52,7 +52,7 @@ try{
     await page.locator('#more-menu .sheet-close').click();
     assert.ok(await page.locator(badge('mobile-navigation','guide')).isVisible());
   }else{
-    if(width===1440)await page.locator('#toggle-teacher-sidebar').click();
+    assert.equal(await page.locator('#toggle-teacher-sidebar').count(),0);
     assert.ok(await page.locator(guide).isVisible());
     const fits=await page.locator(guide).evaluate(b=>{
       const r=b.getBoundingClientRect(),a=b.parentElement.getBoundingClientRect();

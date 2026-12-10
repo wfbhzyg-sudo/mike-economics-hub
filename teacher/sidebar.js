@@ -1,4 +1,4 @@
-export function mountSidebar(sidebarNav, sidebarToggle) {
+export function mountSidebar(sidebarNav) {
   const sidebarRail = sidebarNav.closest('.tw-sidebar');
   const desktopSidebar = matchMedia('(min-width: 761px) and (hover: hover) and (pointer: fine)');
   const tooltip = document.createElement('div');
@@ -13,7 +13,7 @@ export function mountSidebar(sidebarNav, sidebarToggle) {
    tooltipAnchor = null;
   }
   function showSidebarTooltip(trigger) {
-   if (!desktopSidebar.matches || !document.body.classList.contains('tw-sidebar-compact') || !trigger) return;
+   if (!desktopSidebar.matches || !trigger) return;
    clearTimeout(tooltipTimer);
    if (trigger === tooltipAnchor) return;
    const label = trigger.getAttribute('aria-label') || trigger.querySelector('span')?.textContent;
@@ -55,26 +55,5 @@ export function mountSidebar(sidebarNav, sidebarToggle) {
   });
   desktopSidebar.addEventListener('change', hideSidebarTooltip);
   window.addEventListener('resize', hideSidebarTooltip);
-  function setSidebar(compact) {
-   hideSidebarTooltip();
-   document.body.classList.toggle('tw-sidebar-compact', compact);
-   sidebarToggle.setAttribute('aria-expanded', String(!compact));
-   sidebarToggle.title = compact ? '展开侧栏' : '收起侧栏';
-   sidebarToggle.setAttribute('aria-label', sidebarToggle.title);
-  }
-  const tabletSidebar = matchMedia('(min-width:768px) and (max-width:1180px)');
-  let sidebarPreference;
-  try { sidebarPreference = sessionStorage.getItem('teacher-sidebar-compact'); } catch {}
-  let compactSidebar = sidebarPreference == null ? tabletSidebar.matches : sidebarPreference === '1';
-  setSidebar(compactSidebar);
-  tabletSidebar.addEventListener('change', () => {
-   if (sidebarPreference == null) setSidebar(compactSidebar = tabletSidebar.matches);
-  });
-  sidebarToggle.onclick = () => {
-   compactSidebar = !compactSidebar;
-   setSidebar(compactSidebar);
-   sidebarPreference = compactSidebar ? '1' : '0';
-   try { sessionStorage.setItem('teacher-sidebar-compact', sidebarPreference); } catch {}
-  };
   return {hideTooltip: hideSidebarTooltip};
 }

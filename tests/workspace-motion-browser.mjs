@@ -51,11 +51,8 @@ try {
     await page.goto('http://localhost/teacher/#corrections');
     await page.waitForSelector('.cd-foot [value=passed]',{state:'attached'}).catch(async e=>{throw Error(e.message+' '+errors.join('; ')+' '+(await page.locator('body').innerText()).slice(-1300));});
     if(viewport.width>760){
-      const toggle=page.locator('#toggle-teacher-sidebar');
-      await toggle.click();
+      assert.equal(await page.locator('#toggle-teacher-sidebar').count(),0);
       await page.waitForFunction(()=>getComputedStyle(document.querySelector('.tw-shell')).gridTemplateColumns.startsWith('64px'));
-      await toggle.click();
-      await page.waitForFunction(()=>getComputedStyle(document.querySelector('.tw-shell')).gridTemplateColumns.startsWith('176px'));
     }
     if(viewport.width<=760){
       const list=page.locator('[data-list]:visible');
