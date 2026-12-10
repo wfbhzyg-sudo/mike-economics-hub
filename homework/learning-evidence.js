@@ -1,3 +1,4 @@
+import {cambridgeEvidenceMarkup} from './cambridge-evidence.js';
 import {weightDetails} from './assessment-category.js';
 import {chooseReturnReason} from './correction-return.js';
 import {splitChoiceCorrection} from './choice-correction.js';
@@ -58,7 +59,7 @@ export function performanceMarkup(value,h,link,{teacher=false,reportBars=false}=
       ${axes.map((item,i)=>`<details data-skill="${i+1}" ${item.skill===value.focus&&item.references.length?'data-priority':''}><summary><span>${i+1}. ${skills[i]?.name||''} <small>${skills[i]?.english||''}</small></span><b>${item.band===null?'待积累':`第 ${item.band} 档`}</b></summary>
         <p>${item.count} 道独立题${item.comprehensiveAssessments?' · 综合测验覆盖 '+item.comprehensiveAssessments+' 次':''}${item.value!==null?` · 得分率 ${item.value}%`:''}</p>
         ${item.references.slice(0,3).map((r,j)=>`<div class="evidence-item">${teacher?h(r.title):r.score<r.max?link('mistakes/'+encodeURIComponent(r.assignmentId)+'/'+encodeURIComponent(r.questionId),h(r.title)):r.submissionId?link('result/'+encodeURIComponent(r.submissionId)+'/'+encodeURIComponent(r.questionId),h(r.title)):h(r.title)}<span>第 ${h(r.questionNumber||r.questionId)} 题 · 首答 ${r.score}/${r.max}${r.pointId?` · 评分点 ${h(r.pointId)}　${r.pointScore}/${r.pointMax}`:''}${r.recovered?` · 本题订正 +${r.recovered}`:''}</span>${!teacher&&r.lessonReference?.topic?`<span data-skill-lesson="${j}"></span>`:''}</div>`).join('')}</details>`).join('')}
-    </div></div></div>
+    </div></div>${cambridgeEvidenceMarkup(value,h,teacher)}</div>
   </section>`;
 }
 

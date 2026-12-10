@@ -5,6 +5,7 @@ import {extname, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildData, FIXTURE_CLASSES} from '../../tests/fixtures/learning-overview-data.js';
 import {lessonFocus} from '../../homework/lesson-focus.js';
+import {igcseLessonFocus} from '../../homework/igcse-lesson-focus.js';
 import {topicLesson} from '../../homework-server/lesson-content.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -27,17 +28,26 @@ const UNIT_TITLES={
   'macro-unit-4':'Unit 4 · Financial Sector 金融部门与货币政策',
   'macro-unit-5':'Unit 5 · Long-Run Consequences of Stabilization Policies 稳定政策的长期影响',
   'macro-unit-6':'Unit 6 · Open Economy—International Trade & Finance 开放经济与国际金融',
+  'igcse-0455-unit-1':'Section 1 · The basic economic problem 基本经济问题',
+  'igcse-0455-unit-2':'Section 2 · The allocation of resources 资源配置',
+  'igcse-0455-unit-3':'Section 3 · Microeconomic decision-makers 微观经济决策者',
+  'igcse-0455-unit-4':'Section 4 · Government and the macroeconomy 政府与宏观经济',
+  'igcse-0455-unit-5':'Section 5 · Economic development 经济发展',
+  'igcse-0455-unit-6':'Section 6 · International trade and globalisation 国际贸易与全球化',
 };
+const allLessonFocus={...lessonFocus,...igcseLessonFocus};
 const bankUnits=Object.entries(UNIT_TITLES).map(([unitId,title])=>{
-  const [course,,num]=unitId.split('-');
-  const topics=Object.entries(lessonFocus)
-    .filter(([k])=>k.startsWith(`${course}:${num}.`))
+  const m=/^(.+)-unit-(\d+)$/.exec(unitId);
+  const course=m[1], num=m[2], keyPrefix=course==='igcse-0455'?'igcse':course;
+  const topics=Object.entries(allLessonFocus)
+    .filter(([k])=>k.startsWith(`${keyPrefix}:${num}.`))
     .map(([k,v])=>{
       const id=k.split(':')[1];
       const name=[v.titleEn,v.titleZh].filter(Boolean).join(' · ')||v.terms?.[0]?.join(' ')||id;
-      return {id,name,title:name};
+      const reading=course==='igcse-0455'?[{title:`${id}.1 · ${v.titleEn}`,lead:v.titleEn,steps:['syllabus outline']}]:undefined;
+      return {id,name,title:name,...(reading?{reading}:{})};
     });
-  return {id:unitId,course,title,resources:unitId==='micro-unit-2'?[{kind:'pptx',fileId:'demo-pptx',topicId:'2.1'}]:[],topics};
+  return {id:unitId,course,title,draft:course==='igcse-0455',courseName:course==='igcse-0455'?'Cambridge IGCSE Economics (0455)':undefined,resources:unitId==='micro-unit-2'?[{kind:'pptx',fileId:'demo-pptx',topicId:'2.1'}]:[],topics};
 });
 const bankQuestions=assignments.slice(0,4).flatMap((a,x)=>a.questions.slice(0,4).map((q,i)=>({...q,id:'bank-'+x+'-'+i,unitId:'micro-unit-2',unitTitle:UNIT_TITLES['micro-unit-2'],course:'micro',status:i%3?'ready':'needs_review',number:i+1,topic:['2.1','2.2','2.3'][i%3],questionImages:['demo-graph']})));
 const reviewBase=data.submissions.find(s=>s.status==='published'&&s.studentId===student.id);
@@ -87,6 +97,15 @@ function fixture(url,role){
   if(path.startsWith('/api/homework/desk-task/'))return {submissions:[{id:reviewFixture.id,title:work.title,name:student.name}]};
   if(path==='/api/homework/question-issues')return url.searchParams.get('summary')==='1'?{open:0}:{groups:[]};
   if(path==='/api/homework/library/catalog')return {units:bankUnits};
+  if(path==='/api/homework/library/assessment-packs'){
+    const u=url.searchParams.get('unit')||'';
+    if(!u.startsWith('igcse-0455-unit-'))return {packs:[]};
+    const sec=u.split('-unit-')[1];
+    return {packs:[
+      {id:`${u}-p1`,title:`0455 · Section ${sec} 单元小测`,topic:'',ao:'',questionIds:bankQuestions.slice(0,4).map(q=>q.id),maxPoints:12},
+      {id:`${u}-p2`,title:`0455 · Topic ${sec}.1 · AO1 · 选择题`,topic:`${sec}.1`,ao:'1',questionIds:bankQuestions.slice(0,2).map(q=>q.id),maxPoints:2},
+    ]};
+  }
   if(path==='/api/homework/library/unit'){
     const unit=bankUnits.find(u=>u.id===url.searchParams.get('unit'))||bankUnits[0];
     return {unit,releases:[{id:'demo-rel',unitId:unit.id,classIds:['bookself-class:c1']}]};

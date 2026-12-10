@@ -9,6 +9,7 @@ export function bankDraftQuestion(q,unit,index=0,points={}){
   const pending=!automaticGradeReady(q);
   const title=unit?.topics?.find(t=>t.id===q.topic)?.title||'';
   return {id:String(index+1),type:q.type,manualGradingRequired:pending,libraryReviewStatus:q.status,
+    ...(unit?.id?.startsWith('igcse-0455-unit-')&&q.diagnosticStep?{cambridgeItem:{step:q.diagnosticStep,number:String(q.number),source:q.source,topic:q.topic}}:{}),
     skill:q.skill||'',prompt:q.type==='short'?(q.searchText||''):'',sliceOnly:true,
     options:q.type==='choice'?libraryOptions(q).map(label=>({label,text:''})):[],correctOptions:q.type==='choice'&&!pending?[q.answer]:[],choiceMode:'single',
     answer:pending?'':q.answer||q.criteria,maxPoints:pending?Number(points[q.id]??q.maxPoints??1):q.maxPoints||1,

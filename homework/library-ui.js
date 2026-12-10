@@ -3,7 +3,7 @@ import {removeClosedDialog} from './workspace-dialogs.js';
 import {handdrawnIcon} from './handdrawn-icons.js';
 import {categoryField} from './assessment-category.js';
 import {paperCheckButton} from './paper-check.js';
-import {subjectInfo,unitIdentity,unitCourse} from './subject-catalog.js';
+import {subjectIds,subjectInfo,unitIdentity,unitCourse} from './subject-catalog.js';
 import {audiencePicker,bindAudiencePicker} from './audience-picker.js';
 import {enrolledCourses,courseLabel,selectedCourse,rememberCourse,subjectSwitcher} from './course-scope.js';
 import {gradingFields,readGradingPoints} from './library-grading.js';
@@ -21,7 +21,7 @@ const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const remember=(key,value)=>{try{sessionStorage.setItem(key,JSON.stringify(value));}catch{}};
 const recall=(key,fallback)=>{try{return JSON.parse(sessionStorage.getItem(key))??fallback;}catch{return fallback;}};
 export async function showLibrary({main,state,api,post,put,go,toast,picking=false,classCourse},unitOrTopic='',topicOrMode='',readerMode='',viewDetail=''){
- let disposed=false,content,readerCleanup,questions,sources,dialog,sourceReader,closeBankMenus,boardCleanup;
+ let disposed=false,content,readerCleanup,questions,sources,assessmentPacksCache,dialog,sourceReader,closeBankMenus,boardCleanup;
  const events=new AbortController();
  state.viewCleanup=()=>{disposed=true;events.abort();boardCleanup?.();closeBankMenus?.();readerCleanup?.();content?.libraryDispose?.();sourceReader?.destroy?.();dialog?.close();removeClosedDialog(dialog);document.body.classList.remove('library-focused','library-project');};
  const teacher=state.user.role==='teacher',$=s=>main.querySelector(s);
@@ -63,13 +63,6 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  }
  const {unitId,topicId,mode}=resolved;viewDetail=viewDetail||(!unitOrTopic&&!picking?last.detail||'':'');
  const {unit,releases:initialReleases}=picking?{unit:units.find(u=>u.id===unitId),releases:[]}:await api('library/unit?unit='+unitId);if(disposed)return;let releases=initialReleases;
- if(!['micro','macro'].includes(unitCourse(unitId)) && !picking){
-   if(!teacher)rememberCourse(state.user.id,unitCourse(unitId));
-   remember(memoryKey,{unit:unitId,topic:topicId,mode});
-   const {showChapterPack}=await import('./chapter-pack.js');
-   if(!disposed)await showChapterPack({main,api,unit,units,enrolled,topicId,mode,teacher,disposed:()=>disposed});
-   return;
- }
  const releaseCount=()=>new Set(releases.flatMap(r=>r.classIds)).size;
  const releaseText=()=>releaseCount()?'资料开放 · '+releaseCount()+' 班':'资料未开放';
  const previewRef=mode==='preview'?packReference(viewDetail):null;
@@ -78,7 +71,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   main.innerHTML=`<section class="library-work"><h1>${h(unit.title)}</h1><p role="status">本单元目录中找不到主题 ${h(topicId)}，请选择要查看的主题。</p><nav class="lesson-directory" aria-label="本单元的主题">${unit.topics.map(t=>`<a href="${base}/${encodeURIComponent(t.id)}">${h(t.id+' '+(t.name||t.title||''))}</a>`).join('')}</nav></section>`;
   return;
  }
- const topic=unit.topics.find(t=>t.id===topicId)||unit.topics[0]||{id:'all',title:unit.title},group=unitCourse(unitId),unitLabel='Unit '+unitIdentity(unitId).number,unitScope=topicId==='all'||!unit.topics.length;
+ const topic=unit.topics.find(t=>t.id===topicId)||unit.topics[0]||{id:'all',title:unit.title},group=unitCourse(unitId),unitLabel=(['igcse-0455','igcse'].includes(group)?'Section ':'Unit ')+unitIdentity(unitId).number,unitScope=topicId==='all'||!unit.topics.length;
  if(!teacher)rememberCourse(state.user.id,group);
  remember(memoryKey,{unit:unitId,topic:topicId==='all'?'all':topic.id,mode,detail:viewDetail});
  const route=(t,m='')=>[picking&&m!=='bank'?'assignment-packs':'library',unitId,t,m].filter(Boolean).join('/');
@@ -111,7 +104,9 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   };
   const activeMode=['progress','exams','preview'].includes(mode)?'packs':mode;
   const tabs=teacher?[['','学习重点'],['slides','课件'],['textbook','教材'],['packs','作业包'],['board','本章便签'],['bank','本课预设题单与核对']]:[['','学习重点'],['slides','课件'],['textbook','教材'],['practice','作业包'],['board','本章便签']];
-  const tree=()=>`${!teacher&&enrolled.length>1?'<a href="#library">我的课程</a>':''}${subjectSwitcher([...new Set(units.map(unitCourse).filter(Boolean))],group,{className:'lib-course-tabs',attribute:'course',english:true})}<nav class="lib-unit-tree" aria-label="课程目录">${units.filter(u=>unitCourse(u)===group).map(u=>`<details ${u.id===unitId?'open':''}><summary>${h(u.title.replace(/^AP (Micro|Macro)economics /,''))}</summary><div>${(u.topics||[]).map(t=>`<button data-unit-topic="${u.id}/${t.id}" ${u.id===unitId&&t.id===topic.id&&!unitScope?'aria-current="page"':''}><b>${h(t.id)}</b><span>${h(t.name||t.title)}</span></button>`).join('')}${teacher?`<button data-unit-topic="${u.id}/all" data-target-mode="progress" ${u.id===unitId&&unitScope&&(mode==='progress'||previewRef?.collection==='progress')?'aria-current="page"':''}>Progress Check</button>`:''}</div></details>`).join('')}${teacher?`<button class="lib-exam-nav" data-exams ${unitScope&&(mode==='exams'||previewRef?.collection==='exam')?'aria-current="page"':''}>历年真题</button>`:''}</nav>`;
+  const availableCourses=[...new Set(units.map(unitCourse).filter(Boolean))];
+  const orderedCourses=[...subjectIds.filter(c=>availableCourses.includes(c)),...availableCourses.filter(c=>!subjectIds.includes(c))];
+  const tree=()=>`${!teacher&&enrolled.length>1?'<a href="#library">我的课程</a>':''}${subjectSwitcher(orderedCourses,group,{className:'lib-course-tabs',attribute:'course',english:true})}<nav class="lib-unit-tree" aria-label="课程目录">${units.filter(u=>unitCourse(u)===group).map(u=>`<details ${u.id===unitId?'open':''}><summary>${h(u.title.replace(/^(?:AP (?:Micro|Macro)economics|CIE IGCSE (?:Economics )?(?:0455)?)\s+/,''))}</summary><div>${(u.topics||[]).map(t=>`<button data-unit-topic="${u.id}/${t.id}" ${u.id===unitId&&t.id===topic.id&&!unitScope?'aria-current="page"':''}><b>${h(t.id)}</b><span>${h(t.name||t.title)}</span></button>`).join('')}${teacher?`<button data-unit-topic="${u.id}/all" data-target-mode="progress" ${u.id===unitId&&unitScope&&(mode==='progress'||previewRef?.collection==='progress')?'aria-current="page"':''}>Progress Check</button>`:''}</div></details>`).join('')}${teacher?`<button class="lib-exam-nav" data-exams ${unitScope&&(mode==='exams'||previewRef?.collection==='exam')?'aria-current="page"':''}>历年真题</button>`:''}</nav>`;
   main.innerHTML=`<section class="library-work" data-reading="${['slides','textbook','project'].includes(mode)}"><div class="lib-mobile-context"><button data-directory aria-expanded="false" aria-label="选择课程、单元和主题">${h(subjectInfo(group)?.english||unit.courseName||courseLabel(group))} / ${unitLabel} / ${unitScope?'Papers':topic.id} <span>⌄</span></button><div class="lib-teacher-actions">${teacher?`<button type="button" class="lib-release-button" data-open="${releaseCount()>0}" data-release>${releaseCount()?`资料开放 · ${releaseCount()} 班`:'开放资料与题库'}</button>`:''}<div class="lib-source-links">${teacher?unit.resources.filter(r=>r.kind==='pptx'&&(!r.topicId||r.topicId===topic.id)).map(r=>`<a href="/api/homework/files/${encodeURIComponent(r.fileId)}?download=1">下载原始 PPTX</a>`).join(''):''}</div></div></div><div class="lib-layout"><aside class="lib-directory">${tree()}</aside><div class="lib-content"><header class="lib-topic-heading"><h1>${unitScope?(mode==='exams'||previewRef?.collection==='exam'?h(subjectInfo(group)?.english||unit.courseName||courseLabel(group))+' · Past Papers':unitLabel+(mode==='bank'?' · Question Bank':' · Progress Check')):h(topic.id+' '+(topic.name||topic.title))}</h1>${unitScope?'':`<span>${h(topic.bigIdea||'')}</span>`}</header><nav class="lib-tabs" aria-label="本课内容">${tabs.map(([m,title])=>`<button data-view="${m}" aria-current="${activeMode===m?'page':'false'}">${title}</button>`).join('')}</nav><div data-content></div></div></div><p class="lib-error" role="alert"></p></section>`;
   content=$('[data-content]');
   // Keep one set of controls in normal flow: beside the heading on desktop,
@@ -150,6 +145,32 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  const error=e=>{if(!disposed)$('.lib-error').textContent=e.message;};
  async function getQuestions(withHistory=false){if(!questions||(withHistory&&questions.some(q=>!Array.isArray(q.assignmentHistory)))){questions=(await api('library/questions?unit='+unitId+(withHistory||['bank','preview'].includes(mode)?'&usage=1':'')+(mode==='packs'||previewRef?.collection==='topic'?'&packScope=1':mode==='bank'?'&topicScope=1':''))).questions;}return questions;}
  async function getSources(){if(!sources)sources=(await api('library/sources?unit='+unitId)).sources;return sources;}
+ async function getAssessmentPacks(){if(!assessmentPacksCache){try{assessmentPacksCache=(await api('library/assessment-packs?unit='+encodeURIComponent(unitId))).packs||[];}catch{assessmentPacksCache=[];}}return assessmentPacksCache;}
+ async function resolvedPacks(qs,collection){
+  const built=assignmentPacks(qs,{topic:topic.id,course:group,unitLabel,collection});
+  if(!teacher||group!=='igcse-0455'||!['topic','progress'].includes(collection))return built;
+  const templates=await getAssessmentPacks();
+  if(disposed)return built;
+  const matched=templates.filter(p=>collection==='topic'?p.topic===topic.id:!p.topic);
+  if(!matched.length)return built;
+  const byId=new Map(qs.map(q=>[q.id,q]));
+  const cieItems=matched.map(p=>{
+    const qids=Array.isArray(p.questionIds)?p.questionIds:[];
+    const pending=qids.filter(id=>byId.has(id)&&byId.get(id).status!=='ready').length;
+    return {
+      id:'cie-'+p.id,
+      title:p.title,
+      note:[p.ao?`AO${p.ao}`:'',p.maxPoints?`${p.maxPoints} 分`:''].filter(Boolean).join(' · ')||'剑桥 0455 作业包',
+      skillTopic:p.topic||'',
+      questionIds:qids,
+      count:qids.length,
+      pending,
+      ready:pending===0,
+      assessmentCategory:p.topic?'homework':'unit-test',
+    };
+  });
+  return [...cieItems,...built];
+ }
  async function overview(){
   boardCleanup?.();boardCleanup=null;
   content.innerHTML='<div data-topic-focus><p role="status">正在加载学习重点…</p></div>';
@@ -271,7 +292,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
     }catch(err){d.querySelector('[role=alert]').textContent=err.message;button.disabled=false;}}
    });
   }catch(e){error(e);}}
- async function publish(ids,title,skillTopic=''){
+ async function publish(ids,title,skillTopic='',defaultCategory=''){
   if(picking&&title==='Related FRQ')title='Topic '+topic.id+' · FRQ';
   const legacyKey=`lib-publish-draft:${state.user.id}:${unitId}:${ids.join(',')}`;
   // Two topics can share the same questions. Keep their editable titles and publish tokens separate.
@@ -290,7 +311,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   draft??=picking&&state.workspaceClassId&&classCourse===group?{classIds:[state.workspaceClassId]}:{};
   const clientId=draft.clientId||crypto.randomUUID();
   try{const classes=(await api('classes')).classes,selectedQuestions=(await getQuestions(true)).filter(q=>ids.includes(q.id));if(disposed)return;
-   openSheet('作业安排',`<form class="lib-publish"><label>作业名称<input name="title" required maxlength="120" value="${h(draft.title||title||topic.id+' '+(topic.name||topic.title))}"></label><p>${ids.length} 题 · ${h(unitLabel)}</p>${gradingFields(selectedQuestions,h)}${audiencePicker(classes,draft,h)}<details data-audience-history hidden></details>${categoryField(draft.assessmentCategory)}<label>作业截止时间<input name="dueAt" type="datetime-local" value="${h(draft.dueAt||'')}"></label><label>订正截止时间（留空不限）<input name="correctionDueAt" type="datetime-local" value="${h(draft.correctionDueAt||'')}"></label><details><summary>更多设置</summary><div class="lib-form-grid"><label>开始时间<input name="opensAt" type="datetime-local" value="${h(draft.opensAt||'')}"></label><label>限时（分钟）<input name="durationMinutes" type="number" min="1" max="240" value="${h(draft.durationMinutes||'')}"></label><label><input name="allowLate" type="checkbox" ${draft.allowLate?'checked':''}>允许补交</label><label><input name="allowResubmit" type="checkbox" ${draft.allowResubmit?'checked':''}>允许重交</label></div></details><p class="lib-publish-policy">批改完成后自动出分。</p><p role="alert"></p><button class="primary" type="submit">确认布置</button></form>`,d=>{
+   openSheet('作业安排',`<form class="lib-publish"><label>作业名称<input name="title" required maxlength="120" value="${h(draft.title||title||topic.id+' '+(topic.name||topic.title))}"></label><p>${ids.length} 题 · ${h(unitLabel)}</p>${gradingFields(selectedQuestions,h)}${audiencePicker(classes,draft,h)}<details data-audience-history hidden></details>${categoryField(draft.assessmentCategory||defaultCategory)}<label>作业截止时间<input name="dueAt" type="datetime-local" value="${h(draft.dueAt||'')}"></label><label>订正截止时间（留空不限）<input name="correctionDueAt" type="datetime-local" value="${h(draft.correctionDueAt||'')}"></label><details><summary>更多设置</summary><div class="lib-form-grid"><label>开始时间<input name="opensAt" type="datetime-local" value="${h(draft.opensAt||'')}"></label><label>限时（分钟）<input name="durationMinutes" type="number" min="1" max="240" value="${h(draft.durationMinutes||'')}"></label><label><input name="allowLate" type="checkbox" ${draft.allowLate?'checked':''}>允许补交</label><label><input name="allowResubmit" type="checkbox" ${draft.allowResubmit?'checked':''}>允许重交</label></div></details><p class="lib-publish-policy">批改完成后自动出分。</p><p role="alert"></p><button class="primary" type="submit">确认布置</button></form>`,d=>{
     const form=d.querySelector('form'), publishButton=form.querySelector('[type=submit]');
     const draftButton=document.createElement('button');draftButton.type='submit';draftButton.name='draft';draftButton.textContent='保存草稿';draftButton.className='secondary';publishButton.before(draftButton);
     const err=form.querySelector('[role=alert]')||form.appendChild(document.createElement('p'));err.setAttribute('role','alert');
@@ -313,16 +334,16 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  }
  async function packs(collection='topic'){
   const qs=await getQuestions(),ss=picking||collection==='topic'?[]:await getSources();if(disposed)return;
-  const items=assignmentPacks(qs,{topic:topic.id,course:group,unitLabel,collection});
+  const items=await resolvedPacks(qs,collection);if(disposed)return;
   const missingSkill=collection==='topic'&&['micro','macro'].includes(group)?canonicalQuestions(qs).filter(q=>!q.deletedAt&&q.collection!=='exam'&&lastAssessedTopic(q)===topic.id&&(q.type==='choice'?!mcqPackSkill(q):Number(topic.id.split('.')[0])>=4&&!hasPackSkill(q))):[];
   const frqs=qs.filter(q=>q.type==='short');
   const packRows=(show)=>items.map((p,i)=>({p,i})).filter(({p})=>show(p)).map(({p,i})=>`<article><button data-preview-pack="${i}"><strong>${h(p.title)}</strong><small>${p.count} 题${p.note?' · '+h(p.note):''}</small></button><span class="lib-status" data-ready="${p.ready}">${p.ready?'已核对':p.pending+' 待核对'}</span><button data-pack="${i}">${picking?'使用整包':'布置'}</button></article>`).join('');
   const list=collection==='progress'?`<div class="lib-pack-list">${packRows(p=>!p.alternate)||'<p class="lib-empty">当前没有可用的原考题目。</p>'}</div>${items.some(p=>p.alternate)?`<details class="lib-pending-packs"><summary>补考与其他原卷 · ${items.filter(p=>p.alternate).length}</summary><div class="lib-pack-list">${packRows(p=>p.alternate)}</div></details>`:''}`:`<div class="lib-pack-list">${packRows(p=>p.ready)||'<p class="lib-empty">本范围暂无已核对作业包。待核对作业包也可布置，由教师评分。</p>'}</div>${items.some(p=>!p.ready)?`<details class="lib-pending-packs"><summary>待核对作业包 · 可布置 · ${items.filter(p=>!p.ready).length}</summary><div class="lib-pack-list">${packRows(p=>!p.ready)}</div></details>`:''}`;
-  content.innerHTML=`<div class="lib-pack-heading" ${picking||collection!=='topic'?'hidden':''}><p>${collection==='topic'?'Topic '+topic.id+' · 可布置练习':collection==='progress'?unitLabel+' · Progress Check':'Past papers · '+h(subjectInfo(group)?.english||unit.courseName||courseLabel(group))}</p>${collection==='topic'?'<button data-unit-papers>Unit Progress Check</button>':''}</div>${missingSkill.length?`<span class="hint">${missingSkill.length} 题待核对 Skill</span>${picking?'':' <button data-missing-skill>查看题目</button>'}`:''}${list}${collection==='topic'&&!items.some(p=>p.id.startsWith('frq'))?`<div class="lib-pack-note">本主题暂无 FRQ 对应题。${frqs.length?` <button data-unit-frq>查看 ${unitLabel} FRQ（${frqs.length}）</button>`:''}</div>`:''}${ss.length?`<details class="lib-source-list"><summary>原卷与待核对资料 · ${ss.filter(s=>s.collection===collection).length} 份</summary>${ss.filter(s=>s.collection===collection).map((s,i)=>`<div><span>${h(s.title)}<small>${h(s.reviewNote||'')} · ${s.questionCount||0} 题</small></span><button data-source-id="${h(s.id)}">核对原卷</button></div>`).join('')}</details>`:''}`;
+  content.innerHTML=`<div class="lib-pack-heading" ${picking||collection!=='topic'?'hidden':''}><p>${collection==='topic'?'Topic '+topic.id+' · 可布置练习':collection==='progress'?unitLabel+' · Progress Check':'Past papers · '+h(subjectInfo(group)?.english||unit.courseName||courseLabel(group))}</p>${collection==='topic'?'<button data-unit-papers>'+(group==='igcse-0455'?'Section 单元小测':'Unit Progress Check')+'</button>':''}</div>${missingSkill.length?`<span class="hint">${missingSkill.length} 题待核对 Skill</span>${picking?'':' <button data-missing-skill>查看题目</button>'}`:''}${list}${collection==='topic'&&!items.some(p=>p.id.startsWith('frq')||p.title.includes('结构题'))?`<div class="lib-pack-note">本主题暂无${group==='igcse-0455'?' Paper 2 结构题':' FRQ '}对应题。${frqs.length?` <button data-unit-frq>查看 ${unitLabel} ${group==='igcse-0455'?'结构题':'FRQ'}（${frqs.length}）</button>`:''}</div>`:''}${ss.length?`<details class="lib-source-list"><summary>原卷与待核对资料 · ${ss.filter(s=>s.collection===collection).length} 份</summary>${ss.filter(s=>s.collection===collection).map((s,i)=>`<div><span>${h(s.title)}<small>${h(s.reviewNote||'')} · ${s.questionCount||0} 题</small></span><button data-source-id="${h(s.id)}">核对原卷</button></div>`).join('')}</details>`:''}`;
   $('[data-missing-skill]')?.addEventListener('click',()=>bank({ids:missingSkill.map(q=>q.id),topic:'',type:'',title:'待标 Skill',context:'missing-skill-'+topic.id}));
   $('[data-unit-papers]')?.addEventListener('click',()=>go(route('all','progress')));
   $('[data-unit-frq]')?.addEventListener('click',()=>go(route('all','bank')+'/frq'));
-  main.querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>{const item=items[+b.dataset.pack];return publish(item.questionIds,item.title,item.skillTopic);});
+  main.querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>{const item=items[+b.dataset.pack];return publish(item.questionIds,item.title,item.skillTopic,item.assessmentCategory||'');});
   main.querySelectorAll('[data-preview-pack]').forEach(b=>b.onclick=()=>go(route(unitScope?'all':topic.id,'preview')+'/'+encodeURIComponent(collection+':'+items[+b.dataset.previewPack].id)));
   main.querySelectorAll('[data-source-id]').forEach(b=>b.onclick=()=>sourceView(ss.find(s=>s.id===b.dataset.sourceId)));
  }
@@ -333,9 +354,10 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   const raw=await getQuestions(),qs=initial.ids?raw:canonicalQuestions(raw);if(disposed)return;
   const storageKey=`lib-selection:${state.user.id}:${unitId}:${initial.context||'custom'}`;
   const selected=new Set(recall(storageKey,initial.ids||[]).filter(id=>qs.some(q=>q.id===id&&q.questionImages?.length)&&(!initial.ids||initial.ids.includes(id))));
-  let preview=null,filterTopic=initial.topic??(unitScope?'':topic.id),type=initial.type??'choice',search='',statusFilter='',usage='',skill='',collection='',onlySelected=false;
+  let preview=null,filterTopic=initial.topic??(unitScope?'':topic.id),type=initial.type??(group==='igcse-0455'?'':'choice'),search='',statusFilter='',usage='',skill='',collection='',onlySelected=false;
   const context=initial.title?`<div class="lib-bank-context"><button data-back-packs>返回作业包</button><strong>${h(initial.title)}</strong></div>`:'';
-  const filters=!initial.ids?`<details class="lib-filters"><summary>筛选<span data-filter-count></span></summary><div><label>范围<select data-filter-topic><option value="">整个 ${unitLabel}</option>${unit.topics.map(t=>`<option value="${t.id}" ${filterTopic===t.id?'selected':''}>${t.id} ${h(t.name||t.title)}</option>`).join('')}</select></label><label>题型<select data-type><option value="">全部</option><option value="choice" ${type==='choice'?'selected':''}>MCQ</option><option value="short" ${type==='short'?'selected':''}>FRQ · ${unitLabel}</option></select></label><label>Skill<select data-skill><option value="">全部</option>${subjectInfo(group).skills.flatMap((s,i)=>s.choice?[i+1]:[]).map(n=>`<option value="${n}">Skill ${n}</option>`).join('')}</select></label><label>来源<select data-collection><option value="">全部</option><option value="bank">Topic bank</option><option value="progress">Progress Check</option><option value="exam">Past papers</option></select></label><label>布置记录<select data-usage><option value="">全部</option><option value="unused">仅未布置</option><option value="used">仅已布置</option></select></label><label>核对状态<select data-filter-status><option value="">全部</option><option value="ready">已核对</option><option value="pending">待核对</option></select></label></div></details>`:'';
+  const skillOptions=(subjectInfo(group)?.skills||[]).filter(s=>group==='igcse-0455'||s.choice).map(s=>`<option value="${s.id}">${group==='igcse-0455'?'AO'+s.id+' · '+h(s.name):'Skill '+s.id}</option>`).join('');
+  const filters=!initial.ids?`<details class="lib-filters"><summary>筛选<span data-filter-count></span></summary><div><label>范围<select data-filter-topic><option value="">整个 ${unitLabel}</option>${unit.topics.map(t=>`<option value="${t.id}" ${filterTopic===t.id?'selected':''}>${t.id} ${h(t.name||t.title)}</option>`).join('')}</select></label><label>题型<select data-type><option value="">全部</option><option value="choice" ${type==='choice'?'selected':''}>MCQ</option><option value="short" ${type==='short'?'selected':''}>${group==='igcse-0455'?'Paper 2 结构题':'FRQ · '+unitLabel}</option></select></label><label>${group==='igcse-0455'?'AO 维度':'Skill'}<select data-skill><option value="">全部</option>${skillOptions}</select></label><label>来源<select data-collection><option value="">全部</option><option value="bank">Topic bank</option><option value="progress">Progress Check</option><option value="exam">Past papers</option></select></label><label>布置记录<select data-usage><option value="">全部</option><option value="unused">仅未布置</option><option value="used">仅已布置</option></select></label><label>核对状态<select data-filter-status><option value="">全部</option><option value="ready">已核对</option><option value="pending">待核对</option></select></label></div></details>`:'';
   content.innerHTML=`${context}<div class="lib-bank-top">${!initial.ids||initial.ids.length>8?'<label class="lib-search"><span class="sr-only">搜索题号或原文</span><input type="search" placeholder="题号或原文"></label>':''}${filters}<div class="lib-bank-actions">${initial.ids?'<details class="lib-filters lib-pick-menu"><summary>选择题目</summary><div><button type="button" data-pick>选全部可用题</button><button type="button" data-pick-only="unused">只选未布置题</button><button type="button" data-pick-only="ready">只选已核对题</button></div></details>':'<button type="button" data-pick>选择当前可用题</button>'}<button type="button" data-clear>清空选择</button><button data-selected-view aria-pressed="false" title="查看已选题目"></button><button class="primary" data-publish>布置所选</button></div></div><p class="lib-bank-scope" data-scope></p><div class="lib-bank"><details class="lib-bank-directory" open><summary>题目目录 <span data-visible-count></span></summary><div class="lib-question-list"></div></details><div class="lib-question-preview"></div></div>`;
   if(teacher){const pending=qs.filter(x=>x.status!=='ready').length;const top=$('.lib-bank-top');if(top&&pending)top.insertAdjacentHTML('beforeend',`<button data-review-queue>待核对 ${pending}</button>`);$('[data-review-queue]')?.addEventListener('click',()=>{statusFilter='pending';const sel=$('[data-filter-status]');if(sel)sel.value='pending';onlySelected=false;draw();});}
   if(matchMedia('(max-width:900px)').matches)$('.lib-bank-directory').open=false;
@@ -431,5 +453,5 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
      const more=document.createElement('a');more.href='#bank';more.dataset.teacherReturn='';more.className='secondary';more.textContent='去题库跨单元选题';
      content.prepend(more);
    }
- }else if(teacher&&mode==='preview'){if(!previewRef)throw Error('作业包入口已更新，请从作业包列表重新打开');const items=assignmentPacks(await getQuestions(),{topic:topic.id,course:group,unitLabel,collection:previewRef.collection}),item=items.find(p=>p.id===previewRef.id);if(!item){if(previewRef.collection==='topic'){toast('作业包已更新，请按 Skill 选择');go(route(topic.id,'packs'));return;}throw Error('作业包内容已更新，请返回列表重新选择');}await bank({ids:item.questionIds,topic:'',type:'',title:item.title,skillTopic:item.skillTopic,context:viewDetail,collection:previewRef.collection});}else if(teacher&&['packs','progress','exams'].includes(mode))await packs(mode==='packs'?'topic':mode==='exams'?'exam':'progress');else if(!teacher&&mode==='practice')await practice();else overview();}catch(e){error(e);}
+ }else if(teacher&&mode==='preview'){if(!previewRef)throw Error('作业包入口已更新，请从作业包列表重新打开');const items=await resolvedPacks(await getQuestions(),previewRef.collection),item=items.find(p=>p.id===previewRef.id);if(!item){if(previewRef.collection==='topic'){toast('作业包已更新，请重新选择');go(route(topic.id,'packs'));return;}throw Error('作业包内容已更新，请返回列表重新选择');}await bank({ids:item.questionIds,topic:'',type:'',title:item.title,skillTopic:item.skillTopic,context:viewDetail,collection:previewRef.collection});}else if(teacher&&['packs','progress','exams'].includes(mode))await packs(mode==='packs'?'topic':mode==='exams'?'exam':'progress');else if(!teacher&&mode==='practice')await practice();else overview();}catch(e){error(e);}
 }

@@ -48,6 +48,7 @@ const ECON_IDENTS = new Set([
   'AD','AS','SRAS','LRAS','SRPC','LRPC','PPC','APF',
   'MD','MS','MB','RR','ER','RRR','rr','IOR','IORB','DR','FFR','OMO',
   'SLF','DLF','QLF','NCI','CA','CFA','BOP','NX','Xn',
+  'HDI','GNI','NMW','FOP','MNC','MNCs','PC','EC','SC','PB','EB','SB','FC','VC','VAT','GST',
   'ATR','Gini','Area','Tax','Rev','Profit','Loss','Income','Wealth',
   'max','min','Max','Min',
 ]);
@@ -222,8 +223,10 @@ function tokenizeAndBuild(src) {
         const isUpperGreek = /^[Α-Ω]$/.test(sym);
         const isLowerGreek = /^[α-ω]$/.test(sym);
         const nonStretchy = ['↑', '↓', '↑↑', '↓↓'].includes(sym) ? ' stretchy="false"' : '';
+        const isArrow = ['→', '←', '↔', '⟶', '⟵', '⟷', '⟹', '⟸', '⟺', '↦'].includes(sym);
         if (isUpperGreek) pushAtom(`<mi mathvariant="normal">${sym}</mi>`);
         else if (isLowerGreek) pushAtom(`<mi>${sym}</mi>`);
+        else if (isArrow) pushAtom(`<mspace width="0.24em"/><mo lspace="0em" rspace="0em">${esc(sym)}</mo><mspace width="0.24em"/>`);
         else pushAtom(`<mo${nonStretchy}>${esc(sym)}</mo>`);
         continue;
       }
