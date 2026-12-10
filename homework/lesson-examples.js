@@ -5,6 +5,9 @@ const categories = {
   1: 'Principles and Models · 原理与模型',
   2: 'Interpretation · 解读与计算',
   3: 'Manipulation · 推演与预测',
+  AO1: 'AO1 Knowledge and understanding · 知识与理解',
+  AO2: 'AO2 Analysis · 分析与解读',
+  AO3: 'AO3 Evaluation · 评价与权衡',
 };
 const skillActions = {
   '1.A': '概念界定 · Describe a concept',
@@ -17,6 +20,9 @@ const skillActions = {
   '3.A': '结果预测 · Predict an outcome',
   '3.B': '跨市场传导 · Trace across markets',
   '3.C': '效应计算 · Calculate effect',
+  'AO1': '知识与理解 · Knowledge & Understanding',
+  'AO2': '分析与解读 · Analysis & Data/Diagrams',
+  'AO3': '评价与权衡 · Evaluation',
 };
 const letter = index => 'ABCDE'[index];
 
@@ -43,15 +49,17 @@ function questionText(item) {
     formatEconText(item.stem.slice(at + item.clue.length));
 }
 
-export function exampleMarkup(items, escape, {canPin = false} = {}) {
+export function exampleMarkup(items, escape, {focus = null, canPin = false} = {}) {
   if (!items?.length) return '';
   const escAttr = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const isIgcse = focus?.curriculum === 'cie-0455';
+  const practiceBadge = isIgcse ? 'Part II · 自测精练 · CIE Paper 1 Practice (4-Option MCQ)' : 'Part II · 自测精练 · AP Exam Practice';
   const cards = items.map((item, index) => {
     const skill = item.skill + ' · ' + (skillActions[item.skill] || '');
     return `<details class="lf-card" data-lf-card="${index}"${index === 0 ? ' open' : ''}>
       <summary>
         <span class="lf-term"><span class="lf-qnum">Q${index + 1}</span><strong><u>${escAttr(item.term)}</u></strong> <span class="lf-term-zh" lang="zh-CN">${escAttr(item.translation)}</span></span>
-        <span class="lf-skill" title="${escAttr(categories[item.skill?.[0]] || '')}">${escAttr(skill)}</span>
+        <span class="lf-skill" title="${escAttr(categories[item.skill] || categories[item.skill?.[0]] || '')}">${escAttr(skill)}</span>
         <span class="lf-rule">${formatEconText(item.rule)}</span>
       </summary>
       <div class="lf-example">
@@ -71,7 +79,7 @@ export function exampleMarkup(items, escape, {canPin = false} = {}) {
   return `<section id="focus-practice" class="lf-practice-section" aria-label="自测精练 · Self-Check Practice">
     <header class="lf-practice-head">
       <div>
-        <span class="lf-section-badge">Part II · 自测精练 · AP Exam Practice</span>
+        <span class="lf-section-badge">${practiceBadge}</span>
         <h2>考纲对齐自测题（共 ${items.length} 题 · 即选即评）</h2>
         <p class="lf-practice-sub">先结合题干高亮线索与「审题抓手」独立作答，点击选项后即可查看完整中英推导与干扰项排错。</p>
       </div>

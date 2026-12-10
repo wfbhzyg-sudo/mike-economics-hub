@@ -1,6 +1,7 @@
-// Precision SVG economic diagrams aligned with the College Board AP Micro & Macro CED.
+// Precision SVG economic diagrams aligned with the College Board AP Micro & Macro CED and Cambridge IGCSE 0455.
 // Geometry verified via headless browser getBBox() to guarantee zero box or viewBox text overflow.
 import {formatEconText} from './latex-math.js';
+import {IGCSE_TOPIC_MODELS, igcseStimulusFigure} from './igcse-diagrams.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -850,10 +851,12 @@ const TOPIC_MODELS = {
     pt(238, 129, 'E₁', -12, -5, C.slate, 'end') + pt(276, 112, 'E₂ (€ Appreciates / $ Depreciates)', 8, -8, C.blue) +
     txt(400, 58, 'S€', C.teal, 12) + txt(370, 196, 'D€₁', C.slate, 11) + txt(430, 182, 'D€₂', C.blue, 11.5)
   ),
+  ...IGCSE_TOPIC_MODELS,
 };
 
 // Exact quantitative & graphical stimulus figures referenced by item.figure in MCQs.
 export function stimulusFigure(key) {
+  if (typeof key === 'string' && key.startsWith('igcse-fig-')) return igcseStimulusFigure(key);
   switch (key) {
     case 'market-surplus':
       return svgWrap(420, 232, 'Linear supply starts at $2 and demand starts at $10. They intersect at quantity 8 and price $6.',
@@ -1035,7 +1038,7 @@ export function diagramMarkup(diagram) {
   return `<section class="lf-diagram-card" aria-label="${esc(diagram.title || '标准图解')}">
     <header class="lf-diagram-head">
       <div class="lf-diagram-title-row">
-        <span class="lf-section-badge">CED 标准图解 · Visual Model</span>
+        <span class="lf-section-badge">${esc(diagram.badge || 'CED 标准图解 · Visual Model')}</span>
         <h3>${formatEconText(diagram.title)}</h3>
       </div>
       ${diagram.axes ? `<p class="lf-diagram-axes">${formatEconText(diagram.axes)}</p>` : ''}

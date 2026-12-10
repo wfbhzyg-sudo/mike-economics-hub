@@ -163,6 +163,11 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    json(res, {unit:{id:unit.id,title:unit.title}, topics, topic:topic || null, focus, hasTextbook});
    return true;
  }
+ if(route[1]==='assessment-packs' && method==='GET'){
+   teacher();const unit=await unitFor(user,requestedUnit);
+   const record=await db.get('cie-templates:'+unit.id);
+   json(res,{packs:record?.owner===unit.owner?record.packs:[]});return true;
+ }
  if (route[1] === 'unit' && method === 'GET') {
    const unit = await unitFor(user, requestedUnit);
    const releases = user.role === 'teacher'
@@ -653,11 +658,11 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    if (legacy) {title=legacy.title;skillTopic=legacy.skillTopic;}
  }
  const courseIds=[...new Set(unitIds.map(unitId=>unitCourse(unitId)))];
- assert(courseIds.every(id=>subjectInfo(id)||classes.some(c=>c.managed&&c.course===id)),'有题目所属学科尚未登记，请先核对题库单元',400);
+ assert(courseIds.every(id=>subjectInfo(id)||classes.some(c=>c.managed&&c.course===id)||(draft&&id==='igcse-0455'&&unitIds.every(key=>canEdit(unitMap.get(key),user)))),'有题目所属学科尚未登记，请先核对题库单元',400);
  for(const selected of classes.filter(c=>c.managed&&audience.classIds.some(id=>classKey(id)===classKey(c.id)))){
    assert(courseIds.length===1&&courseIds[0]===selected.course,'所选题目与教学班学科不一致',400);
  }
- const courseLabel=courseIds.length===1?(subjectInfo(courseIds[0])?.full||classes.find(c=>c.course===courseIds[0])?.courseName):'跨学科';
+ const courseLabel=courseIds.length===1?(subjectInfo(courseIds[0])?.full||classes.find(c=>c.course===courseIds[0])?.courseName||primary.courseName):'跨学科';
  const courseClass=classes.find(c=>c.managed && c.course===courseIds[0] && audience.classIds.some(id=>classKey(id)===classKey(c.id)));
  const timing=validateTiming({...b,timeLimitMinutes:b.timeLimitMinutes??b.durationMinutes});
  const key='library-publish:'+hash(user.id+b.clientId);

@@ -247,3 +247,10 @@
     min-height:var(--ui-hit-size); align-content:center;
   }
 }
+
+.cie-evidence {margin-block:1rem;min-width:0}
+.cie-evidence h3 {font-size:1rem}
+.cie-evidence details {padding:.45rem 0;border-bottom:1px solid #d5dfe4}
+.cie-evidence summary {cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.cie-evidence p {margin:.35rem 0;line-height:1.5}
+.cie-evidence a {text-underline-offset:.18em}

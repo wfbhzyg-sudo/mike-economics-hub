@@ -1,3 +1,4 @@
+import {cambridgeCourse,objectives,taskTypes} from '../homework/cambridge-evidence.js';
 import {examColumns,selectedPaper,paperApplies} from '../homework/exam-groups.js';
 import {weightedPerformance} from '../homework/weighted-performance.js';
 import {categoryOf} from '../homework/assessment-category.js';
@@ -78,7 +79,9 @@ export function studentPerformance(submissions,assignments,mistakes,classes=[],l
     const snapshot=assignments.find(a=>a.courseId===course && a.courseSkills?.length);
     const supplied=classes.find(c=>c.managed&&c.course===course&&Array.isArray(c.courseSkills))?.courseSkills || snapshot?.courseSkills;
     const valid=supplied?.length>0 && supplied.length<=32 && supplied.every((s,i)=>s?.id===i+1&&typeof s.name==='string'&&s.name.length>0&&s.name.length<=100&&typeof s.choice==='boolean');
-    const definitions=valid?supplied:(subjectInfo(course)?.skills||[]);
+    const cie=course===cambridgeCourse;
+    const definitions=cie?objectives:(valid?supplied:(subjectInfo(course)?.skills||[]));
+    const tasks=new Map(), taskKeys=new Set();
     const first=numbers(),transfer=numbers();
     let comprehensiveAssessments=0;
     const skills=Array.from({length:definitions.length},()=>({...numbers(),questions:new Set(),references:[]}));
@@ -103,17 +106,34 @@ export function studentPerformance(submissions,assignments,mistakes,classes=[],l
       const source=evidenceByAssignment.get(a.id);
       if(!source)continue;
       const {s,grade,date}=source,parsed=Date.parse(date),weight=Number.isFinite(parsed)&&at-parsed<recency?2:1;
-      if(testsAllSkills(a))comprehensiveAssessments++;
+      if(!cie && testsAllSkills(a))comprehensiveAssessments++;
       const meta=new Map((s.rubricSnapshot||[]).map(q=>[q.id,q]));
       if(!a.performanceTransfer){
         const evidence=s.offlineEvidence;
         if(evidence?.scorePolicy==='cap-raw')add(first,Math.min(evidence.total,grade.maxPoints),grade.maxPoints,weight);
-        else add(first,evidence?.total??grade.total,evidence?.maxPoints??grade.maxPoints,weight);
+        else {
+          const firstTotal=cie?(grade.scoreSources?.first??grade.total):grade.total;
+          add(first,evidence?.total??firstTotal,evidence?.maxPoints??grade.maxPoints,weight);
+        }
       }
       for(const [i,q] of (grade.questions||[]).entries()){
         if(!Number.isFinite(q.score)||!(q.maxPoints>0)||q.score<0)continue;
         const info=meta.get(q.id),qid=info?.libraryQuestionId||info?.prompt?.trim()||a.id+':'+q.id;
         const samples=questionSkills(info,q,definitions);
+        if(cie && !a.performanceTransfer && info?.libraryQuestionId && !taskKeys.has(qid)){
+          const catalog=bank.get(qid);
+          const item=info.cambridgeItem || (catalog?.unitId?.startsWith(cambridgeCourse+'-unit-') && (catalog.version||1)===(info.libraryVersion||1)?{step:catalog.diagnosticStep,number:String(catalog.number),source:catalog.source,topic:catalog.topic}:null);
+          if(item && Object.hasOwn(taskTypes,item.step) && q.score<=q.maxPoints){
+            taskKeys.add(qid);
+            const group=tasks.get(item.step)||{step:item.step,count:0,earned:0,possible:0,losses:[]};
+            group.count++; group.earned+=q.score; group.possible+=q.maxPoints;
+            if(q.score<q.maxPoints)group.losses.unshift({submissionId:s.id,questionId:q.id,number:item.number,source:item.source,topic:item.topic,score:q.score,max:q.maxPoints,format:info.type});
+            tasks.set(item.step,group);
+            // A standalone subquestion can be marked as a total without point-by-point entry.
+            if(!samples.length && info.type==='short' && /^\d+[a-h]$/.test(item.number) && /^[123]$/.test(info.skill))
+              samples.push({skill:info.skill,score:q.score,max:q.maxPoints,pointId:item.number});
+          }
+        }
         if(a.performanceTransfer){
           const categories=Map.groupBy(samples,p=>p.skill);
           for(const [skill,items] of categories){
@@ -139,7 +159,7 @@ export function studentPerformance(submissions,assignments,mistakes,classes=[],l
     }
     const a=first.count>=2&&first.raw>=10?rate(first):null;
     const r=transfer.count>=3?rate(transfer):null;
-    const {index,weight,breakdown}=subjectInfo(course)?.family==='economics'
+    const {index,weight,breakdown}=cie?{index:a===null?null:scoreBand(a),weight:0,breakdown:null}:subjectInfo(course)?.family==='economics'
       ? weightedPerformance(available,grades)
       : {index:null,weight:0,breakdown:null};
     const axes=skills.map((axis,i)=>{
@@ -147,7 +167,7 @@ export function studentPerformance(submissions,assignments,mistakes,classes=[],l
       return {skill:i+1,name:definitions[i].name,comprehensiveAssessments,band:value?.level??null,value:value?.value??null,count:axis.questions.size,references:axis.references};
     });
     const focus=axes.filter(axis=>axis.band!==null).sort((a,b)=>a.value-b.value||b.count-a.count||a.skill-b.skill)[0]?.skill||null;
-    return {course,index,weight,breakdown,next:index&&index.level<5?round(index.level*20-index.value):null,first:a===null?null:round(a),
+    return {course,index,weight,breakdown,...(cie?{diagnosticTasks:[...tasks.values()].map(g=>({...g,band:g.count>=2&&g.possible>=4?scoreBand(rate(g)).level:null})).sort((a,b)=>rate(a)-rate(b))}:{}),next:index&&index.level<5?round(index.level*20-index.value):null,first:a===null?null:round(a),
       transfer:r===null?null:round(r),transferCount:transfer.count,works:first.count,points:first.raw,axes,focus,
       corrections:{done:mistakes.filter(m=>aIds.has(m.assignmentId)&&m.verification?.status==='passed').length,total:mistakes.filter(m=>aIds.has(m.assignmentId)).length}};
   });

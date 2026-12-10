@@ -42,7 +42,7 @@ const pages = new Set([
   "artwork.css",
   "使用说明.txt",
 ]);
-for(const f of ['homework/minimal-polish.css','homework/mobile-compact.css','homework/workspace-colors.css','homework/platform-feedback.js','homework/frq-studio.css','homework/answer-workspace.js','homework/answer-workspace.css','homework/ink-geometry.js','homework/writing-desk.js','homework/paper-text.js','homework/upload-writing.js','homework/workspace-controls.js','homework/workspace-controls.css','companion.js','companion.css','homework/lesson-panel.js','homework/closed-book.js','homework/lesson-diagrams.js','homework/latex-math.js','homework/lesson-examples.js','homework/mistake-navigation.js','homework/lesson-review.css','homework/mcq.js','homework/reading-positions.js','homework/mcq-import.js','homework/mcq.css'])pages.add(f);
+for(const f of ['homework/minimal-polish.css','homework/mobile-compact.css','homework/workspace-colors.css','homework/platform-feedback.js','homework/frq-studio.css','homework/answer-workspace.js','homework/answer-workspace.css','homework/ink-geometry.js','homework/writing-desk.js','homework/paper-text.js','homework/upload-writing.js','homework/workspace-controls.js','homework/workspace-controls.css','companion.js','companion.css','homework/lesson-panel.js','homework/closed-book.js','homework/lesson-diagrams.js','homework/igcse-diagrams.js','homework/igcse-lesson-focus.js','homework/latex-math.js','homework/lesson-examples.js','homework/mistake-navigation.js','homework/lesson-review.css','homework/mcq.js','homework/reading-positions.js','homework/mcq-import.js','homework/mcq.css'])pages.add(f);
 pages.add('homework/assessment-category.js');
 for (const path of workspaceAssets) pages.add(path);
 pages.add('homework/late-window.js');
@@ -50,6 +50,7 @@ pages.add('homework/exam-groups.js');
 pages.add('homework/correction-return.js');
 pages.add('homework/weighted-performance.js');
 pages.add('homework/handdrawn-icons.js');
+pages.add('homework/cambridge-evidence.js');
 pages.add('homework/device-mode.js');
 pages.add('homework/device-mode.css');
 pages.add('teacher/homeroom-links.html');
@@ -85,7 +86,7 @@ const server = createServer(async (request, response) => {
     const homeworkAsset = [
       "homework/index.html",
       "homework/class-learning-report.js","homework/app.js","homework/grade-journey.js","homework/grade-heatmap.js","homework/grade-journey-model.js","homework/grade-journey.css","homework/score-bands.js","homework/fit-panels.js","homework/score-grid.js","homework/answer-paper.js","homework/paper-entry-grid.js","homework/score-entry.js","homework/offline-question-entry.js","homework/view-memory.js","homework/correction-workspace.js","homework/student-correction-history.js","homework/flow.css","homework/form-feedback.js","homework/form-feedback.css",
-      "homework/style.css", "homework/workspace.css", "homework/workspace-ui.js","homework/submission-preview.js","homework/library-draft.js","homework/chapter-pack.js","homework/draft-question-editor.js",
+      "homework/style.css", "homework/workspace.css", "homework/workspace-ui.js","homework/submission-preview.js","homework/library-draft.js","homework/draft-question-editor.js",
       "homework/study-report-markup.js","homework/submission-poll.js","homework/nav.js","homework/learning-model.js","homework/learning-ui.js","homework/search-text.js","homework/assignment-roster.js","homework/question-marker.js","homework/question-view.js","homework/question-slices.js","homework/paper-download.js","homework/result-badge.js","homework/offline-answers.js","homework/topic-grid.js","homework/pdf-reader.js","homework/review-studio.js","homework/review-gallery.js","homework/review-save.js","homework/review-studio.css",
     ].includes(relative);
     if (

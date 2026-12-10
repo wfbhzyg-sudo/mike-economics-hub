@@ -29,6 +29,10 @@ export function focusMarkup(focus, {canPin = false} = {}) {
   const highlightPrimary = (value = '') => formatEconText(value, {primaryTerm});
   const fmt = (value = '') => formatEconText(value);
   const ruleSplit = focus.rule ? splitBilingualRule(focus.rule) : null;
+  const isIgcse = focus.curriculum === 'cie-0455';
+  const principleEyebrow = isIgcse ? 'CIE 0455 核心原理 · Core Principle' : 'CED 核心定律 · Core Principle';
+  const applyHeading = isIgcse ? 'Paper 1 &amp; Paper 2 解题步骤与评价框架 · Exam Technique' : '标准化解题步骤与实战应用 · How to Apply It';
+  const pitfallHeading = isIgcse ? 'CIE 0455 高频易错点与失分陷阱 · Common Pitfalls' : 'AP 高频易错点与概念辨析 · Common Pitfalls';
 
   const hasRichGuide = Boolean(focus.titleZh || formulas.length || mechanisms.length || focus.diagram);
   const jumpItems = [
@@ -75,7 +79,7 @@ export function focusMarkup(focus, {canPin = false} = {}) {
         ${canPin && focus.rule ? `<button type="button" class="lesson-pin" data-pin="rule" lang="zh-CN">固定这条重点</button>` : ''}
       </div>
       ${ruleSplit ? `<div class="lf-principle-card">
-        <div class="lf-principle-eyebrow">CED 核心定律 · Core Principle</div>
+        <div class="lf-principle-eyebrow">${principleEyebrow}</div>
         <p class="lf-principle-en"${ruleSplit.zh ? ' lang="en"' : ''}>${highlightPrimary(ruleSplit.en)}</p>
         ${ruleSplit.zh ? `<p class="lf-principle-zh" lang="zh-CN">${fmt(ruleSplit.zh)}</p>` : ''}
       </div>` : ''}
@@ -113,7 +117,7 @@ export function focusMarkup(focus, {canPin = false} = {}) {
     ${(focus.apply || applySteps.length) ? `<section id="focus-apply" data-focus="apply" class="lf-section lf-apply-section" tabindex="-1">
       <div class="lf-section-head">
         <span class="lf-section-num">04</span>
-        <h2>标准化解题步骤与实战应用 · How to Apply It</h2>
+        <h2>${applyHeading}</h2>
         ${canPin && focus.apply ? `<button type="button" class="lesson-pin" data-pin="apply" lang="zh-CN">固定解题步骤</button>` : ''}
       </div>
       ${focus.apply ? `<p class="lf-section-lead">${highlightPrimary(focus.apply)}</p>` : ''}
@@ -121,7 +125,7 @@ export function focusMarkup(focus, {canPin = false} = {}) {
     </section>` : ''}
 
     ${pitfalls.length ? `<section id="focus-pitfall" data-focus="pitfall" class="lf-section lf-pitfall-section" tabindex="-1">
-      <div class="lf-section-head"><span class="lf-section-num">05</span><h2>AP 高频易错点与概念辨析 · Common Pitfalls</h2></div>
+      <div class="lf-section-head"><span class="lf-section-num">05</span><h2>${pitfallHeading}</h2></div>
       <ul class="lf-pitfall-list">${pitfalls.map(item => `<li>${fmt(item)}</li>`).join('')}</ul>
     </section>` : ''}
 
@@ -243,7 +247,8 @@ export function mountLessonLinks(root, api) {
       dialog = document.createElement('dialog');
       dialog.className = 'lesson-panel';
       dialog.setAttribute('aria-label','学习重点');
-      dialog.innerHTML = `<header><div><small>课程教学包 · AP CED 对齐</small><h2>学习重点</h2></div>
+      const isIgRef = /^igcse/.test(reference.unit || '');
+      dialog.innerHTML = `<header><div><small>课程教学包 · ${isIgRef ? 'CIE 0455 对齐' : 'AP CED 对齐'}</small><h2>学习重点</h2></div>
         <button type="button" data-lesson-close>${context.number ? '回到第 ' + escape(context.number) + ' 题' : '返回题目'}</button></header>
         <div data-lesson-body></div>`;
       dialog.querySelector('[data-lesson-close]').onclick = () => close(true);
