@@ -40,7 +40,9 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
    }
    main.innerHTML='<section class="course-directory"><h1>我的课程</h1><nav aria-label="已选学科">'+enrolled.map(c=>{
      const count=units.filter(u=>unitCourse(u)===c.id).length;
-     return '<a href="#library/course/'+encodeURIComponent(c.id)+'" '+(requested===c.id?'aria-current="page"':'')+'><strong>'+h(c.name)+'</strong><span>'+h(count?count+' 个开放单元':'教材待开放')+'</span></a>';
+     // A managed course keeps its colour even when enrolment order changes.
+     const hue=Array.from(c.id).reduce((value,ch)=>(value*31+ch.charCodeAt(0))%360,0);
+     return '<a data-course-id="'+h(c.id)+'" style="--course-hue:'+hue+'" href="#library/course/'+encodeURIComponent(c.id)+'" '+(requested===c.id?'aria-current="page"':'')+'><strong>'+h(c.name)+'</strong><span>'+h(count?count+' 个开放单元':'教材待开放')+'</span></a>';
    }).join('')+'</nav>'+(requested?'<p role="status">'+(entry?h(entry.name)+'的教材尚未开放。':'当前未选修这门课。')+'</p>':'')+'</section>';
    if(entry)rememberCourse(state.user.id,entry.id);
    return;

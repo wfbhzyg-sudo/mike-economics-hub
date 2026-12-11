@@ -315,4 +315,79 @@ dialog.lib-board-detail:not([open]),dialog.lib-board-dialog:not([open]){display:
 
 
 
-.course-directory{max-width:65rem;margin:auto;padding:clamp(12px,3vw,32px)}.course-directory nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.75rem}.course-directory a{display:grid;gap:.3rem;padding:1rem 1.2rem;color:#18374d;text-decoration:none;background:white;border:1px solid #ccd6dd;border-radius:9px}.course-directory span{font-size:.85rem;color:#546b7b}.course-directory a:is(:focus-visible,:hover,[aria-current]){outline:2px solid #496779}
+.course-directory {
+  max-width: 65rem;
+  margin-inline: auto;
+  padding: clamp(14px, 3vw, 32px);
+}
+.course-directory nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 12px;
+}
+.course-directory a {
+  --course-paper: hsl(var(--course-hue, 215) 44% 92%);
+  --course-ink: hsl(var(--course-hue, 215) 38% 20%);
+  --course-rule: hsl(var(--course-hue, 215) 34% 58%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 84px;
+  padding: 14px 18px;
+  box-sizing: border-box;
+  border: 1px solid var(--course-rule);
+  border-inline-start-width: 5px;
+  border-radius: 10px;
+  background: var(--course-paper);
+  color: var(--course-ink);
+  text-decoration: none;
+}
+.course-directory a[data-course-id="macro"] {
+  --course-paper: #174e40;
+  --course-ink: #ffffff;
+  --course-rule: #36755e;
+}
+.course-directory a[data-course-id="micro"] {
+  --course-paper: #d9efff;
+  --course-ink: #14496b;
+  --course-rule: #65add9;
+}
+.course-directory a[data-course-id="igcse-0455"] {
+  --course-paper: #e2f2d9;
+  --course-ink: #2c5029;
+  --course-rule: #92bb80;
+}
+.course-directory a[data-course-id="psychology"] {
+  --course-paper: #eee5f8;
+  --course-ink: #503363;
+  --course-rule: #b59acb;
+}
+.course-directory a strong,
+.course-directory a span {
+  grid-column: 1;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+.course-directory a strong { font-size: 1rem; line-height: 1.35; }
+.course-directory a span { font-size: .8125rem; line-height: 1.4; }
+.course-directory a::after {
+  content: '';
+  grid-area: 1 / 2 / span 2;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 2px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.course-directory a[aria-current] { box-shadow: inset 0 0 0 2px currentColor; }
+.course-directory a:focus-visible { outline: 3px solid #174d70; outline-offset: 3px; }
+@media (hover: hover) {
+  .course-directory a:hover strong { text-decoration: underline; text-underline-offset: .2em; }
+}
+@media (max-width: 600px) {
+  .course-directory nav { gap: 8px; }
+  .course-directory a { min-height: 66px; padding: 10px 14px; }
+}
