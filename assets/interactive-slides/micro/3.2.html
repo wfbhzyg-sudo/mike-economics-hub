@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP Micro 3.2 · Short-Run Production Costs (短期生产成本曲线与产本镜像关系)</title>
+<style>
+:root {
+  --bg: #FAF8F3;
+  --surface: #FFFFFF;
+  --surface-alt: #F2EFE7;
+  --ink: #162436;
+  --muted: #4A5B6E;
+  --line: #DDD6C8;
+  --accent: #0E7490;
+  --accent-soft: #E0F2F7;
+  --warm: #C2410C;
+  --warm-soft: #FFEDD5;
+  --green: #15803D;
+  --green-soft: #DCFCE7;
+  --red: #B91C1C;
+  --red-soft: #FEE2E2;
+  --purple: #6D28D9;
+  --purple-soft: #EDE9FE;
+  --shadow: 0 10px 28px rgba(22, 36, 54, 0.08);
+  --font-serif: Georgia, "Songti SC", "STSong", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+}
+html.dark {
+  --bg: #0F1722;
+  --surface: #182334;
+  --surface-alt: #1E2C40;
+  --ink: #F1F5F9;
+  --muted: #B6C3D4;
+  --line: #2B3B52;
+  --accent: #38BDF8;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --warm: #FB923C;
+  --warm-soft: rgba(251, 146, 60, 0.14);
+  --green: #4ADE80;
+  --green-soft: rgba(74, 222, 128, 0.14);
+  --red: #F87171;
+  --red-soft: rgba(248, 113, 113, 0.15);
+  --purple: #C084FC;
+  --purple-soft: rgba(192, 132, 252, 0.15);
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.t-zh { display: none; }
+html.lang-zh .t-en { display: none; }
+html.lang-zh .t-zh { display: inline; }
+
+.app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+
+header.hud {
+  height: 52px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 18px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  z-index: 20;
+}
+.hud-left, .hud-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.course-pill {
+  font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: var(--ink); color: var(--bg); white-space: nowrap;
+}
+#slideBadge {
+  font-size: 15px; font-weight: 600; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;
+}
+.jump-bar { display: flex; align-items: center; gap: 4px; background: var(--surface-alt); padding: 3px; border-radius: 999px; }
+.jump-btn {
+  border: 0; background: transparent; color: var(--muted);
+  font: 600 13px/1 var(--font-sans); padding: 6px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.jump-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+.ctrl-btn {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 600 13.5px/1 var(--font-sans); padding: 7px 11px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+}
+.ctrl-btn:hover { background: var(--surface-alt); }
+.ctrl-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+main#stage { position: relative; flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden; }
+.slide {
+  position: absolute; inset: 0; display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  padding: clamp(14px, 2vh, 26px) clamp(22px, 3.8vw, 56px);
+  overflow-y: auto;
+}
+.slide.active { display: flex; }
+.slide-inner { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: clamp(12px, 1.6vh, 20px); }
+
+.eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1.slide-title { font-family: var(--font-serif); font-size: clamp(28px, 2.85vw, 42px); line-height: 1.2; font-weight: 700; color: var(--ink); }
+.hl { color: var(--warm); }
+.hl-b { color: var(--accent); }
+.hl-g { color: var(--green); }
+.hl-r { color: var(--red); }
+.abbr { font-size: 0.78em; font-weight: 500; opacity: 0.82; font-family: var(--font-sans); }
+sub { font-size: 0.72em; line-height: 0; vertical-align: -0.22em; font-weight: 700; }
+
+/* Progressive Reveal */
+@keyframes stepIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.step-item:not(.shown) { display: none !important; }
+.step-item.shown { animation: stepIn 0.24s ease both; }
+.step-item.dimmed { opacity: 0.54; }
+
+/* Story & Discovery Cards (Big >= 20px Back-Row Text) */
+.story-card {
+  background: var(--surface); border: 1.5px solid var(--line);
+  border-left: 6px solid var(--warm); border-radius: 16px;
+  padding: 18px 24px; box-shadow: var(--shadow);
+  font-size: clamp(20px, 1.85vw, 25px); line-height: 1.48;
+}
+.ask-card {
+  background: var(--accent-soft); border: 2px solid var(--accent);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
+}
+.ask-badge {
+  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+  background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.reveal-card {
+  background: var(--green-soft); border: 2px solid var(--green);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
+}
+.aha-badge {
+  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+  background: var(--green); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.warn-card {
+  background: var(--red-soft); border: 2px solid var(--red);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(19px, 1.75vw, 23px); line-height: 1.46;
+}
+.formula-banner {
+  background: var(--surface); border: 2px solid var(--accent); border-radius: 16px;
+  padding: 16px 24px; box-shadow: var(--shadow); text-align: center;
+  font-size: clamp(21px, 2vw, 27px); font-weight: 800; color: var(--ink);
+}
+
+/* Discovery Number Table */
+.econ-table {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px;
+  overflow: hidden; box-shadow: var(--shadow);
+  font-size: clamp(19px, 1.7vw, 23px);
+}
+.econ-table th {
+  background: var(--surface-alt); padding: 12px 16px; text-align: center;
+  font-weight: 800; color: var(--ink); border-bottom: 2px solid var(--line);
+}
+.econ-table td {
+  padding: 12px 16px; text-align: center; border-bottom: 1px solid var(--line); font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.econ-table tr:last-child td { border-bottom: 0; }
+.econ-table tr.hi-row td { background: var(--warm-soft); font-weight: 800; }
+.econ-table tr.win-row td { background: var(--green-soft); font-weight: 800; }
+.econ-table tr.step-row:not(.shown) { display: none; }
+.econ-table tr.step-row.shown { animation: stepIn 0.24s ease both; }
+.cell-reveal { opacity: 0; transition: opacity 0.25s ease; }
+.cell-reveal.shown { opacity: 1; }
+
+/* Stacked rows */
+.step-stack { display: flex; flex-direction: column; gap: 11px; }
+.big-row {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 14px 20px; box-shadow: var(--shadow); display: flex; gap: 14px; align-items: flex-start;
+}
+.big-row.accent { border-left: 6px solid var(--accent); }
+.big-row.warm { border-left: 6px solid var(--warm); }
+.big-row.green { border-left: 6px solid var(--green); }
+.big-row.red { border-left: 6px solid var(--red); }
+.big-row.purple { border-left: 6px solid var(--purple); }
+.row-num {
+  flex: 0 0 38px; height: 38px; border-radius: 10px;
+  background: var(--surface-alt); color: var(--ink);
+  font-weight: 800; font-size: 19px; display: grid; place-items: center;
+}
+.row-body { flex: 1; min-width: 0; }
+.row-head { font-size: clamp(19px, 1.75vw, 23px); font-weight: 700; line-height: 1.32; margin-bottom: 3px; }
+.row-text { font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.44; color: var(--muted); }
+.row-text strong { color: var(--ink); }
+
+/* Split Graph + Guided Discovery Panel */
+.split-stage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr); gap: 22px; align-items: center; }
+.graph-card {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px;
+  padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center;
+}
+.graph-card svg { width: 100%; height: auto; max-height: min(470px, 56vh); display: block; }
+.graph-card figure { width: 100%; margin: 0; }
+.graph-card figcaption { display: none; }
+.graph-caption {
+  margin-top: 10px; width: 100%; background: var(--surface-alt); border-radius: 10px;
+  padding: 10px 14px; font-size: clamp(17px, 1.45vw, 18.5px); line-height: 1.4; color: var(--ink); font-weight: 600;
+}
+svg text.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.svg-step { opacity: 0; transition: opacity 0.3s ease; }
+.svg-step.shown { opacity: 1; }
+
+.step-spotlight { display: flex; flex-direction: column; gap: 10px; }
+.spot-card {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 13px 18px; font-size: clamp(18.5px, 1.65vw, 21.5px); line-height: 1.42;
+  box-shadow: var(--shadow);
+}
+.spot-card.dimmed { padding: 9px 15px; font-size: 17.5px; line-height: 1.35; box-shadow: none; }
+.spot-card.current { border-color: var(--accent); border-width: 2.5px; background: var(--accent-soft); }
+.spot-card.warn-spot { border-color: var(--red); background: var(--red-soft); }
+.spot-card.win-spot { border-color: var(--green); background: var(--green-soft); }
+.spot-tag { display: inline-block; font-size: 13.5px; font-weight: 800; letter-spacing: 0.04em; color: var(--accent); margin-bottom: 4px; }
+.spot-card.warn-spot .spot-tag { color: var(--red); }
+.spot-card.win-spot .spot-tag { color: var(--green); }
+
+/* Compare columns */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.compare-col {
+  background: var(--surface); border: 2px solid var(--line); border-radius: 16px;
+  padding: 18px 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 11px;
+}
+.compare-col.left { border-top: 6px solid var(--accent); }
+.compare-col.right { border-top: 6px solid var(--warm); }
+.compare-col h2 { font-size: clamp(20px, 1.85vw, 25px); line-height: 1.25; }
+.compare-item {
+  background: var(--surface-alt); border-radius: 10px; padding: 11px 15px;
+  font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.4;
+}
+
+/* Interactive Lab Controls */
+.lab-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 10px; width: 100%; }
+.lab-btn {
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 700 15.5px/1.2 var(--font-sans); padding: 9px 14px; border-radius: 10px; cursor: pointer;
+}
+.lab-btn:hover { background: var(--surface-alt); }
+.lab-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.lab-slider-row {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  background: var(--surface-alt); padding: 10px 16px; border-radius: 12px; font-size: 18px; font-weight: 700; margin-top: 8px;
+}
+.lab-slider-row input[type="range"] { flex: 1; height: 8px; accent-color: var(--accent); cursor: pointer; }
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.metric-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; text-align: center; }
+.metric-lbl { font-size: 14.5px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+.metric-val { font-size: clamp(20px, 1.9vw, 24px); font-weight: 800; color: var(--ink); }
+
+/* Classifier & Interactive Quiz Cards */
+.cls-list { display: flex; flex-direction: column; gap: 10px; }
+.cls-item {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 13px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  box-shadow: var(--shadow); font-size: clamp(18px, 1.55vw, 20.5px); font-weight: 600;
+}
+.cls-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.cls-btn {
+  border: 1.5px solid var(--line); background: var(--surface-alt); color: var(--ink);
+  font: 700 15.5px/1.1 var(--font-sans); padding: 8px 13px; border-radius: 9px; cursor: pointer;
+}
+.cls-btn.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+.cls-btn.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+
+/* Chain Builder */
+.chain-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.chain-tile {
+  border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 700 18.5px/1.3 var(--font-sans); padding: 13px 16px; border-radius: 12px; cursor: pointer; box-shadow: var(--shadow);
+}
+.chain-tile:hover { border-color: var(--accent); }
+.chain-tile.picked { opacity: 0.35; pointer-events: none; }
+.chain-slot { background: var(--accent-soft); border: 2px solid var(--accent); color: var(--ink); font-size: 18.5px; font-weight: 700; padding: 11px 15px; border-radius: 12px; }
+.chain-arrow { font-size: 22px; font-weight: 800; color: var(--warm); }
+
+/* MCQ & FRQ */
+.mcq-fig-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow); }
+.mcq-fig-box figure { margin: 0; }
+.mcq-fig-box svg { width: 100%; height: auto; max-height: 255px; display: block; }
+.mcq-fig-box figcaption { display: none; }
+.mcq-stem { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 16px 22px; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.46; box-shadow: var(--shadow); }
+.mcq-clue { background: #FEF08A; color: #162436; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+.mcq-coach { background: var(--warm-soft); border-left: 5px solid var(--warm); border-radius: 10px; padding: 12px 16px; font-size: 18px; line-height: 1.44; }
+.mcq-opts { display: flex; flex-direction: column; gap: 8px; }
+.mcq-opt {
+  text-align: left; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 12px; padding: 11px 16px; font: 500 clamp(17px, 1.45vw, 19.5px)/1.36 var(--font-sans);
+  cursor: pointer; display: flex; gap: 11px; align-items: baseline;
+}
+.mcq-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
+.mcq-opt b { flex: 0 0 24px; font-size: 18.5px; color: var(--accent); }
+.mcq-opt.correct { background: var(--green-soft); border-color: var(--green); border-width: 2px; }
+.mcq-opt.wrong { background: var(--red-soft); border-color: var(--red); }
+.mcq-exp { background: var(--green-soft); border-left: 5px solid var(--green); border-radius: 12px; padding: 13px 18px; font-size: 18px; line-height: 1.44; display: none; }
+.mcq-exp.shown { display: block; }
+
+.frq-prompt { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 18px 24px; font-size: clamp(19px, 1.7vw, 22.5px); line-height: 1.5; box-shadow: var(--shadow); }
+.frq-input { width: 100%; min-height: 82px; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 16px; font: 500 18.5px/1.44 var(--font-sans); background: var(--surface); color: var(--ink); }
+.frq-rubric { display: none; background: var(--green-soft); border: 1.5px solid var(--green); border-radius: 14px; padding: 16px 22px; font-size: clamp(18px, 1.55vw, 20px); line-height: 1.5; }
+.frq-rubric.shown { display: block; }
+
+footer.dock {
+  height: 52px; flex-shrink: 0;
+  display: flex; align-items: center; gap: 14px; padding: 0 20px;
+  background: var(--surface); border-top: 1px solid var(--line); z-index: 20;
+}
+.nav-btn { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 700 15px/1 var(--font-sans); padding: 9px 17px; border-radius: 999px; cursor: pointer; }
+.nav-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.prog-track { flex: 1; height: 7px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; }
+#progFill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--warm)); transition: width 0.25s ease; }
+#stepHint { font-size: 15px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+canvas#penCanvas { position: fixed; inset: 52px 0 52px 0; z-index: 15; pointer-events: none; }
+canvas#penCanvas.drawing { pointer-events: auto; cursor: crosshair; }
+
+@media (max-width: 1180px) {
+  .jump-bar { display: none; }
+}
+@media (max-width: 1120px), (max-height: 800px) {
+  .slide { padding: 10px 22px; }
+  .slide-inner { gap: 9px; }
+  h1.slide-title { font-size: clamp(23px, 2.35vw, 32px); }
+  .story-card, .ask-card, .reveal-card, .warn-card { padding: 12px 16px; font-size: clamp(17.5px, 1.65vw, 20.5px); line-height: 1.38; }
+  .big-row { padding: 10px 15px; }
+  .row-head { font-size: clamp(17.5px, 1.6vw, 20px); }
+  .row-text { font-size: clamp(17px, 1.45vw, 18.5px); }
+  .spot-card { padding: 10px 14px; font-size: clamp(17px, 1.5vw, 19px); }
+  .spot-card.dimmed { padding: 7px 12px; font-size: 17px; }
+  .graph-card { padding: 10px; }
+  .graph-card svg { max-height: 44vh; }
+  .graph-caption { padding: 8px 12px; font-size: 17px; }
+  .mcq-fig-box svg { max-height: 195px; }
+  .mcq-stem { padding: 11px 15px; font-size: 17.5px; }
+  .mcq-opts { gap: 6px; }
+  .mcq-opt { padding: 8px 13px; font-size: 17px; }
+  .mcq-exp { padding: 9px 13px; font-size: 17px; }
+  .econ-table th, .econ-table td { padding: 9px 12px; font-size: 18px; }
+  .cls-item { padding: 10px 14px; font-size: 17.5px; }
+  .compare-col { padding: 13px 16px; gap: 8px; }
+  .compare-item { padding: 9px 13px; font-size: 17.5px; }
+  .frq-prompt { padding: 13px 18px; font-size: 18px; }
+  .frq-input { min-height: 64px; font-size: 17.5px; }
+  .frq-rubric { padding: 12px 16px; font-size: 17px; }
+}
+@media (max-width: 860px) {
+  .split-stage, .compare-grid { grid-template-columns: 1fr; }
+}
+
+/* === ECON_ABBR_CSS_START === */
+.abbr-full {
+  font-size: 0.78em;
+  font-weight: 500;
+  opacity: 0.80;
+  margin-left: 0.16em;
+  text-transform: none;
+  letter-spacing: 0;
+  font-style: normal;
+  white-space: normal;
+}
+h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
+  font-size: 0.48em;
+  vertical-align: middle;
+  opacity: 0.84;
+}
+.abbr-svg-key {
+  margin-top: 6px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted, #94a3b8);
+  background: rgba(127, 127, 127, 0.09);
+  text-align: center;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+.abbr-svg-key strong {
+  color: var(--ink, inherit);
+  font-weight: 600;
+}
+/* === ECON_ABBR_CSS_END === */
+
+/* === Portal Embed Adapter === */
+html.portal-embed .home-link,
+html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
+@media (max-width: 1180px) {
+  html.portal-embed header.hud { gap: 8px; padding-inline: 12px; }
+  html.portal-embed header.hud .pill,
+  html.portal-embed header.hud .brand-tag { max-width: 440px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.portal-embed header.hud .jump-tabs,
+  html.portal-embed header.hud .hud-jumps { display: none !important; }
+}
+@media (max-height: 680px) {
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; overflow-y: auto !important; padding-top: 14px !important; padding-bottom: 14px !important; }
+  html.portal-embed .scene-head { margin-bottom: 10px !important; }
+}
+@media (max-width: 720px) {
+  html.portal-embed header.hud { flex-wrap: nowrap; height: 42px; min-height: 42px; padding: 0 10px; gap: 6px; }
+  html.portal-embed header.hud #slideBadge { display: none !important; }
+  html.portal-embed header.hud .controls { gap: 4px; flex-wrap: nowrap; }
+  html.portal-embed header.hud .ctrl-btn,
+  html.portal-embed header.hud .ghost-btn { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
+  html.portal-embed header.hud #replayBtn,
+  html.portal-embed header.hud #fsBtn,
+  html.portal-embed header.hud #penBtn { display: none !important; }
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; align-items: stretch !important; overflow-y: auto !important; padding: 14px 12px 16px !important; }
+  html.portal-embed .footer,
+  html.portal-embed footer.dock { padding: 0 10px; gap: 6px; }
+  html.portal-embed #stepHint { font-size: 11px; white-space: nowrap; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hud">
+    <div class="hud-left">
+      <span class="course-pill">AP Micro 3.2</span>
+      <span id="slideBadge"></span>
+      <div class="jump-bar">
+        <button type="button" class="jump-btn active" data-jump="0"><span class="t-en">1. Story &amp; Intuition</span><span class="t-zh">1. 情境与推导</span></button><button type="button" class="jump-btn" data-jump="2"><span class="t-en">2. Core Model</span><span class="t-zh">2. 核心图示</span></button><button type="button" class="jump-btn" data-jump="4"><span class="t-en">3. Formula &amp; Lab</span><span class="t-zh">3. 演算与实验</span></button><button type="button" class="jump-btn" data-jump="6"><span class="t-en">4. Recap &amp; Traps</span><span class="t-zh">4. 复盘与避坑</span></button><button type="button" class="jump-btn" data-jump="7"><span class="t-en">5. AP Practice &amp; FRQ</span><span class="t-zh">5. 真题与 FRQ</span></button>
+      </div>
+    </div>
+    <div class="hud-right">
+      <button type="button" class="ctrl-btn" id="penBtn"><span class="t-en">Pen (D)</span><span class="t-zh">画笔 (D)</span></button>
+      <button type="button" class="ctrl-btn" id="langBtn">EN / 中文 (L)</button>
+      <button type="button" class="ctrl-btn" id="themeBtn"><span class="t-en">Dark (T)</span><span class="t-zh">黑板 (T)</span></button>
+      <button type="button" class="ctrl-btn" id="fsBtn"><span class="t-en">Full (F)</span><span class="t-zh">全屏 (F)</span></button>
+    </div>
+  </header>
+
+  <main id="stage"></main>
+  <canvas id="penCanvas"></canvas>
+
+  <footer class="dock">
+    <button type="button" class="nav-btn" id="prevBtn"><span class="t-en">← Prev</span><span class="t-zh">← 上一步</span></button>
+    <button type="button" class="nav-btn primary" id="nextBtn"><span class="t-en">Next Step →</span><span class="t-zh">下一步 →</span></button>
+    <div class="prog-track"><div id="progFill"></div></div>
+    <span id="stepHint"></span>
+  </footer>
+</div>
+
+<script>
+const SLIDES = [{"badge":"3.2 · New-Lesson Hook","badgeZh":"3.2 · 新课情境导入","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Mirror Image of Production = Nike-Swoosh MC &amp; U-Shaped ATC!</span><span class=\"t-zh\">第一幕 · 产量曲线一倒过来，就是经典的耐克勾 MC 与 U 型 ATC！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Why Is <span class=\"hl\">MC</span> a Nike Swoosh &amp; <span class=\"hl-g\">ATC</span> a “U”?</span><span class=\"t-zh\">为什么 <span class=\"hl\">MC</span> 像耐克勾、<span class=\"hl-g\">ATC</span> 像大写的 U？</span></h1>\n      <div class=\"story-card step-item\" data-step=\"1\"><span class=\"t-en\">Sam pays $100/day fixed rent (<strong>TFC</strong>) even if he bakes 0 loaves, plus $20/baker (<strong>TVC</strong>). When Baker #2’s MP shoots UP to 16 loaves, each extra loaf gets CHEAPER (<strong>MC falls</strong>). Once MP drops (crowding!), each extra loaf gets PRICIER (<strong>MC rises</strong>)!</span><span class=\"t-zh\">Sam 每天固定房租 $100（<strong>TFC</strong>），每招 1 人付 $20（<strong>TVC</strong>）。分工让 MP 上升时，每多烤 1 个面包越便宜（<strong>MC 下降</strong>）；拥挤让 MP 下降后，每多烤 1 个越来越贵（<strong>MC 上升</strong>）！</span></div>\n      <div class=\"ask-card step-item\" data-step=\"2\">\n        <div class=\"ask-badge\"><span class=\"t-en\">ASK THE CLASS · PREDICT FIRST!</span><span class=\"t-zh\">全班先猜 · 先想再点！</span></div><br>\n        <span class=\"t-en\">As output Q increases, why do <strong>ATC</strong> and <strong>AVC</strong> get closer and closer together — yet NEVER touch?</span><span class=\"t-zh\">随着产量 Q 增加，为什么 <strong>ATC</strong> 和 <strong>AVC</strong> 越靠越近、却永远不会相交？</span>\n      </div>\n      <div class=\"reveal-card step-item\" data-step=\"3\">\n        <div class=\"aha-badge\"><span class=\"t-en\">DISCOVERY</span><span class=\"t-zh\">课堂顿悟</span></div><br>\n        <span class=\"t-en\"><strong>THE VERTICAL GAP IS AFC (= TFC / Q)!</strong> Spreading $100 rent over more loaves shrinks AFC forever toward $0, but AFC can NEVER reach $0!</span><span class=\"t-zh\"><strong>两条线的垂直间距就是 AFC（= TFC / Q）！</strong>固定房租摊到更多面包上越来越小，但永远大于 $0！</span>\n      </div>\n      <div class=\"story-card step-item\" data-step=\"4\" style=\"border-left-color:var(--accent);\"><span class=\"t-en\"><strong>3 Iron Laws of Short-Run Costs:</strong> ① <strong>Nike-swoosh MC</strong> is the mirror image of MP! ② <strong>MC cuts BOTH AVC and ATC at their exact minimums!</strong> ③ Changing Fixed Cost moves ATC &amp; AFC — <strong>NEVER MC or AVC!</strong></span><span class=\"t-zh\"><strong>短期成本三大铁律：</strong>① <strong>耐克勾 MC</strong> 与 MP 互为倒影；② <strong>MC 精准穿过 AVC 与 ATC 的最低点</strong>；③ 固定成本变动只移 ATC/AFC，<strong>绝不动 MC 和 AVC</strong>！</span></div>\n    "},{"badge":"3.2 · Intuition Check","badgeZh":"3.2 · 两问常识推演","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Two Common-Sense Questions Unlock the Core Logic!</span><span class=\"t-zh\">第一幕 · 两道常识追问，直接打通底层逻辑！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Test Your Reflexes: <span class=\"hl-r\">Rent Hike</span> vs. <span class=\"hl-b\">Wage Hike</span></span><span class=\"t-zh\">秒判测试：<span class=\"hl-r\">涨房租</span> vs. <span class=\"hl-b\">涨时薪</span></span></h1>\n      <div class=\"compare-grid\">\n        <div class=\"compare-col left\">\n          <h2 style=\"color:var(--accent);\"><span class=\"t-en\">Case A · Landlord Raises Rent +$50/day</span><span class=\"t-zh\">情境 A · 房东每天涨房租 $50</span></h2>\n          <div class=\"compare-item step-item\" data-step=\"1\" style=\"background:var(--accent-soft);\"><span class=\"t-en\">Which curves shift UP: AFC, AVC, ATC, or MC?</span><span class=\"t-zh\">AFC、AVC、ATC、MC 里哪几条曲线会上移？</span></div>\n          <div class=\"compare-item step-item\" data-step=\"2\" style=\"background:var(--green-soft);\"><span class=\"t-en\"><strong>ONLY AFC and ATC shift UP!</strong> Fixed cost does NOT depend on Q → <strong>AVC and MC DO NOT MOVE!</strong></span><span class=\"t-zh\"><strong>只有 AFC 和 ATC 上移！</strong>固定成本与产量无关 → <strong>AVC 和 MC 纹丝不动！</strong></span></div>\n        </div>\n        <div class=\"compare-col right\">\n          <h2 style=\"color:var(--warm);\"><span class=\"t-en\">Case B · Baker Hourly Wage Rises +$5/hr</span><span class=\"t-zh\">情境 B · 面包师时薪涨 $5</span></h2>\n          <div class=\"compare-item step-item\" data-step=\"3\" style=\"background:var(--accent-soft);\"><span class=\"t-en\">Now variable labor cost rises per loaf. Which curves shift UP?</span><span class=\"t-zh\">现在每做 1 个面包的可变人工成本涨了，哪几条曲线上移？</span></div>\n          <div class=\"compare-item step-item\" data-step=\"4\" style=\"background:var(--warm-soft);\"><span class=\"t-en\"><strong>MC, AVC, AND ATC all shift UP!</strong> (Only AFC stays unchanged because fixed rent didn’t change!)</span><span class=\"t-zh\"><strong>MC、AVC、ATC 全部上移！</strong>（只有 AFC 不变，因为固定房租没变！）</span></div>\n        </div>\n      </div>\n    "},{"badge":"3.2 · Core AP Model","badgeZh":"3.2 · 核心图示逐层拆解","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Now See Your Discovery Become the Official AP Diagram!</span><span class=\"t-zh\">第二幕 · 把刚推出的直觉画成 AP 官方核心图示！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Short-Run Production Costs</span><span class=\"t-zh\">短期生产成本曲线与产本镜像关系</span></h1>\n      <div class=\"split-stage\">\n        <div class=\"graph-card\">\n          <svg class=\"lf-diagram-svg\" viewBox=\"0 0 560 260\" role=\"img\" aria-label=\"Short-run marginal cost intersecting minimum AVC and minimum ATC\"><rect width=\"560\" height=\"260\" rx=\"8\" fill=\"#fcfcfa\"/><g stroke=\"#e6edf2\" stroke-width=\"1\"><line x1=\"76\" y1=\"80\" x2=\"446\" y2=\"80\"/><line x1=\"76\" y1=\"123\" x2=\"446\" y2=\"123\"/><line x1=\"76\" y1=\"167\" x2=\"446\" y2=\"167\"/><line x1=\"169\" y1=\"36\" x2=\"169\" y2=\"210\"/><line x1=\"261\" y1=\"36\" x2=\"261\" y2=\"210\"/><line x1=\"354\" y1=\"36\" x2=\"354\" y2=\"210\"/></g><path d=\"M76 32V210H452\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.8\"/><path d=\"M72.5 38L76 31L79.5 38 M446 206.5L453 210L446 213.5\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.5\"/><text x=\"64\" y=\"24\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Cost per Unit ($)</text><text x=\"446\" y=\"242\" text-anchor=\"end\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Output (Q)</text><path d=\"M114 162 Q 208 198 244 166 Q 304 122 378 52\" fill=\"none\" stroke=\"#a64834\" stroke-width=\"2.6\"/><path d=\"M114 80 Q 238 154 280 136 Q 342 114 416 74\" fill=\"none\" stroke=\"#1e5788\" stroke-width=\"2.4\"/><path d=\"M114 140 Q 216 184 244 166 Q 314 140 416 102\" fill=\"none\" stroke=\"#1c6b5e\" stroke-width=\"2.4\"/><circle cx=\"244\" cy=\"166\" r=\"3.5\" fill=\"#1c6b5e\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"252\" y=\"180\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#1c6b5e\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">min AVC</text><circle cx=\"280\" cy=\"136\" r=\"3.5\" fill=\"#1e5788\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"288\" y=\"128\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">min ATC</text><line x1=\"164\" y1=\"111\" x2=\"164\" y2=\"160\" stroke=\"#94621b\" stroke-width=\"1.8\"/><text x=\"170\" y=\"138\" text-anchor=\"start\" font-size=\"10.2\" font-weight=\"650\" fill=\"#94621b\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">AFC = ATC − AVC</text><text x=\"382\" y=\"52\" text-anchor=\"start\" font-size=\"12\" font-weight=\"650\" fill=\"#a64834\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">MC</text><text x=\"420\" y=\"74\" text-anchor=\"start\" font-size=\"11.5\" font-weight=\"650\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">ATC</text><text x=\"420\" y=\"104\" text-anchor=\"start\" font-size=\"11.5\" font-weight=\"650\" fill=\"#1c6b5e\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">AVC</text></svg>\n          <div class=\"graph-caption step-item\" data-step=\"4\">\n            <span class=\"t-en\"><strong>Key Takeaway:</strong> TC = TFC + TVC and ATC = AFC + AVC; diminishing MP forces MC (= W / MP) upward, intersecting AVC and ATC at their minimums.</span><span class=\"t-zh\"><strong>一图口诀：</strong>作图避坑：若你在 FRQ 中画的 ATC 最低点没有落在与 MC 的交点上，该曲线得分将被直接扣除！</span>\n          </div>\n        </div>\n        <div class=\"step-spotlight\">\n          \n      <div class=\"spot-card  step-item\" data-step=\"1\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 1 · READ THE MODEL</span><span class=\"t-zh\">第 1 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Define and calculate Total Cost（TC = TFC + TVC）and per-unit costs（AFC, AVC, ATC.</span><span class=\"t-zh\">先画钩状 MC 与双 U 型均线：MC 先短暂下降再陡峭上升；AVC 在下、ATC 在上，两者皆呈 U 型，且右侧开口距离（即 AFC）随 Q 增加逐渐收窄。</span>\n      </div>\n    \n      <div class=\"spot-card  step-item\" data-step=\"2\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 2 · READ THE MODEL</span><span class=\"t-zh\">第 2 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Explain the U-shapes and geometric positions of MC, AVC, ATC, and continuously declining AFC.</span><span class=\"t-zh\">锁定两个黄金交点：MC 上升段先在较小产量 Q₁ 处穿过 AVC 的最低点（min AVC），随后在较大产量 Q₂ 处穿过 ATC 的最低点（min ATC）。</span>\n      </div>\n    \n      <div class=\"spot-card win-spot step-item\" data-step=\"3\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 3 · READ THE MODEL</span><span class=\"t-zh\">第 3 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Predict how changes in fixed costs versus variable costs shift cost curves, and connect MP/AP inversely to MC/AVC.</span><span class=\"t-zh\">识别单调递减的 AFC：AFC 从左上向右下渐近贴近横轴（直角双曲线），是短期中唯一随产量增加【全程连续下降】的成本指标。</span>\n      </div>\n    \n          <div class=\"spot-card warn-spot step-item\" data-step=\"4\">\n            <div class=\"spot-tag\"><span class=\"t-en\">STEP 4 · LOCK IN THE RULE</span><span class=\"t-zh\">第 4 步 · 锁定核心判断规则</span></div>\n            <span class=\"t-en\">TC = TFC + TVC and ATC = AFC + AVC; diminishing MP forces MC (= W / MP) upward.</span><span class=\"t-zh\">TC = TFC + TVC and ATC = AFC + AVC; diminishing MP forces MC (= W / MP) upward.</span>\n          </div>\n        </div>\n      </div>\n    "},{"badge":"3.2 · How It Works","badgeZh":"3.2 · 核心传导机制精讲","steps":3,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Deepen the Intuition — Cause → Channel → Result!</span><span class=\"t-zh\">第二幕 · 深挖底层因果链条：诱因 → 传导 → 结果！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Why <span class=\"hl-b\">Short-Run Production Costs</span> Works This Way</span><span class=\"t-zh\">彻底搞懂<span class=\"hl-b\">短期生产成本曲线与产本镜像关系</span>的底层逻辑</span></h1>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"1\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Fixed costs (TFC &amp; AFC) — Key Concept</span><span class=\"t-zh\">为什么短期 MC 曲线呈钩状 / U 型向上倾斜？</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Fixed costs (TFC &amp; AFC): Define and calculate Total Cost（TC = TFC + TVC）and per-unit costs（AFC, AVC, ATC.</span><span class=\"t-zh\">起初专业化分工使 MP ↑ → 新增每单位产出耗时减少 → MC ↓；越过分工拐点后，边际报酬递减规律生效（MP ↓） → 每多造 1 件产品需要投入越来越多额外工时 → MC = W / MP 持续上升。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"2\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Variable costs (TVC &amp; AVC) — Key Concept</span><span class=\"t-zh\">为什么 min ATC 一定出现在 min AVC 的右上方？</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Variable costs (TVC &amp; AVC): Explain the U-shapes and geometric positions of MC, AVC, ATC, and continuously declining AFC.</span><span class=\"t-zh\">当产量刚越过 min AVC 时，虽然 AVC 开始微弱上升，但 AFC 仍在快速下降（摊薄效应强于 AVC 升幅），因此 ATC = AFC + AVC 还会继续向下走一段，直到 AVC 的上升幅度恰好抵消 AFC 的下降幅度（即 MC = ATC）才触底反弹。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Total cost &amp; Average total cost (TC &amp; ATC) — Key Concept</span><span class=\"t-zh\">成本曲线平移判别法则（定额 vs. 从量）</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Total cost &amp; Average total cost (TC &amp; ATC): Predict how changes in fixed costs versus variable costs shift cost curves.</span><span class=\"t-zh\">① 固定成本变动（厂房租金、财产保险、Lump-sum tax / subsidy）：仅移动 TFC、AFC、TC、ATC，【MC 与 AVC 纹丝不动】；</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"3.2 · Worked Steps","badgeZh":"3.2 · 公式与分步演算","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 3 · Earn the Formula &amp; Walk Through a Worked Example!</span><span class=\"t-zh\">第三幕 · 顺理成章记公式 + 手把手走一遍标准解题步骤！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Key Formula &amp; <span class=\"hl\">Step-by-Step</span> Application</span><span class=\"t-zh\">核心公式与<span class=\"hl\">三步标准解法</span></span></h1>\n      <div class=\"formula-banner step-item\" data-step=\"1\">TC = TFC + TVC ｜ 当 Q = 0 时：TVC = 0，TC(0) = TFC ｜ TVC(Q) = Σ MC</div>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"2\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">总量成本恒等式 (Total Cost Identities)</span><span class=\"t-zh\">解题第 1 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">TC = TFC + TVC ｜ 当 Q = 0 时：TVC = 0，TC(0) = TFC ｜ TVC(Q) = Σ MC</span><span class=\"t-zh\">若题干给出 TFC = $48（或 Q = 0 时 TC = $48），立刻确认在 Q = 1, 2, 3, 4... 所有产量下 TFC 恒等于 $48。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">单位平均成本与边际成本 (Per-Unit &amp; Marginal Costs)</span><span class=\"t-zh\">解题第 2 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">AFC = TFC / Q ｜ AVC = TVC / Q ｜ ATC = TC / Q = AFC + AVC ｜ MC = ΔTC / ΔQ = ΔTVC / ΔQ</span><span class=\"t-zh\">例如 Q = 4 时 TVC = $112，则 TC(4) = $48 + $112 = $160；进而 AFC(4) = 48/4 = $12，AVC(4) = 112/4 = $28，ATC(4) = 160/4 = $40。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"4\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Worked Application Step 3</span><span class=\"t-zh\">解题第 3 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">TC = TFC + TVC and ATC = AFC + AVC; diminishing MP forces MC (= W / MP) upward, intersecting AVC and ATC at their minimums.</span><span class=\"t-zh\">若 Q = 3 时 TVC = $75，则第 4 单位的 MC(4) = ($112 − $75)/(4 − 3) = $37；因为 MC($37) &lt; ATC($40)，可知此时 ATC 仍处于下降阶段！</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"3.2 · Cost Curves & PC Firm Lab","badgeZh":"3.2 · 耐克勾 MC 与完全竞争实验台","steps":1,"html":"\n          <div class=\"eyebrow\"><span class=\"t-en\">Hands-On Discovery · Nike-Swoosh MC + U-Shaped ATC &amp; AVC!</span><span class=\"t-zh\">动手实验台 · 在耐克勾 MC + U 型 ATC/AVC 上拖动市场价 P，秒懂盈利、保本与停产！</span></div>\n          <h1 class=\"slide-title\"><span class=\"t-en\">Drag Market Price <span class=\"hl-b\">P (MR)</span>: Profit, Loss, or <span class=\"hl-r\">Shutdown</span>?</span><span class=\"t-zh\">拖动价格线 <span class=\"hl-b\">P = MR</span>：盈利、保本还是<span class=\"hl-r\">立刻停产</span>？</span></h1>\n          <div class=\"split-stage\">\n            <div class=\"graph-card\">\n              <svg id=\"pcLabSvg\" viewBox=\"0 0 540 355\"></svg>\n              <div class=\"lab-slider-row\">\n                <span>Price P = MR = $<strong id=\"pcPVal\">16</strong></span>\n                <input type=\"range\" id=\"pcPSlider\" min=\"4\" max=\"22\" step=\"2\" value=\"16\">\n              </div>\n              <div class=\"lab-controls\">\n                <button type=\"button\" class=\"lab-btn active\" data-pcp=\"16\"><span class=\"t-en\">Profit (P > ATC)</span><span class=\"t-zh\">超额盈利</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-pcp=\"12\"><span class=\"t-en\">Break-Even (P = min ATC)</span><span class=\"t-zh\">长期保本</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-pcp=\"10\"><span class=\"t-en\">SR Loss, Operate</span><span class=\"t-zh\">亏本但继续生产</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-pcp=\"6\"><span class=\"t-en\">Shutdown (P < AVC)</span><span class=\"t-zh\">立刻停产！</span></button>\n              </div>\n            </div>\n            <div class=\"step-spotlight\">\n              <div class=\"metric-grid\">\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Decision</span><span class=\"t-zh\">厂商决策</span></div><div class=\"metric-val\" id=\"pcDec\" style=\"color:var(--green)\">Produce</div></div>\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Profit / Loss</span><span class=\"t-zh\">利润 / 亏损</span></div><div class=\"metric-val\" id=\"pcProf\" style=\"color:var(--green)\">+$40</div></div>\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Min ATC (Break-Even)</span><span class=\"t-zh\">保本点 min ATC</span></div><div class=\"metric-val\">$12.0</div></div>\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Min AVC (Shutdown)</span><span class=\"t-zh\">停产点 min AVC</span></div><div class=\"metric-val\">$7.6</div></div>\n              </div>\n              <div class=\"spot-card current\" id=\"pcNote\"></div>\n            </div>\n          </div>\n        "},{"badge":"3.2 · Recap & Traps","badgeZh":"3.2 · 课尾复盘与避坑清单","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 4 · End-of-Lesson Recap (Now That You Built Every Piece!)</span><span class=\"t-zh\">第四幕 · 新课总复盘与 AP 考场排雷！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Lock In the Core Rule &amp; <span class=\"hl-r\">Dodge Every AP Trap</span></span><span class=\"t-zh\">锁定核心法则 + <span class=\"hl-r\">避开全部 AP 高频陷阱</span></span></h1>\n      <div class=\"reveal-card step-item\" data-step=\"1\" style=\"padding:14px 20px;font-size:clamp(18.5px,1.65vw,21.5px);\">\n        <div class=\"aha-badge\"><span class=\"t-en\">GOLDEN RULE</span><span class=\"t-zh\">本节金句</span></div><br>\n        <span class=\"t-en\">TC = TFC + TVC and ATC = AFC + AVC; diminishing MP forces MC (= W / MP) upward, intersecting AVC and ATC at their minimums; fixed cost shifts only AFC &amp; ATC.</span><span class=\"t-zh\">TC = TFC + TVC and ATC = AFC + AVC; diminishing MP forces MC (= W / MP) upward, intersecting AVC and ATC at their minimums; fixed cost shifts only AFC &amp; ATC.</span>\n        <div style=\"margin-top:8px;font-size:17px;opacity:0.86;\"><strong>Fixed costs (TFC &amp; AFC)</strong> (固定成本与平均固定成本) &nbsp;·&nbsp; <strong>Variable costs (TVC &amp; AVC)</strong> (可变成本与平均可变成本) &nbsp;·&nbsp; <strong>Total cost &amp; Average total cost (TC &amp; ATC)</strong> (总成本与平均总成本) &nbsp;·&nbsp; <strong>Marginal cost (MC)</strong> (边际成本)</div>\n      </div>\n      <div class=\"step-stack\">\n      <div class=\"big-row red step-item\" data-step=\"2\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #1 · Fixed costs (TFC &amp; AFC)</span><span class=\"t-zh\">误以为固定成本变化会移动 MC 曲线</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Fixed costs (TFC &amp; AFC) — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">因为 MC = ΔTVC / ΔQ 不含任何固定成本，房租或定额税（Lump-sum tax）上涨【只会】上移 AFC 和 ATC，绝不会移动 MC 和 AVC！</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"3\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #2 · Variable costs (TVC &amp; AVC)</span><span class=\"t-zh\">画图时没让 MC 穿过 AVC 和 ATC 的最低点</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Variable costs (TVC &amp; AVC) — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">AP 作图题阅卷必查！当 MC &lt; ATC 时 ATC 必在下降，MC &gt; ATC 时 ATC 必在上升，故 MC 必须精准穿过 min AVC 和 min ATC（且 min AVC 在左、min ATC 在右）。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"4\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #3 · Total cost &amp; Average total cost (TC &amp; ATC)</span><span class=\"t-zh\">产量 Q = 0 时把 TC 当成 0</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Total cost &amp; Average total cost (TC &amp; ATC) — never confuse shifts vs. movements or short-run vs.</span><span class=\"t-zh\">表格题里 Q = 0 对应的 Total Cost 就是该厂商的 Total Fixed Cost（TFC），因为此时 TVC = 0，TC(0) = TFC！</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"3.2 · AP Practice 1/3","badgeZh":"3.2 · 课堂真题 1/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 1 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 1 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 1</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">The table shows a firm's short-run total variable cost at various output levels. If the firm's <mark class=\"mcq-clue\">total fixed cost is $48</mark>, what are the marginal cost of the 4th unit and the average total cost of producing 4 units?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：抓住 total fixed cost is $48（全表固定常数 TFC = $48）。先用 Q = 3 到 Q = 4 的 TVC 差值求第 4 单位的边际成本 MC；再把 Q = 4 时的 TVC 与 TFC 相加得出 TC(4)，除以 4 得到 ATC(4)，千万别漏加固定成本把 AVC 当成 ATC！</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>Marginal cost = $28; Average total cost = $28</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>Marginal cost = $28; Average total cost = $40</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>Marginal cost = $37; Average total cost = $28</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>Marginal cost = $37; Average total cost = $40</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>Marginal cost = $48; Average total cost = $40</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 第一步算第 4 单位的边际成本：MC(4) = ΔTVC / ΔQ = ($112 − $75) / (4 − 3) = $37（固定成本不变，故 ΔTC 同样为 $160 − $123 = $37）。第二步算 Q = 4 时的平均总成本：TC(4) = TFC + TVC(4) = $48 + $112 = $160，故 ATC(4) = $160 / 4 = $40（或 AFC + AVC = $48/4 + $112/4 = $12 + $28 = $40）。干扰项中 $28 是 Q = 4 时的平均可变成本 AVC，遗漏了平均固定成本 AFC = $12。</div>\n        </div>\n      </div>\n    "},{"badge":"3.2 · AP Practice 2/3","badgeZh":"3.2 · 课堂真题 2/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 2 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 2 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 2</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">Suppose the city government increases the <mark class=\"mcq-clue\">annual flat-rate business license fee</mark> by $5,000 for every local pizzeria, regardless of how many pizzas a shop bakes. In the short run, how will this fee affect an operating pizzeria's cost curves?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：聚焦 annual flat-rate business license fee ... regardless of how many pizzas a shop bakes（与产量无关的定额年费）。先判断这笔费用属于 Fixed Cost 还是 Variable Cost，再套用 MC = ΔTVC / ΔQ 检验它会不会改变多烤一张披萨的额外成本。</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>Average fixed cost and average total cost shift upward, while marginal cost and average variable cost remain unchanged.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>Marginal cost, average variable cost, and average total cost all shift upward.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>Average variable cost shifts upward, while average fixed cost remains unchanged.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>Marginal cost shifts upward, while average total cost remains unchanged.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>None of the per-unit cost curves shift because license fees are implicit costs.</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 不论烤多少张披萨都缴纳相同的 $5,000 定额执照年费，属于典型的显性固定成本（Explicit Fixed Cost，等同于 Lump-sum tax）。TFC 增加 $5,000 会直接推高平均固定成本（AFC = TFC/Q 上移）以及平均总成本（ATC = AFC + AVC 上移）；但多生产 1 张披萨所需面粉、芝士与小时工成本未变，故 TVC、AVC 与边际成本 MC = ΔTVC/ΔQ 完全保持不变。</div>\n        </div>\n      </div>\n    "},{"badge":"3.2 · AP Practice 3/3","badgeZh":"3.2 · 课堂真题 3/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 3 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 3 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 3</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">A firm hires workers in a competitive labor market at a <mark class=\"mcq-clue\">constant daily wage of $180</mark>, and labor is its only variable input. When the 6th worker is hired, marginal product falls from 15 units to 10 units per day. Over this range of output, the firm's short-run marginal cost:</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：已知唯一可变投入的日薪恒定（constant daily wage of $180），边际产量 MP 从 15 降到 10。运用产本镜像公式 MC = W / MP 分别算出 MP = 15 和 MP = 10 时每生产 1 单位产品耗费的工资成本，即可同时确定方向和精确数值！</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>decreases from $18 to $12 per unit because fixed costs are spread over more units</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>remains constant at $180 per unit because the daily wage rate is constant</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>decreases from $15 to $10 per unit due to specialization of labor</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>becomes negative because marginal product of labor is declining</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>increases from $12 to $18 per unit because of diminishing marginal returns</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 当劳动是唯一可变要素且日工资 W = $180 恒定时，边际成本 MC = ΔTVC / ΔQ = W / MP。此前 MP = 15 时，每单位新增产品的边际成本 MC = $180 / 15 = $12；雇佣第 6 名工人出现边际报酬递减（Diminishing marginal returns），MP 降至 10，每单位新增产品的边际成本上升为 MC = $180 / 10 = $18。这正是短期边际报酬递减导致短期 MC 曲线向右上方倾斜的微观机制。</div>\n        </div>\n      </div>\n    "},{"badge":"3.2 · AP FRQ Capstone","badgeZh":"3.2 · AP FRQ 压轴实战","steps":1,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">AP FRQ Transfer · Write or Explain Aloud Before Checking Rubric</span><span class=\"t-zh\">AP 简答题压轴实战 · 先独立作答/口述，再核对评分标准</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Short-Run Cost Curves &amp; Fixed vs. Variable Shocks FRQ</span><span class=\"t-zh\">短期成本曲线与固定/可变成本冲击 FRQ</span></h1>\n      <div class=\"frq-prompt\"><span class=\"t-en\">A firm’s TFC = $60. At Q = 10, TVC = $140; at Q = 11, TVC = $162.<br>(a) Calculate ATC, AVC, and AFC at Q = 10.<br>(b) Calculate Marginal Cost (MC) of the 11th unit. Is ATC rising or falling between Q = 10 and Q = 11? Explain.<br>(c) If the city charges a flat $25/day business license fee, state the effect on MC and ATC.</span><span class=\"t-zh\">某厂商 TFC = $60；Q = 10 时 TVC = $140；Q = 11 时 TVC = $162。<br>(a) 算 Q = 10 时的 ATC、AVC、AFC。<br>(b) 算第 11 件的 MC，判断 ATC 在 Q=10→11 间是升还是降并解释。<br>(c) 若市政收每天固定 $25 牌照费，对 MC 和 ATC 有何影响？</span></div>\n      <textarea class=\"frq-input\" placeholder=\"Write your quick outline here... / 先写下你的作答要点...\"></textarea>\n      <div><button type=\"button\" class=\"nav-btn primary\" data-toggle-rubric><span class=\"t-en\">Reveal / Hide AP Scoring Rubric</span><span class=\"t-zh\">展开 / 收起 AP 评分要点</span></button></div>\n      <div class=\"frq-rubric\"><span class=\"t-en\"><strong>(a) 1 pt:</strong> AFC = $60/10 = $6; AVC = $140/10 = $14; ATC = $200/10 = <strong>$20</strong>.<br><strong>(b) 1 pt:</strong> MC = $162 − $140 = <strong>$22</strong>. Since MC ($22) &gt; ATC ($20), <strong>ATC is RISING</strong>!<br><strong>(c) 1 pt:</strong> Flat fee is a Fixed Cost → <strong>ATC shifts UP; MC is UNCHANGED</strong>.</span><span class=\"t-zh\"><strong>(a) 1 分：</strong>AFC=$6，AVC=$14，ATC=<strong>$20</strong>。<br><strong>(b) 1 分：</strong>MC=<strong>$22</strong> &gt; ATC ($20) → <strong>ATC 上升</strong>！<br><strong>(c) 1 分：</strong>固定牌照费使 <strong>ATC 上移、MC 不变</strong>。</span></div>\n    "}];
+const stage = document.getElementById('stage');
+const badgeEl = document.getElementById('slideBadge');
+const progEl = document.getElementById('progFill');
+const hintEl = document.getElementById('stepHint');
+let slideIdx = 0, stepIdx = 1;
+
+function bi(en, zh) { return '<span class="t-en">' + en + '</span><span class="t-zh">' + zh + '</span>'; }
+function isZh() { return document.documentElement.classList.contains('lang-zh'); }
+function maxSteps(idx) { return Math.max(1, SLIDES[idx]?.steps || 1); }
+
+function setLang(lang) {
+  document.documentElement.classList.toggle('lang-zh', lang === 'zh');
+  go(slideIdx, stepIdx);
+}
+
+function buildSlides() {
+  stage.innerHTML = SLIDES.map((s, idx) =>
+    '<section class="slide" data-idx="' + idx + '"><div class="slide-inner">' + s.html + '</div></section>'
+  ).join('');
+}
+
+function applyStep(slideEl, st) {
+  slideEl.querySelectorAll('[data-step]').forEach((el) => {
+    const need = Number(el.dataset.step);
+    const exact = el.dataset.exact === '1';
+    const show = exact ? (st === need) : (st >= need);
+    el.classList.toggle('shown', show);
+    if (el.classList.contains('spot-card')) {
+      el.classList.toggle('current', st === need);
+      el.classList.toggle('dimmed', st > need);
+    }
+  });
+  const jumps = [...document.querySelectorAll('.jump-btn')];
+  let activeJump = 0;
+  jumps.forEach((b, i) => { if (slideIdx >= Number(b.dataset.jump)) activeJump = i; });
+  jumps.forEach((b, i) => b.classList.toggle('active', i === activeJump));
+}
+
+function go(s, st = 1) {
+  slideIdx = Math.max(0, Math.min(SLIDES.length - 1, s));
+  stepIdx = Math.max(1, Math.min(maxSteps(slideIdx), st));
+  const els = stage.querySelectorAll('.slide');
+  els.forEach((el, i) => el.classList.toggle('active', i === slideIdx));
+  const active = els[slideIdx];
+  applyStep(active, stepIdx);
+  const cur = SLIDES[slideIdx];
+  badgeEl.textContent = isZh() ? (cur.badgeZh || cur.badge) : cur.badge;
+  progEl.style.width = (((slideIdx + (stepIdx / maxSteps(slideIdx))) / SLIDES.length) * 100).toFixed(1) + '%';
+  hintEl.textContent = isZh()
+    ? ('第 ' + (slideIdx + 1) + '/' + SLIDES.length + ' 页 · 第 ' + stepIdx + '/' + maxSteps(slideIdx) + ' 步')
+    : ('Slide ' + (slideIdx + 1) + '/' + SLIDES.length + ' · Step ' + stepIdx + '/' + maxSteps(slideIdx));
+  active.scrollTop = 0;
+}
+
+function next() {
+  if (stepIdx < maxSteps(slideIdx)) go(slideIdx, stepIdx + 1);
+  else if (slideIdx < SLIDES.length - 1) go(slideIdx + 1, 1);
+}
+function prev() {
+  if (stepIdx > 1) go(slideIdx, stepIdx - 1);
+  else if (slideIdx > 0) go(slideIdx - 1, maxSteps(slideIdx - 1));
+}
+
+function parseHash() {
+  const h = location.hash.slice(1);
+  if (!h) return;
+  const p = new URLSearchParams(h);
+  if (p.get('lang') === 'zh') document.documentElement.classList.add('lang-zh');
+  if (p.get('theme') === 'dark') document.documentElement.classList.add('dark');
+  const s = Number(p.get('s'));
+  const st = Number(p.get('st'));
+  if (Number.isInteger(s) && s >= 1) go(s - 1, Number.isInteger(st) && st >= 1 ? st : 1);
+}
+
+// Whiteboard Pen Overlay
+const penCanvas = document.getElementById('penCanvas');
+const pCtx = penCanvas.getContext('2d');
+let penOn = false, drawing = false;
+function resizePen() { penCanvas.width = window.innerWidth; penCanvas.height = window.innerHeight - 104; }
+window.addEventListener('resize', resizePen);
+resizePen();
+function togglePen(force) {
+  penOn = force !== undefined ? force : !penOn;
+  penCanvas.classList.toggle('drawing', penOn);
+  document.getElementById('penBtn').classList.toggle('on', penOn);
+  if (!penOn) pCtx.clearRect(0, 0, penCanvas.width, penCanvas.height);
+}
+penCanvas.addEventListener('pointerdown', (e) => {
+  if (!penOn) return;
+  drawing = true;
+  pCtx.strokeStyle = document.documentElement.classList.contains('dark') ? '#FACC15' : '#DC2626';
+  pCtx.lineWidth = 3.5; pCtx.lineCap = 'round';
+  pCtx.beginPath(); pCtx.moveTo(e.offsetX, e.offsetY);
+});
+penCanvas.addEventListener('pointermove', (e) => { if (drawing) { pCtx.lineTo(e.offsetX, e.offsetY); pCtx.stroke(); } });
+window.addEventListener('pointerup', () => { drawing = false; });
+
+buildSlides();
+
+document.getElementById('nextBtn').onclick = next;
+document.getElementById('prevBtn').onclick = prev;
+document.getElementById('penBtn').onclick = () => togglePen();
+document.getElementById('langBtn').onclick = () => setLang(isZh() ? 'en' : 'zh');
+document.getElementById('themeBtn').onclick = () => document.documentElement.classList.toggle('dark');
+document.getElementById('fsBtn').onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.().catch(() => {});
+};
+document.querySelectorAll('.jump-btn').forEach((b) => { b.onclick = () => go(Number(b.dataset.jump), 1); });
+
+stage.addEventListener('click', (e) => {
+  const opt = e.target.closest('.mcq-opt');
+  if (opt) {
+    const slide = opt.closest('.slide');
+    slide.querySelectorAll('.mcq-opt').forEach((o) => {
+      o.classList.remove('correct', 'wrong');
+      if (o.dataset.correct === '1') o.classList.add('correct');
+    });
+    if (opt.dataset.correct !== '1') opt.classList.add('wrong');
+    const exp = slide.querySelector('.mcq-exp');
+    if (exp) exp.classList.add('shown');
+    return;
+  }
+  const coachBtn = e.target.closest('[data-toggle-coach]');
+  if (coachBtn) {
+    const box = coachBtn.closest('.slide').querySelector('.mcq-coach');
+    if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    return;
+  }
+  const rubBtn = e.target.closest('[data-toggle-rubric]');
+  if (rubBtn) {
+    const box = rubBtn.closest('.slide').querySelector('.frq-rubric');
+    if (box) box.classList.toggle('shown');
+    return;
+  }
+  const clsBtn = e.target.closest('.cls-btn');
+  if (clsBtn) {
+    const row = clsBtn.closest('.cls-item');
+    row.querySelectorAll('.cls-btn').forEach((b) => {
+      b.classList.remove('ok', 'bad');
+      if (b.dataset.ok === '1') b.classList.add('ok');
+    });
+    if (clsBtn.dataset.ok !== '1') clsBtn.classList.add('bad');
+    const fb = row.querySelector('.cls-fb');
+    if (fb) fb.style.display = 'block';
+    return;
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'Backspace' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+  else if (e.key === 'l' || e.key === 'L') setLang(isZh() ? 'en' : 'zh');
+  else if (e.key === 't' || e.key === 'T') document.documentElement.classList.toggle('dark');
+  else if (e.key === 'd' || e.key === 'D') togglePen();
+  else if (e.key === 'f' || e.key === 'F') document.getElementById('fsBtn').click();
+});
+
+
+(function initPcLab(){
+  const svg = document.getElementById('pcLabSvg');
+  const sl = document.getElementById('pcPSlider');
+  if (!svg || !sl) return;
+  // Exact cubic VC(Q) = 12Q - 1.2Q^2 + 0.08Q^3, F = 45:
+  // MC(Q) = 12 - 2.4Q + 0.24Q^2 -> Nike swoosh! Dips from $12 to $6 at Q=5, then soars!
+  // AVC(Q) = 12 - 1.2Q + 0.08Q^2 -> U-shaped! min AVC = $7.5 at Q=7.5 (exact where MC=AVC!)
+  // ATC(Q) = 45/Q + AVC(Q) -> U-shaped! min ATC = $12.1 at Q=10.3 (exact where MC=ATC!)
+  const F = 45;
+  const fMC = (q) => 12 - 2.4 * q + 0.24 * q * q;
+  const fAVC = (q) => 12 - 1.2 * q + 0.08 * q * q;
+  const fATC = (q) => F / q + fAVC(q);
+  const sx = (q) => 66 + q * 24;
+  const sy = (p) => 315 - p * 11.2;
+  function path(fn, a, b) {
+    let d = '';
+    for (let q = a; q <= b + 0.01; q += 0.25) {
+      const y = fn(q);
+      if (y <= 26 && y >= 0) d += (d ? ' L ' : 'M ') + sx(q).toFixed(1) + ' ' + sy(y).toFixed(1);
+    }
+    return d;
+  }
+  const mcD = path(fMC, 0.5, 14.5), avcD = path(fAVC, 0.5, 16.5), atcD = path(fATC, 2.5, 17);
+  function solveQ(p) {
+    // Rising branch of MC: 0.24q^2 - 2.4q + (12 - p) = 0 -> q = (2.4 + sqrt(5.76 - 0.96*(12-p))) / 0.48
+    const disc = 5.76 - 0.96 * (12 - p);
+    return disc < 0 ? 0 : (2.4 + Math.sqrt(disc)) / 0.48;
+  }
+  function render(p) {
+    const shut = p < 7.5;
+    const q = shut ? 0 : +solveQ(p).toFixed(1);
+    const atc = shut ? 0 : +fATC(q).toFixed(1);
+    const prof = shut ? -F : Math.round((p - atc) * q);
+    const box = (!shut && Math.abs(p - atc) > 0.25)
+      ? '<rect x="66" y="' + Math.min(sy(p), sy(atc)).toFixed(1) + '" width="' + (sx(q)-66).toFixed(1) + '" height="' + Math.abs(sy(atc)-sy(p)).toFixed(1) + '" fill="' + (prof>=0 ? 'rgba(21,128,61,0.24)' : 'rgba(185,28,28,0.22)') + '" stroke="' + (prof>=0 ? '#15803D' : '#B91C1C') + '" stroke-width="2"/>'
+      : '';
+    svg.innerHTML =
+      '<line x1="66" y1="22" x2="66" y2="315" stroke="currentColor" stroke-width="2.8"/>' +
+      '<line x1="66" y1="315" x2="505" y2="315" stroke="currentColor" stroke-width="2.8"/>' +
+      '<text x="48" y="20" font-size="17" font-weight="800" fill="currentColor">$</text>' +
+      '<text x="492" y="340" font-size="17" font-weight="800" fill="currentColor">Q</text>' +
+      box +
+      '<path d="' + avcD + '" fill="none" stroke="#6D28D9" stroke-width="3.4"/>' +
+      '<text class="halo" x="466" y="' + (sy(fAVC(16.5))+4).toFixed(1) + '" font-size="15.5" font-weight="800" fill="#6D28D9">AVC</text>' +
+      '<path d="' + atcD + '" fill="none" stroke="#15803D" stroke-width="3.8"/>' +
+      '<text class="halo" x="474" y="' + (sy(fATC(17))+4).toFixed(1) + '" font-size="15.5" font-weight="800" fill="#15803D">ATC</text>' +
+      '<path d="' + mcD + '" fill="none" stroke="#C2410C" stroke-width="4.2"/>' +
+      '<text class="halo" x="' + (sx(14.3)+8).toFixed(1) + '" y="' + (sy(fMC(14.3))+8).toFixed(1) + '" font-size="16" font-weight="800" fill="#C2410C">MC</text>' +
+      '<line x1="66" y1="' + sy(p).toFixed(1) + '" x2="490" y2="' + sy(p).toFixed(1) + '" stroke="#0E7490" stroke-width="3.5" stroke-dasharray="7 5"/>' +
+      '<text x="56" y="' + (sy(p)+5).toFixed(1) + '" text-anchor="end" font-size="16" font-weight="800" fill="#0E7490">$' + p + '</text>' +
+      (!shut ? '<line x1="' + sx(q).toFixed(1) + '" y1="' + sy(p).toFixed(1) + '" x2="' + sx(q).toFixed(1) + '" y2="315" stroke="#0E7490" stroke-width="2.5" stroke-dasharray="5 5"/><circle cx="' + sx(q).toFixed(1) + '" cy="' + sy(p).toFixed(1) + '" r="7" fill="#0E7490"/>' : '');
+    document.getElementById('pcPVal').textContent = p;
+    document.getElementById('pcDec').textContent = shut ? 'SHUT DOWN (Q=0)' : 'Produce Q=' + q;
+    document.getElementById('pcDec').style.color = shut ? 'var(--red)' : 'var(--green)';
+    document.getElementById('pcProf').textContent = (prof >= 0 ? '+$' : '-$') + Math.abs(prof);
+    document.getElementById('pcProf').style.color = prof > 2 ? 'var(--green)' : prof < -2 ? 'var(--red)' : 'var(--accent)';
+    document.getElementById('pcNote').innerHTML = shut
+      ? bi('<strong>SHUT DOWN!</strong> P ($' + p + ') &lt; min AVC ($7.50) — every unit loses money even on variable costs! Producing 0 limits loss to Fixed Cost (-$45).',
+           '<strong>立刻停产（Shutdown）！</strong>价格 $' + p + ' &lt; min AVC（$7.5），连可变成本都盖不住！停产 Q=0 把亏损止血在固定成本 -$45。')
+      : p > 12.2
+      ? bi('<strong>Economic Profit!</strong> P &gt; ATC → Green profit box (+$' + prof + ')! In Long-Run Perfect Competition, new firms ENTER → Supply shifts right → Price falls back to min ATC ($12)!',
+           '<strong>超额经济利润！</strong>P &gt; ATC 赚取绿色利润箱（+$' + prof + '）！完全竞争长期将吸引新厂商进入 → 市场供给右移 → 价格回落到最低 ATC（$12）！')
+      : p >= 11.8
+      ? bi('<strong>★ Long-Run Break-Even (P = min ATC):</strong> Zero Economic Profit (Normal Profit)! Both <strong>Productively Efficient</strong> (min ATC) and <strong>Allocatively Efficient</strong> (P = MC)!',
+           '<strong>★ 长期均衡保本点（P = min ATC）：</strong>零经济利润（正常利润），同时达成<strong>生产效率</strong>与<strong>配置效率</strong>！')
+      : bi('<strong>Short-Run Loss, KEEP OPERATING!</strong> P ($' + p + ') &gt; AVC, so revenue covers all variable costs PLUS pays part of Fixed Cost (loss -$' + Math.abs(prof) + ' is smaller than shutdown loss -$45)!',
+           '<strong>短期亏损但继续生产！</strong>因为 P &gt; AVC，卖货不仅盖住可变成本还能帮还一部分固定成本（亏 -$' + Math.abs(prof) + ' 优于停产亏 -$45）！');
+    document.querySelectorAll('[data-pcp]').forEach((b) => b.classList.toggle('active', Number(b.dataset.pcp) === p));
+  }
+  sl.addEventListener('input', () => render(Number(sl.value)));
+  document.querySelectorAll('[data-pcp]').forEach((b) => { b.onclick = () => { const p = Number(b.dataset.pcp); sl.value = p; render(p); }; });
+  render(16);
+})();
+
+go(0, 1);
+parseHash();
+
+/* === ECON_ABBR_JS_START === */
+(function initEconAbbrExpander() {
+  const CTX = {"course":"micro","unit":3,"file":"3.2.html"};
+  const HAS_BILINGUAL = Boolean(document.getElementById('langBtn') || document.querySelector('.t-en, .t-zh'));
+
+  // [pattern, canonKey, enFull, zhFull]
+  const ENTRIES = [
+    // Demand, supply & market quantities / prices
+    ['Qd', 'Qd', 'Quantity Demanded', '需求量'],
+    ['QD', 'Qd', 'Quantity Demanded', '需求量'],
+    ['Q_d', 'Qd', 'Quantity Demanded', '需求量'],
+    ['Qs', 'Qs', 'Quantity Supplied', '供给量'],
+    ['QS', 'Qs', 'Quantity Supplied', '供给量'],
+    ['Q_s', 'Qs', 'Quantity Supplied', '供给量'],
+    ['Q_e', 'Qe', 'Equilibrium Quantity', '均衡数量'],
+    ['Qe', 'Qe', 'Equilibrium Quantity', '均衡数量'],
+    ['P_e', 'Pe', 'Equilibrium Price', '均衡价格'],
+    ['Pe', 'Pe', 'Equilibrium Price', '均衡价格'],
+    ['P_w', 'Pw', 'World Price', '世界价格'],
+    ['P_d', 'Pd', 'Domestic Price', '国内价格'],
+    ['P_LR', 'PLR', 'Long-Run Equilibrium Price', '长期均衡价格'],
+    ['Q_mkt', 'Qmkt', 'Market Quantity', '市场产量'],
+    ['Q_soc', 'Qsoc', 'Socially Optimal Quantity', '社会最优产量'],
+    ['Q_opt', 'Qopt', 'Optimal Quantity', '最优产量'],
+    ['Q_minATC', 'QminATC', 'Minimum-ATC Output', '最低平均总成本产量'],
+    ['Q_m', 'Qm', 'Monopoly Quantity', '垄断产量'],
+    ['P_m', 'Pm', 'Monopoly Price', '垄断价格'],
+    ['WTP', 'WTP', 'Willingness to Pay', '支付意愿'],
+    ['WTA', 'WTA', 'Willingness to Accept', '接受意愿'],
+
+    // Scarcity, PPC & Trade
+    ['OC', 'OC', 'Opportunity Cost', '机会成本'],
+    ['PPC', 'PPC', 'Production Possibilities Curve', '生产可能性曲线'],
+    ['PPF', 'PPC', 'Production Possibilities Frontier', '生产可能性边界'],
+    ['ToT', 'ToT', 'Terms of Trade', '贸易条件'],
+    ['TOT', 'ToT', 'Terms of Trade', '贸易条件'],
+
+    // Cost-benefit, Utility & Surplus
+    ['TB', 'TB', 'Total Benefit', '总收益'],
+    ['TC', 'TC', 'Total Cost', '总成本'],
+    ['MB', 'MB', 'Marginal Benefit', '边际收益'],
+    ['MC', 'MC', 'Marginal Cost', '边际成本'],
+    ['TU', 'TU', 'Total Utility', '总效用'],
+    ['MUₓ', 'MUx', 'Marginal Utility of X', '商品 X 边际效用'],
+    ['MU_x', 'MUx', 'Marginal Utility of X', '商品 X 边际效用'],
+    ['MUᵧ', 'MUy', 'Marginal Utility of Y', '商品 Y 边际效用'],
+    ['MU_y', 'MUy', 'Marginal Utility of Y', '商品 Y 边际效用'],
+    ['MU', 'MU', 'Marginal Utility', '边际效用'],
+    ['CS', 'CS', 'Consumer Surplus', '消费者剩余'],
+    ['PS', 'PS', 'Producer Surplus', '生产者剩余'],
+    ['TS', 'TS', 'Total Surplus', '总剩余'],
+    ['DWL', 'DWL', 'Deadweight Loss', '无谓损失'],
+
+    // Elasticities
+    ['PED', 'PED', 'Price Elasticity of Demand', '需求价格弹性'],
+    ['PES', 'PES', 'Price Elasticity of Supply', '供给价格弹性'],
+    ['XED', 'XED', 'Cross-Price Elasticity of Demand', '需求交叉价格弹性'],
+    ['YED', 'YED', 'Income Elasticity of Demand', '需求收入弹性'],
+
+    // Production, Costs, Profit & Competition
+    ['LRATC', 'LRATC', 'Long-Run Average Total Cost', '长期平均总成本'],
+    ['TFC', 'TFC', 'Total Fixed Cost', '总固定成本'],
+    ['TVC', 'TVC', 'Total Variable Cost', '总变动成本'],
+    ['AFC', 'AFC', 'Average Fixed Cost', '平均固定成本'],
+    ['AVC', 'AVC', 'Average Variable Cost', '平均变动成本'],
+    ['ATC', 'ATC', 'Average Total Cost', '平均总成本'],
+    ['MES', 'MES', 'Minimum Efficient Scale', '最小有效规模'],
+    ['TP', 'TP', 'Total Product', '总产量'],
+    ['TR', 'TR', 'Total Revenue', '总收入'],
+    ['MR', 'MR', 'Marginal Revenue', '边际收益'],
+
+    // Factor Markets & Externalities
+    ['MRP', 'MRP', 'Marginal Revenue Product', '边际收益产量'],
+    ['MRC', 'MRC', 'Marginal Resource Cost', '边际要素成本'],
+    ['MFC', 'MFC', 'Marginal Factor Cost', '边际要素成本'],
+    ['MPB', 'MPB', 'Marginal Private Benefit', '边际私人收益'],
+    ['MSB', 'MSB', 'Marginal Social Benefit', '边际社会收益'],
+    ['MSC', 'MSC', 'Marginal Social Cost', '边际社会成本'],
+    ['MEC', 'MEC', 'Marginal External Cost', '边际外部成本'],
+    ['MEB', 'MEB', 'Marginal External Benefit', '边际外部收益'],
+
+    // Macroeconomic Indicators, AD-AS, Monetary & International
+    ['RGDP', 'RGDP', 'Real GDP', '实际国内生产总值'],
+    ['rGDP', 'RGDP', 'Real GDP', '实际国内生产总值'],
+    ['NGDP', 'NGDP', 'Nominal GDP', '名义国内生产总值'],
+    ['nGDP', 'NGDP', 'Nominal GDP', '名义国内生产总值'],
+    ['GDP', 'GDP', 'Gross Domestic Product', '国内生产总值'],
+    ['CPI', 'CPI', 'Consumer Price Index', '消费者物价指数'],
+    ['SRAS', 'SRAS', 'Short-Run Aggregate Supply', '短期总供给'],
+    ['LRAS', 'LRAS', 'Long-Run Aggregate Supply', '长期总供给'],
+    ['SRPC', 'SRPC', 'Short-Run Phillips Curve', '短期菲利普斯曲线'],
+    ['LRPC', 'LRPC', 'Long-Run Phillips Curve', '长期菲利普斯曲线'],
+    ['AD', 'AD', 'Aggregate Demand', '总需求'],
+    ['Y_f', 'Yf', 'Full-Employment Output', '充分就业产出'],
+    ['Yf', 'Yf', 'Full-Employment Output', '充分就业产出'],
+    ['MPS', 'MPS', 'Marginal Propensity to Save', '边际储蓄倾向'],
+    ['NRU', 'NRU', 'Natural Rate of Unemployment', '自然失业率'],
+    ['LFPR', 'LFPR', 'Labor Force Participation Rate', '劳动力参与率'],
+    ['NILF', 'NILF', 'Not in the Labor Force', '非劳动力人口'],
+    ['IORB', 'IORB', 'Interest on Reserve Balances', '准备金余额利率'],
+    ['IOR', 'IOR', 'Interest on Reserves', '准备金利率'],
+    ['OMO', 'OMO', 'Open Market Operations', '公开市场操作'],
+    ['RRR', 'RRR', 'Required Reserve Ratio', '法定存款准备金率'],
+    ['D_R', 'DR_res', 'Demand for Reserves', '准备金需求'],
+    ['S_R', 'SR_res', 'Supply of Reserves', '准备金供给'],
+    ['D_LF', 'DLF', 'Demand for Loanable Funds', '可贷资金需求'],
+    ['S_LF', 'SLF', 'Supply of Loanable Funds', '可贷资金供给'],
+    ['M1', 'M1', 'Narrow Money', '狭义货币'],
+    ['M2', 'M2', 'Broad Money', '广义货币'],
+    ['MV', 'MV', 'Money Supply × Velocity', '货币供给×流通速度'],
+    ['PY', 'PY', 'Price Level × Real Output', '物价水平×实际产出'],
+    ['FOREX', 'FX', 'Foreign Exchange Market', '外汇市场'],
+    ['FX', 'FX', 'Foreign Exchange', '外汇'],
+    ['BOP', 'BOP', 'Balance of Payments', '国际收支平衡表'],
+    ['CFA', 'CFA', 'Capital & Financial Account', '资本与金融账户'],
+    ['NX', 'NX', 'Net Exports', '净出口'],
+    ['NCO', 'NCO', 'Net Capital Outflow', '净资本流出'],
+    ['SR', 'SR', 'Short Run', '短期'],
+    ['LR', 'LR', 'Long Run', '长期'],
+  ];
+
+  // Context-dependent economics abbreviations (course & unit accurate)
+  if (CTX.course === 'micro') {
+    ENTRIES.push(
+      ['MPC', 'MPC', 'Marginal Private Cost', '边际私人成本'],
+      ['PC', 'PC', 'Perfect Competition', '完全竞争'],
+      ['MP', 'MP', 'Marginal Product', '边际产量'],
+      ['AR', 'AR', 'Average Revenue', '平均收益'],
+    );
+    if (CTX.unit === 1) {
+      ENTRIES.push(
+        ['CA', 'CA', 'Comparative Advantage', '比较优势'],
+        ['OOO', 'OOO', 'Output: Other Goes Over', '产出法：对方放分子'],
+        ['IOU', 'IOU', 'Input: Other Goes Under', '投入法：对方放分母'],
+      );
+    }
+    if (CTX.unit === 3) {
+      ENTRIES.push(
+        ['FC', 'FC', 'Fixed Cost', '固定成本'],
+        ['VC', 'VC', 'Variable Cost', '变动成本'],
+      );
+    }
+    if (CTX.unit === 3 && ['3.1.html', '3.2.html', '3.3.html', '3.1-3.3.html'].includes(CTX.file)) {
+      ENTRIES.push(['AP', 'AP_prod', 'Average Product', '平均产量']);
+    }
+    if (CTX.unit === 4) {
+      ENTRIES.push(['PD', 'PD', 'Price Discrimination', '价格歧视']);
+    }
+  } else {
+    ENTRIES.push(
+      ['MPC', 'MPC', 'Marginal Propensity to Consume', '边际消费倾向'],
+      ['PC', 'PC', 'Phillips Curve', '菲利普斯曲线'],
+      ['PL', 'PL', 'Price Level', '总体物价水平'],
+      ['MS', 'MS', 'Money Supply', '货币供给'],
+      ['MD', 'MD', 'Money Demand', '货币需求'],
+      ['RR', 'RR', 'Required Reserves', '法定准备金'],
+      ['ER', 'ER', 'Excess Reserves', '超额准备金'],
+      ['AS', 'AS', 'Aggregate Supply', '总供给'],
+    );
+    if (CTX.unit === 1) {
+      ENTRIES.push(
+        ['CA', 'CA', 'Comparative Advantage', '比较优势'],
+        ['OOO', 'OOO', 'Output: Other Goes Over', '产出法：对方放分子'],
+        ['IOU', 'IOU', 'Input: Other Goes Under', '投入法：对方放分母'],
+      );
+    }
+    if (CTX.unit <= 3) {
+      ENTRIES.push(['LF', 'LF', 'Labor Force', '劳动力']);
+    } else {
+      ENTRIES.push(['LF', 'LF', 'Loanable Funds', '可贷资金']);
+    }
+    if (CTX.unit === 4) {
+      ENTRIES.push(['DR', 'DR', 'Discount Rate', '贴现率']);
+    }
+    if (CTX.unit === 6) {
+      ENTRIES.push(['CA', 'CA', 'Current Account', '经常账户']);
+    }
+  }
+
+  const DICT = new Map();
+  for (const [tok, key, en, zh] of ENTRIES) DICT.set(tok, { tok, key, en, zh });
+
+  const escRe = (s) => s.replace(/[.*+?^()|[\]{}\\]/g, '\\$&').replace(/\$/g, '\\$');
+  const sortedTokens = [...DICT.keys()].sort((a, b) => b.length - a.length);
+  const TOKEN_RE = new RegExp('(?<![A-Za-z0-9_])(' + sortedTokens.map(escRe).join('|') + ')(?![A-Za-z0-9_ₓᵧ])', 'g');
+  const AP_EXAM_FOLLOW_RE = /^\s*(?:Micro|Macro|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
+  const AD_BEFORE_AS_RE = /AD\s*(?:[–—\-/&]|and|与|和)?\s*$/;
+  const CJK_RE = /[\u4e00-\u9fff]/;
+
+  function detectLangMode(el, text) {
+    if (el.closest('.t-en')) return 'en';
+    if (el.closest('.t-zh')) return 'zh';
+    if (HAS_BILINGUAL && !CJK_RE.test(text)) return 'bi';
+    return CJK_RE.test(text) ? 'zh' : 'en';
+  }
+
+  function alreadyHasFull(text, info, langMode) {
+    const low = text.toLowerCase();
+    if (langMode !== 'zh' && low.includes(info.en.toLowerCase())) return true;
+    if (langMode !== 'en' && text.includes(info.zh)) return true;
+    return false;
+  }
+
+  function isDefinitionInParens(text, startIdx, endIdx) {
+    const before = text.slice(0, startIdx);
+    const after = text.slice(endIdx);
+    const openMatch = before.match(/([(（])\s*$/);
+    const closeMatch = after.match(/^\s*([)）])/);
+    if (!openMatch || !closeMatch) return false;
+    // Only treat as definition if there is descriptive text before the opening paren
+    return /[A-Za-z\u4e00-\u9fff]{2,}\s*$/.test(before.slice(0, openMatch.index));
+  }
+
+  function isInsideParens(text, startIdx) {
+    let depth = 0;
+    for (let i = 0; i < startIdx; i++) {
+      const ch = text[i];
+      if (ch === '(' || ch === '（') depth++;
+      else if ((ch === ')' || ch === '）') && depth > 0) depth--;
+    }
+    return depth > 0;
+  }
+
+  function makeFullSpan(info, langMode, inParens) {
+    const span = document.createElement('span');
+    span.className = 'abbr-full';
+    span.dataset.abbr = info.key;
+    span.dataset.lang = langMode;
+    const fmtEn = (s) => inParens ? ': ' + s : '(' + s + ')';
+    const fmtZh = (s) => inParens ? '：' + s : '（' + s + '）';
+    if (langMode === 'bi') {
+      const sEn = document.createElement('span');
+      sEn.className = 't-en';
+      sEn.textContent = fmtEn(info.en);
+      const sZh = document.createElement('span');
+      sZh.className = 't-zh';
+      sZh.textContent = fmtZh(info.zh);
+      span.append(sEn, sZh);
+    } else if (langMode === 'zh') {
+      span.textContent = fmtZh(info.zh);
+    } else {
+      span.textContent = fmtEn(info.en);
+    }
+    return span;
+  }
+
+  function shouldSkipElement(el) {
+    if (!el || el.nodeType !== 1) return true;
+    const tag = el.tagName;
+    if (['SCRIPT', 'STYLE', 'SVG', 'SUB', 'SUP', 'OPTION', 'TEXTAREA', 'INPUT', 'SELECT', 'NOSCRIPT'].includes(tag)) return true;
+    if (el.closest('svg, header.hud, footer, .abbr-full, .abbr-svg-key, .kicker, .eyebrow, .jump-bar, .jump-tabs, .hud-jumps, .controls, .readout, .slider-val')) return true;
+    return false;
+  }
+
+  function expandSlide(slideEl) {
+    if (!slideEl) return;
+    const seenEn = new Set();
+    const seenZh = new Set();
+
+    // Seed already-expanded tokens on this slide so re-runs are 100% idempotent
+    slideEl.querySelectorAll('.abbr-full[data-abbr]').forEach((el) => {
+      const key = el.dataset.abbr;
+      const lang = el.dataset.lang;
+      if (lang === 'en' || lang === 'bi') seenEn.add(key);
+      if (lang === 'zh' || lang === 'bi') seenZh.add(key);
+    });
+
+    const walker = document.createTreeWalker(slideEl, NodeFilter.SHOW_TEXT);
+    const baseNodes = [];
+    const calloutGroups = new Map();
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || shouldSkipElement(parent)) continue;
+      if (!node.nodeValue || !node.nodeValue.trim()) continue;
+      const callout = parent.closest('.callout, .callout-float');
+      if (callout) {
+        if (!calloutGroups.has(callout)) calloutGroups.set(callout, []);
+        calloutGroups.get(callout).push(node);
+      } else {
+        baseNodes.push(node);
+      }
+    }
+
+    function processNodes(nodes, sEn, sZh) {
+      for (const textNode of nodes) {
+        const text = textNode.nodeValue;
+        const parent = textNode.parentElement;
+        if (!parent || !parent.isConnected) continue;
+        const langMode = detectLangMode(parent, text);
+
+        TOKEN_RE.lastIndex = 0;
+        const matches = [];
+        let m;
+        while ((m = TOKEN_RE.exec(text)) !== null) {
+          const tok = m[1];
+          const info = DICT.get(tok);
+          if (!info) continue;
+          if (tok === 'AP' && AP_EXAM_FOLLOW_RE.test(text.slice(m.index + tok.length))) continue;
+          if (tok === 'AS' && !AD_BEFORE_AS_RE.test(text.slice(0, m.index))) continue;
+          if (tok === 'PC' && /^\s*\d/.test(text.slice(m.index + tok.length))) continue;
+          if (langMode === 'en' && sEn.has(info.key)) continue;
+          if (langMode === 'zh' && sZh.has(info.key)) continue;
+          if (langMode === 'bi' && sEn.has(info.key) && sZh.has(info.key)) continue;
+          if (isDefinitionInParens(text, m.index, m.index + tok.length) && alreadyHasFull(parent.textContent || text, info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const scopeText = parent.textContent || text;
+          if (alreadyHasFull(scopeText, info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const nextFrag = text.slice(m.index + tok.length);
+          if (/^\s*[(（]/.test(nextFrag) && alreadyHasFull(nextFrag.slice(0, 48), info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const effectiveLang = langMode === 'bi'
+            ? (sEn.has(info.key) ? 'zh' : sZh.has(info.key) ? 'en' : 'bi')
+            : langMode;
+          if (effectiveLang !== 'zh') sEn.add(info.key);
+          if (effectiveLang !== 'en') sZh.add(info.key);
+          matches.push({ start: m.index, end: m.index + tok.length, info, effectiveLang, inParens: isInsideParens(text, m.index) });
+        }
+
+        if (!matches.length) continue;
+        const frag = document.createDocumentFragment();
+        let cursor = 0;
+        for (const hit of matches) {
+          if (hit.end > cursor) frag.append(document.createTextNode(text.slice(cursor, hit.end)));
+          frag.append(makeFullSpan(hit.info, hit.effectiveLang, hit.inParens));
+          cursor = hit.end;
+        }
+        if (cursor < text.length) frag.append(document.createTextNode(text.slice(cursor)));
+        textNode.replaceWith(frag);
+      }
+    }
+
+    processNodes(baseNodes, seenEn, seenZh);
+    for (const [calloutEl, nodes] of calloutGroups.entries()) {
+      const cEn = new Set(seenEn);
+      const cZh = new Set(seenZh);
+      calloutEl.querySelectorAll('.abbr-full[data-abbr]').forEach((el) => {
+        const key = el.dataset.abbr, lang = el.dataset.lang;
+        if (lang === 'en' || lang === 'bi') cEn.add(key);
+        if (lang === 'zh' || lang === 'bi') cZh.add(key);
+      });
+      processNodes(nodes, cEn, cZh);
+    }
+
+    // Add a clean compact legend below SVG diagrams for SVG-only abbreviations not yet expanded in prose
+    const svgs = slideEl.querySelectorAll('svg');
+    for (const svg of svgs) {
+      if (svg.dataset.abbrKeyed === '1') continue;
+      const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+      if (vb.length === 4 && vb[2] < 180) continue;
+      const svgMissing = [];
+      const localSeen = new Set();
+      svg.querySelectorAll('text').forEach((tEl) => {
+        if (tEl.querySelector('tspan[dy]')) return;
+        const raw = (tEl.textContent || '').trim();
+        if (!raw) return;
+        TOKEN_RE.lastIndex = 0;
+        let m;
+        while ((m = TOKEN_RE.exec(raw)) !== null) {
+          const tok = m[1];
+          const info = DICT.get(tok);
+          if (!info) continue;
+          if (tok === 'AP' && AP_EXAM_FOLLOW_RE.test(raw.slice(m.index + tok.length))) continue;
+          if (tok === 'AS' && !AD_BEFORE_AS_RE.test(raw.slice(0, m.index))) continue;
+          if (tok === 'PC' && /^\s*\d/.test(raw.slice(m.index + tok.length))) continue;
+          if (seenEn.has(info.key) && seenZh.has(info.key)) continue;
+          if (localSeen.has(info.key)) continue;
+          localSeen.add(info.key);
+          svgMissing.push(info);
+        }
+      });
+      svg.dataset.abbrKeyed = '1';
+      if (!svgMissing.length) continue;
+      const items = svgMissing.slice(0, 7);
+      const keyBar = document.createElement('div');
+      keyBar.className = 'abbr-svg-key';
+      if (HAS_BILINGUAL) {
+        const enSpan = document.createElement('span');
+        enSpan.className = 't-en';
+        enSpan.innerHTML = '<strong>Key:</strong> ' + items.map((x) => x.tok + ' (' + x.en + ')').join(' · ');
+        const zhSpan = document.createElement('span');
+        zhSpan.className = 't-zh';
+        zhSpan.innerHTML = '<strong>图示简写：</strong>' + items.map((x) => x.tok + '（' + x.zh + '）').join(' · ');
+        keyBar.append(enSpan, zhSpan);
+      } else {
+        keyBar.innerHTML = '<strong>简写对照：</strong>' + items.map((x) => x.tok + ' (' + x.en + ' / ' + x.zh + ')').join(' · ');
+      }
+      for (const x of items) { seenEn.add(x.key); seenZh.add(x.key); }
+      svg.insertAdjacentElement('afterend', keyBar);
+    }
+  }
+
+  let mutating = false;
+  function expandAllSlides() {
+    if (mutating) return;
+    mutating = true;
+    try {
+      document.querySelectorAll('.slide').forEach(expandSlide);
+    } finally {
+      mutating = false;
+    }
+  }
+
+  expandAllSlides();
+
+  const stageEl = document.getElementById('stage') || document.body;
+  let queued = false;
+  const observer = new MutationObserver(() => {
+    if (mutating || queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const active = document.querySelector('.slide.active');
+      if (active) {
+        mutating = true;
+        try { expandSlide(active); } finally { mutating = false; }
+      }
+    });
+  });
+  observer.observe(stageEl, { childList: true, subtree: true });
+})();
+/* === ECON_ABBR_JS_END === */
+
+
+/* === Portal Embed Bridge === */
+(function portalEmbedBridge() {
+  const qs = new URLSearchParams(location.search);
+  const embedded = qs.get('embed') === '1' || window.self !== window.top;
+  if (embedded) document.documentElement.classList.add('portal-embed');
+
+  function clampSlide(n) {
+    const idx = Number(n);
+    if (!Number.isFinite(idx)) return 0;
+    return Math.max(0, Math.min(SLIDES.length - 1, Math.trunc(idx)));
+  }
+  function clampStep(sIdx, st) {
+    const num = Number(st);
+    const max = typeof maxSteps === 'function' ? maxSteps(sIdx) : 1;
+    if (!Number.isFinite(num) || num < 1) return 1;
+    return Math.min(max, Math.trunc(num));
+  }
+  function parseHashTarget() {
+    if (!location.hash) return null;
+    const mS = location.hash.match(/(?:^|[#&])s=(\d+)/);
+    const mSt = location.hash.match(/(?:^|[#&])st=(\d+)/);
+    if (!mS && !mSt) return null;
+    const sIdx = mS ? clampSlide(Number(mS[1]) - 1) : slideIdx;
+    const st = mSt ? clampStep(sIdx, Number(mSt[1])) : 1;
+    return { sIdx, st };
+  }
+  function notifyParent() {
+    if (!embedded || window.parent === window) return;
+    const badgeEl = document.getElementById('slideBadge');
+    const badge = badgeEl ? badgeEl.textContent.trim() : (SLIDES[slideIdx] && SLIDES[slideIdx].badge) || '';
+    try {
+      window.parent.postMessage({
+        type: 'portal-slide-state',
+        slide: slideIdx + 1,
+        step: stepIdx,
+        total: SLIDES.length,
+        badge,
+      }, location.origin);
+    } catch {}
+  }
+
+  const origGo = go;
+  go = function wrappedPortalGo(s, st) {
+    origGo(s, st);
+    notifyParent();
+  };
+
+  // Honor initial #s=N&st=K on decks that did not parse hash on startup (e.g., 1.1-1.2, 1.3-1.4).
+  const initialTarget = parseHashTarget();
+  if (initialTarget && (initialTarget.sIdx !== slideIdx || initialTarget.st !== stepIdx)) {
+    go(initialTarget.sIdx, initialTarget.st);
+  } else {
+    notifyParent();
+  }
+
+  window.addEventListener('hashchange', () => {
+    const target = parseHashTarget();
+    if (target) go(target.sIdx, target.st);
+  });
+
+  const langBtn = document.getElementById('langBtn');
+  if (langBtn) langBtn.addEventListener('click', () => setTimeout(notifyParent, 0));
+
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'portal-slide-go') {
+      const sIdx = clampSlide(Number(e.data.slide) - 1);
+      const st = clampStep(sIdx, e.data.step || 1);
+      if (sIdx !== slideIdx || st !== stepIdx) go(sIdx, st);
+    } else if (e.data.type === 'portal-slide-nav') {
+      if (e.data.dir === 'prev') prev();
+      else if (e.data.dir === 'next') next();
+    } else if (e.data.type === 'portal-slide-focus') {
+      window.focus();
+    } else if (e.data.type === 'portal-slide-lang' && typeof setLang === 'function') {
+      if (e.data.lang === 'en' || e.data.lang === 'zh') {
+        setLang(e.data.lang);
+        notifyParent();
+      }
+    }
+  });
+
+  if (embedded) {
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) {
+        try { window.parent.postMessage({ type: 'portal-slide-escape' }, location.origin); } catch {}
+      }
+    });
+  }
+})();
+
+</script>
+</body>
+</html>

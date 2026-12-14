@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP Micro 1.4 · Comparative Advantage and Trade (比较优势与贸易互利)</title>
+<style>
+:root {
+  --bg: #FAF8F3;
+  --surface: #FFFFFF;
+  --surface-alt: #F2EFE7;
+  --ink: #162436;
+  --muted: #4A5B6E;
+  --line: #DDD6C8;
+  --accent: #0E7490;
+  --accent-soft: #E0F2F7;
+  --warm: #C2410C;
+  --warm-soft: #FFEDD5;
+  --green: #15803D;
+  --green-soft: #DCFCE7;
+  --red: #B91C1C;
+  --red-soft: #FEE2E2;
+  --purple: #6D28D9;
+  --purple-soft: #EDE9FE;
+  --shadow: 0 10px 28px rgba(22, 36, 54, 0.08);
+  --font-serif: Georgia, "Songti SC", "STSong", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+}
+html.dark {
+  --bg: #0F1722;
+  --surface: #182334;
+  --surface-alt: #1E2C40;
+  --ink: #F1F5F9;
+  --muted: #B6C3D4;
+  --line: #2B3B52;
+  --accent: #38BDF8;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --warm: #FB923C;
+  --warm-soft: rgba(251, 146, 60, 0.14);
+  --green: #4ADE80;
+  --green-soft: rgba(74, 222, 128, 0.14);
+  --red: #F87171;
+  --red-soft: rgba(248, 113, 113, 0.15);
+  --purple: #C084FC;
+  --purple-soft: rgba(192, 132, 252, 0.15);
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.t-zh { display: none; }
+html.lang-zh .t-en { display: none; }
+html.lang-zh .t-zh { display: inline; }
+
+.app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+
+header.hud {
+  height: 52px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 18px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  z-index: 20;
+}
+.hud-left, .hud-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.course-pill {
+  font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: var(--ink); color: var(--bg); white-space: nowrap;
+}
+#slideBadge {
+  font-size: 15px; font-weight: 600; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;
+}
+.jump-bar { display: flex; align-items: center; gap: 4px; background: var(--surface-alt); padding: 3px; border-radius: 999px; }
+.jump-btn {
+  border: 0; background: transparent; color: var(--muted);
+  font: 600 13px/1 var(--font-sans); padding: 6px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.jump-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+.ctrl-btn {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 600 13.5px/1 var(--font-sans); padding: 7px 11px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+}
+.ctrl-btn:hover { background: var(--surface-alt); }
+.ctrl-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+main#stage { position: relative; flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden; }
+.slide {
+  position: absolute; inset: 0; display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  padding: clamp(14px, 2vh, 26px) clamp(22px, 3.8vw, 56px);
+  overflow-y: auto;
+}
+.slide.active { display: flex; }
+.slide-inner { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: clamp(12px, 1.6vh, 20px); }
+
+.eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1.slide-title { font-family: var(--font-serif); font-size: clamp(28px, 2.85vw, 42px); line-height: 1.2; font-weight: 700; color: var(--ink); }
+.hl { color: var(--warm); }
+.hl-b { color: var(--accent); }
+.hl-g { color: var(--green); }
+.hl-r { color: var(--red); }
+.abbr { font-size: 0.78em; font-weight: 500; opacity: 0.82; font-family: var(--font-sans); }
+sub { font-size: 0.72em; line-height: 0; vertical-align: -0.22em; font-weight: 700; }
+
+/* Progressive Reveal */
+@keyframes stepIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.step-item:not(.shown) { display: none !important; }
+.step-item.shown { animation: stepIn 0.24s ease both; }
+.step-item.dimmed { opacity: 0.54; }
+
+/* Story & Discovery Cards (Big >= 20px Back-Row Text) */
+.story-card {
+  background: var(--surface); border: 1.5px solid var(--line);
+  border-left: 6px solid var(--warm); border-radius: 16px;
+  padding: 18px 24px; box-shadow: var(--shadow);
+  font-size: clamp(20px, 1.85vw, 25px); line-height: 1.48;
+}
+.ask-card {
+  background: var(--accent-soft); border: 2px solid var(--accent);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
+}
+.ask-badge {
+  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+  background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.reveal-card {
+  background: var(--green-soft); border: 2px solid var(--green);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
+}
+.aha-badge {
+  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+  background: var(--green); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.warn-card {
+  background: var(--red-soft); border: 2px solid var(--red);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(19px, 1.75vw, 23px); line-height: 1.46;
+}
+.formula-banner {
+  background: var(--surface); border: 2px solid var(--accent); border-radius: 16px;
+  padding: 16px 24px; box-shadow: var(--shadow); text-align: center;
+  font-size: clamp(21px, 2vw, 27px); font-weight: 800; color: var(--ink);
+}
+
+/* Discovery Number Table */
+.econ-table {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px;
+  overflow: hidden; box-shadow: var(--shadow);
+  font-size: clamp(19px, 1.7vw, 23px);
+}
+.econ-table th {
+  background: var(--surface-alt); padding: 12px 16px; text-align: center;
+  font-weight: 800; color: var(--ink); border-bottom: 2px solid var(--line);
+}
+.econ-table td {
+  padding: 12px 16px; text-align: center; border-bottom: 1px solid var(--line); font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.econ-table tr:last-child td { border-bottom: 0; }
+.econ-table tr.hi-row td { background: var(--warm-soft); font-weight: 800; }
+.econ-table tr.win-row td { background: var(--green-soft); font-weight: 800; }
+.econ-table tr.step-row:not(.shown) { display: none; }
+.econ-table tr.step-row.shown { animation: stepIn 0.24s ease both; }
+.cell-reveal { opacity: 0; transition: opacity 0.25s ease; }
+.cell-reveal.shown { opacity: 1; }
+
+/* Stacked rows */
+.step-stack { display: flex; flex-direction: column; gap: 11px; }
+.big-row {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 14px 20px; box-shadow: var(--shadow); display: flex; gap: 14px; align-items: flex-start;
+}
+.big-row.accent { border-left: 6px solid var(--accent); }
+.big-row.warm { border-left: 6px solid var(--warm); }
+.big-row.green { border-left: 6px solid var(--green); }
+.big-row.red { border-left: 6px solid var(--red); }
+.big-row.purple { border-left: 6px solid var(--purple); }
+.row-num {
+  flex: 0 0 38px; height: 38px; border-radius: 10px;
+  background: var(--surface-alt); color: var(--ink);
+  font-weight: 800; font-size: 19px; display: grid; place-items: center;
+}
+.row-body { flex: 1; min-width: 0; }
+.row-head { font-size: clamp(19px, 1.75vw, 23px); font-weight: 700; line-height: 1.32; margin-bottom: 3px; }
+.row-text { font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.44; color: var(--muted); }
+.row-text strong { color: var(--ink); }
+
+/* Split Graph + Guided Discovery Panel */
+.split-stage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr); gap: 22px; align-items: center; }
+.graph-card {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px;
+  padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center;
+}
+.graph-card svg { width: 100%; height: auto; max-height: min(470px, 56vh); display: block; }
+.graph-card figure { width: 100%; margin: 0; }
+.graph-card figcaption { display: none; }
+.graph-caption {
+  margin-top: 10px; width: 100%; background: var(--surface-alt); border-radius: 10px;
+  padding: 10px 14px; font-size: clamp(17px, 1.45vw, 18.5px); line-height: 1.4; color: var(--ink); font-weight: 600;
+}
+svg text.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.svg-step { opacity: 0; transition: opacity 0.3s ease; }
+.svg-step.shown { opacity: 1; }
+
+.step-spotlight { display: flex; flex-direction: column; gap: 10px; }
+.spot-card {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 13px 18px; font-size: clamp(18.5px, 1.65vw, 21.5px); line-height: 1.42;
+  box-shadow: var(--shadow);
+}
+.spot-card.dimmed { padding: 9px 15px; font-size: 17.5px; line-height: 1.35; box-shadow: none; }
+.spot-card.current { border-color: var(--accent); border-width: 2.5px; background: var(--accent-soft); }
+.spot-card.warn-spot { border-color: var(--red); background: var(--red-soft); }
+.spot-card.win-spot { border-color: var(--green); background: var(--green-soft); }
+.spot-tag { display: inline-block; font-size: 13.5px; font-weight: 800; letter-spacing: 0.04em; color: var(--accent); margin-bottom: 4px; }
+.spot-card.warn-spot .spot-tag { color: var(--red); }
+.spot-card.win-spot .spot-tag { color: var(--green); }
+
+/* Compare columns */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.compare-col {
+  background: var(--surface); border: 2px solid var(--line); border-radius: 16px;
+  padding: 18px 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 11px;
+}
+.compare-col.left { border-top: 6px solid var(--accent); }
+.compare-col.right { border-top: 6px solid var(--warm); }
+.compare-col h2 { font-size: clamp(20px, 1.85vw, 25px); line-height: 1.25; }
+.compare-item {
+  background: var(--surface-alt); border-radius: 10px; padding: 11px 15px;
+  font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.4;
+}
+
+/* Interactive Lab Controls */
+.lab-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 10px; width: 100%; }
+.lab-btn {
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 700 15.5px/1.2 var(--font-sans); padding: 9px 14px; border-radius: 10px; cursor: pointer;
+}
+.lab-btn:hover { background: var(--surface-alt); }
+.lab-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.lab-slider-row {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  background: var(--surface-alt); padding: 10px 16px; border-radius: 12px; font-size: 18px; font-weight: 700; margin-top: 8px;
+}
+.lab-slider-row input[type="range"] { flex: 1; height: 8px; accent-color: var(--accent); cursor: pointer; }
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.metric-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; text-align: center; }
+.metric-lbl { font-size: 14.5px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+.metric-val { font-size: clamp(20px, 1.9vw, 24px); font-weight: 800; color: var(--ink); }
+
+/* Classifier & Interactive Quiz Cards */
+.cls-list { display: flex; flex-direction: column; gap: 10px; }
+.cls-item {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 13px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  box-shadow: var(--shadow); font-size: clamp(18px, 1.55vw, 20.5px); font-weight: 600;
+}
+.cls-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.cls-btn {
+  border: 1.5px solid var(--line); background: var(--surface-alt); color: var(--ink);
+  font: 700 15.5px/1.1 var(--font-sans); padding: 8px 13px; border-radius: 9px; cursor: pointer;
+}
+.cls-btn.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+.cls-btn.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+
+/* Chain Builder */
+.chain-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.chain-tile {
+  border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 700 18.5px/1.3 var(--font-sans); padding: 13px 16px; border-radius: 12px; cursor: pointer; box-shadow: var(--shadow);
+}
+.chain-tile:hover { border-color: var(--accent); }
+.chain-tile.picked { opacity: 0.35; pointer-events: none; }
+.chain-slot { background: var(--accent-soft); border: 2px solid var(--accent); color: var(--ink); font-size: 18.5px; font-weight: 700; padding: 11px 15px; border-radius: 12px; }
+.chain-arrow { font-size: 22px; font-weight: 800; color: var(--warm); }
+
+/* MCQ & FRQ */
+.mcq-fig-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow); }
+.mcq-fig-box figure { margin: 0; }
+.mcq-fig-box svg { width: 100%; height: auto; max-height: 255px; display: block; }
+.mcq-fig-box figcaption { display: none; }
+.mcq-stem { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 16px 22px; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.46; box-shadow: var(--shadow); }
+.mcq-clue { background: #FEF08A; color: #162436; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+.mcq-coach { background: var(--warm-soft); border-left: 5px solid var(--warm); border-radius: 10px; padding: 12px 16px; font-size: 18px; line-height: 1.44; }
+.mcq-opts { display: flex; flex-direction: column; gap: 8px; }
+.mcq-opt {
+  text-align: left; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 12px; padding: 11px 16px; font: 500 clamp(17px, 1.45vw, 19.5px)/1.36 var(--font-sans);
+  cursor: pointer; display: flex; gap: 11px; align-items: baseline;
+}
+.mcq-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
+.mcq-opt b { flex: 0 0 24px; font-size: 18.5px; color: var(--accent); }
+.mcq-opt.correct { background: var(--green-soft); border-color: var(--green); border-width: 2px; }
+.mcq-opt.wrong { background: var(--red-soft); border-color: var(--red); }
+.mcq-exp { background: var(--green-soft); border-left: 5px solid var(--green); border-radius: 12px; padding: 13px 18px; font-size: 18px; line-height: 1.44; display: none; }
+.mcq-exp.shown { display: block; }
+
+.frq-prompt { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 18px 24px; font-size: clamp(19px, 1.7vw, 22.5px); line-height: 1.5; box-shadow: var(--shadow); }
+.frq-input { width: 100%; min-height: 82px; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 16px; font: 500 18.5px/1.44 var(--font-sans); background: var(--surface); color: var(--ink); }
+.frq-rubric { display: none; background: var(--green-soft); border: 1.5px solid var(--green); border-radius: 14px; padding: 16px 22px; font-size: clamp(18px, 1.55vw, 20px); line-height: 1.5; }
+.frq-rubric.shown { display: block; }
+
+footer.dock {
+  height: 52px; flex-shrink: 0;
+  display: flex; align-items: center; gap: 14px; padding: 0 20px;
+  background: var(--surface); border-top: 1px solid var(--line); z-index: 20;
+}
+.nav-btn { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 700 15px/1 var(--font-sans); padding: 9px 17px; border-radius: 999px; cursor: pointer; }
+.nav-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.prog-track { flex: 1; height: 7px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; }
+#progFill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--warm)); transition: width 0.25s ease; }
+#stepHint { font-size: 15px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+canvas#penCanvas { position: fixed; inset: 52px 0 52px 0; z-index: 15; pointer-events: none; }
+canvas#penCanvas.drawing { pointer-events: auto; cursor: crosshair; }
+
+@media (max-width: 1180px) {
+  .jump-bar { display: none; }
+}
+@media (max-width: 1120px), (max-height: 800px) {
+  .slide { padding: 10px 22px; }
+  .slide-inner { gap: 9px; }
+  h1.slide-title { font-size: clamp(23px, 2.35vw, 32px); }
+  .story-card, .ask-card, .reveal-card, .warn-card { padding: 12px 16px; font-size: clamp(17.5px, 1.65vw, 20.5px); line-height: 1.38; }
+  .big-row { padding: 10px 15px; }
+  .row-head { font-size: clamp(17.5px, 1.6vw, 20px); }
+  .row-text { font-size: clamp(17px, 1.45vw, 18.5px); }
+  .spot-card { padding: 10px 14px; font-size: clamp(17px, 1.5vw, 19px); }
+  .spot-card.dimmed { padding: 7px 12px; font-size: 17px; }
+  .graph-card { padding: 10px; }
+  .graph-card svg { max-height: 44vh; }
+  .graph-caption { padding: 8px 12px; font-size: 17px; }
+  .mcq-fig-box svg { max-height: 195px; }
+  .mcq-stem { padding: 11px 15px; font-size: 17.5px; }
+  .mcq-opts { gap: 6px; }
+  .mcq-opt { padding: 8px 13px; font-size: 17px; }
+  .mcq-exp { padding: 9px 13px; font-size: 17px; }
+  .econ-table th, .econ-table td { padding: 9px 12px; font-size: 18px; }
+  .cls-item { padding: 10px 14px; font-size: 17.5px; }
+  .compare-col { padding: 13px 16px; gap: 8px; }
+  .compare-item { padding: 9px 13px; font-size: 17.5px; }
+  .frq-prompt { padding: 13px 18px; font-size: 18px; }
+  .frq-input { min-height: 64px; font-size: 17.5px; }
+  .frq-rubric { padding: 12px 16px; font-size: 17px; }
+}
+@media (max-width: 860px) {
+  .split-stage, .compare-grid { grid-template-columns: 1fr; }
+}
+
+/* === ECON_ABBR_CSS_START === */
+.abbr-full {
+  font-size: 0.78em;
+  font-weight: 500;
+  opacity: 0.80;
+  margin-left: 0.16em;
+  text-transform: none;
+  letter-spacing: 0;
+  font-style: normal;
+  white-space: normal;
+}
+h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
+  font-size: 0.48em;
+  vertical-align: middle;
+  opacity: 0.84;
+}
+.abbr-svg-key {
+  margin-top: 6px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted, #94a3b8);
+  background: rgba(127, 127, 127, 0.09);
+  text-align: center;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+.abbr-svg-key strong {
+  color: var(--ink, inherit);
+  font-weight: 600;
+}
+/* === ECON_ABBR_CSS_END === */
+
+/* === Portal Embed Adapter === */
+html.portal-embed .home-link,
+html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
+@media (max-width: 1180px) {
+  html.portal-embed header.hud { gap: 8px; padding-inline: 12px; }
+  html.portal-embed header.hud .pill,
+  html.portal-embed header.hud .brand-tag { max-width: 440px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.portal-embed header.hud .jump-tabs,
+  html.portal-embed header.hud .hud-jumps { display: none !important; }
+}
+@media (max-height: 680px) {
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; overflow-y: auto !important; padding-top: 14px !important; padding-bottom: 14px !important; }
+  html.portal-embed .scene-head { margin-bottom: 10px !important; }
+}
+@media (max-width: 720px) {
+  html.portal-embed header.hud { flex-wrap: nowrap; height: 42px; min-height: 42px; padding: 0 10px; gap: 6px; }
+  html.portal-embed header.hud #slideBadge { display: none !important; }
+  html.portal-embed header.hud .controls { gap: 4px; flex-wrap: nowrap; }
+  html.portal-embed header.hud .ctrl-btn,
+  html.portal-embed header.hud .ghost-btn { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
+  html.portal-embed header.hud #replayBtn,
+  html.portal-embed header.hud #fsBtn,
+  html.portal-embed header.hud #penBtn { display: none !important; }
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; align-items: stretch !important; overflow-y: auto !important; padding: 14px 12px 16px !important; }
+  html.portal-embed .footer,
+  html.portal-embed footer.dock { padding: 0 10px; gap: 6px; }
+  html.portal-embed #stepHint { font-size: 11px; white-space: nowrap; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hud">
+    <div class="hud-left">
+      <span class="course-pill">AP Micro 1.4</span>
+      <span id="slideBadge"></span>
+      <div class="jump-bar">
+        <button type="button" class="jump-btn active" data-jump="0"><span class="t-en">1. Story &amp; Intuition</span><span class="t-zh">1. 情境与推导</span></button><button type="button" class="jump-btn" data-jump="2"><span class="t-en">2. Core Model</span><span class="t-zh">2. 核心图示</span></button><button type="button" class="jump-btn" data-jump="4"><span class="t-en">3. Formula &amp; Lab</span><span class="t-zh">3. 演算与实验</span></button><button type="button" class="jump-btn" data-jump="6"><span class="t-en">4. Recap &amp; Traps</span><span class="t-zh">4. 复盘与避坑</span></button><button type="button" class="jump-btn" data-jump="7"><span class="t-en">5. AP Practice &amp; FRQ</span><span class="t-zh">5. 真题与 FRQ</span></button>
+      </div>
+    </div>
+    <div class="hud-right">
+      <button type="button" class="ctrl-btn" id="penBtn"><span class="t-en">Pen (D)</span><span class="t-zh">画笔 (D)</span></button>
+      <button type="button" class="ctrl-btn" id="langBtn">EN / 中文 (L)</button>
+      <button type="button" class="ctrl-btn" id="themeBtn"><span class="t-en">Dark (T)</span><span class="t-zh">黑板 (T)</span></button>
+      <button type="button" class="ctrl-btn" id="fsBtn"><span class="t-en">Full (F)</span><span class="t-zh">全屏 (F)</span></button>
+    </div>
+  </header>
+
+  <main id="stage"></main>
+  <canvas id="penCanvas"></canvas>
+
+  <footer class="dock">
+    <button type="button" class="nav-btn" id="prevBtn"><span class="t-en">← Prev</span><span class="t-zh">← 上一步</span></button>
+    <button type="button" class="nav-btn primary" id="nextBtn"><span class="t-en">Next Step →</span><span class="t-zh">下一步 →</span></button>
+    <div class="prog-track"><div id="progFill"></div></div>
+    <span id="stepHint"></span>
+  </footer>
+</div>
+
+<script>
+const SLIDES = [{"badge":"1.4 · New-Lesson Hook","badgeZh":"1.4 · 新课情境导入","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Even If You’re Better at EVERYTHING, Should You Trade?</span><span class=\"t-zh\">第一幕 · 就算你样样比别人强，还应该分工贸易吗？</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">LeBron James Can Mow Lawns Faster — <span class=\"hl\">Does He?</span></span><span class=\"t-zh\">勒布朗割草也比邻居快——<span class=\"hl\">他会自己割吗？</span></span></h1>\n      <div class=\"story-card step-item\" data-step=\"1\"><span class=\"t-en\">Maya can bake 20 loaves of bread OR 10 pies a day. Noah can bake 24 loaves OR 6 pies a day. Even if someone is faster at BOTH tasks, time is still scarce!</span><span class=\"t-zh\">Maya 每天最多烤 20 个面包或 10 个派；Noah 最多烤 24 个面包或 6 个派。哪怕某人两样都更强，他依然只有一个人的时间！</span></div>\n      <div class=\"ask-card step-item\" data-step=\"2\">\n        <div class=\"ask-badge\"><span class=\"t-en\">ASK THE CLASS · PREDICT FIRST!</span><span class=\"t-zh\">全班先猜 · 先想再点！</span></div><br>\n        <span class=\"t-en\">Who gives up <strong>FEWER loaves of bread</strong> to bake 1 pie — Maya or Noah?</span><span class=\"t-zh\">每烤 1 个派，谁放弃的面包<strong>更少</strong>——Maya 还是 Noah？</span>\n      </div>\n      <div class=\"reveal-card step-item\" data-step=\"3\">\n        <div class=\"aha-badge\"><span class=\"t-en\">DISCOVERY</span><span class=\"t-zh\">课堂顿悟</span></div><br>\n        <span class=\"t-en\"><strong>MAYA!</strong> 1 Pie costs Maya only <strong>2 Bread</strong> (20/10), while 1 Pie costs Noah <strong>4 Bread</strong> (24/6)! Maya has the <strong>Comparative Advantage</strong> in Pies!</span><span class=\"t-zh\"><strong>Maya！</strong>Maya 烤 1 个派只放弃 <strong>2 个面包</strong>，Noah 要放弃 <strong>4 个面包</strong>！Maya 在派上拥有<strong>比较优势（最低机会成本）</strong>！</span>\n      </div>\n      <div class=\"story-card step-item\" data-step=\"4\" style=\"border-left-color:var(--accent);\"><span class=\"t-en\"><strong>Absolute Advantage</strong> = most output (or fewest hours). <strong>Comparative Advantage</strong> = <em>lowest opportunity cost</em> — and ONLY Comparative Advantage drives mutually beneficial trade!</span><span class=\"t-zh\"><strong>绝对优势</strong>看谁产得多/耗时少；<strong>比较优势</strong>看谁<strong>机会成本最低</strong>——只有比较优势决定分工与双赢贸易！</span></div>\n    "},{"badge":"1.4 · Intuition Check","badgeZh":"1.4 · 两问常识推演","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Two Common-Sense Questions Unlock the Core Logic!</span><span class=\"t-zh\">第一幕 · 两道常识追问，直接打通底层逻辑！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">The Two AP Shortcuts: <span class=\"hl-b\">OOO</span> vs. <span class=\"hl\">IOU</span></span><span class=\"t-zh\">两条 AP 秒杀口诀：<span class=\"hl-b\">产出 OOO</span> vs. <span class=\"hl\">投入 IOU</span></span></h1>\n      <div class=\"compare-grid\">\n        <div class=\"compare-col left\">\n          <h2 style=\"color:var(--accent);\"><span class=\"t-en\">Output Problem (Same Hours, Different Output)</span><span class=\"t-zh\">产出题（同时间比产量 → OOO）</span></h2>\n          <div class=\"compare-item step-item\" data-step=\"1\" style=\"background:var(--accent-soft);\"><span class=\"t-en\">Maya makes 20 Bread or 10 Pies in 1 day. What is her OC of 1 Pie?</span><span class=\"t-zh\">Maya 一天产 20 面包或 10 派，1 个派的机会成本怎么算？</span></div>\n          <div class=\"compare-item step-item\" data-step=\"2\" style=\"background:var(--green-soft);\"><span class=\"t-en\"><strong>OOO = Output: Other goes Over!</strong> OC of 1 Pie = 20 / 10 = <strong>2 Bread</strong>. (Lower OC wins Comparative Advantage!)</span><span class=\"t-zh\"><strong>OOO（产出法：对方放分子）！</strong>1 派成本 = 20 ÷ 10 = <strong>2 面包</strong>（数小者胜出比较优势！）。</span></div>\n        </div>\n        <div class=\"compare-col right\">\n          <h2 style=\"color:var(--warm);\"><span class=\"t-en\">Input Problem (Same 1 Unit, Different Hours)</span><span class=\"t-zh\">投入题（同 1 件比耗时 → IOU）</span></h2>\n          <div class=\"compare-item step-item\" data-step=\"3\" style=\"background:var(--accent-soft);\"><span class=\"t-en\">Suppose instead Maya takes <strong>2 hrs per Bread</strong> and <strong>4 hrs per Pie</strong>. What is her OC of 1 Pie now?</span><span class=\"t-zh\">如果表格改成耗时：做 1 面包花 <strong>2 小时</strong>、1 派花 <strong>4 小时</strong>，1 派成本怎么算？</span></div>\n          <div class=\"compare-item step-item\" data-step=\"4\" style=\"background:var(--warm-soft);\"><span class=\"t-en\"><strong>IOU = Input: Other goes Under!</strong> OC of 1 Pie = 4 / 2 = <strong>2 Bread</strong>! (Never mix up Output vs Input tables!)</span><span class=\"t-zh\"><strong>IOU（投入法：对方放分母）！</strong>1 派成本 = 4 ÷ 2 = <strong>2 面包</strong>（千万别把产出表和投入表除反！）。</span></div>\n        </div>\n      </div>\n    "},{"badge":"1.4 · Core AP Model","badgeZh":"1.4 · 核心图示逐层拆解","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Now See Your Discovery Become the Official AP Diagram!</span><span class=\"t-zh\">第二幕 · 把刚推出的直觉画成 AP 官方核心图示！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Comparative Advantage and Trade</span><span class=\"t-zh\">比较优势与贸易互利</span></h1>\n      <div class=\"split-stage\">\n        <div class=\"graph-card\">\n          <svg class=\"lf-diagram-svg\" viewBox=\"0 0 560 260\" role=\"img\" aria-label=\"Linear PPC and consumption possibilities beyond PPC with specialization and trade\"><rect width=\"560\" height=\"260\" rx=\"8\" fill=\"#fcfcfa\"/><g stroke=\"#e6edf2\" stroke-width=\"1\"><line x1=\"76\" y1=\"80\" x2=\"446\" y2=\"80\"/><line x1=\"76\" y1=\"123\" x2=\"446\" y2=\"123\"/><line x1=\"76\" y1=\"167\" x2=\"446\" y2=\"167\"/><line x1=\"169\" y1=\"36\" x2=\"169\" y2=\"210\"/><line x1=\"261\" y1=\"36\" x2=\"261\" y2=\"210\"/><line x1=\"354\" y1=\"36\" x2=\"354\" y2=\"210\"/></g><path d=\"M76 32V210H452\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.8\"/><path d=\"M72.5 38L76 31L79.5 38 M446 206.5L453 210L446 213.5\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.5\"/><text x=\"64\" y=\"24\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Good Y (Wheat 小麦)</text><text x=\"446\" y=\"242\" text-anchor=\"end\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Good X (Cloth 布匹)</text><path d=\"M76 86 L348 210\" fill=\"none\" stroke=\"#1e5788\" stroke-width=\"2.5\"/><path d=\"M76 56 L348 210\" fill=\"none\" stroke=\"#1c6b5e\" stroke-width=\"2.2\" stroke-dasharray=\"6 4\"/><text x=\"68\" y=\"90\" text-anchor=\"end\" font-size=\"11\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">60</text><text x=\"68\" y=\"60\" text-anchor=\"end\" font-size=\"11\" font-weight=\"650\" fill=\"#1c6b5e\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">80</text><text x=\"348\" y=\"225\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">40</text><circle cx=\"348\" cy=\"210\" r=\"3.5\" fill=\"#1e5788\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"356\" y=\"202\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">Specialize in X (40, 0)</text><circle cx=\"212\" cy=\"148\" r=\"3.5\" fill=\"#5c6c7a\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"200\" y=\"166\" text-anchor=\"end\" font-size=\"11\" font-weight=\"700\" fill=\"#5c6c7a\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">A (Autarky 自给 20, 30)</text><circle cx=\"212\" cy=\"133\" r=\"3.5\" fill=\"#1c6b5e\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"222\" y=\"126\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#1c6b5e\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">T (With Trade 贸易后)</text><g stroke=\"#1c6b5e\" stroke-width=\"1.8\" fill=\"none\"><line x1=\"212\" y1=\"146\" x2=\"212\" y2=\"136\"/><path d=\"M215.5 141.5L212 136L208.5 141.5\"/></g><text x=\"238\" y=\"78\" text-anchor=\"start\" font-size=\"11\" font-weight=\"650\" fill=\"#1c6b5e\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Terms of Trade Line (贸易条件线)</text><text x=\"116\" y=\"118\" text-anchor=\"start\" font-size=\"11.2\" font-weight=\"700\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Domestic PPC</text></svg>\n          <div class=\"graph-caption step-item\" data-step=\"4\">\n            <span class=\"t-en\"><strong>Key Takeaway:</strong> Specialize in the good with the lower opportunity cost (Output: Other Over; Input: Other Under)。</span><span class=\"t-zh\"><strong>一图口诀：</strong>秒杀口诀：平的曲线专攻横轴（Flatter PPC specializes in X-axis good），陡的曲线专攻纵轴（Steeper PPC specializes in Y-axis good）！</span>\n          </div>\n        </div>\n        <div class=\"step-spotlight\">\n          \n      <div class=\"spot-card  step-item\" data-step=\"1\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 1 · READ THE MODEL</span><span class=\"t-zh\">第 1 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Distinguish absolute advantagefrom comparative advantage.</span><span class=\"t-zh\">比截距判绝对优势：在同等资源下，哪国在 X 轴（或 Y 轴）上的最大产量截距更靠外，哪国就在该商品上拥有 Absolute Advantage。</span>\n      </div>\n    \n      <div class=\"spot-card  step-item\" data-step=\"2\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 2 · READ THE MODEL</span><span class=\"t-zh\">第 2 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Calculate opportunity costs accurately in both Output Problemsand Input Problems.</span><span class=\"t-zh\">比斜率判比较优势：PPC 越平坦（|ΔY/ΔX| 越小），横轴商品 X 的机会成本越低 → 平坦方出口 X；PPC 越陡峭，纵轴商品 Y 的机会成本越低 → 陡峭方出口 Y。</span>\n      </div>\n    \n      <div class=\"spot-card win-spot step-item\" data-step=\"3\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 3 · READ THE MODEL</span><span class=\"t-zh\">第 3 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Determine specialization directions and mutually beneficial terms of tradethat allow consumption beyond the PPC.</span><span class=\"t-zh\">画贸易线超 PPC：从专业化生产的截距端点出发，按斜率介于两国 PPC 斜率之间的 Terms of Trade 折线进行交换，消费点（Consumption point）即可越出国内 PPC 边界！</span>\n      </div>\n    \n          <div class=\"spot-card warn-spot step-item\" data-step=\"4\">\n            <div class=\"spot-tag\"><span class=\"t-en\">STEP 4 · LOCK IN THE RULE</span><span class=\"t-zh\">第 4 步 · 锁定核心判断规则</span></div>\n            <span class=\"t-en\">Specialize in the good with the lower opportunity cost (Output: Other Over; Input: Other Under)。</span><span class=\"t-zh\">Specialize in the good with the lower opportunity cost (Output: Other Over; Input: Other Under)。</span>\n          </div>\n        </div>\n      </div>\n    "},{"badge":"1.4 · How It Works","badgeZh":"1.4 · 核心传导机制精讲","steps":3,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Deepen the Intuition — Cause → Channel → Result!</span><span class=\"t-zh\">第二幕 · 深挖底层因果链条：诱因 → 传导 → 结果！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Why <span class=\"hl-b\">Comparative Advantage and Trade</span> Works This Way</span><span class=\"t-zh\">彻底搞懂<span class=\"hl-b\">比较优势与贸易互利</span>的底层逻辑</span></h1>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"1\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Absolute advantage — Key Concept</span><span class=\"t-zh\">为什么绝对优势不决定贸易方向？</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Absolute advantage: Distinguish absolute advantagefrom comparative advantage.</span><span class=\"t-zh\">即便名医打字速度比秘书快一倍（名医在看病和打字上都有绝对优势），名医打字 1 小时放弃的是高额诊疗产出（机会成本极高），让秘书专门打字、名医专门看病再交换，总产出依然更高。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"2\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Comparative advantage — Key Concept</span><span class=\"t-zh\">互为倒数定理：为什么一人不可能包揽两项比较优势？</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Comparative advantage: Calculate opportunity costs accurately in both Output Problemsand Input Problems.</span><span class=\"t-zh\">设甲国 1X 的机会成本为 a 单位 Y，乙国为 b 单位 Y。若 a &lt; b（甲在 X 有比较优势），取倒数必有 1/a &gt; 1/b，即乙国生产 1Y 的机会成本（1/b 单位 X）必然低于甲国（1/a 单位 X），故乙必在 Y 有比较优势；</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Specialization — Key Concept</span><span class=\"t-zh\">贸易如何让消费点落到国内 PPC 之外（CPC &gt; PPC）</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Specialization: Determine specialization directions and mutually beneficial terms of tradethat allow consumption beyond the PPC.</span><span class=\"t-zh\">一国将资源全部移至比较优势产品的轴截距点进行专业化生产（生产点仍在自身 PPC 端点上），然后按优于国内斜率的国际贸易比价（Terms of Trade line）向另一轴交换，其消费可能性线（Trading possibilities line）会整体位于国内 PPC 外侧。</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"1.4 · Worked Steps","badgeZh":"1.4 · 公式与分步演算","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 3 · Earn the Formula &amp; Walk Through a Worked Example!</span><span class=\"t-zh\">第三幕 · 顺理成章记公式 + 手把手走一遍标准解题步骤！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Key Formula &amp; <span class=\"hl\">Step-by-Step</span> Application</span><span class=\"t-zh\">核心公式与<span class=\"hl\">三步标准解法</span></span></h1>\n      <div class=\"formula-banner step-item\" data-step=\"1\">OC of 1 unit of Good X = (Maximum Output of Y) / (Maximum Output of X)</div>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"2\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">产出题机会成本口诀：OOO (Output: Other Goes Over)</span><span class=\"t-zh\">解题第 1 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">OC of 1 unit of Good X = (Maximum Output of Y) / (Maximum Output of X)</span><span class=\"t-zh\">若表头写“Units per day”用 OOO（另一产量÷本产量）；若表头写“Hours per unit”用 IOU（本工时÷另一工时，且工时小者有绝对优势！）。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">投入题机会成本口诀：IOU (Input: Other Goes Under)</span><span class=\"t-zh\">解题第 2 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">OC of 1 unit of Good X = (Input Required for 1 X) / (Input Required for 1 Y)</span><span class=\"t-zh\">算出两国生产 1X 和 1Y 的机会成本后，在 X 列圈出数值更小者（出口 X），在 Y 列圈出数值更小者（出口 Y），两圈必在对角线上！</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"4\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Worked Application Step 3</span><span class=\"t-zh\">解题第 3 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Specialize in the good with the lower opportunity cost (Output: Other Over; Input: Other Under)。</span><span class=\"t-zh\">例：Alpha 产 1 吨钢放弃 2 块太阳能板，Beta 产 1 吨钢放弃 4 块太阳能板 → Alpha 出口钢、Beta 出口太阳能板，1 吨钢的互利比价必须满足 2 块 &lt; 价格 &lt; 4 块（如 1 吨钢换 3 块太阳能板）。</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"1.4 · Terms of Trade Lab","badgeZh":"1.4 · 比较优势与贸易条件实验台","steps":1,"html":"\n          <div class=\"eyebrow\"><span class=\"t-en\">Hands-On Discovery · Test Any Terms of Trade (ToT) Price!</span><span class=\"t-zh\">动手实验台 · 拖动交易价格，找出让双方都赚翻的互利贸易区间</span></div>\n          <h1 class=\"slide-title\"><span class=\"t-en\">Maya vs. Noah: Find the <span class=\"hl-g\">Win-Win</span> Terms of Trade</span><span class=\"t-zh\">Maya vs. Noah：找出让双方都赚钱的<span class=\"hl-g\">贸易条件区间</span></span></h1>\n          <div class=\"split-stage\">\n            <div class=\"graph-card\">\n              <div style=\"width:100%;padding:8px;\">\n                <table class=\"econ-table\" style=\"font-size:19px;\">\n                  <thead><tr><th><span class=\"t-en\">Producer</span><span class=\"t-zh\">生产者</span></th><th><span class=\"t-en\">Max Bread / Day</span><span class=\"t-zh\">日最大面包</span></th><th><span class=\"t-en\">Max Pies / Day</span><span class=\"t-zh\">日最大派</span></th><th><span class=\"t-en\">OC of 1 Pie</span><span class=\"t-zh\">1 个派的机会成本</span></th></tr></thead>\n                  <tbody>\n                    <tr class=\"hi-row\"><td>Maya</td><td>20</td><td>10</td><td style=\"color:var(--green)\"><strong>2 Bread ★ (CA!)</strong></td></tr>\n                    <tr><td>Noah</td><td>24</td><td>6</td><td style=\"color:var(--warm)\"><strong>4 Bread</strong></td></tr>\n                  </tbody>\n                </table>\n              </div>\n              <div class=\"lab-slider-row\">\n                <span><span class=\"t-en\">Trade Price: 1 Pie =</span><span class=\"t-zh\">贸易价：1 个派 =</span> <strong id=\"totVal\">3.0</strong> <span class=\"t-en\">Bread</span><span class=\"t-zh\">面包</span></span>\n                <input type=\"range\" id=\"totSlider\" min=\"1.0\" max=\"5.0\" step=\"0.5\" value=\"3.0\">\n              </div>\n            </div>\n            <div class=\"step-spotlight\">\n              <div class=\"metric-grid\">\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Maya (Sells Pies)</span><span class=\"t-zh\">Maya（卖派）</span></div><div class=\"metric-val\" id=\"totMaya\" style=\"color:var(--green)\">Gains +1 Bread!</div></div>\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Noah (Buys Pies)</span><span class=\"t-zh\">Noah（买派）</span></div><div class=\"metric-val\" id=\"totNoah\" style=\"color:var(--green)\">Saves +1 Bread!</div></div>\n              </div>\n              <div class=\"spot-card current\" id=\"totNote\"></div>\n            </div>\n          </div>\n        "},{"badge":"1.4 · Recap & Traps","badgeZh":"1.4 · 课尾复盘与避坑清单","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 4 · End-of-Lesson Recap (Now That You Built Every Piece!)</span><span class=\"t-zh\">第四幕 · 新课总复盘与 AP 考场排雷！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Lock In the Core Rule &amp; <span class=\"hl-r\">Dodge Every AP Trap</span></span><span class=\"t-zh\">锁定核心法则 + <span class=\"hl-r\">避开全部 AP 高频陷阱</span></span></h1>\n      <div class=\"reveal-card step-item\" data-step=\"1\" style=\"padding:14px 20px;font-size:clamp(18.5px,1.65vw,21.5px);\">\n        <div class=\"aha-badge\"><span class=\"t-en\">GOLDEN RULE</span><span class=\"t-zh\">本节金句</span></div><br>\n        <span class=\"t-en\">Specialize in the good with the lower opportunity cost (Output: Other Over; Input: Other Under)。</span><span class=\"t-zh\">Specialize in the good with the lower opportunity cost (Output: Other Over; Input: Other Under)。</span>\n        <div style=\"margin-top:8px;font-size:17px;opacity:0.86;\"><strong>Absolute advantage</strong> (绝对优势) &nbsp;·&nbsp; <strong>Comparative advantage</strong> (比较优势) &nbsp;·&nbsp; <strong>Specialization</strong> (专业化分工) &nbsp;·&nbsp; <strong>Terms of trade</strong> (贸易条件（交易比价）)</div>\n      </div>\n      <div class=\"step-stack\">\n      <div class=\"big-row red step-item\" data-step=\"2\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #1 · Absolute advantage</span><span class=\"t-zh\">搞反产出题（Output）与投入题（Input）</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Absolute advantage — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">产出表给的是“固定时间产多少件”（绝对优势选大数，机会成本用 OOO = Other Over）；投入表给的是“造 1 件花几小时/几亩地”（绝对优势选小数！机会成本用 IOU = Other Under）！</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"3\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #2 · Comparative advantage</span><span class=\"t-zh\">误以为“一个国家可以在两种产品上都拥有比较优势”</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Comparative advantage — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">因为 1 单位 X 的机会成本与 1 单位 Y 的机会成本互为倒数（OC<sub>X</sub> = 1 / OC<sub>Y</sub>），只要两国机会成本比不同，每国就必然且只能在其中一种商品上具有比较优势！</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"4\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #3 · Specialization</span><span class=\"t-zh\">混淆“消费超出 PPC”与“生产超出 PPC”</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Specialization — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">自由贸易让一国的【消费可能性（Consumption possibilities）】突破国内 PPC，但该国自身的【生产可能性曲线（Production PPC）】并未外移，也无法生产超出自身 PPC 的产出。</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"1.4 · AP Practice 1/3","badgeZh":"1.4 · 课堂真题 1/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 1 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 1 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 1</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">Using identical quantities of resources, Country Alpha and Country Beta can each produce the <mark class=\"mcq-clue\">maximum daily amounts</mark> of solar panels or steel shown in the table, with constant opportunity costs. Which of the following statements is correct?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：看到 maximum daily amounts（每日最大产量），确认这是【产出题 Output Problem → 用 OOO（Other Goes Over）】！先对比两国产量看谁有绝对优势，再分别计算 Alpha 和 Beta 生产 1 块太阳能板和 1 吨钢的机会成本，圈出机会成本更低的一方。</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>Alpha has a comparative advantage in both solar panels and steel.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>Beta has an absolute advantage in solar panels and a comparative advantage in steel.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>Alpha has an absolute advantage in both goods, while Beta has a comparative advantage in solar panels.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>Alpha has a comparative advantage in solar panels, and Beta has a comparative advantage in steel.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>No mutually beneficial trade can occur because Alpha is more productive in both industries.</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 第一步判绝对优势（产出表看大数）：Alpha 的太阳能板（24 &gt; 16）和钢（12 &gt; 4）日产量均高于 Beta，故 Alpha 在两种商品上都拥有绝对优势（Absolute advantage）。第二步用 OOO 算机会成本：Alpha 生产 1 块太阳能板的机会成本 = 12 / 24 = 0.5 吨钢（1 吨钢 = 24 / 12 = 2 块太阳能板）；Beta 生产 1 块太阳能板的机会成本 = 4 / 16 = 0.25 吨钢（1 吨钢 = 16 / 4 = 4 块太阳能板）。因为 0.25 &lt; 0.5，Beta 在太阳能板上拥有比较优势，而 Alpha 在钢上拥有比较优势（2 &lt; 4），故 C 正确。A 违背了“一方不可能在两种产品上同时有比较优势”的铁律；B、D 方向判断反了；E 误用绝对优势否定比较优势贸易。</div>\n        </div>\n      </div>\n    "},{"badge":"1.4 · AP Practice 2/3","badgeZh":"1.4 · 课堂真题 2/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 2 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 2 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 2</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">The table shows the <mark class=\"mcq-clue\">number of labor hours required</mark> by Workshop M and Workshop N to assemble either one bicycle or one scooter. If both workshops specialize according to comparative advantage, which assignment of tasks is efficient?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：警报拉响！看到 number of labor hours required to assemble ONE unit（组装 1 辆所需的工时），这是高频易错的【投入题 Input Problem → 用 IOU（Other Goes Under）】！千万别按产出题做反了：算组装 1 辆单车放弃多少辆滑板车，应该拿“造单车的工时 ÷ 造滑板车的工时”。</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>Workshop M should assemble both bicycles and scooters because it requires fewer hours for each.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>Workshop N should assemble both bicycles and scooters because its hour figures are larger.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>Workshop M should assemble scooters, and Workshop N should assemble bicycles.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>Neither workshop can gain from specialization because their input ratios are proportional.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>Workshop M should assemble bicycles, and Workshop N should assemble scooters.</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 这是投入题（Input problem，造 1 件耗费几小时），适用 IOU（Input: Other Goes Under）：① Workshop M 造 1 辆单车需 2 小时（相当于放弃 2 / 6 = 1/3 辆滑板车），造 1 辆滑板车需 6 小时（相当于放弃 6 / 2 = 3 辆单车）；② Workshop N 造 1 辆单车需 4 小时（相当于放弃 4 / 8 = 1/2 辆滑板车），造 1 辆滑板车需 8 小时（相当于放弃 8 / 4 = 2 辆单车）。对比机会成本：单车 M（1/3）&lt; N（1/2），故 Workshop M 专门组装单车；滑板车 N（2）&lt; M（3），故 Workshop N 专门组装滑板车，E 正确。C 是把投入表误当成产出表用 OOO 算反了的经典陷阱；A、B 混淆了绝对优势与比较优势。</div>\n        </div>\n      </div>\n    "},{"badge":"1.4 · AP Practice 3/3","badgeZh":"1.4 · 课堂真题 3/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 3 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 3 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 3</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">In Country X, the domestic opportunity cost of producing 1 ton of wheat is 2 bolts of cloth. In Country Y, the domestic opportunity cost of producing 1 ton of wheat is 5 bolts of cloth. Which terms of trade would allow both countries to <mark class=\"mcq-clue\">consume beyond their domestic</mark> production possibilities curves?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：两国 1 吨小麦的国内机会成本已经直接给出：Country X 为 2 匹布（低成本出口方），Country Y 为 5 匹布（高成本进口方）。要让双方都能从贸易中获益（consume beyond their domestic PPCs），1 吨小麦换取的布匹数必须严格落在哪个开区间内？注意端点值只让一方获益，另一方收益为零！</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>1 ton of wheat for 1.5 bolts of cloth</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>1 ton of wheat for 3.5 bolts of cloth</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>1 ton of wheat for 2 bolts of cloth</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>1 ton of wheat for 5 bolts of cloth</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>1 ton of wheat for 6 bolts of cloth</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> Country X 产 1 吨小麦的机会成本为 2 匹布（2 &lt; 5），故 X 专业化出口小麦，只有当 1 吨小麦换回超过 2 匹布时 X 才获利；Country Y 国内自己造 1 吨小麦要牺牲 5 匹布，故 Y 进口小麦，只有当买 1 吨小麦付出的布少于 5 匹时 Y 才获利。因此互利贸易条件必须严格满足：2 匹布 &lt; 1 吨小麦的价格 &lt; 5 匹布。1 吨小麦换 3.5 匹布恰好在 (2, 5) 区间内（X 每出口 1 吨小麦净赚 1.5 匹布，Y 每进口 1 吨小麦节省 1.5 匹布），双方均能消费到国内 PPC 之外，故 B 正确。A（1.5 &lt; 2）使 X 亏损拒贸；E（6 &gt; 5）使 Y 亏损拒贸；C（等于 2）与 D（等于 5）分别使 X 或 Y 的贸易净收益为零，无法让双方同时超越国内 PPC。</div>\n        </div>\n      </div>\n    "},{"badge":"1.4 · AP FRQ Capstone","badgeZh":"1.4 · AP FRQ 压轴实战","steps":1,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">AP FRQ Transfer · Write or Explain Aloud Before Checking Rubric</span><span class=\"t-zh\">AP 简答题压轴实战 · 先独立作答/口述，再核对评分标准</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Comparative Advantage &amp; Terms of Trade FRQ</span><span class=\"t-zh\">比较优势与贸易条件 FRQ</span></h1>\n      <div class=\"frq-prompt\"><span class=\"t-en\">In 1 day, Country A produces <strong>40 cars or 20 trucks</strong>; Country B produces <strong>30 cars or 10 trucks</strong>.<br>(a) Which country has the <strong>Absolute Advantage</strong> in cars? In trucks?<br>(b) Calculate each country’s opportunity cost of 1 truck and identify who has the <strong>Comparative Advantage</strong> in trucks.<br>(c) Propose a <strong>Terms of Trade</strong> (cars per 1 truck) that benefits BOTH countries.</span><span class=\"t-zh\">一天内 A 国可产 <strong>40 轿车或 20 卡车</strong>；B 国可产 <strong>30 轿车或 10 卡车</strong>。<br>(a) 谁在轿车、卡车上拥有<strong>绝对优势</strong>？<br>(b) 算出两国 1 辆卡车的机会成本，判断谁有卡车<strong>比较优势</strong>。<br>(c) 给出一个让双方都获利的<strong>贸易条件</strong>（1 辆卡车换几辆轿车）。</span></div>\n      <textarea class=\"frq-input\" placeholder=\"Write your quick outline here... / 先写下你的作答要点...\"></textarea>\n      <div><button type=\"button\" class=\"nav-btn primary\" data-toggle-rubric><span class=\"t-en\">Reveal / Hide AP Scoring Rubric</span><span class=\"t-zh\">展开 / 收起 AP 评分要点</span></button></div>\n      <div class=\"frq-rubric\"><span class=\"t-en\"><strong>(a) 1 pt:</strong> Country A has Absolute Advantage in BOTH cars (40&gt;30) and trucks (20&gt;10).<br><strong>(b) 1 pt:</strong> Country A OC of 1 truck = 40/20 = <strong>2 cars</strong>; Country B = 30/10 = <strong>3 cars</strong> → <strong>Country A</strong> has CA in trucks (and B in cars!).<br><strong>(c) 1 pt:</strong> Any price strictly between 2 and 3 cars (e.g., <strong>1 truck = 2.5 cars</strong>).</span><span class=\"t-zh\"><strong>(a) 1 分：</strong>A 国在轿车和卡车上均具绝对优势。<br><strong>(b) 1 分：</strong>A 国 1 卡车 = <strong>2 轿车</strong>，B 国 = <strong>3 轿车</strong> → <strong>A 国</strong>具卡车比较优势，B 国具轿车比较优势。<br><strong>(c) 1 分：</strong>严格介于 2 与 3 之间的任意价格（如 <strong>1 卡车 = 2.5 轿车</strong>）。</span></div>\n    "}];
+const stage = document.getElementById('stage');
+const badgeEl = document.getElementById('slideBadge');
+const progEl = document.getElementById('progFill');
+const hintEl = document.getElementById('stepHint');
+let slideIdx = 0, stepIdx = 1;
+
+function bi(en, zh) { return '<span class="t-en">' + en + '</span><span class="t-zh">' + zh + '</span>'; }
+function isZh() { return document.documentElement.classList.contains('lang-zh'); }
+function maxSteps(idx) { return Math.max(1, SLIDES[idx]?.steps || 1); }
+
+function setLang(lang) {
+  document.documentElement.classList.toggle('lang-zh', lang === 'zh');
+  go(slideIdx, stepIdx);
+}
+
+function buildSlides() {
+  stage.innerHTML = SLIDES.map((s, idx) =>
+    '<section class="slide" data-idx="' + idx + '"><div class="slide-inner">' + s.html + '</div></section>'
+  ).join('');
+}
+
+function applyStep(slideEl, st) {
+  slideEl.querySelectorAll('[data-step]').forEach((el) => {
+    const need = Number(el.dataset.step);
+    const exact = el.dataset.exact === '1';
+    const show = exact ? (st === need) : (st >= need);
+    el.classList.toggle('shown', show);
+    if (el.classList.contains('spot-card')) {
+      el.classList.toggle('current', st === need);
+      el.classList.toggle('dimmed', st > need);
+    }
+  });
+  const jumps = [...document.querySelectorAll('.jump-btn')];
+  let activeJump = 0;
+  jumps.forEach((b, i) => { if (slideIdx >= Number(b.dataset.jump)) activeJump = i; });
+  jumps.forEach((b, i) => b.classList.toggle('active', i === activeJump));
+}
+
+function go(s, st = 1) {
+  slideIdx = Math.max(0, Math.min(SLIDES.length - 1, s));
+  stepIdx = Math.max(1, Math.min(maxSteps(slideIdx), st));
+  const els = stage.querySelectorAll('.slide');
+  els.forEach((el, i) => el.classList.toggle('active', i === slideIdx));
+  const active = els[slideIdx];
+  applyStep(active, stepIdx);
+  const cur = SLIDES[slideIdx];
+  badgeEl.textContent = isZh() ? (cur.badgeZh || cur.badge) : cur.badge;
+  progEl.style.width = (((slideIdx + (stepIdx / maxSteps(slideIdx))) / SLIDES.length) * 100).toFixed(1) + '%';
+  hintEl.textContent = isZh()
+    ? ('第 ' + (slideIdx + 1) + '/' + SLIDES.length + ' 页 · 第 ' + stepIdx + '/' + maxSteps(slideIdx) + ' 步')
+    : ('Slide ' + (slideIdx + 1) + '/' + SLIDES.length + ' · Step ' + stepIdx + '/' + maxSteps(slideIdx));
+  active.scrollTop = 0;
+}
+
+function next() {
+  if (stepIdx < maxSteps(slideIdx)) go(slideIdx, stepIdx + 1);
+  else if (slideIdx < SLIDES.length - 1) go(slideIdx + 1, 1);
+}
+function prev() {
+  if (stepIdx > 1) go(slideIdx, stepIdx - 1);
+  else if (slideIdx > 0) go(slideIdx - 1, maxSteps(slideIdx - 1));
+}
+
+function parseHash() {
+  const h = location.hash.slice(1);
+  if (!h) return;
+  const p = new URLSearchParams(h);
+  if (p.get('lang') === 'zh') document.documentElement.classList.add('lang-zh');
+  if (p.get('theme') === 'dark') document.documentElement.classList.add('dark');
+  const s = Number(p.get('s'));
+  const st = Number(p.get('st'));
+  if (Number.isInteger(s) && s >= 1) go(s - 1, Number.isInteger(st) && st >= 1 ? st : 1);
+}
+
+// Whiteboard Pen Overlay
+const penCanvas = document.getElementById('penCanvas');
+const pCtx = penCanvas.getContext('2d');
+let penOn = false, drawing = false;
+function resizePen() { penCanvas.width = window.innerWidth; penCanvas.height = window.innerHeight - 104; }
+window.addEventListener('resize', resizePen);
+resizePen();
+function togglePen(force) {
+  penOn = force !== undefined ? force : !penOn;
+  penCanvas.classList.toggle('drawing', penOn);
+  document.getElementById('penBtn').classList.toggle('on', penOn);
+  if (!penOn) pCtx.clearRect(0, 0, penCanvas.width, penCanvas.height);
+}
+penCanvas.addEventListener('pointerdown', (e) => {
+  if (!penOn) return;
+  drawing = true;
+  pCtx.strokeStyle = document.documentElement.classList.contains('dark') ? '#FACC15' : '#DC2626';
+  pCtx.lineWidth = 3.5; pCtx.lineCap = 'round';
+  pCtx.beginPath(); pCtx.moveTo(e.offsetX, e.offsetY);
+});
+penCanvas.addEventListener('pointermove', (e) => { if (drawing) { pCtx.lineTo(e.offsetX, e.offsetY); pCtx.stroke(); } });
+window.addEventListener('pointerup', () => { drawing = false; });
+
+buildSlides();
+
+document.getElementById('nextBtn').onclick = next;
+document.getElementById('prevBtn').onclick = prev;
+document.getElementById('penBtn').onclick = () => togglePen();
+document.getElementById('langBtn').onclick = () => setLang(isZh() ? 'en' : 'zh');
+document.getElementById('themeBtn').onclick = () => document.documentElement.classList.toggle('dark');
+document.getElementById('fsBtn').onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.().catch(() => {});
+};
+document.querySelectorAll('.jump-btn').forEach((b) => { b.onclick = () => go(Number(b.dataset.jump), 1); });
+
+stage.addEventListener('click', (e) => {
+  const opt = e.target.closest('.mcq-opt');
+  if (opt) {
+    const slide = opt.closest('.slide');
+    slide.querySelectorAll('.mcq-opt').forEach((o) => {
+      o.classList.remove('correct', 'wrong');
+      if (o.dataset.correct === '1') o.classList.add('correct');
+    });
+    if (opt.dataset.correct !== '1') opt.classList.add('wrong');
+    const exp = slide.querySelector('.mcq-exp');
+    if (exp) exp.classList.add('shown');
+    return;
+  }
+  const coachBtn = e.target.closest('[data-toggle-coach]');
+  if (coachBtn) {
+    const box = coachBtn.closest('.slide').querySelector('.mcq-coach');
+    if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    return;
+  }
+  const rubBtn = e.target.closest('[data-toggle-rubric]');
+  if (rubBtn) {
+    const box = rubBtn.closest('.slide').querySelector('.frq-rubric');
+    if (box) box.classList.toggle('shown');
+    return;
+  }
+  const clsBtn = e.target.closest('.cls-btn');
+  if (clsBtn) {
+    const row = clsBtn.closest('.cls-item');
+    row.querySelectorAll('.cls-btn').forEach((b) => {
+      b.classList.remove('ok', 'bad');
+      if (b.dataset.ok === '1') b.classList.add('ok');
+    });
+    if (clsBtn.dataset.ok !== '1') clsBtn.classList.add('bad');
+    const fb = row.querySelector('.cls-fb');
+    if (fb) fb.style.display = 'block';
+    return;
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'Backspace' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+  else if (e.key === 'l' || e.key === 'L') setLang(isZh() ? 'en' : 'zh');
+  else if (e.key === 't' || e.key === 'T') document.documentElement.classList.toggle('dark');
+  else if (e.key === 'd' || e.key === 'D') togglePen();
+  else if (e.key === 'f' || e.key === 'F') document.getElementById('fsBtn').click();
+});
+
+
+(function initTradeLab(){
+  const sl = document.getElementById('totSlider');
+  if (!sl) return;
+  function render() {
+    const p = Number(sl.value);
+    document.getElementById('totVal').textContent = p.toFixed(1);
+    const mGain = +(p - 2).toFixed(1);
+    const nGain = +(4 - p).toFixed(1);
+    const mEl = document.getElementById('totMaya');
+    const nEl = document.getElementById('totNoah');
+    mEl.textContent = mGain > 0 ? ('Gains +' + mGain + ' Bread') : (mGain === 0 ? 'Break-Even' : 'Loses ' + mGain);
+    mEl.style.color = mGain > 0 ? 'var(--green)' : 'var(--red)';
+    nEl.textContent = nGain > 0 ? ('Saves +' + nGain + ' Bread') : (nGain === 0 ? 'Break-Even' : 'Overpays ' + Math.abs(nGain));
+    nEl.style.color = nGain > 0 ? 'var(--green)' : 'var(--red)';
+    const both = mGain > 0 && nGain > 0;
+    document.getElementById('totNote').innerHTML = both
+      ? bi('<strong>★ MUTUALLY BENEFICIAL!</strong> 1 Pie trades for <strong>' + p.toFixed(1) + ' Bread</strong> — strictly between Maya’s OC (2) and Noah’s OC (4), so BOTH consume OUTSIDE their PPCs!',
+           '<strong>★ 双方共赢！</strong>1 个派换 <strong>' + p.toFixed(1) + ' 个面包</strong>，严格介于 Maya（2）与 Noah（4）的机会成本之间，双方消费全部突破各自 PPC！')
+      : bi('<strong>NO TRADE!</strong> Outside the (2, 4) window, one side is better off producing alone. Slide between <strong>2.5 and 3.5</strong>!',
+           '<strong>无法成交！</strong>超出 (2, 4) 区间会有一方亏本拒绝交易。拖动到 <strong>2.5 – 3.5</strong> 之间看看！');
+  }
+  sl.addEventListener('input', render);
+  render();
+})();
+
+go(0, 1);
+parseHash();
+
+/* === ECON_ABBR_JS_START === */
+(function initEconAbbrExpander() {
+  const CTX = {"course":"micro","unit":1,"file":"1.4.html"};
+  const HAS_BILINGUAL = Boolean(document.getElementById('langBtn') || document.querySelector('.t-en, .t-zh'));
+
+  // [pattern, canonKey, enFull, zhFull]
+  const ENTRIES = [
+    // Demand, supply & market quantities / prices
+    ['Qd', 'Qd', 'Quantity Demanded', '需求量'],
+    ['QD', 'Qd', 'Quantity Demanded', '需求量'],
+    ['Q_d', 'Qd', 'Quantity Demanded', '需求量'],
+    ['Qs', 'Qs', 'Quantity Supplied', '供给量'],
+    ['QS', 'Qs', 'Quantity Supplied', '供给量'],
+    ['Q_s', 'Qs', 'Quantity Supplied', '供给量'],
+    ['Q_e', 'Qe', 'Equilibrium Quantity', '均衡数量'],
+    ['Qe', 'Qe', 'Equilibrium Quantity', '均衡数量'],
+    ['P_e', 'Pe', 'Equilibrium Price', '均衡价格'],
+    ['Pe', 'Pe', 'Equilibrium Price', '均衡价格'],
+    ['P_w', 'Pw', 'World Price', '世界价格'],
+    ['P_d', 'Pd', 'Domestic Price', '国内价格'],
+    ['P_LR', 'PLR', 'Long-Run Equilibrium Price', '长期均衡价格'],
+    ['Q_mkt', 'Qmkt', 'Market Quantity', '市场产量'],
+    ['Q_soc', 'Qsoc', 'Socially Optimal Quantity', '社会最优产量'],
+    ['Q_opt', 'Qopt', 'Optimal Quantity', '最优产量'],
+    ['Q_minATC', 'QminATC', 'Minimum-ATC Output', '最低平均总成本产量'],
+    ['Q_m', 'Qm', 'Monopoly Quantity', '垄断产量'],
+    ['P_m', 'Pm', 'Monopoly Price', '垄断价格'],
+    ['WTP', 'WTP', 'Willingness to Pay', '支付意愿'],
+    ['WTA', 'WTA', 'Willingness to Accept', '接受意愿'],
+
+    // Scarcity, PPC & Trade
+    ['OC', 'OC', 'Opportunity Cost', '机会成本'],
+    ['PPC', 'PPC', 'Production Possibilities Curve', '生产可能性曲线'],
+    ['PPF', 'PPC', 'Production Possibilities Frontier', '生产可能性边界'],
+    ['ToT', 'ToT', 'Terms of Trade', '贸易条件'],
+    ['TOT', 'ToT', 'Terms of Trade', '贸易条件'],
+
+    // Cost-benefit, Utility & Surplus
+    ['TB', 'TB', 'Total Benefit', '总收益'],
+    ['TC', 'TC', 'Total Cost', '总成本'],
+    ['MB', 'MB', 'Marginal Benefit', '边际收益'],
+    ['MC', 'MC', 'Marginal Cost', '边际成本'],
+    ['TU', 'TU', 'Total Utility', '总效用'],
+    ['MUₓ', 'MUx', 'Marginal Utility of X', '商品 X 边际效用'],
+    ['MU_x', 'MUx', 'Marginal Utility of X', '商品 X 边际效用'],
+    ['MUᵧ', 'MUy', 'Marginal Utility of Y', '商品 Y 边际效用'],
+    ['MU_y', 'MUy', 'Marginal Utility of Y', '商品 Y 边际效用'],
+    ['MU', 'MU', 'Marginal Utility', '边际效用'],
+    ['CS', 'CS', 'Consumer Surplus', '消费者剩余'],
+    ['PS', 'PS', 'Producer Surplus', '生产者剩余'],
+    ['TS', 'TS', 'Total Surplus', '总剩余'],
+    ['DWL', 'DWL', 'Deadweight Loss', '无谓损失'],
+
+    // Elasticities
+    ['PED', 'PED', 'Price Elasticity of Demand', '需求价格弹性'],
+    ['PES', 'PES', 'Price Elasticity of Supply', '供给价格弹性'],
+    ['XED', 'XED', 'Cross-Price Elasticity of Demand', '需求交叉价格弹性'],
+    ['YED', 'YED', 'Income Elasticity of Demand', '需求收入弹性'],
+
+    // Production, Costs, Profit & Competition
+    ['LRATC', 'LRATC', 'Long-Run Average Total Cost', '长期平均总成本'],
+    ['TFC', 'TFC', 'Total Fixed Cost', '总固定成本'],
+    ['TVC', 'TVC', 'Total Variable Cost', '总变动成本'],
+    ['AFC', 'AFC', 'Average Fixed Cost', '平均固定成本'],
+    ['AVC', 'AVC', 'Average Variable Cost', '平均变动成本'],
+    ['ATC', 'ATC', 'Average Total Cost', '平均总成本'],
+    ['MES', 'MES', 'Minimum Efficient Scale', '最小有效规模'],
+    ['TP', 'TP', 'Total Product', '总产量'],
+    ['TR', 'TR', 'Total Revenue', '总收入'],
+    ['MR', 'MR', 'Marginal Revenue', '边际收益'],
+
+    // Factor Markets & Externalities
+    ['MRP', 'MRP', 'Marginal Revenue Product', '边际收益产量'],
+    ['MRC', 'MRC', 'Marginal Resource Cost', '边际要素成本'],
+    ['MFC', 'MFC', 'Marginal Factor Cost', '边际要素成本'],
+    ['MPB', 'MPB', 'Marginal Private Benefit', '边际私人收益'],
+    ['MSB', 'MSB', 'Marginal Social Benefit', '边际社会收益'],
+    ['MSC', 'MSC', 'Marginal Social Cost', '边际社会成本'],
+    ['MEC', 'MEC', 'Marginal External Cost', '边际外部成本'],
+    ['MEB', 'MEB', 'Marginal External Benefit', '边际外部收益'],
+
+    // Macroeconomic Indicators, AD-AS, Monetary & International
+    ['RGDP', 'RGDP', 'Real GDP', '实际国内生产总值'],
+    ['rGDP', 'RGDP', 'Real GDP', '实际国内生产总值'],
+    ['NGDP', 'NGDP', 'Nominal GDP', '名义国内生产总值'],
+    ['nGDP', 'NGDP', 'Nominal GDP', '名义国内生产总值'],
+    ['GDP', 'GDP', 'Gross Domestic Product', '国内生产总值'],
+    ['CPI', 'CPI', 'Consumer Price Index', '消费者物价指数'],
+    ['SRAS', 'SRAS', 'Short-Run Aggregate Supply', '短期总供给'],
+    ['LRAS', 'LRAS', 'Long-Run Aggregate Supply', '长期总供给'],
+    ['SRPC', 'SRPC', 'Short-Run Phillips Curve', '短期菲利普斯曲线'],
+    ['LRPC', 'LRPC', 'Long-Run Phillips Curve', '长期菲利普斯曲线'],
+    ['AD', 'AD', 'Aggregate Demand', '总需求'],
+    ['Y_f', 'Yf', 'Full-Employment Output', '充分就业产出'],
+    ['Yf', 'Yf', 'Full-Employment Output', '充分就业产出'],
+    ['MPS', 'MPS', 'Marginal Propensity to Save', '边际储蓄倾向'],
+    ['NRU', 'NRU', 'Natural Rate of Unemployment', '自然失业率'],
+    ['LFPR', 'LFPR', 'Labor Force Participation Rate', '劳动力参与率'],
+    ['NILF', 'NILF', 'Not in the Labor Force', '非劳动力人口'],
+    ['IORB', 'IORB', 'Interest on Reserve Balances', '准备金余额利率'],
+    ['IOR', 'IOR', 'Interest on Reserves', '准备金利率'],
+    ['OMO', 'OMO', 'Open Market Operations', '公开市场操作'],
+    ['RRR', 'RRR', 'Required Reserve Ratio', '法定存款准备金率'],
+    ['D_R', 'DR_res', 'Demand for Reserves', '准备金需求'],
+    ['S_R', 'SR_res', 'Supply of Reserves', '准备金供给'],
+    ['D_LF', 'DLF', 'Demand for Loanable Funds', '可贷资金需求'],
+    ['S_LF', 'SLF', 'Supply of Loanable Funds', '可贷资金供给'],
+    ['M1', 'M1', 'Narrow Money', '狭义货币'],
+    ['M2', 'M2', 'Broad Money', '广义货币'],
+    ['MV', 'MV', 'Money Supply × Velocity', '货币供给×流通速度'],
+    ['PY', 'PY', 'Price Level × Real Output', '物价水平×实际产出'],
+    ['FOREX', 'FX', 'Foreign Exchange Market', '外汇市场'],
+    ['FX', 'FX', 'Foreign Exchange', '外汇'],
+    ['BOP', 'BOP', 'Balance of Payments', '国际收支平衡表'],
+    ['CFA', 'CFA', 'Capital & Financial Account', '资本与金融账户'],
+    ['NX', 'NX', 'Net Exports', '净出口'],
+    ['NCO', 'NCO', 'Net Capital Outflow', '净资本流出'],
+    ['SR', 'SR', 'Short Run', '短期'],
+    ['LR', 'LR', 'Long Run', '长期'],
+  ];
+
+  // Context-dependent economics abbreviations (course & unit accurate)
+  if (CTX.course === 'micro') {
+    ENTRIES.push(
+      ['MPC', 'MPC', 'Marginal Private Cost', '边际私人成本'],
+      ['PC', 'PC', 'Perfect Competition', '完全竞争'],
+      ['MP', 'MP', 'Marginal Product', '边际产量'],
+      ['AR', 'AR', 'Average Revenue', '平均收益'],
+    );
+    if (CTX.unit === 1) {
+      ENTRIES.push(
+        ['CA', 'CA', 'Comparative Advantage', '比较优势'],
+        ['OOO', 'OOO', 'Output: Other Goes Over', '产出法：对方放分子'],
+        ['IOU', 'IOU', 'Input: Other Goes Under', '投入法：对方放分母'],
+      );
+    }
+    if (CTX.unit === 3) {
+      ENTRIES.push(
+        ['FC', 'FC', 'Fixed Cost', '固定成本'],
+        ['VC', 'VC', 'Variable Cost', '变动成本'],
+      );
+    }
+    if (CTX.unit === 3 && ['3.1.html', '3.2.html', '3.3.html', '3.1-3.3.html'].includes(CTX.file)) {
+      ENTRIES.push(['AP', 'AP_prod', 'Average Product', '平均产量']);
+    }
+    if (CTX.unit === 4) {
+      ENTRIES.push(['PD', 'PD', 'Price Discrimination', '价格歧视']);
+    }
+  } else {
+    ENTRIES.push(
+      ['MPC', 'MPC', 'Marginal Propensity to Consume', '边际消费倾向'],
+      ['PC', 'PC', 'Phillips Curve', '菲利普斯曲线'],
+      ['PL', 'PL', 'Price Level', '总体物价水平'],
+      ['MS', 'MS', 'Money Supply', '货币供给'],
+      ['MD', 'MD', 'Money Demand', '货币需求'],
+      ['RR', 'RR', 'Required Reserves', '法定准备金'],
+      ['ER', 'ER', 'Excess Reserves', '超额准备金'],
+      ['AS', 'AS', 'Aggregate Supply', '总供给'],
+    );
+    if (CTX.unit === 1) {
+      ENTRIES.push(
+        ['CA', 'CA', 'Comparative Advantage', '比较优势'],
+        ['OOO', 'OOO', 'Output: Other Goes Over', '产出法：对方放分子'],
+        ['IOU', 'IOU', 'Input: Other Goes Under', '投入法：对方放分母'],
+      );
+    }
+    if (CTX.unit <= 3) {
+      ENTRIES.push(['LF', 'LF', 'Labor Force', '劳动力']);
+    } else {
+      ENTRIES.push(['LF', 'LF', 'Loanable Funds', '可贷资金']);
+    }
+    if (CTX.unit === 4) {
+      ENTRIES.push(['DR', 'DR', 'Discount Rate', '贴现率']);
+    }
+    if (CTX.unit === 6) {
+      ENTRIES.push(['CA', 'CA', 'Current Account', '经常账户']);
+    }
+  }
+
+  const DICT = new Map();
+  for (const [tok, key, en, zh] of ENTRIES) DICT.set(tok, { tok, key, en, zh });
+
+  const escRe = (s) => s.replace(/[.*+?^()|[\]{}\\]/g, '\\$&').replace(/\$/g, '\\$');
+  const sortedTokens = [...DICT.keys()].sort((a, b) => b.length - a.length);
+  const TOKEN_RE = new RegExp('(?<![A-Za-z0-9_])(' + sortedTokens.map(escRe).join('|') + ')(?![A-Za-z0-9_ₓᵧ])', 'g');
+  const AP_EXAM_FOLLOW_RE = /^\s*(?:Micro|Macro|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
+  const AD_BEFORE_AS_RE = /AD\s*(?:[–—\-/&]|and|与|和)?\s*$/;
+  const CJK_RE = /[\u4e00-\u9fff]/;
+
+  function detectLangMode(el, text) {
+    if (el.closest('.t-en')) return 'en';
+    if (el.closest('.t-zh')) return 'zh';
+    if (HAS_BILINGUAL && !CJK_RE.test(text)) return 'bi';
+    return CJK_RE.test(text) ? 'zh' : 'en';
+  }
+
+  function alreadyHasFull(text, info, langMode) {
+    const low = text.toLowerCase();
+    if (langMode !== 'zh' && low.includes(info.en.toLowerCase())) return true;
+    if (langMode !== 'en' && text.includes(info.zh)) return true;
+    return false;
+  }
+
+  function isDefinitionInParens(text, startIdx, endIdx) {
+    const before = text.slice(0, startIdx);
+    const after = text.slice(endIdx);
+    const openMatch = before.match(/([(（])\s*$/);
+    const closeMatch = after.match(/^\s*([)）])/);
+    if (!openMatch || !closeMatch) return false;
+    // Only treat as definition if there is descriptive text before the opening paren
+    return /[A-Za-z\u4e00-\u9fff]{2,}\s*$/.test(before.slice(0, openMatch.index));
+  }
+
+  function isInsideParens(text, startIdx) {
+    let depth = 0;
+    for (let i = 0; i < startIdx; i++) {
+      const ch = text[i];
+      if (ch === '(' || ch === '（') depth++;
+      else if ((ch === ')' || ch === '）') && depth > 0) depth--;
+    }
+    return depth > 0;
+  }
+
+  function makeFullSpan(info, langMode, inParens) {
+    const span = document.createElement('span');
+    span.className = 'abbr-full';
+    span.dataset.abbr = info.key;
+    span.dataset.lang = langMode;
+    const fmtEn = (s) => inParens ? ': ' + s : '(' + s + ')';
+    const fmtZh = (s) => inParens ? '：' + s : '（' + s + '）';
+    if (langMode === 'bi') {
+      const sEn = document.createElement('span');
+      sEn.className = 't-en';
+      sEn.textContent = fmtEn(info.en);
+      const sZh = document.createElement('span');
+      sZh.className = 't-zh';
+      sZh.textContent = fmtZh(info.zh);
+      span.append(sEn, sZh);
+    } else if (langMode === 'zh') {
+      span.textContent = fmtZh(info.zh);
+    } else {
+      span.textContent = fmtEn(info.en);
+    }
+    return span;
+  }
+
+  function shouldSkipElement(el) {
+    if (!el || el.nodeType !== 1) return true;
+    const tag = el.tagName;
+    if (['SCRIPT', 'STYLE', 'SVG', 'SUB', 'SUP', 'OPTION', 'TEXTAREA', 'INPUT', 'SELECT', 'NOSCRIPT'].includes(tag)) return true;
+    if (el.closest('svg, header.hud, footer, .abbr-full, .abbr-svg-key, .kicker, .eyebrow, .jump-bar, .jump-tabs, .hud-jumps, .controls, .readout, .slider-val')) return true;
+    return false;
+  }
+
+  function expandSlide(slideEl) {
+    if (!slideEl) return;
+    const seenEn = new Set();
+    const seenZh = new Set();
+
+    // Seed already-expanded tokens on this slide so re-runs are 100% idempotent
+    slideEl.querySelectorAll('.abbr-full[data-abbr]').forEach((el) => {
+      const key = el.dataset.abbr;
+      const lang = el.dataset.lang;
+      if (lang === 'en' || lang === 'bi') seenEn.add(key);
+      if (lang === 'zh' || lang === 'bi') seenZh.add(key);
+    });
+
+    const walker = document.createTreeWalker(slideEl, NodeFilter.SHOW_TEXT);
+    const baseNodes = [];
+    const calloutGroups = new Map();
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || shouldSkipElement(parent)) continue;
+      if (!node.nodeValue || !node.nodeValue.trim()) continue;
+      const callout = parent.closest('.callout, .callout-float');
+      if (callout) {
+        if (!calloutGroups.has(callout)) calloutGroups.set(callout, []);
+        calloutGroups.get(callout).push(node);
+      } else {
+        baseNodes.push(node);
+      }
+    }
+
+    function processNodes(nodes, sEn, sZh) {
+      for (const textNode of nodes) {
+        const text = textNode.nodeValue;
+        const parent = textNode.parentElement;
+        if (!parent || !parent.isConnected) continue;
+        const langMode = detectLangMode(parent, text);
+
+        TOKEN_RE.lastIndex = 0;
+        const matches = [];
+        let m;
+        while ((m = TOKEN_RE.exec(text)) !== null) {
+          const tok = m[1];
+          const info = DICT.get(tok);
+          if (!info) continue;
+          if (tok === 'AP' && AP_EXAM_FOLLOW_RE.test(text.slice(m.index + tok.length))) continue;
+          if (tok === 'AS' && !AD_BEFORE_AS_RE.test(text.slice(0, m.index))) continue;
+          if (tok === 'PC' && /^\s*\d/.test(text.slice(m.index + tok.length))) continue;
+          if (langMode === 'en' && sEn.has(info.key)) continue;
+          if (langMode === 'zh' && sZh.has(info.key)) continue;
+          if (langMode === 'bi' && sEn.has(info.key) && sZh.has(info.key)) continue;
+          if (isDefinitionInParens(text, m.index, m.index + tok.length) && alreadyHasFull(parent.textContent || text, info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const scopeText = parent.textContent || text;
+          if (alreadyHasFull(scopeText, info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const nextFrag = text.slice(m.index + tok.length);
+          if (/^\s*[(（]/.test(nextFrag) && alreadyHasFull(nextFrag.slice(0, 48), info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const effectiveLang = langMode === 'bi'
+            ? (sEn.has(info.key) ? 'zh' : sZh.has(info.key) ? 'en' : 'bi')
+            : langMode;
+          if (effectiveLang !== 'zh') sEn.add(info.key);
+          if (effectiveLang !== 'en') sZh.add(info.key);
+          matches.push({ start: m.index, end: m.index + tok.length, info, effectiveLang, inParens: isInsideParens(text, m.index) });
+        }
+
+        if (!matches.length) continue;
+        const frag = document.createDocumentFragment();
+        let cursor = 0;
+        for (const hit of matches) {
+          if (hit.end > cursor) frag.append(document.createTextNode(text.slice(cursor, hit.end)));
+          frag.append(makeFullSpan(hit.info, hit.effectiveLang, hit.inParens));
+          cursor = hit.end;
+        }
+        if (cursor < text.length) frag.append(document.createTextNode(text.slice(cursor)));
+        textNode.replaceWith(frag);
+      }
+    }
+
+    processNodes(baseNodes, seenEn, seenZh);
+    for (const [calloutEl, nodes] of calloutGroups.entries()) {
+      const cEn = new Set(seenEn);
+      const cZh = new Set(seenZh);
+      calloutEl.querySelectorAll('.abbr-full[data-abbr]').forEach((el) => {
+        const key = el.dataset.abbr, lang = el.dataset.lang;
+        if (lang === 'en' || lang === 'bi') cEn.add(key);
+        if (lang === 'zh' || lang === 'bi') cZh.add(key);
+      });
+      processNodes(nodes, cEn, cZh);
+    }
+
+    // Add a clean compact legend below SVG diagrams for SVG-only abbreviations not yet expanded in prose
+    const svgs = slideEl.querySelectorAll('svg');
+    for (const svg of svgs) {
+      if (svg.dataset.abbrKeyed === '1') continue;
+      const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+      if (vb.length === 4 && vb[2] < 180) continue;
+      const svgMissing = [];
+      const localSeen = new Set();
+      svg.querySelectorAll('text').forEach((tEl) => {
+        if (tEl.querySelector('tspan[dy]')) return;
+        const raw = (tEl.textContent || '').trim();
+        if (!raw) return;
+        TOKEN_RE.lastIndex = 0;
+        let m;
+        while ((m = TOKEN_RE.exec(raw)) !== null) {
+          const tok = m[1];
+          const info = DICT.get(tok);
+          if (!info) continue;
+          if (tok === 'AP' && AP_EXAM_FOLLOW_RE.test(raw.slice(m.index + tok.length))) continue;
+          if (tok === 'AS' && !AD_BEFORE_AS_RE.test(raw.slice(0, m.index))) continue;
+          if (tok === 'PC' && /^\s*\d/.test(raw.slice(m.index + tok.length))) continue;
+          if (seenEn.has(info.key) && seenZh.has(info.key)) continue;
+          if (localSeen.has(info.key)) continue;
+          localSeen.add(info.key);
+          svgMissing.push(info);
+        }
+      });
+      svg.dataset.abbrKeyed = '1';
+      if (!svgMissing.length) continue;
+      const items = svgMissing.slice(0, 7);
+      const keyBar = document.createElement('div');
+      keyBar.className = 'abbr-svg-key';
+      if (HAS_BILINGUAL) {
+        const enSpan = document.createElement('span');
+        enSpan.className = 't-en';
+        enSpan.innerHTML = '<strong>Key:</strong> ' + items.map((x) => x.tok + ' (' + x.en + ')').join(' · ');
+        const zhSpan = document.createElement('span');
+        zhSpan.className = 't-zh';
+        zhSpan.innerHTML = '<strong>图示简写：</strong>' + items.map((x) => x.tok + '（' + x.zh + '）').join(' · ');
+        keyBar.append(enSpan, zhSpan);
+      } else {
+        keyBar.innerHTML = '<strong>简写对照：</strong>' + items.map((x) => x.tok + ' (' + x.en + ' / ' + x.zh + ')').join(' · ');
+      }
+      for (const x of items) { seenEn.add(x.key); seenZh.add(x.key); }
+      svg.insertAdjacentElement('afterend', keyBar);
+    }
+  }
+
+  let mutating = false;
+  function expandAllSlides() {
+    if (mutating) return;
+    mutating = true;
+    try {
+      document.querySelectorAll('.slide').forEach(expandSlide);
+    } finally {
+      mutating = false;
+    }
+  }
+
+  expandAllSlides();
+
+  const stageEl = document.getElementById('stage') || document.body;
+  let queued = false;
+  const observer = new MutationObserver(() => {
+    if (mutating || queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const active = document.querySelector('.slide.active');
+      if (active) {
+        mutating = true;
+        try { expandSlide(active); } finally { mutating = false; }
+      }
+    });
+  });
+  observer.observe(stageEl, { childList: true, subtree: true });
+})();
+/* === ECON_ABBR_JS_END === */
+
+
+/* === Portal Embed Bridge === */
+(function portalEmbedBridge() {
+  const qs = new URLSearchParams(location.search);
+  const embedded = qs.get('embed') === '1' || window.self !== window.top;
+  if (embedded) document.documentElement.classList.add('portal-embed');
+
+  function clampSlide(n) {
+    const idx = Number(n);
+    if (!Number.isFinite(idx)) return 0;
+    return Math.max(0, Math.min(SLIDES.length - 1, Math.trunc(idx)));
+  }
+  function clampStep(sIdx, st) {
+    const num = Number(st);
+    const max = typeof maxSteps === 'function' ? maxSteps(sIdx) : 1;
+    if (!Number.isFinite(num) || num < 1) return 1;
+    return Math.min(max, Math.trunc(num));
+  }
+  function parseHashTarget() {
+    if (!location.hash) return null;
+    const mS = location.hash.match(/(?:^|[#&])s=(\d+)/);
+    const mSt = location.hash.match(/(?:^|[#&])st=(\d+)/);
+    if (!mS && !mSt) return null;
+    const sIdx = mS ? clampSlide(Number(mS[1]) - 1) : slideIdx;
+    const st = mSt ? clampStep(sIdx, Number(mSt[1])) : 1;
+    return { sIdx, st };
+  }
+  function notifyParent() {
+    if (!embedded || window.parent === window) return;
+    const badgeEl = document.getElementById('slideBadge');
+    const badge = badgeEl ? badgeEl.textContent.trim() : (SLIDES[slideIdx] && SLIDES[slideIdx].badge) || '';
+    try {
+      window.parent.postMessage({
+        type: 'portal-slide-state',
+        slide: slideIdx + 1,
+        step: stepIdx,
+        total: SLIDES.length,
+        badge,
+      }, location.origin);
+    } catch {}
+  }
+
+  const origGo = go;
+  go = function wrappedPortalGo(s, st) {
+    origGo(s, st);
+    notifyParent();
+  };
+
+  // Honor initial #s=N&st=K on decks that did not parse hash on startup (e.g., 1.1-1.2, 1.3-1.4).
+  const initialTarget = parseHashTarget();
+  if (initialTarget && (initialTarget.sIdx !== slideIdx || initialTarget.st !== stepIdx)) {
+    go(initialTarget.sIdx, initialTarget.st);
+  } else {
+    notifyParent();
+  }
+
+  window.addEventListener('hashchange', () => {
+    const target = parseHashTarget();
+    if (target) go(target.sIdx, target.st);
+  });
+
+  const langBtn = document.getElementById('langBtn');
+  if (langBtn) langBtn.addEventListener('click', () => setTimeout(notifyParent, 0));
+
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'portal-slide-go') {
+      const sIdx = clampSlide(Number(e.data.slide) - 1);
+      const st = clampStep(sIdx, e.data.step || 1);
+      if (sIdx !== slideIdx || st !== stepIdx) go(sIdx, st);
+    } else if (e.data.type === 'portal-slide-nav') {
+      if (e.data.dir === 'prev') prev();
+      else if (e.data.dir === 'next') next();
+    } else if (e.data.type === 'portal-slide-focus') {
+      window.focus();
+    } else if (e.data.type === 'portal-slide-lang' && typeof setLang === 'function') {
+      if (e.data.lang === 'en' || e.data.lang === 'zh') {
+        setLang(e.data.lang);
+        notifyParent();
+      }
+    }
+  });
+
+  if (embedded) {
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) {
+        try { window.parent.postMessage({ type: 'portal-slide-escape' }, location.origin); } catch {}
+      }
+    });
+  }
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP Micro 3.1 · The Production Function (生产函数与边际报酬递减规律)</title>
+<style>
+:root {
+  --bg: #FAF8F3;
+  --surface: #FFFFFF;
+  --surface-alt: #F2EFE7;
+  --ink: #162436;
+  --muted: #4A5B6E;
+  --line: #DDD6C8;
+  --accent: #0E7490;
+  --accent-soft: #E0F2F7;
+  --warm: #C2410C;
+  --warm-soft: #FFEDD5;
+  --green: #15803D;
+  --green-soft: #DCFCE7;
+  --red: #B91C1C;
+  --red-soft: #FEE2E2;
+  --purple: #6D28D9;
+  --purple-soft: #EDE9FE;
+  --shadow: 0 10px 28px rgba(22, 36, 54, 0.08);
+  --font-serif: Georgia, "Songti SC", "STSong", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+}
+html.dark {
+  --bg: #0F1722;
+  --surface: #182334;
+  --surface-alt: #1E2C40;
+  --ink: #F1F5F9;
+  --muted: #B6C3D4;
+  --line: #2B3B52;
+  --accent: #38BDF8;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --warm: #FB923C;
+  --warm-soft: rgba(251, 146, 60, 0.14);
+  --green: #4ADE80;
+  --green-soft: rgba(74, 222, 128, 0.14);
+  --red: #F87171;
+  --red-soft: rgba(248, 113, 113, 0.15);
+  --purple: #C084FC;
+  --purple-soft: rgba(192, 132, 252, 0.15);
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.t-zh { display: none; }
+html.lang-zh .t-en { display: none; }
+html.lang-zh .t-zh { display: inline; }
+
+.app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+
+header.hud {
+  height: 52px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 18px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  z-index: 20;
+}
+.hud-left, .hud-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.course-pill {
+  font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: var(--ink); color: var(--bg); white-space: nowrap;
+}
+#slideBadge {
+  font-size: 15px; font-weight: 600; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;
+}
+.jump-bar { display: flex; align-items: center; gap: 4px; background: var(--surface-alt); padding: 3px; border-radius: 999px; }
+.jump-btn {
+  border: 0; background: transparent; color: var(--muted);
+  font: 600 13px/1 var(--font-sans); padding: 6px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.jump-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+.ctrl-btn {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 600 13.5px/1 var(--font-sans); padding: 7px 11px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+}
+.ctrl-btn:hover { background: var(--surface-alt); }
+.ctrl-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+main#stage { position: relative; flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden; }
+.slide {
+  position: absolute; inset: 0; display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  padding: clamp(14px, 2vh, 26px) clamp(22px, 3.8vw, 56px);
+  overflow-y: auto;
+}
+.slide.active { display: flex; }
+.slide-inner { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: clamp(12px, 1.6vh, 20px); }
+
+.eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1.slide-title { font-family: var(--font-serif); font-size: clamp(28px, 2.85vw, 42px); line-height: 1.2; font-weight: 700; color: var(--ink); }
+.hl { color: var(--warm); }
+.hl-b { color: var(--accent); }
+.hl-g { color: var(--green); }
+.hl-r { color: var(--red); }
+.abbr { font-size: 0.78em; font-weight: 500; opacity: 0.82; font-family: var(--font-sans); }
+sub { font-size: 0.72em; line-height: 0; vertical-align: -0.22em; font-weight: 700; }
+
+/* Progressive Reveal */
+@keyframes stepIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.step-item:not(.shown) { display: none !important; }
+.step-item.shown { animation: stepIn 0.24s ease both; }
+.step-item.dimmed { opacity: 0.54; }
+
+/* Story & Discovery Cards (Big >= 20px Back-Row Text) */
+.story-card {
+  background: var(--surface); border: 1.5px solid var(--line);
+  border-left: 6px solid var(--warm); border-radius: 16px;
+  padding: 18px 24px; box-shadow: var(--shadow);
+  font-size: clamp(20px, 1.85vw, 25px); line-height: 1.48;
+}
+.ask-card {
+  background: var(--accent-soft); border: 2px solid var(--accent);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
+}
+.ask-badge {
+  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+  background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.reveal-card {
+  background: var(--green-soft); border: 2px solid var(--green);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
+}
+.aha-badge {
+  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+  background: var(--green); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.warn-card {
+  background: var(--red-soft); border: 2px solid var(--red);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(19px, 1.75vw, 23px); line-height: 1.46;
+}
+.formula-banner {
+  background: var(--surface); border: 2px solid var(--accent); border-radius: 16px;
+  padding: 16px 24px; box-shadow: var(--shadow); text-align: center;
+  font-size: clamp(21px, 2vw, 27px); font-weight: 800; color: var(--ink);
+}
+
+/* Discovery Number Table */
+.econ-table {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px;
+  overflow: hidden; box-shadow: var(--shadow);
+  font-size: clamp(19px, 1.7vw, 23px);
+}
+.econ-table th {
+  background: var(--surface-alt); padding: 12px 16px; text-align: center;
+  font-weight: 800; color: var(--ink); border-bottom: 2px solid var(--line);
+}
+.econ-table td {
+  padding: 12px 16px; text-align: center; border-bottom: 1px solid var(--line); font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.econ-table tr:last-child td { border-bottom: 0; }
+.econ-table tr.hi-row td { background: var(--warm-soft); font-weight: 800; }
+.econ-table tr.win-row td { background: var(--green-soft); font-weight: 800; }
+.econ-table tr.step-row:not(.shown) { display: none; }
+.econ-table tr.step-row.shown { animation: stepIn 0.24s ease both; }
+.cell-reveal { opacity: 0; transition: opacity 0.25s ease; }
+.cell-reveal.shown { opacity: 1; }
+
+/* Stacked rows */
+.step-stack { display: flex; flex-direction: column; gap: 11px; }
+.big-row {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 14px 20px; box-shadow: var(--shadow); display: flex; gap: 14px; align-items: flex-start;
+}
+.big-row.accent { border-left: 6px solid var(--accent); }
+.big-row.warm { border-left: 6px solid var(--warm); }
+.big-row.green { border-left: 6px solid var(--green); }
+.big-row.red { border-left: 6px solid var(--red); }
+.big-row.purple { border-left: 6px solid var(--purple); }
+.row-num {
+  flex: 0 0 38px; height: 38px; border-radius: 10px;
+  background: var(--surface-alt); color: var(--ink);
+  font-weight: 800; font-size: 19px; display: grid; place-items: center;
+}
+.row-body { flex: 1; min-width: 0; }
+.row-head { font-size: clamp(19px, 1.75vw, 23px); font-weight: 700; line-height: 1.32; margin-bottom: 3px; }
+.row-text { font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.44; color: var(--muted); }
+.row-text strong { color: var(--ink); }
+
+/* Split Graph + Guided Discovery Panel */
+.split-stage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr); gap: 22px; align-items: center; }
+.graph-card {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px;
+  padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center;
+}
+.graph-card svg { width: 100%; height: auto; max-height: min(470px, 56vh); display: block; }
+.graph-card figure { width: 100%; margin: 0; }
+.graph-card figcaption { display: none; }
+.graph-caption {
+  margin-top: 10px; width: 100%; background: var(--surface-alt); border-radius: 10px;
+  padding: 10px 14px; font-size: clamp(17px, 1.45vw, 18.5px); line-height: 1.4; color: var(--ink); font-weight: 600;
+}
+svg text.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.svg-step { opacity: 0; transition: opacity 0.3s ease; }
+.svg-step.shown { opacity: 1; }
+
+.step-spotlight { display: flex; flex-direction: column; gap: 10px; }
+.spot-card {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 13px 18px; font-size: clamp(18.5px, 1.65vw, 21.5px); line-height: 1.42;
+  box-shadow: var(--shadow);
+}
+.spot-card.dimmed { padding: 9px 15px; font-size: 17.5px; line-height: 1.35; box-shadow: none; }
+.spot-card.current { border-color: var(--accent); border-width: 2.5px; background: var(--accent-soft); }
+.spot-card.warn-spot { border-color: var(--red); background: var(--red-soft); }
+.spot-card.win-spot { border-color: var(--green); background: var(--green-soft); }
+.spot-tag { display: inline-block; font-size: 13.5px; font-weight: 800; letter-spacing: 0.04em; color: var(--accent); margin-bottom: 4px; }
+.spot-card.warn-spot .spot-tag { color: var(--red); }
+.spot-card.win-spot .spot-tag { color: var(--green); }
+
+/* Compare columns */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.compare-col {
+  background: var(--surface); border: 2px solid var(--line); border-radius: 16px;
+  padding: 18px 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 11px;
+}
+.compare-col.left { border-top: 6px solid var(--accent); }
+.compare-col.right { border-top: 6px solid var(--warm); }
+.compare-col h2 { font-size: clamp(20px, 1.85vw, 25px); line-height: 1.25; }
+.compare-item {
+  background: var(--surface-alt); border-radius: 10px; padding: 11px 15px;
+  font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.4;
+}
+
+/* Interactive Lab Controls */
+.lab-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 10px; width: 100%; }
+.lab-btn {
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 700 15.5px/1.2 var(--font-sans); padding: 9px 14px; border-radius: 10px; cursor: pointer;
+}
+.lab-btn:hover { background: var(--surface-alt); }
+.lab-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.lab-slider-row {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  background: var(--surface-alt); padding: 10px 16px; border-radius: 12px; font-size: 18px; font-weight: 700; margin-top: 8px;
+}
+.lab-slider-row input[type="range"] { flex: 1; height: 8px; accent-color: var(--accent); cursor: pointer; }
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.metric-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; text-align: center; }
+.metric-lbl { font-size: 14.5px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+.metric-val { font-size: clamp(20px, 1.9vw, 24px); font-weight: 800; color: var(--ink); }
+
+/* Classifier & Interactive Quiz Cards */
+.cls-list { display: flex; flex-direction: column; gap: 10px; }
+.cls-item {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 13px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  box-shadow: var(--shadow); font-size: clamp(18px, 1.55vw, 20.5px); font-weight: 600;
+}
+.cls-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.cls-btn {
+  border: 1.5px solid var(--line); background: var(--surface-alt); color: var(--ink);
+  font: 700 15.5px/1.1 var(--font-sans); padding: 8px 13px; border-radius: 9px; cursor: pointer;
+}
+.cls-btn.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+.cls-btn.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+
+/* Chain Builder */
+.chain-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.chain-tile {
+  border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 700 18.5px/1.3 var(--font-sans); padding: 13px 16px; border-radius: 12px; cursor: pointer; box-shadow: var(--shadow);
+}
+.chain-tile:hover { border-color: var(--accent); }
+.chain-tile.picked { opacity: 0.35; pointer-events: none; }
+.chain-slot { background: var(--accent-soft); border: 2px solid var(--accent); color: var(--ink); font-size: 18.5px; font-weight: 700; padding: 11px 15px; border-radius: 12px; }
+.chain-arrow { font-size: 22px; font-weight: 800; color: var(--warm); }
+
+/* MCQ & FRQ */
+.mcq-fig-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow); }
+.mcq-fig-box figure { margin: 0; }
+.mcq-fig-box svg { width: 100%; height: auto; max-height: 255px; display: block; }
+.mcq-fig-box figcaption { display: none; }
+.mcq-stem { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 16px 22px; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.46; box-shadow: var(--shadow); }
+.mcq-clue { background: #FEF08A; color: #162436; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+.mcq-coach { background: var(--warm-soft); border-left: 5px solid var(--warm); border-radius: 10px; padding: 12px 16px; font-size: 18px; line-height: 1.44; }
+.mcq-opts { display: flex; flex-direction: column; gap: 8px; }
+.mcq-opt {
+  text-align: left; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 12px; padding: 11px 16px; font: 500 clamp(17px, 1.45vw, 19.5px)/1.36 var(--font-sans);
+  cursor: pointer; display: flex; gap: 11px; align-items: baseline;
+}
+.mcq-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
+.mcq-opt b { flex: 0 0 24px; font-size: 18.5px; color: var(--accent); }
+.mcq-opt.correct { background: var(--green-soft); border-color: var(--green); border-width: 2px; }
+.mcq-opt.wrong { background: var(--red-soft); border-color: var(--red); }
+.mcq-exp { background: var(--green-soft); border-left: 5px solid var(--green); border-radius: 12px; padding: 13px 18px; font-size: 18px; line-height: 1.44; display: none; }
+.mcq-exp.shown { display: block; }
+
+.frq-prompt { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 18px 24px; font-size: clamp(19px, 1.7vw, 22.5px); line-height: 1.5; box-shadow: var(--shadow); }
+.frq-input { width: 100%; min-height: 82px; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 16px; font: 500 18.5px/1.44 var(--font-sans); background: var(--surface); color: var(--ink); }
+.frq-rubric { display: none; background: var(--green-soft); border: 1.5px solid var(--green); border-radius: 14px; padding: 16px 22px; font-size: clamp(18px, 1.55vw, 20px); line-height: 1.5; }
+.frq-rubric.shown { display: block; }
+
+footer.dock {
+  height: 52px; flex-shrink: 0;
+  display: flex; align-items: center; gap: 14px; padding: 0 20px;
+  background: var(--surface); border-top: 1px solid var(--line); z-index: 20;
+}
+.nav-btn { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 700 15px/1 var(--font-sans); padding: 9px 17px; border-radius: 999px; cursor: pointer; }
+.nav-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.prog-track { flex: 1; height: 7px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; }
+#progFill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--warm)); transition: width 0.25s ease; }
+#stepHint { font-size: 15px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+canvas#penCanvas { position: fixed; inset: 52px 0 52px 0; z-index: 15; pointer-events: none; }
+canvas#penCanvas.drawing { pointer-events: auto; cursor: crosshair; }
+
+@media (max-width: 1180px) {
+  .jump-bar { display: none; }
+}
+@media (max-width: 1120px), (max-height: 800px) {
+  .slide { padding: 10px 22px; }
+  .slide-inner { gap: 9px; }
+  h1.slide-title { font-size: clamp(23px, 2.35vw, 32px); }
+  .story-card, .ask-card, .reveal-card, .warn-card { padding: 12px 16px; font-size: clamp(17.5px, 1.65vw, 20.5px); line-height: 1.38; }
+  .big-row { padding: 10px 15px; }
+  .row-head { font-size: clamp(17.5px, 1.6vw, 20px); }
+  .row-text { font-size: clamp(17px, 1.45vw, 18.5px); }
+  .spot-card { padding: 10px 14px; font-size: clamp(17px, 1.5vw, 19px); }
+  .spot-card.dimmed { padding: 7px 12px; font-size: 17px; }
+  .graph-card { padding: 10px; }
+  .graph-card svg { max-height: 44vh; }
+  .graph-caption { padding: 8px 12px; font-size: 17px; }
+  .mcq-fig-box svg { max-height: 195px; }
+  .mcq-stem { padding: 11px 15px; font-size: 17.5px; }
+  .mcq-opts { gap: 6px; }
+  .mcq-opt { padding: 8px 13px; font-size: 17px; }
+  .mcq-exp { padding: 9px 13px; font-size: 17px; }
+  .econ-table th, .econ-table td { padding: 9px 12px; font-size: 18px; }
+  .cls-item { padding: 10px 14px; font-size: 17.5px; }
+  .compare-col { padding: 13px 16px; gap: 8px; }
+  .compare-item { padding: 9px 13px; font-size: 17.5px; }
+  .frq-prompt { padding: 13px 18px; font-size: 18px; }
+  .frq-input { min-height: 64px; font-size: 17.5px; }
+  .frq-rubric { padding: 12px 16px; font-size: 17px; }
+}
+@media (max-width: 860px) {
+  .split-stage, .compare-grid { grid-template-columns: 1fr; }
+}
+
+/* === ECON_ABBR_CSS_START === */
+.abbr-full {
+  font-size: 0.78em;
+  font-weight: 500;
+  opacity: 0.80;
+  margin-left: 0.16em;
+  text-transform: none;
+  letter-spacing: 0;
+  font-style: normal;
+  white-space: normal;
+}
+h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
+  font-size: 0.48em;
+  vertical-align: middle;
+  opacity: 0.84;
+}
+.abbr-svg-key {
+  margin-top: 6px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted, #94a3b8);
+  background: rgba(127, 127, 127, 0.09);
+  text-align: center;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+.abbr-svg-key strong {
+  color: var(--ink, inherit);
+  font-weight: 600;
+}
+/* === ECON_ABBR_CSS_END === */
+
+/* === Portal Embed Adapter === */
+html.portal-embed .home-link,
+html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
+@media (max-width: 1180px) {
+  html.portal-embed header.hud { gap: 8px; padding-inline: 12px; }
+  html.portal-embed header.hud .pill,
+  html.portal-embed header.hud .brand-tag { max-width: 440px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.portal-embed header.hud .jump-tabs,
+  html.portal-embed header.hud .hud-jumps { display: none !important; }
+}
+@media (max-height: 680px) {
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; overflow-y: auto !important; padding-top: 14px !important; padding-bottom: 14px !important; }
+  html.portal-embed .scene-head { margin-bottom: 10px !important; }
+}
+@media (max-width: 720px) {
+  html.portal-embed header.hud { flex-wrap: nowrap; height: 42px; min-height: 42px; padding: 0 10px; gap: 6px; }
+  html.portal-embed header.hud #slideBadge { display: none !important; }
+  html.portal-embed header.hud .controls { gap: 4px; flex-wrap: nowrap; }
+  html.portal-embed header.hud .ctrl-btn,
+  html.portal-embed header.hud .ghost-btn { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
+  html.portal-embed header.hud #replayBtn,
+  html.portal-embed header.hud #fsBtn,
+  html.portal-embed header.hud #penBtn { display: none !important; }
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; align-items: stretch !important; overflow-y: auto !important; padding: 14px 12px 16px !important; }
+  html.portal-embed .footer,
+  html.portal-embed footer.dock { padding: 0 10px; gap: 6px; }
+  html.portal-embed #stepHint { font-size: 11px; white-space: nowrap; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hud">
+    <div class="hud-left">
+      <span class="course-pill">AP Micro 3.1</span>
+      <span id="slideBadge"></span>
+      <div class="jump-bar">
+        <button type="button" class="jump-btn active" data-jump="0"><span class="t-en">1. Story &amp; Intuition</span><span class="t-zh">1. 情境与推导</span></button><button type="button" class="jump-btn" data-jump="2"><span class="t-en">2. Core Model</span><span class="t-zh">2. 核心图示</span></button><button type="button" class="jump-btn" data-jump="4"><span class="t-en">3. Formula &amp; Lab</span><span class="t-zh">3. 演算与实验</span></button><button type="button" class="jump-btn" data-jump="6"><span class="t-en">4. Recap &amp; Traps</span><span class="t-zh">4. 复盘与避坑</span></button><button type="button" class="jump-btn" data-jump="7"><span class="t-en">5. AP Practice &amp; FRQ</span><span class="t-zh">5. 真题与 FRQ</span></button>
+      </div>
+    </div>
+    <div class="hud-right">
+      <button type="button" class="ctrl-btn" id="penBtn"><span class="t-en">Pen (D)</span><span class="t-zh">画笔 (D)</span></button>
+      <button type="button" class="ctrl-btn" id="langBtn">EN / 中文 (L)</button>
+      <button type="button" class="ctrl-btn" id="themeBtn"><span class="t-en">Dark (T)</span><span class="t-zh">黑板 (T)</span></button>
+      <button type="button" class="ctrl-btn" id="fsBtn"><span class="t-en">Full (F)</span><span class="t-zh">全屏 (F)</span></button>
+    </div>
+  </header>
+
+  <main id="stage"></main>
+  <canvas id="penCanvas"></canvas>
+
+  <footer class="dock">
+    <button type="button" class="nav-btn" id="prevBtn"><span class="t-en">← Prev</span><span class="t-zh">← 上一步</span></button>
+    <button type="button" class="nav-btn primary" id="nextBtn"><span class="t-en">Next Step →</span><span class="t-zh">下一步 →</span></button>
+    <div class="prog-track"><div id="progFill"></div></div>
+    <span id="stepHint"></span>
+  </footer>
+</div>
+
+<script>
+const SLIDES = [{"badge":"3.1 · New-Lesson Hook","badgeZh":"3.1 · 新课情境导入","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Too Many Cooks in One Tiny Kitchen!</span><span class=\"t-zh\">第一幕 · 一间小厨房塞太多厨师会发生什么？</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Sam’s Bakery: <span class=\"hl-g\">1 Oven</span>, Adding Bakers 1 by 1</span><span class=\"t-zh\">Sam 的面包房：固定 <span class=\"hl-g\">1 台烤箱</span>，逐个招面包师</span></h1>\n      <div class=\"story-card step-item\" data-step=\"1\"><span class=\"t-en\">Sam has 1 fixed oven (Short Run!). Baker #1 makes 10 loaves; Baker #2 specializes and pushes Total Product to 26 (<strong>MP = +16!</strong>); Baker #3 pushes TP to 36 (<strong>MP = +10</strong>); Baker #5 bumps elbows and TP drops from 40 to 38 (<strong>MP = −2!</strong>).</span><span class=\"t-zh\">短期内只有 1 台固定烤箱！第 1 人产 10 个；第 2 人分工协作总产冲到 26（<strong>MP = +16！</strong>）；第 3 人产 36（<strong>MP = +10</strong>）；第 5 人挤得撞手肘，总产从 40 跌到 38（<strong>MP = −2！</strong>）。</span></div>\n      <div class=\"ask-card step-item\" data-step=\"2\">\n        <div class=\"ask-badge\"><span class=\"t-en\">ASK THE CLASS · PREDICT FIRST!</span><span class=\"t-zh\">全班先猜 · 先想再点！</span></div><br>\n        <span class=\"t-en\">At which baker did <strong>Diminishing Marginal Returns</strong> begin — Baker #3 (when MP fell from 16 to 10) or Baker #5 (when TP fell)?</span><span class=\"t-zh\"><strong>边际报酬递减</strong>是从第几号员工开始——第 3 号（MP 从 16 降到 10），还是第 5 号（总产下降）？</span>\n      </div>\n      <div class=\"reveal-card step-item\" data-step=\"3\">\n        <div class=\"aha-badge\"><span class=\"t-en\">DISCOVERY</span><span class=\"t-zh\">课堂顿悟</span></div><br>\n        <span class=\"t-en\"><strong>BAKER #3!</strong> Diminishing Marginal Returns begins the moment <strong>MP starts falling</strong> (still positive, TP still rising, just slower!) — NOT when MP turns negative!</span><span class=\"t-zh\"><strong>第 3 号员工！</strong>只要 <strong>MP 开始下降</strong>就进入边际报酬递减（此时总产 TP 仍在涨，只是涨得变慢），不是等 MP 变负！</span>\n      </div>\n      <div class=\"story-card step-item\" data-step=\"4\" style=\"border-left-color:var(--accent);\"><span class=\"t-en\"><strong>GPA Rule (MP vs. AP):</strong> Whenever <strong>MP &gt; AP</strong>, AP is RISING; whenever <strong>MP &lt; AP</strong>, AP is FALLING → <strong>MP ALWAYS cuts AP right at AP’s MAXIMUM!</strong></span><span class=\"t-zh\"><strong>成绩单均分法则（MP vs. AP）：</strong>只要 <strong>MP &gt; AP</strong>，平均产量就上升；<strong>MP &lt; AP</strong> 平均产量就下降 → <strong>MP 必定精准穿过 AP 最高点！</strong></span></div>\n    "},{"badge":"3.1 · Numbers First","badgeZh":"3.1 · 用小数字推出规律","steps":4,"html":"\n        <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Don’t Memorize — Derive the Rule From Real Numbers!</span><span class=\"t-zh\">第一幕 · 绝不死记硬背——用具体数字自己推出规律！</span></div>\n        <h1 class=\"slide-title\"><span class=\"t-en\">Sam’s Bakery Production Table: Spot Specialization &amp; Diminishing Returns!</span><span class=\"t-zh\">Sam 面包房生产表：一眼找出分工递增与报酬递减点！</span></h1>\n        <table class=\"econ-table\"><thead><tr><th><span class=\"t-en\">Workers (L)</span><span class=\"t-zh\">工人 L</span></th><th><span class=\"t-en\">Total Product (TP)</span><span class=\"t-zh\">总产量 TP</span></th><th><span class=\"t-en\">Marginal Product (MP)</span><span class=\"t-zh\">边际产量 MP</span></th><th><span class=\"t-en\">Average Product (AP)</span><span class=\"t-zh\">平均产量 AP</span></th></tr></thead><tbody><tr><td>1</td><td>10</td><td>+10</td><td>10.0</td></tr><tr class=\"step-row win-row\" data-step=\"2\"><td>2</td><td>26</td><td><strong style=\"color:var(--green)\">+16 (Peak MP!)</strong></td><td>13.0 (Rising!)</td></tr><tr class=\"step-row hi-row\" data-step=\"3\"><td>3</td><td>36</td><td><strong class=\"hl\">+10 (Diminishing starts!)</strong></td><td>12.0 (Falling: MP &lt; AP!)</td></tr><tr class=\"step-row\" data-step=\"4\"><td>4 → 5</td><td>40 → 38</td><td>+4 → <strong class=\"hl-r\">−2 (Negative!)</strong></td><td>10.0 → 7.6</td></tr></tbody></table>\n        <div class=\"ask-card step-item\" data-step=\"3\">\n          <div class=\"ask-badge\"><span class=\"t-en\">PREDICT BEFORE WE CLICK</span><span class=\"t-zh\">先猜再点</span></div><br>\n          <span class=\"t-en\">Why did Average Product fall from 13.0 to 12.0 at Baker #3 even though Baker #3 STILL added +10 loaves?</span><span class=\"t-zh\">第 3 位员工明明还贡献了 +10 个面包，为什么全店平均产量 AP 却从 13.0 降到了 12.0？</span>\n        </div>\n        <div class=\"reveal-card step-item\" data-step=\"4\">\n          <div class=\"aha-badge\"><span class=\"t-en\">AHA! RULE DERIVED</span><span class=\"t-zh\">顿悟！规律自己出来了</span></div><br>\n          <span class=\"t-en\"><strong>Because MP (+10) &lt; old AP (13.0)!</strong> Just like getting a 10 when your GPA average is 13 pulls your average DOWN!</span><span class=\"t-zh\"><strong>因为边际数（10）低于原平均数（13.0）！</strong>就像均分 90 的学霸考了 80 分，总分涨了但均分被拉低！</span>\n        </div>\n      "},{"badge":"3.1 · Core AP Model","badgeZh":"3.1 · 核心图示逐层拆解","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Now See Your Discovery Become the Official AP Diagram!</span><span class=\"t-zh\">第二幕 · 把刚推出的直觉画成 AP 官方核心图示！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">The Production Function</span><span class=\"t-zh\">生产函数与边际报酬递减规律</span></h1>\n      <div class=\"split-stage\">\n        <div class=\"graph-card\">\n          <svg class=\"lf-diagram-svg\" viewBox=\"0 0 560 280\" role=\"img\" aria-label=\"Short-run total product curve above and marginal and average product curves below\"><rect width=\"560\" height=\"280\" rx=\"8\" fill=\"#fcfcfa\"/><path d=\"M76 22V130H446 M76 156V252H446\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.6\"/><line x1=\"186\" y1=\"24\" x2=\"186\" y2=\"252\" stroke=\"#94621b\" stroke-dasharray=\"4 3\"/><line x1=\"358\" y1=\"24\" x2=\"358\" y2=\"252\" stroke=\"#5c6c7a\" stroke-dasharray=\"4 3\"/><path d=\"M76 130 C 130 120, 162 76, 186 62 C 242 32, 316 28, 358 28 C 388 28, 412 34, 432 44\" fill=\"none\" stroke=\"#1e5788\" stroke-width=\"2.5\"/><line x1=\"76\" y1=\"230\" x2=\"444\" y2=\"230\" stroke=\"#e6edf2\" stroke-width=\"1.4\"/><path d=\"M88 218 Q 154 152 186 160 L 358 230 L 406 248\" fill=\"none\" stroke=\"#a64834\" stroke-width=\"2.4\"/><path d=\"M88 222 Q 202 172 250 180 Q 324 192 416 216\" fill=\"none\" stroke=\"#1c6b5e\" stroke-width=\"2.3\"/><circle cx=\"186\" cy=\"160\" r=\"3.5\" fill=\"#94621b\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"194\" y=\"153\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#94621b\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">Diminishing Returns 递减起点</text><circle cx=\"246\" cy=\"180\" r=\"3.5\" fill=\"#1c6b5e\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"254\" y=\"194\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#1c6b5e\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">MP = max AP</text><circle cx=\"358\" cy=\"28\" r=\"3.5\" fill=\"#1e5788\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"348\" y=\"44\" text-anchor=\"end\" font-size=\"11\" font-weight=\"700\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">Max TP (MP = 0)</text><text x=\"68\" y=\"28\" text-anchor=\"end\" font-size=\"11\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">TP</text><text x=\"68\" y=\"164\" text-anchor=\"end\" font-size=\"10.5\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">MP, AP</text><text x=\"420\" y=\"212\" text-anchor=\"start\" font-size=\"11\" font-weight=\"650\" fill=\"#1c6b5e\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">AP</text><text x=\"412\" y=\"246\" text-anchor=\"start\" font-size=\"11\" font-weight=\"650\" fill=\"#a64834\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">MP</text><text x=\"446\" y=\"270\" text-anchor=\"end\" font-size=\"11\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Labor Input (L)</text></svg>\n          <div class=\"graph-caption step-item\" data-step=\"4\">\n            <span class=\"t-en\"><strong>Key Takeaway:</strong> In the short run, MP = ΔTP/ΔL and AP = TP/L: TP rises fastest when MP rises.</span><span class=\"t-zh\"><strong>一图口诀：</strong>读图铁律：边际报酬递减始于 MP 最高点之后（第 1 个使 MP 变小的工人），而非 MP 变负之时！</span>\n          </div>\n        </div>\n        <div class=\"step-spotlight\">\n          \n      <div class=\"spot-card  step-item\" data-step=\"1\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 1 · READ THE MODEL</span><span class=\"t-zh\">第 1 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Distinguish the microeconomic short runfrom the long run.</span><span class=\"t-zh\">找 MP 峰值对拐点：在下图找到 MP 最高点对应的劳动量 L₁，向上对齐上图 TP 曲线由凹转凸的最陡拐点，L₁ 之后正式进入边际报酬递减区间。</span>\n      </div>\n    \n      <div class=\"spot-card  step-item\" data-step=\"2\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 2 · READ THE MODEL</span><span class=\"t-zh\">第 2 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Calculate Total Product, Marginal Product, and Average Productfrom tables and graphs.</span><span class=\"t-zh\">找 MP = AP 对 AP 顶点：在 MP 下降途中穿过 AP 曲线的交点 L₂，必是 AP 曲线的最高点（左侧 MP &gt; AP 故 AP 上升，右侧 MP &lt; AP 故 AP 下降）。</span>\n      </div>\n    \n      <div class=\"spot-card win-spot step-item\" data-step=\"3\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 3 · READ THE MODEL</span><span class=\"t-zh\">第 3 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Explain the three stages of short-run returns and why Marginal Product（MP）always intersects Average Product（AP）at the…</span><span class=\"t-zh\">找 MP = 0 对 TP 顶点：在下图找到 MP 穿过横轴等于 0 的劳动量 L₃，向上对齐上图 TP 的最高点；L₃ 右侧 MP &lt; 0，TP 向下倾斜。</span>\n      </div>\n    \n          <div class=\"spot-card warn-spot step-item\" data-step=\"4\">\n            <div class=\"spot-tag\"><span class=\"t-en\">STEP 4 · LOCK IN THE RULE</span><span class=\"t-zh\">第 4 步 · 锁定核心判断规则</span></div>\n            <span class=\"t-en\">In the short run, MP = ΔTP/ΔL and AP = TP/L: TP rises fastest when MP rises.</span><span class=\"t-zh\">In the short run, MP = ΔTP/ΔL and AP = TP/L: TP rises fastest when MP rises.</span>\n          </div>\n        </div>\n      </div>\n    "},{"badge":"3.1 · How It Works","badgeZh":"3.1 · 核心传导机制精讲","steps":3,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Deepen the Intuition — Cause → Channel → Result!</span><span class=\"t-zh\">第二幕 · 深挖底层因果链条：诱因 → 传导 → 结果！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Why <span class=\"hl-b\">The Production Function</span> Works This Way</span><span class=\"t-zh\">彻底搞懂<span class=\"hl-b\">生产函数与边际报酬递减规律</span>的底层逻辑</span></h1>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"1\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Production function — Key Concept</span><span class=\"t-zh\">短期生产三阶段（Specialization → Diminishing → Negative Returns）</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Production function: Distinguish the microeconomic short runfrom the long run.</span><span class=\"t-zh\">阶段一（Increasing Returns）：初始工人太少，分工专业化（Specialization &amp; division of labor）使 MP ↑，TP 以递增速度上升（曲线变陡）；</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"2\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Short run vs. Long run — Key Concept</span><span class=\"t-zh\">TP 峰值与拐点的斜率对应关系</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Short run vs. Long run: Calculate Total Product, Marginal Product, and Average Productfrom tables and graphs.</span><span class=\"t-zh\">因为 MP 是 TP 曲线的切线斜率：当 MP 达到最高点时，TP 曲线处于拐点（Inflection point，斜率最陡）；当 MP = 0（穿过横轴）时，TP 恰好达到最大值（Maximum TP）。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Total product (TP) — Key Concept</span><span class=\"t-zh\">短期生产函数向短期成本的桥梁（预告 Topic 3.2）</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Total product (TP): Explain the three stages of short-run returns and why Marginal Product（MP）always intersects Average Product（AP）at the maximum…</span><span class=\"t-zh\">在工资率 W 固定时，每个新增工人成本相同：分工阶段 MP ↑ → 每单位新增产出耗费的工时减少 → 边际成本 MC ↓；边际报酬递减阶段 MP ↓ → 生产每单位额外产品需要更多劳动投入 → 边际成本 MC ↑。</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"3.1 · Worked Steps","badgeZh":"3.1 · 公式与分步演算","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 3 · Earn the Formula &amp; Walk Through a Worked Example!</span><span class=\"t-zh\">第三幕 · 顺理成章记公式 + 手把手走一遍标准解题步骤！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Key Formula &amp; <span class=\"hl\">Step-by-Step</span> Application</span><span class=\"t-zh\">核心公式与<span class=\"hl\">三步标准解法</span></span></h1>\n      <div class=\"formula-banner step-item\" data-step=\"1\">MP = ΔTP / ΔL = (TP<sub>new</sub> − TP<sub>old</sub>) / (L<sub>new</sub> − L<sub>old</sub>)</div>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"2\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">边际产量公式 (Marginal Product of Labor)</span><span class=\"t-zh\">解题第 1 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">MP = ΔTP / ΔL = (TP<sub>new</sub> − TP<sub>old</sub>) / (L<sub>new</sub> − L<sub>old</sub>)</span><span class=\"t-zh\">对表格相邻行的 TP 做减法算出每位新增工人的 MP（注意核对 ΔL 是否为 1，若 L 从 2 跳到 4 则需除以 ΔL = 2）。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">平均产量公式 (Average Product of Labor)</span><span class=\"t-zh\">解题第 2 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">AP = TP / L</span><span class=\"t-zh\">观察 MP 数值序列——例如 MP 依次为 12、16、20、16、11、−3，MP 在第 3 人达峰值 20，第 4 人降至 16，故边际报酬递减【从第 4 个工人】开始（Diminishing returns set in with the 4th worker）。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"4\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Worked Application Step 3</span><span class=\"t-zh\">解题第 3 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">In the short run, MP = ΔTP/ΔL and AP = TP/L: TP rises fastest when MP rises, grows at a decreasing rate when MP &gt; 0 is falling.</span><span class=\"t-zh\">第 4 人时 TP = 64，AP = 64/4 = 16 = MP，恰为 AP 最大值；第 6 人 MP = −3 &lt; 0 使 TP 从 75 跌至 72，任何追求利润的厂商绝不会雇佣第 6 人。</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"3.1 · Cost Curves & PC Firm Lab","badgeZh":"3.1 · 耐克勾 MC 与完全竞争实验台","steps":1,"html":"\n          <div class=\"eyebrow\"><span class=\"t-en\">Hands-On Discovery · Nike-Swoosh MC + U-Shaped ATC &amp; AVC!</span><span class=\"t-zh\">动手实验台 · 在耐克勾 MC + U 型 ATC/AVC 上拖动市场价 P，秒懂盈利、保本与停产！</span></div>\n          <h1 class=\"slide-title\"><span class=\"t-en\">Drag Market Price <span class=\"hl-b\">P (MR)</span>: Profit, Loss, or <span class=\"hl-r\">Shutdown</span>?</span><span class=\"t-zh\">拖动价格线 <span class=\"hl-b\">P = MR</span>：盈利、保本还是<span class=\"hl-r\">立刻停产</span>？</span></h1>\n          <div class=\"split-stage\">\n            <div class=\"graph-card\">\n              <svg id=\"pcLabSvg\" viewBox=\"0 0 540 355\"></svg>\n              <div class=\"lab-slider-row\">\n                <span>Price P = MR = $<strong id=\"pcPVal\">16</strong></span>\n                <input type=\"range\" id=\"pcPSlider\" min=\"4\" max=\"22\" step=\"2\" value=\"16\">\n              </div>\n              <div class=\"lab-controls\">\n                <button type=\"button\" class=\"lab-btn active\" data-pcp=\"16\"><span class=\"t-en\">Profit (P > ATC)</span><span class=\"t-zh\">超额盈利</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-pcp=\"12\"><span class=\"t-en\">Break-Even (P = min ATC)</span><span class=\"t-zh\">长期保本</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-pcp=\"10\"><span class=\"t-en\">SR Loss, Operate</span><span class=\"t-zh\">亏本但继续生产</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-pcp=\"6\"><span class=\"t-en\">Shutdown (P < AVC)</span><span class=\"t-zh\">立刻停产！</span></button>\n              </div>\n            </div>\n            <div class=\"step-spotlight\">\n              <div class=\"metric-grid\">\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Decision</span><span class=\"t-zh\">厂商决策</span></div><div class=\"metric-val\" id=\"pcDec\" style=\"color:var(--green)\">Produce</div></div>\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Profit / Loss</span><span class=\"t-zh\">利润 / 亏损</span></div><div class=\"metric-val\" id=\"pcProf\" style=\"color:var(--green)\">+$40</div></div>\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Min ATC (Break-Even)</span><span class=\"t-zh\">保本点 min ATC</span></div><div class=\"metric-val\">$12.0</div></div>\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Min AVC (Shutdown)</span><span class=\"t-zh\">停产点 min AVC</span></div><div class=\"metric-val\">$7.6</div></div>\n              </div>\n              <div class=\"spot-card current\" id=\"pcNote\"></div>\n            </div>\n          </div>\n        "},{"badge":"3.1 · Recap & Traps","badgeZh":"3.1 · 课尾复盘与避坑清单","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 4 · End-of-Lesson Recap (Now That You Built Every Piece!)</span><span class=\"t-zh\">第四幕 · 新课总复盘与 AP 考场排雷！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Lock In the Core Rule &amp; <span class=\"hl-r\">Dodge Every AP Trap</span></span><span class=\"t-zh\">锁定核心法则 + <span class=\"hl-r\">避开全部 AP 高频陷阱</span></span></h1>\n      <div class=\"reveal-card step-item\" data-step=\"1\" style=\"padding:14px 20px;font-size:clamp(18.5px,1.65vw,21.5px);\">\n        <div class=\"aha-badge\"><span class=\"t-en\">GOLDEN RULE</span><span class=\"t-zh\">本节金句</span></div><br>\n        <span class=\"t-en\">In the short run, MP = ΔTP/ΔL and AP = TP/L: TP rises fastest when MP rises, grows at a decreasing rate when MP &gt; 0 is falling, peaks when MP = 0, and MP intersects AP at AP's maximum</span><span class=\"t-zh\">In the short run, MP = ΔTP/ΔL and AP = TP/L: TP rises fastest when MP rises, grows at a decreasing rate when MP &gt; 0 is falling, peaks when MP = 0.</span>\n        <div style=\"margin-top:8px;font-size:17px;opacity:0.86;\"><strong>Production function</strong> (生产函数) &nbsp;·&nbsp; <strong>Short run vs. Long run</strong> (短期与长期) &nbsp;·&nbsp; <strong>Total product (TP)</strong> (总产量) &nbsp;·&nbsp; <strong>Marginal product of labor (MPL)</strong> (劳动的边际产量)</div>\n      </div>\n      <div class=\"step-stack\">\n      <div class=\"big-row red step-item\" data-step=\"2\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #1 · Production function</span><span class=\"t-zh\">按日历时间区分短期与长期</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Production function — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">AP 微观中的 Short Run 与“一年以内”无关！哪怕租约长达 5 年，只要厂房或机器数量固定无法调整就仍属 Short Run；所有要素都能变才进入 Long Run。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"3\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #2 · Short run vs. Long run</span><span class=\"t-zh\">把边际报酬递减（Diminishing MP）误认为总产量下降（TP ↓）</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Short run vs. Long run — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">只要 MP &gt; 0，即使 MP 在下降，总产量 TP 仍在增加（只是增速放缓）；只有当 MP &lt; 0（负边际报酬）时，TP 才会真正下降！</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"4\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #3 · Total product (TP)</span><span class=\"t-zh\">混淆边际报酬递减与规模不经济（Diseconomies of Scale）</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Total product (TP) — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">Diminishing Marginal Returns 是【短期】固定要素受限所致；Diseconomies of Scale 是【长期】所有要素同比例扩张引发的管理协调低效。</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"3.1 · AP Practice 1/3","badgeZh":"3.1 · 课堂真题 1/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 1 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 1 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 1</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">The table shows the short-run production schedule for a bakery with a fixed number of ovens. With which worker do <mark class=\"mcq-clue\">diminishing marginal returns first set in</mark>, and what is the average product of 4 workers?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：紧扣 diminishing marginal returns first set in（边际报酬递减首次出现的工人）和 4 名工人的 AP。先逐行计算每位工人的 MP = ΔTP / ΔL，观察 MP 在第几个工人首次比前一个工人小；再用 L = 4 时的 TP 除以 4 求 AP，切勿把负边际报酬（TP 下降）当成递减起点。</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>The 3rd worker; 16 loaves</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>The 4th worker; 15 loaves</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>The 4th worker; 16 loaves</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>The 5th worker; 15 loaves</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>The 6th worker; 12 loaves</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 逐个工人计算边际产量 MP = ΔTP / ΔL：第 1 人 MP = 12−0 = 12；第 2 人 MP = 28−12 = 16；第 3 人 MP = 48−28 = 20（专业化分工使 MP 升至峰值）；第 4 人 MP = 64−48 = 16（首次从 20 下降到 16），因此边际报酬递减从第 4 个工人（4th worker）正式出现。当雇佣 4 名工人时，平均产量 AP = TP / L = 64 / 4 = 16 loaves，对应第 3 项。第 1 项误选了 MP 达峰值的第 3 人；第 5 项把负边际报酬（第 6 人 MP = −3）误作边际报酬递减起点。</div>\n        </div>\n      </div>\n    "},{"badge":"3.1 · AP Practice 2/3","badgeZh":"3.1 · 课堂真题 2/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 2 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 2 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 2</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">Suppose a firm employs labor as its only variable input in the short run. Whenever the marginal product of labor is positive and <mark class=\"mcq-clue\">strictly greater than the average product</mark> of labor, hiring one additional worker must cause:</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：题干给出两个条件：① MP &gt; 0；② MP &gt; AP（strictly greater than the average product）。分别判断：新增工人的产出大于 0 对总产量 TP 有何影响？新增工人的产出高于现有平均水平对平均产量 AP 有何影响？注意此时 MP 自身既可能在上升也可能已在下降。</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>average product of labor to decrease while total product increases</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>marginal product of labor to increase at a constant rate</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>total product to increase at a decreasing rate in all cases</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>both total product and average product of labor to increase</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>average product of labor to reach its maximum and begin falling</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 根据边际与总量、平均量的数学关系：① 因为 MP &gt; 0，多雇佣 1 名工人使总产量 TP 必然增加（ΔTP = MP &gt; 0）；② 因为 MP &gt; AP，新增工人的个人产出高于此前所有工人的平均产出，必然拉高整体平均产量（AP ↑）。因此 TP 与 AP 同时上升。其余干扰项中，MP &gt; AP 区间既包含 MP 上升段（TP 递增上升），也包含 MP 峰值之后到交点之前的 MP 下降段（TP 递减上升），故不能断言 MP 一定上升或 TP 一定按递减速度增加。</div>\n        </div>\n      </div>\n    "},{"badge":"3.1 · AP Practice 3/3","badgeZh":"3.1 · 课堂真题 3/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 3 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 3 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 3</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">A specialty coffee roaster operates with two roasting machines under a <mark class=\"mcq-clue\">fixed two-year factory lease</mark>. Why does the roaster eventually experience diminishing marginal returns as it hires additional baristas in the short run?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：看到 fixed two-year factory lease 与两台固定烘焙机，锁定这是典型的短期（Short Run）生产场景。AP 考试中假设所有工人技能同质（Homogeneous labor），回想导致短期 MP 下降的物理瓶颈究竟是工人素质变差、全部要素翻倍，还是可变要素与固定资本比例失衡。</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>New baristas are always less skilled and less motivated than earlier hires.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>Additional variable labor must share a fixed quantity of physical capital and workspace.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>All inputs are doubled simultaneously, causing bureaucratic management inefficiencies.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>Fixed lease payments increase proportionally with each additional pound of coffee roasted.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>Total output immediately begins to decline as soon as marginal product starts falling.</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 边际报酬递减规律的前提是工人在技能上同质，且至少有一种投入要素固定不变。随着咖啡师（可变要素 Labor）不断增加，他们必须共享固定数量的两台烘焙机与有限厂房空间（Fixed physical capital and workspace），设备排期拥挤导致每位新增员工带来的产出增量最终递减。干扰项辨析：新员工技能差不符合同质要素假设；所有要素同比例扩张导致管理低效属于长期的规模不经济（Diseconomies of scale）；固定租金不随产量变动；MP 刚下降时仍为正值，总产量继续上升而非立刻下降。</div>\n        </div>\n      </div>\n    "},{"badge":"3.1 · AP FRQ Capstone","badgeZh":"3.1 · AP FRQ 压轴实战","steps":1,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">AP FRQ Transfer · Write or Explain Aloud Before Checking Rubric</span><span class=\"t-zh\">AP 简答题压轴实战 · 先独立作答/口述，再核对评分标准</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Short-Run Production Function (TP, MP, AP) FRQ</span><span class=\"t-zh\">短期生产函数（TP/MP/AP）FRQ</span></h1>\n      <div class=\"frq-prompt\"><span class=\"t-en\">A factory with 2 fixed machines hires workers: L=1 → TP=12; L=2 → TP=30; L=3 → TP=42; L=4 → TP=48; L=5 → TP=46.<br>(a) Calculate MP for each worker and identify the exact worker where <strong>diminishing marginal returns</strong> begins.<br>(b) Explain WHY diminishing marginal returns occurs ONLY in the short run.<br>(c) Explain the geometric relationship between MP and AP.</span><span class=\"t-zh\">固定 2 台机器的工厂：L=1→TP=12；L=2→30；L=3→42；L=4→48；L=5→46。<br>(a) 算每人 MP，指出<strong>边际报酬递减</strong>始于第几人。<br>(b) 解释为何该规律只发生在短期。<br>(c) 解释 MP 与 AP 的几何交点关系。</span></div>\n      <textarea class=\"frq-input\" placeholder=\"Write your quick outline here... / 先写下你的作答要点...\"></textarea>\n      <div><button type=\"button\" class=\"nav-btn primary\" data-toggle-rubric><span class=\"t-en\">Reveal / Hide AP Scoring Rubric</span><span class=\"t-zh\">展开 / 收起 AP 评分要点</span></button></div>\n      <div class=\"frq-rubric\"><span class=\"t-en\"><strong>(a) 1 pt:</strong> MP = 12, 18, 12, 6, −2 → Diminishing marginal returns begins at the <strong>3rd worker</strong> (MP drops from 18 to 12).<br><strong>(b) 1 pt:</strong> At least one input (machines) is <strong>fixed</strong> in the short run, causing crowding/less capital per worker.<br><strong>(c) 1 pt:</strong> MP intersects AP at <strong>AP’s maximum</strong> (AP rises when MP &gt; AP and falls when MP &lt; AP).</span><span class=\"t-zh\"><strong>(a) 1 分：</strong>MP = 12, 18, 12, 6, −2 → 始于<strong>第 3 位工人</strong>。<br><strong>(b) 1 分：</strong>短期至少存在一项<strong>固定投入</strong>（机器），人多机少导致拥挤。<br><strong>(c) 1 分：</strong>MP 精准穿过 <strong>AP 最高点</strong>。</span></div>\n    "}];
+const stage = document.getElementById('stage');
+const badgeEl = document.getElementById('slideBadge');
+const progEl = document.getElementById('progFill');
+const hintEl = document.getElementById('stepHint');
+let slideIdx = 0, stepIdx = 1;
+
+function bi(en, zh) { return '<span class="t-en">' + en + '</span><span class="t-zh">' + zh + '</span>'; }
+function isZh() { return document.documentElement.classList.contains('lang-zh'); }
+function maxSteps(idx) { return Math.max(1, SLIDES[idx]?.steps || 1); }
+
+function setLang(lang) {
+  document.documentElement.classList.toggle('lang-zh', lang === 'zh');
+  go(slideIdx, stepIdx);
+}
+
+function buildSlides() {
+  stage.innerHTML = SLIDES.map((s, idx) =>
+    '<section class="slide" data-idx="' + idx + '"><div class="slide-inner">' + s.html + '</div></section>'
+  ).join('');
+}
+
+function applyStep(slideEl, st) {
+  slideEl.querySelectorAll('[data-step]').forEach((el) => {
+    const need = Number(el.dataset.step);
+    const exact = el.dataset.exact === '1';
+    const show = exact ? (st === need) : (st >= need);
+    el.classList.toggle('shown', show);
+    if (el.classList.contains('spot-card')) {
+      el.classList.toggle('current', st === need);
+      el.classList.toggle('dimmed', st > need);
+    }
+  });
+  const jumps = [...document.querySelectorAll('.jump-btn')];
+  let activeJump = 0;
+  jumps.forEach((b, i) => { if (slideIdx >= Number(b.dataset.jump)) activeJump = i; });
+  jumps.forEach((b, i) => b.classList.toggle('active', i === activeJump));
+}
+
+function go(s, st = 1) {
+  slideIdx = Math.max(0, Math.min(SLIDES.length - 1, s));
+  stepIdx = Math.max(1, Math.min(maxSteps(slideIdx), st));
+  const els = stage.querySelectorAll('.slide');
+  els.forEach((el, i) => el.classList.toggle('active', i === slideIdx));
+  const active = els[slideIdx];
+  applyStep(active, stepIdx);
+  const cur = SLIDES[slideIdx];
+  badgeEl.textContent = isZh() ? (cur.badgeZh || cur.badge) : cur.badge;
+  progEl.style.width = (((slideIdx + (stepIdx / maxSteps(slideIdx))) / SLIDES.length) * 100).toFixed(1) + '%';
+  hintEl.textContent = isZh()
+    ? ('第 ' + (slideIdx + 1) + '/' + SLIDES.length + ' 页 · 第 ' + stepIdx + '/' + maxSteps(slideIdx) + ' 步')
+    : ('Slide ' + (slideIdx + 1) + '/' + SLIDES.length + ' · Step ' + stepIdx + '/' + maxSteps(slideIdx));
+  active.scrollTop = 0;
+}
+
+function next() {
+  if (stepIdx < maxSteps(slideIdx)) go(slideIdx, stepIdx + 1);
+  else if (slideIdx < SLIDES.length - 1) go(slideIdx + 1, 1);
+}
+function prev() {
+  if (stepIdx > 1) go(slideIdx, stepIdx - 1);
+  else if (slideIdx > 0) go(slideIdx - 1, maxSteps(slideIdx - 1));
+}
+
+function parseHash() {
+  const h = location.hash.slice(1);
+  if (!h) return;
+  const p = new URLSearchParams(h);
+  if (p.get('lang') === 'zh') document.documentElement.classList.add('lang-zh');
+  if (p.get('theme') === 'dark') document.documentElement.classList.add('dark');
+  const s = Number(p.get('s'));
+  const st = Number(p.get('st'));
+  if (Number.isInteger(s) && s >= 1) go(s - 1, Number.isInteger(st) && st >= 1 ? st : 1);
+}
+
+// Whiteboard Pen Overlay
+const penCanvas = document.getElementById('penCanvas');
+const pCtx = penCanvas.getContext('2d');
+let penOn = false, drawing = false;
+function resizePen() { penCanvas.width = window.innerWidth; penCanvas.height = window.innerHeight - 104; }
+window.addEventListener('resize', resizePen);
+resizePen();
+function togglePen(force) {
+  penOn = force !== undefined ? force : !penOn;
+  penCanvas.classList.toggle('drawing', penOn);
+  document.getElementById('penBtn').classList.toggle('on', penOn);
+  if (!penOn) pCtx.clearRect(0, 0, penCanvas.width, penCanvas.height);
+}
+penCanvas.addEventListener('pointerdown', (e) => {
+  if (!penOn) return;
+  drawing = true;
+  pCtx.strokeStyle = document.documentElement.classList.contains('dark') ? '#FACC15' : '#DC2626';
+  pCtx.lineWidth = 3.5; pCtx.lineCap = 'round';
+  pCtx.beginPath(); pCtx.moveTo(e.offsetX, e.offsetY);
+});
+penCanvas.addEventListener('pointermove', (e) => { if (drawing) { pCtx.lineTo(e.offsetX, e.offsetY); pCtx.stroke(); } });
+window.addEventListener('pointerup', () => { drawing = false; });
+
+buildSlides();
+
+document.getElementById('nextBtn').onclick = next;
+document.getElementById('prevBtn').onclick = prev;
+document.getElementById('penBtn').onclick = () => togglePen();
+document.getElementById('langBtn').onclick = () => setLang(isZh() ? 'en' : 'zh');
+document.getElementById('themeBtn').onclick = () => document.documentElement.classList.toggle('dark');
+document.getElementById('fsBtn').onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.().catch(() => {});
+};
+document.querySelectorAll('.jump-btn').forEach((b) => { b.onclick = () => go(Number(b.dataset.jump), 1); });
+
+stage.addEventListener('click', (e) => {
+  const opt = e.target.closest('.mcq-opt');
+  if (opt) {
+    const slide = opt.closest('.slide');
+    slide.querySelectorAll('.mcq-opt').forEach((o) => {
+      o.classList.remove('correct', 'wrong');
+      if (o.dataset.correct === '1') o.classList.add('correct');
+    });
+    if (opt.dataset.correct !== '1') opt.classList.add('wrong');
+    const exp = slide.querySelector('.mcq-exp');
+    if (exp) exp.classList.add('shown');
+    return;
+  }
+  const coachBtn = e.target.closest('[data-toggle-coach]');
+  if (coachBtn) {
+    const box = coachBtn.closest('.slide').querySelector('.mcq-coach');
+    if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    return;
+  }
+  const rubBtn = e.target.closest('[data-toggle-rubric]');
+  if (rubBtn) {
+    const box = rubBtn.closest('.slide').querySelector('.frq-rubric');
+    if (box) box.classList.toggle('shown');
+    return;
+  }
+  const clsBtn = e.target.closest('.cls-btn');
+  if (clsBtn) {
+    const row = clsBtn.closest('.cls-item');
+    row.querySelectorAll('.cls-btn').forEach((b) => {
+      b.classList.remove('ok', 'bad');
+      if (b.dataset.ok === '1') b.classList.add('ok');
+    });
+    if (clsBtn.dataset.ok !== '1') clsBtn.classList.add('bad');
+    const fb = row.querySelector('.cls-fb');
+    if (fb) fb.style.display = 'block';
+    return;
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'Backspace' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+  else if (e.key === 'l' || e.key === 'L') setLang(isZh() ? 'en' : 'zh');
+  else if (e.key === 't' || e.key === 'T') document.documentElement.classList.toggle('dark');
+  else if (e.key === 'd' || e.key === 'D') togglePen();
+  else if (e.key === 'f' || e.key === 'F') document.getElementById('fsBtn').click();
+});
+
+
+(function initPcLab(){
+  const svg = document.getElementById('pcLabSvg');
+  const sl = document.getElementById('pcPSlider');
+  if (!svg || !sl) return;
+  // Exact cubic VC(Q) = 12Q - 1.2Q^2 + 0.08Q^3, F = 45:
+  // MC(Q) = 12 - 2.4Q + 0.24Q^2 -> Nike swoosh! Dips from $12 to $6 at Q=5, then soars!
+  // AVC(Q) = 12 - 1.2Q + 0.08Q^2 -> U-shaped! min AVC = $7.5 at Q=7.5 (exact where MC=AVC!)
+  // ATC(Q) = 45/Q + AVC(Q) -> U-shaped! min ATC = $12.1 at Q=10.3 (exact where MC=ATC!)
+  const F = 45;
+  const fMC = (q) => 12 - 2.4 * q + 0.24 * q * q;
+  const fAVC = (q) => 12 - 1.2 * q + 0.08 * q * q;
+  const fATC = (q) => F / q + fAVC(q);
+  const sx = (q) => 66 + q * 24;
+  const sy = (p) => 315 - p * 11.2;
+  function path(fn, a, b) {
+    let d = '';
+    for (let q = a; q <= b + 0.01; q += 0.25) {
+      const y = fn(q);
+      if (y <= 26 && y >= 0) d += (d ? ' L ' : 'M ') + sx(q).toFixed(1) + ' ' + sy(y).toFixed(1);
+    }
+    return d;
+  }
+  const mcD = path(fMC, 0.5, 14.5), avcD = path(fAVC, 0.5, 16.5), atcD = path(fATC, 2.5, 17);
+  function solveQ(p) {
+    // Rising branch of MC: 0.24q^2 - 2.4q + (12 - p) = 0 -> q = (2.4 + sqrt(5.76 - 0.96*(12-p))) / 0.48
+    const disc = 5.76 - 0.96 * (12 - p);
+    return disc < 0 ? 0 : (2.4 + Math.sqrt(disc)) / 0.48;
+  }
+  function render(p) {
+    const shut = p < 7.5;
+    const q = shut ? 0 : +solveQ(p).toFixed(1);
+    const atc = shut ? 0 : +fATC(q).toFixed(1);
+    const prof = shut ? -F : Math.round((p - atc) * q);
+    const box = (!shut && Math.abs(p - atc) > 0.25)
+      ? '<rect x="66" y="' + Math.min(sy(p), sy(atc)).toFixed(1) + '" width="' + (sx(q)-66).toFixed(1) + '" height="' + Math.abs(sy(atc)-sy(p)).toFixed(1) + '" fill="' + (prof>=0 ? 'rgba(21,128,61,0.24)' : 'rgba(185,28,28,0.22)') + '" stroke="' + (prof>=0 ? '#15803D' : '#B91C1C') + '" stroke-width="2"/>'
+      : '';
+    svg.innerHTML =
+      '<line x1="66" y1="22" x2="66" y2="315" stroke="currentColor" stroke-width="2.8"/>' +
+      '<line x1="66" y1="315" x2="505" y2="315" stroke="currentColor" stroke-width="2.8"/>' +
+      '<text x="48" y="20" font-size="17" font-weight="800" fill="currentColor">$</text>' +
+      '<text x="492" y="340" font-size="17" font-weight="800" fill="currentColor">Q</text>' +
+      box +
+      '<path d="' + avcD + '" fill="none" stroke="#6D28D9" stroke-width="3.4"/>' +
+      '<text class="halo" x="466" y="' + (sy(fAVC(16.5))+4).toFixed(1) + '" font-size="15.5" font-weight="800" fill="#6D28D9">AVC</text>' +
+      '<path d="' + atcD + '" fill="none" stroke="#15803D" stroke-width="3.8"/>' +
+      '<text class="halo" x="474" y="' + (sy(fATC(17))+4).toFixed(1) + '" font-size="15.5" font-weight="800" fill="#15803D">ATC</text>' +
+      '<path d="' + mcD + '" fill="none" stroke="#C2410C" stroke-width="4.2"/>' +
+      '<text class="halo" x="' + (sx(14.3)+8).toFixed(1) + '" y="' + (sy(fMC(14.3))+8).toFixed(1) + '" font-size="16" font-weight="800" fill="#C2410C">MC</text>' +
+      '<line x1="66" y1="' + sy(p).toFixed(1) + '" x2="490" y2="' + sy(p).toFixed(1) + '" stroke="#0E7490" stroke-width="3.5" stroke-dasharray="7 5"/>' +
+      '<text x="56" y="' + (sy(p)+5).toFixed(1) + '" text-anchor="end" font-size="16" font-weight="800" fill="#0E7490">$' + p + '</text>' +
+      (!shut ? '<line x1="' + sx(q).toFixed(1) + '" y1="' + sy(p).toFixed(1) + '" x2="' + sx(q).toFixed(1) + '" y2="315" stroke="#0E7490" stroke-width="2.5" stroke-dasharray="5 5"/><circle cx="' + sx(q).toFixed(1) + '" cy="' + sy(p).toFixed(1) + '" r="7" fill="#0E7490"/>' : '');
+    document.getElementById('pcPVal').textContent = p;
+    document.getElementById('pcDec').textContent = shut ? 'SHUT DOWN (Q=0)' : 'Produce Q=' + q;
+    document.getElementById('pcDec').style.color = shut ? 'var(--red)' : 'var(--green)';
+    document.getElementById('pcProf').textContent = (prof >= 0 ? '+$' : '-$') + Math.abs(prof);
+    document.getElementById('pcProf').style.color = prof > 2 ? 'var(--green)' : prof < -2 ? 'var(--red)' : 'var(--accent)';
+    document.getElementById('pcNote').innerHTML = shut
+      ? bi('<strong>SHUT DOWN!</strong> P ($' + p + ') &lt; min AVC ($7.50) — every unit loses money even on variable costs! Producing 0 limits loss to Fixed Cost (-$45).',
+           '<strong>立刻停产（Shutdown）！</strong>价格 $' + p + ' &lt; min AVC（$7.5），连可变成本都盖不住！停产 Q=0 把亏损止血在固定成本 -$45。')
+      : p > 12.2
+      ? bi('<strong>Economic Profit!</strong> P &gt; ATC → Green profit box (+$' + prof + ')! In Long-Run Perfect Competition, new firms ENTER → Supply shifts right → Price falls back to min ATC ($12)!',
+           '<strong>超额经济利润！</strong>P &gt; ATC 赚取绿色利润箱（+$' + prof + '）！完全竞争长期将吸引新厂商进入 → 市场供给右移 → 价格回落到最低 ATC（$12）！')
+      : p >= 11.8
+      ? bi('<strong>★ Long-Run Break-Even (P = min ATC):</strong> Zero Economic Profit (Normal Profit)! Both <strong>Productively Efficient</strong> (min ATC) and <strong>Allocatively Efficient</strong> (P = MC)!',
+           '<strong>★ 长期均衡保本点（P = min ATC）：</strong>零经济利润（正常利润），同时达成<strong>生产效率</strong>与<strong>配置效率</strong>！')
+      : bi('<strong>Short-Run Loss, KEEP OPERATING!</strong> P ($' + p + ') &gt; AVC, so revenue covers all variable costs PLUS pays part of Fixed Cost (loss -$' + Math.abs(prof) + ' is smaller than shutdown loss -$45)!',
+           '<strong>短期亏损但继续生产！</strong>因为 P &gt; AVC，卖货不仅盖住可变成本还能帮还一部分固定成本（亏 -$' + Math.abs(prof) + ' 优于停产亏 -$45）！');
+    document.querySelectorAll('[data-pcp]').forEach((b) => b.classList.toggle('active', Number(b.dataset.pcp) === p));
+  }
+  sl.addEventListener('input', () => render(Number(sl.value)));
+  document.querySelectorAll('[data-pcp]').forEach((b) => { b.onclick = () => { const p = Number(b.dataset.pcp); sl.value = p; render(p); }; });
+  render(16);
+})();
+
+go(0, 1);
+parseHash();
+
+/* === ECON_ABBR_JS_START === */
+(function initEconAbbrExpander() {
+  const CTX = {"course":"micro","unit":3,"file":"3.1.html"};
+  const HAS_BILINGUAL = Boolean(document.getElementById('langBtn') || document.querySelector('.t-en, .t-zh'));
+
+  // [pattern, canonKey, enFull, zhFull]
+  const ENTRIES = [
+    // Demand, supply & market quantities / prices
+    ['Qd', 'Qd', 'Quantity Demanded', '需求量'],
+    ['QD', 'Qd', 'Quantity Demanded', '需求量'],
+    ['Q_d', 'Qd', 'Quantity Demanded', '需求量'],
+    ['Qs', 'Qs', 'Quantity Supplied', '供给量'],
+    ['QS', 'Qs', 'Quantity Supplied', '供给量'],
+    ['Q_s', 'Qs', 'Quantity Supplied', '供给量'],
+    ['Q_e', 'Qe', 'Equilibrium Quantity', '均衡数量'],
+    ['Qe', 'Qe', 'Equilibrium Quantity', '均衡数量'],
+    ['P_e', 'Pe', 'Equilibrium Price', '均衡价格'],
+    ['Pe', 'Pe', 'Equilibrium Price', '均衡价格'],
+    ['P_w', 'Pw', 'World Price', '世界价格'],
+    ['P_d', 'Pd', 'Domestic Price', '国内价格'],
+    ['P_LR', 'PLR', 'Long-Run Equilibrium Price', '长期均衡价格'],
+    ['Q_mkt', 'Qmkt', 'Market Quantity', '市场产量'],
+    ['Q_soc', 'Qsoc', 'Socially Optimal Quantity', '社会最优产量'],
+    ['Q_opt', 'Qopt', 'Optimal Quantity', '最优产量'],
+    ['Q_minATC', 'QminATC', 'Minimum-ATC Output', '最低平均总成本产量'],
+    ['Q_m', 'Qm', 'Monopoly Quantity', '垄断产量'],
+    ['P_m', 'Pm', 'Monopoly Price', '垄断价格'],
+    ['WTP', 'WTP', 'Willingness to Pay', '支付意愿'],
+    ['WTA', 'WTA', 'Willingness to Accept', '接受意愿'],
+
+    // Scarcity, PPC & Trade
+    ['OC', 'OC', 'Opportunity Cost', '机会成本'],
+    ['PPC', 'PPC', 'Production Possibilities Curve', '生产可能性曲线'],
+    ['PPF', 'PPC', 'Production Possibilities Frontier', '生产可能性边界'],
+    ['ToT', 'ToT', 'Terms of Trade', '贸易条件'],
+    ['TOT', 'ToT', 'Terms of Trade', '贸易条件'],
+
+    // Cost-benefit, Utility & Surplus
+    ['TB', 'TB', 'Total Benefit', '总收益'],
+    ['TC', 'TC', 'Total Cost', '总成本'],
+    ['MB', 'MB', 'Marginal Benefit', '边际收益'],
+    ['MC', 'MC', 'Marginal Cost', '边际成本'],
+    ['TU', 'TU', 'Total Utility', '总效用'],
+    ['MUₓ', 'MUx', 'Marginal Utility of X', '商品 X 边际效用'],
+    ['MU_x', 'MUx', 'Marginal Utility of X', '商品 X 边际效用'],
+    ['MUᵧ', 'MUy', 'Marginal Utility of Y', '商品 Y 边际效用'],
+    ['MU_y', 'MUy', 'Marginal Utility of Y', '商品 Y 边际效用'],
+    ['MU', 'MU', 'Marginal Utility', '边际效用'],
+    ['CS', 'CS', 'Consumer Surplus', '消费者剩余'],
+    ['PS', 'PS', 'Producer Surplus', '生产者剩余'],
+    ['TS', 'TS', 'Total Surplus', '总剩余'],
+    ['DWL', 'DWL', 'Deadweight Loss', '无谓损失'],
+
+    // Elasticities
+    ['PED', 'PED', 'Price Elasticity of Demand', '需求价格弹性'],
+    ['PES', 'PES', 'Price Elasticity of Supply', '供给价格弹性'],
+    ['XED', 'XED', 'Cross-Price Elasticity of Demand', '需求交叉价格弹性'],
+    ['YED', 'YED', 'Income Elasticity of Demand', '需求收入弹性'],
+
+    // Production, Costs, Profit & Competition
+    ['LRATC', 'LRATC', 'Long-Run Average Total Cost', '长期平均总成本'],
+    ['TFC', 'TFC', 'Total Fixed Cost', '总固定成本'],
+    ['TVC', 'TVC', 'Total Variable Cost', '总变动成本'],
+    ['AFC', 'AFC', 'Average Fixed Cost', '平均固定成本'],
+    ['AVC', 'AVC', 'Average Variable Cost', '平均变动成本'],
+    ['ATC', 'ATC', 'Average Total Cost', '平均总成本'],
+    ['MES', 'MES', 'Minimum Efficient Scale', '最小有效规模'],
+    ['TP', 'TP', 'Total Product', '总产量'],
+    ['TR', 'TR', 'Total Revenue', '总收入'],
+    ['MR', 'MR', 'Marginal Revenue', '边际收益'],
+
+    // Factor Markets & Externalities
+    ['MRP', 'MRP', 'Marginal Revenue Product', '边际收益产量'],
+    ['MRC', 'MRC', 'Marginal Resource Cost', '边际要素成本'],
+    ['MFC', 'MFC', 'Marginal Factor Cost', '边际要素成本'],
+    ['MPB', 'MPB', 'Marginal Private Benefit', '边际私人收益'],
+    ['MSB', 'MSB', 'Marginal Social Benefit', '边际社会收益'],
+    ['MSC', 'MSC', 'Marginal Social Cost', '边际社会成本'],
+    ['MEC', 'MEC', 'Marginal External Cost', '边际外部成本'],
+    ['MEB', 'MEB', 'Marginal External Benefit', '边际外部收益'],
+
+    // Macroeconomic Indicators, AD-AS, Monetary & International
+    ['RGDP', 'RGDP', 'Real GDP', '实际国内生产总值'],
+    ['rGDP', 'RGDP', 'Real GDP', '实际国内生产总值'],
+    ['NGDP', 'NGDP', 'Nominal GDP', '名义国内生产总值'],
+    ['nGDP', 'NGDP', 'Nominal GDP', '名义国内生产总值'],
+    ['GDP', 'GDP', 'Gross Domestic Product', '国内生产总值'],
+    ['CPI', 'CPI', 'Consumer Price Index', '消费者物价指数'],
+    ['SRAS', 'SRAS', 'Short-Run Aggregate Supply', '短期总供给'],
+    ['LRAS', 'LRAS', 'Long-Run Aggregate Supply', '长期总供给'],
+    ['SRPC', 'SRPC', 'Short-Run Phillips Curve', '短期菲利普斯曲线'],
+    ['LRPC', 'LRPC', 'Long-Run Phillips Curve', '长期菲利普斯曲线'],
+    ['AD', 'AD', 'Aggregate Demand', '总需求'],
+    ['Y_f', 'Yf', 'Full-Employment Output', '充分就业产出'],
+    ['Yf', 'Yf', 'Full-Employment Output', '充分就业产出'],
+    ['MPS', 'MPS', 'Marginal Propensity to Save', '边际储蓄倾向'],
+    ['NRU', 'NRU', 'Natural Rate of Unemployment', '自然失业率'],
+    ['LFPR', 'LFPR', 'Labor Force Participation Rate', '劳动力参与率'],
+    ['NILF', 'NILF', 'Not in the Labor Force', '非劳动力人口'],
+    ['IORB', 'IORB', 'Interest on Reserve Balances', '准备金余额利率'],
+    ['IOR', 'IOR', 'Interest on Reserves', '准备金利率'],
+    ['OMO', 'OMO', 'Open Market Operations', '公开市场操作'],
+    ['RRR', 'RRR', 'Required Reserve Ratio', '法定存款准备金率'],
+    ['D_R', 'DR_res', 'Demand for Reserves', '准备金需求'],
+    ['S_R', 'SR_res', 'Supply of Reserves', '准备金供给'],
+    ['D_LF', 'DLF', 'Demand for Loanable Funds', '可贷资金需求'],
+    ['S_LF', 'SLF', 'Supply of Loanable Funds', '可贷资金供给'],
+    ['M1', 'M1', 'Narrow Money', '狭义货币'],
+    ['M2', 'M2', 'Broad Money', '广义货币'],
+    ['MV', 'MV', 'Money Supply × Velocity', '货币供给×流通速度'],
+    ['PY', 'PY', 'Price Level × Real Output', '物价水平×实际产出'],
+    ['FOREX', 'FX', 'Foreign Exchange Market', '外汇市场'],
+    ['FX', 'FX', 'Foreign Exchange', '外汇'],
+    ['BOP', 'BOP', 'Balance of Payments', '国际收支平衡表'],
+    ['CFA', 'CFA', 'Capital & Financial Account', '资本与金融账户'],
+    ['NX', 'NX', 'Net Exports', '净出口'],
+    ['NCO', 'NCO', 'Net Capital Outflow', '净资本流出'],
+    ['SR', 'SR', 'Short Run', '短期'],
+    ['LR', 'LR', 'Long Run', '长期'],
+  ];
+
+  // Context-dependent economics abbreviations (course & unit accurate)
+  if (CTX.course === 'micro') {
+    ENTRIES.push(
+      ['MPC', 'MPC', 'Marginal Private Cost', '边际私人成本'],
+      ['PC', 'PC', 'Perfect Competition', '完全竞争'],
+      ['MP', 'MP', 'Marginal Product', '边际产量'],
+      ['AR', 'AR', 'Average Revenue', '平均收益'],
+    );
+    if (CTX.unit === 1) {
+      ENTRIES.push(
+        ['CA', 'CA', 'Comparative Advantage', '比较优势'],
+        ['OOO', 'OOO', 'Output: Other Goes Over', '产出法：对方放分子'],
+        ['IOU', 'IOU', 'Input: Other Goes Under', '投入法：对方放分母'],
+      );
+    }
+    if (CTX.unit === 3) {
+      ENTRIES.push(
+        ['FC', 'FC', 'Fixed Cost', '固定成本'],
+        ['VC', 'VC', 'Variable Cost', '变动成本'],
+      );
+    }
+    if (CTX.unit === 3 && ['3.1.html', '3.2.html', '3.3.html', '3.1-3.3.html'].includes(CTX.file)) {
+      ENTRIES.push(['AP', 'AP_prod', 'Average Product', '平均产量']);
+    }
+    if (CTX.unit === 4) {
+      ENTRIES.push(['PD', 'PD', 'Price Discrimination', '价格歧视']);
+    }
+  } else {
+    ENTRIES.push(
+      ['MPC', 'MPC', 'Marginal Propensity to Consume', '边际消费倾向'],
+      ['PC', 'PC', 'Phillips Curve', '菲利普斯曲线'],
+      ['PL', 'PL', 'Price Level', '总体物价水平'],
+      ['MS', 'MS', 'Money Supply', '货币供给'],
+      ['MD', 'MD', 'Money Demand', '货币需求'],
+      ['RR', 'RR', 'Required Reserves', '法定准备金'],
+      ['ER', 'ER', 'Excess Reserves', '超额准备金'],
+      ['AS', 'AS', 'Aggregate Supply', '总供给'],
+    );
+    if (CTX.unit === 1) {
+      ENTRIES.push(
+        ['CA', 'CA', 'Comparative Advantage', '比较优势'],
+        ['OOO', 'OOO', 'Output: Other Goes Over', '产出法：对方放分子'],
+        ['IOU', 'IOU', 'Input: Other Goes Under', '投入法：对方放分母'],
+      );
+    }
+    if (CTX.unit <= 3) {
+      ENTRIES.push(['LF', 'LF', 'Labor Force', '劳动力']);
+    } else {
+      ENTRIES.push(['LF', 'LF', 'Loanable Funds', '可贷资金']);
+    }
+    if (CTX.unit === 4) {
+      ENTRIES.push(['DR', 'DR', 'Discount Rate', '贴现率']);
+    }
+    if (CTX.unit === 6) {
+      ENTRIES.push(['CA', 'CA', 'Current Account', '经常账户']);
+    }
+  }
+
+  const DICT = new Map();
+  for (const [tok, key, en, zh] of ENTRIES) DICT.set(tok, { tok, key, en, zh });
+
+  const escRe = (s) => s.replace(/[.*+?^()|[\]{}\\]/g, '\\$&').replace(/\$/g, '\\$');
+  const sortedTokens = [...DICT.keys()].sort((a, b) => b.length - a.length);
+  const TOKEN_RE = new RegExp('(?<![A-Za-z0-9_])(' + sortedTokens.map(escRe).join('|') + ')(?![A-Za-z0-9_ₓᵧ])', 'g');
+  const AP_EXAM_FOLLOW_RE = /^\s*(?:Micro|Macro|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
+  const AD_BEFORE_AS_RE = /AD\s*(?:[–—\-/&]|and|与|和)?\s*$/;
+  const CJK_RE = /[\u4e00-\u9fff]/;
+
+  function detectLangMode(el, text) {
+    if (el.closest('.t-en')) return 'en';
+    if (el.closest('.t-zh')) return 'zh';
+    if (HAS_BILINGUAL && !CJK_RE.test(text)) return 'bi';
+    return CJK_RE.test(text) ? 'zh' : 'en';
+  }
+
+  function alreadyHasFull(text, info, langMode) {
+    const low = text.toLowerCase();
+    if (langMode !== 'zh' && low.includes(info.en.toLowerCase())) return true;
+    if (langMode !== 'en' && text.includes(info.zh)) return true;
+    return false;
+  }
+
+  function isDefinitionInParens(text, startIdx, endIdx) {
+    const before = text.slice(0, startIdx);
+    const after = text.slice(endIdx);
+    const openMatch = before.match(/([(（])\s*$/);
+    const closeMatch = after.match(/^\s*([)）])/);
+    if (!openMatch || !closeMatch) return false;
+    // Only treat as definition if there is descriptive text before the opening paren
+    return /[A-Za-z\u4e00-\u9fff]{2,}\s*$/.test(before.slice(0, openMatch.index));
+  }
+
+  function isInsideParens(text, startIdx) {
+    let depth = 0;
+    for (let i = 0; i < startIdx; i++) {
+      const ch = text[i];
+      if (ch === '(' || ch === '（') depth++;
+      else if ((ch === ')' || ch === '）') && depth > 0) depth--;
+    }
+    return depth > 0;
+  }
+
+  function makeFullSpan(info, langMode, inParens) {
+    const span = document.createElement('span');
+    span.className = 'abbr-full';
+    span.dataset.abbr = info.key;
+    span.dataset.lang = langMode;
+    const fmtEn = (s) => inParens ? ': ' + s : '(' + s + ')';
+    const fmtZh = (s) => inParens ? '：' + s : '（' + s + '）';
+    if (langMode === 'bi') {
+      const sEn = document.createElement('span');
+      sEn.className = 't-en';
+      sEn.textContent = fmtEn(info.en);
+      const sZh = document.createElement('span');
+      sZh.className = 't-zh';
+      sZh.textContent = fmtZh(info.zh);
+      span.append(sEn, sZh);
+    } else if (langMode === 'zh') {
+      span.textContent = fmtZh(info.zh);
+    } else {
+      span.textContent = fmtEn(info.en);
+    }
+    return span;
+  }
+
+  function shouldSkipElement(el) {
+    if (!el || el.nodeType !== 1) return true;
+    const tag = el.tagName;
+    if (['SCRIPT', 'STYLE', 'SVG', 'SUB', 'SUP', 'OPTION', 'TEXTAREA', 'INPUT', 'SELECT', 'NOSCRIPT'].includes(tag)) return true;
+    if (el.closest('svg, header.hud, footer, .abbr-full, .abbr-svg-key, .kicker, .eyebrow, .jump-bar, .jump-tabs, .hud-jumps, .controls, .readout, .slider-val')) return true;
+    return false;
+  }
+
+  function expandSlide(slideEl) {
+    if (!slideEl) return;
+    const seenEn = new Set();
+    const seenZh = new Set();
+
+    // Seed already-expanded tokens on this slide so re-runs are 100% idempotent
+    slideEl.querySelectorAll('.abbr-full[data-abbr]').forEach((el) => {
+      const key = el.dataset.abbr;
+      const lang = el.dataset.lang;
+      if (lang === 'en' || lang === 'bi') seenEn.add(key);
+      if (lang === 'zh' || lang === 'bi') seenZh.add(key);
+    });
+
+    const walker = document.createTreeWalker(slideEl, NodeFilter.SHOW_TEXT);
+    const baseNodes = [];
+    const calloutGroups = new Map();
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || shouldSkipElement(parent)) continue;
+      if (!node.nodeValue || !node.nodeValue.trim()) continue;
+      const callout = parent.closest('.callout, .callout-float');
+      if (callout) {
+        if (!calloutGroups.has(callout)) calloutGroups.set(callout, []);
+        calloutGroups.get(callout).push(node);
+      } else {
+        baseNodes.push(node);
+      }
+    }
+
+    function processNodes(nodes, sEn, sZh) {
+      for (const textNode of nodes) {
+        const text = textNode.nodeValue;
+        const parent = textNode.parentElement;
+        if (!parent || !parent.isConnected) continue;
+        const langMode = detectLangMode(parent, text);
+
+        TOKEN_RE.lastIndex = 0;
+        const matches = [];
+        let m;
+        while ((m = TOKEN_RE.exec(text)) !== null) {
+          const tok = m[1];
+          const info = DICT.get(tok);
+          if (!info) continue;
+          if (tok === 'AP' && AP_EXAM_FOLLOW_RE.test(text.slice(m.index + tok.length))) continue;
+          if (tok === 'AS' && !AD_BEFORE_AS_RE.test(text.slice(0, m.index))) continue;
+          if (tok === 'PC' && /^\s*\d/.test(text.slice(m.index + tok.length))) continue;
+          if (langMode === 'en' && sEn.has(info.key)) continue;
+          if (langMode === 'zh' && sZh.has(info.key)) continue;
+          if (langMode === 'bi' && sEn.has(info.key) && sZh.has(info.key)) continue;
+          if (isDefinitionInParens(text, m.index, m.index + tok.length) && alreadyHasFull(parent.textContent || text, info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const scopeText = parent.textContent || text;
+          if (alreadyHasFull(scopeText, info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const nextFrag = text.slice(m.index + tok.length);
+          if (/^\s*[(（]/.test(nextFrag) && alreadyHasFull(nextFrag.slice(0, 48), info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const effectiveLang = langMode === 'bi'
+            ? (sEn.has(info.key) ? 'zh' : sZh.has(info.key) ? 'en' : 'bi')
+            : langMode;
+          if (effectiveLang !== 'zh') sEn.add(info.key);
+          if (effectiveLang !== 'en') sZh.add(info.key);
+          matches.push({ start: m.index, end: m.index + tok.length, info, effectiveLang, inParens: isInsideParens(text, m.index) });
+        }
+
+        if (!matches.length) continue;
+        const frag = document.createDocumentFragment();
+        let cursor = 0;
+        for (const hit of matches) {
+          if (hit.end > cursor) frag.append(document.createTextNode(text.slice(cursor, hit.end)));
+          frag.append(makeFullSpan(hit.info, hit.effectiveLang, hit.inParens));
+          cursor = hit.end;
+        }
+        if (cursor < text.length) frag.append(document.createTextNode(text.slice(cursor)));
+        textNode.replaceWith(frag);
+      }
+    }
+
+    processNodes(baseNodes, seenEn, seenZh);
+    for (const [calloutEl, nodes] of calloutGroups.entries()) {
+      const cEn = new Set(seenEn);
+      const cZh = new Set(seenZh);
+      calloutEl.querySelectorAll('.abbr-full[data-abbr]').forEach((el) => {
+        const key = el.dataset.abbr, lang = el.dataset.lang;
+        if (lang === 'en' || lang === 'bi') cEn.add(key);
+        if (lang === 'zh' || lang === 'bi') cZh.add(key);
+      });
+      processNodes(nodes, cEn, cZh);
+    }
+
+    // Add a clean compact legend below SVG diagrams for SVG-only abbreviations not yet expanded in prose
+    const svgs = slideEl.querySelectorAll('svg');
+    for (const svg of svgs) {
+      if (svg.dataset.abbrKeyed === '1') continue;
+      const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+      if (vb.length === 4 && vb[2] < 180) continue;
+      const svgMissing = [];
+      const localSeen = new Set();
+      svg.querySelectorAll('text').forEach((tEl) => {
+        if (tEl.querySelector('tspan[dy]')) return;
+        const raw = (tEl.textContent || '').trim();
+        if (!raw) return;
+        TOKEN_RE.lastIndex = 0;
+        let m;
+        while ((m = TOKEN_RE.exec(raw)) !== null) {
+          const tok = m[1];
+          const info = DICT.get(tok);
+          if (!info) continue;
+          if (tok === 'AP' && AP_EXAM_FOLLOW_RE.test(raw.slice(m.index + tok.length))) continue;
+          if (tok === 'AS' && !AD_BEFORE_AS_RE.test(raw.slice(0, m.index))) continue;
+          if (tok === 'PC' && /^\s*\d/.test(raw.slice(m.index + tok.length))) continue;
+          if (seenEn.has(info.key) && seenZh.has(info.key)) continue;
+          if (localSeen.has(info.key)) continue;
+          localSeen.add(info.key);
+          svgMissing.push(info);
+        }
+      });
+      svg.dataset.abbrKeyed = '1';
+      if (!svgMissing.length) continue;
+      const items = svgMissing.slice(0, 7);
+      const keyBar = document.createElement('div');
+      keyBar.className = 'abbr-svg-key';
+      if (HAS_BILINGUAL) {
+        const enSpan = document.createElement('span');
+        enSpan.className = 't-en';
+        enSpan.innerHTML = '<strong>Key:</strong> ' + items.map((x) => x.tok + ' (' + x.en + ')').join(' · ');
+        const zhSpan = document.createElement('span');
+        zhSpan.className = 't-zh';
+        zhSpan.innerHTML = '<strong>图示简写：</strong>' + items.map((x) => x.tok + '（' + x.zh + '）').join(' · ');
+        keyBar.append(enSpan, zhSpan);
+      } else {
+        keyBar.innerHTML = '<strong>简写对照：</strong>' + items.map((x) => x.tok + ' (' + x.en + ' / ' + x.zh + ')').join(' · ');
+      }
+      for (const x of items) { seenEn.add(x.key); seenZh.add(x.key); }
+      svg.insertAdjacentElement('afterend', keyBar);
+    }
+  }
+
+  let mutating = false;
+  function expandAllSlides() {
+    if (mutating) return;
+    mutating = true;
+    try {
+      document.querySelectorAll('.slide').forEach(expandSlide);
+    } finally {
+      mutating = false;
+    }
+  }
+
+  expandAllSlides();
+
+  const stageEl = document.getElementById('stage') || document.body;
+  let queued = false;
+  const observer = new MutationObserver(() => {
+    if (mutating || queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const active = document.querySelector('.slide.active');
+      if (active) {
+        mutating = true;
+        try { expandSlide(active); } finally { mutating = false; }
+      }
+    });
+  });
+  observer.observe(stageEl, { childList: true, subtree: true });
+})();
+/* === ECON_ABBR_JS_END === */
+
+
+/* === Portal Embed Bridge === */
+(function portalEmbedBridge() {
+  const qs = new URLSearchParams(location.search);
+  const embedded = qs.get('embed') === '1' || window.self !== window.top;
+  if (embedded) document.documentElement.classList.add('portal-embed');
+
+  function clampSlide(n) {
+    const idx = Number(n);
+    if (!Number.isFinite(idx)) return 0;
+    return Math.max(0, Math.min(SLIDES.length - 1, Math.trunc(idx)));
+  }
+  function clampStep(sIdx, st) {
+    const num = Number(st);
+    const max = typeof maxSteps === 'function' ? maxSteps(sIdx) : 1;
+    if (!Number.isFinite(num) || num < 1) return 1;
+    return Math.min(max, Math.trunc(num));
+  }
+  function parseHashTarget() {
+    if (!location.hash) return null;
+    const mS = location.hash.match(/(?:^|[#&])s=(\d+)/);
+    const mSt = location.hash.match(/(?:^|[#&])st=(\d+)/);
+    if (!mS && !mSt) return null;
+    const sIdx = mS ? clampSlide(Number(mS[1]) - 1) : slideIdx;
+    const st = mSt ? clampStep(sIdx, Number(mSt[1])) : 1;
+    return { sIdx, st };
+  }
+  function notifyParent() {
+    if (!embedded || window.parent === window) return;
+    const badgeEl = document.getElementById('slideBadge');
+    const badge = badgeEl ? badgeEl.textContent.trim() : (SLIDES[slideIdx] && SLIDES[slideIdx].badge) || '';
+    try {
+      window.parent.postMessage({
+        type: 'portal-slide-state',
+        slide: slideIdx + 1,
+        step: stepIdx,
+        total: SLIDES.length,
+        badge,
+      }, location.origin);
+    } catch {}
+  }
+
+  const origGo = go;
+  go = function wrappedPortalGo(s, st) {
+    origGo(s, st);
+    notifyParent();
+  };
+
+  // Honor initial #s=N&st=K on decks that did not parse hash on startup (e.g., 1.1-1.2, 1.3-1.4).
+  const initialTarget = parseHashTarget();
+  if (initialTarget && (initialTarget.sIdx !== slideIdx || initialTarget.st !== stepIdx)) {
+    go(initialTarget.sIdx, initialTarget.st);
+  } else {
+    notifyParent();
+  }
+
+  window.addEventListener('hashchange', () => {
+    const target = parseHashTarget();
+    if (target) go(target.sIdx, target.st);
+  });
+
+  const langBtn = document.getElementById('langBtn');
+  if (langBtn) langBtn.addEventListener('click', () => setTimeout(notifyParent, 0));
+
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'portal-slide-go') {
+      const sIdx = clampSlide(Number(e.data.slide) - 1);
+      const st = clampStep(sIdx, e.data.step || 1);
+      if (sIdx !== slideIdx || st !== stepIdx) go(sIdx, st);
+    } else if (e.data.type === 'portal-slide-nav') {
+      if (e.data.dir === 'prev') prev();
+      else if (e.data.dir === 'next') next();
+    } else if (e.data.type === 'portal-slide-focus') {
+      window.focus();
+    } else if (e.data.type === 'portal-slide-lang' && typeof setLang === 'function') {
+      if (e.data.lang === 'en' || e.data.lang === 'zh') {
+        setLang(e.data.lang);
+        notifyParent();
+      }
+    }
+  });
+
+  if (embedded) {
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) {
+        try { window.parent.postMessage({ type: 'portal-slide-escape' }, location.origin); } catch {}
+      }
+    });
+  }
+})();
+
+</script>
+</body>
+</html>

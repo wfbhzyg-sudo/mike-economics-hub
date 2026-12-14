@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP Micro 2.9 · International Trade and Public Policy (国际贸易开放与关税及配额政策)</title>
+<style>
+:root {
+  --bg: #FAF8F3;
+  --surface: #FFFFFF;
+  --surface-alt: #F2EFE7;
+  --ink: #162436;
+  --muted: #4A5B6E;
+  --line: #DDD6C8;
+  --accent: #0E7490;
+  --accent-soft: #E0F2F7;
+  --warm: #C2410C;
+  --warm-soft: #FFEDD5;
+  --green: #15803D;
+  --green-soft: #DCFCE7;
+  --red: #B91C1C;
+  --red-soft: #FEE2E2;
+  --purple: #6D28D9;
+  --purple-soft: #EDE9FE;
+  --shadow: 0 10px 28px rgba(22, 36, 54, 0.08);
+  --font-serif: Georgia, "Songti SC", "STSong", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+}
+html.dark {
+  --bg: #0F1722;
+  --surface: #182334;
+  --surface-alt: #1E2C40;
+  --ink: #F1F5F9;
+  --muted: #B6C3D4;
+  --line: #2B3B52;
+  --accent: #38BDF8;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --warm: #FB923C;
+  --warm-soft: rgba(251, 146, 60, 0.14);
+  --green: #4ADE80;
+  --green-soft: rgba(74, 222, 128, 0.14);
+  --red: #F87171;
+  --red-soft: rgba(248, 113, 113, 0.15);
+  --purple: #C084FC;
+  --purple-soft: rgba(192, 132, 252, 0.15);
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.t-zh { display: none; }
+html.lang-zh .t-en { display: none; }
+html.lang-zh .t-zh { display: inline; }
+
+.app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+
+header.hud {
+  height: 52px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 18px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  z-index: 20;
+}
+.hud-left, .hud-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.course-pill {
+  font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: var(--ink); color: var(--bg); white-space: nowrap;
+}
+#slideBadge {
+  font-size: 15px; font-weight: 600; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;
+}
+.jump-bar { display: flex; align-items: center; gap: 4px; background: var(--surface-alt); padding: 3px; border-radius: 999px; }
+.jump-btn {
+  border: 0; background: transparent; color: var(--muted);
+  font: 600 13px/1 var(--font-sans); padding: 6px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.jump-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+.ctrl-btn {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 600 13.5px/1 var(--font-sans); padding: 7px 11px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+}
+.ctrl-btn:hover { background: var(--surface-alt); }
+.ctrl-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+main#stage { position: relative; flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden; }
+.slide {
+  position: absolute; inset: 0; display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  padding: clamp(14px, 2vh, 26px) clamp(22px, 3.8vw, 56px);
+  overflow-y: auto;
+}
+.slide.active { display: flex; }
+.slide-inner { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: clamp(12px, 1.6vh, 20px); }
+
+.eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1.slide-title { font-family: var(--font-serif); font-size: clamp(28px, 2.85vw, 42px); line-height: 1.2; font-weight: 700; color: var(--ink); }
+.hl { color: var(--warm); }
+.hl-b { color: var(--accent); }
+.hl-g { color: var(--green); }
+.hl-r { color: var(--red); }
+.abbr { font-size: 0.78em; font-weight: 500; opacity: 0.82; font-family: var(--font-sans); }
+sub { font-size: 0.72em; line-height: 0; vertical-align: -0.22em; font-weight: 700; }
+
+/* Progressive Reveal */
+@keyframes stepIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.step-item:not(.shown) { display: none !important; }
+.step-item.shown { animation: stepIn 0.24s ease both; }
+.step-item.dimmed { opacity: 0.54; }
+
+/* Story & Discovery Cards (Big >= 20px Back-Row Text) */
+.story-card {
+  background: var(--surface); border: 1.5px solid var(--line);
+  border-left: 6px solid var(--warm); border-radius: 16px;
+  padding: 18px 24px; box-shadow: var(--shadow);
+  font-size: clamp(20px, 1.85vw, 25px); line-height: 1.48;
+}
+.ask-card {
+  background: var(--accent-soft); border: 2px solid var(--accent);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
+}
+.ask-badge {
+  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+  background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.reveal-card {
+  background: var(--green-soft); border: 2px solid var(--green);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
+}
+.aha-badge {
+  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+  background: var(--green); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.warn-card {
+  background: var(--red-soft); border: 2px solid var(--red);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(19px, 1.75vw, 23px); line-height: 1.46;
+}
+.formula-banner {
+  background: var(--surface); border: 2px solid var(--accent); border-radius: 16px;
+  padding: 16px 24px; box-shadow: var(--shadow); text-align: center;
+  font-size: clamp(21px, 2vw, 27px); font-weight: 800; color: var(--ink);
+}
+
+/* Discovery Number Table */
+.econ-table {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px;
+  overflow: hidden; box-shadow: var(--shadow);
+  font-size: clamp(19px, 1.7vw, 23px);
+}
+.econ-table th {
+  background: var(--surface-alt); padding: 12px 16px; text-align: center;
+  font-weight: 800; color: var(--ink); border-bottom: 2px solid var(--line);
+}
+.econ-table td {
+  padding: 12px 16px; text-align: center; border-bottom: 1px solid var(--line); font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.econ-table tr:last-child td { border-bottom: 0; }
+.econ-table tr.hi-row td { background: var(--warm-soft); font-weight: 800; }
+.econ-table tr.win-row td { background: var(--green-soft); font-weight: 800; }
+.econ-table tr.step-row:not(.shown) { display: none; }
+.econ-table tr.step-row.shown { animation: stepIn 0.24s ease both; }
+.cell-reveal { opacity: 0; transition: opacity 0.25s ease; }
+.cell-reveal.shown { opacity: 1; }
+
+/* Stacked rows */
+.step-stack { display: flex; flex-direction: column; gap: 11px; }
+.big-row {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 14px 20px; box-shadow: var(--shadow); display: flex; gap: 14px; align-items: flex-start;
+}
+.big-row.accent { border-left: 6px solid var(--accent); }
+.big-row.warm { border-left: 6px solid var(--warm); }
+.big-row.green { border-left: 6px solid var(--green); }
+.big-row.red { border-left: 6px solid var(--red); }
+.big-row.purple { border-left: 6px solid var(--purple); }
+.row-num {
+  flex: 0 0 38px; height: 38px; border-radius: 10px;
+  background: var(--surface-alt); color: var(--ink);
+  font-weight: 800; font-size: 19px; display: grid; place-items: center;
+}
+.row-body { flex: 1; min-width: 0; }
+.row-head { font-size: clamp(19px, 1.75vw, 23px); font-weight: 700; line-height: 1.32; margin-bottom: 3px; }
+.row-text { font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.44; color: var(--muted); }
+.row-text strong { color: var(--ink); }
+
+/* Split Graph + Guided Discovery Panel */
+.split-stage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr); gap: 22px; align-items: center; }
+.graph-card {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px;
+  padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center;
+}
+.graph-card svg { width: 100%; height: auto; max-height: min(470px, 56vh); display: block; }
+.graph-card figure { width: 100%; margin: 0; }
+.graph-card figcaption { display: none; }
+.graph-caption {
+  margin-top: 10px; width: 100%; background: var(--surface-alt); border-radius: 10px;
+  padding: 10px 14px; font-size: clamp(17px, 1.45vw, 18.5px); line-height: 1.4; color: var(--ink); font-weight: 600;
+}
+svg text.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.svg-step { opacity: 0; transition: opacity 0.3s ease; }
+.svg-step.shown { opacity: 1; }
+
+.step-spotlight { display: flex; flex-direction: column; gap: 10px; }
+.spot-card {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 13px 18px; font-size: clamp(18.5px, 1.65vw, 21.5px); line-height: 1.42;
+  box-shadow: var(--shadow);
+}
+.spot-card.dimmed { padding: 9px 15px; font-size: 17.5px; line-height: 1.35; box-shadow: none; }
+.spot-card.current { border-color: var(--accent); border-width: 2.5px; background: var(--accent-soft); }
+.spot-card.warn-spot { border-color: var(--red); background: var(--red-soft); }
+.spot-card.win-spot { border-color: var(--green); background: var(--green-soft); }
+.spot-tag { display: inline-block; font-size: 13.5px; font-weight: 800; letter-spacing: 0.04em; color: var(--accent); margin-bottom: 4px; }
+.spot-card.warn-spot .spot-tag { color: var(--red); }
+.spot-card.win-spot .spot-tag { color: var(--green); }
+
+/* Compare columns */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.compare-col {
+  background: var(--surface); border: 2px solid var(--line); border-radius: 16px;
+  padding: 18px 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 11px;
+}
+.compare-col.left { border-top: 6px solid var(--accent); }
+.compare-col.right { border-top: 6px solid var(--warm); }
+.compare-col h2 { font-size: clamp(20px, 1.85vw, 25px); line-height: 1.25; }
+.compare-item {
+  background: var(--surface-alt); border-radius: 10px; padding: 11px 15px;
+  font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.4;
+}
+
+/* Interactive Lab Controls */
+.lab-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 10px; width: 100%; }
+.lab-btn {
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 700 15.5px/1.2 var(--font-sans); padding: 9px 14px; border-radius: 10px; cursor: pointer;
+}
+.lab-btn:hover { background: var(--surface-alt); }
+.lab-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.lab-slider-row {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  background: var(--surface-alt); padding: 10px 16px; border-radius: 12px; font-size: 18px; font-weight: 700; margin-top: 8px;
+}
+.lab-slider-row input[type="range"] { flex: 1; height: 8px; accent-color: var(--accent); cursor: pointer; }
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.metric-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; text-align: center; }
+.metric-lbl { font-size: 14.5px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+.metric-val { font-size: clamp(20px, 1.9vw, 24px); font-weight: 800; color: var(--ink); }
+
+/* Classifier & Interactive Quiz Cards */
+.cls-list { display: flex; flex-direction: column; gap: 10px; }
+.cls-item {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 13px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  box-shadow: var(--shadow); font-size: clamp(18px, 1.55vw, 20.5px); font-weight: 600;
+}
+.cls-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.cls-btn {
+  border: 1.5px solid var(--line); background: var(--surface-alt); color: var(--ink);
+  font: 700 15.5px/1.1 var(--font-sans); padding: 8px 13px; border-radius: 9px; cursor: pointer;
+}
+.cls-btn.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+.cls-btn.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+
+/* Chain Builder */
+.chain-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.chain-tile {
+  border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 700 18.5px/1.3 var(--font-sans); padding: 13px 16px; border-radius: 12px; cursor: pointer; box-shadow: var(--shadow);
+}
+.chain-tile:hover { border-color: var(--accent); }
+.chain-tile.picked { opacity: 0.35; pointer-events: none; }
+.chain-slot { background: var(--accent-soft); border: 2px solid var(--accent); color: var(--ink); font-size: 18.5px; font-weight: 700; padding: 11px 15px; border-radius: 12px; }
+.chain-arrow { font-size: 22px; font-weight: 800; color: var(--warm); }
+
+/* MCQ & FRQ */
+.mcq-fig-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow); }
+.mcq-fig-box figure { margin: 0; }
+.mcq-fig-box svg { width: 100%; height: auto; max-height: 255px; display: block; }
+.mcq-fig-box figcaption { display: none; }
+.mcq-stem { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 16px 22px; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.46; box-shadow: var(--shadow); }
+.mcq-clue { background: #FEF08A; color: #162436; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+.mcq-coach { background: var(--warm-soft); border-left: 5px solid var(--warm); border-radius: 10px; padding: 12px 16px; font-size: 18px; line-height: 1.44; }
+.mcq-opts { display: flex; flex-direction: column; gap: 8px; }
+.mcq-opt {
+  text-align: left; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 12px; padding: 11px 16px; font: 500 clamp(17px, 1.45vw, 19.5px)/1.36 var(--font-sans);
+  cursor: pointer; display: flex; gap: 11px; align-items: baseline;
+}
+.mcq-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
+.mcq-opt b { flex: 0 0 24px; font-size: 18.5px; color: var(--accent); }
+.mcq-opt.correct { background: var(--green-soft); border-color: var(--green); border-width: 2px; }
+.mcq-opt.wrong { background: var(--red-soft); border-color: var(--red); }
+.mcq-exp { background: var(--green-soft); border-left: 5px solid var(--green); border-radius: 12px; padding: 13px 18px; font-size: 18px; line-height: 1.44; display: none; }
+.mcq-exp.shown { display: block; }
+
+.frq-prompt { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 18px 24px; font-size: clamp(19px, 1.7vw, 22.5px); line-height: 1.5; box-shadow: var(--shadow); }
+.frq-input { width: 100%; min-height: 82px; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 16px; font: 500 18.5px/1.44 var(--font-sans); background: var(--surface); color: var(--ink); }
+.frq-rubric { display: none; background: var(--green-soft); border: 1.5px solid var(--green); border-radius: 14px; padding: 16px 22px; font-size: clamp(18px, 1.55vw, 20px); line-height: 1.5; }
+.frq-rubric.shown { display: block; }
+
+footer.dock {
+  height: 52px; flex-shrink: 0;
+  display: flex; align-items: center; gap: 14px; padding: 0 20px;
+  background: var(--surface); border-top: 1px solid var(--line); z-index: 20;
+}
+.nav-btn { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 700 15px/1 var(--font-sans); padding: 9px 17px; border-radius: 999px; cursor: pointer; }
+.nav-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.prog-track { flex: 1; height: 7px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; }
+#progFill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--warm)); transition: width 0.25s ease; }
+#stepHint { font-size: 15px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+canvas#penCanvas { position: fixed; inset: 52px 0 52px 0; z-index: 15; pointer-events: none; }
+canvas#penCanvas.drawing { pointer-events: auto; cursor: crosshair; }
+
+@media (max-width: 1180px) {
+  .jump-bar { display: none; }
+}
+@media (max-width: 1120px), (max-height: 800px) {
+  .slide { padding: 10px 22px; }
+  .slide-inner { gap: 9px; }
+  h1.slide-title { font-size: clamp(23px, 2.35vw, 32px); }
+  .story-card, .ask-card, .reveal-card, .warn-card { padding: 12px 16px; font-size: clamp(17.5px, 1.65vw, 20.5px); line-height: 1.38; }
+  .big-row { padding: 10px 15px; }
+  .row-head { font-size: clamp(17.5px, 1.6vw, 20px); }
+  .row-text { font-size: clamp(17px, 1.45vw, 18.5px); }
+  .spot-card { padding: 10px 14px; font-size: clamp(17px, 1.5vw, 19px); }
+  .spot-card.dimmed { padding: 7px 12px; font-size: 17px; }
+  .graph-card { padding: 10px; }
+  .graph-card svg { max-height: 44vh; }
+  .graph-caption { padding: 8px 12px; font-size: 17px; }
+  .mcq-fig-box svg { max-height: 195px; }
+  .mcq-stem { padding: 11px 15px; font-size: 17.5px; }
+  .mcq-opts { gap: 6px; }
+  .mcq-opt { padding: 8px 13px; font-size: 17px; }
+  .mcq-exp { padding: 9px 13px; font-size: 17px; }
+  .econ-table th, .econ-table td { padding: 9px 12px; font-size: 18px; }
+  .cls-item { padding: 10px 14px; font-size: 17.5px; }
+  .compare-col { padding: 13px 16px; gap: 8px; }
+  .compare-item { padding: 9px 13px; font-size: 17.5px; }
+  .frq-prompt { padding: 13px 18px; font-size: 18px; }
+  .frq-input { min-height: 64px; font-size: 17.5px; }
+  .frq-rubric { padding: 12px 16px; font-size: 17px; }
+}
+@media (max-width: 860px) {
+  .split-stage, .compare-grid { grid-template-columns: 1fr; }
+}
+
+/* === ECON_ABBR_CSS_START === */
+.abbr-full {
+  font-size: 0.78em;
+  font-weight: 500;
+  opacity: 0.80;
+  margin-left: 0.16em;
+  text-transform: none;
+  letter-spacing: 0;
+  font-style: normal;
+  white-space: normal;
+}
+h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
+  font-size: 0.48em;
+  vertical-align: middle;
+  opacity: 0.84;
+}
+.abbr-svg-key {
+  margin-top: 6px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted, #94a3b8);
+  background: rgba(127, 127, 127, 0.09);
+  text-align: center;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+.abbr-svg-key strong {
+  color: var(--ink, inherit);
+  font-weight: 600;
+}
+/* === ECON_ABBR_CSS_END === */
+
+/* === Portal Embed Adapter === */
+html.portal-embed .home-link,
+html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
+@media (max-width: 1180px) {
+  html.portal-embed header.hud { gap: 8px; padding-inline: 12px; }
+  html.portal-embed header.hud .pill,
+  html.portal-embed header.hud .brand-tag { max-width: 440px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.portal-embed header.hud .jump-tabs,
+  html.portal-embed header.hud .hud-jumps { display: none !important; }
+}
+@media (max-height: 680px) {
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; overflow-y: auto !important; padding-top: 14px !important; padding-bottom: 14px !important; }
+  html.portal-embed .scene-head { margin-bottom: 10px !important; }
+}
+@media (max-width: 720px) {
+  html.portal-embed header.hud { flex-wrap: nowrap; height: 42px; min-height: 42px; padding: 0 10px; gap: 6px; }
+  html.portal-embed header.hud #slideBadge { display: none !important; }
+  html.portal-embed header.hud .controls { gap: 4px; flex-wrap: nowrap; }
+  html.portal-embed header.hud .ctrl-btn,
+  html.portal-embed header.hud .ghost-btn { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
+  html.portal-embed header.hud #replayBtn,
+  html.portal-embed header.hud #fsBtn,
+  html.portal-embed header.hud #penBtn { display: none !important; }
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; align-items: stretch !important; overflow-y: auto !important; padding: 14px 12px 16px !important; }
+  html.portal-embed .footer,
+  html.portal-embed footer.dock { padding: 0 10px; gap: 6px; }
+  html.portal-embed #stepHint { font-size: 11px; white-space: nowrap; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hud">
+    <div class="hud-left">
+      <span class="course-pill">AP Micro 2.9</span>
+      <span id="slideBadge"></span>
+      <div class="jump-bar">
+        <button type="button" class="jump-btn active" data-jump="0"><span class="t-en">1. Story &amp; Intuition</span><span class="t-zh">1. 情境与推导</span></button><button type="button" class="jump-btn" data-jump="2"><span class="t-en">2. Core Model</span><span class="t-zh">2. 核心图示</span></button><button type="button" class="jump-btn" data-jump="4"><span class="t-en">3. Formula &amp; Lab</span><span class="t-zh">3. 演算与实验</span></button><button type="button" class="jump-btn" data-jump="6"><span class="t-en">4. Recap &amp; Traps</span><span class="t-zh">4. 复盘与避坑</span></button><button type="button" class="jump-btn" data-jump="7"><span class="t-en">5. AP Practice &amp; FRQ</span><span class="t-zh">5. 真题与 FRQ</span></button>
+      </div>
+    </div>
+    <div class="hud-right">
+      <button type="button" class="ctrl-btn" id="penBtn"><span class="t-en">Pen (D)</span><span class="t-zh">画笔 (D)</span></button>
+      <button type="button" class="ctrl-btn" id="langBtn">EN / 中文 (L)</button>
+      <button type="button" class="ctrl-btn" id="themeBtn"><span class="t-en">Dark (T)</span><span class="t-zh">黑板 (T)</span></button>
+      <button type="button" class="ctrl-btn" id="fsBtn"><span class="t-en">Full (F)</span><span class="t-zh">全屏 (F)</span></button>
+    </div>
+  </header>
+
+  <main id="stage"></main>
+  <canvas id="penCanvas"></canvas>
+
+  <footer class="dock">
+    <button type="button" class="nav-btn" id="prevBtn"><span class="t-en">← Prev</span><span class="t-zh">← 上一步</span></button>
+    <button type="button" class="nav-btn primary" id="nextBtn"><span class="t-en">Next Step →</span><span class="t-zh">下一步 →</span></button>
+    <div class="prog-track"><div id="progFill"></div></div>
+    <span id="stepHint"></span>
+  </footer>
+</div>
+
+<script>
+const SLIDES = [{"badge":"2.9 · New-Lesson Hook","badgeZh":"2.9 · 新课情境导入","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Open the Borders — Now Add an Import Tariff!</span><span class=\"t-zh\">第一幕 · 开放自由贸易，再加一道进口关税！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Domestic Steel = <span class=\"hl\">$100</span>, World Steel = <span class=\"hl-b\">$60</span>!</span><span class=\"t-zh\">国内钢铁 <span class=\"hl\">$100</span>，世界价只要 <span class=\"hl-b\">$60</span>！</span></h1>\n      <div class=\"story-card step-item\" data-step=\"1\"><span class=\"t-en\">When a small country opens to free trade at World Price <strong>P<sub>w</sub> = $60</strong> (below autarky $100), consumers celebrate with huge CS, while domestic mills lobby Congress for a <strong>$20 Tariff</strong> (raising price to $80)!</span><span class=\"t-zh\">当小国开放自由贸易，世界价 <strong>P<sub>w</sub> = $60</strong>（低于封闭价 $100），消费者欢呼雀跃，本土钢厂却游说国会加征 <strong>$20 关税</strong>（拉高到 $80）！</span></div>\n      <div class=\"ask-card step-item\" data-step=\"2\">\n        <div class=\"ask-badge\"><span class=\"t-en\">ASK THE CLASS · PREDICT FIRST!</span><span class=\"t-zh\">全班先猜 · 先想再点！</span></div><br>\n        <span class=\"t-en\">When the $20 tariff raises domestic price from $60 to $80, who wins, who loses, and does the country as a whole gain or lose?</span><span class=\"t-zh\">关税把价格从 $60 拉高到 $80 后，谁赢了、谁输了，全国总剩余是赚还是亏？</span>\n      </div>\n      <div class=\"reveal-card step-item\" data-step=\"3\">\n        <div class=\"aha-badge\"><span class=\"t-en\">DISCOVERY</span><span class=\"t-zh\">课堂顿悟</span></div><br>\n        <span class=\"t-en\"><strong>PRODUCERS &amp; GOVT GAIN, CONSUMERS LOSE BIG → NET LOSS (2 RED DWL TRIANGLES)!</strong> Left triangle = inefficient high-cost domestic production; right triangle = lost consumer purchases!</span><span class=\"t-zh\"><strong>本土厂商与政府获益、消费者大亏 → 全国净损失（左右两个红色 DWL 三角形）！</strong>左三角是低效本土替代浪费，右三角是被高价劝退的消费！</span>\n      </div>\n      <div class=\"story-card step-item\" data-step=\"4\" style=\"border-left-color:var(--accent);\"><span class=\"t-en\"><strong>Free Trade (P<sub>w</sub> &lt; P<sub>e</sub>):</strong> Imports = Q<sub>d</sub> − Q<sub>s</sub>; Total Surplus RISES! <strong>Tariff (P<sub>w</sub> → P<sub>w</sub> + T):</strong> Imports shrink, Tariff Rev = T × Imports, plus <strong>2 DWL triangles</strong> (Quota is identical except quota rent goes to license holders instead of govt!).</span><span class=\"t-zh\"><strong>自由贸易（P<sub>w</sub> &lt; P<sub>e</sub>）</strong>扩大全国总剩余；<strong>关税</strong>缩减进口、收关税矩形，并制造<strong>双 DWL 三角形</strong>（配额效果相似，但中间矩形归配额持有者而非政府）！</span></div>\n    "},{"badge":"2.9 · Numbers First","badgeZh":"2.9 · 用小数字推出规律","steps":3,"html":"\n        <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Don’t Memorize — Derive the Rule From Real Numbers!</span><span class=\"t-zh\">第一幕 · 绝不死记硬背——用具体数字自己推出规律！</span></div>\n        <h1 class=\"slide-title\"><span class=\"t-en\">Tariff Welfare Math: Track Every Area!</span><span class=\"t-zh\">关税福利拆账：算清每一块面积！</span></h1>\n        <table class=\"econ-table\"><thead><tr><th><span class=\"t-en\">Scenario</span><span class=\"t-zh\">情景</span></th><th><span class=\"t-en\">Price</span><span class=\"t-zh\">国内价</span></th><th><span class=\"t-en\">Domestic Q<sub>s</sub> / Q<sub>d</sub></span><span class=\"t-zh\">国内产 / 需</span></th><th><span class=\"t-en\">Imports</span><span class=\"t-zh\">进口量</span></th></tr></thead><tbody><tr><td>Closed (Autarky)</td><td>$100</td><td>50 / 50</td><td>0</td></tr><tr class=\"step-row win-row\" data-step=\"2\"><td>Free Trade (P<sub>w</sub>)</td><td>$60</td><td>20 / 90</td><td><strong style=\"color:var(--accent)\">70 units</strong></td></tr><tr class=\"step-row hi-row\" data-step=\"3\"><td>+$20 Tariff</td><td>$80</td><td>35 / 75</td><td><strong class=\"hl\">40 units</strong></td></tr></tbody></table>\n        <div class=\"ask-card step-item\" data-step=\"3\">\n          <div class=\"ask-badge\"><span class=\"t-en\">PREDICT BEFORE WE CLICK</span><span class=\"t-zh\">先猜再点</span></div><br>\n          <span class=\"t-en\">Using Row 2 → Row 3 (Tariff = $20), calculate <strong>Tariff Revenue</strong> and <strong>Total DWL (both triangles)</strong>!</span><span class=\"t-zh\">根据第 2 → 第 3 行（关税 $20），口算<strong>关税收入</strong>和<strong>两个 DWL 三角形总面积</strong>！</span>\n        </div>\n        <div class=\"reveal-card step-item\" data-step=\"3\">\n          <div class=\"aha-badge\"><span class=\"t-en\">AHA! RULE DERIVED</span><span class=\"t-zh\">顿悟！规律自己出来了</span></div><br>\n          <span class=\"t-en\"><strong>Tariff Rev</strong> = $20 × 40 = <strong>$800</strong>! <strong>Left DWL</strong> = ½×$20×(35−20) = $150; <strong>Right DWL</strong> = ½×$20×(90−75) = $150 → <strong>Total DWL = $300!</strong></span><span class=\"t-zh\"><strong>关税收入</strong> = $20 × 40 = <strong>$800</strong>！<strong>左 DWL</strong> = $150 + <strong>右 DWL</strong> = $150 = <strong>总 DWL $300！</strong></span>\n        </div>\n      "},{"badge":"2.9 · Core AP Model","badgeZh":"2.9 · 核心图示逐层拆解","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Now See Your Discovery Become the Official AP Diagram!</span><span class=\"t-zh\">第二幕 · 把刚推出的直觉画成 AP 官方核心图示！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">International Trade and Public Policy</span><span class=\"t-zh\">国际贸易开放与关税及配额政策</span></h1>\n      <div class=\"split-stage\">\n        <div class=\"graph-card\">\n          <svg class=\"lf-diagram-svg\" viewBox=\"0 0 560 260\" role=\"img\" aria-label=\"Domestic market with world price, tariff revenue, and two deadweight loss triangles\"><rect width=\"560\" height=\"260\" rx=\"8\" fill=\"#fcfcfa\"/><g stroke=\"#e6edf2\" stroke-width=\"1\"><line x1=\"76\" y1=\"80\" x2=\"446\" y2=\"80\"/><line x1=\"76\" y1=\"123\" x2=\"446\" y2=\"123\"/><line x1=\"76\" y1=\"167\" x2=\"446\" y2=\"167\"/><line x1=\"169\" y1=\"36\" x2=\"169\" y2=\"210\"/><line x1=\"261\" y1=\"36\" x2=\"261\" y2=\"210\"/><line x1=\"354\" y1=\"36\" x2=\"354\" y2=\"210\"/></g><path d=\"M76 32V210H452\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.8\"/><path d=\"M72.5 38L76 31L79.5 38 M446 206.5L453 210L446 213.5\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.5\"/><text x=\"64\" y=\"24\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Price ($)</text><text x=\"446\" y=\"242\" text-anchor=\"end\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Quantity</text><rect x=\"200\" y=\"138\" width=\"122\" height=\"32\" fill=\"rgba(196,142,46,0.20)\"/><polygon points=\"160,170 200,138 200,170\" fill=\"rgba(166,72,52,0.16)\"/><polygon points=\"322,138 362,170 322,170\" fill=\"rgba(166,72,52,0.16)\"/><path d=\"M96 46 L410 198\" fill=\"none\" stroke=\"#1e5788\" stroke-width=\"2.4\"/><path d=\"M96 198 L410 46\" fill=\"none\" stroke=\"#1c6b5e\" stroke-width=\"2.4\"/><line x1=\"76\" y1=\"170\" x2=\"438\" y2=\"170\" stroke=\"#5c6c7a\" stroke-width=\"1.8\" stroke-dasharray=\"5 3\"/><line x1=\"76\" y1=\"138\" x2=\"438\" y2=\"138\" stroke=\"#a64834\" stroke-width=\"2\"/><text x=\"70\" y=\"142\" text-anchor=\"end\" font-size=\"10.5\" font-weight=\"650\" fill=\"#a64834\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">P<tspan dy=\"4.2\" font-size=\"72%\">w</tspan><tspan dy=\"-4.2\">​</tspan>+T</text><text x=\"70\" y=\"174\" text-anchor=\"end\" font-size=\"10.5\" font-weight=\"650\" fill=\"#5c6c7a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">P<tspan dy=\"4.2\" font-size=\"72%\">w</tspan></text><text x=\"261\" y=\"158\" text-anchor=\"middle\" font-size=\"10.4\" font-weight=\"650\" fill=\"#94621b\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Tariff Revenue 关税</text><text x=\"180\" y=\"184\" text-anchor=\"middle\" font-size=\"9.8\" font-weight=\"650\" fill=\"#a64834\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">DWL</text><text x=\"342\" y=\"184\" text-anchor=\"middle\" font-size=\"9.8\" font-weight=\"650\" fill=\"#a64834\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">DWL</text><text x=\"261\" y=\"202\" text-anchor=\"middle\" font-size=\"10.3\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Post-Tariff Imports 税后进口量</text><text x=\"414\" y=\"50\" text-anchor=\"start\" font-size=\"11.5\" font-weight=\"650\" fill=\"#1c6b5e\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Sd</text><text x=\"414\" y=\"200\" text-anchor=\"start\" font-size=\"11.5\" font-weight=\"650\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Dd</text></svg>\n          <div class=\"graph-caption step-item\" data-step=\"4\">\n            <span class=\"t-en\"><strong>Key Takeaway:</strong> Opening to free trade raises total domestic surplus whether importing (P<sub>w</sub> &lt; P<sub>e</sub>: CS gains exceed PS losses) or exporting (P<sub>w</sub>…</span><span class=\"t-zh\"><strong>一图口诀：</strong>读关税图防错口诀：“正中矩形是关税（高 T × 宽 税后进口），左右两翼双三角，少算一边丢半条命！”</span>\n          </div>\n        </div>\n        <div class=\"step-spotlight\">\n          \n      <div class=\"spot-card  step-item\" data-step=\"1\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 1 · READ THE MODEL</span><span class=\"t-zh\">第 1 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Compare autarky equilibrium (P<sub>e</sub>) with free trade at world price P<sub>w</sub> to determine imports vs.</span><span class=\"t-zh\">画自由贸易基准线 P<sub>w</sub>（&lt; P<sub>e</sub>）：水平线 P<sub>w</sub> 截国内供给 S 于 Qs1、截国内需求 D 于 Qd1，水平总跨度 (Qd1 − Qs1) 即为自由贸易进口量。</span>\n      </div>\n    \n      <div class=\"spot-card  step-item\" data-step=\"2\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 2 · READ THE MODEL</span><span class=\"t-zh\">第 2 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Calculate post-tariff domestic price (Pt = P<sub>w</sub> + T), domestic production, domestic consumption, import volume.</span><span class=\"t-zh\">上推关税价格线 Pt（= P<sub>w</sub> + T）：新水平线 Pt 截 S 于 Qs2（&gt; Qs1，国内扩产）、截 D 于 Qd2（&lt; Qd1，国内减消），中间缩窄的水平跨度 (Qd2 − Qs2) 为税后新进口量。</span>\n      </div>\n    \n      <div class=\"spot-card win-spot step-item\" data-step=\"3\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 3 · READ THE MODEL</span><span class=\"t-zh\">第 3 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Compare the economic effects of an import tariff versus a binding import quota.</span><span class=\"t-zh\">框定中间矩形与两侧小三角：夹在 P<sub>w</sub> 与 Pt 之间、横跨 Qs2 到 Qd2 的正中矩形是政府 Tariff Revenue；它左边的三角形（Qs1→Qs2）与右边的三角形（Qd2→Qd1）合起来是总 DWL！</span>\n      </div>\n    \n          <div class=\"spot-card warn-spot step-item\" data-step=\"4\">\n            <div class=\"spot-tag\"><span class=\"t-en\">STEP 4 · LOCK IN THE RULE</span><span class=\"t-zh\">第 4 步 · 锁定核心判断规则</span></div>\n            <span class=\"t-en\">Opening to free trade raises total domestic surplus whether importing (P<sub>w</sub> &lt; P<sub>e</sub>: CS gains exceed PS losses) or…</span><span class=\"t-zh\">Opening to free trade raises total domestic surplus whether importing (P<sub>w</sub> &lt; P<sub>e</sub>: CS gains exceed PS…</span>\n          </div>\n        </div>\n      </div>\n    "},{"badge":"2.9 · How It Works","badgeZh":"2.9 · 核心传导机制精讲","steps":3,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Deepen the Intuition — Cause → Channel → Result!</span><span class=\"t-zh\">第二幕 · 深挖底层因果链条：诱因 → 传导 → 结果！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Why <span class=\"hl-b\">International Trade and Public Policy</span> Works This Way</span><span class=\"t-zh\">彻底搞懂<span class=\"hl-b\">国际贸易开放与关税及配额政策</span>的底层逻辑</span></h1>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"1\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Autarky (Closed-economy) price — Key Concept</span><span class=\"t-zh\">消费者损失大梯形的“四块拼图去向”（关税福利分解核心）</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Autarky (Closed-economy) price: Compare autarky equilibrium (P<sub>e</sub>) with free trade at world price P<sub>w</sub> to determine imports vs.</span><span class=\"t-zh\">价格从 P<sub>w</sub> 升至 Pt 后，国内消费者损失一整条大梯形 CS = A + B + C + D：① 最左侧梯形 A 转移为本国生产商新增的 PS；② 中间矩形 C 转化为本国政府的关税收入（Tariff revenue）；</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"2\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">World price (P<sub>w</sub>) — Key Concept</span><span class=\"t-zh\">进口配额（Import Quota）与进口关税（Tariff）的精准对比（CED POL-1.B.3）</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">World price (P<sub>w</sub>): Calculate post-tariff domestic price (Pt = P<sub>w</sub> + T), domestic production, domestic consumption, import volume.</span><span class=\"t-zh\">注：AP Micro CED 明确规定不要求学生亲手绘制配额曲线图，但必须掌握配额的经济结果——若配额把进口限制在与关税相同的 (Qd2 − Qs2) 水平，国内价格同样升至 Pt，对国内产量、消费量、CS、PS 的影响与关税完全相同；</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Free-trade imports and exports — Key Concept</span><span class=\"t-zh\">为什么开放出口（P<sub>w</sub> &gt; P<sub>e</sub>）时国内消费者买贵了，全国总福利反而增加了？</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Free-trade imports and exports: Compare the economic effects of an import tariff versus a binding import quota.</span><span class=\"t-zh\">当世界价 P<sub>w</sub> 高于国内封闭价 P<sub>e</sub> 时，国内价格涨至 P<sub>w</sub>：虽然国内消费者因涨价减购损失了一块梯形 CS，但这块梯形完全转移给了本国出口生产商，而且本国生产商还额外通过向国外高价出口 (Q<sub>s</sub> − Q<sub>d</sub>) 赚取了超出国内需求线上方的全新三角形 PS，故全国 TS 净增！</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"2.9 · Worked Steps","badgeZh":"2.9 · 公式与分步演算","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 3 · Earn the Formula &amp; Walk Through a Worked Example!</span><span class=\"t-zh\">第三幕 · 顺理成章记公式 + 手把手走一遍标准解题步骤！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Key Formula &amp; <span class=\"hl\">Step-by-Step</span> Application</span><span class=\"t-zh\">核心公式与<span class=\"hl\">三步标准解法</span></span></h1>\n      <div class=\"formula-banner step-item\" data-step=\"1\">P<sub>w</sub> &lt; P<sub>e</sub> ⇒ Import = Q<sub>d</sub>(P<sub>w</sub>) − Q<sub>s</sub>(P<sub>w</sub>) (CS ↑↑, PS ↓, TS ↑) ｜ P<sub>w</sub> &gt; P<sub>e</sub> ⇒ Export = Q<sub>s</sub>(P<sub>w</sub>) − Q<sub>d</sub>(P<sub>w</sub>) (PS ↑↑, CS ↓, TS ↑)</div>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"2\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">自由贸易进出口流向与福利净增益 (Free-Trade Flow &amp; Welfare Gains)</span><span class=\"t-zh\">解题第 1 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">P<sub>w</sub> &lt; P<sub>e</sub> ⇒ Import = Q<sub>d</sub>(P<sub>w</sub>) − Q<sub>s</sub>(P<sub>w</sub>) (CS ↑↑, PS ↓, TS ↑) ｜ P<sub>w</sub> &gt; P<sub>e</sub> ⇒ Export = Q<sub>s</sub>(P<sub>w</sub>) − Q<sub>d</sub>(P<sub>w</sub>) (PS ↑↑, CS ↓, TS ↑)</span><span class=\"t-zh\">例：封闭均衡 P<sub>e</sub> = $12, Q<sub>e</sub> = 50；自由贸易 P<sub>w</sub> = $6 时 Qs1 = 20, Qd1 = 80（原进口 60）；征 $2 关税升至 Pt = $8 时 Qs2 = 30, Qd2 = 70（税后进口 = 70 − 30 = 40）。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">进口关税价格、进口量与政府关税收入公式 (Import Tariff &amp; Revenue)</span><span class=\"t-zh\">解题第 2 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">P<sub>t</sub> = P<sub>w</sub> + Tariff (T) ｜ Post-Tariff Imports = Q_{d2} − Q_{s2} ｜ Tariff Revenue = T × (Q_{d2} − Q_{s2})</span><span class=\"t-zh\">Tariff Revenue = 单位关税 ($8 − $6) × 税后进口量 (70 − 30) = $2 × 40 = $80（绝不能乘原进口 60 或总需求 70！）。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"4\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Worked Application Step 3</span><span class=\"t-zh\">解题第 3 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Opening to free trade raises total domestic surplus whether importing (P<sub>w</sub> &lt; P<sub>e</sub>: CS gains exceed PS losses) or exporting (P<sub>w</sub> &gt; P<sub>e</sub>: PS gains…</span><span class=\"t-zh\">左三角 = 0.5 × $2 × (30 − 20) = $10；右三角 = 0.5 × $2 × (80 − 70) = $10；总无谓损失 Total DWL = $10 + $10 = $20！</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"2.9 · Welfare & Policy Lab","badgeZh":"2.9 · 政府干预与关税福利实验台","steps":1,"html":"\n          <div class=\"eyebrow\"><span class=\"t-en\">Hands-On Discovery · Compare Price Controls, Excise Taxes &amp; Tariffs!</span><span class=\"t-zh\">动手实验台 · 切换价格管制、从量税与进口关税，实时看 CS / PS / 税收与 DWL</span></div>\n          <h1 class=\"slide-title\"><span class=\"t-en\">Test Market Policies — Watch <span class=\"hl-r\">DWL</span> Appear Live</span><span class=\"t-zh\">切换政策干预：亲眼看<span class=\"hl-r\">死重损失 DWL</span> 如何产生</span></h1>\n          <div class=\"split-stage\">\n            <div class=\"graph-card\">\n              <svg id=\"polLabSvg\" viewBox=\"0 0 540 350\"></svg>\n              <div class=\"lab-controls\">\n                <button type=\"button\" class=\"lab-btn\" data-pol=\"free\"><span class=\"t-en\">Free Market</span><span class=\"t-zh\">自由均衡</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-pol=\"ceil\"><span class=\"t-en\">Binding Ceiling</span><span class=\"t-zh\">有效最高限价</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-pol=\"floor\"><span class=\"t-en\">Binding Floor</span><span class=\"t-zh\">有效最低限价</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-pol=\"tax\"><span class=\"t-en\">Per-Unit Tax</span><span class=\"t-zh\">从量消费税</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-pol=\"tariff\"><span class=\"t-en\">Import Tariff</span><span class=\"t-zh\">进口关税</span></button>\n              </div>\n            </div>\n            <div class=\"step-spotlight\">\n              <div class=\"metric-grid\">\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Market Outcome</span><span class=\"t-zh\">市场结果</span></div><div class=\"metric-val\" id=\"polOut\">—</div></div>\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">DWL (Efficiency Loss)</span><span class=\"t-zh\">死重损失 DWL</span></div><div class=\"metric-val\" id=\"polDwl\" style=\"color:var(--red)\">—</div></div>\n              </div>\n              <div class=\"spot-card current\" id=\"polNote\"></div>\n            </div>\n          </div>\n        "},{"badge":"2.9 · Recap & Traps","badgeZh":"2.9 · 课尾复盘与避坑清单","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 4 · End-of-Lesson Recap (Now That You Built Every Piece!)</span><span class=\"t-zh\">第四幕 · 新课总复盘与 AP 考场排雷！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Lock In the Core Rule &amp; <span class=\"hl-r\">Dodge Every AP Trap</span></span><span class=\"t-zh\">锁定核心法则 + <span class=\"hl-r\">避开全部 AP 高频陷阱</span></span></h1>\n      <div class=\"reveal-card step-item\" data-step=\"1\" style=\"padding:14px 20px;font-size:clamp(18.5px,1.65vw,21.5px);\">\n        <div class=\"aha-badge\"><span class=\"t-en\">GOLDEN RULE</span><span class=\"t-zh\">本节金句</span></div><br>\n        <span class=\"t-en\">Opening to free trade raises total domestic surplus whether importing (P<sub>w</sub> &lt; P<sub>e</sub>: CS gains exceed PS losses) or exporting (P<sub>w</sub> &gt; P<sub>e</sub>: PS gains exceed CS losses)。</span><span class=\"t-zh\">Opening to free trade raises total domestic surplus whether importing (P<sub>w</sub> &lt; P<sub>e</sub>: CS gains exceed PS losses) or exporting (P<sub>w</sub> &gt; P<sub>e</sub>: PS gains exceed CS losses)。</span>\n        <div style=\"margin-top:8px;font-size:17px;opacity:0.86;\"><strong>Autarky (Closed-economy) price</strong> (封闭经济均衡价（自给自足价）) &nbsp;·&nbsp; <strong>World price (P<sub>w</sub>)</strong> (世界价格) &nbsp;·&nbsp; <strong>Free-trade imports and exports</strong> (自由贸易进口与出口) &nbsp;·&nbsp; <strong>Import tariff</strong> (进口关税)</div>\n      </div>\n      <div class=\"step-stack\">\n      <div class=\"big-row red step-item\" data-step=\"2\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #1 · Autarky (Closed-economy) price</span><span class=\"t-zh\">算关税无谓损失（DWL）时只算了一个小三角形、漏了另一个</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Autarky (Closed-economy) price — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">超高频丢分重灾区！加征关税把价格从 P<sub>w</sub> 抬到 Pt，【左边国内高成本低效扩产（Qs1 → Qs2）产生 1 个生产无谓损失三角形，右边国内消费者被迫减少消费（Qd2 ← Qd1）又产生 1 个消费无谓损失三角形】！总 DWL 必须把【左右两个三角形加起来】！</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"3\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #2 · World price (P<sub>w</sub>)</span><span class=\"t-zh\">算政府关税收入时错乘了“国内总需求量 Q<sub>d</sub>”或“国内总产量 Q<sub>s</sub>”</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of World price (P<sub>w</sub>) — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">关税（Import tariff）只向【跨过国境进来的进口商品】征税，本国厂子造的那部分 Qs2 一分钱关税都不交！所以 `Tariff Revenue = (Pt − P<sub>w</sub>) × (Qd2 − Qs2)`！</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"4\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #3 · Free-trade imports and exports</span><span class=\"t-zh\">误以为“进口伤害本国总福利，所以加关税能提高本国总经济剩余”</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Free-trade imports and exports — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">错！小国开放自由进口时，消费者新增的 CS 远大于本国厂商缩水的 PS，本国总剩余净增一个大倒三角形；加征关税虽帮本国厂商赢回一点 PS、政府收了一块关税，但消费者损失的 CS 更大，净损失两块 DWL！</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"2.9 · AP Practice 1/3","badgeZh":"2.9 · 课堂真题 1/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 1 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 1 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 1</h1>\n      <div class=\"split-stage\">\n        <div class=\"step-stack\">\n          <div class=\"mcq-fig-box\"><svg class=\"lf-figure\" viewBox=\"0 0 420 235\" role=\"img\" aria-label=\"Domestic Pe=$12, Qe=50; world price Pw=$6 gives Qs=20, Qd=80; tariff raises price to Pt=$8 with Qs=30, Qd=70.\"><rect width=\"420\" height=\"235\" rx=\"8\" fill=\"#fcfcfa\"/><g stroke=\"#e6edf2\" stroke-width=\"1\"><line x1=\"68\" y1=\"72\" x2=\"354\" y2=\"72\"/><line x1=\"68\" y1=\"110\" x2=\"354\" y2=\"110\"/><line x1=\"68\" y1=\"148\" x2=\"354\" y2=\"148\"/><line x1=\"140\" y1=\"34\" x2=\"140\" y2=\"186\"/><line x1=\"211\" y1=\"34\" x2=\"211\" y2=\"186\"/><line x1=\"283\" y1=\"34\" x2=\"283\" y2=\"186\"/></g><path d=\"M68 30V186H360\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.8\"/><path d=\"M64.5 36L68 29L71.5 36 M354 182.5L361 186L354 189.5\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.5\"/><text x=\"56\" y=\"22\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Price ($)</text><text x=\"354\" y=\"218\" text-anchor=\"end\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Quantity</text><rect x=\"166\" y=\"134\" width=\"104\" height=\"24\" fill=\"rgba(196,142,46,0.20)\"/><polygon points=\"140,158 166,134 166,158\" fill=\"rgba(166,72,52,0.16)\"/><polygon points=\"270,134 296,158 270,158\" fill=\"rgba(166,72,52,0.16)\"/><path d=\"M88 44 L338 180\" fill=\"none\" stroke=\"#1e5788\" stroke-width=\"2.3\"/><path d=\"M88 180 L338 44\" fill=\"none\" stroke=\"#1c6b5e\" stroke-width=\"2.3\"/><line x1=\"68\" y1=\"158\" x2=\"344\" y2=\"158\" stroke=\"#5c6c7a\" stroke-width=\"1.7\" stroke-dasharray=\"4 3\"/><line x1=\"68\" y1=\"134\" x2=\"344\" y2=\"134\" stroke=\"#a64834\" stroke-width=\"2\"/><text x=\"62\" y=\"114\" text-anchor=\"end\" font-size=\"10.5\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">12</text><text x=\"62\" y=\"138\" text-anchor=\"end\" font-size=\"10.5\" font-weight=\"650\" fill=\"#a64834\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">8</text><text x=\"62\" y=\"162\" text-anchor=\"end\" font-size=\"10.5\" font-weight=\"650\" fill=\"#5c6c7a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">6</text><line x1=\"140\" y1=\"158\" x2=\"140\" y2=\"186\" stroke=\"#526677\" stroke-dasharray=\"2 2\"/><line x1=\"166\" y1=\"134\" x2=\"166\" y2=\"186\" stroke=\"#526677\" stroke-dasharray=\"2 2\"/><line x1=\"270\" y1=\"134\" x2=\"270\" y2=\"186\" stroke=\"#526677\" stroke-dasharray=\"2 2\"/><line x1=\"296\" y1=\"158\" x2=\"296\" y2=\"186\" stroke=\"#526677\" stroke-dasharray=\"2 2\"/><text x=\"136\" y=\"201\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"650\" fill=\"#526677\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">20</text><text x=\"168\" y=\"201\" text-anchor=\"middle\" font-size=\"10.5\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">30</text><text x=\"268\" y=\"201\" text-anchor=\"middle\" font-size=\"10.5\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">70</text><text x=\"300\" y=\"201\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"650\" fill=\"#526677\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">80</text><text x=\"342\" y=\"46\" text-anchor=\"start\" font-size=\"11\" font-weight=\"650\" fill=\"#1c6b5e\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Sd</text><text x=\"342\" y=\"182\" text-anchor=\"start\" font-size=\"11\" font-weight=\"650\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Dd</text></svg></div>\n          <div class=\"mcq-stem\">The graph shows a small country's domestic supply and demand for steel. Initially, the country trades freely at the world price P<sub>w</sub> = $6. If the government imposes a $2 per-unit tariff on imported steel, <mark class=\"mcq-clue\">raising the domestic price to Pt = $8</mark>, what are the government's tariff revenue and the total deadweight loss caused by the tariff?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：按顺序从图中读出四点横坐标：① 自由贸易 P<sub>w</sub> = $6 时，Qs1 = 20、Qd1 = 80；② 加征 $2 关税 raising the domestic price to Pt = $8 后，国内产量升至 Qs2 = 30，国内需求量降至 Qd2 = 70。注意两个核心防坑点：第一，关税只对【税后进口量 70 − 30 = 40】收；第二，无谓损失 DWL 必须把左翼（20→30）和右翼（70→80）【两个小三角形加起来】！</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>Tariff revenue = $120; deadweight loss = $20</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>Tariff revenue = $80; deadweight loss = $20</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>Tariff revenue = $80; deadweight loss = $10</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>Tariff revenue = $80; deadweight loss = $40</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>Tariff revenue = $140; deadweight loss = $20</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 由图读取坐标：自由贸易世界价格 P<sub>w</sub> = $6 时，国内供给 Qs1 = 20、国内需求 Qd1 = 80（自由贸易进口 = 60）；征收单位关税 T = $8 − $6 = $2 后，国内价格升至 Pt = $8，国内供给增至 Qs2 = 30、国内需求降至 Qd2 = 70，税后实际进口量缩减为 70 − 30 = 40 单位。① 政府关税收入（Tariff revenue）= $2 × 40 = $80；② 总无谓损失（Total DWL）包含左右两个小三角形：左侧国内高成本扩产损失 = 0.5 × $2 × (30 − 20) = $10，右侧国内消费缩减损失 = 0.5 × $2 × (80 − 70) = $10，合计总 DWL = $10 + $10 = $20，故 B 正确。A（$2 × 60 = $120）错乘了税前原进口量；C（$10）漏算了其中一个 DWL 三角形；D（$40）计算三角形面积忘了乘 0.5；E（$2 × 70 = $140）把本国生产的 30 单位也错算进了进口关税。</div>\n        </div>\n      </div>\n    "},{"badge":"2.9 · AP Practice 2/3","badgeZh":"2.9 · 课堂真题 2/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 2 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 2 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 2</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">In a closed economy, the domestic equilibrium price of soybeans is $9 per bushel. If the country opens its borders to free international trade and the <mark class=\"mcq-clue\">prevailing world price of soybeans</mark> is $13 per bushel, how will domestic trade flows and domestic economic surpluses change?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：比较两个价格：国内封闭均衡价 P<sub>e</sub> = $9，而开放贸易后的 prevailing world price of soybeans 高达 P<sub>w</sub> = $13（P<sub>w</sub> &gt; P<sub>e</sub>）！在更高的 $13 世界价下，本国供给量 Q<sub>s</sub> 会大于本国需求量 Q<sub>d</sub>（该国是出口还是进口？），国内涨价让国内消费者剩余 CS 和生产者剩余 PS 谁损谁益，加总后的本国总经济剩余（Total surplus）是变大还是变小？</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>The country will import soybeans; consumer surplus will increase, producer surplus will decrease, and total domestic surplus will increase.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>The country will export soybeans; consumer surplus will decrease, producer surplus will increase, and total domestic surplus will decrease.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>The country will export soybeans; consumer surplus will decrease, producer surplus will increase, and total domestic surplus will increase.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>The country will export soybeans; both consumer surplus and producer surplus will increase, raising total domestic surplus.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>The country will import soybeans; producer surplus will increase, consumer surplus will decrease, and total domestic surplus will remain unchanged.</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 因为世界价格 P<sub>w</sub>（$13）高于国内封闭均衡价格 P<sub>e</sub>（$9），开放自由贸易后国内市场价格上升至 $13（本国豆农不会以低于 $13 的价格卖给国内买家）。在 $13 下，国内供给量大于国内需求量（Q<sub>s</sub> &gt; Q<sub>d</sub>），超额供给部分向国际市场出口（The country exports soybeans）。国内价格上涨使国内消费者剩余减少（CS ↓），使国内生产者剩余大幅增加（PS ↑↑，既吸收了国内消费者转移的梯形剩余，又额外赚取了出口海外市场的新增三角形剩余），因此本国总经济剩余净增加（Total domestic surplus increases），故 C 正确。A 对应 P<sub>w</sub> &lt; P<sub>e</sub> 的进口国情形；B 误以为出口会降低本国总剩余；D 错误认为国内涨价时国内消费者剩余也能增加。</div>\n        </div>\n      </div>\n    "},{"badge":"2.9 · AP Practice 3/3","badgeZh":"2.9 · 课堂真题 3/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 3 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 3 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 3</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">Suppose a country currently imports textiles freely at the world price. Compared with imposing a per-unit import tariff, imposing an <mark class=\"mcq-clue\">un-auctioned binding import quota</mark> that restricts textile imports to the exact same post-tariff quantity will:</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：题目将“从量进口关税”与限制到相同进口数量的 un-auctioned binding import quota（未拍卖许可证的有效进口配额）直接对比。想清楚两者的“四同与一异”：它们对国内价格、国内纺织厂产量、消费者剩余和无谓损失的影响是否一致？原本属于政府财政的那块“关税收入矩形”在未拍卖配额下还会进本国政府国库吗？</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>Lower the domestic price of textiles and eliminate deadweight loss in the domestic market</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>Increase domestic consumer surplus while leaving domestic producer surplus unchanged</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>Shift the domestic demand curve for textiles to the left and prevent domestic output from rising</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>Eliminate deadweight loss on the consumption side while doubling government tax revenue</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>Raise the domestic price and create deadweight loss just like the tariff, without directly generating tariff revenue for the domestic government</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 当未拍卖的有效进口配额（Un-auctioned binding import quota）将进口限制在与进口关税完全相同的数量水平时，国内纺织品市场价格会上升到与税后价格相同的高度，同样刺激本国高成本厂商扩产（PS 增加）、压缩本国消费者购买（CS 减少），并产生同样大小的生产与消费无谓损失（Deadweight loss）。两者的关键区别在于：进口关税直接为本国政府带来一笔关税财政收入（Tariff revenue），而无偿分配的进口配额不会为本国政府直接产生税收（该部分差价转化为进口许可证持有者或外国出口商获得的配额租 Quota rent），故 E 正确。A、B 搞反了配额的保护主义抬价效应；C 错误，配额限制外国进口供给而不左移本国需求曲线；D 错误，配额既不消除消费端 DWL 也不产生政府税收。</div>\n        </div>\n      </div>\n    "},{"badge":"2.9 · AP FRQ Capstone","badgeZh":"2.9 · AP FRQ 压轴实战","steps":1,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">AP FRQ Transfer · Write or Explain Aloud Before Checking Rubric</span><span class=\"t-zh\">AP 简答题压轴实战 · 先独立作答/口述，再核对评分标准</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">World Price &amp; Import Tariff FRQ</span><span class=\"t-zh\">世界价格与进口关税 FRQ</span></h1>\n      <div class=\"frq-prompt\"><span class=\"t-en\">A small nation faces World Price <strong>P<sub>w</sub> = $40</strong> (below closed equilibrium $70). At $40, domestic Q<sub>s</sub> = 10 and Q<sub>d</sub> = 70. Government imposes a <strong>$10 tariff</strong> (price becomes $50), changing Q<sub>s</sub> to 20 and Q<sub>d</sub> to 50.<br>(a) Calculate imports before and after the tariff.<br>(b) Calculate <strong>Government Tariff Revenue</strong> and total <strong>Deadweight Loss</strong>.<br>(c) How would the outcome differ if government used an import <strong>quota</strong> of 30 units instead of the $10 tariff?</span><span class=\"t-zh\">某小国面对世界价 <strong>P<sub>w</sub> = $40</strong>（封闭价 $70），此时国内 Q<sub>s</sub>=10, Q<sub>d</sub>=70。加征 <strong>$10 关税</strong>涨至 $50 后，Q<sub>s</sub>=20, Q<sub>d</sub>=50。<br>(a) 算关税前后进口量。<br>(b) 算<strong>政府关税收入</strong>与<strong>总 DWL</strong>。<br>(c) 若改用 30 单位进口配额而非关税，区别在哪？</span></div>\n      <textarea class=\"frq-input\" placeholder=\"Write your quick outline here... / 先写下你的作答要点...\"></textarea>\n      <div><button type=\"button\" class=\"nav-btn primary\" data-toggle-rubric><span class=\"t-en\">Reveal / Hide AP Scoring Rubric</span><span class=\"t-zh\">展开 / 收起 AP 评分要点</span></button></div>\n      <div class=\"frq-rubric\"><span class=\"t-en\"><strong>(a) 1 pt:</strong> Before = 70 − 10 = <strong>60</strong>; After = 50 − 20 = <strong>30</strong>.<br><strong>(b) 1 pt:</strong> Tariff Rev = $10 × 30 = <strong>$300</strong>; DWL = ½×10×10 + ½×10×20 = $50 + $100 = <strong>$150</strong>.<br><strong>(c) 1 pt:</strong> Price, Q<sub>s</sub>, Q<sub>d</sub>, and DWL stay identical, but the $300 rectangle becomes <strong>quota rent</strong> for license holders/foreign exporters instead of government revenue.</span><span class=\"t-zh\"><strong>(a) 1 分：</strong>税前 <strong>60</strong>，税后 <strong>30</strong>。<br><strong>(b) 1 分：</strong>关税收入 = <strong>$300</strong>；总 DWL = $50 + $100 = <strong>$150</strong>。<br><strong>(c) 1 分：</strong>量价与 DWL 相同，但 $300 矩形归配额持有者（配额租金）而非政府税收。</span></div>\n    "}];
+const stage = document.getElementById('stage');
+const badgeEl = document.getElementById('slideBadge');
+const progEl = document.getElementById('progFill');
+const hintEl = document.getElementById('stepHint');
+let slideIdx = 0, stepIdx = 1;
+
+function bi(en, zh) { return '<span class="t-en">' + en + '</span><span class="t-zh">' + zh + '</span>'; }
+function isZh() { return document.documentElement.classList.contains('lang-zh'); }
+function maxSteps(idx) { return Math.max(1, SLIDES[idx]?.steps || 1); }
+
+function setLang(lang) {
+  document.documentElement.classList.toggle('lang-zh', lang === 'zh');
+  go(slideIdx, stepIdx);
+}
+
+function buildSlides() {
+  stage.innerHTML = SLIDES.map((s, idx) =>
+    '<section class="slide" data-idx="' + idx + '"><div class="slide-inner">' + s.html + '</div></section>'
+  ).join('');
+}
+
+function applyStep(slideEl, st) {
+  slideEl.querySelectorAll('[data-step]').forEach((el) => {
+    const need = Number(el.dataset.step);
+    const exact = el.dataset.exact === '1';
+    const show = exact ? (st === need) : (st >= need);
+    el.classList.toggle('shown', show);
+    if (el.classList.contains('spot-card')) {
+      el.classList.toggle('current', st === need);
+      el.classList.toggle('dimmed', st > need);
+    }
+  });
+  const jumps = [...document.querySelectorAll('.jump-btn')];
+  let activeJump = 0;
+  jumps.forEach((b, i) => { if (slideIdx >= Number(b.dataset.jump)) activeJump = i; });
+  jumps.forEach((b, i) => b.classList.toggle('active', i === activeJump));
+}
+
+function go(s, st = 1) {
+  slideIdx = Math.max(0, Math.min(SLIDES.length - 1, s));
+  stepIdx = Math.max(1, Math.min(maxSteps(slideIdx), st));
+  const els = stage.querySelectorAll('.slide');
+  els.forEach((el, i) => el.classList.toggle('active', i === slideIdx));
+  const active = els[slideIdx];
+  applyStep(active, stepIdx);
+  const cur = SLIDES[slideIdx];
+  badgeEl.textContent = isZh() ? (cur.badgeZh || cur.badge) : cur.badge;
+  progEl.style.width = (((slideIdx + (stepIdx / maxSteps(slideIdx))) / SLIDES.length) * 100).toFixed(1) + '%';
+  hintEl.textContent = isZh()
+    ? ('第 ' + (slideIdx + 1) + '/' + SLIDES.length + ' 页 · 第 ' + stepIdx + '/' + maxSteps(slideIdx) + ' 步')
+    : ('Slide ' + (slideIdx + 1) + '/' + SLIDES.length + ' · Step ' + stepIdx + '/' + maxSteps(slideIdx));
+  active.scrollTop = 0;
+}
+
+function next() {
+  if (stepIdx < maxSteps(slideIdx)) go(slideIdx, stepIdx + 1);
+  else if (slideIdx < SLIDES.length - 1) go(slideIdx + 1, 1);
+}
+function prev() {
+  if (stepIdx > 1) go(slideIdx, stepIdx - 1);
+  else if (slideIdx > 0) go(slideIdx - 1, maxSteps(slideIdx - 1));
+}
+
+function parseHash() {
+  const h = location.hash.slice(1);
+  if (!h) return;
+  const p = new URLSearchParams(h);
+  if (p.get('lang') === 'zh') document.documentElement.classList.add('lang-zh');
+  if (p.get('theme') === 'dark') document.documentElement.classList.add('dark');
+  const s = Number(p.get('s'));
+  const st = Number(p.get('st'));
+  if (Number.isInteger(s) && s >= 1) go(s - 1, Number.isInteger(st) && st >= 1 ? st : 1);
+}
+
+// Whiteboard Pen Overlay
+const penCanvas = document.getElementById('penCanvas');
+const pCtx = penCanvas.getContext('2d');
+let penOn = false, drawing = false;
+function resizePen() { penCanvas.width = window.innerWidth; penCanvas.height = window.innerHeight - 104; }
+window.addEventListener('resize', resizePen);
+resizePen();
+function togglePen(force) {
+  penOn = force !== undefined ? force : !penOn;
+  penCanvas.classList.toggle('drawing', penOn);
+  document.getElementById('penBtn').classList.toggle('on', penOn);
+  if (!penOn) pCtx.clearRect(0, 0, penCanvas.width, penCanvas.height);
+}
+penCanvas.addEventListener('pointerdown', (e) => {
+  if (!penOn) return;
+  drawing = true;
+  pCtx.strokeStyle = document.documentElement.classList.contains('dark') ? '#FACC15' : '#DC2626';
+  pCtx.lineWidth = 3.5; pCtx.lineCap = 'round';
+  pCtx.beginPath(); pCtx.moveTo(e.offsetX, e.offsetY);
+});
+penCanvas.addEventListener('pointermove', (e) => { if (drawing) { pCtx.lineTo(e.offsetX, e.offsetY); pCtx.stroke(); } });
+window.addEventListener('pointerup', () => { drawing = false; });
+
+buildSlides();
+
+document.getElementById('nextBtn').onclick = next;
+document.getElementById('prevBtn').onclick = prev;
+document.getElementById('penBtn').onclick = () => togglePen();
+document.getElementById('langBtn').onclick = () => setLang(isZh() ? 'en' : 'zh');
+document.getElementById('themeBtn').onclick = () => document.documentElement.classList.toggle('dark');
+document.getElementById('fsBtn').onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.().catch(() => {});
+};
+document.querySelectorAll('.jump-btn').forEach((b) => { b.onclick = () => go(Number(b.dataset.jump), 1); });
+
+stage.addEventListener('click', (e) => {
+  const opt = e.target.closest('.mcq-opt');
+  if (opt) {
+    const slide = opt.closest('.slide');
+    slide.querySelectorAll('.mcq-opt').forEach((o) => {
+      o.classList.remove('correct', 'wrong');
+      if (o.dataset.correct === '1') o.classList.add('correct');
+    });
+    if (opt.dataset.correct !== '1') opt.classList.add('wrong');
+    const exp = slide.querySelector('.mcq-exp');
+    if (exp) exp.classList.add('shown');
+    return;
+  }
+  const coachBtn = e.target.closest('[data-toggle-coach]');
+  if (coachBtn) {
+    const box = coachBtn.closest('.slide').querySelector('.mcq-coach');
+    if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    return;
+  }
+  const rubBtn = e.target.closest('[data-toggle-rubric]');
+  if (rubBtn) {
+    const box = rubBtn.closest('.slide').querySelector('.frq-rubric');
+    if (box) box.classList.toggle('shown');
+    return;
+  }
+  const clsBtn = e.target.closest('.cls-btn');
+  if (clsBtn) {
+    const row = clsBtn.closest('.cls-item');
+    row.querySelectorAll('.cls-btn').forEach((b) => {
+      b.classList.remove('ok', 'bad');
+      if (b.dataset.ok === '1') b.classList.add('ok');
+    });
+    if (clsBtn.dataset.ok !== '1') clsBtn.classList.add('bad');
+    const fb = row.querySelector('.cls-fb');
+    if (fb) fb.style.display = 'block';
+    return;
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'Backspace' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+  else if (e.key === 'l' || e.key === 'L') setLang(isZh() ? 'en' : 'zh');
+  else if (e.key === 't' || e.key === 'T') document.documentElement.classList.toggle('dark');
+  else if (e.key === 'd' || e.key === 'D') togglePen();
+  else if (e.key === 'f' || e.key === 'F') document.getElementById('fsBtn').click();
+});
+
+
+(function initPolLab(){
+  const svg = document.getElementById('polLabSvg');
+  if (!svg) return;
+  function render(m) {
+    let extra = '', out = '', dwl = '', en = '', zh = '';
+    if (m === 'free') {
+      extra = '<polygon points="70,55 70,175 265,175" fill="rgba(14,116,144,0.18)"/><polygon points="70,295 70,175 265,175" fill="rgba(21,128,61,0.18)"/><circle cx="265" cy="175" r="7" fill="#162436"/>';
+      out = 'Pe, Qe (Clear)'; dwl = '$0';
+      en = '<strong>Competitive Equilibrium:</strong> Max Total Surplus (CS + PS), zero shortage, zero DWL.';
+      zh = '<strong>竞争均衡：</strong>总剩余最大，无短缺、无过剩、零 DWL。';
+    } else if (m === 'ceil') {
+      extra = '<line x1="70" y1="225" x2="460" y2="225" stroke="#B91C1C" stroke-width="3.5" stroke-dasharray="7 5"/><text x="412" y="216" font-size="15" font-weight="800" fill="#B91C1C">Ceiling</text>' +
+              '<polygon points="184,125 184,225 265,175" fill="rgba(185,28,28,0.28)" stroke="#B91C1C" stroke-width="2"/><text x="202" y="182" font-size="15" font-weight="800" fill="#B91C1C">DWL</text>';
+      out = 'Shortage (Qd > Qs)'; dwl = 'Positive (> $0)';
+      en = '<strong>Binding Price Ceiling (BELOW Pe):</strong> Creates persistent <strong>shortage (Qd &gt; Qs)</strong>, black markets, and red DWL triangle!';
+      zh = '<strong>有效最高限价（低于均衡价）：</strong>导致长期<strong>短缺（Qd &gt; Qs）</strong>、排队与红色 DWL！';
+    } else if (m === 'floor') {
+      extra = '<line x1="70" y1="125" x2="460" y2="125" stroke="#6D28D9" stroke-width="3.5" stroke-dasharray="7 5"/><text x="415" y="116" font-size="15" font-weight="800" fill="#6D28D9">Floor</text>' +
+              '<polygon points="184,125 184,225 265,175" fill="rgba(185,28,28,0.28)" stroke="#B91C1C" stroke-width="2"/><text x="202" y="182" font-size="15" font-weight="800" fill="#B91C1C">DWL</text>';
+      out = 'Surplus (Qs > Qd)'; dwl = 'Positive (> $0)';
+      en = '<strong>Binding Price Floor (ABOVE Pe):</strong> Creates persistent <strong>surplus (Qs &gt; Qd)</strong> (like unemployment under minimum wage) and red DWL!';
+      zh = '<strong>有效最低限价（高于均衡价）：</strong>导致长期<strong>过剩（Qs &gt; Qd）</strong>（如最低工资引发失业）与红色 DWL！';
+    } else if (m === 'tax') {
+      extra = '<rect x="70" y="135" width="130" height="80" fill="rgba(148,98,27,0.24)" stroke="#C2410C" stroke-width="2"/><text x="135" y="180" text-anchor="middle" font-size="15" font-weight="800" fill="#C2410C">Tax Rev</text>' +
+              '<polygon points="200,135 200,215 265,175" fill="rgba(185,28,28,0.28)" stroke="#B91C1C" stroke-width="2"/><text x="214" y="180" font-size="15" font-weight="800" fill="#B91C1C">DWL</text>' +
+              '<text x="58" y="140" text-anchor="end" font-size="14" font-weight="800" fill="#0E7490">Pb</text><text x="58" y="220" text-anchor="end" font-size="14" font-weight="800" fill="#15803D">Ps</text>';
+      out = 'Qt < Qe (Pb > Pe > Ps)'; dwl = 'Red Triangle';
+      en = '<strong>Per-Unit Excise Tax:</strong> Drives a tax wedge (Pb − Ps = Tax), raises Govt Tax Revenue (orange box), and creates DWL. The MORE <strong>inelastic</strong> side pays the bigger share!';
+      zh = '<strong>从量税楔子：</strong>拉开买家价 Pb 与卖家实得 Ps，产生政府税收（橙色矩形）与 DWL；<strong>弹性越小的一方承担越重税负</strong>！';
+    } else {
+      extra = '<line x1="70" y1="245" x2="460" y2="245" stroke="#0E7490" stroke-width="2.5" stroke-dasharray="5 4"/><text x="415" y="262" font-size="14" font-weight="800" fill="#0E7490">Pw</text>' +
+              '<line x1="70" y1="205" x2="460" y2="205" stroke="#C2410C" stroke-width="3.2"/><text x="395" y="196" font-size="14" font-weight="800" fill="#C2410C">Pw + Tariff</text>' +
+              '<rect x="216" y="205" width="98" height="40" fill="rgba(148,98,27,0.26)" stroke="#C2410C" stroke-width="2"/><text x="265" y="230" text-anchor="middle" font-size="13.5" font-weight="800" fill="#C2410C">Tariff Rev</text>' +
+              '<polygon points="151,245 216,205 216,245" fill="rgba(185,28,28,0.32)" stroke="#B91C1C" stroke-width="2"/>' +
+              '<polygon points="314,205 379,245 314,245" fill="rgba(185,28,28,0.32)" stroke="#B91C1C" stroke-width="2"/>';
+      out = 'Imports Shrink!'; dwl = '2 Red Triangles!';
+      en = '<strong>Import Tariff (Pw → Pw + T):</strong> Domestic producers gain PS, Govt collects Tariff Revenue (orange box), but consumers lose BIG and society suffers <strong>TWO red DWL triangles</strong>!';
+      zh = '<strong>进口关税（Pw → Pw + 关税）：</strong>国内厂商 PS 扩大、政府收关税（橙色矩形），但消费者损失巨大，且产生<strong>左右两个红色 DWL 三角形</strong>！';
+    }
+    svg.innerHTML =
+      '<line x1="70" y1="24" x2="70" y2="305" stroke="currentColor" stroke-width="2.8"/>' +
+      '<line x1="70" y1="305" x2="495" y2="305" stroke="currentColor" stroke-width="2.8"/>' +
+      '<text x="48" y="22" font-size="17" font-weight="800" fill="currentColor">P</text>' +
+      '<text x="482" y="332" font-size="17" font-weight="800" fill="currentColor">Q</text>' +
+      extra +
+      '<line x1="70" y1="55" x2="460" y2="295" stroke="#0E7490" stroke-width="4"/><text x="464" y="298" font-size="16" font-weight="800" fill="#0E7490">D</text>' +
+      '<line x1="70" y1="295" x2="460" y2="55" stroke="#15803D" stroke-width="4"/><text x="464" y="58" font-size="16" font-weight="800" fill="#15803D">S</text>';
+    document.getElementById('polOut').textContent = out;
+    document.getElementById('polDwl').textContent = dwl;
+    document.getElementById('polNote').innerHTML = bi(en, zh);
+    document.querySelectorAll('[data-pol]').forEach((b) => b.classList.toggle('active', b.dataset.pol === m));
+  }
+  document.querySelectorAll('[data-pol]').forEach((b) => { b.onclick = () => render(b.dataset.pol); });
+  render('tariff');
+})();
+
+go(0, 1);
+parseHash();
+
+/* === ECON_ABBR_JS_START === */
+(function initEconAbbrExpander() {
+  const CTX = {"course":"micro","unit":2,"file":"2.9.html"};
+  const HAS_BILINGUAL = Boolean(document.getElementById('langBtn') || document.querySelector('.t-en, .t-zh'));
+
+  // [pattern, canonKey, enFull, zhFull]
+  const ENTRIES = [
+    // Demand, supply & market quantities / prices
+    ['Qd', 'Qd', 'Quantity Demanded', '需求量'],
+    ['QD', 'Qd', 'Quantity Demanded', '需求量'],
+    ['Q_d', 'Qd', 'Quantity Demanded', '需求量'],
+    ['Qs', 'Qs', 'Quantity Supplied', '供给量'],
+    ['QS', 'Qs', 'Quantity Supplied', '供给量'],
+    ['Q_s', 'Qs', 'Quantity Supplied', '供给量'],
+    ['Q_e', 'Qe', 'Equilibrium Quantity', '均衡数量'],
+    ['Qe', 'Qe', 'Equilibrium Quantity', '均衡数量'],
+    ['P_e', 'Pe', 'Equilibrium Price', '均衡价格'],
+    ['Pe', 'Pe', 'Equilibrium Price', '均衡价格'],
+    ['P_w', 'Pw', 'World Price', '世界价格'],
+    ['P_d', 'Pd', 'Domestic Price', '国内价格'],
+    ['P_LR', 'PLR', 'Long-Run Equilibrium Price', '长期均衡价格'],
+    ['Q_mkt', 'Qmkt', 'Market Quantity', '市场产量'],
+    ['Q_soc', 'Qsoc', 'Socially Optimal Quantity', '社会最优产量'],
+    ['Q_opt', 'Qopt', 'Optimal Quantity', '最优产量'],
+    ['Q_minATC', 'QminATC', 'Minimum-ATC Output', '最低平均总成本产量'],
+    ['Q_m', 'Qm', 'Monopoly Quantity', '垄断产量'],
+    ['P_m', 'Pm', 'Monopoly Price', '垄断价格'],
+    ['WTP', 'WTP', 'Willingness to Pay', '支付意愿'],
+    ['WTA', 'WTA', 'Willingness to Accept', '接受意愿'],
+
+    // Scarcity, PPC & Trade
+    ['OC', 'OC', 'Opportunity Cost', '机会成本'],
+    ['PPC', 'PPC', 'Production Possibilities Curve', '生产可能性曲线'],
+    ['PPF', 'PPC', 'Production Possibilities Frontier', '生产可能性边界'],
+    ['ToT', 'ToT', 'Terms of Trade', '贸易条件'],
+    ['TOT', 'ToT', 'Terms of Trade', '贸易条件'],
+
+    // Cost-benefit, Utility & Surplus
+    ['TB', 'TB', 'Total Benefit', '总收益'],
+    ['TC', 'TC', 'Total Cost', '总成本'],
+    ['MB', 'MB', 'Marginal Benefit', '边际收益'],
+    ['MC', 'MC', 'Marginal Cost', '边际成本'],
+    ['TU', 'TU', 'Total Utility', '总效用'],
+    ['MUₓ', 'MUx', 'Marginal Utility of X', '商品 X 边际效用'],
+    ['MU_x', 'MUx', 'Marginal Utility of X', '商品 X 边际效用'],
+    ['MUᵧ', 'MUy', 'Marginal Utility of Y', '商品 Y 边际效用'],
+    ['MU_y', 'MUy', 'Marginal Utility of Y', '商品 Y 边际效用'],
+    ['MU', 'MU', 'Marginal Utility', '边际效用'],
+    ['CS', 'CS', 'Consumer Surplus', '消费者剩余'],
+    ['PS', 'PS', 'Producer Surplus', '生产者剩余'],
+    ['TS', 'TS', 'Total Surplus', '总剩余'],
+    ['DWL', 'DWL', 'Deadweight Loss', '无谓损失'],
+
+    // Elasticities
+    ['PED', 'PED', 'Price Elasticity of Demand', '需求价格弹性'],
+    ['PES', 'PES', 'Price Elasticity of Supply', '供给价格弹性'],
+    ['XED', 'XED', 'Cross-Price Elasticity of Demand', '需求交叉价格弹性'],
+    ['YED', 'YED', 'Income Elasticity of Demand', '需求收入弹性'],
+
+    // Production, Costs, Profit & Competition
+    ['LRATC', 'LRATC', 'Long-Run Average Total Cost', '长期平均总成本'],
+    ['TFC', 'TFC', 'Total Fixed Cost', '总固定成本'],
+    ['TVC', 'TVC', 'Total Variable Cost', '总变动成本'],
+    ['AFC', 'AFC', 'Average Fixed Cost', '平均固定成本'],
+    ['AVC', 'AVC', 'Average Variable Cost', '平均变动成本'],
+    ['ATC', 'ATC', 'Average Total Cost', '平均总成本'],
+    ['MES', 'MES', 'Minimum Efficient Scale', '最小有效规模'],
+    ['TP', 'TP', 'Total Product', '总产量'],
+    ['TR', 'TR', 'Total Revenue', '总收入'],
+    ['MR', 'MR', 'Marginal Revenue', '边际收益'],
+
+    // Factor Markets & Externalities
+    ['MRP', 'MRP', 'Marginal Revenue Product', '边际收益产量'],
+    ['MRC', 'MRC', 'Marginal Resource Cost', '边际要素成本'],
+    ['MFC', 'MFC', 'Marginal Factor Cost', '边际要素成本'],
+    ['MPB', 'MPB', 'Marginal Private Benefit', '边际私人收益'],
+    ['MSB', 'MSB', 'Marginal Social Benefit', '边际社会收益'],
+    ['MSC', 'MSC', 'Marginal Social Cost', '边际社会成本'],
+    ['MEC', 'MEC', 'Marginal External Cost', '边际外部成本'],
+    ['MEB', 'MEB', 'Marginal External Benefit', '边际外部收益'],
+
+    // Macroeconomic Indicators, AD-AS, Monetary & International
+    ['RGDP', 'RGDP', 'Real GDP', '实际国内生产总值'],
+    ['rGDP', 'RGDP', 'Real GDP', '实际国内生产总值'],
+    ['NGDP', 'NGDP', 'Nominal GDP', '名义国内生产总值'],
+    ['nGDP', 'NGDP', 'Nominal GDP', '名义国内生产总值'],
+    ['GDP', 'GDP', 'Gross Domestic Product', '国内生产总值'],
+    ['CPI', 'CPI', 'Consumer Price Index', '消费者物价指数'],
+    ['SRAS', 'SRAS', 'Short-Run Aggregate Supply', '短期总供给'],
+    ['LRAS', 'LRAS', 'Long-Run Aggregate Supply', '长期总供给'],
+    ['SRPC', 'SRPC', 'Short-Run Phillips Curve', '短期菲利普斯曲线'],
+    ['LRPC', 'LRPC', 'Long-Run Phillips Curve', '长期菲利普斯曲线'],
+    ['AD', 'AD', 'Aggregate Demand', '总需求'],
+    ['Y_f', 'Yf', 'Full-Employment Output', '充分就业产出'],
+    ['Yf', 'Yf', 'Full-Employment Output', '充分就业产出'],
+    ['MPS', 'MPS', 'Marginal Propensity to Save', '边际储蓄倾向'],
+    ['NRU', 'NRU', 'Natural Rate of Unemployment', '自然失业率'],
+    ['LFPR', 'LFPR', 'Labor Force Participation Rate', '劳动力参与率'],
+    ['NILF', 'NILF', 'Not in the Labor Force', '非劳动力人口'],
+    ['IORB', 'IORB', 'Interest on Reserve Balances', '准备金余额利率'],
+    ['IOR', 'IOR', 'Interest on Reserves', '准备金利率'],
+    ['OMO', 'OMO', 'Open Market Operations', '公开市场操作'],
+    ['RRR', 'RRR', 'Required Reserve Ratio', '法定存款准备金率'],
+    ['D_R', 'DR_res', 'Demand for Reserves', '准备金需求'],
+    ['S_R', 'SR_res', 'Supply of Reserves', '准备金供给'],
+    ['D_LF', 'DLF', 'Demand for Loanable Funds', '可贷资金需求'],
+    ['S_LF', 'SLF', 'Supply of Loanable Funds', '可贷资金供给'],
+    ['M1', 'M1', 'Narrow Money', '狭义货币'],
+    ['M2', 'M2', 'Broad Money', '广义货币'],
+    ['MV', 'MV', 'Money Supply × Velocity', '货币供给×流通速度'],
+    ['PY', 'PY', 'Price Level × Real Output', '物价水平×实际产出'],
+    ['FOREX', 'FX', 'Foreign Exchange Market', '外汇市场'],
+    ['FX', 'FX', 'Foreign Exchange', '外汇'],
+    ['BOP', 'BOP', 'Balance of Payments', '国际收支平衡表'],
+    ['CFA', 'CFA', 'Capital & Financial Account', '资本与金融账户'],
+    ['NX', 'NX', 'Net Exports', '净出口'],
+    ['NCO', 'NCO', 'Net Capital Outflow', '净资本流出'],
+    ['SR', 'SR', 'Short Run', '短期'],
+    ['LR', 'LR', 'Long Run', '长期'],
+  ];
+
+  // Context-dependent economics abbreviations (course & unit accurate)
+  if (CTX.course === 'micro') {
+    ENTRIES.push(
+      ['MPC', 'MPC', 'Marginal Private Cost', '边际私人成本'],
+      ['PC', 'PC', 'Perfect Competition', '完全竞争'],
+      ['MP', 'MP', 'Marginal Product', '边际产量'],
+      ['AR', 'AR', 'Average Revenue', '平均收益'],
+    );
+    if (CTX.unit === 1) {
+      ENTRIES.push(
+        ['CA', 'CA', 'Comparative Advantage', '比较优势'],
+        ['OOO', 'OOO', 'Output: Other Goes Over', '产出法：对方放分子'],
+        ['IOU', 'IOU', 'Input: Other Goes Under', '投入法：对方放分母'],
+      );
+    }
+    if (CTX.unit === 3) {
+      ENTRIES.push(
+        ['FC', 'FC', 'Fixed Cost', '固定成本'],
+        ['VC', 'VC', 'Variable Cost', '变动成本'],
+      );
+    }
+    if (CTX.unit === 3 && ['3.1.html', '3.2.html', '3.3.html', '3.1-3.3.html'].includes(CTX.file)) {
+      ENTRIES.push(['AP', 'AP_prod', 'Average Product', '平均产量']);
+    }
+    if (CTX.unit === 4) {
+      ENTRIES.push(['PD', 'PD', 'Price Discrimination', '价格歧视']);
+    }
+  } else {
+    ENTRIES.push(
+      ['MPC', 'MPC', 'Marginal Propensity to Consume', '边际消费倾向'],
+      ['PC', 'PC', 'Phillips Curve', '菲利普斯曲线'],
+      ['PL', 'PL', 'Price Level', '总体物价水平'],
+      ['MS', 'MS', 'Money Supply', '货币供给'],
+      ['MD', 'MD', 'Money Demand', '货币需求'],
+      ['RR', 'RR', 'Required Reserves', '法定准备金'],
+      ['ER', 'ER', 'Excess Reserves', '超额准备金'],
+      ['AS', 'AS', 'Aggregate Supply', '总供给'],
+    );
+    if (CTX.unit === 1) {
+      ENTRIES.push(
+        ['CA', 'CA', 'Comparative Advantage', '比较优势'],
+        ['OOO', 'OOO', 'Output: Other Goes Over', '产出法：对方放分子'],
+        ['IOU', 'IOU', 'Input: Other Goes Under', '投入法：对方放分母'],
+      );
+    }
+    if (CTX.unit <= 3) {
+      ENTRIES.push(['LF', 'LF', 'Labor Force', '劳动力']);
+    } else {
+      ENTRIES.push(['LF', 'LF', 'Loanable Funds', '可贷资金']);
+    }
+    if (CTX.unit === 4) {
+      ENTRIES.push(['DR', 'DR', 'Discount Rate', '贴现率']);
+    }
+    if (CTX.unit === 6) {
+      ENTRIES.push(['CA', 'CA', 'Current Account', '经常账户']);
+    }
+  }
+
+  const DICT = new Map();
+  for (const [tok, key, en, zh] of ENTRIES) DICT.set(tok, { tok, key, en, zh });
+
+  const escRe = (s) => s.replace(/[.*+?^()|[\]{}\\]/g, '\\$&').replace(/\$/g, '\\$');
+  const sortedTokens = [...DICT.keys()].sort((a, b) => b.length - a.length);
+  const TOKEN_RE = new RegExp('(?<![A-Za-z0-9_])(' + sortedTokens.map(escRe).join('|') + ')(?![A-Za-z0-9_ₓᵧ])', 'g');
+  const AP_EXAM_FOLLOW_RE = /^\s*(?:Micro|Macro|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
+  const AD_BEFORE_AS_RE = /AD\s*(?:[–—\-/&]|and|与|和)?\s*$/;
+  const CJK_RE = /[\u4e00-\u9fff]/;
+
+  function detectLangMode(el, text) {
+    if (el.closest('.t-en')) return 'en';
+    if (el.closest('.t-zh')) return 'zh';
+    if (HAS_BILINGUAL && !CJK_RE.test(text)) return 'bi';
+    return CJK_RE.test(text) ? 'zh' : 'en';
+  }
+
+  function alreadyHasFull(text, info, langMode) {
+    const low = text.toLowerCase();
+    if (langMode !== 'zh' && low.includes(info.en.toLowerCase())) return true;
+    if (langMode !== 'en' && text.includes(info.zh)) return true;
+    return false;
+  }
+
+  function isDefinitionInParens(text, startIdx, endIdx) {
+    const before = text.slice(0, startIdx);
+    const after = text.slice(endIdx);
+    const openMatch = before.match(/([(（])\s*$/);
+    const closeMatch = after.match(/^\s*([)）])/);
+    if (!openMatch || !closeMatch) return false;
+    // Only treat as definition if there is descriptive text before the opening paren
+    return /[A-Za-z\u4e00-\u9fff]{2,}\s*$/.test(before.slice(0, openMatch.index));
+  }
+
+  function isInsideParens(text, startIdx) {
+    let depth = 0;
+    for (let i = 0; i < startIdx; i++) {
+      const ch = text[i];
+      if (ch === '(' || ch === '（') depth++;
+      else if ((ch === ')' || ch === '）') && depth > 0) depth--;
+    }
+    return depth > 0;
+  }
+
+  function makeFullSpan(info, langMode, inParens) {
+    const span = document.createElement('span');
+    span.className = 'abbr-full';
+    span.dataset.abbr = info.key;
+    span.dataset.lang = langMode;
+    const fmtEn = (s) => inParens ? ': ' + s : '(' + s + ')';
+    const fmtZh = (s) => inParens ? '：' + s : '（' + s + '）';
+    if (langMode === 'bi') {
+      const sEn = document.createElement('span');
+      sEn.className = 't-en';
+      sEn.textContent = fmtEn(info.en);
+      const sZh = document.createElement('span');
+      sZh.className = 't-zh';
+      sZh.textContent = fmtZh(info.zh);
+      span.append(sEn, sZh);
+    } else if (langMode === 'zh') {
+      span.textContent = fmtZh(info.zh);
+    } else {
+      span.textContent = fmtEn(info.en);
+    }
+    return span;
+  }
+
+  function shouldSkipElement(el) {
+    if (!el || el.nodeType !== 1) return true;
+    const tag = el.tagName;
+    if (['SCRIPT', 'STYLE', 'SVG', 'SUB', 'SUP', 'OPTION', 'TEXTAREA', 'INPUT', 'SELECT', 'NOSCRIPT'].includes(tag)) return true;
+    if (el.closest('svg, header.hud, footer, .abbr-full, .abbr-svg-key, .kicker, .eyebrow, .jump-bar, .jump-tabs, .hud-jumps, .controls, .readout, .slider-val')) return true;
+    return false;
+  }
+
+  function expandSlide(slideEl) {
+    if (!slideEl) return;
+    const seenEn = new Set();
+    const seenZh = new Set();
+
+    // Seed already-expanded tokens on this slide so re-runs are 100% idempotent
+    slideEl.querySelectorAll('.abbr-full[data-abbr]').forEach((el) => {
+      const key = el.dataset.abbr;
+      const lang = el.dataset.lang;
+      if (lang === 'en' || lang === 'bi') seenEn.add(key);
+      if (lang === 'zh' || lang === 'bi') seenZh.add(key);
+    });
+
+    const walker = document.createTreeWalker(slideEl, NodeFilter.SHOW_TEXT);
+    const baseNodes = [];
+    const calloutGroups = new Map();
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || shouldSkipElement(parent)) continue;
+      if (!node.nodeValue || !node.nodeValue.trim()) continue;
+      const callout = parent.closest('.callout, .callout-float');
+      if (callout) {
+        if (!calloutGroups.has(callout)) calloutGroups.set(callout, []);
+        calloutGroups.get(callout).push(node);
+      } else {
+        baseNodes.push(node);
+      }
+    }
+
+    function processNodes(nodes, sEn, sZh) {
+      for (const textNode of nodes) {
+        const text = textNode.nodeValue;
+        const parent = textNode.parentElement;
+        if (!parent || !parent.isConnected) continue;
+        const langMode = detectLangMode(parent, text);
+
+        TOKEN_RE.lastIndex = 0;
+        const matches = [];
+        let m;
+        while ((m = TOKEN_RE.exec(text)) !== null) {
+          const tok = m[1];
+          const info = DICT.get(tok);
+          if (!info) continue;
+          if (tok === 'AP' && AP_EXAM_FOLLOW_RE.test(text.slice(m.index + tok.length))) continue;
+          if (tok === 'AS' && !AD_BEFORE_AS_RE.test(text.slice(0, m.index))) continue;
+          if (tok === 'PC' && /^\s*\d/.test(text.slice(m.index + tok.length))) continue;
+          if (langMode === 'en' && sEn.has(info.key)) continue;
+          if (langMode === 'zh' && sZh.has(info.key)) continue;
+          if (langMode === 'bi' && sEn.has(info.key) && sZh.has(info.key)) continue;
+          if (isDefinitionInParens(text, m.index, m.index + tok.length) && alreadyHasFull(parent.textContent || text, info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const scopeText = parent.textContent || text;
+          if (alreadyHasFull(scopeText, info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const nextFrag = text.slice(m.index + tok.length);
+          if (/^\s*[(（]/.test(nextFrag) && alreadyHasFull(nextFrag.slice(0, 48), info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const effectiveLang = langMode === 'bi'
+            ? (sEn.has(info.key) ? 'zh' : sZh.has(info.key) ? 'en' : 'bi')
+            : langMode;
+          if (effectiveLang !== 'zh') sEn.add(info.key);
+          if (effectiveLang !== 'en') sZh.add(info.key);
+          matches.push({ start: m.index, end: m.index + tok.length, info, effectiveLang, inParens: isInsideParens(text, m.index) });
+        }
+
+        if (!matches.length) continue;
+        const frag = document.createDocumentFragment();
+        let cursor = 0;
+        for (const hit of matches) {
+          if (hit.end > cursor) frag.append(document.createTextNode(text.slice(cursor, hit.end)));
+          frag.append(makeFullSpan(hit.info, hit.effectiveLang, hit.inParens));
+          cursor = hit.end;
+        }
+        if (cursor < text.length) frag.append(document.createTextNode(text.slice(cursor)));
+        textNode.replaceWith(frag);
+      }
+    }
+
+    processNodes(baseNodes, seenEn, seenZh);
+    for (const [calloutEl, nodes] of calloutGroups.entries()) {
+      const cEn = new Set(seenEn);
+      const cZh = new Set(seenZh);
+      calloutEl.querySelectorAll('.abbr-full[data-abbr]').forEach((el) => {
+        const key = el.dataset.abbr, lang = el.dataset.lang;
+        if (lang === 'en' || lang === 'bi') cEn.add(key);
+        if (lang === 'zh' || lang === 'bi') cZh.add(key);
+      });
+      processNodes(nodes, cEn, cZh);
+    }
+
+    // Add a clean compact legend below SVG diagrams for SVG-only abbreviations not yet expanded in prose
+    const svgs = slideEl.querySelectorAll('svg');
+    for (const svg of svgs) {
+      if (svg.dataset.abbrKeyed === '1') continue;
+      const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+      if (vb.length === 4 && vb[2] < 180) continue;
+      const svgMissing = [];
+      const localSeen = new Set();
+      svg.querySelectorAll('text').forEach((tEl) => {
+        if (tEl.querySelector('tspan[dy]')) return;
+        const raw = (tEl.textContent || '').trim();
+        if (!raw) return;
+        TOKEN_RE.lastIndex = 0;
+        let m;
+        while ((m = TOKEN_RE.exec(raw)) !== null) {
+          const tok = m[1];
+          const info = DICT.get(tok);
+          if (!info) continue;
+          if (tok === 'AP' && AP_EXAM_FOLLOW_RE.test(raw.slice(m.index + tok.length))) continue;
+          if (tok === 'AS' && !AD_BEFORE_AS_RE.test(raw.slice(0, m.index))) continue;
+          if (tok === 'PC' && /^\s*\d/.test(raw.slice(m.index + tok.length))) continue;
+          if (seenEn.has(info.key) && seenZh.has(info.key)) continue;
+          if (localSeen.has(info.key)) continue;
+          localSeen.add(info.key);
+          svgMissing.push(info);
+        }
+      });
+      svg.dataset.abbrKeyed = '1';
+      if (!svgMissing.length) continue;
+      const items = svgMissing.slice(0, 7);
+      const keyBar = document.createElement('div');
+      keyBar.className = 'abbr-svg-key';
+      if (HAS_BILINGUAL) {
+        const enSpan = document.createElement('span');
+        enSpan.className = 't-en';
+        enSpan.innerHTML = '<strong>Key:</strong> ' + items.map((x) => x.tok + ' (' + x.en + ')').join(' · ');
+        const zhSpan = document.createElement('span');
+        zhSpan.className = 't-zh';
+        zhSpan.innerHTML = '<strong>图示简写：</strong>' + items.map((x) => x.tok + '（' + x.zh + '）').join(' · ');
+        keyBar.append(enSpan, zhSpan);
+      } else {
+        keyBar.innerHTML = '<strong>简写对照：</strong>' + items.map((x) => x.tok + ' (' + x.en + ' / ' + x.zh + ')').join(' · ');
+      }
+      for (const x of items) { seenEn.add(x.key); seenZh.add(x.key); }
+      svg.insertAdjacentElement('afterend', keyBar);
+    }
+  }
+
+  let mutating = false;
+  function expandAllSlides() {
+    if (mutating) return;
+    mutating = true;
+    try {
+      document.querySelectorAll('.slide').forEach(expandSlide);
+    } finally {
+      mutating = false;
+    }
+  }
+
+  expandAllSlides();
+
+  const stageEl = document.getElementById('stage') || document.body;
+  let queued = false;
+  const observer = new MutationObserver(() => {
+    if (mutating || queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const active = document.querySelector('.slide.active');
+      if (active) {
+        mutating = true;
+        try { expandSlide(active); } finally { mutating = false; }
+      }
+    });
+  });
+  observer.observe(stageEl, { childList: true, subtree: true });
+})();
+/* === ECON_ABBR_JS_END === */
+
+
+/* === Portal Embed Bridge === */
+(function portalEmbedBridge() {
+  const qs = new URLSearchParams(location.search);
+  const embedded = qs.get('embed') === '1' || window.self !== window.top;
+  if (embedded) document.documentElement.classList.add('portal-embed');
+
+  function clampSlide(n) {
+    const idx = Number(n);
+    if (!Number.isFinite(idx)) return 0;
+    return Math.max(0, Math.min(SLIDES.length - 1, Math.trunc(idx)));
+  }
+  function clampStep(sIdx, st) {
+    const num = Number(st);
+    const max = typeof maxSteps === 'function' ? maxSteps(sIdx) : 1;
+    if (!Number.isFinite(num) || num < 1) return 1;
+    return Math.min(max, Math.trunc(num));
+  }
+  function parseHashTarget() {
+    if (!location.hash) return null;
+    const mS = location.hash.match(/(?:^|[#&])s=(\d+)/);
+    const mSt = location.hash.match(/(?:^|[#&])st=(\d+)/);
+    if (!mS && !mSt) return null;
+    const sIdx = mS ? clampSlide(Number(mS[1]) - 1) : slideIdx;
+    const st = mSt ? clampStep(sIdx, Number(mSt[1])) : 1;
+    return { sIdx, st };
+  }
+  function notifyParent() {
+    if (!embedded || window.parent === window) return;
+    const badgeEl = document.getElementById('slideBadge');
+    const badge = badgeEl ? badgeEl.textContent.trim() : (SLIDES[slideIdx] && SLIDES[slideIdx].badge) || '';
+    try {
+      window.parent.postMessage({
+        type: 'portal-slide-state',
+        slide: slideIdx + 1,
+        step: stepIdx,
+        total: SLIDES.length,
+        badge,
+      }, location.origin);
+    } catch {}
+  }
+
+  const origGo = go;
+  go = function wrappedPortalGo(s, st) {
+    origGo(s, st);
+    notifyParent();
+  };
+
+  // Honor initial #s=N&st=K on decks that did not parse hash on startup (e.g., 1.1-1.2, 1.3-1.4).
+  const initialTarget = parseHashTarget();
+  if (initialTarget && (initialTarget.sIdx !== slideIdx || initialTarget.st !== stepIdx)) {
+    go(initialTarget.sIdx, initialTarget.st);
+  } else {
+    notifyParent();
+  }
+
+  window.addEventListener('hashchange', () => {
+    const target = parseHashTarget();
+    if (target) go(target.sIdx, target.st);
+  });
+
+  const langBtn = document.getElementById('langBtn');
+  if (langBtn) langBtn.addEventListener('click', () => setTimeout(notifyParent, 0));
+
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'portal-slide-go') {
+      const sIdx = clampSlide(Number(e.data.slide) - 1);
+      const st = clampStep(sIdx, e.data.step || 1);
+      if (sIdx !== slideIdx || st !== stepIdx) go(sIdx, st);
+    } else if (e.data.type === 'portal-slide-nav') {
+      if (e.data.dir === 'prev') prev();
+      else if (e.data.dir === 'next') next();
+    } else if (e.data.type === 'portal-slide-focus') {
+      window.focus();
+    } else if (e.data.type === 'portal-slide-lang' && typeof setLang === 'function') {
+      if (e.data.lang === 'en' || e.data.lang === 'zh') {
+        setLang(e.data.lang);
+        notifyParent();
+      }
+    }
+  });
+
+  if (embedded) {
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) {
+        try { window.parent.postMessage({ type: 'portal-slide-escape' }, location.origin); } catch {}
+      }
+    });
+  }
+})();
+
+</script>
+</body>
+</html>
