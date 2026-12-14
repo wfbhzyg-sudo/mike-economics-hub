@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP Micro 2.5 · Other Elasticities (交叉价格弹性 (XED) 与收入弹性 (YED))</title>
+<style>
+:root {
+  --bg: #FAF8F3;
+  --surface: #FFFFFF;
+  --surface-alt: #F2EFE7;
+  --ink: #162436;
+  --muted: #4A5B6E;
+  --line: #DDD6C8;
+  --accent: #0E7490;
+  --accent-soft: #E0F2F7;
+  --warm: #C2410C;
+  --warm-soft: #FFEDD5;
+  --green: #15803D;
+  --green-soft: #DCFCE7;
+  --red: #B91C1C;
+  --red-soft: #FEE2E2;
+  --purple: #6D28D9;
+  --purple-soft: #EDE9FE;
+  --shadow: 0 10px 28px rgba(22, 36, 54, 0.08);
+  --font-serif: Georgia, "Songti SC", "STSong", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+}
+html.dark {
+  --bg: #0F1722;
+  --surface: #182334;
+  --surface-alt: #1E2C40;
+  --ink: #F1F5F9;
+  --muted: #B6C3D4;
+  --line: #2B3B52;
+  --accent: #38BDF8;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --warm: #FB923C;
+  --warm-soft: rgba(251, 146, 60, 0.14);
+  --green: #4ADE80;
+  --green-soft: rgba(74, 222, 128, 0.14);
+  --red: #F87171;
+  --red-soft: rgba(248, 113, 113, 0.15);
+  --purple: #C084FC;
+  --purple-soft: rgba(192, 132, 252, 0.15);
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.t-zh { display: none; }
+html.lang-zh .t-en { display: none; }
+html.lang-zh .t-zh { display: inline; }
+
+.app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+
+header.hud {
+  height: 52px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 18px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  z-index: 20;
+}
+.hud-left, .hud-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.course-pill {
+  font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: var(--ink); color: var(--bg); white-space: nowrap;
+}
+#slideBadge {
+  font-size: 15px; font-weight: 600; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;
+}
+.jump-bar { display: flex; align-items: center; gap: 4px; background: var(--surface-alt); padding: 3px; border-radius: 999px; }
+.jump-btn {
+  border: 0; background: transparent; color: var(--muted);
+  font: 600 13px/1 var(--font-sans); padding: 6px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.jump-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+.ctrl-btn {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 600 13.5px/1 var(--font-sans); padding: 7px 11px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+}
+.ctrl-btn:hover { background: var(--surface-alt); }
+.ctrl-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+main#stage { position: relative; flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden; }
+.slide {
+  position: absolute; inset: 0; display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  padding: clamp(14px, 2vh, 26px) clamp(22px, 3.8vw, 56px);
+  overflow-y: auto;
+}
+.slide.active { display: flex; }
+.slide-inner { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: clamp(12px, 1.6vh, 20px); }
+
+.eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1.slide-title { font-family: var(--font-serif); font-size: clamp(28px, 2.85vw, 42px); line-height: 1.2; font-weight: 700; color: var(--ink); }
+.hl { color: var(--warm); }
+.hl-b { color: var(--accent); }
+.hl-g { color: var(--green); }
+.hl-r { color: var(--red); }
+.abbr { font-size: 0.78em; font-weight: 500; opacity: 0.82; font-family: var(--font-sans); }
+sub { font-size: 0.72em; line-height: 0; vertical-align: -0.22em; font-weight: 700; }
+
+/* Progressive Reveal */
+@keyframes stepIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.step-item:not(.shown) { display: none !important; }
+.step-item.shown { animation: stepIn 0.24s ease both; }
+.step-item.dimmed { opacity: 0.54; }
+
+/* Story & Discovery Cards (Big >= 20px Back-Row Text) */
+.story-card {
+  background: var(--surface); border: 1.5px solid var(--line);
+  border-left: 6px solid var(--warm); border-radius: 16px;
+  padding: 18px 24px; box-shadow: var(--shadow);
+  font-size: clamp(20px, 1.85vw, 25px); line-height: 1.48;
+}
+.ask-card {
+  background: var(--accent-soft); border: 2px solid var(--accent);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
+}
+.ask-badge {
+  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+  background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.reveal-card {
+  background: var(--green-soft); border: 2px solid var(--green);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
+}
+.aha-badge {
+  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+  background: var(--green); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.warn-card {
+  background: var(--red-soft); border: 2px solid var(--red);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(19px, 1.75vw, 23px); line-height: 1.46;
+}
+.formula-banner {
+  background: var(--surface); border: 2px solid var(--accent); border-radius: 16px;
+  padding: 16px 24px; box-shadow: var(--shadow); text-align: center;
+  font-size: clamp(21px, 2vw, 27px); font-weight: 800; color: var(--ink);
+}
+
+/* Discovery Number Table */
+.econ-table {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px;
+  overflow: hidden; box-shadow: var(--shadow);
+  font-size: clamp(19px, 1.7vw, 23px);
+}
+.econ-table th {
+  background: var(--surface-alt); padding: 12px 16px; text-align: center;
+  font-weight: 800; color: var(--ink); border-bottom: 2px solid var(--line);
+}
+.econ-table td {
+  padding: 12px 16px; text-align: center; border-bottom: 1px solid var(--line); font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.econ-table tr:last-child td { border-bottom: 0; }
+.econ-table tr.hi-row td { background: var(--warm-soft); font-weight: 800; }
+.econ-table tr.win-row td { background: var(--green-soft); font-weight: 800; }
+.econ-table tr.step-row:not(.shown) { display: none; }
+.econ-table tr.step-row.shown { animation: stepIn 0.24s ease both; }
+.cell-reveal { opacity: 0; transition: opacity 0.25s ease; }
+.cell-reveal.shown { opacity: 1; }
+
+/* Stacked rows */
+.step-stack { display: flex; flex-direction: column; gap: 11px; }
+.big-row {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 14px 20px; box-shadow: var(--shadow); display: flex; gap: 14px; align-items: flex-start;
+}
+.big-row.accent { border-left: 6px solid var(--accent); }
+.big-row.warm { border-left: 6px solid var(--warm); }
+.big-row.green { border-left: 6px solid var(--green); }
+.big-row.red { border-left: 6px solid var(--red); }
+.big-row.purple { border-left: 6px solid var(--purple); }
+.row-num {
+  flex: 0 0 38px; height: 38px; border-radius: 10px;
+  background: var(--surface-alt); color: var(--ink);
+  font-weight: 800; font-size: 19px; display: grid; place-items: center;
+}
+.row-body { flex: 1; min-width: 0; }
+.row-head { font-size: clamp(19px, 1.75vw, 23px); font-weight: 700; line-height: 1.32; margin-bottom: 3px; }
+.row-text { font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.44; color: var(--muted); }
+.row-text strong { color: var(--ink); }
+
+/* Split Graph + Guided Discovery Panel */
+.split-stage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr); gap: 22px; align-items: center; }
+.graph-card {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px;
+  padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center;
+}
+.graph-card svg { width: 100%; height: auto; max-height: min(470px, 56vh); display: block; }
+.graph-card figure { width: 100%; margin: 0; }
+.graph-card figcaption { display: none; }
+.graph-caption {
+  margin-top: 10px; width: 100%; background: var(--surface-alt); border-radius: 10px;
+  padding: 10px 14px; font-size: clamp(17px, 1.45vw, 18.5px); line-height: 1.4; color: var(--ink); font-weight: 600;
+}
+svg text.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.svg-step { opacity: 0; transition: opacity 0.3s ease; }
+.svg-step.shown { opacity: 1; }
+
+.step-spotlight { display: flex; flex-direction: column; gap: 10px; }
+.spot-card {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 13px 18px; font-size: clamp(18.5px, 1.65vw, 21.5px); line-height: 1.42;
+  box-shadow: var(--shadow);
+}
+.spot-card.dimmed { padding: 9px 15px; font-size: 17.5px; line-height: 1.35; box-shadow: none; }
+.spot-card.current { border-color: var(--accent); border-width: 2.5px; background: var(--accent-soft); }
+.spot-card.warn-spot { border-color: var(--red); background: var(--red-soft); }
+.spot-card.win-spot { border-color: var(--green); background: var(--green-soft); }
+.spot-tag { display: inline-block; font-size: 13.5px; font-weight: 800; letter-spacing: 0.04em; color: var(--accent); margin-bottom: 4px; }
+.spot-card.warn-spot .spot-tag { color: var(--red); }
+.spot-card.win-spot .spot-tag { color: var(--green); }
+
+/* Compare columns */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.compare-col {
+  background: var(--surface); border: 2px solid var(--line); border-radius: 16px;
+  padding: 18px 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 11px;
+}
+.compare-col.left { border-top: 6px solid var(--accent); }
+.compare-col.right { border-top: 6px solid var(--warm); }
+.compare-col h2 { font-size: clamp(20px, 1.85vw, 25px); line-height: 1.25; }
+.compare-item {
+  background: var(--surface-alt); border-radius: 10px; padding: 11px 15px;
+  font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.4;
+}
+
+/* Interactive Lab Controls */
+.lab-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 10px; width: 100%; }
+.lab-btn {
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 700 15.5px/1.2 var(--font-sans); padding: 9px 14px; border-radius: 10px; cursor: pointer;
+}
+.lab-btn:hover { background: var(--surface-alt); }
+.lab-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.lab-slider-row {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  background: var(--surface-alt); padding: 10px 16px; border-radius: 12px; font-size: 18px; font-weight: 700; margin-top: 8px;
+}
+.lab-slider-row input[type="range"] { flex: 1; height: 8px; accent-color: var(--accent); cursor: pointer; }
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.metric-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; text-align: center; }
+.metric-lbl { font-size: 14.5px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+.metric-val { font-size: clamp(20px, 1.9vw, 24px); font-weight: 800; color: var(--ink); }
+
+/* Classifier & Interactive Quiz Cards */
+.cls-list { display: flex; flex-direction: column; gap: 10px; }
+.cls-item {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 13px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  box-shadow: var(--shadow); font-size: clamp(18px, 1.55vw, 20.5px); font-weight: 600;
+}
+.cls-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.cls-btn {
+  border: 1.5px solid var(--line); background: var(--surface-alt); color: var(--ink);
+  font: 700 15.5px/1.1 var(--font-sans); padding: 8px 13px; border-radius: 9px; cursor: pointer;
+}
+.cls-btn.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+.cls-btn.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+
+/* Chain Builder */
+.chain-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.chain-tile {
+  border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 700 18.5px/1.3 var(--font-sans); padding: 13px 16px; border-radius: 12px; cursor: pointer; box-shadow: var(--shadow);
+}
+.chain-tile:hover { border-color: var(--accent); }
+.chain-tile.picked { opacity: 0.35; pointer-events: none; }
+.chain-slot { background: var(--accent-soft); border: 2px solid var(--accent); color: var(--ink); font-size: 18.5px; font-weight: 700; padding: 11px 15px; border-radius: 12px; }
+.chain-arrow { font-size: 22px; font-weight: 800; color: var(--warm); }
+
+/* MCQ & FRQ */
+.mcq-fig-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow); }
+.mcq-fig-box figure { margin: 0; }
+.mcq-fig-box svg { width: 100%; height: auto; max-height: 255px; display: block; }
+.mcq-fig-box figcaption { display: none; }
+.mcq-stem { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 16px 22px; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.46; box-shadow: var(--shadow); }
+.mcq-clue { background: #FEF08A; color: #162436; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+.mcq-coach { background: var(--warm-soft); border-left: 5px solid var(--warm); border-radius: 10px; padding: 12px 16px; font-size: 18px; line-height: 1.44; }
+.mcq-opts { display: flex; flex-direction: column; gap: 8px; }
+.mcq-opt {
+  text-align: left; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 12px; padding: 11px 16px; font: 500 clamp(17px, 1.45vw, 19.5px)/1.36 var(--font-sans);
+  cursor: pointer; display: flex; gap: 11px; align-items: baseline;
+}
+.mcq-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
+.mcq-opt b { flex: 0 0 24px; font-size: 18.5px; color: var(--accent); }
+.mcq-opt.correct { background: var(--green-soft); border-color: var(--green); border-width: 2px; }
+.mcq-opt.wrong { background: var(--red-soft); border-color: var(--red); }
+.mcq-exp { background: var(--green-soft); border-left: 5px solid var(--green); border-radius: 12px; padding: 13px 18px; font-size: 18px; line-height: 1.44; display: none; }
+.mcq-exp.shown { display: block; }
+
+.frq-prompt { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 18px 24px; font-size: clamp(19px, 1.7vw, 22.5px); line-height: 1.5; box-shadow: var(--shadow); }
+.frq-input { width: 100%; min-height: 82px; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 16px; font: 500 18.5px/1.44 var(--font-sans); background: var(--surface); color: var(--ink); }
+.frq-rubric { display: none; background: var(--green-soft); border: 1.5px solid var(--green); border-radius: 14px; padding: 16px 22px; font-size: clamp(18px, 1.55vw, 20px); line-height: 1.5; }
+.frq-rubric.shown { display: block; }
+
+footer.dock {
+  height: 52px; flex-shrink: 0;
+  display: flex; align-items: center; gap: 14px; padding: 0 20px;
+  background: var(--surface); border-top: 1px solid var(--line); z-index: 20;
+}
+.nav-btn { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 700 15px/1 var(--font-sans); padding: 9px 17px; border-radius: 999px; cursor: pointer; }
+.nav-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.prog-track { flex: 1; height: 7px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; }
+#progFill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--warm)); transition: width 0.25s ease; }
+#stepHint { font-size: 15px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+canvas#penCanvas { position: fixed; inset: 52px 0 52px 0; z-index: 15; pointer-events: none; }
+canvas#penCanvas.drawing { pointer-events: auto; cursor: crosshair; }
+
+@media (max-width: 1180px) {
+  .jump-bar { display: none; }
+}
+@media (max-width: 1120px), (max-height: 800px) {
+  .slide { padding: 10px 22px; }
+  .slide-inner { gap: 9px; }
+  h1.slide-title { font-size: clamp(23px, 2.35vw, 32px); }
+  .story-card, .ask-card, .reveal-card, .warn-card { padding: 12px 16px; font-size: clamp(17.5px, 1.65vw, 20.5px); line-height: 1.38; }
+  .big-row { padding: 10px 15px; }
+  .row-head { font-size: clamp(17.5px, 1.6vw, 20px); }
+  .row-text { font-size: clamp(17px, 1.45vw, 18.5px); }
+  .spot-card { padding: 10px 14px; font-size: clamp(17px, 1.5vw, 19px); }
+  .spot-card.dimmed { padding: 7px 12px; font-size: 17px; }
+  .graph-card { padding: 10px; }
+  .graph-card svg { max-height: 44vh; }
+  .graph-caption { padding: 8px 12px; font-size: 17px; }
+  .mcq-fig-box svg { max-height: 195px; }
+  .mcq-stem { padding: 11px 15px; font-size: 17.5px; }
+  .mcq-opts { gap: 6px; }
+  .mcq-opt { padding: 8px 13px; font-size: 17px; }
+  .mcq-exp { padding: 9px 13px; font-size: 17px; }
+  .econ-table th, .econ-table td { padding: 9px 12px; font-size: 18px; }
+  .cls-item { padding: 10px 14px; font-size: 17.5px; }
+  .compare-col { padding: 13px 16px; gap: 8px; }
+  .compare-item { padding: 9px 13px; font-size: 17.5px; }
+  .frq-prompt { padding: 13px 18px; font-size: 18px; }
+  .frq-input { min-height: 64px; font-size: 17.5px; }
+  .frq-rubric { padding: 12px 16px; font-size: 17px; }
+}
+@media (max-width: 860px) {
+  .split-stage, .compare-grid { grid-template-columns: 1fr; }
+}
+
+/* === ECON_ABBR_CSS_START === */
+.abbr-full {
+  font-size: 0.78em;
+  font-weight: 500;
+  opacity: 0.80;
+  margin-left: 0.16em;
+  text-transform: none;
+  letter-spacing: 0;
+  font-style: normal;
+  white-space: normal;
+}
+h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
+  font-size: 0.48em;
+  vertical-align: middle;
+  opacity: 0.84;
+}
+.abbr-svg-key {
+  margin-top: 6px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted, #94a3b8);
+  background: rgba(127, 127, 127, 0.09);
+  text-align: center;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+.abbr-svg-key strong {
+  color: var(--ink, inherit);
+  font-weight: 600;
+}
+/* === ECON_ABBR_CSS_END === */
+
+/* === Portal Embed Adapter === */
+html.portal-embed .home-link,
+html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
+@media (max-width: 1180px) {
+  html.portal-embed header.hud { gap: 8px; padding-inline: 12px; }
+  html.portal-embed header.hud .pill,
+  html.portal-embed header.hud .brand-tag { max-width: 440px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.portal-embed header.hud .jump-tabs,
+  html.portal-embed header.hud .hud-jumps { display: none !important; }
+}
+@media (max-height: 680px) {
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; overflow-y: auto !important; padding-top: 14px !important; padding-bottom: 14px !important; }
+  html.portal-embed .scene-head { margin-bottom: 10px !important; }
+}
+@media (max-width: 720px) {
+  html.portal-embed header.hud { flex-wrap: nowrap; height: 42px; min-height: 42px; padding: 0 10px; gap: 6px; }
+  html.portal-embed header.hud #slideBadge { display: none !important; }
+  html.portal-embed header.hud .controls { gap: 4px; flex-wrap: nowrap; }
+  html.portal-embed header.hud .ctrl-btn,
+  html.portal-embed header.hud .ghost-btn { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
+  html.portal-embed header.hud #replayBtn,
+  html.portal-embed header.hud #fsBtn,
+  html.portal-embed header.hud #penBtn { display: none !important; }
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; align-items: stretch !important; overflow-y: auto !important; padding: 14px 12px 16px !important; }
+  html.portal-embed .footer,
+  html.portal-embed footer.dock { padding: 0 10px; gap: 6px; }
+  html.portal-embed #stepHint { font-size: 11px; white-space: nowrap; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hud">
+    <div class="hud-left">
+      <span class="course-pill">AP Micro 2.5</span>
+      <span id="slideBadge"></span>
+      <div class="jump-bar">
+        <button type="button" class="jump-btn active" data-jump="0"><span class="t-en">1. Story &amp; Intuition</span><span class="t-zh">1. 情境与推导</span></button><button type="button" class="jump-btn" data-jump="2"><span class="t-en">2. Core Model</span><span class="t-zh">2. 核心图示</span></button><button type="button" class="jump-btn" data-jump="4"><span class="t-en">3. Formula &amp; Lab</span><span class="t-zh">3. 演算与实验</span></button><button type="button" class="jump-btn" data-jump="6"><span class="t-en">4. Recap &amp; Traps</span><span class="t-zh">4. 复盘与避坑</span></button><button type="button" class="jump-btn" data-jump="7"><span class="t-en">5. AP Practice &amp; FRQ</span><span class="t-zh">5. 真题与 FRQ</span></button>
+      </div>
+    </div>
+    <div class="hud-right">
+      <button type="button" class="ctrl-btn" id="penBtn"><span class="t-en">Pen (D)</span><span class="t-zh">画笔 (D)</span></button>
+      <button type="button" class="ctrl-btn" id="langBtn">EN / 中文 (L)</button>
+      <button type="button" class="ctrl-btn" id="themeBtn"><span class="t-en">Dark (T)</span><span class="t-zh">黑板 (T)</span></button>
+      <button type="button" class="ctrl-btn" id="fsBtn"><span class="t-en">Full (F)</span><span class="t-zh">全屏 (F)</span></button>
+    </div>
+  </header>
+
+  <main id="stage"></main>
+  <canvas id="penCanvas"></canvas>
+
+  <footer class="dock">
+    <button type="button" class="nav-btn" id="prevBtn"><span class="t-en">← Prev</span><span class="t-zh">← 上一步</span></button>
+    <button type="button" class="nav-btn primary" id="nextBtn"><span class="t-en">Next Step →</span><span class="t-zh">下一步 →</span></button>
+    <div class="prog-track"><div id="progFill"></div></div>
+    <span id="stepHint"></span>
+  </footer>
+</div>
+
+<script>
+const SLIDES = [{"badge":"2.5 · New-Lesson Hook","badgeZh":"2.5 · 新课情境导入","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Signs Matter Here! NEVER Drop the + or −!</span><span class=\"t-zh\">第一幕 · 这里的正负号就是命根子，绝对不能取绝对值！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Coke Rises +10%: Pepsi Jumps <span class=\"hl-g\">+15%</span>, Ice Drops <span class=\"hl-r\">−8%</span></span><span class=\"t-zh\">可乐涨 10%：百事销量 <span class=\"hl-g\">+15%</span>，冰块销量 <span class=\"hl-r\">−8%</span></span></h1>\n      <div class=\"story-card step-item\" data-step=\"1\"><span class=\"t-en\">Unlike PED (where we take |E<sub>d</sub>|), when TWO different goods interact — or when your income changes — the <strong>PLUS or MINUS sign</strong> tells the entire story!</span><span class=\"t-zh\">不同于需求价格弹性习惯取绝对值，当分析<strong>两种商品关系（XED）</strong>或<strong>收入变化（YED）</strong>时，<strong>正负号</strong>直接决定商品属性！</span></div>\n      <div class=\"ask-card step-item\" data-step=\"2\">\n        <div class=\"ask-badge\"><span class=\"t-en\">ASK THE CLASS · PREDICT FIRST!</span><span class=\"t-zh\">全班先猜 · 先想再点！</span></div><br>\n        <span class=\"t-en\">If Cross-Price Elasticity is <strong>+1.5</strong> vs. <strong>−0.8</strong>, which pair are Substitutes and which are Complements?</span><span class=\"t-zh\">交叉弹性为 <strong>+1.5</strong> 和 <strong>−0.8</strong>，哪对是替代品、哪对是互补品？</span>\n      </div>\n      <div class=\"reveal-card step-item\" data-step=\"3\">\n        <div class=\"aha-badge\"><span class=\"t-en\">DISCOVERY</span><span class=\"t-zh\">课堂顿悟</span></div><br>\n        <span class=\"t-en\"><strong>+1.5 = SUBSTITUTES!</strong> (P<sub>A</sub> ↑ → Q<sub>d</sub><sub>B</sub> ↑, same sign!). <strong>−0.8 = COMPLEMENTS!</strong> (P<sub>A</sub> ↑ → Q<sub>d</sub><sub>B</sub> ↓, opposite signs!)</span><span class=\"t-zh\"><strong>+1.5 = 替代品！</strong>（A 涨价带动 B 多卖，同号为正）；<strong>−0.8 = 互补品！</strong>（A 涨价连累 B 少卖，异号为负）！</span>\n      </div>\n      <div class=\"story-card step-item\" data-step=\"4\" style=\"border-left-color:var(--accent);\"><span class=\"t-en\"><strong>XED = %ΔQ<sub>d</sub>(A) / %ΔP(B)</strong> (+ Substitute, − Complement). <strong>YED = %ΔQ<sub>d</sub> / %ΔIncome</strong> (+ Normal: 0&lt;YED&lt;1 Necessity, YED&gt;1 Luxury; − Inferior)!</span><span class=\"t-zh\"><strong>XED（交叉弹性）</strong>：正替代、负互补；<strong>YED（收入弹性）</strong>：正正常品（&gt;1 奢侈品、0~1 必需品）、负低档品！</span></div>\n    "},{"badge":"2.5 · Numbers First","badgeZh":"2.5 · 用小数字推出规律","steps":4,"html":"\n        <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Don’t Memorize — Derive the Rule From Real Numbers!</span><span class=\"t-zh\">第一幕 · 绝不死记硬背——用具体数字自己推出规律！</span></div>\n        <h1 class=\"slide-title\"><span class=\"t-en\">The Sign Map: Never Drop + or − in Topic 2.5!</span><span class=\"t-zh\">符号对照表：2.5 节绝对不能丢掉正负号！</span></h1>\n        <table class=\"econ-table\"><thead><tr><th><span class=\"t-en\">Metric</span><span class=\"t-zh\">指标</span></th><th><span class=\"t-en\">Value</span><span class=\"t-zh\">数值</span></th><th><span class=\"t-en\">Classification</span><span class=\"t-zh\">商品定性</span></th><th><span class=\"t-en\">Real Example</span><span class=\"t-zh\">生活例子</span></th></tr></thead><tbody><tr><td>XED</td><td><strong style=\"color:var(--green)\">+1.8</strong></td><td>Substitutes</td><td>Pepsi &amp; Coke</td></tr><tr class=\"step-row\" data-step=\"2\"><td>XED</td><td><strong class=\"hl-r\">−0.9</strong></td><td>Complements</td><td>Printers &amp; Ink</td></tr><tr class=\"step-row win-row\" data-step=\"3\"><td>YED</td><td><strong style=\"color:var(--accent)\">+2.4 (&gt;1)</strong></td><td>Normal Luxury</td><td>Designer Bags</td></tr><tr class=\"step-row hi-row\" data-step=\"4\"><td>YED</td><td><strong class=\"hl-r\">−0.6 (&lt;0)</strong></td><td>Inferior Good</td><td>Bus Rides / Instant Noodles</td></tr></tbody></table>\n        <div class=\"ask-card step-item\" data-step=\"3\">\n          <div class=\"ask-badge\"><span class=\"t-en\">PREDICT BEFORE WE CLICK</span><span class=\"t-zh\">先猜再点</span></div><br>\n          <span class=\"t-en\">If your income rises +10% and your milk spending rises +3% (YED = +0.3), is milk Inferior or a Normal Necessity?</span><span class=\"t-zh\">收入涨 10%、买牛奶涨 3%（YED = +0.3），牛奶是低档品还是正常必需品？</span>\n        </div>\n        <div class=\"reveal-card step-item\" data-step=\"4\">\n          <div class=\"aha-badge\"><span class=\"t-en\">AHA! RULE DERIVED</span><span class=\"t-zh\">顿悟！规律自己出来了</span></div><br>\n          <span class=\"t-en\"><strong>NORMAL NECESSITY!</strong> Because YED is STILL POSITIVE (+0.3 &gt; 0, between 0 and 1)! Only <strong>negative YED (&lt; 0)</strong> is Inferior!</span><span class=\"t-zh\"><strong>正常必需品！</strong>因为 YED 依然是正数（0 &lt; +0.3 &lt; 1）！只有<strong>负数 YED（&lt; 0）</strong>才是低档品！</span>\n        </div>\n      "},{"badge":"2.5 · Core AP Model","badgeZh":"2.5 · 核心图示逐层拆解","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Now See Your Discovery Become the Official AP Diagram!</span><span class=\"t-zh\">第二幕 · 把刚推出的直觉画成 AP 官方核心图示！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Other Elasticities</span><span class=\"t-zh\">交叉价格弹性 (XED) 与收入弹性 (YED)</span></h1>\n      <div class=\"split-stage\">\n        <div class=\"graph-card\">\n          <svg class=\"lf-diagram-svg\" viewBox=\"0 0 560 224\" role=\"img\" aria-label=\"Sign and magnitude rules for cross-price elasticity and income elasticity\"><rect width=\"560\" height=\"224\" rx=\"8\" fill=\"#fcfcfa\"/><text x=\"280\" y=\"24\" text-anchor=\"middle\" font-size=\"11.8\" font-weight=\"700\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Cross-Price Elasticity (XED = %ΔQx / %ΔPy) — 必须保留正负号！</text><line x1=\"48\" y1=\"60\" x2=\"512\" y2=\"60\" stroke=\"#17324a\" stroke-width=\"2\"/><circle cx=\"280\" cy=\"60\" r=\"4\" fill=\"#17324a\"/><rect x=\"44\" y=\"72\" width=\"210\" height=\"42\" rx=\"6\" fill=\"#fbeee9\" stroke=\"#a64834\" stroke-width=\"1.4\"/><text x=\"149\" y=\"89.5\" text-anchor=\"middle\" font-size=\"11.2\" font-weight=\"700\" fill=\"#17324a\">XED &lt; 0 : Complements</text><text x=\"149\" y=\"104.5\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"500\" fill=\"#526677\">互补品（Py↑ → Qx↓）</text><rect x=\"306\" y=\"72\" width=\"210\" height=\"42\" rx=\"6\" fill=\"#e8f4ef\" stroke=\"#1c6b5e\" stroke-width=\"1.4\"/><text x=\"411\" y=\"89.5\" text-anchor=\"middle\" font-size=\"11.2\" font-weight=\"700\" fill=\"#17324a\">XED &gt; 0 : Substitutes</text><text x=\"411\" y=\"104.5\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"500\" fill=\"#526677\">替代品（Py↑ → Qx↑）</text><text x=\"280\" y=\"50\" text-anchor=\"middle\" font-size=\"10.3\" font-weight=\"650\" fill=\"#526677\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">0 (Unrelated 无关品)</text><text x=\"280\" y=\"140\" text-anchor=\"middle\" font-size=\"11.8\" font-weight=\"700\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Income Elasticity (YED = %ΔQ<tspan dy=\"4.2\" font-size=\"72%\">d</tspan><tspan dy=\"-4.2\">​</tspan> / %ΔIncome) — 区分劣等品与正常品！</text><line x1=\"48\" y1=\"168\" x2=\"512\" y2=\"168\" stroke=\"#17324a\" stroke-width=\"2\"/><circle cx=\"206\" cy=\"168\" r=\"4\" fill=\"#17324a\"/><circle cx=\"364\" cy=\"168\" r=\"4\" fill=\"#94621b\"/><text x=\"206\" y=\"158\" text-anchor=\"middle\" font-size=\"10.5\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">0</text><text x=\"364\" y=\"158\" text-anchor=\"middle\" font-size=\"10.5\" font-weight=\"650\" fill=\"#94621b\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">1</text><rect x=\"34\" y=\"178\" width=\"164\" height=\"34\" rx=\"6\" fill=\"#fbeee9\" stroke=\"#a64834\" stroke-width=\"1.4\"/><text x=\"116\" y=\"199.0\" text-anchor=\"middle\" font-size=\"11.2\" font-weight=\"700\" fill=\"#17324a\">YED &lt; 0 · Inferior 劣等品</text><rect x=\"210\" y=\"178\" width=\"148\" height=\"34\" rx=\"6\" fill=\"#eef4fa\" stroke=\"#1e5788\" stroke-width=\"1.4\"/><text x=\"284\" y=\"199.0\" text-anchor=\"middle\" font-size=\"11.2\" font-weight=\"700\" fill=\"#17324a\">0 &lt; YED &lt; 1 · 必需品</text><rect x=\"370\" y=\"178\" width=\"156\" height=\"34\" rx=\"6\" fill=\"#e8f4ef\" stroke=\"#1c6b5e\" stroke-width=\"1.4\"/><text x=\"448\" y=\"199.0\" text-anchor=\"middle\" font-size=\"11.2\" font-weight=\"700\" fill=\"#17324a\">YED &gt; 1 · 奢侈正常品</text></svg>\n          <div class=\"graph-caption step-item\" data-step=\"4\">\n            <span class=\"t-en\"><strong>Key Takeaway:</strong> NEVER drop the sign on XED or YED: XED &gt; 0 means substitutes, XED &lt; 0 means complements, XED = 0 means unrelated.</span><span class=\"t-zh\"><strong>一图口诀：</strong>终极防混口诀：“XED 管两货关系（正替负补），YED 管收入档次（负劣正正常，破一算奢华），正负号半步不能丢！”</span>\n          </div>\n        </div>\n        <div class=\"step-spotlight\">\n          \n      <div class=\"spot-card  step-item\" data-step=\"1\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 1 · READ THE MODEL</span><span class=\"t-zh\">第 1 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Calculate cross-price elasticity of demandretaining its sign to classify goods as substitutes（&gt; 0）, complements（&lt; 0）。</span><span class=\"t-zh\">先看题目提没提“第二个商品”：若涉及 Good A 价格变动引起 Good B 销量变动 → 走上轴 XED；若涉及消费者 Income 变动引起某商品销量变动 → 走下轴 YED。</span>\n      </div>\n    \n      <div class=\"spot-card  step-item\" data-step=\"2\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 2 · READ THE MODEL</span><span class=\"t-zh\">第 2 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Calculate income elasticity of demandretaining its sign to classify goods as inferior（&lt; 0）。</span><span class=\"t-zh\">定位上轴 XED 符号：负值落入左半轴 Complements（互补品，需求曲线反向移）；0 为无关品；正值落入右半轴 Substitutes（替代品，需求曲线与对方价格同向移）。</span>\n      </div>\n    \n      <div class=\"spot-card win-spot step-item\" data-step=\"3\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 3 · READ THE MODEL</span><span class=\"t-zh\">第 3 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Use given XED and YED coefficients to forecast the exact direction and percentage change in quantity demanded when a…</span><span class=\"t-zh\">定位下轴 YED 区间：负值落入左半轴 Inferior（劣等品）；0 到 +1 之间为 Normal &amp; Income-Inelastic（必需品）；</span>\n      </div>\n    \n          <div class=\"spot-card warn-spot step-item\" data-step=\"4\">\n            <div class=\"spot-tag\"><span class=\"t-en\">STEP 4 · LOCK IN THE RULE</span><span class=\"t-zh\">第 4 步 · 锁定核心判断规则</span></div>\n            <span class=\"t-en\">NEVER drop the sign on XED or YED: XED &gt; 0 means substitutes, XED &lt; 0 means complements, XED = 0 means unrelated.</span><span class=\"t-zh\">NEVER drop the sign on XED or YED: XED &gt; 0 means substitutes, XED &lt; 0 means complements.</span>\n          </div>\n        </div>\n      </div>\n    "},{"badge":"2.5 · How It Works","badgeZh":"2.5 · 核心传导机制精讲","steps":3,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Deepen the Intuition — Cause → Channel → Result!</span><span class=\"t-zh\">第二幕 · 深挖底层因果链条：诱因 → 传导 → 结果！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Why <span class=\"hl-b\">Other Elasticities</span> Works This Way</span><span class=\"t-zh\">彻底搞懂<span class=\"hl-b\">交叉价格弹性 (XED) 与收入弹性 (YED)</span>的底层逻辑</span></h1>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"1\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Cross-price elasticity of demand (XED) — Key Concept</span><span class=\"t-zh\">为什么替代品 XED &gt; 0、互补品 XED &lt; 0？</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Cross-price elasticity of demand (XED): Calculate cross-price elasticity of demandretaining its sign to classify goods as substitutes（&gt; 0）。</span><span class=\"t-zh\">替代品（如黄油与人造黄油）：黄油涨价（%ΔP<sub>Y</sub> &gt; 0）→ 人们改买人造黄油（%ΔQ<sub>d</sub><sub>X</sub> &gt; 0），正除以正得正（XED &gt; 0）；互补品（如咖啡与奶精）：咖啡涨价（%ΔP<sub>Y</sub> &gt; 0）→ 人们少喝咖啡也少买奶精（%ΔQ<sub>d</sub><sub>X</sub> &lt; 0），负除以正得负（XED &lt; 0）。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"2\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Positive vs. negative XED — Key Concept</span><span class=\"t-zh\">为什么 0 &lt; YED &lt; 1 依然是正常品而非劣等品？</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Positive vs. negative XED: Calculate income elasticity of demandretaining its sign to classify goods as inferior（&lt; 0）, normal necessity（0 &lt; Ey &lt; 1）。</span><span class=\"t-zh\">当家庭收入增长 +10% 时，对自来水或大米的消费量增长 +3%，此时 Ey = +3% / +10% = +0.3 &gt; 0。因为收入增加时购买量【确实增加了】（需求曲线仍向右移），符合正常品定义；只是增速（3%）慢于收入增速（10%），说明它是收入缺乏弹性的日常必需品。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Income elasticity of demand (YED) — Key Concept</span><span class=\"t-zh\">弹性测量的是“需求曲线在既定价格下的水平平移幅度”</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Income elasticity of demand (YED): Use given XED and YED coefficients to forecast the exact direction and percentage change in quantity demanded when…</span><span class=\"t-zh\">与 PED 测量沿同一条需求曲线滑动不同，XED 和 YED 衡量的是当商品自身价格 P<sub>X</sub> 保持不变时，外部因素（P<sub>Y</sub> 或 Income）变动 1% 所引发的 X 需求曲线向左或向右水平移动的百分比幅度！</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"2.5 · Worked Steps","badgeZh":"2.5 · 公式与分步演算","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 3 · Earn the Formula &amp; Walk Through a Worked Example!</span><span class=\"t-zh\">第三幕 · 顺理成章记公式 + 手把手走一遍标准解题步骤！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Key Formula &amp; <span class=\"hl\">Step-by-Step</span> Application</span><span class=\"t-zh\">核心公式与<span class=\"hl\">三步标准解法</span></span></h1>\n      <div class=\"formula-banner step-item\" data-step=\"1\">E_{XY} = (%ΔQ_{d,X}) / (%ΔP<sub>Y</sub>) ⇒ E_{XY} &gt; 0: Substitutes ｜ E_{XY} &lt; 0: Complements ｜ E_{XY} = 0: Unrelated</div>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"2\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">需求交叉价格弹性公式与符号判据 (Cross-Price Elasticity — XED)</span><span class=\"t-zh\">解题第 1 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">E_{XY} = (%ΔQ_{d,X}) / (%ΔP<sub>Y</sub>) ⇒ E_{XY} &gt; 0: Substitutes ｜ E_{XY} &lt; 0: Complements ｜ E_{XY} = 0: Unrelated</span><span class=\"t-zh\">涨/增一律标“+”，跌/减一律标“−”，确保 %ΔQ<sub>d</sub> 在分子，%ΔP<sub>Y</sub> 或 %ΔIncome 在分母。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">需求收入弹性公式与三档分类判据 (Income Elasticity — YED)</span><span class=\"t-zh\">解题第 2 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">E<sub>Y</sub> = (%ΔQ<sub>d</sub>) / (%ΔIncome) ⇒ E<sub>Y</sub> &lt; 0: Inferior ｜ 0 &lt; E<sub>Y</sub> &lt; 1: Normal Necessity ｜ E<sub>Y</sub> &gt; 1: Normal Luxury</span><span class=\"t-zh\">例：收入涨 +8%，方便面需求量跌 −4%（Ey = −4%/+8% = −0.5 &lt; 0 → Inferior good）；精品酒店需求量涨 +20%（Ey = +20%/+8% = +2.5 &gt; 1 → Normal luxury）。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"4\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Worked Application Step 3</span><span class=\"t-zh\">解题第 3 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">NEVER drop the sign on XED or YED: XED &gt; 0 means substitutes, XED &lt; 0 means complements, XED = 0 means unrelated.</span><span class=\"t-zh\">例：地铁月票对网约车车费的 XED = +0.8，原先月销 50,000 张；当网约车涨价 +15% 且收入不变时，地铁月票需求量变动 = (+0.8)×(+15%) = +12%，新需求量 = 50,000 × 1.12 = 56,000 张。</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"2.5 · Interactive Drill","badgeZh":"2.5 · 课堂互动速判","steps":1,"html":"\n        <div class=\"eyebrow\"><span class=\"t-en\">Hands-On Drill · Decode the Elasticity Sign in 2 Seconds!</span><span class=\"t-zh\">互动速判 · 2 秒读懂弹性正负号！</span></div>\n        <h1 class=\"slide-title\"><span class=\"t-en\">Classify Each Elasticity Value Instantly</span><span class=\"t-zh\">看数值秒判商品关系与属性</span></h1>\n        <div class=\"cls-list\">\n    <div class=\"cls-item\" data-cls=\"0\">\n      <div style=\"flex:1;min-width:240px;\">\n        <div><span class=\"t-en\">XED between AirPods and iPhones = <strong>−1.4</strong></span><span class=\"t-zh\">AirPods 与 iPhone 交叉弹性 = <strong>−1.4</strong></span></div>\n        <div class=\"cls-fb\" style=\"display:none;margin-top:5px;font-size:16.5px;color:var(--green);font-weight:700;\"><span class=\"t-en\">Negative XED → Complements! Higher iPhone prices reduce AirPods demand.</span><span class=\"t-zh\">交叉弹性为负 → 互补品！</span></div>\n      </div>\n      <div class=\"cls-btns\">\n        <button type=\"button\" class=\"cls-btn\" data-ok=\"0\"><span class=\"t-en\">Substitutes</span><span class=\"t-zh\">替代品</span></button><button type=\"button\" class=\"cls-btn\" data-ok=\"1\"><span class=\"t-en\">Complements</span><span class=\"t-zh\">互补品</span></button><button type=\"button\" class=\"cls-btn\" data-ok=\"0\"><span class=\"t-en\">Unrelated</span><span class=\"t-zh\">无关品</span></button>\n      </div>\n    </div>\n  \n    <div class=\"cls-item\" data-cls=\"1\">\n      <div style=\"flex:1;min-width:240px;\">\n        <div><span class=\"t-en\">YED for grocery bread = <strong>+0.25</strong></span><span class=\"t-zh\">超市面包的收入弹性 YED = <strong>+0.25</strong></span></div>\n        <div class=\"cls-fb\" style=\"display:none;margin-top:5px;font-size:16.5px;color:var(--green);font-weight:700;\"><span class=\"t-en\">0 < YED < 1 → Normal Necessity (still positive, NOT inferior!).</span><span class=\"t-zh\">0 < YED < 1 → 正常必需品（正数不是低档品！）。</span></div>\n      </div>\n      <div class=\"cls-btns\">\n        <button type=\"button\" class=\"cls-btn\" data-ok=\"0\"><span class=\"t-en\">Inferior Good</span><span class=\"t-zh\">低档品</span></button><button type=\"button\" class=\"cls-btn\" data-ok=\"1\"><span class=\"t-en\">Normal Necessity</span><span class=\"t-zh\">正常必需品</span></button><button type=\"button\" class=\"cls-btn\" data-ok=\"0\"><span class=\"t-en\">Normal Luxury</span><span class=\"t-zh\">正常奢侈品</span></button>\n      </div>\n    </div>\n  \n    <div class=\"cls-item\" data-cls=\"2\">\n      <div style=\"flex:1;min-width:240px;\">\n        <div><span class=\"t-en\">YED for second-hand thrift clothes = <strong>−0.7</strong></span><span class=\"t-zh\">二手衣物的收入弹性 YED = <strong>−0.7</strong></span></div>\n        <div class=\"cls-fb\" style=\"display:none;margin-top:5px;font-size:16.5px;color:var(--green);font-weight:700;\"><span class=\"t-en\">Negative YED (< 0) → Inferior Good! Higher income reduces demand.</span><span class=\"t-zh\">收入弹性为负（< 0）→ 低档品！</span></div>\n      </div>\n      <div class=\"cls-btns\">\n        <button type=\"button\" class=\"cls-btn\" data-ok=\"1\"><span class=\"t-en\">Inferior Good</span><span class=\"t-zh\">低档品</span></button><button type=\"button\" class=\"cls-btn\" data-ok=\"0\"><span class=\"t-en\">Normal Necessity</span><span class=\"t-zh\">正常必需品</span></button><button type=\"button\" class=\"cls-btn\" data-ok=\"0\"><span class=\"t-en\">Complements</span><span class=\"t-zh\">互补品</span></button>\n      </div>\n    </div>\n  </div>\n      "},{"badge":"2.5 · Recap & Traps","badgeZh":"2.5 · 课尾复盘与避坑清单","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 4 · End-of-Lesson Recap (Now That You Built Every Piece!)</span><span class=\"t-zh\">第四幕 · 新课总复盘与 AP 考场排雷！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Lock In the Core Rule &amp; <span class=\"hl-r\">Dodge Every AP Trap</span></span><span class=\"t-zh\">锁定核心法则 + <span class=\"hl-r\">避开全部 AP 高频陷阱</span></span></h1>\n      <div class=\"reveal-card step-item\" data-step=\"1\" style=\"padding:14px 20px;font-size:clamp(18.5px,1.65vw,21.5px);\">\n        <div class=\"aha-badge\"><span class=\"t-en\">GOLDEN RULE</span><span class=\"t-zh\">本节金句</span></div><br>\n        <span class=\"t-en\">NEVER drop the sign on XED or YED: XED &gt; 0 means substitutes, XED &lt; 0 means complements, XED = 0 means unrelated; YED &lt; 0 means inferior good, 0 &lt; YED &lt; 1 means normal necessity.</span><span class=\"t-zh\">NEVER drop the sign on XED or YED: XED &gt; 0 means substitutes, XED &lt; 0 means complements, XED = 0 means unrelated; YED &lt; 0 means inferior good.</span>\n        <div style=\"margin-top:8px;font-size:17px;opacity:0.86;\"><strong>Cross-price elasticity of demand (XED)</strong> (需求交叉价格弹性) &nbsp;·&nbsp; <strong>Positive vs. negative XED</strong> (正交叉弹性与负交叉弹性) &nbsp;·&nbsp; <strong>Income elasticity of demand (YED)</strong> (需求收入弹性) &nbsp;·&nbsp; <strong>Inferior good (YED &lt; 0)</strong> (劣等品（负收入弹性）)</div>\n      </div>\n      <div class=\"step-stack\">\n      <div class=\"big-row red step-item\" data-step=\"2\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #1 · Cross-price elasticity of demand (XED)</span><span class=\"t-zh\">习惯性取绝对值把 XED 和 YED 的负号抹掉</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Cross-price elasticity of demand (XED) — never confuse shifts vs. movements or short-run vs.</span><span class=\"t-zh\">第一大死穴！只有 PED 可以取绝对值；算 XED 和 YED 时【正负号就是生命线】——E<sub>xy</sub> = −1.5 代表强互补品，若抹掉负号当成 +1.5 就会全盘选错成替代品！</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"3\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #2 · Positive vs. negative XED</span><span class=\"t-zh\">高频易错点 2</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Positive vs. negative XED — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">看到 0 &lt; YED &lt; 1（例如 Ey = +0.4）误判为劣等品（Inferior good）：大错！只要 Ey &gt; 0（哪怕是 +0.1、+0.4），收入涨购买量也在涨，它100% 是【正常品（Normal good）】（具体是正常必需品 Necessity）；</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"4\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #3 · Income elasticity of demand (YED)</span><span class=\"t-zh\">把 XED 负号当成劣等品、把 YED 负号当成互补品</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Income elasticity of demand (YED) — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">记清“几个商品 vs 收入”——涉及【两个不同商品 A 和 B】的价格与数量用 XED（只谈替代/互补）；涉及【收入 Income 与一种商品】用 YED（只谈正常/劣等），绝不串台！</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"2.5 · AP Practice 1/3","badgeZh":"2.5 · 课堂真题 1/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 1 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 1 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 1</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">Ceteris paribus, when the price of espresso machines increases by 10 percent, the quantity demanded of <mark class=\"mcq-clue\">whole-bean coffee decreases</mark> by 15 percent. What is the cross-price elasticity of demand for whole-bean coffee with respect to espresso machines, and how are the two goods related?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：题目涉及两个相关商品——咖啡机涨价（+10%），导致 whole-bean coffee decreases（−15%）。列式计算交叉价格弹性 XED = (%ΔQd_咖啡豆) / (%ΔP_咖啡机)，【千万保留负号】！同时警惕不要把负的 XED 误选成“劣等品（inferior goods）”（劣等品归收入弹性管！）。</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>+1.50; the two goods are substitutes</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>−1.50; the two goods are complements</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>−1.50; both goods are inferior goods</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>−0.67; the two goods are complements</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>+0.67; the two goods are substitutes</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 套用需求交叉价格弹性公式（保留正负号）：E<sub>XY</sub> = (%ΔQ<sub>d</sub><sub>coffee</sub>) / (%ΔP<sub>machines</sub>) = (−15%) / (+10%) = −1.50。因为交叉价格弹性严格小于零（−1.50 &lt; 0），说明咖啡机涨价会导致消费者在既定咖啡豆价格下减少购买咖啡豆，两种商品搭配使用，互为互补品（Complements），故 B 正确。A 丢掉了关键的负号从而误判为替代品；C 算对了 −1.50 却混淆了交叉价格弹性（判断替代/互补）与收入弹性（判断正常/劣等）；D、E 把分子分母颠倒成了 10% / 15% = 0.67。</div>\n        </div>\n      </div>\n    "},{"badge":"2.5 · AP Practice 2/3","badgeZh":"2.5 · 课堂真题 2/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 2 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 2 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 2</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">Following an 8 percent increase in average household income, the quantity demanded of instant ramen falls by 4 percent while the quantity demanded of <mark class=\"mcq-clue\">boutique resort stays</mark> increases by 20 percent, ceteris paribus. Based on income elasticity of demand, how are these two goods classified?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：分母统一是家庭收入增长 +8%！分别带符号计算两种商品的收入弹性 Ey = %ΔQ<sub>d</sub> / (+8%)：① 速食拉面为 −4% / +8% = −0.5；② boutique resort stays 为 +20% / +8% = +2.5。对照实数轴三档标准（&lt;0 劣等品，0~1 正常必需品，&gt;1 正常奢侈品）锁定答案！</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>Instant ramen and boutique resort stays are complements with cross-price elasticity −0.5.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>Instant ramen is a normal necessity (Ey = −0.5), and boutique resort stays are an inferior good (Ey = +2.5).</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>Both goods are normal goods, because the absolute value of each elasticity coefficient is positive.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>Instant ramen is an inferior good (Ey = −0.5), and boutique resort stays are a normal luxury good (Ey = +2.5).</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>Instant ramen is price inelastic, and boutique resort stays are unit elastic.</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 分别计算两种商品的需求收入弹性（Ey = %ΔQ<sub>d</sub> / %ΔIncome）：① 速食拉面：Ey = (−4%) / (+8%) = −0.5 &lt; 0，收入上升导致需求量减少，属于劣等品（Inferior good）；② 精品度假酒店：Ey = (+20%) / (+8%) = +2.5 &gt; 1，收入上升导致需求量同向且更大幅度增加（收入富有弹性），属于正常奢侈品（Normal luxury good），故 D 正确。A 误把收入变动当成了交叉价格弹性；B 把正负符号含义说反了；C 错误地对收入弹性取了绝对值；E 混淆了收入弹性与自身需求价格弹性。</div>\n        </div>\n      </div>\n    "},{"badge":"2.5 · AP Practice 3/3","badgeZh":"2.5 · 课堂真题 3/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 3 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 3 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 3</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">Currently, commuters purchase <mark class=\"mcq-clue\">50,000 city rail passes</mark> per month at a fixed pass price. Based on the elasticity estimates in the table, if average commuter income remains constant while ride-share fares increase by 15 percent, how many city rail passes will commuters demand per month?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：注意题干明确说 average commuter income remains constant（收入变化 %ΔI = 0，因此表里第一行的 YED = −0.40 是干扰信息，本问用不上！）。只用第二行网约车车费的交叉价格弹性 XED = +0.80 乘以车费涨幅 +15%，算出需求量变动百分比，再作用在初始 50,000 city rail passes 上！</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>56,000 passes</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>44,000 passes</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>53,000 passes</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>47,000 passes</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>57,500 passes</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 由于通勤者平均收入保持不变（%ΔIncome = 0），收入弹性项不产生影响。网约车车费与城市轨道交通月票的交叉价格弹性 XED = +0.80（正号说明二者互为替代品）。当网约车车费上涨 +15% 时，月票需求量的变动百分比 %ΔQ<sub>d</sub> = XED × (%ΔP<sub>rideshare</sub>) = (+0.80) × (+15%) = +12%。因此新的月需求量 = 50,000 × (1 + 0.12) = 56,000 张，故 A 正确。B（44,000，−12%）把正号算成了负号；C（+6%）和 D（−6%，误用 −0.40 × 15%）误将收入弹性系数代入了车费变动；E（+15%）漏乘了弹性系数 0.80。</div>\n        </div>\n      </div>\n    "},{"badge":"2.5 · AP FRQ Capstone","badgeZh":"2.5 · AP FRQ 压轴实战","steps":1,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">AP FRQ Transfer · Write or Explain Aloud Before Checking Rubric</span><span class=\"t-zh\">AP 简答题压轴实战 · 先独立作答/口述，再核对评分标准</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">XED &amp; YED Calculation FRQ</span><span class=\"t-zh\">交叉弹性与收入弹性 FRQ</span></h1>\n      <div class=\"frq-prompt\"><span class=\"t-en\">Average household income rises by <strong>10%</strong>. Demand for Good X rises by <strong>18%</strong> while demand for Good Y falls by <strong>5%</strong>.<br>(a) Calculate YED for Good X and classify it precisely (normal luxury, normal necessity, or inferior).<br>(b) Calculate YED for Good Y and classify it.<br>(c) If a 10% rise in Good Z’s price raises Good X’s quantity demanded by 6%, compute XED and identify their relationship.</span><span class=\"t-zh\">家庭平均收入上涨 <strong>10%</strong>，商品 X 需求涨 <strong>18%</strong>，商品 Y 需求跌 <strong>5%</strong>。<br>(a) 算 X 的 YED 并精准定性。<br>(b) 算 Y 的 YED 并定性。<br>(c) 若 Z 涨价 10% 使 X 需求涨 6%，算 XED 并判断关系。</span></div>\n      <textarea class=\"frq-input\" placeholder=\"Write your quick outline here... / 先写下你的作答要点...\"></textarea>\n      <div><button type=\"button\" class=\"nav-btn primary\" data-toggle-rubric><span class=\"t-en\">Reveal / Hide AP Scoring Rubric</span><span class=\"t-zh\">展开 / 收起 AP 评分要点</span></button></div>\n      <div class=\"frq-rubric\"><span class=\"t-en\"><strong>(a) 1 pt:</strong> YED(X) = +18%/+10% = <strong>+1.8 (&gt; 1) → Normal Luxury</strong>.<br><strong>(b) 1 pt:</strong> YED(Y) = −5%/+10% = <strong>−0.5 (&lt; 0) → Inferior Good</strong>.<br><strong>(c) 1 pt:</strong> XED = +6%/+10% = <strong>+0.6 (&gt; 0) → Substitutes</strong>.</span><span class=\"t-zh\"><strong>(a) 1 分：</strong>YED(X) = <strong>+1.8 → 正常奢侈品</strong>。<br><strong>(b) 1 分：</strong>YED(Y) = <strong>−0.5 → 低档品</strong>。<br><strong>(c) 1 分：</strong>XED = <strong>+0.6 → 替代品</strong>。</span></div>\n    "}];
+const stage = document.getElementById('stage');
+const badgeEl = document.getElementById('slideBadge');
+const progEl = document.getElementById('progFill');
+const hintEl = document.getElementById('stepHint');
+let slideIdx = 0, stepIdx = 1;
+
+function bi(en, zh) { return '<span class="t-en">' + en + '</span><span class="t-zh">' + zh + '</span>'; }
+function isZh() { return document.documentElement.classList.contains('lang-zh'); }
+function maxSteps(idx) { return Math.max(1, SLIDES[idx]?.steps || 1); }
+
+function setLang(lang) {
+  document.documentElement.classList.toggle('lang-zh', lang === 'zh');
+  go(slideIdx, stepIdx);
+}
+
+function buildSlides() {
+  stage.innerHTML = SLIDES.map((s, idx) =>
+    '<section class="slide" data-idx="' + idx + '"><div class="slide-inner">' + s.html + '</div></section>'
+  ).join('');
+}
+
+function applyStep(slideEl, st) {
+  slideEl.querySelectorAll('[data-step]').forEach((el) => {
+    const need = Number(el.dataset.step);
+    const exact = el.dataset.exact === '1';
+    const show = exact ? (st === need) : (st >= need);
+    el.classList.toggle('shown', show);
+    if (el.classList.contains('spot-card')) {
+      el.classList.toggle('current', st === need);
+      el.classList.toggle('dimmed', st > need);
+    }
+  });
+  const jumps = [...document.querySelectorAll('.jump-btn')];
+  let activeJump = 0;
+  jumps.forEach((b, i) => { if (slideIdx >= Number(b.dataset.jump)) activeJump = i; });
+  jumps.forEach((b, i) => b.classList.toggle('active', i === activeJump));
+}
+
+function go(s, st = 1) {
+  slideIdx = Math.max(0, Math.min(SLIDES.length - 1, s));
+  stepIdx = Math.max(1, Math.min(maxSteps(slideIdx), st));
+  const els = stage.querySelectorAll('.slide');
+  els.forEach((el, i) => el.classList.toggle('active', i === slideIdx));
+  const active = els[slideIdx];
+  applyStep(active, stepIdx);
+  const cur = SLIDES[slideIdx];
+  badgeEl.textContent = isZh() ? (cur.badgeZh || cur.badge) : cur.badge;
+  progEl.style.width = (((slideIdx + (stepIdx / maxSteps(slideIdx))) / SLIDES.length) * 100).toFixed(1) + '%';
+  hintEl.textContent = isZh()
+    ? ('第 ' + (slideIdx + 1) + '/' + SLIDES.length + ' 页 · 第 ' + stepIdx + '/' + maxSteps(slideIdx) + ' 步')
+    : ('Slide ' + (slideIdx + 1) + '/' + SLIDES.length + ' · Step ' + stepIdx + '/' + maxSteps(slideIdx));
+  active.scrollTop = 0;
+}
+
+function next() {
+  if (stepIdx < maxSteps(slideIdx)) go(slideIdx, stepIdx + 1);
+  else if (slideIdx < SLIDES.length - 1) go(slideIdx + 1, 1);
+}
+function prev() {
+  if (stepIdx > 1) go(slideIdx, stepIdx - 1);
+  else if (slideIdx > 0) go(slideIdx - 1, maxSteps(slideIdx - 1));
+}
+
+function parseHash() {
+  const h = location.hash.slice(1);
+  if (!h) return;
+  const p = new URLSearchParams(h);
+  if (p.get('lang') === 'zh') document.documentElement.classList.add('lang-zh');
+  if (p.get('theme') === 'dark') document.documentElement.classList.add('dark');
+  const s = Number(p.get('s'));
+  const st = Number(p.get('st'));
+  if (Number.isInteger(s) && s >= 1) go(s - 1, Number.isInteger(st) && st >= 1 ? st : 1);
+}
+
+// Whiteboard Pen Overlay
+const penCanvas = document.getElementById('penCanvas');
+const pCtx = penCanvas.getContext('2d');
+let penOn = false, drawing = false;
+function resizePen() { penCanvas.width = window.innerWidth; penCanvas.height = window.innerHeight - 104; }
+window.addEventListener('resize', resizePen);
+resizePen();
+function togglePen(force) {
+  penOn = force !== undefined ? force : !penOn;
+  penCanvas.classList.toggle('drawing', penOn);
+  document.getElementById('penBtn').classList.toggle('on', penOn);
+  if (!penOn) pCtx.clearRect(0, 0, penCanvas.width, penCanvas.height);
+}
+penCanvas.addEventListener('pointerdown', (e) => {
+  if (!penOn) return;
+  drawing = true;
+  pCtx.strokeStyle = document.documentElement.classList.contains('dark') ? '#FACC15' : '#DC2626';
+  pCtx.lineWidth = 3.5; pCtx.lineCap = 'round';
+  pCtx.beginPath(); pCtx.moveTo(e.offsetX, e.offsetY);
+});
+penCanvas.addEventListener('pointermove', (e) => { if (drawing) { pCtx.lineTo(e.offsetX, e.offsetY); pCtx.stroke(); } });
+window.addEventListener('pointerup', () => { drawing = false; });
+
+buildSlides();
+
+document.getElementById('nextBtn').onclick = next;
+document.getElementById('prevBtn').onclick = prev;
+document.getElementById('penBtn').onclick = () => togglePen();
+document.getElementById('langBtn').onclick = () => setLang(isZh() ? 'en' : 'zh');
+document.getElementById('themeBtn').onclick = () => document.documentElement.classList.toggle('dark');
+document.getElementById('fsBtn').onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.().catch(() => {});
+};
+document.querySelectorAll('.jump-btn').forEach((b) => { b.onclick = () => go(Number(b.dataset.jump), 1); });
+
+stage.addEventListener('click', (e) => {
+  const opt = e.target.closest('.mcq-opt');
+  if (opt) {
+    const slide = opt.closest('.slide');
+    slide.querySelectorAll('.mcq-opt').forEach((o) => {
+      o.classList.remove('correct', 'wrong');
+      if (o.dataset.correct === '1') o.classList.add('correct');
+    });
+    if (opt.dataset.correct !== '1') opt.classList.add('wrong');
+    const exp = slide.querySelector('.mcq-exp');
+    if (exp) exp.classList.add('shown');
+    return;
+  }
+  const coachBtn = e.target.closest('[data-toggle-coach]');
+  if (coachBtn) {
+    const box = coachBtn.closest('.slide').querySelector('.mcq-coach');
+    if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    return;
+  }
+  const rubBtn = e.target.closest('[data-toggle-rubric]');
+  if (rubBtn) {
+    const box = rubBtn.closest('.slide').querySelector('.frq-rubric');
+    if (box) box.classList.toggle('shown');
+    return;
+  }
+  const clsBtn = e.target.closest('.cls-btn');
+  if (clsBtn) {
+    const row = clsBtn.closest('.cls-item');
+    row.querySelectorAll('.cls-btn').forEach((b) => {
+      b.classList.remove('ok', 'bad');
+      if (b.dataset.ok === '1') b.classList.add('ok');
+    });
+    if (clsBtn.dataset.ok !== '1') clsBtn.classList.add('bad');
+    const fb = row.querySelector('.cls-fb');
+    if (fb) fb.style.display = 'block';
+    return;
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'Backspace' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+  else if (e.key === 'l' || e.key === 'L') setLang(isZh() ? 'en' : 'zh');
+  else if (e.key === 't' || e.key === 'T') document.documentElement.classList.toggle('dark');
+  else if (e.key === 'd' || e.key === 'D') togglePen();
+  else if (e.key === 'f' || e.key === 'F') document.getElementById('fsBtn').click();
+});
+
+
+
+go(0, 1);
+parseHash();
+
+/* === ECON_ABBR_JS_START === */
+(function initEconAbbrExpander() {
+  const CTX = {"course":"micro","unit":2,"file":"2.5.html"};
+  const HAS_BILINGUAL = Boolean(document.getElementById('langBtn') || document.querySelector('.t-en, .t-zh'));
+
+  // [pattern, canonKey, enFull, zhFull]
+  const ENTRIES = [
+    // Demand, supply & market quantities / prices
+    ['Qd', 'Qd', 'Quantity Demanded', '需求量'],
+    ['QD', 'Qd', 'Quantity Demanded', '需求量'],
+    ['Q_d', 'Qd', 'Quantity Demanded', '需求量'],
+    ['Qs', 'Qs', 'Quantity Supplied', '供给量'],
+    ['QS', 'Qs', 'Quantity Supplied', '供给量'],
+    ['Q_s', 'Qs', 'Quantity Supplied', '供给量'],
+    ['Q_e', 'Qe', 'Equilibrium Quantity', '均衡数量'],
+    ['Qe', 'Qe', 'Equilibrium Quantity', '均衡数量'],
+    ['P_e', 'Pe', 'Equilibrium Price', '均衡价格'],
+    ['Pe', 'Pe', 'Equilibrium Price', '均衡价格'],
+    ['P_w', 'Pw', 'World Price', '世界价格'],
+    ['P_d', 'Pd', 'Domestic Price', '国内价格'],
+    ['P_LR', 'PLR', 'Long-Run Equilibrium Price', '长期均衡价格'],
+    ['Q_mkt', 'Qmkt', 'Market Quantity', '市场产量'],
+    ['Q_soc', 'Qsoc', 'Socially Optimal Quantity', '社会最优产量'],
+    ['Q_opt', 'Qopt', 'Optimal Quantity', '最优产量'],
+    ['Q_minATC', 'QminATC', 'Minimum-ATC Output', '最低平均总成本产量'],
+    ['Q_m', 'Qm', 'Monopoly Quantity', '垄断产量'],
+    ['P_m', 'Pm', 'Monopoly Price', '垄断价格'],
+    ['WTP', 'WTP', 'Willingness to Pay', '支付意愿'],
+    ['WTA', 'WTA', 'Willingness to Accept', '接受意愿'],
+
+    // Scarcity, PPC & Trade
+    ['OC', 'OC', 'Opportunity Cost', '机会成本'],
+    ['PPC', 'PPC', 'Production Possibilities Curve', '生产可能性曲线'],
+    ['PPF', 'PPC', 'Production Possibilities Frontier', '生产可能性边界'],
+    ['ToT', 'ToT', 'Terms of Trade', '贸易条件'],
+    ['TOT', 'ToT', 'Terms of Trade', '贸易条件'],
+
+    // Cost-benefit, Utility & Surplus
+    ['TB', 'TB', 'Total Benefit', '总收益'],
+    ['TC', 'TC', 'Total Cost', '总成本'],
+    ['MB', 'MB', 'Marginal Benefit', '边际收益'],
+    ['MC', 'MC', 'Marginal Cost', '边际成本'],
+    ['TU', 'TU', 'Total Utility', '总效用'],
+    ['MUₓ', 'MUx', 'Marginal Utility of X', '商品 X 边际效用'],
+    ['MU_x', 'MUx', 'Marginal Utility of X', '商品 X 边际效用'],
+    ['MUᵧ', 'MUy', 'Marginal Utility of Y', '商品 Y 边际效用'],
+    ['MU_y', 'MUy', 'Marginal Utility of Y', '商品 Y 边际效用'],
+    ['MU', 'MU', 'Marginal Utility', '边际效用'],
+    ['CS', 'CS', 'Consumer Surplus', '消费者剩余'],
+    ['PS', 'PS', 'Producer Surplus', '生产者剩余'],
+    ['TS', 'TS', 'Total Surplus', '总剩余'],
+    ['DWL', 'DWL', 'Deadweight Loss', '无谓损失'],
+
+    // Elasticities
+    ['PED', 'PED', 'Price Elasticity of Demand', '需求价格弹性'],
+    ['PES', 'PES', 'Price Elasticity of Supply', '供给价格弹性'],
+    ['XED', 'XED', 'Cross-Price Elasticity of Demand', '需求交叉价格弹性'],
+    ['YED', 'YED', 'Income Elasticity of Demand', '需求收入弹性'],
+
+    // Production, Costs, Profit & Competition
+    ['LRATC', 'LRATC', 'Long-Run Average Total Cost', '长期平均总成本'],
+    ['TFC', 'TFC', 'Total Fixed Cost', '总固定成本'],
+    ['TVC', 'TVC', 'Total Variable Cost', '总变动成本'],
+    ['AFC', 'AFC', 'Average Fixed Cost', '平均固定成本'],
+    ['AVC', 'AVC', 'Average Variable Cost', '平均变动成本'],
+    ['ATC', 'ATC', 'Average Total Cost', '平均总成本'],
+    ['MES', 'MES', 'Minimum Efficient Scale', '最小有效规模'],
+    ['TP', 'TP', 'Total Product', '总产量'],
+    ['TR', 'TR', 'Total Revenue', '总收入'],
+    ['MR', 'MR', 'Marginal Revenue', '边际收益'],
+
+    // Factor Markets & Externalities
+    ['MRP', 'MRP', 'Marginal Revenue Product', '边际收益产量'],
+    ['MRC', 'MRC', 'Marginal Resource Cost', '边际要素成本'],
+    ['MFC', 'MFC', 'Marginal Factor Cost', '边际要素成本'],
+    ['MPB', 'MPB', 'Marginal Private Benefit', '边际私人收益'],
+    ['MSB', 'MSB', 'Marginal Social Benefit', '边际社会收益'],
+    ['MSC', 'MSC', 'Marginal Social Cost', '边际社会成本'],
+    ['MEC', 'MEC', 'Marginal External Cost', '边际外部成本'],
+    ['MEB', 'MEB', 'Marginal External Benefit', '边际外部收益'],
+
+    // Macroeconomic Indicators, AD-AS, Monetary & International
+    ['RGDP', 'RGDP', 'Real GDP', '实际国内生产总值'],
+    ['rGDP', 'RGDP', 'Real GDP', '实际国内生产总值'],
+    ['NGDP', 'NGDP', 'Nominal GDP', '名义国内生产总值'],
+    ['nGDP', 'NGDP', 'Nominal GDP', '名义国内生产总值'],
+    ['GDP', 'GDP', 'Gross Domestic Product', '国内生产总值'],
+    ['CPI', 'CPI', 'Consumer Price Index', '消费者物价指数'],
+    ['SRAS', 'SRAS', 'Short-Run Aggregate Supply', '短期总供给'],
+    ['LRAS', 'LRAS', 'Long-Run Aggregate Supply', '长期总供给'],
+    ['SRPC', 'SRPC', 'Short-Run Phillips Curve', '短期菲利普斯曲线'],
+    ['LRPC', 'LRPC', 'Long-Run Phillips Curve', '长期菲利普斯曲线'],
+    ['AD', 'AD', 'Aggregate Demand', '总需求'],
+    ['Y_f', 'Yf', 'Full-Employment Output', '充分就业产出'],
+    ['Yf', 'Yf', 'Full-Employment Output', '充分就业产出'],
+    ['MPS', 'MPS', 'Marginal Propensity to Save', '边际储蓄倾向'],
+    ['NRU', 'NRU', 'Natural Rate of Unemployment', '自然失业率'],
+    ['LFPR', 'LFPR', 'Labor Force Participation Rate', '劳动力参与率'],
+    ['NILF', 'NILF', 'Not in the Labor Force', '非劳动力人口'],
+    ['IORB', 'IORB', 'Interest on Reserve Balances', '准备金余额利率'],
+    ['IOR', 'IOR', 'Interest on Reserves', '准备金利率'],
+    ['OMO', 'OMO', 'Open Market Operations', '公开市场操作'],
+    ['RRR', 'RRR', 'Required Reserve Ratio', '法定存款准备金率'],
+    ['D_R', 'DR_res', 'Demand for Reserves', '准备金需求'],
+    ['S_R', 'SR_res', 'Supply of Reserves', '准备金供给'],
+    ['D_LF', 'DLF', 'Demand for Loanable Funds', '可贷资金需求'],
+    ['S_LF', 'SLF', 'Supply of Loanable Funds', '可贷资金供给'],
+    ['M1', 'M1', 'Narrow Money', '狭义货币'],
+    ['M2', 'M2', 'Broad Money', '广义货币'],
+    ['MV', 'MV', 'Money Supply × Velocity', '货币供给×流通速度'],
+    ['PY', 'PY', 'Price Level × Real Output', '物价水平×实际产出'],
+    ['FOREX', 'FX', 'Foreign Exchange Market', '外汇市场'],
+    ['FX', 'FX', 'Foreign Exchange', '外汇'],
+    ['BOP', 'BOP', 'Balance of Payments', '国际收支平衡表'],
+    ['CFA', 'CFA', 'Capital & Financial Account', '资本与金融账户'],
+    ['NX', 'NX', 'Net Exports', '净出口'],
+    ['NCO', 'NCO', 'Net Capital Outflow', '净资本流出'],
+    ['SR', 'SR', 'Short Run', '短期'],
+    ['LR', 'LR', 'Long Run', '长期'],
+  ];
+
+  // Context-dependent economics abbreviations (course & unit accurate)
+  if (CTX.course === 'micro') {
+    ENTRIES.push(
+      ['MPC', 'MPC', 'Marginal Private Cost', '边际私人成本'],
+      ['PC', 'PC', 'Perfect Competition', '完全竞争'],
+      ['MP', 'MP', 'Marginal Product', '边际产量'],
+      ['AR', 'AR', 'Average Revenue', '平均收益'],
+    );
+    if (CTX.unit === 1) {
+      ENTRIES.push(
+        ['CA', 'CA', 'Comparative Advantage', '比较优势'],
+        ['OOO', 'OOO', 'Output: Other Goes Over', '产出法：对方放分子'],
+        ['IOU', 'IOU', 'Input: Other Goes Under', '投入法：对方放分母'],
+      );
+    }
+    if (CTX.unit === 3) {
+      ENTRIES.push(
+        ['FC', 'FC', 'Fixed Cost', '固定成本'],
+        ['VC', 'VC', 'Variable Cost', '变动成本'],
+      );
+    }
+    if (CTX.unit === 3 && ['3.1.html', '3.2.html', '3.3.html', '3.1-3.3.html'].includes(CTX.file)) {
+      ENTRIES.push(['AP', 'AP_prod', 'Average Product', '平均产量']);
+    }
+    if (CTX.unit === 4) {
+      ENTRIES.push(['PD', 'PD', 'Price Discrimination', '价格歧视']);
+    }
+  } else {
+    ENTRIES.push(
+      ['MPC', 'MPC', 'Marginal Propensity to Consume', '边际消费倾向'],
+      ['PC', 'PC', 'Phillips Curve', '菲利普斯曲线'],
+      ['PL', 'PL', 'Price Level', '总体物价水平'],
+      ['MS', 'MS', 'Money Supply', '货币供给'],
+      ['MD', 'MD', 'Money Demand', '货币需求'],
+      ['RR', 'RR', 'Required Reserves', '法定准备金'],
+      ['ER', 'ER', 'Excess Reserves', '超额准备金'],
+      ['AS', 'AS', 'Aggregate Supply', '总供给'],
+    );
+    if (CTX.unit === 1) {
+      ENTRIES.push(
+        ['CA', 'CA', 'Comparative Advantage', '比较优势'],
+        ['OOO', 'OOO', 'Output: Other Goes Over', '产出法：对方放分子'],
+        ['IOU', 'IOU', 'Input: Other Goes Under', '投入法：对方放分母'],
+      );
+    }
+    if (CTX.unit <= 3) {
+      ENTRIES.push(['LF', 'LF', 'Labor Force', '劳动力']);
+    } else {
+      ENTRIES.push(['LF', 'LF', 'Loanable Funds', '可贷资金']);
+    }
+    if (CTX.unit === 4) {
+      ENTRIES.push(['DR', 'DR', 'Discount Rate', '贴现率']);
+    }
+    if (CTX.unit === 6) {
+      ENTRIES.push(['CA', 'CA', 'Current Account', '经常账户']);
+    }
+  }
+
+  const DICT = new Map();
+  for (const [tok, key, en, zh] of ENTRIES) DICT.set(tok, { tok, key, en, zh });
+
+  const escRe = (s) => s.replace(/[.*+?^()|[\]{}\\]/g, '\\$&').replace(/\$/g, '\\$');
+  const sortedTokens = [...DICT.keys()].sort((a, b) => b.length - a.length);
+  const TOKEN_RE = new RegExp('(?<![A-Za-z0-9_])(' + sortedTokens.map(escRe).join('|') + ')(?![A-Za-z0-9_ₓᵧ])', 'g');
+  const AP_EXAM_FOLLOW_RE = /^\s*(?:Micro|Macro|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
+  const AD_BEFORE_AS_RE = /AD\s*(?:[–—\-/&]|and|与|和)?\s*$/;
+  const CJK_RE = /[\u4e00-\u9fff]/;
+
+  function detectLangMode(el, text) {
+    if (el.closest('.t-en')) return 'en';
+    if (el.closest('.t-zh')) return 'zh';
+    if (HAS_BILINGUAL && !CJK_RE.test(text)) return 'bi';
+    return CJK_RE.test(text) ? 'zh' : 'en';
+  }
+
+  function alreadyHasFull(text, info, langMode) {
+    const low = text.toLowerCase();
+    if (langMode !== 'zh' && low.includes(info.en.toLowerCase())) return true;
+    if (langMode !== 'en' && text.includes(info.zh)) return true;
+    return false;
+  }
+
+  function isDefinitionInParens(text, startIdx, endIdx) {
+    const before = text.slice(0, startIdx);
+    const after = text.slice(endIdx);
+    const openMatch = before.match(/([(（])\s*$/);
+    const closeMatch = after.match(/^\s*([)）])/);
+    if (!openMatch || !closeMatch) return false;
+    // Only treat as definition if there is descriptive text before the opening paren
+    return /[A-Za-z\u4e00-\u9fff]{2,}\s*$/.test(before.slice(0, openMatch.index));
+  }
+
+  function isInsideParens(text, startIdx) {
+    let depth = 0;
+    for (let i = 0; i < startIdx; i++) {
+      const ch = text[i];
+      if (ch === '(' || ch === '（') depth++;
+      else if ((ch === ')' || ch === '）') && depth > 0) depth--;
+    }
+    return depth > 0;
+  }
+
+  function makeFullSpan(info, langMode, inParens) {
+    const span = document.createElement('span');
+    span.className = 'abbr-full';
+    span.dataset.abbr = info.key;
+    span.dataset.lang = langMode;
+    const fmtEn = (s) => inParens ? ': ' + s : '(' + s + ')';
+    const fmtZh = (s) => inParens ? '：' + s : '（' + s + '）';
+    if (langMode === 'bi') {
+      const sEn = document.createElement('span');
+      sEn.className = 't-en';
+      sEn.textContent = fmtEn(info.en);
+      const sZh = document.createElement('span');
+      sZh.className = 't-zh';
+      sZh.textContent = fmtZh(info.zh);
+      span.append(sEn, sZh);
+    } else if (langMode === 'zh') {
+      span.textContent = fmtZh(info.zh);
+    } else {
+      span.textContent = fmtEn(info.en);
+    }
+    return span;
+  }
+
+  function shouldSkipElement(el) {
+    if (!el || el.nodeType !== 1) return true;
+    const tag = el.tagName;
+    if (['SCRIPT', 'STYLE', 'SVG', 'SUB', 'SUP', 'OPTION', 'TEXTAREA', 'INPUT', 'SELECT', 'NOSCRIPT'].includes(tag)) return true;
+    if (el.closest('svg, header.hud, footer, .abbr-full, .abbr-svg-key, .kicker, .eyebrow, .jump-bar, .jump-tabs, .hud-jumps, .controls, .readout, .slider-val')) return true;
+    return false;
+  }
+
+  function expandSlide(slideEl) {
+    if (!slideEl) return;
+    const seenEn = new Set();
+    const seenZh = new Set();
+
+    // Seed already-expanded tokens on this slide so re-runs are 100% idempotent
+    slideEl.querySelectorAll('.abbr-full[data-abbr]').forEach((el) => {
+      const key = el.dataset.abbr;
+      const lang = el.dataset.lang;
+      if (lang === 'en' || lang === 'bi') seenEn.add(key);
+      if (lang === 'zh' || lang === 'bi') seenZh.add(key);
+    });
+
+    const walker = document.createTreeWalker(slideEl, NodeFilter.SHOW_TEXT);
+    const baseNodes = [];
+    const calloutGroups = new Map();
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || shouldSkipElement(parent)) continue;
+      if (!node.nodeValue || !node.nodeValue.trim()) continue;
+      const callout = parent.closest('.callout, .callout-float');
+      if (callout) {
+        if (!calloutGroups.has(callout)) calloutGroups.set(callout, []);
+        calloutGroups.get(callout).push(node);
+      } else {
+        baseNodes.push(node);
+      }
+    }
+
+    function processNodes(nodes, sEn, sZh) {
+      for (const textNode of nodes) {
+        const text = textNode.nodeValue;
+        const parent = textNode.parentElement;
+        if (!parent || !parent.isConnected) continue;
+        const langMode = detectLangMode(parent, text);
+
+        TOKEN_RE.lastIndex = 0;
+        const matches = [];
+        let m;
+        while ((m = TOKEN_RE.exec(text)) !== null) {
+          const tok = m[1];
+          const info = DICT.get(tok);
+          if (!info) continue;
+          if (tok === 'AP' && AP_EXAM_FOLLOW_RE.test(text.slice(m.index + tok.length))) continue;
+          if (tok === 'AS' && !AD_BEFORE_AS_RE.test(text.slice(0, m.index))) continue;
+          if (tok === 'PC' && /^\s*\d/.test(text.slice(m.index + tok.length))) continue;
+          if (langMode === 'en' && sEn.has(info.key)) continue;
+          if (langMode === 'zh' && sZh.has(info.key)) continue;
+          if (langMode === 'bi' && sEn.has(info.key) && sZh.has(info.key)) continue;
+          if (isDefinitionInParens(text, m.index, m.index + tok.length) && alreadyHasFull(parent.textContent || text, info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const scopeText = parent.textContent || text;
+          if (alreadyHasFull(scopeText, info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const nextFrag = text.slice(m.index + tok.length);
+          if (/^\s*[(（]/.test(nextFrag) && alreadyHasFull(nextFrag.slice(0, 48), info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const effectiveLang = langMode === 'bi'
+            ? (sEn.has(info.key) ? 'zh' : sZh.has(info.key) ? 'en' : 'bi')
+            : langMode;
+          if (effectiveLang !== 'zh') sEn.add(info.key);
+          if (effectiveLang !== 'en') sZh.add(info.key);
+          matches.push({ start: m.index, end: m.index + tok.length, info, effectiveLang, inParens: isInsideParens(text, m.index) });
+        }
+
+        if (!matches.length) continue;
+        const frag = document.createDocumentFragment();
+        let cursor = 0;
+        for (const hit of matches) {
+          if (hit.end > cursor) frag.append(document.createTextNode(text.slice(cursor, hit.end)));
+          frag.append(makeFullSpan(hit.info, hit.effectiveLang, hit.inParens));
+          cursor = hit.end;
+        }
+        if (cursor < text.length) frag.append(document.createTextNode(text.slice(cursor)));
+        textNode.replaceWith(frag);
+      }
+    }
+
+    processNodes(baseNodes, seenEn, seenZh);
+    for (const [calloutEl, nodes] of calloutGroups.entries()) {
+      const cEn = new Set(seenEn);
+      const cZh = new Set(seenZh);
+      calloutEl.querySelectorAll('.abbr-full[data-abbr]').forEach((el) => {
+        const key = el.dataset.abbr, lang = el.dataset.lang;
+        if (lang === 'en' || lang === 'bi') cEn.add(key);
+        if (lang === 'zh' || lang === 'bi') cZh.add(key);
+      });
+      processNodes(nodes, cEn, cZh);
+    }
+
+    // Add a clean compact legend below SVG diagrams for SVG-only abbreviations not yet expanded in prose
+    const svgs = slideEl.querySelectorAll('svg');
+    for (const svg of svgs) {
+      if (svg.dataset.abbrKeyed === '1') continue;
+      const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+      if (vb.length === 4 && vb[2] < 180) continue;
+      const svgMissing = [];
+      const localSeen = new Set();
+      svg.querySelectorAll('text').forEach((tEl) => {
+        if (tEl.querySelector('tspan[dy]')) return;
+        const raw = (tEl.textContent || '').trim();
+        if (!raw) return;
+        TOKEN_RE.lastIndex = 0;
+        let m;
+        while ((m = TOKEN_RE.exec(raw)) !== null) {
+          const tok = m[1];
+          const info = DICT.get(tok);
+          if (!info) continue;
+          if (tok === 'AP' && AP_EXAM_FOLLOW_RE.test(raw.slice(m.index + tok.length))) continue;
+          if (tok === 'AS' && !AD_BEFORE_AS_RE.test(raw.slice(0, m.index))) continue;
+          if (tok === 'PC' && /^\s*\d/.test(raw.slice(m.index + tok.length))) continue;
+          if (seenEn.has(info.key) && seenZh.has(info.key)) continue;
+          if (localSeen.has(info.key)) continue;
+          localSeen.add(info.key);
+          svgMissing.push(info);
+        }
+      });
+      svg.dataset.abbrKeyed = '1';
+      if (!svgMissing.length) continue;
+      const items = svgMissing.slice(0, 7);
+      const keyBar = document.createElement('div');
+      keyBar.className = 'abbr-svg-key';
+      if (HAS_BILINGUAL) {
+        const enSpan = document.createElement('span');
+        enSpan.className = 't-en';
+        enSpan.innerHTML = '<strong>Key:</strong> ' + items.map((x) => x.tok + ' (' + x.en + ')').join(' · ');
+        const zhSpan = document.createElement('span');
+        zhSpan.className = 't-zh';
+        zhSpan.innerHTML = '<strong>图示简写：</strong>' + items.map((x) => x.tok + '（' + x.zh + '）').join(' · ');
+        keyBar.append(enSpan, zhSpan);
+      } else {
+        keyBar.innerHTML = '<strong>简写对照：</strong>' + items.map((x) => x.tok + ' (' + x.en + ' / ' + x.zh + ')').join(' · ');
+      }
+      for (const x of items) { seenEn.add(x.key); seenZh.add(x.key); }
+      svg.insertAdjacentElement('afterend', keyBar);
+    }
+  }
+
+  let mutating = false;
+  function expandAllSlides() {
+    if (mutating) return;
+    mutating = true;
+    try {
+      document.querySelectorAll('.slide').forEach(expandSlide);
+    } finally {
+      mutating = false;
+    }
+  }
+
+  expandAllSlides();
+
+  const stageEl = document.getElementById('stage') || document.body;
+  let queued = false;
+  const observer = new MutationObserver(() => {
+    if (mutating || queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const active = document.querySelector('.slide.active');
+      if (active) {
+        mutating = true;
+        try { expandSlide(active); } finally { mutating = false; }
+      }
+    });
+  });
+  observer.observe(stageEl, { childList: true, subtree: true });
+})();
+/* === ECON_ABBR_JS_END === */
+
+
+/* === Portal Embed Bridge === */
+(function portalEmbedBridge() {
+  const qs = new URLSearchParams(location.search);
+  const embedded = qs.get('embed') === '1' || window.self !== window.top;
+  if (embedded) document.documentElement.classList.add('portal-embed');
+
+  function clampSlide(n) {
+    const idx = Number(n);
+    if (!Number.isFinite(idx)) return 0;
+    return Math.max(0, Math.min(SLIDES.length - 1, Math.trunc(idx)));
+  }
+  function clampStep(sIdx, st) {
+    const num = Number(st);
+    const max = typeof maxSteps === 'function' ? maxSteps(sIdx) : 1;
+    if (!Number.isFinite(num) || num < 1) return 1;
+    return Math.min(max, Math.trunc(num));
+  }
+  function parseHashTarget() {
+    if (!location.hash) return null;
+    const mS = location.hash.match(/(?:^|[#&])s=(\d+)/);
+    const mSt = location.hash.match(/(?:^|[#&])st=(\d+)/);
+    if (!mS && !mSt) return null;
+    const sIdx = mS ? clampSlide(Number(mS[1]) - 1) : slideIdx;
+    const st = mSt ? clampStep(sIdx, Number(mSt[1])) : 1;
+    return { sIdx, st };
+  }
+  function notifyParent() {
+    if (!embedded || window.parent === window) return;
+    const badgeEl = document.getElementById('slideBadge');
+    const badge = badgeEl ? badgeEl.textContent.trim() : (SLIDES[slideIdx] && SLIDES[slideIdx].badge) || '';
+    try {
+      window.parent.postMessage({
+        type: 'portal-slide-state',
+        slide: slideIdx + 1,
+        step: stepIdx,
+        total: SLIDES.length,
+        badge,
+      }, location.origin);
+    } catch {}
+  }
+
+  const origGo = go;
+  go = function wrappedPortalGo(s, st) {
+    origGo(s, st);
+    notifyParent();
+  };
+
+  // Honor initial #s=N&st=K on decks that did not parse hash on startup (e.g., 1.1-1.2, 1.3-1.4).
+  const initialTarget = parseHashTarget();
+  if (initialTarget && (initialTarget.sIdx !== slideIdx || initialTarget.st !== stepIdx)) {
+    go(initialTarget.sIdx, initialTarget.st);
+  } else {
+    notifyParent();
+  }
+
+  window.addEventListener('hashchange', () => {
+    const target = parseHashTarget();
+    if (target) go(target.sIdx, target.st);
+  });
+
+  const langBtn = document.getElementById('langBtn');
+  if (langBtn) langBtn.addEventListener('click', () => setTimeout(notifyParent, 0));
+
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'portal-slide-go') {
+      const sIdx = clampSlide(Number(e.data.slide) - 1);
+      const st = clampStep(sIdx, e.data.step || 1);
+      if (sIdx !== slideIdx || st !== stepIdx) go(sIdx, st);
+    } else if (e.data.type === 'portal-slide-nav') {
+      if (e.data.dir === 'prev') prev();
+      else if (e.data.dir === 'next') next();
+    } else if (e.data.type === 'portal-slide-focus') {
+      window.focus();
+    } else if (e.data.type === 'portal-slide-lang' && typeof setLang === 'function') {
+      if (e.data.lang === 'en' || e.data.lang === 'zh') {
+        setLang(e.data.lang);
+        notifyParent();
+      }
+    }
+  });
+
+  if (embedded) {
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) {
+        try { window.parent.postMessage({ type: 'portal-slide-escape' }, location.origin); } catch {}
+      }
+    });
+  }
+})();
+
+</script>
+</body>
+</html>

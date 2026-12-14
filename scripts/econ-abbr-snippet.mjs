@@ -25,9 +25,9 @@ h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
 }
 .abbr-svg-key {
   margin-top: 6px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 11.5px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
   line-height: 1.45;
   color: var(--muted, #94a3b8);
   background: rgba(127, 127, 127, 0.09);
@@ -192,7 +192,7 @@ export function buildAbbrJsBlock(ctx) {
         ['VC', 'VC', 'Variable Cost', '变动成本'],
       );
     }
-    if (CTX.file === '3.1-3.3.html') {
+    if (CTX.unit === 3 && ['3.1.html', '3.2.html', '3.3.html', '3.1-3.3.html'].includes(CTX.file)) {
       ENTRIES.push(['AP', 'AP_prod', 'Average Product', '平均产量']);
     }
     if (CTX.unit === 4) {
@@ -299,8 +299,8 @@ export function buildAbbrJsBlock(ctx) {
   function shouldSkipElement(el) {
     if (!el || el.nodeType !== 1) return true;
     const tag = el.tagName;
-    if (['SCRIPT', 'STYLE', 'SVG', 'OPTION', 'TEXTAREA', 'INPUT', 'SELECT', 'NOSCRIPT'].includes(tag)) return true;
-    if (el.closest('svg, header.hud, footer, .abbr-full, .abbr-svg-key, .kicker, .jump-tabs, .hud-jumps, .controls, .readout, .slider-val')) return true;
+    if (['SCRIPT', 'STYLE', 'SVG', 'SUB', 'SUP', 'OPTION', 'TEXTAREA', 'INPUT', 'SELECT', 'NOSCRIPT'].includes(tag)) return true;
+    if (el.closest('svg, header.hud, footer, .abbr-full, .abbr-svg-key, .kicker, .eyebrow, .jump-bar, .jump-tabs, .hud-jumps, .controls, .readout, .slider-val')) return true;
     return false;
   }
 
@@ -412,7 +412,8 @@ export function buildAbbrJsBlock(ctx) {
       if (vb.length === 4 && vb[2] < 180) continue;
       const svgMissing = [];
       const localSeen = new Set();
-      svg.querySelectorAll('text, tspan').forEach((tEl) => {
+      svg.querySelectorAll('text').forEach((tEl) => {
+        if (tEl.querySelector('tspan[dy]')) return;
         const raw = (tEl.textContent || '').trim();
         if (!raw) return;
         TOKEN_RE.lastIndex = 0;

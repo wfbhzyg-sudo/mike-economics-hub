@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP Micro 2.7 · Market Disequilibrium and Changes in Equilibrium (市场失衡与均衡变动分析（含双线同移）)</title>
+<style>
+:root {
+  --bg: #FAF8F3;
+  --surface: #FFFFFF;
+  --surface-alt: #F2EFE7;
+  --ink: #162436;
+  --muted: #4A5B6E;
+  --line: #DDD6C8;
+  --accent: #0E7490;
+  --accent-soft: #E0F2F7;
+  --warm: #C2410C;
+  --warm-soft: #FFEDD5;
+  --green: #15803D;
+  --green-soft: #DCFCE7;
+  --red: #B91C1C;
+  --red-soft: #FEE2E2;
+  --purple: #6D28D9;
+  --purple-soft: #EDE9FE;
+  --shadow: 0 10px 28px rgba(22, 36, 54, 0.08);
+  --font-serif: Georgia, "Songti SC", "STSong", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+}
+html.dark {
+  --bg: #0F1722;
+  --surface: #182334;
+  --surface-alt: #1E2C40;
+  --ink: #F1F5F9;
+  --muted: #B6C3D4;
+  --line: #2B3B52;
+  --accent: #38BDF8;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --warm: #FB923C;
+  --warm-soft: rgba(251, 146, 60, 0.14);
+  --green: #4ADE80;
+  --green-soft: rgba(74, 222, 128, 0.14);
+  --red: #F87171;
+  --red-soft: rgba(248, 113, 113, 0.15);
+  --purple: #C084FC;
+  --purple-soft: rgba(192, 132, 252, 0.15);
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.t-zh { display: none; }
+html.lang-zh .t-en { display: none; }
+html.lang-zh .t-zh { display: inline; }
+
+.app { display: flex; flex-direction: column; width: 100%; height: 100%; }
+
+header.hud {
+  height: 52px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 18px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  z-index: 20;
+}
+.hud-left, .hud-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.course-pill {
+  font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: var(--ink); color: var(--bg); white-space: nowrap;
+}
+#slideBadge {
+  font-size: 15px; font-weight: 600; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;
+}
+.jump-bar { display: flex; align-items: center; gap: 4px; background: var(--surface-alt); padding: 3px; border-radius: 999px; }
+.jump-btn {
+  border: 0; background: transparent; color: var(--muted);
+  font: 600 13px/1 var(--font-sans); padding: 6px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.jump-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+.ctrl-btn {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 600 13.5px/1 var(--font-sans); padding: 7px 11px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+}
+.ctrl-btn:hover { background: var(--surface-alt); }
+.ctrl-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+main#stage { position: relative; flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden; }
+.slide {
+  position: absolute; inset: 0; display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  padding: clamp(14px, 2vh, 26px) clamp(22px, 3.8vw, 56px);
+  overflow-y: auto;
+}
+.slide.active { display: flex; }
+.slide-inner { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: clamp(12px, 1.6vh, 20px); }
+
+.eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1.slide-title { font-family: var(--font-serif); font-size: clamp(28px, 2.85vw, 42px); line-height: 1.2; font-weight: 700; color: var(--ink); }
+.hl { color: var(--warm); }
+.hl-b { color: var(--accent); }
+.hl-g { color: var(--green); }
+.hl-r { color: var(--red); }
+.abbr { font-size: 0.78em; font-weight: 500; opacity: 0.82; font-family: var(--font-sans); }
+sub { font-size: 0.72em; line-height: 0; vertical-align: -0.22em; font-weight: 700; }
+
+/* Progressive Reveal */
+@keyframes stepIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.step-item:not(.shown) { display: none !important; }
+.step-item.shown { animation: stepIn 0.24s ease both; }
+.step-item.dimmed { opacity: 0.54; }
+
+/* Story & Discovery Cards (Big >= 20px Back-Row Text) */
+.story-card {
+  background: var(--surface); border: 1.5px solid var(--line);
+  border-left: 6px solid var(--warm); border-radius: 16px;
+  padding: 18px 24px; box-shadow: var(--shadow);
+  font-size: clamp(20px, 1.85vw, 25px); line-height: 1.48;
+}
+.ask-card {
+  background: var(--accent-soft); border: 2px solid var(--accent);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
+}
+.ask-badge {
+  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+  background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.reveal-card {
+  background: var(--green-soft); border: 2px solid var(--green);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
+}
+.aha-badge {
+  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
+  background: var(--green); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+}
+.warn-card {
+  background: var(--red-soft); border: 2px solid var(--red);
+  border-radius: 16px; padding: 18px 24px;
+  font-size: clamp(19px, 1.75vw, 23px); line-height: 1.46;
+}
+.formula-banner {
+  background: var(--surface); border: 2px solid var(--accent); border-radius: 16px;
+  padding: 16px 24px; box-shadow: var(--shadow); text-align: center;
+  font-size: clamp(21px, 2vw, 27px); font-weight: 800; color: var(--ink);
+}
+
+/* Discovery Number Table */
+.econ-table {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px;
+  overflow: hidden; box-shadow: var(--shadow);
+  font-size: clamp(19px, 1.7vw, 23px);
+}
+.econ-table th {
+  background: var(--surface-alt); padding: 12px 16px; text-align: center;
+  font-weight: 800; color: var(--ink); border-bottom: 2px solid var(--line);
+}
+.econ-table td {
+  padding: 12px 16px; text-align: center; border-bottom: 1px solid var(--line); font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.econ-table tr:last-child td { border-bottom: 0; }
+.econ-table tr.hi-row td { background: var(--warm-soft); font-weight: 800; }
+.econ-table tr.win-row td { background: var(--green-soft); font-weight: 800; }
+.econ-table tr.step-row:not(.shown) { display: none; }
+.econ-table tr.step-row.shown { animation: stepIn 0.24s ease both; }
+.cell-reveal { opacity: 0; transition: opacity 0.25s ease; }
+.cell-reveal.shown { opacity: 1; }
+
+/* Stacked rows */
+.step-stack { display: flex; flex-direction: column; gap: 11px; }
+.big-row {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 14px 20px; box-shadow: var(--shadow); display: flex; gap: 14px; align-items: flex-start;
+}
+.big-row.accent { border-left: 6px solid var(--accent); }
+.big-row.warm { border-left: 6px solid var(--warm); }
+.big-row.green { border-left: 6px solid var(--green); }
+.big-row.red { border-left: 6px solid var(--red); }
+.big-row.purple { border-left: 6px solid var(--purple); }
+.row-num {
+  flex: 0 0 38px; height: 38px; border-radius: 10px;
+  background: var(--surface-alt); color: var(--ink);
+  font-weight: 800; font-size: 19px; display: grid; place-items: center;
+}
+.row-body { flex: 1; min-width: 0; }
+.row-head { font-size: clamp(19px, 1.75vw, 23px); font-weight: 700; line-height: 1.32; margin-bottom: 3px; }
+.row-text { font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.44; color: var(--muted); }
+.row-text strong { color: var(--ink); }
+
+/* Split Graph + Guided Discovery Panel */
+.split-stage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr); gap: 22px; align-items: center; }
+.graph-card {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px;
+  padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center;
+}
+.graph-card svg { width: 100%; height: auto; max-height: min(470px, 56vh); display: block; }
+.graph-card figure { width: 100%; margin: 0; }
+.graph-card figcaption { display: none; }
+.graph-caption {
+  margin-top: 10px; width: 100%; background: var(--surface-alt); border-radius: 10px;
+  padding: 10px 14px; font-size: clamp(17px, 1.45vw, 18.5px); line-height: 1.4; color: var(--ink); font-weight: 600;
+}
+svg text.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.svg-step { opacity: 0; transition: opacity 0.3s ease; }
+.svg-step.shown { opacity: 1; }
+
+.step-spotlight { display: flex; flex-direction: column; gap: 10px; }
+.spot-card {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 13px 18px; font-size: clamp(18.5px, 1.65vw, 21.5px); line-height: 1.42;
+  box-shadow: var(--shadow);
+}
+.spot-card.dimmed { padding: 9px 15px; font-size: 17.5px; line-height: 1.35; box-shadow: none; }
+.spot-card.current { border-color: var(--accent); border-width: 2.5px; background: var(--accent-soft); }
+.spot-card.warn-spot { border-color: var(--red); background: var(--red-soft); }
+.spot-card.win-spot { border-color: var(--green); background: var(--green-soft); }
+.spot-tag { display: inline-block; font-size: 13.5px; font-weight: 800; letter-spacing: 0.04em; color: var(--accent); margin-bottom: 4px; }
+.spot-card.warn-spot .spot-tag { color: var(--red); }
+.spot-card.win-spot .spot-tag { color: var(--green); }
+
+/* Compare columns */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.compare-col {
+  background: var(--surface); border: 2px solid var(--line); border-radius: 16px;
+  padding: 18px 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 11px;
+}
+.compare-col.left { border-top: 6px solid var(--accent); }
+.compare-col.right { border-top: 6px solid var(--warm); }
+.compare-col h2 { font-size: clamp(20px, 1.85vw, 25px); line-height: 1.25; }
+.compare-item {
+  background: var(--surface-alt); border-radius: 10px; padding: 11px 15px;
+  font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.4;
+}
+
+/* Interactive Lab Controls */
+.lab-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 10px; width: 100%; }
+.lab-btn {
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 700 15.5px/1.2 var(--font-sans); padding: 9px 14px; border-radius: 10px; cursor: pointer;
+}
+.lab-btn:hover { background: var(--surface-alt); }
+.lab-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.lab-slider-row {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  background: var(--surface-alt); padding: 10px 16px; border-radius: 12px; font-size: 18px; font-weight: 700; margin-top: 8px;
+}
+.lab-slider-row input[type="range"] { flex: 1; height: 8px; accent-color: var(--accent); cursor: pointer; }
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.metric-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; text-align: center; }
+.metric-lbl { font-size: 14.5px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+.metric-val { font-size: clamp(20px, 1.9vw, 24px); font-weight: 800; color: var(--ink); }
+
+/* Classifier & Interactive Quiz Cards */
+.cls-list { display: flex; flex-direction: column; gap: 10px; }
+.cls-item {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 13px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  box-shadow: var(--shadow); font-size: clamp(18px, 1.55vw, 20.5px); font-weight: 600;
+}
+.cls-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.cls-btn {
+  border: 1.5px solid var(--line); background: var(--surface-alt); color: var(--ink);
+  font: 700 15.5px/1.1 var(--font-sans); padding: 8px 13px; border-radius: 9px; cursor: pointer;
+}
+.cls-btn.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+.cls-btn.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+
+/* Chain Builder */
+.chain-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.chain-tile {
+  border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 700 18.5px/1.3 var(--font-sans); padding: 13px 16px; border-radius: 12px; cursor: pointer; box-shadow: var(--shadow);
+}
+.chain-tile:hover { border-color: var(--accent); }
+.chain-tile.picked { opacity: 0.35; pointer-events: none; }
+.chain-slot { background: var(--accent-soft); border: 2px solid var(--accent); color: var(--ink); font-size: 18.5px; font-weight: 700; padding: 11px 15px; border-radius: 12px; }
+.chain-arrow { font-size: 22px; font-weight: 800; color: var(--warm); }
+
+/* MCQ & FRQ */
+.mcq-fig-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow); }
+.mcq-fig-box figure { margin: 0; }
+.mcq-fig-box svg { width: 100%; height: auto; max-height: 255px; display: block; }
+.mcq-fig-box figcaption { display: none; }
+.mcq-stem { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 16px 22px; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.46; box-shadow: var(--shadow); }
+.mcq-clue { background: #FEF08A; color: #162436; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+.mcq-coach { background: var(--warm-soft); border-left: 5px solid var(--warm); border-radius: 10px; padding: 12px 16px; font-size: 18px; line-height: 1.44; }
+.mcq-opts { display: flex; flex-direction: column; gap: 8px; }
+.mcq-opt {
+  text-align: left; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 12px; padding: 11px 16px; font: 500 clamp(17px, 1.45vw, 19.5px)/1.36 var(--font-sans);
+  cursor: pointer; display: flex; gap: 11px; align-items: baseline;
+}
+.mcq-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
+.mcq-opt b { flex: 0 0 24px; font-size: 18.5px; color: var(--accent); }
+.mcq-opt.correct { background: var(--green-soft); border-color: var(--green); border-width: 2px; }
+.mcq-opt.wrong { background: var(--red-soft); border-color: var(--red); }
+.mcq-exp { background: var(--green-soft); border-left: 5px solid var(--green); border-radius: 12px; padding: 13px 18px; font-size: 18px; line-height: 1.44; display: none; }
+.mcq-exp.shown { display: block; }
+
+.frq-prompt { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 18px 24px; font-size: clamp(19px, 1.7vw, 22.5px); line-height: 1.5; box-shadow: var(--shadow); }
+.frq-input { width: 100%; min-height: 82px; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 16px; font: 500 18.5px/1.44 var(--font-sans); background: var(--surface); color: var(--ink); }
+.frq-rubric { display: none; background: var(--green-soft); border: 1.5px solid var(--green); border-radius: 14px; padding: 16px 22px; font-size: clamp(18px, 1.55vw, 20px); line-height: 1.5; }
+.frq-rubric.shown { display: block; }
+
+footer.dock {
+  height: 52px; flex-shrink: 0;
+  display: flex; align-items: center; gap: 14px; padding: 0 20px;
+  background: var(--surface); border-top: 1px solid var(--line); z-index: 20;
+}
+.nav-btn { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 700 15px/1 var(--font-sans); padding: 9px 17px; border-radius: 999px; cursor: pointer; }
+.nav-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.prog-track { flex: 1; height: 7px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; }
+#progFill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--warm)); transition: width 0.25s ease; }
+#stepHint { font-size: 15px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+canvas#penCanvas { position: fixed; inset: 52px 0 52px 0; z-index: 15; pointer-events: none; }
+canvas#penCanvas.drawing { pointer-events: auto; cursor: crosshair; }
+
+@media (max-width: 1180px) {
+  .jump-bar { display: none; }
+}
+@media (max-width: 1120px), (max-height: 800px) {
+  .slide { padding: 10px 22px; }
+  .slide-inner { gap: 9px; }
+  h1.slide-title { font-size: clamp(23px, 2.35vw, 32px); }
+  .story-card, .ask-card, .reveal-card, .warn-card { padding: 12px 16px; font-size: clamp(17.5px, 1.65vw, 20.5px); line-height: 1.38; }
+  .big-row { padding: 10px 15px; }
+  .row-head { font-size: clamp(17.5px, 1.6vw, 20px); }
+  .row-text { font-size: clamp(17px, 1.45vw, 18.5px); }
+  .spot-card { padding: 10px 14px; font-size: clamp(17px, 1.5vw, 19px); }
+  .spot-card.dimmed { padding: 7px 12px; font-size: 17px; }
+  .graph-card { padding: 10px; }
+  .graph-card svg { max-height: 44vh; }
+  .graph-caption { padding: 8px 12px; font-size: 17px; }
+  .mcq-fig-box svg { max-height: 195px; }
+  .mcq-stem { padding: 11px 15px; font-size: 17.5px; }
+  .mcq-opts { gap: 6px; }
+  .mcq-opt { padding: 8px 13px; font-size: 17px; }
+  .mcq-exp { padding: 9px 13px; font-size: 17px; }
+  .econ-table th, .econ-table td { padding: 9px 12px; font-size: 18px; }
+  .cls-item { padding: 10px 14px; font-size: 17.5px; }
+  .compare-col { padding: 13px 16px; gap: 8px; }
+  .compare-item { padding: 9px 13px; font-size: 17.5px; }
+  .frq-prompt { padding: 13px 18px; font-size: 18px; }
+  .frq-input { min-height: 64px; font-size: 17.5px; }
+  .frq-rubric { padding: 12px 16px; font-size: 17px; }
+}
+@media (max-width: 860px) {
+  .split-stage, .compare-grid { grid-template-columns: 1fr; }
+}
+
+/* === ECON_ABBR_CSS_START === */
+.abbr-full {
+  font-size: 0.78em;
+  font-weight: 500;
+  opacity: 0.80;
+  margin-left: 0.16em;
+  text-transform: none;
+  letter-spacing: 0;
+  font-style: normal;
+  white-space: normal;
+}
+h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
+  font-size: 0.48em;
+  vertical-align: middle;
+  opacity: 0.84;
+}
+.abbr-svg-key {
+  margin-top: 6px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted, #94a3b8);
+  background: rgba(127, 127, 127, 0.09);
+  text-align: center;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+.abbr-svg-key strong {
+  color: var(--ink, inherit);
+  font-weight: 600;
+}
+/* === ECON_ABBR_CSS_END === */
+
+/* === Portal Embed Adapter === */
+html.portal-embed .home-link,
+html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
+@media (max-width: 1180px) {
+  html.portal-embed header.hud { gap: 8px; padding-inline: 12px; }
+  html.portal-embed header.hud .pill,
+  html.portal-embed header.hud .brand-tag { max-width: 440px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.portal-embed header.hud .jump-tabs,
+  html.portal-embed header.hud .hud-jumps { display: none !important; }
+}
+@media (max-height: 680px) {
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; overflow-y: auto !important; padding-top: 14px !important; padding-bottom: 14px !important; }
+  html.portal-embed .scene-head { margin-bottom: 10px !important; }
+}
+@media (max-width: 720px) {
+  html.portal-embed header.hud { flex-wrap: nowrap; height: 42px; min-height: 42px; padding: 0 10px; gap: 6px; }
+  html.portal-embed header.hud #slideBadge { display: none !important; }
+  html.portal-embed header.hud .controls { gap: 4px; flex-wrap: nowrap; }
+  html.portal-embed header.hud .ctrl-btn,
+  html.portal-embed header.hud .ghost-btn { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
+  html.portal-embed header.hud #replayBtn,
+  html.portal-embed header.hud #fsBtn,
+  html.portal-embed header.hud #penBtn { display: none !important; }
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; align-items: stretch !important; overflow-y: auto !important; padding: 14px 12px 16px !important; }
+  html.portal-embed .footer,
+  html.portal-embed footer.dock { padding: 0 10px; gap: 6px; }
+  html.portal-embed #stepHint { font-size: 11px; white-space: nowrap; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hud">
+    <div class="hud-left">
+      <span class="course-pill">AP Micro 2.7</span>
+      <span id="slideBadge"></span>
+      <div class="jump-bar">
+        <button type="button" class="jump-btn active" data-jump="0"><span class="t-en">1. Story &amp; Intuition</span><span class="t-zh">1. 情境与推导</span></button><button type="button" class="jump-btn" data-jump="2"><span class="t-en">2. Core Model</span><span class="t-zh">2. 核心图示</span></button><button type="button" class="jump-btn" data-jump="4"><span class="t-en">3. Formula &amp; Lab</span><span class="t-zh">3. 演算与实验</span></button><button type="button" class="jump-btn" data-jump="6"><span class="t-en">4. Recap &amp; Traps</span><span class="t-zh">4. 复盘与避坑</span></button><button type="button" class="jump-btn" data-jump="7"><span class="t-en">5. AP Practice &amp; FRQ</span><span class="t-zh">5. 真题与 FRQ</span></button>
+      </div>
+    </div>
+    <div class="hud-right">
+      <button type="button" class="ctrl-btn" id="penBtn"><span class="t-en">Pen (D)</span><span class="t-zh">画笔 (D)</span></button>
+      <button type="button" class="ctrl-btn" id="langBtn">EN / 中文 (L)</button>
+      <button type="button" class="ctrl-btn" id="themeBtn"><span class="t-en">Dark (T)</span><span class="t-zh">黑板 (T)</span></button>
+      <button type="button" class="ctrl-btn" id="fsBtn"><span class="t-en">Full (F)</span><span class="t-zh">全屏 (F)</span></button>
+    </div>
+  </header>
+
+  <main id="stage"></main>
+  <canvas id="penCanvas"></canvas>
+
+  <footer class="dock">
+    <button type="button" class="nav-btn" id="prevBtn"><span class="t-en">← Prev</span><span class="t-zh">← 上一步</span></button>
+    <button type="button" class="nav-btn primary" id="nextBtn"><span class="t-en">Next Step →</span><span class="t-zh">下一步 →</span></button>
+    <div class="prog-track"><div id="progFill"></div></div>
+    <span id="stepHint"></span>
+  </footer>
+</div>
+
+<script>
+const SLIDES = [{"badge":"2.7 · New-Lesson Hook","badgeZh":"2.7 · 新课情境导入","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · What Happens When Price Is WRONG — or BOTH Curves Shift?</span><span class=\"t-zh\">第一幕 · 价格定偏了怎么办？两条线一起动又怎么判？</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Coffee Demand Booms <span class=\"hl-b\">AND</span> Coffee Harvest Booms!</span><span class=\"t-zh\">咖啡需求大涨，<span class=\"hl-b\">同时</span>咖啡豆大丰收！</span></h1>\n      <div class=\"story-card step-item\" data-step=\"1\"><span class=\"t-en\">First: if coffee is priced too low ($2), Q<sub>d</sub> (300) &gt; Q<sub>s</sub> (100) → <strong>Shortage</strong> bids price UP until market clears. Now suppose TWO shocks hit at once: coffee goes viral (<strong>D →</strong>) AND weather gives a record harvest (<strong>S →</strong>)!</span><span class=\"t-zh\">先看失衡：定太低（$2）出现短缺，价格自动竞价上涨出清。现在两件事同时发生：咖啡爆红（<strong>D →</strong>）且今年大丰收（<strong>S →</strong>）！</span></div>\n      <div class=\"ask-card step-item\" data-step=\"2\">\n        <div class=\"ask-badge\"><span class=\"t-en\">ASK THE CLASS · PREDICT FIRST!</span><span class=\"t-zh\">全班先猜 · 先想再点！</span></div><br>\n        <span class=\"t-en\">We KNOW quantity sold explodes UP — but can we tell for sure whether Price went UP or DOWN?</span><span class=\"t-zh\">销量肯定暴涨——但我们能确定价格是涨了还是跌了吗？</span>\n      </div>\n      <div class=\"reveal-card step-item\" data-step=\"3\">\n        <div class=\"aha-badge\"><span class=\"t-en\">DISCOVERY</span><span class=\"t-zh\">课堂顿悟</span></div><br>\n        <span class=\"t-en\"><strong>NO — PRICE IS INDETERMINATE!</strong> D → pulls Price UP, while S → pulls Price DOWN. Without knowing which shift is bigger, <strong>P is indeterminate</strong>!</span><span class=\"t-zh\"><strong>不能确定（Indeterminate）！</strong>D 右移拉高价格、S 右移压低价格，不知谁移得更大时，<strong>价格方向不确定</strong>！</span>\n      </div>\n      <div class=\"story-card step-item\" data-step=\"4\" style=\"border-left-color:var(--accent);\"><span class=\"t-en\"><strong>Double-Shift Golden Rule:</strong> Always analyze each shift separately — the variable pushed the <strong>SAME way is CERTAIN</strong>; the variable pulled <strong>OPPOSITE ways is INDETERMINATE</strong>!</span><span class=\"t-zh\"><strong>双线同移铁律：</strong>拆开各写一步——两股力<strong>同向的必定确定</strong>，<strong>反向的必定不确定（Indeterminate）</strong>！</span></div>\n    "},{"badge":"2.7 · Numbers First","badgeZh":"2.7 · 用小数字推出规律","steps":4,"html":"\n        <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Don’t Memorize — Derive the Rule From Real Numbers!</span><span class=\"t-zh\">第一幕 · 绝不死记硬背——用具体数字自己推出规律！</span></div>\n        <h1 class=\"slide-title\"><span class=\"t-en\">Master All 4 Double-Shift Combinations in 10 Seconds!</span><span class=\"t-zh\">10 秒精通双线同移全部 4 种组合！</span></h1>\n        <table class=\"econ-table\"><thead><tr><th><span class=\"t-en\">Double Shift</span><span class=\"t-zh\">双线同移</span></th><th><span class=\"t-en\">Demand Push</span><span class=\"t-zh\">D 的拉动</span></th><th><span class=\"t-en\">Supply Push</span><span class=\"t-zh\">S 的拉动</span></th><th><span class=\"t-en\">Final P<sub>e</sub> & Q<sub>e</sub></span><span class=\"t-zh\">最终结果</span></th></tr></thead><tbody><tr><td>D → &amp; S →</td><td>P ↑, Q ↑</td><td>P ↓, Q ↑</td><td><strong>Q ↑, P ?</strong></td></tr><tr class=\"step-row\" data-step=\"2\"><td>D ← &amp; S ←</td><td>P ↓, Q ↓</td><td>P ↑, Q ↓</td><td><strong>Q ↓, P ?</strong></td></tr><tr class=\"step-row win-row\" data-step=\"3\"><td>D → &amp; S ←</td><td>P ↑, Q ↑</td><td>P ↑, Q ↓</td><td><strong>P ↑, Q ?</strong></td></tr><tr class=\"step-row hi-row\" data-step=\"4\"><td>D ← &amp; S →</td><td>P ↓, Q ↓</td><td>P ↓, Q ↑</td><td><strong>P ↓, Q ?</strong></td></tr></tbody></table>\n        <div class=\"ask-card step-item\" data-step=\"3\">\n          <div class=\"ask-badge\"><span class=\"t-en\">PREDICT BEFORE WE CLICK</span><span class=\"t-zh\">先猜再点</span></div><br>\n          <span class=\"t-en\">In a heatwave (D → for AC) PLUS a chip shortage (S ← for AC), which variable is 100% certain?</span><span class=\"t-zh\">酷暑来袭（空调需求 D →）叠加芯片短缺（空调供给 S ←），哪个变量 100% 确定？</span>\n        </div>\n        <div class=\"reveal-card step-item\" data-step=\"4\">\n          <div class=\"aha-badge\"><span class=\"t-en\">AHA! RULE DERIVED</span><span class=\"t-zh\">顿悟！规律自己出来了</span></div><br>\n          <span class=\"t-en\"><strong>PRICE DEFINITELY RISES (P ↑)!</strong> Both shocks push P up, while Q pulls opposite ways → <strong>Q is indeterminate</strong>!</span><span class=\"t-zh\"><strong>价格必定上涨（P ↑）！</strong>两股力共同推高价格，而销量方向相反 → <strong>Q 不确定</strong>！</span>\n        </div>\n      "},{"badge":"2.7 · Core AP Model","badgeZh":"2.7 · 核心图示逐层拆解","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Now See Your Discovery Become the Official AP Diagram!</span><span class=\"t-zh\">第二幕 · 把刚推出的直觉画成 AP 官方核心图示！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Market Disequilibrium and Changes in Equilibrium</span><span class=\"t-zh\">市场失衡与均衡变动分析（含双线同移）</span></h1>\n      <div class=\"split-stage\">\n        <div class=\"graph-card\">\n          <svg class=\"lf-diagram-svg\" viewBox=\"0 0 560 260\" role=\"img\" aria-label=\"Market surplus above equilibrium and shortage below equilibrium\"><rect width=\"560\" height=\"260\" rx=\"8\" fill=\"#fcfcfa\"/><g stroke=\"#e6edf2\" stroke-width=\"1\"><line x1=\"76\" y1=\"80\" x2=\"446\" y2=\"80\"/><line x1=\"76\" y1=\"123\" x2=\"446\" y2=\"123\"/><line x1=\"76\" y1=\"167\" x2=\"446\" y2=\"167\"/><line x1=\"169\" y1=\"36\" x2=\"169\" y2=\"210\"/><line x1=\"261\" y1=\"36\" x2=\"261\" y2=\"210\"/><line x1=\"354\" y1=\"36\" x2=\"354\" y2=\"210\"/></g><path d=\"M76 32V210H452\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.8\"/><path d=\"M72.5 38L76 31L79.5 38 M446 206.5L453 210L446 213.5\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.5\"/><text x=\"64\" y=\"24\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Price ($)</text><text x=\"446\" y=\"242\" text-anchor=\"end\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Quantity</text><path d=\"M98 52 L406 194\" fill=\"none\" stroke=\"#1e5788\" stroke-width=\"2.5\"/><path d=\"M98 194 L406 52\" fill=\"none\" stroke=\"#1c6b5e\" stroke-width=\"2.5\"/><line x1=\"162\" y1=\"82\" x2=\"342\" y2=\"82\" stroke=\"#94621b\" stroke-width=\"2\" stroke-dasharray=\"5 3\"/><line x1=\"162\" y1=\"164\" x2=\"342\" y2=\"164\" stroke=\"#a64834\" stroke-width=\"2\" stroke-dasharray=\"5 3\"/><path d=\"M76 123H252V210\" fill=\"none\" stroke=\"#526677\" stroke-width=\"1.2\" stroke-dasharray=\"4 3\"/><text x=\"70\" y=\"127\" text-anchor=\"end\" font-size=\"10.8\" font-weight=\"600\" fill=\"#17324a\">P<tspan dy=\"4.2\" font-size=\"72%\">e</tspan></text><text x=\"252\" y=\"225\" text-anchor=\"middle\" font-size=\"10.8\" font-weight=\"600\" fill=\"#17324a\">Q<tspan dy=\"4.2\" font-size=\"72%\">e</tspan></text><text x=\"252\" y=\"74\" text-anchor=\"middle\" font-size=\"10.8\" font-weight=\"650\" fill=\"#94621b\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Surplus 过剩 (Q<tspan dy=\"4.2\" font-size=\"72%\">s</tspan><tspan dy=\"-4.2\">​</tspan> &gt; Q<tspan dy=\"4.2\" font-size=\"72%\">d</tspan><tspan dy=\"-4.2\">​</tspan> → P↓)</text><text x=\"252\" y=\"180\" text-anchor=\"middle\" font-size=\"10.8\" font-weight=\"650\" fill=\"#a64834\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Shortage 短缺 (Q<tspan dy=\"4.2\" font-size=\"72%\">d</tspan><tspan dy=\"-4.2\">​</tspan> &gt; Q<tspan dy=\"4.2\" font-size=\"72%\">s</tspan><tspan dy=\"-4.2\">​</tspan> → P↑)</text><circle cx=\"252\" cy=\"123\" r=\"3.5\" fill=\"#17324a\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"260\" y=\"118\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">E</text><text x=\"410\" y=\"54\" text-anchor=\"start\" font-size=\"12\" font-weight=\"650\" fill=\"#1c6b5e\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">S</text><text x=\"410\" y=\"196\" text-anchor=\"start\" font-size=\"12\" font-weight=\"650\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">D</text></svg>\n          <div class=\"graph-caption step-item\" data-step=\"4\">\n            <span class=\"t-en\"><strong>Key Takeaway:</strong> Shortages (P &lt; P<sub>e</sub>) push price up and surpluses (P &gt; P<sub>e</sub>) push price down, with actual trade equal to min(Q<sub>d</sub>, Q<sub>s</sub>)。</span><span class=\"t-zh\"><strong>一图口诀：</strong>考场 5 秒自检：双线同移绝对不要只画一幅“等幅移动图”就被视觉骗成“P 不变”——“可能不变”在逻辑上叫 Indeterminate（不确定），绝不叫 No change！</span>\n          </div>\n        </div>\n        <div class=\"step-spotlight\">\n          \n      <div class=\"spot-card  step-item\" data-step=\"1\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 1 · READ THE MODEL</span><span class=\"t-zh\">第 1 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Identify market shortages (Q<sub>d</sub> &gt; Q<sub>s</sub> when P &lt; P<sub>e</sub>) and surpluses (Q<sub>s</sub> &gt; Q<sub>d</sub> when P &gt; P<sub>e</sub>)。</span><span class=\"t-zh\">读失衡水平截线（左图）：在高于 P<sub>e</sub> 的价格画水平线，S 在右、D 在左，水平间距为 Surplus（箭头向下压价）；在低于 P<sub>e</sub> 处 D 在右、S 在左，水平间距为 Shortage（箭头向上抬价）。</span>\n      </div>\n    \n      <div class=\"spot-card  step-item\" data-step=\"2\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 2 · READ THE MODEL</span><span class=\"t-zh\">第 2 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Predict unambiguous changes in equilibrium price (P<sub>e</sub>), quantity (Q<sub>e</sub>), consumer surplus.</span><span class=\"t-zh\">追踪单移新交点：只移一条曲线时，沿着【没动的那条曲线】滑向新交点（例：S 右移是沿着不动的需求线 D 向右下方滑，故必然 P↓、Q↑）。</span>\n      </div>\n    \n      <div class=\"spot-card win-spot step-item\" data-step=\"3\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 3 · READ THE MODEL</span><span class=\"t-zh\">第 3 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Master simultaneous double shiftsto determine which variable changes with certainty and which variable is…</span><span class=\"t-zh\">验证双移不确定性（右图）：D1→D2 右移且 S1→S2 右移时，无论画大移还是小移，新交点 E2 永远在 E1 右侧（Q 必↑），但高度可能高于、等于或低于 E1（P 不确定）！</span>\n      </div>\n    \n          <div class=\"spot-card warn-spot step-item\" data-step=\"4\">\n            <div class=\"spot-tag\"><span class=\"t-en\">STEP 4 · LOCK IN THE RULE</span><span class=\"t-zh\">第 4 步 · 锁定核心判断规则</span></div>\n            <span class=\"t-en\">Shortages (P &lt; P<sub>e</sub>) push price up and surpluses (P &gt; P<sub>e</sub>) push price down, with actual trade equal to min(Q<sub>d</sub>, Q<sub>s</sub>)。</span><span class=\"t-zh\">Shortages (P &lt; P<sub>e</sub>) push price up and surpluses (P &gt; P<sub>e</sub>) push price down.</span>\n          </div>\n        </div>\n      </div>\n    "},{"badge":"2.7 · How It Works","badgeZh":"2.7 · 核心传导机制精讲","steps":3,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Deepen the Intuition — Cause → Channel → Result!</span><span class=\"t-zh\">第二幕 · 深挖底层因果链条：诱因 → 传导 → 结果！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Why <span class=\"hl-b\">Market Disequilibrium and Changes in Equilibrium</span> Works This Way</span><span class=\"t-zh\">彻底搞懂<span class=\"hl-b\">市场失衡与均衡变动分析（含双线同移）</span>的底层逻辑</span></h1>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"1\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Market disequilibrium — Key Concept</span><span class=\"t-zh\">不受管制的竞争市场如何自动消灭短缺（Shortage Self-Correction）</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Market disequilibrium: Identify market shortages (Q<sub>d</sub> &gt; Q<sub>s</sub> when P &lt; P<sub>e</sub>) and surpluses (Q<sub>s</sub> &gt; Q<sub>d</sub> when P &gt; P<sub>e</sub>), calculate actual quantity traded min(Q<sub>d</sub>.</span><span class=\"t-zh\">例如供给突然左移后，在旧价格 P0 下出现短缺（Q<sub>d</sub> &gt; Q<sub>s</sub>）→ 买方排队抢购并愿出更高价 → 市场价格 P 开始上升 → 一方面抑制部分买方需求量（沿新 D 左上移），另一方面激励厂商增产（沿新 S 右上移），直至在更高的新均衡价 P1 处重新实现 Q<sub>d</sub> = Q<sub>s</sub>。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"2\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Shortage (Excess demand) — Key Concept</span><span class=\"t-zh\">双线同移“箭头叠加法”实战演示（D↑ + S↓）</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Shortage (Excess demand): Predict unambiguous changes in equilibrium price (P<sub>e</sub>), quantity (Q<sub>e</sub>), consumer surplus.</span><span class=\"t-zh\">事件 1（健康报告夸赞牛油果）使需求右移 D↑ ⇒ (P↑, Q↑)；事件 2（干旱推高灌溉水费）使供给左移 S↓ ⇒ (P↑, Q↓)。把两行叠加：价格受到双重上推（↑ + ↑ = 必然上涨 P↑）；</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Surplus (Excess supply) — Key Concept</span><span class=\"t-zh\">逆向推理题：已知最终 P、Q 变化反推哪条线移了更多</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Surplus (Excess supply): Master simultaneous double shiftsto determine which variable changes with certainty and which variable is indeterminate.</span><span class=\"t-zh\">若考题已知“去年销量 1700 万吨、均价 $300，今年销量仍是 1700 万吨（Q 不变）、均价跌至 $285（P↓）”，由 Q 不变可知必定发生了反向等幅抵消的双移（D↓ 使 P↓Q↓，同时 S↑ 使 P↓Q↑，两者幅度相当令 ΔQ = 0 而 P 双重下降）！</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"2.7 · Worked Steps","badgeZh":"2.7 · 公式与分步演算","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 3 · Earn the Formula &amp; Walk Through a Worked Example!</span><span class=\"t-zh\">第三幕 · 顺理成章记公式 + 手把手走一遍标准解题步骤！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Key Formula &amp; <span class=\"hl\">Step-by-Step</span> Application</span><span class=\"t-zh\">核心公式与<span class=\"hl\">三步标准解法</span></span></h1>\n      <div class=\"formula-banner step-item\" data-step=\"1\">P &lt; P<sub>e</sub> ⇒ Shortage = Q<sub>d</sub> − Q<sub>s</sub> (P 自动 ↑) ｜ P &gt; P<sub>e</sub> ⇒ Surplus = Q<sub>s</sub> − Q<sub>d</sub> (P 自动 ↓) ｜ Q_{traded} = min(Q<sub>d</sub>, Q<sub>s</sub>)</div>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"2\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">市场失衡缺口与短边成交公式 (Shortage, Surplus &amp; Actual Quantity Traded)</span><span class=\"t-zh\">解题第 1 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">P &lt; P<sub>e</sub> ⇒ Shortage = Q<sub>d</sub> − Q<sub>s</sub> (P 自动 ↑) ｜ P &gt; P<sub>e</sub> ⇒ Surplus = Q<sub>s</sub> − Q<sub>d</sub> (P 自动 ↓) ｜ Q_{traded} = min(Q<sub>d</sub>, Q<sub>s</sub>)</span><span class=\"t-zh\">找 Q<sub>d</sub> = Q<sub>s</sub> 的那一行锁定 P<sub>e</sub>；对比现行价 P 与 P<sub>e</sub>，用 |Q<sub>d</sub> − Q<sub>s</sub>| 算缺口大小，用 min(Q<sub>d</sub>, Q<sub>s</sub>) 锁定实际成交量。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">四大单线移动速判表 (Four Single-Shift Rules)</span><span class=\"t-zh\">解题第 2 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">D ↑ (右移) ⇒ P ↑, Q ↑ ｜ D ↓ (左移) ⇒ P ↓, Q ↓ ｜ S ↑ (右移) ⇒ P ↓, Q ↑ ｜ S ↓ (左移) ⇒ P ↑, Q ↓</span><span class=\"t-zh\">例：事件① 消费者偏好看好（D↑ ⇒ P↑, Q↑）；事件② 原料涨价（S↓ ⇒ P↑, Q↓）。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"4\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Worked Application Step 3</span><span class=\"t-zh\">解题第 3 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Shortages (P &lt; P<sub>e</sub>) push price up and surpluses (P &gt; P<sub>e</sub>) push price down, with actual trade equal to min(Q<sub>d</sub>, Q<sub>s</sub>)。</span><span class=\"t-zh\">P 列为（↑ + ↑ = Definitely increases）；Q 列为（↑ + ↓ = Indeterminate），切忌把视觉上的“差不多抵消”选成 Remain unchanged！</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"2.7 · Live S&D Shifter Lab","badgeZh":"2.7 · 供求曲线动态移动实验台","steps":1,"html":"\n          <div class=\"eyebrow\"><span class=\"t-en\">Hands-On Discovery · Shift Demand, Supply, or BOTH at Once!</span><span class=\"t-zh\">动手实验台 · 点击移动需求、供给或双线同移，亲眼看均衡与剩余变化</span></div>\n          <h1 class=\"slide-title\"><span class=\"t-en\">Shift <span class=\"hl-b\">D</span> &amp; <span class=\"hl-g\">S</span> — Predict <span class=\"hl\">P<sub>e</sub></span> and <span class=\"hl\">Q<sub>e</sub></span> Live</span><span class=\"t-zh\">实时移动 <span class=\"hl-b\">D</span> 与 <span class=\"hl-g\">S</span>：秒判 <span class=\"hl\">P<sub>e</sub></span> 与 <span class=\"hl\">Q<sub>e</sub></span></span></h1>\n          <div class=\"split-stage\">\n            <div class=\"graph-card\">\n              <svg id=\"sdLabSvg\" viewBox=\"0 0 540 350\"></svg>\n              <div class=\"lab-controls\">\n                <button type=\"button\" class=\"lab-btn active\" data-sd=\"base\"><span class=\"t-en\">Baseline</span><span class=\"t-zh\">初始均衡</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-sd=\"dr\"><span class=\"t-en\">Demand ↑ (D →)</span><span class=\"t-zh\">需求增加 D →</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-sd=\"dl\"><span class=\"t-en\">Demand ↓ (D ←)</span><span class=\"t-zh\">需求减少 D ←</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-sd=\"sr\"><span class=\"t-en\">Supply ↑ (S →)</span><span class=\"t-zh\">供给增加 S →</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-sd=\"sl\"><span class=\"t-en\">Supply ↓ (S ←)</span><span class=\"t-zh\">供给减少 S ←</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-sd=\"both\"><span class=\"t-en\">Double Shift: D→ & S→</span><span class=\"t-zh\">双线同移：D→ 且 S→</span></button>\n              </div>\n            </div>\n            <div class=\"step-spotlight\">\n              <div class=\"metric-grid\">\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Equilibrium Price (P<sub>e</sub>)</span><span class=\"t-zh\">均衡价格 P<sub>e</sub></span></div><div class=\"metric-val\" id=\"sdP\">$10</div></div>\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Equilibrium Qty (Q<sub>e</sub>)</span><span class=\"t-zh\">均衡数量 Q<sub>e</sub></span></div><div class=\"metric-val\" id=\"sdQ\">100</div></div>\n              </div>\n              <div class=\"spot-card current\" id=\"sdNote\"></div>\n            </div>\n          </div>\n        "},{"badge":"2.7 · Recap & Traps","badgeZh":"2.7 · 课尾复盘与避坑清单","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 4 · End-of-Lesson Recap (Now That You Built Every Piece!)</span><span class=\"t-zh\">第四幕 · 新课总复盘与 AP 考场排雷！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Lock In the Core Rule &amp; <span class=\"hl-r\">Dodge Every AP Trap</span></span><span class=\"t-zh\">锁定核心法则 + <span class=\"hl-r\">避开全部 AP 高频陷阱</span></span></h1>\n      <div class=\"reveal-card step-item\" data-step=\"1\" style=\"padding:14px 20px;font-size:clamp(18.5px,1.65vw,21.5px);\">\n        <div class=\"aha-badge\"><span class=\"t-en\">GOLDEN RULE</span><span class=\"t-zh\">本节金句</span></div><br>\n        <span class=\"t-en\">Shortages (P &lt; P<sub>e</sub>) push price up and surpluses (P &gt; P<sub>e</sub>) push price down, with actual trade equal to min(Q<sub>d</sub>, Q<sub>s</sub>); for simultaneous double shifts without shift magnitudes.</span><span class=\"t-zh\">Shortages (P &lt; P<sub>e</sub>) push price up and surpluses (P &gt; P<sub>e</sub>) push price down, with actual trade equal to min(Q<sub>d</sub>, Q<sub>s</sub>); for simultaneous double shifts without shift magnitudes.</span>\n        <div style=\"margin-top:8px;font-size:17px;opacity:0.86;\"><strong>Market disequilibrium</strong> (市场失衡) &nbsp;·&nbsp; <strong>Shortage (Excess demand)</strong> (市场短缺（超额需求）) &nbsp;·&nbsp; <strong>Surplus (Excess supply)</strong> (市场过剩（超额供给）) &nbsp;·&nbsp; <strong>Short-side rule of exchange</strong> (交易短边原则)</div>\n      </div>\n      <div class=\"step-stack\">\n      <div class=\"big-row red step-item\" data-step=\"2\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #1 · Market disequilibrium</span><span class=\"t-zh\">双线同时移动时忘选 Indeterminate（不确定）</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Market disequilibrium — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">AP 铁律——只要 D 和 S 同时移动且题干没给谁移动幅度更大，【均衡价格 P 与均衡数量 Q 中必定有一个确定、另一个严格为 Indeterminate】！看到两个都写 Increase 或 Decrease 的选项直接秒排！</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"3\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #2 · Shortage (Excess demand)</span><span class=\"t-zh\">在过剩（Surplus, Q<sub>s</sub> = 150, Q<sub>d</sub> = 100）时误以为卖出了 150 件</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Shortage (Excess demand) — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">卖方虽摆出 150 件，但买方在该高价下只愿买 100 件！实际成交量永远由短边决定：min(100, 150) = 100 件（剩下 50 件是卖不出去的库存过剩）！</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"4\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #3 · Surplus (Excess supply)</span><span class=\"t-zh\">把价格自发回调误写成“曲线再移回来”</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Surplus (Excess supply) — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">短缺推动价格上涨消除缺口的过程，是买方【沿 D 线左上缩减 Q<sub>d</sub>】、卖方【沿 S 线右上扩大 Q<sub>s</sub>】的点移动收敛过程，不是 D 线和 S 线平移！</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"2.7 · AP Practice 1/3","badgeZh":"2.7 · 课堂真题 1/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 1 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 1 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 1</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">The table shows the weekly demand and supply schedules for <mark class=\"mcq-clue\">bushels of sweet corn</mark> in an unregulated competitive market. If the market price is temporarily $12 per bushel, which of the following accurately describes the current market state, the quantity actually bought and sold at $12, and the direction of price adjustment?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：先扫一眼表格第 3 行：P = $10 时 Q<sub>d</sub> = Q<sub>s</sub> = 200（均衡价为 $10）。现在市价暂时处在更高的 $12（第 2 行：Q<sub>d</sub> = 160, Q<sub>s</sub> = 230）。依次核对三件事：① Q<sub>s</sub> &gt; Q<sub>d</sub> 是过剩（Surplus）还是短缺（Shortage），差值是多少？② 买家只愿买 160 蒲式耳，卖家摆出 230 蒲式耳，实际能成交多少？③ 无人管制时卖不掉存货的农户会把价格往哪调？</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>A shortage of 70 bushels; 160 bushels exchanged; price will rise toward $14</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>A surplus of 70 bushels; 160 bushels exchanged; price will fall toward $10</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>A surplus of 70 bushels; 230 bushels exchanged; price will fall toward $10</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>A surplus of 30 bushels; 200 bushels exchanged; price will fall toward $10</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>A shortage of 70 bushels; 230 bushels exchanged; price will fall toward $10</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 由表可知均衡价格为 $10（此时 Q<sub>d</sub> = Q<sub>s</sub> = 200）。当现行价格暂时为 $12（高于 $10）时，供给量 Q<sub>s</sub> = 230 大于需求量 Q<sub>d</sub> = 160：① 市场出现超额供给即过剩（Surplus）= 230 − 160 = 70 蒲式耳；② 根据自愿交易的短边原则（Short-side rule），实际买卖成交量等于 min(160, 230) = 160 蒲式耳（剩余 70 蒲式耳滞销）；③ 在不受管制的竞争市场中，滞销卖方会竞相降价促销，推动价格向下回落至均衡价 $10，故 B 正确。C 误以为供给量 230 全部能够成交；A、E 搞反了过剩与短缺。</div>\n        </div>\n      </div>\n    "},{"badge":"2.7 · AP Practice 2/3","badgeZh":"2.7 · 课堂真题 2/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 2 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 2 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 2</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">Suppose new automated assembly technology significantly reduces the marginal cost of manufacturing <mark class=\"mcq-clue\">residential solar panels</mark>, while consumer demand determinants remain unchanged. How will equilibrium price, equilibrium quantity, and consumer surplus in the residential solar panel market change?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：自动化技术降低了 residential solar panels 的边际制造成本（且需求曲线不动）→ 供给曲线整条向右下方移动（S ↑）。沿着固定不动、向右下方倾斜的需求曲线 D 滑向新交点：看看新均衡价格 P、新均衡数量 Q 怎么变，以及需求线下方、价格线上方的消费者剩余大三角形面积是变大还是变小！</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>Equilibrium price increases, equilibrium quantity decreases, and consumer surplus decreases.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>Equilibrium price decreases, equilibrium quantity increases, and consumer surplus decreases.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>Equilibrium price increases, equilibrium quantity increases, and consumer surplus increases.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>Equilibrium price decreases, equilibrium quantity increases, and consumer surplus increases.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>Equilibrium price decreases, equilibrium quantity is indeterminate, and consumer surplus is unchanged.</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 自动化装配技术降低边际生产成本，使家用太阳能板市场供给曲线向右移动（Supply increases），而需求曲线保持不变。新的市场均衡点沿着向下倾斜的需求曲线向右下方移动，导致均衡价格下降（P<sub>e</sub> ↓）、均衡交易数量增加（Q<sub>e</sub> ↑）。由于现有买家支付的价格更低且更多新买家进入市场成交，需求曲线下方、均衡价格线上方的消费者剩余三角形面积显著扩大（Consumer surplus increases），故 D 正确。A 对应供给左移；B 对消费者剩余变化方向判断错误；C 对应需求右移。</div>\n        </div>\n      </div>\n    "},{"badge":"2.7 · AP Practice 3/3","badgeZh":"2.7 · 课堂真题 3/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 3 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 3 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 3</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">In the competitive market for fresh avocados, two events occur simultaneously: a widely publicized nutrition study highlights the cardiovascular benefits of eating avocados, and a severe drought raises <mark class=\"mcq-clue\">irrigation water costs</mark> for avocado orchards. With no information on the relative sizes of these two shocks, what can be concluded about the new equilibrium price and equilibrium quantity of avocados?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：拿出“双线同移箭头叠加法”分两行写：① 营养研究利好消费者偏好 → 需求右移 D↑ ⇒ (P↑, Q↑)；② 干旱推高果园 irrigation water costs（投入成本上升）→ 供给左移 S↓ ⇒ (P↑, Q↓)。把两行的 P 和 Q 竖着相加：哪个变量两个箭头同向（必然确定），哪个变量一上一下冲突（必须选 Indeterminate）？</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>Equilibrium price will increase, and equilibrium quantity will definitely increase.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>Equilibrium price will be indeterminate, and equilibrium quantity will definitely decrease.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>Equilibrium price will definitely increase, and equilibrium quantity will be indeterminate.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>Equilibrium price will definitely increase, and equilibrium quantity will remain unchanged.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>Equilibrium price will be indeterminate, and equilibrium quantity will definitely increase.</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 将两个同时发生的市场冲击分别拆解并叠加：① 营养研究提升消费者对牛油果的偏好 → 需求增加（D 右移），单独作用使 P<sub>e</sub> ↑、Q<sub>e</sub> ↑；② 严重干旱推高灌溉用水要素成本 → 供给减少（S 左移），单独作用使 P<sub>e</sub> ↑、Q<sub>e</sub> ↓。两相叠加：两股力量均推动均衡价格上涨，故均衡价格必然上升（Equilibrium price definitely increases）；而需求增加推高数量、供给减少压低数量，在未知两条曲线相对移动幅度的前提下，均衡数量的净变化方向无法确定（Equilibrium quantity is indeterminate），故 C 正确。D 把“不确定（可能增、可能减、也可能碰巧不变）”误当成了“必然不变（Remain unchanged）”；B、E 对应的是同向双移（D↓+S↓ 或 D↑+S↑）。</div>\n        </div>\n      </div>\n    "},{"badge":"2.7 · AP FRQ Capstone","badgeZh":"2.7 · AP FRQ 压轴实战","steps":1,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">AP FRQ Transfer · Write or Explain Aloud Before Checking Rubric</span><span class=\"t-zh\">AP 简答题压轴实战 · 先独立作答/口述，再核对评分标准</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Disequilibrium &amp; Double-Shift FRQ</span><span class=\"t-zh\">市场失衡与双线同移 FRQ</span></h1>\n      <div class=\"frq-prompt\"><span class=\"t-en\">In the market for orange juice, a freeze destroys 30% of Florida oranges at the exact same time a health study claims orange juice boosts immunity.<br>(a) State which way Supply shifts and which way Demand shifts.<br>(b) Predict the change in equilibrium <strong>Price</strong> and equilibrium <strong>Quantity</strong>. Explain any indeterminate outcome.<br>(c) Before prices adjust to the freeze, does a temporary shortage or surplus occur?</span><span class=\"t-zh\">橙汁市场同时遭遇寒潮冻毁 30% 橙树，以及权威研究称橙汁增强免疫力。<br>(a) 分别指出供给与需求的移动方向。<br>(b) 预测均衡<strong>价格</strong>与<strong>数量</strong>的变化并解释不确定项。<br>(c) 价格尚未调整前，市场出现暂时短缺还是过剩？</span></div>\n      <textarea class=\"frq-input\" placeholder=\"Write your quick outline here... / 先写下你的作答要点...\"></textarea>\n      <div><button type=\"button\" class=\"nav-btn primary\" data-toggle-rubric><span class=\"t-en\">Reveal / Hide AP Scoring Rubric</span><span class=\"t-zh\">展开 / 收起 AP 评分要点</span></button></div>\n      <div class=\"frq-rubric\"><span class=\"t-en\"><strong>(a) 1 pt:</strong> Supply shifts <strong>LEFT</strong> (freeze); Demand shifts <strong>RIGHT</strong> (tastes/health study).<br><strong>(b) 1 pt:</strong> <strong>P<sub>e</sub> definitely RISES</strong> (both shifts push P up); <strong>Q<sub>e</sub> is INDETERMINATE</strong> (D→ raises Q while S← lowers Q).<br><strong>(c) 1 pt:</strong> Temporary <strong>shortage</strong> (Q<sub>d</sub> &gt; Q<sub>s</sub> at the old price).</span><span class=\"t-zh\"><strong>(a) 1 分：</strong>供给<strong>左移</strong>，需求<strong>右移</strong>。<br><strong>(b) 1 分：</strong><strong>P<sub>e</sub> 必定上升</strong>，<strong>Q<sub>e</sub> 不确定</strong>。<br><strong>(c) 1 分：</strong>旧价位下出现暂时性<strong>短缺（Shortage）</strong>。</span></div>\n    "}];
+const stage = document.getElementById('stage');
+const badgeEl = document.getElementById('slideBadge');
+const progEl = document.getElementById('progFill');
+const hintEl = document.getElementById('stepHint');
+let slideIdx = 0, stepIdx = 1;
+
+function bi(en, zh) { return '<span class="t-en">' + en + '</span><span class="t-zh">' + zh + '</span>'; }
+function isZh() { return document.documentElement.classList.contains('lang-zh'); }
+function maxSteps(idx) { return Math.max(1, SLIDES[idx]?.steps || 1); }
+
+function setLang(lang) {
+  document.documentElement.classList.toggle('lang-zh', lang === 'zh');
+  go(slideIdx, stepIdx);
+}
+
+function buildSlides() {
+  stage.innerHTML = SLIDES.map((s, idx) =>
+    '<section class="slide" data-idx="' + idx + '"><div class="slide-inner">' + s.html + '</div></section>'
+  ).join('');
+}
+
+function applyStep(slideEl, st) {
+  slideEl.querySelectorAll('[data-step]').forEach((el) => {
+    const need = Number(el.dataset.step);
+    const exact = el.dataset.exact === '1';
+    const show = exact ? (st === need) : (st >= need);
+    el.classList.toggle('shown', show);
+    if (el.classList.contains('spot-card')) {
+      el.classList.toggle('current', st === need);
+      el.classList.toggle('dimmed', st > need);
+    }
+  });
+  const jumps = [...document.querySelectorAll('.jump-btn')];
+  let activeJump = 0;
+  jumps.forEach((b, i) => { if (slideIdx >= Number(b.dataset.jump)) activeJump = i; });
+  jumps.forEach((b, i) => b.classList.toggle('active', i === activeJump));
+}
+
+function go(s, st = 1) {
+  slideIdx = Math.max(0, Math.min(SLIDES.length - 1, s));
+  stepIdx = Math.max(1, Math.min(maxSteps(slideIdx), st));
+  const els = stage.querySelectorAll('.slide');
+  els.forEach((el, i) => el.classList.toggle('active', i === slideIdx));
+  const active = els[slideIdx];
+  applyStep(active, stepIdx);
+  const cur = SLIDES[slideIdx];
+  badgeEl.textContent = isZh() ? (cur.badgeZh || cur.badge) : cur.badge;
+  progEl.style.width = (((slideIdx + (stepIdx / maxSteps(slideIdx))) / SLIDES.length) * 100).toFixed(1) + '%';
+  hintEl.textContent = isZh()
+    ? ('第 ' + (slideIdx + 1) + '/' + SLIDES.length + ' 页 · 第 ' + stepIdx + '/' + maxSteps(slideIdx) + ' 步')
+    : ('Slide ' + (slideIdx + 1) + '/' + SLIDES.length + ' · Step ' + stepIdx + '/' + maxSteps(slideIdx));
+  active.scrollTop = 0;
+}
+
+function next() {
+  if (stepIdx < maxSteps(slideIdx)) go(slideIdx, stepIdx + 1);
+  else if (slideIdx < SLIDES.length - 1) go(slideIdx + 1, 1);
+}
+function prev() {
+  if (stepIdx > 1) go(slideIdx, stepIdx - 1);
+  else if (slideIdx > 0) go(slideIdx - 1, maxSteps(slideIdx - 1));
+}
+
+function parseHash() {
+  const h = location.hash.slice(1);
+  if (!h) return;
+  const p = new URLSearchParams(h);
+  if (p.get('lang') === 'zh') document.documentElement.classList.add('lang-zh');
+  if (p.get('theme') === 'dark') document.documentElement.classList.add('dark');
+  const s = Number(p.get('s'));
+  const st = Number(p.get('st'));
+  if (Number.isInteger(s) && s >= 1) go(s - 1, Number.isInteger(st) && st >= 1 ? st : 1);
+}
+
+// Whiteboard Pen Overlay
+const penCanvas = document.getElementById('penCanvas');
+const pCtx = penCanvas.getContext('2d');
+let penOn = false, drawing = false;
+function resizePen() { penCanvas.width = window.innerWidth; penCanvas.height = window.innerHeight - 104; }
+window.addEventListener('resize', resizePen);
+resizePen();
+function togglePen(force) {
+  penOn = force !== undefined ? force : !penOn;
+  penCanvas.classList.toggle('drawing', penOn);
+  document.getElementById('penBtn').classList.toggle('on', penOn);
+  if (!penOn) pCtx.clearRect(0, 0, penCanvas.width, penCanvas.height);
+}
+penCanvas.addEventListener('pointerdown', (e) => {
+  if (!penOn) return;
+  drawing = true;
+  pCtx.strokeStyle = document.documentElement.classList.contains('dark') ? '#FACC15' : '#DC2626';
+  pCtx.lineWidth = 3.5; pCtx.lineCap = 'round';
+  pCtx.beginPath(); pCtx.moveTo(e.offsetX, e.offsetY);
+});
+penCanvas.addEventListener('pointermove', (e) => { if (drawing) { pCtx.lineTo(e.offsetX, e.offsetY); pCtx.stroke(); } });
+window.addEventListener('pointerup', () => { drawing = false; });
+
+buildSlides();
+
+document.getElementById('nextBtn').onclick = next;
+document.getElementById('prevBtn').onclick = prev;
+document.getElementById('penBtn').onclick = () => togglePen();
+document.getElementById('langBtn').onclick = () => setLang(isZh() ? 'en' : 'zh');
+document.getElementById('themeBtn').onclick = () => document.documentElement.classList.toggle('dark');
+document.getElementById('fsBtn').onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.().catch(() => {});
+};
+document.querySelectorAll('.jump-btn').forEach((b) => { b.onclick = () => go(Number(b.dataset.jump), 1); });
+
+stage.addEventListener('click', (e) => {
+  const opt = e.target.closest('.mcq-opt');
+  if (opt) {
+    const slide = opt.closest('.slide');
+    slide.querySelectorAll('.mcq-opt').forEach((o) => {
+      o.classList.remove('correct', 'wrong');
+      if (o.dataset.correct === '1') o.classList.add('correct');
+    });
+    if (opt.dataset.correct !== '1') opt.classList.add('wrong');
+    const exp = slide.querySelector('.mcq-exp');
+    if (exp) exp.classList.add('shown');
+    return;
+  }
+  const coachBtn = e.target.closest('[data-toggle-coach]');
+  if (coachBtn) {
+    const box = coachBtn.closest('.slide').querySelector('.mcq-coach');
+    if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    return;
+  }
+  const rubBtn = e.target.closest('[data-toggle-rubric]');
+  if (rubBtn) {
+    const box = rubBtn.closest('.slide').querySelector('.frq-rubric');
+    if (box) box.classList.toggle('shown');
+    return;
+  }
+  const clsBtn = e.target.closest('.cls-btn');
+  if (clsBtn) {
+    const row = clsBtn.closest('.cls-item');
+    row.querySelectorAll('.cls-btn').forEach((b) => {
+      b.classList.remove('ok', 'bad');
+      if (b.dataset.ok === '1') b.classList.add('ok');
+    });
+    if (clsBtn.dataset.ok !== '1') clsBtn.classList.add('bad');
+    const fb = row.querySelector('.cls-fb');
+    if (fb) fb.style.display = 'block';
+    return;
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'Backspace' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+  else if (e.key === 'l' || e.key === 'L') setLang(isZh() ? 'en' : 'zh');
+  else if (e.key === 't' || e.key === 'T') document.documentElement.classList.toggle('dark');
+  else if (e.key === 'd' || e.key === 'D') togglePen();
+  else if (e.key === 'f' || e.key === 'F') document.getElementById('fsBtn').click();
+});
+
+
+(function initSdLab(){
+  const svg = document.getElementById('sdLabSvg');
+  if (!svg) return;
+  const CFG = {
+    base: { dS:0, sS:0, p:'$10 (Base)', q:'100 (Base)', en:'<strong>Market Equilibrium:</strong> Qd = Qs = 100 at $10. Consumer Surplus (blue) + Producer Surplus (green) is MAXIMIZED with zero shortage or surplus!', zh:'<strong>市场均衡：</strong>$10 时 Qd = Qs = 100，无短缺无过剩，消费者剩余（蓝）+ 生产者剩余（绿）达到最大！' },
+    dr:   { dS:56, sS:0, p:'↑ Rises ($13)', q:'↑ Rises (128)', en:'<strong>Demand Shifts RIGHT (D →):</strong> At old $10, a temporary shortage bids price UP to $13 and expands quantity supplied along S to 128!', zh:'<strong>需求右移（D →）：</strong>原价 $10 出现短缺，价格被竞价推升至 $13，同时沿供给线带动供给量增至 128！' },
+    dl:   { dS:-56, sS:0, p:'↓ Falls ($7)', q:'↓ Falls (72)', en:'<strong>Demand Shifts LEFT (D ←):</strong> At old $10, unsold surplus pushes price DOWN to $7 and shrinks quantity to 72.', zh:'<strong>需求左移（D ←）：</strong>原价 $10 出现过剩积压，降价出清至 $7，成交量缩至 72。' },
+    sr:   { dS:0, sS:56, p:'↓ Falls ($7)', q:'↑ Rises (128)', en:'<strong>Supply Shifts RIGHT (S →):</strong> Lower input costs / better tech creates surplus at $10 → price drops to $7 and buyers move down D to buy 128!', zh:'<strong>供给右移（S →）：</strong>成本下降或技术进步使供给扩大 → 价格降至 $7，沿需求线带动需求量增至 128！' },
+    sl:   { dS:0, sS:-56, p:'↑ Rises ($13)', q:'↓ Falls (72)', en:'<strong>Supply Shifts LEFT (S ←):</strong> Higher input costs / tax shrinks supply → shortage at $10 pushes price UP to $13, quantity falls to 72.', zh:'<strong>供给左移（S ←）：</strong>投入成本上升或征税使供给萎缩 → 价格飙升至 $13，成交量降至 72。' },
+    both: { dS:56, sS:56, p:'? Indeterminate!', q:'↑↑ Definitely Rises!', en:'<strong>Double-Shift Rule!</strong> D → pushes P ↑ &amp; Q ↑; S → pushes P ↓ &amp; Q ↑. Both push <strong>Q UP</strong>, but P pulls opposite ways → <strong>Pe is INDETERMINATE</strong> without knowing shift sizes!', zh:'<strong>双线同移铁律！</strong>D→ 拉高 P 和 Q；S→ 压低 P、拉高 Q。两者合力让 <strong>Qe 必定上升</strong>，但价格方向相反 → <strong>Pe 不确定（Indeterminate）</strong>！' }
+  };
+  function render(k) {
+    const c = CFG[k];
+    const ex0 = 265, ey0 = 175;
+    const ex = ex0 + (c.dS + c.sS) / 2;
+    const ey = ey0 - (c.dS - c.sS) / 2;
+    svg.innerHTML =
+      '<line x1="70" y1="24" x2="70" y2="305" stroke="currentColor" stroke-width="2.8"/>' +
+      '<line x1="70" y1="305" x2="500" y2="305" stroke="currentColor" stroke-width="2.8"/>' +
+      '<text x="48" y="22" font-size="17" font-weight="800" fill="currentColor">P</text>' +
+      '<text x="488" y="332" font-size="17" font-weight="800" fill="currentColor">Q</text>' +
+      (k === 'base' ? '<polygon points="70,60 70,175 265,175" fill="rgba(14,116,144,0.18)"/><polygon points="70,290 70,175 265,175" fill="rgba(21,128,61,0.18)"/><text x="112" y="142" font-size="16" font-weight="800" fill="#0E7490">CS</text><text x="112" y="220" font-size="16" font-weight="800" fill="#15803D">PS</text>' : '') +
+      '<line x1="150" y1="60" x2="380" y2="290" stroke="#0E7490" stroke-width="3.5" opacity="' + (c.dS ? '0.35' : '1') + '"/>' +
+      '<text x="386" y="294" font-size="16" font-weight="800" fill="#0E7490">D₁</text>' +
+      '<line x1="150" y1="290" x2="380" y2="60" stroke="#15803D" stroke-width="3.5" opacity="' + (c.sS ? '0.35' : '1') + '"/>' +
+      '<text x="386" y="64" font-size="16" font-weight="800" fill="#15803D">S₁</text>' +
+      (c.dS ? '<line x1="' + (150+c.dS) + '" y1="60" x2="' + (380+c.dS) + '" y2="290" stroke="#0E7490" stroke-width="4.5"/><text x="' + (386+c.dS) + '" y="294" font-size="17" font-weight="800" fill="#0E7490">D₂</text>' : '') +
+      (c.sS ? '<line x1="' + (150+c.sS) + '" y1="290" x2="' + (380+c.sS) + '" y2="60" stroke="#15803D" stroke-width="4.5"/><text x="' + (386+c.sS) + '" y="64" font-size="17" font-weight="800" fill="#15803D">S₂</text>' : '') +
+      '<line x1="70" y1="' + ey + '" x2="' + ex + '" y2="' + ey + '" stroke="#C2410C" stroke-width="2.5" stroke-dasharray="5 5"/>' +
+      '<line x1="' + ex + '" y1="' + ey + '" x2="' + ex + '" y2="305" stroke="#C2410C" stroke-width="2.5" stroke-dasharray="5 5"/>' +
+      '<circle cx="' + ex + '" cy="' + ey + '" r="8" fill="#C2410C"/>';
+    document.getElementById('sdP').textContent = c.p;
+    document.getElementById('sdQ').textContent = c.q;
+    document.getElementById('sdNote').innerHTML = bi(c.en, c.zh);
+    document.querySelectorAll('[data-sd]').forEach((b) => b.classList.toggle('active', b.dataset.sd === k));
+  }
+  document.querySelectorAll('[data-sd]').forEach((b) => { b.onclick = () => render(b.dataset.sd); });
+  render('base');
+})();
+
+go(0, 1);
+parseHash();
+
+/* === ECON_ABBR_JS_START === */
+(function initEconAbbrExpander() {
+  const CTX = {"course":"micro","unit":2,"file":"2.7.html"};
+  const HAS_BILINGUAL = Boolean(document.getElementById('langBtn') || document.querySelector('.t-en, .t-zh'));
+
+  // [pattern, canonKey, enFull, zhFull]
+  const ENTRIES = [
+    // Demand, supply & market quantities / prices
+    ['Qd', 'Qd', 'Quantity Demanded', '需求量'],
+    ['QD', 'Qd', 'Quantity Demanded', '需求量'],
+    ['Q_d', 'Qd', 'Quantity Demanded', '需求量'],
+    ['Qs', 'Qs', 'Quantity Supplied', '供给量'],
+    ['QS', 'Qs', 'Quantity Supplied', '供给量'],
+    ['Q_s', 'Qs', 'Quantity Supplied', '供给量'],
+    ['Q_e', 'Qe', 'Equilibrium Quantity', '均衡数量'],
+    ['Qe', 'Qe', 'Equilibrium Quantity', '均衡数量'],
+    ['P_e', 'Pe', 'Equilibrium Price', '均衡价格'],
+    ['Pe', 'Pe', 'Equilibrium Price', '均衡价格'],
+    ['P_w', 'Pw', 'World Price', '世界价格'],
+    ['P_d', 'Pd', 'Domestic Price', '国内价格'],
+    ['P_LR', 'PLR', 'Long-Run Equilibrium Price', '长期均衡价格'],
+    ['Q_mkt', 'Qmkt', 'Market Quantity', '市场产量'],
+    ['Q_soc', 'Qsoc', 'Socially Optimal Quantity', '社会最优产量'],
+    ['Q_opt', 'Qopt', 'Optimal Quantity', '最优产量'],
+    ['Q_minATC', 'QminATC', 'Minimum-ATC Output', '最低平均总成本产量'],
+    ['Q_m', 'Qm', 'Monopoly Quantity', '垄断产量'],
+    ['P_m', 'Pm', 'Monopoly Price', '垄断价格'],
+    ['WTP', 'WTP', 'Willingness to Pay', '支付意愿'],
+    ['WTA', 'WTA', 'Willingness to Accept', '接受意愿'],
+
+    // Scarcity, PPC & Trade
+    ['OC', 'OC', 'Opportunity Cost', '机会成本'],
+    ['PPC', 'PPC', 'Production Possibilities Curve', '生产可能性曲线'],
+    ['PPF', 'PPC', 'Production Possibilities Frontier', '生产可能性边界'],
+    ['ToT', 'ToT', 'Terms of Trade', '贸易条件'],
+    ['TOT', 'ToT', 'Terms of Trade', '贸易条件'],
+
+    // Cost-benefit, Utility & Surplus
+    ['TB', 'TB', 'Total Benefit', '总收益'],
+    ['TC', 'TC', 'Total Cost', '总成本'],
+    ['MB', 'MB', 'Marginal Benefit', '边际收益'],
+    ['MC', 'MC', 'Marginal Cost', '边际成本'],
+    ['TU', 'TU', 'Total Utility', '总效用'],
+    ['MUₓ', 'MUx', 'Marginal Utility of X', '商品 X 边际效用'],
+    ['MU_x', 'MUx', 'Marginal Utility of X', '商品 X 边际效用'],
+    ['MUᵧ', 'MUy', 'Marginal Utility of Y', '商品 Y 边际效用'],
+    ['MU_y', 'MUy', 'Marginal Utility of Y', '商品 Y 边际效用'],
+    ['MU', 'MU', 'Marginal Utility', '边际效用'],
+    ['CS', 'CS', 'Consumer Surplus', '消费者剩余'],
+    ['PS', 'PS', 'Producer Surplus', '生产者剩余'],
+    ['TS', 'TS', 'Total Surplus', '总剩余'],
+    ['DWL', 'DWL', 'Deadweight Loss', '无谓损失'],
+
+    // Elasticities
+    ['PED', 'PED', 'Price Elasticity of Demand', '需求价格弹性'],
+    ['PES', 'PES', 'Price Elasticity of Supply', '供给价格弹性'],
+    ['XED', 'XED', 'Cross-Price Elasticity of Demand', '需求交叉价格弹性'],
+    ['YED', 'YED', 'Income Elasticity of Demand', '需求收入弹性'],
+
+    // Production, Costs, Profit & Competition
+    ['LRATC', 'LRATC', 'Long-Run Average Total Cost', '长期平均总成本'],
+    ['TFC', 'TFC', 'Total Fixed Cost', '总固定成本'],
+    ['TVC', 'TVC', 'Total Variable Cost', '总变动成本'],
+    ['AFC', 'AFC', 'Average Fixed Cost', '平均固定成本'],
+    ['AVC', 'AVC', 'Average Variable Cost', '平均变动成本'],
+    ['ATC', 'ATC', 'Average Total Cost', '平均总成本'],
+    ['MES', 'MES', 'Minimum Efficient Scale', '最小有效规模'],
+    ['TP', 'TP', 'Total Product', '总产量'],
+    ['TR', 'TR', 'Total Revenue', '总收入'],
+    ['MR', 'MR', 'Marginal Revenue', '边际收益'],
+
+    // Factor Markets & Externalities
+    ['MRP', 'MRP', 'Marginal Revenue Product', '边际收益产量'],
+    ['MRC', 'MRC', 'Marginal Resource Cost', '边际要素成本'],
+    ['MFC', 'MFC', 'Marginal Factor Cost', '边际要素成本'],
+    ['MPB', 'MPB', 'Marginal Private Benefit', '边际私人收益'],
+    ['MSB', 'MSB', 'Marginal Social Benefit', '边际社会收益'],
+    ['MSC', 'MSC', 'Marginal Social Cost', '边际社会成本'],
+    ['MEC', 'MEC', 'Marginal External Cost', '边际外部成本'],
+    ['MEB', 'MEB', 'Marginal External Benefit', '边际外部收益'],
+
+    // Macroeconomic Indicators, AD-AS, Monetary & International
+    ['RGDP', 'RGDP', 'Real GDP', '实际国内生产总值'],
+    ['rGDP', 'RGDP', 'Real GDP', '实际国内生产总值'],
+    ['NGDP', 'NGDP', 'Nominal GDP', '名义国内生产总值'],
+    ['nGDP', 'NGDP', 'Nominal GDP', '名义国内生产总值'],
+    ['GDP', 'GDP', 'Gross Domestic Product', '国内生产总值'],
+    ['CPI', 'CPI', 'Consumer Price Index', '消费者物价指数'],
+    ['SRAS', 'SRAS', 'Short-Run Aggregate Supply', '短期总供给'],
+    ['LRAS', 'LRAS', 'Long-Run Aggregate Supply', '长期总供给'],
+    ['SRPC', 'SRPC', 'Short-Run Phillips Curve', '短期菲利普斯曲线'],
+    ['LRPC', 'LRPC', 'Long-Run Phillips Curve', '长期菲利普斯曲线'],
+    ['AD', 'AD', 'Aggregate Demand', '总需求'],
+    ['Y_f', 'Yf', 'Full-Employment Output', '充分就业产出'],
+    ['Yf', 'Yf', 'Full-Employment Output', '充分就业产出'],
+    ['MPS', 'MPS', 'Marginal Propensity to Save', '边际储蓄倾向'],
+    ['NRU', 'NRU', 'Natural Rate of Unemployment', '自然失业率'],
+    ['LFPR', 'LFPR', 'Labor Force Participation Rate', '劳动力参与率'],
+    ['NILF', 'NILF', 'Not in the Labor Force', '非劳动力人口'],
+    ['IORB', 'IORB', 'Interest on Reserve Balances', '准备金余额利率'],
+    ['IOR', 'IOR', 'Interest on Reserves', '准备金利率'],
+    ['OMO', 'OMO', 'Open Market Operations', '公开市场操作'],
+    ['RRR', 'RRR', 'Required Reserve Ratio', '法定存款准备金率'],
+    ['D_R', 'DR_res', 'Demand for Reserves', '准备金需求'],
+    ['S_R', 'SR_res', 'Supply of Reserves', '准备金供给'],
+    ['D_LF', 'DLF', 'Demand for Loanable Funds', '可贷资金需求'],
+    ['S_LF', 'SLF', 'Supply of Loanable Funds', '可贷资金供给'],
+    ['M1', 'M1', 'Narrow Money', '狭义货币'],
+    ['M2', 'M2', 'Broad Money', '广义货币'],
+    ['MV', 'MV', 'Money Supply × Velocity', '货币供给×流通速度'],
+    ['PY', 'PY', 'Price Level × Real Output', '物价水平×实际产出'],
+    ['FOREX', 'FX', 'Foreign Exchange Market', '外汇市场'],
+    ['FX', 'FX', 'Foreign Exchange', '外汇'],
+    ['BOP', 'BOP', 'Balance of Payments', '国际收支平衡表'],
+    ['CFA', 'CFA', 'Capital & Financial Account', '资本与金融账户'],
+    ['NX', 'NX', 'Net Exports', '净出口'],
+    ['NCO', 'NCO', 'Net Capital Outflow', '净资本流出'],
+    ['SR', 'SR', 'Short Run', '短期'],
+    ['LR', 'LR', 'Long Run', '长期'],
+  ];
+
+  // Context-dependent economics abbreviations (course & unit accurate)
+  if (CTX.course === 'micro') {
+    ENTRIES.push(
+      ['MPC', 'MPC', 'Marginal Private Cost', '边际私人成本'],
+      ['PC', 'PC', 'Perfect Competition', '完全竞争'],
+      ['MP', 'MP', 'Marginal Product', '边际产量'],
+      ['AR', 'AR', 'Average Revenue', '平均收益'],
+    );
+    if (CTX.unit === 1) {
+      ENTRIES.push(
+        ['CA', 'CA', 'Comparative Advantage', '比较优势'],
+        ['OOO', 'OOO', 'Output: Other Goes Over', '产出法：对方放分子'],
+        ['IOU', 'IOU', 'Input: Other Goes Under', '投入法：对方放分母'],
+      );
+    }
+    if (CTX.unit === 3) {
+      ENTRIES.push(
+        ['FC', 'FC', 'Fixed Cost', '固定成本'],
+        ['VC', 'VC', 'Variable Cost', '变动成本'],
+      );
+    }
+    if (CTX.unit === 3 && ['3.1.html', '3.2.html', '3.3.html', '3.1-3.3.html'].includes(CTX.file)) {
+      ENTRIES.push(['AP', 'AP_prod', 'Average Product', '平均产量']);
+    }
+    if (CTX.unit === 4) {
+      ENTRIES.push(['PD', 'PD', 'Price Discrimination', '价格歧视']);
+    }
+  } else {
+    ENTRIES.push(
+      ['MPC', 'MPC', 'Marginal Propensity to Consume', '边际消费倾向'],
+      ['PC', 'PC', 'Phillips Curve', '菲利普斯曲线'],
+      ['PL', 'PL', 'Price Level', '总体物价水平'],
+      ['MS', 'MS', 'Money Supply', '货币供给'],
+      ['MD', 'MD', 'Money Demand', '货币需求'],
+      ['RR', 'RR', 'Required Reserves', '法定准备金'],
+      ['ER', 'ER', 'Excess Reserves', '超额准备金'],
+      ['AS', 'AS', 'Aggregate Supply', '总供给'],
+    );
+    if (CTX.unit === 1) {
+      ENTRIES.push(
+        ['CA', 'CA', 'Comparative Advantage', '比较优势'],
+        ['OOO', 'OOO', 'Output: Other Goes Over', '产出法：对方放分子'],
+        ['IOU', 'IOU', 'Input: Other Goes Under', '投入法：对方放分母'],
+      );
+    }
+    if (CTX.unit <= 3) {
+      ENTRIES.push(['LF', 'LF', 'Labor Force', '劳动力']);
+    } else {
+      ENTRIES.push(['LF', 'LF', 'Loanable Funds', '可贷资金']);
+    }
+    if (CTX.unit === 4) {
+      ENTRIES.push(['DR', 'DR', 'Discount Rate', '贴现率']);
+    }
+    if (CTX.unit === 6) {
+      ENTRIES.push(['CA', 'CA', 'Current Account', '经常账户']);
+    }
+  }
+
+  const DICT = new Map();
+  for (const [tok, key, en, zh] of ENTRIES) DICT.set(tok, { tok, key, en, zh });
+
+  const escRe = (s) => s.replace(/[.*+?^()|[\]{}\\]/g, '\\$&').replace(/\$/g, '\\$');
+  const sortedTokens = [...DICT.keys()].sort((a, b) => b.length - a.length);
+  const TOKEN_RE = new RegExp('(?<![A-Za-z0-9_])(' + sortedTokens.map(escRe).join('|') + ')(?![A-Za-z0-9_ₓᵧ])', 'g');
+  const AP_EXAM_FOLLOW_RE = /^\s*(?:Micro|Macro|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
+  const AD_BEFORE_AS_RE = /AD\s*(?:[–—\-/&]|and|与|和)?\s*$/;
+  const CJK_RE = /[\u4e00-\u9fff]/;
+
+  function detectLangMode(el, text) {
+    if (el.closest('.t-en')) return 'en';
+    if (el.closest('.t-zh')) return 'zh';
+    if (HAS_BILINGUAL && !CJK_RE.test(text)) return 'bi';
+    return CJK_RE.test(text) ? 'zh' : 'en';
+  }
+
+  function alreadyHasFull(text, info, langMode) {
+    const low = text.toLowerCase();
+    if (langMode !== 'zh' && low.includes(info.en.toLowerCase())) return true;
+    if (langMode !== 'en' && text.includes(info.zh)) return true;
+    return false;
+  }
+
+  function isDefinitionInParens(text, startIdx, endIdx) {
+    const before = text.slice(0, startIdx);
+    const after = text.slice(endIdx);
+    const openMatch = before.match(/([(（])\s*$/);
+    const closeMatch = after.match(/^\s*([)）])/);
+    if (!openMatch || !closeMatch) return false;
+    // Only treat as definition if there is descriptive text before the opening paren
+    return /[A-Za-z\u4e00-\u9fff]{2,}\s*$/.test(before.slice(0, openMatch.index));
+  }
+
+  function isInsideParens(text, startIdx) {
+    let depth = 0;
+    for (let i = 0; i < startIdx; i++) {
+      const ch = text[i];
+      if (ch === '(' || ch === '（') depth++;
+      else if ((ch === ')' || ch === '）') && depth > 0) depth--;
+    }
+    return depth > 0;
+  }
+
+  function makeFullSpan(info, langMode, inParens) {
+    const span = document.createElement('span');
+    span.className = 'abbr-full';
+    span.dataset.abbr = info.key;
+    span.dataset.lang = langMode;
+    const fmtEn = (s) => inParens ? ': ' + s : '(' + s + ')';
+    const fmtZh = (s) => inParens ? '：' + s : '（' + s + '）';
+    if (langMode === 'bi') {
+      const sEn = document.createElement('span');
+      sEn.className = 't-en';
+      sEn.textContent = fmtEn(info.en);
+      const sZh = document.createElement('span');
+      sZh.className = 't-zh';
+      sZh.textContent = fmtZh(info.zh);
+      span.append(sEn, sZh);
+    } else if (langMode === 'zh') {
+      span.textContent = fmtZh(info.zh);
+    } else {
+      span.textContent = fmtEn(info.en);
+    }
+    return span;
+  }
+
+  function shouldSkipElement(el) {
+    if (!el || el.nodeType !== 1) return true;
+    const tag = el.tagName;
+    if (['SCRIPT', 'STYLE', 'SVG', 'SUB', 'SUP', 'OPTION', 'TEXTAREA', 'INPUT', 'SELECT', 'NOSCRIPT'].includes(tag)) return true;
+    if (el.closest('svg, header.hud, footer, .abbr-full, .abbr-svg-key, .kicker, .eyebrow, .jump-bar, .jump-tabs, .hud-jumps, .controls, .readout, .slider-val')) return true;
+    return false;
+  }
+
+  function expandSlide(slideEl) {
+    if (!slideEl) return;
+    const seenEn = new Set();
+    const seenZh = new Set();
+
+    // Seed already-expanded tokens on this slide so re-runs are 100% idempotent
+    slideEl.querySelectorAll('.abbr-full[data-abbr]').forEach((el) => {
+      const key = el.dataset.abbr;
+      const lang = el.dataset.lang;
+      if (lang === 'en' || lang === 'bi') seenEn.add(key);
+      if (lang === 'zh' || lang === 'bi') seenZh.add(key);
+    });
+
+    const walker = document.createTreeWalker(slideEl, NodeFilter.SHOW_TEXT);
+    const baseNodes = [];
+    const calloutGroups = new Map();
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || shouldSkipElement(parent)) continue;
+      if (!node.nodeValue || !node.nodeValue.trim()) continue;
+      const callout = parent.closest('.callout, .callout-float');
+      if (callout) {
+        if (!calloutGroups.has(callout)) calloutGroups.set(callout, []);
+        calloutGroups.get(callout).push(node);
+      } else {
+        baseNodes.push(node);
+      }
+    }
+
+    function processNodes(nodes, sEn, sZh) {
+      for (const textNode of nodes) {
+        const text = textNode.nodeValue;
+        const parent = textNode.parentElement;
+        if (!parent || !parent.isConnected) continue;
+        const langMode = detectLangMode(parent, text);
+
+        TOKEN_RE.lastIndex = 0;
+        const matches = [];
+        let m;
+        while ((m = TOKEN_RE.exec(text)) !== null) {
+          const tok = m[1];
+          const info = DICT.get(tok);
+          if (!info) continue;
+          if (tok === 'AP' && AP_EXAM_FOLLOW_RE.test(text.slice(m.index + tok.length))) continue;
+          if (tok === 'AS' && !AD_BEFORE_AS_RE.test(text.slice(0, m.index))) continue;
+          if (tok === 'PC' && /^\s*\d/.test(text.slice(m.index + tok.length))) continue;
+          if (langMode === 'en' && sEn.has(info.key)) continue;
+          if (langMode === 'zh' && sZh.has(info.key)) continue;
+          if (langMode === 'bi' && sEn.has(info.key) && sZh.has(info.key)) continue;
+          if (isDefinitionInParens(text, m.index, m.index + tok.length) && alreadyHasFull(parent.textContent || text, info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const scopeText = parent.textContent || text;
+          if (alreadyHasFull(scopeText, info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const nextFrag = text.slice(m.index + tok.length);
+          if (/^\s*[(（]/.test(nextFrag) && alreadyHasFull(nextFrag.slice(0, 48), info, langMode)) {
+            if (langMode !== 'zh') sEn.add(info.key);
+            if (langMode !== 'en') sZh.add(info.key);
+            continue;
+          }
+          const effectiveLang = langMode === 'bi'
+            ? (sEn.has(info.key) ? 'zh' : sZh.has(info.key) ? 'en' : 'bi')
+            : langMode;
+          if (effectiveLang !== 'zh') sEn.add(info.key);
+          if (effectiveLang !== 'en') sZh.add(info.key);
+          matches.push({ start: m.index, end: m.index + tok.length, info, effectiveLang, inParens: isInsideParens(text, m.index) });
+        }
+
+        if (!matches.length) continue;
+        const frag = document.createDocumentFragment();
+        let cursor = 0;
+        for (const hit of matches) {
+          if (hit.end > cursor) frag.append(document.createTextNode(text.slice(cursor, hit.end)));
+          frag.append(makeFullSpan(hit.info, hit.effectiveLang, hit.inParens));
+          cursor = hit.end;
+        }
+        if (cursor < text.length) frag.append(document.createTextNode(text.slice(cursor)));
+        textNode.replaceWith(frag);
+      }
+    }
+
+    processNodes(baseNodes, seenEn, seenZh);
+    for (const [calloutEl, nodes] of calloutGroups.entries()) {
+      const cEn = new Set(seenEn);
+      const cZh = new Set(seenZh);
+      calloutEl.querySelectorAll('.abbr-full[data-abbr]').forEach((el) => {
+        const key = el.dataset.abbr, lang = el.dataset.lang;
+        if (lang === 'en' || lang === 'bi') cEn.add(key);
+        if (lang === 'zh' || lang === 'bi') cZh.add(key);
+      });
+      processNodes(nodes, cEn, cZh);
+    }
+
+    // Add a clean compact legend below SVG diagrams for SVG-only abbreviations not yet expanded in prose
+    const svgs = slideEl.querySelectorAll('svg');
+    for (const svg of svgs) {
+      if (svg.dataset.abbrKeyed === '1') continue;
+      const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+      if (vb.length === 4 && vb[2] < 180) continue;
+      const svgMissing = [];
+      const localSeen = new Set();
+      svg.querySelectorAll('text').forEach((tEl) => {
+        if (tEl.querySelector('tspan[dy]')) return;
+        const raw = (tEl.textContent || '').trim();
+        if (!raw) return;
+        TOKEN_RE.lastIndex = 0;
+        let m;
+        while ((m = TOKEN_RE.exec(raw)) !== null) {
+          const tok = m[1];
+          const info = DICT.get(tok);
+          if (!info) continue;
+          if (tok === 'AP' && AP_EXAM_FOLLOW_RE.test(raw.slice(m.index + tok.length))) continue;
+          if (tok === 'AS' && !AD_BEFORE_AS_RE.test(raw.slice(0, m.index))) continue;
+          if (tok === 'PC' && /^\s*\d/.test(raw.slice(m.index + tok.length))) continue;
+          if (seenEn.has(info.key) && seenZh.has(info.key)) continue;
+          if (localSeen.has(info.key)) continue;
+          localSeen.add(info.key);
+          svgMissing.push(info);
+        }
+      });
+      svg.dataset.abbrKeyed = '1';
+      if (!svgMissing.length) continue;
+      const items = svgMissing.slice(0, 7);
+      const keyBar = document.createElement('div');
+      keyBar.className = 'abbr-svg-key';
+      if (HAS_BILINGUAL) {
+        const enSpan = document.createElement('span');
+        enSpan.className = 't-en';
+        enSpan.innerHTML = '<strong>Key:</strong> ' + items.map((x) => x.tok + ' (' + x.en + ')').join(' · ');
+        const zhSpan = document.createElement('span');
+        zhSpan.className = 't-zh';
+        zhSpan.innerHTML = '<strong>图示简写：</strong>' + items.map((x) => x.tok + '（' + x.zh + '）').join(' · ');
+        keyBar.append(enSpan, zhSpan);
+      } else {
+        keyBar.innerHTML = '<strong>简写对照：</strong>' + items.map((x) => x.tok + ' (' + x.en + ' / ' + x.zh + ')').join(' · ');
+      }
+      for (const x of items) { seenEn.add(x.key); seenZh.add(x.key); }
+      svg.insertAdjacentElement('afterend', keyBar);
+    }
+  }
+
+  let mutating = false;
+  function expandAllSlides() {
+    if (mutating) return;
+    mutating = true;
+    try {
+      document.querySelectorAll('.slide').forEach(expandSlide);
+    } finally {
+      mutating = false;
+    }
+  }
+
+  expandAllSlides();
+
+  const stageEl = document.getElementById('stage') || document.body;
+  let queued = false;
+  const observer = new MutationObserver(() => {
+    if (mutating || queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const active = document.querySelector('.slide.active');
+      if (active) {
+        mutating = true;
+        try { expandSlide(active); } finally { mutating = false; }
+      }
+    });
+  });
+  observer.observe(stageEl, { childList: true, subtree: true });
+})();
+/* === ECON_ABBR_JS_END === */
+
+
+/* === Portal Embed Bridge === */
+(function portalEmbedBridge() {
+  const qs = new URLSearchParams(location.search);
+  const embedded = qs.get('embed') === '1' || window.self !== window.top;
+  if (embedded) document.documentElement.classList.add('portal-embed');
+
+  function clampSlide(n) {
+    const idx = Number(n);
+    if (!Number.isFinite(idx)) return 0;
+    return Math.max(0, Math.min(SLIDES.length - 1, Math.trunc(idx)));
+  }
+  function clampStep(sIdx, st) {
+    const num = Number(st);
+    const max = typeof maxSteps === 'function' ? maxSteps(sIdx) : 1;
+    if (!Number.isFinite(num) || num < 1) return 1;
+    return Math.min(max, Math.trunc(num));
+  }
+  function parseHashTarget() {
+    if (!location.hash) return null;
+    const mS = location.hash.match(/(?:^|[#&])s=(\d+)/);
+    const mSt = location.hash.match(/(?:^|[#&])st=(\d+)/);
+    if (!mS && !mSt) return null;
+    const sIdx = mS ? clampSlide(Number(mS[1]) - 1) : slideIdx;
+    const st = mSt ? clampStep(sIdx, Number(mSt[1])) : 1;
+    return { sIdx, st };
+  }
+  function notifyParent() {
+    if (!embedded || window.parent === window) return;
+    const badgeEl = document.getElementById('slideBadge');
+    const badge = badgeEl ? badgeEl.textContent.trim() : (SLIDES[slideIdx] && SLIDES[slideIdx].badge) || '';
+    try {
+      window.parent.postMessage({
+        type: 'portal-slide-state',
+        slide: slideIdx + 1,
+        step: stepIdx,
+        total: SLIDES.length,
+        badge,
+      }, location.origin);
+    } catch {}
+  }
+
+  const origGo = go;
+  go = function wrappedPortalGo(s, st) {
+    origGo(s, st);
+    notifyParent();
+  };
+
+  // Honor initial #s=N&st=K on decks that did not parse hash on startup (e.g., 1.1-1.2, 1.3-1.4).
+  const initialTarget = parseHashTarget();
+  if (initialTarget && (initialTarget.sIdx !== slideIdx || initialTarget.st !== stepIdx)) {
+    go(initialTarget.sIdx, initialTarget.st);
+  } else {
+    notifyParent();
+  }
+
+  window.addEventListener('hashchange', () => {
+    const target = parseHashTarget();
+    if (target) go(target.sIdx, target.st);
+  });
+
+  const langBtn = document.getElementById('langBtn');
+  if (langBtn) langBtn.addEventListener('click', () => setTimeout(notifyParent, 0));
+
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'portal-slide-go') {
+      const sIdx = clampSlide(Number(e.data.slide) - 1);
+      const st = clampStep(sIdx, e.data.step || 1);
+      if (sIdx !== slideIdx || st !== stepIdx) go(sIdx, st);
+    } else if (e.data.type === 'portal-slide-nav') {
+      if (e.data.dir === 'prev') prev();
+      else if (e.data.dir === 'next') next();
+    } else if (e.data.type === 'portal-slide-focus') {
+      window.focus();
+    } else if (e.data.type === 'portal-slide-lang' && typeof setLang === 'function') {
+      if (e.data.lang === 'en' || e.data.lang === 'zh') {
+        setLang(e.data.lang);
+        notifyParent();
+      }
+    }
+  });
+
+  if (embedded) {
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) {
+        try { window.parent.postMessage({ type: 'portal-slide-escape' }, location.origin); } catch {}
+      }
+    });
+  }
+})();
+
+</script>
+</body>
+</html>
