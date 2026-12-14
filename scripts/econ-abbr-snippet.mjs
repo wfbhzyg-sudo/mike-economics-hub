@@ -9,7 +9,7 @@ export const ABBR_JS_END = '/* === ECON_ABBR_JS_END === */';
 export function buildAbbrCssBlock() {
   return `${ABBR_CSS_START}
 .abbr-full {
-  font-size: 0.78em;
+  font-size: 16px;
   font-weight: 500;
   opacity: 0.80;
   margin-left: 0.16em;
@@ -19,7 +19,7 @@ export function buildAbbrCssBlock() {
   white-space: normal;
 }
 h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
-  font-size: 0.48em;
+  font-size: max(16px, 0.48em);
   vertical-align: middle;
   opacity: 0.84;
 }
@@ -27,7 +27,7 @@ h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
   margin-top: 6px;
   padding: 5px 12px;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: 16px;
   line-height: 1.45;
   color: var(--muted, #94a3b8);
   background: rgba(127, 127, 127, 0.09);
@@ -229,13 +229,15 @@ export function buildAbbrJsBlock(ctx) {
     }
   }
 
+  if (CTX.course==='macro' && CTX.unit>=2) ENTRIES.push(['MB','MB','Monetary Base','基础货币'],['TR','TR','Transfer Payments','转移支付']);
+  ENTRIES.push(['SRATC','SRATC','Short-run average total cost','短期平均总成本'],['D_€','D_€','Demand for euros','欧元需求'],['S_€','S_€','Supply of euros','欧元供给'],['S_L','S_L','Labor supply','劳动供给'],['P_f','P_f','Price floor','最低限价'],['P_t','P_t','Price with tariff','含税价格'],['S_tax','S_tax','Supply after tax','税后供给']);
   const DICT = new Map();
   for (const [tok, key, en, zh] of ENTRIES) DICT.set(tok, { tok, key, en, zh });
 
   const escRe = (s) => s.replace(/[.*+?^()|[\\]{}\\\\]/g, '\\\\$&').replace(/\\$/g, '\\\\$');
   const sortedTokens = [...DICT.keys()].sort((a, b) => b.length - a.length);
   const TOKEN_RE = new RegExp('(?<![A-Za-z0-9_])(' + sortedTokens.map(escRe).join('|') + ')(?![A-Za-z0-9_ₓᵧ])', 'g');
-  const AP_EXAM_FOLLOW_RE = /^\\s*(?:Micro|Macro|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
+  const AP_EXAM_FOLLOW_RE = /^\\s*(?:Micro|Macro|Practice|Distinction|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
   const AD_BEFORE_AS_RE = /AD\\s*(?:[–—\\-/&]|and|与|和)?\\s*$/;
   const CJK_RE = /[\\u4e00-\\u9fff]/;
 
@@ -300,7 +302,7 @@ export function buildAbbrJsBlock(ctx) {
     if (!el || el.nodeType !== 1) return true;
     const tag = el.tagName;
     if (['SCRIPT', 'STYLE', 'SVG', 'SUB', 'SUP', 'OPTION', 'TEXTAREA', 'INPUT', 'SELECT', 'NOSCRIPT'].includes(tag)) return true;
-    if (el.closest('svg, header.hud, footer, .abbr-full, .abbr-svg-key, .kicker, .eyebrow, .jump-bar, .jump-tabs, .hud-jumps, .controls, .readout, .slider-val')) return true;
+    if (el.closest('svg, button, .lab-btn, .cls-btn, th, td, textarea, .mcq, .frq, .metric-grid, h1, h2, header.hud, footer, .abbr-full, .abbr-svg-key, .kicker, .eyebrow, .jump-bar, .jump-tabs, .hud-jumps, .controls, .readout, .slider-val')) return true;
     return false;
   }
 
@@ -413,8 +415,7 @@ export function buildAbbrJsBlock(ctx) {
       const svgMissing = [];
       const localSeen = new Set();
       svg.querySelectorAll('text').forEach((tEl) => {
-        if (tEl.querySelector('tspan[dy]')) return;
-        const raw = (tEl.textContent || '').trim();
+        const raw = (tEl.dataset.label || tEl.textContent || '').replace(/_[0-9]+|[0-9]+$/g,'').trim();
         if (!raw) return;
         TOKEN_RE.lastIndex = 0;
         let m;
@@ -439,19 +440,20 @@ export function buildAbbrJsBlock(ctx) {
       if (HAS_BILINGUAL) {
         const enSpan = document.createElement('span');
         enSpan.className = 't-en';
-        enSpan.innerHTML = '<strong>Key:</strong> ' + items.map((x) => x.tok + ' (' + x.en + ')').join(' · ');
+        enSpan.innerHTML = '<strong>Key:</strong> ' + items.map((x) => x.tok.replace(/_([a-zA-Z0-9€]+)/g,'<sub>$1</sub>') + ' (' + x.en + ')').join(' · ');
         const zhSpan = document.createElement('span');
         zhSpan.className = 't-zh';
-        zhSpan.innerHTML = '<strong>图示简写：</strong>' + items.map((x) => x.tok + '\uff08' + x.zh + '\uff09').join(' · ');
+        zhSpan.innerHTML = '<strong>图示简写：</strong>' + items.map((x) => x.tok.replace(/_([a-zA-Z0-9€]+)/g,'<sub>$1</sub>') + '\uff08' + x.zh + '\uff09').join(' · ');
         keyBar.append(enSpan, zhSpan);
       } else {
-        keyBar.innerHTML = '<strong>简写对照：</strong>' + items.map((x) => x.tok + ' (' + x.en + ' / ' + x.zh + ')').join(' · ');
+        keyBar.innerHTML = '<strong>简写对照：</strong>' + items.map((x) => x.tok.replace(/_([a-zA-Z0-9€]+)/g,'<sub>$1</sub>') + ' (' + x.en + ' / ' + x.zh + ')').join(' · ');
       }
       for (const x of items) { seenEn.add(x.key); seenZh.add(x.key); }
       svg.insertAdjacentElement('afterend', keyBar);
     }
   }
 
+  window.refreshDeckKey = expandSlide;
   let mutating = false;
   function expandAllSlides() {
     if (mutating) return;
@@ -464,6 +466,7 @@ export function buildAbbrJsBlock(ctx) {
   }
 
   expandAllSlides();
+  window.remeasureDeck?.();
 
   const stageEl = document.getElementById('stage') || document.body;
   let queued = false;

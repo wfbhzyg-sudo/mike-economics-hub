@@ -515,3 +515,21 @@ dialog.lib-board-detail:not([open]),dialog.lib-board-dialog:not([open]){display:
     height: calc(100dvh - 56px);
   }
 }
+
+/* Reserve the available width for AP HTML decks inside the classroom shell. */
+@media (max-width: 900px) {
+  .tw-shell > .tw-page:has(.library-work .lib-interactive-reader) {
+    padding-inline: 0 !important;
+  }
+  .library-work[data-reading="true"] .lib-content:has(.lib-interactive-reader) {
+    padding-inline: 4px;
+  }
+  .library-work .lib-reader.lib-interactive-reader:not(.lib-expanded) {
+    padding-inline: 0;
+  }
+  .lib-interactive-reader .lib-reader-tools [data-status] {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

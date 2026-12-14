@@ -81,3 +81,35 @@ test('portal servers scope framing and inline script CSP strictly to assets/inte
   assert.match(unified, /X-Frame-Options','DENY'/, 'Global portal pages must keep X-Frame-Options: DENY');
   assert.match(unified, /frame-ancestors 'none'/, 'Global portal pages must keep frame-ancestors none');
 });
+
+test('all AP decks preserve the live sequence, the bank key and six distinct bilingual fields per MCQ', async () => {
+  const { topicLesson } = await import('../homework-server/lesson-content.mjs');
+  const steps = JSON.parse(await readFile(new URL('homework-server/live-deck-steps.json', ROOT), 'utf8'));
+  let questions = 0;
+  for (const { course, topicId, file } of listInteractiveSlideTopics()) {
+    const html = await readFile(new URL('assets/interactive-slides/' + file, ROOT), 'utf8');
+    assert.doesNotMatch(html, /https?:\/\/|最新 AP 大纲|wheat is land|实际实际GDP/i, file);
+    const pages = JSON.parse(html.match(/^const SLIDES = (.*);$/m)[1]);
+    assert.deepEqual(pages.map(s => s.steps), steps[file], file);
+    const items = pages.filter(s => s.html.includes('class="mcq-opt"'));
+    const { examples } = topicLesson(course + '-unit-' + topicId.split('.')[0], { id: topicId });
+    assert.equal(items.length, examples.length, file);
+    for (const [i, { html: card }] of items.entries()) {
+      const scope = file + ' MCQ ' + (i + 1);
+      const choices = [...card.matchAll(/class="mcq-opt" data-correct="([01])">([\s\S]*?)<\/button>/g)];
+      assert.equal(choices.length, 5, scope);
+      assert.deepEqual(choices.map(m => Number(m[1])), choices.map((_, j) => Number(j === examples[i].correct)), scope);
+      const prompt = card.match(/class="question-brief"><div>(.*?)<\/div>/s)[1];
+      for (const lang of ['en', 'zh']) {
+        const fields = [prompt, ...choices.map(m => m[2])].map(fragment => {
+          const parts = [...fragment.matchAll(/<span class="t-(en|zh)">(.*?)<\/span>/gs)].filter(m => m[1] === lang);
+          return parts.at(-1)?.[2].replace(/<[^>]+>|\s/g, '').replace(/[?？.。]$/, '');
+        });
+        assert.ok(fields.every(Boolean), scope + ' ' + lang);
+        assert.equal(new Set(fields).size, 6, scope + ' ' + lang);
+      }
+      questions++;
+    }
+  }
+  assert.equal(questions, 234);
+});
