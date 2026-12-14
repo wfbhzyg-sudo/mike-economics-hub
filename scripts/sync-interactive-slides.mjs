@@ -3,10 +3,14 @@
 import { mkdir, readdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inferDeckContext, injectAbbrExpander } from './econ-abbr-snippet.mjs';
 
 const PORTAL_ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const DEFAULT_SOURCE = '/Users/yaoguangzhao/Desktop/AP 经济互动教材';
-const SOURCE_DIR = process.argv[2] ? resolve(process.argv[2]) : DEFAULT_SOURCE;
+const args = process.argv.slice(2);
+const UPDATE_SOURCE = args.includes('--update-source');
+const sourceArg = args.find((a) => !a.startsWith('--'));
+const SOURCE_DIR = sourceArg ? resolve(sourceArg) : DEFAULT_SOURCE;
 const TARGET_DIR = join(PORTAL_ROOT, 'assets', 'interactive-slides');
 
 const EMBED_CSS = `
@@ -160,8 +164,13 @@ async function syncCourse(srcSub, destSub) {
   let count = 0;
   for (const name of entries) {
     const outName = normalizeName(destSub, name);
+    const ctx = inferDeckContext(destSub, outName);
     const raw = await readFile(join(srcDir, name), 'utf8');
-    const out = injectBridge(raw, `${srcSub}/${name}`);
+    const withAbbr = injectAbbrExpander(raw, ctx);
+    if (UPDATE_SOURCE) {
+      await writeFile(join(srcDir, name), withAbbr, 'utf8');
+    }
+    const out = injectBridge(withAbbr, `${srcSub}/${name}`);
     await writeFile(join(destDir, outName), out, 'utf8');
     count++;
   }

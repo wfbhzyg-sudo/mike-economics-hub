@@ -57,7 +57,7 @@ test('multi-topic Micro Unit 1-3 topics open at their exact topic starting slide
   assert.equal(interactiveSlideHref(interactiveSlideForTopic('macro', '4.6'), { embed: false }), '/assets/interactive-slides/macro/4.6.html#s=1&st=1');
 });
 
-test('all 66 shipped interactive HTML decks carry the Portal Embed Bridge and zero external URLs', async () => {
+test('all 66 shipped interactive HTML decks carry the Portal Embed Bridge, Abbreviation Expander, and zero external URLs', async () => {
   const seen = new Set();
   for (const item of listInteractiveSlideTopics()) {
     if (seen.has(item.file)) continue;
@@ -65,6 +65,8 @@ test('all 66 shipped interactive HTML decks carry the Portal Embed Bridge and ze
     const html = await readFile(new URL('assets/interactive-slides/' + item.file, ROOT), 'utf8');
     assert.ok(html.includes('portalEmbedBridge'), `Missing Portal Embed Bridge in ${item.file}`);
     assert.ok(html.includes('html.portal-embed'), `Missing portal-embed CSS in ${item.file}`);
+    assert.ok(html.includes('initEconAbbrExpander'), `Missing Econ Abbreviation Expander in ${item.file}`);
+    assert.ok(html.includes(`"course":"${item.course}"`), `Incorrect course context in ${item.file}`);
     const external = [...html.matchAll(/https?:\/\/[^\s"'<>)]+/g)]
       .map((m) => m[0])
       .filter((u) => !u.includes('w3.org'));
