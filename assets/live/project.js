@@ -1,7 +1,7 @@
 // Loaded only in the isolated classroom copy of a reviewed interactive deck.
 (()=>{
  const style=document.createElement('style');
- style.textContent='.hud a,.hud [data-jump],.hud .controls,#prevBtn,#nextBtn,.nav-group,.home-link,[data-jump],#fsBtn,#langBtn{display:none!important} .hud-left,.hud .pill,.hud .brand-tag{max-width:100%!important}';
+ style.textContent='.hud a,.hud [data-jump],.hud .jump-bar,.hud .controls,#prevBtn,#nextBtn,.nav-group,.home-link,[data-jump],#fsBtn,#langBtn{display:none!important} .hud-left,.hud .pill,.hud .brand-tag{max-width:100%!important}';
  document.head.append(style);
  // Keep the model, chart and experiment controls live. Navigation belongs to the remote.
  window.addEventListener('keydown',e=>{
@@ -14,8 +14,9 @@
    if(e.source!==parent||e.origin!==location.origin||e.data?.type!=='lesson-page')return;
    const {slide,step,lang,id}=e.data;
    if(!SLIDES[slide-1]||step<1||step>maxSteps(slide-1))return;
-   if(typeof setLang==='function'&&document.documentElement.classList.contains('lang-zh')!==(lang==='zh'))setLang(lang,false);
-   if(slideIdx!==slide-1||stepIdx!==step)advance(slide-1,step);
+   const langChanged=typeof setLang==='function'&&document.documentElement.classList.contains('lang-zh')!==(lang==='zh');
+   if(langChanged)setLang(lang,false);
+   if(langChanged||slideIdx!==slide-1||stepIdx!==step)advance(slide-1,step);
    requestAnimationFrame(()=>requestAnimationFrame(()=>{
      if(slideIdx===slide-1&&stepIdx===step&&document.querySelector('.slide.active'))
        parent.postMessage({type:'lesson-ready',id},location.origin)
