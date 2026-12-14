@@ -12,6 +12,17 @@ const UPDATE_SOURCE = args.includes('--update-source');
 const sourceArg = args.find((a) => !a.startsWith('--'));
 const SOURCE_DIR = sourceArg ? resolve(sourceArg) : DEFAULT_SOURCE;
 const TARGET_DIR = join(PORTAL_ROOT, 'assets', 'interactive-slides');
+const LIVE_STEPS_PATH = join(PORTAL_ROOT, 'homework-server', 'live-deck-steps.json');
+
+function extractSlideSteps(html, label) {
+  const m = html.match(/^const SLIDES\s*=\s*(\[.*\]);$/m);
+  if (!m) throw new Error(`Cannot extract SLIDES array from ${label}`);
+  const slides = JSON.parse(m[1]);
+  if (!Array.isArray(slides) || !slides.length) {
+    throw new Error(`Empty SLIDES array in ${label}`);
+  }
+  return slides.map((s) => Math.max(1, Number(s?.steps) || 1));
+}
 
 const EMBED_CSS = `
 /* === Portal Embed Adapter === */
@@ -155,12 +166,14 @@ function normalizeName(course, fileName) {
   return fileName;
 }
 
-async function syncCourse(srcSub, destSub) {
+async function syncCourse(srcSub, destSub, stepEntries) {
   const srcDir = join(SOURCE_DIR, srcSub);
   const destDir = join(TARGET_DIR, destSub);
   await rm(destDir, { recursive: true, force: true });
   await mkdir(destDir, { recursive: true });
-  const entries = (await readdir(srcDir)).filter((f) => f.endsWith('.html')).sort();
+  const entries = (await readdir(srcDir))
+    .filter((f) => f.endsWith('.html'))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   let count = 0;
   for (const name of entries) {
     const outName = normalizeName(destSub, name);
@@ -172,11 +185,15 @@ async function syncCourse(srcSub, destSub) {
     }
     const out = injectBridge(withAbbr, `${srcSub}/${name}`);
     await writeFile(join(destDir, outName), out, 'utf8');
+    stepEntries.push([`${destSub}/${outName}`, extractSlideSteps(out, `${destSub}/${outName}`)]);
     count++;
   }
   return count;
 }
 
-const microCount = await syncCourse('apmicro', 'micro');
-const macroCount = await syncCourse('apmacro', 'macro');
-console.log(`Synced ${microCount} AP Micro + ${macroCount} AP Macro decks into ${TARGET_DIR}`);
+const stepEntries = [];
+const microCount = await syncCourse('apmicro', 'micro', stepEntries);
+const macroCount = await syncCourse('apmacro', 'macro', stepEntries);
+const stepsJson = '{\n' + stepEntries.map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(',\n') + '\n}\n';
+await writeFile(LIVE_STEPS_PATH, stepsJson, 'utf8');
+console.log(`Synced ${microCount} AP Micro + ${macroCount} AP Macro decks into ${TARGET_DIR} (updated live-deck-steps.json with ${stepEntries.length} decks)`);
