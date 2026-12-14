@@ -1,0 +1,1583 @@
+<!doctype html>
+<html lang="en" data-mood="editorial">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AP Micro 2.3–2.5 · Elasticity Interactive Slides</title>
+<style>
+  :root {
+    --bg: #0f1722;
+    --bg-grad: radial-gradient(circle at 20% 15%, #192638 0%, #0d141e 70%);
+    --surface: rgba(255, 255, 255, .07);
+    --surface-strong: rgba(255, 255, 255, .13);
+    --float-bg: rgba(15, 23, 34, .93);
+    --ink: #ffffff;
+    --muted: #f1f5f9;
+    --line: rgba(248, 250, 252, .24);
+    --yellow: #fde047;
+    --cyan: #38bdf8;
+    --green: #4ade80;
+    --coral: #fb7185;
+    --purple: #c084fc;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+  }
+  :root.light {
+    --bg: #faf6ee;
+    --bg-grad: radial-gradient(circle at 20% 15%, #fffdf8 0%, #f3ecdf 75%);
+    --surface: rgba(15, 23, 42, .05);
+    --surface-strong: rgba(15, 23, 42, .10);
+    --float-bg: rgba(255, 253, 248, .96);
+    --ink: #0f172a;
+    --muted: #1e293b;
+    --line: rgba(15, 23, 42, .20);
+    --yellow: #b45309;
+    --cyan: #0369a1;
+    --green: #15803d;
+    --coral: #be123c;
+    --purple: #7e22ce;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--bg); background-image: var(--bg-grad); color: var(--ink);
+    font-family: "Chalkboard SE", "HanziPen SC", "Kaiti SC", "STKaiti", "KaiTi", "Segoe Print", "PingFang SC", cursive, sans-serif;
+    user-select: none;
+  }
+  :root:not(.lang-zh) .t-zh { display: none !important; }
+  :root.lang-zh .t-en { display: none !important; }
+
+  .hud { position: fixed; top: 0; left: 0; right: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; padding: 10px 24px; pointer-events: none; gap: 10px; }
+  .hud > * { pointer-events: auto; }
+  .hud-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .pill { display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--line); font-size: 14.5px; font-weight: 700; backdrop-filter: blur(8px); white-space: nowrap; }
+  .tag-unit { color: var(--yellow); }
+  .jump-tabs { display: inline-flex; gap: 5px; }
+  .jump-btn { padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--muted); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: .15s var(--ease); white-space: nowrap; }
+  .jump-btn:hover { border-color: var(--cyan); }
+  .jump-btn.active { border-color: var(--cyan); color: var(--cyan); background: var(--surface-strong); }
+  .controls { display: flex; gap: 7px; flex-shrink: 0; }
+  .ctrl-btn { padding: 6px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: transform .12s var(--ease), background .15s; white-space: nowrap; }
+  .ctrl-btn:hover { background: var(--surface-strong); }
+  .ctrl-btn:active { transform: scale(.96); }
+  .lang-btn { border-color: var(--cyan); display: inline-flex; align-items: center; gap: 5px; }
+  .lang-btn .lang-chip { opacity: .48; transition: opacity .15s, color .15s; }
+  :root:not(.lang-zh) .lang-btn .lang-chip.is-en { opacity: 1; color: var(--yellow); }
+  :root.lang-zh .lang-btn .lang-chip.is-zh { opacity: 1; color: var(--yellow); }
+
+  .stage { position: relative; width: 100vw; height: 100vh; }
+  .slide { position: absolute; inset: 54px 32px 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; opacity: 0; transform: translateX(48px) scale(.985); pointer-events: none; transition: opacity .42s var(--ease), transform .42s var(--ease); }
+  .slide.active { opacity: 1; transform: none; pointer-events: auto; }
+  .slide.exit-left { opacity: 0; transform: translateX(-48px) scale(.985); }
+  .slide.stage-col { max-width: 1160px; margin: 0 auto; gap: 16px; }
+  .slide.single-col { max-width: 1140px; margin: 0 auto; }
+
+  .kicker { display: inline-block; font-size: clamp(12.5px, 1.15vw, 15.5px); font-weight: 800; color: var(--cyan); text-transform: uppercase; letter-spacing: 1.2px; }
+  .hl { color: var(--yellow); } .hl-c { color: var(--cyan); } .hl-r { color: var(--coral); } .hl-g { color: var(--green); } .hl-p { color: var(--purple); }
+
+  .canvas-head { width: min(1100px, 100%); display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 0 6px; flex-shrink: 0; }
+  .canvas-head h1 { margin: 0; font-size: clamp(22px, min(2.6vw, 3.8vh), 36px); line-height: 1.1; font-weight: 800; }
+
+  .board-stage { position: relative; width: min(1100px, 100%); flex: 1; min-height: 0; max-height: min(67vh, 520px); border-radius: 24px; background: var(--surface); border: 2.5px dashed var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 14px; }
+  .board-stage svg { width: 100%; height: 100%; max-height: 100%; display: block; }
+  .sketch { filter: url(#hand-drawn); }
+  .stroke-path { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: stroke-dashoffset .8s var(--ease), opacity .26s ease; }
+  .svg-label { font-family: inherit; font-weight: 800; opacity: 0; transform: translateY(4px); transition: opacity .32s var(--ease) .1s, transform .32s var(--ease) .1s; }
+  .svg-label:not([fill]) { fill: var(--ink); }
+  .svg-label.shown { opacity: 1; transform: none; }
+  .svg-sub { font-weight: 700; }
+  .svg-sub:not([fill]) { fill: var(--muted); }
+  .cell-hl { opacity: 0; transition: opacity .32s var(--ease); }
+  .cell-hl.shown { opacity: 1; }
+
+  .callout-float { position: absolute; z-index: 10; max-width: min(355px, 45%); padding: 11px 16px; border-radius: 16px; background: var(--float-bg); backdrop-filter: blur(10px); border: 2.5px solid var(--yellow); box-shadow: 0 12px 30px rgba(0, 0, 0, .42); font-size: clamp(15px, min(1.48vw, 2.15vh), 20.5px); font-weight: 800; line-height: 1.28; opacity: 0; transform: translateY(12px) scale(.95); pointer-events: none; transition: opacity .3s var(--ease), transform .3s var(--ease); }
+  .callout-float.active { opacity: 1; transform: none; }
+  .callout-float small { display: block; margin-top: 3px; font-size: .85em; color: var(--muted); font-weight: 600; }
+  .callout-float.c-cyan { border-color: var(--cyan); } .callout-float.c-yellow { border-color: var(--yellow); }
+  .callout-float.c-green { border-color: var(--green); } .callout-float.c-coral { border-color: var(--coral); } .callout-float.c-purple { border-color: var(--purple); }
+  .callout-float.verdict { box-shadow: 0 0 0 4px rgba(74, 222, 128, .18), 0 14px 32px rgba(0, 0, 0, .45); }
+  .callout-float.verdict.c-coral { box-shadow: 0 0 0 4px rgba(251, 113, 133, .20), 0 14px 32px rgba(0, 0, 0, .45); }
+
+  .summary-dock { width: min(1100px, 100%); flex-shrink: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 9px 14px; border-radius: 16px; background: var(--surface-strong); border: 2px solid var(--yellow); opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .38s var(--ease), transform .38s var(--ease); min-height: 46px; }
+  .summary-dock.shown { opacity: 1; transform: none; pointer-events: auto; }
+  .sum-pill { padding: 4px 12px; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--line); font-size: clamp(13px, min(1.28vw, 1.85vh), 16.5px); font-weight: 800; }
+  .sum-pill.win { border-color: var(--green); color: var(--green); background: rgba(74, 222, 128, .14); }
+  .sum-pill.warn { border-color: var(--coral); color: var(--coral); background: rgba(251, 113, 133, .14); }
+  .sum-pill.key { border-color: var(--yellow); color: var(--yellow); background: rgba(253, 224, 71, .14); }
+  .sum-arrow { color: var(--muted); font-weight: 800; font-size: 16px; }
+
+  .scene-head { text-align: center; }
+  .scene-head h1 { margin: 4px 0 6px; font-size: clamp(27px, min(3.4vw, 5vh), 48px); }
+  .hero-eq { text-align: center; padding: 14px 26px; border-radius: 22px; background: var(--surface); border: 3px solid var(--yellow); font-size: clamp(26px, min(3.4vw, 5vh), 48px); font-weight: 800; margin: 0 auto; width: fit-content; }
+  .card-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; }
+  .card-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; }
+  .card-row-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: 100%; }
+  .big-card { border-radius: 20px; background: var(--surface); border: 2.5px dashed var(--line); padding: 16px 14px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  .big-card.compact { padding: 13px 14px; gap: 4px; }
+  .big-card.c-cyan { border-color: var(--cyan); } .big-card.c-yellow { border-color: var(--yellow); }
+  .big-card.c-coral { border-color: var(--coral); } .big-card.c-green { border-color: var(--green); } .big-card.c-purple { border-color: var(--purple); }
+  .card-tag { font-size: clamp(13px, 1.25vw, 17px); font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+  .card-num { font-size: clamp(24px, min(2.9vw, 4.2vh), 42px); font-weight: 800; line-height: 1.08; }
+  .card-sub { font-size: clamp(13.5px, min(1.3vw, 1.9vh), 18px); color: var(--muted); font-weight: 700; }
+  .chip-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+  .chip { padding: 7px 16px; border-radius: 999px; background: var(--surface-strong); border: 2px solid var(--line); font-size: clamp(14.5px, min(1.38vw, 1.98vh), 19px); font-weight: 800; }
+  .stage-reveal { opacity: 0; transform: translateY(14px); transition: opacity .38s var(--ease), transform .38s var(--ease); }
+  .stage-reveal.shown { opacity: 1; transform: none; }
+
+  .story-box { width: min(1040px, 100%); padding: 18px 24px; border-radius: 22px; background: var(--surface); border: 2.5px solid var(--line); font-size: clamp(18px, min(1.85vw, 2.7vh), 25px); line-height: 1.54; font-weight: 700; color: var(--ink); text-align: left; }
+  .hl-mark { background: transparent; color: inherit; border-radius: 6px; padding: 1px 4px; border-bottom: 2.5px solid transparent; transition: background .35s var(--ease), color .35s var(--ease), border-color .35s var(--ease); }
+  .story-box.dissected .hl-mark.m-cyan   { background: rgba(56, 189, 248, .22); color: var(--cyan); border-bottom-color: var(--cyan); }
+  .story-box.dissected .hl-mark.m-yellow { background: rgba(253, 224, 71, .22); color: var(--yellow); border-bottom-color: var(--yellow); }
+  .story-box.dissected .hl-mark.m-coral  { background: rgba(251, 113, 133, .22); color: var(--coral); border-bottom-color: var(--coral); }
+  .story-box.dissected .hl-mark.m-green  { background: rgba(74, 222, 128, .22); color: var(--green); border-bottom-color: var(--green); }
+
+  .tool-bar { display: flex; gap: 7px; margin-top: 6px; flex-wrap: wrap; justify-content: center; align-items: center; flex-shrink: 0; width: 100%; }
+  .tool-btn { padding: 5px 12px; border-radius: 999px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; transition: .18s var(--ease); }
+  .tool-btn:hover { border-color: var(--cyan); }
+  .tool-btn.active { border-color: var(--yellow); color: var(--yellow); background: var(--surface-strong); }
+  .slider-wrap { display: flex; align-items: center; gap: 12px; width: min(760px, 98%); padding: 6px 14px; border-radius: 14px; background: var(--surface-strong); font-size: 15px; font-weight: 800; }
+  .slider-wrap input[type="range"] { flex: 1; accent-color: var(--yellow); cursor: pointer; }
+
+  .quiz-wrap { display: flex; flex-direction: column; gap: 10px; width: 100%; max-height: 100%; overflow-y: auto; padding: 4px 2px; }
+  .quiz-stem { font-size: clamp(16.5px, min(1.7vw, 2.38vh), 23px); line-height: 1.38; font-weight: 800; padding: 12px 16px; border-radius: 16px; background: var(--surface); border: 2px solid var(--line); }
+  .quiz-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+  .q-opt { display: flex; align-items: center; gap: 11px; text-align: left; padding: 13px 15px; border-radius: 15px; border: 2.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: clamp(14.5px, min(1.42vw, 2.05vh), 19px); font-weight: 700; cursor: pointer; transition: transform .14s var(--ease), border-color .2s, background .2s; }
+  .q-opt:hover { background: var(--surface-strong); border-color: var(--cyan); }
+  .q-key { flex: 0 0 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-strong); border: 2px solid var(--line); font-size: 18px; color: var(--yellow); }
+  .q-opt.correct { border-color: var(--green); background: rgba(74, 222, 128, .18); }
+  .q-opt.wrong { border-color: var(--coral); background: rgba(251, 113, 133, .16); opacity: .75; }
+  .quiz-exp { padding: 10px 15px; border-radius: 14px; border: 2px solid var(--green); background: rgba(74, 222, 128, .12); font-size: clamp(14px, min(1.35vw, 1.95vh), 18px); line-height: 1.38; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .35s var(--ease), transform .35s var(--ease); }
+  .quiz-exp.shown { opacity: 1; transform: none; pointer-events: auto; }
+
+  .check-table { width: 100%; border-collapse: collapse; font-size: clamp(13.5px, min(1.3vw, 1.9vh), 18px); background: var(--surface); border-radius: 14px; overflow: hidden; }
+  .check-table th, .check-table td { border: 1.5px solid var(--line); padding: 7px 10px; text-align: center; }
+  .check-table th { background: var(--surface-strong); color: var(--yellow); }
+  .check-table td.left { text-align: left; }
+  .tbl-select { font: inherit; font-weight: 800; padding: 5px 9px; border-radius: 10px; border: 2px solid var(--cyan); background: var(--bg); color: var(--ink); cursor: pointer; font-size: .92em; }
+  .frq-reason { flex: 1; min-width: 260px; padding: 7px 12px; border-radius: 10px; border: 2px solid var(--cyan); background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; }
+
+  /* Visual Multimodal Scenarios */
+  .vs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: min(980px, 100%); }
+  .gauge-card { border-radius: 22px; background: var(--surface); border: 2.5px solid var(--line); padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+  .gauge-card.c-coral { border-color: var(--coral); }
+  .gauge-card.c-green { border-color: var(--green); }
+  .gauge-card.c-cyan  { border-color: var(--cyan); }
+  .gauge-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .gauge-title { font-size: clamp(20px, 2vw, 28px); font-weight: 800; }
+  .price-pill { padding: 4px 12px; border-radius: 999px; background: rgba(253, 224, 71, .16); border: 2px solid var(--yellow); color: var(--yellow); font-weight: 800; font-size: 16px; white-space: nowrap; }
+  .meter-row { display: flex; align-items: center; gap: 12px; }
+  .meter-track { flex: 1; height: 22px; border-radius: 999px; background: rgba(148, 163, 184, .16); overflow: hidden; padding: 3px; }
+  .meter-fill { height: 100%; border-radius: 999px; }
+  .receipt-card {
+    border-radius: 20px; background: var(--surface); border: 2.5px dashed var(--line);
+    padding: 16px 20px; display: flex; flex-direction: column; gap: 9px; text-align: left;
+  }
+  .receipt-card.c-cyan { border-color: var(--cyan); }
+  .receipt-card.c-yellow { border-color: var(--yellow); }
+  .receipt-head { font-size: 15px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; border-bottom: 2px dashed var(--line); padding-bottom: 7px; display: flex; justify-content: space-between; }
+  .receipt-line { display: flex; justify-content: space-between; align-items: center; font-size: clamp(16.5px, 1.65vw, 22px); font-weight: 800; }
+  .scene-svg-box { width: 100%; height: 150px; display: block; }
+
+  .dock { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; padding: 9px 24px 12px; gap: 14px; }
+  .progress { flex: 1; height: 8px; border-radius: 999px; background: var(--surface-strong); overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--yellow)); transition: width .35s var(--ease); }
+  .nav-group { display: flex; align-items: center; gap: 9px; }
+  .step-hint { font-size: 14px; color: var(--muted); font-weight: 700; min-width: 175px; text-align: right; }
+
+  @media (max-width: 960px) {
+    .slide { inset: 54px 14px 56px; overflow-y: auto; justify-content: flex-start; }
+    .card-row-2, .card-row-3, .card-row-4, .quiz-opts { grid-template-columns: 1fr; }
+    .jump-tabs { display: none; }
+  }
+
+  /* =========================================================================
+     v5 MULTI-MOOD VISUAL SYSTEM (4 Classroom Atmospheres + T All-Dark Toggle)
+     ========================================================================= */
+  html[data-mood="editorial"] {
+    --bg: #f4eee1;
+    --bg-pattern: radial-gradient(rgba(28, 25, 23, .06) 1px, transparent 1px);
+    --bg-size: 20px 20px;
+    --surface: #fcfaf4;
+    --surface-strong: #eae1cf;
+    --ink: #1c1917;
+    --muted: #44403c;
+    --line: rgba(28, 25, 23, .22);
+    --yellow: #b45309;
+    --cyan: #0e627c;
+    --green: #1e6b45;
+    --coral: #c43d2d;
+    --purple: #6d28d9;
+    --shadow: 0 12px 28px rgba(28, 25, 23, .08);
+    --title-font: Georgia, "Iowan Old Style", "Songti SC", "STSong", serif;
+    --body-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    --hud-bg: rgba(244, 238, 225, .92);
+    --callout-bg: rgba(252, 250, 244, .97);
+  }
+  html[data-mood="studio"] {
+    --bg: #111418;
+    --bg-pattern: linear-gradient(rgba(255,255,255,.032) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.032) 1px, transparent 1px);
+    --bg-size: 26px 26px;
+    --surface: #181d24;
+    --surface-strong: #232a35;
+    --ink: #f8fafc;
+    --muted: #cbd5e1;
+    --line: rgba(248, 250, 252, .18);
+    --yellow: #facc15;
+    --cyan: #38bdf8;
+    --green: #4ade80;
+    --coral: #fb7185;
+    --purple: #c084fc;
+    --shadow: 0 16px 40px rgba(0, 0, 0, .42);
+    --title-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    --body-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    --hud-bg: rgba(17, 20, 24, .92);
+    --callout-bg: rgba(24, 29, 36, .96);
+  }
+  html[data-mood="lab"] {
+    --bg: #edf3f8;
+    --bg-pattern: linear-gradient(rgba(2, 132, 199, .06) 1px, transparent 1px), linear-gradient(90deg, rgba(2, 132, 199, .06) 1px, transparent 1px);
+    --bg-size: 24px 24px;
+    --surface: #ffffff;
+    --surface-strong: #dde8f3;
+    --ink: #0f172a;
+    --muted: #334155;
+    --line: rgba(15, 23, 42, .18);
+    --yellow: #b45309;
+    --cyan: #0369a1;
+    --green: #15803d;
+    --coral: #be123c;
+    --purple: #6d28d9;
+    --shadow: 0 12px 30px rgba(15, 23, 42, .08);
+    --title-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    --body-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    --hud-bg: rgba(237, 243, 248, .92);
+    --callout-bg: rgba(255, 255, 255, .97);
+  }
+  html[data-mood="exam"] {
+    --bg: #e5e4e0;
+    --bg-pattern: none;
+    --bg-size: auto;
+    --surface: #ffffff;
+    --surface-strong: #f4f3ef;
+    --ink: #111111;
+    --muted: #3f3f46;
+    --line: rgba(17, 17, 17, .22);
+    --yellow: #92400e;
+    --cyan: #0369a1;
+    --green: #166534;
+    --coral: #b91c1c;
+    --purple: #6b21a8;
+    --shadow: 0 16px 40px rgba(0, 0, 0, .10);
+    --title-font: Georgia, "Iowan Old Style", "Songti SC", "STSong", serif;
+    --body-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+    --hud-bg: rgba(229, 228, 224, .92);
+    --callout-bg: rgba(255, 255, 255, .98);
+  }
+  html[data-force-dark="1"] {
+    --bg: #111418 !important;
+    --bg-pattern: linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px) !important;
+    --bg-size: 26px 26px !important;
+    --surface: #181d24 !important;
+    --surface-strong: #232a35 !important;
+    --ink: #f8fafc !important;
+    --muted: #cbd5e1 !important;
+    --line: rgba(248, 250, 252, .18) !important;
+    --yellow: #facc15 !important;
+    --cyan: #38bdf8 !important;
+    --green: #4ade80 !important;
+    --coral: #fb7185 !important;
+    --purple: #c084fc !important;
+    --hud-bg: rgba(17, 20, 24, .92) !important;
+    --callout-bg: rgba(24, 29, 36, .97) !important;
+  }
+  html, body {
+    background-color: var(--bg) !important;
+    background-image: var(--bg-pattern) !important;
+    background-size: var(--bg-size) !important;
+    font-family: var(--body-font) !important;
+    transition: background-color .4s ease, color .3s ease;
+  }
+  .hud { background: var(--hud-bg); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding: 9px 22px; z-index: 35; }
+  .dock { background: var(--hud-bg); backdrop-filter: blur(8px); border-top: 1px solid var(--line); padding: 8px 22px 10px; z-index: 35; }
+  .mood-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); display: inline-block; flex-shrink: 0; }
+  .scene-head h1, .canvas-head h1 { font-family: var(--title-font) !important; letter-spacing: -.3px; }
+  .svg-label { font-family: "Chalkboard SE", "HanziPen SC", "Kaiti SC", "STKaiti", "KaiTi", "Segoe Print", cursive, sans-serif; }
+  .board-stage { border: 1.5px solid var(--line); box-shadow: var(--shadow); }
+  .callout-float { background: var(--callout-bg) !important; box-shadow: var(--shadow); }
+  .big-card { border-style: solid; border-width: 1.5px; border-top-width: 4px; box-shadow: var(--shadow); }
+  .ctrl-btn.active-pen { border-color: var(--coral) !important; background: var(--coral) !important; color: #ffffff !important; }
+  #drawCanvas { position: fixed; inset: 0; z-index: 45; pointer-events: none; touch-action: none; }
+  #drawCanvas.drawing { pointer-events: auto; cursor: crosshair; }
+  .pen-dock {
+    position: fixed; top: 56px; right: 22px; z-index: 50;
+    display: none; align-items: center; gap: 7px; padding: 7px 12px;
+    border-radius: 999px; background: var(--callout-bg); border: 2px solid var(--coral);
+    box-shadow: var(--shadow);
+  }
+  .pen-dock.open { display: flex; }
+  .pen-swatch { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid transparent; cursor: pointer; padding: 0; }
+  .pen-swatch.active { border-color: var(--ink); transform: scale(1.16); }
+
+  /* Authentic AP Exam Sheet wrapper for exam mood */
+  .exam-sheet {
+    width: 100%; background: var(--surface); border: 1.5px solid var(--line);
+    border-radius: 10px; box-shadow: var(--shadow); padding: 18px 24px;
+    display: flex; flex-direction: column; gap: 11px; max-height: 100%; overflow-y: auto;
+  }
+  .exam-banner {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    border-bottom: 2.5px solid var(--ink); padding-bottom: 7px;
+    font-size: 12px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase;
+  }
+  html[data-mood="exam"] .quiz-stem {
+    font-family: Georgia, "Iowan Old Style", "Songti SC", serif;
+    background: transparent; border: none; padding: 2px 0;
+  }
+  html[data-mood="exam"] .q-opt { border-width: 1.5px; border-radius: 10px; }
+
+  /* Feature #3: Predict-Before-Reveal Strip */
+  .predict-strip {
+    display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; justify-content: center;
+    padding: 4px 11px; border-radius: 999px; background: var(--surface-strong); border: 1.5px solid var(--yellow);
+    font-size: 13px; font-weight: 800;
+  }
+  .pred-btn {
+    padding: 3px 9px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface);
+    color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; transition: .15s;
+  }
+  .pred-btn:hover { border-color: var(--cyan); }
+  .pred-btn.ok { background: var(--green); border-color: var(--green); color: #ffffff; }
+  .pred-btn.no { background: var(--coral); border-color: var(--coral); color: #ffffff; }
+  .pred-msg { font-size: 12.5px; font-weight: 800; }
+
+  /* Feature #5: Cross-Unit Spiral Preview Badge */
+  .spiral-wrap { position: absolute; bottom: 10px; left: 12px; z-index: 16; }
+  .spiral-pill {
+    padding: 5px 11px; border-radius: 999px; border: 1.5px dashed var(--purple);
+    background: var(--callout-bg); color: var(--purple); font: inherit; font-size: 12.5px;
+    font-weight: 800; cursor: pointer; box-shadow: var(--shadow);
+  }
+  .spiral-pop {
+    display: none; position: absolute; bottom: 38px; left: 0; width: min(390px, 78vw);
+    padding: 12px 15px; border-radius: 14px; background: var(--callout-bg); border: 2px solid var(--purple);
+    box-shadow: var(--shadow); font-size: 14px; line-height: 1.42; color: var(--ink); font-weight: 600;
+  }
+  .spiral-pop.open { display: block; }
+
+
+  /* === v6 CRAFT UI DESIGN SYSTEM OVERRIDE (Zero Hollow Wireframe Pills) === */
+  html[data-mood="editorial"] {
+    --bg: #f6f1e7; --surface: #fdfbf7; --surface-strong: #efe7d8; --track: rgba(28, 25, 23, .07); --ghost-hover: rgba(28, 25, 23, .07);
+    --hairline: rgba(28, 25, 23, .10); --primary-bg: #1c1917; --primary-fg: #fdfbf7; --primary-shadow: rgba(28, 25, 23, .22);
+    --shadow-sm: 0 2px 8px rgba(28, 25, 23, .05); --shadow-md: 0 10px 30px rgba(28, 25, 23, .07);
+    --hud-bg: rgba(246, 241, 231, .86); --callout-bg: rgba(253, 251, 247, .94);
+  }
+  html[data-mood="studio"], html[data-force-dark="1"] {
+    --bg: #0f1216; --surface: #161b22; --surface-strong: #212832; --track: rgba(255, 255, 255, .08); --ghost-hover: rgba(255, 255, 255, .10);
+    --hairline: rgba(255, 255, 255, .10); --primary-bg: #facc15; --primary-fg: #0f1216; --primary-shadow: rgba(250, 204, 21, .26);
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, .28); --shadow-md: 0 16px 40px rgba(0, 0, 0, .42);
+    --hud-bg: rgba(15, 18, 22, .86); --callout-bg: rgba(22, 27, 34, .94);
+  }
+  html[data-mood="lab"] {
+    --bg: #eef2f6; --surface: #ffffff; --surface-strong: #e2e8f0; --track: rgba(15, 23, 42, .07); --ghost-hover: rgba(15, 23, 42, .07);
+    --hairline: rgba(15, 23, 42, .10); --primary-bg: #0f172a; --primary-fg: #ffffff; --primary-shadow: rgba(15, 23, 42, .22);
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, .06); --shadow-md: 0 12px 32px rgba(15, 23, 42, .08);
+    --hud-bg: rgba(238, 242, 246, .88); --callout-bg: rgba(255, 255, 255, .95);
+  }
+  html[data-mood="exam"] {
+    --bg: #e7e5e4; --surface: #ffffff; --surface-strong: #f4f4f5; --track: rgba(17, 17, 17, .07); --ghost-hover: rgba(17, 17, 17, .07);
+    --hairline: rgba(17, 17, 17, .12); --primary-bg: #111111; --primary-fg: #ffffff; --primary-shadow: rgba(0, 0, 0, .20);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, .05); --shadow-md: 0 18px 44px rgba(0, 0, 0, .09);
+    --hud-bg: rgba(231, 229, 228, .88); --callout-bg: rgba(255, 255, 255, .97);
+  }
+
+  /* Sleek Top HUD + macOS Segmented Navigation */
+  .hud { height: 50px; padding: 0 22px; backdrop-filter: blur(14px); border-bottom: 1px solid var(--hairline); }
+  .pill { padding: 0; border-radius: 0; background: transparent; border: none !important; font-size: 13.5px; }
+  .jump-tabs { gap: 2px; padding: 3px; border-radius: 10px; background: var(--track); overflow: visible; }
+  .jump-btn { border: none !important; background: transparent; color: var(--muted); border-radius: 7.5px; padding: 5px 11px; font-size: 12.5px; transition: .18s; }
+  .jump-btn:hover { color: var(--ink); }
+  .jump-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+
+  /* Borderless Ghost Controls + Solid Tactile Primary CTAs */
+  .controls { gap: 4px; }
+  .ctrl-btn { border: none !important; background: transparent; color: var(--muted); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; font-weight: 700; transition: .15s; }
+  .ctrl-btn:hover { background: var(--ghost-hover); color: var(--ink); transform: none; }
+  .ctrl-btn.active-pen { background: var(--coral) !important; color: #ffffff !important; }
+  .lang-btn { border: none !important; }
+  html:not(.lang-zh) .lang-chip.is-en, html.lang-zh .lang-chip.is-zh { color: var(--ink); }
+
+  /* Primary Action Buttons (Next, Verify, Check Graph) */
+  #nextBtn, #checkDragBtn, #verifyMdBtn, #verifySortBtn, #verifyPedBtn, #verifyXyBtn, #verifyFrq2Btn, #verify26Btn, #verifyChainBtn, #verifyCapBtn, #verifyTxBtn, #verifyFrq29Btn, .btn-primary {
+    border: none !important; background: var(--primary-bg) !important; color: var(--primary-fg) !important;
+    border-radius: 10px !important; padding: 7px 16px !important; font-size: 13px !important; font-weight: 700 !important;
+    box-shadow: 0 2px 10px var(--primary-shadow); cursor: pointer; transition: .15s;
+  }
+  #nextBtn:hover, #checkDragBtn:hover, #verifyMdBtn:hover, #verifySortBtn:hover, #verifyPedBtn:hover, #verifyXyBtn:hover, #verifyFrq2Btn:hover, #verify26Btn:hover, #verifyChainBtn:hover, #verifyCapBtn:hover, #verifyTxBtn:hover, #verifyFrq29Btn:hover, .btn-primary:hover {
+    transform: translateY(-1px); opacity: .94;
+  }
+  /* Soft Utility Buttons (Reset, Show Target, Done) */
+  #resetDragBtn, #resetChainBtn, #penDone, .btn-soft {
+    border: none !important; background: var(--track) !important; color: var(--ink) !important;
+    border-radius: 10px !important; padding: 7px 14px !important; font-size: 13px !important; font-weight: 700 !important; cursor: pointer; transition: .15s;
+  }
+  #resetDragBtn:hover, #resetChainBtn:hover, #penDone:hover, .btn-soft:hover { background: var(--surface-strong) !important; transform: translateY(-1px); }
+
+  /* Pen Dock */
+  .pen-dock { top: 58px; border-radius: 14px; border: 1px solid var(--hairline) !important; backdrop-filter: blur(14px); box-shadow: var(--shadow-md); }
+  .pen-swatch { width: 20px; height: 20px; border: 2px solid transparent; }
+  .pen-swatch.active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); transform: none; }
+
+  /* Toolbar Segmented Pills (Zero Solid Wireframe Borders!) */
+  .tool-bar { gap: 8px; margin-top: 6px; }
+  .tool-btn { border: none !important; background: var(--track); color: var(--muted); border-radius: 9px; padding: 6px 13px; font-size: 13px; font-weight: 700; transition: .16s; }
+  .tool-btn:hover { color: var(--ink); background: var(--surface-strong); }
+  .tool-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
+
+  /* Board Stage, Typography & Frosted Left-Accent Callouts */
+  .board-stage { border-radius: 18px; border: 1px solid var(--hairline); box-shadow: var(--shadow-md); }
+  .svg-label { font-family: var(--font-sans); }
+  .callout-float { border-radius: 12px; border: 1px solid var(--hairline) !important; border-left: 4px solid var(--yellow) !important; backdrop-filter: blur(12px); box-shadow: var(--shadow-md); font-weight: 700; }
+  .callout-float.c-cyan { border-left-color: var(--cyan) !important; }
+  .callout-float.c-green { border-left-color: var(--green) !important; }
+  .callout-float.c-coral { border-left-color: var(--coral) !important; }
+  .callout-float.c-purple { border-left-color: var(--purple) !important; }
+  .callout-float small { font-weight: 500; }
+
+  /* Summary Dock & Soft Tinted Tags */
+  .summary-dock { border-radius: 12px; border: 1px solid var(--hairline); box-shadow: var(--shadow-sm); min-height: 42px; }
+  .sum-pill { border: none !important; border-radius: 8px; padding: 4px 11px; background: var(--track); color: var(--ink); font-size: 13.5px; font-weight: 700; }
+  .sum-pill.key { background: rgba(250, 204, 21, .15); color: var(--yellow); }
+  .sum-pill.win { background: rgba(22, 101, 52, .13); color: var(--green); }
+  .sum-pill.warn { background: rgba(190, 18, 60, .13); color: var(--coral); }
+
+  /* Predict-Before-Reveal Strip & Spiral Link */
+  .predict-strip { border: none !important; border-radius: 11px; padding: 5px 12px; background: var(--track); }
+  .pred-btn { border: none !important; border-radius: 7px; padding: 4px 11px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); font-weight: 700; }
+  .pred-btn.ok { background: var(--green) !important; color: #ffffff !important; }
+  .pred-btn.no { background: var(--coral) !important; color: #ffffff !important; }
+  .spiral-wrap { top: 12px !important; right: 16px !important; bottom: auto !important; left: auto !important; }
+  .spiral-pop { top: 38px !important; right: 0 !important; bottom: auto !important; left: auto !important; }
+  .spiral-pill { border: none !important; border-radius: 8px; padding: 5px 11px; background: var(--track); color: var(--purple); box-shadow: none; font-size: 12px; font-weight: 700; }
+  .spiral-pop { border: 1px solid var(--hairline) !important; border-left: 4px solid var(--purple) !important; backdrop-filter: blur(14px); box-shadow: var(--shadow-md); font-weight: 500; }
+
+  /* Cards, Exam Sheets, Causal Chain & Form Controls */
+  .big-card { border: 1px solid var(--hairline); border-top: 3.5px solid var(--hairline); box-shadow: var(--shadow-sm); }
+  .big-card.c-cyan { border-top-color: var(--cyan); } .big-card.c-yellow { border-top-color: var(--yellow); } .big-card.c-coral { border-top-color: var(--coral); } .big-card.c-green { border-top-color: var(--green); } .big-card.c-purple { border-top-color: var(--purple); }
+  .card-num { font-family: var(--font-sans); }
+  .exam-sheet { border-radius: 12px; border: 1px solid var(--hairline); box-shadow: var(--shadow-md); }
+  .tbl-select, .frq-reason { border: 1px solid var(--hairline) !important; background: var(--surface-strong) !important; border-radius: 8px; }
+  .quiz-exp { border: none !important; border-left: 4px solid var(--green) !important; }
+  .chain-slot { border: 1.5px dashed var(--hairline); border-radius: 12px; background: var(--surface-strong); }
+  .chain-slot.filled { border-style: solid; border-color: var(--cyan); background: var(--surface); box-shadow: var(--shadow-sm); }
+  .chain-chip { border: none !important; border-radius: 10px; background: var(--surface-strong); box-shadow: var(--shadow-sm); transition: .15s; }
+  .chain-chip:hover { background: var(--primary-bg); color: var(--primary-fg); transform: translateY(-1px); }
+
+  /* Live Drag Telemetry & Floating Verdict Toast */
+  .drag-hud { position: absolute; top: 12px; right: 16px; z-index: 14; padding: 7px 14px; border-radius: 11px; background: var(--callout-bg); backdrop-filter: blur(10px); border: 1px solid var(--hairline); box-shadow: var(--shadow-sm); font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; }
+  .drag-toast { position: absolute; top: 54px; right: 16px; z-index: 15; max-width: 345px; padding: 12px 15px; border-radius: 12px; background: var(--callout-bg); backdrop-filter: blur(12px); border: 1px solid var(--hairline); border-left: 4px solid var(--green); box-shadow: var(--shadow-md); font-size: 13.5px; line-height: 1.38; font-weight: 600; opacity: 0; transform: translateY(-6px); pointer-events: none; transition: .26s; }
+  .drag-toast.shown { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .drag-toast.err { border-left-color: var(--coral); }
+
+  /* Sleek Bottom Dock & Progress */
+  .dock { height: 48px; padding: 0 22px; backdrop-filter: blur(14px); border-top: 1px solid var(--hairline); }
+  .progress { height: 4px; background: var(--track); }
+  .progress-fill { background: var(--yellow); }
+
+
+  .home-link { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; color: var(--muted); font-size: 12.5px; font-weight: 700; padding: 5px 9px; border-radius: 8px; background: rgba(128,128,128,.12); white-space: nowrap; transition: .15s; }
+  .home-link:hover { color: var(--ink); background: rgba(128,128,128,.22); }
+
+/* === Portal Embed Adapter === */
+html.portal-embed .home-link,
+html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
+@media (max-width: 1180px) {
+  html.portal-embed header.hud { gap: 8px; padding-inline: 12px; }
+  html.portal-embed header.hud .pill,
+  html.portal-embed header.hud .brand-tag { max-width: 440px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.portal-embed header.hud .jump-tabs,
+  html.portal-embed header.hud .hud-jumps { display: none !important; }
+}
+@media (max-height: 680px) {
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; overflow-y: auto !important; padding-top: 14px !important; padding-bottom: 14px !important; }
+  html.portal-embed .scene-head { margin-bottom: 10px !important; }
+}
+@media (max-width: 720px) {
+  html.portal-embed header.hud { flex-wrap: nowrap; height: 42px; min-height: 42px; padding: 0 10px; gap: 6px; }
+  html.portal-embed header.hud #slideBadge { display: none !important; }
+  html.portal-embed header.hud .controls { gap: 4px; flex-wrap: nowrap; }
+  html.portal-embed header.hud .ctrl-btn,
+  html.portal-embed header.hud .ghost-btn { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
+  html.portal-embed header.hud #replayBtn,
+  html.portal-embed header.hud #fsBtn,
+  html.portal-embed header.hud #penBtn { display: none !important; }
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; align-items: stretch !important; overflow-y: auto !important; padding: 14px 12px 16px !important; }
+  html.portal-embed .footer,
+  html.portal-embed footer.dock { padding: 0 10px; gap: 6px; }
+  html.portal-embed #stepHint { font-size: 11px; white-space: nowrap; }
+}
+</style>
+</head>
+<body>
+<canvas id="drawCanvas"></canvas>
+<div class="pen-dock" id="penDock">
+  <span style="font-size:12.5px;font-weight:800;color:var(--coral)">PEN</span>
+  <button class="pen-swatch active" data-pcol="#e11d48" style="background:#e11d48" title="Red Ink"></button>
+  <button class="pen-swatch" data-pcol="#eab308" style="background:#eab308" title="Yellow Highlighter"></button>
+  <button class="pen-swatch" data-pcol="#0284c7" style="background:#0284c7" title="Blue Ink"></button>
+  <button class="ctrl-btn" id="penUndo" style="padding:3px 9px;font-size:12px">Undo</button>
+  <button class="ctrl-btn" id="penClear" style="padding:3px 9px;font-size:12px">Clear (C)</button>
+  <button class="ctrl-btn" id="penDone" style="padding:3px 9px;font-size:12px;border-color:var(--coral);color:var(--coral)">Done (D)</button>
+</div>
+
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="hand-drawn" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<header class="hud">
+  <div class="hud-left">
+    <a class="home-link" href="../index.html"><span class="t-en">← Home</span><span class="t-zh">← 目录</span></a>
+    <div class="pill">
+      <span class="mood-dot" id="moodDot"></span><span class="tag-unit">AP Micro</span>
+      <span id="slideBadge">2.3A · Scene: Two +20% Hikes</span>
+    </div>
+    <div class="jump-tabs" aria-label="Quick topic jump">
+      <button class="jump-btn active" data-jump="0"><span class="t-en">2.3 PED</span><span class="t-zh">2.3 需求弹性</span></button>
+      <button class="jump-btn" data-jump="4"><span class="t-en">TR Test</span><span class="t-zh">TR 检验</span></button>
+      <button class="jump-btn" data-jump="7"><span class="t-en">2.4 PES</span><span class="t-zh">2.4 供给弹性</span></button>
+      <button class="jump-btn" data-jump="10"><span class="t-en">2.5 XED/YED</span><span class="t-zh">2.5 交叉/收入</span></button>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="ctrl-btn" id="penBtn" title="Live Chalk/Highlighter Pen (D)"><span class="t-en">Pen (D)</span><span class="t-zh">画笔 (D)</span></button>
+    <button class="ctrl-btn lang-btn" id="langBtn" title="Toggle English / Chinese (L)"><span class="lang-chip is-en">EN</span><span>/</span><span class="lang-chip is-zh">中文</span><span style="opacity:.65;font-size:.86em">(L)</span></button>
+    <button class="ctrl-btn" id="replayBtn"><span class="t-en">Replay (R)</span><span class="t-zh">重绘 (R)</span></button>
+    <button class="ctrl-btn" id="themeBtn"><span class="t-en">Theme (T)</span><span class="t-zh">黑板/白板 (T)</span></button>
+    <button class="ctrl-btn" id="fsBtn"><span class="t-en">Full (F)</span><span class="t-zh">全屏 (F)</span></button>
+  </div>
+</header>
+
+<main class="stage" id="stage"></main>
+
+<footer class="dock">
+  <div class="nav-group">
+    <button class="ctrl-btn" id="prevBtn"><span class="t-en">← Prev</span><span class="t-zh">← 上一步</span></button>
+    <button class="ctrl-btn" id="nextBtn" style="border-color:var(--yellow);color:var(--yellow)"><span class="t-en">Next →</span><span class="t-zh">下一步 →</span></button>
+  </div>
+  <div class="progress"><div class="progress-fill" id="progFill"></div></div>
+  <div class="step-hint" id="stepHint">Slide 1/14</div>
+</footer>
+
+<script>
+const L = (en, zh) => `<span class="t-en">${en}</span><span class="t-zh">${zh}</span>`;
+const isZh = () => document.documentElement.classList.contains('lang-zh');
+const tr = (en, zh) => (isZh() ? zh : en);
+
+const SLIDES = [
+  // =========================================================================
+  // SLIDE 1 · Visual Scenario: 2.3 Split Price-Hike Gauges (No Prose Wall!)
+  // =========================================================================
+  {
+    type: 'stage',
+    id: 'ped-scene',
+    badge: '2.3A · Scene: Two +20% Hikes',
+    badgeZh: '2.3A · 情境：同样涨价 20%',
+    stepsCount: 2,
+    html: `
+      <div class="scene-head">
+        <div class="kicker">${L('Topic 2.3 · Price Elasticity of Demand', 'Topic 2.3 · 需求价格弹性')}</div>
+        <h1>${L('Same <span class="hl">+20% Price Hike</span> · Opposite Reactions', '同样<span class="hl">涨价 20%</span> · 截然不同的反应')}</h1>
+      </div>
+      <div class="vs-grid">
+        <div class="gauge-card c-coral">
+          <div class="gauge-head">
+            <div class="gauge-title hl-r">${L('Life-Saving Insulin', '救命胰岛素')}</div>
+            <span class="price-pill">P +20%</span>
+          </div>
+          <div class="meter-row">
+            <span style="font-weight:800;min-width:58px">${L('Sales:', '销量：')}</span>
+            <div class="meter-track"><div class="meter-fill" style="width:96%;background:var(--coral)"></div></div>
+            <span class="hl-r" style="font-weight:800;font-size:21px;min-width:64px;text-align:right">−2%</span>
+          </div>
+          <div class="card-sub" style="text-align:left">${L('No close substitutes · Buyers still must purchase', '几乎无替代品 · 患者照买不误')}</div>
+        </div>
+        <div class="gauge-card c-green">
+          <div class="gauge-head">
+            <div class="gauge-title hl-g">${L('Weekday Movie Tickets', '工作日电影票')}</div>
+            <span class="price-pill">P +20%</span>
+          </div>
+          <div class="meter-row">
+            <span style="font-weight:800;min-width:58px">${L('Sales:', '销量：')}</span>
+            <div class="meter-track"><div class="meter-fill" style="width:50%;background:var(--green)"></div></div>
+            <span class="hl-g" style="font-weight:800;font-size:21px;min-width:64px;text-align:right">−50%</span>
+          </div>
+          <div class="card-sub" style="text-align:left">${L('Easy substitutes (streaming, games) · Buyers walk away', '替代品极多（流媒体、游戏）· 观众大量流失')}</div>
+        </div>
+      </div>
+      <div class="card-row-2 stage-reveal" data-stage-step="2" style="max-width:980px">
+        <div class="big-card compact c-coral"><div class="card-tag hl-r">${L('Insulin (Inelastic)', '胰岛素（缺乏弹性）')}</div><div class="card-num hl-r">|−2% / +20%| = 0.1</div><div class="card-sub">${L('Total Revenue RISES ↑', '总收益显著上升 ↑')}</div></div>
+        <div class="big-card compact c-green"><div class="card-tag hl-g">${L('Movie Tickets (Elastic)', '电影票（富有弹性）')}</div><div class="card-num hl-g">|−50% / +20%| = 2.5</div><div class="card-sub">${L('Total Revenue CRASHES ↓', '总收益大幅暴跌 ↓')}</div></div>
+      </div>`
+  },
+
+  // =========================================================================
+  // SLIDE 2 · Dedicated Concept Stage: PED Formula & Midpoint Method
+  // =========================================================================
+  {
+    type: 'stage',
+    id: 'ped-formula',
+    badge: '2.3A · Formula & Midpoint',
+    badgeZh: '2.3A · 弹性公式与中点法',
+    stepsCount: 2,
+    html: `
+      <div class="scene-head">
+        <div class="kicker">${L('Topic 2.3 · MKT-3.E (Percentage Changes ONLY!)', 'Topic 2.3 · MKT-3.E（必须用百分比变动！）')}</div>
+        <h1>${L('Price Elasticity of <span class="hl-c">Demand</span>', '需求价格弹性 <span class="hl-c">PED</span>')}</h1>
+      </div>
+      <div class="hero-eq"><span class="hl-c">|PED|</span> = | <span class="hl-g">%ΔQd</span> ÷ <span class="hl-r">%ΔP</span> |</div>
+      <div class="card-row-3">
+        <div class="big-card compact c-green"><div class="card-num hl-g">|PED| &gt; 1</div><div class="card-tag hl-g">${L('Elastic', '富有弹性')}</div><div class="card-sub">${L('|%ΔQ| &gt; |%ΔP|', '量变幅度 &gt; 价变幅度')}</div></div>
+        <div class="big-card compact c-yellow"><div class="card-num hl">|PED| = 1</div><div class="card-tag hl">${L('Unit Elastic', '单位弹性')}</div><div class="card-sub">${L('|%ΔQ| = |%ΔP|', '量变与价变同比例')}</div></div>
+        <div class="big-card compact c-coral"><div class="card-num hl-r">|PED| &lt; 1</div><div class="card-tag hl-r">${L('Inelastic', '缺乏弹性')}</div><div class="card-sub">${L('|%ΔQ| &lt; |%ΔP|', '量变幅度 &lt; 价变幅度')}</div></div>
+      </div>
+      <div class="chip-row stage-reveal" data-stage-step="2">
+        <span class="chip" style="border-color:var(--cyan);color:var(--cyan)">${L('Midpoint: %ΔX = (X₂ − X₁) ÷ [(X₁ + X₂)/2]', '中点法：%ΔX = (X₂ − X₁) ÷ [(X₁ + X₂)/2]')}</span>
+        <span class="chip" style="border-color:var(--coral);color:var(--coral)">${L('✕ NEVER ΔQ / ΔP (Slope ≠ Elasticity!)', '✕ 绝非 ΔQ / ΔP（斜率 ≠ 弹性！）')}</span>
+      </div>`
+  },
+
+  // =========================================================================
+  // SLIDE 3 · 2.3B Full-Canvas: Same Slope, Different Elasticities!
+  // =========================================================================
+  {
+    type: 'canvas',
+    id: 'ped-calc-walk',
+    badge: '2.3B · Midpoint Proof (Slope ≠ E)',
+    badgeZh: '2.3B · 中点法证明：斜率 ≠ 弹性',
+    kicker: L('2.3 · CED MKT-3.E.2 Core Proof', '2.3 · CED MKT-3.E.2 核心证明'),
+    title: L('<span class="hl-r">Same Slope</span> (−1) · <span class="hl">Different |PED|</span>', '<span class="hl-r">相同斜率</span> (−1) · <span class="hl">不同弹性</span>'),
+    stepsCount: 7,
+    callouts: [
+      { step: 2, cls: 'c-green verdict', pos: 'top:10%; right:3%;', html: L('<span class="hl-g">Top Segment (A→B): |PED| = 2.33</span><small>%ΔQ = +2/3 (+66.7%) · %ΔP = −2/7 (−28.6%) → ELASTIC!</small>', '<span class="hl-g">上半段 (A→B)：|PED| = 2.33</span><small>%ΔQ = +2/3 (+66.7%) · %ΔP = −2/7 (−28.6%) → 富有弹性！</small>') },
+      { step: 5, cls: 'c-coral verdict', pos: 'top:42%; right:3%;', html: L('<span class="hl-r">Bottom Segment (C→D): |PED| = 0.43</span><small>%ΔQ = +2/7 (+28.6%) · %ΔP = −2/3 (−66.7%) → INELASTIC!</small>', '<span class="hl-r">下半段 (C→D)：|PED| = 0.43</span><small>%ΔQ = +2/7 (+28.6%) · %ΔP = −2/3 (−66.7%) → 缺乏弹性！</small>') },
+      { step: 6, cls: 'c-yellow', pos: 'top:16%; right:3%;', html: L('<span class="hl">Why? Base Matters!</span><small>Same ΔP=−$2 &amp; ΔQ=+2, yet % changes flip as base P falls &amp; base Q rises!</small>', '<span class="hl">为何不同？基数在变！</span><small>虽然 ΔP=−$2、ΔQ=+2 相同，但分母基数变了，百分比完全反转！</small>') }
+    ],
+    summary: `
+      <span class="sum-pill win">${L('A→B (High P, Low Q): |PED| = 2.33 &gt; 1', 'A→B（高价低量）：|PED| = 2.33 &gt; 1')}</span>
+      <span class="sum-arrow">·</span>
+      <span class="sum-pill warn">${L('C→D (Low P, High Q): |PED| = 0.43 &lt; 1', 'C→D（低价高量）：|PED| = 0.43 &lt; 1')}</span>
+      <span class="sum-arrow">⇒</span>
+      <span class="sum-pill key">${L('Slope is Constant · Elasticity Varies!', '斜率恒定 · 弹性沿线递减！')}</span>`,
+    svg: `
+      <svg viewBox="0 0 880 385" class="sketch">
+        <!-- Origin (120, 330); Q:0..10 (44px/unit -> 120..560); P:0..10 (28px/$ -> 330..50) -->
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="4" d="M 120 34 L 120 330 L 600 330"/>
+        <text class="svg-label" data-step="1" data-maxw="60" x="120" y="22" text-anchor="middle" font-size="21">P ($)</text>
+        <text class="svg-label" data-step="1" data-maxw="60" x="615" y="338" font-size="21">Q</text>
+
+        <!-- Linear Demand P = 10 - Q -->
+        <path class="stroke-path" data-step="1" stroke="var(--cyan)" stroke-width="5" d="M 120 50 L 560 330"/>
+        <text class="svg-label" data-step="1" data-maxw="95" x="502" y="294" text-anchor="middle" font-size="21" fill="var(--cyan)">P=10−Q</text>
+
+        <!-- Segment A(2,8)->(208,106) to B(4,6)->(296,162) -->
+        <path class="stroke-path" data-step="1" stroke="var(--green)" stroke-width="8" d="M 208 106 L 296 162"/>
+        <path class="stroke-path" data-step="1" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4" d="M 120 106 L 208 106 L 208 330 M 120 162 L 296 162 L 296 330"/>
+        <circle class="stroke-path" data-step="1" cx="208" cy="106" r="8" stroke="var(--green)" stroke-width="4"/>
+        <circle class="stroke-path" data-step="1" cx="296" cy="162" r="8" stroke="var(--green)" stroke-width="4"/>
+        <text class="svg-label" data-step="1" data-maxw="120" x="224" y="96" font-size="18" fill="var(--green)">A (2, $8)</text>
+        <text class="svg-label" data-step="1" data-maxw="120" x="312" y="156" font-size="18" fill="var(--green)">B (4, $6)</text>
+
+        <!-- Segment C(6,4)->(384,218) to D(8,2)->(472,274) -->
+        <path class="stroke-path" data-step="4" stroke="var(--coral)" stroke-width="8" d="M 384 218 L 472 274"/>
+        <path class="stroke-path" data-step="4" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4" d="M 120 218 L 384 218 L 384 330 M 120 274 L 472 274 L 472 330"/>
+        <circle class="stroke-path" data-step="4" cx="384" cy="218" r="8" stroke="var(--coral)" stroke-width="4"/>
+        <circle class="stroke-path" data-step="4" cx="472" cy="274" r="8" stroke="var(--coral)" stroke-width="4"/>
+        <text class="svg-label" data-step="4" data-maxw="120" x="400" y="212" font-size="18" fill="var(--coral)">C (6, $4)</text>
+        <text class="svg-label" data-step="4" data-maxw="120" x="486" y="268" font-size="18" fill="var(--coral)">D (8, $2)</text>
+
+        <!-- Axis numbers -->
+        <text class="svg-label" data-step="1" data-maxw="34" x="106" y="112" text-anchor="end" font-size="17">$8</text>
+        <text class="svg-label" data-step="1" data-maxw="34" x="106" y="168" text-anchor="end" font-size="17">$6</text>
+        <text class="svg-label" data-step="4" data-maxw="34" x="106" y="224" text-anchor="end" font-size="17">$4</text>
+        <text class="svg-label" data-step="4" data-maxw="34" x="106" y="280" text-anchor="end" font-size="17">$2</text>
+        <text class="svg-label" data-step="1" data-maxw="28" x="208" y="356" text-anchor="middle" font-size="17">2</text>
+        <text class="svg-label" data-step="1" data-maxw="28" x="296" y="356" text-anchor="middle" font-size="17">4</text>
+        <text class="svg-label" data-step="4" data-maxw="28" x="384" y="356" text-anchor="middle" font-size="17">6</text>
+        <text class="svg-label" data-step="4" data-maxw="28" x="472" y="356" text-anchor="middle" font-size="17">8</text>
+      </svg>`
+  },
+
+  // =========================================================================
+  // SLIDE 4 · 2.3C Full-Canvas: 5 Elasticity Regimes (Polar & Relative Cases)
+  // =========================================================================
+  {
+    type: 'canvas',
+    id: 'five-regimes',
+    badge: '2.3C · 5 Elasticity Shapes',
+    badgeZh: '2.3C · 五大需求弹性图形',
+    kicker: L('2.3 · Visual Intuition (I = Inelastic, E = Elastic)', '2.3 · 直观口诀（竖 I 刚性，横 E 弹性）'),
+    title: L('From <span class="hl-r">Vertical (0)</span> to <span class="hl-g">Horizontal (∞)</span>', '从<span class="hl-r">完全无弹性 (0)</span> 到<span class="hl-g">完全弹性 (∞)</span>'),
+    stepsCount: 6,
+    callouts: [
+      { step: 2, cls: 'c-coral verdict', pos: 'top:12%; right:4%;', html: L('<span class="hl-r">Perfectly Inelastic (|E| = 0)</span><small>Vertical like “I” → Q fixed regardless of P (e.g., emergency medicine)</small>', '<span class="hl-r">完全无弹性 (|E| = 0)</span><small>竖直如字母 “I” → 无论涨跌 Q 不变（如急救药）</small>') },
+      { step: 3, cls: 'c-yellow', pos: 'top:12%; right:4%;', html: L('<span class="hl">Relatively Inelastic (|E| &lt; 1)</span><small>Steeper through same point (P*, Q*): big ΔP → tiny ΔQ</small>', '<span class="hl">相对缺乏弹性 (|E| &lt; 1)</span><small>过同一点时更陡峭：大涨价仅引起小幅减量</small>') },
+      { step: 4, cls: 'c-cyan', pos: 'top:12%; right:4%;', html: L('<span class="hl-c">Relatively Elastic (|E| &gt; 1)</span><small>Flatter through same point (P*, Q*): tiny ΔP → big ΔQ</small>', '<span class="hl-c">相对富有弹性 (|E| &gt; 1)</span><small>过同一点时更平缓：微调价格引发销量大变动</small>') },
+      { step: 5, cls: 'c-green verdict', pos: 'top:12%; right:4%;', html: L('<span class="hl-g">Perfectly Elastic (|E| = ∞)</span><small>Horizontal like “E” → tiny price hike drops Qd to ZERO! (Unit 3 PC firm)</small>', '<span class="hl-g">完全弹性 (|E| = ∞)</span><small>水平如字母 “E” → 涨价一分钱销量归零！（衔接 Unit 3 完全竞争）</small>') }
+    ],
+    toolbar: `
+      <button class="tool-btn active" data-reg="pinel">${L('|E| = 0 (Vertical)', '|E| = 0（竖直）')}</button>
+      <button class="tool-btn" data-reg="inel">${L('|E| &lt; 1 (Steep)', '|E| &lt; 1（较陡）')}</button>
+      <button class="tool-btn" data-reg="elas">${L('|E| &gt; 1 (Flat)', '|E| &gt; 1（较平）')}</button>
+      <button class="tool-btn" data-reg="pelas">${L('|E| = ∞ (Horizontal)', '|E| = ∞（水平）')}</button>`,
+    summary: `
+      <span class="sum-pill warn">${L('Vertical “I” = 0', '竖直 “I” = 0')}</span>
+      <span class="sum-arrow">·</span>
+      <span class="sum-pill key">${L('Through Same Point: Flatter = More Elastic', '过同一点：越平缓弹性越大')}</span>
+      <span class="sum-arrow">·</span>
+      <span class="sum-pill win">${L('Horizontal “E” = ∞', '水平 “E” = ∞')}</span>`,
+    svg: `
+      <svg viewBox="0 0 880 385" class="sketch">
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="4" d="M 140 34 L 140 330 L 620 330"/>
+        <text class="svg-label" data-step="1" data-maxw="60" x="140" y="22" text-anchor="middle" font-size="22">P</text>
+        <text class="svg-label" data-step="1" data-maxw="60" x="636" y="338" font-size="22">Q</text>
+
+        <!-- Shared intersection pivot (360, 182) -->
+        <circle class="stroke-path" data-step="1" cx="360" cy="182" r="8" stroke="var(--yellow)" stroke-width="4"/>
+        <path id="regPinel" stroke="var(--coral)" stroke-width="5.5" fill="none" d="M 360 54 L 360 318" style="opacity:0;transition:opacity .3s"/>
+        <path id="regInel"  stroke="var(--yellow)" stroke-width="5.5" fill="none" d="M 290 62 L 430 302" style="opacity:0;transition:opacity .3s"/>
+        <path id="regElas"  stroke="var(--cyan)" stroke-width="5.5" fill="none" d="M 180 122 L 540 242" style="opacity:0;transition:opacity .3s"/>
+        <path id="regPelas" stroke="var(--green)" stroke-width="5.5" fill="none" d="M 155 182 L 580 182" style="opacity:0;transition:opacity .3s"/>
+      </svg>`
+  },
+
+  // =========================================================================
+  // SLIDE 5 · 2.3D Full-Canvas Sync Lab: Linear Demand + Total Revenue Parabola!
+  // =========================================================================
+  {
+    type: 'canvas',
+    id: 'linear-tr-sync',
+    spiral: { btn: L('Unit 4 Preview: Monopoly Never Prices Here ↗', 'Unit 4 伏笔：垄断绝不在下半段定价 ↗'), body: L('<strong>Unit 4 Monopoly Hook:</strong> Below the midpoint (Inelastic range), cutting price lowers Total Revenue, meaning <code>MR &lt; 0</code>! A profit-maximizing monopolist ALWAYS produces on the <strong>Elastic</strong> upper half!', '<strong>Unit 4 垄断伏笔：</strong>中点以下（缺乏弹性区）降价反而让总收益下降（<code>MR &lt; 0</code>）！利润最大化的垄断者永远只在上半段（富有弹性区）生产！') },
+    badge: '2.3D · Linear D & Total Revenue',
+    badgeZh: '2.3D · 线性需求与总收益联动',
+    kicker: L('2.3 · Drag Q to Test Total Revenue Rule!', '2.3 · 拖动 Q 实测总收益检验法！'),
+    title: L('Linear <span class="hl-c">Demand</span> &amp; <span class="hl">Total Revenue</span>', '线性<span class="hl-c">需求曲线</span>与<span class="hl">总收益 TR</span> 联动'),
+    stepsCount: 7,
+    callouts: [
+      { step: 3, cls: 'c-green',        pos: 'top:8%; left:22%;',   html: L('<span class="hl-g">Top Half (Q &lt; 5): Elastic!</span><small>Cut P → Q surges → TR RISES! (P &amp; TR move opposite)</small>', '<span class="hl-g">上半段 (Q &lt; 5)：富有弹性！</span><small>降价带来销量大增 → TR 上升！（P 与 TR 反向）</small>') },
+      { step: 5, cls: 'c-yellow verdict',pos: 'top:8%; right:4%;',  html: L('<span class="hl">Midpoint (Q=5, P=$5): |E|=1 ★</span><small>Total Revenue hits MAXIMUM ($25)!</small>', '<span class="hl">中点 (Q=5, P=$5)：|E|=1 ★</span><small>总收益达到最大值 $25！</small>') },
+      { step: 6, cls: 'c-coral verdict', pos: 'bottom:14%; right:4%;',html: L('<span class="hl-r">Bottom Half (Q &gt; 5): Inelastic!</span><small>Cut P → tiny Q gain → TR FALLS! (P &amp; TR move together)</small>', '<span class="hl-r">下半段 (Q &gt; 5)：缺乏弹性！</span><small>降价仅换来微小增量 → TR 下降！（P 与 TR 同向）</small>') }
+    ],
+    toolbar: `
+      <div class="predict-strip"><span class="hl">${L('Vote: P drops $8 → $6 (Elastic) → TR:', '预测：P 从 $8 降至 $6（弹性区）→ TR：')}</span><button class="pred-btn" data-val="up" data-ans="up" data-ok-en="✓ Correct! $16 → $24 (P & TR opposite)!" data-ok-zh="✓ 猜对！$16 → $24（弹性区反向）！" data-no-en="✕ Drag Q from 2 to 4 to see TR jump!" data-no-zh="✕ 拖动 Q 从 2 到 4 观察 TR 飙升！">${L('Rises ↑', '上升 ↑')}</button><button class="pred-btn" data-val="dn" data-ans="up" data-ok-en="✓ Correct!" data-ok-zh="✓ 猜对！" data-no-en="✕ Drag Q from 2 to 4 to see TR jump!" data-no-zh="✕ 拖动 Q 从 2 到 4 观察 TR 飙升！">${L('Falls ↓', '下降 ↓')}</button><span class="pred-msg"></span></div>
+      <div class="slider-wrap">
+        <span>Q = <strong id="trQVal" class="hl">5</strong></span>
+        <input id="trSlider" type="range" min="1" max="9" step="1" value="5">
+        <span id="trReadout" style="color:var(--yellow)">P=$5 · TR=$25 · |E|=1.00 ★ MAX TR</span>
+      </div>`,
+    summary: `
+      <span class="sum-pill win">${L('Elastic (|E|&gt;1): P↓ ⇒ TR↑ (Opposite)', '富有弹性：P↓ ⇒ TR↑（反向）')}</span>
+      <span class="sum-arrow">·</span>
+      <span class="sum-pill key">${L('Unit (|E|=1): MAX TR ★', '单位弹性：TR 最大 ★')}</span>
+      <span class="sum-arrow">·</span>
+      <span class="sum-pill warn">${L('Inelastic (|E|&lt;1): P↑ ⇒ TR↑ (Same)', '缺乏弹性：P↑ ⇒ TR↑（同向）')}</span>`,
+    svg: `
+      <svg viewBox="0 0 880 390" class="sketch">
+        <!-- Vertical sync cursor (x = 150 + Q*56, Q=0..10 -> 150..710) -->
+        <path id="trCursor" class="stroke-path" data-step="2" stroke="var(--yellow)" stroke-width="2.5" stroke-dasharray="6 5" d="M 430 18 L 430 374"/>
+
+        <!-- TOP: P = 10 - Q (y = 178 - P*15 -> P=10 at y=28, P=0 at y=178) -->
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="3.5" d="M 150 20 L 150 178 L 740 178"/>
+        <text class="svg-label" data-step="1" data-maxw="60" x="134" y="34" text-anchor="end" font-size="16">$10</text>
+        <text class="svg-label" data-step="4" data-maxw="60" x="134" y="108" text-anchor="end" font-size="16" fill="var(--yellow)">$5</text>
+        <text class="svg-label" data-step="1" data-maxw="70" x="150" y="13" text-anchor="middle" font-size="18" fill="var(--cyan)">P</text>
+
+        <path class="stroke-path" data-step="1" stroke="var(--green)" stroke-width="5" d="M 150 28 L 430 103"/>
+        <path class="stroke-path" data-step="1" stroke="var(--coral)" stroke-width="5" d="M 430 103 L 710 178"/>
+        <text class="svg-label" data-step="2" data-maxw="120" data-en="Elastic (|E|>1)" data-zh="富有弹性" x="290" y="54" text-anchor="middle" font-size="16" fill="var(--green)">Elastic (|E|&gt;1)</text>
+        <text class="svg-label" data-step="6" data-maxw="130" data-en="Inelastic (|E|<1)" data-zh="缺乏弹性" x="590" y="132" text-anchor="middle" font-size="16" fill="var(--coral)">Inelastic (|E|&lt;1)</text>
+        <circle class="stroke-path" data-step="4" cx="430" cy="103" r="9" stroke="var(--yellow)" stroke-width="4"/>
+
+        <!-- BOTTOM: TR = Q*(10-Q), max=25 at Q=5 (y = 358 - TR*5.2 -> TR=25 at y=228) -->
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="3.5" d="M 150 215 L 150 358 L 740 358"/>
+        <text class="svg-label" data-step="1" data-maxw="80" x="150" y="207" text-anchor="middle" font-size="18" fill="var(--yellow)">TR ($)</text>
+        <text class="svg-label" data-step="4" data-maxw="44" x="134" y="234" text-anchor="end" font-size="16" fill="var(--yellow)">$25</text>
+        <text class="svg-label" data-step="1" data-maxw="28" x="430" y="380" text-anchor="middle" font-size="17" fill="var(--yellow)">5</text>
+        <text class="svg-label" data-step="1" data-maxw="28" x="710" y="380" text-anchor="middle" font-size="16">10</text>
+        <text class="svg-label" data-step="1" data-maxw="30" x="756" y="364" font-size="18">Q</text>
+
+        <!-- Exact parabola points Q=0..10 -->
+        <path class="stroke-path" data-step="1" stroke="var(--yellow)" stroke-width="4.5" d="M 150 358 L 206 311.2 L 262 274.8 L 318 248.8 L 374 233.2 L 430 228 L 486 233.2 L 542 248.8 L 598 274.8 L 654 311.2 L 710 358"/>
+        <circle class="stroke-path" data-step="4" cx="430" cy="228" r="9" stroke="var(--yellow)" stroke-width="4"/>
+
+        <circle id="trDotD"  cx="430" cy="103" r="10" fill="none" stroke="var(--yellow)" stroke-width="3.5" style="opacity:0"/>
+        <circle id="trDotTR" cx="430" cy="228" r="10" fill="none" stroke="var(--yellow)" stroke-width="3.5" style="opacity:0"/>
+      </svg>`
+  },
+
+  // =========================================================================
+  // SLIDE 6 · Dedicated Stage: Determinants of PED (SPLT)
+  // =========================================================================
+  {
+    type: 'stage',
+    id: 'ped-det-stage',
+    badge: '2.3E · Determinants of PED',
+    badgeZh: '2.3E · 需求弹性的 4 大决定因素',
+    stepsCount: 2,
+    html: `
+      <div class="scene-head">
+        <div class="kicker">${L('Topic 2.3 · MKT-3.E.4 (What Makes Demand Elastic?)', 'Topic 2.3 · MKT-3.E.4（什么决定弹性大小？）')}</div>
+        <h1>${L('4 Drivers of <span class="hl-c">PED</span>', '决定 <span class="hl-c">PED</span> 的 4 大因素')}</h1>
+      </div>
+      <div class="card-row-4">
+        <div class="big-card c-cyan"><div class="card-tag hl-c">${L('Substitutes', '替代品数量')}</div><div class="card-num hl-c">More → ↑</div><div class="card-sub">${L('Close substitutes = more elastic', '替代品越多越有弹性')}</div></div>
+        <div class="big-card c-yellow"><div class="card-tag hl">${L('Budget Share', '收入占比')}</div><div class="card-num hl">Big % → ↑</div><div class="card-sub">${L('Car vs. table salt', '买车 vs. 买食盐')}</div></div>
+        <div class="big-card c-purple"><div class="card-tag hl-p">${L('Luxury / Need', '奢侈品/必需品')}</div><div class="card-num hl-p">Luxury → ↑</div><div class="card-sub">${L('Necessity = inelastic', '生活必需品更缺乏弹性')}</div></div>
+        <div class="big-card c-green"><div class="card-tag hl-g">${L('Time Horizon', '时间跨度')}</div><div class="card-num hl-g">Longer → ↑</div><div class="card-sub">${L('Long run = more elastic', '长期更能找到替代品')}</div></div>
+      </div>
+      <div class="chip-row stage-reveal" data-stage-step="2">
+        <span class="chip" style="border-color:var(--green);color:var(--green)">${L('Narrow Brand (Coca-Cola) = More Elastic · Broad Category (Beverages) = Less Elastic', '细分品牌（可口可乐）更富有弹性 · 宽泛大类（饮料）更缺乏弹性')}</span>
+      </div>`
+  },
+
+  // =========================================================================
+  // SLIDE 7 · Check 2.3: PED Calculation & TR Test Check
+  // =========================================================================
+  {
+    type: 'custom-check',
+    badge: '2.3 · PED & TR Check',
+    badgeZh: '2.3 · PED 与总收益检测',
+    kicker: L('Check · 2.3 (AP Skill 3.C)', '随堂检测 · 2.3（AP 定量计算）'),
+    html: `
+      <div class="quiz-wrap">
+        <div class="quiz-stem">${L('Solve all three AP 2.3 quick-checks:', '完成以下 3 道 AP 2.3 高频速算检测：')}</div>
+        <table class="check-table">
+          <thead><tr><th style="width:55%">${L('Scenario', '情境')}</th><th>${L('Your Answer', '你的答案')}</th></tr></thead>
+          <tbody>
+            <tr><td class="left">${L('1. Price rises +10%, quantity demanded falls −25%. |PED| &amp; type?', '1. 价格涨 +10%，需求量降 −25%。|PED| 与类型？')}</td><td><select id="pedQ1" class="tbl-select"><option value="">...</option><option value="2.5e" data-en="2.5 (Elastic)" data-zh="2.5（富有弹性）">2.5 (Elastic)</option><option value="0.4i" data-en="0.4 (Inelastic)" data-zh="0.4（缺乏弹性）">0.4 (Inelastic)</option><option value="1u" data-en="1.0 (Unit)" data-zh="1.0（单位弹性）">1.0 (Unit)</option></select></td></tr>
+            <tr><td class="left">${L('2. If |PED| = 0.6 and a firm RAISES price, Total Revenue will:', '2. 若 |PED| = 0.6，厂商提价后总收益 TR 将：')}</td><td><select id="pedQ2" class="tbl-select"><option value="">...</option><option value="inc" data-en="Increase" data-zh="上升">Increase</option><option value="dec" data-en="Decrease" data-zh="下降">Decrease</option><option value="same" data-en="Stay unchanged" data-zh="不变">Stay unchanged</option></select></td></tr>
+            <tr><td class="left">${L('3. Moving DOWN a linear demand curve, |PED| changes as:', '3. 沿着线性需求曲线向下移动，|PED| 如何变化？')}</td><td><select id="pedQ3" class="tbl-select"><option value="">...</option><option value="eui" data-en="Elastic → Unit Elastic → Inelastic" data-zh="富有弹性 → 单位弹性 → 缺乏弹性">Elastic → Unit Elastic → Inelastic</option><option value="iue" data-en="Inelastic → Unit Elastic → Elastic" data-zh="缺乏弹性 → 单位弹性 → 富有弹性">Inelastic → Unit Elastic → Elastic</option><option value="const" data-en="Constant throughout" data-zh="全程保持不变">Constant throughout</option></select></td></tr>
+          </tbody>
+        </table>
+        <div class="tool-bar"><button class="ctrl-btn" id="verifyPedBtn" style="border-color:var(--yellow);color:var(--yellow)">${L('Verify ✓', '提交核对 ✓')}</button></div>
+        <div id="pedExp" class="quiz-exp"></div>
+      </div>`
+  },
+
+  // =========================================================================
+  // SLIDE 8 · Visual SVG Split-Scene: 2.4 Arena Tonight vs. 6-Month Factory
+  // =========================================================================
+  {
+    type: 'stage',
+    id: 'pes-scene',
+    badge: '2.4A · Scene: Arena vs. Factory',
+    badgeZh: '2.4A · 情境：球场座位 vs. 工厂加产',
+    stepsCount: 2,
+    html: `
+      <div class="scene-head">
+        <div class="kicker">${L('Topic 2.4 · Price Elasticity of Supply', 'Topic 2.4 · 供给价格弹性')}</div>
+        <h1>${L('Tonight’s <span class="hl-r">Arena</span> vs. 6-Month <span class="hl-g">Factory</span>', '今晚的<span class="hl-r">球场</span> vs. 半年后的<span class="hl-g">工厂</span>')}</h1>
+      </div>
+      <div class="vs-grid">
+        <div class="gauge-card c-coral">
+          <div class="gauge-head">
+            <div class="gauge-title hl-r">${L('Tonight’s Finals', '今晚总决赛球馆')}</div>
+            <span class="price-pill">P +50%</span>
+          </div>
+          <svg viewBox="0 0 380 130" class="scene-svg-box">
+            <path d="M 35 102 Q 190 20 345 102 Z" fill="rgba(251,113,133,.14)" stroke="var(--coral)" stroke-width="4" stroke-linecap="round"/>
+            <line x1="75" y1="86" x2="305" y2="86" stroke="var(--coral)" stroke-width="3" stroke-dasharray="8 6"/>
+            <line x1="105" y1="68" x2="275" y2="68" stroke="var(--coral)" stroke-width="3" stroke-dasharray="8 6"/>
+            <text class="svg-label shown" data-en="LOCKED: 20,000 SEATS (+0%)" data-zh="锁定：20,000 座（+0%）" x="190" y="122" text-anchor="middle" font-size="20" font-weight="800" fill="var(--coral)">LOCKED: 20,000 SEATS (+0%)</text>
+          </svg>
+        </div>
+        <div class="gauge-card c-green">
+          <div class="gauge-head">
+            <div class="gauge-title hl-g">${L('6-Month Jersey Factory', '6 个月球衣工厂')}</div>
+            <span class="price-pill">P +50%</span>
+          </div>
+          <svg viewBox="0 0 380 130" class="scene-svg-box">
+            <path d="M 35 98 L 35 46 L 100 68 L 100 46 L 165 68 L 165 98 Z" fill="rgba(74,222,128,.16)" stroke="var(--green)" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M 185 72 L 245 72 M 232 58 L 248 72 L 232 86" fill="none" stroke="var(--yellow)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="262" y="42" width="84" height="56" rx="8" fill="rgba(74,222,128,.24)" stroke="var(--green)" stroke-width="3.5" stroke-dasharray="6 4"/>
+            <text x="304" y="77" text-anchor="middle" font-size="22" font-weight="800" fill="var(--green)">+120%</text>
+            <text class="svg-label shown" data-en="EXTRA SHIFTS + NEW LINES" data-zh="加开班次 + 新建产线" x="190" y="122" text-anchor="middle" font-size="20" font-weight="800" fill="var(--green)">EXTRA SHIFTS + NEW LINES</text>
+          </svg>
+        </div>
+      </div>
+      <div class="card-row-2 stage-reveal" data-stage-step="2" style="max-width:980px">
+        <div class="big-card compact c-coral"><div class="card-tag hl-r">${L('Immediate Run (Arena)', '极短期（球场座位）')}</div><div class="card-num hl-r">PES = 0% / 50% = 0</div><div class="card-sub">${L('Perfectly inelastic (vertical)', '完全无弹性（竖直线）')}</div></div>
+        <div class="big-card compact c-green"><div class="card-tag hl-g">${L('Long Run (Jerseys)', '长期（球衣工厂）')}</div><div class="card-num hl-g">PES = 120% / 50% = 2.4</div><div class="card-sub">${L('Elastic (> 1, flexible capacity)', '富有弹性（> 1，产能可扩）')}</div></div>
+      </div>`
+  },
+
+  // =========================================================================
+  // SLIDE 9 · 2.4B Full-Canvas: PES & Time Horizon Rotation
+  // =========================================================================
+  {
+    type: 'canvas',
+    id: 'pes-canvas',
+    spiral: { btn: L('Unit 2.8 Link: Horizontal S & Tax Burden ↗', '衔接 2.8：水平供给与 100% 税负 ↗'), body: L('<strong>AP FRQ Link:</strong> When Supply is perfectly elastic (<code>PES = ∞</code>, horizontal), sellers pass <strong>100%</strong> of any per-unit excise tax onto buyers!', '<strong>AP FRQ 衔接：</strong>当供给完全有弹性（水平线 <code>PES = ∞</code>）时，卖家会把从量税 <strong>100%</strong> 转嫁给买家！') },
+    badge: '2.4B · PES & Time Horizon',
+    badgeZh: '2.4B · 供给弹性与时间跨度',
+    kicker: L('2.4 · MKT-3.E.6–8 (PES = %ΔQs / %ΔP ≥ 0)', '2.4 · MKT-3.E.6–8（PES = %ΔQs / %ΔP ≥ 0）'),
+    title: L('More <span class="hl-g">Time</span> ⇒ More <span class="hl-c">Elastic Supply</span>', '<span class="hl-g">时间越长</span> ⇒ 供给越<span class="hl-c">富有弹性</span>'),
+    stepsCount: 6,
+    callouts: [
+      { step: 2, cls: 'c-coral verdict', pos: 'top:10%; right:3%;', html: L('<span class="hl-r">Market Period (PES = 0)</span><small>Vertical supply: fixed seats, vintage art, short-run apartments</small>', '<span class="hl-r">极短期 (PES = 0)</span><small>竖直供给：固定座位、古董画、短期公寓存量</small>') },
+      { step: 3, cls: 'c-yellow', pos: 'top:10%; right:3%;', html: L('<span class="hl">Short Run (PES &lt; 1)</span><small>Steep supply: can add overtime, but plant size is fixed</small>', '<span class="hl">短期 (PES &lt; 1)</span><small>较陡供给：只能加班微调，厂房设备受限</small>') },
+      { step: 4, cls: 'c-cyan', pos: 'top:10%; right:3%;', html: L('<span class="hl-c">Long Run (PES &gt; 1)</span><small>Flatter supply: new factories enter, alternative inputs adapt</small>', '<span class="hl-c">长期 (PES &gt; 1)</span><small>较平供给：新厂建好、替代要素充裕，扩产容易</small>') },
+      { step: 5, cls: 'c-green verdict', pos: 'top:10%; right:3%;', html: L('<span class="hl-g">Perfectly Elastic (PES = ∞)</span><small>Horizontal supply: constant-cost industry (AP FRQ favorite!)</small>', '<span class="hl-g">完全弹性供给 (PES = ∞)</span><small>水平供给线：成本不变行业（AP FRQ 高频考点！）</small>') }
+    ],
+    toolbar: `
+      <button class="tool-btn active" data-pes="zero">${L('Immediate (PES=0)', '极短期 (0)')}</button>
+      <button class="tool-btn" data-pes="sr">${L('Short Run (<1)', '短期 (<1)')}</button>
+      <button class="tool-btn" data-pes="lr">${L('Long Run (>1)', '长期 (>1)')}</button>
+      <button class="tool-btn" data-pes="inf">${L('Horizontal (PES=∞)', '水平 (∞)')}</button>`,
+    summary: `
+      <span class="sum-pill key">PES = %ΔQs ÷ %ΔP (Always ≥ 0)</span>
+      <span class="sum-arrow">·</span>
+      <span class="sum-pill win">${L('More Time / Spare Capacity / Easy Inputs ⇒ Higher PES', '时间越长 / 闲置产能越多 / 要素越易获取 ⇒ PES 越大')}</span>`,
+    svg: `
+      <svg viewBox="0 0 880 385" class="sketch">
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="4" d="M 140 34 L 140 330 L 620 330"/>
+        <text class="svg-label" data-step="1" data-maxw="60" x="140" y="22" text-anchor="middle" font-size="22">P</text>
+        <text class="svg-label" data-step="1" data-maxw="60" x="636" y="338" font-size="22">Q</text>
+
+        <circle class="stroke-path" data-step="1" cx="360" cy="182" r="8" stroke="var(--yellow)" stroke-width="4"/>
+        <path id="pesZero" stroke="var(--coral)" stroke-width="5.5" fill="none" d="M 360 54 L 360 318" style="opacity:0;transition:opacity .3s"/>
+        <path id="pesSr"   stroke="var(--yellow)" stroke-width="5.5" fill="none" d="M 285 302 L 435 62" style="opacity:0;transition:opacity .3s"/>
+        <path id="pesLr"   stroke="var(--cyan)" stroke-width="5.5" fill="none" d="M 180 242 L 540 122" style="opacity:0;transition:opacity .3s"/>
+        <path id="pesInf"  stroke="var(--green)" stroke-width="5.5" fill="none" d="M 155 182 L 580 182" style="opacity:0;transition:opacity .3s"/>
+      </svg>`
+  },
+
+  // =========================================================================
+  // SLIDE 10 · Check 2.4: AP Exam MCQ (PES)
+  // =========================================================================
+  {
+    type: 'quiz',
+    badge: '2.4 · PES Check MCQ',
+    badgeZh: '2.4 · 供给弹性真题',
+    kicker: L('Check · 2.4 (AP FRQ / MCQ Concept)', '随堂检测 · 2.4（AP 真题）'),
+    stem: L(
+      'In a competitive market, the market supply curve is a <strong>horizontal line</strong> at P = $8. Which statement about the price elasticity of supply (PES) is true?',
+      '某竞争市场的供给曲线是一条位于 P = $8 的<strong>水平直线</strong>。关于该市场的供给价格弹性（PES），哪项正确？'
+    ),
+    options: [
+      L('PES = 0 (perfectly inelastic).', 'PES = 0（完全无弹性）。'),
+      L('0 &lt; PES &lt; 1 (relatively inelastic).', '0 &lt; PES &lt; 1（相对缺乏弹性）。'),
+      L('PES = 1 (unit elastic).', 'PES = 1（单位弹性）。'),
+      L('PES = ∞ &gt; 1 (perfectly elastic).', 'PES = ∞ &gt; 1（完全富有弹性）。')
+    ],
+    answer: 3,
+    explain: L(
+      '<strong>✓ D!</strong> A horizontal supply curve means sellers will supply any quantity at $8 and zero below $8 → <strong>perfectly elastic (PES = ∞ &gt; 1)</strong>. (Directly tested on AP Micro FRQ!)',
+      '<strong>✓ D!</strong> 水平供给曲线意味着卖家在 $8 愿提供任意数量、低于 $8 供给归零 → <strong>完全富有弹性（PES = ∞ &gt; 1）</strong>。（AP 微观真题 FRQ 原考点！）'
+    )
+  },
+
+  // =========================================================================
+  // SLIDE 11 · Authentic Data Slips: 2.5 POS Ticket + Paycheck Slip (No Prose!)
+  // =========================================================================
+  {
+    type: 'stage',
+    id: 'other-elas-scene',
+    badge: '2.5A · Scene: Theater & Bagels',
+    badgeZh: '2.5A · 情境：影院爆米花与贝果',
+    stepsCount: 2,
+    html: `
+      <div class="scene-head">
+        <div class="kicker">${L('Topic 2.5 · Cross-Price &amp; Income Elasticity', 'Topic 2.5 · 交叉弹性与收入弹性')}</div>
+        <h1>${L('Signs <span class="hl">Tell the Whole Story</span> in 2.5!', '2.5 中<span class="hl">正负号</span>直接揭示商品关系！')}</h1>
+      </div>
+      <div class="vs-grid">
+        <div class="receipt-card c-cyan">
+          <div class="receipt-head"><span class="hl-c">${L('CINEMA POS REPORT', '影院销售报表')}</span><span class="hl">${L('Ticket P +10%', '票价 +10%')}</span></div>
+          <div class="receipt-line"><span>${L('Lobby Popcorn Sales', '大厅爆米花销量')}</span><span class="hl-r">−4%</span></div>
+          <div class="receipt-line"><span>${L('Home Streaming Rentals', '居家流媒体点播')}</span><span class="hl-g">+6%</span></div>
+        </div>
+        <div class="receipt-card c-yellow">
+          <div class="receipt-head"><span class="hl">${L('HOUSEHOLD PAYCHECK', '家庭收入变动')}</span><span class="hl-c">${L('Income +10%', '收入 +10%')}</span></div>
+          <div class="receipt-line"><span>${L('Movie Ticket Sales', '电影票销量')}</span><span class="hl-c">+7.5%</span></div>
+          <div class="receipt-line"><span>${L('Discount Grocery Bagels', '超市平价贝果')}</span><span class="hl-r">−2%</span></div>
+        </div>
+      </div>
+      <div class="card-row-3 stage-reveal" data-stage-step="2">
+        <div class="big-card compact c-coral"><div class="card-tag hl-r">${L('Popcorn (XED < 0)', '爆米花 (XED < 0)')}</div><div class="card-num hl-r">−0.4</div><div class="card-sub">${L('Complements', '互补品')}</div></div>
+        <div class="big-card compact c-green"><div class="card-tag hl-g">${L('Streaming (XED > 0)', '流媒体 (XED > 0)')}</div><div class="card-num hl-g">+0.6</div><div class="card-sub">${L('Substitutes', '替代品')}</div></div>
+        <div class="big-card compact c-cyan"><div class="card-tag hl-c">${L('Tickets vs. Bagels', '电影票 vs. 贝果')}</div><div class="card-num hl-c">+0.75 / −0.2</div><div class="card-sub">${L('Normal vs. Inferior', '正常品 vs. 劣等品')}</div></div>
+      </div>`
+  },
+
+  // =========================================================================
+  // SLIDE 12 · 2.5B Full-Canvas: XED & YED Sign Matrix
+  // =========================================================================
+  {
+    type: 'canvas',
+    id: 'xed-yed-matrix',
+    badge: '2.5B · XED & YED Sign Matrix',
+    badgeZh: '2.5B · XED 与 YED 正负号矩阵',
+    kicker: L('2.5 · MKT-3.E.10–11 (KEEP the + / − Sign!)', '2.5 · MKT-3.E.10–11（绝不可取绝对值！）'),
+    title: L('<span class="hl-c">XED</span> &amp; <span class="hl">YED</span> Decision Grid', '<span class="hl-c">交叉弹性 XED</span> 与 <span class="hl">收入弹性 YED</span> 速查盘'),
+    stepsCount: 6,
+    callouts: [
+      { step: 2, cls: 'c-green',  pos: 'top:28%; right:8%;',    html: L('<span class="hl-g">XED &gt; 0 ⇒ Substitutes</span><small>P of Y ↑ → buy MORE X (+ / + = +)</small>', '<span class="hl-g">XED &gt; 0 ⇒ 替代品</span><small>Y 涨价 → 多买 X（正 ÷ 正 = 正）</small>') },
+      { step: 3, cls: 'c-coral',  pos: 'bottom:18%; right:8%;', html: L('<span class="hl-r">XED &lt; 0 ⇒ Complements</span><small>P of Y ↑ → buy LESS X (− / + = −)</small>', '<span class="hl-r">XED &lt; 0 ⇒ 互补品</span><small>Y 涨价 → 少买 X（负 ÷ 正 = 负）</small>') },
+      { step: 4, cls: 'c-cyan',   pos: 'top:28%; left:8%;',     html: L('<span class="hl-c">YED &gt; 0 ⇒ Normal Good</span><small>0 &lt; YED &lt; 1: Necessity · YED &gt; 1: Luxury</small>', '<span class="hl-c">YED &gt; 0 ⇒ 正常品</span><small>0 &lt; YED &lt; 1 必需品 · YED &gt; 1 奢侈品</small>') },
+      { step: 5, cls: 'c-purple verdict', pos: 'bottom:18%; left:8%;', html: L('<span class="hl-p">YED &lt; 0 ⇒ Inferior Good</span><small>Income ↑ → buy LESS (− / + = −)</small>', '<span class="hl-p">YED &lt; 0 ⇒ 劣等品</span><small>收入 ↑ → 买得更少（负 ÷ 正 = 负）</small>') }
+    ],
+    summary: `
+      <span class="sum-pill win">${L('XED &gt; 0 Substitutes · XED &lt; 0 Complements', 'XED &gt; 0 替代品 · XED &lt; 0 互补品')}</span>
+      <span class="sum-arrow">·</span>
+      <span class="sum-pill key">${L('YED &gt; 0 Normal · YED &lt; 0 Inferior', 'YED &gt; 0 正常品 · YED &lt; 0 劣等品')}</span>
+      <span class="sum-arrow">·</span>
+      <span class="sum-pill warn">${L('KEEP THE SIGN!', '保留正负号！')}</span>`,
+    svg: `
+      <svg viewBox="0 0 880 385" class="sketch">
+        <!-- Left Box: XED -->
+        <path class="stroke-path" data-step="1" stroke="var(--cyan)" stroke-width="4" d="M 40 30 L 420 30 L 420 350 L 40 350 Z M 40 105 L 420 105 M 40 228 L 420 228"/>
+        <text class="svg-label" data-step="1" data-maxw="360" x="230" y="76" text-anchor="middle" font-size="24" fill="var(--cyan)">XED = %ΔQₓ ÷ %ΔPᵧ</text>
+
+        <rect class="cell-hl" data-step="2" x="48" y="113" width="364" height="107" rx="10" fill="rgba(74,222,128,.16)"/>
+        <text class="svg-label" data-step="2" data-maxw="340" data-en="XED &gt; 0  →  Substitutes" data-zh="XED &gt; 0  →  替代品 (Substitutes)" x="230" y="160" text-anchor="middle" font-size="23" fill="var(--green)">XED &gt; 0  →  Substitutes</text>
+        <text class="svg-label svg-sub" data-step="2" data-maxw="340" data-en="Coffee &amp; Tea · Tickets &amp; Streaming" data-zh="咖啡与茶 · 电影票与流媒体" x="230" y="196" text-anchor="middle" font-size="16">Coffee &amp; Tea · Tickets &amp; Streaming</text>
+
+        <rect class="cell-hl" data-step="3" x="48" y="236" width="364" height="106" rx="10" fill="rgba(251,113,133,.16)"/>
+        <text class="svg-label" data-step="3" data-maxw="340" data-en="XED &lt; 0  →  Complements" data-zh="XED &lt; 0  →  互补品 (Complements)" x="230" y="284" text-anchor="middle" font-size="23" fill="var(--coral)">XED &lt; 0  →  Complements</text>
+        <text class="svg-label svg-sub" data-step="3" data-maxw="340" data-en="XED = 0 → Unrelated goods" data-zh="XED = 0 → 无关商品" x="230" y="320" text-anchor="middle" font-size="16">XED = 0 → Unrelated goods</text>
+
+        <!-- Right Box: YED -->
+        <path class="stroke-path" data-step="1" stroke="var(--yellow)" stroke-width="4" d="M 460 30 L 840 30 L 840 350 L 460 350 Z M 460 105 L 840 105 M 460 228 L 840 228"/>
+        <text class="svg-label" data-step="1" data-maxw="360" x="650" y="76" text-anchor="middle" font-size="24" fill="var(--yellow)">YED = %ΔQ ÷ %ΔIncome</text>
+
+        <rect class="cell-hl" data-step="4" x="468" y="113" width="364" height="107" rx="10" fill="rgba(56,189,248,.16)"/>
+        <text class="svg-label" data-step="4" data-maxw="340" data-en="YED &gt; 0  →  Normal Good" data-zh="YED &gt; 0  →  正常品 (Normal)" x="650" y="160" text-anchor="middle" font-size="23" fill="var(--cyan)">YED &gt; 0  →  Normal Good</text>
+        <text class="svg-label svg-sub" data-step="4" data-maxw="340" data-en="0 &lt; YED &lt; 1 Necessity · &gt; 1 Luxury" data-zh="0 &lt; YED &lt; 1 必需品 · &gt; 1 奢侈品" x="650" y="196" text-anchor="middle" font-size="16">0 &lt; YED &lt; 1 Necessity · &gt; 1 Luxury</text>
+
+        <rect class="cell-hl" data-step="5" x="468" y="236" width="364" height="106" rx="10" fill="rgba(192,132,252,.16)"/>
+        <text class="svg-label" data-step="5" data-maxw="340" data-en="YED &lt; 0  →  Inferior Good" data-zh="YED &lt; 0  →  劣等品 (Inferior)" x="650" y="284" text-anchor="middle" font-size="23" fill="var(--purple)">YED &lt; 0  →  Inferior Good</text>
+        <text class="svg-label svg-sub" data-step="5" data-maxw="340" data-en="Income ↑ → Demand shifts LEFT" data-zh="收入 ↑ → 需求向左移" x="650" y="320" text-anchor="middle" font-size="16">Income ↑ → Demand shifts LEFT</text>
+      </svg>`
+  },
+
+  // =========================================================================
+  // SLIDE 13 · Check 2.5A: AP Exam Bank XED & YED Calculations
+  // =========================================================================
+  {
+    type: 'custom-check',
+    badge: '2.5A · XED & YED Check',
+    badgeZh: '2.5A · 交叉与收入弹性检测',
+    kicker: L('Check · 2.5A (AP Exam Bank Calculations)', '随堂检测 · 2.5A（AP 真题原算式）'),
+    html: `
+      <div class="quiz-wrap">
+        <div class="quiz-stem">${L('Compute &amp; classify using the exact signs:', '保留正负号，计算并判断商品关系：')}</div>
+        <table class="check-table">
+          <thead><tr><th style="width:56%">${L('AP Exam Prompt', '真题情境')}</th><th>${L('Select Result', '选择结果')}</th></tr></thead>
+          <tbody>
+            <tr><td class="left">${L('1. Toy car price rises +10%, block sales fall −4%. XED &amp; relation?', '1. 玩具车涨价 +10%，积木销量降 −4%。XED 与关系？')}</td><td><select id="xyQ1" class="tbl-select"><option value="">...</option><option value="-0.4c" data-en="−0.4 (Complements)" data-zh="−0.4（互补品）">−0.4 (Complements)</option><option value="+0.4s" data-en="+0.4 (Substitutes)" data-zh="+0.4（替代品）">+0.4 (Substitutes)</option><option value="-2.5c" data-en="−2.5 (Complements)" data-zh="−2.5（互补品）">−2.5 (Complements)</option></select></td></tr>
+            <tr><td class="left">${L('2. Theresa’s income elasticity for bagels is −0.2. Bagels are:', '2. Theresa 对贝果的收入弹性为 −0.2，贝果属于：')}</td><td><select id="xyQ2" class="tbl-select"><option value="">...</option><option value="inf" data-en="Inferior good" data-zh="劣等品">Inferior good</option><option value="norm" data-en="Normal good" data-zh="正常品">Normal good</option><option value="comp" data-en="Complement" data-zh="互补品">Complement</option></select></td></tr>
+            <tr><td class="left">${L('3. XED(X, Y) = +0.6. If Pᵧ rises +10%, Qₓ changes by:', '3. XED(X, Y) = +0.6。若 Pᵧ 涨 +10%，Qₓ 变动：')}</td><td><select id="xyQ3" class="tbl-select"><option value="">...</option><option value="+6" data-en="+6% (Substitutes)" data-zh="+6%（替代品）">+6% (Substitutes)</option><option value="-6" data-en="−6% (Complements)" data-zh="−6%（互补品）">−6% (Complements)</option><option value="+16.7" data-en="+16.7%" data-zh="+16.7%">+16.7%</option></select></td></tr>
+          </tbody>
+        </table>
+        <div class="tool-bar"><button class="ctrl-btn" id="verifyXyBtn" style="border-color:var(--yellow);color:var(--yellow)">${L('Verify ✓', '提交核对 ✓')}</button></div>
+        <div id="xyExp" class="quiz-exp"></div>
+      </div>`
+  },
+
+  // =========================================================================
+  // SLIDE 14 · Check 2.5B: AP FRQ Capstone (Movie Theater Elasticities — No Spoilers!)
+  // =========================================================================
+  {
+    type: 'custom-check',
+    badge: '2.3–2.5 · AP FRQ Capstone',
+    badgeZh: '2.3–2.5 · AP FRQ 压轴真题',
+    kicker: L('AP FRQ · Movie Theater Elasticities (Unit 2 FRQ Bank)', 'AP FRQ · 电影院弹性综合真题（2026 题库）'),
+    html: `
+      <div class="quiz-wrap">
+        <div class="quiz-stem">${L('Estimated elasticities for movie tickets: <strong>Short-run |PED| = 0.85</strong> · <strong>Long-run |PED| = 3.2</strong> · <strong>XED(Good X, Tickets) = −0.5</strong> · <strong>YED(Tickets) = +0.75</strong>. Answer before revealing rubric:', '电影票弹性估计值：<strong>短期 |PED| = 0.85</strong> · <strong>长期 |PED| = 3.2</strong> · <strong>XED(商品X, 票) = −0.5</strong> · <strong>YED(票) = +0.75</strong>。先作答再看评分标准：')}</div>
+        <div class="tool-bar" style="gap:10px">
+          <label style="font-weight:800">${L('(a) Ticket P↑ → Long-Run TR:', '(a) 提价后长期总收益 TR：')}
+            <select id="frq2Tr" class="tbl-select"><option value="">...</option><option value="inc" data-en="Increase" data-zh="上升">Increase</option><option value="dec" data-en="Decrease" data-zh="下降">Decrease</option><option value="same" data-en="Unchanged" data-zh="不变">Unchanged</option></select>
+          </label>
+          <label style="font-weight:800">${L('(b) Good X is a:', '(b) 商品 X 是：')}
+            <select id="frq2X" class="tbl-select"><option value="">...</option><option value="comp" data-en="Complement" data-zh="互补品">Complement</option><option value="sub" data-en="Substitute" data-zh="替代品">Substitute</option></select>
+          </label>
+          <label style="font-weight:800">${L('(c) Movie tickets are:', '(c) 电影票属于：')}
+            <select id="frq2Y" class="tbl-select"><option value="">...</option><option value="norm" data-en="Normal good" data-zh="正常品">Normal good</option><option value="inf" data-en="Inferior good" data-zh="劣等品">Inferior good</option></select>
+          </label>
+        </div>
+        <div class="tool-bar" style="gap:10px">
+          <input id="frq2Reason" class="frq-reason" type="text" placeholder="Explain WHY Long-Run |PED| (3.2) > Short-Run |PED| (0.85) in 1 sentence..." data-ph-en="Explain WHY Long-Run |PED| (3.2) > Short-Run |PED| (0.85) in 1 sentence..." data-ph-zh="用一句话解释为何长期 |PED| (3.2) 大于短期 |PED| (0.85)...">
+          <button class="ctrl-btn" id="verifyFrq2Btn" style="border-color:var(--yellow);color:var(--yellow)">${L('Check &amp; Show Rubric ✓', '核对并显示评分标准 ✓')}</button>
+        </div>
+        <div id="frq2Exp" class="quiz-exp"></div>
+      </div>`
+  }
+];
+
+let slideIdx = 0, stepIdx = 0;
+let regState = 'pinel', pesState = 'zero';
+const stage = document.getElementById('stage');
+
+function fitSvgLabels(root = stage) {
+  root.querySelectorAll('.svg-label[data-maxw]').forEach(el => {
+    const maxW = Number(el.dataset.maxw);
+    if (!el.dataset.baseSize) el.dataset.baseSize = el.getAttribute('font-size') || '18';
+    const base = Number(el.dataset.baseSize);
+    el.setAttribute('font-size', base);
+    const len = el.getComputedTextLength ? el.getComputedTextLength() : 0;
+    if (len > maxW && len > 0) el.setAttribute('font-size', Math.max(11, Math.floor(base * (maxW / len))).toString());
+  });
+}
+
+function replayPath(p) {
+  const len = Math.ceil(p.getTotalLength ? p.getTotalLength() : 320);
+  p.dataset.len = len; p.style.transition = 'none';
+  p.style.strokeDasharray = len; p.style.strokeDashoffset = len; p.style.opacity = '1';
+  p.getBoundingClientRect(); p.style.transition = ''; p.style.strokeDashoffset = '0';
+}
+
+function setRegime(slideEl, mode) {
+  regState = mode;
+  slideEl.querySelectorAll('[data-reg]').forEach(b => b.classList.toggle('active', b.dataset.reg === mode));
+  const ids = { pinel: '#regPinel', inel: '#regInel', elas: '#regElas', pelas: '#regPelas' };
+  Object.entries(ids).forEach(([k, sel]) => { const el = slideEl.querySelector(sel); if (el) el.style.opacity = k === mode ? '1' : '0'; });
+}
+
+function setPesMode(slideEl, mode) {
+  pesState = mode;
+  slideEl.querySelectorAll('[data-pes]').forEach(b => b.classList.toggle('active', b.dataset.pes === mode));
+  const ids = { zero: '#pesZero', sr: '#pesSr', lr: '#pesLr', inf: '#pesInf' };
+  Object.entries(ids).forEach(([k, sel]) => { const el = slideEl.querySelector(sel); if (el) el.style.opacity = k === mode ? '1' : '0'; });
+}
+
+function setTrQ(slideEl, q, show = true, syncCallout = false) {
+  const p = 10 - q, trVal = p * q, ped = (p / q).toFixed(2);
+  const x = 150 + q * 56, yD = 178 - p * 15, yTR = 358 - trVal * 5.2;
+  const col = q < 5 ? 'var(--green)' : (q === 5 ? 'var(--yellow)' : 'var(--coral)');
+  const sl = slideEl.querySelector('#trSlider'); if (sl) sl.value = q;
+  const qv = slideEl.querySelector('#trQVal'); if (qv) qv.textContent = q;
+  const cur = slideEl.querySelector('#trCursor'), dD = slideEl.querySelector('#trDotD'), dTR = slideEl.querySelector('#trDotTR'), ro = slideEl.querySelector('#trReadout');
+  if (cur) { cur.setAttribute('d', `M ${x} 18 L ${x} 374`); cur.setAttribute('stroke', col); cur.style.opacity = show ? '1' : '0'; cur.style.strokeDashoffset = '0'; }
+  if (dD)  { dD.setAttribute('cx', x); dD.setAttribute('cy', yD); dD.setAttribute('stroke', col); dD.style.opacity = show ? '1' : '0'; }
+  if (dTR) { dTR.setAttribute('cx', x); dTR.setAttribute('cy', yTR); dTR.setAttribute('stroke', col); dTR.style.opacity = show ? '1' : '0'; }
+  if (ro) {
+    ro.style.color = col;
+    if (q < 5) ro.textContent = tr(`P=$${p} · TR=$${trVal} · |E|=${ped} (Elastic)`, `P=$${p} · TR=$${trVal} · |E|=${ped}（富有弹性）`);
+    else if (q === 5) ro.textContent = tr(`P=$5 · TR=$25 · |E|=1.00 ★ MAX TR`, `P=$5 · TR=$25 · |E|=1.00 ★ TR 最大`);
+    else ro.textContent = tr(`P=$${p} · TR=$${trVal} · |E|=${ped} (Inelastic)`, `P=$${p} · TR=$${trVal} · |E|=${ped}（缺乏弹性）`);
+  }
+  if (syncCallout) {
+    const tf = q < 5 ? 3 : (q === 5 ? 5 : 6);
+    slideEl.querySelectorAll('.callout-float').forEach(f => f.classList.toggle('active', Number(f.dataset.floatStep) === tf));
+  }
+}
+
+function updateHudText() {
+  const s = SLIDES[slideIdx], ms = maxSteps(slideIdx);
+  document.getElementById('slideBadge').textContent = tr(s.badge, s.badgeZh || s.badge);
+  document.getElementById('stepHint').textContent = ms > 1
+    ? tr(`Slide ${slideIdx + 1}/${SLIDES.length} · Step ${stepIdx}/${ms}`, `第 ${slideIdx + 1}/${SLIDES.length} 页 · 第 ${stepIdx}/${ms} 步`)
+    : tr(`Slide ${slideIdx + 1}/${SLIDES.length}`, `第 ${slideIdx + 1}/${SLIDES.length} 页`);
+}
+
+function setLang(lang, save = true) {
+  const zh = lang === 'zh';
+  document.documentElement.classList.toggle('lang-zh', zh);
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  if (save) { try { localStorage.setItem('ap_micro_u2_lang', lang); } catch (e) {} }
+  document.querySelectorAll('[data-en][data-zh]').forEach(el => { el.textContent = zh ? el.dataset.zh : el.dataset.en; });
+  document.querySelectorAll('[data-ph-en][data-ph-zh]').forEach(el => { el.placeholder = zh ? el.dataset.phZh : el.dataset.phEn; });
+  const curEl = stage.querySelectorAll('.slide')[slideIdx];
+  if (curEl) {
+    if (SLIDES[slideIdx].id === 'linear-tr-sync') { const sl = curEl.querySelector('#trSlider'); setTrQ(curEl, sl ? Number(sl.value) : 5, stepIdx > 1); }
+    fitSvgLabels(curEl);
+  }
+  updateHudText();
+}
+
+function buildSlides() {
+  stage.innerHTML = SLIDES.map((s, i) => {
+    if (s.type === 'stage') return `<section class="slide stage-col" data-idx="${i}">${s.html}</section>`;
+    if (s.type === 'canvas') {
+      const floats = (s.callouts || []).map(c => `<div class="callout-float ${c.cls || ''}" data-float-step="${c.step}" style="${c.pos}">${c.html}</div>`).join('');
+      return `
+        <section class="slide" data-idx="${i}">
+          <div class="canvas-head"><h1>${s.title}</h1><span class="kicker">${s.kicker}</span></div>
+          <div class="board-stage">${s.svg}${floats}${s.spiral ? `<div class="spiral-wrap"><div class="spiral-pop">${s.spiral.body}</div><button class="spiral-pill" type="button">${s.spiral.btn}</button></div>` : ''}${s.toolbar ? `<div class="tool-bar">${s.toolbar}</div>` : ''}</div>
+          <div class="summary-dock">${s.summary || ''}</div>
+        </section>`;
+    }
+    if (s.type === 'custom-check') return `<section class="slide single-col" data-idx="${i}"><div class="exam-sheet"><div class="exam-banner"><span>AP® MICROECONOMICS · PRACTICE DRILL</span><span>${s.kicker}</span></div>${s.html}</div></section>`;
+    const keys = ['A', 'B', 'C', 'D'];
+    return `
+      <section class="slide single-col" data-idx="${i}">
+        <div class="exam-sheet">
+          <div class="exam-banner"><span>AP® MICROECONOMICS · MULTIPLE CHOICE</span><span>${s.kicker}</span></div>
+          <div class="quiz-wrap">
+            <div class="quiz-stem">${s.stem}</div>
+          <div class="quiz-opts">${s.options.map((o, k) => `<button class="q-opt" data-opt="${k}"><span class="q-key">${keys[k]}</span><span>${o}</span></button>`).join('')}</div>
+            <div class="quiz-exp">${s.explain}</div>
+          </div>
+        </div>
+      </section>`;
+  }).join('');
+  stage.querySelectorAll('.stroke-path').forEach(p => {
+    const len = Math.ceil(p.getTotalLength ? p.getTotalLength() : 320);
+    p.dataset.len = len; p.style.strokeDasharray = len; p.style.strokeDashoffset = len; p.style.opacity = '0';
+  });
+  fitSvgLabels();
+}
+
+function maxSteps(idx) { return SLIDES[idx].stepsCount || 1; }
+
+function applyStep(slideEl, currentStep, replayOnly = false) {
+  const s = SLIDES[Number(slideEl.dataset.idx)], totalSt = maxSteps(Number(slideEl.dataset.idx));
+  if (s.type === 'stage') {
+    slideEl.querySelectorAll('.story-box[data-dissect-at]').forEach(b => b.classList.toggle('dissected', currentStep >= Number(b.dataset.dissectAt)));
+    slideEl.querySelectorAll('[data-stage-step]').forEach(el => el.classList.toggle('shown', Number(el.dataset.stageStep) <= currentStep));
+    return;
+  }
+  slideEl.querySelectorAll('.stroke-path').forEach(p => {
+    const st = Number(p.dataset.step), len = p.dataset.len;
+    if (replayOnly && st === currentStep) { replayPath(p); return; }
+    p.style.opacity = st <= currentStep ? '1' : '0';
+    p.style.strokeDashoffset = st <= currentStep ? '0' : len;
+  });
+  slideEl.querySelectorAll('.svg-label').forEach(lb => lb.classList.toggle('shown', Number(lb.dataset.step) <= currentStep));
+  slideEl.querySelectorAll('.cell-hl').forEach(r => r.classList.toggle('shown', Number(r.dataset.step) <= currentStep));
+  slideEl.querySelectorAll('.callout-float').forEach(fl => fl.classList.toggle('active', Number(fl.dataset.floatStep) === currentStep));
+  slideEl.querySelector('.summary-dock')?.classList.toggle('shown', currentStep === totalSt);
+
+  if (s.id === 'five-regimes') setRegime(slideEl, { 1: 'idle', 2: 'pinel', 3: 'inel', 4: 'elas', 5: 'pelas', 6: 'elas' }[currentStep] || 'elas');
+  if (s.id === 'pes-canvas')   setPesMode(slideEl, { 1: 'idle', 2: 'zero', 3: 'sr', 4: 'lr', 5: 'inf', 6: 'lr' }[currentStep] || 'lr');
+  if (s.id === 'linear-tr-sync') {
+    if (currentStep === 1) setTrQ(slideEl, 5, false);
+    else if (currentStep <= 3) setTrQ(slideEl, 2, true);
+    else if (currentStep <= 5) setTrQ(slideEl, 5, true);
+    else if (currentStep === 6) setTrQ(slideEl, 8, true);
+    else setTrQ(slideEl, 5, true);
+  }
+}
+
+function go(newSlide, newStep) {
+  const all = [...stage.querySelectorAll('.slide')];
+  slideIdx = Math.max(0, Math.min(SLIDES.length - 1, newSlide));
+  stepIdx = newStep;
+  all.forEach((el, i) => { el.classList.remove('active', 'exit-left'); if (i < slideIdx) el.classList.add('exit-left'); });
+  const curEl = all[slideIdx];
+  curEl.classList.add('active');
+  if (SLIDES[slideIdx].type === 'canvas' || SLIDES[slideIdx].type === 'stage') { fitSvgLabels(curEl); applyStep(curEl, stepIdx); }
+  document.getElementById('progFill').style.width = `${((slideIdx + 1) / SLIDES.length) * 100}%`;
+  updateHudText();
+  document.querySelectorAll('.jump-btn').forEach(b => {
+    const t = Number(b.dataset.jump);
+    const active = (t === 0 && slideIdx <= 3) || (t === 4 && slideIdx >= 4 && slideIdx <= 6) || (t === 7 && slideIdx >= 7 && slideIdx <= 9) || (t === 10 && slideIdx >= 10);
+    b.classList.toggle('active', active);
+  });
+}
+
+function next() { if (stepIdx < maxSteps(slideIdx)) go(slideIdx, stepIdx + 1); else if (slideIdx < SLIDES.length - 1) go(slideIdx + 1, 1); }
+function prev() { if (stepIdx > 1) go(slideIdx, stepIdx - 1); else if (slideIdx > 0) go(slideIdx - 1, maxSteps(slideIdx - 1)); }
+
+stage.addEventListener('click', e => {
+  const opt = e.target.closest('.q-opt');
+  if (opt) {
+    const slideEl = opt.closest('.slide'), data = SLIDES[Number(slideEl.dataset.idx)], picked = Number(opt.dataset.opt);
+    slideEl.querySelectorAll('.q-opt').forEach((b, k) => { b.classList.remove('correct', 'wrong'); if (k === data.answer) b.classList.add('correct'); else if (k === picked) b.classList.add('wrong'); });
+    slideEl.querySelector('.quiz-exp').classList.add('shown'); return;
+  }
+  const rg = e.target.closest('[data-reg]');
+  if (rg) { const sl = rg.closest('.slide'); setRegime(sl, rg.dataset.reg); const mp = { pinel: 2, inel: 3, elas: 4, pelas: 5 }; sl.querySelectorAll('.callout-float').forEach(f => f.classList.toggle('active', Number(f.dataset.floatStep) === mp[rg.dataset.reg])); return; }
+  const ps = e.target.closest('[data-pes]');
+  if (ps) { const sl = ps.closest('.slide'); setPesMode(sl, ps.dataset.pes); const mp = { zero: 2, sr: 3, lr: 4, inf: 5 }; sl.querySelectorAll('.callout-float').forEach(f => f.classList.toggle('active', Number(f.dataset.floatStep) === mp[ps.dataset.pes])); return; }
+
+  if (e.target.closest('#verifyPedBtn')) {
+    const ok = document.getElementById('pedQ1').value === '2.5e' && document.getElementById('pedQ2').value === 'inc' && document.getElementById('pedQ3').value === 'eui';
+    const exp = document.getElementById('pedExp');
+    exp.style.borderColor = ok ? 'var(--green)' : 'var(--coral)';
+    exp.innerHTML = ok
+      ? L('<strong>✓ 3/3!</strong> |−25%/10%|=2.5 (Elastic) · Inelastic P↑ ⇒ TR↑ · Linear D goes Elastic → Unit → Inelastic.', '<strong>✓ 全对！</strong> |−25%/10%|=2.5（富有弹性）· 缺乏弹性提价 TR 上升 · 线性需求从上到下：富有→单位→缺乏弹性。')
+      : L('<strong>Answers:</strong> 1) 2.5 Elastic · 2) TR increases · 3) Elastic → Unit Elastic → Inelastic.', '<strong>答案：</strong> 1) 2.5 富有弹性 · 2) 总收益上升 · 3) 富有弹性 → 单位弹性 → 缺乏弹性。');
+    exp.classList.add('shown'); return;
+  }
+  if (e.target.closest('#verifyXyBtn')) {
+    const ok = document.getElementById('xyQ1').value === '-0.4c' && document.getElementById('xyQ2').value === 'inf' && document.getElementById('xyQ3').value === '+6';
+    const exp = document.getElementById('xyExp');
+    exp.style.borderColor = ok ? 'var(--green)' : 'var(--coral)';
+    exp.innerHTML = ok
+      ? L('<strong>✓ 3/3!</strong> −4%/+10% = −0.4 (Complements) · YED = −0.2 &lt; 0 (Inferior) · +0.6 × 10% = +6% (Substitutes).', '<strong>✓ 全对！</strong> −4%/+10% = −0.4（互补品）· YED = −0.2 &lt; 0（劣等品）· +0.6 × 10% = +6%（替代品）。')
+      : L('<strong>Answers:</strong> 1) −0.4 Complements · 2) Inferior good · 3) +6% (Substitutes).', '<strong>答案：</strong> 1) −0.4 互补品 · 2) 劣等品 · 3) +6%（替代品）。');
+    exp.classList.add('shown'); return;
+  }
+  if (e.target.closest('#verifyFrq2Btn')) {
+    const ok = document.getElementById('frq2Tr').value === 'dec' && document.getElementById('frq2X').value === 'comp' && document.getElementById('frq2Y').value === 'norm';
+    const exp = document.getElementById('frq2Exp');
+    exp.style.borderColor = ok ? 'var(--green)' : 'var(--coral)';
+    exp.innerHTML = ok
+      ? L('<strong>✓ Choices Correct!</strong> Official AP Rubric: (a) <strong>Decrease</strong> because long-run demand is elastic (|3.2| &gt; 1), so %ΔQ exceeds %ΔP. (b) <strong>Complement</strong> (XED &lt; 0). (c) <strong>Normal</strong> (YED = +0.75 &gt; 0). <strong>Why LR &gt; SR:</strong> Consumers have more time in the long run to find substitutes.', '<strong>✓ 选项全对！</strong> 官方 AP 评分要点：(a) 长期需求富有弹性 (3.2 &gt; 1)，提价导致总收益<strong>下降</strong>；(b) XED &lt; 0 为<strong>互补品</strong>；(c) YED = +0.75 &gt; 0 为<strong>正常品</strong>。<strong>长期弹性更大原因：</strong> 长期消费者有更多时间寻找替代品。')
+      : L('<strong>Official Rubric:</strong> (a) Decrease (LR |PED|=3.2 &gt; 1, elastic) · (b) Complement (XED &lt; 0) · (c) Normal good (YED &gt; 0). LR is more elastic because buyers have more time to find substitutes.', '<strong>官方评分标准：</strong> (a) 下降（长期富有弹性 3.2 &gt; 1）· (b) 互补品（XED &lt; 0）· (c) 正常品（YED &gt; 0）；长期有更多时间寻找替代品。');
+    exp.classList.add('shown');
+  }
+});
+
+stage.addEventListener('input', e => {
+  if (e.target.closest('#trSlider')) setTrQ(e.target.closest('.slide'), Number(e.target.value), true, true);
+});
+
+const JUMP_MAP = [0, 4, 7, 10];
+document.querySelectorAll('.jump-btn').forEach((b, idx) => { b.dataset.jump = JUMP_MAP[idx]; b.addEventListener('click', () => go(JUMP_MAP[idx], 1)); });
+document.getElementById('nextBtn').addEventListener('click', next);
+document.getElementById('prevBtn').addEventListener('click', prev);
+document.getElementById('langBtn').addEventListener('click', () => setLang(isZh() ? 'en' : 'zh'));
+document.getElementById('themeBtn').addEventListener('click', () => { document.documentElement.classList.toggle('light'); fitSvgLabels(); });
+document.getElementById('replayBtn').addEventListener('click', () => { if (SLIDES[slideIdx].type === 'canvas') applyStep(stage.querySelectorAll('.slide')[slideIdx], stepIdx, true); });
+document.getElementById('fsBtn').addEventListener('click', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); });
+document.addEventListener('keydown', e => {
+  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+  else if (e.key.toLowerCase() === 'l') setLang(isZh() ? 'en' : 'zh');
+  else if (e.key.toLowerCase() === 't') { document.documentElement.classList.toggle('light'); fitSvgLabels(); }
+  else if (e.key.toLowerCase() === 'r') document.getElementById('replayBtn').click();
+  else if (e.key.toLowerCase() === 'f') document.getElementById('fsBtn').click();
+});
+window.addEventListener('resize', () => fitSvgLabels());
+
+buildSlides();
+(function initFromHash() {
+  const p = new URLSearchParams(location.hash.replace(/^#/, ''));
+  if (p.get('theme') === 'light') document.documentElement.classList.add('light');
+  let initLang = 'en';
+  try { const saved = localStorage.getItem('ap_micro_u2_lang'); if (saved === 'en' || saved === 'zh') initLang = saved; } catch (e) {}
+  if (p.get('lang') === 'en' || p.get('lang') === 'zh') initLang = p.get('lang');
+  const s = Math.max(0, Math.min(SLIDES.length - 1, (Number(p.get('s')) || 1) - 1));
+  const st = Math.max(1, Math.min(maxSteps(s), Number(p.get('st')) || 1));
+  go(s, st); setLang(initLang, false);
+})();
+
+
+// =========================================================================
+// v5 ENGINE: LIVE PEN (D) + 4-MOOD SWITCHER + PREDICT + SPIRAL HOOKS
+// =========================================================================
+const drawCanvas = document.getElementById('drawCanvas');
+const penDock = document.getElementById('penDock');
+const penBtn = document.getElementById('penBtn');
+const pCtx = drawCanvas.getContext('2d');
+let penActive = false, penDrawing = false, penColor = '#e11d48', penStrokes = [], curStroke = null;
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  drawCanvas.width = Math.floor(window.innerWidth * dpr);
+  drawCanvas.height = Math.floor(window.innerHeight * dpr);
+  drawCanvas.style.width = window.innerWidth + 'px';
+  drawCanvas.style.height = window.innerHeight + 'px';
+  pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  redrawPen();
+}
+function redrawPen() {
+  pCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  penStrokes.forEach(s => {
+    if (s.pts.length < 2) return;
+    pCtx.save();
+    pCtx.strokeStyle = s.col;
+    pCtx.lineWidth = s.col === '#eab308' ? 12 : 4;
+    pCtx.globalAlpha = s.col === '#eab308' ? 0.42 : 0.92;
+    pCtx.lineCap = 'round'; pCtx.lineJoin = 'round';
+    pCtx.beginPath(); pCtx.moveTo(s.pts[0][0], s.pts[0][1]);
+    for (let i = 1; i < s.pts.length; i++) pCtx.lineTo(s.pts[i][0], s.pts[i][1]);
+    pCtx.stroke(); pCtx.restore();
+  });
+}
+function clearPen() { penStrokes = []; redrawPen(); }
+function togglePen(force) {
+  penActive = typeof force === 'boolean' ? force : !penActive;
+  drawCanvas.classList.toggle('drawing', penActive);
+  penDock.classList.toggle('open', penActive);
+  penBtn.classList.toggle('active-pen', penActive);
+}
+drawCanvas.addEventListener('pointerdown', e => {
+  if (!penActive) return;
+  penDrawing = true; drawCanvas.setPointerCapture(e.pointerId);
+  curStroke = { col: penColor, pts: [[e.clientX, e.clientY]] };
+  penStrokes.push(curStroke);
+});
+drawCanvas.addEventListener('pointermove', e => {
+  if (!penDrawing || !curStroke) return;
+  curStroke.pts.push([e.clientX, e.clientY]); redrawPen();
+});
+drawCanvas.addEventListener('pointerup', () => { penDrawing = false; curStroke = null; });
+penDock.addEventListener('click', e => {
+  const sw = e.target.closest('.pen-swatch');
+  if (sw) { penColor = sw.dataset.pcol; penDock.querySelectorAll('.pen-swatch').forEach(b => b.classList.toggle('active', b === sw)); return; }
+  if (e.target.closest('#penUndo')) { penStrokes.pop(); redrawPen(); }
+  if (e.target.closest('#penClear')) clearPen();
+  if (e.target.closest('#penDone')) togglePen(false);
+});
+penBtn.onclick = () => togglePen();
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function applySlideMood(s) {
+  let mood = s.mood;
+  if (!mood) {
+    if (s.type === 'stage') mood = 'editorial';
+    else if (s.type === 'quiz' || s.type === 'custom-check') mood = 'exam';
+    else if (s.toolbar) mood = 'lab';
+    else mood = 'studio';
+  }
+  document.documentElement.setAttribute('data-mood', mood);
+  const dot = document.getElementById('moodDot');
+  const cols = { editorial: '#c43d2d', studio: '#38bdf8', lab: '#0284c7', exam: '#111111' };
+  if (dot) dot.style.background = cols[mood] || 'var(--cyan)';
+}
+
+// Wrap existing go() cleanly to apply mood & clear pen on slide change
+const _origGo = go;
+go = function(newSlide, newStep) {
+  const prevS = slideIdx;
+  _origGo(newSlide, newStep);
+  if (slideIdx !== prevS) { clearPen(); togglePen(false); }
+  applySlideMood(SLIDES[slideIdx]);
+};
+
+// Upgrade Theme button to Mood: Auto (T) <-> All-Dark (T)
+const _tBtn = document.getElementById('themeBtn');
+_tBtn.innerHTML = L('Mood: Auto (T)', '换气模式 (T)');
+_tBtn.onclick = () => {
+  const forced = document.documentElement.getAttribute('data-force-dark') === '1';
+  if (forced) document.documentElement.removeAttribute('data-force-dark');
+  else document.documentElement.setAttribute('data-force-dark', '1');
+  _tBtn.innerHTML = forced ? L('Mood: Auto (T)', '换气模式 (T)') : L('Mood: Dark (T)', '全黑板 (T)');
+};
+
+// Keyboard D (Pen) & C (Clear)
+document.addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.key === 'd' || e.key === 'D') { togglePen(); return; }
+  if (e.key === 'c' || e.key === 'C') { clearPen(); return; }
+  if (e.key === 'Escape' && penActive) { togglePen(false); return; }
+});
+
+// Spiral Preview & Generic Predict-Before-Reveal click handlers
+stage.addEventListener('click', e => {
+  const sp = e.target.closest('.spiral-pill');
+  if (sp) { sp.previousElementSibling.classList.toggle('open'); return; }
+  const pb = e.target.closest('.pred-btn[data-ans]');
+  if (pb) {
+    const strip = pb.closest('.predict-strip');
+    const ok = pb.dataset.val === pb.dataset.ans;
+    strip.querySelectorAll('.pred-btn').forEach(b => b.classList.remove('ok', 'no'));
+    pb.classList.add(ok ? 'ok' : 'no');
+    const msg = strip.querySelector('.pred-msg');
+    if (msg) {
+      msg.style.color = ok ? 'var(--green)' : 'var(--coral)';
+      msg.textContent = ok ? tr(pb.dataset.okEn, pb.dataset.okZh) : tr(pb.dataset.noEn, pb.dataset.noZh);
+    }
+    return;
+  }
+});
+applySlideMood(SLIDES[slideIdx]);
+
+
+
+/* === Portal Embed Bridge === */
+(function portalEmbedBridge() {
+  const qs = new URLSearchParams(location.search);
+  const embedded = qs.get('embed') === '1' || window.self !== window.top;
+  if (embedded) document.documentElement.classList.add('portal-embed');
+
+  function clampSlide(n) {
+    const idx = Number(n);
+    if (!Number.isFinite(idx)) return 0;
+    return Math.max(0, Math.min(SLIDES.length - 1, Math.trunc(idx)));
+  }
+  function clampStep(sIdx, st) {
+    const num = Number(st);
+    const max = typeof maxSteps === 'function' ? maxSteps(sIdx) : 1;
+    if (!Number.isFinite(num) || num < 1) return 1;
+    return Math.min(max, Math.trunc(num));
+  }
+  function parseHashTarget() {
+    if (!location.hash) return null;
+    const mS = location.hash.match(/(?:^|[#&])s=(\d+)/);
+    const mSt = location.hash.match(/(?:^|[#&])st=(\d+)/);
+    if (!mS && !mSt) return null;
+    const sIdx = mS ? clampSlide(Number(mS[1]) - 1) : slideIdx;
+    const st = mSt ? clampStep(sIdx, Number(mSt[1])) : 1;
+    return { sIdx, st };
+  }
+  function notifyParent() {
+    if (!embedded || window.parent === window) return;
+    const badgeEl = document.getElementById('slideBadge');
+    const badge = badgeEl ? badgeEl.textContent.trim() : (SLIDES[slideIdx] && SLIDES[slideIdx].badge) || '';
+    try {
+      window.parent.postMessage({
+        type: 'portal-slide-state',
+        slide: slideIdx + 1,
+        step: stepIdx,
+        total: SLIDES.length,
+        badge,
+      }, location.origin);
+    } catch {}
+  }
+
+  const origGo = go;
+  go = function wrappedPortalGo(s, st) {
+    origGo(s, st);
+    notifyParent();
+  };
+
+  // Honor initial #s=N&st=K on decks that did not parse hash on startup (e.g., 1.1-1.2, 1.3-1.4).
+  const initialTarget = parseHashTarget();
+  if (initialTarget && (initialTarget.sIdx !== slideIdx || initialTarget.st !== stepIdx)) {
+    go(initialTarget.sIdx, initialTarget.st);
+  } else {
+    notifyParent();
+  }
+
+  window.addEventListener('hashchange', () => {
+    const target = parseHashTarget();
+    if (target) go(target.sIdx, target.st);
+  });
+
+  const langBtn = document.getElementById('langBtn');
+  if (langBtn) langBtn.addEventListener('click', () => setTimeout(notifyParent, 0));
+
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'portal-slide-go') {
+      const sIdx = clampSlide(Number(e.data.slide) - 1);
+      const st = clampStep(sIdx, e.data.step || 1);
+      if (sIdx !== slideIdx || st !== stepIdx) go(sIdx, st);
+    } else if (e.data.type === 'portal-slide-nav') {
+      if (e.data.dir === 'prev') prev();
+      else if (e.data.dir === 'next') next();
+    } else if (e.data.type === 'portal-slide-focus') {
+      window.focus();
+    } else if (e.data.type === 'portal-slide-lang' && typeof setLang === 'function') {
+      if (e.data.lang === 'en' || e.data.lang === 'zh') {
+        setLang(e.data.lang);
+        notifyParent();
+      }
+    }
+  });
+
+  if (embedded) {
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) {
+        try { window.parent.postMessage({ type: 'portal-slide-escape' }, location.origin); } catch {}
+      }
+    });
+  }
+})();
+
+</script>
+</body>
+</html>

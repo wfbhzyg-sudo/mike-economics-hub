@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en" data-mood="editorial">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AP Micro 3.7 · Perfect Competition: Side-by-Side Market & Firm (v6 Craft)</title>
+<style>
+  :root {
+    --font-serif: Georgia, "Iowan Old Style", "Songti SC", "STSong", serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    --font-hand: "Chalkboard SE", "HanziPen SC", "Kaiti SC", "STKaiti", "KaiTi", cursive, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+  }
+  html[data-mood="editorial"] {
+    --bg: #f6f1e7; --bg-pattern: radial-gradient(rgba(28, 25, 23, .045) 1px, transparent 1px); --bg-size: 22px 22px;
+    --surface: #fdfbf7; --surface-2: #efe7d8; --track: rgba(28, 25, 23, .07); --ghost-hover: rgba(28, 25, 23, .07);
+    --ink: #1c1917; --muted: #57534e; --hairline: rgba(28, 25, 23, .10);
+    --yellow: #b45309; --cyan: #0e627c; --green: #166534; --coral: #be123c; --purple: #6d28d9;
+    --primary-bg: #1c1917; --primary-fg: #fdfbf7; --primary-shadow: rgba(28, 25, 23, .22);
+    --shadow-sm: 0 2px 8px rgba(28, 25, 23, .05); --shadow-md: 0 10px 30px rgba(28, 25, 23, .07);
+    --title-font: var(--font-serif); --hud-bg: rgba(246, 241, 231, .86); --callout-bg: rgba(253, 251, 247, .94);
+  }
+  html[data-mood="studio"] {
+    --bg: #0f1216; --bg-pattern: linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px); --bg-size: 28px 28px;
+    --surface: #161b22; --surface-2: #212832; --track: rgba(255, 255, 255, .08); --ghost-hover: rgba(255, 255, 255, .10);
+    --ink: #f8fafc; --muted: #94a3b8; --hairline: rgba(255, 255, 255, .10);
+    --yellow: #facc15; --cyan: #38bdf8; --green: #4ade80; --coral: #fb7185; --purple: #c084fc;
+    --primary-bg: #facc15; --primary-fg: #0f1216; --primary-shadow: rgba(250, 204, 21, .26);
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, .28); --shadow-md: 0 16px 40px rgba(0, 0, 0, .42);
+    --title-font: var(--font-sans); --hud-bg: rgba(15, 18, 22, .86); --callout-bg: rgba(22, 27, 34, .94);
+  }
+  html[data-mood="lab"] {
+    --bg: #eef2f6; --bg-pattern: linear-gradient(rgba(15, 23, 42, .04) 1px, transparent 1px), linear-gradient(90deg, rgba(15, 23, 42, .04) 1px, transparent 1px); --bg-size: 24px 24px;
+    --surface: #ffffff; --surface-2: #e2e8f0; --track: rgba(15, 23, 42, .07); --ghost-hover: rgba(15, 23, 42, .07);
+    --ink: #0f172a; --muted: #475569; --hairline: rgba(15, 23, 42, .10);
+    --yellow: #b45309; --cyan: #0284c7; --green: #15803d; --coral: #e11d48; --purple: #7c3aed;
+    --primary-bg: #0f172a; --primary-fg: #ffffff; --primary-shadow: rgba(15, 23, 42, .22);
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, .06); --shadow-md: 0 12px 32px rgba(15, 23, 42, .08);
+    --title-font: var(--font-sans); --hud-bg: rgba(238, 242, 246, .88); --callout-bg: rgba(255, 255, 255, .95);
+  }
+  html[data-mood="exam"] {
+    --bg: #e7e5e4; --bg-pattern: none; --bg-size: auto;
+    --surface: #ffffff; --surface-2: #f4f4f5; --track: rgba(17, 17, 17, .07); --ghost-hover: rgba(17, 17, 17, .07);
+    --ink: #111111; --muted: #52525b; --hairline: rgba(17, 17, 17, .12);
+    --yellow: #92400e; --cyan: #0369a1; --green: #15803d; --coral: #b91c1c; --purple: #6b21a8;
+    --primary-bg: #111111; --primary-fg: #ffffff; --primary-shadow: rgba(0, 0, 0, .20);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, .05); --shadow-md: 0 18px 44px rgba(0, 0, 0, .09);
+    --title-font: var(--font-serif); --hud-bg: rgba(231, 229, 228, .88); --callout-bg: rgba(255, 255, 255, .97);
+  }
+  html[data-force-dark="1"] {
+    --bg: #0f1216 !important; --bg-pattern: linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px) !important; --bg-size: 28px 28px !important;
+    --surface: #161b22 !important; --surface-2: #212832 !important; --track: rgba(255, 255, 255, .09) !important; --ghost-hover: rgba(255, 255, 255, .10) !important;
+    --ink: #f8fafc !important; --muted: #94a3b8 !important; --hairline: rgba(255, 255, 255, .10) !important;
+    --yellow: #facc15 !important; --cyan: #38bdf8 !important; --green: #4ade80 !important; --coral: #fb7185 !important; --purple: #c084fc !important;
+    --primary-bg: #facc15 !important; --primary-fg: #0f1216 !important;
+    --hud-bg: rgba(15, 18, 22, .88) !important; --callout-bg: rgba(22, 27, 34, .95) !important;
+  }
+
+  .t-zh { display: none; } html.lang-zh .t-en { display: none; } html.lang-zh .t-zh { display: inline; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background-color: var(--bg); background-image: var(--bg-pattern); background-size: var(--bg-size); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; transition: background-color .4s var(--ease), color .3s var(--ease); }
+  .hl { color: var(--yellow); } .hl-c { color: var(--cyan); } .hl-g { color: var(--green); } .hl-r { color: var(--coral); } .hl-p { color: var(--purple); }
+
+  .hud { position: fixed; top: 0; left: 0; right: 0; z-index: 35; height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; gap: 12px; background: var(--hud-bg); backdrop-filter: blur(14px); border-bottom: 1px solid var(--hairline); }
+  .hud-left { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1; }
+  .brand-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+  .mood-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); }
+  .unit-chip { font-weight: 800; color: var(--yellow); }
+
+  .seg-group { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 10px; background: var(--track); }
+  .seg-btn { border: none; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 700; padding: 5px 11px; border-radius: 7.5px; cursor: pointer; white-space: nowrap; transition: .18s; }
+  .seg-btn:hover { color: var(--ink); }
+  .seg-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+
+  .controls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .ghost-btn { border: none; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 700; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; transition: .15s; }
+  .ghost-btn:hover { background: var(--ghost-hover); color: var(--ink); }
+  .ghost-btn.active-pen { background: var(--coral); color: #ffffff !important; }
+  .lang-chip { opacity: .45; }
+  html:not(.lang-zh) .lang-chip.is-en, html.lang-zh .lang-chip.is-zh { opacity: 1; color: var(--ink); font-weight: 800; }
+
+  .btn-primary { border: none; background: var(--primary-bg); color: var(--primary-fg); font: inherit; font-size: 13.5px; font-weight: 700; padding: 8px 18px; border-radius: 10px; cursor: pointer; box-shadow: 0 2px 10px var(--primary-shadow); white-space: nowrap; transition: .15s; }
+  .btn-primary:hover { transform: translateY(-1px); opacity: .94; }
+  .btn-soft { border: none; background: var(--track); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 10px; cursor: pointer; white-space: nowrap; transition: .15s; }
+  .btn-soft:hover { background: var(--surface-2); transform: translateY(-1px); }
+
+  #drawCanvas { position: fixed; inset: 0; z-index: 45; pointer-events: none; touch-action: none; }
+  #drawCanvas.drawing { pointer-events: auto; cursor: crosshair; }
+  .pen-dock { position: fixed; top: 58px; right: 22px; z-index: 50; display: none; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 14px; background: var(--callout-bg); backdrop-filter: blur(14px); box-shadow: var(--shadow-md); border: 1px solid var(--hairline); }
+  .pen-dock.open { display: flex; }
+  .pen-swatch { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+  .pen-swatch.active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+
+  .stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  .slide { position: absolute; inset: 54px 28px 54px; display: flex; flex-direction: column; gap: 10px; opacity: 0; pointer-events: none; transform: translateX(24px); transition: opacity .36s var(--ease), transform .42s var(--ease); }
+  .slide.active { opacity: 1; pointer-events: auto; transform: translateX(0); }
+  .slide.exit-left { opacity: 0; transform: translateX(-24px); }
+  .slide.stage-col { justify-content: center; align-items: center; gap: 16px; max-width: 1080px; margin: 0 auto; width: 100%; }
+  .slide.single-col { justify-content: center; max-width: 1020px; margin: 0 auto; width: 100%; }
+
+  .canvas-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-shrink: 0; padding: 0 2px; }
+  .canvas-head h1 { margin: 0; font-family: var(--title-font); font-size: clamp(22px, min(2.45vw, 3.5vh), 33px); line-height: 1.12; font-weight: 800; letter-spacing: -.3px; }
+  .kicker { font-size: 12px; color: var(--cyan); font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; white-space: nowrap; }
+
+  .board-stage { position: relative; flex: 1; min-height: 0; width: 100%; border-radius: 18px; background: var(--surface); border: 1px solid var(--hairline); box-shadow: var(--shadow-md); padding: 10px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+  .board-stage svg.sketch { width: 100%; height: 100%; flex: 1; min-height: 0; overflow: visible; user-select: none; }
+  .stroke-path { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: stroke-dashoffset .8s var(--ease), opacity .35s ease; }
+  .svg-label { font-family: var(--font-sans); font-weight: 700; opacity: 0; transition: opacity .35s var(--ease); }
+  .svg-label:not([fill]) { fill: var(--ink); }
+  .svg-label.shown { opacity: 1; }
+  .cell-hl { opacity: 0; transition: opacity .35s var(--ease); }
+  .cell-hl.shown { opacity: 1; }
+
+  .callout-float { position: absolute; z-index: 12; max-width: min(355px, 37%); padding: 13px 16px; border-radius: 12px; background: var(--callout-bg); backdrop-filter: blur(12px); border: 1px solid var(--hairline); border-left: 4px solid var(--yellow); box-shadow: var(--shadow-md); font-size: clamp(14.5px, min(1.4vw, 2vh), 18px); line-height: 1.3; font-weight: 700; color: var(--ink); opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .32s var(--ease), transform .34s var(--ease); }
+  .callout-float.active { opacity: 1; transform: translateY(0); }
+  .callout-float small { display: block; margin-top: 5px; font-size: .82em; color: var(--muted); font-weight: 500; line-height: 1.38; }
+  .callout-float.c-cyan { border-left-color: var(--cyan); } .callout-float.c-green { border-left-color: var(--green); } .callout-float.c-coral { border-left-color: var(--coral); } .callout-float.c-purple { border-left-color: var(--purple); }
+
+  .summary-dock { flex-shrink: 0; min-height: 42px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; padding: 6px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--hairline); box-shadow: var(--shadow-sm); opacity: 0; transform: translateY(8px); transition: opacity .36s var(--ease), transform .36s var(--ease); }
+  .summary-dock.shown { opacity: 1; transform: none; }
+  .sum-tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 8px; background: var(--track); font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .sum-tag.key { background: rgba(250, 204, 21, .14); color: var(--yellow); } .sum-tag.win { background: rgba(22, 101, 52, .12); color: var(--green); } .sum-tag.warn { background: rgba(190, 18, 60, .12); color: var(--coral); } .sum-tag.info { background: rgba(2, 132, 199, .12); color: var(--cyan); } .sum-tag.purp { background: rgba(109, 40, 217, .12); color: var(--purple); }
+  .sum-sep { color: var(--muted); opacity: .5; }
+
+  .predict-bar { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 5px 12px; border-radius: 11px; background: var(--track); font-size: 13px; font-weight: 700; }
+  .vote-badge { padding: 2px 7px; border-radius: 6px; background: var(--yellow); color: #ffffff; font-size: 10.5px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; }
+  html[data-mood="studio"] .vote-badge, html[data-force-dark="1"] .vote-badge { color: #0f1216; }
+  .pred-opt { border: none; background: var(--surface); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 700; padding: 4px 11px; border-radius: 7px; cursor: pointer; box-shadow: var(--shadow-sm); transition: .15s; }
+  .pred-opt.ok { background: var(--green); color: #ffffff; } .pred-opt.no { background: var(--coral); color: #ffffff; }
+  .pred-msg { font-size: 12.5px; font-weight: 700; }
+  .spiral-wrap { position: absolute; bottom: 12px; left: 14px; z-index: 16; }
+  .spiral-link { border: none; background: var(--track); color: var(--purple); font: inherit; font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 8px; cursor: pointer; }
+  .spiral-pop { display: none; position: absolute; bottom: 38px; left: 0; width: min(400px, 78vw); padding: 14px 16px; border-radius: 14px; background: var(--callout-bg); backdrop-filter: blur(14px); border: 1px solid var(--hairline); border-left: 4px solid var(--purple); box-shadow: var(--shadow-md); font-size: 13.5px; line-height: 1.46; color: var(--ink); font-weight: 500; }
+  .spiral-pop.open { display: block; }
+
+  .scene-head { text-align: center; width: 100%; }
+  .scene-head h1 { margin: 5px 0 4px; font-family: var(--title-font); font-size: clamp(27px, min(3.3vw, 4.7vh), 44px); letter-spacing: -.4px; }
+  .editorial-rule { width: 56px; height: 3px; background: var(--coral); margin: 8px auto 0; border-radius: 2px; }
+  .card-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; }
+  .card-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; width: 100%; }
+  .card-row-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; width: 100%; }
+  .big-card { min-width: 0; border-radius: 14px; background: var(--surface); border: 1px solid var(--hairline); border-top: 3.5px solid var(--hairline); padding: 15px 14px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: var(--shadow-sm); overflow-wrap: break-word; }
+  .big-card.compact { padding: 13px 14px; gap: 4px; }
+  .big-card.c-cyan { border-top-color: var(--cyan); } .big-card.c-yellow { border-top-color: var(--yellow); } .big-card.c-coral { border-top-color: var(--coral); } .big-card.c-green { border-top-color: var(--green); } .big-card.c-purple { border-top-color: var(--purple); }
+  .card-tag { font-size: 11.5px; font-weight: 800; letter-spacing: .9px; text-transform: uppercase; }
+  .card-num { font-size: clamp(20px, min(2.25vw, 3.2vh), 30px); font-weight: 800; line-height: 1.1; }
+  .card-sub { font-size: clamp(13px, min(1.22vw, 1.75vh), 15.5px); color: var(--muted); font-weight: 500; line-height: 1.38; overflow-wrap: break-word; max-width: 100%; }
+  .stage-reveal { opacity: 0; transform: translateY(12px); transition: opacity .36s var(--ease), transform .36s var(--ease); }
+  .stage-reveal.shown { opacity: 1; transform: none; }
+
+  .alert-banner { width: min(980px, 100%); border-radius: 16px; background: var(--surface); border: 1px solid var(--hairline); border-left: 5px solid var(--green); padding: 18px 24px; box-shadow: var(--shadow-md); display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; align-items: center; text-align: left; }
+  .news-tag { display: inline-block; width: fit-content; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: .9px; text-transform: uppercase; background: rgba(22, 101, 52, .12); color: var(--green); }
+  .news-head { font-family: var(--font-serif); font-size: clamp(20px, 2vw, 26px); font-weight: 800; line-height: 1.24; }
+
+  /* Coupled Drag UX */
+  .drag-s { cursor: ew-resize; }
+  .drag-hud { position: absolute; top: 12px; right: 16px; z-index: 14; padding: 7px 14px; border-radius: 11px; background: var(--callout-bg); backdrop-filter: blur(10px); border: 1px solid var(--hairline); box-shadow: var(--shadow-sm); font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; display: flex; gap: 12px; }
+  .drag-toast { position: absolute; top: 54px; right: 16px; z-index: 15; max-width: 350px; padding: 12px 15px; border-radius: 12px; background: var(--callout-bg); backdrop-filter: blur(12px); border: 1px solid var(--hairline); border-left: 4px solid var(--green); box-shadow: var(--shadow-md); font-size: 13.5px; line-height: 1.38; font-weight: 600; opacity: 0; transform: translateY(-6px); pointer-events: none; transition: .26s; }
+  .drag-toast.shown { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .drag-toast.err { border-left-color: var(--coral); }
+
+  /* Exam + Sleek Causal Chain Builder */
+  .exam-sheet { width: 100%; background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; box-shadow: var(--shadow-md); padding: 20px 26px; display: flex; flex-direction: column; gap: 12px; max-height: 100%; overflow-y: auto; }
+  .exam-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; font-size: 11.5px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
+  .exam-stem { font-family: var(--font-serif); font-size: clamp(16.5px, min(1.6vw, 2.25vh), 20.5px); line-height: 1.46; font-weight: 700; color: var(--ink); }
+  .chain-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; width: 100%; }
+  .chain-slot { min-height: 84px; border-radius: 12px; border: 1.5px dashed var(--hairline); background: var(--surface-2); padding: 9px 11px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; font-size: 13px; font-weight: 700; cursor: pointer; transition: .18s; }
+  .chain-slot.filled { border-style: solid; border-color: var(--cyan); background: var(--surface); box-shadow: var(--shadow-sm); }
+  .chain-slot.ok { border-color: var(--green) !important; background: rgba(22, 101, 52, .10); }
+  .chain-slot.bad { border-color: var(--coral) !important; background: rgba(185, 28, 28, .10); }
+  .slot-num { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); }
+  .chain-pool { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; }
+  .chain-chip { border: none; padding: 9px 14px; border-radius: 10px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; box-shadow: var(--shadow-sm); transition: .15s; }
+  .chain-chip:hover { background: var(--primary-bg); color: var(--primary-fg); transform: translateY(-1px); }
+  .chain-chip.used { opacity: .26; pointer-events: none; }
+
+  .tbl-select { font: inherit; font-weight: 700; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--hairline); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+  .frq-reason { flex: 1; min-width: 240px; padding: 8px 13px; border-radius: 9px; border: 1px solid var(--hairline); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 500; }
+  .quiz-exp { padding: 12px 15px; border-radius: 10px; background: rgba(22, 101, 52, .09); border-left: 4px solid var(--green); font-size: 14.5px; line-height: 1.45; opacity: 0; transform: translateY(6px); pointer-events: none; transition: .28s; }
+  .quiz-exp.shown { opacity: 1; transform: none; pointer-events: auto; }
+
+  .tool-bar { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; justify-content: center; align-items: center; flex-shrink: 0; width: 100%; }
+  .dock { position: fixed; bottom: 0; left: 0; right: 0; z-index: 35; height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; gap: 16px; background: var(--hud-bg); backdrop-filter: blur(14px); border-top: 1px solid var(--hairline); }
+  .progress { flex: 1; height: 4px; border-radius: 999px; background: var(--track); overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--yellow); transition: width .35s var(--ease); }
+  .nav-group { display: flex; align-items: center; gap: 6px; }
+  .step-hint { font-size: 13px; color: var(--muted); font-weight: 600; min-width: 155px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 1120px) {
+    .hud { padding: 0 14px; gap: 8px; }
+    .seg-group.hud-jumps { display: none; }
+    .slide { inset: 54px 18px 52px; }
+    .slide.stage-col, .slide.single-col { width: calc(100% - 36px); }
+    .card-row-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .card-row-3 { gap: 10px; }
+    .card-row-3 .big-card { padding: 12px 11px; }
+  }
+  @media (max-width: 960px) {
+    .slide { inset: 54px 14px 52px; overflow-y: auto; justify-content: flex-start; }
+    .card-row-2, .card-row-3, .card-row-4, .chain-slots, .alert-banner { grid-template-columns: 1fr; }
+    .seg-group.hud-jumps { display: none; }
+  }
+
+  .home-link { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; color: var(--muted); font-size: 12.5px; font-weight: 700; padding: 5px 9px; border-radius: 8px; background: rgba(128,128,128,.12); white-space: nowrap; transition: .15s; }
+  .home-link:hover { color: var(--ink); background: rgba(128,128,128,.22); }
+
+/* === Portal Embed Adapter === */
+html.portal-embed .home-link,
+html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
+@media (max-width: 1180px) {
+  html.portal-embed header.hud { gap: 8px; padding-inline: 12px; }
+  html.portal-embed header.hud .pill,
+  html.portal-embed header.hud .brand-tag { max-width: 440px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.portal-embed header.hud .jump-tabs,
+  html.portal-embed header.hud .hud-jumps { display: none !important; }
+}
+@media (max-height: 680px) {
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; overflow-y: auto !important; padding-top: 14px !important; padding-bottom: 14px !important; }
+  html.portal-embed .scene-head { margin-bottom: 10px !important; }
+}
+@media (max-width: 720px) {
+  html.portal-embed header.hud { flex-wrap: nowrap; height: 42px; min-height: 42px; padding: 0 10px; gap: 6px; }
+  html.portal-embed header.hud #slideBadge { display: none !important; }
+  html.portal-embed header.hud .controls { gap: 4px; flex-wrap: nowrap; }
+  html.portal-embed header.hud .ctrl-btn,
+  html.portal-embed header.hud .ghost-btn { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
+  html.portal-embed header.hud #replayBtn,
+  html.portal-embed header.hud #fsBtn,
+  html.portal-embed header.hud #penBtn { display: none !important; }
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; align-items: stretch !important; overflow-y: auto !important; padding: 14px 12px 16px !important; }
+  html.portal-embed .footer,
+  html.portal-embed footer.dock { padding: 0 10px; gap: 6px; }
+  html.portal-embed #stepHint { font-size: 11px; white-space: nowrap; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="drawCanvas"></canvas>
+<div class="pen-dock" id="penDock">
+  <span style="font-size:11.5px;font-weight:800;color:var(--coral);letter-spacing:.6px">PEN</span>
+  <button class="pen-swatch active" data-pcol="#e11d48" style="background:#e11d48"></button>
+  <button class="pen-swatch" data-pcol="#eab308" style="background:#eab308"></button>
+  <button class="pen-swatch" data-pcol="#0284c7" style="background:#0284c7"></button>
+  <button class="ghost-btn" id="penUndo" style="padding:4px 8px">Undo</button>
+  <button class="ghost-btn" id="penClear" style="padding:4px 8px">Clear (C)</button>
+  <button class="btn-soft" id="penDone" style="padding:4px 10px;font-size:12px">Done</button>
+</div>
+
+<header class="hud">
+  <div class="hud-left">
+    <a class="home-link" href="../index.html"><span class="t-en">← Home</span><span class="t-zh">← 目录</span></a>
+    <div class="brand-tag"><span class="mood-dot" id="moodDot"></span><span class="unit-chip">AP Micro</span><span id="slideBadge">3.7A · Perfect Competition</span></div>
+    <div class="seg-group hud-jumps">
+      <button class="seg-btn active" data-jump="0"><span class="t-en">Side-by-Side</span><span class="t-zh">双图联动</span></button>
+      <button class="seg-btn" data-jump="3"><span class="t-en">Entry &amp; Exit</span><span class="t-zh">进出调整</span></button>
+      <button class="seg-btn" data-jump="7"><span class="t-en">Coupled Drag</span><span class="t-zh">双图拖拽</span></button>
+      <button class="seg-btn" data-jump="8"><span class="t-en">Efficiency &amp; FRQ</span><span class="t-zh">效率与真题</span></button>
+    </div>
+  </div>
+  <div class="controls">
+    <a class="ghost-btn" href="4.1.html" style="text-decoration:none">4.1 ›</a>
+    <button class="ghost-btn" id="penBtn"><span class="t-en">Pen (D)</span><span class="t-zh">画笔 (D)</span></button>
+    <button class="ghost-btn" id="langBtn"><span class="lang-chip is-en">EN</span><span style="opacity:.35">/</span><span class="lang-chip is-zh">中文</span></button>
+    <button class="ghost-btn" id="replayBtn"><span class="t-en">Replay</span><span class="t-zh">重绘</span></button>
+    <button class="ghost-btn" id="themeBtn"><span class="t-en">Auto Mood (T)</span><span class="t-zh">换气模式 (T)</span></button>
+    <button class="ghost-btn" id="fsBtn"><span class="t-en">Full</span><span class="t-zh">全屏</span></button>
+  </div>
+</header>
+
+<main class="stage" id="stage"></main>
+
+<footer class="dock">
+  <div class="nav-group">
+    <button class="ghost-btn" id="prevBtn"><span class="t-en">← Prev</span><span class="t-zh">← 上一步</span></button>
+    <button class="btn-primary" id="nextBtn" style="padding:6px 15px;font-size:13px"><span class="t-en">Next →</span><span class="t-zh">下一步 →</span></button>
+  </div>
+  <div class="progress"><div class="progress-fill" id="progFill"></div></div>
+  <div class="step-hint" id="stepHint">Slide 1/12</div>
+</footer>
+
+<script>
+const L = (en, zh) => `<span class="t-en">${en}</span><span class="t-zh">${zh}</span>`;
+const isZh = () => document.documentElement.classList.contains('lang-zh');
+const tr = (en, zh) => (isZh() ? zh : en);
+
+// =========================================================================
+// EXACT PARAMETRIC CALCULUS ENGINE (Same equations across all of Unit 3!)
+// FC = 32, VC(q) = 24q - 6q^2 + q^3 -> min MC=(2,$12), min AVC=(3,$15), min ATC=(4,$24)
+// Exact q*(P) = 2 + sqrt((P - 12) / 3) for P >= 15
+// =========================================================================
+function plotFn(fn, x0, x1, mapX, mapY, steps = 64) {
+  let d = '';
+  for (let i = 0; i <= steps; i++) {
+    const x = x0 + ((x1 - x0) * i) / steps;
+    d += (i === 0 ? 'M ' : ' L ') + mapX(x).toFixed(1) + ' ' + mapY(fn(x)).toFixed(1);
+  }
+  return d;
+}
+const fMC  = q => 24 - 12 * q + 3 * q * q;
+const fAVC = q => 24 - 6 * q + q * q;
+const fATC = q => 32 / q + 24 - 6 * q + q * q;
+const qOfP = P => 2 + Math.sqrt(Math.max(0, P - 12) / 3);
+
+// 1. SIDE-BY-SIDE COORDINATES (viewBox="0 0 920 370") — IDENTICAL yP(p) ON BOTH PANELS!
+const yP = p => 316 - p * 6.0;         // P=0->316, P=15->226, P=19->202, P=24->172, P=34->112, P=44->52
+const xM = Q => 75 + Q * 2.2;          // Market Q in [0..140] -> x in [75..383]
+const xF = q => 515 + q * 56;          // Firm q in [0..6.0] -> x in [515..851]
+
+// Exact Firm Curves on Side-by-Side Right Panel
+const sbPathAVC = plotFn(fAVC, 1.0, 5.4, xF, yP);
+const sbPathATC = plotFn(fATC, 1.15, 5.4, xF, yP);
+const sbPathMC  = plotFn(fMC,  1.0, 5.15, xF, yP);
+
+// Exact Key Side-by-Side Values
+const qProf = qOfP(34), atcProf = fATC(qProf); // q=4.708, ATC=$24.71
+const qLoss = qOfP(19), atcLoss = fATC(qLoss); // q=3.528, ATC=$24.35
+
+// Market Curves (Slope +-0.5 -> Exact intersections at P=$24, P=$34, P=$19!):
+// D0: P=54-0.5Q (passes Q=60,P=24) -> P=40(Q=28) to P=8(Q=92)
+// S0: P=-6+0.5Q (passes Q=60,P=24) -> P=8(Q=28) to P=40(Q=92)
+// D1_boom (+40Q): P=74-0.5Q -> D1 ∩ S0 = (Q=80, P=34)!
+// S1_entry (+40Q): P=-26+0.5Q -> D1 ∩ S1 = (Q=100, P=24)!
+// D1_slump (-20Q): P=44-0.5Q -> D1_slump ∩ S0 = (Q=50, P=19)!
+// S1_exit (-20Q): P=4+0.5Q -> D1_slump ∩ S1_exit = (Q=40, P=24)!
+const lineSeg = (Q1, P1, Q2, P2) => `M ${xM(Q1).toFixed(1)} ${yP(P1).toFixed(1)} L ${xM(Q2).toFixed(1)} ${yP(P2).toFixed(1)}`;
+const mktD0 = lineSeg(28, 40, 92, 8);
+const mktS0 = lineSeg(28, 8, 92, 40);
+const mktDBoom = lineSeg(68, 40, 132, 8);
+const mktSEntry = lineSeg(68, 8, 132, 40);
+const mktDSlump = lineSeg(8, 40, 72, 8);
+const mktSExit  = lineSeg(8, 8, 72, 40);
+
+// 2. WIDE SINGLE-FIRM COORDINATES (S3 & S9: viewBox="0 0 880 370")
+const xW = q => 120 + q * 88;
+const yW = p => 322 - p * 6.2;
+const wPathAVC = plotFn(fAVC, 0.9, 5.4, xW, yW);
+const wPathATC = plotFn(fATC, 1.05, 5.4, xW, yW);
+const wPathMC  = plotFn(fMC,  0.9, 5.15, xW, yW);
+
+const COUPLED_TASKS = [
+  {
+    id: 'entry',
+    titleEn: 'Challenge 1: Demand Boom (SR Profit → Restore LR Eq)',
+    titleZh: '挑战 1：需求暴涨（短期盈利 → 恢复长期均衡）',
+    dPath: mktDBoom,
+    dLabel: 'D₁',
+    dLblX: xM(135), dLblY: yP(8) + 4,
+    pBase: 34, qMktBase: 80,
+    targetDxQ: 40, // shift S RIGHT by +40Q -> P = $24!
+    targetPath: mktSEntry,
+    promptEn: 'Demand boomed (P = $34 > min ATC $24). Firms earn positive profit — drag Market Supply S to restore LR Equilibrium (π = $0)!',
+    promptZh: '需求暴涨使市价涨至 $34（高于 min ATC $24），企业正赚取超额利润。拖动市场供给 S 恢复长期均衡 (π = $0)！'
+  },
+  {
+    id: 'exit',
+    titleEn: 'Challenge 2: Demand Slump (SR Loss → Restore LR Eq)',
+    titleZh: '挑战 2：需求骤降（短期亏损 → 恢复长期均衡）',
+    dPath: mktDSlump,
+    dLabel: 'D₁',
+    dLblX: xM(75), dLblY: yP(8) + 4,
+    pBase: 19, qMktBase: 50,
+    targetDxQ: -20, // shift S LEFT by -20Q -> P = $24!
+    targetPath: mktSExit,
+    promptEn: 'Demand fell (P = $19 < min ATC $24). Firms suffer SR losses — drag Market Supply S to restore LR Equilibrium (π = $0)!',
+    promptZh: '需求下跌使市价跌至 $19（低于 min ATC $24），企业正承受亏损。拖动市场供给 S 恢复长期均衡 (π = $0)！'
+  }
+];
+
+const SLIDES = [
+  // =========================================================================
+  // SLIDE 1 · MOOD: EDITORIAL (3.7A 4 Traits + Mr. DARP)
+  // =========================================================================
+  {
+    type: 'stage',
+    mood: 'editorial',
+    id: 'pc-traits',
+    badge: '3.7A · Perfect Competition',
+    badgeZh: '3.7A · 完全竞争四大特征',
+    stepsCount: 2,
+    html: `
+      <div class="scene-head">
+        <div class="kicker">${L('Topic 3.7 · PRD-3.A (The Benchmark Market Structure)', 'Topic 3.7 · PRD-3.A（全册微观的基准市场结构）')}</div>
+        <h1>${L('<span class="hl">Perfect Competition</span> &amp; Price Takers', '<span class="hl">完全竞争市场</span>与价格接受者')}</h1>
+        <div class="editorial-rule"></div>
+      </div>
+      <div class="card-row-4">
+        <div class="big-card c-cyan"><div class="card-num hl-c">Many</div><div class="card-tag hl-c">${L('Tiny Firms', '海量微小企业')}</div><div class="card-sub">${L('No single farm can budge market P', '单家农场无法影响市场价格')}</div></div>
+        <div class="big-card c-green"><div class="card-num hl-g">Identical</div><div class="card-tag hl-g">${L('Homogeneous', '同质产品')}</div><div class="card-sub">${L('Wheat = wheat (perfect substitutes)', '商品完全无差异、完全替代')}</div></div>
+        <div class="big-card c-yellow"><div class="card-num hl">Zero</div><div class="card-tag hl">${L('Free Entry &amp; Exit', '自由进出')}</div><div class="card-sub">${L('No barriers → drives LR π to $0!', '无壁垒 → 长期经济利润必归 $0！')}</div></div>
+        <div class="big-card c-coral"><div class="card-num hl-r">Taker</div><div class="card-tag hl-r">${L('Price Taker', '价格接受者')}</div><div class="card-sub">${L('Horizontal firm demand (|PED| = ∞)', '企业面对水平需求线')}</div></div>
+      </div>
+      <div class="stage-reveal" data-stage-step="2" style="text-align:center">
+        <span class="sum-tag key" style="font-size:15px;padding:7px 16px">${L('MR = D = AR = P ("Mr. DARP") — Market Sets P*, Firm Takes P*!', 'MR = D = AR = P（水平四合一）— 市场定价、企业照单全收！')}</span>
+      </div>`
+  },
+
+  // =========================================================================
+  // SLIDE 2 · MOOD: STUDIO (3.7B Exact Aligned Side-by-Side Market <-> Firm!)
+  // =========================================================================
+  {
+    type: 'canvas',
+    mood: 'studio',
+    id: 'side-by-side-base',
+    badge: '3.7B · Market ↔ Firm',
+    badgeZh: '3.7B · 市场与企业精确双图',
+    kicker: L('3.7 · #1 Most-Tested Diagram on the Entire AP Micro Exam', '3.7 · 全册 AP 微观最常考的双图结构'),
+    title: L('Left: <span class="hl-c">Market (S &amp; D)</span> → Right: <span class="hl">Firm (MR = D = AR = P)</span>', '左：<span class="hl-c">行业市场</span> → 右：<span class="hl">代表性企业</span>'),
+    stepsCount: 5,
+    callouts: [
+      { step: 2, cls: 'c-yellow', pos: 'top:10%; right:3%;', html: L('<span class="hl">Market Sets Equilibrium P₀ = $24!</span><small>The dashed horizontal price line transfers $24 straight across to the firm at exact identical height!</small>', '<span class="hl">行业供需决定均衡价 P₀ = $24！</span><small>水平虚线把 $24 原封不动、等高传到右侧企业图！</small>') },
+      { step: 4, cls: 'c-green',  pos: 'bottom:14%; right:2.5%;', html: L('<span class="hl-g">Firm Chooses q₀ = 4 Where MR = MC</span><small>Here P₀ ($24) = exact min ATC ($24) ⇒ Long-Run Equilibrium (Zero Economic Profit ★)!</small>', '<span class="hl-g">企业按 MR = MC 选产 q₀ = 4</span><small>此时 P₀ ($24) = 精确 min ATC ($24) ⇒ 长期均衡（零经济利润 ★）！</small>') }
+    ],
+    summary: `
+      <span class="sum-tag info">${L('Market: Q (Thousands)', '市场横轴：Q（行业总量）')}</span>
+      <span class="sum-sep">→</span>
+      <span class="sum-tag key">${L('Exact Same Horizontal P₀ = $24', '完全等高的水平价格线 P₀ = $24')}</span>
+      <span class="sum-sep">→</span>
+      <span class="sum-tag win">${L('Firm: q₀ = 4 at MR = MC = min ATC', '企业：在 MR = MC = min ATC 定产 q₀ = 4')}</span>`,
+    svg: `
+      <svg viewBox="0 0 920 370" class="sketch">
+        <!-- LEFT PANEL: MARKET -->
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="3" d="M 75 40 L 75 316 L 405 316"/>
+        <text class="svg-label" data-step="1" data-en="Market (Industry)" data-zh="行业市场" x="240" y="24" text-anchor="middle" font-size="18" fill="var(--cyan)">Market (Industry)</text>
+        <text class="svg-label" data-step="1" x="64" y="48" text-anchor="end" font-size="16">P</text>
+        <text class="svg-label" data-step="1" x="415" y="322" font-size="17">Q</text>
+        <path class="stroke-path" data-step="1" stroke="var(--cyan)" stroke-width="4" d="${mktD0}"/>
+        <text class="svg-label" data-step="1" x="${xM(95).toFixed(1)}" y="${(yP(8)+4).toFixed(1)}" font-size="17" fill="var(--cyan)">D₀</text>
+        <path class="stroke-path" data-step="1" stroke="var(--coral)" stroke-width="4" d="${mktS0}"/>
+        <text class="svg-label" data-step="1" x="${xM(95).toFixed(1)}" y="${(yP(40)+4).toFixed(1)}" font-size="17" fill="var(--coral)">S₀</text>
+        <circle class="stroke-path" data-step="2" cx="${xM(60).toFixed(1)}" cy="${yP(24).toFixed(1)}" r="7" stroke="var(--yellow)" stroke-width="3.5"/>
+        <path class="stroke-path" data-step="2" stroke="var(--yellow)" stroke-width="1.8" stroke-dasharray="4 4" d="M ${xM(60).toFixed(1)} ${yP(24).toFixed(1)} L ${xM(60).toFixed(1)} 316"/>
+        <text class="svg-label" data-step="2" x="${xM(60).toFixed(1)}" y="340" text-anchor="middle" font-size="16" fill="var(--yellow)">Q₀ (60)</text>
+
+        <!-- RIGHT PANEL: FIRM -->
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="3" d="M 515 40 L 515 316 L 875 316"/>
+        <text class="svg-label" data-step="1" data-en="Representative Firm" data-zh="代表性企业" x="695" y="24" text-anchor="middle" font-size="18" fill="var(--yellow)">Representative Firm</text>
+        <text class="svg-label" data-step="1" x="504" y="48" text-anchor="end" font-size="16">P, C</text>
+        <text class="svg-label" data-step="1" x="886" y="322" font-size="17">q</text>
+
+        <!-- Exact Horizontal Price Transfer Line at yP(24) = 172 -->
+        <path class="stroke-path" data-step="2" stroke="var(--yellow)" stroke-width="2.5" stroke-dasharray="7 5" d="M 75 ${yP(24).toFixed(1)} L 515 ${yP(24).toFixed(1)}"/>
+        <path class="stroke-path" data-step="2" stroke="var(--yellow)" stroke-width="4" d="M 515 ${yP(24).toFixed(1)} L 860 ${yP(24).toFixed(1)}"/>
+        <text class="svg-label" data-step="2" x="64" y="${(yP(24)+5).toFixed(1)}" text-anchor="end" font-size="15.5" fill="var(--yellow)">$24</text>
+        <text class="svg-label" data-step="2" x="862" y="${(yP(24)+19).toFixed(1)}" text-anchor="end" font-size="14.5" fill="var(--yellow)">MR = D = AR = P</text>
+
+        <!-- EXACT Calculus Firm Curves: min ATC = (4,$24) = (739,172) -->
+        <path class="stroke-path" data-step="3" stroke="var(--cyan)" stroke-width="3.8" d="${sbPathATC}"/>
+        <text class="svg-label" data-step="3" x="${(xF(5.4)+8).toFixed(1)}" y="${(yP(fATC(5.4))+5).toFixed(1)}" font-size="17" fill="var(--cyan)">ATC</text>
+        <path class="stroke-path" data-step="3" stroke="var(--coral)" stroke-width="4.2" d="${sbPathMC}"/>
+        <text class="svg-label" data-step="3" x="${(xF(5.15)+8).toFixed(1)}" y="${(yP(fMC(5.15))+5).toFixed(1)}" font-size="17" fill="var(--coral)">MC</text>
+
+        <circle class="stroke-path" data-step="4" cx="${xF(4).toFixed(1)}" cy="${yP(24).toFixed(1)}" r="8" stroke="var(--green)" stroke-width="3.8"/>
+        <path class="stroke-path" data-step="4" stroke="var(--green)" stroke-width="2" stroke-dasharray="4 4" d="M ${xF(4).toFixed(1)} ${yP(24).toFixed(1)} L ${xF(4).toFixed(1)} 316"/>
+        <text class="svg-label" data-step="4" x="${xF(4).toFixed(1)}" y="340" text-anchor="middle" font-size="16" fill="var(--green)">q₀ (4)</text>
+      </svg>`
+  },
+
+  // =========================================================================
+  // SLIDE 3 · MOOD: LAB (3.7C Exact Profit / Loss / Break-Even Sandbox!)
+  // Every rectangle edge snapped EXACTLY to MC(q*) and ATC(q*)!
+  // =========================================================================
+  {
+    type: 'canvas',
+    mood: 'lab',
+    id: 'pc-state-lab',
+    badge: '3.7C · Exact Profit & Loss Box',
+    badgeZh: '3.7C · 精确盈利/亏损矩形沙盒',
+    kicker: L('3.7 · Shade Exact Rectangle: (P − ATC(q*)) × q*', '3.7 · 精确矩形面积：(P − ATC(q*)) × q*'),
+    title: L('<span class="hl-g">SR Profit ($34)</span> · <span class="hl-r">SR Loss ($19)</span> · <span class="hl-c">LR Eq ($24)</span>', '<span class="hl-g">短期盈利 ($34)</span> · <span class="hl-r">短期亏损 ($19)</span> · <span class="hl-c">长期均衡 ($24)</span>'),
+    stepsCount: 4,
+    callouts: [
+      { step: 2, cls: 'c-green', pos: 'top:5%; right:2.5%;', html: L('<span class="hl-g">SR Economic Profit (P = $34 &gt; ATC $24.7)</span><small>At MR = MC (q* = 4.71), drop straight DOWN to ATC ($24.71 — NOT min ATC $24!). Green box = +$43.7!</small>', '<span class="hl-g">短期正经济利润 (P = $34 &gt; ATC $24.7)</span><small>先找 MR=MC 定 q*=4.71 → 垂直往下找 ATC($24.71，注意不是最低点 $24！) → 绿框 = +$43.7！</small>') },
+      { step: 3, cls: 'c-coral', pos: 'top:5%; right:2.5%;', html: L('<span class="hl-r">SR Loss (AVC &lt; P = $19 &lt; ATC $24.4)</span><small>At MR = MC (q* = 3.53), go UP to ATC ($24.35). Red box = −$18.9 (stay open in SR, EXIT in LR)!</small>', '<span class="hl-r">短期亏损 (AVC &lt; P = $19 &lt; ATC $24.4)</span><small>先找 MR=MC 定 q*=3.53 → 垂直往上找 ATC($24.35) → 红框 = −$18.9（短期继续营业、长期退场）！</small>') }
+    ],
+    toolbar: `
+      <div class="seg-group">
+        <button class="seg-btn active" data-pc3="prof">${L('1. SR Profit ($34)', '1. 短期盈利 ($34)')}</button>
+        <button class="seg-btn" data-pc3="loss">${L('2. SR Loss ($19)', '2. 短期亏损 ($19)')}</button>
+        <button class="seg-btn" data-pc3="lr">${L('3. LR Eq ($24 · π=$0)', '3. 长期均衡 ($24)')}</button>
+      </div>`,
+    summary: `
+      <span class="sum-tag win">${L('Step 1: MR = MC → q*', '第一步：MR = MC 定 q*')}</span>
+      <span class="sum-sep">→</span>
+      <span class="sum-tag key">${L('Step 2: Read ATC AT q* (Not min ATC!)', '第二步：在 q* 处垂直读 ATC（非最低点！）')}</span>
+      <span class="sum-sep">→</span>
+      <span class="sum-tag warn">${L('Step 3: Shade Box Back to P-Axis', '第三步：向左封闭矩形至纵轴')}</span>`,
+    svg: `
+      <svg viewBox="0 0 880 370" class="sketch">
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="3" d="M 120 26 L 120 322 L 660 322"/>
+        <text class="svg-label" data-step="1" x="120" y="16" text-anchor="middle" font-size="17">P, Cost</text>
+        <text class="svg-label" data-step="1" x="676" y="328" font-size="18">q</text>
+
+        <!-- Exact Shaded Profit/Loss Box -->
+        <rect id="pc3Box" x="120" y="111" width="414" height="58" fill="rgba(21,128,61,.22)" stroke="var(--green)" stroke-width="2" style="opacity:0"/>
+        <text id="pc3BoxLbl" x="327" y="145" text-anchor="middle" font-size="17" font-weight="800" fill="var(--green)" style="opacity:0">Profit = +$43.7</text>
+
+        <!-- Exact Calculus Cost Curves -->
+        <path class="stroke-path" data-step="1" stroke="var(--green)" stroke-width="3.2" d="${wPathAVC}"/>
+        <text class="svg-label" data-step="1" x="${(xW(5.4)+8).toFixed(1)}" y="${(yW(fAVC(5.4))+5).toFixed(1)}" font-size="16" fill="var(--green)">AVC</text>
+        <path class="stroke-path" data-step="1" stroke="var(--cyan)" stroke-width="3.8" d="${wPathATC}"/>
+        <text class="svg-label" data-step="1" x="${(xW(5.4)+8).toFixed(1)}" y="${(yW(fATC(5.4))+5).toFixed(1)}" font-size="17" fill="var(--cyan)">ATC</text>
+        <path class="stroke-path" data-step="1" stroke="var(--coral)" stroke-width="4.2" d="${wPathMC}"/>
+        <text class="svg-label" data-step="1" x="${(xW(5.15)+8).toFixed(1)}" y="${(yW(fMC(5.15))+5).toFixed(1)}" font-size="18" fill="var(--coral)">MC</text>
+
+        <!-- Exact Min Dots -->
+        <circle class="cell-hl" data-step="1" cx="${xW(3).toFixed(1)}" cy="${yW(15).toFixed(1)}" r="4.5" fill="var(--green)"/>
+        <circle class="cell-hl" data-step="1" cx="${xW(4).toFixed(1)}" cy="${yW(24).toFixed(1)}" r="4.5" fill="var(--cyan)"/>
+
+        <!-- Dynamic Exact Price Line, q*, MC Dot, ATC Dot -->
+        <line id="pc3P" x1="120" y1="111" x2="640" y2="111" stroke="var(--yellow)" stroke-width="3.8" stroke-dasharray="8 5" style="opacity:0"/>
+        <line id="pc3Q" x1="534" y1="111" x2="534" y2="322" stroke="var(--yellow)" stroke-width="2" stroke-dasharray="4 4" style="opacity:0"/>
+        <circle id="pc3Dot" cx="534" cy="111" r="7" fill="var(--yellow)" style="opacity:0"/>
+        <circle id="pc3AtcDot" cx="534" cy="169" r="6" fill="var(--cyan)" style="opacity:0"/>
+        <text id="pc3PLbl" x="132" y="102" text-anchor="start" font-size="15.5" font-weight="800" fill="var(--yellow)" style="opacity:0">MR = D = AR = P</text>
+        <text id="pc3QLbl" x="534" y="346" text-anchor="middle" font-size="16" font-weight="800" fill="var(--yellow)" style="opacity:0">q*</text>
+        <text id="pc3AtcLbl" x="110" y="173" text-anchor="end" font-size="14" font-weight="700" fill="var(--cyan)" style="opacity:0">ATC</text>
+      </svg>`
+  },
+
+  // =========================================================================
+  // SLIDE 4 · MOOD: EDITORIAL (3.7D Wheat Demand Boom Scene!)
+  // =========================================================================
+  {
+    type: 'stage',
+    mood: 'editorial',
+    id: 'lr-boom-scene',
+    badge: '3.7D · Scene: Wheat Boom',
+    badgeZh: '3.7D · 情境：小麦需求暴涨',
+    stepsCount: 2,
+    html: `
+      <div class="scene-head">
+        <div class="kicker">${L('Topic 3.7 · Long-Run Entry &amp; Exit Mechanism', 'Topic 3.7 · 长期自由进出调整机制')}</div>
+        <h1>${L('Can <span class="hl-g">Short-Run Profits</span> Survive the Long Run?', '<span class="hl-g">短期超额利润</span>能在长期保住吗？')}</h1>
+        <div class="editorial-rule"></div>
+      </div>
+      <div class="alert-banner">
+        <div>
+          <span class="news-tag">${L('MARKET NEWS · DEMAND SHOCK', '市场快讯 · 需求暴涨')}</span>
+          <div class="news-head" style="margin-top:8px">${L('Whole-Grain Trend Boosts Wheat Demand!', '健康全麦风潮引爆小麦需求！')}</div>
+          <div class="card-sub" style="text-align:left;margin-top:5px">${L('Market starts at Long-Run Equilibrium (P₀ = $24, π = $0), then industry demand shifts RIGHT (D₀ → D₁)!', '市场原处长期均衡（P₀ = $24, π = $0），随后行业需求右移 (D₀ → D₁)！')}</div>
+        </div>
+        <div class="big-card compact c-yellow" style="background:var(--surface-2);box-shadow:none">
+          <div class="card-tag hl">${L('ZERO ENTRY BARRIERS', '零进入壁垒')}</div>
+          <div class="card-num hl">${L('New Farms Enter!', '新农场蜂拥入场！')}</div>
+          <div class="card-sub">${L('What happens to P, Market Q &amp; Firm q?', '最终 P、市场 Q 与单厂 q 怎么变？')}</div>
+        </div>
+      </div>
+      <div class="card-row-3 stage-reveal" data-stage-step="2">
+        <div class="big-card compact c-green"><div class="card-tag hl-g">${L('Short Run', '短期结果')}</div><div class="card-num hl-g">$24 → $34</div><div class="card-sub">${L('D₀→D₁ creates +$43.7 economic profit', '需求右移带来 +$43.7 正经济利润')}</div></div>
+        <div class="big-card compact c-purple"><div class="card-tag hl-p">${L('Long-Run Entry', '长期新厂涌入')}</div><div class="card-num hl-p">S₀ → S₁</div><div class="card-sub">${L('Profits lure new farms → Market S shifts right', '利润吸引进入 → 市场供给右移')}</div></div>
+        <div class="big-card compact c-yellow"><div class="card-tag hl">${L('New LR Eq.', '新长期均衡')}</div><div class="card-num hl">P = $24 · Q ↑↑</div><div class="card-sub">${L('π back to $0 · Firm q back to q₀ = 4!', '利润归零 · 单厂产量退回 q₀ = 4！')}</div></div>
+      </div>`
+  },
+
+  // =========================================================================
+  // SLIDE 5 · MOOD: STUDIO (3.7E Exact Side-by-Side LONG-RUN ENTRY!)
+  // =========================================================================
+  {
+    type: 'canvas',
+    mood: 'studio',
+    id: 'lr-entry-anim',
+    badge: '3.7E · Long-Run Entry',
+    badgeZh: '3.7E · 双图长期进入动画',
+    kicker: L('3.7 · Constant-Cost Industry — Exact Aligned Entry Adjustment', '3.7 · 成本不变行业 — 精确对齐的长期进入过程'),
+    title: L('<span class="hl-g">D₀ → D₁</span> (Profit) ⇒ Entry <span class="hl-p">S₀ → S₁</span> (P Back to $24)', '<span class="hl-g">需求右移盈利</span> ⇒ 进入 <span class="hl-p">供给右移</span>（价格回 $24）'),
+    stepsCount: 6,
+    callouts: [
+      { step: 2, cls: 'c-green',  pos: 'top:10%; right:3%;', html: L('<span class="hl-g">SR: D₀ → D₁ Lifts P from $24 to $34!</span><small>Firm expands along MC from q₀ (4) to q₁ (4.71) and earns exact green Profit (+$43.7)!</small>', '<span class="hl-g">短期：D₀ → D₁ 将 P 从 $24 推至 $34！</span><small>企业沿 MC 扩产至 q₁ (4.71)，赚取绿色超额利润 (+$43.7)！</small>') },
+      { step: 4, cls: 'c-purple', pos: 'bottom:26%; right:2.5%;', html: L('<span class="hl-p">LR: Profits Attract Entry → S₀ → S₁!</span><small>New firms shift Market S right until P falls ALL the way back to exact min ATC ($24)!</small>', '<span class="hl-p">长期：利润吸引进入 → S₀ → S₁！</span><small>新企业入场推动市场 S 右移，直到 P 完全跌回精确 min ATC ($24)！</small>') },
+      { step: 5, cls: 'c-yellow', pos: 'bottom:26%; right:2.5%;', html: L('<span class="hl">Final Score: P = $24 · Q_mkt ↑↑ (100) · q_firm = 4!</span><small>More firms each produce original q₀ at zero economic profit!</small>', '<span class="hl">最终结局：P 复原 ($24) · 市场 Q 大增 (100) · 单厂 q 复原 (4)！</span><small>企业总数变多，但每家退回原产量 q₀ 且经济利润归零！</small>') }
+    ],
+    toolbar: `
+      <div class="predict-bar">
+        <span class="vote-badge">VOTE</span>
+        <span>${L('Constant-Cost LR result vs. start:', '长期结束后，相比最初状态：')}</span>
+        <button class="pred-opt" data-val="both" data-ans="mkt" data-ok-en="✓" data-ok-zh="✓" data-no-en="✕ Price returns to $24 (min ATC), so each firm returns to q₀ = 4!" data-no-zh="✕ 价格跌回 $24 (min ATC)，每家企业产量退回 q₀ = 4！">${L('Both Q &amp; q Higher', '市场 Q 与单厂 q 双高')}</button>
+        <button class="pred-opt" data-val="mkt" data-ans="mkt" data-ok-en="✓ Exact! Market Q ↑↑ (more firms), Firm q back to q₀!" data-ok-zh="✓ 完全正确！市场 Q 大增（企业变多），单厂 q 回原位！" data-no-en="✕" data-no-zh="✕">${L('Q_mkt ↑↑ · q_firm Same', '市场 Q 大增 · 单厂 q 不变')}</button>
+        <span class="pred-msg"></span>
+      </div>`,
+    summary: `
+      <span class="sum-tag win">${L('SR: P ↑ ($34) · q ↑ · π > 0', '短期：P↑($34) · q↑ · 正利润')}</span>
+      <span class="sum-sep">→</span>
+      <span class="sum-tag purp">${L('LR Entry: S₀ → S₁ · P ↓ to $24', '长期进入：S 右移 · P 跌回 $24')}</span>
+      <span class="sum-sep">→</span>
+      <span class="sum-tag key">${L('Q_mkt ↑↑ (100) · q_firm = 4 · π = $0', 'Q_mkt 大增 (100) · q_firm = 4 · π = $0')}</span>`,
+    svg: `
+      <svg viewBox="0 0 920 370" class="sketch">
+        <!-- LEFT: MARKET -->
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="3" d="M 75 40 L 75 316 L 405 316"/>
+        <text class="svg-label" data-step="1" x="240" y="24" text-anchor="middle" font-size="17" fill="var(--cyan)">Market</text>
+        <path class="stroke-path" data-step="1" stroke="var(--cyan)" stroke-width="3.2" d="${mktD0}"/>
+        <text class="svg-label" data-step="1" x="${xM(95).toFixed(1)}" y="${(yP(8)+4).toFixed(1)}" font-size="15.5" fill="var(--cyan)">D₀</text>
+        <path class="stroke-path" data-step="1" stroke="var(--coral)" stroke-width="3.2" d="${mktS0}"/>
+        <text class="svg-label" data-step="1" x="${xM(95).toFixed(1)}" y="${(yP(40)+4).toFixed(1)}" font-size="15.5" fill="var(--coral)">S₀</text>
+
+        <!-- D1 Boom -> exact (Q=80, P=34) -->
+        <path class="stroke-path" data-step="2" stroke="var(--green)" stroke-width="4.2" d="${mktDBoom}"/>
+        <text class="svg-label" data-step="2" x="${xM(135).toFixed(1)}" y="${(yP(8)+4).toFixed(1)}" font-size="16" fill="var(--green)">D₁</text>
+        <!-- S1 Entry -> exact (Q=100, P=24) -->
+        <path class="stroke-path" data-step="4" stroke="var(--purple)" stroke-width="4.2" d="${mktSEntry}"/>
+        <text class="svg-label" data-step="4" x="${xM(135).toFixed(1)}" y="${(yP(40)+4).toFixed(1)}" font-size="16" fill="var(--purple)">S₁</text>
+
+        <!-- RIGHT: FIRM -->
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="3" d="M 515 40 L 515 316 L 875 316"/>
+        <text class="svg-label" data-step="1" x="695" y="24" text-anchor="middle" font-size="17" fill="var(--yellow)">Firm</text>
+        <path class="stroke-path" data-step="1" stroke="var(--cyan)" stroke-width="3.8" d="${sbPathATC}"/>
+        <text class="svg-label" data-step="1" x="${(xF(5.4)+8).toFixed(1)}" y="${(yP(fATC(5.4))+5).toFixed(1)}" font-size="16" fill="var(--cyan)">ATC</text>
+        <path class="stroke-path" data-step="1" stroke="var(--coral)" stroke-width="4.2" d="${sbPathMC}"/>
+        <text class="svg-label" data-step="1" x="${(xF(5.15)+8).toFixed(1)}" y="${(yP(fMC(5.15))+5).toFixed(1)}" font-size="17" fill="var(--coral)">MC</text>
+
+        <!-- Exact Horizontal Price Transfer Lines -->
+        <path class="stroke-path" data-step="1" stroke="var(--yellow)" stroke-width="2.8" stroke-dasharray="6 4" d="M 75 ${yP(24).toFixed(1)} L 860 ${yP(24).toFixed(1)}"/>
+        <text class="svg-label" data-step="1" x="64" y="${(yP(24)+5).toFixed(1)}" text-anchor="end" font-size="15" fill="var(--yellow)">$24</text>
+        <path class="stroke-path" data-step="2" stroke="var(--green)" stroke-width="3.2" stroke-dasharray="6 4" d="M 75 ${yP(34).toFixed(1)} L 860 ${yP(34).toFixed(1)}"/>
+        <text class="svg-label" data-step="2" x="64" y="${(yP(34)+5).toFixed(1)}" text-anchor="end" font-size="15" fill="var(--green)">$34</text>
+
+        <!-- Exact SR Profit Box: yP(34) down to yP(atcProf), width xF(qProf)-515 -->
+        <rect class="cell-hl" data-step="2" x="515" y="${yP(34).toFixed(1)}" width="${(xF(qProf)-515).toFixed(1)}" height="${(yP(atcProf)-yP(34)).toFixed(1)}" fill="rgba(74,222,128,.26)" stroke="var(--green)" stroke-width="2"/>
+        <circle class="cell-hl" data-step="2" cx="${xM(80).toFixed(1)}" cy="${yP(34).toFixed(1)}" r="6" fill="var(--green)"/>
+        <circle class="cell-hl" data-step="2" cx="${xF(qProf).toFixed(1)}" cy="${yP(34).toFixed(1)}" r="6" fill="var(--green)"/>
+
+        <!-- Exact LR Equilibrium Dots -->
+        <circle class="cell-hl" data-step="4" cx="${xM(100).toFixed(1)}" cy="${yP(24).toFixed(1)}" r="7" fill="var(--purple)"/>
+        <path class="stroke-path" data-step="4" stroke="var(--purple)" stroke-width="2" stroke-dasharray="4 4" d="M ${xM(100).toFixed(1)} ${yP(24).toFixed(1)} L ${xM(100).toFixed(1)} 316"/>
+        <text class="svg-label" data-step="1" x="${xM(60).toFixed(1)}" y="340" text-anchor="middle" font-size="15">Q₀ (60)</text>
+        <text class="svg-label" data-step="4" x="${xM(100).toFixed(1)}" y="340" text-anchor="middle" font-size="16" fill="var(--purple)">Q₂ (100 ↑)</text>
+        <circle class="cell-hl" data-step="4" cx="${xF(4).toFixed(1)}" cy="${yP(24).toFixed(1)}" r="7" fill="var(--yellow)"/>
+        <text class="svg-label" data-step="1" x="${xF(4).toFixed(1)}" y="340" text-anchor="middle" font-size="15.5" fill="var(--yellow)">q₀ (4)</text>
+      </svg>`
+  },
+
+  // =========================================================================
+  // SLIDE 6 · MOOD: STUDIO (3.7F Exact Side-by-Side LONG-RUN EXIT!)
+  // =========================================================================
+  {
+    type: 'canvas',
+    mood: 'studio',
+    id: 'lr-exit-anim',
+    badge: '3.7F · Long-Run Exit',
+    badgeZh: '3.7F · 双图长期退出动画',
+    kicker: L('3.7 · Mirror Mechanism — What If Demand FALLS Instead?', '3.7 · 镜像机制 — 如果行业需求暴跌呢？'),
+    title: L('<span class="hl-r">D₀ → D₁</span> (Loss) ⇒ Exit <span class="hl-p">S₀ → S₁</span> (P Back to $24)', '<span class="hl-r">需求左移亏损</span> ⇒ 退出 <span class="hl-p">供给左移</span>（价格回 $24）'),
+    stepsCount: 5,
+    callouts: [
+      { step: 2, cls: 'c-coral',  pos: 'top:10%; right:3%;', html: L('<span class="hl-r">SR: D₀ → D₁ Drops P from $24 to $19!</span><small>Firm cuts q₀ (4) → q₁ (3.53) and suffers exact red Loss (−$18.9), staying open since $19 &gt; min AVC ($15)!</small>', '<span class="hl-r">短期：D₀ → D₁ 将 P 从 $24 打落至 $19！</span><small>企业减产至 q₁ (3.53) 蒙受红框亏损 (−$18.9)，因 $19 &gt; min AVC ($15) 短期仍营业！</small>') },
+      { step: 4, cls: 'c-purple', pos: 'top:10%; right:3%;', html: L('<span class="hl-p">LR: Losses Force Firms to EXIT → S₀ → S₁!</span><small>Market Supply shifts LEFT until P rises back to $24 (min ATC). Surviving farms expand back to q₀ = 4 (π = $0)!</small>', '<span class="hl-p">长期：亏损迫使企业退场 → S₀ → S₁！</span><small>市场供给左移把 P 推回 $24 (min ATC)。留存企业产量回升至 q₀ = 4（利润归零）！</small>') }
+    ],
+    summary: `
+      <span class="sum-tag warn">${L('SR: P ↓ ($19) · q ↓ · Loss < 0', '短期：P↓($19) · q↓ · 亏损')}</span>
+      <span class="sum-sep">→</span>
+      <span class="sum-tag purp">${L('LR Exit: S₀ → S₁ (Left) · P ↑ to $24', '长期退出：S 左移 · P 回升至 $24')}</span>
+      <span class="sum-sep">→</span>
+      <span class="sum-tag key">${L('Q_mkt ↓↓ (40) · Surviving q = 4 · π = $0', 'Q_mkt 大降 (40) · 留存单厂 q = 4 · π = $0')}</span>`,
+    svg: `
+      <svg viewBox="0 0 920 370" class="sketch">
+        <!-- LEFT: MARKET -->
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="3" d="M 75 40 L 75 316 L 405 316"/>
+        <text class="svg-label" data-step="1" x="240" y="24" text-anchor="middle" font-size="17" fill="var(--cyan)">Market</text>
+        <path class="stroke-path" data-step="1" stroke="var(--cyan)" stroke-width="3.2" d="${mktD0}"/>
+        <text class="svg-label" data-step="1" x="${xM(95).toFixed(1)}" y="${(yP(8)+4).toFixed(1)}" font-size="15.5" fill="var(--cyan)">D₀</text>
+        <path class="stroke-path" data-step="1" stroke="var(--coral)" stroke-width="3.2" d="${mktS0}"/>
+        <text class="svg-label" data-step="1" x="${xM(95).toFixed(1)}" y="${(yP(40)+4).toFixed(1)}" font-size="15.5" fill="var(--coral)">S₀</text>
+
+        <!-- D1 Slump -> exact (Q=50, P=19) -->
+        <path class="stroke-path" data-step="2" stroke="var(--coral)" stroke-width="4.2" d="${mktDSlump}"/>
+        <text class="svg-label" data-step="2" x="${xM(75).toFixed(1)}" y="${(yP(8)+4).toFixed(1)}" font-size="16" fill="var(--coral)">D₁</text>
+        <!-- S1 Exit -> exact (Q=40, P=24) -->
+        <path class="stroke-path" data-step="4" stroke="var(--purple)" stroke-width="4.2" d="${mktSExit}"/>
+        <text class="svg-label" data-step="4" x="${xM(75).toFixed(1)}" y="${(yP(40)+4).toFixed(1)}" font-size="16" fill="var(--purple)">S₁</text>
+
+        <!-- RIGHT: FIRM -->
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="3" d="M 515 40 L 515 316 L 875 316"/>
+        <text class="svg-label" data-step="1" x="695" y="24" text-anchor="middle" font-size="17" fill="var(--yellow)">Firm</text>
+        <path class="stroke-path" data-step="1" stroke="var(--green)" stroke-width="2.8" d="${sbPathAVC}"/>
+        <text class="svg-label" data-step="1" x="${(xF(5.4)+8).toFixed(1)}" y="${(yP(fAVC(5.4))+5).toFixed(1)}" font-size="15" fill="var(--green)">AVC</text>
+        <path class="stroke-path" data-step="1" stroke="var(--cyan)" stroke-width="3.8" d="${sbPathATC}"/>
+        <text class="svg-label" data-step="1" x="${(xF(5.4)+8).toFixed(1)}" y="${(yP(fATC(5.4))+5).toFixed(1)}" font-size="16" fill="var(--cyan)">ATC</text>
+        <path class="stroke-path" data-step="1" stroke="var(--coral)" stroke-width="4.2" d="${sbPathMC}"/>
+        <text class="svg-label" data-step="1" x="${(xF(5.15)+8).toFixed(1)}" y="${(yP(fMC(5.15))+5).toFixed(1)}" font-size="17" fill="var(--coral)">MC</text>
+
+        <!-- Exact Horizontal Price Lines ($24 and $19) -->
+        <path class="stroke-path" data-step="1" stroke="var(--yellow)" stroke-width="2.8" stroke-dasharray="6 4" d="M 75 ${yP(24).toFixed(1)} L 860 ${yP(24).toFixed(1)}"/>
+        <text class="svg-label" data-step="1" x="64" y="${(yP(24)+5).toFixed(1)}" text-anchor="end" font-size="15" fill="var(--yellow)">$24</text>
+        <path class="stroke-path" data-step="2" stroke="var(--coral)" stroke-width="3.2" stroke-dasharray="6 4" d="M 75 ${yP(19).toFixed(1)} L 860 ${yP(19).toFixed(1)}"/>
+        <text class="svg-label" data-step="2" x="64" y="${(yP(19)+5).toFixed(1)}" text-anchor="end" font-size="15" fill="var(--coral)">$19</text>
+
+        <!-- Exact SR Loss Box: yP(atcLoss) down to yP(19), width xF(qLoss)-515 -->
+        <rect class="cell-hl" data-step="2" x="515" y="${yP(atcLoss).toFixed(1)}" width="${(xF(qLoss)-515).toFixed(1)}" height="${(yP(19)-yP(atcLoss)).toFixed(1)}" fill="rgba(251,113,133,.28)" stroke="var(--coral)" stroke-width="2"/>
+        <circle class="cell-hl" data-step="2" cx="${xM(50).toFixed(1)}" cy="${yP(19).toFixed(1)}" r="6" fill="var(--coral)"/>
+        <circle class="cell-hl" data-step="2" cx="${xF(qLoss).toFixed(1)}" cy="${yP(19).toFixed(1)}" r="6" fill="var(--coral)"/>
+
+        <!-- Exact LR Equilibrium Dots -->
+        <circle class="cell-hl" data-step="4" cx="${xM(40).toFixed(1)}" cy="${yP(24).toFixed(1)}" r="7" fill="var(--purple)"/>
+        <path class="stroke-path" data-step="4" stroke="var(--purple)" stroke-width="2" stroke-dasharray="4 4" d="M ${xM(40).toFixed(1)} ${yP(24).toFixed(1)} L ${xM(40).toFixed(1)} 316"/>
+        <text class="svg-label" data-step="1" x="${(xM(60)+8).toFixed(1)}" y="336" text-anchor="middle" font-size="14.5">Q₀ (60)</text>
+        <text class="svg-label" data-step="4" x="${(xM(40)-8).toFixed(1)}" y="356" text-anchor="middle" font-size="15" fill="var(--purple)">Q₂ (40 ↓)</text>
+        <circle class="cell-hl" data-step="4" cx="${xF(4).toFixed(1)}" cy="${yP(24).toFixed(1)}" r="7" fill="var(--yellow)"/>
+        <text class="svg-label" data-step="1" x="${xF(4).toFixed(1)}" y="340" text-anchor="middle" font-size="15.5" fill="var(--yellow)">q₀ (4)</text>
+      </svg>`
+  },
+
+  // =========================================================================
+  // SLIDE 7 · MOOD: EXAM (3.7G 5-Step AP FRQ Causal Chain Builder!)
+  // =========================================================================
+  {
+    type: 'exam',
+    mood: 'exam',
+    id: 'pc-chain',
+    badge: '3.7G · Causal Chain Builder',
+    badgeZh: '3.7G · 长期退出因果链积木',
+    html: `
+      <div class="exam-sheet">
+        <div class="exam-banner"><span>AP® FRQ LOGIC BUILDER · LONG-RUN EXIT MECHANISM</span><span>CLICK CARDS IN EXACT ORDER (1 → 5)</span></div>
+        <div class="exam-stem">${L('A perfectly competitive market starts in long-run equilibrium. Then consumer tastes turn against the product. Click the 5 cards in order to build the <strong>full-credit AP causal chain</strong>:', '某完全竞争市场原处长期均衡，随后消费者偏好下降。按顺序点击 5 块积木，拼出<strong>AP 满分长期退出逻辑链</strong>：')}</div>
+        <div class="chain-slots" id="pcSlots">
+          <div class="chain-slot" data-slot="0"><span class="slot-num">Step 1</span><span class="slot-txt">—</span></div>
+          <div class="chain-slot" data-slot="1"><span class="slot-num">Step 2</span><span class="slot-txt">—</span></div>
+          <div class="chain-slot" data-slot="2"><span class="slot-num">Step 3</span><span class="slot-txt">—</span></div>
+          <div class="chain-slot" data-slot="3"><span class="slot-num">Step 4</span><span class="slot-txt">—</span></div>
+          <div class="chain-slot" data-slot="4"><span class="slot-num">Step 5</span><span class="slot-txt">—</span></div>
+        </div>
+        <div class="chain-pool" id="pcPool">
+          <button class="chain-chip" data-cid="3">${L('Firms EXIT → Market Supply shifts LEFT (S₀→S₁)', '企业退出 → 市场供给左移 (S₀→S₁)')}</button>
+          <button class="chain-chip" data-cid="1">${L('Market P falls below min ATC', '市场价 P 跌破 min ATC')}</button>
+          <button class="chain-chip" data-cid="4">${L('P rises back to min ATC (π = $0, Q_mkt ↓↓)', 'P 回升至 min ATC（π=$0，市场 Q 大降）')}</button>
+          <button class="chain-chip" data-cid="0">${L('Market Demand shifts LEFT (D₀→D₁)', '行业需求向左平移 (D₀→D₁)')}</button>
+          <button class="chain-chip" data-cid="2">${L('Existing firms suffer SR Economic Losses', '在位企业蒙受短期经济亏损')}</button>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn-primary" id="verifyPcChain">${L('Verify Logic Chain ✓', '检验因果链 ✓')}</button>
+          <button class="btn-soft" id="resetPcChain">${L('Reset', '清空重排')}</button>
+        </div>
+        <div id="pcChainExp" class="quiz-exp"></div>
+      </div>`
+  },
+
+  // =========================================================================
+  // SLIDE 8 · MOOD: LAB (3.7H EXACT MATHEMATICALLY COUPLED SIDE-BY-SIDE DRAG!)
+  // =========================================================================
+  {
+    type: 'canvas',
+    mood: 'lab',
+    id: 'coupled-drag-lab',
+    badge: '3.7H · Coupled Drag Lab',
+    badgeZh: '3.7H · 双图实时联动拖拽实验台',
+    kicker: L('You Draw It · Drag Market Supply S on Left &amp; Watch Firm Exact MC/ATC React Live!', '动手画图 · 拖动左侧市场供给 S，实时看右侧企业精确 MC/ATC 联动！'),
+    title: L('<span class="hl-c">Coupled Lab:</span> Restore Long-Run Equilibrium!', '<span class="hl-c">双图联动：</span>亲手恢复长期均衡！'),
+    stepsCount: 1,
+    toolbar: `
+      <div class="seg-group">
+        <button class="seg-btn active" data-cptask="0">${L('1. Entry (Profit → $0)', '1. 进入 (盈利→归零)')}</button>
+        <button class="seg-btn" data-cptask="1">${L('2. Exit (Loss → $0)', '2. 退出 (亏损→归零)')}</button>
+      </div>
+      <button class="btn-primary" id="checkCoupledBtn">${L('Check My Graph ✓', '检查我的画图 ✓')}</button>
+      <button class="btn-soft" id="hintCoupledBtn">${L('Show Target S₁', '显示目标 S₁')}</button>
+      <button class="btn-soft" id="resetCoupledBtn">${L('Reset', '重置')}</button>`,
+    summary: `<span id="coupledPrompt" class="sum-tag key">${L(COUPLED_TASKS[0].promptEn, COUPLED_TASKS[0].promptZh)}</span>`,
+    svg: `
+      <svg id="coupledSvg" viewBox="0 0 920 370" class="sketch">
+        <defs>
+          <filter id="pillShadow" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.22"/>
+          </filter>
+        </defs>
+        <!-- LEFT: MARKET -->
+        <path stroke="var(--ink)" stroke-width="3" fill="none" d="M 75 40 L 75 316 L 405 316"/>
+        <text class="svg-label shown" data-en="Market (Drag S ↔)" data-zh="行业市场（拖动 S ↔）" x="240" y="24" text-anchor="middle" font-size="17" fill="var(--cyan)">Market (Drag S ↔)</text>
+        <text class="svg-label shown" x="64" y="48" text-anchor="end" font-size="15.5">P</text>
+        <text class="svg-label shown" x="415" y="322" font-size="16">Q</text>
+
+        <!-- Dynamic Market Demand D1 -->
+        <path id="cpDPath" stroke="var(--green)" stroke-width="4" fill="none" d="${mktDBoom}"/>
+        <text id="cpDLbl" class="svg-label shown" x="${xM(135).toFixed(1)}" y="${(yP(8)+4).toFixed(1)}" font-size="16" fill="var(--green)">D₁</text>
+        <!-- Ghost original S0 -->
+        <path stroke="var(--coral)" stroke-opacity=".28" stroke-width="2.5" stroke-dasharray="5 5" fill="none" d="${mktS0}"/>
+        <!-- Target S1 Ghost (toggled by Show Target!) -->
+        <path id="cpTargetS" stroke="var(--green)" stroke-width="3.5" stroke-dasharray="7 5" fill="none" d="${mktSEntry}" style="opacity:0;transition:opacity .25s"/>
+
+        <!-- Draggable Market Supply S -->
+        <g id="cpSGrp" class="drag-s">
+          <path stroke="transparent" stroke-width="30" fill="none" d="${mktS0}"/>
+          <path stroke="var(--purple)" stroke-width="4.8" fill="none" d="${mktS0}"/>
+          <rect x="${(xM(92)-46).toFixed(1)}" y="${(yP(40)-28).toFixed(1)}" width="92" height="27" rx="9" fill="var(--purple)" filter="url(#pillShadow)"/>
+          <text class="svg-label shown" data-en="↔ Drag S" data-zh="↔ 拖 S" x="${xM(92).toFixed(1)}" y="${(yP(40)-10).toFixed(1)}" text-anchor="middle" font-size="13.5" fill="#ffffff">↔ Drag S</text>
+        </g>
+
+        <!-- RIGHT: FIRM (EXACT CALCULUS CURVES) -->
+        <path stroke="var(--ink)" stroke-width="3" fill="none" d="M 515 40 L 515 316 L 875 316"/>
+        <text class="svg-label shown" data-en="Firm (Live Exact)" data-zh="代表性企业（实时联动）" x="612" y="24" text-anchor="middle" font-size="17" fill="var(--yellow)">Firm (Live Exact)</text>
+        <text class="svg-label shown" x="886" y="322" font-size="16">q</text>
+
+        <!-- Exact Live Profit/Loss Box (spans yP(P) to yP(fATC(q*))) -->
+        <rect id="cpProfitBox" x="515" y="${yP(34).toFixed(1)}" width="${(xF(qProf)-515).toFixed(1)}" height="${(yP(atcProf)-yP(34)).toFixed(1)}" fill="rgba(21,128,61,.24)" stroke="var(--green)" stroke-width="2"/>
+        <text id="cpProfitLbl" x="646" y="146" text-anchor="middle" font-size="14.5" font-weight="800" fill="var(--green)">Profit +$43.7</text>
+
+        <path stroke="var(--green)" stroke-width="2.6" fill="none" d="${sbPathAVC}"/>
+        <text class="svg-label shown" x="${(xF(5.4)+8).toFixed(1)}" y="${(yP(fAVC(5.4))+5).toFixed(1)}" font-size="14.5" fill="var(--green)">AVC</text>
+        <path stroke="var(--cyan)" stroke-width="3.8" fill="none" d="${sbPathATC}"/>
+        <text class="svg-label shown" x="${(xF(5.4)+8).toFixed(1)}" y="${(yP(fATC(5.4))+5).toFixed(1)}" font-size="16" fill="var(--cyan)">ATC</text>
+        <path stroke="var(--coral)" stroke-width="4.2" fill="none" d="${sbPathMC}"/>
+        <text class="svg-label shown" x="${(xF(5.15)+8).toFixed(1)}" y="${(yP(fMC(5.15))+5).toFixed(1)}" font-size="17" fill="var(--coral)">MC</text>
+
+        <!-- Reference min ATC dot -->
+        <circle cx="${xF(4).toFixed(1)}" cy="${yP(24).toFixed(1)}" r="4.5" fill="var(--cyan)"/>
+
+        <!-- Live Coupled Price Line across BOTH panels + Exact Dots -->
+        <line id="cpPLine" x1="75" y1="${yP(34).toFixed(1)}" x2="860" y2="${yP(34).toFixed(1)}" stroke="var(--yellow)" stroke-width="3.2" stroke-dasharray="7 5"/>
+        <circle id="cpMktDot" cx="${xM(80).toFixed(1)}" cy="${yP(34).toFixed(1)}" r="7" fill="var(--yellow)"/>
+        <circle id="cpFirmDot" cx="${xF(qProf).toFixed(1)}" cy="${yP(34).toFixed(1)}" r="7" fill="var(--yellow)"/>
+        <circle id="cpAtcDot" cx="${xF(qProf).toFixed(1)}" cy="${yP(atcProf).toFixed(1)}" r="5.5" fill="var(--cyan)"/>
+        <line id="cpQDrop" x1="${xF(qProf).toFixed(1)}" y1="${yP(34).toFixed(1)}" x2="${xF(qProf).toFixed(1)}" y2="316" stroke="var(--yellow)" stroke-width="1.8" stroke-dasharray="4 4"/>
+      </svg>
+      <div class="drag-hud" id="cpHud">P: $34.0 · q*: 4.71 · π: +$43.7</div>
+      <div class="drag-toast" id="cpToast"></div>`
+  },
+
+  // =========================================================================
+  // SLIDE 9 · MOOD: STUDIO (3.7I Productive vs. Allocative Efficiency — SR vs LR!)
+  // =========================================================================
+  {
+    type: 'canvas',
+    mood: 'studio',
+    id: 'pc-efficiency',
+    badge: '3.7I · Productive & Allocative Efficiency',
+    badgeZh: '3.7I · 生产效率与配置效率（短期 vs 长期）',
+    kicker: L('3.7 · PRD-3.B (The AP Gold Standard — Know SR vs. LR!)', '3.7 · PRD-3.B（AP 效率黄金标尺 — 必考短期与长期区别！）'),
+    title: L('Long-Run PC Hits <span class="hl-c">Productive</span> &amp; <span class="hl-g">Allocative</span> Efficiency!', '完全竞争长期均衡<span class="hl-c">双效率</span>同时满分！'),
+    stepsCount: 4,
+    spiral: {
+      btn: L('Unit 4 Preview: Monopoly Fails BOTH! ↗', 'Unit 4 伏笔：垄断两项效率全失败 ↗'),
+      body: L('<strong>Unit 4 Preview:</strong> Every market structure in Unit 4 (Monopoly, Monopolistic Competition) gets graded against THIS exact point! Because imperfect competitors face downward-sloping demand (<code>P &gt; MR</code>), they stop where <code>P &gt; MC</code> (allocatively inefficient → DWL!) and <code>P &gt; min ATC</code> (productively inefficient)!', '<strong>Unit 4 对比伏笔：</strong>Unit 4 的垄断与垄断竞争全都要拿这个点当标尺！不完全竞争者因 <code>P &gt; MR</code>，必然停在 <code>P &gt; MC</code>（配置无效率、产生 DWL）且偏离 <code>min ATC</code>（生产无效率）！')
+    },
+    callouts: [
+      { step: 2, cls: 'c-cyan',  pos: 'top:10%; right:3%;', html: L('<span class="hl-c">1. Productive Efficiency: P = min ATC</span><small>Lowest possible cost per unit! Holds <strong>ONLY in Long-Run Equilibrium</strong> (in SR profit/loss, q* ≠ 4 so ATC &gt; min ATC)!</small>', '<span class="hl-c">1. 生产效率：P = min ATC</span><small>以最低单位成本生产！<strong>仅在长期均衡</strong>满足（短期盈利或亏损时 q* ≠ 4，偏离最低成本）！</small>') },
+      { step: 3, cls: 'c-green', pos: 'bottom:16%; right:3%;', html: L('<span class="hl-g">2. Allocative Efficiency: P = MC</span><small>Society’s valuation (MB = P) equals MC → Max Total Surplus &amp; Zero DWL! Holds in <strong>BOTH Short Run &amp; Long Run</strong> because P = MR always!</small>', '<span class="hl-g">2. 配置效率：P = MC</span><small>消费者边际估值等于边际成本 → 总剩余最大、DWL = $0！因价格接受者永远 P = MR，故<strong>短期与长期皆满足</strong>！</small>') }
+    ],
+    summary: `
+      <span class="sum-tag info">${L('Productive (P = min ATC): LR ONLY', '生产效率 (P = min ATC)：仅长期')}</span>
+      <span class="sum-sep">·</span>
+      <span class="sum-tag win">${L('Allocative (P = MC): BOTH SR &amp; LR!', '配置效率 (P = MC)：短期与长期皆满足！')}</span>`,
+    svg: `
+      <svg viewBox="0 0 880 370" class="sketch">
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="3" d="M 120 26 L 120 322 L 660 322"/>
+        <text class="svg-label" data-step="1" x="120" y="16" text-anchor="middle" font-size="17">P, Cost</text>
+        <text class="svg-label" data-step="1" x="676" y="328" font-size="18">q</text>
+
+        <path class="stroke-path" data-step="1" stroke="var(--cyan)" stroke-width="4" d="${wPathATC}"/>
+        <text class="svg-label" data-step="1" x="${(xW(5.4)+8).toFixed(1)}" y="${(yW(fATC(5.4))+5).toFixed(1)}" font-size="18" fill="var(--cyan)">ATC</text>
+        <path class="stroke-path" data-step="1" stroke="var(--coral)" stroke-width="4.4" d="${wPathMC}"/>
+        <text class="svg-label" data-step="1" x="${(xW(5.15)+8).toFixed(1)}" y="${(yW(fMC(5.15))+5).toFixed(1)}" font-size="18" fill="var(--coral)">MC</text>
+        <path class="stroke-path" data-step="1" stroke="var(--yellow)" stroke-width="3.8" d="M 120 ${yW(24).toFixed(1)} L 645 ${yW(24).toFixed(1)}"/>
+        <text class="svg-label" data-step="1" x="645" y="${(yW(24)+19).toFixed(1)}" text-anchor="end" font-size="16" fill="var(--yellow)">MR = D = AR = P</text>
+
+        <!-- Exact Intersection at (xW(4)=472, yW(24)=173.2) -->
+        <circle class="stroke-path" data-step="2" cx="${xW(4).toFixed(1)}" cy="${yW(24).toFixed(1)}" r="13" stroke="var(--green)" stroke-width="4"/>
+        <path class="stroke-path" data-step="2" stroke="var(--green)" stroke-width="2.2" stroke-dasharray="4 4" d="M ${xW(4).toFixed(1)} ${yW(24).toFixed(1)} L ${xW(4).toFixed(1)} 322"/>
+        <text class="svg-label" data-step="2" x="${xW(4).toFixed(1)}" y="346" text-anchor="middle" font-size="17" fill="var(--green)">q_LR = 4 ★</text>
+        <text class="svg-label" data-step="3" x="110" y="${(yW(24)+5).toFixed(1)}" text-anchor="end" font-size="16.5" fill="var(--yellow)">$24 ★</text>
+      </svg>`
+  },
+
+  // =========================================================================
+  // SLIDE 10 · MOOD: EDITORIAL (3.7J Constant / Increasing / Decreasing Cost LRS)
+  // =========================================================================
+  {
+    type: 'stage',
+    mood: 'editorial',
+    id: 'lrs-types',
+    badge: '3.7J · Long-Run Industry Supply',
+    badgeZh: '3.7J · 三类行业长期供给曲线',
+    stepsCount: 2,
+    html: `
+      <div class="scene-head">
+        <div class="kicker">${L('Topic 3.7 · Why Input Prices Shape LRS', 'Topic 3.7 · 行业扩张时的投入品价格效应')}</div>
+        <h1>${L('3 Shapes of <span class="hl">Long-Run Supply (LRS)</span>', '长期行业供给曲线 <span class="hl">LRS</span> 的三种形态')}</h1>
+        <div class="editorial-rule"></div>
+      </div>
+      <div class="card-row-3">
+        <div class="big-card c-yellow">
+          <div class="card-tag hl">${L('Constant-Cost (Default)', '成本不变行业（默认）')}</div>
+          <svg viewBox="0 0 220 105" style="width:100%;height:92px">
+            <path d="M 28 14 L 28 88 L 200 88" stroke="var(--ink)" stroke-width="2.4" fill="none"/>
+            <line x1="28" y1="52" x2="190" y2="52" stroke="var(--yellow)" stroke-width="4.2"/>
+            <text x="188" y="42" text-anchor="end" font-size="14" font-weight="800" fill="var(--yellow)">LRS (Flat)</text>
+          </svg>
+          <div class="card-sub">${L('Entry leaves input prices unchanged → ATC stays put → P returns to exact P₀', '入场不改变原料价 → ATC 不动 → 长期 P 精确回到 P₀')}</div>
+        </div>
+        <div class="big-card c-coral">
+          <div class="card-tag hl-r">${L('Increasing-Cost', '成本递增行业')}</div>
+          <svg viewBox="0 0 220 105" style="width:100%;height:92px">
+            <path d="M 28 14 L 28 88 L 200 88" stroke="var(--ink)" stroke-width="2.4" fill="none"/>
+            <line x1="34" y1="76" x2="190" y2="26" stroke="var(--coral)" stroke-width="4.2"/>
+            <text x="188" y="22" text-anchor="end" font-size="14" font-weight="800" fill="var(--coral)">LRS ↑</text>
+          </svg>
+          <div class="card-sub">${L('Entry bids up scarce inputs → firm ATC shifts UP → new P_LR &gt; P₀', '扩产争抢稀缺要素 → ATC 上移 → 长期均衡价 P_LR 更高')}</div>
+        </div>
+        <div class="big-card c-green">
+          <div class="card-tag hl-g">${L('Decreasing-Cost', '成本递减行业')}</div>
+          <svg viewBox="0 0 220 105" style="width:100%;height:92px">
+            <path d="M 28 14 L 28 88 L 200 88" stroke="var(--ink)" stroke-width="2.4" fill="none"/>
+            <line x1="34" y1="26" x2="190" y2="76" stroke="var(--green)" stroke-width="4.2"/>
+            <text x="188" y="68" text-anchor="end" font-size="14" font-weight="800" fill="var(--green)">LRS ↓</text>
+          </svg>
+          <div class="card-sub">${L('Bigger industry lowers shared input costs → ATC shifts DOWN → P_LR &lt; P₀', '产业配套成熟拉低成本 → ATC 下移 → 长期均衡价更低')}</div>
+        </div>
+      </div>
+      <div class="stage-reveal" data-stage-step="2" style="text-align:center">
+        <span class="sum-tag key" style="font-size:14.5px;padding:6px 15px">${L('AP Default Rule: Unless input costs are mentioned, ALWAYS assume a Constant-Cost Industry (horizontal LRS)!', 'AP 默认准则：除非题干明说要素价格变化，一律按成本不变行业（水平 LRS）作答！')}</span>
+      </div>`
+  },
+
+  // =========================================================================
+  // SLIDE 11 · MOOD: STUDIO (3.7K Lump-Sum Tax vs. Per-Unit Tax in PC!)
+  // =========================================================================
+  {
+    type: 'stage',
+    mood: 'studio',
+    id: 'pc-taxes',
+    badge: '3.7K · Lump-Sum vs. Per-Unit Tax',
+    badgeZh: '3.7K · 固定税 vs. 从量税',
+    stepsCount: 2,
+    html: `
+      <div class="scene-head">
+        <div class="kicker">${L('Topic 3.7 · High-Yield AP Exam Comparison', 'Topic 3.7 · AP 压轴高频对比')}</div>
+        <h1>${L('<span class="hl-p">Lump-Sum Tax</span> vs. <span class="hl-r">Per-Unit Tax</span> (SR &amp; LR)', '<span class="hl-p">固定税</span> vs. <span class="hl-r">从量税</span>（短期与长期影响）')}</h1>
+      </div>
+      <div class="card-row-2" style="max-width:980px">
+        <div class="big-card c-purple">
+          <div class="card-tag hl-p">${L('Lump-Sum Tax (Fixed Cost ↑)', '一次性固定税（FC ↑）')}</div>
+          <div class="card-num hl-p">${L('SR: q* UNCHANGED!', '短期：单厂 q* 不变！')}</div>
+          <div class="card-sub">${L('Only ATC shifts UP (MC untouched) → Firm incurs SR Loss → LR Firms EXIT → Market S ← → Market P ↑!', '只有 ATC 上移（MC 不动）→ 短期亏损 → 长期企业退出 → 市场 S 左移 → 市场价 P 上升！')}</div>
+        </div>
+        <div class="big-card c-coral">
+          <div class="card-tag hl-r">${L('Per-Unit Tax (MC &amp; ATC ↑)', '从量税（MC 与 ATC 同升）')}</div>
+          <div class="card-num hl-r">${L('SR: q* FALLS ↓!', '短期：单厂 q* 立刻下降！')}</div>
+          <div class="card-sub">${L('BOTH MC and ATC shift UP → Market S shifts left immediately (P ↑, Q ↓) → SR Loss → LR Exit raises P further!', 'MC 与 ATC 同升 → 短期产量立减、市场价上升 → 若仍亏则长期继续退出！')}</div>
+        </div>
+      </div>
+      <div class="stage-reveal" data-stage-step="2" style="text-align:center">
+        <span class="sum-tag key" style="font-size:14.5px;padding:6px 15px">${L('Key Distinction: Lump-Sum changes SR Q? NO! · Changes LR Market P &amp; # of Firms? YES (via Exit)!', '核心区分：固定税改短期产量吗？不改！· 改长期价格与企业数吗？会（引发亏损退出）！')}</span>
+      </div>`
+  },
+
+  // =========================================================================
+  // SLIDE 12 · MOOD: EXAM (3.7 Capstone — Brody's Trumpets AP FRQ 7 Sheet!)
+  // =========================================================================
+  {
+    type: 'exam',
+    mood: 'exam',
+    id: 'brody-frq',
+    badge: '3.7 · AP FRQ 7 Capstone',
+    badgeZh: '3.7 · AP FRQ 7 压轴真题',
+    html: `
+      <div class="exam-sheet">
+        <div class="exam-banner"><span>AP® MICROECONOMICS · UNIT 3 FRQ 7 (BRODY’S TRUMPETS)</span><span>2026 AP CLASSROOM SCORING GUIDE</span></div>
+        <div class="exam-stem">${L('Brody sells trumpets in a perfectly competitive market at <strong>P = $60</strong>. Fixed Cost is <strong>$240</strong>. At <strong>Q = 6</strong>, Total Variable Cost is <strong>$240</strong> (so TC = $480, π = −$120). At his profit-maximizing quantity <strong>Q* = 10</strong> (where MR = MC = $60), TVC = <strong>$420</strong> (so TC = $660). Solve:', 'Brody 在完全竞争市场以 <strong>P = $60</strong> 卖小号，固定成本 <strong>$240</strong>。当 <strong>Q = 6</strong> 时 TVC = <strong>$240</strong>（TC = $480，利润 −$120）；在利润最大产量 <strong>Q* = 10</strong>（MR = MC = $60）处 TVC = <strong>$420</strong>（TC = $660）。请作答：')}</div>
+        <div class="tool-bar" style="gap:14px;justify-content:flex-start;padding:4px 0">
+          <label style="font-weight:700">${L('(a) ATC at Q = 6:', '(a) Q = 6 时的 ATC：')}
+            <select id="b7Atc" class="tbl-select"><option value="">...</option><option value="40">$40</option><option value="60">$60</option><option value="80">$80</option></select>
+          </label>
+          <label style="font-weight:700">${L('(b) Economic Profit at Q* = 10:', '(b) Q* = 10 的经济利润：')}
+            <select id="b7Pi" class="tbl-select"><option value="">...</option><option value="-60">−$60</option><option value="-120">−$120</option><option value="-240">−$240</option></select>
+          </label>
+          <label style="font-weight:700">${L('(c) Long-Run Market Price will:', '(c) 长期市场价格将：')}
+            <select id="b7LrP" class="tbl-select"><option value="">...</option><option value="inc" data-en="Increase" data-zh="上升">Increase</option><option value="dec" data-en="Decrease" data-zh="下降">Decrease</option><option value="same" data-en="Stay the same" data-zh="不变">Stay the same</option></select>
+          </label>
+        </div>
+        <div class="tool-bar" style="gap:10px;justify-content:flex-start">
+          <input id="b7Reason" class="frq-reason" type="text" placeholder="Explain part (c) in 1 crisp AP sentence..." data-ph-en="Explain part (c) in 1 crisp AP sentence..." data-ph-zh="用一句话解释第 (c) 问长期市场价格变化的原因...">
+          <button class="btn-primary" id="verifyB7Btn">${L('Check &amp; Show Rubric ✓', '核对并显示评分标准 ✓')}</button>
+        </div>
+        <div id="b7Exp" class="quiz-exp"></div>
+      </div>`
+  }
+];
+
+let slideIdx = 0, stepIdx = 0, pc3State = 'prof';
+let pcChain = [null, null, null, null, null];
+let cpTaskIdx = 0, cpDxQ = 0, cpShowTarget = false;
+const stage = document.getElementById('stage');
+
+// Live Pen (D)
+const drawCanvas = document.getElementById('drawCanvas'), penDock = document.getElementById('penDock'), penBtn = document.getElementById('penBtn');
+const pCtx = drawCanvas.getContext('2d');
+let penActive = false, penDrawing = false, penColor = '#e11d48', penStrokes = [], curStroke = null;
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  drawCanvas.width = Math.floor(window.innerWidth * dpr); drawCanvas.height = Math.floor(window.innerHeight * dpr);
+  drawCanvas.style.width = window.innerWidth + 'px'; drawCanvas.style.height = window.innerHeight + 'px';
+  pCtx.setTransform(dpr, 0, 0, dpr, 0, 0); redrawPen();
+}
+function redrawPen() {
+  pCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  penStrokes.forEach(s => {
+    if (s.pts.length < 2) return;
+    pCtx.save(); pCtx.strokeStyle = s.col; pCtx.lineWidth = s.col === '#eab308' ? 12 : 4; pCtx.globalAlpha = s.col === '#eab308' ? 0.42 : 0.92;
+    pCtx.lineCap = 'round'; pCtx.lineJoin = 'round'; pCtx.beginPath(); pCtx.moveTo(s.pts[0][0], s.pts[0][1]);
+    for (let i = 1; i < s.pts.length; i++) pCtx.lineTo(s.pts[i][0], s.pts[i][1]);
+    pCtx.stroke(); pCtx.restore();
+  });
+}
+function clearPen() { penStrokes = []; redrawPen(); }
+function togglePen(f) { penActive = typeof f === 'boolean' ? f : !penActive; drawCanvas.classList.toggle('drawing', penActive); penDock.classList.toggle('open', penActive); penBtn.classList.toggle('active-pen', penActive); }
+drawCanvas.addEventListener('pointerdown', e => { if (!penActive) return; penDrawing = true; drawCanvas.setPointerCapture(e.pointerId); curStroke = { col: penColor, pts: [[e.clientX, e.clientY]] }; penStrokes.push(curStroke); });
+drawCanvas.addEventListener('pointermove', e => { if (!penDrawing || !curStroke) return; curStroke.pts.push([e.clientX, e.clientY]); redrawPen(); });
+drawCanvas.addEventListener('pointerup', () => { penDrawing = false; curStroke = null; });
+penDock.addEventListener('click', e => {
+  const sw = e.target.closest('.pen-swatch');
+  if (sw) { penColor = sw.dataset.pcol; penDock.querySelectorAll('.pen-swatch').forEach(b => b.classList.toggle('active', b === sw)); return; }
+  if (e.target.closest('#penUndo')) { penStrokes.pop(); redrawPen(); }
+  if (e.target.closest('#penClear')) clearPen();
+  if (e.target.closest('#penDone')) togglePen(false);
+});
+penBtn.onclick = () => togglePen();
+
+function replayPath(p) {
+  const len = Math.ceil(p.getTotalLength ? p.getTotalLength() : 320);
+  p.dataset.len = len; p.style.transition = 'none'; p.style.strokeDasharray = len; p.style.strokeDashoffset = len; p.style.opacity = '1';
+  p.getBoundingClientRect(); p.style.transition = ''; p.style.strokeDashoffset = '0';
+}
+
+// Exact Slide 3 Profit/Loss/Break-Even Sandbox
+function setPc3(slideEl, mode) {
+  pc3State = mode;
+  slideEl.querySelectorAll('[data-pc3]').forEach(b => b.classList.toggle('active', b.dataset.pc3 === mode));
+  const pL = slideEl.querySelector('#pc3P'), qL = slideEl.querySelector('#pc3Q'), dt = slideEl.querySelector('#pc3Dot'), adt = slideEl.querySelector('#pc3AtcDot');
+  const pl = slideEl.querySelector('#pc3PLbl'), ql = slideEl.querySelector('#pc3QLbl'), al = slideEl.querySelector('#pc3AtcLbl');
+  const bx = slideEl.querySelector('#pc3Box'), bl = slideEl.querySelector('#pc3BoxLbl');
+  if (!pL) return;
+  if (mode === 'idle') { [pL, qL, dt, adt, pl, ql, al, bx, bl].forEach(el => el.style.opacity = '0'); return; }
+  const P = { prof: 34, loss: 19, lr: 24 }[mode];
+  const q = qOfP(P), atc = fATC(q), pi = (P - atc) * q;
+  const xq = xW(q), yp = yW(P), yatc = yW(atc);
+  const col = mode === 'prof' ? 'var(--green)' : mode === 'loss' ? 'var(--coral)' : 'var(--cyan)';
+  pL.setAttribute('y1', yp.toFixed(1)); pL.setAttribute('y2', yp.toFixed(1)); pL.setAttribute('stroke', col);
+  qL.setAttribute('x1', xq.toFixed(1)); qL.setAttribute('x2', xq.toFixed(1)); qL.setAttribute('y1', Math.min(yp, yatc).toFixed(1));
+  dt.setAttribute('cx', xq.toFixed(1)); dt.setAttribute('cy', yp.toFixed(1)); dt.setAttribute('fill', col);
+  adt.setAttribute('cx', xq.toFixed(1)); adt.setAttribute('cy', yatc.toFixed(1));
+  pl.setAttribute('y', (mode === 'loss' ? yp + 19 : yp - 9).toFixed(1)); pl.setAttribute('fill', col);
+  pl.textContent = `MR = D = AR = $${P}`;
+  ql.setAttribute('x', xq.toFixed(1)); ql.setAttribute('fill', col);
+  ql.textContent = `q* = ${q.toFixed(2)}`;
+  al.setAttribute('y', (yatc + 4).toFixed(1)); al.textContent = `$${atc.toFixed(1)}`;
+  [pL, qL, dt, adt, pl, ql, al].forEach(el => el.style.opacity = '1');
+  if (Math.abs(P - atc) > 0.25) {
+    const top = Math.min(yp, yatc), h = Math.abs(yp - yatc);
+    bx.setAttribute('y', top.toFixed(1)); bx.setAttribute('width', (xq - 120).toFixed(1)); bx.setAttribute('height', h.toFixed(1));
+    bx.setAttribute('fill', P > atc ? 'rgba(21,128,61,.22)' : 'rgba(225,29,72,.20)');
+    bx.setAttribute('stroke', col); bx.style.opacity = '1';
+    bl.setAttribute('x', (120 + (xq - 120) / 2).toFixed(1)); bl.setAttribute('y', (top + h / 2 + 5).toFixed(1));
+    bl.setAttribute('fill', col);
+    bl.textContent = P > atc ? tr(`Profit = +$${pi.toFixed(1)}`, `正利润 = +$${pi.toFixed(1)}`) : tr(`Loss = −$${Math.abs(pi).toFixed(1)}`, `亏损 = −$${Math.abs(pi).toFixed(1)}`);
+    bl.style.opacity = '1';
+  } else {
+    bx.style.opacity = '0'; bl.style.opacity = '0';
+  }
+}
+
+// Slide 8: Exact Mathematically Coupled Side-by-Side Drag Lab
+function loadCoupledTask(slideEl, idx) {
+  cpTaskIdx = idx; cpDxQ = 0; cpShowTarget = false;
+  const t = COUPLED_TASKS[idx];
+  slideEl.querySelectorAll('[data-cptask]').forEach(b => b.classList.toggle('active', Number(b.dataset.cptask) === idx));
+  const dp = slideEl.querySelector('#cpDPath'), dl = slideEl.querySelector('#cpDLbl'), ts = slideEl.querySelector('#cpTargetS');
+  if (dp) {
+    dp.setAttribute('d', t.dPath);
+    dp.setAttribute('stroke', idx === 0 ? 'var(--green)' : 'var(--coral)');
+  }
+  if (dl) {
+    dl.setAttribute('x', t.dLblX.toFixed(1)); dl.setAttribute('y', t.dLblY.toFixed(1));
+    dl.setAttribute('fill', idx === 0 ? 'var(--green)' : 'var(--coral)');
+  }
+  if (ts) { ts.setAttribute('d', t.targetPath); ts.style.opacity = '0'; }
+  const pr = slideEl.querySelector('#coupledPrompt');
+  if (pr) pr.innerHTML = L(t.promptEn, t.promptZh);
+  const toast = slideEl.querySelector('#cpToast');
+  if (toast) toast.classList.remove('shown');
+  updateCoupled(slideEl);
+}
+
+function updateCoupled(slideEl) {
+  const gS = slideEl.querySelector('#cpSGrp'); if (!gS) return;
+  const t = COUPLED_TASKS[cpTaskIdx];
+  const dxPx = cpDxQ * 2.2;
+  gS.setAttribute('transform', `translate(${dxPx.toFixed(1)}, 0)`);
+
+  // Exact coupled math: Market Supply shifts horizontally by cpDxQ -> P shifts by -0.25*cpDxQ, Q_mkt shifts by +0.5*cpDxQ!
+  const P = Math.max(15.2, Math.min(41, t.pBase - 0.25 * cpDxQ));
+  const Qmkt = t.qMktBase + 0.5 * cpDxQ;
+  const qf = qOfP(P), atc = fATC(qf), pi = (P - atc) * qf;
+  const yp = yP(P), yatc = yP(atc), xm = xM(Qmkt), xf = xF(qf);
+
+  slideEl.querySelector('#cpPLine').setAttribute('y1', yp.toFixed(1));
+  slideEl.querySelector('#cpPLine').setAttribute('y2', yp.toFixed(1));
+  slideEl.querySelector('#cpMktDot').setAttribute('cx', xm.toFixed(1));
+  slideEl.querySelector('#cpMktDot').setAttribute('cy', yp.toFixed(1));
+  slideEl.querySelector('#cpFirmDot').setAttribute('cx', xf.toFixed(1));
+  slideEl.querySelector('#cpFirmDot').setAttribute('cy', yp.toFixed(1));
+  slideEl.querySelector('#cpAtcDot').setAttribute('cx', xf.toFixed(1));
+  slideEl.querySelector('#cpAtcDot').setAttribute('cy', yatc.toFixed(1));
+  slideEl.querySelector('#cpQDrop').setAttribute('x1', xf.toFixed(1));
+  slideEl.querySelector('#cpQDrop').setAttribute('x2', xf.toFixed(1));
+  slideEl.querySelector('#cpQDrop').setAttribute('y1', Math.min(yp, yatc).toFixed(1));
+
+  const bx = slideEl.querySelector('#cpProfitBox'), bl = slideEl.querySelector('#cpProfitLbl');
+  const diff = P - atc;
+  if (Math.abs(diff) <= 0.65) {
+    bx.style.opacity = '0';
+    bl.setAttribute('x', ((515 + xf) / 2).toFixed(1)); bl.setAttribute('y', (yp - 12).toFixed(1));
+    bl.setAttribute('fill', 'var(--cyan)'); bl.textContent = tr('π = $0 (LR Eq ★)', 'π = $0（长期均衡 ★）');
+  } else if (diff > 0) {
+    const h = Math.abs(yatc - yp);
+    bx.setAttribute('y', yp.toFixed(1)); bx.setAttribute('width', (xf - 515).toFixed(1)); bx.setAttribute('height', h.toFixed(1));
+    bx.setAttribute('fill', 'rgba(21,128,61,.24)'); bx.setAttribute('stroke', 'var(--green)'); bx.style.opacity = '1';
+    bl.setAttribute('x', ((515 + xf) / 2).toFixed(1)); bl.setAttribute('y', (yp + h / 2 + 5).toFixed(1));
+    bl.setAttribute('fill', 'var(--green)'); bl.textContent = tr(`Profit +$${pi.toFixed(1)}`, `正利润 +$${pi.toFixed(1)}`);
+  } else {
+    const h = Math.abs(yp - yatc);
+    bx.setAttribute('y', yatc.toFixed(1)); bx.setAttribute('width', (xf - 515).toFixed(1)); bx.setAttribute('height', h.toFixed(1));
+    bx.setAttribute('fill', 'rgba(225,29,72,.22)'); bx.setAttribute('stroke', 'var(--coral)'); bx.style.opacity = '1';
+    bl.setAttribute('x', ((515 + xf) / 2).toFixed(1)); bl.setAttribute('y', (yatc + h / 2 + 5).toFixed(1));
+    bl.setAttribute('fill', 'var(--coral)'); bl.textContent = tr(`Loss −$${Math.abs(pi).toFixed(1)}`, `亏损 −$${Math.abs(pi).toFixed(1)}`);
+  }
+  const hud = slideEl.querySelector('#cpHud');
+  if (hud) {
+    const pSign = Math.abs(pi) < 1.2 ? '$0.0' : (pi > 0 ? `+$${pi.toFixed(1)}` : `−$${Math.abs(pi).toFixed(1)}`);
+    hud.textContent = `P: $${P.toFixed(1)}  ·  q*: ${qf.toFixed(2)}  ·  π: ${pSign}`;
+  }
+}
+
+function initCoupledDrag(slideEl) {
+  const svg = slideEl.querySelector('#coupledSvg'), g = slideEl.querySelector('#cpSGrp');
+  if (!svg || !g) return;
+  let dragging = false, startX = 0, baseQ = 0;
+  function toSvgX(cx) { const r = svg.getBoundingClientRect(); return ((cx - r.left) / r.width) * 920; }
+  g.addEventListener('pointerdown', e => { if (penActive) return; dragging = true; startX = toSvgX(e.clientX); baseQ = cpDxQ; g.setPointerCapture(e.pointerId); });
+  g.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dQ = (toSvgX(e.clientX) - startX) / 2.2;
+    cpDxQ = Math.max(-28, Math.min(54, baseQ + dQ));
+    updateCoupled(slideEl);
+  });
+  g.addEventListener('pointerup', () => { dragging = false; });
+}
+
+function renderPcChain(slideEl) {
+  slideEl.querySelectorAll('#pcPool .chain-chip').forEach(c => c.classList.toggle('used', pcChain.includes(c.dataset.cid)));
+  slideEl.querySelectorAll('#pcSlots .chain-slot').forEach((sl, idx) => {
+    const cid = pcChain[idx]; sl.classList.remove('ok', 'bad'); sl.classList.toggle('filled', cid !== null);
+    const txt = sl.querySelector('.slot-txt');
+    if (cid === null) txt.textContent = '—';
+    else { const ch = slideEl.querySelector(`#pcPool .chain-chip[data-cid="${cid}"]`); txt.innerHTML = ch ? ch.innerHTML : '—'; }
+  });
+}
+
+function applyMood(mood) {
+  document.documentElement.setAttribute('data-mood', mood || 'editorial');
+  const dot = document.getElementById('moodDot');
+  const cols = { editorial: '#be123c', studio: '#38bdf8', lab: '#0284c7', exam: '#111111' };
+  if (dot) dot.style.background = cols[mood] || 'var(--cyan)';
+}
+function updateHudText() {
+  const s = SLIDES[slideIdx], ms = maxSteps(slideIdx);
+  document.getElementById('slideBadge').textContent = tr(s.badge, s.badgeZh || s.badge);
+  document.getElementById('stepHint').textContent = ms > 1
+    ? tr(`Slide ${slideIdx + 1}/${SLIDES.length} · Step ${stepIdx}/${ms}`, `第 ${slideIdx + 1}/${SLIDES.length} 页 · 第 ${stepIdx}/${ms} 步`)
+    : tr(`Slide ${slideIdx + 1}/${SLIDES.length}`, `第 ${slideIdx + 1}/${SLIDES.length} 页`);
+}
+function setLang(lang, save = true) {
+  const zh = lang === 'zh';
+  document.documentElement.classList.toggle('lang-zh', zh);
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  if (save) { try { localStorage.setItem('ap_micro_u3_lang', lang); } catch (e) {} }
+  document.querySelectorAll('[data-en][data-zh]').forEach(el => { el.textContent = zh ? el.dataset.zh : el.dataset.en; });
+  document.querySelectorAll('[data-ph-en][data-ph-zh]').forEach(el => { el.placeholder = zh ? el.dataset.phZh : el.dataset.phEn; });
+  const curEl = stage.querySelectorAll('.slide')[slideIdx];
+  if (curEl) {
+    if (SLIDES[slideIdx].id === 'pc-state-lab') setPc3(curEl, pc3State);
+    if (SLIDES[slideIdx].id === 'coupled-drag-lab') updateCoupled(curEl);
+    if (SLIDES[slideIdx].id === 'pc-chain') renderPcChain(curEl);
+  }
+  updateHudText();
+}
+
+function buildSlides() {
+  stage.innerHTML = SLIDES.map((s, i) => {
+    if (s.type === 'stage') return `<section class="slide stage-col" data-idx="${i}">${s.html}</section>`;
+    if (s.type === 'exam')  return `<section class="slide single-col" data-idx="${i}">${s.html}</section>`;
+    const floats = (s.callouts || []).map(c => `<div class="callout-float ${c.cls || ''}" data-float-step="${c.step}" style="${c.pos}">${c.html}</div>`).join('');
+    const spiral = s.spiral ? `<div class="spiral-wrap"><div class="spiral-pop">${s.spiral.body}</div><button class="spiral-link" type="button">${s.spiral.btn}</button></div>` : '';
+    return `<section class="slide" data-idx="${i}"><div class="canvas-head"><h1>${s.title}</h1><span class="kicker">${s.kicker}</span></div><div class="board-stage">${s.svg}${floats}${spiral}${s.toolbar ? `<div class="tool-bar">${s.toolbar}</div>` : ''}</div><div class="summary-dock ${s.stepsCount === 1 ? 'shown' : ''}">${s.summary || ''}</div></section>`;
+  }).join('');
+  stage.querySelectorAll('.stroke-path').forEach(p => {
+    const len = Math.ceil(p.getTotalLength ? p.getTotalLength() : 320);
+    p.dataset.len = len; p.style.strokeDasharray = len; p.style.strokeDashoffset = len; p.style.opacity = '0';
+  });
+  const cpSlide = stage.querySelector('.slide[data-idx="7"]');
+  if (cpSlide) initCoupledDrag(cpSlide);
+}
+function maxSteps(idx) { return SLIDES[idx].stepsCount || 1; }
+
+function applyStep(slideEl, currentStep, replayOnly = false) {
+  const s = SLIDES[Number(slideEl.dataset.idx)], totalSt = maxSteps(Number(slideEl.dataset.idx));
+  if (s.type === 'stage') { slideEl.querySelectorAll('[data-stage-step]').forEach(el => el.classList.toggle('shown', Number(el.dataset.stageStep) <= currentStep)); return; }
+  slideEl.querySelectorAll('.stroke-path').forEach(p => {
+    const st = Number(p.dataset.step), len = p.dataset.len;
+    if (replayOnly && st === currentStep) { replayPath(p); return; }
+    p.style.opacity = st <= currentStep ? '1' : '0'; p.style.strokeDashoffset = st <= currentStep ? '0' : len;
+  });
+  slideEl.querySelectorAll('.svg-label').forEach(lb => { if (lb.dataset.step) lb.classList.toggle('shown', Number(lb.dataset.step) <= currentStep); });
+  slideEl.querySelectorAll('.cell-hl').forEach(r => r.classList.toggle('shown', Number(r.dataset.step) <= currentStep));
+  slideEl.querySelectorAll('.callout-float').forEach(fl => fl.classList.toggle('active', Number(fl.dataset.floatStep) === currentStep));
+  if (totalSt > 1) slideEl.querySelector('.summary-dock')?.classList.toggle('shown', currentStep === totalSt);
+  if (s.id === 'pc-state-lab') setPc3(slideEl, { 1: 'idle', 2: 'prof', 3: 'loss', 4: 'lr' }[currentStep] || 'prof');
+}
+
+function go(newSlide, newStep) {
+  const prevS = slideIdx, all = [...stage.querySelectorAll('.slide')];
+  slideIdx = Math.max(0, Math.min(SLIDES.length - 1, newSlide)); stepIdx = newStep;
+  if (prevS !== slideIdx) clearPen();
+  applyMood(SLIDES[slideIdx].mood);
+  all.forEach((el, i) => { el.classList.remove('active', 'exit-left'); if (i < slideIdx) el.classList.add('exit-left'); else if (i === slideIdx) el.classList.add('active'); });
+  const curEl = all[slideIdx];
+  applyStep(curEl, stepIdx, false);
+  if (SLIDES[slideIdx].id === 'coupled-drag-lab') updateCoupled(curEl);
+  const jb = [...document.querySelectorAll('.seg-btn[data-jump]')];
+  let aj = 0; jb.forEach((b, idx) => { if (slideIdx >= Number(b.dataset.jump)) aj = idx; });
+  jb.forEach((b, idx) => b.classList.toggle('active', idx === aj));
+  document.getElementById('progFill').style.width = `${((slideIdx + 1) / SLIDES.length) * 100}%`;
+  updateHudText();
+}
+function next() { if (stepIdx < maxSteps(slideIdx)) { stepIdx++; applyStep(stage.querySelectorAll('.slide')[slideIdx], stepIdx, false); updateHudText(); } else if (slideIdx < SLIDES.length - 1) go(slideIdx + 1, 1); }
+function prev() { if (stepIdx > 1) { stepIdx--; applyStep(stage.querySelectorAll('.slide')[slideIdx], stepIdx, false); updateHudText(); } else if (slideIdx > 0) go(slideIdx - 1, maxSteps(slideIdx - 1)); }
+
+// ALL CLICK HANDLERS USE e.target.closest(...) — 100% BILINGUAL-SPAN SAFE!
+stage.addEventListener('click', e => {
+  const slideEl = e.target.closest('.slide'); if (!slideEl) return;
+
+  const sp = e.target.closest('.spiral-link');
+  if (sp) { sp.closest('.spiral-wrap').querySelector('.spiral-pop').classList.toggle('open'); return; }
+
+  const pb = e.target.closest('.pred-opt');
+  if (pb) {
+    const strip = pb.closest('.predict-bar'), ok = pb.dataset.val === pb.dataset.ans;
+    strip.querySelectorAll('.pred-opt').forEach(b => b.classList.remove('ok', 'no')); pb.classList.add(ok ? 'ok' : 'no');
+    const msg = strip.querySelector('.pred-msg');
+    msg.textContent = ok ? tr(pb.dataset.okEn, pb.dataset.okZh) : tr(pb.dataset.noEn, pb.dataset.noZh);
+    msg.style.color = ok ? 'var(--green)' : 'var(--coral)'; return;
+  }
+
+  const p3 = e.target.closest('[data-pc3]');
+  if (p3) { setPc3(slideEl, p3.dataset.pc3); return; }
+
+  // Causal Chain Builder (Slide 7)
+  const chip = e.target.closest('#pcPool .chain-chip');
+  if (chip) { const empty = pcChain.indexOf(null); if (empty !== -1) { pcChain[empty] = chip.dataset.cid; renderPcChain(slideEl); } return; }
+  const slot = e.target.closest('#pcSlots .chain-slot');
+  if (slot) { pcChain[Number(slot.dataset.slot)] = null; renderPcChain(slideEl); return; }
+  if (e.target.closest('#resetPcChain')) { pcChain = [null, null, null, null, null]; renderPcChain(slideEl); slideEl.querySelector('#pcChainExp').classList.remove('shown'); return; }
+  if (e.target.closest('#verifyPcChain')) {
+    const exp = slideEl.querySelector('#pcChainExp');
+    if (pcChain.includes(null)) { exp.innerHTML = `<strong class="hl-r">${L('Fill all 5 slots first!', '请先填满全部 5 步！')}</strong>`; exp.classList.add('shown'); return; }
+    let allOk = true;
+    slideEl.querySelectorAll('#pcSlots .chain-slot').forEach((sl, idx) => { const ok = Number(pcChain[idx]) === idx; sl.classList.add(ok ? 'ok' : 'bad'); if (!ok) allOk = false; });
+    exp.innerHTML = allOk
+      ? `<strong class="hl-g">${L('Full-Credit 5/5 AP Logic Chain! ', 'AP 5/5 满分退出逻辑链！')}</strong>${L('Demand ↓ → P &lt; min ATC → SR Losses → Firms EXIT (Market S ←) → P rises back to min ATC (π = $0, Market Q ↓↓).', '需求左移 → P 跌破 min ATC → 短期亏损 → 企业退场（市场 S 左移）→ P 回升至 min ATC（π = $0，行业总量大降）。')}`
+      : `<strong class="hl-r">${L('Check the red slots! ', '请检查红色步骤！')}</strong>${L('Click any red slot to pop it out and reorder: Shock → Price → Profit/Loss → Entry/Exit → New LR Eq.', '点击任意红色槽位即可弹出重排：需求冲击 → 价格变化 → 盈亏状态 → 自由退出 → 新长期均衡。')}`;
+    exp.classList.add('shown'); return;
+  }
+
+  // Coupled Drag Lab (Slide 8)
+  const cpt = e.target.closest('[data-cptask]');
+  if (cpt) { loadCoupledTask(slideEl, Number(cpt.dataset.cptask)); return; }
+  if (e.target.closest('#resetCoupledBtn')) { loadCoupledTask(slideEl, cpTaskIdx); return; }
+  if (e.target.closest('#hintCoupledBtn')) {
+    cpShowTarget = !cpShowTarget;
+    const ts = slideEl.querySelector('#cpTargetS');
+    if (ts) ts.style.opacity = cpShowTarget ? '.88' : '0';
+    return;
+  }
+  if (e.target.closest('#nextCpBtn')) { loadCoupledTask(slideEl, (cpTaskIdx + 1) % COUPLED_TASKS.length); return; }
+  if (e.target.closest('#checkCoupledBtn')) {
+    const t = COUPLED_TASKS[cpTaskIdx], toast = slideEl.querySelector('#cpToast');
+    const P = t.pBase - 0.25 * cpDxQ;
+    const ok = Math.abs(P - 24) <= 1.1;
+    toast.classList.toggle('err', !ok);
+    if (ok) {
+      const nextBtn = cpTaskIdx < COUPLED_TASKS.length - 1
+        ? `<div style="margin-top:8px"><button class="btn-primary" id="nextCpBtn" style="padding:5px 12px;font-size:12.5px">${L('Next Challenge →', '下一题 →')}</button></div>`
+        : '';
+      toast.innerHTML = `<strong class="hl-g">${L('✓ Exact Long-Run Equilibrium!', '✓ 精确达成长期均衡！')}</strong><div style="margin-top:4px">${
+        cpTaskIdx === 0
+          ? L('New firms entered (S₀ → S₁ right) until Market P dropped to $24 = min ATC and Firm economic profit vanished to $0!', '新企业入场（S 右移）把市场价压回 $24 = min ATC，企业经济利润归零！')
+          : L('Losing firms exited (S₀ → S₁ left) until Market P rose back to $24 = min ATC and surviving firms broke even (π = $0)!', '亏损企业退场（S 左移）把市场价推回 $24 = min ATC，留存企业恢复零经济利润！')
+      }</div>${nextBtn}`;
+    } else {
+      const wrongDir = (t.targetDxQ > 0 && cpDxQ < 0) || (t.targetDxQ < 0 && cpDxQ > 0);
+      const hint = wrongDir
+        ? (t.targetDxQ > 0
+            ? L(`You shifted S LEFT — that pushed P even higher ($${P.toFixed(1)})! Positive profits attract ENTRY, shifting S RIGHT.`, `你把供给 S 往左拖了，价格飙到了 $${P.toFixed(1)}！正利润吸引企业进入，S 应向右移。`)
+            : L(`You shifted S RIGHT — that pushed P even lower ($${P.toFixed(1)})! Losses force firms to EXIT, shifting S LEFT.`, `你把供给 S 往右拖了，价格跌到了 $${P.toFixed(1)}！亏损迫使企业退出，S 应向左移。`))
+        : (P > 24
+            ? L(`Market P is still $${P.toFixed(1)} &gt; min ATC ($24). Keep shifting S RIGHT until π = $0!`, `当前市场价 $${P.toFixed(1)} 仍高于 min ATC ($24)，继续把 S 往右拖直到利润归零！`)
+            : L(`Market P is $${P.toFixed(1)} &lt; min ATC ($24). Shift S LEFT so P rises back to $24!`, `当前市场价 $${P.toFixed(1)} 低于 min ATC ($24)，把 S 往左拖让价格回到 $24！`));
+      toast.innerHTML = `<strong class="hl-r">${L('Not quite LR Equilibrium yet!', '尚未到达长期均衡！')}</strong><div style="margin-top:4px">${hint}</div>`;
+    }
+    toast.classList.add('shown'); return;
+  }
+
+  // Brody's Trumpets FRQ 7 (Slide 12)
+  if (e.target.closest('#verifyB7Btn')) {
+    const a = slideEl.querySelector('#b7Atc').value, b = slideEl.querySelector('#b7Pi').value, c = slideEl.querySelector('#b7LrP').value;
+    const reason = (slideEl.querySelector('#b7Reason')?.value || '').trim();
+    const exp = slideEl.querySelector('#b7Exp');
+    if (!a || !b || !c) { exp.innerHTML = `<strong class="hl-r">${L('Complete parts (a), (b), and (c) first.', '请先完成 (a)、(b)、(c) 全部选项。')}</strong>`; exp.classList.add('shown'); return; }
+    const ok = a === '80' && b === '-60' && c === 'inc';
+    const hasR = reason.length >= 8;
+    const header = ok
+      ? (hasR
+          ? `<strong class="hl-g">${L('✓ Objective Choices: 3/3 Correct (Written Explanation Submitted — Verify Against Rubric Below) ', '✓ 客观选项 3/3 全对（已提交书面理由，请核对评分标准）')}</strong>`
+          : `<strong class="hl-g">${L('✓ Objective Choices: 3/3 Correct — Written Explanation (c) Is Blank! ', '✓ 客观选项 3/3 全对 — 第 (c) 问书面理由尚为空白！')}</strong>${L('(Do not award full FRQ credit until student explains exit → supply left → price rises.) ', '（须先补全“亏损退出 → 供给左移 → 价格上升”方可给满分。）')}`)
+      : `<strong class="hl-r">${L('Rubric Check: ', '评分标准对照：')}</strong>`;
+    exp.innerHTML = `${header}<br/>${L('(a) TC(6) = $240 + $240 = $480 ⇒ <strong>ATC = $480 / 6 = $80</strong> (π = −$120). (b) At Q* = 10, TR = $60 × 10 = $600; TC = $660 ⇒ <strong>Economic Profit = −$60</strong> (minimizes loss: −$60 beats both Q=6 [−$120] and shutting down [−$240]!). (c) Because identical firms incur short-run economic losses, firms will <strong>EXIT</strong> in the long run, shifting market supply LEFT and causing the long-run market price to <strong>INCREASE</strong> until π = $0!', '(a) TC(6) = $240 + $240 = $480 ⇒ <strong>ATC = $480 / 6 = $80</strong>（利润 −$120）。(b) 在 Q* = 10 处 TR = $600、TC = $660 ⇒ <strong>经济利润 = −$60</strong>（亏损最小：−$60 优于 Q=6 的 −$120 及停业的 −$240！）。(c) 短期亏损导致企业在长期<strong>退出市场</strong>，行业供给向左平移，长期市场价格<strong>上升</strong>，直到经济利润归零！')}`;
+    exp.classList.add('shown');
+  }
+});
+
+document.getElementById('nextBtn').onclick = next;
+document.getElementById('prevBtn').onclick = prev;
+document.getElementById('replayBtn').onclick = () => applyStep(stage.querySelectorAll('.slide')[slideIdx], stepIdx, true);
+document.getElementById('langBtn').onclick = () => setLang(isZh() ? 'en' : 'zh');
+document.getElementById('themeBtn').onclick = () => {
+  const dark = document.documentElement.getAttribute('data-force-dark') === '1';
+  document.documentElement.setAttribute('data-force-dark', dark ? '0' : '1');
+  document.getElementById('themeBtn').innerHTML = dark ? L('Auto Mood (T)', '换气模式 (T)') : L('All-Dark (T)', '全黑模式 (T)');
+};
+document.getElementById('fsBtn').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
+document.querySelectorAll('.seg-btn[data-jump]').forEach(b => b.onclick = () => go(Number(b.dataset.jump), 1));
+window.addEventListener('keydown', e => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+  else if (e.key === 'r' || e.key === 'R') applyStep(stage.querySelectorAll('.slide')[slideIdx], stepIdx, true);
+  else if (e.key === 'l' || e.key === 'L') setLang(isZh() ? 'en' : 'zh');
+  else if (e.key === 't' || e.key === 'T') document.getElementById('themeBtn').click();
+  else if (e.key === 'd' || e.key === 'D') togglePen();
+  else if (e.key === 'c' || e.key === 'C') clearPen();
+  else if (e.key === 'f' || e.key === 'F') document.getElementById('fsBtn').click();
+});
+window.addEventListener('resize', resizeCanvas);
+
+buildSlides(); resizeCanvas();
+let initLang = 'en', initSlide = 0, initStep = 1;
+try { if (localStorage.getItem('ap_micro_u3_lang') === 'zh') initLang = 'zh'; } catch (e) {}
+if (location.hash) {
+  const mS = location.hash.match(/s=(\d+)/), mSt = location.hash.match(/st=(\d+)/), mL = location.hash.match(/lang=(en|zh)/);
+  if (mS) initSlide = Math.max(0, Math.min(SLIDES.length - 1, Number(mS[1]) - 1));
+  if (mSt) initStep = Math.max(1, Number(mSt[1]));
+  if (mL) initLang = mL[1];
+}
+setLang(initLang, false);
+go(initSlide, Math.min(initStep, maxSteps(initSlide)));
+
+
+/* === Portal Embed Bridge === */
+(function portalEmbedBridge() {
+  const qs = new URLSearchParams(location.search);
+  const embedded = qs.get('embed') === '1' || window.self !== window.top;
+  if (embedded) document.documentElement.classList.add('portal-embed');
+
+  function clampSlide(n) {
+    const idx = Number(n);
+    if (!Number.isFinite(idx)) return 0;
+    return Math.max(0, Math.min(SLIDES.length - 1, Math.trunc(idx)));
+  }
+  function clampStep(sIdx, st) {
+    const num = Number(st);
+    const max = typeof maxSteps === 'function' ? maxSteps(sIdx) : 1;
+    if (!Number.isFinite(num) || num < 1) return 1;
+    return Math.min(max, Math.trunc(num));
+  }
+  function parseHashTarget() {
+    if (!location.hash) return null;
+    const mS = location.hash.match(/(?:^|[#&])s=(\d+)/);
+    const mSt = location.hash.match(/(?:^|[#&])st=(\d+)/);
+    if (!mS && !mSt) return null;
+    const sIdx = mS ? clampSlide(Number(mS[1]) - 1) : slideIdx;
+    const st = mSt ? clampStep(sIdx, Number(mSt[1])) : 1;
+    return { sIdx, st };
+  }
+  function notifyParent() {
+    if (!embedded || window.parent === window) return;
+    const badgeEl = document.getElementById('slideBadge');
+    const badge = badgeEl ? badgeEl.textContent.trim() : (SLIDES[slideIdx] && SLIDES[slideIdx].badge) || '';
+    try {
+      window.parent.postMessage({
+        type: 'portal-slide-state',
+        slide: slideIdx + 1,
+        step: stepIdx,
+        total: SLIDES.length,
+        badge,
+      }, location.origin);
+    } catch {}
+  }
+
+  const origGo = go;
+  go = function wrappedPortalGo(s, st) {
+    origGo(s, st);
+    notifyParent();
+  };
+
+  // Honor initial #s=N&st=K on decks that did not parse hash on startup (e.g., 1.1-1.2, 1.3-1.4).
+  const initialTarget = parseHashTarget();
+  if (initialTarget && (initialTarget.sIdx !== slideIdx || initialTarget.st !== stepIdx)) {
+    go(initialTarget.sIdx, initialTarget.st);
+  } else {
+    notifyParent();
+  }
+
+  window.addEventListener('hashchange', () => {
+    const target = parseHashTarget();
+    if (target) go(target.sIdx, target.st);
+  });
+
+  const langBtn = document.getElementById('langBtn');
+  if (langBtn) langBtn.addEventListener('click', () => setTimeout(notifyParent, 0));
+
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'portal-slide-go') {
+      const sIdx = clampSlide(Number(e.data.slide) - 1);
+      const st = clampStep(sIdx, e.data.step || 1);
+      if (sIdx !== slideIdx || st !== stepIdx) go(sIdx, st);
+    } else if (e.data.type === 'portal-slide-nav') {
+      if (e.data.dir === 'prev') prev();
+      else if (e.data.dir === 'next') next();
+    } else if (e.data.type === 'portal-slide-focus') {
+      window.focus();
+    } else if (e.data.type === 'portal-slide-lang' && typeof setLang === 'function') {
+      if (e.data.lang === 'en' || e.data.lang === 'zh') {
+        setLang(e.data.lang);
+        notifyParent();
+      }
+    }
+  });
+
+  if (embedded) {
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) {
+        try { window.parent.postMessage({ type: 'portal-slide-escape' }, location.origin); } catch {}
+      }
+    });
+  }
+})();
+
+</script>
+</body>
+</html>
