@@ -28,7 +28,7 @@
   function scrollVelocity(){if(controller?.kind==='snap')return controller.base.velocity+controller.shift*controller.open.velocity;if(controller?.kind==='wheel')return (controller.to-controller.position)/70;return nativeVelocity;}
 
   const setPhase=value=>{phase=value;gallery.dataset.motion=value;};
-  const safeURL=value=>{try{const u=new URL(value,location.href);return /^https?:$/.test(u.protocol)?u.href:null;}catch{return null;}};
+  const safeURL=value=>{if(typeof value!=='string'||!value.trim())return null;try{const u=new URL(value,location.href);return /^https?:$/.test(u.protocol)?u.href:null;}catch{return null;}};
   const position=()=>mobile?window.scrollY:gallery.scrollLeft;
   const maximum=()=>Math.max(0,total+tail-(mobile?innerHeight:W));
   function setPosition(value){value=clamp(value,0,maximum());if(mobile)window.scrollTo({top:value,behavior:'instant'});else gallery.scrollLeft=value;}

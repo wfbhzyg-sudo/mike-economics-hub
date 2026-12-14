@@ -1,0 +1,68 @@
+button[data-live-code] {
+  box-sizing:border-box; cursor:pointer; touch-action:manipulation;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  font:650 14px/1.2 system-ui,sans-serif; white-space:nowrap;
+  color:#143f5a; background:#e7f2fa; padding:0 13px; border-radius:10px;
+  border:1px solid #bad4e6; min-height:40px; min-width:0; width:auto;
+}
+button[data-live-code]:active {filter:brightness(.95)}
+button[data-live-code]:focus-visible {outline:3px solid #399be0;outline-offset:2px}
+body button[data-live-code=desk] {
+  position:fixed; top:max(9px,env(safe-area-inset-top)); right:calc(max(12px,env(safe-area-inset-right)) + 108px);
+  z-index:15; width:106px; height:48px; border:0; border-radius:0; padding:3px 4px 0 19px;
+  background:transparent url('/assets/notebook/paper-index.svg') center/contain no-repeat;
+  color:#164e47; font:600 16px/1.05 "Desk Hand","Kaiti SC","Songti SC",serif;letter-spacing:.06em;
+  filter:drop-shadow(0 2px 1px #21190e66);
+}
+body.notebook-login button[data-live-code=desk],body[data-phase=loading] button[data-live-code=desk] {display:none}
+body button[data-live-code=classic] {
+  position:fixed; z-index:15; left:calc(max(28px,env(safe-area-inset-left)) + 114px);top:max(24px,env(safe-area-inset-top));min-height:44px;
+  border-radius:24px;background:#f5f2ed;color:#142839;box-shadow:0 2px 9px #0002;border:0;
+}
+#main [data-student-live] {width:100%;flex:0 0 100%}
+#main [data-student-live]:empty {display:none}
+#main [data-student-assignments]>.paper-head:has([data-live-code]) {
+  display:flex; flex-wrap:nowrap; width:100%; flex:0 0 100%; align-items:center;justify-content:space-between;gap:8px;
+}
+#main [data-student-assignments]>.paper-head>div:first-child {min-width:0;flex:1 1 auto}
+#main [data-student-assignments] button[data-live-code] {
+  flex:none; width:auto;min-height:38px;padding:0 12px;font-size:13px;color:#143f5a;background:#e7f2fa;
+}
+#main button[data-live-code=home]::before {
+  content:"";width:3px;height:3px;color:inherit;background:currentColor;margin:0 6px;
+  box-shadow:-5px -5px,0 -5px,5px -5px,-5px 0,5px 0,-5px 5px,0 5px,5px 5px;border-radius:1px;
+}
+@media(max-width:767px), (max-height:519px) and (max-width:1023px){
+  body:has([data-live-code=classic]) .topbar {display:none}
+  body button[data-live-code=classic]{left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));font-size:13px}
+}
+@media(max-width:720px){
+  body button[data-live-code=desk]{width:91px;height:44px;right:calc(max(12px,env(safe-area-inset-right)) + 91px);font-size:15px}
+
+  #main [data-student-assignments] button[data-live-code]{min-height:36px;padding:0 9px;font-size:12px}
+}
+#student-code-dialog {
+  box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(344px,calc(100vw - 32px));height:fit-content;
+  max-height:calc(100dvh - 24px);overflow:auto;padding:0;border:0;border-radius:18px;
+  color:#102b41;background:#fff;box-shadow:0 20px 68px #00152940;font-family:system-ui,sans-serif;
+}
+#student-code-dialog::backdrop {background:#091e32a6}
+#student-code-dialog form{margin:0;padding:16px 20px 20px;display:block}
+#student-code-dialog header {display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;padding:0}
+#student-code-dialog label {font:700 18px/1.4 system-ui,sans-serif;margin:0;color:#102b41}
+#student-code-dialog button {display:grid;place-items:center;cursor:pointer;background:#143856;color:#fff;
+  border:none;border-radius:10px;font:600 16px/1 system-ui,sans-serif;width:100%;height:46px;margin:0;padding:0}
+#student-code-dialog [type=button]{margin-right:-5px;width:40px;height:40px;min-height:0;border-radius:50%;color:#3a566b;background:#eff4f7;font:400 25px/1 system-ui}
+#student-code-dialog button:disabled {opacity:.65;cursor:wait}
+#student-code-dialog #student-code {
+  display:block;box-sizing:border-box;width:100%;height:60px;text-align:center;
+  letter-spacing:.18em;padding:0 0 0 .18em;font:650 28px/1.2 ui-monospace,monospace;
+  border:1px solid #abc0ce;border-radius:10px;color:#102b41;background:#f8fafc;margin:0;
+}
+#student-code-dialog #student-code:focus {border-color:#28699e;outline:3px solid #dcebf8}
+/* Override the workspace Safari 16px minimum on form fields. */
+#student-code-dialog #student-code {font-size:28px!important}
+#student-code-dialog input::placeholder {color:#9aaebb}
+#student-code-dialog #student-code[aria-invalid] {border-color:#b53127;outline-color:#fee5e3}
+#student-code-dialog p {font:500 13px/1.4 system-ui,sans-serif;margin:10px 0;color:#aa3021}
+#student-code-dialog p:empty {margin:16px 0 0}

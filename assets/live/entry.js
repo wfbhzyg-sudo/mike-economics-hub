@@ -38,6 +38,10 @@ export function observeLesson(host,fn,signal){
  return stop
 }
 export function studentLesson(host,state){
+ const head=host.closest('[data-student-assignments]')?.querySelector('.paper-head');
+ if(head&&state.user?.role==='student'){
+   head.append(classroomCodeButton('home',state.user.id,state.csrf,()=>location.pathname+location.search+location.hash));
+ }
  observeLesson(host,rows=>{
    if(host.dataset.rooms===JSON.stringify(rows))return;
    host.dataset.rooms=JSON.stringify(rows);
@@ -54,4 +58,92 @@ export function studentLesson(host,state){
      host.append(a);
    }
  })
+}
+
+// Keep this outside the invitation host. Presence polling replaces its children.
+export function classroomCodeButton(surface,uid,csrf,returnTo){
+ let css=document.querySelector('link[data-code-styles]');
+ if(!css){
+   css=document.createElement('link');
+   css.onerror=()=>css.remove();
+   css.rel='stylesheet';css.href='/assets/live/student-code.css';css.dataset.codeStyles='';
+   document.head.append(css);
+ }
+ const trigger=document.createElement('button');
+ trigger.type='button';
+ trigger.dataset.liveCode=surface;
+ trigger.setAttribute('aria-haspopup','dialog');
+ trigger.setAttribute('aria-label','输入课堂码');
+ trigger.textContent=surface==='desk'?'课堂码':'输入课堂码';
+ // Don't flash an unstyled button over the desk while its stylesheet loads.
+ if(!css.sheet){
+   trigger.style.visibility='hidden';
+   css.addEventListener('load',()=>trigger.style.removeProperty('visibility'),{once:true});
+   css.addEventListener('error',()=>trigger.style.removeProperty('visibility'),{once:true});
+ }
+ trigger.onclick=()=>{
+   if(!css.sheet){location.assign('/join?choose=1');return}
+   const box=document.createElement('dialog');
+   box.id='student-code-dialog';
+   box.setAttribute('aria-labelledby','student-code-title');
+   box.innerHTML='<form novalidate><header><label id="student-code-title" for="student-code">输入课堂码</label><button type="button" aria-label="关闭">×</button></header>'+
+     '<input id="student-code" inputmode="numeric" autocomplete="off" enterkeyhint="go" placeholder="000 000" aria-describedby="student-code-error" autofocus>'+
+     '<p id="student-code-error" role="alert"></p><button type="submit">加入课堂</button></form>';
+   const input=box.querySelector('input'),submit=box.querySelector('[type=submit]'),error=box.querySelector('p');
+   const close=()=>box.close();
+   const dismiss=box.querySelector('[type=button]');
+   dismiss.onclick=close;
+   box.onclick=e=>{if(e.target===box&&!submit.disabled)close()};
+   box.onkeydown=e=>e.stopPropagation();
+   box.oncancel=e=>{if(submit.disabled)e.preventDefault()};
+   box.onclose=()=>{
+     window.removeEventListener('pagehide',close);
+     window.removeEventListener('hashchange',close);
+     box.remove();
+   };
+   input.oninput=()=>{
+     input.value=input.value.normalize('NFKC').replace(/[\s-]/g,'');
+     error.textContent='';input.removeAttribute('aria-invalid');
+   };
+   function warn(text){
+     error.textContent=text;input.setAttribute('aria-invalid','true');input.focus();input.select()
+   }
+   function pending(value){
+     submit.disabled=input.readOnly=dismiss.disabled=value;
+     submit.textContent=value?'正在加入…':'加入课堂';
+   }
+   box.querySelector('form').onsubmit=async e=>{
+     e.preventDefault();
+     if(submit.disabled)return;
+     if(!/^\d{6}$/.test(input.value))return warn('请输入 6 位数字课堂码');
+     pending(true);
+     try{
+       const r=await fetch('/api/homework/live/join',{method:'POST',cache:'no-store',
+         headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
+         body:JSON.stringify({code:input.value}),signal:AbortSignal.timeout(12000)});
+       const result=await r.json();
+       if(!box.open)return;
+       if(!r.ok||!result.sid){
+         const invalid=[404,409,410].includes(r.status);
+         pending(false);
+         return warn(invalid?'课堂码无效或已更新，请核对大屏':result.error||'请核对课堂码后重试');
+       }
+       let next='/join?sid='+encodeURIComponent(result.sid);
+       try{
+         sessionStorage.setItem('live-back:'+uid,returnTo());
+         sessionStorage.setItem('live-resume:'+uid,result.sid);
+         next='/join';
+       }catch{}
+       box.close();location.assign(next);
+     }catch{
+       if(!box.open)return;
+       pending(false);
+       warn('暂时无法连接课堂，请重试');
+     }
+   };
+   window.addEventListener('pagehide',close);
+   window.addEventListener('hashchange',close);
+   document.body.append(box);box.showModal();input.focus();
+ };
+ return trigger;
 }

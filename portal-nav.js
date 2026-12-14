@@ -1,3 +1,4 @@
+import {classroomCodeButton} from './assets/live/entry.js';
 import {deskPage,onDeskPage} from './assets/notebook/desk-context.js';
 const menu=document.querySelector('details[data-desk-index]')||document.createElement('details');menu.className='portal-account';
 const summary=menu.querySelector('summary')||document.createElement('summary');if(!summary.isConnected){summary.textContent='账户';menu.append(summary);}
@@ -21,8 +22,28 @@ if(paperIndex){
  menu.addEventListener('toggle',updateClassicLink);
  classic.addEventListener('click',updateClassicLink);
 }
-let csrf='',checking=false;
-async function check(){if(checking)return;checking=true;retry.disabled=true;retry.textContent='正在连接…';try{const r=await fetch('/api/portal/session',{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error();const s=await r.json();if(!s.user){document.body.hidden=true;location.replace('/');return;}csrf=s.csrf;
+let csrf='',checking=false,codeButton,codeUid;
+function studentEntry(user){
+ const uid=user.role==='student'?'bookself:'+user.id:null;
+ if(uid===codeUid&&codeButton?.isConnected)return;
+ if(codeButton){
+   document.querySelector('#student-code-dialog')?.close();
+   codeButton.remove();
+ }
+ codeUid=uid;
+ if(!uid)return;
+ codeButton=classroomCodeButton(paperIndex?'desk':'classic',uid,csrf,()=>{
+   const saved=deskPage(new URLSearchParams(location.search))??0;
+   if(!paperIndex)return onDeskPage('/?view=list',saved);
+   const spread=history.state?.notebookSpread??Number(document.body.dataset.spread);
+   const side=history.state?.notebookSide??Number(document.body.dataset.side);
+   return onDeskPage('/?view=desk',Number.isInteger(spread)&&[0,1].includes(side)?2*spread+side:saved);
+ });
+ menu.before(codeButton);
+}
+async function check(){if(checking)return;checking=true;retry.disabled=true;retry.textContent='正在连接…';try{const r=await fetch('/api/portal/session',{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error();const s=await r.json();if(!s.user){document.body.hidden=true;location.replace('/');return;}if(csrf!==s.csrf)codeUid=null;
+ csrf=s.csrf;
+ studentEntry(s.user);
  const deskReturn=document.getElementById('classic-desk-return');
  if(deskReturn&&s.notebookEnabled){
    deskReturn.href=onDeskPage('/?view=desk',deskPage(new URLSearchParams(location.search))??0);

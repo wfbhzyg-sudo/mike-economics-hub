@@ -125,6 +125,12 @@ function display(s,pic){
 }
 const serverNow=()=>performance.now()+nowDiff;
 const calibrate=s=>{if(Number.isFinite(s.now))nowDiff=s.now-performance.now()};
+function studentReturn(){
+ const back=storage.get('live-back:'+uid)||'';
+ if(/^\/\?view=(desk|list)&deskPage=\d{1,4}$/.test(back)||back==='/?deskPage=0')return back;
+ return back.startsWith('/homework/')?back:'/homework/';
+}
+const exitLabel=()=>studentReturn().startsWith('/?')?'返回书桌':'返回我的学习';
 const backLink=()=>'<a href="'+(role==='teacher'?'/teacher/':'/homework/')+'">'+ic('ChevronLeft')+(role==='teacher'?'工作台':'我的学习')+'</a>';
 let historyRows=[],historyCls='',privateItem;
 function entry(){
@@ -423,7 +429,7 @@ function finish(summary){
  const finished=room?.sid;
  historyRows=summary||[];historyCls=room?.cls;
  stop();app.innerHTML=board?hero('',message('下课了','本次课堂已断开')):frame(title(role==='teacher'?'课堂小结':'我的学习'),message('本节课已结束')+
-  (summary?.length?div('card',summary.map((r,i)=>div('summary',line('<b>第 '+(i+1)+' 轮</b>',badge(r.submitted+' / '+r.total+' 已交'))+h(r.caption)+' · 第 '+h(r.number)+' 题<p>'+r.right+' 人答对</p>'+(r.ref?btn('add:'+i,'加入讲评题单','BookOpen','mini'):''))).join('')):''),role==='teacher'?btn('home','换班开课','ChevronLeft','primary'):btn('exit','返回我的学习','ChevronLeft','primary'));
+  (summary?.length?div('card',summary.map((r,i)=>div('summary',line('<b>第 '+(i+1)+' 轮</b>',badge(r.submitted+' / '+r.total+' 已交'))+h(r.caption)+' · 第 '+h(r.number)+' 题<p>'+r.right+' 人答对</p>'+(r.ref?btn('add:'+i,'加入讲评题单','BookOpen','mini'):''))).join('')):''),role==='teacher'?btn('home','换班开课','ChevronLeft','primary'):btn('exit',exitLabel(),'ChevronLeft','primary'));
  if(role==='student'&&finished){
    const host=app.querySelector('.main');
    call('history?sid='+encodeURIComponent(finished)).then(({records})=>{
@@ -547,6 +553,7 @@ async function boot(){
    classes=bootstrap.classes;
    if(bootstrap.locked){app.innerHTML=frame(backLink(),message('请先完成当前闭卷测验'));return}
    const direct=url.searchParams.get('sid');
+   if(role==='student'&&location.search&&url.searchParams.has('deskPage'))storage.set('live-back:'+uid,'/?deskPage=0');
    if((role==='student'&&location.pathname==='/classroom')||(role==='teacher'&&location.pathname==='/join')){
      app.innerHTML=frame(backLink(),message(role==='teacher'?'这是学生入口':'这是教师入口')+'<a class="primary" href="'+(role==='teacher'?'/classroom':'/join')+'">回到我的课堂</a>');return
    }
@@ -721,8 +728,8 @@ async function action(a){
  }
  if(name==='exit'){
    storage.set('live-resume:'+uid,'');
-   const back=url.searchParams.has('deskPage')?'/?deskPage=0':storage.get('live-back:'+uid);storage.set('live-back:'+uid,'');
-   location.assign(back?.startsWith('/homework/')||back==='/?deskPage=0'?back:'/homework/');return
+   const back=studentReturn();storage.set('live-back:'+uid,'');
+   location.assign(back);return
  }
  if(name==='full'){if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();return}
  if(name==='join')return connect(id);
