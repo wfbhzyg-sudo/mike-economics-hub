@@ -727,5 +727,5 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    const q=await db.get(id,c),unit=q?.unitId&&await db.get(q.unitId,c);
    assert(unit&&canTeach(unit,user),'无权查看该题目',404);return q;
  }
- return {handle,canReadFile,canReadBoardAttachment,lectureQuestion};
+ return {handle,canReadFile,canReadBoardAttachment,lectureQuestion,canTeach};
 }

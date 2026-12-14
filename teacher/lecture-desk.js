@@ -1,3 +1,4 @@
+import {previewLesson} from '../assets/live/entry.js';
 import {startLectureScreen,attachLectureScreen} from '../homework/lecture-screen.js';
 import {closePhoneMenu} from '../homework/phone-menu.js';
 import {removeClosedDialog} from '../homework/workspace-dialogs.js';
@@ -61,7 +62,8 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
  async function detail(){
    const n=++readNumber,q=row(),target=root.querySelector('[data-paper]');closeReaders(readers);if(!target)return;
    if(!q){target.innerHTML='<div class="ld-empty"><h2>准备第一道讲评题</h2>'+action('add','添加题目',true)+'</div>';return;}
-   target.innerHTML='<header><span class="ld-number">'+(list().items.indexOf(q)+1)+'</span><h2>'+h(q.title)+'</h2></header><div class="ld-paper-body"><div data-read role="status">正在读取原题…</div>'+(q.note?'<details class="ld-private"><summary>教师笔记</summary><p>'+h(q.note)+'</p></details>':'')+'</div><footer>'+action('project','从此题讲评',true)+'<details class="ld-question-menu"><summary>题目操作</summary><div>'+action('edit','编辑')+action('replace','换题')+action('remove','移出')+'</div></details></footer>';
+   target.innerHTML='<header><span class="ld-number">'+(list().items.indexOf(q)+1)+'</span><h2>'+h(q.title)+'</h2></header><div class="ld-paper-body"><div data-read role="status">正在读取原题…</div>'+(q.note?'<details class="ld-private"><summary>教师笔记</summary><p>'+h(q.note)+'</p></details>':'')+'</div><footer>'+action('project','从此题讲评',true)+'<details class="ld-question-menu"><summary>题目操作</summary><div><button type="button" class="tw-button" data-live-queue>讲这道题</button>'+action('edit','编辑')+action('replace','换题')+action('remove','移出')+'</div></details></footer>';
+   target.querySelector('[data-live-queue]').onclick=()=>previewLesson(state,cls,{kind:'queue',key:q.key});
    const el=target.querySelector('[data-read]');
    try{const res=await sourceFor(q.key)||{},a=res.a||res.assignment||{},original=res.q||res.question||{};if(closed||n!==readNumber||!el.isConnected)return;el.removeAttribute('role');el.innerHTML=originalQuestion(h,a,original,false)+statistics(stats[q.key],original);mountOriginalReaders(el,readers,hw,()=>closed||n!==readNumber,prepareOriginalPDF);}
    catch(e){if(el.isConnected)el.textContent=e.message;}

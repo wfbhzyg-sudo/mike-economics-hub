@@ -1,3 +1,4 @@
+import {previewLesson} from '../assets/live/entry.js';
 import {startLectureScreen,attachLectureScreen} from './lecture-screen.js';
 import {confirmAction, removeClosedDialog} from './workspace-dialogs.js';
 import {bindWideTable} from './workspace-table.js';
@@ -180,7 +181,7 @@ export function mountLearningOverview(ctx, initialData) {
       </div>
     </div>
     <div class="lo-panel" id="lo-panel-reports" role="tabpanel" aria-labelledby="lo-tab-reports" ${tab === 'reports' ? '' : 'hidden'}>
-      <header class="lo-panel-bar"><div class="lo-report-actions"><a class="lo-btn" href="/assets/course-center/index.html">跨科报告与登分</a><a class="lo-btn" href="/teacher/homeroom-links.html">班主任报告链接</a><button type="button" class="lo-btn lo-primary" data-full-report>全屏报告</button><button type="button" class="lo-btn" data-action="class-report">班级摘要</button><button type="button" class="lo-btn" data-action="export">导出 CSV</button>${ai ? '<button type="button" class="lo-btn" data-action="report-history">报告历史</button><button type="button" class="lo-btn" data-action="ai-report">分析学情</button>' : ''}</div></header>
+      <header class="lo-panel-bar"><div class="lo-report-actions"><a id="lo-history" class="lo-btn" hidden>课堂记录</a><a class="lo-btn" href="/assets/course-center/index.html">跨科报告与登分</a><a class="lo-btn" href="/teacher/homeroom-links.html">班主任报告链接</a><button type="button" class="lo-btn lo-primary" data-full-report>全屏报告</button><button type="button" class="lo-btn" data-action="class-report">班级摘要</button><button type="button" class="lo-btn" data-action="export">导出 CSV</button>${ai ? '<button type="button" class="lo-btn" data-action="report-history">报告历史</button><button type="button" class="lo-btn" data-action="ai-report">分析学情</button>' : ''}</div></header>
       <div class="lo-report-overview" id="lo-report-overview"></div>
     </div>
     <aside class="lo-detail" id="lo-detail" aria-label="题目详情" hidden></aside>
@@ -310,6 +311,11 @@ export function mountLearningOverview(ctx, initialData) {
 
     fill(classControl, [['', '全部班级'], ...classes.map(item => [item.id, `${item.name}${item.archived ? ' · 已归档' : ''}`])], filter.classId);
     const classCourse=singleClassCourse(classes.find(item=>item.id===filter.classId));
+    const archive=$('#lo-history');
+    if(archive){
+      archive.hidden=!filter.classId;
+      archive.href='/classroom?history=1&class='+encodeURIComponent(filter.classId);
+    }
     const courseTag=$('#lo-class-course');courseTag.hidden=!classCourse;courseTag.dataset.course=classCourse;
     courseTag.textContent=classCourse?courseLabel(classCourse):'';
     $('#lo-unit-field').hidden = units.length === 0;
@@ -876,7 +882,7 @@ export function mountLearningOverview(ctx, initialData) {
       ${choice ? `<div class="lo-distribution" role="list" aria-label="选项分布">
         ${question.distribution.map(item => `<div class="lo-dist-row" role="listitem"><span class="lo-dist-label">${h(item.label)}</span><div class="lo-dist-track"><i style="width:${Math.round(item.count / total * 100)}%"></i></div><span class="lo-dist-count">${item.count}</span></div>`).join('')}
       </div>` : ''}
-      <footer><button type="button" class="lo-btn" data-lecture-pick aria-pressed="${lectureIds.has(lectureKey(diagnosis.assignment,question))}">${lectureIds.has(lectureKey(diagnosis.assignment,question))?'从讲评单移除':'加入课堂讲评'}</button>${choice?'<details><summary>统计口径</summary><p class="lo-note">只计当前版本且已记录选项的作答。</p></details>':''}</footer>
+      <footer>${ctx.lectureSync&&lectureClass(diagnosis.assignment)?'<button type="button" class="lo-btn" data-live-question>讲这道题</button>':''}<button type="button" class="lo-btn" data-lecture-pick aria-pressed="${lectureIds.has(lectureKey(diagnosis.assignment,question))}">${lectureIds.has(lectureKey(diagnosis.assignment,question))?'从讲评单移除':'加入课堂讲评'}</button>${choice?'<details><summary>统计口径</summary><p class="lo-note">只计当前版本且已记录选项的作答。</p></details>':''}</footer>
     </div>`;
   }
 
@@ -1472,6 +1478,11 @@ function renderDetail() {
       else toast('请选择要讲评的班级');return;
     }
     const lecture=target.closest('[data-lecture]');if(lecture){openLecture(lecture);return;}
+    if(target.closest('[data-live-question]')){
+      const d=context.diagnoses.find(d=>d.assignment.id===diagId);
+      if(d&&lectureClass(d.assignment))previewLesson(state,lectureClass(d.assignment),{kind:'work',document:d.assignment.id,question:String(diagQuestion),version:d.assignment.version||1});
+      return;
+    }
     if(target.closest('[data-lecture-pick]')){
       const d=context.diagnoses.find(d=>d.assignment.id===diagId),q=d?.questions.find(q=>q.id===diagQuestion);if(!q)return;
       if(ctx.lectureSync){

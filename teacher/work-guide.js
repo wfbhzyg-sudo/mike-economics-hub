@@ -1,3 +1,4 @@
+import {observeLesson} from '../assets/live/entry.js';
 import {startLectureScreen} from '../homework/lecture-screen.js';
 const link=(href,text)=>'<a href="#'+href+'">'+text+'<i aria-hidden="true">›</i></a>';
 const shortcuts=items=>items.map(([href,text])=>link(href,text)).join('');
@@ -19,7 +20,7 @@ export async function showGuide({main,state,hw,h,icon,fromToday,todos}){
  const classId=state.classId;
  const first=state.firstAttention;state.firstAttention=null;
  const tile=([kind,route,title,glyph,items])=>'<article class="guide-tile gt-'+kind+'"><header><h2><a href="#'+route+'"><span class="guide-glyph">'+icon(glyph)+'</span>'+title+'<i aria-hidden="true">→</i></a></h2></header><nav aria-label="'+title+'">'+shortcuts(items.filter(([target])=>target!==route))+'</nav></article>';
- grid.innerHTML='<div class="guide-today" aria-label="今日待办" tabindex="-1" aria-busy="true"><span>今日待办</span><small>正在读取…</small></div><div class="guide-grid"><section class="guide-lecture"><div class="guide-ink"><h2>课堂讲评</h2><div class="guide-last" aria-live="polite"></div><div class="guide-hero-actions"></div></div></section>'+tiles.map(tile).join('')+'</div><footer class="guide-foot"><div>'+link('feedback','反馈中心')+link('books','教材资源')+(state.meta.capabilities.admin?link('settings','批改设置'):'')+'</div><button class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-companion-sketch.svg" alt="" width="24" height="24">Mike</button></footer>';
+ grid.innerHTML='<div class="guide-today" aria-label="今日待办" tabindex="-1" aria-busy="true"><span>今日待办</span><small>正在读取…</small></div><div class="guide-grid"><section class="guide-lecture"><div class="guide-ink"><h2>本班课堂</h2><a class="guide-last" href="#lecture" aria-live="polite"></a><div class="guide-hero-actions"></div></div></section>'+tiles.map(tile).join('')+'</div><footer class="guide-foot"><div>'+link('feedback','反馈中心')+link('books','教材资源')+(state.meta.capabilities.admin?link('settings','批改设置'):'')+'</div><button class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-companion-sketch.svg" alt="" width="24" height="24">Mike</button></footer>';
  const attention=document.createElement('section');
  attention.className='guide-attention';
  const className=state.meta.classes.find(c=>c.id===classId)?.name;
@@ -85,9 +86,17 @@ export async function showGuide({main,state,hw,h,icon,fromToday,todos}){
  });
  state.viewCleanup=()=>{unsubscribe();lifetime.abort();};
  if(!classId){actions.innerHTML='<a class="guide-primary" href="#classes">管理班级 <span aria-hidden="true">→</span></a>';restore();return;}
- actions.innerHTML='<a class="guide-primary" href="#lecture">打开讲评 <span aria-hidden="true">→</span></a><a class="guide-secondary" href="#lecture">管理题单</a>';
+ actions.innerHTML='<a class="guide-primary" href="/classroom?class='+encodeURIComponent(classId)+'">开始上课 →</a><a class="guide-secondary" href="#lecture">管理题单</a>';
+ const open=actions.firstElementChild;
+ const cls=classId.replace(/^bookself-class:/,'');
+
+ observeLesson(open,rows=>{
+   const live=rows[0];
+   open.textContent=live?(live.cls===cls?'回遥控':live.name+' · 回遥控'):'开始上课 →';
+   open.href=live?'/classroom':'/classroom?class='+encodeURIComponent(cls);
+ },lifetime.signal);
  restore();
- actions.addEventListener('click',e=>{
+ last.addEventListener('click',e=>{
    if(!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.target.closest('a')?.hash==='#lecture/play')startLectureScreen();
  });
  let sequence=0,lastRead=0;
@@ -96,12 +105,10 @@ export async function showGuide({main,state,hw,h,icon,fromToday,todos}){
    try{
      const s=await hw('lecture-desk/'+encodeURIComponent(classId)+'?summary=1');if(!grid.isConnected||n!==sequence)return;
      last.innerHTML=s.count?'<b>'+h(s.name)+'</b><span>'+(s.position?'上次讲到 '+s.position+' / '+s.count+' 题':s.count+' 道题待讲')+'</span>':'当前题单为空';
-     const primary=actions.firstElementChild;primary.className='guide-primary';
-     primary.href=s.count?'#lecture/play':'#lecture/add';primary.removeAttribute('tabindex');primary.removeAttribute('aria-disabled');primary.innerHTML=(s.count?(s.position?'继续讲评':'开始讲评'):'添加讲评题')+' <span aria-hidden="true">'+(s.count?'→':'＋')+'</span>';
+     last.href=s.count?'#lecture/play':'#lecture/add';
+     last.setAttribute('aria-label',s.count?'继续讲评 '+s.name:'添加讲评题');
    }catch{if(grid.isConnected&&n===sequence){
-     last.textContent='暂时无法读取进度';const primary=actions.firstElementChild;
-     primary.className='guide-primary';primary.href='#lecture';primary.textContent='打开题单';
-     primary.removeAttribute('tabindex');primary.removeAttribute('aria-disabled');
+     last.textContent='打开讲评题单';last.href='#lecture';
    }}
  }
  const visible=()=>{if(!document.hidden&&Date.now()-lastRead>1500)void refresh();};

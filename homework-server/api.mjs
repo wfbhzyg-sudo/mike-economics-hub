@@ -19,6 +19,7 @@ import {submissionStatus} from './submission-status.mjs';
 import {studentCorrectionHistory} from './student-correction-history.mjs';
 import {canReadReferencedFile} from './file-references.mjs';
 import {deskScope,correctionQueue,correctionDetail,canSeeMock,canReadDeskFile} from './correction-desk.mjs';
+import {liveService} from './live.mjs';
 import {lectureDesk} from './lecture-desk.mjs';
 import {frqAnnotations,publishedCounts,feedbackDrafts,publishFeedbackDrafts} from './frq-annotations.mjs';
 import {submittedCorrections} from './correction-evidence.mjs';
@@ -332,6 +333,7 @@ export async function createHomework({externalAuth} = {}) {
     return canReadReferencedFile(db,file,user);
   };
   const library=createLibrary({db,files,requireAssignment,decrypt,sendQuestionPaper});
+  const live=liveService({db,files,library});
   // Desk and roster summaries carry totals only. Read full evidence only for a
   // current zero with a passed correction, so eligibility matches the gradebook.
   async function effectiveZeros(rows, assignments, c) {
@@ -622,6 +624,9 @@ export async function createHomework({externalAuth} = {}) {
           403,
         );
       }
+      if(route[0]==='live' && (route[1]==='pair-code'||req.headers['x-class-display'])){
+        return await live({req,res,route,method,url,body,json,rate});
+      }
       if(route.join('/')==='homeroom-view' && method==='POST'){
         const {readShare}=await import('./homeroom-share.mjs');
         rate(req,'homeroom-read',300);
@@ -736,6 +741,9 @@ export async function createHomework({externalAuth} = {}) {
         teacher();
         const {manageShares}=await import('./homeroom-share.mjs');
         return (json(res,await manageShares({db,teacherId:user.id,availableStudents,method,input:method==='POST'?await body(req,4096):null,encrypt,decrypt})),true);
+      }
+      if(route[0]==='live'){
+        return await live({req,res,route,method,url,body,json,rate,user,classes:await availableClasses()});
       }
       if(route[0]==='lecture-desk'){
         teacher();const value=await lectureDesk({db,library,publicAssignment,user,classes:await availableClasses(),availableStudents,route,url,method,readBody:()=>body(req)});

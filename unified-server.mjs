@@ -57,6 +57,10 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'");
  try{
   const u=new URL(req.url,'http://local'),path=decodeURIComponent(u.pathname);
+  if(path==='/assets/live/qr.js'&&req.method==='GET'){
+    res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public,max-age=86400'});
+    res.end(await readFile(resolve(root,'node_modules/qrcode-generator/qrcode.js')));return;
+  }
   if(path==='/health'){res.writeHead(200,{'Content-Type':'application/json'}).end('{"ok":true,"mode":"unified-portal"}');return;}
   // This header only selects the canonical URL; authentication never trusts it.
   if(process.env.NODE_ENV==='production'&&['/','/login.html','/homework','/homework/','/teacher','/teacher/'].includes(path)&&req.headers.host!==new URL(auth.portalOrigin).host&&req.headers['x-mike-original-host']!==new URL(auth.portalOrigin).host){auth.redirect(res,auth.portalOrigin+safePath(req.url));return;}
@@ -100,6 +104,11 @@ const server=http.createServer(async(req,res)=>{
   if(path==='/enter/bookself'||path==='/enter/econquest'){const target=new URL('/sso/start',auth.coreOrigin);const chapter=u.searchParams.get('chapter'),book=u.searchParams.get('book');const next=chapter||book?bookselfTarget(book,chapter):'/';if(path.endsWith('bookself')&&!next){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('未找到该复习章节，请返回错题集。');return;}target.searchParams.set('next',path.endsWith('econquest')?'/quest/':next);auth.redirect(res,target.href);return;}
   const notebook=notebookEnabled&&u.searchParams.get('view')!=='list';
   let relative=path==='/'||path==='/desk.html'?(notebook?'desk.html':'index.html'):path==='/homework'||path==='/homework/'?'homework/index.html':path.slice(1);
+  if(['/board','/classroom','/join'].includes(path)){
+    if(path!=='/board'&&signed?.must_change_password){auth.redirect(res,'/?account=password&next='+encodeURIComponent(safePath(req.url)));return}
+    if(path!=='/board'&&!signed){auth.redirect(res,'/?next='+encodeURIComponent(safePath(req.url)));return}
+    relative='assets/live/index.html';
+  }
   if(path==='/platform/'||path==='/platform')relative='assets/platform/index.html';
   if(path==='/homeroom/'||path==='/homeroom')relative='assets/homeroom/index.html';
   if(path==='/teacher'||path==='/teacher/')relative='teacher/index.html';
@@ -107,7 +116,7 @@ const server=http.createServer(async(req,res)=>{
   if(!signed){
    if(['index.html','desk.html','login.html','desk-login.html'].includes(relative))relative=notebook?'desk-login.html':'login.html';
    else if(relative==='homework/index.html'||relative==='assets/course-center/index.html'){auth.redirect(res,'/?next='+encodeURIComponent(safePath(req.url)));return;}
-   else if(!publicAssets.has(relative)){res.writeHead(401,{'Content-Type':'application/json'}).end('{"error":"请先登录"}');return;}
+   else if(!publicAssets.has(relative)&&!relative.startsWith('assets/live/')){res.writeHead(401,{'Content-Type':'application/json'}).end('{"error":"请先登录"}');return;}
   }else if((relative==='login.html'||relative==='desk-login.html')&&u.searchParams.get('account')!=='password'){auth.redirect(res,'/');return;}
   const file=resolve(root,relative),type=types[extname(file)];
   if(!file.startsWith(root+sep)||!type||!(pages.has(relative)||relative.startsWith('assets/')||/^(?:teacher|homework)\/layout-[a-f0-9]{16}\.css$/.test(relative))){res.writeHead(404).end();return;}
@@ -118,7 +127,7 @@ const server=http.createServer(async(req,res)=>{
   // Only fingerprinted vendor code can be reused. Teacher/student files never use this policy.
   const pdfVersion=relative==='assets/pdfjs/pdf.mjs'?'cbabeebf4df6':relative==='assets/pdfjs/pdf.worker.mjs'?'43710009ea26':null;
   if(pdfVersion && u.searchParams.get('v')===pdfVersion)res.setHeader('Cache-Control','private, max-age=31536000, immutable');
-  if(relative.startsWith('assets/homeroom/'))res.setHeader('Cache-Control','no-store');
+  if(relative.startsWith('assets/homeroom/')||relative.startsWith('assets/live/'))res.setHeader('Cache-Control','no-store');
   else if(relative.startsWith('assets/interactive-slides/')&&relative.endsWith('.html')){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'none'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'none'");res.setHeader('Cache-Control','private, no-cache');}
   else if(publicAssets.has(relative))res.setHeader('Cache-Control',/^companion\.(js|css)$/.test(relative)?'public, no-cache':'public, max-age=86400');
   if(signed && /^(?:teacher|homework)\/[^/]+\.(?:css|js)$/.test(relative) && !publicAssets.has(relative)){
@@ -161,7 +170,7 @@ const server=http.createServer(async(req,res)=>{
   res.setHeader('Content-Length',info.size);res.writeHead(200);if(req.method==='HEAD')res.end();else createReadStream(file).on('error',()=>res.destroy()).pipe(res);
  }catch(e){if(!res.headersSent)res.writeHead(e.code==='ENOENT'?404:e instanceof URIError?400:503,{'Content-Type':'text/plain; charset=utf-8'}).end('暂时无法打开，请稍后重试。');else res.destroy();}
 });
-server.listen(Number(process.env.PORT||8080),'0.0.0.0',()=>console.log('Unified economics portal ready'));
+server.listen(Number(process.env.PORT||8080),process.env.PORTAL_BIND_ADDRESS||'0.0.0.0',()=>console.log('Unified economics portal ready'));
 process.on('SIGTERM',()=>server.close(async()=>{await auth.close();process.exit(0);}));
 
 if (process.env.SCHOOL_GPA_PILOT || process.env.SCHOOL_GPA_MANAGED==='1') {

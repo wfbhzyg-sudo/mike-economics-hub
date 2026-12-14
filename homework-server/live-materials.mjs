@@ -1,0 +1,122 @@
+import {assert} from './validation.mjs';
+import {classKey,assignmentCourse} from '../homework/course-scope.js';
+import {unitCourse} from '../homework/subject-catalog.js';
+import {automaticGradeReady,libraryOptions} from '../homework/library-grading.js';
+import {randomUUID} from 'node:crypto';
+
+const supportedImage=/^image\/(png|webp|jpeg)$/;
+const title=x=>String(x||'').slice(0,130);
+const inClass=(work,user,room)=>work?.teacherId===user.id && work.published && !work.deletedAt && !work.closedBook &&
+  !Object.keys(work.individualRecipients||{}).some(k=>classKey(k)===room.cls) &&
+  work.classIds?.some(c=>classKey(c)===room.cls) &&
+  assignmentCourse(work,[{id:room.cls,name:room.name,course:room.course}])===room.course;
+const validUnit=(u,room,user,library)=>u?.type==='library-unit'&&!u.draft&&unitCourse(u)===room.course&&library.canTeach(u,user);
+const slides=u=>(u.resources||[]).filter(r=>r.kind==='slides'&&r.fileId&&r.audience!=='teacher'&&r.pages>0);
+
+export function questionData(q,bank=false){
+  const images=(q.questionImages||[]).map(x=>typeof x==='string'?x:x?.fileId||x?.id).filter(Boolean);
+  const prompt=String(q.stem||q.prompt||'').trim().slice(0,14000);
+  const labels=bank?libraryOptions(q):(q.options||[]).map(o=>typeof o==='string'?o:o.label);
+  const options=q.type!=='choice'?[]:labels.filter(k=>/^[A-J]$/.test(k)).map(label=>({
+    label,text:String((q.options||[]).find(o=>o.label===label)?.text||'').slice(0,4000)
+  }));
+  const key=bank?automaticGradeReady(q)&&q.answer:!q.manualGradingRequired&&q.choiceMode!=='multiple'&&q.correctOptions?.length===1&&q.correctOptions[0];
+  const complete=images.length||prompt&&options.every(o=>o.text);
+  const correct=complete&&options.length>=2&&new Set(labels).size===options.length&&options.some(o=>o.label===key)?key:null;
+  return {images,correct,question:{prompt:images.length&&!q.promptSupplement?'':prompt,options,parts:images.length}};
+}
+
+export async function catalog({db,user,room,library,bankOnly=false}){
+  const desk=await db.get('lecture-desk:'+JSON.stringify([user.id,room.cls]));
+  const list=desk?.lists?.find(l=>l.id===desk.active);
+  const units=(await db.list('library-unit')).filter(u=>validUnit(u,room,user,library)).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
+  if(bankOnly){
+    const bank=units.length?(await db.query("SELECT id,data->>'unitId' AS unit,data->>'topic' AS topic,data->>'number' AS num,left(coalesce(data->>'stem',data->>'prompt',data->>'source'),70) AS title FROM "+db.table+
+    " WHERE kind='library-question' AND data->>'unitId'=ANY($1) AND data->>'type'='choice' AND data->>'status'='ready' AND data->>'answer' ~ '^[A-E]$' AND nullif(data->>'deletedAt','') IS NULL ORDER BY data->>'unitId',data->>'topic',created,id",
+    [units.map(u=>u.id)])).rows.sort((a,b)=>String(a.topic).localeCompare(String(b.topic),undefined,{numeric:true})): [];
+    return {bank};
+  }
+  const decks=units.flatMap(u=>slides(u).map(r=>({unit:u.id,ref:r.fileId,version:u.version||1,pages:r.pages,title:title(r.title||r.name||u.title),topic:r.topicId||''})));
+  const works=(await db.query('SELECT data - ARRAY[\'rubric\',\'draftRubric\',\'paper\']::text[] AS a,jsonb_array_length(data->\'rubric\') AS count FROM '+db.table+
+    " WHERE kind='assignment' AND data->>'teacherId'=$1 AND data->'classIds' ?| $2::text[] AND data->>'published'='true' AND data->'rubric'->0 IS NOT NULL ORDER BY created DESC",
+    [user.id,[room.cls,'bookself-class:'+room.cls]])).rows.filter(({a})=>inClass(a,user,room)).map(({a,count})=>({id:a.id,title:title(a.title),version:a.version||1,count}));
+  const refs=(list?.items||[]).filter(r=>r.source==='bank'?units.some(u=>u.id===r.document):works.some(w=>w.id===r.document));
+  return {decks,works,queue:refs.map(r=>({key:r.key,title:r.title})),cursor:Math.max(0,refs.findIndex(r=>r.key===list?.cursor)),listName:list?.name};
+}
+export async function material({db,user,library,room},ref,c){
+  assert(ref&&typeof ref==='object','请选择教学内容');
+  const base={id:randomUUID(),ref:Object.fromEntries(['kind','unit','file','page','key','document','index','version','question'].filter(k=>['number','string'].includes(typeof ref[k])).map(k=>[k,ref[k]])),kind:ref.kind};
+  if(ref.kind==='slide'){
+    const unit=await db.get(ref.unit,c);
+    assert(validUnit(unit,room,user,library),'本班不能使用该课件',403);
+    assert(!ref.version||ref.version===(unit.version||1),'课件已更新，请重新选择',409);
+    base.ref.version=unit.version||1;
+    const r=slides(unit).find(x=>x.fileId===ref.file);
+    assert(r&&Number.isInteger(ref.page)&&ref.page>=1&&ref.page<=r.pages,'课件页码无效');
+    const file=await db.get(r.fileId,c);
+    assert(file?.mime==='application/pdf'&&file.purpose==='library','未找到可放映的课件',404);
+    return {...base,caption:title(r.title||r.name||unit.title),topic:r.topicId||'',page:ref.page,pages:r.pages,images:[file.id]};
+  }
+  let r=ref,q,number,caption;
+  if(ref.kind==='queue'){
+    const desk=await db.get('lecture-desk:'+JSON.stringify([user.id,room.cls]),c);
+    const list=desk?.lists?.find(l=>l.id===desk.active);
+    base.desk={id:desk?.id,list:list?.id,revision:desk?.revision};
+    r=list?.items?.find(x=>x.key===ref.key);
+    assert(r,'讲评题单已更新，请重新选择',409);
+  }else assert(ref.kind==='work'||ref.kind==='bank','来源无效');
+  const bank=(ref.kind==='queue'?r.source:ref.kind)==='bank';
+  if(bank){
+    q=await db.get(r.question,c);
+    const unit=q?.unitId&&await db.get(q.unitId,c);
+    assert(validUnit(unit,room,user,library)&&!q.deletedAt&&!q.draft&&(!r.document||q.unitId===r.document),'无权引用该题',403);
+    assert((await db.getMany([q.id],c,'library-question')).length,'题目来源错误',403);
+    if(ref.kind==='bank'){
+      assert(!ref.version||ref.version===(q.version||1),'题目已更新，请重新选择',409);
+      base.ref.version=q.version||1;
+    }
+    number=q.number||1;caption=unit.title;
+  }else{
+    const [work]=await db.getMany([r.document],c,'assignment');
+    assert(inClass(work,user,room),'作业不属于本班或未发布',403);
+    assert(!r.version||r.version===(work.version||1),'作业版本已更新',409);
+    const index=ref.kind==='queue'||r.question?work.rubric.findIndex(x=>String(x.id)===r.question):ref.index;
+    assert(Number.isInteger(index)&&work.rubric?.[index],'作业题号错误');
+    if(ref.kind==='work'){base.ref.version=work.version||1;base.ref.index=index;delete base.ref.question}
+    q=work.rubric[index];number=index+1;caption=work.title;
+  }
+  const data=questionData(q,bank);
+  if(bank&&q.status!=='ready')data.correct=null;
+  base.lectureRef=bank?{source:'bank',document:q.unitId,question:q.id,version:0}:{source:'work',document:r.document,question:String(q.id),version:base.ref.version||r.version||1};
+  assert(data.images.length||data.question.prompt,'原题缺少切片，暂不能展示');
+  const files=await db.getMany(data.images,c,'file');
+  assert(data.images.every(id=>files.some(f=>f.id===id&&supportedImage.test(f.mime)&&['library','question'].includes(f.purpose))),'题面图片缺失或无权展示');
+  return {...base,...data,caption:title(caption),number,topic:title(q.topic||q.knowledge),sourceId:q.id};
+}
+
+// Render one authorized page, never forward a whole deck or a storage URL to the board.
+const cache=new Map();
+let running=Promise.resolve();
+async function cached(key,produce){
+  if(cache.has(key))return cache.get(key);
+  const promise=running.then(produce);
+  running=promise.catch(()=>{});
+  cache.set(key,promise);
+  try{return await promise} catch(e){cache.delete(key);throw e}
+  finally{while(cache.size>12)cache.delete(cache.keys().next().value)}
+}
+export async function displayBytes(db,files,asset,index){
+  assert(asset&&Number.isInteger(index)&&asset.images[index],'画面已切换',409);
+  const file=await db.get(asset.images[index]);
+  assert(file,'找不到材料',404);
+  if(asset.kind!=='slide'){
+    assert(supportedImage.test(file.mime),'不支持的图片类型');
+    return {mime:file.mime,data:await files.imageBytes(file,file.id,false)||Buffer.from(await(await files.read(file)).transformToByteArray())};
+  }
+  const data=await cached(file.id+':'+asset.page,async()=>{
+    const {openPDF,renderPage}=await import('./pdf-pages.mjs');
+    const pdf=await openPDF(Buffer.from(await(await files.read(file)).transformToByteArray()));
+    try{return (await renderPage(pdf,asset.page,{maxHeight:1600})).bytes}finally{await pdf.destroy()}
+  });
+  return {mime:'image/png',data};
+}

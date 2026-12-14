@@ -1,3 +1,4 @@
+import {previewLesson} from '../assets/live/entry.js';
 import {usageLabel,openUsage,renderAudienceUsage} from '../homework/question-usage.js';
 import {removeClosedDialog} from '../homework/workspace-dialogs.js';
 import {mountWorkspaceFilters} from '../homework/workspace-filters.js';
@@ -309,7 +310,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     const from=e.target.closest('[data-bank-preview]');
     if(from){
      const id=from.dataset.bankPreview,question=bankState.questions.find(q=>q.id===id);
-     if(question)preview=openBankPreview({question,from,query:bankState.q,isSelected:()=>bankState.selected.has(id),
+     if(question)preview=openBankPreview({question,from,live:()=>previewLesson(state,state.classId,{kind:'bank',question:id,document:question.unitId}),query:bankState.q,isSelected:()=>bankState.selected.has(id),
       toggle:()=>toggleBank(id,false),restore:()=>[...$$('[data-bank-preview]')].find(b=>b.dataset.bankPreview===id),
       sourcePage:page=>hw('library/questions/'+encodeURIComponent(id)+'/source-page?page='+page)});
      return;

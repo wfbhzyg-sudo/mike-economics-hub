@@ -301,7 +301,7 @@ function installNavigation() {
     const panel=document.createElement('div');
     panel.id='student-account-menu';panel.className='ui-anchored-popover student-account-menu';panel.popover='auto';
     panel.setAttribute('aria-label','我的账户');
-    panel.innerHTML=`<strong>${h(state.user.name)}</strong><p role="status" data-account-classes></p><button type="button" data-open-student-mike>Mike 学习伙伴</button><a href="${h($(".ui-desk-anchor")?.href||"/")}">返回一页通书桌</a><a href="/?account=password">修改密码</a><button type="button" data-platform-feedback>使用反馈</button><button type="button" id="account-signout">退出登录</button>`;
+    panel.innerHTML=`<strong>${h(state.user.name)}</strong><p role="status" data-account-classes></p><a href="/join?choose=1">输入课堂码</a><button type="button" data-open-student-mike>Mike 学习伙伴</button><a href="${h($(".ui-desk-anchor")?.href||"/")}">返回一页通书桌</a><a href="/?account=password">修改密码</a><button type="button" data-platform-feedback>使用反馈</button><button type="button" id="account-signout">退出登录</button>`;
     account.after(panel);
     account.setAttribute('popovertarget',panel.id);
     releaseAccountMenu=anchorWorkspacePopover(account,panel,{follow:true});

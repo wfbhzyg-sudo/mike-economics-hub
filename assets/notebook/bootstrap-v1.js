@@ -1,3 +1,4 @@
+import {observeLesson} from '../live/entry.js';
 import {onDeskPage,taskChangeKey} from './desk-context.js';
 import {journalPages,font,styles} from './journal-layout.js?v=journal3';
 
@@ -96,7 +97,17 @@ const saveData=navigator.connection?.saveData;
 const explicit=new URLSearchParams(location.search).get('view')==='desk';
 function installTask(link,teacher){
   let revision=0,scheduled,active;
+  let regular=[],lessons=[];
+  observeLesson(link,rows=>{
+    lessons=rows;
+    render(regular);
+  });
   function render(tasks){
+    regular=tasks;
+    if(lessons.length){
+      const c=lessons[0];
+      tasks=[{label:(!teacher&&lessons.length>1?'多班上课':c.name)+' · '+(teacher?'回遥控':'加入课堂'),href:teacher?'/classroom':lessons.length>1?'/join?choose=1':'/join?sid='+encodeURIComponent(c.sid)}];
+    }
     const serialized=JSON.stringify(tasks);
     if(link.dataset.task===serialized)return;
     link.dataset.task=serialized;

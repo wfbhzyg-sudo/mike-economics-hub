@@ -1,3 +1,4 @@
+import {studentLesson,previewLesson} from '../assets/live/entry.js';
 import {createAssignmentEditor, maximumField} from './assignment-editor.js';
 export {arrangeAssignmentFields} from './assignment-editor.js';
 import {deadlineText} from './late-window.js';
@@ -235,6 +236,14 @@ export function createWorkspaceUI(ctx) {
       `<div class="dialog-options ui-action-groups"><section aria-label="内容编辑">${link("edit/" + a.id, "编辑作业")}${link("answer/" + a.id, "参考答案与评分标准")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}</section><section aria-label="分发与归并">${(hasExamLink(a)||categoryOf(a).id!=='homework')?'<button type="button" class="secondary" data-exam-group>补考成绩归并</button>':''}${(a.hasAnswerPaper ?? (a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length))?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button></section><section aria-label="危险操作"><button class="danger" data-delete>移入回收站</button></section></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
       (d) => {
         d.querySelectorAll("a").forEach((a) => (a.onclick = () => d.close()));
+        const scopes=[...new Set((a.classIds||[]).map(classKey))];
+        const cls=classKey(state.assignmentClass||state.workspaceClassId||'')||(scopes.length===1?scopes[0]:'');
+        if(a.published&&!a.closedBook&&scopes.includes(cls)&&!Object.keys(a.individualRecipients||{}).some(k=>classKey(k)===cls)&&!a.offline){
+          const b=document.createElement('button');
+          b.type='button';b.className='secondary';b.textContent='课堂预览';
+          b.onclick=()=>previewLesson(state,cls,{kind:'work',document:a.id,index:0,version:a.version||1});
+          d.querySelector('[aria-label="内容编辑"]')?.append(b);
+        }
         const group=$('[data-exam-group]',d);
         if(group)group.onclick=()=>{d.close();examGroupDialog(a);};
         const pdf=$('[data-answer-pdf]',d);
@@ -395,7 +404,8 @@ export function createWorkspaceUI(ctx) {
       </div></div>`:`<div class="studio-list-tabs">${filterTabs}</div><div class="assignment-toolbar student-assignment-toolbar" data-phone-tools>
       <div class="student-assignment-search">${searchField}<button type="button" data-clear-search hidden>清除</button></div>${categoryFilter}
       <select id="student-assignment-order" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select></div>`;
-    main.innerHTML = `<section class="paper workspace-home"${t?"":' data-student-assignments'}>${head("", t ? "作业管理" : "我的学习", t ? "" : state.classes.map((c) => c.name).join(" · "), t && !ctx.placeClassControl ? link("new", "新建作业", "primary") + link("trash","回收站","text-button") : "")}${t ? "" : `<div data-student-focus></div>`+courseTabs(subjects,subject,{all:true})+`<div data-course-summary></div>`}${toolbar}<div data-mock-tasks></div><p class="sr-only" id="assignment-count" role="status"></p><div id="task-workspace" ${t?"data-work-scroll":""}></div></section>`;
+    main.innerHTML = `<section class="paper workspace-home"${t?"":' data-student-assignments'}>${head("", t ? "作业管理" : "我的学习", t ? "" : state.classes.map((c) => c.name).join(" · "), t && !ctx.placeClassControl ? link("new", "新建作业", "primary") + link("trash","回收站","text-button") : "")}${t ? "" : `<div data-student-live></div><div data-student-focus></div>`+courseTabs(subjects,subject,{all:true})+`<div data-course-summary></div>`}${toolbar}<div data-mock-tasks></div><p class="sr-only" id="assignment-count" role="status"></p><div id="task-workspace" ${t?"data-work-scroll":""}></div></section>`;
+    if(!t)studentLesson(main.querySelector('[data-student-live]'),state);
     if(!t)main.querySelector('[data-subject-switch]')?.setAttribute('data-phone-tools','');
     let closePreview, pendingSummary;
     function afterPreview(refresh) {

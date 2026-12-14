@@ -50,7 +50,7 @@ export function bankMatch(q,query) {
   return null;
 }
 
-export function openBankPreview({question:q,query,from,isSelected,toggle,restore,sourcePage}) {
+export function openBankPreview({question:q,query,from,isSelected,toggle,restore,sourcePage,live}) {
   const dialog=document.createElement('dialog');
   dialog.className='tw-dialog bank-preview';
   dialog.setAttribute('aria-label','原题预览');
@@ -66,6 +66,10 @@ export function openBankPreview({question:q,query,from,isSelected,toggle,restore
     (options.some(o=>o.length>1)?'<ol>'+options.map(v=>'<li>'+render(v)+'</li>').join('')+'</ol>':'')+context+
     (pages.length?'<div class="bank-source-pages">'+pages.map(p=>'<button class="tw-button" data-source-page="'+p+'">原卷第 '+p+' 页</button>').join('')+'</div><div data-page-view aria-live="polite"></div>':'')+
     '</div><footer><span>'+h(q.type==='choice'?'参考答案 '+(q.answer||'待核对')+(q.answerSource==='source-page-key'?' · 原卷答案 p.'+(q.answerPages||[]).join(', '):''):'简答题')+'</span>'+(q.canEdit!==false?'<a class="tw-text" href="#bank/crop/'+encodeURIComponent(q.id)+'">补图</a>':'')+'<button type="button" class="tw-button tw-primary" data-pick></button></footer>';
+  if(live){
+    const b=document.createElement('button');b.type='button';b.className='tw-button';
+    b.textContent='课堂预览';b.onclick=live;dialog.querySelector('.bank-preview-scroll').append(b);
+  }
   const pick=dialog.querySelector('[data-pick]');
   function update(){pick.textContent=isSelected()?'移出选题':'加入选题';pick.disabled=!slices.length;pick.setAttribute('aria-pressed',String(isSelected()));}
   update();pick.onclick=()=>{toggle();update();};

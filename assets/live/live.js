@@ -1,0 +1,662 @@
+import {icons} from './icons.js';
+const $=s=>document.querySelector(s),app=$('#app'),panel=$('#panel'),url=new URL(location.href);
+const board=url.pathname==='/board',api='/api/homework/live/';
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=s=>icons[s]||'';
+const btn=(a,t,i='',style='',disabled=false)=>'<button type="button" class="'+style+'" data-act="'+h(a)+'" '+(disabled?'disabled':'')+' aria-label="'+h(t||({'plus':'下一页','minus':'上一页','dismiss':'关闭','more':'课堂选项','exit':'返回'}[a]||a))+'">'+ic(i)+h(t)+'</button>';
+const choiceRow=(act,t,description,i='',selected=false)=>'<button type="button" data-act="'+h(act)+'" class="'+(selected?'selected':'')+'">'+ic(i)+'<span>'+h(t)+(description?'<small>'+h(description)+'</small>':'')+'</span>'+ic(selected?'Check':'ChevronRight')+'</button>';
+const div=(cl,inner)=>'<div class="'+cl+'">'+inner+'</div>';
+const title=t=>'<h2>'+h(t)+'</h2>';
+const line=(a,b)=>div('line',a+b);
+const badge=s=>'<span class="badge">'+h(s)+'</span>';
+const status=(s,amber=false)=>'<span class="status'+(amber?' amber':'')+'">'+h(s)+'</span>';
+const meter=(n,t)=>div('meter','<i style="width:'+Math.round(100*n/Math.max(1,t))+'%"></i>');
+const code=s=>s.slice(0,3)+' '+s.slice(3);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const time=t=>[Math.floor(t/60),t%60].map(v=>('0'+v).slice(-2)).join(':');
+const number=s=>'<b class="nums">'+s+'</b>';
+const frame=(head,body,footer='',cl='')=>div('frame '+cl,div('head',head)+div('main',body)+(footer?div('bottom',footer):''));
+const mainHeading=(name,flag,buttons='')=>'<h2><span>'+h(name)+'</span></h2>'+flag+buttons;
+const deskTitle='<div class="key"><img src="/assets/mike-hub-handdrawn.svg" alt="">一页通课堂</div>';
+const menu=items=>div('menu',items.join(''));
+const clock='<span data-clock></span>';
+const message=(s,t='')=>div('message','<h1>'+h(s)+'</h1><p>'+h(t)+'</p>');
+let csrf='',role=board?'board':'',uid='',classes=[],room=null,info=null,secret='',chosen='',selected='',sec=80;
+let generation=0,stream,nowDiff=0,fetching=false,again=false,active=false,offlineAt=0,timer,waitId,shown='',qrCode='',qrMarkup='',lastAck=0,pending=0;
+let items=new Map(),requested=url.searchParams.get('class')?.replace(/^bookself-class:/,'')||'';
+let pairInput=url.searchParams.get('pair')||'',joinInput=url.searchParams.get('code')||'';
+let renderId=0,otherClass=null,loading=null;
+const storage={get:k=>{try{return sessionStorage.getItem(k)}catch{}},set:(k,v)=>{try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch{}}};
+const remote=storage.get('live-remote')||crypto.randomUUID();
+if(!board)storage.set('live-remote',remote);
+const draft=()=>room&&room.round?'live-draft:'+uid+':'+room.sid+':'+room.round:'';
+const prefix=()=>room?.sid?'?sid='+encodeURIComponent(room.sid):'';
+function flash(s){
+ const e=panel.open?panel.querySelector('.error'):$('#alert');if(!e)return;
+ e.textContent=s;e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>{e.hidden=true},4400)
+}
+function dialog(t,body,cl=''){
+ panel.className=cl;
+ panel.innerHTML='<header>'+title(t)+btn('dismiss','','X')+'</header><div class="dialogbody"><p class="error" role="alert" hidden></p>'+body+'</div>';
+ panel.querySelector('h2').id='dialogtitle';
+ if(!panel.open)panel.showModal();
+}
+function offline(value){
+ if(value&&!offlineAt)offlineAt=performance.now();
+ if(!value)offlineAt=0;
+ $('#offline').hidden=!value;
+}
+async function call(path,body,extra={}){
+ const headers={};
+ if(secret)headers['x-class-display']=secret;
+ if(role==='teacher')headers['x-class-remote']=remote;
+ if(body){headers['Content-Type']='application/json';if(csrf)headers['x-csrf-token']=csrf}
+ const r=await fetch(path.startsWith('/')?path:api+path,{method:body?'POST':'GET',cache:'no-store',credentials:board?'omit':'same-origin',headers,body:body?JSON.stringify(body):undefined,signal:extra.signal||AbortSignal.timeout(15000)});
+ if(!r.ok){const e=await r.json().catch(()=>({}));throw Object.assign(Error(e.error||'暂时无法连接，请重试'),{status:r.status})}
+ if(extra.stream)return r.body.getReader();
+ if(extra.image)return r.blob();
+ return r.json()
+}
+function failure(e){
+ if(!e.status){offline(true);return '连接中断，恢复后会重新核对课堂进度'}
+ return e.message
+}
+const canvasContent=()=>room?.content;
+function release(){
+ for(const v of items.values())v.then(x=>URL.revokeObjectURL(x)).catch(()=>{});
+ items.clear()
+}
+async function media(m,key,preview=false){
+ if(!m)return '';
+ if(!preview&&m.id!==shown){release();shown=m.id}
+ const images=preview?new Map():items;
+ if(preview)panel.addEventListener('close',()=>{for(const v of images.values())v.then(x=>URL.revokeObjectURL(x)).catch(()=>{})},{once:true});
+ const count=m.slide?1:m.question?.parts||0;
+ const src=await Promise.all(Array.from({length:count},(_,i)=>{
+   if(!images.has(i)){
+    const cache=images,task=call('image'+prefix()+'&asset='+encodeURIComponent(m.id)+'&part='+i,null,{image:true}).then(async blob=>{
+     const v=URL.createObjectURL(blob),img=new Image();img.src=v;
+     try{await img.decode();return v}catch(e){URL.revokeObjectURL(v);throw e}
+    }).catch(e=>{cache.delete(i);throw e});
+    images.set(i,task)
+   }
+   return images.get(i)
+ }));
+ const q=m.question;
+ return '<div class="media '+(count>1?'many':'')+'" data-act="zoom">'+src.map((v,i)=>'<img alt="'+(m.slide?'课件第 '+m.page+' 页':'原题切片 '+(i+1))+'" src="'+h(v)+'">').join('')+
+ (q?.prompt?div('textq',h(q.prompt)+(!count&&(!room.round||role!=='student')?q.options.map(o=>'<div><b>'+h(o.label)+'</b>'+h(o.text)+'</div>').join(''):'') ):'')+'</div>'
+}
+function qr(pair,c){
+ const dest=new URL(pair?'/classroom':'/join',location.origin);dest.searchParams.set(pair?'pair':'code',c);
+ if(qrCode!==dest.href){
+   const q=window.qrcode(0,'M');q.addData(dest.href);q.make();qrMarkup=q.createSvgTag({cellSize:6,margin:24,scalable:true});qrCode=dest.href
+ }
+ return div('qr',qrMarkup+(pair?'仅教师连接':'扫码加入课堂'))
+}
+function hero(title,body,end=''){
+ return div('hero',div('deskh',deskTitle+'<span>'+h(title)+'</span>')+body+end)
+}
+function lobby(s,pair=false){
+ const full=btn('full','全屏','Maximize','screenFull');
+ const valid=pair||s.codeUntil>serverNow();
+ const digits=valid?'<b class="code">'+h(code(s.code))+'</b>':'';
+ return hero(pair?'连接大屏':s.name,div('pairbox','<div><h1>'+h(pair?'连接教室大屏':s.name)+'</h1><p>'+(pair?'教师用手机扫码或输入配对码':valid?'在「我的学习」中加入课堂':'从「我的学习」进入本班课堂')+'</p>'+digits+'</div>'+(valid?qr(pair,s.code):'')),
+  line(full,'<b>'+(pair?'配对码有效期 '+clock:s.joined+' 人已加入')+'</b>'))
+}
+function distribution(s){
+ if(!s.counts)return '';
+ return div('bars',s.counts.map(o=>div('bar '+(o.label===s.correct?'right':''),'<b>'+h(o.label)+'</b>'+meter(o.count,s.submitted)+'<b>'+o.count+'</b>')).join(''))
+}
+const percent=s=>s.submitted?Math.round(100*s.counts.find(x=>x.label===s.correct).count/s.submitted)+'%':'—';
+function display(s,pic){
+ if(s.paused)return hero(s.name,message('请看老师'));
+ if(s.phase==='lobby')return lobby(s);
+ if(!s.round)return div('scene lecture',pic);
+ if(s.phase==='closed')return hero(s.name,message('已收题','请和同桌讨论你的判断依据'),line('随堂练','<b>'+s.submitted+' / '+s.total+' 已交</b>'));
+ const top=div('deskh',badge('随堂练 · 第 '+s.attempt+' 轮')+div('key',status(s.submitted+' / '+s.total+' 已交')+(s.phase==='practice'?ic('Timer')+clock:'')));
+ if(s.phase==='practice')return div('scene',top+pic+meter(s.submitted,s.total));
+ if(!s.counts)return hero(s.name,message(s.correct?'正确选项 '+s.correct:'已收题','请说说你的判断依据'));
+ return div('scene',top+div('result','<div><h1>'+(s.correct?'正确选项 '+h(s.correct):'全班选择')+'</h1>'+number(s.correct?percent(s):s.submitted)+'<p>'+(s.correct?'答对比例':'人已提交')+'</p></div>'+distribution(s)))
+}
+const serverNow=()=>performance.now()+nowDiff;
+const calibrate=s=>{if(Number.isFinite(s.now))nowDiff=s.now-performance.now()};
+const backLink=()=>'<a href="'+(role==='teacher'?'/teacher/':'/homework/')+'">'+ic('ChevronLeft')+(role==='teacher'?'工作台':'我的学习')+'</a>';
+let historyRows=[],historyCls='',privateItem;
+function entry(){
+ const teach=role==='teacher';
+ selected='';
+ delete document.documentElement.dataset.theme;
+ const input='<label>'+(teach?'希沃大屏配对码':'学生课堂码')+'<input name="pin" class="pin" inputmode="numeric" required autocomplete="off" maxlength="6" pattern="[0-9]{6}" value="'+h(teach?pairInput:joinInput)+'" placeholder="六位数字"></label>';
+ const invitations=classes.filter(c=>c.sid).map(c=>choiceRow('join:'+c.sid,c.name,c.joined?'继续课堂':'点击加入','Radio'));
+ const help=teach?'<p class="hint">在教室电脑打开 <b>'+h(location.host)+'/board</b>。</p>':'';
+ const form='<form class="card" id="pinform">'+input+'<button type="submit" class="primary">'+ic(teach?'Link2':'ArrowRight')+(teach?'下一步 · 选择教学班':'加入课堂')+'</button></form>';
+ app.innerHTML=frame(backLink()+title('一页通课堂'),div('card navy',deskTitle+'<h1>'+(teach?'连接教室大屏':'加入本班课堂')+'</h1>')+(classes.length?((!teach?'<div id="invitations" '+(invitations.length?'':'hidden')+'>'+menu(invitations)+'</div>':'')+form+help):message('尚未找到教学班','请先确认账号与学科。')))
+}
+async function choose(pin){
+ const g=generation;
+ try{
+   const check=await call('check',{code:pin});
+   if(g!==generation)return;
+   calibrate(check);pairInput=pin;
+ }catch(e){
+   if(g!==generation)return;
+   pairInput='';history.replaceState(null,'',location.pathname);entry();flash(failure(e));return
+ }
+ const order=['micro','macro','igcse-0455'];
+ const rank=c=>order.includes(c.course)?order.indexOf(c.course):99;
+ const sorted=classes.slice().sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name,'zh-CN',{numeric:true})||a.cls.localeCompare(b.cls));
+ const cards=sorted.map(c=>{
+   const last=c.previous;
+   const sub=last?[last.caption?.startsWith(last.topic)?null:last.topic,last.caption,last.page?'第 '+last.page+' 页':'第 '+last.number+' 题'].filter(Boolean).join(' · '):'';
+   const num=c.name.match(/(\d+)\s*班?$/)?.[1]||'';
+   const same=classes.filter(x=>x.name===c.name).length>1;
+   return '<button class="classCard" data-course="'+h(c.course)+'" data-act="class:'+h(c.cls)+'"><b>'+h(num.length<4&&num||'·')+'</b><span>'+h(c.name)+(same?' · '+h(c.cls.slice(-5)):'')+(sub?'<small>'+h(sub)+'</small>':'')+'</span>'+ic('ChevronRight')+'</button>';
+ });
+ app.innerHTML=frame(backLink()+title('一页通课堂'),div('card navy',line(deskTitle,btn('recode',code(pin),'RefreshCw','mini'))+'<h1>选择教学班</h1>')+
+ (cards.length>8?'<input id="findClass" placeholder="搜索教学班" aria-label="搜索教学班">':'')+div('classCards',cards.join('')||'暂无可用教学班'));
+ if($('#findClass'))$('#findClass').oninput=e=>document.querySelectorAll('.classCard').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase()));
+}
+async function records(cls){
+ const g=generation,data=await call('history?cls='+encodeURIComponent(cls));
+ if(g!==generation)return;
+ historyRows=data.records;historyCls=cls;
+ app.innerHTML=frame(backLink()+title('课堂记录'),title(data.name)+(historyRows.map((x,i)=>div('card',line(badge(new Date(x.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})),h(x.submitted)+' / '+h(x.total)+' 已交')+'<h3>'+h(x.caption)+' · 第 '+h(x.number)+' 题</h3>'+distribution(x)+btn('add:'+i,'加入讲评题单','BookOpen'))).join('')||message('还没有课堂记录')));
+}
+async function addToQueue(i){
+ const path='/api/homework/lecture-desk/'+encodeURIComponent(historyCls);
+ const desk=await call(path+'?view=paper');
+ const ref=historyRows[i].ref;
+ const b=$('[data-act="add:'+i+'"]');
+ const list=desk.lists.find(l=>l.id===desk.active);
+ if(!list.items.some(x=>x.document===ref.document&&x.question===ref.question&&x.source===ref.source))await call(path,{action:'add',ref,revision:desk.revision,list:desk.active});
+ b.textContent='已在讲评题单';b.disabled=true;
+}
+async function inspect(ref){
+ const g=generation,ver=room.version;
+ const m=await call('inspect',{sid:room.sid,cls:room.cls,version:ver,ref});
+ if(g!==generation||room.version!==ver)return;
+ const pic=await media(m,0,true);
+ if(g!==generation||room.version!==ver)return;
+ privateItem=m;
+ const slides=m.slide;
+ const work=m.ref.kind==='work'&&info.works.find(w=>w.id===m.ref.document);
+ const paging=work?div('tools',btn('prevPrivate','','ChevronLeft','',m.number<=1)+badge('第 '+m.number+' / '+work.count+' 题')+btn('nextPrivate','','ChevronRight','',m.number>=work.count)):slides?div('tools',btn('prevPrivate','','ChevronLeft','',m.page<=1)+badge('第 '+m.page+' / '+m.pages+' 页')+btn('nextPrivate','','ChevronRight','',m.page>=m.pages)):'';
+ dialog('仅教师预览',title(m.caption)+pic+paging+(m.correct?div('mint','参考答案　'+h(m.correct))+btn('savePrivate','备作随堂练','Send'):'')+btn('sendPrivate',slides?'放映第 '+m.page+' 页':'讲这道题','Play','primary'),'image');
+}
+async function pendingPreview(){
+ if(!room?.control||room.round||!url.searchParams.has('preview'))return;
+ const key='live-pending';let item;
+ try{item=JSON.parse(storage.get(key))}catch{}
+ if(!item)return;
+ storage.set(key,'');
+ if(item.uid?.replace(/^bookself:/,'')!==uid.replace(/^bookself:/,'')||item.cls!==room.cls||item.until<serverNow())return;
+ try{await inspect(item.ref)}catch(e){flash(failure(e))}
+}
+async function invitations(g){
+ while(g===generation&&$('#invitations')){
+   await sleep(4800);
+   if(g!==generation||!$('#invitations'))return;
+   if(document.hidden||!navigator.onLine)continue;
+   try{
+     const list=(await call('bootstrap')).classes;
+     const el=$('#invitations');
+     if(g!==generation||!el)return;
+     if(JSON.stringify(list)!==JSON.stringify(classes)){
+       classes=list;
+       const rows=list.filter(c=>c.sid).map(c=>choiceRow('join:'+c.sid,c.name,c.joined?'继续课堂':'点击加入','Radio'));
+       el.innerHTML=menu(rows);el.hidden=!rows.length;
+     }
+   }catch(e){if([401,403,428].includes(e.status))return}
+ }
+}
+function choices(s){
+ const opts=s.content.question.options;
+ const lock=s.phase!=='practice'||s.receipt||!s.eligible;
+ return div('choices '+(opts.some(o=>o.text)?'':'compact'),opts.map(o=>
+ '<button type="button" data-act="pick:'+o.label+'" aria-pressed="'+(chosen===o.label)+'" class="choice'+(chosen===o.label?' active':'')+(s.correct===o.label?' right':'')+'" '+(lock?'disabled':'')+'><b>'+o.label+'</b>'+h(o.text)+(s.correct===o.label?ic('Check'):'')+'</button>').join(''))
+}
+function student(s,pic){
+ const open=s.phase==='practice';
+ const head=mainHeading(s.name,open&&!s.receipt?'<b>'+clock+'</b>':status(s.receipt?'已提交':s.round?'已收题':'已加入'),btn('exit','','LogOut','minimal'));
+ if(s.paused)return frame(head,message('请看老师','老师已暂停展示'));
+ if(s.phase==='lobby')return frame(head,message('已加入课堂','老师开始讲评或发题后，内容会自动出现。'));
+ const mark=line(badge(s.round?'随堂练 · 第 '+s.attempt+' 轮':s.content.slide?'课件 · 第 '+s.content.page+' 页':'讲评 · 第 '+s.content.number+' 题'),btn('zoom','放大','Maximize','mini'));
+ let body=mark+div('question',pic+(s.round?choices(s):''));
+ let foot='';
+ if(s.round){
+   if(s.receipt)body+=div('mint',ic('CheckCheck')+' 已收到选择 '+h(s.receipt.choice)+'　'+new Date(s.receipt.at).toLocaleTimeString('zh-CN',{hour12:false}));
+   else if(!s.eligible)body+=div('mint','本轮已开始，你可以从下一轮参与。');
+   else if(open)foot=btn('submit','提交选择 '+chosen,'Send','primary',!chosen);
+   else body+=div('mint','本轮未交'+(chosen?'，本机暂存选择 '+h(chosen):''));
+   if(s.correct)body+=div('card',title(s.receipt?.choice===s.correct?'答对了 · '+s.correct:'正确选项 '+s.correct));
+   if(s.counts)body+=div('card',title('全班选择')+distribution(s))
+ }
+ return frame(head,body,foot,'student')
+}
+function refInfo(r){
+ if(!r)return {};
+ if(r.kind==='slide'){const d=info.decks.find(x=>x.ref===r.file);return {n:r.page,total:d?.pages||r.page,tag:'第 '+r.page+' / '+(d?.pages||r.page)+' 页'}}
+ if(r.kind==='work'){const w=info.works.find(x=>x.id===r.document);return {n:r.index+1,total:w?.count||r.index+1,tag:'第 '+(r.index+1)+' / '+(w?.count||r.index+1)+' 题'}}
+ if(r.kind==='queue'){const n=info.queue.findIndex(x=>x.key===r.key)+1;return {n,total:info.queue.length,tag:'题单 '+n+' / '+info.queue.length}}
+ return {n:1,total:1,tag:'题库选题'}
+}
+function currentRef(){return room.position?.ref}
+function teacher(s,pic){
+ const head=mainHeading(s.name,status(s.ack===s.version?'大屏同步':'等待大屏',s.ack!==s.version),btn('more','','Ellipsis','minimal'));
+ if(!s.control)return frame(title(s.name),message('另一台设备正在遥控','接管后，原设备将停止遥控。'),btn('takeover','接管课堂','Radio','primary'));
+ if(!info)return frame(head,div('card navy',title('学生课堂码')+'<b class="nums code">'+code(s.code)+'</b>')+message('正在读取本班资料'));
+ if(s.round){
+   const answering=s.phase==='practice';
+   const summary=div('card navy',line('<small>'+(answering?'剩余时间':'答对比例')+'</small>','<small>已交 / 本轮</small>')+line(number(answering?clock:percent(s)),number(s.submitted+' <small>/ '+s.total+'</small>'))+meter(s.submitted,s.total));
+   const bars=div('card',line(title('选项分布'),badge((answering||s.phase==='closed'||!s.counts||s.submitted<5)?'仅教师可见':'已展示'))+distribution(s));
+   let note=s.previous?div('mint','上一轮 '+s.previous.right+' / '+s.previous.submitted+' 答对'):'';
+   if(!answering&&s.submitted<5)note+=div('mint','少于 5 份提交，不投屏分布。');
+   const body=summary+bars+note+div('pair',btn('roster','提交情况','Users')+btn('zoom','查看题目','BookOpen'));
+   const foot=answering?div('pair',btn('extend','加 30 秒','Timer')+btn('close','收题','LockKeyhole','primary')):
+    (s.phase==='closed'&&s.submitted>=5?btn('publish','展示分布','ChartNoAxesColumn','primary'):'')+
+    (s.phase!=='revealed'?div('pair',btn('again','再投一次','RefreshCw')+btn('reveal','揭晓答案 '+s.correct,'Eye','green')):'')+
+    btn('return',s.position?.page?'回到课件第 '+s.position.page+' 页':s.position?'回到讲评':'返回本节课','ChevronLeft',s.phase==='revealed'?'primary':'');
+   return frame(head,body,foot)
+ }
+ const ref=currentRef(),slides=ref?.kind==='slide';
+ if(s.paused)return frame(head,message('大屏已息屏','恢复后继续当前内容。'),btn('pause','恢复放映','Play','primary'));
+ let main='';
+ if(!ref){
+   main=div('card navy',line('<small>学生课堂码</small>',btn('renew','换码','RefreshCw','mini'))+(s.codeUntil>serverNow()?'<b class="nums code">'+code(s.code)+'</b>':'课堂码已过期')+line('<b>'+s.joined+' 人已加入</b>',btn('roster','查看名单','Users','mini')));
+   main+=line(title('本节课'),btn('load','刷新资料','RefreshCw','mini'))+menu([
+    ...(info.queue.length?[choiceRow('review',info.listName||'讲评题单','继续讲评 · 共 '+info.queue.length+' 道','BookOpen')]:[]),
+    choiceRow('works','本班作业',info.works.length+' 份有题目的作业','List'),
+    choiceRow('slides','教学课件',info.decks.length+' 份课件','Presentation'),
+    choiceRow('bank','随堂练','按 Topic 选题','Send')
+   ]);
+ }else{
+   const {n,total,tag}=refInfo(ref);
+   main=line(badge(slides?'课件放映':'作业讲评'),btn('pause','息屏','EyeOff','mini'))+
+     '<h3>'+h(s.content.caption)+(s.content.number?' · 第 '+h(s.content.number)+' 题':'')+'</h3>'+pic+
+     div('tools',btn('minus','','ChevronLeft','',n<=1)+btn('jump',tag,'List','num')+btn('plus','','ChevronRight','',n>=total));
+   if(!slides&&s.correct)main+=div('mint','参考答案　<b>'+h(s.correct)+'</b>　·　仅教师可见');
+   main+=div('pair',btn('works','作业','BookOpen')+btn('slides','课件','Presentation')+btn('roster',s.joined+' 人','Users'));
+ }
+ let foot='';
+ if(s.prepared)main+=div('card',line(title('已选随堂练'),btn('preview','预览','BookOpen','mini'))+'<p>'+h(s.prepared.caption)+' · 第 '+h(s.prepared.number)+' 题</p>');
+ if(ref||s.prepared){
+   const ready=s.prepared||s.correct;
+   foot=div('pair',btn('bank','选题','List')+btn(ready?'ask':'bank',ready?(s.prepared?'发随堂练':'发当前题'):'选题发练习','Send','primary',!!ready&&!s.joined));
+   if(!ready)foot=btn('bank','选择随堂练','Send','primary');
+ }else foot=btn(info.queue.length?'review':'works',info.queue.length?'开始讲评':'选择作业','Play','primary');
+ return frame(head,main,foot)
+}
+
+
+function tick(){
+ const now=serverNow();
+ const end=room?.phase==='practice'?room.deadline:!room&&board?waitId:0;
+ if(end){
+   const seconds=Math.max(0,Math.ceil((end-now)/1000));
+   document.querySelectorAll('[data-clock]').forEach(e=>e.textContent=time(seconds));
+   if(!seconds&&room&&!fetching)refresh();
+ }
+ if(!offlineAt&&room?.phase==='lobby'&&room.codeUntil<=now&&app.querySelector('.code'))paint();
+ if(offlineAt&&performance.now()-offlineAt>20000&&board&&!app.querySelector('.waiting')){
+   ++renderId;app.innerHTML=div('waiting','连接中断，暂时息屏');lastAck=0;
+ }
+}
+setInterval(tick,450);
+async function paint(){
+ const s=room;if(!s)return;
+ const key=++renderId;
+ try{
+   const pic=s.content?await media(s.content,key):'';
+   if(key!==renderId)return;
+   const wasZoom=app.querySelector('.scene.zoom')&&app.dataset.content===s.content?.id;
+   const clear=s.content?.id!==app.dataset.content;
+   app.dataset.content=s.content?.id||'';
+   const markup=board?display(s,pic):role==='teacher'?teacher(s,pic):student(s,pic);
+   if(markup!==app.currentMarkup||app.querySelector('.waiting')){app.innerHTML=markup;app.currentMarkup=markup}
+   if(wasZoom){
+     app.querySelector('.scene')?.classList.add('zoom');
+     const old=wasZoom.querySelector('.media');
+     if(old)app.querySelector('.scene .media')?.scrollTo(old.scrollLeft,old.scrollTop)
+   }
+   if(clear)scrollTo(0,0);
+   tick();
+   if(board){
+     await Promise.all([...app.querySelectorAll('img:not(.key img)')].map(e=>e.decode()));
+     if(key!==renderId)return;
+     const imgs=[...app.querySelectorAll('.scene .media.many img')];
+     if(imgs.length===2&&imgs.every(img=>img.naturalWidth/img.naturalHeight>1.7))imgs[0].parentElement.classList.add('wide');
+     if(lastAck===s.version)return;
+     lastAck=s.version;
+     try{await call('ack',{version:s.version})}catch{lastAck=0}
+   }
+ }catch(e){
+   if(key!==renderId)return;
+   app.innerHTML=message('画面暂时无法加载',e.message)+div('message',btn('retry','重新读取','RefreshCw','primary')+(role==='teacher'?btn('more','课堂选项','Ellipsis'):''));
+   app.currentMarkup=null;
+ }
+}
+function stop(){
+ app.removeAttribute("aria-busy");generation++;renderId++;stream?.abort();stream=null;room=null;info=null;waitId=0;fetching=false;again=false;lastAck=0;active=false;pending=0;
+ shown='';app.currentMarkup=null;chosen='';otherClass=null;loading=null;panel.close();release();offline(false)
+}
+function finish(summary){
+ if(role==='teacher')storage.set('live-pending','');
+ if(role==='student'&&room?.round)storage.set(draft(),'');
+ const finished=room?.sid;
+ historyRows=summary||[];historyCls=room?.cls;
+ stop();app.innerHTML=board?hero('',message('下课了','本次课堂已断开')):frame(title(role==='teacher'?'课堂小结':'我的学习'),message('本节课已结束')+
+  (summary?.length?div('card',summary.map((r,i)=>div('summary',line('<b>第 '+(i+1)+' 轮</b>',badge(r.submitted+' / '+r.total+' 已交'))+h(r.caption)+' · 第 '+h(r.number)+' 题<p>'+r.right+' 人答对</p>'+(r.ref?btn('add:'+i,'加入讲评题单','BookOpen','mini'):''))).join('')):''),role==='teacher'?btn('home','换班开课','ChevronLeft','primary'):btn('exit','返回我的学习','ChevronLeft','primary'));
+ if(role==='student'&&finished){
+   const host=app.querySelector('.main');
+   call('history?sid='+encodeURIComponent(finished)).then(({records})=>{
+     if(host?.isConnected&&records?.length)host.insertAdjacentHTML('beforeend',div('card',title('本节已揭晓')+records.map(x=>line('<b>第 '+h(x.number)+' 题 · 第 '+h(x.attempt)+' 轮</b>',badge('我选 '+h(x.choice)+' · 正确 '+h(x.correct)))).join('')));
+   }).catch(()=>{});
+ }
+ if(board){
+   secret='';storage.set('live-screen','');
+   const g=generation;setTimeout(()=>{if(g===generation)boot()},1200);
+ }
+}
+async function load(){
+ const g=generation;
+ if(loading)return loading;
+ loading=(async()=>{
+  const data=await call('catalog'+prefix());
+  if(g===generation&&room){info=data;await paint();await pendingPreview()}
+ })();
+ try{await loading}finally{if(g===generation)loading=null}
+}
+async function update(s){
+ if(s.ended)return finish(s.summary);
+ if(!s.sid||room&&s.sid!==room.sid||room&&room.seq>s.seq)return;
+ const prev=room;
+ if(!prev||prev.round!==s.round||prev.version!==s.version||prev.control!==s.control)panel.close();
+ if(prev?.round&&prev.round!==s.round)storage.set(draft(),'');
+ room=s;calibrate(s);
+ if(info&&s.last?.queue?.key&&s.last.asset!==prev?.last?.asset){
+   const i=info.queue.findIndex(x=>x.key===s.last.queue.key);
+   if(i>=0)info.cursor=i;
+ }
+ document.documentElement.dataset.theme=s.course;
+ if(role==='student'&&s.round){
+  if(s.receipt){chosen=s.receipt.choice;storage.set(draft(),'')}
+  else chosen=storage.get(draft())||''
+ }
+ if(!prev){lastAck=0;watch(generation)}
+ if(role==='teacher'&&s.control&&!info){
+   await paint();
+   try{await load()}catch(e){if(room?.sid===s.sid){app.innerHTML=frame(title(s.name),message('本班资料读取失败',failure(e)),btn('load','重试','RefreshCw','primary'));app.currentMarkup=null}}
+   return
+ }
+ if(role==='teacher'&&s.control&&!prev?.control&&info)await pendingPreview();
+ if(panel.open&&panel.dataset.kind==='roster')roster();
+ if(!prev||prev.seq!==s.seq||!app.currentMarkup||board&&!lastAck||app.querySelector('.waiting'))await paint()
+}
+async function refresh(){
+ if(!room||!navigator.onLine)return;
+ if(fetching){again=true;return}
+ let g=generation;fetching=true;
+ try{
+  const s=await call('view'+prefix());if(g!==generation)return;
+  offline(false);await update(s)
+ }catch(e){
+  if(g!==generation)return;
+  if([403,410,401,428,423].includes(e.status)){finish();return}
+  offline(true)
+ }finally{if(g===generation){fetching=false;if(again){again=false;refresh()}}}
+}
+async function watch(g){
+ let attempts=0;
+ while(g===generation&&room){
+   if(!navigator.onLine){await sleep(500);continue}
+   stream=new AbortController();
+   let guard;
+   try{
+    const connection=stream;
+    const reader=await call('events'+prefix(),null,{stream:true,signal:connection.signal});
+    const decoder=new TextDecoder();let rest='';
+    while(g===generation){
+      guard=setTimeout(()=>connection.abort(),15000);
+      const {done,value}=await reader.read();clearTimeout(guard);
+      if(done||g!==generation)break;
+      attempts=0;
+      rest+=decoder.decode(value,{stream:true});
+      if(rest.includes('\n\n')){
+        const split=rest.lastIndexOf('\n\n');
+        if(rest.slice(0,split).includes('data:'))refresh();
+        rest=rest.slice(split+2)
+      }
+    }
+   }catch{if(g===generation){offline(true);await sleep(300);if(g===generation)refresh()}}
+   clearTimeout(guard);if(g!==generation)return;
+   await sleep(Math.min(5000,450*2**attempts++))
+ }
+}
+async function bootBoard(g){
+ document.body.className='display';
+ await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='/assets/live/qr.js';script.onload=resolve;script.onerror=reject;document.head.append(script)});
+ let record;
+ try{record=JSON.parse(storage.get('live-screen'))}catch{}
+ while(g===generation&&!room){
+   try{
+    if(!record){
+      secret='';record=await call('pair-code',{});storage.set('live-screen',JSON.stringify(record));
+    }
+    secret=record.secret;waitId=record.until;
+    const s=await call('view');if(g!==generation)return;calibrate(s);
+    offline(false);
+    if(s.ended){record=null;continue}
+    if(s.sid){waitId=0;return await update(s)}
+    if(app.dataset.code!==record.code||!app.querySelector('.qr')){
+       app.dataset.code=record.code;app.innerHTML=lobby(record,true);tick()
+    }
+   }catch(e){offline(true);if(e.status===401)record=null}
+   await sleep(850)
+ }
+}
+async function boot(){
+ stop();
+ const g=generation;
+ try{
+   if(board)return await bootBoard(g);
+   const me=await call('/api/homework/me');csrf=me.csrf;uid=me.user.id;role=me.user.role;
+   const bootstrap=await call('bootstrap');
+   if(g!==generation)return;
+   classes=bootstrap.classes;
+   if(bootstrap.locked){app.innerHTML=frame(backLink(),message('请先完成当前闭卷测验'));return}
+   const direct=url.searchParams.get('sid');
+   if((role==='student'&&location.pathname==='/classroom')||(role==='teacher'&&location.pathname==='/join')){
+     app.innerHTML=frame(backLink(),message(role==='teacher'?'这是学生入口':'这是教师入口')+'<a class="primary" href="'+(role==='teacher'?'/classroom':'/join')+'">回到我的课堂</a>');return
+   }
+   if(role==='student'&&direct&&location.search){
+     if(classes.some(c=>c.sid===direct))return await connect(direct);
+     history.replaceState(null,'',location.pathname);entry();flash('该课堂已结束或当前账号不在本班');invitations(g);return
+   }
+   if(role==='teacher'&&requested&&location.search&&url.searchParams.has('history'))return await records(requested);
+   const current=classes.find(c=>c.sid&&(role==='teacher'||c.joined&&storage.get('live-resume:'+uid)===c.sid&&!joinInput&&!url.searchParams.has('choose')));
+   const target=classes.find(c=>c.cls===requested);
+   if(role==='teacher'&&current&&(pairInput||target&&target.cls!==current.cls)){
+     otherClass=current;
+     app.innerHTML=frame(title(target?.name||'重新配对'),message(current.name+' 正在上课','请先结束原课堂，再连接另一块屏幕。'),btn('resume','返回 '+current.name,'Radio')+btn('change','结束原课堂并切班','LogOut','danger'));
+     return
+   }
+   if(current){const next=await call('view?sid='+current.sid);if(g===generation)await update(next);return}
+   if(role==='teacher'&&pairInput)return await choose(pairInput);
+   entry();if(role==='student')invitations(g)
+ }catch(e){app.innerHTML=message('暂时无法进入课堂',failure(e))+div('message',btn('home','重试','RefreshCw','primary')+'<a href="/">返回一页通</a>')}
+}
+async function connect(id){
+ const g=generation;
+ const pin=role==='teacher'?pairInput:$('[name=pin]')?.value.trim();
+ const s=role==='teacher'?await call('pair',{code:pin,cls:selected}):await call('join',id?{sid:id}:{code:pin});
+ if(g!==generation)return;
+ storage.set('live-resume:'+uid,s.sid);pairInput=joinInput=requested='';
+ history.replaceState(null,'',location.pathname);
+ await update(s);
+}
+async function command(action,data={}){
+ const g=generation;
+ const sync=app.querySelector('.head .status');
+ if(sync&&action!=='end'){sync.textContent='正在同步';sync.classList.add('amber');app.currentMarkup=null}
+ let s;
+ try{s=await call('command',{action,sid:room.sid,cls:room.cls,version:room.version,op:crypto.randomUUID(),...data})}
+ catch(e){if(g===generation&&room)await paint();throw e}
+ if(g===generation){panel.close();await update(s)}
+}
+const slideRef=(d,page=1)=>({kind:'slide',unit:d.unit,file:d.ref,version:d.version,page});
+const queueRef=i=>({kind:'queue',key:info.queue[i].key});
+const show=ref=>command('show',{ref});
+function roster(){
+ dialog('本班学生 · '+room.joined,room.people.length?div('card',room.people.map(x=>line('<span>'+x.seat+'　'+h(x.name)+'</span>',x.submitted?status('已交'):room.round?badge(x.participating?'未交':'旁听'):status('已加入'))).join('')):'等待学生加入');
+ panel.dataset.kind='roster'
+}
+function works(){
+ dialog('本班作业',info.works.length?menu(info.works.map((a,i)=>choiceRow('work:'+i,a.title,a.count+' 道题','BookOpen'))):'暂无已发布作业')
+}
+function deckList(){
+ dialog('课件放映',info.decks.length?menu(info.decks.map((d,i)=>choiceRow('deck:'+i,d.title,d.pages+' 页','Presentation',d.ref===currentRef()?.file))):'本学科还没有可放映的 PDF 课件')
+}
+function selectRow(i){
+ const d=info.decks[i],last=room.last.slides?.[d.ref]||room.last.slide;
+ if(last?.file===d.ref&&(last.page>d.pages||last.version&&last.version!==d.version)){
+   dialog('课件已更新',btn('restartDeck:'+i,'从第一页放映','Play','primary'));return
+ }
+ return show(slideRef(d,last?.file===d.ref?last.page:1))
+}
+async function bankList(){
+ if(!info.bank){
+   const g=generation,v=room.version;
+   const data=await call('catalog'+prefix()+'&bank=1');
+   if(g!==generation||room.version!==v)return;
+   info.bank=data.bank;
+ }
+ const rows=info.bank,topics=[...new Set(rows.map(x=>x.topic||x.unit))],first=room.content?.topic||info.decks[0]?.topic;
+ const opt=topics.map(t=>'<option value="'+h(t)+'" '+(t===first?'selected':'')+'>'+h(t)+'</option>').join('');
+ dialog('选择随堂练','<label>Topic<select id="topic">'+opt+'</select></label><label>每轮时长<select name="length">'+[30,60,80,120,180,300].map(t=>'<option value="'+t+'" '+(t===sec?'selected':'')+'>'+t+' 秒</option>').join('')+'</select></label><div id="papers"></div>');
+ const fill=()=>{const k=$('#topic').value;const selected=rows.flatMap((x,i)=>(x.topic||x.unit)===k?[choiceRow('item:'+i,'第 '+(x.num||i+1)+' 题',x.title,'BookOpen')]:[]);
+ $('#papers').innerHTML=selected.length?menu(selected):'暂无已核对的单选题'};
+ $('#topic').onchange=fill;fill()
+}
+function seek(n){
+ const ref=currentRef(),k=ref.kind;
+ return show(k==='queue'?queueRef(n-1):k==='work'?{...ref,index:n-1}:{...ref,page:n})
+}
+async function action(a){
+ const [name,id]=a.split(':'),i=Number(id);
+ if(name==='home')return boot();
+ if(name==='add')return addToQueue(i);
+ if(name==='sendPrivate')return show(privateItem.ref);
+ if(name==='savePrivate')return command('prepare',{ref:privateItem.ref});
+ if(name==='prevPrivate'||name==='nextPrivate'){
+   const delta=name==='nextPrivate'?1:-1;
+   return inspect(privateItem.slide?{...privateItem.ref,page:privateItem.page+delta}:{...privateItem.ref,index:privateItem.ref.index+delta});
+ }
+ if(name==='recode'){pairInput='';history.replaceState(null,'',location.pathname);entry();return}
+ if(name==='class'){
+   selected=id;
+   try{await connect()}catch(e){
+     if(e.status===409||!e.status){pairInput='';history.replaceState(null,'',location.pathname);await boot();if(!room)flash(e.message);return}
+     throw e
+   }
+   return
+ }
+ if(name==='resume'&&otherClass){
+   requested=pairInput='';history.replaceState(null,'',location.pathname);
+   return boot()
+ }
+ if(name==='change'&&otherClass){
+   const prev=await call('view?sid='+otherClass.sid);
+   if(prev.ended)return boot();
+   if(!prev.control){flash('请先返回原课堂接管遥控，再确认下课。');return}
+   dialog('结束 '+otherClass.name+'？','<p>大屏将断开，下一班需要重新配对。</p>'+btn('endPrevious','确认下课','Check','primary'));
+   otherClass.version=prev.version;return
+ }
+ if(name==='endPrevious'&&otherClass){
+   await call('command',{action:'end',sid:otherClass.sid,cls:otherClass.cls,version:otherClass.version,op:crypto.randomUUID()});
+   return boot()
+ }
+ if(name==='exit'){
+   storage.set('live-resume:'+uid,'');
+   const back=url.searchParams.has('deskPage')?'/?deskPage=0':storage.get('live-back:'+uid);storage.set('live-back:'+uid,'');
+   location.assign(back?.startsWith('/homework/')||back==='/?deskPage=0'?back:'/homework/');return
+ }
+ if(name==='full'){if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();return}
+ if(name==='join')return connect(id);
+ if(name==='dismiss'){panel.close();return}
+ if(!room)return;
+ if(name==='retry'){await paint();return refresh()}
+ if(name==='preview'&&room.prepared){
+   const ref=room.prepared;
+   const pic=await media(ref,0,true);
+   if(room?.prepared?.id!==ref.id)return;
+   dialog('随堂练预览',pic+div('mint','参考答案　'+h(ref.correct))+btn('dismiss','返回遥控','ChevronLeft','primary'),'image');return
+ }
+ if(name==='zoom'){
+   if(board){$('.scene').classList.toggle('zoom');return}
+   const m=canvasContent(),pic=await media(m);if(room?.content?.id===m?.id)dialog('当前内容',pic,'image');return
+ }
+ if(name==='pick'){chosen=id;storage.set(draft(),chosen);app.currentMarkup=null;return paint()}
+ if(name==='submit'){
+   if(!navigator.onLine){flash('已暂存选择，联网后请重新提交。');return}
+   const g=generation,round=room.round;
+   const value=await call('submit',{sid:room.sid,round,choice:chosen});
+   if(g===generation)await update(value);return
+ }
+ if(name==='roster')return roster();
+ if(name==='more'){
+   dialog('课堂选项',title(room.name)+(!room.round?menu([
+     choiceRow('review','讲评题单',info.listName||'本班作业','BookOpen'),
+     choiceRow('slides','教学课件','','Presentation'),
+     choiceRow('lobby','显示学生课堂码',room.codeUntil>serverNow()?code(room.code):'点击刷新','Users'),
+     choiceRow('load','重新读取本班资料','','RefreshCw')
+    ]):'')+btn('confirmEnd','下课或切换班级','LogOut','danger'));return
+ }
+ if(name==='confirmEnd'){
+   dialog('结束本节课？','<p>'+h(room.name)+' 将断开大屏，保留已收到的作答。新班需要重新配对。</p>'+btn('end','确认下课','Check','primary'));return
+ }
+ if(name==='load'){panel.close();await load();flash('本班资料已更新');return}
+ if(name==='works')return works();
+ if(name==='work')return show({kind:'work',document:info.works[i].id,version:info.works[i].version,index:0});
+ if(name==='slides')return info.decks.length===1?selectRow(0):deckList();
+ if(name==='deck')return selectRow(i);
+ if(name==='restartDeck')return show(slideRef(info.decks[i]));
+ if(name==='bank')return bankList();
+ if(name==='item'){const q=info.bank[i];return command('prepare',{ref:{kind:'bank',question:q.id}})}
+ if(name==='review'){
+   const pos=info.cursor;
+   return info.queue.length?show(queueRef(pos<0?info.cursor:pos)):works()
+ }
+ if(name==='jump'){
+   const {total,n}=refInfo(currentRef());
+   if(currentRef().kind==='queue')dialog('讲评题单',menu(info.queue.map((x,i)=>choiceRow('seek:'+(i+1),x.title,'','BookOpen',i===n-1))));
+   else dialog('跳转','<form id="seek" class="card"><input aria-label="页码或题号" type="number" required min="1" max="'+total+'" value="'+n+'"><button class="primary">前往</button></form>');
+   return
+ }
+ if(name==='seek')return seek(i);
+ if(name==='plus'||name==='minus')return seek(refInfo(currentRef()).n+(name==='plus'?1:-1));
+ if(name==='ask'||name==='again')return command(name,{seconds:sec,current:!room.prepared});
+ return command(name)
+}
+async function execute(fn){
+ if(active)return;active=true;
+ app.setAttribute('aria-busy','true');
+ const g=generation;
+ try{await fn();offline(false)}
+ catch(e){
+   if(g!==generation)return;
+   flash(failure(e));if(room)refresh();
+ }
+ finally{if(g===generation){active=false;app.removeAttribute("aria-busy")}}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(b&&!b.disabled&&!b.closest('dialog.image .media'))execute(()=>action(b.dataset.act))
+});
+document.addEventListener('submit',e=>{e.preventDefault();execute(()=>e.target.id==='pinform'?(role==='teacher'?choose($('.pin').value.trim()):connect()):seek(Number(e.target.querySelector('input').value)))});
+document.addEventListener('change',e=>{if(e.target.name==='length')sec=+e.target.value});
+panel.addEventListener('close',()=>{panel.dataset.kind=''});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room)refresh()});
+window.addEventListener('online',()=>{if(room){stream?.abort();refresh()}else if(!board)boot()});
+window.addEventListener('offline',()=>offline(true));
+window.addEventListener('pagehide',()=>{stop();app.innerHTML=div('waiting','正在核对课堂…')});
+window.addEventListener('pageshow',e=>{if(e.persisted)boot()});
+boot();
