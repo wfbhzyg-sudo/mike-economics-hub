@@ -28,33 +28,6 @@ const EMBED_CSS = `
 /* === Portal Embed Adapter === */
 html.portal-embed .home-link,
 html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
-@media (max-width: 1180px) {
-  html.portal-embed header.hud { gap: 8px; padding-inline: 12px; }
-  html.portal-embed header.hud .pill,
-  html.portal-embed header.hud .brand-tag { max-width: 440px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  html.portal-embed header.hud .jump-tabs,
-  html.portal-embed header.hud .hud-jumps { display: none !important; }
-}
-@media (max-height: 680px) {
-  html.portal-embed .slide,
-  html.portal-embed .slide.active { justify-content: flex-start !important; overflow-y: auto !important; padding-top: 14px !important; padding-bottom: 14px !important; }
-  html.portal-embed .scene-head { margin-bottom: 10px !important; }
-}
-@media (max-width: 720px) {
-  html.portal-embed header.hud { flex-wrap: nowrap; height: 42px; min-height: 42px; padding: 0 10px; gap: 6px; }
-  html.portal-embed header.hud #slideBadge { display: none !important; }
-  html.portal-embed header.hud .controls { gap: 4px; flex-wrap: nowrap; }
-  html.portal-embed header.hud .ctrl-btn,
-  html.portal-embed header.hud .ghost-btn { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
-  html.portal-embed header.hud #replayBtn,
-  html.portal-embed header.hud #fsBtn,
-  html.portal-embed header.hud #penBtn { display: none !important; }
-  html.portal-embed .slide,
-  html.portal-embed .slide.active { justify-content: flex-start !important; align-items: stretch !important; overflow-y: auto !important; padding: 14px 12px 16px !important; }
-  html.portal-embed .footer,
-  html.portal-embed footer.dock { padding: 0 10px; gap: 6px; }
-  html.portal-embed #stepHint { font-size: 11px; white-space: nowrap; }
-}
 `;
 
 const EMBED_JS = `

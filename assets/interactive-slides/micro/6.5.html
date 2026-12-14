@@ -5,360 +5,230 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AP Micro 6.5 · Inequality (收入与财富不平等)</title>
 <style>
-:root {
-  --bg: #FAF8F3;
-  --surface: #FFFFFF;
-  --surface-alt: #F2EFE7;
-  --ink: #162436;
-  --muted: #4A5B6E;
-  --line: #DDD6C8;
-  --accent: #0E7490;
-  --accent-soft: #E0F2F7;
-  --warm: #C2410C;
-  --warm-soft: #FFEDD5;
-  --green: #15803D;
-  --green-soft: #DCFCE7;
-  --red: #B91C1C;
-  --red-soft: #FEE2E2;
-  --purple: #6D28D9;
-  --purple-soft: #EDE9FE;
-  --shadow: 0 10px 28px rgba(22, 36, 54, 0.08);
-  --font-serif: Georgia, "Songti SC", "STSong", serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+
+:root{--bg:#f5f5ef;--ink:#142c35;--muted:#50646c;--line:#cdd8d5;--card:#fffefa;--accent:#105d91;--green:#11755b;--warm:#b24121;--violet:#7351b3;--nav:#102f3c;--green-soft:color-mix(in srgb,var(--green) 8%,var(--card));--accent-soft:color-mix(in srgb,var(--accent) 7%,var(--card));--warm-soft:color-mix(in srgb,var(--warm) 8%,var(--card));--space:clamp(8px,1.65vh,22px);--base:clamp(17px,min(1.65vw,2.67vh),29px);color-scheme:light}
+.dark{--bg:#0d1c23;--ink:#ecf3f0;--line:#38515b;--card:#172b35;--accent:#82caff;--green:#7be4be;--warm:#ffa678;--violet:#ceb6ff;--nav:#07151e;--muted:#b4c8d0;color-scheme:dark}
+*{box-sizing:border-box}html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;color:var(--ink);background:var(--bg);font:450 var(--base)/1.37 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+html:not(.lang-zh) .t-zh,.lang-zh .t-en,[data-exact="1"]:not(.shown),.slide,.mcq-exp,.frq-rubric,.drawing-off{display:none!important}
+[data-step]:not(.shown){visibility:hidden}
+sub,sup{line-height:0;font-size:.76em}
+.app{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:52px minmax(0,1fr) 52px}
+.hud,.dock,.hud-left,.hud-right,.jump-bar,.lab-controls,.cls-btns,.qa-tools{display:flex;align-items:center;gap:6px}
+.hud,.dock{padding:0 1.8vw;gap:14px;font-size:16px;white-space:nowrap}
+.hud{background:var(--nav);color:#f5fcff;justify-content:space-between}
+.hud-left{gap:16px}.course-pill{color:#97e9c6;font-weight:750}#slideBadge{font-weight:550}.dock{background:var(--card);border-top:1px solid var(--line)}
+button,input,textarea{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;min-height:34px;padding:5px 13px;cursor:pointer;line-height:1.23;font-weight:590;font-size:16px}
+button:hover{border-color:var(--accent);background:var(--accent-soft)}
+button:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+.hud button{color:inherit;background:transparent;border:1px solid transparent;padding:5px 9px}.hud :is(button:hover,.active,.on){background:#284b5b;border-color:#4b7184}
+.nav-btn.primary,.lab-btn.active{background:var(--accent);border-color:var(--accent);color:var(--card)}
+.prog-track{flex:1;height:5px;background:var(--line);border-radius:5px}#progFill{background:var(--green);height:100%;border-radius:5px}
+#penCanvas{width:100%;height:calc(100dvh - 104px);position:absolute;left:0;top:52px;pointer-events:none}#penCanvas.drawing{pointer-events:auto;touch-action:none;cursor:crosshair}
+.slide.active{display:flex!important;height:100%;align-items:center;justify-content:center;padding:14px 3vw}
+.slide-inner{width:min(100%,1430px);display:grid;gap:var(--space);grid-template-columns:minmax(0,1fr)}
+h1,h2{margin:0;text-wrap:balance;line-height:1.14;letter-spacing:-.02em}
+h1{font-size:clamp(26px,min(3.1vw,4.4vh),54px);font-family:Georgia,"Songti SC",serif}
+.lang-zh h1{line-height:1.25;letter-spacing:.01em}
+h2{font-size:1.12em}.eyebrow,.ask-badge,.aha-badge,.kicker{font-size:16px;color:var(--accent);font-weight:700;letter-spacing:.045em}.aha-badge{color:var(--green)}
+.story-card,.ask-card,.reveal-card,.compare-item,.metric,.line-card,.frq-prompt,.frq-rubric,.cls-item,.factlist,.question-brief,.mcq-exp,.mcq-coach{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:var(--space) 1em}
+.ask-card,.reveal-card{border-left:4px solid var(--accent);background:var(--accent-soft)}
+.reveal-card,.mcq-exp,.frq-rubric{border-left:4px solid var(--green);background:var(--green-soft)}
+.compare-grid,.split-stage,.frq,.mcq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1em}
+.compare-col,.cls-list,.metric-grid,.question-brief,.options,.lab-panel,.frq-col{display:grid;gap:var(--space);grid-template-columns:minmax(0,1fr);align-content:center}
+.compare-col{grid-template-rows:auto 1fr 1fr}.compare-item,.line-card,.cls-item{display:flex;align-items:center;gap:1em}
+.line-card{font-size:1.13em;padding:1em 1.2em}.line-card>b{font-size:1.4em;color:var(--accent);font-family:Georgia,serif}.line-card:last-child{background:var(--green-soft)}
+.econ-table{width:100%;border-spacing:0;border-collapse:separate;table-layout:auto;font-size:clamp(16px,2.35vh,24px);text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+th,td{padding:clamp(3px,.83vh,10px) 8px;vertical-align:middle;line-height:1.22;text-align:center;word-break:normal}
+th{background:var(--nav);color:#f9fbfa}th:first-child{border-radius:9px 0 0}th:last-child{border-radius:0 9px 0 0}
+td{border-top:1px solid var(--line)}tr:nth-child(even) td{background:var(--accent-soft)}
+.cls-btns,.lab-controls{flex-wrap:wrap}.cls-btns{justify-content:flex-end;max-width:54%}
+.cls-item{font-size:clamp(16px,2.5vh,24px);padding:.47em .85em}.cls-list,.options{gap:7px}
+.lab-btn,.cls-btn{padding:6px 10px}.ok,.correct{color:var(--green);background:var(--green-soft);border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.bad,.wrong{color:var(--warm);border-color:var(--warm);background:var(--warm-soft)}
+.split-stage{grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);align-items:center}
+.lab-panel{align-content:center}.lab-panel label{display:grid;gap:5px;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--green);height:24px;margin:0}
+.readout{font-weight:600;color:var(--accent)}.metric{font-weight:550}.metric:last-child{background:var(--green-soft)}
+.figure{background:var(--card);padding:6px 10px;border:1px solid var(--line);border-radius:14px;min-width:0}
+svg{width:100%;height:auto;max-height:calc(100vh - 281px);display:block}
+svg text{font:600 20px system-ui,sans-serif;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.factlist{display:grid;border:0;padding:.8em}
+.factlist>div{display:grid;gap:4px;color:var(--muted);padding:.6em 0}.factlist>div+div{border-top:1px solid var(--line)}
+.factlist b{font-size:1.32em;color:var(--ink)}.figure .abbr-svg-key{line-height:1.24;padding:5px 8px}
+.frq,.mcq{font-size:clamp(16px,min(1.56vw,2.45vh),24px);line-height:1.32}
+.frq-prompt,.frq-rubric{line-height:1.45}.frq br{display:block;content:"";margin-bottom:.55em}
+.frq-input{background:var(--card);padding:12px;resize:none;width:100%;height:25vh;border:1px solid var(--line);border-radius:10px}
+.frq-col{align-content:start}.frq-col:has(.shown) textarea{display:none}.frq-rubric.shown,.mcq-exp.shown{display:block!important}
+.mcq-opt{display:flex;align-items:center;text-align:left;gap:.7em;font-weight:480;padding:.48em .75em;font-size:inherit;min-height:2.45em}
+.mcq-opt>b{min-width:1.3em;color:var(--accent);font-weight:700}.mcq-opt.correct>b{color:var(--green)}
+.question-brief{font-weight:560;align-content:start}.mcq-coach,.mcq-exp{font-size:clamp(16px,2.35vh,23px);padding:.6em .84em}
+.mcq-coach{color:var(--accent);background:var(--accent-soft)}.mcq .figure{padding:0;border:0}
+.mcq .figure svg{max-height:calc(100vh - 388px)}
+.mcq .econ-table{font-size:16px}.mcq.stim{align-items:start}
+.qa-tools{justify-content:space-between;gap:1em}.qa-tools strong{color:var(--accent)}
+@media(max-width:1250px){.jump-bar button{padding:4px 6px}.hud-left{gap:9px}}
+@media(max-width:1120px){.jump-bar{display:none}}
+@media(max-height:740px){.ask-badge,.aha-badge,.ask-badge+br,.aha-badge+br{display:none}.line-card{padding:.73em 1em}.frq-prompt,.frq-rubric{padding:10px 15px}}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .13s,border-color .13s}}
+
+
+button.correct,button.wrong,button.ok,button.bad{transition:none}
+h1 :is(sub,sup){font-size:.62em;vertical-align:baseline;position:relative;bottom:-.13em}
+h1 sup{bottom:.35em}
+.mcq.wide:not(.stim){grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+.mcq.stim .question-brief{padding:8px 11px;gap:6px}
+.mcq-coach,.mcq-exp{line-height:1.26}
+.mcq.stim .mcq-coach{padding:6px 10px}
+.mcq.stim .figure svg{max-height:min(calc(100vh - 412px),36vh)}
+.mcq .econ-table :is(td,th){padding:4px 6px}
+@media(max-height:790px){.mcq .options{gap:5px}.mcq-opt{padding:5px 10px;min-height:36px}.mcq.wide .mcq-opt{line-height:1.19}.mcq.wide .mcq-exp{padding:6px 9px}}
+
+
+@media(min-height:700px){.mcq.stim .figure svg{max-height:min(calc(100vh - 447px),46vh)}}
+.mcq.stim .question-brief{line-height:1.27}
+
+.mcq.stim.side .figure svg{max-height:min(calc(100vh - 352px),50vh)}
+.mcq .mcq-coach,.mcq .mcq-exp{overflow-wrap:anywhere}
+.mcq.stim.side:has(table){grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media(max-width:1090px) and (max-height:675px){.mcq.stim .econ-table :is(td,th){padding-block:3px}.mcq.stim .mcq-opt{padding-block:4px}}
+
+@media(max-width:1100px) and (max-height:700px){.mcq.stim.side .figure svg{max-height:calc(100vh - 378px)}}
+
+/* Preserve projected lettering in a physically smaller MCQ viewBox. */
+.mcq.stim svg text{font-size:21px}
+@media(max-height:790px){.mcq.stim:not(.side) svg text{font-size:24px}}
+@media(max-height:700px){.mcq.stim.side svg text{font-size:22px}.mcq.stim:not(.side) svg text{font-size:28px}}
+@media(max-width:1100px){.split-stage svg text{font-size:21px}.mcq.stim.side svg text{font-size:22px}}
+@media(max-width:1100px) and (max-height:700px){.mcq.stim.side svg text{font-size:24px}}
+
+@media(max-width:1100px){.split-stage svg text{font-size:20px}}
+
+@media(max-width:1023px),(max-height:639px){
+ :root{--base:16px;--space:7px}
+ .slide.active{padding:8px 10px}
+ .slide-inner{gap:7px;align-content:start;grid-auto-rows:max-content}
+ .slide-inner :is(.compare-grid,.compare-col,.split-stage,.mcq,.question-brief,.options,.frq,.frq-col,.lab-panel,.cls-list,.metric-grid){display:contents}
+ .slide-inner :is([data-step]:not(.shown),[data-inactive-part]),.ask-badge,.aha-badge,.ask-badge+br,.aha-badge+br{display:none!important}
+ .frq-col:has(.shown) textarea{display:none}
+ .slide-inner :is(.line-card,.story-card,.ask-card,.reveal-card,.metric,.compare-item,.frq-prompt,.frq-rubric,.mcq-exp,.mcq-coach,.cls-item,.mcq-opt,.factlist){font-size:16px;line-height:1.29;padding:7px 10px;margin:0}
+ .slide-inner :is(.lab-controls,.cls-btns){gap:4px}
+ .cls-btns{max-width:none}
+ .cls-item{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+ .cls-item>div{min-width:0!important}
+ .cls-btns{justify-content:start}
+ .cls-btn,.lab-btn,.qa-tools button{padding:5px 7px}
+ .qa-tools{gap:6px}
+ .slide-inner h1{font-size:22px;line-height:1.16}
+ .slide-inner .figure{padding:3px}
+ .slide-inner :is(.mcq.stim.side,.mcq.stim,.split-stage) .figure svg{max-height:clamp(162px,calc(100dvh - 212px),365px)}
+ .slide-inner .figure .abbr-svg-key{font-size:16px;line-height:1.17;padding:2px;margin:1px 0 0}
+ .figure .factlist>div{font-size:16px;gap:3px;padding:5px}
+ .econ-table{font-size:16px;overflow-wrap:anywhere}
+ .slide-inner .econ-table :is(th,td){padding:4px}
+ .hud,.dock{gap:5px;padding:0 8px}
+ .hud button,.dock button{padding:5px 8px}
+ .hud #slideBadge{display:none}
+ #stepHint{white-space:nowrap}
+ .mcq-opt{overflow-wrap:anywhere;appearance:none;display:grid;grid-template-columns:1.3em minmax(0,1fr);align-content:center}
+ .mcq-opt>span{min-width:0}
+ #partBtn{background:var(--accent-soft);color:var(--accent)}
 }
-html.dark {
-  --bg: #0F1722;
-  --surface: #182334;
-  --surface-alt: #1E2C40;
-  --ink: #F1F5F9;
-  --muted: #B6C3D4;
-  --line: #2B3B52;
-  --accent: #38BDF8;
-  --accent-soft: rgba(56, 189, 248, 0.14);
-  --warm: #FB923C;
-  --warm-soft: rgba(251, 146, 60, 0.14);
-  --green: #4ADE80;
-  --green-soft: rgba(74, 222, 128, 0.14);
-  --red: #F87171;
-  --red-soft: rgba(248, 113, 113, 0.15);
-  --purple: #C084FC;
-  --purple-soft: rgba(192, 132, 252, 0.15);
-  --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+@media(max-width:635px){
+ #fsBtn,#penBtn,.prog-track,.qa-tools strong .t-en{display:none}
+ .hud-right,.hud-left{gap:3px}
+ .hud,.dock{justify-content:space-between}
+ .dock button{padding:4px 6px}
+ .dock #prevBtn,.dock #nextBtn{min-width:40px}
+ .dock .nav-btn span{display:none}
+ #prevBtn::after{content:'←'}#nextBtn::after{content:'→'}
+ .hud button{padding:4px}
+ .qa-tools strong{white-space:nowrap}
+ .slide-inner .lab-panel label{padding:4px}
+ .slide-inner .econ-table{width:100%}
+ .slide-inner .econ-table:has(th:nth-child(4)),.slide-inner .econ-table:has(th:nth-child(4)) tbody{display:contents}
+ .slide-inner .econ-table:has(th:nth-child(4)) tr{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px}
+ .slide-inner .econ-table:has(th:nth-child(4)) thead{display:none}
+ .slide-inner .econ-table:has(th:nth-child(4)) td{font-weight:650}
+ .slide-inner .econ-table:has(th:nth-child(4)) td::before{content:attr(data-col);display:block;font-size:16px;font-weight:400;color:var(--muted)}
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body {
-  width: 100%; height: 100%; overflow: hidden;
-  background: var(--bg); color: var(--ink);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
+@media(max-height:480px) and (min-width:636px){
+ .slide-inner .figure .abbr-svg-key{flex:1;min-width:0}
+ .slide-inner :is(.mcq.stim.side,.mcq.stim,.split-stage) .figure:has(svg){display:flex;align-items:center;justify-content:center;gap:10px}
+ .slide-inner :is(.mcq.stim.side,.mcq.stim,.split-stage) .figure svg{max-height:calc(100dvh - 136px);width:58%;flex:none}
+ .slide-inner .mcq.stim:not(.side) .figure svg text{font-size:24px}
 }
 
-.t-zh { display: none; }
-html.lang-zh .t-en { display: none; }
-html.lang-zh .t-zh { display: inline; }
-
-.app { display: flex; flex-direction: column; width: 100%; height: 100%; }
-
-header.hud {
-  height: 52px; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 0 18px;
-  background: var(--surface); border-bottom: 1px solid var(--line);
-  z-index: 20;
-}
-.hud-left, .hud-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.course-pill {
-  font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
-  background: var(--ink); color: var(--bg); white-space: nowrap;
-}
-#slideBadge {
-  font-size: 15px; font-weight: 600; color: var(--muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;
-}
-.jump-bar { display: flex; align-items: center; gap: 4px; background: var(--surface-alt); padding: 3px; border-radius: 999px; }
-.jump-btn {
-  border: 0; background: transparent; color: var(--muted);
-  font: 600 13px/1 var(--font-sans); padding: 6px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
-}
-.jump-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
-.ctrl-btn {
-  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-  font: 600 13.5px/1 var(--font-sans); padding: 7px 11px; border-radius: 8px; cursor: pointer; white-space: nowrap;
-}
-.ctrl-btn:hover { background: var(--surface-alt); }
-.ctrl-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
-
-main#stage { position: relative; flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden; }
-.slide {
-  position: absolute; inset: 0; display: none;
-  flex-direction: column; align-items: center; justify-content: center;
-  padding: clamp(14px, 2vh, 26px) clamp(22px, 3.8vw, 56px);
-  overflow-y: auto;
-}
-.slide.active { display: flex; }
-.slide-inner { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: clamp(12px, 1.6vh, 20px); }
-
-.eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-h1.slide-title { font-family: var(--font-serif); font-size: clamp(28px, 2.85vw, 42px); line-height: 1.2; font-weight: 700; color: var(--ink); }
-.hl { color: var(--warm); }
-.hl-b { color: var(--accent); }
-.hl-g { color: var(--green); }
-.hl-r { color: var(--red); }
-.abbr { font-size: 0.78em; font-weight: 500; opacity: 0.82; font-family: var(--font-sans); }
-sub { font-size: 0.72em; line-height: 0; vertical-align: -0.22em; font-weight: 700; }
-
-/* Progressive Reveal */
-@keyframes stepIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.step-item:not(.shown) { display: none !important; }
-.step-item.shown { animation: stepIn 0.24s ease both; }
-.step-item.dimmed { opacity: 0.54; }
-
-/* Story & Discovery Cards (Big >= 20px Back-Row Text) */
-.story-card {
-  background: var(--surface); border: 1.5px solid var(--line);
-  border-left: 6px solid var(--warm); border-radius: 16px;
-  padding: 18px 24px; box-shadow: var(--shadow);
-  font-size: clamp(20px, 1.85vw, 25px); line-height: 1.48;
-}
-.ask-card {
-  background: var(--accent-soft); border: 2px solid var(--accent);
-  border-radius: 16px; padding: 18px 24px;
-  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
-}
-.ask-badge {
-  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
-  background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
-}
-.reveal-card {
-  background: var(--green-soft); border: 2px solid var(--green);
-  border-radius: 16px; padding: 18px 24px;
-  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
-}
-.aha-badge {
-  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
-  background: var(--green); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
-}
-.warn-card {
-  background: var(--red-soft); border: 2px solid var(--red);
-  border-radius: 16px; padding: 18px 24px;
-  font-size: clamp(19px, 1.75vw, 23px); line-height: 1.46;
-}
-.formula-banner {
-  background: var(--surface); border: 2px solid var(--accent); border-radius: 16px;
-  padding: 16px 24px; box-shadow: var(--shadow); text-align: center;
-  font-size: clamp(21px, 2vw, 27px); font-weight: 800; color: var(--ink);
+@media(max-height:420px) and (min-width:636px){
+ .slide-inner .econ-table :is(th,td){padding-block:2px;line-height:1.16}
 }
 
-/* Discovery Number Table */
-.econ-table {
-  width: 100%; border-collapse: separate; border-spacing: 0;
-  background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px;
-  overflow: hidden; box-shadow: var(--shadow);
-  font-size: clamp(19px, 1.7vw, 23px);
-}
-.econ-table th {
-  background: var(--surface-alt); padding: 12px 16px; text-align: center;
-  font-weight: 800; color: var(--ink); border-bottom: 2px solid var(--line);
-}
-.econ-table td {
-  padding: 12px 16px; text-align: center; border-bottom: 1px solid var(--line); font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.econ-table tr:last-child td { border-bottom: 0; }
-.econ-table tr.hi-row td { background: var(--warm-soft); font-weight: 800; }
-.econ-table tr.win-row td { background: var(--green-soft); font-weight: 800; }
-.econ-table tr.step-row:not(.shown) { display: none; }
-.econ-table tr.step-row.shown { animation: stepIn 0.24s ease both; }
-.cell-reveal { opacity: 0; transition: opacity 0.25s ease; }
-.cell-reveal.shown { opacity: 1; }
+#stage{min-width:0;min-height:0}
 
-/* Stacked rows */
-.step-stack { display: flex; flex-direction: column; gap: 11px; }
-.big-row {
-  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
-  padding: 14px 20px; box-shadow: var(--shadow); display: flex; gap: 14px; align-items: flex-start;
-}
-.big-row.accent { border-left: 6px solid var(--accent); }
-.big-row.warm { border-left: 6px solid var(--warm); }
-.big-row.green { border-left: 6px solid var(--green); }
-.big-row.red { border-left: 6px solid var(--red); }
-.big-row.purple { border-left: 6px solid var(--purple); }
-.row-num {
-  flex: 0 0 38px; height: 38px; border-radius: 10px;
-  background: var(--surface-alt); color: var(--ink);
-  font-weight: 800; font-size: 19px; display: grid; place-items: center;
-}
-.row-body { flex: 1; min-width: 0; }
-.row-head { font-size: clamp(19px, 1.75vw, 23px); font-weight: 700; line-height: 1.32; margin-bottom: 3px; }
-.row-text { font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.44; color: var(--muted); }
-.row-text strong { color: var(--ink); }
-
-/* Split Graph + Guided Discovery Panel */
-.split-stage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr); gap: 22px; align-items: center; }
-.graph-card {
-  background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px;
-  padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center;
-}
-.graph-card svg { width: 100%; height: auto; max-height: min(470px, 56vh); display: block; }
-.graph-card figure { width: 100%; margin: 0; }
-.graph-card figcaption { display: none; }
-.graph-caption {
-  margin-top: 10px; width: 100%; background: var(--surface-alt); border-radius: 10px;
-  padding: 10px 14px; font-size: clamp(17px, 1.45vw, 18.5px); line-height: 1.4; color: var(--ink); font-weight: 600;
-}
-svg text.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
-.svg-step { opacity: 0; transition: opacity 0.3s ease; }
-.svg-step.shown { opacity: 1; }
-
-.step-spotlight { display: flex; flex-direction: column; gap: 10px; }
-.spot-card {
-  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
-  padding: 13px 18px; font-size: clamp(18.5px, 1.65vw, 21.5px); line-height: 1.42;
-  box-shadow: var(--shadow);
-}
-.spot-card.dimmed { padding: 9px 15px; font-size: 17.5px; line-height: 1.35; box-shadow: none; }
-.spot-card.current { border-color: var(--accent); border-width: 2.5px; background: var(--accent-soft); }
-.spot-card.warn-spot { border-color: var(--red); background: var(--red-soft); }
-.spot-card.win-spot { border-color: var(--green); background: var(--green-soft); }
-.spot-tag { display: inline-block; font-size: 13.5px; font-weight: 800; letter-spacing: 0.04em; color: var(--accent); margin-bottom: 4px; }
-.spot-card.warn-spot .spot-tag { color: var(--red); }
-.spot-card.win-spot .spot-tag { color: var(--green); }
-
-/* Compare columns */
-.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.compare-col {
-  background: var(--surface); border: 2px solid var(--line); border-radius: 16px;
-  padding: 18px 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 11px;
-}
-.compare-col.left { border-top: 6px solid var(--accent); }
-.compare-col.right { border-top: 6px solid var(--warm); }
-.compare-col h2 { font-size: clamp(20px, 1.85vw, 25px); line-height: 1.25; }
-.compare-item {
-  background: var(--surface-alt); border-radius: 10px; padding: 11px 15px;
-  font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.4;
+@media(max-width:635px), (max-height:479px) {
+ .slide-inner table.econ-table:has(tbody tr:nth-child(8)),
+ .slide-inner table.econ-table:has(tbody tr:nth-child(8)) tbody{display:contents}
+ .slide-inner table.econ-table:has(tbody tr:nth-child(8)) thead{display:none}
+ .slide-inner table.econ-table:has(tbody tr:nth-child(8)) tr{display:grid;grid-template-columns:2fr 1fr;border:1px solid var(--line);border-radius:8px}
+ .slide-inner table.econ-table:has(tbody tr:nth-child(8)) td::before{content:attr(data-col);display:block;font-size:16px;font-weight:400;color:var(--muted)}
 }
 
-/* Interactive Lab Controls */
-.lab-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 10px; width: 100%; }
-.lab-btn {
-  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
-  font: 700 15.5px/1.2 var(--font-sans); padding: 9px 14px; border-radius: 10px; cursor: pointer;
+@media(min-width:1024px) and (max-width:1110px) and (min-height:791px){
+ .mcq.stim:not(.side) svg text{font-size:22px}
 }
-.lab-btn:hover { background: var(--surface-alt); }
-.lab-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.lab-slider-row {
-  width: 100%; display: flex; align-items: center; gap: 12px;
-  background: var(--surface-alt); padding: 10px 16px; border-radius: 12px; font-size: 18px; font-weight: 700; margin-top: 8px;
+@media(min-width:1024px) and (min-height:701px) and (max-height:709px){
+ .mcq.stim:not(.side) svg text{font-size:25px}
 }
-.lab-slider-row input[type="range"] { flex: 1; height: 8px; accent-color: var(--accent); cursor: pointer; }
-.metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.metric-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; text-align: center; }
-.metric-lbl { font-size: 14.5px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
-.metric-val { font-size: clamp(20px, 1.9vw, 24px); font-weight: 800; color: var(--ink); }
 
-/* Classifier & Interactive Quiz Cards */
-.cls-list { display: flex; flex-direction: column; gap: 10px; }
-.cls-item {
-  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
-  padding: 13px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-  box-shadow: var(--shadow); font-size: clamp(18px, 1.55vw, 20.5px); font-weight: 600;
+/* Phone diagrams use an entire panel. Do not inherit 28px landscape labels in a narrow plot. */
+@media(max-width:635px) {
+ .slide-inner .mcq.stim:not(.side) svg text, .slide-inner .mcq.stim.side svg text{font-size:22px}
+ .slide-inner .mcq .figure svg{max-height:calc(100dvh - 235px)}
 }
-.cls-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.cls-btn {
-  border: 1.5px solid var(--line); background: var(--surface-alt); color: var(--ink);
-  font: 700 15.5px/1.1 var(--font-sans); padding: 8px 13px; border-radius: 9px; cursor: pointer;
-}
-.cls-btn.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); }
-.cls-btn.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); }
 
-/* Chain Builder */
-.chain-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.chain-tile {
-  border: 2px solid var(--line); background: var(--surface); color: var(--ink);
-  font: 700 18.5px/1.3 var(--font-sans); padding: 13px 16px; border-radius: 12px; cursor: pointer; box-shadow: var(--shadow);
+@media(max-width:319px) {
+ .key-tip,.course-name{display:none}
+ .dock,.hud{gap:3px;padding-inline:3px}
+ .dock .nav-btn#prevBtn,.dock .nav-btn#nextBtn{min-width:32px}
+ .slide.active{padding-inline:5px}
+ .slide-inner .mcq .figure svg text{font-size:20px}
+ .slide-inner .mcq .figure {padding-inline:0}
+ .slide-inner .qa-tools{flex-wrap:wrap}
 }
-.chain-tile:hover { border-color: var(--accent); }
-.chain-tile.picked { opacity: 0.35; pointer-events: none; }
-.chain-slot { background: var(--accent-soft); border: 2px solid var(--accent); color: var(--ink); font-size: 18.5px; font-weight: 700; padding: 11px 15px; border-radius: 12px; }
-.chain-arrow { font-size: 22px; font-weight: 800; color: var(--warm); }
+@media(max-width:420px) {
+ .slide-inner{overflow-wrap:anywhere}
+ .line-card>span{min-width:0}
+}
+@media(max-width:319px) {
+ .slide-inner .mcq.stim:not(.side) .figure svg text, .slide-inner .mcq.stim.side .figure svg text{font-size:20px}
+ .slide-inner .figure svg text{font-size:19px}
+}
+@media(max-width:420px) and (max-height:514px){
+ .slide-inner .econ-table,.slide-inner .econ-table tbody{display:contents}
+ .slide-inner .econ-table thead{display:none}
+ .slide-inner .econ-table tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));border:1px solid var(--line)}
+ .slide-inner .econ-table td::before{content:attr(data-col);display:block;font-weight:400;color:var(--muted)}
+ .slide-inner .figure.overflow-plot{display:contents}
+ .slide-inner .cls-item{display:contents}
+ .slide-inner .cls-item>.cls-btns{justify-content:flex-start}
+ .slide-inner .lab-panel .figure{padding:1px}
+ .slide-inner :is(.mcq.stim.side,.mcq.stim,.split-stage) .figure svg{max-height:calc(100dvh - 164px)}
+ .slide-inner :is(.frq-prompt,.frq-rubric,.story-card,.question-brief>div:first-child){line-height:1.22}
+ .slide-inner .frq-rubric.shown,.slide-inner .frq-prompt {padding:5px}
+}
+.slide-inner [data-long-source][data-long-source]{display:none!important}
+.slide-inner [data-continuation]{padding:6px 8px;background:var(--card);border-radius:9px;font-size:16px;line-height:1.26}
+.slide-inner .continued-feedback{border-left:3px solid var(--green);background:var(--green-soft)}
+@media(max-width:420px) and (max-height:514px){
+ .slide-inner .overflow-plot .factlist{display:contents}
+ .slide-inner .figure svg{max-height:calc(100dvh - 157px)}
+}
 
-/* MCQ & FRQ */
-.mcq-fig-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow); }
-.mcq-fig-box figure { margin: 0; }
-.mcq-fig-box svg { width: 100%; height: auto; max-height: 255px; display: block; }
-.mcq-fig-box figcaption { display: none; }
-.mcq-stem { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 16px 22px; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.46; box-shadow: var(--shadow); }
-.mcq-clue { background: #FEF08A; color: #162436; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
-.mcq-coach { background: var(--warm-soft); border-left: 5px solid var(--warm); border-radius: 10px; padding: 12px 16px; font-size: 18px; line-height: 1.44; }
-.mcq-opts { display: flex; flex-direction: column; gap: 8px; }
-.mcq-opt {
-  text-align: left; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
-  border-radius: 12px; padding: 11px 16px; font: 500 clamp(17px, 1.45vw, 19.5px)/1.36 var(--font-sans);
-  cursor: pointer; display: flex; gap: 11px; align-items: baseline;
-}
-.mcq-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
-.mcq-opt b { flex: 0 0 24px; font-size: 18.5px; color: var(--accent); }
-.mcq-opt.correct { background: var(--green-soft); border-color: var(--green); border-width: 2px; }
-.mcq-opt.wrong { background: var(--red-soft); border-color: var(--red); }
-.mcq-exp { background: var(--green-soft); border-left: 5px solid var(--green); border-radius: 12px; padding: 13px 18px; font-size: 18px; line-height: 1.44; display: none; }
-.mcq-exp.shown { display: block; }
-
-.frq-prompt { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 18px 24px; font-size: clamp(19px, 1.7vw, 22.5px); line-height: 1.5; box-shadow: var(--shadow); }
-.frq-input { width: 100%; min-height: 82px; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 16px; font: 500 18.5px/1.44 var(--font-sans); background: var(--surface); color: var(--ink); }
-.frq-rubric { display: none; background: var(--green-soft); border: 1.5px solid var(--green); border-radius: 14px; padding: 16px 22px; font-size: clamp(18px, 1.55vw, 20px); line-height: 1.5; }
-.frq-rubric.shown { display: block; }
-
-footer.dock {
-  height: 52px; flex-shrink: 0;
-  display: flex; align-items: center; gap: 14px; padding: 0 20px;
-  background: var(--surface); border-top: 1px solid var(--line); z-index: 20;
-}
-.nav-btn { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 700 15px/1 var(--font-sans); padding: 9px 17px; border-radius: 999px; cursor: pointer; }
-.nav-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.prog-track { flex: 1; height: 7px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; }
-#progFill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--warm)); transition: width 0.25s ease; }
-#stepHint { font-size: 15px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-canvas#penCanvas { position: fixed; inset: 52px 0 52px 0; z-index: 15; pointer-events: none; }
-canvas#penCanvas.drawing { pointer-events: auto; cursor: crosshair; }
-
-@media (max-width: 1180px) {
-  .jump-bar { display: none; }
-}
-@media (max-width: 1120px), (max-height: 800px) {
-  .slide { padding: 10px 22px; }
-  .slide-inner { gap: 9px; }
-  h1.slide-title { font-size: clamp(23px, 2.35vw, 32px); }
-  .story-card, .ask-card, .reveal-card, .warn-card { padding: 12px 16px; font-size: clamp(17.5px, 1.65vw, 20.5px); line-height: 1.38; }
-  .big-row { padding: 10px 15px; }
-  .row-head { font-size: clamp(17.5px, 1.6vw, 20px); }
-  .row-text { font-size: clamp(17px, 1.45vw, 18.5px); }
-  .spot-card { padding: 10px 14px; font-size: clamp(17px, 1.5vw, 19px); }
-  .spot-card.dimmed { padding: 7px 12px; font-size: 17px; }
-  .graph-card { padding: 10px; }
-  .graph-card svg { max-height: 44vh; }
-  .graph-caption { padding: 8px 12px; font-size: 17px; }
-  .mcq-fig-box svg { max-height: 195px; }
-  .mcq-stem { padding: 11px 15px; font-size: 17.5px; }
-  .mcq-opts { gap: 6px; }
-  .mcq-opt { padding: 8px 13px; font-size: 17px; }
-  .mcq-exp { padding: 9px 13px; font-size: 17px; }
-  .econ-table th, .econ-table td { padding: 9px 12px; font-size: 18px; }
-  .cls-item { padding: 10px 14px; font-size: 17.5px; }
-  .compare-col { padding: 13px 16px; gap: 8px; }
-  .compare-item { padding: 9px 13px; font-size: 17.5px; }
-  .frq-prompt { padding: 13px 18px; font-size: 18px; }
-  .frq-input { min-height: 64px; font-size: 17.5px; }
-  .frq-rubric { padding: 12px 16px; font-size: 17px; }
-}
-@media (max-width: 860px) {
-  .split-stage, .compare-grid { grid-template-columns: 1fr; }
-}
 
 /* === ECON_ABBR_CSS_START === */
 .abbr-full {
-  font-size: 0.78em;
+  font-size: 16px;
   font-weight: 500;
   opacity: 0.80;
   margin-left: 0.16em;
@@ -368,7 +238,7 @@ canvas#penCanvas.drawing { pointer-events: auto; cursor: crosshair; }
   white-space: normal;
 }
 h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
-  font-size: 0.48em;
+  font-size: max(16px, 0.48em);
   vertical-align: middle;
   opacity: 0.84;
 }
@@ -376,7 +246,7 @@ h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
   margin-top: 6px;
   padding: 5px 12px;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: 16px;
   line-height: 1.45;
   color: var(--muted, #94a3b8);
   background: rgba(127, 127, 127, 0.09);
@@ -393,49 +263,22 @@ h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
 /* === Portal Embed Adapter === */
 html.portal-embed .home-link,
 html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
-@media (max-width: 1180px) {
-  html.portal-embed header.hud { gap: 8px; padding-inline: 12px; }
-  html.portal-embed header.hud .pill,
-  html.portal-embed header.hud .brand-tag { max-width: 440px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  html.portal-embed header.hud .jump-tabs,
-  html.portal-embed header.hud .hud-jumps { display: none !important; }
-}
-@media (max-height: 680px) {
-  html.portal-embed .slide,
-  html.portal-embed .slide.active { justify-content: flex-start !important; overflow-y: auto !important; padding-top: 14px !important; padding-bottom: 14px !important; }
-  html.portal-embed .scene-head { margin-bottom: 10px !important; }
-}
-@media (max-width: 720px) {
-  html.portal-embed header.hud { flex-wrap: nowrap; height: 42px; min-height: 42px; padding: 0 10px; gap: 6px; }
-  html.portal-embed header.hud #slideBadge { display: none !important; }
-  html.portal-embed header.hud .controls { gap: 4px; flex-wrap: nowrap; }
-  html.portal-embed header.hud .ctrl-btn,
-  html.portal-embed header.hud .ghost-btn { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
-  html.portal-embed header.hud #replayBtn,
-  html.portal-embed header.hud #fsBtn,
-  html.portal-embed header.hud #penBtn { display: none !important; }
-  html.portal-embed .slide,
-  html.portal-embed .slide.active { justify-content: flex-start !important; align-items: stretch !important; overflow-y: auto !important; padding: 14px 12px 16px !important; }
-  html.portal-embed .footer,
-  html.portal-embed footer.dock { padding: 0 10px; gap: 6px; }
-  html.portal-embed #stepHint { font-size: 11px; white-space: nowrap; }
-}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="hud">
     <div class="hud-left">
-      <span class="course-pill">AP Micro 6.5</span>
+      <span class="course-pill"><span class="course-name">AP Micro </span>6.5</span>
       <span id="slideBadge"></span>
       <div class="jump-bar">
-        <button type="button" class="jump-btn active" data-jump="0"><span class="t-en">1. Story &amp; Intuition</span><span class="t-zh">1. 情境与推导</span></button><button type="button" class="jump-btn" data-jump="2"><span class="t-en">2. Core Model</span><span class="t-zh">2. 核心图示</span></button><button type="button" class="jump-btn" data-jump="4"><span class="t-en">3. Formula &amp; Lab</span><span class="t-zh">3. 演算与实验</span></button><button type="button" class="jump-btn" data-jump="6"><span class="t-en">4. Recap &amp; Traps</span><span class="t-zh">4. 复盘与避坑</span></button><button type="button" class="jump-btn" data-jump="7"><span class="t-en">5. AP Practice &amp; FRQ</span><span class="t-zh">5. 真题与 FRQ</span></button>
+        <button type="button" class="jump-btn active" data-jump="0"><span class="t-en">Start</span><span class="t-zh">情境</span></button><button type="button" class="jump-btn" data-jump="2"><span class="t-en">Model</span><span class="t-zh">模型</span></button><button type="button" class="jump-btn" data-jump="5"><span class="t-en">Lab</span><span class="t-zh">实验</span></button><button type="button" class="jump-btn" data-jump="7"><span class="t-en">Practice</span><span class="t-zh">练习</span></button>
       </div>
     </div>
-    <div class="hud-right">
+    <div class="hud-right controls">
       <button type="button" class="ctrl-btn" id="penBtn"><span class="t-en">Pen (D)</span><span class="t-zh">画笔 (D)</span></button>
-      <button type="button" class="ctrl-btn" id="langBtn">EN / 中文 (L)</button>
-      <button type="button" class="ctrl-btn" id="themeBtn"><span class="t-en">Dark (T)</span><span class="t-zh">黑板 (T)</span></button>
+      <button type="button" class="ctrl-btn" id="langBtn" aria-label="EN / ZH">EN / ZH<span class="key-tip"> (L)</span></button>
+      <button type="button" class="ctrl-btn" id="themeBtn"><span class="t-en">Dark<span class="key-tip"> (T)</span></span><span class="t-zh">黑板<span class="key-tip"> (T)</span></span></button>
       <button type="button" class="ctrl-btn" id="fsBtn"><span class="t-en">Full (F)</span><span class="t-zh">全屏 (F)</span></button>
     </div>
   </header>
@@ -446,13 +289,14 @@ html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
   <footer class="dock">
     <button type="button" class="nav-btn" id="prevBtn"><span class="t-en">← Prev</span><span class="t-zh">← 上一步</span></button>
     <button type="button" class="nav-btn primary" id="nextBtn"><span class="t-en">Next Step →</span><span class="t-zh">下一步 →</span></button>
+    <button id="partBtn" type="button" hidden></button>
     <div class="prog-track"><div id="progFill"></div></div>
     <span id="stepHint"></span>
   </footer>
 </div>
 
 <script>
-const SLIDES = [{"badge":"6.5 · New-Lesson Hook","badgeZh":"6.5 · 新课情境导入","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Measuring How Evenly the Economic Pie Is Sliced!</span><span class=\"t-zh\">第一幕 · 经济蛋糕切得匀不匀？怎么精准度量？</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">The <span class=\"hl\">Lorenz Curve</span>, <span class=\"hl-r\">Gini Coefficient</span> &amp; 3 Tax Systems</span><span class=\"t-zh\"><span class=\"hl\">洛伦兹曲线</span>、<span class=\"hl-r\">基尼系数</span>与三大税制</span></h1>\n      <div class=\"story-card step-item\" data-step=\"1\"><span class=\"t-en\">Suppose 100 households earn a total of $100M. If everyone earns $1M, the bottom 50% earn 50% of income (a <strong>45° Line of Perfect Equality</strong>!). In reality, the bottom 50% might earn only 18%, bowing the curve downward!</span><span class=\"t-zh\">假设 100 户家庭总收入 $100M。如果人人均分，底层 50% 占 50% 收入（<strong>45° 绝对平等线</strong>）。现实中底层 50% 可能只占 18%，曲线向下弯曲！</span></div>\n      <div class=\"ask-card step-item\" data-step=\"2\">\n        <div class=\"ask-badge\"><span class=\"t-en\">ASK THE CLASS · PREDICT FIRST!</span><span class=\"t-zh\">全班先猜 · 先想再点！</span></div><br>\n        <span class=\"t-en\">If Country A has Gini = <strong>0.28</strong> and Country B has Gini = <strong>0.52</strong>, which country has MORE income inequality — and what does Gini = 0 vs. Gini = 1 mean?</span><span class=\"t-zh\">A 国基尼系数 <strong>0.28</strong>、B 国 <strong>0.52</strong>，哪国更不平等？0 和 1 分别代表什么极端？</span>\n      </div>\n      <div class=\"reveal-card step-item\" data-step=\"3\">\n        <div class=\"aha-badge\"><span class=\"t-en\">DISCOVERY</span><span class=\"t-zh\">课堂顿悟</span></div><br>\n        <span class=\"t-en\"><strong>COUNTRY B (0.52) IS MORE UNEQUAL!</strong> Formula: <strong>Gini = Area A / (A + B)</strong>! <strong>0</strong> = Perfect Equality (on 45°); <strong>1</strong> = One person owns 100%!</span><span class=\"t-zh\"><strong>B 国（0.52）更不平等！</strong>公式：<strong>Gini = A / (A + B)</strong>！<strong>0</strong> = 绝对平等；<strong>1</strong> = 一人独占全部收入！</span>\n      </div>\n      <div class=\"story-card step-item\" data-step=\"4\" style=\"border-left-color:var(--accent);\"><span class=\"t-en\"><strong>3 Tax Structures (Look at % OF INCOME paid, NOT total dollars!):</strong> ① <strong>Progressive</strong> (higher income pays higher % → lowers Gini!), ② <strong>Proportional / Flat</strong> (same % for all), ③ <strong>Regressive</strong> (lower income pays HIGHER % — e.g. Sales Tax → raises Gini!).</span><span class=\"t-zh\"><strong>三大税制（看占收入百分比，不看缴税总额！）：</strong>① <strong>累进税</strong>（高收入税率更高 → 降基尼）；② <strong>比例税</strong>（税率相同）；③ <strong>累退税</strong>（低收入占收入比重更高，如消费税 → 升基尼！）。</span></div>\n    "},{"badge":"6.5 · Numbers First","badgeZh":"6.5 · 用小数字推出规律","steps":2,"html":"\n        <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Don’t Memorize — Derive the Rule From Real Numbers!</span><span class=\"t-zh\">第一幕 · 绝不死记硬背——用具体数字自己推出规律！</span></div>\n        <h1 class=\"slide-title\"><span class=\"t-en\">Why Is a Flat 10% Sales Tax Actually <span class=\"hl-r\">REGRESSIVE</span>?!</span><span class=\"t-zh\">为什么人人 10% 的商品消费税其实是<span class=\"hl-r\">累退税</span>？！</span></h1>\n        <table class=\"econ-table\"><thead><tr><th><span class=\"t-en\">Household</span><span class=\"t-zh\">家庭</span></th><th><span class=\"t-en\">Annual Income</span><span class=\"t-zh\">年收入</span></th><th><span class=\"t-en\">Taxable Spending</span><span class=\"t-zh\">应税消费</span></th><th><span class=\"t-en\">10% Sales Tax Paid (% of Income!)</span><span class=\"t-zh\">实缴消费税（占收入比例！）</span></th></tr></thead><tbody><tr><td>Low-Income</td><td>$20,000</td><td>$20,000 (100%)</td><td>$2,000 → <strong class=\"hl-r\">10.0% of income!</strong></td></tr><tr class=\"step-row hi-row\" data-step=\"2\"><td>High-Income</td><td>$200,000</td><td>$80,000 (40%)</td><td>$8,000 → <strong style=\"color:var(--green)\">4.0% of income!</strong></td></tr></tbody></table>\n        <div class=\"ask-card step-item\" data-step=\"2\">\n          <div class=\"ask-badge\"><span class=\"t-en\">PREDICT BEFORE WE CLICK</span><span class=\"t-zh\">先猜再点</span></div><br>\n          <span class=\"t-en\">Even though the rich household paid MORE dollars ($8,000 &gt; $2,000), why is sales tax Regressive?</span><span class=\"t-zh\">富人明明多交了钱（$8,000 &gt; $2,000），为什么消费税仍属于累退税？</span>\n        </div>\n        <div class=\"reveal-card step-item\" data-step=\"2\">\n          <div class=\"aha-badge\"><span class=\"t-en\">AHA! RULE DERIVED</span><span class=\"t-zh\">顿悟！规律自己出来了</span></div><br>\n          <span class=\"t-en\"><strong>BECAUSE AVERAGE TAX RATE FELL FROM 10% TO 4%!</strong> Tax classification ALWAYS compares <strong>Tax Paid ÷ Income</strong> as income rises!</span><span class=\"t-zh\"><strong>因为平均税负率从 10% 降到了 4%！</strong>判定累进/累退永远看<strong>纳税额 ÷ 总收入</strong>随收入上升怎么变！</span>\n        </div>\n      "},{"badge":"6.5 · Core AP Model","badgeZh":"6.5 · 核心图示逐层拆解","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Now See Your Discovery Become the Official AP Diagram!</span><span class=\"t-zh\">第二幕 · 把刚推出的直觉画成 AP 官方核心图示！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Inequality</span><span class=\"t-zh\">收入与财富不平等</span></h1>\n      <div class=\"split-stage\">\n        <div class=\"graph-card\">\n          <svg class=\"lf-diagram-svg\" viewBox=\"0 0 560 260\" role=\"img\" aria-label=\"Lorenz curve with 45-degree line of equality and Gini coefficient areas A and B\"><rect width=\"560\" height=\"260\" rx=\"8\" fill=\"#fcfcfa\"/><g stroke=\"#e6edf2\" stroke-width=\"1\"><line x1=\"82\" y1=\"80\" x2=\"442\" y2=\"80\"/><line x1=\"82\" y1=\"123\" x2=\"442\" y2=\"123\"/><line x1=\"82\" y1=\"167\" x2=\"442\" y2=\"167\"/><line x1=\"172\" y1=\"36\" x2=\"172\" y2=\"210\"/><line x1=\"262\" y1=\"36\" x2=\"262\" y2=\"210\"/><line x1=\"352\" y1=\"36\" x2=\"352\" y2=\"210\"/></g><path d=\"M82 32V210H448\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.8\"/><path d=\"M78.5 38L82 31L85.5 38 M442 206.5L449 210L442 213.5\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.5\"/><text x=\"70\" y=\"24\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">% of Income 收入累计%</text><text x=\"442\" y=\"242\" text-anchor=\"end\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">% of Households 家庭累计%</text><polygon points=\"82,210 442,36 346,142 242,184\" fill=\"rgba(196,142,46,0.20)\"/><polygon points=\"82,210 242,184 346,142 442,36 442,210\" fill=\"rgba(30,87,136,0.14)\"/><line x1=\"82\" y1=\"210\" x2=\"442\" y2=\"36\" stroke=\"#1c6b5e\" stroke-width=\"2.2\" stroke-dasharray=\"5 3\"/><path d=\"M82 210 Q 290 198 442 36\" fill=\"none\" stroke=\"#a64834\" stroke-width=\"2.6\"/><text x=\"254\" y=\"138\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"700\" fill=\"#94621b\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Area A</text><text x=\"368\" y=\"174\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"700\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Area B</text><text x=\"222\" y=\"104\" text-anchor=\"start\" font-size=\"10.8\" font-weight=\"650\" fill=\"#1c6b5e\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">45° Line of Equality 均等线</text><text x=\"336\" y=\"120\" text-anchor=\"start\" font-size=\"11.2\" font-weight=\"650\" fill=\"#a64834\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Lorenz Curve</text><text x=\"74\" y=\"40\" text-anchor=\"end\" font-size=\"10.5\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">100%</text><text x=\"442\" y=\"225\" text-anchor=\"middle\" font-size=\"10.5\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">100%</text><text x=\"162\" y=\"60\" text-anchor=\"start\" font-size=\"11.8\" font-weight=\"700\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">Gini = A / (A + B)</text></svg>\n          <div class=\"graph-caption step-item\" data-step=\"4\">\n            <span class=\"t-en\"><strong>Key Takeaway:</strong> Greater bowing of the Lorenz curve away from the 45° line means a higher Gini coefficient [A / (A + B) closer to 1] and…</span><span class=\"t-zh\"><strong>一图口诀：</strong>CED 考纲提示：AP 考试不要求考生亲手绘制洛伦兹曲线或数值计算基尼系数，但高频考查多国/政策前后洛伦兹曲线坐标读取与不平等程度对比！</span>\n          </div>\n        </div>\n        <div class=\"step-spotlight\">\n          \n      <div class=\"spot-card  step-item\" data-step=\"1\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 1 · READ THE MODEL</span><span class=\"t-zh\">第 1 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Distinguish income inequality（annual flow of earnings/transfers）from wealth inequality（accumulated stock of assets…</span><span class=\"t-zh\">锚定 45° 绝对平均基准线：对角线上任一点满足横纵坐标相等（如最底层 20% 家庭恰好获得 20% 总收入），代表完全均等（Gini = 0）。</span>\n      </div>\n    \n      <div class=\"spot-card  step-item\" data-step=\"2\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 2 · READ THE MODEL</span><span class=\"t-zh\">第 2 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Explain market and institutional sources of inequality, including differences in MRP, human capital, inheritance.</span><span class=\"t-zh\">读懂洛伦兹曲线坐标与顶层补集：若某国曲线经过 (60%, 25%)，代表收入最低的 60% 家庭合计赚取 25% 总收入，最富有的 40% 家庭赚走了剩余 75% 总收入。</span>\n      </div>\n    \n      <div class=\"spot-card win-spot step-item\" data-step=\"3\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 3 · READ THE MODEL</span><span class=\"t-zh\">第 3 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Classify tax structures into progressive, proportional.</span><span class=\"t-zh\">比弯曲远近判基尼高低与政策方向：越靠近 45° 线的内侧曲线分配越均等（Gini 更低）；越向右下角弯曲的外侧曲线越不平等（Gini 更高）。累进税与转移支付会把曲线向内推向 45° 线。</span>\n      </div>\n    \n          <div class=\"spot-card warn-spot step-item\" data-step=\"4\">\n            <div class=\"spot-tag\"><span class=\"t-en\">STEP 4 · LOCK IN THE RULE</span><span class=\"t-zh\">第 4 步 · 锁定核心判断规则</span></div>\n            <span class=\"t-en\">Greater bowing of the Lorenz curve away from the 45° line means a higher Gini coefficient [A / (A + B) closer to 1]…</span><span class=\"t-zh\">Greater bowing of the Lorenz curve away from the 45° line means a higher Gini coefficient [A / (A + B)…</span>\n          </div>\n        </div>\n      </div>\n    "},{"badge":"6.5 · How It Works","badgeZh":"6.5 · 核心传导机制精讲","steps":3,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Deepen the Intuition — Cause → Channel → Result!</span><span class=\"t-zh\">第二幕 · 深挖底层因果链条：诱因 → 传导 → 结果！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Why <span class=\"hl-b\">Inequality</span> Works This Way</span><span class=\"t-zh\">彻底搞懂<span class=\"hl-b\">收入与财富不平等</span>的底层逻辑</span></h1>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"1\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Income vs. wealth inequality — Key Concept</span><span class=\"t-zh\">要素市场边际定价（MRP）与人力资本如何内生出收入差距？</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Income vs. wealth inequality: Distinguish income inequality（annual flow of earnings/transfers）from wealth inequality（accumulated stock of assets…</span><span class=\"t-zh\">在竞争性要素市场中，每个要素获得的报酬取决于其边际收益产品（MRP = MP × MR）。受教育程度更高、掌握稀缺专业技能（高 Human capital）的劳动者不仅边际生产率 MP 更高（MRP 右移），而且专业准入门槛使该领域劳动供给 SL 更稀缺，供求双重作用推高技能工资。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"2\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Lorenz curve — Key Concept</span><span class=\"t-zh\">非市场与制度性不平等来源与存量财富累积（CED POL-5.B.2）</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Lorenz curve: Explain market and institutional sources of inequality, including differences in MRP, human capital, inheritance, social capital.</span><span class=\"t-zh\">收入（Income）是年度收益流量，而财富（Wealth = 资产 − 负债）是时点净存量。除个人生产力差异外，遗产继承（Inheritance）、社会关系网络（Social capital）、金融信贷市场准入差异、地域与职业流动性受限、劳动力市场歧视以及劳资议价能力失衡（企业、工会与家庭…</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Gini coefficient — Key Concept</span><span class=\"t-zh\">再分配政策组合拳：累进税 + 转移支付 + 公共人力资本投资</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Gini coefficient: Classify tax structures into progressive, proportional.</span><span class=\"t-zh\">① 短期直接再分配：对高收入阶层征收累进个人所得税（降低高收入群体税后份额），并向低收入家庭发放收入调查型转移支付（Means-tested transfers，提高低收入群体份额），使税后转移后洛伦兹曲线向 45° 线内移（基尼系数下降）；</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"6.5 · Worked Steps","badgeZh":"6.5 · 公式与分步演算","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 3 · Earn the Formula &amp; Walk Through a Worked Example!</span><span class=\"t-zh\">第三幕 · 顺理成章记公式 + 手把手走一遍标准解题步骤！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Key Formula &amp; <span class=\"hl\">Step-by-Step</span> Application</span><span class=\"t-zh\">核心公式与<span class=\"hl\">三步标准解法</span></span></h1>\n      <div class=\"formula-banner step-item\" data-step=\"1\">Gini = Area A / (Area A + Area B) (0 ≤ Gini ≤ 1: 0 = 完全均等, 1 = 完全不均等)</div>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"2\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">基尼系数概念定义与考纲边界 (Gini Coefficient Concept &amp; CED Scope)</span><span class=\"t-zh\">解题第 1 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Gini = Area A / (Area A + Area B) (0 ≤ Gini ≤ 1: 0 = 完全均等, 1 = 完全不均等)</span><span class=\"t-zh\">在洛伦兹图上找准横坐标累计家庭百分比 H%，读出对应纵坐标累计收入 I%；若题目问最高收入群体，务必做减法 (100% − H%) 对应 (100% − I%)。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">洛伦兹曲线底层与顶层份额互补公式 (Reading Bottom vs. Top Shares)</span><span class=\"t-zh\">解题第 2 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">若洛伦兹曲线过点 (H%, I%) ⇒ 最低收入的 H% 家庭占 I% 总收入 ｜ 最高收入的 (100 − H)% 家庭占 (100 − I)% 总收入</span><span class=\"t-zh\">曲线越远离 45° 对角线 → Area A 越大 → 基尼系数越高、分配越不均等；凡是推断某国“人均 GDP 更高”或“贫困人数为零”的选项一律直接排除！</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"4\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Worked Application Step 3</span><span class=\"t-zh\">解题第 3 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Greater bowing of the Lorenz curve away from the 45° line means a higher Gini coefficient [A / (A + B) closer to 1] and greater inequality.</span><span class=\"t-zh\">对每个收入档计算 ATR = Tax ÷ Income：随收入升高 ATR 递增 ⇒ Progressive；ATR 不变 ⇒ Proportional；ATR 递减 ⇒ Regressive。</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"6.5 · Lorenz & Gini Lab","badgeZh":"6.5 · 洛伦兹曲线与基尼系数实验台","steps":1,"html":"\n          <div class=\"eyebrow\"><span class=\"t-en\">Hands-On Discovery · Bend the Lorenz Curve &amp; Watch Gini Change!</span><span class=\"t-zh\">动手实验台 · 拖动弯曲洛伦兹曲线，亲眼看面积 A/(A+B) 如何算出基尼系数！</span></div>\n          <h1 class=\"slide-title\"><span class=\"t-en\">More Bow = Higher <span class=\"hl-r\">Gini Coefficient</span></span><span class=\"t-zh\">曲线越弯曲 = <span class=\"hl-r\">基尼系数</span>越大（越不平等）</span></h1>\n          <div class=\"split-stage\">\n            <div class=\"graph-card\">\n              <svg id=\"lorLabSvg\" viewBox=\"0 0 460 350\"></svg>\n              <div class=\"lab-slider-row\">\n                <span><span class=\"t-en\">Inequality Exponent</span><span class=\"t-zh\">不平等弯曲度</span> = <strong id=\"lorVal\">2.4</strong></span>\n                <input type=\"range\" id=\"lorSlider\" min=\"1.0\" max=\"5.0\" step=\"0.2\" value=\"2.4\">\n              </div>\n              <div class=\"lab-controls\">\n                <button type=\"button\" class=\"lab-btn\" data-lor=\"1.0\"><span class=\"t-en\">Perfect Equality (0.00)</span><span class=\"t-zh\">绝对平等 (0.00)</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-lor=\"1.8\"><span class=\"t-en\">Nordic (~0.29)</span><span class=\"t-zh\">北欧型 (~0.29)</span></button>\n                <button type=\"button\" class=\"lab-btn active\" data-lor=\"2.4\"><span class=\"t-en\">US-like (~0.41)</span><span class=\"t-zh\">美国型 (~0.41)</span></button>\n                <button type=\"button\" class=\"lab-btn\" data-lor=\"4.2\"><span class=\"t-en\">High Inequality (~0.62)</span><span class=\"t-zh\">高度不平等 (~0.62)</span></button>\n              </div>\n            </div>\n            <div class=\"step-spotlight\">\n              <div class=\"metric-grid\">\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Gini = A / (A + B)</span><span class=\"t-zh\">基尼系数 Gini</span></div><div class=\"metric-val\" id=\"lorGini\" style=\"color:var(--warm)\">0.41</div></div>\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Bottom 50% Income Share</span><span class=\"t-zh\">底层 50% 人口收入占比</span></div><div class=\"metric-val\" id=\"lorBot\">19%</div></div>\n              </div>\n              <div class=\"spot-card current\" id=\"lorNote\"></div>\n            </div>\n          </div>\n        "},{"badge":"6.5 · Recap & Traps","badgeZh":"6.5 · 课尾复盘与避坑清单","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 4 · End-of-Lesson Recap (Now That You Built Every Piece!)</span><span class=\"t-zh\">第四幕 · 新课总复盘与 AP 考场排雷！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Lock In the Core Rule &amp; <span class=\"hl-r\">Dodge Every AP Trap</span></span><span class=\"t-zh\">锁定核心法则 + <span class=\"hl-r\">避开全部 AP 高频陷阱</span></span></h1>\n      <div class=\"reveal-card step-item\" data-step=\"1\" style=\"padding:14px 20px;font-size:clamp(18.5px,1.65vw,21.5px);\">\n        <div class=\"aha-badge\"><span class=\"t-en\">GOLDEN RULE</span><span class=\"t-zh\">本节金句</span></div><br>\n        <span class=\"t-en\">Greater bowing of the Lorenz curve away from the 45° line means a higher Gini coefficient [A / (A + B) closer to 1] and greater inequality.</span><span class=\"t-zh\">Greater bowing of the Lorenz curve away from the 45° line means a higher Gini coefficient [A / (A + B) closer to 1] and greater inequality.</span>\n        <div style=\"margin-top:8px;font-size:17px;opacity:0.86;\"><strong>Income vs. wealth inequality</strong> (收入不平等与财富不平等) &nbsp;·&nbsp; <strong>Lorenz curve</strong> (洛伦兹曲线) &nbsp;·&nbsp; <strong>Gini coefficient</strong> (基尼系数) &nbsp;·&nbsp; <strong>Progressive tax</strong> (累进税)</div>\n      </div>\n      <div class=\"step-stack\">\n      <div class=\"big-row red step-item\" data-step=\"2\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #1 · Income vs. wealth inequality</span><span class=\"t-zh\">以为“基尼系数更低的国家一定更富裕（人均 GDP 更高或贫困人口更少）”</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Income vs. wealth inequality — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">洛伦兹曲线与基尼系数只衡量蛋糕切得【有多均匀（相对分配比例）】，完全不反映蛋糕本身【有多大（绝对收入水平）】！</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"3\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #2 · Lorenz curve</span><span class=\"t-zh\">读洛伦兹曲线坐标时搞反“底层累计”与“顶层份额”</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Lorenz curve — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">横轴永远是【从最穷到最富】累计家庭百分比！若点 (60%, 20%) 在曲线上，代表【收入最低的 60% 家庭】合拿 20% 总收入，从而推出【收入最高的 40% 家庭】拿走了剩余 100% − 20% = 80% 的总收入！</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"4\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #3 · Gini coefficient</span><span class=\"t-zh\">高频易错点 3</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Gini coefficient — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">看高收入者缴税“绝对金额更多”就误判为累进税（Progressive tax），或混淆日用品统一销售税：年入 $25,000 交税 $1,500（6%）而年入 $100,000 交税 $2,500（2.5%），平均税率随收入升高而下降。</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"6.5 · AP Practice 1/3","badgeZh":"6.5 · 课堂真题 1/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 1 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 1 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 1</h1>\n      <div class=\"split-stage\">\n        <div class=\"step-stack\">\n          <div class=\"mcq-fig-box\"><svg class=\"lf-figure\" viewBox=\"0 0 420 235\" role=\"img\" aria-label=\"Lorenz curves for Country A passing through (60% households, 35% income) and Country B passing through (60% households, 15% income).\"><rect width=\"420\" height=\"235\" rx=\"8\" fill=\"#fcfcfa\"/><g stroke=\"#e6edf2\" stroke-width=\"1\"><line x1=\"74\" y1=\"72\" x2=\"344\" y2=\"72\"/><line x1=\"74\" y1=\"110\" x2=\"344\" y2=\"110\"/><line x1=\"74\" y1=\"148\" x2=\"344\" y2=\"148\"/><line x1=\"142\" y1=\"34\" x2=\"142\" y2=\"186\"/><line x1=\"209\" y1=\"34\" x2=\"209\" y2=\"186\"/><line x1=\"277\" y1=\"34\" x2=\"277\" y2=\"186\"/></g><path d=\"M74 30V186H350\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.8\"/><path d=\"M70.5 36L74 29L77.5 36 M344 182.5L351 186L344 189.5\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.5\"/><text x=\"62\" y=\"22\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Cum. % Income</text><text x=\"344\" y=\"218\" text-anchor=\"end\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Cum. % Households</text><line x1=\"74\" y1=\"186\" x2=\"344\" y2=\"34\" stroke=\"#5c6c7a\" stroke-width=\"1.8\" stroke-dasharray=\"4 3\"/><path d=\"M74 186 Q 198 158 236 133 T 344 34\" fill=\"none\" stroke=\"#1c6b5e\" stroke-width=\"2.4\"/><path d=\"M74 186 Q 214 184 236 163 T 344 34\" fill=\"none\" stroke=\"#a64834\" stroke-width=\"2.5\"/><path d=\"M74 133H236V186\" fill=\"none\" stroke=\"#526677\" stroke-width=\"1.2\" stroke-dasharray=\"4 3\"/><text x=\"68\" y=\"137\" text-anchor=\"end\" font-size=\"10.8\" font-weight=\"600\" fill=\"#17324a\">35%</text><text x=\"236\" y=\"201\" text-anchor=\"middle\" font-size=\"10.8\" font-weight=\"600\" fill=\"#17324a\">60%</text><line x1=\"74\" y1=\"163\" x2=\"236\" y2=\"163\" stroke=\"#a64834\" stroke-width=\"1.2\" stroke-dasharray=\"4 3\"/><text x=\"68\" y=\"167\" text-anchor=\"end\" font-size=\"10.2\" font-weight=\"650\" fill=\"#a64834\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">15%</text><circle cx=\"236\" cy=\"133\" r=\"3.5\" fill=\"#1c6b5e\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"226\" y=\"125\" text-anchor=\"end\" font-size=\"11\" font-weight=\"700\" fill=\"#1c6b5e\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">Country A</text><circle cx=\"236\" cy=\"163\" r=\"3.5\" fill=\"#a64834\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"246\" y=\"167\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#a64834\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">Country B</text><text x=\"68\" y=\"38\" text-anchor=\"end\" font-size=\"10.2\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">100%</text><text x=\"344\" y=\"201\" text-anchor=\"middle\" font-size=\"10.2\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">100%</text></svg></div>\n          <div class=\"mcq-stem\">The Lorenz curve diagram displays the pre-tax income distributions for <mark class=\"mcq-clue\">Country A and Country B</mark>. Based on the diagram, which of the following statements must be true?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：按 CED 读图两步走：① 在横轴 60% 家庭处向上读 Country A（35%）与 Country B（15%）的累计收入占比——注意横轴是从低收入往高收入累计，换算“最高收入 40% 家庭”要用 100% 做减法！② 观察 Country A 和 Country B 哪条曲线向右下角弯曲得离 45° 线更远，从而判断谁的基尼系数更高，同时排除偷换“人均 GDP 绝对水平”的陷阱选项！</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>In Country B, the highest-earning 60 percent of households receive 15 percent of total income, and Country B has a lower Gini coefficient than Country A.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>Country A has a higher real GDP per capita and fewer households living below the poverty line than Country B.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>In Country A, the lowest-earning 60 percent of households receive 65 percent of total income, and Country A has greater income inequality than Country B.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>In Country B, the highest-earning 40 percent of households receive 85 percent of total income, and Country B has a higher Gini coefficient than Country A.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>Country A has achieved perfect income equality with a Gini coefficient of zero because its Lorenz curve lies closer to the 45-degree line than Country B's.</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 第一步读取坐标并换算顶层收入份额：图中横轴 60%（按收入从低到高累计的底层 60% 家庭）在 Country B 洛伦兹曲线上对应的纵坐标为 15%，意味着 Country B 收入最低的 60% 家庭仅获得全国总收入的 15%，因此收入最高的 40%（= 100% − 60%）家庭获得了剩余 85%（= 100% − 15%）的总收入。第二步比较不平等程度与基尼系数：Country B 的洛伦兹曲线位于外侧，比 Country A（过 60%, 35%）弯曲得离 45° 绝对平均线更远，说明 Country B 的收入分配更不平等，其基尼系数高于 Country A，故 D 正确。A 把底层 60% 误读成顶层 60% 且颠倒了基尼系数大小；B 混淆了相对分配比例与人均实际 GDP 绝对水平；C 误把顶层 40% 的 65% 份额安在底层 60% 头上；E 错误，只有洛伦兹曲线与 45° 对角线完全重合时基尼系数才为 0。</div>\n        </div>\n      </div>\n    "},{"badge":"6.5 · AP Practice 2/3","badgeZh":"6.5 · 课堂真题 2/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 2 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 2 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 2</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">The table reports annual household income and the total dollar amount of tax paid by three households under Tax X and Tax Y. How are <mark class=\"mcq-clue\">Tax X and Tax Y classified</mark> by economists?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：判断 Tax X and Tax Y classified（税制分类）时，千万不要被 Tax Y 的美元金额从 $1,500 涨到 $2,500 迷惑！请用【纳税额 ÷ 家庭年收入】逐行算出每个家庭在 Tax X 和 Tax Y 下的平均税率百分比，看百分比随收入增加是升还是降！</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>Tax X is progressive, and Tax Y is progressive.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>Tax X is progressive, and Tax Y is regressive.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>Tax X is proportional, and Tax Y is regressive.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>Tax X is regressive, and Tax Y is progressive.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>Tax X is progressive, and Tax Y is proportional.</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 逐档计算平均税率（Average Tax Rate = 税额 ÷ 年收入）：① 对于 Tax X：$2,000 ÷ $25,000 = 8%；$6,000 ÷ $50,000 = 12%；$18,000 ÷ $100,000 = 18%。随着家庭收入升高，平均税率从 8% 递增至 18%，故 Tax X 为累进税（Progressive tax）。② 对于 Tax Y：$1,500 ÷ $25,000 = 6%；$2,000 ÷ $50,000 = 4%；$2,500 ÷ $100,000 = 2.5%。尽管高收入家庭缴纳的绝对美元数更多（$2,500 &gt; $1,500），但税款占收入的百分比随收入升高从 6% 递减至 2.5%，故 Tax Y 为累退税（Regressive tax），B 正确。A 掉入了只看纳税绝对金额递增就误判为累进税的高频陷阱。</div>\n        </div>\n      </div>\n    "},{"badge":"6.5 · AP Practice 3/3","badgeZh":"6.5 · 课堂真题 3/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 3 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 3 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 3</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">Which of the following correctly distinguishes household wealth from household income and identifies a fiscal policy that shifts a nation's post-tax, post-transfer Lorenz curve inward toward the <mark class=\"mcq-clue\">45-degree line of equality</mark>?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：本题包含两个并列考点：① 区分 Wealth（财富）与 Income（收入）哪个是时点存量（Stock，资产减负债）、哪个是年度流量（Flow，当期挣得的工资利息等）；② 找出能缩小贫富差距、把洛伦兹曲线推向 45-degree line of equality 的再分配财政政策！</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>Wealth is an accumulated stock of assets minus liabilities whereas income is an annual flow of earnings; expanding means-tested transfer payments funded by a progressive income tax.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>Wealth is an annual flow of wages and dividends whereas income is an accumulated stock of real estate; replacing progressive income taxes with a uniform sales tax on groceries.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>Wealth is an accumulated stock of assets minus liabilities whereas income is an annual flow of earnings; imposing a national excise tax on food and household utilities.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>Wealth and income are both annual flow variables; eliminating public subsidies for K–12 education and job training.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>Wealth is an annual flow of government transfers whereas income is a stock of financial bonds; lowering marginal tax rates exclusively on top-quintile earners.</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> ① 概念区分：家庭财富（Wealth）是在某一特定时点累积持有的净资产【存量（Stock = 房产、股票、存款等总资产 − 房贷等总负债）】，而家庭收入（Income）是在一定时期（通常为一年）内赚取的工资、租金、利息、利润及转移支付【流量（Flow）】。② 政策效应：采用累进个人所得税（高收入阶层平均税率更高）筹资并扩大面向低收入群体的收入调查型转移支付（Means-tested transfer payments），能够提高底层家庭收入占比、降低顶层家庭税后收入占比，使税后与转移支付后的洛伦兹曲线向内移动、更靠近 45° 绝对平均线（降低基尼系数），故 A 正确。B、C 中的食品日用品销售税/消费税属于累退税，会使洛伦兹曲线向外远离 45° 线。</div>\n        </div>\n      </div>\n    "},{"badge":"6.5 · AP FRQ Capstone","badgeZh":"6.5 · AP FRQ 压轴实战","steps":1,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">AP FRQ Transfer · Write or Explain Aloud Before Checking Rubric</span><span class=\"t-zh\">AP 简答题压轴实战 · 先独立作答/口述，再核对评分标准</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Lorenz Curve, Gini &amp; Tax Incidence FRQ</span><span class=\"t-zh\">洛伦兹曲线、基尼系数与税制 FRQ</span></h1>\n      <div class=\"frq-prompt\"><span class=\"t-en\">Country X introduces a steeper <strong>progressive income tax</strong> and expands cash transfers to the bottom 20% of households.<br>(a) Draw a Lorenz curve showing the shift before and after this policy.<br>(b) Explain what happens to Country X’s <strong>Gini Coefficient</strong>.<br>(c) Explain why a flat $2/gallon gasoline tax is classified as a <strong>regressive tax</strong>.</span><span class=\"t-zh\">X 国推行更陡峭的<strong>累进所得税</strong>并向底层 20% 家庭发转移支付。<br>(a) 画出政策前后洛伦兹曲线的移动。<br>(b) 说明其<strong>基尼系数</strong>的变化。<br>(c) 解释为何每加仑固定 $2 汽油税属于<strong>累退税</strong>。</span></div>\n      <textarea class=\"frq-input\" placeholder=\"Write your quick outline here... / 先写下你的作答要点...\"></textarea>\n      <div><button type=\"button\" class=\"nav-btn primary\" data-toggle-rubric><span class=\"t-en\">Reveal / Hide AP Scoring Rubric</span><span class=\"t-zh\">展开 / 收起 AP 评分要点</span></button></div>\n      <div class=\"frq-rubric\"><span class=\"t-en\"><strong>(a) 1 pt:</strong> Lorenz curve bows <strong>INWARD (closer to the 45° line of perfect equality)</strong>.<br><strong>(b) 1 pt:</strong> Area A shrinks relative to A + B → <strong>Gini Coefficient DECREASES</strong> (more equal distribution).<br><strong>(c) 1 pt:</strong> Lower-income drivers spend a larger share of their income on gas, so tax paid as a <strong>percentage of income falls</strong> as income rises.</span><span class=\"t-zh\"><strong>(a) 1 分：</strong>洛伦兹曲线<strong>向 45° 绝对平等线内收</strong>。<br><strong>(b) 1 分：</strong>面积 A 缩小，<strong>基尼系数下降</strong>。<br><strong>(c) 1 分：</strong>低收入家庭汽油开销占收入比重更高，平均税率随收入上升而下降，故为累退税。</span></div>\n    "}];
+const SLIDES = [{"badge":"6.5 · New-Lesson Hook","badgeZh":"6.5 · 新课情境导入","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Measuring How Evenly the Economic Pie Is Sliced!</span><span class=\"t-zh\">第一幕 · 经济蛋糕切得匀不匀？怎么精准度量？</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">How evenly is income shared?</span><span class=\"t-zh\">收入分配有多平均？</span></h1>\n      <div class=\"story-card step-item\" data-step=\"1\"><span class=\"t-en\">Suppose 100 households earn a total of $100M. If everyone earns $1M, the bottom 50% earn 50% of income (a <strong>45° Line of Perfect Equality</strong>!). In reality, the bottom 50% might earn only 18%, bowing the curve downward!</span><span class=\"t-zh\">假设 100 户家庭总收入 $100M。如果人人均分，底层 50% 占 50% 收入（<strong>45° 绝对平等线</strong>）。现实中底层 50% 可能只占 18%，曲线向下弯曲！</span></div>\n      <div class=\"ask-card step-item\" data-step=\"2\">\n        <div class=\"ask-badge\"><span class=\"t-en\">ASK THE CLASS · PREDICT FIRST!</span><span class=\"t-zh\">全班先猜 · 先想再点！</span></div><br>\n        <span class=\"t-en\">If Country A has Gini = <strong>0.28</strong> and Country B has Gini = <strong>0.52</strong>, which country has MORE income inequality — and what does Gini = 0 vs. Gini = 1 mean?</span><span class=\"t-zh\">A 国基尼系数 <strong>0.28</strong>、B 国 <strong>0.52</strong>，哪国更不平等？0 和 1 分别代表什么极端？</span>\n      </div>\n      <div class=\"reveal-card step-item\" data-step=\"3\">\n        <div class=\"aha-badge\"><span class=\"t-en\">DISCOVERY</span><span class=\"t-zh\">发现</span></div><br>\n        <span class=\"t-en\">The higher Gini coefficient indicates greater inequality. Reading the index is enough.</span><span class=\"t-zh\">基尼系数越高，分配越不平等。只需会读指标。</span>\n      </div>\n      <div class=\"story-card step-item\" data-step=\"4\" style=\"border-left-color:var(--accent);\"><span class=\"t-en\">Compare shares of income and distinguish tax rates from tax amounts.</span><span class=\"t-zh\">比较收入份额，区分税率和税额。</span></div>\n    "},{"badge":"6.5 · Numbers First","badgeZh":"6.5 · 用小数字推出规律","steps":2,"html":"\n        <div class=\"eyebrow\"><span class=\"t-en\">Follow the numbers</span><span class=\"t-zh\">从数字中找规律</span></div>\n        <h1 class=\"slide-title\"><span class=\"t-en\">When is a sales tax regressive?</span><span class=\"t-zh\">什么条件下销售税体现累退性？</span></h1>\n        <table class=\"econ-table\"><thead><tr><th><span class=\"t-en\">Household</span><span class=\"t-zh\">家庭</span></th><th><span class=\"t-en\">Annual Income</span><span class=\"t-zh\">年收入</span></th><th><span class=\"t-en\">Taxable Spending</span><span class=\"t-zh\">应税消费</span></th><th><span class=\"t-en\">10% Sales Tax Paid (% of Income!)</span><span class=\"t-zh\">实缴消费税（占收入比例！）</span></th></tr></thead><tbody><tr><td><span class=\"t-en\">Low-Income</span><span class=\"t-zh\">低收入</span></td><td><span class=\"t-en\">$20,000</span><span class=\"t-zh\">$20,000</span></td><td><span class=\"t-en\">$20,000 (100%)</span><span class=\"t-zh\">$20,000 (100%)</span></td><td><span class=\"t-en\">$2,000 → <strong class=\"hl-r\">10.0% of income!</strong></span><span class=\"t-zh\">$2,000 → <strong class=\"hl-r\">占收入的10.0%！</strong></span></td></tr><tr class=\"step-row hi-row\" data-step=\"2\"><td><span class=\"t-en\">High-Income</span><span class=\"t-zh\">高收入</span></td><td><span class=\"t-en\">$200,000</span><span class=\"t-zh\">$200,000</span></td><td><span class=\"t-en\">$80,000 (40%)</span><span class=\"t-zh\">$80,000 (40%)</span></td><td><span class=\"t-en\">$8,000 → <strong style=\"color:var(--green)\">4.0% of income!</strong></span><span class=\"t-zh\">$8,000 → <strong style=\"color:var(--green)\">占收入的4.0%！</strong></span></td></tr></tbody></table>\n        <div class=\"ask-card step-item\" data-step=\"2\">\n          <div class=\"ask-badge\"><span class=\"t-en\">PREDICT BEFORE WE CLICK</span><span class=\"t-zh\">先猜再点</span></div><br>\n          <span class=\"t-en\">Even though the rich household paid MORE dollars ($8,000 &gt; $2,000), why is sales tax Regressive?</span><span class=\"t-zh\">富人明明多交了钱（$8,000 &gt; $2,000），为什么消费税仍属于累退税？</span>\n        </div>\n        <div class=\"reveal-card step-item\" data-step=\"2\">\n          <div class=\"aha-badge\"><span class=\"t-en\">AHA! RULE DERIVED</span><span class=\"t-zh\">规律</span></div><br>\n          <span class=\"t-en\"><strong>BECAUSE AVERAGE TAX RATE FELL FROM 10% TO 4%!</strong> Tax classification ALWAYS compares <strong>Tax Paid ÷ Income</strong> as income rises!</span><span class=\"t-zh\"><strong>因为平均税负率从 10% 降到了 4%！</strong>判定累进/累退永远看<strong>纳税额 ÷ 总收入</strong>随收入上升怎么变！</span>\n        </div>\n      "},{"badge":"Model","badgeZh":"读图推导","steps":4,"html":"<h1><span class=\"t-en\">Inequality</span><span class=\"t-zh\">收入与财富不平等</span></h1><div class=\"split-stage\" data-model=\"micro:6.5\" data-mode=\"0\" data-value=\"0\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\" data-exact=\"1\"><span class=\"t-en\">Inequality measures income and wealth gaps using the Lorenz curve and Gini coefficient.</span><span class=\"t-zh\">不平等用洛伦兹曲线和基尼系数衡量收入与财富差距。</span></div><div class=\"metric\" data-step=\"2\" data-exact=\"1\"><span class=\"t-en\">The diagonal represents an equal income share for every household.</span><span class=\"t-zh\">对角线表示每户的收入份额都相同。</span></div><div class=\"metric\" data-step=\"3\" data-exact=\"1\"><span class=\"t-en\">Trace the guides from a marked point to both axes. Compare the two units.</span><span class=\"t-zh\">从标记点沿辅助线回到两条轴，分别读出数值和单位。</span></div><div class=\"metric\" data-step=\"4\" data-exact=\"1\"><span class=\"t-en\">Explain the marked values using the curves. Which condition makes the result hold?</span><span class=\"t-zh\">用图中的关系解释读数。这个结果需要什么条件？</span></div><div class=\"metric-grid\" data-step=\"4\"></div></div></div>"},{"badge":"Mechanism","badgeZh":"推导","steps":3,"html":"<h1><span class=\"t-en\">How does it work?</span><span class=\"t-zh\">为什么会这样？</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">High human capital raises marginal productivity, increasing marginal revenue product.</span><span class=\"t-zh\">高人力资本提高边际生产力，增加边际收益产品。</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">If demand for trained workers rises while supply stays fixed, their equilibrium wage rises.</span><span class=\"t-zh\">若技能劳动需求增加，供给不变，其均衡工资上升。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">Wage gaps widen between skilled and unskilled workers, creating income inequality.</span><span class=\"t-zh\">熟练与非熟练工人工资差距扩大，造成收入不平等。</span></div></div>"},{"badge":"Application","badgeZh":"应用","steps":3,"html":"<h1><span class=\"t-en\">Work through a case</span><span class=\"t-zh\">一起算一遍</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">Income $50k, tax $5k gives ATR 10%. Income $100k, tax $10k gives ATR 10%.</span><span class=\"t-zh\">收入5万美元，税5千，平均税率10%。收入10万美元，税1万，平均税率10%。</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">ATR equals tax divided by income. Here, 5k/50k equals 10k/100k equals 10%.</span><span class=\"t-zh\">平均税率等于税额除以收入。此处5千除以5万等于1万除以10万等于10%。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">Constant ATR means proportional tax. Income rises, tax rate stays the same.</span><span class=\"t-zh\">平均税率恒定意味着比例税。收入上升，税率保持不变。</span></div></div>"},{"badge":"Lab","badgeZh":"互动实验","steps":1,"html":"<h1><span class=\"t-en\">Inequality</span><span class=\"t-zh\">收入与财富不平等</span></h1><div class=\"split-stage\" data-model=\"micro:6.5\" data-mode=\"0\" data-value=\"0\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"lab-controls\"></div><label><span class=\"t-en\">Bottom 60% share</span><span class=\"t-zh\">最低六成的收入份额</span><input type=\"range\" min=\"-100\" max=\"100\" step=\"25\" value=\"0\"></label><div class=\"metric-grid\" ></div></div></div>"},{"badge":"Checkpoint","badgeZh":"辨析","steps":3,"html":"<h1><span class=\"t-en\">What is wrong with this claim?</span><span class=\"t-zh\">这句话错在哪里？</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">“Paying more dollars means paying a higher tax rate.”</span><span class=\"t-zh\">“交税金额越大，平均税率就越高。”</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">One family pays $1,500 on $25,000. Another pays $2,500 on $100,000.</span><span class=\"t-zh\">一户收入 2.5 万美元缴税 1,500，另一户收入 10 万美元缴税 2,500。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">Average rates are 6% and 2.5%. The second household pays a smaller share.</span><span class=\"t-zh\">平均税率分别为 6% 和 2.5%。第二户缴纳的收入占比更小。</span></div></div>"},{"badge":"Practice 1 / 3","badgeZh":"课堂练习 1 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice</span><span class=\"t-zh\">AP 风格练习</span> · MCQ 01</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq  stim wide\"><div class=\"question-brief\"><div><span class=\"t-en\">The Lorenz curve diagram displays the pre-tax income distributions for Country A and Country B. Based on the diagram, which of the following statements must be true?</span><span class=\"t-zh\">洛伦兹图显示A国和B国税前收入分布。根据图表，以下哪项必然正确？</span></div><div class=\"figure\"><svg viewBox=\"-12 0 590 390\" role=\"img\"><path d=\"M79 300 L81.57 298.32 L84.14 296.64 L86.71 294.96 L89.29 293.29 L91.86 291.61 L94.43 289.93 L97 288.25 L99.57 286.57 L102.14 284.89 L104.71 283.21 L107.29 281.54 L109.86 279.86 L112.43 278.18 L115 276.5 L117.57 274.82 L120.14 273.14 L122.71 271.46 L125.29 269.79 L127.86 268.11 L130.43 266.43 L133 264.75 L135.57 263.07 L138.14 261.39 L140.71 259.71 L143.29 258.04 L145.86 256.36 L148.43 254.68 L151 253 L153.57 251.32 L156.14 249.64 L158.71 247.96 L161.29 246.29 L163.86 244.61 L166.43 242.93 L169 241.25 L171.57 239.57 L174.14 237.89 L176.71 236.21 L179.29 234.54 L181.86 232.86 L184.43 231.18 L187 229.5 L189.57 227.82 L192.14 226.14 L194.71 224.46 L197.29 222.79 L199.86 221.11 L202.43 219.43 L205 217.75 L207.57 216.07 L210.14 214.39 L212.71 212.71 L215.29 211.04 L217.86 209.36 L220.43 207.68 L223 206 L225.57 204.32 L228.14 202.64 L230.71 200.96 L233.29 199.29 L235.86 197.61 L238.43 195.93 L241 194.25 L243.57 192.57 L246.14 190.89 L248.71 189.21 L251.29 187.54 L253.86 185.86 L256.43 184.18 L259 182.5 L261.57 180.82 L264.14 179.14 L266.71 177.46 L269.29 175.79 L271.86 174.11 L274.43 172.43 L277 170.75 L279.57 169.07 L282.14 167.39 L284.71 165.71 L287.29 164.04 L289.86 162.36 L292.43 160.68 L295 159 L297.57 157.32 L300.14 155.64 L302.71 153.96 L305.29 152.29 L307.86 150.61 L310.43 148.93 L313 147.25 L315.57 145.57 L318.14 143.89 L320.71 142.21 L323.29 140.54 L325.86 138.86 L328.43 137.18 L331 135.5 L333.57 133.82 L336.14 132.14 L338.71 130.46 L341.29 128.79 L343.86 127.11 L346.43 125.43 L349 123.75 L351.57 122.07 L354.14 120.39 L356.71 118.71 L359.29 117.04 L361.86 115.36 L364.43 113.68 L367 112 L369.57 110.32 L372.14 108.64 L374.71 106.96 L377.29 105.29 L379.86 103.61 L382.43 101.93 L385 100.25 L387.57 98.57 L390.14 96.89 L392.71 95.21 L395.29 93.54 L397.86 91.86 L400.43 90.18 L403 88.5 L405.57 86.82 L408.14 85.14 L410.71 83.46 L413.29 81.79 L415.86 80.11 L418.43 78.43 L421 76.75 L423.57 75.07 L426.14 73.39 L428.71 71.71 L431.29 70.04 L433.86 68.36 L436.43 66.68 L439 65 \" fill=\"none\" stroke=\"var(--muted)\" stroke-width=\"3.4\" /><path d=\"M79 300 L81.57 299.02 L84.14 298.04 L86.71 297.06 L89.29 296.08 L91.86 295.1 L94.43 294.13 L97 293.15 L99.57 292.17 L102.14 291.19 L104.71 290.21 L107.29 289.23 L109.86 288.25 L112.43 287.27 L115 286.29 L117.57 285.31 L120.14 284.33 L122.71 283.35 L125.29 282.38 L127.86 281.4 L130.43 280.42 L133 279.44 L135.57 278.46 L138.14 277.48 L140.71 276.5 L143.29 275.52 L145.86 274.54 L148.43 273.56 L151 272.58 L153.57 271.6 L156.14 270.63 L158.71 269.65 L161.29 268.67 L163.86 267.69 L166.43 266.71 L169 265.73 L171.57 264.75 L174.14 263.77 L176.71 262.79 L179.29 261.81 L181.86 260.83 L184.43 259.85 L187 258.88 L189.57 257.9 L192.14 256.92 L194.71 255.94 L197.29 254.96 L199.86 253.98 L202.43 253 L205 252.02 L207.57 251.04 L210.14 250.06 L212.71 249.08 L215.29 248.1 L217.86 247.13 L220.43 246.15 L223 245.17 L225.57 244.19 L228.14 243.21 L230.71 242.23 L233.29 241.25 L235.86 240.27 L238.43 239.29 L241 238.31 L243.57 237.33 L246.14 236.35 L248.71 235.38 L251.29 234.4 L253.86 233.42 L256.43 232.44 L259 231.46 L261.57 230.48 L264.14 229.5 L266.71 228.52 L269.29 227.54 L271.86 226.56 L274.43 225.58 L277 224.6 L279.57 223.63 L282.14 222.65 L284.71 221.67 L287.29 220.69 L289.86 219.71 L292.43 218.73 L295 217.75 L297.57 215.02 L300.14 212.29 L302.71 209.57 L305.29 206.84 L307.86 204.11 L310.43 201.38 L313 198.66 L315.57 195.93 L318.14 193.2 L320.71 190.47 L323.29 187.75 L325.86 185.02 L328.43 182.29 L331 179.56 L333.57 176.83 L336.14 174.11 L338.71 171.38 L341.29 168.65 L343.86 165.92 L346.43 163.2 L349 160.47 L351.57 157.74 L354.14 155.01 L356.71 152.29 L359.29 149.56 L361.86 146.83 L364.43 144.1 L367 141.38 L369.57 138.65 L372.14 135.92 L374.71 133.19 L377.29 130.46 L379.86 127.74 L382.43 125.01 L385 122.28 L387.57 119.55 L390.14 116.83 L392.71 114.1 L395.29 111.37 L397.86 108.64 L400.43 105.92 L403 103.19 L405.57 100.46 L408.14 97.73 L410.71 95 L413.29 92.28 L415.86 89.55 L418.43 86.82 L421 84.09 L423.57 81.37 L426.14 78.64 L428.71 75.91 L431.29 73.18 L433.86 70.46 L436.43 67.73 L439 65 \" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"3.4\" /><path d=\"M79 300 L81.57 299.58 L84.14 299.16 L86.71 298.74 L89.29 298.32 L91.86 297.9 L94.43 297.48 L97 297.06 L99.57 296.64 L102.14 296.22 L104.71 295.8 L107.29 295.38 L109.86 294.96 L112.43 294.54 L115 294.13 L117.57 293.71 L120.14 293.29 L122.71 292.87 L125.29 292.45 L127.86 292.03 L130.43 291.61 L133 291.19 L135.57 290.77 L138.14 290.35 L140.71 289.93 L143.29 289.51 L145.86 289.09 L148.43 288.67 L151 288.25 L153.57 287.83 L156.14 287.41 L158.71 286.99 L161.29 286.57 L163.86 286.15 L166.43 285.73 L169 285.31 L171.57 284.89 L174.14 284.47 L176.71 284.05 L179.29 283.63 L181.86 283.21 L184.43 282.79 L187 282.38 L189.57 281.96 L192.14 281.54 L194.71 281.12 L197.29 280.7 L199.86 280.28 L202.43 279.86 L205 279.44 L207.57 279.02 L210.14 278.6 L212.71 278.18 L215.29 277.76 L217.86 277.34 L220.43 276.92 L223 276.5 L225.57 276.08 L228.14 275.66 L230.71 275.24 L233.29 274.82 L235.86 274.4 L238.43 273.98 L241 273.56 L243.57 273.14 L246.14 272.72 L248.71 272.3 L251.29 271.88 L253.86 271.46 L256.43 271.04 L259 270.63 L261.57 270.21 L264.14 269.79 L266.71 269.37 L269.29 268.95 L271.86 268.53 L274.43 268.11 L277 267.69 L279.57 267.27 L282.14 266.85 L284.71 266.43 L287.29 266.01 L289.86 265.59 L292.43 265.17 L295 264.75 L297.57 261.18 L300.14 257.62 L302.71 254.05 L305.29 250.48 L307.86 246.92 L310.43 243.35 L313 239.78 L315.57 236.21 L318.14 232.65 L320.71 229.08 L323.29 225.51 L325.86 221.95 L328.43 218.38 L331 214.81 L333.57 211.25 L336.14 207.68 L338.71 204.11 L341.29 200.54 L343.86 196.98 L346.43 193.41 L349 189.84 L351.57 186.28 L354.14 182.71 L356.71 179.14 L359.29 175.58 L361.86 172.01 L364.43 168.44 L367 164.88 L369.57 161.31 L372.14 157.74 L374.71 154.17 L377.29 150.61 L379.86 147.04 L382.43 143.47 L385 139.91 L387.57 136.34 L390.14 132.77 L392.71 129.21 L395.29 125.64 L397.86 122.07 L400.43 118.5 L403 114.94 L405.57 111.37 L408.14 107.8 L410.71 104.24 L413.29 100.67 L415.86 97.1 L418.43 93.54 L421 89.97 L423.57 86.4 L426.14 82.83 L428.71 79.27 L431.29 75.7 L433.86 72.13 L436.43 68.57 L439 65 \" fill=\"none\" stroke=\"var(--warm)\" stroke-width=\"3.4\" /><path d=\"M295 217.75 L295 300\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><path d=\"M79 217.75 L295 217.75\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><circle cx=\"295\" cy=\"217.75\" r=\"5\" fill=\"var(--violet)\" stroke=\"var(--card)\" stroke-width=\"1.6\"/><path d=\"M295 264.75 L295 300\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><path d=\"M79 264.75 L295 264.75\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><circle cx=\"295\" cy=\"264.75\" r=\"5\" fill=\"var(--violet)\" stroke=\"var(--card)\" stroke-width=\"1.6\"/><path d=\"M439 65 L439 300\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><path d=\"M79 65 L439 65\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><circle cx=\"439\" cy=\"65\" r=\"5\" fill=\"var(--violet)\" stroke=\"var(--card)\" stroke-width=\"1.6\"/><path d=\"M79 52 L79 300\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><path d=\"M79 300 L453 300\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"16\" y=\"37\" fill=\"var(--ink)\" text-anchor=\"start\" data-label=\"\"><tspan class=\"t-en\">Income (%)</tspan><tspan class=\"t-zh\">收入累计占比</tspan></text><text x=\"552\" y=\"376\" fill=\"var(--ink)\" text-anchor=\"end\" data-label=\"\"><tspan class=\"t-en\">Households (%)</tspan><tspan class=\"t-zh\">家庭累计占比</tspan></text><path d=\"M439 65 L464 160\" stroke=\"var(--warm)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><text x=\"475\" y=\"166\" fill=\"var(--warm)\" text-anchor=\"start\" data-label=\"B\">B</text><path d=\"M439 65 L464 115\" stroke=\"var(--accent)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><text x=\"475\" y=\"121\" fill=\"var(--accent)\" text-anchor=\"start\" data-label=\"A\">A</text><path d=\"M439 65 L464 70\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><text x=\"475\" y=\"76\" fill=\"var(--muted)\" text-anchor=\"start\" data-label=\"45°\">45°</text><path d=\"M79 264.75 L70 264.75\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"64\" y=\"270.75\" fill=\"var(--ink)\" text-anchor=\"end\" data-label=\"15\">15</text><path d=\"M79 217.75 L70 217.75\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"64\" y=\"223.75\" fill=\"var(--ink)\" text-anchor=\"end\" data-label=\"35\">35</text><path d=\"M79 65 L70 71\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"64\" y=\"77\" fill=\"var(--ink)\" text-anchor=\"end\" data-label=\"100\">100</text><path d=\"M439 300 L430 305\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"430\" y=\"336\" fill=\"var(--ink)\" text-anchor=\"middle\" data-label=\"100\">100</text><path d=\"M295 300 L295 305\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"295\" y=\"336\" fill=\"var(--ink)\" text-anchor=\"middle\" data-label=\"60\">60</text></svg></div><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Read cumulative income at 60% on x-axis. Subtract from 100% for top share. Compare curve distance from 45-degree line for Gini.</span><span class=\"t-zh\">在横轴60%处读累计收入，用100%减得顶层份额。比较曲线距45度线远近判断基尼系数。</span></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"0\"><b>A</b><span><span class=\"t-en\">In Country B, the highest-earning 60 percent of households receive 15 percent of total income, and Country B has a lower Gini coefficient than Country A.</span><span class=\"t-zh\">B国收入最高的60%家庭获得15%总收入，且B国基尼系数低于A国</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">Country A has a higher real GDP per capita and fewer households living below the poverty line than Country B.</span><span class=\"t-zh\">A国人均实际GDP更高，且贫困家庭少于B国</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">In Country A, the lowest-earning 60 percent of households receive 65 percent of total income, and Country A has greater income inequality than Country B.</span><span class=\"t-zh\">A国收入最低的60%家庭获得65%总收入，且A国收入不平等程度高于B国</span></span></button><button class=\"mcq-opt\" data-correct=\"1\"><b>D</b><span><span class=\"t-en\">In Country B, the highest-earning 40 percent of households receive 85 percent of total income, and Country B has a higher Gini coefficient than Country A.</span><span class=\"t-zh\">B国收入最高的40%家庭获得85%总收入，且B国基尼系数高于A国</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">Country A has achieved perfect income equality with a Gini coefficient of zero because its Lorenz curve lies closer to the 45-degree line than Country B's.</span><span class=\"t-zh\">A国基尼系数为0，因其洛伦兹曲线比B国更接近45度线</span></span></button><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · D</strong>　<span class=\"t-en\">B's bottom 60% earn 15%, so top 40% earn 85%. B's curve is further from 45-degree line, indicating higher inequality and Gini coefficient than A.</span><span class=\"t-zh\">B国底层60%获15%收入，故顶层40%获85%。B国曲线离45度线更远，表明其不平等程度和基尼系数高于A国。</span></div></div></div>"},{"badge":"Practice 2 / 3","badgeZh":"课堂练习 2 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice</span><span class=\"t-zh\">AP 风格练习</span> · MCQ 02</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq side stim \"><div class=\"question-brief\"><div><span class=\"t-en\">The table reports annual household income and the total dollar amount of tax paid by three households under Tax X and Tax Y. How are Tax X and Tax Y classified by economists?</span><span class=\"t-zh\">表格报告三个家庭在税X和税Y下的年收入及纳税总额。经济学家如何分类税X和税Y？</span></div><table class=\"econ-table\"><thead><tr><th><span class=\"t-en\">Household Annual Income</span><span class=\"t-zh\">家庭年收入</span></th><th><span class=\"t-en\">Tax X Paid ($)</span><span class=\"t-zh\">缴纳税X金额（美元）</span></th><th><span class=\"t-en\">Tax Y Paid ($)</span><span class=\"t-zh\">缴纳税Y金额（美元）</span></th></tr></thead><tbody><tr><td><span class=\"t-en\">$25,000</span><span class=\"t-zh\">$25,000</span></td><td><span class=\"t-en\">$2,000</span><span class=\"t-zh\">$2,000</span></td><td><span class=\"t-en\">$1,500</span><span class=\"t-zh\">$1,500</span></td></tr><tr><td><span class=\"t-en\">$50,000</span><span class=\"t-zh\">$50,000</span></td><td><span class=\"t-en\">$6,000</span><span class=\"t-zh\">$6,000</span></td><td><span class=\"t-en\">$2,000</span><span class=\"t-zh\">$2,000</span></td></tr><tr><td><span class=\"t-en\">$100,000</span><span class=\"t-zh\">$100,000</span></td><td><span class=\"t-en\">$18,000</span><span class=\"t-zh\">$18,000</span></td><td><span class=\"t-en\">$2,500</span><span class=\"t-zh\">$2,500</span></td></tr></tbody></table></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"0\"><b>A</b><span><span class=\"t-en\">Tax X is progressive, and Tax Y is progressive.</span><span class=\"t-zh\">税X累进，税Y累进</span></span></button><button class=\"mcq-opt\" data-correct=\"1\"><b>B</b><span><span class=\"t-en\">Tax X is progressive, and Tax Y is regressive.</span><span class=\"t-zh\">税X累进，税Y累退</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">Tax X is proportional, and Tax Y is regressive.</span><span class=\"t-zh\">税X比例，税Y累退</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>D</b><span><span class=\"t-en\">Tax X is regressive, and Tax Y is progressive.</span><span class=\"t-zh\">税X累退，税Y累进</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">Tax X is progressive, and Tax Y is proportional.</span><span class=\"t-zh\">税X累进，税Y比例</span></span></button><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Calculate average tax rates for each household to determine if rates rise or fall with income.</span><span class=\"t-zh\">计算各家庭平均税率，观察税率随收入增加是升还是降。</span></div><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · B</strong>　<span class=\"t-en\">Tax X rates rise (8% to 18%), so progressive. Tax Y rates fall (6% to 2.5%), so regressive. Trap: confusing absolute tax increases with progressive rates.</span><span class=\"t-zh\">税X税率从8%升至18%，为累进。税Y税率从6%降至2.5%，为累退。陷阱：混淆绝对税额增加与累进税率。</span></div></div></div>"},{"badge":"Practice 3 / 3","badgeZh":"课堂练习 3 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice</span><span class=\"t-zh\">AP 风格练习</span> · MCQ 03</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq   wide\"><div class=\"question-brief\"><div><span class=\"t-en\">Which of the following correctly distinguishes household wealth from household income and identifies a fiscal policy that shifts a nation's post-tax, post-transfer Lorenz curve inward toward the 45-degree line of equality?</span><span class=\"t-zh\">哪一项准确区分了家庭财富与收入，并指出了能让税后、转移支付后的洛伦兹曲线向 45° 平等线靠近的财政政策？</span></div><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Distinguish stock vs flow. Find policy reducing inequality.</span><span class=\"t-zh\">区分存量与流量。找出缩小贫富差距的政策。</span></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"1\"><b>A</b><span><span class=\"t-en\">Wealth is an accumulated stock of assets minus liabilities whereas income is an annual flow of earnings; expanding means-tested transfer payments funded by a progressive income tax.</span><span class=\"t-zh\">财富是资产减负债的存量，收入是年度收益流量；扩大由累进所得税资助的基于收入调查的转移支付</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">Wealth is an annual flow of wages and dividends whereas income is an accumulated stock of real estate; replacing progressive income taxes with a uniform sales tax on groceries.</span><span class=\"t-zh\">财富是年度工资股息流量，收入是房地产存量；用统一销售税替代累进所得税</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">Wealth is an accumulated stock of assets minus liabilities whereas income is an annual flow of earnings; imposing a national excise tax on food and household utilities.</span><span class=\"t-zh\">财富是资产减负债的存量，收入是年度收益流量；对食品和公用事业征收消费税</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>D</b><span><span class=\"t-en\">Wealth and income are both annual flow variables; eliminating public subsidies for K–12 education and job training.</span><span class=\"t-zh\">财富和收入均为年度流量变量；取消K-12教育和职业培训的公共补贴</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">Wealth is an annual flow of government transfers whereas income is a stock of financial bonds; lowering marginal tax rates exclusively on top-quintile earners.</span><span class=\"t-zh\">财富是政府转移支付流量，收入是金融债券存量；仅降低最高五分之一收入者的边际税率</span></span></button><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · A</strong>　<span class=\"t-en\">Wealth is stock, income is flow. Progressive tax funding means-tested transfers reduces inequality, shifting Lorenz curve inward.</span><span class=\"t-zh\">财富为存量，收入为流量。累进税资助的转移支付缩小差距，使洛伦兹曲线内移。</span></div></div></div>"},{"badge":"Writing","badgeZh":"简答练习","steps":1,"html":"<h1><span class=\"t-en\">Reading income shares</span><span class=\"t-zh\">读懂收入分配</span></h1><div class=\"frq\"><div class=\"frq-prompt\"><span class=\"t-en\">The bottom 60% receive 30% of income. A tax and transfer raises their share to 36%. Assume unchanged ranks and a Lorenz curve closer to equality throughout.<br>(a) Find the top 40% share before and after.<br>(b) What happens to the Gini coefficient?<br>(c) What makes an income tax progressive?</span><span class=\"t-zh\">最低收入的 60% 家庭所得份额从税收转移前的 30% 提高到 36%。假定排序不变，洛伦兹曲线整体靠近平等线。<br>(a) 求最高收入的 40% 所占份额变化。<br>(b) 基尼系数怎样变化？<br>(c) 怎样判断累进所得税？</span></div><div class=\"frq-col\"><div><button class=\"nav-btn primary\" data-toggle-rubric><span class=\"t-en\">Scoring Rubric</span><span class=\"t-zh\">参考评分要点</span></button></div><textarea class=\"frq-input\" aria-label=\"FRQ\"></textarea><div class=\"frq-rubric\"><span class=\"t-en\">(a) 70% → 64% by subtraction from 100%.<br>(b) The Gini coefficient falls as inequality decreases.<br>(c) The average tax rate rises with income.</span><span class=\"t-zh\">(a) 用 100% 减去底部份额，得到 70% → 64%。<br>(b) 不平等程度降低，基尼系数下降。<br>(c) 平均税率随收入上升。</span></div></div></div>"}];
 const stage = document.getElementById('stage');
 const badgeEl = document.getElementById('slideBadge');
 const progEl = document.getElementById('progFill');
@@ -463,8 +307,10 @@ function bi(en, zh) { return '<span class="t-en">' + en + '</span><span class="t
 function isZh() { return document.documentElement.classList.contains('lang-zh'); }
 function maxSteps(idx) { return Math.max(1, SLIDES[idx]?.steps || 1); }
 
-function setLang(lang) {
+function setLang(lang,persist=true) {
   document.documentElement.classList.toggle('lang-zh', lang === 'zh');
+  document.documentElement.lang=lang;
+  if(persist)try{localStorage.setItem('ap_econ_lang',lang)}catch{}
   go(slideIdx, stepIdx);
 }
 
@@ -491,6 +337,7 @@ function applyStep(slideEl, st) {
   jumps.forEach((b, i) => b.classList.toggle('active', i === activeJump));
 }
 
+let previousPage=-1;
 function go(s, st = 1) {
   slideIdx = Math.max(0, Math.min(SLIDES.length - 1, s));
   stepIdx = Math.max(1, Math.min(maxSteps(slideIdx), st));
@@ -499,28 +346,38 @@ function go(s, st = 1) {
   const active = els[slideIdx];
   applyStep(active, stepIdx);
   const cur = SLIDES[slideIdx];
-  badgeEl.textContent = isZh() ? (cur.badgeZh || cur.badge) : cur.badge;
+  badgeEl.textContent = (isZh() ? (cur.badgeZh || cur.badge) : cur.badge).replace(/^[0-9.]+ · /,'');
   progEl.style.width = (((slideIdx + (stepIdx / maxSteps(slideIdx))) / SLIDES.length) * 100).toFixed(1) + '%';
+  document.getElementById('prevBtn').setAttribute('aria-label',isZh()?'上一步':'Previous step')
+  document.getElementById('nextBtn').setAttribute('aria-label',isZh()?'下一步':'Next step')
   hintEl.textContent = isZh()
     ? ('第 ' + (slideIdx + 1) + '/' + SLIDES.length + ' 页 · 第 ' + stepIdx + '/' + maxSteps(slideIdx) + ' 步')
     : ('Slide ' + (slideIdx + 1) + '/' + SLIDES.length + ' · Step ' + stepIdx + '/' + maxSteps(slideIdx));
-  active.scrollTop = 0;
+  const plot=active.querySelector('[data-model]');
+  if(plot)draw(plot,stepIdx);
+  if(penOn && previousPage!==slideIdx) togglePen(false);
+  previousPage=slideIdx;
+  panels();
 }
 
 function next() {
+  if(mini.matches&&pieceIndex+1<pieces.length){showPart(pieceIndex+1);return}
   if (stepIdx < maxSteps(slideIdx)) go(slideIdx, stepIdx + 1);
   else if (slideIdx < SLIDES.length - 1) go(slideIdx + 1, 1);
 }
 function prev() {
+  if(mini.matches&&pieceIndex){showPart(pieceIndex-1);return}
+  if(slideIdx===0&&stepIdx===1)return;
   if (stepIdx > 1) go(slideIdx, stepIdx - 1);
   else if (slideIdx > 0) go(slideIdx - 1, maxSteps(slideIdx - 1));
+  if(mini.matches&&pieces.length)showPart(pieces.length-1);
 }
 
 function parseHash() {
   const h = location.hash.slice(1);
   if (!h) return;
   const p = new URLSearchParams(h);
-  if (p.get('lang') === 'zh') document.documentElement.classList.add('lang-zh');
+  if(['en','zh'].includes(p.get('lang')))setLang(p.get('lang'));
   if (p.get('theme') === 'dark') document.documentElement.classList.add('dark');
   const s = Number(p.get('s'));
   const st = Number(p.get('st'));
@@ -569,7 +426,7 @@ stage.addEventListener('click', (e) => {
     const slide = opt.closest('.slide');
     slide.querySelectorAll('.mcq-opt').forEach((o) => {
       o.classList.remove('correct', 'wrong');
-      if (o.dataset.correct === '1') o.classList.add('correct');
+      if (o===opt && o.dataset.correct === '1') o.classList.add('correct');
     });
     if (opt.dataset.correct !== '1') opt.classList.add('wrong');
     const exp = slide.querySelector('.mcq-exp');
@@ -603,7 +460,9 @@ stage.addEventListener('click', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
+  if ((e.key===' '||e.key==='Enter')&&e.target.closest('button,a'))return;
+  if (e.ctrlKey||e.metaKey||e.altKey||e.isComposing||['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
+  if(e.key.toLowerCase()==='c')pCtx.clearRect(0,0,penCanvas.width,penCanvas.height);
   if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { e.preventDefault(); next(); }
   else if (e.key === 'ArrowLeft' || e.key === 'Backspace' || e.key === 'PageUp') { e.preventDefault(); prev(); }
   else if (e.key === 'l' || e.key === 'L') setLang(isZh() ? 'en' : 'zh');
@@ -612,51 +471,530 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'f' || e.key === 'F') document.getElementById('fsBtn').click();
 });
 
-
-(function initLorLab(){
-  const svg = document.getElementById('lorLabSvg');
-  const sl = document.getElementById('lorSlider');
-  if (!svg || !sl) return;
-  function render(k) {
-    const gini = +((k - 1) / (k + 1)).toFixed(2);
-    const bot50 = Math.round(Math.pow(0.5, k) * 100);
-    let curve = 'M 80 300', fillA = 'M 80 300 L 380 40';
-    for (let i = 1; i <= 30; i++) {
-      const t = i / 30;
-      const x = 80 + t * 300, y = 300 - Math.pow(t, k) * 260;
-      curve += ' L ' + x.toFixed(1) + ' ' + y.toFixed(1);
-    }
-    for (let i = 29; i >= 0; i--) {
-      const t = i / 30;
-      const x = 80 + t * 300, y = 300 - Math.pow(t, k) * 260;
-      fillA += ' L ' + x.toFixed(1) + ' ' + y.toFixed(1);
-    }
-    fillA += ' Z';
-    svg.innerHTML =
-      '<rect x="80" y="40" width="300" height="260" fill="none" stroke="currentColor" stroke-width="2.5"/>' +
-      '<path d="' + fillA + '" fill="rgba(194,65,12,0.24)"/>' +
-      '<line x1="80" y1="300" x2="380" y2="40" stroke="#0E7490" stroke-width="3" stroke-dasharray="7 5"/>' +
-      '<path d="' + curve + '" fill="none" stroke="#C2410C" stroke-width="4.2"/>' +
-      '<text x="210" y="135" font-size="15" font-weight="800" fill="#0E7490">45° Perfect Equality</text>' +
-      (gini > 0.05 ? '<text x="242" y="210" font-size="18" font-weight="800" fill="#C2410C">A</text>' : '') +
-      '<text x="342" y="280" font-size="18" font-weight="800" fill="#4A5B6E">B</text>' +
-      '<text x="230" y="330" text-anchor="middle" font-size="15.5" font-weight="800" fill="currentColor">Cumulative % of Households</text>' +
-      '<text x="14" y="30" font-size="15" font-weight="800" fill="currentColor">Cum. % Income</text>';
-    document.getElementById('lorVal').textContent = k.toFixed(1);
-    document.getElementById('lorGini').textContent = gini.toFixed(2);
-    document.getElementById('lorBot').textContent = bot50 + '%';
-    document.getElementById('lorNote').innerHTML = bi(
-      '<strong>Reading the Graph:</strong> Bottom 50% of households earn <strong>' + bot50 + '%</strong> of income (top 50% earn ' + (100-bot50) + '%). A <strong>Progressive Tax</strong> + transfers pull the curve INWARD toward 45° (Gini ↓)!',
-      '<strong>读图要领：</strong>底层 50% 家庭仅获 <strong>' + bot50 + '%</strong> 总收入。实行<strong>累进所得税</strong>与转移支付会把曲线向 45° 线拉近（基尼系数下降）！'
-    );
-    document.querySelectorAll('[data-lor]').forEach((b) => b.classList.toggle('active', Math.abs(Number(b.dataset.lor) - k) < 0.05));
+const COMPACT_SUB_RE=/\b(?:(Q)(d|s|m|c|e|mc|opt|soc|mkt)|(P)(m|c|e|w|d|LR)|(Y)(f|1|2)|(CS)(m|c)|(PL)(1|2)|(AD|SRAS|LRAS|SRPC|LRPC|MS|MD|MC|ATC|MR|MPC|MSC|MPB|MSB)(1|2)|(E)(d|s|xy|i)|(r|i)(1|2))\b/g;
+function model(key,mode=0,v=0,step=4){
+ const round=x=>String(+x.toFixed(2)),m=mode,t=v/100
+ const B=(a,b)=>'<span class="t-en">'+a+'</span><span class="t-zh">'+b+'</span>'
+ const C=['var(--accent)','var(--warm)','var(--green)','var(--violet)','var(--muted)']
+ let xmax=100,ymax=100,xlab='Q',ylab='P',body='',labels=[],roof=[],xt=[],yt=[],stats=[],facts=[],lower=0
+ let base=79,span=360,market=''
+ const X=x=>base+span*x/xmax,Y=y=>300-235*(y-lower)/(ymax-lower)
+ const txt=(x,y,s,a='start',c='var(--ink)')=>`<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}" data-label="${String(s).includes('<')?'':s}">${String(s).replace(/([_^])([a-zA-Z0-9€$]+)/g,(_,op,r)=>'<tspan dy="'+(op==='_'?5:-5)+'" font-size="16">'+r+'</tspan><tspan dy="'+(op==='_'?-5:5)+'">&#8203;</tspan>')}</text>`
+ const line=(x,y,z,w,c='var(--muted)',d=false)=>`<path d="M${x} ${y} L${z} ${w}" stroke="${c}" stroke-width="${d?1.7:2}" ${d?'stroke-dasharray="5 5"':''} fill="none"/>`
+ function plot(a,b,c='Q',d='P',low=0){xmax=a;ymax=b;xlab=c;ylab=d;lower=low}
+ function curve(label,f,i=0,x0=0,x1=xmax,dashed=false){
+  if(step<2)return
+  let path='',x,y,on=false
+  for(let j=0;j<=140;j++){
+   const q=x0+(x1-x0)*j/140,u=f(q)
+   if(!Number.isFinite(u)||u<lower-1e-6||u>ymax+1e-6){on=false;continue}
+   x=X(q);y=Y(u);path+=(on?'L':'M')+round(x)+' '+round(y)+' ';on=true
   }
-  sl.addEventListener('input', () => render(Number(sl.value)));
-  document.querySelectorAll('[data-lor]').forEach((b) => { b.onclick = () => { const k = Number(b.dataset.lor); sl.value = k; render(k); }; });
-  render(2.4);
-})();
+  if(!path)return
+  body+=`<path d="${path}" fill="none" stroke="${C[i]}" stroke-width="3.4" ${dashed?'stroke-dasharray="8 5"':''}/>`
+  if(label)labels.push({label,x,y,c:C[i]})
+ }
+ function vertical(label,q,i=2){
+  if(step<2)return
+  body+=line(X(q),Y(lower),X(q),Y(ymax),C[i])
+  roof.push({label,x:X(q),c:C[i]})
+ }
+ function dot(q,p,a=round(q),b=round(p),i=3){
+  if(step<3)return
+  if(q< -1e-6||q>xmax+1e-6||p<lower-1e-6||p>ymax+1e-6)throw Error('Out of plot '+[key,mode,v,q,p])
+  if(a!==null){xt.push({x:X(q),label:a});body+=line(X(q),Y(p),X(q),300,C[4],true)}
+  if(b!==null){yt.push({y:Y(p),label:String(b).length>5&&Number.isFinite(+b)?String(+Number(b).toFixed(1)):b});body+=line(base,Y(p),X(q),Y(p),C[4],true)}
+  body+=`<circle cx="${X(q)}" cy="${Y(p)}" r="5" fill="${C[i]}" stroke="var(--card)" stroke-width="1.6"/>`
+ }
+ function shade(points,i=2){
+  if(step>=4)body=`<polygon points="${points.map(([x,y])=>X(x)+','+Y(y)).join(' ')}" fill="${C[i]}" opacity=".29"/>`+body
+ }
+ function fill(a,b,f,g,i){const r=Array.from({length:51},(_,j)=>a+(b-a)*j/50);shade([...r.map(q=>[q,f(q)]),...r.reverse().map(q=>[q,g(q)])],i)}
+ function read(en,zh){stats.push(B(en,zh))}
+ function fact(a,b,c){facts.push([B(a,b),c])}
+ const add=(a,b,c,d)=>{read(a,b);read(c,d)}
+ function root(f,a,b){for(let i=0;i<65;i++){let h=(a+b)/2;if(f(h)>0)b=h;else a=h}return (a+b)/2}
+ const is=(...ids)=>ids.includes(key)
+ if(is('ppc-bowed-points','micro:1.3','macro:1.2')){
+  plot(34,36,B('Consumer goods','消费品'),B('Capital goods','资本品'))
+  const h=key.startsWith('ppc')?1:1+.15*t,f=x=>(30-.4*x-.02*x*x)*h
+  curve('PPC',f,0,0,30)
+  dot(0,f(0),null);dot(10,f(10),'B:10');dot(20,f(20),'C:20');dot(30,0,'30',null)
+  dot(10,12,null,'U:12',1);dot(25,20,'W:25',null,1)
+  add('B → C: +10 consumer goods.','B → C：多出 10 件消费品。','Capital given up: '+round(f(10)-f(20))+'.','放弃资本品 '+round(f(10)-f(20))+' 件。')
+ }else if(is('market-surplus','price-ceiling-calc','excise-tax-calc','world-tariff-calc')){
+  if(is('market-surplus')){plot(14,11);curve('D',x=>10-x/2);curve('S',x=>2+x/2,1);dot(8,6);dot(0,10,null);dot(0,2,null);shade([[0,10],[8,6],[0,6]]);shade([[0,2],[8,6],[0,6]],1)}
+  if(is('price-ceiling-calc')){plot(72,16);curve('D',x=>14-.15*x);curve('S',x=>2+.15*x,1);curve('P_c',()=>5,2);dot(40,8);dot(20,5);dot(60,5);dot(20,11)}
+  if(is('excise-tax-calc')){plot(66,19);curve('D',x=>17.5-.15*x);curve('S',x=>5+.1*x,1);curve('S_tax',x=>10+.1*x,2);dot(50,10);dot(30,13);dot(30,8)}
+  if(is('world-tariff-calc')){plot(94,24);curve('D',x=>22-.2*x);curve('S',x=>2+.2*x,1);curve('P_w',()=>6,2);curve('P_t',()=>8,3);dot(50,12);dot(20,6);dot(80,6);dot(30,8);dot(70,8)}
+ }else if(is('micro:2.1','macro:1.4','micro:2.2','macro:1.5','micro:2.3','micro:2.4','micro:2.6','micro:2.7','micro:2.8','micro:2.9','macro:1.6')){
+  const supply=is('micro:2.2','macro:1.5','micro:2.4'),solo=supply||is('micro:2.1','macro:1.4','micro:2.3')
+  if(solo){
+   const e=is('micro:2.3','micro:2.4'),u=supply?1:-1,h=e?[.4,.75,1.1][m]:.75,p=50+t*14,q=50+u*(p-50)/h+(e?0:(m-1)*15)
+   if(!e&&m!==1)curve((supply?'S':'D')+'_0',x=>50+u*.75*(x-50),4,0,100,true)
+   curve(supply?'S':'D',x=>p+u*h*(x-q),supply?1:0);dot(q,p)
+   read('P = '+round(p)+' · Q = '+round(q),'价格 '+round(p)+' · 数量 '+round(q))
+   if(e){
+    dot(50,50)
+    let el=round((p+50)/(h*(q+50)))
+    read(t?'Midpoint |elasticity| = '+el:'Move price away from 50.',''+(t?'中点法弹性绝对值 = '+el:'从 50 改变价格。'))
+    if(!supply)read('Total revenue = '+round(q*p),'总收益 = '+round(q*p))
+   }else read('Price moves the point. A nonprice determinant moves the curve.','自身价格改变点的位置，其他决定因素改变整条曲线。')
+  }else{
+   const trade=is('micro:2.9'),policy=is('micro:2.8'),ds=!trade&&!policy
+   const a=90+(ds&&m===0?25*t:0),b=10-(ds&&m===1?10*t:0),tax=policy&&m===2?12+12*t:0
+   const d=x=>a-.8*x,s=x=>b+.8*x,q=(a-b-tax)/1.6,p=d(q)
+   plot(108,119)
+   if(ds&&t)curve(m?'S_0':'D_0',x=>m?10+.8*x:90-.8*x,4,0,108,true)
+   curve('D',d);curve('S',s,1);dot(q,p)
+   if(trade||policy&&m<2||is('micro:2.7','macro:1.6')&&m===2){
+    const pw=trade?26:50,c=trade?pw+(m?10+10*t:0):m===2?50+20*t:m?65+12*t:35+12*t,Qd=(a-c)/.8,Qs=(c-b)/.8
+    curve(trade?(m?'P_t':'P_w'):policy?(m?'P_f':'P_c'):'P',()=>c,2);dot(Qd,c);dot(Qs,c)
+    if(trade&&m){curve('P_w',()=>pw,3);shade([[Qs,pw],[Qs,c],[Qd,c],[Qd,pw]])}
+    read('At '+round(c)+': Q_d = '+round(Qd)+', Q_s = '+round(Qs),'价格 '+round(c)+'：需求量 '+round(Qd)+'，供给量 '+round(Qs))
+    let desc=trade?['Imports','进口量']:Qd>Qs?['Shortage','短缺']:Qd<Qs?['Surplus','过剩']:['Market clears','出清']
+    read(desc[0]+' · '+round(Math.abs(Qd-Qs)),desc[1]+' · '+round(Math.abs(Qd-Qs)))
+    if(trade&&m)read('Tariff revenue = '+round((c-pw)*(Qd-Qs)),'关税收入 = '+round((c-pw)*(Qd-Qs)))
+   }else if(policy){
+    curve('S_tax',x=>s(x)+tax,3);dot(q,s(q));fill(q,50,d,s,1)
+    add('Buyer '+round(p)+' · Seller '+round(s(q)),'买方支付 '+round(p)+' · 卖方实收 '+round(s(q)),'Tax revenue '+round(q*tax)+' · DWL '+round(.5*tax*(50-q)),'税收 '+round(q*tax)+' · 无谓损失 '+round(.5*tax*(50-q)))
+   }else{
+    add('Q = '+round(q)+' · P = '+round(p),'均衡量 '+round(q)+' · 均衡价 '+round(p),'D: P = '+round(a)+' − 0.8Q · S: P = '+round(b)+' + 0.8Q','需求：P = '+round(a)+' − 0.8Q · 供给：P = '+round(b)+' + 0.8Q')
+    if(is('micro:2.6')){shade([[0,a],[q,p],[0,p]],0);shade([[0,b],[q,p],[0,p]],1);read('Consumer surplus = '+round(.5*q*(a-p))+' · Producer surplus = '+round(.5*q*(p-b)),'消费者剩余 '+round(.5*q*(a-p))+' · 生产者剩余 '+round(.5*q*(p-b)))}
+   }
+  }
+ }
+ else if(is('micro:3.1')){
+  plot(6,54,'L','TP');const a=[0,12,30,42,48,46,42],q=Math.round(3+2*t)
+  curve('TP',x=>a[Math.floor(x)]+(x%1)*((a[Math.ceil(x)]||0)-a[Math.floor(x)]))
+  dot(q,a[q]);add('MP = '+a[q]+' − '+a[q-1]+' = '+(a[q]-a[q-1]),'边际产量 = '+a[q]+' − '+a[q-1]+' = '+(a[q]-a[q-1]),'AP = '+a[q]+' / '+q+' = '+round(a[q]/q),'平均产量 = '+round(a[q]/q))
+ }else if(is('micro:3.3')){
+  const q=50+40*t,fn=x=>10+.005*(x-50)**2
+  // SRATC(q,K) = LRATC(q) + an avoidable mismatch cost. K=q attains the envelope.
+  const plant=[25,50,75][m],unit=x=>fn(x)+.004*(x-plant)**2
+  plot(100,40,'Q',B('Cost per unit','单位成本'))
+  curve('LRATC',fn);curve('SRATC',unit,1)
+  dot(q,fn(q));dot(q,unit(q),null);dot(plant,fn(plant),null,null,2)
+  read('Q = '+round(q)+' · Plant '+plant+' · Unit cost '+round(unit(q)),'产量 '+q+' · 厂房规格 '+plant+' · 单位成本 '+round(unit(q)))
+  read(q<50?'Economies of scale':q===50?'Long-run minimum = 10':'Diseconomies of scale',q<50?'规模经济':q===50?'长期平均成本最低为 10':'规模不经济')
+  read('With fixed input prices, the selected plant attains the envelope at Q = '+plant+'.','要素价格不变。所选厂房在产量 '+plant+' 处与长期平均成本曲线相切。')
+ }else if(is('micro:3.2','micro:3.5','micro:3.6','micro:3.7','cost-shutdown-calc')){
+  const quiz=is('cost-shutdown-calc'),inspect=is('micro:3.2','micro:3.5'),industry=is('micro:3.7')&&m===2
+  // The quiz requires a $10 minimum ATC and $11 ATC at Q=20. The minimum
+  // cannot be at 15 if MC rises to $14 by Q=20. Integrate MC from 12.5.
+  const vc=x=>x<=10?x*(6+.08*(x-10)**2):x<=12.5?60+6*(x-10)+.8*(x-10)**2:x<=20?80+10*(x-12.5)+4*(x-12.5)**2/7.5-4*(x-12.5)**3/(3*7.5**2):175+14*(x-20)+(x-20)**3/6
+  const unit=x=>x<=10?6+.08*(x-10)*(3*x-10):x<=12.5?6+1.6*(x-10):x<=20?14-4*((20-x)/7.5)**2:14+.5*(x-20)**2
+  const av=x=>quiz?(x?vc(x)/x:14):12-1.2*x+.08*x*x,mc=x=>quiz?unit(x):12-2.4*x+.24*x*x,F=45,at=x=>F/x+av(x)
+  const a=quiz?10:7.5,b=root(x=>mc(x)-at(x),a,24),price=quiz?14:m===1?av(a):m===2||industry?at(b):13+7*t,q=inspect?9+5*t:root(x=>mc(x)-price,5,24)
+  plot(quiz?25:16,quiz?22:inspect?28:24,'Q',B('Cost / price','成本 / 价格'))
+  if(is('micro:3.7')){
+   // Price passes through both panels at exactly the same y-coordinate.
+   span=164;base=75;xmax=100;ymax=26
+   const Q=50+(price-at(b))/.23
+   curve('D',x=>price-.23*(x-Q));curve('S',x=>at(b)+.23*(x-50),1)
+   dot(Q,price,round(Q))
+   for(const a of labels)market+=txt(250,a.y+5,a.label,'start',a.c)
+   labels=[];market+=line(75,55,75,300)+line(75,300,244,300)+txt(75,35,B('Market · P','市场 · 价格'))+txt(237,373,'Q','end')
+   base=316;span=166;xmax=16
+   if(step>=3)market+=line(283,Y(price),316,Y(price),C[3],true)
+  }
+  curve('MC',mc,1);if(!market)curve('AVC',av,2);curve('ATC',at)
+  if(quiz){dot(10,6);dot(12.5,10);dot(20,11);dot(20,14);curve('P',()=>14,3)}
+  else if(inspect){
+   dot(q,mc(q));dot(a,av(a));dot(b,at(b))
+   read('Q = '+round(q)+' · MC = '+round(mc(q))+' · ATC = '+round(at(q)),'产量 '+round(q)+' · 边际成本 '+round(mc(q))+' · 平均总成本 '+round(at(q)))
+   if(is('micro:3.5')){curve('MR',()=>14,3);read(mc(q)<14?'MR > MC. Expand.':'MC ≥ MR. Do not expand.',mc(q)<14?'边际收益高于边际成本，增加产量。':'边际成本不低于边际收益，不再增产。')}
+   else read('MC crosses AVC at 7.5 and ATC at ≈10.20.','MC 分别穿过 AVC 和 ATC 的最低点，产量为 7.5 和约 10.20。')
+  }else{
+   curve(market?'MR':'P = MR',()=>price,3)
+   const stop=price<av(a),profit=stop?-F:(price-at(q))*q
+   if(!stop){dot(q,price,round(q),market?null:round(price));dot(q,at(q),null,market?null:round(at(q)));fill(0,q,()=>price,()=>at(q),profit>0?2:1)}else if(!market)dot(a,av(a));else read('Shut down: P below minimum AVC.','价格低于最低平均可变成本，停产。')
+   read('P = '+round(price)+(market?' · q = ':' · Q = ')+(stop?0:round(q))+' · π = '+round(profit),'价格 '+round(price)+' · 产量 '+(stop?0:round(q))+' · 利润 '+round(profit))
+   if(m===1)read('At minimum AVC, Q = 0 and Q = 7.5 both lose $45.','停产与生产 7.5 单位均亏损 $45。')
+   else if(industry||is('micro:3.7'))read('Market price = firm MR. '+(Math.abs(profit)<1e-6?'No incentive to enter or exit.':profit>0?'Entry shifts market supply right.':'Exit shifts market supply left.'),'市场价格等于企业边际收益。'+(Math.abs(profit)<1e-6?'无进出动机。':profit>0?'进入使市场供给右移。':'退出使市场供给左移。'))
+   else read(stop?'Shut down. Fixed cost remains.':Math.abs(profit)<1e-6?'P = minimum ATC. Break even.':'Operate where rising MC meets price.',stop?'停产仍承担固定成本。':Math.abs(profit)<1e-6?'价格等于最低平均总成本，恰好保本。':'在边际成本上升段与价格交点生产。')
+  }
+ }else if(is('bridge','bridgePolicy')){
+  const d=x=>30-x,mr=x=>30-2*x,mc=x=>6.5072+8.4928*Math.exp(-.55*x)+.0034581*x**3
+  const policy=is('bridgePolicy'),sub=policy&&m===1?4:0,fee=policy&&m===2?30:0
+  const tc=x=>50.9043+fee+6.5072*x+8.4928*(1-Math.exp(-.55*x))/.55+.0034581*x**4/4
+  const at=x=>tc(x)/x,efficient=root(x=>mc(x)-d(x),0,25),opt=root(x=>mc(x)-sub-mr(x),0,20)
+  const q=policy||m===1?opt:m===2?efficient:m===3?root(x=>at(x)-d(x),14,19):10+6*t
+  plot(21,32,'Q',B('P / cost','价格 / 成本'));curve('D',d);curve('MR',mr,3,0,15);curve('MC',mc,1);curve('ATC',at,2)
+  if(sub)curve('MC − 4',x=>mc(x)-4,4)
+  dot(q,d(q));dot(q,mc(q)-sub);dot(efficient,d(efficient))
+  fill(q,efficient,d,mc,1)
+  add('Q = '+round(q)+' · P = '+round(d(q))+' · π ≈ '+round((d(q)+sub)*q-tc(q)),'产量 '+round(q)+' · 价格 '+round(d(q))+' · 利润约 '+round((d(q)+sub)*q-tc(q)),'DWL ≈ '+round(30*(efficient-q)-(efficient**2-q**2)/2-tc(efficient)+tc(q)),'无谓损失约 '+round(30*(efficient-q)-(efficient**2-q**2)/2-tc(efficient)+tc(q)))
+ }else if(is('micro:4.4')){
+  const a=x=>30-x+.1*(x-6)**2,d=x=>30-x+(m?0:4+t*3),mr=x=>d(x)-x,mc=x=>a(x)+x*(-1+.2*(x-6)),q=root(x=>mc(x)-mr(x),5,18)
+  plot(18,40,'Q',B('P / cost','价格 / 成本'));curve('ATC',a,2);curve('D',d);curve('MR',mr,3);curve('MC',mc,1);dot(q,d(q));dot(q,mc(q))
+  fill(0,q,()=>d(q),()=>a(q),2)
+  add('P = '+round(d(q))+' · ATC = '+round(a(q))+' · Q = '+round(q),'价格 '+round(d(q))+' · 平均总成本 '+round(a(q))+' · 产量 '+round(q),m?'Tangent at Q = 6. Minimum ATC is at 11.':'Profit attracts entry. Demand per firm falls.',m?'在 Q = 6 相切，平均总成本在 Q = 11 最低。':'利润吸引新企业进入，每家企业需求下降。')
+ }else if(is('micro:4.1','micro:4.3','micro:6.4','water','monopoly-profit-calc')){
+  const tax=is('micro:6.4')&&m===4?4:0,permit=is('micro:6.4')&&m===3?20:0
+  const quiz=is('monopoly-profit-calc'),pd=is('micro:4.3')&&m===1,reg=is('water','micro:6.4'),f=reg?64+permit:40,d=x=>28-x,a=x=>8+tax+f/x,q=pd?20:reg?[10,16,20,10,8][m]:is('micro:4.1')?9+5*t:10,p=d(q)
+  plot(25,32,'Q',B('P / cost','价格 / 成本'));curve('D',d);if(!pd)curve('MR',x=>28-2*x,3);curve('MC',()=>8+tax,1);curve('ATC',a,2)
+  dot(q,p);dot(q,a(q));dot(20,8);dot(q,8+tax)
+  if(is('micro:4.1')){if(q<=14)dot(q,28-2*q);read('P = '+p+' · MR = '+(28-2*q),'价格 '+p+' · 边际收益 '+(28-2*q));read('Lowering the price affects earlier units too.','降价也影响原本能卖出的单位。')}else if(!quiz){
+   if(pd)fill(0,20,d,()=>8,2);else fill(q,20,d,()=>8,1)
+   read(pd?'PS = 200 · π = 200 − 40 = 160':'Q = '+q+' · P = '+p+' · π = '+round(q*(p-a(q))),pd?'生产者剩余 200，利润扣除固定成本后为 160。':'产量 '+q+' · 价格 '+p+' · 利润 '+round(q*(p-a(q))))
+   read(tax?'A $4 unit tax raises MC to $12. Output falls.':permit?'A $20 fixed fee leaves MC unchanged. Profit drops $20.':pd?'Each unit sells at willingness to pay. MR follows demand.':q===16?'P = ATC. The firm covers all costs.':q===20?'P = MC. A $64 subsidy covers the loss.':'Set MR = MC, then read price on D.',tax?'单位税 4 美元使边际成本升至 12，产量下降。':permit?'定额收费 20 美元不改边际成本，利润减少 20。':pd?'每单位按支付意愿收费，边际收益沿需求线。':q===16?'价格等于平均总成本，恰好保本。':q===20?'边际成本定价，需补贴 64 弥补亏损。':'先找 MR = MC，再从需求线上读价格。')
+  }
+ }else if(is('micro:5.4','monopsony-wage-calc')){
+  const w=x=>x<=20?4+.5*x:14+.2*(x-20)+6*(1-20/x),mp=x=>36-.6*x
+  plot(38,42,'L',B('Wage / cost','工资 / 成本'));curve('S_L',w);curve('MFC',x=>w(x)+x*(x<=20?.5:.2+120/x**2),1);curve('MRP',mp,2)
+  dot(20,24);dot(20,14);dot(30,18)
+  read(m?'Competition: L = 30, wage = 18.':'Monopsony: L = 20, wage = 14.',m?'竞争：雇用 30 人，工资 18。':'买方垄断：雇用 20 人，工资 14。')
+  read(m?'In competition, hiring firms take the wage as given.':'One buyer must raise the wage for existing workers too.',m?'竞争性市场中企业接受市场工资。':'单一买方多雇一人时还要给原有工人加薪。')
+ }else if(key.startsWith('micro:5.')){
+  const a=40+(m?0:8*t),b=4+(m?4*t:0),firm=is('micro:5.3'),q=firm?(a-18)/.6:(a-b)/1.1
+  plot(60,52,'L',B('Wage','工资'));curve('MRP',x=>a-.6*x);curve(firm?'MFC':'S_L',x=>firm?18:b+.5*x,1);dot(q,a-.6*q)
+  read('L = '+round(q)+' · W = '+round(a-.6*q),'劳动量 '+round(q)+' · 工资 '+round(a-.6*q))
+  if(firm)read('Hire while MRP exceeds the wage.','边际收益产品高于工资时增聘。')
+  else if(m)read(t>0?'Fewer workers at each wage: supply shifts left.':t<0?'More workers at each wage: supply shifts right.':'Hold demand fixed. Change workers’ willingness to work.',t>0?'同一工资下愿意工作的人减少，供给左移。':t<0?'同一工资下愿意工作的人增加，供给右移。':'固定需求，改变劳动者的工作意愿。')
+  else read(t>0?'Higher productivity raises labor demand.':t<0?'Lower productivity reduces labor demand.':'Hold supply fixed. Change labor productivity.',t>0?'生产率提高，劳动需求上升。':t<0?'生产率降低，劳动需求下降。':'固定供给，改变劳动生产率。')
+ }else if(is('micro:6.1','micro:6.2','externality-msc-calc')){
+  const pos=m===1,h=is('externality-msc-calc')?6:6+4*t,d=x=>14+(50-x)*4/15,s=x=>14+(x-50)*2/15,q=50+(pos?1:-1)*2.5*h
+  plot(86,34,'Q',B('Benefit / cost','收益 / 成本'))
+  curve('MPB',d);curve('MPC',s,1);curve(pos?'MSB':'MSC',x=>(pos?d:s)(x)+h,2)
+  dot(50,14);dot(50,14+h);dot(q,pos?s(q):d(q));fill(q,50,x=>pos?d(x)+h:d(x),x=>pos?s(x):s(x)+h,1)
+  add('Q* = '+q+' · DWL = '+round(1.25*h*h),'社会最优量 '+q+' · 无谓损失 '+round(1.25*h*h),pos?'Subsidize the external benefit.':'Tax the external cost.',''+(pos?'按边际外部收益补贴。':'按边际外部成本征税。'))
+ }else if(is('micro:6.5','lorenz-gini-calc')){
+  plot(100,100,B('Households (%)','家庭累计占比'),B('Income (%)','收入累计占比'))
+  const h=35+15*t
+  curve('45°',x=>x,4);curve('A',x=>x<=60?h*x/60:h+(100-h)*(x-60)/40);curve('B',x=>x<=60?.25*x:15+85*(x-60)/40,1)
+  dot(60,h);dot(60,15);dot(100,100)
+  read('Bottom 60% in A: '+h+'% of income.','A 国最低收入的 60% 家庭占收入的 '+h+'%。')
+  read('Top 40% in A: '+(100-h)+'%.','A 国最高收入的 40% 家庭占收入的 '+(100-h)+'%。')
+ }
+ else if(is('macro:4.6','reserve-market-ample-fig','policy')){
+  const limited=m===1,base=limited?1800:3200,r=base+(limited?1040:600)*t,ior=4+(is('policy')?t*.75:0),R=is('policy')?3200:r
+  const demand=(x,f)=>Math.max(f,Math.min(5.5,4+(2500-x)*1.5/1300)),p=demand(R,ior),before=demand(base,4)
+  plot(4100,6,B('Reserves ($bn)','准备金（十亿美元）'),B('Rate (%)','利率（%）'),2.8)
+  if(is('policy')&&t){dot(3200,4,null,'4',4);curve('D_R0',x=>demand(x,4),4,0,4100,true)}
+  curve('D_R',x=>demand(x,ior));vertical('S_R',R);dot(R,p);dot(0,5.5,null);dot(4100,ior,null)
+  read('DR 5.5% · IOR '+ior+'%','贴现率 5.5% · 准备金利率 '+ior+'%')
+  read('Policy rate: '+round(before)+'% → '+round(p)+'%','政策利率：'+round(before)+'% → '+round(p)+'%')
+  read('AD '+(p<before?'shifts right':p>before?'shifts left':'unchanged')+' (expected inflation fixed)','总需求'+(p<before?'右移':p>before?'左移':'不变')+'（预期通胀不变）')
+ }else if(is('macro:2.7')){
+  plot(100,125,B('Time','时间'),B('Real GDP','实际 GDP'))
+  const f=x=>65+.4*x+14*Math.cos(.1*x),q=50+40*t
+  curve('Y_f',x=>65+.4*x,4);curve('Y',f);dot(q,f(q))
+  read('Output gap = '+round(f(q)-65-.4*q),'产出缺口 = '+round(f(q)-65-.4*q))
+  read(f(q)>65+.4*q?'Output exceeds potential.':'Output is below potential.',f(q)>65+.4*q?'高于潜在产出。':'低于潜在产出。')
+ }else if(is('macro:3.1','macro:3.3','macro:3.4','macro:3.5','macro:3.6','macro:3.7','macro:3.8','macro:5.1','macro:5.7','output-gap')){
+  let a=200,b=0,z=100
+  if(is('macro:3.1'))a+=t*40
+  if(is('macro:3.3'))b+=t*40
+  if(is('macro:3.4','macro:5.7'))z+=t*25
+  if(is('output-gap','macro:3.5'))a-=40-40*t
+  if(is('macro:3.6')){if(m)b+=t*40;else a+=t*40}
+  if(is('macro:3.7')){a+=m?40:-40;b+=(m?40:-40)*(t+1)/2}
+  if(is('macro:3.8'))a=160+40*(t+1)
+  if(is('macro:5.1'))a+=([40,-40,0,0][m]+t*15)
+  const x=(a-b)/2,p=x+b
+  plot(178,190,is('output-gap')?B('Real GDP ($bn)','实际产出（十亿美元）'):B('Real GDP','实际 GDP'),B('Price level','价格水平'))
+  if(t&&is('macro:3.1','macro:3.3'))curve(is('macro:3.1')?'AD_0':'SRAS_0',x=>is('macro:3.1')?200-x:x,4,0,xmax,true)
+  if(!is('macro:3.3','macro:3.4','macro:5.7'))curve('AD',x=>a-x)
+  if(!is('macro:3.1','macro:3.4','macro:5.7'))curve('SRAS',x=>b+x,1)
+  if(is('macro:3.1','macro:3.3')){dot(100,is('macro:3.1')?a-100:b+100);if(is('macro:3.1'))read(t>0?'Higher autonomous spending shifts AD right.':t<0?'Lower autonomous spending shifts AD left.':'Start at the initial level of spending.',t>0?'自主支出增加，总需求右移。':t<0?'自主支出减少，总需求左移。':'从初始支出水平出发。')
+   else read(t>0?'Higher input costs shift SRAS left.':t<0?'Lower input costs shift SRAS right.':'Start at the initial input cost.',t>0?'投入成本上升，短期总供给左移。':t<0?'投入成本下降，短期总供给右移。':'从初始投入成本出发。')}
+  else{
+   vertical('LRAS',z)
+   if(is('macro:3.4','macro:5.7')){if(z!==100)vertical('LRAS_0',100,4);dot(z,lower,round(z),null);read('Potential GDP: 100 → '+z,'潜在产出：100 → '+z);read(is('macro:5.7')?'A change in productive infrastructure changes output per worker and future capacity.':'Productivity or available inputs shift capacity.',is('macro:5.7')?'基础设施存量改变劳动生产率，进而改变未来生产能力。':'生产率或可用要素改变生产能力。')}
+   else{
+    dot(x,p);dot(z,0,round(z),null)
+    read('Y = '+round(x)+' · PL = '+round(p)+' · Y_f = '+z,'实际产出 '+round(x)+' · 价格水平 '+round(p)+' · 潜在产出 '+z)
+    if(is('macro:5.1')){
+     read(['Both raise AD.','Both lower AD.','Fiscal expansion vs monetary contraction.','Fiscal contraction vs monetary expansion.'][m],['两者都扩大总需求。','两者都收缩总需求。','扩张财政对紧缩货币。','紧缩财政对扩张货币。'][m])
+     read(m<2?'Interest rate ambiguous.':'Output depends on relative strength. Real rate '+(m===2?'↑':'↓'),m<2?'利率方向不确定。':'产出看相对力度，实际利率'+(m===2?'上升':'下降'))
+    }else if(is('macro:3.7'))read(t===1?'At potential: wage pressure subsides.':m?'Low unemployment → wages and costs rise → SRAS left.':'High unemployment → wages and costs fall → SRAS right.',t===1?'恢复潜在产出，工资调整压力消退。':m?'失业率偏低 → 工资与成本上升 → 短期总供给左移。':'失业率偏高 → 工资与成本下降 → 短期总供给右移。')
+    else read('Output gap = '+round(x-z),'产出缺口 = '+round(x-z))
+   }
+  }
+ }else if(is('macro:4.5','macro:4.7','macro:5.4','macro:5.5','macro:6.3','macro:6.4','macro:6.5','macro:6.6','forex-euro-shift')){
+  let money=is('macro:4.5'),fx=key.startsWith('macro:6.')||is('forex-euro-shift'),quiz=is('forex-euro-shift'),amt=quiz?30:25*t
+  const a=160+(m||money?0:amt),b=60-(m&&!money?amt:0),x=money?50+amt:(a-b)/2,p=a-x
+  plot(104,189,fx?B('Euros (bn)','欧元（十亿）'):money?'M':B('Loanable funds','可贷资金'),fx?'$/€':money?'i (%)':'r (%)')
+  const scale=fx?100:20
+  if(amt&&!money)curve(quiz?'D_1':(m?'S_':'D_')+(fx?'€':'LF')+'1',x=>m?60+x:160-x,4,0,104,true)
+  curve(quiz?'D_2':money?'MD':'D_'+(fx?'€':'LF')+(!m&&amt?2:''),x=>a-x)
+  if(money)vertical('MS',x)
+  else curve('S_'+(fx?'€':'LF')+(m&&amt?2:''),x=>b+x,1)
+  dot(x,p,round(x),round(p/scale))
+  if(amt)dot(50,110,'50',round(110/scale),4)
+  read(fx?'$/€: 1.10 → '+round(p/100):'Rate: 5.5% → '+round(p/20)+'%',fx?'每欧元美元价：1.10 → '+round(p/100):'利率：5.5% → '+round(p/20)+'%')
+  if(is('macro:6.4'))read(!amt?'Try changing US or euro area imports.':m?(amt>0?'Euro area imports rise → euro supply rises.':'Fewer euro area imports → euro supply falls.'):(amt>0?'US imports rise → euro demand rises.':'Fewer US imports → euro demand falls.'),!amt?'试着改变两地的进口额。':m?(amt>0?'欧元区进口增加，欧元供给增加。':'欧元区进口减少，欧元供给减少。'):(amt>0?'美国进口增加，欧元需求增加。':'美国进口减少，欧元需求减少。'))
+  if(is('macro:6.6'))read('Assume stable risk and expectations. Net inflows to Europe '+(amt===0?'unchanged':(m?-amt:amt)>0?'rise.':'fall.'),'假设风险和预期不变，流入欧洲的净金融资本'+(amt===0?'不变。':(m?-amt:amt)>0?'增加。':'减少。'))
+  if(is('macro:6.5'))read(p>110?'Euro area AD tends to shift left.':p<110?'Euro area AD tends to shift right.':'AD unchanged.',p>110?'欧元区总需求趋于左移。':p<110?'欧元区总需求趋于右移。':'总需求不变。')
+  if(fx)read(p>110?'Euro appreciates. Euro area NX tends to fall.':p<110?'Euro depreciates. Euro area NX tends to rise.':'No change.',p>110?'欧元升值，欧元区净出口趋于减少。':p<110?'欧元贬值，欧元区净出口趋于增加。':'无变动。')
+  else if(is('macro:5.4'))read('Debt begins at 500. New debt = '+(500+amt)+' (net borrowing only).','期初债务 500，仅计净借款，期末为 '+(500+amt)+'。')
+  else read(money?'Money market: nominal rate.':p>110?'Higher real rates reduce private investment, other things equal.':p<110?'Lower real rates raise private investment, other things equal.':'Initial real rate. Hold investment demand fixed.',money?'货币市场看名义利率。':p>110?'其他条件不变，实际利率上升会挤出私人投资。':p<110?'其他条件不变，实际利率下降会促进私人投资。':'初始实际利率，假设私人投资需求曲线不变。')
+ }else if(is('macro:5.2','phillips-curve-points')){
+  const f=x=>x<5?3+1.5*(5-x):3-2/3*(x-5),quiz=is('phillips-curve-points'),h=quiz?5:m?3+2*t:0
+  plot(10,12,B('Unemployment (%)','失业率（%）'),B('Inflation (%)','通胀率（%）'));vertical('LRPC',5)
+  curve('SRPC_1',f);if(h)curve('SRPC_2',x=>f(x)+h,1)
+  if(quiz){dot(3,6,'A:3',null);dot(5,3,'B:5');dot(8,1,'C:8');dot(8,6,null,'D:6',1)}
+  else {let x=m?6+t*.75:5+3*t;dot(x,f(x)+h);read('u = '+round(x)+'% · π = '+round(f(x)+h)+'%','失业率 '+round(x)+'% · 通胀率 '+round(f(x)+h)+'%');read(m?'Adverse supply shock shifts SRPC up.':'A demand shock moves along SRPC.',m?'不利供给冲击使短期菲利普斯曲线上移。':'需求冲击导致沿短期曲线移动。')}
+ }else{
+  let n=10+8*t
+  if(is('micro:1.4','macro:1.3')){
+   fact('A: 12 wheat or 6 cloth','甲：12 麦或 6 布',B('1 cloth = 2 wheat','1 布 = 2 麦'))
+   fact('B: 8 wheat or 8 cloth','乙：8 麦或 8 布',B('1 cloth = 1 wheat','1 布 = 1 麦'))
+   fact('Wheat per cloth','每匹布换小麦',round(n/6))
+   read(n>6&&n<12?'Both gain: A exports wheat, B exports cloth.':'Both must beat their own opportunity cost.',n>6&&n<12?'甲出口小麦，乙出口布，双方受益。':'只有交换比率严格在两国机会成本之间，双方都获益。')
+  }else if(is('micro:1.6')){
+   let x=Math.round(4+3*t)
+   fact('Apples at $2','苹果每个 $2',x);fact('Pears at $2','梨每个 $2',8-x)
+   fact('Total utility','总效用',80-(4-x)**2*2)
+   read('Budget $16. Exchange one fruit at a time and compare total utility.','预算 $16，每次替换一个水果，比较总效用。')
+  }else if(is('micro:3.4')){
+   fact('Revenue','总收益',120);fact('Explicit costs','显性成本',80);fact('Forgone wages','放弃的工资',n*4)
+   read('Accounting profit = 40. Economic profit = '+(40-n*4),'会计利润 = 40，经济利润 = '+(40-n*4))
+  }else if(is('micro:4.5')){
+   let u=[['6, 6','1, 8'],['8, 1','3, 3']]
+   fact('A / B','甲 / 乙',B('High　 Low','高价　低价'));fact('A high','甲高价',u[0].join('　 '));fact('A low','甲低价',u[1].join('　 '))
+   read(m===0?'If B prices high, A earns 8 rather than 6 by cutting.':'If B prices low, A earns 3 rather than 1 by cutting.',m===0?'乙高价时，甲降价收益从 6 升至 8。':'乙低价时，甲降价收益从 1 升至 3。')
+   read('Payoffs: (A, B). Both choose low in equilibrium.','收益顺序为（甲，乙），均衡时双方均选低价。')
+  }else if(is('macro:2.4','macro:2.6')){
+   let p=5+2*t,x=m?12:10
+   if(is('macro:2.4')){
+    fact('Basket: two A, four B','固定篮子：2 份甲、4 份乙','2 × '+p+' + 4 × 5')
+    fact('Base cost → today','基期成本 → 本期成本','30 → '+(2*p+20))
+    fact('Price index','价格指数',round((2*p+20)/.3))
+    read('Inflation since base period: '+round((2*p+20)/.3-100)+'%','相对基期的涨幅 '+round((2*p+20)/.3-100)+'%')
+   }else{
+    fact('One final product','一种最终产品','P = '+p+' · Q = '+x)
+    fact('Nominal GDP','名义国内生产总值',p*x);fact('Real GDP at $5','基期单价 $5 的实际产出',5*x)
+    read('Only quantity changes real GDP here.','本例中只有数量变化改变实际产出。')
+   }
+  }else if(is('macro:3.2')){
+   let c=.7+.2*t,d=m?-10:10
+   fact('MPC','边际消费倾向',round(c));fact(m?'Tax change':'Spending change',m?'税收变动':'支出变动',d)
+   fact('Maximum ΔY','最大产出变化',round(m?-d*c/(1-c):d/(1-c)))
+   read(m?'Tax multiplier = −MPC / (1 − MPC)':'Spending multiplier = 1 / (1 − MPC)',m?'税收乘数 = −MPC / (1 − MPC)':'支出乘数 = 1 / (1 − MPC)')
+  }else if(is('macro:4.1','macro:4.2')){
+   if(is('macro:4.1')){
+    const p=100+10*t;fact('Price today','今日价格',p);fact('Paid in one year','一年后收回',110);fact('Yield','持有到期收益率',round((110/p-1)*100)+'%')
+    read('Zero-coupon bond. Fixed payoff, higher price, lower yield.','零息债券到期支付固定，买价越高，收益率越低。')
+   }else{
+    fact('Nominal rate','名义利率','6%');fact(m?'Actual inflation':'Expected inflation',m?'实际通胀率':'预期通胀率',n/2+'%');fact(m?'Realized real rate':'Expected real rate',m?'事后实际利率':'预期实际利率','≈ '+(6-n/2)+'%')
+    read('Approximation: real rate ≈ nominal rate − inflation.','近似：实际利率 ≈ 名义利率 − 通胀率。')
+   }
+  }
+  else if(is('macro:4.3')){
+   const x=50+v/2
+   fact('Public cash','公众现金',100-x);fact('Checking deposit','活期存款',x);fact('M1 change','M1 变化','0')
+   read('Moving cash to checking changes composition only.','现金转入活期账户只改变构成。')
+  }else if(is('macro:4.4')){
+   const rr=15+t*10,net=10000/rr-(m===1?100:0)
+   fact('Bank assets','银行资产',m===0?B('Reserves +100 · Bonds −100','准备金 +100 · 债券 −100'):B('Reserves +100','准备金 +100'))
+   fact('Bank liabilities','银行负债',m===0?'Δ = 0':B('Deposits +100','存款 +100'))
+   fact('Immediate effect','即时影响','ΔMB '+(m===1?0:'+100')+' · ΔM1 '+(m===2?'+100':0))
+   read('rr = '+rr+'% · Max Δ deposits = '+round(10000/rr)+' · Max ΔM1 = '+round(net),'准备金率 '+rr+'% · 最大新增存款 '+round(10000/rr)+' · 最大净增 M1 '+round(net))
+   read('Simple model: no cash leakage, all excess reserves lent and redeposited.','简单模型：无现金漏损，所有超额准备金贷出，贷款全部再存入银行。')
+  }else if(is('macro:5.3','macro:5.6')){
+   if(is('macro:5.3')){
+    fact('Money growth','货币增速',n+'%');fact('Real growth','实际产出增速','4%');fact('Inflation','通胀率','≈ '+(n-4)+'%')
+    read('Constant velocity. Exact rate = '+round((n-4)/1.04)+'%.','流通速度固定，精确值 '+round((n-4)/1.04)+'%。')
+   }else{
+    const g=100*((1+n/100)*(m?1.02:.98)-1);fact('Productivity','生产率',n+'%');fact('Real GDP growth','实际产出增速',round(g)+'%');fact('Per capita growth','人均实际产出增速',round((g-4)/1.04)+'%')
+    read('Output = hours × output per hour. Population grows 4%.','产出 = 工时 × 每小时产量。人口增加 4%。')
+   }
+  }else if(is('macro:6.2')){
+   const p=1.2+.4*t;fact('Dollars per euro','每欧元美元价',round(p));fact('Euros per dollar','每美元欧元价',round(1/p));fact('Cost of €100','100 欧元折合美元','$'+round(100*p))
+   read('The two quotations are reciprocals.','两种报价互为倒数。')
+  }else throw Error('Unknown model: '+key)
+ }
+ function arrange(items,field,gap,min,max){
+  const list=items.filter((e,i)=>items.findIndex(x=>x.label===e.label)===i).sort((a,b)=>a[field]-b[field])
+  let last=min-gap
+  for(const a of list){last=a.pos=Math.max(last+gap,a[field])}
+  last=max+gap
+  for(const a of list.reverse()){last=a.pos=Math.min(last-gap,a.pos)}
+  return list
+ }
+ let guide=''
+ const big=is('lorenz-gini-calc','reserve-market-ample-fig','forex-euro-shift')
+ for(const a of arrange(labels,'y',big?45:38,70,287))guide+=line(a.x,a.y,market?496:464,a.pos,a.c,true)+txt(market?504:475,a.pos+6,a.label,'start',a.c)
+ for(const a of arrange(roof,'x',108,253,437))guide+=line(a.x,65,a.pos,50,a.c)+txt(a.pos,37,a.label,'middle',a.c)
+ for(const a of arrange(yt,'y',big?43:36,71,286))guide+=line(79,a.y,70,a.pos)+txt(64,a.pos+6,a.label,'end')
+ for(const a of arrange(xt,'x',69,85,market?481:430))guide+=line(a.x,300,a.pos,305)+txt(a.pos,big?336:340,a.label,'middle')
+ const axes=market?market+line(316,55,316,300)+line(316,300,489,300)+txt(316,35,B('Firm · P = MR','企业 · 价格 = 边际收益'))+txt(483,373,'q','end'):line(79,52,79,300)+line(79,300,453,300)+txt(16,37,ylab)+txt(552,376,xlab,'end')
+ const figure=facts.length?'<div class="factlist">'+facts.map(([k,u],i)=>'<div '+(step<Math.min(i+1,3)?'style="visibility:hidden"':'')+'>'+k+'<b>'+u+'</b></div>').join('')+'</div>':('<svg viewBox="-12 0 590 390" role="img">'+body+axes+guide+'</svg>').replaceAll('<span ','<tspan ').replaceAll('</span>','</tspan>')
+ return {figure,stats:stats.map(x=>'<div class="metric">'+x+'</div>').join('')}
+}
+function typeset(s) {
+ return s.replace(/\bpi(?=\b|_)/g,'π')
+  .replace(/([₀₁₂₃₄₅₆₇₈₉]+)/g,(_,x)=>'<sub>'+[...x].map(c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).join('')+'</sub>')
+  .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g,(_,x)=>'<sup>'+[...x].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')+'</sup>')
+  .replace(/\b([DS])([$€])(?![\d])/g,'$1<sub>$2</sub>').replace(/\b(MP|AP|P|MRP)([LK])\b/g,'$1<sub>$2</sub>')
+  .replace(/_{2,}/g,'□').replace(/([_^])(?:\{([^{}]+)\}|([A-Za-z0-9$]+(?:_[A-Za-z0-9$]+)*|[\u4e00-\u9fff]+))/g,
+  (_,op,a,b)=>{const tag=op==='_'?'sub':'sup';return '<'+tag+'>'+(a||b).replaceAll('_',' ')+'</'+tag+'>'})
+  .replace(COMPACT_SUB_RE, (token)=>token.replace(/(mc|opt|soc|mkt|LR|xy|[dcmes12iw])$/, '<sub>$1</sub>'))
+}
+function draw(el,step){
+ const key=el.dataset.model,mode=+el.dataset.mode,val=+el.dataset.value,
+ frame=el.querySelector('.figure'),area=el.querySelector('.metric-grid'),isLab=!area.dataset.step
+ const hash=[mode,val,isLab?4:step].join(':')
+ if(hash===el.dataset.hash)return
+ const data=model(key,mode,val,isLab?4:step)
+ frame.innerHTML=data.figure
+ area.innerHTML=typeset(data.stats)
+ el.querySelectorAll('button[data-mode]').forEach(b=>{b.classList.toggle('active',+b.dataset.mode===mode);b.setAttribute('aria-pressed',+b.dataset.mode===mode)})
+ const control=el.querySelector('input')
+ if(control){
+  control.value=val
+  control.disabled=mode!==0&&['micro:3.6','micro:3.7','bridge','micro:4.4'].includes(key)||mode===0&&key==='micro:2.9'
+ }
+ window.refreshDeckKey?.(el.closest('.slide'))
+ el.dataset.hash=hash
+}
+function start(){
+ document.addEventListener('input',e=>{
+  if(!e.target.matches('[data-model] input'))return
+  const el=e.target.closest('[data-model]')
+  el.dataset.value=e.target.value
+  draw(el,4)
+ })
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-mode]')
+  if(!b)return
+  const el=b.closest('[data-model]')
+  el.dataset.mode=b.dataset.mode
+  if(el.dataset.model==='macro:4.6')el.dataset.value='0'
+  draw(el,4)
+ })
+}
+start();
+// Only mini-screens paginate the active build step into measured cards.
+// Keep original nodes so selection, typed answers and slider positions survive.
+const mini=matchMedia('(max-width:1023px),(max-height:639px)');
+const partsButton=document.getElementById('partBtn')
+let pieces=[],pieceIndex=0,pieceKey=''
+function showPart(n){
+ if(!pieces.length)return
+ pieceIndex=Math.max(0,Math.min(n,pieces.length-1))
+ for(const [i,list] of pieces.entries())for(const el of list)el.toggleAttribute('data-inactive-part',i!==pieceIndex)
+ partsButton.hidden=pieces.length<2
+ partsButton.textContent=(innerWidth<320?'':isZh()?'分屏 ':'Panel ')+(pieceIndex+1)+'/'+pieces.length+' ↻'
+ partsButton.setAttribute('aria-label',isZh()?'切换本步内容':'Cycle panels in this step')
+}
+function panels(target){
+ const root=stage.children[slideIdx]
+ // Smallest embedded frames may need a continuation for a single long prompt.
+ // Recreate only the read-only text runs. Never duplicate an input, diagram or event target.
+ for(const el of root.querySelectorAll('[data-continuation]'))el.remove()
+ for(const el of root.querySelectorAll('[data-long-source]'))el.removeAttribute('data-long-source')
+ for(const svg of root.querySelectorAll('.figure svg')){
+  const box=innerWidth<320?'-12 0 590 404':'-12 0 590 390'
+  if(svg.getAttribute('viewBox')!==box)svg.setAttribute('viewBox',box)
+ }
+ for(const el of root.querySelectorAll('.overflow-plot'))el.classList.remove('overflow-plot')
+ if(!mini.matches){
+  if(pieces.length){pieces=[];partsButton.hidden=true;document.querySelectorAll('[data-inactive-part]').forEach(e=>e.removeAttribute('data-inactive-part'))}
+  return
+ }
+ hintEl.textContent=(slideIdx+1)+'/'+SLIDES.length+' · '+stepIdx+'/'+maxSteps(slideIdx)
+ const inner=root.firstElementChild
+ const initial=pieceKey===slideIdx+':'+stepIdx?pieceIndex:0
+ pieceKey=slideIdx+':'+stepIdx
+ const limit=root.clientHeight-24
+ const children=[]
+ for(const el of inner.querySelectorAll('[data-inactive-part]'))el.removeAttribute('data-inactive-part')
+ function splitProse(el){
+  if(el.querySelector('button, input, textarea, svg, table, [data-model]'))return false
+  const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT)
+  const spans=[]
+  while(walker.nextNode()){
+   const node=walker.currentNode
+   if(node.parentElement.closest(isZh()?'.t-en':'.t-zh'))continue
+   for(const part of node.data.matchAll(/[^\s\u3400-\u9fff]{1,26}\s*|[\u3400-\u9fff]\s*|\s+/gu))spans.push([node,part.index,part.index+part[0].length])
+  }
+  if(!spans.length)return false
+  const fill=(panel,a,b)=>{
+   const r=document.createRange()
+   r.setStart(spans[a][0],spans[a][1])
+   r.setEnd(spans[b-1][0],spans[b-1][2])
+   panel.replaceChildren(r.cloneContents())
+  }
+  const chunks=[]
+  let off=0
+  while(off<spans.length){
+   const panel=document.createElement('div')
+   panel.setAttribute('data-continuation','')
+   if(el.matches('.frq-rubric,.mcq-exp'))panel.classList.add('continued-feedback')
+   el.before(panel)
+   let lo=off+1,hi=spans.length
+   while(lo<hi){
+    const mid=Math.ceil((lo+hi)/2)
+    fill(panel,off,mid)
+    if(panel.getBoundingClientRect().height<=limit-6)lo=mid
+    else hi=mid-1
+   }
+   fill(panel,off,lo)
+   chunks.push(panel)
+   off=lo
+  }
+  if(target===el||target&&el.contains(target))target=chunks[0]
+  el.setAttribute('data-long-source','')
+  children.push(...chunks)
+  return true
+ }
+ function flatten(el){
+  if(el.matches('.figure') && el.offsetHeight>limit && el.querySelector('svg,.factlist'))el.classList.add('overflow-plot')
+  const style=getComputedStyle(el)
+  if(style.display==='none')return
+  if(style.display==='contents'){for(const e of [...el.children])flatten(e);return}
+  const height=el.getBoundingClientRect().height
+  if(height>limit&&el.matches('.question-brief>div:first-child,.frq-prompt,.frq-rubric,.story-card,.mcq-exp,.metric,.cls-item>div:first-child')&&splitProse(el))return
+  if(height>0)children.push(el)
+ }
+ for(const table of inner.querySelectorAll('table')){
+  const heads=[...table.querySelectorAll('th')].map(c=>c.querySelector(isZh()?'.t-zh':'.t-en')?.textContent||c.textContent)
+  for(const row of table.querySelectorAll('tbody tr'))[...row.cells].forEach((c,i)=>c.dataset.col=heads[i])
+ }
+ for(const e of [...inner.children])flatten(e)
+ let height=0,focus=-1
+ pieces=[[]]
+ for(const el of children){
+  const cs=getComputedStyle(el),h=el.getBoundingClientRect().height+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom)
+  if(height&&h+height>limit){pieces.push([]);height=0}
+  if(target&&el.contains(target))focus=pieces.length-1
+  pieces.at(-1).push(el);height+=h+7
+ }
+ // WebKit can reflow long table cells and options after neighbouring rows disappear.
+ // Recheck the visible piece, preserving the target and keeping the last card above the dock.
+ const wanted=focus>=0?focus:initial
+ for(let i=0;i<pieces.length;i++){
+  showPart(i)
+  while(pieces[i].length>1&&inner.getBoundingClientRect().height>limit){
+   const moved=pieces[i].pop()
+   if(!pieces[i+1])pieces.push([])
+   pieces[i+1].unshift(moved)
+   moved.setAttribute('data-inactive-part','')
+  }
+ }
+ const locate=target?pieces.findIndex(group=>group.some(el=>el.contains(target))):-1
+ showPart(locate>=0?locate:wanted)
+}
+partsButton.onclick=()=>showPart((pieceIndex+1)%pieces.length)
+window.addEventListener('resize',()=>panels())
+document.addEventListener('click',e=>{
+ if(!mini.matches||!e.target.closest('.slide'))return
+ const zone=e.target.closest('.slide')
+ let target=e.target
+ if(e.target.closest('.mcq-opt'))target=zone.querySelector('.mcq-exp')
+ if(e.target.closest('[data-toggle-coach]'))target=zone.querySelector('.mcq-coach')
+ if(e.target.closest('[data-toggle-rubric]'))target=zone.querySelector('.frq-rubric')
+ panels(target)
+})
+document.addEventListener('input',e=>{if(mini.matches&&e.target.matches('input[type=range]'))panels(e.target)})
+window.remeasureDeck=panels
 
-go(0, 1);
+
+
+try{setLang(localStorage.getItem('ap_econ_lang')==='zh'?'zh':'en')}catch{go(0,1)};
 parseHash();
 
 /* === ECON_ABBR_JS_START === */
@@ -838,13 +1176,15 @@ parseHash();
     }
   }
 
+  if (CTX.course==='macro' && CTX.unit>=2) ENTRIES.push(['MB','MB','Monetary Base','基础货币'],['TR','TR','Transfer Payments','转移支付']);
+  ENTRIES.push(['SRATC','SRATC','Short-run average total cost','短期平均总成本'],['D_€','D_€','Demand for euros','欧元需求'],['S_€','S_€','Supply of euros','欧元供给'],['S_L','S_L','Labor supply','劳动供给'],['P_f','P_f','Price floor','最低限价'],['P_t','P_t','Price with tariff','含税价格'],['S_tax','S_tax','Supply after tax','税后供给']);
   const DICT = new Map();
   for (const [tok, key, en, zh] of ENTRIES) DICT.set(tok, { tok, key, en, zh });
 
   const escRe = (s) => s.replace(/[.*+?^()|[\]{}\\]/g, '\\$&').replace(/\$/g, '\\$');
   const sortedTokens = [...DICT.keys()].sort((a, b) => b.length - a.length);
   const TOKEN_RE = new RegExp('(?<![A-Za-z0-9_])(' + sortedTokens.map(escRe).join('|') + ')(?![A-Za-z0-9_ₓᵧ])', 'g');
-  const AP_EXAM_FOLLOW_RE = /^\s*(?:Micro|Macro|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
+  const AP_EXAM_FOLLOW_RE = /^\s*(?:Micro|Macro|Practice|Distinction|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
   const AD_BEFORE_AS_RE = /AD\s*(?:[–—\-/&]|and|与|和)?\s*$/;
   const CJK_RE = /[\u4e00-\u9fff]/;
 
@@ -909,7 +1249,7 @@ parseHash();
     if (!el || el.nodeType !== 1) return true;
     const tag = el.tagName;
     if (['SCRIPT', 'STYLE', 'SVG', 'SUB', 'SUP', 'OPTION', 'TEXTAREA', 'INPUT', 'SELECT', 'NOSCRIPT'].includes(tag)) return true;
-    if (el.closest('svg, header.hud, footer, .abbr-full, .abbr-svg-key, .kicker, .eyebrow, .jump-bar, .jump-tabs, .hud-jumps, .controls, .readout, .slider-val')) return true;
+    if (el.closest('svg, button, .lab-btn, .cls-btn, th, td, textarea, .mcq, .frq, .metric-grid, h1, h2, header.hud, footer, .abbr-full, .abbr-svg-key, .kicker, .eyebrow, .jump-bar, .jump-tabs, .hud-jumps, .controls, .readout, .slider-val')) return true;
     return false;
   }
 
@@ -1022,8 +1362,7 @@ parseHash();
       const svgMissing = [];
       const localSeen = new Set();
       svg.querySelectorAll('text').forEach((tEl) => {
-        if (tEl.querySelector('tspan[dy]')) return;
-        const raw = (tEl.textContent || '').trim();
+        const raw = (tEl.dataset.label || tEl.textContent || '').replace(/_[0-9]+|[0-9]+$/g,'').trim();
         if (!raw) return;
         TOKEN_RE.lastIndex = 0;
         let m;
@@ -1048,19 +1387,20 @@ parseHash();
       if (HAS_BILINGUAL) {
         const enSpan = document.createElement('span');
         enSpan.className = 't-en';
-        enSpan.innerHTML = '<strong>Key:</strong> ' + items.map((x) => x.tok + ' (' + x.en + ')').join(' · ');
+        enSpan.innerHTML = '<strong>Key:</strong> ' + items.map((x) => x.tok.replace(/_([a-zA-Z0-9€]+)/g,'<sub>$1</sub>') + ' (' + x.en + ')').join(' · ');
         const zhSpan = document.createElement('span');
         zhSpan.className = 't-zh';
-        zhSpan.innerHTML = '<strong>图示简写：</strong>' + items.map((x) => x.tok + '（' + x.zh + '）').join(' · ');
+        zhSpan.innerHTML = '<strong>图示简写：</strong>' + items.map((x) => x.tok.replace(/_([a-zA-Z0-9€]+)/g,'<sub>$1</sub>') + '（' + x.zh + '）').join(' · ');
         keyBar.append(enSpan, zhSpan);
       } else {
-        keyBar.innerHTML = '<strong>简写对照：</strong>' + items.map((x) => x.tok + ' (' + x.en + ' / ' + x.zh + ')').join(' · ');
+        keyBar.innerHTML = '<strong>简写对照：</strong>' + items.map((x) => x.tok.replace(/_([a-zA-Z0-9€]+)/g,'<sub>$1</sub>') + ' (' + x.en + ' / ' + x.zh + ')').join(' · ');
       }
       for (const x of items) { seenEn.add(x.key); seenZh.add(x.key); }
       svg.insertAdjacentElement('afterend', keyBar);
     }
   }
 
+  window.refreshDeckKey = expandSlide;
   let mutating = false;
   function expandAllSlides() {
     if (mutating) return;
@@ -1073,6 +1413,7 @@ parseHash();
   }
 
   expandAllSlides();
+  window.remeasureDeck?.();
 
   const stageEl = document.getElementById('stage') || document.body;
   let queued = false;

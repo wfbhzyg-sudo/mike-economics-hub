@@ -5,360 +5,230 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AP Macro 1.2 · Opportunity Cost and the Production Possibilities Curve (PPC) (机会成本与生产可能性曲线)</title>
 <style>
-:root {
-  --bg: #FAF8F3;
-  --surface: #FFFFFF;
-  --surface-alt: #F2EFE7;
-  --ink: #162436;
-  --muted: #4A5B6E;
-  --line: #DDD6C8;
-  --accent: #0E7490;
-  --accent-soft: #E0F2F7;
-  --warm: #C2410C;
-  --warm-soft: #FFEDD5;
-  --green: #15803D;
-  --green-soft: #DCFCE7;
-  --red: #B91C1C;
-  --red-soft: #FEE2E2;
-  --purple: #6D28D9;
-  --purple-soft: #EDE9FE;
-  --shadow: 0 10px 28px rgba(22, 36, 54, 0.08);
-  --font-serif: Georgia, "Songti SC", "STSong", serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+
+:root{--bg:#f5f5ef;--ink:#142c35;--muted:#50646c;--line:#cdd8d5;--card:#fffefa;--accent:#105d91;--green:#11755b;--warm:#b24121;--violet:#7351b3;--nav:#102f3c;--green-soft:color-mix(in srgb,var(--green) 8%,var(--card));--accent-soft:color-mix(in srgb,var(--accent) 7%,var(--card));--warm-soft:color-mix(in srgb,var(--warm) 8%,var(--card));--space:clamp(8px,1.65vh,22px);--base:clamp(17px,min(1.65vw,2.67vh),29px);color-scheme:light}
+.dark{--bg:#0d1c23;--ink:#ecf3f0;--line:#38515b;--card:#172b35;--accent:#82caff;--green:#7be4be;--warm:#ffa678;--violet:#ceb6ff;--nav:#07151e;--muted:#b4c8d0;color-scheme:dark}
+*{box-sizing:border-box}html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;color:var(--ink);background:var(--bg);font:450 var(--base)/1.37 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+html:not(.lang-zh) .t-zh,.lang-zh .t-en,[data-exact="1"]:not(.shown),.slide,.mcq-exp,.frq-rubric,.drawing-off{display:none!important}
+[data-step]:not(.shown){visibility:hidden}
+sub,sup{line-height:0;font-size:.76em}
+.app{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:52px minmax(0,1fr) 52px}
+.hud,.dock,.hud-left,.hud-right,.jump-bar,.lab-controls,.cls-btns,.qa-tools{display:flex;align-items:center;gap:6px}
+.hud,.dock{padding:0 1.8vw;gap:14px;font-size:16px;white-space:nowrap}
+.hud{background:var(--nav);color:#f5fcff;justify-content:space-between}
+.hud-left{gap:16px}.course-pill{color:#97e9c6;font-weight:750}#slideBadge{font-weight:550}.dock{background:var(--card);border-top:1px solid var(--line)}
+button,input,textarea{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;min-height:34px;padding:5px 13px;cursor:pointer;line-height:1.23;font-weight:590;font-size:16px}
+button:hover{border-color:var(--accent);background:var(--accent-soft)}
+button:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+.hud button{color:inherit;background:transparent;border:1px solid transparent;padding:5px 9px}.hud :is(button:hover,.active,.on){background:#284b5b;border-color:#4b7184}
+.nav-btn.primary,.lab-btn.active{background:var(--accent);border-color:var(--accent);color:var(--card)}
+.prog-track{flex:1;height:5px;background:var(--line);border-radius:5px}#progFill{background:var(--green);height:100%;border-radius:5px}
+#penCanvas{width:100%;height:calc(100dvh - 104px);position:absolute;left:0;top:52px;pointer-events:none}#penCanvas.drawing{pointer-events:auto;touch-action:none;cursor:crosshair}
+.slide.active{display:flex!important;height:100%;align-items:center;justify-content:center;padding:14px 3vw}
+.slide-inner{width:min(100%,1430px);display:grid;gap:var(--space);grid-template-columns:minmax(0,1fr)}
+h1,h2{margin:0;text-wrap:balance;line-height:1.14;letter-spacing:-.02em}
+h1{font-size:clamp(26px,min(3.1vw,4.4vh),54px);font-family:Georgia,"Songti SC",serif}
+.lang-zh h1{line-height:1.25;letter-spacing:.01em}
+h2{font-size:1.12em}.eyebrow,.ask-badge,.aha-badge,.kicker{font-size:16px;color:var(--accent);font-weight:700;letter-spacing:.045em}.aha-badge{color:var(--green)}
+.story-card,.ask-card,.reveal-card,.compare-item,.metric,.line-card,.frq-prompt,.frq-rubric,.cls-item,.factlist,.question-brief,.mcq-exp,.mcq-coach{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:var(--space) 1em}
+.ask-card,.reveal-card{border-left:4px solid var(--accent);background:var(--accent-soft)}
+.reveal-card,.mcq-exp,.frq-rubric{border-left:4px solid var(--green);background:var(--green-soft)}
+.compare-grid,.split-stage,.frq,.mcq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1em}
+.compare-col,.cls-list,.metric-grid,.question-brief,.options,.lab-panel,.frq-col{display:grid;gap:var(--space);grid-template-columns:minmax(0,1fr);align-content:center}
+.compare-col{grid-template-rows:auto 1fr 1fr}.compare-item,.line-card,.cls-item{display:flex;align-items:center;gap:1em}
+.line-card{font-size:1.13em;padding:1em 1.2em}.line-card>b{font-size:1.4em;color:var(--accent);font-family:Georgia,serif}.line-card:last-child{background:var(--green-soft)}
+.econ-table{width:100%;border-spacing:0;border-collapse:separate;table-layout:auto;font-size:clamp(16px,2.35vh,24px);text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+th,td{padding:clamp(3px,.83vh,10px) 8px;vertical-align:middle;line-height:1.22;text-align:center;word-break:normal}
+th{background:var(--nav);color:#f9fbfa}th:first-child{border-radius:9px 0 0}th:last-child{border-radius:0 9px 0 0}
+td{border-top:1px solid var(--line)}tr:nth-child(even) td{background:var(--accent-soft)}
+.cls-btns,.lab-controls{flex-wrap:wrap}.cls-btns{justify-content:flex-end;max-width:54%}
+.cls-item{font-size:clamp(16px,2.5vh,24px);padding:.47em .85em}.cls-list,.options{gap:7px}
+.lab-btn,.cls-btn{padding:6px 10px}.ok,.correct{color:var(--green);background:var(--green-soft);border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.bad,.wrong{color:var(--warm);border-color:var(--warm);background:var(--warm-soft)}
+.split-stage{grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);align-items:center}
+.lab-panel{align-content:center}.lab-panel label{display:grid;gap:5px;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--green);height:24px;margin:0}
+.readout{font-weight:600;color:var(--accent)}.metric{font-weight:550}.metric:last-child{background:var(--green-soft)}
+.figure{background:var(--card);padding:6px 10px;border:1px solid var(--line);border-radius:14px;min-width:0}
+svg{width:100%;height:auto;max-height:calc(100vh - 281px);display:block}
+svg text{font:600 20px system-ui,sans-serif;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+.factlist{display:grid;border:0;padding:.8em}
+.factlist>div{display:grid;gap:4px;color:var(--muted);padding:.6em 0}.factlist>div+div{border-top:1px solid var(--line)}
+.factlist b{font-size:1.32em;color:var(--ink)}.figure .abbr-svg-key{line-height:1.24;padding:5px 8px}
+.frq,.mcq{font-size:clamp(16px,min(1.56vw,2.45vh),24px);line-height:1.32}
+.frq-prompt,.frq-rubric{line-height:1.45}.frq br{display:block;content:"";margin-bottom:.55em}
+.frq-input{background:var(--card);padding:12px;resize:none;width:100%;height:25vh;border:1px solid var(--line);border-radius:10px}
+.frq-col{align-content:start}.frq-col:has(.shown) textarea{display:none}.frq-rubric.shown,.mcq-exp.shown{display:block!important}
+.mcq-opt{display:flex;align-items:center;text-align:left;gap:.7em;font-weight:480;padding:.48em .75em;font-size:inherit;min-height:2.45em}
+.mcq-opt>b{min-width:1.3em;color:var(--accent);font-weight:700}.mcq-opt.correct>b{color:var(--green)}
+.question-brief{font-weight:560;align-content:start}.mcq-coach,.mcq-exp{font-size:clamp(16px,2.35vh,23px);padding:.6em .84em}
+.mcq-coach{color:var(--accent);background:var(--accent-soft)}.mcq .figure{padding:0;border:0}
+.mcq .figure svg{max-height:calc(100vh - 388px)}
+.mcq .econ-table{font-size:16px}.mcq.stim{align-items:start}
+.qa-tools{justify-content:space-between;gap:1em}.qa-tools strong{color:var(--accent)}
+@media(max-width:1250px){.jump-bar button{padding:4px 6px}.hud-left{gap:9px}}
+@media(max-width:1120px){.jump-bar{display:none}}
+@media(max-height:740px){.ask-badge,.aha-badge,.ask-badge+br,.aha-badge+br{display:none}.line-card{padding:.73em 1em}.frq-prompt,.frq-rubric{padding:10px 15px}}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .13s,border-color .13s}}
+
+
+button.correct,button.wrong,button.ok,button.bad{transition:none}
+h1 :is(sub,sup){font-size:.62em;vertical-align:baseline;position:relative;bottom:-.13em}
+h1 sup{bottom:.35em}
+.mcq.wide:not(.stim){grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+.mcq.stim .question-brief{padding:8px 11px;gap:6px}
+.mcq-coach,.mcq-exp{line-height:1.26}
+.mcq.stim .mcq-coach{padding:6px 10px}
+.mcq.stim .figure svg{max-height:min(calc(100vh - 412px),36vh)}
+.mcq .econ-table :is(td,th){padding:4px 6px}
+@media(max-height:790px){.mcq .options{gap:5px}.mcq-opt{padding:5px 10px;min-height:36px}.mcq.wide .mcq-opt{line-height:1.19}.mcq.wide .mcq-exp{padding:6px 9px}}
+
+
+@media(min-height:700px){.mcq.stim .figure svg{max-height:min(calc(100vh - 447px),46vh)}}
+.mcq.stim .question-brief{line-height:1.27}
+
+.mcq.stim.side .figure svg{max-height:min(calc(100vh - 352px),50vh)}
+.mcq .mcq-coach,.mcq .mcq-exp{overflow-wrap:anywhere}
+.mcq.stim.side:has(table){grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media(max-width:1090px) and (max-height:675px){.mcq.stim .econ-table :is(td,th){padding-block:3px}.mcq.stim .mcq-opt{padding-block:4px}}
+
+@media(max-width:1100px) and (max-height:700px){.mcq.stim.side .figure svg{max-height:calc(100vh - 378px)}}
+
+/* Preserve projected lettering in a physically smaller MCQ viewBox. */
+.mcq.stim svg text{font-size:21px}
+@media(max-height:790px){.mcq.stim:not(.side) svg text{font-size:24px}}
+@media(max-height:700px){.mcq.stim.side svg text{font-size:22px}.mcq.stim:not(.side) svg text{font-size:28px}}
+@media(max-width:1100px){.split-stage svg text{font-size:21px}.mcq.stim.side svg text{font-size:22px}}
+@media(max-width:1100px) and (max-height:700px){.mcq.stim.side svg text{font-size:24px}}
+
+@media(max-width:1100px){.split-stage svg text{font-size:20px}}
+
+@media(max-width:1023px),(max-height:639px){
+ :root{--base:16px;--space:7px}
+ .slide.active{padding:8px 10px}
+ .slide-inner{gap:7px;align-content:start;grid-auto-rows:max-content}
+ .slide-inner :is(.compare-grid,.compare-col,.split-stage,.mcq,.question-brief,.options,.frq,.frq-col,.lab-panel,.cls-list,.metric-grid){display:contents}
+ .slide-inner :is([data-step]:not(.shown),[data-inactive-part]),.ask-badge,.aha-badge,.ask-badge+br,.aha-badge+br{display:none!important}
+ .frq-col:has(.shown) textarea{display:none}
+ .slide-inner :is(.line-card,.story-card,.ask-card,.reveal-card,.metric,.compare-item,.frq-prompt,.frq-rubric,.mcq-exp,.mcq-coach,.cls-item,.mcq-opt,.factlist){font-size:16px;line-height:1.29;padding:7px 10px;margin:0}
+ .slide-inner :is(.lab-controls,.cls-btns){gap:4px}
+ .cls-btns{max-width:none}
+ .cls-item{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+ .cls-item>div{min-width:0!important}
+ .cls-btns{justify-content:start}
+ .cls-btn,.lab-btn,.qa-tools button{padding:5px 7px}
+ .qa-tools{gap:6px}
+ .slide-inner h1{font-size:22px;line-height:1.16}
+ .slide-inner .figure{padding:3px}
+ .slide-inner :is(.mcq.stim.side,.mcq.stim,.split-stage) .figure svg{max-height:clamp(162px,calc(100dvh - 212px),365px)}
+ .slide-inner .figure .abbr-svg-key{font-size:16px;line-height:1.17;padding:2px;margin:1px 0 0}
+ .figure .factlist>div{font-size:16px;gap:3px;padding:5px}
+ .econ-table{font-size:16px;overflow-wrap:anywhere}
+ .slide-inner .econ-table :is(th,td){padding:4px}
+ .hud,.dock{gap:5px;padding:0 8px}
+ .hud button,.dock button{padding:5px 8px}
+ .hud #slideBadge{display:none}
+ #stepHint{white-space:nowrap}
+ .mcq-opt{overflow-wrap:anywhere;appearance:none;display:grid;grid-template-columns:1.3em minmax(0,1fr);align-content:center}
+ .mcq-opt>span{min-width:0}
+ #partBtn{background:var(--accent-soft);color:var(--accent)}
 }
-html.dark {
-  --bg: #0F1722;
-  --surface: #182334;
-  --surface-alt: #1E2C40;
-  --ink: #F1F5F9;
-  --muted: #B6C3D4;
-  --line: #2B3B52;
-  --accent: #38BDF8;
-  --accent-soft: rgba(56, 189, 248, 0.14);
-  --warm: #FB923C;
-  --warm-soft: rgba(251, 146, 60, 0.14);
-  --green: #4ADE80;
-  --green-soft: rgba(74, 222, 128, 0.14);
-  --red: #F87171;
-  --red-soft: rgba(248, 113, 113, 0.15);
-  --purple: #C084FC;
-  --purple-soft: rgba(192, 132, 252, 0.15);
-  --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+@media(max-width:635px){
+ #fsBtn,#penBtn,.prog-track,.qa-tools strong .t-en{display:none}
+ .hud-right,.hud-left{gap:3px}
+ .hud,.dock{justify-content:space-between}
+ .dock button{padding:4px 6px}
+ .dock #prevBtn,.dock #nextBtn{min-width:40px}
+ .dock .nav-btn span{display:none}
+ #prevBtn::after{content:'←'}#nextBtn::after{content:'→'}
+ .hud button{padding:4px}
+ .qa-tools strong{white-space:nowrap}
+ .slide-inner .lab-panel label{padding:4px}
+ .slide-inner .econ-table{width:100%}
+ .slide-inner .econ-table:has(th:nth-child(4)),.slide-inner .econ-table:has(th:nth-child(4)) tbody{display:contents}
+ .slide-inner .econ-table:has(th:nth-child(4)) tr{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px}
+ .slide-inner .econ-table:has(th:nth-child(4)) thead{display:none}
+ .slide-inner .econ-table:has(th:nth-child(4)) td{font-weight:650}
+ .slide-inner .econ-table:has(th:nth-child(4)) td::before{content:attr(data-col);display:block;font-size:16px;font-weight:400;color:var(--muted)}
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body {
-  width: 100%; height: 100%; overflow: hidden;
-  background: var(--bg); color: var(--ink);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
+@media(max-height:480px) and (min-width:636px){
+ .slide-inner .figure .abbr-svg-key{flex:1;min-width:0}
+ .slide-inner :is(.mcq.stim.side,.mcq.stim,.split-stage) .figure:has(svg){display:flex;align-items:center;justify-content:center;gap:10px}
+ .slide-inner :is(.mcq.stim.side,.mcq.stim,.split-stage) .figure svg{max-height:calc(100dvh - 136px);width:58%;flex:none}
+ .slide-inner .mcq.stim:not(.side) .figure svg text{font-size:24px}
 }
 
-.t-zh { display: none; }
-html.lang-zh .t-en { display: none; }
-html.lang-zh .t-zh { display: inline; }
-
-.app { display: flex; flex-direction: column; width: 100%; height: 100%; }
-
-header.hud {
-  height: 52px; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 0 18px;
-  background: var(--surface); border-bottom: 1px solid var(--line);
-  z-index: 20;
-}
-.hud-left, .hud-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.course-pill {
-  font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
-  background: var(--ink); color: var(--bg); white-space: nowrap;
-}
-#slideBadge {
-  font-size: 15px; font-weight: 600; color: var(--muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;
-}
-.jump-bar { display: flex; align-items: center; gap: 4px; background: var(--surface-alt); padding: 3px; border-radius: 999px; }
-.jump-btn {
-  border: 0; background: transparent; color: var(--muted);
-  font: 600 13px/1 var(--font-sans); padding: 6px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
-}
-.jump-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
-.ctrl-btn {
-  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-  font: 600 13.5px/1 var(--font-sans); padding: 7px 11px; border-radius: 8px; cursor: pointer; white-space: nowrap;
-}
-.ctrl-btn:hover { background: var(--surface-alt); }
-.ctrl-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
-
-main#stage { position: relative; flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden; }
-.slide {
-  position: absolute; inset: 0; display: none;
-  flex-direction: column; align-items: center; justify-content: center;
-  padding: clamp(14px, 2vh, 26px) clamp(22px, 3.8vw, 56px);
-  overflow-y: auto;
-}
-.slide.active { display: flex; }
-.slide-inner { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: clamp(12px, 1.6vh, 20px); }
-
-.eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-h1.slide-title { font-family: var(--font-serif); font-size: clamp(28px, 2.85vw, 42px); line-height: 1.2; font-weight: 700; color: var(--ink); }
-.hl { color: var(--warm); }
-.hl-b { color: var(--accent); }
-.hl-g { color: var(--green); }
-.hl-r { color: var(--red); }
-.abbr { font-size: 0.78em; font-weight: 500; opacity: 0.82; font-family: var(--font-sans); }
-sub { font-size: 0.72em; line-height: 0; vertical-align: -0.22em; font-weight: 700; }
-
-/* Progressive Reveal */
-@keyframes stepIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.step-item:not(.shown) { display: none !important; }
-.step-item.shown { animation: stepIn 0.24s ease both; }
-.step-item.dimmed { opacity: 0.54; }
-
-/* Story & Discovery Cards (Big >= 20px Back-Row Text) */
-.story-card {
-  background: var(--surface); border: 1.5px solid var(--line);
-  border-left: 6px solid var(--warm); border-radius: 16px;
-  padding: 18px 24px; box-shadow: var(--shadow);
-  font-size: clamp(20px, 1.85vw, 25px); line-height: 1.48;
-}
-.ask-card {
-  background: var(--accent-soft); border: 2px solid var(--accent);
-  border-radius: 16px; padding: 18px 24px;
-  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
-}
-.ask-badge {
-  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
-  background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
-}
-.reveal-card {
-  background: var(--green-soft); border: 2px solid var(--green);
-  border-radius: 16px; padding: 18px 24px;
-  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.45; font-weight: 600;
-}
-.aha-badge {
-  display: inline-block; font-size: 14px; font-weight: 800; letter-spacing: 0.05em;
-  background: var(--green); color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
-}
-.warn-card {
-  background: var(--red-soft); border: 2px solid var(--red);
-  border-radius: 16px; padding: 18px 24px;
-  font-size: clamp(19px, 1.75vw, 23px); line-height: 1.46;
-}
-.formula-banner {
-  background: var(--surface); border: 2px solid var(--accent); border-radius: 16px;
-  padding: 16px 24px; box-shadow: var(--shadow); text-align: center;
-  font-size: clamp(21px, 2vw, 27px); font-weight: 800; color: var(--ink);
+@media(max-height:420px) and (min-width:636px){
+ .slide-inner .econ-table :is(th,td){padding-block:2px;line-height:1.16}
 }
 
-/* Discovery Number Table */
-.econ-table {
-  width: 100%; border-collapse: separate; border-spacing: 0;
-  background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px;
-  overflow: hidden; box-shadow: var(--shadow);
-  font-size: clamp(19px, 1.7vw, 23px);
-}
-.econ-table th {
-  background: var(--surface-alt); padding: 12px 16px; text-align: center;
-  font-weight: 800; color: var(--ink); border-bottom: 2px solid var(--line);
-}
-.econ-table td {
-  padding: 12px 16px; text-align: center; border-bottom: 1px solid var(--line); font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.econ-table tr:last-child td { border-bottom: 0; }
-.econ-table tr.hi-row td { background: var(--warm-soft); font-weight: 800; }
-.econ-table tr.win-row td { background: var(--green-soft); font-weight: 800; }
-.econ-table tr.step-row:not(.shown) { display: none; }
-.econ-table tr.step-row.shown { animation: stepIn 0.24s ease both; }
-.cell-reveal { opacity: 0; transition: opacity 0.25s ease; }
-.cell-reveal.shown { opacity: 1; }
+#stage{min-width:0;min-height:0}
 
-/* Stacked rows */
-.step-stack { display: flex; flex-direction: column; gap: 11px; }
-.big-row {
-  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
-  padding: 14px 20px; box-shadow: var(--shadow); display: flex; gap: 14px; align-items: flex-start;
-}
-.big-row.accent { border-left: 6px solid var(--accent); }
-.big-row.warm { border-left: 6px solid var(--warm); }
-.big-row.green { border-left: 6px solid var(--green); }
-.big-row.red { border-left: 6px solid var(--red); }
-.big-row.purple { border-left: 6px solid var(--purple); }
-.row-num {
-  flex: 0 0 38px; height: 38px; border-radius: 10px;
-  background: var(--surface-alt); color: var(--ink);
-  font-weight: 800; font-size: 19px; display: grid; place-items: center;
-}
-.row-body { flex: 1; min-width: 0; }
-.row-head { font-size: clamp(19px, 1.75vw, 23px); font-weight: 700; line-height: 1.32; margin-bottom: 3px; }
-.row-text { font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.44; color: var(--muted); }
-.row-text strong { color: var(--ink); }
-
-/* Split Graph + Guided Discovery Panel */
-.split-stage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr); gap: 22px; align-items: center; }
-.graph-card {
-  background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px;
-  padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center;
-}
-.graph-card svg { width: 100%; height: auto; max-height: min(470px, 56vh); display: block; }
-.graph-card figure { width: 100%; margin: 0; }
-.graph-card figcaption { display: none; }
-.graph-caption {
-  margin-top: 10px; width: 100%; background: var(--surface-alt); border-radius: 10px;
-  padding: 10px 14px; font-size: clamp(17px, 1.45vw, 18.5px); line-height: 1.4; color: var(--ink); font-weight: 600;
-}
-svg text.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
-.svg-step { opacity: 0; transition: opacity 0.3s ease; }
-.svg-step.shown { opacity: 1; }
-
-.step-spotlight { display: flex; flex-direction: column; gap: 10px; }
-.spot-card {
-  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
-  padding: 13px 18px; font-size: clamp(18.5px, 1.65vw, 21.5px); line-height: 1.42;
-  box-shadow: var(--shadow);
-}
-.spot-card.dimmed { padding: 9px 15px; font-size: 17.5px; line-height: 1.35; box-shadow: none; }
-.spot-card.current { border-color: var(--accent); border-width: 2.5px; background: var(--accent-soft); }
-.spot-card.warn-spot { border-color: var(--red); background: var(--red-soft); }
-.spot-card.win-spot { border-color: var(--green); background: var(--green-soft); }
-.spot-tag { display: inline-block; font-size: 13.5px; font-weight: 800; letter-spacing: 0.04em; color: var(--accent); margin-bottom: 4px; }
-.spot-card.warn-spot .spot-tag { color: var(--red); }
-.spot-card.win-spot .spot-tag { color: var(--green); }
-
-/* Compare columns */
-.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.compare-col {
-  background: var(--surface); border: 2px solid var(--line); border-radius: 16px;
-  padding: 18px 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 11px;
-}
-.compare-col.left { border-top: 6px solid var(--accent); }
-.compare-col.right { border-top: 6px solid var(--warm); }
-.compare-col h2 { font-size: clamp(20px, 1.85vw, 25px); line-height: 1.25; }
-.compare-item {
-  background: var(--surface-alt); border-radius: 10px; padding: 11px 15px;
-  font-size: clamp(18px, 1.55vw, 20.5px); line-height: 1.4;
+@media(max-width:635px), (max-height:479px) {
+ .slide-inner table.econ-table:has(tbody tr:nth-child(8)),
+ .slide-inner table.econ-table:has(tbody tr:nth-child(8)) tbody{display:contents}
+ .slide-inner table.econ-table:has(tbody tr:nth-child(8)) thead{display:none}
+ .slide-inner table.econ-table:has(tbody tr:nth-child(8)) tr{display:grid;grid-template-columns:2fr 1fr;border:1px solid var(--line);border-radius:8px}
+ .slide-inner table.econ-table:has(tbody tr:nth-child(8)) td::before{content:attr(data-col);display:block;font-size:16px;font-weight:400;color:var(--muted)}
 }
 
-/* Interactive Lab Controls */
-.lab-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 10px; width: 100%; }
-.lab-btn {
-  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
-  font: 700 15.5px/1.2 var(--font-sans); padding: 9px 14px; border-radius: 10px; cursor: pointer;
+@media(min-width:1024px) and (max-width:1110px) and (min-height:791px){
+ .mcq.stim:not(.side) svg text{font-size:22px}
 }
-.lab-btn:hover { background: var(--surface-alt); }
-.lab-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.lab-slider-row {
-  width: 100%; display: flex; align-items: center; gap: 12px;
-  background: var(--surface-alt); padding: 10px 16px; border-radius: 12px; font-size: 18px; font-weight: 700; margin-top: 8px;
+@media(min-width:1024px) and (min-height:701px) and (max-height:709px){
+ .mcq.stim:not(.side) svg text{font-size:25px}
 }
-.lab-slider-row input[type="range"] { flex: 1; height: 8px; accent-color: var(--accent); cursor: pointer; }
-.metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.metric-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; text-align: center; }
-.metric-lbl { font-size: 14.5px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
-.metric-val { font-size: clamp(20px, 1.9vw, 24px); font-weight: 800; color: var(--ink); }
 
-/* Classifier & Interactive Quiz Cards */
-.cls-list { display: flex; flex-direction: column; gap: 10px; }
-.cls-item {
-  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
-  padding: 13px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-  box-shadow: var(--shadow); font-size: clamp(18px, 1.55vw, 20.5px); font-weight: 600;
+/* Phone diagrams use an entire panel. Do not inherit 28px landscape labels in a narrow plot. */
+@media(max-width:635px) {
+ .slide-inner .mcq.stim:not(.side) svg text, .slide-inner .mcq.stim.side svg text{font-size:22px}
+ .slide-inner .mcq .figure svg{max-height:calc(100dvh - 235px)}
 }
-.cls-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.cls-btn {
-  border: 1.5px solid var(--line); background: var(--surface-alt); color: var(--ink);
-  font: 700 15.5px/1.1 var(--font-sans); padding: 8px 13px; border-radius: 9px; cursor: pointer;
-}
-.cls-btn.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); }
-.cls-btn.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); }
 
-/* Chain Builder */
-.chain-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.chain-tile {
-  border: 2px solid var(--line); background: var(--surface); color: var(--ink);
-  font: 700 18.5px/1.3 var(--font-sans); padding: 13px 16px; border-radius: 12px; cursor: pointer; box-shadow: var(--shadow);
+@media(max-width:319px) {
+ .key-tip,.course-name{display:none}
+ .dock,.hud{gap:3px;padding-inline:3px}
+ .dock .nav-btn#prevBtn,.dock .nav-btn#nextBtn{min-width:32px}
+ .slide.active{padding-inline:5px}
+ .slide-inner .mcq .figure svg text{font-size:20px}
+ .slide-inner .mcq .figure {padding-inline:0}
+ .slide-inner .qa-tools{flex-wrap:wrap}
 }
-.chain-tile:hover { border-color: var(--accent); }
-.chain-tile.picked { opacity: 0.35; pointer-events: none; }
-.chain-slot { background: var(--accent-soft); border: 2px solid var(--accent); color: var(--ink); font-size: 18.5px; font-weight: 700; padding: 11px 15px; border-radius: 12px; }
-.chain-arrow { font-size: 22px; font-weight: 800; color: var(--warm); }
+@media(max-width:420px) {
+ .slide-inner{overflow-wrap:anywhere}
+ .line-card>span{min-width:0}
+}
+@media(max-width:319px) {
+ .slide-inner .mcq.stim:not(.side) .figure svg text, .slide-inner .mcq.stim.side .figure svg text{font-size:20px}
+ .slide-inner .figure svg text{font-size:19px}
+}
+@media(max-width:420px) and (max-height:514px){
+ .slide-inner .econ-table,.slide-inner .econ-table tbody{display:contents}
+ .slide-inner .econ-table thead{display:none}
+ .slide-inner .econ-table tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));border:1px solid var(--line)}
+ .slide-inner .econ-table td::before{content:attr(data-col);display:block;font-weight:400;color:var(--muted)}
+ .slide-inner .figure.overflow-plot{display:contents}
+ .slide-inner .cls-item{display:contents}
+ .slide-inner .cls-item>.cls-btns{justify-content:flex-start}
+ .slide-inner .lab-panel .figure{padding:1px}
+ .slide-inner :is(.mcq.stim.side,.mcq.stim,.split-stage) .figure svg{max-height:calc(100dvh - 164px)}
+ .slide-inner :is(.frq-prompt,.frq-rubric,.story-card,.question-brief>div:first-child){line-height:1.22}
+ .slide-inner .frq-rubric.shown,.slide-inner .frq-prompt {padding:5px}
+}
+.slide-inner [data-long-source][data-long-source]{display:none!important}
+.slide-inner [data-continuation]{padding:6px 8px;background:var(--card);border-radius:9px;font-size:16px;line-height:1.26}
+.slide-inner .continued-feedback{border-left:3px solid var(--green);background:var(--green-soft)}
+@media(max-width:420px) and (max-height:514px){
+ .slide-inner .overflow-plot .factlist{display:contents}
+ .slide-inner .figure svg{max-height:calc(100dvh - 157px)}
+}
 
-/* MCQ & FRQ */
-.mcq-fig-box { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow); }
-.mcq-fig-box figure { margin: 0; }
-.mcq-fig-box svg { width: 100%; height: auto; max-height: 255px; display: block; }
-.mcq-fig-box figcaption { display: none; }
-.mcq-stem { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 16px 22px; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.46; box-shadow: var(--shadow); }
-.mcq-clue { background: #FEF08A; color: #162436; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
-.mcq-coach { background: var(--warm-soft); border-left: 5px solid var(--warm); border-radius: 10px; padding: 12px 16px; font-size: 18px; line-height: 1.44; }
-.mcq-opts { display: flex; flex-direction: column; gap: 8px; }
-.mcq-opt {
-  text-align: left; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
-  border-radius: 12px; padding: 11px 16px; font: 500 clamp(17px, 1.45vw, 19.5px)/1.36 var(--font-sans);
-  cursor: pointer; display: flex; gap: 11px; align-items: baseline;
-}
-.mcq-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
-.mcq-opt b { flex: 0 0 24px; font-size: 18.5px; color: var(--accent); }
-.mcq-opt.correct { background: var(--green-soft); border-color: var(--green); border-width: 2px; }
-.mcq-opt.wrong { background: var(--red-soft); border-color: var(--red); }
-.mcq-exp { background: var(--green-soft); border-left: 5px solid var(--green); border-radius: 12px; padding: 13px 18px; font-size: 18px; line-height: 1.44; display: none; }
-.mcq-exp.shown { display: block; }
-
-.frq-prompt { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 18px 24px; font-size: clamp(19px, 1.7vw, 22.5px); line-height: 1.5; box-shadow: var(--shadow); }
-.frq-input { width: 100%; min-height: 82px; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 16px; font: 500 18.5px/1.44 var(--font-sans); background: var(--surface); color: var(--ink); }
-.frq-rubric { display: none; background: var(--green-soft); border: 1.5px solid var(--green); border-radius: 14px; padding: 16px 22px; font-size: clamp(18px, 1.55vw, 20px); line-height: 1.5; }
-.frq-rubric.shown { display: block; }
-
-footer.dock {
-  height: 52px; flex-shrink: 0;
-  display: flex; align-items: center; gap: 14px; padding: 0 20px;
-  background: var(--surface); border-top: 1px solid var(--line); z-index: 20;
-}
-.nav-btn { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 700 15px/1 var(--font-sans); padding: 9px 17px; border-radius: 999px; cursor: pointer; }
-.nav-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.prog-track { flex: 1; height: 7px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; }
-#progFill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--warm)); transition: width 0.25s ease; }
-#stepHint { font-size: 15px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-canvas#penCanvas { position: fixed; inset: 52px 0 52px 0; z-index: 15; pointer-events: none; }
-canvas#penCanvas.drawing { pointer-events: auto; cursor: crosshair; }
-
-@media (max-width: 1180px) {
-  .jump-bar { display: none; }
-}
-@media (max-width: 1120px), (max-height: 800px) {
-  .slide { padding: 10px 22px; }
-  .slide-inner { gap: 9px; }
-  h1.slide-title { font-size: clamp(23px, 2.35vw, 32px); }
-  .story-card, .ask-card, .reveal-card, .warn-card { padding: 12px 16px; font-size: clamp(17.5px, 1.65vw, 20.5px); line-height: 1.38; }
-  .big-row { padding: 10px 15px; }
-  .row-head { font-size: clamp(17.5px, 1.6vw, 20px); }
-  .row-text { font-size: clamp(17px, 1.45vw, 18.5px); }
-  .spot-card { padding: 10px 14px; font-size: clamp(17px, 1.5vw, 19px); }
-  .spot-card.dimmed { padding: 7px 12px; font-size: 17px; }
-  .graph-card { padding: 10px; }
-  .graph-card svg { max-height: 44vh; }
-  .graph-caption { padding: 8px 12px; font-size: 17px; }
-  .mcq-fig-box svg { max-height: 195px; }
-  .mcq-stem { padding: 11px 15px; font-size: 17.5px; }
-  .mcq-opts { gap: 6px; }
-  .mcq-opt { padding: 8px 13px; font-size: 17px; }
-  .mcq-exp { padding: 9px 13px; font-size: 17px; }
-  .econ-table th, .econ-table td { padding: 9px 12px; font-size: 18px; }
-  .cls-item { padding: 10px 14px; font-size: 17.5px; }
-  .compare-col { padding: 13px 16px; gap: 8px; }
-  .compare-item { padding: 9px 13px; font-size: 17.5px; }
-  .frq-prompt { padding: 13px 18px; font-size: 18px; }
-  .frq-input { min-height: 64px; font-size: 17.5px; }
-  .frq-rubric { padding: 12px 16px; font-size: 17px; }
-}
-@media (max-width: 860px) {
-  .split-stage, .compare-grid { grid-template-columns: 1fr; }
-}
 
 /* === ECON_ABBR_CSS_START === */
 .abbr-full {
-  font-size: 0.78em;
+  font-size: 16px;
   font-weight: 500;
   opacity: 0.80;
   margin-left: 0.16em;
@@ -368,7 +238,7 @@ canvas#penCanvas.drawing { pointer-events: auto; cursor: crosshair; }
   white-space: normal;
 }
 h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
-  font-size: 0.48em;
+  font-size: max(16px, 0.48em);
   vertical-align: middle;
   opacity: 0.84;
 }
@@ -376,7 +246,7 @@ h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
   margin-top: 6px;
   padding: 5px 12px;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: 16px;
   line-height: 1.45;
   color: var(--muted, #94a3b8);
   background: rgba(127, 127, 127, 0.09);
@@ -393,49 +263,22 @@ h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
 /* === Portal Embed Adapter === */
 html.portal-embed .home-link,
 html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
-@media (max-width: 1180px) {
-  html.portal-embed header.hud { gap: 8px; padding-inline: 12px; }
-  html.portal-embed header.hud .pill,
-  html.portal-embed header.hud .brand-tag { max-width: 440px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  html.portal-embed header.hud .jump-tabs,
-  html.portal-embed header.hud .hud-jumps { display: none !important; }
-}
-@media (max-height: 680px) {
-  html.portal-embed .slide,
-  html.portal-embed .slide.active { justify-content: flex-start !important; overflow-y: auto !important; padding-top: 14px !important; padding-bottom: 14px !important; }
-  html.portal-embed .scene-head { margin-bottom: 10px !important; }
-}
-@media (max-width: 720px) {
-  html.portal-embed header.hud { flex-wrap: nowrap; height: 42px; min-height: 42px; padding: 0 10px; gap: 6px; }
-  html.portal-embed header.hud #slideBadge { display: none !important; }
-  html.portal-embed header.hud .controls { gap: 4px; flex-wrap: nowrap; }
-  html.portal-embed header.hud .ctrl-btn,
-  html.portal-embed header.hud .ghost-btn { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
-  html.portal-embed header.hud #replayBtn,
-  html.portal-embed header.hud #fsBtn,
-  html.portal-embed header.hud #penBtn { display: none !important; }
-  html.portal-embed .slide,
-  html.portal-embed .slide.active { justify-content: flex-start !important; align-items: stretch !important; overflow-y: auto !important; padding: 14px 12px 16px !important; }
-  html.portal-embed .footer,
-  html.portal-embed footer.dock { padding: 0 10px; gap: 6px; }
-  html.portal-embed #stepHint { font-size: 11px; white-space: nowrap; }
-}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="hud">
     <div class="hud-left">
-      <span class="course-pill">AP Macro 1.2</span>
+      <span class="course-pill"><span class="course-name">AP Macro </span>1.2</span>
       <span id="slideBadge"></span>
       <div class="jump-bar">
-        <button type="button" class="jump-btn active" data-jump="0"><span class="t-en">1. Story &amp; Intuition</span><span class="t-zh">1. 情境与推导</span></button><button type="button" class="jump-btn" data-jump="2"><span class="t-en">2. Core Model</span><span class="t-zh">2. 核心图示</span></button><button type="button" class="jump-btn" data-jump="4"><span class="t-en">3. Formula &amp; Lab</span><span class="t-zh">3. 演算与实验</span></button><button type="button" class="jump-btn" data-jump="6"><span class="t-en">4. Recap &amp; Traps</span><span class="t-zh">4. 复盘与避坑</span></button><button type="button" class="jump-btn" data-jump="7"><span class="t-en">5. AP Practice &amp; FRQ</span><span class="t-zh">5. 真题与 FRQ</span></button>
+        <button type="button" class="jump-btn active" data-jump="0"><span class="t-en">Start</span><span class="t-zh">情境</span></button><button type="button" class="jump-btn" data-jump="2"><span class="t-en">Model</span><span class="t-zh">模型</span></button><button type="button" class="jump-btn" data-jump="5"><span class="t-en">Lab</span><span class="t-zh">实验</span></button><button type="button" class="jump-btn" data-jump="7"><span class="t-en">Practice</span><span class="t-zh">练习</span></button>
       </div>
     </div>
-    <div class="hud-right">
+    <div class="hud-right controls">
       <button type="button" class="ctrl-btn" id="penBtn"><span class="t-en">Pen (D)</span><span class="t-zh">画笔 (D)</span></button>
-      <button type="button" class="ctrl-btn" id="langBtn">EN / 中文 (L)</button>
-      <button type="button" class="ctrl-btn" id="themeBtn"><span class="t-en">Dark (T)</span><span class="t-zh">黑板 (T)</span></button>
+      <button type="button" class="ctrl-btn" id="langBtn" aria-label="EN / ZH">EN / ZH<span class="key-tip"> (L)</span></button>
+      <button type="button" class="ctrl-btn" id="themeBtn"><span class="t-en">Dark<span class="key-tip"> (T)</span></span><span class="t-zh">黑板<span class="key-tip"> (T)</span></span></button>
       <button type="button" class="ctrl-btn" id="fsBtn"><span class="t-en">Full (F)</span><span class="t-zh">全屏 (F)</span></button>
     </div>
   </header>
@@ -446,13 +289,14 @@ html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
   <footer class="dock">
     <button type="button" class="nav-btn" id="prevBtn"><span class="t-en">← Prev</span><span class="t-zh">← 上一步</span></button>
     <button type="button" class="nav-btn primary" id="nextBtn"><span class="t-en">Next Step →</span><span class="t-zh">下一步 →</span></button>
+    <button id="partBtn" type="button" hidden></button>
     <div class="prog-track"><div id="progFill"></div></div>
     <span id="stepHint"></span>
   </footer>
 </div>
 
 <script>
-const SLIDES = [{"badge":"1.2 · New-Lesson Hook","badgeZh":"1.2 · 新课情境导入","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Drawing a Whole Nation’s Capacity &amp; Long-Run Growth!</span><span class=\"t-zh\">第一幕 · 一张图看懂全国产能、衰退与长期经济增长！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Consumer Goods Today vs. <span class=\"hl-g\">Capital Goods</span> for Tomorrow</span><span class=\"t-zh\">今天多造消费品，还是多造<span class=\"hl-g\">资本品</span>搏未来增长？</span></h1>\n      <div class=\"story-card step-item\" data-step=\"1\"><span class=\"t-en\">Country A puts 80% of its resources into Capital Goods (factories &amp; machines) and 20% into Consumer Goods. Country B does the exact opposite (80% consumer goods, 20% machines).</span><span class=\"t-zh\">A 国把 80% 资源投入资本品（建厂造机器），20% 产消费品；B 国刚好相反，80% 造消费品，20% 造机器。</span></div>\n      <div class=\"ask-card step-item\" data-step=\"2\">\n        <div class=\"ask-badge\"><span class=\"t-en\">ASK THE CLASS · PREDICT FIRST!</span><span class=\"t-zh\">全班先猜 · 先想再点！</span></div><br>\n        <span class=\"t-en\">15 years from now, which country’s entire <strong>PPC</strong> will have shifted FURTHER outward — and why?</span><span class=\"t-zh\">15 年后，哪一国的整条 <strong>PPC</strong> 会向外扩张得更远？为什么？</span>\n      </div>\n      <div class=\"reveal-card step-item\" data-step=\"3\">\n        <div class=\"aha-badge\"><span class=\"t-en\">DISCOVERY</span><span class=\"t-zh\">课堂顿悟</span></div><br>\n        <span class=\"t-en\"><strong>COUNTRY A!</strong> Choosing MORE Capital Goods today sacrifices some current consumption, but builds a bigger capital stock that shifts <strong>PPC (and LRAS!) outward faster</strong>!</span><span class=\"t-zh\"><strong>A 国！</strong>今天多建厂造机器虽然暂时少消费一点，但积累起庞大资本存量，推动未来 <strong>PPC（及 LRAS！）更快外移</strong>！</span>\n      </div>\n      <div class=\"story-card step-item\" data-step=\"4\" style=\"border-left-color:var(--accent);\"><span class=\"t-en\"><strong>Macro PPC Map:</strong> Inside = <strong>Recession / Cyclical Unemployment</strong>; On curve = <strong>Full Employment (Y<sub>f</sub>)</strong>; Outward Shift = <strong>Economic Growth</strong> (more resources, capital, human capital, or technology)!</span><span class=\"t-zh\"><strong>宏观 PPC 对应关系：</strong>线内 = <strong>衰退与周期性失业</strong>；线上 = <strong>充分就业（Y<sub>f</sub>）</strong>；曲线外移 = <strong>长期经济增长</strong>！</span></div>\n    "},{"badge":"1.2 · Intuition Check","badgeZh":"1.2 · 两问常识推演","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Two Common-Sense Questions Unlock the Core Logic!</span><span class=\"t-zh\">第一幕 · 两道常识追问，直接打通底层逻辑！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Avoid the #1 Macro PPC Exam Trap!</span><span class=\"t-zh\">避开宏观 PPC 最高频的一道大坑！</span></h1>\n      <div class=\"compare-grid\">\n        <div class=\"compare-col left\">\n          <h2 style=\"color:var(--accent);\"><span class=\"t-en\">Trap 1 · Unemployment Drops From 9% to 4%!</span><span class=\"t-zh\">陷阱 1 · 失业率从 9% 降到 4%！</span></h2>\n          <div class=\"compare-item step-item\" data-step=\"1\" style=\"background:var(--accent-soft);\"><span class=\"t-en\">A country recovers from recession as unemployed workers return to idle factories. Does its PPC shift outward — or does the dot move?</span><span class=\"t-zh\">衰退结束、失业工人重返闲置工厂开工，是整条 PPC 外移，还是点移动？</span></div>\n          <div class=\"compare-item step-item\" data-step=\"2\" style=\"background:var(--green-soft);\"><span class=\"t-en\"><strong>DOT MOVES FROM INSIDE TO ON THE PPC!</strong> No new factories were built — the economy simply stopped wasting existing resources!</span><span class=\"t-zh\"><strong>点从线内移到线上（PPC 本身不动）！</strong>并未新增资源或技术，只是把闲置产能重新用起来了！</span></div>\n        </div>\n        <div class=\"compare-col right\">\n          <h2 style=\"color:var(--warm);\"><span class=\"t-en\">Trap 2 · Constant vs. Increasing OC</span><span class=\"t-zh\">陷阱 2 · 直线 vs. 外凸 PPC</span></h2>\n          <div class=\"compare-item step-item\" data-step=\"3\" style=\"background:var(--accent-soft);\"><span class=\"t-en\">Why is a macro PPC usually bowed OUTWARD instead of a straight line?</span><span class=\"t-zh\">为什么宏观 PPC 通常画成向外凸出而不是直线？</span></div>\n          <div class=\"compare-item step-item\" data-step=\"4\" style=\"background:var(--warm-soft);\"><span class=\"t-en\">Resources are <strong>specialized</strong> (not equally suited to both goods) → <strong>Increasing Opportunity Cost</strong> as you shift more output to one good!</span><span class=\"t-zh\">资源具有<strong>专用性</strong>（不能完美通用）→ 越偏向单一商品，<strong>机会成本递增</strong>！</span></div>\n        </div>\n      </div>\n    "},{"badge":"1.2 · Core AP Model","badgeZh":"1.2 · 核心图示逐层拆解","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Now See Your Discovery Become the Official AP Diagram!</span><span class=\"t-zh\">第二幕 · 把刚推出的直觉画成 AP 官方核心图示！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Opportunity Cost and the Production Possibilities Curve (PPC)</span><span class=\"t-zh\">机会成本与生产可能性曲线</span></h1>\n      <div class=\"split-stage\">\n        <div class=\"graph-card\">\n          <svg class=\"lf-diagram-svg\" viewBox=\"0 0 560 260\" role=\"img\" aria-label=\"Bowed-out Production Possibilities Curve showing efficiency, unemployment, and growth\"><rect width=\"560\" height=\"260\" rx=\"8\" fill=\"#fcfcfa\"/><g stroke=\"#e6edf2\" stroke-width=\"1\"><line x1=\"76\" y1=\"80\" x2=\"446\" y2=\"80\"/><line x1=\"76\" y1=\"123\" x2=\"446\" y2=\"123\"/><line x1=\"76\" y1=\"167\" x2=\"446\" y2=\"167\"/><line x1=\"169\" y1=\"36\" x2=\"169\" y2=\"210\"/><line x1=\"261\" y1=\"36\" x2=\"261\" y2=\"210\"/><line x1=\"354\" y1=\"36\" x2=\"354\" y2=\"210\"/></g><path d=\"M76 32V210H452\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.8\"/><path d=\"M72.5 38L76 31L79.5 38 M446 206.5L453 210L446 213.5\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.5\"/><text x=\"64\" y=\"24\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Capital Goods 资本品</text><text x=\"446\" y=\"242\" text-anchor=\"end\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Consumer Goods 消费品</text><path d=\"M76 64 Q 256 76 362 210\" fill=\"none\" stroke=\"#1e5788\" stroke-width=\"2.6\"/><path d=\"M76 44 Q 302 56 420 210\" fill=\"none\" stroke=\"#1c6b5e\" stroke-width=\"2\" stroke-dasharray=\"6 4\"/><path d=\"M76 92H190V210\" fill=\"none\" stroke=\"#526677\" stroke-width=\"1.2\" stroke-dasharray=\"4 3\"/><text x=\"70\" y=\"96\" text-anchor=\"end\" font-size=\"10.8\" font-weight=\"600\" fill=\"#17324a\">24</text><text x=\"190\" y=\"225\" text-anchor=\"middle\" font-size=\"10.8\" font-weight=\"600\" fill=\"#17324a\">10</text><path d=\"M76 133H272V210\" fill=\"none\" stroke=\"#526677\" stroke-width=\"1.2\" stroke-dasharray=\"4 3\"/><text x=\"70\" y=\"137\" text-anchor=\"end\" font-size=\"10.8\" font-weight=\"600\" fill=\"#17324a\">16</text><text x=\"272\" y=\"225\" text-anchor=\"middle\" font-size=\"10.8\" font-weight=\"600\" fill=\"#17324a\">18</text><circle cx=\"190\" cy=\"92\" r=\"3.5\" fill=\"#1e5788\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"197\" y=\"84\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">A (Efficient 有效)</text><circle cx=\"272\" cy=\"133\" r=\"3.5\" fill=\"#1e5788\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"280\" y=\"129\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">B (Increasing OC)</text><circle cx=\"158\" cy=\"160\" r=\"3.5\" fill=\"#94621b\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"166\" y=\"164\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#94621b\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">U (Inefficient / 失业)</text><circle cx=\"372\" cy=\"74\" r=\"3.5\" fill=\"#a64834\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"380\" y=\"70\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#a64834\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">X (Unattainable 不可达)</text><g stroke=\"#1c6b5e\" stroke-width=\"1.8\" fill=\"none\"><line x1=\"308\" y1=\"140\" x2=\"354\" y2=\"118\"/><path d=\"M350.6 123.5L354 118L347.5 117.2\"/></g><text x=\"322\" y=\"196\" text-anchor=\"start\" font-size=\"11.5\" font-weight=\"700\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">PPC₁</text><text x=\"424\" y=\"196\" text-anchor=\"start\" font-size=\"11.2\" font-weight=\"700\" fill=\"#1c6b5e\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">PPC₂ (Growth 增长)</text></svg>\n          <div class=\"graph-caption step-item\" data-step=\"4\">\n            <span class=\"t-en\"><strong>Key Takeaway:</strong> Points inside the PPC represent unemployed or underutilized resources.</span><span class=\"t-zh\"><strong>一图口诀：</strong>高频必考：降低失业率 = 从内部点 U 移向边界曲线；提升潜在 GDP（LRAS 右移）= 整条 PPC 向外扩张。</span>\n          </div>\n        </div>\n        <div class=\"step-spotlight\">\n          \n      <div class=\"spot-card  step-item\" data-step=\"1\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 1 · READ THE MODEL</span><span class=\"t-zh\">第 1 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Distinguish a bowed-out PPCfrom a straight-line PPCbased on resource adaptability.</span><span class=\"t-zh\">定位三类点：曲线上的点（A、B、C、D）代表充分就业（Full Employment / Productive Efficiency）；内部点（U）代表资源闲置与周期性失业；</span>\n      </div>\n    \n      <div class=\"spot-card  step-item\" data-step=\"2\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 2 · READ THE MODEL</span><span class=\"t-zh\">第 2 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Calculate total and per-unit opportunity costbetween points on a PPC graph or production schedule.</span><span class=\"t-zh\">读取斜率变化：从左上向右下沿曲线移动时，曲线越来越陡峭（斜率绝对值 |ΔCapital / ΔConsumer| 递增），直观证明消费品的机会成本递增。</span>\n      </div>\n    \n      <div class=\"spot-card win-spot step-item\" data-step=\"3\">\n        <div class=\"spot-tag\"><span class=\"t-en\">STEP 3 · READ THE MODEL</span><span class=\"t-zh\">第 3 步 · 逐层看懂图示</span></div>\n        <span class=\"t-en\">Differentiate movements from inside the PPC toward the curvefrom outward shifts of the entire PPC.</span><span class=\"t-zh\">对比跨期外移：在当期曲线上选择靠近纵轴的 B 点（高资本品产出）相比靠近横轴的 C 点（高消费品产出），能更快积累机器厂房，使下一期虚线 PPC 外移得更远。</span>\n      </div>\n    \n          <div class=\"spot-card warn-spot step-item\" data-step=\"4\">\n            <div class=\"spot-tag\"><span class=\"t-en\">STEP 4 · LOCK IN THE RULE</span><span class=\"t-zh\">第 4 步 · 锁定核心判断规则</span></div>\n            <span class=\"t-en\">Points inside the PPC represent unemployed or underutilized resources.</span><span class=\"t-zh\">Points inside the PPC represent unemployed or underutilized resources.</span>\n          </div>\n        </div>\n      </div>\n    "},{"badge":"1.2 · How It Works","badgeZh":"1.2 · 核心传导机制精讲","steps":3,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 2 · Deepen the Intuition — Cause → Channel → Result!</span><span class=\"t-zh\">第二幕 · 深挖底层因果链条：诱因 → 传导 → 结果！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Why <span class=\"hl-b\">Opportunity Cost and the Production Possibilities Curve (PPC)</span> Works This Way</span><span class=\"t-zh\">彻底搞懂<span class=\"hl-b\">机会成本与生产可能性曲线</span>的底层逻辑</span></h1>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"1\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Production possibilities curve (PPC) — Key Concept</span><span class=\"t-zh\">为什么 PPC 向外凸出（机会成本递增机制）？</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Production possibilities curve (PPC): Distinguish a bowed-out PPCfrom a straight-line PPCbased on resource adaptability.</span><span class=\"t-zh\">起初扩大消费品（Consumer Goods）生产时，会优先调用最擅长生产消费品、最不擅长制造机器的要素（放弃的 Capital Goods 极少）；</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"2\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Opportunity cost — Key Concept</span><span class=\"t-zh\">短期周期波动 vs. 长期经济增长（点移动 vs. 线移动）</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Opportunity cost: Calculate total and per-unit opportunity costbetween points on a PPC graph or production schedule.</span><span class=\"t-zh\">经济衰退（Recession / Cyclical Unemployment ↑）但厂房与劳动力未损毁 → 实际生产点从 PPC 边界跌入曲线内部（如向内移至 U 点）；唯有劳动力增长、教育升级、新机器投产或技术突破 → 潜在产能上限扩张 → 整条 PPC 向右上方外移。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Law of increasing opportunity cost — Key Concept</span><span class=\"t-zh\">当期资本品选择对未来 PPC 增速的跨期传导</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Law of increasing opportunity cost: Differentiate movements from inside the PPC toward the curvefrom outward shifts of the entire PPC.</span><span class=\"t-zh\">在当期 PPC 上选偏向 Capital Goods 一端（高投资/低当期消费）→ 下一期国内 Physical Capital Stock 净增更多 → 未来潜在产出上限大幅跃升 → 未来 PPC 外移距离显著大于当期偏向 Consumer Goods 的经济体。</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"1.2 · Worked Steps","badgeZh":"1.2 · 公式与分步演算","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 3 · Earn the Formula &amp; Walk Through a Worked Example!</span><span class=\"t-zh\">第三幕 · 顺理成章记公式 + 手把手走一遍标准解题步骤！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Key Formula &amp; <span class=\"hl\">Step-by-Step</span> Application</span><span class=\"t-zh\">核心公式与<span class=\"hl\">三步标准解法</span></span></h1>\n      <div class=\"formula-banner step-item\" data-step=\"1\">Total OC of ΔX = |Y₂ − Y₁| ｜ Per-Unit OC of 1 unit of X = |Y₂ − Y₁| / |X₂ − X₁|</div>\n      <div class=\"step-stack\">\n      <div class=\"big-row accent step-item\" data-step=\"2\">\n        <div class=\"row-num\">1</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">总机会成本与单位机会成本公式 (Total vs. Per-Unit Opportunity Cost)</span><span class=\"t-zh\">解题第 1 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Total OC of ΔX = |Y₂ − Y₁| ｜ Per-Unit OC of 1 unit of X = |Y₂ − Y₁| / |X₂ − X₁|</span><span class=\"t-zh\">题干若说“经济陷入衰退、周期性失业上升”，锁定【从曲线上移向曲线内部点】；若说“移民增加劳动力、AI技术普及或实物资本增加”，锁定【整条 PPC 向外移动】。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row green step-item\" data-step=\"3\">\n        <div class=\"row-num\">2</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">PPC 形状与资源适应性判据 (PPC Curvature Rule)</span><span class=\"t-zh\">解题第 2 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Bowed-out (Concave) PPC ↔ Increasing OC（要素专用性） ｜ Linear PPC ↔ Constant OC（要素完全通用）</span><span class=\"t-zh\">在坐标 A(0,30) → B(10,24) → C(20,14) → D(30,0) 的凸出 PPC 上，从 B 移到 C 时，消费品从 10 增至 20（+10），资本品从 24 降至 14（−10）：总机会成本 = 10 单位资本品；</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row warm step-item\" data-step=\"4\">\n        <div class=\"row-num\">3</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">Worked Application Step 3</span><span class=\"t-zh\">解题第 3 步</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Points inside the PPC represent unemployed or underutilized resources.</span><span class=\"t-zh\">若继续从 C(20,14) 移到 D(30,0)，同样多产 10 单位消费品却要放弃 14 单位资本品（14 &gt; 10），验证机会成本递增；且选 B 点的国家未来 PPC 外移幅度大于选 C 点的国家。</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"1.2 · Interactive PPC Lab","badgeZh":"1.2 · PPC 曲线互动实验台","steps":1,"html":"\n          <div class=\"eyebrow\"><span class=\"t-en\">Hands-On Discovery · Slide Along the Bowed-Out PPC!</span><span class=\"t-zh\">动手实验台 · 沿着外凸 PPC 拖动，亲眼看机会成本递增与经济增长</span></div>\n          <h1 class=\"slide-title\"><span class=\"t-en\">Move Along the <span class=\"hl-b\">PPC</span> — Watch Opportunity Cost <span class=\"hl\">Rise</span></span><span class=\"t-zh\">拖动生产组合：实时观察<span class=\"hl\">机会成本递增</span>与<span class=\"hl-g\">经济增长</span></span></h1>\n          <div class=\"split-stage\">\n            <div class=\"graph-card\">\n              <svg id=\"ppcLabSvg\" viewBox=\"0 0 540 355\"></svg>\n              <div class=\"lab-slider-row\">\n                <span><span class=\"t-en\">Pizza (X)</span><span class=\"t-zh\">披萨 (X)</span> = <strong id=\"ppcXVal\">40</strong></span>\n                <input type=\"range\" id=\"ppcSlider\" min=\"0\" max=\"100\" step=\"10\" value=\"40\">\n              </div>\n              <div class=\"lab-controls\">\n                <button type=\"button\" class=\"lab-btn active\" id=\"ppcModeOn\"><span class=\"t-en\">Efficient (On Curve)</span><span class=\"t-zh\">有效率（线上）</span></button>\n                <button type=\"button\" class=\"lab-btn\" id=\"ppcModeIn\"><span class=\"t-en\">Recession (Inside)</span><span class=\"t-zh\">失业闲置（线内）</span></button>\n                <button type=\"button\" class=\"lab-btn\" id=\"ppcModeGrow\"><span class=\"t-en\">Tech / Capital Growth (Shift →)</span><span class=\"t-zh\">技术/资本增长（外移）</span></button>\n              </div>\n            </div>\n            <div class=\"step-spotlight\">\n              <div class=\"metric-grid\">\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Pizza Produced</span><span class=\"t-zh\">披萨产量</span></div><div class=\"metric-val\" id=\"ppcPizza\">40</div></div>\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Robots Produced</span><span class=\"t-zh\">机器人产量</span></div><div class=\"metric-val\" id=\"ppcRobots\">92</div></div>\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">OC of Next +10 Pizza</span><span class=\"t-zh\">多产 10 披萨的机会成本</span></div><div class=\"metric-val\" id=\"ppcOC\" style=\"color:var(--warm)\">5 Robots</div></div>\n                <div class=\"metric-box\"><div class=\"metric-lbl\"><span class=\"t-en\">Status</span><span class=\"t-zh\">资源状态</span></div><div class=\"metric-val\" id=\"ppcStat\" style=\"color:var(--green)\">Efficient</div></div>\n              </div>\n              <div class=\"spot-card current\" id=\"ppcNote\"></div>\n            </div>\n          </div>\n        "},{"badge":"1.2 · Recap & Traps","badgeZh":"1.2 · 课尾复盘与避坑清单","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 4 · End-of-Lesson Recap (Now That You Built Every Piece!)</span><span class=\"t-zh\">第四幕 · 新课总复盘与 AP 考场排雷！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Lock In the Core Rule &amp; <span class=\"hl-r\">Dodge Every AP Trap</span></span><span class=\"t-zh\">锁定核心法则 + <span class=\"hl-r\">避开全部 AP 高频陷阱</span></span></h1>\n      <div class=\"reveal-card step-item\" data-step=\"1\" style=\"padding:14px 20px;font-size:clamp(18.5px,1.65vw,21.5px);\">\n        <div class=\"aha-badge\"><span class=\"t-en\">GOLDEN RULE</span><span class=\"t-zh\">本节金句</span></div><br>\n        <span class=\"t-en\">Points inside the PPC represent unemployed or underutilized resources, points on a bowed-out PPC reflect full employment with increasing opportunity cost.</span><span class=\"t-zh\">Points inside the PPC represent unemployed or underutilized resources, points on a bowed-out PPC reflect full employment with increasing opportunity cost.</span>\n        <div style=\"margin-top:8px;font-size:17px;opacity:0.86;\"><strong>Production possibilities curve (PPC)</strong> (生产可能性曲线) &nbsp;·&nbsp; <strong>Opportunity cost</strong> (机会成本) &nbsp;·&nbsp; <strong>Law of increasing opportunity cost</strong> (机会成本递增法则) &nbsp;·&nbsp; <strong>Full employment on the PPC</strong> (PPC上的充分就业)</div>\n      </div>\n      <div class=\"step-stack\">\n      <div class=\"big-row red step-item\" data-step=\"2\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #1 · Production possibilities curve (PPC)</span><span class=\"t-zh\">混淆“失业率下降”与“PPC外移”</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Production possibilities curve (PPC) — never confuse shifts vs. movements or short-run vs.</span><span class=\"t-zh\">经济从衰退复苏、失业工人重新就业，现有资源总量并未增加，只是从PPC【内部点移向曲线上的点】；只有要素数量/质量增加或技术进步才会使整条PPC外移。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"3\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #2 · Opportunity cost</span><span class=\"t-zh\">算机会成本时弄反分子分母或漏看“per unit”</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Opportunity cost — never confuse shifts vs. movements or short-run vs. long-run!</span><span class=\"t-zh\">求“1单位X的机会成本”要用【放弃的Y变化量 ÷ 获得的X变化量（|ΔY| / |ΔX|）】；若题目问从B点移到C点的总机会成本，则直接取 |ΔY|。</span></div>\n        </div>\n      </div>\n    \n      <div class=\"big-row red step-item\" data-step=\"4\">\n        <div class=\"row-num\">!</div>\n        <div class=\"row-body\">\n          <div class=\"row-head\"><span class=\"t-en\">AP Exam Trap #3 · Law of increasing opportunity cost</span><span class=\"t-zh\">误以为当期偏好消费品也能带来同等长期增长</span></div>\n          <div class=\"row-text\"><span class=\"t-en\">Check exact definition &amp; direction of Law of increasing opportunity cost — never confuse shifts vs. movements or short-run vs.</span><span class=\"t-zh\">虽然PPC上所有点当期都具有生产效率（Productive Efficiency），但当期生产更多 Capital Goods（资本品）的国家未来资本存量增长更快，未来PPC外移幅度更大。</span></div>\n        </div>\n      </div>\n    </div>\n    "},{"badge":"1.2 · AP Practice 1/3","badgeZh":"1.2 · 课堂真题 1/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 1 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 1 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 1</h1>\n      <div class=\"split-stage\">\n        <div class=\"step-stack\">\n          <div class=\"mcq-fig-box\"><svg class=\"lf-figure\" viewBox=\"0 0 420 235\" role=\"img\" aria-label=\"Bowed-out PPC with points A(0,30), B(10,24), C(20,14), D(30,0) on curve, U(10,12) inside, and W(25,20) outside.\"><rect width=\"420\" height=\"235\" rx=\"8\" fill=\"#fcfcfa\"/><g stroke=\"#e6edf2\" stroke-width=\"1\"><line x1=\"68\" y1=\"72\" x2=\"354\" y2=\"72\"/><line x1=\"68\" y1=\"110\" x2=\"354\" y2=\"110\"/><line x1=\"68\" y1=\"148\" x2=\"354\" y2=\"148\"/><line x1=\"140\" y1=\"34\" x2=\"140\" y2=\"186\"/><line x1=\"211\" y1=\"34\" x2=\"211\" y2=\"186\"/><line x1=\"283\" y1=\"34\" x2=\"283\" y2=\"186\"/></g><path d=\"M68 30V186H360\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.8\"/><path d=\"M64.5 36L68 29L71.5 36 M354 182.5L361 186L354 189.5\" fill=\"none\" stroke=\"#17324a\" stroke-width=\"1.5\"/><text x=\"56\" y=\"22\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Capital Goods</text><text x=\"354\" y=\"218\" text-anchor=\"end\" font-size=\"11.5\" font-weight=\"650\" fill=\"#17324a\">Consumer Goods</text><path d=\"M68 48 C 166 52, 252 100, 322 186\" fill=\"none\" stroke=\"#1e5788\" stroke-width=\"2.5\"/><path d=\"M68 76H152V186\" fill=\"none\" stroke=\"#526677\" stroke-width=\"1.2\" stroke-dasharray=\"4 3\"/><text x=\"62\" y=\"80\" text-anchor=\"end\" font-size=\"10.8\" font-weight=\"600\" fill=\"#17324a\">24</text><text x=\"152\" y=\"201\" text-anchor=\"middle\" font-size=\"10.8\" font-weight=\"600\" fill=\"#17324a\">10</text><path d=\"M68 122H238V186\" fill=\"none\" stroke=\"#526677\" stroke-width=\"1.2\" stroke-dasharray=\"4 3\"/><text x=\"62\" y=\"126\" text-anchor=\"end\" font-size=\"10.8\" font-weight=\"600\" fill=\"#17324a\">14</text><text x=\"238\" y=\"201\" text-anchor=\"middle\" font-size=\"10.8\" font-weight=\"600\" fill=\"#17324a\">20</text><text x=\"62\" y=\"52\" text-anchor=\"end\" font-size=\"10.5\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">30</text><text x=\"322\" y=\"201\" text-anchor=\"middle\" font-size=\"10.5\" font-weight=\"650\" fill=\"#17324a\" stroke=\"#fcfcfa\" stroke-width=\"2.6\" paint-order=\"stroke\">30</text><circle cx=\"68\" cy=\"48\" r=\"3.5\" fill=\"#1e5788\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"75\" y=\"44\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">A</text><circle cx=\"152\" cy=\"76\" r=\"3.5\" fill=\"#1e5788\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"158\" y=\"71\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">B</text><circle cx=\"238\" cy=\"122\" r=\"3.5\" fill=\"#1e5788\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"244\" y=\"117\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">C</text><circle cx=\"322\" cy=\"186\" r=\"3.5\" fill=\"#1e5788\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"329\" y=\"181\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#1e5788\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">D</text><circle cx=\"152\" cy=\"132\" r=\"3.5\" fill=\"#94621b\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"159\" y=\"136\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#94621b\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">U(10,12)</text><circle cx=\"276\" cy=\"94\" r=\"3.5\" fill=\"#a64834\" stroke=\"#fff\" stroke-width=\"1.2\"/><text x=\"283\" y=\"90\" text-anchor=\"start\" font-size=\"11\" font-weight=\"700\" fill=\"#a64834\" stroke=\"#fcfcfa\" stroke-width=\"3\" paint-order=\"stroke\">W(25,20)</text></svg></div>\n          <div class=\"mcq-stem\">Refer to the production possibilities curve diagram provided. Suppose this national economy is initially operating at full employment and reallocates resources from <mark class=\"mcq-clue\">Point B to Point C</mark>. What is the total opportunity cost of increasing consumer goods output from 10 units to 20 units?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：在图中精确定位 Point B(10, 24) 与 Point C(20, 14)，注意题干问的是 total opportunity cost（总机会成本，而非单件成本）。横轴消费品从 10 增加到 20 的同时，纵轴资本品从 24 减少到了多少？两者之差就是被放弃的资本品总量。</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>6 units of capital goods</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>14 units of capital goods</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>20 units of consumer goods</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>10 units of capital goods</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>24 units of capital goods</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 读取图中坐标：Point B 为（消费品 10，资本品 24），Point C 为（消费品 20，资本品 14）。当经济体沿 PPC 从 B 点移动到 C 点，将消费品产量从 10 单位提高到 20 单位时，资本品产量必须从 24 单位削减至 14 单位，总共放弃了 24 − 14 = 10 单位资本品（10 units of capital goods），故 D 正确。A（30 − 24 = 6）是从 A 到 B 的机会成本；B（14）和 E（24）分别是 C 点和 B 点的剩余资本品产量而非变化量；C 错误地用所获得的消费品衡量机会成本。</div>\n        </div>\n      </div>\n    "},{"badge":"1.2 · AP Practice 2/3","badgeZh":"1.2 · 课堂真题 2/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 2 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 2 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 2</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">Two economies, Nordland and Sudland, initially share identical production possibilities curves and operate at full employment. If Nordland allocates resources to produce a <mark class=\"mcq-clue\">higher proportion of capital goods</mark> than Sudland while Sudland produces mostly consumer goods, which outcome is most likely over the next decade, ceteris paribus?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：抓住 higher proportion of capital goods（更高比例的资本品生产）。思考 Capital Goods（机器、厂房、电网）与 Consumer Goods（食品、服装）在跨期增长中的本质差异：哪一种产品留存下来能成为未来的生产要素（Factors of production）并扩张潜在产能？</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>Nordland's production possibilities curve will shift outward further than Sudland's.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>Sudland will achieve higher long-run labor productivity growth than Nordland.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>Nordland will move to an inefficient point inside its current production possibilities curve.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>Sudland's production possibilities curve will become linear while Nordland's becomes bowed inward.</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>Both nations' production possibilities curves will shift inward at the same rate due to scarcity.</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> 实物资本品（Capital Goods，如机器设备、工厂与基础设施）本身是未来的生产要素。Nordland 当期在充分就业边界上选择生产更高比例的资本品（更高的投资率），其国内实物资本存量（Physical capital stock）增长更快，因此未来十年其潜在生产能力扩张更大，PPC 向外移动的幅度将显著超过偏重当期消费的 Sudland，故 A 正确。两国当期均在 PPC 上充分就业生产，因此 C 错误；其他选项均违背经济增长原理。</div>\n        </div>\n      </div>\n    "},{"badge":"1.2 · AP Practice 3/3","badgeZh":"1.2 · 课堂真题 3/3","steps":2,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Apply What You Built · AP Practice 3 / 3</span><span class=\"t-zh\">学以致用 · 真题演练 3 / 3</span></div>\n      <h1 class=\"slide-title\">AP Practice Question 3</h1>\n      <div class=\"step-stack\">\n        <div class=\"step-stack\">\n          \n          <div class=\"mcq-stem\">During a sharp macroeconomic downturn, a nation's unemployment rate jumps from 4.5% to 9.5%, even though its <mark class=\"mcq-clue\">stock of factories, technology, and total labor force</mark> remain completely unchanged. How is this downturn represented in the production possibilities curve model?</div>\n          <div><button type=\"button\" class=\"ctrl-btn\" data-toggle-coach><span class=\"t-en\">Toggle Reading Clue</span><span class=\"t-zh\">显示 / 隐藏审题抓手</span></button></div>\n          <div class=\"mcq-coach\" style=\"display:none\">审题抓手：紧盯关键限定条件 stock of factories, technology, and total labor force remain completely unchanged（工厂、技术与总劳动力完全未变）。既然最大潜在生产能力没变，PPC 边界本身会不会移动？失业率飙升意味着实际生产点去了哪里？</div>\n        </div>\n        <div class=\"step-stack step-item\" data-step=\"2\">\n          <div class=\"mcq-opts\">\n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"0\" data-correct=\"0\">\n      <b>A</b><span>An inward shift of the entire production possibilities curve toward the origin</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"1\" data-correct=\"0\">\n      <b>B</b><span>A movement along the production possibilities curve toward consumer goods</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"2\" data-correct=\"0\">\n      <b>C</b><span>A movement from a point on or near the curve to a point deeper inside its interior</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"3\" data-correct=\"0\">\n      <b>D</b><span>An outward shift of the production possibilities curve driven by spare labor capacity</span>\n    </button>\n  \n    <button type=\"button\" class=\"mcq-opt\" data-opt=\"4\" data-correct=\"0\">\n      <b>E</b><span>A transformation of the curve from bowed-out to linear</span>\n    </button>\n  </div>\n          <div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation:</span><span class=\"t-zh\">解析：</span></strong> PPC 边界的位置取决于一国拥有的生产要素总量、质量与技术水平。题干明确指出工厂存量、技术与总劳动力完全未变，因此 PPC 曲线本身绝不移动（排除 A、D）。失业率从 4.5% 飙升至 9.5% 意味着大量劳动力与产能处于闲置状态（Underutilized resources），在图形上表现为实际产出组合点从靠近或位于 PPC 边界的位置向曲线内部深处移动（Interior point），故 C 正确。</div>\n        </div>\n      </div>\n    "},{"badge":"1.2 · AP FRQ Capstone","badgeZh":"1.2 · AP FRQ 压轴实战","steps":1,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">AP FRQ Transfer · Write or Explain Aloud Before Checking Rubric</span><span class=\"t-zh\">AP 简答题压轴实战 · 先独立作答/口述，再核对评分标准</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Macro PPC, Unemployment &amp; Capital Investment FRQ</span><span class=\"t-zh\">宏观 PPC、衰退点与资本积累 FRQ</span></h1>\n      <div class=\"frq-prompt\"><span class=\"t-en\">Draw a bowed-out PPC with <strong>Capital Goods</strong> on the vertical axis and <strong>Consumer Goods</strong> on the horizontal axis.<br>(a) Mark point <strong>R</strong> representing an economy in a recessionary gap.<br>(b) Suppose the central bank cuts interest rates, stimulating business investment in new machinery. Show what happens to the PPC in the long run.<br>(c) Explain why a drop in cyclical unemployment moves a point toward the curve rather than shifting the curve.</span><span class=\"t-zh\">画外凸 PPC（纵轴<strong>资本品</strong>、横轴<strong>消费品</strong>）。<br>(a) 标出代表衰退缺口的点 <strong>R</strong>。<br>(b) 央行降息刺激企业买新机器设备，在图上标出长期 PPC 变化。<br>(c) 解释为何周期性失业下降只引起点移动而非整线外移。</span></div>\n      <textarea class=\"frq-input\" placeholder=\"Write your quick outline here... / 先写下你的作答要点...\"></textarea>\n      <div><button type=\"button\" class=\"nav-btn primary\" data-toggle-rubric><span class=\"t-en\">Reveal / Hide AP Scoring Rubric</span><span class=\"t-zh\">展开 / 收起 AP 评分要点</span></button></div>\n      <div class=\"frq-rubric\"><span class=\"t-en\"><strong>(a) 1 pt:</strong> Point R strictly INSIDE the bowed-out PPC.<br><strong>(b) 1 pt:</strong> Higher capital formation shifts the entire <strong>PPC outward (right)</strong>.<br><strong>(c) 1 pt:</strong> Putting idle existing workers back to work uses existing capacity better without increasing total available resources or technology.</span><span class=\"t-zh\"><strong>(a) 1 分：</strong>R 标在曲线严格内部。<br><strong>(b) 1 分：</strong>更多资本形成使整条 <strong>PPC 向外右移</strong>。<br><strong>(c) 1 分：</strong>复工只是提高现有资源利用率，并未扩大资源总量或技术。</span></div>\n    "}];
+const SLIDES = [{"badge":"1.2 · New-Lesson Hook","badgeZh":"1.2 · 新课情境导入","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Drawing a Whole Nation’s Capacity &amp; Long-Run Growth!</span><span class=\"t-zh\">第一幕 · 一张图看懂全国产能、衰退与长期经济增长！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Consumer Goods Today vs. <span class=\"hl-g\">Capital Goods</span> for Tomorrow</span><span class=\"t-zh\">今天多造消费品，还是多造<span class=\"hl-g\">资本品</span>搏未来增长？</span></h1>\n      <div class=\"story-card step-item\" data-step=\"1\"><span class=\"t-en\">Country A puts 80% of its resources into Capital Goods (factories &amp; machines) and 20% into Consumer Goods. Country B does the exact opposite (80% consumer goods, 20% machines).</span><span class=\"t-zh\">A 国把 80% 资源投入资本品（建厂造机器），20% 产消费品；B 国刚好相反，80% 造消费品，20% 造机器。</span></div>\n      <div class=\"ask-card step-item\" data-step=\"2\">\n        <div class=\"ask-badge\"><span class=\"t-en\">ASK THE CLASS · PREDICT FIRST!</span><span class=\"t-zh\">全班先猜 · 先想再点！</span></div><br>\n        <span class=\"t-en\">15 years from now, which country’s entire <strong>PPC</strong> will have shifted FURTHER outward — and why?</span><span class=\"t-zh\">15 年后，哪一国的整条 <strong>PPC</strong> 会向外扩张得更远？为什么？</span>\n      </div>\n      <div class=\"reveal-card step-item\" data-step=\"3\">\n        <div class=\"aha-badge\"><span class=\"t-en\">DISCOVERY</span><span class=\"t-zh\">发现</span></div><br>\n        <span class=\"t-en\"><strong>COUNTRY A!</strong> Choosing MORE Capital Goods today sacrifices some current consumption, but builds a bigger capital stock that shifts <strong>PPC (and LRAS!) outward faster</strong>!</span><span class=\"t-zh\"><strong>A 国！</strong>今天多建厂造机器虽然暂时少消费一点，但积累起庞大资本存量，推动未来 <strong>PPC（及 LRAS！）更快外移</strong>！</span>\n      </div>\n      <div class=\"story-card step-item\" data-step=\"4\" style=\"border-left-color:var(--accent);\"><span class=\"t-en\"><strong>Macro PPC Map:</strong> Inside = <strong>Recession / Cyclical Unemployment</strong>; On curve = <strong>Full Employment (Yf)</strong>; Outward Shift = <strong>Economic Growth</strong> (more resources, capital, human capital, or technology)!</span><span class=\"t-zh\"><strong>宏观 PPC 对应关系：</strong>线内 = <strong>衰退与周期性失业</strong>；线上 = <strong>充分就业（Yf）</strong>；曲线外移 = <strong>长期经济增长</strong>！</span></div>\n    "},{"badge":"1.2 · Intuition Check","badgeZh":"1.2 · 两问常识推演","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Think it through</span><span class=\"t-zh\">对照思考</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Avoid the #1 Macro PPC Exam Trap!</span><span class=\"t-zh\">避开宏观 PPC 最高频的一道大坑！</span></h1>\n      <div class=\"compare-grid\">\n        <div class=\"compare-col left\">\n          <h2 style=\"color:var(--accent);\"><span class=\"t-en\">Trap 1 · Unemployment Drops From 9% to 4%!</span><span class=\"t-zh\">陷阱 1 · 失业率从 9% 降到 4%！</span></h2>\n          <div class=\"compare-item step-item\" data-step=\"1\" style=\"background:var(--accent-soft);\"><span class=\"t-en\">A country recovers from recession as unemployed workers return to idle factories. Does its PPC shift outward — or does the dot move?</span><span class=\"t-zh\">衰退结束、失业工人重返闲置工厂开工，是整条 PPC 外移，还是点移动？</span></div>\n          <div class=\"compare-item step-item\" data-step=\"2\" style=\"background:var(--green-soft);\"><span class=\"t-en\"><strong>DOT MOVES FROM INSIDE TO ON THE PPC!</strong> No new factories were built — the economy simply stopped wasting existing resources!</span><span class=\"t-zh\"><strong>点从线内移到线上（PPC 本身不动）！</strong>并未新增资源或技术，只是把闲置产能重新用起来了！</span></div>\n        </div>\n        <div class=\"compare-col right\">\n          <h2 style=\"color:var(--warm);\"><span class=\"t-en\">Trap 2 · Constant vs. Increasing OC</span><span class=\"t-zh\">陷阱 2 · 直线 vs. 外凸 PPC</span></h2>\n          <div class=\"compare-item step-item\" data-step=\"3\" style=\"background:var(--accent-soft);\"><span class=\"t-en\">Why is a macro PPC usually bowed OUTWARD instead of a straight line?</span><span class=\"t-zh\">为什么宏观 PPC 通常画成向外凸出而不是直线？</span></div>\n          <div class=\"compare-item step-item\" data-step=\"4\" style=\"background:var(--warm-soft);\"><span class=\"t-en\">Resources are <strong>specialized</strong> (not equally suited to both goods) → <strong>Increasing Opportunity Cost</strong> as you shift more output to one good!</span><span class=\"t-zh\">资源具有<strong>专用性</strong>（不能完美通用）→ 越偏向单一商品，<strong>机会成本递增</strong>！</span></div>\n        </div>\n      </div>\n    "},{"badge":"Model","badgeZh":"读图推导","steps":4,"html":"<h1><span class=\"t-en\">Opportunity Cost and the Production Possibilities Curve (PPC)</span><span class=\"t-zh\">机会成本与生产可能性曲线</span></h1><div class=\"split-stage\" data-model=\"macro:1.2\" data-mode=\"0\" data-value=\"0\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\" data-exact=\"1\"><span class=\"t-en\">PPC shows max output of two goods with fixed resources, illustrating scarcity and opportunity cost.</span><span class=\"t-zh\">PPC展示固定资源下两种商品的最大产出组合，体现稀缺性和机会成本。</span></div><div class=\"metric\" data-step=\"2\" data-exact=\"1\"><span class=\"t-en\">Trace the boundary. What does moving right cost in capital goods?</span><span class=\"t-zh\">沿边界向右走，多生产消费品要放弃多少资本品？</span></div><div class=\"metric\" data-step=\"3\" data-exact=\"1\"><span class=\"t-en\">Trace the guides from a marked point to both axes. Compare the two units.</span><span class=\"t-zh\">从标记点沿辅助线回到两条轴，分别读出数值和单位。</span></div><div class=\"metric\" data-step=\"4\" data-exact=\"1\"><span class=\"t-en\">Explain the marked values using the curves. Which condition makes the result hold?</span><span class=\"t-zh\">用图中的关系解释读数。这个结果需要什么条件？</span></div><div class=\"metric-grid\" data-step=\"4\"></div></div></div>"},{"badge":"Mechanism","badgeZh":"推导","steps":3,"html":"<h1><span class=\"t-en\">How does it work?</span><span class=\"t-zh\">为什么会这样？</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">Resources are specialized. Shifting production forces use less suitable factors.</span><span class=\"t-zh\">资源具有专用性。转移生产迫使使用不太合适的要素。</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">Output of the new good rises, but the other good's output falls sharply.</span><span class=\"t-zh\">新商品产出增加，但另一种商品的产出急剧下降。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">Opportunity cost increases as you produce more of the good.</span><span class=\"t-zh\">随着该商品产量增加，机会成本上升。</span></div></div>"},{"badge":"Application","badgeZh":"应用","steps":3,"html":"<h1><span class=\"t-en\">Work through a case</span><span class=\"t-zh\">一起算一遍</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">Move from B(10,24) to C(20,14). Gain 10 X, lose 10 Y.</span><span class=\"t-zh\">从B(10,24)移至C(20,14)。获得10单位X，失去10单位Y。</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">Per-unit OC of X equals 10 divided by 10, which is 1 unit of Y.</span><span class=\"t-zh\">X的单位机会成本等于10除以10，即1单位Y。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">Each additional unit of X costs exactly one unit of Y.</span><span class=\"t-zh\">每增加一单位X的成本正好是一单位Y。</span></div></div>"},{"badge":"Lab","badgeZh":"互动实验","steps":1,"html":"<h1><span class=\"t-en\">Opportunity Cost and the Production Possibilities Curve (PPC)</span><span class=\"t-zh\">机会成本与生产可能性曲线</span></h1><div class=\"split-stage\" data-model=\"macro:1.2\" data-mode=\"0\" data-value=\"0\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"lab-controls\"></div><label><span class=\"t-en\">Capital technology</span><span class=\"t-zh\">资本品技术</span><input type=\"range\" min=\"-100\" max=\"100\" step=\"25\" value=\"0\"></label><div class=\"metric-grid\" ></div></div></div>"},{"badge":"Checkpoint","badgeZh":"辨析","steps":3,"html":"<h1><span class=\"t-en\">What is wrong with this claim?</span><span class=\"t-zh\">这句话错在哪里？</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">“Any rise in output shifts the frontier outward.”</span><span class=\"t-zh\">“产量上升一定意味着生产可能性边界外移。”</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">A bakery reopens an idle oven. Its equipment and recipes have not changed.</span><span class=\"t-zh\">面包店重启闲置烤箱，设备和技术没有变化。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">Actual output can move toward the frontier while capacity stays fixed.</span><span class=\"t-zh\">实际产出可以从边界以内向边界靠近，生产能力并未改变。</span></div></div>"},{"badge":"Practice 1 / 3","badgeZh":"课堂练习 1 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice</span><span class=\"t-zh\">AP 风格练习</span> · MCQ 01</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq side stim \"><div class=\"question-brief\"><div><span class=\"t-en\">Refer to the production possibilities curve diagram provided. Suppose this national economy is initially operating at full employment and reallocates resources from Point B to Point C. What is the total opportunity cost of increasing consumer goods output from 10 units to 20 units?</span><span class=\"t-zh\">初始充分就业，资源从B点移至C点。消费品从10增至20的总机会成本是多少</span></div><div class=\"figure\"><svg viewBox=\"-12 0 590 390\" role=\"img\"><path d=\"M79 104.17 L81.27 104.73 L83.54 105.31 L85.81 105.9 L88.08 106.5 L90.34 107.11 L92.61 107.74 L94.88 108.38 L97.15 109.03 L99.42 109.69 L101.69 110.36 L103.96 111.05 L106.23 111.74 L108.5 112.45 L110.76 113.18 L113.03 113.91 L115.3 114.65 L117.57 115.41 L119.84 116.18 L122.11 116.96 L124.38 117.76 L126.65 118.56 L128.92 119.38 L131.18 120.21 L133.45 121.05 L135.72 121.9 L137.99 122.77 L140.26 123.64 L142.53 124.53 L144.8 125.43 L147.07 126.35 L149.34 127.27 L151.61 128.21 L153.87 129.16 L156.14 130.12 L158.41 131.09 L160.68 132.08 L162.95 133.08 L165.22 134.09 L167.49 135.11 L169.76 136.14 L172.03 137.18 L174.29 138.24 L176.56 139.31 L178.83 140.39 L181.1 141.48 L183.37 142.59 L185.64 143.71 L187.91 144.84 L190.18 145.98 L192.45 147.13 L194.71 148.3 L196.98 149.47 L199.25 150.66 L201.52 151.86 L203.79 153.08 L206.06 154.3 L208.33 155.54 L210.6 156.79 L212.87 158.05 L215.13 159.32 L217.4 160.6 L219.67 161.9 L221.94 163.21 L224.21 164.53 L226.48 165.86 L228.75 167.21 L231.02 168.57 L233.29 169.93 L235.55 171.32 L237.82 172.71 L240.09 174.11 L242.36 175.53 L244.63 176.96 L246.9 178.4 L249.17 179.85 L251.44 181.32 L253.71 182.79 L255.97 184.28 L258.24 185.78 L260.51 187.3 L262.78 188.82 L265.05 190.36 L267.32 191.91 L269.59 193.47 L271.86 195.04 L274.13 196.62 L276.39 198.22 L278.66 199.83 L280.93 201.45 L283.2 203.08 L285.47 204.73 L287.74 206.38 L290.01 208.05 L292.28 209.73 L294.55 211.43 L296.82 213.13 L299.08 214.85 L301.35 216.57 L303.62 218.32 L305.89 220.07 L308.16 221.83 L310.43 223.61 L312.7 225.4 L314.97 227.2 L317.24 229.01 L319.5 230.83 L321.77 232.67 L324.04 234.52 L326.31 236.38 L328.58 238.25 L330.85 240.14 L333.12 242.03 L335.39 243.94 L337.66 245.86 L339.92 247.79 L342.19 249.74 L344.46 251.7 L346.73 253.66 L349 255.64 L351.27 257.64 L353.54 259.64 L355.81 261.66 L358.08 263.68 L360.34 265.73 L362.61 267.78 L364.88 269.84 L367.15 271.92 L369.42 274.01 L371.69 276.11 L373.96 278.22 L376.23 280.34 L378.5 282.48 L380.76 284.63 L383.03 286.79 L385.3 288.96 L387.57 291.14 L389.84 293.34 L392.11 295.55 L394.38 297.77 L396.65 300 \" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"3.4\" /><path d=\"M79 104.16666666666666 L79 104.16666666666666\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><circle cx=\"79\" cy=\"104.16666666666666\" r=\"5\" fill=\"var(--violet)\" stroke=\"var(--card)\" stroke-width=\"1.6\"/><path d=\"M184.88235294117646 143.33333333333334 L184.88235294117646 300\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><path d=\"M79 143.33333333333334 L184.88235294117646 143.33333333333334\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><circle cx=\"184.88235294117646\" cy=\"143.33333333333334\" r=\"5\" fill=\"var(--violet)\" stroke=\"var(--card)\" stroke-width=\"1.6\"/><path d=\"M290.7647058823529 208.61111111111111 L290.7647058823529 300\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><path d=\"M79 208.61111111111111 L290.7647058823529 208.61111111111111\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><circle cx=\"290.7647058823529\" cy=\"208.61111111111111\" r=\"5\" fill=\"var(--violet)\" stroke=\"var(--card)\" stroke-width=\"1.6\"/><path d=\"M396.6470588235294 300 L396.6470588235294 300\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><circle cx=\"396.6470588235294\" cy=\"300\" r=\"5\" fill=\"var(--violet)\" stroke=\"var(--card)\" stroke-width=\"1.6\"/><path d=\"M79 221.66666666666669 L184.88235294117646 221.66666666666669\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><circle cx=\"184.88235294117646\" cy=\"221.66666666666669\" r=\"5\" fill=\"var(--warm)\" stroke=\"var(--card)\" stroke-width=\"1.6\"/><path d=\"M343.70588235294116 169.44444444444446 L343.70588235294116 300\" stroke=\"var(--muted)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><circle cx=\"343.70588235294116\" cy=\"169.44444444444446\" r=\"5\" fill=\"var(--warm)\" stroke=\"var(--card)\" stroke-width=\"1.6\"/><path d=\"M79 52 L79 300\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><path d=\"M79 300 L453 300\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"16\" y=\"37\" fill=\"var(--ink)\" text-anchor=\"start\" data-label=\"\"><tspan class=\"t-en\">Capital goods</tspan><tspan class=\"t-zh\">资本品</tspan></text><text x=\"552\" y=\"376\" fill=\"var(--ink)\" text-anchor=\"end\" data-label=\"\"><tspan class=\"t-en\">Consumer goods</tspan><tspan class=\"t-zh\">消费品</tspan></text><path d=\"M396.6470588235294 300 L464 287\" stroke=\"var(--accent)\" stroke-width=\"1.7\" stroke-dasharray=\"5 5\" fill=\"none\"/><text x=\"475\" y=\"293\" fill=\"var(--accent)\" text-anchor=\"start\" data-label=\"PPC\">PPC</text><path d=\"M79 221.66666666666669 L70 244.61111111111111\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"64\" y=\"250.61111111111111\" fill=\"var(--ink)\" text-anchor=\"end\" data-label=\"U:12\">U:12</text><path d=\"M79 208.61111111111111 L70 208.61111111111111\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"64\" y=\"214.61111111111111\" fill=\"var(--ink)\" text-anchor=\"end\" data-label=\"14\">14</text><path d=\"M79 143.33333333333334 L70 143.33333333333334\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"64\" y=\"149.33333333333334\" fill=\"var(--ink)\" text-anchor=\"end\" data-label=\"24\">24</text><path d=\"M79 104.16666666666666 L70 104.16666666666666\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"64\" y=\"110.16666666666666\" fill=\"var(--ink)\" text-anchor=\"end\" data-label=\"30\">30</text><path d=\"M396.6470588235294 300 L428.7647058823529 305\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"428.7647058823529\" y=\"340\" fill=\"var(--ink)\" text-anchor=\"middle\" data-label=\"30\">30</text><path d=\"M343.70588235294116 300 L359.7647058823529 305\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"359.7647058823529\" y=\"340\" fill=\"var(--ink)\" text-anchor=\"middle\" data-label=\"W:25\">W:25</text><path d=\"M290.7647058823529 300 L290.7647058823529 305\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"290.7647058823529\" y=\"340\" fill=\"var(--ink)\" text-anchor=\"middle\" data-label=\"C:20\">C:20</text><path d=\"M184.88235294117646 300 L184.88235294117646 305\" stroke=\"var(--muted)\" stroke-width=\"2\"  fill=\"none\"/><text x=\"184.88235294117646\" y=\"340\" fill=\"var(--ink)\" text-anchor=\"middle\" data-label=\"B:10\">B:10</text></svg></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"0\"><b>A</b><span><span class=\"t-en\">6 units of capital goods</span><span class=\"t-zh\">6单位资本品</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">14 units of capital goods</span><span class=\"t-zh\">14单位资本品</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">20 units of consumer goods</span><span class=\"t-zh\">20单位消费品</span></span></button><button class=\"mcq-opt\" data-correct=\"1\"><b>D</b><span><span class=\"t-en\">10 units of capital goods</span><span class=\"t-zh\">10单位资本品</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">24 units of capital goods</span><span class=\"t-zh\">24单位资本品</span></span></button><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Locate B(10,24) and C(20,14). Calculate the drop in capital goods when consumer goods rise.</span><span class=\"t-zh\">定位B(10,24)和C(20,14)。计算消费品增加时资本品的减少量。</span></div><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · D</strong>　<span class=\"t-en\">Moving from B to C increases consumer goods by 10 but reduces capital goods from 24 to 14. The opportunity cost is the 10 units of capital goods forgone.</span><span class=\"t-zh\">从B到C，消费品增10，资本品从24减至14。放弃的10单位资本品即为机会成本。陷阱：勿混淆剩余产量与变化量。</span></div></div></div>"},{"badge":"Practice 2 / 3","badgeZh":"课堂练习 2 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice</span><span class=\"t-zh\">AP 风格练习</span> · MCQ 02</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq   wide\"><div class=\"question-brief\"><div><span class=\"t-en\">Two economies, Nordland and Sudland, initially share identical production possibilities curves and operate at full employment. If Nordland allocates resources to produce a higher proportion of capital goods than Sudland while Sudland produces mostly consumer goods, which outcome is most likely over the next decade, ceteris paribus?</span><span class=\"t-zh\">诺德兰与苏德兰初始生产可能性曲线相同且充分就业。若诺德兰生产更高比例资本品而苏德兰生产消费品，十年后最可能结果是什么？</span></div><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Focus on capital goods as future production factors expanding potential capacity.</span><span class=\"t-zh\">关注资本品作为未来生产要素如何扩张潜在产能</span></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"1\"><b>A</b><span><span class=\"t-en\">Nordland's production possibilities curve will shift outward further than Sudland's.</span><span class=\"t-zh\">诺德兰的生产可能性曲线向外移动幅度大于苏德兰</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">Sudland will achieve higher long-run labor productivity growth than Nordland.</span><span class=\"t-zh\">苏德兰长期劳动生产率增长高于诺德兰</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">Nordland will move to an inefficient point inside its current production possibilities curve.</span><span class=\"t-zh\">诺德兰将移至当前生产可能性曲线内的低效点</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>D</b><span><span class=\"t-en\">Sudland's production possibilities curve will become linear while Nordland's becomes bowed inward.</span><span class=\"t-zh\">苏德兰曲线变线性而诺德兰向内弯曲</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">Both nations' production possibilities curves will shift inward at the same rate due to scarcity.</span><span class=\"t-zh\">两国曲线因稀缺性以相同速率向内移动</span></span></button><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · A</strong>　<span class=\"t-en\">Higher capital goods investment increases physical capital stock, shifting Nordland's PPC outward more than Sudland's. Both are on PPC, so C is wrong.</span><span class=\"t-zh\">高资本品投资增加实物资本存量，使诺德兰PPC外移幅度更大。两国均在PPC上，故C错。</span></div></div></div>"},{"badge":"Practice 3 / 3","badgeZh":"课堂练习 3 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice</span><span class=\"t-zh\">AP 风格练习</span> · MCQ 03</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq   wide\"><div class=\"question-brief\"><div><span class=\"t-en\">During a sharp macroeconomic downturn, a nation's unemployment rate jumps from 4.5% to 9.5%, even though its stock of factories, technology, and total labor force remain completely unchanged. How is this downturn represented in the production possibilities curve model?</span><span class=\"t-zh\">经济严重衰退期间，失业率从4.5%升至9.5%，工厂、技术和劳动力总量不变。衰退在PPC模型中如何表示？</span></div><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Unchanged resources mean the PPC boundary stays fixed. High unemployment means the economy operates inside the curve.</span><span class=\"t-zh\">资源不变则PPC边界不动。失业率高意味着经济在曲线内部运行。</span></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"0\"><b>A</b><span><span class=\"t-en\">An inward shift of the entire production possibilities curve toward the origin</span><span class=\"t-zh\">PPC曲线整体向原点向内移动</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">A movement along the production possibilities curve toward consumer goods</span><span class=\"t-zh\">沿PPC曲线向消费品方向移动</span></span></button><button class=\"mcq-opt\" data-correct=\"1\"><b>C</b><span><span class=\"t-en\">A movement from a point on or near the curve to a point deeper inside its interior</span><span class=\"t-zh\">从曲线上或附近点移至曲线内部深处</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>D</b><span><span class=\"t-en\">An outward shift of the production possibilities curve driven by spare labor capacity</span><span class=\"t-zh\">因闲置劳动力导致PPC曲线向外移动</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">A transformation of the curve from bowed-out to linear</span><span class=\"t-zh\">曲线从向外凸变为线性</span></span></button><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · C</strong>　<span class=\"t-en\">Fixed resources keep the PPC boundary static. Rising unemployment shifts the actual production point from the boundary into the interior.</span><span class=\"t-zh\">资源固定使PPC边界不变。失业率上升使实际生产点从边界移至曲线内部。</span></div></div></div>"},{"badge":"Writing","badgeZh":"简答练习","steps":1,"html":"<h1><span class=\"t-en\">Macro PPC, Unemployment &amp; Capital Investment FRQ</span><span class=\"t-zh\">宏观 PPC、衰退点与资本积累 FRQ</span></h1><div class=\"frq\"><div class=\"frq-prompt\"><span class=\"t-en\">Draw a bowed-out PPC with <strong>Capital Goods</strong> on the vertical axis and <strong>Consumer Goods</strong> on the horizontal axis.<br>(a) Mark point <strong>R</strong> representing an economy in a recessionary gap.<br>(b) Suppose the central bank cuts interest rates, stimulating business investment in new machinery. Show what happens to the PPC in the long run.<br>(c) Explain why a drop in cyclical unemployment moves a point toward the curve rather than shifting the curve.</span><span class=\"t-zh\">画外凸 PPC（纵轴<strong>资本品</strong>、横轴<strong>消费品</strong>）。<br>(a) 标出代表衰退缺口的点 <strong>R</strong>。<br>(b) 央行降息刺激企业买新机器设备，在图上标出长期 PPC 变化。<br>(c) 解释为何周期性失业下降只引起点移动而非整线外移。</span></div><div class=\"frq-col\"><div><button class=\"nav-btn primary\" data-toggle-rubric><span class=\"t-en\">Scoring Rubric</span><span class=\"t-zh\">参考评分要点</span></button></div><textarea class=\"frq-input\" aria-label=\"FRQ\"></textarea><div class=\"frq-rubric\"><span class=\"t-en\"><strong>(a) 1 pt:</strong> Point R strictly INSIDE the bowed-out PPC.<br><strong>(b) 1 pt:</strong> Higher capital formation shifts the entire <strong>PPC outward (right)</strong>.<br><strong>(c) 1 pt:</strong> Putting idle existing workers back to work uses existing capacity better without increasing total available resources or technology.</span><span class=\"t-zh\"><strong>(a) 1 分：</strong>R 标在曲线严格内部。<br><strong>(b) 1 分：</strong>更多资本形成使整条 <strong>PPC 向外右移</strong>。<br><strong>(c) 1 分：</strong>复工只是提高现有资源利用率，并未扩大资源总量或技术。</span></div></div></div>"}];
 const stage = document.getElementById('stage');
 const badgeEl = document.getElementById('slideBadge');
 const progEl = document.getElementById('progFill');
@@ -463,8 +307,10 @@ function bi(en, zh) { return '<span class="t-en">' + en + '</span><span class="t
 function isZh() { return document.documentElement.classList.contains('lang-zh'); }
 function maxSteps(idx) { return Math.max(1, SLIDES[idx]?.steps || 1); }
 
-function setLang(lang) {
+function setLang(lang,persist=true) {
   document.documentElement.classList.toggle('lang-zh', lang === 'zh');
+  document.documentElement.lang=lang;
+  if(persist)try{localStorage.setItem('ap_econ_lang',lang)}catch{}
   go(slideIdx, stepIdx);
 }
 
@@ -491,6 +337,7 @@ function applyStep(slideEl, st) {
   jumps.forEach((b, i) => b.classList.toggle('active', i === activeJump));
 }
 
+let previousPage=-1;
 function go(s, st = 1) {
   slideIdx = Math.max(0, Math.min(SLIDES.length - 1, s));
   stepIdx = Math.max(1, Math.min(maxSteps(slideIdx), st));
@@ -499,28 +346,38 @@ function go(s, st = 1) {
   const active = els[slideIdx];
   applyStep(active, stepIdx);
   const cur = SLIDES[slideIdx];
-  badgeEl.textContent = isZh() ? (cur.badgeZh || cur.badge) : cur.badge;
+  badgeEl.textContent = (isZh() ? (cur.badgeZh || cur.badge) : cur.badge).replace(/^[0-9.]+ · /,'');
   progEl.style.width = (((slideIdx + (stepIdx / maxSteps(slideIdx))) / SLIDES.length) * 100).toFixed(1) + '%';
+  document.getElementById('prevBtn').setAttribute('aria-label',isZh()?'上一步':'Previous step')
+  document.getElementById('nextBtn').setAttribute('aria-label',isZh()?'下一步':'Next step')
   hintEl.textContent = isZh()
     ? ('第 ' + (slideIdx + 1) + '/' + SLIDES.length + ' 页 · 第 ' + stepIdx + '/' + maxSteps(slideIdx) + ' 步')
     : ('Slide ' + (slideIdx + 1) + '/' + SLIDES.length + ' · Step ' + stepIdx + '/' + maxSteps(slideIdx));
-  active.scrollTop = 0;
+  const plot=active.querySelector('[data-model]');
+  if(plot)draw(plot,stepIdx);
+  if(penOn && previousPage!==slideIdx) togglePen(false);
+  previousPage=slideIdx;
+  panels();
 }
 
 function next() {
+  if(mini.matches&&pieceIndex+1<pieces.length){showPart(pieceIndex+1);return}
   if (stepIdx < maxSteps(slideIdx)) go(slideIdx, stepIdx + 1);
   else if (slideIdx < SLIDES.length - 1) go(slideIdx + 1, 1);
 }
 function prev() {
+  if(mini.matches&&pieceIndex){showPart(pieceIndex-1);return}
+  if(slideIdx===0&&stepIdx===1)return;
   if (stepIdx > 1) go(slideIdx, stepIdx - 1);
   else if (slideIdx > 0) go(slideIdx - 1, maxSteps(slideIdx - 1));
+  if(mini.matches&&pieces.length)showPart(pieces.length-1);
 }
 
 function parseHash() {
   const h = location.hash.slice(1);
   if (!h) return;
   const p = new URLSearchParams(h);
-  if (p.get('lang') === 'zh') document.documentElement.classList.add('lang-zh');
+  if(['en','zh'].includes(p.get('lang')))setLang(p.get('lang'));
   if (p.get('theme') === 'dark') document.documentElement.classList.add('dark');
   const s = Number(p.get('s'));
   const st = Number(p.get('st'));
@@ -569,7 +426,7 @@ stage.addEventListener('click', (e) => {
     const slide = opt.closest('.slide');
     slide.querySelectorAll('.mcq-opt').forEach((o) => {
       o.classList.remove('correct', 'wrong');
-      if (o.dataset.correct === '1') o.classList.add('correct');
+      if (o===opt && o.dataset.correct === '1') o.classList.add('correct');
     });
     if (opt.dataset.correct !== '1') opt.classList.add('wrong');
     const exp = slide.querySelector('.mcq-exp');
@@ -603,7 +460,9 @@ stage.addEventListener('click', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
+  if ((e.key===' '||e.key==='Enter')&&e.target.closest('button,a'))return;
+  if (e.ctrlKey||e.metaKey||e.altKey||e.isComposing||['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
+  if(e.key.toLowerCase()==='c')pCtx.clearRect(0,0,penCanvas.width,penCanvas.height);
   if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { e.preventDefault(); next(); }
   else if (e.key === 'ArrowLeft' || e.key === 'Backspace' || e.key === 'PageUp') { e.preventDefault(); prev(); }
   else if (e.key === 'l' || e.key === 'L') setLang(isZh() ? 'en' : 'zh');
@@ -612,64 +471,530 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'f' || e.key === 'F') document.getElementById('fsBtn').click();
 });
 
-
-(function initPpcLab(){
-  const svg = document.getElementById('ppcLabSvg');
-  const sl = document.getElementById('ppcSlider');
-  if (!svg || !sl) return;
-  let state = 'on';
-  const sx = (x) => 70 + x * 3.4;
-  const sy = (y) => 305 - y * 2.1;
-  const yCurve = (x, scale=1) => Math.max(0, Math.sqrt(Math.max(0, 1 - Math.pow(x / (100 * scale), 2))) * 100 * scale);
-  function drawCurve(scale, stroke, dash='') {
-    let d = '';
-    for (let x = 0; x <= 100 * scale + 0.1; x += 2) {
-      const cx = Math.min(100 * scale, x);
-      d += (d ? ' L ' : 'M ') + sx(cx).toFixed(1) + ' ' + sy(yCurve(cx, scale)).toFixed(1);
-    }
-    return '<path d="' + d + '" fill="none" stroke="' + stroke + '" stroke-width="4.2" ' + (dash ? 'stroke-dasharray="' + dash + '"' : '') + '/>';
+const COMPACT_SUB_RE=/\b(?:(Q)(d|s|m|c|e|mc|opt|soc|mkt)|(P)(m|c|e|w|d|LR)|(Y)(f|1|2)|(CS)(m|c)|(PL)(1|2)|(AD|SRAS|LRAS|SRPC|LRPC|MS|MD|MC|ATC|MR|MPC|MSC|MPB|MSB)(1|2)|(E)(d|s|xy|i)|(r|i)(1|2))\b/g;
+function model(key,mode=0,v=0,step=4){
+ const round=x=>String(+x.toFixed(2)),m=mode,t=v/100
+ const B=(a,b)=>'<span class="t-en">'+a+'</span><span class="t-zh">'+b+'</span>'
+ const C=['var(--accent)','var(--warm)','var(--green)','var(--violet)','var(--muted)']
+ let xmax=100,ymax=100,xlab='Q',ylab='P',body='',labels=[],roof=[],xt=[],yt=[],stats=[],facts=[],lower=0
+ let base=79,span=360,market=''
+ const X=x=>base+span*x/xmax,Y=y=>300-235*(y-lower)/(ymax-lower)
+ const txt=(x,y,s,a='start',c='var(--ink)')=>`<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}" data-label="${String(s).includes('<')?'':s}">${String(s).replace(/([_^])([a-zA-Z0-9€$]+)/g,(_,op,r)=>'<tspan dy="'+(op==='_'?5:-5)+'" font-size="16">'+r+'</tspan><tspan dy="'+(op==='_'?-5:5)+'">&#8203;</tspan>')}</text>`
+ const line=(x,y,z,w,c='var(--muted)',d=false)=>`<path d="M${x} ${y} L${z} ${w}" stroke="${c}" stroke-width="${d?1.7:2}" ${d?'stroke-dasharray="5 5"':''} fill="none"/>`
+ function plot(a,b,c='Q',d='P',low=0){xmax=a;ymax=b;xlab=c;ylab=d;lower=low}
+ function curve(label,f,i=0,x0=0,x1=xmax,dashed=false){
+  if(step<2)return
+  let path='',x,y,on=false
+  for(let j=0;j<=140;j++){
+   const q=x0+(x1-x0)*j/140,u=f(q)
+   if(!Number.isFinite(u)||u<lower-1e-6||u>ymax+1e-6){on=false;continue}
+   x=X(q);y=Y(u);path+=(on?'L':'M')+round(x)+' '+round(y)+' ';on=true
   }
-  function render() {
-    const x = Number(sl.value);
-    const scale = state === 'grow' ? 1.22 : 1.0;
-    const y = state === 'in' ? Math.round(yCurve(x, 1) * 0.62) : Math.round(yCurve(x, scale));
-    const yNext = x < 100 ? Math.round(yCurve(Math.min(100 * scale, x + 10), scale)) : 0;
-    const oc = x < 100 ? Math.max(1, Math.round(yCurve(x, scale) - yNext)) : 0;
-    svg.innerHTML =
-      '<line x1="70" y1="24" x2="70" y2="305" stroke="currentColor" stroke-width="2.8"/>' +
-      '<line x1="70" y1="305" x2="515" y2="305" stroke="currentColor" stroke-width="2.8"/>' +
-      '<text x="14" y="20" font-size="16" font-weight="800" fill="currentColor">Robots</text>' +
-      '<text x="456" y="335" font-size="16" font-weight="800" fill="currentColor">Pizza</text>' +
-      drawCurve(1, '#0E7490') +
-      (state === 'grow' ? drawCurve(1.22, '#15803D', '7 5') + '<text x="436" y="130" font-size="16" font-weight="800" fill="#15803D">PPC₂ (Growth!)</text>' : '') +
-      '<circle cx="' + sx(x).toFixed(1) + '" cy="' + sy(y).toFixed(1) + '" r="8.5" fill="' + (state==='in' ? '#B91C1C' : state==='grow' ? '#15803D' : '#C2410C') + '"/>' +
-      '<line x1="70" y1="' + sy(y).toFixed(1) + '" x2="' + sx(x).toFixed(1) + '" y2="' + sy(y).toFixed(1) + '" stroke="#64748B" stroke-width="2" stroke-dasharray="5 4"/>' +
-      '<line x1="' + sx(x).toFixed(1) + '" y1="' + sy(y).toFixed(1) + '" x2="' + sx(x).toFixed(1) + '" y2="305" stroke="#64748B" stroke-width="2" stroke-dasharray="5 4"/>' +
-      '<text x="58" y="' + (sy(y)+5).toFixed(1) + '" text-anchor="end" font-size="15" font-weight="800" fill="currentColor">' + y + '</text>' +
-      '<text x="' + sx(x).toFixed(1) + '" y="328" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor">' + x + '</text>';
-    document.getElementById('ppcXVal').textContent = x;
-    document.getElementById('ppcPizza').textContent = x;
-    document.getElementById('ppcRobots').textContent = y;
-    document.getElementById('ppcOC').textContent = state === 'in' ? '0 (Idle Resources!)' : (x < 100 ? oc + ' Robots' : 'Max Pizza');
-    document.getElementById('ppcStat').textContent = state === 'in' ? 'Inefficient' : state === 'grow' ? 'Growth!' : 'Efficient';
-    document.getElementById('ppcStat').style.color = state === 'in' ? 'var(--red)' : 'var(--green)';
-    document.getElementById('ppcNote').innerHTML = state === 'in'
-      ? bi('<strong>Inside PPC:</strong> Unemployment / idle factories — economy can produce MORE of both without shifting PPC!', '<strong>PPC 内部：</strong>存在失业或闲置产能，无需曲线外移即可同时增产两种商品！')
-      : state === 'grow'
-      ? bi('<strong>Outward Shift (Growth):</strong> More capital, education, or technology expands capacity so previously unattainable points become reachable!', '<strong>PPC 向外扩张（经济增长）：</strong>资本积累、教育或技术进步使原本不可能达到的组合变成现实！')
-      : bi('<strong>Bowed-Out Shape:</strong> Resources are NOT equally suited to pizza &amp; robots → each extra +10 pizzas costs <strong>MORE</strong> robots (Increasing Opportunity Cost)!', '<strong>外凸形状原因：</strong>资源并非完全通用 → 每多产 10 个披萨放弃的机器人<strong>越来越多</strong>（机会成本递增）！');
-    document.getElementById('ppcModeOn').classList.toggle('active', state === 'on');
-    document.getElementById('ppcModeIn').classList.toggle('active', state === 'in');
-    document.getElementById('ppcModeGrow').classList.toggle('active', state === 'grow');
+  if(!path)return
+  body+=`<path d="${path}" fill="none" stroke="${C[i]}" stroke-width="3.4" ${dashed?'stroke-dasharray="8 5"':''}/>`
+  if(label)labels.push({label,x,y,c:C[i]})
+ }
+ function vertical(label,q,i=2){
+  if(step<2)return
+  body+=line(X(q),Y(lower),X(q),Y(ymax),C[i])
+  roof.push({label,x:X(q),c:C[i]})
+ }
+ function dot(q,p,a=round(q),b=round(p),i=3){
+  if(step<3)return
+  if(q< -1e-6||q>xmax+1e-6||p<lower-1e-6||p>ymax+1e-6)throw Error('Out of plot '+[key,mode,v,q,p])
+  if(a!==null){xt.push({x:X(q),label:a});body+=line(X(q),Y(p),X(q),300,C[4],true)}
+  if(b!==null){yt.push({y:Y(p),label:String(b).length>5&&Number.isFinite(+b)?String(+Number(b).toFixed(1)):b});body+=line(base,Y(p),X(q),Y(p),C[4],true)}
+  body+=`<circle cx="${X(q)}" cy="${Y(p)}" r="5" fill="${C[i]}" stroke="var(--card)" stroke-width="1.6"/>`
+ }
+ function shade(points,i=2){
+  if(step>=4)body=`<polygon points="${points.map(([x,y])=>X(x)+','+Y(y)).join(' ')}" fill="${C[i]}" opacity=".29"/>`+body
+ }
+ function fill(a,b,f,g,i){const r=Array.from({length:51},(_,j)=>a+(b-a)*j/50);shade([...r.map(q=>[q,f(q)]),...r.reverse().map(q=>[q,g(q)])],i)}
+ function read(en,zh){stats.push(B(en,zh))}
+ function fact(a,b,c){facts.push([B(a,b),c])}
+ const add=(a,b,c,d)=>{read(a,b);read(c,d)}
+ function root(f,a,b){for(let i=0;i<65;i++){let h=(a+b)/2;if(f(h)>0)b=h;else a=h}return (a+b)/2}
+ const is=(...ids)=>ids.includes(key)
+ if(is('ppc-bowed-points','micro:1.3','macro:1.2')){
+  plot(34,36,B('Consumer goods','消费品'),B('Capital goods','资本品'))
+  const h=key.startsWith('ppc')?1:1+.15*t,f=x=>(30-.4*x-.02*x*x)*h
+  curve('PPC',f,0,0,30)
+  dot(0,f(0),null);dot(10,f(10),'B:10');dot(20,f(20),'C:20');dot(30,0,'30',null)
+  dot(10,12,null,'U:12',1);dot(25,20,'W:25',null,1)
+  add('B → C: +10 consumer goods.','B → C：多出 10 件消费品。','Capital given up: '+round(f(10)-f(20))+'.','放弃资本品 '+round(f(10)-f(20))+' 件。')
+ }else if(is('market-surplus','price-ceiling-calc','excise-tax-calc','world-tariff-calc')){
+  if(is('market-surplus')){plot(14,11);curve('D',x=>10-x/2);curve('S',x=>2+x/2,1);dot(8,6);dot(0,10,null);dot(0,2,null);shade([[0,10],[8,6],[0,6]]);shade([[0,2],[8,6],[0,6]],1)}
+  if(is('price-ceiling-calc')){plot(72,16);curve('D',x=>14-.15*x);curve('S',x=>2+.15*x,1);curve('P_c',()=>5,2);dot(40,8);dot(20,5);dot(60,5);dot(20,11)}
+  if(is('excise-tax-calc')){plot(66,19);curve('D',x=>17.5-.15*x);curve('S',x=>5+.1*x,1);curve('S_tax',x=>10+.1*x,2);dot(50,10);dot(30,13);dot(30,8)}
+  if(is('world-tariff-calc')){plot(94,24);curve('D',x=>22-.2*x);curve('S',x=>2+.2*x,1);curve('P_w',()=>6,2);curve('P_t',()=>8,3);dot(50,12);dot(20,6);dot(80,6);dot(30,8);dot(70,8)}
+ }else if(is('micro:2.1','macro:1.4','micro:2.2','macro:1.5','micro:2.3','micro:2.4','micro:2.6','micro:2.7','micro:2.8','micro:2.9','macro:1.6')){
+  const supply=is('micro:2.2','macro:1.5','micro:2.4'),solo=supply||is('micro:2.1','macro:1.4','micro:2.3')
+  if(solo){
+   const e=is('micro:2.3','micro:2.4'),u=supply?1:-1,h=e?[.4,.75,1.1][m]:.75,p=50+t*14,q=50+u*(p-50)/h+(e?0:(m-1)*15)
+   if(!e&&m!==1)curve((supply?'S':'D')+'_0',x=>50+u*.75*(x-50),4,0,100,true)
+   curve(supply?'S':'D',x=>p+u*h*(x-q),supply?1:0);dot(q,p)
+   read('P = '+round(p)+' · Q = '+round(q),'价格 '+round(p)+' · 数量 '+round(q))
+   if(e){
+    dot(50,50)
+    let el=round((p+50)/(h*(q+50)))
+    read(t?'Midpoint |elasticity| = '+el:'Move price away from 50.',''+(t?'中点法弹性绝对值 = '+el:'从 50 改变价格。'))
+    if(!supply)read('Total revenue = '+round(q*p),'总收益 = '+round(q*p))
+   }else read('Price moves the point. A nonprice determinant moves the curve.','自身价格改变点的位置，其他决定因素改变整条曲线。')
+  }else{
+   const trade=is('micro:2.9'),policy=is('micro:2.8'),ds=!trade&&!policy
+   const a=90+(ds&&m===0?25*t:0),b=10-(ds&&m===1?10*t:0),tax=policy&&m===2?12+12*t:0
+   const d=x=>a-.8*x,s=x=>b+.8*x,q=(a-b-tax)/1.6,p=d(q)
+   plot(108,119)
+   if(ds&&t)curve(m?'S_0':'D_0',x=>m?10+.8*x:90-.8*x,4,0,108,true)
+   curve('D',d);curve('S',s,1);dot(q,p)
+   if(trade||policy&&m<2||is('micro:2.7','macro:1.6')&&m===2){
+    const pw=trade?26:50,c=trade?pw+(m?10+10*t:0):m===2?50+20*t:m?65+12*t:35+12*t,Qd=(a-c)/.8,Qs=(c-b)/.8
+    curve(trade?(m?'P_t':'P_w'):policy?(m?'P_f':'P_c'):'P',()=>c,2);dot(Qd,c);dot(Qs,c)
+    if(trade&&m){curve('P_w',()=>pw,3);shade([[Qs,pw],[Qs,c],[Qd,c],[Qd,pw]])}
+    read('At '+round(c)+': Q_d = '+round(Qd)+', Q_s = '+round(Qs),'价格 '+round(c)+'：需求量 '+round(Qd)+'，供给量 '+round(Qs))
+    let desc=trade?['Imports','进口量']:Qd>Qs?['Shortage','短缺']:Qd<Qs?['Surplus','过剩']:['Market clears','出清']
+    read(desc[0]+' · '+round(Math.abs(Qd-Qs)),desc[1]+' · '+round(Math.abs(Qd-Qs)))
+    if(trade&&m)read('Tariff revenue = '+round((c-pw)*(Qd-Qs)),'关税收入 = '+round((c-pw)*(Qd-Qs)))
+   }else if(policy){
+    curve('S_tax',x=>s(x)+tax,3);dot(q,s(q));fill(q,50,d,s,1)
+    add('Buyer '+round(p)+' · Seller '+round(s(q)),'买方支付 '+round(p)+' · 卖方实收 '+round(s(q)),'Tax revenue '+round(q*tax)+' · DWL '+round(.5*tax*(50-q)),'税收 '+round(q*tax)+' · 无谓损失 '+round(.5*tax*(50-q)))
+   }else{
+    add('Q = '+round(q)+' · P = '+round(p),'均衡量 '+round(q)+' · 均衡价 '+round(p),'D: P = '+round(a)+' − 0.8Q · S: P = '+round(b)+' + 0.8Q','需求：P = '+round(a)+' − 0.8Q · 供给：P = '+round(b)+' + 0.8Q')
+    if(is('micro:2.6')){shade([[0,a],[q,p],[0,p]],0);shade([[0,b],[q,p],[0,p]],1);read('Consumer surplus = '+round(.5*q*(a-p))+' · Producer surplus = '+round(.5*q*(p-b)),'消费者剩余 '+round(.5*q*(a-p))+' · 生产者剩余 '+round(.5*q*(p-b)))}
+   }
   }
-  sl.addEventListener('input', render);
-  document.getElementById('ppcModeOn').onclick = () => { state = 'on'; render(); };
-  document.getElementById('ppcModeIn').onclick = () => { state = 'in'; render(); };
-  document.getElementById('ppcModeGrow').onclick = () => { state = 'grow'; render(); };
-  render();
-})();
+ }
+ else if(is('micro:3.1')){
+  plot(6,54,'L','TP');const a=[0,12,30,42,48,46,42],q=Math.round(3+2*t)
+  curve('TP',x=>a[Math.floor(x)]+(x%1)*((a[Math.ceil(x)]||0)-a[Math.floor(x)]))
+  dot(q,a[q]);add('MP = '+a[q]+' − '+a[q-1]+' = '+(a[q]-a[q-1]),'边际产量 = '+a[q]+' − '+a[q-1]+' = '+(a[q]-a[q-1]),'AP = '+a[q]+' / '+q+' = '+round(a[q]/q),'平均产量 = '+round(a[q]/q))
+ }else if(is('micro:3.3')){
+  const q=50+40*t,fn=x=>10+.005*(x-50)**2
+  // SRATC(q,K) = LRATC(q) + an avoidable mismatch cost. K=q attains the envelope.
+  const plant=[25,50,75][m],unit=x=>fn(x)+.004*(x-plant)**2
+  plot(100,40,'Q',B('Cost per unit','单位成本'))
+  curve('LRATC',fn);curve('SRATC',unit,1)
+  dot(q,fn(q));dot(q,unit(q),null);dot(plant,fn(plant),null,null,2)
+  read('Q = '+round(q)+' · Plant '+plant+' · Unit cost '+round(unit(q)),'产量 '+q+' · 厂房规格 '+plant+' · 单位成本 '+round(unit(q)))
+  read(q<50?'Economies of scale':q===50?'Long-run minimum = 10':'Diseconomies of scale',q<50?'规模经济':q===50?'长期平均成本最低为 10':'规模不经济')
+  read('With fixed input prices, the selected plant attains the envelope at Q = '+plant+'.','要素价格不变。所选厂房在产量 '+plant+' 处与长期平均成本曲线相切。')
+ }else if(is('micro:3.2','micro:3.5','micro:3.6','micro:3.7','cost-shutdown-calc')){
+  const quiz=is('cost-shutdown-calc'),inspect=is('micro:3.2','micro:3.5'),industry=is('micro:3.7')&&m===2
+  // The quiz requires a $10 minimum ATC and $11 ATC at Q=20. The minimum
+  // cannot be at 15 if MC rises to $14 by Q=20. Integrate MC from 12.5.
+  const vc=x=>x<=10?x*(6+.08*(x-10)**2):x<=12.5?60+6*(x-10)+.8*(x-10)**2:x<=20?80+10*(x-12.5)+4*(x-12.5)**2/7.5-4*(x-12.5)**3/(3*7.5**2):175+14*(x-20)+(x-20)**3/6
+  const unit=x=>x<=10?6+.08*(x-10)*(3*x-10):x<=12.5?6+1.6*(x-10):x<=20?14-4*((20-x)/7.5)**2:14+.5*(x-20)**2
+  const av=x=>quiz?(x?vc(x)/x:14):12-1.2*x+.08*x*x,mc=x=>quiz?unit(x):12-2.4*x+.24*x*x,F=45,at=x=>F/x+av(x)
+  const a=quiz?10:7.5,b=root(x=>mc(x)-at(x),a,24),price=quiz?14:m===1?av(a):m===2||industry?at(b):13+7*t,q=inspect?9+5*t:root(x=>mc(x)-price,5,24)
+  plot(quiz?25:16,quiz?22:inspect?28:24,'Q',B('Cost / price','成本 / 价格'))
+  if(is('micro:3.7')){
+   // Price passes through both panels at exactly the same y-coordinate.
+   span=164;base=75;xmax=100;ymax=26
+   const Q=50+(price-at(b))/.23
+   curve('D',x=>price-.23*(x-Q));curve('S',x=>at(b)+.23*(x-50),1)
+   dot(Q,price,round(Q))
+   for(const a of labels)market+=txt(250,a.y+5,a.label,'start',a.c)
+   labels=[];market+=line(75,55,75,300)+line(75,300,244,300)+txt(75,35,B('Market · P','市场 · 价格'))+txt(237,373,'Q','end')
+   base=316;span=166;xmax=16
+   if(step>=3)market+=line(283,Y(price),316,Y(price),C[3],true)
+  }
+  curve('MC',mc,1);if(!market)curve('AVC',av,2);curve('ATC',at)
+  if(quiz){dot(10,6);dot(12.5,10);dot(20,11);dot(20,14);curve('P',()=>14,3)}
+  else if(inspect){
+   dot(q,mc(q));dot(a,av(a));dot(b,at(b))
+   read('Q = '+round(q)+' · MC = '+round(mc(q))+' · ATC = '+round(at(q)),'产量 '+round(q)+' · 边际成本 '+round(mc(q))+' · 平均总成本 '+round(at(q)))
+   if(is('micro:3.5')){curve('MR',()=>14,3);read(mc(q)<14?'MR > MC. Expand.':'MC ≥ MR. Do not expand.',mc(q)<14?'边际收益高于边际成本，增加产量。':'边际成本不低于边际收益，不再增产。')}
+   else read('MC crosses AVC at 7.5 and ATC at ≈10.20.','MC 分别穿过 AVC 和 ATC 的最低点，产量为 7.5 和约 10.20。')
+  }else{
+   curve(market?'MR':'P = MR',()=>price,3)
+   const stop=price<av(a),profit=stop?-F:(price-at(q))*q
+   if(!stop){dot(q,price,round(q),market?null:round(price));dot(q,at(q),null,market?null:round(at(q)));fill(0,q,()=>price,()=>at(q),profit>0?2:1)}else if(!market)dot(a,av(a));else read('Shut down: P below minimum AVC.','价格低于最低平均可变成本，停产。')
+   read('P = '+round(price)+(market?' · q = ':' · Q = ')+(stop?0:round(q))+' · π = '+round(profit),'价格 '+round(price)+' · 产量 '+(stop?0:round(q))+' · 利润 '+round(profit))
+   if(m===1)read('At minimum AVC, Q = 0 and Q = 7.5 both lose $45.','停产与生产 7.5 单位均亏损 $45。')
+   else if(industry||is('micro:3.7'))read('Market price = firm MR. '+(Math.abs(profit)<1e-6?'No incentive to enter or exit.':profit>0?'Entry shifts market supply right.':'Exit shifts market supply left.'),'市场价格等于企业边际收益。'+(Math.abs(profit)<1e-6?'无进出动机。':profit>0?'进入使市场供给右移。':'退出使市场供给左移。'))
+   else read(stop?'Shut down. Fixed cost remains.':Math.abs(profit)<1e-6?'P = minimum ATC. Break even.':'Operate where rising MC meets price.',stop?'停产仍承担固定成本。':Math.abs(profit)<1e-6?'价格等于最低平均总成本，恰好保本。':'在边际成本上升段与价格交点生产。')
+  }
+ }else if(is('bridge','bridgePolicy')){
+  const d=x=>30-x,mr=x=>30-2*x,mc=x=>6.5072+8.4928*Math.exp(-.55*x)+.0034581*x**3
+  const policy=is('bridgePolicy'),sub=policy&&m===1?4:0,fee=policy&&m===2?30:0
+  const tc=x=>50.9043+fee+6.5072*x+8.4928*(1-Math.exp(-.55*x))/.55+.0034581*x**4/4
+  const at=x=>tc(x)/x,efficient=root(x=>mc(x)-d(x),0,25),opt=root(x=>mc(x)-sub-mr(x),0,20)
+  const q=policy||m===1?opt:m===2?efficient:m===3?root(x=>at(x)-d(x),14,19):10+6*t
+  plot(21,32,'Q',B('P / cost','价格 / 成本'));curve('D',d);curve('MR',mr,3,0,15);curve('MC',mc,1);curve('ATC',at,2)
+  if(sub)curve('MC − 4',x=>mc(x)-4,4)
+  dot(q,d(q));dot(q,mc(q)-sub);dot(efficient,d(efficient))
+  fill(q,efficient,d,mc,1)
+  add('Q = '+round(q)+' · P = '+round(d(q))+' · π ≈ '+round((d(q)+sub)*q-tc(q)),'产量 '+round(q)+' · 价格 '+round(d(q))+' · 利润约 '+round((d(q)+sub)*q-tc(q)),'DWL ≈ '+round(30*(efficient-q)-(efficient**2-q**2)/2-tc(efficient)+tc(q)),'无谓损失约 '+round(30*(efficient-q)-(efficient**2-q**2)/2-tc(efficient)+tc(q)))
+ }else if(is('micro:4.4')){
+  const a=x=>30-x+.1*(x-6)**2,d=x=>30-x+(m?0:4+t*3),mr=x=>d(x)-x,mc=x=>a(x)+x*(-1+.2*(x-6)),q=root(x=>mc(x)-mr(x),5,18)
+  plot(18,40,'Q',B('P / cost','价格 / 成本'));curve('ATC',a,2);curve('D',d);curve('MR',mr,3);curve('MC',mc,1);dot(q,d(q));dot(q,mc(q))
+  fill(0,q,()=>d(q),()=>a(q),2)
+  add('P = '+round(d(q))+' · ATC = '+round(a(q))+' · Q = '+round(q),'价格 '+round(d(q))+' · 平均总成本 '+round(a(q))+' · 产量 '+round(q),m?'Tangent at Q = 6. Minimum ATC is at 11.':'Profit attracts entry. Demand per firm falls.',m?'在 Q = 6 相切，平均总成本在 Q = 11 最低。':'利润吸引新企业进入，每家企业需求下降。')
+ }else if(is('micro:4.1','micro:4.3','micro:6.4','water','monopoly-profit-calc')){
+  const tax=is('micro:6.4')&&m===4?4:0,permit=is('micro:6.4')&&m===3?20:0
+  const quiz=is('monopoly-profit-calc'),pd=is('micro:4.3')&&m===1,reg=is('water','micro:6.4'),f=reg?64+permit:40,d=x=>28-x,a=x=>8+tax+f/x,q=pd?20:reg?[10,16,20,10,8][m]:is('micro:4.1')?9+5*t:10,p=d(q)
+  plot(25,32,'Q',B('P / cost','价格 / 成本'));curve('D',d);if(!pd)curve('MR',x=>28-2*x,3);curve('MC',()=>8+tax,1);curve('ATC',a,2)
+  dot(q,p);dot(q,a(q));dot(20,8);dot(q,8+tax)
+  if(is('micro:4.1')){if(q<=14)dot(q,28-2*q);read('P = '+p+' · MR = '+(28-2*q),'价格 '+p+' · 边际收益 '+(28-2*q));read('Lowering the price affects earlier units too.','降价也影响原本能卖出的单位。')}else if(!quiz){
+   if(pd)fill(0,20,d,()=>8,2);else fill(q,20,d,()=>8,1)
+   read(pd?'PS = 200 · π = 200 − 40 = 160':'Q = '+q+' · P = '+p+' · π = '+round(q*(p-a(q))),pd?'生产者剩余 200，利润扣除固定成本后为 160。':'产量 '+q+' · 价格 '+p+' · 利润 '+round(q*(p-a(q))))
+   read(tax?'A $4 unit tax raises MC to $12. Output falls.':permit?'A $20 fixed fee leaves MC unchanged. Profit drops $20.':pd?'Each unit sells at willingness to pay. MR follows demand.':q===16?'P = ATC. The firm covers all costs.':q===20?'P = MC. A $64 subsidy covers the loss.':'Set MR = MC, then read price on D.',tax?'单位税 4 美元使边际成本升至 12，产量下降。':permit?'定额收费 20 美元不改边际成本，利润减少 20。':pd?'每单位按支付意愿收费，边际收益沿需求线。':q===16?'价格等于平均总成本，恰好保本。':q===20?'边际成本定价，需补贴 64 弥补亏损。':'先找 MR = MC，再从需求线上读价格。')
+  }
+ }else if(is('micro:5.4','monopsony-wage-calc')){
+  const w=x=>x<=20?4+.5*x:14+.2*(x-20)+6*(1-20/x),mp=x=>36-.6*x
+  plot(38,42,'L',B('Wage / cost','工资 / 成本'));curve('S_L',w);curve('MFC',x=>w(x)+x*(x<=20?.5:.2+120/x**2),1);curve('MRP',mp,2)
+  dot(20,24);dot(20,14);dot(30,18)
+  read(m?'Competition: L = 30, wage = 18.':'Monopsony: L = 20, wage = 14.',m?'竞争：雇用 30 人，工资 18。':'买方垄断：雇用 20 人，工资 14。')
+  read(m?'In competition, hiring firms take the wage as given.':'One buyer must raise the wage for existing workers too.',m?'竞争性市场中企业接受市场工资。':'单一买方多雇一人时还要给原有工人加薪。')
+ }else if(key.startsWith('micro:5.')){
+  const a=40+(m?0:8*t),b=4+(m?4*t:0),firm=is('micro:5.3'),q=firm?(a-18)/.6:(a-b)/1.1
+  plot(60,52,'L',B('Wage','工资'));curve('MRP',x=>a-.6*x);curve(firm?'MFC':'S_L',x=>firm?18:b+.5*x,1);dot(q,a-.6*q)
+  read('L = '+round(q)+' · W = '+round(a-.6*q),'劳动量 '+round(q)+' · 工资 '+round(a-.6*q))
+  if(firm)read('Hire while MRP exceeds the wage.','边际收益产品高于工资时增聘。')
+  else if(m)read(t>0?'Fewer workers at each wage: supply shifts left.':t<0?'More workers at each wage: supply shifts right.':'Hold demand fixed. Change workers’ willingness to work.',t>0?'同一工资下愿意工作的人减少，供给左移。':t<0?'同一工资下愿意工作的人增加，供给右移。':'固定需求，改变劳动者的工作意愿。')
+  else read(t>0?'Higher productivity raises labor demand.':t<0?'Lower productivity reduces labor demand.':'Hold supply fixed. Change labor productivity.',t>0?'生产率提高，劳动需求上升。':t<0?'生产率降低，劳动需求下降。':'固定供给，改变劳动生产率。')
+ }else if(is('micro:6.1','micro:6.2','externality-msc-calc')){
+  const pos=m===1,h=is('externality-msc-calc')?6:6+4*t,d=x=>14+(50-x)*4/15,s=x=>14+(x-50)*2/15,q=50+(pos?1:-1)*2.5*h
+  plot(86,34,'Q',B('Benefit / cost','收益 / 成本'))
+  curve('MPB',d);curve('MPC',s,1);curve(pos?'MSB':'MSC',x=>(pos?d:s)(x)+h,2)
+  dot(50,14);dot(50,14+h);dot(q,pos?s(q):d(q));fill(q,50,x=>pos?d(x)+h:d(x),x=>pos?s(x):s(x)+h,1)
+  add('Q* = '+q+' · DWL = '+round(1.25*h*h),'社会最优量 '+q+' · 无谓损失 '+round(1.25*h*h),pos?'Subsidize the external benefit.':'Tax the external cost.',''+(pos?'按边际外部收益补贴。':'按边际外部成本征税。'))
+ }else if(is('micro:6.5','lorenz-gini-calc')){
+  plot(100,100,B('Households (%)','家庭累计占比'),B('Income (%)','收入累计占比'))
+  const h=35+15*t
+  curve('45°',x=>x,4);curve('A',x=>x<=60?h*x/60:h+(100-h)*(x-60)/40);curve('B',x=>x<=60?.25*x:15+85*(x-60)/40,1)
+  dot(60,h);dot(60,15);dot(100,100)
+  read('Bottom 60% in A: '+h+'% of income.','A 国最低收入的 60% 家庭占收入的 '+h+'%。')
+  read('Top 40% in A: '+(100-h)+'%.','A 国最高收入的 40% 家庭占收入的 '+(100-h)+'%。')
+ }
+ else if(is('macro:4.6','reserve-market-ample-fig','policy')){
+  const limited=m===1,base=limited?1800:3200,r=base+(limited?1040:600)*t,ior=4+(is('policy')?t*.75:0),R=is('policy')?3200:r
+  const demand=(x,f)=>Math.max(f,Math.min(5.5,4+(2500-x)*1.5/1300)),p=demand(R,ior),before=demand(base,4)
+  plot(4100,6,B('Reserves ($bn)','准备金（十亿美元）'),B('Rate (%)','利率（%）'),2.8)
+  if(is('policy')&&t){dot(3200,4,null,'4',4);curve('D_R0',x=>demand(x,4),4,0,4100,true)}
+  curve('D_R',x=>demand(x,ior));vertical('S_R',R);dot(R,p);dot(0,5.5,null);dot(4100,ior,null)
+  read('DR 5.5% · IOR '+ior+'%','贴现率 5.5% · 准备金利率 '+ior+'%')
+  read('Policy rate: '+round(before)+'% → '+round(p)+'%','政策利率：'+round(before)+'% → '+round(p)+'%')
+  read('AD '+(p<before?'shifts right':p>before?'shifts left':'unchanged')+' (expected inflation fixed)','总需求'+(p<before?'右移':p>before?'左移':'不变')+'（预期通胀不变）')
+ }else if(is('macro:2.7')){
+  plot(100,125,B('Time','时间'),B('Real GDP','实际 GDP'))
+  const f=x=>65+.4*x+14*Math.cos(.1*x),q=50+40*t
+  curve('Y_f',x=>65+.4*x,4);curve('Y',f);dot(q,f(q))
+  read('Output gap = '+round(f(q)-65-.4*q),'产出缺口 = '+round(f(q)-65-.4*q))
+  read(f(q)>65+.4*q?'Output exceeds potential.':'Output is below potential.',f(q)>65+.4*q?'高于潜在产出。':'低于潜在产出。')
+ }else if(is('macro:3.1','macro:3.3','macro:3.4','macro:3.5','macro:3.6','macro:3.7','macro:3.8','macro:5.1','macro:5.7','output-gap')){
+  let a=200,b=0,z=100
+  if(is('macro:3.1'))a+=t*40
+  if(is('macro:3.3'))b+=t*40
+  if(is('macro:3.4','macro:5.7'))z+=t*25
+  if(is('output-gap','macro:3.5'))a-=40-40*t
+  if(is('macro:3.6')){if(m)b+=t*40;else a+=t*40}
+  if(is('macro:3.7')){a+=m?40:-40;b+=(m?40:-40)*(t+1)/2}
+  if(is('macro:3.8'))a=160+40*(t+1)
+  if(is('macro:5.1'))a+=([40,-40,0,0][m]+t*15)
+  const x=(a-b)/2,p=x+b
+  plot(178,190,is('output-gap')?B('Real GDP ($bn)','实际产出（十亿美元）'):B('Real GDP','实际 GDP'),B('Price level','价格水平'))
+  if(t&&is('macro:3.1','macro:3.3'))curve(is('macro:3.1')?'AD_0':'SRAS_0',x=>is('macro:3.1')?200-x:x,4,0,xmax,true)
+  if(!is('macro:3.3','macro:3.4','macro:5.7'))curve('AD',x=>a-x)
+  if(!is('macro:3.1','macro:3.4','macro:5.7'))curve('SRAS',x=>b+x,1)
+  if(is('macro:3.1','macro:3.3')){dot(100,is('macro:3.1')?a-100:b+100);if(is('macro:3.1'))read(t>0?'Higher autonomous spending shifts AD right.':t<0?'Lower autonomous spending shifts AD left.':'Start at the initial level of spending.',t>0?'自主支出增加，总需求右移。':t<0?'自主支出减少，总需求左移。':'从初始支出水平出发。')
+   else read(t>0?'Higher input costs shift SRAS left.':t<0?'Lower input costs shift SRAS right.':'Start at the initial input cost.',t>0?'投入成本上升，短期总供给左移。':t<0?'投入成本下降，短期总供给右移。':'从初始投入成本出发。')}
+  else{
+   vertical('LRAS',z)
+   if(is('macro:3.4','macro:5.7')){if(z!==100)vertical('LRAS_0',100,4);dot(z,lower,round(z),null);read('Potential GDP: 100 → '+z,'潜在产出：100 → '+z);read(is('macro:5.7')?'A change in productive infrastructure changes output per worker and future capacity.':'Productivity or available inputs shift capacity.',is('macro:5.7')?'基础设施存量改变劳动生产率，进而改变未来生产能力。':'生产率或可用要素改变生产能力。')}
+   else{
+    dot(x,p);dot(z,0,round(z),null)
+    read('Y = '+round(x)+' · PL = '+round(p)+' · Y_f = '+z,'实际产出 '+round(x)+' · 价格水平 '+round(p)+' · 潜在产出 '+z)
+    if(is('macro:5.1')){
+     read(['Both raise AD.','Both lower AD.','Fiscal expansion vs monetary contraction.','Fiscal contraction vs monetary expansion.'][m],['两者都扩大总需求。','两者都收缩总需求。','扩张财政对紧缩货币。','紧缩财政对扩张货币。'][m])
+     read(m<2?'Interest rate ambiguous.':'Output depends on relative strength. Real rate '+(m===2?'↑':'↓'),m<2?'利率方向不确定。':'产出看相对力度，实际利率'+(m===2?'上升':'下降'))
+    }else if(is('macro:3.7'))read(t===1?'At potential: wage pressure subsides.':m?'Low unemployment → wages and costs rise → SRAS left.':'High unemployment → wages and costs fall → SRAS right.',t===1?'恢复潜在产出，工资调整压力消退。':m?'失业率偏低 → 工资与成本上升 → 短期总供给左移。':'失业率偏高 → 工资与成本下降 → 短期总供给右移。')
+    else read('Output gap = '+round(x-z),'产出缺口 = '+round(x-z))
+   }
+  }
+ }else if(is('macro:4.5','macro:4.7','macro:5.4','macro:5.5','macro:6.3','macro:6.4','macro:6.5','macro:6.6','forex-euro-shift')){
+  let money=is('macro:4.5'),fx=key.startsWith('macro:6.')||is('forex-euro-shift'),quiz=is('forex-euro-shift'),amt=quiz?30:25*t
+  const a=160+(m||money?0:amt),b=60-(m&&!money?amt:0),x=money?50+amt:(a-b)/2,p=a-x
+  plot(104,189,fx?B('Euros (bn)','欧元（十亿）'):money?'M':B('Loanable funds','可贷资金'),fx?'$/€':money?'i (%)':'r (%)')
+  const scale=fx?100:20
+  if(amt&&!money)curve(quiz?'D_1':(m?'S_':'D_')+(fx?'€':'LF')+'1',x=>m?60+x:160-x,4,0,104,true)
+  curve(quiz?'D_2':money?'MD':'D_'+(fx?'€':'LF')+(!m&&amt?2:''),x=>a-x)
+  if(money)vertical('MS',x)
+  else curve('S_'+(fx?'€':'LF')+(m&&amt?2:''),x=>b+x,1)
+  dot(x,p,round(x),round(p/scale))
+  if(amt)dot(50,110,'50',round(110/scale),4)
+  read(fx?'$/€: 1.10 → '+round(p/100):'Rate: 5.5% → '+round(p/20)+'%',fx?'每欧元美元价：1.10 → '+round(p/100):'利率：5.5% → '+round(p/20)+'%')
+  if(is('macro:6.4'))read(!amt?'Try changing US or euro area imports.':m?(amt>0?'Euro area imports rise → euro supply rises.':'Fewer euro area imports → euro supply falls.'):(amt>0?'US imports rise → euro demand rises.':'Fewer US imports → euro demand falls.'),!amt?'试着改变两地的进口额。':m?(amt>0?'欧元区进口增加，欧元供给增加。':'欧元区进口减少，欧元供给减少。'):(amt>0?'美国进口增加，欧元需求增加。':'美国进口减少，欧元需求减少。'))
+  if(is('macro:6.6'))read('Assume stable risk and expectations. Net inflows to Europe '+(amt===0?'unchanged':(m?-amt:amt)>0?'rise.':'fall.'),'假设风险和预期不变，流入欧洲的净金融资本'+(amt===0?'不变。':(m?-amt:amt)>0?'增加。':'减少。'))
+  if(is('macro:6.5'))read(p>110?'Euro area AD tends to shift left.':p<110?'Euro area AD tends to shift right.':'AD unchanged.',p>110?'欧元区总需求趋于左移。':p<110?'欧元区总需求趋于右移。':'总需求不变。')
+  if(fx)read(p>110?'Euro appreciates. Euro area NX tends to fall.':p<110?'Euro depreciates. Euro area NX tends to rise.':'No change.',p>110?'欧元升值，欧元区净出口趋于减少。':p<110?'欧元贬值，欧元区净出口趋于增加。':'无变动。')
+  else if(is('macro:5.4'))read('Debt begins at 500. New debt = '+(500+amt)+' (net borrowing only).','期初债务 500，仅计净借款，期末为 '+(500+amt)+'。')
+  else read(money?'Money market: nominal rate.':p>110?'Higher real rates reduce private investment, other things equal.':p<110?'Lower real rates raise private investment, other things equal.':'Initial real rate. Hold investment demand fixed.',money?'货币市场看名义利率。':p>110?'其他条件不变，实际利率上升会挤出私人投资。':p<110?'其他条件不变，实际利率下降会促进私人投资。':'初始实际利率，假设私人投资需求曲线不变。')
+ }else if(is('macro:5.2','phillips-curve-points')){
+  const f=x=>x<5?3+1.5*(5-x):3-2/3*(x-5),quiz=is('phillips-curve-points'),h=quiz?5:m?3+2*t:0
+  plot(10,12,B('Unemployment (%)','失业率（%）'),B('Inflation (%)','通胀率（%）'));vertical('LRPC',5)
+  curve('SRPC_1',f);if(h)curve('SRPC_2',x=>f(x)+h,1)
+  if(quiz){dot(3,6,'A:3',null);dot(5,3,'B:5');dot(8,1,'C:8');dot(8,6,null,'D:6',1)}
+  else {let x=m?6+t*.75:5+3*t;dot(x,f(x)+h);read('u = '+round(x)+'% · π = '+round(f(x)+h)+'%','失业率 '+round(x)+'% · 通胀率 '+round(f(x)+h)+'%');read(m?'Adverse supply shock shifts SRPC up.':'A demand shock moves along SRPC.',m?'不利供给冲击使短期菲利普斯曲线上移。':'需求冲击导致沿短期曲线移动。')}
+ }else{
+  let n=10+8*t
+  if(is('micro:1.4','macro:1.3')){
+   fact('A: 12 wheat or 6 cloth','甲：12 麦或 6 布',B('1 cloth = 2 wheat','1 布 = 2 麦'))
+   fact('B: 8 wheat or 8 cloth','乙：8 麦或 8 布',B('1 cloth = 1 wheat','1 布 = 1 麦'))
+   fact('Wheat per cloth','每匹布换小麦',round(n/6))
+   read(n>6&&n<12?'Both gain: A exports wheat, B exports cloth.':'Both must beat their own opportunity cost.',n>6&&n<12?'甲出口小麦，乙出口布，双方受益。':'只有交换比率严格在两国机会成本之间，双方都获益。')
+  }else if(is('micro:1.6')){
+   let x=Math.round(4+3*t)
+   fact('Apples at $2','苹果每个 $2',x);fact('Pears at $2','梨每个 $2',8-x)
+   fact('Total utility','总效用',80-(4-x)**2*2)
+   read('Budget $16. Exchange one fruit at a time and compare total utility.','预算 $16，每次替换一个水果，比较总效用。')
+  }else if(is('micro:3.4')){
+   fact('Revenue','总收益',120);fact('Explicit costs','显性成本',80);fact('Forgone wages','放弃的工资',n*4)
+   read('Accounting profit = 40. Economic profit = '+(40-n*4),'会计利润 = 40，经济利润 = '+(40-n*4))
+  }else if(is('micro:4.5')){
+   let u=[['6, 6','1, 8'],['8, 1','3, 3']]
+   fact('A / B','甲 / 乙',B('High　 Low','高价　低价'));fact('A high','甲高价',u[0].join('　 '));fact('A low','甲低价',u[1].join('　 '))
+   read(m===0?'If B prices high, A earns 8 rather than 6 by cutting.':'If B prices low, A earns 3 rather than 1 by cutting.',m===0?'乙高价时，甲降价收益从 6 升至 8。':'乙低价时，甲降价收益从 1 升至 3。')
+   read('Payoffs: (A, B). Both choose low in equilibrium.','收益顺序为（甲，乙），均衡时双方均选低价。')
+  }else if(is('macro:2.4','macro:2.6')){
+   let p=5+2*t,x=m?12:10
+   if(is('macro:2.4')){
+    fact('Basket: two A, four B','固定篮子：2 份甲、4 份乙','2 × '+p+' + 4 × 5')
+    fact('Base cost → today','基期成本 → 本期成本','30 → '+(2*p+20))
+    fact('Price index','价格指数',round((2*p+20)/.3))
+    read('Inflation since base period: '+round((2*p+20)/.3-100)+'%','相对基期的涨幅 '+round((2*p+20)/.3-100)+'%')
+   }else{
+    fact('One final product','一种最终产品','P = '+p+' · Q = '+x)
+    fact('Nominal GDP','名义国内生产总值',p*x);fact('Real GDP at $5','基期单价 $5 的实际产出',5*x)
+    read('Only quantity changes real GDP here.','本例中只有数量变化改变实际产出。')
+   }
+  }else if(is('macro:3.2')){
+   let c=.7+.2*t,d=m?-10:10
+   fact('MPC','边际消费倾向',round(c));fact(m?'Tax change':'Spending change',m?'税收变动':'支出变动',d)
+   fact('Maximum ΔY','最大产出变化',round(m?-d*c/(1-c):d/(1-c)))
+   read(m?'Tax multiplier = −MPC / (1 − MPC)':'Spending multiplier = 1 / (1 − MPC)',m?'税收乘数 = −MPC / (1 − MPC)':'支出乘数 = 1 / (1 − MPC)')
+  }else if(is('macro:4.1','macro:4.2')){
+   if(is('macro:4.1')){
+    const p=100+10*t;fact('Price today','今日价格',p);fact('Paid in one year','一年后收回',110);fact('Yield','持有到期收益率',round((110/p-1)*100)+'%')
+    read('Zero-coupon bond. Fixed payoff, higher price, lower yield.','零息债券到期支付固定，买价越高，收益率越低。')
+   }else{
+    fact('Nominal rate','名义利率','6%');fact(m?'Actual inflation':'Expected inflation',m?'实际通胀率':'预期通胀率',n/2+'%');fact(m?'Realized real rate':'Expected real rate',m?'事后实际利率':'预期实际利率','≈ '+(6-n/2)+'%')
+    read('Approximation: real rate ≈ nominal rate − inflation.','近似：实际利率 ≈ 名义利率 − 通胀率。')
+   }
+  }
+  else if(is('macro:4.3')){
+   const x=50+v/2
+   fact('Public cash','公众现金',100-x);fact('Checking deposit','活期存款',x);fact('M1 change','M1 变化','0')
+   read('Moving cash to checking changes composition only.','现金转入活期账户只改变构成。')
+  }else if(is('macro:4.4')){
+   const rr=15+t*10,net=10000/rr-(m===1?100:0)
+   fact('Bank assets','银行资产',m===0?B('Reserves +100 · Bonds −100','准备金 +100 · 债券 −100'):B('Reserves +100','准备金 +100'))
+   fact('Bank liabilities','银行负债',m===0?'Δ = 0':B('Deposits +100','存款 +100'))
+   fact('Immediate effect','即时影响','ΔMB '+(m===1?0:'+100')+' · ΔM1 '+(m===2?'+100':0))
+   read('rr = '+rr+'% · Max Δ deposits = '+round(10000/rr)+' · Max ΔM1 = '+round(net),'准备金率 '+rr+'% · 最大新增存款 '+round(10000/rr)+' · 最大净增 M1 '+round(net))
+   read('Simple model: no cash leakage, all excess reserves lent and redeposited.','简单模型：无现金漏损，所有超额准备金贷出，贷款全部再存入银行。')
+  }else if(is('macro:5.3','macro:5.6')){
+   if(is('macro:5.3')){
+    fact('Money growth','货币增速',n+'%');fact('Real growth','实际产出增速','4%');fact('Inflation','通胀率','≈ '+(n-4)+'%')
+    read('Constant velocity. Exact rate = '+round((n-4)/1.04)+'%.','流通速度固定，精确值 '+round((n-4)/1.04)+'%。')
+   }else{
+    const g=100*((1+n/100)*(m?1.02:.98)-1);fact('Productivity','生产率',n+'%');fact('Real GDP growth','实际产出增速',round(g)+'%');fact('Per capita growth','人均实际产出增速',round((g-4)/1.04)+'%')
+    read('Output = hours × output per hour. Population grows 4%.','产出 = 工时 × 每小时产量。人口增加 4%。')
+   }
+  }else if(is('macro:6.2')){
+   const p=1.2+.4*t;fact('Dollars per euro','每欧元美元价',round(p));fact('Euros per dollar','每美元欧元价',round(1/p));fact('Cost of €100','100 欧元折合美元','$'+round(100*p))
+   read('The two quotations are reciprocals.','两种报价互为倒数。')
+  }else throw Error('Unknown model: '+key)
+ }
+ function arrange(items,field,gap,min,max){
+  const list=items.filter((e,i)=>items.findIndex(x=>x.label===e.label)===i).sort((a,b)=>a[field]-b[field])
+  let last=min-gap
+  for(const a of list){last=a.pos=Math.max(last+gap,a[field])}
+  last=max+gap
+  for(const a of list.reverse()){last=a.pos=Math.min(last-gap,a.pos)}
+  return list
+ }
+ let guide=''
+ const big=is('lorenz-gini-calc','reserve-market-ample-fig','forex-euro-shift')
+ for(const a of arrange(labels,'y',big?45:38,70,287))guide+=line(a.x,a.y,market?496:464,a.pos,a.c,true)+txt(market?504:475,a.pos+6,a.label,'start',a.c)
+ for(const a of arrange(roof,'x',108,253,437))guide+=line(a.x,65,a.pos,50,a.c)+txt(a.pos,37,a.label,'middle',a.c)
+ for(const a of arrange(yt,'y',big?43:36,71,286))guide+=line(79,a.y,70,a.pos)+txt(64,a.pos+6,a.label,'end')
+ for(const a of arrange(xt,'x',69,85,market?481:430))guide+=line(a.x,300,a.pos,305)+txt(a.pos,big?336:340,a.label,'middle')
+ const axes=market?market+line(316,55,316,300)+line(316,300,489,300)+txt(316,35,B('Firm · P = MR','企业 · 价格 = 边际收益'))+txt(483,373,'q','end'):line(79,52,79,300)+line(79,300,453,300)+txt(16,37,ylab)+txt(552,376,xlab,'end')
+ const figure=facts.length?'<div class="factlist">'+facts.map(([k,u],i)=>'<div '+(step<Math.min(i+1,3)?'style="visibility:hidden"':'')+'>'+k+'<b>'+u+'</b></div>').join('')+'</div>':('<svg viewBox="-12 0 590 390" role="img">'+body+axes+guide+'</svg>').replaceAll('<span ','<tspan ').replaceAll('</span>','</tspan>')
+ return {figure,stats:stats.map(x=>'<div class="metric">'+x+'</div>').join('')}
+}
+function typeset(s) {
+ return s.replace(/\bpi(?=\b|_)/g,'π')
+  .replace(/([₀₁₂₃₄₅₆₇₈₉]+)/g,(_,x)=>'<sub>'+[...x].map(c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).join('')+'</sub>')
+  .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g,(_,x)=>'<sup>'+[...x].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')+'</sup>')
+  .replace(/\b([DS])([$€])(?![\d])/g,'$1<sub>$2</sub>').replace(/\b(MP|AP|P|MRP)([LK])\b/g,'$1<sub>$2</sub>')
+  .replace(/_{2,}/g,'□').replace(/([_^])(?:\{([^{}]+)\}|([A-Za-z0-9$]+(?:_[A-Za-z0-9$]+)*|[\u4e00-\u9fff]+))/g,
+  (_,op,a,b)=>{const tag=op==='_'?'sub':'sup';return '<'+tag+'>'+(a||b).replaceAll('_',' ')+'</'+tag+'>'})
+  .replace(COMPACT_SUB_RE, (token)=>token.replace(/(mc|opt|soc|mkt|LR|xy|[dcmes12iw])$/, '<sub>$1</sub>'))
+}
+function draw(el,step){
+ const key=el.dataset.model,mode=+el.dataset.mode,val=+el.dataset.value,
+ frame=el.querySelector('.figure'),area=el.querySelector('.metric-grid'),isLab=!area.dataset.step
+ const hash=[mode,val,isLab?4:step].join(':')
+ if(hash===el.dataset.hash)return
+ const data=model(key,mode,val,isLab?4:step)
+ frame.innerHTML=data.figure
+ area.innerHTML=typeset(data.stats)
+ el.querySelectorAll('button[data-mode]').forEach(b=>{b.classList.toggle('active',+b.dataset.mode===mode);b.setAttribute('aria-pressed',+b.dataset.mode===mode)})
+ const control=el.querySelector('input')
+ if(control){
+  control.value=val
+  control.disabled=mode!==0&&['micro:3.6','micro:3.7','bridge','micro:4.4'].includes(key)||mode===0&&key==='micro:2.9'
+ }
+ window.refreshDeckKey?.(el.closest('.slide'))
+ el.dataset.hash=hash
+}
+function start(){
+ document.addEventListener('input',e=>{
+  if(!e.target.matches('[data-model] input'))return
+  const el=e.target.closest('[data-model]')
+  el.dataset.value=e.target.value
+  draw(el,4)
+ })
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-mode]')
+  if(!b)return
+  const el=b.closest('[data-model]')
+  el.dataset.mode=b.dataset.mode
+  if(el.dataset.model==='macro:4.6')el.dataset.value='0'
+  draw(el,4)
+ })
+}
+start();
+// Only mini-screens paginate the active build step into measured cards.
+// Keep original nodes so selection, typed answers and slider positions survive.
+const mini=matchMedia('(max-width:1023px),(max-height:639px)');
+const partsButton=document.getElementById('partBtn')
+let pieces=[],pieceIndex=0,pieceKey=''
+function showPart(n){
+ if(!pieces.length)return
+ pieceIndex=Math.max(0,Math.min(n,pieces.length-1))
+ for(const [i,list] of pieces.entries())for(const el of list)el.toggleAttribute('data-inactive-part',i!==pieceIndex)
+ partsButton.hidden=pieces.length<2
+ partsButton.textContent=(innerWidth<320?'':isZh()?'分屏 ':'Panel ')+(pieceIndex+1)+'/'+pieces.length+' ↻'
+ partsButton.setAttribute('aria-label',isZh()?'切换本步内容':'Cycle panels in this step')
+}
+function panels(target){
+ const root=stage.children[slideIdx]
+ // Smallest embedded frames may need a continuation for a single long prompt.
+ // Recreate only the read-only text runs. Never duplicate an input, diagram or event target.
+ for(const el of root.querySelectorAll('[data-continuation]'))el.remove()
+ for(const el of root.querySelectorAll('[data-long-source]'))el.removeAttribute('data-long-source')
+ for(const svg of root.querySelectorAll('.figure svg')){
+  const box=innerWidth<320?'-12 0 590 404':'-12 0 590 390'
+  if(svg.getAttribute('viewBox')!==box)svg.setAttribute('viewBox',box)
+ }
+ for(const el of root.querySelectorAll('.overflow-plot'))el.classList.remove('overflow-plot')
+ if(!mini.matches){
+  if(pieces.length){pieces=[];partsButton.hidden=true;document.querySelectorAll('[data-inactive-part]').forEach(e=>e.removeAttribute('data-inactive-part'))}
+  return
+ }
+ hintEl.textContent=(slideIdx+1)+'/'+SLIDES.length+' · '+stepIdx+'/'+maxSteps(slideIdx)
+ const inner=root.firstElementChild
+ const initial=pieceKey===slideIdx+':'+stepIdx?pieceIndex:0
+ pieceKey=slideIdx+':'+stepIdx
+ const limit=root.clientHeight-24
+ const children=[]
+ for(const el of inner.querySelectorAll('[data-inactive-part]'))el.removeAttribute('data-inactive-part')
+ function splitProse(el){
+  if(el.querySelector('button, input, textarea, svg, table, [data-model]'))return false
+  const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT)
+  const spans=[]
+  while(walker.nextNode()){
+   const node=walker.currentNode
+   if(node.parentElement.closest(isZh()?'.t-en':'.t-zh'))continue
+   for(const part of node.data.matchAll(/[^\s\u3400-\u9fff]{1,26}\s*|[\u3400-\u9fff]\s*|\s+/gu))spans.push([node,part.index,part.index+part[0].length])
+  }
+  if(!spans.length)return false
+  const fill=(panel,a,b)=>{
+   const r=document.createRange()
+   r.setStart(spans[a][0],spans[a][1])
+   r.setEnd(spans[b-1][0],spans[b-1][2])
+   panel.replaceChildren(r.cloneContents())
+  }
+  const chunks=[]
+  let off=0
+  while(off<spans.length){
+   const panel=document.createElement('div')
+   panel.setAttribute('data-continuation','')
+   if(el.matches('.frq-rubric,.mcq-exp'))panel.classList.add('continued-feedback')
+   el.before(panel)
+   let lo=off+1,hi=spans.length
+   while(lo<hi){
+    const mid=Math.ceil((lo+hi)/2)
+    fill(panel,off,mid)
+    if(panel.getBoundingClientRect().height<=limit-6)lo=mid
+    else hi=mid-1
+   }
+   fill(panel,off,lo)
+   chunks.push(panel)
+   off=lo
+  }
+  if(target===el||target&&el.contains(target))target=chunks[0]
+  el.setAttribute('data-long-source','')
+  children.push(...chunks)
+  return true
+ }
+ function flatten(el){
+  if(el.matches('.figure') && el.offsetHeight>limit && el.querySelector('svg,.factlist'))el.classList.add('overflow-plot')
+  const style=getComputedStyle(el)
+  if(style.display==='none')return
+  if(style.display==='contents'){for(const e of [...el.children])flatten(e);return}
+  const height=el.getBoundingClientRect().height
+  if(height>limit&&el.matches('.question-brief>div:first-child,.frq-prompt,.frq-rubric,.story-card,.mcq-exp,.metric,.cls-item>div:first-child')&&splitProse(el))return
+  if(height>0)children.push(el)
+ }
+ for(const table of inner.querySelectorAll('table')){
+  const heads=[...table.querySelectorAll('th')].map(c=>c.querySelector(isZh()?'.t-zh':'.t-en')?.textContent||c.textContent)
+  for(const row of table.querySelectorAll('tbody tr'))[...row.cells].forEach((c,i)=>c.dataset.col=heads[i])
+ }
+ for(const e of [...inner.children])flatten(e)
+ let height=0,focus=-1
+ pieces=[[]]
+ for(const el of children){
+  const cs=getComputedStyle(el),h=el.getBoundingClientRect().height+parseFloat(cs.marginTop)+parseFloat(cs.marginBottom)
+  if(height&&h+height>limit){pieces.push([]);height=0}
+  if(target&&el.contains(target))focus=pieces.length-1
+  pieces.at(-1).push(el);height+=h+7
+ }
+ // WebKit can reflow long table cells and options after neighbouring rows disappear.
+ // Recheck the visible piece, preserving the target and keeping the last card above the dock.
+ const wanted=focus>=0?focus:initial
+ for(let i=0;i<pieces.length;i++){
+  showPart(i)
+  while(pieces[i].length>1&&inner.getBoundingClientRect().height>limit){
+   const moved=pieces[i].pop()
+   if(!pieces[i+1])pieces.push([])
+   pieces[i+1].unshift(moved)
+   moved.setAttribute('data-inactive-part','')
+  }
+ }
+ const locate=target?pieces.findIndex(group=>group.some(el=>el.contains(target))):-1
+ showPart(locate>=0?locate:wanted)
+}
+partsButton.onclick=()=>showPart((pieceIndex+1)%pieces.length)
+window.addEventListener('resize',()=>panels())
+document.addEventListener('click',e=>{
+ if(!mini.matches||!e.target.closest('.slide'))return
+ const zone=e.target.closest('.slide')
+ let target=e.target
+ if(e.target.closest('.mcq-opt'))target=zone.querySelector('.mcq-exp')
+ if(e.target.closest('[data-toggle-coach]'))target=zone.querySelector('.mcq-coach')
+ if(e.target.closest('[data-toggle-rubric]'))target=zone.querySelector('.frq-rubric')
+ panels(target)
+})
+document.addEventListener('input',e=>{if(mini.matches&&e.target.matches('input[type=range]'))panels(e.target)})
+window.remeasureDeck=panels
 
-go(0, 1);
+
+
+try{setLang(localStorage.getItem('ap_econ_lang')==='zh'?'zh':'en')}catch{go(0,1)};
 parseHash();
 
 /* === ECON_ABBR_JS_START === */
@@ -851,13 +1176,15 @@ parseHash();
     }
   }
 
+  if (CTX.course==='macro' && CTX.unit>=2) ENTRIES.push(['MB','MB','Monetary Base','基础货币'],['TR','TR','Transfer Payments','转移支付']);
+  ENTRIES.push(['SRATC','SRATC','Short-run average total cost','短期平均总成本'],['D_€','D_€','Demand for euros','欧元需求'],['S_€','S_€','Supply of euros','欧元供给'],['S_L','S_L','Labor supply','劳动供给'],['P_f','P_f','Price floor','最低限价'],['P_t','P_t','Price with tariff','含税价格'],['S_tax','S_tax','Supply after tax','税后供给']);
   const DICT = new Map();
   for (const [tok, key, en, zh] of ENTRIES) DICT.set(tok, { tok, key, en, zh });
 
   const escRe = (s) => s.replace(/[.*+?^()|[\]{}\\]/g, '\\$&').replace(/\$/g, '\\$');
   const sortedTokens = [...DICT.keys()].sort((a, b) => b.length - a.length);
   const TOKEN_RE = new RegExp('(?<![A-Za-z0-9_])(' + sortedTokens.map(escRe).join('|') + ')(?![A-Za-z0-9_ₓᵧ])', 'g');
-  const AP_EXAM_FOLLOW_RE = /^\s*(?:Micro|Macro|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
+  const AP_EXAM_FOLLOW_RE = /^\s*(?:Micro|Macro|Practice|Distinction|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
   const AD_BEFORE_AS_RE = /AD\s*(?:[–—\-/&]|and|与|和)?\s*$/;
   const CJK_RE = /[\u4e00-\u9fff]/;
 
@@ -922,7 +1249,7 @@ parseHash();
     if (!el || el.nodeType !== 1) return true;
     const tag = el.tagName;
     if (['SCRIPT', 'STYLE', 'SVG', 'SUB', 'SUP', 'OPTION', 'TEXTAREA', 'INPUT', 'SELECT', 'NOSCRIPT'].includes(tag)) return true;
-    if (el.closest('svg, header.hud, footer, .abbr-full, .abbr-svg-key, .kicker, .eyebrow, .jump-bar, .jump-tabs, .hud-jumps, .controls, .readout, .slider-val')) return true;
+    if (el.closest('svg, button, .lab-btn, .cls-btn, th, td, textarea, .mcq, .frq, .metric-grid, h1, h2, header.hud, footer, .abbr-full, .abbr-svg-key, .kicker, .eyebrow, .jump-bar, .jump-tabs, .hud-jumps, .controls, .readout, .slider-val')) return true;
     return false;
   }
 
@@ -1035,8 +1362,7 @@ parseHash();
       const svgMissing = [];
       const localSeen = new Set();
       svg.querySelectorAll('text').forEach((tEl) => {
-        if (tEl.querySelector('tspan[dy]')) return;
-        const raw = (tEl.textContent || '').trim();
+        const raw = (tEl.dataset.label || tEl.textContent || '').replace(/_[0-9]+|[0-9]+$/g,'').trim();
         if (!raw) return;
         TOKEN_RE.lastIndex = 0;
         let m;
@@ -1061,19 +1387,20 @@ parseHash();
       if (HAS_BILINGUAL) {
         const enSpan = document.createElement('span');
         enSpan.className = 't-en';
-        enSpan.innerHTML = '<strong>Key:</strong> ' + items.map((x) => x.tok + ' (' + x.en + ')').join(' · ');
+        enSpan.innerHTML = '<strong>Key:</strong> ' + items.map((x) => x.tok.replace(/_([a-zA-Z0-9€]+)/g,'<sub>$1</sub>') + ' (' + x.en + ')').join(' · ');
         const zhSpan = document.createElement('span');
         zhSpan.className = 't-zh';
-        zhSpan.innerHTML = '<strong>图示简写：</strong>' + items.map((x) => x.tok + '（' + x.zh + '）').join(' · ');
+        zhSpan.innerHTML = '<strong>图示简写：</strong>' + items.map((x) => x.tok.replace(/_([a-zA-Z0-9€]+)/g,'<sub>$1</sub>') + '（' + x.zh + '）').join(' · ');
         keyBar.append(enSpan, zhSpan);
       } else {
-        keyBar.innerHTML = '<strong>简写对照：</strong>' + items.map((x) => x.tok + ' (' + x.en + ' / ' + x.zh + ')').join(' · ');
+        keyBar.innerHTML = '<strong>简写对照：</strong>' + items.map((x) => x.tok.replace(/_([a-zA-Z0-9€]+)/g,'<sub>$1</sub>') + ' (' + x.en + ' / ' + x.zh + ')').join(' · ');
       }
       for (const x of items) { seenEn.add(x.key); seenZh.add(x.key); }
       svg.insertAdjacentElement('afterend', keyBar);
     }
   }
 
+  window.refreshDeckKey = expandSlide;
   let mutating = false;
   function expandAllSlides() {
     if (mutating) return;
@@ -1086,6 +1413,7 @@ parseHash();
   }
 
   expandAllSlides();
+  window.remeasureDeck?.();
 
   const stageEl = document.getElementById('stage') || document.body;
   let queued = false;
