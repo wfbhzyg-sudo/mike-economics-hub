@@ -140,3 +140,32 @@ test('选项分布只随当前讲评题到遥控器，非控制端、学生、�
  r.round=round;r.phase='open';
  assert(!remote().optionSource&&!remote().optionCounts&&!remote().reviewOrder);
 });
+
+test('互动放映前进和后退完全可逆，跨页还原上页最后一步且不跨 Topic',async()=>{
+ const {slideTarget}=await import('../assets/live/deck.js');
+ const {material,liveDecks}=await import('../homework-server/live-materials.mjs');
+ const {listInteractiveSlideTopics}=await import('../homework/interactive-slides-map.js');
+ const {default:steps}=await import('../homework-server/live-deck-steps.json',{with:{type:'json'}});
+ for(const d of listInteractiveSlideTopics()){
+   const unit={type:'library-unit',id:d.course+'-unit-'+d.topicId.split('.')[0],topics:[{id:d.topicId}]};
+   const ctx={db:{get:async()=>unit},room:{course:d.course},user:{},library:{canTeach:()=>true}};
+   const [deck]=liveDecks(unit,d.course);
+   const timeline=steps[d.file].slice(d.startSlide-1,d.endSlide||steps[d.file].length)
+     .flatMap((count,i)=>Array.from({length:count},(_,j)=>[i+1,j+1]));
+   let current=await material(ctx,{kind:'slide',unit:unit.id,file:deck.ref,page:1,lang:'zh'});
+   for(const direction of [1,-1]){
+     assert.equal(slideTarget(current,-direction),null);
+     for(const [page,step] of timeline){
+       assert.deepEqual([current.page,current.interactive.step],[page,step],d.file);
+       assert.equal(current.ref.step,step);
+       assert.equal(current.ref.lang,'zh');
+       const target=slideTarget(current,direction);
+       if(target)current=await material(ctx,{...current.ref,...target});
+     }
+     assert.equal(slideTarget(current,direction),null);
+     timeline.reverse();
+   }
+ }
+ assert.deepEqual(slideTarget({page:2,pages:3},-1),{page:1,step:1});
+ assert.equal(slideTarget({page:3,pages:3},1),null);
+});

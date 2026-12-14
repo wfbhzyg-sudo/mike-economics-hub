@@ -1,10 +1,10 @@
-import {draw,project} from './deck.js';
+import {draw,project,slideTarget} from './deck.js';
 import {icons} from './icons.js';
 const $=s=>document.querySelector(s),app=$('#app'),panel=$('#panel'),url=new URL(location.href);
 const board=url.pathname==='/board',api='/api/homework/live/';
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic=s=>icons[s]||'';
-const btn=(a,t,i='',style='',disabled=false)=>'<button type="button" class="'+style+'" data-act="'+h(a)+'" '+(disabled?'disabled':'')+' aria-label="'+h(t||({'plus':'下一页','minus':'上一页','dismiss':'关闭','more':'课堂选项','exit':'返回'}[a]||a))+'">'+ic(i)+h(t)+'</button>';
+const btn=(a,t,i='',style='',disabled=false,label='')=>'<button type="button" class="'+style+'" data-act="'+h(a)+'" '+(disabled?'disabled':'')+' aria-label="'+h(label||t||({'plus':'下一页','minus':'上一页','dismiss':'关闭','more':'课堂选项','exit':'返回'}[a]||a))+'">'+ic(i)+h(t)+'</button>';
 const choiceRow=(act,t,description,i='',selected=false)=>'<button type="button" data-act="'+h(act)+'" class="'+(selected?'selected':'')+'">'+ic(i)+'<span>'+h(t)+(description?'<small>'+h(description)+'</small>':'')+'</span>'+ic(selected?'Check':'ChevronRight')+'</button>';
 const div=(cl,inner)=>'<div class="'+cl+'">'+inner+'</div>';
 const title=t=>'<h2>'+h(t)+'</h2>';
@@ -176,6 +176,18 @@ async function addToQueue(i){
  if(!list.items.some(x=>x.document===ref.document&&x.question===ref.question&&x.source===ref.source))await call(path,{action:'add',ref,revision:desk.revision,list:desk.active});
  b.textContent='已在讲评题单';b.disabled=true;
 }
+function slideControls(m,preview=false){
+ const previous=slideTarget(m,-1),next=slideTarget(m,1),deck=m.interactive;
+ const arrow=(target,forward)=>btn(preview?(forward?'nextPrivate':'prevPrivate'):(forward?'plus':'minus'),
+   '',forward?'ChevronRight':'ChevronLeft','',!target,
+   target?.page===m.page?(forward?'下一步':'上一步'):(forward?'下一页':'上一页'));
+ const tag='第 '+m.page+' / '+m.pages+' 页';
+ const label=deck?.steps>1?tag+'，第 '+deck.step+' / '+deck.steps+' 步':tag;
+ const ticks=deck?.steps>1?'<span class="build-track" aria-hidden="true">'+
+   Array.from({length:deck.steps},(_,i)=>i<deck.step?'<i class="filled"></i>':'<i></i>').join('')+'</span>':'';
+ const center=preview?'<span class="badge" aria-label="'+label+'">'+tag+'</span>':btn('jump',tag,'List','num',false,'跳转，'+label);
+ return div('tools',arrow(previous,false)+div('page-position',center+ticks)+arrow(next,true))
+}
 async function inspect(ref){
  const g=generation,ver=room.version,wasOpen=panel.open;
  const m=await call('inspect',{sid:room.sid,cls:room.cls,version:ver,ref});
@@ -186,7 +198,7 @@ async function inspect(ref){
  privateItem=m;
  const slides=m.slide;
  const work=m.ref.kind==='work'&&info.works.find(w=>w.id===m.ref.document);
- const paging=work?div('tools',btn('prevPrivate','','ChevronLeft','',m.number<=1)+badge('第 '+m.number+' / '+work.count+' 题')+btn('nextPrivate','','ChevronRight','',m.number>=work.count)):slides?div('tools',btn('prevPrivate','','ChevronLeft','',m.page<=1)+badge('第 '+m.page+' / '+m.pages+' 页')+btn('nextPrivate','','ChevronRight','',m.page>=m.pages)):'';
+ const paging=work?div('tools',btn('prevPrivate','','ChevronLeft','',m.number<=1)+badge('第 '+m.number+' / '+work.count+' 题')+btn('nextPrivate','','ChevronRight','',m.number>=work.count)):slides?slideControls(m,true):'';
  dialog('仅教师预览',title(m.caption)+div('private-media',pic)+div('private-actions',paging+(m.correct?div('mint','参考答案　'+h(m.correct))+btn('savePrivate','备作随堂练','Send'):'')+btn('sendPrivate',slides?'放映第 '+m.page+' 页':'讲这道题','Play','primary')),'image private');
  if(m.interactive){
    const controls=[...panel.querySelectorAll('.private-actions button:enabled')];
@@ -334,10 +346,9 @@ function teacher(s,pic){
  const prepared=s.prepared?div('selected-paper',btn('preview','已选随堂练 · 第 '+s.prepared.number+' 题','Eye','mini')):'';
  if(ref){
    const {n,total,tag}=refInfo(ref),deck=s.content.interactive;
-   const controls=div('tools',btn('minus','','ChevronLeft','',n<=1)+btn('jump',tag,'List','num')+btn('plus','','ChevronRight','',n>=total));
+   const controls=deck?slideControls(s.content):div('tools',btn('minus','','ChevronLeft','',n<=1)+btn('jump',tag,'List','num')+btn('plus','','ChevronRight','',n>=total));
    const language=deck&&!(s.course==='micro'&&/^1\.[1-4]$/.test(s.content.topic));
-   const motion=deck?div('steps',btn('backStep','上一步','','',deck.step<=1)+badge(deck.step+' / '+deck.steps)+btn('forwardStep','下一步','','',deck.step>=deck.steps)+(language?btn('language',deck.lang==='zh'?'EN':'中文'):'')
-   ):btn('zoom','放大','Maximize','mini');
+   const motion=btn('zoom','放大','Maximize','mini')+(language?btn('language',deck.lang==='zh'?'EN':'中文','','deck-lang'):'');
    const sort=ref.kind==='work'||ref.kind==='queue'
      ?btn(order?'rankList':'rank',order?.limit?'≤'+order.limit+'% ↑':'正确率 ↑','',order?'rank-on':'rank-start'):'';
    const nav=div('pair remote-links',btn('works','作业','BookOpen')+btn('slides','课件','Presentation')+btn('roster',s.joined+' 人','Users'));
@@ -680,7 +691,9 @@ async function action(a){
  if(name==='savePrivate')return command('prepare',{ref:privateItem.ref});
  if(name==='prevPrivate'||name==='nextPrivate'){
    const delta=name==='nextPrivate'?1:-1;
-   return inspect(privateItem.slide?{...privateItem.ref,page:privateItem.page+delta,step:1}:{...privateItem.ref,index:privateItem.ref.index+delta});
+   const target=privateItem.slide?slideTarget(privateItem,delta):{index:privateItem.ref.index+delta};
+   if(target)return inspect({...privateItem.ref,...target});
+   return
  }
  if(name==='recode'){pairInput='';history.replaceState(null,'',location.pathname);entry();return}
  if(name==='class'){
@@ -772,9 +785,16 @@ async function action(a){
    return
  }
  if(name==='language')return show({...currentRef(),lang:room.content.interactive.lang==='en'?'zh':'en'});
- if(name==='backStep'||name==='forwardStep')return show({...currentRef(),step:room.content.interactive.step+(name==='backStep'?-1:1)});
  if(name==='seek')return seek(i);
- if(name==='plus'||name==='minus')return seek(refInfo(currentRef()).n+(name==='plus'?1:-1));
+ if(name==='plus'||name==='minus'){
+   const delta=name==='plus'?1:-1;
+   if(room.content?.interactive){
+     const target=slideTarget(room.content,delta);
+     if(target)return show({...currentRef(),...target});
+     return
+   }
+   return seek(refInfo(currentRef()).n+delta)
+ }
  if(name==='ask'||name==='again')return command(name,{seconds:sec,current:!room.prepared});
  return command(name)
 }
@@ -794,6 +814,15 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');
  if(b?.dataset.act==='dismiss'){panel.close();return}
  if(b&&!b.disabled&&!b.closest('dialog.image .media'))execute(()=>action(b.dataset.act))
+});
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||
+    role!=='teacher'||!room?.control||!room.content?.interactive||room.paused||room.round||
+    panel.open||peek.open||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+ const forward=e.key==='ArrowRight'||e.key==='PageDown'||(e.key===' '&&!e.target.closest?.('button,a'));
+ if(!forward&&e.key!=='ArrowLeft'&&e.key!=='PageUp')return;
+ e.preventDefault();
+ if(!e.repeat)execute(()=>action(forward?'plus':'minus'))
 });
 document.addEventListener('submit',e=>{e.preventDefault();execute(()=>e.target.id==='pinform'?(role==='teacher'?choose($('.pin').value.trim()):connect()):seek(Number(e.target.querySelector('input').value)))});
 document.addEventListener('change',e=>{if(e.target.name==='length')sec=+e.target.value});

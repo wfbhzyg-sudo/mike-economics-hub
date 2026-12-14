@@ -35,11 +35,9 @@ dialog{color:var(--ink);width:min(520px,100%);max-width:none;margin:auto;padding
 .remote .tools{grid-template-columns:minmax(48px,1fr) minmax(124px,1.55fr) minmax(48px,1fr)}
 .remote .tools button:not(.num){background:var(--ink);color:white}
 .remote .remote-links button{background:var(--soft)}
-.remote .aux,.steps{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.remote .aux{display:flex;align-items:center;justify-content:space-between;gap:5px}
 .remote .aux{height:44px}
 .remote .bottom .aux button{font-size:13px;gap:3px;padding:5px 7px;min-width:42px}
-.remote .steps button{background:var(--tint);color:var(--blue)}
-.steps .badge{padding:2px;background:none;min-width:35px;justify-content:center}
 .selected-paper{min-width:0}
 .remote .selected-paper button{max-width:100%;overflow:hidden}
 .remote .selected-paper .ic{width:15px}
@@ -83,9 +81,6 @@ html:has(.peek[open]){overflow:hidden}
 @media(max-width:420px){
  .remote .bottom{padding-inline:9px}
  .remote .bottom .aux button{font-size:12px;padding-inline:5px;min-width:36px}
- .remote .steps{gap:3px}
- .remote .aux:has(.steps) .selected-paper button{font-size:0;gap:0}
- .remote .aux:has(.steps) .selected-paper button::after{content:'已选题';font-size:12px}
  .remote .main{padding:8px 10px}
 }
 @media(max-height:540px) and (min-width:600px){
@@ -94,24 +89,12 @@ html:has(.peek[open]){overflow:hidden}
  .remote .bottom{align-content:center;overflow:auto;padding-inline:9px}
  .remote .main{padding:6px;gap:4px}
  .surface .media:not(.many) img{max-height:calc(100dvh - 145px)}
- .remote .aux:has(.steps) .selected-paper button{font-size:0}
  .private .dialogbody{grid-template-columns:1fr 230px;grid-template-rows:auto 1fr}
  .private .dialogbody>h2{grid-column:1/-1}
  .private-actions{overflow:auto;align-content:start}
 }
 
 .formats button[aria-pressed=true]{background:var(--ink);color:white}
-.remote .steps{gap:6px}
-.remote .bottom .steps button{padding-inline:12px;font-size:14px}
-.remote .steps .badge{min-width:48px}
-@media(max-width:420px){
- .remote .bottom .steps button{padding-inline:8px;font-size:13px}
- .remote .steps{gap:3px}
- .remote .steps .badge{min-width:40px}
-}
-@media(max-width:360px){
- .remote .bottom .steps button{padding-inline:6px;font-size:12px}
-}
 dialog.peek:focus,dialog#panel:focus{outline:none}
 
 .private-media:has(.deck-slot){display:flex;align-items:center}
@@ -160,4 +143,16 @@ dialog.peek:focus,dialog#panel:focus{outline:none}
 @media(max-height:650px){
  .remote .main:has(.review-stats) .surface{min-height:72px}
  .remote .review-stats{max-height:138px;overflow:auto}
+}
+
+.remote .bottom .aux .deck-lang{background:var(--tint);color:var(--blue);min-width:48px;margin-right:auto}
+.page-position{position:relative;min-width:0;display:grid;place-items:center}
+.page-position .num{width:100%}
+.page-position .badge{width:100%;min-height:40px;justify-content:center}
+.build-track{position:absolute;bottom:4px;left:12%;right:12%;display:flex;gap:3px;pointer-events:none}
+.build-track i{height:3px;border-radius:2px;flex:1;background:#cddce5}
+.build-track .filled{background:var(--blue)}
+@media(max-width:369px),(max-height:540px){
+ .remote .aux:has(.deck-lang) .selected-paper button{font-size:0;gap:0}
+ .remote .aux:has(.deck-lang) .selected-paper button::after{content:'已选题';font-size:12px}
 }

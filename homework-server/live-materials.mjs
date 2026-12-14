@@ -180,7 +180,7 @@ export async function material({db,user,library,room},ref,c){
       const d=liveDecks(unit,room.course).find(x=>x.ref===ref.file);
       assert(d&&Number.isInteger(ref.page)&&ref.page>=1&&ref.page<=d.pages,'本节互动课件页码无效');
       const deck=interactiveSlideForTopic(room.course,d.topic),slide=deck.startSlide+ref.page-1;
-      const count=steps[deck.file][slide-1],step=ref.step??1;
+      const count=steps[deck.file][slide-1],step=ref.step==='last'?count:(ref.step??1);
       assert(Number.isInteger(step)&&step>=1&&step<=count,'演示步骤无效');
       const lang=ref.lang==='zh'?'zh':'en';
       Object.assign(base.ref,{step,lang});

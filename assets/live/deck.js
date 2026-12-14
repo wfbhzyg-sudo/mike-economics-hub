@@ -1,3 +1,17 @@
+// The remote follows a single sequence. Only the server needs the previous
+// page's step count, including when the topic starts midway through a deck.
+export function slideTarget(content,delta){
+ const {page,pages,interactive}=content;
+ if(delta!==1&&delta!==-1)return null;
+ if(interactive){
+   const step=interactive.step+delta;
+   if(step>=1&&step<=interactive.steps)return {page,step};
+ }
+ const target=page+delta;
+ if(target<1||target>pages)return null;
+ return {page:target,step:interactive&&delta<0?'last':1}
+}
+
 // Retain the deck and interactive chart state while changing steps or receiving attendance.
 export function draw(host,markup,m,source){
  const stage=host.querySelector('.deck-slot');
