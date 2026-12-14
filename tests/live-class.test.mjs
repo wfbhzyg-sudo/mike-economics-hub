@@ -171,3 +171,52 @@ test('互动放映前进和后退完全可逆，跨页还原上页最后一步�
  assert.deepEqual(slideTarget({page:2,pages:3},-1),{page:1,step:1});
  assert.equal(slideTarget({page:3,pages:3},1),null);
 });
+
+test('课堂首屏再次验证当前学籍、入班记录和考试状态，只交付本人可见内容',async()=>{
+ const {studentArrival}=await import('../homework-server/live.mjs');
+ const sid='12345678-1234-1234-1234-123456789abc';
+ const r={...fixture(),sid,course:'micro',cls:'m1',seq:9};
+ r.round.deadline=Date.now()+30000;
+ acceptAnswer(r,r.members[1],{round:r.round.id,choice:'B'});
+ const user={id:'s0',role:'student'},classes=[{id:'bookself-class:m1',course:'micro'}];
+ const db={get:async id=>id==='live-session:'+sid?r:null,activeMockScopes:async()=>[],query:async()=>({rows:[]})};
+ const read=(u=user,c=classes)=>studentArrival(db,u,c,sid);
+ const data=await read();
+ assert.equal(data.sid,sid);assert.equal(data.seq,9);assert.equal(data.eligible,true);
+ assert(!data.receipt&&!data.correct&&!data.people&&!data.counts&&!data.code);
+ assert(!JSON.stringify(data).includes('private'));
+ assert.equal(await read({...user,id:'outsider'}),null);
+ assert.equal(await read({...user,mustChangePassword:true}),null);
+ assert.equal(await read({...user,role:'teacher'}),null);
+ await assert.rejects(read(user,[]),{status:403});
+ await assert.rejects(read(user,[{id:'m1',course:'macro'}]),{status:403});
+ await assert.rejects(read(user,[{...classes[0],archived:true}]),{status:403});
+ db.activeMockScopes=async()=>[{personalPractice:false}];
+ assert.equal(await read(),null);
+ db.activeMockScopes=async()=>[];
+ r.round.deadline=1;assert.equal(await read(),null);
+ r.ended=true;r.phase='closed';assert.equal(await read(),null);
+});
+
+test('只有已看到同一版本的学生可省略首条刷新，课间切换和重连不会漏掉新题',async()=>{
+ const {liveService}=await import('../homework-server/live.mjs');
+ const {EventEmitter}=await import('node:events');
+ const sid='12345678-1234-1234-1234-123456789abc';
+ const room={...fixture(),sid,cls:'c',course:'macro',seq:5,phase:'lobby',round:null};
+ const db={get:async()=>room,activeMockScopes:async()=>[],query:async()=>({rows:[]})};
+ const service=liveService({db});
+ async function first(since,id='s0'){
+   const url=new URL('https://local/api/homework/live/events?sid='+sid+since);
+   const res=new EventEmitter();let text='';
+   res.writeHead=status=>assert.equal(status,200);res.write=s=>{text+=s};
+   try{
+     await service({req:{headers:{}},res,route:['live','events'],method:'GET',url,user:{role:'student',id},classes:[{id:'c',course:'macro'}]});
+     return text;
+   }finally{res.emit('close')}
+ }
+ assert.equal(await first('&since=5'),': ready\n\n');
+ assert.match(await first(''),/data: refresh/);
+ room.seq++;assert.match(await first('&since=5'),/data: refresh/);
+ await assert.rejects(first('&since=6','not-joined'),{status:403});
+ room.ended=true;await assert.rejects(first('&since=6'),{status:410});
+});

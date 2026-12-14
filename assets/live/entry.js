@@ -83,6 +83,10 @@ export function classroomCodeButton(surface,uid,csrf,returnTo){
  }
  trigger.onclick=()=>{
    if(!css.sheet){location.assign('/join?choose=1');return}
+   // Warm only static files while the student types.
+   for(const file of ['live.css','live.js','icons.js','deck.js']){
+     fetch('/assets/live/'+file,{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
+   }
    const box=document.createElement('dialog');
    box.id='student-code-dialog';
    box.setAttribute('aria-labelledby','student-code-title');
@@ -132,7 +136,7 @@ export function classroomCodeButton(surface,uid,csrf,returnTo){
        try{
          sessionStorage.setItem('live-back:'+uid,returnTo());
          sessionStorage.setItem('live-resume:'+uid,result.sid);
-         next='/join';
+         next='/join?resume='+encodeURIComponent(result.sid);
        }catch{}
        box.close();location.assign(next);
      }catch{

@@ -103,6 +103,17 @@ export async function classroomExamLocked(db,user){
     return a&&attemptRules(a,user.id).timeLimitMinutes&&activeExam({mode:'exam',studentId:user.id,startedAt:x.start,version:x.version},a);
   });
 }
+// Resume is read-only. Never add a member, infer a room from a class, or trust
+// a saved snapshot. Invalid / outdated hints fall back to the normal join flow.
+export async function studentArrival(db,user,classes,sid){
+  if(user.role!=='student'||user.mustChangePassword||!/^[-a-f0-9]{36}$/.test(sid))return null;
+  const room=await db.get(idOf(sid));
+  if(!active(room)||!isMember(room,user))return null;
+  if(room.phase==='open'&&!remaining(room))return null;
+  checkClass(room,classes);
+  if(await classroomExamLocked(db,user))return null;
+  return snapshot(room,'student',user.id);
+}
 export function liveService({db,files,library}){
   // Events only invalidate views. Fresh snapshots check identity and membership on every request.
   const groups=new Map();
@@ -113,10 +124,10 @@ export function liveService({db,files,library}){
     if(g.queued)return;
     g.queued=setTimeout(()=>{g.queued=null;for(const [stream,role] of g.subs)if(g.all||role!=='student')stream.write('data: refresh\n\n');g.all=false},100);
   }
-  function subscribe(sid,res,role){
+  function subscribe(sid,res,role,seq,since){
     let group=groups.get(sid);
     if(!group){
-      group={subs:new Map()};
+      group={subs:new Map(),seq};
       group.pulse=setInterval(async()=>{
         try{
           const room=await db.get(idOf(sid));
@@ -127,7 +138,8 @@ export function liveService({db,files,library}){
       groups.set(sid,group);
     }
     res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no','Cache-Control':'no-store, no-transform'});
-    res.write('data: refresh\n\n');
+    // Send a first byte even when this student already has the latest view.
+    res.write(role==='student'&&String(seq)===since?': ready\n\n':'data: refresh\n\n');
     group.subs.set(res,role);
     const timeout=setTimeout(()=>res.end(),110000);
     res.on('close',()=>{clearTimeout(timeout);group.subs.delete(res);if(!group.subs.size){clearTimeout(group.queued);clearInterval(group.pulse);groups.delete(sid)}});
@@ -321,7 +333,7 @@ export function liveService({db,files,library}){
         if(b.code)assert(b.code===r.code&&r.codeUntil>Date.now(),'课堂码已更新',409);
         if(isMember(r,user))return false;
         r.members.push({id:uid,name:user.name,seat:r.members.length+1});
-      });
+      },true); // Attendance is only shown on the teacher remote and board.
       return send(snapshot(r,role,uid,remote));
     }
     let sid=post?b.sid:url.searchParams.get('sid');
@@ -343,7 +355,7 @@ export function liveService({db,files,library}){
     }
     assert(typeof sid==='string'&&sid.length===36,'请重新进入课堂',400);
     let room=await db.get(idOf(sid));
-    if(!active(room))return send(ended());
+    if(!active(room)){assert(op!=='events','课堂已结束',410);return send(ended())}
     if(role==='board')assert(room.screen===boardId(secret),'大屏连接失效',403);
     else{
       checkClass(room,classes);
@@ -352,7 +364,7 @@ export function liveService({db,files,library}){
     if(room.phase==='open'&&!remaining(room)){
       room=await transact(sid,r=>{if(r.phase!=='open'||remaining(r))return false;r.phase='closed';r.version++});
     }
-    if(op==='events'&&!post){subscribe(sid,res,role);return true}
+    if(op==='events'&&!post){subscribe(sid,res,role,room.seq,url.searchParams.get('since'));return true}
     if(op==='view'&&!post)return send(snapshot(room,role,uid,remote));
     if(op==='options'&&!post){
       assert(role==='teacher'&&remote&&room.remote===remote,'仅当前教师遥控器可见',403);

@@ -48,6 +48,8 @@ pages.add('homework/correction-evidence.js');
 for(const file of ['homework/paper-check.js','homework/frq-feedback.js','homework/frq-pin-layer.js','homework/frq-feedback.css'])pages.add(file);
 pages.add('homework/learning-evidence.css');
 for(const file of ['homework/calculator-button.js','homework/calculator.js','homework/calculator.css'])pages.add(file);
+// Already public. Never cache the entry page, roster or projected material.
+const classroomAssets=new Set(['/assets/live/live.js','/assets/live/live.css','/assets/live/icons.js','/assets/live/deck.js']);
 const compressed=new Map();
 const assetTags=new Map();
 const deskShell=(await readFile(resolve(root,'desk.html'),'utf8')).match(/<main id="desk"[\s\S]*?<\/main>/)[0];
@@ -88,7 +90,8 @@ const server=http.createServer(async(req,res)=>{
     'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"});
    res.end(req.method==='HEAD'?undefined:bytes);return;
   }
-  const signed=await auth.session(req);
+  const publicClassAsset=classroomAssets.has(path);
+  const signed=publicClassAsset?null:await auth.session(req);
   if(signed?.role==='student' && signed.must_change_password && ['/', '/login.html', '/desk.html', '/desk-login.html', '/homework', '/homework/', '/homework/index.html', '/enter/bookself', '/enter/econquest'].includes(path) && !(path==='/' && u.searchParams.get('account')==='password')){
     auth.redirect(res,'/?account=password');return;
   }
@@ -127,7 +130,11 @@ const server=http.createServer(async(req,res)=>{
   // Only fingerprinted vendor code can be reused. Teacher/student files never use this policy.
   const pdfVersion=relative==='assets/pdfjs/pdf.mjs'?'cbabeebf4df6':relative==='assets/pdfjs/pdf.worker.mjs'?'43710009ea26':null;
   if(pdfVersion && u.searchParams.get('v')===pdfVersion)res.setHeader('Cache-Control','private, max-age=31536000, immutable');
-  if(relative.startsWith('assets/homeroom/')||relative.startsWith('assets/live/'))res.setHeader('Cache-Control','no-store');
+  if(publicClassAsset){
+   res.setHeader('Cache-Control','public, max-age=90');
+   res.setHeader('Vary','Accept-Encoding');
+  }
+  else if(relative.startsWith('assets/homeroom/')||relative.startsWith('assets/live/'))res.setHeader('Cache-Control','no-store');
   else if(relative.startsWith('assets/interactive-slides/')&&relative.endsWith('.html')){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'none'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'none'");res.setHeader('Cache-Control','private, no-cache');}
   else if(publicAssets.has(relative))res.setHeader('Cache-Control',/^companion\.(js|css)$/.test(relative)?'public, no-cache':'public, max-age=86400');
   if(signed && /^(?:teacher|homework)\/[^/]+\.(?:css|js)$/.test(relative) && !publicAssets.has(relative)){
@@ -139,6 +146,17 @@ const server=http.createServer(async(req,res)=>{
    }
    res.setHeader('Cache-Control','private, no-cache');res.setHeader('ETag',tag.value);
    if(req.headers['if-none-match']?.split(',').some(t=>t.trim()===tag.value)){res.writeHead(304).end();return;}
+  }
+  if(path==='/join'&&signed?.role==='student'){
+   // Only include a server-verified student view. No code or answer is
+   // accepted from the navigation URL. A stale hint cannot enrol a student.
+   const resume=u.searchParams.get('resume');
+   const room=resume&&homework.studentArrival
+     ?await homework.studentArrival(signed,resume).catch(()=>null):null;
+   const student=JSON.stringify({uid:'bookself:'+signed.id,csrf:auth.csrf(req),room}).replaceAll('<','\\u003c');
+   const html=(await readFile(file,'utf8')).replace('<!--live-student-->',()=>'<script type="application/json" id="live-student">'+student+'</script>');
+   res.setHeader('Cache-Control','private, no-store');
+   res.writeHead(200);res.end(req.method==='HEAD'?undefined:html);return;
   }
   if(relative==='teacher/index.html'){
    const session={user:auth.publicUser(signed),csrf:auth.csrf(req)};

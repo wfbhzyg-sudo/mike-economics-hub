@@ -19,7 +19,7 @@ import {submissionStatus} from './submission-status.mjs';
 import {studentCorrectionHistory} from './student-correction-history.mjs';
 import {canReadReferencedFile} from './file-references.mjs';
 import {deskScope,correctionQueue,correctionDetail,canSeeMock,canReadDeskFile} from './correction-desk.mjs';
-import {liveService} from './live.mjs';
+import {liveService,studentArrival} from './live.mjs';
 import {lectureDesk} from './lecture-desk.mjs';
 import {frqAnnotations,publishedCounts,feedbackDrafts,publishFeedbackDrafts} from './frq-annotations.mjs';
 import {submittedCorrections} from './correction-evidence.mjs';
@@ -391,7 +391,7 @@ export async function createHomework({externalAuth} = {}) {
   const studyWorkflow=createStudyWorkflow({db,requireAssignment,decrypt});
   startSelfPracticeSweeper(selfPractice);
   const recover=async (rows,scope,assignments)=>applyRecovery(rows,await correctionReview.reviews(scope),assignments);
-  return async (req, res) => {
+  const handleHomework=async (req, res) => {
     const url = new URL(req.url, "http://localhost");
     if (!url.pathname.startsWith("/api/homework/")) return false;
     const route = url.pathname
@@ -2319,4 +2319,10 @@ export async function createHomework({externalAuth} = {}) {
       return true;
     }
   };
+  // Internal HTML renderer only. Use the same roster as a homework request.
+  if(externalAuth)handleHomework.studentArrival=async (signed,sid)=>{
+    const user={id:'bookself:'+signed.id,role:signed.role,mustChangePassword:signed.must_change_password};
+    return studentArrival(db,user,await externalAuth.classrooms(signed),sid);
+  };
+  return handleHomework;
 }

@@ -506,7 +506,10 @@ async function watch(g){
    let guard;
    try{
     const connection=stream;
-    const reader=await call('events'+prefix(),null,{stream:true,signal:connection.signal});
+    const since=role==='student'&&Number.isSafeInteger(room.seq)?'&since='+room.seq:'';
+    const reader=await call('events'+prefix()+since,null,{stream:true,signal:connection.signal});
+    if(g!==generation){connection.abort();return}
+    offline(false);
     const decoder=new TextDecoder();let rest='';
     while(g===generation){
       guard=setTimeout(()=>connection.abort(),15000);
@@ -547,12 +550,20 @@ async function bootBoard(g){
    await sleep(850)
  }
 }
-async function boot(){
+async function boot(initialStudent){
  stop();
  const g=generation;
  try{
    if(board)return await bootBoard(g);
-   const me=await call('/api/homework/me');csrf=me.csrf;uid=me.user.id;role=me.user.role;
+   if(initialStudent){
+     ({uid,csrf}=initialStudent);role='student';
+     if(url.searchParams.has('resume')){
+       history.replaceState(null,'',location.pathname);
+       if(initialStudent.room)return await update(initialStudent.room);
+     }
+   }else{
+     const me=await call('/api/homework/me');csrf=me.csrf;uid=me.user.id;role=me.user.role;
+   }
    const bootstrap=await call('bootstrap');
    if(g!==generation)return;
    classes=bootstrap.classes;
@@ -847,4 +858,7 @@ window.addEventListener('online',()=>{if(room){stream?.abort();refresh()}else if
 window.addEventListener('offline',()=>offline(true));
 window.addEventListener('pagehide',()=>{stop();app.innerHTML=div('waiting','正在核对课堂…')});
 window.addEventListener('pageshow',e=>{if(e.persisted)boot()});
-boot();
+// pageshow, reconnect and retry recheck the session instead of reusing HTML.
+const initialStudent=$('#live-student');
+boot(initialStudent?JSON.parse(initialStudent.textContent):null);
+initialStudent?.remove();
