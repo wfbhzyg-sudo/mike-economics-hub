@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {createStore} from '../homework-server/store.mjs';
 import {lectureDesk,lectureKey} from '../homework-server/lecture-desk.mjs';
 import {lectureStatistics} from '../homework-server/lecture-stats.mjs';
-import {reviewOrder,rankedRef} from '../homework-server/live-materials.mjs';
+import {reviewOrder,rankedRef,workOptions} from '../homework-server/live-materials.mjs';
 const url=process.env.TEST_DATABASE_URL;
 test('class/version-scoped SQL statistics drive atomic threshold adds, ordering, deletion and restore',{skip:!url},async()=>{
  assert(new URL(url).searchParams.get('host')?.startsWith('/tmp/mike-hw-qa-'),'Isolated local DB only');
@@ -29,6 +29,9 @@ test('class/version-scoped SQL statistics drive atomic threshold adds, ordering,
   const ref={kind:'work',document:'work',version:1};
   const order=await reviewOrder(ctx,ref,40,roster);
   assert.deepEqual(order.rows.map(q=>q.rate),[0,20,40]);
+  const options=await workOptions({...ctx,room:{...ctx.room,position:{lectureRef:ref}}},roster);
+  assert.deepEqual(options[2].counts,{A:2,B:3});assert.equal(options[6],null);
+  assert.deepEqual(order.rows[2].counts,options[2].counts);
   assert.deepEqual(rankedRef(order,2),{...ref,index:2});
   await assert.rejects(reviewOrder(ctx,{...ref,version:2},null,roster),e=>e.status===409);
   await assert.rejects(reviewOrder({...ctx,room:{...ctx.room,cls:'F'}},ref,null,roster),e=>e.status===403);
@@ -45,6 +48,13 @@ test('class/version-scoped SQL statistics drive atomic threshold adds, ordering,
   const saved=structuredClone(doc.lists[0]);await act('delete');assert.equal(doc.lists[0].items.length,0);await act('restore',{deleted:saved.id});assert.deepEqual(doc.lists.find(l=>l.id===saved.id),saved);
   const missing=await db.get('score-0');delete missing.choices;await db.put('submission',missing);
   const changed=await lectureStatistics({db,teacherId:'teacher',classId:'C',studentIds:students.map(s=>s.id),refs});assert.equal(changed[key('q40')].distribution.find(d=>d.label==='未记录选项').count,1);
+  missing.choices={};
+  missing.publishedGrade.questions[0].selectedOptions=['D'];
+  missing.publishedGrade.questions[1].selectedOptions=['B','C'];
+  await db.put('submission',missing);
+  const fallback=await workOptions({...ctx,room:{...ctx.room,position:{lectureRef:ref}}},roster);
+  assert.equal(fallback[0].counts.D,1);assert.equal(fallback[1].counts.multi,1);
+  assert.equal(fallback[1].counts.C,1);assert.equal(fallback[2].counts.blank,1);
   await db.put('assignment',{...assignment,individualRecipients:{C:['student-0']}});
   const restricted=await lectureStatistics({db,teacherId:'teacher',classId:'C',studentIds:students.map(s=>s.id),refs});assert.equal(restricted[key('q40')].graded,1);
  }finally{await db.pool.end();}

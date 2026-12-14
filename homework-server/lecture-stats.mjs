@@ -25,9 +25,11 @@ export async function lectureStatistics({db,teacherId,classId,studentIds,refs},c
   ), marked AS (
     SELECT l.document,l.version,g->>'id' AS question,coalesce(a.questions->(g->>'id')->>'type','short') AS type,
       (g->>'score')::numeric AS score,(g->>'maxPoints')::numeric AS max,
-      CASE WHEN jsonb_typeof(l.choices)='object' THEN coalesce(nullif(l.choices->>(g->>'id'),''),'未作答')
+      CASE WHEN jsonb_typeof(l.choices)='object' AND nullif(l.choices->>(g->>'id'),'') IS NOT NULL
+          THEN l.choices->>(g->>'id')
         WHEN jsonb_typeof(g->'selectedOptions')='array' AND jsonb_array_length(g->'selectedOptions')>0 THEN
           (SELECT string_agg(value,'、') FROM jsonb_array_elements_text(g->'selectedOptions'))
+        WHEN jsonb_typeof(l.choices)='object' OR jsonb_typeof(g->'selectedOptions')='array' THEN '未作答'
         ELSE '未记录选项' END AS choice
     FROM latest l JOIN allowed a ON a.id=l.document AND a.version=l.version
     CROSS JOIN LATERAL jsonb_array_elements(coalesce(l.grade->'questions','[]')) g

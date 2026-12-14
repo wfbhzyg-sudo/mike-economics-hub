@@ -88,6 +88,25 @@ export async function catalog({db,user,room,library,bankOnly=false,queueOnly=fal
   const decks=units.flatMap(u=>liveDecks(u,room.course)).concat(units.flatMap(u=>slides(u).map(r=>({unit:u.id,ref:r.fileId,version:u.version||1,pages:r.pages,title:title(r.title||r.name||u.title),topic:r.topicId||''}))));
   return {decks,works,queue:refs.map(r=>({key:r.key,title:r.title})),cursor:Math.max(0,refs.findIndex(r=>r.key===list?.cursor)),listName:list?.name};
 }
+// Compact, anonymous counts only. Multiple marks count once per option per
+// student, while the denominator is always the number of graded papers.
+export function optionCounts(distribution){
+  const counts={};
+  for(const {label,count} of distribution||[]){
+    const raw=String(label).trim().toUpperCase();
+    const labels=/^[A-J](?:[、, ]?[A-J])*$/.test(raw)
+      ?new Set(raw.match(/[A-J]/g)):[raw==='未作答'?'blank':'unknown'];
+    for(const k of labels)counts[k]=(counts[k]||0)+count;
+    if(labels.size>1)counts.multi=(counts.multi||0)+count;
+  }
+  return counts;
+}
+
+function summary(stat){
+  const frq=stat.type!=='choice';
+  return {rate:stat.rate,graded:stat.graded,frq,...(frq||!stat.distribution?.length?{}:{counts:optionCounts(stat.distribution)})};
+}
+
 // Freeze the order for this explanation only. It never replaces the original
 // rubric or the teacher's saved list, even if grades change during the lesson.
 export function rankedQuestions(refs,stats,limit){
@@ -98,32 +117,50 @@ export function rankedQuestions(refs,stats,limit){
   return sortLectureItems(picked,stats).map(q=>{
     const stat=stats[q.key];
     const target=q.index===undefined?{key:q.key}:{index:q.index};
-    return stat?{...target,rate:stat.rate,graded:stat.graded,frq:stat.type!=='choice'}:target;
+    return stat?{...target,...summary(stat)}:target;
   });
 }
 
-export async function reviewOrder(ctx,ref,limit,availableStudents){
+async function classStats(ctx,refs,availableStudents){
   const {db,user,room}=ctx;
-  let refs,source;
-  if(ref?.kind==='work'){
-    const [a]=await db.getMany([ref.document],undefined,'assignment');
-    assert(inClass(a,user,room),'作业不属于当前班级',403);
-    const version=a.version||1;
-    assert(version===ref.version,'作业已更新，请刷新本班资料',409);
-    source={kind:'work',document:a.id,version};
-    refs=(a.rubric||[]).map((q,index)=>({
-      source:'work',document:a.id,version,index,question:String(q.id),
-      key:JSON.stringify(['work',a.id,version,String(q.id)])
-    }));
-  }else{
-    assert(ref?.kind==='queue','请选择本班作业或讲评题单');
-    source={kind:'queue'};
-    refs=await catalog({...ctx,queueOnly:true});
-  }
-  assert(refs.some(r=>r.source==='work'),'题单暂无本班作业，请按原顺序讲评');
   const studentIds=(await availableStudents()).filter(s=>s.classIds?.some(k=>classKey(k)===room.cls)).map(s=>s.id);
-  const stats=await lectureStatistics({db,teacherId:user.id,classId:room.cls,studentIds,refs});
-  return {source,limit,rows:rankedQuestions(refs,stats,limit),cursor:0};
+  return lectureStatistics({db,teacherId:user.id,classId:room.cls,studentIds,refs});
+}
+
+async function workStats(ctx,ref,availableStudents){
+  const {db,user,room}=ctx;
+  const [a]=await db.getMany([ref.document],undefined,'assignment');
+  assert(inClass(a,user,room),'作业不属于当前班级',403);
+  const version=a.version||1;
+  assert(version===ref.version,'作业已更新，请刷新本班资料',409);
+  const source={kind:'work',document:a.id,version};
+  const refs=(a.rubric||[]).map((q,index)=>({
+    source:'work',document:a.id,version,index,question:String(q.id),
+    key:JSON.stringify(['work',a.id,version,String(q.id)])
+  }));
+  const stats=await classStats(ctx,refs,availableStudents);
+  return {source,refs,stats};
+}
+
+export async function reviewOrder(ctx,ref,limit,availableStudents){
+  if(ref?.kind==='work'){
+    const {source,refs,stats}=await workStats(ctx,ref,availableStudents);
+    return {source,limit,rows:rankedQuestions(refs,stats,limit),cursor:0};
+  }
+  assert(ref?.kind==='queue','请选择本班作业或讲评题单');
+  const refs=await catalog({...ctx,queueOnly:true});
+  assert(refs.some(r=>r.source==='work'),'题单暂无本班作业，请按原顺序讲评');
+  const stats=await classStats(ctx,refs,availableStudents);
+  return {source:{kind:'queue'},limit,rows:rankedQuestions(refs,stats,limit),cursor:0};
+}
+
+// Unsorted review: the remote fetches once per active work, off the board path.
+export async function workOptions(ctx,availableStudents){
+  const {refs,stats}=await workStats(ctx,ctx.room.position.lectureRef,availableStudents);
+  return refs.map(r=>{
+    const stat=stats[r.key];
+    return stat?.type==='choice'?summary(stat):null;
+  });
 }
 export function rankedRef(order,cursor){
   assert(Number.isInteger(cursor)&&order?.rows[cursor],'讲评位置已变动，请重新选择',409);

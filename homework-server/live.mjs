@@ -3,7 +3,7 @@ import {assert} from './validation.mjs';
 import {hash,token} from './store.mjs';
 import {classKey,singleClassCourse} from '../homework/course-scope.js';
 import {activeExam,attemptRules} from './mcq-model.mjs';
-import {catalog,material,displayBytes,serveDeck,reviewOrder,rankedRef} from './live-materials.mjs';
+import {catalog,material,displayBytes,serveDeck,reviewOrder,rankedRef,workOptions} from './live-materials.mjs';
 
 const active=r=>r?.type==='live-session'&&!r.ended&&r.until>Date.now();
 const link=(type,key)=>'live-'+type+':'+key;
@@ -43,7 +43,17 @@ export function snapshot(r,role,uid,remote){
   if(teacher){
     s.control=!!remote&&r.remote===remote;
     s.ack=r.ack;
-    if(r.reviewOrder&&!round&&s.control)s.reviewOrder=r.reviewOrder;
+    if(!round&&s.control){
+      const order=r.reviewOrder,ref=r.position?.lectureRef;
+      if(order){
+        // The directory needs rates only. Never put distributions in screenContent.
+        s.reviewOrder={...order,rows:order.rows.map(({counts,...row})=>row)};
+        const current=order.rows[order.cursor];
+        if(current.counts)s.optionCounts=current.counts;
+      }else if(ref?.source==='work'&&r.position.question?.options?.length){
+        s.optionSource={document:ref.document,version:ref.version};
+      }
+    }
     s.people=r.members.map(m=>({name:m.name,seat:m.seat,submitted:Boolean(round?.answers[m.id]),participating:round?.audience.includes(m.id)}));
     s.position=r.position&&{ref:r.position.ref,page:r.position.page};s.last=r.last;s.summary=r.summary;
     s.prepared=r.prepared&&{...screenContent(r.prepared),caption:r.prepared.caption,correct:r.prepared.correct};
@@ -344,6 +354,13 @@ export function liveService({db,files,library}){
     }
     if(op==='events'&&!post){subscribe(sid,res,role);return true}
     if(op==='view'&&!post)return send(snapshot(room,role,uid,remote));
+    if(op==='options'&&!post){
+      assert(role==='teacher'&&remote&&room.remote===remote,'仅当前教师遥控器可见',403);
+      const ref=room.position?.lectureRef;
+      assert(!room.round&&!room.reviewOrder&&ref?.source==='work'&&ref.document===url.searchParams.get('document')&&
+        String(ref.version)===url.searchParams.get('version'),'当前讲评作业已更换',409);
+      return send({rows:await workOptions({db,user,room},availableStudents)});
+    }
     if(op==='ack'&&post&&role==='board'){
       const r=await transact(sid,async (r,c)=>{
         if(r.version!==b.version||r.ack===r.version)return false;

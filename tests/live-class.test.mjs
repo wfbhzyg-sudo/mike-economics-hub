@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {snapshot,acceptAnswer} from '../homework-server/live.mjs';
-import {questionData,rankedQuestions,rankedRef} from '../homework-server/live-materials.mjs';
+import {questionData,rankedQuestions,rankedRef,optionCounts} from '../homework-server/live-materials.mjs';
 
 function fixture(){
  const paper={id:'q',kind:'work',...questionData({type:'choice',options:['A','B'],questionImages:['a','b'],correctOptions:['B'],criteria:'private',explanation:'private'})};
@@ -118,4 +118,25 @@ test('课堂正确率排序保留同分原序，未评分置末，只有教师�
  assert.throws(()=>rankedRef(r.reviewOrder,4),/位置/);
  for(const role of ['board','student','teacher'])assert(!snapshot(r,role,'s1','other').reviewOrder);
  assert.deepEqual(snapshot(r,'teacher','private','private').reviewOrder,r.reviewOrder);
+});
+
+test('课堂遥控器按选项计数，多选去重，缺失和空白不混入选项',()=>{
+ const counts=optionCounts([{label:'D',count:3},{label:'AA',count:1},{label:'AD',count:2},
+  {label:'B、D',count:1},{label:'未作答',count:2},{label:'未记录选项',count:1}]);
+ assert.deepEqual(counts,{A:3,D:6,B:1,multi:3,blank:2,unknown:1});
+});
+test('选项分布只随当前讲评题到遥控器，非控制端、学生、大屏和随堂练不接收',()=>{
+ const r=fixture(),round=r.round;
+ r.position={...round.paper,lectureRef:{source:'work',document:'w',version:1}};
+ r.round=null;r.phase='review';
+ const remote=()=>snapshot(r,'teacher','private','private');
+ const hidden=()=>{for(const s of [snapshot(r,'teacher','private','other'),snapshot(r,'board'),snapshot(r,'student','s1')]){
+  assert(!s.reviewOrder&&!s.optionSource&&!s.optionCounts&&!s.content?.optionCounts);
+ }};
+ assert.deepEqual(remote().optionSource,{document:'w',version:1});hidden();
+ r.reviewOrder={cursor:1,rows:[{index:1,counts:{A:1}},{index:0,counts:{B:2}}]};
+ assert.deepEqual(remote().optionCounts,{B:2});
+ assert.deepEqual(remote().reviewOrder.rows,[{index:1},{index:0}]);hidden();
+ r.round=round;r.phase='open';
+ assert(!remote().optionSource&&!remote().optionCounts&&!remote().reviewOrder);
 });

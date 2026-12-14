@@ -257,6 +257,45 @@ function refInfo(r){
  return {n:1,total:1,tag:'题库选题'}
 }
 function currentRef(){return room.position?.ref}
+// Keep only the current class/work in memory. The normal-order fetch runs
+// alongside the image, never delaying display, paging or acknowledgement.
+let optionCache=null;
+function loadOptions(s){
+ const source=s.optionSource;
+ if(!source||!s.control||role!=='teacher'){
+   optionCache=null;
+   return
+ }
+ const key=JSON.stringify([s.sid,s.cls,source.document,source.version]);
+ if(optionCache?.key===key&&(!optionCache.failed||optionCache.asset===s.content.id))return;
+ const cache=optionCache={key,asset:s.content.id};
+ const query=new URLSearchParams({sid:s.sid,...source});
+ call('options?'+query).then(data=>{cache.rows=data.rows||[]}).catch(()=>{cache.failed=true}).finally(()=>{
+   if(optionCache!==cache||!room?.control||app.dataset.content!==room.content?.id)return;
+   const panel=app.querySelector('[data-review-stats]');
+   if(panel)panel.innerHTML=reviewStats(room)
+ })
+}
+function reviewStats(s){
+ const order=s.reviewOrder,number=s.content.number;
+ const row=order?order.rows[order.cursor]:optionCache?.rows?.[number-1];
+ const counts=order?s.optionCounts:row?.counts;
+ const note=optionCache?.failed?'统计暂不可用':!row&&!order&&!optionCache?.rows?'读取统计…':row?rateText(row):'暂无评分';
+ const head=div('mint rank-detail','<b>第 '+h(number)+' 题</b><span>'+note+'</span>'+(s.correct?'<b>答案 '+h(s.correct)+'</b>':''));
+ if(!counts||!row?.graded)return head;
+ if(counts.unknown===row.graded)return head+'<small>这道题没有记录所选选项</small>';
+ const labels=[...new Set(s.content.question.options.map(o=>o.label))];
+ const peak=s.correct?Math.max(0,...labels.filter(k=>k!==s.correct).map(k=>counts[k]||0)):0;
+ const blocks=labels.map(k=>{
+   const n=counts[k]||0,pct=Math.round(1000*n/row.graded)/10;
+   const state=k===s.correct?' correct':peak&&n===peak?' common-error':'';
+   return '<div class="option-share'+state+'" data-option="'+h(k)+'"><div><b>'+h(k)+'</b><span>'+n+'人</span></div>'+
+     '<progress max="'+row.graded+'" value="'+n+'" aria-label="'+h(k)+'"></progress><strong>'+pct+'%</strong></div>'
+ }).join('');
+ const unknown=(counts.unknown||0)+Object.keys(counts).filter(k=>/^[A-J]$/.test(k)&&!labels.includes(k)).reduce((sum,k)=>sum+counts[k],0);
+ const other=[counts.blank?'未作答 '+counts.blank+' 人':'',unknown?'未记录选项 '+unknown+' 份':'',counts.multi?'多选按各项计数':''].filter(Boolean);
+ return head+'<div class="option-shares" aria-label="本班选项分布">'+blocks+'</div>'+(other.length?'<small>'+other.join(' · ')+'</small>':'')
+}
 function teacher(s,pic){
  const head=mainHeading(s.name,status(s.ack===s.version?'大屏同步':'等待大屏',s.ack!==s.version),btn('more','','Ellipsis','minimal'));
  if(!s.control)return frame(title(s.name),message('另一台设备正在遥控','接管后，原设备将停止遥控。'),btn('takeover','接管课堂','Radio','primary'));
@@ -286,8 +325,8 @@ function teacher(s,pic){
     choiceRow('bank','随堂练','按 Topic 选题','Send')
    ]);
  }else{
-   const top=div('remote-info',line(badge(slides?'课件放映':'作业讲评'),'<h3>'+h(s.content.caption)+(s.content.number&&!order?' · 第 '+h(s.content.number)+' 题':'')+'</h3>'+btn('pause','息屏','EyeOff','mini')));
-   const detail=order?div('mint rank-detail','<b>第 '+h(s.content.number)+' 题</b><span>'+rateText(order.rows[order.cursor])+'</span>'+(s.correct?'<b>答案 '+h(s.correct)+'</b>':'')):!slides&&s.correct?div('mint','参考答案　<b>'+h(s.correct)+'</b>　·　仅教师可见'):'';
+   const top=div('remote-info',line(badge(slides?'课件放映':'作业讲评'),'<h3>'+h(s.content.caption)+(s.content.number&&!order&&!s.optionSource?' · 第 '+h(s.content.number)+' 题':'')+'</h3>'+btn('pause','息屏','EyeOff','mini')));
+   const detail=order||s.optionSource?'<section class="review-stats" data-review-stats>'+reviewStats(s)+'</section>':!slides&&s.correct?div('mint','参考答案　<b>'+h(s.correct)+'</b>　·　仅教师可见'):'';
    main=top+'<div class="surface"'+(s.content.interactive?' data-act="zoom"':'')+'>'+pic+'</div>'+detail;
  }
  const ready=s.prepared||s.correct;
@@ -326,6 +365,7 @@ async function paint(){
  const s=room;if(!s)return;
  const key=++renderId;
  try{
+   loadOptions(s);
    const pic=s.content?await media(s.content,key):'';
    if(key!==renderId)return;
    const wasZoom=app.querySelector('.scene.zoom')&&app.dataset.content===s.content?.id;
@@ -363,7 +403,7 @@ async function paint(){
 }
 function stop(){
  peek.close();candidate=null;
- app.removeAttribute("aria-busy");generation++;renderId++;stream?.abort();stream=null;room=null;info=null;waitId=0;fetching=false;again=false;lastAck=0;active=false;pending=0;
+ app.removeAttribute("aria-busy");generation++;renderId++;optionCache=null;stream?.abort();stream=null;room=null;info=null;waitId=0;fetching=false;again=false;lastAck=0;active=false;pending=0;
  shown='';app.currentMarkup=null;chosen='';otherClass=null;loading=null;panel.close();release();offline(false)
 }
 function finish(summary){

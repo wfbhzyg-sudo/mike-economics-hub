@@ -135,3 +135,29 @@ dialog.peek:focus,dialog#panel:focus{outline:none}
  .remote .aux:has(.rank-start,.rank-on) .selected-paper button{font-size:0;gap:0}
  .remote .aux:has(.rank-start,.rank-on) .selected-paper button::after{content:'已选题';font-size:12px}
 }
+
+/* Private remote. Keep the distribution above the fixed paging controls. */
+.review-stats{flex:none;min-width:0;border-radius:12px;background:white;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.review-stats .rank-detail{border-radius:0;padding-block:6px}
+.option-shares{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(56px,18%),1fr));gap:4px;padding:6px}
+.option-share{--bar:#7396ae;display:grid;gap:4px;min-width:0;background:#f1f5f8;padding:6px;border-radius:8px;line-height:1.15}
+.option-share>div{display:flex;align-items:center;justify-content:space-between;gap:2px;font-size:14px}
+.option-share span{font-size:12px;white-space:nowrap}
+.option-share strong{font-size:14px;font-variant-numeric:tabular-nums}
+.option-share progress{display:block;appearance:none;-webkit-appearance:none;border:0;overflow:hidden;border-radius:3px;height:4px;width:100%;min-width:0;background:#0d284312;color:var(--bar)}
+.option-share progress::-webkit-progress-bar{background:transparent}
+.option-share progress::-webkit-progress-value{background:var(--bar);border-radius:3px}
+.option-share progress::-moz-progress-bar{background:var(--bar)}
+.option-share.correct{--bar:#078567;background:#def5eb;color:#005d48}
+.option-share.common-error{--bar:#dd771e;background:#fff0de;color:#924007}
+.review-stats small{display:block;text-align:center;padding:0 4px 4px;font-size:12px}
+@media(max-width:369px),(max-height:650px){
+ .remote .main:has(.review-stats){gap:5px;padding:5px 8px}
+ .option-shares{padding:4px;gap:3px}
+ .option-share{padding:4px;gap:3px}
+ .option-share strong{font-size:13px}
+}
+@media(max-height:650px){
+ .remote .main:has(.review-stats) .surface{min-height:72px}
+ .remote .review-stats{max-height:138px;overflow:auto}
+}
