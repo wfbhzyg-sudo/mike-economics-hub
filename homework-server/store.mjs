@@ -1,3 +1,4 @@
+import {correctionIntakeFor} from './correction-intake.mjs';
 import {classKey} from '../homework/course-scope.js';
 import {audienceSql} from './assignment-audience.mjs';
 import pg from "pg";
@@ -99,10 +100,10 @@ export function createStore(connectionString, schema = "homework") {
         ORDER BY created DESC, id`,[teacherId]);
       return rows;
     },
-    async correctionPolicies(assignmentIds) {
+    async correctionPolicies(assignmentIds,studentId) {
       if (!assignmentIds.length) return new Map();
-      const {rows} = await pool.query("SELECT id, data->>'correctionDueAt' AS deadline, data->>'correctionIntake' AS mode FROM "+table+" WHERE kind='assignment' AND id=ANY($1::text[])", [[...new Set(assignmentIds)]]);
-      return new Map(rows.map(row=>[row.id,row]));
+      const {rows} = await pool.query("SELECT id, data->>'correctionDueAt' AS deadline, data->>'correctionIntake' AS \"correctionIntake\", data->'accommodations' AS accommodations FROM "+table+" WHERE kind='assignment' AND id=ANY($1::text[])", [[...new Set(assignmentIds)]]);
+      return new Map(rows.map(row=>[row.id,{id:row.id,deadline:row.deadline,mode:correctionIntakeFor(row,studentId)}]));
     },
     async getMany(keys, client = pool, kind) {
       if (!keys.length) return [];

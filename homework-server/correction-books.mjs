@@ -210,7 +210,7 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
     return send(result);
   }
   async function currentPolicy(){
-    const policies=await db.correctionPolicies(book.items.filter(i=>i.source!=='mock').map(i=>i.assignmentId));
+    const policies=await db.correctionPolicies(book.items.filter(i=>i.source!=='mock').map(i=>i.assignmentId),user.id);
     const restricted=[...policies.values()].filter(p=>p.mode==='returned-only').map(p=>p.id);
     const reviews=restricted.length?await correctionReview.reviews({studentId:user.id,assignmentId:restricted}):[];
     const returned=new Set(reviews.filter(r=>r.status==='revise').map(r=>JSON.stringify([r.submissionId,r.questionId])));

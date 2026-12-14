@@ -135,3 +135,33 @@ test('restricted exams allow only the same returned question to start another ro
   await assert.rejects(f.submit('新答案：B'),e=>e.status===423);
   assert.deepEqual((await f.history()).map(r=>r.status),['manual','revise']);
 });
+
+test('personal midterm exception admits only the selected owner and keeps review locks',async()=>{
+  const f=fixture(async()=>({status:'manual'}));
+  const a=await f.db.get(f.scope.assignmentId);
+  a.correctionIntake='returned-only';
+  a.accommodations=[{studentId:'peer',correctionIntake:null},{studentId:'student',timeLimitMinutes:90}];
+  await assert.rejects(f.submit('新答案：B'),e=>e.status===423);
+  a.accommodations[1].correctionIntake=null;
+  const text='新答案：B\nHigher costs shift supply left.';
+  assert.equal((await f.submit(text)).status,'manual');
+  await assert.rejects(f.submit(text),e=>e.status===409);
+  assert.equal(a.correctionIntake,'returned-only');
+});
+
+test('same assignment keeps separate correction and late windows in student and teacher views',async()=>{
+  const {mistakeRows}=await import('../homework-server/learning.mjs');
+  const {attemptRules}=await import('../homework-server/mcq-model.mjs');
+  const {assignmentState}=await import('../homework/learning-model.js');
+  const past='2024-05-01T00:00:00Z';
+  const a={id:'exam',published:true,correctionIntake:'returned-only',dueAt:past,lateUntil:past,
+    accommodations:[{studentId:'z',correctionIntake:null},{studentId:'y',allowLate:true,lateUntil:null}]};
+  const ss=['z','y','peer'].map(studentId=>({id:studentId,studentId,assignmentId:a.id,status:'published',
+    publishedGrade:{total:0,maxPoints:1,questions:[{id:'q',maxPoints:1,score:0}]}}));
+  for(const progressOnly of [true,false]){
+    const rows=mistakeRows(ss,[a],[],[],{progressOnly});
+    assert.equal(rows.length,3);
+    for(const row of rows)assert.equal(row.correctionIntake,row.submissionId==='z'?undefined:'returned-only');
+  }
+  for(const s of ss)assert.equal(assignmentState(attemptRules(a,s.studentId),[]).canSubmit,s.studentId==='y');
+});

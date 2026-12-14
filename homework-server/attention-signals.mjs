@@ -1,3 +1,4 @@
+import {correctionIntakeFor} from './correction-intake.mjs';
 import {categoryOf} from '../homework/assessment-category.js';
 import {correctionSubmissionsPaused} from './correction-intake.mjs';
 
@@ -76,11 +77,12 @@ export function studentSignals(works,submissions,notes,paper,students,cls,now){
       }
       const end=Date.parse(w.correctionDueAt);
       if(paused||end<=now)continue;
+      const intake=correctionIntakeFor(w,student);
       for(const [q,number] of Object.entries(s.losses||{})){
         if(processing.has(key(student,s.id,q)))continue;
         const n=decisions.get(key(student,w.id,q));
         const active=n&&(n.sid?n.sid===s.id:Date.parse(n.at)>=Date.parse(s.submitted));
-        if(active&&n.status!=='revise'||!active&&w.correctionIntake==='returned-only')continue;
+        if(active&&n.status!=='revise'||!active&&intake==='returned-only')continue;
         // Without a deadline or correction credit, untouched practice is optional.
         if(!active&&!w.credit&&!Number.isFinite(end))continue;
         const item={time:active?Date.parse(n.finished):time,link:{label:w.title+' · 第 '+number+' 题',

@@ -1,3 +1,4 @@
+import {correctionIntakeFor} from './correction-intake.mjs';
 import sharp from 'sharp';
 import {deepseek} from './ai.mjs';
 import {correctionFeedback} from './correction-feedback.mjs';
@@ -113,7 +114,7 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
     const mock=row.source==='mock';
     const submissionId=row.submissionId||row.assignmentId;
     const key=reviewKey(submissionId,row.questionId),last=await db.get(key,c);
-    assert(!returnedOnlyBlocked(assignment?.correctionIntake,last?.status),returnedOnlyMessage,423);
+    assert(!returnedOnlyBlocked(correctionIntakeFor(assignment,row.studentId),last?.status),returnedOnlyMessage,423);
     assert(!last||!['queued','running','manual','passed'].includes(last.status),'本题订正已提交验收或已通过',409);
     const next={id:key,assignmentId:row.assignmentId,studentId:row.studentId,teacherId:assignment?.teacherId||null,
       submissionId,questionId:row.questionId,mock,practiceOnly:!mock&&assignment?.correctionCredit!==true,gradeRevision:row.gradeRevision,correctionId:correction.id,
