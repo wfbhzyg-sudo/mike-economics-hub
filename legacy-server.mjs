@@ -109,6 +109,13 @@ const server = createServer(async (request, response) => {
     }
     const etag = `W/"${info.size.toString(16)}-${Math.trunc(info.mtimeMs).toString(16)}"`;
     response.setHeader("ETag", etag);
+    if (relative.startsWith("assets/interactive-slides/") && relative.endsWith(".html")) {
+      response.setHeader("X-Frame-Options", "SAMEORIGIN");
+      response.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'none'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'none'",
+      );
+    }
     response.setHeader(
       "Cache-Control",
       /-[a-f0-9]{8}\.webp$/.test(relative)

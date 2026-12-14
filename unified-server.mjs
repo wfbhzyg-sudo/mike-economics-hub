@@ -119,6 +119,7 @@ const server=http.createServer(async(req,res)=>{
   const pdfVersion=relative==='assets/pdfjs/pdf.mjs'?'cbabeebf4df6':relative==='assets/pdfjs/pdf.worker.mjs'?'43710009ea26':null;
   if(pdfVersion && u.searchParams.get('v')===pdfVersion)res.setHeader('Cache-Control','private, max-age=31536000, immutable');
   if(relative.startsWith('assets/homeroom/'))res.setHeader('Cache-Control','no-store');
+  else if(relative.startsWith('assets/interactive-slides/')&&relative.endsWith('.html')){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'none'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'none'");res.setHeader('Cache-Control','private, no-cache');}
   else if(publicAssets.has(relative))res.setHeader('Cache-Control',/^companion\.(js|css)$/.test(relative)?'public, no-cache':'public, max-age=86400');
   if(signed && /^(?:teacher|homework)\/[^/]+\.(?:css|js)$/.test(relative) && !publicAssets.has(relative)){
    // Revalidate only after the session and teacher role checks. No personalized HTML or API responses.

@@ -1,5 +1,9 @@
 // Newest first. Roles determine which illustrated improvements each reader sees.
 export const releases = [{
+  id:'2026-12-14-ap-interactive-slides',date:'2026-12-14',title:'AP 宏微观全部 78 节互动课件上线',
+  items:[{audience:'teacher',art:'book',title:'全章节互动演示与独立投影同步',text:'AP 微观 36 节与 AP 宏观 42 节「课件」均已升级为全互动 HTML 演示课件，支持分步动画、拖拽画图、中英切换、白板画笔与独立投影窗口同步翻页；原版 PDF 仍可在右上角菜单查看或下载。'},
+    {audience:'student',art:'book',title:'边学边练的互动课堂课件',text:'在课程教学包打开 AP 微观或 AP 宏观任意章节的「课件」，即可逐步演示核心图表与公式，支持「专注浏览」与中英双语切换，自动记住上次浏览页码。'}]
+},{
   id:'2026-12-09-ced-study-focus',date:'2026-12-09',title:'课程包学习重点与自测题全面升级',
   items:[{audience:'student',art:'book',title:'中英对照、LaTeX 公式与标准图解',text:'宏微观全部 78 节学习重点已按最新 AP CED 大纲重写：配有中英核心词汇、LaTeX 排版公式、分步标准图解与每节 3 道即选即评自测题。'},
     {audience:'teacher',art:'book',title:'紧贴最新 CED 考纲与排除范围',text:'教学包各 Topic 均与最新 AP 宏微观考纲对齐（含充足准备金框架与洛伦兹曲线考纲边界），学生在做题与订正侧栏也可随时查看并固定重点。'}]

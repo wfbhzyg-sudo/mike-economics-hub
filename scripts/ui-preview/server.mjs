@@ -81,7 +81,7 @@ const ideas=[
   {id:'demo-idea-2',alias:'同学 B',body:'先判断曲线移动还是沿曲线移动。',up:3,down:0,revision:1},
 ].map(idea=>({...idea,createdAt:new Date().toISOString()}));
 const teacher={id:'preview-teacher',name:'预览教师',role:'teacher'};
-const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.jpg':'image/jpeg'};
+const types={'.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.html':'text/html; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.jpg':'image/jpeg'};
 const allowedRoots=new Set(['teacher','homework','assets']);
 const allowedFiles=new Set(['companion.js','companion.css','motion.js','portal-nav.js']);
 function fixture(url,role){
@@ -123,6 +123,7 @@ function fixture(url,role){
   if(path==='/api/homework/library/sources')return {sources:[]};
   if(path==='/api/homework/library/assembled-papers'&&role==='teacher')return {papers:[currentWork]};
   if(path==='/api/homework/companion/settings'&&role==='teacher')return {studentDaily:20,teacherDaily:40};
+  if(path==='/api/homework/companion/exam-policy')return {student:role==='student',scopes:[]};
   if(path==='/api/homework/device'&&role==='teacher')return {device:{online:true,modelReady:true,revoked:gradingPaused},settings:{execution:'cloud',model:'示例模型',hasApiKey:true}};
   if(path==='/api/homework/question-blocks'&&role==='student')return {items:blockedStudents};
   if(path.startsWith('/api/homework/question-discussion/'))return {items:ideas,allowedPolicies:['attempt','open','review','closed'],policy:'review',revision:'demo-discussion'};
@@ -208,7 +209,7 @@ http.createServer(async(req,res)=>{
     if(req.headers.host!=='127.0.0.1:'+port)return respond(403,'text/plain','Local preview only');
     const url=new URL(req.url,'http://127.0.0.1');
     const path=decodeURIComponent(url.pathname);
-    if(req.method==='GET'&&(path==='/api/homework/library/board/stream'||path.startsWith('/api/homework/question-discussion/')&&path.endsWith('/events')))return respond(200,'text/event-stream','retry: 60000\n\n');
+    if(req.method==='GET'&&(path==='/api/homework/library/board/stream'||path==='/api/homework/companion/exam-events'||path.startsWith('/api/homework/question-discussion/')&&path.endsWith('/events')))return respond(200,'text/event-stream','retry: 60000\n\n');
     if(path==='/api/homework/files/demo-graph'&&req.method==='GET')return respond(200,'image/svg+xml',diagram);
     if(req.method!=='GET'&&req.method!=='HEAD'){
       if(req.headers['x-csrf-token']==='local-fixture'&&(

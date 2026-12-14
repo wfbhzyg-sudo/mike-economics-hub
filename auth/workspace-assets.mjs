@@ -2,6 +2,8 @@ export const workspaceAssets = [
   'homework/account-page.js',
   'homework/assignment-counts.css',
   'homework/assignment-editor.js',
+  'homework/interactive-slides-map.js',
+  'homework/interactive-slides-reader.js',
   'homework/phone-layout.js',
   'homework/phone-menu.css',
   'homework/phone-menu.js',

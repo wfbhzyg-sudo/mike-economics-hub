@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AP Micro 1.3 & 1.4 · Interactive Chalkboard Slides v3</title>
+<style>
+  :root {
+    --bg: #0f1722;
+    --bg-grad: radial-gradient(circle at 20% 15%, #192638 0%, #0d141e 70%);
+    --surface: rgba(255, 255, 255, .07);
+    --surface-strong: rgba(255, 255, 255, .13);
+    --ink: #ffffff;
+    --muted: #f1f5f9;
+    --line: rgba(248, 250, 252, .24);
+    --yellow: #fde047;
+    --cyan: #38bdf8;
+    --green: #4ade80;
+    --coral: #fb7185;
+    --purple: #c084fc;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+  }
+  :root.light {
+    --bg: #faf6ee;
+    --bg-grad: radial-gradient(circle at 20% 15%, #fffdf8 0%, #f3ecdf 75%);
+    --surface: rgba(15, 23, 42, .05);
+    --surface-strong: rgba(15, 23, 42, .10);
+    --ink: #0f172a;
+    --muted: #1e293b;
+    --line: rgba(15, 23, 42, .2);
+    --yellow: #b45309;
+    --cyan: #0369a1;
+    --green: #15803d;
+    --coral: #be123c;
+    --purple: #7e22ce;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--bg); background-image: var(--bg-grad); color: var(--ink);
+    font-family: "Chalkboard SE", "HanziPen SC", "Kaiti SC", "STKaiti", "KaiTi", "Segoe Print", "PingFang SC", cursive, sans-serif;
+    user-select: none;
+  }
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 28px; pointer-events: none;
+  }
+  .hud > * { pointer-events: auto; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 7px 16px; border-radius: 999px;
+    background: var(--surface); border: 1.5px solid var(--line);
+    font-size: 16px; font-weight: 700; backdrop-filter: blur(8px);
+  }
+  .tag-unit { color: var(--yellow); }
+  .controls { display: flex; gap: 8px; }
+  .ctrl-btn {
+    padding: 7px 14px; border-radius: 12px; border: 1.5px solid var(--line);
+    background: var(--surface); color: var(--ink); font: inherit; font-size: 15px;
+    font-weight: 700; cursor: pointer; transition: transform .12s var(--ease), background .15s;
+  }
+  .ctrl-btn:hover { background: var(--surface-strong); }
+  .ctrl-btn:active { transform: scale(.96); }
+
+  .stage { position: relative; width: 100vw; height: 100vh; }
+  .slide {
+    position: absolute; inset: 60px 34px 72px;
+    display: grid; grid-template-columns: minmax(0, .96fr) minmax(0, 1.24fr);
+    gap: 22px; align-items: center;
+    opacity: 0; transform: translateX(48px) scale(.985); pointer-events: none;
+    transition: opacity .45s var(--ease), transform .45s var(--ease);
+  }
+  .slide.active { opacity: 1; transform: none; pointer-events: auto; }
+  .slide.exit-left { opacity: 0; transform: translateX(-48px) scale(.985); }
+  .slide.single-col { grid-template-columns: minmax(0, 1fr); max-width: 1140px; margin: 0 auto; }
+
+  .text-col {
+    min-width: 0; max-height: 100%; overflow-y: auto; padding: 4px 8px 14px 2px;
+    display: flex; flex-direction: column; justify-content: flex-start;
+  }
+  .kicker {
+    display: inline-block; font-size: clamp(14px, 1.3vw, 17px); font-weight: 800;
+    color: var(--cyan); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 6px;
+  }
+  h1 {
+    margin: 0 0 10px; font-size: clamp(24px, min(2.9vw, 4.4vh), 42px);
+    line-height: 1.15; font-weight: 800; overflow-wrap: break-word;
+  }
+  .hl { color: var(--yellow); }
+  .hl-c { color: var(--cyan); }
+  .hl-r { color: var(--coral); }
+  .hl-g { color: var(--green); }
+
+  .steps { display: flex; flex-direction: column; gap: 8px; }
+  .step-item {
+    padding: 9px 14px; border-radius: 14px;
+    background: var(--surface); border: 2px solid var(--line);
+    font-size: clamp(15.5px, min(1.48vw, 2.1vh), 21px); line-height: 1.35;
+    overflow-wrap: break-word; word-break: break-word;
+    opacity: 0; transform: translateY(12px);
+    transition: opacity .38s var(--ease), transform .38s var(--ease), border-color .25s;
+  }
+  .step-item.shown { opacity: 1; transform: none; }
+  .step-item.current { border-color: var(--yellow); background: var(--surface-strong); }
+  /* 加强中文字号与高对比手写质感 */
+  .step-item small {
+    display: block; margin-top: 5px;
+    font-size: .92em; line-height: 1.42; color: var(--muted); font-weight: 600;
+  }
+
+  .board {
+    position: relative; width: 100%; height: min(76vh, 590px); min-width: 0;
+    border-radius: 24px; background: var(--surface);
+    border: 2.5px dashed var(--line);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 12px 14px; overflow: hidden;
+  }
+  .board svg { width: 100%; height: 100%; max-height: 100%; display: block; }
+  .sketch { filter: url(#hand-drawn); }
+  .stroke-path {
+    fill: none; stroke-linecap: round; stroke-linejoin: round;
+    transition: stroke-dashoffset .85s var(--ease), opacity .28s ease;
+  }
+  .svg-label {
+    font-family: inherit; font-weight: 800; fill: var(--ink);
+    opacity: 0; transform: translateY(4px);
+    transition: opacity .35s var(--ease) .14s, transform .35s var(--ease) .14s;
+  }
+  .svg-label.shown { opacity: 1; transform: none; }
+  .svg-sub { font-weight: 700; fill: var(--muted); }
+  .zone-dim { opacity: .18 !important; }
+  .cell-hl { opacity: 0; transition: opacity .35s var(--ease); }
+  .cell-hl.shown { opacity: 1; }
+  .click-pt { cursor: pointer; }
+  .click-pt:hover { filter: brightness(1.25); }
+
+  .tool-bar {
+    display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;
+    justify-content: center; align-items: center; flex-shrink: 0; width: 100%;
+  }
+  .tool-btn {
+    padding: 6px 14px; border-radius: 999px; border: 2px solid var(--line);
+    background: var(--surface); color: var(--ink); font: inherit; font-size: 14px;
+    font-weight: 800; cursor: pointer; transition: .18s var(--ease);
+  }
+  .tool-btn.active { border-color: var(--yellow); color: var(--yellow); background: var(--surface-strong); }
+  .slider-wrap {
+    display: flex; align-items: center; gap: 12px; width: 96%;
+    padding: 6px 14px; border-radius: 14px; background: var(--surface-strong);
+    font-size: 16px; font-weight: 800;
+  }
+  .slider-wrap input[type="range"] { flex: 1; accent-color: var(--yellow); cursor: pointer; }
+
+  .quiz-wrap {
+    display: flex; flex-direction: column; gap: 14px; width: 100%;
+    max-height: 100%; overflow-y: auto; padding: 4px 2px;
+  }
+  .quiz-stem {
+    font-size: clamp(19px, min(2.05vw, 2.9vh), 28px); line-height: 1.38; font-weight: 800;
+    padding: 16px 20px; border-radius: 18px; background: var(--surface);
+    border: 2px solid var(--line); overflow-wrap: break-word;
+  }
+  .quiz-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .q-opt {
+    display: flex; align-items: center; gap: 12px; text-align: left; min-width: 0;
+    padding: 14px 16px; border-radius: 16px; border: 2.5px solid var(--line);
+    background: var(--surface); color: var(--ink); font: inherit;
+    font-size: clamp(16px, min(1.6vw, 2.25vh), 22px); font-weight: 700; cursor: pointer;
+    overflow-wrap: break-word; transition: transform .14s var(--ease), border-color .2s, background .2s;
+  }
+  .q-opt:hover { background: var(--surface-strong); border-color: var(--cyan); }
+  .q-opt:active { transform: scale(.98); }
+  .q-key {
+    flex: 0 0 38px; height: 38px; border-radius: 10px;
+    display: grid; place-items: center; background: var(--surface-strong);
+    border: 2px solid var(--line); font-size: 19px; color: var(--yellow);
+  }
+  .q-opt.correct { border-color: var(--green); background: rgba(74, 222, 128, .18); }
+  .q-opt.wrong { border-color: var(--coral); background: rgba(251, 113, 133, .16); opacity: .75; }
+  .quiz-exp {
+    padding: 14px 18px; border-radius: 16px; border: 2px solid var(--green);
+    background: rgba(74, 222, 128, .12); font-size: clamp(16px, min(1.55vw, 2.15vh), 21px);
+    line-height: 1.42; overflow-wrap: break-word;
+    opacity: 0; transform: translateY(8px); pointer-events: none;
+    transition: opacity .35s var(--ease), transform .35s var(--ease);
+  }
+  .quiz-exp.shown { opacity: 1; transform: none; pointer-events: auto; }
+
+  .check-table {
+    width: 100%; border-collapse: collapse; font-size: clamp(16px, 1.6vw, 21px);
+    background: var(--surface); border-radius: 16px; overflow: hidden;
+  }
+  .check-table th, .check-table td { border: 1.5px solid var(--line); padding: 12px 14px; text-align: center; }
+  .check-table th { background: var(--surface-strong); color: var(--yellow); }
+  .tbl-select {
+    font: inherit; font-weight: 800; padding: 6px 12px; border-radius: 10px;
+    border: 2px solid var(--cyan); background: var(--bg); color: var(--ink); cursor: pointer;
+  }
+
+  .dock {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 28px 14px; gap: 16px;
+  }
+  .progress { flex: 1; height: 8px; border-radius: 999px; background: var(--surface-strong); overflow: hidden; }
+  .progress-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--cyan), var(--yellow));
+    transition: width .35s var(--ease);
+  }
+  .nav-group { display: flex; align-items: center; gap: 10px; }
+  .step-hint { font-size: 15px; color: var(--muted); font-weight: 700; min-width: 150px; text-align: right; }
+
+  @media (max-width: 960px) {
+    .slide { grid-template-columns: 1fr; inset: 60px 18px 62px; gap: 14px; overflow-y: auto; align-content: start; }
+    .board { height: 360px; }
+    .quiz-opts { grid-template-columns: 1fr; }
+  }
+
+  .home-link { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; color: var(--muted); font-size: 12.5px; font-weight: 700; padding: 5px 9px; border-radius: 8px; background: rgba(128,128,128,.12); white-space: nowrap; transition: .15s; }
+  .home-link:hover { color: var(--ink); background: rgba(128,128,128,.22); }
+
+/* === Portal Embed Adapter === */
+html.portal-embed .home-link,
+html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
+@media (max-width: 1180px) {
+  html.portal-embed header.hud { gap: 8px; padding-inline: 12px; }
+  html.portal-embed header.hud .pill,
+  html.portal-embed header.hud .brand-tag { max-width: 440px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.portal-embed header.hud .jump-tabs,
+  html.portal-embed header.hud .hud-jumps { display: none !important; }
+}
+@media (max-height: 680px) {
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; overflow-y: auto !important; padding-top: 14px !important; padding-bottom: 14px !important; }
+  html.portal-embed .scene-head { margin-bottom: 10px !important; }
+}
+@media (max-width: 720px) {
+  html.portal-embed header.hud { flex-wrap: nowrap; height: 42px; min-height: 42px; padding: 0 10px; gap: 6px; }
+  html.portal-embed header.hud #slideBadge { display: none !important; }
+  html.portal-embed header.hud .controls { gap: 4px; flex-wrap: nowrap; }
+  html.portal-embed header.hud .ctrl-btn,
+  html.portal-embed header.hud .ghost-btn { padding: 4px 7px; font-size: 11px; white-space: nowrap; }
+  html.portal-embed header.hud #replayBtn,
+  html.portal-embed header.hud #fsBtn,
+  html.portal-embed header.hud #penBtn { display: none !important; }
+  html.portal-embed .slide,
+  html.portal-embed .slide.active { justify-content: flex-start !important; align-items: stretch !important; overflow-y: auto !important; padding: 14px 12px 16px !important; }
+  html.portal-embed .footer,
+  html.portal-embed footer.dock { padding: 0 10px; gap: 6px; }
+  html.portal-embed #stepHint { font-size: 11px; white-space: nowrap; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="hand-drawn" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<header class="hud">
+  <div style="display:flex;align-items:center;gap:10px"><a class="home-link" href="../index.html">← 目录</a>
+  <div class="pill">
+    <span class="tag-unit">AP Micro</span>
+    <span id="slideBadge">1.3A · Reading the PPC</span>
+  </div>
+  </div>
+  <div class="controls">
+    <button class="ctrl-btn" id="replayBtn">重绘笔画 (R)</button>
+    <button class="ctrl-btn" id="themeBtn">黑板 / 白板 (T)</button>
+    <button class="ctrl-btn" id="fsBtn">全屏 (F)</button>
+  </div>
+</header>
+
+<main class="stage" id="stage"></main>
+
+<footer class="dock">
+  <div class="nav-group">
+    <button class="ctrl-btn" id="prevBtn">← 上一步</button>
+    <button class="ctrl-btn" id="nextBtn" style="border-color:var(--yellow);color:var(--yellow)">下一步 / 翻页 →</button>
+  </div>
+  <div class="progress"><div class="progress-fill" id="progFill"></div></div>
+  <div class="step-hint" id="stepHint">Slide 1 / 10</div>
+</footer>
+
+<script>
+const SLIDES = [
+  // 1. 1.3A: Reading the PPC
+  {
+    type: 'concept',
+    id: 'ppc-zones',
+    badge: '1.3A · Reading the PPC',
+    kicker: 'Topic 1.3 · Concept 1 of 3',
+    title: 'Reading the <span class="hl">PPC</span>: 3 Zones',
+    steps: [
+      '<strong class="hl-g">On the Curve (A, B)</strong> = Productively Efficient.<small>所有资源充分利用；沿曲线从 A 移到 B 必须放弃部分 Robots 才能多产 Pizzas。</small>',
+      '<strong class="hl-c">Inside the Curve (I)</strong> = Inefficient.<small>存在失业或闲置产能，可同时增加两种产出，没有额外机会成本。</small>',
+      '<strong class="hl-r">Outside the Curve (U)</strong> = Unattainable Now.<small>现有资源与技术下无法生产（除非经济增长或国际贸易）。</small>'
+    ],
+    toolbar: `
+      <button class="tool-btn active" data-ppc-pt="on">Point A/B (On)</button>
+      <button class="tool-btn" data-ppc-pt="in">Point I (Inside)</button>
+      <button class="tool-btn" data-ppc-pt="out">Point U (Outside)</button>`,
+    svg: `
+      <svg viewBox="0 0 680 420" class="sketch">
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="4.5" d="M 96 48 L 96 340 L 590 340"/>
+        <text class="svg-label" data-step="1" data-maxw="140" x="96" y="32" text-anchor="middle" font-size="22">Robots</text>
+        <text class="svg-label" data-step="1" data-maxw="140" x="595" y="376" text-anchor="end" font-size="22">Pizzas</text>
+        <path class="stroke-path" data-step="1" stroke="var(--yellow)" stroke-width="5" d="M 96 92 Q 380 92 496 340"/>
+        <text class="svg-label" data-step="1" data-maxw="90" x="514" y="330" text-anchor="start" font-size="21" fill="var(--yellow)">PPC</text>
+
+        <g data-zone="on">
+          <path class="stroke-path" data-step="1" stroke="var(--green)" stroke-width="2.5" stroke-dasharray="6 6" d="M 96 122 L 274 122 L 274 340 M 96 214 L 411 214 L 411 340"/>
+          <circle class="stroke-path" data-step="1" cx="274" cy="122" r="10" stroke="var(--green)" stroke-width="5"/>
+          <circle class="stroke-path" data-step="1" cx="411" cy="214" r="10" stroke="var(--green)" stroke-width="5"/>
+          <text class="svg-label" data-step="1" data-maxw="160" x="288" y="106" text-anchor="start" font-size="20" fill="var(--green)">A (Efficient)</text>
+          <text class="svg-label" data-step="1" data-maxw="160" x="430" y="210" text-anchor="start" font-size="20" fill="var(--green)">B (Efficient)</text>
+        </g>
+
+        <g data-zone="in">
+          <circle class="stroke-path" data-step="2" cx="200" cy="268" r="10" stroke="var(--cyan)" stroke-width="5"/>
+          <path class="stroke-path" data-step="2" stroke="var(--cyan)" stroke-width="4" d="M 212 256 L 266 202 M 250 202 L 269 199 L 266 218"/>
+          <text class="svg-label" data-step="2" data-maxw="210" x="200" y="304" text-anchor="middle" font-size="20" fill="var(--cyan)">I · Idle Resources</text>
+        </g>
+
+        <g data-zone="out">
+          <circle class="stroke-path" data-step="3" cx="520" cy="118" r="10" stroke="var(--coral)" stroke-width="5"/>
+          <path class="stroke-path" data-step="3" stroke="var(--coral)" stroke-width="3.5" stroke-dasharray="7 6" d="M 442 184 L 505 130"/>
+          <text class="svg-label" data-step="3" data-maxw="200" x="520" y="94" text-anchor="middle" font-size="20" fill="var(--coral)">U · Unattainable</text>
+        </g>
+
+        <text id="ppcNote" class="svg-label svg-sub" data-step="1" data-maxw="600" x="340" y="404" text-anchor="middle" font-size="18">On PPC (A, B): Full employment &amp; productive efficiency</text>
+      </svg>`
+  },
+
+  // 2. Check 1.3A: Click the Graph
+  {
+    type: 'custom-check',
+    badge: '1.3A · Graph Check',
+    kicker: 'Interactive Graph Check · 1.3A',
+    html: `
+      <div class="quiz-wrap">
+        <div class="quiz-stem">经济陷入衰退，失业率由 4% 升至 9%。请直接在图上点击对应的位置：</div>
+        <div class="board" style="height:min(44vh,340px)">
+          <svg viewBox="0 0 680 340" class="sketch">
+            <path stroke="var(--ink)" stroke-width="4" fill="none" d="M 110 35 L 110 285 L 570 285"/>
+            <text x="110" y="22" text-anchor="middle" font-size="19" fill="var(--ink)" font-weight="800">Capital Goods</text>
+            <text x="570" y="316" text-anchor="end" font-size="19" fill="var(--ink)" font-weight="800">Consumer Goods</text>
+            <path stroke="var(--yellow)" stroke-width="5" fill="none" d="M 110 75 Q 375 82 475 285"/>
+            <g class="click-pt" data-gpick="on">
+              <circle cx="292" cy="112" r="14" fill="rgba(74,222,128,.25)" stroke="var(--green)" stroke-width="4"/>
+              <text x="314" y="108" font-size="20" fill="var(--green)" font-weight="800">Point A (On PPC)</text>
+            </g>
+            <g class="click-pt" data-gpick="in">
+              <circle cx="220" cy="215" r="14" fill="rgba(56,189,248,.25)" stroke="var(--cyan)" stroke-width="4"/>
+              <text x="244" y="222" font-size="20" fill="var(--cyan)" font-weight="800">Point I (Inside PPC)</text>
+            </g>
+            <g class="click-pt" data-gpick="out">
+              <circle cx="490" cy="105" r="14" fill="rgba(251,113,133,.25)" stroke="var(--coral)" stroke-width="4"/>
+              <text x="512" y="102" font-size="20" fill="var(--coral)" font-weight="800">Point U (Outside)</text>
+            </g>
+          </svg>
+          <div class="tool-bar">
+            <button class="tool-btn" data-gpick="on">Point A (On)</button>
+            <button class="tool-btn" data-gpick="in">Point I (Inside)</button>
+            <button class="tool-btn" data-gpick="out">Point U (Outside)</button>
+            <button class="tool-btn" data-gpick="shift">Shift Whole PPC Left</button>
+          </div>
+        </div>
+        <div id="gcheckExp" class="quiz-exp"></div>
+      </div>`
+  },
+
+  // 3. 1.3B: 5-Step Segment-by-Segment Increasing vs Constant OC!
+  {
+    type: 'concept',
+    badge: '1.3B · Segment-by-Segment OC',
+    kicker: 'Topic 1.3 · Concept 2 of 3 (5 Steps)',
+    title: 'Bowed-Out vs. <span class="hl-c">Straight-Line</span> PPC',
+    steps: [
+      '<strong>Setup</strong>: Left = <strong>Wheat vs. Robots</strong> (Bowed-out); Right = <strong>Calzones vs. Pizzas</strong> (Straight).<small>先看两条曲线的起点：左图 (0, 10)，右图 (0, 6)。</small>',
+      '<strong class="hl-g">Step 1 (X: 0 → 1)</strong>: Left drops <strong>10 → 9 (-1)</strong>; Right drops <strong>6 → 4 (-2)</strong>.<small>每增加第 1 个 X：左图只放弃 1 吨小麦，右图放弃 2 个意大利饺。</small>',
+      '<strong class="hl">Step 2 (X: 1 → 2)</strong>: Left drops <strong>9 → 6 (-3)</strong>; Right drops <strong>4 → 2 (-2)</strong>.<small>增加第 2 个 X：左图代价升至 3 吨小麦，右图依然是 2 个！</small>',
+      '<strong class="hl-r">Step 3 (X: 2 → 3)</strong>: Left drops <strong>6 → 0 (-6!)</strong>; Right drops <strong>2 → 0 (-2)</strong>.<small>增加第 3 个 X：左图代价飙升到 6 吨小麦，右图仍旧不变！</small>',
+      '<strong>Takeaway</strong>: Bowed-out = <strong>Increasing OC</strong> (specialized resources); Straight = <strong>Constant OC</strong>.<small>农田与机器人厂资源不通用（外凸）；披萨与饺子共用厨师烤箱（直线）。</small>'
+    ],
+    svg: `
+      <svg viewBox="0 0 680 430" class="sketch">
+        <!-- Step 1: Both Axes & Curves -->
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="4" d="M 76 74 L 76 310 L 304 310"/>
+        <text class="svg-label" data-step="1" data-maxw="130" x="76" y="60" text-anchor="middle" font-size="18" fill="var(--yellow)">Wheat (Y)</text>
+        <text class="svg-label" data-step="1" data-maxw="110" x="304" y="368" text-anchor="end" font-size="18" fill="var(--yellow)">Robots (X)</text>
+        <text class="svg-label" data-step="1" data-maxw="250" x="188" y="30" text-anchor="middle" font-size="21" fill="var(--yellow)">Bowed-Out (Increasing OC)</text>
+        <path class="stroke-path" data-step="1" stroke="var(--yellow)" stroke-width="5" d="M 76 100 C 104 103, 126 111, 146 121 C 176 136, 198 156, 216 184 C 244 226, 268 268, 286 310"/>
+        <text class="svg-label" data-step="1" data-maxw="32" x="64" y="105" text-anchor="end" font-size="15">10</text>
+        <text class="svg-label" data-step="1" data-maxw="32" x="64" y="314" text-anchor="end" font-size="15">0</text>
+
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="4" d="M 416 74 L 416 310 L 644 310"/>
+        <text class="svg-label" data-step="1" data-maxw="130" x="416" y="60" text-anchor="middle" font-size="18" fill="var(--cyan)">Calzones (Y)</text>
+        <text class="svg-label" data-step="1" data-maxw="110" x="644" y="368" text-anchor="end" font-size="18" fill="var(--cyan)">Pizzas (X)</text>
+        <text class="svg-label" data-step="1" data-maxw="250" x="528" y="30" text-anchor="middle" font-size="21" fill="var(--cyan)">Straight Line (Constant OC)</text>
+        <path class="stroke-path" data-step="1" stroke="var(--cyan)" stroke-width="5" d="M 416 100 L 626 310"/>
+        <text class="svg-label" data-step="1" data-maxw="28" x="404" y="105" text-anchor="end" font-size="15">6</text>
+        <text class="svg-label" data-step="1" data-maxw="28" x="404" y="314" text-anchor="end" font-size="15">0</text>
+
+        <!-- Step 2: Segment 1 (X: 0 -> 1) -->
+        <path class="stroke-path" data-step="2" stroke="var(--green)" stroke-width="2.5" stroke-dasharray="4 4" d="M 76 121 L 146 121 L 146 310"/>
+        <circle class="stroke-path" data-step="2" cx="146" cy="121" r="6" stroke="var(--green)" stroke-width="4"/>
+        <path class="stroke-path" data-step="2" stroke="var(--green)" stroke-width="4" d="M 42 100 L 42 121"/>
+        <text class="svg-label" data-step="2" data-maxw="32" x="64" y="126" text-anchor="end" font-size="15" fill="var(--green)">9</text>
+        <text class="svg-label" data-step="2" data-maxw="24" x="146" y="330" text-anchor="middle" font-size="15" fill="var(--green)">1</text>
+        <text class="svg-label" data-step="2" data-maxw="38" x="36" y="116" text-anchor="end" font-size="15" fill="var(--green)">-1</text>
+
+        <path class="stroke-path" data-step="2" stroke="var(--green)" stroke-width="2.5" stroke-dasharray="4 4" d="M 416 170 L 486 170 L 486 310"/>
+        <circle class="stroke-path" data-step="2" cx="486" cy="170" r="6" stroke="var(--green)" stroke-width="4"/>
+        <path class="stroke-path" data-step="2" stroke="var(--green)" stroke-width="4" d="M 382 102 L 382 168"/>
+        <text class="svg-label" data-step="2" data-maxw="28" x="404" y="175" text-anchor="end" font-size="15" fill="var(--green)">4</text>
+        <text class="svg-label" data-step="2" data-maxw="24" x="486" y="330" text-anchor="middle" font-size="15" fill="var(--green)">1</text>
+        <text class="svg-label" data-step="2" data-maxw="36" x="376" y="140" text-anchor="end" font-size="15" fill="var(--green)">-2</text>
+
+        <!-- Step 3: Segment 2 (X: 1 -> 2) -->
+        <path class="stroke-path" data-step="3" stroke="var(--yellow)" stroke-width="2.5" stroke-dasharray="4 4" d="M 76 184 L 216 184 L 216 310"/>
+        <circle class="stroke-path" data-step="3" cx="216" cy="184" r="6" stroke="var(--yellow)" stroke-width="4"/>
+        <path class="stroke-path" data-step="3" stroke="var(--yellow)" stroke-width="4" d="M 42 125 L 42 182"/>
+        <text class="svg-label" data-step="3" data-maxw="32" x="64" y="189" text-anchor="end" font-size="15" fill="var(--yellow)">6</text>
+        <text class="svg-label" data-step="3" data-maxw="24" x="216" y="330" text-anchor="middle" font-size="15" fill="var(--yellow)">2</text>
+        <text class="svg-label" data-step="3" data-maxw="38" x="36" y="159" text-anchor="end" font-size="15" fill="var(--yellow)">-3</text>
+
+        <path class="stroke-path" data-step="3" stroke="var(--green)" stroke-width="2.5" stroke-dasharray="4 4" d="M 416 240 L 556 240 L 556 310"/>
+        <circle class="stroke-path" data-step="3" cx="556" cy="240" r="6" stroke="var(--green)" stroke-width="4"/>
+        <path class="stroke-path" data-step="3" stroke="var(--green)" stroke-width="4" d="M 382 174 L 382 238"/>
+        <text class="svg-label" data-step="3" data-maxw="28" x="404" y="245" text-anchor="end" font-size="15" fill="var(--green)">2</text>
+        <text class="svg-label" data-step="3" data-maxw="24" x="556" y="330" text-anchor="middle" font-size="15" fill="var(--green)">2</text>
+        <text class="svg-label" data-step="3" data-maxw="36" x="376" y="210" text-anchor="end" font-size="15" fill="var(--green)">-2</text>
+
+        <!-- Step 4: Segment 3 (X: 2 -> 3) -->
+        <circle class="stroke-path" data-step="4" cx="286" cy="310" r="6" stroke="var(--coral)" stroke-width="4"/>
+        <path class="stroke-path" data-step="4" stroke="var(--coral)" stroke-width="4.5" d="M 42 188 L 42 308"/>
+        <text class="svg-label" data-step="4" data-maxw="24" x="286" y="330" text-anchor="middle" font-size="15" fill="var(--coral)">3</text>
+        <text class="svg-label" data-step="4" data-maxw="42" x="36" y="254" text-anchor="end" font-size="16" fill="var(--coral)">-6!</text>
+
+        <circle class="stroke-path" data-step="4" cx="626" cy="310" r="6" stroke="var(--green)" stroke-width="4"/>
+        <path class="stroke-path" data-step="4" stroke="var(--green)" stroke-width="4" d="M 382 244 L 382 308"/>
+        <text class="svg-label" data-step="4" data-maxw="24" x="626" y="330" text-anchor="middle" font-size="15" fill="var(--green)">3</text>
+        <text class="svg-label" data-step="4" data-maxw="36" x="376" y="280" text-anchor="end" font-size="15" fill="var(--green)">-2</text>
+
+        <!-- Step 5: Summary Banner -->
+        <text class="svg-label" data-step="5" data-maxw="285" x="188" y="396" text-anchor="middle" font-size="17" fill="var(--coral)">+1 Robot → -1, -3, -6 Wheat (递增)</text>
+        <text class="svg-label" data-step="5" data-maxw="285" x="528" y="396" text-anchor="middle" font-size="17" fill="var(--green)">+1 Pizza → -2, -2, -2 Calzones (恒定)</text>
+      </svg>`
+  },
+
+  // 4. 1.3C: Shifting & Pivoting
+  {
+    type: 'concept',
+    id: 'ppc-shift',
+    badge: '1.3C · Shifting the PPC',
+    kicker: 'Topic 1.3 · Concept 3 of 3',
+    title: 'Growth & <span class="hl-g">Shifting</span> the PPC',
+    steps: [
+      '<strong class="hl-g">Outward Shift (Growth)</strong>: More/better resources or economy-wide <strong>Technology</strong>.<small>更多资本品（Capital Goods）或全面技术进步，使整条 PPC 向外移动。</small>',
+      '<strong class="hl-c">Single-Axis Pivot</strong>: Tech improves in <em>only X</em> → Y-intercept stays fixed, X-intercept shifts out.<small>⚠️ AP 高频考题：仅影响单一商品的技术进步只会引发单轴偏转（Pivot）。</small>',
+      '<strong class="hl-r">Inward Shift (Contraction)</strong>: War, natural disaster, or permanent loss of resources.<small>资源永久损毁使整条 PPC 向内收缩（注意区分暂时失业）。</small>'
+    ],
+    toolbar: `
+      <button class="tool-btn active" data-shift="growth">1. Full Growth (Outward)</button>
+      <button class="tool-btn" data-shift="pivot">2. Tech in X Only (Pivot)</button>
+      <button class="tool-btn" data-shift="disaster">3. Disaster (Inward)</button>`,
+    svg: `
+      <svg viewBox="0 0 680 420" class="sketch">
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="4.5" d="M 100 48 L 100 342 L 605 342"/>
+        <text class="svg-label" data-step="1" data-maxw="180" x="100" y="32" text-anchor="middle" font-size="20">Capital Goods (Y)</text>
+        <text class="svg-label" data-step="1" data-maxw="210" x="605" y="376" text-anchor="end" font-size="20">Consumer Goods (X)</text>
+        <path class="stroke-path" data-step="1" stroke="var(--yellow)" stroke-width="4.5" d="M 100 132 Q 325 142 415 342"/>
+        <text class="svg-label" data-step="1" data-maxw="80" x="236" y="232" text-anchor="middle" font-size="20" fill="var(--yellow)">PPC₁</text>
+        <path id="shiftCurve" class="stroke-path" data-step="1" stroke="var(--green)" stroke-width="5" d="M 100 72 Q 415 84 525 342"/>
+        <path id="shiftArrow" class="stroke-path" data-step="1" stroke="var(--green)" stroke-width="4" d="M 332 192 L 392 150 M 375 149 L 395 148 L 387 166"/>
+        <text id="shiftLbl" class="svg-label" data-step="1" data-maxw="240" x="528" y="114" text-anchor="middle" font-size="22" fill="var(--green)">PPC₂ (Growth →)</text>
+        <text id="shiftNote" class="svg-label svg-sub" data-step="1" data-maxw="600" x="350" y="404" text-anchor="middle" font-size="18">More resources or economy-wide tech shifts the ENTIRE PPC outward</text>
+      </svg>`
+  },
+
+  // 5. Check 1.3C: Draw-a-Shift Check
+  {
+    type: 'custom-check',
+    badge: '1.3C · Shift Check',
+    kicker: 'Interactive Shift Check · 1.3C',
+    html: `
+      <div class="quiz-wrap">
+        <div class="quiz-stem">技术突破仅降低了 <strong>Solar Panels (X)</strong> 的成本，对 Wheat (Y) 毫无影响。点击按钮在图上画出新 PPC：</div>
+        <div class="board" style="height:min(44vh,340px)">
+          <svg viewBox="0 0 680 340" class="sketch">
+            <path stroke="var(--ink)" stroke-width="4" fill="none" d="M 110 35 L 110 285 L 570 285"/>
+            <text x="110" y="22" text-anchor="middle" font-size="19" fill="var(--ink)" font-weight="800">Wheat (Y)</text>
+            <text x="570" y="316" text-anchor="end" font-size="19" fill="var(--ink)" font-weight="800">Solar Panels (X)</text>
+            <path stroke="var(--yellow)" stroke-width="4.5" fill="none" d="M 110 110 Q 320 118 400 285"/>
+            <text x="245" y="198" font-size="19" fill="var(--yellow)" font-weight="800">Original PPC</text>
+            <path id="chkShiftPath" class="stroke-path" stroke="var(--cyan)" stroke-width="5" d="M 110 110 Q 420 118 525 285" style="opacity:0"/>
+            <text id="chkShiftLbl" x="515" y="140" text-anchor="middle" font-size="20" font-weight="800" fill="var(--cyan)"></text>
+          </svg>
+          <div class="tool-bar">
+            <button class="tool-btn" data-spick="both-out">Shift Both Out</button>
+            <button class="tool-btn" data-spick="pivot-x">Pivot X Out Only</button>
+            <button class="tool-btn" data-spick="pivot-y">Pivot Y Out Only</button>
+            <button class="tool-btn" data-spick="both-in">Shift Both In</button>
+          </div>
+        </div>
+        <div id="scheckExp" class="quiz-exp"></div>
+      </div>`
+  },
+
+  // 6. 1.4A: Dedicated 5-Step OUTPUT Table (OOO)
+  {
+    type: 'concept',
+    badge: '1.4A · Output Table (OOO)',
+    kicker: 'Topic 1.4 · Concept 1 of 3 (5 Steps)',
+    title: '<span class="hl">Output Table</span>: Step-by-Step (OOO)',
+    steps: [
+      '<strong>Step 1 · Read the Unit</strong>: <strong>Units / Day</strong> → Fixed time, compare <em>output</em>.<small>看到“每天/每小时产出多少件”，立刻判定为 Output Problem！</small>',
+      '<strong class="hl-c">Step 2 · Absolute Advantage</strong>: Compare each column vertically — <strong>BIGGER wins</strong>.<small>竖着比：Wheat 12 &gt; 8（Alpha 胜），Cloth 8 &gt; 6（Beta 胜）。</small>',
+      '<strong class="hl">Step 3 · Alpha’s OC (OOO)</strong>: <em>Other Goes Over</em> → 1W = 6/12 = <strong>0.5 C</strong>; 1C = 12/6 = <strong>2 W</strong>.<small>高亮 Alpha 整行：求谁就把“另一个商品”放分子！</small>',
+      '<strong class="hl-g">Step 4 · Beta’s OC (OOO)</strong>: 1W = 8/8 = <strong>1.0 C</strong>; 1C = 8/8 = <strong>1.0 W</strong>.<small>高亮 Beta 整行，用同样 OOO 口诀算出 Beta 的机会成本。</small>',
+      '<strong>Step 5 · Lower OC Wins ★</strong>: Alpha → <strong>Wheat (0.5C &lt; 1C)</strong>; Beta → <strong>Cloth (1W &lt; 2W)</strong>.<small>谁放弃得少，谁就拥有比较优势并专业生产该商品！</small>'
+    ],
+    svg: `
+      <svg viewBox="0 0 680 430" class="sketch">
+        <!-- Step 1: Header highlight -->
+        <rect class="cell-hl" data-step="1" x="44" y="38" width="182" height="44" rx="8" fill="rgba(253,224,71,.22)" stroke="var(--yellow)" stroke-width="3"/>
+        <!-- Step 2: Abs Adv cells -->
+        <rect class="cell-hl" data-step="2" x="234" y="88" width="192" height="48" rx="8" fill="rgba(56,189,248,.22)" stroke="var(--cyan)" stroke-width="3"/>
+        <rect class="cell-hl" data-step="2" x="434" y="142" width="192" height="48" rx="8" fill="rgba(56,189,248,.22)" stroke="var(--cyan)" stroke-width="3"/>
+        <!-- Step 3: Row Alpha -->
+        <rect class="cell-hl" data-step="3" x="44" y="88" width="582" height="48" rx="8" fill="rgba(253,224,71,.18)" stroke="var(--yellow)" stroke-width="3"/>
+        <!-- Step 4: Row Beta -->
+        <rect class="cell-hl" data-step="4" x="44" y="142" width="582" height="48" rx="8" fill="rgba(74,222,128,.18)" stroke="var(--green)" stroke-width="3"/>
+
+        <!-- Table -->
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="3.5" d="M 40 34 L 630 34 L 630 194 L 40 194 Z M 40 84 L 630 84 M 40 139 L 630 139 M 230 34 L 230 194 M 430 34 L 430 194"/>
+        <text class="svg-label" data-step="1" data-maxw="175" x="135" y="66" text-anchor="middle" font-size="19" fill="var(--yellow)">Units / Day</text>
+        <text class="svg-label" data-step="1" data-maxw="180" x="330" y="66" text-anchor="middle" font-size="20">Wheat (W)</text>
+        <text class="svg-label" data-step="1" data-maxw="180" x="530" y="66" text-anchor="middle" font-size="20">Cloth (C)</text>
+        <text class="svg-label" data-step="1" data-maxw="170" x="135" y="119" text-anchor="middle" font-size="21">Alpha</text>
+        <text class="svg-label" data-step="1" data-maxw="180" x="330" y="119" text-anchor="middle" font-size="22">12 W</text>
+        <text class="svg-label" data-step="1" data-maxw="180" x="530" y="119" text-anchor="middle" font-size="22">6 C</text>
+        <text class="svg-label" data-step="1" data-maxw="170" x="135" y="173" text-anchor="middle" font-size="21">Beta</text>
+        <text class="svg-label" data-step="1" data-maxw="180" x="330" y="173" text-anchor="middle" font-size="22">8 W</text>
+        <text class="svg-label" data-step="1" data-maxw="180" x="530" y="173" text-anchor="middle" font-size="22">8 C</text>
+
+        <!-- Step 2 Badges -->
+        <text class="svg-label" data-step="2" data-maxw="80" x="405" y="118" text-anchor="end" font-size="15" fill="var(--cyan)">Abs ✓</text>
+        <text class="svg-label" data-step="2" data-maxw="80" x="605" y="172" text-anchor="end" font-size="15" fill="var(--cyan)">Abs ✓</text>
+
+        <!-- Step 3: Alpha OC Box -->
+        <path class="stroke-path" data-step="3" stroke="var(--yellow)" stroke-width="4" d="M 182 194 L 182 234 M 171 222 L 182 236 L 193 222"/>
+        <path class="stroke-path" data-step="3" stroke="var(--yellow)" stroke-width="3.5" d="M 40 240 L 325 240 L 325 362 L 40 362 Z"/>
+        <text class="svg-label" data-step="3" data-maxw="265" x="182" y="272" text-anchor="middle" font-size="19" fill="var(--yellow)">Alpha (OOO: Other Over)</text>
+        <text class="svg-label" data-step="3" data-maxw="265" x="182" y="308" text-anchor="middle" font-size="20">1W = 6 / 12 = 0.5 C</text>
+        <text class="svg-label svg-sub" data-step="3" data-maxw="265" x="182" y="342" text-anchor="middle" font-size="19">1C = 12 / 6 = 2.0 W</text>
+
+        <!-- Step 4: Beta OC Box -->
+        <path class="stroke-path" data-step="4" stroke="var(--green)" stroke-width="4" d="M 492 194 L 492 234 M 481 222 L 492 236 L 503 222"/>
+        <path class="stroke-path" data-step="4" stroke="var(--green)" stroke-width="3.5" d="M 355 240 L 630 240 L 630 362 L 355 362 Z"/>
+        <text class="svg-label" data-step="4" data-maxw="260" x="492" y="272" text-anchor="middle" font-size="19" fill="var(--green)">Beta (OOO: Other Over)</text>
+        <text class="svg-label svg-sub" data-step="4" data-maxw="260" x="492" y="308" text-anchor="middle" font-size="20">1W = 8 / 8 = 1.0 C</text>
+        <text class="svg-label" data-step="4" data-maxw="260" x="492" y="342" text-anchor="middle" font-size="20">1C = 8 / 8 = 1.0 W</text>
+
+        <!-- Step 5: Star Winner Callout -->
+        <text class="svg-label" data-step="5" data-maxw="600" x="340" y="404" text-anchor="middle" font-size="20" fill="var(--yellow)">★ Comp. Adv. (Lower OC): Alpha → Wheat (0.5C) · Beta → Cloth (1.0W)</text>
+      </svg>`
+  },
+
+  // 7. 1.4B: Dedicated 5-Step INPUT Table (IOU)
+  {
+    type: 'concept',
+    badge: '1.4B · Input Table (IOU)',
+    kicker: 'Topic 1.4 · Concept 2 of 3 (5 Steps)',
+    title: '<span class="hl-c">Input Table</span>: Step-by-Step (IOU)',
+    steps: [
+      '<strong>Step 1 · Read the Unit</strong>: <strong>Hours / Unit</strong> → Fixed output (1 unit), compare <em>inputs</em>.<small>看到“生产 1 单位需要多少小时/工人”，立刻判定为 Input Problem！</small>',
+      '<strong class="hl-c">Step 2 · Absolute Advantage</strong>: Compare vertically — <strong>SMALLER (fewer hours) wins!</strong><small>耗时越少越强：Alpha 两项都更少（2h &lt; 6h 且 4h &lt; 6h），双料绝对优势！</small>',
+      '<strong class="hl">Step 3 · Alpha’s OC (IOU)</strong>: <em>Other Goes Under</em> → 1W = 2/4 = <strong>0.5 C</strong>; 1C = 4/2 = <strong>2 W</strong>.<small>做 1W 耗 2 小时，这 2 小时原本能做 2/4 = 0.5 件布（把另一个放分母！）。</small>',
+      '<strong class="hl-g">Step 4 · Beta’s OC (IOU)</strong>: 1W = 6/6 = <strong>1.0 C</strong>; 1C = 6/6 = <strong>1.0 W</strong>.<small>同样用 IOU 口诀算出 Beta 的机会成本。</small>',
+      '<strong>Step 5 · AP Classic Trap ★</strong>: Even with Absolute Adv. in BOTH, Alpha specializes in <strong>Wheat</strong> &amp; Beta still wins <strong>Cloth (1W &lt; 2W)</strong>!'
+    ],
+    svg: `
+      <svg viewBox="0 0 680 430" class="sketch">
+        <rect class="cell-hl" data-step="1" x="44" y="38" width="182" height="44" rx="8" fill="rgba(56,189,248,.22)" stroke="var(--cyan)" stroke-width="3"/>
+        <!-- Step 2: Alpha wins BOTH Abs Adv cells (smaller hours) -->
+        <rect class="cell-hl" data-step="2" x="234" y="88" width="192" height="48" rx="8" fill="rgba(56,189,248,.22)" stroke="var(--cyan)" stroke-width="3"/>
+        <rect class="cell-hl" data-step="2" x="434" y="88" width="192" height="48" rx="8" fill="rgba(56,189,248,.22)" stroke="var(--cyan)" stroke-width="3"/>
+        <rect class="cell-hl" data-step="3" x="44" y="88" width="582" height="48" rx="8" fill="rgba(253,224,71,.18)" stroke="var(--yellow)" stroke-width="3"/>
+        <rect class="cell-hl" data-step="4" x="44" y="142" width="582" height="48" rx="8" fill="rgba(74,222,128,.18)" stroke="var(--green)" stroke-width="3"/>
+
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="3.5" d="M 40 34 L 630 34 L 630 194 L 40 194 Z M 40 84 L 630 84 M 40 139 L 630 139 M 230 34 L 230 194 M 430 34 L 430 194"/>
+        <text class="svg-label" data-step="1" data-maxw="175" x="135" y="66" text-anchor="middle" font-size="19" fill="var(--cyan)">Hours / Unit</text>
+        <text class="svg-label" data-step="1" data-maxw="180" x="330" y="66" text-anchor="middle" font-size="20">1 Wheat (W)</text>
+        <text class="svg-label" data-step="1" data-maxw="180" x="530" y="66" text-anchor="middle" font-size="20">1 Cloth (C)</text>
+        <text class="svg-label" data-step="1" data-maxw="170" x="135" y="119" text-anchor="middle" font-size="21">Alpha</text>
+        <text class="svg-label" data-step="1" data-maxw="180" x="330" y="119" text-anchor="middle" font-size="22">2 hrs</text>
+        <text class="svg-label" data-step="1" data-maxw="180" x="530" y="119" text-anchor="middle" font-size="22">4 hrs</text>
+        <text class="svg-label" data-step="1" data-maxw="170" x="135" y="173" text-anchor="middle" font-size="21">Beta</text>
+        <text class="svg-label" data-step="1" data-maxw="180" x="330" y="173" text-anchor="middle" font-size="22">6 hrs</text>
+        <text class="svg-label" data-step="1" data-maxw="180" x="530" y="173" text-anchor="middle" font-size="22">6 hrs</text>
+
+        <text class="svg-label" data-step="2" data-maxw="80" x="412" y="118" text-anchor="end" font-size="15" fill="var(--cyan)">Abs ✓</text>
+        <text class="svg-label" data-step="2" data-maxw="80" x="612" y="118" text-anchor="end" font-size="15" fill="var(--cyan)">Abs ✓</text>
+
+        <path class="stroke-path" data-step="3" stroke="var(--yellow)" stroke-width="4" d="M 182 194 L 182 234 M 171 222 L 182 236 L 193 222"/>
+        <path class="stroke-path" data-step="3" stroke="var(--yellow)" stroke-width="3.5" d="M 40 240 L 325 240 L 325 362 L 40 362 Z"/>
+        <text class="svg-label" data-step="3" data-maxw="265" x="182" y="272" text-anchor="middle" font-size="19" fill="var(--yellow)">Alpha (IOU: Other Under)</text>
+        <text class="svg-label" data-step="3" data-maxw="265" x="182" y="308" text-anchor="middle" font-size="20">1W = 2 / 4 = 0.5 C</text>
+        <text class="svg-label svg-sub" data-step="3" data-maxw="265" x="182" y="342" text-anchor="middle" font-size="19">1C = 4 / 2 = 2.0 W</text>
+
+        <path class="stroke-path" data-step="4" stroke="var(--green)" stroke-width="4" d="M 492 194 L 492 234 M 481 222 L 492 236 L 503 222"/>
+        <path class="stroke-path" data-step="4" stroke="var(--green)" stroke-width="3.5" d="M 355 240 L 630 240 L 630 362 L 355 362 Z"/>
+        <text class="svg-label" data-step="4" data-maxw="260" x="492" y="272" text-anchor="middle" font-size="19" fill="var(--green)">Beta (IOU: Other Under)</text>
+        <text class="svg-label svg-sub" data-step="4" data-maxw="260" x="492" y="308" text-anchor="middle" font-size="20">1W = 6 / 6 = 1.0 C</text>
+        <text class="svg-label" data-step="4" data-maxw="260" x="492" y="342" text-anchor="middle" font-size="20">1C = 6 / 6 = 1.0 W</text>
+
+        <text class="svg-label" data-step="5" data-maxw="610" x="340" y="404" text-anchor="middle" font-size="20" fill="var(--yellow)">★ Even if Alpha is faster at BOTH, Beta STILL has Comp. Adv. in Cloth!</text>
+      </svg>`
+  },
+
+  // 8. Check 1.4B: Input Table Fill Check
+  {
+    type: 'custom-check',
+    badge: '1.4B · Input Table Check',
+    kicker: 'Interactive Table Check · 1.4B Input Problem (IOU)',
+    html: `
+      <div class="quiz-wrap">
+        <div class="quiz-stem"><strong>Input Table（每单位耗时）：</strong>用 <strong>IOU</strong> 填入两国生产 1 Corn 的机会成本，并判断谁拥有 Corn 的比较优势：</div>
+        <table class="check-table">
+          <thead>
+            <tr><th>Country</th><th>Hours for 1 Corn</th><th>Hours for 1 Oil</th><th>OC of 1 Corn (IOU)</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Country X</strong></td><td>2 hrs</td><td>6 hrs</td>
+              <td>
+                <select id="ocX" class="tbl-select">
+                  <option value="">Select OC...</option>
+                  <option value="0.33">2/6 = 1/3 Oil</option>
+                  <option value="3">6/2 = 3 Oil</option>
+                </select>
+              </td>
+            </tr>
+            <tr>
+              <td><strong>Country Y</strong></td><td>4 hrs</td><td>8 hrs</td>
+              <td>
+                <select id="ocY" class="tbl-select">
+                  <option value="">Select OC...</option>
+                  <option value="0.5">4/8 = 1/2 Oil</option>
+                  <option value="2">8/4 = 2 Oil</option>
+                </select>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="tool-bar">
+          <button class="ctrl-btn" id="checkTableBtn" style="border-color:var(--yellow);color:var(--yellow)">Verify Table &amp; Reveal Winner ✓</button>
+        </div>
+        <div id="tcheckExp" class="quiz-exp"></div>
+      </div>`
+  },
+
+  // 9. 1.4C: COMBINED Horizontal Terms-of-Trade Number Line + Alpha PPC Consume-Beyond Proof!
+  {
+    type: 'concept',
+    id: 'tot-combined',
+    badge: '1.4C · Terms of Trade + PPC',
+    kicker: 'Topic 1.4 · Concept 3 of 3',
+    title: 'Terms of Trade &amp; <span class="hl-g">Consume</span> Beyond PPC',
+    steps: [
+      '<strong>Top Number Line</strong>: Win-Win Terms of Trade must fall strictly between <strong>0.5C</strong> and <strong>1.0C</strong>.<small>上方横轴：卖方 Alpha 要价需 &gt; 0.5C，买方 Beta 出价需 &lt; 1.0C。</small>',
+      '<strong>Bottom PPC</strong>: Alpha <strong>PRODUCES</strong> at <strong class="hl-c">(12W, 0C)</strong> (still ON PPC!), exports 4W at 0.75C → <strong>CONSUMES</strong> at <strong class="hl-g">T (8W, 3.0C)</strong>!',
+      '<strong class="hl-r">Iron Rule</strong>: Trade lets you <strong>CONSUME</strong> beyond PPC, NEVER <em>produce</em> beyond it (PPC does NOT shift!).<small>👉 拖动滑块：上方数轴落入绿区时，下方消费点 T 立即跃出 PPC！</small>'
+    ],
+    toolbar: `
+      <div class="slider-wrap">
+        <span>Trade Price: 1W = <strong id="totVal" class="hl">0.75</strong> C</span>
+        <input id="totSlider" type="range" min="0.30" max="1.20" step="0.05" value="0.75">
+      </div>`,
+    svg: `
+      <svg viewBox="0 0 680 460" class="sketch">
+        <!-- TOP STRIP (Step 1): Horizontal Terms of Trade Number Line -->
+        <path class="stroke-path" data-step="1" stroke="var(--ink)" stroke-width="4.5" d="M 70 68 L 610 68"/>
+        <path class="stroke-path" data-step="1" stroke="var(--yellow)" stroke-width="4" d="M 190 48 L 190 88"/>
+        <text class="svg-label" data-step="1" data-maxw="150" x="190" y="34" text-anchor="middle" font-size="18" fill="var(--yellow)">Alpha OC: 0.5C</text>
+        <path class="stroke-path" data-step="1" stroke="var(--cyan)" stroke-width="4" d="M 490 48 L 490 88"/>
+        <text class="svg-label" data-step="1" data-maxw="150" x="490" y="34" text-anchor="middle" font-size="18" fill="var(--cyan)">Beta OC: 1.0C</text>
+        <path class="stroke-path" data-step="1" stroke="var(--green)" stroke-width="12" stroke-opacity="0.42" d="M 194 68 L 486 68"/>
+        <text class="svg-label" data-step="1" data-maxw="240" x="340" y="108" text-anchor="middle" font-size="16" fill="var(--green)">WIN-WIN ZONE (0.5 &lt; P &lt; 1.0)</text>
+        <circle id="lineDot" class="stroke-path" data-step="1" cx="340" cy="68" r="13" stroke="var(--green)" stroke-width="4.5" style="transition:cx .18s var(--ease), stroke .18s"/>
+
+        <!-- BOTTOM MAIN GRAPH (Step 2): Alpha's Exact PPC (Origin 100,368; 12W->520 [35px/W]; 6C->176 [32px/C]) -->
+        <path class="stroke-path" data-step="2" stroke="var(--ink)" stroke-width="4" d="M 100 144 L 100 368 L 565 368"/>
+        <text class="svg-label" data-step="2" data-maxw="110" x="100" y="132" text-anchor="middle" font-size="18">Cloth (C)</text>
+        <text class="svg-label" data-step="2" data-maxw="110" x="580" y="416" text-anchor="end" font-size="18">Wheat (W)</text>
+        <path class="stroke-path" data-step="2" stroke="var(--yellow)" stroke-width="4.5" d="M 100 176 L 520 368"/>
+        <text class="svg-label" data-step="2" data-maxw="28" x="88" y="180" text-anchor="end" font-size="15">6</text>
+        <text class="svg-label" data-step="2" data-maxw="28" x="88" y="276" text-anchor="end" font-size="15">3</text>
+        <text class="svg-label" data-step="2" data-maxw="28" x="310" y="388" text-anchor="middle" font-size="15">6</text>
+        <text class="svg-label" data-step="2" data-maxw="28" x="380" y="388" text-anchor="middle" font-size="15">8</text>
+        <text class="svg-label" data-step="2" data-maxw="32" x="520" y="388" text-anchor="middle" font-size="15">12</text>
+
+        <!-- Autarky A(6W,3C) -> (310,272), Produce P(12W,0C) -> (520,368), Consume T(8W, 4*P) -> (380, 368 - 4*P*32) -->
+        <circle class="stroke-path" data-step="2" cx="310" cy="272" r="8" stroke="var(--yellow)" stroke-width="4.5"/>
+        <text class="svg-label" data-step="2" data-maxw="150" x="225" y="264" text-anchor="middle" font-size="17" fill="var(--yellow)">A (6W, 3C) No Trade</text>
+
+        <circle class="stroke-path" data-step="2" cx="520" cy="368" r="9" stroke="var(--cyan)" stroke-width="4.5"/>
+        <text class="svg-label" data-step="2" data-maxw="175" x="520" y="346" text-anchor="middle" font-size="16" fill="var(--cyan)">PRODUCE (12W, 0C)</text>
+
+        <path id="tradeVec" class="stroke-path" data-step="2" stroke="var(--green)" stroke-width="3.5" stroke-dasharray="6 5" d="M 514 360 L 387 278"/>
+        <circle id="totDot" class="stroke-path" data-step="2" cx="380" cy="272" r="10" stroke="var(--green)" stroke-width="4.5" style="transition:cy .18s var(--ease), stroke .18s"/>
+        <text id="totPtLbl" class="svg-label" data-step="2" data-maxw="220" x="398" y="256" text-anchor="start" font-size="18" fill="var(--green)">T · CONSUME (8W, 3.0C)</text>
+
+        <!-- Step 3: Verdict -->
+        <text id="totVerdict" class="svg-label" data-step="3" data-maxw="630" x="340" y="428" text-anchor="middle" font-size="19" fill="var(--green)">✓ WIN-WIN: Alpha produces ON PPC (12W,0C) &amp; consumes OUTSIDE PPC (8W,3.0C)!</text>
+        <text class="svg-label svg-sub" data-step="3" data-maxw="630" x="340" y="452" text-anchor="middle" font-size="16">重要：国际贸易让消费点 T 跃出 PPC，但生产点仍在 PPC 上（PPC 本身不移动）</text>
+      </svg>`
+  },
+
+  // 10. Check 1.4C: Final AP Trap Check
+  {
+    type: 'quiz',
+    badge: '1.4C · Final Check',
+    kicker: 'Quick Check · 1.4C Consume vs. Produce Trap',
+    stem: 'Alpha (1W = 0.5C) and Beta (1W = 1.0C) specialize and trade at 1 Wheat = 0.8 Cloth. Which statement is TRUE?',
+    options: [
+      'Both countries’ PPCs shift outward to the right.',
+      'Both countries can now PRODUCE outside their PPCs.',
+      'Both countries can now CONSUME outside their PPCs while producing ON their PPCs.',
+      'Only Alpha gains because 0.8 Cloth is closer to Beta’s opportunity cost.'
+    ],
+    answer: 2,
+    explain: '<strong>Correct: C!</strong> 0.8C 严格落在 0.5C 与 1.0C 之间，双方共赢：两国生产仍在各自 PPC 端点，但通过贸易都能在 <strong>PPC 之外消费</strong>（PPC 本身未移动）。'
+  }
+];
+
+const SHIFT_CFG = {
+  growth: {
+    d: 'M 100 72 Q 415 84 525 342',
+    arrow: 'M 332 192 L 392 150 M 375 149 L 395 148 L 387 166',
+    color: 'var(--green)', text: 'PPC₂ (Growth →)', x: 528, y: 114,
+    note: 'More resources or economy-wide tech shifts the ENTIRE PPC outward'
+  },
+  pivot: {
+    d: 'M 100 132 Q 435 142 560 342',
+    arrow: 'M 386 286 L 486 286 M 470 274 L 488 286 L 470 298',
+    color: 'var(--cyan)', text: 'Pivot (X Tech Only →)', x: 545, y: 218,
+    note: 'Tech in X only pivots X-intercept outward; Y-intercept stays FIXED'
+  },
+  disaster: {
+    d: 'M 100 198 Q 245 204 312 342',
+    arrow: 'M 318 198 L 260 236 M 277 238 L 257 238 L 265 220',
+    color: 'var(--coral)', text: 'PPC₀ (← Inward)', x: 174, y: 288,
+    note: 'War or permanent resource loss shifts the ENTIRE PPC inward'
+  }
+};
+
+let slideIdx = 0;
+let stepIdx = 0;
+const stage = document.getElementById('stage');
+
+function fitSvgLabels(root = stage) {
+  root.querySelectorAll('.svg-label[data-maxw]').forEach(el => {
+    const maxW = Number(el.dataset.maxw);
+    if (!el.dataset.baseSize) el.dataset.baseSize = el.getAttribute('font-size') || '20';
+    const base = Number(el.dataset.baseSize);
+    el.setAttribute('font-size', base);
+    const len = el.getComputedTextLength ? el.getComputedTextLength() : 0;
+    if (len > maxW && len > 0) {
+      el.setAttribute('font-size', Math.max(12, Math.floor(base * (maxW / len))).toString());
+    }
+  });
+}
+
+function replayPath(p) {
+  const len = Math.ceil(p.getTotalLength ? p.getTotalLength() : 320);
+  p.dataset.len = len;
+  p.style.transition = 'none';
+  p.style.strokeDasharray = len;
+  p.style.strokeDashoffset = len;
+  p.style.opacity = '1';
+  p.getBoundingClientRect();
+  p.style.transition = '';
+  p.style.strokeDashoffset = '0';
+}
+
+function focusPpcZone(slideEl, zone, isolate = true) {
+  const notes = {
+    on:  'On PPC (A, B): Full employment; moving A → B trades Robots for Pizzas',
+    in:  'Inside PPC (I): Idle resources — arrows show you can gain MORE of both!',
+    out: 'Outside PPC (U): Unattainable with current resources & technology'
+  };
+  slideEl.querySelectorAll('[data-ppc-pt]').forEach(b => b.classList.toggle('active', b.dataset.ppcPt === zone));
+  slideEl.querySelectorAll('[data-zone]').forEach(g => {
+    const isTarget = g.dataset.zone === zone;
+    g.classList.toggle('zone-dim', isolate && !isTarget);
+    if (isTarget) {
+      g.querySelectorAll('.stroke-path').forEach(replayPath);
+      g.querySelectorAll('.svg-label').forEach(lb => lb.classList.add('shown'));
+    }
+  });
+  const n = slideEl.querySelector('#ppcNote');
+  if (n) { n.textContent = notes[zone]; n.classList.add('shown'); fitSvgLabels(slideEl); }
+}
+
+function setShiftMode(slideEl, mode) {
+  const cfg = SHIFT_CFG[mode];
+  slideEl.querySelectorAll('[data-shift]').forEach(b => b.classList.toggle('active', b.dataset.shift === mode));
+  const curve = slideEl.querySelector('#shiftCurve');
+  const arrow = slideEl.querySelector('#shiftArrow');
+  const lbl = slideEl.querySelector('#shiftLbl');
+  const note = slideEl.querySelector('#shiftNote');
+  curve.setAttribute('d', cfg.d); curve.setAttribute('stroke', cfg.color);
+  arrow.setAttribute('d', cfg.arrow); arrow.setAttribute('stroke', cfg.color);
+  replayPath(curve); replayPath(arrow);
+  lbl.textContent = cfg.text; lbl.setAttribute('fill', cfg.color);
+  lbl.setAttribute('x', cfg.x); lbl.setAttribute('y', cfg.y); lbl.classList.add('shown');
+  note.textContent = cfg.note; note.classList.add('shown');
+  fitSvgLabels(slideEl);
+}
+
+function buildSlides() {
+  stage.innerHTML = SLIDES.map((s, i) => {
+    if (s.type === 'concept') {
+      return `
+        <section class="slide" data-idx="${i}">
+          <div class="text-col">
+            <div class="kicker">${s.kicker}</div>
+            <h1>${s.title}</h1>
+            <div class="steps">
+              ${s.steps.map((t, k) => `<div class="step-item" data-step="${k + 1}">${t}</div>`).join('')}
+            </div>
+          </div>
+          <div class="board">
+            ${s.svg}
+            ${s.toolbar ? `<div class="tool-bar">${s.toolbar}</div>` : ''}
+          </div>
+        </section>`;
+    }
+    if (s.type === 'custom-check') {
+      return `<section class="slide single-col" data-idx="${i}"><div style="width:100%"><div class="kicker">${s.kicker}</div>${s.html}</div></section>`;
+    }
+    const keys = ['A', 'B', 'C', 'D'];
+    return `
+      <section class="slide single-col" data-idx="${i}">
+        <div class="quiz-wrap">
+          <div><div class="kicker">${s.kicker}</div><div class="quiz-stem">${s.stem}</div></div>
+          <div class="quiz-opts">
+            ${s.options.map((o, k) => `<button class="q-opt" data-opt="${k}"><span class="q-key">${keys[k]}</span><span>${o}</span></button>`).join('')}
+          </div>
+          <div class="quiz-exp">${s.explain}</div>
+        </div>
+      </section>`;
+  }).join('');
+
+  stage.querySelectorAll('.stroke-path').forEach(p => {
+    const len = Math.ceil(p.getTotalLength ? p.getTotalLength() : 320);
+    p.dataset.len = len;
+    p.style.strokeDasharray = len;
+    p.style.strokeDashoffset = len;
+    p.style.opacity = '0';
+  });
+  fitSvgLabels();
+}
+
+function maxSteps(idx) {
+  return SLIDES[idx].type === 'concept' ? SLIDES[idx].steps.length : 1;
+}
+
+function applyStep(slideEl, currentStep, replayOnly = false) {
+  const slideData = SLIDES[Number(slideEl.dataset.idx)];
+  let activeCard = null;
+  slideEl.querySelectorAll('.step-item').forEach(el => {
+    const st = Number(el.dataset.step);
+    el.classList.toggle('shown', st <= currentStep);
+    el.classList.toggle('current', st === currentStep);
+    if (st === currentStep) activeCard = el;
+  });
+  activeCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  slideEl.querySelectorAll('[data-zone]').forEach(g => g.classList.remove('zone-dim'));
+  slideEl.querySelectorAll('.cell-hl').forEach(r => {
+    r.classList.toggle('shown', Number(r.dataset.step) === currentStep);
+  });
+  slideEl.querySelectorAll('.stroke-path').forEach(p => {
+    const st = Number(p.dataset.step);
+    const len = p.dataset.len;
+    if (replayOnly && st === currentStep) { replayPath(p); return; }
+    p.style.opacity = st <= currentStep ? '1' : '0';
+    p.style.strokeDashoffset = st <= currentStep ? '0' : len;
+  });
+  slideEl.querySelectorAll('.svg-label').forEach(lb => {
+    lb.classList.toggle('shown', Number(lb.dataset.step) <= currentStep);
+  });
+
+  if (slideData.id === 'ppc-zones') focusPpcZone(slideEl, { 1: 'on', 2: 'in', 3: 'out' }[currentStep], false);
+  if (slideData.id === 'ppc-shift') setShiftMode(slideEl, { 1: 'growth', 2: 'pivot', 3: 'disaster' }[currentStep]);
+}
+
+function go(newSlide, newStep) {
+  const all = [...stage.querySelectorAll('.slide')];
+  slideIdx = Math.max(0, Math.min(SLIDES.length - 1, newSlide));
+  stepIdx = newStep;
+  all.forEach((el, i) => {
+    el.classList.remove('active', 'exit-left');
+    if (i < slideIdx) el.classList.add('exit-left');
+  });
+  const curEl = all[slideIdx];
+  curEl.classList.add('active');
+  if (SLIDES[slideIdx].type === 'concept') {
+    fitSvgLabels(curEl);
+    applyStep(curEl, stepIdx);
+  }
+  document.getElementById('slideBadge').textContent = SLIDES[slideIdx].badge;
+  document.getElementById('progFill').style.width = `${((slideIdx + 1) / SLIDES.length) * 100}%`;
+  document.getElementById('stepHint').textContent =
+    SLIDES[slideIdx].type === 'concept'
+      ? `Slide ${slideIdx + 1}/${SLIDES.length} · Step ${stepIdx}/${maxSteps(slideIdx)}`
+      : `Slide ${slideIdx + 1}/${SLIDES.length} · Check`;
+}
+
+function next() {
+  if (SLIDES[slideIdx].type === 'concept' && stepIdx < maxSteps(slideIdx)) go(slideIdx, stepIdx + 1);
+  else if (slideIdx < SLIDES.length - 1) go(slideIdx + 1, 1);
+}
+function prev() {
+  if (SLIDES[slideIdx].type === 'concept' && stepIdx > 1) go(slideIdx, stepIdx - 1);
+  else if (slideIdx > 0) go(slideIdx - 1, maxSteps(slideIdx - 1));
+}
+
+stage.addEventListener('click', e => {
+  const opt = e.target.closest('.q-opt');
+  if (opt) {
+    const slideEl = opt.closest('.slide');
+    const data = SLIDES[Number(slideEl.dataset.idx)];
+    const picked = Number(opt.dataset.opt);
+    slideEl.querySelectorAll('.q-opt').forEach((b, k) => {
+      b.classList.remove('correct', 'wrong');
+      if (k === data.answer) b.classList.add('correct');
+      else if (k === picked) b.classList.add('wrong');
+    });
+    slideEl.querySelector('.quiz-exp').classList.add('shown');
+    return;
+  }
+  const ppcBtn = e.target.closest('[data-ppc-pt]');
+  if (ppcBtn) { focusPpcZone(ppcBtn.closest('.slide'), ppcBtn.dataset.ppcPt, true); return; }
+
+  const shBtn = e.target.closest('[data-shift]');
+  if (shBtn) { setShiftMode(shBtn.closest('.slide'), shBtn.dataset.shift); return; }
+
+  const gp = e.target.closest('[data-gpick]');
+  if (gp) {
+    const ok = gp.dataset.gpick === 'in';
+    const exp = document.getElementById('gcheckExp');
+    exp.style.borderColor = ok ? 'var(--green)' : 'var(--coral)';
+    exp.innerHTML = ok
+      ? '<strong>✓ 正确！Point I（曲线内部）。</strong> 衰退意味着工人和设备闲置，而非资源毁灭，因此是落入 PPC 内部，不是曲线左移！'
+      : '<strong>✕ 再想一下！</strong> 衰退时资源仍在，只是未充分利用，请点击 <strong>Point I (Inside PPC)</strong>。';
+    exp.classList.add('shown');
+    return;
+  }
+
+  const sp = e.target.closest('[data-spick]');
+  if (sp) {
+    const mode = sp.dataset.spick;
+    const path = document.getElementById('chkShiftPath');
+    const lbl = document.getElementById('chkShiftLbl');
+    const exp = document.getElementById('scheckExp');
+    const map = {
+      'both-out': { d: 'M 110 60 Q 400 72 505 285', color: 'var(--coral)', t: 'Both Out (Wrong)' },
+      'pivot-x':  { d: 'M 110 110 Q 420 118 525 285', color: 'var(--green)', t: '✓ Pivot X Out!' },
+      'pivot-y':  { d: 'M 110 55 Q 325 90 400 285', color: 'var(--coral)', t: 'Pivot Y Out (Wrong)' },
+      'both-in':  { d: 'M 110 165 Q 245 170 305 285', color: 'var(--coral)', t: 'Both In (Wrong)' }
+    }[mode];
+    path.setAttribute('d', map.d); path.setAttribute('stroke', map.color);
+    replayPath(path);
+    lbl.textContent = map.t; lbl.setAttribute('fill', map.color);
+    exp.style.borderColor = mode === 'pivot-x' ? 'var(--green)' : 'var(--coral)';
+    exp.innerHTML = mode === 'pivot-x'
+      ? '<strong>✓ 正确！</strong> 小麦（Y 轴）最大产量不变，仅太阳能板（X 轴）截距外延——即单轴 <strong>Pivot</strong>。'
+      : '<strong>✕ 不太对！</strong> 小麦未受影响，Y 轴截距必须固定不动，试试 <strong>Pivot X Out Only</strong>。';
+    exp.classList.add('shown');
+    return;
+  }
+
+  if (e.target.closest('#checkTableBtn')) {
+    const x = document.getElementById('ocX').value;
+    const y = document.getElementById('ocY').value;
+    const exp = document.getElementById('tcheckExp');
+    const ok = x === '0.33' && y === '0.5';
+    exp.style.borderColor = ok ? 'var(--green)' : 'var(--coral)';
+    exp.innerHTML = ok
+      ? '<strong>✓ 完全正确！</strong> Input 表用 <strong>IOU（另一个放分母）</strong>：Country X = 2/6 = <strong>1/3 Oil</strong> &lt; Country Y = 4/8 = <strong>1/2 Oil</strong> → <strong>Country X</strong> 拥有 Corn 比较优势！'
+      : '<strong>✕ 检查 IOU 口诀！</strong> 耗时表（Input）应把“另一个商品的耗时”放分母：X = 2/6 (1/3 Oil)，Y = 4/8 (1/2 Oil)。';
+    exp.classList.add('shown');
+  }
+});
+
+// 1.4C 双图联动：数轴游标 + Alpha PPC 消费点 T 同步移动
+stage.addEventListener('input', e => {
+  if (e.target.id !== 'totSlider') return;
+  const p = Number(e.target.value);
+  document.getElementById('totVal').textContent = p.toFixed(2);
+  // 1. 更新上方数轴 (0.30 -> x=70, 1.20 -> x=610; 0.50->190, 1.00->490)
+  const lx = 70 + ((p - 0.30) / 0.90) * 540;
+  const lineDot = document.getElementById('lineDot');
+  lineDot.setAttribute('cx', lx);
+
+  // 2. 更新下方 Alpha PPC 消费点 T(8W, 4*p Cloth) (0C->368, 6C->176 -> 32px/C)
+  const clothGot = 4 * p;
+  const cy = Math.max(158, Math.min(358, 368 - clothGot * 32));
+  const dot = document.getElementById('totDot');
+  const vec = document.getElementById('tradeVec');
+  const ptLbl = document.getElementById('totPtLbl');
+  const verdict = document.getElementById('totVerdict');
+  dot.setAttribute('cy', cy);
+  vec.setAttribute('d', `M 514 360 L 387 ${cy + 5}`);
+  ptLbl.setAttribute('y', cy - 14);
+  ptLbl.textContent = `T · CONSUME (8W, ${clothGot.toFixed(1)}C)`;
+
+  if (p > 0.5 && p < 1.0) {
+    [lineDot, dot, vec].forEach(el => el.setAttribute('stroke', 'var(--green)'));
+    ptLbl.setAttribute('fill', 'var(--green)'); verdict.setAttribute('fill', 'var(--green)');
+    verdict.textContent = `✓ WIN-WIN: Alpha produces ON PPC (12W,0C) & consumes OUTSIDE PPC (8W,${clothGot.toFixed(1)}C)!`;
+  } else if (p <= 0.5) {
+    [lineDot, dot, vec].forEach(el => el.setAttribute('stroke', 'var(--coral)'));
+    ptLbl.setAttribute('fill', 'var(--coral)'); verdict.setAttribute('fill', 'var(--coral)');
+    verdict.textContent = `✕ NO TRADE — Alpha Refuses! Point T (${clothGot.toFixed(1)}C) falls ON/INSIDE Alpha's PPC!`;
+  } else {
+    [lineDot, dot, vec].forEach(el => el.setAttribute('stroke', 'var(--coral)'));
+    ptLbl.setAttribute('fill', 'var(--coral)'); verdict.setAttribute('fill', 'var(--coral)');
+    verdict.textContent = `✕ NO TRADE — Beta Refuses! ${p.toFixed(2)}C ≥ Beta's own 1.0C domestic cost!`;
+  }
+  fitSvgLabels(e.target.closest('.slide'));
+});
+
+document.getElementById('nextBtn').addEventListener('click', next);
+document.getElementById('prevBtn').addEventListener('click', prev);
+document.getElementById('themeBtn').addEventListener('click', () => document.documentElement.classList.toggle('light'));
+document.getElementById('replayBtn').addEventListener('click', () => {
+  if (SLIDES[slideIdx].type === 'concept') applyStep(stage.querySelectorAll('.slide')[slideIdx], stepIdx, true);
+});
+document.getElementById('fsBtn').addEventListener('click', () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+  else document.exitFullscreen?.();
+});
+
+document.addEventListener('keydown', e => {
+  if (/INPUT|SELECT/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+  else if (e.key.toLowerCase() === 't') document.documentElement.classList.toggle('light');
+  else if (e.key.toLowerCase() === 'r') document.getElementById('replayBtn').click();
+  else if (e.key.toLowerCase() === 'f') document.getElementById('fsBtn').click();
+});
+window.addEventListener('resize', () => fitSvgLabels());
+
+buildSlides();
+go(0, 1);
+
+
+/* === Portal Embed Bridge === */
+(function portalEmbedBridge() {
+  const qs = new URLSearchParams(location.search);
+  const embedded = qs.get('embed') === '1' || window.self !== window.top;
+  if (embedded) document.documentElement.classList.add('portal-embed');
+
+  function clampSlide(n) {
+    const idx = Number(n);
+    if (!Number.isFinite(idx)) return 0;
+    return Math.max(0, Math.min(SLIDES.length - 1, Math.trunc(idx)));
+  }
+  function clampStep(sIdx, st) {
+    const num = Number(st);
+    const max = typeof maxSteps === 'function' ? maxSteps(sIdx) : 1;
+    if (!Number.isFinite(num) || num < 1) return 1;
+    return Math.min(max, Math.trunc(num));
+  }
+  function parseHashTarget() {
+    if (!location.hash) return null;
+    const mS = location.hash.match(/(?:^|[#&])s=(\d+)/);
+    const mSt = location.hash.match(/(?:^|[#&])st=(\d+)/);
+    if (!mS && !mSt) return null;
+    const sIdx = mS ? clampSlide(Number(mS[1]) - 1) : slideIdx;
+    const st = mSt ? clampStep(sIdx, Number(mSt[1])) : 1;
+    return { sIdx, st };
+  }
+  function notifyParent() {
+    if (!embedded || window.parent === window) return;
+    const badgeEl = document.getElementById('slideBadge');
+    const badge = badgeEl ? badgeEl.textContent.trim() : (SLIDES[slideIdx] && SLIDES[slideIdx].badge) || '';
+    try {
+      window.parent.postMessage({
+        type: 'portal-slide-state',
+        slide: slideIdx + 1,
+        step: stepIdx,
+        total: SLIDES.length,
+        badge,
+      }, location.origin);
+    } catch {}
+  }
+
+  const origGo = go;
+  go = function wrappedPortalGo(s, st) {
+    origGo(s, st);
+    notifyParent();
+  };
+
+  // Honor initial #s=N&st=K on decks that did not parse hash on startup (e.g., 1.1-1.2, 1.3-1.4).
+  const initialTarget = parseHashTarget();
+  if (initialTarget && (initialTarget.sIdx !== slideIdx || initialTarget.st !== stepIdx)) {
+    go(initialTarget.sIdx, initialTarget.st);
+  } else {
+    notifyParent();
+  }
+
+  window.addEventListener('hashchange', () => {
+    const target = parseHashTarget();
+    if (target) go(target.sIdx, target.st);
+  });
+
+  const langBtn = document.getElementById('langBtn');
+  if (langBtn) langBtn.addEventListener('click', () => setTimeout(notifyParent, 0));
+
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'portal-slide-go') {
+      const sIdx = clampSlide(Number(e.data.slide) - 1);
+      const st = clampStep(sIdx, e.data.step || 1);
+      if (sIdx !== slideIdx || st !== stepIdx) go(sIdx, st);
+    } else if (e.data.type === 'portal-slide-nav') {
+      if (e.data.dir === 'prev') prev();
+      else if (e.data.dir === 'next') next();
+    } else if (e.data.type === 'portal-slide-focus') {
+      window.focus();
+    } else if (e.data.type === 'portal-slide-lang' && typeof setLang === 'function') {
+      if (e.data.lang === 'en' || e.data.lang === 'zh') {
+        setLang(e.data.lang);
+        notifyParent();
+      }
+    }
+  });
+
+  if (embedded) {
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) {
+        try { window.parent.postMessage({ type: 'portal-slide-escape' }, location.origin); } catch {}
+      }
+    });
+  }
+})();
+
+</script>
+</body>
+</html>
