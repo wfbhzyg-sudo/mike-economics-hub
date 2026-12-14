@@ -31,3 +31,22 @@
 .login-page:not([data-account-mode=login]) #classic-desk-return{display:none!important}
 
 .portal-demo-link{display:inline-grid;place-items:center;margin-inline:auto;min-height:44px;color:inherit;text-underline-offset:.22em}
+
+.login-page .board-launch{position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));z-index:20;pointer-events:auto;display:inline-flex;align-items:center;gap:8px;border-radius:12px;padding:0 16px;min-height:44px;background:#102f44;color:white;text-decoration:none;font:600 15px/1.25 system-ui;box-shadow:0 3px 10px #13223722}
+.notebook-login .board-launch{background:#ffefcf;color:#4e3524;border:1px solid #b99d77;border-radius:6px;box-shadow:0 3px 8px #251a1070,inset 0 0 0 3px #ffefcf,inset 0 0 0 4px #9d795650}
+.board-launch:hover{filter:brightness(1.08)}
+body:not([data-account-mode="login"])[data-account-mode] .board-launch{display:none}
+@media(max-width:600px),(max-height:520px){.login-page .board-launch{top:calc(6px + env(safe-area-inset-top));right:10px;padding:0 11px;min-height:39px;gap:6px;font-size:13px}}
+
+body:not(.login-page)>.board-launch{display:none}
+
+.login-page .portal-title .board-launch{position:absolute;top:50%;transform:translateY(-50%);background:#ffffff15;border:1px solid #ffffff52;color:white;text-shadow:none;letter-spacing:0}
+.login-page:not(.notebook-login) .portal-title{position:relative}
+@media(max-width:760px){
+ .login-page:not(.notebook-login) .portal-title{height:66px;padding:8px 119px 8px 12px;gap:7px;justify-content:flex-start;font-size:clamp(16px,4.6vw,21px)}
+ .portal-title .board-launch{padding-inline:8px;gap:4px}
+}
+@media(max-width:380px){
+ .login-page:not(.notebook-login) .portal-title img{display:none}
+ .form-heading:has(#classic-desk-return:not([hidden])) h1{font-size:25px;line-height:44px}
+}

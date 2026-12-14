@@ -1,3 +1,4 @@
+import {previewLesson} from '../assets/live/entry.js';
 import { bindDisclosureMenus } from './disclosure-menu.js';
 import { interactiveSlideHref } from './interactive-slides-map.js';
 
@@ -67,7 +68,7 @@ export function mountInteractiveSlides(root, {
             <button type="button" data-reset-start>回到本节起点</button>
             ${!project ? '<button type="button" data-full>全屏显示</button>' : ''}
             <a data-open-standalone target="_blank" rel="noopener" href="${esc(standaloneHref())}">新窗口打开 ↗</a>
-            ${teacher && !project ? '<button type="button" data-project>打开投影窗口</button>' : ''}
+            ${teacher && !project ? '<button type="button" data-live-slide>放映到本班</button><button type="button" data-project>打开投影窗口</button>' : ''}
             ${fallbackResource && onOpenFallbackPdf ? '<button type="button" data-fallback-pdf>查看原版 PDF 课件</button>' : ''}
             ${fallbackResource ? `<a href="/api/homework/files/${encodeURIComponent(fallbackResource.fileId)}?download=1">下载原版 PDF</a>` : ''}
           </div>
@@ -279,6 +280,16 @@ export function mountInteractiveSlides(root, {
         }
       }
     };
+  };
+
+  const live = $('[data-live-slide]');
+  if (live) live.onclick = () => {
+    const active = currentSlide >= startSlide && (!endSlide || currentSlide <= endSlide);
+    previewLesson(state, state.classId, {
+      kind: 'slide', unit: unitId, file: 'interactive:' + slide.course + ':' + slide.topicId,
+      page: active ? currentSlide - startSlide + 1 : 1, step: active ? currentStep : 1,
+      lang: iframe.contentDocument?.documentElement.classList.contains('lang-zh') ? 'zh' : 'en',
+    });
   };
 
   const projectBtn = $('[data-project]');

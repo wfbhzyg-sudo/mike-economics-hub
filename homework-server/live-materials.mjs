@@ -2,6 +2,11 @@ import {assert} from './validation.mjs';
 import {classKey,assignmentCourse} from '../homework/course-scope.js';
 import {unitCourse} from '../homework/subject-catalog.js';
 import {automaticGradeReady,libraryOptions} from '../homework/library-grading.js';
+import {interactiveSlideForTopic} from '../homework/interactive-slides-map.js';
+import steps from './live-deck-steps.json' with {type:'json'};
+import {readFile} from 'node:fs/promises';
+import {gzip} from 'node:zlib';
+import {promisify} from 'node:util';
 import {randomUUID} from 'node:crypto';
 
 const supportedImage=/^image\/(png|webp|jpeg)$/;
@@ -12,6 +17,44 @@ const inClass=(work,user,room)=>work?.teacherId===user.id && work.published && !
   assignmentCourse(work,[{id:room.cls,name:room.name,course:room.course}])===room.course;
 const validUnit=(u,room,user,library)=>u?.type==='library-unit'&&!u.draft&&unitCourse(u)===room.course&&library.canTeach(u,user);
 const slides=u=>(u.resources||[]).filter(r=>r.kind==='slides'&&r.fileId&&r.audience!=='teacher'&&r.pages>0);
+
+// Only the signed-in teacher's authorised course topics can become live decks.
+// The local page number is relative to the topic, even in a combined HTML file.
+export function liveDecks(u,course){
+  return (u.topics||[]).flatMap(t=>{
+    const deck=interactiveSlideForTopic(course,t.id);
+    if(!deck)return [];
+    const start=deck.startSlide,all=steps[deck.file],end=deck.endSlide||all.length;
+    return [{unit:u.id,ref:'interactive:'+course+':'+t.id,version:u.version||1,topic:t.id,
+      title:title(t.id+' · '+(t.title||t.name||u.title)),interactive:true,pages:end-start+1}];
+  });
+}
+
+// Coalesce the class's initial burst of reads, not the session checks.
+// Only cache public-to-the-class static bytes, never a room, URL or ticket.
+const compressed=new Map();
+function deckBytes(file){
+  if(!compressed.has(file)){
+    const task=readFile(new URL('../assets/interactive-slides/'+file,import.meta.url),'utf8')
+      .then(html=>promisify(gzip)(html.replace(/<\/body>/i,'<script src="/assets/live/project.js"></script></body>'),{level:3}))
+      .catch(e=>{if(compressed.get(file)===task)compressed.delete(file);throw e});
+    compressed.set(file,task);
+    if(compressed.size>8)compressed.delete(compressed.keys().next().value);
+  }
+  return compressed.get(file);
+}
+
+export async function serveDeck(res,course,m){
+  const deck=interactiveSlideForTopic(course,m.topic);
+  assert(deck&&m.interactive,'互动课件不可用',404);
+  // Never use a client-supplied path. Only serve the reviewed, self-contained HTML assets.
+  const bytes=await deckBytes(deck.file);
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':bytes.length,'Content-Encoding':'gzip',
+    'Content-Security-Policy':"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; font-src data:; connect-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'",
+    'X-Frame-Options':'SAMEORIGIN','Referrer-Policy':'no-referrer','Cache-Control':'private, no-store'});
+  res.end(bytes);
+  return true;
+}
 
 export function questionData(q,bank=false){
   const images=(q.questionImages||[]).map(x=>typeof x==='string'?x:x?.fileId||x?.id).filter(Boolean);
@@ -36,7 +79,7 @@ export async function catalog({db,user,room,library,bankOnly=false}){
     [units.map(u=>u.id)])).rows.sort((a,b)=>String(a.topic).localeCompare(String(b.topic),undefined,{numeric:true})): [];
     return {bank};
   }
-  const decks=units.flatMap(u=>slides(u).map(r=>({unit:u.id,ref:r.fileId,version:u.version||1,pages:r.pages,title:title(r.title||r.name||u.title),topic:r.topicId||''})));
+  const decks=units.flatMap(u=>liveDecks(u,room.course)).concat(units.flatMap(u=>slides(u).map(r=>({unit:u.id,ref:r.fileId,version:u.version||1,pages:r.pages,title:title(r.title||r.name||u.title),topic:r.topicId||''}))));
   const works=(await db.query('SELECT data - ARRAY[\'rubric\',\'draftRubric\',\'paper\']::text[] AS a,jsonb_array_length(data->\'rubric\') AS count FROM '+db.table+
     " WHERE kind='assignment' AND data->>'teacherId'=$1 AND data->'classIds' ?| $2::text[] AND data->>'published'='true' AND data->'rubric'->0 IS NOT NULL ORDER BY created DESC",
     [user.id,[room.cls,'bookself-class:'+room.cls]])).rows.filter(({a})=>inClass(a,user,room)).map(({a,count})=>({id:a.id,title:title(a.title),version:a.version||1,count}));
@@ -51,6 +94,17 @@ export async function material({db,user,library,room},ref,c){
     assert(validUnit(unit,room,user,library),'本班不能使用该课件',403);
     assert(!ref.version||ref.version===(unit.version||1),'课件已更新，请重新选择',409);
     base.ref.version=unit.version||1;
+    if(String(ref.file).startsWith('interactive:')){
+      const d=liveDecks(unit,room.course).find(x=>x.ref===ref.file);
+      assert(d&&Number.isInteger(ref.page)&&ref.page>=1&&ref.page<=d.pages,'本节互动课件页码无效');
+      const deck=interactiveSlideForTopic(room.course,d.topic),slide=deck.startSlide+ref.page-1;
+      const count=steps[deck.file][slide-1],step=ref.step??1;
+      assert(Number.isInteger(step)&&step>=1&&step<=count,'演示步骤无效');
+      const lang=ref.lang==='zh'?'zh':'en';
+      Object.assign(base.ref,{step,lang});
+      return {...base,caption:d.title,topic:d.topic,page:ref.page,pages:d.pages,images:[],
+        interactive:{slide,step,steps:count,lang}};
+    }
     const r=slides(unit).find(x=>x.fileId===ref.file);
     assert(r&&Number.isInteger(ref.page)&&ref.page>=1&&ref.page<=r.pages,'课件页码无效');
     const file=await db.get(r.fileId,c);

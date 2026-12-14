@@ -624,7 +624,7 @@ export async function createHomework({externalAuth} = {}) {
           403,
         );
       }
-      if(route[0]==='live' && (route[1]==='pair-code'||req.headers['x-class-display'])){
+      if(route[0]==='live' && (route[1]==='pair-code'||route[1]==='project'||req.headers['x-class-display'])){
         return await live({req,res,route,method,url,body,json,rate});
       }
       if(route.join('/')==='homeroom-view' && method==='POST'){

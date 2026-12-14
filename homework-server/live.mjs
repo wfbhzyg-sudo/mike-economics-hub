@@ -3,7 +3,7 @@ import {assert} from './validation.mjs';
 import {hash,token} from './store.mjs';
 import {classKey,singleClassCourse} from '../homework/course-scope.js';
 import {activeExam,attemptRules} from './mcq-model.mjs';
-import {catalog,material,displayBytes} from './live-materials.mjs';
+import {catalog,material,displayBytes,serveDeck} from './live-materials.mjs';
 
 const active=r=>r?.type==='live-session'&&!r.ended&&r.until>Date.now();
 const link=(type,key)=>'live-'+type+':'+key;
@@ -29,7 +29,7 @@ function stats(round){
 function screenContent(m){
   if(!m)return null;
   const {id,caption,number,topic,page,pages,question}=m;
-  return {id,caption:m.kind==='slide'?caption:'课堂练习',number,topic,page,pages,question,slide:m.kind==='slide'};
+  return {id,caption:m.kind==='slide'?caption:'课堂练习',number,topic,page,pages,question,interactive:m.interactive,slide:m.kind==='slide'};
 }
 export function snapshot(r,role,uid,remote){
   if(!active(r))return ended();
@@ -50,6 +50,7 @@ export function snapshot(r,role,uid,remote){
   if(paused&&!teacher)return s;
   if(!round){
     s.content=screenContent(r.position);
+    if(role==='board'&&s.content?.interactive)s.content.ticket=hash('project:'+r.screen+':'+r.position.id);
     if(teacher){s.correct=r.position?.correct;if(s.content)s.content.caption=r.position.caption}
     return s;
   }
@@ -304,6 +305,15 @@ export function liveService({db,files,library}){
       return send(snapshot(r,role,uid,remote));
     }
     let sid=post?b.sid:url.searchParams.get('sid');
+    // An iframe cannot send the display header. Its read-only ticket expires on
+    // every material change. Never put the display's actual session secret in URLs.
+    if(op==='project'&&!post){
+      assert(typeof sid==='string'&&sid.length===36,'课堂已结束',403);
+      const r=await db.get(idOf(sid));
+      assert(active(r)&&!r.paused&&!r.round&&r.position?.interactive&&
+        url.searchParams.get('ticket')===hash('project:'+r.screen+':'+r.position.id),'画面已切换',403);
+      return serveDeck(res,r.course,r.position);
+    }
     if(role==='board'){
       assert(typeof secret==='string'&&secret.length===43,'请重新连接大屏',401);
       const board=await db.get(boardId(secret));
@@ -358,10 +368,14 @@ export function liveService({db,files,library}){
       },true);
       return send({...screenContent(r.preview),caption:r.preview.caption,correct:r.preview.correct,ref:r.preview.ref});
     }
-    if(op==='image'&&!post){
+    if((op==='image'||op==='deck')&&!post){
       const m=role==='teacher'&&room.preview?.id===url.searchParams.get('asset')?room.preview:role==='teacher'&&room.prepared?.id===url.searchParams.get('asset')?room.prepared:room.round?.paper||room.position;
       assert(m&&m.id===url.searchParams.get('asset')&&(!room.paused||role==='teacher')&&
         (role!=='board'||!room.round||room.phase==='open'),'已切换画面',409);
+      if(op==='deck'){
+        assert(user&&m.interactive,'课件不可用',403);
+        return serveDeck(res,room.course,m);
+      }
       const image=await displayBytes(db,files,m,Number(url.searchParams.get('part')));
       res.writeHead(200,{'Cache-Control':'private, no-store','Content-Type':image.mime,'Content-Length':image.data.length,'X-Content-Type-Options':'nosniff'});res.end(image.data);return true;
     }

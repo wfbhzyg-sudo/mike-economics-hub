@@ -69,3 +69,37 @@ test('闭卷模考或计时测验阻止入课，普通练习与已交测验不�
  assert.equal(await classroomExamLocked(db,user),true);
  work.deletedAt='now';assert.equal(await classroomExamLocked(db,user),false);
 });
+
+test('互动课件按本班 Topic 切分合辑，限制页码和演示步数，原 PDF 仍可引用',async()=>{
+ const {liveDecks,material}=await import('../homework-server/live-materials.mjs');
+ const unit={type:'library-unit',id:'micro-unit-2',version:4,topics:[{id:'2.4',title:'Supply'}],resources:[{fileId:'pdf',kind:'slides',pages:2}]};
+ const ctx={db:{get:async id=>id==='pdf'?{mime:'application/pdf',id,purpose:'library'}:unit},room:{course:'micro'},user:{},library:{canTeach:()=>true}};
+ const [deck]=liveDecks(unit,'micro');
+ assert.equal(deck.pages,3);assert.deepEqual(liveDecks(unit,'igcse-0455'),[]);
+ const ref={kind:'slide',file:deck.ref,unit:unit.id,page:1,step:2,lang:'zh'};
+ const m=await material(ctx,ref);
+ assert.deepEqual(m.interactive,{slide:8,step:2,steps:2,lang:'zh'});
+ assert.equal((await material(ctx,{...ref,file:'pdf'})).images[0],'pdf');
+ for(const change of [{file:'interactive:macro:2.4'},{page:4},{step:3},{step:0},{version:5},{file:'interactive:micro:2.3'}]){
+   await assert.rejects(material(ctx,{...ref,...change}));
+ }
+ await assert.rejects(material({...ctx,room:{course:'macro'}},ref));
+ const r={...fixture(),position:m,round:null,phase:'slides'};
+ const board=snapshot(r,'board');
+ assert(board.content.ticket&&!snapshot(r,'student','s0').content.ticket);
+ r.position=await material(ctx,{...ref,step:1});
+ assert.notEqual(snapshot(r,'board').content.ticket,board.content.ticket);
+ r.paused=true;
+ assert.equal(snapshot(r,'board').content,undefined);
+});
+
+test('所有互动课件均有演示步骤，合辑页码不越界',async()=>{
+ const {listInteractiveSlideTopics}=await import('../homework/interactive-slides-map.js');
+ const {default:steps}=await import('../homework-server/live-deck-steps.json',{with:{type:'json'}});
+ for(const d of listInteractiveSlideTopics()){
+  const pages=steps[d.file];
+  assert(pages.length>0&&pages.every(n=>Number.isSafeInteger(n)&&n>0),d.file);
+  if(d.totalSlides)assert.equal(pages.length,d.totalSlides);
+  assert((d.endSlide||d.startSlide)<=pages.length);
+ }
+});
