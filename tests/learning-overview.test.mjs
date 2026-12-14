@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {
   periodRange, scopedAssignments, scopedStudents, assignmentLabel, buildRows, overviewStats,
   questionStats, studentProfile, rowStatus, formatPercent, trendLabel, unitsOf,
-  typeBreakdown, correctionSummary, assignmentHistory, studentObservations, classObservations, reportText,
+  typeBreakdown, correctionSummary, assignmentHistory, assignmentCourseBadge, studentHomeworkSummary,
+  studentObservations, classObservations, reportText,
   assignmentDiagnostics, orderedDiagnosisQuestions,
 } from '../homework/learning-analytics-model.js';
 
@@ -319,4 +320,81 @@ test('rate order retains the original question number, equal rates and missing r
   assert.deepEqual(order('asc'), [2,0,3,1]);
   assert.deepEqual(order('desc'), [0,3,2,1]);
   assert.deepEqual(order('original'), [0,1,2,3]);
+});
+
+test('assignmentCourseBadge resolves standard subjects, managed courses and tones', () => {
+  const classes = [
+    {id: 'c-micro', name: 'AP Micro A班', course: 'micro'},
+    {id: 'c-macro', name: 'AP Macro B班', course: 'macro'},
+    {id: 'c-ig', name: 'IGCSE 0455', course: 'igcse-0455'},
+    {id: 'c-psy', name: 'AP Psych', course: 'psychology'},
+    {id: 'c-biz', name: 'IB 商管', managed: true, course: 'ib-business', courseName: 'IB 商管'},
+  ];
+  assert.deepEqual(assignmentCourseBadge({courseId: 'micro'}, classes), {id: 'micro', label: 'AP 微观', tone: 'blue'});
+  assert.deepEqual(assignmentCourseBadge({libraryUnit: 'macro-unit-2'}, classes), {id: 'macro', label: 'AP 宏观', tone: 'green'});
+  assert.deepEqual(assignmentCourseBadge({classIds: ['bookself-class:c-ig']}, classes), {id: 'igcse-0455', label: 'IGCSE 经济', tone: 'amber'});
+  assert.deepEqual(assignmentCourseBadge({course: 'AP Psychology'}, classes), {id: 'psychology', label: 'AP 心理学', tone: 'purple'});
+  assert.deepEqual(assignmentCourseBadge({classIds: ['bookself-class:c-biz']}, classes), {id: 'ib-business', label: 'IB 商管', tone: 'slate'});
+});
+
+test('studentHomeworkSummary splits submitted vs unsubmitted work, excludes unassigned classes and tags each course', () => {
+  const now = Date.now();
+  const pastDue = new Date(now - 3 * 86400000).toISOString();
+  const futureDue = new Date(now + 4 * 86400000).toISOString();
+  const classes = [
+    {id: 'c-micro', name: 'AP Micro A班', course: 'micro'},
+    {id: 'c-macro', name: 'AP Macro B班', course: 'macro'},
+    {id: 'c-ig', name: 'IGCSE 0455', course: 'igcse-0455'},
+    {id: 'c-other', name: 'AP Psych C班', course: 'psychology'},
+  ];
+  const stu = {id: 's1', name: '林同学', classIds: ['bookself-class:c-micro', 'bookself-class:c-macro', 'bookself-class:c-ig']};
+  const aMicroGraded = assignment('a-micro-graded', {title: 'Micro 2.1 MCQ', courseId: 'micro', classIds: ['bookself-class:c-micro'], dueAt: pastDue, audience: null});
+  const aMacroReview = assignment('a-macro-review', {title: 'Macro 3.2 FRQ', courseId: 'macro', classIds: ['bookself-class:c-macro'], dueAt: pastDue, audience: null});
+  const aMicroOverdue = assignment('a-micro-overdue', {title: 'Micro 2.4 FRQ', courseId: 'micro', classIds: ['bookself-class:c-micro'], dueAt: pastDue, audience: null});
+  const aIgReturned = assignment('a-ig-returned', {title: 'IG 0455 Unit 2 练习', courseId: 'igcse-0455', classIds: ['bookself-class:c-ig'], dueAt: pastDue, audience: null});
+  const aMacroTodo = assignment('a-macro-todo', {title: 'Macro 4.1 预习测验', courseId: 'macro', classIds: ['bookself-class:c-macro'], dueAt: futureDue, audience: null});
+  const aOtherClass = assignment('a-other-class', {title: 'Psych Unit 1', courseId: 'psychology', classIds: ['bookself-class:c-other'], dueAt: pastDue, audience: null});
+  const allAssignments = [aMicroGraded, aMacroReview, aMicroOverdue, aIgReturned, aMacroTodo, aOtherClass];
+
+  const fixture = {
+    classes,
+    students: [stu],
+    assignments: allAssignments,
+    submissions: [
+      {...graded('s1', 'sub-1', 9, 10), assignmentId: 'a-micro-graded'},
+      {id: 'sub-2', assignmentId: 'a-macro-review', studentId: 's1', status: 'needs_review', submittedAt: pastDue},
+      {id: 'sub-3', assignmentId: 'a-micro-overdue', studentId: 's1', status: 'draft', updatedAt: pastDue},
+      {id: 'sub-4', assignmentId: 'a-ig-returned', studentId: 's1', status: 'returned', submittedAt: pastDue},
+    ],
+    mistakes: [],
+  };
+
+  const summary = studentHomeworkSummary(fixture, stu, allAssignments, {classes});
+  assert.equal(summary.total, 5, 'must exclude unassigned other-class homework');
+  assert.equal(summary.submittedCount, 2);
+  assert.equal(summary.unsubmittedCount, 3);
+  assert.equal(summary.overdueCount, 1);
+  assert.deepEqual(
+    summary.unsubmitted.map(item => [item.assignment.id, item.course.label, item.statusLabel, item.tone]),
+    [
+      ['a-micro-overdue', 'AP 微观', '草稿未交 · 逾期', 'bad'],
+      ['a-ig-returned', 'IGCSE 经济', '已退回 · 待重交', 'warn'],
+      ['a-macro-todo', 'AP 宏观', '未交 · 待提交', 'warn'],
+    ],
+  );
+  assert.deepEqual(
+    summary.submitted.map(item => [item.assignment.id, item.course.label, item.statusLabel, item.tone]),
+    [
+      ['a-macro-review', 'AP 宏观', '待复核', 'warn'],
+      ['a-micro-graded', 'AP 微观', '已出分', 'good'],
+    ],
+  );
+  assert.deepEqual(
+    summary.courses.map(c => [c.id, c.label, c.total, c.submitted, c.unsubmitted]),
+    [
+      ['micro', 'AP 微观', 2, 1, 1],
+      ['macro', 'AP 宏观', 2, 1, 1],
+      ['igcse-0455', 'IGCSE 经济', 1, 0, 1],
+    ],
+  );
 });

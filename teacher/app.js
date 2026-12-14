@@ -345,7 +345,7 @@ async function classes(){
 }
 async function student(id,part){
  const version=state.version;
- const {showStudentProfile}=await import('./student-profile.js');
+ const {showStudentProfile}=await import('./student-profile.js?v=profile-hw-20261214');
  if(version===state.version)return showStudentProfile({$, api, badge, button, courses, empty, hw, main, percent, qs, state, table, tabs, toast, when},id,part);
 }
 let bankWorkspace;
@@ -433,7 +433,7 @@ async function work(route='assignments',admin=false){
 }
 async function analytics(initialTab,initialStudent){
  const version=state.version;
- const [data,{mountLearningOverview},{teacherEvidenceReader}]=await Promise.all([hw('learning'),import('../homework/learning-overview.js'),import('../homework/learning-evidence.js')]);if(version!==state.version)return;
+ const [data,{mountLearningOverview},{teacherEvidenceReader}]=await Promise.all([hw('learning'),import('../homework/learning-overview.js?v=profile-hw-20261214'),import('../homework/learning-evidence.js')]);if(version!==state.version)return;
  main.innerHTML='';
  let reader=teacherEvidenceReader(hw);
  const view=mountLearningOverview({state,main,h,toast,initialTab,initialStudent,placeClassControl,lectureSync,launchLecture,prepareOriginalPDF,classTopics:(classId,ids)=>hw('learning/class-topics',{method:'POST',body:{classId,ids}}),link:button,load:()=>hw('learning'),readEvidence:(...args)=>reader(...args),resetEvidence:()=>{reader=teacherEvidenceReader(hw);},ai:(path,options={})=>hw(path,{...options,signal:AbortSignal.timeout(130000)})},data);

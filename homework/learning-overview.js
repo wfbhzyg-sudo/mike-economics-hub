@@ -19,12 +19,12 @@ import {scoreMaximum} from './score-entry.js';
 import {scoreBand,accuracyBadge} from './score-bands.js';
 import {viewMemory} from './view-memory.js';
 import {highlightText} from './search-text.js';
-import {gradeCSV} from './grade-journey-model.js';
+import {gradeCSV, cellsFor} from './grade-journey-model.js';
 import {
   PERIODS, STATUS_FILTERS, scopedAssignments, scopedStudents, assignmentLabel,
   buildRows, overviewStats, questionStats, studentProfile, rowStatus,
   formatPercent, trendLabel, unitsOf, scopeCaption, workDate,
-  typeBreakdown, correctionSummary, assignmentHistory, studentObservations,
+  typeBreakdown, correctionSummary, assignmentCourseBadge, studentHomeworkSummary, studentObservations,
   classObservations, reportText, assignmentDiagnostics, orderedDiagnosisQuestions, newestAssignmentFirst,
 } from './learning-analytics-model.js';
 
@@ -112,6 +112,9 @@ export function mountLearningOverview(ctx, initialData) {
   let mobileView = memory.get('mobileView', 'list') === 'grid' ? 'grid' : 'list';
   let selected = storedSelection && typeof storedSelection === 'object' ? storedSelection : null;
   let profileId = ctx.initialStudent || memory.get('profileId', '');
+  let profileHwStatus = 'all';
+  let profileHwCourse = 'all';
+  let profileHwPeriod = 'all';
   let questionCache = new Map();
   let context = {assignments: [], rows: [], visible: [], stats: null};
   // Reports are deterministic rule summaries, kept so the copy button can hand
@@ -559,7 +562,72 @@ export function mountLearningOverview(ctx, initialData) {
     const recent = profile.recent;
     const types = typeBreakdown(data, row.student.id, context.assignments);
     const corrections = correctionSummary(data, row.student.id, context.assignments);
-    const history = assignmentHistory(data, row.student, context.assignments);
+    const allClasses = [...(data.classes || []), ...classes];
+    const allTimeStudentAssignments = scopedAssignments(data, {
+      classId: '',
+      unit: filter.unit,
+      period: 'all',
+      assignmentId: filter.assignmentId,
+    });
+    const recentCutoff = Date.now() - 28 * 86400000;
+    const hwAssignments = profileHwPeriod === '4w'
+      ? allTimeStudentAssignments.filter(a => {
+          const stamp = Date.parse(workDate(a));
+          return !Number.isFinite(stamp) || stamp >= recentCutoff;
+        })
+      : allTimeStudentAssignments;
+    const hw = studentHomeworkSummary(data, row.student, hwAssignments, {classId: '', classes: allClasses});
+    const allTimeCount = profileHwPeriod === 'all'
+      ? hw.total
+      : studentHomeworkSummary(data, row.student, allTimeStudentAssignments, {classId: '', classes: allClasses}).total;
+    const olderCount = Math.max(0, allTimeCount - hw.total);
+    const hwGradedCount = hw.submitted.filter(item => item.cell.status === 'graded').length;
+    if (profileHwCourse !== 'all' && !hw.courses.some(c => c.id === profileHwCourse)) profileHwCourse = 'all';
+    const courseFilterMatch = item => profileHwCourse === 'all' || item.course.id === profileHwCourse;
+    const courseScopedAll = hw.all.filter(courseFilterMatch);
+    const courseScopedUnsubmitted = hw.unsubmitted.filter(courseFilterMatch);
+    const courseScopedSubmitted = hw.submitted.filter(courseFilterMatch);
+    const courseBadgeMarkup = course => `<span class="lo-course-tag" data-course-tone="${h(course.tone)}">${h(course.label)}</span>`;
+    const homeworkRowMarkup = item => {
+      const own = item.grade;
+      const dateText = item.assignment.dueAt
+        ? `截止 ${monthDay(item.assignment.dueAt)}`
+        : monthDay(workDate(item.assignment));
+      const metaBits = [dateText, item.isOffline ? '线下' : '', item.late ? '迟交' : ''].filter(Boolean).join(' · ');
+      return `<li><button type="button" class="lo-history-row" data-history-cell data-submitted="${item.submitted}" data-course="${h(item.course.id)}" data-s="${h(row.student.id)}" data-a="${h(item.assignment.id)}">
+        <span class="lo-history-main">
+          <span class="lo-history-line">${courseBadgeMarkup(item.course)}<span class="lo-history-name">${h(item.assignment.title || assignmentLabel(item.assignment))}</span></span>
+          ${metaBits ? `<small class="lo-history-meta">${h(metaBits)}</small>` : ''}
+        </span>
+        <span class="lo-chip" data-tone="${h(item.tone)}">${h(item.statusLabel)}</span>
+        <span class="lo-history-score">${own && own.total != null ? `${own.total}<small>/${own.maxPoints}</small>` : '—'}</span>
+        <span class="lo-band-pill" data-band="${item.rate === null ? '' : (scoreBand(item.rate)?.level || '')}">${formatPercent(item.rate)}</span>
+      </button></li>`;
+    };
+    const homeworkListMarkup = (() => {
+      if (!hw.total) return '<p class="lo-note">当前范围内还没有该学生的作业记录。</p>';
+      if (profileHwStatus === 'unsubmitted') {
+        return courseScopedUnsubmitted.length
+          ? `<ul class="lo-history">${courseScopedUnsubmitted.map(homeworkRowMarkup).join('')}</ul>`
+          : '<p class="lo-note">当前筛选下没有未交作业。</p>';
+      }
+      if (profileHwStatus === 'submitted') {
+        return courseScopedSubmitted.length
+          ? `<ul class="lo-history">${courseScopedSubmitted.map(homeworkRowMarkup).join('')}</ul>`
+          : '<p class="lo-note">当前筛选下还没有已交作业。</p>';
+      }
+      if (!courseScopedAll.length) return '<p class="lo-note">当前筛选下没有作业记录。</p>';
+      if (courseScopedUnsubmitted.length && courseScopedSubmitted.length) {
+        return `<ul class="lo-history">
+          <li class="lo-hw-group" data-group="unsubmitted"><span>未交作业</span><small>${courseScopedUnsubmitted.length} 份</small></li>
+          ${courseScopedUnsubmitted.map(homeworkRowMarkup).join('')}
+          <li class="lo-hw-group" data-group="submitted"><span>已交作业</span><small>${courseScopedSubmitted.length} 份</small></li>
+          ${courseScopedSubmitted.map(homeworkRowMarkup).join('')}
+        </ul>`;
+      }
+      return `<ul class="lo-history">${courseScopedAll.map(homeworkRowMarkup).join('')}</ul>`;
+    })();
+    const assignmentById = new Map((data.assignments || []).map(a => [a.id, a]));
     const observations = studentObservations(data, row.student, context.assignments, profile);
     profileReports.set(row.student.id, {
       title: `${row.student.name} · 学习建议`,
@@ -572,34 +640,50 @@ export function mountLearningOverview(ctx, initialData) {
       <div class="lo-profile-title"><div><h2>${h(row.student.name)}</h2><p>${[row.student.username,row.student.homeroom&&'行政班 '+row.student.homeroom,classLabel()].filter(Boolean).map(h).join(' · ')}</p></div><div class="lo-profile-head-actions"><a class="lo-btn lo-primary" href="${h(studentReportUrl(row.student.id,filter))}" target="_blank" rel="noopener">查看学习报告</a>${ai ? `<button type="button" class="lo-btn" data-ai-profile="${h(row.student.id)}">整理学习建议</button>` : ''}<a class="lo-btn" href="#work/gradebook/${encodeURIComponent(row.student.id)}">完整成绩轨迹</a></div></div>
       <div class="lo-profile-metrics">
         <div><span>平均</span><strong class="lo-band-pill" data-band="${profile.row.band?.level || ''}">${formatPercent(profile.row.average)}</strong></div>
-        <div><span>已出分</span><strong>${profile.row.published}<small>/${profile.row.total}</small></strong></div>
-        <div><span>完成率</span><strong>${formatPercent(profile.row.completion)}</strong></div>
+        <div><span>已交 / 应交</span><strong>${hw.submittedCount}<small>/${hw.total}</small></strong></div>
+        <div><span>未交作业</span><strong${hw.unsubmittedCount ? ' class="lo-metric-warn"' : ''}>${hw.unsubmittedCount}<small>${hw.overdueCount ? `（${hw.overdueCount} 逾期）` : ' 份'}</small></strong></div>
         <div><span>近期变化</span><strong>${profile.row.trend === null ? '—' : `${trendLabel(profile.row.trend)}${trendLabel(profile.row.trend) === '持平' ? '' : ' 分'}`}</strong></div>
       </div>
-      <p class="lo-profile-chip"><span class="lo-chip" data-tone="${chipTone(chip.key)}">${h(chip.label)}</span>${profile.openCorrections ? `<span class="lo-chip" data-tone="warn">待订正 ${profile.openCorrections}</span>` : ''}</p>
+      <p class="lo-profile-chip"><span class="lo-chip" data-tone="${chipTone(chip.key)}">${h(chip.label)}</span>${profile.openCorrections ? `<span class="lo-chip" data-tone="warn">待订正 ${profile.openCorrections}</span>` : ''}${hw.total ? `<span class="lo-chip" data-tone="muted">已出分 ${hwGradedCount}/${hw.total}</span>` : ''}</p>
     </div>
+    <section class="lo-profile-section lo-hw-section" data-profile-homework>
+      <div class="lo-section-head lo-hw-head">
+        <div>
+          <h3>作业提交情况</h3>
+          <small>${profileHwPeriod === 'all' ? '全部时间 · 全部所修课程' : '最近四周 · 全部所修课程'} · 已交 ${courseScopedSubmitted.length} · 未交 ${courseScopedUnsubmitted.length}${olderCount ? ` · 另有 ${olderCount} 份更早作业` : ''}</small>
+        </div>
+        <div class="lo-hw-controls">
+          <button type="button" class="lo-btn lo-small" data-profile-hw-period="${profileHwPeriod === 'all' ? '4w' : 'all'}">${profileHwPeriod === 'all' ? '仅看近四周' : '查看全部时间'}</button>
+          <div class="lo-hw-tabs" role="group" aria-label="按提交状态筛选作业">
+            <button type="button" data-hw-status="all" aria-pressed="${profileHwStatus === 'all'}">全部 <b>${courseScopedAll.length}</b></button>
+            <button type="button" data-hw-status="unsubmitted" data-has-missing="${courseScopedUnsubmitted.length > 0}" aria-pressed="${profileHwStatus === 'unsubmitted'}">未交 <b>${courseScopedUnsubmitted.length}</b></button>
+            <button type="button" data-hw-status="submitted" aria-pressed="${profileHwStatus === 'submitted'}">已交 <b>${courseScopedSubmitted.length}</b></button>
+          </div>
+        </div>
+      </div>
+      ${hw.courses.length > 1 ? `<div class="lo-hw-courses" role="group" aria-label="按课程筛选作业">
+        <button type="button" class="lo-course-filter" data-hw-course="all" aria-pressed="${profileHwCourse === 'all'}">全部课程 <small>${hw.total}</small></button>
+        ${hw.courses.map(c => `<button type="button" class="lo-course-filter" data-hw-course="${h(c.id)}" data-course-tone="${h(c.tone)}" aria-pressed="${profileHwCourse === c.id}">${h(c.label)} <small>${c.total}</small></button>`).join('')}
+      </div>` : ''}
+      ${homeworkListMarkup}
+    </section>
     <section class="cr-panel"><div class="cr-heading"><h3>最近订正</h3></div>${correctionLog(correctionProgress(row.cells.map(c=>c.record),data.mistakes).entries,h,{studentId:row.student.id})}</section>
     <div data-profile-evidence></div>
-    <section class="lo-profile-section"><div class="lo-section-head"><h3>最近成绩</h3><small>${recent.length ? `最近 ${recent.length} 次已发布` : ''}</small></div>${recent.length ? `<ul class="lo-recent">${recent.map(cell => `<li><a href="#work/review/${encodeURIComponent(cell.record?.latest?.id || '')}"><span class="lo-recent-name">${h((cell.assignment.title || assignmentLabel(cell.assignment)))}<small>${h(monthDay(workDate(cell.assignment)))}</small></span><span class="lo-recent-score">${cell.record?.grade ? `${cell.record.grade.total}/${cell.record.grade.maxPoints}` : '—'}</span><span class="lo-band-pill" data-band="${scoreBand(cell.rate)?.level || ''}">${formatPercent(cell.rate)}</span></a></li>`).join('')}</ul>` : '<p class="lo-note">还没有已发布成绩。待复核的提交不会显示为 0 分。</p>'}</section>
-    <section class="lo-profile-section"><div class="lo-section-head"><h3>优先复习的题</h3><small>${profile.weak.length ? `按得分率排序 · ${profile.mistakes} 道失分题` : ''}</small></div>${profile.weak.length ? `<ul class="lo-weak">${profile.weak.map(item => `<li><button type="button" data-open-question data-s="${h(row.student.id)}" data-a="${h(item.assignmentId)}" data-q="${h(item.questionId)}"><span class="lo-weak-prompt">${h(trim(item.prompt, 58))}</span><span class="lo-weak-meta">${h(item.assignmentTitle || '')} · ${item.score}/${item.maxPoints}</span></button></li>`).join('')}</ul>` : '<p class="lo-note">这个范围内没有失分题记录。</p>'}</section>
+    <section class="lo-profile-section"><div class="lo-section-head"><h3>最近成绩</h3><small>${recent.length ? `最近 ${recent.length} 次已发布` : ''}</small></div>${recent.length ? `<ul class="lo-recent">${recent.map(cell => {
+      const course = assignmentCourseBadge(cell.sourceAssignment || cell.assignment, allClasses);
+      return `<li><a href="#work/review/${encodeURIComponent(cell.record?.latest?.id || '')}"><span class="lo-recent-name">${courseBadgeMarkup(course)}${h((cell.assignment.title || assignmentLabel(cell.assignment)))}<small>${h(monthDay(workDate(cell.assignment)))}</small></span><span class="lo-recent-score">${cell.record?.grade ? `${cell.record.grade.total}/${cell.record.grade.maxPoints}` : '—'}</span><span class="lo-band-pill" data-band="${scoreBand(cell.rate)?.level || ''}">${formatPercent(cell.rate)}</span></a></li>`;
+    }).join('')}</ul>` : '<p class="lo-note">还没有已发布成绩。待复核的提交不会显示为 0 分。</p>'}</section>
+    <section class="lo-profile-section"><div class="lo-section-head"><h3>优先复习的题</h3><small>${profile.weak.length ? `按得分率排序 · ${profile.mistakes} 道失分题` : ''}</small></div>${profile.weak.length ? `<ul class="lo-weak">${profile.weak.map(item => {
+      const src = assignmentById.get(item.assignmentId);
+      const course = src ? assignmentCourseBadge(src, allClasses) : null;
+      return `<li><button type="button" data-open-question data-s="${h(row.student.id)}" data-a="${h(item.assignmentId)}" data-q="${h(item.questionId)}"><span class="lo-weak-prompt">${h(trim(item.prompt, 58))}</span><span class="lo-weak-meta">${course ? courseBadgeMarkup(course) : ''}${h(item.assignmentTitle || '')} · ${item.score}/${item.maxPoints}</span></button></li>`;
+    }).join('')}</ul>` : '<p class="lo-note">这个范围内没有失分题记录。</p>'}</section>
     <section class="lo-profile-section"><div class="lo-section-head"><h3>成绩构成</h3><small>只统计已发布成绩</small></div>
       <dl class="lo-breakdown">
         <div><dt>选择题</dt><dd>${formatPercent(types.choice.rate)}<small>${types.choice.score}/${types.choice.total} 分 · ${types.choice.questions} 题</small></dd></div>
         <div><dt>书面题</dt><dd>${formatPercent(types.written.rate)}<small>${types.written.score}/${types.written.total} 分 · ${types.written.questions} 题</small></dd></div>
         <div><dt>订正状态</dt><dd>${corrections.open}<small>道待订正 · ${corrections.review} 道已提交 · ${corrections.verified} 道已验收 · ${corrections.mastered} 道自评掌握</small></dd></div>
       </dl>
-    </section>
-    <section class="lo-profile-section"><div class="lo-section-head"><h3>作业记录</h3><small>${history.length} 次</small></div>
-      ${history.length ? `<ul class="lo-history">${history.map(cell => {
-        const own = cell.record?.grade;
-        const statusChip = rowStatus(profile.row);
-        return `<li><button type="button" class="lo-history-row" data-history-cell data-s="${h(row.student.id)}" data-a="${h(cell.assignment.id)}">
-          <span class="lo-history-name">${h((cell.assignment.title || assignmentLabel(cell.assignment)))}<small>${h(monthDay(workDate(cell.assignment)))}</small></span>
-          <span class="lo-chip" data-tone="${chipTone(cell.status === 'graded' ? statusChip.key : cell.status === 'missing' ? 'missing' : cell.status === 'pending' || cell.status === 'attention' ? 'review' : 'neutral')}">${h(cell.status === 'graded' ? '已出分' : cell.label)}</span>
-          <span class="lo-history-score">${own ? `${own.total}<small>/${own.maxPoints}</small>` : '—'}</span>
-          <span class="lo-band-pill" data-band="${cell.rate === null ? '' : (scoreBand(cell.rate)?.level || '')}">${formatPercent(cell.rate)}</span>
-        </button></li>`;
-      }).join('')}</ul>` : '<p class="lo-note">这个范围内还没有作业记录。</p>'}
     </section>
     <section class="lo-profile-section"><div class="lo-section-head"><h3>学习提醒</h3><button type="button" class="lo-btn lo-small" data-copy-report="profile">复制建议</button></div>
       ${observationsMarkup(observations)}
@@ -813,7 +897,11 @@ export function mountLearningOverview(ctx, initialData) {
     if (!selected) return null;
     const row = context.rows.find(item => item.student.id === selected.studentId);
     if (!row) return null;
-    const cell = row.cells.find(item => item.assignment.id === selected.assignmentId);
+    let cell = row.cells.find(item => item.assignment.id === selected.assignmentId);
+    if (!cell) {
+      const extra = scopedAssignments(data, {classId: '', period: 'all'}).find(item => item.id === selected.assignmentId);
+      if (extra) cell = cellsFor(data, row.student, [extra])[0];
+    }
     return cell ? {row, cell} : null;
   }
 
@@ -1003,7 +1091,9 @@ function renderDetail() {
     const assignment = cell.sourceAssignment || cell.assignment;
     const record = cell.record;
     const grade = record?.grade;
-    const chip = rowStatus(row);
+    const allClasses = [...(data.classes || []), ...classes];
+    const course = assignmentCourseBadge(assignment, allClasses);
+    const cellInfo = studentHomeworkSummary(data, row.student, [cell.assignment], {classId: filter.classId, classes: allClasses}).all[0];
     const stats = questionCache.get(assignment.id) || (assignment.questions?.length ? questionStats(context.diagnosticData||data, assignment.id) : null);
     if (stats) questionCache.set(assignment.id, stats);
     const summary = stats || {questions: [], graded: 0};
@@ -1012,12 +1102,12 @@ function renderDetail() {
     const own = grade?.questions || [];
     return `<div class="lo-detail-inner">
       <header class="lo-detail-head">
-        <div><h2>${h(row.student.name)}</h2><p>${h(assignment.title || assignmentLabel(assignment))}</p></div>
+        <div><h2>${h(row.student.name)}</h2><p class="lo-detail-work"><span class="lo-course-tag" data-course-tone="${h(course.tone)}">${h(course.label)}</span><span>${h(assignment.title || assignmentLabel(assignment))}</span></p></div>
         <button type="button" class="lo-btn lo-icon" data-close-detail aria-label="关闭详情"><span aria-hidden="true">×</span></button>
       </header>
       <div class="lo-detail-score">
         <strong>${grade?.total != null ? `${grade.total}<small>/${grade.maxPoints}</small>` : '—'}</strong>
-        <span class="lo-chip" data-tone="${chipTone(chip.key)}">${h(chip.label)}</span>
+        <span class="lo-chip" data-tone="${h(cellInfo?.tone || (cell.status === 'graded' ? 'good' : 'muted'))}">${h(cellInfo?.statusLabel || (cell.status === 'graded' ? '已出分' : cell.label))}</span>
         ${cell.pendingUpdate ? '<span class="lo-chip" data-tone="warn">新版本待更新</span>' : ''}
         ${cell.late ? '<span class="lo-chip">迟交</span>' : ''}
         ${grade?.manualTotal ? '<span class="lo-chip">教师已改分</span>' : ''}
@@ -1503,8 +1593,26 @@ function renderDetail() {
     }
     const copy = target.closest('[data-copy-report]');
     if (copy) { void copyReport(copy.dataset.copyReport); return; }
+    const hwStatusBtn = target.closest('[data-hw-status]');
+    if (hwStatusBtn) {
+      profileHwStatus = hwStatusBtn.dataset.hwStatus || 'all';
+      renderProfile(context.visible);
+      return;
+    }
+    const hwCourseBtn = target.closest('[data-hw-course]');
+    if (hwCourseBtn) {
+      profileHwCourse = hwCourseBtn.dataset.hwCourse || 'all';
+      renderProfile(context.visible);
+      return;
+    }
+    const hwPeriodBtn = target.closest('[data-profile-hw-period]');
+    if (hwPeriodBtn) {
+      profileHwPeriod = hwPeriodBtn.dataset.profileHwPeriod === '4w' ? '4w' : 'all';
+      renderProfile(context.visible);
+      return;
+    }
     const historyRow = target.closest('[data-history-cell]');
-    if (historyRow) { setTab('matrix', false); selectCell(historyRow.dataset.s, historyRow.dataset.a); return; }
+    if (historyRow) { selectCell(historyRow.dataset.s, historyRow.dataset.a); return; }
     if (target.closest('[data-profile-back]')) { profileId = ''; memory.set({profileId: ''}); renderStudents(context.visible); $('#lo-profile-list button')?.focus({preventScroll: true}); return; }
     const action = target.closest('[data-action]')?.dataset.action;
     if (action === 'export') { exportCSV(); return; }

@@ -1,6 +1,6 @@
 import {papersOf} from './exam-groups.js';
 import {weightedPerformance} from './weighted-performance.js';
-import {assignmentCourse} from './course-scope.js';
+import {assignmentCourse,courseLabel} from './course-scope.js';
 import {subjectIds,subjectInfo} from './subject-catalog.js';
 // Pure aggregation for the teacher learning overview.
 // Score, audience and neutral-status rules stay in grade-journey-model.js so the
@@ -8,6 +8,7 @@ import {subjectIds,subjectInfo} from './subject-catalog.js';
 import {visibleAssignments, cellsFor, cellSummary, progressChange, timeRange, inRange, workDate} from './grade-journey-model.js';
 import {correctionsBySubmission,questionCorrection} from './correction-progress.js';
 import {correctionCounts, countsForAverage} from './learning-model.js';
+import {submissionLabel} from './ui-labels.js';
 import {scoreBand} from './score-bands.js';
 
 export const PERIODS = [['4w', '最近四周'], ['term', '本学期'], ['all', '全部时间']];
@@ -296,10 +297,159 @@ export function correctionSummary(data, studentId, assignments) {
   return correctionCounts((data.mistakes || []).filter(item => item.studentId === studentId && (!scope || scope.has(item.assignmentId))));
 }
 
-export function assignmentHistory(data, student, assignments) {
-  return cellsFor(data, student, assignments)
+export function assignmentHistory(data, student, assignments, scopeClass = '') {
+  return cellsFor(data, student, assignments, scopeClass)
     .slice()
     .sort((a, b) => workDate(b.assignment).localeCompare(workDate(a.assignment)) || String(b.assignment.id).localeCompare(String(a.assignment.id)));
+}
+
+export function assignmentCourseBadge(assignment, classes = []) {
+  const id = assignmentCourse(assignment || {}, classes);
+  const info = subjectInfo(id);
+  const fallback = typeof assignment?.course === 'string' && assignment.course.trim() && !/[<>&"'\u0000-\u001f]/.test(assignment.course)
+    ? assignment.course.trim()
+    : '';
+  const label = id === 'unknown' && fallback ? fallback : courseLabel(id);
+  const tone = info?.tone || 'slate';
+  return {id, label, tone};
+}
+
+export function studentHomeworkSummary(data, student, assignments, {classId = '', classes = []} = {}) {
+  const mergedClasses = [...(data?.classes || []), ...classes];
+  const draftAssignments = new Set(
+    (data?.submissions || [])
+      .filter(s => s.studentId === student.id && s.status === 'draft')
+      .map(s => s.assignmentId),
+  );
+  const rawCells = cellsFor(data, student, assignments, classId)
+    .filter(cell => cell.status !== 'unassigned' && (cell.required || Boolean(cell.record)));
+
+  const items = rawCells.map(cell => {
+    const source = cell.sourceAssignment || cell.assignment;
+    const isOffline = Boolean(source.offline || source.format === 'score');
+    const latest = cell.record?.latest || null;
+    const hasDraft = draftAssignments.has(source.id) || draftAssignments.has(cell.assignment.id);
+    const course = assignmentCourseBadge(source, mergedClasses);
+
+    let submitted = false;
+    let statusLabel = cell.label || '';
+    let tone = 'muted';
+    let urgency = 5;
+
+    if (cell.status === 'graded') {
+      submitted = true;
+      statusLabel = isOffline ? '已录分' : '已出分';
+      tone = 'good';
+    } else if (cell.status === 'conflict') {
+      submitted = true;
+      statusLabel = '待选定成绩';
+      tone = 'warn';
+    } else if (cell.status === 'absent') {
+      submitted = false;
+      statusLabel = '缺考 / 留空';
+      tone = 'muted';
+      urgency = 4;
+    } else if (latest?.status === 'returned') {
+      submitted = false;
+      statusLabel = '已退回 · 待重交';
+      tone = 'warn';
+      urgency = 1;
+    } else if (cell.status === 'attention') {
+      submitted = true;
+      statusLabel = submissionLabel(latest?.status, 'teacher');
+      tone = latest?.status === 'failed' ? 'bad' : 'warn';
+    } else if (cell.status === 'pending') {
+      submitted = true;
+      statusLabel = submissionLabel(latest?.status, 'teacher');
+      tone = 'warn';
+    } else if (cell.status === 'missing') {
+      submitted = false;
+      statusLabel = isOffline ? '未交 / 待录分' : (hasDraft ? '草稿未交 · 逾期' : '逾期未交');
+      tone = 'bad';
+      urgency = 0;
+    } else {
+      submitted = false;
+      if (cell.label === '尚未开放') {
+        statusLabel = '尚未开放';
+        tone = 'muted';
+        urgency = 3;
+      } else if (isOffline) {
+        statusLabel = '待录分';
+        tone = 'warn';
+        urgency = 2;
+      } else {
+        statusLabel = hasDraft ? '草稿待提交' : '未交 · 待提交';
+        tone = 'warn';
+        urgency = 2;
+      }
+    }
+
+    return {
+      cell,
+      assignment: cell.assignment,
+      sourceAssignment: source,
+      record: cell.record || null,
+      grade: cell.record?.grade || null,
+      rate: cell.rate,
+      course,
+      isOffline,
+      hasDraft,
+      late: Boolean(cell.late),
+      pendingUpdate: Boolean(cell.pendingUpdate),
+      submitted,
+      overdue: !submitted && cell.status === 'missing',
+      statusLabel,
+      tone,
+      urgency,
+    };
+  });
+
+  const unsubmitted = items
+    .filter(item => !item.submitted)
+    .sort((a, b) =>
+      a.urgency - b.urgency ||
+      dateStamp(workDate(b.assignment)) - dateStamp(workDate(a.assignment)) ||
+      String(a.assignment.id).localeCompare(String(b.assignment.id)),
+    );
+  const submitted = items
+    .filter(item => item.submitted)
+    .sort((a, b) =>
+      dateStamp(workDate(b.assignment)) - dateStamp(workDate(a.assignment)) ||
+      dateStamp(b.record?.latest?.submittedAt) - dateStamp(a.record?.latest?.submittedAt) ||
+      String(a.assignment.id).localeCompare(String(b.assignment.id)),
+    );
+
+  const byCourse = new Map();
+  for (const item of items) {
+    const entry = byCourse.get(item.course.id) || {
+      id: item.course.id,
+      label: item.course.label,
+      tone: item.course.tone,
+      total: 0,
+      submitted: 0,
+      unsubmitted: 0,
+    };
+    entry.total += 1;
+    if (item.submitted) entry.submitted += 1;
+    else entry.unsubmitted += 1;
+    byCourse.set(item.course.id, entry);
+  }
+  const courses = [...byCourse.values()].sort((a, b) => {
+    const ai = subjectIds.indexOf(a.id), bi = subjectIds.indexOf(b.id);
+    if (ai !== -1 || bi !== -1) return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+    return a.label.localeCompare(b.label, 'zh-Hans-CN');
+  });
+
+  return {
+    all: [...unsubmitted, ...submitted],
+    unsubmitted,
+    submitted,
+    courses,
+    total: items.length,
+    submittedCount: submitted.length,
+    unsubmittedCount: unsubmitted.length,
+    overdueCount: unsubmitted.filter(item => item.overdue).length,
+  };
 }
 
 // Up to three teacher-facing observations, each with the facts that produced it.
