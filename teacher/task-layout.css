@@ -114,7 +114,7 @@ body[data-section=work][data-teacher-list=""] .tw-page:has([data-work-scroll], [
   .homework-surface .roster-paper .roster-toolbar {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-block:4px}
   .homework-surface .roster-paper .roster-toolbar .roster-search {width:auto;min-width:0}
   .homework-surface .roster-paper .roster-toolbar input {max-width:150px}
-  .homework-surface .roster-paper #roster-rows[data-work-scroll] .student-submission-row {
+  .homework-surface .roster-paper #roster-rows[data-work-scroll]:not(.has-deadlines) .student-submission-row {
     grid-template-columns:minmax(90px,1.4fr) auto minmax(70px,1fr) auto auto;
     grid-template-areas:"person state progress score action";min-height:44px;
   }

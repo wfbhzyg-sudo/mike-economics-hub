@@ -11,7 +11,7 @@ for(const width of [1440,390]){
  page.on('pageerror',e=>errors.push(e.message));
  const roster='work/overview/roster-fixture/submitted/bookself-class%3Ac2/published';
  const header={id:'roster-fixture',title:'4.2 FRQ 课堂练习（模拟）',classIds:['bookself-class:c1','bookself-class:c2'],format:'mixed',published:true,version:1,hasQuestions:true,hasRubric:true};
- const people=[['a','同学甲','c2'],['b','同学乙','c1'],['c','同学丙','c2']];
+ const people=[['a','同学甲','c2'],['b','同学乙','c1'],['c','同学丙 Alexandra Taylor','c2']];
  const rubric=[{id:'q1',type:'short',maxPoints:5,prompt:'解释需求变化。'}];
  const score={total:2,maxPoints:5,questions:[{id:'q1',score:2,maxPoints:5}]};
  const feedback={question:'q1',version:'v1',marks:[],revision:0,unpublished:false,documents:{question:{files:[],text:'解释需求变化。'},answer:{files:[],text:'需求增加。'}}};
@@ -23,7 +23,7 @@ for(const width of [1440,390]){
    calls.push(path);
    if(path==='assignments/roster-fixture/roster'){
      assert.equal(url.searchParams.get('view'),'overview');
-     return route.fulfill({json:{assignment:header,classes:header.classIds.map((id,i)=>({id,name:'教学班 '+(i+1)})),rows:people.map(([id,name,cls])=>({id,name,classIds:['bookself-class:'+cls],submissionId:'s-'+id,state:'submitted',status:id==='a'&&published?'published':'needs_review',needsReview:!(id==='a'&&published),scoreReady:true,grade:id==='a'&&published?{total:value,maxPoints:5}:null}))}});
+     return route.fulfill({json:{assignment:header,classes:header.classIds.map((id,i)=>({id,name:'教学班 '+(i+1)})),rows:people.map(([id,name,cls])=>({id,name,extended:id==='c',classIds:['bookself-class:'+cls],submissionId:'s-'+id,state:'submitted',status:id==='a'&&published?'published':'needs_review',needsReview:!(id==='a'&&published),scoreReady:true,grade:id==='a'&&published?{total:value,maxPoints:5}:null}))}});
    }
    if(path==='assignments/roster-fixture'){
      return route.fulfill({json:{assignment:{...header,rubric,questionFiles:[]}}});
@@ -51,6 +51,19 @@ for(const width of [1440,390]){
  const first=page.locator('[data-student="a"] a');
  await first.waitFor();
  assert.equal(await page.locator('.student-submission-row').count(),2);
+ const checkDeadlines=async()=>{
+   const controls=page.locator('.student-submission-row > [data-extend-for]');
+   assert.deepEqual(await controls.allTextContents(),['延期','已延期']);
+   const positions=await controls.evaluateAll(buttons=>buttons.map(b=>{
+     const r=b.getBoundingClientRect(),row=b.parentElement;
+     const gap=r.left-row.querySelector('.roster-action').getBoundingClientRect().right;
+     return {x:r.x,w:r.width,h:r.height,gap,overflow:row.scrollWidth-row.clientWidth};
+   }));
+   assert.equal(positions[0].x,positions[1].x);
+   assert.equal(positions[0].w,positions[1].w);
+   assert(positions.every(p=>p.gap>=7.9&&p.overflow<=1&&p.h>=(width===390?44:36)));
+ };
+ await checkDeadlines();
  await first.click();
  await page.locator('.rv-publish').waitFor({state:'attached'});
  const question=page.locator('[data-document-source="question"]');
@@ -80,6 +93,7 @@ for(const width of [1440,390]){
  await first.waitFor();
  const elapsed=Date.now()-t;
  assert.equal(new URL(page.url()).hash,'#'+roster);
+ await checkDeadlines();
  assert.equal(await page.locator('#roster-class').inputValue(),'bookself-class:c2');
  assert.equal(await page.locator('[data-student="a"] .roster-score').textContent(),'4 / 5');
  assert.equal(posts.at(-1).id,'s-a');assert.equal(posts.at(-1).body.feedbackDrafts[0].revision,markData.revision);
