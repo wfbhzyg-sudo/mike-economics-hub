@@ -1,3 +1,4 @@
+import {personalTiming} from './individual-deadlines.mjs';
 import {returnedOnlyBlocked} from '../homework/choice-correction.js';
 import {audienceSql} from './assignment-audience.mjs';
 import {classKey,assignmentCourse,coursesFor} from '../homework/course-scope.js';
@@ -55,7 +56,7 @@ export async function studentAgenda(db,user,now,effectiveZeros,classes=[]){
   if(!user.classIds?.length)return {tasks:[],courses:[]};
   const table=db.table,keys=user.classIds.map(classKey);
   const [assignments,submissions,attempts,mocks]=await Promise.all([
-    db.query(`SELECT id,data->>'title' AS title,data->>'dueAt' AS "dueAt",
+    db.query(`SELECT id,data->>'title' AS title,data->>'dueAt' AS "dueAt",data->>'lateUntil' AS "lateUntil",data->>'timeLimitMinutes' AS "timeLimitMinutes",
       data->'classIds' AS "classIds",data->'individualRecipients' AS "individualRecipients",
       (SELECT row FROM jsonb_array_elements(data->'accommodations') row WHERE row->>'studentId'=$3 LIMIT 1) AS accommodation,data->>'course' AS course,data->>'libraryUnit' AS "libraryUnit",data->'libraryUnits' AS "libraryUnits",data->>'libraryCourse' AS "libraryCourse",
       data->>'correctionIntake' AS "correctionIntake",data->>'correctionDueAt' AS "correctionDueAt",data->'correctionCredit' AS "correctionCredit",data->'version' AS version,
@@ -89,7 +90,7 @@ export async function studentAgenda(db,user,now,effectiveZeros,classes=[]){
   const byWork=Map.groupBy(await effectiveZeros(submissions.rows,assignments.rows),s=>s.assignmentId);
   const tasks=mocks.map(m=>assignedMockTask(m,now)).filter(Boolean);
   for(const a of assignments.rows){
-    a.classIds=audienceClasses(a,user);Object.assign(a,a.accommodation||{});
+    a.classIds=audienceClasses(a,user);if(a.accommodation)Object.assign(a,personalTiming(a,user.id,a.accommodation));
     a.attemptProgress=attemptProgress(latest.get(a.id+':'+a.version),a.questions||[]);
     const item=assignmentTask(a,byWork.get(a.id)||[],classes,now);if(item)tasks.push(item);
   }

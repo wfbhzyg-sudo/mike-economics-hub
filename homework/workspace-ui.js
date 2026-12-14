@@ -1,3 +1,4 @@
+import {openIndividualDeadlines} from './individual-deadlines.js';
 import {studentLesson,previewLesson} from '../assets/live/entry.js';
 import {createAssignmentEditor, maximumField} from './assignment-editor.js';
 export {arrangeAssignmentFields} from './assignment-editor.js';
@@ -233,7 +234,7 @@ export function createWorkspaceUI(ctx) {
     if (!a) return;
     dialog(
       a.title,
-      `<div class="dialog-options ui-action-groups"><section aria-label="内容编辑">${link("edit/" + a.id, "编辑作业")}${link("answer/" + a.id, "参考答案与评分标准")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}</section><section aria-label="分发与归并">${(hasExamLink(a)||categoryOf(a).id!=='homework')?'<button type="button" class="secondary" data-exam-group>补考成绩归并</button>':''}${(a.hasAnswerPaper ?? (a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length))?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button></section><section aria-label="危险操作"><button class="danger" data-delete>移入回收站</button></section></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
+      `<div class="dialog-options ui-action-groups"><section aria-label="内容编辑">${link("edit/" + a.id, "编辑作业")}${link("answer/" + a.id, "参考答案与评分标准")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}</section><section aria-label="分发与归并">${a.published?'<button type="button" class="secondary" data-deadlines>个人延期</button>':''}${(hasExamLink(a)||categoryOf(a).id!=='homework')?'<button type="button" class="secondary" data-exam-group>补考成绩归并</button>':''}${(a.hasAnswerPaper ?? (a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length))?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button></section><section aria-label="危险操作"><button class="danger" data-delete>移入回收站</button></section></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
       (d) => {
         d.querySelectorAll("a").forEach((a) => (a.onclick = () => d.close()));
         const scopes=[...new Set((a.classIds||[]).map(classKey))];
@@ -255,6 +256,10 @@ export function createWorkspaceUI(ctx) {
           }catch(error){$('.form-error',d).textContent=error.message;}
           finally{pdf.disabled=false;}
         };
+        $('[data-deadlines]',d)?.addEventListener('click',()=>{
+          d.close();
+          openIndividualDeadlines(ctx,a,{classId:cls});
+        });
         const maximum=$('[data-maximum]',d);
         if(maximum)maximum.onclick=async()=>{
           maximum.disabled=true;

@@ -1,4 +1,4 @@
-import {requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
+import {correctionDeadlineFor,requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
 import {returnedOnlyMessage,returnedOnlyBlocked,correctionDeadlinePassed,correctionDeadlineMessage,correctionLetters,validCorrectionChoice,joinChoiceCorrection} from '../homework/choice-correction.js';
 import {randomBytes} from 'node:crypto';
 import {id,hash,now} from './store.mjs';
@@ -119,7 +119,7 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
       if(!sources.has(ref.assignmentId))sources.set(ref.assignmentId,await db.get(ref.assignmentId));
       const a=sources.get(ref.assignmentId);
       assert(row&&!row.pendingUpdate&&(row.source==='mock'||a?.published&&!a.deletedAt),'题目或成绩已更新，请刷新错题集',409);
-      if(assignmentId) requireCorrectionSubmissionsOpen(a.correctionDueAt);
+      if(assignmentId) requireCorrectionSubmissionsOpen(correctionDeadlineFor(a,user.id));
       const canonical=(!assignmentId&&row.libraryQuestionId)||JSON.stringify([row.assignmentId,row.questionId]);
       assert(!seen.has(canonical),'同一题只能选一次，请选择要订正的作业来源');seen.add(canonical);
       const submissionKey=row.submissionId||row.assignmentId;
@@ -162,7 +162,7 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
       if(existing)return existing;
       return db.put(kind,{id:key,code:codeOf(),assignmentId,studentId:user.id,createdAt:now(),revision:1,lastTagIndex:results.length,title:bookTitle(request.title,assignmentId?results[0].title:"我的错题册"),items:results},c);
     },key);
-    return send({book:brief(book,id=>sources.get(id)?.correctionDueAt)});
+    return send({book:brief(book,id=>correctionDeadlineFor(sources.get(id),user.id))});
   }
   const book=key?.startsWith('cb-')?await db.get(key):null;
   assert(book?.studentId===user.id&&!book.archivedAt,'找不到这本错题册',404);
@@ -352,7 +352,7 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
     if(duplicate||previous&&['passed','running','queued','manual'].includes(previous.status))return {reused:true,review:reviewView(previous)};
     const row=await resolve(c),a=await db.get(item.assignmentId,c);
     assert(row.source==='mock'||a.published&&!a.deletedAt,'作业已变更',409);
-    requireCorrectionSubmissionsOpen(a.correctionDueAt);
+    requireCorrectionSubmissionsOpen(correctionDeadlineFor(a,user.id));
     // Two different questions may share a photograph only when the selected writing areas are distinct.
     for(const part of parts){
       const pageKey='paper-regions:'+hash(user.id+':'+part.file.digest+':'+part.page);

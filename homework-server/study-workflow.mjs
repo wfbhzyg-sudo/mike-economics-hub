@@ -1,3 +1,4 @@
+import {personalTiming} from './individual-deadlines.mjs';
 import {submissionCloseTime} from '../homework/late-window.js';
 import {withLegacyMock} from './student-correction-history.mjs';
 import {questionIssues} from './question-issues.mjs';
@@ -426,7 +427,7 @@ export function createStudyWorkflow({db, requireAssignment, decrypt, reviewModel
         const latest=submissions.find(s=>String(s.version||1)===String(b.version||1));
         const roster=(b.recipients?.students||[]).filter(s=>member(s.classIds,classId));
         const deadline=student=>b.accommodations?.find(x=>x.studentId===student)?.dueAt||b.dueAt;
-        const weeklyClosed=b.lateUntil&&[b,...(b.accommodations||[]).map(person=>({...b,...person}))].every(rule=>Date.now()>submissionCloseTime(rule));
+        const weeklyClosed=b.lateUntil&&[b,...(b.accommodations||[]).map(person=>personalTiming(b,person.studentId,person))].every(rule=>Date.now()>submissionCloseTime(rule));
         assert(!formal(b)||weeklyClosed||(!b.allowLate&&!(b.accommodations||[]).some(x=>x.allowLate)&&[deadline(user.id),...roster.map(s=>deadline(s.id)),...(b.accommodations||[]).map(x=>x.dueAt).filter(Boolean)].every(t=>t&&Date.parse(t)<=Date.now())),'本班可作答时段结束后开放复盘',403);
         assert(latest?.status==='published'&&latest.publishedGrade,'已公布成绩后开放复盘',403);
         if(formal(b)){

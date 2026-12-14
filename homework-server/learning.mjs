@@ -1,4 +1,4 @@
-import {correctionIntakeFor} from './correction-intake.mjs';
+import {correctionIntakeFor,correctionDeadlineFor} from './correction-intake.mjs';
 import {correctionFeedback, referenceChoices} from './correction-feedback.mjs';
 import {questionLessonReference} from './lesson-reference.mjs';
 import {reviewLinksFor} from './review-links.mjs';
@@ -53,6 +53,7 @@ export function mistakeRows(submissions, assignments, notes=[], bindings=[], {pr
  const noteMap=new Map(notes.map(n=>[noteKey(n.studentId,n.assignmentId,n.questionId),n]));
   for(const record of assignmentRecords(submissions,assignments)){
     if(!record.grade)continue;
+    const correctionDueAt=correctionDeadlineFor(record.assignment,record.studentId);
     const policy=correctionIntakeFor(record.assignment,record.studentId)==='returned-only'?{correctionIntake:'returned-only'}:{};
     const visible=progressOnly?null:new Map(visibleQuestions(record.effective).map(q=>[q.id,q]));
     const snapshot=new Map((record.effective.rubricSnapshot||[]).map(q=>[q.id,q]));
@@ -71,7 +72,7 @@ export function mistakeRows(submissions, assignments, notes=[], bindings=[], {pr
       const progressStatus=!submitted || feedback?.state==='incorrect' ? 'todo' : meta.status==='mastered' ? 'mastered' : 'review';
       const lastCorrectionAt=submitted ? last.createdAt : undefined;
       if(progressOnly){rows.push({...policy,submissionId:record.effective.id,questionId:q.id,progressStatus,lastCorrectionAt,...(feedback?{correctionFeedback:{state:feedback.state}}:{})});continue;}
-      rows.push({...policy,...(record.assignment.correctionDueAt?{correctionDueAt:record.assignment.correctionDueAt}:{}),progressStatus,lastCorrectionAt,choiceMode:raw?.choiceMode||fallback?.choiceMode||'single',
+      rows.push({...policy,...(correctionDueAt?{correctionDueAt}:{}),progressStatus,lastCorrectionAt,choiceMode:raw?.choiceMode||fallback?.choiceMode||'single',
         correctionFeedback:feedback,assignmentId:record.assignmentId,assignmentTitle:record.assignment.title||'作业',course:record.assignment.course||'',studentId:record.studentId,
         libraryQuestionId:raw?.libraryQuestionId||fallback?.libraryQuestionId||null,source:'assignment',
         libraryUnit:record.assignment.libraryUnit||null,submissionId:record.effective.id,questionId:q.id,questionNumber:index+1,prompt:ref.prompt||'',type:ref.type||'short',knowledge:ref.knowledge||'',

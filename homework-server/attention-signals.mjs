@@ -1,4 +1,4 @@
-import {correctionIntakeFor} from './correction-intake.mjs';
+import {correctionIntakeFor,correctionDeadlineFor} from './correction-intake.mjs';
 import {categoryOf} from '../homework/assessment-category.js';
 import {correctionSubmissionsPaused} from './correction-intake.mjs';
 
@@ -75,9 +75,9 @@ export function studentSignals(works,submissions,notes,paper,students,cls,now){
         const pct=100*s.total/s.max;
         grades.push({time,pct,link:{label:w.title+' · '+Number(pct.toFixed(1))+'%',path}});
       }
-      const end=Date.parse(w.correctionDueAt);
+      const end=Date.parse(correctionDeadlineFor(w,student,override));
       if(paused||end<=now)continue;
-      const intake=correctionIntakeFor(w,student);
+      const intake=correctionIntakeFor(w,student,override);
       for(const [q,number] of Object.entries(s.losses||{})){
         if(processing.has(key(student,s.id,q)))continue;
         const n=decisions.get(key(student,w.id,q));

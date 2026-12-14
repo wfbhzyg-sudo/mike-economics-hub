@@ -142,6 +142,8 @@ try {
       "POST",
       {
         title: "AD–AS 验收",
+        dueAt: new Date(Date.now()+86400000).toISOString(),
+        correctionDueAt: new Date(Date.now()+172800000).toISOString(),
         course: "AP 宏观经济学",
         instructions: "Explain the effect of increased consumer confidence.",
         classIds: [cls.id],
@@ -227,6 +229,36 @@ try {
   });
   await outsider.request("assignments/" + a.id, "GET", undefined, 403);
   check("class isolation enforced", () => assert.ok(true));
+  {
+    const path = "assignments/" + a.id, endpoint = path + "/individual-deadlines";
+    const roster = async () => (await teacher.request(path + "/roster?view=overview")).rows;
+    await student.request(endpoint, "GET", undefined, 403);
+    const {students} = await teacher.request(endpoint);
+    assert.deepEqual(students.map(s => s.username), ["test_student"]);
+    const {id:studentId,revision} = students[0];
+    const until = new Date(Date.now()+7*86400000).toISOString();
+    const payload = {studentId,revision,changes:{extraLateUntil:until,extraCorrectionUntil:until}};
+    await student.request(endpoint,"PUT",payload,403);
+    await teacher.request(endpoint,"PUT",payload,403,{"X-CSRF-Token":""});
+    const saved = await teacher.request(endpoint,"PUT",payload);
+    await teacher.request(endpoint,"PUT",payload,409);
+    const personal = (await student.request(path)).assignment;
+    check("teacher can extend one recipient without exposing personal settings or moving the due date", () => {
+      assert.equal(personal.dueAt,publicA.dueAt);
+      assert.equal(personal.lateUntil,until);
+      assert.equal(personal.correctionDueAt,until);
+      assert.equal(personal.accommodations,undefined);
+    });
+    assert.equal((await roster())[0].extended,true);
+    await teacher.request(endpoint,"PUT",{studentId,revision:saved.revision,changes:{extraLateUntil:null,extraCorrectionUntil:null}});
+    const restored = (await student.request(path)).assignment;
+    assert.equal((await roster())[0].extended,undefined);
+    check("revoking individual deadlines restores class rules", () => {
+      assert.equal(restored.lateUntil,publicA.lateUntil);
+      assert.equal(restored.correctionDueAt,publicA.correctionDueAt);
+      assert.equal(restored.allowLate,publicA.allowLate);
+    });
+  }
   const img = await student.upload("图片作业.png", image, "submission"),
     pd = await student.upload("PDF 作业.pdf", pdfBytes, "submission");
   check("image and PDF durable uploads", () => {

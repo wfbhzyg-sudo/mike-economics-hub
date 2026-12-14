@@ -1,10 +1,11 @@
+import {deadlineRoster,changeDeadlines,markExtensions} from './individual-deadlines.mjs';
 import {windowClosed} from '../homework/late-window.js';
 import {applyWeeklyHomework} from './weekly-homework.mjs';
 import {bindWriting} from './writing-paper.mjs';
 import {classAttention} from './class-attention.mjs';
 import {attemptRules as studentTiming} from './mcq-model.mjs';
 import {attemptProgress} from '../homework/student-agenda.js';
-import {correctionTiming, correctionSubmissionsPaused, requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
+import {correctionDeadlineFor,correctionTiming, correctionSubmissionsPaused, requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
 import {deepseek} from './ai.mjs';
 import {attentionReport} from './attention-report.mjs';
 import {paperEntrySheet,editPaperEntries,gradeWrittenEntries} from './paper-entry.mjs';
@@ -1190,17 +1191,17 @@ export async function createHomework({externalAuth} = {}) {
         const assignmentIndex=new Map(assignments.map(a=>[a.id,a]));
         const performance=user.role==='student'&&url.searchParams.get('performance')==='1'?await performanceOf(work,classes,mistakes,submissions):undefined;
         const assignmentRefs=url.searchParams.get('assignmentRefs')==='1';
-        return (json(res,{...(assignmentRefs?{assignmentRefs:true}:{}),classes,insights,students,performance,assignments:assignments.map(a=>{const publicData=publicAssignment(a);
+        return (json(res,{...(assignmentRefs?{assignmentRefs:true}:{}),classes,insights,students,performance,assignments:assignments.map(a=>{const publicData=publicAssignment(user.role==='student'?studentTiming(a,user.id):a);
           if(a.examScoreChoices)publicData.examScoreChoices=user.role==='teacher'?a.examScoreChoices:{[user.id]:a.examScoreChoices[user.id]};
           if(user.role==='student'){const eligible=audienceClasses(a,user);if(eligible.length)publicData.classIds=eligible;}
           if(user.role==='teacher')publicData.questions?.forEach((q,i)=>{const ref=a.rubric[i];q.sourcePages=ref.sourcePages||'';q.correctOptions=ref.manualGradingRequired?[]:ref.correctOptions||[];});
           return {...publicData,...(user.role==='teacher'?{individualRecipients:a.individualRecipients}:{}),audience:user.role==='teacher'?{confirmedAt:a.recipients?.at||null,students:(a.recipients?.students||[]).map(u=>({id:u.id,classIds:u.classIds}))}:{confirmedAt:a.recipients?.at||null,required:Boolean(a.recipients?.students?.some(u=>u.id===user.id&&u.classIds.some(c=>a.classIds.includes(c))))}}}),submissions:submissions.filter(x=>user.role==='student'||x.status!=='draft').map(x=>{
             const a=assignmentIndex.get(x.assignmentId)||{};
             if(!x.offlineEvidence)return {...publicSubmission(x),studentId:x.studentId,
-              ...(assignmentRefs&&a.id?{assignmentRef:true}:{assignment:publicAssignment(a)})};
+              ...(assignmentRefs&&a.id?{assignmentRef:true}:{assignment:publicAssignment(user.role==='student'?studentTiming(a,user.id):a)})};
             // The class-wide response already includes each assignment's question list once.
             const {rubric,...summary}=a;
-            return {...publicSubmission({...x,rubricSnapshot:[]}),studentId:x.studentId,assignment:publicAssignment(summary)};
+            return {...publicSubmission({...x,rubricSnapshot:[]}),studentId:x.studentId,assignment:publicAssignment(user.role==='student'?studentTiming(summary,user.id):summary)};
           }),mistakes}),true);
       }
       async function correctionRows(user,assignmentId,c,notes=[]){
@@ -1276,7 +1277,7 @@ export async function createHomework({externalAuth} = {}) {
           let verification=null;
           if(b.correction||b.files?.length){
             const assignment=row.source==='mock'?null:await db.get(row.assignmentId,c);
-            requireCorrectionSubmissionsOpen(assignment?.correctionDueAt);
+            requireCorrectionSubmissionsOpen(correctionDeadlineFor(assignment,user.id));
             verification=await correctionReview.queue(row,correction,c,assignment);
           }
           entry.lastMutationId=mutationId||null;entry.lastMutationHash=mutationHash;await db.put('mistake-note',entry,c);if(b.draftRevision!==undefined)await db.put('mistake-draft',{id:draftKey,studentId:user.id,assignmentId:route[1],questionId:route[2],revision:(draft?.revision||0)+1,updatedAt:now(),cleared:true},c);return {note:entry,feedback:verification?null:row.correctionFeedback,verification};
@@ -1510,6 +1511,15 @@ export async function createHomework({externalAuth} = {}) {
         }
         if (route[1]) {
           const a = await requireAssignment(route[1], user);
+          if(route[2]==='individual-deadlines'&&!route[3]){
+            teacher();
+            assert(method==='GET'||method==='PUT','不支持的操作',405);
+            const [students,classes]=await Promise.all([availableStudents(),availableClasses()]);
+            const result=method==='GET'?deadlineRoster(a,students,classes):await changeDeadlines({
+              db,requireAssignment,user,id:a.id,students,classes,input:await body(req)
+            });
+            return (json(res,result),true);
+          }
           if(route[2]==='roster'&&method==='GET'){
             teacher();
             const paperEntries=url.searchParams.has('paperEntries');
@@ -1550,6 +1560,7 @@ export async function createHomework({externalAuth} = {}) {
               if(exam?.examPapers)showRosterMakeups(a,roster,exam.examPapers,grades);
               roster.counts=rosterCounts(roster.rows,a.offline||a.format==='score');
             }
+            if(!paperEntries)markExtensions(a,roster.rows);
             // The list needs the assignment header, not its paper, rubric snapshots or answer files.
             const assignment=url.searchParams.get('view')==='overview' ? {
               id:a.id,title:a.title,classIds:a.classIds,format:a.format,offline:a.offline,published:a.published,

@@ -1,3 +1,4 @@
+import {personalTiming} from './individual-deadlines.mjs';
 import {windowClosed} from '../homework/late-window.js';
 import {applyWeeklyHomework} from './weekly-homework.mjs';
 import {mockScopes,closedFocus} from './closed-book.mjs';
@@ -686,7 +687,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  if(b.deskRun){
    assert(!b.resourceId&&!b.correctionId&&/^(attempt-\d+|paper-[a-zA-Z0-9-]{1,80})$/.test(b.deskRun),'答题纸版本无效');
    baseScope=scope;scope=deskScope(scope,b.deskRun);
-   if(method!=='GET')assert(!windowClosed({...deskAssignment,...deskAssignment.accommodations?.find(x=>x.studentId===user.id)}),'补交期限已过，手写草稿仍保留',409);
+   if(method!=='GET')assert(!windowClosed(personalTiming(deskAssignment,user.id)),'补交期限已过，手写草稿仍保留',409);
    if(method!=='GET'&&b.deskRun.startsWith('attempt-')){
      const attempt=await db.get('attempt:'+hash(user.id+':'+deskAssignment.id+':'+deskAssignment.version));
      if(attempt){

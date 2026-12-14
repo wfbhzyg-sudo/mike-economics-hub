@@ -7,11 +7,19 @@ export function correctionSubmissionsPaused() {
 
 // Only an explicit personal exception can relax returned-only intake.
 // Keep the global pause, deadlines and existing review locks independent.
-export function correctionIntakeFor(assignment,studentId) {
+export function correctionDeadlineFor(a,studentId,personal=a?.accommodations?.find(r=>r.studentId===studentId)){
+  const base=a?.correctionDueAt;
+  const until=personal?.extraCorrectionUntil;
+  if(!until)return base;
+  if(base)return Date.parse(until)>Date.parse(base)?until:base;
+  // Outside the temporary window, retain the original returned-only policy.
+  return a.correctionIntake==='returned-only'&&personal.correctionIntake!==null&&Date.parse(until)>Date.now()?until:base;
+}
+
+export function correctionIntakeFor(assignment,studentId,personal=assignment?.accommodations?.find(r=>r.studentId===studentId)) {
   const mode=assignment?.correctionIntake;
   if(mode!=='returned-only'||!studentId)return mode;
-  const personal=assignment.accommodations?.find(r=>r.studentId===studentId);
-  return personal?.correctionIntake===null ? null : mode;
+  return personal?.correctionIntake===null||Date.parse(personal?.extraCorrectionUntil)>Date.now() ? null : mode;
 }
 
 export function correctionTiming(input) {
