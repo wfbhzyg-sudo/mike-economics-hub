@@ -23,7 +23,7 @@ const menu=items=>div('menu',items.join(''));
 const clock='<span data-clock></span>';
 const message=(s,t='')=>div('message','<h1>'+h(s)+'</h1><p>'+h(t)+'</p>');
 let csrf='',role=board?'board':'',uid='',classes=[],room=null,info=null,secret='',chosen='',selected='',sec=80;
-let generation=0,stream,nowDiff=0,fetching=false,again=false,active=false,offlineAt=0,timer,waitId,shown='',qrCode='',qrMarkup='',lastAck=0,pending=0;
+let generation=0,stream,nowDiff=0,fetching=null,again=false,active=false,offlineAt=0,timer,waitId,shown='',qrCode='',qrMarkup='',lastAck=0,pending=0;
 let items=new Map(),requested=url.searchParams.get('class')?.replace(/^bookself-class:/,'')||'';
 let pairInput=url.searchParams.get('pair')||'',joinInput=url.searchParams.get('code')||'';
 let renderId=0,otherClass=null,loading=null;
@@ -420,7 +420,7 @@ async function paint(){
 }
 function stop(){
  peek.close();candidate=null;
- app.removeAttribute("aria-busy");generation++;renderId++;optionCache=null;stream?.abort();stream=null;room=null;info=null;waitId=0;fetching=false;again=false;lastAck=0;active=false;pending=0;
+ app.removeAttribute("aria-busy");generation++;renderId++;optionCache=null;stream?.abort();stream=null;room=null;info=null;waitId=0;fetching?.abort();fetching=null;again=false;lastAck=0;active=false;pending=0;
  shown='';app.currentMarkup=null;chosen='';otherClass=null;loading=null;panel.close();release();offline(false)
 }
 function finish(summary){
@@ -483,15 +483,20 @@ async function update(s){
 async function refresh(){
  if(!room||!navigator.onLine)return;
  if(fetching){again=true;return}
- let g=generation;fetching=true;
+ const g=generation,request=new AbortController();
+ fetching=request;
+ const timeout=setTimeout(()=>request.abort(),15000);
  try{
-  const s=await call('view'+prefix());if(g!==generation)return;
+  const s=await call('view'+prefix(),null,{signal:request.signal});if(g!==generation)return;
   offline(false);await update(s)
  }catch(e){
   if(g!==generation)return;
   if([403,410,401,428,423].includes(e.status)){finish();return}
   offline(true)
- }finally{if(g===generation){fetching=false;if(again){again=false;refresh()}}}
+ }finally{
+  clearTimeout(timeout);
+  if(fetching===request){fetching=null;if(again){again=false;refresh()}}
+ }
 }
 async function watch(g){
  let attempts=0;
@@ -729,7 +734,8 @@ async function action(a){
  if(name==='exit'){
    storage.set('live-resume:'+uid,'');
    const back=studentReturn();storage.set('live-back:'+uid,'');
-   location.assign(back);return
+   // WebKit can reject a pending view read before pagehide fires on navigation.
+   stop();location.assign(back);return
  }
  if(name==='full'){if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();return}
  if(name==='join')return connect(id);
