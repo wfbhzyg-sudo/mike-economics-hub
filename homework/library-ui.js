@@ -1,3 +1,4 @@
+import {bindWeekly,weeklyEnabled} from './weekly-schedule.js';
 import {guardLesson,examFocusMessage} from './closed-book.js';
 import {removeClosedDialog} from './workspace-dialogs.js';
 import {handdrawnIcon} from './handdrawn-icons.js';
@@ -333,13 +334,14 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   }
   draft??=picking&&state.workspaceClassId&&classCourse===group?{classIds:[state.workspaceClassId]}:{};
   const clientId=draft.clientId||crypto.randomUUID();
-  try{const classes=(await api('classes')).classes,selectedQuestions=(await getQuestions(true)).filter(q=>ids.includes(q.id));if(disposed)return;
+  try{const [{classes},weekly]=await Promise.all([api('classes'),weeklyEnabled(api)]),selectedQuestions=(await getQuestions(true)).filter(q=>ids.includes(q.id));if(disposed)return;
    openSheet('作业安排',`<form class="lib-publish"><label>作业名称<input name="title" required maxlength="120" value="${h(draft.title||title||topic.id+' '+(topic.name||topic.title))}"></label><p>${ids.length} 题 · ${h(unitLabel)}</p>${gradingFields(selectedQuestions,h)}${audiencePicker(classes,draft,h)}<details data-audience-history hidden></details>${categoryField(draft.assessmentCategory||defaultCategory)}<label>作业截止时间<input name="dueAt" type="datetime-local" value="${h(draft.dueAt||'')}"></label><label>订正截止时间（留空不限）<input name="correctionDueAt" type="datetime-local" value="${h(draft.correctionDueAt||'')}"></label><details><summary>更多设置</summary><div class="lib-form-grid"><label>开始时间<input name="opensAt" type="datetime-local" value="${h(draft.opensAt||'')}"></label><label>限时（分钟）<input name="durationMinutes" type="number" min="1" max="240" value="${h(draft.durationMinutes||'')}"></label><label><input name="allowLate" type="checkbox" ${draft.allowLate?'checked':''}>允许补交</label><label><input name="allowResubmit" type="checkbox" ${draft.allowResubmit?'checked':''}>允许重交</label></div></details><p class="lib-publish-policy">批改完成后自动出分。</p><p role="alert"></p><button class="primary" type="submit">确认布置</button></form>`,d=>{
     const form=d.querySelector('form'), publishButton=form.querySelector('[type=submit]');
     const draftButton=document.createElement('button');draftButton.type='submit';draftButton.name='draft';draftButton.textContent='保存草稿';draftButton.className='secondary';publishButton.before(draftButton);
     const err=form.querySelector('[role=alert]')||form.appendChild(document.createElement('p'));err.setAttribute('role','alert');
     const readAudience=bindAudiencePicker(form.querySelector('.audience-picker'),{classes,value:draft,escape:h,students:()=>api('students'),change:v=>{renderAudienceUsage(form.querySelector('[data-audience-history]'),selectedQuestions,v.classIds);form.oninput()}});
-    const values=()=>({...Object.fromEntries(new FormData(form)),...readAudience(),allowLate:form.elements.allowLate.checked,allowResubmit:form.elements.allowResubmit.checked,clientId,maxPointsByQuestion:readGradingPoints(form)});
+    const schedule=bindWeekly(form,weekly,draft);
+    const values=()=>({...Object.fromEntries(new FormData(form)),weeklySchedule:schedule().weeklySchedule,...readAudience(),allowLate:form.elements.allowLate.checked,allowResubmit:form.elements.allowResubmit.checked,clientId,maxPointsByQuestion:readGradingPoints(form)});
     paperCheckButton(draftButton,async()=>({questions:ids.map(id=>selectedQuestions.find(q=>q.id===id)).filter(Boolean),audience:values(),classes,students:(await api('students')).students,title:form.elements.title.value}));
     form.oninput=()=>remember(key,values());
     renderAudienceUsage(form.querySelector('[data-audience-history]'),selectedQuestions,readAudience().classIds);
@@ -348,7 +350,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
      if(!saveDraft&&(!v.classIds.length||Object.values(v.individualRecipients).some(ids=>!ids.length))){err.textContent='请选择班级或学生';return;}
      remember(key,v);publishButton.disabled=draftButton.disabled=true;
      try{
-      const {assignment}=await post('library/publish',{...v,draft:saveDraft,unitId,...(skillTopic?{skillTopic}:{}),questionIds:ids,dueAt:v.dueAt?new Date(v.dueAt).toISOString():null,correctionDueAt:v.correctionDueAt?new Date(v.correctionDueAt).toISOString():null,opensAt:v.opensAt?new Date(v.opensAt).toISOString():null,timeLimitMinutes:v.durationMinutes?Number(v.durationMinutes):null,gradingMode:'manual'});
+      const {assignment}=await post('library/publish',{...v,draft:saveDraft,unitId,...(skillTopic?{skillTopic}:{}),questionIds:ids,dueAt:v.dueAt?new Date(v.dueAt).toISOString():null,correctionDueAt:v.correctionDueAt?new Date(v.correctionDueAt).toISOString():null,opensAt:v.opensAt?new Date(v.opensAt).toISOString():null,timeLimitMinutes:v.durationMinutes?Number(v.durationMinutes):null,...schedule(),gradingMode:'manual'});
       sessionStorage.removeItem(key);
       if(disposed||!d.open)return;
       d.close();

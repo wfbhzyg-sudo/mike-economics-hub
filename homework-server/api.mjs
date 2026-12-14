@@ -1,6 +1,6 @@
 import {deadlineRoster,changeDeadlines,markExtensions} from './individual-deadlines.mjs';
 import {windowClosed} from '../homework/late-window.js';
-import {applyWeeklyHomework} from './weekly-homework.mjs';
+import {applyWeeklyHomework,saveSchedule,weeklyEnabled} from './weekly-homework.mjs';
 import {bindWriting} from './writing-paper.mjs';
 import {classAttention} from './class-attention.mjs';
 import {attemptRules as studentTiming} from './mcq-model.mjs';
@@ -789,6 +789,10 @@ export async function createHomework({externalAuth} = {}) {
       if(route[0]==='students'&&method==='GET'&&!route[1]){
         teacher();return (json(res,{students:(await availableStudents()).map(u=>({id:u.id,name:u.name,username:u.username,classIds:u.classIds||[]}))}),true);
       }
+      if(route[0]==='assignment-defaults'&&method==='GET'){
+        teacher();
+        return (json(res,{weekly:await weeklyEnabled(db,user.id)}),true);
+      }
       if (route[0] === "classes") {
         if (method === "GET")
           return (
@@ -1492,6 +1496,7 @@ export async function createHomework({externalAuth} = {}) {
             status: "draft",
             createdAt: now(),
           };
+          saveSchedule(a,b);
           if(b.draftToken){
             const digest=hash(user.id+':assignment:'+b.draftToken);
             a.id=[digest.slice(0,8),digest.slice(8,12),'8'+digest.slice(13,16),'a'+digest.slice(17,20),digest.slice(20,32)].join('-');
@@ -1718,6 +1723,7 @@ export async function createHomework({externalAuth} = {}) {
               assert(!b.dueAt||Number.isFinite(Date.parse(b.dueAt)),'截止时间格式不正确');
               const audienceChanged=JSON.stringify(audience)!==JSON.stringify({classIds:current.classIds,individualRecipients:current.individualRecipients||{}});
               current.metadataHistory||=[];current.metadataHistory.push({assessmentCategory:categoryOf(current).id,scoreMode:current.scoreMode||'average',title:current.title,course:current.course,classIds:current.classIds,individualRecipients:current.individualRecipients,dueAt:current.dueAt,correctionDueAt:current.correctionDueAt||null,gradingMode:current.gradingMode,allowLate:current.allowLate,allowResubmit:current.allowResubmit,at:now(),actor:user.id});
+              if(!current.published)saveSchedule(current,b);
               Object.assign(current,current.libraryDraft?validateTiming(b):correctionTiming(b));
               if(b.assessmentCategory!==undefined)current.assessmentCategory=readAssessmentCategory(b.assessmentCategory);
               if(b.scoreMode!==undefined){assert(['average','bonus'].includes(b.scoreMode),'成绩统计方式无效');current.scoreMode=b.scoreMode;}

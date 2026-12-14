@@ -126,6 +126,11 @@ body[data-section=work][data-teacher-list=""] .tw-page:has([data-work-scroll], [
 .homework-surface .compact-editor .editor-content:has(.assignment-notes){grid-template-columns:minmax(0,1fr)}
 .homework-surface .work-editor-fields>.assignment-schedule,.bank-publish-dialog .assignment-schedule{display:flex;flex-wrap:wrap;align-items:end;gap:8px 16px}
 .assignment-schedule label{display:grid;gap:4px;min-width:0}
+.assignment-schedule:has(.weekly-late) label:has(input[type=datetime-local]){flex:0 1 212px}
+.assignment-schedule:has(.weekly-late) input[type=datetime-local]{width:100%;min-width:0}
+@media(max-width:600px){
+  .assignment-schedule:has(.weekly-late) label:has(input[type=datetime-local]){flex-basis:100%}
+}
 .assignment-schedule :is(input,select){max-width:100%;box-sizing:border-box;min-height:40px}
 .assignment-settings,.assignment-notes{min-width:0;margin:0;border:0;border-top:1px solid #d9e3e8}
 :is(.assignment-settings,.assignment-notes)>summary{cursor:pointer;padding:10px 2px;color:#264659;font-weight:650;min-height:44px;box-sizing:border-box}

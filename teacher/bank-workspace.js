@@ -1,3 +1,4 @@
+import {bindWeekly,weeklyEnabled} from '../homework/weekly-schedule.js';
 import {previewLesson} from '../assets/live/entry.js';
 import {usageLabel,openUsage,renderAudienceUsage} from '../homework/question-usage.js';
 import {removeClosedDialog} from '../homework/workspace-dialogs.js';
@@ -131,8 +132,12 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     };
    }catch(error){dlg.querySelector('[data-papers]').textContent=error.message;}
   }
-  function openBankPublish({items=[...bankState.selected.values()],title='',keepCart=false}={}){
+  async function openBankPublish({items=[...bankState.selected.values()],title='',keepCart=false}={}){
    if(!items.length)return toast('先从题库选择题目');
+   const start=location.hash;
+   let weekly;
+   try{weekly=await weeklyEnabled(hw);}catch(e){return toast(e.message);}
+   if(start!==location.hash)return;
    const classes=state.meta.classes.filter(c=>!c.archived);
    const clientId=crypto.randomUUID(),dlg=document.createElement('dialog');dlg.className='tw-dialog bank-publish-dialog';
    const leave=()=>dlg.close();window.addEventListener('hashchange',leave,{once:true});
@@ -145,6 +150,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    <details class="assignment-settings"><summary>评分与提交设置</summary>${scoreModeField()}<label class="tw-check"><input type="checkbox" name="allowLate" checked><span>允许补交</span></label></details><p class="tw-form-error" role="alert"></p>
    <div class="tw-dialog-actions"><button type="button" class="tw-button" data-bank-cancel>取消</button><button type="submit" name="draft" class="tw-button">保存草稿</button><button class="tw-button tw-primary" type="submit">发布作业</button></div></form>`;
    document.body.append(dlg);dlg.showModal();dlg.querySelector('[data-bank-cancel]').onclick=()=>dlg.close();
+   const schedule=bindWeekly(dlg,weekly);
    const pdf=dlg.querySelector('[data-bank-pdf]');
    pdf.onclick=async()=>{
     const f=pdf.form,err=f.querySelector('.tw-form-error');err.textContent='';
@@ -165,7 +171,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     if(!draft&&(!audience.classIds.length||Object.values(audience.individualRecipients).some(ids=>!ids.length))){err.textContent='请选择班级或学生';return;}
     const buttons=[...f.querySelectorAll('button[type=submit]')];buttons.forEach(b=>b.disabled=true);
     try{
-     const {assignment}=await hw('library/publish',{method:'POST',body:{clientId,draft,...audience,assessmentCategory:f.elements.assessmentCategory.value,scoreMode:f.elements.scoreMode.value,maxPointsByQuestion:readGradingPoints(f),title:f.elements.title.value.trim(),dueAt:f.elements.dueAt.value?new Date(f.elements.dueAt.value).toISOString():null,correctionDueAt:f.elements.correctionDueAt.value?new Date(f.elements.correctionDueAt.value).toISOString():null,allowLate:f.elements.allowLate.checked,questionIds:items.map(q=>q.id)}});
+     const {assignment}=await hw('library/publish',{method:'POST',body:{clientId,draft,...audience,assessmentCategory:f.elements.assessmentCategory.value,scoreMode:f.elements.scoreMode.value,maxPointsByQuestion:readGradingPoints(f),title:f.elements.title.value.trim(),dueAt:f.elements.dueAt.value?new Date(f.elements.dueAt.value).toISOString():null,correctionDueAt:f.elements.correctionDueAt.value?new Date(f.elements.correctionDueAt.value).toISOString():null,allowLate:f.elements.allowLate.checked,...schedule(),questionIds:items.map(q=>q.id)}});
      dlg.close();if(!keepCart){bankState.selected.clear();undoSelection=null;try{localStorage.removeItem(draftKey(bankOwner));}catch{}}
      toast(draft?'草稿已保存':'作业已发布');
      location.hash=draft?'work/edit/'+assignment.id:'work/assignments';

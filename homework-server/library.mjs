@@ -1,6 +1,6 @@
 import {personalTiming} from './individual-deadlines.mjs';
 import {windowClosed} from '../homework/late-window.js';
-import {applyWeeklyHomework} from './weekly-homework.mjs';
+import {applyWeeklyHomework,saveSchedule} from './weekly-homework.mjs';
 import {mockScopes,closedFocus} from './closed-book.mjs';
 import {positionedAnswerText} from '../homework/ink-geometry.js';
 import {sameAnswerSheet} from '../homework/ink-geometry.js';
@@ -604,6 +604,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    if(b.scoreMode!==undefined){assert(['average','bonus'].includes(b.scoreMode),'成绩统计方式无效');a.scoreMode=b.scoreMode;}
    Object.assign(a,audience,validateTiming(b),{title,allowLate:b.allowLate===true,allowResubmit:b.allowResubmit===true,
      editRevision:(a.editRevision||0)+1,updatedAt:now()});
+   saveSchedule(a,b);
    const items=b.items??(publish?(a.rubric||a.draftRubric||[]).map(q=>({key:draftItemKey(q)})):undefined);
    if(items!==undefined)await applyDraftItems(a,items,{db,client:c,canTeach,user,publish});
    if(publish){
@@ -671,6 +672,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  const rubric=chosen.map((q,i)=>bankDraftQuestion(q,unitMap.get(q.unitId),i,pointOverrides));
  const publishedAt=now();
  const a={id:id(),type:'assignment',assessmentCategory:readAssessmentCategory(b.assessmentCategory),scoreMode:b.scoreMode==='bonus'?'bonus':'average',teacherId:user.id,title,...(courseIds.length===1?{courseId:courseIds[0],courseName:courseLabel,courseRevision:courseClass?.courseRevision,courseSkills:courseClass?.courseSkills}:{}),...(skillTopic?{libraryPackTopic:skillTopic}:{}),course:courseLabel,...audience,...timing,assessmentMode:b.assessmentMode==='exam'?'exam':'practice',format:rubric.some(q=>q.type==='short')?'mixed':'mcq',instructions:'阅读原题并作答。简答题可以手写、输入或上传照片。',questionFiles:[...new Set(rubric.flatMap(q=>q.questionImages))],answerFiles:[],answerText:'',rubric,draftRubric:structuredClone(rubric),published:false,status:'draft',version:0,allowLate:b.allowLate===true,allowResubmit:b.allowResubmit===true,gradingMode:b.gradingMode==='auto'?'auto':'manual',createdAt:publishedAt,libraryUnit:skillTopic?unitCourse(primary)+'-unit-'+skillTopic.split('.')[0]:unitIds.length===1&&!chosen.some(q=>q.collection==='exam')?primary.id:null,librarySourceUnit:unitIds.length===1?primary.id:'mixed',libraryUnits:unitIds,libraryCollection:chosen.some(q=>q.collection==='exam')?'exam':'unit',libraryCourse:courseIds.length===1?courseIds[0]:'mixed',libraryVersion:unitIds.length===1?primary.version:null};
+ saveSchedule(a,b);
  if(draft){
   a.libraryDraft=true;a.editRevision=0;
   await db.put('assignment',a,c);await db.audit(user.id,'library_draft',a.id,c);

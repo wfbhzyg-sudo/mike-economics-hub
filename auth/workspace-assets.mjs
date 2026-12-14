@@ -1,4 +1,5 @@
 export const workspaceAssets = [
+  'homework/weekly-schedule.js',
   'homework/individual-deadlines.js',
   'homework/account-page.js',
   'homework/assignment-counts.css',

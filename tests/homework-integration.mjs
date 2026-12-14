@@ -1,3 +1,4 @@
+import {weeklyDates} from '../homework/weekly-schedule.js';
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
@@ -136,6 +137,13 @@ try {
     "X-CSRF-Token": "",
   });
   check("CSRF required", () => assert.ok(true));
+  await student.request("assignment-defaults","GET",undefined,403);
+  assert.equal((await teacher.request("assignment-defaults")).weekly,false);
+  const actor = (await teacher.request("me")).user;
+  const pref = {id:"weekly-homework:"+actor.id,enabled:true};
+  await pool.query(`INSERT INTO ${schema}.records(id,kind,data) VALUES ($1,'weekly-homework',$2)`,[pref.id,pref]);
+  const weekly=(await teacher.request("assignment-defaults")).weekly;
+  check("only the enabled teacher sees weekly defaults",()=>assert.equal(weekly,true));
   const a = (
     await teacher.request(
       "assignments",
@@ -143,6 +151,7 @@ try {
       {
         title: "AD–AS 验收",
         dueAt: new Date(Date.now()+86400000).toISOString(),
+        weeklySchedule: {autoDue:true,autoLate:true,allowLate:true},
         correctionDueAt: new Date(Date.now()+172800000).toISOString(),
         course: "AP 宏观经济学",
         instructions: "Explain the effect of increased consumer confidence.",
@@ -221,6 +230,12 @@ try {
   })).assignment.publishedAt;
   assert.ok(Number.isFinite(Date.parse(initialPublication)));
   const publicA = (await student.request("assignments/" + a.id)).assignment;
+  check("student sees both publication-week dates but no teacher scheduling settings",()=>{
+    const expected=weeklyDates(initialPublication);
+    assert.equal(publicA.dueAt,expected.dueAt);
+    assert.equal(publicA.lateUntil,expected.lateUntil);
+    assert.equal(publicA.weeklySchedule,undefined);
+  });
   check("answer key absent from student response", () => {
     assert.equal(publicA.rubric, undefined);
     assert.equal(publicA.answerText, undefined);
@@ -236,7 +251,7 @@ try {
     const {students} = await teacher.request(endpoint);
     assert.deepEqual(students.map(s => s.username), ["test_student"]);
     const {id:studentId,revision} = students[0];
-    const until = new Date(Date.now()+7*86400000).toISOString();
+    const until = new Date(Date.now()+14*86400000).toISOString();
     const payload = {studentId,revision,changes:{extraLateUntil:until,extraCorrectionUntil:until}};
     await student.request(endpoint,"PUT",payload,403);
     await teacher.request(endpoint,"PUT",payload,403,{"X-CSRF-Token":""});

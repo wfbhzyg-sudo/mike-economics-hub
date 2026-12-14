@@ -93,6 +93,7 @@ function fixture(url,role){
   if(path==='/api/teacher-portal/core/teacher/performance'&&role==='teacher')return {students:url.searchParams.get('class')==='c1'?data.students:[]};
   if(path==='/api/teacher-portal/core/teacher/inbox'&&role==='teacher')return url.searchParams.get('summary')==='1'?{open:0}:{records:[]};
   if(path==='/api/teacher-portal/core/quest/learning/diagnostics'&&role==='teacher')return {groups:[],drafts:[],assignments:[],attempted:0,total:data.students.length};
+  if(path==='/api/homework/assignment-defaults'&&role==='teacher')return {weekly:true};
   if(path==='/api/homework/desk-task')return {task:role==='teacher'?{grading:4,requests:1}:{id:'demo-current',title:'供求与弹性 · 课堂练习'}};
   if(path.startsWith('/api/homework/desk-task/'))return {submissions:[{id:reviewFixture.id,title:work.title,name:student.name}]};
   if(path==='/api/homework/question-issues')return url.searchParams.get('summary')==='1'?{open:0}:{groups:[]};
