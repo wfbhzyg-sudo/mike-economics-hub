@@ -119,3 +119,19 @@ dialog.peek:focus,dialog#panel:focus{outline:none}
 .private-actions :is(.tools,.mint){grid-column:1/-1}
 .private-actions:has(.mint) button{padding-inline:6px;font-size:14px}
 @media(max-width:369px){.private-actions:has(.mint)>button .ic{display:none}}
+
+.order-dialog header{height:60px;z-index:2}
+.work-order,.rank-range{display:grid;grid-template-columns:1fr 1.1fr 1.25fr;gap:4px;padding:4px;background:#e5edf2;border-radius:15px;position:sticky;top:60px;z-index:1}
+.rank-range{grid-template-columns:repeat(5,minmax(0,1fr))}
+.work-order :is(button,select),.rank-range button{padding:4px;min-width:0;background:transparent;font-size:14px;min-height:44px;border:0;border-radius:11px;white-space:nowrap}
+.work-order select{background:white;padding-inline:6px;text-align:center;font-weight:600;cursor:pointer}
+.work-order [aria-pressed=true],.remote .rank-on,.rank-range .rank-on{background:var(--blue);color:white}
+.remote .rank-start{background:var(--tint);color:var(--blue);margin-right:auto}
+.remote .rank-on{margin-right:auto}
+.remote .rank-detail{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 10px;font-size:14px;white-space:nowrap}
+@media(max-width:369px){
+ .remote .rank-detail{font-size:12px;padding-inline:6px}
+ .rank-range button,.work-order :is(button,select){font-size:13px}
+ .remote .aux:has(.rank-start,.rank-on) .selected-paper button{font-size:0;gap:0}
+ .remote .aux:has(.rank-start,.rank-on) .selected-paper button::after{content:'已选题';font-size:12px}
+}

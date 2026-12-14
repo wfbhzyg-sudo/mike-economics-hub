@@ -34,7 +34,7 @@ const draft=()=>room&&room.round?'live-draft:'+uid+':'+room.sid+':'+room.round:'
 const prefix=()=>room?.sid?'?sid='+encodeURIComponent(room.sid):'';
 function flash(s){
  const e=panel.open?panel.querySelector('.error'):$('#alert');if(!e)return;
- e.textContent=s;e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>{e.hidden=true},4400)
+ e.textContent=s;e.hidden=false;if(panel.open)panel.scrollTop=0;clearTimeout(timer);timer=setTimeout(()=>{e.hidden=true},4400)
 }
 function dialog(t,body,cl=''){
  panel.className=cl;
@@ -247,6 +247,10 @@ function student(s,pic){
 }
 function refInfo(r){
  if(!r)return {};
+ if(room.reviewOrder){
+   const {cursor,rows}=room.reviewOrder;
+   return {n:cursor+1,total:rows.length,tag:'讲评 '+(cursor+1)+' / '+rows.length}
+ }
  if(r.kind==='slide'){const d=info.decks.find(x=>x.ref===r.file);return {n:r.page,total:d?.pages||r.page,tag:'第 '+r.page+' / '+(d?.pages||r.page)+' 页'}}
  if(r.kind==='work'){const w=info.works.find(x=>x.id===r.document);return {n:r.index+1,total:w?.count||r.index+1,tag:'第 '+(r.index+1)+' / '+(w?.count||r.index+1)+' 题'}}
  if(r.kind==='queue'){const n=info.queue.findIndex(x=>x.key===r.key)+1;return {n,total:info.queue.length,tag:'题单 '+n+' / '+info.queue.length}}
@@ -270,7 +274,7 @@ function teacher(s,pic){
     btn('return',s.position?.page?'回到课件第 '+s.position.page+' 页':s.position?'回到讲评':'返回本节课','ChevronLeft',s.phase==='revealed'?'primary':'');
    return frame(head,body,foot)
  }
- const ref=currentRef(),slides=ref?.kind==='slide';
+ const ref=currentRef(),slides=ref?.kind==='slide',order=s.reviewOrder;
  if(s.paused)return frame(head,message('大屏已息屏','恢复后继续当前内容。'),btn('pause','恢复放映','Play','primary'));
  let main='';
  if(!ref){
@@ -282,8 +286,8 @@ function teacher(s,pic){
     choiceRow('bank','随堂练','按 Topic 选题','Send')
    ]);
  }else{
-   const top=div('remote-info',line(badge(slides?'课件放映':'作业讲评'),'<h3>'+h(s.content.caption)+(s.content.number?' · 第 '+h(s.content.number)+' 题':'')+'</h3>'+btn('pause','息屏','EyeOff','mini')));
-   const detail=!slides&&s.correct?div('mint','参考答案　<b>'+h(s.correct)+'</b>　·　仅教师可见'):'';
+   const top=div('remote-info',line(badge(slides?'课件放映':'作业讲评'),'<h3>'+h(s.content.caption)+(s.content.number&&!order?' · 第 '+h(s.content.number)+' 题':'')+'</h3>'+btn('pause','息屏','EyeOff','mini')));
+   const detail=order?div('mint rank-detail','<b>第 '+h(s.content.number)+' 题</b><span>'+rateText(order.rows[order.cursor])+'</span>'+(s.correct?'<b>答案 '+h(s.correct)+'</b>':'')):!slides&&s.correct?div('mint','参考答案　<b>'+h(s.correct)+'</b>　·　仅教师可见'):'';
    main=top+'<div class="surface"'+(s.content.interactive?' data-act="zoom"':'')+'>'+pic+'</div>'+detail;
  }
  const ready=s.prepared||s.correct;
@@ -295,10 +299,13 @@ function teacher(s,pic){
    const language=deck&&!(s.course==='micro'&&/^1\.[1-4]$/.test(s.content.topic));
    const motion=deck?div('steps',btn('backStep','上一步','','',deck.step<=1)+badge(deck.step+' / '+deck.steps)+btn('forwardStep','下一步','','',deck.step>=deck.steps)+(language?btn('language',deck.lang==='zh'?'EN':'中文'):'')
    ):btn('zoom','放大','Maximize','mini');
+   const sort=ref.kind==='work'||ref.kind==='queue'
+     ?btn(order?'rankList':'rank',order?.limit?'≤'+order.limit+'% ↑':'正确率 ↑','',order?'rank-on':'rank-start'):'';
    const nav=div('pair remote-links',btn('works','作业','BookOpen')+btn('slides','课件','Presentation')+btn('roster',s.joined+' 人','Users'));
-   return frame(head,main,div('aux',motion+prepared)+controls+nav+practice,'remote')
+   return frame(head,main,div('aux',motion+sort+prepared)+controls+nav+practice,'remote')
  }
- return frame(head,main+prepared,s.prepared?practice:btn(info.queue.length?'review':'works',info.queue.length?'开始讲评':'选择作业','Play','primary'))
+ const launch=info.queue.length?div('pair',btn('rankQueue','按正确率 ↑ 讲评')+btn('review','继续讲评','Play','primary')):btn('works','选择作业','Play','primary');
+ return frame(head,main+prepared,s.prepared?practice:launch)
 }
 
 function tick(){
@@ -534,8 +541,31 @@ function roster(){
  dialog('本班学生 · '+room.joined,room.people.length?div('card',room.people.map(x=>line('<span>'+x.seat+'　'+h(x.name)+'</span>',x.submitted?status('已交'):room.round?badge(x.participating?'未交':'旁听'):status('已加入'))).join('')):'等待学生加入');
  panel.dataset.kind='roster'
 }
+function rateText(row){
+ if(!Number.isFinite(row.rate))return '暂无评分';
+ return (row.frq?'得分率 ':'正确率 ')+Number(row.rate.toFixed(1))+'% · '+row.graded+' 份'
+}
 function works(){
- dialog('本班作业',info.works.length?menu(info.works.map((a,i)=>choiceRow('work:'+i,a.title,a.count+' 道题','BookOpen'))):'暂无已发布作业')
+ const mode='<div class="work-order"><button type="button" data-order="original" aria-pressed="true">原题序</button><button type="button" data-order="rank" aria-pressed="false">正确率 ↑</button>'+
+   '<select aria-label="本班正确率上限"><option value="">全部题目</option>'+[20,40,60,80].map(n=>'<option value="'+n+'">≤ '+n+'%</option>').join('')+'</select></div>';
+ dialog('本班作业',info.works.length?mode+menu(info.works.map((a,i)=>choiceRow('work:'+i,a.title,a.count+' 道题','BookOpen'))):'暂无已发布作业','order-dialog');
+ if(!info.works.length)return;
+ const picker=panel.querySelector('select');
+ function setMode(value){
+   for(const b of panel.querySelectorAll('[data-order]'))b.setAttribute('aria-pressed',String(b.dataset.order===value));
+   if(value==='original')picker.value='';
+ }
+ for(const b of panel.querySelectorAll('[data-order]'))b.onclick=()=>setMode(b.dataset.order);
+ picker.onchange=()=>setMode('rank');
+ panel.scrollTop=0
+}
+function rankedList(){
+ const {rows,cursor,limit}=room.reviewOrder;
+ const range=div('rank-range',[null,20,40,60,80].map(n=>btn('rank:'+(n||''),n?'≤'+n+'%':'全部','',n===limit?'rank-on':'')).join(''));
+ const labels=new Map(info.queue.map(x=>[x.key,x.title]));
+ const items=rows.map((q,i)=>choiceRow('seek:'+(i+1),q.key?labels.get(q.key)||'题单第 '+(i+1)+' 题':'第 '+(q.index+1)+' 题',rateText(q),'',i===cursor));
+ dialog('正确率从低到高',range+btn('unrank','恢复原顺序')+menu(items),'order-dialog');
+ panel.scrollTop=0
 }
 function deckList(){
  const decks=info.decks;
@@ -598,6 +628,7 @@ async function bankList(){
  $('#topic').onchange=fill;fill()
 }
 function seek(n){
+ if(room.reviewOrder)return command('rankAt',{cursor:n-1});
  const ref=currentRef(),k=ref.kind;
  return show(k==='queue'?queueRef(n-1):k==='work'?{...ref,index:n-1}:{...ref,page:n,step:1})
 }
@@ -674,7 +705,15 @@ async function action(a){
  }
  if(name==='load'){panel.close();await load();flash('本班资料已更新');return}
  if(name==='works')return works();
- if(name==='work')return show({kind:'work',document:info.works[i].id,version:info.works[i].version,index:0});
+ if(name==='work'){
+   const ref={kind:'work',document:info.works[i].id,version:info.works[i].version,index:0};
+   const limit=Number(panel.querySelector('select').value)||null;
+   return panel.querySelector('[data-order=rank][aria-pressed=true]')?command('rank',{ref,limit}):show(ref)
+ }
+ if(name==='rankQueue')return command('rank',{ref:{kind:'queue'}});
+ if(name==='rank')return command('rank',{ref:currentRef(),limit:id?i:null});
+ if(name==='unrank')return show(currentRef());
+ if(name==='rankList')return rankedList();
  if(name==='slides')return info.decks.length===1?selectRow(0):deckList();
  if(name==='deck')return selectRow(i);
  if(name==='restartDeck')return show(slideRef(info.decks[i]));
@@ -686,6 +725,7 @@ async function action(a){
    return info.queue.length?show(queueRef(pos<0?info.cursor:pos)):works()
  }
  if(name==='jump'){
+   if(room.reviewOrder)return rankedList();
    const {total,n}=refInfo(currentRef());
    if(currentRef().kind==='queue')dialog('讲评题单',menu(info.queue.map((x,i)=>choiceRow('seek:'+(i+1),x.title,'','BookOpen',i===n-1))));
    else dialog('跳转','<form id="seek" class="card"><input aria-label="页码或题号" type="number" required min="1" max="'+total+'" value="'+n+'"><button class="primary">前往</button></form>');

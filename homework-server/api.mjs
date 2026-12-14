@@ -743,7 +743,7 @@ export async function createHomework({externalAuth} = {}) {
         return (json(res,await manageShares({db,teacherId:user.id,availableStudents,method,input:method==='POST'?await body(req,4096):null,encrypt,decrypt})),true);
       }
       if(route[0]==='live'){
-        return await live({req,res,route,method,url,body,json,rate,user,classes:await availableClasses()});
+        return await live({req,res,route,method,url,body,json,rate,user,availableStudents,classes:await availableClasses()});
       }
       if(route[0]==='lecture-desk'){
         teacher();const value=await lectureDesk({db,library,publicAssignment,user,classes:await availableClasses(),availableStudents,route,url,method,readBody:()=>body(req)});

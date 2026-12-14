@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {snapshot,acceptAnswer} from '../homework-server/live.mjs';
-import {questionData} from '../homework-server/live-materials.mjs';
+import {questionData,rankedQuestions,rankedRef} from '../homework-server/live-materials.mjs';
 
 function fixture(){
  const paper={id:'q',kind:'work',...questionData({type:'choice',options:['A','B'],questionImages:['a','b'],correctOptions:['B'],criteria:'private',explanation:'private'})};
@@ -102,4 +102,20 @@ test('所有互动课件均有演示步骤，合辑页码不越界',async()=>{
   if(d.totalSlides)assert.equal(pages.length,d.totalSlides);
   assert((d.endSlide||d.startSlide)<=pages.length);
  }
+});
+
+test('课堂正确率排序保留同分原序，未评分置末，只有教师控制端可见',()=>{
+ const stats={a:{type:'choice',correct:2,graded:5,rate:40},b:{type:'short',points:1,possible:5,graded:1,rate:20},c:{type:'choice',correct:1,graded:5,rate:20}};
+ const refs=['a','d','b','c'].map((key,index)=>({key,index}));
+ const rows=rankedQuestions(refs,stats,null);
+ assert.deepEqual(rows.map(x=>x.index),[2,3,0,1]);
+ assert.equal(rows[0].frq,true);
+ assert.deepEqual(rankedQuestions(refs,stats,20),rows.slice(0,2));
+ assert.throws(()=>rankedQuestions(refs,stats,30),/范围/);
+ assert.throws(()=>rankedQuestions(refs,{},null),/暂无/);
+ assert.throws(()=>rankedQuestions(refs,{a:stats.a},20),/没有符合/);
+ const r=fixture();r.round=null;r.phase='review';r.reviewOrder={rows,cursor:1,source:{kind:'work',document:'w',version:1}};
+ assert.throws(()=>rankedRef(r.reviewOrder,4),/位置/);
+ for(const role of ['board','student','teacher'])assert(!snapshot(r,role,'s1','other').reviewOrder);
+ assert.deepEqual(snapshot(r,'teacher','private','private').reviewOrder,r.reviewOrder);
 });

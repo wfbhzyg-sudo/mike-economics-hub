@@ -3,7 +3,7 @@ import {assert} from './validation.mjs';
 import {hash,token} from './store.mjs';
 import {classKey,singleClassCourse} from '../homework/course-scope.js';
 import {activeExam,attemptRules} from './mcq-model.mjs';
-import {catalog,material,displayBytes,serveDeck} from './live-materials.mjs';
+import {catalog,material,displayBytes,serveDeck,reviewOrder,rankedRef} from './live-materials.mjs';
 
 const active=r=>r?.type==='live-session'&&!r.ended&&r.until>Date.now();
 const link=(type,key)=>'live-'+type+':'+key;
@@ -43,6 +43,7 @@ export function snapshot(r,role,uid,remote){
   if(teacher){
     s.control=!!remote&&r.remote===remote;
     s.ack=r.ack;
+    if(r.reviewOrder&&!round&&s.control)s.reviewOrder=r.reviewOrder;
     s.people=r.members.map(m=>({name:m.name,seat:m.seat,submitted:Boolean(round?.answers[m.id]),participating:round?.audience.includes(m.id)}));
     s.position=r.position&&{ref:r.position.ref,page:r.position.page};s.last=r.last;s.summary=r.summary;
     s.prepared=r.prepared&&{...screenContent(r.prepared),caption:r.prepared.caption,correct:r.prepared.correct};
@@ -184,7 +185,7 @@ export function liveService({db,files,library}){
     if(result.changed!==false)notify(sid,privateUpdate);
     return result.r;
   }
-  async function command(r,c,b,user,remote){
+  async function command(r,c,b,user,remote,order){
     assert(r.teacherId===user.id&&b.cls===r.cls,'请返回当前教学班',403);
     assert(remote&&(remote===r.remote||b.action==='takeover'),'控制权已移交，请重新接管',409);
     if(b.op&&r.lastOp===b.op)return false;
@@ -194,23 +195,32 @@ export function liveService({db,files,library}){
     if(action==='takeover'){
       r.remote=remote;
     }else if(action==='end'){
-      await saveRound(r,c);r.ended=Date.now();
+      await saveRound(r,c);delete r.reviewOrder;r.ended=Date.now();
     }else if(action==='pause'){
       assert(!r.round&&r.position,'作答时不能息屏');r.paused=!r.paused;
     }else if(action==='lobby'&&!r.round){
-      r.phase='lobby';r.position=null;r.paused=false;
+      r.phase='lobby';delete r.reviewOrder;r.position=null;r.paused=false;
       if(r.codeUntil<=Date.now()){
         const key=await assignCode(c,'join',r.sid,300000);r.code=key.code;r.codeUntil=key.until;
       }
     }else if(action==='renew'){
       const key=await assignCode(c,'join',r.sid,300000);
       r.code=key.code;r.codeUntil=key.until;
+    }else if(action==='rank'||action==='rankAt'){
+      assert(!r.round,'请先结束当前随堂练',409);
+      const plan=action==='rank'?order:r.reviewOrder;
+      const cursor=action==='rank'?0:b.cursor;
+      const ref=rankedRef(plan,cursor);
+      r.position=await material(ctx,ref,c);
+      r.reviewOrder={...plan,cursor};
+      r.phase='review';r.paused=false;
     }else if(action==='show'||action==='prepare'){
       assert(!r.round,'请先结束当前随堂练',409);
       const m=await material(ctx,b.ref,c);
       if(action==='prepare'){
         assert(m.correct,'请选择有可靠答案的单选题');r.prepared=m;
       }else{
+        delete r.reviewOrder;
         r.position=m;r.phase=m.kind==='slide'?'slides':'review';r.paused=false;
 
       }
@@ -239,7 +249,7 @@ export function liveService({db,files,library}){
     else assert(false,'本环节已变化，请刷新',409);
     r.lastOp=b.op;r.version++;
   }
-  return async function handle({req,res,route,url,method,body,json,rate,user,classes=[]}){
+  return async function handle({req,res,route,url,method,body,json,rate,user,availableStudents,classes=[]}){
     const [_,op]=route,send=value=>{json(res,value);return true};
     const post=method==='POST';
     assert(post||method==='GET','请求方式无效',405);
@@ -381,7 +391,14 @@ export function liveService({db,files,library}){
     }
     if(op==='catalog'&&!post&&role==='teacher')return send(await catalog({db,user,room,library,bankOnly:url.searchParams.get('bank')==='1'}));
     if(op==='command'&&post&&role==='teacher'){
-      const r=await transact(sid,(r,c)=>command(r,c,b,user,remote));
+      // Read once outside the session lock. command rechecks the class,
+      // controller and version before advancing the display.
+      let order;
+      if(b.action==='rank'){
+        assert(b.cls===room.cls&&remote&&room.remote===remote&&!room.round&&room.version===b.version,'请返回当前课堂重试',409);
+        order=await reviewOrder({db,user,library,room},b.ref,b.limit??null,availableStudents);
+      }
+      const r=await transact(sid,(r,c)=>command(r,c,b,user,remote,order));
       return send(r.ended?{...ended(),summary:r.summary}:snapshot(r,role,uid,remote));
     }
     if(op==='submit'&&post&&role==='student'){

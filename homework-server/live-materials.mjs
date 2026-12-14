@@ -1,3 +1,4 @@
+import {lectureStatistics,lectureLimits,lectureBelow,sortLectureItems} from './lecture-stats.mjs';
 import {assert} from './validation.mjs';
 import {classKey,assignmentCourse} from '../homework/course-scope.js';
 import {unitCourse} from '../homework/subject-catalog.js';
@@ -69,7 +70,7 @@ export function questionData(q,bank=false){
   return {images,correct,question:{prompt:images.length&&!q.promptSupplement?'':prompt,options,parts:images.length}};
 }
 
-export async function catalog({db,user,room,library,bankOnly=false}){
+export async function catalog({db,user,room,library,bankOnly=false,queueOnly=false}){
   const desk=await db.get('lecture-desk:'+JSON.stringify([user.id,room.cls]));
   const list=desk?.lists?.find(l=>l.id===desk.active);
   const units=(await db.list('library-unit')).filter(u=>validUnit(u,room,user,library)).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
@@ -79,13 +80,57 @@ export async function catalog({db,user,room,library,bankOnly=false}){
     [units.map(u=>u.id)])).rows.sort((a,b)=>String(a.topic).localeCompare(String(b.topic),undefined,{numeric:true})): [];
     return {bank};
   }
-  const decks=units.flatMap(u=>liveDecks(u,room.course)).concat(units.flatMap(u=>slides(u).map(r=>({unit:u.id,ref:r.fileId,version:u.version||1,pages:r.pages,title:title(r.title||r.name||u.title),topic:r.topicId||''}))));
   const works=(await db.query('SELECT data - ARRAY[\'rubric\',\'draftRubric\',\'paper\']::text[] AS a,jsonb_array_length(data->\'rubric\') AS count FROM '+db.table+
     " WHERE kind='assignment' AND data->>'teacherId'=$1 AND data->'classIds' ?| $2::text[] AND data->>'published'='true' AND data->'rubric'->0 IS NOT NULL ORDER BY created DESC",
     [user.id,[room.cls,'bookself-class:'+room.cls]])).rows.filter(({a})=>inClass(a,user,room)).map(({a,count})=>({id:a.id,title:title(a.title),version:a.version||1,count}));
   const refs=(list?.items||[]).filter(r=>r.source==='bank'?units.some(u=>u.id===r.document):works.some(w=>w.id===r.document));
+  if(queueOnly)return refs;
+  const decks=units.flatMap(u=>liveDecks(u,room.course)).concat(units.flatMap(u=>slides(u).map(r=>({unit:u.id,ref:r.fileId,version:u.version||1,pages:r.pages,title:title(r.title||r.name||u.title),topic:r.topicId||''}))));
   return {decks,works,queue:refs.map(r=>({key:r.key,title:r.title})),cursor:Math.max(0,refs.findIndex(r=>r.key===list?.cursor)),listName:list?.name};
 }
+// Freeze the order for this explanation only. It never replaces the original
+// rubric or the teacher's saved list, even if grades change during the lesson.
+export function rankedQuestions(refs,stats,limit){
+  assert(limit===null||lectureLimits.includes(limit),'请选择正确率范围');
+  assert(refs.some(r=>Number.isFinite(stats[r.key]?.rate)),'本班暂无已评分题目，请按原顺序讲评');
+  const picked=limit===null?refs:refs.filter(r=>lectureBelow(stats[r.key],limit));
+  assert(picked.length,'本班没有符合该范围的题目，请扩大范围');
+  return sortLectureItems(picked,stats).map(q=>{
+    const stat=stats[q.key];
+    const target=q.index===undefined?{key:q.key}:{index:q.index};
+    return stat?{...target,rate:stat.rate,graded:stat.graded,frq:stat.type!=='choice'}:target;
+  });
+}
+
+export async function reviewOrder(ctx,ref,limit,availableStudents){
+  const {db,user,room}=ctx;
+  let refs,source;
+  if(ref?.kind==='work'){
+    const [a]=await db.getMany([ref.document],undefined,'assignment');
+    assert(inClass(a,user,room),'作业不属于当前班级',403);
+    const version=a.version||1;
+    assert(version===ref.version,'作业已更新，请刷新本班资料',409);
+    source={kind:'work',document:a.id,version};
+    refs=(a.rubric||[]).map((q,index)=>({
+      source:'work',document:a.id,version,index,question:String(q.id),
+      key:JSON.stringify(['work',a.id,version,String(q.id)])
+    }));
+  }else{
+    assert(ref?.kind==='queue','请选择本班作业或讲评题单');
+    source={kind:'queue'};
+    refs=await catalog({...ctx,queueOnly:true});
+  }
+  assert(refs.some(r=>r.source==='work'),'题单暂无本班作业，请按原顺序讲评');
+  const studentIds=(await availableStudents()).filter(s=>s.classIds?.some(k=>classKey(k)===room.cls)).map(s=>s.id);
+  const stats=await lectureStatistics({db,teacherId:user.id,classId:room.cls,studentIds,refs});
+  return {source,limit,rows:rankedQuestions(refs,stats,limit),cursor:0};
+}
+export function rankedRef(order,cursor){
+  assert(Number.isInteger(cursor)&&order?.rows[cursor],'讲评位置已变动，请重新选择',409);
+  const item=order.rows[cursor];
+  return order.source.kind==='work'?{...order.source,index:item.index}:{kind:'queue',key:item.key};
+}
+
 export async function material({db,user,library,room},ref,c){
   assert(ref&&typeof ref==='object','请选择教学内容');
   const base={id:randomUUID(),ref:Object.fromEntries(['kind','unit','file','page','key','document','index','version','question'].filter(k=>['number','string'].includes(typeof ref[k])).map(k=>[k,ref[k]])),kind:ref.kind};
