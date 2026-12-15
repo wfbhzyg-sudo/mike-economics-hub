@@ -94,6 +94,12 @@ export function classroomCodeButton(surface,uid,csrf,returnTo){
      '<input id="student-code" inputmode="numeric" autocomplete="off" enterkeyhint="go" placeholder="000 000" aria-describedby="student-code-error" autofocus>'+
      '<p id="student-code-error" role="alert"></p><button type="submit">加入课堂</button></form>';
    const input=box.querySelector('input'),submit=box.querySelector('[type=submit]'),error=box.querySelector('p');
+   const rooms=document.createElement('a');
+   rooms.href='/join?choose=1';
+   rooms.textContent='查看我的课堂 →';
+   rooms.hidden=true;
+   rooms.onclick=()=>{try{sessionStorage.setItem('live-back:'+uid,returnTo())}catch{}};
+   submit.after(rooms);
    const close=()=>box.close();
    const dismiss=box.querySelector('[type=button]');
    dismiss.onclick=close;
@@ -107,7 +113,7 @@ export function classroomCodeButton(surface,uid,csrf,returnTo){
    };
    input.oninput=()=>{
      input.value=input.value.normalize('NFKC').replace(/[\s-]/g,'');
-     error.textContent='';input.removeAttribute('aria-invalid');
+     rooms.hidden=true;error.textContent='';input.removeAttribute('aria-invalid');
    };
    function warn(text){
      error.textContent=text;input.setAttribute('aria-invalid','true');input.focus();input.select()
@@ -120,7 +126,7 @@ export function classroomCodeButton(surface,uid,csrf,returnTo){
      e.preventDefault();
      if(submit.disabled)return;
      if(!/^\d{6}$/.test(input.value))return warn('请输入 6 位数字课堂码');
-     pending(true);
+     rooms.hidden=true;pending(true);
      try{
        const r=await fetch('/api/homework/live/join',{method:'POST',cache:'no-store',
          headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
@@ -128,9 +134,9 @@ export function classroomCodeButton(surface,uid,csrf,returnTo){
        const result=await r.json();
        if(!box.open)return;
        if(!r.ok||!result.sid){
-         const invalid=[404,409,410].includes(r.status);
          pending(false);
-         return warn(invalid?'课堂码无效或已更新，请核对大屏':result.error||'请核对课堂码后重试');
+         rooms.hidden=![404,409,410].includes(r.status);
+         return warn(r.status===404?'找不到这个课堂码，请核对六位数字':result.error||'请核对课堂码后重试');
        }
        let next='/join?sid='+encodeURIComponent(result.sid);
        try{

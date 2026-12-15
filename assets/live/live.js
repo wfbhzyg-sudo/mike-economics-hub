@@ -137,7 +137,7 @@ function entry(){
  const teach=role==='teacher';
  selected='';
  delete document.documentElement.dataset.theme;
- const input='<label>'+(teach?'希沃大屏配对码':'学生课堂码')+'<input name="pin" class="pin" inputmode="numeric" required autocomplete="off" maxlength="6" pattern="[0-9]{6}" value="'+h(teach?pairInput:joinInput)+'" placeholder="六位数字"></label>';
+ const input='<label>'+(teach?'希沃大屏配对码':'学生课堂码')+'<input name="pin" class="pin" inputmode="numeric" required autocomplete="off" pattern="[0-9]{6}" value="'+h(teach?pairInput:joinInput)+'" placeholder="六位数字"></label>';
  const invitations=classes.filter(c=>c.sid).map(c=>choiceRow('join:'+c.sid,c.name,c.joined?'继续课堂':'点击加入','Radio'));
  const help=teach?'<p class="hint">在教室电脑打开 <b>'+h(location.host)+'/board</b>。</p>':'';
  const form='<form class="card" id="pinform">'+input+'<button type="submit" class="primary">'+ic(teach?'Link2':'ArrowRight')+(teach?'下一步 · 选择教学班':'加入课堂')+'</button></form>';
@@ -847,6 +847,12 @@ document.addEventListener('keydown',e=>{
  if(!forward&&e.key!=='ArrowLeft'&&e.key!=='PageUp')return;
  e.preventDefault();
  if(!e.repeat)execute(()=>action(forward?'plus':'minus'))
+});
+document.addEventListener('input',e=>{
+ if(e.target.matches('#pinform input.pin')&&!e.isComposing){
+   const digits=e.target.value.normalize('NFKC').replace(/[\s-]/g,'');
+   if(digits!==e.target.value)e.target.value=digits;
+ }
 });
 document.addEventListener('submit',e=>{e.preventDefault();execute(()=>e.target.id==='pinform'?(role==='teacher'?choose($('.pin').value.trim()):connect()):seek(Number(e.target.querySelector('input').value)))});
 document.addEventListener('change',e=>{if(e.target.name==='length')sec=+e.target.value});

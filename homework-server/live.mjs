@@ -144,12 +144,13 @@ export function liveService({db,files,library}){
     const timeout=setTimeout(()=>res.end(),110000);
     res.on('close',()=>{clearTimeout(timeout);group.subs.delete(res);if(!group.subs.size){clearTimeout(group.queued);clearInterval(group.pulse);groups.delete(sid)}});
   }
-  async function assignCode(c,kind,target,duration){
+  // Reserve the digits until the same absolute deadline used by the room.
+  // The short board pairing code remains separate. Rotation invalidates old codes in the room lock.
+  async function assignCode(c,kind,target,until){
     await c.query('SELECT pg_advisory_xact_lock(hashtext($1))',['live-code:'+kind]);
     for(let i=0;i<12;i++){
       const code=String(randomInt(100000,1000000)),id=codeId(kind,code);
       if((await db.get(id,c))?.until>Date.now())continue;
-      const until=Date.now()+duration;
       await db.put('live-key',{id,target,until},c);return {code,until};
     }
     assert(false,'请稍后重试',503);
@@ -157,7 +158,7 @@ export function liveService({db,files,library}){
   async function issue(){
     const secret=token(),id=boardId(secret);
     return db.tx(async c=>{
-      const {code,until}=await assignCode(c,'pair',id,120000);
+      const {code,until}=await assignCode(c,'pair',id,Date.now()+120000);
       await db.put('live-screen',{id,until},c);
       await c.query('DELETE FROM '+db.table+" WHERE kind IN ('live-key','live-screen') AND (data->>'until')::bigint<$1",[Date.now()-3600000]);
       return {secret,code,until,now:Date.now()};
@@ -177,7 +178,7 @@ export function liveService({db,files,library}){
         const old=await db.get(key,c);
         assert(!old||!active(await db.get(idOf(old.sid),c)),'有课堂正在进行，请先结束或继续原课堂',409);
       }
-      const sid=randomUUID(),until=Date.now()+ttl,join=await assignCode(c,'join',sid,300000);
+      const sid=randomUUID(),until=Date.now()+ttl,join=await assignCode(c,'join',sid,until);
       const room={id:idOf(sid),sid,until,type:'live-session',...classInfo(cls),teacherId:user.id,screen:device.id,remote,
         phase:'lobby',version:1,seq:1,code:join.code,codeUntil:join.until,members:[],summary:[],last:await db.get(link('last',user.id+':'+b.cls),c)||{}};
       if(room.last.course!==room.course)room.last={};
@@ -223,10 +224,10 @@ export function liveService({db,files,library}){
     }else if(action==='lobby'&&!r.round){
       r.phase='lobby';delete r.reviewOrder;r.position=null;r.paused=false;
       if(r.codeUntil<=Date.now()){
-        const key=await assignCode(c,'join',r.sid,300000);r.code=key.code;r.codeUntil=key.until;
+        const key=await assignCode(c,'join',r.sid,r.until);r.code=key.code;r.codeUntil=key.until;
       }
     }else if(action==='renew'){
-      const key=await assignCode(c,'join',r.sid,300000);
+      const key=await assignCode(c,'join',r.sid,r.until);
       r.code=key.code;r.codeUntil=key.until;
     }else if(action==='rank'||action==='rankAt'){
       assert(!r.round,'请先结束当前随堂练',409);
@@ -330,7 +331,10 @@ export function liveService({db,files,library}){
       assert(typeof sid==='string'&&sid.length===36,'课堂码无效',404);
       const r=await transact(sid,r=>{
         checkClass(r,classes);
-        if(b.code)assert(b.code===r.code&&r.codeUntil>Date.now(),'课堂码已更新',409);
+        if(b.code){
+          assert(b.code===r.code,'课堂码已更换，请使用新码',409);
+          assert(r.codeUntil>Date.now(),'课堂码已过期，请从本班课堂加入',409);
+        }
         if(isMember(r,user))return false;
         r.members.push({id:uid,name:user.name,seat:r.members.length+1});
       },true); // Attendance is only shown on the teacher remote and board.
