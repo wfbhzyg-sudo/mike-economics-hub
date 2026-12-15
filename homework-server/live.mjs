@@ -1,5 +1,6 @@
 import {randomInt, randomUUID} from 'node:crypto';
 import {assert} from './validation.mjs';
+import {notifyLessonChange} from './closed-book.mjs';
 import {hash,token} from './store.mjs';
 import {classKey,singleClassCourse} from '../homework/course-scope.js';
 import {activeExam,attemptRules} from './mcq-model.mjs';
@@ -186,6 +187,7 @@ export function liveService({db,files,library}){
       await db.put('live-screen',{...device,sid,until},c);
       await db.remove(pair.id,c);
       for(const id of [teacherKey,clsKey])await db.put('live-link',{id,sid},c);
+      await notifyLessonChange(db,c,room.cls);
       return room;
     },'live-pair');
   }
@@ -219,6 +221,7 @@ export function liveService({db,files,library}){
       r.remote=remote;
     }else if(action==='end'){
       await saveRound(r,c);delete r.reviewOrder;r.ended=Date.now();
+      await notifyLessonChange(db,c,r.cls);
     }else if(action==='pause'){
       assert(!r.round&&r.position,'作答时不能息屏');r.paused=!r.paused;
     }else if(action==='lobby'&&!r.round){
@@ -297,7 +300,7 @@ export function liveService({db,files,library}){
         const r=rooms.find(r=>r.cls===entry.cls&&r.course===entry.course&&(role==='student'||r.teacherId===uid));
         if(r){entry.sid=r.sid;entry.joined=isMember(r,user)}
       }
-      return send({classes:entries,role});
+      return send({classes:entries,role,...(role==='student'?{viewer:uid}:{})});
     }
     if(role==='student'&&await classroomExamLocked(db,user))assert(false,'请先完成当前闭卷测验',423);
     if(op==='check'&&role==='teacher'&&post){

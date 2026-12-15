@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {EventEmitter,once} from 'node:events';
+import {notifyLessonChange} from '../homework-server/closed-book.mjs';
 import {createStore} from '../homework-server/store.mjs';
 import {createSelfPractice} from '../homework-server/self-practice.mjs';
 import {createCompanion} from '../homework-server/companion.mjs';
@@ -39,6 +40,19 @@ test('independent sessions enforce both mock lifecycles, topic scope and overlap
     const path='self-practice/tasks',draft={clientId:'assigned-mock-123',classId:'class-a',course:'micro',title:'Exam',topicIds:['1.2'],mode:'common',level:'balanced',questionCount:20,timeLimitMinutes:20,deadlineRule:'hard',dueAt:new Date(Date.now()+1200000).toISOString()};
     const task=await call(practice.handle,teacher,path,'POST',draft);
     await chat({user:device2,req:{},res:stream,method:'GET',route:['companion','exam-events']});
+    // An unrelated class and a rolled-back change must not wake this device.
+    // The following committed notification is a barrier on the same channel.
+    const messages=[],original=stream.write;
+    stream.write=s=>{messages.push(s);original(s);if(s.includes('event: lesson'))stream.emit('lesson')};
+    const lesson=once(stream,'lesson',{signal:AbortSignal.timeout(4000)});
+    await db.tx(c=>notifyLessonChange(db,c,'class-b'));
+    await assert.rejects(db.tx(async c=>{
+      await notifyLessonChange(db,c,'class-a');throw Error('cancel');
+    }),/cancel/);
+    await db.tx(c=>notifyLessonChange(db,c,'bookself-class:class-a'));
+    await lesson;
+    assert.deepEqual(messages,['event: lesson\ndata: {}\n\n']);
+    stream.write=original;
     assert((await focus(device2,'micro-unit-1','1.1')).focus);
     assert.deepEqual((await call(chat,device2,'companion/exam-policy')).scopes,[]);
     const notified=()=>once(stream,'change',{signal:AbortSignal.timeout(4000)});

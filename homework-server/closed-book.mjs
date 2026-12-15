@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import pg from 'pg';
+import {classKey} from '../homework/course-scope.js';
 import {HttpError} from './validation.mjs';
 
 const channel='homework_mock_policy';
@@ -18,6 +19,13 @@ export async function notifyMockChange(db,client,studentId){
   if(db.pool)await client.query('SELECT pg_notify($1,$2)',[channel,key(studentId)]);
 }
 
+// Share the signed-in student's existing stream. Send only an invalidation,
+// never a roster, class id, room id or code. Bootstrap rechecks membership.
+const classTopic=id=>'lesson:'+key(classKey(id));
+export async function notifyLessonChange(db,client,cls){
+  if(db.pool)await client.query('SELECT pg_notify($1,$2)',[channel,classTopic(cls)]);
+}
+
 // All browser streams on a replica share one listener, outside the request pool.
 export function mockEvents(db){
   const clients=new Map();
@@ -32,12 +40,15 @@ export function mockEvents(db){
     const conn=new pg.Client(db.pool.options);
     listener=conn;
     conn.on('notification',event=>{
-      for(const res of clients.get(event.payload)||[])res.write('event: change\ndata: {}\n\n');
+      const type=event.payload?.startsWith('lesson:')?'lesson':'change';
+      for(const res of clients.get(event.payload)||[])res.write('event: '+type+'\ndata: {}\n\n');
     });
     const disconnect=()=>{
       if(listener!==conn)return;
       listener=null;
-      for(const group of clients.values())for(const res of group)res.end();
+      const streams=new Set();
+      for(const group of clients.values())for(const res of group)streams.add(res);
+      for(const res of streams)res.end();
       void conn.end().catch(()=>{});
     };
     conn.on('error',disconnect);conn.on('end',disconnect);
@@ -48,15 +59,21 @@ export function mockEvents(db){
     pending++;
     try{await connect();}finally{pending--;}
     if(res.destroyed){releaseIdle();return;}
-    const id=key(user.id),group=clients.get(id)||new Set();
-    clients.set(id,group);group.add(res);
+    const topics=new Set([key(user.id),...(user.classIds||[]).map(classTopic)]);
+    for(const topic of topics){
+      const group=clients.get(topic)||new Set();
+      clients.set(topic,group);group.add(res);
+    }
     res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'private, no-store','X-Accel-Buffering':'no'});
     res.write('retry: 3000\nevent: change\ndata: {}\n\n');
     const ping=setInterval(()=>res.write(': ping\n\n'),20000);
     const renew=setTimeout(()=>res.end(),240000);
     res.once('close',()=>{
-      clearInterval(ping);clearTimeout(renew);group.delete(res);
-      if(!group.size&&clients.get(id)===group)clients.delete(id);
+      clearInterval(ping);clearTimeout(renew);
+      for(const topic of topics){
+        const group=clients.get(topic);
+        if(group?.delete(res)&&!group.size)clients.delete(topic);
+      }
       releaseIdle();
     });
   };
