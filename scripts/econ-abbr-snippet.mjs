@@ -122,7 +122,7 @@ export function buildAbbrJsBlock(ctx) {
     ['MR', 'MR', 'Marginal Revenue', '边际收益'],
 
     // Factor Markets & Externalities
-    ['MRP', 'MRP', 'Marginal Revenue Product', '边际收益产量'],
+    ['MRP', 'MRP', 'Marginal Revenue Product', '边际收益产品'],
     ['MRC', 'MRC', 'Marginal Resource Cost', '边际要素成本'],
     ['MFC', 'MFC', 'Marginal Factor Cost', '边际要素成本'],
     ['MPB', 'MPB', 'Marginal Private Benefit', '边际私人收益'],
@@ -230,14 +230,14 @@ export function buildAbbrJsBlock(ctx) {
   }
 
   if (CTX.course==='macro' && CTX.unit>=2) ENTRIES.push(['MB','MB','Monetary Base','基础货币'],['TR','TR','Transfer Payments','转移支付']);
-  ENTRIES.push(['SRATC','SRATC','Short-run average total cost','短期平均总成本'],['D_€','D_€','Demand for euros','欧元需求'],['S_€','S_€','Supply of euros','欧元供给'],['S_L','S_L','Labor supply','劳动供给'],['P_f','P_f','Price floor','最低限价'],['P_t','P_t','Price with tariff','含税价格'],['S_tax','S_tax','Supply after tax','税后供给']);
+  ENTRIES.push(['SRATC','SRATC','Short-run average total cost','短期平均总成本'],['D_€','D_€','Demand for euros','欧元需求'],['S_€','S_€','Supply of euros','欧元供给'],['D_L','D_L','Labor demand','劳动需求'],['S_L','S_L','Labor supply','劳动供给'],['P_c','P_c','Price ceiling','最高限价'],['P_f','P_f','Price floor','最低限价'],['P_t','P_t','Price with tariff','含税价格'],['S_tax','S_tax','Supply after tax','税后供给']);
   const DICT = new Map();
   for (const [tok, key, en, zh] of ENTRIES) DICT.set(tok, { tok, key, en, zh });
 
   const escRe = (s) => s.replace(/[.*+?^()|[\\]{}\\\\]/g, '\\\\$&').replace(/\\$/g, '\\\\$');
   const sortedTokens = [...DICT.keys()].sort((a, b) => b.length - a.length);
   const TOKEN_RE = new RegExp('(?<![A-Za-z0-9_])(' + sortedTokens.map(escRe).join('|') + ')(?![A-Za-z0-9_ₓᵧ])', 'g');
-  const AP_EXAM_FOLLOW_RE = /^\\s*(?:Micro|Macro|Practice|Distinction|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
+  const AP_EXAM_FOLLOW_RE = /^(?:-style|风格)|^\\s*(?:Micro|Macro|Practice|Distinction|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
   const AD_BEFORE_AS_RE = /AD\\s*(?:[–—\\-/&]|and|与|和)?\\s*$/;
   const CJK_RE = /[\\u4e00-\\u9fff]/;
 

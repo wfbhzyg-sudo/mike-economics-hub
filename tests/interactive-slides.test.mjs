@@ -113,3 +113,44 @@ test('all AP decks preserve the live sequence, the bank key and six distinct bil
   }
   assert.equal(questions, 234);
 });
+
+test('AP deck audit keeps source stimuli, macro price levels and bilingual teaching steps intact', async () => {
+  const { topicLesson } = await import('../homework-server/lesson-content.mjs');
+  let tables = 0, figures = 0, cells = 0;
+  for (const { course, topicId, file } of listInteractiveSlideTopics()) {
+    const deck = await readFile(new URL('assets/interactive-slides/' + file, ROOT), 'utf8');
+    const pages = JSON.parse(deck.match(/^const SLIDES = (.*);$/m)[1]);
+    const { examples } = topicLesson(course + '-unit-' + topicId.split('.')[0], { id: topicId });
+    const cards = pages.filter(p => p.html.includes('class="mcq-opt"'));
+    for (const [i, source] of examples.entries()) {
+      const card = cards[i].html;
+      const name = file + ' · ' + (i + 1);
+      assert.equal(/<table\b/.test(card), !!source.table, name);
+      assert.equal(/<svg\b/.test(card), !!source.figure, name);
+      if (source.figure) figures++;
+      if (source.table) {
+        const actual = [...card.matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/g)];
+        assert.equal(actual.length, [source.table.columns, ...source.table.rows].flat().length, name);
+        tables++;
+        cells += actual.length;
+      }
+    }
+    for (const { html } of pages) {
+      assert.doesNotMatch(html, /…|Check exact definition|TRIBE|HHI|Physical C\b|(?:money|rate|balance|scarcity|demand)and\b/i, file);
+      if (course === 'macro') assert.doesNotMatch(html, /\bP<sub>L<\/sub>/, file);
+      for (const [, en] of html.matchAll(/<span class="t-en">([\s\S]*?)<\/span>/g)) {
+        assert.doesNotMatch(en, /[\u3400-\u9fff]/u, file);
+      }
+    }
+    if (file === 'macro/4.6.html') {
+      const capstone = pages.at(-1).html;
+      assert.doesNotMatch(capstone, /r<sub>[12]/);
+      for (const rate of ['i<sub>1</sub>', 'i<sub>2</sub>']) assert.ok(capstone.includes(rate), rate);
+    }
+    if (file === 'micro/5.3.html') assert.match(pages[4].html, /P<sub>L<\/sub>/);
+    if (file === 'macro/5.7.html' || file === 'macro/6.5.html') {
+      assert.ok(pages[2].html.includes('data-model="' + course + ':' + topicId + ':read"'), file);
+    }
+  }
+  assert.deepEqual({ tables, cells, figures }, { tables: 39, cells: 523, figures: 15 });
+});

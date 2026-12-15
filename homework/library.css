@@ -533,3 +533,48 @@ dialog.lib-board-detail:not([open]),dialog.lib-board-dialog:not([open]){display:
     overflow-wrap: anywhere;
   }
 }
+
+/* Wide Safari windows can still have a narrow, explicitly selected phone shell.
+   Keep the existing directory toggle usable without taking a column from the deck. */
+@media (min-width: 901px) {
+  html[data-ui-mode="phone"] .library-work:has(.lib-interactive-reader) {
+    position: relative;
+  }
+  html[data-ui-mode="phone"] .library-work:has(.lib-interactive-reader) > .lib-mobile-context {
+    display: flex;
+    height: 46px;
+    padding: 2px 4px;
+  }
+  html[data-ui-mode="phone"] .library-work:has(.lib-interactive-reader) [data-directory] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    min-width: 0;
+    min-height: 42px;
+  }
+  html[data-ui-mode="phone"] .lib-layout:has(.lib-interactive-reader) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  html[data-ui-mode="phone"] .lib-layout:has(.lib-interactive-reader) > .lib-directory {
+    display: none;
+  }
+  html[data-ui-mode="phone"] .directory-open .lib-layout:has(.lib-interactive-reader) > .lib-directory {
+    display: block;
+    position: absolute;
+    inset: 46px 0 auto;
+    max-height: calc(100% - 46px);
+    z-index: 60;
+    box-shadow: 0 8px 20px #142c4224;
+  }
+  html[data-ui-mode="phone"] .library-work .lib-content:has(.lib-interactive-reader) {
+    padding: 4px;
+    overflow-y: auto;
+  }
+  html[data-ui-mode="phone"] .library-work .lib-reader.lib-interactive-reader:not(.lib-expanded) {
+    padding-inline: 0;
+    min-height: 436px;
+  }
+  html[data-ui-mode="phone"] .lib-interactive-reader .lib-interactive-pill { display: none; }
+}

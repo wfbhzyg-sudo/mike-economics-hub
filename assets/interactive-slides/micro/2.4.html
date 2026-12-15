@@ -135,7 +135,8 @@ h1 sup{bottom:.35em}
  #partBtn{background:var(--accent-soft);color:var(--accent)}
 }
 @media(max-width:635px){
- #fsBtn,#penBtn,.prog-track,.qa-tools strong .t-en{display:none}
+ #fsBtn,#penBtn,.prog-track,.qa-tools strong:not(.extension) .t-en{display:none}
+ .qa-tools:has(.extension){flex-wrap:wrap}
  .hud-right,.hud-left{gap:3px}
  .hud,.dock{justify-content:space-between}
  .dock button{padding:4px 6px}
@@ -225,6 +226,16 @@ h1 sup{bottom:.35em}
  .slide-inner .figure svg{max-height:calc(100dvh - 157px)}
 }
 
+/* A short iframe may need row cards even when its parent is a wide tablet. */
+@media(max-width:1023px),(max-height:639px){
+ .slide-inner table.econ-table.split-rows,.slide-inner table.econ-table.split-rows tbody{display:contents}
+ .slide-inner table.econ-table.split-rows thead{display:none}
+ .slide-inner table.econ-table.split-rows tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));border:1px solid var(--line);border-radius:8px}
+ .slide-inner table.econ-table.split-rows td{border-top:0;background:transparent}
+ .slide-inner table.econ-table.split-rows tr:nth-child(even){background:var(--accent-soft)}
+ .slide-inner table.econ-table.split-rows td::before{content:attr(data-col);display:block;font-size:16px;font-weight:400;color:var(--muted)}
+}
+
 
 /* === ECON_ABBR_CSS_START === */
 .abbr-full {
@@ -296,7 +307,7 @@ html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
 </div>
 
 <script>
-const SLIDES = [{"badge":"2.4 · New-Lesson Hook","badgeZh":"2.4 · 新课情境导入","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · How Fast Can Producers Ramp Up When Price Doubles?</span><span class=\"t-zh\">第一幕 · 价格翻倍时，卖家扩产有多快？</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\"><span class=\"hl-r\">Concert Seats Tonight</span> vs. <span class=\"hl-g\">T-Shirts Next Year</span></span><span class=\"t-zh\"><span class=\"hl-r\">今晚演唱会座位</span> vs. <span class=\"hl-g\">明年印 T 恤</span></span></h1>\n      <div class=\"story-card step-item\" data-step=\"1\"><span class=\"t-en\">Ticket prices for tonight’s stadium concert double to $500 — can the arena build 5,000 extra seats before 8 PM? Meanwhile, if T-shirt prices rise 10%, factories can double output in 6 months!</span><span class=\"t-zh\">今晚体育场演唱会票价翻倍到 $500——晚上 8 点前能扩建 5,000 个座位吗？但若 T 恤涨价 10%，半年内工厂能翻倍扩产！</span></div>\n      <div class=\"ask-card step-item\" data-step=\"2\">\n        <div class=\"ask-badge\"><span class=\"t-en\">ASK THE CLASS · PREDICT FIRST!</span><span class=\"t-zh\">全班先猜 · 先想再点！</span></div><br>\n        <span class=\"t-en\">What is the <strong>Price Elasticity of Supply (PES)</strong> for tonight’s fixed 20,000 stadium seats?</span><span class=\"t-zh\">今晚固定 20,000 个座位的<strong>供给价格弹性（PES）</strong>是多少？</span>\n      </div>\n      <div class=\"reveal-card step-item\" data-step=\"3\">\n        <div class=\"aha-badge\"><span class=\"t-en\">DISCOVERY</span><span class=\"t-zh\">发现</span></div><br>\n        <span class=\"t-en\"><strong>PES = 0 (Perfectly Inelastic — Vertical Supply Line)!</strong> Quantity supplied cannot budge in the market period!</span><span class=\"t-zh\"><strong>PES = 0（完全无弹性——垂直供给线）！</strong>极短期内无论价格多高，座位数一动不动！</span>\n      </div>\n      <div class=\"story-card step-item\" data-step=\"4\" style=\"border-left-color:var(--accent);\"><span class=\"t-en\"><strong>PES = %ΔQ<sub>s</sub> / %ΔP</strong> (ALWAYS ≥ 0!). Main determinant = <strong>Time Horizon</strong> (more time + spare capacity + easy inputs → more Elastic supply)!</span><span class=\"t-zh\"><strong>PES = %ΔQ<sub>s</sub> / %ΔP</strong>（恒 ≥ 0！）。核心决定因素是<strong>时间跨度</strong>（时间越长、闲置产能越多 → 供给越富有弹性）！</span></div>\n    "},{"badge":"2.4 · Intuition Check","badgeZh":"2.4 · 两问常识推演","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Think it through</span><span class=\"t-zh\">对照思考</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Two Geometry Tricks for <span class=\"hl-b\">PES</span> on Straight Supply Lines</span><span class=\"t-zh\">直线供给弹性 <span class=\"hl-b\">PES</span> 的秒判几何技巧</span></h1>\n      <div class=\"compare-grid\">\n        <div class=\"compare-col left\">\n          <h2 style=\"color:var(--accent);\"><span class=\"t-en\">Passes Through Origin (0,0)?</span><span class=\"t-zh\">过原点 (0,0) 的直线？</span></h2>\n          <div class=\"compare-item step-item\" data-step=\"1\" style=\"background:var(--accent-soft);\"><span class=\"t-en\">Any straight supply ray starting right at the origin (0,0) — steep OR flat — what is its PES?</span><span class=\"t-zh\">任何从原点 (0,0) 出发的直线供给线，不管陡还是缓，PES 都是多少？</span></div>\n          <div class=\"compare-item step-item\" data-step=\"2\" style=\"background:var(--green-soft);\"><span class=\"t-en\"><strong>EXACTLY 1 (Unit Elastic)!</strong> If it hits the <strong>P-axis</strong> above 0 → Elastic (PES &gt; 1); if it hits the <strong>Q-axis</strong> → Inelastic (PES &lt; 1)!</span><span class=\"t-zh\"><strong>永远恰好等于 1（单位弹性）！</strong>交在纵轴 P 上方 → 富有弹性（&gt;1）；交在横轴 Q 右侧 → 缺乏弹性（&lt;1）！</span></div>\n        </div>\n        <div class=\"compare-col right\">\n          <h2 style=\"color:var(--warm);\"><span class=\"t-en\">Market Period vs. Short Run vs. Long Run</span><span class=\"t-zh\">极短期 vs. 短期 vs. 长期</span></h2>\n          <div class=\"compare-item step-item\" data-step=\"3\" style=\"background:var(--accent-soft);\"><span class=\"t-en\">When solar-panel prices jump 25%, why is supply steeper this week than 3 years from now?</span><span class=\"t-zh\">光伏板涨价 25% 时，为什么本周供给线比 3 年后陡峭得多？</span></div>\n          <div class=\"compare-item step-item\" data-step=\"4\" style=\"background:var(--warm-soft);\"><span class=\"t-en\"><strong>Long Run = More Elastic (Flatter)!</strong> Over 3 years, firms build new factories and new firms enter, so Q<sub>s</sub> surges much more!</span><span class=\"t-zh\"><strong>长期更富有弹性（更平缓）！</strong>3 年时间足够建新厂与新企业进入，供给量扩增幅度大得多！</span></div>\n        </div>\n      </div>\n    "},{"badge":"Model","badgeZh":"读图推导","steps":4,"html":"<h1><span class=\"t-en\">Price Elasticity of Supply</span><span class=\"t-zh\">供给价格弹性 (PES)</span></h1><div class=\"split-stage\" data-model=\"micro:2.4\" data-mode=\"1\" data-value=\"50\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\" data-exact=\"1\"><span class=\"t-en\">Price elasticity of supply measures how quantity supplied responds to price changes, always non-negative.</span><span class=\"t-zh\">供给价格弹性衡量供给量对价格变化的反应程度，数值永远非负。</span></div><div class=\"metric\" data-step=\"2\" data-exact=\"1\"><span class=\"t-en\">Trace one curve at a time. What does a higher point mean on the vertical scale?</span><span class=\"t-zh\">一次只看一条线。沿纵轴向上，哪个量在增加？</span></div><div class=\"metric\" data-step=\"3\" data-exact=\"1\"><span class=\"t-en\">Trace the guides from a marked point to both axes. Compare the two units.</span><span class=\"t-zh\">从标记点沿辅助线回到两条轴，分别读出数值和单位。</span></div><div class=\"metric\" data-step=\"4\" data-exact=\"1\"><span class=\"t-en\">Explain the marked values using the curves. Which condition makes the result hold?</span><span class=\"t-zh\">用图中的关系解释读数。这个结果需要什么条件？</span></div><div class=\"metric-grid\" data-step=\"4\"></div></div></div>"},{"badge":"Mechanism","badgeZh":"推导","steps":3,"html":"<h1><span class=\"t-en\">How does it work?</span><span class=\"t-zh\">为什么会这样？</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">Time horizon, spare capacity, input mobility, and storability determine supply sensitivity.</span><span class=\"t-zh\">时间跨度、闲置产能、要素流动性和库存易存性决定供给敏感度。</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">Long run allows all inputs to vary and new firms to enter, increasing output flexibility.</span><span class=\"t-zh\">长期允许所有要素可变且新企业进入，增加产量灵活性。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">Flexible conditions yield high elasticity; rigid conditions yield low elasticity.</span><span class=\"t-zh\">条件灵活导致高弹性；条件僵化导致低弹性。</span></div></div>"},{"badge":"Application","badgeZh":"应用","steps":3,"html":"<h1><span class=\"t-en\">Work through a case</span><span class=\"t-zh\">一起算一遍</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">Price rises from $18 to $22, quantity from 95 to 105. Midpoint formula gives elasticity of 0.50.</span><span class=\"t-zh\">价格从18美元涨至22美元，数量从95增至105。中点公式计算弹性为0.50。</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">Percentage change in quantity is 10 percent, percentage change in price is 20 percent.</span><span class=\"t-zh\">数量百分比变化为10%，价格百分比变化为20%。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">Elasticity is 0.50, which is less than 1, indicating relatively inelastic supply.</span><span class=\"t-zh\">弹性为0.50，小于1，表明供给缺乏弹性。</span></div></div>"},{"badge":"Lab","badgeZh":"互动实验","steps":1,"html":"<h1><span class=\"t-en\">Price Elasticity of Supply</span><span class=\"t-zh\">供给价格弹性 (PES)</span></h1><div class=\"split-stage\" data-model=\"micro:2.4\" data-mode=\"1\" data-value=\"50\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"lab-controls\"><button class=\"lab-btn\" data-mode=\"0\"><span class=\"t-en\">Flat</span><span class=\"t-zh\">平缓</span></button><button class=\"lab-btn\" data-mode=\"1\"><span class=\"t-en\">Middle</span><span class=\"t-zh\">适中</span></button><button class=\"lab-btn\" data-mode=\"2\"><span class=\"t-en\">Steep</span><span class=\"t-zh\">陡峭</span></button></div><label><span class=\"t-en\">Price</span><span class=\"t-zh\">价格</span><input type=\"range\" min=\"-100\" max=\"100\" step=\"25\" value=\"50\"></label><div class=\"metric-grid\" ></div></div></div>"},{"badge":"Checkpoint","badgeZh":"辨析","steps":3,"html":"<h1><span class=\"t-en\">What is wrong with this claim?</span><span class=\"t-zh\">这句话错在哪里？</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">“More revenue after a price rise proves elastic supply.”</span><span class=\"t-zh\">“涨价后销售额增加说明供给富有弹性。”</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">Price rises 10% and quantity supplied rises just 2%.</span><span class=\"t-zh\">价格上涨 10%，供给量仅增加 2%。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">Revenue rises even though elasticity of supply is only 0.2.</span><span class=\"t-zh\">即使供给弹性只有 0.2，销售额也会上升。</span></div></div>"},{"badge":"Practice 1 / 3","badgeZh":"课堂练习 1 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice</span><span class=\"t-zh\">AP 风格练习</span> · MCQ 01</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq   \"><div class=\"question-brief\"><div><span class=\"t-en\">When the market price of artisan cheese increases from $18 to $22 per wheel, local dairies increase the quantity supplied from 95 wheels to 105 wheels per week. Using the midpoint method, what is the price elasticity of supply, and how is supply classified over this range?</span><span class=\"t-zh\">手工奶酪市价从每轮18美元增至22美元，当地乳品厂周供给量从95轮增至105轮。使用中点法，供给价格弹性是多少，该范围内供给如何分类？</span></div><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Calculate percentage changes using midpoints, then divide quantity change by price change to find elasticity.</span><span class=\"t-zh\">使用中点法计算百分比变化，将数量变化除以价格变化得出弹性。</span></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"1\"><b>A</b><span><span class=\"t-en\">0.50; relatively price inelastic</span><span class=\"t-zh\">0.50；相对价格无弹性</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">2.00; relatively price elastic</span><span class=\"t-zh\">2.00；相对价格有弹性</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">0.50; relatively price elastic</span><span class=\"t-zh\">0.50；相对价格有弹性</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>D</b><span><span class=\"t-en\">1.00; unit price elastic</span><span class=\"t-zh\">1.00；单位价格弹性</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">2.50; perfectly price elastic</span><span class=\"t-zh\">2.50；完全价格弹性</span></span></button><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · A</strong>　<span class=\"t-en\">Midpoint %ΔQ=10%, %ΔP=20%, E<sub>s</sub>=0.50. Since E<sub>s</sub>&lt;1, supply is inelastic. Reversing division yields 2.00.</span><span class=\"t-zh\">中点法算得数量变动10%，价格变动20%，弹性为0.50。因小于1，供给缺乏弹性。颠倒分子分母得2.00。</span></div></div></div>"},{"badge":"Practice 2 / 3","badgeZh":"课堂练习 2 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice</span><span class=\"t-zh\">AP 风格练习</span> · MCQ 02</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq   wide\"><div class=\"question-brief\"><div><span class=\"t-en\">In which of the following situations would the price elasticity of supply for the product most likely be greatest?</span><span class=\"t-zh\">下列哪种情况产品供给价格弹性最大？</span></div><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Identify the scenario with longest time, spare capacity, and non-perishable goods.</span><span class=\"t-zh\">找出时间最长、有闲置产能且产品不易腐的情形。</span></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"0\"><b>A</b><span><span class=\"t-en\">Freshly caught wild salmon sold at a harbor fish auction late on a Friday afternoon</span><span class=\"t-zh\">周五下午港口拍卖的新鲜野生三文鱼</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">Reserved seating tickets for this weekend's championship football game in a fixed-capacity stadium</span><span class=\"t-zh\">本周末固定容量体育场决赛的预留座位票</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">Original oil paintings created by a deceased nineteenth-century impressionist artist</span><span class=\"t-zh\">已故十九世纪印象派艺术家原创油画</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>D</b><span><span class=\"t-en\">Custom aerospace turbines over a two-week period when factories are operating at full capacity</span><span class=\"t-zh\">工厂满负荷运转下两周内定制航空涡轮</span></span></button><button class=\"mcq-opt\" data-correct=\"1\"><b>E</b><span><span class=\"t-en\">Standard plastic storage bins over a two-year period in an industry with spare factory capacity and abundant inputs</span><span class=\"t-zh\">行业有闲置产能且原料充足下两年内标准塑料收纳箱</span></span></button><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · E</strong>　<span class=\"t-en\">Long-run (2 years), spare capacity, and abundant inputs allow easy output expansion. Others are fixed or perishable.</span><span class=\"t-zh\">长期（两年）、闲置产能和充足原料使扩产容易。其他选项供给固定或易腐。</span></div></div></div>"},{"badge":"Practice 3 / 3","badgeZh":"课堂练习 3 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice</span><span class=\"t-zh\">AP 风格练习</span> · MCQ 03</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq   wide\"><div class=\"question-brief\"><div><span class=\"t-en\">The supply of beachfront land parcels on a small island is perfectly price inelastic. If a surge in tourism causes the market demand for beachfront land parcels on the island to increase, how will the equilibrium price and equilibrium quantity of parcels change?</span><span class=\"t-zh\">小岛海滨地块供给完全无弹性。旅游热潮致需求增加，均衡价格和数量如何变化？</span></div><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Vertical supply curve shifts right. Price rises, quantity stays fixed.</span><span class=\"t-zh\">供给垂直，需求右移，价格上升，数量不变。</span></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"0\"><b>A</b><span><span class=\"t-en\">Equilibrium price will remain unchanged, and equilibrium quantity will increase.</span><span class=\"t-zh\">均衡价格不变，数量增加</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">Equilibrium price will increase, and equilibrium quantity will increase.</span><span class=\"t-zh\">均衡价格增加，数量增加</span></span></button><button class=\"mcq-opt\" data-correct=\"1\"><b>C</b><span><span class=\"t-en\">Equilibrium price will increase, and equilibrium quantity will remain unchanged.</span><span class=\"t-zh\">均衡价格增加，数量不变</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>D</b><span><span class=\"t-en\">Equilibrium price will decrease, and equilibrium quantity will remain unchanged.</span><span class=\"t-zh\">均衡价格下降，数量不变</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">Both equilibrium price and equilibrium quantity will become indeterminate.</span><span class=\"t-zh\">均衡价格和数量均不确定</span></span></button><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · C</strong>　<span class=\"t-en\">Vertical supply means quantity fixed. Demand increase raises price only. Quantity unchanged.</span><span class=\"t-zh\">供给垂直，数量固定。需求增加仅推高价格，数量不变。</span></div></div></div>"},{"badge":"Writing","badgeZh":"简答练习","steps":1,"html":"<h1><span class=\"t-en\">Price Elasticity of Supply FRQ</span><span class=\"t-zh\">供给价格弹性 FRQ</span></h1><div class=\"frq\"><div class=\"frq-prompt\"><span class=\"t-en\">When coffee bean prices rise by <strong>20%</strong>, quantity supplied rises by <strong>8%</strong> in Month 1 and by <strong>40%</strong> in Year 3.<br>(a) Compute PES in Month 1 and in Year 3, classifying each.<br>(b) Give ONE economic reason why Year 3 PES is larger than Month 1 PES.<br>(c) Explain why a beachfront land parcel has a vertical supply curve.</span><span class=\"t-zh\">咖啡豆涨价 <strong>20%</strong> 后，第 1 个月供给量仅增 <strong>8%</strong>，第 3 年增 <strong>40%</strong>。<br>(a) 分别计算两个时期的 PES 并定性。<br>(b) 解释为何第 3 年 PES 更大。<br>(c) 解释为何海滨地块供给线垂直。</span></div><div class=\"frq-col\"><div><button class=\"nav-btn primary\" data-toggle-rubric><span class=\"t-en\">Scoring Rubric</span><span class=\"t-zh\">参考评分要点</span></button></div><textarea class=\"frq-input\" aria-label=\"FRQ\"></textarea><div class=\"frq-rubric\"><span class=\"t-en\"><strong>(a) 1 pt:</strong> Month 1 = 8%/20% = <strong>0.4 (Inelastic)</strong>; Year 3 = 40%/20% = <strong>2.0 (Elastic)</strong>.<br><strong>(b) 1 pt:</strong> Trees take years to mature; longer time allows farmers to plant new acreage and adjust fixed inputs.<br><strong>(c) 1 pt:</strong> Fixed physical supply cannot expand regardless of price (PES = 0).</span><span class=\"t-zh\"><strong>(a) 1 分：</strong>第 1 月 = <strong>0.4（缺乏弹性）</strong>；第 3 年 = <strong>2.0（富有弹性）</strong>。<br><strong>(b) 1 分：</strong>咖啡树需数年成熟，长期可扩种调产能。<br><strong>(c) 1 分：</strong>海滨土地总量固定，涨价无法增产（PES = 0）。</span></div></div></div>"}];
+const SLIDES = [{"badge":"2.4 · New-Lesson Hook","badgeZh":"2.4 · 新课情境导入","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · How Fast Can Producers Ramp Up When Price Doubles?</span><span class=\"t-zh\">第一幕 · 价格翻倍时，卖家扩产有多快？</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\"><span class=\"hl-r\">Concert Seats Tonight</span> vs. <span class=\"hl-g\">T-Shirts Next Year</span></span><span class=\"t-zh\"><span class=\"hl-r\">今晚演唱会座位</span> vs. <span class=\"hl-g\">明年印 T 恤</span></span></h1>\n      <div class=\"story-card step-item\" data-step=\"1\"><span class=\"t-en\">Ticket prices for tonight’s stadium concert double to $500 — can the arena build 5,000 extra seats before 8 PM? Meanwhile, if T-shirt prices rise 10%, factories can double output in 6 months!</span><span class=\"t-zh\">今晚体育场演唱会票价翻倍到 $500——晚上 8 点前能扩建 5,000 个座位吗？但若 T 恤涨价 10%，半年内工厂能翻倍扩产！</span></div>\n      <div class=\"ask-card step-item\" data-step=\"2\">\n        <div class=\"ask-badge\"><span class=\"t-en\">ASK THE CLASS · PREDICT FIRST!</span><span class=\"t-zh\">全班先猜 · 先想再点！</span></div><br>\n        <span class=\"t-en\">What is the <strong>Price Elasticity of Supply (PES)</strong> for tonight’s fixed 20,000 stadium seats?</span><span class=\"t-zh\">今晚固定 20,000 个座位的<strong>供给价格弹性（PES）</strong>是多少？</span>\n      </div>\n      <div class=\"reveal-card step-item\" data-step=\"3\">\n        <div class=\"aha-badge\"><span class=\"t-en\">DISCOVERY</span><span class=\"t-zh\">发现</span></div><br>\n        <span class=\"t-en\"><strong>PES = 0 (Perfectly Inelastic — Vertical Supply Line)!</strong> Quantity supplied cannot budge in the market period!</span><span class=\"t-zh\"><strong>PES = 0（完全无弹性——垂直供给线）！</strong>极短期内无论价格多高，座位数一动不动！</span>\n      </div>\n      <div class=\"story-card step-item\" data-step=\"4\" style=\"border-left-color:var(--accent);\"><span class=\"t-en\">Compare percentage changes in quantity supplied and price. Producers can often adjust more over longer periods.</span><span class=\"t-zh\">比较供给量与价格的百分比变化。给生产者的调整时间越长，通常越能扩大产量。</span></div>\n    "},{"badge":"2.4 · Intuition Check","badgeZh":"2.4 · 两问常识推演","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Think it through</span><span class=\"t-zh\">对照思考</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">How responsive are sellers?</span><span class=\"t-zh\">卖方的反应有多大？</span></h1>\n      <div class=\"compare-grid\">\n        <div class=\"compare-col left\">\n          <h2 style=\"color:var(--accent);\"><span class=\"t-en\">Supply intercepts</span><span class=\"t-zh\">供给曲线的截距</span></h2>\n          <div class=\"compare-item step-item\" data-step=\"1\" style=\"background:var(--accent-soft);\"><span class=\"t-en\">Extend a straight, upward-sloping supply line back to an axis. Which intercept gives unit elasticity?</span><span class=\"t-zh\">将向右上方倾斜的直线供给线反向延长到坐标轴。哪个截距表示单位弹性？</span></div>\n          <div class=\"compare-item step-item\" data-step=\"2\" style=\"background:var(--green-soft);\"><span class=\"t-en\">Through the origin: 1. A positive price intercept gives elasticity above 1. A positive quantity intercept gives elasticity below 1.</span><span class=\"t-zh\">过原点时为 1。与价格轴正半轴相交时大于 1，与数量轴正半轴相交时小于 1。</span></div>\n        </div>\n        <div class=\"compare-col right\">\n          <h2 style=\"color:var(--warm);\"><span class=\"t-en\">Market Period vs. Short Run vs. Long Run</span><span class=\"t-zh\">极短期 vs. 短期 vs. 长期</span></h2>\n          <div class=\"compare-item step-item\" data-step=\"3\" style=\"background:var(--accent-soft);\"><span class=\"t-en\">When solar-panel prices jump 25%, why is supply steeper this week than 3 years from now?</span><span class=\"t-zh\">光伏板涨价 25% 时，为什么本周供给线比 3 年后陡峭得多？</span></div>\n          <div class=\"compare-item step-item\" data-step=\"4\" style=\"background:var(--warm-soft);\"><span class=\"t-en\">With time to add capacity and enter the market, firms can usually respond more to the same price change.</span><span class=\"t-zh\">时间越充足，企业越能扩建和进入市场。同样的价格变化通常带来更大的供给量反应。</span></div>\n        </div>\n      </div>\n    "},{"badge":"Model","badgeZh":"读图推导","steps":4,"html":"<h1><span class=\"t-en\">Price Elasticity of Supply</span><span class=\"t-zh\">供给价格弹性 (PES)</span></h1><div class=\"split-stage\" data-model=\"micro:2.4\" data-mode=\"1\" data-value=\"50\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\" data-exact=\"1\"><span class=\"t-en\">Price elasticity of supply compares the percentage change in quantity supplied with the percentage change in price.</span><span class=\"t-zh\">供给价格弹性比较供给量与价格各自的百分比变化。</span></div><div class=\"metric\" data-step=\"2\" data-exact=\"1\"><span class=\"t-en\">Keep the supply curve fixed. Read price up and units offered across.</span><span class=\"t-zh\">固定供给曲线，纵轴读价格，横轴读供给量。</span></div><div class=\"metric\" data-step=\"3\" data-exact=\"1\"><span class=\"t-en\">Compare two points on this upward-sloping supply curve. Both coordinates increase.</span><span class=\"t-zh\">沿这条向上倾斜的供给线取两点。两个坐标一起上升。</span></div><div class=\"metric\" data-step=\"4\" data-exact=\"1\"><span class=\"t-en\">From 50 to 57, compare the percentage rise in units supplied with the percentage rise in price.</span><span class=\"t-zh\">价格从 50 升到 57。比较供给量和价格各自的百分比增幅。</span></div><div class=\"metric-grid\" data-step=\"4\"></div></div></div>"},{"badge":"Mechanism","badgeZh":"推导","steps":3,"html":"<h1><span class=\"t-en\">How does it work?</span><span class=\"t-zh\">为什么会这样？</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">Time horizon, spare capacity, input mobility, and storability determine supply sensitivity.</span><span class=\"t-zh\">时间跨度、闲置产能、要素流动性和库存易存性决定供给敏感度。</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">Long run allows all inputs to vary and new firms to enter, increasing output flexibility.</span><span class=\"t-zh\">长期允许所有要素可变且新企业进入，增加产量灵活性。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">Flexible conditions yield high elasticity; rigid conditions yield low elasticity.</span><span class=\"t-zh\">条件灵活导致高弹性；条件僵化导致低弹性。</span></div></div>"},{"badge":"Application","badgeZh":"应用","steps":3,"html":"<h1><span class=\"t-en\">Work through a case</span><span class=\"t-zh\">一起算一遍</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">Price rises from $18 to $22, quantity from 95 to 105. Midpoint formula gives elasticity of 0.50.</span><span class=\"t-zh\">价格从18美元涨至22美元，数量从95增至105。中点公式计算弹性为0.50。</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">Percentage change in quantity is 10 percent, percentage change in price is 20 percent.</span><span class=\"t-zh\">数量百分比变化为10%，价格百分比变化为20%。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">Elasticity is 0.50, which is less than 1, indicating relatively inelastic supply.</span><span class=\"t-zh\">弹性为0.50，小于1，表明供给缺乏弹性。</span></div></div>"},{"badge":"Lab","badgeZh":"互动实验","steps":1,"html":"<h1><span class=\"t-en\">Price Elasticity of Supply</span><span class=\"t-zh\">供给价格弹性 (PES)</span></h1><div class=\"split-stage\" data-model=\"micro:2.4\" data-mode=\"1\" data-value=\"50\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"lab-controls\"><button class=\"lab-btn\" data-mode=\"0\"><span class=\"t-en\">Flat</span><span class=\"t-zh\">平缓</span></button><button class=\"lab-btn\" data-mode=\"1\"><span class=\"t-en\">Through origin</span><span class=\"t-zh\">过原点</span></button><button class=\"lab-btn\" data-mode=\"2\"><span class=\"t-en\">Steep</span><span class=\"t-zh\">陡峭</span></button></div><label><span class=\"t-en\">Price</span><span class=\"t-zh\">价格</span><input type=\"range\" min=\"-100\" max=\"100\" step=\"25\" value=\"50\"></label><div class=\"metric-grid\" ></div></div></div>"},{"badge":"Checkpoint","badgeZh":"辨析","steps":3,"html":"<h1><span class=\"t-en\">What is wrong with this claim?</span><span class=\"t-zh\">这句话错在哪里？</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">“More revenue after a price rise proves elastic supply.”</span><span class=\"t-zh\">“涨价后销售额增加说明供给富有弹性。”</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">Price rises 10% and quantity supplied rises just 2%.</span><span class=\"t-zh\">价格上涨 10%，供给量仅增加 2%。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">Revenue rises even though elasticity of supply is only 0.2.</span><span class=\"t-zh\">即使供给弹性只有 0.2，销售额也会上升。</span></div></div>"},{"badge":"Practice 1 / 3","badgeZh":"课堂练习 1 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice ·</span><span class=\"t-zh\">AP 风格练习 ·</span> MCQ 01</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq   \"><div class=\"question-brief\"><div><span class=\"t-en\">When the market price of artisan cheese increases from $18 to $22 per wheel, local dairies increase the quantity supplied from 95 wheels to 105 wheels per week. Using the midpoint method, what is the price elasticity of supply, and how is supply classified over this range?</span><span class=\"t-zh\">手工奶酪市价从每轮18美元增至22美元，当地乳品厂周供给量从95轮增至105轮。使用中点法，供给价格弹性是多少，该范围内供给如何分类？</span></div><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Calculate percentage changes using midpoints, then divide quantity change by price change to find elasticity.</span><span class=\"t-zh\">使用中点法计算百分比变化，将数量变化除以价格变化得出弹性。</span></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"1\"><b>A</b><span><span class=\"t-en\">0.50; relatively price inelastic</span><span class=\"t-zh\">0.50；相对价格无弹性</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">2.00; relatively price elastic</span><span class=\"t-zh\">2.00；相对价格有弹性</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">0.50; relatively price elastic</span><span class=\"t-zh\">0.50；相对价格有弹性</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>D</b><span><span class=\"t-en\">1.00; unit price elastic</span><span class=\"t-zh\">1.00；单位价格弹性</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">2.50; perfectly price elastic</span><span class=\"t-zh\">2.50；完全价格弹性</span></span></button><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · A</strong>　<span class=\"t-en\">Midpoint %ΔQ=10%, %ΔP=20%, E<sub>s</sub>=0.50. Since E<sub>s</sub>&lt;1, supply is inelastic. Reversing division yields 2.00.</span><span class=\"t-zh\">中点法算得数量变动10%，价格变动20%，弹性为0.50。因小于1，供给缺乏弹性。颠倒分子分母得2.00。</span></div></div></div>"},{"badge":"Practice 2 / 3","badgeZh":"课堂练习 2 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice ·</span><span class=\"t-zh\">AP 风格练习 ·</span> MCQ 02</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq   wide\"><div class=\"question-brief\"><div><span class=\"t-en\">In which of the following situations would the price elasticity of supply for the product most likely be greatest?</span><span class=\"t-zh\">下列哪种情况产品供给价格弹性最大？</span></div><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Identify the scenario with longest time, spare capacity, and non-perishable goods.</span><span class=\"t-zh\">找出时间最长、有闲置产能且产品不易腐的情形。</span></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"0\"><b>A</b><span><span class=\"t-en\">Freshly caught wild salmon sold at a harbor fish auction late on a Friday afternoon</span><span class=\"t-zh\">周五下午港口拍卖的新鲜野生三文鱼</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">Reserved seating tickets for this weekend's championship football game in a fixed-capacity stadium</span><span class=\"t-zh\">本周末固定容量体育场决赛的预留座位票</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">Original oil paintings created by a deceased nineteenth-century impressionist artist</span><span class=\"t-zh\">已故十九世纪印象派艺术家原创油画</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>D</b><span><span class=\"t-en\">Custom aerospace turbines over a two-week period when factories are operating at full capacity</span><span class=\"t-zh\">工厂满负荷运转下两周内定制航空涡轮</span></span></button><button class=\"mcq-opt\" data-correct=\"1\"><b>E</b><span><span class=\"t-en\">Standard plastic storage bins over a two-year period in an industry with spare factory capacity and abundant inputs</span><span class=\"t-zh\">行业有闲置产能且原料充足下两年内标准塑料收纳箱</span></span></button><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · E</strong>　<span class=\"t-en\">Long-run (2 years), spare capacity, and abundant inputs allow easy output expansion. Others are fixed or perishable.</span><span class=\"t-zh\">长期（两年）、闲置产能和充足原料使扩产容易。其他选项供给固定或易腐。</span></div></div></div>"},{"badge":"Practice 3 / 3","badgeZh":"课堂练习 3 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice ·</span><span class=\"t-zh\">AP 风格练习 ·</span> MCQ 03</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq   wide\"><div class=\"question-brief\"><div><span class=\"t-en\">The supply of beachfront land parcels on a small island is perfectly price inelastic. If a surge in tourism causes the market demand for beachfront land parcels on the island to increase, how will the equilibrium price and equilibrium quantity of parcels change?</span><span class=\"t-zh\">小岛海滨地块供给完全无弹性。旅游热潮致需求增加，均衡价格和数量如何变化？</span></div><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Vertical supply curve shifts right. Price rises, quantity stays fixed.</span><span class=\"t-zh\">供给垂直，需求右移，价格上升，数量不变。</span></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"0\"><b>A</b><span><span class=\"t-en\">Equilibrium price will remain unchanged, and equilibrium quantity will increase.</span><span class=\"t-zh\">均衡价格不变，数量增加</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">Equilibrium price will increase, and equilibrium quantity will increase.</span><span class=\"t-zh\">均衡价格增加，数量增加</span></span></button><button class=\"mcq-opt\" data-correct=\"1\"><b>C</b><span><span class=\"t-en\">Equilibrium price will increase, and equilibrium quantity will remain unchanged.</span><span class=\"t-zh\">均衡价格增加，数量不变</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>D</b><span><span class=\"t-en\">Equilibrium price will decrease, and equilibrium quantity will remain unchanged.</span><span class=\"t-zh\">均衡价格下降，数量不变</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">Both equilibrium price and equilibrium quantity will become indeterminate.</span><span class=\"t-zh\">均衡价格和数量均不确定</span></span></button><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · C</strong>　<span class=\"t-en\">Vertical supply means quantity fixed. Demand increase raises price only. Quantity unchanged.</span><span class=\"t-zh\">供给垂直，数量固定。需求增加仅推高价格，数量不变。</span></div></div></div>"},{"badge":"Writing","badgeZh":"简答练习","steps":1,"html":"<h1><span class=\"t-en\">Price Elasticity of Supply FRQ</span><span class=\"t-zh\">供给价格弹性 FRQ</span></h1><div class=\"frq\"><div class=\"frq-prompt\"><span class=\"t-en\">When coffee bean prices rise by <strong>20%</strong>, quantity supplied rises by <strong>8%</strong> in Month 1 and by <strong>40%</strong> in Year 3.<br>(a) Compute PES in Month 1 and in Year 3, classifying each.<br>(b) Give ONE economic reason why Year 3 PES is larger than Month 1 PES.<br>(c) Explain why a beachfront land parcel has a vertical supply curve.</span><span class=\"t-zh\">咖啡豆涨价 <strong>20%</strong> 后，第 1 个月供给量仅增 <strong>8%</strong>，第 3 年增 <strong>40%</strong>。<br>(a) 分别计算两个时期的 PES 并定性。<br>(b) 解释为何第 3 年 PES 更大。<br>(c) 解释为何海滨地块供给线垂直。</span></div><div class=\"frq-col\"><div><button class=\"nav-btn primary\" data-toggle-rubric><span class=\"t-en\">Scoring Rubric</span><span class=\"t-zh\">参考评分要点</span></button></div><textarea class=\"frq-input\" aria-label=\"FRQ\"></textarea><div class=\"frq-rubric\"><span class=\"t-en\"><strong>(a) 1 pt:</strong> Month 1 = 8%/20% = <strong>0.4 (Inelastic)</strong>; Year 3 = 40%/20% = <strong>2.0 (Elastic)</strong>.<br><strong>(b) 1 pt:</strong> Trees take years to mature; longer time allows farmers to plant new acreage and adjust fixed inputs.<br><strong>(c) 1 pt:</strong> Fixed physical supply cannot expand regardless of price (PES = 0).</span><span class=\"t-zh\"><strong>(a) 1 分：</strong>第 1 月 = <strong>0.4（缺乏弹性）</strong>；第 3 年 = <strong>2.0（富有弹性）</strong>。<br><strong>(b) 1 分：</strong>咖啡树需数年成熟，长期可扩种调产能。<br><strong>(c) 1 分：</strong>海滨土地总量固定，涨价无法增产（PES = 0）。</span></div></div></div>"}];
 const stage = document.getElementById('stage');
 const badgeEl = document.getElementById('slideBadge');
 const progEl = document.getElementById('progFill');
@@ -473,10 +484,15 @@ window.addEventListener('keydown', (e) => {
 
 const COMPACT_SUB_RE=/\b(?:(Q)(d|s|m|c|e|mc|opt|soc|mkt)|(P)(m|c|e|w|d|LR)|(Y)(f|1|2)|(CS)(m|c)|(PL)(1|2)|(AD|SRAS|LRAS|SRPC|LRPC|MS|MD|MC|ATC|MR|MPC|MSC|MPB|MSB)(1|2)|(E)(d|s|xy|i)|(r|i)(1|2))\b/g;
 function model(key,mode=0,v=0,step=4){
+ // A second diagram replaces the first on the last reveal. The practice lab retains its own inputs.
+ const linked=key.endsWith(':read')
+ if(linked)key=key.slice(0,-5)
+ const funds=linked&&key==='macro:5.7'&&step<4,spending=linked&&key==='macro:6.5'&&step===4
+ if(funds)key='macro:4.7'
  const round=x=>String(+x.toFixed(2)),m=mode,t=v/100
  const B=(a,b)=>'<span class="t-en">'+a+'</span><span class="t-zh">'+b+'</span>'
  const C=['var(--accent)','var(--warm)','var(--green)','var(--violet)','var(--muted)']
- let xmax=100,ymax=100,xlab='Q',ylab='P',body='',labels=[],roof=[],xt=[],yt=[],stats=[],facts=[],lower=0
+ let xmax=100,ymax=100,xlab='Q',ylab='P',body='',points='',labels=[],roof=[],xt=[],yt=[],stats=[],facts=[],lower=0
  let base=79,span=360,market=''
  const X=x=>base+span*x/xmax,Y=y=>300-235*(y-lower)/(ymax-lower)
  const txt=(x,y,s,a='start',c='var(--ink)')=>`<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}" data-label="${String(s).includes('<')?'':s}">${String(s).replace(/([_^])([a-zA-Z0-9€$]+)/g,(_,op,r)=>'<tspan dy="'+(op==='_'?5:-5)+'" font-size="16">'+r+'</tspan><tspan dy="'+(op==='_'?-5:5)+'">&#8203;</tspan>')}</text>`
@@ -504,7 +520,7 @@ function model(key,mode=0,v=0,step=4){
   if(q< -1e-6||q>xmax+1e-6||p<lower-1e-6||p>ymax+1e-6)throw Error('Out of plot '+[key,mode,v,q,p])
   if(a!==null){xt.push({x:X(q),label:a});body+=line(X(q),Y(p),X(q),300,C[4],true)}
   if(b!==null){yt.push({y:Y(p),label:String(b).length>5&&Number.isFinite(+b)?String(+Number(b).toFixed(1)):b});body+=line(base,Y(p),X(q),Y(p),C[4],true)}
-  body+=`<circle cx="${X(q)}" cy="${Y(p)}" r="5" fill="${C[i]}" stroke="var(--card)" stroke-width="1.6"/>`
+  points+=`<circle cx="${X(q)}" cy="${Y(p)}" r="5" fill="${C[i]}" stroke="var(--card)" stroke-width="1.6"/>`
  }
  function shade(points,i=2){
   if(step>=4)body=`<polygon points="${points.map(([x,y])=>X(x)+','+Y(y)).join(' ')}" fill="${C[i]}" opacity=".29"/>`+body
@@ -518,6 +534,7 @@ function model(key,mode=0,v=0,step=4){
  if(is('ppc-bowed-points','micro:1.3','macro:1.2')){
   plot(34,36,B('Consumer goods','消费品'),B('Capital goods','资本品'))
   const h=key.startsWith('ppc')?1:1+.15*t,f=x=>(30-.4*x-.02*x*x)*h
+  if(h!==1)curve('PPC_0',x=>30-.4*x-.02*x*x,4,0,30,true)
   curve('PPC',f,0,0,30)
   dot(0,f(0),null);dot(10,f(10),'B:10');dot(20,f(20),'C:20');dot(30,0,'30',null)
   dot(10,12,null,'U:12',1);dot(25,20,'W:25',null,1)
@@ -530,7 +547,7 @@ function model(key,mode=0,v=0,step=4){
  }else if(is('micro:2.1','macro:1.4','micro:2.2','macro:1.5','micro:2.3','micro:2.4','micro:2.6','micro:2.7','micro:2.8','micro:2.9','macro:1.6')){
   const supply=is('micro:2.2','macro:1.5','micro:2.4'),solo=supply||is('micro:2.1','macro:1.4','micro:2.3')
   if(solo){
-   const e=is('micro:2.3','micro:2.4'),u=supply?1:-1,h=e?[.4,.75,1.1][m]:.75,p=50+t*14,q=50+u*(p-50)/h+(e?0:(m-1)*15)
+   const e=is('micro:2.3','micro:2.4'),u=supply?1:-1,h=e?[.4,supply?1:.75,1.1][m]:.75,p=50+t*14,q=50+u*(p-50)/h+(e?0:(m-1)*15)
    if(!e&&m!==1)curve((supply?'S':'D')+'_0',x=>50+u*.75*(x-50),4,0,100,true)
    curve(supply?'S':'D',x=>p+u*h*(x-q),supply?1:0);dot(q,p)
    read('P = '+round(p)+' · Q = '+round(q),'价格 '+round(p)+' · 数量 '+round(q))
@@ -545,18 +562,38 @@ function model(key,mode=0,v=0,step=4){
    const a=90+(ds&&m===0?25*t:0),b=10-(ds&&m===1?10*t:0),tax=policy&&m===2?12+12*t:0
    const d=x=>a-.8*x,s=x=>b+.8*x,q=(a-b-tax)/1.6,p=d(q)
    plot(108,119)
-   if(ds&&t)curve(m?'S_0':'D_0',x=>m?10+.8*x:90-.8*x,4,0,108,true)
+   if(ds&&t&&m!==2)curve(m?'S_0':'D_0',x=>m?10+.8*x:90-.8*x,4,0,108,true)
    curve('D',d);curve('S',s,1);dot(q,p)
+   if(ds&&t&&m!==2)dot(50,50,'50','50',4)
    if(trade||policy&&m<2||is('micro:2.7','macro:1.6')&&m===2){
     const pw=trade?26:50,c=trade?pw+(m?10+10*t:0):m===2?50+20*t:m?65+12*t:35+12*t,Qd=(a-c)/.8,Qs=(c-b)/.8
-    curve(trade?(m?'P_t':'P_w'):policy?(m?'P_f':'P_c'):'P',()=>c,2);dot(Qd,c);dot(Qs,c)
-    if(trade&&m){curve('P_w',()=>pw,3);shade([[Qs,pw],[Qs,c],[Qd,c],[Qd,pw]])}
+    curve(trade?(m&&c>pw?'P_t':'P_w'):policy?(m?'P_f':'P_c'):'P',()=>c,2);dot(Qd,c);dot(Qs,c)
+    if(trade&&m&&c>pw){
+     curve('P_w',()=>pw,3)
+     dot(20,pw);dot(80,pw)
+     shade([[Qs,pw],[Qs,c],[Qd,c],[Qd,pw]])
+     shade([[20,pw],[Qs,c],[Qs,pw]],1);shade([[Qd,pw],[Qd,c],[80,pw]],1)
+    }
     read('At '+round(c)+': Q_d = '+round(Qd)+', Q_s = '+round(Qs),'价格 '+round(c)+'：需求量 '+round(Qd)+'，供给量 '+round(Qs))
     let desc=trade?['Imports','进口量']:Qd>Qs?['Shortage','短缺']:Qd<Qs?['Surplus','过剩']:['Market clears','出清']
-    read(desc[0]+' · '+round(Math.abs(Qd-Qs)),desc[1]+' · '+round(Math.abs(Qd-Qs)))
-    if(trade&&m)read('Tariff revenue = '+round((c-pw)*(Qd-Qs)),'关税收入 = '+round((c-pw)*(Qd-Qs)))
+    read(desc[0]+' · '+round(Math.abs(Qd-Qs))+(trade&&m?' · Tariff per unit '+round(c-pw):''),desc[1]+' · '+round(Math.abs(Qd-Qs))+(trade&&m?' · 单位关税 '+round(c-pw):''))
+    if(trade||policy){
+     const sold=Math.min(Qd,Qs),r=trade?(c-pw)*(Qd-Qs):0
+     const cs=(a-c)*(trade?Qd:sold)-.4*(trade?Qd:sold)**2
+     const ps=(c-b)*(trade?Qs:sold)-.4*(trade?Qs:sold)**2
+     const loss=trade?.5*(c-pw)*(Qs-20+80-Qd):.8*(50-sold)**2
+     if(!trade)fill(sold,50,d,s,1)
+     read('CS '+round(cs)+' · PS '+round(ps)+(trade?' · Revenue '+round(r):' · Efficient rationing'),'消费者剩余 '+round(cs)+' · 生产者剩余 '+round(ps)+(trade?' · 关税收入 '+round(r):' · 按效率配给'))
+     read((trade?'Free trade: Q_s 20, Q_d 80':'No public purchases')+' · DWL '+round(loss),(trade?'自由贸易：供给 20，需求 80':'政府不收购')+' · 无谓损失 '+round(loss))
+    }
    }else if(policy){
-    curve('S_tax',x=>s(x)+tax,3);dot(q,s(q));fill(q,50,d,s,1)
+    if(tax){
+     curve('S_tax',x=>s(x)+tax,3);dot(q,s(q));dot(50,50,'50','50',4)
+     shade([[0,s(q)],[q,s(q)],[q,p],[0,p]])
+     fill(q,50,d,s,1)
+    }
+    const side=round(.4*q*q)
+    read('CS '+side+' · PS '+side,'消费者剩余 '+side+' · 生产者剩余 '+side)
     add('Buyer '+round(p)+' · Seller '+round(s(q)),'买方支付 '+round(p)+' · 卖方实收 '+round(s(q)),'Tax revenue '+round(q*tax)+' · DWL '+round(.5*tax*(50-q)),'税收 '+round(q*tax)+' · 无谓损失 '+round(.5*tax*(50-q)))
    }else{
     add('Q = '+round(q)+' · P = '+round(p),'均衡量 '+round(q)+' · 均衡价 '+round(p),'D: P = '+round(a)+' − 0.8Q · S: P = '+round(b)+' + 0.8Q','需求：P = '+round(a)+' − 0.8Q · 供给：P = '+round(b)+' + 0.8Q')
@@ -565,8 +602,8 @@ function model(key,mode=0,v=0,step=4){
   }
  }
  else if(is('micro:3.1')){
-  plot(6,54,'L','TP');const a=[0,12,30,42,48,46,42],q=Math.round(3+2*t)
-  curve('TP',x=>a[Math.floor(x)]+(x%1)*((a[Math.ceil(x)]||0)-a[Math.floor(x)]))
+  plot(6,82,'L','TP');const a=[0,12,28,48,64,75,72],q=Math.round(3.5+2.5*t)
+  for(let j=1;j<=6;j++)curve(j===6?'TP':'',x=>a[j-1]+(x-j+1)*(a[j]-a[j-1]),0,j-1,j)
   dot(q,a[q]);add('MP = '+a[q]+' − '+a[q-1]+' = '+(a[q]-a[q-1]),'边际产量 = '+a[q]+' − '+a[q-1]+' = '+(a[q]-a[q-1]),'AP = '+a[q]+' / '+q+' = '+round(a[q]/q),'平均产量 = '+round(a[q]/q))
  }else if(is('micro:3.3')){
   const q=50+40*t,fn=x=>10+.005*(x-50)**2
@@ -648,7 +685,13 @@ function model(key,mode=0,v=0,step=4){
   read(m?'In competition, hiring firms take the wage as given.':'One buyer must raise the wage for existing workers too.',m?'竞争性市场中企业接受市场工资。':'单一买方多雇一人时还要给原有工人加薪。')
  }else if(key.startsWith('micro:5.')){
   const a=40+(m?0:8*t),b=4+(m?4*t:0),firm=is('micro:5.3'),q=firm?(a-18)/.6:(a-b)/1.1
-  plot(60,52,'L',B('Wage','工资'));curve('MRP',x=>a-.6*x);curve(firm?'MFC':'S_L',x=>firm?18:b+.5*x,1);dot(q,a-.6*q)
+  plot(60,52,'L',B('Wage','工资'))
+  if(t&&!firm){
+   curve(m?'S_L1':'D_L1',x=>m?4+.5*x:40-.6*x,4,0,60,true)
+   dot(36/1.1,4+18/1.1,'32.73','20.36',4)
+  }
+  curve(firm?'MRP':!m&&t?'D_L2':'D_L',x=>a-.6*x)
+  curve(firm?'MFC':m&&t?'S_L2':'S_L',x=>firm?18:b+.5*x,1);dot(q,a-.6*q)
   read('L = '+round(q)+' · W = '+round(a-.6*q),'劳动量 '+round(q)+' · 工资 '+round(a-.6*q))
   if(firm)read('Hire while MRP exceeds the wage.','边际收益产品高于工资时增聘。')
   else if(m)read(t>0?'Fewer workers at each wage: supply shifts left.':t<0?'More workers at each wage: supply shifts right.':'Hold demand fixed. Change workers’ willingness to work.',t>0?'同一工资下愿意工作的人减少，供给左移。':t<0?'同一工资下愿意工作的人增加，供给右移。':'固定需求，改变劳动者的工作意愿。')
@@ -682,8 +725,9 @@ function model(key,mode=0,v=0,step=4){
   curve('Y_f',x=>65+.4*x,4);curve('Y',f);dot(q,f(q))
   read('Output gap = '+round(f(q)-65-.4*q),'产出缺口 = '+round(f(q)-65-.4*q))
   read(f(q)>65+.4*q?'Output exceeds potential.':'Output is below potential.',f(q)>65+.4*q?'高于潜在产出。':'低于潜在产出。')
- }else if(is('macro:3.1','macro:3.3','macro:3.4','macro:3.5','macro:3.6','macro:3.7','macro:3.8','macro:5.1','macro:5.7','output-gap')){
+ }else if(is('macro:3.1','macro:3.3','macro:3.4','macro:3.5','macro:3.6','macro:3.7','macro:3.8','macro:5.1','macro:5.7','output-gap')||spending){
   let a=200,b=0,z=100
+  if(spending)a-=40
   if(is('macro:3.1'))a+=t*40
   if(is('macro:3.3'))b+=t*40
   if(is('macro:3.4','macro:5.7'))z+=t*25
@@ -694,29 +738,46 @@ function model(key,mode=0,v=0,step=4){
   if(is('macro:5.1'))a+=([40,-40,0,0][m]+t*15)
   const x=(a-b)/2,p=x+b
   plot(178,190,is('output-gap')?B('Real GDP ($bn)','实际产出（十亿美元）'):B('Real GDP','实际 GDP'),B('Price level','价格水平'))
+  if(spending||is('macro:3.6','macro:3.7','macro:3.8','macro:5.1')){
+   const originalA=is('macro:3.8')?160:is('macro:3.7')?a:200
+   const sMove=b!==0
+   if(a!==originalA||sMove){
+    curve(sMove?'SRAS_0':'AD_0',x=>sMove?x:originalA-x,4,0,xmax,true)
+    dot(originalA/2,originalA/2,round(originalA/2),round(originalA/2),4)
+   }
+  }
   if(t&&is('macro:3.1','macro:3.3'))curve(is('macro:3.1')?'AD_0':'SRAS_0',x=>is('macro:3.1')?200-x:x,4,0,xmax,true)
   if(!is('macro:3.3','macro:3.4','macro:5.7'))curve('AD',x=>a-x)
   if(!is('macro:3.1','macro:3.4','macro:5.7'))curve('SRAS',x=>b+x,1)
-  if(is('macro:3.1','macro:3.3')){dot(100,is('macro:3.1')?a-100:b+100);if(is('macro:3.1'))read(t>0?'Higher autonomous spending shifts AD right.':t<0?'Lower autonomous spending shifts AD left.':'Start at the initial level of spending.',t>0?'自主支出增加，总需求右移。':t<0?'自主支出减少，总需求左移。':'从初始支出水平出发。')
+  if(is('macro:3.1','macro:3.3')){if(t)dot(100,100,'100','100',4);if(is('macro:3.1'))dot(a-100,100);else dot(100,b+100);if(is('macro:3.1'))read(t>0?'Higher autonomous spending shifts AD right.':t<0?'Lower autonomous spending shifts AD left.':'Start at the initial level of spending.',t>0?'自主支出增加，总需求右移。':t<0?'自主支出减少，总需求左移。':'从初始支出水平出发。')
    else read(t>0?'Higher input costs shift SRAS left.':t<0?'Lower input costs shift SRAS right.':'Start at the initial input cost.',t>0?'投入成本上升，短期总供给左移。':t<0?'投入成本下降，短期总供给右移。':'从初始投入成本出发。')}
   else{
    vertical('LRAS',z)
-   if(is('macro:3.4','macro:5.7')){if(z!==100)vertical('LRAS_0',100,4);dot(z,lower,round(z),null);read('Potential GDP: 100 → '+z,'潜在产出：100 → '+z);read(is('macro:5.7')?'A change in productive infrastructure changes output per worker and future capacity.':'Productivity or available inputs shift capacity.',is('macro:5.7')?'基础设施存量改变劳动生产率，进而改变未来生产能力。':'生产率或可用要素改变生产能力。')}
+   if(is('macro:3.4','macro:5.7')){if(z!==100)vertical('LRAS_0',100,4);dot(z,lower,round(z),null);read('Potential GDP: 100 → '+z,'潜在产出：100 → '+z);read(linked?'With more productive capital, potential output rises. This scale is illustrative.':is('macro:5.7')?'A change in productive infrastructure changes output per worker and future capacity.':'Productivity or available inputs shift capacity.',linked?'生产性资本增加，潜在产出提高。幅度仅作示意。':is('macro:5.7')?'基础设施存量改变劳动生产率，进而改变未来生产能力。':'生产率或可用要素改变生产能力。')}
    else{
     dot(x,p);dot(z,0,round(z),null)
     read('Y = '+round(x)+' · PL = '+round(p)+' · Y_f = '+z,'实际产出 '+round(x)+' · 价格水平 '+round(p)+' · 潜在产出 '+z)
-    if(is('macro:5.1')){
+    if(spending)read('Euro area: lower net exports reduce output and the price level in the short run.','欧元区净出口减少，短期实际产出和价格水平下降。')
+    else if(is('macro:5.1')){
      read(['Both raise AD.','Both lower AD.','Fiscal expansion vs monetary contraction.','Fiscal contraction vs monetary expansion.'][m],['两者都扩大总需求。','两者都收缩总需求。','扩张财政对紧缩货币。','紧缩财政对扩张货币。'][m])
      read(m<2?'Interest rate ambiguous.':'Output depends on relative strength. Real rate '+(m===2?'↑':'↓'),m<2?'利率方向不确定。':'产出看相对力度，实际利率'+(m===2?'上升':'下降'))
     }else if(is('macro:3.7'))read(t===1?'At potential: wage pressure subsides.':m?'Low unemployment → wages and costs rise → SRAS left.':'High unemployment → wages and costs fall → SRAS right.',t===1?'恢复潜在产出，工资调整压力消退。':m?'失业率偏低 → 工资与成本上升 → 短期总供给左移。':'失业率偏高 → 工资与成本下降 → 短期总供给右移。')
     else read('Output gap = '+round(x-z),'产出缺口 = '+round(x-z))
    }
   }
- }else if(is('macro:4.5','macro:4.7','macro:5.4','macro:5.5','macro:6.3','macro:6.4','macro:6.5','macro:6.6','forex-euro-shift')){
+ }else if(is('macro:5.4')){
+  const net=25*t
+  fact('Opening debt','期初债务',500)
+  fact('Net borrowing','净借款',net)
+  fact('Closing debt','期末债务',500+net)
+  read(net>0?'Deficit: debt increases.':net<0?'Surplus: debt falls.':'Balanced budget: debt unchanged.',net>0?'赤字使债务上升。':net<0?'盈余使债务下降。':'预算平衡，债务不变。')
+  read('Ignore other debt adjustments.','假设没有其他债务调整。')
+ }else if(is('macro:4.5','macro:4.7','macro:5.5','macro:6.3','macro:6.4','macro:6.5','macro:6.6','forex-euro-shift')){
   let money=is('macro:4.5'),fx=key.startsWith('macro:6.')||is('forex-euro-shift'),quiz=is('forex-euro-shift'),amt=quiz?30:25*t
   const a=160+(m||money?0:amt),b=60-(m&&!money?amt:0),x=money?50+amt:(a-b)/2,p=a-x
   plot(104,189,fx?B('Euros (bn)','欧元（十亿）'):money?'M':B('Loanable funds','可贷资金'),fx?'$/€':money?'i (%)':'r (%)')
   const scale=fx?100:20
+  if(amt&&money)vertical('MS_0',50,4)
   if(amt&&!money)curve(quiz?'D_1':(m?'S_':'D_')+(fx?'€':'LF')+'1',x=>m?60+x:160-x,4,0,104,true)
   curve(quiz?'D_2':money?'MD':'D_'+(fx?'€':'LF')+(!m&&amt?2:''),x=>a-x)
   if(money)vertical('MS',x)
@@ -724,18 +785,19 @@ function model(key,mode=0,v=0,step=4){
   dot(x,p,round(x),round(p/scale))
   if(amt)dot(50,110,'50',round(110/scale),4)
   read(fx?'$/€: 1.10 → '+round(p/100):'Rate: 5.5% → '+round(p/20)+'%',fx?'每欧元美元价：1.10 → '+round(p/100):'利率：5.5% → '+round(p/20)+'%')
-  if(is('macro:6.4'))read(!amt?'Try changing US or euro area imports.':m?(amt>0?'Euro area imports rise → euro supply rises.':'Fewer euro area imports → euro supply falls.'):(amt>0?'US imports rise → euro demand rises.':'Fewer US imports → euro demand falls.'),!amt?'试着改变两地的进口额。':m?(amt>0?'欧元区进口增加，欧元供给增加。':'欧元区进口减少，欧元供给减少。'):(amt>0?'美国进口增加，欧元需求增加。':'美国进口减少，欧元需求减少。'))
+  if(is('macro:6.4')&&linked)read('Lower US real returns raise demand for euro assets.','美国实际回报下降，欧元资产需求增加。')
+  else if(is('macro:6.4'))read(!amt?'Try changing US or euro area imports.':m?(amt>0?'Euro area imports rise → euro supply rises.':'Fewer euro area imports → euro supply falls.'):(amt>0?'US imports rise → euro demand rises.':'Fewer US imports → euro demand falls.'),!amt?'试着改变两地的进口额。':m?(amt>0?'欧元区进口增加，欧元供给增加。':'欧元区进口减少，欧元供给减少。'):(amt>0?'美国进口增加，欧元需求增加。':'美国进口减少，欧元需求减少。'))
   if(is('macro:6.6'))read('Assume stable risk and expectations. Net inflows to Europe '+(amt===0?'unchanged':(m?-amt:amt)>0?'rise.':'fall.'),'假设风险和预期不变，流入欧洲的净金融资本'+(amt===0?'不变。':(m?-amt:amt)>0?'增加。':'减少。'))
   if(is('macro:6.5'))read(p>110?'Euro area AD tends to shift left.':p<110?'Euro area AD tends to shift right.':'AD unchanged.',p>110?'欧元区总需求趋于左移。':p<110?'欧元区总需求趋于右移。':'总需求不变。')
   if(fx)read(p>110?'Euro appreciates. Euro area NX tends to fall.':p<110?'Euro depreciates. Euro area NX tends to rise.':'No change.',p>110?'欧元升值，欧元区净出口趋于减少。':p<110?'欧元贬值，欧元区净出口趋于增加。':'无变动。')
-  else if(is('macro:5.4'))read('Debt begins at 500. New debt = '+(500+amt)+' (net borrowing only).','期初债务 500，仅计净借款，期末为 '+(500+amt)+'。')
+  else if(is('macro:4.7'))read(m?'More saving lowers the rate. Less saving raises it.':'More borrowing raises the rate. Less borrowing lowers it.',m?'储蓄增加使利率下降，储蓄减少使利率上升。':'借款需求增加使利率上升，需求减少使利率下降。')
   else read(money?'Money market: nominal rate.':p>110?'Higher real rates reduce private investment, other things equal.':p<110?'Lower real rates raise private investment, other things equal.':'Initial real rate. Hold investment demand fixed.',money?'货币市场看名义利率。':p>110?'其他条件不变，实际利率上升会挤出私人投资。':p<110?'其他条件不变，实际利率下降会促进私人投资。':'初始实际利率，假设私人投资需求曲线不变。')
  }else if(is('macro:5.2','phillips-curve-points')){
   const f=x=>x<5?3+1.5*(5-x):3-2/3*(x-5),quiz=is('phillips-curve-points'),h=quiz?5:m?3+2*t:0
   plot(10,12,B('Unemployment (%)','失业率（%）'),B('Inflation (%)','通胀率（%）'));vertical('LRPC',5)
   curve('SRPC_1',f);if(h)curve('SRPC_2',x=>f(x)+h,1)
-  if(quiz){dot(3,6,'A:3',null);dot(5,3,'B:5');dot(8,1,'C:8');dot(8,6,null,'D:6',1)}
-  else {let x=m?6+t*.75:5+3*t;dot(x,f(x)+h);read('u = '+round(x)+'% · π = '+round(f(x)+h)+'%','失业率 '+round(x)+'% · 通胀率 '+round(f(x)+h)+'%');read(m?'Adverse supply shock shifts SRPC up.':'A demand shock moves along SRPC.',m?'不利供给冲击使短期菲利普斯曲线上移。':'需求冲击导致沿短期曲线移动。')}
+  if(quiz){dot(3,6,'A:3');dot(5,3,'B:5');dot(8,1,'C:8');dot(8,6,null,null,1);if(step>=3)points+=line(X(8),Y(6)-6,X(8),53,C[1],true)+txt(X(8),37,'D:8','middle',C[1])}
+  else {let x=m?6+t*.75:5+3*t;if(h||t)dot(5,3,'5','3',4);dot(x,f(x)+h);read('u = '+round(x)+'% · π = '+round(f(x)+h)+'%','失业率 '+round(x)+'% · 通胀率 '+round(f(x)+h)+'%');read(m?'Adverse supply shock shifts SRPC up.':'A demand shock moves along SRPC.',m?'不利供给冲击使短期菲利普斯曲线上移。':'需求冲击导致沿短期曲线移动。')}
  }else{
   let n=10+8*t
   if(is('micro:1.4','macro:1.3')){
@@ -807,7 +869,20 @@ function model(key,mode=0,v=0,step=4){
   }else throw Error('Unknown model: '+key)
  }
  function arrange(items,field,gap,min,max){
-  const list=items.filter((e,i)=>items.findIndex(x=>x.label===e.label)===i).sort((a,b)=>a[field]-b[field])
+  const list=items.filter((e,i)=>items.findIndex(x=>x.label===e.label&&Math.abs(x[field]-e[field])<.001)===i).sort((a,b)=>a[field]-b[field])
+  if(field==='x'&&items===xt){
+   // Center close ticks around the measured positions. Never move the point or its projection.
+   const groups=[]
+   for(const [i,a] of list.entries()){
+    groups.push({start:i,n:1,mean:a.x-i*gap})
+    while(groups.length>1&&groups.at(-1).mean<groups.at(-2).mean){
+     const tail=groups.pop(),g=groups.at(-1)
+     g.mean=(g.mean*g.n+tail.mean*tail.n)/(g.n+tail.n);g.n+=tail.n
+    }
+   }
+   for(const g of groups)for(let i=g.start;i<g.start+g.n;i++)list[i].pos=Math.max(min,Math.min(max-gap*(list.length-1),g.mean))+i*gap
+   return list
+  }
   let last=min-gap
   for(const a of list){last=a.pos=Math.max(last+gap,a[field])}
   last=max+gap
@@ -819,16 +894,21 @@ function model(key,mode=0,v=0,step=4){
  for(const a of arrange(labels,'y',big?45:38,70,287))guide+=line(a.x,a.y,market?496:464,a.pos,a.c,true)+txt(market?504:475,a.pos+6,a.label,'start',a.c)
  for(const a of arrange(roof,'x',108,253,437))guide+=line(a.x,65,a.pos,50,a.c)+txt(a.pos,37,a.label,'middle',a.c)
  for(const a of arrange(yt,'y',big?43:36,71,286))guide+=line(79,a.y,70,a.pos)+txt(64,a.pos+6,a.label,'end')
- for(const a of arrange(xt,'x',69,85,market?481:430))guide+=line(a.x,300,a.pos,305)+txt(a.pos,big?336:340,a.label,'middle')
+ for(const a of arrange(xt,'x',69,85,market?481:430))guide+=line(a.x,300,a.pos,big?305:312)+txt(a.pos,big?336:340,a.label,'middle')
  const axes=market?market+line(316,55,316,300)+line(316,300,489,300)+txt(316,35,B('Firm · P = MR','企业 · 价格 = 边际收益'))+txt(483,373,'q','end'):line(79,52,79,300)+line(79,300,453,300)+txt(16,37,ylab)+txt(552,376,xlab,'end')
- const figure=facts.length?'<div class="factlist">'+facts.map(([k,u],i)=>'<div '+(step<Math.min(i+1,3)?'style="visibility:hidden"':'')+'>'+k+'<b>'+u+'</b></div>').join('')+'</div>':('<svg viewBox="-12 0 590 390" role="img">'+body+axes+guide+'</svg>').replaceAll('<span ','<tspan ').replaceAll('</span>','</tspan>')
+ const figure=facts.length?'<div class="factlist">'+facts.map(([k,u],i)=>'<div '+(step<Math.min(i+1,3)?'style="visibility:hidden"':'')+'>'+k+'<b>'+u+'</b></div>').join('')+'</div>':('<svg viewBox="-12 0 590 390" role="img">'+body+axes+points+guide+'</svg>').replaceAll('<span ','<tspan ').replaceAll('</span>','</tspan>')
  return {figure,stats:stats.map(x=>'<div class="metric">'+x+'</div>').join('')}
 }
-function typeset(s) {
+function typeset(s,labor=false) {
+ // PL is the macro price level. Only labor-input prices use P sub L.
+ if(labor)s=s.replace(/\bPL\b/g,'P<sub>L</sub>')
  return s.replace(/\bpi(?=\b|_)/g,'π')
   .replace(/([₀₁₂₃₄₅₆₇₈₉]+)/g,(_,x)=>'<sub>'+[...x].map(c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).join('')+'</sub>')
   .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g,(_,x)=>'<sup>'+[...x].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')+'</sup>')
-  .replace(/\b([DS])([$€])(?![\d])/g,'$1<sub>$2</sub>').replace(/\b(MP|AP|P|MRP)([LK])\b/g,'$1<sub>$2</sub>')
+  .replace(/\b([DS])(LF|L)\b/g,'$1<sub>$2</sub>').replace(/\b([LW])(m|c|f)\b/g,'$1<sub>$2</sub>')
+  .replace(/\b(MRP|MRC|MFC)([1-9])\b/g,'$1<sub>$2</sub>').replace(/\bP(opt|soc|mkt|t|f)\b/g,'P<sub>$1</sub>')
+  .replace(/\b([DS])([$€])(?![\d])/g,'$1<sub>$2</sub>').replace(/\b(MP|AP|MRP)([LK])\b/g,'$1<sub>$2</sub>')
+  .replace(/\bPK\b/g,'P<sub>K</sub>')
   .replace(/_{2,}/g,'□').replace(/([_^])(?:\{([^{}]+)\}|([A-Za-z0-9$]+(?:_[A-Za-z0-9$]+)*|[\u4e00-\u9fff]+))/g,
   (_,op,a,b)=>{const tag=op==='_'?'sub':'sup';return '<'+tag+'>'+(a||b).replaceAll('_',' ')+'</'+tag+'>'})
   .replace(COMPACT_SUB_RE, (token)=>token.replace(/(mc|opt|soc|mkt|LR|xy|[dcmes12iw])$/, '<sub>$1</sub>'))
@@ -840,7 +920,7 @@ function draw(el,step){
  if(hash===el.dataset.hash)return
  const data=model(key,mode,val,isLab?4:step)
  frame.innerHTML=data.figure
- area.innerHTML=typeset(data.stats)
+ area.innerHTML=typeset(data.stats,key==='micro:5.3')
  el.querySelectorAll('button[data-mode]').forEach(b=>{b.classList.toggle('active',+b.dataset.mode===mode);b.setAttribute('aria-pressed',+b.dataset.mode===mode)})
  const control=el.querySelector('input')
  if(control){
@@ -891,6 +971,7 @@ function panels(target){
   if(svg.getAttribute('viewBox')!==box)svg.setAttribute('viewBox',box)
  }
  for(const el of root.querySelectorAll('.overflow-plot'))el.classList.remove('overflow-plot')
+ for(const table of root.querySelectorAll('table.split-rows'))table.classList.remove('split-rows')
  if(!mini.matches){
   if(pieces.length){pieces=[];partsButton.hidden=true;document.querySelectorAll('[data-inactive-part]').forEach(e=>e.removeAttribute('data-inactive-part'))}
   return
@@ -951,6 +1032,7 @@ function panels(target){
   if(height>0)children.push(el)
  }
  for(const table of inner.querySelectorAll('table')){
+  if(table.getBoundingClientRect().height>limit)table.classList.add('split-rows')
   const heads=[...table.querySelectorAll('th')].map(c=>c.querySelector(isZh()?'.t-zh':'.t-en')?.textContent||c.textContent)
   for(const row of table.querySelectorAll('tbody tr'))[...row.cells].forEach((c,i)=>c.dataset.col=heads[i])
  }
@@ -1069,7 +1151,7 @@ parseHash();
     ['MR', 'MR', 'Marginal Revenue', '边际收益'],
 
     // Factor Markets & Externalities
-    ['MRP', 'MRP', 'Marginal Revenue Product', '边际收益产量'],
+    ['MRP', 'MRP', 'Marginal Revenue Product', '边际收益产品'],
     ['MRC', 'MRC', 'Marginal Resource Cost', '边际要素成本'],
     ['MFC', 'MFC', 'Marginal Factor Cost', '边际要素成本'],
     ['MPB', 'MPB', 'Marginal Private Benefit', '边际私人收益'],
@@ -1177,14 +1259,14 @@ parseHash();
   }
 
   if (CTX.course==='macro' && CTX.unit>=2) ENTRIES.push(['MB','MB','Monetary Base','基础货币'],['TR','TR','Transfer Payments','转移支付']);
-  ENTRIES.push(['SRATC','SRATC','Short-run average total cost','短期平均总成本'],['D_€','D_€','Demand for euros','欧元需求'],['S_€','S_€','Supply of euros','欧元供给'],['S_L','S_L','Labor supply','劳动供给'],['P_f','P_f','Price floor','最低限价'],['P_t','P_t','Price with tariff','含税价格'],['S_tax','S_tax','Supply after tax','税后供给']);
+  ENTRIES.push(['SRATC','SRATC','Short-run average total cost','短期平均总成本'],['D_€','D_€','Demand for euros','欧元需求'],['S_€','S_€','Supply of euros','欧元供给'],['D_L','D_L','Labor demand','劳动需求'],['S_L','S_L','Labor supply','劳动供给'],['P_c','P_c','Price ceiling','最高限价'],['P_f','P_f','Price floor','最低限价'],['P_t','P_t','Price with tariff','含税价格'],['S_tax','S_tax','Supply after tax','税后供给']);
   const DICT = new Map();
   for (const [tok, key, en, zh] of ENTRIES) DICT.set(tok, { tok, key, en, zh });
 
   const escRe = (s) => s.replace(/[.*+?^()|[\]{}\\]/g, '\\$&').replace(/\$/g, '\\$');
   const sortedTokens = [...DICT.keys()].sort((a, b) => b.length - a.length);
   const TOKEN_RE = new RegExp('(?<![A-Za-z0-9_])(' + sortedTokens.map(escRe).join('|') + ')(?![A-Za-z0-9_ₓᵧ])', 'g');
-  const AP_EXAM_FOLLOW_RE = /^\s*(?:Micro|Macro|Practice|Distinction|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
+  const AP_EXAM_FOLLOW_RE = /^(?:-style|风格)|^\s*(?:Micro|Macro|Practice|Distinction|Exam|FRQ|MCQ|Trap|Capstone|Drill|Score|Bank|CED|Econ|Course|Test|Question)/i;
   const AD_BEFORE_AS_RE = /AD\s*(?:[–—\-/&]|and|与|和)?\s*$/;
   const CJK_RE = /[\u4e00-\u9fff]/;
 
