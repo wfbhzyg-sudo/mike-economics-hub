@@ -85,7 +85,7 @@ test('overview-only grades and mock-only results support an opening without inve
   const legacy=await renderStudentReport(r,f,{...state,opening:'微观得分率为 80%。DeepSeek 建议：先画出均衡点。'});
   assert(!/deepseek/i.test(legacy));assert(legacy.includes('微观得分率为 80%。先画出均衡点。'));
   const fallback=await renderStudentReport(r,f,{...state,opening:'来自 DEEPSEEK。'});
-  assert(!/deepseek/i.test(fallback));assert(fallback.includes(recordOpening(f.opening)));
+  assert(!/deepseek/i.test(fallback));assert.match(fallback,/当前均分 0%/);assert.match(fallback,/最近一次自主模考正确率 75%/);
   assert.match(modelOpening({...answer,nextStep:'DeepSeek 建议你先标出均衡点。'},f.opening),/。你先标出均衡点。$/);
   assert.equal(modelOpening({...answer,nextStep:'先画图，再询问 DeepSeek。'},f.opening),'本期 1 份已出分的微观作业，平均得分率为 0%。宏观最近一次自主模考正确率为 75%。');
   assert(page.indexOf('id="opening-title"')<page.indexOf('<section class="report-course"'));
@@ -107,12 +107,13 @@ test('exam comment follows each displayed classroom band, including cached and r
   const [micro,macro]=r.courses;
   for(const level of [1,2,3,4,5]){
     micro.evidence.index={level};
-    assert.match(examOpening([micro]),new RegExp('实考很有可能拿到 '+level+' 分。$'));
+    assert.match(examOpening([micro]),new RegExp('课堂参考 '+level+' 档'));
   }
   macro.evidence.index={level:3};
   const f=buildReportAnalysis(r),cached={opening:'以前生成的评语'};
   const text=reportPanels(r,f,cached).opening;
-  assert.match(text,/在微观实考中很有可能拿到 5 分，在宏观实考中很有可能拿到 3 分/);
+  assert.match(text,/micro .*课堂参考 5 档.*\nmacro .*课堂参考 3 档/);
+  assert.doesNotMatch(text,/实考|预测/);
   for(const readOnly of [true,false]){
     const page=await renderStudentReport(r,f,cached,{readOnly});
     assert(page.includes(text));assert(!page.includes(cached.opening));

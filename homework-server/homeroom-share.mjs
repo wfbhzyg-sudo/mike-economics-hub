@@ -3,7 +3,7 @@ import {assert} from './validation.mjs';
 import {PERIODS} from '../homework/learning-analytics-model.js';
 import {readStudentReport} from './student-report.mjs';
 import {renderStudentReport} from './student-report-view.mjs';
-import {buildReportAnalysis, reportScope, reportState} from './student-report-analysis.mjs';
+import {buildReportAnalysis, homeroomState} from './student-report-analysis.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const grantId = (teacher, room) => 'homeroom-share:'+hash(JSON.stringify([teacher,room]));
@@ -96,5 +96,5 @@ export async function readShare({db,authorization,input,correctionReview,reportA
     availableClasses:async()=>access.classes,availableStudents:async()=>roster,correctionReview});
   assert(report.homeroom===grant.room,'学生行政班已变更',403);
   const facts=buildReportAnalysis(report);
-  return {html:await renderStudentReport(report,facts,await reportState(db,reportScope(grant.teacherId,query),facts),{readOnly:true})};
+  return {html:await renderStudentReport(report,facts,await homeroomState(db,grant.teacherId,query,facts,report,roster.find(s=>s.id===input.student)?.classIds||[]),{readOnly:true})};
 }

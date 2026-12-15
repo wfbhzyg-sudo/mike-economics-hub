@@ -57,3 +57,13 @@
 }
 
 .link-manager .homeroom-tag{display:inline-block;vertical-align:middle;font:600 12px/1.7 system-ui;color:#51436d;background:#f0ecf6;padding:0 7px;border-radius:5px}
+
+#exports{display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:100%;margin:10px 0}
+#exports button{margin:0;min-height:44px;font-size:15px}
+#export-status{font-size:14px;flex-basis:100%;overflow-wrap:anywhere}
+#export-status:empty,.report-tools #status:empty{display:none}
+@media(max-width:760px){
+  #exports{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  #exports button{padding:0 4px;font-size:14px}
+  #exports #save,#export-status{grid-column:1/-1}
+}

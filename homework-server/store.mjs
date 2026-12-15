@@ -303,6 +303,8 @@ export function createStore(connectionString, schema = "homework") {
           'makeupFor',data->'makeupFor','makeupForByClass',data->'makeupForByClass','examScoreChoices',data->'examScoreChoices',
           'assessmentCategory', data->'assessmentCategory', 'scoreMode', data->'scoreMode', 'offlineType', data->'offlineType', 'libraryCollection', data->'libraryCollection', 'performanceTransfer', data->'performanceTransfer',
           'opensAt', data->'opensAt', 'createdAt', data->'createdAt', 'dueAt', data->'dueAt',
+          'allowLate',data->'allowLate','lateUntil',data->'lateUntil','timeLimitMinutes',data->'timeLimitMinutes',
+          'personalRule',(SELECT r FROM jsonb_array_elements(CASE WHEN jsonb_typeof(data->'accommodations')='array' THEN data->'accommodations' ELSE '[]'::jsonb END) r WHERE r->>'studentId'=$2 LIMIT 1),
           'forStudent', coalesce(((data->'classIds' ?| $3::text[] AND ${audienceSql('$5','$2')}) OR a.id=ANY($4::text[]) OR snapshot.person IS NOT NULL),false),
           'offlineEdition',jsonb_build_object('scorePolicy',data#>'{offlineEdition,scorePolicy}'),
           'recipient', snapshot.person) AS work

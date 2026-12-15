@@ -1,3 +1,4 @@
+import {missingWork,canMakeUp,timeLabel,mockDelta,stageOpening} from './report-highlights.mjs';
 import {subjectInfo} from '../homework/subject-catalog.js';
 import {examOpening,openingEvidence,modelOpening} from './student-report-opening.mjs';
 import {deepseek} from './ai.mjs';
@@ -37,6 +38,31 @@ export function buildReportAnalysis(report) {
       add('O','可回看的错题','用原题再练一遍',ref+'保留了原作答，可以对照失分步骤订正。',ref+'仍待订正。',m.assignmentId,{pending:c.pending},10);
       add('plan','订正原题','订正第 '+m.questionNumber+' 题','回看'+ref+'，先圈出第一次判断发生偏差的那一步。',ref+'仍待订正。',m.assignmentId,{pending:c.pending},130);
     }
+    for(const {assignment:a} of c.cells.filter(missingWork)){
+      const title='《'+a.title+'》',basis=title+'原截止时间为 '+timeLabel(a.dueAt)+'，尚未提交。';
+      add('T','逾期未交','逾期未交',basis,basis,a.id,{},500);
+      const open=canMakeUp(a,report.at);
+      add('now','补交核对',open?'优先补交':'核对缺交记录',
+        open?'请'+(a.lateUntil?'在 '+timeLabel(a.lateUntil)+' 前':'尽快')+'完成并提交'+title+'。':'请与老师核对'+title+'的提交情况，需要补交时先确认开放时间。',
+        basis,a.id,{},500);
+    }
+    if(c.trend<=-5){
+      const text='最近三份已出分记录的均分较此前三份下降 '+Math.abs(c.trend)+' 个百分点。';
+      add('W','近期下降','近期成绩回落',text,text,null,{trend:c.trend},300);
+      add('plan','复盘','复盘近期失分','重做最近三份练习中失分最多的一题，对照评分点写出改正理由。',text,null,{},45);
+    }
+    const weak=(c.chapters?.weak||[]).slice(0,2);
+    if(weak.length){
+      const names=weak.map(t=>t.id+' '+(t.titleZh||t.name)).join('、');
+      const text=weak.map(t=>t.id+' '+(t.titleZh||t.name)+'首答得分率 '+t.band.value+'%（'+t.count+' 题'+(t.count<5?'，样本较少':'')+'）').join('，')+'。';
+      add('W','薄弱章节','章节巩固',text,text,null,{},65);
+      add('plan','章节练习','复习 '+weak.map(t=>t.id).join(' 和 '),'回看'+names+'，各选一道错题，独立重做后写下错因。',text,null,{},90);
+    }
+    const delta=mockDelta(c);
+    if(delta>0&&report.includeMock!==false){
+      const text='自主模考最近一次比首次提高 '+delta+' 个百分点。';
+      add('S','模考进步','自主模考有进步',text,text,null,{delta},60);
+    }
     const outstanding=c.cells.filter(cell=>cell.status==='todo'&&cell.label!=='尚未开放'&&!cell.assignment.offline&&cell.assignment.format!=='score');
     for(const cell of outstanding){
       const a=cell.assignment,end=Date.parse(a.dueAt),remaining=end-at;
@@ -44,7 +70,7 @@ export function buildReportAnalysis(report) {
       if(remaining>=0&&remaining<=2*day){
         const text=title+'将于'+localDate.format(end)+'截止，当前尚无提交。';
         add('T','临近作业截止','留意最近的截止时间',text,basis,a.id,{dueAt:new Date(end).toISOString()},-end);
-        add('now','应交作业临近截止','先完成最近到期的作业',text,basis,a.id,{dueAt:new Date(end).toISOString()},-end);
+        add('now','应交作业临近截止','安排即将到期的作业','预留一段不受打扰的时间，在'+localDate.format(end)+'前提交'+title+'。',basis,a.id,{dueAt:new Date(end).toISOString()},-end);
       }else if(!Number.isFinite(end)||remaining>0){
         add('O','已开放的作业','用已开放的作业练习',title+'现可作答。先独立完成，再回看无法确定的题。',basis,a.id,{},5);
         add('plan','应交作业','安排下一份作业',title+'现可作答，可以安排一次独立练习。',basis,a.id,{},5);
@@ -71,7 +97,7 @@ export function buildReportAnalysis(report) {
   }
   for(const slot of slots)candidates[slot]=candidates[slot].sort((a,b)=>b.rank-a.rank).slice(0,4);
   const opening=openingEvidence(report);
-  const version=hash(JSON.stringify([4,candidates,opening]));
+  const version=hash(JSON.stringify([5,candidates,opening,stageOpening(report)]));
   return {candidates,opening,examOpening:examOpening(report.courses),version};
 }
 
@@ -155,9 +181,9 @@ export function teacherTasks(tasks,at){
 
 export async function reportState(db,scope,facts){
   const [ai,editor]=await Promise.all([db.get('report-bento-ai:'+scope+':'+facts.version),db.get('report-bento-edit:'+scope)]);
-  return {ai:ai?.selections||{},opening:ai?.opening||null,edits:editor?.edits||{},revision:editor?.revision||0,hasAI:Boolean(ai),tasks:editor?.tasks||[]};
+  return {openingText:editor?.openingText,ai:ai?.selections||{},opening:ai?.opening||null,edits:editor?.edits||{},revision:editor?.revision||0,hasAI:Boolean(ai),tasks:editor?.tasks||[]};
 }
-export async function editReport(db,scope,facts,body,report){
+export async function editReport(db,scope,facts,body,report,shareId){
   assert(body.version===facts.version,'学习记录已更新，请刷新报告后修改',409);
   const fact=Object.values(facts.candidates).flat().find(f=>f.ref===body.ref);
   const custom=body.action==='task';
@@ -165,6 +191,8 @@ export async function editReport(db,scope,facts,body,report){
     assert(report.courses.some(c=>c.course===body.course)&&typeof body.important==='boolean','请选择本报告的学科和重要性');
     assert(typeof body.title==='string'&&body.title.trim()&&body.title.trim().length<=40&&typeof body.text==='string'&&body.text.trim().length<=160,'任务标题限 40 字，说明限 160 字');
     assert(!body.due||typeof body.due==='string'&&Number.isFinite(Date.parse(body.due))&&Date.parse(body.due)>=Date.parse(report.at),'请选择尚未到达的办理时间');
+  }else if(body.action==='edit-opening'){
+    assert(typeof body.text==='string'&&body.text.trim().length<=300,'阶段总评限 300 字');
   }else if(body.action!=='remove-task'){
     assert(fact&&typeof body.text==='string'&&body.text.trim().length<=160,'请选择报告中的依据，评语最多 160 字');
   }
@@ -173,19 +201,58 @@ export async function editReport(db,scope,facts,body,report){
     const old=await db.get(id,client);
     assert((old?.revision||0)===body.revision,'报告已在其他页面修改，请刷新后再保存',409);
     const edits={...old?.edits};
+    let openingText=old?.openingText;
     let tasks=old?.tasks||[];
     if(custom){
       const task={course:body.course,subject:report.courses.find(c=>c.course===body.course).label,title:body.title.trim(),text:body.text.trim(),
         due:body.due?new Date(body.due).toISOString():'',important:body.important};
       task.id='task-'+hash(JSON.stringify(task)).slice(0,20);
-      const current=teacherTasks(tasks,report.at)[reminderSlot(task,Date.parse(report.at))];
-      assert(!current||current.ref===body.ref||current.ref===task.id,'这个象限已有教师任务，请打开原任务修改',409);
+      assert(body.ref||tasks.some(t=>t.id===task.id)||tasks.filter(t=>!t.due||Date.parse(t.due)>=Date.parse(report.at)).length<3,'已有三项任务，请先编辑或移除一项');
       if(body.ref)assert(tasks.some(t=>t.id===body.ref),'原任务已更新，请刷新报告',409);
       tasks=tasks.filter(t=>t.id!==task.id&&t.id!==body.ref).concat(task);
     }else if(body.action==='remove-task'){
       assert(tasks.some(t=>t.id===body.ref),'任务已更新',409);
       tasks=tasks.filter(t=>t.id!==body.ref);
-    }else if(body.text.trim())edits[fact.ref]=body.text.trim();else delete edits[fact.ref];
-    await db.put('report-bento-edit',{id,edits,tasks,revision:(old?.revision||0)+1},client);
-  },id);
+    }else if(body.action==='edit-opening')openingText=body.text.trim();
+    else if(body.text.trim())edits[fact.ref]=body.text.trim();else delete edits[fact.ref];
+    const edit={id,edits,tasks,openingText,revision:(old?.revision||0)+1};
+    await db.put('report-bento-edit',edit,client);
+    if(shareId){
+      const shared=await db.get(shareId,client)||{id:shareId};
+      if(body.action==='edit-opening'){
+        shared.openingText=openingText;
+        shared.courses=report.courses.map(c=>c.course);
+      }else if(body.action==='edit'){
+        shared.edits={...shared.edits};
+        if(edits[body.ref])shared.edits[body.ref]=edits[body.ref];else delete shared.edits[body.ref];
+      }else{
+        shared.tasks=(shared.tasks||[]).filter(t=>t.scope!==scope&&(!t.due||Date.parse(t.due)>=Date.parse(report.at)))
+          .concat(tasks.map(t=>({...t,scope})));
+      }
+      await db.put('report-shared',shared,client);
+    }
+  },shareId||id);
+}
+
+export const reportShareId=(teacher,student)=>'report-shared:'+hash(JSON.stringify([teacher,student]));
+
+// Resolve only after the live homeroom membership and teacher authorization checks.
+export async function homeroomState(db,teacher,query,facts,report,classIds=[]){
+  const student=query.get('student'),scope=reportScope(teacher,query);
+  const courses=new Set(report.courses.map(c=>c.course));
+  const legacy=[...new Set(classIds.flatMap(id=>[id,id.replace(/^bookself-class:/,''), 'bookself-class:'+id.replace(/^bookself-class:/,'')]))]
+    .flatMap(id=>['','all'].map(period=>'report-bento-edit:'+reportScope(teacher,new URLSearchParams({student,class:id,period}))));
+  const [exact,shared,older]=await Promise.all([
+    reportState(db,scope,facts),db.get(reportShareId(teacher,student)),
+    legacy.length&&db.getMany?db.getMany(legacy,undefined,'report-bento-edit'):[]
+  ]);
+  const tasks=new Map();
+  for(const source of [exact,shared,...older]){
+    for(const task of source?.tasks||[]){
+      if(courses.has(task.course)&&!tasks.has(task.id))tasks.set(task.id,task);
+    }
+  }
+  const fallback=shared?.courses?.length&&shared.courses.every(id=>courses.has(id))?shared.openingText:'';
+  return {...exact,openingText:exact.openingText??fallback,tasks:[...tasks.values()],
+    edits:Object.assign({},...older.map(x=>x.edits),shared?.edits,exact.edits)};
 }

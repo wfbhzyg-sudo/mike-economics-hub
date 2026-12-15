@@ -1,3 +1,4 @@
+import {lessonFocus} from '../homework/lesson-focus.js';
 import {categoryOf} from '../homework/assessment-category.js';
 import {classKey} from '../homework/course-scope.js';
 import {scoreBand} from '../homework/score-bands.js';
@@ -53,8 +54,8 @@ export function chaptersFor(course,cells,units,bank,mistakes,unitFilter=''){
       }
     }
   }
-  const rows=[...topics.values()].sort((a,b)=>order(a.id,b.id)).map(t=>({...t,recovered:round(t.recovered),band:scoreBand(t.possible?t.earned/t.possible*100:null)}));
-  const weak=rows.filter(t=>t.count>=5&&t.earned/t.possible<.8).sort((a,b)=>a.earned/a.possible-b.earned/b.possible||b.open+b.waiting-a.open-a.waiting||b.count-a.count||order(a.id,b.id)).slice(0,5);
+  const rows=[...topics.values()].sort((a,b)=>order(a.id,b.id)).map(t=>({...t,titleZh:lessonFocus[course+':'+t.id]?.titleZh||'',titleEn:lessonFocus[course+':'+t.id]?.titleEn||t.name,recovered:round(t.recovered),band:scoreBand(t.possible?t.earned/t.possible*100:null)}));
+  const weak=rows.filter(t=>t.count>=3&&t.earned/t.possible<.8).sort((a,b)=>a.earned/a.possible-b.earned/b.possible||b.open+b.waiting-a.open-a.waiting||b.count-a.count||order(a.id,b.id)).slice(0,5);
   return {topics:rows,weak,coverage};
 }
 

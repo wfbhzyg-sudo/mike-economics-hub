@@ -1,3 +1,4 @@
+import {personalTiming} from './individual-deadlines.mjs';
 import {examColumns,examChartRows,papersOf,paperApplies} from '../homework/exam-groups.js';
 import {subjectIds,subjectInfo} from '../homework/subject-catalog.js';
 import {classKey, courseLabel, assignmentCourse, singleClassCourse} from '../homework/course-scope.js';
@@ -75,6 +76,16 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   const mistakes = mistakeRows(raw,assignments,notes).map(m => attachReview(m,reviewIndex.get(JSON.stringify([m.submissionId,m.questionId])),grades.get(m.submissionId)));
   // Include assigned work even when a historical recipient never submitted it.
   const history = assignmentHistory({submissions,assignments},person,columns);
+  // Display the student's own deadlines without moving work across reporting periods.
+  for(const cell of history){
+    const a=cell.assignment;
+    if(a.personalRule)cell.assignment=personalTiming(a,id,a.personalRule);
+    if(['todo','missing'].includes(cell.status)){
+      const open=Date.parse(a.opensAt)>+at,late=Date.parse(cell.assignment.dueAt)<+at;
+      cell.status=!open&&late?'missing':'todo';
+      cell.label=open?'尚未开放':late?'未交':'待完成';
+    }
+  }
   if(personal && chaptersOnly){
     const chapters=chaptersFor(wanted,history,units,bankById,mistakes,unit);
     return {courses:[{course:wanted,chapters}]};

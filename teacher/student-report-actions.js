@@ -34,6 +34,7 @@ function applyPanels(data){
     document.getElementById('opening-source').textContent=data.openingSource;
   }
   if(dialog.open){deferred=data;return;}
+  if(data.wechat)main.dataset.wechatSummary=data.wechat;
   for(const id of ['tasks','swot'])document.getElementById(id).innerHTML=data[id];
   main.dataset.revision=String(data.revision);
   main.dataset.analysis=data.hasAI?'ready':'available';
@@ -54,7 +55,7 @@ async function requestReport(action,values={}){
   return data;
 }
 async function analyze(){
-  const exports=document.querySelectorAll('#save');
+  const exports=document.querySelectorAll('#save,#save-desktop,#copy-wechat');
   for(const button of exports)button.disabled=true;
   retry.hidden=true;statusLine.textContent='正在撰写评语，完成后即可导出。';
   try{applyPanels(await requestReport('analyze'));statusLine.textContent='';}
@@ -104,13 +105,29 @@ document.getElementById('remove-task').onclick=async()=>{
   try{const panels=await requestReport('remove-task',{ref:dialog.dataset.ref,revision:Number(main.dataset.revision)});deferred=panels;dialog.close();}
   catch(error){statusLine.textContent=error.message;}
 };
-const saveImage=document.getElementById('save');
-saveImage.onclick=async()=>{
-  if(saveImage.disabled)return;
-  saveImage.disabled=true;const label=saveImage.textContent;saveImage.textContent='正在保存…';
-  try{
-    const {saveReportPng}=await import('/teacher/report-png.js');
-    await saveReportPng(main);statusLine.textContent='';
-  }catch(error){statusLine.textContent='长图未保存，请重试。'+(error.message||'');}
-  finally{saveImage.disabled=false;saveImage.textContent=label;}
+
+import('/assets/report-png.js?v=family1').then(({bindReportTools})=>bindReportTools(()=>main));
+const openingDialog=document.getElementById('opening-dialog'),openingForm=document.getElementById('opening-form');
+document.getElementById('edit-opening').onclick=()=>{
+  openingForm.querySelector('textarea').value=document.getElementById('opening-text').textContent;
+  openingForm.querySelector('small').textContent='';
+  openingDialog.showModal();
 };
+document.getElementById('close-opening').onclick=()=>openingDialog.close();
+async function saveOpening(text){
+  const controls=openingDialog.querySelectorAll('button,textarea');
+  for(const el of controls)el.disabled=true;
+  try{
+    const panels=await requestReport('edit-opening',{text,revision:Number(main.dataset.revision)});
+    applyPanels(panels);openingDialog.close();
+    statusLine.textContent=text?'阶段总评已保存。':'已恢复自动总评。';
+  }catch(error){openingForm.querySelector('small').textContent=error.message;}
+  finally{for(const el of controls)el.disabled=false;}
+}
+openingForm.onsubmit=e=>{
+  e.preventDefault();
+  const text=openingForm.querySelector('textarea').value.trim();
+  if(!text||text.length>300){openingForm.querySelector('small').textContent='请填写 1 至 300 字的总评。';return;}
+  saveOpening(text);
+};
+document.getElementById('reset-opening').onclick=()=>saveOpening('');

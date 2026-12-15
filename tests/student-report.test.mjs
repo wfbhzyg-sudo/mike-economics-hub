@@ -44,8 +44,8 @@ test('trend preserves internal gaps and distinguishes zero from missing in skill
   assert.equal((trend.match(/class="first-dot"/g)||[]).length,1);
   assert.match(trend,/最早 · 首答 0%/);assert.match(trend,/最近 · 最终 60%/);
   assert.doesNotMatch(trend,/class="gap final-line"/);
-  assert.match(trend,/划线不完整因为有未交作业/);
-  assert.doesNotMatch(trendFigure({cells:[{status:"pending",assignment:{title:"待批"}}]}),/划线不完整/);
+  assert.match(trend,/× 表示逾期未交/);
+  assert.doesNotMatch(trendFigure({cells:[{status:"pending",assignment:{title:"待批"}}]}),/× 表示逾期未交/);
   assert.doesNotMatch(trend,/class="gap first-line"/);
   assert.equal((bars.match(/class="rr-skill"/g)||[]).length,4);
   assert.equal((bars.match(/待积累/g)||[]).length,2);
@@ -64,9 +64,9 @@ test('the editorial report keeps the teacher’s words and shows empty states on
   assert.match(body,/本期尚无作业或模考记录/);
   assert.match(body,/<details class="evidence-note report-unavailable"><summary>本期暂无可展示数据/);
   assert.doesNotMatch(body,/<section class="rr-card exam-panel">/);
-  assert.match(body,/保存长图/);assert.doesNotMatch(body,/代表性作业|class="radar"/);
+  assert.match(body,/保存微信长图/);assert.doesNotMatch(body,/代表性作业|class="radar"/);
   const active=await renderStudentReport({...report,courses:[{...course,trend:0,mockHistory:[{date:'2026-11-20',rate:0,seconds:60}]}]});
-  assert.match(active,/近期变化¹/);assert.match(active,/正确率 0%，用时 1 分 0 秒/);
+  assert.match(active,/近期变化按最近三份/);assert.match(active,/正确率 0%，用时 1 分 0 秒/);
 });
 
 

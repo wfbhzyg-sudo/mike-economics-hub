@@ -1,3 +1,4 @@
+import {placement} from './report-highlights.mjs';
 import {subjectInfo} from '../homework/subject-catalog.js';
 import {resultParts} from './student-report.mjs';
 
@@ -5,14 +6,8 @@ const subjects = {mixed:'综合',unknown:'未分类'};
 const round = n => Math.round(n*10)/10;
 
 export function examOpening(courses) {
-  const scores=[];
-  for(const course of courses){
-    const subject=subjectInfo(course.course),level=course.evidence?.index?.level;
-    if(subject?.apReference && Number.isInteger(level) && level>=1 && level<=5){
-      scores.push(courses.length===1 ? '实考很有可能拿到 '+level+' 分' : '在'+subject.short+'实考中很有可能拿到 '+level+' 分');
-    }
-  }
-  return scores.length?'如果你继续努力，把还没掌握扎实的章节逐一弄清楚，那么'+scores.join('，')+'。':'';
+  return courses.filter(c=>['micro','macro'].includes(c.course)&&placement(c))
+    .map(c=>subjectInfo(c.course).short+' · '+placement(c)).join(' ');
 }
 
 // The model receives compact, scoped facts. Each observation can be reproduced

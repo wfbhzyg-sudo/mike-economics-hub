@@ -1056,13 +1056,13 @@ export async function createHomework({externalAuth} = {}) {
         teacher();
         const {readStudentReport}=await import('./student-report.mjs');
         const {renderStudentReport,reportPanels}=await import('./student-report-view.mjs');
-        const {buildReportAnalysis,reportScope,reportState,personalizeReport,editReport}=await import('./student-report-analysis.mjs');
+        const {buildReportAnalysis,reportScope,reportState,personalizeReport,editReport,reportShareId}=await import('./student-report-analysis.mjs');
         const report=await readStudentReport({db,teacherId:user.id,query:url.searchParams,availableClasses,availableStudents,correctionReview});
         const facts=buildReportAnalysis(report),scope=reportScope(user.id,url.searchParams);
         if(method==='POST'){
           const b=await body(req);
           assert(b.version===facts.version,'学习记录已更新，请刷新报告',409);
-          if(['edit','task','remove-task'].includes(b.action))await editReport(db,scope,facts,b,report);
+          if(['edit','edit-opening','task','remove-task'].includes(b.action))await editReport(db,scope,facts,b,report,reportShareId(user.id,url.searchParams.get('student')));
           else{
             assert(b.action==='analyze','未知的报告操作');
             await personalizeReport(db,decrypt,scope,facts);

@@ -37,10 +37,11 @@ function storedDeflate(append){
   };
 }
 
-async function renderImage(main){
+async function renderImage(main,mode){
+  const pageWidth=mode==='desktop'?1040:680;
   const paint=await loadPainter(),frame=document.createElement('iframe');
   frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;
-  frame.style.cssText='position:fixed;left:-12000px;top:0;width:1040px;height:900px;border:0;pointer-events:none';
+  frame.style.cssText='position:fixed;left:-12000px;top:0;width:'+pageWidth+'px;height:900px;border:0;pointer-events:none';
   document.body.append(frame);
   try{
     const d=frame.contentDocument;
@@ -48,22 +49,12 @@ async function renderImage(main){
     d.open();d.write('<!doctype html><html lang="zh-CN"><head></head><body></body></html>');d.close();
     for(const s of main.ownerDocument.querySelectorAll('head style'))d.head.append(d.importNode(s,true));
     const paper=d.importNode(main,true);
-    paper.classList.add('report-export');
-    paper.querySelectorAll('.actions,.online-only,template').forEach(x=>x.remove());
-    // Only the card summary belongs in the export. The expandable evidence
-    // stays in the interactive report.
-    for(const details of paper.querySelectorAll('.sw details, .task details')){
-      const summary=details.querySelector('summary');
-      if(!summary)continue;
-      const card=d.createElement('div');
-      card.className='proof';
-      card.append(...summary.childNodes);
-      details.replaceWith(card);
-    }
+    paper.classList.add('report-export','report-export-'+mode);
+    paper.querySelectorAll('.actions,.online-only,template,.report-unavailable').forEach(x=>x.remove());
     d.body.append(paper);
     await d.fonts.ready;
     const width=Math.ceil(paper.getBoundingClientRect().width),height=Math.ceil(paper.getBoundingClientRect().height);
-    const scale=2,common={scale,windowWidth:1040,windowHeight:900,scrollX:0,scrollY:0,width,logging:false,backgroundColor:'#fcfcf8'};
+    const scale=2,common={scale,windowWidth:pageWidth,windowHeight:900,scrollX:0,scrollY:0,width,logging:false,backgroundColor:'#fcfcf8'};
     const parts=[Uint8Array.of(137,80,78,71,13,10,26,10),chunk('IHDR',Uint8Array.of(...u32(width*scale),...u32(height*scale),8,2,0,0,0))];
     const append=bytes=>parts.push(chunk('IDAT',bytes));
     const zip=window.CompressionStream?new CompressionStream('deflate'):null;
@@ -90,9 +81,54 @@ async function renderImage(main){
     return new Blob(parts,{type:'image/png'});
   }finally{frame.remove();}
 }
-export async function saveReportPng(main){
-  const blob=await renderImage(main),url=URL.createObjectURL(blob);
+export async function saveReportPng(main,{mode='wechat'}={}){
+  const blob=await renderImage(main,mode),url=URL.createObjectURL(blob);
   const link=document.createElement('a');
-  link.href=url;link.download=main.dataset.filename;document.body.append(link);link.click();link.remove();
+  link.href=url;link.download=main.dataset.filename.replace(/\.png$/i,mode==='desktop'?'-电脑打印版.png':'-微信长图.png');document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+
+export function bindReportTools(getMain,onBusy=()=>{}){
+  const button=id=>document.getElementById(id);
+  const save=button('save'),desktop=button('save-desktop'),copy=button('copy-wechat'),status=button('export-status');
+  const copyLabel=copy.textContent;
+  let timer;
+  function reset(){
+    clearTimeout(timer);
+    copy.textContent=copyLabel;
+    status.textContent='';
+  }
+  for(const control of [save,desktop,copy])control.onclick=async()=>{
+    const paper=getMain();
+    if(!paper||control.disabled)return;
+    const isCopy=control===copy;
+    reset();onBusy(true);
+    for(const b of [save,desktop,copy])b.disabled=true;
+    try{
+      if(isCopy){
+        const text=paper.dataset.wechatSummary;
+        try{await navigator.clipboard.writeText(text);}
+        catch{
+          const field=document.createElement('textarea');
+          field.value=text;field.readOnly=true;
+          field.setAttribute('aria-label','微信导语');
+          field.style.cssText='display:block;width:100%;height:9em';
+          status.append('请长按或选中复制',field);field.select();
+          if(!document.execCommand('copy'))return;
+          status.textContent='';
+        }
+        copy.textContent='已复制 ✓';
+        timer=setTimeout(reset,2200);
+      }else{
+        status.textContent='正在生成图片…';
+        await saveReportPng(paper,{mode:control===desktop?'desktop':'wechat'});
+        status.textContent='图片已生成，请查看下载。';
+      }
+    }catch{if(!isCopy)status.textContent='图片未保存，请重试。';}
+    finally{
+      for(const b of [save,desktop,copy])b.disabled=false;
+      onBusy(false);
+    }
+  };
+  return reset;
 }
