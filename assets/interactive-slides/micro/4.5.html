@@ -235,6 +235,101 @@ h1 sup{bottom:.35em}
  .slide-inner table.econ-table.split-rows tr:nth-child(even){background:var(--accent-soft)}
  .slide-inner table.econ-table.split-rows td::before{content:attr(data-col);display:block;font-size:16px;font-weight:400;color:var(--muted)}
 }
+.u-frame,.u-copy,.u-note,.u-feedback,.u-demand output{display:grid;gap:var(--space);min-width:0}
+.u-frame{gap:clamp(16px,4vh,48px)}
+.u-pair{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:center;gap:4vw}
+.u-frame h1{font-size:clamp(32px,min(4.1vw,6.2vh),64px)}
+.u-note,.u-copy{font-size:clamp(18px,min(2vw,3.45vh),34px);line-height:1.39}
+.u-note strong,.u-feedback strong,.u-demand output strong{font:700 1.48em/1.14 Georgia,'Songti SC',serif;color:var(--accent)}
+.u-note{padding-block:1.2em;border-block:2px solid var(--line)}
+.u-ticket,.u-cafe{padding:2rem 1.35rem;background:var(--nav);color:#f4faf6;border-radius:14px;display:grid;gap:2em;text-align:center;font-family:Georgia,serif;font-weight:700}
+.u-ticket>div{display:flex;justify-content:space-between;align-items:center}
+.u-ticket strong{border-top:2px dashed #9ad8c6;padding-top:1em;font-size:1.35em}
+.u-track{color:#97e9c6}.u-track i{height:2px;background:currentColor;flex:1;margin:0 .5em}
+.u-cafe{background:#185444;gap:.2em;font-size:2em}.u-cafe span{font-size:2.6em}
+.u-math{font:normal 2em/1.2 Georgia,serif;text-align:center;color:var(--muted)}
+.u-math strong{display:block;font-size:2.7em;color:var(--green)}
+.u-sheet{display:grid;grid-template-columns:21% minmax(0,1fr);align-items:center;gap:.52em 0;font-family:Georgia,'Songti SC',serif;font-size:clamp(19px,min(1.96vw,3.5vh),35px)}
+.u-col{grid-column:2;margin-left:30%;text-align:center;color:var(--warm)}
+.u-row{grid-row:2;padding-right:.35em;color:var(--accent);text-align:center;transform:translateY(18%);overflow-wrap:normal}
+.u-col,.u-row{font-weight:700}
+.u-unit{grid-column:1/-1;text-align:center;font:500 max(16px,.72em)/1.3 system-ui;color:var(--muted)}
+.u-game{width:100%;border-collapse:collapse;table-layout:fixed;grid-column:2;grid-row:2}
+.u-game :is(td,th){padding:.6em .1em;border:2px solid var(--ink);color:var(--ink);border-radius:0;background:var(--card);text-align:center;font-weight:500}
+.u-game th{background:transparent}
+.u-game .u-names{width:30%;border:none}.u-names span{display:none}
+.u-game tr td{padding-block:1em;white-space:nowrap;background:var(--card)}
+.u-game td.hit{background:var(--green-soft);box-shadow:inset 0 0 0 4px var(--green)}
+.u-game b{font-weight:500}.u-game .best{font-weight:700;text-decoration:underline 3px;text-underline-offset:.19em}
+.u-v0.best{color:var(--accent)}.u-v1.best{color:var(--warm)}
+.u-switch>div,.u-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.u-switch>div{margin:.35em 0}.u-switch b{margin-right:auto}
+.u-switch button,.u-tabs button{min-width:4em;padding:.48em .72em;font-size:max(16px,.77em)}
+:is(.u-tabs,.u-switch) [aria-pressed=true]{background:var(--accent);color:var(--card);border-color:transparent}
+.u-feedback{border-top:1px solid var(--line);padding-top:1rem}
+.u-chart{width:100%;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.u-chart svg{max-height:min(59vh,calc(100dvh - 222px))}
+.u-chart svg text{font:600 21px Arial,sans-serif}
+.u-key{font-size:max(16px,.7em);color:var(--muted);line-height:1.5}
+.u-demand .u-copy{font-size:clamp(17px,2.85vh,27px)}
+.u-demand output{font-variant-numeric:tabular-nums;gap:.4em}
+.u-demand label{font-size:max(16px,.88em)}
+.slide-inner .u-write .frq-col{align-content:start}
+.u-write .frq-input{height:13vh}.u-write .frq-prompt>div,.u-write .frq-rubric>div{margin:.38em 0}
+.u-write:has(.shown) :is(.frq-input,.frq-prompt){display:none}
+.mcq .u-sheet,.u-write .u-sheet{font-size:clamp(16px,1.58vw,25px);padding-block:.6em}
+.mcq .u-game tr td{padding-block:.75em}
+.mcq.stim:has(.u-sheet){grid-template-columns:1fr 1.12fr}
+.mcq:has(.u-sheet) .question-brief{align-content:start;gap:1em}
+@media(max-width:1023px),(max-height:639px){
+.u-frame.shown,.u-pair,.u-copy{display:contents}
+.u-note,.u-copy,.u-demand output{font-size:16px;gap:6px}
+.u-note{padding-block:9px}.u-ticket,.u-cafe{padding:14px;gap:10px}
+.u-cafe span{font-size:1.6em}.u-math{font-size:1.25em}
+.u-chart svg{max-height:min(375px,calc(100dvh - 140px))}
+.u-sheet{max-width:640px;width:100%;margin:auto}
+.u-chart{max-width:660px;margin:auto}
+.u-feedback{gap:4px;padding-top:4px}
+}
+@media(max-width:600px),(max-height:515px){
+.slide-inner .u-sheet{display:grid;grid-template-columns:100%;font-size:16px;gap:5px;padding:0}
+.u-row,.u-col{display:none}.u-game{grid-column:1;grid-row:1}
+.u-game .u-names{position:relative;border:1px solid var(--line);width:34%;background:linear-gradient(to top right,transparent 49.3%,var(--line) 50%,transparent 50.7%)}
+.u-names>span{display:block;position:relative;background:var(--bg);font:600 16px/1.14 system-ui;overflow-wrap:normal}
+.u-names>span:first-child{color:var(--warm);text-align:right;margin-bottom:.5em}
+.u-names>span:last-child{color:var(--accent);text-align:left}
+.u-game :is(td,th){padding:4px 1px}.u-game tr td,.mcq .u-game tr td{padding:10px 0}
+.u-game b{letter-spacing:-.02em}.u-switch button,.u-tabs button{padding:5px 6px}
+}
+@media(max-height:420px){.u-game tr td,.mcq .u-game tr td{padding-block:5px}.u-unit{line-height:1.1}}
+
+.u-solve:not(:has(.shown)) .u-chart,.u-solve:has(.shown) textarea{display:none}
+.u-solve .frq-col{align-content:center}
+.u-solve .frq-rubric,.u-solve .frq-prompt{line-height:1.3;padding:.6em}
+.u-solve .frq-input{height:40vh}
+.u-write .frq-rubric{line-height:1.3}
+.u-note.readout,.u-demand output.readout{color:var(--ink);font-weight:450}
+.u-key.readout{font-weight:450;color:var(--muted)}
+.u-demand output.readout{line-height:1.25}
+.u-game,.u-note strong,.u-math,.u-feedback strong{font-variant-numeric:lining-nums tabular-nums}
+.u-game b{font-family:Arial,sans-serif}
+.u-sheet{grid-template-columns:24% minmax(0,1fr)}
+.u-game .u-names{width:31%}
+@media(max-width:600px),(max-height:515px){
+ .slide-inner .u-sheet{grid-template-columns:100%}
+ .u-game .u-names{width:35%}
+ .u-names>span :is(.t-zh,.t-en){display:inline}
+ .u-names>span{font-family:Arial,sans-serif;line-height:1.05}
+}
+@media(max-width:1023px),(max-height:639px){
+ .slide-inner .u-frame h1{font-size:24px}
+ .u-demand output.readout{font-size:16px}
+}
+@media(min-width:1024px) and (min-height:640px){
+ .mcq:has(.u-sheet) .question-brief{gap:8px}
+ .mcq:has(.u-sheet) .u-sheet{padding-block:3px}
+ .mcq:has(.u-sheet) .u-game tr td{padding-block:.55em}
+}
 
 
 /* === ECON_ABBR_CSS_START === */
@@ -307,7 +402,7 @@ html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
 </div>
 
 <script>
-const SLIDES = [{"badge":"4.5 · New-Lesson Hook","badgeZh":"4.5 · 新课情境导入","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Act 1 · Only 2 Giants Left — Every Move Depends on Your Rival!</span><span class=\"t-zh\">第一幕 · 全市场只剩两家巨头——你的利润取决于对手怎么出牌！</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Boeing vs. Airbus: Why Do Cartels <span class=\"hl-r\">Always Cheat</span>?</span><span class=\"t-zh\">波音 vs. 空客：为什么价格同盟总有人<span class=\"hl-r\">背叛降价</span>？</span></h1>\n      <div class=\"story-card step-item\" data-step=\"1\"><span class=\"t-en\">AeroCo and SkyJet dominate a route. If BOTH keep prices High, each earns <strong>$60M</strong>. If one secretly cuts price while the other stays High, the cheater steals the whole market (<strong>$90M</strong> vs <strong>$20M</strong>). If BOTH cut, each gets only <strong>$35M</strong>!</span><span class=\"t-zh\">AeroCo 与 SkyJet 垄断某航线：双高价各赚 <strong>$60M</strong>；若一方暗中降价、对方维持高价，降价者通吃（<strong>$90M</strong> vs <strong>$20M</strong>）；双双降价则各赚 <strong>$35M</strong>！</span></div>\n      <div class=\"ask-card step-item\" data-step=\"2\">\n        <div class=\"ask-badge\"><span class=\"t-en\">ASK THE CLASS · PREDICT FIRST!</span><span class=\"t-zh\">全班先猜 · 先想再点！</span></div><br>\n        <span class=\"t-en\">Even if both CEOs shake hands on High Price, what is AeroCo’s best move if SkyJet plays High? What if SkyJet plays Low?</span><span class=\"t-zh\">就算两位 CEO 握手约定定高价：如果对方守约（高价），你该怎么选？如果对方背叛（低价），你又该怎么选？</span>\n      </div>\n      <div class=\"reveal-card step-item\" data-step=\"3\">\n        <div class=\"aha-badge\"><span class=\"t-en\">DISCOVERY</span><span class=\"t-zh\">发现</span></div><br>\n        <span class=\"t-en\"><strong>LOW PRICE WINS BOTH WAYS ($90M &gt; $60M AND $35M &gt; $20M)!</strong> Low Price is a <strong>Dominant Strategy</strong> for BOTH — trapping them at <strong>($35M, $35M) Nash Equilibrium</strong> (Prisoner’s Dilemma)!</span><span class=\"t-zh\"><strong>无论对手怎么选，降价永远更赚（90&gt;60 且 35&gt;20）！</strong>降价是双方的<strong>占优策略</strong>，把两家死死锁在 <strong>($35M, $35M) 纳什均衡</strong>（囚徒困境）！</span>\n      </div>\n      <div class=\"story-card step-item\" data-step=\"4\" style=\"border-left-color:var(--accent);\"><span class=\"t-en\"><strong>Oligopoly Core:</strong> Few large firms + high barriers + <strong>Mutual Interdependence</strong>. Check best responses row-by-row and column-by-column: a cell where NEITHER wants to deviate unilaterally = <strong>Nash Equilibrium</strong>!</span><span class=\"t-zh\"><strong>寡头核心：</strong>少数巨头 + 高壁垒 + <strong>策略相互依存</strong>。逐行逐列圈最优应对：双方谁单改都亏的格子 = <strong>纳什均衡</strong>（注意：即使没有占优策略也可能有纳什均衡！）。</span></div>\n    "},{"badge":"4.5 · Intuition Check","badgeZh":"4.5 · 两问常识推演","steps":4,"html":"\n      <div class=\"eyebrow\"><span class=\"t-en\">Think it through</span><span class=\"t-zh\">对照思考</span></div>\n      <h1 class=\"slide-title\"><span class=\"t-en\">Check both players’ best responses</span><span class=\"t-zh\">核对双方的最佳应对</span></h1>\n      <div class=\"compare-grid\">\n        <div class=\"compare-col left\">\n          <h2 style=\"color:var(--accent);\"><span class=\"t-en\">Rule 1 · Dominant Strategy ≠ Required for Nash!</span><span class=\"t-zh\">法则 1 · 没占优策略也能有纳什均衡！</span></h2>\n          <div class=\"compare-item step-item\" data-step=\"1\" style=\"background:var(--accent-soft);\"><span class=\"t-en\">Suppose Firm A has NO dominant strategy (prefers High when B plays High, Low when B plays Low), while Firm B has a dominant strategy of Low. Can we STILL find a Nash Equilibrium?</span><span class=\"t-zh\">若 A 没有占优策略，但 B 有占优策略“低价”，还能找出纳什均衡吗？</span></div>\n          <div class=\"compare-item step-item\" data-step=\"2\" style=\"background:var(--green-soft);\"><span class=\"t-en\">If B strictly prefers low in either row, mark A’s best response in that column. A tie gives more than one equilibrium.</span><span class=\"t-zh\">如果乙在每行都严格偏好低价，就在低价列找甲的最佳应对。若甲的两项收益相同，均衡就不唯一。</span></div>\n        </div>\n        <div class=\"compare-col right\">\n          <h2 style=\"color:var(--warm);\"><span class=\"t-en\">Rule 2 · Always Read Left = Row, Right = Column!</span><span class=\"t-zh\">法则 2 · 永远左看行、右看列！</span></h2>\n          <div class=\"compare-item step-item\" data-step=\"3\" style=\"background:var(--accent-soft);\"><span class=\"t-en\">In a 2×2 matrix, how do you avoid comparing the WRONG pair of numbers?</span><span class=\"t-zh\">面对 2×2 支付矩阵，怎么彻底杜绝看串数字？</span></div>\n          <div class=\"compare-item step-item\" data-step=\"4\" style=\"background:var(--warm-soft);\"><span class=\"t-en\"><strong>Row Player (Left #):</strong> Hold Column FIXED, compare vertically (Up vs Down). <strong>Column Player (Right #):</strong> Hold Row FIXED, compare horizontally (Left vs Right)!</span><span class=\"t-zh\"><strong>行玩家（左边数字）：</strong>固定列、上下比大小！<strong>列玩家（右边数字）：</strong>固定行、左右比大小！</span></div>\n        </div>\n      </div>\n    "},{"badge":"Model","badgeZh":"读图推导","steps":4,"html":"<h1><span class=\"t-en\">Oligopoly and Game Theory</span><span class=\"t-zh\">寡头市场与博弈论：支付矩阵、占优策略与纳什均衡</span></h1><div class=\"split-stage\" data-model=\"micro:4.5\" data-mode=\"0\" data-value=\"0\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\" data-exact=\"1\"><span class=\"t-en\">Oligopoly: few firms with high entry barriers and mutual profit interdependence.</span><span class=\"t-zh\">寡头：少数大企业，高进入壁垒，利润相互依赖。</span></div><div class=\"metric\" data-step=\"2\" data-exact=\"1\"><span class=\"t-en\">Read A’s payoff first and B’s second. B chooses a column.</span><span class=\"t-zh\">每格先读甲的收益，再读乙的收益。乙选列。</span></div><div class=\"metric\" data-step=\"3\" data-exact=\"1\"><span class=\"t-en\">Keep B in the high-price column. A earns 6 by also pricing high.</span><span class=\"t-zh\">先固定乙选高价列。甲也定高价可得 6。</span></div><div class=\"metric\" data-step=\"4\" data-exact=\"1\"><span class=\"t-en\">With B still pricing high, A earns 8 by cutting. Try B’s other column next.</span><span class=\"t-zh\">保持乙高价，甲改为低价可得 8。再试乙的另一列。</span></div><div class=\"metric-grid\" data-step=\"4\"></div></div></div>"},{"badge":"Mechanism","badgeZh":"推导","steps":3,"html":"<h1><span class=\"t-en\">How does it work?</span><span class=\"t-zh\">为什么会这样？</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">High barriers protect few firms, creating mutual interdependence in profits.</span><span class=\"t-zh\">高壁垒保护少数企业，导致利润相互依赖。</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">Firms use game theory and payoff matrices to model strategic choices.</span><span class=\"t-zh\">企业用博弈论和支付矩阵建模战略选择。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">Nash equilibria emerge; cartels face Prisoner's Dilemma to cheat.</span><span class=\"t-zh\">出现纳什均衡；卡特尔面临背叛的囚徒困境。</span></div></div>"},{"badge":"Application","badgeZh":"应用","steps":3,"html":"<h1><span class=\"t-en\">Work through a case</span><span class=\"t-zh\">一起算一遍</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">A: B High→Low($10&gt;$7); B Low→Low($4&gt;$2). Low is dominant.</span><span class=\"t-zh\">A: B高→低($10&gt;$7); B低→低($4&gt;$2)。低占优。</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">Both choose Low. Outcome is (Low, Low) = ($4, $4).</span><span class=\"t-zh\">双方选低。结果(低,低)=($4,$4)。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">Each earns $4, missing $3 profit from cooperation ($7).</span><span class=\"t-zh\">各赚$4，错失合作利润$3($7)。</span></div></div>"},{"badge":"Lab","badgeZh":"互动实验","steps":1,"html":"<h1><span class=\"t-en\">Oligopoly and Game Theory</span><span class=\"t-zh\">寡头市场与博弈论：支付矩阵、占优策略与纳什均衡</span></h1><div class=\"split-stage\" data-model=\"micro:4.5\" data-mode=\"0\" data-value=\"0\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"lab-controls\"><button class=\"lab-btn\" data-mode=\"0\"><span class=\"t-en\">B high</span><span class=\"t-zh\">乙高价</span></button><button class=\"lab-btn\" data-mode=\"1\"><span class=\"t-en\">B low</span><span class=\"t-zh\">乙低价</span></button></div><div class=\"metric-grid\" ></div></div></div>"},{"badge":"Checkpoint","badgeZh":"辨析","steps":3,"html":"<h1><span class=\"t-en\">What is wrong with this claim?</span><span class=\"t-zh\">这句话错在哪里？</span></h1><div class=\"line-card\" data-step=\"1\"><b>01</b><div><span class=\"t-en\">“The highest joint payoff must be a Nash equilibrium.”</span><span class=\"t-zh\">“总收益最高的格子必定是纳什均衡。”</span></div></div><div class=\"line-card\" data-step=\"2\"><b>02</b><div><span class=\"t-en\">At high prices each earns 7. One firm could cut its price alone and earn 10.</span><span class=\"t-zh\">双方定高价时各赚 7，一家单独降价却能赚 10。</span></div></div><div class=\"line-card\" data-step=\"3\"><b>03</b><div><span class=\"t-en\">A profitable unilateral deviation rules out that equilibrium.</span><span class=\"t-zh\">存在有利的单方面偏离，这个组合就不是纳什均衡。</span></div></div>"},{"badge":"Practice 1 / 3","badgeZh":"课堂练习 1 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice ·</span><span class=\"t-zh\">AP 风格练习 ·</span> MCQ 01</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq side stim \"><div class=\"question-brief\"><div><span class=\"t-en\">Firm A and Firm B are competing duopolists choosing simultaneously between setting a High price or a Low price without enforceable collusion. In the payoff matrix (where the first number in each cell is Firm A's daily profit in thousands of dollars and the second number is Firm B's daily profit in thousands of dollars), what is the Nash equilibrium of this game?</span><span class=\"t-zh\">双寡头同时定价，无强制勾结。收益矩阵首数为A利润，次数为B利润。求纳什均衡</span></div><table class=\"econ-table\"><thead><tr><th><span class=\"t-en\">Firm A \\ Firm B</span><span class=\"t-zh\">企业A \\ 企业B</span></th><th><span class=\"t-en\">High</span><span class=\"t-zh\">高</span></th><th><span class=\"t-en\">Low</span><span class=\"t-zh\">低</span></th></tr></thead><tbody><tr><td><span class=\"t-en\">High</span><span class=\"t-zh\">高</span></td><td><span class=\"t-en\">(7, 7)</span><span class=\"t-zh\">(7, 7)</span></td><td><span class=\"t-en\">(2, 10)</span><span class=\"t-zh\">(2, 10)</span></td></tr><tr><td><span class=\"t-en\">Low</span><span class=\"t-zh\">低</span></td><td><span class=\"t-en\">(10, 2)</span><span class=\"t-zh\">(10, 2)</span></td><td><span class=\"t-en\">(4, 4)</span><span class=\"t-zh\">(4, 4)</span></td></tr></tbody></table></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"0\"><b>A</b><span><span class=\"t-en\">High, High</span><span class=\"t-zh\">高，高</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">High, Low</span><span class=\"t-zh\">高，低</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">Low, High</span><span class=\"t-zh\">低，高</span></span></button><button class=\"mcq-opt\" data-correct=\"1\"><b>D</b><span><span class=\"t-en\">Low, Low</span><span class=\"t-zh\">低，低</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">There is no Nash equilibrium in pure strategies</span><span class=\"t-zh\">纯策略无纳什均衡</span></span></button><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Find best responses for both firms by comparing payoffs in each column and row.</span><span class=\"t-zh\">分别固定对方策略，对比收益找出各自最优反应，看哪个格子同时被选中</span></div><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · D</strong>　<span class=\"t-en\">Low is dominant for both. At (Low, Low), profits are 4. Deviating to High drops profit to 2. (High, High) fails as unilateral deviation yields 10.</span><span class=\"t-zh\">低价为双方占优策略。在(低,低)利润为4，单方改高价利润降至2。虽(高,高)总利润大，但单方改低价可获10，故非均衡</span></div></div></div>"},{"badge":"Practice 2 / 3","badgeZh":"课堂练习 2 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice ·</span><span class=\"t-zh\">AP 风格练习 ·</span> MCQ 02</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq  stim wide\"><div class=\"question-brief\"><div><span class=\"t-en\">AlphaTech and BetaTech are rival telecom firms simultaneously deciding whether to Upgrade their network or Maintain their existing network. In the payoff matrix (AlphaTech's profit listed first, BetaTech's profit listed second, in millions of dollars), which statement accurately describes dominant strategies and the Nash equilibrium?</span><span class=\"t-zh\">AlphaTech和BetaTech同时决定升级或维持网络。根据收益矩阵（百万美元，Alpha在前），哪项正确描述占优策略和纳什均衡？</span></div><table class=\"econ-table\"><thead><tr><th><span class=\"t-en\">AlphaTech \\ BetaTech</span><span class=\"t-zh\">AlphaTech \\ BetaTech</span></th><th><span class=\"t-en\">Upgrade</span><span class=\"t-zh\">升级</span></th><th><span class=\"t-en\">Maintain</span><span class=\"t-zh\">维护</span></th></tr></thead><tbody><tr><td><span class=\"t-en\">Upgrade</span><span class=\"t-zh\">升级</span></td><td><span class=\"t-en\">($50, $40)</span><span class=\"t-zh\">($50, $40)</span></td><td><span class=\"t-en\">($65, $30)</span><span class=\"t-zh\">($65, $30)</span></td></tr><tr><td><span class=\"t-en\">Maintain</span><span class=\"t-zh\">维护</span></td><td><span class=\"t-en\">($40, $55)</span><span class=\"t-zh\">($40, $55)</span></td><td><span class=\"t-en\">($50, $60)</span><span class=\"t-zh\">($50, $60)</span></td></tr></tbody></table><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Check BetaTech's best response to both AlphaTech's choices to find dominant strategy and Nash equilibrium.</span><span class=\"t-zh\">检查BetaTech对AlphaTech两种选择的最优反应，确定占优策略和纳什均衡。</span></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"1\"><b>A</b><span><span class=\"t-en\">AlphaTech has a dominant strategy to Upgrade, BetaTech has no dominant strategy, and the Nash equilibrium is (Upgrade, Upgrade).</span><span class=\"t-zh\">AlphaTech有升级占优策略，BetaTech无，纳什均衡为(升级, 升级)</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">Both firms have a dominant strategy to Upgrade, and the Nash equilibrium is (Upgrade, Upgrade).</span><span class=\"t-zh\">两公司均有升级占优策略，纳什均衡为(升级, 升级)</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">AlphaTech has a dominant strategy to Upgrade, BetaTech has a dominant strategy to Maintain, and the Nash equilibrium is (Upgrade, Maintain).</span><span class=\"t-zh\">AlphaTech有升级占优策略，BetaTech有维持占优策略，纳什均衡为(升级, 维持)</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>D</b><span><span class=\"t-en\">Neither firm has a dominant strategy, so no Nash equilibrium exists in this game.</span><span class=\"t-zh\">无公司具有占优策略，故不存在纳什均衡</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">BetaTech has a dominant strategy to Maintain, and the Nash equilibrium is (Maintain, Maintain).</span><span class=\"t-zh\">BetaTech有维持占优策略，纳什均衡为(维持, 维持)</span></span></button><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · A</strong>　<span class=\"t-en\">AlphaTech always prefers Upgrade ($50&gt;$40, $65&gt;$50). BetaTech prefers Upgrade if Alpha upgrades ($40&gt;$30) but Maintain if Alpha maintains ($60&gt;$55). No dominant strategy for Beta. Only (Upgrade, Upgrade) is mutual best response.</span><span class=\"t-zh\">AlphaTech始终选升级(50&gt;40, 65&gt;50)。BetaTech对升级选升级(40&gt;30)，对维持选维持(60&gt;55)，无占优策略。仅(升级,升级)互为最优反应。</span></div></div></div>"},{"badge":"Practice 3 / 3","badgeZh":"课堂练习 3 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice ·</span><span class=\"t-zh\">AP 风格练习 ·</span> MCQ 03</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq   wide\"><div class=\"question-brief\"><div><span class=\"t-en\">Suppose three firms in an oligopoly form an informal cartel agreement to restrict industry output and charge the monopoly price. Why do such cartel agreements frequently break down in the absence of binding legal enforcement?</span><span class=\"t-zh\">三家寡头达成非正式卡特尔协议限产并收取垄断价格。为何此类协议常在无法律强制时瓦解？</span></div><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Analyze individual incentive to cheat on output restriction to boost own profit.</span><span class=\"t-zh\">分析个人违背限产协议以增加自身利润的激励。</span></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"0\"><b>A</b><span><span class=\"t-en\">Each firm faces a perfectly elastic demand curve and earns higher profit by raising its price above the cartel price.</span><span class=\"t-zh\">每家企业面临完全弹性需求曲线，提价高于卡特尔价格可获更高利润</span></span></button><button class=\"mcq-opt\" data-correct=\"1\"><b>B</b><span><span class=\"t-en\">Each individual firm can increase its own short-run profit by secretly expanding output and undercutting the cartel price, reducing total industry profit.</span><span class=\"t-zh\">每家企业可通过秘密扩大产量并低于卡特尔价格销售来增加短期利润，从而降低行业总利润</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">Free entry of thousands of identical small firms immediately eliminates positive economic profits in the short run.</span><span class=\"t-zh\">大量相同小企业的自由进入立即消除短期正经济利润</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>D</b><span><span class=\"t-en\">Cheating on a cartel agreement increases both the cheating firm's profit and the combined total profit of all rival firms.</span><span class=\"t-zh\">违背卡特尔协议既增加违约企业利润也增加所有竞争对手的总利润</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">Oligopolistic firms act independently without considering how rivals react to price or output changes.</span><span class=\"t-zh\">寡头企业独立行动，不考虑竞争对手对价格或产量变化的反应</span></span></button><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · B</strong>　<span class=\"t-en\">Individual firms gain by secretly expanding output and undercutting price, raising own profit but lowering total industry profit.</span><span class=\"t-zh\">企业秘密扩产降价可增加自身利润，但降低行业总利润。</span></div></div></div>"},{"badge":"Writing","badgeZh":"简答练习","steps":1,"html":"<h1><span class=\"t-en\">Oligopoly Payoff Matrix &amp; Subsidy Shift FRQ</span><span class=\"t-zh\">寡头支付矩阵与罚款改写均衡 FRQ</span></h1><div class=\"frq\"><div class=\"frq-prompt\"><span class=\"t-en\">Use the AeroCo (Row) vs. SkyJet (Column) matrix: (High, High)=($60, $60); (High, Low)=($20, $90); (Low, High)=($90, $20); (Low, Low)=($35, $35).<br>(a) Identify AeroCo’s <strong>Dominant Strategy</strong> and explain using exact payoffs.<br>(b) Identify the <strong>Nash Equilibrium</strong> without collusion.<br>(c) If a binding industry pact imposes a <strong>$35 fine</strong> on any firm that chooses Low Price, recalculate the matrix and identify the new Nash Equilibrium.</span><span class=\"t-zh\">用刚才的 AeroCo（行）vs SkyJet（列）矩阵：(高,高)=($60,$60)；(高,低)=($20,$90)；(低,高)=($90,$20)；(低,低)=($35,$35)。<br>(a) 用具体数字证明 AeroCo 的<strong>占优策略</strong>。<br>(b) 指出无串谋时的<strong>纳什均衡</strong>。<br>(c) 若协议对选“低价”的一方罚款 <strong>$35</strong>，新纳什均衡变成哪一格？</span></div><div class=\"frq-col\"><div><button class=\"nav-btn primary\" data-toggle-rubric><span class=\"t-en\">Scoring Rubric</span><span class=\"t-zh\">参考评分要点</span></button></div><textarea class=\"frq-input\" aria-label=\"FRQ\"></textarea><div class=\"frq-rubric\"><span class=\"t-en\"><strong>(a) 1 pt:</strong> <strong>Low Price</strong>: if SkyJet plays High, $90 &gt; $60; if SkyJet plays Low, $35 &gt; $20.<br><strong>(b) 1 pt:</strong> <strong>(Low, Low)</strong> paying ($35, $35).<br><strong>(c) 1 pt:</strong> Subtracting $35 from Low payoffs yields (High,High)=($60,$60), (High,Low)=($20,$55), (Low,High)=($55,$20), (Low,Low)=($0,$0) → High Price becomes dominant, new Nash Equilibrium = <strong>(High, High)</strong>!</span><span class=\"t-zh\"><strong>(a) 1 分：</strong><strong>低价</strong>（对手高价 90&gt;60，对手低价 35&gt;20）。<br><strong>(b) 1 分：</strong><strong>(低价, 低价)</strong>（$35, $35）。<br><strong>(c) 1 分：</strong>选低价全减 $35 后，高价变为占优，新均衡为 <strong>(高价, 高价)</strong>！</span></div></div></div>"}];
+const SLIDES = [{"badge":"Oligopoly","badgeZh":"寡头垄断","steps":4,"html":"<div class=\"u-frame\" data-step=\"1\" data-exact=\"1\"><div class=\"u-pair\"><div class=\"u-copy\"><div class=\"eyebrow\"><span class=\"t-en\">Oligopoly &amp; game theory</span><span class=\"t-zh\">寡头垄断与博弈论</span></div><h1><span class=\"t-en\">Two airlines. One route.</span><span class=\"t-zh\">一条航线，两家航空公司。</span></h1><span class=\"t-en\">A landing slot is hard to get. Only AeroCo and SkyJet fly this route.</span><span class=\"t-zh\">机场起降时段很难取得。只有甲、乙两家公司飞这条航线。</span></div><div class=\"u-ticket\"><div>AeroCo <span>✈</span> SkyJet</div><div class=\"u-track\">●<i></i>✈<i></i>●</div><strong><span class=\"t-en\">Same route</span><span class=\"t-zh\">同一航线</span></strong></div></div></div><div class=\"u-frame\" data-step=\"2\" data-exact=\"1\"><div class=\"u-pair\"><div class=\"u-copy\"><div class=\"eyebrow\"><span class=\"t-en\">Oligopoly &amp; game theory</span><span class=\"t-zh\">寡头垄断与博弈论</span></div><h1><span class=\"t-en\">Should AeroCo cut its fare?</span><span class=\"t-zh\">甲航空该不该降价？</span></h1><span class=\"t-en\">Both companies set fares at the same time. Neither sees the other’s choice.</span><span class=\"t-zh\">双方同时定价，事先都看不到对手的选择。</span></div><div class=\"u-ticket\"><div>AeroCo <span>✈</span> SkyJet</div><div class=\"u-track\">●<i></i>✈<i></i>●</div><strong><span class=\"t-en\">High or low?</span><span class=\"t-zh\">高价还是低价？</span></strong></div></div></div><div class=\"u-frame\" data-step=\"3\" data-exact=\"1\"><div class=\"u-pair\"><div class=\"u-copy\"><div class=\"eyebrow\"><span class=\"t-en\">Oligopoly &amp; game theory</span><span class=\"t-zh\">寡头垄断与博弈论</span></div><h1><span class=\"t-en\">Same fare, different profits</span><span class=\"t-zh\">同样的票价，不同的利润</span></h1><span class=\"t-en\">At a high fare, AeroCo earns $60 million if SkyJet charges a high fare, but only $20 million if SkyJet cuts.</span><span class=\"t-zh\">甲坚持高价。如果乙也定高价，甲赚 6000 万美元；如果乙降价，甲只能赚 2000 万。</span></div><div class=\"u-ticket\"><div>AeroCo <span>✈</span> SkyJet</div><div class=\"u-track\">●<i></i>✈<i></i>●</div><strong><span class=\"t-en\">$60m　/　$20m</span><span class=\"t-zh\">6000 万　/　2000 万</span></strong></div></div></div><div class=\"u-frame\" data-step=\"4\" data-exact=\"1\"><div class=\"u-pair\"><div class=\"u-copy\"><div class=\"eyebrow\"><span class=\"t-en\">Oligopoly &amp; game theory</span><span class=\"t-zh\">寡头垄断与博弈论</span></div><h1><span class=\"t-en\">Mutual interdependence</span><span class=\"t-zh\">相互依存</span></h1><span class=\"t-en\">In an oligopoly, a few firms dominate. Each must consider how its rivals’ choices affect its own profit.</span><span class=\"t-zh\">寡头市场由少数企业主导。决策时，每家企业都得考虑对手的选择会怎样影响自己的利润。</span></div><div class=\"u-ticket\"><div>AeroCo <span>✈</span> SkyJet</div><div class=\"u-track\">●<i></i>✈<i></i>●</div><strong><span class=\"t-en\">One decision each</span><span class=\"t-zh\">各自决策</span></strong></div></div></div>"},{"badge":"Payoffs","badgeZh":"读表","steps":4,"html":"<div class=\"u-frame\" data-step=\"1\" data-exact=\"1\"><h1><span class=\"t-en\">Whose profit comes first?</span><span class=\"t-zh\">两个数字分别是谁的利润？</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></div><div class=\"u-row\"><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></span><span><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></span></th><th scope=\"col\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><th scope=\"col\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">$60</b>, <b class=\"u-v1\">$60</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0\">$20</b>, <b class=\"u-v1\">$90</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0\">$90</b>, <b class=\"u-v1\">$20</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0\">$35</b>, <b class=\"u-v1\">$35</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">Profit in millions · AeroCo first, SkyJet second</span><span class=\"t-zh\">利润（百万美元）· 甲在前，乙在后</span></div></div><div class=\"u-note readout\"><strong><span class=\"t-en\">Pick a row</span><span class=\"t-zh\">先选行</span></strong><span class=\"t-en\">AeroCo sets its fare. If it charges a high fare, stay in the top row.</span><span class=\"t-zh\">甲选高价，就只看上面一行。</span></div></div></div><div class=\"u-frame\" data-step=\"2\" data-exact=\"1\"><h1><span class=\"t-en\">Whose profit comes first?</span><span class=\"t-zh\">两个数字分别是谁的利润？</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></div><div class=\"u-row\"><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></span><span><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></span></th><th scope=\"col\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><th scope=\"col\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">$60</b>, <b class=\"u-v1\">$60</b></td><td data-cell=\"1\" class=\"hit\"><b class=\"u-v0\">$20</b>, <b class=\"u-v1\">$90</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0\">$90</b>, <b class=\"u-v1\">$20</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0\">$35</b>, <b class=\"u-v1\">$35</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">Profit in millions · AeroCo first, SkyJet second</span><span class=\"t-zh\">利润（百万美元）· 甲在前，乙在后</span></div></div><div class=\"u-note readout\"><strong><span class=\"t-en\">Now pick a column</span><span class=\"t-zh\">再选列</span></strong><span class=\"t-en\">SkyJet cuts its fare. Where do the top row and the low-fare column meet?</span><span class=\"t-zh\">乙选低价。高价行和低价列交在哪一格？</span></div></div></div><div class=\"u-frame\" data-step=\"3\" data-exact=\"1\"><h1><span class=\"t-en\">Whose profit comes first?</span><span class=\"t-zh\">两个数字分别是谁的利润？</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></div><div class=\"u-row\"><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></span><span><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></span></th><th scope=\"col\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><th scope=\"col\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">$60</b>, <b class=\"u-v1\">$60</b></td><td data-cell=\"1\" class=\"hit\"><b class=\"u-v0 best\">$20</b>, <b class=\"u-v1\">$90</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0\">$90</b>, <b class=\"u-v1\">$20</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0\">$35</b>, <b class=\"u-v1\">$35</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">Profit in millions · AeroCo first, SkyJet second</span><span class=\"t-zh\">利润（百万美元）· 甲在前，乙在后</span></div></div><div class=\"u-note readout\"><strong><span class=\"t-en\">$20 million</span><span class=\"t-zh\">2000 万美元</span></strong><span class=\"t-en\">The first number belongs to AeroCo, the row player.</span><span class=\"t-zh\">第一个数属于选行的甲航空。</span></div></div></div><div class=\"u-frame\" data-step=\"4\" data-exact=\"1\"><h1><span class=\"t-en\">Whose profit comes first?</span><span class=\"t-zh\">两个数字分别是谁的利润？</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></div><div class=\"u-row\"><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></span><span><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></span></th><th scope=\"col\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><th scope=\"col\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">$60</b>, <b class=\"u-v1\">$60</b></td><td data-cell=\"1\" class=\"hit\"><b class=\"u-v0\">$20</b>, <b class=\"u-v1 best\">$90</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0\">$90</b>, <b class=\"u-v1\">$20</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0\">$35</b>, <b class=\"u-v1\">$35</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">Profit in millions · AeroCo first, SkyJet second</span><span class=\"t-zh\">利润（百万美元）· 甲在前，乙在后</span></div></div><div class=\"u-note readout\"><strong><span class=\"t-en\">$90 million</span><span class=\"t-zh\">9000 万美元</span></strong><span class=\"t-en\">The second number belongs to SkyJet. These are profits, not ticket prices.</span><span class=\"t-zh\">第二个数属于选列的乙航空。两个数字都是利润，不是票价。</span></div></div></div>"},{"badge":"AeroCo","badgeZh":"甲航空","steps":4,"html":"<div class=\"u-frame\" data-step=\"1\" data-exact=\"1\"><h1><span class=\"t-en\">AeroCo compares down each column</span><span class=\"t-zh\">甲在同一列内上下比较</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></div><div class=\"u-row\"><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></span><span><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></span></th><th scope=\"col\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><th scope=\"col\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0 best\">$60</b>, <b class=\"u-v1\">$60</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0 best\">$20</b>, <b class=\"u-v1\">$90</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0 best\">$90</b>, <b class=\"u-v1\">$20</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0 best\">$35</b>, <b class=\"u-v1\">$35</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">Profit in millions · AeroCo first, SkyJet second</span><span class=\"t-zh\">利润（百万美元）· 甲在前，乙在后</span></div></div><div class=\"u-note readout\"><strong><span class=\"t-en\">Hold SkyJet’s fare fixed</span><span class=\"t-zh\">先固定乙的票价</span></strong><span class=\"t-en\">Compare only the first numbers. Which row earns more in each column?</span><span class=\"t-zh\">只看第一个数。每一列中，哪一行能让甲赚得更多？</span></div></div></div><div class=\"u-frame\" data-step=\"2\" data-exact=\"1\"><h1><span class=\"t-en\">AeroCo compares down each column</span><span class=\"t-zh\">甲在同一列内上下比较</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></div><div class=\"u-row\"><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></span><span><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></span></th><th scope=\"col\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><th scope=\"col\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">$60</b>, <b class=\"u-v1\">$60</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0\">$20</b>, <b class=\"u-v1\">$90</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0 best\">$90</b>, <b class=\"u-v1\">$20</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0\">$35</b>, <b class=\"u-v1\">$35</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">Profit in millions · AeroCo first, SkyJet second</span><span class=\"t-zh\">利润（百万美元）· 甲在前，乙在后</span></div></div><div class=\"u-note readout\"><strong><span class=\"t-en\">$90 > $60</span><span class=\"t-zh\">90 > 60</span></strong><span class=\"t-en\">If SkyJet charges a high fare, AeroCo should cut.</span><span class=\"t-zh\">乙定高价时，甲选低价更赚。</span></div></div></div><div class=\"u-frame\" data-step=\"3\" data-exact=\"1\"><h1><span class=\"t-en\">AeroCo compares down each column</span><span class=\"t-zh\">甲在同一列内上下比较</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></div><div class=\"u-row\"><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></span><span><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></span></th><th scope=\"col\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><th scope=\"col\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">$60</b>, <b class=\"u-v1\">$60</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0\">$20</b>, <b class=\"u-v1\">$90</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0\">$90</b>, <b class=\"u-v1\">$20</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0 best\">$35</b>, <b class=\"u-v1\">$35</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">Profit in millions · AeroCo first, SkyJet second</span><span class=\"t-zh\">利润（百万美元）· 甲在前，乙在后</span></div></div><div class=\"u-note readout\"><strong><span class=\"t-en\">$35 > $20</span><span class=\"t-zh\">35 > 20</span></strong><span class=\"t-en\">If SkyJet charges a low fare, AeroCo still prefers low.</span><span class=\"t-zh\">乙定低价时，甲仍选低价。</span></div></div></div><div class=\"u-frame\" data-step=\"4\" data-exact=\"1\"><h1><span class=\"t-en\">AeroCo compares down each column</span><span class=\"t-zh\">甲在同一列内上下比较</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></div><div class=\"u-row\"><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></span><span><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></span></th><th scope=\"col\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><th scope=\"col\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">$60</b>, <b class=\"u-v1\">$60</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0\">$20</b>, <b class=\"u-v1\">$90</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0 best\">$90</b>, <b class=\"u-v1\">$20</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0 best\">$35</b>, <b class=\"u-v1\">$35</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">Profit in millions · AeroCo first, SkyJet second</span><span class=\"t-zh\">利润（百万美元）· 甲在前，乙在后</span></div></div><div class=\"u-note readout\"><strong><span class=\"t-en\">Dominant strategy</span><span class=\"t-zh\">占优策略</span></strong><span class=\"t-en\">Low earns more against either choice. AeroCo need not guess what SkyJet will do.</span><span class=\"t-zh\">不管乙如何定价，低价都严格优于高价，甲不必猜对手的选择。</span></div></div></div>"},{"badge":"SkyJet","badgeZh":"乙航空","steps":3,"html":"<div class=\"u-frame\" data-step=\"1\" data-exact=\"1\"><h1><span class=\"t-en\">SkyJet compares across each row</span><span class=\"t-zh\">乙在同一行内左右比较</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></div><div class=\"u-row\"><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></span><span><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></span></th><th scope=\"col\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><th scope=\"col\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">$60</b>, <b class=\"u-v1\">$60</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0\">$20</b>, <b class=\"u-v1 best\">$90</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0\">$90</b>, <b class=\"u-v1\">$20</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0\">$35</b>, <b class=\"u-v1\">$35</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">Profit in millions · AeroCo first, SkyJet second</span><span class=\"t-zh\">利润（百万美元）· 甲在前，乙在后</span></div></div><div class=\"u-note readout\"><strong><span class=\"t-en\">$90 > $60</span><span class=\"t-zh\">90 > 60</span></strong><span class=\"t-en\">If AeroCo charges a high fare, SkyJet prefers low. Compare the second numbers.</span><span class=\"t-zh\">甲定高价时，横向比较第二个数，乙更愿意定低价。</span></div></div></div><div class=\"u-frame\" data-step=\"2\" data-exact=\"1\"><h1><span class=\"t-en\">SkyJet compares across each row</span><span class=\"t-zh\">乙在同一行内左右比较</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></div><div class=\"u-row\"><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></span><span><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></span></th><th scope=\"col\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><th scope=\"col\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">$60</b>, <b class=\"u-v1\">$60</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0\">$20</b>, <b class=\"u-v1 best\">$90</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0\">$90</b>, <b class=\"u-v1\">$20</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0\">$35</b>, <b class=\"u-v1 best\">$35</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">Profit in millions · AeroCo first, SkyJet second</span><span class=\"t-zh\">利润（百万美元）· 甲在前，乙在后</span></div></div><div class=\"u-note readout\"><strong><span class=\"t-en\">$35 > $20</span><span class=\"t-zh\">35 > 20</span></strong><span class=\"t-en\">If AeroCo cuts, SkyJet still chooses low. Low is dominant for both firms.</span><span class=\"t-zh\">甲降价，乙还是选低价。低价是双方各自的占优策略。</span></div></div></div><div class=\"u-frame\" data-step=\"3\" data-exact=\"1\"><h1><span class=\"t-en\">SkyJet compares across each row</span><span class=\"t-zh\">乙在同一行内左右比较</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></div><div class=\"u-row\"><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></span><span><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></span></th><th scope=\"col\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><th scope=\"col\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">$60</b>, <b class=\"u-v1\">$60</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0\">$20</b>, <b class=\"u-v1 best\">$90</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0 best\">$90</b>, <b class=\"u-v1\">$20</b></td><td data-cell=\"3\" class=\"hit\"><b class=\"u-v0 best\">$35</b>, <b class=\"u-v1 best\">$35</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">Profit in millions · AeroCo first, SkyJet second</span><span class=\"t-zh\">利润（百万美元）· 甲在前，乙在后</span></div></div><div class=\"u-note readout\"><strong><span class=\"t-en\">Nash equilibrium</span><span class=\"t-zh\">纳什均衡</span></strong><span class=\"t-en\">Low, low. Each earns $35 million. Switching alone would cut that firm’s profit to $20 million.</span><span class=\"t-zh\">双方都定低价，各赚 3500 万美元。任一方单独改选高价，自己的利润都会降至 2000 万。</span></div></div></div>"},{"badge":"Collusion","badgeZh":"合谋","steps":3,"html":"<div class=\"u-frame\" data-step=\"1\" data-exact=\"1\"><div class=\"u-pair\"><div class=\"u-math\">60 + 60<strong>$120m</strong></div><div class=\"u-note readout\"><strong><span class=\"t-en\">A tempting agreement</span><span class=\"t-zh\">为什么想合谋？</span></strong><span class=\"t-en\">The two firms could agree to keep fares high. Together they would earn more than at low fares.</span><span class=\"t-zh\">两家若约定高价，总利润比都定低价更高。</span></div></div></div><div class=\"u-frame\" data-step=\"2\" data-exact=\"1\"><div class=\"u-pair\"><div class=\"u-math\">90 − 60<strong>+$30m</strong></div><div class=\"u-note readout\"><strong><span class=\"t-en\">A reason to break it</span><span class=\"t-zh\">为什么想违约？</span></strong><span class=\"t-en\">If SkyJet keeps its word, AeroCo can gain $30 million by cutting. SkyJet faces the same temptation.</span><span class=\"t-zh\">如果乙守约，甲单独降价能多赚 3000 万美元。乙也有同样的动机。</span></div></div></div><div class=\"u-frame\" data-step=\"3\" data-exact=\"1\"><div class=\"u-pair\"><div class=\"u-math\">35 + 35<strong>$70m</strong></div><div class=\"u-note readout\"><strong><span class=\"t-en\">Prisoner’s dilemma</span><span class=\"t-zh\">囚徒困境</span></strong><span class=\"t-en\">Both cut. Each earns less than under cooperation. This one-shot game illustrates why a cartel can be unstable.</span><span class=\"t-zh\">双方都降价，各自利润反而比合作时低。这个一次性博弈说明了卡特尔为何可能不稳定。</span></div></div></div>"},{"badge":"Lab","badgeZh":"实验","steps":1,"html":"<div class=\"u-frame\" data-step=\"1\" data-exact=\"1\"><h1><span class=\"t-en\">Would you switch?</span><span class=\"t-zh\">换个选择会更赚钱吗？</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></div><div class=\"u-row\"><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></span><span><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></span></th><th scope=\"col\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><th scope=\"col\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">$60</b>, <b class=\"u-v1\">$60</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0\">$20</b>, <b class=\"u-v1\">$90</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0\">$90</b>, <b class=\"u-v1\">$20</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0\">$35</b>, <b class=\"u-v1\">$35</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">Profit in millions · AeroCo first, SkyJet second</span><span class=\"t-zh\">利润（百万美元）· 甲在前，乙在后</span></div></div><div class=\"u-copy\"><div class=\"u-switch\"><div><b><span class=\"t-en\">AeroCo</span><span class=\"t-zh\">甲航空</span></b><button data-firm=\"0\" data-price=\"0\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></button><button data-firm=\"0\" data-price=\"1\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></button></div><div><b><span class=\"t-en\">SkyJet</span><span class=\"t-zh\">乙航空</span></b><button data-firm=\"1\" data-price=\"0\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></button><button data-firm=\"1\" data-price=\"1\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></button></div></div><div class=\"u-feedback\" aria-live=\"polite\"></div></div></div></div>"},{"badge":"FRQ 3","badgeZh":"真题 3","steps":3,"html":"<div class=\"u-frame\" data-step=\"1\" data-exact=\"1\"><h1><span class=\"t-en\">Can we find equilibrium without dominance?</span><span class=\"t-zh\">没有占优策略，也有均衡吗？</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">Bitaly’s Bracelets</span><span class=\"t-zh\">比塔莉手链</span></div><div class=\"u-row\"><span class=\"t-en\">Tony’s Trinkets</span><span class=\"t-zh\">托尼饰品</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">Bitaly’s Bracelets</span><span class=\"t-zh\">比塔莉手链</span></span><span><span class=\"t-en\">Tony’s Trinkets</span><span class=\"t-zh\">托尼饰品</span></span></th><th scope=\"col\"><span class=\"t-en\">Gold</span><span class=\"t-zh\">金饰</span></th><th scope=\"col\"><span class=\"t-en\">Silver</span><span class=\"t-zh\">银饰</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">Unique</span><span class=\"t-zh\">独特款</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">$15</b>, <b class=\"u-v1\">$21</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0\">$20</b>, <b class=\"u-v1\">$19</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Typical</span><span class=\"t-zh\">常规款</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0\">$10</b>, <b class=\"u-v1\">$7</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0\">$21</b>, <b class=\"u-v1\">$16</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">2025 AP Micro · Set 1 · Q3　/　Tony first</span><span class=\"t-zh\">2025 微观 · 第一套 · 第 3 题　/　托尼在前</span></div></div><div class=\"u-note readout\"><strong><span class=\"t-en\">Which designs should they choose?</span><span class=\"t-zh\">两家店各选哪种款式？</span></strong><span class=\"t-en\">Tony chooses Unique or Typical. Bitaly chooses Gold or Silver. They choose simultaneously and independently.</span><span class=\"t-zh\">托尼选独特款或常规款，比塔莉选金饰或银饰。双方同时独立决策。</span></div></div></div><div class=\"u-frame\" data-step=\"2\" data-exact=\"1\"><h1><span class=\"t-en\">Can we find equilibrium without dominance?</span><span class=\"t-zh\">没有占优策略，也有均衡吗？</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">Bitaly’s Bracelets</span><span class=\"t-zh\">比塔莉手链</span></div><div class=\"u-row\"><span class=\"t-en\">Tony’s Trinkets</span><span class=\"t-zh\">托尼饰品</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">Bitaly’s Bracelets</span><span class=\"t-zh\">比塔莉手链</span></span><span><span class=\"t-en\">Tony’s Trinkets</span><span class=\"t-zh\">托尼饰品</span></span></th><th scope=\"col\"><span class=\"t-en\">Gold</span><span class=\"t-zh\">金饰</span></th><th scope=\"col\"><span class=\"t-en\">Silver</span><span class=\"t-zh\">银饰</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">Unique</span><span class=\"t-zh\">独特款</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0 best\">$15</b>, <b class=\"u-v1\">$21</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0\">$20</b>, <b class=\"u-v1\">$19</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Typical</span><span class=\"t-zh\">常规款</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0\">$10</b>, <b class=\"u-v1\">$7</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0 best\">$21</b>, <b class=\"u-v1\">$16</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">2025 AP Micro · Set 1 · Q3　/　Tony first</span><span class=\"t-zh\">2025 微观 · 第一套 · 第 3 题　/　托尼在前</span></div></div><div class=\"u-note readout\"><strong><span class=\"t-en\">Tony: $15 > $10 · $21 > $20</span><span class=\"t-zh\">托尼：15 > 10，21 > 20</span></strong><span class=\"t-en\">Against Gold, choose Unique. Against Silver, choose Typical. No dominant strategy.</span><span class=\"t-zh\">对方选金饰就做独特款，选银饰就做常规款。托尼没有占优策略。</span></div></div></div><div class=\"u-frame\" data-step=\"3\" data-exact=\"1\"><h1><span class=\"t-en\">Can we find equilibrium without dominance?</span><span class=\"t-zh\">没有占优策略，也有均衡吗？</span></h1><div class=\"u-pair\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">Bitaly’s Bracelets</span><span class=\"t-zh\">比塔莉手链</span></div><div class=\"u-row\"><span class=\"t-en\">Tony’s Trinkets</span><span class=\"t-zh\">托尼饰品</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">Bitaly’s Bracelets</span><span class=\"t-zh\">比塔莉手链</span></span><span><span class=\"t-en\">Tony’s Trinkets</span><span class=\"t-zh\">托尼饰品</span></span></th><th scope=\"col\"><span class=\"t-en\">Gold</span><span class=\"t-zh\">金饰</span></th><th scope=\"col\"><span class=\"t-en\">Silver</span><span class=\"t-zh\">银饰</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">Unique</span><span class=\"t-zh\">独特款</span></th><td data-cell=\"0\" class=\"hit\"><b class=\"u-v0 best\">$15</b>, <b class=\"u-v1 best\">$21</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0\">$20</b>, <b class=\"u-v1\">$19</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Typical</span><span class=\"t-zh\">常规款</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0\">$10</b>, <b class=\"u-v1\">$7</b></td><td data-cell=\"3\" class=\"hit\"><b class=\"u-v0 best\">$21</b>, <b class=\"u-v1 best\">$16</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">2025 AP Micro · Set 1 · Q3　/　Tony first</span><span class=\"t-zh\">2025 微观 · 第一套 · 第 3 题　/　托尼在前</span></div></div><div class=\"u-note readout\"><strong><span class=\"t-en\">Two Nash equilibria</span><span class=\"t-zh\">两个纯策略纳什均衡</span></strong><span class=\"t-en\">Bitaly prefers Gold against Unique ($21 > $19), Silver against Typical ($16 > $7). Both diagonal cells are mutual best responses.</span><span class=\"t-zh\">对方做独特款，比塔莉选金饰（21 > 19）；做常规款，就选银饰（16 > 7）。两个对角格都是双方的最佳应对。</span></div></div></div>"},{"badge":"Practice 1 / 3","badgeZh":"课堂练习 1 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice ·</span><span class=\"t-zh\">AP 风格练习 ·</span> MCQ 01</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq side stim \"><div class=\"question-brief\"><div><span class=\"t-en\">Firm A and Firm B are competing duopolists choosing simultaneously between setting a High price or a Low price without enforceable collusion. In the payoff matrix (where the first number in each cell is Firm A's daily profit in thousands of dollars and the second number is Firm B's daily profit in thousands of dollars), what is the Nash equilibrium of this game?</span><span class=\"t-zh\">双寡头同时定价，无强制勾结。收益矩阵首数为A利润，次数为B利润。求纳什均衡</span></div><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">Firm B</span><span class=\"t-zh\">乙公司</span></div><div class=\"u-row\"><span class=\"t-en\">Firm A</span><span class=\"t-zh\">甲公司</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">Firm B</span><span class=\"t-zh\">乙公司</span></span><span><span class=\"t-en\">Firm A</span><span class=\"t-zh\">甲公司</span></span></th><th scope=\"col\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><th scope=\"col\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">High</span><span class=\"t-zh\">高价</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">7</b>, <b class=\"u-v1\">7</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0\">2</b>, <b class=\"u-v1\">10</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Low</span><span class=\"t-zh\">低价</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0\">10</b>, <b class=\"u-v1\">2</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0\">4</b>, <b class=\"u-v1\">4</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">Thousands of dollars · A first</span><span class=\"t-zh\">千美元 · 甲在前</span></div></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"0\"><b>A</b><span><span class=\"t-en\">High, High</span><span class=\"t-zh\">高，高</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">High, Low</span><span class=\"t-zh\">高，低</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">Low, High</span><span class=\"t-zh\">低，高</span></span></button><button class=\"mcq-opt\" data-correct=\"1\"><b>D</b><span><span class=\"t-en\">Low, Low</span><span class=\"t-zh\">低，低</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">There is no Nash equilibrium in pure strategies</span><span class=\"t-zh\">纯策略无纳什均衡</span></span></button><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Find best responses for both firms by comparing payoffs in each column and row.</span><span class=\"t-zh\">分别固定对方策略，对比收益找出各自最优反应，看哪个格子同时被选中</span></div><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · D</strong>　<span class=\"t-en\">Low is dominant for both. At (Low, Low), profits are 4. Deviating to High drops profit to 2. (High, High) fails as unilateral deviation yields 10.</span><span class=\"t-zh\">低价为双方占优策略。在(低,低)利润为4，单方改高价利润降至2。虽(高,高)总利润大，但单方改低价可获10，故非均衡</span></div></div></div>"},{"badge":"Practice 2 / 3","badgeZh":"课堂练习 2 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice ·</span><span class=\"t-zh\">AP 风格练习 ·</span> MCQ 02</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq  stim wide\"><div class=\"question-brief\"><div><span class=\"t-en\">AlphaTech and BetaTech are rival telecom firms simultaneously deciding whether to Upgrade their network or Maintain their existing network. In the payoff matrix (AlphaTech's profit listed first, BetaTech's profit listed second, in millions of dollars), which statement accurately describes dominant strategies and the Nash equilibrium?</span><span class=\"t-zh\">AlphaTech和BetaTech同时决定升级或维持网络。根据收益矩阵（百万美元，Alpha在前），哪项正确描述占优策略和纳什均衡？</span></div><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">BetaTech</span><span class=\"t-zh\">BetaTech</span></div><div class=\"u-row\"><span class=\"t-en\">AlphaTech</span><span class=\"t-zh\">AlphaTech</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">BetaTech</span><span class=\"t-zh\">BetaTech</span></span><span><span class=\"t-en\">AlphaTech</span><span class=\"t-zh\">AlphaTech</span></span></th><th scope=\"col\"><span class=\"t-en\">Upgrade</span><span class=\"t-zh\">升级</span></th><th scope=\"col\"><span class=\"t-en\">Maintain</span><span class=\"t-zh\">维持</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">Upgrade</span><span class=\"t-zh\">升级</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">$50</b>, <b class=\"u-v1\">$40</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0\">$65</b>, <b class=\"u-v1\">$30</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Maintain</span><span class=\"t-zh\">维持</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0\">$40</b>, <b class=\"u-v1\">$55</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0\">$50</b>, <b class=\"u-v1\">$60</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">Millions of dollars · AlphaTech first</span><span class=\"t-zh\">百万美元 · AlphaTech 在前</span></div></div><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Check BetaTech's best response to both AlphaTech's choices to find dominant strategy and Nash equilibrium.</span><span class=\"t-zh\">检查BetaTech对AlphaTech两种选择的最优反应，确定占优策略和纳什均衡。</span></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"1\"><b>A</b><span><span class=\"t-en\">AlphaTech has a dominant strategy to Upgrade, BetaTech has no dominant strategy, and the Nash equilibrium is (Upgrade, Upgrade).</span><span class=\"t-zh\">AlphaTech有升级占优策略，BetaTech无，纳什均衡为(升级, 升级)</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>B</b><span><span class=\"t-en\">Both firms have a dominant strategy to Upgrade, and the Nash equilibrium is (Upgrade, Upgrade).</span><span class=\"t-zh\">两公司均有升级占优策略，纳什均衡为(升级, 升级)</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">AlphaTech has a dominant strategy to Upgrade, BetaTech has a dominant strategy to Maintain, and the Nash equilibrium is (Upgrade, Maintain).</span><span class=\"t-zh\">AlphaTech有升级占优策略，BetaTech有维持占优策略，纳什均衡为(升级, 维持)</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>D</b><span><span class=\"t-en\">Neither firm has a dominant strategy, so no Nash equilibrium exists in this game.</span><span class=\"t-zh\">无公司具有占优策略，故不存在纳什均衡</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">BetaTech has a dominant strategy to Maintain, and the Nash equilibrium is (Maintain, Maintain).</span><span class=\"t-zh\">BetaTech有维持占优策略，纳什均衡为(维持, 维持)</span></span></button><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · A</strong>　<span class=\"t-en\">AlphaTech always prefers Upgrade ($50&gt;$40, $65&gt;$50). BetaTech prefers Upgrade if Alpha upgrades ($40&gt;$30) but Maintain if Alpha maintains ($60&gt;$55). No dominant strategy for Beta. Only (Upgrade, Upgrade) is mutual best response.</span><span class=\"t-zh\">AlphaTech始终选升级(50&gt;40, 65&gt;50)。BetaTech对升级选升级(40&gt;30)，对维持选维持(60&gt;55)，无占优策略。仅(升级,升级)互为最优反应。</span></div></div></div>"},{"badge":"Practice 3 / 3","badgeZh":"课堂练习 3 / 3","steps":1,"html":"<div class=\"qa-tools\"><strong><span class=\"t-en\">AP-style practice ·</span><span class=\"t-zh\">AP 风格练习 ·</span> MCQ 03</strong><button data-toggle-coach><span class=\"t-en\">Coach Hint</span><span class=\"t-zh\">解题提示</span></button></div>\n <div class=\"mcq   wide\"><div class=\"question-brief\"><div><span class=\"t-en\">Suppose three firms in an oligopoly form an informal cartel agreement to restrict industry output and charge the monopoly price. Why do such cartel agreements frequently break down in the absence of binding legal enforcement?</span><span class=\"t-zh\">三家寡头达成非正式卡特尔协议限产并收取垄断价格。为何此类协议常在无法律强制时瓦解？</span></div><div class=\"mcq-coach\" style=\"display:none\"><span class=\"t-en\">Analyze individual incentive to cheat on output restriction to boost own profit.</span><span class=\"t-zh\">分析个人违背限产协议以增加自身利润的激励。</span></div></div><div class=\"options\"><button class=\"mcq-opt\" data-correct=\"0\"><b>A</b><span><span class=\"t-en\">Each firm faces a perfectly elastic demand curve and earns higher profit by raising its price above the cartel price.</span><span class=\"t-zh\">每家企业面临完全弹性需求曲线，提价高于卡特尔价格可获更高利润</span></span></button><button class=\"mcq-opt\" data-correct=\"1\"><b>B</b><span><span class=\"t-en\">Each individual firm can increase its own short-run profit by secretly expanding output and undercutting the cartel price, reducing total industry profit.</span><span class=\"t-zh\">每家企业可通过秘密扩大产量并低于卡特尔价格销售来增加短期利润，从而降低行业总利润</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>C</b><span><span class=\"t-en\">Free entry of thousands of identical small firms immediately eliminates positive economic profits in the short run.</span><span class=\"t-zh\">大量相同小企业的自由进入立即消除短期正经济利润</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>D</b><span><span class=\"t-en\">Cheating on a cartel agreement increases both the cheating firm's profit and the combined total profit of all rival firms.</span><span class=\"t-zh\">违背卡特尔协议既增加违约企业利润也增加所有竞争对手的总利润</span></span></button><button class=\"mcq-opt\" data-correct=\"0\"><b>E</b><span><span class=\"t-en\">Oligopolistic firms act independently without considering how rivals react to price or output changes.</span><span class=\"t-zh\">寡头企业独立行动，不考虑竞争对手对价格或产量变化的反应</span></span></button><div class=\"mcq-exp\"><strong><span class=\"t-en\">Explanation</span><span class=\"t-zh\">解析</span> · B</strong>　<span class=\"t-en\">Individual firms gain by secretly expanding output and undercutting price, raising own profit but lowering total industry profit.</span><span class=\"t-zh\">企业秘密扩产降价可增加自身利润，但降低行业总利润。</span></div></div></div>"},{"badge":"FRQ","badgeZh":"简答","steps":1,"html":"<h1><span class=\"t-en\">2025 · Set 1 · Q3  /  Adapted</span><span class=\"t-zh\">2025 年第一套 · 第 3 题改编</span></h1><div class=\"frq u-write\"><div class=\"frq-col\"><div class=\"u-sheet\"><div class=\"u-col\"><span class=\"t-en\">Bitaly’s Bracelets</span><span class=\"t-zh\">比塔莉手链</span></div><div class=\"u-row\"><span class=\"t-en\">Tony’s Trinkets</span><span class=\"t-zh\">托尼饰品</span></div><table class=\"u-game\"><thead><tr><th class=\"u-names\"><span><span class=\"t-en\">Bitaly’s Bracelets</span><span class=\"t-zh\">比塔莉手链</span></span><span><span class=\"t-en\">Tony’s Trinkets</span><span class=\"t-zh\">托尼饰品</span></span></th><th scope=\"col\"><span class=\"t-en\">Gold</span><span class=\"t-zh\">金饰</span></th><th scope=\"col\"><span class=\"t-en\">Silver</span><span class=\"t-zh\">银饰</span></th></tr></thead><tbody><tr><th scope=\"row\"><span class=\"t-en\">Unique</span><span class=\"t-zh\">独特款</span></th><td data-cell=\"0\" class=\"\"><b class=\"u-v0\">$15</b>, <b class=\"u-v1\">$21</b></td><td data-cell=\"1\" class=\"\"><b class=\"u-v0\">$20</b>, <b class=\"u-v1\">$19</b></td></tr><tr><th scope=\"row\"><span class=\"t-en\">Typical</span><span class=\"t-zh\">常规款</span></th><td data-cell=\"2\" class=\"\"><b class=\"u-v0\">$10</b>, <b class=\"u-v1\">$7</b></td><td data-cell=\"3\" class=\"\"><b class=\"u-v0\">$21</b>, <b class=\"u-v1\">$16</b></td></tr></tbody></table><div class=\"u-unit\"><span class=\"t-en\">2025 AP Micro · Set 1 · Q3　/　Tony first</span><span class=\"t-zh\">2025 微观 · 第一套 · 第 3 题　/　托尼在前</span></div></div><button class=\"nav-btn primary\" data-toggle-rubric><span class=\"t-en\">Scoring rubric · 5 points</span><span class=\"t-zh\">评分标准 · 5 分</span></button><textarea class=\"frq-input\" aria-label=\"FRQ\"></textarea></div><div class=\"frq-col\"><div class=\"frq-prompt\"><div><b>A. </b><span class=\"t-en\">If Bitaly picks Silver, should Tony pick Unique? Use profits.</span><span class=\"t-zh\">比塔莉选银饰时，托尼应选独特款吗？用利润说明。</span></div><div><b>B. </b><span class=\"t-en\">Does Bitaly have a dominant strategy? Compare both rows.</span><span class=\"t-zh\">比塔莉有占优策略吗？比较两行。</span></div><div><b>C. </b><span class=\"t-en\">List the pure-strategy Nash equilibria.</span><span class=\"t-zh\">列出所有纯策略纳什均衡。</span></div><div><b>D. </b><span class=\"t-en\">Tony gains the same extra profit on Typical in both columns. Which is the smallest gain that makes Typical strictly dominant: $2, $4, $6, $11 or $15?</span><span class=\"t-zh\">托尼常规款在两列都增加相同利润。要使它严格占优，2、4、6、11、15 美元中最少加多少？</span></div><div><b>E. </b><span class=\"t-en\">Using the original payoffs, find the largest joint profit.</span><span class=\"t-zh\">回到原表，求合并后的最高总利润。</span></div></div><div class=\"frq-rubric\"><div><b>A. </b><span class=\"t-en\">No. Typical pays $21 versus $20.</span><span class=\"t-zh\">不应选。常规款 21 美元，高于独特款 20 美元。</span></div><div><b>B. </b><span class=\"t-en\">No. Gold wins $21 to $19; Silver wins $16 to $7.</span><span class=\"t-zh\">没有。上行金饰 21 > 19，下行银饰 16 > 7。</span></div><div><b>C. </b><span class=\"t-en\">Unique with Gold; Typical with Silver.</span><span class=\"t-zh\">独特款与金饰；常规款与银饰。</span></div><div><b>D. </b><span class=\"t-en\">$6. In Gold, $10 + $6 > $15. In Silver, $21 already beats $20.</span><span class=\"t-zh\">6 美元。金饰列 10 + 6 > 15；银饰列原本就有 21 > 20。</span></div><div><b>E. </b><span class=\"t-en\">$20 + $19 = $39. The other totals are $36, $17 and $37.</span><span class=\"t-zh\">20 + 19 = 39 美元，其余三格分别为 36、17、37。</span></div></div></div></div>"}];
 const stage = document.getElementById('stage');
 const badgeEl = document.getElementById('slideBadge');
 const progEl = document.getElementById('progFill');
@@ -482,471 +577,20 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'f' || e.key === 'F') document.getElementById('fsBtn').click();
 });
 
-const COMPACT_SUB_RE=/\b(?:(Q)(d|s|m|c|e|mc|opt|soc|mkt)|(P)(m|c|e|w|d|LR)|(Y)(f|1|2)|(CS)(m|c)|(PL)(1|2)|(AD|SRAS|LRAS|SRPC|LRPC|MS|MD|MC|ATC|MR|MPC|MSC|MPB|MSB)(1|2)|(E)(d|s|xy|i)|(r|i)(1|2))\b/g;
-function model(key,mode=0,v=0,step=4){
- // A second diagram replaces the first on the last reveal. The practice lab retains its own inputs.
- const linked=key.endsWith(':read')
- if(linked)key=key.slice(0,-5)
- const funds=linked&&key==='macro:5.7'&&step<4,spending=linked&&key==='macro:6.5'&&step===4
- if(funds)key='macro:4.7'
- const round=x=>String(+x.toFixed(2)),m=mode,t=v/100
- const B=(a,b)=>'<span class="t-en">'+a+'</span><span class="t-zh">'+b+'</span>'
- const C=['var(--accent)','var(--warm)','var(--green)','var(--violet)','var(--muted)']
- let xmax=100,ymax=100,xlab='Q',ylab='P',body='',points='',labels=[],roof=[],xt=[],yt=[],stats=[],facts=[],lower=0
- let base=79,span=360,market=''
- const X=x=>base+span*x/xmax,Y=y=>300-235*(y-lower)/(ymax-lower)
- const txt=(x,y,s,a='start',c='var(--ink)')=>`<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}" data-label="${String(s).includes('<')?'':s}">${String(s).replace(/([_^])([a-zA-Z0-9€$]+)/g,(_,op,r)=>'<tspan dy="'+(op==='_'?5:-5)+'" font-size="16">'+r+'</tspan><tspan dy="'+(op==='_'?-5:5)+'">&#8203;</tspan>')}</text>`
- const line=(x,y,z,w,c='var(--muted)',d=false)=>`<path d="M${x} ${y} L${z} ${w}" stroke="${c}" stroke-width="${d?1.7:2}" ${d?'stroke-dasharray="5 5"':''} fill="none"/>`
- function plot(a,b,c='Q',d='P',low=0){xmax=a;ymax=b;xlab=c;ylab=d;lower=low}
- function curve(label,f,i=0,x0=0,x1=xmax,dashed=false){
-  if(step<2)return
-  let path='',x,y,on=false
-  for(let j=0;j<=140;j++){
-   const q=x0+(x1-x0)*j/140,u=f(q)
-   if(!Number.isFinite(u)||u<lower-1e-6||u>ymax+1e-6){on=false;continue}
-   x=X(q);y=Y(u);path+=(on?'L':'M')+round(x)+' '+round(y)+' ';on=true
-  }
-  if(!path)return
-  body+=`<path d="${path}" fill="none" stroke="${C[i]}" stroke-width="3.4" ${dashed?'stroke-dasharray="8 5"':''}/>`
-  if(label)labels.push({label,x,y,c:C[i]})
+(function gameStart(v){
+ const group=document.querySelector('.u-switch'),root=group.closest('.u-pair')
+ const buttons=[...group.querySelectorAll('button')],state=[0,0]
+ function update(){
+  const i=2*state[0]+state[1]
+  buttons.forEach(b=>b.setAttribute('aria-pressed',state[b.dataset.firm]===+b.dataset.price))
+  root.querySelectorAll('td').forEach((e,n)=>e.classList.toggle('hit',i===n))
+  const gains=[v[i^2][0]-v[i][0],v[i^1][1]-v[i][1]]
+  const text=gains.map((n,k)=>bi((k?'SkyJet':'AeroCo')+': '+(n>0?'+':'−')+'$'+Math.abs(n)+'m',(k?'乙':'甲')+'：'+(n>0?'+':'−')+Math.abs(n)*100+' 万美元'))
+  root.querySelector('.u-feedback').innerHTML=bi('Gain from switching alone','单独改价的利润变化')+'<strong>'+text.join('<br>')+'</strong>'+ (gains.every(x=>x<=0)?bi('Neither gains. Nash equilibrium.','双方都无法靠单独改价获益，达到纳什均衡。'):bi('At least one firm can gain.','至少一方有动机改价。'))
  }
- function vertical(label,q,i=2){
-  if(step<2)return
-  body+=line(X(q),Y(lower),X(q),Y(ymax),C[i])
-  roof.push({label,x:X(q),c:C[i]})
- }
- function dot(q,p,a=round(q),b=round(p),i=3){
-  if(step<3)return
-  if(q< -1e-6||q>xmax+1e-6||p<lower-1e-6||p>ymax+1e-6)throw Error('Out of plot '+[key,mode,v,q,p])
-  if(a!==null){xt.push({x:X(q),label:a});body+=line(X(q),Y(p),X(q),300,C[4],true)}
-  if(b!==null){yt.push({y:Y(p),label:String(b).length>5&&Number.isFinite(+b)?String(+Number(b).toFixed(1)):b});body+=line(base,Y(p),X(q),Y(p),C[4],true)}
-  points+=`<circle cx="${X(q)}" cy="${Y(p)}" r="5" fill="${C[i]}" stroke="var(--card)" stroke-width="1.6"/>`
- }
- function shade(points,i=2){
-  if(step>=4)body=`<polygon points="${points.map(([x,y])=>X(x)+','+Y(y)).join(' ')}" fill="${C[i]}" opacity=".29"/>`+body
- }
- function fill(a,b,f,g,i){const r=Array.from({length:51},(_,j)=>a+(b-a)*j/50);shade([...r.map(q=>[q,f(q)]),...r.reverse().map(q=>[q,g(q)])],i)}
- function read(en,zh){stats.push(B(en,zh))}
- function fact(a,b,c){facts.push([B(a,b),c])}
- const add=(a,b,c,d)=>{read(a,b);read(c,d)}
- function root(f,a,b){for(let i=0;i<65;i++){let h=(a+b)/2;if(f(h)>0)b=h;else a=h}return (a+b)/2}
- const is=(...ids)=>ids.includes(key)
- if(is('ppc-bowed-points','micro:1.3','macro:1.2')){
-  plot(34,36,B('Consumer goods','消费品'),B('Capital goods','资本品'))
-  const h=key.startsWith('ppc')?1:1+.15*t,f=x=>(30-.4*x-.02*x*x)*h
-  if(h!==1)curve('PPC_0',x=>30-.4*x-.02*x*x,4,0,30,true)
-  curve('PPC',f,0,0,30)
-  dot(0,f(0),null);dot(10,f(10),'B:10');dot(20,f(20),'C:20');dot(30,0,'30',null)
-  dot(10,12,null,'U:12',1);dot(25,20,'W:25',null,1)
-  add('B → C: +10 consumer goods.','B → C：多出 10 件消费品。','Capital given up: '+round(f(10)-f(20))+'.','放弃资本品 '+round(f(10)-f(20))+' 件。')
- }else if(is('market-surplus','price-ceiling-calc','excise-tax-calc','world-tariff-calc')){
-  if(is('market-surplus')){plot(14,11);curve('D',x=>10-x/2);curve('S',x=>2+x/2,1);dot(8,6);dot(0,10,null);dot(0,2,null);shade([[0,10],[8,6],[0,6]]);shade([[0,2],[8,6],[0,6]],1)}
-  if(is('price-ceiling-calc')){plot(72,16);curve('D',x=>14-.15*x);curve('S',x=>2+.15*x,1);curve('P_c',()=>5,2);dot(40,8);dot(20,5);dot(60,5);dot(20,11)}
-  if(is('excise-tax-calc')){plot(66,19);curve('D',x=>17.5-.15*x);curve('S',x=>5+.1*x,1);curve('S_tax',x=>10+.1*x,2);dot(50,10);dot(30,13);dot(30,8)}
-  if(is('world-tariff-calc')){plot(94,24);curve('D',x=>22-.2*x);curve('S',x=>2+.2*x,1);curve('P_w',()=>6,2);curve('P_t',()=>8,3);dot(50,12);dot(20,6);dot(80,6);dot(30,8);dot(70,8)}
- }else if(is('micro:2.1','macro:1.4','micro:2.2','macro:1.5','micro:2.3','micro:2.4','micro:2.6','micro:2.7','micro:2.8','micro:2.9','macro:1.6')){
-  const supply=is('micro:2.2','macro:1.5','micro:2.4'),solo=supply||is('micro:2.1','macro:1.4','micro:2.3')
-  if(solo){
-   const e=is('micro:2.3','micro:2.4'),u=supply?1:-1,h=e?[.4,supply?1:.75,1.1][m]:.75,p=50+t*14,q=50+u*(p-50)/h+(e?0:(m-1)*15)
-   if(!e&&m!==1)curve((supply?'S':'D')+'_0',x=>50+u*.75*(x-50),4,0,100,true)
-   curve(supply?'S':'D',x=>p+u*h*(x-q),supply?1:0);dot(q,p)
-   read('P = '+round(p)+' · Q = '+round(q),'价格 '+round(p)+' · 数量 '+round(q))
-   if(e){
-    dot(50,50)
-    let el=round((p+50)/(h*(q+50)))
-    read(t?'Midpoint |elasticity| = '+el:'Move price away from 50.',''+(t?'中点法弹性绝对值 = '+el:'从 50 改变价格。'))
-    if(!supply)read('Total revenue = '+round(q*p),'总收益 = '+round(q*p))
-   }else read('Price moves the point. A nonprice determinant moves the curve.','自身价格改变点的位置，其他决定因素改变整条曲线。')
-  }else{
-   const trade=is('micro:2.9'),policy=is('micro:2.8'),ds=!trade&&!policy
-   const a=90+(ds&&m===0?25*t:0),b=10-(ds&&m===1?10*t:0),tax=policy&&m===2?12+12*t:0
-   const d=x=>a-.8*x,s=x=>b+.8*x,q=(a-b-tax)/1.6,p=d(q)
-   plot(108,119)
-   if(ds&&t&&m!==2)curve(m?'S_0':'D_0',x=>m?10+.8*x:90-.8*x,4,0,108,true)
-   curve('D',d);curve('S',s,1);dot(q,p)
-   if(ds&&t&&m!==2)dot(50,50,'50','50',4)
-   if(trade||policy&&m<2||is('micro:2.7','macro:1.6')&&m===2){
-    const pw=trade?26:50,c=trade?pw+(m?10+10*t:0):m===2?50+20*t:m?65+12*t:35+12*t,Qd=(a-c)/.8,Qs=(c-b)/.8
-    curve(trade?(m&&c>pw?'P_t':'P_w'):policy?(m?'P_f':'P_c'):'P',()=>c,2);dot(Qd,c);dot(Qs,c)
-    if(trade&&m&&c>pw){
-     curve('P_w',()=>pw,3)
-     dot(20,pw);dot(80,pw)
-     shade([[Qs,pw],[Qs,c],[Qd,c],[Qd,pw]])
-     shade([[20,pw],[Qs,c],[Qs,pw]],1);shade([[Qd,pw],[Qd,c],[80,pw]],1)
-    }
-    read('At '+round(c)+': Q_d = '+round(Qd)+', Q_s = '+round(Qs),'价格 '+round(c)+'：需求量 '+round(Qd)+'，供给量 '+round(Qs))
-    let desc=trade?['Imports','进口量']:Qd>Qs?['Shortage','短缺']:Qd<Qs?['Surplus','过剩']:['Market clears','出清']
-    read(desc[0]+' · '+round(Math.abs(Qd-Qs))+(trade&&m?' · Tariff per unit '+round(c-pw):''),desc[1]+' · '+round(Math.abs(Qd-Qs))+(trade&&m?' · 单位关税 '+round(c-pw):''))
-    if(trade||policy){
-     const sold=Math.min(Qd,Qs),r=trade?(c-pw)*(Qd-Qs):0
-     const cs=(a-c)*(trade?Qd:sold)-.4*(trade?Qd:sold)**2
-     const ps=(c-b)*(trade?Qs:sold)-.4*(trade?Qs:sold)**2
-     const loss=trade?.5*(c-pw)*(Qs-20+80-Qd):.8*(50-sold)**2
-     if(!trade)fill(sold,50,d,s,1)
-     read('CS '+round(cs)+' · PS '+round(ps)+(trade?' · Revenue '+round(r):' · Efficient rationing'),'消费者剩余 '+round(cs)+' · 生产者剩余 '+round(ps)+(trade?' · 关税收入 '+round(r):' · 按效率配给'))
-     read((trade?'Free trade: Q_s 20, Q_d 80':'No public purchases')+' · DWL '+round(loss),(trade?'自由贸易：供给 20，需求 80':'政府不收购')+' · 无谓损失 '+round(loss))
-    }
-   }else if(policy){
-    if(tax){
-     curve('S_tax',x=>s(x)+tax,3);dot(q,s(q));dot(50,50,'50','50',4)
-     shade([[0,s(q)],[q,s(q)],[q,p],[0,p]])
-     fill(q,50,d,s,1)
-    }
-    const side=round(.4*q*q)
-    read('CS '+side+' · PS '+side,'消费者剩余 '+side+' · 生产者剩余 '+side)
-    add('Buyer '+round(p)+' · Seller '+round(s(q)),'买方支付 '+round(p)+' · 卖方实收 '+round(s(q)),'Tax revenue '+round(q*tax)+' · DWL '+round(.5*tax*(50-q)),'税收 '+round(q*tax)+' · 无谓损失 '+round(.5*tax*(50-q)))
-   }else{
-    add('Q = '+round(q)+' · P = '+round(p),'均衡量 '+round(q)+' · 均衡价 '+round(p),'D: P = '+round(a)+' − 0.8Q · S: P = '+round(b)+' + 0.8Q','需求：P = '+round(a)+' − 0.8Q · 供给：P = '+round(b)+' + 0.8Q')
-    if(is('micro:2.6')){shade([[0,a],[q,p],[0,p]],0);shade([[0,b],[q,p],[0,p]],1);read('Consumer surplus = '+round(.5*q*(a-p))+' · Producer surplus = '+round(.5*q*(p-b)),'消费者剩余 '+round(.5*q*(a-p))+' · 生产者剩余 '+round(.5*q*(p-b)))}
-   }
-  }
- }
- else if(is('micro:3.1')){
-  plot(6,82,'L','TP');const a=[0,12,28,48,64,75,72],q=Math.round(3.5+2.5*t)
-  for(let j=1;j<=6;j++)curve(j===6?'TP':'',x=>a[j-1]+(x-j+1)*(a[j]-a[j-1]),0,j-1,j)
-  dot(q,a[q]);add('MP = '+a[q]+' − '+a[q-1]+' = '+(a[q]-a[q-1]),'边际产量 = '+a[q]+' − '+a[q-1]+' = '+(a[q]-a[q-1]),'AP = '+a[q]+' / '+q+' = '+round(a[q]/q),'平均产量 = '+round(a[q]/q))
- }else if(is('micro:3.3')){
-  const q=50+40*t,fn=x=>10+.005*(x-50)**2
-  // SRATC(q,K) = LRATC(q) + an avoidable mismatch cost. K=q attains the envelope.
-  const plant=[25,50,75][m],unit=x=>fn(x)+.004*(x-plant)**2
-  plot(100,40,'Q',B('Cost per unit','单位成本'))
-  curve('LRATC',fn);curve('SRATC',unit,1)
-  dot(q,fn(q));dot(q,unit(q),null);dot(plant,fn(plant),null,null,2)
-  read('Q = '+round(q)+' · Plant '+plant+' · Unit cost '+round(unit(q)),'产量 '+q+' · 厂房规格 '+plant+' · 单位成本 '+round(unit(q)))
-  read(q<50?'Economies of scale':q===50?'Long-run minimum = 10':'Diseconomies of scale',q<50?'规模经济':q===50?'长期平均成本最低为 10':'规模不经济')
-  read('With fixed input prices, the selected plant attains the envelope at Q = '+plant+'.','要素价格不变。所选厂房在产量 '+plant+' 处与长期平均成本曲线相切。')
- }else if(is('micro:3.2','micro:3.5','micro:3.6','micro:3.7','cost-shutdown-calc')){
-  const quiz=is('cost-shutdown-calc'),inspect=is('micro:3.2','micro:3.5'),industry=is('micro:3.7')&&m===2
-  // The quiz requires a $10 minimum ATC and $11 ATC at Q=20. The minimum
-  // cannot be at 15 if MC rises to $14 by Q=20. Integrate MC from 12.5.
-  const vc=x=>x<=10?x*(6+.08*(x-10)**2):x<=12.5?60+6*(x-10)+.8*(x-10)**2:x<=20?80+10*(x-12.5)+4*(x-12.5)**2/7.5-4*(x-12.5)**3/(3*7.5**2):175+14*(x-20)+(x-20)**3/6
-  const unit=x=>x<=10?6+.08*(x-10)*(3*x-10):x<=12.5?6+1.6*(x-10):x<=20?14-4*((20-x)/7.5)**2:14+.5*(x-20)**2
-  const av=x=>quiz?(x?vc(x)/x:14):12-1.2*x+.08*x*x,mc=x=>quiz?unit(x):12-2.4*x+.24*x*x,F=45,at=x=>F/x+av(x)
-  const a=quiz?10:7.5,b=root(x=>mc(x)-at(x),a,24),price=quiz?14:m===1?av(a):m===2||industry?at(b):13+7*t,q=inspect?9+5*t:root(x=>mc(x)-price,5,24)
-  plot(quiz?25:16,quiz?22:inspect?28:24,'Q',B('Cost / price','成本 / 价格'))
-  if(is('micro:3.7')){
-   // Price passes through both panels at exactly the same y-coordinate.
-   span=164;base=75;xmax=100;ymax=26
-   const Q=50+(price-at(b))/.23
-   curve('D',x=>price-.23*(x-Q));curve('S',x=>at(b)+.23*(x-50),1)
-   dot(Q,price,round(Q))
-   for(const a of labels)market+=txt(250,a.y+5,a.label,'start',a.c)
-   labels=[];market+=line(75,55,75,300)+line(75,300,244,300)+txt(75,35,B('Market · P','市场 · 价格'))+txt(237,373,'Q','end')
-   base=316;span=166;xmax=16
-   if(step>=3)market+=line(283,Y(price),316,Y(price),C[3],true)
-  }
-  curve('MC',mc,1);if(!market)curve('AVC',av,2);curve('ATC',at)
-  if(quiz){dot(10,6);dot(12.5,10);dot(20,11);dot(20,14);curve('P',()=>14,3)}
-  else if(inspect){
-   dot(q,mc(q));dot(a,av(a));dot(b,at(b))
-   read('Q = '+round(q)+' · MC = '+round(mc(q))+' · ATC = '+round(at(q)),'产量 '+round(q)+' · 边际成本 '+round(mc(q))+' · 平均总成本 '+round(at(q)))
-   if(is('micro:3.5')){curve('MR',()=>14,3);read(mc(q)<14?'MR > MC. Expand.':'MC ≥ MR. Do not expand.',mc(q)<14?'边际收益高于边际成本，增加产量。':'边际成本不低于边际收益，不再增产。')}
-   else read('MC crosses AVC at 7.5 and ATC at ≈10.20.','MC 分别穿过 AVC 和 ATC 的最低点，产量为 7.5 和约 10.20。')
-  }else{
-   curve(market?'MR':'P = MR',()=>price,3)
-   const stop=price<av(a),profit=stop?-F:(price-at(q))*q
-   if(!stop){dot(q,price,round(q),market?null:round(price));dot(q,at(q),null,market?null:round(at(q)));fill(0,q,()=>price,()=>at(q),profit>0?2:1)}else if(!market)dot(a,av(a));else read('Shut down: P below minimum AVC.','价格低于最低平均可变成本，停产。')
-   read('P = '+round(price)+(market?' · q = ':' · Q = ')+(stop?0:round(q))+' · π = '+round(profit),'价格 '+round(price)+' · 产量 '+(stop?0:round(q))+' · 利润 '+round(profit))
-   if(m===1)read('At minimum AVC, Q = 0 and Q = 7.5 both lose $45.','停产与生产 7.5 单位均亏损 $45。')
-   else if(industry||is('micro:3.7'))read('Market price = firm MR. '+(Math.abs(profit)<1e-6?'No incentive to enter or exit.':profit>0?'Entry shifts market supply right.':'Exit shifts market supply left.'),'市场价格等于企业边际收益。'+(Math.abs(profit)<1e-6?'无进出动机。':profit>0?'进入使市场供给右移。':'退出使市场供给左移。'))
-   else read(stop?'Shut down. Fixed cost remains.':Math.abs(profit)<1e-6?'P = minimum ATC. Break even.':'Operate where rising MC meets price.',stop?'停产仍承担固定成本。':Math.abs(profit)<1e-6?'价格等于最低平均总成本，恰好保本。':'在边际成本上升段与价格交点生产。')
-  }
- }else if(is('bridge','bridgePolicy')){
-  const d=x=>30-x,mr=x=>30-2*x,mc=x=>6.5072+8.4928*Math.exp(-.55*x)+.0034581*x**3
-  const policy=is('bridgePolicy'),sub=policy&&m===1?4:0,fee=policy&&m===2?30:0
-  const tc=x=>50.9043+fee+6.5072*x+8.4928*(1-Math.exp(-.55*x))/.55+.0034581*x**4/4
-  const at=x=>tc(x)/x,efficient=root(x=>mc(x)-d(x),0,25),opt=root(x=>mc(x)-sub-mr(x),0,20)
-  const q=policy||m===1?opt:m===2?efficient:m===3?root(x=>at(x)-d(x),14,19):10+6*t
-  plot(21,32,'Q',B('P / cost','价格 / 成本'));curve('D',d);curve('MR',mr,3,0,15);curve('MC',mc,1);curve('ATC',at,2)
-  if(sub)curve('MC − 4',x=>mc(x)-4,4)
-  dot(q,d(q));dot(q,mc(q)-sub);dot(efficient,d(efficient))
-  fill(q,efficient,d,mc,1)
-  add('Q = '+round(q)+' · P = '+round(d(q))+' · π ≈ '+round((d(q)+sub)*q-tc(q)),'产量 '+round(q)+' · 价格 '+round(d(q))+' · 利润约 '+round((d(q)+sub)*q-tc(q)),'DWL ≈ '+round(30*(efficient-q)-(efficient**2-q**2)/2-tc(efficient)+tc(q)),'无谓损失约 '+round(30*(efficient-q)-(efficient**2-q**2)/2-tc(efficient)+tc(q)))
- }else if(is('micro:4.4')){
-  const a=x=>30-x+.1*(x-6)**2,d=x=>30-x+(m?0:4+t*3),mr=x=>d(x)-x,mc=x=>a(x)+x*(-1+.2*(x-6)),q=root(x=>mc(x)-mr(x),5,18)
-  plot(18,40,'Q',B('P / cost','价格 / 成本'));curve('ATC',a,2);curve('D',d);curve('MR',mr,3);curve('MC',mc,1);dot(q,d(q));dot(q,mc(q))
-  fill(0,q,()=>d(q),()=>a(q),2)
-  add('P = '+round(d(q))+' · ATC = '+round(a(q))+' · Q = '+round(q),'价格 '+round(d(q))+' · 平均总成本 '+round(a(q))+' · 产量 '+round(q),m?'Tangent at Q = 6. Minimum ATC is at 11.':'Profit attracts entry. Demand per firm falls.',m?'在 Q = 6 相切，平均总成本在 Q = 11 最低。':'利润吸引新企业进入，每家企业需求下降。')
- }else if(is('micro:4.1','micro:4.3','micro:6.4','water','monopoly-profit-calc')){
-  const tax=is('micro:6.4')&&m===4?4:0,permit=is('micro:6.4')&&m===3?20:0
-  const quiz=is('monopoly-profit-calc'),pd=is('micro:4.3')&&m===1,reg=is('water','micro:6.4'),f=reg?64+permit:40,d=x=>28-x,a=x=>8+tax+f/x,q=pd?20:reg?[10,16,20,10,8][m]:is('micro:4.1')?9+5*t:10,p=d(q)
-  plot(25,32,'Q',B('P / cost','价格 / 成本'));curve('D',d);if(!pd)curve('MR',x=>28-2*x,3);curve('MC',()=>8+tax,1);curve('ATC',a,2)
-  dot(q,p);dot(q,a(q));dot(20,8);dot(q,8+tax)
-  if(is('micro:4.1')){if(q<=14)dot(q,28-2*q);read('P = '+p+' · MR = '+(28-2*q),'价格 '+p+' · 边际收益 '+(28-2*q));read('Lowering the price affects earlier units too.','降价也影响原本能卖出的单位。')}else if(!quiz){
-   if(pd)fill(0,20,d,()=>8,2);else fill(q,20,d,()=>8,1)
-   read(pd?'PS = 200 · π = 200 − 40 = 160':'Q = '+q+' · P = '+p+' · π = '+round(q*(p-a(q))),pd?'生产者剩余 200，利润扣除固定成本后为 160。':'产量 '+q+' · 价格 '+p+' · 利润 '+round(q*(p-a(q))))
-   read(tax?'A $4 unit tax raises MC to $12. Output falls.':permit?'A $20 fixed fee leaves MC unchanged. Profit drops $20.':pd?'Each unit sells at willingness to pay. MR follows demand.':q===16?'P = ATC. The firm covers all costs.':q===20?'P = MC. A $64 subsidy covers the loss.':'Set MR = MC, then read price on D.',tax?'单位税 4 美元使边际成本升至 12，产量下降。':permit?'定额收费 20 美元不改边际成本，利润减少 20。':pd?'每单位按支付意愿收费，边际收益沿需求线。':q===16?'价格等于平均总成本，恰好保本。':q===20?'边际成本定价，需补贴 64 弥补亏损。':'先找 MR = MC，再从需求线上读价格。')
-  }
- }else if(is('micro:5.4','monopsony-wage-calc')){
-  const w=x=>x<=20?4+.5*x:14+.2*(x-20)+6*(1-20/x),mp=x=>36-.6*x
-  plot(38,42,'L',B('Wage / cost','工资 / 成本'));curve('S_L',w);curve('MFC',x=>w(x)+x*(x<=20?.5:.2+120/x**2),1);curve('MRP',mp,2)
-  dot(20,24);dot(20,14);dot(30,18)
-  read(m?'Competition: L = 30, wage = 18.':'Monopsony: L = 20, wage = 14.',m?'竞争：雇用 30 人，工资 18。':'买方垄断：雇用 20 人，工资 14。')
-  read(m?'In competition, hiring firms take the wage as given.':'One buyer must raise the wage for existing workers too.',m?'竞争性市场中企业接受市场工资。':'单一买方多雇一人时还要给原有工人加薪。')
- }else if(key.startsWith('micro:5.')){
-  const a=40+(m?0:8*t),b=4+(m?4*t:0),firm=is('micro:5.3'),q=firm?(a-18)/.6:(a-b)/1.1
-  plot(60,52,'L',B('Wage','工资'))
-  if(t&&!firm){
-   curve(m?'S_L1':'D_L1',x=>m?4+.5*x:40-.6*x,4,0,60,true)
-   dot(36/1.1,4+18/1.1,'32.73','20.36',4)
-  }
-  curve(firm?'MRP':!m&&t?'D_L2':'D_L',x=>a-.6*x)
-  curve(firm?'MFC':m&&t?'S_L2':'S_L',x=>firm?18:b+.5*x,1);dot(q,a-.6*q)
-  read('L = '+round(q)+' · W = '+round(a-.6*q),'劳动量 '+round(q)+' · 工资 '+round(a-.6*q))
-  if(firm)read('Hire while MRP exceeds the wage.','边际收益产品高于工资时增聘。')
-  else if(m)read(t>0?'Fewer workers at each wage: supply shifts left.':t<0?'More workers at each wage: supply shifts right.':'Hold demand fixed. Change workers’ willingness to work.',t>0?'同一工资下愿意工作的人减少，供给左移。':t<0?'同一工资下愿意工作的人增加，供给右移。':'固定需求，改变劳动者的工作意愿。')
-  else read(t>0?'Higher productivity raises labor demand.':t<0?'Lower productivity reduces labor demand.':'Hold supply fixed. Change labor productivity.',t>0?'生产率提高，劳动需求上升。':t<0?'生产率降低，劳动需求下降。':'固定供给，改变劳动生产率。')
- }else if(is('micro:6.1','micro:6.2','externality-msc-calc')){
-  const pos=m===1,h=is('externality-msc-calc')?6:6+4*t,d=x=>14+(50-x)*4/15,s=x=>14+(x-50)*2/15,q=50+(pos?1:-1)*2.5*h
-  plot(86,34,'Q',B('Benefit / cost','收益 / 成本'))
-  curve('MPB',d);curve('MPC',s,1);curve(pos?'MSB':'MSC',x=>(pos?d:s)(x)+h,2)
-  dot(50,14);dot(50,14+h);dot(q,pos?s(q):d(q));fill(q,50,x=>pos?d(x)+h:d(x),x=>pos?s(x):s(x)+h,1)
-  add('Q* = '+q+' · DWL = '+round(1.25*h*h),'社会最优量 '+q+' · 无谓损失 '+round(1.25*h*h),pos?'Subsidize the external benefit.':'Tax the external cost.',''+(pos?'按边际外部收益补贴。':'按边际外部成本征税。'))
- }else if(is('micro:6.5','lorenz-gini-calc')){
-  plot(100,100,B('Households (%)','家庭累计占比'),B('Income (%)','收入累计占比'))
-  const h=35+15*t
-  curve('45°',x=>x,4);curve('A',x=>x<=60?h*x/60:h+(100-h)*(x-60)/40);curve('B',x=>x<=60?.25*x:15+85*(x-60)/40,1)
-  dot(60,h);dot(60,15);dot(100,100)
-  read('Bottom 60% in A: '+h+'% of income.','A 国最低收入的 60% 家庭占收入的 '+h+'%。')
-  read('Top 40% in A: '+(100-h)+'%.','A 国最高收入的 40% 家庭占收入的 '+(100-h)+'%。')
- }
- else if(is('macro:4.6','reserve-market-ample-fig','policy')){
-  const limited=m===1,base=limited?1800:3200,r=base+(limited?1040:600)*t,ior=4+(is('policy')?t*.75:0),R=is('policy')?3200:r
-  const demand=(x,f)=>Math.max(f,Math.min(5.5,4+(2500-x)*1.5/1300)),p=demand(R,ior),before=demand(base,4)
-  plot(4100,6,B('Reserves ($bn)','准备金（十亿美元）'),B('Rate (%)','利率（%）'),2.8)
-  if(is('policy')&&t){dot(3200,4,null,'4',4);curve('D_R0',x=>demand(x,4),4,0,4100,true)}
-  curve('D_R',x=>demand(x,ior));vertical('S_R',R);dot(R,p);dot(0,5.5,null);dot(4100,ior,null)
-  read('DR 5.5% · IOR '+ior+'%','贴现率 5.5% · 准备金利率 '+ior+'%')
-  read('Policy rate: '+round(before)+'% → '+round(p)+'%','政策利率：'+round(before)+'% → '+round(p)+'%')
-  read('AD '+(p<before?'shifts right':p>before?'shifts left':'unchanged')+' (expected inflation fixed)','总需求'+(p<before?'右移':p>before?'左移':'不变')+'（预期通胀不变）')
- }else if(is('macro:2.7')){
-  plot(100,125,B('Time','时间'),B('Real GDP','实际 GDP'))
-  const f=x=>65+.4*x+14*Math.cos(.1*x),q=50+40*t
-  curve('Y_f',x=>65+.4*x,4);curve('Y',f);dot(q,f(q))
-  read('Output gap = '+round(f(q)-65-.4*q),'产出缺口 = '+round(f(q)-65-.4*q))
-  read(f(q)>65+.4*q?'Output exceeds potential.':'Output is below potential.',f(q)>65+.4*q?'高于潜在产出。':'低于潜在产出。')
- }else if(is('macro:3.1','macro:3.3','macro:3.4','macro:3.5','macro:3.6','macro:3.7','macro:3.8','macro:5.1','macro:5.7','output-gap')||spending){
-  let a=200,b=0,z=100
-  if(spending)a-=40
-  if(is('macro:3.1'))a+=t*40
-  if(is('macro:3.3'))b+=t*40
-  if(is('macro:3.4','macro:5.7'))z+=t*25
-  if(is('output-gap','macro:3.5'))a-=40-40*t
-  if(is('macro:3.6')){if(m)b+=t*40;else a+=t*40}
-  if(is('macro:3.7')){a+=m?40:-40;b+=(m?40:-40)*(t+1)/2}
-  if(is('macro:3.8'))a=160+40*(t+1)
-  if(is('macro:5.1'))a+=([40,-40,0,0][m]+t*15)
-  const x=(a-b)/2,p=x+b
-  plot(178,190,is('output-gap')?B('Real GDP ($bn)','实际产出（十亿美元）'):B('Real GDP','实际 GDP'),B('Price level','价格水平'))
-  if(spending||is('macro:3.6','macro:3.7','macro:3.8','macro:5.1')){
-   const originalA=is('macro:3.8')?160:is('macro:3.7')?a:200
-   const sMove=b!==0
-   if(a!==originalA||sMove){
-    curve(sMove?'SRAS_0':'AD_0',x=>sMove?x:originalA-x,4,0,xmax,true)
-    dot(originalA/2,originalA/2,round(originalA/2),round(originalA/2),4)
-   }
-  }
-  if(t&&is('macro:3.1','macro:3.3'))curve(is('macro:3.1')?'AD_0':'SRAS_0',x=>is('macro:3.1')?200-x:x,4,0,xmax,true)
-  if(!is('macro:3.3','macro:3.4','macro:5.7'))curve('AD',x=>a-x)
-  if(!is('macro:3.1','macro:3.4','macro:5.7'))curve('SRAS',x=>b+x,1)
-  if(is('macro:3.1','macro:3.3')){if(t)dot(100,100,'100','100',4);if(is('macro:3.1'))dot(a-100,100);else dot(100,b+100);if(is('macro:3.1'))read(t>0?'Higher autonomous spending shifts AD right.':t<0?'Lower autonomous spending shifts AD left.':'Start at the initial level of spending.',t>0?'自主支出增加，总需求右移。':t<0?'自主支出减少，总需求左移。':'从初始支出水平出发。')
-   else read(t>0?'Higher input costs shift SRAS left.':t<0?'Lower input costs shift SRAS right.':'Start at the initial input cost.',t>0?'投入成本上升，短期总供给左移。':t<0?'投入成本下降，短期总供给右移。':'从初始投入成本出发。')}
-  else{
-   vertical('LRAS',z)
-   if(is('macro:3.4','macro:5.7')){if(z!==100)vertical('LRAS_0',100,4);dot(z,lower,round(z),null);read('Potential GDP: 100 → '+z,'潜在产出：100 → '+z);read(linked?'With more productive capital, potential output rises. This scale is illustrative.':is('macro:5.7')?'A change in productive infrastructure changes output per worker and future capacity.':'Productivity or available inputs shift capacity.',linked?'生产性资本增加，潜在产出提高。幅度仅作示意。':is('macro:5.7')?'基础设施存量改变劳动生产率，进而改变未来生产能力。':'生产率或可用要素改变生产能力。')}
-   else{
-    dot(x,p);dot(z,0,round(z),null)
-    read('Y = '+round(x)+' · PL = '+round(p)+' · Y_f = '+z,'实际产出 '+round(x)+' · 价格水平 '+round(p)+' · 潜在产出 '+z)
-    if(spending)read('Euro area: lower net exports reduce output and the price level in the short run.','欧元区净出口减少，短期实际产出和价格水平下降。')
-    else if(is('macro:5.1')){
-     read(['Both raise AD.','Both lower AD.','Fiscal expansion vs monetary contraction.','Fiscal contraction vs monetary expansion.'][m],['两者都扩大总需求。','两者都收缩总需求。','扩张财政对紧缩货币。','紧缩财政对扩张货币。'][m])
-     read(m<2?'Interest rate ambiguous.':'Output depends on relative strength. Real rate '+(m===2?'↑':'↓'),m<2?'利率方向不确定。':'产出看相对力度，实际利率'+(m===2?'上升':'下降'))
-    }else if(is('macro:3.7'))read(t===1?'At potential: wage pressure subsides.':m?'Low unemployment → wages and costs rise → SRAS left.':'High unemployment → wages and costs fall → SRAS right.',t===1?'恢复潜在产出，工资调整压力消退。':m?'失业率偏低 → 工资与成本上升 → 短期总供给左移。':'失业率偏高 → 工资与成本下降 → 短期总供给右移。')
-    else read('Output gap = '+round(x-z),'产出缺口 = '+round(x-z))
-   }
-  }
- }else if(is('macro:5.4')){
-  const net=25*t
-  fact('Opening debt','期初债务',500)
-  fact('Net borrowing','净借款',net)
-  fact('Closing debt','期末债务',500+net)
-  read(net>0?'Deficit: debt increases.':net<0?'Surplus: debt falls.':'Balanced budget: debt unchanged.',net>0?'赤字使债务上升。':net<0?'盈余使债务下降。':'预算平衡，债务不变。')
-  read('Ignore other debt adjustments.','假设没有其他债务调整。')
- }else if(is('macro:4.5','macro:4.7','macro:5.5','macro:6.3','macro:6.4','macro:6.5','macro:6.6','forex-euro-shift')){
-  let money=is('macro:4.5'),fx=key.startsWith('macro:6.')||is('forex-euro-shift'),quiz=is('forex-euro-shift'),amt=quiz?30:25*t
-  const a=160+(m||money?0:amt),b=60-(m&&!money?amt:0),x=money?50+amt:(a-b)/2,p=a-x
-  plot(104,189,fx?B('Euros (bn)','欧元（十亿）'):money?'M':B('Loanable funds','可贷资金'),fx?'$/€':money?'i (%)':'r (%)')
-  const scale=fx?100:20
-  if(amt&&money)vertical('MS_0',50,4)
-  if(amt&&!money)curve(quiz?'D_1':(m?'S_':'D_')+(fx?'€':'LF')+'1',x=>m?60+x:160-x,4,0,104,true)
-  curve(quiz?'D_2':money?'MD':'D_'+(fx?'€':'LF')+(!m&&amt?2:''),x=>a-x)
-  if(money)vertical('MS',x)
-  else curve('S_'+(fx?'€':'LF')+(m&&amt?2:''),x=>b+x,1)
-  dot(x,p,round(x),round(p/scale))
-  if(amt)dot(50,110,'50',round(110/scale),4)
-  read(fx?'$/€: 1.10 → '+round(p/100):'Rate: 5.5% → '+round(p/20)+'%',fx?'每欧元美元价：1.10 → '+round(p/100):'利率：5.5% → '+round(p/20)+'%')
-  if(is('macro:6.4')&&linked)read('Lower US real returns raise demand for euro assets.','美国实际回报下降，欧元资产需求增加。')
-  else if(is('macro:6.4'))read(!amt?'Try changing US or euro area imports.':m?(amt>0?'Euro area imports rise → euro supply rises.':'Fewer euro area imports → euro supply falls.'):(amt>0?'US imports rise → euro demand rises.':'Fewer US imports → euro demand falls.'),!amt?'试着改变两地的进口额。':m?(amt>0?'欧元区进口增加，欧元供给增加。':'欧元区进口减少，欧元供给减少。'):(amt>0?'美国进口增加，欧元需求增加。':'美国进口减少，欧元需求减少。'))
-  if(is('macro:6.6'))read('Assume stable risk and expectations. Net inflows to Europe '+(amt===0?'unchanged':(m?-amt:amt)>0?'rise.':'fall.'),'假设风险和预期不变，流入欧洲的净金融资本'+(amt===0?'不变。':(m?-amt:amt)>0?'增加。':'减少。'))
-  if(is('macro:6.5'))read(p>110?'Euro area AD tends to shift left.':p<110?'Euro area AD tends to shift right.':'AD unchanged.',p>110?'欧元区总需求趋于左移。':p<110?'欧元区总需求趋于右移。':'总需求不变。')
-  if(fx)read(p>110?'Euro appreciates. Euro area NX tends to fall.':p<110?'Euro depreciates. Euro area NX tends to rise.':'No change.',p>110?'欧元升值，欧元区净出口趋于减少。':p<110?'欧元贬值，欧元区净出口趋于增加。':'无变动。')
-  else if(is('macro:4.7'))read(m?'More saving lowers the rate. Less saving raises it.':'More borrowing raises the rate. Less borrowing lowers it.',m?'储蓄增加使利率下降，储蓄减少使利率上升。':'借款需求增加使利率上升，需求减少使利率下降。')
-  else read(money?'Money market: nominal rate.':p>110?'Higher real rates reduce private investment, other things equal.':p<110?'Lower real rates raise private investment, other things equal.':'Initial real rate. Hold investment demand fixed.',money?'货币市场看名义利率。':p>110?'其他条件不变，实际利率上升会挤出私人投资。':p<110?'其他条件不变，实际利率下降会促进私人投资。':'初始实际利率，假设私人投资需求曲线不变。')
- }else if(is('macro:5.2','phillips-curve-points')){
-  const f=x=>x<5?3+1.5*(5-x):3-2/3*(x-5),quiz=is('phillips-curve-points'),h=quiz?5:m?3+2*t:0
-  plot(10,12,B('Unemployment (%)','失业率（%）'),B('Inflation (%)','通胀率（%）'));vertical('LRPC',5)
-  curve('SRPC_1',f);if(h)curve('SRPC_2',x=>f(x)+h,1)
-  if(quiz){dot(3,6,'A:3');dot(5,3,'B:5');dot(8,1,'C:8');dot(8,6,null,null,1);if(step>=3)points+=line(X(8),Y(6)-6,X(8),53,C[1],true)+txt(X(8),37,'D:8','middle',C[1])}
-  else {let x=m?6+t*.75:5+3*t;if(h||t)dot(5,3,'5','3',4);dot(x,f(x)+h);read('u = '+round(x)+'% · π = '+round(f(x)+h)+'%','失业率 '+round(x)+'% · 通胀率 '+round(f(x)+h)+'%');read(m?'Adverse supply shock shifts SRPC up.':'A demand shock moves along SRPC.',m?'不利供给冲击使短期菲利普斯曲线上移。':'需求冲击导致沿短期曲线移动。')}
- }else{
-  let n=10+8*t
-  if(is('micro:1.4','macro:1.3')){
-   fact('A: 12 wheat or 6 cloth','甲：12 麦或 6 布',B('1 cloth = 2 wheat','1 布 = 2 麦'))
-   fact('B: 8 wheat or 8 cloth','乙：8 麦或 8 布',B('1 cloth = 1 wheat','1 布 = 1 麦'))
-   fact('Wheat per cloth','每匹布换小麦',round(n/6))
-   read(n>6&&n<12?'Both gain: A exports wheat, B exports cloth.':'Both must beat their own opportunity cost.',n>6&&n<12?'甲出口小麦，乙出口布，双方受益。':'只有交换比率严格在两国机会成本之间，双方都获益。')
-  }else if(is('micro:1.6')){
-   let x=Math.round(4+3*t)
-   fact('Apples at $2','苹果每个 $2',x);fact('Pears at $2','梨每个 $2',8-x)
-   fact('Total utility','总效用',80-(4-x)**2*2)
-   read('Budget $16. Exchange one fruit at a time and compare total utility.','预算 $16，每次替换一个水果，比较总效用。')
-  }else if(is('micro:3.4')){
-   fact('Revenue','总收益',120);fact('Explicit costs','显性成本',80);fact('Forgone wages','放弃的工资',n*4)
-   read('Accounting profit = 40. Economic profit = '+(40-n*4),'会计利润 = 40，经济利润 = '+(40-n*4))
-  }else if(is('micro:4.5')){
-   let u=[['6, 6','1, 8'],['8, 1','3, 3']]
-   fact('A / B','甲 / 乙',B('High　 Low','高价　低价'));fact('A high','甲高价',u[0].join('　 '));fact('A low','甲低价',u[1].join('　 '))
-   read(m===0?'If B prices high, A earns 8 rather than 6 by cutting.':'If B prices low, A earns 3 rather than 1 by cutting.',m===0?'乙高价时，甲降价收益从 6 升至 8。':'乙低价时，甲降价收益从 1 升至 3。')
-   read('Payoffs: (A, B). Both choose low in equilibrium.','收益顺序为（甲，乙），均衡时双方均选低价。')
-  }else if(is('macro:2.4','macro:2.6')){
-   let p=5+2*t,x=m?12:10
-   if(is('macro:2.4')){
-    fact('Basket: two A, four B','固定篮子：2 份甲、4 份乙','2 × '+p+' + 4 × 5')
-    fact('Base cost → today','基期成本 → 本期成本','30 → '+(2*p+20))
-    fact('Price index','价格指数',round((2*p+20)/.3))
-    read('Inflation since base period: '+round((2*p+20)/.3-100)+'%','相对基期的涨幅 '+round((2*p+20)/.3-100)+'%')
-   }else{
-    fact('One final product','一种最终产品','P = '+p+' · Q = '+x)
-    fact('Nominal GDP','名义国内生产总值',p*x);fact('Real GDP at $5','基期单价 $5 的实际产出',5*x)
-    read('Only quantity changes real GDP here.','本例中只有数量变化改变实际产出。')
-   }
-  }else if(is('macro:3.2')){
-   let c=.7+.2*t,d=m?-10:10
-   fact('MPC','边际消费倾向',round(c));fact(m?'Tax change':'Spending change',m?'税收变动':'支出变动',d)
-   fact('Maximum ΔY','最大产出变化',round(m?-d*c/(1-c):d/(1-c)))
-   read(m?'Tax multiplier = −MPC / (1 − MPC)':'Spending multiplier = 1 / (1 − MPC)',m?'税收乘数 = −MPC / (1 − MPC)':'支出乘数 = 1 / (1 − MPC)')
-  }else if(is('macro:4.1','macro:4.2')){
-   if(is('macro:4.1')){
-    const p=100+10*t;fact('Price today','今日价格',p);fact('Paid in one year','一年后收回',110);fact('Yield','持有到期收益率',round((110/p-1)*100)+'%')
-    read('Zero-coupon bond. Fixed payoff, higher price, lower yield.','零息债券到期支付固定，买价越高，收益率越低。')
-   }else{
-    fact('Nominal rate','名义利率','6%');fact(m?'Actual inflation':'Expected inflation',m?'实际通胀率':'预期通胀率',n/2+'%');fact(m?'Realized real rate':'Expected real rate',m?'事后实际利率':'预期实际利率','≈ '+(6-n/2)+'%')
-    read('Approximation: real rate ≈ nominal rate − inflation.','近似：实际利率 ≈ 名义利率 − 通胀率。')
-   }
-  }
-  else if(is('macro:4.3')){
-   const x=50+v/2
-   fact('Public cash','公众现金',100-x);fact('Checking deposit','活期存款',x);fact('M1 change','M1 变化','0')
-   read('Moving cash to checking changes composition only.','现金转入活期账户只改变构成。')
-  }else if(is('macro:4.4')){
-   const rr=15+t*10,net=10000/rr-(m===1?100:0)
-   fact('Bank assets','银行资产',m===0?B('Reserves +100 · Bonds −100','准备金 +100 · 债券 −100'):B('Reserves +100','准备金 +100'))
-   fact('Bank liabilities','银行负债',m===0?'Δ = 0':B('Deposits +100','存款 +100'))
-   fact('Immediate effect','即时影响','ΔMB '+(m===1?0:'+100')+' · ΔM1 '+(m===2?'+100':0))
-   read('rr = '+rr+'% · Max Δ deposits = '+round(10000/rr)+' · Max ΔM1 = '+round(net),'准备金率 '+rr+'% · 最大新增存款 '+round(10000/rr)+' · 最大净增 M1 '+round(net))
-   read('Simple model: no cash leakage, all excess reserves lent and redeposited.','简单模型：无现金漏损，所有超额准备金贷出，贷款全部再存入银行。')
-  }else if(is('macro:5.3','macro:5.6')){
-   if(is('macro:5.3')){
-    fact('Money growth','货币增速',n+'%');fact('Real growth','实际产出增速','4%');fact('Inflation','通胀率','≈ '+(n-4)+'%')
-    read('Constant velocity. Exact rate = '+round((n-4)/1.04)+'%.','流通速度固定，精确值 '+round((n-4)/1.04)+'%。')
-   }else{
-    const g=100*((1+n/100)*(m?1.02:.98)-1);fact('Productivity','生产率',n+'%');fact('Real GDP growth','实际产出增速',round(g)+'%');fact('Per capita growth','人均实际产出增速',round((g-4)/1.04)+'%')
-    read('Output = hours × output per hour. Population grows 4%.','产出 = 工时 × 每小时产量。人口增加 4%。')
-   }
-  }else if(is('macro:6.2')){
-   const p=1.2+.4*t;fact('Dollars per euro','每欧元美元价',round(p));fact('Euros per dollar','每美元欧元价',round(1/p));fact('Cost of €100','100 欧元折合美元','$'+round(100*p))
-   read('The two quotations are reciprocals.','两种报价互为倒数。')
-  }else throw Error('Unknown model: '+key)
- }
- function arrange(items,field,gap,min,max){
-  const list=items.filter((e,i)=>items.findIndex(x=>x.label===e.label&&Math.abs(x[field]-e[field])<.001)===i).sort((a,b)=>a[field]-b[field])
-  if(field==='x'&&items===xt){
-   // Center close ticks around the measured positions. Never move the point or its projection.
-   const groups=[]
-   for(const [i,a] of list.entries()){
-    groups.push({start:i,n:1,mean:a.x-i*gap})
-    while(groups.length>1&&groups.at(-1).mean<groups.at(-2).mean){
-     const tail=groups.pop(),g=groups.at(-1)
-     g.mean=(g.mean*g.n+tail.mean*tail.n)/(g.n+tail.n);g.n+=tail.n
-    }
-   }
-   for(const g of groups)for(let i=g.start;i<g.start+g.n;i++)list[i].pos=Math.max(min,Math.min(max-gap*(list.length-1),g.mean))+i*gap
-   return list
-  }
-  let last=min-gap
-  for(const a of list){last=a.pos=Math.max(last+gap,a[field])}
-  last=max+gap
-  for(const a of list.reverse()){last=a.pos=Math.min(last-gap,a.pos)}
-  return list
- }
- let guide=''
- const big=is('lorenz-gini-calc','reserve-market-ample-fig','forex-euro-shift')
- for(const a of arrange(labels,'y',big?45:38,70,287))guide+=line(a.x,a.y,market?496:464,a.pos,a.c,true)+txt(market?504:475,a.pos+6,a.label,'start',a.c)
- for(const a of arrange(roof,'x',108,253,437))guide+=line(a.x,65,a.pos,50,a.c)+txt(a.pos,37,a.label,'middle',a.c)
- for(const a of arrange(yt,'y',big?43:36,71,286))guide+=line(79,a.y,70,a.pos)+txt(64,a.pos+6,a.label,'end')
- for(const a of arrange(xt,'x',69,85,market?481:430))guide+=line(a.x,300,a.pos,big?305:312)+txt(a.pos,big?336:340,a.label,'middle')
- const axes=market?market+line(316,55,316,300)+line(316,300,489,300)+txt(316,35,B('Firm · P = MR','企业 · 价格 = 边际收益'))+txt(483,373,'q','end'):line(79,52,79,300)+line(79,300,453,300)+txt(16,37,ylab)+txt(552,376,xlab,'end')
- const figure=facts.length?'<div class="factlist">'+facts.map(([k,u],i)=>'<div '+(step<Math.min(i+1,3)?'style="visibility:hidden"':'')+'>'+k+'<b>'+u+'</b></div>').join('')+'</div>':('<svg viewBox="-12 0 590 390" role="img">'+body+axes+points+guide+'</svg>').replaceAll('<span ','<tspan ').replaceAll('</span>','</tspan>')
- return {figure,stats:stats.map(x=>'<div class="metric">'+x+'</div>').join('')}
-}
-function typeset(s,labor=false) {
- // PL is the macro price level. Only labor-input prices use P sub L.
- if(labor)s=s.replace(/\bPL\b/g,'P<sub>L</sub>')
- return s.replace(/\bpi(?=\b|_)/g,'π')
-  .replace(/([₀₁₂₃₄₅₆₇₈₉]+)/g,(_,x)=>'<sub>'+[...x].map(c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).join('')+'</sub>')
-  .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g,(_,x)=>'<sup>'+[...x].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')+'</sup>')
-  .replace(/\b([DS])(LF|L)\b/g,'$1<sub>$2</sub>').replace(/\b([LW])(m|c|f)\b/g,'$1<sub>$2</sub>')
-  .replace(/\b(MRP|MRC|MFC)([1-9])\b/g,'$1<sub>$2</sub>').replace(/\bP(opt|soc|mkt|t|f)\b/g,'P<sub>$1</sub>')
-  .replace(/\b([DS])([$€])(?![\d])/g,'$1<sub>$2</sub>').replace(/\b(MP|AP|MRP)([LK])\b/g,'$1<sub>$2</sub>')
-  .replace(/\bPK\b/g,'P<sub>K</sub>')
-  .replace(/_{2,}/g,'□').replace(/([_^])(?:\{([^{}]+)\}|([A-Za-z0-9$]+(?:_[A-Za-z0-9$]+)*|[\u4e00-\u9fff]+))/g,
-  (_,op,a,b)=>{const tag=op==='_'?'sub':'sup';return '<'+tag+'>'+(a||b).replaceAll('_',' ')+'</'+tag+'>'})
-  .replace(COMPACT_SUB_RE, (token)=>token.replace(/(mc|opt|soc|mkt|LR|xy|[dcmes12iw])$/, '<sub>$1</sub>'))
-}
-function draw(el,step){
- const key=el.dataset.model,mode=+el.dataset.mode,val=+el.dataset.value,
- frame=el.querySelector('.figure'),area=el.querySelector('.metric-grid'),isLab=!area.dataset.step
- const hash=[mode,val,isLab?4:step].join(':')
- if(hash===el.dataset.hash)return
- const data=model(key,mode,val,isLab?4:step)
- frame.innerHTML=data.figure
- area.innerHTML=typeset(data.stats,key==='micro:5.3')
- el.querySelectorAll('button[data-mode]').forEach(b=>{b.classList.toggle('active',+b.dataset.mode===mode);b.setAttribute('aria-pressed',+b.dataset.mode===mode)})
- const control=el.querySelector('input')
- if(control){
-  control.value=val
-  control.disabled=mode!==0&&['micro:3.6','micro:3.7','bridge','micro:4.4'].includes(key)||mode===0&&key==='micro:2.9'
- }
- window.refreshDeckKey?.(el.closest('.slide'))
- el.dataset.hash=hash
-}
-function start(){
- document.addEventListener('input',e=>{
-  if(!e.target.matches('[data-model] input'))return
-  const el=e.target.closest('[data-model]')
-  el.dataset.value=e.target.value
-  draw(el,4)
- })
- document.addEventListener('click',e=>{
-  const b=e.target.closest('button[data-mode]')
-  if(!b)return
-  const el=b.closest('[data-model]')
-  el.dataset.mode=b.dataset.mode
-  if(el.dataset.model==='macro:4.6')el.dataset.value='0'
-  draw(el,4)
- })
-}
-start();
+ group.onclick=e=>{const b=e.target.closest('button');if(b){state[+b.dataset.firm]=+b.dataset.price;update()}}
+ update()
+})([[60,60],[20,90],[90,20],[35,35]]);
 // Only mini-screens paginate the active build step into measured cards.
 // Keep original nodes so selection, typed answers and slider positions survive.
 const mini=matchMedia('(max-width:1023px),(max-height:639px)');
