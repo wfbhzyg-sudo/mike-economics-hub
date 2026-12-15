@@ -66,3 +66,9 @@ body button[data-live-code=classic] {
 #student-code-dialog #student-code[aria-invalid] {border-color:#b53127;outline-color:#fee5e3}
 #student-code-dialog p {font:500 13px/1.4 system-ui,sans-serif;margin:10px 0;color:#aa3021}
 #student-code-dialog p:empty {margin:16px 0 0}
+
+#student-code-dialog form > a:not([hidden]) {
+  display:grid;place-items:center;min-height:42px;margin:6px 0 -8px;
+  font:600 15px/1.4 system-ui,sans-serif;color:#155b83;text-decoration:none;
+}
+#student-code-dialog form > a[hidden]{display:none}

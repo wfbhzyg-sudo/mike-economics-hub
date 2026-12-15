@@ -220,3 +220,43 @@ test('只有已看到同一版本的学生可省略首条刷新，课间切换�
  await assert.rejects(first('&since=6','not-joined'),{status:403});
  room.ended=true;await assert.rejects(first('&since=6'),{status:410});
 });
+
+test('学生码覆盖整节课，先 20 人再过六分钟加入 16 人，换码、跨班、下课仍受限',async t=>{
+ const {liveService}=await import('../homework-server/live.mjs');
+ const start=Date.now();
+ t.mock.timers.enable({apis:['Date'],now:start});
+ const records=new Map(),client={query:async()=>({rows:[]})};
+ const db={
+  tx:fn=>fn(client),get:async key=>structuredClone(records.get(key)),
+  put:async (kind,r)=>records.set(r.id,structuredClone({...r,type:kind})),
+  remove:async key=>records.delete(key),activeMockScopes:async()=>[],query:client.query
+ };
+ const handle=liveService({db}),teacher={role:'teacher',id:'teacher'},remote='12345678-1234-1234-1234-123456789abc';
+ async function request(op,user,data,cls='one'){
+  let result;
+  await handle({req:{headers:{'x-class-remote':remote}},res:{},route:['live',op],method:'POST',user,
+   classes:[{id:cls,course:'micro'}],rate:()=>{},body:async()=>data,json:(_,s)=>{result=s}});
+  return result;
+ }
+ const screen=await request('pair-code',null,{});
+ assert.equal(screen.until,start+120000);
+ const room=await request('pair',teacher,{cls:'one',code:screen.code});
+ assert.equal(room.codeUntil,room.until);
+ const key=()=>[...records.values()].find(x=>x.type==='live-key'&&x.target===room.sid&&x.until===room.until);
+ assert.ok(key());
+ const join=(i,code=room.code,cls)=>request('join',{role:'student',id:'s'+i,name:'student '+i},{code},cls);
+ for(let i=0;i<36;i++){
+  if(i===20)t.mock.timers.tick(360000);
+  const v=await join(i);assert.equal(v.joined,i+1);assert(!v.code&&!v.people);
+ }
+ assert.equal((await join(25)).joined,36);
+ await assert.rejects(join(36,room.code,'other'),{status:403});
+ const command=(action,version)=>request('command',teacher,{action,sid:room.sid,cls:'one',version});
+ const fresh=await command('renew',room.version);
+ assert.notEqual(fresh.code,room.code);assert.equal(fresh.codeUntil,room.until);
+ await assert.rejects(join(36),{status:409});
+ t.mock.timers.tick(360000);
+ assert.equal((await join(36,fresh.code)).joined,37);
+ await command('end',fresh.version);
+ await assert.rejects(join(37,fresh.code),{status:410});
+});
