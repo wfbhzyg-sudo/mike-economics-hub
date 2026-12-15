@@ -38,10 +38,9 @@ test('class band uses equal percentages per graded work and normalizes the activ
   assert.equal(results([...subs,{...replacement,publishedGrade:null}]).breakdown[0].average,50);
 });
 
-test('changing a stored label recalculates the scoped report and exam comment',{skip:!process.env.TEST_DATABASE_URL},async()=>{
+test('changing a stored label recalculates the scoped report and classroom band',{skip:!process.env.TEST_DATABASE_URL},async()=>{
   const {createStore}=await import('../homework-server/store.mjs');
   const {readStudentReport}=await import('../homework-server/student-report.mjs');
-  const {examOpening}=await import('../homework-server/student-report-opening.mjs');
   const schema='weight_test_'+process.pid+'_'+Date.now(),db=createStore(process.env.TEST_DATABASE_URL,schema);
   try{
     await db.init();
@@ -57,9 +56,9 @@ test('changing a stored label recalculates the scoped report and exam comment',{
     const work=await db.list('assignment'),subs=await db.list('submission'),classes=await args.availableClasses(),people=await args.availableStudents();
     const [row]=buildRows({assignments:work,submissions:subs,classes,mistakes:[]},people,work,'C');
     assert.deepEqual(row.apEstimates,[{course:'micro',level:first.courses[0].evidence.index.level}]);
-    assert.equal(first.courses[0].evidence.index.value,62);assert.match(examOpening(first.courses),/4 档/);
+    assert.equal(first.courses[0].evidence.index.value,62);assert.equal(first.courses[0].evidence.index.level,4);
     await db.put('assignment',{...exam,assessmentCategory:'homework'});
     const next=await readStudentReport(args);
-    assert.equal(next.courses[0].evidence.index.value,55);assert.match(examOpening(next.courses),/3 档/);
+    assert.equal(next.courses[0].evidence.index.value,55);assert.equal(next.courses[0].evidence.index.level,3);
   }finally{await db.query('DROP SCHEMA IF EXISTS '+schema+' CASCADE');await db.pool.end();}
 });

@@ -44,20 +44,6 @@ export function describe(c,includeMock=true){
   const focus=[skill,topic&&(topic.titleZh||topic.name)].filter(Boolean).join('和');
   return {details,focus,missing};
 }
-export function placement(c){
-  const level=c.evidence?.index?.level;
-  if(!Number.isInteger(level)||level<1||level>5)return '';
-  const ap=subjectInfo(c.course)?.apReference&&['micro','macro'].includes(c.course);
-  const target=level===5?'掌握扎实，下一步可加强限时练习和复盘':level===4?'已有较好的基础，可向第 5 档冲刺':level===3?'已建立基本框架，先逐个补齐薄弱环节，争取达到第 4 档':'处于基础搭建阶段，先落实按时提交和核心概念练习，再逐步提高';
-  return (ap?'AP ':'')+'课堂参考 '+level+' 档，'+target+'。';
-}
-export function stageOpening(report){
-  return report.courses.map(c=>{
-    const {details,focus}=describe(c,report.includeMock!==false),level=placement(c);
-    if(!details.length&&!level&&!focus)return '';
-    return c.label+' · '+(details.length?details.join('，')+'。':'')+(focus?'建议优先巩固'+focus+'。':'')+level;
-  }).filter(Boolean).join('\n');
-}
 export function buildWechatSummary(report,actionCount){
   const facts=report.courses.map(c=>{
     const {details,focus,missing}=describe(c,report.includeMock!==false);

@@ -31,7 +31,7 @@ test('AI uses opaque references, rejects invented evidence and shares a single i
   const ask=async(d,k,msgs)=>{
     calls++;assert(!msgs[1].content.includes('私人名称'));assert(!msgs[1].content.includes('未公布姓名'));
     await new Promise(resolve=>setTimeout(resolve,8));
-    return {opening:{observations:[f.opening[0].id],nextStep:'回到订正过的题目，把关键一步独立写出来。'},S:{ref:f.candidates.S[0].ref,advice:'请回看改动的那一步。'},now:{ref:'invented',advice:'假的'},T:{ref:f.candidates.T[0].ref,advice:'一定能得到100分'}};
+    return {opening:'不应使用旧总评 88%',S:{ref:f.candidates.S[0].ref,advice:'请回看改动的那一步。'},now:{ref:'invented',advice:'假的'},T:{ref:f.candidates.T[0].ref,advice:'一定能得到100分'}};
   };
   const both=await Promise.all([personalizeReport(db,null,'scope',f,ask),personalizeReport(db,null,'scope',f,ask)]);
   assert.equal(calls,1);assert.equal(both[0].S.advice,'请回看改动的那一步。');assert(!both[0].now);assert.equal(both[0].T.advice,'');
@@ -53,41 +53,20 @@ test('teacher reminders require real time to be urgent and edits retain optimist
 });
 
 test('overview-only grades and mock-only results support an opening without inventing first-attempt or skill evidence',async()=>{
-  const {modelOpening,recordOpening}=await import('../homework-server/student-report-opening.mjs');
-  const {reportState}=await import('../homework-server/student-report-analysis.mjs');
   const {renderStudentReport}=await import('../homework-server/student-report-view.mjs');
   const r={name:'私人姓名',classNames:['私人班名'],period:'最近四周',at,includeMock:true,courses:[
     {course:'micro',label:'AP 微观',average:0,graded:1,cells:[{...grade('micro',1),assignment:{id:'private',title:'隐私题目',offline:true}}]},
     {course:'macro',label:'AP 宏观',average:null,graded:0,cells:[],mockHistory:[{rate:75}]}]};
   const f=buildReportAnalysis(r);
-  assert.deepEqual(f.opening.map(x=>x.id),['micro.average','macro.practice']);
   assert(Object.values(f.candidates).every(v=>!v.length));
-  assert.match(recordOpening(f.opening),/0%/);
-  const noData=buildReportAnalysis({...r,courses:[]});
-  assert.equal(noData.opening.length,0);assert.match(recordOpening([]),/记录还较少/);
-  const answer={observations:['micro.average','macro.practice'],nextStep:'先独立写出思路，再对照原作答。'};
-  assert.match(modelOpening(answer,f.opening),/0%。宏观最近一次自主模考正确率为 75%。/);
-  assert.equal(modelOpening({...answer,observations:['invented']},f.opening),null);
-  assert.equal(modelOpening({...answer,nextStep:'你一定能考到5分'},f.opening),null);
-  assert.notEqual(buildReportAnalysis({...r,courses:[{...r.courses[0],average:1},r.courses[1]]}).version,f.version);
-  const rows=new Map();const db={get:async k=>rows.get(k),put:async(_,v)=>rows.set(v.id,v)};
-  const bad=async()=>({opening:{observations:['invalid'],nextStep:'试试。'}});
-  await assert.rejects(personalizeReport(db,null,'student',f,bad));assert.equal(rows.size,0);
-  await personalizeReport(db,null,'student',f,async(_db,_key,messages)=>{
-    assert(!/隐私题目|私人姓名|私人班名/.test(messages[1].content));
-    assert.deepEqual(JSON.parse(messages[1].content).openingEvidence,f.opening);
-    return {opening:answer};
-  });
-  const state=await reportState(db,'student',f);
-  assert.equal(state.opening,modelOpening(answer,f.opening));
-  const page=await renderStudentReport(r,f,state);
-  assert(page.includes(state.opening));assert(!/deep[\s-]*seek/i.test(page));
-  const legacy=await renderStudentReport(r,f,{...state,opening:'微观得分率为 80%。DeepSeek 建议：先画出均衡点。'});
-  assert(!/deepseek/i.test(legacy));assert(legacy.includes('微观得分率为 80%。先画出均衡点。'));
-  const fallback=await renderStudentReport(r,f,{...state,opening:'来自 DEEPSEEK。'});
-  assert(!/deepseek/i.test(fallback));assert.match(fallback,/当前均分 0%/);assert.match(fallback,/最近一次自主模考正确率 75%/);
-  assert.match(modelOpening({...answer,nextStep:'DeepSeek 建议你先标出均衡点。'},f.opening),/。你先标出均衡点。$/);
-  assert.equal(modelOpening({...answer,nextStep:'先画图，再询问 DeepSeek。'},f.opening),'本期 1 份已出分的微观作业，平均得分率为 0%。宏观最近一次自主模考正确率为 75%。');
+  assert.match(f.opening,/宏观.*模考.*微观.*吃力/);
+  assert.doesNotMatch(f.opening,/私人|隐私|首答|绘图|独立|[0-9%档]/);
+  assert.match(buildReportAnalysis({...r,courses:[]}).opening,/还得再看看/);
+  const db={get:async()=>null,put:async()=>assert.fail('unused model')};
+  assert.deepEqual(await personalizeReport(db,null,'scope',f,async()=>assert.fail('no AI request for an opening')), {});
+  const page=await renderStudentReport(r,f,{opening:'旧评语 75%'});
+  assert(page.includes(f.opening));
+  assert.doesNotMatch(page,/旧评语|data-analysis="available"/);
   assert(page.indexOf('id="opening-title"')<page.indexOf('<section class="report-course"'));
 });
 
@@ -100,30 +79,47 @@ test('report strips automated authorship in cached comments while preserving ord
   assert.equal(publicOpening('Compare gains from trade.'),'Compare gains from trade.');
 });
 
-test('exam comment follows each displayed classroom band, including cached and read-only reports',async()=>{
+test('every band has a conversational opening and only explicit teacher wording overrides it',async()=>{
   const {reportPanels,renderStudentReport}=await import('../homework-server/student-report-view.mjs');
-  const {examOpening}=await import('../homework-server/student-report-opening.mjs');
   const r={...report(),name:'示例学生',period:'最近四周',classNames:[]};
   const [micro,macro]=r.courses;
+  const axis=(skill,band)=>({skill,band,count:5,value:band*20-10,references:[]});
+  micro.evidence.axes=[axis(4,5)];
+  macro.evidence.axes=[axis(3,2)];
   for(const level of [1,2,3,4,5]){
-    micro.evidence.index={level};
-    assert.match(examOpening([micro]),new RegExp('课堂参考 '+level+' 档'));
+    micro.evidence.index={level,value:level*20-10};
+    const f=buildReportAnalysis(r);
+    assert.match(f.opening,/微观.*用图.*宏观.*前因后果.*讲一遍/);
+    assert.doesNotMatch(f.opening,/[0-9０-９%％]|档|均分|百分点|实考|预测|私人名称/);
+    const cached={opening:'旧的自动评语 85%'};
+    for(const readOnly of [true,false]){
+      const page=await renderStudentReport(r,f,cached,{readOnly});
+      assert(page.includes(f.opening));assert(!page.includes(cached.opening));
+      const text='老师亲笔写下的 2 个建议';
+      assert.equal(reportPanels(r,f,{...cached,openingText:text},readOnly).opening,text);
+      assert.equal(reportPanels(r,f,{...cached,openingText:''},readOnly).opening,f.opening);
+    }
   }
-  macro.evidence.index={level:3};
-  const f=buildReportAnalysis(r),cached={opening:'以前生成的评语'};
-  const text=reportPanels(r,f,cached).opening;
-  assert.match(text,/micro .*课堂参考 5 档.*\nmacro .*课堂参考 3 档/);
-  assert.doesNotMatch(text,/实考|预测/);
-  for(const readOnly of [true,false]){
-    const page=await renderStudentReport(r,f,cached,{readOnly});
-    assert(page.includes(text));assert(!page.includes(cached.opening));
-  }
-  for(const level of [null,0,6,2.5]){
-    macro.evidence.index={level};assert.equal(examOpening([macro]),'');assert.doesNotMatch(examOpening(r.courses),/宏观/);
-  }
-  const db={get:async()=>null,put:async()=>{}};
+  const f=buildReportAnalysis(r);
+  const db={get:async()=>null,put:async(_,v)=>assert(!Object.hasOwn(v,'opening'))};
   await personalizeReport(db,null,'scope',f,async(_db,_key,messages)=>{
-    assert.deepEqual(JSON.parse(messages[1].content).openingEvidence,[]);
-    return {S:{ref:f.candidates.S[0].ref,advice:'继续练习。'}};
+    assert(!Object.hasOwn(JSON.parse(messages[1].content),'openingEvidence'));
+    assert(!messages[1].content.includes(f.opening));
+    return {S:{ref:f.candidates.S[0].ref,advice:'继续练习。'},opening:'实考预测 99%'};
   });
+});
+
+test('coaching distinguishes missing work, sparse evidence, strong performance and subject-specific practice',()=>{
+  const comment=c=>buildReportAnalysis({at,courses:[{course:'micro',cells:[],...c}]}).opening;
+  const skill=(n,count=5)=>({axes:[{skill:n,count,band:2,value:35,references:[]}]});
+  assert.match(comment({verified:1,evidence:skill(4)}),/改过来.*画图.*横轴/);
+  assert.doesNotMatch(comment({average:45,evidence:skill(4,1)}),/画图|强项|粗心/);
+  assert.match(comment({course:'psychology',evidence:skill(2)}),/研究者/);
+  assert.match(comment({course:'igcse-0455',evidence:skill(3)}),/谁会受益/);
+  assert.match(comment({average:98}),/掌握得挺扎实.*条件改一改/);
+  const a={title:'私人练习 4.3',id:'late',dueAt:'2026-11-19',allowLate:true};
+  const late=lateUntil=>comment({cells:[{status:'missing',assignment:{...a,lateUntil}}]});
+  assert.match(late('2026-11-24'),/还可以补交/);
+  assert.match(late('2026-11-22'),/和老师核对/);
+  assert.doesNotMatch(late('2026-11-22'),/私人|\d|懒|态度/);
 });

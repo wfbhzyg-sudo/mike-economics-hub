@@ -57,9 +57,9 @@ async function requestReport(action,values={}){
 async function analyze(){
   const exports=document.querySelectorAll('#save,#save-desktop,#copy-wechat');
   for(const button of exports)button.disabled=true;
-  retry.hidden=true;statusLine.textContent='正在撰写评语，完成后即可导出。';
+  retry.hidden=true;statusLine.textContent='正在整理学习建议，完成后即可导出。';
   try{applyPanels(await requestReport('analyze'));statusLine.textContent='';}
-  catch(e){statusLine.textContent=(e.name==='TimeoutError'?'撰写评语用时较长':'本次使用学习记录摘要')+'。可保存当前报告长图。';retry.hidden=false;}
+  catch(e){statusLine.textContent=(e.name==='TimeoutError'?'整理建议用时较长':'已根据学习记录整理建议')+'。可保存当前报告长图。';retry.hidden=false;}
   finally{for(const button of exports)button.disabled=false;}
 }
 retry.onclick=analyze;

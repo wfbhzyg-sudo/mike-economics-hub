@@ -1,7 +1,7 @@
 import {metrics,recentWork} from './report-details.mjs';
-import {timeLabel,buildWechatSummary,stageOpening,isOpenWork} from './report-highlights.mjs';
+import {timeLabel,buildWechatSummary,isOpenWork} from './report-highlights.mjs';
 import {subjectInfo} from '../homework/subject-catalog.js';
-import {publicOpening,recordOpening} from './student-report-opening.mjs';
+import {publicOpening} from './student-report-opening.mjs';
 import {readFile} from 'node:fs/promises';
 import {courseCharts} from './report-charts.mjs';
 import {html} from './student-report-figures.mjs';
@@ -63,7 +63,7 @@ export function reportPanels(report,facts,state={},readOnly=false){
   const plans=prefer(['now','plan','quick','later','O']).filter(t=>t.slot!=='O'||t.edited);
   const tasks=[...active,...(active.length<3?distinct(plans,3-active.length):[])];
   const swot=groups.filter(([, ,list])=>list.length).map(([name,cls,list])=>`<section class="${cls}"><h2>${name}</h2>${list.map(t=>card(t,report,readOnly)).join('')}</section>`).join('');
-  const summary=publicOpening(state.openingText)||(!facts.examOpening&&publicOpening(state.opening))||stageOpening(report)||recordOpening(facts.opening);
+  const summary=publicOpening(state.openingText)||facts.opening;
   return {swot,tasks:tasks.map((t,i)=>card(t,report,readOnly,i+1)).join(''),opening:summary,
     openingSource:state.openingText?'教师总评':'学习记录',wechat:buildWechatSummary(report,tasks.length),revision:state.revision||0,hasAI:Boolean(state.hasAI)};
 }
@@ -85,7 +85,7 @@ export async function renderStudentReport(report,facts=buildReportAnalysis(repor
   const reportDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date(report.at));
   const filename=[report.name,report.classNames.join('＋')||'历史班级',reportDate].join('-').replace(/[\x00-\x1f\/\\:*?"<>|]/g,'-')+'.png';
   const toolbar=readOnly?'':`<nav class="controls actions"><button id="save">保存微信长图（推荐）</button><button id="save-desktop">保存电脑打印版</button><button id="copy-wechat">复制微信导语</button><span id="export-status" role="status"></span></nav>`;
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${html(report.name)} · ${reportTitle} · ${date(report.at)}</title><style>${sections?charts:''}</style><style>${layout}</style>${readOnly?'<style>main{margin-block:0;box-shadow:none}.online-only,.actions{display:none!important}</style>':'<script defer src="/teacher/student-report-actions.js?v=family1"></script>'}</head><body>${toolbar}<main data-wechat-summary="${html(panels.wechat)}" data-filename="${html(filename)}" data-version="${facts.version}" data-revision="${panels.revision}" data-analysis="${panels.hasAI?'ready':((!facts.examOpening&&facts.opening.length)||Object.values(facts.candidates).some(a=>a.length))?'available':'empty'}">
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${html(report.name)} · ${reportTitle} · ${date(report.at)}</title><style>${sections?charts:''}</style><style>${layout}</style>${readOnly?'<style>main{margin-block:0;box-shadow:none}.online-only,.actions{display:none!important}</style>':'<script defer src="/teacher/student-report-actions.js?v=family1"></script>'}</head><body>${toolbar}<main data-wechat-summary="${html(panels.wechat)}" data-filename="${html(filename)}" data-version="${facts.version}" data-revision="${panels.revision}" data-analysis="${panels.hasAI?'ready':Object.values(facts.candidates).some(a=>a.length)?'available':'empty'}">
     <div class="mast"><b>Mike <span>经济一页通</span></b><time>${html(reportDate.replaceAll('-','.'))}</time></div><div class="sheet">
     <header class="opening"><div class="identity"><h1>${reportTitle}</h1><div><strong>${html(report.name)}</strong>　<span class="classes">${report.homeroom?'<i>行政班 '+html(report.homeroom)+'</i>　':''}${report.classNames.map(n=>'<i>'+html(n)+'</i>').join(' · ')||'班级待确认'}</span><br>${html(scope)}</div></div>
     <div class="badges">${courses.map(badge).join('')}</div></header>
