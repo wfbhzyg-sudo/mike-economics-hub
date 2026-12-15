@@ -547,6 +547,7 @@ function createExamMonitor(applyPolicy){
       emit(policy.scopes);
       if(student&&!document.hidden&&!stream&&window.EventSource){
         stream=new EventSource('/api/homework/companion/exam-events');
+        stream.addEventListener('lesson',()=>window.dispatchEvent(new Event('mike:lesson-change')));
         stream.addEventListener('change',()=>{emit(null);void refresh();});
         stream.onerror=()=>{emit(null);retry();};
       }
