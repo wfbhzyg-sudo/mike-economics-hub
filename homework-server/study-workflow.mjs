@@ -369,6 +369,10 @@ export function createStudyWorkflow({db, requireAssignment, decrypt, reviewModel
     }
     if(method==='GET'&&route[1]){
       const r=await db.get(route[1]);assert(r?.kind==='question-bookmark'&&r.studentId===user.id,'找不到书签',404);
+      if(r.source==='live'){
+        assert((await ctx.availableClasses()).some(c=>!c.archived&&classKey(c.id)===r.cls&&singleClassCourse(c)===r.course),'课程已更换',403);
+        return {readable:true,item:r.item};
+      }
       const saved=r.refId&&await db.get(r.refId);
       if(r.source==='assignment'&&saved?.item){
         const a=await requireAssignment(r.assignmentId,user);

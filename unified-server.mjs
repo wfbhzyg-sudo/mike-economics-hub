@@ -49,7 +49,7 @@ for(const file of ['homework/paper-check.js','homework/frq-feedback.js','homewor
 pages.add('homework/learning-evidence.css');
 for(const file of ['homework/calculator-button.js','homework/calculator.js','homework/calculator.css'])pages.add(file);
 // Already public. Never cache the entry page, roster or projected material.
-const classroomAssets=new Set(['/assets/live/live.js','/assets/live/live.css','/assets/live/icons.js','/assets/live/deck.js']);
+const classroomAssets=new Set(['/assets/live/live.js','/assets/live/live.css','/assets/live/icons.js','/assets/live/deck.js','/assets/live/board-ink.js','/assets/live/progress.js']);
 const compressed=new Map();
 const assetTags=new Map();
 const deskShell=(await readFile(resolve(root,'desk.html'),'utf8')).match(/<main id="desk"[\s\S]*?<\/main>/)[0];

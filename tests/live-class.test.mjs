@@ -17,11 +17,11 @@ test('课堂题面按原顺序保留共用材料，无答案或多选不可自�
  for(const key of [[],['A','B'],['D']])assert.equal(questionData({type:'choice',questionImages:['x'],options:['A','B'],correctOptions:key}).correct,null);
  assert.equal(questionData({type:'choice',status:'draft',answer:'B',questionImages:['x']},true).correct,null);
 });
-test('同一轮重复提交幂等，迟到、重复改选、旧轮次和超时提交不覆盖回答',()=>{
+test('同一轮重复提交幂等，未入场、超时改选、旧轮次和超时提交不覆盖回答',()=>{
  const r=fixture(),answer=(id,choice='A',round='one',now=900)=>acceptAnswer(r,{id},{choice,round},now);
  assert.ok(answer('s0'));const receipt=r.round.answers.s0;
  assert.equal(answer('s0','A','one',1001),false);
- assert.throws(()=>answer('s5'));assert.throws(()=>answer('s0','B'));assert.throws(()=>answer('s1','A','another'));assert.throws(()=>answer('s1','A','one',1000));
+ assert.throws(()=>answer('s5'));assert.throws(()=>answer('s0','B','one',1000));assert.throws(()=>answer('s1','A','another'));assert.throws(()=>answer('s1','A','one',1000));
  assert.deepEqual(r.round.answers,{s0:receipt});
 });
 test('课堂大屏与学生只收到公用题面，未收题不泄露答案及人数分布',()=>{

@@ -327,7 +327,7 @@ export async function renderBookmarks({main,api,state,link,head,toast}) {
           const resume=r.source==='mock'?'self-practice/result/'+part(r.assignmentId):`${item.format==='upload'?'submit':'mcq'}/${part(r.assignmentId)}?question=${part(r.questionId)}`;
           preview.innerHTML=`<p class="study-prompt">${esc(item.prompt)}</p>${imageMarkup}<ul>${item.options.filter(o=>o.text).map(o=>`<li>${esc(o.label)}　${esc(o.text)}</li>`).join('')}</ul>
             ${item.paperLocation?.fileId?`<a target="_blank" rel="noopener" href="/api/homework/files/${part(item.paperLocation.fileId)}?bookmark=${part(r.id)}#page=${Number(item.paperLocation.page)||1}">打开题纸第 ${Number(item.paperLocation.page)||1} 页</a>`:''}
-            ${link(resume,'回到原作业或模考','secondary')}`;
+            ${r.source==='live'?'我的选择 '+esc(item.choice)+' · 正确选项 '+esc(item.correct):link(resume,'回到原作业或模考','secondary')}`;
           mistakes||=api('learning?mistakeBook=1').then(d=>d.mistakes.flatMap(m=>[m,...(m.occurrences||[])])).catch(()=>{mistakes=null;return [];});
           const matches=await mistakes;
           const related=matches.find(m=>(r.bankId&&m.libraryQuestionId===r.bankId||r.assignmentId===m.assignmentId&&r.questionId===m.questionId));
