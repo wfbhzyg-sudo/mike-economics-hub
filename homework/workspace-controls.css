@@ -324,3 +324,62 @@ body .recap-actions .study-controls > button {min-width:6em}
     min-height:44px; min-width:44px;
   }
 }
+
+/* Keep the shared dialog neutral for the editor and confirmation that follow. */
+#work-dialog:has(.task-action-list){
+  position:fixed;inset:var(--task-y,12px) auto auto var(--task-x,12px);margin:0;box-sizing:border-box;
+  width:min(330px,100vw - 24px);max-height:calc(100dvh - 24px);padding:0;
+  background:#fff;border:1px solid #d3dfe9;border-radius:16px;color:#18334b;
+  box-shadow:0 12px 44px #0b294229,0 2px 6px #16365212;overflow:auto;overscroll-behavior:contain;
+}
+#work-dialog:has(.task-action-list)::backdrop{background:rgba(12,34,55,.15);backdrop-filter:none}
+#work-dialog.work-dialog:has(.task-action-list)::before{content:none;display:none}
+#work-dialog:has(.task-action-list) .work-dialog-head{
+  position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;
+  padding:9px 10px 9px 18px;margin:0;border-bottom:1px solid #e1e9ef;background:#f4f8fb;
+}
+#work-dialog:has(.task-action-list) h2{
+  outline:none;
+  flex:1;min-width:0;margin:0;font-size:15px;line-height:1.45;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+#work-dialog:has(.task-action-list) [data-close]{
+  width:36px;min-width:0;height:36px;min-height:0;display:grid;place-items:center;
+  padding:0;border:0;background:transparent;color:#486075;border-radius:10px;box-shadow:none;
+}
+#work-dialog .task-action-list{padding:0 9px}
+#work-dialog .task-action-list section{padding:5px 0;margin:0;display:grid;gap:1px}
+#work-dialog .task-action-list section+section{border-top:1px solid #e2e9ee}
+#work-dialog.work-dialog .task-action-list section>:is(button,a){
+  display:flex;align-items:center;justify-content:flex-start;gap:13px;text-align:left;margin:0;
+  padding:8px 12px;min-height:42px!important;height:auto;width:100%;box-sizing:border-box;
+  border-radius:9px;font:500 15px/1.4 system-ui;border:none;box-shadow:none;background:transparent;
+  color:#17344e;text-decoration:none;transform:none;
+}
+#work-dialog:has(.task-action-list) svg{width:20px;height:20px;flex:none;pointer-events:none}
+#work-dialog.work-dialog .task-action-list section>[data-delete]{color:#a52d30}
+#work-dialog.work-dialog:has(.task-action-list) :is(a,button):is(:hover,:focus-visible,:active){background:#e9f3fa}
+#work-dialog.work-dialog .task-action-list section>[data-delete]:is(:hover,:focus-visible,:active){background:#fff1f0}
+#work-dialog:has(.task-action-list) .form-error{margin:0;padding:0 18px 10px}
+#work-dialog:has(.task-action-list) .form-error:empty{display:none}
+@media(pointer:coarse){
+  #work-dialog.work-dialog .task-action-list section>:is(button,a){min-height:46px!important}
+}
+@media(max-width:760px){
+  #work-dialog:has(.task-action-list){
+    inset:auto 0 0;margin:auto auto 0;width:100%;max-width:520px;max-height:calc(100dvh - 16px - env(safe-area-inset-top));
+    padding:0 0 env(safe-area-inset-bottom);border-radius:20px 20px 0 0;
+  }
+  #work-dialog:has(.task-action-list)::backdrop{background:rgba(12,34,55,.32)}
+}
+
+
+/* A paper has one reading column, including all pages of a split question. */
+#assignment-paper .assignment-brief:has(.slice-stack){
+  max-width:840px;margin-inline:auto;padding-block:8px;
+}
+#assignment-paper .assignment-brief:has(.slice-stack) .instructions{font-size:14px;line-height:1.55;margin:10px 0}
+#assignment-paper .published-question:has(.slice-stack){padding:16px 0}
+#assignment-paper .published-question .paper-question-heading h3{margin:0;align-items:center;gap:10px}
+#assignment-paper .published-question .slice-stack{margin-top:10px}
+#assignment-paper .published-question p:empty{display:none}

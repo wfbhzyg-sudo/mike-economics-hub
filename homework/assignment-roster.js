@@ -171,7 +171,19 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
    }catch(error){if(tab==='corrections'&&panel.isConnected)panel.textContent=error.message;}
  }
  let paperReady=false,chaptersReady=false;
- main.querySelectorAll('[data-detail]').forEach(b=>b.onclick=async()=>{if(b.dataset.detail===tab)return;if(tab==='entry')entryGrid?.remember();if(tab==='corrections'){correctionVersion++;closeReview?.();closeReview=null;}tab=b.dataset.detail;paper.dataset.rosterView=tab;memory.set({lastTab:tab});main.querySelectorAll('[data-detail]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));$('#assignment-students').hidden=!['submissions','entry'].includes(tab);if(tab==='entry'){draw();if(!entryData)await loadEntries();}else if(tab==='submissions')draw();$('#assignment-paper').hidden=tab!=='paper';$('#assignment-chapters').hidden=tab!=='chapters';$('#assignment-corrections').hidden=tab!=='corrections';if(tab==='corrections')await showCorrections();if(tab==='chapters'&&!chaptersReady){chaptersReady=true;await mountReviewLinkEditor($('#assignment-chapters'),ctx,id);}if(tab==='paper'&&!paperReady){$('#assignment-paper').textContent='正在打开题纸…';try{fullAssignment??=(await api(assignmentPath)).assignment;if(version!==state.routeVersion)return;const paper=fullAssignment.publishedPaper||fullAssignment;await metadata(paper.questionFiles||[]);if(version!==state.routeVersion)return;$('#assignment-paper').innerHTML=paperSurface({...fullAssignment,...paper,questions:(fullAssignment.rubric||[]).map(q=>({id:q.id,prompt:q.prompt,maxPoints:q.maxPoints}))});bindPreviews($('#assignment-paper'));bindPaperSurface($('#assignment-paper'));paperReady=true;}catch(e){$('#assignment-paper').textContent=e.message;}}});
+ main.querySelectorAll('[data-detail]').forEach(b=>b.onclick=async()=>{if(b.dataset.detail===tab)return;if(tab==='entry')entryGrid?.remember();if(tab==='corrections'){correctionVersion++;closeReview?.();closeReview=null;}tab=b.dataset.detail;paper.dataset.rosterView=tab;memory.set({lastTab:tab});main.querySelectorAll('[data-detail]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));$('#assignment-students').hidden=!['submissions','entry'].includes(tab);if(tab==='entry'){draw();if(!entryData)await loadEntries();}else if(tab==='submissions')draw();$('#assignment-paper').hidden=tab!=='paper';$('#assignment-chapters').hidden=tab!=='chapters';$('#assignment-corrections').hidden=tab!=='corrections';if(tab==='corrections')await showCorrections();if(tab==='chapters'&&!chaptersReady){chaptersReady=true;await mountReviewLinkEditor($('#assignment-chapters'),ctx,id);}if(tab==='paper'&&!paperReady){$('#assignment-paper').textContent='正在打开题纸…';try{fullAssignment??=(await api(assignmentPath)).assignment;if(version!==state.routeVersion)return;const sheet=fullAssignment.publishedPaper||fullAssignment;
+ const rows=fullAssignment.published?fullAssignment.rubric:fullAssignment.draftRubric||fullAssignment.rubric;
+ const questions=(rows||[]).map(q=>({
+   id:q.id,maxPoints:q.maxPoints,questionImages:q.questionImages||[],
+   prompt:q.questionImages?.length&&q.sliceOnly&&!q.promptSupplement?'':q.prompt,
+   paperLocation:sheet.locations?.find(v=>String(v.id)===String(q.id))
+ }));
+ const slices=new Set(questions.flatMap(q=>q.questionImages));
+ // Only standalone files need metadata. Per-question images load on demand.
+ const questionFiles=(sheet.questionFiles||[]).filter(id=>!slices.has(id));
+ await metadata(questionFiles);
+ if(version!==state.routeVersion)return;
+ $('#assignment-paper').innerHTML=paperSurface({...fullAssignment,...sheet,questions,questionFiles});bindPreviews($('#assignment-paper'));bindPaperSurface($('#assignment-paper'));paperReady=true;}catch(e){$('#assignment-paper').textContent=e.message;}}});
  draw();
  if((origin==='scores'&&!offline)||(!initialFilter&&memory.get('lastTab','')==='entry'))main.querySelector('[data-detail="entry"][role="tab"]')?.click();
 }

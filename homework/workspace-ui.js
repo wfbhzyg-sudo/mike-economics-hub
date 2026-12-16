@@ -1,3 +1,4 @@
+import {handdrawnIcon} from './handdrawn-icons.js';
 import {openIndividualDeadlines} from './individual-deadlines.js';
 import {studentLesson,previewLesson} from '../assets/live/entry.js';
 import {createAssignmentEditor, maximumField} from './assignment-editor.js';
@@ -74,7 +75,7 @@ export function createWorkspaceUI(ctx) {
     return `<span class="subject-tag" data-subject="${subject}" data-subject-tone="${subjectInfo(subject)?.tone||'slate'}">${courseLabel(subject)}</span>`;
   }
   function menu(a) {
-    return `<button type="button" class="secondary row-more" data-more="${h(a.id)}" aria-label="更多操作：${h(a.title)}" title="更多作业操作">⋯</button>`;
+    return `<button type="button" class="secondary row-more" aria-haspopup="dialog" data-more="${h(a.id)}" aria-label="更多操作：${h(a.title)}" title="更多作业操作">⋯</button>`;
   }
   function examBadge(a){
     const targets=examTargets(a),keys=(a.classIds||[]).map(classKey);
@@ -137,7 +138,7 @@ export function createWorkspaceUI(ctx) {
     $$("[data-more]").forEach(
       (b) =>
         (b.onclick = () =>
-          actions(state.assignments.find((a) => a.id === b.dataset.more))),
+          actions(state.assignments.find((a) => a.id === b.dataset.more), b)),
     );
   }
   function dialog(title, body, bind) {
@@ -230,20 +231,52 @@ export function createWorkspaceUI(ctx) {
       queueMicrotask(load);
     });
   }
-  function actions(a) {
+  function anchorActions(d,trigger){
+    const list=d.querySelector('.task-action-list');
+    const position=()=>{
+      if(!list.isConnected||!trigger?.isConnected||!d.open)return;
+      const r=trigger.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight;
+      const x=Math.min(innerWidth-w-12,Math.max(12,r.right-w));
+      const y=r.bottom+h+20<=innerHeight?r.bottom+8:r.top-h-8;
+      d.style.setProperty('--task-x',x+'px');
+      d.style.setProperty('--task-y',Math.max(12,Math.min(innerHeight-h-12,y))+'px');
+    };
+    position();
+    const observer=new ResizeObserver(position);
+    observer.observe(d);
+    window.addEventListener('resize',position);
+    d.addEventListener('close',()=>{
+      observer.disconnect();
+      window.removeEventListener('resize',position);
+    },{once:true});
+  }
+  function actions(a,trigger) {
     if (!a) return;
-    dialog(
+    const popup=dialog(
       a.title,
-      `<div class="dialog-options ui-action-groups"><section aria-label="内容编辑">${link("edit/" + a.id, "编辑作业")}${link("answer/" + a.id, "参考答案与评分标准")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}</section><section aria-label="分发与归并">${a.published?'<button type="button" class="secondary" data-deadlines>个人延期</button>':''}${(hasExamLink(a)||categoryOf(a).id!=='homework')?'<button type="button" class="secondary" data-exam-group>补考成绩归并</button>':''}${(a.hasAnswerPaper ?? (a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length))?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button></section><section aria-label="危险操作"><button class="danger" data-delete>移入回收站</button></section></div><p class="hint">复用不带入学生提交和成绩。移入回收站后可恢复。</p><p class="form-error" role="alert"></p>`,
+      `<div class="task-action-list"><section aria-label="内容编辑">${link("edit/" + a.id, "编辑作业")}${link("answer/" + a.id, "参考答案与评分标准")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}</section><section aria-label="分发与归并">${a.published?'<button type="button" class="secondary" data-deadlines>个人延期</button>':''}${(hasExamLink(a)||categoryOf(a).id!=='homework')?'<button type="button" class="secondary" data-exam-group>补考成绩归并</button>':''}${(a.hasAnswerPaper ?? (a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length))?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button></section><section aria-label="危险操作"><button class="danger" data-delete>移入回收站</button></section></div><p class="form-error" role="alert"></p>`,
       (d) => {
         d.querySelectorAll("a").forEach((a) => (a.onclick = () => d.close()));
         const scopes=[...new Set((a.classIds||[]).map(classKey))];
         const cls=classKey(state.assignmentClass||state.workspaceClassId||'')||(scopes.length===1?scopes[0]:'');
         if(a.published&&!a.closedBook&&scopes.includes(cls)&&!Object.keys(a.individualRecipients||{}).some(k=>classKey(k)===cls)&&!a.offline){
           const b=document.createElement('button');
-          b.type='button';b.className='secondary';b.textContent='课堂预览';
+          b.type='button';b.className='secondary';b.dataset.preview='';b.textContent='课堂预览';
           b.onclick=()=>previewLesson(state,cls,{kind:'work',document:a.id,index:0,version:a.version||1});
           d.querySelector('[aria-label="内容编辑"]')?.append(b);
+        }
+        const title=$('#work-dialog-title',d);
+        title.tabIndex=-1;
+        title.autofocus=true;
+        const close=$('[data-close]',d);
+        close.setAttribute('aria-label','关闭');
+        close.innerHTML=handdrawnIcon('close');
+        $('[data-copy]',d).title='仅复用作业内容，不带入学生提交和成绩';
+        const icons={'a[href*="edit/"]':'pen','a[href*="answer/"]':'check','[data-preview]':'projector',
+          '[data-maximum]':'bars','[data-deadlines]':'clock','[data-exam-group]':'layers',
+          '[data-answer-pdf]':'pdf','[data-copy]':'rotate','[data-delete]':'trash'};
+        for(const [selector,icon] of Object.entries(icons)){
+          $(selector,d)?.insertAdjacentHTML('afterbegin',handdrawnIcon(icon));
         }
         const group=$('[data-exam-group]',d);
         if(group)group.onclick=()=>{d.close();examGroupDialog(a);};
@@ -289,6 +322,7 @@ export function createWorkspaceUI(ctx) {
         };
       },
     );
+    anchorActions(popup,trigger);
   }
   function confirmArchive(a) {
     dialog(

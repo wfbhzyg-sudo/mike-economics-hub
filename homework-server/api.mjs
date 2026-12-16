@@ -22,6 +22,7 @@ import {canReadReferencedFile} from './file-references.mjs';
 import {deskScope,correctionQueue,correctionDetail,canSeeMock,canReadDeskFile} from './correction-desk.mjs';
 import {liveService,studentArrival} from './live.mjs';
 import {lectureDesk} from './lecture-desk.mjs';
+import {frqReference} from './frq-reference.mjs';
 import {frqAnnotations,publishedCounts,feedbackDrafts,publishFeedbackDrafts} from './frq-annotations.mjs';
 import {submittedCorrections} from './correction-evidence.mjs';
 import {isSubject,validCourseCode} from '../homework/subject-catalog.js';
@@ -2002,6 +2003,11 @@ export async function createHomework({externalAuth} = {}) {
             ? await submissionStatus(db,route[1],user) : null;
           if(method==='GET'&&route[2]==='status'&&!route[3])return(json(res,poll),true);
           let s = await requireSubmission(route[1], user);
+          if(method==='GET'&&route[2]==='frq-reference'&&route[3]&&!route[4]){
+            teacher();
+            const reference=await frqReference(db,user,s,route[3],file=>authorizeFile(file,user,availableClasses));
+            return (json(res,reference),true);
+          }
           if(route[2]==='frq-feedback'&&route[3]&&!route[4]){
             const payload=await frqAnnotations({db,s,user,question:route[3],method,body:method==='PUT'?(teacher(),await body(req)):null,requireSubmission});
             return (json(res,payload),true);

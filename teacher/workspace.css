@@ -364,6 +364,10 @@ body[data-work-task="true"] .homework-surface {
     right: 12px;
     max-width: 95px;
   }
+  /* The tablet account chip includes the teacher's name even below 761px. */
+  html[data-ui-mode="tablet"] .tw-brand .tw-account {
+    max-width: none;
+  }
   .tw-account summary {
     font-size: 12px;
   }

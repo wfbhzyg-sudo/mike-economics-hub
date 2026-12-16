@@ -45,7 +45,7 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
   const drafts=new Map(),loads=new Map(),questions=(s.rubricSnapshot||[]).filter(q=>q.type==='short');
   const prefix='hw-frq-draft:'+userId+':'+s.id+':';
   const panes=new Map();
-  let current=null,mode='view',selected='',removed=null,serial=0,closed=false,locked=false;
+  let preferGuide=false,current=null,mode='view',selected='',removed=null,serial=0,closed=false,locked=false;
   host.classList.add('frq-feedback','frq-inline');
   host.innerHTML='<div class="fa-tools"><div role="group" aria-label="批注工具"><button type="button" data-mode="view">浏览</button><button type="button" data-mode="good">✓ 正确</button><button type="button" data-mode="bad">× 有误</button></div></div><div class="fi-compare"></div><div class="fi-notes"><select aria-label="本题批注"></select><textarea aria-label="本处评语" maxlength="600" rows="1" placeholder="写评语（可选）" hidden></textarea><button type="button" data-remove hidden>移除</button><button type="button" data-undo hidden>撤销移除</button><span role="status"></span><button type="button" data-retry hidden>重试</button><button type="button" data-resolve hidden>载入服务器草稿</button></div>';
   const $=sel=>host.querySelector(sel),all=sel=>[...host.querySelectorAll(sel)];
@@ -95,16 +95,64 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
     picker.value=m?.id||'';picker.disabled=!marks.length;
     input.hidden=!m;if(m&&input.value!==m.comment)input.value=m.comment;
     $('[data-remove]').hidden=!m;$('[data-undo]').hidden=!removed;
-    for(const b of all('[data-mode]')){b.disabled=!panes.size;b.setAttribute('aria-pressed',String(mode===b.dataset.mode));}
+    for(const b of all('[data-mode]')){b.disabled=![...panes.values()].some(p=>p.fileMarker||p.textMarker);b.setAttribute('aria-pressed',String(mode===b.dataset.mode));}
     for(const pane of panes.values()){pane.textMarker?.repaint();pane.fileMarker?.repaint();}
     updateStatus();
   }
   function clearGallery(){
     for(const pane of panes.values()){
-      pane.textMarker?.clearPage();pane.fileMarker?.clearPage();pane.gallery?.destroy();
+      pane.reference?.exitFullscreen();
+      pane.gallery?.exitFullscreen();
+      pane.textMarker?.clearPage();pane.fileMarker?.clearPage();pane.gallery?.destroy();pane.reference?.destroy();
     }
     panes.clear();
     $('.fi-compare').replaceChildren();
+  }
+  function attachReference(section,pane){
+    const id=current;
+    const heading=section.querySelector('h3');
+    heading.className='fi-tabs';
+    heading.innerHTML='<button type="button" data-fi-view="question">原题</button><button type="button" data-fi-view="reference">参考答案</button>';
+    const originals=[...section.children].filter(el=>el!==heading);
+    const guide=document.createElement('div');
+    guide.className='rv-gallery fi-guide';
+    section.append(guide);
+    let requested=false;
+    async function load(){
+      if(requested||pane.reference||closed||!section.isConnected)return;
+      requested=true;
+      guide.innerHTML='<p role="status">正在打开答案原件…</p>';
+      try{
+        const ref=await api('submissions/'+encodeURIComponent(s.id)+'/frq-reference/'+encodeURIComponent(id));
+        if(closed||!section.isConnected||panes.get('question')!==pane)return;
+        if(!ref.files?.length){
+          guide.innerHTML='<p role="status">本题未关联答案原件</p>';
+          return;
+        }
+        if(ref.scope==='paper')heading.insertAdjacentHTML('beforeend','<small>整卷</small>');
+        pane.reference=mountReviewGallery(guide,{files:ref.files,selectedPages:ref.selected,label:'参考答案',
+          fullscreen:!!host.closest('.review-studio'),storageKey:'frq-guide:'+s.id+':'+id+':'+dataKey(ref)});
+      }catch{
+        guide.innerHTML='<p role="status">答案原件读取失败 <button type="button">重试</button></p>';
+        requested=false;
+        guide.querySelector('button').onclick=load;
+      }
+    }
+    function dataKey(ref){return ref.files.map(f=>f.id).join(':');}
+    const tabs=heading.querySelectorAll('button');
+    pane.switchView=show=>{
+      preferGuide=show;
+      if(heading.dataset.guide===String(show))return;
+      pane.gallery?.exitFullscreen();
+      pane.reference?.exitFullscreen();
+      for(const el of originals)el.hidden=show;
+      guide.hidden=!show;
+      heading.dataset.guide=String(show);
+      for(const b of tabs)b.setAttribute('aria-pressed',String((b.dataset.fiView==='reference')===show));
+      if(show)void load();
+    };
+    for(const b of tabs)b.onclick=()=>pane.switchView(b.dataset.fiView==='reference');
+    pane.switchView(preferGuide);
   }
   function showDocuments(data){
     for(const source of ['question','answer']){
@@ -115,12 +163,12 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
       section.className='fi-document';section.dataset.documentSource=source;section.setAttribute('aria-label',title);
       const heading=document.createElement('h3');heading.textContent=title;section.append(heading);
       $('.fi-compare').append(section);
+      const pane={};panes.set(source,pane);
       const answerText=source==='answer' ? doc?.text : null;
       if(!doc?.files.length&&!answerText?.trim()){
         const empty=document.createElement('p');empty.textContent=source==='question'?'本题没有原题图片':'未提交本题作答';
         section.append(empty);continue;
       }
-      const pane={};panes.set(source,pane);
       if(answerText?.trim()){
         const viewport=document.createElement('div');viewport.className='rv-viewport fi-text';viewport.tabIndex=0;
         viewport.setAttribute('aria-label','学生文字作答');
@@ -136,11 +184,13 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
         if(doc.start?.fileId)pane.gallery.showKey(doc.start.fileId+':'+doc.start.page);
       }
     }
+    attachReference($('[data-document-source=question]'),panes.get('question'));
   }
   async function choose(id,jump){
     selected=id;const m=draft()?.pins.find(p=>p.id===id);
     if(m&&jump){
       const pane=panes.get(m.source),question=current;
+      pane?.switchView?.(false);
       if(m.fileId)await pane?.gallery?.showKey(m.fileId+':'+m.page);
       if(selected!==id||current!==question)return;
       (m.fileId?pane?.fileMarker:pane?.textMarker)?.reveal(id);
