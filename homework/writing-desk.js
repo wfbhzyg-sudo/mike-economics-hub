@@ -208,6 +208,8 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
   }
 
   const popover = toolbar.querySelector('.nb-popover');
+  const topLayer = toolbar.closest('[data-correction-ink]') && popover.showPopover;
+  if (topLayer) popover.popover = 'manual';
   const zoomBtn = toolbar.querySelector('[data-zoom-trigger]');
   let openKind = null;
   let anchorBtn = null;
@@ -297,6 +299,7 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
   function openAttachments() {
     if (!attachPopover || !attachControl) return;
     if (!popover.hidden) {
+      if (topLayer) popover.hidePopover();
       popover.hidden = true;
       openKind = null;
       anchorBtn = null;
@@ -310,6 +313,7 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
   function closePopover() {
     closeAttachments();
     if (popover.hidden) return;
+    if (topLayer) popover.hidePopover();
     popover.hidden = true;
     openKind = null;
     anchorBtn = null;
@@ -520,6 +524,7 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
     anchorBtn = button;
     renderPopoverContent(kind);
     popover.hidden = false;
+    if (topLayer) popover.showPopover();
     syncToolbarIndicators();
     positionPopover();
   }
@@ -816,6 +821,7 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
     const insideAttachPop = attachPopover && !attachPopover.hidden && (attachPopover.contains(event.target) || (attachControl && attachControl.contains(event.target)));
     let closedAny = false;
     if (!popover.hidden && !insideMainPop) {
+      if (topLayer) popover.hidePopover();
       popover.hidden = true;
       openKind = null;
       anchorBtn = null;
@@ -830,6 +836,7 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
   };
   const onDocKeyDown = event => {
     if (event.key === 'Escape' && (!popover.hidden || (attachPopover && !attachPopover.hidden))) {
+      event.preventDefault();
       event.stopPropagation();
       const targetFocus = !popover.hidden ? anchorBtn : attachControl;
       closePopover();

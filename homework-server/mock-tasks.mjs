@@ -2,7 +2,7 @@ import {notifyMockChange} from './closed-book.mjs';
 import {now,hash} from './store.mjs';
 import {assert} from './validation.mjs';
 import {singleClassCourse} from '../homework/course-scope.js';
-import {isSubject} from '../homework/subject-catalog.js';
+import {isSubject,topicUnitNumber} from '../homework/subject-catalog.js';
 import {questionHasTopic} from '../homework/library-packs.js';
 import {classKey,courseOf,drawPaper,fingerprint,PRACTICE_COUNTS,attemptIdFor,questionEligible,visibleUnitsForStudent} from './self-practice-model.mjs';
 import {personalEvidence,personalPaper,practiceLevels} from './personal-paper.mjs';
@@ -22,7 +22,8 @@ export async function studentMocks(db,user){
   return rows.map(t=>{
     const progress=byId.get(currentId(t,user.id))||null;
     const effective=progress?.status==='submitted'?progress:byId.get(originalId(t,user.id));
-    return {...rules(t,user.id),progress,gradedAttemptId:effective?.status==='submitted'&&Number.isFinite(effective.total)?effective.id:null};
+    const unitIds=[...new Set((t.topicIds||[]).map(topicUnitNumber).filter(Boolean).map(n=>t.course+'-unit-'+n))];
+    return {...rules(t,user.id),unitIds,progress,gradedAttemptId:effective?.status==='submitted'&&Number.isFinite(effective.total)?effective.id:null};
   });
 }
 export function mockDeadline(task,at){

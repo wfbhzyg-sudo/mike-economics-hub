@@ -21,6 +21,10 @@ const pages=new Set(['desk.html','desk-login.html','index.html','login.html','lo
 pages.add('homework/frq-inline.js');
 pages.add('homework/study-report-markup.js');
 pages.add('homework/student-workspace.css');
+pages.add('homework/student-v2.css');
+pages.add('homework/student-v2.js');
+pages.add('homework/student-analytics.js');
+pages.add('homework/ink-export.js');
 pages.add('homework/handdrawn-icons.js');
 pages.add('homework/device-mode.js');
 pages.add('homework/device-mode.css');

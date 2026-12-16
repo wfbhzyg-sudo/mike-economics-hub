@@ -1096,7 +1096,8 @@ export async function createHomework({externalAuth} = {}) {
         if(chaptersOnly){
           const sampled=current?.chapters.topics.filter(t=>t.count>0)||[];
           const weak=current?.chapters.weak||[];
-          const topics=(weak.length?weak:sampled).slice(0,3).map(t=>({id:t.id,unit:t.unit,name:t.name,rate:t.band?.value}));
+          const selection=url.searchParams.get('coverage')==='1'?sampled:(weak.length?weak:sampled).slice(0,3);
+          const topics=selection.map(t=>({id:t.id,unit:t.unit,name:t.name,rate:t.band?.value}));
           return (json(res,{topics,sampled:sampled.length,weak:weak.length}),true);
         }
         const {courseCharts}=await import('./report-charts.mjs');

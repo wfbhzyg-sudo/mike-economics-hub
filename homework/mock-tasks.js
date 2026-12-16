@@ -33,18 +33,18 @@ export function mountMockList(host,{api,state,refresh}){
     }
   }
   load();
-  return ({course,term,category})=>{
+  return ({course,term,category,unit})=>{
     const counts={all:0};
     if(failed)return {counts,rows:[]};
     const cls=state.assignmentClass;
-    const base=tasks.filter(t=>(!teacher||!cls||classKey(t.classId)===classKey(cls))&&(!course||course==='all'||t.course===course)
+    const base=tasks.filter(t=>(!unit||t.unitIds?.includes(unit))&&(!teacher||!cls||classKey(t.classId)===classKey(cls))&&(!course||course==='all'||t.course===course)
       &&(!category||category==='homework')&&t.title.toLocaleLowerCase().includes(term));
     const rows=base.filter(t=>{
       let key='published';
-      if(!teacher && state.studentThreeLists)key=t.progress?.status==='submitted'||t.gradedAttemptId&&!t.retake?'done':'todo';
+      if(!teacher && state.studentTwoLists)key=t.gradedAttemptId&&(!t.retake||t.progress?.status==='submitted')?'done':'todo';
       else if(!teacher)key=t.progress?.status==='submitted'?(t.gradedAttemptId?'done':'processing'):(!t.progress&&Date.parse(t.dueAt)<=Date.now())?'closed':'todo';
       counts.all++;counts[key]=(counts[key]||0)+1;
-      const priorGrade=!state.studentThreeLists&&!teacher&&key!=='done'&&Boolean(t.gradedAttemptId);
+      const priorGrade=!teacher&&key!=='done'&&Boolean(t.gradedAttemptId);
       if(priorGrade)counts.done=(counts.done||0)+1;
       return state.assignmentFilter==='all'||state.assignmentFilter===key||priorGrade&&state.assignmentFilter==='done';
     });

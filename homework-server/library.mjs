@@ -685,6 +685,14 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  if(route[1]==='notes'){
  const query=new URL(req.url,'http://local').searchParams,b=method==='GET'?Object.fromEntries(query):await bdy();let scope,baseScope,deskAssignment;
  if(b.resourceId){const u=await unitFor(user,b.unitId);let r=u.resources.find(r=>r.fileId===b.resourceId),canonical=r?canonicalResourcePage(r,b.page):null;if(!canonical){r=u.resources.find(r=>r.sourceFileId===b.resourceId);const page=Number(b.page),max=Number(r?.sourcePages||r?.pages||0);if(r&&Number.isInteger(page)&&page>=1&&page<=max)canonical={fileId:b.resourceId,page};}assert(r&&canonical&&(user.role==='teacher'||r.audience!=='teacher'),'无法查看这份资料',403);scope='resource:'+canonical.fileId+':'+canonical.page;}
+ else if(b.mockCorrection===true||b.mockCorrection==='1'){
+   const attempt=await db.get(b.assignmentId);
+   const q=attempt?.result?.questions?.find(q=>q.id===b.questionId);
+   assert(!b.deskRun&&user.role==='student'&&attempt?.type==='self-practice-attempt'&&
+     attempt.studentId===user.id&&attempt.status==='submitted'&&Number.isFinite(q?.score)&&
+     q.score<q.maxPoints,'无法打开这份订正',403);
+   scope='mock-correction:'+attempt.id+':'+q.id;
+ }
  else{const a=await requireAssignment(b.assignmentId,user);assert(user.role==='student','手写作答仅用于自己的作业',403);if(b.deskRun){deskAssignment=a;assert(Number(b.paperVersion)===a.version,'题纸版本已变化，请重新打开',409);}if(b.correctionId){const submission=await db.get(b.correctionId);assert(submission?.studentId===user.id&&submission.assignmentId===a.id&&submission.publishedGrade&&submission.rubricSnapshot?.some(q=>q.id===b.questionId),'无法打开这份订正',403);scope='correction:'+submission.id+':'+b.questionId;}else{const q=a.rubric?.find(q=>q.id===b.questionId);assert(q?.type==='short','请在简答题内手写作答');scope='assignment:'+a.id+':v'+a.version+':'+q.id;}}
  if(b.deskRun){
    assert(!b.resourceId&&!b.correctionId&&/^(attempt-\d+|paper-[a-zA-Z0-9-]{1,80})$/.test(b.deskRun),'答题纸版本无效');
@@ -716,10 +724,31 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  if(b.deskRun&&b.positionedText===true){
    d.positionedText=true;d.answerText=boundedText(positionedAnswerText(d.annotations||[]),30000,'本题文字');
  }else if(b.deskRun&&b.answerText!==undefined)d.answerText=boundedText(b.answerText,30000,'本题文字');
+ // A correction export references an immutable attachment. Preserve its ID across
+ // draft edits so a returned paper can replace that attachment, never a photo.
+ const correctionSheet=scope.startsWith('correction:')||scope.startsWith('mock-correction:');
+ if(correctionSheet&&route[2]==='export'&&b.reuseCorrectionPdf===true){
+   // JSONB round trips can reorder object keys. Normalize both sides first.
+   const digestOf=n=>{const {pages,annotations}=cleanDrawing(n);return hash(JSON.stringify([pages,annotations||[]]));};
+   const digest=digestOf(d);
+   const result=await db.tx(async c=>{
+     const old=await db.get(key,c);
+     assert(old&&old.owner===user.id&&d.revision===old.revision,'请重新读取云端手写稿',409);
+     assert(digest===digestOf(old),'手写内容有更新，请先保存',409);
+     const prior=old.exportHash===digest&&old.exportId?await db.get(old.exportId,c):null;
+     if(prior?.owner===user.id&&prior.purpose==='submission'&&prior.mime==='application/pdf')
+       return {note:old,file:prior,exported:false};
+     const file=await writingPDF(files,old,user.id,b.questionId,undefined,c);
+     const note={...old,exportHash:digest,exportId:file.id};
+     await db.put('library-note',note,c);
+     return {note,file,exported:true};
+   },'note:'+key);
+   json(res,result);return true;
+ }
  const n=await db.tx(async c=>{const old=await db.get(key,c);
  if(b.deskRun&&old&&sameAnswerSheet(old,d))return old;
  const acknowledged=b.deskRun&&b.previousWrite&&b.previousWrite===old?.deskWriteId;
- assert(Number.isInteger(d.revision)&&(d.revision===(old?.revision||0)||acknowledged),'其他设备已更新笔记，本机草稿保留，请先重新读取云端版本',409);const n={...d,annotations:d.annotations??old?.annotations??[],id:key,owner:user.id,scope,revision:(old?.revision||0)+1,updatedAt:now(),createdAt:old?.createdAt||now()};if(old)await db.put('library-note-history',{...old,id:old.id+':v'+old.revision},c);await db.put('library-note',n,c);return n;},'note:'+key);
+ assert(Number.isInteger(d.revision)&&(d.revision===(old?.revision||0)||acknowledged),'其他设备已更新笔记，本机草稿保留，请先重新读取云端版本',409);const n={...d,...(correctionSheet&&old?.exportId?{exportId:old.exportId,exportHash:old.exportHash}:{}),annotations:d.annotations??old?.annotations??[],id:key,owner:user.id,scope,revision:(old?.revision||0)+1,updatedAt:now(),createdAt:old?.createdAt||now()};if(old)await db.put('library-note-history',{...old,id:old.id+':v'+old.revision},c);await db.put('library-note',n,c);return n;},'note:'+key);
  if(route[2]==='export'){
  assert(!b.resourceId,'请在作业中导出手写答案');const file=await writingPDF(files,n,user.id,b.questionId);json(res,{note:n,file});return true;}
  json(res,{note:n});return true;

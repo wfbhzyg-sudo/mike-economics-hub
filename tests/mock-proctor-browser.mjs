@@ -14,6 +14,11 @@ function createMemoryStore() {
   let tail = Promise.resolve();
   return {
     rows,
+    async query(sql,[kind,at]){
+      assert.match(sql,/^SELECT id FROM .*ORDER BY created LIMIT 4/);
+      assert.equal(kind,'correction-review');
+      return {rows:(await this.list(kind)).filter(r=>r.status==='queued'||(r.status==='running'&&r.lease<at)).slice(0,4)};
+    },
     async get(id) { return structuredClone(rows.get(id)?.data); },
     async getMany(ids, _c, kind) {
       return [...new Set(ids)]

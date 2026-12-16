@@ -1,3 +1,4 @@
+import {inkExporter,hasInk} from './ink-export.js';
 import {paperText} from './paper-text.js';
 import {mountNotabilityDesk,readNotabilityPrefs,NOTABILITY_INK_COLORS} from './writing-desk.js';
 import {anchorWorkspacePopover} from './workspace-popover.js';
@@ -490,13 +491,38 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  if(!background){$('[data-prev]').onclick=()=>{page--;undo=[];redo=[];if(desk)viewport?.scrollTo({top:0,behavior:'instant'});schedule()};$('[data-next]').onclick=()=>{page++;undo=[];redo=[];if(desk)viewport?.scrollTo({top:0,behavior:'instant'});schedule()};$('[data-add]').onclick=()=>{if(note.pages.length<8){note.pages.push([]);page=note.pages.length-1;undo=[];redo=[];if(desk)viewport?.scrollTo({top:0,behavior:'instant'});changed();schedule()}};}
  $('[data-local]').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(stored()||note)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='手写草稿备份.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)};$('[data-cloud]').onclick=async()=>{note=(await api('library/notes?'+query)).note;note.annotations||=[];dirty=false;conflict=false;localStorage.removeItem(key);$('.ink-conflict').hidden=true;lockConflict();$('.ink-note textarea').value=note.text;seedLegacy();if(desk&&note.positionedText)onAnswerText?.(note.answerText||'');page=0;undo=[];redo=[];schedule();status('已读取云端')};
  $('[data-keep-local]').onclick=async()=>{try{const local=stored(),cloud=(await api('library/notes?'+query)).note;if(!local)throw Error('没有可恢复的本机草稿');note={...cloud,pages:local.pages,text:local.text,annotations:local.annotations||[],answerText:local.answerText,positionedText:local.positionedText};conflict=false;$('.ink-conflict').hidden=true;lockConflict();$('.ink-note textarea').value=note.text;seedLegacy();if(desk&&note.positionedText)onAnswerText?.(note.answerText||'');page=0;changed();await save();schedule()}catch(e){$('.ink-error').textContent=e.message}};
- if(onExport)$('[data-export]').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{await save();if(!note.pages.some(p=>p.length)&&!note.annotations?.some(a=>a.text.trim()))throw Error('先写下答案，再保存为 PDF');const d=await post('library/notes/export',{...scope,...note});note.revision=d.note.revision;await onExport(d.file);status('PDF 已保存并添加');fullscreen?.close();}catch(e){$('.ink-error').textContent=e.message}finally{b.disabled=false}};
+ const exportPdf=inkExporter({
+   read:()=>note,save:async()=>{paper?.finish();await save();},
+   send:async snapshot=>{
+     const start=version;
+     const task=post('library/notes/export',{...scope,...snapshot,...(scope.correctionId||scope.mockCorrection?{reuseCorrectionPdf:true}:{})}).then(d=>{
+       note.revision=d.note.revision;
+       if(version!==start){persist();throw Error('笔迹有更新，请重新提交');}
+       return {file:d.file,exported:d.exported};
+     });
+     saving=task;noteSaves.set(key,task);
+     try{return await task;}
+     catch(error){
+       if(error.status===409){conflict=true;$('.ink-conflict').hidden=false;lockConflict();}
+       throw error;
+     }finally{if(noteSaves.get(key)===task)noteSaves.delete(key);}
+   }
+ });
+ let delivered;
+ if(onExport)$('[data-export]').onclick=async e=>{
+   const b=e.currentTarget;b.disabled=true;
+   try{
+     const {file,exported}=await exportPdf();
+     if(exported||file.id!==delivered){await onExport(file);delivered=file.id;}
+     status('PDF 已保存并添加');fullscreen?.close();
+   }catch(e){$('.ink-error').textContent=e.message;}finally{b.disabled=false;}
+ };
  const observer=new ResizeObserver(()=>{if(desk&&!zoomInitialized){initDeskZoom();schedule();}else if(!desk){schedule();}});
  observer.observe(desk?viewport:sheet);
  if(desk)initDeskZoom();
  const online=()=>void save().catch(()=>{}),unload=e=>{if(dirty){persist();e.preventDefault();e.returnValue=''}};window.addEventListener('online',online);window.addEventListener('beforeunload',unload);schedule();status(dirty?'恢复了本机草稿':'已保存');if(dirty&&!conflict)void save().catch(()=>{});
  if(desk)onContent?.(content());
- return {save,getZoom:()=>zoom,setZoom:(z,opts)=>applyDeskSheetDimensions(z,opts),fitViewport:fitWholePage,open:()=>fullscreenButton.click(),checkpoint(){paper?.finish();if(active!==null){active=null;changed();}if(dirty)persist();},destroy(){if(active!==null){active=null;changed();}if(dirty){persist();void save().catch(()=>{})}disposed=true;clearTimeout(zoomRasterTimer);for(const fn of viewportCleanup)fn();nbDesk?.destroy();restoreInk();closeOptions();clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);}};
+ return {save,previousExport:note.exportId,hasContent:()=>hasInk(note),exportPdf,getZoom:()=>zoom,setZoom:(z,opts)=>applyDeskSheetDimensions(z,opts),fitViewport:fitWholePage,open:()=>fullscreenButton.click(),checkpoint(){paper?.finish();if(active!==null){active=null;changed();}if(dirty)persist();},destroy(){if(active!==null){active=null;changed();}if(dirty){persist();void save().catch(()=>{})}disposed=true;clearTimeout(zoomRasterTimer);for(const fn of viewportCleanup)fn();nbDesk?.destroy();restoreInk();closeOptions();clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);}};
 }
 
 // Wait for notes from previously visited sheets, including a quick flip immediately after writing.

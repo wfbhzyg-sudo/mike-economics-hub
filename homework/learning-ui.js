@@ -1,3 +1,4 @@
+import {prepareCorrectionInk} from './ink-export.js';
 import {confirmAction, openWorkspaceDialog} from './workspace-dialogs.js';
 import {showCorrectionHistory} from './student-correction-history.js';
 import {mountRecall} from './student-actions.js';
@@ -41,7 +42,7 @@ export function createLearningUI(ctx){
   }});state.viewCleanup=()=>view.destroy();
  }
  async function overview(id,filter,classId,origin,opening){return showAssignmentRoster(ctx,id,filter,classId,origin,opening);}
- function correctionDraft(form,up,m,initial,remote,cached,endpoint,getNextRoute,onStay){
+ function correctionDraft(form,up,m,initial,remote,cached,endpoint,getNextRoute,onStay,prepareInk){
   const status=$('#correction-draft-status'),conflictBox=$('#correction-conflict');
   const sync=document.createElement('button');
   sync.type='button';sync.className='secondary correction-sync';sync.textContent='立即同步';sync.hidden=true;
@@ -107,6 +108,12 @@ export function createLearningUI(ctx){
     const controls=[...form.elements].map(el=>({el,disabled:el.disabled}));
     controls.forEach(({el})=>el.disabled=true);
     try{
+      try{await prepareInk();}catch(error){
+        if(error.status===409)throw Error('手写草稿已在其他设备更新，请在手写纸面选择版本。');
+        throw error;
+      }
+      if(!form.isConnected)return;
+      clearTimeout(timer);
       await writing.catch(()=>{});if(dirty)await save();
       const entry=snapshot();
       if(!entry.correction.trim()&&!entry.files.length&&form.elements.status.closest('label').hidden)throw Error('请先填写订正内容，或添加作答附件。');
@@ -114,6 +121,7 @@ export function createLearningUI(ctx){
       const signature=JSON.stringify([entry.correction,entry.files]);
       if(signature===lastCommitted){entry.correction='';entry.files=[];}
       const saved=await put(endpoint,{...entry,choice:form.elements.correctionChoice?.value,revision:m.revision,draftRevision:revision,mutationId:finalId});
+      window.dispatchEvent(new Event('student:correction'));
       revision++;done=true;lastCommitted=signature;sessionStorage.removeItem(key);
       if(!form.isConnected)return;
       if(next)toast(saved.feedback?feedbackTitle(saved.feedback):'已保存');
@@ -131,7 +139,7 @@ export function createLearningUI(ctx){
   });
   if(cached&&(cached.noteRevision!==m.revision||(cached.revision!==revision&&cached.mutationId!==remote?.mutationId)))void showConflict();
   else if(dirty)online();
-  return {changed,async flush(){if(up.busy())throw Error('附件仍在上传，请稍等。');if(up.pending())throw Error('还有附件未添加，请重试或选择不添加后再切换题目。');clearTimeout(timer);await writing.catch(()=>{});if(dirty)await save();}};
+  return {changed,inkChanged(){done=false;finalId=crypto.randomUUID();},async flush(){if(up.busy())throw Error('附件仍在上传，请稍等。');if(up.pending())throw Error('还有附件未添加，请重试或选择不添加后再切换题目。');clearTimeout(timer);await writing.catch(()=>{});if(dirty)await save();}};
  }
  function revisionAction(m,entry,flush){
   const eligible=()=>m?.verification?.status==='revise' && entry.id && m.corrections.at(-1)?.id===entry.id &&
@@ -189,7 +197,9 @@ export function createLearningUI(ctx){
   }
   if(assignmentId==='bookmarks'&&!questionId)return renderBookmarks(ctx);
   const data=await load('learning?mistakeBook=1');if(!data)return;
-  if(assignmentId&&questionId){
+  const requested=!ctx.onCorrectionSaved&&!mode&&assignmentId&&questionId&&matchMedia('(min-width:768px)').matches
+    &&data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(m=>m.assignmentId===assignmentId&&m.questionId===questionId);
+  if(assignmentId&&questionId&&!requested){
     const m=data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(m=>m.assignmentId===assignmentId&&m.questionId===questionId);
     const endpoint='mistakes/'+encodeURIComponent(assignmentId)+'/'+encodeURIComponent(questionId);
     if(!m){
@@ -204,7 +214,7 @@ export function createLearningUI(ctx){
     const paperQueue=allRows.filter(x=>x.assignmentId===m.assignmentId);
     const route=x=>'mistakes/'+x.assignmentId+'/'+encodeURIComponent(x.questionId);
     let queue,index;
-    main.innerHTML=`<section class="paper correction-workspace"><h1 class="sr-only" tabindex="-1">第 ${h(m.questionNumber||m.questionId)} 题订正</h1><div class="correction-heading-info"><div class="correction-score-context"><strong>原得分 ${m.score} / ${m.maxPoints}</strong>${m.type==='choice'?`<span>原作答 ${h(m.originalChoice||'未作答')}</span>`:''}</div><div data-correction-lesson></div>${link('mistakes','返回错题集','text-button')}</div><div class="correction-layout"><section class="correction-reference" aria-label="原题与作答参考"></section><section class="correction-editor"><h2>${latestCorrection?'继续补充订正':'写下新的解题思路'}</h2>${m.feedback?`<details><summary>老师反馈</summary><p class="instructions">${h(m.feedback)}</p></details>`:''}<form id="correction-form" class="stack">${m.correctionDueAt?'<p class="hint">'+h(correctionDeadlineLabel(m.correctionDueAt))+'</p>':''}<aside class="lesson-pinned" data-lesson-pinned hidden></aside>${area('我的订正答案','correction',initial.correction,'placeholder="对照原题，按题号写下修改后的答案…" maxlength="10000"')}<details class="lib-handwriting" data-correction-ink><summary>手写订正</summary><div data-ink-host></div></details><details class="correction-attachments" ${(initial.files||[]).length?'open':''}><summary>拍照或添加订正附件</summary><div id="correction-upload"></div></details><details ${initial.note?'open':''}><summary>复习笔记（可选）</summary>${area('下次要记住什么','note',initial.note,'maxlength="5000"')}</details><label class="field"><span>复习状态</span><select name="status">${[['todo','待订正'],['review','待复习'],['mastered','我已掌握（自评）']].map(([v,t])=>`<option value="${v}" ${initial.status===v?'selected':''}>${t}</option>`).join('')}</select></label><p class="draft-feedback" id="correction-draft-status" role="status">${cached?'已恢复此设备的订正草稿。':remote&&!remote.cleared?'已恢复账户订正草稿。':'输入后自动保存草稿。'}</p><div id="correction-conflict" class="draft-conflict" hidden></div><p class="form-error" role="alert"></p><div class="correction-save-actions"><button class="primary" type="submit" data-correction-save="stay">保存订正</button><button class="secondary" type="submit" data-correction-save="next">保存并下一题</button></div><div data-saved-verdict>${feedbackMarkup(m.correctionFeedback,h)}</div></form><nav class="correction-question-nav"><button type="button" class="text-button" data-correction-nav="prev">上一题</button><span></span><button type="button" class="text-button" data-correction-nav="next">下一题</button></nav></section></div></section>`;
+    main.innerHTML=`<section class="paper correction-workspace"><h1 class="sr-only" tabindex="-1">第 ${h(m.questionNumber||m.questionId)} 题订正</h1><div class="correction-heading-info"><div class="correction-score-context"><strong>原得分 ${m.score} / ${m.maxPoints}</strong>${m.type==='choice'?`<span>原作答 ${h(m.originalChoice||'未作答')}</span>`:''}</div><div data-correction-lesson></div>${link('mistakes','返回错题集','text-button')}</div><div class="correction-layout"><section class="correction-reference" aria-label="原题与作答参考"></section><section class="correction-editor"><h2>${latestCorrection?'继续补充订正':'写下新的解题思路'}</h2>${m.feedback?`<details><summary>老师反馈</summary><p class="instructions">${h(m.feedback)}</p></details>`:''}<form id="correction-form" class="stack">${m.correctionDueAt?'<p class="hint">'+h(correctionDeadlineLabel(m.correctionDueAt))+'</p>':''}<aside class="lesson-pinned" data-lesson-pinned hidden></aside>${area('我的订正答案','correction',initial.correction,'placeholder="对照原题，按题号写下修改后的答案…" maxlength="10000"')}<div data-correction-ink hidden><div data-ink-host></div></div><details class="correction-attachments" ${(initial.files||[]).length?'open':''}><summary>拍照或添加订正附件</summary><div id="correction-upload"></div></details><details ${initial.note?'open':''}><summary>复习笔记（可选）</summary>${area('下次要记住什么','note',initial.note,'maxlength="5000"')}</details><label class="field"><span>复习状态</span><select name="status">${[['todo','待订正'],['review','待复习'],['mastered','我已掌握（自评）']].map(([v,t])=>`<option value="${v}" ${initial.status===v?'selected':''}>${t}</option>`).join('')}</select></label><p class="draft-feedback" id="correction-draft-status" role="status">${cached?'已恢复此设备的订正草稿。':remote&&!remote.cleared?'已恢复账户订正草稿。':'输入后自动保存草稿。'}</p><div id="correction-conflict" class="draft-conflict" hidden></div><p class="form-error" role="alert"></p><div class="correction-save-actions"><button class="primary" type="submit" data-correction-save="stay">保存订正</button><button class="secondary" type="submit" data-correction-save="next">保存并下一题</button></div><div data-saved-verdict>${feedbackMarkup(m.correctionFeedback,h)}</div></form><nav class="correction-question-nav"><button type="button" class="text-button" data-correction-nav="prev">上一题</button><span></span><button type="button" class="text-button" data-correction-nav="next">下一题</button></nav></section></div></section>`;
     const lessons=mountLessonLinks(main,api);
     lessons.mount($('[data-correction-lesson]'),m,{number:m.questionNumber||m.questionId,
       pinHost:$('[data-lesson-pinned]'),libraryUnit:m.libraryUnit,course:m.course,review:m.review});
@@ -230,7 +240,7 @@ export function createLearningUI(ctx){
         b.disabled=Boolean(blocked)||missing||locked;
         b.title=blocked||(missing?'请先选择订正选项':'');
       });
-      form.querySelector('[data-correction-save=stay]').textContent=blocked||(finishQueue?'提交并查看进度':'提交验收');
+      form.querySelector('[data-correction-save=stay]').textContent=blocked||(finishQueue?'提交并查看进度':'提交订正');
       form.querySelector('[data-correction-save=next]').hidden=Boolean(blocked)||index<0||index+1>=queue.length;
     }
     form.addEventListener('input',updateSubmit);
@@ -244,14 +254,14 @@ export function createLearningUI(ctx){
         clearTimeout(reviewTimer);
         reviewTimer=setTimeout(async()=>{
           if(!form.isConnected)return;
-          try{const {review,feedback}=await api(endpoint+'/verification');if(review){const previous=m.verification?.status;m.verification=review;if(form.isConnected&&previous!==review.status){reference.refreshHistory();ctx.onVerificationChange?.();}}if(feedback)m.correctionFeedback=feedback;}
+          try{const {review,feedback}=await api(endpoint+'/verification');if(review){const previous=m.verification?.status;m.verification=review;if(form.isConnected&&previous!==review.status){reference.refreshHistory();ctx.onVerificationChange?.();window.dispatchEvent(new Event('student:correction'));}}if(feedback)m.correctionFeedback=feedback;}
           catch{}
           if(form.isConnected)paintVerification();
         },3500);
       }
     }
     {
-      form.querySelectorAll('[data-correction-save]').forEach(b=>b.textContent=b.dataset.correctionSave==='next'?'提交并继续':'提交验收');
+      form.querySelectorAll('[data-correction-save]').forEach(b=>b.textContent=b.dataset.correctionSave==='next'?'提交并继续':'提交订正');
       form.elements.status.closest('label').hidden=true;
     }
     function updateQueue(rows,label,finish){
@@ -271,7 +281,7 @@ export function createLearningUI(ctx){
       else updateSubmit();
     }
     if(m.correctionDueAt&&!state.user.correctionSubmissionsPaused)scheduleDeadline();
-    let autosave,correctionInk;const up=uploadWidget($('#correction-upload'),'submission',initial.files||[],()=>autosave?.changed());bindPreviews();
+    let autosave,correctionInk,inkReady,attachedInk,disposedInk=false;const up=uploadWidget($('#correction-upload'),'submission',initial.files||[],()=>autosave?.changed(),endpoint);bindPreviews();
     autosave=correctionDraft(form,up,m,initial,remote,cached,endpoint,()=>queue[index+1]?route(queue[index+1]):null,feedback=>{
       const status=$('#correction-draft-status'),receipt=$('[data-saved-verdict]');
       status.textContent='订正已保存';receipt.innerHTML=m.verification?'':feedbackMarkup(feedback,h,true);
@@ -284,19 +294,76 @@ export function createLearningUI(ctx){
         if(document.activeElement?.matches('html,body,main')||document.activeElement===button)button.focus({preventScroll:true});
         if(receipt.firstElementChild)receipt.scrollIntoView({block:'nearest',behavior:'instant'});
       });
-    });const inkDetails=$('[data-correction-ink]');inkDetails.ontoggle=async()=>{if(!inkDetails.open||inkDetails.dataset.loaded)return;inkDetails.dataset.loaded='true';try{const host=$('[data-ink-host]');const mounted=await mountInk(host,{api,post,put,userId:state.user.id,scope:{assignmentId:m.assignmentId,questionId:m.questionId,correctionId:m.submissionId},exportLabel:'保存为 PDF 并加入订正',exportHint:state.user.correctionSubmissionsPaused?'添加后会保存到订正草稿。':'添加后请点击保存订正。原成绩保持不变。',onExport:async file=>{up.append(file);$('.correction-attachments').open=true;autosave.changed();toast('手写 PDF 已加入订正附件')}});if(!host.isConnected)mounted.destroy();else correctionInk=mounted}catch(e){inkDetails.dataset.loaded='';toast(e.message)}};state.correctionNavigation=()=>autosave.flush();
-    const modes=document.createElement('div');modes.className='correction-modes';modes.setAttribute('role','group');modes.setAttribute('aria-label','订正方式');
+    },async()=>{
+      if(inkReady)await inkReady;
+      if(!correctionInk&&form.dataset.inputMode==='ink')throw Error('手写纸面尚未就绪，请重试');
+      attachedInk=await prepareCorrectionInk(correctionInk,up,attachedInk);
+    });
+    const inkPanel=$('[data-correction-ink]'),host=$('[data-ink-host]');
     const photos=form.querySelector('.correction-attachments'),textField=form.elements.correction.closest('label');
-    if(textField && photos){
-      textField.before(modes);
-      for(const [mode,name] of [['text','打字'],['photo','拍照'],['ink','手写']]){
-        const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.mode=mode;
-        b.onclick=()=>{form.dataset.inputMode=mode;for(const button of modes.children)button.setAttribute('aria-pressed',String(button===b));
-          photos.open=mode==='photo';inkDetails.open=mode==='ink';textField.hidden=!!form.querySelector('.frq-parts')||mode!=='text';};modes.append(b);
-      }
-      const preferInk = document.documentElement.dataset.uiMode === 'tablet' && !initial.files?.length && !String(initial.correction || '').trim() && !form.querySelector('.frq-parts');
-      modes.children[initial.files?.length ? 1 : preferInk ? 2 : 0].click();
+    const bubble=document.createElement('div');bubble.className='nb-popover correction-files';bubble.popover='auto';
+    const modes=document.createElement('div');modes.className='correction-modes';modes.setAttribute('role','group');modes.setAttribute('aria-label','订正方式');
+    textField.before(modes);
+    const pref='correction-mode:'+state.user.id;
+    let preferred;
+    try{preferred=localStorage.getItem(pref);}catch{}
+    async function mountSheet(){
+      const scope={assignmentId:m.assignmentId,questionId:m.questionId,...(m.source==='mock'?{mockCorrection:'1'}:{correctionId:m.submissionId})};
+      const sheet=await mountInk(host,{api,post,put,userId:state.user.id,desk:true,scope,
+        onContent:()=>{if(correctionInk)autosave.inkChanged();}});
+      if(disposedInk||!host.isConnected){sheet.destroy();return;}
+      correctionInk=sheet;
+      if(up.ids().includes(sheet.previousExport))attachedInk=sheet.previousExport;
+      const actions=host.querySelector('.nb-side-actions');
+      const attach=document.createElement('button');
+      attach.type='button';attach.className='nb-tool-btn';attach.setAttribute('aria-label','订正附件');
+      attach.textContent='附件 '+up.ids().length;
+      host.append(bubble);
+      attach.setAttribute('aria-expanded','false');
+      if(bubble.showPopover)attach.popoverTargetElement=bubble;
+      bubble.addEventListener('toggle',()=>attach.setAttribute('aria-expanded',String(bubble.matches(':popover-open'))));
+      attach.onclick=()=>{
+        if(!bubble.showPopover){modes.lastElementChild.click();photos.open=true;return;}
+        if(bubble.matches(':popover-open'))return;
+        bubble.append(photos);photos.hidden=false;photos.open=true;
+        const rect=attach.getBoundingClientRect();
+        bubble.style.left=Math.max(8,Math.min(rect.right-320,innerWidth-328))+'px';
+        const above=rect.bottom>innerHeight/2;
+        bubble.style.top=above?'auto':rect.bottom+6+'px';
+        bubble.style.bottom=above?innerHeight-rect.top+6+'px':'auto';
+
+      };
+      const full=document.createElement('button');full.type='button';full.textContent='全屏';
+      full.onclick=()=>{
+        sheet.open();
+        const dialog=host.closest('dialog.ink-fullscreen');
+        if(dialog){
+          full.hidden=true;
+          dialog.addEventListener('close',()=>{full.hidden=false;full.focus({preventScroll:true});},{once:true});
+        }
+      };
+      actions.append(attach,full);
+      const counter=new MutationObserver(()=>{attach.textContent='附件 '+up.ids().length;});
+      counter.observe(photos,{childList:true,subtree:true});
+      const destroy=sheet.destroy;sheet.destroy=()=>{counter.disconnect();destroy();};
     }
+    function switchMode(mode){
+      const ink=mode==='ink';
+      form.dataset.inputMode=mode;
+      for(const b of modes.children)b.setAttribute('aria-pressed',String(mode===b.dataset.mode));
+      if(bubble.hidePopover)bubble.hidePopover();
+      if(bubble.contains(photos))inkPanel.after(photos);
+      photos.hidden=ink;photos.open=!ink;inkPanel.hidden=!ink;
+      textField.hidden=ink||!!form.querySelector('.frq-parts');
+      if(ink&&!inkReady)inkReady=mountSheet().catch(e=>{inkReady=null;toast(e.message);});
+    }
+    for(const [mode,name] of [['ink','手写纸面'],['text','文字 / 拍照上传']]){
+      const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.mode=mode;
+      b.onclick=()=>{try{localStorage.setItem(pref,mode);}catch{}switchMode(mode);};modes.append(b);
+    }
+    const returned=m.verification?.status==='revise'&&latestCorrection?.files?.length;
+    switchMode(returned?'ink':preferred||(initial.files?.length||form.elements.correction.value.trim()?'text':'ink'));
+    state.correctionNavigation=async()=>{await inkReady;await correctionInk?.save();await autosave.flush();};
     const partEditor=mountFrqParts(form.elements.correction,m,cacheKey+':part');
     if(partEditor){
       form.closest('.correction-workspace').classList.add('has-frq-parts');
@@ -311,18 +378,23 @@ export function createLearningUI(ctx){
        back.textContent='对照原件';back.setAttribute('aria-haspopup','dialog');
        back.onclick=()=>reference.openForWriting(partEditor||field);
      }else{back.textContent='查看原题';heading.append(back);back.onclick=()=>{if($('.correction-reference-body').hidden)$('[data-collapse-reference]').click();$('.correction-reference').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});$('[data-reference=question]').click();$('[data-reference=question]').focus({preventScroll:true});};}}
+    const collapse=$('[data-collapse-reference]');
+    if(collapse){
+      collapse.textContent='收起原题';
+      collapse.addEventListener('click',()=>{collapse.textContent=collapse.getAttribute('aria-label');});
+    }
     if(mode==='history')reference.openHistory();
-    const mobile=mountMobileCorrection(form.closest('.correction-workspace'),{number:m.questionNumber||m.questionId,history:mode==='history',editing:mode==='edit',flushDraft:autosave.flush,onError:toast});
+    const mobile=mountMobileCorrection(form.closest('.correction-workspace'),{number:m.questionNumber||m.questionId,history:mode==='history',editing:mode==='edit',flushDraft:state.correctionNavigation,onError:toast});
     if(mode==='edit'&&!form.closest('.mobile-correction-frame')){
       (partEditor||form.querySelector('[name=correction]')).focus();
     }
     async function syncOnReturn(){if(!form.isConnected||document.hidden||m.verification?.status!=='manual')return;
-      try{const {review,feedback}=await api(endpoint+'/verification');if(review&&form.isConnected){m.verification=review;if(feedback)m.correctionFeedback=feedback;reference.refreshHistory();paintVerification();}}catch{}
+      try{const {review,feedback}=await api(endpoint+'/verification');if(review&&form.isConnected){if(m.verification?.status!==review.status)window.dispatchEvent(new Event('student:correction'));m.verification=review;if(feedback)m.correctionFeedback=feedback;reference.refreshHistory();paintVerification();}}catch{}
     }
     window.addEventListener('focus',syncOnReturn);document.addEventListener('visibilitychange',syncOnReturn);
     paintVerification();
-    const cleanup=state.viewCleanup;state.viewCleanup=()=>{window.removeEventListener('focus',syncOnReturn);document.removeEventListener('visibilitychange',syncOnReturn);clearTimeout(reviewTimer);clearTimeout(deadlineTimer);mobile.destroy();correctionInk?.destroy();reference.destroy();cleanup?.();};
-    for(const [direction,step] of [['prev',-1],['next',1]])$('[data-correction-nav='+direction+']').onclick=async e=>{const target=queue[index+step];if(!target)return;const button=e.currentTarget;button.disabled=true;try{await autosave.flush();go(route(target));}catch(error){toast(error.message);button.disabled=false;}};
+    const cleanup=state.viewCleanup;state.viewCleanup=()=>{window.removeEventListener('focus',syncOnReturn);document.removeEventListener('visibilitychange',syncOnReturn);clearTimeout(reviewTimer);clearTimeout(deadlineTimer);disposedInk=true;mobile.destroy();correctionInk?.destroy();reference.destroy();cleanup?.();};
+    for(const [direction,step] of [['prev',-1],['next',1]])$('[data-correction-nav='+direction+']').onclick=async e=>{const target=queue[index+step];if(!target)return;const button=e.currentTarget;button.disabled=true;try{await state.correctionNavigation();go(route(target));}catch(error){toast(error.message);button.disabled=false;}};
     const correctionCleanup=state.viewCleanup;state.viewCleanup=()=>{lessons.destroy();correctionCleanup?.();};
     return;
   }
@@ -331,7 +403,7 @@ export function createLearningUI(ctx){
     (m.source==='mock' ? m.course : assignmentCourse(assignmentsById.get(m.assignmentId)||m,data.classes||[]));
   const occurrences=data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]);
   const subjects=[...new Set([...coursesFor(data.assignments,data.classes||[]),...occurrences.map(subjectOf)])];
-  let subject=selectedCourse(state.user.id,subjects),visibleRows=[];
+  let subject=requested?subjectOf(requested):selectedCourse(state.user.id,subjects),visibleRows=[];
   main.innerHTML=`<section class="paper mistake-desk" data-phone-owner><div class="md-toolbar"><h1 class="sr-only">我的错题集</h1>${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}<div class="md-command"><label class="md-metric"><select aria-label="Topic 数量口径" data-count-mode><option value="pending">待订正题数</option><option value="total">累计错题数</option></select></label>${state.user.correctionSubmissionsPaused?'<span class="hint">'+correctionPauseMessage+'</span>':'<button type="button" class="primary" data-whole-paper aria-label="整份作业订正">整份订正</button>'}<button type="button" class="secondary" data-books>我的错题册</button><button type="button" class="primary" data-make-book disabled>导出 PDF</button><div class="md-status-bar"><div class="filter-result-line"><p id="mistake-count" role="status"></p></div><p id="topic-progress" role="status" tabindex="-1" hidden></p></div></div></div><div class="md-strip"><button aria-label="向左查看 Topic" data-scroll-topics="-1">‹</button><nav class="md-topics" aria-label="按 Topic 选择"></nav><button aria-label="向右查看 Topic" data-scroll-topics="1">›</button></div><div class="md-context">
     <label class="md-assignment-field"><span class="sr-only">按作业筛选错题</span><select id="mistake-assignment"></select></label>
     <details class="mistake-extra"><summary>筛选</summary><div class="learning-filters mistake-nav-filters">
@@ -392,6 +464,10 @@ export function createLearningUI(ctx){
     onRefresh:()=>{if(!closed&&!busy)void refreshRows();},
   });
   setTopicChoices();
+  if(requested){
+    assignmentControl.value=requested.source==='mock'?'mock':'assignment:'+assignmentId;
+    setSourceRows();selectedTopic='all';$('#mistake-state').value='';$('#mistake-search').value='';
+  }
   function excerpt(m,term){
     if(!term||m.assignmentTitle.toLocaleLowerCase().includes(term.toLocaleLowerCase()))return '';
     const text=[m.knowledge,m.prompt].filter(Boolean).join(' · '),i=text.toLocaleLowerCase().indexOf(term.toLocaleLowerCase());
@@ -595,6 +671,11 @@ export function createLearningUI(ctx){
   });
   state.viewCleanup=()=>{closed=true;releaseFilter();desk.destroy();clearTimeout(reviewTimer);if(active){active.local.routeVersion++;active.local.viewCleanup?.();active=null;}};
   state.restoreView=()=>{main.scrollTo({top:memory.get('top',0),behavior:'instant'});const a=[...list.querySelectorAll('a')].find(a=>a.getAttribute('href')===memory.get('selected',''));a?.focus({preventScroll:true});};
+  if(requested){
+    const target=[...list.querySelectorAll('a')].find(a=>a.hash==='#mistakes/'+encodeURIComponent(assignmentId)+'/'+encodeURIComponent(questionId));
+    if(target)await openRow(target);
+    else {state.viewCleanup();return mistakes(assignmentId,questionId,'edit');}
+  }
  }
  return {gradebook,overview,mistakes};
 }

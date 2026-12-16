@@ -1,6 +1,6 @@
 import {handdrawnIcon} from './handdrawn-icons.js';
 import {openIndividualDeadlines} from './individual-deadlines.js';
-import {studentLesson,previewLesson} from '../assets/live/entry.js';
+import {previewLesson} from '../assets/live/entry.js';
 import {createAssignmentEditor, maximumField} from './assignment-editor.js';
 export {arrangeAssignmentFields} from './assignment-editor.js';
 import {deadlineText} from './late-window.js';
@@ -12,7 +12,8 @@ import {undoToast} from './workspace-undo.js';
 import {compatibleExam,examTargets,hasExamLink} from './exam-groups.js';
 import {scoreMaximum} from './score-entry.js';
 import {assessmentCategories,categoryOf,isAssessmentCategory} from './assessment-category.js';
-import {isSubject,subjectInfo} from './subject-catalog.js';
+import {assignmentInUnit} from './library-navigation.js';
+import {isSubject,subjectInfo,unitIdentity} from './subject-catalog.js';
 import {audienceLabel} from './audience-picker.js';
 import {assignmentCourse,courseLabel,coursesFor,courseTabs,selectedCourse,rememberCourse,classKey,namedCourse,singleClassCourse} from './course-scope.js';
 import {studentAssignmentAction,assignmentOpensLater,publicationTime,byPublication} from './assignment-navigation.js';
@@ -414,9 +415,8 @@ export function createWorkspaceUI(ctx) {
           ["draft", "草稿"],
         ]
       : [
-          ["todo", "未完成"],
-          ["correct", "待订正"],
-          ["done", "已完成"],
+          ["todo", "待完成"],
+          ["done", "已出分"],
         ];
     if (!filters.some(([key]) => key === state.assignmentFilter))
       state.assignmentFilter = t ? "all" : "todo";
@@ -429,6 +429,11 @@ export function createWorkspaceUI(ctx) {
     const courses=[...new Set(state.assignments.map(subjectOf))];
     if (!courses.includes(state.assignmentCourse)) state.assignmentCourse = "";
     if(!state.classes.some(c=>c.id===state.assignmentClass))state.assignmentClass='';
+    const params=new URLSearchParams(location.hash.split('?')[1]||'');
+    const linked=unitIdentity(params.get('unit'));
+    let unit=!t&&linked&&linked.course===params.get('course')&&subjects.includes(linked.course)?params.get('unit'):null;
+    if(unit){subject=linked.course;rememberCourse(state.user.id,subject);}
+    if(unit){state.assignmentSearch='';category='';}
     const sortLabel = t ? '发布时间' : '布置时间';
     const sortControl = `<select id="assignment-publish-order" aria-label="按发布时间排序"><option value="desc">发布时间 · 从新到旧</option><option value="asc">发布时间 · 从旧到新</option></select>`;
     const studentOrders={priority:'学习优先',desc:'最新布置',asc:'最早布置'};
@@ -440,11 +445,26 @@ export function createWorkspaceUI(ctx) {
     const toolbar=t?`<div class="assignment-toolbar teacher-filters">${filterTabs}
       <div class="assignment-search-controls">${classField}${categoryFilter}${searchField}
         <details class="teacher-filter-menu"><summary>筛选与排序</summary><div class="filter-panel">${courseField}<label><span>${sortLabel}</span>${sortControl}</label></div></details>
-      </div></div>`:`<div class="studio-list-tabs">${filterTabs}</div><div class="assignment-toolbar student-assignment-toolbar" data-phone-tools>
-      <div class="student-assignment-search">${searchField}<button type="button" data-clear-search hidden>清除</button></div>${categoryFilter}
-      <select id="student-assignment-order" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select></div>`;
-    main.innerHTML = `<section class="paper workspace-home"${t?"":' data-student-assignments'}>${head("", t ? "作业管理" : "我的学习", t ? "" : state.classes.map((c) => c.name).join(" · "), t && !ctx.placeClassControl ? link("new", "新建作业", "primary") + link("trash","回收站","text-button") : "")}${t ? "" : `<div data-student-live></div><div data-student-focus></div>`+courseTabs(subjects,subject,{all:true})+`<div data-course-summary></div>`}${toolbar}<div data-mock-tasks></div><p class="sr-only" id="assignment-count" role="status"></p><div id="task-workspace" ${t?"data-work-scroll":""}></div></section>`;
-    if(!t)studentLesson(main.querySelector('[data-student-live]'),state);
+      </div></div>`:`<div class="v2-toolbar">${filterTabs}
+      ${searchField}<button type="button" popovertarget="v2-filters">筛选</button>
+      <div id="v2-filters" popover="auto">${categoryFilter}
+      <select id="student-assignment-order" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select></div></div>`;
+    main.innerHTML = `<section class="paper workspace-home"${t?"":' data-student-assignments'}>${head("", t ? "作业管理" : "我的学习", t ? "" : state.classes.map((c) => c.name).join(" · "), t && !ctx.placeClassControl ? link("new", "新建作业", "primary") + link("trash","回收站","text-button") : "")}${t ? "" : `<div data-student-focus></div>`+courseTabs(subjects,subject,{all:true})+`<div data-course-summary></div>`}${toolbar}<div data-mock-tasks></div><p class="sr-only" id="assignment-count" role="status"></p><div id="task-workspace" ${t?"data-work-scroll":""}></div></section>`;
+    if(!t){
+      if(unit){
+        const clear=document.createElement('button');clear.className='v2-unit';
+        clear.textContent='Unit '+unit.split('-').at(-1)+' · 清除范围';
+        clear.onclick=()=>{unit=null;clear.remove();history.replaceState(history.state,'','#assignments');draw();};
+        main.querySelector('.v2-toolbar').after(clear);
+      }
+      const anchor=main.querySelector('[popovertarget="v2-filters"]');
+      const filters=main.querySelector('#v2-filters');
+      filters.addEventListener('beforetoggle',()=>{
+        const r=anchor.getBoundingClientRect();
+        filters.style.left=Math.max(8,r.right-216)+'px';
+        filters.style.top=(r.bottom+6)+'px';
+      });
+    }
     if(!t)main.querySelector('[data-subject-switch]')?.setAttribute('data-phone-tools','');
     let closePreview, pendingSummary;
     function afterPreview(refresh) {
@@ -452,7 +472,7 @@ export function createWorkspaceUI(ctx) {
       else if (!pendingSummary || refresh !== draw) pendingSummary = refresh;
     }
     let listedMocks=new Map();
-    state.studentThreeLists=!t;
+    state.studentTwoLists=!t;
     const drawMocks=mountMockList(main.querySelector('[data-mock-tasks]'),{api,link,h,state,refresh:()=>afterPreview(draw)});
     const agenda=t?null:mountRecallAgenda(main.querySelector('#task-workspace'),api);
     const sortPicker = $('#assignment-publish-order');
@@ -538,16 +558,20 @@ export function createWorkspaceUI(ctx) {
         picker.closest('label').hidden=Boolean(fixed);
         picker.disabled=Boolean(fixed);
       }
-      const inCategory=a=>!category||categoryOf(a).id===category;
+      const inCategory=a=>{
+        if(category&&categoryOf(a).id!==category)return false;
+        if(!unit)return true;
+        if(assignmentInUnit(a,unit)||a.librarySourceUnit===unit)return true;
+        if(a.libraryUnit||a.librarySourceUnit||a.libraryUnits?.length)return false;
+        const titleUnit=/(?:unit\s*|^|\s)(\d{1,3})(?:\.\d+|\b)/i.exec(a.title);
+        return Number(titleUnit?.[1])===linked.number;
+      };
       if(!t){
         agenda(subject);
         const scoped=state.assignments.filter(a=>inCategory(a)&&(subject==='all'||assignmentCourse(a,state.classes)===subject));
         $('[data-course-summary]').innerHTML=studentSummaryMarkup(scoped);
-        const insights=(state.learning?.insights||[]).filter(r=>subject==='all'||singleClassCourse(state.classes.find(c=>classKey(c.id)===classKey(r.scope?.classId)))===subject);
         const focus=$('[data-student-focus]');
-        const scopedIds=new Set(scoped.map(a=>a.id));
-        const focusHtml=studentFocusMarkup({state:{...state,nextTasks:taskScope,assignments:scoped,submissions:state.submissions.filter(s=>scopedIds.has(s.assignmentId)),
-          learning:{...state.learning,insights,mistakes:(state.learning?.mistakes||[]).filter(row=>subject==='all'||scoped.some(a=>a.id===row.assignmentId))}},h,link,date});
+        const focusHtml=!unit&&state.assignmentFilter==='todo'&&!search.value?studentFocusMarkup({state:{...state,nextTasks:taskScope},h,link,date}):'';
         if(focus.__html!==focusHtml){focus.__html=focusHtml;focus.innerHTML=focusHtml;}
       }
 
@@ -561,10 +585,10 @@ export function createWorkspaceUI(ctx) {
             (t?(fixed || !state.assignmentCourse || subjectOf(a) === state.assignmentCourse):(subject==='all'||assignmentCourse(a,state.classes)===subject)) &&
             inCategory(a) && a.title.toLocaleLowerCase().includes(term),
         );
+      const receipts = new Map(t?[]:assignmentRecords(state.submissions).filter(r=>r.grade?.total!=null).map(r=>[r.assignmentId,r.effective]));
       const studentGroups = new Map(t ? [] : base.map(a => {
         const info=assignmentState(a,state.submissions);
-        const progress=correctionCounts(bySubmission.get(info.latest?.id));
-        const group=['todo','closed'].includes(info.key) ? 'todo' : info.key==='done' && (progress.open || progress.review) ? 'correct' : 'done';
+        const group=info.key==='done' && info.latest?.publishedGrade?.total!=null?'done':'todo';
         return [a.id,group];
       }));
       const matches = (a, k) =>
@@ -573,9 +597,9 @@ export function createWorkspaceUI(ctx) {
           ? k === "published"
             ? a.published
             : !a.published
-          : studentGroups.get(a.id) === k);
+          : k==='done'?receipts.has(a.id):studentGroups.get(a.id)===k);
       const priority=!t&&publishOrder==='priority';
-      const {counts:mockCounts,rows:mockRows}=drawMocks({course:t?fixed||state.assignmentCourse:subject,term,category});
+      const {counts:mockCounts,rows:mockRows}=drawMocks({course:t?fixed||state.assignmentCourse:subject,term,category,unit});
       if(t)listedMocks=new Map(mockRows.map(mock=>[mock.id,mock]));
       const mockCount=mockCounts[state.assignmentFilter]||0;
       $$("[data-count]").forEach(
@@ -625,7 +649,7 @@ export function createWorkspaceUI(ctx) {
       }
       if (!t) {
         const taskById=new Map(taskScope.filter(x=>x.kind==='assignment').map(x=>[x.id,x]));
-        const cards=new Map(rows.map(a=>[a.id,studentCard(a,bySubmission,taskById.get(a.id))]));
+        const cards=new Map(rows.map(a=>[a.id,studentCard(a,bySubmission,taskById.get(a.id),receipts.get(a.id))]));
         const remainingMocks=new Map(mockRows.map(mock=>[mock.id,mock]));
         const ordered=[];
         if(priority)for(const task of taskScope){
@@ -742,7 +766,7 @@ export function createWorkspaceUI(ctx) {
           draw();
         }),
     );
-    $$('button[data-subject]').forEach(b=>b.onclick=()=>{subject=b.dataset.subject;rememberCourse(state.user.id,subject);$$('button[data-subject]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();});
+    $$('button[data-subject]').forEach(b=>b.onclick=()=>{if(unit)main.querySelector('.v2-unit')?.click();subject=b.dataset.subject;rememberCourse(state.user.id,subject);$$('button[data-subject]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();});
     classControl?.addEventListener("change",e=>{state.assignmentClass=e.target.value;draw();});
     function setCategory(value){
       category=value;
@@ -782,7 +806,7 @@ export function createWorkspaceUI(ctx) {
             if(!view.isConnected||version!==state.routeVersion)return;
             const grades=new Map(fresh.submissions.map(s=>[s.id,s.publishedGrade]));
             for(const s of state.submissions)if(grades.has(s.id))s.publishedGrade=grades.get(s.id);
-            state.learning=fresh;state.nextTasks=updatedAgenda.tasks;indexProgress();draw();
+            state.learning=fresh;window.dispatchEvent(new Event('student:correction'));state.nextTasks=updatedAgenda.tasks;indexProgress();draw();
           }
         }
       }catch{/* Keep the last confirmed counts until the next successful read. */}

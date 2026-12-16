@@ -1,3 +1,4 @@
+import {mountStudentAnalytics} from './student-analytics.js';
 import {windowClosed} from './late-window.js';
 import {enterQuestion} from './workspace-motion.js';
 import {openWorkspaceDialog} from './workspace-dialogs.js';
@@ -25,6 +26,7 @@ function studentListDate(cell){
 }
 
 export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountCorrection,mountPaper}={}){
+ if(!teacher&&ctx.state.user.role==='student'&&ctx.state.openReceipt)return mountStudentAnalytics(ctx,data,student);
  const {main,state,h,head,link,date,toast}=ctx,memory=viewMemory(state.user.id+':journey:'+student.id),$=s=>main.querySelector(s),small=matchMedia('(max-width:767px)');
  let destroyed=false,child=null,opening=null,searchTimer,visible=[],selected=null,mode=memory.get('view',teacher||small.matches?'timeline':'list'),focused=null,sequence=0;
  const all=cellsFor(data,student).filter(c=>c.status!=='unassigned');

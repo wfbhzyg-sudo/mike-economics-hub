@@ -184,8 +184,8 @@ export function mountMobileCorrection(workspace,{number,history=false,editing=fa
           add(b.getAttribute('aria-pressed')==='true'&&b.classList.contains('question-pen')?'关闭高亮':b.textContent,()=>b.click(),b.disabled);
         }
       }
-      add('拍照或添加附件',()=>reveal(find('.correction-attachments')));
-      add('手写订正',()=>reveal(find('[data-correction-ink]')));
+      add('拍照或添加附件',()=>{show('edit');find('.correction-modes [data-mode=text]').click();reveal(find('.correction-attachments'));});
+      add('手写订正',()=>{show('edit');find('.correction-modes [data-mode=ink]').click();});
       add('复习笔记',()=>reveal(note));
       if(document.querySelector('#mike-companion'))add('问问 Mike').dataset.openStudentMike='';
       for(const b of workspace.querySelectorAll('[data-correction-nav]'))if(!b.disabled)add(b.textContent,()=>b.click());
