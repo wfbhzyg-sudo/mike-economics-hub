@@ -1,9 +1,13 @@
 import {openAttachmentPDF} from './pdf-reader.js';
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function mountReviewGallery(root,{files=[],text='',storageKey='',initialFileId='',label='学生作答',fullscreen=true,fitContent=false,marker=null}={}) {
+export function mountReviewGallery(root,{files=[],selectedPages=null,text='',storageKey='',initialFileId='',label='学生作答',fullscreen=true,fitContent=false,marker=null}={}) {
   root.setAttribute('aria-label',label);
-  const pages=files.flatMap(f=>Array.from({length:f.mime==='application/pdf'?Math.max(1,f.pages||1):1},(_,i)=>({file:f,page:i+1,key:f.id+':'+(i+1)})));
+  const pages=files.flatMap(f=>{
+    const count=f.mime==='application/pdf'?Math.max(1,f.pages||1):1;
+    const numbers=files.length===1&&selectedPages?.length?selectedPages:Array.from({length:count},(_,i)=>i+1);
+    return numbers.map(page=>({file:f,page,key:f.id+':'+page}));
+  });
   if(text.trim())pages.push({text,key:'text'});
   let persistTimer;let current=0,stamp=0,destroyed=false,asset=null,pdfRender=null,renderTimer,resizeFrame,gestureFrame,gesture=null,drag=null,lastTap=null;
   const reading=new AbortController(),docs=new Map(),images=new Map(),positions=new Map();let zoom=1,rotation=0,mode='width';
@@ -116,7 +120,11 @@ export function mountReviewGallery(root,{files=[],text='',storageKey='',initialF
   viewport.addEventListener('touchcancel',()=>{gesture=null;lastTap=null;cancelAnimationFrame(gestureFrame);},{passive:true});
   viewport.addEventListener('scroll',remember,{passive:true});
   const keydown=e=>{if(e.target.closest('input,textarea,select,[contenteditable]'))return;if(e.key==='Escape'){if(!$('.rv-album').hidden){e.preventDefault();e.stopPropagation();album(false);}else if(root.closest('.review-studio')?.dataset.imageOnly==='true')full();return;}if(['ArrowLeft','ArrowRight','+','-'].includes(e.key)){e.preventDefault();if(e.key==='ArrowLeft')void show(current-1);if(e.key==='ArrowRight')void show(current+1);if(e.key==='+')setZoom(zoom*1.25);if(e.key==='-')setZoom(zoom/1.25);}};root.addEventListener('keydown',keydown);
-  let width=0;const observer=new ResizeObserver(()=>{if(width===viewport.clientWidth&&mode!=='page')return;const firstSize=!width;width=viewport.clientWidth;if(firstSize&&!asset)return;cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{layout();clearTimeout(renderTimer);renderTimer=setTimeout(()=>void renderPDF(),180);});});observer.observe(viewport);
+  let width=0;const observer=new ResizeObserver(()=>{if(!viewport.clientWidth)return;if(width===viewport.clientWidth&&mode!=='page')return;const firstSize=!width;width=viewport.clientWidth;if(firstSize&&!asset)return;cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{layout();clearTimeout(renderTimer);renderTimer=setTimeout(()=>void renderPDF(),180);});});observer.observe(viewport);
   if(pages.length)void show(current,false);else{status.textContent=label+'暂无可查看的附件或文字';controls();}
-  return {showKey(key){const i=pages.findIndex(p=>p.key===key);if(i>=0&&i!==current)return show(i);},showFile(id){const i=pages.findIndex(p=>p.file?.id===id);if(i>=0&&i!==current)void show(i);},destroy(){remember();clearTimeout(persistTimer);try{sessionStorage.setItem(storageKey,JSON.stringify({current,positions:[...positions]}));}catch{}destroyed=true;stamp++;observer.disconnect();clearTimeout(renderTimer);cancelAnimationFrame(resizeFrame);cancelAnimationFrame(gestureFrame);pdfRender?.cancel();for(const task of thumbnailTasks)task.cancel();reading.abort();for(const opening of docs.values())void opening.then(task=>task.destroy()).catch(()=>{});images.clear();}};
+  function exitFullscreen(){
+    if(root.closest('.review-studio')?.dataset.imageOnly==='true'&&
+      $('[data-gallery=fullscreen]').getAttribute('aria-pressed')==='true')full();
+  }
+  return {exitFullscreen,showKey(key){const i=pages.findIndex(p=>p.key===key);if(i>=0&&i!==current)return show(i);},showFile(id){const i=pages.findIndex(p=>p.file?.id===id);if(i>=0&&i!==current)void show(i);},destroy(){remember();clearTimeout(persistTimer);try{sessionStorage.setItem(storageKey,JSON.stringify({current,positions:[...positions]}));}catch{}destroyed=true;stamp++;observer.disconnect();clearTimeout(renderTimer);cancelAnimationFrame(resizeFrame);cancelAnimationFrame(gestureFrame);pdfRender?.cancel();for(const task of thumbnailTasks)task.cancel();reading.abort();for(const opening of docs.values())void opening.then(task=>task.destroy()).catch(()=>{});images.clear();}};
 }

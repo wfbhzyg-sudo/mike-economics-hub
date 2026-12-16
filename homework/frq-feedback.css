@@ -49,3 +49,14 @@ dialog.frq-feedback{position:fixed;inset:0;box-sizing:border-box;margin:auto;pad
 .review-studio[data-image-only=true] .fi-compare .fi-document:has([data-gallery=fullscreen][aria-pressed=true]){flex:1}
 .review-studio[data-image-only=true] .fi-compare:has([data-gallery=fullscreen][aria-pressed=true]) .fi-document:not(:has([data-gallery=fullscreen][aria-pressed=true])){display:none}
 .review-studio[data-image-only=true] .fi-document>.rv-gallery{height:auto;flex:1}
+
+.frq-inline .fi-document>[hidden]{display:none!important}
+.frq-inline .fi-document .fi-tabs{display:flex;align-items:stretch;gap:4px;padding:0 8px}
+.frq-inline .fi-tabs button[data-fi-view]{
+  font:inherit;color:#526570;background:none;border:0;border-radius:0;box-shadow:none;
+  height:auto;min-height:0;padding:7px 10px;margin:0;width:auto;cursor:pointer;
+}
+.frq-inline .fi-tabs button[data-fi-view][aria-pressed=true]{color:#123c55;box-shadow:inset 0 -2px #147268}
+.frq-inline .fi-tabs small{align-self:center;color:#526570}
+.frq-inline .fi-tabs[data-guide=false] small{display:none}
+.frq-inline .fi-guide>p[role=status]{margin:auto;padding:1rem;text-align:center;font-size:14px;color:#415a69}
