@@ -1,3 +1,4 @@
+import {renderVoices} from '../homework/voice-correction.js';
 import {removeClosedDialog} from '../homework/workspace-dialogs.js';
 const openingPhotos=new WeakMap();
 const scopeQuery=detail=>'?'+new URLSearchParams({deskNote:detail.noteId,deskEntry:detail.entryId});
@@ -177,5 +178,10 @@ export function createCorrectionMedia(root,detail){
       }
     }
   }
-  return {attach,destroy(){closed=true;reading.abort();observer.disconnect();visiblePhotos.disconnect();if(zoomDialog?.open)zoomDialog.close();for(const img of images)if(!img.complete)img.removeAttribute('src');images.clear();for(const t of tasks)t.cancel();for(const d of docs.values())d.then(t=>t.destroy()).catch(()=>{});}};
+  let releaseVoice;
+  function voices(host){
+    releaseVoice?.();
+    releaseVoice=renderVoices(host,detail.correction?.audioClips,{query:scopeQuery(detail),caption:'学生语音转写'});
+  }
+  return {attach,voices,destroy(){releaseVoice?.();closed=true;reading.abort();observer.disconnect();visiblePhotos.disconnect();if(zoomDialog?.open)zoomDialog.close();for(const img of images)if(!img.complete)img.removeAttribute('src');images.clear();for(const t of tasks)t.cancel();for(const d of docs.values())d.then(t=>t.destroy()).catch(()=>{});}};
 }

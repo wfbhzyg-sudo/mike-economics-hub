@@ -30,6 +30,14 @@ document.addEventListener('click',event=>{
   host.hidden=false;syncLayer();open(false);lastFocus=returnTo;
 });
 const teacherWorkspace = document.documentElement.dataset.teacherWorkspace === 'true';
+if(!teacherWorkspace && location.pathname.startsWith('/homework/')){
+  const railStyle=document.createElement('style');
+  railStyle.textContent=':host([data-student-rail]:not([data-in-reading-dialog])) .mike-launcher{display:none!important}';
+  ui.append(railStyle);
+  const syncRail=()=>host.toggleAttribute('data-student-rail',document.body.hasAttribute('data-student-v2'));
+  new MutationObserver(syncRail).observe(document.body,{attributes:true,attributeFilter:['data-student-v2']});
+  syncRail();
+}
 if (teacherWorkspace) {
   const dockStyle=document.createElement('style');
   dockStyle.textContent=':host(:not([data-in-reading-dialog])) .mike-launcher{display:none!important}';

@@ -34,7 +34,7 @@ try {
 
     await page.goto(base+'/homework/#assignments');
     await page.locator('.assignment-card').first().waitFor();
-    assert.ok(await page.locator('[data-student-assignments] .sh-next').isVisible());
+    assert.ok(await page.locator('[data-student-assignments] .v2-focus a[href="#mcq/demo-current"]').isVisible());
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'unexpected page-wide scroll');
     // Even reusing a child class outside its component must not activate that component's grid.
     const leaked=await page.evaluate(()=>{

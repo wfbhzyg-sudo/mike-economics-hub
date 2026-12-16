@@ -1,3 +1,4 @@
+import {studentShell,studentPages} from './student-v2.js';
 import {bindWeekly,weeklyEnabled} from './weekly-schedule.js';
 import {windowClosed,deadlineText} from './late-window.js';
 import {mountCalculatorButton} from './calculator-button.js';
@@ -270,16 +271,10 @@ function installNavigation() {
         { label: "待复核", route: "reviews" },
         { label: "学情", route: "gradebook" },
       ]
-    : [
-        { label: "课程", route: "library", icon: "book" },
-        { label: "作业", route: "assignments", icon: "work" },
-        { label: "成绩", route: "grades", icon: "clock" },
-        { label: "错题", route: "mistakes", icon: "check" },
-        { label: "模考", route: "self-practice", icon: "practice" },
-      ];
+    : studentPages;
   dock.hidden = false;
-  dock.innerHTML = items.map((item,i)=>`<a href="#${item.route}" class="work-nav-item" data-mobile-label="${item.route==='library'?'教学包':item.route==='self-practice'?'自测':item.label}" aria-current="${i===0?'page':'false'}"><span>${icon(item.icon)}</span>${item.label}</a>`).join('');
-  if(!teacher){const partner=document.createElement('button');partner.type='button';partner.className='work-nav-item student-mike-slot';partner.dataset.openStudentMike='';partner.setAttribute('aria-label','打开 Mike 经济学伙伴');partner.innerHTML='<img width="20" height="20" alt="" src="/assets/mike-companion-sketch.svg"><span>Mike</span>';dock.append(partner);}
+  dock.innerHTML = items.map((item,i)=>`<a href="#${item.route}" class="work-nav-item" data-mobile-label="${item.label}" aria-current="${i===0?'page':'false'}"><span>${icon(item.icon)}</span>${item.label}</a>`).join('');
+  if(!teacher){const partner=document.createElement('button');partner.type='button';partner.className='work-nav-item student-mike-slot';partner.dataset.openStudentMike='';partner.setAttribute('aria-label','打开 Mike 经济学伙伴');partner.innerHTML=icon('chat')+'<span>Mike</span>';dock.append(partner);}
   const assignmentsLink = dock.querySelector('a[href="#assignments"]');
   if (!teacher && assignmentsLink) {
     assignmentsLink.addEventListener("click", event => {
@@ -290,7 +285,8 @@ function installNavigation() {
     });
   }
   let releaseAccountMenu;
-  nav={select(index){dock.querySelectorAll('a').forEach((a,i)=>a.setAttribute('aria-current',i===index?'page':'false'));},destroy(){releaseAccountMenu?.();dock.replaceChildren();}};
+  let studentUI;
+  nav={update:(route,id)=>studentUI?.update(route,id),select(index){dock.querySelectorAll('a.work-nav-item').forEach((a,i)=>a.setAttribute('aria-current',i===index?'page':'false'));},destroy(){studentUI?.destroy();releaseAccountMenu?.();dock.replaceChildren();}};
   const account=$("#account"), unified=state.user.unified;
   account.hidden=false;
   account.dataset.initial=Array.from(state.user.name||'我')[0];
@@ -328,6 +324,7 @@ function installNavigation() {
     installDeviceMode({role:'student'});
   }
   setWorkspaceShellRole('student');
+  if(state.user.role==='student')studentUI=studentShell({main,dock,state,api,post,h,account});
   const menu=$('.phone-launch');
   menu.onclick=()=>openPhoneMenu(menu,[],[document.body.hasAttribute('data-phone-list') ? dock.querySelector('.student-mike-slot') : dock,account,$('#student-account-menu'),$('.ui-desk-anchor')],{scope:main});
   document.body.classList.remove("no-auth");
@@ -500,8 +497,8 @@ function bindPreviews(root = document) {
 }
 const uploadQueues = new Map();
 window.addEventListener("beforeunload",e=>{if([...uploadQueues.values()].some(q=>q.busy||q.pending.length)){e.preventDefault();e.returnValue="";}});
-function uploadWidget(root, purpose, initial = [], onChange = () => {}) {
-  const key=[state.user.id,location.hash,root.id,purpose].join(':');
+function uploadWidget(root, purpose, initial = [], onChange = () => {}, context=location.hash) {
+  const key=[state.user.id,context,root.id,purpose].join(':');
   const queue=uploadQueues.get(key)||{ids:[...initial],pending:[],busy:false};
   const ids=queue.ids;
   root.dataset.purpose=purpose;
@@ -561,7 +558,7 @@ function uploadWidget(root, purpose, initial = [], onChange = () => {}) {
   input.onchange=()=>upload([...input.files]);if(camera)camera.onchange=()=>upload([...camera.files]);
   zone.ondragover=e=>{e.preventDefault();zone.classList.add('dragging');};zone.ondragleave=()=>zone.classList.remove('dragging');zone.ondrop=e=>{e.preventDefault();zone.classList.remove('dragging');upload([...e.dataTransfer.files]);};
   queue.draw();
-  return {append(file){if(queue.busy)throw Error('请等待当前上传完成');if(ids.length>=20||ids.reduce((n,id)=>n+(state.files.get(id)?.pages||1),0)+file.pages>20)throw Error('作答附件最多 20 页');state.files.set(file.id,file);ids.push(file.id);draw();notify();},ids:()=>ids,busy:()=>queue.busy,pending:()=>queue.pending.length,discardQueue:()=>{if(queue.busy)throw Error('请等待附件处理完成后再切换版本。');queue.pending=[];uploadQueues.delete(key);}};
+  return {append(file,replaceId){if(queue.busy)throw Error('请等待当前上传完成');const previous=ids.indexOf(replaceId);if(previous<0&&ids.length>=20||ids.reduce((n,id,i)=>n+(i===previous?0:state.files.get(id)?.pages||1),0)+file.pages>20)throw Error('作答附件最多 20 页');state.files.set(file.id,file);if(previous<0)ids.push(file.id);else ids[previous]=file.id;draw();notify();},ids:()=>ids,busy:()=>queue.busy,pending:()=>queue.pending.length,discardQueue:()=>{if(queue.busy)throw Error('请等待附件处理完成后再切换版本。');queue.pending=[];uploadQueues.delete(key);}};
 }
 function skillOptions(skill,allowGraph=true){
  return [['','未指定'],['1','原理与模型'],['2','解读'],['3','分析推演'],['4','绘图']].filter(([key])=>key!=='4'||allowGraph)
@@ -1377,9 +1374,10 @@ async function render(scroll = true, opening=null) {
   const version = ++state.routeVersion;
   const stopViewMotion=watchWorkspaceView(main,(embedded?embeddedRoute:location.hash.slice(1)).split('?')[0]||'assignments');
   main.setAttribute("aria-busy", "true");
+  if(!embedded && state.user.role==='student' && /^(mcq|submit|paper|mock-task|self-practice\/|result|account)/.test(location.hash.slice(1)))nav?.update('detail');
   const [route = "assignments", id, questionId, libraryMode, libraryDetail] = (embedded?embeddedRoute:location.hash.slice(1)).split('?')[0].split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
   if (!embedded) {
-    const list = !id && ['','assignments','grades','history','mistakes','library','self-practice'].includes(route) || (route==='mistakes'&&id==='books');
+    const list = !id && ['','assignments','grades','history','mistakes','library','self-practice'].includes(route) || route==='library' || route==='mistakes';
     document.body.toggleAttribute('data-compact-detail',!list);
     const back=$('.compact-back');
     if(back)back.href='#'+({result:'grades',submit:'assignments',paper:'assignments',mcq:'assignments'}[route]||route);
@@ -1401,7 +1399,7 @@ async function render(scroll = true, opening=null) {
       go("assignments");
       return;
     }
-    nav?.select(teacher?(['gradebook','device'].includes(route)?2:['reviews','review'].includes(route)?1:0):route==='library'?0:route==='mistakes'?3:route==='self-practice'?4:['grades','history','result'].includes(route)?2:1);
+    nav?.select(teacher?(['gradebook','device'].includes(route)?2:['reviews','review'].includes(route)?1:0):route==='library'?3:route==='mistakes'?2:route==='self-practice'?4:['grades','history'].includes(route)?1:0);
     const workspace=createWorkspaceUI({state,main,h,head,link,date,api,post,put,go,toast,field,area,formHandler,uploadWidget,metadata,placeClassControl:embedded?embeddedContext.placeClassControl:null});
     const task=['submit','paper','review','answer','new','edit','mcq-import','mcq'].includes(route);
     if(!embedded){document.body.dataset.workTask=task?'true':'false';document.body.dataset.workRoute=route;}
@@ -1454,7 +1452,10 @@ async function render(scroll = true, opening=null) {
       const previous = state.viewCleanup;
       state.viewCleanup = () => { panels.destroy(); previous?.(); };
     }
-    if(!embedded && version===state.routeVersion && state.user.role==='student')syncMobileSubject();
+    if(!embedded && version===state.routeVersion && state.user.role==='student'){
+      mobileSubjectWatch?.disconnect();nav?.update(route,id);
+      if(!document.body.hasAttribute('data-student-v2'))syncMobileSubject();
+    }
     sizeTitleFields();
     if (version === state.routeVersion) {
       const heading = main.querySelector('h1')?.textContent?.trim();

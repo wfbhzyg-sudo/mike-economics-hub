@@ -1,0 +1,268 @@
+/* Standalone student overview only. Exam and teacher surfaces own their chrome. */
+body[data-student-v2] {
+  --rail:76px; --top:48px; --foot:0px; --rule:#dce4eb; --navy:#16334c; --sea:#156f64;
+  display:grid!important;grid-template-columns:var(--rail) minmax(0,1fr)!important;
+  grid-template-rows:var(--top) auto minmax(0,1fr) var(--foot)!important;
+  grid-template-areas:"rail head" "rail live" "rail body" "rail foot"!important;
+  margin:0!important;padding:0!important;height:100dvh!important;overflow:hidden!important;background:#f4f7fa!important;
+  & > .brand, & > #dock, & > #main {
+    position:static!important;margin:0!important;width:100%!important;max-width:none!important;min-width:0!important;
+    min-height:0!important;height:100%!important;max-height:none!important;transform:none!important;box-sizing:border-box!important;
+  }
+  & > .brand {grid-area:head!important;display:flex!important;align-items:center!important;gap:10px!important;
+    padding:0 20px!important;color:var(--navy)!important;background:white!important;border-bottom:1px solid var(--rule);box-shadow:none!important}
+  & > .brand :is(.phone-launch,.compact-back,.brand-title,.ui-desk-anchor,.workspace-vignette), & #main [data-subject-switch], & #main .mistake-course-name,
+  & > .brand #mobile-subject, & #main .workspace-home>.paper-head, & #main .workspace-home>header, & #main .workspace-home>.course-scope {display:none!important}
+  & > .brand :is([data-live-code],.platform-feedback-trigger) {position:static!important;display:inline-flex!important;
+    align-items:center;justify-content:center;font-size:13px!important;color:var(--navy)!important;background:white!important;
+    min-width:32px!important;height:34px!important;min-height:0!important;border:0!important;white-space:nowrap;padding:0 5px!important}
+  & #account::before{content:attr(data-initial)!important;font-size:16px;line-height:1}
+  & #account svg, & #account::after {display:none!important}
+  & .v2-context{display:flex;align-items:center;flex:1;gap:18px;min-width:0}
+  & .v2-context>strong{font-size:18px;white-space:nowrap}
+  & .v2-context>a:not([hidden]){margin-left:auto;white-space:nowrap;color:#a03834;background:#fff0ed;padding:6px 11px;border-radius:18px;font-size:13px;font-weight:650;text-decoration:none}
+  & .v2-courses{display:flex;gap:4px;overflow:auto;scrollbar-width:none}
+  & .v2-courses button, & .v2-mock-tabs button{flex:none;background:#f1f4f7;color:var(--navy);min-height:32px;padding:5px 12px;border:0;border-radius:18px;font-size:13px}
+  & :is(.v2-courses,.v2-mock-tabs) button[aria-pressed=true]{background:var(--navy);color:white}
+  & > #dock {grid-area:rail!important;display:flex!important;flex-direction:column!important;gap:8px!important;align-items:center!important;
+    padding:10px 5px 65px!important;overflow:auto!important;background:#fff!important;border:0!important;border-right:1px solid var(--rule)!important;box-shadow:none!important}
+  & #dock :is(.work-nav-item,.v2-home){position:relative!important;flex:none!important;display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:center!important;gap:4px!important;width:54px!important;height:57px!important;min-height:48px!important;
+    padding:0!important;border-radius:13px!important;border:0!important;text-decoration:none;font:600 13px/1.2 system-ui!important;
+    background:transparent!important;color:var(--navy)!important;box-shadow:none!important}
+  & #dock .v2-home{margin-bottom:12px}
+  & #dock .student-mike-slot{margin-top:auto!important}
+  & #dock :is(svg,img){display:block!important;width:24px!important;height:24px!important}
+  & #dock .work-nav-item[aria-current=page], & #dock .work-nav-item:hover{background:#e8eff6!important}
+  & #dock .work-nav-item::before, & #dock .work-nav-item::after{content:none!important}
+  & #dock .work-nav-item[data-pending]::after{content:''!important;position:absolute;top:6px;right:10px;width:7px;height:7px;border-radius:50%;background:#d35449}
+  & > .v2-live[data-live-invites]{grid-area:live;position:static;transform:none;z-index:auto;width:100%;max-height:88px;overflow:auto;border-radius:0;box-shadow:none}
+  & .v2-live:empty{display:none!important}
+  & .v2-live .live-join{display:flex!important;align-items:center;justify-content:center;gap:16px;padding:4px!important;min-height:38px!important}
+  & .v2-live .lesson-text{display:flex;gap:10px;align-items:center;min-width:0}
+  & .v2-live .lesson-text strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  & .v2-live .lesson-symbol{width:26px;height:26px}
+  & .v2-live .lesson-go{height:28px;min-height:0;padding:0 10px}
+  & .v2-live .lesson-now{white-space:nowrap}
+  & .v2-live .lesson-symbol, & .v2-live .lesson-go{flex:none}
+  & #main [data-input-mode=ink] :is(.frq-parts,.frq-writing-field){display:none!important}
+  & .v2-live .live-join *{font-size:14px!important}
+  & .v2-live svg{width:18px!important;height:18px!important}
+  & > #main {grid-area:body!important;overflow:auto!important;padding:16px 20px!important;scrollbar-gutter:auto!important;background:#f4f7fa!important}
+  & #main> :is(.workspace-home,.v2-analytics,.sp-create,.mistake-desk,.correction-workspace,.library-work){
+    padding:0!important;margin:0 auto!important;max-width:1400px!important;width:100%!important;border:none!important;background:transparent!important;
+    min-height:0!important;box-shadow:none!important;max-height:none!important}
+  & #main .workspace-home{display:block!important;height:auto!important;overflow:visible!important}
+  & #main .v2-focus{display:flex;gap:14px;align-items:center;padding:14px 18px;border-radius:12px;border-left:4px solid #279184;
+    background:linear-gradient(110deg,#e2f5ee,#fbfffe);margin-bottom:14px;box-shadow:0 1px 4px #19324b0c}
+  & .v2-focus span{margin-left:auto;font-size:13px}
+  & #main .workspace-home>[data-course-summary], & #main .library-work .lib-directory [data-subject-switch].lib-course-tabs{display:none!important}
+  & #main .v2-toolbar {display:flex;width:100%!important;align-items:center;gap:10px;margin:8px 0 14px}
+  & #main .v2-toolbar .search-field {margin-left:auto!important;max-width:250px;min-width:0}
+  & #main :is(.v2-presets button,.md-list-toggle,.v2-toolbar>button) {
+    align-items:center;justify-content:center;background:#e6eff7!important;color:var(--navy)!important;
+    border:0!important;border-radius:9px!important;padding:6px 11px;min-height:36px;font-size:13px;line-height:1.35;font-weight:600;
+  }
+  & #main .v2-presets [data-weak-topics]{color:#116255!important;background:#e0f3ed!important}
+  & #main .v2-toolbar :is(input,select,button){margin:0!important;height:36px!important;min-height:0!important;padding:0 10px!important;font-size:14px!important;border-radius:8px;white-space:nowrap}
+  & #v2-filters{position:fixed;inset:auto;width:216px;margin:0;padding:12px;color:var(--navy);background:white;border:1px solid var(--rule);border-radius:12px;box-shadow:0 12px 40px #16334c24}
+  & #v2-filters:popover-open{display:grid;gap:10px}
+  & #main #v2-filters :is(label,select){display:block!important;width:100%!important}
+  & #main :is(.filter-tabs,.correction-modes){position:relative!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:0!important;
+    flex:none;isolation:isolate;background:#e3eaf0!important;padding:3px!important;border-radius:10px!important;width:fit-content!important;margin:0!important}
+  & #main :is(.filter-tabs,.correction-modes)::before{content:'';position:absolute;inset:3px auto 3px 3px;width:calc(50% - 3px);z-index:-1;
+    background:#fff;box-shadow:0 2px 4px #13345118;border-radius:8px;transition:transform .23s cubic-bezier(.2,.75,.2,1)}
+  & #main :is(.filter-tabs,.correction-modes):has(button:last-child[aria-pressed=true])::before{transform:translateX(100%)}
+  & #main :is(.filter-tabs,.correction-modes) button{color:var(--navy)!important;background:transparent!important;border:0!important;box-shadow:none!important}
+  & #main .filter-tabs button span{color:inherit!important;background:none!important}
+  & #main #task-workspace{overflow:visible!important;max-height:none!important;height:auto!important}
+  & #main #task-workspace .assignment-grid{display:grid!important;grid-template-columns:1fr!important;gap:0!important;border-radius:14px;border:1px solid var(--rule);background:white}
+  & #main #task-workspace .assignment-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;
+    grid-template-areas:"title score action" "meta score action"!important;align-items:center!important;
+    padding:14px 18px!important;gap:5px 20px!important;margin:0!important;min-height:0!important;height:auto!important;
+    background:transparent!important;border:0!important;border-bottom:1px solid var(--rule)!important;border-radius:0!important;box-shadow:none!important}
+  & #main #task-workspace .assignment-card:hover{background:#f1f7fa!important}
+  & #task-workspace .assignment-card header{grid-area:title;display:flex!important;align-items:center;gap:8px}
+  & #task-workspace .assignment-card .card-meta{grid-area:meta}
+  & #task-workspace .assignment-card :is(.card-score,.card-progress){grid-area:score}
+  & #main #task-workspace .assignment-card footer{grid-area:action;padding:0!important;margin:0!important;border:0!important}
+  & #main #task-workspace .assignment-card footer a, & #main .v2-focus a{display:inline-flex;align-items:center;justify-content:center;min-height:36px!important;font-size:14px!important;padding:6px 12px!important;white-space:nowrap}
+  & .v2-analytics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  & .v2-analytics>.course-scope{display:none!important}
+  & .v2-card, & #main .sp-create>.sp-recent {background:white;border:1px solid var(--rule);border-radius:14px;padding:18px;min-width:0}
+  & .v2-card h2{font-size:17px;margin:0 0 12px}
+  & .v2-card :is(select,a,summary,button){font-size:14px}
+  & .v2-growth{grid-column:1/-1}
+  & .v2-growth header{display:flex;align-items:center;gap:12px}
+  & .v2-growth header h2{margin:0 auto 0 0}
+  & .v2-growth select{width:auto;min-height:32px;padding:4px 10px}
+  & .v2-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  & .v2-kpi>div{background:#f6f8fa;border-radius:10px;padding:10px 14px;font-size:13px;color:#4b6276}
+  & .v2-kpi strong{display:block;font-size:clamp(18px,2vw,26px);color:var(--navy)}
+  & .v2-plot{overflow:auto;padding:4px 7px;background:repeating-linear-gradient(transparent 0 37px,#edf2f5 37px 38px)}
+  & .v2-plot>div{position:relative;height:148px}
+  & .v2-plot svg{width:100%;height:100%}
+  & .v2-plot button{position:absolute;transform:translate(-50%,-50%)!important;width:28px;height:28px;min-height:0!important;
+    padding:0;border:0;border-radius:50%;background:radial-gradient(var(--sea) 0 4px,#fff 4px 6px,transparent 6px)!important}
+  & .v2-plot button:is(:hover,:focus-visible){box-shadow:0 0 0 4px #156f642c}
+  & [data-trend] output{display:block;font-size:14px;min-height:24px;text-align:right;overflow-wrap:anywhere}
+  & [data-chapters] article{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+  & [data-chapters] strong{grid-column:1/3;font-size:15px}
+  & [data-chapters] a, & .v2-more{border-radius:8px;padding:6px 9px;background:#edf2f7;color:var(--navy);text-decoration:none}
+  & [data-chapters] a:last-child{background:var(--navy);color:white}
+  & .v2-card progress{width:100%;height:9px;accent-color:var(--sea)}
+  & .v2-card progress[data-weak=true]{accent-color:#bd4b3b}
+  & .v2-card [data-skill] summary{display:grid;grid-template-columns:1fr auto;gap:6px}
+  & [data-skill] progress{grid-column:1/-1}
+  & .v2-more{float:right}
+  & .v2-card :is(.evidence-performance,.evidence-progress,.evidence-skill,.cr-panel){display:block;padding:0;border:0;margin:0;background:none}
+  & .v2-card .evidence-skill{margin-top:14px}
+  & .v2-card .cr-heading span{display:none}
+  & .v2-review, & .v2-presets{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;font-size:14px}
+  & .v2-review{justify-content:space-between;border-top:1px solid var(--rule)}
+  & .v2-mastery{color:var(--sea);font-weight:bold;margin-left:6px}
+  & #main .sp-create{display:grid!important;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);align-items:start;gap:16px}
+  & #main .sp-create-head{display:none!important}
+  & #main .sp-create-grid{display:flex!important;flex-direction:column;gap:12px}
+  & #main .sp-create-grid>section{width:100%;min-width:0}
+  & #main .sp-recent{margin:0!important}
+  & .v2-mock-tabs{display:none}
+  & #main .correction-workspace .correction-layout{display:flex!important;flex-direction:column;gap:12px}
+  & #main .correction-reference-body{max-height:34dvh;overflow:auto}
+  & #main .correction-reference [data-collapse-reference]{width:auto!important;font-size:13px!important;padding:5px 9px!important;white-space:nowrap}
+  & #main .correction-editor>h2{margin:0;font-size:16px}
+  & #main .correction-workspace #correction-form{gap:9px}
+  & #main .correction-workspace .mcq-letters{position:sticky;top:0;z-index:3;background:white}
+  & #main .correction-modes button{min-height:34px;padding:4px 10px;white-space:nowrap;font-size:14px}
+  & #main .correction-workspace [data-correction-ink]:not([hidden]){display:block!important;min-width:0}
+  & [data-correction-ink] .writing-ink{height:clamp(320px,48dvh,660px);background:#e9eef4;border-radius:10px}
+  & .ink-fullscreen[open]:has(>[data-ink-host]){display:flex;flex-direction:column;overflow:hidden}
+  & .ink-fullscreen [data-ink-host] .nb-pill-shell, & [data-correction-ink] .nb-pill-shell{overflow-x:auto;scrollbar-width:thin}
+  & [data-correction-ink] .nb-pill{min-width:max-content;overflow:visible}
+  & [data-correction-ink] .nb-side-actions{min-width:max-content}
+  & [data-correction-ink] .nb-side-actions>button{width:auto;padding:4px 7px;font-size:13px}
+  & #main .mistake-desk{height:100%!important}
+  & #main .md-reader{min-width:0}
+  & #main .md-panes[data-hide-rail]{grid-template-columns:minmax(0,1fr)!important}
+  & #main .md-panes[data-hide-rail] #mistakes-list{display:none!important}
+  & #main .md-list-toggle{display:inline-flex!important}
+}
+body[data-student-v2] .v2-receipt{
+  box-sizing:border-box;position:fixed;inset:0 0 0 auto;margin:0;width:min(436px,100%);height:100dvh;max-height:100dvh;max-width:100%;border:0;border-radius:18px 0 0 18px;padding:0;
+  color:#18324a;background:white;box-shadow:-10px 0 42px #13294121;
+  &[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+  &::backdrop{background:#18324a38}
+  & :is(header,footer,.v2-q,.v2-score){display:flex;align-items:center;justify-content:space-between;gap:10px}
+  & :is(header,footer){padding:14px 20px;border-bottom:1px solid var(--rule)}
+  & header button{width:38px;min-height:38px;padding:7px;border-radius:50%}
+  & header svg{width:20px;height:20px}
+  & section{padding:20px;overflow:auto}
+  & h2{font-size:20px;margin:8px 0 18px;overflow-wrap:anywhere}
+  & .v2-score{padding:16px;border-radius:12px;background:#f2f7f8;font-size:24px;margin-bottom:12px}
+  & .v2-q{padding:14px 0;border-bottom:1px solid var(--rule);font-size:15px}
+  & .v2-receipt-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  & .v2-receipt-tools :is(a,button){padding:0 10px;border:0;border-radius:9px;min-height:40px;font:600 14px/1.3 system-ui;background:#eaf1f6;color:var(--navy)}
+  & .v2-q span{margin-left:auto;color:var(--sea)}
+  & .v2-q[data-loss=true] span{color:#b6372d}
+  & footer{border-top:1px solid var(--rule);padding-bottom:calc(14px + env(safe-area-inset-bottom));font-size:14px}
+  & a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;text-decoration:none;font-weight:600}
+  & .primary{color:white;background:var(--navy);border-radius:9px;padding:0 12px}
+}
+@media(min-width:768px) and (max-width:1023px){
+  body[data-student-v2]{--rail:68px}
+  body[data-student-v2] > #main{padding:12px!important}
+}
+@media(max-width:1023px){
+  body[data-student-v2] > .brand .v2-courses{display:none}
+}
+@media(min-width:1024px){
+  body[data-student-v2] > .brand[data-many] .v2-courses{display:none}
+}
+body[data-student-v2]>.brand[data-many] #mobile-subject:not([hidden]){display:block!important}
+body[data-student-v2]>.brand #mobile-subject{width:auto!important;max-width:26vw!important;min-width:0!important;padding:4px 8px!important;min-height:32px!important;height:34px!important;color:#18324a!important;background:#eef3f8!important;border:none!important;border-radius:20px!important;font-size:14px!important}
+@media(max-width:1023px){
+  body[data-student-v2]>.brand #mobile-subject:not([hidden]){display:block!important}
+}
+@media(max-width:767px){
+ body[data-student-v2]{
+  --rail:0px;--foot:calc(60px + env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"head" "live" "body" "rail"!important;
+  & > #dock{display:grid!important;grid-template-columns:repeat(5,1fr)!important;grid-template-rows:60px!important;gap:0!important;
+    padding:0 0 env(safe-area-inset-bottom)!important;justify-items:center!important;overflow:visible!important;border-top:1px solid var(--rule)!important}
+  & #dock .work-nav-item{height:52px!important;order:0!important}
+  & #dock :is(.v2-home,.student-mike-slot), & > .brand :is([data-live-code],.platform-feedback-trigger){display:none!important}
+  & > .brand{padding:0 10px!important;gap:8px!important}
+  & > .brand #account{position:static!important;min-width:34px!important;width:34px!important;height:34px!important;min-height:34px!important}
+  & .v2-context{gap:6px}
+  & .v2-context>strong{font-size:16px}
+  & .v2-context>a:not([hidden]){font-size:12px;padding:5px 7px}
+  & > #main{padding:10px!important}
+  & #main .v2-focus{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:10px}
+  & .v2-focus small, & #main .workspace-home [data-course-summary] {display:none}
+  & .v2-focus span{margin:0;font-size:12px}
+  & .v2-focus strong{font-size:14px}
+  & .v2-focus a{grid-area:1/2/3}
+  & #main .v2-toolbar{gap:6px}
+  & #main .v2-toolbar :is(input,button){padding:0 7px!important;font-size:13px!important}
+  & #main .v2-toolbar input{width:100%!important;min-width:0!important}
+  & #main .v2-toolbar .search-field{flex:1;display:block!important}
+  & #main #task-workspace .assignment-card{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"title title" "meta meta" "score action"!important;gap:6px!important;padding:12px!important}
+  & #main #task-workspace .assignment-card .card-meta{display:flex;flex-wrap:wrap;gap:5px}
+  & #main #task-workspace .assignment-card header h3{min-width:0;flex:1}
+  & #main .v2-analytics, & #main .sp-create{grid-template-columns:minmax(0,1fr)!important;gap:10px}
+  & .v2-card{padding:12px}
+  & .v2-kpi{grid-template-columns:1fr 1fr}
+  & .v2-card .cr-metrics{grid-template-columns:repeat(3,1fr)}
+  & .v2-mock-tabs{display:flex;gap:6px}
+  & #main .sp-create:not([data-view=recent]) .sp-recent, & #main .sp-create[data-view=recent] .sp-create-grid{display:none!important}
+  & #main .md-list-toggle{display:none!important}
+  & .v2-receipt{inset:auto 0 0;width:100%;height:82dvh;border-radius:22px 22px 0 0}
+  & .v2-receipt footer{padding-inline:12px}
+ }
+}
+@media(prefers-reduced-motion:reduce){body[data-student-v2] #main :is(.filter-tabs,.correction-modes)::before{transition:none}}
+
+html body[data-student-v2] > .brand a.back.ui-desk-anchor {display:none!important}
+html body[data-student-v2] :is(#dock,.brand) #account:not([hidden]) {
+  display:grid!important;position:relative!important;inset:auto!important;flex:none!important;
+  border-radius:50%!important;border:0!important;background:var(--navy)!important;color:white!important;
+  font-size:0!important;margin:0!important;padding:0!important;overflow:hidden!important;
+}
+html body[data-student-v2] #account::before {
+  display:grid!important;place-items:center!important;position:absolute!important;inset:0!important;
+  background:transparent!important;color:white!important;width:100%!important;height:100%!important;font:600 16px/1 system-ui!important;
+}
+body[data-student-v2] [data-correction-ink] .nb-popover[popover]{inset:auto;margin:0;position:fixed}
+body[data-student-v2] #main .correction-back-reference:not([aria-haspopup]){display:none!important}
+@media(min-width:768px){
+  body[data-student-v2] > #dock{padding-bottom:12px!important}
+  body[data-student-v2] #dock #account{width:44px!important;height:44px!important;min-width:0!important}
+  body[data-student-v2] #main .correction-workspace .correction-layout > :is(.correction-editor,.correction-reference){
+    position:static!important;align-self:stretch!important;width:100%!important;max-width:none!important;
+    margin:0!important;min-height:0!important;flex:none!important;
+  }
+}
+
+
+body[data-student-v2] .correction-files[popover]{
+  position:fixed;inset:auto;margin:0;width:min(320px,calc(100vw - 16px));max-height:42dvh;
+  overflow:auto;box-sizing:border-box;border:1px solid #d1dce5;border-radius:14px;
+  background:#ffffffed;backdrop-filter:blur(18px);box-shadow:0 12px 42px #18324a24;padding:12px;
+}
+body[data-student-v2] .correction-files[popover]:not(:popover-open){display:none!important}
+body[data-student-v2] .v2-receipt[open]{animation:v2-enter .22s cubic-bezier(.18,.74,.2,1)}
+@keyframes v2-enter{from{transform:translateX(100%)}}
+@keyframes v2-rise{from{transform:translateY(100%)}}
+@media(max-width:767px){body[data-student-v2] .v2-receipt[open]{animation-name:v2-rise}}
+@media(prefers-reduced-motion:reduce){body[data-student-v2] .v2-receipt[open]{animation:none}}
+
+
+@media(min-width:768px) and (max-width:1023px){
+  html body[data-student-v2] #main .sp-create .sp-setup{display:block!important}
+  html body[data-student-v2] #main .sp-setup>.sp-configuration{display:grid!important;gap:12px}
+  html body[data-student-v2] #main .sp-setup .sp-create-actions{position:static!important;display:flex!important;box-shadow:none!important;border:0!important;width:auto!important;transform:none!important}
+  html body[data-student-v2] #main .sp-setup .sp-settings-trigger{display:none!important}
+}
+@media(max-width:767px){
+  html body[data-student-v2] #main .sp-create .sp-create-grid{padding-bottom:76px}
+  html body[data-student-v2] #main .sp-create .sp-create-actions{left:10px!important;right:10px!important;bottom:calc(var(--foot) + 8px)!important}
+}

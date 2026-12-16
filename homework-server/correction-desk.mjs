@@ -69,7 +69,7 @@ export async function correctionQueue(db,user,scope,params,{onePerStudent=false}
         WHERE (a.data->'classIds' ? c.id OR a.data->'classIds' ? ('bookself-class:'||c.id))
         AND (COALESCE(s.data->'classIds',m."classIds",'[]') ? c.id OR COALESCE(s.data->'classIds',m."classIds",'[]') ? ('bookself-class:'||c.id))
         AND (a.kind='assignment' OR c.course='' OR c.course=a.data->>'course')) sc
-      WHERE n.kind='mistake-note' AND (${params.get('paper')==='1'?"e.v->'paper'->'parts' IS NOT NULL":params.get('attachments')==='1'?"jsonb_array_length(COALESCE(e.v->'files','[]'))>0":"TRUE"}) AND (COALESCE(e.v->>'text','')<>'' OR COALESCE(e.v->>'choice','')<>'' OR jsonb_array_length(COALESCE(e.v->'files','[]'))>0 OR r.id IS NOT NULL)
+      WHERE n.kind='mistake-note' AND (${params.get('paper')==='1'?"e.v->'paper'->'parts' IS NOT NULL":params.get('attachments')==='1'?"(jsonb_array_length(COALESCE(e.v->'files','[]'))>0 OR jsonb_array_length(COALESCE(e.v->'audioClips','[]'))>0)":"TRUE"}) AND (COALESCE(e.v->>'text','')<>'' OR COALESCE(e.v->>'choice','')<>'' OR jsonb_array_length(COALESCE(e.v->'files','[]'))>0 OR jsonb_array_length(COALESCE(e.v->'audioClips','[]'))>0 OR r.id IS NOT NULL)
         AND ((a.kind='assignment' AND a.data->>'teacherId'=$1 AND a.data->>'published'='true' AND a.data->>'deletedAt' IS NULL) OR
           (a.kind='self-practice-attempt' AND a.data->>'studentId'=m.id AND a.data->>'status'='submitted' AND cardinality(sc.ids)>0))
         AND ($4='' OR $4=ANY(sc.ids)) AND ($5='' OR m.id=$5 OR n.data->>'studentId'=$5) AND ($6='' OR a.id=$6)
@@ -140,16 +140,17 @@ export async function correctionDetail(db,user,scope,noteId,entryId){
     firstScore,credit,potential,creditEnabled:!mock&&work.correctionCredit===true&&!review?.practiceOnly,
     question:q?{text:src.question.text,options:q.optionText||q.options||[],files:paperFiles,start:src.question.start||null}:null,
     first:{choice:mock?result?.selected||result?.choice||work.answers?.[q?.id]||'':sub?.choices?.[q?.id]||'',text:src.answer.text,files:attachments(src.answer.ids,['submission'])},
-    correction:{...(entry.paper?.missingSource?{missingSource:true}:{}),parts:(entry.paper?.parts||[]).map(({fileId,page,box})=>({fileId,page,box})),choice:split.choice||entry.choice||'',text:split.explanation,files:attachments(entry.files||[],['submission']).map((f,i)=>({...f,sourcePage:entry.paper?.parts?.find(p=>p.fileId===f.id)?.page||entry.paper?.parts?.[i]?.page||null}))}};
+    correction:{...(entry.audioClips?.length?{audioClips:entry.audioClips}:{}),...(entry.paper?.missingSource?{missingSource:true}:{}),parts:(entry.paper?.parts||[]).map(({fileId,page,box})=>({fileId,page,box})),choice:split.choice||entry.choice||'',text:split.explanation,files:attachments(entry.files||[],['submission']).map((f,i)=>({...f,sourcePage:entry.paper?.parts?.find(p=>p.fileId===f.id)?.page||entry.paper?.parts?.[i]?.page||null}))}};
 }
 
 
 export async function canReadDeskFile(db,user,noteId,entryId,file,getScope){
-  if(user.role!=='teacher'||!['question','submission','library'].includes(file.purpose))return false;
+  if(user.role!=='teacher'||!['question','submission','library','correction-audio'].includes(file.purpose))return false;
   const n=await db.get(noteId);if(!n?.id?.startsWith('mistake:'))return false;
   const e=n.corrections?.find((x,i)=>entryKey(x,i)===entryId);if(!e)return false;
   const work=await db.get(n.assignmentId),mock=work?.type==='self-practice-attempt';
   if(!inScope(work,n,user,mock?await getScope():{}))return false;
+  if(file.purpose==='correction-audio')return file.owner===n.studentId&&!!e.audioClips?.some(clip=>clip.fileId===file.id);
   if(file.purpose==='submission'&&e.files?.includes(file.id)&&file.owner===n.studentId)return true;
   if(mock)return file.purpose!=='submission'&&work.questions.find(q=>q.id===n.questionId)?.questionImages?.includes(file.id);
   const reviews=e.submissionId?[]:(await db.find('correction-review',{studentId:n.studentId,assignmentId:n.assignmentId})).filter(r=>r.noteKey===n.id&&r.correctionId===e.id);

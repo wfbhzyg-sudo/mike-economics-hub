@@ -79,6 +79,9 @@ export function createSelfPracticeUI(ctx) {
     }
     if(version!==creationVersion)return;
     const enrolled=cohort.map(c=>c.id);
+    const preset=new URLSearchParams(location.hash.split('?')[1]||'');
+    const requested=preset.get('course');
+    if(!course&&enrolled.includes(requested))course=requested;
     let settings=readCreate(enrolled.includes(course)?course:'',enrolled);
     settings.level=['review','balanced','challenge'].includes(settings.level)?settings.level:'balanced';
     const catalogFor=()=>api('self-practice/catalog?course='+encodeURIComponent(settings.course));
@@ -106,6 +109,12 @@ export function createSelfPracticeUI(ctx) {
     const availableByTopic = new Map();
     for (const unit of units) for (const topic of unit.topics || []) availableByTopic.set(topic.id, topic.count ?? 0);
     settings.topics = [...new Set(settings.topics || [])].filter((id) => availableByTopic.has(id));
+    const eligible=ids=>[...new Set(ids)].filter(id=>availableByTopic.get(id)>0);
+    if(requested===settings.course&&preset.has('topics')){
+      settings.topics=eligible(preset.get('topics').split(','));
+      if(!settings.topics.length)toast('选定章节暂未开放练习');
+      history.replaceState(history.state,'','#self-practice');
+    }
     const available = availableQuestionCount(catalog, settings.topics);
 
     main.innerHTML = `<section class="paper sp-create" data-page="create">
@@ -113,11 +122,12 @@ export function createSelfPracticeUI(ctx) {
     <div><h1>自主模考</h1><p class="sp-sub">模考不计入班级成绩 · 全程锁屏监考（禁学习重点与 AI 助手，累计切屏 3 次自动交卷）。</p></div>
     ${subjectSwitcher(tabs,settings.course,{className:'sp-course',attribute:'course',label:'选择学科',tabs:true})}
   </header>
+  <div class="v2-mock-tabs"><button data-view-mode="create" aria-pressed="true">快速组卷</button><button data-view-mode="recent" aria-pressed="false">历史记录</button></div>
   <div class="sp-create-grid">
     <section class="sp-card sp-picker" aria-labelledby="sp-pick-title">
       <div class="sp-card-head"><h2 id="sp-pick-title">选择章节</h2><span class="sp-muted" data-available>${settings.topics.length?`可练 ${available} 题`:"请选择章节"}</span></div>
       <div class="sp-difficulty"><label for="sp-difficulty">难度</label><select id="sp-difficulty"><option value="review">巩固</option><option value="balanced">均衡</option><option value="challenge">挑战</option></select><small data-rate-hint></small></div>
-      <button type="button" class="secondary" data-all-topics>选择本学科全部开放章节</button><div class="sp-units" data-units>${units.length ? units.map((unit) => unitMarkup(unit, settings)).join('') : '<p class="sp-empty">老师尚未向你所在班级开放可自主练习的章节。</p>'}</div>
+      <div class="v2-presets"><button type="button" data-weak-topics>一键填入薄弱章节</button><button type="button" class="secondary" data-all-topics>全选开放章节</button></div><div class="sp-units" data-units>${units.length ? units.map((unit) => unitMarkup(unit, settings)).join('') : '<p class="sp-empty">老师尚未向你所在班级开放可自主练习的章节。</p>'}</div>
     </section>
     <section class="sp-card sp-setup" aria-labelledby="sp-setup-title">
       <div class="sp-configuration">
@@ -158,6 +168,25 @@ export function createSelfPracticeUI(ctx) {
       settings.topics=[...availableByTopic].filter(([,count])=>count>0).map(([id])=>id);
       unitsHost.querySelectorAll('[data-topic]').forEach(input=>input.checked=!input.disabled);
       updateUnitCheckboxes();paint();
+    };
+    page.querySelectorAll('[data-view-mode]').forEach(button=>button.onclick=()=>{
+      page.dataset.view=button.dataset.viewMode;
+      page.querySelectorAll('[data-view-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+    });
+    page.querySelector('[data-weak-topics]').onclick=async e=>{
+      const b=e.currentTarget;b.disabled=true;
+      try{
+        const result=await api('learning/my-report?'+new URLSearchParams({course:settings.course,view:'chapters'}));
+        if(!b.isConnected)return;
+        const ids=eligible(result.topics.filter(t=>result.weak>0||t.rate!=null&&t.rate<60).map(t=>t.id));
+        if(!ids.length)return toast('暂无已开放的薄弱章节');
+        settings.topics=ids;
+        unitsHost.querySelectorAll('[data-topic]').forEach(input=>{
+          input.checked=ids.includes(input.dataset.topic);
+          if(input.checked)input.closest('details').open=true;
+        });
+        updateUnitCheckboxes();paint();
+      }catch(e){toast(e.message);}finally{b.disabled=false;}
     };
     const setup=page.querySelector('.sp-setup');
     const configuration=setup.querySelector('.sp-configuration');

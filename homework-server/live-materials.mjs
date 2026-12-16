@@ -78,7 +78,11 @@ export async function catalog({db,user,room,library,bankOnly=false,queueOnly=fal
     const bank=units.length?(await db.query("SELECT id,data->>'unitId' AS unit,data->>'topic' AS topic,data->>'number' AS num,left(coalesce(data->>'stem',data->>'prompt',data->>'source'),70) AS title FROM "+db.table+
     " WHERE kind='library-question' AND data->>'unitId'=ANY($1) AND data->>'type'='choice' AND data->>'status'='ready' AND data->>'answer' ~ '^[A-E]$' AND nullif(data->>'deletedAt','') IS NULL ORDER BY data->>'unitId',data->>'topic',created,id",
     [units.map(u=>u.id)])).rows.sort((a,b)=>String(a.topic).localeCompare(String(b.topic),undefined,{numeric:true})): [];
-    return {bank};
+    const practiced=await db.query(`SELECT DISTINCT data->'paper'->'lectureRef'->>'question' AS id FROM ${db.table}
+      WHERE kind='live-round' AND data->>'cls'=$1 AND data->>'course'=$2
+      AND created>=now()-interval '180 days' AND data->'paper'->'lectureRef'->>'source'='bank'`,[room.cls,room.course]);
+    const allowed=new Set(bank.map(x=>x.id));
+    return {bank,practicedIds:practiced.rows.map(x=>x.id).filter(id=>allowed.has(id))};
   }
   const works=(await db.query('SELECT data - ARRAY[\'rubric\',\'draftRubric\',\'paper\']::text[] AS a,jsonb_array_length(data->\'rubric\') AS count FROM '+db.table+
     " WHERE kind='assignment' AND data->>'teacherId'=$1 AND data->'classIds' ?| $2::text[] AND data->>'published'='true' AND data->'rubric'->0 IS NOT NULL ORDER BY created DESC",
@@ -211,6 +215,7 @@ export async function material({db,user,library,room},ref,c){
       assert(!ref.version||ref.version===(q.version||1),'题目已更新，请重新选择',409);
       base.ref.version=q.version||1;
     }
+    if(ref.kind==='bank')base.ref.unit=q.unitId;
     number=q.number||1;caption=unit.title;
   }else{
     const [work]=await db.getMany([r.document],c,'assignment');

@@ -31,8 +31,8 @@ export function createStudentAssignmentCards({state, h, date, link, categoryBadg
       hover: `hsl(${hue} ${sat + 6}% ${light - 2}%)`,
     };
   }
-  function studentCard(a, bySubmission, task) {
-    const info = assignmentState(a, state.submissions),
+  function studentCard(a, bySubmission, task, receipt) {
+    const info = state.assignmentFilter==='done'&&receipt?{key:'done',latest:receipt}:assignmentState(a, state.submissions),
       action = studentAssignmentAction(a, state.submissions),
       offline = Boolean(a.offline || a.format === "score"),
       questions = a.questions || [],
@@ -55,15 +55,13 @@ export function createStudentAssignmentCards({state, h, date, link, categoryBadg
         ? `<p class="card-progress">${'已答 '+answered+'/'+total+' 题'}</p>`
         : (info.draft ? '<p class="card-progress">草稿已保存</p>' : "");
     }
-    if(state.assignmentFilter==='correct'){
-      const mistakes=bySubmission.get(info.latest?.id)||[];
-      const first=mistakes.find(m=>!['review','verified','mastered'].includes(m.progressStatus||m.status));
-      if(first?.questionId){action.target='mistakes/'+encodeURIComponent(a.id)+'/'+encodeURIComponent(first.questionId);action.action='去订正';}
-      else action.action='查看进度';
+    if(state.assignmentFilter==='done'&&info.latest?.publishedGrade){
+      action.target='result/'+encodeURIComponent(info.latest.id);
+      action.action='查看回执';action.label='已出分';
     }
     const title = action.target ? link(action.target, highlightText(a.title, state.assignmentSearch), "card-title") : `<span class="card-title">${highlightText(a.title, state.assignmentSearch)}</span>`;
     return assignmentCard({key:info.key, dueAt:a.dueAt, title, label:action.label,
-      meta:categoryBadge(a)+studentSubject(a)+publicationLabel(a,true)+'<span>'+due+'</span>',detail,
+      meta:(offline?'<span>线下成绩</span>':categoryBadge(a))+studentSubject(a)+publicationLabel(a,true)+'<span>'+due+'</span>',detail,
       target:action.target, action:action.action});
   }
   function assignmentCard({key,dueAt,title,label,meta,detail,target,action}) {
@@ -79,7 +77,7 @@ export function createStudentAssignmentCards({state, h, date, link, categoryBadg
     const key=graded||mock.progress?.status==='submitted'?'done':phase==='未开考已截止'?'closed':'todo';
     const action=agendaTask?.action || (key==='done'?'查看结果':phase==='进行中'?'继续作答':'查看模考');
     const subject=subjectInfo(mock.course);
-    const meta=`<span class="assessment-badge" data-category="homework">自主模考</span><span class="subject-tag" data-subject-tone="${h(subject?.tone||'slate')}">${h(subject?.label||mock.course)}</span><span>截止 ${date(mock.dueAt)}</span>`;
+    const meta=`<span class="assessment-badge" data-category="homework">闭卷模考</span><span class="subject-tag" data-subject-tone="${h(subject?.tone||'slate')}">${h(subject?.label||mock.course)}</span><span>截止 ${date(mock.dueAt)}</span>`;
     const details=[mock.questionCount?mock.questionCount+' 题':'',mock.timeLimitMinutes?mock.timeLimitMinutes+' 分钟':'',agendaTask?progressLabel(agendaTask):''].filter(Boolean);
     return assignmentCard({key,dueAt:mock.dueAt,title:link(target,highlightText(mock.title,state.assignmentSearch),'card-title'),label,meta,
       detail:'<p class="card-progress">'+h(details.join(' · '))+'</p>',target,action});

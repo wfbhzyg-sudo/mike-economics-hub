@@ -32,13 +32,50 @@ function screenContent(m){
   const {id,caption,number,topic,page,pages,question}=m;
   return {id,caption:m.kind==='slide'?caption:'课堂练习',number,topic,page,pages,question,interactive:m.interactive,slide:m.kind==='slide'};
 }
+export function admit(r,user){
+  const joined=isMember(r,user);
+  if(!joined)r.members.push({id:user.id,name:user.name,seat:r.members.length+1});
+  if(r.phase==='open'&&remaining(r)>0&&!r.round.audience.includes(user.id)){
+    r.round.audience.push(user.id);
+    return true;
+  }
+  return !joined;
+}
+export function pickStudent(r,filter='all'){
+  assert(['all','correct','wrong','unsubmitted'].includes(filter),'请选择点名范围');
+  const a=r.round;
+  const pool=r.members.filter(m=>{
+    if(filter==='all')return true;
+    if(!a?.audience.includes(m.id))return false;
+    const choice=a.answers[m.id]?.choice;
+    return filter==='unsubmitted'?!choice:choice&&(choice===a.paper.correct)===(filter==='correct');
+  });
+  assert(pool.length,'暂无符合条件的学生');
+  r.drawn??=[];
+  let left=pool.filter(m=>!r.drawn.includes(m.id));
+  if(!left.length){r.drawn=r.drawn.filter(id=>!pool.some(m=>m.id===id));left=pool}
+  const {id,name,seat}=left[randomInt(left.length)];
+  r.drawn.push(id);
+  r.pick={name,seat};
+}
+function projection(r,row){
+  if(r.phase!=='review'||r.round||!(row?.graded>=5)||!row.counts)return null;
+  const counts=r.position.question.options.map(({label})=>({label,count:row.counts[label]||0}));
+  return counts.some(x=>x.count)?{counts,graded:row.graded,rate:row.rate}:null;
+}
 export function snapshot(r,role,uid,remote){
   if(!active(r))return ended();
   const teacher=role==='teacher',student=role==='student';
   const {sid,cls,name,course,seq,version,paused,round,until}=r;
   const phase=visible(r);
   const s={sid,cls,name,course,seq,version,until,phase,paused,now:Date.now(),joined:r.members.length};
-  if(teacher||phase==='lobby'){
+  if(!student&&!paused){
+    s.joinOverlay=!!r.joinOverlay;
+    if(r.pick)s.pick={name:r.pick.name,seat:r.pick.seat};
+    s.showReviewStats=!!r.showReviewStats;
+    if(role==='board'&&!round&&r.prepared?.images?.length)s.preload={id:r.prepared.id,parts:r.prepared.images.length};
+  }
+  if(teacher||phase==='lobby'||s.joinOverlay){
     if(!student){s.code=r.code;s.codeUntil=r.codeUntil}
   }
   if(teacher){
@@ -62,6 +99,8 @@ export function snapshot(r,role,uid,remote){
   if(paused&&!teacher)return s;
   if(!round){
     s.content=screenContent(r.position);
+    if(role==='board'&&r.showReviewStats&&r.projection?.asset===r.position?.id&&r.projection?.graded>=5)
+      s.reviewCounts=r.projection;
     if(role==='board'&&s.content?.interactive)s.content.ticket=hash('project:'+r.screen+':'+r.position.id);
     if(teacher){s.correct=r.position?.correct;if(s.content)s.content.caption=r.position.caption}
     return s;
@@ -70,9 +109,10 @@ export function snapshot(r,role,uid,remote){
   const safe=teacher||submitted>=5;
   const reveal=phase==='revealed';
   Object.assign(s,{round:round.id,deadline:round.deadline,total,submitted,attempt:round.attempt});
-  if(phase==='practice'||teacher||student)s.content=screenContent(round.paper);
+  if(phase!=='closed'||teacher||student)s.content=screenContent(round.paper);
   if(teacher&&s.content)s.content.caption=round.paper.caption;
   if(student){
+    if(reveal&&round.answers[uid]&&round.answers[uid].choice!==round.paper.correct)s.bookmarkRound=round.id;
     s.eligible=round.audience.includes(uid);
     if(round.answers[uid])s.receipt=round.answers[uid];
   }
@@ -86,7 +126,7 @@ export function acceptAnswer(r,user,b,now=Date.now()){
   assert(a&&a.id===b.round,'这轮练习已切换',409);
   assert(a.audience.includes(user.id),'你在本轮开始后加入，可参加下一轮',403);
   const prev=a.answers[user.id];
-  if(prev){assert(prev.choice===b.choice,'已收到另一份选择，请刷新查看',409);return false}
+  if(prev?.choice===b.choice)return false;
   assert(r.phase==='open'&&now<a.deadline,'本轮已收题',409);
   assert(a.paper.question.options.some(o=>o.label===b.choice),'请选择有效选项');
   a.answers[user.id]={choice:b.choice,at:now,id:randomUUID()};
@@ -142,7 +182,7 @@ export function liveService({db,files,library}){
     // Send a first byte even when this student already has the latest view.
     res.write(role==='student'&&String(seq)===since?': ready\n\n':'data: refresh\n\n');
     group.subs.set(res,role);
-    const timeout=setTimeout(()=>res.end(),110000);
+    const timeout=setTimeout(()=>res.end(': reconnect\n\n'),110000);
     res.on('close',()=>{clearTimeout(timeout);group.subs.delete(res);if(!group.subs.size){clearTimeout(group.queued);clearInterval(group.pulse);groups.delete(sid)}});
   }
   // Reserve the digits until the same absolute deadline used by the room.
@@ -191,12 +231,20 @@ export function liveService({db,files,library}){
       return room;
     },'live-pair');
   }
+  async function practiceCursor(r,c,paper){
+    const ref=paper.ref||{},bank=paper.lectureRef?.source==='bank'?paper.lectureRef:null;
+    const unit=bank?.document||ref.unit||'';
+    Object.assign(r.last,{id:link('last',r.teacherId+':'+r.cls),course:r.course,
+      practice:{topic:paper.topic||unit,unit,questionId:bank?.question||ref.question||'',number:paper.number||null,at:Date.now()}});
+    await db.put('live-cursor',r.last,c);
+  }
   async function saveRound(r,c){
     if(!r.round)return;
     const {total,submitted,counts}=stats(r.round),right=counts.find(x=>x.label===r.round.paper.correct).count;
     const record={...r.round,savedAt:Date.now(),revealed:r.phase==='revealed',sid:r.sid,cls:r.cls,teacherId:r.teacherId,course:r.course};
     record.roundId=r.round.id;record.id=link('round',r.round.id);
     await db.put('live-round',record,c);
+    await practiceCursor(r,c,record.paper);
     r.summary.push({ref:r.round.paper.lectureRef,cls:r.cls,total,submitted,right,number:r.round.paper.number,caption:r.round.paper.caption});
     r.round=null;
   }
@@ -217,7 +265,26 @@ export function liveService({db,files,library}){
     assert(b.version===r.version,'课堂内容已变化，请确认当前画面',409);
     const ctx={db,library,room:r,user};
     const action=b.action;
-    if(action==='takeover'){
+    if(['show','rank','rankAt','lobby','ask','again','end','return'].includes(action)){
+      r.showReviewStats=false;delete r.projection;delete r.pick;
+    }
+    if(action==='toggleReviewStats'){
+      if(r.showReviewStats){r.showReviewStats=false;delete r.projection}
+      else{
+        const data=projection(r,order);
+        assert(data,'至少需要 5 份已评分作答及有效选项记录');
+        r.showReviewStats=true;r.projection={...data,asset:r.position.id};
+      }
+    }else if(action==='pickStudent'){
+      pickStudent(r,b.filter);
+    }else if(action==='clearPick'){
+      delete r.pick;
+    }else if(action==='toggleJoinOverlay'){
+      r.joinOverlay=!r.joinOverlay;
+      if(r.joinOverlay&&r.codeUntil<=Date.now()){
+        const key=await assignCode(c,'join',r.sid,r.until);r.code=key.code;r.codeUntil=key.until;
+      }
+    }else if(action==='takeover'){
       r.remote=remote;
     }else if(action==='end'){
       await saveRound(r,c);delete r.reviewOrder;r.ended=Date.now();
@@ -244,7 +311,7 @@ export function liveService({db,files,library}){
       assert(!r.round,'请先结束当前随堂练',409);
       const m=await material(ctx,b.ref,c);
       if(action==='prepare'){
-        assert(m.correct,'请选择有可靠答案的单选题');r.prepared=m;
+        assert(m.correct,'请选择有可靠答案的单选题');r.prepared=m;await practiceCursor(r,c,m);
       }else{
         delete r.reviewOrder;
         r.position=m;r.phase=m.kind==='slide'?'slides':'review';r.paused=false;
@@ -263,6 +330,7 @@ export function liveService({db,files,library}){
       }
       assert(r.members.length,'等待学生加入后再发题');
       assert(Number.isInteger(b.seconds)&&b.seconds>=15&&b.seconds<=1800,'时长应在 15 秒到 30 分钟之间');
+      await practiceCursor(r,c,paper);
       r.round={id:randomUUID(),paper,attempt,previous,deadline:Date.now()+b.seconds*1000,audience:r.members.map(x=>x.id),answers:{}};
       r.phase='open';
     }else if(action==='return'&&r.round&&r.phase!=='open'){
@@ -309,6 +377,23 @@ export function liveService({db,files,library}){
       assert(key&&key.until>Date.now(),'配对码已失效，请核对大屏',409);
       return send({until:key.until,now:Date.now()});
     }
+    if(op==='bookmark'&&role==='student'&&post){
+      const r=await db.get(idOf(b.sid));
+      assert(r?.type==='live-session'&&isMember(r,user),'无权查看课堂',403);
+      checkClass(r,classes);
+      const round=r.round?.id===b.round&&r.phase==='revealed'?r.round:await db.get(link('round',b.round));
+      assert(round&&(round===r.round||round.sid===r.sid&&round.revealed)&&round.answers[uid]&&round.answers[uid].choice!==round.paper.correct,'暂无可收藏错题',403);
+      const p=round.paper,ref=p.lectureRef;
+      const id='bookmark:live:'+hash(JSON.stringify([uid,r.course,ref]));
+      await db.tx(async c=>{
+        if(await db.get(id,c))return;
+        await db.put('question-bookmark',{id,kind:'question-bookmark',studentId:uid,source:'live',cls:r.cls,
+          assignmentId:r.sid,questionId:ref.question,version:String(ref.version),number:p.number,
+          title:'随堂练 · '+p.caption,label:p.topic,course:r.course,updatedAt:new Date().toISOString(),
+          item:{...p.question,images:p.images,format:'live',correct:p.correct,choice:round.answers[uid].choice}},c);
+      },'question-bookmarks:'+uid);
+      return send({saved:true});
+    }
     if(op==='history'&&role==='student'&&!post){
       const sid=url.searchParams.get('sid');
       assert(sid?.length===36,'请重新进入课堂',400);
@@ -316,7 +401,7 @@ export function liveService({db,files,library}){
       assert(r?.type==='live-session'&&r.ended&&isMember(r,user),'无权查看该课堂记录',403);
       checkClass(r,classes);
       const rows=await db.query("SELECT data FROM "+db.table+" WHERE kind='live-round' AND data->>'sid'=$1 AND data->>'revealed'='true' AND data->'answers' ? $2 ORDER BY created",[sid,uid]);
-      return send({records:rows.rows.map(({data:x})=>({caption:x.paper.caption,number:x.paper.number,correct:x.paper.correct,choice:x.answers[uid].choice,attempt:x.attempt}))});
+      return send({records:rows.rows.map(({data:x})=>({bookmarkRound:x.roundId,caption:x.paper.caption,number:x.paper.number,correct:x.paper.correct,choice:x.answers[uid].choice,attempt:x.attempt}))});
     }
     if(op==='history'&&role==='teacher'&&!post){
       const cls=url.searchParams.get('cls'),entry=classes.map(classInfo).find(x=>x.cls===cls);
@@ -338,8 +423,7 @@ export function liveService({db,files,library}){
           assert(b.code===r.code,'课堂码已更换，请使用新码',409);
           assert(r.codeUntil>Date.now(),'课堂码已过期，请从本班课堂加入',409);
         }
-        if(isMember(r,user))return false;
-        r.members.push({id:uid,name:user.name,seat:r.members.length+1});
+        return admit(r,user);
       },true); // Attendance is only shown on the teacher remote and board.
       return send(snapshot(r,role,uid,remote));
     }
@@ -373,6 +457,11 @@ export function liveService({db,files,library}){
     }
     if(op==='events'&&!post){subscribe(sid,res,role,room.seq,url.searchParams.get('since'));return true}
     if(op==='view'&&!post)return send(snapshot(room,role,uid,remote));
+    if(op==='roster'&&!post){
+      assert(role==='teacher','仅任课教师可查看',403);
+      const absent=(await availableStudents()).filter(x=>x.classIds?.some(k=>classKey(k)===room.cls)&&!isMember(room,x)).map(x=>({name:x.name}));
+      return send({joined:snapshot(room,role,uid,remote).people,absent});
+    }
     if(op==='options'&&!post){
       assert(role==='teacher'&&remote&&room.remote===remote,'仅当前教师遥控器可见',403);
       const ref=room.position?.lectureRef;
@@ -399,7 +488,7 @@ export function liveService({db,files,library}){
         }
         if(m.kind==='slide'){
           r.last.slides??={};
-          r.last.slides[m.ref.file]=m.ref;
+          r.last.slides[m.ref.file]={...m.ref,topic:m.topic,at:Date.now()};
         }
         Object.assign(r.last,{id:link('last',r.teacherId+':'+r.cls),[m.kind]:m.ref,asset:m.id,course:r.course,
           info:{caption:m.caption,topic:m.topic,page:m.page,number:m.number}});
@@ -415,9 +504,9 @@ export function liveService({db,files,library}){
       return send({...screenContent(r.preview),caption:r.preview.caption,correct:r.preview.correct,ref:r.preview.ref});
     }
     if((op==='image'||op==='deck')&&!post){
-      const m=role==='teacher'&&room.preview?.id===url.searchParams.get('asset')?room.preview:role==='teacher'&&room.prepared?.id===url.searchParams.get('asset')?room.prepared:room.round?.paper||room.position;
+      const m=role==='teacher'&&room.preview?.id===url.searchParams.get('asset')?room.preview:(role==='teacher'||role==='board'&&!room.round&&op==='image')&&room.prepared?.id===url.searchParams.get('asset')?room.prepared:room.round?.paper||room.position;
       assert(m&&m.id===url.searchParams.get('asset')&&(!room.paused||role==='teacher')&&
-        (role!=='board'||!room.round||room.phase==='open'),'已切换画面',409);
+        (role!=='board'||!room.round||['open','distribution','revealed'].includes(room.phase)),'已切换画面',409);
       if(op==='deck'){
         assert(user&&m.interactive,'课件不可用',403);
         return serveDeck(res,room.course,m);
@@ -430,6 +519,12 @@ export function liveService({db,files,library}){
       // Read once outside the session lock. command rechecks the class,
       // controller and version before advancing the display.
       let order;
+      if(b.action==='toggleReviewStats'&&!room.showReviewStats){
+        assert(remote&&remote===room.remote&&room.phase==='review'&&room.version===b.version,'请返回当前课堂重试',409);
+        const plan=room.reviewOrder;
+        if(plan)order=plan.rows[plan.cursor];
+        else if(room.position?.lectureRef?.source==='work')order=(await workOptions({db,user,room},availableStudents))[room.position.number-1];
+      }
       if(b.action==='rank'){
         assert(b.cls===room.cls&&remote&&room.remote===remote&&!room.round&&room.version===b.version,'请返回当前课堂重试',409);
         order=await reviewOrder({db,user,library,room},b.ref,b.limit??null,availableStudents);

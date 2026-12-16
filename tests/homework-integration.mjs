@@ -1,3 +1,4 @@
+import {passwordHash} from '../homework-server/store.mjs';
 import {weeklyDates} from '../homework/weekly-schedule.js';
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -52,6 +53,14 @@ function client() {
       );
       if (data.csrf) csrf = data.csrf;
       return data;
+    },
+    async range(file,expected,query=''){
+      const r=await fetch(base+'files/'+file.id+query,{headers:{Cookie:cookie,Range:'bytes=0-1023'}});
+      assert.equal(r.status,expected);
+      if(expected===206){
+        assert.equal(r.headers.get('content-range'),'bytes 0-1023/'+file.size);
+        assert.equal((await r.arrayBuffer()).byteLength,1024);
+      }
     },
     async upload(name, bytes, purpose) {
       const r = await fetch(
@@ -473,6 +482,33 @@ try {
   check("published grade retained during regrade", () =>
     assert.equal(retained.publishedGrade.total, 2),
   );
+  // Synthetic wrong answer in this run's disposable schema. Separate from the regrade fixture.
+  const studentId=(await student.request('me')).user.id;
+  const extra=client(),voiceWork={...publicA,id:'voice-a',type:'assignment',teacherId:actor.id,published:true,rubric:questions};
+  const stamp=new Date().toISOString();
+  for(const [kind,row] of [
+    ['user',{id:'voice-t',role:'teacher',username:'voice_teacher',password:passwordHash('local-voice-2026')}],
+    ['assignment',voiceWork],
+    ['submission',{id:'voice-s',assignmentId:voiceWork.id,studentId,status:'published',submittedAt:stamp,rubricSnapshot:questions,publishedGrade:{total:1,maxPoints:2,publishedAt:stamp,questions:[{id:'1',type:'short',maxPoints:2,score:1}]}}]
+  ])await pool.query(`INSERT INTO ${schema}.records(id,kind,data) VALUES ($1,$2,$3)`,[row.id,kind,row]);
+  await extra.request('login','POST',{username:'voice_teacher',password:'local-voice-2026'});
+  const wav=Buffer.alloc(32044);wav.write('RIFF');wav.writeUInt32LE(32036,4);wav.write('WAVEfmt ',8);
+  wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(32000,40);
+  const clip=await student.upload('test.wav',wav,'correction-audio&durationSec=2');
+  assert.equal(clip.mime,'audio/wav');
+  await student.range(clip,206);await teacher.range(clip,404);await outsider.range(clip,404);
+  await outsider.request('files/'+clip.id+'/transcribe','POST',{},403);
+  assert.equal((await student.request('files/'+clip.id+'/transcribe','POST',{})).source,'unavailable');
+  const path='mistakes/voice-a/1',audioClips=[{fileId:clip.id,mime:clip.mime,durationSec:2,waveform:[0],transcript:''}];
+  const {draft:voiceDraft}=await student.request(path+'/draft','PUT',{mutationId:'voice-draft',audioClips});
+  assert.deepEqual(voiceDraft.audioClips,audioClips);
+  await teacher.range(clip,404);await extra.range(clip,404);
+  const voice=await student.request(path,'PUT',{draftRevision:voiceDraft.revision,mutationId:'voice-send',audioClips});
+  assert.equal(voice.verification.status,'manual');
+  assert.deepEqual((await student.request(path+'/history')).entries[0].audioClips,audioClips);
+  const query='?'+new URLSearchParams({deskNote:voice.note.id,deskEntry:voice.note.corrections[0].id});
+  await teacher.range(clip,206);await teacher.range(clip,206,query);await extra.range(clip,404,query);await extra.range(clip,404);await outsider.range(clip,404);
+  check('Voice upload, private draft, manual review, history and authorized 206 ranges',()=>assert.deepEqual(voice.note.corrections[0].files,[]));
   await writeFile(
     "test-results/integration.json",
     JSON.stringify(

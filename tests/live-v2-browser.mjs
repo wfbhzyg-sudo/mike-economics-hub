@@ -1,0 +1,115 @@
+// Local PostgreSQL, actual live handler, synthetic identities and course material.
+import {createStore} from '../homework-server/store.mjs';
+import {lectureDesk} from '../homework-server/lecture-desk.mjs';
+import {liveService} from '../homework-server/live.mjs';
+import {readFile,mkdir} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {PDFDocument} from 'pdf-lib';
+import assert from 'node:assert/strict';
+const dir=process.env.CAPTURE_DIR||'test-results/live-v2';
+await mkdir(dir,{recursive:true});
+const socket=process.env.LIVE_TEST_SOCKET;
+assert.ok(socket?.startsWith('/tmp/live-v2.'));
+const schema='classqa'+Date.now();
+const db=createStore('postgresql://'+process.env.USER+'@localhost:56822/live_test?host='+encodeURIComponent(socket),schema);
+await db.init();
+const pdf=await PDFDocument.create();
+for(let i=1;i<=4;i++)pdf.addPage([800,450]).drawText('Price elasticity of demand  /  '+i,{x:50,y:275,size:32});
+const bytes=await pdf.save(),unit='micro-unit-2',students=Array.from({length:6},(_,i)=>({id:'s'+i,role:'student',name:'同学 '+i,classIds:['c']}));
+const work={id:'w',teacherId:'t',published:true,course:'micro',title:'市场均衡',classIds:['c'],rubric:[]};
+await db.put('library-unit',{id:unit,type:'library-unit',title:'Demand',topics:[{id:'2.4',title:'Elasticity'}],resources:[{kind:'slides',fileId:'pdf',pages:4,title:'Elasticity',topicId:'2.4'}]});
+await db.put('file',{id:'pdf',mime:'application/pdf',purpose:'library'});
+for(let i=1;i<=3;i++){
+ const q={id:'q'+i,number:i,unitId:unit,status:'ready',type:'choice',topic:'2.4',prompt:'Market '+i+' · When demand increases and supply remains unchanged, what happens to the equilibrium price?',options:['Increases','Decreases','Remains constant','Cannot be determined'].map((text,i)=>({label:'ABCD'[i],text})),answer:'A',correctOptions:['A']};
+ await db.put('library-question',q);work.rubric.push(q);
+}
+await db.put('assignment',work);
+for(const u of students)await db.put('submission',{id:'sub'+u.id,assignmentId:'w',studentId:u.id,choices:{q1:'A'},publishedGrade:{questions:[{id:'q1',maxPoints:1,score:1}]}});
+const slide={kind:'slide',file:'pdf',unit,page:2,version:1};
+await db.put('live-cursor',{id:'live-last:t:c',course:'micro',slide,slides:{pdf:slide},practice:{topic:'2.4',questionId:'q1'}});
+await db.put('live-round',{id:'last',cls:'c',course:'micro',paper:{lectureRef:{source:'bank',question:'q1'}}});
+const live=liveService({db,files:{read:async()=>({transformToByteArray:()=>bytes})},library:{canTeach:()=>true}});
+const server=createServer(async(req,res)=>{
+ const url=new URL(req.url,'http://local'),path=url.pathname,who=req.headers['x-fixture'];
+ const user=who==='t'?{id:'t',role:'teacher'}:students.find(x=>x.id===who);
+ const json=(res,x)=>res.setHeader('Content-Type','application/json').end(JSON.stringify(x));
+ try{
+  if(path==='/api/homework/me')return json(res,{user,csrf:'local'});
+  if(path==='/api/homework/lecture-desk/c'){
+   assert.equal(user.id,'t');
+   const value=await lectureDesk({db,user,classes:[{id:'c'}],route:['lecture-desk','c'],url,method:req.method,
+     library:{lectureQuestion:(_,id,c)=>db.get(id,c)},readBody:async()=>{let s='';for await(const chunk of req)s+=chunk;return JSON.parse(s)}});
+   return json(res,value);
+  }
+  if(path.startsWith('/api/homework/live/')){
+   return await live({req,res,user,method:req.method,rate(){},json,url,classes:[{id:'c',name:'微观 2',course:'micro'}],availableStudents:async()=>students,route:path.split('/').slice(3),
+   body:async()=>{let s='';for await(const c of req)s+=c;return JSON.parse(s)}});
+  }
+  const file=['/board','/classroom','/join'].includes(path)?'assets/live/index.html':path==='/assets/live/qr.js'?'node_modules/qrcode-generator/qrcode.js':path.slice(1);
+  assert.ok(/^(assets\/live\/[\w.-]+|assets\/mike-hub-[\w.-]+|node_modules\/qrcode-generator\/qrcode.js)$/.test(file));
+  res.setHeader('Content-Type',({'js':'text/javascript','css':'text/css','html':'text/html','svg':'image/svg+xml'})[file.split('.').at(-1)]+'; charset=utf-8').end(await readFile(file));
+ }catch(e){console.error(path,e.message);res.statusCode=e.status||500;json(res,{error:e.message})}
+});
+await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
+const base='http://127.0.0.1:'+server.address().port;
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE_URL||'playwright');
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
+const errors=[],pages=[];
+async function open(path,id,width,height){
+ const p=await browser.newPage({viewport:{width,height},hasTouch:width<=390||!id,extraHTTPHeaders:id?{'x-fixture':id}:{}});
+ p.setDefaultTimeout(5500);pages.push(p);
+ p.on('pageerror',e=>errors.push(e.message));p.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
+ await p.goto(base+path);return p;
+}
+const act=(p,a)=>p.locator('[data-act="'+a+'"]:visible').last().click();
+async function check(p,name){
+ await p.waitForTimeout(150);
+ const defects=await p.evaluate(()=>{
+   const list=[...document.querySelectorAll(document.querySelector('dialog[open]')?'dialog[open] button':'button')].map(b=>[b.getAttribute('aria-label'),b.getBoundingClientRect()]).filter(([,r])=>r.width&&r.height);
+   const issues=[];
+   for(const [i,[a,r]] of list.entries())for(const [b,o] of list.slice(i+1))if(Math.min(r.bottom,o.bottom)>Math.max(r.top,o.top)+1&&Math.min(r.right,o.right)>Math.max(r.left,o.left)+1)issues.push([a,b]);
+   if(document.documentElement.scrollWidth>innerWidth||/[\u{1f000}-\u{1faff}]/u.test(document.body.innerText))issues.push('width or emoji');
+   return issues;
+ });
+ await p.screenshot({path:dir+'/'+name+'.png'});console.log(name,defects);assert.deepEqual(defects,[]);
+}
+try{
+ const [b,t,s]=await Promise.all([open('/board','',1920,1080),open('/classroom','t',1440,900),open('/join','s0',390,844)]);
+ await t.fill('.pin',(await b.innerText('.code')).replaceAll(' ',''));await t.click('#pinform button');await act(t,'class:c');
+ await b.waitForSelector('.code');await t.waitForSelector('[data-act="slides"]');
+ const m=await open('/classroom','t',390,844);await act(m,'takeover');await m.waitForSelector('[data-act="slides"]');
+ await act(m,'slides');await m.waitForSelector('[data-format="pdf"][aria-pressed=true]');await check(m,'deck');
+ await act(m,'deck:1');await b.waitForSelector('[alt="课件第 2 页"]');
+ await act(m,'bank');assert.equal(await m.inputValue('#topic'),'2.4');
+ await m.waitForSelector('[data-act="item:1"].selected');await check(m,'bank');
+ await act(m,'item:1');await m.waitForSelector('.peek .textq');await m.click('.peek');await act(m,'include:1');
+ await act(m,'more');await act(m,'toggleJoinOverlay');await b.waitForSelector('.corner-code');await check(b,'overlay');
+ await act(m,'more');await act(m,'toggleJoinOverlay');await b.waitForSelector('.corner-code',{state:'hidden'});
+ async function post(id,op,data){
+   const r=await fetch(base+'/api/homework/live/'+op,{method:'POST',headers:{'x-fixture':id},body:JSON.stringify(data)});assert.ok(r.ok);return r.json();
+ }
+ const code=(await m.evaluate(async()=>{const d=await (await fetch('/api/homework/live/bootstrap')).json();return (await (await fetch('/api/homework/live/view?sid='+d.classes[0].sid)).json()).code}));
+ const {sid}=await post('s1','join',{code});await m.waitForSelector('[data-act="ask"]:enabled');await check(m,'remote-phone');await act(m,'ask');
+ await b.waitForSelector('[data-clock]');await s.fill('.pin',code);await s.click('#pinform button');await act(s,'pick:A');await act(s,'submit');await s.waitForSelector('.mint');await act(s,'pick:B');await act(s,'submit');
+ await s.getByText('已收到选择 B',{exact:false}).waitFor();
+ await Promise.all(students.slice(1,5).map(async u=>{const v=await post(u.id,'join',{sid});await post(u.id,'submit',{sid,round:v.round,choice:u.id==='s1'?'B':'A'})}));
+ await check(s,'student');await m.waitForSelector('.complete');await act(m,'close');await act(m,'publish');await b.waitForSelector('.result');await act(m,'reveal');await b.waitForSelector('.answer-right');await check(b,'result');await check(m,'distribution');
+ await s.locator('[data-act^="saveLive"]').click();await s.getByText('已收藏').waitFor();
+ await b.click('[data-tool="pen"]');await b.mouse.move(150,210);await b.mouse.down();await b.mouse.move(300,270);await b.mouse.up();await b.waitForSelector('.board-tools path[stroke]');await b.click('[data-tool="erase"]');assert.equal(await b.locator('.board-tools>svg path').count(),0);
+ await act(m,'roster');await act(m,'draw:all');await b.waitForSelector('.pick-card');await check(b,'pick');
+ await act(b,'hidePick');await b.waitForSelector('.pick-card',{state:'hidden'});
+ await b.setViewportSize({width:3840,height:2160});await check(b,'result-4k');
+ await b.setViewportSize({width:1920,height:1080});await act(m,'return');await m.waitForSelector('[data-act="plus"]');await act(t,'takeover');
+ await t.waitForSelector('[data-act="plus"]');await t.keyboard.press('PageDown');await b.waitForSelector('[alt="课件第 3 页"]');await t.keyboard.press('b');await b.getByText('请看老师').waitFor();await t.keyboard.press('.');await b.waitForSelector('[alt="课件第 3 页"]');
+ await act(t,'works');await act(t,'work:0');await t.waitForSelector('[data-act="toggleReviewStats"]');await check(t,'remote-desktop');await act(t,'toggleReviewStats');await b.waitForSelector('.result');await t.keyboard.press('ArrowRight');await b.getByText(/Market 2/).first().waitFor();assert.equal(await b.locator('.result').count(),0);
+ await act(t,'slides');await t.click('[data-format="interactive"]');await act(t,'deck:0');await b.waitForSelector('iframe[data-page]');await act(t,'toggleJoinOverlay');await b.waitForSelector('.corner-code');await check(t,'remote-interactive');
+ await act(t,'more');await act(t,'confirmEnd');await act(t,'end');
+ await t.waitForSelector('[data-act="batch"]');await check(t,'summary');
+ await act(t,'batch');await t.waitForSelector('[data-act="add:0"]:disabled');
+ const desk=await db.get('lecture-desk:'+JSON.stringify(['t','c']));
+ assert.deepEqual(desk.lists[0].items.map(x=>x.question),['q2']);
+ assert.deepEqual(errors,[]);console.log('PASS classroom');
+}finally{
+ for(const p of pages)console.log(p.url(),(await p.innerText('body').catch(()=>'' )).slice(0,140));
+ console.log(errors);await browser.close();server.closeAllConnections();server.close();await db.pool.end();
+}

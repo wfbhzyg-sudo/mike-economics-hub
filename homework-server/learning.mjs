@@ -68,7 +68,7 @@ export function mistakeRows(submissions, assignments, notes=[], bindings=[], {pr
       const submittedAt = record.effective.submittedAt || record.effective.createdAt;
       const sameSubmission = last && (last.submissionId ? last.submissionId === record.effective.id : !submittedAt || last.createdAt >= submittedAt);
       const feedback=sameSubmission ? correctionFeedback(raw||fallback,last) : null;
-      const submitted=Boolean(sameSubmission && (last.text?.trim() || last.choice || last.files?.length));
+      const submitted=Boolean(sameSubmission && (last.text?.trim() || last.choice || last.files?.length || last.audioClips?.length));
       const progressStatus=!submitted || feedback?.state==='incorrect' ? 'todo' : meta.status==='mastered' ? 'mastered' : 'review';
       const lastCorrectionAt=submitted ? last.createdAt : undefined;
       if(progressOnly){rows.push({...policy,submissionId:record.effective.id,questionId:q.id,progressStatus,lastCorrectionAt,...(feedback?{correctionFeedback:{state:feedback.state}}:{})});continue;}

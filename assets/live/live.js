@@ -1,7 +1,11 @@
 import {draw,project,slideTarget} from './deck.js';
+import {deckProgress,bankProgress,workProgress,remoteKey} from './progress.js';
+import {boardTools} from './board-ink.js';
 import {icons} from './icons.js';
 const $=s=>document.querySelector(s),app=$('#app'),panel=$('#panel'),url=new URL(location.href);
 const board=url.pathname==='/board',api='/api/homework/live/';
+const tools=board?boardTools():null;
+const center=()=>requestAnimationFrame(()=>panel.querySelector('.selected')?.scrollIntoView({block:'center',behavior:'instant'}));
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ic=s=>icons[s]||'';
 const btn=(a,t,i='',style='',disabled=false,label='')=>'<button type="button" class="'+style+'" data-act="'+h(a)+'" '+(disabled?'disabled':'')+' aria-label="'+h(label||t||({'plus':'下一页','minus':'上一页','dismiss':'关闭','more':'课堂选项','exit':'返回'}[a]||a))+'">'+ic(i)+h(t)+'</button>';
@@ -73,6 +77,7 @@ function deckSource(m){
 async function media(m,key,preview=false,owner=panel){
  if(!m)return '';
  if(!preview&&m.id!==shown){release();shown=m.id}
+ if(!preview&&warm?.id===m.id){items=warm.images;warm=null}
  const images=preview?new Map():items;
  if(m.interactive)return '<div class="deck-slot" data-topic="'+h(m.topic)+'"></div>';
  if(preview)owner.addEventListener('close',()=>{for(const v of images.values())v.then(x=>URL.revokeObjectURL(x)).catch(()=>{})},{once:true});
@@ -89,7 +94,28 @@ async function media(m,key,preview=false,owner=panel){
  }));
  const q=m.question;
  return '<div class="media '+(count>1?'many':'')+'" data-act="zoom">'+src.map((v,i)=>'<img alt="'+(m.slide?'课件第 '+m.page+' 页':'原题切片 '+(i+1))+'" src="'+h(v)+'">').join('')+
- (q?.prompt?div('textq',h(q.prompt)+(!count&&(!room.round||role!=='student')?q.options.map(o=>'<div><b>'+h(o.label)+'</b>'+h(o.text)+'</div>').join(''):'') ):'')+'</div>'
+ (q?.prompt?div('textq '+density(q),h(q.prompt)+(!count&&(!room.round||role!=='student')?q.options.map(o=>'<div data-label="'+h(o.label)+'"><b>'+h(o.label)+'</b>'+h(o.text)+'</div>').join(''):'') ):'')+'</div>'
+}
+function density(q){
+ const length=q.prompt.length+q.options.reduce((n,x)=>n+x.text.length,0);
+ return length>650?'dense':length>280?'medium':'';
+}
+let warm;
+function preload(s){
+ const p=s.preload;
+ if(warm&&warm.id!==p?.id){
+   for(const task of warm.images.values())task.then(url=>URL.revokeObjectURL(url)).catch(()=>{});
+   warm=null;
+ }
+ if(!p||warm)return;
+ const cache=warm={id:p.id,images:new Map()};
+ (window.requestIdleCallback||setTimeout)(async()=>{
+   for(let i=0;i<p.parts&&warm===cache&&room?.preload?.id===p.id;i++){
+     const task=call('image'+prefix()+'&asset='+encodeURIComponent(p.id)+'&part='+i,null,{image:true}).then(blob=>URL.createObjectURL(blob));
+     cache.images.set(i,task);
+     try{await task}catch{cache.images.delete(i);break}
+   }
+ });
 }
 function qr(pair,c){
  const dest=new URL(pair?'/classroom':'/join',location.origin);dest.searchParams.set(pair?'pair':'code',c);
@@ -113,15 +139,34 @@ function distribution(s){
  return div('bars',s.counts.map(o=>div('bar '+(o.label===s.correct?'right':''),'<b>'+h(o.label)+'</b>'+meter(o.count,s.submitted)+'<b>'+o.count+'</b>')).join(''))
 }
 const percent=s=>s.submitted?Math.round(100*s.counts.find(x=>x.label===s.correct).count/s.submitted)+'%':'—';
+function split(s,pic){
+ const wrong=s.correct&&s.counts.filter(x=>x.label!==s.correct&&x.count).sort((a,b)=>b.count-a.count)[0]?.label;
+ const marks=s.correct?s.counts.map(x=>'<b data-label="'+h(x.label)+'">'+h(x.label)+'</b>').join(''):'';
+ return div('result',div('original',pic+(s.content.question.parts&&marks?div('answer-key',marks):''))+
+   div('result-stats',title(s.correct?'正确选项 '+s.correct:s.graded?'本班选择':'全班选择')+
+    number(s.graded?(Number.isFinite(s.rate)?Math.round(s.rate)+'%':s.graded+' 份'):s.correct?percent(s):s.submitted+' 人')+distribution(s)))
+  .replaceAll('data-label="'+s.correct+'"','class="answer-right"').replaceAll('data-label="'+wrong+'"','class="answer-wrong"');
+}
+let hiddenPick='';
+const pickKey=s=>s?.pick?[s.sid,s.version,s.pick.seat].join(':'):'';
+function overlays(s){
+ let el=$('#float-layer');
+ if(!el){el=document.createElement('aside');el.id='float-layer';document.body.append(el)}
+ const joined=s?.joinOverlay&&s.code&&s.phase!=='lobby'&&s.codeUntil>serverNow();
+ el.innerHTML=(joined?div('corner-code','<b>'+code(s.code)+'</b>'+qr(false,s.code)+s.joined+' 人已加入'):'')+
+   (s?.pick&&pickKey(s)!==hiddenPick?div('pick-card','<b>'+h(s.pick.name)+'</b>'+h(s.pick.seat)+' 号'+btn('hidePick','','X','',false,'关闭点名')):'');
+ tools(s?.content?s.content.id+':'+s.phase:'');
+}
 function display(s,pic){
  if(s.paused)return hero(s.name,message('请看老师'));
  if(s.phase==='lobby')return lobby(s);
+ if(s.reviewCounts)return div('scene lecture',split({...s,...s.reviewCounts,submitted:s.reviewCounts.graded},pic));
  if(!s.round)return div('scene lecture',pic);
  if(s.phase==='closed')return hero(s.name,message('已收题','请和同桌讨论你的判断依据'),line('随堂练','<b>'+s.submitted+' / '+s.total+' 已交</b>'));
  const top=div('deskh',badge('随堂练 · 第 '+s.attempt+' 轮')+div('key',status(s.submitted+' / '+s.total+' 已交')+(s.phase==='practice'?ic('Timer')+clock:'')));
  if(s.phase==='practice')return div('scene',top+pic+meter(s.submitted,s.total));
- if(!s.counts)return hero(s.name,message(s.correct?'正确选项 '+s.correct:'已收题','请说说你的判断依据'));
- return div('scene',top+div('result','<div><h1>'+(s.correct?'正确选项 '+h(s.correct):'全班选择')+'</h1>'+number(s.correct?percent(s):s.submitted)+'<p>'+(s.correct?'答对比例':'人已提交')+'</p></div>'+distribution(s)))
+ if(!s.counts)return div('scene',top+(s.correct?title('正确选项 '+s.correct):'')+pic);
+ return div('scene',top+split(s,pic))
 }
 const serverNow=()=>performance.now()+nowDiff;
 const calibrate=s=>{if(Number.isFinite(s.now))nowDiff=s.now-performance.now()};
@@ -133,6 +178,18 @@ function studentReturn(){
 const exitLabel=()=>studentReturn().startsWith('/?')?'返回书桌':'返回我的学习';
 const backLink=()=>'<a href="'+(role==='teacher'?'/teacher/':'/homework/')+'">'+ic('ChevronLeft')+(role==='teacher'?'工作台':'我的学习')+'</a>';
 let historyRows=[],historyCls='',privateItem;
+function bookmark(sid,round){
+ const saved=!!storage.get('saved:'+uid+round);
+ return btn('saveLive:'+sid+':'+round,saved?'已收藏':'加入收藏','BookOpen','',saved);
+}
+function pack(rows){
+ const eligible=rows.flatMap((x,i)=>{
+   const right=x.right??x.counts?.find(y=>y.label===x.correct)?.count;
+   return x.ref&&x.submitted&&right/x.submitted<.7?
+     ['<label><input data-low type="checkbox" value="'+i+'" checked>'+h(x.caption)+' · 第 '+h(x.number)+' 题 · '+Math.round(100*right/x.submitted)+'%</label>']:[];
+ });
+ return eligible.length?div('card low',title('正确率低于 70%')+eligible.join('')+btn('batch','加入讲评题单','Plus','primary')):'';
+}
 function entry(){
  const teach=role==='teacher';
  selected='';
@@ -171,15 +228,15 @@ async function records(cls){
  const g=generation,data=await call('history?cls='+encodeURIComponent(cls));
  if(g!==generation)return;
  historyRows=data.records;historyCls=cls;
- app.innerHTML=frame(backLink()+title('课堂记录'),title(data.name)+(historyRows.map((x,i)=>div('card',line(badge(new Date(x.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})),h(x.submitted)+' / '+h(x.total)+' 已交')+'<h3>'+h(x.caption)+' · 第 '+h(x.number)+' 题</h3>'+distribution(x)+btn('add:'+i,'加入讲评题单','BookOpen'))).join('')||message('还没有课堂记录')));
+ app.innerHTML=frame(backLink()+title('课堂记录'),title(data.name)+pack(historyRows)+(historyRows.map((x,i)=>div('card',line(badge(new Date(x.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})),h(x.submitted)+' / '+h(x.total)+' 已交')+'<h3>'+h(x.caption)+' · 第 '+h(x.number)+' 题</h3>'+distribution(x)+btn('add:'+i,'加入讲评题单','BookOpen'))).join('')||message('还没有课堂记录')));
 }
 async function addToQueue(i){
  const path='/api/homework/lecture-desk/'+encodeURIComponent(historyCls);
  const desk=await call(path+'?view=paper');
  const ref=historyRows[i].ref;
- const b=$('[data-act="add:'+i+'"]');
+ const b=$('[data-act="add:'+i+'"]');if(b?.disabled)return;
  const list=desk.lists.find(l=>l.id===desk.active);
- if(!list.items.some(x=>x.document===ref.document&&x.question===ref.question&&x.source===ref.source))await call(path,{action:'add',ref,revision:desk.revision,list:desk.active});
+ if(!list.items.some(x=>x.document===ref.document&&x.question===ref.question&&x.source===ref.source&&x.version===ref.version))await call(path,{action:'add',ref,revision:desk.revision,list:desk.active});
  b.textContent='已在讲评题单';b.disabled=true;
 }
 function slideControls(m,preview=false){
@@ -241,13 +298,13 @@ async function invitations(g){
 }
 function choices(s){
  const opts=s.content.question.options;
- const lock=s.phase!=='practice'||s.receipt||!s.eligible;
+ const lock=s.phase!=='practice'||!s.eligible;
  return div('choices '+(opts.some(o=>o.text)?'':'compact'),opts.map(o=>
  '<button type="button" data-act="pick:'+o.label+'" aria-pressed="'+(chosen===o.label)+'" class="choice'+(chosen===o.label?' active':'')+(s.correct===o.label?' right':'')+'" '+(lock?'disabled':'')+'><b>'+o.label+'</b>'+h(o.text)+(s.correct===o.label?ic('Check'):'')+'</button>').join(''))
 }
 function student(s,pic){
  const open=s.phase==='practice';
- const head=mainHeading(s.name,open&&!s.receipt?'<b>'+clock+'</b>':status(s.receipt?'已提交':s.round?'已收题':'已加入'),btn('exit','','LogOut','minimal'));
+ const head=mainHeading(s.name,open?'<b>'+clock+'</b>':status(s.receipt?'已提交':s.round?'已收题':'已加入'),btn('exit','','LogOut','minimal'));
  if(s.paused)return frame(head,message('请看老师','老师已暂停展示'));
  if(s.phase==='lobby')return frame(head,message('已加入课堂','老师开始讲评或发题后，内容会自动出现。'));
  const mark=line(badge(s.round?'随堂练 · 第 '+s.attempt+' 轮':s.content.slide?'课件 · 第 '+s.content.page+' 页':'讲评 · 第 '+s.content.number+' 题'),btn('zoom','放大','Maximize','mini'));
@@ -258,6 +315,8 @@ function student(s,pic){
    else if(!s.eligible)body+=div('mint','本轮已开始，你可以从下一轮参与。');
    else if(open)foot=btn('submit','提交选择 '+chosen,'Send','primary',!chosen);
    else body+=div('mint','本轮未交'+(chosen?'，本机暂存选择 '+h(chosen):''));
+   if(open&&s.eligible&&s.receipt&&chosen!==s.receipt.choice)foot=btn('submit','改选并提交 '+chosen,'Send','primary');
+   if(s.bookmarkRound)body+=bookmark(s.sid,s.bookmarkRound);
    if(s.correct)body+=div('card',title(s.receipt?.choice===s.correct?'答对了 · '+s.correct:'正确选项 '+s.correct));
    if(s.counts)body+=div('card',title('全班选择')+distribution(s))
  }
@@ -312,7 +371,7 @@ function reviewStats(s){
  }).join('');
  const unknown=(counts.unknown||0)+Object.keys(counts).filter(k=>/^[A-J]$/.test(k)&&!labels.includes(k)).reduce((sum,k)=>sum+counts[k],0);
  const other=[counts.blank?'未作答 '+counts.blank+' 人':'',unknown?'未记录选项 '+unknown+' 份':'',counts.multi?'多选按各项计数':''].filter(Boolean);
- return head+'<div class="option-shares" aria-label="本班选项分布">'+blocks+'</div>'+(other.length?'<small>'+other.join(' · ')+'</small>':'')
+ return head+'<div class="option-shares" aria-label="本班选项分布">'+blocks+'</div>'+(other.length?'<small>'+other.join(' · ')+'</small>':'')+(row.graded>=5?btn('toggleReviewStats',s.showReviewStats?'隐藏投屏分布':'投屏匿名分布','ChartNoAxesColumn','mini'):'')
 }
 function teacher(s,pic){
  const head=mainHeading(s.name,status(s.ack===s.version?'大屏同步':'等待大屏',s.ack!==s.version),btn('more','','Ellipsis','minimal'));
@@ -325,11 +384,11 @@ function teacher(s,pic){
    let note=s.previous?div('mint','上一轮 '+s.previous.right+' / '+s.previous.submitted+' 答对'):'';
    if(!answering&&s.submitted<5)note+=div('mint','少于 5 份提交，不投屏分布。');
    const body=summary+bars+note+div('pair',btn('roster','提交情况','Users')+btn('zoom','查看题目','BookOpen'));
-   const foot=answering?div('pair',btn('extend','加 30 秒','Timer')+btn('close','收题','LockKeyhole','primary')):
+   const foot=answering?div('pair',btn('extend','加 30 秒','Timer')+(s.total>0&&s.submitted>=s.total?btn('close','全员已交 · 立即收题','','green complete'):btn('close','收题','LockKeyhole','primary'))):
     (s.phase==='closed'&&s.submitted>=5?btn('publish','展示分布','ChartNoAxesColumn','primary'):'')+
     (s.phase!=='revealed'?div('pair',btn('again','再投一次','RefreshCw')+btn('reveal','揭晓答案 '+s.correct,'Eye','green')):'')+
     btn('return',s.position?.page?'回到课件第 '+s.position.page+' 页':s.position?'回到讲评':'返回本节课','ChevronLeft',s.phase==='revealed'?'primary':'');
-   return frame(head,body,foot)
+   return frame(head,div('round-preview',pic)+div('round-data',body),foot,'remote in-round')
  }
  const ref=currentRef(),slides=ref?.kind==='slide',order=s.reviewOrder;
  if(s.paused)return frame(head,message('大屏已息屏','恢复后继续当前内容。'),btn('pause','恢复放映','Play','primary'));
@@ -358,10 +417,10 @@ function teacher(s,pic){
    const sort=ref.kind==='work'||ref.kind==='queue'
      ?btn(order?'rankList':'rank',order?.limit?'≤'+order.limit+'% ↑':'正确率 ↑','',order?'rank-on':'rank-start'):'';
    const nav=div('pair remote-links',btn('works','作业','BookOpen')+btn('slides','课件','Presentation')+btn('roster',s.joined+' 人','Users'));
-   return frame(head,main,div('aux',motion+sort+prepared)+controls+nav+practice,'remote')
+   return frame(head,main,div('aux',motion+sort+prepared)+controls+div('remote-side',nav+practice+btn('toggleJoinOverlay',s.joinOverlay?'隐藏加入码':'叠加加入码','Users','wide-only')),'remote')
  }
  const launch=info.queue.length?div('pair',btn('rankQueue','按正确率 ↑ 讲评')+btn('review','继续讲评','Play','primary')):btn('works','选择作业','Play','primary');
- return frame(head,main+prepared,s.prepared?practice:launch)
+ return frame(head,main+prepared,s.prepared?practice:launch,'lobby-remote')
 }
 
 function tick(){
@@ -369,12 +428,13 @@ function tick(){
  const end=room?.phase==='practice'?room.deadline:!room&&board?waitId:0;
  if(end){
    const seconds=Math.max(0,Math.ceil((end-now)/1000));
-   document.querySelectorAll('[data-clock]').forEach(e=>e.textContent=time(seconds));
+   document.querySelectorAll('[data-clock]').forEach(e=>{e.textContent=time(seconds);e.classList.toggle('urgent',seconds<=10)});
    if(!seconds&&room&&!fetching)refresh();
  }
+ if(board&&room?.codeUntil<=now)$('.corner-code')?.remove();
  if(!offlineAt&&room?.phase==='lobby'&&room.codeUntil<=now&&app.querySelector('.code'))paint();
  if(offlineAt&&performance.now()-offlineAt>20000&&board&&!app.querySelector('.waiting')){
-   ++renderId;app.innerHTML=div('waiting','连接中断，暂时息屏');lastAck=0;
+   ++renderId;overlays(null);app.innerHTML=div('waiting','连接中断，暂时息屏');lastAck=0;
  }
 }
 setInterval(tick,450);
@@ -403,13 +463,14 @@ async function paint(){
    if(clear)scrollTo(0,0);
    tick();
    if(board){
+     overlays(s);
      await Promise.all([...app.querySelectorAll('img:not(.key img)')].map(e=>e.decode()));
      if(key!==renderId)return;
      const imgs=[...app.querySelectorAll('.scene .media.many img')];
      if(imgs.length===2&&imgs.every(img=>img.naturalWidth/img.naturalHeight>1.7))imgs[0].parentElement.classList.add('wide');
      if(lastAck===s.version)return;
      lastAck=s.version;
-     try{await call('ack',{version:s.version})}catch{lastAck=0}
+     try{await call('ack',{version:s.version});if(key===renderId)preload(s)}catch{lastAck=0}
    }
  }catch(e){
    if(key!==renderId)return;
@@ -424,16 +485,17 @@ function stop(){
  shown='';app.currentMarkup=null;chosen='';otherClass=null;loading=null;panel.close();release();offline(false)
 }
 function finish(summary){
+ if(board){overlays(null);preload({})}
  if(role==='teacher')storage.set('live-pending','');
  if(role==='student'&&room?.round)storage.set(draft(),'');
  const finished=room?.sid;
  historyRows=summary||[];historyCls=room?.cls;
  stop();app.innerHTML=board?hero('',message('下课了','本次课堂已断开')):frame(title(role==='teacher'?'课堂小结':'我的学习'),message('本节课已结束')+
-  (summary?.length?div('card',summary.map((r,i)=>div('summary',line('<b>第 '+(i+1)+' 轮</b>',badge(r.submitted+' / '+r.total+' 已交'))+h(r.caption)+' · 第 '+h(r.number)+' 题<p>'+r.right+' 人答对</p>'+(r.ref?btn('add:'+i,'加入讲评题单','BookOpen','mini'):''))).join('')):''),role==='teacher'?btn('home','换班开课','ChevronLeft','primary'):btn('exit',exitLabel(),'ChevronLeft','primary'));
+  pack(historyRows)+(summary?.length?div('card',summary.map((r,i)=>div('summary',line('<b>第 '+(i+1)+' 轮</b>',badge(r.submitted+' / '+r.total+' 已交'))+h(r.caption)+' · 第 '+h(r.number)+' 题<p>'+r.right+' 人答对</p>'+(r.ref?btn('add:'+i,'加入讲评题单','BookOpen','mini'):''))).join('')):''),role==='teacher'?btn('home','换班开课','ChevronLeft','primary'):btn('exit',exitLabel(),'ChevronLeft','primary'));
  if(role==='student'&&finished){
    const host=app.querySelector('.main');
    call('history?sid='+encodeURIComponent(finished)).then(({records})=>{
-     if(host?.isConnected&&records?.length)host.insertAdjacentHTML('beforeend',div('card',title('本节已揭晓')+records.map(x=>line('<b>第 '+h(x.number)+' 题 · 第 '+h(x.attempt)+' 轮</b>',badge('我选 '+h(x.choice)+' · 正确 '+h(x.correct)))).join('')));
+     if(host?.isConnected&&records?.length)host.insertAdjacentHTML('beforeend',div('card',title('本节已揭晓')+records.map(x=>line('<b>第 '+h(x.number)+' 题 · 第 '+h(x.attempt)+' 轮</b>',badge('我选 '+h(x.choice)+' · 正确 '+h(x.correct)))+(x.choice!==x.correct?bookmark(finished,x.bookmarkRound):'')).join('')));
    }).catch(()=>{});
  }
  if(board){
@@ -463,7 +525,7 @@ async function update(s){
  }
  document.documentElement.dataset.theme=s.course;
  if(role==='student'&&s.round){
-  if(s.receipt){chosen=s.receipt.choice;storage.set(draft(),'')}
+  if(s.receipt){chosen=storage.get(draft())||s.receipt.choice}
   else chosen=storage.get(draft())||''
  }
  if(!prev){lastAck=0;watch(generation)}
@@ -473,7 +535,7 @@ async function update(s){
    return
  }
  if(role==='teacher'&&s.control&&!prev?.control&&info)await pendingPreview();
- if(panel.open&&panel.dataset.kind==='roster')roster();
+ if(panel.open&&panel.dataset.kind==='roster'&&prev?.seq!==s.seq)roster().catch(()=>{});
  if(!prev||prev.seq!==s.seq||!app.currentMarkup||board&&!lastAck||app.querySelector('.waiting')){
    // Let a newer display update supersede a slow attachment or initial iframe.
    const painted=paint();
@@ -503,7 +565,7 @@ async function watch(g){
  while(g===generation&&room){
    if(!navigator.onLine){await sleep(500);continue}
    stream=new AbortController();
-   let guard;
+   let guard,planned=false;
    try{
     const connection=stream;
     const since=role==='student'&&Number.isSafeInteger(room.seq)?'&since='+room.seq:'';
@@ -519,12 +581,14 @@ async function watch(g){
       rest+=decoder.decode(value,{stream:true});
       if(rest.includes('\n\n')){
         const split=rest.lastIndexOf('\n\n');
+        if(rest.slice(0,split).includes(': reconnect'))planned=true;
         if(rest.slice(0,split).includes('data:'))refresh();
         rest=rest.slice(split+2)
       }
     }
-   }catch{if(g===generation){offline(true);await sleep(300);if(g===generation)refresh()}}
+   }catch{if(!planned&&g===generation){offline(true);await sleep(300);if(g===generation)refresh()}}
    clearTimeout(guard);if(g!==generation)return;
+   if(planned)continue;
    await sleep(Math.min(5000,450*2**attempts++))
  }
 }
@@ -611,8 +675,13 @@ async function command(action,data={}){
 const slideRef=(d,page=1,last)=>({kind:'slide',unit:d.unit,file:d.ref,version:d.version,page,...(d.interactive?{step:last?.step||1,lang:last?.lang||'en'}:{})});
 const queueRef=i=>({kind:'queue',key:info.queue[i].key});
 const show=ref=>command('show',{ref});
-function roster(){
- dialog('本班学生 · '+room.joined,room.people.length?div('card',room.people.map(x=>line('<span>'+x.seat+'　'+h(x.name)+'</span>',x.submitted?status('已交'):room.round?badge(x.participating?'未交':'旁听'):status('已加入'))).join('')):'等待学生加入');
+let rosterToken=0;
+async function roster(){
+ const token=++rosterToken,s=room;
+ const {joined,absent}=await call('roster'+prefix());
+ if(s.sid!==room?.sid||token!==rosterToken||room.version!==s.version)return;
+ const actions=btn('draw:all','随机点名','Users')+(s.round?btn('draw:correct','答对')+btn('draw:wrong','答错')+btn('draw:unsubmitted','未交'):'')+(s.pick?btn('clearPick','结束点名'):'');
+ dialog('本班学生 · '+(joined.length+absent.length),div('draw-actions',actions)+title('已加入 · '+joined.length)+div('card',joined.map(x=>line('<span>'+x.seat+'　'+h(x.name)+'</span>',x.submitted?status('已交'):s.round?badge(x.participating?'未交':'旁听'):status('已加入'))).join('')||'等待学生加入')+title('未加入 · '+absent.length)+div('card',absent.map(x=>h(x.name)).join('　')||'全员已加入'));
  panel.dataset.kind='roster'
 }
 function rateText(row){
@@ -622,7 +691,8 @@ function rateText(row){
 function works(){
  const mode='<div class="work-order"><button type="button" data-order="original" aria-pressed="true">原题序</button><button type="button" data-order="rank" aria-pressed="false">正确率 ↑</button>'+
    '<select aria-label="本班正确率上限"><option value="">全部题目</option>'+[20,40,60,80].map(n=>'<option value="'+n+'">≤ '+n+'%</option>').join('')+'</select></div>';
- dialog('本班作业',info.works.length?mode+menu(info.works.map((a,i)=>choiceRow('work:'+i,a.title,a.count+' 道题','BookOpen'))):'暂无已发布作业','order-dialog');
+ const last=workProgress(room,info.works);
+ dialog('本班作业',info.works.length?mode+menu(info.works.map((a,i)=>choiceRow('work:'+i,a.title,last?.document===a.id&&last.version===a.version?'上次讲至第 '+(last.index+1)+' / '+a.count+' 题':a.count+' 道题','BookOpen',last?.document===a.id))):'暂无已发布作业','order-dialog');
  if(!info.works.length)return;
  const picker=panel.querySelector('select');
  function setMode(value){
@@ -631,7 +701,7 @@ function works(){
  }
  for(const b of panel.querySelectorAll('[data-order]'))b.onclick=()=>setMode(b.dataset.order);
  picker.onchange=()=>setMode('rank');
- panel.scrollTop=0
+ center()
 }
 function rankedList(){
  const {rows,cursor,limit}=room.reviewOrder;
@@ -642,19 +712,31 @@ function rankedList(){
  panel.scrollTop=0
 }
 function deckList(){
- const decks=info.decks;
+ const decks=info.decks,target=deckProgress(room,decks),live=currentRef()?.file;
  const both=decks.some(d=>d.interactive)&&decks.some(d=>!d.interactive);
- dialog('课件放映',(both?'<div class="pair formats"><button data-format="interactive">互动课件</button><button data-format="pdf">原版 PDF</button></div>':'')+'<div id="decks"></div>');
+ const index=decks.findIndex(d=>d.ref===target?.file);
+ const resume=index>=0&&!live?btn('deck:'+index,'继续上次进度 · 第 '+target.page+' 页','Play','primary'):'';
+ dialog('课件放映',resume+(both?'<div class="pair formats"><button data-format="interactive">互动课件</button><button data-format="pdf">原版 PDF</button></div>':'')+(decks.length>8?'<input id="deckSearch" type="search" placeholder="搜索课件">':'')+'<div id="decks"></div>');
+ let tab=!!decks[index<0?0:index]?.interactive;
  function fill(interactive){
+   tab=interactive;
+   const term=$('#deckSearch')?.value.trim().toLowerCase()||'';
    for(const b of panel.querySelectorAll('[data-format]'))b.setAttribute('aria-pressed',String((b.dataset.format==='interactive')===interactive));
-   $('#decks').innerHTML=decks.length?menu(decks.flatMap((d,i)=>both&&!!d.interactive!==interactive?[]:[choiceRow('deck:'+i,d.title,d.pages+' 页','Presentation',d.ref===currentRef()?.file)])):'本学科还没有可放映的课件';
-   panel.scrollTop=0;
+   const rows=decks.flatMap((d,i)=>{
+     if(both&&!!d.interactive!==tab||!d.title.toLowerCase().includes(term))return [];
+     const last=i===index?target:room.last.slides?.[d.ref];
+     const label=i===index?(live?'当前放映 · ':'最新进度 · '):'';
+     return [choiceRow('deck:'+i,d.title,label+(last?'已讲至第 '+last.page+' / '+d.pages+' 页':d.pages+' 页'),'Presentation',i===index)];
+   });
+   $('#decks').innerHTML=rows.length?menu(rows):'没有匹配的课件';
+   center();
  }
  for(const b of panel.querySelectorAll('[data-format]'))b.onclick=()=>fill(b.dataset.format==='interactive');
- fill(true);
+ if($('#deckSearch'))$('#deckSearch').oninput=()=>fill(tab);
+ fill(tab);
 }
 function selectRow(i){
- const d=info.decks[i],last=room.last.slides?.[d.ref]||room.last.slide;
+ const d=info.decks[i],last=deckProgress(room,[d]);
  if(last?.file===d.ref&&(last.page>d.pages||last.version&&last.version!==d.version)){
    dialog('课件已更新',btn('restartDeck:'+i,'从第一页放映','Play','primary'));return
  }
@@ -692,13 +774,13 @@ async function bankList(){
    const g=generation,v=room.version;
    const data=await call('catalog'+prefix()+'&bank=1');
    if(g!==generation||room.version!==v)return;
-   info.bank=data.bank;
+   info.bank=data.bank;info.practicedIds=data.practicedIds;
  }
- const rows=info.bank,topics=[...new Set(rows.map(x=>x.topic||x.unit))],first=room.content?.topic||info.decks[0]?.topic;
+ const rows=info.bank,topics=[...new Set(rows.map(x=>x.topic||x.unit))],first=bankProgress(room,info).first;
  const opt=topics.map(t=>'<option value="'+h(t)+'" '+(t===first?'selected':'')+'>'+h(t)+'</option>').join('');
  dialog('选择随堂练','<label>Topic<select id="topic">'+opt+'</select></label><label>每轮时长<select name="length">'+[30,60,80,120,180,300].map(t=>'<option value="'+t+'" '+(t===sec?'selected':'')+'>'+t+' 秒</option>').join('')+'</select></label><div id="papers"></div>');
- const fill=()=>{candidate=null;const k=$('#topic').value;const selected=rows.flatMap((x,i)=>(x.topic||x.unit)===k?[div('bank-row',choiceRow('item:'+i,'第 '+(x.num||i+1)+' 题',x.title,'Eye'))]:[]);
- $('#papers').innerHTML=selected.length?menu(selected):'暂无已核对的单选题'};
+ const fill=()=>{candidate=null;const k=$('#topic').value;const {done,next,left}=bankProgress(room,info,k);const selected=rows.flatMap((x,i)=>(x.topic||x.unit)===k?[div('bank-row',choiceRow('item:'+i,'第 '+(x.num||i+1)+' 题',(done.has(x.id)?'已练过 · ':'')+(x.title||''),'Eye',x===next))]:[]);
+ $('#papers').innerHTML=selected.length?div('mint','已定位至当前进度 · 剩余 '+left+' 道未练题')+menu(selected):'暂无已核对的单选题';center()};
  $('#topic').onchange=fill;fill()
 }
 function seek(n){
@@ -708,6 +790,21 @@ function seek(n){
 }
 async function action(a){
  const [name,id]=a.split(':'),i=Number(id);
+ if(name==='hidePick'){hiddenPick=pickKey(room);$('.pick-card')?.remove();return}
+ if(name==='draw')return command('pickStudent',{filter:id});
+ if(name==='batch'){
+   const ids=[...app.querySelectorAll('[data-low]:checked')].map(x=>Number(x.value));
+   if(!ids.length){flash('请先勾选要讲评的题目');return}
+   for(const n of ids)await addToQueue(n);
+   flash('已加入讲评题单');return;
+ }
+ if(name==='saveLive'){
+   const [,sid,round]=a.split(':');
+   await call('bookmark',{sid,round});
+   storage.set('saved:'+uid+round,'yes');
+   for(const b of app.querySelectorAll('[data-act="'+a+'"]')){b.textContent='已收藏';b.disabled=true}
+   return;
+ }
  if(name==='home')return boot();
  if(name==='add')return addToQueue(i);
  if(name==='sendPrivate')return show(privateItem.ref);
@@ -751,6 +848,13 @@ async function action(a){
  if(name==='full'){if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();return}
  if(name==='join')return connect(id);
  if(!room)return;
+ if(name==='takeover'){
+   const sid=room.sid,view=await call('view'+prefix());
+   if(room?.sid!==sid)return;
+   await update(view);
+   if(room&&!room.control)return command('takeover');
+   return;
+ }
  if(name==='retry'){await paint();return refresh()}
  if(name==='preview'&&room.prepared)return peekQuestion(room.prepared);
  if(name==='zoom'){
@@ -766,11 +870,11 @@ async function action(a){
    if(!navigator.onLine){flash('已暂存选择，联网后请重新提交。');return}
    const g=generation,round=room.round;
    const value=await call('submit',{sid:room.sid,round,choice:chosen});
-   if(g===generation)await update(value);return
+   if(g===generation&&room?.round===round){storage.set(draft(),'');await update(value)}return
  }
  if(name==='roster')return roster();
  if(name==='more'){
-   dialog('课堂选项',title(room.name)+(!room.round?menu([
+   dialog('课堂选项',title(room.name)+btn('toggleJoinOverlay',room.joinOverlay?'隐藏加入码':'叠加加入码','Users')+btn('roster','点名与名单','List')+(!room.round?menu([
      choiceRow('review','讲评题单',info.listName||'本班作业','BookOpen'),
      choiceRow('slides','教学课件','','Presentation'),
      choiceRow('lobby','显示学生课堂码',room.codeUntil>serverNow()?code(room.code):'点击刷新','Users'),
@@ -784,6 +888,8 @@ async function action(a){
  if(name==='works')return works();
  if(name==='work'){
    const ref={kind:'work',document:info.works[i].id,version:info.works[i].version,index:0};
+   const last=workProgress(room,info.works);
+   if(last?.document===ref.document&&last.version===ref.version&&last.index<info.works[i].count)ref.index=last.index;
    const limit=Number(panel.querySelector('select').value)||null;
    return panel.querySelector('[data-order=rank][aria-pressed=true]')?command('rank',{ref,limit}):show(ref)
  }
@@ -791,7 +897,7 @@ async function action(a){
  if(name==='rank')return command('rank',{ref:currentRef(),limit:id?i:null});
  if(name==='unrank')return show(currentRef());
  if(name==='rankList')return rankedList();
- if(name==='slides')return info.decks.length===1?selectRow(0):deckList();
+ if(name==='slides')return deckList();
  if(name==='deck')return selectRow(i);
  if(name==='restartDeck')return show(slideRef(info.decks[i]));
  if(name==='bank')return bankList();
@@ -817,7 +923,7 @@ async function action(a){
      if(target)return show({...currentRef(),...target});
      return
    }
-   return seek(refInfo(currentRef()).n+delta)
+   const {n,total}=refInfo(currentRef());if(n+delta>=1&&n+delta<=total)return seek(n+delta);return
  }
  if(name==='ask'||name==='again')return command(name,{seconds:sec,current:!room.prepared});
  return command(name)
@@ -840,13 +946,12 @@ document.addEventListener('click',e=>{
  if(b&&!b.disabled&&!b.closest('dialog.image .media'))execute(()=>action(b.dataset.act))
 });
 document.addEventListener('keydown',e=>{
- if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||
-    role!=='teacher'||!room?.control||!room.content?.interactive||room.paused||room.round||
-    panel.open||peek.open||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
- const forward=e.key==='ArrowRight'||e.key==='PageDown'||(e.key===' '&&!e.target.closest?.('button,a'));
- if(!forward&&e.key!=='ArrowLeft'&&e.key!=='PageUp')return;
+ if(e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||
+    role!=='teacher'||panel.open||peek.open||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+ const act=remoteKey(room,e.key);
+ if(!act||e.key===' '&&e.target.closest?.('button,a'))return;
  e.preventDefault();
- if(!e.repeat)execute(()=>action(forward?'plus':'minus'))
+ if(!e.repeat)execute(()=>action(act))
 });
 document.addEventListener('input',e=>{
  if(e.target.matches('#pinform input.pin')&&!e.isComposing){
@@ -857,9 +962,9 @@ document.addEventListener('input',e=>{
 document.addEventListener('submit',e=>{e.preventDefault();execute(()=>e.target.id==='pinform'?(role==='teacher'?choose($('.pin').value.trim()):connect()):seek(Number(e.target.querySelector('input').value)))});
 document.addEventListener('change',e=>{if(e.target.name==='length')sec=+e.target.value});
 panel.addEventListener('close',()=>{
- if(!panel.open){panel.dataset.kind='';panel.replaceChildren();privateItem=null;candidate=null}
+ if(!panel.open){rosterToken++;panel.dataset.kind='';panel.replaceChildren();privateItem=null;candidate=null}
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room)refresh()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room)setTimeout(refresh,Math.random()*500)});
 window.addEventListener('online',()=>{if(room){stream?.abort();refresh()}else if(!board)boot()});
 window.addEventListener('offline',()=>offline(true));
 window.addEventListener('pagehide',()=>{stop();app.innerHTML=div('waiting','正在核对课堂…')});

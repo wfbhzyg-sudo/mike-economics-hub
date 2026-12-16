@@ -1,0 +1,41 @@
+/* The same recording and playback controls are used in the student and teacher readers. */
+#correction-form .vc-editor [hidden],.vc-editor:has(.vc-actions[hidden]):not(:has(.vc-clip)){display:none!important}
+body[data-student-v2] #main #correction-form .correction-modes{grid-template-columns:repeat(4,minmax(0,1fr))!important;width:min(100%,520px)!important;min-width:0}
+body[data-student-v2] #main #correction-form .correction-modes::before{display:none}
+body[data-student-v2] #main #correction-form .correction-modes button{min-width:0;padding:4px 1px!important;letter-spacing:0;font-size:clamp(13px,3.4vw,14px)!important;min-height:38px;border-radius:9px}
+body[data-student-v2] #main #correction-form .correction-modes button[aria-pressed=true]{background:#fff!important;box-shadow:0 2px 5px #15385b16!important;color:#11598a!important}
+#correction-form:not([data-input-mode=text]) :is(.frq-parts,.frq-writing-field){display:none!important}
+#correction-form .vc-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-width:0}
+body[data-student-v2] #main #correction-form .vc-tools .mcq-letters{position:static;margin:0;padding:0;flex:0 0 auto;max-width:100%}
+body[data-student-v2] #main #correction-form .vc-tools .correction-modes{flex:1 1 350px;max-width:520px;margin:0}
+#correction-form .vc-actions{max-width:520px;width:100%}
+#correction-form .vc-actions,.vc-list .vc-line,.vc-editor .vc-hud>div{display:flex;align-items:center;gap:8px;justify-content:center}
+.vc-editor,.vc-list,.vc-clip{width:100%;min-width:0;max-width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.vc-editor small:empty,.vc-clip small:empty,.vc-clips:empty{display:none}
+.vc-editor small,.vc-clip small{color:#805031}
+#correction-form .vc-editor button,.vc-list .vc-line button{margin:0;box-shadow:none;border:0;min-width:0;min-height:42px;width:auto;font-size:14px;background:#e9eff4;color:#163149;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:7px 10px;white-space:nowrap}
+#correction-form .vc-editor .vc-hold{flex:1;background:#107459;color:white;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-weight:660;min-height:52px}
+#correction-form .vc-editor .vc-hold:active{background:#075640}
+#correction-form .vc-editor .vc-lock{width:46px;height:48px}
+#correction-form .vc-editor .vc-hud{position:fixed;inset:35% auto auto 50%;transform:translate(-50%,-50%);width:min(290px,92vw);z-index:2147483000;padding:22px 16px;background:#102f42f5;border-radius:24px;color:white;text-align:center;pointer-events:none;box-shadow:0 12px 44px #10354936}
+#correction-form .vc-editor .vc-hud.vc-warn{background:#a33d36f5}
+#correction-form .vc-editor .vc-hud b{font-size:22px;font-variant-numeric:tabular-nums;color:inherit}
+#correction-form .vc-editor .vc-hud p{margin:8px 0 14px;color:white;font-size:14px}
+#correction-form .vc-editor .vc-hud button{pointer-events:auto}
+#correction-form .vc-wave{height:64px;gap:5px}
+.vc-wave i{width:4px;border-radius:3px;background:#90edd1;height:4px;transition:height .08s}
+.vc-list .vc-line{justify-content:flex-start}
+.vc-clip .vc-bubble{position:relative;min-width:0;background:#a3edc9;color:#06472f;border-radius:5px 16px 16px;padding:0 6px 3px}
+.vc-list .vc-line .vc-play,#correction-form .vc-editor .vc-play{background:transparent;width:100%;justify-content:space-between;color:#104936;font-weight:700;padding:4px}
+.vc-list .vc-line input[type=range]{position:absolute;bottom:-6px;left:8px;min-height:18px!important;height:18px!important;width:calc(100% - 16px)!important;padding:0!important;margin:0;appearance:none;border:none;cursor:pointer;background:linear-gradient(to right,#097a52 var(--pos,0%),#3b735431 0) center / 100% 2px no-repeat}
+.vc-line input::-webkit-slider-thumb{appearance:none;background:#14815c;width:6px;height:6px;border-radius:50%}
+.vc-list .vc-line button:not(.vc-play){flex:none}
+.vc-list .vc-clip label{display:block;white-space:normal;font-size:13px;color:#496177}
+.vc-list .vc-clip label p{margin:4px 0;color:#173552;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+#correction-form .vc-clip label textarea{display:block;width:100%;height:66px!important;min-height:58px!important;font-size:16px;resize:vertical;margin-top:6px;padding:9px;border-radius:10px;border:1px solid #cbd8e1}
+.vc-playing path{animation:speaking .9s ease-in-out infinite alternate}
+.vc-playing path:nth-child(2){animation-delay:.15s}
+.vc-playing path:last-child{animation-delay:.3s}
+@keyframes speaking{0%{opacity:.2}100%{opacity:1}}
+@media(pointer:coarse),(max-width:600px){#correction-form .vc-editor .vc-toggle{display:none}}
+@media(prefers-reduced-motion:reduce){.vc-playing path{animation:none}}

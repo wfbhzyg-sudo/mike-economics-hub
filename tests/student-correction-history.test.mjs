@@ -4,7 +4,7 @@ import {returnReasons} from '../homework/correction-return.js';
 import {answerOnly,createCorrectionReview} from '../homework-server/correction-review.mjs';
 import {correctionNoteKey,studentCorrectionHistory} from '../homework-server/student-correction-history.mjs';
 
-function fixture(model,choice=true,withCredit=true){
+function fixture(model,choice=true,withCredit=true,storage){
   const studentId='student',assignmentId='assignment',submissionId='submission',questionId='1';
   const key=correctionNoteKey(studentId,assignmentId,questionId);
   const assignment={id:assignmentId,teacherId:'teacher',published:true,correctionCredit:withCredit};
@@ -16,11 +16,11 @@ function fixture(model,choice=true,withCredit=true){
     tx:async f=>f({}),query:async()=>({rows:(await db.find('correction-review',{status:'queued'})).map(({id})=>({id}))})};
   db.put('assignment',assignment);
   db.put('submission',{id:submissionId,assignmentId,studentId,status:'published',publishedGrade:{total:0,maxPoints:1},rubricSnapshot:[q]});
-  const service=createCorrectionReview({db,reviewModel:model}),scope={assignmentId,studentId,submissionId,questionId};
+  const service=createCorrectionReview({db,reviewModel:model,files:storage}),scope={assignmentId,studentId,submissionId,questionId};
   const history=()=>studentCorrectionHistory(db,studentId,assignmentId,questionId);
-  async function submit(text,files=[]){
+  async function submit(text,files=[],audioClips=[]){
     const prior=(await db.get(key))?.corrections||[];
-    const entry={id:'round-'+(prior.length+1),createdAt:new Date().toISOString(),text,files};
+    const entry={id:'round-'+(prior.length+1),createdAt:new Date().toISOString(),text,files,audioClips};
     const check=await service.queue(scope,entry,{},assignment);
     await db.put('mistake-note',{id:key,...scope,corrections:[...prior,entry]});
     await service.processQueue();return db.get(check.id);
@@ -164,4 +164,36 @@ test('same assignment keeps separate correction and late windows in student and 
     for(const row of rows)assert.equal(row.correctionIntake,row.submissionId==='z'?undefined:'returned-only');
   }
   for(const s of ss)assert.equal(assignmentState(attemptRules(a,s.studentId),[]).canSubmit,s.studentId==='y');
+});
+
+test('raw voice alone goes to a teacher, including choice-only text',async()=>{
+ for(const choice of [true,false]){
+   const f=fixture(()=>assert.fail('no model needed'),choice);
+   const reviewed=await f.submit(choice?'新答案：B':'',[],[{fileId:'voice'}]);
+   assert.equal(reviewed.status,'manual');assert.equal(reviewed.feedback,'已收到语音订正，等待老师听取原声核对。');
+   assert.equal((await f.history())[0].audioClips[0].fileId,'voice');
+ }
+});
+test('a transcript alone supplies reasoning, an untranscribed recording with a short typed conclusion needs listening',async()=>{
+ const text='Higher costs shift supply left.';
+ const f=fixture(async(_db,_decrypt,m)=>{
+   assert.ok(JSON.stringify(m[1].content).includes(text));
+   return {status:'passed',checks:[{id:'reasoning',met:true,evidence:text}]};
+ });
+ assert.equal((await f.submit('新答案：B',[],[{fileId:'v',transcript:text}])).status,'passed');
+ const g=fixture(()=>assert.fail('listen to the recording first'));
+ assert.equal((await g.submit('新答案：B\nSupply shifts left.',[],[{fileId:'v'}])).status,'manual');
+});
+test('spoken reasoning is combined with text, and only the photo is sent to images()',async()=>{
+ const {default:sharp}=await import('sharp');
+ const bytes=await sharp({create:{width:12,height:12,channels:3,background:'white'}}).png().toBuffer();
+ const read=[],messages=[],reason='Higher costs shift supply left.';
+ const f=fixture(async(db,decrypt,m)=>{
+   messages.push(m[1].content);
+   return {status:'passed',checks:[{id:'reasoning',met:true,evidence:reason}]};
+ },true,true,{read:file=>{read.push(file.id);return {transformToByteArray:()=>bytes}}});
+ await f.db.put('file',{id:'photo',mime:'image/png',size:bytes.length});
+ const result=await f.submit('新答案：B\nCost rises',['photo'],[{fileId:'voice',transcript:reason}]);
+ assert.equal(result.status,'passed');assert.deepEqual(read,['photo']);
+ assert.match(JSON.stringify(messages),/Cost rises.*Higher costs/);
 });
