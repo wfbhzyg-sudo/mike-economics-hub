@@ -39,7 +39,7 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     const req=route.request(),url=new URL(req.url()),path=url.pathname.slice(14);
     const send=json=>route.fulfill({json});
     if(path==='live/bootstrap')return send({role:'student',viewer:'s01',classes:engine==='webkit'?[{sid:'demo',course:'micro',name:'AP 微观经济学 1 班'}]:[]});
-    if(path==='self-practice/catalog')return send({course:'micro',courses:['micro'],units:[{unitId:'micro-unit-2',title:'Unit 2 · Supply and Demand',questionCount:60,topics:['2.1','2.2','2.3'].map((id,i)=>({id,name:['Demand','Supply','Elasticity'][i],count:20}))}],counts:[10,20,30,45,60]});
+    if(path==='self-practice/catalog')return send({course:'micro',courses:['micro'],units:[{unitId:'micro-unit-2',title:'Unit 2 · Supply and Demand',questionCount:60,topics:Array.from({length:14},(_,i)=>'2.'+(i+1)).map((id,i)=>({id,name:['Demand','Supply','Elasticity'][i]||'Practice '+id,count:20}))}],counts:[10,20,30,45,60]});
     if(path==='self-practice/attempts')return send({attempts:[]});
     if(path==='learning/my-report')return send({topics:[{unit:'micro-unit-2',id:'2.3',name:'弹性',rate:46}],weak:1,sampled:1});
     if(path==='learning'&&!req.headers().referer.includes('/teacher/')){
@@ -189,7 +189,14 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     await click('[data-chapters] a[href^="#library"]');await l('.v2-review').waitFor();await shot('course');
     await click('#dock a[href="#grades"]');await click('[data-chapters] a[href^="#self-practice"]');
     await l('[data-topic="2.3"]:checked').waitFor({state:'attached'});await shot('practice');
-    if(width<768){await click('[data-view-mode=recent]');await l('.sp-recent').waitFor();await shot('recent');await click('[data-view-mode=create]');}
+    if(width<768){
+      const boxes=await p.evaluate(()=>['.sp-picker','.sp-create-actions','#dock'].map(q=>document.querySelector(q).getBoundingClientRect().toJSON()));
+      const [picker,actions,dock]=boxes;
+      assert(picker.bottom<=actions.top&&actions.bottom<=dock.top&&actions.width>=picker.width-2,JSON.stringify(boxes));
+      await l('.sp-picker').evaluate(el=>{el.scrollTop=el.scrollHeight});
+      await l('[data-topic="2.14"]').waitFor();
+      assert.ok(await l('[data-topic="2.14"]').evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('.sp-create-actions').getBoundingClientRect().top));
+      await click('[data-view-mode=recent]');await l('.sp-recent').waitFor();await shot('recent');await click('[data-view-mode=create]');}
     await click('[data-weak-topics]');await click('#dock a[href="#mistakes"]');await l('.mistake-row').waitFor();await shot('mistakes');
     await p.goto(base+'/teacher/#work/assignments');await l('.assignment-management-row').waitFor();await shot('teacher');
     assert.equal(await p.locator('[data-student-v2]').count(),0);

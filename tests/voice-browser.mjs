@@ -68,6 +68,9 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&!/[\u{1f000}-\u{1faff}]/u.test(document.body.innerText)));
    }
    async function listen(){
+     assert.ok(await loc('.vc-bubble').evaluate(el=>
+       el.querySelector('.vc-play').getBoundingClientRect().bottom<=el.querySelector('input').getBoundingClientRect().top
+     ),'Seeking must not activate playback');
      await click('.vc-play');await loc('.vc-playing').waitFor();
      await click('.vc-speed');assert.equal(await loc('.vc-speed').innerText(),'1.5x');await click('.vc-play');
      await click('.vc-speed');assert.equal(await loc('.vc-speed').innerText(),'2x');

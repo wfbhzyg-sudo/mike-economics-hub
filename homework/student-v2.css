@@ -142,7 +142,11 @@ body[data-student-v2] {
   & [data-correction-ink] .nb-side-actions{min-width:max-content}
   & [data-correction-ink] .nb-side-actions>button{width:auto;padding:4px 7px;font-size:13px}
   & #main .mistake-desk{height:100%!important}
+  /* Only the two reading panes should shrink in landscape. */
+  & #main .mistake-desk > :is(.md-toolbar,.md-filter-row,.md-results-line){flex:none}
+  & #main .mistake-desk > .md-panes{flex:1 1 0;min-height:190px}
   & #main .md-reader{min-width:0}
+  & #main .md-reader .correction-save-actions{position:static;margin:0;padding:10px 0 0;box-shadow:none}
   & #main .md-panes[data-hide-rail]{grid-template-columns:minmax(0,1fr)!important}
   & #main .md-panes[data-hide-rail] #mistakes-list{display:none!important}
   & #main .md-list-toggle{display:inline-flex!important}
@@ -263,6 +267,16 @@ body[data-student-v2] .v2-receipt[open]{animation:v2-enter .22s cubic-bezier(.18
   html body[data-student-v2] #main .sp-setup .sp-settings-trigger{display:none!important}
 }
 @media(max-width:767px){
-  html body[data-student-v2] #main .sp-create .sp-create-grid{padding-bottom:76px}
-  html body[data-student-v2] #main .sp-create .sp-create-actions{left:10px!important;right:10px!important;bottom:calc(var(--foot) + 8px)!important}
+  /* Keep controls in the layout, independent of the dock and classroom banner. */
+  html body[data-student-v2] #main .sp-create:not([data-view=recent]){
+    height:100%;grid-template-rows:auto minmax(0,1fr);align-items:stretch
+  }
+  html body[data-student-v2] #main .sp-create .sp-create-grid{min-height:0;gap:8px;align-items:stretch;margin:0}
+  html body[data-student-v2] #main .sp-create .sp-picker{
+    flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:8px
+  }
+  html body[data-student-v2] #main .sp-create .sp-setup{display:contents}
+  html body[data-student-v2] #main .sp-create .sp-create-actions{
+    position:static!important;flex:none;margin:0;width:100%!important;box-sizing:border-box;box-shadow:none
+  }
 }
