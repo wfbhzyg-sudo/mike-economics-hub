@@ -147,12 +147,14 @@ function split(s,pic){
     number(s.graded?(Number.isFinite(s.rate)?Math.round(s.rate)+'%':s.graded+' 份'):s.correct?percent(s):s.submitted+' 人')+distribution(s)))
   .replaceAll('data-label="'+s.correct+'"','class="answer-right"').replaceAll('data-label="'+wrong+'"','class="answer-wrong"');
 }
+let hiddenPick='';
+const pickKey=s=>s?.pick?[s.sid,s.version,s.pick.seat].join(':'):'';
 function overlays(s){
  let el=$('#float-layer');
  if(!el){el=document.createElement('aside');el.id='float-layer';document.body.append(el)}
  const joined=s?.joinOverlay&&s.code&&s.phase!=='lobby'&&s.codeUntil>serverNow();
  el.innerHTML=(joined?div('corner-code','<b>'+code(s.code)+'</b>'+qr(false,s.code)+s.joined+' 人已加入'):'')+
-   (s?.pick?div('pick-card','<b>'+h(s.pick.name)+'</b>'+h(s.pick.seat)+' 号'+btn('hidePick','','X','',false,'关闭点名')):'');
+   (s?.pick&&pickKey(s)!==hiddenPick?div('pick-card','<b>'+h(s.pick.name)+'</b>'+h(s.pick.seat)+' 号'+btn('hidePick','','X','',false,'关闭点名')):'');
  tools(s?.content?s.content.id+':'+s.phase:'');
 }
 function display(s,pic){
@@ -234,7 +236,7 @@ async function addToQueue(i){
  const ref=historyRows[i].ref;
  const b=$('[data-act="add:'+i+'"]');if(b?.disabled)return;
  const list=desk.lists.find(l=>l.id===desk.active);
- if(!list.items.some(x=>x.document===ref.document&&x.question===ref.question&&x.source===ref.source))await call(path,{action:'add',ref,revision:desk.revision,list:desk.active});
+ if(!list.items.some(x=>x.document===ref.document&&x.question===ref.question&&x.source===ref.source&&x.version===ref.version))await call(path,{action:'add',ref,revision:desk.revision,list:desk.active});
  b.textContent='已在讲评题单';b.disabled=true;
 }
 function slideControls(m,preview=false){
@@ -429,6 +431,7 @@ function tick(){
    document.querySelectorAll('[data-clock]').forEach(e=>{e.textContent=time(seconds);e.classList.toggle('urgent',seconds<=10)});
    if(!seconds&&room&&!fetching)refresh();
  }
+ if(board&&room?.codeUntil<=now)$('.corner-code')?.remove();
  if(!offlineAt&&room?.phase==='lobby'&&room.codeUntil<=now&&app.querySelector('.code'))paint();
  if(offlineAt&&performance.now()-offlineAt>20000&&board&&!app.querySelector('.waiting')){
    ++renderId;overlays(null);app.innerHTML=div('waiting','连接中断，暂时息屏');lastAck=0;
@@ -721,7 +724,7 @@ function deckList(){
    for(const b of panel.querySelectorAll('[data-format]'))b.setAttribute('aria-pressed',String((b.dataset.format==='interactive')===interactive));
    const rows=decks.flatMap((d,i)=>{
      if(both&&!!d.interactive!==tab||!d.title.toLowerCase().includes(term))return [];
-     const last=room.last.slides?.[d.ref]||(i===index?target:null);
+     const last=i===index?target:room.last.slides?.[d.ref];
      const label=i===index?(live?'当前放映 · ':'最新进度 · '):'';
      return [choiceRow('deck:'+i,d.title,label+(last?'已讲至第 '+last.page+' / '+d.pages+' 页':d.pages+' 页'),'Presentation',i===index)];
    });
@@ -733,7 +736,7 @@ function deckList(){
  fill(tab);
 }
 function selectRow(i){
- const d=info.decks[i],last=room.last.slides?.[d.ref]||room.last.slide;
+ const d=info.decks[i],last=deckProgress(room,[d]);
  if(last?.file===d.ref&&(last.page>d.pages||last.version&&last.version!==d.version)){
    dialog('课件已更新',btn('restartDeck:'+i,'从第一页放映','Play','primary'));return
  }
@@ -787,10 +790,11 @@ function seek(n){
 }
 async function action(a){
  const [name,id]=a.split(':'),i=Number(id);
- if(name==='hidePick'){ $('.pick-card')?.remove();return }
+ if(name==='hidePick'){hiddenPick=pickKey(room);$('.pick-card')?.remove();return}
  if(name==='draw')return command('pickStudent',{filter:id});
  if(name==='batch'){
    const ids=[...app.querySelectorAll('[data-low]:checked')].map(x=>Number(x.value));
+   if(!ids.length){flash('请先勾选要讲评的题目');return}
    for(const n of ids)await addToQueue(n);
    flash('已加入讲评题单');return;
  }

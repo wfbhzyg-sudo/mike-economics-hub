@@ -165,6 +165,8 @@ dialog.peek:focus,dialog#panel:focus{outline:none}
 .complete{animation:pulse 1.6s ease-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 5px #00877825}}
 .menu button.selected{background:#dcf5eb;border-radius:10px;padding-inline:10px}
+.display .scene{height:100dvh;min-height:0;overflow:hidden}
+.display .scene .media{min-width:0;min-height:0;overflow:auto;justify-content:safe center;align-content:safe center}
 .scene .textq{width:100%;max-height:100%;padding:2vh 3vw;overflow:auto;overflow-wrap:anywhere;font-size:clamp(21px,min(2.45vw,4.4vh),72px)}
 .scene .textq.medium{font-size:clamp(20px,min(1.9vw,3.4vh),54px)}
 .scene .textq.dense{font-size:clamp(18px,min(1.5vw,2.8vh),42px)}

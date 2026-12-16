@@ -1,5 +1,6 @@
 // Local PostgreSQL, actual live handler, synthetic identities and course material.
 import {createStore} from '../homework-server/store.mjs';
+import {lectureDesk} from '../homework-server/lecture-desk.mjs';
 import {liveService} from '../homework-server/live.mjs';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -34,6 +35,12 @@ const server=createServer(async(req,res)=>{
  const json=(res,x)=>res.setHeader('Content-Type','application/json').end(JSON.stringify(x));
  try{
   if(path==='/api/homework/me')return json(res,{user,csrf:'local'});
+  if(path==='/api/homework/lecture-desk/c'){
+   assert.equal(user.id,'t');
+   const value=await lectureDesk({db,user,classes:[{id:'c'}],route:['lecture-desk','c'],url,method:req.method,
+     library:{lectureQuestion:(_,id,c)=>db.get(id,c)},readBody:async()=>{let s='';for await(const chunk of req)s+=chunk;return JSON.parse(s)}});
+   return json(res,value);
+  }
   if(path.startsWith('/api/homework/live/')){
    return await live({req,res,user,method:req.method,rate(){},json,url,classes:[{id:'c',name:'微观 2',course:'micro'}],availableStudents:async()=>students,route:path.split('/').slice(3),
    body:async()=>{let s='';for await(const c of req)s+=c;return JSON.parse(s)}});
@@ -89,10 +96,18 @@ try{
  await check(s,'student');await m.waitForSelector('.complete');await act(m,'close');await act(m,'publish');await b.waitForSelector('.result');await act(m,'reveal');await b.waitForSelector('.answer-right');await check(b,'result');await check(m,'distribution');
  await s.locator('[data-act^="saveLive"]').click();await s.getByText('已收藏').waitFor();
  await b.click('[data-tool="pen"]');await b.mouse.move(150,210);await b.mouse.down();await b.mouse.move(300,270);await b.mouse.up();await b.waitForSelector('.board-tools path[stroke]');await b.click('[data-tool="erase"]');assert.equal(await b.locator('.board-tools>svg path').count(),0);
- await act(m,'roster');await act(m,'draw:all');await b.waitForSelector('.pick-card');await check(b,'pick');await act(m,'return');await m.waitForSelector('[data-act="plus"]');await act(t,'takeover');
+ await act(m,'roster');await act(m,'draw:all');await b.waitForSelector('.pick-card');await check(b,'pick');
+ await act(b,'hidePick');await b.waitForSelector('.pick-card',{state:'hidden'});
+ await b.setViewportSize({width:3840,height:2160});await check(b,'result-4k');
+ await b.setViewportSize({width:1920,height:1080});await act(m,'return');await m.waitForSelector('[data-act="plus"]');await act(t,'takeover');
  await t.waitForSelector('[data-act="plus"]');await t.keyboard.press('PageDown');await b.waitForSelector('[alt="课件第 3 页"]');await t.keyboard.press('b');await b.getByText('请看老师').waitFor();await t.keyboard.press('.');await b.waitForSelector('[alt="课件第 3 页"]');
  await act(t,'works');await act(t,'work:0');await t.waitForSelector('[data-act="toggleReviewStats"]');await check(t,'remote-desktop');await act(t,'toggleReviewStats');await b.waitForSelector('.result');await t.keyboard.press('ArrowRight');await b.getByText(/Market 2/).first().waitFor();assert.equal(await b.locator('.result').count(),0);
  await act(t,'slides');await t.click('[data-format="interactive"]');await act(t,'deck:0');await b.waitForSelector('iframe[data-page]');await act(t,'toggleJoinOverlay');await b.waitForSelector('.corner-code');await check(t,'remote-interactive');
+ await act(t,'more');await act(t,'confirmEnd');await act(t,'end');
+ await t.waitForSelector('[data-act="batch"]');await check(t,'summary');
+ await act(t,'batch');await t.waitForSelector('[data-act="add:0"]:disabled');
+ const desk=await db.get('lecture-desk:'+JSON.stringify(['t','c']));
+ assert.deepEqual(desk.lists[0].items.map(x=>x.question),['q2']);
  assert.deepEqual(errors,[]);console.log('PASS classroom');
 }finally{
  for(const p of pages)console.log(p.url(),(await p.innerText('body').catch(()=>'' )).slice(0,140));
