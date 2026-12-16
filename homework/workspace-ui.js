@@ -34,7 +34,7 @@ function cardTiming(item){
 function publicationLabel(a, student = false) {
   if (!a.published) return '';
   const time = publicationTime(a);
-  if (time === null) return '<span>布置时间未记录</span>';
+  if (time === null) return student ? '' : '<span>布置时间未记录</span>';
   const offline = (a.offline || a.format === 'score') && !a.publishedAt;
   const label = student ? '布置' : offline ? '线下布置' : '发布';
   const display = student ? studentPublicationDate : offline ? classroomDate : publicationDate;

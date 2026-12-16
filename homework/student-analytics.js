@@ -10,7 +10,7 @@ export function practiceLink(course,topics){
   return '#self-practice?'+new URLSearchParams({course,topics:topics.join(',')});
 }
 export function trendMarkup(rows,h){
-  if(!rows.length)return '<p>这个时段暂无成绩</p>';
+  if(!rows.length)return '<p class="v2-empty">这个时段暂无成绩</p>';
   const width=Math.max(600,rows.length*40);
   const max=Math.max(100,...rows.map(c=>c.rate));
   const pts=rows.map((c,i)=>[rows.length===1?width/2:24+i*(width-48)/(rows.length-1),136-114*c.rate/max]);
@@ -19,12 +19,14 @@ export function trendMarkup(rows,h){
     const [x,y]=pts[i], [u,v]=pts[i-1],mid=(x+u)/2;
     path+=' C'+mid+','+v+' '+mid+','+y+' '+x+','+y;
   }
-  return `<div class="v2-plot"><div style="min-width:${rows.length*36}px">
+  const step=Math.max(1,Math.ceil(rows.length/6));
+  const ticks=rows.map((c,i)=>({i,label:(workDate(c.assignment).slice(5,10)||'').replace('-','/'),left:100*pts[i][0]/width})).filter((t,i)=>t.label&&(i===0||i===rows.length-1||i%step===0));
+  return `<div class="v2-plot"><div style="min-width:${rows.length*36}px"><div class="v2-plot-stage">
     <svg viewBox="0 0 ${width} 152" preserveAspectRatio="none" aria-hidden="true">
      <defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#299983" stop-opacity=".21"/><stop offset="1" stop-color="#299983" stop-opacity="0"/></linearGradient></defs>
      <path fill="url(#area)" d="${path} V152 H${pts[0][0]} Z"/>
      <path fill="none" stroke="#167866" stroke-width="2.6" vector-effect="non-scaling-stroke" d="${path}"/>
-    </svg>${rows.map((c,i)=>`<button style="left:${100*pts[i][0]/width}%;top:${100*pts[i][1]/152}%" data-point="${i}" aria-label="${h(c.assignment.title)} ${c.rate}%"></button>`).join('')}</div></div><output></output>`;
+    </svg>${rows.map((c,i)=>`<button style="left:${100*pts[i][0]/width}%;top:${100*pts[i][1]/152}%" data-point="${i}" aria-label="${h(c.assignment.title)} ${c.rate}%"></button>`).join('')}</div><div class="v2-plot-axis" aria-hidden="true">${ticks.map(t=>`<span style="left:${t.left}%">${h(t.label)}</span>`).join('')}</div></div></div><output></output>`;
 }
 
 export function mountStudentAnalytics(ctx,data,student){
@@ -78,7 +80,7 @@ export function mountStudentAnalytics(ctx,data,student){
   function course(){
     const value=current(), panel=$('[data-skills]');
     lessons.destroy();
-    panel.innerHTML=performanceMarkup(value,h,link,{reportBars:true})||'<h2>核心技能</h2><p>等待更多逐题成绩</p>';
+    panel.innerHTML=performanceMarkup(value,h,link,{reportBars:true})||'<h2>核心技能</h2><p class="v2-empty">等待更多逐题成绩</p>';
     panel.querySelectorAll('[data-skill]').forEach((el,i)=>{
       const axis=value.axes[i],bar=document.createElement('progress');
       bar.max=5;bar.value=axis.band||0;bar.setAttribute('aria-label','技能档位');
@@ -95,7 +97,7 @@ export function mountStudentAnalytics(ctx,data,student){
       catch(e){out.textContent=e.message;}finally{advice.disabled=false;}
     };
     const insights=(data.insights||[]).filter(r=>singleClassCourse(classes.find(c=>classKey(c.id)===classKey(r.scope?.classId)))===subject);
-    $('[data-advice]').innerHTML=insightsMarkup({classes,learning:{insights}},h)||'<h2>老师的学习建议</h2><p>暂无新建议</p>';
+    $('[data-advice]').innerHTML=insightsMarkup({classes,learning:{insights}},h)||'<h2>老师的学习建议</h2><p class="v2-empty">暂无新建议</p>';
     draw();
   }
   main.querySelectorAll('[data-subject]').forEach(b=>b.onclick=()=>{

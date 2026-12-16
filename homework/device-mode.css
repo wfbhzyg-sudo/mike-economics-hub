@@ -50,6 +50,8 @@ dialog.ui-device-picker {
   box-sizing: border-box;
   width: min(580px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
+  height: fit-content !important;
+  min-height: 0 !important;
   max-height: calc(100dvh - 24px);
   margin: auto;
   padding: 0;

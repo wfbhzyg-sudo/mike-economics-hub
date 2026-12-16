@@ -7,7 +7,7 @@ body[data-student-v2] #main #correction-form .correction-modes button[aria-press
 #correction-form:not([data-input-mode=text]) :is(.frq-parts,.frq-writing-field){display:none!important}
 #correction-form .vc-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-width:0}
 body[data-student-v2] #main #correction-form .vc-tools .mcq-letters{position:static;margin:0;padding:0;flex:0 0 auto;max-width:100%}
-body[data-student-v2] #main #correction-form .vc-tools .correction-modes{flex:1 1 350px;max-width:520px;margin:0}
+body[data-student-v2] #main #correction-form .vc-tools .correction-modes{flex:1 1 280px;max-width:440px;margin:0}
 #correction-form .vc-actions{max-width:520px;width:100%}
 #correction-form .vc-actions,.vc-list .vc-line,.vc-editor .vc-hud>div{display:flex;align-items:center;gap:8px;justify-content:center}
 .vc-editor,.vc-list,.vc-clip{width:100%;min-width:0;max-width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
@@ -25,7 +25,7 @@ body[data-student-v2] #main #correction-form .vc-tools .correction-modes{flex:1 
 #correction-form .vc-wave{height:64px;gap:5px}
 .vc-wave i{width:4px;border-radius:3px;background:#90edd1;height:4px;transition:height .08s}
 .vc-list .vc-line{justify-content:flex-start}
-.vc-clip .vc-bubble{position:relative;min-width:0;background:#a3edc9;color:#06472f;border-radius:5px 16px 16px;padding:0 6px 3px}
+.vc-clip .vc-bubble{position:relative;min-width:116px;max-width:calc(100% - 88px);background:#a3edc9;color:#06472f;border-radius:5px 16px 16px;padding:2px 8px 4px}
 .vc-list .vc-line .vc-play,#correction-form .vc-editor .vc-play{background:transparent;width:100%;justify-content:space-between;color:#104936;font-weight:700;padding:4px}
 .vc-list .vc-line input[type=range]{display:block;position:static;min-height:20px!important;height:20px!important;width:100%!important;padding:0!important;margin:0;appearance:none;border:none;cursor:pointer;background:linear-gradient(to right,#097a52 var(--pos,0%),#3b735431 0) center / 100% 2px no-repeat}
 .vc-line input::-webkit-slider-thumb{appearance:none;background:#14815c;width:6px;height:6px;border-radius:50%}
@@ -37,5 +37,8 @@ body[data-student-v2] #main #correction-form .vc-tools .correction-modes{flex:1 
 .vc-playing path:nth-child(2){animation-delay:.15s}
 .vc-playing path:last-child{animation-delay:.3s}
 @keyframes speaking{0%{opacity:.2}100%{opacity:1}}
-@media(pointer:coarse),(max-width:600px){#correction-form .vc-editor .vc-toggle{display:none}}
+#correction-form .vc-editor .vc-toggle{flex:1;background:#107459;color:white;font-weight:650;min-height:46px}
+#correction-form .vc-editor .vc-toggle:hover{background:#0b5f49}
+@media(hover:hover) and (pointer:fine) and (min-width:768px){#correction-form .vc-editor .vc-hold,#correction-form .vc-editor .vc-lock{display:none}}
+@media(pointer:coarse),(max-width:767px){#correction-form .vc-editor .vc-toggle{display:none}}
 @media(prefers-reduced-motion:reduce){.vc-playing path{animation:none}}

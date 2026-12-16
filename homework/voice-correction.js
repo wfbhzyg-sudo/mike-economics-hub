@@ -6,7 +6,7 @@ const cancel=line('M6 6l12 12M18 6 6 18');
 let playing;
 function style(){
  if(document.querySelector('link[data-voice-style]'))return;
- const tag=document.createElement('link');tag.rel='stylesheet';tag.href='/homework/voice-correction.css';tag.dataset.voiceStyle='';document.head.append(tag);
+ const tag=document.createElement('link');tag.rel='stylesheet';tag.href='/homework/voice-correction.css?v=20261216-polish';tag.dataset.voiceStyle='';document.head.append(tag);
 }
 export function renderVoices(host,clips=[],{query='',edit,remove,caption='语音转写'}={}){
  if(!clips.length)return ()=>{};
@@ -29,7 +29,7 @@ export function renderVoices(host,clips=[],{query='',edit,remove,caption='语音
     ${remove?'<button type="button" class="vc-delete" aria-label="删除语音">'+cancel+'</button>':''}</div><small role="status"></small>`;
    list.append(box);
    const $=s=>box.querySelector(s),play=$('.vc-play'),speed=$('.vc-speed'),track=$('input'),error=$('small');
-   $('.vc-bubble').style.width=Math.min(260,110+clip.durationSec*1.25)+'px';
+   $('.vc-bubble').style.width=Math.min(268,Math.max(116,Math.round(112+Math.min(clip.durationSec||1,90)*1.75)))+'px';
    $('span').textContent=clip.durationSec+'"';
    const audio=new Audio();sounds.push(audio);audio.preload='none';
    const length=()=>Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:clip.durationSec;
@@ -63,7 +63,7 @@ export function mountVoice(tools,{initial=[],csrf,api,changed,blocked}){
  style();
  const clips=structuredClone(initial),host=document.createElement('section');
  host.className='vc-editor';
- host.innerHTML=`<div class="vc-actions" hidden><button type="button" class="vc-hold">${mic}按住 说话</button><button type="button" class="vc-lock" aria-label="锁定录音">${lock}</button><button type="button" class="vc-toggle">点击开始录音</button></div>
+ host.innerHTML=`<div class="vc-actions" hidden><button type="button" class="vc-hold">${mic}按住 说话</button><button type="button" class="vc-lock" aria-label="锁定录音">${lock}</button><button type="button" class="vc-toggle">${mic}<span>点击开始录音</span></button></div>
  <div class="vc-hud" hidden><div class="vc-wave">${'<i></i>'.repeat(20)}</div><b></b><p></p><div hidden><button type="button" data-cancel>${cancel}取消</button><button type="button" data-finish>完成录音</button></div></div>
  <small role="status"></small><div class="vc-clips"></div>`;
  tools.after(host);
@@ -88,7 +88,7 @@ export function mountVoice(tools,{initial=[],csrf,api,changed,blocked}){
  function end(discard=false){
    const j=job;if(!j)return;
    job=null;j.discard=discard||!j.started;j.elapsed=j.started?(performance.now()-j.started)/1000:0;
-   hud.hidden=true;toggle.textContent='点击开始录音';message.textContent='';
+   hud.hidden=true;const toggleLabel=toggle.querySelector('span');if(toggleLabel)toggleLabel.textContent='点击开始录音';else toggle.textContent='点击开始录音';message.textContent='';
    if(!j.discard&&j.elapsed<1.5){j.discard=true;message.textContent='说话时间太短，请重录。'}
    if(!j.discard){uploading=true;pending=new Promise(resolve=>{settle=resolve});message.textContent='正在保存录音…'}
    try{if(j.recorder?.state==='recording')j.recorder.stop()}catch{uploading=false;settle?.();j.discard=true;message.textContent='录音中断，请重试。'}
@@ -132,7 +132,7 @@ export function mountVoice(tools,{initial=[],csrf,api,changed,blocked}){
    hud.classList.toggle('vc-warn',j.cancel||secs>=110);
    $('b').textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')+' / 2:00';
    $('p').textContent=j.cancel?'松开手指，取消录音':secs>=110?'还剩 '+(120-secs)+' 秒':j.locked?'已锁定 · 松手继续录音':'上滑取消 · 左右滑动锁定';
-   manual.hidden=!j.locked;toggle.textContent=j.locked?'点击停止并保存':'点击开始录音';
+   manual.hidden=!j.locked;const toggleLabel=toggle.querySelector('span');if(toggleLabel)toggleLabel.textContent=j.locked?'点击停止并保存':'点击开始录音';else toggle.textContent=j.locked?'点击停止并保存':'点击开始录音';
    if(j.analyser){
      const data=j.data;j.analyser.getByteTimeDomainData(data);
      const peak=Math.min(100,Math.max(...data.map(n=>Math.abs(n-128)))*2);

@@ -110,7 +110,7 @@ export function mountCorrectionReference(root,{mistake:m,state,api,metadata,h,fi
  function load(id){const panel=compare && id!=='history' ? $('[data-frq-'+id+']') : $('#correction-panel-'+id);if(panel.dataset.ready||tasks.has(id))return;panel.setAttribute('aria-busy','true');panel.innerHTML='<p class="hint" role="status">正在打开参考资料…</p>';const task=({question,answer,history}[id])(panel).then(()=>{if(!destroyed)panel.dataset.ready='true';}).catch(e=>{if(destroyed)return;panel.innerHTML=`<p class="error" role="alert">${h(e.message)}</p><button type="button" class="secondary">重试加载</button>`;panel.querySelector('button').onclick=()=>load(id);}).finally(()=>{tasks.delete(id);if(!destroyed)panel.setAttribute('aria-busy','false');});tasks.set(id,task);}
  const buttons=[...root.querySelectorAll('[role=tab]')];function select(id){if($('.correction-reference-body').hidden)$('[data-collapse-reference]').click();buttons.forEach(b=>{const active=b.dataset.reference===id;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;$('#correction-panel-'+b.dataset.reference).hidden=!active;});load(id);if(compare&&id==='question')load('answer');}
  buttons.forEach((b,i)=>{b.onclick=()=>select(b.dataset.reference);b.onkeydown=e=>{let n;if(e.key==='ArrowRight')n=(i+1)%buttons.length;if(e.key==='ArrowLeft')n=(i+buttons.length-1)%buttons.length;if(e.key==='Home')n=0;if(e.key==='End')n=buttons.length-1;if(n!==undefined){e.preventDefault();buttons[n].focus();select(buttons[n].dataset.reference);}};});
- $('[data-collapse-reference]').onclick=e=>{const body=$('.correction-reference-body'),open=body.hidden;body.hidden=!open;e.currentTarget.setAttribute('aria-expanded',String(open));const label=open?'收起原题':'展开原题';e.currentTarget.setAttribute('aria-label',label);e.currentTarget.title=label;e.currentTarget.textContent=open?'⌃':'⌄';};
+ $('[data-collapse-reference]').onclick=e=>{const body=$('.correction-reference-body'),open=body.hidden;body.hidden=!open;root.toggleAttribute('data-ref-collapsed',!open);root.closest('.correction-layout')?.toggleAttribute('data-ref-collapsed',!open);e.currentTarget.setAttribute('aria-expanded',String(open));const label=open?'收起原题':'展开原题';e.currentTarget.setAttribute('aria-label',label);e.currentTarget.title=label;e.currentTarget.textContent=open?'收起原题':'展开原题';};
  const peek=compare?writingReference(root,$('.frq-pair'),()=>reader):null;
  if(onEdit)$('[data-write-correction]').onclick=()=>onEdit?.();select('question');return {openForWriting:peek?.open,openHistory:()=>select('history'),refreshHistory(){
   const tab=$('[data-reference=history]'),panel=$('#correction-panel-history');
@@ -217,9 +217,10 @@ export function mountMobileCorrection(workspace,{number,history=false,editing=fa
       delete workspace.dataset.mobilePane;
     };
   }
-  function sync(){if(media.matches&&!ui)enter();else if(!media.matches&&ui){ui();ui=null;}}
-  sync();media.addEventListener('change',sync);
-  return {destroy(){media.removeEventListener('change',sync);ui?.();}};
+  const wantMobile=()=>{const mode=document.documentElement.dataset.uiMode;if(mode==='phone')return true;return media.matches;};
+  function sync(){if(wantMobile()&&!ui)enter();else if(!wantMobile()&&ui){ui();ui=null;}}
+  sync();media.addEventListener('change',sync);document.addEventListener('ui-device-mode-change',sync);
+  return {destroy(){media.removeEventListener('change',sync);document.removeEventListener('ui-device-mode-change',sync);ui?.();}};
 }
 let mobileToolId=0;
 

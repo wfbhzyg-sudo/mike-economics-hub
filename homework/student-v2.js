@@ -29,7 +29,7 @@ export function studentShell({main,dock,state,api,post,h,account}){
   live.className='v2-live';
   main.before(live);
   const home=document.createElement('a');
-  home.className='v2-home';home.href='/';home.innerHTML=icon('book')+'一页通';
+  home.className='v2-home';home.href='/';home.innerHTML='<span>'+icon('book')+'</span>一页通';
   dock.prepend(home);
   const code=classroomCodeButton('home',state.user.id,state.csrf,()=>location.pathname+location.search+location.hash);
   header.querySelector('[data-platform-feedback]').before(code);
@@ -37,11 +37,17 @@ export function studentShell({main,dock,state,api,post,h,account}){
   const marker=document.createComment('account');
   account.before(marker);
   const wide=matchMedia('(min-width:768px)');
+  function useRailAccount(){
+    const mode=document.documentElement.dataset.uiMode;
+    if(mode==='phone')return false;
+    return wide.matches;
+  }
   function placeAccount(){
-    if(wide.matches&&document.body.hasAttribute('data-student-v2'))dock.append(account);
+    if(useRailAccount()&&document.body.hasAttribute('data-student-v2'))dock.append(account);
     else marker.after(account);
   }
   wide.addEventListener('change',placeAccount,options);
+  document.addEventListener('ui-device-mode-change',placeAccount,options);
   const badge=tools.querySelector('a'), pills=tools.querySelector('div');
   let tick=0, sheet,observer,group;
   function numbers(rows){
@@ -91,15 +97,22 @@ export function studentShell({main,dock,state,api,post,h,account}){
   state.openReceipt=open;
   return {
     update(route,id){
+      const detail=route==='result'?{label:'原卷详情',back:'#assignments'}
+        :(route==='self-practice'&&id==='result')?{label:'模考结果',back:'#self-practice'}
+        :route==='account'?{label:'我的账户',back:'#assignments'}
+        :null;
       const page=studentPages.find(x=>x.route===(route==='history'?'grades':route||'assignments'));
-      const active=!!page&&(!id||route==='library'||route==='mistakes');
+      const active=Boolean((page&&(!id||route==='library'||route==='mistakes'))||detail);
       document.body.toggleAttribute('data-student-v2',active);
+      document.body.toggleAttribute('data-v2-detail',Boolean(active&&detail));
+      const back=header.querySelector('.compact-back');
+      if(detail&&back)back.href=detail.back;
       placeAccount();
       if(active&&!stop)stop=studentInvitations(live,state.user.id,()=>location.pathname+location.search+location.hash,'home');
       if(!active){stop?.();stop=null;live.replaceChildren();delete live.dataset.rooms;}
       live.hidden=!active;tools.hidden=!active;home.hidden=!active;code.hidden=!active;
       observer?.disconnect(); if(!active){select.disabled=false;select.onchange=null;return;}
-      tools.querySelector('strong').textContent=page.label;
+      tools.querySelector('strong').textContent=detail?detail.label:page.label;
       subjects();
       observer=new MutationObserver(records=>{
         if(main.querySelector('[data-subject-switch],.mistake-course-name')!==group||group&&records.some(r=>group.contains(r.target)))subjects();
@@ -107,7 +120,7 @@ export function studentShell({main,dock,state,api,post,h,account}){
       observer.observe(main,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-selected','aria-pressed']});
       void refresh();
     },
-    destroy(){marker.replaceWith(account);++tick;stop?.();observer?.disconnect();events.abort();sheet?.close();tools.remove();home.remove();live.remove();code.remove();document.body.removeAttribute('data-student-v2');delete state.openReceipt;}
+    destroy(){marker.replaceWith(account);++tick;stop?.();observer?.disconnect();events.abort();sheet?.close();tools.remove();home.remove();live.remove();code.remove();document.body.removeAttribute('data-student-v2');document.body.removeAttribute('data-v2-detail');delete state.openReceipt;}
   };
 }
 

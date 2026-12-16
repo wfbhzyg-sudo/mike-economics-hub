@@ -274,7 +274,7 @@ function installNavigation() {
     : studentPages;
   dock.hidden = false;
   dock.innerHTML = items.map((item,i)=>`<a href="#${item.route}" class="work-nav-item" data-mobile-label="${item.label}" aria-current="${i===0?'page':'false'}"><span>${icon(item.icon)}</span>${item.label}</a>`).join('');
-  if(!teacher){const partner=document.createElement('button');partner.type='button';partner.className='work-nav-item student-mike-slot';partner.dataset.openStudentMike='';partner.setAttribute('aria-label','打开 Mike 经济学伙伴');partner.innerHTML=icon('chat')+'<span>Mike</span>';dock.append(partner);}
+  if(!teacher){const partner=document.createElement('button');partner.type='button';partner.className='work-nav-item student-mike-slot';partner.dataset.openStudentMike='';partner.setAttribute('aria-label','打开 Mike 经济学伙伴');partner.innerHTML='<span>'+icon('chat')+'</span>Mike';dock.append(partner);}
   const assignmentsLink = dock.querySelector('a[href="#assignments"]');
   if (!teacher && assignmentsLink) {
     assignmentsLink.addEventListener("click", event => {
@@ -1374,13 +1374,13 @@ async function render(scroll = true, opening=null) {
   const version = ++state.routeVersion;
   const stopViewMotion=watchWorkspaceView(main,(embedded?embeddedRoute:location.hash.slice(1)).split('?')[0]||'assignments');
   main.setAttribute("aria-busy", "true");
-  if(!embedded && state.user.role==='student' && /^(mcq|submit|paper|mock-task|self-practice\/|result|account)/.test(location.hash.slice(1)))nav?.update('detail');
+  if(!embedded && state.user.role==='student' && /^(mcq|submit|paper|mock-task|self-practice\/attempt)/.test(location.hash.slice(1)))nav?.update('detail');
   const [route = "assignments", id, questionId, libraryMode, libraryDetail] = (embedded?embeddedRoute:location.hash.slice(1)).split('?')[0].split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
   if (!embedded) {
     const list = !id && ['','assignments','grades','history','mistakes','library','self-practice'].includes(route) || route==='library' || route==='mistakes';
     document.body.toggleAttribute('data-compact-detail',!list);
     const back=$('.compact-back');
-    if(back)back.href='#'+({result:'grades',submit:'assignments',paper:'assignments',mcq:'assignments'}[route]||route);
+    if(back)back.href='#'+({result:'assignments','self-practice':'self-practice',account:'assignments',submit:'assignments',paper:'assignments',mcq:'assignments'}[route]||route);
     const top=$('.brand-title');
     if(top)top.dataset.mobileTitle=({assignments:'我的作业',grades:'我的成绩',history:'我的成绩',mistakes:'错题本',library:'课程教学包','self-practice':'自主模考'}[route]||'作业中心');
     document.body.toggleAttribute('data-phone-list', state.user.role === 'student' && list);

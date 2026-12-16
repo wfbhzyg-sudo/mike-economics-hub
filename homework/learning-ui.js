@@ -199,7 +199,7 @@ export function createLearningUI(ctx){
   }
   if(assignmentId==='bookmarks'&&!questionId)return renderBookmarks(ctx);
   const data=await load('learning?mistakeBook=1');if(!data)return;
-  const requested=!ctx.onCorrectionSaved&&!mode&&assignmentId&&questionId&&matchMedia('(min-width:768px)').matches
+  const requested=!ctx.onCorrectionSaved&&!mode&&assignmentId&&questionId&&document.documentElement.dataset.uiMode!=='phone'&&matchMedia('(min-width:768px)').matches
     &&data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(m=>m.assignmentId===assignmentId&&m.questionId===questionId);
   if(assignmentId&&questionId&&!requested){
     const m=data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(m=>m.assignmentId===assignmentId&&m.questionId===questionId);
@@ -415,7 +415,7 @@ export function createLearningUI(ctx){
   const occurrences=data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]);
   const subjects=[...new Set([...coursesFor(data.assignments,data.classes||[]),...occurrences.map(subjectOf)])];
   let subject=requested?subjectOf(requested):selectedCourse(state.user.id,subjects),visibleRows=[];
-  main.innerHTML=`<section class="paper mistake-desk" data-phone-owner><div class="md-toolbar"><h1 class="sr-only">我的错题集</h1>${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}<div class="md-command"><label class="md-metric"><select aria-label="Topic 数量口径" data-count-mode><option value="pending">待订正题数</option><option value="total">累计错题数</option></select></label>${state.user.correctionSubmissionsPaused?'<span class="hint">'+correctionPauseMessage+'</span>':'<button type="button" class="primary" data-whole-paper aria-label="整份作业订正">整份订正</button>'}<button type="button" class="secondary" data-books>我的错题册</button><button type="button" class="primary" data-make-book disabled>导出 PDF</button><div class="md-status-bar"><div class="filter-result-line"><p id="mistake-count" role="status"></p></div><p id="topic-progress" role="status" tabindex="-1" hidden></p></div></div></div><div class="md-strip"><button aria-label="向左查看 Topic" data-scroll-topics="-1">‹</button><nav class="md-topics" aria-label="按 Topic 选择"></nav><button aria-label="向右查看 Topic" data-scroll-topics="1">›</button></div><div class="md-context">
+  main.innerHTML=`<section class="paper mistake-desk" data-phone-owner><div class="md-toolbar"><h1 class="sr-only">我的错题集</h1>${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}<div class="md-command"><label class="md-metric"><select aria-label="Topic 数量口径" data-count-mode><option value="pending">待订正题数</option><option value="total">累计错题数</option></select></label>${state.user.correctionSubmissionsPaused?'<span class="hint">'+correctionPauseMessage+'</span>':'<button type="button" class="primary" data-whole-paper aria-label="整份作业订正">整份订正</button>'}<button type="button" class="secondary" data-books>我的错题册</button><button type="button" class="primary" data-make-book disabled>导出 PDF</button><button type="button" class="secondary md-filter-toggle" aria-expanded="false" hidden>章节筛选</button><div class="md-status-bar"><div class="filter-result-line"><p id="mistake-count" role="status"></p></div><p id="topic-progress" role="status" tabindex="-1" hidden></p></div></div></div><div class="md-strip"><button aria-label="向左查看 Topic" data-scroll-topics="-1">‹</button><nav class="md-topics" aria-label="按 Topic 选择"></nav><button aria-label="向右查看 Topic" data-scroll-topics="1">›</button></div><div class="md-context">
     <label class="md-assignment-field"><span class="sr-only">按作业筛选错题</span><select id="mistake-assignment"></select></label>
     <details class="mistake-extra"><summary>筛选</summary><div class="learning-filters mistake-nav-filters">
       <label class="field"><span>关键词</span><input id="mistake-search" type="search" placeholder="作业、知识点或题号"></label>
@@ -484,8 +484,24 @@ export function createLearningUI(ctx){
     const text=[m.knowledge,m.prompt].filter(Boolean).join(' · '),i=text.toLocaleLowerCase().indexOf(term.toLocaleLowerCase());
     return i<0?'':'<p class="search-context">'+highlightText((i>16?'…':'')+text.slice(Math.max(0,i-16),i+term.length+25),term)+'</p>';
   }
-  const list=$('#mistakes-list');let active=null,busy=false,closed=false;
+  const list=$('#mistakes-list'),deskShell=$('.mistake-desk'),filterPanelToggle=$('.md-filter-toggle');let active=null,busy=false,closed=false;
   const railButton=$('.md-list-toggle'),panes=$('.md-panes');
+  function setFocusDesk(on){
+    deskShell.toggleAttribute('data-focus-correction',on);
+    if(!on)deskShell.removeAttribute('data-show-filters');
+    if(filterPanelToggle){
+      filterPanelToggle.hidden=!on;
+      const expanded=on&&deskShell.hasAttribute('data-show-filters');
+      filterPanelToggle.setAttribute('aria-expanded',String(expanded));
+      filterPanelToggle.textContent=expanded?'收起筛选':'章节筛选';
+    }
+  }
+  if(filterPanelToggle)filterPanelToggle.onclick=()=>{
+    const next=!deskShell.hasAttribute('data-show-filters');
+    deskShell.toggleAttribute('data-show-filters',next);
+    filterPanelToggle.setAttribute('aria-expanded',String(next));
+    filterPanelToggle.textContent=next?'收起筛选':'章节筛选';
+  };
   function setRail(open){panes.toggleAttribute('data-hide-rail',!open);railButton.setAttribute('aria-expanded',String(open));railButton.textContent=open?'收起题栏':'显示题栏';}
   railButton.onclick=()=>setRail(railButton.getAttribute('aria-expanded')!=='true');
   function selectRow(route){
@@ -565,7 +581,7 @@ export function createLearningUI(ctx){
     }catch(e){if(!closed){needsRefresh=true;draw();toast(e.message);}}
   }
   async function closeInline({refresh=false,focus=true}={}){
-    const previous=active;if(!previous)return;await previous.local.correctionNavigation?.();if(active!==previous)return;active=null;setRail(true);
+    const previous=active;if(!previous)return;await previous.local.correctionNavigation?.();if(active!==previous)return;active=null;setFocusDesk(false);setRail(true);
     previous.local.routeVersion++;previous.local.viewCleanup?.();previous.host.remove();previous.row.removeAttribute('aria-current');previous.trigger.setAttribute('aria-expanded','false');
     if(refresh||previous.saved)await refreshRows();
     if(focus){list.scrollTop=previous.listTop;const target=previous.trigger.isConnected?previous.trigger:[...list.querySelectorAll('a[href]')].find(a=>a.getAttribute('href')===previous.trigger.getAttribute('href'));target?.scrollIntoView({block:'nearest',behavior:'instant'});target?.focus({preventScroll:true});}
@@ -628,7 +644,7 @@ export function createLearningUI(ctx){
       const href=trigger.getAttribute('href');
       await closeInline({focus:false});if(closed)return;
       if(!row.isConnected){trigger=[...list.querySelectorAll('a[href]')].find(a=>a.getAttribute('href')===href);row=trigger?.closest('[data-inline-assignment]');if(!row)return;}
-      const host=document.createElement('div');host.className='mistake-inline';host.setAttribute('aria-label','原题与订正');host.innerHTML='<p role="status">正在打开原题与订正…</p>';$('.md-reader').append(host);
+      const host=document.createElement('div');host.className='mistake-inline';host.setAttribute('aria-label','原题与订正');host.innerHTML='<p role="status">正在打开原题与订正…</p>';$('.md-reader').append(host);setFocusDesk(true);
       const local={...state,routeVersion:0,viewCleanup:null,restoreView:null,correctionNavigation:null};active={host,row,trigger,local,listTop:list.scrollTop};
       // A filter change updates the editor's navigation in place, including the same bank question in another paper.
       let updateQueue;
