@@ -1,3 +1,4 @@
+import {renderVoices} from './voice-correction.js';
 const labels={passed:'已通过',manual:'待老师核对',queued:'验收中',revise:'需补充',recorded:'已保存'};
 
 export async function showCorrectionHistory(panel,endpoint,{api,metadata,h,fileMarkup,bindPreviews,date,submissionId,revisionAction}) {
@@ -23,6 +24,7 @@ export async function showCorrectionHistory(panel,endpoint,{api,metadata,h,fileM
   const downloads=new Map();
   for(const [i,entry] of entries.entries()){
     const list=view.children[i].querySelector('.file-list');
+    renderVoices(view.children[i],entry.audioClips);
     for(const id of entry.files){
       const slot=document.createElement('div');
       list.append(slot);

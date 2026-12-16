@@ -38,6 +38,7 @@ import {editTeacherScore,editOfflineQuestionScore,editOfflineQuestionScores,offl
 import {receiptCorrections,assignmentRecords,assignmentState,correctionCounts,retryWorkMode,usesTotalOnlyEditor} from '../homework/learning-model.js';
 import {sendJSON} from './json-response.mjs';
 import {loadUnifiedIdentity} from './unified-session.mjs';
+import {audioFields,MAX_AUDIO_FILE,transcribe} from './voice.mjs';
 import {byteRange} from './file-range.mjs';
 import {courseFileETag,matchesETag} from './file-cache.mjs';
 import {BOOKSELF_CHAPTERS,reviewLinksFor,questionFingerprint,validateReviewBinding} from './review-links.mjs';
@@ -305,6 +306,15 @@ export async function createHomework({externalAuth} = {}) {
   const authorizeFile = async (file,user,availableClasses) => {
     if (file.owner === user.id) return true;
     if(file.purpose==='correction-source')return false;
+    if(file.purpose==='correction-audio'){
+      if(user.role!=='teacher')return false;
+      const result=await db.query(`SELECT 1 FROM ${db.table} n JOIN ${db.table} a ON a.id=n.data->>'assignmentId'
+        WHERE n.kind='mistake-note' AND n.data->>'studentId'=$1 AND a.kind='assignment'
+        AND a.data->>'teacherId'=$2 AND a.data->>'published'='true' AND a.data->>'deletedAt' IS NULL
+        AND EXISTS(SELECT 1 FROM jsonb_array_elements(n.data->'corrections') e
+          WHERE e->'audioClips' @> jsonb_build_array(jsonb_build_object('fileId',$3::text))) LIMIT 1`,[file.owner,user.id,file.id]);
+      return result.rowCount>0;
+    }
     if(file.purpose==='submission' && file.id.startsWith('evidence-')){
       if(user.role!=='teacher')return false;
       const r=await db.query(`SELECT 1 FROM ${db.table} n JOIN ${db.table} a ON a.id=n.data->>'assignmentId'
@@ -1250,16 +1260,17 @@ export async function createHomework({externalAuth} = {}) {
           if(old?.mutationId===mutationId)return old;
           assert(Number(b.revision||0)===(old?.revision||0),'草稿已在另一处更新，请选择要保留的版本',409);
           await files.validate(b.files||[],user.id,'submission',c);
-          const entry={id:key,studentId:user.id,assignmentId:route[1],questionId:route[2],correction:boundedText(b.correction,10000,'订正'),note:boundedText(b.note,5000,'笔记'),status:['todo','review','mastered'].includes(b.status)?b.status:'todo',files:b.files||[],revision:(old?.revision||0)+1,mutationId,updatedAt:now(),cleared:false};
+          const entry={id:key,studentId:user.id,assignmentId:route[1],questionId:route[2],correction:boundedText(b.correction,10000,'订正'),note:boundedText(b.note,5000,'笔记'),status:['todo','review','mastered'].includes(b.status)?b.status:'todo',files:b.files||[],...await audioFields(db,user,b.audioClips,c),revision:(old?.revision||0)+1,mutationId,updatedAt:now(),cleared:false};
           await db.put('mistake-draft',entry,c);return entry;
         });return (json(res,{draft}),true);
       }
       if(route[0]==='mistakes'&&route[1]&&route[2]&&!route[3]&&method==='PUT'){
         assert(user.role==='student','请使用学生账号');const b=await body(req);
-        if(b.correction || b.files?.length) requireCorrectionSubmissionsOpen();
+        const submitting=!!(boundedText(b.correction,10000,'订正')||b.files?.length||b.audioClips?.length);
+        if(submitting) requireCorrectionSubmissionsOpen();
         const key='mistake:'+hash(user.id+':'+route[1]+':'+route[2]);
         const saved=await db.tx(async c=>{
-          const correction={id:id(),text:boundedText(b.correction,10000,'订正'),files:b.files||[],createdAt:now()};
+          const correction={id:id(),text:boundedText(b.correction,10000,'订正'),files:b.files||[],...await audioFields(db,user,b.audioClips,c),createdAt:now()};
           const note={studentId:user.id,assignmentId:route[1],questionId:route[2],corrections:[correction]};
           const rows=await correctionRows(user,route[1],c,[note]);
           const row=rows.find(r=>r.assignmentId===route[1]&&r.questionId===route[2]);
@@ -1267,21 +1278,22 @@ export async function createHomework({externalAuth} = {}) {
           if(row.submissionId)correction.submissionId=row.submissionId;
           const old=await db.get(key,c);
           const mutationId=boundedText(b.mutationId,120,'订正标识');
-          const mutationHash=hash(JSON.stringify({correction:b.correction||'',note:b.note||'',status:b.status||'todo',files:b.files||[]}));
+          const mutationHash=hash(JSON.stringify({correction:b.correction||'',note:b.note||'',status:b.status||'todo',files:b.files||[],...(correction.audioClips?.length?{audioClips:correction.audioClips,choice:b.choice}:{})}));
           if(mutationId&&old?.lastMutationId===mutationId){assert(!old.lastMutationHash||old.lastMutationHash===mutationHash,'这次保存凭证对应另一份内容，请刷新后继续编辑',409);return {note:old,feedback:row.correctionFeedback,verification:reviewView(await correctionReview.get(row.submissionId||row.assignmentId,row.questionId,c))};}
           const draftKey='mistake-draft:'+hash(user.id+':'+route[1]+':'+route[2]),draft=await db.get(draftKey,c);
           if(b.draftRevision!==undefined)assert(Number(b.draftRevision)===(draft?.revision||0),'草稿已在另一处更新，请选择要保留的版本',409);
           assert(Number(b.revision||0)===(old?.revision||0),'订正已在另一处更新，请刷新后重试',409);
           const entry={...old,id:key,studentId:user.id,assignmentId:route[1],questionId:route[2],note:boundedText(b.note,5000,'笔记'),status:['todo','review','mastered'].includes(b.status)?b.status:'todo',revision:(old?.revision||0)+1,updatedAt:now(),corrections:old?.corrections||[]};
-          if(b.correction||b.files?.length){
+          if(submitting){
             requireCorrectionSubmissionsOpen(row.correctionDueAt);
             if(row.type==='choice'){
               correction.choice=b.choice;
+              if(!correction.text&&correction.audioClips?.length)correction.text='新答案：'+b.choice;
               assert(validCorrectionChoice(row,correction.choice)&&splitChoiceCorrection(correction.text).choice===correction.choice,'请先选择本题有效的订正选项');
             }
             await files.validate(b.files||[],user.id,'submission',c);entry.corrections.push(correction);entry.status=b.status==='mastered'?'mastered':'review';}
           let verification=null;
-          if(b.correction||b.files?.length){
+          if(submitting){
             const assignment=row.source==='mock'?null:await db.get(row.assignmentId,c);
             requireCorrectionSubmissionsOpen(correctionDeadlineFor(assignment,user.id));
             verification=await correctionReview.queue(row,correction,c,assignment);
@@ -1310,6 +1322,11 @@ export async function createHomework({externalAuth} = {}) {
           const position={id:key,userId:user.id,fileId:f.id,page:b.page,offset:Math.max(0,Math.min(1,Number(b.offset)||0)),updatedAt:now()};await db.put('reading-position',position);return (json(res,{position}),true);
         }
 
+        if(method==='POST'&&route.length===3&&route[2]==='transcribe'){
+          rate(req,'speech',24,user.id);
+          const [file]=await db.getMany([route[1]],undefined,'file');
+          return (json(res,await transcribe(file,user,files)),true);
+        }
         if (method === "POST" && route[1] && route[2] === "rotate") {
           const f = await db.get(route[1]);
           assert(
@@ -1323,18 +1340,21 @@ export async function createHomework({externalAuth} = {}) {
         if (method === "POST") {
           rate(req, "upload", 100, user.id);
           const purpose = url.searchParams.get("purpose");
+          const audio=purpose==='correction-audio';
+          if(audio){assert(user.role==='student','仅学生可上传订正语音',403);requireCorrectionSubmissionsOpen();}
           if(purpose === "correction-source" && user.role === "student") requireCorrectionSubmissionsOpen();
           assert(
-            ["answer", "question", "submission", "board", "correction-source"].includes(purpose),
+            ["answer", "question", "submission", "board", "correction-source", "correction-audio"].includes(purpose),
             "附件用途不正确",
           );
-          if (!["submission","board","correction-source"].includes(purpose)) teacher();
-          const bytes=await readBody(req, MAX_FILE), uploadId=url.searchParams.get('uploadId');
+          if (!audio&&!["submission","board","correction-source"].includes(purpose)) teacher();
+          const bytes=await readBody(req, audio?MAX_AUDIO_FILE:MAX_FILE), uploadId=url.searchParams.get('uploadId');
           if(uploadId)assert(purpose==='submission'&&/^[a-f0-9-]{36}$/i.test(uploadId),'附件标识不正确');
           const f = await files.upload(bytes, {
             ...(uploadId?{evidenceKey:'student-file:'+hash(JSON.stringify([user.id,uploadId,hash(bytes)]))}:{}),
             owner: user.id,
             purpose,
+            durationSec:Number(url.searchParams.get('durationSec')),
             name: url.searchParams.get("name"),
           });
           return (json(res, { file: f }, 201), true);
@@ -1342,7 +1362,7 @@ export async function createHomework({externalAuth} = {}) {
         if (["GET", "HEAD"].includes(method) && route[1]) {
           const f = await db.get(route[1]);
           assert(
-            f?.mime && (url.searchParams.has('deskNote') ? await canReadDeskFile(db,user,url.searchParams.get('deskNote'),url.searchParams.get('deskEntry'),f,()=>deskScope(availableClasses,availableStudents)) : await authorizeFile(f,user,availableClasses) || (url.searchParams.has('recall') && await selfPractice.canReadRecall(f,user,url.searchParams.get('recall'))) || (url.searchParams.has('mock') && await studyWorkflow.canReadMockImage(extensionContext,url.searchParams.get('mock'),f)) || (url.searchParams.has('issue') && await studyWorkflow.canReadIssueFile(extensionContext,url.searchParams.get('issue'),f)) || (url.searchParams.has('bookmark') && await studyWorkflow.canReadBookmarkFile(extensionContext,url.searchParams.get('bookmark'),f))),
+            f?.mime && (url.searchParams.has('deskNote') ? await canReadDeskFile(db,user,url.searchParams.get('deskNote'),url.searchParams.get('deskEntry'),f,()=>deskScope(availableClasses,availableStudents)) : await authorizeFile(f,user,availableClasses) || f.purpose!=='correction-audio'&&((url.searchParams.has('recall') && await selfPractice.canReadRecall(f,user,url.searchParams.get('recall'))) || (url.searchParams.has('mock') && await studyWorkflow.canReadMockImage(extensionContext,url.searchParams.get('mock'),f)) || (url.searchParams.has('issue') && await studyWorkflow.canReadIssueFile(extensionContext,url.searchParams.get('issue'),f)) || (url.searchParams.has('bookmark') && await studyWorkflow.canReadBookmarkFile(extensionContext,url.searchParams.get('bookmark'),f)))),
             "附件不存在或无权查看",
             404,
           );

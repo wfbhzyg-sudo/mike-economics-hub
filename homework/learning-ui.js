@@ -1,3 +1,4 @@
+import {mountVoice} from './voice-correction.js';
 import {prepareCorrectionInk} from './ink-export.js';
 import {confirmAction, openWorkspaceDialog} from './workspace-dialogs.js';
 import {showCorrectionHistory} from './student-correction-history.js';
@@ -42,7 +43,7 @@ export function createLearningUI(ctx){
   }});state.viewCleanup=()=>view.destroy();
  }
  async function overview(id,filter,classId,origin,opening){return showAssignmentRoster(ctx,id,filter,classId,origin,opening);}
- function correctionDraft(form,up,m,initial,remote,cached,endpoint,getNextRoute,onStay,prepareInk){
+ function correctionDraft(form,up,m,initial,remote,cached,endpoint,getNextRoute,onStay,prepareInk,voice){
   const status=$('#correction-draft-status'),conflictBox=$('#correction-conflict');
   const sync=document.createElement('button');
   sync.type='button';sync.className='secondary correction-sync';sync.textContent='立即同步';sync.hidden=true;
@@ -51,7 +52,7 @@ export function createLearningUI(ctx){
   const key=`hw-correction:${state.user.id}:${m.assignmentId}:${m.questionId}`;
   let revision=remote?.revision||0,dirty=Boolean(cached),change=0,timer,writing=Promise.resolve(),done=false,conflict=false,mutationId=cached?.mutationId||crypto.randomUUID();
   let finalId=crypto.randomUUID(),lastCommitted=null;
-  const snapshot=()=>({correction:form.elements.correctionChoice?joinChoiceCorrection(form.elements.correctionChoice.value,form.elements.correction.value):form.elements.correction.value,note:form.elements.note.value,status:form.elements.status.value,files:[...up.ids()],mutationId});
+  const snapshot=()=>({correction:form.elements.correctionChoice?joinChoiceCorrection(form.elements.correctionChoice.value,form.elements.correction.value):form.elements.correction.value,note:form.elements.note.value,status:form.elements.status.value,files:[...up.ids()],audioClips:voice.snapshot(),mutationId});
   function cache(){try{if(!dirty){sessionStorage.removeItem(key);return true;}sessionStorage.setItem(key,JSON.stringify({...snapshot(),revision,noteRevision:m.revision,updatedAt:Date.now()}));return true;}catch{return false;}}
   function setStatus(message){status.textContent=message;}
   function changed(){done=false;dirty=true;change++;finalId=crypto.randomUUID();mutationId=crypto.randomUUID();cache();clearTimeout(timer);setStatus(up.busy()?'正在添加订正附件…':'有更改，正在保存订正草稿…');if(!up.busy()&&!conflict)timer=setTimeout(()=>save().catch(handleError),900);}
@@ -60,15 +61,15 @@ export function createLearningUI(ctx){
     let current,currentNote;try{current=(await api(endpoint+'/draft')).draft;currentNote=(await api('learning?mistakeBook=1')).mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(row=>row.assignmentId===m.assignmentId&&row.questionId===m.questionId);}catch(e){setStatus(e.message+' 本页内容已保留，请暂时不要关闭页面。');return;}
     if(!form.isConnected)return;
     const local=snapshot();
-    const labels=[['这台设备',local.correction,local.note,local.files?.length||0],
-      ['另一台设备已保存',current?.cleared?'此前已保存为订正记录。':current?.correction,current?.note,current?.files?.length||0]];
+    const labels=[['这台设备',local.correction,local.note,local.files?.length||0,local.audioClips.length],
+      ['另一台设备已保存',current?.cleared?'此前已保存为订正记录。':current?.correction,current?.note,current?.files?.length||0,current?.audioClips?.length||0]];
     comparison?.remove();
     comparison=document.createElement('dialog');
     comparison.className='ui-decision correction-comparison';
     comparison.setAttribute('aria-label','比较第 '+(m.questionNumber||m.questionId)+' 题订正');
     comparison.innerHTML=`<div><h2>第 ${h(m.questionNumber||m.questionId)} 题 · 比较订正</h2>
-      ${labels.map(([title,answer,note,files])=>`<section class="sync-difference"><strong>${title}</strong>
-        <p>${h(answer||'未填写作答')}</p>${note?`<p>${h(note)}</p>`:''}<small>${files} 个附件</small></section>`).join('')}
+      ${labels.map(([title,answer,note,files,clips])=>`<section class="sync-difference"><strong>${title}</strong>
+        <p>${h(answer||'未填写作答')}</p>${note?`<p>${h(note)}</p>`:''}<small>${files} 个附件 · ${clips} 条语音</small></section>`).join('')}
       ${up.pending()?'<p>如果使用另一台设备的作答，本页尚未上传的文件需要重新选择。</p>':''}
       <footer><button type="button" data-close-compare>稍后处理</button><button type="button" data-load-account>使用另一台设备的作答</button>
       <button type="button" class="ui-control-primary" data-keep-local>保留这台设备的作答</button></footer></div>`;
@@ -90,7 +91,7 @@ export function createLearningUI(ctx){
   }
   sync.onclick=()=>conflict?(comparison?openWorkspaceDialog(comparison,sync):void showConflict()):void save().catch(handleError);
   const online=()=>{if(dirty&&!conflict&&!done&&!up.busy()){clearTimeout(timer);timer=setTimeout(()=>save().catch(handleError),300);}};
-  const beforeUnload=e=>{if(!done)cache();if(dirty||up.busy()||up.pending()){e.preventDefault();e.returnValue='';}};
+  const beforeUnload=e=>{if(!done)cache();if(dirty||up.busy()||up.pending()||voice.busy()){e.preventDefault();e.returnValue='';}};
   window.addEventListener('online',online);window.addEventListener('beforeunload',beforeUnload);
   state.viewCleanup=()=>{comparison?.close();clearTimeout(timer);window.removeEventListener('online',online);window.removeEventListener('beforeunload',beforeUnload);if(!done){cache();if(dirty&&!conflict&&!up.busy())void save().catch(()=>{});}};
   form.addEventListener('input',changed);form.elements.status.addEventListener('change',changed);
@@ -98,6 +99,7 @@ export function createLearningUI(ctx){
     const blocked=correctionBlockReason(state.user,m.correctionDueAt,m);
     if(blocked)throw Error(blocked);
     if(m.type==='choice'&&!validCorrectionChoice(m,form.elements.correctionChoice?.value))throw Error('请先选择本次订正的答案。');
+    if(voice.busy())throw Error('请先结束录音并等待保存完成。');
     if(up.busy())throw Error('请等待附件上传完成');
     if(up.pending())throw Error('还有文件未添加，请重试或选择不添加后再保存订正。');
     if(conflict)throw Error('请先选择要继续编辑的草稿版本。');
@@ -116,10 +118,10 @@ export function createLearningUI(ctx){
       clearTimeout(timer);
       await writing.catch(()=>{});if(dirty)await save();
       const entry=snapshot();
-      if(!entry.correction.trim()&&!entry.files.length&&form.elements.status.closest('label').hidden)throw Error('请先填写订正内容，或添加作答附件。');
+      if(!entry.correction.trim()&&!entry.files.length&&!entry.audioClips.length&&form.elements.status.closest('label').hidden)throw Error('请先填写订正内容，或添加作答附件。');
       // A subsequent note or self-assessment does not add the displayed answer again.
-      const signature=JSON.stringify([entry.correction,entry.files]);
-      if(signature===lastCommitted){entry.correction='';entry.files=[];}
+      const signature=JSON.stringify([entry.correction,entry.files,entry.audioClips]);
+      if(signature===lastCommitted){entry.correction='';entry.files=[];entry.audioClips=[];}
       const saved=await put(endpoint,{...entry,choice:form.elements.correctionChoice?.value,revision:m.revision,draftRevision:revision,mutationId:finalId});
       window.dispatchEvent(new Event('student:correction'));
       revision++;done=true;lastCommitted=signature;sessionStorage.removeItem(key);
@@ -161,16 +163,16 @@ export function createLearningUI(ctx){
       if(sessionStorage.getItem(key)){go(path+'/edit');return;}
       const prior=splitChoiceCorrection(entry.text);
       const correction=m.type==='choice'?joinChoiceCorrection(entry.choice||prior.choice,prior.explanation):entry.text;
-      const files=[...entry.files];
+      const files=[...entry.files],audioClips=entry.audioClips||[];
       const active=draft&&!draft.cleared;
-      const same=active&&draft.correction===correction&&JSON.stringify(draft.files)===JSON.stringify(files);
-      const hasAnswer=active&&(draft.correction||draft.files?.length);
+      const same=active&&draft.correction===correction&&JSON.stringify(draft.files)===JSON.stringify(files)&&JSON.stringify(audioClips)===JSON.stringify(draft.audioClips||[]);
+      const hasAnswer=active&&(draft.correction||draft.files?.length||draft.audioClips?.length);
       const replace=!same&&(!hasAnswer||await confirmAction('这道题已有修改。请选择接下来要编辑的内容。',{
         confirmLabel:'使用退回内容',cancelLabel:'继续现有草稿'
       }));
       if(!isCurrent())return;
       if(replace){
-        await put(path+'/draft',{correction,files,note:active?draft.note:m.note,status:active?draft.status:'todo',
+        await put(path+'/draft',{correction,files,audioClips,note:active?draft.note:m.note,status:active?draft.status:'todo',
           revision:draft?.revision||0,mutationId:crypto.randomUUID()});
       }
       if(isCurrent())go(path+'/edit');
@@ -282,6 +284,15 @@ export function createLearningUI(ctx){
     }
     if(m.correctionDueAt&&!state.user.correctionSubmissionsPaused)scheduleDeadline();
     let autosave,correctionInk,inkReady,attachedInk,disposedInk=false;const up=uploadWidget($('#correction-upload'),'submission',initial.files||[],()=>autosave?.changed(),endpoint);bindPreviews();
+    const modes=document.createElement('div');modes.className='correction-modes';modes.setAttribute('role','group');modes.setAttribute('aria-label','订正方式');
+    form.elements.correction.closest('label').before(modes);
+    const tools=document.createElement('div');tools.className='vc-tools';
+    const letters=form.querySelector('.mcq-letters');
+    modes.before(tools);
+    if(letters)tools.append(letters);
+    tools.append(modes);
+    const voice=mountVoice(tools,{initial:initial.audioClips,csrf:state.csrf,api,changed:()=>autosave.changed(),
+      blocked:()=>correctionBlockReason(state.user,m.correctionDueAt,m)||['queued','running','manual','passed'].includes(m.verification?.status)});
     autosave=correctionDraft(form,up,m,initial,remote,cached,endpoint,()=>queue[index+1]?route(queue[index+1]):null,feedback=>{
       const status=$('#correction-draft-status'),receipt=$('[data-saved-verdict]');
       status.textContent='订正已保存';receipt.innerHTML=m.verification?'':feedbackMarkup(feedback,h,true);
@@ -298,12 +309,11 @@ export function createLearningUI(ctx){
       if(inkReady)await inkReady;
       if(!correctionInk&&form.dataset.inputMode==='ink')throw Error('手写纸面尚未就绪，请重试');
       attachedInk=await prepareCorrectionInk(correctionInk,up,attachedInk);
-    });
+    },voice);
     const inkPanel=$('[data-correction-ink]'),host=$('[data-ink-host]');
     const photos=form.querySelector('.correction-attachments'),textField=form.elements.correction.closest('label');
     const bubble=document.createElement('div');bubble.className='nb-popover correction-files';bubble.popover='auto';
-    const modes=document.createElement('div');modes.className='correction-modes';modes.setAttribute('role','group');modes.setAttribute('aria-label','订正方式');
-    textField.before(modes);
+
     const pref='correction-mode:'+state.user.id;
     let preferred;
     try{preferred=localStorage.getItem(pref);}catch{}
@@ -323,7 +333,7 @@ export function createLearningUI(ctx){
       if(bubble.showPopover)attach.popoverTargetElement=bubble;
       bubble.addEventListener('toggle',()=>attach.setAttribute('aria-expanded',String(bubble.matches(':popover-open'))));
       attach.onclick=()=>{
-        if(!bubble.showPopover){modes.lastElementChild.click();photos.open=true;return;}
+        if(!bubble.showPopover){modes.querySelector('[data-mode=photo]').click();photos.open=true;return;}
         if(bubble.matches(':popover-open'))return;
         bubble.append(photos);photos.hidden=false;photos.open=true;
         const rect=attach.getBoundingClientRect();
@@ -353,17 +363,18 @@ export function createLearningUI(ctx){
       for(const b of modes.children)b.setAttribute('aria-pressed',String(mode===b.dataset.mode));
       if(bubble.hidePopover)bubble.hidePopover();
       if(bubble.contains(photos))inkPanel.after(photos);
-      photos.hidden=ink;photos.open=!ink;inkPanel.hidden=!ink;
-      textField.hidden=ink||!!form.querySelector('.frq-parts');
+      photos.hidden=mode!=='photo';photos.open=mode==='photo';inkPanel.hidden=!ink;voice.show(mode==='voice');
+      textField.hidden=mode!=='text'||!!form.querySelector('.frq-parts');
       if(ink&&!inkReady)inkReady=mountSheet().catch(e=>{inkReady=null;toast(e.message);});
     }
-    for(const [mode,name] of [['ink','手写纸面'],['text','文字 / 拍照上传']]){
+    for(const [mode,name] of [['ink','手写纸面'],['text','文字输入'],['photo','拍照上传'],['voice','语音订正']]){
       const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.mode=mode;
       b.onclick=()=>{try{localStorage.setItem(pref,mode);}catch{}switchMode(mode);};modes.append(b);
     }
     const returned=m.verification?.status==='revise'&&latestCorrection?.files?.length;
-    switchMode(returned?'ink':preferred||(initial.files?.length||form.elements.correction.value.trim()?'text':'ink'));
-    state.correctionNavigation=async()=>{await inkReady;await correctionInk?.save();await autosave.flush();};
+    if(!['ink','text','photo','voice'].includes(preferred))preferred='';
+    switchMode(returned?'ink':preferred||(initial.audioClips?.length?'voice':initial.files?.length?'photo':form.elements.correction.value.trim()?'text':'ink'));
+    state.correctionNavigation=async()=>{await voice.flush();await inkReady;await correctionInk?.save();await autosave.flush();};
     const partEditor=mountFrqParts(form.elements.correction,m,cacheKey+':part');
     if(partEditor){
       form.closest('.correction-workspace').classList.add('has-frq-parts');
@@ -393,7 +404,7 @@ export function createLearningUI(ctx){
     }
     window.addEventListener('focus',syncOnReturn);document.addEventListener('visibilitychange',syncOnReturn);
     paintVerification();
-    const cleanup=state.viewCleanup;state.viewCleanup=()=>{window.removeEventListener('focus',syncOnReturn);document.removeEventListener('visibilitychange',syncOnReturn);clearTimeout(reviewTimer);clearTimeout(deadlineTimer);disposedInk=true;mobile.destroy();correctionInk?.destroy();reference.destroy();cleanup?.();};
+    const cleanup=state.viewCleanup;state.viewCleanup=()=>{window.removeEventListener('focus',syncOnReturn);document.removeEventListener('visibilitychange',syncOnReturn);clearTimeout(reviewTimer);clearTimeout(deadlineTimer);disposedInk=true;voice.destroy();mobile.destroy();correctionInk?.destroy();reference.destroy();cleanup?.();};
     for(const [direction,step] of [['prev',-1],['next',1]])$('[data-correction-nav='+direction+']').onclick=async e=>{const target=queue[index+step];if(!target)return;const button=e.currentTarget;button.disabled=true;try{await state.correctionNavigation();go(route(target));}catch(error){toast(error.message);button.disabled=false;}};
     const correctionCleanup=state.viewCleanup;state.viewCleanup=()=>{lessons.destroy();correctionCleanup?.();};
     return;

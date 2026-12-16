@@ -4,6 +4,7 @@ import {
   GetObjectCommand,
 } from "@aws-sdk/client-s3";
 import { PDFDocument } from "pdf-lib";
+import {audioMeta} from './voice.mjs';
 import sharp from "sharp";
 import {imageByteCache} from "./image-cache.mjs";
 import { id, now, hash } from "./store.mjs";
@@ -33,7 +34,13 @@ export function createFiles(store) {
   const Bucket = process.env.S3_BUCKET;
   const cachedImage=imageByteCache();
   return {
-    async upload(bytes, { owner, purpose, name, evidenceKey },client) {
+    async upload(bytes, { owner, purpose, name, evidenceKey, durationSec },client) {
+      if(purpose==='correction-audio'){
+        const file={id:id(),owner,purpose,size:bytes.length,createdAt:now(),...audioMeta(bytes,durationSec)};
+        await s3.send(new PutObjectCommand({Bucket,Key:file.id,Body:bytes,ContentType:file.mime}));
+        await store.put('file',file,client);
+        return file;
+      }
       if(evidenceKey){
         const existing=await store.get(evidenceKey,client);
         if(existing?.owner===owner&&existing.purpose===purpose)return existing;

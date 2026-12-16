@@ -96,6 +96,8 @@ export function attachReview(row, review, grade) {
   return {...row,verification:reviewView(review,grade),status,progressStatus:status};
 }
 
+const transcripts=c=>(c.audioClips||[]).map(clip=>clip.transcript?.trim()).filter(Boolean);
+const listen={status:'manual',feedback:'已收到语音订正，等待老师听取原声核对。'};
 export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) {
   async function evidence(r,c) {
     if(r.mock){
@@ -122,7 +124,11 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
       createdAt:now(),revision:(last?.revision||0)+1,status:'queued',attempts:0};
     const q=await evidence(next,c);
     next.rubricHash=signature(q);
-    if(!correction.files?.length && answerOnly(splitChoiceCorrection(correction.text).explanation)){
+    const explanation=splitChoiceCorrection(correction.text).explanation;
+    const words=transcripts(correction);
+    if(correction.audioClips?.length&&!words.length&&answerOnly(explanation)&&!correction.files?.length)
+      return reviewView(await finish(next,listen,c,'ai'));
+    if(!correction.files?.length&&!words.length&&answerOnly(explanation)){
       return reviewView(await finish(next,{status:'revise',feedback:missingReason},c,'ai'));
     }
     await db.put(KIND,next,c);
@@ -181,7 +187,8 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
     }
     const verdict=choice?correctionFeedback(q,submitted):null;
     if(correction.paper&&choice&&verdict?.state==='incorrect')return {status:'manual',feedback:manual};
-    const reasoning=choice?splitChoiceCorrection(submitted.text).explanation:submitted.text;
+    const reasoning=[choice?splitChoiceCorrection(submitted.text).explanation:submitted.text,...transcripts(correction)].filter(Boolean).join('\n');
+    if(!reasoning.trim()&&correction.audioClips?.length&&!correction.files?.length)return listen;
     const criteria=q.scoringPoints||[];
     const hasKey=choice?verdict?.state!=='pending'&&Boolean(verdict?.answer):Boolean(q.answer?.trim()||criteria.length);
     const canPass=!q.manualGradingRequired&&hasKey&&Boolean(q.prompt?.trim()||q.questionImages?.length)&&(!choice||verdict?.state==='correct');
@@ -211,6 +218,7 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
       result=await request();
     }
     if(canPass&&result?.status==='passed'&&verified())return {status:'passed',feedback:'题意、答案与订正推理相符。',checks};
+    if(result?.status==='answer_only'&&result.answerOnly===true&&correction.audioClips?.some(x=>!x.transcript?.trim()))return listen;
     if(result?.status==='answer_only'&&result.answerOnly===true)return {status:'revise',feedback:missingReason};
     return {status:'manual',feedback:manual};
   }

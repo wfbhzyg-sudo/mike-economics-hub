@@ -11,11 +11,11 @@ export function submittedCorrections(reviews, notes, {question='', submission=''
     const submissionId=review?.submissionId||entry?.submissionId||null;
     if(question && String(questionId)!==question || submission && submissionId && submissionId!==submission) return;
     const files=Array.isArray(entry?.files)?entry.files:[];
-    if(!review && !entry?.text?.trim() && !entry?.choice && !files.length) return;
+    if(!review && !entry?.text?.trim() && !entry?.choice && !files.length&&!entry?.audioClips?.length) return;
     items.push({
       ...(review?reviewView(review):{id:entry.id||note.id+'-'+index,status:'recorded'}),
       studentId:review?.studentId||note.studentId, submissionId, questionId,
-      text:entry?.text||'',choice:entry?.choice||'',files,
+      text:entry?.text||'',choice:entry?.choice||'',files,...(entry?.audioClips?.length?{audioClips:entry.audioClips}:{}),
       pages:entry?.paper?.parts?.map(p=>p.page) || [],
       submittedAt:entry?.createdAt||review?.createdAt||'',
     });
