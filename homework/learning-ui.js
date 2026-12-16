@@ -199,6 +199,7 @@ export function createLearningUI(ctx){
   }
   if(assignmentId==='bookmarks'&&!questionId)return renderBookmarks(ctx);
   const data=await load('learning?mistakeBook=1');if(!data)return;
+  window.dispatchEvent(new CustomEvent('student:mistakes-data',{detail:data.mistakes}));
   const requested=!ctx.onCorrectionSaved&&!mode&&assignmentId&&questionId&&document.documentElement.dataset.uiMode!=='phone'&&matchMedia('(min-width:768px)').matches
     &&data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(m=>m.assignmentId===assignmentId&&m.questionId===questionId);
   if(assignmentId&&questionId&&!requested){

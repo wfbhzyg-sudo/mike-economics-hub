@@ -58,6 +58,40 @@ for(const file of ['homework/calculator-button.js','homework/calculator.js','hom
 const classroomAssets=new Set(['/assets/live/live.js','/assets/live/live.css','/assets/live/icons.js','/assets/live/deck.js','/assets/live/board-ink.js','/assets/live/progress.js']);
 const compressed=new Map();
 const assetTags=new Map();
+const staticFiles=new Map();
+const staticSessions=new Map();
+async function readStaticText(file){
+  const now=Date.now(),cached=staticFiles.get(file);
+  if(cached&&now-cached.checkedAt<2000)return cached;
+  const info=await stat(file);
+  if(!info.isFile())return null;
+  if(cached&&cached.mtimeMs===info.mtimeMs&&cached.size===info.size){cached.checkedAt=now;return cached;}
+  const bytes=await readFile(file);
+  const entry={
+    size:info.size,
+    mtimeMs:info.mtimeMs,
+    checkedAt:now,
+    bytes,
+    utf8:bytes.toString('utf8'),
+    gzip:info.size>512?gzipSync(bytes):null,
+    etag:'W/"'+createHash('sha256').update(bytes).digest('base64url')+'"'
+  };
+  staticFiles.set(file,entry);
+  if(staticFiles.size>400)staticFiles.delete(staticFiles.keys().next().value);
+  return entry;
+}
+async function readStaticSession(req){
+  const raw=auth.token(req);
+  if(!raw)return null;
+  const now=Date.now(),cached=staticSessions.get(raw);
+  if(cached&&now-cached.at<3000)return cached.user;
+  const user=await auth.session(req);
+  if(user){
+    staticSessions.set(raw,{user,at:now});
+    if(staticSessions.size>256)staticSessions.delete(staticSessions.keys().next().value);
+  }else staticSessions.delete(raw);
+  return user;
+}
 const deskShell=(await readFile(resolve(root,'desk.html'),'utf8')).match(/<main id="desk"[\s\S]*?<\/main>/)[0];
 const notebookEnabled=process.env.NOTEBOOK_HOME_ENABLED!=='0';
 const server=http.createServer(async(req,res)=>{
@@ -83,6 +117,7 @@ const server=http.createServer(async(req,res)=>{
     'Cache-Control':outfitArt&&upstream.ok?'public, max-age=86400':'private, no-store'});
    res.end(Buffer.from(await upstream.arrayBuffer()));return;
   }
+  if(req.method==='POST'&&(path.startsWith('/api/portal/')||path==='/api/homework/logout'))staticSessions.clear();
   if(await auth.handle(req,res))return;
   if(await teacherGateway(req,res))return;
   if(await homework(req,res))return;
@@ -97,7 +132,8 @@ const server=http.createServer(async(req,res)=>{
    res.end(req.method==='HEAD'?undefined:bytes);return;
   }
   const publicClassAsset=classroomAssets.has(path);
-  const signed=publicClassAsset?null:await auth.session(req);
+  const authStaticCode=!publicClassAsset&&/^\/(?:teacher|homework)\/[^/]+\.(?:css|js)$/.test(path);
+  const signed=publicClassAsset?null:authStaticCode?await readStaticSession(req):await auth.session(req);
   if(signed?.role==='student' && signed.must_change_password && ['/', '/login.html', '/desk.html', '/desk-login.html', '/homework', '/homework/', '/homework/index.html', '/enter/bookself', '/enter/econquest'].includes(path) && !(path==='/' && u.searchParams.get('account')==='password')){
     auth.redirect(res,'/?account=password');return;
   }
@@ -129,7 +165,8 @@ const server=http.createServer(async(req,res)=>{
   }else if((relative==='login.html'||relative==='desk-login.html')&&u.searchParams.get('account')!=='password'){auth.redirect(res,'/');return;}
   const file=resolve(root,relative),type=types[extname(file)];
   if(!file.startsWith(root+sep)||!type||!(pages.has(relative)||relative.startsWith('assets/')||/^(?:teacher|homework)\/layout-[a-f0-9]{16}\.css$/.test(relative))){res.writeHead(404).end();return;}
-  const info=await stat(file);if(!info.isFile()){res.writeHead(404).end();return;}
+  const textEntry=/\.(html|css|m?js|svg)$/.test(file)?await readStaticText(file):null;
+  const info=textEntry||await stat(file);if(!textEntry&&!info.isFile()){res.writeHead(404).end();return;}
   res.setHeader('Content-Type',type);res.setHeader('Vary','Cookie, Accept-Encoding');
   if(/^assets\/notebook\/(desk-v1\.css|bootstrap-v1\.js)$/.test(relative))res.setHeader('Cache-Control','private, max-age=86400');
   if(relative.startsWith('assets/notebook/')&&publicAssets.has(relative))res.setHeader('Vary','Accept-Encoding');
@@ -142,16 +179,20 @@ const server=http.createServer(async(req,res)=>{
   }
   else if(relative.startsWith('assets/homeroom/')||relative.startsWith('assets/live/'))res.setHeader('Cache-Control','no-store');
   else if(relative.startsWith('assets/interactive-slides/')&&relative.endsWith('.html')){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'none'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'none'");res.setHeader('Cache-Control','private, no-cache');}
-  else if(publicAssets.has(relative))res.setHeader('Cache-Control',/^companion\.(js|css)$/.test(relative)?'public, no-cache':'public, max-age=86400');
+  else if(publicAssets.has(relative))res.setHeader('Cache-Control',/^companion\.(js|css)$/.test(relative)?(u.searchParams.has('v')?'public, max-age=3600':'public, no-cache'):'public, max-age=86400');
   if(signed && /^(?:teacher|homework)\/[^/]+\.(?:css|js)$/.test(relative) && !publicAssets.has(relative)){
    // Revalidate only after the session and teacher role checks. No personalized HTML or API responses.
-   let tag=assetTags.get(file);
-   if(!tag||tag.mtime!==info.mtimeMs){
-     tag={mtime:info.mtimeMs,value:'W/"'+createHash('sha256').update(await readFile(file)).digest('base64url')+'"'};
-     assetTags.set(file,tag);
+   let tagValue=textEntry?.etag;
+   if(!tagValue){
+     let tag=assetTags.get(file);
+     if(!tag||tag.mtime!==info.mtimeMs){
+       tag={mtime:info.mtimeMs,value:'W/"'+createHash('sha256').update(await readFile(file)).digest('base64url')+'"'};
+       assetTags.set(file,tag);
+     }
+     tagValue=tag.value;
    }
-   res.setHeader('Cache-Control','private, no-cache');res.setHeader('ETag',tag.value);
-   if(req.headers['if-none-match']?.split(',').some(t=>t.trim()===tag.value)){res.writeHead(304).end();return;}
+   res.setHeader('Cache-Control',u.searchParams.has('v')?'private, max-age=3600':'private, max-age=60');res.setHeader('ETag',tagValue);
+   if(req.headers['if-none-match']?.split(',').some(t=>t.trim()===tagValue)){res.writeHead(304).end();return;}
   }
   if(path==='/join'&&signed?.role==='student'){
    // Only include a server-verified student view. No code or answer is
@@ -160,25 +201,37 @@ const server=http.createServer(async(req,res)=>{
    const room=resume&&homework.studentArrival
      ?await homework.studentArrival(signed,resume).catch(()=>null):null;
    const student=JSON.stringify({uid:'bookself:'+signed.id,csrf:auth.csrf(req),room}).replaceAll('<','\\u003c');
-   const html=(await readFile(file,'utf8')).replace('<!--live-student-->',()=>'<script type="application/json" id="live-student">'+student+'</script>');
+   const html=(textEntry?textEntry.utf8:await readFile(file,'utf8')).replace('<!--live-student-->',()=>'<script type="application/json" id="live-student">'+student+'</script>');
    res.setHeader('Cache-Control','private, no-store');
    res.writeHead(200);res.end(req.method==='HEAD'?undefined:html);return;
+  }
+  if(relative==='homework/index.html'&&signed){
+   const identity=homework.bootIdentity?await homework.bootIdentity(req):null;
+   let html=textEntry?textEntry.utf8:await readFile(file,'utf8');
+   if(identity){
+     const json=JSON.stringify(identity).replaceAll('<','\\u003c');
+     html=html.replace('<!--homework-identity-->',()=>'<script type="application/json" id="homework-identity">'+json+'</script>');
+   }
+   if(signed.role==='student')html=html.replace('<body>','<body data-student-v2>');
+   res.setHeader('Cache-Control','private, no-store');
+   const bytes=Buffer.from(html);
+   res.setHeader('Content-Length',bytes.length);res.writeHead(200);res.end(req.method==='HEAD'?undefined:bytes);return;
   }
   if(relative==='teacher/index.html'){
    const session={user:auth.publicUser(signed),csrf:auth.csrf(req)};
    const json=JSON.stringify(session).replaceAll('<','\\u003c');
-   const html=(await readFile(file,'utf8')).replace('<!--teacher-identity-->',()=>'<script type="application/json" id="teacher-identity">'+json+'</script>');
+   const html=(textEntry?textEntry.utf8:await readFile(file,'utf8')).replace('<!--teacher-identity-->',()=>'<script type="application/json" id="teacher-identity">'+json+'</script>');
    res.setHeader('Cache-Control','private, no-store');
    res.writeHead(200);res.end(req.method==='HEAD'?undefined:html);return;
   }
   if(relative==='desk-login.html'){
-   const bytes=Buffer.from((await readFile(file,'utf8')).replace('<!--notebook-stage-->',()=>deskShell));
+   const bytes=Buffer.from((textEntry?textEntry.utf8:await readFile(file,'utf8')).replace('<!--notebook-stage-->',()=>deskShell));
    res.setHeader('Content-Length',bytes.length);res.writeHead(200);res.end(req.method==='HEAD'?undefined:bytes);return;
   }
   const teacherDesk=relative==='desk.html'&&signed?.role==='teacher'&&process.env.TEACHER_WORKSPACE_ENABLED==='1';
   const returning=relative==='desk.html'&&deskPage(u.searchParams)!==null;
   if(teacherDesk||returning){
-   let html=await readFile(file,'utf8');
+   let html=textEntry?textEntry.utf8:await readFile(file,'utf8');
    if(teacherDesk)html=html.replace('data-primary="homework"','data-primary="teacher"')
     .replace('<a data-entry="homework-submit" href="/homework/">电子作业工作台','<a data-entry="teacher-workspace" href="/teacher/">教师工作台');
    if(auth.platformOwner(signed))html=html.replace('<main id="desk"', '<a class="desk-platform-link" href="/platform/">平台管理</a><main id="desk"');
@@ -186,6 +239,12 @@ const server=http.createServer(async(req,res)=>{
    if(returning)html=html.replace(/<link data-cover-preload [^>]+>\n?/g,'').replace('<body data-primary','<body data-desk-return data-primary');
    const bytes=Buffer.from(html);
    res.setHeader('Content-Length',bytes.length);res.writeHead(200);res.end(req.method==='HEAD'?undefined:bytes);return;
+  }
+  if(textEntry){
+   if(textEntry.gzip&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){
+    res.setHeader('Content-Encoding','gzip');res.setHeader('Content-Length',textEntry.gzip.length);res.writeHead(200).end(req.method==='HEAD'?undefined:textEntry.gzip);return;
+   }
+   res.setHeader('Content-Length',textEntry.bytes.length);res.writeHead(200).end(req.method==='HEAD'?undefined:textEntry.bytes);return;
   }
   if(/\.(html|css|m?js|svg)$/.test(file)&&info.size>512&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){
    let cached=compressed.get(file);if(!cached||cached.mtime!==info.mtimeMs){cached={mtime:info.mtimeMs,bytes:gzipSync(await readFile(file))};compressed.set(file,cached);}

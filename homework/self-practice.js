@@ -73,8 +73,13 @@ export function createSelfPracticeUI(ctx) {
     const version=++creationVersion;
     destroy=()=>{++creationVersion;};
     main.innerHTML = '<section class="paper sp-loading"><p>正在读取可练习章节…</p></section>';
+    const attemptsPromise = api('self-practice/attempts').then((value) => value.attempts || []).catch(() => []);
     let cohort;
-    try{cohort=enrolledCourses((await api('classes')).classes);}catch(error){
+    try{
+      const knownClasses=state.classes?.length?state.classes:(await api('classes')).classes;
+      if(!state.classes?.length)state.classes=knownClasses;
+      cohort=enrolledCourses(knownClasses);
+    }catch(error){
       if(version===creationVersion){main.innerHTML='<p role="alert">'+h(error.message)+'</p><button data-retry>重试</button>';main.querySelector('[data-retry]').onclick=()=>creation(course);}return;
     }
     if(version!==creationVersion)return;
@@ -90,7 +95,7 @@ export function createSelfPracticeUI(ctx) {
     try {
       [catalog, attempts] = await Promise.all([
         catalogFor(),
-        api('self-practice/attempts').then((value) => value.attempts || []).catch(() => []),
+        attemptsPromise,
       ]);
     } catch (error) {
       if(version!==creationVersion)return;

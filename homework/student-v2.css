@@ -56,6 +56,18 @@ body[data-student-v2] > .brand {
   box-shadow: none !important;
 }
 
+body[data-student-v2].library-project {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  grid-template-areas: "body" !important;
+}
+
+body[data-student-v2].library-project > .brand,
+body[data-student-v2].library-project > #dock,
+body[data-student-v2].library-project > .v2-live {
+  display: none !important;
+}
+
 body[data-student-v2] > .brand .phone-launch,
 body[data-student-v2] > .brand .compact-back,
 body[data-student-v2] > .brand .brand-title,
@@ -69,6 +81,7 @@ body[data-student-v2] #main .workspace-home > .paper-head,
 body[data-student-v2] #main .workspace-home > header,
 body[data-student-v2] #main .workspace-home > .course-scope,
 body[data-student-v2] #main .workspace-home > [data-course-summary],
+body[data-student-v2] #main .study-bookmarks > .paper-head,
 body[data-student-v2] #main .library-work .lib-directory [data-subject-switch].lib-course-tabs,
 body[data-student-v2] .v2-analytics > .course-scope,
 body[data-student-v2] #main .sp-create-head {
@@ -136,6 +149,9 @@ body[data-student-v2] .v2-context > strong {
   font-size: 17px;
   font-weight: 700;
   line-height: 1.2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--navy);
 }
@@ -435,7 +451,7 @@ body[data-student-v2] > #main:has(> .correction-workspace) {
 
 body[data-student-v2] #main > .workspace-home,
 body[data-student-v2] #main > .v2-analytics,
-body[data-student-v2] #main > .sp-create,
+body[data-student-v2] #main > .sp-create[data-page="create"],
 body[data-student-v2] #main > .mistake-desk,
 body[data-student-v2] #main > .correction-workspace,
 body[data-student-v2] #main > .library-work {
@@ -450,8 +466,8 @@ body[data-student-v2] #main > .library-work {
   max-height: none !important;
 }
 
-/* Detail routes rendered inside V2 (#result/:id, #self-practice/result/:id, #account, #mistakes/books, #mistakes/bookmarks) */
-body[data-student-v2] #main > .paper:not(.workspace-home):not(.mistake-desk):not(.correction-workspace):not(.library-work):not(.sp-create) {
+/* Detail & task preflight routes rendered inside V2 (#result/:id, #self-practice/result/:id, #account, #mistakes/books, #mistakes/bookmarks, #submit/:id, #paper/:id, #mock-task/:id) */
+body[data-student-v2] #main > .paper:not(.workspace-home):not(.mistake-desk):not(.correction-workspace):not(.library-work):not(.sp-create[data-page="create"]) {
   max-width: 1120px !important;
   width: 100% !important;
   margin: 0 auto !important;
@@ -460,6 +476,77 @@ body[data-student-v2] #main > .paper:not(.workspace-home):not(.mistake-desk):not
   border: 1px solid var(--rule) !important;
   border-radius: 14px !important;
   box-shadow: 0 1px 4px rgba(22, 51, 76, 0.05) !important;
+  box-sizing: border-box !important;
+}
+
+body[data-student-v2] #main .study-bookmarks label {
+  white-space: nowrap;
+}
+
+/* MCQ / Mixed preflight, submitted receipt, and closed-window cards inside V2 before fullscreen .uw-shell mounts */
+body[data-student-v2] #main > .mcq-work:not(.uw-shell) {
+  max-width: 780px !important;
+  width: 100% !important;
+  margin: 8px auto !important;
+  padding: 20px 24px !important;
+  min-height: 0 !important;
+  background: #ffffff !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 1px 4px rgba(22, 51, 76, 0.05) !important;
+  box-sizing: border-box !important;
+  color: var(--navy) !important;
+}
+
+body[data-student-v2] #main > .mcq-work:not(.uw-shell) > .mcq-top {
+  padding: 0 0 14px !important;
+  margin: 0 0 14px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--rule) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+body[data-student-v2] #main > .mcq-work:not(.uw-shell) > .mcq-top h1 {
+  font-size: 19px !important;
+  color: var(--navy) !important;
+}
+
+body[data-student-v2] #main > .mcq-work:not(.uw-shell) > .mcq-top #mcq-back {
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: #eef3f8 !important;
+  color: var(--navy) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+body[data-student-v2] #main > .mcq-work:not(.uw-shell) .mcq-card {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 18px 20px !important;
+  background: #f8fafc !important;
+  border: 1px solid #e3ebf3 !important;
+  border-radius: 12px !important;
+}
+
+body[data-student-v2] #main > .mcq-work:not(.uw-shell) .mcq-card h2 {
+  margin-top: 0 !important;
+  color: var(--navy) !important;
+}
+
+body[data-student-v2] #main > .v2-route-skeleton,
+body[data-student-v2] #main > .ui-assignment-loading {
+  max-width: 1400px !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+  padding: 18px !important;
+  background: #ffffff !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 14px !important;
   box-sizing: border-box !important;
 }
 
@@ -1026,7 +1113,7 @@ body[data-student-v2] .v2-mastery {
 /* ==========================================================================
    Self-Practice Tab (#self-practice)
    ========================================================================== */
-body[data-student-v2] #main .sp-create {
+body[data-student-v2] #main .sp-create[data-page="create"] {
   display: grid !important;
   grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
   align-items: start;
@@ -1859,9 +1946,36 @@ html[data-ui-mode="tablet"] body[data-student-v2] [data-correction-ink] .writing
     padding: 10px !important;
   }
 
-  body[data-student-v2] #main > .paper:not(.workspace-home):not(.mistake-desk):not(.correction-workspace):not(.library-work):not(.sp-create) {
+  body[data-student-v2] #main > .paper:not(.workspace-home):not(.mistake-desk):not(.correction-workspace):not(.library-work):not(.sp-create[data-page="create"]) {
     padding: 14px !important;
     border-radius: 12px !important;
+  }
+
+  body[data-student-v2] #main .submit-paper:not(.pdf-submission) .mobile-submit-bar,
+  body[data-student-v2] #main .submit-paper.pdf-submission[data-mobile-pane="answer"] .mobile-submit-bar {
+    display: none !important;
+  }
+
+  body[data-student-v2] #main .submit-paper .submit-actions .desktop-submit {
+    display: inline-flex !important;
+  }
+
+  body[data-student-v2] #main .submit-paper.pdf-submission[data-mobile-pane="reading"] .mobile-submit-bar {
+    position: static !important;
+    width: 100% !important;
+    margin: 12px 0 0 !important;
+    padding: 10px 12px !important;
+    box-sizing: border-box !important;
+    background: #f8fafc !important;
+    border: 1px solid var(--rule) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+  }
+
+  body[data-student-v2] #main > .mcq-work:not(.uw-shell) {
+    padding: 14px !important;
+    border-radius: 12px !important;
+    margin: 4px auto !important;
   }
 
   /* Assignments phone cards: crisp 2-line score/badges with zero broken tokens */
@@ -1951,7 +2065,7 @@ html[data-ui-mode="tablet"] body[data-student-v2] [data-correction-ink] .writing
 
   /* Analytics & Self-practice phone layout */
   body[data-student-v2] #main .v2-analytics,
-  body[data-student-v2] #main .sp-create {
+  body[data-student-v2] #main .sp-create[data-page="create"] {
     grid-template-columns: minmax(0, 1fr) !important;
     gap: 10px;
   }
@@ -2285,8 +2399,29 @@ html[data-ui-mode="phone"] body[data-student-v2] #main .v2-kpi {
 }
 
 html[data-ui-mode="phone"] body[data-student-v2] #main .v2-analytics,
-html[data-ui-mode="phone"] body[data-student-v2] #main .sp-create {
+html[data-ui-mode="phone"] body[data-student-v2] #main .sp-create[data-page="create"] {
   grid-template-columns: minmax(0, 1fr) !important;
+}
+
+html[data-ui-mode="phone"] body[data-student-v2] #main .submit-paper:not(.pdf-submission) .mobile-submit-bar,
+html[data-ui-mode="phone"] body[data-student-v2] #main .submit-paper.pdf-submission[data-mobile-pane="answer"] .mobile-submit-bar {
+  display: none !important;
+}
+
+html[data-ui-mode="phone"] body[data-student-v2] #main .submit-paper .submit-actions .desktop-submit {
+  display: inline-flex !important;
+}
+
+html[data-ui-mode="phone"] body[data-student-v2] #main .submit-paper.pdf-submission[data-mobile-pane="reading"] .mobile-submit-bar {
+  position: static !important;
+  width: 100% !important;
+  margin: 12px 0 0 !important;
+  padding: 10px 12px !important;
+  box-sizing: border-box !important;
+  background: #f8fafc !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
 }
 
 html[data-ui-mode="phone"] body[data-student-v2] .v2-mock-tabs {

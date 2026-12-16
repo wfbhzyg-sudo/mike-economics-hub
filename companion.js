@@ -23,8 +23,10 @@ function syncLayer(){
   if(host.showPopover&&!host.matches(':popover-open'))host.showPopover();
   syncOpenLayer?.();
 }
+let ensureCompanionBoot;
 document.addEventListener('click',event=>{
   const trigger=event.target.closest('[data-open-student-mike]');if(!trigger)return;
+  ensureCompanionBoot?.();
   const returnTo=trigger.closest('.mobile-correction-tools')?.querySelector('.mobile-tool-toggle')||
     (trigger.getClientRects().length?trigger:document.activeElement);
   host.hidden=false;syncLayer();open(false);lastFocus=returnTo;
@@ -45,6 +47,7 @@ if (teacherWorkspace) {
   document.addEventListener('click',event=>{
     const trigger=event.target.closest('[data-open-teacher-mike]');
     if(!trigger)return;
+    ensureCompanionBoot?.();
     const menu=trigger.closest('details');if(menu)menu.open=false;
     const returnFocus=menu?.querySelector('summary')||trigger;
     host.hidden=false;syncLayer();open(false);lastFocus=returnFocus;
@@ -604,14 +607,13 @@ window.mikeExam=createExamMonitor(scopes=>{
   }else if(!blocked)syncLayer();
 });
 if(document.documentElement.hasAttribute('data-exam-monitor'))window.mikeExam.monitorExam();
-syncPreferences();
 window.addEventListener('focus',()=>{if(profile)void refreshOutfit();});
 window.addEventListener('econquest:outfit-saved',()=>void refreshOutfit());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPreferences();});
 setInterval(()=>{if(!document.hidden)syncPreferences();},300000);
 // A shadow <link> unloads when the host moves into or out of a reading dialog.
 // Keep the loaded rules on this shadow root for the lifetime of the companion.
-let appearanceReady=false, loadingAppearance=false, retryTimer, retries=0;
+let appearanceReady=false, loadingAppearance=false, retryTimer, retries=0, companionBooted=false;
 async function loadAppearance(){
   if(appearanceReady||loadingAppearance)return;
   clearTimeout(retryTimer);
@@ -632,9 +634,19 @@ async function loadAppearance(){
     if(delay!==undefined)retryTimer=setTimeout(loadAppearance,delay);
   }finally{loadingAppearance=false;}
 }
+ensureCompanionBoot=()=>{
+  if(companionBooted)return;
+  companionBooted=true;
+  syncPreferences();
+  void loadAppearance();
+};
 window.addEventListener('online',loadAppearance);
 window.addEventListener('focus',loadAppearance);
 window.addEventListener('resize',resize);
 window.visualViewport?.addEventListener('resize',resize);
 resize();
-void loadAppearance();
+if(host.hasAttribute('data-notebook')||document.documentElement.hasAttribute('data-exam-monitor')){
+  ensureCompanionBoot();
+}else{
+  setTimeout(ensureCompanionBoot,180);
+}

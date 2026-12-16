@@ -4,7 +4,7 @@ import {sharedAuth,safePath} from './shared.mjs';
 import {readBody} from '../homework-server/files.mjs';
 import {coreRequest} from './core-request.mjs';
 export async function createPortalAuth(env=process.env){
- const pool=new pg.Pool({connectionString:env.IDENTITY_DATABASE_URL,max:6,connectionTimeoutMillis:10000});
+ const pool=new pg.Pool({connectionString:env.IDENTITY_DATABASE_URL,max:Number(env.IDENTITY_DB_POOL_MAX)||16,connectionTimeoutMillis:10000});
  const auth=sharedAuth({pool,env});await auth.init();
  // Classroom membership remains authoritative in Bookself. Never create a
  // second roster or accept a class ID supplied by the homework browser.

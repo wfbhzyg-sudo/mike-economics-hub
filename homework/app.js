@@ -26,7 +26,7 @@ import {questionMarker} from './question-marker.js';
 import {viewMemory} from './view-memory.js';
 import {classKey as discussionClassKey} from './course-scope.js';
 import {submissionLabel} from './ui-labels.js';
-import {reviewRosterOrigin,loadWorkspaceData,teacherAssignmentCards,learningPath,restoreLearningReferences} from './route-data.js';
+import {reviewRosterOrigin,loadWorkspaceData,workspaceCollections,teacherAssignmentCards,learningPath,restoreLearningReferences} from './route-data.js';
 import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
 import {createWorkspaceUI} from "./workspace-ui.js";
@@ -324,10 +324,14 @@ function installNavigation() {
     installDeviceMode({role:'student'});
   }
   setWorkspaceShellRole('student');
-  if(state.user.role==='student')studentUI=studentShell({main,dock,state,api,post,h,account});
+  document.body.classList.remove("no-auth");
+  if(state.user.role==='student'){
+    studentUI=studentShell({main,dock,state,api,post,h,account});
+    const [initRoute='assignments',initId]=(location.hash.slice(1).split('?')[0]||'assignments').split('/');
+    studentUI.update(initRoute,initId);
+  }
   const menu=$('.phone-launch');
   menu.onclick=()=>openPhoneMenu(menu,[],[document.body.hasAttribute('data-phone-list') ? dock.querySelector('.student-mike-slot') : dock,account,$('#student-account-menu'),$('.ui-desk-anchor')],{scope:main});
-  document.body.classList.remove("no-auth");
 }
 async function loginResult(value) {
   state.user = value.user;
@@ -335,7 +339,7 @@ async function loginResult(value) {
   if(!embedded && value.user.role === "teacher" && value.teacherWorkspace){location.replace("/teacher/#work/"+(location.hash.slice(1)||"assignments"));return;}
   installNavigation();
   if (!location.hash || location.hash === "#login")
-    location.hash = "assignments";
+    history.replaceState(history.state, "", "#assignments");
   await render();
 }
 function showLogin(register = false) {
@@ -354,6 +358,7 @@ function showLogin(register = false) {
   $("#account").hidden = true;
   $("#student-account-menu")?.remove();
   closePhoneMenu();setWorkspaceShellRole('');
+  document.body.removeAttribute("data-student-v2");
   document.body.classList.add("no-auth");
   main.setAttribute("aria-busy", "false");
   main.innerHTML = `<section class="paper login"><div class="login-story"><img class="login-mark" src="/assets/mike-hub-handdrawn.svg" alt=""><h1>每一份思考，<br>都有回应。</h1><p>交作业，看反馈。<br>让经济学的每一步推理，都更清楚。</p></div><form class="login-form stack"><h2>${register ? "加入你的班级" : "打开作业工作台"}</h2>${register ? field("姓名", "name", "", "text", 'required autocomplete="name" maxlength="80"') + field("班级邀请码", "invite", "", "text", 'required autocomplete="off"') : ""}${field("账号", "username", "", "text", 'required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40"')}${field("密码", "password", "", "password", `required autocomplete="${register ? "new-password" : "current-password"}" minlength="10" maxlength="200"`)}<p class="form-error" role="alert"></p><button type="submit" class="primary wide">${register ? "加入班级" : "登录"} </button><div class="login-bottom"><button type="button" id="switch-login">${register ? "已有账号，返回登录" : "学生首次使用 · 加入班级"}</button><span class="hint">${register ? "邀请码由教师提供" : "教师与学生使用同一登录入口"}</span></div></form></section>`;
@@ -374,7 +379,11 @@ async function refresh(route = 'assignments', version = state.routeVersion, open
   const submitRoute=route.split('?')[0].match(/^submit\/([^/]+)$/);
   if(state.user?.role==='student' && submitRoute){
     const {assignment,submissions}=await api('assignments/'+encodeURIComponent(decodeURIComponent(submitRoute[1]))+'?view=submit');
-    if(version===state.routeVersion)Object.assign(state,{assignments:[assignment],submissions,classes:[]});
+    if(version===state.routeVersion){
+      const otherAssignments=(state.assignments||[]).filter(a=>a.id!==assignment.id);
+      const otherSubmissions=(state.submissions||[]).filter(s=>s.assignmentId!==assignment.id);
+      Object.assign(state,{assignments:[assignment,...otherAssignments],submissions:[...submissions,...otherSubmissions],classes:state.classes?.length?state.classes:[]});
+    }
     return;
   }
   if (state.user?.role==='teacher' && (route==='reviews' || (opening && /^review\/[^/]+$/.test(route)) || /^review\/[^/]+\/item-[^/]+$/.test(route))) {
@@ -389,18 +398,23 @@ async function refresh(route = 'assignments', version = state.routeVersion, open
   }
   const receiptRoute=route.split('?')[0].match(/^result\/([^/]+)(?:\/|$)/);
   if(state.user?.role==='student' && receiptRoute){
-    const [{classes},receipt]=await Promise.all([api('classes'),api('submissions/'+receiptRoute[1]+'?receipt=1')]);
-    if(version===state.routeVersion)Object.assign(state,{classes,assignments:[],submissions:[]});
+    const [{classes},receipt]=await Promise.all([state.classes?.length?Promise.resolve({classes:state.classes}):api('classes'),api('submissions/'+receiptRoute[1]+'?receipt=1')]);
+    if(version===state.routeVersion)Object.assign(state,{classes});
     return receipt;
   }
   const studentHome = state.user?.role !== 'teacher' && ['','assignments'].includes(route.split(/[/?]/)[0]);
+  const requestedCollections = workspaceCollections(route);
   const [data, learning, agenda] = await Promise.all([
     loadWorkspaceData(key=>api(studentHome && ['assignments','submissions'].includes(key) ? key+'?view=cards' : key==='submissions' && state.user?.role==='teacher' && ['assignments','reviews','review'].includes(route.split('/')[0])?'submissions?view=worklist':key), route, embedded && !['assignments','reviews','review'].includes(route.split('/')[0]) ? embeddedContext.classId : ''),
     studentHome ? api('learning?view=home').catch(() => null) : Promise.resolve(null),
     studentHome ? api('student-agenda') : null,
   ]);
   if (version === state.routeVersion) {
-    Object.assign(state, data);
+    if (state.user?.role === 'student') {
+      for (const key of requestedCollections) state[key] = data[key];
+    } else {
+      Object.assign(state, data);
+    }
     if (studentHome) {state.learning = learning;state.nextTasks=agenda.tasks;}
   }
 }
@@ -757,7 +771,7 @@ async function originalPaperPage(submissionId,questionId){
  const location=paper?.locations?.find(q=>q.id===questionId);main.innerHTML=`<section class="paper original-paper">${head('',a.title,`本次提交对应题纸 · v${paper?.version||s.version}`,link('result/'+s.id,'返回作业反馈'))}${paperSurface(a,location)}</section>`;bindPreviews();bindPaperSurface();
 }
 async function submitPage(id) {
-  if(["mcq","mixed"].includes(state.assignments.find(a=>a.id===id)?.format)){go("mcq/"+id);return;}
+  if(["mcq","mixed"].includes(state.assignments.find(a=>a.id===id)?.format)){history.replaceState(history.state,'','#'+(embedded?'work/':'')+'mcq/'+encodeURIComponent(id));go("mcq/"+id);return;}
  const version=state.routeVersion,loaded=state.assignments.find(a=>a.id===id);
  const a=state.user.role==='student'&&loaded?.questionFiles&&loaded.questions?.every(q=>q.type)?loaded:(await api('assignments/'+id)).assignment;
  const all=state.submissions.filter(s=>s.assignmentId===id),policy=assignmentState(a,all),draft=policy.draft,record=assignmentRecords(all,[a])[0],latest=record?.latest;
@@ -775,15 +789,20 @@ async function submitPage(id) {
  const clientId=(useCache&&cached.clientId)||draft?.clientId||cachedDeskId||
    (structuredFRQ?'v'+a.version+'-'+(latest?.id||'first'):crypto.randomUUID());
  const initialFiles=useCache?cached.files:savedFiles,initialText=useCache?cached.text:savedText;
- const [{studyControls},{mountLessonLinks}]=await Promise.all([import('./study-workflow.js'),import('./lesson-panel.js'),metadata([...a.questionFiles,...initialFiles])]);
- if(version!==state.routeVersion)return;
  const expired=windowClosed(a)||!policy.zeroRetryOf&&a.dueAt&&Date.parse(a.dueAt)<Date.now()&&!a.allowLate&&latest?.status!=='returned';
  const locked=!policy.canSubmit;
- const hasPDF=a.questionFiles.some(id=>state.files.get(id)?.mime==='application/pdf');
- const max=scoreMaximum(a);
- main.innerHTML=`<section class="paper submit-paper ${hasPDF?'pdf-submission':''}" data-mobile-pane="reading">${head('',a.title,`${deadlineText(a,date)}${max?' · 满分 '+max+' 分':''}`,deskReturnLink||link('assignments','返回作业列表'))}${hasPDF?'<div class="paper-view-switch" role="group" aria-label="看题与作答"><button type="button" data-paper-pane="reading" aria-pressed="true">题目</button><button type="button" data-paper-pane="answer" aria-pressed="false">上传作答</button></div>':''}<div class="submission-layout"><section class="assignment-reading">${paperSurface(a)}${latest?`<div class="previous-submission"><p>上次提交 ${date(latest.submittedAt)}</p>${badge(latest.status)}${link('result/'+latest.id,'查看上次提交')}${record.grade?`<p class="hint">已有成绩 ${record.grade.total}/${record.grade.maxPoints}，新结果出来前会保留。</p>`:''}</div>`:''}</section>${hasPDF?'<div class="reader-divider" role="separator" tabindex="0" aria-label="调整题纸与作答宽度" aria-orientation="vertical" aria-valuemin="45" aria-valuemax="72" aria-valuenow="62"></div>':''}<section class="submission-compose"><div class="section-head"><h2>我的作答</h2></div>${locked?`<p class="status-line" role="status">${expired?'已过截止时间。你可以继续保存草稿，请联系老师开放补交。':'老师已关闭重新提交。原作答和成绩仍可查看。'}</p>`:''}<form id="submit-form" class="stack"><div id="student-upload"></div><details id="typed-answer" ${initialText?'open':''}><summary>文字作答</summary>${area('按题号填写答案','answer',initialText,'maxlength="40000" placeholder="例如：第 1 题… 第 2 题…"')}</details><div class="submit-check"><p id="page-summary" aria-live="polite"></p><label class="check"><input type="checkbox" name="submissionChecked" required>我已确认题号完整、文字清楚、没有漏页</label></div><p class="draft-feedback" id="draft-status" role="status">${useCache?'已恢复这台设备上未完成的草稿。':draft?'已恢复账户草稿。':policy.zeroRetryOf?'重做已开启，新成绩公布后会计入统计。':latest?'已带入上次作答。请保留正确页面，只替换或补充需要修改的部分。':'自动保存草稿；点击提交后老师才会收到。'}</p><p class="form-error" role="alert"></p><div class="actions submit-actions"><button type="button" id="save-draft" class="secondary">保存草稿</button><button type="submit" class="primary desktop-submit" ${locked?'disabled':''}>${latest?'提交新版本':'提交作业'}</button></div></form></section></div><div class="mobile-submit-bar"><div><p id="mobile-page-summary"></p><p id="mobile-save-status" class="hint"></p></div>${hasPDF?'<button type="button" data-open-answer class="primary">上传作答</button>':''}<button type="submit" form="submit-form" class="primary" ${locked?'disabled':''}>${latest?'提交新版本':'提交作业'}</button></div></section>`;
  const writingQuestions=(a.questions||[]).filter(q=>q.type==='short');
  const useDesk=!locked&&!a.offline&&writingQuestions.length>0&&writingQuestions.length===a.questions.length;
+ const [{studyControls},{mountLessonLinks},,uploadWritingModule]=await Promise.all([
+   import('./study-workflow.js'),
+   import('./lesson-panel.js'),
+   metadata([...a.questionFiles,...initialFiles]),
+   useDesk?import('./upload-writing.js?v=frq-window-20261210'):null
+ ]);
+ if(version!==state.routeVersion)return;
+ const hasPDF=a.questionFiles.some(id=>state.files.get(id)?.mime==='application/pdf');
+ const max=scoreMaximum(a);
+ main.innerHTML=`<section class="paper submit-paper ${hasPDF?'pdf-submission':''}" ${useDesk?'hidden':''} data-mobile-pane="reading">${head('',a.title,`${deadlineText(a,date)}${max?' · 满分 '+max+' 分':''}`,deskReturnLink||link('assignments','返回作业列表'))}${hasPDF?'<div class="paper-view-switch" role="group" aria-label="看题与作答"><button type="button" data-paper-pane="reading" aria-pressed="true">题目</button><button type="button" data-paper-pane="answer" aria-pressed="false">上传作答</button></div>':''}<div class="submission-layout"><section class="assignment-reading">${paperSurface(a)}${latest?`<div class="previous-submission"><p>上次提交 ${date(latest.submittedAt)}</p>${badge(latest.status)}${link('result/'+latest.id,'查看上次提交')}${record.grade?`<p class="hint">已有成绩 ${record.grade.total}/${record.grade.maxPoints}，新结果出来前会保留。</p>`:''}</div>`:''}</section>${hasPDF?'<div class="reader-divider" role="separator" tabindex="0" aria-label="调整题纸与作答宽度" aria-orientation="vertical" aria-valuemin="45" aria-valuemax="72" aria-valuenow="62"></div>':''}<section class="submission-compose"><div class="section-head"><h2>我的作答</h2></div>${locked?`<p class="status-line" role="status">${expired?'已过截止时间。你可以继续保存草稿，请联系老师开放补交。':'老师已关闭重新提交。原作答和成绩仍可查看。'}</p>`:''}<form id="submit-form" class="stack"><div id="student-upload"></div><details id="typed-answer" ${initialText?'open':''}><summary>文字作答</summary>${area('按题号填写答案','answer',initialText,'maxlength="40000" placeholder="例如：第 1 题… 第 2 题…"')}</details><div class="submit-check"><p id="page-summary" aria-live="polite"></p><label class="check"><input type="checkbox" name="submissionChecked" required>我已确认题号完整、文字清楚、没有漏页</label></div><p class="draft-feedback" id="draft-status" role="status">${useCache?'已恢复这台设备上未完成的草稿。':draft?'已恢复账户草稿。':policy.zeroRetryOf?'重做已开启，新成绩公布后会计入统计。':latest?'已带入上次作答。请保留正确页面，只替换或补充需要修改的部分。':'自动保存草稿；点击提交后老师才会收到。'}</p><p class="form-error" role="alert"></p><div class="actions submit-actions"><button type="button" id="save-draft" class="secondary">保存草稿</button><button type="submit" class="primary desktop-submit" ${locked?'disabled':''}>${latest?'提交新版本':'提交作业'}</button></div></form></section></div><div class="mobile-submit-bar"><div><p id="mobile-page-summary"></p><p id="mobile-save-status" class="hint"></p></div>${hasPDF?'<button type="button" data-open-answer class="primary">上传作答</button>':''}<button type="submit" form="submit-form" class="primary" ${locked?'disabled':''}>${latest?'提交新版本':'提交作业'}</button></div></section>`;
  const lessons=mountLessonLinks(main,api),lessonDispose=state.viewCleanup;
  const calculatorTools=$('.assignment-reading .paper-brief-line');
  const closeCalculator=!useDesk&&state.user.role==='student'&&!locked&&(a.questionFiles.length||a.questions?.length)
@@ -887,10 +906,8 @@ async function submitPage(id) {
  click('#save-draft',async()=>{clearTimeout(autosave);await save(true);toast('草稿已保存，稍后可以继续');});
  formHandler(form,async()=>{if(locked)throw Error('请联系老师开放提交');clearTimeout(autosave);const controls=$$('input,textarea,button',form).map(el=>({el,disabled:el.disabled}));controls.forEach(({el})=>el.disabled=true);try{await desk?.sync();const {submission}=await save(false);state.justSubmitted=submission.id;submitted=true;localStorage.removeItem(cacheKey);sessionStorage.removeItem(cacheKey);toast('提交成功，原件已保存');if(form.isConnected)go('result/'+submission.id);}finally{controls.forEach(({el,disabled})=>el.disabled=disabled);}});
  if(hasPDF){const paper=$('.submit-paper'),paneScroll={reading:0,answer:0};let readingAnchors=[];const switchPane=value=>{if(value===paper.dataset.mobilePane)return;paneScroll[paper.dataset.mobilePane]=main.scrollTop;if(paper.dataset.mobilePane==='reading')readingAnchors=$$('.assignment-reading .pdf-preview').map(el=>{const reader=pdfTasks.get(el);return {reader,position:reader?.position()};});paper.dataset.mobilePane=value;if(value==='reading')for(const x of readingAnchors)if(x.reader&&x.position)x.reader.setZoom(x.position.zoom,x.position);$$('[data-paper-pane]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paperPane===value));main.scrollTo({top:paneScroll[value]||0,behavior:'instant'});if(value==='answer'){const heading=paper.querySelector('.submission-compose h2');heading.tabIndex=-1;heading.focus({preventScroll:true});if(heading.getBoundingClientRect().top>main.getBoundingClientRect().bottom-72)heading.scrollIntoView({block:'center',behavior:'instant'});}else paper.querySelector('[data-paper-pane=reading]').focus({preventScroll:true});};$$('[data-paper-pane]').forEach(b=>b.onclick=()=>switchPane(b.dataset.paperPane));$('[data-open-answer]').onclick=()=>switchPane('answer');const divider=$('.reader-divider'),layout=$('.submission-layout');let ratio=62;const resize=value=>{ratio=Math.min(72,Math.max(45,value));layout.style.setProperty('--reading-width',ratio+'%');divider.setAttribute('aria-valuenow',Math.round(ratio));};divider.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();resize(ratio+(e.key==='ArrowRight'?2:-2));}};divider.onpointerdown=e=>{divider.setPointerCapture(e.pointerId);divider.dataset.dragging='true';};divider.onpointermove=e=>{if(divider.dataset.dragging==='true'){const rect=layout.getBoundingClientRect();resize((e.clientX-rect.left)/rect.width*100);}};divider.onpointerup=divider.onpointercancel=()=>delete divider.dataset.dragging;}
- if(useDesk){
-   const {mountUploadWriting}=await import('./upload-writing.js?v=frq-window-20261210');
-   if(version!==state.routeVersion)return;
-   desk=mountUploadWriting({main,a,qs:writingQuestions,state,api,put,post,go,h,clientId,form,widget,changed,toast});
+ if(useDesk&&uploadWritingModule){
+   desk=uploadWritingModule.mountUploadWriting({main,a,qs:writingQuestions,state,api,put,post,go,h,clientId,form,widget,changed,toast});
    const old=state.viewCleanup;state.viewCleanup=()=>{desk.destroy();old?.();};
  }else{bindPreviews();bindPaperSurface();}
 }
@@ -1372,26 +1389,51 @@ async function render(scroll = true, opening=null) {
   if (!state.user) return showLogin();
   clearTimeout(pollTimer);
   const version = ++state.routeVersion;
-  const stopViewMotion=watchWorkspaceView(main,(embedded?embeddedRoute:location.hash.slice(1)).split('?')[0]||'assignments');
+  let rawRoute = (embedded?embeddedRoute:location.hash.slice(1)) || 'assignments';
+  let [route = "assignments", id, questionId, libraryMode, libraryDetail] = rawRoute.split('?')[0].split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
+  const teacher = state.user.role === "teacher";
+  // Resolve #submit/:id -> #mcq/:id synchronously when format is already known so we never flash old UI, waste an API hop, or trap browser Back.
+  if (!teacher && route === 'submit' && id) {
+    const known = state.assignments.find(x => x.id === id);
+    const questionRetry = known && (known.offline || known.format === 'score') && assignmentState(known, state.submissions).canSubmit && (known.makeupMode || known.zeroRetryMode) === 'questions';
+    if (known && (['mcq', 'mixed'].includes(known.format) || questionRetry)) {
+      const query = rawRoute.includes('?') ? '?' + rawRoute.split('?')[1] : '';
+      route = 'mcq';
+      rawRoute = 'mcq/' + encodeURIComponent(id) + query;
+      if (!embedded) history.replaceState(history.state, '', '#' + rawRoute);
+      else embeddedRoute = rawRoute;
+    }
+  }
+  const stopViewMotion=watchWorkspaceView(main,rawRoute.split('?')[0]||'assignments');
   main.setAttribute("aria-busy", "true");
-  if(!embedded && state.user.role==='student' && /^(mcq|submit|paper|mock-task|self-practice\/attempt)/.test(location.hash.slice(1)))nav?.update('detail');
-  const [route = "assignments", id, questionId, libraryMode, libraryDetail] = (embedded?embeddedRoute:location.hash.slice(1)).split('?')[0].split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
+  const task=['submit','paper','review','answer','new','edit','mcq-import','mcq'].includes(route);
   if (!embedded) {
     const list = !id && ['','assignments','grades','history','mistakes','library','self-practice'].includes(route) || route==='library' || route==='mistakes';
     document.body.toggleAttribute('data-compact-detail',!list);
     const back=$('.compact-back');
-    if(back)back.href='#'+({result:'assignments','self-practice':'self-practice',account:'assignments',submit:'assignments',paper:'assignments',mcq:'assignments'}[route]||route);
+    if(back)back.href='#'+({result:'assignments','self-practice':'self-practice',account:'assignments',submit:'assignments',paper:'assignments',mcq:'assignments','mock-task':'assignments'}[route]||route);
     const top=$('.brand-title');
     if(top)top.dataset.mobileTitle=({assignments:'我的作业',grades:'我的成绩',history:'我的成绩',mistakes:'错题本',library:'课程教学包','self-practice':'自主模考'}[route]||'作业中心');
     document.body.toggleAttribute('data-phone-list', state.user.role === 'student' && list);
+    document.body.dataset.workTask=task?'true':'false';
+    document.body.dataset.workRoute=route;
   }
-  if((!route||route==='assignments')&&(embedded?!main.querySelector('.assignment-card,.assignment-management-row'):!main.querySelector(':scope > :not(.loading)'))){
+  document.documentElement.dataset.homeworkRoute=route;
+  nav?.select(teacher?(['gradebook','device'].includes(route)?2:['reviews','review'].includes(route)?1:0):route==='library'?3:route==='mistakes'?2:(route==='self-practice'||route==='mock-task')?4:['grades','history'].includes(route)?1:0);
+  if (!embedded && !teacher) nav?.update(route, id);
+  const makeWorkspace=()=>createWorkspaceUI({state,main,h,head,link,date,api,post,put,go,toast,field,area,formHandler,uploadWidget,metadata,placeClassControl:embedded?embeddedContext.placeClassControl:null});
+  const canPaintCachedHome = !embedded && !teacher && (!route || route === 'assignments') && state.assignments.length > 0 && !state.justSubmitted && !main.querySelector('[data-student-assignments]');
+  if (canPaintCachedHome) {
+    makeWorkspace().dashboard();
+  } else if((!route||route==='assignments')&&(embedded?!main.querySelector('.assignment-card,.assignment-management-row'):!main.querySelector(':scope > :not(.loading)'))){
     main.innerHTML='<div class="ui-loading-skeleton ui-assignment-loading" role="status"><span class="sr-only">正在打开作业列表…</span><i></i><i></i><i></i></div>';
+  } else if (!embedded && !teacher && state.lastStudentRoute && state.lastStudentRoute !== route) {
+    main.innerHTML='<div class="ui-loading-skeleton ui-assignment-loading v2-route-skeleton" role="status"><span class="sr-only">正在打开页面…</span><i></i><i></i><i></i></div>';
   }
+  state.lastStudentRoute = route || 'assignments';
   try {
-    const [tools,routeData]=await Promise.all([routeTools(route),refresh(embedded ? embeddedRoute : location.hash.slice(1), version, opening)]);
+    const [tools,routeData]=await Promise.all([routeTools(route),refresh(rawRoute, version, opening)]);
     if (version !== state.routeVersion) return;
-    const teacher = state.user.role === "teacher";
     if (
       !teacher &&
       ["new", "assignment-packs", "edit", "trash", "answer", "reviews", "review", "device", "overview", "gradebook"].includes(route)
@@ -1399,11 +1441,7 @@ async function render(scroll = true, opening=null) {
       go("assignments");
       return;
     }
-    nav?.select(teacher?(['gradebook','device'].includes(route)?2:['reviews','review'].includes(route)?1:0):route==='library'?3:route==='mistakes'?2:route==='self-practice'?4:['grades','history'].includes(route)?1:0);
-    const workspace=createWorkspaceUI({state,main,h,head,link,date,api,post,put,go,toast,field,area,formHandler,uploadWidget,metadata,placeClassControl:embedded?embeddedContext.placeClassControl:null});
-    const task=['submit','paper','review','answer','new','edit','mcq-import','mcq'].includes(route);
-    if(!embedded){document.body.dataset.workTask=task?'true':'false';document.body.dataset.workRoute=route;}
-    document.documentElement.dataset.homeworkRoute=route;
+    const workspace=makeWorkspace();
     const learning=tools?.createLearningUI?.({state,main,api,post,put,h,head,link,badge,date,click,formHandler,area,field,bindPreviews,fileMarkup,metadata,uploadWidget,toast,go,paperSurface,bindPaperSurface});
     const mcqUI=tools?.createMCQUI?.({main,state,api,post,put,go,h,toast});
     if(route === 'self-practice'){const spUI=tools.createSelfPracticeUI({main,state,api,post,put,go,h,toast});state.viewCleanup=()=>spUI.destroy();await spUI.render(id || 'create', questionId);}
@@ -1419,7 +1457,7 @@ async function render(scroll = true, opening=null) {
     else if (route === "submit" && id) {
       const offlineAssignment=state.assignments.find(x=>x.id===id);
       if(offlineAssignment&&(offlineAssignment.offline||offlineAssignment.format==='score') && assignmentState(offlineAssignment,state.submissions).canSubmit){
-        if((offlineAssignment.makeupMode||offlineAssignment.zeroRetryMode)==='questions'){go('mcq/'+id);return;}
+        if((offlineAssignment.makeupMode||offlineAssignment.zeroRetryMode)==='questions'){history.replaceState(history.state,'','#mcq/'+encodeURIComponent(id));go('mcq/'+id);return;}
         await submitPage(id);
       }else if(offlineAssignment&&(offlineAssignment.offline||offlineAssignment.format==='score')){
         const sub=assignmentState(offlineAssignment,state.submissions).latest,g=sub?.publishedGrade;
@@ -1493,6 +1531,12 @@ export async function mountTeacherHomework(route="assignments",context={}) {
   await render(true,opening);
 }
 export function unmountTeacherHomework({resetMotion=true}={}){if(resetMotion)watchWorkspaceView(main,null);$("#preview").close();document.querySelector("#work-dialog")?.close();embeddedGeneration++;state.routeVersion++;clearTimeout(pollTimer);state.viewCleanup?.();state.viewCleanup=null;clearPDFs();main.replaceChildren();}
+function takeHomeworkIdentity(){
+  const el=document.getElementById('homework-identity');
+  if(!el)return null;
+  el.remove();
+  try{return JSON.parse(el.textContent);}catch{return null;}
+}
 if(embedded){
   // Delegate anchors because many reused views render their links dynamically.
   main.addEventListener('click',event=>{const a=event.target.closest('a[href^="#"]');if(!a||!main.contains(a))return;const route=a.getAttribute('href').slice(1);if(a.hasAttribute('data-teacher-return')||route==='classes'||route.startsWith('work/'))return;event.preventDefault();go(route);});
@@ -1504,7 +1548,7 @@ if(embedded){
     if(record?.resume&&to!==record.target)state.gradeReturn=null;
     render();
   });
-  try {await loginResult(await api("me"));} catch {showLogin();}
+  try {await loginResult(takeHomeworkIdentity() || await api("me"));} catch {showLogin();}
 }
 
 function renderPDFs(root = document) {

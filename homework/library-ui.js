@@ -29,6 +29,10 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  state.viewCleanup=()=>{disposed=true;events.abort();boardCleanup?.();closeBankMenus?.();readerCleanup?.();content?.libraryDispose?.();sourceReader?.destroy?.();dialog?.close();removeClosedDialog(dialog);document.body.classList.remove('library-focused','library-project');};
  const teacher=state.user.role==='teacher',$=s=>main.querySelector(s);
  if(picking&&!teacher)throw Error('此入口仅供教师使用');
+ const memoryKey=(picking?'pack-picker:'+String(classCourse||'all')+':':'lib-last:')+state.user.id;
+ const remembered=recall(memoryKey,{});
+ const predictedUnit=!picking&&unitOrTopic&&!['course','directory','go'].includes(unitOrTopic)?unitOrTopic:(!picking?remembered.unit||'':'');
+ const preloadedUnit=predictedUnit?api('library/unit?unit='+encodeURIComponent(predictedUnit)).catch(()=>null):null;
  const {units:visibleUnits,classes=[]}=await api('library/catalog');if(disposed)return;
  const units=picking&&classCourse?visibleUnits.filter(u=>unitCourse(u)===classCourse):visibleUnits;
  const enrolled=enrolledCourses(classes);
@@ -52,8 +56,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  }
  if(!units.length&&picking){main.innerHTML='<section class="paper"><h1>从作业包出题</h1><p>目前还没有可用的课程作业包。</p><button type="button" data-new-assignment>返回新建作业</button></section>';main.querySelector('[data-new-assignment]').onclick=()=>go('new');return;}
  if(!units.length){main.innerHTML='<section class="library-work"><h1>课程教学包</h1><p>老师开放课程后，课件与教材会显示在这里。</p></section>';return;}
- const memoryKey=(picking?'pack-picker:'+String(classCourse||'all')+':':'lib-last:')+state.user.id;
- const last=recall(memoryKey,{});if(!teacher&&!unitOrTopic){const preferred=selectedCourse(state.user.id,enrolled.map(c=>c.id),'');if(preferred&&unitCourse(last.unit)!==preferred){const target=units.find(u=>unitCourse(u)===preferred);if(target){last.unit=target.id;last.topic='';last.detail='';}}}
+ const last={...remembered};if(!teacher&&!unitOrTopic){const preferred=selectedCourse(state.user.id,enrolled.map(c=>c.id),'');if(preferred&&unitCourse(last.unit)!==preferred){const target=units.find(u=>unitCourse(u)===preferred);if(target){last.unit=target.id;last.topic='';last.detail='';}}}
  const shortcut=unitOrTopic==='go'&&['slides','textbook','packs'].includes(topicOrMode)?topicOrMode:'';
  const resolved=shortcut?{...libraryLocation(units,last),mode:shortcut}:libraryLocation(units,last,unitOrTopic,topicOrMode,readerMode);
  if(picking){
@@ -67,7 +70,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
    if(!resolved.topicId)resolved.topicId=resolved.mode==='packs'?target.topics?.[0]?.id||'all':'all';
  }
  const {unitId,topicId,mode}=resolved;viewDetail=viewDetail||(!unitOrTopic&&!picking?last.detail||'':'');
- const {unit,releases:initialReleases}=picking?{unit:units.find(u=>u.id===unitId),releases:[]}:await api('library/unit?unit='+unitId);if(disposed)return;let releases=initialReleases;
+ const {unit,releases:initialReleases}=picking?{unit:units.find(u=>u.id===unitId),releases:[]}:(unitId===predictedUnit&&await preloadedUnit)||await api('library/unit?unit='+encodeURIComponent(unitId));if(disposed)return;let releases=initialReleases;
  const releaseCount=()=>new Set(releases.flatMap(r=>r.classIds)).size;
  const releaseText=()=>releaseCount()?'资料开放 · '+releaseCount()+' 班':'资料未开放';
  const previewRef=mode==='preview'?packReference(viewDetail):null;

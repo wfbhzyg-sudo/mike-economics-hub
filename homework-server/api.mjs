@@ -2366,9 +2366,17 @@ export async function createHomework({externalAuth} = {}) {
     }
   };
   // Internal HTML renderer only. Use the same roster as a homework request.
-  if(externalAuth)handleHomework.studentArrival=async (signed,sid)=>{
-    const user={id:'bookself:'+signed.id,role:signed.role,mustChangePassword:signed.must_change_password};
-    return studentArrival(db,user,await externalAuth.classrooms(signed),sid);
-  };
+  if(externalAuth){
+    handleHomework.studentArrival=async (signed,sid)=>{
+      const user={id:'bookself:'+signed.id,role:signed.role,mustChangePassword:signed.must_change_password};
+      return studentArrival(db,user,await externalAuth.classrooms(signed),sid);
+    };
+    handleHomework.bootIdentity=async req=>{
+      try{
+        const s=await sessionFor(req);
+        return s?{user:safeUser(s.user),csrf:s.session.csrf,teacherWorkspace:process.env.TEACHER_WORKSPACE_ENABLED==='1'}:null;
+      }catch{return null;}
+    };
+  }
   return handleHomework;
 }

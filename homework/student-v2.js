@@ -49,18 +49,32 @@ export function studentShell({main,dock,state,api,post,h,account}){
   wide.addEventListener('change',placeAccount,options);
   document.addEventListener('ui-device-mode-change',placeAccount,options);
   const badge=tools.querySelector('a'), pills=tools.querySelector('div');
-  let tick=0, sheet,observer,group;
+  let tick=0, lastRefreshAt=0, refreshInFlight=null, sheet, observer, group, wantShell=true;
+  function applyShellState(){
+    const show=wantShell&&!document.body.classList.contains('no-auth')&&document.body.dataset.mcqActive!=='true';
+    document.body.toggleAttribute('data-student-v2',show);
+    placeAccount();
+    live.hidden=!show;tools.hidden=!show;home.hidden=!show;code.hidden=!show;
+  }
+  const bodyWatch=new MutationObserver(applyShellState);
+  bodyWatch.observe(document.body,{attributes:true,attributeFilter:['data-mcq-active','class']});
   function numbers(rows){
     const n=new Set(pending(rows).map(m=>JSON.stringify([m.assignmentId,m.questionId]))).size;
     badge.hidden=!n;badge.textContent='待订正 '+n+' 题';
-    dock.querySelector('[href="#mistakes"]').toggleAttribute('data-pending',!!n);
+    dock.querySelector('[href="#mistakes"]')?.toggleAttribute('data-pending',!!n);
   }
-  async function refresh(){
+  async function refresh(force=false){
+    if(!force&&(refreshInFlight||(lastRefreshAt&&Date.now()-lastRefreshAt<45000)))return refreshInFlight;
     const id=++tick;
-    try{
-      const {mistakes}=await api('learning?view=home&mistakeBook=1');
-      if(tick===id)numbers(mistakes);
-    }catch{/* Retain the last confirmed count when offline. */}
+    const run=(async()=>{
+      try{
+        const {mistakes}=await api('learning?view=home&mistakeBook=1');
+        if(tick===id){lastRefreshAt=Date.now();numbers(mistakes);}
+      }catch{/* Retain the last confirmed count when offline. */}
+      finally{if(refreshInFlight===run)refreshInFlight=null;}
+    })();
+    refreshInFlight=run;
+    return run;
   }
   function subjects(){
     group=main.querySelector('[data-subject-switch],.mistake-course-name');
@@ -81,7 +95,8 @@ export function studentShell({main,dock,state,api,post,h,account}){
     }));
     header.toggleAttribute('data-many',buttons.length>4);
   }
-  window.addEventListener('student:correction',refresh,options);
+  window.addEventListener('student:correction',()=>void refresh(true),options);
+  window.addEventListener('student:mistakes-data',e=>{if(Array.isArray(e.detail)){lastRefreshAt=Date.now();numbers(e.detail);}},options);
   window.addEventListener('hashchange',()=>sheet?.close(),options);
   function open(id,mock=false){
     sheet?.close();
@@ -97,20 +112,26 @@ export function studentShell({main,dock,state,api,post,h,account}){
   state.openReceipt=open;
   return {
     update(route,id){
+      const titleOf=aid=>state.assignments?.find(x=>x.id===aid)?.title;
       const detail=route==='result'?{label:'原卷详情',back:'#assignments'}
         :(route==='self-practice'&&id==='result')?{label:'模考结果',back:'#self-practice'}
+        :(route==='self-practice'&&id==='attempt')?{label:'自主模考',back:'#self-practice',task:true}
+        :route==='mcq'?{label:titleOf(id)||'在线作答',back:'#assignments',task:true}
+        :route==='submit'?{label:titleOf(id)||'提交作业',back:'#assignments',task:true}
+        :route==='paper'?{label:'作业题纸',back:id?'#result/'+encodeURIComponent(id):'#assignments'}
+        :route==='mock-task'?{label:'限时模考',back:'#assignments',task:true}
         :route==='account'?{label:'我的账户',back:'#assignments'}
         :null;
       const page=studentPages.find(x=>x.route===(route==='history'?'grades':route||'assignments'));
       const active=Boolean((page&&(!id||route==='library'||route==='mistakes'))||detail);
-      document.body.toggleAttribute('data-student-v2',active);
+      wantShell=active;
       document.body.toggleAttribute('data-v2-detail',Boolean(active&&detail));
+      document.body.toggleAttribute('data-v2-task',Boolean(active&&detail?.task));
       const back=header.querySelector('.compact-back');
       if(detail&&back)back.href=detail.back;
-      placeAccount();
+      applyShellState();
       if(active&&!stop)stop=studentInvitations(live,state.user.id,()=>location.pathname+location.search+location.hash,'home');
       if(!active){stop?.();stop=null;live.replaceChildren();delete live.dataset.rooms;}
-      live.hidden=!active;tools.hidden=!active;home.hidden=!active;code.hidden=!active;
       observer?.disconnect(); if(!active){select.disabled=false;select.onchange=null;return;}
       tools.querySelector('strong').textContent=detail?detail.label:page.label;
       subjects();
@@ -118,9 +139,9 @@ export function studentShell({main,dock,state,api,post,h,account}){
         if(main.querySelector('[data-subject-switch],.mistake-course-name')!==group||group&&records.some(r=>group.contains(r.target)))subjects();
       });
       observer.observe(main,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-selected','aria-pressed']});
-      void refresh();
+      if(route!=='mistakes')void refresh(false);
     },
-    destroy(){marker.replaceWith(account);++tick;stop?.();observer?.disconnect();events.abort();sheet?.close();tools.remove();home.remove();live.remove();code.remove();document.body.removeAttribute('data-student-v2');document.body.removeAttribute('data-v2-detail');delete state.openReceipt;}
+    destroy(){bodyWatch.disconnect();marker.replaceWith(account);++tick;stop?.();observer?.disconnect();events.abort();sheet?.close();tools.remove();home.remove();live.remove();code.remove();document.body.removeAttribute('data-student-v2');document.body.removeAttribute('data-v2-detail');document.body.removeAttribute('data-v2-task');delete state.openReceipt;}
   };
 }
 
