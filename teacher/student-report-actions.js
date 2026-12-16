@@ -54,15 +54,20 @@ async function requestReport(action,values={}){
   if(!res.ok)throw Error(data.error||'暂时无法整理分析');
   return data;
 }
-async function analyze(){
+async function analyze(force=false){
   const exports=document.querySelectorAll('#save,#save-desktop,#copy-wechat');
   for(const button of exports)button.disabled=true;
   retry.hidden=true;statusLine.textContent='正在整理学习建议，完成后即可导出。';
-  try{applyPanels(await requestReport('analyze'));statusLine.textContent='';}
+  try{
+    const data=await requestReport('analyze',{retry:force});
+    applyPanels(data);
+    retry.hidden=!data.needsComment;
+    statusLine.textContent=data.needsComment?'已根据学习记录生成总评，可直接导出。':'';
+  }
   catch(e){statusLine.textContent=(e.name==='TimeoutError'?'整理建议用时较长':'已根据学习记录整理建议')+'。可保存当前报告长图。';retry.hidden=false;}
   finally{for(const button of exports)button.disabled=false;}
 }
-retry.onclick=analyze;
+retry.onclick=()=>analyze(true);
 if(main.dataset.analysis==='available')analyze();
 document.getElementById('edit').onclick=()=>{
   const card=document.querySelector('button[data-proof="'+CSS.escape(dialog.dataset.ref)+'"]');
@@ -121,6 +126,8 @@ async function saveOpening(text){
     const panels=await requestReport('edit-opening',{text,revision:Number(main.dataset.revision)});
     applyPanels(panels);openingDialog.close();
     statusLine.textContent=text?'阶段总评已保存。':'已恢复自动总评。';
+    retry.hidden=true;
+    if(!text&&panels.needsComment)await analyze();
   }catch(error){openingForm.querySelector('small').textContent=error.message;}
   finally{for(const el of controls)el.disabled=false;}
 }

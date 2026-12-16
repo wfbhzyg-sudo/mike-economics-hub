@@ -19,6 +19,8 @@ export function chaptersFor(course,cells,units,bank,mistakes,unitFilter=''){
   const topics=new Map(),coverage={unmapped:0,totalOnly:0};
   for(const u of units.filter(u=>unitCourse(u.id)===course&&(!unitFilter||u.id===unitFilter)))
     for(const t of u.topics||[])topics.set(t.id,{id:t.id,name:t.name||t.title||t.id,unit:u.id,earned:0,possible:0,count:0,passed:0,waiting:0,open:0,recovered:0});
+  // Compare separate first attempts in submission order, never a regrade or a redo.
+  const sessions=new Map();
   const lookup=new Map(mistakes.map(m=>[JSON.stringify([m.submissionId,m.questionId]),m]));
   for(const cell of cells){
     if(cell.status!=='graded')continue;
@@ -29,6 +31,7 @@ export function chaptersFor(course,cells,units,bank,mistakes,unitFilter=''){
     const g=initial?.questions?.length?initial:first.offlineEvidence?first.publishedGrade:null;
     if(!g?.questions?.some(q=>validScore(q.score,q.maxPoints))){coverage.totalOnly++;continue;}
     const source=new Map((first.rubricSnapshot||[]).map(q=>[q.id,q]));
+    const submitted=Date.parse(first.submittedAt);
     const seen=new Set(),current=cell.record.effective,credits=current.publishedGrade?.scoreSources?.byQuestion||{};
     for(const q of g.questions){
       if(seen.has(q.id)||!validScore(q.score,q.maxPoints))continue;
@@ -40,6 +43,13 @@ export function chaptersFor(course,cells,units,bank,mistakes,unitFilter=''){
       const t=topics.get(ref.topic);
       if(!t||ref.unit!==t.unit){coverage.unmapped++;continue;}
       t.earned+=q.score;t.possible+=q.maxPoints;t.count++;
+      if(Number.isFinite(submitted)&&first.assignmentId){
+        if(!sessions.has(t))sessions.set(t,new Map());
+        const attemptsByWork=sessions.get(t);
+        if(!attemptsByWork.has(first.assignmentId))attemptsByWork.set(first.assignmentId,{submitted,count:0,earned:0,possible:0});
+        const work=attemptsByWork.get(first.assignmentId);
+        work.count++;work.earned+=q.score;work.possible+=q.maxPoints;
+      }
       // Question identifiers belong to the attempt version. Never attribute a redo's credit to a different paper.
       if(q.score<q.maxPoints){
         const same=current.id===first.id||(first.version!=null&&current.version===first.version);
@@ -53,6 +63,13 @@ export function chaptersFor(course,cells,units,bank,mistakes,unitFilter=''){
         if(same)t.recovered+=Number(credits[q.id])||0;
       }
     }
+  }
+  for(const [topic,works] of sessions){
+    const [latest,previous]=[...works.values()].sort((a,b)=>b.submitted-a.submitted);
+    if(!previous||latest.submitted===previous.submitted||latest.count<2||previous.count<2)continue;
+    const now=latest.earned/latest.possible,before=previous.earned/previous.possible;
+    if(now>=.8&&before<=.6)topic.change='improved';
+    if(now<=.6&&before>=.8)topic.change='revisit';
   }
   const rows=[...topics.values()].sort((a,b)=>order(a.id,b.id)).map(t=>({...t,titleZh:lessonFocus[course+':'+t.id]?.titleZh||'',titleEn:lessonFocus[course+':'+t.id]?.titleEn||t.name,recovered:round(t.recovered),band:scoreBand(t.possible?t.earned/t.possible*100:null)}));
   const weak=rows.filter(t=>t.count>=3&&t.earned/t.possible<.8).sort((a,b)=>a.earned/a.possible-b.earned/b.possible||b.open+b.waiting-a.open-a.waiting||b.count-a.count||order(a.id,b.id)).slice(0,5);

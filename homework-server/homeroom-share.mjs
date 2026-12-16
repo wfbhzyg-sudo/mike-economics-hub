@@ -3,7 +3,7 @@ import {assert} from './validation.mjs';
 import {PERIODS} from '../homework/learning-analytics-model.js';
 import {readStudentReport} from './student-report.mjs';
 import {renderStudentReport} from './student-report-view.mjs';
-import {buildReportAnalysis, homeroomState} from './student-report-analysis.mjs';
+import {buildReportAnalysis,homeroomState,personalizeReport,reportShareId,reportScope} from './student-report-analysis.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const grantId = (teacher, room) => 'homeroom-share:'+hash(JSON.stringify([teacher,room]));
@@ -75,7 +75,7 @@ export async function manageShares({db,teacherId,availableStudents,method,input,
   },'homeroom-links:'+teacherId);
 }
 
-export async function readShare({db,authorization,input,correctionReview,reportAccess}){
+export async function readShare({db,authorization,input,correctionReview,reportAccess,decrypt,limit,request}){
   assert(input && typeof input==='object','内容格式不正确');
   const parts=/^Bearer ([a-f0-9]{64})\.([\w-]{43})$/.exec(authorization||'');
   assert(parts,denied,403);
@@ -96,5 +96,21 @@ export async function readShare({db,authorization,input,correctionReview,reportA
     availableClasses:async()=>access.classes,availableStudents:async()=>roster,correctionReview});
   assert(report.homeroom===grant.room,'学生行政班已变更',403);
   const facts=buildReportAnalysis(report);
-  return {html:await renderStudentReport(report,facts,await homeroomState(db,grant.teacherId,query,facts,report,roster.find(s=>s.id===input.student)?.classIds||[]),{readOnly:true})};
+  const classes=students.find(s=>s.id===input.student)?.classIds||[];
+  let state=await homeroomState(db,grant.teacherId,query,facts,report,classes);
+  if(decrypt&&state.needsComment&&!state.openingText){
+    const owner=reportShareId(grant.teacherId,input.student);
+    try{
+      limit?.(grant.id);
+      await personalizeReport(db,decrypt,reportScope(grant.teacherId,query),facts,request,{owner,familyOnly:true});
+      state=await homeroomState(db,grant.teacherId,query,facts,report,classes);
+    }catch{
+      // Unavailable provider, timeout or quota: the report still has its local assessment.
+    }
+    // A link can be revoked or the student moved while the model is writing.
+    const [live,room]=await Promise.all([db.get(grant.id),db.get('homeroom:'+input.student)]);
+    assert(active(live)&&(matches(live.secretHash)||matches(live.managedHash)),denied,403);
+    assert(room?.studentId===input.student&&room.homeroom===grant.room,'学生行政班已变更',403);
+  }
+  return {html:await renderStudentReport(report,facts,state,{readOnly:true})};
 }

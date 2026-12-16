@@ -1,3 +1,4 @@
+import {topicEvidence,topicPraise,topicPractice} from './report-topic-coaching.mjs';
 import {subjectInfo} from '../homework/subject-catalog.js';
 import {workCounts,canMakeUp,mockDelta,recoveryLift} from './report-highlights.mjs';
 
@@ -22,19 +23,26 @@ const retry='挑一道做错的题，先盖住答案重做，再对照原来的�
 function observations(c,report){
   const {submitted,total,late,missing}=workCounts(c);
   const evidence=c.evidence||{};
+  const {strong,unresolved,waiting,corrected,improved}=topicEvidence(c);
   const axes=(evidence.axes||[]).filter(a=>a.band&&a.count>=2&&Number.isFinite(a.value))
     .map(a=>({...a,words:coaching[subjectInfo(c.course)?.skills[a.skill-1]?.name]}))
     .filter(a=>a.words).sort((a,b)=>a.value-b.value);
   const best=axes.at(-1),weak=axes[0];
   const mock=report.includeMock!==false&&c.mockHistory?.some(m=>Number.isFinite(m.rate));
   const grade=Number.isFinite(c.average);
-  const name=subjectInfo(c.course)?.short||c.label||'';
+  const name=subjectInfo(c.course)?.short||'这门课';
   const subject=/[0-9０-９%％]/.test(name)?'这门课':name;
   let praise,focus;
   const good=(priority,text)=>({priority,text,subject});
   const next=(priority,text,plan)=>({priority,text,plan,subject});
 
-  if(evidence.transferCount>=3&&evidence.transfer>=80)
+  if(improved)
+    praise=good(12,'“'+improved.name+'”这部分，孩子最近这次比上次答得好多了。');
+  else if(corrected)
+    praise=good(11,'“'+corrected.name+'”这部分，孩子已经把原来做错的题改过来了。');
+  else if(strong)
+    praise=good(10,topicPraise(c,strong));
+  else if(evidence.transferCount>=3&&evidence.transfer>=80)
     praise=good(9,'孩子改过错题以后，碰到类似的新题也能做对，这点很可贵。');
   else if(best?.band>=4)praise=good(8+best.value/1000,best.words[0]);
   else if(c.verified>0||recoveryLift(c)>0)
@@ -46,11 +54,20 @@ function observations(c,report){
   else if(mock)praise=good(2,'孩子已经做完了模考，接下来复习就有了方向。');
   else if(submitted)praise=good(1,'孩子已经交了练习，接下来正好可以顺着做过的题往下学。');
 
-  const topic=c.chapters?.weak?.find(t=>t.count>=3&&t.titleZh&&!/[0-9０-９%％]/.test(t.titleZh));
-  if(weak?.band<=3){
+  if(unresolved){
+    const {lead,plan}=topicPractice(c,unresolved);
+    focus=next(10,lead,plan);
+  }else if(waiting){
+    focus=next(9,'“'+waiting.name+'”的订正已经交了，还在等老师核对。','现在可以先把当时最拿不准的地方记下来，等反馈回来，再看看自己的想法和老师的讲解差在哪儿。');
+  }else if(improved){
+    focus=next(6,'可以趁现在让孩子讲讲，上次卡在哪里，这次是怎么想通的。',improved.exercise||'隔几天再找道类似的题，看看孩子能不能自己讲明白。');
+  }else if(corrected){
+    const transfer=c.course==='macro'&&corrected.id==='4.4'
+      ?'假如银行这次决定多留些钱，能贷出去的钱会怎样变？让孩子接着说说，这对下一家银行又有什么影响。'
+      :corrected.exercise||'找一道条件稍有不同的题，让孩子先说说哪里变了，再独立做一遍。';
+    focus=next(6,'接下来可以换个问法。',transfer);
+  }else if(weak?.band<=3){
     focus=next(10-weak.band,weak.words[1],weak.words[2]);
-  }else if(topic){
-    focus=next(6,'学到“'+topic.titleZh+'”时，有些题孩子还没弄明白。','从这里挑一道做错的题，先把答案盖住，试着边做边讲。隔天换个例子，看看还能不能讲清楚。');
   }else if(c.pending>0){
     focus=next(5,'还有些错题没改完，放久了就很难想起当时是怎么想的。',retry);
   }else if(c.trend<=-5){
@@ -62,29 +79,53 @@ function observations(c,report){
   }else if((grade&&c.average<80)||(mock&&c.mockHistory[0].rate<80)){
     focus=next(2,'有些题孩子还没完全弄懂。',retry);
   }
+  if(!focus&&strong&&strong.exercise)focus=next(1,'可以换个问法，看看孩子能不能把道理讲清楚。',strong.exercise);
   if(missing.length){
     const open=missing.some(x=>canMakeUp(x.assignment,report.at));
     const todo=open?'有作业还没交，趁现在还可以补交，先把它补上。':'有作业过了截止时间还没收到，建议和老师核对一下，看看能不能补做。';
-    focus=focus?.priority>=6?next(12,focus.text,focus.plan+todo):next(12,todo,'');
+    focus=focus?.priority>=6?next(12,focus.text,focus.plan+'另外，'+todo):next(12,todo,'');
   }
-  return {praise,focus,subject,grade,mock,submitted};
+  // Anchors must refer to the selected observation, not an unrelated chapter.
+  if(praise)praise.topic=(improved||corrected||strong)?.name;
+  if(focus){
+    const t=unresolved||waiting||improved||corrected;
+    if(t&&focus.text.includes(t.name))focus.topic=t.name;
+  }
+  // Offer a second independent observation when it helps distinguish similar skill profiles.
+  const context=[];
+  if(c.verified>0&&!corrected)context.push('有错题已经订正通过');
+  if(evidence.transferCount>=3&&evidence.transfer>=80)context.push('订正后遇到考查同项技能的新题也能答对');
+  if(mock&&mockDelta(c)>0)context.push('最近一次自主模考比最初做得好');
+  if(c.trend>=5)context.push('最近的作业和考试整体比前段时间有进步');
+  if(submitted>=3&&submitted===total&&!late)context.push('已开放的线上作业都按时交了');
+  return {praise,focus,subject,grade,mock,submitted,context};
 }
 
 // One comment for the whole report. Choose a concrete strength and a single
 // next step, naming the subject when the two come from different courses.
-export function stageOpening(report){
+export function openingPlan(report){
   const rows=report.courses.map(c=>observations(c,report));
   const pick=key=>rows.map(r=>r[key]).filter(Boolean).sort((a,b)=>b.priority-a.priority)[0];
   const best=pick('praise'),focus=pick('focus');
   const intro=item=>rows.length>1&&item?.subject?item.subject+'方面，':'';
   const praise=best?intro(best)+best.text:'';
-  if(focus){
-    const transition=best?.subject===focus.subject?'':best&&focus.subject?'再看'+focus.subject+'，':intro(focus);
-    return praise+transition+focus.text+focus.plan;
+  const transition=!focus||best?.subject===focus.subject?'':best&&focus.subject?'再看'+focus.subject+'，':intro(focus);
+  const attention=focus?transition+focus.text:'';
+  let practice=focus?.plan||'';
+  if(!focus){
+    if(rows.some(r=>r.grade||r.mock))practice='接下来可以挑一道做对的题，试着讲给别人听。再把题里的条件改一改，看看原来的答案还成不成立。';
+    else if(rows.some(r=>r.submitted))practice='等老师批完，先把做的时候拿不准的题找出来，看看当时的想法和老师的讲解差在哪儿。';
   }
-  if(rows.some(r=>r.grade||r.mock))return praise+'接下来可以挑一道做对的题，试着讲给别人听。再把题里的条件改一改，看看原来的答案还成不成立。';
-  if(rows.some(r=>r.submitted))return praise+'等老师批完，先把做的时候拿不准的题找出来，看看当时的想法和老师的讲解差在哪儿。';
-  return '目前能看到的练习还不多，孩子擅长什么、哪里需要帮忙，还得再看看。'+start;
+  if(!best&&!focus)return {text:'目前能看到的练习还不多，孩子擅长什么、哪里需要帮忙，还得再看看。'+start,brief:null};
+  const anchors=[best?.topic,focus?.topic];
+  if(rows.length>1)anchors.push(best?.subject,focus?.subject);
+  const brief={strength:praise,attention,practice,anchors:[...new Set(anchors.filter(Boolean))]};
+  if(rows.length===1&&rows[0].context.length)brief.context=rows[0].context.slice(0,2);
+  return {text:praise+attention+practice,brief};
+}
+
+export function stageOpening(report){
+  return openingPlan(report).text;
 }
 
 // Reports may reopen a cached comment created before the wording changed.

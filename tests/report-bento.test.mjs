@@ -63,7 +63,12 @@ test('overview-only grades and mock-only results support an opening without inve
   assert.doesNotMatch(f.opening,/私人|隐私|首答|绘图|独立|[0-9%档]/);
   assert.match(buildReportAnalysis({...r,courses:[]}).opening,/还得再看看/);
   const db={get:async()=>null,put:async()=>assert.fail('unused model')};
-  assert.deepEqual(await personalizeReport(db,null,'scope',f,async()=>assert.fail('no AI request for an opening')), {});
+  assert.deepEqual(await personalizeReport(db,null,'scope',f,async(_db,_key,messages)=>{
+    const input=JSON.parse(messages[1].content);
+    assert(!/私人|隐私|首答|绘图|独立|[0-9%档]/.test(JSON.stringify(input.familyBrief)));
+    return {family:{used:[],text:'编造的数据 88%'}};
+  }), {});
+  assert.deepEqual(await personalizeReport(db,null,'empty',buildReportAnalysis({...r,courses:[]}),async()=>assert.fail('no evidence')),{});
   const page=await renderStudentReport(r,f,{opening:'旧评语 75%'});
   assert(page.includes(f.opening));
   assert.doesNotMatch(page,/旧评语|data-analysis="available"/);
@@ -79,7 +84,7 @@ test('report strips automated authorship in cached comments while preserving ord
   assert.equal(publicOpening('Compare gains from trade.'),'Compare gains from trade.');
 });
 
-test('every band has a conversational opening and only explicit teacher wording overrides it',async()=>{
+test('all bands retain plain language, ignore legacy model text and preserve explicit teacher wording',async()=>{
   const {reportPanels,renderStudentReport}=await import('../homework-server/student-report-view.mjs');
   const r={...report(),name:'示例学生',period:'最近四周',classNames:[]};
   const [micro,macro]=r.courses;

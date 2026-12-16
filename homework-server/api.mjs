@@ -649,7 +649,7 @@ export async function createHomework({externalAuth} = {}) {
           const roster=(await db.list('user')).filter(u=>u.role==='student'&&u.classIds?.some(id=>classes.some(c=>c.id===id)));
           return {classes,roster};
         };
-        const result=await readShare({db,authorization:req.headers.authorization,input:await body(req,4096),correctionReview,reportAccess});
+        const result=await readShare({db,decrypt,limit:key=>rate(req,'report-family',100,key),authorization:req.headers.authorization,input:await body(req,4096),correctionReview,reportAccess});
         return (json(res,result),true);
       }
       if (externalAuth && ['login','register'].includes(route[0]))
@@ -1070,17 +1070,19 @@ export async function createHomework({externalAuth} = {}) {
         const {buildReportAnalysis,reportScope,reportState,personalizeReport,editReport,reportShareId}=await import('./student-report-analysis.mjs');
         const report=await readStudentReport({db,teacherId:user.id,query:url.searchParams,availableClasses,availableStudents,correctionReview});
         const facts=buildReportAnalysis(report),scope=reportScope(user.id,url.searchParams);
+        const owner=reportShareId(user.id,url.searchParams.get('student'));
         if(method==='POST'){
           const b=await body(req);
           assert(b.version===facts.version,'学习记录已更新，请刷新报告',409);
-          if(['edit','edit-opening','task','remove-task'].includes(b.action))await editReport(db,scope,facts,b,report,reportShareId(user.id,url.searchParams.get('student')));
+          if(['edit','edit-opening','task','remove-task'].includes(b.action))await editReport(db,scope,facts,b,report,owner);
           else{
             assert(b.action==='analyze','未知的报告操作');
-            await personalizeReport(db,decrypt,scope,facts);
+            const editor=await db.get('report-bento-edit:'+scope);
+            await personalizeReport(db,decrypt,scope,facts,undefined,{owner,manual:Boolean(editor?.openingText),retry:b.retry===true});
           }
-          return (json(res,reportPanels(report,facts,await reportState(db,scope,facts))),true);
+          return (json(res,reportPanels(report,facts,await reportState(db,scope,facts,owner))),true);
         }
-        const html=await renderStudentReport(report,facts,await reportState(db,scope,facts));
+        const html=await renderStudentReport(report,facts,await reportState(db,scope,facts,owner));
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store',
           'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
           'Content-Security-Policy':"default-src 'none'; img-src data: blob:; frame-src 'self' about:; font-src data:; connect-src 'self'; style-src 'unsafe-inline'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}).end(html);

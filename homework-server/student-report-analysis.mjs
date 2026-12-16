@@ -1,6 +1,7 @@
 import {missingWork,canMakeUp,timeLabel,mockDelta} from './report-highlights.mjs';
 import {subjectInfo} from '../homework/subject-catalog.js';
-import {stageOpening} from './student-report-opening.mjs';
+import {openingPlan} from './student-report-opening.mjs';
+import {familyMessage,checkedComment,commentKey} from './report-family-voice.mjs';
 import {deepseek} from './ai.mjs';
 import {hash} from './store.mjs';
 import {resultParts} from './student-report.mjs';
@@ -96,9 +97,9 @@ export function buildReportAnalysis(report) {
     }
   }
   for(const slot of slots)candidates[slot]=candidates[slot].sort((a,b)=>b.rank-a.rank).slice(0,4);
-  const opening=stageOpening(report);
-  const version=hash(JSON.stringify([6,candidates,opening,report.courses.map(c=>[c.course,c.graded,c.average,c.trend,c.evidence?.index?.value])]));
-  return {candidates,opening,version};
+  const {text:opening,brief}=openingPlan(report);
+  const version=hash(JSON.stringify([7,candidates,opening,brief,report.courses.map(c=>[c.course,c.graded,c.average,c.trend,c.evidence?.index?.value])]));
+  return {candidates,opening,brief,version};
 }
 
 export function selectedItems(facts,selections={},edits={}) {
@@ -129,19 +130,37 @@ export function reportScope(teacher,query){
   if(query.get('course'))fields.push(query.get('course'));
   return hash(JSON.stringify(fields));
 }
-const pending=new Map();
-export async function personalizeReport(db,decrypt,scope,facts,request=deepseek){
+const pending=new Map(),retryAfter=new Map();
+function coolDown(key){
+  if(retryAfter.size>=256)retryAfter.delete(retryAfter.keys().next().value);
+  retryAfter.set(key,Date.now()+120000);
+}
+export async function personalizeReport(db,decrypt,scope,facts,request=deepseek,{owner=scope,familyOnly=false,manual=false,retry=false}={}){
+  const voice=manual?null:commentKey(owner,facts.brief);
   const key='report-bento-ai:'+scope+':'+facts.version;
-  const cached=await db.get(key);
-  if(cached)return cached.selections;
-  if(pending.has(key))return pending.get(key);
+  const [cached,comment]=await Promise.all([familyOnly?null:db.get(key),voice?db.get(voice):null]);
+  const writeFamily=voice&&!checkedComment(comment,facts.brief)&&(retry||!(retryAfter.get(voice)>Date.now()));
+  const actions=!familyOnly&&!cached&&Object.values(facts.candidates).some(a=>a.length);
+  if(!writeFamily&&!actions)return cached?.selections||{};
+  const flight=writeFamily?voice:key;
+  if(pending.has(flight)){
+    await pending.get(flight);
+    if(actions)return personalizeReport(db,decrypt,scope,facts,request,{owner,manual:true});
+    return cached?.selections||{};
+  }
   const work=(async()=>{
-    const input=Object.fromEntries(slots.map(s=>[s,facts.candidates[s].map(c=>({ref:c.ref,subject:c.course,kind:c.kind,...c.metrics}))]));
-    if(!Object.values(input).some(items=>items.length))return {};
+    const input=actions?Object.fromEntries(slots.map(s=>[s,facts.candidates[s].map(c=>({ref:c.ref,subject:subjectInfo(c.course)?c.course:'other',kind:c.kind,...c.metrics}))])):{};
+    if(writeFamily)input.familyBrief=facts.brief;
     const result=await request(db,decrypt,[
-      {role:'system',content:'你为学生写学科学习报告。S/W/O/T 是优势、待加强、可用机会、近期风险。now/plan/quick/later 是重要紧急、重要不紧急、非重要紧急、非重要不紧急。逐格选择该格一条最有教学意义的既有证据，各格兼顾报告包含的学科，不重复相同建议。返回 JSON 对象，键为有证据的格名，值为 {"ref":"给定编号","advice":"一句可执行的中文练习建议"}。每条建议不超过40字，只描述动作，不添加数字、知识点、成绩、时间、链接或新的事实。空格省略。每项诊断和行动建议均省略署名、工具来源及人工智能相关字样。不复述数字，不虚构知识点、原因、测验安排或未来成绩。只有总分时避免推断具体技能，无时间序列不判断趋势。'},
+      {role:'system',content:(actions?'你为学生写学科学习报告。S/W/O/T 是优势、待加强、可用机会、近期风险。now/plan/quick/later 是重要紧急、重要不紧急、非重要紧急、非重要不紧急。逐格选择该格一条最有教学意义的既有证据，各格兼顾报告包含的学科，不重复相同建议。返回 JSON 对象，键为有证据的格名，值为 {"ref":"给定编号","advice":"一句可执行的中文练习建议"}。每条建议不超过40字，只描述动作，不添加数字、知识点、成绩、时间、链接或新的事实。空格省略。每项诊断和行动建议均省略署名、工具来源及人工智能相关字样。不复述数字，不虚构知识点、原因、测验安排或未来成绩。只有总分时避免推断具体技能，无时间序列不判断趋势。':'')+(writeFamily?'\n'+familyMessage:'')},
       {role:'user',content:JSON.stringify(input)}
-    ],{json:true,maxTokens:1150,signal:AbortSignal.timeout(22000)});
+    ],{json:true,maxTokens:actions?(writeFamily?1610:1150):480,signal:AbortSignal.timeout(familyOnly?8500:22000)});
+    const text=writeFamily&&checkedComment(result?.family,facts.brief);
+    if(text){
+      await db.put('report-family-voice',{id:voice,used:result.family.used,text});
+      retryAfter.delete(voice);
+    }else if(writeFamily)coolDown(voice);
+    if(!actions)return cached?.selections||{};
     const selections={};
     for(const slot of slots){
       const r=result?.[slot];
@@ -150,12 +169,14 @@ export async function personalizeReport(db,decrypt,scope,facts,request=deepseek)
       const valid=text.length>0&&text.length<=48&&!/[0-9０-９%<>\r\n]|https?:|考试预测|一定能|明天|今天|截止/.test(text);
       selections[slot]={ref:r.ref,advice:valid?text:''};
     }
-    assert(Object.keys(selections).length,'暂未获得有依据的分析',503);
-    await db.put('report-bento-ai',{id:key,selections});
+    assert(text||Object.keys(selections).length,'暂未获得有依据的分析',503);
+    if(Object.keys(selections).length)await db.put('report-bento-ai',{id:key,selections});
     return selections;
   })();
-  pending.set(key,work);
-  try{return await work;}finally{pending.delete(key);}
+  pending.set(flight,work);
+  try{return await work;}
+  catch(error){if(writeFamily)coolDown(voice);throw error;}
+  finally{pending.delete(flight);}
 }
 
 function reminderSlot(task,at){
@@ -175,9 +196,13 @@ export function teacherTasks(tasks,at){
   return bySlot;
 }
 
-export async function reportState(db,scope,facts){
-  const [ai,editor]=await Promise.all([db.get('report-bento-ai:'+scope+':'+facts.version),db.get('report-bento-edit:'+scope)]);
-  return {openingText:editor?.openingText,ai:ai?.selections||{},edits:editor?.edits||{},revision:editor?.revision||0,hasAI:Boolean(ai),tasks:editor?.tasks||[]};
+export async function reportState(db,scope,facts,owner=scope){
+  const voice=commentKey(owner,facts.brief);
+  const [ai,editor,comment]=await Promise.all([db.get('report-bento-ai:'+scope+':'+facts.version),db.get('report-bento-edit:'+scope),voice?db.get(voice):null]);
+  const familyText=checkedComment(comment,facts.brief);
+  const needsComment=Boolean(facts.brief&&!editor?.openingText&&!familyText);
+  const needsActions=!ai&&Object.values(facts.candidates).some(a=>a.length);
+  return {familyText,needsComment,openingText:editor?.openingText,ai:ai?.selections||{},edits:editor?.edits||{},revision:editor?.revision||0,hasAI:!needsComment&&!needsActions&&Boolean(ai||familyText),tasks:editor?.tasks||[]};
 }
 export async function editReport(db,scope,facts,body,report,shareId){
   assert(body.version===facts.version,'学习记录已更新，请刷新报告后修改',409);
@@ -239,7 +264,7 @@ export async function homeroomState(db,teacher,query,facts,report,classIds=[]){
   const legacy=[...new Set(classIds.flatMap(id=>[id,id.replace(/^bookself-class:/,''), 'bookself-class:'+id.replace(/^bookself-class:/,'')]))]
     .flatMap(id=>['','all'].map(period=>'report-bento-edit:'+reportScope(teacher,new URLSearchParams({student,class:id,period}))));
   const [exact,shared,older]=await Promise.all([
-    reportState(db,scope,facts),db.get(reportShareId(teacher,student)),
+    reportState(db,scope,facts,reportShareId(teacher,student)),db.get(reportShareId(teacher,student)),
     legacy.length&&db.getMany?db.getMany(legacy,undefined,'report-bento-edit'):[]
   ]);
   const tasks=new Map();
