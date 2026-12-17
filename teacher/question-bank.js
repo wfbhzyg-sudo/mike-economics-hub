@@ -36,7 +36,7 @@ function choices(q) {
   return (q.options||[]).map(o=>typeof o==='string'?o:[o.label,o.text].filter(Boolean).join(' · '));
 }
 function fields(q) {
-  return [['题面',bankStem(q)],['题号',q.number],['Topic',[q.topic,q.topicTitle,...(q.relatedTopics||[])].filter(Boolean).join(' · ')],['来源',q.source],['选项',choices(q).join(' · ')]];
+  return [['题面',bankStem(q)],['题号',q.number],['Topic',[q.topic,q.topicTitle,...(q.relatedTopics||[])].filter(Boolean).join(' · ')],...(q.cedSkills?[['Skill',q.cedSkills.map(s=>'Skill '+s).join(' · ')]]:[]),['来源',q.source],['选项',choices(q).join(' · ')]];
 }
 export function bankMatch(q,query) {
   const term=norm(query).toLocaleLowerCase();
