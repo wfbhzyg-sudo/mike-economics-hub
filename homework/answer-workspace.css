@@ -487,6 +487,7 @@ html body[data-mcq-active="true"] .uw-choice-desk > .uw-choice-card {
   flex: 1 1 auto;
   min-height: 0;
   display: flex !important;
+  flex-wrap: nowrap;
   flex-direction: column !important;
   align-items: stretch !important;
   gap: 0 !important;
@@ -1232,3 +1233,17 @@ html body[data-mcq-active="true"] .uw-shell > .mcq-error:empty {
 
 html body[data-mcq-active="true"] .uw-shell > .uw-header:has(.mcq-session-status [data-exit]){grid-template-columns:minmax(0,1fr) auto!important}
 html body[data-mcq-active="true"] .uw-shell .mcq-session-status [data-exit]{min-height:44px;min-width:44px;margin-left:6px;background:#fff7ed;color:#92400e;border:1px solid #eed2ac;padding-inline:8px;font:600 13px system-ui;border-radius:10px;white-space:nowrap}
+
+/* A timed exam can show a timer, save status and a retry control together. */
+@media(max-width:700px) {
+  html body[data-mcq-active=true] .uw-shell .mcq-session-status:has([data-exit]) {
+    flex-wrap: wrap !important;
+    overflow: visible;
+  }
+  html body[data-mcq-active=true] .uw-shell .mcq-session-status #mcq-back {
+    flex: none;
+    margin-left: 0;
+    height: auto;
+    min-height: 36px !important;
+  }
+}

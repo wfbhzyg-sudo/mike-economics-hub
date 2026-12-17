@@ -10,15 +10,21 @@
 .v3-focus button,.v3-action b,.v3-inbox .md-basket button,.v3-filter button,.v3-inbox .mistake-views :is(a,button),.v3-inbox .md-topics button,.v3-filter input,.v3-filter select,#v3-batch button {
   display:inline-flex;align-items:center;justify-content:center;width:auto;margin:0;height:34px;min-height:34px;padding:0 10px;background:white;border:1px solid var(--rule);border-radius:7px;font-weight:500;line-height:1.3;font-size:13px;color:var(--navy);white-space:nowrap;box-shadow:none;text-decoration:none;flex:none
 }
-.v3-control {margin:18px 0;gap:12px}
-.v3-inbox .mistake-navigation {margin:0;padding:0;flex:none}
+/* Keep the topic rail independent of filter text, counts and tool links. */
+.v3-control {container:inbox-tools / inline-size;flex-wrap:wrap;margin:12px 0;gap:8px 12px}
+.v3-filter {flex:1 1 560px;flex-wrap:wrap}
+.v3-links {display:flex;gap:8px;align-items:center;white-space:nowrap}
+.v3-links a {display:inline-flex;min-height:40px;padding-inline:9px;border:1px solid var(--rule);border-radius:9px;align-items:center;color:#225a83;font-size:14px}
+.v3-inbox .mistake-navigation {margin:0;padding:0;border:0;flex-wrap:wrap;max-width:100%}
 .v3-inbox .mistake-views {padding:3px;gap:0;background:#e9eef4;border-radius:9px;overflow:auto}
-.v3-inbox .mistake-views :is(a,button){border:0;background:transparent;height:30px;min-height:30px;padding:0 9px;color:#445568}
+.v3-inbox .mistake-views :is(a,button){border:0;background:transparent;height:auto;min-height:36px;padding:0 9px;color:#445568}
 .v3-inbox .mistake-views [aria-pressed=true]{background:white;color:var(--navy);box-shadow:0 1px 3px #1027401a;font-weight:700}
-.v3-inbox .md-topics {flex:1;overflow:auto;scrollbar-width:thin;gap:6px;padding:2px}
-.v3-inbox .md-topics button {border-radius:20px;gap:6px;height:30px;min-height:30px}
-.v3-filter input,.v3-filter select {width:clamp(94px,10vw,152px);min-width:0;flex:1 1 auto}
-.v3-filter select {padding-right:20px}
+.v3-inbox .md-topics {order:1;flex:0 0 100%;max-width:100%;box-sizing:border-box;overflow:auto;scrollbar-width:thin;gap:6px;padding:2px}
+.v3-inbox .md-topics button {border-radius:20px;gap:6px;flex:none;height:36px;min-height:36px}
+.v3-filter input,.v3-filter select {width:0;min-width:0;flex:1 1 108px}
+.v3-filter select {padding-right:26px}
+.v3-filter #mistake-search {flex-basis:150px}
+.v3-filter :is(button,input,select) {min-height:40px}
 .v3-focus button,.v3-action b,.v3-inbox .md-basket [data-make-book],.v3-inbox .md-topics [aria-pressed=true] {background:var(--navy);color:white;border-color:var(--navy)}
 .v3-focus button {min-height:38px;font-size:14px;padding:0 16px}
 #v3-batch {margin:0;padding:6px;border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 36px #16334c26}
@@ -41,7 +47,7 @@
 .v3-copy details a {display:block;padding:6px 0}
 .v3-action {gap:16px;text-align:right}
 .v3-action b {min-width:84px}
-.v3-inbox .md-basket {position:sticky;bottom:8px;justify-content:center;padding:12px;border-radius:10px;background:white;box-shadow:0 3px 24px #15374921}
+.v3-inbox .md-basket {flex-wrap:wrap;position:sticky;bottom:8px;justify-content:center;padding:12px;border-radius:10px;background:white;box-shadow:0 3px 24px #15374921}
 .v3-inbox .v3-reader:empty {display:none}
 .v3-inbox[data-focus-correction] > :not(.v3-reader),body[data-correction-active][data-student-v2] > :is(.brand,#dock,.v2-live) {display:none!important}
 body[data-correction-active] #main {overflow:hidden!important;grid-area:1/1/-1/-1!important;padding:0!important}
@@ -130,9 +136,6 @@ body[data-student-v2] #main .v3-studio .correction-modes button[aria-pressed=tru
 #main .v3-studio .v3-queue {margin-inline:auto}
 #main .v3-studio .v3-queue [aria-current=step] {background:var(--navy);color:white}
 @media(max-width:1120px) {
-  .v3-control {display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
-  .v3-filter {grid-column:1/-1;justify-content:end}
-  .v3-filter input,.v3-filter select {flex:1}
   .v3-studio .correction-heading-info>span:not(.v3-state) {display:none}
   .v3-studio #correction-draft-status {max-width:104px}
   .v3-studio .mcq-letters:before {display:none}
@@ -154,13 +157,6 @@ body[data-student-v2] #main .v3-studio .correction-modes button[aria-pressed=tru
   .v3-inbox {margin:0 auto}
   .v3-focus {padding:10px;font-size:13px;border-left-width:3px}
   .v3-focus button {font-size:12px;padding:0 9px}
-  .v3-control {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-  .v3-inbox .mistake-navigation,.v3-inbox .mistake-views {width:100%}
-  .v3-inbox .mistake-views :is(a,button) {flex:1;padding:0 3px;font-size:12px;height:34px}
-  .v3-inbox .md-topics {flex:1 0 100%}
-  .v3-filter {width:100%}
-  .v3-filter input,.v3-filter select,.v3-filter button {height:38px;padding:0 8px;font-size:13px}
-  .v3-filter button span {display:none}
   .v3-inbox #mistakes-list {display:grid;gap:10px;border:0;background:none}
   .v3-inbox .mistake-row,.v3-inbox .mistake-row:last-child {position:relative;padding:12px 12px 46px;border:1px solid var(--rule);border-radius:10px;gap:6px}
   .v3-meta {padding-right:58px;gap:5px;font-size:11px}
@@ -209,6 +205,21 @@ body[data-student-v2] #main .v3-studio .correction-modes button[aria-pressed=tru
 
 /* Shared answer tools are also mounted in the grade drawer, scope all studio geometry. */
 .v3-inbox [data-filter-more],.v3-mobile-status {display:none}
+@container inbox-tools (max-width:620px) {
+  .v3-inbox .mistake-navigation {display:contents}
+  .v3-inbox .mistake-views {width:100%;align-items:stretch;box-sizing:border-box}
+  .v3-inbox .mistake-views button {flex:1;min-width:0;padding:3px;font-size:12px;white-space:normal;word-break:keep-all;min-height:40px}
+  .v3-inbox .v3-links {margin-right:auto}
+  .v3-inbox [data-filter-more] {display:inline-flex;align-items:center;background:white;border:1px solid var(--rule);border-radius:8px;color:var(--navy);min-height:40px;padding:0 12px;font-size:13px}
+  .v3-inbox [data-filter-more][aria-expanded=false]+.v3-filter {display:none}
+  .v3-inbox .v3-filter {order:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .v3-inbox .v3-filter :is(input,select,button) {width:100%;min-height:44px;font-size:14px}
+  .v3-inbox .v3-filter input {grid-column:1/-1}
+  .v3-filter button span {display:none}
+}
+@media(pointer:coarse) {
+  .v3-inbox .md-topics button,.v3-inbox .mistake-views button,.v3-inbox .v3-links a,.v3-inbox .v3-filter :is(input,select,button),.v3-inbox [data-filter-more] {min-height:44px}
+}
 .v3-feedback {padding-left:8px;border-left:2px solid #e8afa1}
 #main .v3-studio .correction-reference {background:var(--soft)}
 #main .v3-studio .v3-diagnosis-group {margin-top:12px;border-radius:10px;background:#fff1ed;border:1px solid #f1dcd4;overflow-wrap:anywhere;min-width:0}
@@ -252,9 +263,6 @@ body[data-student-v2] #main .v3-studio #correction-form .correction-modes button
   .v3-studio .v3-queue {left:42%}
 }
 @media(max-width:767px) {
-  .v3-inbox [data-filter-more] {display:inline-flex;align-items:center;background:white;border:1px solid var(--rule);border-radius:8px;color:var(--navy);min-height:34px;padding:0 9px;font-size:13px}
-  .v3-inbox [data-filter-more][aria-expanded=false]+.v3-filter {display:none}
-  .v3-inbox .md-topics {flex:1;scrollbar-width:none}
   .v3-inbox .v3-focus [data-short] {font-size:0}
   .v3-inbox .v3-focus [data-short]:before {content:attr(data-short);font-size:13px}
   .v3-inbox .v3-focus {padding:6px 8px}
@@ -323,12 +331,6 @@ body[data-correction-active] .lesson-panel[open] {animation:v3-lesson-entry .18s
 
 .v3-inbox [data-tone=archive] .v3-state,.v3-studio .v3-state[data-tone=archive] {color:#455769;background:#edf1f5}
 
-.v3-links{display:flex;gap:12px;align-items:center;white-space:nowrap}
-.v3-links a{display:inline-flex;min-height:40px;padding-inline:9px;border:1px solid var(--rule);border-radius:9px;align-items:center;color:#225a83;font-size:14px}
-.v3-control{flex-wrap:wrap}
-.v3-filter{margin-left:auto;flex-wrap:wrap}
-.v3-filter [data-history-filter]{width:126px}
-.v3-inbox .mistake-navigation{flex-wrap:wrap}
 #main .v3-studio .correction-save-actions .v3-queue{position:static;transform:none;margin:0;max-width:45%;overflow:auto}
 #main .v3-studio .correction-save-actions [data-save-draft]{margin-left:auto}
 #main .v3-studio .correction-save-actions :is([data-correction-nav],[data-correction-save]){white-space:nowrap;flex:none}
@@ -353,9 +355,6 @@ body[data-correction-active] .lesson-panel[open] {animation:v3-lesson-entry .18s
 #main .v3-scratch textarea{width:100%;padding:12px;margin:12px 0;border-radius:8px;font-size:16px}
 #main .v3-scratch p{color:#55697b}
 @media(max-width:767px){
- #main .v3-inbox .mistake-views button,.v3-links a,.v3-filter button,.v3-filter select{min-height:44px}
- .v3-links{margin-left:auto}
- .v3-filter input,.v3-filter select{flex:1 1 32%}
  #main .v3-studio .correction-save-actions button{padding-inline:6px;min-height:44px;font-size:12px}
  #main .v3-studio .correction-save-actions .v3-queue{max-width:19%}
  #main .v3-studio[data-page=question] .v3-read{display:none}
