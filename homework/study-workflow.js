@@ -4,7 +4,7 @@ import {openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
 import {undoToast} from './workspace-undo.js';
 import {questionIssue} from './student-actions.js';
 import {subjectIds,subjectInfo} from './subject-catalog.js';
-import {coursesFor,selectedCourse,rememberCourse,courseLabel,singleClassCourse} from './course-scope.js';
+import {coursesFor,selectedCourse,rememberCourse,courseLabel,singleClassCourse,classKey} from './course-scope.js';
 import {mistakeNavigation,bindMistakeNavigation} from './mistake-navigation.js';
 import {viewMemory} from './view-memory.js';
 import {topicGrid,bindTopicGrid} from './topic-grid.js';
@@ -399,7 +399,8 @@ export async function renderMockStatistics({main,api,state,initialView,placeClas
   }
   let serial=0,drawer,stopScan,ascending=memory.get('ascending',false),zeroOnly=memory.get('zeroOnly',false);
 
-  const saved=memory.get('filters',{});
+  const saved=state.lastHash==='#guide'&&state.classId?
+    {classId:initial.classes.find(c=>classKey(c.id)===classKey(state.classId))?.id||''}:memory.get('filters',{});
   for(const key of ['classId','course','from','to','topic','timer']){
     if(typeof saved[key]==='string')form.elements[key].value=saved[key];
   }

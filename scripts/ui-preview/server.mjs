@@ -194,7 +194,11 @@ function fixture(url,role){
     if(path.endsWith('/original'))return {assignment:currentWork,question:{...currentWork.questions[0],questionImages:[]}};
     return path.includes('/c1')?{count:12,position:3,name:'供需与弹性',active:'l1',revision:1,stats:{k1:{type:'choice',rate:62.5,graded:24,distribution:[{label:'A',count:15},{label:'B',count:6},{label:'C',count:2},{label:'D',count:1}]}},lists:[{id:'l1',name:'供需与弹性',cursor:'k1',items:[{key:'k1',title:'供求与弹性 · 第 1 题',question:'q1',ref:{source:'work',document:'demo-current',version:1,question:'q1'}},{key:'k2',title:'价格上限与无谓损失 · 第 2 题',question:'q2',ref:{source:'work',document:'demo-current',version:1,question:'q2'}}]}]}:{count:0,active:'l0',revision:1,lists:[{id:'l0',name:'默认讲评单',items:[]}]};
   }
-  if(path.startsWith('/api/homework/class-attention/'))return {generatedAt:new Date().toISOString(),className:demoClasses[0].name,totalStudents:data.students.length,groups:{follow:[],teach:[],review:[]},topics:[],summary:{text:'本班整体提交稳定，建议优先讲评弹性与税负归宿相关错题。'}};
+  if(path==='/api/homework/live/bootstrap')return {role,viewer:user.id,classes:[]};
+  if(path==='/api/homework/guide-overview')return {classes:demoClasses.map((c,i)=>({id:c.id,reviews:i?0:2,requests:0,corrections:i?0:1,lecture:i?{count:0,position:0}:{count:12,position:3,name:'供需与弹性'}})),memberships:[{ids:['c1'],count:data.students.length}]};
+  if(path.startsWith('/api/homework/guide-reviews/'))return {className:demoClasses.find(c=>path.endsWith('/'+c.id))?.name,submissions:[]};
+  if(path.startsWith('/api/homework/class-attention/')&&path.endsWith('/report'))return {items:[],summary:null};
+  if(path.startsWith('/api/homework/class-attention/'))return {items:[],total:0,generatedAt:new Date().toISOString(),className:demoClasses[0].name,totalStudents:data.students.length,groups:{follow:[],teach:[],review:[]},topics:[],summary:{text:'本班整体提交稳定，建议优先讲评弹性与税负归宿相关错题。'}};
   if(path==='/api/homework/self-practice/tasks')return {tasks:[]};
   if(path==='/api/homework/self-practice/tasks/topics')return {topics:{micro:['2.1','2.2','2.3']}};
   if(path==='/api/homework/student-agenda')return {tasks:[{kind:'assignment',id:'demo-current',target:'mcq/demo-current',action:'继续作答',title:currentWork.title,course:'micro',dueAt:currentWork.dueAt,answered:0,total:2,rank:1}]};

@@ -1014,13 +1014,13 @@ function reviews(assignmentId) {
     return;
   }
   if (assignmentId) rows = rows.filter((s) => s.assignmentId === assignmentId);
-  if(teacher)rows=rows.filter(s=>s.status==="needs_review"||s.reviewRequests?.some(r=>r.status==="open"));
+  if(teacher)rows=rows.filter(s=>s.status==="needs_review"||s.requested||s.reviewRequests?.some(r=>r.status==="open"));
   rows.sort(
     (a, b) =>
       (a.status === "needs_review" ? -1 : 1) -
       (b.status === "needs_review" ? -1 : 1),
   );
-  main.innerHTML = `<section class="paper">${head(teacher ? "REVIEW / 教师复核" : "SUBMISSIONS / 我的记录", teacher ? "作业批阅" : "提交记录", teacher ? "核对初评分，也可以直接改分后发布。" : "每次提交都会保留。成绩发布后，可在这里查看成绩。", teacher?link("reviews/published","已出分作业"):link("assignments","返回作业列表"))}<div ${teacher?"data-work-scroll":""}>${rows.length ? submissionRows(rows) : empty(teacher ? "暂无待复核作业" : "还没有提交记录", teacher ? "需要人工评分的作答会显示在这里。" : "完成一份作业后，你的提交记录会出现在这里。")}</div></section>`;
+  main.innerHTML = `<section class="paper">${head(teacher ? "REVIEW / 教师复核" : "SUBMISSIONS / 我的记录", teacher ? (embeddedContext.guideClassName?h(embeddedContext.guideClassName)+" · 批阅与复核":"作业批阅") : "提交记录", teacher ? "核对初评分，也可以直接改分后发布。" : "每次提交都会保留。成绩发布后，可在这里查看成绩。", teacher?link("reviews/published","已出分作业"):link("assignments","返回作业列表"))}<div ${teacher?"data-work-scroll":""}>${rows.length ? submissionRows(rows) : empty(teacher ? "暂无待复核作业" : "还没有提交记录", teacher ? "需要人工评分的作答会显示在这里。" : "完成一份作业后，你的提交记录会出现在这里。")}</div></section>`;
 }
 async function resultPage(id,focusId,receipt) {
  const version=state.routeVersion,{submission:s}=receipt || await api('submissions/'+id+'?receipt=1');
@@ -1586,7 +1586,7 @@ async function render(scroll = true, opening=null) {
 export async function mountTeacherHomework(route="assignments",context={}) {
   if(!embedded)throw Error("请从教师工作台打开");
   const {opening,...controls}=context;
-  embeddedRoute=route;embeddedContext=controls;state.workspaceClassId=context.classId?"bookself-class:"+context.classId:"";const generation=++embeddedGeneration;
+  embeddedRoute=route;embeddedContext=controls;state.guideClassId=context.guideClassId;state.workspaceClassId=context.classId?"bookself-class:"+context.classId:"";const generation=++embeddedGeneration;
   const pending=context.session || api("me");
   const session=await pending;if(generation!==embeddedGeneration)return;state.user=session.user;state.csrf=session.csrf;
   if(state.user?.role!=="teacher")throw Error("此页面仅供教师使用");
