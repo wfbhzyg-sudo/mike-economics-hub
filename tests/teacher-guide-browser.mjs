@@ -33,6 +33,9 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844],[844,390],[320,568]
     const back=async()=>{await p.goBack();await ready();};
     await p.goto(origin+'/teacher/#guide');await ready();
     assert.equal(await p.locator('.guide-tile').count(),9);
+    await p.waitForSelector('.guide-today[aria-busy=false]');
+    for(const prefix of ['desk-task','question-issues?summary=1','correction-desk?status=manual&summary=1'])
+      assert.equal(reads.filter(s=>s===prefix).length,1);
     assert.equal(await p.locator('.guide-last').getAttribute('href'),'#lecture/play');
     assert.equal(await p.locator('.guide-primary').getAttribute('href'),'/classroom?class=c1');
     await press('.gt-review h2 a');
@@ -73,6 +76,7 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844],[844,390],[320,568]
     await back();
     await press('.guide-report-cover');
     await p.waitForSelector('.attention-paper').catch(async e=>{console.log(p.url(),errors,await p.locator('body').innerText().then(s=>s.slice(-140)));throw e;});
+    if(touch)assert(await p.locator('.compact-back,.phone-context').evaluateAll(nodes=>nodes.every(e=>!e.clientWidth||e.scrollWidth<=e.clientWidth+1)));
     await back();
     live=true;await p.reload();await ready();
     await p.waitForSelector('.guide-primary[href="/classroom"]');

@@ -274,3 +274,13 @@ html[data-ui-mode=phone] body[data-phone-shell=teacher][data-section=guide] .tw-
  .guide .guide-class:only-child .gc-name{font-size:21px}
  .guide .guide-class:only-child .gc-open{bottom:10px;right:12px}
 }
+/* The report header shares the phone dock even in landscape. Reserve the
+   label widths and let the class picker truncate its own long class name. */
+html[data-ui-mode=phone] body[data-section=guide][data-compact-detail]>.tw-brand>:is(.compact-back,.phone-context){
+ flex:none;
+ width:max-content;
+}
+html[data-ui-mode=phone] body[data-section=guide][data-compact-detail]>.tw-brand>#teacher-class-slot{
+ min-width:0;
+ flex:1 1 0;
+}

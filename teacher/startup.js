@@ -22,8 +22,8 @@ export function takeGuideStartup() {
   return pending;
 }
 
-async function readGuide(path) {
-  const response = await fetch(path, {credentials:'same-origin', cache:'no-store', signal:AbortSignal.timeout(25000)});
+async function readGuide(path,{signal}={}) {
+  const response = await fetch(path, {credentials:'same-origin', cache:'no-store', signal:signal||AbortSignal.timeout(25000)});
   if (response.status === 401) location.replace('/?next='+encodeURIComponent(location.pathname+location.hash));
   if (!response.ok) throw Error('工作台暂时无法读取，请重试');
   return response.json();
@@ -62,6 +62,19 @@ if (typeof document !== 'undefined' && document.querySelector('script[data-guide
   earlyGuide = loadGuideStartup(readGuide, takeTeacherIdentity(), id => {
     try { return JSON.parse(sessionStorage.getItem('teacher-context:'+id))?.classId; } catch { return null; }
   },true);
+  // Start the four existing badge reads as soon as the teacher workspace has
+  // authenticated. The first subscriber consumes this single document's result.
+  const counts=import('./todo-counts.js?v=guide-fast-1217').catch(()=>null);
+  earlyGuide=earlyGuide.then(startup=>{
+    if(startup.session.user?.role==='teacher'&&!document.hidden){
+      startup.initialCounts=counts.then(module=>module?.readTeacherCounts(
+        (path,opts)=>readGuide('/api/homework/'+path,opts),
+        (path,opts)=>readGuide('/api/teacher-portal/core/'+path,opts),
+        {signal:AbortSignal.timeout(15000)}
+      )||[null,null,null,null]).catch(()=>[null,null,null,null]);
+    }
+    return startup;
+  });
   earlyGuide.catch(()=>{}); // start() owns error handling and retry.
 }
 

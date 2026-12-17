@@ -3,14 +3,14 @@ import {startLectureScreen} from '../homework/lecture-screen.js';
 import {confirmAction, requestText, openWorkspaceDialog} from '../homework/workspace-dialogs.js';
 import {openPhoneMenu, closePhoneMenu} from '../homework/phone-menu.js';
 import {watchWorkspaceView} from '../homework/workspace-motion.js';
-import {createTeacherTodos} from './todo-counts.js';
+import {createTeacherTodos} from './todo-counts.js?v=guide-fast-1217';
 import {showGuide} from './work-guide.js?v=guide-1217';
 import {subjectInfo} from '../homework/subject-catalog.js';
 import {singleClassCourse, classKey} from '../homework/course-scope.js';
 import {bindDisclosureMenus} from '../homework/disclosure-menu.js';
 import {accuracyBadge} from '../homework/score-bands.js';
 import {reviewRosterOrigin,teacherAssignmentCards,learningPath,restoreLearningReferences} from '../homework/route-data.js';
-import {loadTeacherStyles, loadTeacherStartup, selectedTeacherClass, takeGuideStartup, takeWorkStartup, takeTeacherIdentity} from './startup.js?v=guide-1217';
+import {loadTeacherStyles, loadTeacherStartup, selectedTeacherClass, takeGuideStartup, takeWorkStartup, takeTeacherIdentity} from './startup.js?v=guide-fast-1217';
 import {viewMemory} from '../homework/view-memory.js';
 import {prepareForm, validateForm} from '../homework/form-feedback.js';
 import {highlightText, escapeHTML as h} from '../homework/search-text.js';
@@ -663,9 +663,9 @@ async function start(){try{state.controller=new AbortController();
  const initialRoute=location.hash.slice(1).split('/')[0]||'guide',usesHomework=['library','work','settings'].includes(initialRoute);
  if(usesHomework)void loadHomework().catch(()=>{});
  const early=['guide','home'].includes(initialRoute)?takeGuideStartup():usesHomework?takeWorkStartup():null;
- const {session,metadata:initialMetadata,homeworkSession,firstAttention,firstGuideOverview}=await (early||loadTeacherStartup(request,{homework:usesHomework,session:takeTeacherIdentity()}));
+ const {session,metadata:initialMetadata,homeworkSession,firstAttention,firstGuideOverview,initialCounts}=await (early||loadTeacherStartup(request,{homework:usesHomework,session:takeTeacherIdentity()}));
  state.firstAttention=firstAttention;state.firstGuideOverview=firstGuideOverview;
- state.initialHomeworkSession=homeworkSession;if(!session.user){location.replace('/?next=/teacher/');return;}if(session.user.role!=='teacher'){location.replace('/');return;}state.user=session.user;state.csrf=session.csrf;$('#teacher-name').textContent=state.user.name;installDeviceMode({role:'teacher',menuContainer:$('.tw-account > div')});try{const stored=JSON.parse(sessionStorage.getItem('teacher-context:'+state.user.id)||'{}');for(const key of ['classId','book','course'])if(typeof stored[key]==='string')state[key]=stored[key];}catch{}await metadata(initialMetadata);state.todos?.dispose();state.todos=createTeacherTodos({hw,api,onCounts:paintTodoBadges});await render();}catch(e){main.setAttribute('aria-busy','false');main.innerHTML=empty('暂时无法连接工作台',h(e.message),'<button class="tw-button tw-primary" id="start-again">重新连接</button>');$('#start-again').onclick=start;}}
+ state.initialHomeworkSession=homeworkSession;if(!session.user){location.replace('/?next=/teacher/');return;}if(session.user.role!=='teacher'){location.replace('/');return;}state.user=session.user;state.csrf=session.csrf;$('#teacher-name').textContent=state.user.name;installDeviceMode({role:'teacher',menuContainer:$('.tw-account > div')});try{const stored=JSON.parse(sessionStorage.getItem('teacher-context:'+state.user.id)||'{}');for(const key of ['classId','book','course'])if(typeof stored[key]==='string')state[key]=stored[key];}catch{}await metadata(initialMetadata);state.todos?.dispose();state.todos=createTeacherTodos({hw,api,initial:initialCounts,onCounts:paintTodoBadges});await render();}catch(e){main.setAttribute('aria-busy','false');main.innerHTML=empty('暂时无法连接工作台',h(e.message),'<button class="tw-button tw-primary" id="start-again">重新连接</button>');$('#start-again').onclick=start;}}
 void start();
 
 document.addEventListener('click',async event=>{const b=event.target.closest('[data-platform-feedback]');if(b){const {openFeedback}=await import('/homework/platform-feedback.js');openFeedback(b);}});
