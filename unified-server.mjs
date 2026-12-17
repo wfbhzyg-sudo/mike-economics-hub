@@ -222,7 +222,12 @@ const server=http.createServer(async(req,res)=>{
      }
      html=html.replace('<!--homework-identity-->',()=>'<script type="application/json" id="homework-identity">'+json+'</script>'+start);
    }
-   if(signed.role==='student')html=html.replace('<body>','<body data-student-v2>');
+   if(signed.role==='student'){
+     // WebKit can defer painting the list until the dynamically inserted classroom stylesheet arrives.
+     // Fetch it alongside the other styles, leaving insertion and error handling to classroomCodeButton.
+     html=html.replace('</head>','<link rel="preload" href="/assets/live/student-code.css" as="style"></head>')
+       .replace('<body>','<body data-student-v2>');
+   }
    res.setHeader('Cache-Control','private, no-store');
    const bytes=Buffer.from(html);
    res.setHeader('Content-Length',bytes.length);res.writeHead(200);res.end(req.method==='HEAD'?undefined:bytes);return;
