@@ -29,6 +29,10 @@ export function studentAssignmentAction(assignment, submissions, time = Date.now
     return {info,target:(retryWorkMode(assignment)==='questions'?'mcq/':'submit/')+assignment.id,action:info.draft||assignment.attemptProgress?'继续补交':'补交作业',opensLater,label:info.label};
   }
   if(offline && info.key==='processing')return {info,target:'result/'+info.latest.id,action:'查看提交',opensLater,label:info.label};
+  // Saved answers do not make a closed assignment resumable.
+  if(info.key==='closed' && !info.canSubmit && !opensLater){
+    return {info,target:'submit/'+encodeURIComponent(assignment.id)+'?view=questions',action:'查看题目',opensLater,label:info.label};
+  }
   const target = offline ? (info.key==='done' ? 'result/'+info.latest.id : null)
     : opensLater ? null : info.latest && info.latest.status !== 'returned'
     ? 'result/' + info.latest.id : 'submit/' + assignment.id;

@@ -737,8 +737,8 @@ body[data-student-v2] #main #task-workspace .assignment-grid {
 
 body[data-student-v2] #main #task-workspace .assignment-card {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) minmax(110px, auto) auto !important;
-  grid-template-areas: "title score action" "meta score action" !important;
+  grid-template-columns: minmax(0, 1fr) fit-content(35%) 6.5em 7.5em !important;
+  grid-template-areas: "title score status action" "meta score status action" !important;
   align-items: center !important;
   padding: 14px 18px !important;
   gap: 5px 18px !important;
@@ -761,14 +761,11 @@ body[data-student-v2] #main #task-workspace .assignment-card:hover {
 }
 
 body[data-student-v2] #task-workspace .assignment-card header {
-  grid-area: title;
-  display: flex !important;
-  align-items: center !important;
-  gap: 10px !important;
-  min-width: 0;
+  display: contents !important;
 }
 
 body[data-student-v2] #task-workspace .assignment-card header h3 {
+  grid-area: title;
   margin: 0;
   font-size: 15.5px;
   line-height: 1.35;
@@ -776,12 +773,41 @@ body[data-student-v2] #task-workspace .assignment-card header h3 {
   overflow-wrap: anywhere;
 }
 
-/* Right-align every status pill along a consistent column edge */
-body[data-student-v2] #task-workspace .assignment-card header .ui-flow-status {
-  margin-left: auto !important;
-  flex: none !important;
-  white-space: nowrap !important;
+/* Pin the dot to the start of a shared column, independent of score and action lengths. */
+body[data-student-v2] #main #task-workspace .assignment-card .ui-flow-status {
+  grid-area: status;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #374f65;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
+
+body[data-student-v2] #task-workspace .ui-flow-status::before {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: calc(.75em - 4px);
+  background: var(--stage-dot, #768598);
+}
+
+body[data-student-v2] #task-workspace [data-stage="active"] { --stage-dot: #1475d2; }
+body[data-student-v2] #task-workspace [data-stage="makeup"] { --stage-dot: #cf7300; }
+body[data-student-v2] #task-workspace [data-stage="closed"] { --stage-dot: #cd424c; }
+body[data-student-v2] #task-workspace [data-stage="todo"] { --stage-dot: #8355cc; }
+body[data-student-v2] #task-workspace [data-stage="processing"] { --stage-dot: #07838e; }
+body[data-student-v2] #task-workspace [data-stage="done"] { --stage-dot: #168152; }
 
 body[data-student-v2] #task-workspace .assignment-card .card-meta {
   grid-area: meta;
@@ -830,6 +856,7 @@ body[data-student-v2] #task-workspace .assignment-card .card-score em {
 }
 
 body[data-student-v2] #task-workspace .assignment-card .card-score .card-correct {
+  margin-left: 0;
   font-size: 12px;
   font-weight: 600;
   color: #a03834;
@@ -843,6 +870,10 @@ body[data-student-v2] #main #task-workspace .assignment-card footer {
   padding: 0 !important;
   margin: 0 !important;
   border: 0 !important;
+}
+
+body[data-student-v2] #main #task-workspace .assignment-card footer a {
+  width: 100%;
 }
 
 body[data-student-v2] #main #task-workspace .assignment-card footer a,
@@ -1983,14 +2014,17 @@ html[data-ui-mode="tablet"] body[data-student-v2] .correction-workspace {
   }
 
   body[data-student-v2] #main #task-workspace .assignment-card {
-    grid-template-columns: minmax(0, 1fr) auto !important;
-    grid-template-areas: "title title" "meta meta" "score action" !important;
+    grid-template-columns: minmax(0, 1fr) 7em !important;
+    grid-template-areas: "title status" "meta meta" "score action" !important;
     gap: 7px 10px !important;
     padding: 12px 13px !important;
   }
 
-  body[data-student-v2] #main #task-workspace .assignment-card header {
-    align-items: flex-start !important;
+  body[data-student-v2] #main #task-workspace .assignment-card .ui-flow-status {
+    align-self: start;
+    justify-self: end;
+    width: calc(6em + 15px);
+    font-size: 12px;
   }
 
   body[data-student-v2] #main #task-workspace .assignment-card header h3 {
@@ -2327,14 +2361,17 @@ html[data-ui-mode="phone"] body[data-student-v2] #main .v2-toolbar .search-field
 }
 
 html[data-ui-mode="phone"] body[data-student-v2] #main #task-workspace .assignment-card {
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  grid-template-areas: "title title" "meta meta" "score action" !important;
+  grid-template-columns: minmax(0, 1fr) 7em !important;
+  grid-template-areas: "title status" "meta meta" "score action" !important;
   gap: 7px 10px !important;
   padding: 12px 13px !important;
 }
 
-html[data-ui-mode="phone"] body[data-student-v2] #main #task-workspace .assignment-card header {
-  align-items: flex-start !important;
+html[data-ui-mode="phone"] body[data-student-v2] #main #task-workspace .assignment-card .ui-flow-status {
+  align-self: start;
+  justify-self: end;
+  width: calc(6em + 15px);
+  font-size: 12px;
 }
 
 html[data-ui-mode="phone"] body[data-student-v2] #main #task-workspace .assignment-card header h3 {

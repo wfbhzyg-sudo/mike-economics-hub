@@ -450,6 +450,8 @@ export function createWorkspaceUI(ctx) {
       ${searchField}<button type="button" popovertarget="v2-filters">筛选</button>
       <div id="v2-filters" popover="auto">${categoryFilter}
       <select id="student-assignment-order" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select><button type="button" data-reset-category>恢复默认</button></div></div>`;
+    // Preserve an expanded group when fresh data replaces the cached list.
+    let otherOpen=!t && !!main.querySelector('.work-other[open]');
     main.innerHTML = `<section class="paper workspace-home"${t?"":' data-student-assignments'}>${head("", t ? "作业管理" : "我的学习", t ? "" : state.classes.map((c) => c.name).join(" · "), t && !ctx.placeClassControl ? link("new", "新建作业", "primary") + link("trash","回收站","text-button") : "")}${t ? "" : `<div data-student-focus></div>`+courseTabs(subjects,subject,{all:true})+`<div data-course-summary></div>`}${toolbar}<div data-mock-tasks></div><p class="sr-only" id="assignment-count" role="status"></p><div id="task-workspace" ${t?"data-work-scroll":""}></div></section>`;
     if(!t){
       if(unit){
@@ -644,10 +646,12 @@ export function createWorkspaceUI(ctx) {
       } catch {}
       const pane = $("#task-workspace");
       pane.className = "";
+      // Late mock results redraw the list while the student may already be reading closed work.
+      otherOpen=pane.querySelector('.work-other')?.open ?? otherOpen;
       const other=!t&&state.assignmentFilter==='todo'?
         [...base.filter(a=>studentGroups.get(a.id)==='other').map(a=>studentCard(a,bySubmission)),...otherMocks.map(m=>mockCard(m))]:[];
       function appendOther(){
-        if(other.length)pane.insertAdjacentHTML('beforeend','<details class="work-other"><summary>未开放、已截止或待录分 · '+other.length+'</summary><div class="assignment-grid">'+other.join('')+'</div></details>');
+        if(other.length)pane.insertAdjacentHTML('beforeend','<details class="work-other"'+(otherOpen?' open':'')+'><summary>未开放、已截止或待录分 · '+other.length+'</summary><div class="assignment-grid">'+other.join('')+'</div></details>');
       }
       if (!rows.length && !mockCount) {
         if(!t&&!term&&!category&&!unit){

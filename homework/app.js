@@ -765,10 +765,24 @@ async function answerPage(id) {
     pollTimer = setTimeout(pollAnswer, 6000);
   }
 }
-function paperSurface(a,location=null){
+async function closedQuestions(a,policy,version){
+ const slices=new Set((a.questions||[]).flatMap(q=>q.questionImages||[]));
+ // Question slices already have authorized URLs. Only attachments need file metadata.
+ await metadata((a.questionFiles||[]).filter(id=>!slices.has(id)));
+ if(version!==state.routeVersion)return;
+ main.innerHTML=`<section class="paper original-paper" data-closed-questions>${head('',a.title,policy.label,deskReturnLink||link('assignments','返回作业列表'))}${paperSurface(a,null,true)}</section>`;
+ bindPreviews();
+ bindPaperSurface();
+}
+function paperSurface(a,location=null,readOnlyQuestions=false){
+ const defaultInstructions='阅读原题并作答。简答题可以手写、输入或上传照片。';
+ const instructions=readOnlyQuestions
+   ? (a.instructions===defaultInstructions?'':a.instructions)
+   : (a.instructions||'请按题号完成作答。');
+ const choices=q=>readOnlyQuestions?(q.options||[]).filter(o=>o.text).map(o=>`<p>${h(o.label)}. ${h(o.text)}</p>`).join(''):'';
  const slicedFiles=new Set((a.questions||[]).flatMap(q=>q.questionImages||[]));
  const ids=a.questionFiles||a.paper?.questionFiles||[],files=ids.map(x=>state.files.get(x)).filter(Boolean),pdfs=files.filter(f=>f.mime==='application/pdf'),mainFile=pdfs.find(f=>f.id===location?.fileId)||pdfs.find(f=>f.id===a.mainQuestionFile)||pdfs[0];
- return `<div class="paper-reader-surface">${pdfs.length>1?`<label class="paper-file-switch"><span>当前题纸</span><select aria-label="选择题纸文件" data-paper-select>${pdfs.map(f=>`<option value="${h(f.id)}" ${f.id===mainFile.id?'selected':''}>${h(f.name)}</option>`).join('')}</select></label>`:''}<div class="paper-brief-line">${paperDownload(a.originalSubmissionId?'receipt':'assignment',a.originalSubmissionId||a.id,'导出题目 PDF')}${a.readingScope?`<p class="paper-scope"><strong>本次完成</strong> ${h(a.readingScope)}</p>`:''}${a.submissionGuide||a.paper?.changeNote?`<details class="paper-notes"><summary>${a.paper?.changeNote?'题纸已更新 · 查看说明':'作答要求'}</summary>${a.paper?.changeNote?`<p>题纸更新：${h(a.paper.changeNote)}</p>`:''}${a.submissionGuide?`<p>${h(a.submissionGuide)}</p>`:''}</details>`:''}</div>${mainFile?`<div class="pdf-preview" data-pdf="${mainFile.id}" data-title="${h(a.title)}" ${location?.page?`data-page="${location.page}"`:''}></div>`:''}${(a.questions||[]).some(q=>q.paperLocation)?`<nav class="paper-question-nav" aria-label="按题号定位">${a.questions.filter(q=>q.paperLocation).map(q=>`<button type="button" class="secondary" data-paper-file="${q.paperLocation.fileId}" data-paper-page="${q.paperLocation.page}">第 ${h(q.id)} 题 · P${q.paperLocation.page}</button>`).join('')}</nav>`:''}<details class="assignment-brief" ${mainFile?'':'open'}><summary>${mainFile?'补充说明与题目':'查看题目与要求'}</summary><p class="instructions">${h(a.instructions||'请按题号完成作答。')}</p>${(a.questions||[]).map(q=>`<div class="published-question"><div class="paper-question-heading"><h3>第 ${h(q.id)} 题 <span class="hint">${q.maxPoints} 分</span></h3><div data-paper-lesson="${h(q.id)}"></div></div><p>${h(q.prompt)}</p>${q.questionImages?.length?`<div class="slice-stack">${questionSlices(q.questionImages,'第 '+h(q.id)+' 题',{lazy:true})}</div>`:''}</div>`).join('')}<div class="file-list">${fileMarkup(files.filter(f=>!slicedFiles.has(f.id)&&f.id!==mainFile?.id&&(pdfs.length<2||f.mime!=='application/pdf')).map(f=>f.id))}</div></details></div>`;
+ return `<div class="paper-reader-surface">${pdfs.length>1?`<label class="paper-file-switch"><span>当前题纸</span><select aria-label="选择题纸文件" data-paper-select>${pdfs.map(f=>`<option value="${h(f.id)}" ${f.id===mainFile.id?'selected':''}>${h(f.name)}</option>`).join('')}</select></label>`:''}<div class="paper-brief-line">${paperDownload(a.originalSubmissionId?'receipt':'assignment',a.originalSubmissionId||a.id,'导出题目 PDF')}${a.readingScope?`<p class="paper-scope"><strong>本次完成</strong> ${h(a.readingScope)}</p>`:''}${a.submissionGuide||a.paper?.changeNote?`<details class="paper-notes"><summary>${a.paper?.changeNote?'题纸已更新 · 查看说明':'作答要求'}</summary>${a.paper?.changeNote?`<p>题纸更新：${h(a.paper.changeNote)}</p>`:''}${a.submissionGuide?`<p>${h(a.submissionGuide)}</p>`:''}</details>`:''}</div>${mainFile?`<div class="pdf-preview" data-pdf="${mainFile.id}" data-title="${h(a.title)}" ${location?.page?`data-page="${location.page}"`:''}></div>`:''}${(a.questions||[]).some(q=>q.paperLocation)?`<nav class="paper-question-nav" aria-label="按题号定位">${a.questions.filter(q=>q.paperLocation).map(q=>`<button type="button" class="secondary" data-paper-file="${q.paperLocation.fileId}" data-paper-page="${q.paperLocation.page}">第 ${h(q.id)} 题 · P${q.paperLocation.page}</button>`).join('')}</nav>`:''}<details class="assignment-brief" ${mainFile?'':'open'}><summary>${mainFile?'补充说明与题目':'查看题目与要求'}</summary>${instructions?`<p class="instructions">${h(instructions)}</p>`:''}${(a.questions||[]).map(q=>`<div class="published-question"><div class="paper-question-heading"><h3>第 ${h(q.id)} 题 <span class="hint">${q.maxPoints} 分</span></h3><div data-paper-lesson="${h(q.id)}"></div></div><p>${h(q.prompt)}</p>${choices(q)}${q.questionImages?.length?`<div class="slice-stack">${questionSlices(q.questionImages,'第 '+h(q.id)+' 题',{lazy:true})}</div>`:''}</div>`).join('')}<div class="file-list">${fileMarkup(files.filter(f=>!slicedFiles.has(f.id)&&f.id!==mainFile?.id&&(pdfs.length<2||f.mime!=='application/pdf')).map(f=>f.id))}</div></details></div>`;
 }
 function bindPaperSurface(root=main){for(const stack of $$('.paper-reader-surface .slice-stack',root))bindSliceRetries(stack);$$('[data-paper-select]',root).forEach(select=>select.onchange=()=>{const surface=select.closest('.paper-reader-surface'),reader=surface.querySelector('.pdf-preview');pdfTasks.get(reader)?.destroy();pdfTasks.delete(reader);reader.replaceChildren();delete reader.dataset.loading;delete reader.dataset.page;reader.dataset.pdf=select.value;renderPDFs(surface);});$$('[data-paper-file]',root).forEach(button=>button.onclick=()=>{const surface=button.closest('.paper-reader-surface'),reader=surface.querySelector('.pdf-preview'),fileId=button.dataset.paperFile,page=Number(button.dataset.paperPage);const select=surface.querySelector('[data-paper-select]');if(select)select.value=fileId;if(reader?.dataset.pdf===fileId)pdfTasks.get(reader)?.gotoPage(page);else if(reader){const old=pdfTasks.get(reader);old?.destroy();pdfTasks.delete(reader);reader.replaceChildren();delete reader.dataset.loading;reader.dataset.pdf=fileId;reader.dataset.page=page;renderPDFs(surface);}reader?.scrollIntoView({block:'nearest'});});}
 async function originalPaperPage(submissionId,questionId){
@@ -1405,7 +1419,9 @@ async function render(scroll = true, opening=null) {
   let [route = "assignments", id, questionId, libraryMode, libraryDetail] = rawRoute.split('?')[0].split("/").map(x=>{try{return decodeURIComponent(x)}catch{return x}});
   const teacher = state.user.role === "teacher";
   // Resolve #submit/:id -> #mcq/:id synchronously when format is already known so we never flash old UI, waste an API hop, or trap browser Back.
-  if (!teacher && route === 'submit' && id) {
+  // A question-only link must never enter the timed attempt or its deadline auto-submit.
+  const viewQuestions = !teacher && route==='submit' && new URLSearchParams(rawRoute.split('?')[1]).get('view')==='questions';
+  if (!teacher && route === 'submit' && id && !viewQuestions) {
     const known = state.assignments.find(x => x.id === id);
     const questionRetry = known && (known.offline || known.format === 'score') && assignmentState(known, state.submissions).canSubmit && (known.makeupMode || known.zeroRetryMode) === 'questions';
     if (known && (['mcq', 'mixed'].includes(known.format) || questionRetry)) {
@@ -1468,7 +1484,11 @@ async function render(scroll = true, opening=null) {
     else if (route === "answer" && id) await answerPage(id);
     else if (route === "submit" && id) {
       const offlineAssignment=state.assignments.find(x=>x.id===id);
-      if(offlineAssignment&&(offlineAssignment.offline||offlineAssignment.format==='score') && assignmentState(offlineAssignment,state.submissions).canSubmit){
+      if(viewQuestions){
+        const policy=assignmentState(offlineAssignment,state.submissions);
+        if(policy.key!=='closed'||policy.canSubmit){go('assignments');return;}
+        await closedQuestions(offlineAssignment,policy,version);
+      }else if(offlineAssignment&&(offlineAssignment.offline||offlineAssignment.format==='score') && assignmentState(offlineAssignment,state.submissions).canSubmit){
         if((offlineAssignment.makeupMode||offlineAssignment.zeroRetryMode)==='questions'){history.replaceState(history.state,'','#mcq/'+encodeURIComponent(id));go('mcq/'+id);return;}
         await submitPage(id);
       }else if(offlineAssignment&&(offlineAssignment.offline||offlineAssignment.format==='score')){
