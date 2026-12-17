@@ -143,11 +143,15 @@ export function revealFocus(root, id) {
   return target;
 }
 
-export function mountLessonLinks(root, api) {
+import {rememberVisit} from './student-navigation.js';
+export function mountLessonLinks(root, api, beforeOpen) {
   let dialog, request, opener, media, current;
   function close(restore = false) {
     request?.abort();
     request = null;
+    // A closing drawer stays in the DOM during its exit animation. It must
+    // not reload a previous topic if the exam policy changes in that window.
+    dialog?.querySelector('[data-lesson-body]')?.removeAttribute('data-exam-focus');
     dialog?.removeEventListener('cancel', cancel);
     if (dialog?.open) dialog.close();
     removeClosedDialog(dialog);
@@ -163,6 +167,7 @@ export function mountLessonLinks(root, api) {
     else dialog.show();
   }
   async function show(reference) {
+    if(!dialog?.open)return;
     request?.abort();
     const controller = new AbortController();
     request = controller;
@@ -185,9 +190,26 @@ export function mountLessonLinks(root, api) {
         bindExamples(body, data.focus?.examples);
         const path = '#library/' + encodeURIComponent(data.unit.id) + '/' + encodeURIComponent(data.topic.id);
         body.insertAdjacentHTML('beforeend', `<div class="lesson-panel-links">
-          <a target="_blank" rel="noopener" href="/homework/${path}">打开教学包完整视图 ↗</a>
+          <a data-full-lesson target="_blank" rel="noopener" href="/homework/${path}">打开教学包完整视图</a>
           ${data.hasTextbook ? `<a target="_blank" rel="noopener" href="/homework/?lessonStart=${encodeURIComponent(data.unit.id+'/'+data.topic.id)}${path}/textbook">查看教材原页 ↗</a>` : ''}
         </div>`);
+      }
+      const full=body.querySelector('[data-full-lesson]');
+      if(full&&beforeOpen){
+        full.removeAttribute('target');
+        full.onclick=async event=>{
+          if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+          event.preventDefault();
+          try{
+            const from=await beforeOpen();
+            if(!full.isConnected)return;
+            rememberVisit(full.hash,from);close(false);location.hash=full.hash;
+          }catch(error){
+            let msg=body.querySelector('[data-leave-error]');
+            if(!msg){msg=document.createElement('p');msg.dataset.leaveError='';msg.setAttribute('role','alert');full.after(msg)}
+            msg.textContent=error.message;
+          }
+        };
       }
       if (current.review) body.insertAdjacentHTML('beforeend', reviewLinksMarkup(current.review, escape, {compact:true}));
       body.querySelectorAll('[data-lesson-topic]').forEach(button => {
@@ -255,7 +277,7 @@ export function mountLessonLinks(root, api) {
       dialog.addEventListener('cancel', cancel);
       dialog.addEventListener('keydown', event => {
         if(event.key==='Escape'){cancel(event);return;}
-        if(event.key!=='Tab')return;
+        if(event.key!=='Tab'||!dialog?.matches(':modal'))return;
         const controls=[...dialog.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')].filter(el=>el.getClientRects().length);
         const first=controls[0],last=controls.at(-1);
         if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}

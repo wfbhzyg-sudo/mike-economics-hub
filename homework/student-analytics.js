@@ -37,7 +37,7 @@ export function mountStudentAnalytics(ctx,data,student){
   main.innerHTML=`<section class="v2-analytics">${courseTabs(courses,subject)}
     <section class="v2-card v2-growth"><header><h2>成长趋势</h2>
     <select aria-label="时间范围"><option value="all">全部</option><option value="term">本学期</option><option value="month">近 30 天</option></select>
-    ${student.unified?'<a href="/assets/course-center/index.html">跨科报告</a>':''}</header>
+    ${student.unified?'<a href="/assets/course-center/index.html?from=grades">跨科报告</a>':''}</header>
     <div data-trend></div></section>
     <section class="v2-card" data-skills></section>
     <section class="v2-card"><h2>章节掌握</h2><div data-chapters></div></section>

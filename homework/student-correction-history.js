@@ -1,4 +1,5 @@
-import {renderVoices} from './voice-correction.js';
+import {showTeacherClips} from './teacher-voice.js';
+import {renderVoices} from './voice-correction.js?v=feedback-20261217';
 const labels={passed:'已通过',manual:'待老师核对',queued:'验收中',revise:'需补充',recorded:'已保存'};
 
 export async function showCorrectionHistory(panel,endpoint,{api,metadata,h,fileMarkup,bindPreviews,date,submissionId,revisionAction}) {
@@ -25,6 +26,7 @@ export async function showCorrectionHistory(panel,endpoint,{api,metadata,h,fileM
   for(const [i,entry] of entries.entries()){
     const list=view.children[i].querySelector('.file-list');
     renderVoices(view.children[i],entry.audioClips);
+    showTeacherClips(view.children[i],entry.teacherAudio);
     for(const id of entry.files){
       const slot=document.createElement('div');
       list.append(slot);

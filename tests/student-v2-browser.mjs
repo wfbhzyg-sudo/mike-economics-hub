@@ -18,7 +18,10 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
   p.setDefaultTimeout(4500);
   const prefix=out+'/'+engine+'-'+width;
   const errors=[];
-  p.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text());});
+  p.on('console',msg=>{if(msg.type()!=='error')return;
+    // WebKit reports the Chromium soft-keyboard viewport hint as a console error.
+    if(engine==='webkit'&&msg.text()==='Viewport argument key "interactive-widget" not recognized and ignored.')return;
+    errors.push(msg.text());});
   p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
   p.on('pageerror',err=>errors.push(err.stack||err.message));
   let attachment,submission,draft,exports=0;
@@ -38,6 +41,12 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
   await p.route('**/api/homework/**',async route=>{
     const req=route.request(),url=new URL(req.url()),path=url.pathname.slice(14);
     const send=json=>route.fulfill({json});
+    if(path==='submissions/sub0001'&&url.searchParams.has('receipt')){
+      const response=await route.fetch(),data=await response.json();
+      const clips=[{fileId:'fixture',mime:'audio/wav',durationSec:2}];
+      data.submission.voiceFeedback={items:[{questionId:'',clips},{questionId:'q5',clips}]};
+      return send(data);
+    }
     if(path==='live/bootstrap')return send({role:'student',viewer:'s01',classes:engine==='webkit'?[{sid:'demo',course:'micro',name:'AP 微观经济学 1 班'}]:[]});
     if(path==='self-practice/catalog')return send({course:'micro',courses:['micro'],units:[{unitId:'micro-unit-2',title:'Unit 2 · Supply and Demand',questionCount:60,topics:Array.from({length:14},(_,i)=>'2.'+(i+1)).map((id,i)=>({id,name:['Demand','Supply','Elasticity'][i]||'Practice '+id,count:20}))}],counts:[10,20,30,45,60]});
     if(path==='self-practice/attempts')return send({attempts:[]});
@@ -132,6 +141,10 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     assert.equal(await l('#assignment-category').inputValue(),'');
     await click('[data-filter=submitted]');await click('[data-filter=done]');await click('[href="#result/sub0001"]');
     await l('.v2-receipt .primary').waitFor();await shot('receipt');
+    assert.equal(await p.locator('.v2-receipt .tv-player').count(),2);
+    assert.equal(await p.locator('.v2-receipt a .tv-player').count(),0);
+    await click('.v2-receipt .primary');await l('.v3-studio [data-inline-close]').waitFor();
+    await click('[data-inline-close]');await l('.v2-receipt .primary').waitFor();
     const count=async()=>Number((await l('.v2-context a').textContent()).match(/\d+/)?.[0]);
     const before=await count();
     await l('.v2-receipt [data-whole]').waitFor();
@@ -142,20 +155,13 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     const canvas=l('[data-ink-host] canvas.ink-canvas');
     await canvas.waitFor();await shot('editor');
     if(width<768){
-      await click('.mobile-correction-tools .mobile-tool-toggle');
-      await shot('tools');
-      const hits=await p.locator('.mobile-tool-list button:visible').evaluateAll(items=>items.map(b=>{
-        const r=b.getBoundingClientRect();
-        return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
-      }));
-      assert.ok(hits.length>=4&&hits.every(Boolean));
-      await click('.mobile-correction-tools .mobile-tool-toggle');
+      await click('.v3-peek');await l('.correction-reference-body').waitFor();await shot('peek');await click('.v3-peek');
+      await click('[popovertarget=v3-extra]');await l('#v3-extra:popover-open').waitFor();await shot('tools');
+      await p.keyboard.press('Escape');
     }
     if(width===834){
-      const left=(await l('.md-list-toggle').boundingBox()).x;
-      await click('.md-list-toggle');await l('.md-panes[data-hide-rail]').waitFor();await shot('fold');
-      assert.ok(Math.abs((await l('.md-list-toggle').boundingBox()).x-left)<2);
-      await click('.md-list-toggle');
+      await click('[data-collapse-reference]');await l('.v3-studio[data-folded]').waitFor();await shot('fold');
+      await click('.v3-peek');await l('.correction-reference-body').waitFor();
     }
     await click('[aria-label="订正附件"]');await l('.correction-files:popover-open').waitFor();await shot('files');
     await click('[aria-label="订正附件"]');
@@ -169,7 +175,7 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     if(!(await l('[data-pen-color]').isVisible()))await click('[data-nb-tool=pen]');
     await l('[data-pen-color]').waitFor();await shot('pen');
     await press(p.locator('[data-pen-color]').nth(2));
-    assert.equal(await p.locator('[data-pen-color]').nth(2).getAttribute('aria-pressed'),'true');
+    await p.waitForFunction(()=>document.querySelectorAll('[data-pen-color]')[2]?.getAttribute('aria-pressed')==='true');
     await p.keyboard.press('Escape');
     await l('.ink-scroll').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await p.waitForTimeout(300);
@@ -184,10 +190,13 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+60,y+45,{steps:12});await p.mouse.move(x+100,y+6,{steps:8});await p.mouse.up();
     assert.ok(await p.evaluate(()=>Object.keys(localStorage).some(key=>key.startsWith('mike-ink:')&&JSON.parse(localStorage[key]).pages[0].length>0))||[...records.values()].some(n=>n.pages?.[0]?.length),'No pen stroke was recorded');
     await click('[data-ink-host] [data-add]');await shot('page2');
-    await click('[data-correction-save=stay]');
+    await click('.v3-summary');await click('.v3-check button:has-text("清空")');
+    await click('.v3-check button:has-text("撤销")');await click('.v3-check [data-close]');
+    if(await l('#v3-extra:popover-open').isVisible())await p.keyboard.press('Escape');
+    await click('[data-correction-save=next]');
     await p.waitForFunction(n=>document.querySelector('.v2-context a')?.textContent.includes(String(n-1)),before);
     assert.equal(await count(),before-1);assert.equal(exports,1);assert.ok(submission);
-    if(width<768)await click('[data-mobile-back]');
+    if(await l('.v3-studio').isVisible())await click('[data-inline-close]');
     if(width===834){
       submission.verification={status:'revise',revision:2,id:'v'};
       draft={...draft,...submission.note.corrections[0],revision:3};
@@ -195,11 +204,12 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
       await canvas.waitFor();await shot('revise');
       await p.waitForFunction(()=>!document.querySelector('[data-ink-host] [data-next]')?.disabled);
       assert.equal(await l('[aria-label="订正附件"]').textContent(),'附件 1');
-      await click('[data-correction-save=stay]');
+      await click('[data-correction-save=next]');
       await p.waitForFunction(n=>document.querySelector('.v2-context a')?.textContent.includes(String(n-1)),before);
       assert.equal(exports,1);
     }
     await p.waitForTimeout(380);
+    if(await l('.v3-studio').isVisible())await click('.correction-heading-info a[href="#mistakes"],[data-inline-close]');
     await click('#dock a[href="#grades"]');await l('[data-point]').waitFor();await shot('analytics');
     assert.equal(await p.locator('.gj-work').count(),0);
     await click('[data-open-grade]');await l('.v2-receipt .v2-score').waitFor();await click('[aria-label=关闭回执]');
@@ -238,8 +248,17 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
       Object.assign(item,note,{progressStatus:'review',verification});
       return r.fulfill({json:{note,verification}});
     });
-    await click('.v2-context a');await l('#topic-start:has-text("订正 2 题")').waitFor();
+    await click('.v2-context a');await l('[data-focus-copy]:has-text("2 题待订正")').waitFor();
     await click('#topic-start');
+    await l('.correction-question-nav[data-position="1 / 2"]').waitFor({state:'attached'});
+    if(width<768)await click('[data-pane=edit]');
+    await click('[data-correction-save=next]');await l('.v3-choice-hint:not(:empty)').waitFor();
+    await click('[data-mode=text]');await l('[name=correction]').fill('保留未提交的文字');
+    await click('[data-correction-nav=next]');await l('.correction-question-nav[data-position="2 / 2"]').waitFor({state:'attached'});
+    assert.equal(submitted.length,0);
+    await click('[data-correction-nav=prev]');
+    await l('.correction-question-nav[data-position="1 / 2"]').waitFor({state:'attached'});
+    assert.equal(await l('[name=correction]').inputValue(),'保留未提交的文字');
     for(const n of [1,2]){
       await l('.correction-question-nav[data-position="'+n+' / 2"]').waitFor({state:'attached'});
       if(width<768)await click('[data-pane=edit]');
@@ -247,8 +266,8 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
       await l('[name=correction]').fill('订正理由 '+n);
       await click('[data-mode=photo]');await click('[data-mode=text]');
       assert.equal(await l('[name=correction]').inputValue(),'订正理由 '+n);
-      if(n===2)assert.equal(await l('[data-correction-save=next]').isVisible(),false);
-      await click(n===1?'[data-correction-save=next]':'[data-correction-save=stay]');
+      if(n===2)assert.match(await l('[data-correction-save=next]').innerText(),/完成本轮/);
+      await click('[data-correction-save=next]');
     }
     await l('#topic-progress:has-text("待订正 0 题 · 待验收 2 题")').waitFor();
     assert.equal(await p.locator('.mistake-row').count(),0);

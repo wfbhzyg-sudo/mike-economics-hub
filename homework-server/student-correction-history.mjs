@@ -36,6 +36,6 @@ export async function studentCorrectionHistory(db,student,assignment,question,su
     if(submissionId && (e.submissionId?e.submissionId!==submissionId:!single))return [];
     const decision=e.id&&decisions.get(e.id);
     return {id:e.id,round:index+1,text:e.text||'',choice:e.choice||'',files:e.files||[],...(e.audioClips?.length?{audioClips:e.audioClips}:{}),createdAt:e.createdAt,
-      status:decision?.status==='running'?'queued':decision?.status||'recorded',feedback:decision?.feedback||''};
+      status:decision?.status==='running'?'queued':decision?.status||'recorded',teacherAudio:decision?.teacherAudio||[],feedback:decision?.feedback||''};
   }).reverse();
 }

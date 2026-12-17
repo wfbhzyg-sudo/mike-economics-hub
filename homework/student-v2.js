@@ -1,3 +1,5 @@
+import {installTrail} from './student-navigation.js';
+import {showFeedback} from './teacher-voice.js';
 import {handdrawnIcon as icon} from './handdrawn-icons.js';
 import {studentInvitations,classroomCodeButton} from '../assets/live/entry.js';
 import {courseLabel,assignmentCourse} from './course-scope.js';
@@ -20,6 +22,7 @@ export function pending(rows,aid,sid){
 export function studentShell({main,dock,state,api,post,h,account,initialHome}){
   const header=document.querySelector('.brand'), select=header.querySelector('#mobile-subject');
   const events=new AbortController(), options={signal:events.signal};
+  installTrail(main,state.user.id,events.signal);
   const tools=document.createElement('div');
   tools.className='v2-context';
   tools.innerHTML='<strong></strong><div class="v2-courses"></div><a href="#mistakes?pending=1" hidden></a>';
@@ -88,7 +91,7 @@ export function studentShell({main,dock,state,api,post,h,account,initialHome}){
     select.disabled=buttons.length===1;
     header.toggleAttribute('data-single-course',select.disabled);
     const selected=b=>b.matches('[aria-pressed=true],[aria-selected=true]');
-    select.replaceChildren(...buttons.map((b,i)=>new Option(b.textContent,String(i),false,selected(b))));
+    select.replaceChildren(...buttons.map((b,i)=>Object.assign(new Option(b.textContent,String(i),false,selected(b)),{disabled:b.disabled})));
     select.hidden=!buttons.length;
     select.onchange=()=>buttons[select.selectedIndex]?.click();
     pills.replaceChildren(...buttons.map(b=>{
@@ -106,8 +109,9 @@ export function studentShell({main,dock,state,api,post,h,account,initialHome}){
   }
   main.addEventListener('click',e=>{
     const card=e.target.closest('.assignment-card');
-    if(!card||state.assignmentFilter!=='done'||e.metaKey||e.ctrlKey||e.shiftKey||e.target.closest('button,input,summary'))return;
-    const target=e.target.closest('a')||card.querySelector('a.card-title');
+    if(!card||e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||e.target.closest('button,input,summary'))return;
+    const target=e.target.closest('a')||(card.dataset.state==='done'&&!window.getSelection()?.toString()?card.querySelector('a.card-title'):null);
+    if(!target||!target.matches('a.card-title,footer a.primary')||card.dataset.state!=='done')return;
     const match=target?.hash.match(/^#(result|self-practice\/result)\/([^/?]+)/);
     if(match){e.preventDefault();open(decodeURIComponent(match[2]),match[1]!=='result');}
   },options);
@@ -149,7 +153,7 @@ export function studentShell({main,dock,state,api,post,h,account,initialHome}){
 
 function openReceipt({id,mock,main,api,post,state,h}){
   const dlg=document.createElement('dialog'), key=encodeURIComponent(id), abort=new AbortController();
-  dlg.className='v2-receipt';dlg.setAttribute('aria-label','批改回执');
+  dlg.dataset.receipt=id;dlg.dataset.mock=String(mock);dlg.className='v2-receipt';dlg.setAttribute('aria-label','批改回执');
   dlg.innerHTML='<header><strong>批改回执</strong><button aria-label="关闭回执">'+icon('close')+'</button></header><section role="status">正在读取成绩…</section><footer></footer>';
   const host=dlg.querySelector('section'),foot=dlg.querySelector('footer');
   document.body.append(dlg);
@@ -184,6 +188,7 @@ function openReceipt({id,mock,main,api,post,state,h}){
       ${allowWhole?'<button data-whole>整份上传订正</button>':''}
       ${s.frqFeedback?.length?'<button data-frq>查看老师批注</button>':''}
       ${offline?'':mock?paperDownload('mock',id):'<a download href="/api/homework/submissions/'+key+'/pdf">导出我的作答 PDF</a>'}</div>`;
+    showFeedback(host,s,questions);
     const whole=host.querySelector('[data-whole]');
     if(whole)whole.onclick=async()=>{
       const {openBooks}=await import('./correction-books.js');

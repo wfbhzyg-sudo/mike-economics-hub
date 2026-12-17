@@ -1,6 +1,7 @@
 import {correctionIntakeFor} from './correction-intake.mjs';
 import sharp from 'sharp';
 import {deepseek} from './ai.mjs';
+import {bindFeedback} from './teacher-voice.mjs';
 import {correctionFeedback} from './correction-feedback.mjs';
 import {returnReasons} from '../homework/correction-return.js';
 import {splitChoiceCorrection,returnedOnlyBlocked,returnedOnlyMessage} from '../homework/choice-correction.js';
@@ -87,7 +88,7 @@ export function applyRecovery(submissions, reviews, assignments) {
 export function reviewView(review, grade) {
   if (!review) return null;
   const {id,status,feedback,revision,finishedAt} = review;
-  return {id,status:status==='running'?'queued':status,feedback,revision,finishedAt,credit:grade?.scoreSources?.byQuestion?.[review.questionId]||0};
+  return {id,teacherAudio:review.teacherAudio||[],status:status==='running'?'queued':status,feedback,revision,finishedAt,credit:grade?.scoreSources?.byQuestion?.[review.questionId]||0};
 }
 
 export function attachReview(row, review, grade) {
@@ -231,7 +232,7 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
     const saved=await db.put(KIND,{...current,...outcome,lease:null,revision:current.revision+1,finishedAt:now()},c);
     await db.put('correction-review-event',{id:id(),assignmentId:saved.assignmentId,studentId:saved.studentId,
       reviewId:saved.id,correctionId:saved.correctionId,revision:saved.revision,status:saved.status,
-      checks:saved.checks||[],feedback:saved.feedback,reason,actor,at:saved.finishedAt},c);
+      teacherAudio:saved.teacherAudio||[],checks:saved.checks||[],feedback:saved.feedback,reason,actor,at:saved.finishedAt},c);
     return saved;
   }
 
@@ -282,7 +283,8 @@ export function createCorrectionReview({db,files,decrypt,reviewModel=deepseek}) 
         ? preset.label+'。'+preset.prompt+(reason?' 老师备注：'+reason:'')
         : reason||(body.status==='passed'?'老师已通过订正。':'老师已退回本次订正，请核对后重新提交。');
       if(body.status==='passed')assert(await evidence(prior,c),'作答版本已更新，请重新提交订正',409);
-      return reviewView(await finish(prior,{status:body.status,feedback,checks:[]},c,teacherId,reason));
+      const teacherAudio=await bindFeedback(db,teacherId,prior.studentId,'correction:'+prior.id+':'+prior.correctionId,body.teacherAudio??prior.teacherAudio??[],c);
+      return reviewView(await finish(prior,{status:body.status,feedback,teacherAudio,checks:[]},c,teacherId,reason));
     });
   }
 

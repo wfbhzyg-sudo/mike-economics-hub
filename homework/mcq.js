@@ -5,6 +5,7 @@ import {removeClosedDialog} from './workspace-dialogs.js';
 import {mergeDraft,compareDraft,attachments,attemptDrafts} from './attempt-sync.js';
 import {paperDownload} from './paper-download.js';
 import {readingPositions} from './reading-positions.js';
+import {returnToSource} from './student-navigation.js';
 import {mountLessonLinks} from './lesson-panel.js';
 import {studyControls} from './study-workflow.js';
 import {classKey} from './course-scope.js';
@@ -12,7 +13,7 @@ import {attemptClock} from './mcq-session.js';
 import {flushDeskNotes} from './ink.js';
 import {createImportUI} from './mcq-import.js';
 export function createMCQUI(ctx){
- const {main,state,api,post,put,go,h,toast}=ctx,$=s=>main.querySelector(s);let disposed=false,timer,uploading=0,ink=null,study=null,workspace=null;const lessons=mountLessonLinks(main,api);state.viewCleanup=()=>{workspace?.destroy();workspace=null;lessons.destroy();study?.destroy();ink?.destroy();disposed=true;clearTimeout(timer);delete document.body.dataset.mcqActive;delete document.body.dataset.mcqQuestionType};
+ const {main,state,api,post,put,go,h,toast}=ctx,$=s=>main.querySelector(s);let disposed=false,timer,uploading=0,ink=null,study=null,workspace=null;let leaveLesson;const lessons=mountLessonLinks(main,api,()=>leaveLesson());state.viewCleanup=()=>{workspace?.destroy();workspace=null;lessons.destroy();study?.destroy();ink?.destroy();disposed=true;clearTimeout(timer);delete document.body.dataset.mcqActive;delete document.body.dataset.mcqQuestionType};
  const fail=e=>{if(!disposed&&$('.mcq-error'))$('.mcq-error').textContent=e.message};
  function base(title,body){main.innerHTML=`<section class="mcq-work"><header class="mcq-toolbar mcq-top"><button id="mcq-back">← 作业</button><h1>${h(title)}</h1><div class="mcq-session-status"><button type="button" class="mcq-save" aria-label="查看同步详情"></button><button id="mcq-retry-save" hidden>重试保存</button><span id="mcq-timer"></span></div></header>${body}<p class="mcq-error" role="alert"></p></section>`;$('#mcq-back').onclick=()=>go('assignments')}
  async function analysis(id){const d=await api('mcq/analysis/'+id);if(disposed)return;base(d.assignment.title,`<section class="mcq-card"><div class="mcq-toolbar"><h2>逐题分析 · v${d.assignment.version}</h2><span>本版本 ${d.currentCount} 份提交</span><button id="mcq-roster">查看提交名单</button></div><div class="mcq-analysis">${d.questions.filter(q=>q.type==='choice').map(q=>`<details><summary>第 ${h(q.id)} 题 · 答对 ${q.distribution[q.correctOptions[0]]||0} / ${d.currentCount} · 未答 ${q.unanswered}</summary><div class="mcq-toolbar"><button data-analysis-zoom aria-pressed="false">放大题面</button></div><div class="mcq-import-grid"><div class="mcq-paper">${q.questionImages.map(f=>`<img src="/api/homework/files/${encodeURIComponent(f)}" alt="第 ${h(q.id)} 题">`).join('')}</div><div><strong>已确认答案 ${h(q.correctOptions[0])}</strong><p>${h(q.sourcePages||'')}</p><button data-change-key="${h(q.id)}">修改答案与预览重算</button>${q.options.map(o=>`<div class="mcq-distribution"><b>${o.label}</b><meter min="0" max="${Math.max(1,d.currentCount)}" value="${q.distribution[o.label]}"></meter><span>${q.distribution[o.label]} 人</span></div>`).join('')}</div></div></details>`).join('')}</div><p>修改已发布题目会产生新版本；已发布的历史成绩保留，重新评分需先复核。</p></section>`);$('#mcq-roster').onclick=()=>go('overview/'+id);main.querySelectorAll('[data-analysis-zoom]').forEach(b=>b.onclick=()=>{const zoom=b.closest('details').querySelector('.mcq-paper').classList.toggle('zoom');b.setAttribute('aria-pressed',String(zoom));b.textContent=zoom?'适应宽度':'放大题面'});
@@ -60,6 +61,13 @@ export function createMCQUI(ctx){
  if(!t||t.returnedFrom&&!t.startedAt){base(a.title,`<section class="mcq-card mcq-preflight"><h2>${a.questions.length} 道题 · ${a.timeLimitMinutes?a.timeLimitMinutes+' 分钟':'不限时'}</h2><p>${a.lateUntil?h(deadlineText(a,v=>new Date(v).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})))+'。':''}选择答案后自动保存，刷新页面可继续。${a.timeLimitMinutes?'开始后持续计时，离开页面不暂停。':''}</p><p>${isExamMode()?'本场作业开启考试模式：全程锁屏监考，关闭 AI 助手与学习重点，累计切屏 3 次将触发强制交卷。':'非考试模式：Mike 可解释一般概念（不代答当前作业），并可查看学习重点或随时返回保存草稿。'}</p><div class="task-action-row"><button id="mcq-start" class="primary">开始作答</button>${!isExamMode()?paperDownload('assignment',id):''}</div></section>`);$('#mcq-start').onclick=async event=>{const button=event.currentTarget;button.disabled=true;if(isExamMode())void requestExamFullscreen();try{t=(await post('mcq/attempt/'+id,t ? {...t,revision:t.revision} : {revision:0,answers:{},flags:[],index:0})).attempt;if(!disposed)start()}catch(e){if(isExamMode())void exitExamFullscreen();fail(e);button.disabled=false}};return;}start();
  function start(selectedDraft){
  const examMode=isExamMode();
+ leaveLesson=async()=>{
+   if(examMode||deadlineActive||uploading||submitting||conflict)throw Error('请先完成当前作答或同步草稿。');
+   await workspace?.syncActiveQuestion();ink?.checkpoint?.();await ink?.save?.();
+   await flushFiles();await save();
+   if(dirty||pendingCount||conflict||uploading)throw Error('作答还没同步，请稍后再试。');
+   return '#mcq/'+encodeURIComponent(id)+'?question='+encodeURIComponent(a.questions[index].id);
+ };
  const drafts=attemptDrafts(draftScope()),copies=selectedDraft?[selectedDraft]:drafts.pending();
  if(copies.length>1 && !attemptClock(a,t).expired){
    base(a.title,'<section class="mcq-card"><h2>选择要继续的本机草稿</h2><p>其他草稿仍会保留。</p><div class="task-action-row" data-copies></div></section>');
@@ -271,7 +279,10 @@ export function createMCQUI(ctx){
      workspace?.updateControls();
    },
    onIndexChange:nextIdx=>{index=nextIdx;inkStatus='';changed();},
-   onExit:()=>go('assignments'),
+   onExit:async()=>{
+     try{await leaveLesson();if(!disposed&&!returnToSource())go('assignments')}
+     catch(error){toast(error.message)}
+   },
    onRequestSubmit:()=>submit(),
    frqAdapter:{
      allowFiles:true,

@@ -1,4 +1,6 @@
-import {studentShell,studentPages} from './student-v2.js?v=20261217-fast';
+import {restoreSource} from './student-navigation.js';
+import {showFeedback} from './teacher-voice.js';
+import {studentShell,studentPages} from './student-v2.js?v=20261217-feedback';
 import {bindWeekly,weeklyEnabled} from './weekly-schedule.js';
 import {windowClosed,deadlineText} from './late-window.js';
 import {mountCalculatorButton} from './calculator-button.js';
@@ -298,7 +300,7 @@ function installNavigation(initialHome) {
     const panel=document.createElement('div');
     panel.id='student-account-menu';panel.className='ui-anchored-popover student-account-menu';panel.popover='auto';
     panel.setAttribute('aria-label','我的账户');
-    panel.innerHTML=`<strong>${h(state.user.name)}</strong><p role="status" data-account-classes></p><a href="/join?choose=1">输入课堂码</a><button type="button" data-open-student-mike>Mike 学习伙伴</button><a href="${h($(".ui-desk-anchor")?.href||"/")}">返回一页通书桌</a><a href="/?account=password">修改密码</a><button type="button" data-platform-feedback>使用反馈</button><button type="button" id="account-signout">退出登录</button>`;
+    panel.innerHTML=`<strong>${h(state.user.name)}</strong><p role="status" data-account-classes></p><a href="/join?choose=1">输入课堂码</a><button type="button" data-open-student-mike>Mike 学习伙伴</button><a href="${h($(".ui-desk-anchor")?.href||"/")}">返回一页通书桌</a><a href="/?account=password&amp;next=%2Fhomework%2F%23account">修改密码</a><button type="button" data-platform-feedback>使用反馈</button><button type="button" id="account-signout">退出登录</button>`;
     account.after(panel);
     account.setAttribute('popovertarget',panel.id);
     releaseAccountMenu=anchorWorkspacePopover(account,panel,{follow:true});
@@ -584,7 +586,7 @@ function uploadWidget(root, purpose, initial = [], onChange = () => {}, context=
   input.onchange=()=>upload([...input.files]);if(camera)camera.onchange=()=>upload([...camera.files]);
   zone.ondragover=e=>{e.preventDefault();zone.classList.add('dragging');};zone.ondragleave=()=>zone.classList.remove('dragging');zone.ondrop=e=>{e.preventDefault();zone.classList.remove('dragging');upload([...e.dataTransfer.files]);};
   queue.draw();
-  return {append(file,replaceId){if(queue.busy)throw Error('请等待当前上传完成');const previous=ids.indexOf(replaceId);if(previous<0&&ids.length>=20||ids.reduce((n,id,i)=>n+(i===previous?0:state.files.get(id)?.pages||1),0)+file.pages>20)throw Error('作答附件最多 20 页');state.files.set(file.id,file);if(previous<0)ids.push(file.id);else ids[previous]=file.id;draw();notify();},ids:()=>ids,busy:()=>queue.busy,pending:()=>queue.pending.length,discardQueue:()=>{if(queue.busy)throw Error('请等待附件处理完成后再切换版本。');queue.pending=[];uploadQueues.delete(key);}};
+  return {append(file,replaceId){if(queue.busy)throw Error('请等待当前上传完成');const previous=ids.indexOf(replaceId);if(previous<0&&ids.length>=20||ids.reduce((n,id,i)=>n+(i===previous?0:state.files.get(id)?.pages||1),0)+file.pages>20)throw Error('作答附件最多 20 页');state.files.set(file.id,file);if(previous<0)ids.push(file.id);else ids[previous]=file.id;draw();notify();},replaceIds(next){if(queue.busy||queue.pending.length)throw Error("请先处理上传队列");ids.splice(0,ids.length,...next);draw();notify();},ids:()=>ids,busy:()=>queue.busy,pending:()=>queue.pending.length,discardQueue:()=>{if(queue.busy)throw Error('请等待附件处理完成后再切换版本。');queue.pending=[];uploadQueues.delete(key);}};
 }
 function skillOptions(skill,allowGraph=true){
  return [['','未指定'],['1','原理与模型'],['2','解读'],['3','分析推演'],['4','绘图']].filter(([key])=>key!=='4'||allowGraph)
@@ -1007,6 +1009,7 @@ async function resultPage(id,focusId,receipt) {
  if((a.offline||a.format==='score')&&!s.offlineEvidence&&!s.offlineMakeup&&!s.frqFeedback?.length){
   const total=g?.total??null,max=Number(g?.maxPoints??0),rate=total!==null&&max?Math.round(total/max*1000)/10:null;
   main.innerHTML=`<section class="paper result-paper">${head('', a.title, '', link('grades','成绩档案'))}<div class="result-score"><span class="grade-current">当前得分</span><strong>${total??'—'}<small>/${max}</small></strong>${rate!=null?`<span>${rate}%</span>`:''}</div>${receiptEvidence({...s,assignment:a})}<p class="hint">线下成绩，由老师录入。这份作业没有在线作答、附件或错题订正。</p><dl class="score-facts"><div><dt>成绩来源</dt><dd>教师线下录入</dd></div><div><dt>满分</dt><dd>${max}</dd></div><div><dt>公布时间</dt><dd>${g?.publishedAt?date(g.publishedAt):'—'}</dd></div></dl><div class="actions">${retryLink}${link('grades','返回我的成绩')}${link('assignments','返回作业列表','secondary')}</div></section>`;
+  showFeedback(main,s);
   return;
  }
  const snapshots=new Map((s.questions||[]).map(q=>[String(q.id),q]));
@@ -1095,6 +1098,7 @@ async function resultPage(id,focusId,receipt) {
      if(q)bind(el.querySelector('summary'),q.id,'本题评语 · '+q.count+' 处');
    }
  }
+ if(g)showFeedback(main,s);
  if(g)main.querySelector('.result-score')?.insertAdjacentHTML('afterend',receiptEvidence({...s,assignment:a})+receiptActions(s.correctionSummary,a.id,link));
  if(g){
   const receipt=main.querySelector('.submission-confirmation');
@@ -1116,7 +1120,7 @@ async function resultPage(id,focusId,receipt) {
   }
  }
  if(g&&state.user.role==='student')flaggedBookmarks(main.querySelector('.result-score'),{api,source:'assignment',assignmentId:a.id,version:s.version||1,items:s.flaggedCorrect});
- if(focusId){const target=[...main.querySelectorAll('[data-review-id]')].find(row=>row.dataset.reviewId===String(focusId));target?.scrollIntoView({block:'nearest'});}
+ if(focusId){const target=[...main.querySelectorAll('[data-review-id]')].find(row=>row.dataset.reviewId===String(focusId));if(target){target.open=true;requestAnimationFrame(()=>{if(target.isConnected)target.scrollIntoView({block:'nearest'})});}}
  if(state.justSubmitted===s.id)delete state.justSubmitted;
  if(g){
   const [{studyControls},{mountLessonLinks}]=await Promise.all([import('./study-workflow.js'),import('./lesson-panel.js')]);
@@ -1313,7 +1317,7 @@ async function reviewPage(id,source,opening=null,rosterRoute='') {
     }
     go(route);
   };
-  state.viewCleanup=mountReviewStudio(main,{initialFeedback,initialQuestion:source?.startsWith('item-')?source.slice(5):undefined,returnToQueue:Boolean(rosterRoute||deskHome&&queueRoute),backRoute:rosterRoute||queueRoute|| (state.reviewReturn?.assignmentId===s.assignmentId?state.reviewReturn.route:state.gradeReturn?.submissionId===id?state.gradeReturn.route:'reviews'),submission:s,title:a?.title||'作业复核',name,files:reviewFiles.map(id=>state.files.get(id)).filter(Boolean),userId:state.user.id,queue,api,put,post,go:reviewGo,toast,reload:()=>render(false)});
+  state.viewCleanup=mountReviewStudio(main,{csrf:state.csrf,initialFeedback,initialQuestion:source?.startsWith('item-')?source.slice(5):undefined,returnToQueue:Boolean(rosterRoute||deskHome&&queueRoute),backRoute:rosterRoute||queueRoute|| (state.reviewReturn?.assignmentId===s.assignmentId?state.reviewReturn.route:state.gradeReturn?.submissionId===id?state.gradeReturn.route:'reviews'),submission:s,title:a?.title||'作业复核',name,files:reviewFiles.map(id=>state.files.get(id)).filter(Boolean),userId:state.user.id,queue,api,put,post,go:reviewGo,toast,reload:()=>render(false)});
 }
 
 async function devicePage() {
@@ -1402,8 +1406,8 @@ function routeTools(route) {
   if (route==='account') return import('./account-page.js');
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
   if (route==='self-practice') return import('./self-practice.js?v=frq-window-20261210');
-  if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=lecture-request-20261217');
-  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=20261217-fast');
+  if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=feedback-20261217');
+  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=20261217-feedback');
   return null;
 }
 async function render(scroll = true, opening=null) {
@@ -1533,6 +1537,7 @@ async function render(scroll = true, opening=null) {
       document.title = title + ' · Mike 的经济一页通';
     }
     if (scroll) {main.scrollTo({ top: 0, behavior: "instant" });main.focus({preventScroll:true});state.restoreView?.();}
+    if(state.user?.role==='student')restoreSource(state);
   } catch (e) {
     if (!state.user || version !== state.routeVersion) return;
     if (!embedded && route === 'self-practice' && e instanceof ReferenceError) {

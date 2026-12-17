@@ -38,6 +38,7 @@ import {editTeacherScore,editOfflineQuestionScore,editOfflineQuestionScores,offl
 import {pendingGroupCount,receiptCorrections,assignmentRecords,assignmentState,correctionCounts,retryWorkMode,usesTotalOnlyEditor} from '../homework/learning-model.js';
 import {sendJSON} from './json-response.mjs';
 import {loadUnifiedIdentity} from './unified-session.mjs';
+import {publishVoice,readVoice,canPlayFeedback} from './teacher-voice.mjs';
 import {audioFields,MAX_AUDIO_FILE,transcribe} from './voice.mjs';
 import {byteRange} from './file-range.mjs';
 import {courseFileETag,matchesETag} from './file-cache.mjs';
@@ -325,6 +326,7 @@ export async function createHomework({externalAuth} = {}) {
   };
   const authorizeFile = async (file,user,availableClasses) => {
     if (file.owner === user.id) return true;
+    if(file.purpose==='teacher-feedback')return canPlayFeedback(db,file,user);
     if(file.purpose==='correction-source')return false;
     if(file.purpose==='correction-audio'){
       if(user.role!=='teacher')return false;
@@ -1385,11 +1387,12 @@ export async function createHomework({externalAuth} = {}) {
         if (method === "POST") {
           rate(req, "upload", 100, user.id);
           const purpose = url.searchParams.get("purpose");
-          const audio=purpose==='correction-audio';
-          if(audio){assert(user.role==='student','仅学生可上传订正语音',403);requireCorrectionSubmissionsOpen();}
+          const audio=purpose==='correction-audio'||purpose==='teacher-feedback';
+          if(purpose==='teacher-feedback')teacher();
+          else if(audio){assert(user.role==='student','仅学生可上传订正语音',403);requireCorrectionSubmissionsOpen();}
           if(purpose === "correction-source" && user.role === "student") requireCorrectionSubmissionsOpen();
           assert(
-            ["answer", "question", "submission", "board", "correction-source", "correction-audio"].includes(purpose),
+            ["answer", "question", "submission", "board", "correction-source", "correction-audio", "teacher-feedback"].includes(purpose),
             "附件用途不正确",
           );
           if (!audio&&!["submission","board","correction-source"].includes(purpose)) teacher();
@@ -1407,7 +1410,7 @@ export async function createHomework({externalAuth} = {}) {
         if (["GET", "HEAD"].includes(method) && route[1]) {
           const f = await db.get(route[1]);
           assert(
-            f?.mime && (url.searchParams.has('deskNote') ? await canReadDeskFile(db,user,url.searchParams.get('deskNote'),url.searchParams.get('deskEntry'),f,()=>deskScope(availableClasses,availableStudents)) : await authorizeFile(f,user,availableClasses) || f.purpose!=='correction-audio'&&((url.searchParams.has('recall') && await selfPractice.canReadRecall(f,user,url.searchParams.get('recall'))) || (url.searchParams.has('mock') && await studyWorkflow.canReadMockImage(extensionContext,url.searchParams.get('mock'),f)) || (url.searchParams.has('issue') && await studyWorkflow.canReadIssueFile(extensionContext,url.searchParams.get('issue'),f)) || (url.searchParams.has('bookmark') && await studyWorkflow.canReadBookmarkFile(extensionContext,url.searchParams.get('bookmark'),f)))),
+            f?.mime && (f.purpose==='teacher-feedback'?await authorizeFile(f,user,availableClasses):url.searchParams.has('deskNote') ? await canReadDeskFile(db,user,url.searchParams.get('deskNote'),url.searchParams.get('deskEntry'),f,()=>deskScope(availableClasses,availableStudents)) : await authorizeFile(f,user,availableClasses) || f.purpose!=='correction-audio'&&((url.searchParams.has('recall') && await selfPractice.canReadRecall(f,user,url.searchParams.get('recall'))) || (url.searchParams.has('mock') && await studyWorkflow.canReadMockImage(extensionContext,url.searchParams.get('mock'),f)) || (url.searchParams.has('issue') && await studyWorkflow.canReadIssueFile(extensionContext,url.searchParams.get('issue'),f)) || (url.searchParams.has('bookmark') && await studyWorkflow.canReadBookmarkFile(extensionContext,url.searchParams.get('bookmark'),f)))),
             "附件不存在或无权查看",
             404,
           );
@@ -2169,6 +2172,7 @@ export async function createHomework({externalAuth} = {}) {
             }
             if(user.role==="student" && (s.offlineEvidence||s.offlineMakeup?.mode==='questions'))detail.questions=offlineResultQuestions(s,detail.questions);
             if(user.role==='student' && !route[2] && url.searchParams.get('receipt')==='1')detail.frqFeedback=await publishedCounts(db,s);
+            if(!route[2]&&(user.role==='teacher'||(s.studentId===user.id&&s.status==='published'&&detail.publishedGrade)))detail.voiceFeedback=await readVoice(db,s);
             if(user.role==='teacher'&&!route[2]&&s.rubricSnapshot?.some(q=>q.type==='short'))detail.feedbackDrafts=await feedbackDrafts(db,s);
             const focused=user.role==='teacher' && !route[2] && url.searchParams.get('view')==='review-focus';
             const focusClass=focused?classKey(url.searchParams.get('class')):'';
@@ -2229,6 +2233,7 @@ export async function createHomework({externalAuth} = {}) {
               assert(!(await db.get(current.assignmentId,c))?.deletedAt,'请先恢复作业再继续批阅',409);
               assert(current.status==='published','请随成绩一起发布批注',409);
               await publishFeedbackDrafts(db,current,b.feedbackDrafts,user,c);
+              if(b.voiceFeedback!==undefined)await publishVoice(db,current,user,b.voiceFeedback,c);
             },'frq-feedback:'+s.id);
             return (json(res,{ok:true}),true);
           }
@@ -2255,6 +2260,7 @@ export async function createHomework({externalAuth} = {}) {
                 "请逐题核对并确认分数",
               );
               if(b.feedbackDrafts!==undefined)await publishFeedbackDrafts(db,current,b.feedbackDrafts,user,c);
+              if(b.voiceFeedback!==undefined)await publishVoice(db,current,user,b.voiceFeedback,c);
               publishedResult(current,reviewed,user.id,now(),text(b.teacherNote,4000),'teacher','',assignment);
               current.teacherReviewDraft=null;
               await db.put("submission", current, c);

@@ -586,6 +586,7 @@ export function createAnswerWorkspace({
   const paletteBtn = shell.querySelector('#mcq-palette');
   const nextBtn = shell.querySelector('#mcq-next');
   const exitBtn = shell.querySelector('[data-exit]');
+  if(examMode)shell.querySelector('[data-timer]').after(exitBtn);
   const saveEl = shell.querySelector('[data-save]');
   const retrySaveBtn = shell.querySelector('[data-retry-save]');
   const retrySubmitBtn = shell.querySelector('[data-retry-submit]');

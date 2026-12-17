@@ -1,3 +1,4 @@
+import {source as studentOrigin} from './student-navigation.js';
 import {handdrawnIcon} from './handdrawn-icons.js';
 import {openIndividualDeadlines} from './individual-deadlines.js';
 import {previewLesson} from '../assets/live/entry.js';
@@ -457,8 +458,14 @@ export function createWorkspaceUI(ctx) {
       if(unit){
         const clear=document.createElement('button');clear.className='v2-unit';
         clear.textContent='Unit '+unit.split('-').at(-1)+' · 清除范围';
-        clear.onclick=()=>{unit=null;clear.remove();history.replaceState(history.state,'','#assignments');draw();};
-        main.querySelector('.v2-toolbar').after(clear);
+        clear.onclick=()=>{unit=null;scope.remove();history.replaceState(history.state,'','#assignments');draw();};
+        const scope=document.createElement('div');
+        scope.className='v2-unit-nav';scope.append(clear);
+        const origin=studentOrigin();
+        if(origin?.from.startsWith('#library/')){
+          const back=document.createElement('a');back.href=origin.from;back.dataset.originBack='';back.textContent='返回课件';scope.append(back);
+        }
+        main.querySelector('.v2-toolbar').after(scope);
       }
       const anchor=main.querySelector('[popovertarget="v2-filters"]');
       const filters=main.querySelector('#v2-filters');

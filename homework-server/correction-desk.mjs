@@ -135,7 +135,7 @@ export async function correctionDetail(db,user,scope,noteId,entryId){
   return {noteId,entryId,round:index+1,at:entry.createdAt,name:member?.name||sub?.studentName||'历史学生',
     classes:classNames(work,member,scope,sub?.classIds).map(c=>c.name),title:work.title||(courseLabel(work.course)+' · 自主模考'),
     mock,questionId:note.questionId,number:q?qs.indexOf(q)+1:null,topic:q?.topic||q?.topicId||'',kind:q?.type||(mock?'choice':''),
-    status:state==='running'?'queued':state,feedback:review?.feedback||historic?.feedback||historic?.reason||'',previous:prior?.feedback||prior?.reason||'',
+    status:state==='running'?'queued':state,teacherAudio:review?.teacherAudio||historic?.teacherAudio||[],feedback:review?.feedback||historic?.feedback||historic?.reason||'',previous:prior?.feedback||prior?.reason||'',
     decision:review&&(mock||sub)&&current&&['manual','revise','passed'].includes(state)?{id:review.id,revision:review.revision}:null,
     firstScore,credit,potential,creditEnabled:!mock&&work.correctionCredit===true&&!review?.practiceOnly,
     question:q?{text:src.question.text,options:q.optionText||q.options||[],files:paperFiles,start:src.question.start||null}:null,

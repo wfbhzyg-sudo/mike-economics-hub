@@ -35,8 +35,9 @@ export function createFiles(store) {
   const cachedImage=imageByteCache();
   return {
     async upload(bytes, { owner, purpose, name, evidenceKey, durationSec },client) {
-      if(purpose==='correction-audio'){
+      if(purpose==='correction-audio'||purpose==='teacher-feedback'){
         const file={id:id(),owner,purpose,size:bytes.length,createdAt:now(),...audioMeta(bytes,durationSec)};
+        if(purpose==='teacher-feedback')file.name=file.name.replace('订正录音','老师反馈');
         await s3.send(new PutObjectCommand({Bucket,Key:file.id,Body:bytes,ContentType:file.mime}));
         await store.put('file',file,client);
         return file;

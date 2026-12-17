@@ -229,10 +229,14 @@ async function showDrawer(which,from){
 tier.onclick=()=>showDrawer('handbook',tier);
 updates.onclick=()=>showDrawer('news',updates);
 function assessment(){
+ const studio=document.querySelector('.v3-studio[data-review]');
+ if(studio)return studio.dataset.review;
  const match=location.hash.match(/^#(?:\/?)(self-practice\/(?:attempt|result)|mcq|submit|paper|result)\/([^/?#]+)/);
  return match?(match[1].startsWith('self-practice/')?'mock:':['paper','result'].includes(match[1])?'review:':'work:')+decodeURIComponent(match[2]):'';
 }
 function pageCourse(){
+ const studio=document.querySelector('.v3-studio[data-course]');
+ if(studio?.dataset.course)return studio.dataset.course;
  const hash=location.hash,unit=hash.match(/^#(?:work\/)?library\/([a-z][a-z0-9-]*)-unit-\d+(?:\/|$)/);
  const direct=hash.match(/^#library\/course\/([a-z][a-z0-9-]*)(?:\/|$)/);
  if(unit||direct)return (unit||direct)[1];
@@ -270,7 +274,7 @@ window.addEventListener('hashchange',changeScope);
 window.addEventListener('mike:course-change',changeScope);
 window.addEventListener('focus',refreshMode);
 let screenshot='', captureLib=null, captureVersion=0, citedPaper=null;
-function questionPaper(){return assessment()?document.querySelector('.mcq-question .question-paper'):null;}
+function questionPaper(){return document.querySelector('.v3-studio [data-companion-question]')||(assessment()?document.querySelector('.mcq-question .question-paper'):null);}
 function clearCitation(){
   captured='';citedPaper=null;$('#mike-context').checked=false;$('#mike-context-preview').hidden=true;$('#mike-context-preview pre').textContent='';
 }
@@ -460,7 +464,7 @@ $('#mike-context').onchange=async e=>{
   if(!e.target.checked){if(citedPaper){++captureVersion;setScreenshot('');$('[type=submit]').disabled=!!controller;}clearCitation();return;}
   citedPaper=questionPaper();
   const images=citedPaper?[...citedPaper.querySelectorAll('.question-slice img')]:[];
-  captured=citedPaper?[document.querySelector('#mcq-question-heading')?.textContent,document.querySelector('#mcq-accessible')?.textContent,images.length?('原题图 · '+images.length+' 个片段'):''].filter(Boolean).join('\n').slice(0,8000):(document.querySelector('main')?.innerText||'').slice(0,8000);
+  captured=citedPaper?[citedPaper.closest('.v3-studio')?citedPaper.textContent.trim():'',document.querySelector('#mcq-question-heading')?.textContent,document.querySelector('#mcq-accessible')?.textContent,images.length?('原题图 · '+images.length+' 个片段'):''].filter(Boolean).join('\n').slice(0,8000):(document.querySelector('main')?.innerText||'').slice(0,8000);
   $('#mike-context-preview').hidden=false;$('#mike-context-preview pre').textContent=captured;
   if(images.length){setScreenshot('');await attachShot(()=>readQuestionImage(images),true);}
 };

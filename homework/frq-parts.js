@@ -39,6 +39,11 @@ export function mountFrqParts(field,m,key){
   let saved;try{saved=sessionStorage.getItem(key);}catch{}
   const lost=m.partScores?.find(p=>p.earned<p.max&&keys.includes(String(p.id).replace(/[()]/g,'').toLowerCase()));
   select(keys.includes(saved)?saved:lost?String(lost.id).replace(/[()]/g,'').toLowerCase():keys[0]);
+  input.replaceDraft=value=>{
+    const parts=labelledParts(value)?.parts||{};
+    for(const k of keys)drafts[k]=parts[k]||'';
+    select(active);field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));
+  };
   input.updateOriginal=text=>{original=labelledParts(text);showOriginal();};
   return input;
 }

@@ -29,7 +29,8 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
    const prefix=out+'/'+engine+'-'+width+'-voice-',errors=[];
    p.setDefaultTimeout(5500);
    p.on('pageerror',e=>errors.push(e.message));
-   p.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
+   p.on('console',e=>{if(engine==='webkit'&&e.text()==='Viewport argument key "interactive-widget" not recognized and ignored.')return;
+     if(e.type()==='error')errors.push(e.text())});
    p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
    let blob,submitted,draft,uploads=0;
    await p.addInitScript(installRecorder);
@@ -112,9 +113,9 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
      await p.waitForFunction(()=>document.querySelector('.vc-clip textarea')?.value.includes('均衡'));
      assert.equal(await p.evaluate(()=>openTracks),0);
      await loc('.vc-clip textarea').fill('供给不变时，需求增加使均衡价格上升。');
-     await listen();await shot('draft');await click('[data-mode=text]');await loc('.vc-play').waitFor();
-     await click('[data-mode=photo]');await loc('.vc-play').waitFor();await click('[data-mode=voice]');
-     await Promise.all([p.waitForResponse(r=>r.url().endsWith('/mistakes/a01/q5')&&r.request().method()==='PUT'),click('[data-correction-save=stay]')]);
+     await listen();await shot('draft');await click('[data-mode=text]');await loc('.vc-play').waitFor({state:'attached'});
+     await click('[data-mode=photo]');await loc('.vc-play').waitFor({state:'attached'});await click('[data-mode=voice]');await loc('.vc-play').waitFor();
+     await Promise.all([p.waitForResponse(r=>r.url().endsWith('/mistakes/a01/q5')&&r.request().method()==='PUT'),click('[data-correction-save=next]')]);
      assert.equal(uploads,1);assert.deepEqual(submitted.files,[]);assert.equal(submitted.choice,'B');
      assert.deepEqual(submitted.audioClips,draft.audioClips);
      assert.match(submitted.audioClips[0].transcript,/供给不变/);

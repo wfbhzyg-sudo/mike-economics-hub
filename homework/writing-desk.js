@@ -531,7 +531,8 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
 
   // Prevent focus theft when clicking popover swatches/controls while editing on-paper text
   popover.addEventListener('pointerdown', event => {
-    if (event.target.tagName !== 'INPUT') event.preventDefault();
+    // WebKit discards the synthesized click if a touch pointerdown is cancelled.
+    if (event.pointerType === 'mouse' && event.target.tagName !== 'INPUT') event.preventDefault();
   });
 
   popover.addEventListener('input', event => {
@@ -730,7 +731,7 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
 
   // Toolbar tool activation + Notability tap-again (or direct color-dot click) popover trigger
   toolbar.querySelector('.nb-pill').addEventListener('pointerdown', event => {
-    if (event.target.closest('[data-nb-tool="text"], [data-open-popover="text"]')) {
+    if (event.pointerType === 'mouse' && event.target.closest('[data-nb-tool="text"], [data-open-popover="text"]')) {
       event.preventDefault();
     }
   });

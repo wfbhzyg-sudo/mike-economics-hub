@@ -1,10 +1,12 @@
-import {mountVoice} from './voice-correction.js';
+import {mountStudio,mistakeCard,bucket,rankPending} from './mistake-studio.js';
+import {source as origin,returnToSource} from './student-navigation.js';
+import {showTeacherClips} from './teacher-voice.js';
+import {mountVoice} from './voice-correction.js?v=feedback-20261217';
 import {prepareCorrectionInk} from './ink-export.js';
 import {confirmAction, openWorkspaceDialog} from './workspace-dialogs.js';
 import {showCorrectionHistory} from './student-correction-history.js';
 import {mountRecall} from './student-actions.js';
 import {mountFrqParts} from './frq-parts.js';
-import {bindDisclosureMenus} from './disclosure-menu.js';
 import {mountMistakeDesk} from './mistake-desk.js';
 import {publicationTime} from './assignment-navigation.js';
 import {unitCourse} from './subject-catalog.js';
@@ -13,8 +15,7 @@ import {renderBookmarks} from './study-workflow.js';
 import {assignmentCourse,courseLabel,coursesFor,selectedCourse,rememberCourse} from './course-scope.js';
 import {mountInk} from './ink.js';
 import {mountLessonLinks} from './lesson-panel.js';
-import {mistakeNavigation,bindMistakeNavigation,matchingMistakes,mistakeTopic,needsVerification} from './mistake-navigation.js';
-import {needsCorrection} from './correction-status.js';
+import {mistakeNavigation,matchingMistakes,mistakeTopic,needsVerification} from './mistake-navigation.js';
 import {correctionPauseMessage,correctionBlockReason,correctionDeadlineLabel,feedbackMarkup,feedbackTitle,splitChoiceCorrection,joinChoiceCorrection,correctionLetters,validCorrectionChoice} from './choice-correction.js';
 import {mountGradeJourney} from './grade-journey.js';
 import {mountGradeHeatmap} from './grade-heatmap.js';
@@ -22,14 +23,13 @@ import {scoreBadge,scoreLegend} from './score-bands.js';
 import {viewMemory} from './view-memory.js';
 import {mountCorrectionReference,mountMobileCorrection,mountAssignmentPaper} from './correction-workspace.js';
 import {showAssignmentRoster} from './assignment-roster.js';
-import {highlightText} from './search-text.js';
 import {assignmentRecords,gradeSummary,questionTotals} from './learning-model.js';
 export function createLearningUI(ctx){
  const {state,main,api,post,put,h,head,link,badge,date,formHandler,area,field,toast,go,uploadWidget,metadata,fileMarkup,bindPreviews}=ctx;
  const $=(s,r=main)=>r.querySelector(s), $$=(s,r=main)=>[...r.querySelectorAll(s)];
  const pct=g=>g?.maxPoints?Math.round(g.total/g.maxPoints*1000)/10:null;
  const routeLink=(route,text,cls='text-button')=>link(route,text,cls);
- function focusCorrection(host){if(host.closest('.md-reader'))host.parentElement.scrollTop=0;else host.scrollIntoView({block:'start',behavior:'instant'});const heading=host.querySelector('.correction-workspace h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}}
+ function focusCorrection(host){if(host.closest('.v3-reader'))host.parentElement.scrollTop=0;else host.scrollIntoView({block:'start',behavior:'instant'});const heading=host.querySelector('.correction-workspace h1,.v3-studio h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}}
  async function load(path='learning'){const v=state.routeVersion;const data=await api(path);if(v!==state.routeVersion)return null;return data;}
  async function gradebook(studentId){
   const teacher=state.user.role==='teacher';const data=await load(teacher?'learning':'learning?performance=1');if(!data)return;
@@ -105,9 +105,10 @@ export function createLearningUI(ctx){
     if(up.pending())throw Error('还有文件未添加，请重试或选择不添加后再保存订正。');
     if(conflict)throw Error('请先选择要继续编辑的草稿版本。');
     const nextRoute=getNextRoute(),next=form.dataset.afterSave==='next'&&nextRoute;
-    const navigate=async()=>{if(ctx.onCorrectionSaved)await ctx.onCorrectionSaved(nextRoute,next?'next':'stay');else if(next)go(nextRoute);};
+    const navigate=async()=>{if(origin()?.from.startsWith('#mistakes/books?')&&returnToSource())return;if(ctx.onCorrectionSaved)await ctx.onCorrectionSaved(nextRoute,form.dataset.afterSave==='next'?'next':'stay');else if(next)go(nextRoute);else if(form.dataset.afterSave==='next')go('mistakes');};
     if(done){await navigate();return;}
     clearTimeout(timer);
+    form.setAttribute('aria-busy','true');
     const controls=[...form.elements].map(el=>({el,disabled:el.disabled}));
     controls.forEach(({el})=>el.disabled=true);
     try{
@@ -127,7 +128,7 @@ export function createLearningUI(ctx){
       window.dispatchEvent(new Event('student:correction'));
       revision++;done=true;lastCommitted=signature;sessionStorage.removeItem(key);
       if(!form.isConnected)return;
-      if(next)toast(saved.feedback?feedbackTitle(saved.feedback):'已保存');
+      if(next)toast(saved.feedback?feedbackTitle(saved.feedback):'订正已提交，正在打开下一题…');
       else {
         const note=saved.note;
         m.revision=note.revision;m.note=note.note;m.status=note.status;m.corrections=[...m.corrections.filter(c=>c.id==='mock:'+m.questionId),...note.corrections].sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
@@ -136,13 +137,16 @@ export function createLearningUI(ctx){
         if(saved.verification)m.verification=saved.verification;
         onStay(m.correctionFeedback);
       }
+      form.dataset.submitted='true';
       await navigate();
     }catch(e){if(e.status===409)await showConflict();throw e;}
-    finally{controls.forEach(({el,disabled})=>el.disabled=disabled);}
+    finally{delete form.dataset.submitted;form.removeAttribute('aria-busy');controls.forEach(({el,disabled})=>el.disabled=disabled);}
   });
   if(cached&&(cached.noteRevision!==m.revision||(cached.revision!==revision&&cached.mutationId!==remote?.mutationId)))void showConflict();
   else if(dirty)online();
-  return {changed,inkChanged(){done=false;finalId=crypto.randomUUID();},async flush(){if(up.busy())throw Error('附件仍在上传，请稍等。');if(up.pending())throw Error('还有附件未添加，请重试或选择不添加后再切换题目。');clearTimeout(timer);await writing.catch(()=>{});if(dirty)await save();}};
+  return {changed,inkStatus(message){
+    if(!dirty&&!conflict&&sync.hidden&&message)setStatus('手写'+message);
+  },inkChanged(){done=false;finalId=crypto.randomUUID();},async flush(){if(conflict)throw Error('请先比较两份草稿。');if(up.busy())throw Error('附件仍在上传，请稍等。');if(up.pending())throw Error('还有附件未添加，请重试或选择不添加后再切换题目。');clearTimeout(timer);await writing.catch(()=>{});if(dirty)try{await save();}catch(error){handleError(error);throw error;}}};
  }
  function revisionAction(m,entry,flush){
   const eligible=()=>m?.verification?.status==='revise' && entry.id && m.corrections.at(-1)?.id===entry.id &&
@@ -182,7 +186,7 @@ export function createLearningUI(ctx){
  }
  async function mistakes(assignmentId,questionId,mode,submissionId){
   if(assignmentId==='books'&&!questionId){
-    main.innerHTML='<section class="paper"><div class="book-hub-bar"><nav class="book-tabs" aria-label="复习视图">'+link('mistakes','错题本')+'<a href="#mistakes/books" aria-current="page">我的错题册</a>'+link('mistakes/bookmarks','我的书签')+'</nav>'+link('mistakes','选题建册','book-start')+'</div><div data-books-page></div></section>';
+    main.innerHTML='<section class="paper"><div class="book-hub-bar"><nav class="book-tabs" aria-label="复习视图">'+link('mistakes','错题本')+'<a href="#mistakes/books" aria-current="page">我的错题册</a>'+link('mistakes/bookmarks','我的书签')+'</nav>'+link('mistakes?pick=book','选题建册','book-start')+'</div><div data-books-page></div></section>';
     const host=main.querySelector('[data-books-page]');
     const {openBooks}=await import('./correction-books.js');
     if(host.isConnected)state.viewCleanup=openBooks({ctx:{...ctx,main:host},inline:true});
@@ -201,7 +205,7 @@ export function createLearningUI(ctx){
   if(assignmentId==='bookmarks'&&!questionId)return renderBookmarks(ctx);
   const data=await load('learning?mistakeBook=1');if(!data)return;
   window.dispatchEvent(new CustomEvent('student:mistakes-data',{detail:data.mistakes}));
-  const requested=!ctx.onCorrectionSaved&&!mode&&assignmentId&&questionId&&document.documentElement.dataset.uiMode!=='phone'&&matchMedia('(min-width:768px)').matches
+  const requested=!ctx.onCorrectionSaved&&!mode&&assignmentId&&questionId
     &&data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(m=>m.assignmentId===assignmentId&&m.questionId===questionId);
   if(assignmentId&&questionId&&!requested){
     const m=data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(m=>m.assignmentId===assignmentId&&m.questionId===questionId);
@@ -216,11 +220,12 @@ export function createLearningUI(ctx){
     const latestCorrection=m.corrections.at(-1);await Promise.allSettled((initial.files||[]).map(id=>metadata([id])));if(v!==state.routeVersion)return;
     const allRows=data.mistakes.flatMap(x=>[x,...(x.occurrences||[])]);
     const paperQueue=allRows.filter(x=>x.assignmentId===m.assignmentId);
-    const route=x=>'mistakes/'+x.assignmentId+'/'+encodeURIComponent(x.questionId);
-    let queue,index;
+    const route=x=>'mistakes/'+encodeURIComponent(x.assignmentId)+'/'+encodeURIComponent(x.questionId);
+    let queue,index,studioView;
     main.innerHTML=`<section class="paper correction-workspace"><h1 class="sr-only" tabindex="-1">第 ${h(m.questionNumber||m.questionId)} 题订正</h1><div class="correction-heading-info"><div class="correction-score-context"><strong>原得分 ${m.score} / ${m.maxPoints}</strong>${m.type==='choice'?`<span>原作答 ${h(m.originalChoice||'未作答')}</span>`:''}</div><div data-correction-lesson></div>${link('mistakes','返回错题集','text-button')}</div><div class="correction-layout"><section class="correction-reference" aria-label="原题与作答参考"></section><section class="correction-editor"><h2>${latestCorrection?'继续补充订正':'写下新的解题思路'}</h2>${m.feedback?`<details><summary>老师反馈</summary><p class="instructions">${h(m.feedback)}</p></details>`:''}<form id="correction-form" class="stack">${m.correctionDueAt?'<p class="hint">'+h(correctionDeadlineLabel(m.correctionDueAt))+'</p>':''}<aside class="lesson-pinned" data-lesson-pinned hidden></aside>${area('我的订正答案','correction',initial.correction,'placeholder="对照原题，按题号写下修改后的答案…" maxlength="10000"')}<div data-correction-ink hidden><div data-ink-host></div></div><details class="correction-attachments" ${(initial.files||[]).length?'open':''}><summary>拍照或添加订正附件</summary><div id="correction-upload"></div></details><details ${initial.note?'open':''}><summary>复习笔记（可选）</summary>${area('下次要记住什么','note',initial.note,'maxlength="5000"')}</details><label class="field"><span>复习状态</span><select name="status">${[['todo','待订正'],['review','待复习'],['mastered','我已掌握（自评）']].map(([v,t])=>`<option value="${v}" ${initial.status===v?'selected':''}>${t}</option>`).join('')}</select></label><p class="draft-feedback" id="correction-draft-status" role="status">${cached?'已恢复此设备的订正草稿。':remote&&!remote.cleared?'已恢复账户订正草稿。':'输入后自动保存草稿。'}</p><div id="correction-conflict" class="draft-conflict" hidden></div><p class="form-error" role="alert"></p><div class="correction-save-actions"><button class="primary" type="submit" data-correction-save="stay">保存订正</button><button class="secondary" type="submit" data-correction-save="next">保存并下一题</button></div><div data-saved-verdict>${feedbackMarkup(m.correctionFeedback,h)}</div></form><nav class="correction-question-nav"><button type="button" class="text-button" data-correction-nav="prev">上一题</button><span></span><button type="button" class="text-button" data-correction-nav="next">下一题</button></nav></section></div></section>`;
-    const lessons=mountLessonLinks(main,api);
-    lessons.mount($('[data-correction-lesson]'),m,{number:m.questionNumber||m.questionId,
+    const studio=ctx.studio||!ctx.onCorrectionSaved;
+    const lessons=mountLessonLinks(main,api,async()=>{await state.correctionNavigation?.();return location.hash;});
+    lessons.mount($('[data-correction-lesson]'),m,{compact:studio,number:m.questionNumber||m.questionId,
       pinHost:$('[data-lesson-pinned]'),libraryUnit:m.libraryUnit,course:m.course,review:m.review});
     if(m.type==='choice'){
       const editor=$('.correction-editor h2');editor.textContent=latestCorrection?'继续补充订正':'重新选择答案';
@@ -241,18 +246,27 @@ export function createLearningUI(ctx){
       const missing=m.type==='choice'&&!validCorrectionChoice(m,form.elements.correctionChoice.value);
       const locked=['queued','running','manual','passed'].includes(m.verification?.status);
       form.querySelectorAll('[data-correction-save]').forEach(b=>{
-        b.disabled=Boolean(blocked)||missing||locked;
+        b.disabled=Boolean(blocked)||(!studio&&missing)||locked;
+        b.toggleAttribute("data-needs-choice",missing);
         b.title=blocked||(missing?'请先选择订正选项':'');
       });
       form.querySelector('[data-correction-save=stay]').textContent=blocked||(locked?(m.verification.status==='passed'?'已通过':'待验收'):missing?'先选答案':finishQueue?'提交并查看进度':'提交订正');
-      form.querySelector('[data-correction-save=next]').hidden=Boolean(blocked)||locked||index<0||index+1>=queue.length;
+      const submit=form.querySelector('[data-correction-save=next]');
+      const end=index<0||index+1>=queue.length;
+      if(studio){
+        const stay=form.querySelector('[data-correction-save=stay]');
+        stay.hidden=true;stay.disabled=true;
+        submit.textContent=blocked||locked?stay.textContent:missing?'请先重选答案':end?'提交并完成本轮':'提交并下一题 →';
+      }else submit.hidden=Boolean(blocked)||locked||end;
     }
     form.addEventListener('input',updateSubmit);
     function paintVerification(){
       updateSubmit();
+      studioView?.refresh();
       if(!receipt || !m.verification)return;
       if(m.verification.status==='passed')void checkRecall();
       receipt.innerHTML=verificationMarkup(m.verification,h)+(m.verification.status==='passed'?feedbackMarkup(m.correctionFeedback,h,true):'');
+      showTeacherClips(receipt,m.verification.teacherAudio);
 
       if(m.verification.status==='queued'){
         clearTimeout(reviewTimer);
@@ -275,8 +289,8 @@ export function createLearningUI(ctx){
       nav.dataset.scope=rows&&/^Topic [0-9.]+$/.test(label)?label.slice(6):'';
       nav.dataset.position=index>=0&&queue.length>1?(index+1)+' / '+queue.length:'';
       nav.setAttribute('aria-label',title+'的错题');nav.querySelector('span').textContent=title+' '+(index+1)+' / '+queue.length+' 道失分题';
-      nav.querySelector('[data-correction-nav=prev]').disabled=index<=0;
-      nav.querySelector('[data-correction-nav=next]').disabled=!hasNext;
+      $('[data-correction-nav=prev]').disabled=index<=0;
+      $('[data-correction-nav=next]').disabled=!hasNext;
       finishQueue=finish;updateSubmit();
     }
     updateQueue(ctx.topicQueue,ctx.topicLabel,ctx.finishTopic);
@@ -324,9 +338,10 @@ export function createLearningUI(ctx){
     async function mountSheet(){
       const scope={assignmentId:m.assignmentId,questionId:m.questionId,...(m.source==='mock'?{mockCorrection:'1'}:{correctionId:m.submissionId})};
       const sheet=await mountInk(host,{api,post,put,userId:state.user.id,desk:true,scope,
-        onContent:()=>{if(correctionInk)autosave.inkChanged();}});
+        onStatus:message=>{if(studio)autosave.inkStatus(message);},
+        onContent:()=>{if(correctionInk){autosave.inkChanged();form.dispatchEvent(new Event('ink-content'));}}});
       if(disposedInk||!host.isConnected){sheet.destroy();return;}
-      correctionInk=sheet;
+      correctionInk=sheet;form.dispatchEvent(new Event('ink-content'));
       if(up.ids().includes(sheet.previousExport))attachedInk=sheet.previousExport;
       const actions=host.querySelector('.nb-side-actions');
       const attach=document.createElement('button');
@@ -373,12 +388,12 @@ export function createLearningUI(ctx){
     }
     for(const [mode,name] of [['ink','手写纸面'],['text','文字输入'],['photo','拍照上传'],['voice','语音订正']]){
       const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.mode=mode;
-      b.onclick=()=>{try{localStorage.setItem(pref,mode);}catch{}switchMode(mode);};modes.append(b);
+      b.onclick=()=>{if(voice.busy()){toast('请先结束录音并等待保存。');return;}try{localStorage.setItem(pref,mode);}catch{}switchMode(mode);};modes.append(b);
     }
     const returned=m.verification?.status==='revise'&&latestCorrection?.files?.length;
     if(!['ink','text','photo','voice'].includes(preferred))preferred='';
-    switchMode(returned?'ink':preferred||(initial.audioClips?.length?'voice':initial.files?.length?'photo':form.elements.correction.value.trim()?'text':'ink'));
-    state.correctionNavigation=async()=>{await voice.flush();await inkReady;await correctionInk?.save();await autosave.flush();};
+    switchMode(studio&&['queued','running','manual','passed'].includes(m.verification?.status)?'text':returned?'ink':preferred||(initial.audioClips?.length?'voice':initial.files?.length?'photo':form.elements.correction.value.trim()?'text':'ink'));
+    state.correctionNavigation=async()=>{if(form.getAttribute('aria-busy')==='true'&&!form.dataset.submitted)throw Error('正在提交，请稍候。');if(voice.busy())throw Error('请先结束录音并等待保存。');await voice.flush();await inkReady;await correctionInk?.save();await autosave.flush();};
     const partEditor=mountFrqParts(form.elements.correction,m,cacheKey+':part');
     if(partEditor){
       form.closest('.correction-workspace').classList.add('has-frq-parts');
@@ -398,9 +413,10 @@ export function createLearningUI(ctx){
       collapse.textContent='隐藏原题';
       collapse.addEventListener('click',()=>{collapse.textContent=collapse.getAttribute('aria-label');});
     }
-    if(mode==='history')reference.openHistory();
-    const mobile=mountMobileCorrection(form.closest('.correction-workspace'),{number:m.questionNumber||m.questionId,history:mode==='history',editing:mode==='edit',flushDraft:state.correctionNavigation,onError:toast});
-    if(mode==='edit'&&!form.closest('.mobile-correction-frame')){
+    if(mode==='history'&&!studio)reference.openHistory();
+    const mobile=studio?mountStudio({root:form.closest('.correction-workspace'),m,h,form,state,queue,index,route,go,toast,reference,mode,ink:()=>correctionInk,up,voice,partEditor,attached:()=>attachedInk}):mountMobileCorrection(form.closest('.correction-workspace'),{number:m.questionNumber||m.questionId,history:mode==='history',editing:mode==='edit',flushDraft:state.correctionNavigation,onError:toast});
+    if(studio)studioView=mobile;
+    if(mode==='edit'&&!studio&&!form.closest('.mobile-correction-frame')){
       (partEditor||form.querySelector('[name=correction]')).focus();
     }
     async function syncOnReturn(){if(!form.isConnected||document.hidden||m.verification?.status!=='manual')return;
@@ -409,7 +425,7 @@ export function createLearningUI(ctx){
     window.addEventListener('focus',syncOnReturn);document.addEventListener('visibilitychange',syncOnReturn);
     paintVerification();
     const cleanup=state.viewCleanup;state.viewCleanup=()=>{window.removeEventListener('focus',syncOnReturn);document.removeEventListener('visibilitychange',syncOnReturn);clearTimeout(reviewTimer);clearTimeout(deadlineTimer);disposedInk=true;voice.destroy();mobile.destroy();correctionInk?.destroy();reference.destroy();cleanup?.();};
-    for(const [direction,step] of [['prev',-1],['next',1]])$('[data-correction-nav='+direction+']').onclick=async e=>{const target=queue[index+step];if(!target)return;const button=e.currentTarget;button.disabled=true;try{await state.correctionNavigation();go(route(target));}catch(error){toast(error.message);button.disabled=false;}};
+    for(const [direction,step] of [['prev',-1],['next',1]])$('[data-correction-nav='+direction+']').onclick=async e=>{const button=e.currentTarget,target=queue[button.dataset.pendingIndex??(index+step)];if(!target)return;button.disabled=true;try{await state.correctionNavigation();go(route(target));}catch(error){toast(error.message);button.disabled=false;}};
     const correctionCleanup=state.viewCleanup;state.viewCleanup=()=>{lessons.destroy();correctionCleanup?.();};
     return;
   }
@@ -418,38 +434,53 @@ export function createLearningUI(ctx){
     (m.source==='mock' ? m.course : assignmentCourse(assignmentsById.get(m.assignmentId)||m,data.classes||[]));
   const occurrences=data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]);
   const subjects=[...new Set([...coursesFor(data.assignments,data.classes||[]),...occurrences.map(subjectOf)])];
-  const pendingEntry=!assignmentId&&new URLSearchParams(location.hash.split('?')[1]).get('pending')==='1';
+  const params=new URLSearchParams(location.hash.split('?')[1]);
+  const pendingEntry=!assignmentId&&params.get('pending')==='1',pickBook=!assignmentId&&params.get('pick')==='book';
+  const scopedEntry=pendingEntry&&occurrences.find(m=>m.assignmentId===params.get('assignment'));
   const defaultSubject=subjects[0];
   if(subjects.length>1)subjects.unshift('all');
-  if(pendingEntry){
-    memory.set({query:'',status:'todo',top:0,selected:'',['topic:'+subjects[0]]:'all',['assignment:'+subjects[0]]:''});
+  if(pendingEntry||pickBook){
+    memory.set({query:'',v3status:'todo',top:0,selected:'',['topic:'+subjects[0]]:'all',['assignment:'+subjects[0]]:''});
     history.replaceState(history.state,'','#mistakes');
   }
-  let subject=requested?subjectOf(requested):pendingEntry?subjects[0]:selectedCourse(state.user.id,subjects,defaultSubject),visibleRows=[];
-  main.innerHTML=`<section class="paper mistake-desk" data-phone-owner><div class="md-toolbar"><h1 class="sr-only">我的错题集</h1>${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}<div class="md-command"><button type="button" class="secondary" data-todo-only aria-pressed="false">只看待订正</button>${state.user.correctionSubmissionsPaused?'<span class="hint">'+correctionPauseMessage+'</span>':'<button type="button" class="primary" data-whole-paper aria-label="整份作业订正">整份订正</button>'}<button type="button" class="primary" data-make-book disabled>加入错题册</button><button type="button" class="md-list-toggle" aria-expanded="true" hidden aria-controls="mistakes-list">‹ 收起列表</button><button type="button" class="secondary md-filter-toggle" aria-expanded="false" hidden>章节筛选</button><div class="md-status-bar"><div class="filter-result-line"><p id="mistake-count" role="status"></p></div><p id="topic-progress" role="status" tabindex="-1" hidden></p></div></div></div><div class="md-strip"><button type="button" class="md-all" data-topic="all">全部</button><button aria-label="向左查看 Topic" data-scroll-topics="-1">‹</button><nav class="md-topics" aria-label="按 Topic 选择"></nav><button aria-label="向右查看 Topic" data-scroll-topics="1">›</button></div><div class="md-context">
-    <label class="md-assignment-field"><span class="sr-only">按作业筛选错题</span><select id="mistake-assignment"></select></label>
-    <details class="mistake-extra"><summary>搜索与状态</summary><div class="learning-filters mistake-nav-filters">
-      <label class="field"><span>关键词</span><input id="mistake-search" type="search" placeholder="作业、知识点或题号"></label>
-      <label class="field"><span>复习状态</span><select id="mistake-state"><option value="">全部</option><option value="todo">待订正</option><option value="verified">已订正</option><option value="review">已提交订正</option><option value="mastered">已掌握（自评）</option></select></label>
-      <div class="md-filter-actions"><button type="button" class="text-button" id="clear-mistake-filters">清除筛选</button><button type="button" class="secondary" data-filter-close>关闭</button></div>
-    </div></details>
-    <div class="topic-picker"><button type="button" class="primary" id="topic-start" hidden>开始订正</button></div>
-  </div><div data-round-feedback></div><div class="md-panes"><div id="mistakes-list" aria-label="错题列表"></div><section class="md-reader" aria-label="订正工作区"><p class="md-idle">选择一道错题，查看原题与上次作答。</p></section></div></section>`;
-  bindMistakeNavigation(main);
-  $('#mistake-search').value=memory.get('query','');$('#mistake-state').value=memory.get('status','');
+  let subject=requested?subjectOf(requested):scopedEntry?subjectOf(scopedEntry):pendingEntry||pickBook?subjects[0]:selectedCourse(state.user.id,subjects,defaultSubject),visibleRows=[];
+  main.innerHTML=`<section class="v3-inbox" aria-label="错题本">
+    <header class="v3-focus"><strong data-focus-copy></strong><button type="button" id="topic-start"></button></header>
+    <div class="v3-control">
+      ${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}
+      <nav class="md-topics" aria-label="章节"></nav>
+      <button type="button" data-filter-more aria-expanded="false" aria-label="搜索和筛选">筛选</button><div class="v3-filter">
+        <input id="mistake-search" type="search" aria-label="搜索错题" placeholder="搜索题目或知识点">
+        <select id="mistake-assignment" aria-label="按作业筛选"></select>
+        <select hidden id="mistake-state"><option value="">全部</option><option value="todo">待订正</option><option value="review">待验收</option><option value="verified">已过关</option><option value="mastered">已掌握（自评）</option><option value="submitted">已提交订正</option></select>
+        <button type="button" popovertarget="v3-batch" data-menu>批量<span> / 整份订正</span> ▾</button>
+        <div popover id="v3-batch"><button data-batch>选题生成错题册 PDF</button>${state.user.correctionSubmissionsPaused?'':'<button data-whole-paper>整份作业拍照订正</button>'}</div>
+        <select data-history-filter aria-label="历史筛选"><option value="">历史筛选</option><option value="mastered">已掌握（自评）</option><option value="submitted">已提交订正</option></select>
+        <button id="clear-mistake-filters" type="button">清除筛选</button>
+      </div>
+    </div>
+    <p id="topic-progress" tabindex="-1" role="status" hidden></p><div data-round-feedback></div>
+    <div id="mistakes-list" aria-label="错题列表" tabindex="-1"></div>
+    <div class="md-basket" hidden><b data-picked></b><button data-cancel-pick>退出多选</button><button data-make-book>导出错题册 PDF</button></div>
+    <section class="v3-reader" aria-label="订正工作区"></section></section>`;
+  const views=$('.mistake-views');
+  views.innerHTML=['','todo','review','verified'].map(k=>'<button type="button" data-bucket="'+k+'"></button>').join('');
+  const links=document.createElement('nav');links.className='v3-links';links.setAttribute('aria-label','复习工具');
+  links.innerHTML=link('mistakes/books','错题册')+link('mistakes/bookmarks','书签');views.after(links);
+  const extra=$('[data-filter-more]');
+  extra.onclick=()=>extra.setAttribute('aria-expanded',String(extra.getAttribute('aria-expanded')!=='true'));
+  const menu=$('#v3-batch');
+  menu.addEventListener('beforetoggle',e=>{
+    if(e.newState==='open'){
+      const b=$('[data-menu]').getBoundingClientRect();
+      menu.style.cssText='top:'+(b.bottom+6)+'px;right:'+Math.max(8,innerWidth-b.right)+'px';
+    }
+  });
+  $('#mistake-search').value=memory.get('query','');
+  $('#mistake-state').value=memory.get('v3status','todo');
   let selectedTopic='all';
   const startTopic=$('#topic-start'),progress=$('#topic-progress');
   let pendingRows=[],finished=false,needsRefresh=false,lastSaved=null,reviewTimer;
-  const filterMenu=$('.mistake-extra'),filterTrigger=filterMenu.querySelector('summary');
-  const releaseFilter=bindDisclosureMenus(main,'.mistake-extra');
-  $('[data-filter-close]').onclick=()=>{filterMenu.open=false;filterTrigger.focus({preventScroll:true});};
-  const strip=$('.md-strip'),context=$('.md-context'),row=document.createElement('div');
-  row.className='md-filter-row';row.dataset.phoneTools='';
-  strip.before(row);row.append(strip,context);
-  const summary=document.createElement('div');summary.className='md-results-line';
-  row.after(summary);summary.append($('.md-status-bar'),startTopic);
-  const chips=document.createElement('div');
-  chips.className='md-applied';summary.before(chips);
   const assignmentControl=$('#mistake-assignment');
   let courseRows=[],sourceRows=[];
   function setSourceRows(){
@@ -470,7 +501,7 @@ export function createLearningUI(ctx){
     // Expose duplicate titles as distinct choices even if both papers were distributed on the same day.
     const titles=new Map(),labels=new Map();
     for(const p of ordered)titles.set(p.title,(titles.get(p.title)||0)+1);
-    assignmentControl.replaceChildren(new Option('全部作业与模考',''));
+    assignmentControl.replaceChildren(new Option('全部作业',''));
     for(const p of ordered){
       const label=titles.get(p.title)>1&&p.time?p.title+' · '+date(p.time):p.title;
       const n=(labels.get(label)||0)+1;labels.set(label,n);
@@ -482,48 +513,27 @@ export function createLearningUI(ctx){
     setSourceRows();
     selectedTopic=memory.get('topic:'+subject,'all');
   }
-  const desk=mountMistakeDesk(ctx,{
+  const desk=mountMistakeDesk({...ctx,pickBook},{
     currentTopic:()=>selectedTopic,
     selectTopic:topic=>{if(busy)return;selectedTopic=topic;void filterDraw();},
     onRefresh:()=>{if(!closed&&!busy)void refreshRows();},
   });
   setTopicChoices();
+  if(scopedEntry||pickBook){
+    assignmentControl.value=scopedEntry?'assignment:'+scopedEntry.assignmentId:'';
+    setSourceRows();selectedTopic='all';$('#mistake-state').value=pickBook?'':'todo';$('#mistake-search').value='';
+  }
   if(requested){
     assignmentControl.value=requested.source==='mock'?'mock':'assignment:'+assignmentId;
     setSourceRows();selectedTopic='all';$('#mistake-state').value='';$('#mistake-search').value='';
   }
-  function excerpt(m,term){
-    if(!term||m.assignmentTitle.toLocaleLowerCase().includes(term.toLocaleLowerCase()))return '';
-    const text=[m.knowledge,m.prompt].filter(Boolean).join(' · '),i=text.toLocaleLowerCase().indexOf(term.toLocaleLowerCase());
-    return i<0?'':'<p class="search-context">'+highlightText((i>16?'…':'')+text.slice(Math.max(0,i-16),i+term.length+25),term)+'</p>';
-  }
-  const list=$('#mistakes-list'),deskShell=$('.mistake-desk'),filterPanelToggle=$('.md-filter-toggle');let active=null,busy=false,closed=false;
-  const railButton=$('.md-list-toggle'),panes=$('.md-panes');
-  const compact=matchMedia('(max-height:500px) and (max-width:950px)');
-  const filterName=()=> '筛选 · '+(selectedTopic==='all'?'全部':selectedTopic==='unknown'?'待关联':selectedTopic);
+  const list=$('#mistakes-list'),deskShell=$('.v3-inbox');
+  let active=null,busy=false,closed=false;
   function setFocusDesk(on){
-    railButton.hidden=!on;
-    if(!on&&!compact.matches)deskShell.removeAttribute('data-show-filters');
     deskShell.toggleAttribute('data-focus-correction',on);
-
-    if(filterPanelToggle){
-      filterPanelToggle.hidden=!on&&!compact.matches;
-      const expanded=deskShell.hasAttribute('data-show-filters');
-      filterPanelToggle.setAttribute('aria-expanded',String(expanded));
-      filterPanelToggle.textContent=expanded?'收起筛选 ⌃':filterName()+' ⌄';
-    }
+    if(on)document.body.dataset.correctionActive='true';
+    else {delete document.body.dataset.correctionActive;}
   }
-  const adjustFilters=()=>{deskShell.removeAttribute('data-show-filters');setFocusDesk(!!active);};
-  compact.addEventListener('change',adjustFilters);setFocusDesk(false);
-  if(filterPanelToggle)filterPanelToggle.onclick=()=>{
-    const next=!deskShell.hasAttribute('data-show-filters');
-    deskShell.toggleAttribute('data-show-filters',next);
-    filterPanelToggle.setAttribute('aria-expanded',String(next));
-    filterPanelToggle.textContent=next?'收起筛选 ⌃':filterName()+' ⌄';
-  };
-  function setRail(open){panes.toggleAttribute('data-hide-rail',!open);railButton.setAttribute('aria-expanded',String(open));railButton.textContent=open?'‹ 收起列表':'› 展开列表';
-    if(open&&active)active.row.scrollIntoView({block:'nearest',behavior:'instant'});}
-  railButton.onclick=()=>setRail(railButton.getAttribute('aria-expanded')!=='true');
   function selectRow(route){
     if(!active)return;
     active.row.removeAttribute('aria-current');active.trigger.setAttribute('aria-expanded','false');
@@ -538,21 +548,36 @@ export function createLearningUI(ctx){
 
   const draw=()=>{
     const term=$('#mistake-search').value.trim(),status=$('#mistake-state').value,topic=selectedTopic;
+    extra.textContent=term||assignmentControl.value||['submitted','mastered'].includes(status)?'筛选 •':'筛选';
     const scoped=sourceRows;
-    const matchesTerm=m=>!term||[m.assignmentTitle,m.prompt,m.knowledge,m.questionId].join(' ').toLocaleLowerCase().includes(term.toLocaleLowerCase());
-    const filtered=!term&&!status?scoped:matchingMistakes(scoped,m=>
-      (!status||(status==='todo'?needsCorrection(m):(m.progressStatus||m.status)===status))&&matchesTerm(m));
-    const rows=topic==='all'?filtered:matchingMistakes(filtered,m=>(mistakeTopic(m)||'unknown')===topic);
-    $('[data-todo-only]').setAttribute('aria-pressed',String(status==='todo'));
-    if(!deskShell.hasAttribute('data-show-filters'))filterPanelToggle.textContent=filterName()+' ⌄';
-    const due=status==='verified'&&rows.flatMap(r=>[r,...(r.occurrences||[])]).find(r=>r.verification?.status==='passed'&&Date.parse(r.verification.finishedAt)<=Date.now()-3*86400000);
+    const matchesTerm=m=>!term||[m.assignmentTitle,m.prompt,m.knowledge,m.questionNumber,m.questionId].join(' ').toLocaleLowerCase().includes(term.toLocaleLowerCase());
+    const searched=term?matchingMistakes(scoped,m=>matchesTerm(m)||mistakeTopic(m).includes(term)):scoped;
+    const groups=Object.fromEntries(['todo','review','verified'].map(k=>[k,matchingMistakes(searched,m=>bucket(m)===k)]));
+    const legacy=status==='mastered'||status==='submitted';
+    const filtered=legacy?matchingMistakes(searched,m=>(m.progressStatus||m.status)===(status==='submitted'?'review':'mastered')):status?groups[status]:searched;
+    $('[data-history-filter]').value=legacy?status:'';
+    if(topic!=='all'&&!filtered.some(g=>[g,...g.occurrences].some(m=>(mistakeTopic(m)||'unknown')===topic)))selectedTopic='all';
+    const byTopic=rows=>selectedTopic==='all'?rows:matchingMistakes(rows,m=>(mistakeTopic(m)||'unknown')===selectedTopic);
+    const rows=byTopic(filtered);
+    for(const b of views.querySelectorAll('button')){
+      const k=b.dataset.bucket;
+      b.setAttribute('aria-pressed',String(status===k));
+      b.textContent=({'':'全部',todo:'待订正',review:'待验收',verified:'已过关'})[k]+' '+(k?groups[k]:searched).length;
+    }
+    pendingRows=rankPending(byTopic(groups.todo));
+    const due=!pendingRows.length&&byTopic(groups.verified).flatMap(r=>[r,...r.occurrences]).find(r=>r.verification?.status==='passed'&&Date.parse(r.verification.finishedAt)<=Date.now()-3*86400000);
     const suggestionKey=due?JSON.stringify([subject,due.assignmentId,due.questionId]):'';
     if(shownRecall!==suggestionKey){
       shownRecall=suggestionKey;suggested.hidden=!due;suggested.replaceChildren();
-      if(due){const holder=document.createElement('div');holder.hidden=true;suggested.append(holder);void mountRecall(holder,api,{assignmentId:due.assignmentId,questionId:due.questionId,course:subject})();}
+      if(due){const holder=document.createElement('div');holder.hidden=true;suggested.append(holder);$('.v3-focus').append(suggested);
+        void mountRecall(holder,api,{assignmentId:due.assignmentId,questionId:due.questionId,course:subjectOf(due)})().then(()=>{
+          if(!holder.isConnected||!holder.hidden)return;
+          const review=document.createElement('button');review.textContent='查看已过关题目';
+          review.onclick=()=>{$('#mistake-state').value='verified';void filterDraw();};suggested.append(review);
+        });}
     }
-    pendingRows=matchingMistakes(rows,needsCorrection);
-    progress.hidden=topic==='all'&&!finished&&!needsRefresh;
+
+    progress.hidden=!finished&&!needsRefresh;
     // A submitted question leaves the pending filter but remains in the progress summary.
     const waitingGroups=progress.hidden?[]:matchingMistakes(finished?scoped:rows,m=>needsVerification(m)&&matchesTerm(m)&&
       (topic==='all'||(mistakeTopic(m)||'unknown')===topic));
@@ -561,9 +586,16 @@ export function createLearningUI(ctx){
     $('[data-round-feedback]').innerHTML=last && !needsRefresh ? (last.verification?verificationMarkup(last.verification,h):'')+
       (!last.verification||last.verification.status==='passed'?feedbackMarkup(last.correctionFeedback,h):'') : '';
     if(needsRefresh)progress.textContent='进度暂未同步，请重试。';
-    startTopic.hidden=!needsRefresh&&((topic==='all'&&status!=='todo')||!pendingRows.length);
-    startTopic.textContent=needsRefresh?'重试同步':'订正 '+pendingRows.length+' 题';
-    startTopic.setAttribute('aria-label',needsRefresh?'重试同步':'开始订正 · '+pendingRows.length+' 题');
+    const returned=pendingRows.filter(x=>x.verification?.status==='revise').length;
+    const name=selectedTopic==='all'?courseLabel(subject):selectedTopic==='unknown'?'未标注':'Topic '+selectedTopic;
+    $('[data-focus-copy]').textContent=state.user.correctionSubmissionsPaused?correctionPauseMessage:
+      due?'间隔巩固抽查 · 有已过关的错题可复盘':name+' · '+(pendingRows.length?pendingRows.length+' 题待订正'+(returned?'（含 '+returned+' 题退回待改）':''):'暂无待订正题目');
+    const compact=$('[data-focus-copy]');
+    compact.dataset.short=pendingRows.length+' 题待订正'+(returned?' · '+returned+' 题退回':'');
+    if(!pendingRows.length||state.user.correctionSubmissionsPaused)delete compact.dataset.short;
+    startTopic.hidden=!needsRefresh&&(!pendingRows.length||state.user.correctionSubmissionsPaused);
+    startTopic.textContent=needsRefresh?'重试同步':selectedTopic!=='all'?'开始订正 '+name+' →':'开始连续订正 →';
+    if(!suggested.isConnected)$('.v3-focus').append(suggested);
     clearTimeout(reviewTimer);
     if(finished && !needsRefresh && waitingGroups.length){
       const waiting=waitingGroups.flatMap(m=>[m,...m.occurrences]).map(m=>m.verification);
@@ -587,23 +619,9 @@ export function createLearningUI(ctx){
       reviewTimer=setTimeout(check,6000);
     }
     visibleRows=rows;
-    memory.set({query:term,status,['topic:'+subject]:topic,['assignment:'+subject]:assignmentControl.value});
-    const choice=$('#mistake-state').selectedOptions[0];
-    filterMenu.toggleAttribute('data-filtered',Boolean(term||status));
-    chips.replaceChildren();
-    for(const [name,selector] of [[term,'#mistake-search'],[status&&status!=='todo'&&choice.textContent,'#mistake-state']]){
-      if(!name)continue;
-      const chip=document.createElement('button');
-      chip.type='button';chip.textContent=name+' ×';chip.setAttribute('aria-label','移除筛选 '+name);
-      chip.onclick=()=>{if(!busy){$(selector).value='';void filterDraw();filterTrigger.focus({preventScroll:true});}};
-      chips.append(chip);
-    }
-    chips.hidden=!chips.childElementCount;
-    filterTrigger.setAttribute('aria-label',['搜索与状态',term,status && choice.textContent].filter(Boolean).join(' · '));
-    const count=$('#mistake-count');count.textContent='共 '+rows.length+' 题';
-    count.title=courseLabel(subject)+' · 显示 '+rows.length+' 道，当前来源共 '+scoped.length+' 道错题';
-    $('#clear-mistake-filters').disabled=!term&&!status&&topic==='all'&&!assignmentControl.value;
-    $('#mistakes-list').innerHTML=rows.length?rows.map(m=>`<article class="mistake-row" data-inline-assignment="${h(m.assignmentId)}" data-inline-question="${h(m.questionId)}"><div><h2>${routeLink('mistakes/'+m.assignmentId+'/'+encodeURIComponent(m.questionId),'第 '+(m.questionNumber ? highlightText(m.questionNumber,term) : highlightText(m.questionId,term))+' 题')}</h2><p class="meta">${subject==='all'?h(courseLabel(subjectOf(m)))+' · ':''}${highlightText(m.assignmentTitle,term)}${mistakeTopic(m)?' · Topic '+h(mistakeTopic(m)):''}</p>${m.mistakeCount>1?`<details class="mistake-occurrences"><summary>${m.mistakeCount} 次失分 · 查看其他作答</summary>${m.occurrences.map(r=>link('mistakes/'+encodeURIComponent(r.assignmentId)+'/'+encodeURIComponent(r.questionId),h(r.assignmentTitle+' · '+date(r.publishedAt)+' · '+r.score+'/'+r.maxPoints),'text-button')).join('')}</details>`:''}${excerpt(m,term)}${m.feedback?`<p class="mistake-feedback">${h(m.feedback)}</p>`:""}</div><div class="actions"><span class="badge">${({todo:'待订正',verified:'已订正',review:m.verification?'待验收':'已提交订正',mastered:'已掌握（自评）'})[m.progressStatus||m.status]||'待订正'}</span><span class="question-score">${m.score}/${m.maxPoints}</span></div></article>`).join(''):`<div class="empty"><h2>${!data.mistakes.length?'这里收集每次作业的失分题':finished?'本轮订正已提交':status==='todo'&&!term&&!assignmentControl.value&&topic==='all'?'当前范围没有待订正的题目':'没有匹配的错题'}</h2><p>${data.mistakes.length?(finished?'验收结果会在错题列表中更新。':'调整筛选条件，再找一次。'):'成绩返回后，失分题会自动保存。满分作业不会增加错题。'}</p>${data.mistakes.length?'<button class="primary" data-empty-reset>清除筛选</button>':link('assignments','查看作业','primary')}</div>`;
+    memory.set({query:term,v3status:status,['topic:'+subject]:selectedTopic,['assignment:'+subject]:assignmentControl.value});
+    list.innerHTML=rows.length?rows.map(m=>mistakeCard(m,h,date,subject==='all'?courseLabel(subjectOf(m)):'',term)).join(''):
+      '<div class="empty"><h2>'+(finished?'本轮订正已提交':!data.mistakes.length?'还没有错题':status==='todo'?'当前范围没有待订正的题目':'没有匹配的错题')+'</h2>'+(data.mistakes.length?'<button class="secondary" data-empty-reset>查看全部错题</button>':link('assignments','查看作业','primary'))+'</div>';
     const reset=list.querySelector('[data-empty-reset]');
     if(reset&&finished)reset.textContent='查看全部错题';
     if(reset){
@@ -613,11 +631,11 @@ export function createLearningUI(ctx){
         reset.onclick=()=>all.click();
       }else reset.onclick=()=>$('#clear-mistake-filters').click();
     }
-    if(!suggested.hidden)list.prepend(suggested);desk.update(rows,scoped,subject,filtered);if(active)selectRow(active.route);};
+    desk.update(rows,scoped,subject,filtered);if(active)selectRow(active.route);};
   draw();
 
   const courseControls=$$('[data-mistake-course]');
-  const filters=[...courseControls,$('[data-todo-only]'),assignmentControl,startTopic,$('#mistake-search'),$('#mistake-state'),$('#clear-mistake-filters')].filter(Boolean);
+  const filters=[...courseControls,assignmentControl,startTopic,$('#mistake-search'),$('#mistake-state'),$('#clear-mistake-filters')].filter(Boolean);
   async function refreshRows(){
     try{
       const fresh=await api('learning?mistakeBook=1');if(closed)return;
@@ -625,10 +643,15 @@ export function createLearningUI(ctx){
     }catch(e){if(!closed){needsRefresh=true;draw();toast(e.message);}}
   }
   async function closeInline({refresh=false,focus=true}={}){
-    const previous=active;if(!previous)return;await previous.local.correctionNavigation?.();if(active!==previous)return;active=null;setFocusDesk(false);setRail(true);
-    previous.local.routeVersion++;previous.local.viewCleanup?.();previous.host.remove();previous.row.removeAttribute('aria-current');previous.trigger.setAttribute('aria-expanded','false');
+    const previous=active;
+    if(!previous)return;
+    await previous.local.correctionNavigation?.();
+    if(active!==previous)return;
+    active=null;setFocusDesk(false);
+    if(!closed)history.replaceState(history.state,'','#mistakes');
+    previous.local.routeVersion++;previous.local.viewCleanup?.();previous.host.remove();window.dispatchEvent(new Event('mike:course-change'));previous.row.removeAttribute('aria-current');previous.trigger.setAttribute('aria-expanded','false');
     if(refresh||previous.saved)await refreshRows();
-    if(focus){list.scrollTop=previous.listTop;const target=previous.trigger.isConnected?previous.trigger:[...list.querySelectorAll('a[href]')].find(a=>a.getAttribute('href')===previous.trigger.getAttribute('href'));target?.scrollIntoView({block:'nearest',behavior:'instant'});target?.focus({preventScroll:true});}
+    if(focus){main.scrollTop=previous.mainTop;list.scrollTop=previous.listTop;const target=previous.trigger.isConnected?previous.trigger:[...list.querySelectorAll('a[href]')].find(a=>a.getAttribute('href')===previous.trigger.getAttribute('href'));target?.scrollIntoView({block:'nearest',behavior:'instant'});target?.focus({preventScroll:true});}
   }
   const leaveDesk=async e=>{
     const target=e.target.closest('a[href]');
@@ -642,14 +665,14 @@ export function createLearningUI(ctx){
     catch(error){toast(error.message);}
     finally{busy=false;}
   };
-  $('.mistake-views').onclick=leaveDesk;
+  $('.v3-links').onclick=leaveDesk;
   const pendingLink=document.querySelector('.v2-context a[href="#mistakes?pending=1"]');
   pendingLink?.addEventListener('click',leaveDesk);
   let applyingFilters=false,filtersChanged=false;
   const filterDraw=async()=>{
     if(applyingFilters){filtersChanged=true;return;}
     if(busy)return;
-    const previous={assignment:memory.get('assignment:'+subject,''),topic:memory.get('topic:'+subject,'all'),term:memory.get('query',''),status:memory.get('status','')};
+    const previous={assignment:memory.get('assignment:'+subject,''),topic:memory.get('topic:'+subject,'all'),term:memory.get('query',''),status:memory.get('v3status','todo')};
     busy=true;applyingFilters=true;
     try{
       finished=false;draw();
@@ -675,9 +698,14 @@ export function createLearningUI(ctx){
       setTopicChoices();draw();
     }catch(e){toast(e.message);}finally{busy=false;}
   };
-  $('[data-todo-only]').onclick=()=>{
+  for(const b of views.querySelectorAll('button'))b.onclick=()=>{
     if(busy)return;
-    const control=$('#mistake-state');control.value=control.value==='todo'?'':'todo';void filterDraw();
+    const select=$('#mistake-state');
+    select.value=select.value===b.dataset.bucket?'':b.dataset.bucket;
+    selectedTopic='all';void filterDraw();
+  };
+  $('[data-history-filter]').onchange=e=>{
+    $('#mistake-state').value=e.target.value;selectedTopic='all';void filterDraw();
   };
   assignmentControl.onchange=()=>{setSourceRows();void filterDraw();};
   $('#mistake-search').oninput=filterDraw;$('#mistake-state').onchange=filterDraw;
@@ -685,7 +713,7 @@ export function createLearningUI(ctx){
     if(busy)return;
     $('#mistake-search').value='';$('#mistake-state').value='';selectedTopic='all';
     assignmentControl.value='';setSourceRows();await filterDraw();
-    if(filterMenu.open)$('#mistake-search').focus({preventScroll:true});
+    menu.hidePopover();
   };
   async function openRow(trigger,round=false){
     let row=trigger?.closest('[data-inline-assignment]');
@@ -695,13 +723,13 @@ export function createLearningUI(ctx){
       const href=trigger.getAttribute('href');
       await closeInline({focus:false});if(closed)return;
       if(!row.isConnected){trigger=[...list.querySelectorAll('a[href]')].find(a=>a.getAttribute('href')===href);row=trigger?.closest('[data-inline-assignment]');if(!row)return;}
-      const host=document.createElement('div');host.className='mistake-inline';host.setAttribute('aria-label','原题与订正');host.innerHTML='<p role="status">正在打开原题与订正…</p>';$('.md-reader').append(host);setFocusDesk(true);
-      const local={...state,routeVersion:0,viewCleanup:null,restoreView:null,correctionNavigation:null};active={host,row,trigger,local,listTop:list.scrollTop};
+      const mainTop=main.scrollTop;
+      const host=document.createElement('div');host.className='v3-host';host.setAttribute('aria-label','原题与订正');host.innerHTML='<p role="status">正在打开原题与订正…</p>';$('.v3-reader').append(host);setFocusDesk(true);
+      const local={...state,routeVersion:0,viewCleanup:null,restoreView:null,correctionNavigation:null};active={host,row,trigger,local,mainTop,listTop:list.scrollTop};
       // A filter change updates the editor's navigation in place, including the same bank question in another paper.
       let updateQueue;
       const selectedQueue=(a,q)=>{
         if(round)return pendingRows;
-        if(selectedTopic==='all'&&!assignmentControl.value&&!$('#mistake-search').value.trim()&&!$('#mistake-state').value)return null;
         return visibleRows.map(item=>[item,...item.occurrences].find(r=>r.assignmentId===a&&r.questionId===q)||item);
       };
       const queueLabel=()=>selectedTopic==='all'?(assignmentControl.value?assignmentControl.selectedOptions[0].textContent:'筛选结果'):selectedTopic==='unknown'?'未标注 Topic':'Topic '+selectedTopic;
@@ -711,22 +739,25 @@ export function createLearningUI(ctx){
         updateQueue?.(selectedQueue(a,q),queueLabel(),false);
       };
       const open=async(route)=>{if(closed||active?.host!==host)return;local.viewCleanup?.();const version=++local.routeVersion;local.viewCleanup=null;local.correctionNavigation=null;const [,a,q,mode]=route.split('/').map(decodeURIComponent);
+        setFocusDesk(true);history.replaceState(history.state,'','#'+route);
         updateQueue=null;host.innerHTML='<p role="status">正在打开原题与订正…</p>';
         selectRow(route.split('/').slice(0,3).join('/'));
         const topicQueue=selectedQueue(a,q),last=round&&topicQueue.at(-1)?.assignmentId===a&&topicQueue.at(-1)?.questionId===q;
-        const child=createLearningUI({...ctx,main:host,state:local,topicQueue,topicLabel:queueLabel(),finishTopic:last,onQueueReady:fn=>{updateQueue=fn;if(!round)fn(selectedQueue(a,q),queueLabel(),false);},go:r=>void open(r).catch(e=>toast(e.message)),link:(r,t,c)=>r==='mistakes'?'<button type="button" class="secondary" data-inline-close>返回列表</button>':link(r,t,c),onCorrectionSaved:async(next,mode)=>{if(closed||active?.host!==host||version!==local.routeVersion)return;
+        const child=createLearningUI({...ctx,main:host,state:local,studio:true,topicQueue,topicLabel:queueLabel(),finishTopic:last,onQueueReady:fn=>{updateQueue=fn;if(!round)fn(selectedQueue(a,q),queueLabel(),false);},go:r=>void open(r).catch(e=>toast(e.message)),link:(r,t,c)=>r==='mistakes'?'<button type="button" class="secondary" data-inline-close>返回列表</button>':link(r,t,c),onCorrectionSaved:async(next,mode)=>{if(closed||active?.host!==host||version!==local.routeVersion)return;
           active.saved=true;
-          if(round&&last){finished=true;lastSaved={a,q};await closeInline({focus:false,refresh:true});if(!closed){progress.focus();progress.scrollIntoView({block:'nearest'});}}
+          const current=topicQueue.find(x=>x.assignmentId===a&&x.questionId===q);
+          if(current)current.roundSubmitted=true;
+          if((last||!next)&&mode==='next'){finished=true;lastSaved={a,q};await closeInline({focus:false,refresh:true});if(!closed){progress.focus();progress.scrollIntoView({block:'nearest'});}}
           else if(mode==='next'&&next)await open(next);}});
         try{await child.mistakes(a,q,mode);}catch(error){
           if(closed||active?.host!==host||version!==local.routeVersion)return;
           host.innerHTML=`<p role="alert">${h(error.message)}</p><button type="button" class="secondary" data-retry>重试</button><button type="button" class="text-button" data-inline-close>返回列表</button>`;
           host.querySelector('[data-retry]').onclick=()=>open(route);
         }
-        if(closed||active?.host!==host||version!==local.routeVersion)return;if(mode!=='edit')focusCorrection(host);const close=host.querySelector('[data-inline-close]');if(close)close.onclick=async()=>{try{await closeInline();}catch(e){toast(e.message);}};
+        if(closed||active?.host!==host||version!==local.routeVersion)return;if(mode!=='edit')focusCorrection(host);const close=host.querySelector('[data-inline-close]');if(close)close.onclick=async()=>{try{if(origin()){await local.correctionNavigation?.();returnToSource();return}await closeInline();}catch(e){toast(e.message);}};
       };
       await open(trigger.getAttribute('href').slice(1));
-    }catch(e){toast(e.message);if(active&&!active.local.correctionNavigation){active.local.viewCleanup?.();active.host.remove();active.row.removeAttribute('aria-current');active.trigger.setAttribute('aria-expanded','false');active=null;setFocusDesk(false);setRail(true);}}
+    }catch(e){toast(e.message);if(active&&!active.local.correctionNavigation){active.local.viewCleanup?.();active.host.remove();active.row.removeAttribute('aria-current');active.trigger.setAttribute('aria-expanded','false');active=null;setFocusDesk(false);}}
     finally{busy=false;filters.forEach(f=>f.disabled=false);}
   }
   startTopic.onclick=async()=>{
@@ -734,21 +765,23 @@ export function createLearningUI(ctx){
     if(needsRefresh){busy=true;try{await refreshRows();}finally{busy=false;}return;}
     if(active){busy=true;try{await closeInline({focus:false});}catch(e){toast(e.message);return;}finally{busy=false;}}
     const first=pendingRows[0];if(!first||closed)return;
-    const route='#mistakes/'+first.assignmentId+'/'+encodeURIComponent(first.questionId);
+    if($('#mistake-state').value!=='todo'){$('#mistake-state').value='todo';draw();}
+    const route='#mistakes/'+encodeURIComponent(first.assignmentId)+'/'+encodeURIComponent(first.questionId);
     const trigger=[...list.querySelectorAll('a[href]')].find(a=>a.getAttribute('href')===route);
     finished=false;await openRow(trigger,true);
   };
   list.addEventListener('click',e=>{
     const row=e.target.closest('[data-inline-assignment]');
-    if(!row||e.target.closest('input,button,details,summary'))return;
+    if(!row||e.target.closest('input,button,summary'))return;
+    if(deskShell.hasAttribute('data-selecting')){e.preventDefault();row.querySelector('[data-pick]').click();return;}
     const trigger=e.target.closest('a[href]')||row.querySelector('h2 a[href]');
     if(!trigger)return;
     memory.set({selected:trigger.getAttribute('href'),top:main.scrollTop});
     if(trigger.target==='_blank'||!trigger.hash.startsWith('#mistakes/')||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
     e.preventDefault();void openRow(trigger);
   });
-  state.viewCleanup=()=>{closed=true;pendingLink?.removeEventListener('click',leaveDesk);compact.removeEventListener('change',adjustFilters);releaseFilter();desk.destroy();clearTimeout(reviewTimer);if(active){active.local.routeVersion++;active.local.viewCleanup?.();active=null;setFocusDesk(false);setRail(true);}};
-  state.restoreView=()=>{main.scrollTo({top:memory.get('top',0),behavior:'instant'});const a=[...list.querySelectorAll('a')].find(a=>a.getAttribute('href')===memory.get('selected',''));a?.focus({preventScroll:true});};
+  state.viewCleanup=()=>{closed=true;pendingLink?.removeEventListener('click',leaveDesk);desk.destroy();clearTimeout(reviewTimer);if(active){active.local.routeVersion++;active.local.viewCleanup?.();active=null;setFocusDesk(false);}};
+  state.restoreView=()=>{if(active)return;main.scrollTo({top:memory.get('top',0),behavior:'instant'});const a=[...list.querySelectorAll('a')].find(a=>a.getAttribute('href')===memory.get('selected',''));a?.focus({preventScroll:true});};
   if(requested){
     const target=[...list.querySelectorAll('a')].find(a=>a.hash==='#mistakes/'+encodeURIComponent(assignmentId)+'/'+encodeURIComponent(questionId));
     if(target)await openRow(target);

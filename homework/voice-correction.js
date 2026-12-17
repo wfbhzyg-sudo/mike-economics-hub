@@ -6,9 +6,9 @@ const cancel=line('M6 6l12 12M18 6 6 18');
 let playing;
 function style(){
  if(document.querySelector('link[data-voice-style]'))return;
- const tag=document.createElement('link');tag.rel='stylesheet';tag.href='/homework/voice-correction.css?v=20261216-polish';tag.dataset.voiceStyle='';document.head.append(tag);
+ const tag=document.createElement('link');tag.rel='stylesheet';tag.href='/homework/voice-correction.css?v=20261217-feedback';tag.dataset.voiceStyle='';document.head.append(tag);
 }
-export function renderVoices(host,clips=[],{query='',edit,remove,caption='语音转写'}={}){
+export function renderVoices(host,clips=[],{query='',edit,remove,caption='语音转写',teacher=false}={}){
  if(!clips.length)return ()=>{};
  style();
  const list=document.createElement('div');list.className='vc-list';host.append(list);
@@ -21,7 +21,7 @@ export function renderVoices(host,clips=[],{query='',edit,remove,caption='语音
  watcher.observe(document.body,{childList:true,subtree:true});
  for(const clip of clips){
    const box=document.createElement('section');box.className='vc-clip';
-   const label=edit?'语音转文字（可点击微调）':caption;
+   const label=teacher?'文字补充（选填）':edit?'语音转文字（可点击微调）':caption;
    box.innerHTML=`<div class="vc-line"><div class="vc-bubble"><button class="vc-play" type="button" aria-label="播放语音">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 10q2 2 0 4"/><path d="M10 7q5 5 0 10"/><path d="M15 4q8 8 0 16"/></svg><span></span></button>
     <input type="range" aria-label="语音播放进度" min="0" max="1000" value="0"></div>
@@ -50,7 +50,7 @@ export function renderVoices(host,clips=[],{query='',edit,remove,caption='语音
      const field=document.createElement('label');field.textContent=label;box.append(field);
      const text=document.createElement(edit?'textarea':'p');field.append(text);
      if(edit){
-       text.rows=2;text.maxLength=4000;text.placeholder='可留空，老师会听取原声';
+       text.rows=2;text.maxLength=4000;text.placeholder=teacher?'可留空，学生可以直接听录音':'可留空，老师会听取原声';
        text.value=clip.transcript||'';
        text.oninput=e=>{e.stopPropagation();edit(clip,text.value)};
      }else text.textContent=clip.transcript;
@@ -59,7 +59,7 @@ export function renderVoices(host,clips=[],{query='',edit,remove,caption='语音
  return release;
 }
 
-export function mountVoice(tools,{initial=[],csrf,api,changed,blocked}){
+export function mountVoice(tools,{initial=[],csrf,api,changed,blocked,teacher=false}){
  style();
  const clips=structuredClone(initial),host=document.createElement('section');
  host.className='vc-editor';
@@ -74,7 +74,7 @@ export function mountVoice(tools,{initial=[],csrf,api,changed,blocked}){
  const busy=()=>!!job||uploading;
  function redraw(){
    release?.();area.replaceChildren();
-   release=renderVoices(area,clips,{edit:(clip,value)=>{clip.transcript=value;changed()},remove:clip=>{
+   release=renderVoices(area,clips,{teacher,edit:(clip,value)=>{clip.transcript=value;changed()},remove:clip=>{
      clips.splice(clips.indexOf(clip),1);message.textContent='';redraw();changed();
    }});
  }
@@ -100,12 +100,12 @@ export function mountVoice(tools,{initial=[],csrf,api,changed,blocked}){
      const durationSec=Math.min(120,Math.max(1,Math.round(j.elapsed)));
      const bytes=new Blob(j.chunks,{type:j.recorder.mimeType});
      if(!bytes.size||bytes.size>8388608)throw Error('录音为空或超过 8 MB，请重新录制。');
-     const res=await fetch('/api/homework/files?purpose=correction-audio&durationSec='+durationSec,{
+     const res=await fetch('/api/homework/files?purpose='+(teacher?'teacher-feedback':'correction-audio')+'&durationSec='+durationSec,{
        method:'POST',headers:{'X-CSRF-Token':csrf},body:await bytes.arrayBuffer(),signal:AbortSignal.timeout(30000)});
      const data=await res.json();if(!res.ok)throw Error(data.error||'保存录音失败');
      if(disposed)return;
      const clip={fileId:data.file.id,mime:data.file.mime,durationSec,transcript:j.words,waveform:j.samples};
-     clips.push(clip);redraw();changed();message.textContent='正在转文字…';
+     clips.push(clip);redraw();changed();if(teacher){message.textContent='已加入本页草稿，发布后学生可听。';return}message.textContent='正在转文字…';
      const result=await api('files/'+encodeURIComponent(clip.fileId)+'/transcribe',{method:'POST',body:{}}).catch(()=>null);
      if(disposed||!clips.includes(clip))return;
      const field=area.querySelectorAll('textarea')[clips.indexOf(clip)];
@@ -162,7 +162,7 @@ export function mountVoice(tools,{initial=[],csrf,api,changed,blocked}){
        j.analyser=ctx.createAnalyser();j.analyser.fftSize=256;j.data=new Uint8Array(256);
        ctx.createMediaStreamSource(stream).connect(j.analyser);ctx.resume().catch(()=>{});
      }catch{j.analyser=null}
-     listen(j);hud.hidden=false;tick(j);j.timer=setInterval(()=>tick(j),80);
+     if(!teacher)listen(j);hud.hidden=false;tick(j);j.timer=setInterval(()=>tick(j),80);
    }catch{if(job===j){end(true);message.textContent='请在安全连接下允许使用麦克风，或切换到文字、手写订正。'}}
  }
  hold.oncontextmenu=e=>e.preventDefault();
@@ -184,6 +184,7 @@ export function mountVoice(tools,{initial=[],csrf,api,changed,blocked}){
  const interrupt=()=>{if(job){end(true);message.textContent='录音已中断，请重录。'}};
  const visibility=()=>{if(document.hidden)interrupt()};
  document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',interrupt);
- return {busy,async flush(){interrupt();await pending},snapshot:()=>structuredClone(clips),show(on){actions.hidden=!on;if(!on)interrupt()},
+ return {busy,replace(next){if(busy())return;clips.splice(0,clips.length,...structuredClone(next));redraw();changed()},async flush(){interrupt();await pending},snapshot:()=>structuredClone(clips),show(on){actions.hidden=!on;if(!on)interrupt()},
    destroy(){disposed=true;interrupt();release?.();window.removeEventListener('pagehide',interrupt);document.removeEventListener('visibilitychange',visibility)}};
 }
+export {style as voiceStyle};
