@@ -49,6 +49,31 @@ for(const engine of ['chromium','webkit']){
    if(await first('[data-lesson-topic]').isVisible())await click('[data-lesson-topic]');
    await click('[data-full-lesson]');
    await click('[data-origin-back]');await first('.v3-studio').waitFor();
+   let writes=0;
+   await p.route('**/api/homework/**',async r=>{
+     if(r.request().method()!=='GET'){writes++;return r.fulfill({status:409,json:{error:'Unexpected write'}})}
+     if(r.request().url().includes('/learning?')){
+       const response=await r.fetch(),data=await response.json();
+       for(const m of data.mistakes.flatMap(g=>[g,...(g.occurrences||[])])){
+         if(m.assignmentId==='a01'&&m.questionId==='q5')Object.assign(m,{progressStatus:'verified',status:'verified',verification:{status:'passed',revision:2}});
+       }
+       return r.fulfill({json:{...data,reviewTools:{books:1,bookmarks:4}}});
+     }
+     if(r.request().url().includes('/self-practice/recall'))return r.fulfill({json:{}});
+     return r.fallback();
+   });
+   await p.goto(base+'#mistakes/a01/q5/edit');
+   await first('.v3-rehearse > button').click();
+   await first('.v3-scratch textarea').fill('独立试写');
+   await click('.v3-scratch div button');
+   if(process.env.CAPTURE_DIR)await p.screenshot({path:process.env.CAPTURE_DIR+'/'+engine+'-'+width+'-rehearse.png'});
+   await click('.v3-scratch > button');
+   await first('.v3-rehearse > button').click();
+   assert.equal(await first('.v3-scratch textarea').inputValue(),'');
+   await click('.v3-scratch > button');
+   await p.goto(base+'#mistakes');await first('.v3-links').waitFor();
+   assert.match(await first('.v3-links').innerText(),/错题册\s*\(1\)[\s\S]*书签\s*\(4\)/);
+   assert.equal(writes,0);
    assert.deepEqual(errors,[]);
    console.log(engine,width,'PASS pick, book return, bookmark original, assignment scope, lesson return');
    await p.close();
