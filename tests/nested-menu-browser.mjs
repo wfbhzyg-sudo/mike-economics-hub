@@ -1,0 +1,137 @@
+// Local ui-preview only. Exercise the actual buttons and the focus chain on dismissal.
+import assert from 'node:assert/strict';
+const pw = await import(process.env.PLAYWRIGHT_MODULE_URL || 'playwright');
+const origin = 'http://127.0.0.1:' + Number(process.argv[2] || 18836);
+
+async function check(browser, width, height, touch) {
+  const page = await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,
+    reducedMotion:width===320?'reduce':'no-preference'});
+  const errors = [];
+  page.on('pageerror', e=>errors.push(e.message));
+  page.setDefaultTimeout(6000);
+  const first = s => page.locator(s).first();
+  const settle = () => page.waitForTimeout(260);
+  const escape = async () => {await page.keyboard.press('Escape');await settle();};
+  const focused = async s => assert(await first(s).evaluate(e=>e===document.activeElement),s+' lost focus');
+  async function press(s) {
+    const el=first(s);
+    await el.waitFor();
+    await el.scrollIntoViewIfNeeded();
+    await settle();
+    const [x,y,hit]=await el.evaluate(e=>{
+      const r=e.getBoundingClientRect(), x=r.x+r.width/2, y=r.y+r.height/2;
+      return [x,y,e.contains(document.elementFromPoint(x,y))];
+    });
+    assert(hit,s+' covered at '+[width,x,y]);
+    if(touch) await page.touchscreen.tap(x,y);
+    else await page.mouse.click(x,y);
+    await settle();
+  }
+  async function panel(s, name, anchor) {
+    await first(s).waitFor();
+    await settle();
+    const problem=await first(s).evaluate((e,anchor)=>{
+      const r=e.getBoundingClientRect(),shell=document.body.getBoundingClientRect();
+      if(r.left < -1 || r.top < -1 || r.right>innerWidth+1 || r.bottom>innerHeight+1 ||
+        e.scrollWidth>e.clientWidth+1 || r.height<40)return 'bounds '+JSON.stringify(r);
+      if(anchor){
+        const a=document.querySelector(anchor).getBoundingClientRect();
+        if(r.left<shell.left-1||r.right>shell.right+1||r.top<a.bottom&&r.bottom>a.top)return 'detached or overlapping '+JSON.stringify([r,a]);
+      }
+    },anchor);
+    assert(!problem,name+' '+width+' '+problem);
+    if(process.env.NESTED_CAPTURE)await page.screenshot({path:process.env.NESTED_CAPTURE+'/'+width+'-'+name+'.png'});
+  }
+  try{
+    await page.goto(origin+'/homework/#assignments');
+    const filters='[popovertarget=v2-filters]';
+    await press(filters);
+    await panel('#v2-filters:popover-open','filters',filters);
+    if(width===390){
+      await page.setViewportSize({width:844,height:390});await settle();
+      await panel('#v2-filters:popover-open','rotate',filters);
+      await page.setViewportSize({width,height});await settle();
+    }
+    await escape();
+    await press('[data-filter=done]');
+    const card='.assignment-card[data-state=done] footer a.primary';
+    await press(card);
+    await panel('.v2-receipt[open]','receipt');
+    await press('[aria-label=关闭回执]');
+    await focused(card);
+
+    await page.goto(origin+'/homework/#mistakes');
+    await first('.mistake-row').waitFor();
+    const extra='[data-filter-more]',batch='[data-menu]';
+    const compact=await first(extra).isVisible();
+    if(compact)await press(extra);
+    await press(batch);
+    await panel('#v3-batch:popover-open','batch',batch);
+    await press('[data-whole-paper]');
+    await panel('.cb-dialog[open]','book');
+    await press('.cb-dialog [data-close]');
+    await focused(batch);
+    await press(batch);
+    await press('[data-batch]');
+    if(compact)await press(extra);
+    await press('[data-cancel-pick]');
+    await focused(compact?extra:batch);
+    if(compact){
+      await press(extra);await press(batch);await escape();
+      assert.equal(await first(extra).getAttribute('aria-expanded'),'true');
+      await first('#mistake-search').focus();
+      await escape();await focused(extra);
+      assert.equal(await first(extra).getAttribute('aria-expanded'),'false');
+    }
+    await page.goto(origin+'/teacher/#classes');
+    await first('#roster-table').waitFor();
+    if(await first('.teacher-dock-more').isVisible()){
+      await press('.teacher-dock-more');await panel('#more-menu[open]','more');
+      await first('#more-menu').evaluate(e=>e.scrollTop=e.scrollHeight);
+      await settle();
+      assert(await first('#more-menu header').evaluate(e=>e.getBoundingClientRect().top>=e.parentElement.getBoundingClientRect().top-1));
+      await press('#more-menu [data-close]');await focused('.teacher-dock-more');
+    }
+    const settings='.class-settings > summary';
+    await press(settings);await panel('.tw-class-menu','class',settings);
+    await escape();await focused(settings);
+    await press(settings);await press('[data-rename]');
+    await panel('.ui-decision[open]','rename');
+    await press('.ui-decision [value=cancel]');await focused(settings);
+    await press('[data-manage]');await panel('#account-drawer[open]','account');
+    await press('#account-detach');await panel('.ui-decision[open]','detach');
+    await press('.ui-decision [value=cancel]');await focused('#account-detach');
+    await press('.tw-drawer-head [data-close-account]');await focused('[data-manage]');
+
+    await page.goto(origin+'/teacher/#work/assignments');
+    const more='[data-more]';
+    await press(more);await panel('#work-dialog[open]','actions');
+    await press('#work-dialog [data-delete]');await panel('#work-dialog[open]','archive');
+    await press('#work-dialog [data-cancel]');await focused(more);
+    await page.route('**/assignments/*?view=maximum',r=>r.fulfill({json:{assignment:{title:'练习',maxPoints:10,published:true}}}));
+    await press(more);await press('#work-dialog [data-maximum]');
+    await first('[name=publishedMaximum]').waitFor();
+    await panel('#work-dialog[open]','score');await escape();await focused(more);
+    await page.goto(origin+'/teacher/#analytics');
+    await first('#lo-page').waitFor();await settle();
+    const title='.lo-work-title-trigger:visible';
+    if(await first(title).isVisible()){
+      await press(title);await panel('.lo-work-title[open]','title');
+      await escape();await focused(title);
+    }
+    assert.deepEqual(errors,[]);
+    console.log('PASS',width,height);
+  }finally{await page.close();}
+}
+let failed=false;
+for(const engine of ['webkit','chromium']){
+  const browser=await pw[engine].launch({executablePath:process.env[engine.toUpperCase()+'_EXECUTABLE_PATH']});
+  const sizes=engine==='webkit'?[[320,568],[390,844],[844,390],[834,1194],[1194,834]]:[[1440,900]];
+  try{
+    await Promise.all(sizes.map(async ([width,height])=>{
+      try{await check(browser,width,height,engine==='webkit');}
+      catch(e){console.error(width,e);failed=true;}
+    }));
+  }finally{await browser.close();}
+}
+if(failed)process.exitCode=1;

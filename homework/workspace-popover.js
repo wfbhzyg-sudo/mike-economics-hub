@@ -36,3 +36,69 @@ export function anchorWorkspacePopover(trigger, panel, {follow = false, minSpace
   panel.addEventListener('beforetoggle', toggle);
   return () => { stop(); panel.removeEventListener('beforetoggle', toggle); };
 }
+
+// Keep contextual menus visible inside narrow and independently scrolling readers.
+export function menuPlacement(anchor, size, viewport) {
+  const gap = 6, edge = 8;
+  const leftEdge = viewport.left || 0, topEdge = viewport.top || 0;
+  const width = Math.min(size.width, Math.max(0, viewport.width - edge * 2));
+  const below = topEdge + viewport.height - anchor.bottom - gap - edge;
+  const above = anchor.top - topEdge - gap - edge;
+  const upward = below < size.height && above > below;
+  const maxHeight = Math.max(0, Math.min(viewport.height - 2 * edge, upward ? above : below));
+  const height = Math.min(size.height, maxHeight);
+  const top = upward ? anchor.top - gap - height : anchor.bottom + gap;
+  return {left: Math.max(leftEdge + edge, Math.min(anchor.right - width, leftEdge + viewport.width - width - edge)),
+    top: Math.max(topEdge + edge, Math.min(top, topEdge + viewport.height - edge - height)),
+    width, maxHeight};
+}
+
+// A phone shell can be narrower than the visual viewport in landscape.
+export function positionMenu(trigger, panel, width) {
+  const view = window.visualViewport;
+  const shell = document.body.getBoundingClientRect();
+  const x = view?.offsetLeft || 0;
+  const left = Math.max(x, shell.left);
+  const right = Math.min(x + (view?.width || innerWidth), shell.right);
+  const viewport = {left, width:right-left, top:view?.offsetTop || 0, height:view?.height || innerHeight};
+  const anchor = trigger.getBoundingClientRect();
+  const style = panel.style;
+  style.width = Math.min(width, Math.max(0, viewport.width - 16)) + 'px';
+  const height = panel.scrollHeight + panel.offsetHeight - panel.clientHeight;
+  const p = menuPlacement(anchor, {width, height}, viewport);
+  Object.assign(style, {position:'fixed', inset:'auto', margin:'0', left:p.left+'px', top:p.top+'px',
+    maxHeight:p.maxHeight+'px', overflowY:'auto', zIndex:'150'});
+  panel.toggleAttribute('data-popover-above', p.top < anchor.top);
+}
+
+// Keep native light dismissal and Escape. Only track layout while open.
+export function bindActionMenu(trigger, panel, width) {
+  let tracking, frame;
+  function stop() {
+    tracking?.abort();
+    cancelAnimationFrame(frame);
+  }
+  function place() {
+    if (!panel.matches(':popover-open')) return;
+    if (!trigger.getClientRects().length) return panel.hidePopover();
+    positionMenu(trigger, panel, width);
+  }
+  function queue(event) {
+    if (event.target === panel) return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(place);
+  }
+  function toggle(event) {
+    stop();
+    if (event.newState !== 'open') return;
+    tracking = new AbortController();
+    const options = {signal:tracking.signal, passive:true};
+    window.addEventListener('resize', queue, options);
+    window.visualViewport?.addEventListener('resize', queue, options);
+    window.visualViewport?.addEventListener('scroll', queue, options);
+    document.addEventListener('scroll', queue, {...options,capture:true});
+    frame = requestAnimationFrame(place);
+  }
+  panel.addEventListener('beforetoggle', toggle);
+  return () => {stop();panel.removeEventListener('beforetoggle', toggle);};
+}

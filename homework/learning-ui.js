@@ -1,3 +1,4 @@
+import {bindActionMenu} from './workspace-popover.js?v=menus-20261217';
 import {mountStudio,mistakeCard,bucket,rankPending} from './mistake-studio.js';
 import {source as origin,returnToSource} from './student-navigation.js';
 import {showTeacherClips} from './teacher-voice.js';
@@ -449,7 +450,7 @@ export function createLearningUI(ctx){
     <div class="v3-control">
       ${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}
       <nav class="md-topics" aria-label="章节"></nav>
-      <button type="button" data-filter-more aria-expanded="false" aria-label="搜索和筛选">筛选</button><div class="v3-filter">
+      <button type="button" data-filter-more aria-controls="mistake-filters" aria-expanded="false" aria-label="搜索和筛选">筛选</button><div id="mistake-filters" class="v3-filter">
         <input id="mistake-search" type="search" aria-label="搜索错题" placeholder="搜索题目或知识点">
         <select id="mistake-assignment" aria-label="按作业筛选"></select>
         <select hidden id="mistake-state"><option value="">全部</option><option value="todo">待订正</option><option value="review">待验收</option><option value="verified">已过关</option><option value="mastered">已掌握（自评）</option><option value="submitted">已提交订正</option></select>
@@ -469,13 +470,19 @@ export function createLearningUI(ctx){
   const total=key=>Number.isInteger(data.reviewTools?.[key])?' ('+data.reviewTools[key]+')':'';
   links.innerHTML=link('mistakes/books','错题册'+total('books'))+link('mistakes/bookmarks','书签'+total('bookmarks'));views.after(links);
   const extra=$('[data-filter-more]');
-  extra.onclick=()=>extra.setAttribute('aria-expanded',String(extra.getAttribute('aria-expanded')!=='true'));
   const menu=$('#v3-batch');
-  menu.addEventListener('beforetoggle',e=>{
-    if(e.newState==='open'){
-      const b=$('[data-menu]').getBoundingClientRect();
-      menu.style.cssText='top:'+(b.bottom+6)+'px;right:'+Math.max(8,innerWidth-b.right)+'px';
-    }
+  const unbindBatch=bindActionMenu($('[data-menu]'),menu,208);
+  function expandFilters(open){
+    extra.setAttribute('aria-expanded',String(open));
+    extra.textContent=open?'收起筛选':'筛选';
+    extra.setAttribute('aria-label',open?'收起筛选':'搜索和筛选');
+  }
+  extra.onclick=()=>expandFilters(extra.getAttribute('aria-expanded')!=='true');
+  extra.parentElement.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||e.isComposing||e.defaultPrevented||menu.matches(':popover-open'))return;
+    if(!extra.getClientRects().length||extra.getAttribute('aria-expanded')!=='true')return;
+    if(e.target!==extra&&!e.target.closest('.v3-filter'))return;
+    e.preventDefault();expandFilters(false);extra.focus({preventScroll:true});
   });
   $('#mistake-search').value=memory.get('query','');
   $('#mistake-state').value=memory.get('v3status','todo');
@@ -781,7 +788,7 @@ export function createLearningUI(ctx){
     if(trigger.target==='_blank'||!trigger.hash.startsWith('#mistakes/')||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
     e.preventDefault();void openRow(trigger);
   });
-  state.viewCleanup=()=>{closed=true;pendingLink?.removeEventListener('click',leaveDesk);desk.destroy();clearTimeout(reviewTimer);if(active){active.local.routeVersion++;active.local.viewCleanup?.();active=null;setFocusDesk(false);}};
+  state.viewCleanup=()=>{closed=true;pendingLink?.removeEventListener('click',leaveDesk);unbindBatch();desk.destroy();clearTimeout(reviewTimer);if(active){active.local.routeVersion++;active.local.viewCleanup?.();active=null;setFocusDesk(false);}};
   state.restoreView=()=>{if(active)return;main.scrollTo({top:memory.get('top',0),behavior:'instant'});const a=[...list.querySelectorAll('a')].find(a=>a.getAttribute('href')===memory.get('selected',''));a?.focus({preventScroll:true});};
   if(requested){
     const target=[...list.querySelectorAll('a')].find(a=>a.hash==='#mistakes/'+encodeURIComponent(assignmentId)+'/'+encodeURIComponent(questionId));

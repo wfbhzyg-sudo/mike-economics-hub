@@ -31,7 +31,7 @@ export function openWorkspaceDialog(dialog, trigger = document.activeElement) {
 }
 
 let activeDecision;
-function ask(title, {message, value, confirmLabel = '确认', cancelLabel = '取消'} = {}) {
+function ask(title, {message, value, confirmLabel = '确认', cancelLabel = '取消', trigger} = {}) {
   // A second navigation or button press cannot share the first approval.
   if (activeDecision) return Promise.resolve(null);
   const dialog = document.createElement('dialog');
@@ -62,7 +62,7 @@ function ask(title, {message, value, confirmLabel = '确认', cancelLabel = '取
   });
   document.body.append(dialog);
   activeDecision = dialog;
-  openWorkspaceDialog(dialog);
+  openWorkspaceDialog(dialog,trigger);
   if (editing) input.select();
   return new Promise(resolve => {
     dialog.addEventListener('close', () => {

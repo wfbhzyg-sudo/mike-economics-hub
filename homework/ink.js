@@ -1,7 +1,7 @@
 import {inkExporter,hasInk} from './ink-export.js';
 import {paperText} from './paper-text.js';
 import {mountNotabilityDesk,readNotabilityPrefs,NOTABILITY_INK_COLORS} from './writing-desk.js';
-import {anchorWorkspacePopover} from './workspace-popover.js';
+import {anchorWorkspacePopover} from './workspace-popover.js?v=menus-20261217';
 import {fitPhoneSheet} from './phone-layout.js';
 import {openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
 import {shapePoints,dashedSegments,touches,erasePartialStrokes,sameAnswerSheet,positionedAnswerText} from './ink-geometry.js';

@@ -1,6 +1,6 @@
 import {examChanged,requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
 import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js';
-import {removeClosedDialog} from './workspace-dialogs.js';
+import {openWorkspaceDialog,removeClosedDialog} from './workspace-dialogs.js';
 import {flaggedBookmarks} from './student-actions.js';
 import {subjectIds,subjectInfo,isSubject} from './subject-catalog.js';
 import {paperDownload} from './paper-download.js';
@@ -220,7 +220,7 @@ export function createSelfPracticeUI(ctx) {
       },{once:true});
       actions.querySelector('[data-cancel]').onclick=()=>dialog.close();
       applyButton.onclick=()=>dialog.close('apply');
-      paint();dialog.showModal();
+      paint();openWorkspaceDialog(dialog,openSettings);
       (countHost.querySelector('[aria-pressed=true]:not(:disabled)')||applyButton).focus();
     };
     const paint = () => {
@@ -408,6 +408,7 @@ export function createSelfPracticeUI(ctx) {
   function showHistory(attempts,unfinishedUrl='') {
     const dialog = document.createElement('dialog');
     dialog.className = 'sp-dialog sp-history';
+    dialog.setAttribute('aria-label',unfinishedUrl?'未交卷的模考':'全部模考记录');
     dialog.innerHTML = `<header><h2>${unfinishedUrl?'未交卷的模考':'全部模考记录'}</h2><button type="button" class="sp-icon" data-close aria-label="关闭">×</button></header>
       <div class="sp-history-body">${unfinishedUrl&&!attempts.length?'<p class="sp-empty">本学科没有未交卷的模考。</p>':recentMarkup(attempts,h)}
       ${unfinishedUrl&&attempts.length===30?'<button class="link" data-more-papers>加载更多</button>':''}</div>`;
@@ -434,7 +435,7 @@ export function createSelfPracticeUI(ctx) {
       if (['created','active'].includes(button.dataset.status)) void requestExamFullscreen();
       go((button.dataset.status === 'submitted' ? 'self-practice/result/' : 'self-practice/attempt/') + encodeURIComponent(id));
     });
-    dialog.showModal();
+    openWorkspaceDialog(dialog,main.querySelector(unfinishedUrl?'[data-unfinished]':'[data-history]'));
   }
 
   async function runAttempt(id, resume=false) {

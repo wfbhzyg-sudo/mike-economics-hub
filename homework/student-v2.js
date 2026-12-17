@@ -1,3 +1,4 @@
+import {openWorkspaceDialog} from './workspace-dialogs.js';
 import {installTrail} from './student-navigation.js';
 import {showFeedback} from './teacher-voice.js';
 import {handdrawnIcon as icon} from './handdrawn-icons.js';
@@ -103,9 +104,9 @@ export function studentShell({main,dock,state,api,post,h,account,initialHome}){
   window.addEventListener('student:correction',()=>void refresh(true),options);
   window.addEventListener('student:mistakes-data',e=>{if(Array.isArray(e.detail)){++tick;refreshInFlight=null;lastRefreshAt=Date.now();numbers(e.detail);}},options);
   window.addEventListener('hashchange',()=>sheet?.close(),options);
-  function open(id,mock=false){
+  function open(id,mock=false,trigger){
     sheet?.close();
-    sheet=openReceipt({id,mock,main,api,post,state,h});
+    sheet=openReceipt({id,mock,main,api,post,state,h,trigger});
   }
   main.addEventListener('click',e=>{
     const card=e.target.closest('.assignment-card');
@@ -113,7 +114,7 @@ export function studentShell({main,dock,state,api,post,h,account,initialHome}){
     const target=e.target.closest('a')||(card.dataset.state==='done'&&!window.getSelection()?.toString()?card.querySelector('a.card-title'):null);
     if(!target||!target.matches('a.card-title,footer a.primary')||card.dataset.state!=='done')return;
     const match=target?.hash.match(/^#(result|self-practice\/result)\/([^/?]+)/);
-    if(match){e.preventDefault();open(decodeURIComponent(match[2]),match[1]!=='result');}
+    if(match){e.preventDefault();open(decodeURIComponent(match[2]),match[1]!=='result',target);}
   },options);
   state.openReceipt=open;
   return {
@@ -151,7 +152,7 @@ export function studentShell({main,dock,state,api,post,h,account,initialHome}){
   };
 }
 
-function openReceipt({id,mock,main,api,post,state,h}){
+function openReceipt({id,mock,main,api,post,state,h,trigger}){
   const dlg=document.createElement('dialog'), key=encodeURIComponent(id), abort=new AbortController();
   dlg.dataset.receipt=id;dlg.dataset.mock=String(mock);dlg.className='v2-receipt';dlg.setAttribute('aria-label','批改回执');
   dlg.innerHTML='<header><strong>批改回执</strong><button aria-label="关闭回执">'+icon('close')+'</button></header><section role="status">正在读取成绩…</section><footer></footer>';
@@ -159,11 +160,11 @@ function openReceipt({id,mock,main,api,post,state,h}){
   document.body.append(dlg);
   dlg.querySelector('button').onclick=()=>dlg.close();
   dlg.onclick=e=>{
-    if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientY<r.top)dlg.close();}
+    if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();}
     if(e.target.closest('a[href^="#"]'))dlg.close();
   };
   dlg.onclose=()=>{abort.abort();dlg.remove();};
-  dlg.showModal();
+  openWorkspaceDialog(dlg,trigger);
   const path=mock?'self-practice/result/':'result/';
   foot.innerHTML='<a href="#'+path+key+'">查看完整原卷</a>';
   Promise.all([api(mock?'self-practice/attempts/'+key+'/result':'submissions/'+key+'?receipt=1',{signal:abort.signal}),
@@ -194,7 +195,7 @@ function openReceipt({id,mock,main,api,post,state,h}){
       const {openBooks}=await import('./correction-books.js');
       if(!dlg.open)return;
       dlg.close();
-      openBooks({ctx:{main,h,api,post,state},assignmentId:aid,onRefresh:()=>window.dispatchEvent(new Event('student:correction'))});
+      openBooks({ctx:{main,h,api,post,state},assignmentId:aid,trigger,onRefresh:()=>window.dispatchEvent(new Event('student:correction'))});
     };
     const btn=host.querySelector('[data-frq]');
     if(btn)btn.onclick=async()=>{

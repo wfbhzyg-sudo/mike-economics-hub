@@ -62,7 +62,9 @@ export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
  batch.onclick=()=>{batch.closest('[popover]').hidePopover();select(true);};
  $('[data-cancel-pick]').onclick=()=>{
    basket.clear();list.querySelectorAll('[data-pick]').forEach(b=>b.checked=false);
-   select(false);$('[data-menu]').focus();
+   select(false);
+   const menu=$('[data-menu]');
+   (menu.getClientRects().length?menu:$('[data-filter-more]')).focus();
  };
  const basket=new Map();
  const storage='correction-basket:'+state.user.id;
@@ -90,13 +92,13 @@ export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
    topics.layout();
  }
  rail.onclick=e=>{const t=e.target.closest('[data-topic]')?.dataset.topic;if(t)selectTopic(t);};
- $('[data-make-book]').onclick=()=>{closeBook=openBooks({ctx,selection:basket,onRefresh});};
+ $('[data-make-book]').onclick=()=>{closeBook=openBooks({ctx,selection:basket,trigger:$('[data-make-book]'),onRefresh});};
  $('[data-whole-paper]')?.addEventListener('click',()=>{
    const sources=new Map();
    for(const group of scoped)for(const row of [group,...(group.occurrences||[])]){
      if(row.source!=='mock'&&!returnedOnlyBlocked(row.correctionIntake,row.verification?.status)&&!correctionDeadlinePassed(row.correctionDueAt)&&!row.pendingUpdate&&!['passed','manual','queued','running'].includes(row.verification?.status))sources.set(row.assignmentId,row.assignmentTitle);
    }
-   $('#v3-batch').hidePopover();closeBook=openBooks({ctx,assignments:sources,onRefresh});
+   $('#v3-batch').hidePopover();closeBook=openBooks({ctx,assignments:sources,trigger:$('[data-menu]'),onRefresh});
  });
 
  const rowFor=el=>el.closest('[data-inline-assignment]');
