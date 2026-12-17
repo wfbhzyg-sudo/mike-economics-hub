@@ -250,42 +250,102 @@ html body[data-phone-shell="student"] .uw-stem-toolbar > .question-tools[data-ph
   display: none !important;
 }
 
-html body[data-phone-shell="student"] .uw-stem-toolbar > .question-menu-toggle {
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  margin-left: auto;
-  min-height: 30px !important;
-  height: 30px;
-  padding: 0 10px !important;
-  border-radius: 8px;
-  border: 1px solid #cad7d2;
-  background: #ffffff;
-  color: #1e374a;
-  font: 600 12.5px/1 system-ui;
+/* All visible question actions share one geometry, including the phone menu. */
+.uw-stem-toolbar:has(.uw-request) {
+  --stem-button-width: 98px;
+  --stem-button-padding: 8px;
+  column-gap: 8px;
 }
-
-/* Uniform 30px Pill Styling Across ALL Desktop/Tablet Stem Tool Buttons & Dropdown Summaries */
+@media (pointer: coarse), (max-width: 760px) {
+  .uw-stem-toolbar:has(.uw-request) {--stem-button-height: 44px}
+}
+.uw-stem-card > .uw-stem-toolbar:has(.uw-request) > #mcq-question-heading {
+  flex: 1 1 0;
+  min-width: 58px;
+  white-space: normal;
+  line-height: 17px;
+  text-wrap: balance;
+}
+.uw-stem-card > .uw-stem-toolbar:has(.uw-request) .question-tools:not([data-phone-tools]) {
+  display: contents !important;
+}
+html body[data-phone-shell="student"] .uw-stem-toolbar > .question-menu-toggle {margin-left: auto}
+html body[data-phone-shell="student"] .uw-stem-toolbar > .question-menu-toggle,
+.uw-stem-card > .uw-stem-toolbar > button.uw-request,
 .uw-stem-card > .uw-stem-toolbar .question-tools:not([data-phone-tools]) > button:not([hidden]),
 .uw-stem-card > .uw-stem-toolbar .question-tools:not([data-phone-tools]) > :is(.mcq-study-tools, .uw-aux-tools) > summary {
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
+  flex: none;
   gap: 4px;
-  min-height: 30px !important;
-  height: 30px;
-  padding: 0 10px !important;
-  font-size: 12.5px !important;
-  font-weight: 550;
-  color: #213d4f !important;
-  background: #ffffff !important;
-  border: 1px solid #cad7d2 !important;
+  width: var(--stem-button-width, auto) !important;
+  min-width: 0;
+  min-height: var(--stem-button-height, 30px) !important;
+  height: var(--stem-button-height, 30px) !important;
+  padding: 0 var(--stem-button-padding, 10px) !important;
+  font: 600 12.5px/1 system-ui !important;
+  color: var(--stem-fg, #213d4f) !important;
+  background: var(--stem-bg, #fff) !important;
+  border: 1px solid var(--stem-line, #cad7d2) !important;
   border-radius: 8px !important;
   box-sizing: border-box;
   cursor: pointer;
   list-style: none;
   white-space: nowrap;
+}
+.uw-stem-toolbar > .uw-request {--stem-fg: #175780; --stem-bg: #eff7ff; --stem-line: #b7d3e7}
+.uw-stem-toolbar > button.uw-request[data-sent=true] {
+  --stem-fg: #345b53;
+  --stem-bg: #edf6f2;
+  --stem-line: #c2dfd5;
+  opacity: 1;
+  cursor: default;
+}
+.uw-stem-toolbar > .uw-request:focus-visible {outline: 2px solid #175780; outline-offset: 2px}
+.uw-request-picker[open] {display: grid; gap: 8px}
+.uw-request-picker button {min-height: 44px; overflow-wrap: anywhere}
+.uw-request .uw-request-compact {display: none}
+body:not([data-phone-shell="student"]) .uw-stem-card:has(.uw-request) {
+  container: question-card / inline-size;
+}
+body:not([data-phone-shell="student"]) .uw-stem-card > .uw-stem-toolbar:has(.uw-request) {
+  --stem-button-width: 92px;
+  --stem-button-padding: 5px;
+  padding-block: 2px !important;
+}
+/* A narrow desktop window keeps the full set of tools, unlike phone mode. */
+@media (max-width: 700px) {
+  body:not([data-phone-shell="student"]) .uw-stem-card > .uw-stem-toolbar:has(.uw-request) {
+    --stem-button-width: 70px;
+    --stem-button-padding: 1px;
+    column-gap: 4px;
+  }
+  body:not([data-phone-shell="student"]) .uw-stem-toolbar:has(.uw-request) > #mcq-question-heading {flex-basis: 100%}
+  body:not([data-phone-shell="student"]) .uw-request-long {display: none}
+  body:not([data-phone-shell="student"]) .uw-request-compact {display: inline}
+}
+@container question-card (max-width: 660px) {
+  body:not([data-phone-shell="student"]) .uw-stem-card > .uw-stem-toolbar:has(.uw-request) {
+    --stem-button-width: 72px;
+    --stem-button-padding: 2px;
+    column-gap: 6px;
+    padding-inline: 6px !important;
+  }
+  .uw-request .uw-request-long {display: none}
+  .uw-request .uw-request-compact {display: inline}
+}
+@container question-card (min-width: 661px) and (max-width: 700px) {
+  .uw-stem-card > .uw-stem-toolbar:has(.uw-request):has(#mcq-zoom:not([hidden])) {
+    column-gap: 6px;
+    padding-inline: 6px !important;
+  }
+}
+@container question-card (max-width: 543px) {
+  .uw-stem-card > .uw-stem-toolbar:has(.uw-request):has(#mcq-zoom:not([hidden])) > #mcq-question-heading {flex-basis: 100%}
+}
+@container question-card (max-width: 460px) {
+  .uw-stem-card > .uw-stem-toolbar:has(.uw-request) > #mcq-question-heading {flex-basis: 100%}
 }
 
 .uw-stem-card > .uw-stem-toolbar .question-tools > :is(.mcq-study-tools, .uw-aux-tools) > summary::-webkit-details-marker {

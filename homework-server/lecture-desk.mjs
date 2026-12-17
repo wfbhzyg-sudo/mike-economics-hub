@@ -1,4 +1,7 @@
 import {lectureBoard} from './lecture-board.mjs';
+import {hash} from './store.mjs';
+import {audienceClasses} from '../homework/assignment-audience.js';
+import {personalTiming} from './individual-deadlines.mjs';
 import {randomUUID} from 'node:crypto';
 import {assert,boundedText} from './validation.mjs';
 import {classKey} from '../homework/course-scope.js';
@@ -8,6 +11,66 @@ const fresh=()=>({revision:0,active:'main',lists:[{id:'main',name:'课堂题单'
 const inClass=(work,teacher,cls)=>work?.teacherId===teacher&&!work.deletedAt&&work.classIds?.some(id=>classKey(id)===cls);
 const label=(value,max)=>boundedText(value,max).trim();
 export const lectureKey=ref=>JSON.stringify([ref.source,ref.document,ref.version,ref.question]);
+
+const deskId=(teacher,cls)=>'lecture-desk:'+JSON.stringify([teacher,cls]);
+const receiptId=(a,cls,user)=>'lecture-receipt:'+hash(JSON.stringify([a.teacherId,cls,a.id,a.version||1,user.id]));
+function lectureItem(ref,title,number){
+  const {source,document,version,question}=ref;
+  const original=String(title+' · 第 '+number+' 题').slice(0,160);
+  return {source,document,version,question,key:lectureKey(ref),original,title:original,note:''};
+}
+function workQuestion(questions,id){
+  const i=(questions||[]).findIndex(q=>String(q.id)===id);
+  assert(i>=0,'原作业中找不到该题',404);
+  return {q:questions[i],number:/^\d+$/.test(id)?id:i+1};
+}
+
+// One private receipt per student, teaching class and paper version. Never expose
+// student identities on the desk or let a retry resurrect a teacher-removed item.
+export async function lectureReceipts(db,a,user){
+  const classes=audienceClasses(a,user).map(classKey);
+  const records=await Promise.all(classes.map(cls=>db.get(receiptId(a,cls,user))));
+  return records.flatMap((r,i)=>r?[{classId:classes[i],questions:r.questions}]:[]);
+}
+
+export async function requestLecture({db,a,user,input,requireAssignment}){
+  assert(user.role==='student','仅学生可申请讲解',403);
+  const cls=classKey(input?.classId),teacher=a.teacherId;
+  const eligible=work=>teacher&&teacher===work.teacherId&&work.published&&!work.deletedAt&&
+    audienceClasses(work,user).some(id=>classKey(id)===cls);
+  assert(cls&&eligible(a),'无法在这个教学班申请讲解',403);
+  const id=deskId(teacher,cls);
+  return db.tx(async c=>{
+    const work=await requireAssignment(a.id,user,c);
+    assert(eligible(work),'作业范围已变化，请重新打开',403);
+    const {opensAt}=personalTiming(work,user.id);
+    assert(!opensAt||Date.parse(opensAt)<=Date.now(),'作业尚未开放',409);
+    const version=work.version||1,question=input.questionId;
+    assert(input.version===version,'作业已更新，请重新打开',409);
+    assert(typeof question==='string'&&question,'请选择作业中的题目');
+    const {number}=workQuestion(work.rubric,question);
+    const rid=receiptId(work,cls,user);
+    const receipt=await db.get(rid,c)||{id:rid,questions:[]};
+    if(!receipt.questions.includes(question)){
+      const doc=await db.get(id,c)||{id,...fresh()};
+      const list=doc.lists.find(l=>l.id===doc.active);
+      const item=lectureItem({source:'work',document:work.id,version,question},work.title,number);
+      const row=list.items.find(r=>r.key===item.key);
+      if(row)row.requestCount=(row.requestCount||0)+1;
+      else{
+        assert(list.items.length<300,'老师的讲评题单已满，请提醒老师新建题单');
+        list.items.push({...item,requestCount:1});
+      }
+      // Appends and counters never invalidate an in-flight teacher edit or
+      // a live-board cursor acknowledgement. All writers take the same lock.
+      doc.requestRevision=(doc.requestRevision||0)+1;
+      receipt.questions.push(question);
+      await db.put('lecture-desk',doc,c);
+      await db.put('lecture-receipt',receipt,c);
+    }
+    return {requested:true};
+  },id);
+}
 
 function select(list,key){
   const i=list.items.findIndex(q=>q.key===key);
@@ -56,9 +119,9 @@ export function updateLecture(doc,b,source){
 export async function lectureDesk({db,library,publicAssignment,user,classes,availableStudents=async()=>[],route,url,method,readBody}){
   const cls=classKey(route[1]);
   assert(cls&&classes.some(c=>classKey(c.id)===cls),'无权查看该班讲评',403);
-  const id='lecture-desk:'+JSON.stringify([user.id,cls]);
+  const id=deskId(user.id,cls);
   if(route[2]==='board')return lectureBoard({db,deskId:id,user,cls,url,method,readBody});
-  const toClient=doc=>({revision:doc.revision,lists:doc.lists,active:doc.active,deletedLists:(doc.deletedLists||[]).map(l=>({id:l.id,name:l.name,count:l.items.length,deletedAt:l.deletedAt}))});
+  const toClient=doc=>({revision:doc.revision,requestRevision:doc.requestRevision||0,lists:doc.lists,active:doc.active,deletedLists:(doc.deletedLists||[]).map(l=>({id:l.id,name:l.name,count:l.items.length,deletedAt:l.deletedAt}))});
   const workCache=new Map();let members;
   const statsFor=async(refs,c)=>{
     if(!refs.some(r=>r.source==='work'))return {};
@@ -75,14 +138,12 @@ export async function lectureDesk({db,library,publicAssignment,user,classes,avai
     let a,q,number;
     if(ref.source==='work'){
       a=await workFor(ref.document,c);assert((a.version||1)===ref.version,'原作业版本已更新，请重新选题',409);
-      const i=(a.questions||[]).findIndex(q=>String(q.id)===ref.question);assert(i>=0,'原作业中找不到该题',404);q=a.questions[i];number=/^\d+$/.test(q.id)?q.id:i+1;
+      ({q,number}=workQuestion(a.questions,ref.question));
     }else{
       const bank=await library.lectureQuestion(user,ref.question,c);assert(bank.unitId===ref.document&&ref.version===0,'题库引用无效');
       a={title:bank.source||bank.unitId,questionFiles:[]};q={id:bank.id,type:bank.type,prompt:bank.stem||bank.prompt||bank.searchText||'',questionImages:bank.questionImages||[],options:(bank.options||[]).filter(x=>typeof x==='object'),maxPoints:bank.maxPoints,knowledge:bank.topic};number=bank.number||'—';
     }
-    const {source,document,version,question}=ref;
-    const original=String(a.title+' · 第 '+number+' 题').slice(0,160);
-    return {item:{source,document,version,question,key:lectureKey(ref),original,title:original,note:''},a:{title:a.title,questionFiles:a.questionFiles||[]},q,number};
+    return {item:lectureItem(ref,a.title,number),a:{title:a.title,questionFiles:a.questionFiles||[]},q,number};
   }
   if(method==='GET'){
     if(route[2]==='works'){
@@ -96,6 +157,10 @@ export async function lectureDesk({db,library,publicAssignment,user,classes,avai
     if(route[2]==='questions'){
       const a=await workFor(route[3]),version=a.version||1,refs=(a.questions||[]).map(q=>({source:'work',document:a.id,version,question:String(q.id)})),stats=await statsFor(refs);
       return {questions:(a.questions||[]).map((q,i)=>({id:String(q.id),number:/^\d+$/.test(q.id)?q.id:i+1,prompt:q.prompt,topic:q.knowledge,type:q.type,stats:stats[lectureKey(refs[i])]||null})),version};
+    }
+    if(!route[2]&&url.searchParams.has('requestsSince')){
+      const {rows}=await db.query(`SELECT data->>'requestRevision' AS token FROM ${db.table} WHERE id=$1`,[id]);
+      if((rows[0]?.token||'0')===url.searchParams.get('requestsSince'))return {unchanged:true};
     }
     const doc=await db.get(id)||fresh();
     if(route[2]==='original'){

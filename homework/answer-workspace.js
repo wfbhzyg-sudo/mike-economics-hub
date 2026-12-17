@@ -1,3 +1,4 @@
+import {classKey} from './course-scope.js';
 import {
   isExamFullscreen,
   canRequestExamFullscreen,
@@ -366,6 +367,72 @@ registerQuestionRenderer('generic', {
   },
 });
 
+// Keep lecture requests independent of answer drafts, flags and proctoring.
+function mountLectureRequest({assignment:a,classes,api,post},toolsHost,current,isLocked,toast){
+  const ids=[...new Set(a.classIds.map(classKey))];
+  const sent=new Set((a.lectureReceipts||[]).flatMap(r=>r.questions));
+  const pending=new Set();
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='uw-request';
+  button.setAttribute('aria-live','polite');
+  toolsHost.before(button);
+  let picker;
+  function update(){
+    const id=String(current().id),done=sent.has(id),sending=pending.has(id);
+    button.disabled=isLocked()||done||sending;
+    button.dataset.sent=String(done);
+    const label=done?'已请求讲解':sending?'正在发送…':'需要老师讲解';
+    if(button.getAttribute('aria-label')===label)return;
+    button.setAttribute('aria-label',label);
+    if(done||sending)button.textContent=label;
+    else button.innerHTML='<span class="uw-request-long">需要老师讲解</span><span class="uw-request-compact">请老师讲解</span>';
+  }
+  async function send(questionId,classId){
+    if(isLocked()||pending.has(questionId)||sent.has(questionId))return;
+    pending.add(questionId);
+    update();
+    try{
+      const result=await post('assignments/'+encodeURIComponent(a.id)+'/lecture-request',{questionId,classId,version:a.version||1});
+      if(!result.requested)throw Error('请重试');
+      sent.add(questionId);
+      if(button.isConnected)toast('已加入老师的讲评题单');
+    }catch(e){
+      if(button.isConnected)toast(e.status&&e.status<500?e.message:'还没确认老师收到，请再点一次');
+    }finally{
+      pending.delete(questionId);
+      if(button.isConnected)update();
+    }
+  }
+  button.onclick=async()=>{
+    const question=String(current().id);
+    if(ids.length===1)return send(question,ids[0]);
+    // A student can belong to more than one audience of the same assignment.
+    // Never broadcast a request to every class or infer a class from homeroom.
+    const covers=rows=>ids.every(id=>rows?.some(c=>classKey(c.id)===id));
+    if(!covers(classes))classes=(await api('classes').catch(()=>({classes:[]}))).classes;
+    if(!button.isConnected||isLocked()||String(current().id)!==question||picker?.open)return;
+    if(!covers(classes))return toast('没能确认教学班，请稍后重试');
+    picker=document.createElement('dialog');
+    picker.className='mcq-modal uw-request-picker';
+    picker.setAttribute('aria-label','选择讲解的教学班');
+    picker.innerHTML='<h2>请老师在哪个班讲解？</h2><button type="button">取消</button>';
+    const cancel=picker.querySelector('button');
+    cancel.onclick=()=>picker.close();
+    for(const id of ids){
+      const choose=document.createElement('button');
+      choose.type='button';
+      choose.textContent=classes.find(c=>classKey(c.id)===id).name;
+      choose.onclick=()=>{picker.close();void send(question,id);};
+      cancel.before(choose);
+    }
+    document.body.append(picker);
+    picker.onclose=e=>e.target.remove();
+    picker.showModal();
+  };
+  return {update,destroy(){picker?.close();}};
+}
+
 // ============================================================================
 // Unified Answering Workspace Control (Exam Mode + Non-Exam Mode)
 // ============================================================================
@@ -390,6 +457,7 @@ export function createAnswerWorkspace({
   lessons = null,
   study = null,
   allowDiscussion = false,
+  lectureRequest = null,
   // Answer state getters & mutators
   getChoice = () => '',
   getExcluded = () => [],
@@ -602,6 +670,8 @@ export function createAnswerWorkspace({
   const calculator = createCalculatorTool({scope: calculatorScope, toast});
 
   const isLocked = () => locked || submitting || disposed;
+  const lecture=user?.role==='student'&&lectureRequest?.assignment.classIds?.length
+    ? mountLectureRequest(lectureRequest,toolsHost,()=>questions[index],isLocked,toast) : null;
 
   // ==========================================================================
   // Exam-Mode Cross-OS Screen Lock & 3-Strike Proctoring Controller
@@ -848,6 +918,7 @@ export function createAnswerWorkspace({
     if (disposed) return;
     const q = questions[index];
     if (!q) return;
+    lecture?.update();
     const flagBtn = toolsHost.querySelector('#mcq-flag');
     if (flagBtn) {
       const flagged = Boolean(isFlagged(q));
@@ -1349,6 +1420,7 @@ export function createAnswerWorkspace({
       closeStudyTools?.();
       customStemCleanup?.();
       activeAdapter?.destroy?.();
+      lecture?.destroy();
       calculator.destroy();
       closeProctorDialog();
       closeDialogs();

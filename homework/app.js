@@ -797,7 +797,7 @@ async function submitPage(id) {
    import('./study-workflow.js'),
    import('./lesson-panel.js'),
    metadata([...a.questionFiles,...initialFiles]),
-   useDesk?import('./upload-writing.js?v=frq-window-20261210'):null
+   useDesk?import('./upload-writing.js?v=lecture-request-20261217'):null
  ]);
  if(version!==state.routeVersion)return;
  const hasPDF=a.questionFiles.some(id=>state.files.get(id)?.mime==='application/pdf');
@@ -1376,7 +1376,7 @@ function routeTools(route) {
   if (route==='account') return import('./account-page.js');
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
   if (route==='self-practice') return import('./self-practice.js?v=frq-window-20261210');
-  if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=frq-window-20261210');
+  if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=lecture-request-20261217');
   if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js');
   return null;
 }

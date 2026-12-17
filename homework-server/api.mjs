@@ -21,7 +21,7 @@ import {studentCorrectionHistory} from './student-correction-history.mjs';
 import {canReadReferencedFile} from './file-references.mjs';
 import {deskScope,correctionQueue,correctionDetail,canSeeMock,canReadDeskFile} from './correction-desk.mjs';
 import {liveService,studentArrival} from './live.mjs';
-import {lectureDesk} from './lecture-desk.mjs';
+import {lectureDesk,lectureReceipts,requestLecture} from './lecture-desk.mjs';
 import {frqReference} from './frq-reference.mjs';
 import {frqAnnotations,publishedCounts,feedbackDrafts,publishFeedbackDrafts} from './frq-annotations.mjs';
 import {submittedCorrections} from './correction-evidence.mjs';
@@ -1541,6 +1541,10 @@ export async function createHomework({externalAuth} = {}) {
         }
         if (route[1]) {
           const a = await requireAssignment(route[1], user);
+          if(route[2]==='lecture-request'&&route.length===3){
+            assert(method==='POST','不支持的操作',405);
+            return (json(res,await requestLecture({db,a,user,input:await body(req),requireAssignment})),true);
+          }
           if(route[2]==='individual-deadlines'&&!route[3]){
             teacher();
             assert(method==='GET'||method==='PUT','不支持的操作',405);
@@ -1707,7 +1711,7 @@ export async function createHomework({externalAuth} = {}) {
           if(method==='GET' && url.searchParams.get('view')==='submit' && user.role==='student'){
             const scope={studentId:user.id,assignmentId:a.id};
             const attempts=await recover(await db.find('submission',scope),scope,[a]);
-            return (json(res,{assignment:{...publicAssignment(studentTiming(a,user.id)),classIds:audienceClasses(a,user)},submissions:attempts.map(publicSubmission)}),true);
+            return (json(res,{assignment:{...publicAssignment(studentTiming(a,user.id)),classIds:audienceClasses(a,user),lectureReceipts:await lectureReceipts(db,a,user)},submissions:attempts.map(publicSubmission)}),true);
           }
           if(method==='GET' && !route[2] && url.searchParams.get('view')==='maximum'){
             teacher();
@@ -1717,7 +1721,7 @@ export async function createHomework({externalAuth} = {}) {
           if (method === "GET")
             return (
               json(res, {
-                assignment: user.role === "teacher" ? a : {...publicAssignment(studentTiming(a,user.id)),classIds:audienceClasses(a,user)},
+                assignment: user.role === "teacher" ? a : {...publicAssignment(studentTiming(a,user.id)),classIds:audienceClasses(a,user),lectureReceipts:await lectureReceipts(db,a,user)},
               }),
               true
             );

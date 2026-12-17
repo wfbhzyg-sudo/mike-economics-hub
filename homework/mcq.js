@@ -241,6 +241,7 @@ export function createMCQUI(ctx){
    views,
    lessons:!examMode?lessons:null,
    study,
+   lectureRequest:{assignment:a,classes,api,post},
    allowDiscussion:!examMode,
    interactiveSaveStatus:true,
    onOpenSyncDetails:syncDetails,
