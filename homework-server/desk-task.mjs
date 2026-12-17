@@ -11,7 +11,7 @@ import {audienceClasses} from '../homework/assignment-audience.js';
 import {categoryOf} from '../homework/assessment-category.js';
 
 // Both the paper count and the drill-down use the latest effective submission.
-function teacherPending(table){
+export function teacherPending(table){
   return `WITH latest AS (
       SELECT DISTINCT ON (a.id,s.data->>'studentId') s.id
       FROM ${table} a JOIN ${table} s ON s.kind='submission' AND s.data->>'assignmentId'=a.id

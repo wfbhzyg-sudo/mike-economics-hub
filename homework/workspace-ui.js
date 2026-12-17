@@ -412,6 +412,12 @@ export function createWorkspaceUI(ctx) {
       if(t && saved.publishOrder==='asc')publishOrder='asc';
       if(!t && ['asc','desc','priority'].includes(saved.studentSort))publishOrder=saved.studentSort;
     } catch {}
+    if(t&&state.guideClassId){
+      state.assignmentClass=state.classes.find(c=>classKey(c.id)===classKey(state.guideClassId))?.id;
+      if(!state.assignmentClass)throw Error('该班级已不可用');
+      state.assignmentSearch='';state.assignmentFilter='all';state.assignmentCourse='';category='';
+      state.guideClassId='';
+    }
     const filters = t
       ? [
           ["all", "全部"],

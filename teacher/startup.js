@@ -36,17 +36,20 @@ export function takeTeacherIdentity() {
   try { return JSON.parse(element.textContent); } catch { return null; }
 }
 
-export async function loadGuideStartup(request, identity, rememberedClass) {
+export async function loadGuideStartup(request, identity, rememberedClass, overview=false) {
+  const expected = identity && rememberedClass(identity.user.id);
+  const summary=overview?request('/api/homework/guide-overview'+(expected?'?class='+encodeURIComponent(expected):'')):null;
+  summary?.catch(()=>{});
   const readAttention = id => {
     const result = request('/api/homework/class-attention/'+encodeURIComponent(id));
     result.catch(() => {}); // The class list can change before this settles.
     return result;
   };
-  const expected = identity && rememberedClass(identity.user.id);
-  const early = expected ? readAttention(expected) : null;
+  const early = !overview&&expected ? readAttention(expected) : null;
   const startup = await loadTeacherStartup(request, {session:identity});
   const {user} = startup.session;
   if (user?.role !== 'teacher') return startup;
+  if(summary)return {...startup,firstGuideOverview:{teacher:user.id,result:summary}};
   const cls = selectedTeacherClass(startup.metadata.classes, expected || rememberedClass(user.id));
   if (cls) startup.firstAttention = {
     teacher:user.id, classId:cls.id, result:cls.id === expected ? early : readAttention(cls.id),
@@ -58,7 +61,7 @@ if (typeof document !== 'undefined' && document.querySelector('script[data-guide
     ['', '#guide', '#home'].includes(location.hash)) {
   earlyGuide = loadGuideStartup(readGuide, takeTeacherIdentity(), id => {
     try { return JSON.parse(sessionStorage.getItem('teacher-context:'+id))?.classId; } catch { return null; }
-  });
+  },true);
   earlyGuide.catch(()=>{}); // start() owns error handling and retry.
 }
 

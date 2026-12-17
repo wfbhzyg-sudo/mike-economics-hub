@@ -32,7 +32,7 @@ function inScope(work,n,user,scope){
 
 // Only project queue headings here. Never select submissions, full papers or attachment bytes
 // for every row. Historical rounds use their own last decision, not the latest round's status.
-export async function correctionQueue(db,user,scope,params,{onePerStudent=false}={}){
+export async function correctionQueue(db,user,scope,params,{onePerStudent=false,byClass=false}={}){
   const status=params.get('status')||'manual';
   assert(status==='all'||alternatives.includes(status),'未知验收状态');
   const summary=params.get('summary')==='1';
@@ -79,13 +79,19 @@ export async function correctionQueue(db,user,scope,params,{onePerStudent=false}
     chosen AS (SELECT * FROM scoped WHERE $8='all' OR status=$8),
     candidates AS (${onePerStudent?'SELECT DISTINCT ON ("studentId") * FROM chosen ORDER BY "studentId",at,"noteId","entryId"':'SELECT * FROM chosen'}),
     page AS (SELECT * FROM candidates ORDER BY CASE WHEN $8='manual' THEN at END ASC,at DESC,"noteId","entryId" LIMIT $9 OFFSET $10)
-    SELECT (SELECT count(*)::integer FROM scoped WHERE status='manual') pending,(SELECT count(*)::integer FROM chosen) total,
+    SELECT ${byClass?`(SELECT jsonb_object_agg(cls,n) FROM (SELECT unnest("classIds") AS cls,count(*)::int AS n FROM chosen GROUP BY 1) counts) AS counts,
+      (SELECT jsonb_object_agg(cls,items) FROM (SELECT cls,jsonb_agg(to_jsonb(firsts)-'cls') items FROM (
+        SELECT DISTINCT ON (cls,"studentId") cls,"studentId","noteId","entryId",title FROM chosen CROSS JOIN LATERAL unnest("classIds") cls
+        ORDER BY cls,"studentId",at,"noteId","entryId"
+      ) firsts GROUP BY cls) groups) AS people,`:''}
+    (SELECT count(*)::integer FROM scoped WHERE status='manual') pending,(SELECT count(*)::integer FROM chosen) total,
     COALESCE((SELECT jsonb_agg((to_jsonb(p)-'snapshot') || jsonb_build_object('number',numbers.num)
       ORDER BY CASE WHEN $8='manual' THEN at END ASC,at DESC,"noteId","entryId") FROM page p
       LEFT JOIN ${db.table} source ON source.id=CASE WHEN p.mock THEN p."workId" ELSE p.snapshot END
       LEFT JOIN LATERAL (SELECT ord::int num FROM jsonb_array_elements(CASE WHEN p.mock THEN source.data->'questions' ELSE source.data->'rubricSnapshot' END)
         WITH ORDINALITY q(v,ord) WHERE q.v->>'id'=p."questionId" LIMIT 1) numbers ON true),'[]') items`,
     [user.id,JSON.stringify(scope.students),JSON.stringify(scope.classes),classId,params.get('student')||'',params.get('work')||'',(params.get('q')||'').trim().slice(0,120),status,limit,offset,params.get('question')||'',params.get('version')||'']);
+  if(byClass)return {counts:rows[0].counts||{},people:rows[0].people||{}};
   if(summary)return {pending:rows[0].pending,total:rows[0].total};
   return {...rows[0],classes:scope.classes,limit};
 }

@@ -168,3 +168,12 @@ test('roster review links retain their originating assignment, filter, class and
     assert.equal(reviewRosterOrigin(other),'');
   }
 });
+
+test('teacher guide starts one overview in parallel without fetching a second attention report',async()=>{
+  const {loadGuideStartup}=await import('../teacher/startup.js');
+  const calls=[];
+  const result=await loadGuideStartup(async path=>{calls.push(path);return {classes:[{id:'first'}]};},
+    {user:{id:'teacher',role:'teacher'}},()=> 'first',true);
+  assert.deepEqual(calls,['/api/homework/guide-overview?class=first','/api/teacher-portal/core/teacher/workspace']);
+  assert.equal(result.firstGuideOverview.teacher,'teacher');
+});

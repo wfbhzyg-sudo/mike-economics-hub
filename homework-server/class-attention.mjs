@@ -11,19 +11,43 @@ export async function classAttention(db,user,scope,id,now=Date.now(),all=false){
   if(!members.length)return {items:[],total:0};
   const names=new Map(members.map(s=>[s.id,s.name]));
   const params=new URLSearchParams({class:cls.id,status:'manual'});
-  const [signals,corrections,{rows}]=await Promise.all([
-    attentionEvidence(db,user.id,cls.id,members.map(m=>m.id),now),
+  const groups=[attentionScope(cls,members)];
+  const [signals,corrections,rows]=await Promise.all([
+    attentionEvidence(db,user.id,groups,now),
     correctionQueue(db,user,{classes:[cls],students:members},params,{onePerStudent:true}),
-    db.query(`WITH latest AS (
-      SELECT DISTINCT ON (a.id,s.data->>'studentId') s.id AS sid,a.id AS aid,s.data->>'studentId' AS student,
+    attentionReceipts(db,user,groups,now)
+  ]);
+  return rankAttention(names,cls,signals.get(cls.id)||[],corrections.items,rows,all);
+}
+
+const attentionScope=(c,members)=>({cls:c.id,aliases:[c.id,'bookself-class:'+c.id],members:members.map(m=>m.id)});
+
+export async function guideAttention(db,user,scope,now,manual,selected){
+  const groups=scope.classes.map(c=>attentionScope(c,scope.students.filter(s=>s.classIds.includes(c.id)))).filter(g=>g.members.length);
+  if(!groups.length)return new Map();
+  const [signals,receipts,queue]=await Promise.all([
+    attentionEvidence(db,user.id,groups,now),attentionReceipts(db,user,groups,now),manual
+  ]);
+  const byClass=Map.groupBy(receipts,r=>r.cls);
+  return new Map(groups.map(({cls})=>{
+    const names=new Map(scope.students.filter(s=>s.classIds.includes(cls)).map(s=>[s.id,s.name]));
+    const result=rankAttention(names,{id:cls},signals.get(cls)||[],queue.people[cls]||[],byClass.get(cls)||[],false);
+    return [cls,cls===selected?result:{total:result.total}];
+  }));
+}
+
+async function attentionReceipts(db,user,groups,now){
+  const {rows}=await db.query(`WITH latest AS (
+      SELECT DISTINCT ON (g.cls,a.id,s.data->>'studentId') g.cls,s.id AS sid,a.id AS aid,s.data->>'studentId' AS student,
         coalesce(s.data->>'submittedAt',s.data->>'createdAt','') AS at
       FROM ${db.table} a JOIN ${db.table} s ON s.kind='submission' AND s.data->>'assignmentId'=a.id
+      JOIN jsonb_to_recordset($2::jsonb) g(cls text,aliases text[],members text[])
+        ON a.data->'classIds' ?| g.aliases AND s.data->>'studentId'=ANY(g.members)
       WHERE a.kind='assignment' AND a.data->>'teacherId'=$1 AND a.data->>'published'='true' AND a.data->>'deletedAt' IS NULL
-        AND a.data->'classIds' ?| $2 AND s.data->>'studentId'=ANY($3)
-        AND (a.data->'individualRecipients'->$4 IS NULL OR a.data->'individualRecipients'->$4 ? (s.data->>'studentId'))
-        AND (coalesce(jsonb_array_length(s.data->'classIds'),0)=0 OR s.data->'classIds' ?| $2)
+        AND (a.data->'individualRecipients'->g.cls IS NULL OR a.data->'individualRecipients'->g.cls ? (s.data->>'studentId'))
+        AND (coalesce(jsonb_array_length(s.data->'classIds'),0)=0 OR s.data->'classIds' ?| g.aliases)
         AND s.data->>'status'<>'draft'
-      ORDER BY a.id,s.data->>'studentId',at DESC,s.id DESC
+      ORDER BY g.cls,a.id,s.data->>'studentId',at DESC,s.id DESC
     ), receipts AS (
       SELECT l.*,a.data->>'title' AS title,s.data->>'status' AS status,
         a.data->>'libraryCourse' AS "libraryCourse",a.data->>'libraryUnit' AS "libraryUnit",a.data->>'course' AS course,
@@ -31,12 +55,12 @@ export async function classAttention(db,user,scope,id,now=Date.now(),all=false){
         s.data->'rubricSnapshot' AS rubric,s.data#>'{publishedGrade,questions}' AS scores
       FROM latest l JOIN ${db.table} s ON s.id=l.sid JOIN ${db.table} a ON a.id=l.aid
       WHERE (s.data->>'manualScoreEntry' IS DISTINCT FROM 'true' OR (s.data->>'status'='published' AND jsonb_array_length(s.data#>'{publishedGrade,questions}')>0)) AND (s.data->>'status'='needs_review'
-        OR s.data->'reviewRequests' @> '[{"status":"open"}]' OR (l.at >= $5 AND s.data->>'status'='published'
+        OR s.data->'reviewRequests' @> '[{"status":"open"}]' OR (l.at >= $3 AND s.data->>'status'='published'
         AND s.data#>>'{publishedGrade,absent}' IS DISTINCT FROM 'true' AND a.data->>'scoreMode' IS DISTINCT FROM 'bonus'
         AND jsonb_array_length(s.data#>'{publishedGrade,questions}')>0))
     ), ranked AS (
-      SELECT *,row_number() OVER (PARTITION BY student,status ORDER BY at DESC,sid) AS position FROM receipts
-    ) SELECT r.student,r.aid,r.sid,r.title,r.at,r.requested,r.status,r."libraryCourse",r."libraryUnit",r.course,
+      SELECT *,row_number() OVER (PARTITION BY cls,student,status ORDER BY at DESC,sid) AS position FROM receipts
+    ) SELECT r.cls,r.student,r.aid,r.sid,r.title,r.at,r.requested,r.status,r."libraryCourse",r."libraryUnit",r.course,
       coalesce(qs.items,'[]'::jsonb) AS questions FROM ranked r LEFT JOIN LATERAL (
         SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
           'id',q.v->'id','number',q.ord,'bank',q.v->'libraryQuestionId','lessonUnit',q.v->'lessonUnit',
@@ -47,8 +71,11 @@ export async function classAttention(db,user,scope,id,now=Date.now(),all=false){
         FROM jsonb_array_elements(r.scores) score JOIN jsonb_array_elements(r.rubric) WITH ORDINALITY q(v,ord)
           ON q.v->>'id'=score->>'id' WHERE r.position<=2 AND r.status='published' AND jsonb_typeof(score->'score')='number' AND (score->>'score')::numeric<(score->>'maxPoints')::numeric
       ) qs ON TRUE WHERE r.position<=2 OR r.requested OR r.status='needs_review' ORDER BY r.at DESC,r.sid`,
-      [user.id,[cls.id,'bookself-class:'+cls.id],members.map(m=>m.id),cls.id,new Date(now-14*86400000).toISOString()])
-  ]);
+      [user.id,JSON.stringify(groups),new Date(now-14*86400000).toISOString()]);
+  return rows;
+}
+
+function rankAttention(names,cls,signals,itemsForReview,rows,all){
   const people=new Map();
   function add(student,reason,links,kind,priority,time=0){
     if(!names.has(student))return;
@@ -57,7 +84,7 @@ export async function classAttention(db,user,scope,id,now=Date.now(),all=false){
     if(!labels.some(l=>l.kind===kind))labels.push({kind,reason,links,priority,time:Number.isFinite(time)?time:0});
   }
   for(const s of signals)add(s.student,s.label,s.links,s.kind,s.priority,s.time);
-  for(const r of corrections.items){
+  for(const r of itemsForReview){
     const path=['corrections','student',r.studentId,cls.id,r.noteId,r.entryId].map(encodeURIComponent).join('/');
     add(r.studentId,'订正等待核对',[{label:r.title+(r.number?' · 第 '+r.number+' 题':''),path}],'review',7);
   }

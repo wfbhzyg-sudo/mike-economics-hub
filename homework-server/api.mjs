@@ -2,6 +2,7 @@ import {deadlineRoster,changeDeadlines,markExtensions} from './individual-deadli
 import {windowClosed} from '../homework/late-window.js';
 import {applyWeeklyHomework,saveSchedule,weeklyEnabled} from './weekly-homework.mjs';
 import {bindWriting} from './writing-paper.mjs';
+import {guideOverview,guideReviews} from './guide-overview.mjs';
 import {classAttention} from './class-attention.mjs';
 import {attemptRules as studentTiming} from './mcq-model.mjs';
 import {attemptProgress} from '../homework/student-agenda.js';
@@ -1478,6 +1479,12 @@ export async function createHomework({externalAuth} = {}) {
         const report=await attentionReport({db,teacherId:user.id,classId,items,generate:method==='POST',
           ask:messages=>deepseek(db,decrypt,messages,{json:true,maxTokens:1000})});
         return (json(res,report),true);
+      }
+      if(method==='GET'&&(route.join('/')==='guide-overview'||route[0]==='guide-reviews'&&route.length<=2)){
+        teacher();res.setHeader('Cache-Control','private, no-store');
+        const scope=route.join('/')==='guide-reviews'?null:await deskScope(availableClasses,availableStudents);
+        const data=route[0]==='guide-overview'?await guideOverview(db,user,scope,classKey(url.searchParams.get("class"))):await guideReviews(db,user,scope,classKey(route[1]));
+        return (json(res,data),true);
       }
       if(method==='GET'&&route[0]==='class-attention'&&route.length===2){
         teacher();res.setHeader('Cache-Control','private, no-store');

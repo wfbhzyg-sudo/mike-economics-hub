@@ -12,7 +12,8 @@ const inClass=(work,teacher,cls)=>work?.teacherId===teacher&&!work.deletedAt&&wo
 const label=(value,max)=>boundedText(value,max).trim();
 export const lectureKey=ref=>JSON.stringify([ref.source,ref.document,ref.version,ref.question]);
 
-const deskId=(teacher,cls)=>'lecture-desk:'+JSON.stringify([teacher,cls]);
+export const lectureSummary=doc=>{const l=doc.lists.find(x=>x.id===doc.active);return {name:l.name,count:l.items.length,position:l.cursor?l.items.findIndex(x=>x.key===l.cursor)+1:0};};
+export const deskId=(teacher,cls)=>'lecture-desk:'+JSON.stringify([teacher,cls]);
 const receiptId=(a,cls,user)=>'lecture-receipt:'+hash(JSON.stringify([a.teacherId,cls,a.id,a.version||1,user.id]));
 function lectureItem(ref,title,number){
   const {source,document,version,question}=ref;
@@ -129,7 +130,7 @@ export async function lectureDesk({db,library,publicAssignment,user,classes,avai
     return lectureStatistics({db,teacherId:user.id,classId:cls,studentIds:members,refs},c);
   };
   const withStats=async doc=>({...toClient(doc),stats:await statsFor(doc.lists.find(l=>l.id===doc.active).items)});
-  const view=doc=>{const l=doc.lists.find(x=>x.id===doc.active);return {name:l.name,count:l.items.length,position:l.cursor?l.items.findIndex(x=>x.key===l.cursor)+1:0};};
+
   async function workFor(workId,c){
     if(!workCache.has(workId)){const a=await db.get(workId,c);assert(inClass(a,user.id,cls),'原作业已移出本班，或当前无权打开',404);workCache.set(workId,publicAssignment(a));}return workCache.get(workId);
   }
@@ -168,7 +169,7 @@ export async function lectureDesk({db,library,publicAssignment,user,classes,avai
       const {a,q,number}=await resolve(row);return {a,q,number};
     }
     assert(!route[2],'未知的讲评页面',404);
-    if(url.searchParams.has('summary'))return view(doc);
+    if(url.searchParams.has('summary'))return lectureSummary(doc);
     return url.searchParams.get('view')==='paper'?toClient(doc):withStats(doc);
   }
   assert(method==='POST'&&!route[2],'未知的讲评操作',405);

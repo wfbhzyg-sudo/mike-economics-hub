@@ -4,13 +4,13 @@ import {confirmAction, requestText, openWorkspaceDialog} from '../homework/works
 import {openPhoneMenu, closePhoneMenu} from '../homework/phone-menu.js';
 import {watchWorkspaceView} from '../homework/workspace-motion.js';
 import {createTeacherTodos} from './todo-counts.js';
-import {showGuide} from './work-guide.js';
+import {showGuide} from './work-guide.js?v=guide-1217';
 import {subjectInfo} from '../homework/subject-catalog.js';
 import {singleClassCourse, classKey} from '../homework/course-scope.js';
 import {bindDisclosureMenus} from '../homework/disclosure-menu.js';
 import {accuracyBadge} from '../homework/score-bands.js';
 import {reviewRosterOrigin,teacherAssignmentCards,learningPath,restoreLearningReferences} from '../homework/route-data.js';
-import {loadTeacherStyles, loadTeacherStartup, selectedTeacherClass, takeGuideStartup, takeWorkStartup, takeTeacherIdentity} from './startup.js';
+import {loadTeacherStyles, loadTeacherStartup, selectedTeacherClass, takeGuideStartup, takeWorkStartup, takeTeacherIdentity} from './startup.js?v=guide-1217';
 import {viewMemory} from '../homework/view-memory.js';
 import {prepareForm, validateForm} from '../homework/form-feedback.js';
 import {highlightText, escapeHTML as h} from '../homework/search-text.js';
@@ -212,7 +212,7 @@ function placeClassControl(select, {remember = true} = {}) {
  const pill=document.createElement('button');pill.type='button';pill.className='class-pill';
  pill.setAttribute('aria-haspopup','dialog');
  const syncPill=()=>{pill.innerHTML=icon('people')+'<span>'+h(select.selectedOptions[0]?.textContent||'教学班')+'</span>'+icon('chevron');};
- syncPill();select.addEventListener('change',syncPill);
+ syncPill();select.addEventListener('change',syncPill);select.addEventListener('guide-select',syncPill);
  pill.onclick=()=>{
    const d=document.createElement('dialog');d.className='compact-option-sheet';d.setAttribute('aria-label','切换教学班');
    d.innerHTML='<header><h2>切换教学班</h2><button type="button" class="sheet-close" aria-label="关闭">'+icon('close')+'</button></header><div class="class-options"></div>';
@@ -249,6 +249,19 @@ async function chooseContext(key,value){
  await render();
  if(state[key]===value)$('#context-'+(key==='classId'?'class':key))?.focus({preventScroll:true});
 }
+function syncGuideClass(id){
+ if(!state.meta.classes.some(c=>c.id===id))return;
+ state.classId=id;
+ const subject=singleClassCourse(classroom());
+ if(subject){
+   state.course=subject;
+   const book=state.meta.books.find(b=>b.id==='ap-'+subject+'economics');
+   if(book)state.book=book.id;
+ }
+ persist();
+ const field=$('#context-class');
+ if(field){field.value=id;field.dispatchEvent(new Event('guide-select'));}
+}
 function controls(section) {
  const subject=singleClassCourse(classroom());
  const book=subject&&state.meta.books.find(b=>b.id==='ap-'+subject+'economics');
@@ -263,7 +276,7 @@ function controls(section) {
    if(!state.meta.classes.length){select.add(new Option('尚无班级',''));select.disabled=true;}
    for(const c of state.meta.classes)select.add(new Option((c.managed?[c.courseName,c.term].filter(Boolean).join(' · ')+' · ':'')+c.name+(c.archived?' · 已归档':''),c.id));
    select.value=state.classId;
-   select.onchange=()=>{const value=select.value;select.value=state.classId;void chooseContext('classId',value);};
+   select.onchange=()=>{const value=select.value;if(state.onGuideClassChange)return state.onGuideClassChange(value);select.value=state.classId;void chooseContext('classId',value);};
    placeClassControl(select);
  }
  const showBook=['books','question'].includes(section)||(section==='home'&&!book);
@@ -435,6 +448,13 @@ function loadHomework(){
 async function work(route='assignments',admin=false){
  if(route==='gradebook'){location.replace('#analytics');return;}
  const tabsMarkup=admin?tabs([['settings','批改设置'],['settings/audit','操作记录']],'settings'):'';
+ const scoped=route.match(/^(assignments|reviews|review\/[^/]+)\/class\/([^/]+)$/);
+ const guideClassId=scoped?decodeURIComponent(scoped[2]):'';
+ if(scoped){
+   if(!state.meta.classes.some(c=>c.id===guideClassId))throw Error('该班级已不可用');
+   if(state.classId!==guideClassId)syncGuideClass(guideClassId);
+   route=scoped[1];
+ }
  const version=state.version,classId=state.classId,initialSession=state.initialHomeworkSession;state.initialHomeworkSession=null;
  // Session validation and the module download are independent; keep errors
  // handled even if navigation cancels this mount before the module is ready.
@@ -442,15 +462,19 @@ async function work(route='assignments',admin=false){
  const roster=route.match(/^overview\/([^/?#]+)/);
  const rosterOrigin=reviewRosterOrigin(route);
  const focus=rosterOrigin ? route.match(/^review\/([^/]+)/) : route.match(/^review\/([^/]+)(?:\/item-([^/]+))?$/);
- const guideClass=focus && state.lastHash==='#guide' && classId ? '&class='+encodeURIComponent(classId) : '';
- const initialData=route==='assignments' ? teacherAssignmentCards(hw) : route==='reviews' ? hw('submissions?view=review-inbox')
+ const guideClass=focus && !guideClassId && state.lastHash==='#guide' && classId ? '&class='+encodeURIComponent(classId) : '';
+ const initialData=route==='assignments' ? teacherAssignmentCards(hw) : route==='reviews' ? hw(guideClassId?'guide-reviews/'+encodeURIComponent(guideClassId):state.guideReturn?.key==='#work/reviews'?'guide-reviews':'submissions?view=review-inbox')
    : roster ? hw('assignments/'+roster[1]+'/roster?questionScores=1&view=overview')
+   : focus&&guideClassId ? Promise.all([hw('submissions/'+focus[1]+'?view=review-focus'),hw('guide-reviews/'+encodeURIComponent(guideClassId))]).then(([detail,queue])=>{
+       if(!queue.submissions.some(s=>s.id===detail.submission.id))throw Error('这份作答已移出本班待办');
+       return {...detail,queue:queue.submissions};
+     })
    : focus ? hw('submissions/'+focus[1]+'?view=review-focus&feedback='+encodeURIComponent(focus[2]?decodeURIComponent(focus[2]):'')+guideClass) : null;
  const [homework,opening]=await Promise.all([loadHomework(),initialData,loadTeacherStyles('work',route),
    focus ? import('../homework/review-studio.js') : null]);
  if(version!==state.version)return;
  main.innerHTML=route.startsWith('library')||route.startsWith('new')||route.startsWith('answer')||route.startsWith('edit')?'':tabsMarkup;surface.hidden=false;
- await homework.mountTeacherHomework(route,{classId,classCourse:state.meta&&classId?singleClassCourse(classroom()):'',opening,placeClassControl,returnToGuide:Boolean(state.guideReturn)&&(!state.lastHash||state.lastHash==='#guide'),session:session.then(result=>{if(result.error)throw result.error;return result.value;})});
+ await homework.mountTeacherHomework(route,{classId,guideClassId,guideClassName:opening?.className,classCourse:state.meta&&classId?singleClassCourse(classroom()):'',opening,placeClassControl,returnToGuide:Boolean(state.guideReturn)&&(!state.lastHash||state.lastHash==='#guide'),session:session.then(result=>{if(result.error)throw result.error;return result.value;})});
 }
 async function analytics(initialTab,initialStudent){
  const version=state.version;
@@ -490,9 +514,9 @@ async function render(){
  const readingPage=['games','student','settings','feedback','books','question','home','mock-stats'].includes(key)||document.body.dataset.library==='true'||key==='work'&&part==='result';
  document.body.toggleAttribute('data-reading-page',readingPage);
  if(readingPage&&location.hash!==state.lastHash)$('#teacher-content').scrollTop=0;
- if(key!=='guide')state.firstAttention=null;
+ if(key!=='guide'||part){state.firstAttention=null;state.firstGuideOverview=null;}
  controls(key);
- const taskList=key==='work'&&['assignments','reviews'].includes(part||'assignments')&&!third?(part||'assignments'):'';
+ const taskList=key==='work'&&['assignments','reviews'].includes(part||'assignments')&&(!third||third==='class')?(part||'assignments'):'';
  const sharedTitle=taskList==='assignments'?'作业管理':taskList==='reviews'?'作业批阅':'';
  document.body.dataset.teacherList=taskList||(['analytics','classes'].includes(key)?key:'');
  const phoneList=!!taskList || (['classes','library','bank','books'].includes(key) && !part) || (key==='analytics' && !third) || (key==='work' && part==='reviews' && third==='published');
@@ -502,7 +526,7 @@ async function render(){
  $('.compact-class-action')?.remove();
  const back=$('.compact-back');
  const fromNew=part==='assignment-packs'||part==='new'&&!!third||['mock-task','mcq-import'].includes(part)&&!third;
- back.href='#'+(key==='work'?(fromNew?'work/new':part==='review'?'work/'+(reviewRosterOrigin(location.hash.slice(6))||'reviews'):'work/assignments'):key==='student'?'classes':key==='question'?'books':key);
+ back.href='#'+(key==='work'?(fromNew?'work/new':part==='review'&&fourth==='class'?'work/reviews/class/'+location.hash.split('/')[4]:part==='review'?'work/'+(reviewRosterOrigin(location.hash.slice(6))||'reviews'):'work/assignments'):key==='student'?'classes':key==='question'?'books':key);
  if(key==='work'&&['assignment-packs','library'].includes(part)&&location.hash.split('/')[4]==='preview'){
    const collection=decodeURIComponent(location.hash.split('/')[5]||'').split(':')[0];
    const parent={topic:'packs',progress:'progress',exam:'exams'}[collection];
@@ -525,7 +549,7 @@ async function render(){
  actions.hidden=!taskList;
  $('#publish-shortcut').hidden=taskList==='assignments';
  actions.innerHTML=taskList==='assignments'?'<a class="tw-button tw-primary" href="#work/new">新建作业</a><a class="tw-text" href="#work/trash">回收站</a>':taskList==='reviews'?'<a class="tw-button" href="#work/reviews/published">已出分作业</a>':'';
- if(sharedTitle){$('#page-title').textContent=sharedTitle;document.title=sharedTitle+' · Mike 的经济一页通';}
+ if(sharedTitle){$('#page-title').textContent=third==='class'&&part==='reviews'?sharedTitle+' · '+(state.meta.classes.find(c=>c.id===fourth)?.name||'本班'):sharedTitle;document.title=sharedTitle+' · Mike 的经济一页通';}
  $('.phone-context').textContent=(key==='work'&&(part==='new'&&{upload:'上传文件出题',manual:'手动出题'}[third]||{new:'新建作业','assignment-packs':'从作业包出题','mock-task':'限时自主模考','mcq-import':'在线作答导入',edit:'编辑作业',answer:'参考答案与评分',overview:'提交名单与成绩',review:'批阅工作台',trash:'作业回收站',result:'作答详情'}[part]))||sharedTitle||title;
  try{
    if(!['guide','work','bank','corrections'].includes(key)){
@@ -551,7 +575,7 @@ async function render(){
      const {showAttentionReport}=await import('./attention-report.js');
      if(version===state.version)await showAttentionReport({main,state,hw,h});
    }else if(key==='guide'){
-   await showGuide({main,state,hw,h,icon,fromToday,todos:state.todos});
+   await showGuide({main,state,hw,api,h,icon,fromToday,todos:state.todos,onSelectClass:syncGuideClass});
  }else if(key==='lecture'){
    const {showLectures}=await import('./lecture-desk.js');if(state.version===version)await showLectures({main,state,hw,toast,mode:part,origin:third,prepareOriginalPDF});
  }else if(key==='library')await work(location.hash.slice(1)||'library');else if(key==='bank')await openBank(part,third);else if(key==='corrections'){
@@ -577,7 +601,7 @@ async function render(){
    const [{mountCorrectionDesk},media]=await Promise.all([import('./correction-desk.js'),mediaModule,loadTeacherStyles(key)]);
    if(version!==state.version)return;
    await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,initialEntry:entry,opening,createCorrectionMedia:media.createCorrectionMedia,placeClassControl,toast});
- }else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='daily-feedback'){const {dailyFeedback}=await import('/homework/platform-feedback.js');if(version===state.version)await dailyFeedback(main);}else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon});}
+ }else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='daily-feedback'){const {dailyFeedback}=await import('/homework/platform-feedback.js');if(version===state.version)await dailyFeedback(main);}else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon,fromToday,todos:state.todos,onSelectClass:syncGuideClass});}
  catch(e){if(version!==state.version||e.name==='AbortError')return;surface.hidden=true;main.innerHTML=empty('暂时无法打开',h(errorText(e)),'<button class="tw-button tw-primary" id="retry-page">重新连接</button>');$('#retry-page').onclick=()=>void render();}
  finally{stopViewMotion?.();if(version===state.version){main.setAttribute('aria-busy','false');state.lastHash=renderedHash;if(document.activeElement===document.body||document.activeElement===main||document.activeElement?.id==='teacher-content')(surface.hidden?main:$('#homework-main')).focus({preventScroll:true});state.restoreView?.();}}
 }
@@ -639,8 +663,8 @@ async function start(){try{state.controller=new AbortController();
  const initialRoute=location.hash.slice(1).split('/')[0]||'guide',usesHomework=['library','work','settings'].includes(initialRoute);
  if(usesHomework)void loadHomework().catch(()=>{});
  const early=['guide','home'].includes(initialRoute)?takeGuideStartup():usesHomework?takeWorkStartup():null;
- const {session,metadata:initialMetadata,homeworkSession,firstAttention}=await (early||loadTeacherStartup(request,{homework:usesHomework,session:takeTeacherIdentity()}));
- state.firstAttention=firstAttention;
+ const {session,metadata:initialMetadata,homeworkSession,firstAttention,firstGuideOverview}=await (early||loadTeacherStartup(request,{homework:usesHomework,session:takeTeacherIdentity()}));
+ state.firstAttention=firstAttention;state.firstGuideOverview=firstGuideOverview;
  state.initialHomeworkSession=homeworkSession;if(!session.user){location.replace('/?next=/teacher/');return;}if(session.user.role!=='teacher'){location.replace('/');return;}state.user=session.user;state.csrf=session.csrf;$('#teacher-name').textContent=state.user.name;installDeviceMode({role:'teacher',menuContainer:$('.tw-account > div')});try{const stored=JSON.parse(sessionStorage.getItem('teacher-context:'+state.user.id)||'{}');for(const key of ['classId','book','course'])if(typeof stored[key]==='string')state[key]=stored[key];}catch{}await metadata(initialMetadata);state.todos?.dispose();state.todos=createTeacherTodos({hw,api,onCounts:paintTodoBadges});await render();}catch(e){main.setAttribute('aria-busy','false');main.innerHTML=empty('暂时无法连接工作台',h(e.message),'<button class="tw-button tw-primary" id="start-again">重新连接</button>');$('#start-again').onclick=start;}}
 void start();
 
