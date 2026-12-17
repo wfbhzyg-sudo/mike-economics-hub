@@ -379,3 +379,25 @@ body[data-correction-active] .lesson-panel[open] {animation:v3-lesson-entry .18s
 }
 #main .v3-studio[data-readonly] #correction-draft-status{display:none!important}
 #main .v3-studio .v3-scratch div button[aria-pressed=true]{background:#164a7c!important;color:white!important;box-shadow:inset 0 0 0 2px #164a7c}
+
+.md-topic-strip {position:relative;order:1;flex:0 0 100%;min-width:0;max-width:100%}
+.md-topic-strip > button {display:none}
+.md-topic-strip:has(> button:first-child[aria-disabled=false]) {--left-fade:20px}
+.md-topic-strip:has(> button:last-child[aria-disabled=false]) {--right-fade:20px}
+.md-topic-strip .md-topics {
+  mask-image:linear-gradient(to right,transparent,#000 var(--left-fade,0px),#000 calc(100% - var(--right-fade,0px)),transparent);
+}
+@media (hover:hover) and (pointer:fine) {
+  .v3-inbox .md-topic-strip[data-overflow] .md-topics {
+    padding-inline:42px;scroll-padding-inline:42px;scrollbar-width:none;
+    mask-image:linear-gradient(to right,transparent 36px,#000 42px,#000 calc(100% - 42px),transparent calc(100% - 36px));
+  }
+  .v3-inbox .md-topic-strip[data-overflow] > button {
+    display:grid;place-items:center;position:absolute;top:50%;transform:translateY(-50%);z-index:1;
+    width:36px;height:36px;min-height:36px;min-width:0;padding:0;margin:0;border-radius:50%;
+    background:white;color:var(--navy);border:1px solid var(--rule);font:24px/1 system-ui;
+  }
+  .md-topic-strip > button:first-child {left:0}
+  .md-topic-strip > button:last-child {right:0}
+  .md-topic-strip > button[aria-disabled=true] {opacity:.45;cursor:default}
+}

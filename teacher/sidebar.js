@@ -6,14 +6,20 @@ export function mountSidebar(sidebarNav) {
   tooltip.setAttribute('aria-hidden', 'true'); // The destination is already the control's accessible name.
   tooltip.hidden = true;
   document.body.append(tooltip);
-  let tooltipAnchor, tooltipTimer;
+  let tooltipAnchor, tooltipTimer, pendingAnchor, hoverTimer;
+  function cancelHover() {
+   clearTimeout(hoverTimer);
+   pendingAnchor = null;
+  }
   function hideSidebarTooltip() {
+   cancelHover();
    clearTimeout(tooltipTimer);
    tooltip.hidden = true;
    tooltipAnchor = null;
   }
   function showSidebarTooltip(trigger) {
-   if (!desktopSidebar.matches || !trigger) return;
+   cancelHover();
+   if (!desktopSidebar.matches || !trigger?.isConnected) return;
    clearTimeout(tooltipTimer);
    if (trigger === tooltipAnchor) return;
    const label = trigger.getAttribute('aria-label') || trigger.querySelector('span')?.textContent;
@@ -34,12 +40,19 @@ export function mountSidebar(sidebarNav) {
   const tooltipControl = node => node?.closest?.('a, summary, .teacher-mike');
   function leaveSidebarTooltip(event) {
    const related = event.relatedTarget;
+   if (pendingAnchor && tooltipControl(related) !== pendingAnchor) cancelHover();
    if (!tooltipAnchor || tooltipControl(related) === tooltipAnchor || (related instanceof Node && tooltip.contains(related))) return;
    clearTimeout(tooltipTimer);
    tooltipTimer = setTimeout(hideSidebarTooltip, 150);
   }
   sidebarNav.addEventListener('pointerover', event => {
-   if (event.pointerType === 'mouse') showSidebarTooltip(tooltipControl(event.target));
+   if (event.pointerType !== 'mouse' || !desktopSidebar.matches) return;
+   const trigger = tooltipControl(event.target);
+   if (!trigger || trigger === pendingAnchor) return;
+   if (tooltipAnchor) return showSidebarTooltip(trigger);
+   cancelHover();
+   pendingAnchor = trigger;
+   hoverTimer = setTimeout(() => showSidebarTooltip(trigger), 180);
   });
   sidebarNav.addEventListener('pointerout', leaveSidebarTooltip);
   sidebarNav.addEventListener('focusin', event => {
@@ -47,13 +60,14 @@ export function mountSidebar(sidebarNav) {
   });
   sidebarNav.addEventListener('focusout', leaveSidebarTooltip);
   sidebarNav.addEventListener('click', hideSidebarTooltip);
-  sidebarRail.addEventListener('scroll', positionSidebarTooltip, {passive:true});
+  sidebarRail.addEventListener('scroll', hideSidebarTooltip, {passive:true});
   tooltip.addEventListener('pointerenter', () => clearTimeout(tooltipTimer));
   tooltip.addEventListener('pointerleave', leaveSidebarTooltip);
   document.addEventListener('keydown', event => {
-   if (event.key === 'Escape' && tooltipAnchor) hideSidebarTooltip();
+   if (event.key === 'Escape') hideSidebarTooltip();
   });
   desktopSidebar.addEventListener('change', hideSidebarTooltip);
+  window.addEventListener('blur', hideSidebarTooltip);
   window.addEventListener('resize', hideSidebarTooltip);
   return {hideTooltip: hideSidebarTooltip};
 }

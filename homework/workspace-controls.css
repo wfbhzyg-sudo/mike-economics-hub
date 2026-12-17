@@ -383,3 +383,16 @@ body .recap-actions .study-controls > button {min-width:6em}
 #assignment-paper .published-question .paper-question-heading h3{margin:0;align-items:center;gap:10px}
 #assignment-paper .published-question .slice-stack{margin-top:10px}
 #assignment-paper .published-question p:empty{display:none}
+
+.ui-undo-toast {position:relative}
+.ui-undo-toast span {min-width:0;overflow-wrap:anywhere}
+.ui-undo-toast button {flex:none}
+@media (prefers-reduced-motion:no-preference) {
+  .ui-undo-toast:not(.ui-undo-error)::before {
+    content:"";position:absolute;inset:auto 8px 0;height:3px;
+    background:currentColor;opacity:.75;transform-origin:left;
+    animation:undo-countdown var(--undo-duration) linear forwards;
+  }
+  .ui-undo-toast[data-paused]::before {animation-play-state:paused}
+}
+@keyframes undo-countdown {to {transform:scaleX(0)}}

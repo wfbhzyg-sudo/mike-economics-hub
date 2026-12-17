@@ -545,3 +545,26 @@ body > .tw-brand {
     padding:0; border:0; background:transparent; color:inherit; font:600 11px/1.3 system-ui;
   }
 }
+
+/* Keep the drawer's close control and feedback in the same column as its fields. */
+#account-form {
+  grid-template-columns:minmax(0,1fr);
+  padding-block-start:0;
+  scroll-padding-block-start:96px;
+}
+#account-form .tw-drawer-head {
+  position:sticky;top:0;z-index:2;align-items:center;
+  background:white;padding:12px 0;border-bottom:1px solid var(--tw-line);
+}
+#account-form .tw-drawer-head > div {min-width:0;overflow-wrap:anywhere}
+#account-form .tw-drawer-head button {flex:none;min-width:44px;min-height:44px!important}
+#account-form .account-notice {color:var(--tw-navy);font-size:14px}
+#account-form .account-notice:not(.visible),
+#account-form #account-drawer-sub:has(+ .account-notice.visible) {display:none}
+@media (pointer:coarse) {
+  #account-form :is(.tw-button,.tw-text) {min-height:44px!important}
+}
+@media (max-width:760px) {
+  /* One scroll container keeps sticky positioning inside the bottom sheet. */
+  #account-drawer {height:88dvh;padding-bottom:0}
+}

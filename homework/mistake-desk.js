@@ -3,8 +3,55 @@ import {mistakeTopic} from './mistake-navigation.js';
 import {openBooks} from './correction-books.js';
 const key=m=>m.libraryQuestionId||JSON.stringify([m.assignmentId,m.questionId]);
 
+function topicScroll(rail){
+ const strip=document.createElement('div');
+ strip.className='md-topic-strip';
+ rail.replaceWith(strip);
+ strip.innerHTML='<button type="button" aria-label="向左滚动章节">‹</button><button type="button" aria-label="向右滚动章节">›</button>';
+ const [back,next]=strip.children;
+ strip.insertBefore(rail,next);
+ function edges(){
+   const atStart=rail.scrollLeft<=1,atEnd=rail.scrollLeft+rail.clientWidth>=rail.scrollWidth-1;
+   if(back.ariaDisabled!==String(atStart))back.ariaDisabled=String(atStart);
+   if(next.ariaDisabled!==String(atEnd))next.ariaDisabled=String(atEnd);
+ }
+ function page(direction){
+   if((direction<0?back:next).ariaDisabled==='true')return;
+   rail.scrollBy({left:direction*rail.clientWidth*.65,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ }
+ back.onclick=()=>page(-1);
+ next.onclick=()=>page(1);
+ function reveal(button){
+   if(!button)return;
+   const box=rail.getBoundingClientRect(),item=button.getBoundingClientRect();
+   const inset=parseFloat(getComputedStyle(rail).paddingLeft);
+   rail.scrollLeft+=Math.min(0,item.left-box.left-inset)+Math.max(0,item.right-box.right+inset);
+ }
+ function layout(){
+   if(!rail.firstElementChild||!rail.clientWidth)return;
+   // Measure just the chips, excluding space reserved for the two page buttons.
+   const width=rail.lastElementChild.getBoundingClientRect().right-rail.firstElementChild.getBoundingClientRect().left;
+   strip.toggleAttribute('data-overflow',width>rail.clientWidth-4);
+   reveal(rail.querySelector(':focus')||rail.querySelector('[aria-pressed=true]'));
+   edges();
+ }
+ rail.onkeydown=e=>{
+   if(e.altKey||e.ctrlKey||e.metaKey||!e.target.matches('button'))return;
+   const to={ArrowLeft:e.target.previousElementSibling,ArrowRight:e.target.nextElementSibling,Home:rail.firstElementChild,End:rail.lastElementChild}[e.key];
+   if(!(to instanceof HTMLButtonElement))return;
+   e.preventDefault();
+   to.focus({preventScroll:true});
+ };
+ rail.addEventListener('focusin',e=>reveal(e.target));
+ rail.addEventListener('scroll',edges,{passive:true});
+ const observer=new ResizeObserver(layout);
+ observer.observe(rail);
+ return {layout,destroy(){observer.disconnect();}};
+}
+
 export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
  const {main,h,toast,state}=ctx,$=s=>main.querySelector(s),shell=$('.v3-inbox'),list=$('#mistakes-list'),rail=$('.md-topics');
+ const topics=topicScroll(rail);
  const basketBar=$('.md-basket'),batch=$('[data-batch]');
  let visible=[],scoped=[],closeBook,saved,selecting=false;
  function select(on){
@@ -36,11 +83,11 @@ export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
    }
    const scroll=rail.scrollLeft,focused=rail.contains(document.activeElement);
    rail.innerHTML=[['all',filtered.length],...[...totals].sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true}))].map(([t,n])=>
-     '<button type="button" data-topic="'+h(t)+'" aria-pressed="'+(t===currentTopic())+'">'+(t==='all'?'全部':t==='unknown'?'未标注':h(t)+(labels.has(t)?'<span>'+h(labels.get(t))+'</span>':''))+' <small>'+n+'</small></button>').join('');
+     '<button type="button" data-topic="'+h(t)+'" '+(labels.has(t)?'title="'+h(t+' · '+labels.get(t))+'" aria-label="'+h(t+' '+labels.get(t)+'，'+n+' 题')+'" ':'')+'aria-pressed="'+(t===currentTopic())+'">'+(t==='all'?'全部':t==='unknown'?'未标注':h(t)+(labels.has(t)?'<span>'+h(labels.get(t))+'</span>':''))+' <small>'+n+'</small></button>').join('');
    rail.scrollLeft=scroll;
    const active=rail.querySelector('[aria-pressed=true]');
    if(focused)active?.focus({preventScroll:true});
-   if(active&&active.offsetWidth)rail.scrollLeft+=Math.min(0,active.getBoundingClientRect().left-rail.getBoundingClientRect().left)+Math.max(0,active.getBoundingClientRect().right-rail.getBoundingClientRect().right);
+   topics.layout();
  }
  rail.onclick=e=>{const t=e.target.closest('[data-topic]')?.dataset.topic;if(t)selectTopic(t);};
  $('[data-make-book]').onclick=()=>{closeBook=openBooks({ctx,selection:basket,onRefresh});};
@@ -64,5 +111,5 @@ export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
      box.setAttribute('aria-label','选择 '+m.assignmentTitle+' 第 '+m.questionNumber+' 题');row.prepend(box);
    }
    picked();
- },destroy(){closeBook?.();}};
+ },destroy(){topics.destroy();closeBook?.();}};
 }

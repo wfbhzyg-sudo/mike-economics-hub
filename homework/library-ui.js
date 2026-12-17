@@ -356,7 +356,26 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  }
  async function openSheet(title,markup,bind,extraClass=''){
   const active=document.activeElement,trigger=active?.closest('details')?.querySelector(':scope > summary')||active;
-  dialog?.close();removeClosedDialog(dialog);dialog=document.createElement('dialog');dialog.className='lib-dialog';dialog.setAttribute('aria-labelledby','library-dialog-title');dialog.innerHTML=`<header><h2 id="library-dialog-title">${h(title)}</h2><button type="button" data-close aria-label="关闭面板">×</button></header>${markup}`;if(extraClass)dialog.classList.add(extraClass);document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});dialog.addEventListener('close',()=>{if(!disposed&&trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});dialog.showModal();bind?.(dialog);
+  dialog?.close();
+  removeClosedDialog(dialog);
+  const sheet=document.createElement('dialog');
+  dialog=sheet;
+  sheet.className='lib-dialog';
+  sheet.setAttribute('aria-labelledby','library-dialog-title');
+  sheet.innerHTML=`<header><h2 id="library-dialog-title">${h(title)}</h2><button type="button" data-close aria-label="关闭面板">×</button></header>${markup}`;
+  if(extraClass)sheet.classList.add(extraClass);
+  document.body.append(sheet);
+  sheet.querySelector('[data-close]').onclick=()=>sheet.close();
+  sheet.addEventListener('click',e=>{
+    if(e.target!==sheet||sheet.querySelector('form, textarea, [contenteditable=true]'))return;
+    const r=sheet.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close();
+  });
+  sheet.addEventListener('close',()=>{
+    if(!disposed&&!dialog?.open&&trigger?.isConnected)trigger.focus({preventScroll:true});
+  },{once:true});
+  sheet.showModal();
+  bind?.(sheet);
  }
   async function release(){try{
    const classes=(await api('classes')).classes;if(disposed)return;
