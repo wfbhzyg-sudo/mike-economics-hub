@@ -241,7 +241,7 @@ try {
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('#assignment-search').inputValue(),'价格');
       await page.locator('#dock a[href="#mistakes"]').click();
-      await page.waitForSelector('.mistake-desk');
+      await page.waitForSelector('.v3-inbox');
       assert.equal(await page.locator('dialog:modal').count(),0);
     }
     assert.deepEqual(errors,[]);

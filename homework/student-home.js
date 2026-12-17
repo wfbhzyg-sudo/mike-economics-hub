@@ -59,8 +59,9 @@ function focusStats(summary,h) {
 export function studentFocusMarkup({state,h,link,date,now=Date.now()}){
   const item=state.nextTasks?.[0];
   if(!item || !(item.rank<=2 || item.answered || (item.dueAt && Date.parse(item.dueAt)-now<=DAY)))return '';
-  const meta=[progressLabel(item),item.dueAt?dueLabel(item,now):item.reason].filter(Boolean).join(' · ');
-  return '<aside class="v2-focus"><small>'+h(courseLabel(item.course))+'</small><strong>'+h(item.title)+'</strong><span>'+h(meta)+'</span>'+link(item.target,item.action,'primary')+'</aside>';
+  const timing = item.dueAt ? dueLabel(item, now).split(' · ') : [item.reason];
+  const meta = [progressLabel(item), ...timing].filter(Boolean).map(part => '<span>' + h(part) + '</span>').join(' ');
+  return '<aside class="v2-focus"><small>'+h(courseLabel(item.course))+'</small><strong>'+h(item.title)+'</strong><span>'+meta+'</span>'+link(item.target,item.action,'primary')+'</aside>';
 }
 
 function trail(summary, h) {

@@ -7,7 +7,7 @@
 .link-manager .hint{margin:0}
 .manager-actions{display:flex;gap:8px;flex-wrap:wrap}
 .link-manager .share-list{max-width:none;padding:0;overflow:hidden}
-.table-heading,.link-row{display:grid;grid-template-columns:minmax(98px,1fr) minmax(0,2.5fr) minmax(94px,1fr) minmax(210px,1.6fr);gap:12px;align-items:center;padding:11px 16px}
+.table-heading,.link-row{display:grid;grid-template-columns:minmax(98px,1fr) minmax(0,2.5fr) minmax(94px,1fr) minmax(300px,1.6fr);gap:12px;align-items:center;padding:11px 16px}
 .table-heading{background:#e9efed;color:#4b626b;font-size:13px;font-weight:600}
 .link-row{border-top:1px solid #e1e6e2;min-height:70px}
 .room-identity,.room-access,.room-expiry{min-width:0}
@@ -18,7 +18,7 @@
 .mobile-label{display:none}
 .access-state{font-size:13px;color:#65777b}
 .access-state.legacy{color:#886a2e}.access-state.expired,.access-state.unreadable{color:#a25a46}
-.row-actions{display:flex;gap:6px;justify-content:flex-start}
+.row-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
 .row-button{height:34px;padding:0 11px;font-size:13px;white-space:nowrap}
 .row-button[data-action="copy"]{background:#183c51;border-color:#183c51;color:white}
 .row-button[data-action="revoke"]{color:#915a4e;border-color:#d8c9c1}
@@ -33,6 +33,7 @@
  .link-manager{padding:16px 10px}
  .link-manager .manager-heading{align-items:flex-start;flex-direction:column;gap:12px}
  .manager-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .manager-actions > a{grid-column:1/-1;display:flex;align-items:center;min-height:44px}
  .manager-actions button{padding:0 6px;font-size:14px}
  .table-heading{display:none}
  .link-row{grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;padding:12px;min-height:90px}
@@ -54,6 +55,7 @@
   .link-row .room-access { grid-area:2/1/3/-1; }
   .link-row .row-actions { grid-area:3/1/4/-1; justify-content:flex-start; gap:8px; }
   .link-row .row-button { min-height:44px; }
+  .link-row .row-actions:has(:nth-child(4)) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 
 .link-manager .homeroom-tag{display:inline-block;vertical-align:middle;font:600 12px/1.7 system-ui;color:#51436d;background:#f0ecf6;padding:0 7px;border-radius:5px}

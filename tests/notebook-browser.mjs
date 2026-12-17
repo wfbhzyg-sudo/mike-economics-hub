@@ -88,9 +88,9 @@ async function guest(b, width, height) {
   const keys = [];
   for (let i = 0; i < 13; i++) {
     await p.keyboard.press('Tab');
-    keys.push(await p.evaluate(() => document.activeElement.id || document.activeElement.tagName));
+    keys.push(await p.evaluate(() => document.activeElement.id || document.activeElement.getAttribute('href') || document.activeElement.tagName));
   }
-  assert.deepEqual(keys.slice(0, 2), ['username', 'password']);
+  assert.deepEqual(keys.slice(0, 3), ['/board', 'username', 'password']);
   for (const id of ['submit', 'lampSpot', 'penSpot']) assert(keys.includes(id), keys);
   if (width === 1440) {
     const username = p.locator('#username'),
@@ -109,7 +109,7 @@ async function guest(b, width, height) {
       width +
       '×' +
       height +
-      ' login Tab → username/password; props reachable, no initial autofocus'
+      ' login Tab → board/username/password; props reachable, no initial autofocus'
   );
 }
 async function checksDesk(mobile) {

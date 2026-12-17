@@ -601,11 +601,21 @@ body[data-student-v2] #main .v2-focus {
   box-shadow: 0 1px 4px rgba(25, 50, 75, 0.05);
 }
 
-body[data-student-v2] .v2-focus span {
+body[data-student-v2] .v2-focus strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+body[data-student-v2] .v2-focus > span {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  min-width: 0;
   margin-left: auto;
   font-size: 13px;
   color: #365066;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 body[data-student-v2] #main .v2-toolbar {
@@ -2057,7 +2067,7 @@ html[data-ui-mode="tablet"] body[data-student-v2] .correction-workspace {
   /* Assignments phone cards: crisp 2-line score/badges with zero broken tokens */
   body[data-student-v2] #main .v2-focus {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 4px 8px;
     padding: 10px 12px;
   }
@@ -2067,7 +2077,7 @@ html[data-ui-mode="tablet"] body[data-student-v2] .correction-workspace {
     display: none;
   }
 
-  body[data-student-v2] .v2-focus span {
+  body[data-student-v2] .v2-focus > span {
     margin: 0;
     font-size: 12px;
   }
@@ -2412,7 +2422,7 @@ html[data-ui-mode="phone"] body[data-student-v2] > #main {
 
 html[data-ui-mode="phone"] body[data-student-v2] #main .v2-focus {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 8px;
   padding: 10px 12px;
 }
@@ -2421,7 +2431,7 @@ html[data-ui-mode="phone"] body[data-student-v2] .v2-focus small {
   display: none;
 }
 
-html[data-ui-mode="phone"] body[data-student-v2] .v2-focus span {
+html[data-ui-mode="phone"] body[data-student-v2] .v2-focus > span {
   margin: 0;
   font-size: 12px;
 }

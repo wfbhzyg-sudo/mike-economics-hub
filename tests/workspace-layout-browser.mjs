@@ -12,8 +12,9 @@ async function bounds(page, selector) {
 }
 
 try {
-  for (const [width,height,touch] of [[1440,900,false], [1024,768,true], [844,390,true], [390,844,true]]) {
+  for (const [width,height,touch] of [[1440,900,false], [1024,768,true], [834,1194,true], [844,390,true], [390,844,true], [320,568,true]]) {
     const page=await browser.newPage({viewport:{width,height},hasTouch:touch,reducedMotion:'reduce'});
+    page.setDefaultTimeout(8000);
     const errors=[];
     page.on('pageerror', error=>errors.push(error.message));
     await page.goto(base+'/teacher/#work/assignments');
@@ -28,10 +29,67 @@ try {
     await preview.getByRole('button',{name:'关闭名单'}).click();
     await page.evaluate(()=>{location.hash='classes';});
     await page.locator('#roster-table').waitFor();
+    const phone=await page.locator('#mobile-navigation').isVisible();
+    if (phone) {
+      const dock=page.locator('#mobile-navigation > :is(a,button):visible');
+      assert.equal(await dock.count(),5);
+      assert.ok(await dock.evaluateAll(items=>items.every(el=>{
+        const r=el.getBoundingClientRect();
+        return r.bottom<=innerHeight && r.height>=44 && el.scrollHeight<=el.clientHeight+1;
+      })),width+' dock does not fit');
+      await page.locator('.teacher-dock-more').click();
+      await page.locator('#more-menu[open]').waitFor();
+      await page.keyboard.press('Escape');
+    } else {
+      assert.ok(await page.locator('#teacher-navigation').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    }
+    await page.locator('.tw-new-class summary').click();
+    assert.ok(await page.locator('#create-class').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await page.locator('.tw-new-class summary').click();
     await page.evaluate(()=>{location.hash='work/assignments';});
     await page.locator(row).first().waitFor();
     assert.deepEqual(await bounds(page,row),initial,'visiting classes changed assignment layout');
 
+    await page.goto(base+'/teacher/#analytics');
+    await page.locator('#lo-page').waitFor();
+    const toggle=page.locator('.lo-stats-toggle');
+    if (width<768) {
+      await toggle.click();
+      await page.locator('#lo-stats').waitFor();
+      await toggle.click();
+    } else {
+      assert.equal(await toggle.isVisible(),false);
+      await page.locator('#lo-query').click();
+      assert.ok(await page.locator('#lo-query').evaluate(el=>document.activeElement===el));
+    }
+    await page.goto(base+'/teacher/#library/micro-unit-2/2.1/bank');
+    const tabs=page.locator('.lib-tabs');
+    await tabs.waitFor();
+    assert.equal(await tabs.locator('button').count(),6);
+    assert.ok(await tabs.evaluate(el=>el.scrollWidth<=el.clientWidth+1),width+' course tabs overflow');
+    await tabs.locator('[data-view=packs]').click();
+    await tabs.locator('[data-view=packs][aria-current=page]').waitFor();
+    if (await page.locator('[data-directory]').isVisible()) {
+      await page.locator('[data-directory]').click();
+      assert.ok(await page.locator('.lib-directory').evaluate(el=>{
+        const box=el.getBoundingClientRect();
+        const dock=document.querySelector('#mobile-navigation').getBoundingClientRect();
+        return box.top>=document.querySelector('.lib-mobile-context').getBoundingClientRect().bottom-1 &&
+          box.bottom<=(dock.height ? dock.top : innerHeight)+1;
+      }), width+' directory covers controls');
+      await page.keyboard.press('Escape');
+    }
+    const directory=page.locator('[data-directory]');
+    if (await directory.isVisible()) await directory.click();
+    assert.ok(await page.locator('.lib-course-tabs').evaluate(group=>{
+      const sample=group.querySelector('button');
+      for (const label of ['AP Psychology','IG 0455','未分类']) {
+        const extra=sample.cloneNode(false);
+        extra.textContent=label;
+        group.append(extra);
+      }
+      return [...group.children].every(el=>el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1);
+    }), width+' subject names overlap');
     await page.goto(base+'/homework/#assignments');
     await page.locator('.assignment-card').first().waitFor();
     assert.ok(await page.locator('[data-student-assignments] .v2-focus a[href="#mcq/demo-current"]').isVisible());
@@ -67,6 +125,12 @@ try {
     }
     await page.goto(base+'/teacher/homeroom-links.html');
     await page.locator('.link-row').first().waitFor();
+    const actions=page.locator('.link-row').first().locator('button');
+    assert.equal(await actions.count(),4);
+    assert.ok(await actions.evaluateAll(buttons=>buttons.every(button=>{
+      const row=button.closest('.link-row').getBoundingClientRect(), box=button.getBoundingClientRect();
+      return box.left>=row.left && box.right<=row.right && box.bottom<=row.bottom;
+    })),width+' homeroom link action clipped');
     assert.equal(await page.locator('link[href*="submission-preview.css"],link[href*="phone-menu.css"]').count(),0);
     assert.deepEqual(errors,[]);
     console.log(width+' × '+height+' passed');
