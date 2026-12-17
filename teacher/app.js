@@ -621,7 +621,7 @@ async function render(){
      });
      list.catch(()=>{});detail.catch(()=>{});opening={list,detail};
    }
-   const [{mountCorrectionDesk},media]=await Promise.all([import('./correction-desk.js?v=nine-1217'),mediaModule,loadTeacherStyles(key)]);
+   const [{mountCorrectionDesk},media]=await Promise.all([import('./correction-desk.js?v=nine-scope-1217'),mediaModule,loadTeacherStyles(key)]);
    if(version!==state.version)return;
    await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,initialEntry:entry,opening,createCorrectionMedia:media.createCorrectionMedia,placeClassControl,toast});
  }else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='daily-feedback'){const {dailyFeedback}=await import('/homework/platform-feedback.js');if(version===state.version)await dailyFeedback(main);}else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js?v=nine-1217');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon,fromToday,todos:state.todos,onSelectClass:syncGuideClass});}

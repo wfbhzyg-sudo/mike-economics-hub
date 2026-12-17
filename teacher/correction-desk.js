@@ -37,6 +37,12 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   shell.innerHTML='<div class="cd-bar" data-phone-tools><div class="cd-tabs"><button data-tab="todo">待核对 <b></b></button><button data-tab="all">全部记录</button></div><button class="cd-filters-btn" aria-expanded="false">筛选</button><div class="cd-filters"><input type="search" placeholder="搜索学生或作业" aria-label="搜索学生或作业"><select data-class aria-label="筛选班级"></select><select data-status aria-label="筛选状态"><option value="">全部状态</option>'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></div></div><div class="cd-frame"><aside class="cd-queue" data-phone-tools data-phone-group="记录列表"><header><strong></strong><span class="cd-total"></span><button data-hide>收起</button></header><div class="cd-rows"></div><footer><button data-prev>上一页</button><span></span><button data-next>下一页</button></footer></aside><section class="cd-current"><button data-list aria-expanded="false">记录列表</button><div class="cd-read" tabindex="-1"></div><div class="cd-foot"></div></section></div>';
   const $=s=>shell.querySelector(s),all=s=>[...shell.querySelectorAll(s)],read=$('.cd-read'),foot=$('.cd-foot');
   const classControl=$('[data-class]');
+  // Keep the hub scoped while the queue is loading, even on a slow connection.
+  if(scopeId==='guide'&&initialClass){
+    classControl.add(new Option('全部班级',''));
+    for(const c of state.meta.classes)classControl.add(new Option(c.name,c.id));
+    classControl.value=initialClass;
+  }
   const queueMode=document.createElement('div');
   queueMode.className='cd-mode';
   queueMode.dataset.phoneTools='';

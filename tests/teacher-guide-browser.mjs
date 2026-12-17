@@ -16,6 +16,7 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844],[844,390],[320,568]
       if(path)reads.push(path+url.search);
       if(path?.endsWith('/report'))return r.fulfill({json:{items:[],summary:null}});
       if(path==='live/bootstrap')return r.fulfill({json:{role:'teacher',classes:live?[{cls:'c1',sid:'demo',name:'课堂一'}]:[]}});
+      if(path==='correction-desk'&&url.searchParams.get('class')==='c2')await new Promise(resolve=>setTimeout(resolve,650));
       if(path==='guide-overview'&&fail)return r.fulfill({status:503,json:{error:'offline'}});
       if(path?.startsWith('class-attention/')&&!path.endsWith('/report')){
         if(slow&&path.endsWith('c1'))await new Promise(resolve=>setTimeout(resolve,240));
@@ -64,8 +65,14 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844],[844,390],[320,568]
     await back();
     assert(await p.locator('.gt-review h2 a').evaluate(a=>a===document.activeElement));
     await press('.gt-correction h2 a');
-    await p.waitForSelector('.cd');
-    await p.waitForTimeout(250);
+    await p.waitForSelector('.cd[aria-busy=true]');
+    const checkScope=async()=>{
+      assert.equal(await p.locator('#teacher-class-slot select').inputValue(),'c2');
+      assert.equal(await p.locator('#review-hub a').first().getAttribute('href'),'#work/reviews/class/c2');
+    };
+    await checkScope();
+    await p.waitForSelector('.cd:not([aria-busy])');
+    await checkScope();
     assert(reads.some(s=>s.startsWith('correction-desk?')&&s.includes('class=c2')));
     await back();
     await press('.gt-review nav a');
