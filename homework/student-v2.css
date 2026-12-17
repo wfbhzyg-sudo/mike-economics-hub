@@ -350,6 +350,7 @@ html body[data-student-v2] #account::before,
 html[data-ui-mode] body[data-student-v2] #account::before,
 html[data-ui-mode] body[data-phone-shell="student"][data-student-v2] > .brand > #account::before {
   content: attr(data-initial) !important;
+  margin: 0 !important;
   display: grid !important;
   place-items: center !important;
   position: absolute !important;
@@ -668,6 +669,20 @@ body[data-student-v2] #v2-filters {
   box-shadow: 0 12px 40px rgba(22, 51, 76, 0.16);
 }
 
+/* Inline offsets for anchored menus become stale when a phone rotates. */
+body[data-student-v2] :is(#v2-filters,#v3-batch) {
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+@media(max-width:700px), (max-height:540px) {
+  body[data-student-v2] :is(#v2-filters,#v3-batch):popover-open {
+    inset: 0 !important;
+    margin: auto;
+    height: fit-content;
+  }
+}
 body[data-student-v2] #v2-filters:popover-open {
   display: grid;
   gap: 10px;
@@ -1053,7 +1068,13 @@ body[data-student-v2] [data-chapters] article:last-child {
   border-bottom: 0;
 }
 
+body[data-student-v2] [data-chapters] b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 body[data-student-v2] [data-chapters] strong {
+  overflow-wrap: anywhere;
   grid-column: 1 / 3;
   font-size: 14.5px;
 }
@@ -1131,15 +1152,82 @@ body[data-student-v2] .v2-review {
   border-top: 1px solid var(--rule);
 }
 
+/* Reserve the same identifier column before and after mastery data arrives. */
+body[data-student-v2] .lib-unit-tree [data-unit-topic] {
+  display: grid;
+  grid-template-columns: 4.2em minmax(0,1fr);
+  grid-template-rows: 1fr 1fr;
+  gap: 0 6px;
+  padding: 6px;
+  min-height: 48px;
+  font-variant-numeric: tabular-nums;
+}
+body[data-student-v2] .lib-unit-tree [data-unit-topic] > span {
+  grid-area: 1/2/3;
+  align-self: center;
+  overflow-wrap: anywhere;
+}
+body[data-student-v2] .lib-unit-tree [data-unit-topic] > b {
+  grid-area: 1/1;
+  align-self: end;
+  line-height: 1.4;
+}
+body[data-student-v2] .lib-unit-tree [data-unit-topic]:not(:has(.v2-mastery)) > b {
+  grid-row: 1/3;
+  align-self: center;
+}
 body[data-student-v2] .v2-mastery {
-  color: var(--sea);
-  font-weight: 700;
-  margin-left: 6px;
+  grid-area: 2/1;
+  align-self: start;
+  color: #11675e;
+  font: 600 12px/1.4 system-ui;
+  white-space: nowrap;
+}
+body[data-student-v2] [aria-current=page] > .v2-mastery {color:#9fe9d8}
+@media(min-width:901px) {
+  body[data-student-v2] .lib-layout {grid-template-columns:clamp(224px,21vw,288px) minmax(0,1fr)}
+}
+@media(max-width:900px) {
+  /* The directory scrolls independently between the course switcher and dock. */
+  body[data-student-v2] #main:has(> .library-work.directory-open) {container-type:size}
+  body[data-student-v2] .library-work.directory-open .lib-directory {
+    top: 56px;
+    max-height: min(75dvh, calc(100dvh - 184px - env(safe-area-inset-bottom)));
+    max-height: min(75dvh, calc(100cqh - 64px));
+  }
+}
+@media(max-width:520px) {
+  body[data-student-v2] .lib-tabs {display:grid;grid-template-columns:1.6fr 1fr 1fr 1.3fr 1.6fr;gap:0}
+  body[data-student-v2] .lib-tabs button {padding-inline:0;min-width:0;min-height:44px}
+}
+body[data-student-v2] #main .book-hub-bar {flex-wrap:wrap}
+body[data-student-v2] #main .book-start {margin-left:auto;min-height:42px}
+body[data-student-v2] #main :is(.book-tabs,.study-bookmarks .mistake-views) {
+  display:flex;
+  flex-wrap:wrap;
+  gap:2px;
+  max-width:100%;
+}
+body[data-student-v2] #main :is(.book-tabs,.study-bookmarks .mistake-views) > a {
+  flex:auto;
+  min-height:42px;
+  justify-content:center;
+  padding-inline:6px;
+}
+@media(max-width:520px) {
+  body[data-student-v2] #main :is(.book-tabs,.study-bookmarks .mistake-views) {width:100%;margin:0}
+  body[data-student-v2] #main :is(.book-tabs,.study-bookmarks .mistake-views) > a {font-size:12px;padding-inline:2px}
 }
 
 /* ==========================================================================
    Self-Practice Tab (#self-practice)
    ========================================================================== */
+body[data-student-v2] .sp-dialog.sp-settings-sheet {
+  box-sizing: border-box;
+  margin: auto;
+  padding: clamp(12px,4vw,18px);
+}
+body[data-student-v2] .sp-settings-sheet footer button {min-height:44px!important}
 body[data-student-v2] #main .sp-create[data-page="create"] {
   display: grid !important;
   grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
@@ -2271,13 +2359,20 @@ html[data-ui-mode="phone"] body[data-student-v2] > #dock:not([hidden]),
 html[data-ui-mode="phone"] body[data-phone-shell="student"][data-student-v2] > #dock:not([hidden]) {
   display: grid !important;
   grid-template-columns: repeat(5, 1fr) !important;
-  grid-template-rows: 60px !important;
+  grid-template-rows: minmax(0,1fr) !important;
   gap: 0 !important;
   padding: 0 0 env(safe-area-inset-bottom) !important;
   justify-items: center !important;
   overflow: visible !important;
   border-right: 0 !important;
   border-top: 1px solid var(--rule) !important;
+}
+
+html[data-ui-mode=phone] body[data-student-v2] #dock a.work-nav-item {order:0}
+/* Short phone landscape windows still use the five-item student navigation. */
+html[data-ui-mode=phone] body[data-student-v2][data-phone-shell=student] > #dock .work-nav-item.student-mike-slot {display:none!important}
+@media(max-height:500px) {
+  html[data-ui-mode=phone] body[data-student-v2][data-phone-shell=student] > #dock .work-nav-item {height:44px!important;min-height:44px!important}
 }
 
 html[data-ui-mode="phone"] body[data-student-v2] #dock .work-nav-item {
