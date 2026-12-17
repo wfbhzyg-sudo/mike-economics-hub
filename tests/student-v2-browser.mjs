@@ -81,11 +81,16 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     await element.waitFor();
     await element.scrollIntoViewIfNeeded();
     if(engine!=='webkit')return element.click();
-    // Drive WebKit using real viewport coordinates, including top-layer controls.
-    await p.waitForTimeout(180);
+    // WebKit's injected click listener can fail on top-layer controls.
+    // Allow scrolling and transitions to finish, then verify the actual hit target.
+    await p.waitForTimeout(220);
     const {x,y,width:w,height:h}=await element.boundingBox();
+    if(width>=1024)await p.mouse.move(x+w/2,y+h/2);
+    assert.ok(await element.evaluate((el,{x,y})=>el.contains(document.elementFromPoint(x,y)),
+      {x:x+w/2,y:y+h/2}), 'Covered target '+element);
     if(width<1024)await p.touchscreen.tap(x+w/2,y+h/2);
-    else await p.mouse.click(x+w/2,y+h/2);
+    else await p.mouse.click(x+w/2,y+h/2,{delay:25});
+    await p.waitForTimeout(100);
   }
   const click=s=>press(l(s));
   const shot=async name=>{
