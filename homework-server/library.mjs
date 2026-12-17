@@ -395,7 +395,15 @@ async function handle({req,res,route,method,user,json,availableClasses,available
      return true;
    }
    const unit=await unitFor(user,requestedUnit);
-   let rows=(await db.list('library-question',undefined,requestedUnit)).filter(q=>q.unitId===requestedUnit).map(q=>forTeacher(q,unit,user));
+   let rows;
+   if(query.get('paperScope')==='1'&&['psychology','environmental-science'].includes(unitCourse(unit))){
+    // Only the original-paper view follows the import location. Check both units.
+    const allowed=new Map((await db.list('library-unit')).filter(u=>unitCourse(u)===unitCourse(unit)&&canTeach(u,user)).map(u=>[u.id,u]));
+    const papers=db.query&&db.table?(await db.query(`SELECT data FROM ${db.table} WHERE kind='library-question'
+      AND data->>'unitId'=ANY($1::text[]) AND coalesce(data->>'cedPaperUnit',data->>'unitId')=$2`,[[...allowed.keys()],requestedUnit])).rows.map(r=>r.data)
+      :await db.find('library-question',{unitId:[...allowed.keys()]});
+    rows=papers.filter(q=>allowed.has(q.unitId)&&(q.cedPaperUnit||q.unitId)===requestedUnit).map(q=>forTeacher(q,allowed.get(q.unitId),user));
+   }else rows=(await db.list('library-question',undefined,requestedUnit)).filter(q=>q.unitId===requestedUnit).map(q=>forTeacher(q,unit,user));
    if((query.get('packScope')==='1'||query.get('topicScope')==='1')&&['micro','macro'].includes(unitCourse(unit))){
     const course=unitCourse(unit),others=(await db.list('library-unit')).filter(u=>u.id!==unit.id&&unitCourse(u)===course&&canTeach(u,user));
     const byId=new Map(others.map(u=>[u.id,u])),topics=new Set(unit.topics.map(t=>t.id));

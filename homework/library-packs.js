@@ -11,8 +11,52 @@ export function lastAssessedTopic(question) {
 
 export const hasPackSkill=q=>/^[1-4](?:\.[A-D])?$/.test(String(q.skill||'').trim().toUpperCase());
 const packLimit=25;
+const cedCourses=new Set(['psychology','environmental-science']);
+export function cedLabel(q){
+ if(!q.cedPaper)return '';
+ return [q.topic==='0.1'?'Unit 0':'Topic '+q.topic,'Skill '+(q.cedSkills||[q.skill]).join(' / ')].join(' · ');
+}
+function cedPacks(rows,options){
+ const {course,topic,collection}=options,original=collection==='progress';
+ const groups=new Map(),result=[];
+ const sorted=rows.filter(q=>!q.deletedAt&&unitCourse(q.unitId)===course)
+  .sort((a,b)=>String(a.cedPaper).localeCompare(String(b.cedPaper),'en',{numeric:true})||a.type.localeCompare(b.type)||a.number-b.number||a.id.localeCompare(b.id));
+ if(original){
+  const progress=progressPacks(sorted,options);
+  for(const pack of progress){
+   if(course==='psychology'&&pack.id==='original')pack.title=sorted.find(q=>q.id===pack.questionIds[0]).source;
+   result.push(pack);
+  }
+ }
+ for(const q of sorted){
+  if(original?q.collection==='progress':q.cedDuplicateOf||q.topic!==topic||lastAssessedTopic(q)!==topic)continue;
+  const key=original?q.cedPaper:q.type;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(q);
+ }
+ for(const [id,group] of groups){
+  const first=group[0],choice=first.type==='choice';
+  const limit=original?group.length:choice?25:5;
+  const parts=Math.ceil(group.length/limit);
+  for(let i=0;i<parts;i++){
+   const batch=group.slice(Math.floor(group.length*i/parts),Math.floor(group.length*(i+1)/parts));
+   const title=original?(first.cedPaper==='midterm'?'期中 · MCQ + AAQ':first.source):(topic==='0.1'?'Unit 0 · 研究方法':'Topic '+topic)+' · '+(choice?'MCQ':'FRQ');
+   const pending=batch.filter(q=>q.status!=='ready').length;
+   result.push({id:'ced-'+id+'-'+(i+1),title:title+(parts>1?' · '+(i+1)+'/'+parts:''),
+    note:original?'原卷顺序':'Skill '+[...new Set(batch.map(q=>q.skill.split('.')[0]))].sort().join(' / '),
+    count:batch.length,questionIds:batch.map(q=>q.id),ready:!pending,pending});
+  }
+ }
+ return result;
+}
 export function buildPacks(questions,options={}){
  const {topic='',collection='topic',course=unitCourse(questions[0]?.unitId)||'micro'}=options;
+ if(cedCourses.has(course)&&['topic','progress'].includes(collection)&&questions.some(q=>q.cedPaper)){
+  const legacy=questions.filter(q=>!q.cedPaper);
+  const packs=cedPacks(questions.filter(q=>q.cedPaper),{...options,course,topic,collection});
+  if(legacy.length)for(const pack of buildPacks(legacy,options))packs.push({...pack,id:'legacy-'+pack.id});
+  return packs;
+ }
  if(collection==='progress')return progressPacks(questions,options);
  if(!['macro','micro'].includes(course)||collection!=='topic')return legacyPacks(questions,options);
  if(Number(topic.split('.')[0])<4){
