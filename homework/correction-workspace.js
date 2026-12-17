@@ -112,7 +112,7 @@ export function mountCorrectionReference(root,{mistake:m,state,api,metadata,h,fi
  buttons.forEach((b,i)=>{b.onclick=()=>select(b.dataset.reference);b.onkeydown=e=>{let n;if(e.key==='ArrowRight')n=(i+1)%buttons.length;if(e.key==='ArrowLeft')n=(i+buttons.length-1)%buttons.length;if(e.key==='Home')n=0;if(e.key==='End')n=buttons.length-1;if(n!==undefined){e.preventDefault();buttons[n].focus();select(buttons[n].dataset.reference);}};});
  $('[data-collapse-reference]').onclick=e=>{const body=$('.correction-reference-body'),open=body.hidden;body.hidden=!open;root.toggleAttribute('data-ref-collapsed',!open);root.closest('.correction-layout')?.toggleAttribute('data-ref-collapsed',!open);e.currentTarget.setAttribute('aria-expanded',String(open));const label=open?'隐藏原题':'显示原题';e.currentTarget.setAttribute('aria-label',label);e.currentTarget.title=label;e.currentTarget.textContent=open?'隐藏原题':'显示原题';};
  const peek=compare?writingReference(root,$('.frq-pair'),()=>reader):null;
- if(onEdit)$('[data-write-correction]').onclick=()=>onEdit?.();select('question');return {openForWriting:peek?.open,openHistory:()=>select('history'),refreshHistory(){
+ if(onEdit)$('[data-write-correction]').onclick=()=>onEdit?.();select('question');return {load,openForWriting:peek?.open,openHistory:()=>select('history'),refreshHistory(){
   const tab=$('[data-reference=history]'),panel=$('#correction-panel-history');
   tab.textContent='订正记录 · '+m.corrections.length;
   delete panel.dataset.ready;if(!panel.hidden){const pending=tasks.get('history');if(pending)pending.finally(()=>{if(!destroyed){delete panel.dataset.ready;load('history');}});else load('history');}

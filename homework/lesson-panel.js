@@ -148,6 +148,9 @@ export function mountLessonLinks(root, api) {
   function close(restore = false) {
     request?.abort();
     request = null;
+    // A closing drawer stays in the DOM during its exit animation. It must
+    // not reload a previous topic if the exam policy changes in that window.
+    dialog?.querySelector('[data-lesson-body]')?.removeAttribute('data-exam-focus');
     dialog?.removeEventListener('cancel', cancel);
     if (dialog?.open) dialog.close();
     removeClosedDialog(dialog);
@@ -163,6 +166,7 @@ export function mountLessonLinks(root, api) {
     else dialog.show();
   }
   async function show(reference) {
+    if(!dialog?.open)return;
     request?.abort();
     const controller = new AbortController();
     request = controller;
@@ -255,7 +259,7 @@ export function mountLessonLinks(root, api) {
       dialog.addEventListener('cancel', cancel);
       dialog.addEventListener('keydown', event => {
         if(event.key==='Escape'){cancel(event);return;}
-        if(event.key!=='Tab')return;
+        if(event.key!=='Tab'||!dialog?.matches(':modal'))return;
         const controls=[...dialog.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')].filter(el=>el.getClientRects().length);
         const first=controls[0],last=controls.at(-1);
         if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
