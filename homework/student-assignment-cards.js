@@ -59,6 +59,7 @@ export function createStudentAssignmentCards({state, h, date, link, categoryBadg
       action.target='result/'+encodeURIComponent(info.latest.id);
       action.action='查看回执';action.label='已出分';
     }
+    if(info.zeroRetryOf&&!info.draft&&!action.resume)action.label='零分可重做';
     const title = action.target ? link(action.target, highlightText(a.title, state.assignmentSearch), "card-title") : `<span class="card-title">${highlightText(a.title, state.assignmentSearch)}</span>`;
     return assignmentCard({key:info.key, dueAt:a.dueAt, title, label:action.label,
       meta:(offline?'<span>线下成绩</span>':categoryBadge(a))+studentSubject(a)+publicationLabel(a,true)+'<span>'+due+'</span>',detail,

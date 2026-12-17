@@ -517,7 +517,9 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
      status('PDF 已保存并添加');fullscreen?.close();
    }catch(e){$('.ink-error').textContent=e.message;}finally{b.disabled=false;}
  };
- const observer=new ResizeObserver(()=>{if(desk&&!zoomInitialized){initDeskZoom();schedule();}else if(!desk){schedule();}});
+ // draw initializes the zoom in the next frame. Resizing the sheet inside
+ // the observer can synchronously resize its viewport on mobile WebKit.
+ const observer=new ResizeObserver(()=>{if(!desk||!zoomInitialized)schedule();});
  observer.observe(desk?viewport:sheet);
  if(desk)initDeskZoom();
  const online=()=>void save().catch(()=>{}),unload=e=>{if(dirty){persist();e.preventDefault();e.returnValue=''}};window.addEventListener('online',online);window.addEventListener('beforeunload',unload);schedule();status(dirty?'恢复了本机草稿':'已保存');if(dirty&&!conflict)void save().catch(()=>{});

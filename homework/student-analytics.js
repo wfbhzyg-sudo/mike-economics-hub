@@ -26,7 +26,7 @@ export function trendMarkup(rows,h){
      <defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#299983" stop-opacity=".21"/><stop offset="1" stop-color="#299983" stop-opacity="0"/></linearGradient></defs>
      <path fill="url(#area)" d="${path} V152 H${pts[0][0]} Z"/>
      <path fill="none" stroke="#167866" stroke-width="2.6" vector-effect="non-scaling-stroke" d="${path}"/>
-    </svg>${rows.map((c,i)=>`<button style="left:${100*pts[i][0]/width}%;top:${100*pts[i][1]/152}%" data-point="${i}" aria-label="${h(c.assignment.title)} ${c.rate}%"></button>`).join('')}</div><div class="v2-plot-axis" aria-hidden="true">${ticks.map(t=>`<span style="left:${t.left}%">${h(t.label)}</span>`).join('')}</div></div></div><output></output>`;
+    </svg>${rows.map((c,i)=>`<button style="left:${100*pts[i][0]/width}%;top:${100*pts[i][1]/152}%" data-point="${i}" aria-label="${h(c.assignment.title)} ${c.rate}%"></button>`).join('')}</div><div class="v2-plot-axis" aria-hidden="true">${ticks.map(t=>`<span style="left:${t.left}%">${h(t.label)}</span>`).join('')}</div></div></div><div class="trend-actions"><button data-earlier aria-label="上一份成绩">‹</button><output></output><button data-later aria-label="下一份成绩">›</button><button data-open-grade>查看回执 ›</button></div>`;
 }
 
 export function mountStudentAnalytics(ctx,data,student){
@@ -57,11 +57,29 @@ export function mountStudentAnalytics(ctx,data,student){
     $('[data-bill]').innerHTML=studentRecoveryMarkup(bill,h)||'<h2>订正成果</h2><p>暂无记录</p>';
     if(rows.length){
       const plot=$('.v2-plot');plot.scrollLeft=plot.scrollWidth;
-      const show=i=>{const r=rows[i];$('[data-trend] output').textContent=workDate(r.assignment).slice(0,10)+' · '+r.assignment.title+'　'+r.rate+'%';};
+      const points=[...plot.querySelectorAll('[data-point]')];
+      let selected;
+      function step(delta){
+        const i=selected+delta;if(!points[i])return;
+        show(i);
+        const b=points[i].getBoundingClientRect(), box=plot.getBoundingClientRect();
+        if(b.left<box.left||b.right>box.right)plot.scrollLeft+=b.left-box.left+(b.width-box.width)/2;
+      }
+      $('[data-earlier]').onclick=()=>step(-1);
+      $('[data-later]').onclick=()=>step(1);
+      $('[data-open-grade]').onclick=()=>state.openReceipt(rows[selected].record.effective.id);
+      const show=i=>{
+        points[selected]?.removeAttribute('aria-current');
+        selected=i;points[i].setAttribute('aria-current','true');
+        $('[data-earlier]').disabled=i===0;$('[data-later]').disabled=i===rows.length-1;
+        const r=rows[i];$('[data-trend] output').textContent=workDate(r.assignment).slice(0,10)+' · '+r.assignment.title+'　'+r.rate+'%';};
       show(rows.length-1);
-      plot.querySelectorAll('button').forEach((b,i)=>{
-        b.onfocus=b.onpointerenter=()=>show(i);
-        b.onclick=()=>state.openReceipt(rows[i].record.effective.id);
+      points.forEach((b,i)=>{
+        b.onfocus=()=>show(i);
+        b.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){
+          e.preventDefault();step(e.key==='ArrowRight'?1:-1);points[selected].focus({preventScroll:true});
+        }};
+        b.onclick=()=>{show(i);state.openReceipt(rows[i].record.effective.id);};
       });
     }
     request?.abort();request=new AbortController();
@@ -74,7 +92,7 @@ export function mountStudentAnalytics(ctx,data,student){
       host.innerHTML=topics.map(t=>`<article><strong>${h(t.id)} ${h(t.name)}</strong><b>${t.rate==null?'—':t.rate+'%'}</b>
        <progress value="${Number(t.rate)||0}" max="100" data-weak="${t.rate!=null&&t.rate<60}"></progress>
        <a href="#library/${encodeURIComponent(t.unit)}/${encodeURIComponent(t.id)}/slides">复习课件</a>
-       <a href="${h(practiceLink(subject,[t.id]))}">专项刷题</a></article>`).join('')||'暂无章节成绩';
+       <a href="${h(practiceLink(subject,[t.id]))}">专项模考</a></article>`).join('')||'暂无章节成绩';
     }).catch(e=>{if(!signal.aborted)host.textContent=e.message;});
   }
   function course(){

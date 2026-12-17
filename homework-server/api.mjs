@@ -35,7 +35,7 @@ import {questionLessonReference} from './lesson-reference.mjs';
 import {assignmentCourse,reviewedCourse,conflictingCourse,classKey,singleClassCourse,courseLabel,namedCourse} from '../homework/course-scope.js';
 import {scoreMaximum,validTeacherItemScore} from '../homework/score-entry.js';
 import {editTeacherScore,editOfflineQuestionScore,editOfflineQuestionScores,offlineScoreSheet,rosterScoreSheet} from './teacher-score.mjs';
-import {receiptCorrections,assignmentRecords,assignmentState,correctionCounts,retryWorkMode,usesTotalOnlyEditor} from '../homework/learning-model.js';
+import {pendingGroupCount,receiptCorrections,assignmentRecords,assignmentState,correctionCounts,retryWorkMode,usesTotalOnlyEditor} from '../homework/learning-model.js';
 import {sendJSON} from './json-response.mjs';
 import {loadUnifiedIdentity} from './unified-session.mjs';
 import {audioFields,MAX_AUDIO_FILE,transcribe} from './voice.mjs';
@@ -1202,9 +1202,10 @@ export async function createHomework({externalAuth} = {}) {
         }
         const insights=user.role==='student'?(await db.find('insight-report',{studentId:user.id})).filter(r=>r.status==='published'&&r.audience?.kind==='student').map(r=>({id:r.id,scope:r.scope,dataVersion:r.dataVersion,templateVersion:r.templateVersion,headline:r.headline,stats:r.stats,metrics:r.metrics,evidence:r.evidence,status:r.status,source:r.source,observations:r.observations,nextSteps:r.nextSteps,limitations:r.limitations,publishedAt:r.publishedAt})).slice(0,3):[];
         if(user.role==='student' && url.searchParams.get('view')==='home'){
-          const progress=mistakes.map(({assignmentId,submissionId,questionId,progressStatus,status,verification})=>
-            ({assignmentId,submissionId,questionId,progressStatus,status,verification:verification?{id:verification.id,status:verification.status,revision:verification.revision}:null}));
-          return (json(res,{insights,mistakes:progress,submissions:submissions.map(submissionCard)}),true);
+          const progress=mistakes.map(({assignmentId,submissionId,questionId,progressStatus,status,correctionIntake,verification})=>
+            ({assignmentId,submissionId,questionId,progressStatus,status,correctionIntake,verification:verification?{id:verification.id,status:verification.status,revision:verification.revision}:null}));
+          const counts=url.searchParams.get('mistakeBook')==='1'?{pendingCount:pendingGroupCount(mistakes)}:{};
+          return (json(res,{...counts,insights,mistakes:progress,submissions:submissions.map(submissionCard)}),true);
         }
         const assignmentIndex=new Map(assignments.map(a=>[a.id,a]));
         const performance=user.role==='student'&&url.searchParams.get('performance')==='1'?await performanceOf(work,classes,mistakes,submissions):undefined;

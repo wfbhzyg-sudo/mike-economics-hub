@@ -34,21 +34,26 @@ export function mountMockList(host,{api,state,refresh}){
   }
   load();
   return ({course,term,category,unit})=>{
-    const counts={all:0};
+    const counts={all:0},other=[];
     if(failed)return {counts,rows:[]};
     const cls=state.assignmentClass;
     const base=tasks.filter(t=>(!unit||t.unitIds?.includes(unit))&&(!teacher||!cls||classKey(t.classId)===classKey(cls))&&(!course||course==='all'||t.course===course)
       &&(!category||category==='homework')&&t.title.toLocaleLowerCase().includes(term));
     const rows=base.filter(t=>{
       let key='published';
-      if(!teacher && state.studentTwoLists)key=t.gradedAttemptId&&(!t.retake||t.progress?.status==='submitted')?'done':'todo';
+      if(!teacher && state.studentQueues){
+        if(t.gradedAttemptId&&(!t.retake||t.progress?.status==='submitted'))key='done';
+        else if(t.progress?.status==='submitted')key='submitted';
+        else if(['未开考已截止','尚未开放','到时收卷'].includes(mockStatus(t,t.progress))){key='other';other.push(t);}
+        else key='todo';
+      }
       else if(!teacher)key=t.progress?.status==='submitted'?(t.gradedAttemptId?'done':'processing'):(!t.progress&&Date.parse(t.dueAt)<=Date.now())?'closed':'todo';
       counts.all++;counts[key]=(counts[key]||0)+1;
       const priorGrade=!teacher&&key!=='done'&&Boolean(t.gradedAttemptId);
       if(priorGrade)counts.done=(counts.done||0)+1;
       return state.assignmentFilter==='all'||state.assignmentFilter===key||priorGrade&&state.assignmentFilter==='done';
     });
-    return {counts,rows};
+    return {counts,rows,other};
   };
 }
 export async function mockTaskPage(ctx,id){

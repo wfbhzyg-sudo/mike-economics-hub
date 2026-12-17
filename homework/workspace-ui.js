@@ -16,7 +16,7 @@ import {assignmentInUnit} from './library-navigation.js';
 import {isSubject,subjectInfo,unitIdentity} from './subject-catalog.js';
 import {audienceLabel} from './audience-picker.js';
 import {assignmentCourse,courseLabel,coursesFor,courseTabs,selectedCourse,rememberCourse,classKey,namedCourse,singleClassCourse} from './course-scope.js';
-import {studentAssignmentAction,assignmentOpensLater,publicationTime,byPublication} from './assignment-navigation.js';
+import {studentQueue,studentAssignmentAction,assignmentOpensLater,publicationTime,byPublication} from './assignment-navigation.js';
 import {studentFocusMarkup} from './student-home.js';
 import {highlightText} from './search-text.js';
 import { assignmentState, assignmentRecords, correctionCounts } from "./learning-model.js";
@@ -415,7 +415,8 @@ export function createWorkspaceUI(ctx) {
           ["draft", "草稿"],
         ]
       : [
-          ["todo", "待完成"],
+          ["todo", "待我完成"],
+          ["submitted", "已提交"],
           ["done", "已出分"],
         ];
     if (!filters.some(([key]) => key === state.assignmentFilter))
@@ -448,7 +449,7 @@ export function createWorkspaceUI(ctx) {
       </div></div>`:`<div class="v2-toolbar">${filterTabs}
       ${searchField}<button type="button" popovertarget="v2-filters">筛选</button>
       <div id="v2-filters" popover="auto">${categoryFilter}
-      <select id="student-assignment-order" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select></div></div>`;
+      <select id="student-assignment-order" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select><button type="button" data-reset-category>恢复默认</button></div></div>`;
     main.innerHTML = `<section class="paper workspace-home"${t?"":' data-student-assignments'}>${head("", t ? "作业管理" : "我的学习", t ? "" : state.classes.map((c) => c.name).join(" · "), t && !ctx.placeClassControl ? link("new", "新建作业", "primary") + link("trash","回收站","text-button") : "")}${t ? "" : `<div data-student-focus></div>`+courseTabs(subjects,subject,{all:true})+`<div data-course-summary></div>`}${toolbar}<div data-mock-tasks></div><p class="sr-only" id="assignment-count" role="status"></p><div id="task-workspace" ${t?"data-work-scroll":""}></div></section>`;
     if(!t){
       if(unit){
@@ -472,7 +473,7 @@ export function createWorkspaceUI(ctx) {
       else if (!pendingSummary || refresh !== draw) pendingSummary = refresh;
     }
     let listedMocks=new Map();
-    state.studentTwoLists=!t;
+    state.studentQueues=!t;
     const drawMocks=mountMockList(main.querySelector('[data-mock-tasks]'),{api,link,h,state,refresh:()=>afterPreview(draw)});
     const agenda=t?null:mountRecallAgenda(main.querySelector('#task-workspace'),api);
     const sortPicker = $('#assignment-publish-order');
@@ -488,6 +489,13 @@ export function createWorkspaceUI(ctx) {
     const classControl=$('#assignment-class');
     ctx.placeClassControl?.(classControl);
     const categoryPicker=$("#assignment-category");
+    if(!t){
+      $('[data-reset-category]').onclick=()=>{
+        setCategory('');studentOrder.value=publishOrder='desc';
+        $('#v2-filters').hidePopover();draw();
+        $('[popovertarget="v2-filters"]').focus({preventScroll:true});
+      };
+    }
     const search=$("#assignment-search");
     const coursePicker=$("#assignment-course");
     let sharedFilters;
@@ -568,6 +576,11 @@ export function createWorkspaceUI(ctx) {
       };
       if(!t){
         agenda(subject);
+        const anchor=$('[popovertarget="v2-filters"]');
+        const applied=[category&&categoryPicker.selectedOptions[0]?.textContent,publishOrder!=='desc'&&studentOrders[publishOrder]].filter(Boolean);
+        anchor.textContent=applied.join(' · ')||'筛选';
+        anchor.toggleAttribute('data-active',!!applied.length);
+        anchor.setAttribute('aria-label','筛选与排序 · '+[categoryPicker.selectedOptions[0]?.textContent,studentOrders[publishOrder]].join(' · '));
         const scoped=state.assignments.filter(a=>inCategory(a)&&(subject==='all'||assignmentCourse(a,state.classes)===subject));
         $('[data-course-summary]').innerHTML=studentSummaryMarkup(scoped);
         const focus=$('[data-student-focus]');
@@ -588,7 +601,7 @@ export function createWorkspaceUI(ctx) {
       const receipts = new Map(t?[]:assignmentRecords(state.submissions).filter(r=>r.grade?.total!=null).map(r=>[r.assignmentId,r.effective]));
       const studentGroups = new Map(t ? [] : base.map(a => {
         const info=assignmentState(a,state.submissions);
-        const group=info.key==='done' && info.latest?.publishedGrade?.total!=null?'done':'todo';
+        const group=studentQueue(info,a.opensAt);
         return [a.id,group];
       }));
       const matches = (a, k) =>
@@ -599,7 +612,7 @@ export function createWorkspaceUI(ctx) {
             : !a.published
           : k==='done'?receipts.has(a.id):studentGroups.get(a.id)===k);
       const priority=!t&&publishOrder==='priority';
-      const {counts:mockCounts,rows:mockRows}=drawMocks({course:t?fixed||state.assignmentCourse:subject,term,category,unit});
+      const {counts:mockCounts,rows:mockRows,other:otherMocks=[]}=drawMocks({course:t?fixed||state.assignmentCourse:subject,term,category,unit});
       if(t)listedMocks=new Map(mockRows.map(mock=>[mock.id,mock]));
       const mockCount=mockCounts[state.assignmentFilter]||0;
       $$("[data-count]").forEach(
@@ -631,7 +644,16 @@ export function createWorkspaceUI(ctx) {
       } catch {}
       const pane = $("#task-workspace");
       pane.className = "";
+      const other=!t&&state.assignmentFilter==='todo'?
+        [...base.filter(a=>studentGroups.get(a.id)==='other').map(a=>studentCard(a,bySubmission)),...otherMocks.map(m=>mockCard(m))]:[];
+      function appendOther(){
+        if(other.length)pane.insertAdjacentHTML('beforeend','<details class="work-other"><summary>未开放、已截止或待录分 · '+other.length+'</summary><div class="assignment-grid">'+other.join('')+'</div></details>');
+      }
       if (!rows.length && !mockCount) {
+        if(!t&&!term&&!category&&!unit){
+          pane.innerHTML='<div class="empty"><h2>'+({todo:'暂时没有需要你完成的作业',submitted:'暂无等待批阅的作业',done:'暂时没有已出分的作业'})[state.assignmentFilter]+'</h2></div>';
+          appendOther();return;
+        }
         pane.innerHTML = `<div class="empty"><h2>${state.assignments.length ? "没有符合条件的作业" : t ? "准备第一份作业" : "老师发布后，作业会出现在这里"}</h2>${state.assignments.length ? '<button class="secondary" data-reset>清空筛选</button>' : t ? link("new", "新建作业", "primary") : link("account", "查看我的班级")}</div>`;
         $("[data-reset]")?.addEventListener("click", () => {
           setCategory("");
@@ -667,7 +689,7 @@ export function createWorkspaceUI(ctx) {
           const more=document.createElement('button');more.type='button';more.className='secondary';more.textContent='加载更多';pane.append(more);
           more.onclick=()=>{const grid=pane.querySelector('.assignment-grid');grid.insertAdjacentHTML('beforeend',studentRows.slice(visibleLimit,visibleLimit+24).join(''));visibleLimit+=24;if(visibleLimit>=studentRows.length)more.remove();};
         }
-        bindActions();
+        appendOther();bindActions();
         return;
       }
       const mocks=new Set(mockRows.map(mock=>({...mock,published:true})));

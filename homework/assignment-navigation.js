@@ -2,6 +2,14 @@ import {assignmentCourse} from './course-scope.js';
 import {categoryOf} from './assessment-category.js';
 import {assignmentState,retryWorkMode} from './learning-model.js';
 
+// A published grade remains accessible even when a new submission is pending.
+export function studentQueue(info,opensAt,now=Date.now()){
+  if(info.key==='processing')return 'submitted';
+  if(info.key==='done'&&info.latest?.publishedGrade?.total!=null)return 'done';
+  if(info.key==='todo'&&info.canSubmit&&!(Date.parse(opensAt)>now))return 'todo';
+  return 'other';
+}
+
 // Course practice and the assignment centre must lead to the same next action.
 export function studentAssignmentAction(assignment, submissions, time = Date.now()) {
   const info = assignmentState(assignment, submissions, time);

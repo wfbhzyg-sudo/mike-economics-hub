@@ -67,7 +67,7 @@ export function mountCorrectionReference(root,{mistake:m,state,api,metadata,h,fi
  const pair=compare?`<div class="frq-pair"><section aria-label="原题"><h3>原题</h3><div data-frq-question></div></section><section aria-label="我的原作答"><h3>我的原作答</h3><div data-frq-answer></div></section></div>`:'';
  root.closest('.correction-workspace')?.classList.toggle('frq-workspace',compare);
  const tabMarkup=tabs.map(([id,name],i)=>`<button type="button" role="tab" id="correction-tab-${id}" data-reference="${id}" aria-selected="${i===0}" aria-controls="correction-panel-${id}" tabindex="${i===0?0:-1}">${name}</button>`).join('');
- root.innerHTML=`<div class="correction-reference-head"><div class="correction-reference-tabs" role="tablist" aria-label="订正参考资料">${tabMarkup}</div><div class="reference-actions">${onEdit?'<button type="button" class="text-button" data-write-correction>写订正</button>':''}<button type="button" class="text-button" data-collapse-reference aria-expanded="true" aria-controls="correction-reference-body" aria-label="收起原题" title="收起原题">⌃</button></div></div><div class="correction-reference-body" id="correction-reference-body">${tabs.map(([id],i)=>`<section class="correction-reference-panel" role="tabpanel" id="correction-panel-${id}" aria-labelledby="correction-tab-${id}" tabindex="0" ${i?'hidden':''}>${id==='question'?pair:''}</section>`).join('')}</div>`;
+ root.innerHTML=`<div class="correction-reference-head"><div class="correction-reference-tabs" role="tablist" aria-label="订正参考资料">${tabMarkup}</div><div class="reference-actions">${onEdit?'<button type="button" class="text-button" data-write-correction>写订正</button>':''}<button type="button" class="text-button" data-collapse-reference aria-expanded="true" aria-controls="correction-reference-body" aria-label="隐藏原题" title="隐藏原题">⌃</button></div></div><div class="correction-reference-body" id="correction-reference-body">${tabs.map(([id],i)=>`<section class="correction-reference-panel" role="tabpanel" id="correction-panel-${id}" aria-labelledby="correction-tab-${id}" tabindex="0" ${i?'hidden':''}>${id==='question'?pair:''}</section>`).join('')}</div>`;
 
  const $=s=>root.querySelector(s);let submission;
  const getSubmission=()=>submission||(submission=api('submissions/'+m.submissionId).then(v=>v.submission).catch(e=>{submission=null;throw e;}));
@@ -110,7 +110,7 @@ export function mountCorrectionReference(root,{mistake:m,state,api,metadata,h,fi
  function load(id){const panel=compare && id!=='history' ? $('[data-frq-'+id+']') : $('#correction-panel-'+id);if(panel.dataset.ready||tasks.has(id))return;panel.setAttribute('aria-busy','true');panel.innerHTML='<p class="hint" role="status">正在打开参考资料…</p>';const task=({question,answer,history}[id])(panel).then(()=>{if(!destroyed)panel.dataset.ready='true';}).catch(e=>{if(destroyed)return;panel.innerHTML=`<p class="error" role="alert">${h(e.message)}</p><button type="button" class="secondary">重试加载</button>`;panel.querySelector('button').onclick=()=>load(id);}).finally(()=>{tasks.delete(id);if(!destroyed)panel.setAttribute('aria-busy','false');});tasks.set(id,task);}
  const buttons=[...root.querySelectorAll('[role=tab]')];function select(id){if($('.correction-reference-body').hidden)$('[data-collapse-reference]').click();buttons.forEach(b=>{const active=b.dataset.reference===id;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;$('#correction-panel-'+b.dataset.reference).hidden=!active;});load(id);if(compare&&id==='question')load('answer');}
  buttons.forEach((b,i)=>{b.onclick=()=>select(b.dataset.reference);b.onkeydown=e=>{let n;if(e.key==='ArrowRight')n=(i+1)%buttons.length;if(e.key==='ArrowLeft')n=(i+buttons.length-1)%buttons.length;if(e.key==='Home')n=0;if(e.key==='End')n=buttons.length-1;if(n!==undefined){e.preventDefault();buttons[n].focus();select(buttons[n].dataset.reference);}};});
- $('[data-collapse-reference]').onclick=e=>{const body=$('.correction-reference-body'),open=body.hidden;body.hidden=!open;root.toggleAttribute('data-ref-collapsed',!open);root.closest('.correction-layout')?.toggleAttribute('data-ref-collapsed',!open);e.currentTarget.setAttribute('aria-expanded',String(open));const label=open?'收起原题':'展开原题';e.currentTarget.setAttribute('aria-label',label);e.currentTarget.title=label;e.currentTarget.textContent=open?'收起原题':'展开原题';};
+ $('[data-collapse-reference]').onclick=e=>{const body=$('.correction-reference-body'),open=body.hidden;body.hidden=!open;root.toggleAttribute('data-ref-collapsed',!open);root.closest('.correction-layout')?.toggleAttribute('data-ref-collapsed',!open);e.currentTarget.setAttribute('aria-expanded',String(open));const label=open?'隐藏原题':'显示原题';e.currentTarget.setAttribute('aria-label',label);e.currentTarget.title=label;e.currentTarget.textContent=open?'隐藏原题':'显示原题';};
  const peek=compare?writingReference(root,$('.frq-pair'),()=>reader):null;
  if(onEdit)$('[data-write-correction]').onclick=()=>onEdit?.();select('question');return {openForWriting:peek?.open,openHistory:()=>select('history'),refreshHistory(){
   const tab=$('[data-reference=history]'),panel=$('#correction-panel-history');
@@ -125,7 +125,8 @@ export function mountMobileCorrection(workspace,{number,history=false,editing=fa
   const media=matchMedia('(max-width:700px), (max-height:500px) and (max-width:950px) and (pointer:coarse)');
   const find=selector=>workspace.querySelector(selector);
   const closeLink=find('.correction-heading-info > :is(button,a)');
-  const submitNext=find('[data-correction-save=next]');
+  const nav=find('.correction-question-nav');
+  const next=find('[data-correction-nav=next]');
   const note=find('[name=note]').closest('details');
   let ui,pane=history?'history':editing?'edit':'question';
   function enter(){
@@ -136,8 +137,27 @@ export function mountMobileCorrection(workspace,{number,history=false,editing=fa
     frame.append(workspace);
     const bar=document.createElement('header');
     bar.className='mobile-correction-bar';
-    bar.innerHTML='<button type="button" data-mobile-back aria-label="返回"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><strong></strong><div role="group" aria-label="订正视图"><button type="button" data-pane="question">原题</button><button type="button" data-pane="edit">写订正</button></div>';
-    bar.querySelector('strong').textContent='第 '+number+' 题';
+    bar.innerHTML='<button type="button" data-mobile-back aria-label="返回"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg><span></span></button><strong></strong><div role="group" aria-label="订正视图"><button type="button" data-pane="question">原题</button><button type="button" data-pane="edit">写订正</button></div>';
+    const advance=document.createElement('button');
+    advance.type='button';advance.textContent='下一题 ›';advance.dataset.mobileNext='';
+    advance.onclick=()=>{if(!next.disabled)next.click();};
+    bar.append(advance);
+    function syncNav(){
+      const title=bar.querySelector('strong');
+      title.textContent='第 '+number+' 题';
+      const back=bar.querySelector('[data-mobile-back]');
+      back.querySelector('span').textContent=nav.dataset.scope||'列表';
+      back.setAttribute('aria-label','返回'+(nav.dataset.scope||'')+'列表');
+      const position=nav.dataset.position;
+      if(position){
+        const sub=document.createElement('small');sub.textContent=position;
+        title.append(sub);
+      }
+      advance.hidden=next.disabled;
+    }
+    const navObserver=new MutationObserver(syncNav);
+    navObserver.observe(nav,{subtree:true,attributes:true,attributeFilter:['disabled','data-position','data-scope']});
+    syncNav();
     const tools=document.createElement('div');
     tools.className='mobile-correction-tools';
     tools.innerHTML='<div class="mobile-tool-list" role="group" aria-label="订正工具" hidden></div><button type="button" class="mobile-tool-toggle" aria-expanded="false" aria-label="展开订正工具">'+mobileToolsIcon+'</button>';
@@ -146,7 +166,8 @@ export function mountMobileCorrection(workspace,{number,history=false,editing=fa
     const list=tools.firstElementChild,toggle=tools.lastElementChild;
     list.id='correction-tools-'+(++mobileToolId);toggle.setAttribute('aria-controls',list.id);
     const reference=find('.correction-reference');
-    const caption=document.createElement('p');caption.className='mobile-correction-caption';reference.prepend(caption);
+    const score=find('.correction-score-context');
+    const caption=document.createElement('p');caption.className='mobile-correction-caption';reference.prepend(caption,score);
     function closeMenu(focus=false){
       list.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','展开订正工具');
       if(focus)toggle.focus({preventScroll:true});
@@ -156,6 +177,7 @@ export function mountMobileCorrection(workspace,{number,history=false,editing=fa
       const previous=pane;
       if(previous!==next&&previous!=='edit')positions.set(previous,reference.scrollTop);
       pane=next;workspace.dataset.mobilePane=next;
+      score.hidden=next!=='question';
       caption.hidden=next!=='answer'&&next!=='history';
       caption.textContent=next==='answer'?'我的原作答 · '+find('.correction-score-context strong').textContent:'订正记录';
       bar.querySelectorAll('[data-pane]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pane===next)));
@@ -188,9 +210,10 @@ export function mountMobileCorrection(workspace,{number,history=false,editing=fa
       add('手写订正',()=>{show('edit');find('.correction-modes [data-mode=ink]').click();});
       add('复习笔记',()=>reveal(note));
       if(document.querySelector('#mike-companion'))add('问问 Mike').dataset.openStudentMike='';
-      for(const b of workspace.querySelectorAll('[data-correction-nav]'))if(!b.disabled)add(b.textContent,()=>b.click());
-      if(pane==='edit'&&!submitNext.hidden)add(submitNext.textContent,()=>submitNext.click(),submitNext.disabled);
+      const previous=find('[data-correction-nav=prev]');
+      if(!previous.disabled)add('上一题',()=>previous.click());
       list.hidden=false;toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','收起订正工具');
+      list.scrollTop=0;
       list.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
     }
     toggle.onclick=()=>list.hidden?openMenu():closeMenu(true);
@@ -213,6 +236,8 @@ export function mountMobileCorrection(workspace,{number,history=false,editing=fa
     viewport?.addEventListener('resize',fit);viewport?.addEventListener('scroll',fit);
     ui=()=>{
       viewport?.removeEventListener('resize',fit);viewport?.removeEventListener('scroll',fit);
+      navObserver.disconnect();
+      score.hidden=false;find('.correction-heading-info').prepend(score);
       frame.close();frame.before(workspace);bar.remove();tools.remove();notice.remove();caption.remove();frame.remove();
       delete workspace.dataset.mobilePane;
     };
@@ -232,7 +257,7 @@ export async function mountAssignmentPaper(root,{assignmentId,submissionId,state
  const ids=paper.questionFiles||[],questions=submission?.questions||assignment?.questions||[];
  // A sliced paper already has a reliable question-to-image mapping.
  if(questions.length && questions.every(q=>q.questionImages?.length || q.prompt) && questions.some(q=>q.questionImages?.length) && ids.every(id=>questions.some(q=>q.questionImages?.includes(id)))){
-   root.innerHTML=`<section class="gj-original-paper result-original"><header><h2>作业原题</h2><button type="button" class="secondary" data-close-paper>收起原题</button></header>${questions.map((q,i)=>`<article><h3>第 ${i+1} 题</h3>${q.prompt?`<p>${h(q.prompt)}</p>`:''}${(q.questionImages||[]).map((id,j)=>`<img src="/api/homework/files/${encodeURIComponent(id)}" loading="lazy" decoding="async" alt="第 ${i+1} 题片段 ${j+1}">`).join('')}${!q.questionImages?.length?(q.options||[]).filter(o=>o.text).map(o=>`<p>${h(o.label)}. ${h(o.text)}</p>`).join(''):''}</article>`).join('')}</section>`;
+   root.innerHTML=`<section class="gj-original-paper result-original"><header><h2>作业原题</h2><button type="button" class="secondary" data-close-paper>隐藏原题</button></header>${questions.map((q,i)=>`<article><h3>第 ${i+1} 题</h3>${q.prompt?`<p>${h(q.prompt)}</p>`:''}${(q.questionImages||[]).map((id,j)=>`<img src="/api/homework/files/${encodeURIComponent(id)}" loading="lazy" decoding="async" alt="第 ${i+1} 题片段 ${j+1}">`).join('')}${!q.questionImages?.length?(q.options||[]).filter(o=>o.text).map(o=>`<p>${h(o.label)}. ${h(o.text)}</p>`).join(''):''}</article>`).join('')}</section>`;
    root.querySelector('[data-close-paper]').onclick=onClose;
    return {flush:async()=>{},destroy(){}};
  }
@@ -240,7 +265,7 @@ export async function mountAssignmentPaper(root,{assignmentId,submissionId,state
  const files=ids.map(id=>state.files.get(id)).filter(Boolean),first=files.find(f=>f.id===paper.mainQuestionFile)||files.find(f=>f.mime==='application/pdf')||files[0];
  let reader=null,gallery=null;
  const text=()=>`<p class="instructions">${h(paper.instructions||'')}</p>${questions.map(q=>`<article class="published-question"><h3>第 ${h(q.id)} 题</h3><p class="instructions">${h(q.prompt||'题目见原件')}</p></article>`).join('')}`;
- root.innerHTML=`<section class="gj-original-paper" aria-label="作业原题"><header><h2>作业原题</h2><button type="button" class="secondary" data-close-paper>收起原题</button></header><p class="hint">${submission?.paper?'本次提交的原题':'当前作业原题'}${paper.version?' · v'+h(paper.version):''}</p>${files.length>1?`<label class="field"><span>题纸文件</span><select aria-label="选择原题文件">${files.map(f=>`<option value="${h(f.id)}" ${f===first?'selected':''}>${h(f.name)}</option>`).join('')}</select></label>`:''}<div data-original-document></div>${first&&questions.length?`<details class="gj-original-text"><summary>题干文字与要求</summary>${text()}</details>`:!first?questions.length||paper.instructions?text():'<p class="hint">这份作业还没有题纸或文字题干。</p>':''}</section>`;
+ root.innerHTML=`<section class="gj-original-paper" aria-label="作业原题"><header><h2>作业原题</h2><button type="button" class="secondary" data-close-paper>隐藏原题</button></header><p class="hint">${submission?.paper?'本次提交的原题':'当前作业原题'}${paper.version?' · v'+h(paper.version):''}</p>${files.length>1?`<label class="field"><span>题纸文件</span><select aria-label="选择原题文件">${files.map(f=>`<option value="${h(f.id)}" ${f===first?'selected':''}>${h(f.name)}</option>`).join('')}</select></label>`:''}<div data-original-document></div>${first&&questions.length?`<details class="gj-original-text"><summary>题干文字与要求</summary>${text()}</details>`:!first?questions.length||paper.instructions?text():'<p class="hint">这份作业还没有题纸或文字题干。</p>':''}</section>`;
  const close=root.querySelector('[data-close-paper]');close.onclick=()=>onClose();
  const stop=()=>{reader?.destroy();reader=null;gallery?.destroy();gallery=null;};
  const show=file=>{stop();const host=root.querySelector('[data-original-document]');host.replaceChildren();host.className='';if(file.mime==='application/pdf'){host.className='pdf-preview';reader=mountPDFReader(host,{fileId:file.id,title:'作业原题',storageKey:`hw-grade-paper:${state.user.id}:${submissionId||assignmentId}:${file.id}`});}else{host.className='review-studio gj-original-gallery';host.innerHTML='<div class="rv-gallery"></div>';gallery=mountReviewGallery(host.firstElementChild,{files:[file],label:'作业原题',fullscreen:false,storageKey:`hw-grade-paper:${state.user.id}:${submissionId||assignmentId}:${file.id}`});}};

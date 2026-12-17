@@ -22,6 +22,15 @@ export function assignmentRecords(submissions, assignments = []) {
   }).sort((a,b) => (b.latest.submittedAt || '').localeCompare(a.latest.submittedAt || ''));
 }
 // Workflow counts follow the effective submission. A student's revision notes and first score stay independent.
+// A bank question can have both a completed attempt and a pending one.
+export function needsCorrection(row) {
+  const status=row.verification?.status;
+  if(returnedOnlyBlocked(row.correctionIntake,status)||['passed','manual','queued','running'].includes(status))return false;
+  return status==='revise'||(row.progressStatus||row.status||'todo')==='todo';
+}
+export function pendingGroupCount(groups) {
+  return groups.reduce((n,g)=>n+Number(needsCorrection(g)||Boolean(g.occurrences?.some(needsCorrection))),0);
+}
 export function correctionCounts(rows = []) {
   const counts = {total: rows.length, open: 0, review: 0, mastered: 0, verified: 0};
   for (const row of rows) {
