@@ -24,7 +24,7 @@ test('only known question IDs and non-overlapping normalized crops can be sugges
   assert.equal(validCorrectionChoice({...question,choiceMode:'single'},'AB'),false);
 });
 
-test('mixed paper keeps separate crops, requires a personal MCQ answer and reviews FRQ without a selection',async()=>{
+test('mixed paper keeps separate crops, requires a personal MCQ answer and reviews FRQ without a selection',async t=>{
   const rows=new Map(),bytes=new Map();
   const db={
     get:async k=>rows.get(k)?.data,
@@ -49,12 +49,25 @@ test('mixed paper keeps separate crops, requires a personal MCQ answer and revie
   const reasoning='Costs rise, so supply shifts left.';
   const reviewModel=async(db,decrypt,messages)=>messages[0].content.startsWith('转录')?{readable:true,choice:'',reasoning}:{status:'passed',checks:[{id:'reasoning',met:true,evidence:reasoning}]};
   const correctionReview=createCorrectionReview({db,files,reviewModel});
-  const call=async(path,input,method='POST')=>{let result;await correctionBooks({user,route:['correction-books',...path],method,db,files,correctionRows,correctionReview,rate(){},body:async()=>input,json:(_,v)=>result=v});return result;};
+  const call=async(path,input,method='POST')=>{let result;await correctionBooks({user,route:['correction-books',...path],method,db,files,correctionRows,correctionReview,decrypt:()=>'fixture',rate(){},body:async()=>input,json:(_,v)=>result=v});return result;};
   const {book}=await call([],{assignmentId:'a'});assert.equal(book.items.length,2);
   const fileId='source',page=1;
   await call([book.id,'pages'],{fileId});
-  const choice={tag:'Q01',parts:[{fileId,page,box:[0,0,1,.4]}]};
-  const frq={tag:'Q02',parts:[{fileId,page,box:[0,.5,1,.5]}]};
+  await db.put('settings',{id:'model-settings',baseUrl:'https://api.deepseek.com',cloudConsent:true,apiKeyEncrypted:'fixture'});
+  const regions=[{tag:'Q01',number:1,box:[0,0,1,.4]},{tag:'Q02',number:2,box:[0,.5,1,.5]}];
+  const provider=t.mock.method(globalThis,'fetch',async (_url,opts)=>{
+    const {messages}=JSON.parse(opts.body);
+    assert(messages[1].content.some(c=>c.type==='image_url'));
+    const reply=messages[0].content.startsWith('Locate')?{regions}:{confirmed:['Q01','Q02'],choices:{Q01:'B',Q02:'A'}};
+    return Response.json({choices:[{message:{content:JSON.stringify(reply)}}]});
+  });
+  const segment=async()=>(await call([book.id,'segments'],{fileId,page})).segments;
+  const slices=await segment();
+  assert.deepEqual(slices,[{tag:'Q01',box:regions[0].box,suggestedChoice:'B'},{tag:'Q02',box:regions[1].box}]);
+  assert.deepEqual(await segment(),slices);
+  assert.equal(provider.mock.callCount(),2,'one locate and one verification, no repeated charge for cached crops');
+  assert.equal((await db.find('mistake-note',{})).length,0,'recognition does not submit answers');
+  const [choice,frq]=slices.map(({tag,box})=>({tag,parts:[{fileId,page,box}]}));
   for(const pick of [undefined,'C','AB'])await assert.rejects(call([book.id,'return'],{...choice,choice:pick}),/请选择|请先选择/);
   const closed={status:423,message:'这份作业的订正已截止'};
   assignment.correctionDueAt='2000-01-01T00:00:00Z';
@@ -79,7 +92,7 @@ test('mixed paper keeps separate crops, requires a personal MCQ answer and revie
   assert.equal((await db.find('mistake-note',{})).length,0);
   assignment.correctionDueAt=null;
   await call([book.id,'return'],frq);
-  await call([book.id,'return'],{...choice,choice:'B'});
+  await call([book.id,'return'],{...choice,choice:slices[0].suggestedChoice});
   await correctionReview.processQueue();
   const {receipts}=await call([book.id,'receipts'],{},'GET');
   assert.deepEqual(receipts.map(r=>r.status),['passed','passed']);

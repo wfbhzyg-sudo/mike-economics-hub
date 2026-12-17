@@ -196,7 +196,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
       const focusedId=focusedRow&&shell.contains(focusedRow)&&rows[Number(focusedRow.dataset.i)]?uid(rows[Number(focusedRow.dataset.i)]):'';
       if(!data.items.length&&offset>0){offset=Math.max(0,Math.floor((data.total-1)/data.limit)*data.limit);return load(prefer);}
       page=data;rows=data.items;const old=selected,missingOriginal=exact&&!rows.some(r=>uid(r)===prefer);exact=false;selected=rows.some(r=>uid(r)===prefer)?prefer:!missingOriginal&&rows[0]?uid(rows[0]):'';syncQueueMode();
-      classControl.innerHTML='<option value="">全部班级</option>'+page.classes.map(c=>'<option value="'+h(c.id)+'">'+h(c.name)+'</option>').join('');classControl.value=cls;
+      classControl.innerHTML='<option value="">全部班级</option>'+page.classes.map(c=>'<option value="'+h(c.id)+'">'+h(c.name)+'</option>').join('');classControl.value=cls;classControl.dispatchEvent(new Event('guide-select'));
       list();chrome();persist();
       if(!selected){
         clearDetail();message(read,missingOriginal?'这份订正已离开待核对列表。':term||cls||status||group?'没有符合筛选条件的记录。':tab==='todo'?'当前待核对的订正已处理完。':'还没有已提交的订正。');

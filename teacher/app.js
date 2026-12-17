@@ -190,6 +190,14 @@ function paintTodoBadges({guide,reviews,corrections,questions,books}) {
 window.addEventListener(taskChangeKey,()=>state.todos?.invalidate());
 window.addEventListener('storage',event=>{if(event.key===taskChangeKey)state.todos?.invalidate();});
 
+function reviewScope(id){
+ const raw=classKey(id);
+ const current=raw&&state.meta.classes.some(c=>c.id===raw)?encodeURIComponent(raw):'';
+ const [reviews,corrections,requests]=$('#review-hub').children;
+ reviews.href=current?'#work/reviews/class/'+current:'#work/reviews';
+ corrections.href=current?'#corrections/todo/guide/'+current:'#corrections';
+ requests.textContent=current?'全部复核':'复核';
+}
 function placeClassControl(select, {remember = true} = {}) {
  if(!select)return;
  const slot=$('#teacher-class-slot');
@@ -212,6 +220,10 @@ function placeClassControl(select, {remember = true} = {}) {
  const pill=document.createElement('button');pill.type='button';pill.className='class-pill';
  pill.setAttribute('aria-haspopup','dialog');
  const syncPill=()=>{pill.innerHTML=icon('people')+'<span>'+h(select.selectedOptions[0]?.textContent||'教学班')+'</span>'+icon('chevron');};
+ if(select.matches('[data-class],#review-history-class')&&!$('#review-hub').hidden){
+   const update=()=>reviewScope(select.value);
+   update();select.addEventListener('change',update);select.addEventListener('guide-select',update);
+ }
  syncPill();select.addEventListener('change',syncPill);select.addEventListener('guide-select',syncPill);
  pill.onclick=()=>{
    const d=document.createElement('dialog');d.className='compact-option-sheet';d.setAttribute('aria-label','切换教学班');
@@ -442,7 +454,7 @@ async function gameContent(routeId){if(!state.meta.capabilities.reviewContent)th
 async function settings(view){if(!state.meta.capabilities.admin){location.replace('#library');return;}main.innerHTML=tabs([['settings','批改设置'],['settings/audit','操作记录']],'settings'+(view==='audit'||view==='/audit'?'/audit':''));if(view==='audit'){const data=await api('teacher/workspace/audit');main.innerHTML=tabs([['settings','批改设置'],['settings/audit','操作记录']],'settings/audit')+`<h2>最近操作记录</h2><p class="tw-note">记录成功的教师数据操作，不记录密码、API Key、学生作答或参考答案。作业改分记录保留在原成绩版本中。</p>${data.records.length?table(['时间','操作','状态'],data.records.map(r=>`<tr><td>${when(r.created_at)}</td><td>${h(r.action)}</td><td>${r.status}</td></tr>`)):empty('尚无操作记录','教师在新工作台完成操作后会自动记录。')}`;return;}await work('device',true);}
 function loadHomework(){
  if(state.homework)return Promise.resolve(state.homework);
- if(!state.homeworkLoading)state.homeworkLoading=import('../homework/app.js').then(module=>(state.homework=module)).finally(()=>{state.homeworkLoading=null;});
+ if(!state.homeworkLoading)state.homeworkLoading=import('../homework/app.js?v=upload-1217').then(module=>(state.homework=module)).finally(()=>{state.homeworkLoading=null;});
  return state.homeworkLoading;
 }
 async function work(route='assignments',admin=false){
@@ -462,6 +474,14 @@ async function work(route='assignments',admin=false){
  const roster=route.match(/^overview\/([^/?#]+)/);
  const rosterOrigin=reviewRosterOrigin(route);
  const focus=rosterOrigin ? route.match(/^review\/([^/]+)/) : route.match(/^review\/([^/]+)(?:\/item-([^/]+))?$/);
+ if(route==='reviews'&&guideClassId){
+   const pick=document.createElement('select');
+   pick.add(new Option('全部班级',''));
+   for(const c of state.meta.classes)pick.add(new Option(c.name+(c.archived?' · 已归档':''),c.id));
+   pick.value=guideClassId;
+   pick.onchange=()=>{location.hash=pick.value?'work/reviews/class/'+encodeURIComponent(pick.value):'work/reviews';};
+   placeClassControl(pick,{remember:false});
+ }
  const guideClass=focus && !guideClassId && state.lastHash==='#guide' && classId ? '&class='+encodeURIComponent(classId) : '';
  const initialData=route==='assignments' ? teacherAssignmentCards(hw) : route==='reviews' ? hw(guideClassId?'guide-reviews/'+encodeURIComponent(guideClassId):state.guideReturn?.key==='#work/reviews'?'guide-reviews':'submissions?view=review-inbox')
    : roster ? hw('assignments/'+roster[1]+'/roster?questionScores=1&view=overview')
@@ -474,7 +494,9 @@ async function work(route='assignments',admin=false){
    focus ? import('../homework/review-studio.js') : null]);
  if(version!==state.version)return;
  main.innerHTML=route.startsWith('library')||route.startsWith('new')||route.startsWith('answer')||route.startsWith('edit')?'':tabsMarkup;surface.hidden=false;
- await homework.mountTeacherHomework(route,{classId,guideClassId,guideClassName:opening?.className,classCourse:state.meta&&classId?singleClassCourse(classroom()):'',opening,placeClassControl,returnToGuide:Boolean(state.guideReturn)&&(!state.lastHash||state.lastHash==='#guide'),session:session.then(result=>{if(result.error)throw result.error;return result.value;})});
+ const fromGuide=Boolean(state.guideReturn)&&(!state.lastHash||state.lastHash==='#guide');
+ const historyClassId=route==='reviews/published'&&(fromGuide||state.lastHash.startsWith('#work/reviews/class/'))?classId:'';
+ await homework.mountTeacherHomework(route,{classId,guideClassId,historyClassId,guideClassName:opening?.className,classCourse:state.meta&&classId?singleClassCourse(classroom()):'',opening,placeClassControl,returnToGuide:fromGuide,session:session.then(result=>{if(result.error)throw result.error;return result.value;})});
 }
 async function analytics(initialTab,initialStudent){
  const version=state.version;
@@ -534,22 +556,23 @@ async function render(){
  }
  $('.account-desk').href=deskHref;
  const shortcut=$('#publish-shortcut');
- shortcut.dataset.mobileAction=key==='guide'||key==='work'&&part==='assignments'?'作业':key==='work'&&part==='reviews'&&!third?'已出分':'';
+ shortcut.dataset.mobileAction=key==='guide'||key==='work'&&part==='assignments'?'作业':key==='work'&&taskList==='reviews'?'已出分':'';
  const mobileAction=$('.compact-action');
  mobileAction.innerHTML=shortcut.dataset.mobileAction==='作业'?icon('plus')+'<span>新建作业</span>':h(shortcut.dataset.mobileAction);
  mobileAction.href=shortcut.dataset.mobileAction==='已出分'?'#work/reviews/published':'#work/new';
  mobileAction.hidden=!shortcut.dataset.mobileAction;
  $('#teacher-name').dataset.initial=Array.from(state.user.name||'师')[0];
- document.body.toggleAttribute('data-phone-class',phoneList || (key==='guide' && !part) || key==='mock-stats');
+ document.body.toggleAttribute('data-phone-class',phoneList || (key==='guide' && !part) || key==='mock-stats' || key==='games' || key==='corrections'&&third==='guide');
  const hub=$('#review-hub');
  hub.hidden=!(key==='work'&&part==='reviews'||key==='corrections');
+ reviewScope(third==='class'||third==='guide'?fourth:'');
  const currentTab=key==='corrections'?1:third==='queue'&&fourth==='requests'?2:0;
  Array.from(hub.children).forEach((a,i)=>i===currentTab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  const actions=$('#teacher-list-actions');
  actions.hidden=!taskList;
  $('#publish-shortcut').hidden=taskList==='assignments';
  actions.innerHTML=taskList==='assignments'?'<a class="tw-button tw-primary" href="#work/new">新建作业</a><a class="tw-text" href="#work/trash">回收站</a>':taskList==='reviews'?'<a class="tw-button" href="#work/reviews/published">已出分作业</a>':'';
- if(sharedTitle){$('#page-title').textContent=third==='class'&&part==='reviews'?sharedTitle+' · '+(state.meta.classes.find(c=>c.id===fourth)?.name||'本班'):sharedTitle;document.title=sharedTitle+' · Mike 的经济一页通';}
+ if(sharedTitle){$('#page-title').textContent=sharedTitle;document.title=sharedTitle+' · Mike 的经济一页通';}
  $('.phone-context').textContent=(key==='work'&&(part==='new'&&{upload:'上传文件出题',manual:'手动出题'}[third]||{new:'新建作业','assignment-packs':'从作业包出题','mock-task':'限时自主模考','mcq-import':'在线作答导入',edit:'编辑作业',answer:'参考答案与评分',overview:'提交名单与成绩',review:'批阅工作台',trash:'作业回收站',result:'作答详情'}[part]))||sharedTitle||title;
  try{
    if(!['guide','work','bank','corrections'].includes(key)){
@@ -598,10 +621,10 @@ async function render(){
      });
      list.catch(()=>{});detail.catch(()=>{});opening={list,detail};
    }
-   const [{mountCorrectionDesk},media]=await Promise.all([import('./correction-desk.js'),mediaModule,loadTeacherStyles(key)]);
+   const [{mountCorrectionDesk},media]=await Promise.all([import('./correction-desk.js?v=nine-1217'),mediaModule,loadTeacherStyles(key)]);
    if(version!==state.version)return;
    await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,initialEntry:entry,opening,createCorrectionMedia:media.createCorrectionMedia,placeClassControl,toast});
- }else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='daily-feedback'){const {dailyFeedback}=await import('/homework/platform-feedback.js');if(version===state.version)await dailyFeedback(main);}else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon,fromToday,todos:state.todos,onSelectClass:syncGuideClass});}
+ }else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='daily-feedback'){const {dailyFeedback}=await import('/homework/platform-feedback.js');if(version===state.version)await dailyFeedback(main);}else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js?v=nine-1217');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon,fromToday,todos:state.todos,onSelectClass:syncGuideClass});}
  catch(e){if(version!==state.version||e.name==='AbortError')return;surface.hidden=true;main.innerHTML=empty('暂时无法打开',h(errorText(e)),'<button class="tw-button tw-primary" id="retry-page">重新连接</button>');$('#retry-page').onclick=()=>void render();}
  finally{stopViewMotion?.();if(version===state.version){main.setAttribute('aria-busy','false');state.lastHash=renderedHash;if(document.activeElement===document.body||document.activeElement===main||document.activeElement?.id==='teacher-content')(surface.hidden?main:$('#homework-main')).focus({preventScroll:true});state.restoreView?.();}}
 }

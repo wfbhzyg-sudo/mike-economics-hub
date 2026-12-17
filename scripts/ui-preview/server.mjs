@@ -92,6 +92,8 @@ function fixture(url,role){
   if(path==='/api/teacher-portal/core/teacher/workspace' && role==='teacher')return {classes:demoClasses,books:[{id:'ap-microeconomics',title:'微观经济学'}],capabilities:{admin:true,reviewContent:false}};
   if(path==='/api/teacher-portal/core/teacher/performance'&&role==='teacher')return {students:url.searchParams.get('class')==='c1'?data.students:[]};
   if(path==='/api/teacher-portal/core/teacher/inbox'&&role==='teacher')return url.searchParams.get('summary')==='1'?{open:0}:{records:[]};
+  if(path==='/api/teacher-portal/core/quest/learning/cooperation'&&role==='teacher')return {activity:null};
+  if(path==='/api/teacher-portal/core/teacher/workspace/routes'&&role==='teacher')return {routes:[{id:'demand',title:'需求与价格',unit:'Unit 2',steps:3,difficulty:'basic'}]};
   if(path==='/api/teacher-portal/core/quest/learning/diagnostics'&&role==='teacher')return {groups:[],drafts:[],assignments:[],attempted:0,total:data.students.length};
   if(path==='/api/homework/assignment-defaults'&&role==='teacher')return {weekly:true};
   if(path==='/api/homework/desk-task')return {task:role==='teacher'?{grading:4,requests:1}:{id:'demo-current',title:'供求与弹性 · 课堂练习'}};
@@ -135,8 +137,8 @@ function fixture(url,role){
   if(path==='/api/homework/library/question-accuracy')return {rates:Object.fromEntries(bankQuestions.map(q=>[q.id,{correct:4,total:10}]))};
   if(path==='/api/homework/homeroom-links'&&role==='teacher')return {rooms};
   if(path==='/api/homework/correction-desk'&&role==='teacher'){
-    const items=url.searchParams.get('class')==='bookself-class:c2'?[]:correctionRows;
-    return {classes:classes(),items,total:items.length,limit:30,pending:items.length};
+    const items=['c2','bookself-class:c2'].includes(url.searchParams.get('class'))?[]:correctionRows;
+    return {classes:demoClasses,items,total:items.length,limit:30,pending:items.length};
   }
   if(path.startsWith('/api/homework/correction-desk/')&&role==='teacher'){
     const row=correctionRows.find(r=>r.noteId===path.split('/').at(-2));

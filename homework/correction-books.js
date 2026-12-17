@@ -1,9 +1,9 @@
-import {openWorkspaceDialog,removeClosedDialog} from './workspace-dialogs.js';
+import {openWorkspaceDialog,removeClosedDialog,confirmAction} from './workspace-dialogs.js';
 import {correctionPauseMessage,correctionDeadlineMessage,correctionDeadlineLabel,correctionDeadlinePassed} from './choice-correction.js';
 import {openPDF,pdfLibrary} from './pdf-reader.js';
 
 const names={open:'待交回',queued:'待验收',running:'验收中',passed:'已通过',revise:'需补充',manual:'待教师核对'};
-export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trigger,inline=false}){
+export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trigger,quickUpload=false,inline=false}){
  const {main,h,api,post,state}=ctx;
  const dialog=document.createElement(inline?'section':'dialog');dialog.className=inline?'cb-dialog cb-inline':'cb-dialog';main.append(dialog);
  let book,books=[],parts=[],timer,working=false,step=selection?'basket':'books',observed=new Map(),docs=new Map();
@@ -22,9 +22,14 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
  }
  const $=s=>dialog.querySelector(s);
  const fresh=()=>dialog.isConnected&&(inline||dialog.open);
- function close(){if(working)return;if(inline)location.hash='mistakes';else dialog.close();}
- dialog.addEventListener('cancel',e=>{if(working)e.preventDefault();});
- function release(){observer?.disconnect();previewCache.clear();clearTimeout(timer);for(const d of docs.values())d.then(v=>v.destroy()).catch(()=>{});if(inline)dialog.remove();else removeClosedDialog(dialog);}
+ let scan;
+ const mayDiscard=()=>!quickUpload||!parts.length||confirmAction('离开后需要重新上传并核对未交回的切片。',{confirmLabel:'放弃未交回的切片'});
+ async function close(){
+   if(scan){scan.abort();return;}
+   if(working||!(await mayDiscard()))return;
+   if(inline)location.hash='mistakes';else dialog.close();}
+ dialog.addEventListener('cancel',e=>{if(working||quickUpload&&parts.length){e.preventDefault();void close();}});
+ function release(){scan?.abort();observer?.disconnect();previewCache.clear();clearTimeout(timer);for(const d of docs.values())d.then(v=>v.destroy()).catch(()=>{});if(inline)dialog.remove();else removeClosedDialog(dialog);}
  if(!inline){dialog.onclose=release;openWorkspaceDialog(dialog,trigger);}
  const header=(title)=>inline&&step==='books'?'<h2 class="sr-only">'+h(title)+'</h2>':'<header><h2>'+h(title)+'</h2><button type="button" data-close aria-label="关闭">×</button></header>';
  function frame(title,body){
@@ -32,14 +37,45 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
    dialog.dataset.step=step;observer?.disconnect();dialog.innerHTML=header(title)+'<div class="cb-body">'+body+'</div><p data-message role="status"></p>';bind();}
  function lockControls(busy){
    const body=dialog.querySelector('.cb-body');if(body)body.inert=busy;
-   const input=dialog.querySelector('[data-upload]');if(input)input.disabled=busy;
+   const input=dialog.querySelector('[data-upload]');if(input)input.disabled=busy||step==='upload'&&!$('[data-assignment]').value;
+   const closeButton=$('[data-close]');
+   if(closeButton){
+     closeButton.disabled=busy&&!scan;
+     closeButton.setAttribute('aria-label',scan&&busy?'停止上传与识别':'关闭');
+   }
  }
- function bind(){const button=dialog.querySelector('[data-close]');if(button)button.onclick=close;lockControls(working);}
+ function bind(){if(!inline&&step!=='map')dialog.scrollTop=0;const button=dialog.querySelector('[data-close]');if(button)button.onclick=close;lockControls(working);}
  function message(t){if($('[data-message]'))$('[data-message]').textContent=t;}
  async function act(fn){if(working)return;working=true;lockControls(true);dialog.setAttribute('aria-busy','true');try{await fn();}catch(e){message(e.message);}finally{working=false;lockControls(false);dialog.removeAttribute('aria-busy');}}
  const pdfLink=()=>'<a class="secondary" data-paper-download download href="/api/homework/correction-books/'+encodeURIComponent(book.id)+'/pdf">下载 PDF</a>';
  const closed=i=>i?.correctionBlocked||correctionDeadlinePassed(i?.correctionDueAt);
  const title=i=>i.tag+' · '+i.title+' · 原题 '+i.number;
+ function quickStart(){
+   step='upload';
+   if(!assignments.size)return frame('上传订正','<p>当前筛选下没有可提交的题目。请检查作业筛选、订正期限或验收状态。</p>');
+   const options=[...assignments].map(([id,name])=>'<option value="'+h(id)+'">'+h(name)+'</option>').join('');
+   frame('上传订正','<div class="cb-quick"><label>作业或模考<select data-assignment>'+(assignments.size>1?'<option value="">请选择本次订正的试卷</option>':'')+options+'</select></label>'+
+     '<p>请拍清原题、题号和订正过程。AI 会按题切片，核对后提交批阅。</p>'+
+     '<label class="primary cb-pick">选择照片或 PDF<input data-upload aria-label="选择订正照片或 PDF" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp"></label></div>');
+   const picker=$('[data-assignment]');
+   picker.onchange=()=>lockControls(working);
+   $('[data-upload]').onchange=e=>{
+     const files=[...e.target.files];e.target.value='';
+     if(!files.length||!assignments.has(picker.value))return;
+     scan=new AbortController();
+     const signal=scan.signal;
+     void act(async()=>{
+       try{
+         message('正在读取可订正的题目…');
+         book=(await api('correction-books',{method:'POST',body:{assignmentId:picker.value},signal})).book;
+         await upload(files,undefined,signal);
+       }catch(error){
+         if(!signal.aborted)throw error;
+         parts=[];message('已停止上传，未提交批阅。');
+       }finally{scan=null;}
+     });
+   };
+ }
  function chooseAssignment(){
  step='choose';
  frame('整份作业订正',assignments.size?'<label class="field"><span>作业</span><select data-assignment>'+[...assignments].map(([id,title])=>'<option value="'+h(id)+'">'+h(title)+'</option>').join('')+'</select></label><footer><button class="primary" data-start>开始整份订正</button></footer>':'<p>当前科目没有待提交订正的作业。</p>');
@@ -130,27 +166,28 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
  }
  async function showBook(){clearTimeout(timer);step='book';const blocked=state.user.correctionSubmissionsPaused?correctionPauseMessage:book.items.every(closed)?(book.items.find(i=>i.correctionBlocked)?.correctionBlocked||correctionDeadlineMessage):'';frame(book.title||book.code,'<div class="cb-tools"><button class="text-button" data-shelf>我的错题册</button>'+(book.assignmentId?'':pdfLink())+(blocked?'<span class="hint">'+blocked+'</span>':'<label class="primary cb-pick">上传订正 PDF / 照片<input data-upload type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp"></label>')+'</div><div data-receipts></div>');$('[data-shelf]').onclick=()=>act(shelf);editor();
  $('[data-upload]')?.addEventListener('change',e=>{const files=[...e.target.files];e.target.value='';act(()=>upload(files));});void receipts().catch(e=>message(e.message));}
- async function segment(file,page){
-   const {segments}=await api('correction-books/'+book.id+'/segments',{method:'POST',body:{fileId:file.id,page},signal:AbortSignal.timeout(75000)});
+ async function segment(file,page,signal){
+   const timeout=AbortSignal.timeout(170000);
+   const {segments}=await api('correction-books/'+book.id+'/segments',{method:'POST',body:{fileId:file.id,page},signal:signal&&AbortSignal.any?AbortSignal.any([signal,timeout]):timeout});
    const base={file,page,mode:'manual',tag:'',box:null};
-   return segments.length?segments.map(region=>({...base,...region})):[base];
+   return segments.length?segments.map(region=>({...base,...region,suggestedTag:region.tag})):[base];
  }
- async function upload(files,expectedTag){
+ async function upload(files,expectedTag,signal){
  if(!files.length)return;
  try{
  for(const f of files){
  message('正在读取 '+f.name);
- const response=await fetch('/api/homework/files?purpose=correction-source&name='+encodeURIComponent(f.name),{method:'POST',headers:{'X-CSRF-Token':state.csrf},body:f});
+ const response=await fetch('/api/homework/files?purpose=correction-source&name='+encodeURIComponent(f.name),{method:'POST',headers:{'X-CSRF-Token':state.csrf},body:f,signal});
  const answer=await response.json();if(!response.ok)throw Error(answer.error||'文件上传失败');
  const file=answer.file,prefix='correction-books/'+book.id;
- const mapped=await post(prefix+'/pages',{fileId:file.id});
+ const mapped=await api(prefix+'/pages',{method:'POST',body:{fileId:file.id},signal});
  for(let p of mapped.pages){
    if(book.assignmentId&&p.mode==='manual'){
      message('正在按题号切分 '+f.name+' · 第 '+p.page+' / '+mapped.pages.length+' 页');
      const part={file,page:p.page,mode:'manual',tag:'',box:null};
      try{
-       parts.push(...await segment(file,p.page));
-     }catch(error){parts.push({...part,error:error.message});}
+       const regions=await segment(file,p.page,signal);signal?.throwIfAborted();parts.push(...regions);
+     }catch(error){signal?.throwIfAborted();parts.push({...part,error:error.message});}
      continue;
    }
    if(p.mode==='manual'&&(file.mime.startsWith('image/')||mapped.pages.length<=3)){
@@ -159,7 +196,7 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
    parts.push({file,page:p.page,mode:p.mode,inspected:Boolean(p.inspected),suggestedChoice:p.suggestedChoice||'',locked:p.tag||'',tag:['answer','photo'].includes(p.mode)?p.tag:p.mode==='manual'&&expectedTag?expectedTag:'',box:null});
  }
  }
- }catch(error){if(parts.length)mapping();throw error;}
+ }catch(error){if(parts.length&&!signal?.aborted)mapping();throw error;}
  mapping();
  }
  function mapping(){
@@ -167,21 +204,26 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
  for(const p of parts){
    if(p.tag&&closed(book.items.find(i=>i.tag===p.tag))){p.expiredTag=p.tag;p.tag='';}
  }
+ const previousTop=dialog.scrollTop;
  const selectedTags=[...new Set(parts.map(p=>p.tag).filter(Boolean))];
  const questions=book.items.filter(i=>selectedTags.includes(i.tag)&&i.type==='choice');
+ for(const tag of automatic.keys())if(!selectedTags.includes(tag)){automatic.delete(tag);choices.delete(tag);}
  const prefilled=new Set();
  for(const q of questions){
-   const letters=new Set(parts.filter(p=>p.tag===q.tag&&p.tag===p.locked&&p.suggestedChoice).map(p=>p.suggestedChoice));
+   const letters=new Set(parts.filter(p=>p.tag===q.tag).map(p=>p.tag===(p.locked||p.suggestedTag)?p.suggestedChoice:''));
+   if(letters.has('')||letters.has(undefined))letters.clear();
    if(automatic.has(q.tag)&&(!letters.has(automatic.get(q.tag))||letters.size!==1)){automatic.delete(q.tag);choices.delete(q.tag);}
    if(letters.size===1 && !choices.has(q.tag)){choices.set(q.tag,[...letters][0]);automatic.set(q.tag,[...letters][0]);}
    if(automatic.has(q.tag))prefilled.add(q.tag);
  }
  const pending=()=>questions.some(i=>!choices.get(i.tag));
  const picks=questions.map(i=>'<fieldset class="cb-choice"><legend>第 '+h(i.number)+' 题 · '+(i.multiple?'多选':'单选')+(prefilled.has(i.tag)?' · 识别预填，请核对':'')+'</legend>'+i.letters.map(l=>'<label><input type="'+(i.multiple?'checkbox':'radio')+'" name="pick-'+i.tag+'" data-pick-answer="'+i.tag+'" value="'+l+'" '+((choices.get(i.tag)||'').includes(l)?'checked':'')+'>'+l+'</label>').join('')+'</fieldset>').join('');
- frame('核对题号',parts.map((p,i)=>{
+ const note=quickUpload?'<p class="cb-map-note">已选 '+selectedTags.length+' 道题，请核对题号和选项。漏题可点「同页另题」补选。</p>':'';
+ frame('核对题号',note+parts.map((p,i)=>{
  const blocked=['foreign','stem'].includes(p.mode)||p.expiredTag;
- return '<div class="cb-line cb-map"><span>'+h(p.file.name)+' · p.'+p.page+(p.box?' · 已切分':p.error?' · 识别失败':book.assignmentId&&!p.tag?' · 待核对':'')+'</span>'+(blocked?'<small>'+(p.expiredTag?h(p.expiredTag)+' 订正已截止，已跳过':({foreign:'其他册，已跳过',stem:'原题页，已跳过'})[p.mode])+'</small>':'<select aria-label="第 '+(i+1)+' 个区域对应题号" data-map="'+i+'"><option value="">跳过此区域</option>'+book.items.filter(it=>!closed(it)&&(!p.locked||p.locked===it.tag)).map(it=>'<option value="'+it.tag+'" '+(it.tag===p.tag?'selected':'')+'>'+h(title(it))+'</option>').join('')+'</select><button data-crop="'+i+'">'+(p.mode!=='foreign'?'<canvas data-thumb="'+i+'" aria-label="本题切片预览"></canvas>':'')+'预览 / 框选</button>'+(p.mode==='manual'?'<button data-split="'+i+'">同页另题</button>'+(p.error?'<button data-retry-segment="'+i+'">重试识别</button>':p.inspected||book.assignmentId?'':'<button data-read="'+i+'">识别题签</button>'):'')+(parts.slice(0,i).some(prev=>p.tag&&prev.tag===p.tag)?'<button data-earlier="'+i+'">提前一页</button>':''))+'</div>';
- }).join('')+picks+'<footer><button class="secondary" data-back>返回</button><button class="primary" data-submit '+(!selectedTags.length||pending()?'disabled':'')+'>交回订正</button></footer>');
+ return '<div class="cb-line cb-map"><span>'+h(p.file.name)+' · p.'+p.page+(p.box?' · 已切分':p.error?' · 识别失败，请手动选题':book.assignmentId&&!p.tag?' · 请选择题号或跳过':'')+'</span>'+(blocked?'<small>'+(p.expiredTag?h(p.expiredTag)+' 订正已截止，已跳过':({foreign:'其他册，已跳过',stem:'原题页，已跳过'})[p.mode])+'</small>':'<select aria-label="第 '+(i+1)+' 个区域对应题号" data-map="'+i+'"><option value="">跳过此区域</option>'+book.items.filter(it=>!closed(it)&&(!p.locked||p.locked===it.tag)).map(it=>'<option value="'+it.tag+'" '+(it.tag===p.tag?'selected':'')+'>'+h(quickUpload?'原题 '+it.number+' · '+it.title:title(it))+'</option>').join('')+'</select><button data-crop="'+i+'">'+(p.mode!=='foreign'?'<canvas data-thumb="'+i+'" aria-label="本题切片预览"></canvas>':'')+'预览 / 框选</button>'+(p.mode==='manual'?'<button data-split="'+i+'">同页另题</button>'+(p.error?'<button data-retry-segment="'+i+'">重试识别</button>':p.inspected||book.assignmentId?'':'<button data-read="'+i+'">识别题签</button>'):'')+(parts.slice(0,i).some(prev=>p.tag&&prev.tag===p.tag)?'<button data-earlier="'+i+'">提前一页</button>':''))+'</div>';
+ }).join('')+picks+'<footer><button class="secondary" data-back>返回</button><button class="primary" data-submit '+(!selectedTags.length||pending()?'disabled':'')+'>'+ (quickUpload?'提交批阅（'+selectedTags.length+' 题）':'交回订正')+'</button></footer>');
+ if(!inline)dialog.scrollTop=previousTop;
  observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){
    const canvas=entry.target;observer.unobserve(canvas);const p=parts[Number(canvas.dataset.thumb)];
    previewPage(p).then(img=>{if(!canvas.isConnected)return;
@@ -196,7 +238,7 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
    choices.set(tag,[...dialog.querySelectorAll('[data-pick-answer="'+tag+'"]:checked')].map(e=>e.value).sort().join(''));
    $('[data-submit]').disabled=pending();
  };
- for(const el of dialog.querySelectorAll('[data-map]'))el.onchange=()=>{parts[+el.dataset.map].tag=el.value;mapping();};
+ for(const el of dialog.querySelectorAll('[data-map]'))el.onchange=()=>{const p=parts[+el.dataset.map];p.tag=el.value;p.suggestedChoice='';mapping();};
  for(const el of dialog.querySelectorAll('[data-earlier]'))el.onclick=()=>{const i=+el.dataset.earlier,p=parts[i],j=parts.slice(0,i).findLastIndex(prev=>prev.tag===p.tag);if(j>=0){[parts[i],parts[j]]=[parts[j],parts[i]];mapping();}};
  for(const el of dialog.querySelectorAll('[data-retry-segment]'))el.onclick=()=>act(async()=>{
    const i=Number(el.dataset.retrySegment),p=parts[i];
@@ -205,8 +247,8 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
  });
  for(const el of dialog.querySelectorAll('[data-read]'))el.onclick=()=>act(async()=>{const p=parts[+el.dataset.read],recognized=(await post('correction-books/'+book.id+'/recognize',{fileId:p.file.id,page:p.page})).page;Object.assign(p,{mode:recognized.mode,inspected:true,suggestedChoice:recognized.suggestedChoice||'',locked:recognized.tag||'',tag:['photo','answer'].includes(recognized.mode)?recognized.tag:''});mapping();});
  for(const el of dialog.querySelectorAll('[data-crop]'))el.onclick=()=>act(()=>crop(+el.dataset.crop));
- for(const el of dialog.querySelectorAll('[data-split]'))el.onclick=()=>{const i=+el.dataset.split;parts.splice(i+1,0,{...parts[i],tag:'',locked:'',suggestedChoice:'',box:null});mapping();};
- $('[data-back]').onclick=()=>{parts=[];choices.clear();automatic.clear();act(showBook);};
+ for(const el of dialog.querySelectorAll('[data-split]'))el.onclick=()=>{const i=+el.dataset.split;parts.splice(i+1,0,{...parts[i],tag:'',locked:'',suggestedChoice:'',box:null,error:''});mapping();};
+ $('[data-back]').onclick=async()=>{if(!(await mayDiscard()))return;parts=[];choices.clear();automatic.clear();act(quickUpload?quickStart:showBook);};
  $('[data-submit]').onclick=()=>act(async()=>{
  if(parts.some(p=>p.tag&&closed(book.items.find(i=>i.tag===p.tag)))){
    mapping();throw Error('部分题目的订正已截止，请核对剩余题目。');
@@ -231,7 +273,9 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
  }
  parts=parts.filter(p=>!batch.includes(p));choices.delete(tag);sent++;
  }
- parts=[];choices.clear();automatic.clear();await reloadBook();message('已处理 '+sent+' 道题，可在这里查看验收结果。');onRefresh?.();
+ parts=[];choices.clear();automatic.clear();
+ // A refresh failure must never leave a stale submit button for an already received batch.
+ await showBook();message('已提交 '+sent+' 道题，可在这里查看验收结果。');onRefresh?.();
  });
  }
  async function crop(index){
@@ -249,10 +293,10 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
  const point=e=>{const r=img.getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))];};
  stage.onpointerdown=e=>{anchor=point(e);stage.setPointerCapture(e.pointerId);};stage.onpointermove=e=>{if(!anchor)return;const [x,y]=point(e);box=[Math.min(anchor[0],x),Math.min(anchor[1],y),Math.abs(anchor[0]-x),Math.abs(anchor[1]-y)];paint();};
  stage.onpointerup=stage.onpointercancel=()=>{anchor=null;};paint();
- $('[data-cancel]').onclick=mapping;$('[data-save]').onclick=()=>{if(box[2]<.025||box[3]<.025)return message('请拖出完整的作答区域');p.box=box;mapping();};
+ $('[data-cancel]').onclick=mapping;$('[data-save]').onclick=()=>{if(box[2]<.025||box[3]<.025)return message('请拖出完整的作答区域');if(box!==p.box)p.suggestedChoice='';p.box=box;mapping();};
  }
  if(assignmentId){
    frame('整份作业订正','');act(async()=>{book=(await post('correction-books',{assignmentId})).book;await showBook();});
- }else if(assignments)chooseAssignment();else if(selection)basket();else{frame('我的错题册','<p role="status">正在读取错题册…</p>');act(shelf);}
+ }else if(quickUpload)quickStart();else if(assignments)chooseAssignment();else if(selection)basket();else{frame('我的错题册','<p role="status">正在读取错题册…</p>');act(shelf);}
  return ()=>{if(inline)release();else if(dialog.open)dialog.close();};
 }
