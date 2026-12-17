@@ -111,6 +111,8 @@ try {
   });
   check("teacher login", () => assert.ok(true));
   await student.request("classes", "GET", undefined, 401);
+  await student.request('student-home','GET',undefined,401);
+  await teacher.request('student-home','GET',undefined,403);
   check("anonymous data denied", () => assert.ok(true));
   const cls = (
     await teacher.request("classes", "POST", { name: "验收测试班" }, 201)
@@ -509,6 +511,22 @@ try {
   const query='?'+new URLSearchParams({deskNote:voice.note.id,deskEntry:voice.note.corrections[0].id});
   await teacher.range(clip,206);await teacher.range(clip,206,query);await extra.range(clip,404,query);await extra.range(clip,404);await outsider.range(clip,404);
   check('Voice upload, private draft, manual review, history and authorized 206 ranges',()=>assert.deepEqual(voice.note.corrections[0].files,[]));
+  for (const [who,name] of [[student,'student with submissions'],[outsider,'other class']]){
+    const home=await who.request('student-home');
+    const [cards,submissions,classes,agenda,learning,book]=await Promise.all([
+      'assignments?view=cards','submissions?view=cards','classes','student-agenda','learning?view=home','learning?view=home&mistakeBook=1'
+    ].map(path=>who.request(path)));
+    check('Student startup matches authorized projections for '+name,()=>{
+      assert.equal(home.userId,agenda.userId);
+      assert.deepEqual(home.assignments,cards.assignments);
+      assert.deepEqual(home.submissions,submissions.submissions);
+      assert.deepEqual(home.classes,classes.classes);
+      assert.deepEqual(home.tasks,agenda.tasks);
+      assert.deepEqual(home.mistakes,learning.mistakes);
+      assert.equal(home.pendingCount,book.pendingCount);
+      if(who===outsider)assert(!JSON.stringify(home).includes('voice-s'));
+    });
+  }
   await writeFile(
     "test-results/integration.json",
     JSON.stringify(

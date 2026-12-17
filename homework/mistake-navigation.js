@@ -1,4 +1,4 @@
-import {needsCorrection} from './learning-model.js';
+import {needsCorrection} from './correction-status.js';
 export {needsCorrection};
 import {unitIdentity,topicUnitNumber} from './subject-catalog.js';
 import {courseLabel,subjectSwitcher} from './course-scope.js';
