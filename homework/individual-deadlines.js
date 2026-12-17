@@ -15,9 +15,9 @@ export function weekFrom(current,now=Date.now()){
   return local(next>now?next:now+week);
 }
 
-export function openIndividualDeadlines({state,main,api,put,h,toast},a,{studentId,classId,onSaved}={}){
+export function openIndividualDeadlines({state,main,api,put,h,toast},a,{studentId,classId,onSaved,trigger=document.activeElement}={}){
   const url='assignments/'+encodeURIComponent(a.id)+'/individual-deadlines';
-  const d=document.createElement('dialog'),prior=document.activeElement;
+  const d=document.createElement('dialog');
   const $=selector=>d.querySelector(selector);
   d.className='person-deadlines';
   d.setAttribute('aria-labelledby','person-deadlines-title');
@@ -32,7 +32,7 @@ export function openIndividualDeadlines({state,main,api,put,h,toast},a,{studentI
   d.onclose=()=>{
     window.removeEventListener('hashchange',routeChanged);
     d.remove();
-    if(prior?.isConnected)prior.focus({preventScroll:true});
+    if(trigger?.isConnected)trigger.focus({preventScroll:true});
   };
   d.oncancel=e=>{if(busy)e.preventDefault();};
   $('[data-close]').onclick=leave;

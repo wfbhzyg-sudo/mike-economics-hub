@@ -1,6 +1,6 @@
 import {examChanged,requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
 import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js';
-import {removeClosedDialog} from './workspace-dialogs.js';
+import {openWorkspaceDialog,removeClosedDialog} from './workspace-dialogs.js';
 import {flaggedBookmarks} from './student-actions.js';
 import {subjectIds,subjectInfo,isSubject} from './subject-catalog.js';
 import {paperDownload} from './paper-download.js';
@@ -220,7 +220,7 @@ export function createSelfPracticeUI(ctx) {
       },{once:true});
       actions.querySelector('[data-cancel]').onclick=()=>dialog.close();
       applyButton.onclick=()=>dialog.close('apply');
-      paint();dialog.showModal();
+      paint();openWorkspaceDialog(dialog,openSettings);
       (countHost.querySelector('[aria-pressed=true]:not(:disabled)')||applyButton).focus();
     };
     const paint = () => {
@@ -396,6 +396,7 @@ export function createSelfPracticeUI(ctx) {
   function showHistory(attempts) {
     const dialog = document.createElement('dialog');
     dialog.className = 'sp-dialog sp-history';
+    dialog.setAttribute('aria-label','全部模考记录');
     dialog.innerHTML = `<header><h2>全部模考记录</h2><button type="button" class="sp-icon" data-close aria-label="关闭">×</button></header>
       <div class="sp-history-body">${recentMarkup(attempts, h)}</div>`;
     attachDialog(dialog);
@@ -409,7 +410,7 @@ export function createSelfPracticeUI(ctx) {
         go((button.dataset.status === 'submitted' ? 'self-practice/result/' : 'self-practice/attempt/') + encodeURIComponent(id));
       };
     });
-    dialog.showModal();
+    openWorkspaceDialog(dialog,main.querySelector('[data-history]'));
   }
 
   async function runAttempt(id) {

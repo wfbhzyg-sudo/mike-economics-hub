@@ -568,3 +568,45 @@ body > .tw-brand {
   /* One scroll container keeps sticky positioning inside the bottom sheet. */
   #account-drawer {height:88dvh;padding-bottom:0}
 }
+
+/* Keep the exit and current selection visible while scrolling a long sheet. */
+#more-menu.ui-drawer > header {
+  position:sticky;top:0;z-index:2;background:var(--surface,#fff);
+  padding-block:4px 8px;gap:8px;
+}
+#more-menu.ui-drawer {scroll-padding-top:64px}
+#more-menu.ui-drawer > header button {min-width:44px;min-height:44px!important;flex:none}
+#more-menu #more-navigation > :is(a,button):not(.phone-route) {min-width:0;overflow-wrap:anywhere}
+#more-menu #more-navigation .tw-nav-count {font-variant-numeric:tabular-nums}
+html body .tw-class-more.class-settings > summary::after, html body .bank-head-actions .bank-more > summary::after {
+  content:"";width:6px;height:6px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+  transform:translateY(-2px) rotate(45deg);
+}
+html body .tw-class-more.class-settings[open] > summary::after, html body .bank-head-actions .bank-more[open] > summary::after {
+  transform:translateY(2px) rotate(225deg);
+}
+html[data-ui-mode] body :is(.tw-class-more.class-settings,.bank-head-actions .bank-more)[open] > summary {
+  background:var(--tw-ink);color:#fff;border-color:var(--tw-ink);
+}
+html body .tw-class-more .tw-class-menu button {
+  display:flex;justify-content:flex-start;align-items:center;height:auto;min-height:44px!important;
+  padding:8px 12px!important;line-height:1.4;text-align:left;white-space:normal;overflow-wrap:anywhere;
+}
+@media (pointer:coarse) {
+  html[data-ui-mode] body :is(.tw-class-more.class-settings,.bank-head-actions .bank-more) > summary,
+  #work-dialog.work-dialog .work-dialog-head [data-close],
+  #work-dialog.work-dialog .actions button, #more-menu #more-navigation > .menu-utility:not(.phone-route) {
+    min-height:44px!important;min-width:44px;
+  }
+}
+/* The three utility links start their own row regardless of teacher permissions. */
+body[data-phone-shell] #more-menu.ui-drawer #more-navigation > button.teacher-mike:not(.phone-route) {grid-column:1 / span 2}
+@media (max-height:520px) and (min-width:580px) and (pointer:coarse) {
+  body[data-phone-shell] #more-menu.ui-drawer {width:min(94vw,740px);max-height:94dvh;height:auto}
+  body[data-phone-shell] #more-menu.ui-drawer #more-navigation {grid-template-columns:repeat(15,minmax(0,1fr))}
+  body[data-phone-shell] #more-menu.ui-drawer #more-navigation > :is(a,button):not(.phone-route) {
+    grid-column:span 3;flex-flow:row;min-height:46px;gap:5px;padding:5px;
+  }
+  body[data-phone-shell] #more-menu.ui-drawer #more-navigation > button.teacher-mike:not(.phone-route) {grid-column:1 / span 5}
+  body[data-phone-shell] #more-menu.ui-drawer #more-navigation > a.menu-utility:not(.phone-route) {grid-column:span 5}
+}

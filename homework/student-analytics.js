@@ -68,7 +68,7 @@ export function mountStudentAnalytics(ctx,data,student){
       }
       $('[data-earlier]').onclick=()=>step(-1);
       $('[data-later]').onclick=()=>step(1);
-      $('[data-open-grade]').onclick=()=>state.openReceipt(rows[selected].record.effective.id);
+      $('[data-open-grade]').onclick=e=>state.openReceipt(rows[selected].record.effective.id,false,e.currentTarget);
       const show=i=>{
         points[selected]?.removeAttribute('aria-current');
         selected=i;points[i].setAttribute('aria-current','true');
@@ -80,7 +80,7 @@ export function mountStudentAnalytics(ctx,data,student){
         b.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){
           e.preventDefault();step(e.key==='ArrowRight'?1:-1);points[selected].focus({preventScroll:true});
         }};
-        b.onclick=()=>{show(i);state.openReceipt(rows[i].record.effective.id);};
+        b.onclick=()=>{show(i);state.openReceipt(rows[i].record.effective.id,false,b);};
       });
     }
     request?.abort();request=new AbortController();

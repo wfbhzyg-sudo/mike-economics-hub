@@ -1,4 +1,4 @@
-import {anchorWorkspacePopover} from './workspace-popover.js';
+import {anchorWorkspacePopover} from './workspace-popover.js?v=menus-20261217';
 import {bindWideTable} from './workspace-table.js';
 import {openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
 import {undoToast} from './workspace-undo.js';

@@ -1,13 +1,13 @@
 import {previewLesson} from '../assets/live/entry.js';
 import {startLectureScreen,attachLectureScreen} from './lecture-screen.js';
-import {confirmAction, removeClosedDialog} from './workspace-dialogs.js';
+import {confirmAction, openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
 import {bindWideTable} from './workspace-table.js';
 import {mountWorkspaceFilters} from './workspace-filters.js';
 import {classLearningReport,renderClassReport,reportStyles,topicMatrix,bindTopicMatrix} from './class-learning-report.js';
 import {originalQuestion as renderOriginalPaper,mountOriginalReaders,enableLectureZoom} from './lecture-paper.js';
 import {openCorrectionEvidence} from './correction-evidence.js';
 import {correctionsBySubmission,questionCorrection,correctionProgress,correctionLog} from './correction-progress.js';
-import {anchorWorkspacePopover} from './workspace-popover.js';
+import {anchorWorkspacePopover} from './workspace-popover.js?v=menus-20261217';
 import {unitIdentity,subjectInfo} from './subject-catalog.js';
 import {studentReportUrl} from './student-report-link.js';
 import {scoreSources,showTeacherEvidence} from './learning-evidence.js';
@@ -1509,7 +1509,7 @@ function renderDetail() {
     if (titleButton) {
       const dialog=$('.lo-work-title');
       dialog.querySelector('p').textContent=titleButton.closest('th').title || titleButton.textContent;
-      dialog.showModal();
+      openWorkspaceDialog(dialog,titleButton);
       return;
     }
     if (target.closest('[data-class-entry]')) { openClassEntry(); return; }

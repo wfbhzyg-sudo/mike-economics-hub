@@ -1,9 +1,9 @@
-import {removeClosedDialog} from './workspace-dialogs.js';
+import {openWorkspaceDialog,removeClosedDialog} from './workspace-dialogs.js';
 import {correctionPauseMessage,correctionDeadlineMessage,correctionDeadlineLabel,correctionDeadlinePassed} from './choice-correction.js';
 import {openPDF,pdfLibrary} from './pdf-reader.js';
 
 const names={open:'待交回',queued:'待验收',running:'验收中',passed:'已通过',revise:'需补充',manual:'待教师核对'};
-export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inline=false}){
+export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trigger,inline=false}){
  const {main,h,api,post,state}=ctx;
  const dialog=document.createElement(inline?'section':'dialog');dialog.className=inline?'cb-dialog cb-inline':'cb-dialog';main.append(dialog);
  let book,books=[],parts=[],timer,working=false,step=selection?'basket':'books',observed=new Map(),docs=new Map();
@@ -25,9 +25,11 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inli
  function close(){if(working)return;if(inline)location.hash='mistakes';else dialog.close();}
  dialog.addEventListener('cancel',e=>{if(working)e.preventDefault();});
  function release(){observer?.disconnect();previewCache.clear();clearTimeout(timer);for(const d of docs.values())d.then(v=>v.destroy()).catch(()=>{});if(inline)dialog.remove();else removeClosedDialog(dialog);}
- if(!inline){dialog.onclose=release;dialog.showModal();}
+ if(!inline){dialog.onclose=release;openWorkspaceDialog(dialog,trigger);}
  const header=(title)=>inline&&step==='books'?'<h2 class="sr-only">'+h(title)+'</h2>':'<header><h2>'+h(title)+'</h2><button type="button" data-close aria-label="关闭">×</button></header>';
- function frame(title,body){dialog.dataset.step=step;observer?.disconnect();dialog.innerHTML=header(title)+'<div class="cb-body">'+body+'</div><p data-message role="status"></p>';bind();}
+ function frame(title,body){
+   if(!inline)dialog.setAttribute('aria-label',title);
+   dialog.dataset.step=step;observer?.disconnect();dialog.innerHTML=header(title)+'<div class="cb-body">'+body+'</div><p data-message role="status"></p>';bind();}
  function lockControls(busy){
    const body=dialog.querySelector('.cb-body');if(body)body.inert=busy;
    const input=dialog.querySelector('[data-upload]');if(input)input.disabled=busy;
@@ -39,7 +41,8 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inli
  const closed=i=>i?.correctionBlocked||correctionDeadlinePassed(i?.correctionDueAt);
  const title=i=>i.tag+' · '+i.title+' · 原题 '+i.number;
  function chooseAssignment(){
- frame('整份作业订正',assignments.size?'<label class="field"><span>作业</span><select data-assignment>'+[...assignments].map(([id,title])=>'<option value="'+h(id)+'">'+h(title)+'</option>').join('')+'</select></label><footer><button class="primary" data-start>下一步</button></footer>':'<p>当前科目没有待提交订正的作业。</p>');
+ step='choose';
+ frame('整份作业订正',assignments.size?'<label class="field"><span>作业</span><select data-assignment>'+[...assignments].map(([id,title])=>'<option value="'+h(id)+'">'+h(title)+'</option>').join('')+'</select></label><footer><button class="primary" data-start>开始整份订正</button></footer>':'<p>当前科目没有待提交订正的作业。</p>');
  if(assignments.size)$('[data-start]').onclick=()=>act(async()=>{book=(await post('correction-books',{assignmentId:$('[data-assignment]').value})).book;await showBook();});
  }
  function basket(){const rows=[...selection.values()];
