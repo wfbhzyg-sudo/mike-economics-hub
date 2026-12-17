@@ -41,6 +41,12 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
   await p.route('**/api/homework/**',async route=>{
     const req=route.request(),url=new URL(req.url()),path=url.pathname.slice(14);
     const send=json=>route.fulfill({json});
+    if(path==='submissions/sub0001'&&url.searchParams.has('receipt')){
+      const response=await route.fetch(),data=await response.json();
+      const clips=[{fileId:'fixture',mime:'audio/wav',durationSec:2}];
+      data.submission.voiceFeedback={items:[{questionId:'',clips},{questionId:'q5',clips}]};
+      return send(data);
+    }
     if(path==='live/bootstrap')return send({role:'student',viewer:'s01',classes:engine==='webkit'?[{sid:'demo',course:'micro',name:'AP 微观经济学 1 班'}]:[]});
     if(path==='self-practice/catalog')return send({course:'micro',courses:['micro'],units:[{unitId:'micro-unit-2',title:'Unit 2 · Supply and Demand',questionCount:60,topics:Array.from({length:14},(_,i)=>'2.'+(i+1)).map((id,i)=>({id,name:['Demand','Supply','Elasticity'][i]||'Practice '+id,count:20}))}],counts:[10,20,30,45,60]});
     if(path==='self-practice/attempts')return send({attempts:[]});
@@ -135,6 +141,10 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     assert.equal(await l('#assignment-category').inputValue(),'');
     await click('[data-filter=submitted]');await click('[data-filter=done]');await click('[href="#result/sub0001"]');
     await l('.v2-receipt .primary').waitFor();await shot('receipt');
+    assert.equal(await p.locator('.v2-receipt .tv-player').count(),2);
+    assert.equal(await p.locator('.v2-receipt a .tv-player').count(),0);
+    await click('.v2-receipt .primary');await l('.v3-studio [data-inline-close]').waitFor();
+    await click('[data-inline-close]');await l('.v2-receipt .primary').waitFor();
     const count=async()=>Number((await l('.v2-context a').textContent()).match(/\d+/)?.[0]);
     const before=await count();
     await l('.v2-receipt [data-whole]').waitFor();
@@ -180,6 +190,9 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+60,y+45,{steps:12});await p.mouse.move(x+100,y+6,{steps:8});await p.mouse.up();
     assert.ok(await p.evaluate(()=>Object.keys(localStorage).some(key=>key.startsWith('mike-ink:')&&JSON.parse(localStorage[key]).pages[0].length>0))||[...records.values()].some(n=>n.pages?.[0]?.length),'No pen stroke was recorded');
     await click('[data-ink-host] [data-add]');await shot('page2');
+    await click('.v3-summary');await click('.v3-check button:has-text("清空")');
+    await click('.v3-check button:has-text("撤销")');await click('.v3-check [data-close]');
+    if(await l('#v3-extra:popover-open').isVisible())await p.keyboard.press('Escape');
     await click('[data-correction-save=next]');
     await p.waitForFunction(n=>document.querySelector('.v2-context a')?.textContent.includes(String(n-1)),before);
     assert.equal(await count(),before-1);assert.equal(exports,1);assert.ok(submission);
@@ -237,6 +250,15 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     });
     await click('.v2-context a');await l('[data-focus-copy]:has-text("2 题待订正")').waitFor();
     await click('#topic-start');
+    await l('.correction-question-nav[data-position="1 / 2"]').waitFor({state:'attached'});
+    if(width<768)await click('[data-pane=edit]');
+    await click('[data-correction-save=next]');await l('.v3-choice-hint:not(:empty)').waitFor();
+    await click('[data-mode=text]');await l('[name=correction]').fill('保留未提交的文字');
+    await click('[data-correction-nav=next]');await l('.correction-question-nav[data-position="2 / 2"]').waitFor({state:'attached'});
+    assert.equal(submitted.length,0);
+    await click('[data-correction-nav=prev]');
+    await l('.correction-question-nav[data-position="1 / 2"]').waitFor({state:'attached'});
+    assert.equal(await l('[name=correction]').inputValue(),'保留未提交的文字');
     for(const n of [1,2]){
       await l('.correction-question-nav[data-position="'+n+' / 2"]').waitFor({state:'attached'});
       if(width<768)await click('[data-pane=edit]');

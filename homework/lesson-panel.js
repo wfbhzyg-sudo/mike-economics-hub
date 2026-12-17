@@ -143,7 +143,8 @@ export function revealFocus(root, id) {
   return target;
 }
 
-export function mountLessonLinks(root, api) {
+import {rememberVisit} from './student-navigation.js';
+export function mountLessonLinks(root, api, beforeOpen) {
   let dialog, request, opener, media, current;
   function close(restore = false) {
     request?.abort();
@@ -189,9 +190,26 @@ export function mountLessonLinks(root, api) {
         bindExamples(body, data.focus?.examples);
         const path = '#library/' + encodeURIComponent(data.unit.id) + '/' + encodeURIComponent(data.topic.id);
         body.insertAdjacentHTML('beforeend', `<div class="lesson-panel-links">
-          <a target="_blank" rel="noopener" href="/homework/${path}">打开教学包完整视图 ↗</a>
+          <a data-full-lesson target="_blank" rel="noopener" href="/homework/${path}">打开教学包完整视图</a>
           ${data.hasTextbook ? `<a target="_blank" rel="noopener" href="/homework/?lessonStart=${encodeURIComponent(data.unit.id+'/'+data.topic.id)}${path}/textbook">查看教材原页 ↗</a>` : ''}
         </div>`);
+      }
+      const full=body.querySelector('[data-full-lesson]');
+      if(full&&beforeOpen){
+        full.removeAttribute('target');
+        full.onclick=async event=>{
+          if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+          event.preventDefault();
+          try{
+            const from=await beforeOpen();
+            if(!full.isConnected)return;
+            rememberVisit(full.hash,from);close(false);location.hash=full.hash;
+          }catch(error){
+            let msg=body.querySelector('[data-leave-error]');
+            if(!msg){msg=document.createElement('p');msg.dataset.leaveError='';msg.setAttribute('role','alert');full.after(msg)}
+            msg.textContent=error.message;
+          }
+        };
       }
       if (current.review) body.insertAdjacentHTML('beforeend', reviewLinksMarkup(current.review, escape, {compact:true}));
       body.querySelectorAll('[data-lesson-topic]').forEach(button => {

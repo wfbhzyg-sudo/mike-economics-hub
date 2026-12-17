@@ -295,6 +295,7 @@ async function openBlockedStudents({api,parent,trigger,onChange}) {
     empty();
   }catch(e){feed.textContent=e.message;}
 }
+import {studentAssignmentAction} from './assignment-navigation.js';
 export async function renderBookmarks({main,api,state,link,head,toast}) {
   const version=state.routeVersion;
   const [{items},{classes}]=await Promise.all([api('question-bookmarks'),
@@ -308,6 +309,7 @@ export async function renderBookmarks({main,api,state,link,head,toast}) {
     <div class="study-filters"><label class="field"><span>查找书签</span><input type="search" placeholder="作业或知识点"></label>
     </div><div data-book-list></div></section>`;
   bindMistakeNavigation(main);
+  let catalog;
   const filter=main.querySelector('input'), list=main.querySelector('[data-book-list]');
   let selected=active,mistakes;
   function draw(){
@@ -324,13 +326,23 @@ export async function renderBookmarks({main,api,state,link,head,toast}) {
           if(!details.open||!row.isConnected)return;
           if(!readable){preview.innerHTML='<p>交卷或成绩公布后可在这里回看原题。</p>';return;}
           const imageMarkup=item.images.map(id=>`<a href="/api/homework/files/${part(id)}?bookmark=${part(r.id)}" target="_blank" rel="noopener"><img loading="lazy" alt="原题片段" src="/api/homework/files/${part(id)}?bookmark=${part(r.id)}"></a>`).join('');
-          const resume=r.source==='mock'?'self-practice/result/'+part(r.assignmentId):`${item.format==='upload'?'submit':'mcq'}/${part(r.assignmentId)}?question=${part(r.questionId)}`;
+          let resume='self-practice/result/'+part(r.assignmentId);
+          if(r.source==='assignment'){
+            catalog||=Promise.all([api('submissions?view=cards'),api('assignments?view=cards')]).catch(()=>{catalog=null;return [{},{}]});
+            const [{submissions=[]},{assignments=[]}]=await catalog;
+            if(!details.open||!row.isConnected)return;
+            const published=submissions.find(s=>s.assignmentId===r.assignmentId&&s.status==='published'&&s.publishedGrade&&(!s.version||!r.version||s.version===r.version));
+            const assignment=assignments.find(a=>a.id===r.assignmentId);
+            const action=assignment&&studentAssignmentAction(assignment,submissions);
+            resume=published?'result/'+part(published.id)+'/'+part(r.questionId):action?.target||'submit/'+part(r.assignmentId)+'?view=questions';
+            if(!published&&!resume.startsWith('result/'))resume+=(resume.includes('?')?'&':'?')+'question='+part(r.questionId);
+          }
           preview.innerHTML=`<p class="study-prompt">${esc(item.prompt)}</p>${imageMarkup}<ul>${item.options.filter(o=>o.text).map(o=>`<li>${esc(o.label)}　${esc(o.text)}</li>`).join('')}</ul>
             ${item.paperLocation?.fileId?`<a target="_blank" rel="noopener" href="/api/homework/files/${part(item.paperLocation.fileId)}?bookmark=${part(r.id)}#page=${Number(item.paperLocation.page)||1}">打开题纸第 ${Number(item.paperLocation.page)||1} 页</a>`:''}
             ${r.source==='live'?'我的选择 '+esc(item.choice)+' · 正确选项 '+esc(item.correct):link(resume,'回到原作业或模考','secondary')}`;
           mistakes||=api('learning?mistakeBook=1').then(d=>d.mistakes.flatMap(m=>[m,...(m.occurrences||[])])).catch(()=>{mistakes=null;return [];});
           const matches=await mistakes;
-          const related=matches.find(m=>(r.bankId&&m.libraryQuestionId===r.bankId||r.assignmentId===m.assignmentId&&r.questionId===m.questionId));
+          const related=matches.find(m=>r.assignmentId===m.assignmentId&&r.questionId===m.questionId)||matches.find(m=>(r.bankId&&m.libraryQuestionId===r.bankId||r.assignmentId===m.assignmentId&&r.questionId===m.questionId));
           if(related&&row.isConnected&&details.open)preview.insertAdjacentHTML('beforeend',link('mistakes/'+part(related.assignmentId)+'/'+part(related.questionId),'查看这道题的订正','secondary'));
         }catch{if(row.isConnected)preview.textContent='原题暂不可查看。可以保留或移除书签。';}
       };

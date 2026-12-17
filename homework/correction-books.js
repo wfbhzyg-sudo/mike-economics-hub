@@ -58,10 +58,16 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inli
  });
  $('[data-make]').onclick=()=>saveSelection(false);$('[data-export]').onclick=()=>saveSelection(true);
  }
+ let resume=inline?new URLSearchParams(location.hash.split('?')[1]):null;
  async function shelf(){
  step='books';books=(await api('correction-books')).books;if(!fresh())return;
  books.sort((a,b)=>Date.parse(b.updatedAt||b.createdAt)-Date.parse(a.updatedAt||a.createdAt));
  frame('我的错题册',books.length?books.map((b,i)=>'<button class="cb-book" data-book="'+i+'"><svg class="cb-book-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 3v18m3-13h5"/></svg><b>'+h(b.title||b.code)+'</b><small>'+new Date(b.createdAt).toLocaleDateString()+'</small><span>'+b.items.length+' 题 ›</span></button>').join(''):'<p>在错题本勾选题目，即可加入你的第一本错题册。</p>');
+ if(resume?.has('book')&&books.some(b=>String(b.id)===resume.get('book'))){
+   book=(await api('correction-books/'+encodeURIComponent(resume.get('book')))).book;
+   if(fresh())await showBook();
+   return;
+ }
  for(const el of dialog.querySelectorAll('[data-book]'))el.onclick=()=>act(async()=>{book=(await api('correction-books/'+books[Number(el.dataset.book)].id)).book;choices.clear();automatic.clear();parts=[];await showBook();});
  }
  async function receipts(){
@@ -73,8 +79,8 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inli
  const passed=r.receipts.filter(v=>v.status==='passed').length;
  receiptList.innerHTML='<p><progress value="'+passed+'" max="'+items.size+'" aria-label="验收进度"></progress> '+passed+' / '+items.size+' 已通过</p>'+r.receipts.map(v=>{
    const i=items.get(v.tag);
-   return '<div class="cb-line"><b>'+h(v.tag)+'</b><span>'+h(i.title)+' · 原题 '+h(i.number)+(i.source==='mock'?' · 模考练习':i.credit?' · 可补分':' · 仅验收')+(i.correctionDueAt?' · '+h(correctionDeadlineLabel(i.correctionDueAt)):'')+'</span><small>'+h(closed(i)&&v.status==='open'?(i.correctionBlocked||'订正已截止'):names[v.status]||v.status)+'</small></div>'+
-     (v.status==='revise'?'<p class="instructions">'+h(v.feedback||'请补充订正。')+' <button type="button" data-retake="'+h(v.tag)+'">重拍这题</button> <a href="#mistakes/'+encodeURIComponent(i.assignmentId)+'/'+encodeURIComponent(i.questionId)+'/edit">线上补写</a></p>':'');
+   return '<div class="cb-line" data-receipt-tag="'+h(v.tag)+'"><b>'+h(v.tag)+'</b><span>'+h(i.title)+' · 原题 '+h(i.number)+(i.source==='mock'?' · 模考练习':i.credit?' · 可补分':' · 仅验收')+(i.correctionDueAt?' · '+h(correctionDeadlineLabel(i.correctionDueAt)):'')+'</span><small>'+h(closed(i)&&v.status==='open'?(i.correctionBlocked||'订正已截止'):names[v.status]||v.status)+'</small></div>'+
+     (v.status==='revise'?'<p class="instructions">'+h(v.feedback||'请补充订正。')+' <button type="button" data-retake="'+h(v.tag)+'">重拍这题</button> <a data-source-book="'+h(current)+'" data-source-tag="'+h(v.tag)+'" href="#mistakes/'+encodeURIComponent(i.assignmentId)+'/'+encodeURIComponent(i.questionId)+'/edit">线上补写</a></p>':'');
  }).join('');
 
  for(const b of dialog.querySelectorAll('[data-retake]'))b.onclick=()=>{
@@ -82,6 +88,11 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,inli
    f.onchange=()=>{if(f.files.length)act(()=>upload([...f.files],b.dataset.retake));};f.click();
  };
  clearTimeout(timer);if(r.receipts.some(v=>['queued','running'].includes(v.status)))timer=setTimeout(()=>receipts().catch(e=>message(e.message)),5000);
+ if(resume?.get('book')===String(current)){
+   const row=[...receiptList.querySelectorAll('[data-receipt-tag]')].find(el=>el.dataset.receiptTag===resume.get('tag'));
+   if(row){row.tabIndex=-1;row.focus({preventScroll:true});row.scrollIntoView({block:'center'})}
+   resume=null;
+ }
  const latest=r.receipts.map(v=>v.status).join(',');
  if(observed.has(current)&&observed.get(current)!==latest)onRefresh?.();
  observed.set(current,latest);

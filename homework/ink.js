@@ -524,7 +524,17 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  if(desk)initDeskZoom();
  const online=()=>void save().catch(()=>{}),unload=e=>{if(dirty){persist();e.preventDefault();e.returnValue=''}};window.addEventListener('online',online);window.addEventListener('beforeunload',unload);schedule();status(dirty?'恢复了本机草稿':'已保存');if(dirty&&!conflict)void save().catch(()=>{});
  if(desk)onContent?.(content());
- return {save,previousExport:note.exportId,hasContent:()=>hasInk(note),exportPdf,getZoom:()=>zoom,setZoom:(z,opts)=>applyDeskSheetDimensions(z,opts),fitViewport:fitWholePage,open:()=>fullscreenButton.click(),checkpoint(){paper?.finish();if(active!==null){active=null;changed();}if(dirty)persist();},destroy(){if(active!==null){active=null;changed();}if(dirty){persist();void save().catch(()=>{})}disposed=true;clearTimeout(zoomRasterTimer);for(const fn of viewportCleanup)fn();nbDesk?.destroy();restoreInk();closeOptions();clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);}};
+ function clearDraft(){
+   if(conflict||active!=null)throw Error('请先结束书写或处理冲突');
+   const pages=note.pages,annotations=note.annotations,previous=page;
+   function replace(next,labels,index){
+     if(conflict)throw Error('请先处理手写草稿冲突');
+     paper?.clear();note.pages=next;note.annotations=labels;page=index;undo=[];redo=[];changed();schedule();
+   }
+   replace([[]],[],0);
+   return ()=>replace(pages,annotations,previous);
+ }
+ return {save,clearDraft,pageCount:()=>note.pages.length,previousExport:note.exportId,hasContent:()=>hasInk(note),exportPdf,getZoom:()=>zoom,setZoom:(z,opts)=>applyDeskSheetDimensions(z,opts),fitViewport:fitWholePage,open:()=>fullscreenButton.click(),checkpoint(){paper?.finish();if(active!==null){active=null;changed();}if(dirty)persist();},destroy(){if(active!==null){active=null;changed();}if(dirty){persist();void save().catch(()=>{})}disposed=true;clearTimeout(zoomRasterTimer);for(const fn of viewportCleanup)fn();nbDesk?.destroy();restoreInk();closeOptions();clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);}};
 }
 
 // Wait for notes from previously visited sheets, including a quick flip immediately after writing.

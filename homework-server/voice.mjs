@@ -14,7 +14,7 @@ export function audioMeta(bytes,durationSec){
   assert(mime,'无法识别录音格式，请重新录音');
   return {durationSec,mime,name:'订正录音.'+extensions[mime]};
 }
-export async function audioFields(db,user,input,c){
+export async function audioFields(db,user,input,c,purpose='correction-audio'){
   if(input===undefined)return {};
   assert(Array.isArray(input)&&input.length<=3,'每题最多 3 条语音');
   const ids=new Set();
@@ -24,7 +24,7 @@ export async function audioFields(db,user,input,c){
     assert(typeof fileId==='string'&&fileId.length<=120&&!ids.has(fileId),'无效或重复的录音');
     ids.add(fileId);
     const [file]=await db.getMany([fileId],c,'file');
-    assert(file?.owner===user.id&&file.purpose==='correction-audio','无权使用该录音',403);
+    assert(file?.owner===user.id&&file.purpose===purpose,'无权使用该录音',403);
     assert(mime===file.mime&&Object.hasOwn(extensions,mime)&&durationSec===Math.min(120,file.durationSec)&&Number.isInteger(durationSec)&&durationSec>=1,'录音信息不符');
     assert(typeof transcript==='string'&&transcript.length<=4000,'语音转写最多 4000 字');
     assert(Array.isArray(waveform)&&waveform.length<=32&&waveform.every(x=>Number.isInteger(x)&&x>=0&&x<=100),'波形信息无效');

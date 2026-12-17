@@ -26,6 +26,7 @@ export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
    basketBar.hidden=!selecting;
    try{sessionStorage.setItem(storage,JSON.stringify([...basket.values()].map(({assignmentId,questionId,libraryQuestionId,assignmentTitle,questionNumber})=>({assignmentId,questionId,libraryQuestionId,assignmentTitle,questionNumber}))));}catch{}
  }
+ if(ctx.pickBook)select(true);
  function heat(filtered){
    const totals=new Map(),labels=new Map();
    for(const g of filtered)for(const t of new Set([g,...(g.occurrences||[])].map(m=>mistakeTopic(m)||'unknown')))totals.set(t,(totals.get(t)||0)+1);
@@ -54,7 +55,7 @@ export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
  const rowFor=el=>el.closest('[data-inline-assignment]');
  const find=r=>visible.find(m=>m.assignmentId===r.dataset.inlineAssignment&&String(m.questionId)===r.dataset.inlineQuestion);
  list.onchange=e=>{const box=e.target.closest('[data-pick]');if(!box)return;const m=find(rowFor(box)),k=key(m);if(box.checked&&basket.size>=30&&!basket.has(k)){box.checked=false;toast('每册最多 30 道题');return;}if(box.checked)basket.set(k,m);else basket.delete(k);picked();};
- selecting=!!basket.size;shell.toggleAttribute('data-selecting',selecting);
+ selecting=ctx.pickBook||!!basket.size;shell.toggleAttribute('data-selecting',selecting);
  return {update(rows,all,subject,filtered){
    visible=rows;scoped=all;heat(filtered);
    for(const row of list.querySelectorAll('[data-inline-assignment]')){

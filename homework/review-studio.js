@@ -10,7 +10,8 @@ import {bindDisclosureMenus} from './disclosure-menu.js';
 import {mountReviewGallery} from './review-gallery.js';
 import {createReviewSaver,questionReviewEvidence} from './review-save.js';
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function mountReviewStudio(root,{submission:s,initialQuestion,initialFeedback,title,name,files,userId,queue=[],api,put,post,go,toast,reload,returnToQueue=false,backRoute='reviews'}={}) {
+import {teacherVoice} from './teacher-voice.js';
+export function mountReviewStudio(root,{submission:s,csrf,initialQuestion,initialFeedback,title,name,files,userId,queue=[],api,put,post,go,toast,reload,returnToQueue=false,backRoute='reviews'}={}) {
   const backLabel=backRoute.startsWith('overview/')?'作答名单':backRoute.startsWith('gradebook')?'成绩档案':'作业批阅';
   const grading=['queued','grading'].includes(s.status),draft=s.teacherReviewDraft?.jobId===s.jobId?s.teacherReviewDraft:null;
   const initial=(s.status==='needs_review'?s.suggestedGrade:s.publishedGrade)||s.suggestedGrade;
@@ -25,6 +26,9 @@ export function mountReviewStudio(root,{submission:s,initialQuestion,initialFeed
   const disposeMenus=bindDisclosureMenus(shell,'.rv-work-menu,.rv-title');
   let active=0,timer,closed=false,publishing=false,stopPoll,resizePointer=false,saveErrorMessage='';
   document.body.classList.add('review-active');
+  const voice=teacherVoice({csrf,key:cacheKey,submission:s,questions:rows,current:()=>active,onChange:update});
+  $('.rv-expand').before(voice.button);
+  voice.button.disabled=grading||s.status==='returned';
   const hasFrq=s.rubricSnapshot.some(q=>q.type==='short');
   const feedback=hasFrq?mountInlineFeedback($('[data-inline-feedback]'),{submission:s,initialFeedback,userId,api,onChange:()=>{if(!closed)update();}}):null;
   let gallery=null,galleryKey='',preferredSource=initialQuestion?'answer':'auto';if(!hasFrq&&!s.choices)gallery=mountReviewGallery($('.rv-gallery'),{files,text:s.text||'',storageKey:'hw-review-gallery:'+userId+':'+s.id});
@@ -43,7 +47,7 @@ export function mountReviewStudio(root,{submission:s,initialQuestion,initialFeed
 });
     const published=s.status==='published';
     const changed=rows.some(q=>Number(q.value)!==s.publishedGrade?.questions?.find(item=>item.id===q.id)?.score);
-    const notes=feedback?.hasChanges(),canPublish=!published||changed||requests.length||notes;
+    const notes=feedback?.hasChanges()||voice.dirty(),canPublish=!published||changed||requests.length||notes;
     const publish=$('.rv-publish');
     publish.hidden=!canPublish;
     const caption=published&&!changed&&!requests.length&&notes?'发布批注':hasFrq?'发布成绩与批注':published?'更新成绩':next&&!returnToQueue?'确认并发布，下一位':'确认并发布成绩';
@@ -106,9 +110,9 @@ export function mountReviewStudio(root,{submission:s,initialQuestion,initialFeed
     try{
       clearTimeout(timer);const [,refs]=await Promise.all([saver.flush(),feedback?.flush()]);
       const notesOnly=s.status==='published'&&!requests.length&&rows.every(q=>Number(q.value)===s.publishedGrade?.questions?.find(v=>v.id===q.id)?.score);
-      if(notesOnly)await post('submissions/'+s.id+'/publish-feedback',{feedbackDrafts:refs});
-      else await post('submissions/'+s.id+'/publish',{questions:rows.map(q=>({id:q.id,score:Number(q.value),needsReview:false})),jobId:s.jobId,reviewRevision:saver.snapshot().revision,...(refs?{feedbackDrafts:refs}:{})});
-      sessionStorage.removeItem(cacheKey);toast(notesOnly?'批注已发布':refs?.length?'成绩与批注已发布':'成绩已发布');go(next&&!returnToQueue?'review/'+next.id:backRoute);
+      if(notesOnly)await post('submissions/'+s.id+'/publish-feedback',{feedbackDrafts:refs||[],voiceFeedback:voice.payload()});
+      else await post('submissions/'+s.id+'/publish',{questions:rows.map(q=>({id:q.id,score:Number(q.value),needsReview:false})),jobId:s.jobId,reviewRevision:saver.snapshot().revision,voiceFeedback:voice.payload(),...(refs?{feedbackDrafts:refs}:{})});
+      voice.clear();sessionStorage.removeItem(cacheKey);toast(notesOnly?'批注已发布':refs?.length?'成绩与批注已发布':'成绩已发布');go(next&&!returnToQueue?'review/'+next.id:backRoute);
     }catch(e){error.textContent=e.message;}finally{publishing=false;feedback?.lock(false);if(!closed)update();}
   };
   $('#regrade').onclick=async()=>{if(publishing)return;try{await Promise.all([saver.flush(),feedback?.flush()]);$('#regrade').disabled=true;await post('submissions/'+s.id+'/regrade');reload();}catch(e){error.textContent=e.message;$('#regrade').disabled=false;}};
@@ -131,5 +135,5 @@ export function mountReviewStudio(root,{submission:s,initialQuestion,initialFeed
   rows.forEach((q,i)=>{if(q.value!==q.saved&&valid(q,i))saver.set(q.id,Number(q.value));});if(recovered)timer=setTimeout(()=>void saver.flush().catch(()=>{}),450);
   select(Math.max(0,rows.findIndex(q=>String(q.id)===initialQuestion)));update();if(s.error)error.textContent=s.error;
   if(grading){const poll=async()=>{if(closed)return;try{if(!document.hidden){const result=await readSubmissionStatus(api,s.id);if(closed)return;if(result.status!==s.status){reload();return;}}}catch{}if(!closed)stopPoll=setTimeout(poll,6000);};stopPoll=setTimeout(poll,6000);}
-  return ()=>{disposeMenus();closed=true;clearTimeout(timer);clearTimeout(stopPoll);persist(saver.snapshot().revision);void saver.flush().catch(()=>{});feedback?.destroy();gallery?.destroy();dialog.close();requestDialog?.close();window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('online',online);viewport?.removeEventListener('resize',viewportSize);viewport?.removeEventListener('scroll',viewportSize);document.body.classList.remove('review-active');};
+  return ()=>{disposeMenus();closed=true;clearTimeout(timer);clearTimeout(stopPoll);persist(saver.snapshot().revision);void saver.flush().catch(()=>{});voice.destroy();feedback?.destroy();gallery?.destroy();dialog.close();requestDialog?.close();window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('online',online);viewport?.removeEventListener('resize',viewportSize);viewport?.removeEventListener('scroll',viewportSize);document.body.classList.remove('review-active');};
 }

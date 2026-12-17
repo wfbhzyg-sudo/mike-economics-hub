@@ -2772,3 +2772,8 @@ body[data-student-v2] #main .mobile-correction-bar [data-mobile-back] svg { widt
   html[data-ui-mode=phone] body[data-student-v2] #main .sp-setup .sp-create-actions { margin: 0; flex: none; padding: 0; }
   html[data-ui-mode=phone] body[data-student-v2] #main .sp-setup .sp-settings-trigger { display: inline-flex !important; }
 }
+
+.v2-unit-nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.v2-unit-nav :is(a,button),.lesson-back{display:inline-flex;align-items:center;min-height:44px;color:#17527f}
+body[data-student-v2] .assignment-card .card-correct{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+body[data-student-v2] .paper-head .actions [hidden]{display:none!important}

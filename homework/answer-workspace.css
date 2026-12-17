@@ -1229,3 +1229,6 @@ html body[data-mcq-active="true"] .uw-shell > .mcq-error:empty {
     color: #17324d;
   }
 }
+
+html body[data-mcq-active="true"] .uw-shell > .uw-header:has(.mcq-session-status [data-exit]){grid-template-columns:minmax(0,1fr) auto!important}
+html body[data-mcq-active="true"] .uw-shell .mcq-session-status [data-exit]{min-height:44px;min-width:44px;margin-left:6px;background:#fff7ed;color:#92400e;border:1px solid #eed2ac;padding-inline:8px;font:600 13px system-ui;border-radius:10px;white-space:nowrap}

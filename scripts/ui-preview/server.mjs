@@ -119,6 +119,10 @@ function fixture(url,role){
   }
   if(path==='/api/homework/library/board')return {notes:[],counts:{},total:0};
   if(path.startsWith('/api/homework/mistakes/')&&path.endsWith('/draft'))return {draft:correctionDrafts.get(path)||null};
+  if(path.startsWith('/api/homework/mistakes/')&&path.endsWith('/history')){
+    const draft=correctionDrafts.get(path.replace(/history$/,'draft'));
+    return {entries:[{round:1,status:'manual',files:draft?.files||[],audioClips:draft?.audioClips||[],text:draft?.correction||'重新核对了题意，写下我的推理。',createdAt:new Date().toISOString()}]};
+  }
   if(path.startsWith('/api/homework/mistakes/')&&path.endsWith('/verification'))return {review:null};
   if(path==='/api/homework/library/questions')return {questions:bankQuestions,revision:'local-rev-1'};
   if(path==='/api/homework/library/sources')return {sources:[]};

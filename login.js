@@ -1,5 +1,6 @@
 import {deskPage,onDeskPage} from './assets/notebook/desk-context.js';
 const $=s=>document.querySelector(s),form=$('#login-form'),params=new URLSearchParams(location.search);
+const accountReturn=params.get('next')==='/homework/#account'?'/homework/#account':'/';
 let accountRole=null,mode='login',csrf='',recovery='',signed=false;
 const messages={'Username or password is incorrect.':'用户名或密码不正确。','Username or recovery code is incorrect.':'用户名或恢复码不正确。','Too many sign-in attempts. Try again in 15 minutes.':'尝试次数较多，请 15 分钟后再试。','Use a password with 12–128 characters.':'密码需为 12–128 位。','This username is unavailable. Please choose another.':'这个用户名已被使用，请换一个。'};
 async function next(animate=false){const a=params.get('authorize');if(a?.startsWith('/sso/authorize?')&&!/[\\\r\n]/.test(a)){location.replace(a);return;}const n=params.get('next'),page=deskPage(params);const target=n?.startsWith('/')&&!n.startsWith('//')&&!/[\\\r\n]/.test(n)&&!n.startsWith('/api/')&&!n.startsWith('/sso/')?n:page===null?'/':onDeskPage('/',page);
@@ -36,13 +37,13 @@ function setMode(value){
  $('#form-title').textContent={login:'登录一页通',register:'加入你的班级',recover:'找回密码',password:'修改密码'}[mode];
  $('#form-description').textContent={login:'使用现有 Mike 通用账号',register:'注册后，三个学习平台共用此账号',recover:'使用你的 Mike 通用账号恢复码',password:'修改后，所有设备需要重新登录'}[mode];
  $('#registration-fields').hidden=mode!=='register';$('#recovery-field').hidden=mode!=='recover';const old=$('#current-field');if(mode==='password'&&!old)$('#current-password-template').after($('#current-password-template').content.cloneNode(true));else if(mode!=='password')old?.remove();$('#username-field').hidden=mode==='password';$('#login-options').hidden=mode!=='login';$('#consent-field').hidden=mode!=='register';$('#register').hidden=mode!=='login';$('#back-login').hidden=mode==='login';
- $('#back-login').textContent=mode==='password'?'返回一页通':'返回登录';
+ $('#back-login').textContent=mode==='password'?(accountReturn==='/'?'返回一页通':'返回我的账户'):'返回登录';
  $('#password-label').textContent=mode==='recover'||mode==='password'?'新密码':'密码';$('#password').autocomplete=mode==='login'?'current-password':'new-password';const studentNew=mode==='register'||(mode==='password'&&accountRole!=='teacher');$('#password').minLength=studentNew?12:1;if(studentNew)$('#password').maxLength=128;else $('#password').removeAttribute('maxlength');
  $('#submit').textContent={login:'登录并进入',register:'创建账号',recover:'重设密码',password:'更新密码'}[mode];
  form.action='/api/portal/'+mode;
  for(const input of form.querySelectorAll('input')){input.disabled=Boolean(input.closest('[hidden]'));input.required=!input.disabled&&['username','password','name','classCode','recoveryCode','currentPassword','consent'].includes(input.name);}
 }
-$('#recover').onclick=()=>setMode('recover');$('#register').onclick=()=>setMode('register');$('#back-login').onclick=()=>mode==='password'?location.replace('/'):setMode('login');
+$('#recover').onclick=()=>setMode('recover');$('#register').onclick=()=>setMode('register');$('#back-login').onclick=()=>mode==='password'?location.replace(accountReturn):setMode('login');
 $('#reveal-password').onclick=()=>{const show=$('#password').type==='password';$('#password').type=show?'text':'password';$('#reveal-password').setAttribute('aria-pressed',String(show));$('#reveal-password').setAttribute('aria-label',show?'隐藏密码':'显示密码');};
 form.addEventListener('submit',async e=>{
  e.preventDefault();$('#form-error').textContent='';if(!form.reportValidity())return;

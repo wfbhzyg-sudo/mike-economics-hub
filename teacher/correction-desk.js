@@ -15,6 +15,7 @@ function optionLines(options){
   return entries.map(([k,v])=>[k,typeof v==='string'?v:v?.text||v?.label||'']).filter(([k,v])=>v&&v!==k).map(([k,v])=>'<li><b>'+h(k)+'</b> '+h(v)+'</li>').join('');
 }
 
+import {teacherVoice,showTeacherClips} from '../homework/teacher-voice.js';
 export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initialClass,initialEntry=[],opening=null,createCorrectionMedia,placeClassControl,showBack=true,toast}){
   if(!createCorrectionMedia){
     ({createCorrectionMedia}=await import('./correction-media.js'));
@@ -131,7 +132,8 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     back.href=scopeKind==='work'?'#work/overview/'+encodeURIComponent(scopeId)+'/all/'+encodeURIComponent(initialClass||'all-classes'):'#student/'+encodeURIComponent(scopeId.replace(/^bookself:/,''));
     back.textContent=scopeKind==='work'?'‹ 返回作业':'‹ 返回学生档案';$('.cd-bar').before(back);shell.classList.add('cd-scoped');
   }
-  const clean=()=>{compact.removeEventListener('change',fitTools);unbind();panels.destroy();stopped=true;seq++;readSeq++;clearTimeout(timer);clearInterval(refreshTimer);dropPaper();media?.destroy();document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);document.removeEventListener('keydown',shortcuts);};
+  let voice;
+  const clean=()=>{voice?.destroy();compact.removeEventListener('change',fitTools);unbind();panels.destroy();stopped=true;seq++;readSeq++;clearTimeout(timer);clearInterval(refreshTimer);dropPaper();media?.destroy();document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);document.removeEventListener('keydown',shortcuts);};
   state.viewCleanup=clean;
   function filter(on){$('.cd-filters').classList.toggle('cd-open',on);$('.cd-filters-btn').setAttribute('aria-expanded',String(on));}
   function queue(on){$('.cd-queue').classList.toggle('cd-open',on);$('[data-list]').setAttribute('aria-expanded',String(on));if(on)$('[aria-current=true]')?.focus({preventScroll:true});}
@@ -247,7 +249,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     let paper=$('[data-paper]');const files=$('[data-files]');
     if(group&&!group.student&&paperView?.signature===signature){$('.cd-original').replaceWith(paperView.article);paper=paperView.paper;}
     else{dropPaper();paperView={signature,article:$('.cd-original'),paper,media:createCorrectionMedia(shell,d)};paperView.media.attach(paper,q?.files||[],'原题附图');}
-    media.voices(files);
+    media.voices(files);showTeacherClips(files,d.teacherAudio);
     if(d.correction.missingSource){
       const notice=document.createElement('p');notice.className='cd-feedback';notice.textContent='已核对原件，未找到本题作答。需要补充对应题目的纸面照片。';files.append(notice);
     }else media.attach(files,d.correction.files,d.correction.parts?.length?'本题切片':'订正原件',{primary:true});
@@ -268,14 +270,17 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     foot.innerHTML=(editing?'<form><div class="cd-decisions">'+(d.status!=='passed'?'<button class="cd-primary" value="passed">通过订正</button>':'')+(d.status!=='revise'?'<button value="revise" data-open-return aria-haspopup="dialog">'+(d.status==='passed'?'撤销通过并退回':'退回补充')+'</button>':'')+'</div></form>':'')+'<div class="cd-score"><small>'+h(score)+'</small>'+(d.decision&&!regular?'<button data-change>'+(changeMore?'取消':'更改验收决定…')+'</button>':'')+'</div><p class="cd-error" role="alert"></p>';
     fitReadingOrder();
     const more=foot.querySelector('[data-change]');if(more)more.onclick=()=>{changeMore=!changeMore;actions();};
+    voice?.destroy();
     if(!editing)return;
+    voice=teacherVoice({csrf:state.csrf,key:draftKey(d)+':'+d.decision.revision,initial:d.teacherAudio});
+    foot.querySelector('.cd-decisions').append(voice.button);
     foot.querySelector('form').onsubmit=async e=>{e.preventDefault();const decision=e.submitter?.value;if(busy||!decision)return;
       const returned=decision==='revise'?await chooseReturnReason(e.submitter,{title:d.status==='passed'?'撤销通过并退回'+(d.credit?'（将重新计算补回的 '+d.credit+' 分）':''):'退回订正',draft:drafts.get(draftKey(d)),onInput:value=>{if(value.reason||value.returnCode)drafts.set(draftKey(d),value);else drafts.delete(draftKey(d));}}):{};
       if(!returned||stopped||d!==detail||busy)return;
       busy=true;shell.inert=true;
       try{const p='correction-desk/'+[d.noteId,d.entryId].map(encodeURIComponent).join('/');
-        const {review}=await hw(p,{method:'PUT',body:{...d.decision,status:decision,reason:returned.reason||'',returnCode:returned.returnCode}});
-        if(stopped)return;const done=review.status===decision; if(done)drafts.delete(draftKey(d));
+        const {review}=await hw(p,{method:'PUT',body:{...d.decision,teacherAudio:voice.payload(),status:decision,reason:returned.reason||'',returnCode:returned.returnCode}});
+        if(stopped)return;const done=review.status===decision; if(done){voice.clear();drafts.delete(draftKey(d));}
         toast(done?(decision==='passed'?'订正已通过':'已退回补充'):review.feedback||'请重新核对');
         const next=tab==='todo'&&done?rows[rows.findIndex(r=>uid(r)===selected)+1]:null;
         busy=false;await load(next?uid(next):selected);

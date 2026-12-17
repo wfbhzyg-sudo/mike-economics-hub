@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 // Start scripts/ui-preview/server.mjs on the same loopback port before running.
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE_URL||'playwright');
 const root='http://127.0.0.1:'+Number(process.env.PREVIEW_PORT||18836);
-const browser=await chromium.launch({channel:'chrome'});
+const browser=await chromium.launch({channel:'chrome',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 try{
-for(const width of [1440,390]){
- const page=await browser.newPage({viewport:{width,height:width===390?844:900},hasTouch:width===390});
+for(const width of [1440,834,390]){
+ const page=await browser.newPage({viewport:{width,height:width===390?844:width===834?1194:900},hasTouch:width<1024});
  page.setDefaultTimeout(6500);
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
@@ -17,10 +17,28 @@ for(const width of [1440,390]){
  const feedback={question:'q1',version:'v1',marks:[],revision:0,unpublished:false,documents:{question:{files:[],text:'解释需求变化。'},answer:{files:[],text:'需求增加。'}}};
  const questionImage={id:'demo-graph',mime:'image/svg+xml',pages:1};
  let markData=structuredClone(feedback),value=2,published=false,failPublish=true;
- const calls=[], detail=[], posts=[];
+ const calls=[], detail=[], posts=[],uploads=[];
+ let outcome;
+ async function record(){
+   const area=page.locator('dialog.tv-dialog');
+   await area.locator('.vc-toggle:visible,.vc-lock:visible').first().click();
+   await area.locator('.vc-hud').waitFor();await page.waitForTimeout(1800);
+   await area.locator('[data-finish]').click();await area.locator('.vc-clip textarea').waitFor();
+   assert(await area.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+ }
+ const shot=async name=>{if(process.env.CAPTURE_DIR)await page.screenshot({path:process.env.CAPTURE_DIR+'/'+width+'-'+name+'.png'})};
  await page.route('**/api/homework/**',async route=>{
    const req=route.request(),url=new URL(req.url()),path=url.pathname.slice(14),method=req.method();
    calls.push(path);
+   if(path==='files'&&method==='POST'){
+     assert.equal(url.searchParams.get('purpose'),'teacher-feedback');
+     assert(req.headers()['x-csrf-token']);assert(req.postDataBuffer().length>200);
+     const file={id:'test-'+uploads.length,mime:'audio/mp4',durationSec:Number(url.searchParams.get('durationSec'))};
+     uploads.push(file);return route.fulfill({json:{file}});
+   }
+   if(path.startsWith('correction-desk/')&&method==='PUT'){
+     outcome=req.postDataJSON();return route.fulfill({json:{review:{status:outcome.status}}});
+   }
    if(path==='assignments/roster-fixture/roster'){
      assert.equal(url.searchParams.get('view'),'overview');
      return route.fulfill({json:{assignment:header,classes:header.classIds.map((id,i)=>({id,name:'教学班 '+(i+1)})),rows:people.map(([id,name,cls])=>({id,name,extended:id==='c',classIds:['bookself-class:'+cls],submissionId:'s-'+id,state:'submitted',status:id==='a'&&published?'published':'needs_review',needsReview:!(id==='a'&&published),scoreReady:true,grade:id==='a'&&published?{total:value,maxPoints:5}:null}))}});
@@ -78,6 +96,11 @@ for(const width of [1440,390]){
  await page.waitForFunction(()=>location.hash.startsWith('#work/review/s-a/'));
  await page.reload();
  await page.getByRole('button',{name:'返回作答名单'}).waitFor();
+ await page.locator('.tv-open').click();await record();
+ await page.locator('.tv-dialog select').selectOption('');await record();await shot('voice');
+ await page.locator('.tv-dialog > footer > button').click();
+ await page.reload();await page.locator('.tv-open').waitFor();
+ assert.match(await page.locator('.tv-open').innerText(),/2/);
  await page.locator('[data-mode=good]').click();
  await page.locator('[aria-label="学生文字作答"]').press('Enter');
  await page.getByLabel('本处评语').fill('需求曲线判断正确。');
@@ -98,6 +121,7 @@ for(const width of [1440,390]){
  assert.equal(await page.locator('[data-student="a"] .roster-score').textContent(),'4 / 5');
  assert.equal(posts.at(-1).id,'s-a');assert.equal(posts.at(-1).body.feedbackDrafts[0].revision,markData.revision);
  assert.equal(markData.marks[0].comment,'需求曲线判断正确。');
+ assert.deepEqual(posts.at(-1).body.voiceFeedback.items.map(v=>[v.questionId,v.clips[0].fileId]),[['q1','test-0'],['','test-1']]);
  assert.equal(calls.slice(last).filter(p=>p.endsWith('/roster')).length,1);
  assert(!calls.slice(last).includes('assignments/roster-fixture'));
  await first.click();
@@ -114,6 +138,14 @@ for(const width of [1440,390]){
  assert(!detail.includes('s-b'));
  await page.locator('[data-detail="paper"]').click();
  await page.waitForFunction(()=>document.querySelector('#assignment-paper')?.textContent.includes('解释需求变化'));
+ await page.goto(root+'/teacher/#corrections');
+ await page.locator('.cd-row').first().waitFor({state:'attached'});
+ if(!await page.locator('.cd-decisions .tv-open').isVisible()&&await page.locator('.cd-row').first().isVisible())await page.locator('.cd-row').first().click();
+ await page.locator('.cd-decisions .tv-open').click();await record();
+ await page.locator('.tv-dialog > footer > button').click();await shot('correction');
+ await Promise.all([page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('correction-desk/')),page.locator('.cd-primary[value=passed]').click()]);
+ assert.equal(outcome.teacherAudio[0].fileId,'test-2');
+ assert.equal(calls.filter(path=>path.endsWith('/transcribe')).length,0);
  assert.deepEqual(errors,[]);
  console.log(JSON.stringify({width,elapsed,detail,publish:posts.map(p=>p.id),rosterRequests:1,fullAssignmentOnReturn:0}));
  await page.close();

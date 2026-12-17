@@ -1,4 +1,4 @@
-import {renderVoices} from '../homework/voice-correction.js';
+import {renderVoices} from '../homework/voice-correction.js?v=feedback-20261217';
 import {removeClosedDialog} from '../homework/workspace-dialogs.js';
 const openingPhotos=new WeakMap();
 const scopeQuery=detail=>'?'+new URLSearchParams({deskNote:detail.noteId,deskEntry:detail.entryId});

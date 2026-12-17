@@ -1,3 +1,7 @@
+if(new URLSearchParams(location.search).get('from')==='grades'){
+  const back=document.querySelector('a[href="/"]');
+  if(back){back.href='/homework/#grades';back.textContent='返回我的成绩';}
+}
 import {bindingValues,showMergeClasses,showMergeInbox} from './merge.js';
 import {rememberCourse} from '/homework/course-scope.js';
 const $=id=>document.getElementById(id);

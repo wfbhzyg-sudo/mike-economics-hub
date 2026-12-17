@@ -28,6 +28,8 @@ pages.add('homework/student-v2.js');
 pages.add('homework/student-analytics.js');
 pages.add('homework/correction-status.js');
 pages.add('homework/ink-export.js');
+pages.add('homework/teacher-voice.js');
+pages.add('homework/student-navigation.js');
 pages.add('homework/voice-correction.js');
 pages.add('homework/voice-correction.css');
 pages.add('homework/handdrawn-icons.js');

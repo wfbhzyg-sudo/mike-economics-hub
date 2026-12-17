@@ -62,7 +62,7 @@ function client() {
         assert.equal((await r.arrayBuffer()).byteLength,1024);
       }
     },
-    async upload(name, bytes, purpose) {
+    async upload(name, bytes, purpose, expected=201) {
       const r = await fetch(
         base + `files?purpose=${purpose}&name=${encodeURIComponent(name)}`,
         {
@@ -72,7 +72,7 @@ function client() {
         },
       );
       const data = await r.json();
-      assert.equal(r.status, 201, JSON.stringify(data));
+      assert.equal(r.status, expected, JSON.stringify(data));
       return data.file;
     },
   };
@@ -491,7 +491,7 @@ try {
   for(const [kind,row] of [
     ['user',{id:'voice-t',role:'teacher',username:'voice_teacher',password:passwordHash('local-voice-2026')}],
     ['assignment',voiceWork],
-    ['submission',{id:'voice-s',assignmentId:voiceWork.id,studentId,status:'published',submittedAt:stamp,rubricSnapshot:questions,publishedGrade:{total:1,maxPoints:2,publishedAt:stamp,questions:[{id:'1',type:'short',maxPoints:2,score:1}]}}]
+    ['submission',{id:'voice-s',type:'submission',assignmentId:voiceWork.id,studentId,status:'published',submittedAt:stamp,rubricSnapshot:questions,publishedGrade:{total:1,maxPoints:2,publishedAt:stamp,questions:[{id:'1',type:'short',maxPoints:2,score:1}]}}]
   ])await pool.query(`INSERT INTO ${schema}.records(id,kind,data) VALUES ($1,$2,$3)`,[row.id,kind,row]);
   await extra.request('login','POST',{username:'voice_teacher',password:'local-voice-2026'});
   const wav=Buffer.alloc(32044);wav.write('RIFF');wav.writeUInt32LE(32036,4);wav.write('WAVEfmt ',8);
@@ -511,6 +511,28 @@ try {
   const query='?'+new URLSearchParams({deskNote:voice.note.id,deskEntry:voice.note.corrections[0].id});
   await teacher.range(clip,206);await teacher.range(clip,206,query);await extra.range(clip,404,query);await extra.range(clip,404);await outsider.range(clip,404);
   check('Voice upload, private draft, manual review, history and authorized 206 ranges',()=>assert.deepEqual(voice.note.corrections[0].files,[]));
+  const purpose='teacher-feedback&durationSec=2';
+  await student.upload('bad.wav',wav,purpose,403);
+  const totalVoice=await teacher.upload('total.wav',wav,purpose),questionVoice=await teacher.upload('q.wav',wav,purpose);
+  const asClips=f=>[{fileId:f.id,mime:f.mime,durationSec:2,transcript:'',waveform:[]}];
+  const send=(items,revision=0,status=200)=>teacher.request('submissions/voice-s/publish-feedback','POST',{feedbackDrafts:[],voiceFeedback:{revision,items}},status);
+  await student.range(totalVoice,404);await teacher.range(totalVoice,206);
+  await send([{questionId:'99',clips:asClips(totalVoice)}],0,400);
+  await send([{questionId:'',clips:asClips(clip)}],0,403);
+  const items=[{questionId:'',clips:asClips(totalVoice)},{questionId:'1',clips:asClips(questionVoice)}];
+  await send(items);await send([],0,409);
+  for(const f of [totalVoice,questionVoice]){
+    await student.range(f,206);await outsider.range(f,404);await extra.range(f,404);await outsider.range(f,404,query);
+  }
+  const visible=(await student.request('submissions/voice-s?receipt=1')).submission;
+  assert.equal(visible.publishedGrade.total,1);assert.deepEqual(visible.voiceFeedback.items,items);
+  await send([],1);await student.range(totalVoice,404);await student.range(questionVoice,404);
+  const reply=await teacher.upload('review.wav',wav,purpose);
+  const decision=(f,status=200)=>teacher.request('correction-reviews/'+encodeURIComponent(voice.verification.id),'PUT',{status:'revise',revision:voice.verification.revision,teacherAudio:asClips(f)},status);
+  await decision(totalVoice,409);await decision(reply);
+  await student.range(reply,206);await outsider.range(reply,404);await extra.range(reply,404);
+  assert.deepEqual((await student.request(path+'/history')).entries[0].teacherAudio,asClips(reply));
+  check('Private teacher feedback, grade and question publication, withdrawal, revisions and correction history',()=>{});
   for (const [who,name] of [[student,'student with submissions'],[outsider,'other class']]){
     const home=await who.request('student-home');
     const [cards,submissions,classes,agenda,learning,book]=await Promise.all([
