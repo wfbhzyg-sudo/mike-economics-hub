@@ -7,6 +7,16 @@ import {studentAssignmentAction} from './assignment-navigation.js';
 import {highlightText} from './search-text.js';
 import {assignmentState, correctionCounts} from './learning-model.js';
 
+// A single queue (todo) includes several distinct student-facing stages.
+const statusStage = new Map([
+  ['进行中','active'], ['重做中','active'], ['草稿待提交','active'],
+  ['可补交','makeup'], ['需补充作答','makeup'], ['零分可重做','makeup'], ['零分待重做','makeup'],
+  ['尚未开放','waiting'], ['待老师录分','waiting'],
+  ['已截止','closed'], ['补交已截止','closed'], ['未开考已截止','closed'],
+  ['到时收卷','closed'], ['切屏强制交卷','closed'], ['批阅暂未完成','closed'],
+  ['已出分','done'], ['已录分','done'],
+]);
+
 export function createStudentAssignmentCards({state, h, date, link, categoryBadge, studentSubject, publicationLabel}) {
   function studentSummaryMarkup(assignments=state.assignments) {
     const now = Date.now();
@@ -38,8 +48,7 @@ export function createStudentAssignmentCards({state, h, date, link, categoryBadg
       questions = a.questions || [],
       grade = info.latest?.publishedGrade,
       gradeMax = Number.isFinite(Number(grade?.maxPoints)) && Number(grade.maxPoints) > 0 ? Number(grade.maxPoints) : (grade?.questions || []).reduce((n, q) => n + Number(q.maxPoints || 0), 0),
-      max = gradeMax || scoreMaximum(a),
-      tone = { todo: "blue", processing: "lilac", done: "sage", closed: "sand", offline: "sand" }[info.key] || "blue";
+      max = gradeMax || scoreMaximum(a);
     const due = action.opensLater ? `开放 ${date(a.opensAt)}` : deadlineText(a,date);
     let detail = "";
     if (info.key === "done" && grade && grade.total != null) {
@@ -65,10 +74,10 @@ export function createStudentAssignmentCards({state, h, date, link, categoryBadg
       meta:(offline?'<span>线下成绩</span>':categoryBadge(a))+studentSubject(a)+publicationLabel(a,true)+'<span>'+due+'</span>',detail,
       target:action.target, action:action.action});
   }
-  function assignmentCard({key,dueAt,title,label,meta,detail,target,action}) {
+  function assignmentCard({key,dueAt,title,label,phase=label,meta,detail,target,action}) {
     const tint=key==='todo' && cardTint({dueAt});
     const tintAttrs=tint?` data-urgency="1" style="--card-tint:${tint.base};--card-tint-border:${tint.border};--card-tint-hover:${tint.hover}"`:'';
-    return `<article class="assignment-card"${tintAttrs} data-state="${key}"><header><h3>${title}</h3><span class="ui-flow-status">${h(label)}</span></header><p class="card-meta">${meta}</p>${detail}<footer>${target?link(target,action,'primary'):''}</footer></article>`;
+    return `<article class="assignment-card"${tintAttrs} data-state="${key}"><header><h3>${title}</h3><span class="ui-flow-status" data-stage="${statusStage.get(phase) || key}">${h(label)}</span></header><p class="card-meta">${meta}</p>${detail}<footer>${target?link(target,action,'primary'):''}</footer></article>`;
   }
   function mockCard(mock,agendaTask) {
     const graded=state.assignmentFilter==='done'&&mock.gradedAttemptId;
@@ -80,7 +89,7 @@ export function createStudentAssignmentCards({state, h, date, link, categoryBadg
     const subject=subjectInfo(mock.course);
     const meta=`<span class="assessment-badge" data-category="homework">闭卷模考</span><span class="subject-tag" data-subject-tone="${h(subject?.tone||'slate')}">${h(subject?.label||mock.course)}</span><span>截止 ${date(mock.dueAt)}</span>`;
     const details=[mock.questionCount?mock.questionCount+' 题':'',mock.timeLimitMinutes?mock.timeLimitMinutes+' 分钟':'',agendaTask?progressLabel(agendaTask):''].filter(Boolean);
-    return assignmentCard({key,dueAt:mock.dueAt,title:link(target,highlightText(mock.title,state.assignmentSearch),'card-title'),label,meta,
+    return assignmentCard({key,dueAt:mock.dueAt,title:link(target,highlightText(mock.title,state.assignmentSearch),'card-title'),label,phase:graded?label:phase,meta,
       detail:'<p class="card-progress">'+h(details.join(' · '))+'</p>',target,action});
   }
   return {studentSummaryMarkup, studentCard, mockCard};
