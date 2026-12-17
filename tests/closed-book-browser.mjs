@@ -78,6 +78,29 @@ try{
   },attempt.id);
   await exam.reload();await exam.locator('[data-choice="B"][aria-checked="true"]').waitFor();
   assert.equal(await exam.locator('.lesson-link').count(),0);
+  const second=await practice.create(student,{clientId:'browser-second-paper',course:'micro',topicIds:['1.1'],questionCount:20,timerMode:'countdown',timeLimitMinutes:20});
+  await practice.start(student,second.attempt.id);
+  // A local edit can race the other device's submission.
+  await a.setOffline(true);
+  await exam.locator('[data-choice="A"]').click();
+  await exam.waitForFunction(()=>Object.keys(localStorage).some(k=>localStorage[k].includes('"dirty":true')));
+  const early=await phone.request.post(origin+'/api/homework/self-practice/attempts/'+second.attempt.id+'/submit',{data:{}});
+  assert.equal(early.status(),200);
+  await a.setOffline(false);
+  await exam.locator('[data-resume]').waitFor();
+  assert.equal(await exam.locator('[data-choice]').count(),0);
+  for(const p of [tab,phone]){
+    await p.locator('[data-lesson-body] .lf-section').first().waitFor();
+    assert.equal((await p.request.get(origin+'/api/homework/companion')).status(),200);
+  }
+  await exam.locator('[data-resume]').click();
+  await exam.locator('[data-choice="A"][aria-checked="true"]').waitFor();
+  await exam.waitForFunction(async id=>{
+    const r=await fetch('/api/homework/self-practice/attempts/'+id);
+    return Object.values((await r.json()).attempt.answers).includes('A');
+  },attempt.id);
+  for(const p of [tab,phone,exam])await p.waitForSelector('html[data-mock-closed]',{state:'attached'});
+  assert.equal((await phone.request.get(origin+'/api/homework/companion')).status(),423);
   const reply=await exam.request.post(origin+'/api/homework/self-practice/attempts/'+attempt.id+'/submit',{data:{}});
   assert.equal(reply.status(),200);
   for(const p of [tab,phone]){

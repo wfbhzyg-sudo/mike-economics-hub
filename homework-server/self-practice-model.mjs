@@ -251,6 +251,7 @@ export function publicResult(attempt) {
 
 export function publicAttempt(attempt, {includeResult = false} = {}) {
   if (!attempt) return null;
+  if (attempt.status==='paused') return {id:attempt.id,course:attempt.course,status:'paused',timerMode:attempt.timerMode,deadlineAt:attempt.deadlineAt,serverNow:new Date().toISOString()};
   return {
     id: attempt.id,
     course: attempt.course,
@@ -337,7 +338,7 @@ export function scoreAttempt(attempt, submittedAt = new Date()) {
 }
 
 export function isOverdue(attempt, now = new Date()) {
-  return attempt.status === 'active' && attempt.deadlineAt && Date.parse(attempt.deadlineAt) <= new Date(now).getTime();
+  return ['active','paused'].includes(attempt.status) && attempt.deadlineAt && Date.parse(attempt.deadlineAt) <= new Date(now).getTime();
 }
 
 export function finalizeAttempt(attempt, {now = new Date(), autoSubmitted = false, forcedByProctor = false, forcedReason = null, receiptId = ''} = {}) {

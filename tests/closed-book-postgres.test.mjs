@@ -89,6 +89,51 @@ test('independent sessions enforce both mock lifecycles, topic scope and overlap
     assert((await focus(device2,'micro-unit-1','1.2')).focus);
     assert.equal((await call(chat,device2,'companion')).mode,'learning');
     assert.equal((await practice.get(user,assigned.id)).status,'submitted');
+
+    const begin=async (key,timerMode='countup')=>{
+      const {attempt}=await practice.create(user,{clientId:'scenario-'+key,course:'micro',topicIds:['1.1'],questionCount:20,timerMode,timeLimitMinutes:20});
+      return practice.start(user,attempt.id);
+    };
+    const old=await begin('older','countdown'),oldQ=old.questions[0].id;
+    await practice.saveAnswers(user,old.id,{revision:0,answers:{[oldQ]:'B'},flags:[oldQ],index:2});
+    const before=await db.get(old.id);
+    const another=await begin('another');
+    const timed=await begin('timed','countdown');
+    await db.put('self-practice-attempt',{...before,id:'other-user',studentId:other.id});
+    await practice.submit(device2,timed.id,{});
+    assert.equal((await db.get(timed.id)).autoSubmitted,false);
+    assert.equal((await db.get('other-user')).status,'active');
+    assert.deepEqual(await db.get(old.id),{...before,status:'paused'});
+    assert.equal((await practice.get(user,another.id)).status,'paused');
+    const pending=await call(practice.handle,device2,'self-practice/attempts?unfinished=1&course=micro');
+    assert.deepEqual(new Set(pending.attempts.map(p=>p.id)),new Set([another.id,old.id]));
+    assert.equal((await practice.get(device2,old.id)).questions,undefined);
+    assert.equal((await call(chat,device2,'companion')).mode,'learning');
+    await denied(practice.saveAnswers(user,old.id,{revision:1,answers:{[oldQ]:'A'}}));
+    await denied(practice.submit(user,old.id,{}));
+    await denied(practice.recordProctor(user,old.id,{}));
+    const back=await practice.start(device2,old.id);
+    assert.equal(back.answers[oldQ],'B');
+    assert.equal(back.startedAt,before.startedAt);
+    assert.equal(back.deadlineAt,before.deadlineAt);
+    await denied(call(chat,user,'companion'));
+    await practice.submit(user,timed.id,{}); // retry of an earlier submission
+    assert.equal((await db.get(old.id)).status,'active');
+    await practice.start(user,another.id);
+    await practice.submit(user,another.id,{});
+    assert.equal((await call(chat,device2,'companion')).mode,'learning');
+    assert.equal((await db.get(old.id)).status,'paused');
+    const newer=await begin('newer');
+    await db.put('self-practice-attempt',{...await db.get(old.id),deadlineAt:new Date(Date.now()-1000).toISOString()});
+    await practice.sweep();
+    const expired=await db.get(old.id);
+    assert.equal(expired.status,'submitted');assert.equal(expired.autoSubmitted,true);
+    assert.deepEqual(expired.answers,before.answers);
+    assert.equal((await db.get(newer.id)).status,'active');
+    await db.put('self-practice-attempt',{...before,id:'retake-one',replacesAttemptId:old.id,clientId:'retake/one'});
+    await practice.submit(user,newer.id,{});
+    assert.equal((await db.get('retake-one')).status,'active');
+    await denied(call(chat,user,'companion'));
   }finally{
     stream.end();
     await db.query('DROP SCHEMA IF EXISTS '+schema+' CASCADE');
