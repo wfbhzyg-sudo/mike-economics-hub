@@ -56,7 +56,13 @@ export function createStudentAssignmentCards({state, h, date, link, categoryBadg
         progress = correctionCounts(bySubmission.get(info.latest.id)),
         remaining = progress.open,
         rate = max ? Math.round((total / max) * 10000)/100 : null;
-      detail = `<p class="card-score"><strong>${total}</strong><span>/ ${max || "?"}</span>${rate != null ? `<em>${rate}%</em>` : ""}${remaining ? `<a class="card-correct" href="#mistakes?pending=1&amp;assignment=${encodeURIComponent(a.id)}">需订正 ${remaining} 题</a>` : ""}${progress?.review ? `<span>已提交订正 ${progress.review} 题</span>` : ""}${progress?.verified ? `<span>已验收 ${progress.verified} 题</span>` : ""}</p>`;
+      const feedback = [
+        remaining ? `<a class="card-correct" href="#mistakes?pending=1&amp;assignment=${encodeURIComponent(a.id)}">需订正 ${remaining} 题</a>` : '',
+        progress.review ? `<span>已提交订正 ${progress.review} 题</span>` : '',
+        progress.verified ? `<span>已验收 ${progress.verified} 题</span>` : '',
+      ].join('');
+      detail = `<p class="card-score"><span class="card-points"><strong>${total}</strong> / ${max || "?"}</span>${rate != null ? `<em>${rate}%</em>` : ''}</p>
+        ${feedback ? `<div class="card-feedback">${feedback}</div>` : ''}`;
     } else if ((!offline && info.key === "todo") || action.resume) {
       const total = task?.total ?? (action.resume || ["mcq","mixed"].includes(a.format) ? questions.length : 0),
         answered = task?.answered ?? Math.max(Number(a.attemptProgress?.answered || 0), info.draft ? Object.values(info.draft.choices || {}).filter(Boolean).length : 0);

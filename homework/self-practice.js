@@ -130,9 +130,9 @@ export function createSelfPracticeUI(ctx) {
   <div class="v2-mock-tabs"><button data-view-mode="create" aria-pressed="true">快速组卷</button><button data-view-mode="recent" aria-pressed="false">历史记录</button></div>
   <div class="sp-create-grid">
     <section class="sp-card sp-picker" aria-labelledby="sp-pick-title">
-      <div class="sp-card-head"><h2 id="sp-pick-title">选择章节</h2><span class="sp-muted" data-available>${settings.topics.length?`可练 ${available} 题`:"请选择章节"}</span></div>
+      <div class="sp-card-head"><h2 id="sp-pick-title">选择章节</h2><span class="sp-muted" data-available role="status">${settings.topics.length?`可练 ${available} 题`:"请选择章节"}</span></div>
       <div class="sp-difficulty"><label for="sp-difficulty">难度</label><select id="sp-difficulty"><option value="review">巩固</option><option value="balanced">均衡</option><option value="challenge">挑战</option></select><small data-rate-hint></small></div>
-      <div class="v2-presets"><button type="button" data-weak-topics>一键填入薄弱章节</button><button type="button" class="secondary" data-all-topics>全选开放章节</button></div><div class="sp-units" data-units>${units.length ? units.map((unit) => unitMarkup(unit, settings)).join('') : '<p class="sp-empty">老师尚未向你所在班级开放可自主练习的章节。</p>'}</div>
+      <div class="v2-presets"><button type="button" data-weak-topics>选择薄弱章节</button><button type="button" class="secondary" data-all-topics>全选可练章节</button></div><div class="sp-units" data-units>${units.length ? units.map((unit) => unitMarkup(unit, settings)).join('') : '<p class="sp-empty">老师尚未向你所在班级开放可自主练习的章节。</p>'}</div>
     </section>
     <section class="sp-card sp-setup" aria-labelledby="sp-setup-title">
       <div class="sp-configuration">
@@ -220,11 +220,6 @@ export function createSelfPracticeUI(ctx) {
       },{once:true});
       actions.querySelector('[data-cancel]').onclick=()=>dialog.close();
       applyButton.onclick=()=>dialog.close('apply');
-      dialog.onclick=e=>{
-        if(e.target!==dialog)return;
-        const r=dialog.getBoundingClientRect();
-        if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
-      };
       paint();dialog.showModal();
       (countHost.querySelector('[aria-pressed=true]:not(:disabled)')||applyButton).focus();
     };
@@ -369,8 +364,9 @@ export function createSelfPracticeUI(ctx) {
 
   function summaryMarkup(settings, available, h) {
     const chips = settings.topics.map((id) => `<span class="sp-chip">${h(id)}<button type="button" data-remove="${h(id)}" aria-label="移除 ${h(id)}">×</button></span>`).join('');
-    return `<div class="sp-chips">${chips || '<span class="sp-muted">尚未选择章节</span>'}</div>
-      <p><strong>${settings.topics.length}</strong> 个章节 · <strong>${settings.count}</strong> 题 · ${settings.timer === 'countdown' ? '倒计时 ' + settings.minutes + ' 分钟' : '正计时'}${available ? '' : ' · 暂无可练题'}</p>`;
+    if(!chips)return '<span class="sp-muted">尚未选择章节</span>';
+    return `<p>已选 ${settings.topics.length} 个章节 · ${available ? '可练 '+available+' 题' : '暂无可练题'}</p>
+      <div class="sp-chips">${chips}</div>`;
   }
 
   function recentMarkup(attempts, h) {
