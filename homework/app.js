@@ -1,4 +1,4 @@
-import {studentShell,studentPages} from './student-v2.js';
+import {studentShell,studentPages} from './student-v2.js?v=20261217-fast';
 import {bindWeekly,weeklyEnabled} from './weekly-schedule.js';
 import {windowClosed,deadlineText} from './late-window.js';
 import {mountCalculatorButton} from './calculator-button.js';
@@ -261,7 +261,7 @@ function syncMobileSubject(){
   mobileSubjectWatch.observe(main,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','aria-selected','disabled']});
 }
 
-function installNavigation() {
+function installNavigation(initialHome) {
   if(embedded)return;
   nav?.destroy();
   const teacher = state.user.role === "teacher";
@@ -326,7 +326,7 @@ function installNavigation() {
   setWorkspaceShellRole('student');
   document.body.classList.remove("no-auth");
   if(state.user.role==='student'){
-    studentUI=studentShell({main,dock,state,api,post,h,account});
+    studentUI=studentShell({main,dock,state,api,post,h,account,initialHome});
     const [initRoute='assignments',initId]=(location.hash.slice(1).split('?')[0]||'assignments').split('/');
     studentUI.update(initRoute,initId);
   }
@@ -337,10 +337,12 @@ async function loginResult(value) {
   state.user = value.user;
   state.csrf = value.csrf;
   if(!embedded && value.user.role === "teacher" && value.teacherWorkspace){location.replace("/teacher/#work/"+(location.hash.slice(1)||"assignments"));return;}
-  installNavigation();
+  const firstPage=location.hash.slice(1).split('?')[0];
+  const initialHome=['','login','assignments'].includes(firstPage)?value.initialHome:null;
+  installNavigation(initialHome);
   if (!location.hash || location.hash === "#login")
     history.replaceState(history.state, "", "#assignments");
-  await render();
+  await render(true,initialHome);
 }
 function showLogin(register = false) {
   if(document.documentElement.dataset.unified==='true'){document.documentElement.style.visibility='hidden';location.replace('/?next='+encodeURIComponent(location.pathname+location.search+location.hash));return;}
@@ -403,6 +405,16 @@ async function refresh(route = 'assignments', version = state.routeVersion, open
     return receipt;
   }
   const studentHome = state.user?.role !== 'teacher' && ['','assignments'].includes(route.split(/[/?]/)[0]);
+  if(studentHome && opening){
+    const first=await opening;
+    if(version!==state.routeVersion)return;
+    if(first){
+      const {assignments,submissions,classes,mistakes,tasks}=first;
+      Object.assign(state,{assignments,submissions,classes,learning:{mistakes},nextTasks:tasks});
+      return;
+    }
+    // If the early read failed the normal per-route loader remains authoritative.
+  }
   const requestedCollections = workspaceCollections(route);
   const [data, learning, agenda] = await Promise.all([
     loadWorkspaceData(key=>api(studentHome && ['assignments','submissions'].includes(key) ? key+'?view=cards' : key==='submissions' && state.user?.role==='teacher' && ['assignments','reviews','review'].includes(route.split('/')[0])?'submissions?view=worklist':key), route, embedded && !['assignments','reviews','review'].includes(route.split('/')[0]) ? embeddedContext.classId : ''),
@@ -1377,7 +1389,7 @@ function routeTools(route) {
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
   if (route==='self-practice') return import('./self-practice.js?v=frq-window-20261210');
   if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=frq-window-20261210');
-  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js');
+  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=20261217-fast');
   return null;
 }
 async function render(scroll = true, opening=null) {
@@ -1535,7 +1547,20 @@ function takeHomeworkIdentity(){
   const el=document.getElementById('homework-identity');
   if(!el)return null;
   el.remove();
-  try{return JSON.parse(el.textContent);}catch{return null;}
+  try{
+    const value=JSON.parse(el.textContent);
+    if(value.user.role==='student' && el.studentHome){
+      value.initialHome=el.studentHome.then(home=>{
+        if(home?.userId && home.userId!==value.user.id){
+          location.reload();
+          throw Error('账号已切换，正在重新打开作业');
+        }
+        return home?.userId && ['assignments','submissions','classes','mistakes','tasks'].every(key=>Array.isArray(home[key]))
+          && Number.isInteger(home.pendingCount) ? home : null;
+      });
+    }
+    return value;
+  }catch{return null;}
 }
 if(embedded){
   // Delegate anchors because many reused views render their links dynamically.

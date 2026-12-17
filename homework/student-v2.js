@@ -1,7 +1,7 @@
 import {handdrawnIcon as icon} from './handdrawn-icons.js';
 import {studentInvitations,classroomCodeButton} from '../assets/live/entry.js';
 import {courseLabel,assignmentCourse} from './course-scope.js';
-import {needsCorrection,pendingGroupCount} from './learning-model.js';
+import {needsCorrection,pendingGroupCount} from './correction-status.js';
 import {scoreBadge} from './score-bands.js';
 import {correctionBlockReason} from './choice-correction.js';
 import {paperDownload} from './paper-download.js';
@@ -17,7 +17,7 @@ export function pending(rows,aid,sid){
     needsCorrection(m));
 }
 
-export function studentShell({main,dock,state,api,post,h,account}){
+export function studentShell({main,dock,state,api,post,h,account,initialHome}){
   const header=document.querySelector('.brand'), select=header.querySelector('#mobile-subject');
   const events=new AbortController(), options={signal:events.signal};
   const tools=document.createElement('div');
@@ -67,7 +67,9 @@ export function studentShell({main,dock,state,api,post,h,account}){
     const id=++tick;
     const run=(async()=>{
       try{
-        const {mistakes,pendingCount}=await api('learning?view=home&mistakeBook=1');
+        const first=initialHome;
+        initialHome=null;
+        const {mistakes,pendingCount}=(!force && first && await first) || await api('learning?view=home&mistakeBook=1');
         if(tick===id){lastRefreshAt=Date.now();numbers(mistakes,pendingCount);}
       }catch{/* Retain the last confirmed count when offline. */}
       finally{if(refreshInFlight===run)refreshInFlight=null;}
