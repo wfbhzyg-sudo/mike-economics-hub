@@ -1495,7 +1495,7 @@ body[data-student-v2] .correction-files[popover]:not(:popover-open) {
 
   body[data-student-v2] #main .correction-workspace .correction-layout {
     display: grid !important;
-    grid-template-columns: minmax(270px, 37%) minmax(0, 1fr) !important;
+    grid-template-columns: minmax(270px, var(--correction-reference-width, 37%)) minmax(0, 1fr) !important;
     grid-template-rows: minmax(0, 1fr) !important;
     gap: 14px !important;
     flex: 1 1 0 !important;
@@ -1823,24 +1823,11 @@ html[data-ui-mode="tablet"] body[data-student-v2] > .brand #mobile-subject:not([
   display: block !important;
 }
 
-html[data-ui-mode="tablet"] body[data-student-v2] #main .correction-workspace .correction-layout {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
-}
-
-html[data-ui-mode="tablet"] body[data-student-v2] #main .correction-workspace .correction-layout > .correction-editor,
-html[data-ui-mode="tablet"] body[data-student-v2] #main .correction-workspace .correction-layout > .correction-reference {
-  height: auto !important;
-}
-
-html[data-ui-mode="tablet"] body[data-student-v2] #main .correction-reference-body {
-  max-height: 24dvh !important;
-}
-
-html[data-ui-mode="tablet"] body[data-student-v2] [data-correction-ink] .writing-ink {
-  height: clamp(460px, 52dvh, 720px) !important;
-  min-height: 440px !important;
+/* The workspace already stacks below 1024px. On wider tablets keep the
+   two independently scrollable columns and their definite height. Stacking
+   them here would collapse the original question's flex body to its padding. */
+html[data-ui-mode="tablet"] body[data-student-v2] .correction-workspace {
+  --correction-reference-width: 46%;
 }
 
 /* ==========================================================================
