@@ -58,6 +58,9 @@ export function createStore(connectionString, schema = "homework") {
     AND a.data->>'offline' IS DISTINCT FROM 'true' AND a.data->>'format' IS DISTINCT FROM 'score'`;
   const withPublication = ({data, first_publication}) =>
     first_publication ? {...data, publishedAt: first_publication} : data;
+  const personalPracticeSql=`data->>'type'='self-practice-attempt' AND COALESCE(data->>'taskId','')=''
+    AND COALESCE(data->>'replacesAttemptId','')='' AND COALESCE(data->>'clientId','')<>''
+    AND data->>'clientId' !~ '^(assigned|retake)/'`;
   const api = {
     pool,
     query,
@@ -362,11 +365,15 @@ export function createStore(connectionString, schema = "homework") {
         ORDER BY u.created DESC`,[course||'',classes,user.classCourses||{}]);
       return rows.map(r=>r.data);
     },
+    async pauseOtherPractices(studentId,except,client){
+      // The submit transaction holds the student's scoped lock. Keep the original clock and answer version.
+      await client.query(`UPDATE ${table} SET data=jsonb_set(data,'{status}','"paused"')
+        WHERE kind='self-practice-attempt' AND data->>'studentId'=$1 AND id<>$2
+        AND data->>'status'='active' AND ${personalPracticeSql}`,[studentId,except]);
+    },
     async activeMockScopes(studentId) {
-      const {rows}=await pool.query(`SELECT DISTINCT data->>'course' AS course,data->'topicIds' AS topics,
-        (data->>'type'='self-practice-attempt' AND COALESCE(data->>'taskId','')=''
-          AND COALESCE(data->>'replacesAttemptId','')='' AND COALESCE(data->>'clientId','')<>''
-          AND data->>'clientId' !~ '^(assigned|retake)/') AS "personalPractice"
+      const {rows}=await pool.query(`SELECT id AS "attemptId",data->>'course' AS course,data->'topicIds' AS topics,
+        (${personalPracticeSql}) AS "personalPractice"
         FROM ${table} WHERE kind='self-practice-attempt' AND data->>'studentId'=$1
         AND data->>'status'='active'`,[studentId]);
       return rows;
@@ -375,7 +382,7 @@ export function createStore(connectionString, schema = "homework") {
       // Validate dates before casting: one malformed legacy row must not stop
       // every classroom deadline. Return only identifiers, never paper JSON.
       const {rows}=await pool.query(`SELECT id,data->>'studentId' AS "studentId" FROM ${table}
-        WHERE kind='self-practice-attempt' AND data->>'status'='active' AND id>$2
+        WHERE kind='self-practice-attempt' AND data->>'status' IN ('active','paused') AND id>$2
         AND CASE WHEN data->>'deadlineAt' ~ '^\\d{4}-\\d{2}-\\d{2}T' AND pg_input_is_valid(data->>'deadlineAt','timestamptz')
           THEN (data->>'deadlineAt')::timestamptz END <= $1::timestamptz
         ORDER BY id LIMIT $3`,[cutoff,afterId,Math.max(1,Math.min(200,limit))]);
@@ -402,7 +409,7 @@ export function createStore(connectionString, schema = "homework") {
         FROM ${table} WHERE kind='self-practice-attempt' AND id=ANY($1::text[])`,[ids]);
       return rows;
     },
-    async practiceSummaries(studentId) {
+    async practiceSummaries(studentId,{unfinished=false,course='',offset=0}={}) {
       const {rows}=await pool.query(`SELECT jsonb_build_object(
         'id',id,'taskId',data->'taskId','course',data->'course','topicIds',data->'topicIds','questionCount',data->'questionCount',
         'timerMode',data->'timerMode','timeLimitMinutes',data->'timeLimitMinutes','status',data->'status',
@@ -413,12 +420,14 @@ export function createStore(connectionString, schema = "homework") {
           'durationSeconds',data#>'{result,durationSeconds}','autoSubmitted',data#>'{result,autoSubmitted}',
           'forcedSubmit',COALESCE((data#>>'{proctor,forcedSubmit}')='true',false)) END
         ) AS item FROM ${table} WHERE kind='self-practice-attempt' AND data->>'studentId'=$1
-        ORDER BY data->>'createdAt' DESC NULLS LAST,created DESC,id DESC LIMIT 30`,[studentId]);
+        AND (NOT $2::boolean OR data->>'status' IN ('active','paused'))
+        AND ($3='' OR data->>'course'=$3)
+        ORDER BY data->>'createdAt' DESC NULLS LAST,created DESC,id DESC LIMIT 30 OFFSET $4`,[studentId,unfinished,course,offset]);
       return rows.map(r=>r.item);
     },
     async practiceReferencesFile(studentId,fileId) {
       const {rows}=await pool.query(`SELECT 1 FROM ${table} WHERE kind='self-practice-attempt'
-        AND data->>'studentId'=$1 AND EXISTS(SELECT 1 FROM jsonb_array_elements(
+        AND data->>'studentId'=$1 AND data->>'status' IS DISTINCT FROM 'paused' AND EXISTS(SELECT 1 FROM jsonb_array_elements(
           CASE WHEN jsonb_typeof(data->'questions')='array' THEN data->'questions' ELSE '[]'::jsonb END) q
           WHERE q->'questionImages' ? $2) LIMIT 1`,[studentId,fileId]);
       return rows.length>0;

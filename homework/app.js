@@ -26,7 +26,7 @@ import {deskPage,onDeskPage,announceDeskTaskChange,affectsDeskTask} from '../ass
 import {resultBadge} from './result-badge.js';
 import {questionMarker} from './question-marker.js';
 import {viewMemory} from './view-memory.js';
-import {classKey as discussionClassKey} from './course-scope.js';
+import {classKey as discussionClassKey, courseLabel} from './course-scope.js';
 import {submissionLabel} from './ui-labels.js';
 import {reviewRosterOrigin,loadWorkspaceData,workspaceCollections,teacherAssignmentCards,learningPath,restoreLearningReferences} from './route-data.js';
 import {prepareForm,validateForm} from './form-feedback.js';
@@ -157,6 +157,31 @@ function toast(message) {
     4500,
   );
 }
+window.addEventListener('mike:student-unavailable',()=>toast('暂时连不上 Mike，请检查网络后再点一次。'));
+window.addEventListener('mike:student-locked',({detail:{scopes,returnTo}})=>{
+  if(document.querySelector('dialog[data-mike-locked][open]'))return;
+  const dialog=document.createElement('dialog');
+  dialog.className='ui-decision';dialog.dataset.mikeLocked='';
+  dialog.setAttribute('aria-label','模考进行中');
+  const courses=[...new Set(scopes.map(s=>s.course))];
+  dialog.innerHTML=`<form method="dialog"><h2>模考进行中</h2>
+    <p>你还有 ${scopes.length} 场模考正在进行，Mike 暂时关闭。交卷后会自动恢复。</p>
+    <footer><button autofocus>知道了</button></footer></form>`;
+  for(const course of courses){
+    const button=document.createElement('button');
+    button.type='button';button.className='ui-control-primary';
+    button.textContent=courses.length===1?'查看进行中的模考':'查看'+courseLabel(course)+'模考';
+    button.onclick=()=>{dialog.close();go('self-practice?course='+encodeURIComponent(course)+'&active=1');};
+    dialog.querySelector('footer').append(button);
+  }
+  const dismiss=()=>{if(window.mikeExam?.scopes?.length===0)dialog.close();};
+  window.addEventListener('mike:exam-policy',dismiss);
+  dialog.onclose=()=>{
+    window.removeEventListener('mike:exam-policy',dismiss);
+    removeClosedDialog(dialog);
+  };
+  document.body.append(dialog);openWorkspaceDialog(dialog,returnTo);
+});
 async function api(path, options = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30000);
@@ -1405,7 +1430,7 @@ async function logout(){
 function routeTools(route) {
   if (route==='account') return import('./account-page.js');
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
-  if (route==='self-practice') return import('./self-practice.js?v=menus-20261217');
+  if (route==='self-practice') return import('./self-practice.js?v=pause-20261217');
   if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=feedback-20261217');
   if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=menus-20261217');
   return null;

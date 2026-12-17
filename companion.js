@@ -23,13 +23,43 @@ function syncLayer(){
   if(host.showPopover&&!host.matches(':popover-open'))host.showPopover();
   syncOpenLayer?.();
 }
-let ensureCompanionBoot;
+let ensureCompanionBoot,pendingStudentOpen;
+function cancelStudentOpen(){
+  clearTimeout(pendingStudentOpen?.timeout);
+  pendingStudentOpen=null;
+}
+function finishStudentOpen(){
+  if(!pendingStudentOpen)return;
+  if(document.hidden||location.href!==pendingStudentOpen.url)return cancelStudentOpen();
+  const scopes=window.mikeExam.scopes;
+  if(!scopes||(!scopes.length&&!appearanceReady))return;
+  const {returnTo}=pendingStudentOpen;
+  cancelStudentOpen();
+  if(scopes.length){
+    window.dispatchEvent(new CustomEvent('mike:student-locked',{detail:{scopes,returnTo}}));
+    return;
+  }
+  host.hidden=false;syncLayer();open(false);lastFocus=returnTo;
+}
+window.addEventListener('mike:exam-policy',finishStudentOpen);
+window.addEventListener('pagehide',cancelStudentOpen);
+window.addEventListener('hashchange',cancelStudentOpen);
 document.addEventListener('click',event=>{
   const trigger=event.target.closest('[data-open-student-mike]');if(!trigger)return;
   ensureCompanionBoot?.();
-  const returnTo=trigger.closest('.mobile-correction-tools')?.querySelector('.mobile-tool-toggle')||
+  const menu=trigger.closest('#student-account-menu');
+  const returnTo=(menu&&document.querySelector('#account'))||
+    trigger.closest('.mobile-correction-tools')?.querySelector('.mobile-tool-toggle')||
     (trigger.getClientRects().length?trigger:document.activeElement);
-  host.hidden=false;syncLayer();open(false);lastFocus=returnTo;
+  if(menu?.matches(':popover-open'))menu.hidePopover();
+  cancelStudentOpen();
+  pendingStudentOpen={returnTo,url:location.href,timeout:setTimeout(()=>{
+    cancelStudentOpen();window.dispatchEvent(new Event('mike:student-unavailable'));
+  },10000)};
+  void loadAppearance();
+  // Recheck a cached lock on demand in case a submission event was missed.
+  if(window.mikeExam.scopes?.length)window.mikeExam.examChanged();
+  else {window.mikeExam.monitorExam();finishStudentOpen();}
 });
 const teacherWorkspace = document.documentElement.dataset.teacherWorkspace === 'true';
 if(!teacherWorkspace && location.pathname.startsWith('/homework/')){
@@ -597,7 +627,7 @@ function createExamMonitor(applyPolicy){
   return {get scopes(){return scopes;},monitorExam,examChanged};
 }
 const policyStyle=document.createElement('style');
-policyStyle.textContent='html[data-mock-closed] #mike-companion,html[data-mock-closed] [data-open-student-mike]{display:none!important}';
+policyStyle.textContent='html[data-mock-closed] #mike-companion,html[data-mock-closed] [data-open-student-mike]:not(.student-mike-slot):not(#student-account-menu *){display:none!important}';
 document.head.append(policyStyle);
 // Keep the facade standalone so the Bookself and EconQuest origins can use it.
 window.mikeExam=createExamMonitor(scopes=>{
@@ -631,6 +661,7 @@ async function loadAppearance(){
     resize();
     appearanceReady=true;
     host.style.removeProperty('visibility');
+    finishStudentOpen();
     window.removeEventListener('online',loadAppearance);
     window.removeEventListener('focus',loadAppearance);
   }catch{

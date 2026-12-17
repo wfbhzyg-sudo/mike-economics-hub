@@ -101,6 +101,14 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
     return attempt;
   }
 
+  async function finishExam(attempt,client){
+    // An expired paused paper must not interrupt a newer exam.
+    if(attempt.status==='active'&&!attempt.taskId&&!attempt.replacesAttemptId&&attempt.clientId&&!/^(assigned|retake)\//.test(attempt.clientId)){
+      await db.pauseOtherPractices?.(attempt.studentId,attempt.id,client);
+    }
+    await notifyMockChange(db,client,attempt.studentId);
+  }
+
   async function settle(attempt, client = db) {
     if (!isOverdue(attempt)) return attempt;
     const finalized = finalizeAttempt(attempt, {
@@ -108,7 +116,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       receiptId: receiptIdFor(attempt.id),
     });
     await db.put('self-practice-attempt', finalized, client);
-    await notifyMockChange(db,client,finalized.studentId);
+    await finishExam(attempt,client);
     await db.put('self-practice-receipt', {
       id: finalized.receiptId,
       type: 'self-practice-receipt',
@@ -129,6 +137,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       let attempt = await loadAttempt(user, id, client);
       if (attempt.status === 'submitted') throw new PracticeError(409, '这次练习已经交卷');
       if (attempt.status === 'created') throw new PracticeError(409, '请先开始答题');
+      if (attempt.status === 'paused') throw new PracticeError(423, '自测已暂停，请先继续作答。');
       attempt = await settle(attempt, client);
       if (attempt.status === 'submitted') return null;
       assert(Number.isInteger(Number(body?.revision)), '缺少答案版本', 400);
@@ -161,10 +170,11 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       let attempt = await loadAttempt(user, id, client);
       if (attempt.status === 'submitted') return {receiptId: attempt.receiptId, result: attempt.result, autoSubmitted: Boolean(attempt.autoSubmitted), deduplicated: true};
       if (attempt.status === 'created') throw new PracticeError(409, '请先开始答题');
+      if (attempt.status === 'paused') throw new PracticeError(423, '自测已暂停，请先继续作答。');
       if (attempt.deadlineAt && Date.parse(attempt.deadlineAt) <= Date.now()) {
         const finalized = finalizeAttempt(attempt, {autoSubmitted: true, receiptId: receiptIdFor(attempt.id)});
         await db.put('self-practice-attempt', finalized, client);
-        await notifyMockChange(db,client,finalized.studentId);
+        await finishExam(attempt,client);
         await db.put('self-practice-receipt', {
           id: finalized.receiptId,
           type: 'self-practice-receipt',
@@ -186,7 +196,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       }
       const finalized = finalizeAttempt(attempt, {receiptId: receiptIdFor(attempt.id)});
       await db.put('self-practice-attempt', finalized, client);
-      await notifyMockChange(db,client,finalized.studentId);
+      await finishExam(attempt,client);
       await db.put('self-practice-receipt', {
         id: finalized.receiptId,
         type: 'self-practice-receipt',
@@ -207,6 +217,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
     return db.tx(async (client) => {
       let attempt = await loadAttempt(user, id, client);
       if (attempt.status === 'created') throw new PracticeError(409, '请先开始答题');
+      if (attempt.status === 'paused') throw new PracticeError(423, '自测已暂停，请先继续作答。');
       if (attempt.status !== 'submitted') attempt = await settle(attempt, client);
       if (attempt.status === 'submitted') {
         const proctor = normalizeProctor(attempt.proctor);
@@ -272,7 +283,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
           receiptId: receiptIdFor(attempt.id),
         });
         await db.put('self-practice-attempt', finalized, client);
-        await notifyMockChange(db, client, finalized.studentId);
+        await finishExam(attempt,client);
         await db.put('self-practice-receipt', {
           id: finalized.receiptId,
           type: 'self-practice-receipt',
@@ -391,6 +402,13 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
     return db.tx(async (client) => {
       const attempt = await loadAttempt(user, id, client);
       if (attempt.status === 'submitted') throw new PracticeError(409, '这次练习已经交卷');
+      if(attempt.status==='paused'){
+        if(isOverdue(attempt))return publicAttempt(await settle(attempt,client));
+        const resumed={...attempt,status:'active',updatedAt:now()};
+        await db.put('self-practice-attempt',resumed,client);
+        await notifyMockChange(db,client,user.id);
+        return publicAttempt(resumed);
+      }
       if (attempt.startedAt) return publicAttempt(attempt);
       const startedAt = new Date();
       const deadlineAt = attempt.timerMode === 'countdown'
@@ -426,8 +444,8 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
     return result;
   }
 
-  async function list(user) {
-    const attempts = await db.practiceSummaries(user.id);
+  async function list(user,filters) {
+    const attempts = await db.practiceSummaries(user.id,filters);
     return attempts.map((attempt) => ({
       id: attempt.id,
       taskId:attempt.taskId||null,
@@ -518,7 +536,10 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       }
       if (route[1] === 'attempts' && method === 'GET' && !route[2]) {
         student();
-        return (json(res, {attempts: await list(user)}), true);
+        const unfinished=query.get('unfinished')==='1';
+        const offset=Number(query.get('offset')||0);
+        assert(Number.isSafeInteger(offset)&&offset>=0,'无效的记录位置',400);
+        return (json(res, {attempts: await list(user,{unfinished,course:query.get('course')||'',offset})}), true);
       }
       if (route[1] === 'attempts' && method === 'POST' && !route[2]) {
         student();

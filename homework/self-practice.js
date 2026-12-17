@@ -150,7 +150,7 @@ export function createSelfPracticeUI(ctx) {
     </section>
   </div>
   <section class="sp-recent" aria-labelledby="sp-recent-title">
-    <div class="sp-card-head"><h2 id="sp-recent-title">${courseName(settings.course)} · 最近模考</h2><button type="button" class="link" data-history>本学科记录</button></div>
+    <div class="sp-card-head"><h2 id="sp-recent-title">${courseName(settings.course)} · 最近模考</h2><button type="button" class="link" data-unfinished>未交卷</button><button type="button" class="link" data-history>本学科记录</button></div>
     <div data-recent>${recentMarkup(attempts.slice(0, 3), h)}</div>
   </section>
 </section>`;
@@ -302,6 +302,18 @@ export function createSelfPracticeUI(ctx) {
       configuration.querySelector('[data-minutes-warn]').textContent = value >= 1 && value <= 240 ? '' : '倒计时需在 1–240 分钟之间';
       paint();
     });
+    const showUnfinished=async()=>{
+      const button=page.querySelector('[data-unfinished]');
+      if(button.disabled)return;
+      button.disabled=true;
+      try{
+        const url='self-practice/attempts?unfinished=1&course='+encodeURIComponent(settings.course);
+        const data=await api(url);
+        if(version===creationVersion)showHistory(data.attempts,url);
+      }catch(error){if(version===creationVersion)toast(error.message);}
+      finally{button.disabled=false;}
+    };
+    page.querySelector('[data-unfinished]').onclick=showUnfinished;
     page.querySelector('[data-history]').onclick = () => showHistory(attempts);
     page.querySelectorAll('[data-continue]').forEach((link) => {
       link.onclick = (event) => { event.preventDefault(); go(link.getAttribute('data-continue')); };
@@ -344,7 +356,7 @@ export function createSelfPracticeUI(ctx) {
     updateUnitCheckboxes();
     paint();
     paintRecent(attempts, recent, h);
-    if(preset.get('active')==='1')showHistory(attempts.filter(a=>a.status==='active'));
+    if(preset.get('active')==='1')void showUnfinished();
   }
 
   function unitMarkup(unit, settings) {
@@ -377,7 +389,7 @@ export function createSelfPracticeUI(ctx) {
       const proctorMeta = forced ? ' · 切屏强制交卷' : (switches > 0 ? ` · 切屏 ${switches} 次` : '');
       return `<button type="button" class="sp-recent-row" data-open-attempt="${h(attempt.id)}" data-status="${h(attempt.status)}">
       <span class="sp-recent-main"><strong>${attempt.taskId?'模考作业 · ':''}${h(courseName(attempt.course))} · ${attempt.topicIds.length} 章 · ${attempt.questionCount} 题</strong><small>${new Date(attempt.createdAt).toLocaleString('zh-CN', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'})}${proctorMeta}</small></span>
-      <span class="sp-recent-side">${attempt.result ? `<b>${attempt.result.total}/${attempt.result.maxPoints}</b><small>${accuracyBadge(attempt.result.percent)}</small>` : attempt.status === 'active' ? '<b>继续</b>' : attempt.status === 'created' ? '<b>未开始</b>' : '<b>已交卷</b>'}</span>
+      <span class="sp-recent-side">${attempt.result ? `<b>${attempt.result.total}/${attempt.result.maxPoints}</b><small>${accuracyBadge(attempt.result.percent)}</small>` : attempt.status === 'active' ? '<b>继续</b>' : attempt.status === 'paused' ? '<b>已暂停</b><small>'+(attempt.timerMode==='countdown'?'倒计时继续':'继续作答')+'</small>' : attempt.status === 'created' ? '<b>未开始</b>' : '<b>已交卷</b>'}</span>
     </button>`;
     }).join('')}</div>`;
   }
@@ -387,33 +399,46 @@ export function createSelfPracticeUI(ctx) {
     host.querySelectorAll('[data-open-attempt]').forEach((button) => {
       button.onclick = () => {
         const id = button.dataset.openAttempt;
-        if (button.dataset.status !== 'submitted') void requestExamFullscreen();
+        if (['created','active'].includes(button.dataset.status)) void requestExamFullscreen();
         go((button.dataset.status === 'submitted' ? 'self-practice/result/' : 'self-practice/attempt/') + encodeURIComponent(id));
       };
     });
   }
 
-  function showHistory(attempts) {
+  function showHistory(attempts,unfinishedUrl='') {
     const dialog = document.createElement('dialog');
     dialog.className = 'sp-dialog sp-history';
-    dialog.setAttribute('aria-label','全部模考记录');
-    dialog.innerHTML = `<header><h2>全部模考记录</h2><button type="button" class="sp-icon" data-close aria-label="关闭">×</button></header>
-      <div class="sp-history-body">${recentMarkup(attempts, h)}</div>`;
+    dialog.setAttribute('aria-label',unfinishedUrl?'未交卷的模考':'全部模考记录');
+    dialog.innerHTML = `<header><h2>${unfinishedUrl?'未交卷的模考':'全部模考记录'}</h2><button type="button" class="sp-icon" data-close aria-label="关闭">×</button></header>
+      <div class="sp-history-body">${unfinishedUrl&&!attempts.length?'<p class="sp-empty">本学科没有未交卷的模考。</p>':recentMarkup(attempts,h)}
+      ${unfinishedUrl&&attempts.length===30?'<button class="link" data-more-papers>加载更多</button>':''}</div>`;
+    const more=dialog.querySelector('[data-more-papers]');
+    if(more)more.onclick=async()=>{
+      more.disabled=true;
+      try{
+        const next=await api(unfinishedUrl+'&offset='+attempts.length);
+        if(!dialog.open)return;
+        attempts=attempts.concat(next.attempts);
+        if(next.attempts.length)more.insertAdjacentHTML('beforebegin',recentMarkup(next.attempts,h));
+        more.hidden=next.attempts.length<30;
+      }catch(error){toast(error.message);}
+      finally{more.disabled=false;}
+    };
     attachDialog(dialog);
     dialog.addEventListener('close', () => removeClosedDialog(dialog));
     dialog.querySelector('[data-close]').onclick = () => dialog.close();
-    dialog.querySelectorAll('[data-open-attempt]').forEach((button) => {
-      button.onclick = () => {
-        const id = button.dataset.openAttempt;
-        dialog.close();
-        if (button.dataset.status !== 'submitted') void requestExamFullscreen();
-        go((button.dataset.status === 'submitted' ? 'self-practice/result/' : 'self-practice/attempt/') + encodeURIComponent(id));
-      };
+    dialog.addEventListener('click',event=>{
+      const button=event.target.closest('[data-open-attempt]');
+      if(!button)return;
+      const id = button.dataset.openAttempt;
+      dialog.close();
+      if (['created','active'].includes(button.dataset.status)) void requestExamFullscreen();
+      go((button.dataset.status === 'submitted' ? 'self-practice/result/' : 'self-practice/attempt/') + encodeURIComponent(id));
     });
-    openWorkspaceDialog(dialog,main.querySelector('[data-history]'));
+    openWorkspaceDialog(dialog,main.querySelector(unfinishedUrl?'[data-unfinished]':'[data-history]'));
   }
 
-  async function runAttempt(id) {
+  async function runAttempt(id, resume=false) {
     const version=++creationVersion;
     let disposed=false, timer=null, saveTimer=null;
     const current=()=>!disposed&&version===creationVersion;
@@ -422,9 +447,23 @@ export function createSelfPracticeUI(ctx) {
     main.innerHTML='<section class="paper sp-loading"><p>正在载入本次练习…</p></section>';
     let paper;
     try {
-      ({attempt:paper}=await api('self-practice/attempts/'+encodeURIComponent(id)));
+      const path='self-practice/attempts/'+encodeURIComponent(id);
+      ({attempt:paper}=await (resume?post(path+'/start',{}):api(path)));
       if(!current())return;
-      if(paper.status==='submitted'){go('self-practice/result/'+encodeURIComponent(id));return;}
+      if(paper.status==='paused'){
+        void exitExamFullscreen();
+        main.innerHTML=`<section class="paper sp-error"><h1>这场自测已暂停</h1>
+          <p>你已在另一场自测中交卷。这份答卷已保留。${paper.timerMode==='countdown'?'倒计时仍在继续，到时会自动交卷。':''}</p>
+          <p>继续作答后，Mike 和本次范围内的学习重点会再次关闭。</p>
+          <button class="primary" data-resume>继续作答</button>
+          <a class="secondary" href="#self-practice">返回自主模考</a></section>`;
+        main.querySelector('[data-resume]').onclick=()=>{
+          if(!current())return;
+          void requestExamFullscreen();destroy();return runAttempt(id,true);
+        };
+        return;
+      }
+      if(paper.status==='submitted'){void exitExamFullscreen();examChanged();go('self-practice/result/'+encodeURIComponent(id));return;}
       if(paper.status==='created'){
         await preload(paper.questions[0]);if(!current())return;
         ({attempt:paper}=await post(`self-practice/attempts/${encodeURIComponent(id)}/start`,{}));
@@ -434,7 +473,7 @@ export function createSelfPracticeUI(ctx) {
       if(paper.status!=='active'||!paper.questions.length)throw Error('本次练习尚未开始，请重试');
     }catch(error){
       if(!current())return;
-      if(error.status===409){go('self-practice/result/'+encodeURIComponent(id));return;}
+      if(error.status===409){void exitExamFullscreen();examChanged();go('self-practice/result/'+encodeURIComponent(id));return;}
       main.innerHTML=`<section class="paper sp-error"><h1>暂时无法开始练习</h1><p>${h(error.message)}</p><button class="primary" data-start-retry>重试</button><a class="secondary" href="#self-practice">返回自主模考</a></section>`;
       main.querySelector('[data-start-retry]').onclick=reload;return;
     }
@@ -482,6 +521,7 @@ export function createSelfPracticeUI(ctx) {
             if(current()){persistLocal();if(workspace)workspace.retrySaveBtn.hidden=true;setSave(dirty?'正在保存最新答案…':'已保存到账号');}
           }catch(error){
             dirty=true;if(current())persistLocal();
+            if(error.status===423){if(current())void reload();return false;}
             if(error.status===409){
               try{const latest=await api(`self-practice/attempts/${encodeURIComponent(id)}`);if(latest.attempt.status==='submitted'){if(current()){views.clear();go('self-practice/result/'+encodeURIComponent(id));}return false;}}catch{}
               savedRevConflict=true;setSave('答案版本已更新');showConflict();
@@ -507,7 +547,9 @@ export function createSelfPracticeUI(ctx) {
         examChanged();
         if(!current())return;views.clear();if(!receipt.autoSubmitted||!dirty)removeLocal(LOCAL_KEY+id);clearInterval(timer);void exitExamFullscreen();go('self-practice/result/'+encodeURIComponent(id));
       }catch(error){
-        if(!current())return;frozen=expired()||(workspace?.getSwitchCount()||0)>=maxSwitches;
+        if(!current())return;
+        if(error.status===423){void reload();return;}
+        frozen=expired()||(workspace?.getSwitchCount()||0)>=maxSwitches;
         if(workspace){workspace.retrySubmitBtn.hidden=false;workspace.setLocked(frozen);}
         setSave(frozen?'时间已到，交卷未确认，请重试':'交卷失败，答案已保留，请重试');toast(error.message);
         throw error;
@@ -593,11 +635,21 @@ export function createSelfPracticeUI(ctx) {
     };
     const online=()=>{if(expired())void submitPaper(true);else if(dirty)void sync();};
     const unload=event=>{if(dirty){event.preventDefault();event.returnValue='';}};
+    // Use the existing cross-device policy stream. Missing policy during an
+    // outage is not a pause; keep the local draft and offline workspace.
+    const checkPaper=()=>{
+      const scopes=window.mikeExam?.scopes;
+      if(!current()||submitting||!Array.isArray(scopes)||scopes.some(s=>!s.attemptId||s.attemptId===id))return;
+      if(dirty)persistLocal();
+      void reload();
+    };
+    window.addEventListener('mike:exam-policy',checkPaper);
     window.addEventListener('pagehide',views.flush);
     window.addEventListener('online',online);
     window.addEventListener('beforeunload',unload);
     destroy=()=>{
       views.flush();
+      window.removeEventListener('mike:exam-policy',checkPaper);
       window.removeEventListener('pagehide',views.flush);
       window.removeEventListener('online',online);
       window.removeEventListener('beforeunload',unload);
