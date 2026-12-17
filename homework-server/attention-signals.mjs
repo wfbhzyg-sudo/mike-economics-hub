@@ -6,33 +6,38 @@ const day=86400000;
 const latest=(a,b)=>b.time-a.time||a.link.path.localeCompare(b.link.path);
 const enc=encodeURIComponent;
 
-export async function attentionEvidence(db,teacher,cls,students,now){
-  const table=db.table, aliases=[cls,'bookself-class:'+cls];
-  const {rows:works}=await db.query(`SELECT id,data->>'title' title,(SELECT cid FROM jsonb_array_elements_text(data->'classIds') cid WHERE cid=ANY($2) LIMIT 1) AS scope,data->>'format' format,data->'offline' offline,
+// scopes contains only authorized classes and current members. Each query is
+// shared by the single-class report and the multi-class overview.
+export async function attentionEvidence(db,teacher,scopes,now){
+  const table=db.table,students=[...new Set(scopes.flatMap(c=>c.members))];
+  const groups=JSON.stringify(scopes);
+  const {rows:works}=await db.query(`SELECT g.cls,id,data->>'title' title,(SELECT cid FROM jsonb_array_elements_text(data->'classIds') cid WHERE cid=ANY(g.aliases) LIMIT 1) AS scope,data->>'format' format,data->'offline' offline,
     data->>'dueAt' AS "dueAt",data->>'correctionIntake' AS "correctionIntake",data->>'correctionDueAt' AS "correctionDueAt",data->'correctionCredit' AS credit,
     data->>'assessmentCategory' AS "assessmentCategory",data->>'assessmentType' AS "assessmentType",data->>'assessmentMode' AS "assessmentMode",
     data->>'offlineType' AS "offlineType",data->>'libraryCollection' AS "libraryCollection",
-    data->'accommodations' accommodations,data->'individualRecipients'->$3 AS audience,
-    CASE WHEN jsonb_typeof(data#>'{recipients,students}')='array' THEN ARRAY(SELECT p->>'id' FROM jsonb_array_elements(data#>'{recipients,students}') p WHERE p->'classIds' ?| $2) END AS recipients,
-    coalesce(data->'makeupForByClass'->>$3,data->>'makeupFor') AS makeup
-    FROM ${table} WHERE kind='assignment' AND data->>'teacherId'=$1 AND data->'classIds' ?| $2
-      AND data->>'published'='true' AND data->>'deletedAt' IS NULL AND data->>'scoreMode' IS DISTINCT FROM 'bonus'`,[teacher,aliases,cls]);
-  if(!works.length)return [];
+    data->'accommodations' accommodations,data->'individualRecipients'->g.cls AS audience,
+    CASE WHEN jsonb_typeof(data#>'{recipients,students}')='array' THEN ARRAY(SELECT p->>'id' FROM jsonb_array_elements(data#>'{recipients,students}') p WHERE p->'classIds' ?| g.aliases) END AS recipients,
+    coalesce(data->'makeupForByClass'->>g.cls,data->>'makeupFor') AS makeup
+    FROM ${table} JOIN jsonb_to_recordset($2::jsonb) g(cls text,aliases text[]) ON data->'classIds' ?| g.aliases
+    WHERE kind='assignment' AND data->>'teacherId'=$1
+      AND data->>'published'='true' AND data->>'deletedAt' IS NULL AND data->>'scoreMode' IS DISTINCT FROM 'bonus'`,[teacher,groups]);
+  if(!works.length)return new Map();
   const ids=works.map(w=>w.id);
   const [sub,notes,paper]=await Promise.all([
     db.query(`WITH latest AS (
-      SELECT DISTINCT ON (data->>'assignmentId',data->>'studentId') id,data FROM ${table}
+      SELECT DISTINCT ON (g.cls,data->>'assignmentId',data->>'studentId') g.cls,id,data FROM ${table}
+      JOIN jsonb_to_recordset($3::jsonb) g(cls text,aliases text[],members text[]) ON data->>'studentId'=ANY(g.members)
       WHERE kind='submission' AND data->>'assignmentId'=ANY($1) AND data->>'studentId'=ANY($2)
-        AND data->>'status'<>'draft' AND (coalesce(jsonb_array_length(data->'classIds'),0)=0 OR data->'classIds' ?| $3)
-      ORDER BY data->>'assignmentId',data->>'studentId',coalesce(data->>'submittedAt',data->>'createdAt','') DESC,id DESC)
-      SELECT id,data->>'assignmentId' aid,data->>'studentId' student,data->>'status' status,data->>'submittedAt' submitted,
+        AND data->>'status'<>'draft' AND (coalesce(jsonb_array_length(data->'classIds'),0)=0 OR data->'classIds' ?| g.aliases)
+      ORDER BY g.cls,data->>'assignmentId',data->>'studentId',coalesce(data->>'submittedAt',data->>'createdAt','') DESC,id DESC)
+      SELECT cls,id,data->>'assignmentId' aid,data->>'studentId' student,data->>'status' status,data->>'submittedAt' submitted,
         coalesce(first_grade->>'publishedAt',data#>>'{publishedGrade,publishedAt}',data->>'submittedAt',data->>'createdAt') AS published,
         CASE WHEN jsonb_typeof(data#>'{publishedGrade,total}')='number' THEN coalesce(first_grade->'total',data#>'{publishedGrade,total}') END AS total,coalesce(first_grade->'maxPoints',data#>'{publishedGrade,maxPoints}') AS max,data#>'{publishedGrade,absent}' absent,
         (SELECT jsonb_object_agg(q.v->>'id',q.num) FROM jsonb_array_elements(data#>'{publishedGrade,questions}') WITH ORDINALITY q(v,num)
           WHERE q.v->>'id' IS NOT NULL AND jsonb_typeof(q.v->'score')='number' AND jsonb_typeof(q.v->'maxPoints')='number' AND q.v->'score'<q.v->'maxPoints') AS losses
         FROM latest LEFT JOIN LATERAL (SELECT g AS first_grade FROM jsonb_array_elements(data->'gradeHistory') WITH ORDINALITY history(g,ord)
           WHERE jsonb_typeof(g->'total')='number' AND (g->>'maxPoints')::numeric>0 AND g->>'absent' IS DISTINCT FROM 'true'
-          ORDER BY ord LIMIT 1) first_published ON true`,[ids,students,aliases]),
+          ORDER BY ord LIMIT 1) first_published ON true`,[ids,students,groups]),
     db.query(`SELECT n.data->>'assignmentId' aid,n.data->>'studentId' student,n.data->>'questionId' qid,
       n.id note,e->>'id' entry,e->>'submissionId' sid,e->>'createdAt' AS at,r.data->>'status' status,r.data->>'finishedAt' finished
       FROM ${table} n CROSS JOIN LATERAL (SELECT n.data->'corrections'->-1 AS e) last
@@ -47,7 +52,8 @@ export async function attentionEvidence(db,teacher,cls,students,now){
           OR (page->>'mode'='manual' AND (page->'segments' IS NULL OR
             EXISTS (SELECT 1 FROM jsonb_array_elements(page->'segments') seg WHERE seg->>'tag'=i->>'tag'))))`,[ids,students,new Date(now-day).toISOString()])
   ]);
-  return studentSignals(works,sub.rows,notes.rows,paper.rows,students,cls,now);
+  const perClass=Map.groupBy(works,w=>w.cls),attempts=Map.groupBy(sub.rows,s=>s.cls);
+  return new Map(scopes.map(({cls,members})=>[cls,studentSignals(perClass.get(cls)||[],attempts.get(cls)||[],notes.rows,paper.rows,members,cls,now)]));
 }
 
 export function studentSignals(works,submissions,notes,paper,students,cls,now){

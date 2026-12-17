@@ -448,10 +448,11 @@ function loadHomework(){
 async function work(route='assignments',admin=false){
  if(route==='gradebook'){location.replace('#analytics');return;}
  const tabsMarkup=admin?tabs([['settings','批改设置'],['settings/audit','操作记录']],'settings'):'';
- const scoped=route.match(/^(assignments|reviews)\/class\/([^/]+)$/);
+ const scoped=route.match(/^(assignments|reviews|review\/[^/]+)\/class\/([^/]+)$/);
  const guideClassId=scoped?decodeURIComponent(scoped[2]):'';
  if(scoped){
    if(!state.meta.classes.some(c=>c.id===guideClassId))throw Error('该班级已不可用');
+   if(state.classId!==guideClassId)syncGuideClass(guideClassId);
    route=scoped[1];
  }
  const version=state.version,classId=state.classId,initialSession=state.initialHomeworkSession;state.initialHomeworkSession=null;
@@ -461,9 +462,13 @@ async function work(route='assignments',admin=false){
  const roster=route.match(/^overview\/([^/?#]+)/);
  const rosterOrigin=reviewRosterOrigin(route);
  const focus=rosterOrigin ? route.match(/^review\/([^/]+)/) : route.match(/^review\/([^/]+)(?:\/item-([^/]+))?$/);
- const guideClass=focus && state.lastHash==='#guide' && classId ? '&class='+encodeURIComponent(classId) : '';
- const initialData=route==='assignments' ? teacherAssignmentCards(hw) : route==='reviews' ? hw(guideClassId?'guide-reviews/'+encodeURIComponent(guideClassId):'submissions?view=review-inbox')
+ const guideClass=focus && !guideClassId && state.lastHash==='#guide' && classId ? '&class='+encodeURIComponent(classId) : '';
+ const initialData=route==='assignments' ? teacherAssignmentCards(hw) : route==='reviews' ? hw(guideClassId?'guide-reviews/'+encodeURIComponent(guideClassId):state.guideReturn?.key==='#work/reviews'?'guide-reviews':'submissions?view=review-inbox')
    : roster ? hw('assignments/'+roster[1]+'/roster?questionScores=1&view=overview')
+   : focus&&guideClassId ? Promise.all([hw('submissions/'+focus[1]+'?view=review-focus'),hw('guide-reviews/'+encodeURIComponent(guideClassId))]).then(([detail,queue])=>{
+       if(!queue.submissions.some(s=>s.id===detail.submission.id))throw Error('这份作答已移出本班待办');
+       return {...detail,queue:queue.submissions};
+     })
    : focus ? hw('submissions/'+focus[1]+'?view=review-focus&feedback='+encodeURIComponent(focus[2]?decodeURIComponent(focus[2]):'')+guideClass) : null;
  const [homework,opening]=await Promise.all([loadHomework(),initialData,loadTeacherStyles('work',route),
    focus ? import('../homework/review-studio.js') : null]);
@@ -521,7 +526,7 @@ async function render(){
  $('.compact-class-action')?.remove();
  const back=$('.compact-back');
  const fromNew=part==='assignment-packs'||part==='new'&&!!third||['mock-task','mcq-import'].includes(part)&&!third;
- back.href='#'+(key==='work'?(fromNew?'work/new':part==='review'?'work/'+(reviewRosterOrigin(location.hash.slice(6))||'reviews'):'work/assignments'):key==='student'?'classes':key==='question'?'books':key);
+ back.href='#'+(key==='work'?(fromNew?'work/new':part==='review'&&fourth==='class'?'work/reviews/class/'+location.hash.split('/')[4]:part==='review'?'work/'+(reviewRosterOrigin(location.hash.slice(6))||'reviews'):'work/assignments'):key==='student'?'classes':key==='question'?'books':key);
  if(key==='work'&&['assignment-packs','library'].includes(part)&&location.hash.split('/')[4]==='preview'){
    const collection=decodeURIComponent(location.hash.split('/')[5]||'').split(':')[0];
    const parent={topic:'packs',progress:'progress',exam:'exams'}[collection];
@@ -570,7 +575,7 @@ async function render(){
      const {showAttentionReport}=await import('./attention-report.js');
      if(version===state.version)await showAttentionReport({main,state,hw,h});
    }else if(key==='guide'){
-   await showGuide({main,state,hw,h,icon,fromToday,todos:state.todos,onSelectClass:syncGuideClass});
+   await showGuide({main,state,hw,api,h,icon,fromToday,todos:state.todos,onSelectClass:syncGuideClass});
  }else if(key==='lecture'){
    const {showLectures}=await import('./lecture-desk.js');if(state.version===version)await showLectures({main,state,hw,toast,mode:part,origin:third,prepareOriginalPDF});
  }else if(key==='library')await work(location.hash.slice(1)||'library');else if(key==='bank')await openBank(part,third);else if(key==='corrections'){
@@ -596,7 +601,7 @@ async function render(){
    const [{mountCorrectionDesk},media]=await Promise.all([import('./correction-desk.js'),mediaModule,loadTeacherStyles(key)]);
    if(version!==state.version)return;
    await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,initialEntry:entry,opening,createCorrectionMedia:media.createCorrectionMedia,placeClassControl,toast});
- }else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='daily-feedback'){const {dailyFeedback}=await import('/homework/platform-feedback.js');if(version===state.version)await dailyFeedback(main);}else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,h,icon,fromToday,todos:state.todos,onSelectClass:syncGuideClass});}
+ }else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='daily-feedback'){const {dailyFeedback}=await import('/homework/platform-feedback.js');if(version===state.version)await dailyFeedback(main);}else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon,fromToday,todos:state.todos,onSelectClass:syncGuideClass});}
  catch(e){if(version!==state.version||e.name==='AbortError')return;surface.hidden=true;main.innerHTML=empty('暂时无法打开',h(errorText(e)),'<button class="tw-button tw-primary" id="retry-page">重新连接</button>');$('#retry-page').onclick=()=>void render();}
  finally{stopViewMotion?.();if(version===state.version){main.setAttribute('aria-busy','false');state.lastHash=renderedHash;if(document.activeElement===document.body||document.activeElement===main||document.activeElement?.id==='teacher-content')(surface.hidden?main:$('#homework-main')).focus({preventScroll:true});state.restoreView?.();}}
 }

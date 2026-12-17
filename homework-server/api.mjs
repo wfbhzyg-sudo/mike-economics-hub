@@ -1480,10 +1480,10 @@ export async function createHomework({externalAuth} = {}) {
           ask:messages=>deepseek(db,decrypt,messages,{json:true,maxTokens:1000})});
         return (json(res,report),true);
       }
-      if(method==='GET'&&(route.join('/')==='guide-overview'||route[0]==='guide-reviews'&&route.length===2)){
+      if(method==='GET'&&(route.join('/')==='guide-overview'||route[0]==='guide-reviews'&&route.length<=2)){
         teacher();res.setHeader('Cache-Control','private, no-store');
-        const scope=await deskScope(availableClasses,availableStudents);
-        const data=route[0]==='guide-overview'?await guideOverview(db,user,scope):await guideReviews(db,user,scope,classKey(route[1]));
+        const scope=route.join('/')==='guide-reviews'?null:await deskScope(availableClasses,availableStudents);
+        const data=route[0]==='guide-overview'?await guideOverview(db,user,scope,classKey(url.searchParams.get("class"))):await guideReviews(db,user,scope,classKey(route[1]));
         return (json(res,data),true);
       }
       if(method==='GET'&&route[0]==='class-attention'&&route.length===2){

@@ -20,13 +20,13 @@ const queues=[['work/reviews','待批阅 / 复核','reviews'],['corrections/todo
 const order=['review','correction','analysis','assignment','mock','library','bank','classes','extended'];
 const num=n=>Number.isSafeInteger(n)?String(n):'—';
 const size=c=>num(c.students)+' 人';
-const reading=s=>!s?'读取讲评题单…':!s.count?'暂无讲评题':(s.position?'第 '+s.position+' / '+s.count+' 题':s.count+' 题待讲');
+const reading=s=>!s.count?'暂无讲评题':(s.position?'第 '+s.position+' / '+s.count+' 题':s.count+' 题待讲');
 
-export function showGuide({main,state,hw,h,icon,fromToday,todos,onSelectClass}){
+export function showGuide({main,state,hw,api,h,icon,fromToday,todos,onSelectClass}){
  const grid=document.createElement('div');
  grid.className='guide';
  const lifetime=new AbortController(),{signal}=lifetime;
- const previous=state.guideReturn,first=state.firstAttention,early=state.firstGuideOverview;
+ const previous=state.guideReturn,early=state.firstGuideOverview;
  state.guideReturn=state.firstAttention=state.firstGuideOverview=null;
  const all=state.meta.classes,classes=all.filter(c=>!c.archived);
  let current=classes.find(c=>c.id===state.classId)||classes[0];
@@ -54,12 +54,17 @@ export function showGuide({main,state,hw,h,icon,fromToday,todos,onSelectClass}){
  function patch(host,html){
    if(host._guide===html)return;
    const focus=host.contains(document.activeElement)?actionKey(document.activeElement):null;
-   const left=host.scrollLeft;
+   const left=host.scrollLeft,top=host.scrollTop;
    host.innerHTML=host._guide=html;
-   host.scrollLeft=left;
+   host.scrollLeft=left;host.scrollTop=top;
    if(focus)[...host.querySelectorAll('a,button')].find(a=>actionKey(a)===focus)?.focus({preventScroll:true});
  }
+ let participation,participationController,issues;
  const unsubscribe=todos.subscribe(counts=>{
+   issues=counts.questions;
+   const feedback=el('.guide-foot a');
+   feedback.firstChild.textContent='反馈中心'+(counts.books?' · '+num(counts.books):'');
+   drawModules();
    today.setAttribute('aria-busy','false');
    today.querySelectorAll('b').forEach((badge,i)=>{badge.textContent=num(counts[queues[i][2]]);});
  });
@@ -78,7 +83,7 @@ export function showGuide({main,state,hw,h,icon,fromToday,todos,onSelectClass}){
       <strong class="gc-name">${h(c.name)}</strong>
       <span class="gc-list"><span>${h(s?.name||c.term||'讲评题单')}</span><span>${s?reading(s):'—'}</span></span>
       <progress value="${num(s?.position||0)}" max="${num(s?.count||1)}"></progress>
-      <span class="gc-stats"><span>待批 <b>${num(row.reviews)}</b></span><span>订正 <b>${num(row.corrections)}</b></span></span>
+      <span class="gc-stats"><span>待批 <b>${num(row.reviews)}</b></span><span>订正 <b>${num(row.corrections)}</b></span><span>关注 <b>${num(row.attention?.total)}</b></span></span>
     </button>
     <a class="gc-open" data-for="${h(c.id)}" data-action="open-${h(c.id)}" href="${other?'#lecture':route}">${other?'管题单':isLive(c)?'回遥控':unknown?'进课堂':'上课 →'}</a></article>`;
  }
@@ -104,7 +109,7 @@ export function showGuide({main,state,hw,h,icon,fromToday,todos,onSelectClass}){
     <h2 aria-live="polite">${h(current.name)}</h2>
     <div class="guide-hero-actions"><a class="guide-primary" data-action="primary" href="${live||unknown?'/classroom':classURL(current)}">${h(label)}</a><a href="#lecture">管理题单</a></div>
     <div class="guide-resume"><span>${h(s?s.name||'讲评题单':'讲评题单')} · ${s?reading(s):'—'}</span>
-    <a class="guide-last" data-action="resume" ${s?'href="'+(s.count?'#lecture/play':'#lecture/add')+'"':''}>${s?resume+' ›':'读取中…'}</a></div>`);
+    <a class="guide-last" data-action="resume" ${s?'href="'+(s.count?'#lecture/play':'#lecture/add')+'"':grid.dataset.stats==='partial'?'href="#lecture"':''}>${s?resume+' ›':grid.dataset.stats==='partial'?'打开题单 ›':'读取中…'}</a></div>`);
  }
  function drawRadar(){
    const items=attention?.items||[];
@@ -116,12 +121,41 @@ export function showGuide({main,state,hw,h,icon,fromToday,todos,onSelectClass}){
    patch(el('.guide-radar'),`<div class="guide-row"><h3>课前关注${total==null?'':' · '+total+' 人'}</h3><a class="guide-report-cover" href="#guide/report">阅读报告 →</a></div>
    ${people||'<p>'+(attention===undefined?'正在读取关注记录…':attention===null?'请打开报告查看记录':'暂无待跟进记录')+'</p>'}`);
  }
+ function trends(row){
+   const points=row.grades||[],last=points.at(-1);
+   if(!points.length)return row.grades?'近 60 天暂无有效成绩':'最近班均分 —';
+   const change=points.length>1?Number((last-points.at(-2)).toFixed(1)):null;
+   const delta=change===null?'':change===0?' · 持平':' · '+(change>0?'+':'')+change+' 个百分点';
+   const line=points.length<2?'':`<svg viewBox="0 0 54 24" role="img" aria-label="最近各份作业班均分 ${points.join('%，')}%">
+     <polyline points="${points.map((n,i)=>[2+i*50/(points.length-1),22-Math.min(100,Math.max(0,n))*.2].join(',')).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+   const weak=row.weak?'<small>最近一份 · 第 '+num(row.weak.number)+' 题有 '+num(row.weak.count)+' 人失分</small>':'';
+   return line+'最近班均分 <b>'+last+'%</b>'+delta+weak;
+ }
+ async function readParticipation(){
+   participationController?.abort();
+   participation=null;
+   const course=singleClassCourse(current);
+   if(!current||current.managed||!['micro','macro'].includes(course))return;
+   const controller=participationController=new AbortController();
+   const params=new URLSearchParams({view:'participation',classId:current.id,course});
+   try{
+     const result=await api('quest/learning/diagnostics?'+params,{signal:AbortSignal.any([signal,controller.signal,AbortSignal.timeout(4000)])});
+     if(signal.aborted||controller.signal.aborted||result.total<result.attempted)return;
+     participation=result;drawModules();
+   }catch{/* Optional upstream service. The record link stays usable. */}
+ }
  function drawModules(){
    const row=data(current),id=encodeURIComponent(current?.id||'');
    const paths=id?{'work/assignments':'work/assignments/class/'+id,'work/reviews':'work/reviews/class/'+id,
      'corrections/todo':'corrections/todo/guide/'+id,'corrections/all':'corrections/all/guide/'+id}:{};
    const metrics={review:'<b>'+num(row.reviews)+'</b> 份待处理'+(row.requests?' · 含 '+num(row.requests)+' 份复核':''),
-     correction:'<b>'+num(row.corrections)+'</b> 条待核对',analysis:'成绩矩阵与题目诊断',classes:current?size(current):''};
+     correction:'<b>'+num(row.corrections)+'</b> 条待核对 · 近 7 天过关率 '+(row.passRate==null?'—':num(row.passRate)+'%'),
+     analysis:trends(row),classes:current?'本班 '+size(current):'',
+     assignment:num(row.active)+' 份进行中'+(row.dueSoon?' · '+num(row.dueSoon)+' 份将截止':row.drafts?' · '+num(row.drafts)+' 份草稿':''),
+     mock:'近 7 天交卷 '+num(row.weeklyAttempts)+' 次',
+     library:row.unit?'最近布置 '+h(row.unit):'查看课程资源',
+     bank:'题面反馈 '+num(issues)+' 条',
+     extended:participation?num(participation.attempted)+' / '+num(participation.total)+' 人有记录':'进入查看记录'};
    patch(el('.guide-modules'),order.map((key,i)=>{
      const [kind,route,title,glyph,items]=tiles.find(t=>t[0]===key);
      const nav=items.filter(([target])=>target!==route).map(([target,label])=>link(paths[target]||target,label)).join('');
@@ -132,8 +166,14 @@ export function showGuide({main,state,hw,h,icon,fromToday,todos,onSelectClass}){
    }).join(''));
  }
  function reveal(){
-   if(!cards||cards.scrollWidth<=cards.clientWidth)return;
+   if(!cards)return;
    const picked=el('.is-current');
+   if(picked&&cards.scrollHeight>cards.clientHeight){
+     const item=picked.getBoundingClientRect(),box=cards.getBoundingClientRect();
+     if(item.bottom>box.bottom)cards.scrollTop+=item.bottom-box.bottom+3;
+     if(item.top<box.top)cards.scrollTop+=item.top-box.top-3;
+   }
+   if(cards.scrollWidth<=cards.clientWidth)return;
    if(picked)cards.scrollLeft= picked.getBoundingClientRect().left-cards.getBoundingClientRect().left+cards.scrollLeft-2;
  }
  async function readAttention(initial){
@@ -143,15 +183,21 @@ export function showGuide({main,state,hw,h,icon,fromToday,todos,onSelectClass}){
      if(signal.aborted||n!==serial)return;
      attention=value;
    }catch{if(signal.aborted||n!==serial)return;attention=null;}
+   if(attention&&data(current).id){
+     data(current).attention={total:attention.total??attention.items?.length};
+     drawCards();
+   }
    drawRadar();
+   if(previous&&document.activeElement===main)restore();
  }
  function select(id){
    const next=classes.find(c=>c.id===id);
    if(!next){onSelectClass(id);location.hash='classes';return;}
    if(next===current)return;
    current=next;onSelectClass(id);attention=undefined;
-   drawCards();drawStage();drawRadar();drawModules();reveal();
+   void readParticipation();drawCards();drawStage();drawRadar();drawModules();reveal();
    void readAttention();
+   if(grid.dataset.stats==='partial'&&!data(current).lecture)void refresh();
  }
  state.onGuideClassChange=select;
  grid.onchange=e=>{if(e.target.matches('.guide-switch select'))select(e.target.value);};
@@ -167,7 +213,7 @@ export function showGuide({main,state,hw,h,icon,fromToday,todos,onSelectClass}){
    if(target.hash)state.guideReturn={key:actionKey(target),top:target.getBoundingClientRect().top,width:innerWidth,classId:state.classId,expanded};
  };
  function restore(){
-   if(!previous||fromToday)return;
+   if(!previous||fromToday||previous.classId!==state.classId)return;
    const a=[...grid.querySelectorAll('a')].find(a=>actionKey(a)===previous.key);
    if(!a)return;
    const page=main.closest('.tw-page');
@@ -176,13 +222,20 @@ export function showGuide({main,state,hw,h,icon,fromToday,todos,onSelectClass}){
    a.focus({preventScroll:true});
  }
  async function refresh(initial){
-   const n=++revision;lastRead=Date.now();
+   const n=++revision,selected=current.id;lastRead=Date.now();
    let value;
-   try{value=await (initial||hw('guide-overview'));}catch{}
+   try{value=await (initial||hw('guide-overview?class='+encodeURIComponent(selected)));}catch{}
    if(signal.aborted||n!==revision)return;
    summary=new Map((value?.classes||[]).map(c=>[c.id,c]));
    const ids=new Set(classes.map(c=>classKey(c.id)));
-   const complete=classes.every(c=>data(c).lecture&&data(c).reviews!=null&&data(c).corrections!=null);
+   if(selected===current.id){
+     const preview=data(current).attention;
+     void readAttention(preview?.items?Promise.resolve(preview):null);
+   }
+   const complete=classes.every(c=>{
+     const row=data(c);
+     return row.lecture&&row.reviews!=null&&row.corrections!=null&&row.attention&&row.active!=null&&row.grades&&row.rounds!=null&&row.weeklyAttempts!=null;
+   });
    el('.guide-alert').hidden=complete;
    if(!complete&&current&&!data(current).lecture){
      const id=current.id;
@@ -190,12 +243,13 @@ export function showGuide({main,state,hw,h,icon,fromToday,todos,onSelectClass}){
        const lecture=await hw('lecture-desk/'+encodeURIComponent(id)+'?summary=1');
        if(signal.aborted||n!==revision)return;
        summary.set(classKey(id),{...summary.get(classKey(id)),lecture});
-     }catch{}
+     }catch{if(signal.aborted||n!==revision)return;}
    }
    const total=value?.memberships?.reduce((n,g)=>n+(g.ids.some(id=>ids.has(id))?g.count:0),0);
    el('[data-total]').textContent=total!=null?' · '+total+' 名学生':'';
-   drawCards();drawStage();drawModules();
    grid.dataset.stats=complete?'ready':'partial';
+   drawCards();drawStage();drawModules();
+   if(previous&&actionKey(document.activeElement)===previous.key&&n===1)restore();
  }
  state.viewCleanup=()=>{unsubscribe();lifetime.abort();state.onGuideClassChange=null;};
  drawModules();
@@ -205,8 +259,8 @@ export function showGuide({main,state,hw,h,icon,fromToday,todos,onSelectClass}){
    if(live?.sid===rows[0]?.sid&&!unknown)return;
    live=rows[0];unknown=false;drawCards();drawStage();
  },signal,null,{interval:12000,onError(){unknown=true;live=null;drawCards();drawStage();}});
- void readAttention(first?.teacher===state.user.id&&first.classId===current.id?first.result:null);
- const visible=()=>{if(!document.hidden&&Date.now()-lastRead>20000){void refresh();void readAttention();}};
+ void readParticipation();
+ const visible=()=>{if(!document.hidden&&Date.now()-lastRead>20000){void refresh();void readParticipation();}};
  window.addEventListener('focus',visible,{signal});document.addEventListener('visibilitychange',visible,{signal});
  void refresh(early?.teacher===state.user.id?early.result:null);
 }

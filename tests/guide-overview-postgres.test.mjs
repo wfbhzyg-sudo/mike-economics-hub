@@ -24,9 +24,18 @@ test('class queues use captured audience, latest attempts and all correction pag
     await db.put('lecture-desk',{id:deskId(user.id,'B'),active:'l',lists:[{id:'l',name:'Topic',cursor:'k',items:[{key:'j'},{key:'k'}]}]});
     const view=()=>guideOverview(db,user,scope);
     const first=await view();
+    for(const row of first.classes){
+      assert(row.attention);
+      assert.deepEqual(row.grades,[]);
+      assert.equal(row.active,1);
+      assert.equal(row.weeklyAttempts,0);
+      assert.equal(row.rounds,0);
+      assert.equal(row.passRate,null);
+    }
     assert.deepEqual(first.classes.map(c=>c.reviews),[2,1]);
     assert.equal(first.classes[1].lecture.position,2);
     assert.equal(first.classes[0].requests,1);
+    assert.equal((await guideReviews(db,user,null)).submissions.length,2);
     assert.equal(first.memberships.reduce((n,m)=>n+m.count,0),2);
     assert.equal(JSON.stringify(first).includes('secret'),false);
     assert.equal((await guideReviews(db,user,scope,'A')).submissions.length,2);
@@ -46,5 +55,26 @@ test('class queues use captured audience, latest attempts and all correction pag
     const final=await view();
     assert.deepEqual(final.classes.map(c=>c.corrections),[36,5]);
     assert.equal(page.total,final.classes[0].corrections);
+    const now=Date.now(),at=new Date(now-3600000).toISOString();
+    for(let i=0;i<10;i++){
+      await db.put('correction-review',{id:'r'+i,assignmentId:'paper',studentId:'s',submissionId:'latest',
+        questionId:'q'+i,noteKey:'note'+i,correctionId:'round',status:i<8?'passed':'revise',finishedAt:at});
+    }
+    await db.put('correction-review-event',{id:'event',reviewId:'r0',assignmentId:'paper',studentId:'s',correctionId:'round',status:'revise',at:new Date(now-7200000).toISOString()});
+    const mock={id:'m',studentId:'t',classIds:['B'],course:'micro',status:'submitted',result:{questions:[{}]},submittedAt:at};
+    for(const m of [mock,{...mock,id:'replacement',replacesAttemptId:'m'},{...mock,id:'other',course:'macro'}])await db.put('self-practice-attempt',m);
+    const graded={...sub,id:'grade',studentId:'t',classIds:['B'],submittedAt:at,status:'published',publishedGrade:{total:7,maxPoints:10,publishedAt:at}};
+    await db.put('submission',graded);
+    await db.put('submission',{...graded,id:'pending',status:'needs_review',submittedAt:new Date(now).toISOString(),publishedGrade:null});
+    const [a,b]=(await view()).classes;
+    assert.equal(a.rounds,10);assert.equal(a.passRate,80);assert.equal(b.passRate,null);
+    assert.equal(a.weeklyAttempts,0);assert.equal(b.weeklyAttempts,1);
+    assert.deepEqual(b.grades,[70]);assert.deepEqual(a.grades,[]);
+    const {classAttention}=await import('../homework-server/class-attention.mjs');
+    for(const row of [a,b])assert.equal(row.attention.total,(await classAttention(db,user,scope,row.id)).total);
+    const broken={table:db.table,query:(sql,args)=>sql.includes('WITH decisions')?Promise.reject(Error('offline')):db.query(sql,args)};
+    const value=await guideOverview(broken,user,scope);
+    assert.equal(value.classes[0].rounds,undefined);
+    assert.equal(value.classes[0].corrections,a.corrections);
   }finally{await db.pool.end();}
 });

@@ -35,6 +35,15 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844],[844,390],[320,568]
     assert.equal(await p.locator('.guide-tile').count(),9);
     assert.equal(await p.locator('.guide-last').getAttribute('href'),'#lecture/play');
     assert.equal(await p.locator('.guide-primary').getAttribute('href'),'/classroom?class=c1');
+    await press('.gt-review h2 a');
+    await p.waitForSelector('[data-work-scroll] .assignment-row');
+    await press('[data-work-scroll] .assignment-row a');
+    await p.waitForSelector('.review-studio');
+    assert(p.url().endsWith('/class/c1'));
+    await press('.rv-back');
+    await p.waitForSelector('[data-work-scroll] .assignment-row');
+    assert(p.url().endsWith('reviews/class/c1'));
+    await p.evaluate(()=>location.hash='guide');await ready();
     await press('[data-pick=c2]');
     assert.equal(await p.locator('#context-class').inputValue(),'c2');
     assert.equal(await p.locator('.guide-primary').getAttribute('href'),'/classroom?class=c2');

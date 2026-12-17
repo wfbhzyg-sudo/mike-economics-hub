@@ -969,7 +969,7 @@ function submissionRows(rows) {
   return rows
     .map((s) => {
       const a = state.assignments.find((a) => a.id === s.assignmentId) || {title:s.assignmentTitle,course:s.assignmentCourse};
-      return `<article class="assignment-row"><div><h2>${h(s.studentName || a?.title || "作业提交")}</h2><div class="meta"><span>${h(a?.course || "作业")}</span><span>${h(s.studentName ? a?.title : "提交于 " + date(s.submittedAt))}</span><span>${s.studentName ? date(s.submittedAt) : "评分标准 v" + s.version}</span></div></div><div class="actions">${badge(s.status)}${link((state.user.role === "teacher" ? "review/" : "result/") + s.id, state.user.role === "teacher" ? "复核分数" : "查看成绩", "primary")}</div></article>`;
+      return `<article class="assignment-row"><div><h2>${h(s.studentName || a?.title || "作业提交")}</h2><div class="meta"><span>${h(a?.course || "作业")}</span><span>${h(s.studentName ? a?.title : "提交于 " + date(s.submittedAt))}</span><span>${s.studentName ? date(s.submittedAt) : "评分标准 v" + s.version}</span></div></div><div class="actions">${badge(s.status)}${link((state.user.role === "teacher" ? "review/" : "result/") + s.id + (embeddedContext.guideClassId?"/class/"+encodeURIComponent(embeddedContext.guideClassId):""), state.user.role === "teacher" ? "复核分数" : "查看成绩", "primary")}</div></article>`;
     })
     .join("");
 }
@@ -1335,14 +1335,16 @@ async function reviewPage(id,source,opening=null,rosterRoute='') {
     const visible=new Set(memory.get('reviewRoute','')===rosterRoute?memory.get('reviewIds',[]):[]);
     queue=queue.filter(row=>row.id===id||visible.has(row.id));
   }
+  const guideQueue=embedded&&embeddedContext.guideClassId?'reviews/class/'+encodeURIComponent(embeddedContext.guideClassId):'';
   const reviewGo=route=>{
     if(route.startsWith('review/')){
       if(rosterRoute)route+='/roster/'+rosterRoute.slice('overview/'.length);
+      else if(guideQueue)route+='/class/'+encodeURIComponent(embeddedContext.guideClassId);
       else if(queueRoute)route+='/from-'+deskQueue;
     }
     go(route);
   };
-  state.viewCleanup=mountReviewStudio(main,{csrf:state.csrf,initialFeedback,initialQuestion:source?.startsWith('item-')?source.slice(5):undefined,returnToQueue:Boolean(rosterRoute||deskHome&&queueRoute),backRoute:rosterRoute||queueRoute|| (state.reviewReturn?.assignmentId===s.assignmentId?state.reviewReturn.route:state.gradeReturn?.submissionId===id?state.gradeReturn.route:'reviews'),submission:s,title:a?.title||'作业复核',name,files:reviewFiles.map(id=>state.files.get(id)).filter(Boolean),userId:state.user.id,queue,api,put,post,go:reviewGo,toast,reload:()=>render(false)});
+  state.viewCleanup=mountReviewStudio(main,{csrf:state.csrf,initialFeedback,initialQuestion:source?.startsWith('item-')?source.slice(5):undefined,returnToQueue:Boolean(guideQueue||rosterRoute||deskHome&&queueRoute),backRoute:guideQueue||rosterRoute||queueRoute|| (state.reviewReturn?.assignmentId===s.assignmentId?state.reviewReturn.route:state.gradeReturn?.submissionId===id?state.gradeReturn.route:'reviews'),submission:s,title:a?.title||'作业复核',name,files:reviewFiles.map(id=>state.files.get(id)).filter(Boolean),userId:state.user.id,queue,api,put,post,go:reviewGo,toast,reload:()=>render(false)});
 }
 
 async function devicePage() {
@@ -1540,7 +1542,7 @@ async function render(scroll = true, opening=null) {
       const panels = fitPanels(main, '[data-work-scroll], [data-work-editor]', 48);
       if (route === 'reviews' && id !== 'published') {
         const list = main.querySelector('[data-work-scroll]');
-        const memory = viewMemory(['review-queue', state.user.id, state.workspaceClassId, embeddedRoute].join(':'));
+        const memory = viewMemory(['review-queue', state.user.id, state.workspaceClassId, embeddedRoute,embeddedContext.guideClassId||''].join(':'));
         list.addEventListener('click', event => {
           if (!event.target.closest('a')) return;
           memory.set({top:list.scrollTop});

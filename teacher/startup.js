@@ -37,19 +37,19 @@ export function takeTeacherIdentity() {
 }
 
 export async function loadGuideStartup(request, identity, rememberedClass, overview=false) {
-  const summary=overview?request('/api/homework/guide-overview'):null;
+  const expected = identity && rememberedClass(identity.user.id);
+  const summary=overview?request('/api/homework/guide-overview'+(expected?'?class='+encodeURIComponent(expected):'')):null;
   summary?.catch(()=>{});
   const readAttention = id => {
     const result = request('/api/homework/class-attention/'+encodeURIComponent(id));
     result.catch(() => {}); // The class list can change before this settles.
     return result;
   };
-  const expected = identity && rememberedClass(identity.user.id);
-  const early = expected ? readAttention(expected) : null;
+  const early = !overview&&expected ? readAttention(expected) : null;
   const startup = await loadTeacherStartup(request, {session:identity});
   const {user} = startup.session;
   if (user?.role !== 'teacher') return startup;
-  if(summary)startup.firstGuideOverview={teacher:user.id,result:summary};
+  if(summary)return {...startup,firstGuideOverview:{teacher:user.id,result:summary}};
   const cls = selectedTeacherClass(startup.metadata.classes, expected || rememberedClass(user.id));
   if (cls) startup.firstAttention = {
     teacher:user.id, classId:cls.id, result:cls.id === expected ? early : readAttention(cls.id),

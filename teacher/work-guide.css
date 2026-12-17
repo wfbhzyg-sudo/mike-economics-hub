@@ -208,6 +208,10 @@ body[data-section=guide] .tw-page:has(.guide) .tw-page-heading{display:none}
 .guide .guide-glyph svg{height:18px;width:18px}
 .guide .guide-tile i,.guide .guide-foot i,.guide .guide-radar i{font-style:normal;opacity:.7}
 .guide .guide-metric{font-size:13px;color:var(--g-muted);margin:3px 0 6px}
+.guide .guide-metric svg{float:right;width:54px;height:24px;color:#1f756d}
+.guide .guide-metric small{display:block;font:inherit;margin-top:3px}
+.guide .guide-tile-compact .guide-metric{font-size:12px}
+.guide .gc-stats span:last-child b{color:#1b6961}
 .guide .guide-metric b{font-size:22px;color:#1b486a}
 .guide .gt-review .guide-metric b{color:#984b07}
 .guide .gt-correction .guide-metric b{color:#aa4029}
@@ -254,4 +258,19 @@ body[data-section=guide] .tw-page:has(.guide) .tw-page-heading{display:none}
  .guide .guide-tile-compact h2 i{display:none}
  .guide .guide-foot>div{gap:4px}
  .guide .guide-foot a{padding-inline:6px}
+}
+/* Keep the entire scroll surface between the two fixed phone bars. */
+html[data-ui-mode=phone] body[data-phone-shell=teacher][data-section=guide] .tw-page:has(.guide){
+ height:calc(100dvh - 42px - var(--phone-dock-h,49px)) !important;
+ min-height:0 !important;
+ overflow-y:auto !important;
+ padding-bottom:10px !important;
+ scroll-padding-block:6px;
+}
+@container guide (min-width:991px){
+ .guide .guide-classes-panel:has(.guide-class:only-child){display:flex;flex-direction:column}
+ .guide #guide-cards:has(.guide-class:only-child){flex:1}
+ .guide .guide-class:only-child .gc-pick{padding:16px 18px 10px;align-content:space-evenly;font-size:14px}
+ .guide .guide-class:only-child .gc-name{font-size:21px}
+ .guide .guide-class:only-child .gc-open{bottom:10px;right:12px}
 }
