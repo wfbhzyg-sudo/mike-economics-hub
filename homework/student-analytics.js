@@ -40,7 +40,8 @@ export function mountStudentAnalytics(ctx,data,student){
     ${student.unified?'<a href="/assets/course-center/index.html?from=grades">跨科报告</a>':''}</header>
     <div data-trend></div></section>
     <section class="v2-card" data-skills></section>
-    <section class="v2-card"><h2>章节掌握</h2><div data-chapters></div></section>
+    <section class="v2-card mastery-card"><h2 id="mastery-heading">章节掌握<small data-topic-count></small></h2>
+      <div data-chapters role="region" aria-labelledby="mastery-heading" tabindex="0"></div></section>
     <section class="v2-card"><a class="v2-more" href="#mistakes">去错题本</a><div data-bill></div></section>
     <section class="v2-card" data-advice></section></section>`;
   const $=s=>main.querySelector(s),period=$('.v2-growth select');
@@ -84,13 +85,15 @@ export function mountStudentAnalytics(ctx,data,student){
     }
     request?.abort();request=new AbortController();
     const host=$('[data-chapters]'),{signal}=request;
+    $('[data-topic-count]').textContent='';
     host.textContent=subject?'正在读取章节…':'暂无课程';
     if(!subject)return;
     const params=new URLSearchParams({course:subject,view:'chapters',coverage:'1',...range});
     api('learning/my-report?'+params,{signal}).then(({topics})=>{
       if(signal.aborted)return;
+      $('[data-topic-count]').textContent=topics.length?topics.length+' 个章节':'';
       host.innerHTML=topics.map(t=>`<article><strong>${h(t.id)} ${h(t.name)}</strong><b>${t.rate==null?'—':t.rate+'%'}</b>
-       <progress value="${Number(t.rate)||0}" max="100" data-weak="${t.rate!=null&&t.rate<60}"></progress>
+       <progress aria-label="${h(t.id)} 掌握率" value="${Number(t.rate)||0}" max="100" data-weak="${t.rate!=null&&t.rate<60}"></progress>
        <a href="#library/${encodeURIComponent(t.unit)}/${encodeURIComponent(t.id)}/slides">复习课件</a>
        <a href="${h(practiceLink(subject,[t.id]))}">专项模考</a></article>`).join('')||'暂无章节成绩';
     }).catch(e=>{if(!signal.aborted)host.textContent=e.message;});
