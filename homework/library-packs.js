@@ -177,16 +177,23 @@ function legacyPacks(questions,{topic='',unitLabel='Unit',collection='topic',cou
  const packs=[];
  const add=(id,title,rows,note='',skillTopic='')=>{if(!rows.length)return;rows=[...rows].sort((a,b)=>String(a.sourceId||a.source).localeCompare(String(b.sourceId||b.source))||a.number-b.number);for(let i=0;i<rows.length;i+=40){const part=rows.slice(i,i+40);packs.push({id:id+':'+i,title:title+(rows.length>40?` · Part ${i/40+1}`:''),note,...(skillTopic?{skillTopic}:{}),questionIds:part.map(q=>q.id),count:part.length,ready:part.every(q=>q.status==='ready'),pending:part.filter(q=>q.status!=='ready').length});}};
  if(collection==='topic'){
+  const byBooklet=['psychology','environmental-science'].includes(course);
   const choice=questions.filter(q=>q.type==='choice'&&questionHasTopic(q,topic)&&q.collection!=='exam');
   // Preserve imported papers as named, ordered packs; do not mix separate booklets.
   const named=new Map();
   const hasNamedPack=q=>q.assignmentPack?.id&&q.assignmentPack.title&&(!q.assignmentPack.topic||q.assignmentPack.topic===topic);
   for(const q of choice){if(!hasNamedPack(q))continue;const pack=q.assignmentPack,group=named.get(pack.id)||{title:pack.title,rows:[]};group.rows.push(q);named.set(pack.id,group);}
-  for(const [id,pack] of named)add('source:'+id,pack.title,pack.rows,'原卷顺序 · 保留共用材料');
+  // Imports share a transaction timestamp. Order the sections by their printed numbers.
+  const sections=[...named];
+  if(byBooklet)sections.sort(([,a],[,b])=>Math.min(...a.rows.map(q=>q.number))-Math.min(...b.rows.map(q=>q.number))||a.title.localeCompare(b.title,'en',{numeric:true}));
+  for(const [id,pack] of sections)add('source:'+id,pack.title,pack.rows,'原卷顺序 · 保留共用材料');
   add('topic','Topic '+topic+' · MCQ',choice.filter(q=>!hasNamedPack(q)),'本课练习');
   for(const [skill,name] of Object.entries(choiceSkills(course)))add('skill'+skill,`Topic ${topic} · Skill ${skill} · ${name}`,choice.filter(q=>String(q.skill||'').match(/^\d+/)?.[0]===skill),'',topic);
   const frq=questions.filter(q=>q.type==='short'&&q.collection!=='exam'&&(q.relatedTopics?.includes(topic)||q.topic===topic));
-  add('frq','Related FRQ',frq,unitLabel+' · 保留原卷共用材料');
+  const source=byBooklet&&frq.length&&frq.every(q=>q.source===frq[0].source)?frq[0].source:'';
+  const numbers=frq.map(q=>q.number).filter(Number.isInteger);
+  const range=source&&numbers.length>1?' '+Math.min(...numbers)+'–'+Math.max(...numbers):'';
+  add('frq',source?source+range:'Related FRQ',frq,unitLabel+' · 保留原卷共用材料');
  }else{
   const groups=new Map();
   for(const q of questions.filter(q=>collection==='progress'?q.collection==='progress':q.collection==='exam')){const key=(q.sourceId||q.source)+':'+q.type;const g=groups.get(key)||[];g.push(q);groups.set(key,g);}

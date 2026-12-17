@@ -26,3 +26,15 @@ test('historical aliases are excluded and paper collections and FRQs retain thei
  const ps=assignmentPacks(items,options('2.1'));assert(ps.every(p=>!p.questionIds.includes('alias')));
  assert.deepEqual(ps.filter(p=>p.id.startsWith('frq')),buildPacks(items,options('2.1')).filter(p=>p.id.startsWith('frq')));
 });
+
+test('AP booklet sections follow printed numbers even when records arrive out of order',()=>{
+ const qs=rows('1.1',['','','','']).map((q,i)=>({...q,assignmentPack:{id:i<2?'a':'b',title:i<2?'MCQ 1/2':'MCQ 2/2'}}))
+ const short=[42,41].map(number=>({type:'short',number,source:'Unit 1 · FRQ',id:'s'+number,topic:'1.1',status:'ready'}))
+ for(const course of ['environmental-science','psychology']){
+  const opts={...options('1.1'),course}
+  const packs=assignmentPacks([...qs].reverse().concat(short),opts)
+  assert.deepEqual(packs.map(p=>p.title),['MCQ 1/2','MCQ 2/2','Unit 1 · FRQ 41–42'])
+  assert.deepEqual(packs.flatMap(p=>p.questionIds),['q0','q1','q2','q3','s41','s42'])
+  assert.equal(assignmentPacks([{...short[0],source:'期中 · AAQ'}],opts)[0].title,'期中 · AAQ')
+ }
+})
