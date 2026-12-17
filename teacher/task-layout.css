@@ -523,3 +523,25 @@ body > .tw-brand {
   line-height:1.25 !important;
   min-height:36px !important;
 }
+
+/* Short viewports need room for the sticky heading and several student rows.
+   Let the outer page scroll past the filters before scrolling within the table. */
+@media (max-height:540px) {
+  html[data-ui-mode=phone] body[data-section=analytics] { max-width:none; }
+  html[data-ui-mode=phone] body[data-section=analytics][data-phone-list][data-phone-shell=teacher] > #mobile-navigation.tw-mobile-nav { width:100% !important; }
+  html[data-ui-mode=phone] body[data-section=analytics][data-phone-list] .tw-page {
+    height:calc(100% - var(--phone-dock-h));
+    padding-bottom:8px !important;
+  }
+  body[data-section=analytics] .tw-page :is(.tw-top-controls,#workspace,#lo-page) { flex:1 0 auto; }
+  #lo-page .lo-body { flex:1 0 clamp(208px, 65dvh, 320px); }
+  #lo-page :is(.lo-matrix-scroll,.lo-list,.lo-profile,.lo-profile-list) { overscroll-behavior-y:auto; }
+  #lo-page #lo-matrix-scroll { scroll-padding-top:56px; }
+  #lo-matrix th.lo-col > .lo-work-label { display:none; }
+  #lo-matrix th.lo-col > .lo-work-title-trigger {
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+    width:100%; min-height:28px; max-height:2.6em;
+    white-space:normal; overflow-wrap:anywhere; overflow:hidden;
+    padding:0; border:0; background:transparent; color:inherit; font:600 11px/1.3 system-ui;
+  }
+}
