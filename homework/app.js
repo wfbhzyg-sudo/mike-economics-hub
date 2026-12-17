@@ -1,6 +1,6 @@
 import {restoreSource} from './student-navigation.js';
 import {showFeedback} from './teacher-voice.js';
-import {studentShell,studentPages} from './student-v2.js?v=20261217-review';
+import {studentShell,studentPages} from './student-v2.js?v=menus-20261217';
 import {bindWeekly,weeklyEnabled} from './weekly-schedule.js';
 import {windowClosed,deadlineText} from './late-window.js';
 import {mountCalculatorButton} from './calculator-button.js';
@@ -8,7 +8,7 @@ import {mockTaskPage} from './mock-tasks.js';
 import {scoreBadge} from './score-bands.js';
 import {openWorkspaceDialog, confirmAction, afterWorkspaceExit, removeClosedDialog} from './workspace-dialogs.js';
 import {openPhoneMenu, closePhoneMenu} from './phone-menu.js';
-import {anchorWorkspacePopover} from './workspace-popover.js';
+import {anchorWorkspacePopover} from './workspace-popover.js?v=menus-20261217';
 import {watchWorkspaceView} from './workspace-motion.js';
 import {correctionBlockReason,correctionDeadlineLabel} from './choice-correction.js';
 import {categoryField} from './assessment-category.js';
@@ -1405,9 +1405,9 @@ async function logout(){
 function routeTools(route) {
   if (route==='account') return import('./account-page.js');
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
-  if (route==='self-practice') return import('./self-practice.js?v=frq-window-20261210');
+  if (route==='self-practice') return import('./self-practice.js?v=menus-20261217');
   if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=feedback-20261217');
-  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=20261217-review');
+  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=menus-20261217');
   return null;
 }
 async function render(scroll = true, opening=null) {

@@ -679,19 +679,15 @@ body[data-student-v2] #v2-filters {
   box-shadow: 0 12px 40px rgba(22, 51, 76, 0.16);
 }
 
-/* Inline offsets for anchored menus become stale when a phone rotates. */
 body[data-student-v2] :is(#v2-filters,#v3-batch) {
   box-sizing: border-box;
-  max-width: calc(100vw - 24px);
-  max-height: calc(100dvh - 24px);
+  max-width: calc(100vw - 16px);
   overflow: auto;
 }
-@media(max-width:700px), (max-height:540px) {
-  body[data-student-v2] :is(#v2-filters,#v3-batch):popover-open {
-    inset: 0 !important;
-    margin: auto;
-    height: fit-content;
-  }
+body[data-student-v2] #main #v3-batch button {min-height:44px;justify-content:flex-start;padding:8px 12px;white-space:normal;text-align:left}
+body[data-student-v2] #main #v3-batch button:is(:focus-visible,:hover) {background:var(--soft)}
+body[data-student-v2] #main :is([data-filter-more][aria-expanded=true], [data-menu]:has(+ :popover-open), [popovertarget=v2-filters]:has(+ :popover-open)) {
+  background:var(--navy);border-color:var(--navy);color:white;
 }
 body[data-student-v2] #v2-filters:popover-open {
   display: grid;
@@ -3027,17 +3023,19 @@ body[data-student-v2] #main .sp-create #sp-rules {
 body[data-student-v2] #main .sp-create .sp-create-actions {gap:8px}
 body[data-student-v2] #main .sp-create .sp-create-actions .sp-start {min-height:44px!important;border-radius:9px}
 body[data-student-v2] #main .sp-create .sp-recent {gap:0}
-body[data-student-v2] #main .sp-create .sp-recent-list {gap:0}
-body[data-student-v2] #main .sp-create .sp-recent-row {
+body[data-student-v2] .sp-history-body {padding:0 14px max(10px,env(safe-area-inset-bottom))}
+body[data-student-v2] .sp-history-body .sp-recent-row:first-child {border-top:0}
+body[data-student-v2] :is(#main .sp-create, .sp-history) .sp-recent-list {gap:0}
+body[data-student-v2] :is(#main .sp-create, .sp-history) .sp-recent-row {
   text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;
   border:0;border-top:1px solid var(--rule);border-radius:0;padding:12px 2px;
   width:100%;height:auto;white-space:normal;box-shadow:none;
 }
-body[data-student-v2] #main .sp-create .sp-recent-row:hover {background:#f4f8fb}
-body[data-student-v2] #main .sp-create .sp-recent-main small {color:#526b7f;font-size:12px;font-weight:400}
-body[data-student-v2] #main .sp-create .sp-recent-side {display:grid;gap:3px;justify-items:end;font-size:13px}
-body[data-student-v2] #main .sp-recent-row[data-status=active] b {color:var(--sp-accent)}
-body[data-student-v2] #main .sp-recent-row[data-status=created] b {color:#586c7e}
+body[data-student-v2] :is(#main .sp-create, .sp-history) .sp-recent-row:hover {background:#f4f8fb}
+body[data-student-v2] :is(#main .sp-create, .sp-history) .sp-recent-main small {color:#526b7f;font-size:12px;font-weight:400}
+body[data-student-v2] :is(#main .sp-create, .sp-history) .sp-recent-side {display:grid;gap:3px;justify-items:end;font-size:13px}
+body[data-student-v2] :is(#main, .sp-history) .sp-recent-row[data-status=active] b {color:var(--sp-accent)}
+body[data-student-v2] :is(#main, .sp-history) .sp-recent-row[data-status=created] b {color:#586c7e}
 body[data-student-v2] #main .sp-create .v2-mock-tabs {
   padding:3px;background:#e4ebf2;border-radius:11px;gap:3px;
 }
@@ -3079,4 +3077,24 @@ html[data-ui-mode=phone] body[data-student-v2] #main .sp-create .sp-settings-tri
 @media (max-width:360px) {
   html[data-ui-mode=phone] body[data-student-v2] #main .sp-picker {padding:10px}
   html[data-ui-mode=phone] body[data-student-v2] #main .sp-picker > :is(.v2-presets,.sp-card-head,.sp-difficulty) {margin-bottom:7px}
+}
+
+/* Only the first, short step needs a compact surface. Uploads and cropping keep the full canvas. */
+body[data-student-v2] #main dialog.cb-dialog[data-step=choose] {
+  box-sizing:border-box;inset:0;margin:auto;width:min(420px,calc(100% - 24px));
+  height:fit-content;min-height:0;max-height:calc(100dvh - 32px);
+  border:0;border-radius:14px;overflow:auto;
+}
+body[data-student-v2] #main dialog.cb-dialog:is([data-step=choose],[data-step=basket]) :is(select,input,.field) {
+  width:100%;min-width:0;max-width:100%;box-sizing:border-box;
+}
+body[data-student-v2] #main dialog.cb-dialog header [data-close] {min-width:44px;min-height:44px}
+body[data-student-v2] #main dialog.cb-dialog[data-step=choose] :is(button,select) {min-height:44px}
+body[data-student-v2] #main dialog.cb-dialog[data-step=choose] footer {margin-top:16px}
+body[data-student-v2] #main #v2-filters [data-reset-category] {
+  border:1px solid var(--rule);background:#f4f7fb;color:var(--navy);border-radius:8px;font-weight:600;
+}
+@media(pointer:coarse){
+  body[data-student-v2] #main #v2-filters :is(select,button){min-height:44px!important}
+  body[data-student-v2] #main dialog.cb-dialog[data-step=choose] [data-start]{width:100%}
 }

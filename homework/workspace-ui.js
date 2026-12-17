@@ -1,3 +1,5 @@
+import {openWorkspaceDialog} from './workspace-dialogs.js';
+import {bindActionMenu} from './workspace-popover.js?v=menus-20261217';
 import {source as studentOrigin} from './student-navigation.js';
 import {handdrawnIcon} from './handdrawn-icons.js';
 import {openIndividualDeadlines} from './individual-deadlines.js';
@@ -136,14 +138,14 @@ export function createWorkspaceUI(ctx) {
     return `<article class="assignment-row compact-task" data-tone="${tone}"><div class="task-copy"><div class="task-title">${target?link(target, highlightText(a.title,state.assignmentSearch), "task-name"):`<strong class="task-name">${highlightText(a.title,state.assignmentSearch)}</strong>`}<span class="badge" data-tone="${tone}">${t ? (a.published ? "已发布" : "草稿") : h(studentAction.label)}</span></div><div class="meta">${categoryBadge(a)}${studentSubject(a)}${t ? `<span>${a.classIds.map((id) => h(state.classes.find((c) => c.id === id)?.name || "班级")).join(" · ")}</span>` : ""}<span>${!t&&studentAction.opensLater?"开放 "+date(a.opensAt):deadlineText(a,date)}</span></div>${score ? `<p class="assignment-types">${questions.length} 题 · ${score} 分${a.paper?.files?.length ? " · 题纸 " + a.paper.files.reduce((n, f) => n + f.pages, 0) + " 页" : ""}</p>` : ""}${t && a.published ? `<div class="task-stats">${link("overview/" + a.id, records.length + " 人已提交", "text-button")}${review.length ? link("reviews/" + a.id, review.length + " 份待复核", "text-button attention") : ""}<span>${done.length} 人已出分</span></div>` : ""}</div><div class="actions task-actions">${target?link(target, action, "primary"):`<button class="secondary" disabled>${h(action)}</button>`}${t ? link("edit/" + a.id, "编辑") : ""}${t ? menu(a) : ""}</div></article>`;
   }
   function bindActions() {
-    for(const b of $$('[data-exam-badge]'))b.onclick=()=>examGroupDialog(state.assignments.find(a=>a.id===b.dataset.examBadge));
+    for(const b of $$('[data-exam-badge]'))b.onclick=()=>examGroupDialog(state.assignments.find(a=>a.id===b.dataset.examBadge),b);
     $$("[data-more]").forEach(
       (b) =>
         (b.onclick = () =>
           actions(state.assignments.find((a) => a.id === b.dataset.more), b)),
     );
   }
-  function dialog(title, body, bind) {
+  function dialog(title, body, bind, trigger) {
     let d = document.querySelector("#work-dialog");
     if (!d) {
       d = document.createElement("dialog");
@@ -156,18 +158,15 @@ export function createWorkspaceUI(ctx) {
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
       });
     }
-    const focus = document.activeElement;
-    d.onclose = () => {
-      if (!d.open && focus?.isConnected) focus.focus({ preventScroll: true });
-    };
     d.setAttribute("aria-labelledby", "work-dialog-title");
     d.innerHTML = `<div class="work-dialog-head"><h2 id="work-dialog-title">${h(title)}</h2><button type="button" class="secondary" data-close>关闭</button></div>${body}`;
     $("[data-close]", d).onclick = () => d.close();
     bind?.(d);
-    d.showModal();
+    openWorkspaceDialog(d,trigger);
+    d.scrollTop=0;
     return d;
   }
-  function maximumDialog(a) {
+  function maximumDialog(a,trigger) {
     dialog('调整满分',`<p class="dialog-task-name">${h(a.title)}</p><form class="stack">${maximumField(a,ctx,true)}<p class="hint">已录入的得分保留，得分率按新满分计算。</p><p class="form-error" role="alert"></p><div class="actions"><button class="primary" type="submit">保存满分</button></div></form>`,d=>{
       const form=$('form',d);
       formHandler(form,async()=>{
@@ -176,9 +175,9 @@ export function createWorkspaceUI(ctx) {
         if(listed)Object.assign(listed,saved,{maximumEdited:true});
         d.close();toast('作业满分已更新为 '+saved.maxPoints+' 分');
       });
-    });
+    },trigger);
   }
-  function examGroupDialog(a) {
+  function examGroupDialog(a,trigger) {
     const isOriginal=state.assignments.some(p=>Object.values(examTargets(p)).includes(a.id));
     const scopes=[...new Set((a.classIds||[]).map(classKey))];
     const nameOf=key=>state.classes.find(c=>classKey(c.id)===key)?.name||key;
@@ -233,7 +232,7 @@ export function createWorkspaceUI(ctx) {
       };
       // dialog() opens the modal after binding its controls.
       queueMicrotask(load);
-    });
+    },trigger);
   }
   function anchorActions(d,trigger){
     const list=d.querySelector('.task-action-list');
@@ -283,7 +282,7 @@ export function createWorkspaceUI(ctx) {
           $(selector,d)?.insertAdjacentHTML('afterbegin',handdrawnIcon(icon));
         }
         const group=$('[data-exam-group]',d);
-        if(group)group.onclick=()=>{d.close();examGroupDialog(a);};
+        if(group)group.onclick=()=>{d.close();examGroupDialog(a,trigger);};
         const pdf=$('[data-answer-pdf]',d);
         if(pdf)pdf.onclick=async()=>{
           pdf.disabled=true;
@@ -295,14 +294,14 @@ export function createWorkspaceUI(ctx) {
         };
         $('[data-deadlines]',d)?.addEventListener('click',()=>{
           d.close();
-          openIndividualDeadlines(ctx,a,{classId:cls});
+          openIndividualDeadlines(ctx,a,{classId:cls,trigger});
         });
         const maximum=$('[data-maximum]',d);
         if(maximum)maximum.onclick=async()=>{
           maximum.disabled=true;
           try{
             const {assignment}=await api('assignments/'+a.id+'?view=maximum');
-            if(d.open && maximum.isConnected){d.close();maximumDialog(assignment);}
+            if(d.open && maximum.isConnected){d.close();maximumDialog(assignment,trigger);}
           }catch(err){$('.form-error',d).textContent=err.message;maximum.disabled=false;}
         };
         $("[data-copy]", d).onclick = async (e) => {
@@ -322,13 +321,14 @@ export function createWorkspaceUI(ctx) {
         };
         $("[data-delete]", d).onclick = () => {
           d.close();
-          confirmArchive(a);
+          confirmArchive(a,trigger);
         };
       },
+      trigger,
     );
     anchorActions(popup,trigger);
   }
-  function confirmArchive(a) {
+  function confirmArchive(a,trigger) {
     dialog(
       "移入回收站",
       `<p class="dialog-task-name">${h(a.title)}</p><p>学生将不能再提交这份作业。已有提交、附件、成绩和错题记录继续保留。</p><p class="hint">进行中的自动批阅会暂停；恢复后可以继续复核。你可以随时从回收站恢复作业。</p><form class="stack"><p class="form-error" role="alert"></p><div class="actions"><button type="button" class="secondary" data-cancel>取消</button><button class="danger" type="submit">移入回收站</button></div></form>`,
@@ -345,6 +345,7 @@ export function createWorkspaceUI(ctx) {
           });
         });
       },
+      trigger,
     );
   }
   const {studentSummaryMarkup, studentCard, mockCard} = createStudentAssignmentCards({
@@ -454,6 +455,7 @@ export function createWorkspaceUI(ctx) {
       <div id="v2-filters" popover="auto">${categoryFilter}
       <select id="student-assignment-order" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select><button type="button" data-reset-category>恢复默认</button></div></div>`;
     // Preserve an expanded group when fresh data replaces the cached list.
+    let unbindFilters;
     let otherOpen=!t && !!main.querySelector('.work-other[open]');
     main.innerHTML = `<section class="paper workspace-home"${t?"":' data-student-assignments'}>${head("", t ? "作业管理" : "我的学习", t ? "" : state.classes.map((c) => c.name).join(" · "), t && !ctx.placeClassControl ? link("new", "新建作业", "primary") + link("trash","回收站","text-button") : "")}${t ? "" : `<div data-student-focus></div>`+courseTabs(subjects,subject,{all:true})+`<div data-course-summary></div>`}${toolbar}<div data-mock-tasks></div><p class="sr-only" id="assignment-count" role="status"></p><div id="task-workspace" ${t?"data-work-scroll":""}></div></section>`;
     if(!t){
@@ -471,11 +473,7 @@ export function createWorkspaceUI(ctx) {
       }
       const anchor=main.querySelector('[popovertarget="v2-filters"]');
       const filters=main.querySelector('#v2-filters');
-      filters.addEventListener('beforetoggle',()=>{
-        const r=anchor.getBoundingClientRect();
-        filters.style.left=Math.max(8,r.right-216)+'px';
-        filters.style.top=(r.bottom+6)+'px';
-      });
+      unbindFilters=bindActionMenu(anchor,filters,224);
     }
     if(!t)main.querySelector('[data-subject-switch]')?.setAttribute('data-phone-tools','');
     let closePreview, pendingSummary;
@@ -855,7 +853,7 @@ export function createWorkspaceUI(ctx) {
     const listScroll=t && main.id==='homework-main' ? $('#task-workspace') : main.id==='homework-main' ? document.scrollingElement : main;
     const saved=state.assignmentListPosition;
     if(saved){requestAnimationFrame(()=>{listScroll.scrollTop=saved.top;const target=main.querySelector('[href="'+CSS.escape(saved.href||'')+'"]');target?.focus({preventScroll:true});});}
-    state.viewCleanup=()=>{pendingSummary=null;closePreview?.(false);clearTimeout(watchTimer);sharedFilters?.destroy();state.assignmentListPosition={top:listScroll.scrollTop,href:document.activeElement?.getAttribute('href')};};
+    state.viewCleanup=()=>{unbindFilters?.();pendingSummary=null;closePreview?.(false);clearTimeout(watchTimer);sharedFilters?.destroy();state.assignmentListPosition={top:listScroll.scrollTop,href:document.activeElement?.getAttribute('href')};};
   }
   async function trash() {
     const { assignments } = await api("assignments?trash=1");

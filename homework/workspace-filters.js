@@ -28,11 +28,15 @@ export function mountWorkspaceFilters(host, {primary = [], search, extra = [], c
   row.append(toolbar, chips);
   host.append(row);
   more.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && more.open) {
+    if (event.key === 'Escape' && more.open && !event.isComposing) {
+      event.preventDefault();
       event.stopPropagation();
       more.open = false;
       summary.focus();
     }
+    if (event.key === 'Tab') requestAnimationFrame(() => {
+      if (!more.contains(document.activeElement)) more.open = false;
+    });
   });
   const onOutside = event => { if (!more.contains(event.target)) more.open = false; };
   document.addEventListener('click', onOutside);

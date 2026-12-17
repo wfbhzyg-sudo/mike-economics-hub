@@ -54,3 +54,14 @@ test('Student assignment carries course navigation without exposing answer keys 
   assert(!json.includes('SECRET'));assert(!json.includes('correctOptions'));assert.equal(safe.questions[0].id,'1');
   assert.equal(publicAssignment({...raw,libraryUnit:null,libraryCollection:'exam'}).libraryCollection,'exam');
 });
+
+test('Menus respect the centered phone shell, space above and a scrolled visual viewport',()=>{
+  const viewport={left:182,top:30,width:480,height:390};
+  const anchor={top:238,bottom:282,right:340};
+  const p=menuPlacement(anchor,{width:240,height:150},viewport);
+  assert.equal(p.left,190);
+  assert.equal(p.top+150,anchor.top-6);
+  const offscreen=menuPlacement({top:900,bottom:940,right:990},{width:520,height:510},viewport);
+  assert.equal(offscreen.width,464);
+  assert(offscreen.top>=38&&offscreen.top+offscreen.maxHeight<=412);
+});

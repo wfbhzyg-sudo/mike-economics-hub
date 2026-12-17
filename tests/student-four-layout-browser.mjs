@@ -89,6 +89,14 @@ async function check(browser,width,height,touch){
    await fits('.sp-start,.sp-seg,.sp-create-actions');
    if(await l('[data-view-mode=recent]').isVisible())await press('[data-view-mode=recent]');
    await l('.sp-recent-row').waitFor();await fits('.sp-recent-row,.sp-recent-main');
+   await press('[data-history]');await l('.sp-history[open]').waitFor();await capture('history');
+   await fits('.sp-history,.sp-history-body,.sp-history .sp-recent-row');
+   assert(await l('.sp-history').evaluate(e=>{
+     const x=s=>e.querySelector(s).getBoundingClientRect().left;
+     return Math.abs(x('h2')-x('.sp-recent-main'))<=2;
+   }));
+   await press('.sp-history [data-close]');await wait(250);
+   assert(await l('[data-history]').evaluate(e=>e===document.activeElement));
    await p.goto(base+'assignments');await l('.assignment-card').waitFor();await wait(450);await press('[data-filter=done]');await l('.card-score').waitFor();
    // Mix every correction state and a long title in the same queue.
    await p.evaluate(async()=>{

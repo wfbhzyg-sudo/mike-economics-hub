@@ -840,3 +840,6 @@ body[data-exam-veiled="true"] .sp-run :is(.mcq-question, .mcq-answerbar) {
     color: #17324d;
   }
 }
+
+.sp-dialog.sp-history {scroll-padding-top:74px}
+.sp-dialog.sp-history [data-close] {min-width:44px;min-height:44px;flex:none}

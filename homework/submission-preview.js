@@ -1,6 +1,6 @@
 import {phoneMenuQuery} from './phone-layout.js';
 import {classKey} from './course-scope.js';
-import {anchorWorkspacePopover} from './workspace-popover.js';
+import {anchorWorkspacePopover} from './workspace-popover.js?v=menus-20261217';
 
 const bandLabels = ['≥80%', '60–<80%', '40–<60%', '20–<40%', '<20%'];
 const extraLabels = {review:'已交待出分', returned:'待重交', unrecorded:'待录分', conflict:'待核分'};
