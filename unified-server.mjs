@@ -24,6 +24,7 @@ pages.add('homework/student-workspace.css');
 pages.add('homework/student-v2.css');
 pages.add('homework/student-v2.js');
 pages.add('homework/student-analytics.js');
+pages.add('homework/correction-status.js');
 pages.add('homework/ink-export.js');
 pages.add('homework/voice-correction.js');
 pages.add('homework/voice-correction.css');
@@ -93,6 +94,9 @@ async function readStaticSession(req){
   return user;
 }
 const deskShell=(await readFile(resolve(root,'desk.html'),'utf8')).match(/<main id="desk"[\s\S]*?<\/main>/)[0];
+// Only the static bootstrap is hashed. Personalized data stays in the non-executable JSON node.
+const studentStart=(await readFile(resolve(root,'homework/student-start.js'),'utf8')).replaceAll('\r\n','\n');
+const startHash=createHash('sha256').update(studentStart).digest('base64');
 const notebookEnabled=process.env.NOTEBOOK_HOME_ENABLED!=='0';
 const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Cache-Control','no-store');
@@ -210,7 +214,13 @@ const server=http.createServer(async(req,res)=>{
    let html=textEntry?textEntry.utf8:await readFile(file,'utf8');
    if(identity){
      const json=JSON.stringify(identity).replaceAll('<','\\u003c');
-     html=html.replace('<!--homework-identity-->',()=>'<script type="application/json" id="homework-identity">'+json+'</script>');
+     let start='';
+     if(identity.user.role==='student'){
+       const policy=res.getHeader('Content-Security-Policy');
+       res.setHeader('Content-Security-Policy',policy.replace("script-src 'self'",`script-src 'self' 'sha256-${startHash}'`));
+       start='<script>'+studentStart+'</script>';
+     }
+     html=html.replace('<!--homework-identity-->',()=>'<script type="application/json" id="homework-identity">'+json+'</script>'+start);
    }
    if(signed.role==='student')html=html.replace('<body>','<body data-student-v2>');
    res.setHeader('Cache-Control','private, no-store');

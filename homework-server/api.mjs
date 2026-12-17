@@ -112,6 +112,26 @@ export function publicAssignment(a, cards=false) {
   deletedAt: a.deletedAt || null,
   };
 }
+function studentClass(x){
+  return {id:x.id,name:x.name,...(x.managed?{managed:true,course:x.course,courseName:x.courseName}:{})};
+}
+function studentAssignments(all,rows,user,cards){
+  const attempts=new Map();
+  for(const attempt of rows){
+    if(attempt.submittedId || (attempt.returnedFrom && !attempt.startedAt))continue;
+    const key=`${attempt.assignmentId}:${attempt.version}`;
+    if(!attempts.has(key))attempts.set(key,attempt);
+  }
+  return all.map(a=>{
+    const attempt=attempts.get(`${a.id}:${a.version}`);
+    return {...publicAssignment(studentTiming(a,user.id),cards),classIds:audienceClasses(a,user),
+      attemptProgress:attemptProgress(attempt,a.rubric||[])};
+  });
+}
+function progressCard({assignmentId,submissionId,questionId,progressStatus,status,correctionIntake,verification}){
+  return {assignmentId,submissionId,questionId,progressStatus,status,correctionIntake,
+    verification:verification?{id:verification.id,status:verification.status,revision:verification.revision}:null};
+}
 function submissionCard(s) {
   const grade=s.publishedGrade;
   return {id:s.id,assignmentId:s.assignmentId,status:s.status,createdAt:s.createdAt,updatedAt:s.updatedAt,
@@ -810,7 +830,7 @@ export async function createHomework({externalAuth} = {}) {
             json(res, {
               classes: (await availableClasses())
                 .map((x) =>
-                  user.role === "teacher" ? x : { id: x.id, name: x.name, ...(x.managed?{managed:true,course:x.course,courseName:x.courseName}:{}) },
+                  user.role === "teacher" ? x : studentClass(x),
                 ),
             }),
             true
@@ -859,12 +879,35 @@ export async function createHomework({externalAuth} = {}) {
           const [visible,submissions]=await Promise.all([db.studentAssignments(user,c),db.find('submission',{studentId:user.id},c)]);
           const known=new Set(visible.map(a=>a.id));
           const historical=[...new Set(submissions.filter(s=>s.status!=='draft'&&!known.has(s.assignmentId)).map(s=>s.assignmentId))];
-          return {assignments:[...visible,...await db.getMany(historical,c,'assignment')],submissions};
+          return {assignments:[...visible,...await db.getMany(historical,c,'assignment')],submissions,visible};
         }
         const allAssignments=await db.find('assignment',{teacherId:user.id},c);
         const submissions=await db.find('submission',{assignmentId:allAssignments.map(a=>a.id)},c);
         return {assignments:allAssignments,submissions};
       };
+      // First student visit only. Reuse one authorized read of work and reviews for
+      // both the per-receipt progress and the cross-course, de-duplicated badge.
+      if(method==='GET' && route.join('/')==='student-home'){
+        assert(user.role==='student','仅学生可查看',403);
+        res.setHeader('Cache-Control','private, no-store');
+        const scope={studentId:user.id},classes=await availableClasses();
+        const [work,reviews,attempts,agenda,notes,exams]=await Promise.all([
+          accessibleWork(),correctionReview.reviews(scope),db.find('mcq-attempt',scope),
+          studentAgenda(db,user,Date.now(),effectiveZeros,classes),
+          db.find('mistake-note',scope),db.find('self-practice-attempt',{...scope,status:'submitted'})
+        ]);
+        const recovered=applyRecovery(work.submissions,reviews,work.assignments);
+        const byQuestion=new Map(reviews.map(r=>[JSON.stringify([r.submissionId,r.questionId]),r]));
+        const verified=m=>attachReview(m,byQuestion.get(JSON.stringify([m.submissionId||m.assignmentId,m.questionId])));
+        const rows=mistakeRows(work.submissions,work.assignments,notes,[],{dashboard:true}).map(verified);
+        const groups=groupMistakes([...rows,...mockMistakes(exams,notes,[]).map(verified)]);
+        // Historical papers are needed to interpret old grades, never to grant current access.
+        return (json(res,{
+          userId:user.id,classes:classes.map(studentClass),assignments:studentAssignments(work.visible,attempts,user,true),
+          submissions:recovered.map(submissionCard),tasks:agenda.tasks,mistakes:rows.map(progressCard),
+          pendingCount:pendingGroupCount(groups)
+        }),true);
+      }
       if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
         teacher();const a=await requireAssignment(route[1],user),key='review-links:'+hash(a.id);
         if(method==='GET'){const binding=await db.get(key)||{defaults:[],questions:[],revision:0};return (json(res,{catalog:BOOKSELF_CHAPTERS,revision:binding.revision,defaults:binding.defaults,questions:(a.rubric||[]).map(q=>{const saved=binding.questions.find(r=>r.id===q.id&&r.fingerprint===questionFingerprint(q));return {id:q.id,prompt:q.prompt||'',knowledge:q.knowledge||'',fingerprint:questionFingerprint(q),chapters:saved?.chapters??null,...reviewLinksFor(q,a,binding)};})}),true);}
@@ -1202,8 +1245,7 @@ export async function createHomework({externalAuth} = {}) {
         }
         const insights=user.role==='student'?(await db.find('insight-report',{studentId:user.id})).filter(r=>r.status==='published'&&r.audience?.kind==='student').map(r=>({id:r.id,scope:r.scope,dataVersion:r.dataVersion,templateVersion:r.templateVersion,headline:r.headline,stats:r.stats,metrics:r.metrics,evidence:r.evidence,status:r.status,source:r.source,observations:r.observations,nextSteps:r.nextSteps,limitations:r.limitations,publishedAt:r.publishedAt})).slice(0,3):[];
         if(user.role==='student' && url.searchParams.get('view')==='home'){
-          const progress=mistakes.map(({assignmentId,submissionId,questionId,progressStatus,status,correctionIntake,verification})=>
-            ({assignmentId,submissionId,questionId,progressStatus,status,correctionIntake,verification:verification?{id:verification.id,status:verification.status,revision:verification.revision}:null}));
+          const progress=mistakes.map(progressCard);
           const counts=url.searchParams.get('mistakeBook')==='1'?{pendingCount:pendingGroupCount(mistakes)}:{};
           return (json(res,{...counts,insights,mistakes:progress,submissions:submissions.map(submissionCard)}),true);
         }
@@ -1474,17 +1516,7 @@ export async function createHomework({externalAuth} = {}) {
             return (json(res, {assignments}), true);
           }
           const all = await db.studentAssignments(user);
-          const attempts=new Map();
-          for(const attempt of await db.find('mcq-attempt',{studentId:user.id})){
-            if(attempt.submittedId || (attempt.returnedFrom && !attempt.startedAt))continue;
-            const key=`${attempt.assignmentId}:${attempt.version}`;
-            if(!attempts.has(key))attempts.set(key,attempt);
-          }
-          const assignments=all.map(a=>{
-            const attempt=attempts.get(`${a.id}:${a.version}`);
-            return {...publicAssignment(studentTiming(a,user.id),url.searchParams.get("view")==="cards"),classIds:audienceClasses(a,user),
-              attemptProgress:attemptProgress(attempt,a.rubric||[])};
-          });
+          const assignments=studentAssignments(all,await db.find('mcq-attempt',{studentId:user.id}),user,url.searchParams.get("view")==="cards");
           return (json(res,{assignments}),true);
         }
         if (method === "POST" && !route[1]) {
