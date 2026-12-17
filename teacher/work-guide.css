@@ -336,3 +336,12 @@ body[data-section=mock-stats] .mock-filter-dialog footer [data-reset-mock]{margi
  body[data-section=mock-stats] .study-stats>.study-stat-filter{justify-content:space-between;justify-self:stretch}
  body[data-section=mock-stats] .study-stat-filter .mock-range-trigger{max-width:54vw}
 }
+
+/* Portrait tablet pages can scroll the document when the class list grows. */
+html[data-ui-mode=tablet] body[data-section=guide]>.tw-shell>.tw-sidebar{
+ position:sticky;top:48px;align-self:start;height:calc(100dvh - 48px);min-height:0
+}
+body[data-section=bank] .paper-builder .pb-scroll{scroll-padding-block:14px}
+@media(min-width:1000px) and (min-height:800px){
+ body[data-section=bank] .paper-builder[open]{max-height:min(94dvh,900px)}
+}
