@@ -59,7 +59,7 @@ $('rooms').onchange=run(async()=>{
 });
 $('issue-invite').onclick=run(async()=>{const room=$('rooms').value,r=await api('course-reports/invite',{room});
  if(room!==$('rooms').value)return;const url=new URL(r.path,location.origin);$('invitation').href=url;$('invitation').hidden=false;
- try{await navigator.clipboard.writeText(url.href);$('status').textContent='链接已复制，14 天内限受任班主任登录查看';}
+ try{await navigator.clipboard.writeText(url.href);$('status').textContent=r.permanent?'链接已复制，任命有效期内可长期使用，仅限对应班主任登录查看':'链接已复制，14 天内限受任班主任登录查看';}
  catch{$('status').textContent='专属链接已生成，可长按复制';}});
 $('revoke-invite').onclick=run(async()=>{await api('course-reports/revoke-invite',{room:$('rooms').value});$('invitation').hidden=true;$('status').textContent='已撤销该邀请';});
 let after='';

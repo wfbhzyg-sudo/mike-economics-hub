@@ -774,7 +774,7 @@ export async function createHomework({externalAuth} = {}) {
       if(route.join('/')==='homeroom-links' && ['GET','POST'].includes(method)){
         teacher();
         const {manageShares}=await import('./homeroom-share.mjs');
-        return (json(res,await manageShares({db,teacherId:user.id,availableStudents,method,input:method==='POST'?await body(req,4096):null,encrypt,decrypt})),true);
+        return (json(res,await manageShares({db,teacherId:user.id,availableStudents,method,permanent:externalAuth?.platformOwner?.(auth.signed)===true,input:method==='POST'?await body(req,4096):null,encrypt,decrypt})),true);
       }
       if(route[0]==='live'){
         return await live({req,res,route,method,url,body,json,rate,user,availableStudents,classes:await availableClasses()});
