@@ -31,3 +31,14 @@ test('numeric agreement alone cannot confirm a proposed photo crop',async()=>{
   const verify=confirmed=>verifyPaperRegions({image,items,proposed,model:async()=>({confirmed})});
   assert.deepEqual(await verify(['Q02']),[]);assert.deepEqual(await verify(['Q01']),[proposed[0]]);
 });
+
+test('paper recognition only suggests valid, clearly transcribed choices on confirmed crops',async()=>{
+  const image=await sharp({create:{width:200,height:300,channels:3,background:'white'}}).jpeg().toBuffer();
+  const items=['single','multiple','single','single'].map((choiceMode,i)=>({tag:'Q0'+(i+1),
+    question:{type:'choice',choiceMode,prompt:'A particular apple producer opens a second orchard.',options:[{label:'A'},{label:'B'}]}}));
+  const proposed=items.map(({tag})=>({tag,box:[0,0,1,1]}));
+  const run=choices=>verifyPaperRegions({items,image,proposed,model:async()=>({confirmed:['Q01','Q02','Q03'],choices})});
+  assert.deepEqual(await run({Q01:'b',Q02:'BA',Q03:'C',Q04:'B'}),[
+    {...proposed[0],suggestedChoice:'B'},{...proposed[1],suggestedChoice:'AB'},proposed[2]]);
+  assert.deepEqual(await run({Q01:'AB',Q02:'AA',Q03:['B']}),proposed.slice(0,3));
+});

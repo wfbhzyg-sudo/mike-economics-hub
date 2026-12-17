@@ -260,6 +260,7 @@ body[data-section=guide] .tw-page:has(.guide) .tw-page-heading{display:none}
  .guide .guide-foot a{padding-inline:6px}
 }
 /* Keep the entire scroll surface between the two fixed phone bars. */
+html[data-ui-mode=phone] body[data-phone-shell=teacher][data-phone-list]:is([data-section=classes],[data-section=library],[data-section=mock-stats],[data-section=games],[data-section=bank]) .tw-page,
 html[data-ui-mode=phone] body[data-phone-shell=teacher][data-section=guide] .tw-page:has(.guide){
  height:calc(100dvh - 42px - var(--phone-dock-h,49px)) !important;
  min-height:0 !important;
@@ -283,4 +284,55 @@ html[data-ui-mode=phone] body[data-section=guide][data-compact-detail]>.tw-brand
 html[data-ui-mode=phone] body[data-section=guide][data-compact-detail]>.tw-brand>#teacher-class-slot{
  min-width:0;
  flex:1 1 0;
+}
+
+/* Shared controls on the detail views opened from the teaching guide. */
+body[data-section=classes] .tw-page :is([data-manage],.class-settings summary,[data-copy]),
+body[data-section=mock-stats] .tw-page .mock-range-trigger{
+ background:#fff;color:#173451;border:1px solid #cbd6df;border-radius:8px;
+ font-weight:600;min-height:36px;padding:6px 12px;text-decoration:none;
+}
+body[data-section=classes] .tw-page [data-copy]{min-height:32px;padding:3px 10px}
+body[data-section=classes] .tw-page .class-roster-title-row{justify-content:space-between;gap:8px;flex-wrap:wrap}
+body[data-section=games] .tw-page .tw-tabs{gap:4px;flex-wrap:wrap;height:auto}
+body[data-section=games] .tw-page .tw-tabs a{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;min-height:40px}
+body[data-section=mock-stats] .tw-page :is([data-mock-view],.mock-summary summary){min-height:36px}
+body[data-section=analytics] #lo-page #lo-matrix .lo-student-link{
+ height:auto;line-height:1.4;white-space:normal;overflow-wrap:anywhere
+}
+body[data-section=analytics] .tw-page :is(.lo-card-main,.lo-profile-row-main) strong{
+ white-space:normal;overflow-wrap:anywhere;line-height:1.5;
+}
+body[data-section=analytics] .lo-card-main .lo-band-pill{white-space:nowrap}
+@media(hover:hover){
+ body[data-section=classes] .tw-page :is([data-manage],.class-settings summary,[data-copy]):hover,
+ body[data-section=mock-stats] .tw-page .mock-range-trigger:hover{border-color:#688699;background:#eff5fa}
+}
+@media(pointer:coarse){
+ body[data-section=mock-stats] .tw-page :is([data-mock-view],.mock-summary summary,.mock-range-trigger),
+ body[data-section=classes] .tw-page :is([data-manage],.class-settings summary){min-height:40px}
+}
+
+body[data-section=bank] .paper-builder .pb-topic-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
+body[data-section=bank] .paper-builder .pb-topic{padding:7px 9px;gap:8px}
+body[data-section=bank] .paper-builder .pb-topic span{flex:none;font-weight:650}
+body[data-section=bank] .paper-builder .pb-topic small{white-space:normal;overflow-wrap:anywhere;line-height:1.45;font-size:12px}
+body[data-section=mock-stats] .mock-filter-dialog footer button{
+ border:1px solid #cad6df;border-radius:8px;min-height:42px;background:white;color:#18374d;
+ font-size:13px;font-weight:600;padding:6px 12px;cursor:pointer;
+}
+body[data-section=mock-stats] .mock-filter-dialog footer [data-apply-range]{background:#15354b;color:#fff;border-color:#15354b}
+body[data-section=mock-stats] .mock-filter-dialog footer [data-reset-mock]{margin-right:auto;padding-inline:4px;border-color:transparent}
+@media(max-width:700px){
+ body[data-section=mock-stats] .study-stats>.study-stat-filter{flex-wrap:nowrap;gap:4px}
+ body[data-section=mock-stats] .study-stat-filter .study-scope-row{flex:0 0 auto}
+ body[data-section=mock-stats] .study-stat-filter .mock-range-tools{display:block}
+ body[data-section=mock-stats] .study-stat-filter .mock-range-trigger{max-width:24vw;padding-inline:8px}
+}
+@media(max-width:370px){
+ body[data-section=mock-stats] .mock-filter-dialog{padding:14px}
+ body[data-section=mock-stats] .mock-filter-dialog footer button{padding-inline:9px}
+ body[data-section=mock-stats] .study-stats{grid-template-areas:"views views" "filters filters" "summary summary" "status status" "data data"}
+ body[data-section=mock-stats] .study-stats>.study-stat-filter{justify-content:space-between;justify-self:stretch}
+ body[data-section=mock-stats] .study-stat-filter .mock-range-trigger{max-width:54vw}
 }

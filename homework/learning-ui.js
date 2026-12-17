@@ -8,7 +8,7 @@ import {confirmAction, openWorkspaceDialog} from './workspace-dialogs.js';
 import {showCorrectionHistory} from './student-correction-history.js';
 import {mountRecall} from './student-actions.js';
 import {mountFrqParts} from './frq-parts.js';
-import {mountMistakeDesk} from './mistake-desk.js';
+import {mountMistakeDesk} from './mistake-desk.js?v=upload-1217';
 import {publicationTime} from './assignment-navigation.js';
 import {unitCourse} from './subject-catalog.js';
 import {verificationMarkup} from './learning-evidence.js';
@@ -446,7 +446,7 @@ export function createLearningUI(ctx){
   }
   let subject=requested?subjectOf(requested):scopedEntry?subjectOf(scopedEntry):pendingEntry||pickBook?subjects[0]:selectedCourse(state.user.id,subjects,defaultSubject),visibleRows=[];
   main.innerHTML=`<section class="v3-inbox" aria-label="错题本">
-    <header class="v3-focus"><strong data-focus-copy></strong><button type="button" id="topic-start"></button></header>
+    <header class="v3-focus"><strong data-focus-copy></strong><span class="v3-start"><button type="button" data-upload-corrections><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>上传订正</button><button type="button" id="topic-start"></button></span></header>
     <div class="v3-control">
       ${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}
       <nav class="md-topics" aria-label="章节"></nav>

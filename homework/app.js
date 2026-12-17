@@ -987,13 +987,16 @@ function reviews(assignmentId) {
   if(teacher && assignmentId==='published'){
     const publishedIds=new Set(rows.filter(s=>s.status==='published'&&s.publishedGrade).map(s=>s.assignmentId));
     const works=state.assignments.filter(a=>publishedIds.has(a.id)).sort((a,b)=>String(b.dueAt||b.createdAt||'').localeCompare(String(a.dueAt||a.createdAt||'')));
-    const classes=state.classes.filter(c=>works.some(a=>a.classIds.includes(c.id)));
+    const requested=embedded&&embeddedContext.historyClassId;
+    const current=requested&&state.classes.find(c=>discussionClassKey(c.id)===discussionClassKey(requested));
+    const classes=state.classes.filter(c=>c===current||works.some(a=>a.classIds.includes(c.id)));
     const scope=viewMemory('review-history:'+state.user.id);
     const options=classes.map(c=>'<option value="'+h(c.id)+'">'+h(c.name)+'</option>').join('');
-    main.innerHTML=`<section class="paper">${head('','已出分作业','',link('reviews','待处理'))}${classes.length>1?'<label class="roster-class-label">班级 <select id="review-history-class"><option value="">全部班级</option>'+options+'</select></label>':''}<div id="review-history-list" data-work-scroll></div></section>`;
+    main.innerHTML=`<section class="paper">${head('','已出分作业','',embedded?'':link('reviews','待处理'))}${classes.length>1||current?'<label class="roster-class-label">班级 <select id="review-history-class"><option value="">全部班级</option>'+options+'</select></label>':''}<div id="review-history-list" data-work-scroll></div></section>`;
     const select=$('#review-history-class');
+    if(select&&current){select.value=current.id;scope.set({class:current.id,listTop:0});}
+    else if(select&&classes.some(c=>c.id===scope.get('class','')))select.value=scope.get('class','');
     if(embedded)embeddedContext.placeClassControl?.(select);
-    if(select && classes.some(c=>c.id===scope.get('class','')))select.value=scope.get('class','');
     function draw(){
       const classId=select?.value||'';
       const visible=works.filter(a=>!classId||a.classIds.includes(classId));
@@ -1434,7 +1437,7 @@ function routeTools(route) {
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
   if (route==='self-practice') return import('./self-practice.js?v=pause-20261217');
   if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=feedback-20261217');
-  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=menus-20261217');
+  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=upload-1217');
   return null;
 }
 async function render(scroll = true, opening=null) {

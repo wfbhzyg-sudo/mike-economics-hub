@@ -399,11 +399,12 @@ export async function renderMockStatistics({main,api,state,initialView,placeClas
   }
   let serial=0,drawer,stopScan,ascending=memory.get('ascending',false),zeroOnly=memory.get('zeroOnly',false);
 
-  const saved=state.lastHash==='#guide'&&state.classId?
+  const saved=(state.lastHash==='#guide'||!state.lastHash&&state.guideReturn)&&state.classId?
     {classId:initial.classes.find(c=>classKey(c.id)===classKey(state.classId))?.id||''}:memory.get('filters',{});
   for(const key of ['classId','course','from','to','topic','timer']){
     if(typeof saved[key]==='string')form.elements[key].value=saved[key];
   }
+  classControl.dispatchEvent(new Event('guide-select'));
   const mobileView=['topics','attempts'].includes(initialView)?initialView:memory.get('mobileView','attempts')==='topics'?'topics':'attempts';
   const grid=root.querySelector('.study-stat-grid');
   function chooseView(value){
