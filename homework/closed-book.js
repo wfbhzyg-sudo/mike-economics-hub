@@ -38,7 +38,7 @@ export async function exitExamFullscreen(){
     else if(typeof document.webkitExitFullscreen==='function')await document.webkitExitFullscreen();
   }catch{}
 }
-export function guardLesson(host,course,topic,reload){
+export function guardLesson(host,course,topic,reload,onBlocked){
   monitorExam();
   host.dataset.examFocus='';
   // Preserve the old state across repeat responses on the same host.
@@ -53,7 +53,8 @@ export function guardLesson(host,course,topic,reload){
     const locked=scopes.some(s=>(!course||s.course===course)&&(!topic||!s.topics?.length||s.topics.includes(topic)));
     if(locked){
       host.dataset.examBlocked='';
-      if(host.textContent!==examFocusMessage)host.textContent=examFocusMessage;
+      if(onBlocked)onBlocked(scopes);
+      else if(host.textContent!==examFocusMessage)host.textContent=examFocusMessage;
     }else if(needsLoad||host.hasAttribute('data-exam-blocked')){
       needsLoad=false;
       delete host.dataset.examBlocked;

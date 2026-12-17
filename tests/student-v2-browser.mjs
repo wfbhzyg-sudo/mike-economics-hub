@@ -22,7 +22,7 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
   p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
   p.on('pageerror',err=>errors.push(err.stack||err.message));
   let attachment,submission,draft,exports=0;
-  const records=new Map([['sub0001',{id:'sub0001',studentId:'s01',assignmentId:'a01',publishedGrade:true,rubricSnapshot:[{id:'q5'}]}]]);
+  const records=new Map([['sub0001',{id:'sub0001',studentId:'s01',assignmentId:'a01',publishedGrade:true,rubricSnapshot:[{id:'q5'},{id:'round1'},{id:'round2'}]}]]);
   const library=createLibrary({
     requireAssignment:async id=>({id}),
     db:{get:async id=>records.get(id),put:async(_,n)=>records.set(n.id,n),tx:fn=>fn({})},
@@ -124,7 +124,13 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     assert.deepEqual(order,['#assignments','#grades','#mistakes','#library','#self-practice']);
     assert.equal(await p.locator('[data-filter=correct]').count(),0);
     await click('[popovertarget=v2-filters]');await l('#v2-filters:popover-open').waitFor();await shot('filters');
-    await click('[popovertarget=v2-filters]');await click('[data-filter=done]');await click('[href="#result/sub0001"]');
+    await l('#assignment-category').selectOption({index:1});
+    await l('#student-assignment-order').selectOption('asc');
+    await p.keyboard.press('Escape');
+    await l('[popovertarget=v2-filters][data-active]').waitFor();
+    await click('[popovertarget=v2-filters]');await click('[data-reset-category]');
+    assert.equal(await l('#assignment-category').inputValue(),'');
+    await click('[data-filter=submitted]');await click('[data-filter=done]');await click('[href="#result/sub0001"]');
     await l('.v2-receipt .primary').waitFor();await shot('receipt');
     const count=async()=>Number((await l('.v2-context a').textContent()).match(/\d+/)?.[0]);
     const before=await count();
@@ -135,8 +141,20 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     await click('[data-correct-choice=B]');await click('.correction-modes [data-mode=ink]');
     const canvas=l('[data-ink-host] canvas.ink-canvas');
     await canvas.waitFor();await shot('editor');
+    if(width<768){
+      await click('.mobile-correction-tools .mobile-tool-toggle');
+      await shot('tools');
+      const hits=await p.locator('.mobile-tool-list button:visible').evaluateAll(items=>items.map(b=>{
+        const r=b.getBoundingClientRect();
+        return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      }));
+      assert.ok(hits.length>=4&&hits.every(Boolean));
+      await click('.mobile-correction-tools .mobile-tool-toggle');
+    }
     if(width===834){
+      const left=(await l('.md-list-toggle').boundingBox()).x;
       await click('.md-list-toggle');await l('.md-panes[data-hide-rail]').waitFor();await shot('fold');
+      assert.ok(Math.abs((await l('.md-list-toggle').boundingBox()).x-left)<2);
       await click('.md-list-toggle');
     }
     await click('[aria-label="订正附件"]');await l('.correction-files:popover-open').waitFor();await shot('files');
@@ -184,6 +202,7 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     await p.waitForTimeout(380);
     await click('#dock a[href="#grades"]');await l('[data-point]').waitFor();await shot('analytics');
     assert.equal(await p.locator('.gj-work').count(),0);
+    await click('[data-open-grade]');await l('.v2-receipt .v2-score').waitFor();await click('[aria-label=关闭回执]');
     await click('[data-point]');await l('.v2-receipt .v2-score').waitFor();await click('[aria-label=关闭回执]');
     await l('[data-bill]').scrollIntoViewIfNeeded();await shot('bill');
     await click('[data-chapters] a[href^="#library"]');await l('.v2-review').waitFor();await shot('course');
@@ -197,7 +216,44 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
       await l('[data-topic="2.14"]').waitFor();
       assert.ok(await l('[data-topic="2.14"]').evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('.sp-create-actions').getBoundingClientRect().top));
       await click('[data-view-mode=recent]');await l('.sp-recent').waitFor();await shot('recent');await click('[data-view-mode=create]');}
+    assert.ok(await l('#sp-rules').isVisible());
     await click('[data-weak-topics]');await click('#dock a[href="#mistakes"]');await l('.mistake-row').waitFor();await shot('mistakes');
+    // The last answer leaves the pending list. Check the summary as well as both writes.
+    const learning=await (await p.request.get(base+'/api/homework/learning?mistakeBook=1')).json();
+    const example=learning.mistakes.find(m=>m.assignmentId==='a01'&&m.questionId==='q5');
+    const pair=[1,2].map(n=>({...example,questionId:'round'+n,questionNumber:n,corrections:[],occurrences:[],status:'todo',progressStatus:'todo'}));
+    const drafts=new Map(), submitted=[];
+    await p.route('**/api/homework/learning?**',r=>r.fulfill({json:{...learning,mistakes:pair,pendingCount:2-submitted.length}}));
+    await p.route(/\/api\/homework\/mistakes\/a01\/round[12](?:\/draft)?$/,r=>{
+      const req=r.request(),path=new URL(req.url()).pathname;
+      const item=pair.find(m=>path.includes('/'+m.questionId));
+      if(path.endsWith('/draft')){
+        if(req.method()==='PUT')drafts.set(item,{...req.postDataJSON(),revision:(drafts.get(item)?.revision||0)+1});
+        return r.fulfill({json:{draft:drafts.get(item)||null}});
+      }
+      const payload=req.postDataJSON();
+      submitted.push([item.questionId,payload.choice,payload.correction]);
+      const note={status:'review',revision:2,corrections:[{id:item.questionId,createdAt:new Date().toISOString(),...payload}]};
+      const verification={status:'manual',revision:1,id:'review-'+item.questionId};
+      Object.assign(item,note,{progressStatus:'review',verification});
+      return r.fulfill({json:{note,verification}});
+    });
+    await click('.v2-context a');await l('#topic-start:has-text("订正 2 题")').waitFor();
+    await click('#topic-start');
+    for(const n of [1,2]){
+      await l('.correction-question-nav[data-position="'+n+' / 2"]').waitFor({state:'attached'});
+      if(width<768)await click('[data-pane=edit]');
+      await click('[data-mode=text]');await click('[data-correct-choice=B]');
+      await l('[name=correction]').fill('订正理由 '+n);
+      await click('[data-mode=photo]');await click('[data-mode=text]');
+      assert.equal(await l('[name=correction]').inputValue(),'订正理由 '+n);
+      if(n===2)assert.equal(await l('[data-correction-save=next]').isVisible(),false);
+      await click(n===1?'[data-correction-save=next]':'[data-correction-save=stay]');
+    }
+    await l('#topic-progress:has-text("待订正 0 题 · 待验收 2 题")').waitFor();
+    assert.equal(await p.locator('.mistake-row').count(),0);
+    assert.deepEqual(submitted,[['round1','B','新答案：B\n订正理由 1'],['round2','B','新答案：B\n订正理由 2']]);
+    await shot('completed');
     await p.goto(base+'/teacher/#work/assignments');await l('.assignment-management-row').waitFor();await shot('teacher');
     assert.equal(await p.locator('[data-student-v2]').count(),0);
     assert.deepEqual(errors,[]);

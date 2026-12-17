@@ -1,4 +1,5 @@
-import {returnedOnlyBlocked} from './choice-correction.js';
+import {needsCorrection} from './learning-model.js';
+export {needsCorrection};
 import {unitIdentity,topicUnitNumber} from './subject-catalog.js';
 import {courseLabel,subjectSwitcher} from './course-scope.js';
 
@@ -57,8 +58,8 @@ export function mistakeTopicOptions(scoped) {
     !a ? 1 : !b ? -1 : a.localeCompare(b, 'en', {numeric:true}));
 }
 
-export const needsCorrection = row => !returnedOnlyBlocked(row.correctionIntake,row.verification?.status) && (row.progressStatus || row.status || 'todo') === 'todo';
-const needsVerification = row => ['queued','running','manual'].includes(row.verification?.status);
+
+export const needsVerification = row => ['queued','running','manual'].includes(row.verification?.status);
 
 // Count a bank question once per state. Its two assignment submissions can be at different stages.
 export function topicWorkCounts(groups) {

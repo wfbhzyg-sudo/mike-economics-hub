@@ -1,7 +1,7 @@
 import {handdrawnIcon as icon} from './handdrawn-icons.js';
 import {studentInvitations,classroomCodeButton} from '../assets/live/entry.js';
 import {courseLabel,assignmentCourse} from './course-scope.js';
-import {correctionCounts} from './learning-model.js';
+import {needsCorrection,pendingGroupCount} from './learning-model.js';
 import {scoreBadge} from './score-bands.js';
 import {correctionBlockReason} from './choice-correction.js';
 import {paperDownload} from './paper-download.js';
@@ -14,8 +14,7 @@ export const studentPages=[
 export function pending(rows,aid,sid){
   return rows.flatMap(m=>[m,...(m.occurrences||[])]).filter(m=>
     (!aid||m.assignmentId===aid)&&(!sid||!m.submissionId||sid===m.submissionId)&&
-    !['passed','queued','manual','running'].includes(m.verification?.status)&&
-    (m.verification?.status==='revise'||correctionCounts([m]).open));
+    needsCorrection(m));
 }
 
 export function studentShell({main,dock,state,api,post,h,account}){
@@ -23,7 +22,7 @@ export function studentShell({main,dock,state,api,post,h,account}){
   const events=new AbortController(), options={signal:events.signal};
   const tools=document.createElement('div');
   tools.className='v2-context';
-  tools.innerHTML='<strong></strong><div class="v2-courses"></div><a href="#mistakes" hidden></a>';
+  tools.innerHTML='<strong></strong><div class="v2-courses"></div><a href="#mistakes?pending=1" hidden></a>';
   header.prepend(tools);
   const live=document.createElement('div');
   live.className='v2-live';
@@ -58,8 +57,8 @@ export function studentShell({main,dock,state,api,post,h,account}){
   }
   const bodyWatch=new MutationObserver(applyShellState);
   bodyWatch.observe(document.body,{attributes:true,attributeFilter:['data-mcq-active','class']});
-  function numbers(rows){
-    const n=new Set(pending(rows).map(m=>JSON.stringify([m.assignmentId,m.questionId]))).size;
+  function numbers(rows,n=pendingGroupCount(rows)){
+    badge.setAttribute('aria-label','查看全部学科待订正的 '+n+' 题');
     badge.hidden=!n;badge.textContent='待订正 '+n+' 题';
     dock.querySelector('[href="#mistakes"]')?.toggleAttribute('data-pending',!!n);
   }
@@ -68,8 +67,8 @@ export function studentShell({main,dock,state,api,post,h,account}){
     const id=++tick;
     const run=(async()=>{
       try{
-        const {mistakes}=await api('learning?view=home&mistakeBook=1');
-        if(tick===id){lastRefreshAt=Date.now();numbers(mistakes);}
+        const {mistakes,pendingCount}=await api('learning?view=home&mistakeBook=1');
+        if(tick===id){lastRefreshAt=Date.now();numbers(mistakes,pendingCount);}
       }catch{/* Retain the last confirmed count when offline. */}
       finally{if(refreshInFlight===run)refreshInFlight=null;}
     })();
@@ -85,18 +84,19 @@ export function studentShell({main,dock,state,api,post,h,account}){
       buttons.push(only);
     }
     select.disabled=buttons.length===1;
+    header.toggleAttribute('data-single-course',select.disabled);
     const selected=b=>b.matches('[aria-pressed=true],[aria-selected=true]');
     select.replaceChildren(...buttons.map((b,i)=>new Option(b.textContent,String(i),false,selected(b))));
     select.hidden=!buttons.length;
     select.onchange=()=>buttons[select.selectedIndex]?.click();
     pills.replaceChildren(...buttons.map(b=>{
-      const p=document.createElement('button');p.textContent=b.textContent;p.disabled=b.disabled;
+      const p=document.createElement('button');p.textContent=b.textContent;p.disabled=b.disabled||select.disabled;
       p.setAttribute('aria-pressed',String(selected(b)));p.onclick=()=>b.click();return p;
     }));
     header.toggleAttribute('data-many',buttons.length>4);
   }
   window.addEventListener('student:correction',()=>void refresh(true),options);
-  window.addEventListener('student:mistakes-data',e=>{if(Array.isArray(e.detail)){lastRefreshAt=Date.now();numbers(e.detail);}},options);
+  window.addEventListener('student:mistakes-data',e=>{if(Array.isArray(e.detail)){++tick;refreshInFlight=null;lastRefreshAt=Date.now();numbers(e.detail);}},options);
   window.addEventListener('hashchange',()=>sheet?.close(),options);
   function open(id,mock=false){
     sheet?.close();
@@ -168,13 +168,18 @@ function openReceipt({id,mock,main,api,post,state,h}){
     const course=mock?s.course:assignmentCourse(a,state.classes);
     const rate=max&&g?.total!=null?Math.round(g.total/max*1000)/10:null;
     const todo=pending(progress.mistakes,aid,s.id);
-    const allowWhole=!mock&&todo.length&&!correctionBlockReason(state.user,a.correctionDueAt,a);
+    const allowWhole=!mock&&todo.length&&!todo.some(m=>m.correctionIntake==='returned-only')&&!correctionBlockReason(state.user,a.correctionDueAt,a);
     const offline=(a.offline||a.format==='score')&&!s.offlineMakeup;
     host.innerHTML=`<small>${h(courseLabel(course))} · 已出分</small><h2>${h(a.title||s.title||'模考')}</h2>
       <div class="v2-score"><strong>${h(g?.total??'—')} / ${max||'—'}</strong>${rate!=null?scoreBadge(rate,course).replace('平均得分率','得分率'):''}</div>
-      ${questions.map((q,i)=>`<div class="v2-q" data-loss="${q.score<q.maxPoints}"><b>第 ${i+1} 题</b><span>${q.score==null?'未评分':q.score===q.maxPoints?'正确':q.score?'部分得分':'失分'}</span><strong>${h(q.score??'—')} / ${h(q.maxPoints??'—')}</strong></div>`).join('')}
+      ${questions.map((q,i)=>{
+        const target=todo.find(m=>String(m.questionId)===String(q.id));
+        const cells=`<b>第 ${i+1} 题</b><span>${q.score==null?'未评分':q.score===q.maxPoints?'正确':q.score?'部分得分':'失分'}</span><strong>${h(q.score??'—')} / ${h(q.maxPoints??'—')}</strong>`;
+        return target?`<a class="v2-q" data-loss="true" href="#mistakes/${encodeURIComponent(aid)}/${encodeURIComponent(target.questionId)}" aria-label="订正第 ${i+1} 题">${cells}<b aria-hidden="true">›</b></a>`
+          :`<div class="v2-q" data-loss="${q.score<q.maxPoints}">${cells}</div>`;
+      }).join('')}
       <div class="v2-receipt-tools">
-      ${allowWhole?'<button data-whole>整份作业订正</button>':''}
+      ${allowWhole?'<button data-whole>整份上传订正</button>':''}
       ${s.frqFeedback?.length?'<button data-frq>查看老师批注</button>':''}
       ${offline?'':mock?paperDownload('mock',id):'<a download href="/api/homework/submissions/'+key+'/pdf">导出我的作答 PDF</a>'}</div>`;
     const whole=host.querySelector('[data-whole]');
@@ -189,7 +194,7 @@ function openReceipt({id,mock,main,api,post,state,h}){
       const {openFrqFeedback}=await import('./frq-feedback.js');
       if(btn.isConnected)openFrqFeedback({submissionId:id,questions:s.frqFeedback.map(q=>({...q,number:questions.findIndex(v=>String(v.id)===String(q.id))+1||q.id})),initial:null,api,trigger:btn});
     };
-    if(todo.length)foot.insertAdjacentHTML('afterbegin',`<a class="primary" href="#mistakes/${encodeURIComponent(aid)}/${encodeURIComponent(todo[0].questionId)}">去错题本订正这 ${todo.length} 题</a>`);
+    if(todo.length)foot.insertAdjacentHTML('afterbegin',`<a class="primary" href="#mistakes/${encodeURIComponent(aid)}/${encodeURIComponent(todo[0].questionId)}">逐题订正 · ${todo.length} 题</a>`);
   }).catch(e=>{if(dlg.open)host.textContent=e.message;});
   return dlg;
 }

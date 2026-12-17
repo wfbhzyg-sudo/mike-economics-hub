@@ -13,7 +13,7 @@ import {renderBookmarks} from './study-workflow.js';
 import {assignmentCourse,courseLabel,coursesFor,selectedCourse,rememberCourse} from './course-scope.js';
 import {mountInk} from './ink.js';
 import {mountLessonLinks} from './lesson-panel.js';
-import {mistakeNavigation,bindMistakeNavigation,matchingMistakes,mistakeTopic,needsCorrection,topicWorkCounts} from './mistake-navigation.js';
+import {mistakeNavigation,bindMistakeNavigation,matchingMistakes,mistakeTopic,needsCorrection,needsVerification} from './mistake-navigation.js';
 import {correctionPauseMessage,correctionBlockReason,correctionDeadlineLabel,feedbackMarkup,feedbackTitle,splitChoiceCorrection,joinChoiceCorrection,correctionLetters,validCorrectionChoice} from './choice-correction.js';
 import {mountGradeJourney} from './grade-journey.js';
 import {mountGradeHeatmap} from './grade-heatmap.js';
@@ -38,7 +38,7 @@ export function createLearningUI(ctx){
   const view=mountGradeJourney(ctx,data,student,{teacher,back:teacher?'gradebook':'',mountPaper:(host,assignmentId,submissionId,onClose)=>mountAssignmentPaper(host,{assignmentId,submissionId,state,api,metadata,h,onClose}),mountCorrection:async(host,assignmentId,questionId,onClose)=>{
    const local={...state,routeVersion:0,viewCleanup:null,restoreView:null,correctionNavigation:null};let closed=false;
    const refreshReceipt=()=>{void view.refreshReceipt().catch(()=>{if(!closed)toast('成绩暂未刷新，可在成绩页重新查看。');});};
-   const open=async(route)=>{if(closed)return;local.viewCleanup?.();local.viewCleanup=null;local.correctionNavigation=null;const version=++local.routeVersion;const [,a,q,mode]=route.split('/').map(decodeURIComponent);const child=createLearningUI({...ctx,main:host,state:local,go:r=>void open(r).catch(e=>toast(e.message)),link:(r,t,c)=>r==='mistakes'?'<button type="button" class="secondary" data-inline-close>收起订正</button>':link(r,t,c),onVerificationChange:refreshReceipt,onCorrectionSaved:async(next,mode)=>{refreshReceipt();if(mode==='next'&&next)await open(next);}});await child.mistakes(a,q,mode);if(closed||version!==local.routeVersion)return;if(mode!=='edit')focusCorrection(host);const b=host.querySelector('[data-inline-close]');if(b)b.onclick=async()=>{try{await onClose();}catch(e){toast(e.message);}};};
+   const open=async(route)=>{if(closed)return;local.viewCleanup?.();local.viewCleanup=null;local.correctionNavigation=null;const version=++local.routeVersion;const [,a,q,mode]=route.split('/').map(decodeURIComponent);const child=createLearningUI({...ctx,main:host,state:local,go:r=>void open(r).catch(e=>toast(e.message)),link:(r,t,c)=>r==='mistakes'?'<button type="button" class="secondary" data-inline-close>返回列表</button>':link(r,t,c),onVerificationChange:refreshReceipt,onCorrectionSaved:async(next,mode)=>{refreshReceipt();if(mode==='next'&&next)await open(next);}});await child.mistakes(a,q,mode);if(closed||version!==local.routeVersion)return;if(mode!=='edit')focusCorrection(host);const b=host.querySelector('[data-inline-close]');if(b)b.onclick=async()=>{try{await onClose();}catch(e){toast(e.message);}};};
    try{await open('mistakes/'+encodeURIComponent(assignmentId)+'/'+encodeURIComponent(questionId));}catch(error){closed=true;local.routeVersion++;local.viewCleanup?.();throw error;}return {flush:()=>local.correctionNavigation?.(),destroy(){closed=true;local.routeVersion++;local.viewCleanup?.();local.viewCleanup=null;}};
   }});state.viewCleanup=()=>view.destroy();
  }
@@ -243,8 +243,8 @@ export function createLearningUI(ctx){
         b.disabled=Boolean(blocked)||missing||locked;
         b.title=blocked||(missing?'请先选择订正选项':'');
       });
-      form.querySelector('[data-correction-save=stay]').textContent=blocked||(finishQueue?'提交并查看进度':'提交订正');
-      form.querySelector('[data-correction-save=next]').hidden=Boolean(blocked)||index<0||index+1>=queue.length;
+      form.querySelector('[data-correction-save=stay]').textContent=blocked||(locked?(m.verification.status==='passed'?'已通过':'待验收'):missing?'先选答案':finishQueue?'提交并查看进度':'提交订正');
+      form.querySelector('[data-correction-save=next]').hidden=Boolean(blocked)||locked||index<0||index+1>=queue.length;
     }
     form.addEventListener('input',updateSubmit);
     function paintVerification(){
@@ -271,6 +271,8 @@ export function createLearningUI(ctx){
       queue=rows||paperQueue;index=queue.findIndex(x=>x.assignmentId===m.assignmentId&&x.questionId===m.questionId);
       const title=rows?label:'本次作业',hasNext=index>=0&&index+1<queue.length;
       const nav=$('.correction-question-nav');
+      nav.dataset.scope=rows&&/^Topic [0-9.]+$/.test(label)?label.slice(6):'';
+      nav.dataset.position=index>=0&&queue.length>1?(index+1)+' / '+queue.length:'';
       nav.setAttribute('aria-label',title+'的错题');nav.querySelector('span').textContent=title+' '+(index+1)+' / '+queue.length+' 道失分题';
       nav.querySelector('[data-correction-nav=prev]').disabled=index<=0;
       nav.querySelector('[data-correction-nav=next]').disabled=!hasNext;
@@ -392,7 +394,7 @@ export function createLearningUI(ctx){
      }else{back.textContent='查看原题';heading.append(back);back.onclick=()=>{if($('.correction-reference-body').hidden)$('[data-collapse-reference]').click();$('.correction-reference').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});$('[data-reference=question]').click();$('[data-reference=question]').focus({preventScroll:true});};}}
     const collapse=$('[data-collapse-reference]');
     if(collapse){
-      collapse.textContent='收起原题';
+      collapse.textContent='隐藏原题';
       collapse.addEventListener('click',()=>{collapse.textContent=collapse.getAttribute('aria-label');});
     }
     if(mode==='history')reference.openHistory();
@@ -415,16 +417,23 @@ export function createLearningUI(ctx){
     (m.source==='mock' ? m.course : assignmentCourse(assignmentsById.get(m.assignmentId)||m,data.classes||[]));
   const occurrences=data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]);
   const subjects=[...new Set([...coursesFor(data.assignments,data.classes||[]),...occurrences.map(subjectOf)])];
-  let subject=requested?subjectOf(requested):selectedCourse(state.user.id,subjects),visibleRows=[];
-  main.innerHTML=`<section class="paper mistake-desk" data-phone-owner><div class="md-toolbar"><h1 class="sr-only">我的错题集</h1>${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}<div class="md-command"><label class="md-metric"><select aria-label="Topic 数量口径" data-count-mode><option value="pending">待订正题数</option><option value="total">累计错题数</option></select></label>${state.user.correctionSubmissionsPaused?'<span class="hint">'+correctionPauseMessage+'</span>':'<button type="button" class="primary" data-whole-paper aria-label="整份作业订正">整份订正</button>'}<button type="button" class="secondary" data-books>我的错题册</button><button type="button" class="primary" data-make-book disabled>导出 PDF</button><button type="button" class="secondary md-filter-toggle" aria-expanded="false" hidden>章节筛选</button><div class="md-status-bar"><div class="filter-result-line"><p id="mistake-count" role="status"></p></div><p id="topic-progress" role="status" tabindex="-1" hidden></p></div></div></div><div class="md-strip"><button aria-label="向左查看 Topic" data-scroll-topics="-1">‹</button><nav class="md-topics" aria-label="按 Topic 选择"></nav><button aria-label="向右查看 Topic" data-scroll-topics="1">›</button></div><div class="md-context">
+  const pendingEntry=!assignmentId&&new URLSearchParams(location.hash.split('?')[1]).get('pending')==='1';
+  const defaultSubject=subjects[0];
+  if(subjects.length>1)subjects.unshift('all');
+  if(pendingEntry){
+    memory.set({query:'',status:'todo',top:0,selected:'',['topic:'+subjects[0]]:'all',['assignment:'+subjects[0]]:''});
+    history.replaceState(history.state,'','#mistakes');
+  }
+  let subject=requested?subjectOf(requested):pendingEntry?subjects[0]:selectedCourse(state.user.id,subjects,defaultSubject),visibleRows=[];
+  main.innerHTML=`<section class="paper mistake-desk" data-phone-owner><div class="md-toolbar"><h1 class="sr-only">我的错题集</h1>${mistakeNavigation(link,h,{current:'mistakes',subjects,subject})}<div class="md-command"><button type="button" class="secondary" data-todo-only aria-pressed="false">只看待订正</button>${state.user.correctionSubmissionsPaused?'<span class="hint">'+correctionPauseMessage+'</span>':'<button type="button" class="primary" data-whole-paper aria-label="整份作业订正">整份订正</button>'}<button type="button" class="primary" data-make-book disabled>加入错题册</button><button type="button" class="md-list-toggle" aria-expanded="true" hidden aria-controls="mistakes-list">‹ 收起列表</button><button type="button" class="secondary md-filter-toggle" aria-expanded="false" hidden>章节筛选</button><div class="md-status-bar"><div class="filter-result-line"><p id="mistake-count" role="status"></p></div><p id="topic-progress" role="status" tabindex="-1" hidden></p></div></div></div><div class="md-strip"><button type="button" class="md-all" data-topic="all">全部</button><button aria-label="向左查看 Topic" data-scroll-topics="-1">‹</button><nav class="md-topics" aria-label="按 Topic 选择"></nav><button aria-label="向右查看 Topic" data-scroll-topics="1">›</button></div><div class="md-context">
     <label class="md-assignment-field"><span class="sr-only">按作业筛选错题</span><select id="mistake-assignment"></select></label>
-    <details class="mistake-extra"><summary>筛选</summary><div class="learning-filters mistake-nav-filters">
+    <details class="mistake-extra"><summary>搜索与状态</summary><div class="learning-filters mistake-nav-filters">
       <label class="field"><span>关键词</span><input id="mistake-search" type="search" placeholder="作业、知识点或题号"></label>
       <label class="field"><span>复习状态</span><select id="mistake-state"><option value="">全部</option><option value="todo">待订正</option><option value="verified">已订正</option><option value="review">已提交订正</option><option value="mastered">已掌握（自评）</option></select></label>
       <div class="md-filter-actions"><button type="button" class="text-button" id="clear-mistake-filters">清除筛选</button><button type="button" class="secondary" data-filter-close>关闭</button></div>
     </div></details>
     <div class="topic-picker"><button type="button" class="primary" id="topic-start" hidden>开始订正</button></div>
-  </div><div data-round-feedback></div><div class="md-panes"><div id="mistakes-list" aria-label="错题列表"></div><section class="md-reader" aria-label="订正工作区"><button type="button" class="md-list-toggle" aria-expanded="true">收起题栏</button><p class="md-idle">选择一道错题，查看原题与上次作答。</p></section></div></section>`;
+  </div><div data-round-feedback></div><div class="md-panes"><div id="mistakes-list" aria-label="错题列表"></div><section class="md-reader" aria-label="订正工作区"><p class="md-idle">选择一道错题，查看原题与上次作答。</p></section></div></section>`;
   bindMistakeNavigation(main);
   $('#mistake-search').value=memory.get('query','');$('#mistake-state').value=memory.get('status','');
   let selectedTopic='all';
@@ -438,6 +447,8 @@ export function createLearningUI(ctx){
   strip.before(row);row.append(strip,context);
   const summary=document.createElement('div');summary.className='md-results-line';
   row.after(summary);summary.append($('.md-status-bar'),startTopic);
+  const chips=document.createElement('div');
+  chips.className='md-applied';summary.before(chips);
   const assignmentControl=$('#mistake-assignment');
   let courseRows=[],sourceRows=[];
   function setSourceRows(){
@@ -445,7 +456,7 @@ export function createLearningUI(ctx){
     sourceRows=value?matchingMistakes(courseRows,m=>value===(m.source==='mock'?'mock':'assignment:'+m.assignmentId)):courseRows;
   }
   function setTopicChoices(){
-    courseRows=matchingMistakes(data.mistakes,m=>subjectOf(m)===subject);
+    courseRows=subject==='all'?data.mistakes:matchingMistakes(data.mistakes,m=>subjectOf(m)===subject);
     const papers=new Map();let hasMocks=false;
     for(const group of courseRows)for(const m of [group,...group.occurrences]){
       if(m.source==='mock'){hasMocks=true;continue;}
@@ -487,23 +498,30 @@ export function createLearningUI(ctx){
   }
   const list=$('#mistakes-list'),deskShell=$('.mistake-desk'),filterPanelToggle=$('.md-filter-toggle');let active=null,busy=false,closed=false;
   const railButton=$('.md-list-toggle'),panes=$('.md-panes');
+  const compact=matchMedia('(max-height:500px) and (max-width:950px)');
+  const filterName=()=> '筛选 · '+(selectedTopic==='all'?'全部':selectedTopic==='unknown'?'待关联':selectedTopic);
   function setFocusDesk(on){
+    railButton.hidden=!on;
+    if(!on&&!compact.matches)deskShell.removeAttribute('data-show-filters');
     deskShell.toggleAttribute('data-focus-correction',on);
-    if(!on)deskShell.removeAttribute('data-show-filters');
+
     if(filterPanelToggle){
-      filterPanelToggle.hidden=!on;
-      const expanded=on&&deskShell.hasAttribute('data-show-filters');
+      filterPanelToggle.hidden=!on&&!compact.matches;
+      const expanded=deskShell.hasAttribute('data-show-filters');
       filterPanelToggle.setAttribute('aria-expanded',String(expanded));
-      filterPanelToggle.textContent=expanded?'收起筛选':'章节筛选';
+      filterPanelToggle.textContent=expanded?'收起筛选 ⌃':filterName()+' ⌄';
     }
   }
+  const adjustFilters=()=>{deskShell.removeAttribute('data-show-filters');setFocusDesk(!!active);};
+  compact.addEventListener('change',adjustFilters);setFocusDesk(false);
   if(filterPanelToggle)filterPanelToggle.onclick=()=>{
     const next=!deskShell.hasAttribute('data-show-filters');
     deskShell.toggleAttribute('data-show-filters',next);
     filterPanelToggle.setAttribute('aria-expanded',String(next));
-    filterPanelToggle.textContent=next?'收起筛选':'章节筛选';
+    filterPanelToggle.textContent=next?'收起筛选 ⌃':filterName()+' ⌄';
   };
-  function setRail(open){panes.toggleAttribute('data-hide-rail',!open);railButton.setAttribute('aria-expanded',String(open));railButton.textContent=open?'收起题栏':'显示题栏';}
+  function setRail(open){panes.toggleAttribute('data-hide-rail',!open);railButton.setAttribute('aria-expanded',String(open));railButton.textContent=open?'‹ 收起列表':'› 展开列表';
+    if(open&&active)active.row.scrollIntoView({block:'nearest',behavior:'instant'});}
   railButton.onclick=()=>setRail(railButton.getAttribute('aria-expanded')!=='true');
   function selectRow(route){
     if(!active)return;
@@ -520,29 +538,34 @@ export function createLearningUI(ctx){
   const draw=()=>{
     const term=$('#mistake-search').value.trim(),status=$('#mistake-state').value,topic=selectedTopic;
     const scoped=sourceRows;
-    const rows=matchingMistakes(scoped,m=>(topic==='all'||(mistakeTopic(m)||'unknown')===topic) &&
-      (!status||(m.progressStatus||m.status)===status) &&
-      (!term||[m.assignmentTitle,m.prompt,m.knowledge,m.questionId].join(' ').toLocaleLowerCase().includes(term.toLocaleLowerCase())));
+    const matchesTerm=m=>!term||[m.assignmentTitle,m.prompt,m.knowledge,m.questionId].join(' ').toLocaleLowerCase().includes(term.toLocaleLowerCase());
+    const filtered=!term&&!status?scoped:matchingMistakes(scoped,m=>
+      (!status||(status==='todo'?needsCorrection(m):(m.progressStatus||m.status)===status))&&matchesTerm(m));
+    const rows=topic==='all'?filtered:matchingMistakes(filtered,m=>(mistakeTopic(m)||'unknown')===topic);
+    $('[data-todo-only]').setAttribute('aria-pressed',String(status==='todo'));
+    if(!deskShell.hasAttribute('data-show-filters'))filterPanelToggle.textContent=filterName()+' ⌄';
     const due=status==='verified'&&rows.flatMap(r=>[r,...(r.occurrences||[])]).find(r=>r.verification?.status==='passed'&&Date.parse(r.verification.finishedAt)<=Date.now()-3*86400000);
     const suggestionKey=due?JSON.stringify([subject,due.assignmentId,due.questionId]):'';
     if(shownRecall!==suggestionKey){
       shownRecall=suggestionKey;suggested.hidden=!due;suggested.replaceChildren();
       if(due){const holder=document.createElement('div');holder.hidden=true;suggested.append(holder);void mountRecall(holder,api,{assignmentId:due.assignmentId,questionId:due.questionId,course:subject})();}
     }
-    const totals=topicWorkCounts(scoped).get(topic)||{pending:0,waiting:0};
     pendingRows=matchingMistakes(rows,needsCorrection);
-    progress.hidden=topic==='all';
-    progress.textContent=(finished?'本轮进度 · ':'')+'待订正 '+totals.pending+' 题 · 待验收 '+totals.waiting+' 题';
+    progress.hidden=topic==='all'&&!finished&&!needsRefresh;
+    // A submitted question leaves the pending filter but remains in the progress summary.
+    const waitingGroups=progress.hidden?[]:matchingMistakes(finished?scoped:rows,m=>needsVerification(m)&&matchesTerm(m)&&
+      (topic==='all'||(mistakeTopic(m)||'unknown')===topic));
+    progress.textContent=(finished?'本轮结束 · ':'')+'待订正 '+pendingRows.length+' 题 · 待验收 '+waitingGroups.length+' 题';
     const last=finished && lastSaved && scoped.flatMap(m=>[m,...(m.occurrences||[])]).find(m=>m.assignmentId===lastSaved.a&&m.questionId===lastSaved.q);
     $('[data-round-feedback]').innerHTML=last && !needsRefresh ? (last.verification?verificationMarkup(last.verification,h):'')+
       (!last.verification||last.verification.status==='passed'?feedbackMarkup(last.correctionFeedback,h):'') : '';
     if(needsRefresh)progress.textContent='进度暂未同步，请重试。';
-    startTopic.hidden=topic==='all'||(!pendingRows.length&&!needsRefresh);
-    startTopic.textContent=needsRefresh?'重试同步':'开始订正';
+    startTopic.hidden=!needsRefresh&&((topic==='all'&&status!=='todo')||!pendingRows.length);
+    startTopic.textContent=needsRefresh?'重试同步':'订正 '+pendingRows.length+' 题';
     startTopic.setAttribute('aria-label',needsRefresh?'重试同步':'开始订正 · '+pendingRows.length+' 题');
     clearTimeout(reviewTimer);
-    if(finished && !needsRefresh && totals.waiting){
-      const waiting=scoped.flatMap(m=>[m,...(m.occurrences||[])]).filter(m=>(mistakeTopic(m)||'unknown')===topic && ['queued','running','manual'].includes(m.verification?.status)).map(m=>m.verification);
+    if(finished && !needsRefresh && waitingGroups.length){
+      const waiting=waitingGroups.flatMap(m=>[m,...m.occurrences]).map(m=>m.verification);
       const sameView=()=>!closed&&!active&&!busy&&finished&&topic===selectedTopic;
       const check=async()=>{
         if(!sameView())return;
@@ -566,15 +589,34 @@ export function createLearningUI(ctx){
     memory.set({query:term,status,['topic:'+subject]:topic,['assignment:'+subject]:assignmentControl.value});
     const choice=$('#mistake-state').selectedOptions[0];
     filterMenu.toggleAttribute('data-filtered',Boolean(term||status));
-    filterTrigger.setAttribute('aria-label',['筛选',term,status && choice.textContent].filter(Boolean).join(' · '));
-    const count=$('#mistake-count');count.textContent=rows.length+' / '+scoped.length+' 题';
+    chips.replaceChildren();
+    for(const [name,selector] of [[term,'#mistake-search'],[status&&status!=='todo'&&choice.textContent,'#mistake-state']]){
+      if(!name)continue;
+      const chip=document.createElement('button');
+      chip.type='button';chip.textContent=name+' ×';chip.setAttribute('aria-label','移除筛选 '+name);
+      chip.onclick=()=>{if(!busy){$(selector).value='';void filterDraw();filterTrigger.focus({preventScroll:true});}};
+      chips.append(chip);
+    }
+    chips.hidden=!chips.childElementCount;
+    filterTrigger.setAttribute('aria-label',['搜索与状态',term,status && choice.textContent].filter(Boolean).join(' · '));
+    const count=$('#mistake-count');count.textContent='共 '+rows.length+' 题';
     count.title=courseLabel(subject)+' · 显示 '+rows.length+' 道，当前来源共 '+scoped.length+' 道错题';
     $('#clear-mistake-filters').disabled=!term&&!status&&topic==='all'&&!assignmentControl.value;
-    $('#mistakes-list').innerHTML=rows.length?rows.map(m=>`<article class="mistake-row" data-inline-assignment="${h(m.assignmentId)}" data-inline-question="${h(m.questionId)}"><div><h2>${routeLink('mistakes/'+m.assignmentId+'/'+encodeURIComponent(m.questionId),'第 '+(m.questionNumber ? highlightText(m.questionNumber,term) : highlightText(m.questionId,term))+' 题')}</h2><p class="meta">${highlightText(m.assignmentTitle,term)}${mistakeTopic(m)?' · Topic '+h(mistakeTopic(m)):''}</p>${m.mistakeCount>1?`<details class="mistake-occurrences"><summary>${m.mistakeCount} 次失分 · 查看其他作答</summary>${m.occurrences.map(r=>link('mistakes/'+encodeURIComponent(r.assignmentId)+'/'+encodeURIComponent(r.questionId),h(r.assignmentTitle+' · '+date(r.publishedAt)+' · '+r.score+'/'+r.maxPoints),'text-button')).join('')}</details>`:''}${excerpt(m,term)}${m.feedback?`<p class="mistake-feedback">${h(m.feedback)}</p>`:""}</div><div class="actions"><span class="badge">${({todo:'待订正',verified:'已订正',review:m.verification?'待验收':'已提交订正',mastered:'已掌握（自评）'})[m.progressStatus||m.status]||'待订正'}</span><span class="question-score">${m.score}/${m.maxPoints}</span></div></article>`).join(''):`<div class="empty"><h2>${data.mistakes.length?'没有匹配的错题':'这里收集每次作业的失分题'}</h2><p>${data.mistakes.length?'调整筛选条件，再找一次。':'成绩返回后，失分题会自动保存。满分作业不会增加错题。'}</p>${link('assignments','查看作业','primary')}</div>`;if(!suggested.hidden)list.prepend(suggested);desk.update(rows,scoped,subject);if(active)selectRow(active.route);};
+    $('#mistakes-list').innerHTML=rows.length?rows.map(m=>`<article class="mistake-row" data-inline-assignment="${h(m.assignmentId)}" data-inline-question="${h(m.questionId)}"><div><h2>${routeLink('mistakes/'+m.assignmentId+'/'+encodeURIComponent(m.questionId),'第 '+(m.questionNumber ? highlightText(m.questionNumber,term) : highlightText(m.questionId,term))+' 题')}</h2><p class="meta">${subject==='all'?h(courseLabel(subjectOf(m)))+' · ':''}${highlightText(m.assignmentTitle,term)}${mistakeTopic(m)?' · Topic '+h(mistakeTopic(m)):''}</p>${m.mistakeCount>1?`<details class="mistake-occurrences"><summary>${m.mistakeCount} 次失分 · 查看其他作答</summary>${m.occurrences.map(r=>link('mistakes/'+encodeURIComponent(r.assignmentId)+'/'+encodeURIComponent(r.questionId),h(r.assignmentTitle+' · '+date(r.publishedAt)+' · '+r.score+'/'+r.maxPoints),'text-button')).join('')}</details>`:''}${excerpt(m,term)}${m.feedback?`<p class="mistake-feedback">${h(m.feedback)}</p>`:""}</div><div class="actions"><span class="badge">${({todo:'待订正',verified:'已订正',review:m.verification?'待验收':'已提交订正',mastered:'已掌握（自评）'})[m.progressStatus||m.status]||'待订正'}</span><span class="question-score">${m.score}/${m.maxPoints}</span></div></article>`).join(''):`<div class="empty"><h2>${!data.mistakes.length?'这里收集每次作业的失分题':finished?'本轮订正已提交':status==='todo'&&!term&&!assignmentControl.value&&topic==='all'?'当前范围没有待订正的题目':'没有匹配的错题'}</h2><p>${data.mistakes.length?(finished?'验收结果会在错题列表中更新。':'调整筛选条件，再找一次。'):'成绩返回后，失分题会自动保存。满分作业不会增加错题。'}</p>${data.mistakes.length?'<button class="primary" data-empty-reset>清除筛选</button>':link('assignments','查看作业','primary')}</div>`;
+    const reset=list.querySelector('[data-empty-reset]');
+    if(reset&&finished)reset.textContent='查看全部错题';
+    if(reset){
+      const all=deskShell.querySelector('[data-mistake-course="all"]');
+      if(!courseRows.length&&all){
+        reset.textContent='查看全部学科';
+        reset.onclick=()=>all.click();
+      }else reset.onclick=()=>$('#clear-mistake-filters').click();
+    }
+    if(!suggested.hidden)list.prepend(suggested);desk.update(rows,scoped,subject,filtered);if(active)selectRow(active.route);};
   draw();
 
   const courseControls=$$('[data-mistake-course]');
-  const filters=[...courseControls,assignmentControl,startTopic,$('#mistake-search'),$('#mistake-state'),$('#clear-mistake-filters')].filter(Boolean);
+  const filters=[...courseControls,$('[data-todo-only]'),assignmentControl,startTopic,$('#mistake-search'),$('#mistake-state'),$('#clear-mistake-filters')].filter(Boolean);
   async function refreshRows(){
     try{
       const fresh=await api('learning?mistakeBook=1');if(closed)return;
@@ -587,7 +629,7 @@ export function createLearningUI(ctx){
     if(refresh||previous.saved)await refreshRows();
     if(focus){list.scrollTop=previous.listTop;const target=previous.trigger.isConnected?previous.trigger:[...list.querySelectorAll('a[href]')].find(a=>a.getAttribute('href')===previous.trigger.getAttribute('href'));target?.scrollIntoView({block:'nearest',behavior:'instant'});target?.focus({preventScroll:true});}
   }
-  $('.mistake-views').onclick=async e=>{
+  const leaveDesk=async e=>{
     const target=e.target.closest('a[href]');
     if(!target||target.hasAttribute('aria-current')||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return;
     memory.set({top:main.scrollTop});
@@ -599,6 +641,9 @@ export function createLearningUI(ctx){
     catch(error){toast(error.message);}
     finally{busy=false;}
   };
+  $('.mistake-views').onclick=leaveDesk;
+  const pendingLink=document.querySelector('.v2-context a[href="#mistakes?pending=1"]');
+  pendingLink?.addEventListener('click',leaveDesk);
   let applyingFilters=false,filtersChanged=false;
   const filterDraw=async()=>{
     if(applyingFilters){filtersChanged=true;return;}
@@ -628,6 +673,10 @@ export function createLearningUI(ctx){
       courseControls.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
       setTopicChoices();draw();
     }catch(e){toast(e.message);}finally{busy=false;}
+  };
+  $('[data-todo-only]').onclick=()=>{
+    if(busy)return;
+    const control=$('#mistake-state');control.value=control.value==='todo'?'':'todo';void filterDraw();
   };
   assignmentControl.onchange=()=>{setSourceRows();void filterDraw();};
   $('#mistake-search').oninput=filterDraw;$('#mistake-state').onchange=filterDraw;
@@ -664,19 +713,19 @@ export function createLearningUI(ctx){
         updateQueue=null;host.innerHTML='<p role="status">正在打开原题与订正…</p>';
         selectRow(route.split('/').slice(0,3).join('/'));
         const topicQueue=selectedQueue(a,q),last=round&&topicQueue.at(-1)?.assignmentId===a&&topicQueue.at(-1)?.questionId===q;
-        const child=createLearningUI({...ctx,main:host,state:local,topicQueue,topicLabel:queueLabel(),finishTopic:last,onQueueReady:fn=>{updateQueue=fn;if(!round)fn(selectedQueue(a,q),queueLabel(),false);},go:r=>void open(r).catch(e=>toast(e.message)),link:(r,t,c)=>r==='mistakes'?'<button type="button" class="secondary" data-inline-close>收起订正</button>':link(r,t,c),onCorrectionSaved:async(next,mode)=>{if(closed||active?.host!==host||version!==local.routeVersion)return;
+        const child=createLearningUI({...ctx,main:host,state:local,topicQueue,topicLabel:queueLabel(),finishTopic:last,onQueueReady:fn=>{updateQueue=fn;if(!round)fn(selectedQueue(a,q),queueLabel(),false);},go:r=>void open(r).catch(e=>toast(e.message)),link:(r,t,c)=>r==='mistakes'?'<button type="button" class="secondary" data-inline-close>返回列表</button>':link(r,t,c),onCorrectionSaved:async(next,mode)=>{if(closed||active?.host!==host||version!==local.routeVersion)return;
           active.saved=true;
           if(round&&last){finished=true;lastSaved={a,q};await closeInline({focus:false,refresh:true});if(!closed){progress.focus();progress.scrollIntoView({block:'nearest'});}}
           else if(mode==='next'&&next)await open(next);}});
         try{await child.mistakes(a,q,mode);}catch(error){
           if(closed||active?.host!==host||version!==local.routeVersion)return;
-          host.innerHTML=`<p role="alert">${h(error.message)}</p><button type="button" class="secondary" data-retry>重试</button><button type="button" class="text-button" data-inline-close>收起订正</button>`;
+          host.innerHTML=`<p role="alert">${h(error.message)}</p><button type="button" class="secondary" data-retry>重试</button><button type="button" class="text-button" data-inline-close>返回列表</button>`;
           host.querySelector('[data-retry]').onclick=()=>open(route);
         }
         if(closed||active?.host!==host||version!==local.routeVersion)return;if(mode!=='edit')focusCorrection(host);const close=host.querySelector('[data-inline-close]');if(close)close.onclick=async()=>{try{await closeInline();}catch(e){toast(e.message);}};
       };
       await open(trigger.getAttribute('href').slice(1));
-    }catch(e){toast(e.message);if(active&&!active.local.correctionNavigation){active.local.viewCleanup?.();active.host.remove();active.row.removeAttribute('aria-current');active.trigger.setAttribute('aria-expanded','false');active=null;}}
+    }catch(e){toast(e.message);if(active&&!active.local.correctionNavigation){active.local.viewCleanup?.();active.host.remove();active.row.removeAttribute('aria-current');active.trigger.setAttribute('aria-expanded','false');active=null;setFocusDesk(false);setRail(true);}}
     finally{busy=false;filters.forEach(f=>f.disabled=false);}
   }
   startTopic.onclick=async()=>{
@@ -697,7 +746,7 @@ export function createLearningUI(ctx){
     if(trigger.target==='_blank'||!trigger.hash.startsWith('#mistakes/')||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
     e.preventDefault();void openRow(trigger);
   });
-  state.viewCleanup=()=>{closed=true;releaseFilter();desk.destroy();clearTimeout(reviewTimer);if(active){active.local.routeVersion++;active.local.viewCleanup?.();active=null;}};
+  state.viewCleanup=()=>{closed=true;pendingLink?.removeEventListener('click',leaveDesk);compact.removeEventListener('change',adjustFilters);releaseFilter();desk.destroy();clearTimeout(reviewTimer);if(active){active.local.routeVersion++;active.local.viewCleanup?.();active=null;setFocusDesk(false);setRail(true);}};
   state.restoreView=()=>{main.scrollTo({top:memory.get('top',0),behavior:'instant'});const a=[...list.querySelectorAll('a')].find(a=>a.getAttribute('href')===memory.get('selected',''));a?.focus({preventScroll:true});};
   if(requested){
     const target=[...list.querySelectorAll('a')].find(a=>a.hash==='#mistakes/'+encodeURIComponent(assignmentId)+'/'+encodeURIComponent(questionId));

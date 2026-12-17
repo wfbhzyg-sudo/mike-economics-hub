@@ -679,11 +679,11 @@ body[data-student-v2] #main #v2-filters select {
   width: 100% !important;
 }
 
-/* 2-segment sliding pill (strictly scoped to assignments toolbar filter-tabs) */
+/* Three student queues (strictly scoped to assignments toolbar filter-tabs) */
 body[data-student-v2] #main .v2-toolbar .filter-tabs {
   position: relative !important;
   display: grid !important;
-  grid-template-columns: 1fr 1fr !important;
+  grid-template-columns: repeat(3,minmax(0,1fr)) !important;
   gap: 0 !important;
   flex: none;
   isolation: isolate;
@@ -698,7 +698,7 @@ body[data-student-v2] #main .v2-toolbar .filter-tabs::before {
   content: "";
   position: absolute;
   inset: 3px auto 3px 3px;
-  width: calc(50% - 3px);
+  width: calc((100% - 6px) / 3);
   z-index: -1;
   background: #ffffff;
   box-shadow: 0 2px 4px rgba(19, 52, 81, 0.1);
@@ -706,8 +706,11 @@ body[data-student-v2] #main .v2-toolbar .filter-tabs::before {
   transition: transform 0.23s cubic-bezier(0.2, 0.75, 0.2, 1);
 }
 
-body[data-student-v2] #main .v2-toolbar .filter-tabs:has(button:last-child[aria-pressed="true"])::before {
+body[data-student-v2] #main .v2-toolbar .filter-tabs:has(button:nth-child(2)[aria-pressed="true"])::before {
   transform: translateX(100%);
+}
+body[data-student-v2] #main .v2-toolbar .filter-tabs:has(button:last-child[aria-pressed="true"])::before {
+  transform: translateX(200%);
 }
 
 body[data-student-v2] #main .v2-toolbar .filter-tabs button,
@@ -1190,32 +1193,6 @@ body[data-student-v2] #main .mistake-desk .md-phone-tools select {
   padding: 0 28px 0 11px !important;
 }
 
-/* Clean compact square tools button (replaces giant 50px dark circle FAB) */
-body[data-student-v2] #main .mistake-desk .md-command .mobile-desk-menu > summary.mobile-tool-toggle {
-  display: inline-grid !important;
-  place-items: center !important;
-  width: 34px !important;
-  height: 34px !important;
-  min-width: 34px !important;
-  min-height: 34px !important;
-  padding: 0 !important;
-  border: 1px solid #cbd7e2 !important;
-  border-radius: 9px !important;
-  background: #ffffff !important;
-  color: var(--navy) !important;
-  box-shadow: none !important;
-}
-
-body[data-student-v2] #main .mistake-desk .md-command .mobile-desk-menu > summary.mobile-tool-toggle:hover {
-  background: #eef4f9 !important;
-  border-color: var(--navy) !important;
-}
-
-body[data-student-v2] #main .mistake-desk .md-command .mobile-desk-menu > summary.mobile-tool-toggle svg {
-  width: 17px !important;
-  height: 17px !important;
-}
-
 /* Focus Correction Mode: reclaim +110px of vertical height when actively correcting a question */
 body[data-student-v2] #main .mistake-desk[data-focus-correction]:not([data-show-filters]) > .md-filter-row,
 body[data-student-v2] #main .mistake-desk[data-focus-correction]:not([data-show-filters]) > .md-results-line {
@@ -1258,7 +1235,7 @@ body[data-student-v2] #main .md-reader {
   background: #ffffff;
 }
 
-body[data-student-v2] #main .md-list-toggle {
+body[data-student-v2] #main .md-list-toggle:not([hidden]) {
   display: inline-flex !important;
   align-self: flex-start !important;
   width: auto !important;
@@ -1266,7 +1243,7 @@ body[data-student-v2] #main .md-list-toggle {
   min-height: 30px !important;
   padding: 4px 11px !important;
   font-size: 12.5px !important;
-  margin: 8px 14px 0 !important;
+  margin: 0 !important;
 }
 
 body[data-student-v2] #main .mistake-desk .md-context .mistake-extra > summary,
@@ -1289,7 +1266,7 @@ body[data-phone-shell="student"][data-student-v2] #main .mistake-desk .md-contex
 }
 
 /* Shared correction editor controls */
-body[data-student-v2] #main .correction-workspace .correction-heading-info {
+body[data-student-v2] #main .correction-workspace:not([data-mobile-pane]) .correction-heading-info {
   flex: none;
   display: flex;
   align-items: center;
@@ -1416,7 +1393,7 @@ body[data-student-v2] #main .correction-back-reference:not([aria-haspopup]) {
   display: none !important;
 }
 
-body[data-student-v2] #main .md-reader .correction-save-actions {
+body[data-student-v2] #main .md-reader:not(:has(.mobile-correction-frame)) .correction-save-actions {
   position: static;
   margin: 0;
   padding: 6px 0 0;
@@ -2127,7 +2104,7 @@ html[data-ui-mode="tablet"] body[data-student-v2] [data-correction-ink] .writing
   }
 
   /* Phone Mistake List: full-width topic strip on row 1, filters cleanly on row 2 */
-  body[data-student-v2] #main .md-list-toggle {
+  body[data-student-v2] #main .md-list-toggle:not([hidden]) {
     display: none !important;
   }
 
@@ -2204,13 +2181,13 @@ html[data-ui-mode="tablet"] body[data-student-v2] [data-correction-ink] .writing
   body[data-student-v2] #main .mobile-correction-frame [data-correction-ink] .writing-ink {
     flex: 1 1 auto !important;
     height: 100% !important;
-    min-height: 340px !important;
+    min-height: 225px !important;
   }
 
   body[data-student-v2] #main .mobile-correction-frame [data-correction-ink] .nb-pill-shell {
     flex-wrap: wrap !important;
     gap: 5px !important;
-    overflow: visible !important;
+    min-width: 0;
     padding: 4px 6px 0 !important;
     box-sizing: border-box;
   }
@@ -2434,7 +2411,7 @@ html[data-ui-mode="phone"] body[data-student-v2] #main .sp-create[data-view="rec
   display: none !important;
 }
 
-html[data-ui-mode="phone"] body[data-student-v2] #main .md-list-toggle {
+html[data-ui-mode="phone"] body[data-student-v2] #main .md-list-toggle:not([hidden]) {
   display: none !important;
 }
 
@@ -2474,4 +2451,311 @@ html[data-ui-mode="phone"] body[data-student-v2] .v2-receipt {
   body[data-student-v2] .v2-receipt[open] {
     animation: none;
   }
+}
+
+/* Course scope: use the native picker only when there is a choice. */
+body[data-student-v2] > .brand #mobile-subject:enabled {
+  appearance: none;
+  cursor: pointer;
+  padding-inline: 9px 25px !important;
+  max-width: 33vw !important;
+  border-radius: 9px !important;
+  border: 1px solid #a2b6c6 !important;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2316324b' stroke-width='1.7'/%3E%3C/svg%3E") no-repeat right 8px center !important;
+}
+body[data-student-v2] > .brand[data-single-course] :is(#mobile-subject,.v2-courses button) {
+  background: transparent !important;
+  color: #476175 !important;
+  -webkit-text-fill-color: #476175;
+  padding-inline: 2px !important;
+  cursor: default;
+  opacity: 1;
+}
+body[data-student-v2] #main .v2-toolbar [data-active],
+body[data-student-v2] #main .md-command [aria-pressed=true] {
+  color: #0c5f52 !important;
+  background: #ddf2ea !important;
+  box-shadow: inset 0 0 0 1px #80b6ad;
+}
+body[data-student-v2] #main .work-other { margin-top: 16px; }
+body[data-student-v2] #main .work-other summary { padding: 10px; cursor: pointer; }
+body[data-student-v2] .v2-receipt a.v2-q {
+  color: #153f65;
+  text-decoration: none;
+}
+body[data-student-v2] .v2-receipt a.v2-q:hover { background: #eef5f9; }
+body[data-student-v2] #main .trend-actions {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 6px;
+  margin-top: 10px;
+}
+body[data-student-v2] #main .trend-actions button {
+  flex: none;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0 9px;
+  border: 1px solid #cedce6;
+  background: #fff;
+  border-radius: 8px;
+  color: var(--navy);
+  font-size: 18px;
+}
+body[data-student-v2] #main .trend-actions [data-open-grade] {
+  font-size: 13px;
+  background: #e9f2fa;
+}
+body[data-student-v2] #main .trend-actions output {
+  text-align: left;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+body[data-student-v2] .v2-plot button[aria-current] { outline: 2px solid #176a5e; outline-offset: -5px; }
+body[data-student-v2] #main .lib-content:has([data-exam-blocked]) .v2-review a[href^="#self-practice"] { display: none; }
+body[data-student-v2] #main .resume-locked {
+  display: block;
+  width: fit-content;
+  margin-top: 12px;
+  border-radius: 8px;
+  padding: 11px 10px;
+  font-size: 14px;
+  color: white;
+  background: var(--navy);
+  text-decoration: none;
+}
+body[data-student-v2] #main .sp-create-actions { flex-wrap: wrap; }
+body[data-student-v2] #main #sp-rules {
+  display: block;
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  font-size: 12px;
+  color: #354e60;
+  line-height: 1.4;
+  margin: 0 0 4px;
+  padding: 3px 5px;
+}
+@media(max-width: 760px) {
+  body[data-student-v2] #main .v2-toolbar {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 7px;
+  }
+  body[data-student-v2] #main .v2-toolbar .filter-tabs {
+    grid-column: 1/-1;
+    width: 100% !important;
+    box-sizing: border-box;
+  }
+  body[data-student-v2] #main .v2-toolbar .search-field { width: 100%; max-width: none; }
+  body[data-student-v2] #main .v2-toolbar .filter-tabs button { padding-inline: 2px !important; }
+  body[data-student-v2] #main .trend-actions {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+  }
+  body[data-student-v2] #main .trend-actions output { grid-area: 1/1/2/-1; }
+  body[data-student-v2] #main .trend-actions [data-open-grade] { justify-self: end; }
+  body[data-student-v2] #main .sp-create-actions :is(.sp-start,.sp-settings-trigger) {
+    min-width: 0;
+    width: auto;
+    padding: 0 3px;
+    font-size: 13px;
+    white-space: normal;
+  }
+}
+
+/* Keep scope, selection and recovery in the list's own flow. */
+body[data-student-v2] #main .mistake-desk .md-strip {
+  grid-template-columns: auto 25px minmax(0,1fr) 25px;
+}
+body[data-student-v2] #main .md-all {
+  align-self: end;
+  min-width: 44px;
+  min-height: 36px;
+  border: 1px solid #bed0dd;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  padding: 0 6px;
+  color: var(--navy);
+  margin-bottom: 2px;
+}
+body[data-student-v2] #main .md-all[aria-pressed=true] { background: var(--navy); color: white; }
+body[data-student-v2] #main .md-topics button[aria-pressed=true] { position: relative; }
+body[data-student-v2] #main .md-topics button[aria-pressed=true]::after {
+  content: '✓';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  border-radius: 50%;
+  background: #102e47;
+  color: #fff;
+  font: 700 11px/14px system-ui;
+  width: 14px;
+}
+body[data-student-v2] #main .md-list-toggle[hidden],
+body[data-student-v2] #main .md-command button[hidden],
+body[data-student-v2] #main .mistake-desk[data-focus-correction]:not([data-show-filters]) .md-applied { display:none !important; }
+body[data-student-v2] #main :is(.md-applied,.md-basket):not([hidden]) {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex: none;
+  padding-block: 4px;
+  min-width: 0;
+}
+body[data-student-v2] #main .md-applied button {
+  border: 1px solid #aecdc6;
+  background: #ecf7f4;
+  color: #17594f;
+  padding: 5px 10px;
+  font-size: 13px;
+  min-height: 32px;
+  max-width: 60%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  border-radius: 9px;
+}
+body[data-student-v2] #main .md-basket { justify-content: flex-end; }
+body[data-student-v2] #main .md-basket button {
+  min-height: 38px;
+  position: static;
+  width: auto;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+@media(max-width:760px) {
+  body[data-student-v2] #main .mistake-desk .md-strip { grid-template-columns: auto minmax(0,1fr); }
+}
+html[data-ui-mode=phone] body[data-student-v2] #main .mistake-desk .md-panes:not(:has(.mistake-inline)) {
+  display: block !important;
+}
+html[data-ui-mode=phone] body[data-student-v2] #main .mistake-desk #mistakes-list { height: 100%; }
+html[data-ui-mode=phone] body[data-student-v2] #main .mistake-desk .md-reader:not(:has(.mistake-inline)) { display:none; }
+@media(max-height:500px) and (max-width:950px) {
+  html[data-ui-mode] body[data-student-v2] #main .mistake-desk:not([data-show-filters]) > .md-filter-row { display: none !important; }
+  body[data-student-v2] #main .mistake-desk[data-show-filters] { overflow-y: auto !important; }
+  body[data-student-v2] #main .mistake-desk[data-show-filters] > .md-panes { min-height: 110px !important; }
+  body[data-student-v2] #main .mistake-desk .md-command button { padding-inline: 6px; }
+}
+
+/* The modal owns a two-row grid. Only the editor content scrolls behind its footer. */
+body[data-student-v2] #main dialog.mobile-correction-frame > .correction-workspace {
+  grid-template-columns: minmax(0,1fr);
+  grid-template-rows: auto minmax(0,1fr);
+}
+body[data-student-v2] #main .mobile-correction-frame .correction-heading-info { display: none !important; }
+body[data-student-v2] #main .mobile-correction-frame .correction-reference > .correction-score-context:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: #496476;
+  font-size: 13px;
+}
+body[data-student-v2] #main .mobile-correction-frame .correction-score-context[hidden] {display:none}
+body[data-student-v2] #main .mobile-correction-bar small { display: block; font-size: 11px; color: #516878; }
+body[data-student-v2] #main .mobile-correction-bar [data-mobile-next] { color: #116859; padding-inline: 5px; font-size: 13px; }
+body[data-student-v2] #main .mobile-correction-bar [data-mobile-next][hidden] { display:none; }
+body[data-student-v2] #main .mobile-correction-tools { z-index: 1000; }
+body[data-student-v2] #main .mobile-correction-frame .correction-layout {
+  display: block !important;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+body[data-student-v2] #main .mobile-correction-frame .correction-editor { position: static !important; }
+body[data-student-v2] #main .mobile-correction-frame #correction-form {
+  position: static !important;
+  height: auto;
+  min-width: 0;
+}
+body[data-student-v2] #main .mobile-correction-frame #correction-form > * { min-width: 0; }
+body[data-student-v2] #main .mobile-correction-frame [data-mobile-pane=edit] .correction-save-actions {
+  display: flex;
+  position: absolute !important;
+  left: max(12px,env(safe-area-inset-left));
+  bottom: max(12px,env(safe-area-inset-bottom)) !important;
+  right: calc(68px + env(safe-area-inset-right)) !important;
+  width: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 6px;
+  z-index: 3;
+}
+body[data-student-v2] #main .mobile-correction-frame .correction-save-actions button:not([hidden]) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  padding: 4px;
+  min-height: 46px;
+  font-size: 13px;
+}
+body[data-student-v2] #main .mobile-correction-frame .correction-save-actions [hidden] { display:none !important; }
+body[data-student-v2] #main .mobile-correction-frame [data-correction-ink]:not([hidden]) {
+  flex: 1 0 235px !important;
+  max-width: 100%;
+}
+body[data-student-v2] #main .mobile-correction-frame [data-ink-host] { min-width: 0; max-width: 100%; }
+body[data-student-v2] #main .mobile-correction-frame :is(.nb-pill,.nb-side-actions) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto !important;
+  scrollbar-width: thin;
+}
+
+body[data-student-v2] #main .mobile-correction-bar [data-mobile-back] {
+  display: flex;
+  justify-content: center;
+  padding-inline: 0;
+  color: #245978;
+  font-size: 13px;
+}
+body[data-student-v2] #main .mobile-correction-bar [data-mobile-back] svg { width: 16px; }
+
+/* Keep the exam commitment visible, even for courses with long topic lists. */
+@media (min-width: 768px) {
+  html:not([data-ui-mode=phone]) body[data-student-v2] #main .sp-create[data-page=create] {
+    grid-template-columns: minmax(0,1.4fr) minmax(302px,1fr);
+    grid-template-rows: auto 1fr;
+  }
+  html:not([data-ui-mode=phone]) body[data-student-v2] #main .sp-create .sp-create-grid { display: contents !important; }
+  html:not([data-ui-mode=phone]) body[data-student-v2] #main .sp-create .sp-picker {
+    grid-row: 1/3;
+    max-height: calc(100dvh - 108px);
+    overflow: auto;
+    box-sizing: border-box;
+  }
+  html:not([data-ui-mode=phone]) body[data-student-v2] #main .sp-create :is(.sp-setup,.sp-recent) {
+    grid-column: 2;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
+@media (min-width: 768px) and (max-height: 500px) {
+  html[data-ui-mode=phone] body[data-student-v2] #main .sp-create:not([data-view=recent]) {
+    height: 100%;
+    grid-template-rows: auto minmax(0,1fr);
+    gap: 4px;
+    align-items: stretch;
+  }
+  html[data-ui-mode=phone] body[data-student-v2] #main .sp-create .sp-create-grid {
+    min-height: 0;
+    gap: 4px;
+    margin: 0;
+  }
+  html[data-ui-mode=phone] body[data-student-v2] #main .sp-create .sp-picker {
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  html[data-ui-mode=phone] body[data-student-v2] #main .sp-create .sp-setup { display: contents !important; }
+  html[data-ui-mode=phone] body[data-student-v2] #main .sp-setup > .sp-configuration { display: none !important; }
+  html[data-ui-mode=phone] body[data-student-v2] #main .sp-setup .sp-create-actions { margin: 0; flex: none; padding: 0; }
+  html[data-ui-mode=phone] body[data-student-v2] #main .sp-setup .sp-settings-trigger { display: inline-flex !important; }
 }

@@ -141,11 +141,11 @@ export function createSelfPracticeUI(ctx) {
       <div class="sp-field"><span class="sp-label">计时方式</span><div class="sp-seg" data-timers data-mode="timer"><button type="button" data-timer="countup" aria-pressed="${settings.timer === 'countup'}">正计时</button><button type="button" data-timer="countdown" aria-pressed="${settings.timer === 'countdown'}">倒计时</button></div></div>
       <div class="sp-field" data-minutes-row ${settings.timer === 'countdown' ? '' : 'hidden'}><label class="sp-label" for="sp-minutes">考试时长</label><div class="sp-inline"><input id="sp-minutes" type="number" min="1" max="240" step="1" value="${settings.minutes}" inputmode="numeric"><span>分钟</span></div><p class="sp-warn" data-minutes-warn role="status"></p></div>
       <div class="sp-summary" data-summary aria-live="polite"></div>
-      <p class="sp-proctor-note">开考后将锁定当前屏幕，关闭 AI 助手与所选章节学习重点；累计切屏 3 次触发强制交卷。</p>
       </div>
       <div class="sp-create-actions">
+        <p id="sp-rules" class="sp-proctor-note">闭卷锁屏，暂停 AI 和本章重点。切屏 3 次强制交卷。</p>
         <button type="button" class="sp-settings-trigger" data-open-settings aria-haspopup="dialog" title="调整题量与计时"><strong data-quick-summary></strong><span data-quick-timer></span></button>
-        <button type="button" class="primary sp-start" data-start>一键开始</button>
+        <button type="button" class="primary sp-start" data-start aria-describedby="sp-rules">开始模考</button>
       </div>
     </section>
   </div>
@@ -248,6 +248,7 @@ export function createSelfPracticeUI(ctx) {
       minutesInput.setAttribute('aria-invalid', String(values.timer==='countdown'&&!validMinutes));
       configuration.querySelector('[data-minutes-warn]').textContent=values.timer==='countdown'&&!validMinutes?'倒计时需为 1–240 之间的整数分钟':'';
       if(applyButton)applyButton.disabled=values.timer==='countdown'&&!validMinutes;
+      if(!creating)start.textContent='开始模考 · '+settings.count+' 题';
       quickSummary.textContent=`${settings.count} 题`;
       quickTimer.textContent=settings.timer==='countdown'?`倒计时 ${settings.minutes} 分钟 ▾`:'正计时 ▾';
       rateHint.textContent={review:'侧重间隔重做个人错题，并练习同知识点新题。',balanced:'兼顾个人薄弱点、未见新题和跨章节覆盖。',challenge:'减少原题重做，侧重薄弱知识点的新情境。'}[settings.level];
@@ -342,13 +343,13 @@ export function createSelfPracticeUI(ctx) {
         void exitExamFullscreen();
         if(version!==creationVersion)return;
         creating=false;paint();
-        start.textContent = '一键开始';
         toast(error.message);
       }
     };
     updateUnitCheckboxes();
     paint();
     paintRecent(attempts, recent, h);
+    if(preset.get('active')==='1')showHistory(attempts.filter(a=>a.status==='active'));
   }
 
   function unitMarkup(unit, settings) {

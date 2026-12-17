@@ -9,11 +9,11 @@ import {PDFDocument} from 'pdf-lib';
 
 const source=file=>readFile(new URL('../homework/'+file,import.meta.url),'utf8');
 const stroke={tool:'pen',color:'#1d4ed8',width:.004,points:[[.1,.2,.5],[.3,.4,.8]]};
-test('V2 has five distinct destinations, two student queues and no second grade list',async()=>{
+test('V2 has five distinct destinations, three student queues and no second grade list',async()=>{
   assert.deepEqual(studentPages.map(p=>p.label),['作业','学情','错题','课程','模考']);
   const tasks=await source('workspace-ui.js'), analytics=await source('student-analytics.js');
   const segments=tasks.slice(tasks.indexOf('const filters = t'),tasks.indexOf('if (!filters.some'));
-  assert.match(segments,/\["todo", "待完成"\][\s\S]+\["done", "已出分"\]/);
+  assert.match(segments,/\["todo", "待我完成"\][\s\S]+\["submitted", "已提交"\][\s\S]+\["done", "已出分"\]/);
   assert.doesNotMatch(segments,/"correct"/);
   assert.match(await source('grade-journey.js'),/if\(!teacher&&.*return mountStudentAnalytics/);
   assert.doesNotMatch(analytics,/gj-work|mountCorrection|assignment-card/);
@@ -95,4 +95,36 @@ test('Correction note handler isolates mock owner, refuses unsubmitted or correc
   assert.equal((await call('PUT',edit)).note.exportId,file.id);
   const replacement=await call('POST',{...edit,revision:2});
   assert.notEqual(replacement.file.id,file.id);assert.equal(uploads,2);
+});
+
+test('The pending badge and the pending list count the same distinct questions across papers',async()=>{
+  const {pendingGroupCount,needsCorrection}=await import('../homework/learning-model.js');
+  const {matchingMistakes}=await import('../homework/mistake-navigation.js');
+  const groups=[
+    {status:'review',occurrences:[{status:'todo',questionId:'a'},{status:'todo',questionId:'b'}]},
+    {status:'todo',verification:{status:'passed'},occurrences:[{verification:{status:'queued'}}]},
+    {status:'todo',correctionIntake:'returned-only'},
+    {status:'review',correctionIntake:'returned-only',verification:{status:'revise'}},
+    {status:'mastered'}
+  ];
+  const rows=matchingMistakes(groups,needsCorrection);
+  assert.equal(pendingGroupCount(groups),2);
+  assert.equal(rows.length,pendingGroupCount(groups));
+  assert.equal(rows[0].questionId,'a');
+  assert.equal(rows[0].mistakeCount,2);
+});
+
+test('Student queues separate review from actionable work and exclude future or closed tasks',async()=>{
+  const {studentQueue}=await import('../homework/assignment-navigation.js');
+  const {assignmentState}=await import('../homework/learning-model.js');
+  const now=Date.parse('2026-12-17T06:00Z');
+  const group=(a,s)=>studentQueue(assignmentState({id:'a',...a},s?[{id:'s',assignmentId:'a',...s}]:[],now),a.opensAt,now);
+  assert.equal(group({}),'todo');
+  assert.equal(group({opensAt:'2026-12-18T06:00Z'}),'other');
+  assert.equal(group({dueAt:'2026-12-16T06:00Z',allowLate:false}),'other');
+  assert.equal(group({offline:true}),'other');
+  assert.equal(group({},{status:'submitted'}),'submitted');
+  assert.equal(group({},{status:'returned'}),'todo');
+  assert.equal(group({},{status:'published',publishedGrade:{total:0}}),'todo');
+  assert.equal(group({},{status:'published',publishedGrade:{total:5}}),'done');
 });

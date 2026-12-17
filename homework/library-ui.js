@@ -216,7 +216,34 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   boardCleanup?.();boardCleanup=null;
   content.innerHTML='<div data-topic-focus><p role="status">正在加载学习重点…</p></div>';
   const host=content.querySelector('[data-topic-focus]');
-  if(!teacher&&!guardLesson(host,group,topic.id,overview))return;
+  const focusTopic=topic.id;
+  let lockKey,lockRequest=0;
+  async function showLocked(scopes){
+    const key=JSON.stringify(scopes);
+    if(key===lockKey)return;
+    lockKey=key;
+    const request=++lockRequest;
+    host.textContent=examFocusMessage;
+    const valid=()=>request===lockRequest&&!disposed&&host.isConnected&&host.hasAttribute('data-exam-blocked');
+    const resume=(label,target)=>{
+      const a=document.createElement('a');a.className='resume-locked';a.href='#self-practice'+target;
+      a.textContent=label+' ›';host.append(a);
+    };
+    try{
+      const {attempts}=await api('self-practice/attempts');
+      if(!valid())return;
+      const matches=attempts.filter(a=>a.status==='active'&&a.course===group&&a.topicIds?.includes(focusTopic));
+      const dates=matches.map(a=>new Date(a.startedAt||a.createdAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}));
+      for(const [index,a] of matches.entries()){
+        const stamp=dates[index];
+        const date=dates.indexOf(stamp)===dates.lastIndexOf(stamp)?stamp:stamp+' ('+(index+1)+')';
+        resume(matches.length===1?'继续这场模考':date+' · '+focusTopic+' · '+a.questionCount+' 题 继续','/attempt/'+encodeURIComponent(a.id));
+      }
+      if(matches.length)return;
+    }catch{if(!valid())return;}
+    resume('查看进行中的模考','?course='+encodeURIComponent(group)+'&active=1');
+  }
+  if(!teacher&&!guardLesson(host,group,focusTopic,overview,showLocked))return;
   try{
    const {focus}=await api('library/focus?'+new URLSearchParams({unit:unitId,topic:topic.id})), anchor=new URLSearchParams(location.search).get('focus');
    if(disposed||!host.isConnected||host.hasAttribute('data-exam-blocked'))return;
@@ -228,7 +255,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
      const lab=document.createElement('div');host.append(lab);mountDemandLab(lab,{teacher});
    }
    revealFocus(host,'focus-'+anchor)?.scrollIntoView({block:'start'});
-  }catch(e){if(!disposed&&host.isConnected){if(e.status===423){host.textContent=examFocusMessage;host.dataset.examBlocked='';return;}host.innerHTML='<p role="alert">学习重点暂时无法加载。</p><button type="button">重试</button>';host.querySelector('button').onclick=overview;}}
+  }catch(e){if(!disposed&&host.isConnected){if(e.status===423){host.dataset.examBlocked='';void showLocked(window.mikeExam?.scopes||[]);return;}host.innerHTML='<p role="alert">学习重点暂时无法加载。</p><button type="button">重试</button>';host.querySelector('button').onclick=overview;}}
  }
 
  const BOARD_LABEL={discovery:'发现',key:'重点',question:'疑问',resource:'资源',teacher:'老师提示'};

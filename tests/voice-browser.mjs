@@ -82,15 +82,23 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
      if(width<768)await click('[data-pane=edit]');
      await click('[data-correct-choice=B]');await click('[data-mode=voice]');
      const hold=loc('.vc-hold');
-     await hold.scrollIntoViewIfNeeded();
-     const box=await hold.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
-     await p.mouse.move(x,y);await p.mouse.down();await loc('.vc-hud').waitFor();
-     await p.mouse.move(x,y-90);await p.mouse.up();await loc('.vc-hud').waitFor({state:'hidden'});
+     const touch=await hold.isVisible();
+     let x,y;
+     if(touch){
+       await hold.scrollIntoViewIfNeeded();
+       const box=await hold.boundingBox();
+       x=box.x+box.width/2;y=box.y+box.height/2;
+       await p.mouse.move(x,y);await p.mouse.down();await loc('.vc-hud').waitFor();
+       await p.mouse.move(x,y-90);await p.mouse.up();
+     }else{
+       await click('.vc-toggle');await loc('.vc-hud').waitFor();await click('.vc-hud [data-cancel]');
+     }
+     await loc('.vc-hud').waitFor({state:'hidden'});
      assert.equal(uploads,0);assert.equal(await p.evaluate(()=>openTracks),0);
-     await click(width<1024?'.vc-lock':'.vc-toggle');await loc('.vc-hud').waitFor();
+     await click(touch?'.vc-lock':'.vc-toggle');await loc('.vc-hud').waitFor();
      await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
      assert.equal(await p.evaluate(()=>openTracks),0);
-     if(width<1024){
+     if(touch){
        await p.mouse.move(x,y);await p.mouse.down();
        if(width===834){
          await loc('.vc-hud').waitFor();
@@ -99,7 +107,7 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
        }
      }else await click('.vc-toggle');
      await loc('.vc-hud').waitFor();await shot('record');await p.waitForTimeout(1630);
-     if(width===390)await p.mouse.up();else await click('[data-finish]');
+     if(touch&&width===390)await p.mouse.up();else await click('[data-finish]');
      await loc('.vc-clip textarea').waitFor();
      await p.waitForFunction(()=>document.querySelector('.vc-clip textarea')?.value.includes('均衡'));
      assert.equal(await p.evaluate(()=>openTracks),0);
