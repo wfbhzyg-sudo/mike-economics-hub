@@ -1,6 +1,6 @@
 import {restoreSource} from './student-navigation.js';
 import {showFeedback} from './teacher-voice.js';
-import {studentShell,studentPages} from './student-v2.js?v=20261217-feedback';
+import {studentShell,studentPages} from './student-v2.js?v=20261217-review';
 import {bindWeekly,weeklyEnabled} from './weekly-schedule.js';
 import {windowClosed,deadlineText} from './late-window.js';
 import {mountCalculatorButton} from './calculator-button.js';
@@ -1407,7 +1407,7 @@ function routeTools(route) {
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
   if (route==='self-practice') return import('./self-practice.js?v=frq-window-20261210');
   if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=feedback-20261217');
-  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=20261217-feedback');
+  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=20261217-review');
   return null;
 }
 async function render(scroll = true, opening=null) {

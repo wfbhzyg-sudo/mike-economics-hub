@@ -186,7 +186,7 @@ export function createLearningUI(ctx){
  }
  async function mistakes(assignmentId,questionId,mode,submissionId){
   if(assignmentId==='books'&&!questionId){
-    main.innerHTML='<section class="paper"><div class="book-hub-bar"><nav class="book-tabs" aria-label="复习视图">'+link('mistakes','错题本')+'<a href="#mistakes/books" aria-current="page">我的错题册</a>'+link('mistakes/bookmarks','我的书签')+'</nav>'+link('mistakes?pick=book','选题建册','book-start')+'</div><div data-books-page></div></section>';
+    main.innerHTML='<section class="paper"><div class="book-hub-bar"><nav class="book-tabs" aria-label="复习视图">'+link('mistakes','← 返回错题清单')+'<a href="#mistakes/books" aria-current="page">我的错题册</a>'+link('mistakes/bookmarks','我的书签')+'</nav>'+link('mistakes?pick=book','选题建册','book-start')+'</div><div data-books-page></div></section>';
     const host=main.querySelector('[data-books-page]');
     const {openBooks}=await import('./correction-books.js');
     if(host.isConnected)state.viewCleanup=openBooks({ctx:{...ctx,main:host},inline:true});
@@ -203,7 +203,7 @@ export function createLearningUI(ctx){
     }});return;
   }
   if(assignmentId==='bookmarks'&&!questionId)return renderBookmarks(ctx);
-  const data=await load('learning?mistakeBook=1');if(!data)return;
+  const data=await load('learning?mistakeBook=1'+(!assignmentId?'&reviewTools=1':''));if(!data)return;
   window.dispatchEvent(new CustomEvent('student:mistakes-data',{detail:data.mistakes}));
   const requested=!ctx.onCorrectionSaved&&!mode&&assignmentId&&questionId
     &&data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(m=>m.assignmentId===assignmentId&&m.questionId===questionId);
@@ -466,7 +466,8 @@ export function createLearningUI(ctx){
   const views=$('.mistake-views');
   views.innerHTML=['','todo','review','verified'].map(k=>'<button type="button" data-bucket="'+k+'"></button>').join('');
   const links=document.createElement('nav');links.className='v3-links';links.setAttribute('aria-label','复习工具');
-  links.innerHTML=link('mistakes/books','错题册')+link('mistakes/bookmarks','书签');views.after(links);
+  const total=key=>Number.isInteger(data.reviewTools?.[key])?' ('+data.reviewTools[key]+')':'';
+  links.innerHTML=link('mistakes/books','错题册'+total('books'))+link('mistakes/bookmarks','书签'+total('bookmarks'));views.after(links);
   const extra=$('[data-filter-more]');
   extra.onclick=()=>extra.setAttribute('aria-expanded',String(extra.getAttribute('aria-expanded')!=='true'));
   const menu=$('#v3-batch');

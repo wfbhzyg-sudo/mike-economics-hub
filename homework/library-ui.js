@@ -146,8 +146,10 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   if(!teacher){
     for(const tab of main.querySelectorAll('.lib-course-tabs')){
       for(const c of enrolled.filter(c=>!availableCourses.includes(c.id))){
-        const button=document.createElement('button');button.type='button';button.disabled=true;
-        button.textContent=c.name+' · 暂无教学包';tab.append(button);
+        const button=document.createElement('button');button.type='button';button.setAttribute('aria-pressed','false');
+        button.textContent=c.name+' · 暂无教学包';
+        button.onclick=()=>go('library/course/'+encodeURIComponent(c.id));
+        tab.append(button);
       }
     }
   }

@@ -1251,10 +1251,19 @@ export async function createHomework({externalAuth} = {}) {
           const counts=url.searchParams.get('mistakeBook')==='1'?{pendingCount:pendingGroupCount(mistakes)}:{};
           return (json(res,{...counts,insights,mistakes:progress,submissions:submissions.map(submissionCard)}),true);
         }
+        // Count only this learner's resources. Keep full book contents off the inbox path.
+        let reviewTools;
+        if(user.role==='student'&&url.searchParams.get('reviewTools')==='1'){
+          const {rows}=await db.query(`SELECT
+            COUNT(*) FILTER (WHERE kind='question-bookmark')::int AS bookmarks,
+            COUNT(*) FILTER (WHERE kind='correction-book' AND data->>'archivedAt' IS NULL)::int AS books
+            FROM ${db.table} WHERE kind IN ('question-bookmark','correction-book') AND data->>'studentId'=$1`,[user.id]);
+          reviewTools=rows[0];
+        }
         const assignmentIndex=new Map(assignments.map(a=>[a.id,a]));
         const performance=user.role==='student'&&url.searchParams.get('performance')==='1'?await performanceOf(work,classes,mistakes,submissions):undefined;
         const assignmentRefs=url.searchParams.get('assignmentRefs')==='1';
-        return (json(res,{...(assignmentRefs?{assignmentRefs:true}:{}),classes,insights,students,performance,assignments:assignments.map(a=>{const publicData=publicAssignment(user.role==='student'?studentTiming(a,user.id):a);
+        return (json(res,{reviewTools,...(assignmentRefs?{assignmentRefs:true}:{}),classes,insights,students,performance,assignments:assignments.map(a=>{const publicData=publicAssignment(user.role==='student'?studentTiming(a,user.id):a);
           if(a.examScoreChoices)publicData.examScoreChoices=user.role==='teacher'?a.examScoreChoices:{[user.id]:a.examScoreChoices[user.id]};
           if(user.role==='student'){const eligible=audienceClasses(a,user);if(eligible.length)publicData.classIds=eligible;}
           if(user.role==='teacher')publicData.questions?.forEach((q,i)=>{const ref=a.rubric[i];q.sourcePages=ref.sourcePages||'';q.correctOptions=ref.manualGradingRequired?[]:ref.correctOptions||[];});

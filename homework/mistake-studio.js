@@ -267,8 +267,36 @@ export function mountStudio({root,m,h,form,state,queue,index,route,go,toast,refe
   const history=$('#correction-panel-history'),log=$('.v3-history');
   const read=document.createElement('section');read.className='v3-read';read.hidden=true;
   form.before(read);
+  const rehearse=document.createElement('section');
+  rehearse.className='v3-rehearse';
+  const practice=document.createElement('button');
+  practice.type='button';practice.textContent='无痕再练原题';
+  practice.onclick=()=>{
+    const draft=document.createElement('section');
+    draft.className='v3-scratch';
+    draft.innerHTML='<h3>无痕再练</h3><p>仅在本页练习，离开后清空，不计分。</p><div></div><textarea aria-label="再练思路" rows="5" maxlength="10000" placeholder="写下这次的思路"></textarea><button type="button">结束再练，查看记录</button>';
+    const choices=draft.querySelector('div');
+    for(const option of form.querySelectorAll('[data-correct-choice]')){
+      const pick=document.createElement('button');
+      pick.type='button';pick.textContent=option.dataset.correctChoice;pick.setAttribute('aria-pressed','false');
+      pick.onclick=()=>{
+        const active=pick.getAttribute('aria-pressed')==='true';
+        if(m.choiceMode!=='multiple')for(const b of choices.children)b.setAttribute('aria-pressed','false');
+        pick.setAttribute('aria-pressed',String(!active));
+      };
+      choices.append(pick);
+    }
+    draft.querySelector(':scope > button').onclick=()=>{
+      draft.remove();practice.hidden=false;history.hidden=false;practice.focus();
+    };
+    practice.hidden=true;history.hidden=true;rehearse.append(draft);
+    (choices.firstElementChild||draft.querySelector('textarea')).focus();
+  };
   function updateReadOnly(){
     const locked=['queued','running','manual','passed'].includes(m.verification?.status);
+    if(m.verification?.status==='passed'){
+      if(!rehearse.isConnected){rehearse.append(practice);read.prepend(rehearse)}
+    }else{rehearse.remove();rehearse.replaceChildren();practice.hidden=false;history.hidden=!locked&&!log.open}
     if(locked===root.hasAttribute('data-readonly'))return;
     root.toggleAttribute('data-readonly',locked);
     read.hidden=!locked;save.hidden=locked;noteButton.hidden=locked;summary.hidden=locked||!labels().length;

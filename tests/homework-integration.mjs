@@ -549,6 +549,14 @@ try {
       if(who===outsider)assert(!JSON.stringify(home).includes('voice-s'));
     });
   }
+  const counts=async who=>(await who.request('learning?mistakeBook=1&reviewTools=1')).reviewTools;
+  const beforeCounts=await counts(student),otherCounts=await counts(outsider);
+  for(const [key,kind,props] of [['b1','correction-book',{}],['b2','correction-book',{archivedAt:stamp}],['bm1','question-bookmark',{}]]){
+    await pool.query(`INSERT INTO ${schema}.records(id,kind,data) VALUES ($1,$2,$3)`,['count-'+key,kind,{studentId,...props}]);
+  }
+  assert.deepEqual(await counts(student),{books:beforeCounts.books+1,bookmarks:beforeCounts.bookmarks+1});
+  assert.deepEqual(await counts(outsider),otherCounts);
+  check('Review toolbar totals respect ownership and exclude archived books',()=>{});
   await writeFile(
     "test-results/integration.json",
     JSON.stringify(
