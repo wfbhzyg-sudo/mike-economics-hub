@@ -2,11 +2,13 @@ import {confirmAction} from '/homework/workspace-dialogs.js';
 const $=id=>document.getElementById(id);
 let csrf,rooms=[],busy=false;
 const urlFor=room=>room.key?new URL('/homeroom/#'+room.key,location.origin).href:'';
-const copyable=room=>Boolean(room.key&&room.expires>Date.now());
+const permanent=room=>room.permanent===true&&room.expires===null;
+const copyable=room=>Boolean(room.key&&(permanent(room)||room.expires>Date.now()));
 const canGenerate=room=>room.students>0&&['missing','expired','legacy'].includes(room.status);
 const dateTime=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short',hour12:false});
 const date=value=>value?dateTime.format(value):'—';
-const expiresSoon=room=>copyable(room)&&room.expires-Date.now()<=3*86400000;
+const validity=room=>permanent(room)?'长期有效':'有效至 '+date(room.expires)+'（北京时间）';
+const expiresSoon=room=>copyable(room)&&!permanent(room)&&room.expires-Date.now()<=3*86400000;
 const node=(tag,className,text)=>{const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el;};
 async function api(action,room){
   const options=action?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action,room})}:{};
@@ -30,7 +32,7 @@ function row(room){
     const labels={missing:'未生成',expired:'已过期',legacy:'旧链接有效 · 可补建',unreadable:'链接需替换',active:'有效'};
     access.append(node('span','access-state '+room.status,room.students?labels[room.status]:'暂无可分享学生'));
   }
-  const expires=node('div','room-expiry');expires.append(node('small','mobile-label','有效期'),node('span','',date(room.expires)));
+  const expires=node('div','room-expiry');expires.append(node('small','mobile-label','有效期'),node('span','',permanent(room)?'长期有效':date(room.expires)));
   const actions=node('div','row-actions');
   if(copyable(room))actions.append(button('复制链接','copy',room),button('复制群发话术','message',room));
   else if(canGenerate(room))actions.append(button(room.status==='legacy'?'补建':'生成','ensure',room));
@@ -67,11 +69,11 @@ $('rooms').onclick=async event=>{
   const room=rooms.find(r=>r.name===target.dataset.room);if(!room)return;
   if(['copy','message'].includes(target.dataset.action)){
     if(copyable(room)){
-      if(target.dataset.action==='message'&&!await confirmAction('复制给 '+room.name+' 班主任的消息？链接有效至 '+date(room.expires)+'。',{confirmLabel:'确认复制'}))return;
+      if(target.dataset.action==='message'&&!await confirmAction('复制给 '+room.name+' 班主任的消息？链接'+validity(room)+'。',{confirmLabel:'确认复制'}))return;
       if(!copyable(room))return;
       const link=urlFor(room);
       const text=target.dataset.action==='message'
-        ? `各位老师好，${room.name}的经济学学习报告已更新，供班主任了解本班学习情况。\n专属链接：${link}\n有效期至 ${date(room.expires)}（北京时间）。请仅在本班工作范围内使用，谢谢！`
+        ? `各位老师好，${room.name}的经济学学习报告已更新，供班主任了解本班学习情况。\n专属链接：${link}\n链接${validity(room)}。仅供本班班主任使用，请勿转发。`
         : link;
       void copy(text,room.name+(target.dataset.action==='message'?' 群发话术已复制。':' 链接已复制。'));
     }

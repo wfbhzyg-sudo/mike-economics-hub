@@ -1,4 +1,5 @@
 import {createHash,randomBytes} from 'node:crypto';
+import {reportLinkActive,reportLinkLifetime} from './report-link-lifetime.mjs';
 import {assert,boundedText} from './validation.mjs';
 import {assignmentCourse,classKey,courseLabel,enrolledCourses,singleClassCourse} from '../homework/course-scope.js';
 import {readStudentReport} from './student-report.mjs';
@@ -33,13 +34,13 @@ export async function courseReports(ctx){
     const assignment=await externalAuth.roomAdviser(target,b.room);
     assert(assignment,'未找到生效中的班主任任命',403);
     const id='course-report-invite:'+assignment.grant;
-    const token=randomBytes(32).toString('base64url'),expires=Date.now()+14*86400000;
+    const token=randomBytes(32).toString('base64url'),lifetime=reportLinkLifetime(externalAuth.platformOwner(auth.signed));
     await db.tx(async c=>{
       if(action==='revoke-invite'){await db.remove(id,c);return;}
       await db.put('course-report-invite',{id,room:assignment.room,grant:assignment.grant,teacherId:'bookself:'+assignment.id,
-        digest:createHash('sha256').update(token).digest('hex'),expires},c);
+        digest:createHash('sha256').update(token).digest('hex'),...lifetime},c);
     },id);
-    json(res,action==='invite'?{path:'/assets/course-center/index.html?'+new URLSearchParams({room:b.room,invite:token}),expires}:{ok:true});return true;
+    json(res,action==='invite'?{path:'/assets/course-center/index.html?'+new URLSearchParams({room:b.room,invite:token}),...lifetime}:{ok:true});return true;
   }
   if(action==='shared'&&method==='GET'){
     const offset=Math.max(0,Number.parseInt(url.searchParams.get('offset'),10)||0);
@@ -104,7 +105,7 @@ export async function courseReports(ctx){
       if(!url.searchParams.has('invite'))return;
       const invite=await db.get('course-report-invite:'+grant);
       const digest=createHash('sha256').update(url.searchParams.get('invite')).digest('hex');
-      assert(invite?.room===roomId&&invite.teacherId===user.id&&invite.expires>Date.now()&&invite.digest===digest,'邀请已失效，请联系签发人',403);
+      assert(invite?.room===roomId&&invite.teacherId===user.id&&reportLinkActive(invite)&&invite.digest===digest,'邀请已失效，请联系签发人',403);
     };
     await checkInvite(room.grant);
     const loadMembers=async()=>{
