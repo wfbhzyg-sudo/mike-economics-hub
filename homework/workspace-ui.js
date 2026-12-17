@@ -151,12 +151,14 @@ export function createWorkspaceUI(ctx) {
       d.className = "work-dialog";
       (document.querySelector(".homework-surface") || document.body).append(d);
       d.addEventListener("click", (e) => {
-        if (e.target === d) d.close();
+        if (e.target !== d || !d.querySelector('.task-action-list')) return;
+        const r = d.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
       });
     }
     const focus = document.activeElement;
     d.onclose = () => {
-      focus?.isConnected && focus.focus({ preventScroll: true });
+      if (!d.open && focus?.isConnected) focus.focus({ preventScroll: true });
     };
     d.setAttribute("aria-labelledby", "work-dialog-title");
     d.innerHTML = `<div class="work-dialog-head"><h2 id="work-dialog-title">${h(title)}</h2><button type="button" class="secondary" data-close>关闭</button></div>${body}`;
@@ -329,7 +331,7 @@ export function createWorkspaceUI(ctx) {
   function confirmArchive(a) {
     dialog(
       "移入回收站",
-      `<p class="dialog-task-name">${h(a.title)}</p><p>学生将不能再提交这份作业。已有提交、附件、成绩和错题记录继续保留。</p><p class="hint">进行中的自动批阅会暂停；恢复后可以继续复核。你可以随时从回收站恢复作业。</p><form class="stack"><label class="check"><input type="checkbox" required>我确认将这份作业移入回收站</label><p class="form-error" role="alert"></p><div class="actions"><button type="button" class="secondary" data-cancel>取消</button><button class="danger" type="submit">确认移入回收站</button></div></form>`,
+      `<p class="dialog-task-name">${h(a.title)}</p><p>学生将不能再提交这份作业。已有提交、附件、成绩和错题记录继续保留。</p><p class="hint">进行中的自动批阅会暂停；恢复后可以继续复核。你可以随时从回收站恢复作业。</p><form class="stack"><p class="form-error" role="alert"></p><div class="actions"><button type="button" class="secondary" data-cancel>取消</button><button class="danger" type="submit">移入回收站</button></div></form>`,
       (d) => {
         $("[data-cancel]", d).onclick = () => d.close();
         formHandler($("form", d), async () => {

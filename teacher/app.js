@@ -45,7 +45,26 @@ const field=(label,name,value='',type='text',extra='')=>`<label class="tw-field"
 const empty=(title,copy,action='')=>`<div class="tw-empty"><h2>${title}</h2><p>${copy}</p>${action}</div>`;
 const tabs=(items,active)=>`<nav class="tw-tabs" aria-label="当前功能">${items.map(([route,title])=>`<a href="#${route}" ${active===route?'aria-current="page"':''}>${title}</a>`).join('')}</nav>`;
 const table=(heads,rows,showScrollHint=true)=>{const actions=heads.includes('操作');return `<div class="tw-table-wrap ${actions?'tw-action-table':''}" tabindex="0" role="region" aria-label="${h(heads.join('、'))}"><table class="tw-table"><thead><tr>${heads.map(t=>`<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>{let i=0;return row.replace(/<td(?=[ >])/g,()=>`<td data-label="${h(heads[i++]||'')}"`);}).join('')}</tbody></table></div>${actions||!showScrollHint?'':'<p class="tw-table-hint">左右滑动查看完整表格</p>'}`;};
-function toast(message){const el=$('#tw-toast');el.textContent=message;el.classList.add('visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('visible'),4000);}
+function toast(message){
+ const el=$('#account-drawer:modal .account-notice')||$('#tw-toast');
+ el.textContent=message;
+ el.classList.add('visible');
+ clearTimeout(el.hideTimer);
+ el.hideTimer=setTimeout(()=>el.classList.remove('visible'),4000);
+}
+async function copyPassword(input){
+ if(!input.value){toast('先输入或生成密码');input.focus();return;}
+ const value=input.value;
+ let copied=false;
+ try{await navigator.clipboard.writeText(value);copied=true;}
+ catch{
+   if(!input.getClientRects().length||input.value!==value)return;
+   input.select();
+   try{copied=document.execCommand('copy');}catch{}
+ }
+ if(input.getClientRects().length&&input.value===value)
+   toast(copied?'密码已复制':'复制失败，请手动复制选中的密码');
+}
 async function request(url,options={}){
  const routeSignal=state.controller?.signal;
  const response=await fetch(url,{
@@ -95,7 +114,7 @@ function createStudentDialog(){return `<dialog id="create-student-dialog" class=
 function accountDrawer(){
  return `<dialog id="account-drawer" class="tw-drawer ui-drawer" aria-label="管理学生账号">
   <form id="account-form" class="tw-drawer-form">
-    <header class="tw-drawer-head"><div><h2>管理账号</h2><p id="account-drawer-sub" class="tw-muted"></p></div><button type="button" class="tw-button tw-icon" data-close-account aria-label="关闭">×</button></header>
+    <header class="tw-drawer-head"><div><h2>管理账号</h2><p id="account-drawer-sub" class="tw-muted"></p><p class="account-notice" role="status"></p></div><button type="button" class="tw-button tw-icon" data-close-account aria-label="关闭">×</button></header>
     <div class="tw-account-fields">${field('显示名称','name','','text','required maxlength="32" autocomplete="off"')}${field('账号（登录名）','username','','text','required minlength="3" maxlength="32" pattern="[a-z0-9][a-z0-9_.-]{2,31}" autocomplete="off"')}</div>
     <label class="tw-field"><span>重置密码（留空不改）</span><div class="tw-password-row"><input id="account-password" name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="≥12 位，可生成"><button type="button" class="tw-button tw-small" id="account-generate">生成</button><button type="button" class="tw-button tw-small" id="account-copy">复制</button></div></label>
     <label class="tw-check"><input type="checkbox" name="confirm" required><span>我确认修改这名学生的登录信息，旧登录信息会立即失效</span></label>
@@ -221,7 +240,7 @@ async function chooseContext(key,value){
  if(confirmingContext||state[key]===value)return;
  if(state.dirty){
    confirmingContext=true;
-   try{if(!await confirmAction('当前有修改尚未保存，是否切换教学范围？',{confirmLabel:'切换'}))return;}
+   try{if(!await confirmAction('当前有修改尚未保存，是否切换教学范围？',{confirmLabel:'切换范围'}))return;}
    finally{confirmingContext=false;}
  }
  state.dirty=false;
@@ -294,12 +313,12 @@ async function classes(){
  $('#create-student-dialog').addEventListener('close',()=>{dirtyForms.delete($('#create-student'));state.dirty=dirtyForms.size>0;});
  bindAction('[data-close-create]',()=>$('#create-student-dialog')?.close());
  $('#create-student-generate')?.addEventListener('click',()=>{const input=$('#create-student-password');input.value=randomPassword();input.type='text';toast('已生成初始密码，请复制并单独告知学生');});
- $('#create-student-copy')?.addEventListener('click',async()=>{const input=$('#create-student-password');if(!input.value){toast('先输入或生成密码');input.focus();return;}try{await navigator.clipboard.writeText(input.value);toast('密码已复制');}catch{input.select();document.execCommand('copy');toast('密码已复制');}});
+ $('#create-student-copy')?.addEventListener('click',()=>copyPassword($('#create-student-password')));
  onForm('#create-student',async (b,form)=>{const classIds=[...new FormData(form).getAll('classIds')];if(!classIds.length)throw Error('请至少选择一个班级');const result=await mutate('teacher/students/account','POST',{classIds,name:b.name,username:b.username.trim().toLowerCase(),password:b.password,confirm:true});$('#create-student-dialog')?.close();await metadata();toast('已创建 '+result.student.username+'，请把初始密码单独告知学生');await render();});
  bindAction('[data-copy]',async b=>{try{await navigator.clipboard.writeText(b.dataset.copy);toast('班级码已复制');}catch{toast('请长按班级码复制');}});
  bindAction('[data-class-view]',b=>chooseContext('classId',b.dataset.classView));
  bindAction('[data-rename]',async b=>{const c=state.meta.classes.find(c=>c.id===b.dataset.rename),name=await requestText('修改班级名称',c.name);if(!name?.trim())return;await mutate('teacher/classes','PATCH',{id:c.id,name});await metadata();toast('班级名称已更新');await render();});
- bindAction('[data-archive]',async b=>{const c=state.meta.classes.find(c=>c.id===b.dataset.archive);if(!await confirmAction(c.archived?'恢复这个班级？':'归档“'+c.name+'”？学生账号和所有学习、作业记录都会保留。'))return;await mutate('teacher/workspace/class','PATCH',{classId:c.id,archived:!c.archived});await metadata();toast(c.archived?'班级已恢复':'班级已归档，可随时恢复');await render();});
+ bindAction('[data-archive]',async b=>{const c=state.meta.classes.find(c=>c.id===b.dataset.archive);if(!await confirmAction(c.archived?'恢复这个班级？':'归档“'+c.name+'”？学生账号和所有学习、作业记录都会保留。',{confirmLabel:c.archived?'恢复班级':'归档班级'}))return;await mutate('teacher/workspace/class','PATCH',{classId:c.id,archived:!c.archived});await metadata();toast(c.archived?'班级已恢复':'班级已归档，可随时恢复');await render();});
  if(data){
   const rosterHost=$('#roster-table'),search=$('#student-search');
   const memberships=new Map(membership.students.map(s=>[s.id,s.classIds||[]]));
@@ -334,13 +353,15 @@ async function classes(){
   if(managed)return;
   const accountDialog=$('#account-drawer');
   function openAccount(sid,trigger){const s=data.students.find(x=>x.id===sid);if(!s)return;const form=$('#account-form');form.reset();accountDialog.dataset.studentId=s.id;accountDialog.dataset.oldName=s.name;accountDialog.dataset.oldUsername=s.username;$('#account-drawer-sub').textContent=`${s.name} · @${s.username} · ${current.name}`;form.elements.name.value=s.name;form.elements.username.value=s.username;form.elements.password.type='password';const member=membership.students.find(x=>x.id==='bookself:'+sid);const ids=(member?.classIds||[]).map(x=>x.replace(/^bookself-class:/,''));accountDialog.dataset.membership=JSON.stringify(ids);$('#account-classes').innerHTML=classChoices('membership',ids);openWorkspaceDialog(accountDialog,trigger);form.elements.name.focus();}
-  accountDialog.addEventListener('close',()=>{dirtyForms.delete($('#account-form'));state.dirty=dirtyForms.size>0;});
+  accountDialog.addEventListener('close',()=>{
+    accountDialog.querySelector('.account-notice').classList.remove('visible');
+    dirtyForms.delete($('#account-form'));state.dirty=dirtyForms.size>0;});
   bindAction('[data-close-account]',()=>accountDialog.close());
   $('#account-generate').onclick=()=>{const input=$('#account-password');input.value=randomPassword();input.type='text';toast('已生成新密码，请复制并单独告知学生');};
-  $('#account-copy').onclick=async()=>{const input=$('#account-password');if(!input.value){toast('先输入或生成密码');input.focus();return;}try{await navigator.clipboard.writeText(input.value);toast('密码已复制');}catch{input.select();document.execCommand('copy');toast('密码已复制');}};
-  onForm('#account-form',async b=>{const sid=accountDialog.dataset.studentId,body={classId:state.classId,studentId:sid,confirm:true};if(b.name!==accountDialog.dataset.oldName)body.name=b.name;if(b.username!==accountDialog.dataset.oldUsername)body.username=b.username;if(b.password)body.password=b.password;if(!body.name&&!body.username&&!body.password){toast('没有需要保存的修改');return false;}const invalidates=Boolean(body.username||body.password);if(!await confirmAction('确认修改这名学生的账号信息？'+(invalidates?'旧登录信息会立即失效。':'')+(body.password?'新密码保存后不再显示，请确认已复制。':'')))return false;await mutate('teacher/students/account','PATCH',body);accountDialog.close();toast(invalidates?'账号信息已更新，旧登录信息已失效':'账号信息已更新');await metadata();state.dirty=false;await render();});
-  bindAction('#account-transfer',async()=>{const sid=accountDialog.dataset.studentId,classIds=$$('[name=membership]:checked',accountDialog).map(x=>x.value),expectedClassIds=JSON.parse(accountDialog.dataset.membership);if(!classIds.length){toast('请至少选择一个班级；仅移出本班请使用下方按钮');return;}if(!await confirmAction('确认保存勾选的班级归属？未勾选的班级将移出，历史记录保留。'))return;await mutate('teacher/students','PATCH',{classId:state.classId,studentId:sid,classIds,expectedClassIds,confirm:true});accountDialog.close();if(!classIds.includes(state.classId))state.classId=classIds[0];await metadata();state.dirty=false;dirtyForms.clear();toast('班级归属已更新，学习记录保留');await render();});
-  $('#account-detach').onclick=async()=>{const sid=accountDialog.dataset.studentId,name=accountDialog.dataset.oldName;if(!await confirmAction('将 '+name+' 移出本班？这不会删除账号和历史记录。'))return;await mutate('teacher/students','DELETE',{classId:state.classId,studentId:sid,confirm:true});accountDialog.close();await metadata();toast('已移出本班，账号和记录保留');await render();};
+  $('#account-copy').onclick=()=>copyPassword($('#account-password'));
+  onForm('#account-form',async b=>{const sid=accountDialog.dataset.studentId,body={classId:state.classId,studentId:sid,confirm:true};if(b.name!==accountDialog.dataset.oldName)body.name=b.name;if(b.username!==accountDialog.dataset.oldUsername)body.username=b.username;if(b.password)body.password=b.password;if(!body.name&&!body.username&&!body.password){toast('没有需要保存的修改');return false;}const invalidates=Boolean(body.username||body.password);if(!await confirmAction('确认修改这名学生的账号信息？'+(invalidates?'旧登录信息会立即失效。':'')+(body.password?'新密码保存后不再显示，请确认已复制。':''),{confirmLabel:'保存账号修改'}))return false;await mutate('teacher/students/account','PATCH',body);accountDialog.close();toast(invalidates?'账号信息已更新，旧登录信息已失效':'账号信息已更新');await metadata();state.dirty=false;await render();});
+  bindAction('#account-transfer',async()=>{const sid=accountDialog.dataset.studentId,classIds=$$('[name=membership]:checked',accountDialog).map(x=>x.value),expectedClassIds=JSON.parse(accountDialog.dataset.membership);if(!classIds.length){toast('请至少选择一个班级；仅移出本班请使用下方按钮');return;}if(!await confirmAction('确认保存勾选的班级归属？未勾选的班级将移出，历史记录保留。',{confirmLabel:'保存班级归属'}))return;await mutate('teacher/students','PATCH',{classId:state.classId,studentId:sid,classIds,expectedClassIds,confirm:true});accountDialog.close();if(!classIds.includes(state.classId))state.classId=classIds[0];await metadata();state.dirty=false;dirtyForms.clear();toast('班级归属已更新，学习记录保留');await render();});
+  $('#account-detach').onclick=async()=>{const sid=accountDialog.dataset.studentId,name=accountDialog.dataset.oldName;if(!await confirmAction('将 '+name+' 移出本班？这不会删除账号和历史记录。',{confirmLabel:'移出本班'}))return;await mutate('teacher/students','DELETE',{classId:state.classId,studentId:sid,confirm:true});accountDialog.close();await metadata();toast('已移出本班，账号和记录保留');await render();};
   $('#export-class').onclick=()=>download(data,'班级学情-'+current.name+'.json');}
 }
 async function student(id,part){
@@ -592,7 +613,7 @@ window.addEventListener('hashchange',async()=>{
  const previous=state.lastHash;
  const version=state.version;
  try{
-   if(state.dirty&&!await confirmAction('当前有修改尚未保存，是否离开这个页面？',{confirmLabel:'离开'})){
+   if(state.dirty&&!await confirmAction('当前有修改尚未保存，是否离开这个页面？',{confirmLabel:'放弃并离开'})){
      if(state.version===version)history.replaceState(history.state,'',previous||location.pathname+location.search);
      return;
    }

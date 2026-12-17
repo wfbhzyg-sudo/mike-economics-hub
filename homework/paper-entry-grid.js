@@ -117,7 +117,7 @@ export function paperEntryGrid({api,userId,assignmentId,h,toast,reload}){
         pane.scrollTop+=cell.getBoundingClientRect().top-pane.getBoundingClientRect().top-pane.querySelector('thead').offsetHeight;
     };
     host.querySelector('[data-discard]').onclick=async()=>{
-      if(!await confirmAction('放弃本作业全部未保存的作答和分值？'))return;
+      if(!await confirmAction('放弃本作业全部未保存的作答和分值？',{confirmLabel:'放弃修改'}))return;
       changes.clear();graded.clear();persist();message='';render(host,rows,all);
     };
     host.querySelector('[data-save]').onclick=save;status();

@@ -578,3 +578,20 @@ dialog.lib-board-detail:not([open]),dialog.lib-board-dialog:not([open]){display:
   }
   html[data-ui-mode="phone"] .lib-interactive-reader .lib-interactive-pill { display: none; }
 }
+
+/* Library forms use the existing side sheet and bottom sheet breakpoints. */
+body dialog.lib-dialog:has(> .lib-publish) {
+  --enter-pose:translateX(100%);
+  --exit-pose:var(--enter-pose);
+  --exit-time:var(--dur-sheet);
+  padding-top:0;
+  scroll-padding-top:84px;
+}
+.lib-dialog:has(> .lib-publish) > header {
+  position:sticky;top:0;z-index:2;background:inherit;padding:12px 0;
+  margin-bottom:16px;border-bottom:1px solid var(--lib-line);
+}
+.lib-dialog:has(> .lib-publish) > header button {min-width:44px;min-height:44px}
+@media (max-width:900px) {
+  body dialog.lib-dialog:has(> .lib-publish) {--enter-pose:translateY(100%)}
+}
