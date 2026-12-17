@@ -1,4 +1,5 @@
 import {createHash, randomBytes, timingSafeEqual} from 'node:crypto';
+import {reportLinkActive,reportLinkLifetime} from './report-link-lifetime.mjs';
 import {assert} from './validation.mjs';
 import {PERIODS} from '../homework/learning-analytics-model.js';
 import {readStudentReport} from './student-report.mjs';
@@ -7,8 +8,7 @@ import {buildReportAnalysis,homeroomState,personalizeReport,reportShareId,report
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const grantId = (teacher, room) => 'homeroom-share:'+hash(JSON.stringify([teacher,room]));
-const lifetime = 14 * 86400000;
-const active = grant => grant?.type === 'homeroom-share' && grant.secretHash && grant.expires > Date.now();
+const active = grant => grant?.type === 'homeroom-share' && grant.secretHash && reportLinkActive(grant);
 const denied = '链接已失效，请向任课老师索取新的班级链接。';
 
 function recoverKey(grant,decrypt){
@@ -19,7 +19,7 @@ function recoverKey(grant,decrypt){
   }catch{return null;}
 }
 
-export async function manageShares({db,teacherId,availableStudents,method,input,encrypt,decrypt}){
+export async function manageShares({db,teacherId,availableStudents,method,input,encrypt,decrypt,permanent=false}){
   const students=await availableStudents();
   const ids=new Set(students.map(s=>s.id));
   const rooms=await db.getMany(students.map(s=>'homeroom:'+s.id));
@@ -34,7 +34,7 @@ export async function manageShares({db,teacherId,availableStudents,method,input,
     const names=[...new Set([...counts.keys(),...grants.filter(active).map(g=>g.room)])].sort((a,b)=>a.localeCompare(b,'zh-CN',{numeric:true}));
     return names.map(name=>{
       const grant=byName.get(name),valid=active(grant),key=recoverKey(grant,decrypt);
-      return {name,students:counts.get(name)||0,expires:grant?.expires||null,
+      return {name,students:counts.get(name)||0,expires:grant?.expires||null,permanent:Boolean(valid&&grant.permanent===true),
         status:valid?(key?'active':grant.encryptedSecret?'unreadable':'legacy'):grant?'expired':'missing',
         key:counts.has(name)?key:null};
     });
@@ -51,7 +51,7 @@ export async function manageShares({db,teacherId,availableStudents,method,input,
       const id=grantId(teacherId,name),old=await db.get(id,client);
       const key=recoverKey(old,decrypt);
       if(!replace&&active(old)){
-        if(key)return {key,expires:old.expires};
+        if(key)return {key,expires:old.expires,permanent:old.permanent===true};
         if(old.encryptedSecret){skipped++;return {};}
       }
       const secret=randomBytes(32).toString('base64url'),encryptedSecret=encrypt(secret);
@@ -59,10 +59,10 @@ export async function manageShares({db,teacherId,availableStudents,method,input,
       // already shared credential or changing its expiry.
       const record=!replace&&active(old)
         ? {...old,encryptedSecret,managedHash:hash(secret)}
-        : {type:'homeroom-share',id,teacherId,room:name,expires:Date.now()+lifetime,secretHash:hash(secret),encryptedSecret};
+        : {type:'homeroom-share',id,teacherId,room:name,...reportLinkLifetime(permanent),secretHash:hash(secret),encryptedSecret};
       await db.put('homeroom-share',record,client);
       created++;
-      return {key:id.slice('homeroom-share:'.length)+'.'+secret,expires:record.expires};
+      return {key:id.slice('homeroom-share:'.length)+'.'+secret,expires:record.expires,permanent:record.permanent===true};
     };
     if(action==='ensure-all'){
       for(const name of counts.keys())await ensure(name);
