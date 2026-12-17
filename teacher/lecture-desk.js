@@ -27,7 +27,8 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
  const row=()=>list().items.find(q=>q.key===selected);
  const onError=e=>{if(!closed&&e.name!=='AbortError')toast(e.message);};
  const panels=fitPanels(root,'.ld-panes');
- const destroy=()=>{closed=true;panels.destroy();closeReaders(readers);dialog?.close();present?.close();};
+ let refreshTimer,checking=false;
+ const destroy=()=>{closed=true;clearInterval(refreshTimer);document.removeEventListener('visibilitychange',refreshRequests);panels.destroy();closeReaders(readers);dialog?.close();present?.close();};
  state.viewCleanup=destroy;
  doc=await hw(mode==='play'?base+'?view=paper':base);stats=doc.stats||{};if(closed)return;
  const sourceFor=async key=>{
@@ -40,6 +41,30 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    try{doc=await hw(base,{method:'POST',body:{list:list().id,revision:doc.revision,...b}});if(doc.stats)stats=doc.stats;return !closed;}
    catch(e){onError(e);if(e.status===409&&!closed){doc=await hw(base);stats=doc.stats||{};dialog?.close();present?.close();if(!closed)draw();}return false;}
    finally{busy=false;root.removeAttribute('aria-busy');}
+ }
+ // Check only the small change token while the directory is visible. Never
+ // redraw a paper being read, an edit dialog, or a projected question.
+ async function refreshRequests(){
+   const paused=()=>closed||busy||document.hidden||organizing||dialog?.open||present?.open;
+   if(checking||paused())return;
+   checking=true;
+   const before=doc;
+   try{
+     const next=await hw(base+'?requestsSince='+(before.requestRevision||0));
+     if(next.unchanged||doc!==before||paused())return;
+     const rebuild=!list().items.length||next.revision!==before.revision;
+     const focused=root.querySelector('[data-question]:focus')?.dataset.question;
+     doc=next;
+     stats=next.stats||{};
+     if(rebuild){draw();return;}
+     table();
+     if(focused)root.querySelector('[data-question="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true});
+     const count=list().items.length;
+     root.querySelector('#lecture-directory header span').textContent=count;
+     const toggle=root.querySelector('.ld-directory-toggle');
+     if(toggle.getAttribute('aria-expanded')!=='true')toggle.textContent='题目目录 · '+count;
+   }catch{/* Retain the current desk until the next successful check. */}
+   finally{checking=false;}
  }
  function choose(){if(!row())selected=list().cursor||list().items[0]?.key||'';}
  function revealSelection(directory=root.querySelector('[data-list]')){
@@ -54,7 +79,7 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    root.querySelector('[data-list]').innerHTML=rows.length?rows.map(({q,i})=>{
      const stat=stats[q.key],rate=percent(stat),resume=q.key===l.cursor;
      return '<div class="ld-directory-row"><button class="ld-question" data-question="'+h(q.key)+'" '+(q.key===selected?'aria-current="true"':'')+'>'+
-       '<span class="ld-number">'+(i+1)+'</span><strong>'+h(q.title)+(resume?'<small>上次讲到</small>':'')+'</strong>'+
+       '<span class="ld-number">'+(i+1)+'</span><strong>'+h(q.title)+(q.requestCount?'<small class="ld-request">'+Number(q.requestCount)+' 人想听讲解</small>':'')+(resume?'<small>上次讲到</small>':'')+'</strong>'+
        (rate==='—'?'':'<span class="ld-rate" aria-label="'+rateLabel(stat)+' '+rate+'">'+rate+'</span>')+'</button>'+
        (organizing?'<div class="ld-move">'+action('up','↑',false,'aria-label="上移第 '+(i+1)+' 题" data-key="'+h(q.key)+'" '+(i?'':'disabled'))+action('down','↓',false,'aria-label="下移第 '+(i+1)+' 题" data-key="'+h(q.key)+'" '+(i===l.items.length-1?'disabled':''))+'</div>':'')+'</div>';
    }).join(''):'<p class="ld-muted">'+(l.items.length?'没有匹配的题目。':'题单里还没有题目。')+'</p>';
@@ -236,5 +261,8 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    }
  };
  if(mode==='play'&&list().items.length){await project(list().cursor||list().items[0].key,true);return;}
- draw();if(mode==='add')await picker();
+ draw();
+ refreshTimer=setInterval(refreshRequests,15000);
+ document.addEventListener('visibilitychange',refreshRequests);
+ if(mode==='add')await picker();
 }

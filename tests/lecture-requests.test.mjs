@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createStore} from '../homework-server/store.mjs';
+import {lectureDesk,lectureReceipts,requestLecture} from '../homework-server/lecture-desk.mjs';
+
+const work={id:'work',type:'assignment',title:'课堂练习',published:true,teacherId:'T',version:2,
+  classIds:['bookself-class:A','B'],individualRecipients:{B:['private-student-2']},
+  rubric:[{id:'mc',type:'choice',prompt:'原题',answer:'PRIVATE'},{id:'frq',type:'short'}]};
+const student=n=>({role:'student',id:'private-student-'+n,classIds:['A','bookself-class:B'],homeroom:'B'});
+const ask=(db,n=1,input={},a=work,user=student(n))=>requestLecture({
+  db,a,user,requireAssignment:(id,u,c)=>db.get(id,c),input:{classId:'A',version:2,questionId:'mc',...input}
+});
+
+test('lecture requests reject other audiences, roles, stale/unavailable papers and forged references',async()=>{
+  const db={get:async()=>work,tx:f=>f({})};
+  for(const [input,status] of [[{classId:'B'},403],[{classId:'X'},403],[{version:1},409],[{questionId:'missing'},404]]){
+    await assert.rejects(ask(db,1,input),e=>e.status===status);
+  }
+  await assert.rejects(ask(db,1,{},work,{...student(1),role:'teacher'}),e=>e.status===403);
+  for(const change of [{teacherId:'other'},{published:false},{deletedAt:'today'},{classIds:['B']},{individualRecipients:{A:['x']}},{opensAt:'2099-12-01'}]){
+    await assert.rejects(ask({...db,get:async()=>({...work,...change})}),e=>[403,409].includes(e.status));
+  }
+  const full={active:'main',lists:[{id:'main',items:Array.from({length:300},(_,i)=>({key:String(i)}))}]};
+  await assert.rejects(ask({...db,get:async id=>id==='work'?work:id.startsWith('lecture-desk:')?full:null}),/已满/);
+});
+
+const url=process.env.TEST_DATABASE_URL;
+test('concurrent student requests join the active class list, preserving teacher edits and private receipts',{skip:!url},async()=>{
+  assert(new URL(url).searchParams.get('host')?.startsWith('/tmp/mike-hw-qa-'));
+  const db=createStore(url,'request_test_'+process.pid+'_'+Date.now());
+  await db.init();
+  try{
+    await db.put('assignment',work);
+    const call=(b,cls='A',query='',teacher='T')=>lectureDesk({db,publicAssignment:a=>({...a,questions:a.rubric}),
+      user:{id:teacher},classes:[{id:cls}],route:['lecture-desk',cls],url:new URL('http://local/'+query),
+      method:b?'POST':'GET',readBody:()=>b});
+    const current=d=>d.lists.find(l=>l.id===d.active);
+    const created=await call({action:'create',name:'本周',revision:0});
+    const added=await call({action:'add',revision:created.revision,ref:{source:'work',document:'work',version:2,question:'mc'}});
+    const key=current(added).items[0].key;
+    const before=await call({action:'present',revision:added.revision,key});
+    assert.deepEqual(await call(null,'A','?requestsSince=0'),{unchanged:true});
+    const results=await Promise.all([
+      ...Array.from({length:10},(_,i)=>ask(db,i%2+1,{classId:'bookself-class:A',teacherId:'forged'})),
+      ask(db,1,{questionId:'frq'}),
+      call({action:'edit',revision:before.revision,key,title:'供求图',note:'先画图'})
+    ]);
+    assert.deepEqual(results[0],{requested:true});
+    const doc=await call(null,'A','?requestsSince=0'),list=current(doc);
+    assert.equal(list.name,'本周');assert.equal(list.cursor,key);
+    assert.equal(doc.lists[0].items.length,0);
+    assert.deepEqual(list.items.map(r=>[r.title,r.note,r.requestCount]),[['供求图','先画图',2],['课堂练习 · 第 2 题','',1]]);
+    assert.doesNotMatch(JSON.stringify(doc),/private-student|PRIVATE/);
+    assert.deepEqual(await call(null,'A','?requestsSince='+doc.requestRevision),{unchanged:true});
+    assert.deepEqual((await lectureReceipts(db,work,student(1)))[0].questions.sort(),['frq','mc']);
+    assert.deepEqual(await lectureReceipts(db,work,student(3)),[]);
+    assert.deepEqual(await lectureReceipts(db,{...work,version:3},student(1)),[]);
+    assert.equal(current(await call(null,'B')).items.length,0);
+    assert.equal(current(await call(null,'A','','forged')).items.length,0);
+    await ask(db,2,{classId:'B'});
+    assert.equal(current(await call(null,'B')).items[0].requestCount,1);
+    await call({action:'remove',revision:doc.revision,key});
+    await ask(db);
+    assert.equal(current(await call()).items.length,1);
+    assert.deepEqual(await db.get(work.id),work);
+  }finally{await db.pool.end();}
+});

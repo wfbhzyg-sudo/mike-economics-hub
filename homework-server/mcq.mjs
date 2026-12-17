@@ -1,3 +1,4 @@
+import {lectureReceipts} from './lecture-desk.mjs';
 import {windowClosed} from '../homework/late-window.js';
 import {applyWeeklyHomework,saveSchedule} from './weekly-homework.mjs';
 import {bindWriting} from './writing-paper.mjs';
@@ -91,7 +92,7 @@ export function createMCQ({db,files,decrypt,requireAssignment,queueGrade,effecti
    const policy=assignmentState(a,await effectiveZeros(prior,[a]));
    if(offline&&!attempt?.submittedId)assert(policy.canSubmit,'本作业未开放补交或已有成绩',409);
    const zeroRetry=Boolean(policy.zeroRetryOf || (!attempt?.submittedId && attempt?.zeroRetryOf));
-   json(res,{assignment:{id:a.id,title:a.title,version:a.version,classIds:audienceClasses(a,user),questions:studentItems(a),dueAt:a.dueAt,lateUntil:a.lateUntil||null,timeLimitMinutes:a.timeLimitMinutes,assessmentMode:a.assessmentMode,zeroRetry,allowResubmit:zeroRetry||(!offline&&a.allowResubmit),allowLate:Boolean(a.allowLate||attempt?.returnedFrom||zeroRetry)},attempt});return true;
+   json(res,{assignment:{id:a.id,title:a.title,version:a.version,classIds:audienceClasses(a,user),lectureReceipts:await lectureReceipts(db,a,user),questions:studentItems(a),dueAt:a.dueAt,lateUntil:a.lateUntil||null,timeLimitMinutes:a.timeLimitMinutes,assessmentMode:a.assessmentMode,zeroRetry,allowResubmit:zeroRetry||(!offline&&a.allowResubmit),allowLate:Boolean(a.allowLate||attempt?.returnedFrom||zeroRetry)},attempt});return true;
  }
  async function finalizeSubmission({c,current,t,prior,ended,writingDesk}){
    if(writingDesk||t.writingDesk)await bindWriting({db,files,c,a,user,run:'attempt-'+(t.sequence||0),responses:t.responses||={}});

@@ -215,10 +215,27 @@ async function launchBrowser(engineName) {
   return pw[engineName].launch(opts);
 }
 
+async function verifyQuestionActions(page) {
+  const actions = await page.locator('.uw-stem-toolbar').evaluate(toolbar => {
+    const controls = toolbar.querySelectorAll(':scope > button, .question-tools > button, .question-tools > details > summary');
+    return [...controls].filter(el => el.getClientRects().length).map(el => {
+      const {width, height, y} = el.getBoundingClientRect(), style = getComputedStyle(el);
+      return {request: el.matches('.uw-request'), fits: el.scrollWidth <= el.clientWidth,
+        geometry: [width, height, y, style.fontSize, style.borderRadius, style.paddingInline]};
+    });
+  });
+  assert.ok(actions.length >= 2 && actions.some(item => item.request), 'Lecture request stays outside the tools menu');
+  for (const action of actions) {
+    assert.ok(action.fits, 'Question action label fits its button');
+    assert.deepEqual(action.geometry, actions[0].geometry, 'Question actions align and share their dimensions');
+  }
+}
+
 async function verifyDesktopFRQ(page, engineName, viewport, capturePrefix) {
   await page.setViewportSize(viewport);
   await page.goto(`${page._baseUrl}/homework/#mcq/frq-window-qa`, {waitUntil: 'domcontentloaded'});
   await page.waitForSelector('.uw-frq-desk .nb-desk-bar .nb-page-pill', {timeout: 10000});
+  await verifyQuestionActions(page);
   await page.waitForSelector('.uw-frq-desk .ink-scroll.nb-viewport .ink-canvas', {timeout: 10000});
   await page.waitForTimeout(280);
 
@@ -559,6 +576,7 @@ async function verifyMobileFRQ(page, engineName, capturePrefix) {
   await page.setViewportSize({width: 390, height: 844});
   await page.goto(`${page._baseUrl}/homework/#mcq/frq-window-qa`, {waitUntil: 'domcontentloaded'});
   await page.waitForSelector('.uw-frq-desk .nb-desk-bar .nb-page-pill', {timeout: 10000});
+  await verifyQuestionActions(page);
   await page.click('.writing-tabs button[data-desk-pane="write"]');
   await page.waitForTimeout(240);
 

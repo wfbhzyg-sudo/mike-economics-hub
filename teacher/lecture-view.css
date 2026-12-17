@@ -67,6 +67,7 @@ body:has(.lo-lecture[open]) #mike-companion{visibility:hidden!important}
 }
 .lecture-desk .ld-question strong,.ld-project .ld-project-list strong{min-width:0;overflow-wrap:anywhere;line-height:1.35}
 .lecture-desk .ld-question strong small{display:block;color:#4a657c;font-size:11px}
+.lecture-desk .ld-question strong small.ld-request{color:#145e8a;font-size:12px;font-variant-numeric:tabular-nums}
 .lecture-desk .ld-question[aria-current=true],.ld-project .ld-project-list [aria-current=true]{
   border-color:#c5dbed;background:#eaf3fb;box-shadow:inset 3px 0 #2b668d;
 }

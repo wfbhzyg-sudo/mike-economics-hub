@@ -48,6 +48,7 @@ export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,f
     toast,
     lessons,
     study,
+    lectureRequest:{assignment:a,classes:state.classes,api,post},
     allowDiscussion:false,
     paperDownloadMarkup:!examMode?paperDownload('assignment',a.id):'',
     isFlagged:q=>flags.has(q.id),
