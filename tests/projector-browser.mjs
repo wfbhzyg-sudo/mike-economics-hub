@@ -8,7 +8,7 @@ try{
  await p.route('https://lecture.test/**',async r=>{
    const path=new URL(r.request().url()).pathname;
    if(path==='/')return r.fulfill({contentType:'text/html',body:'<!DOCTYPE html><link rel="stylesheet" href="/teacher/lecture-view.css"><link rel="stylesheet" href="/teacher/work-guide.css"><main id="app"></main>'});
-   if(!/^\/(teacher|homework)\/[a-z-]+\.(css|js)$/.test(path))return r.abort();
+   if(path!=='/assets/live/entry.js'&&!/^\/(teacher|homework)\/[a-z-]+\.(css|js)$/.test(path))return r.abort();
    return r.fulfill({contentType:path.endsWith('.js')?'text/javascript':'text/css',body:await readFile(new URL('..'+path,import.meta.url))});
  });
  const errors=[];p.on('pageerror',e=>errors.push(e.message));

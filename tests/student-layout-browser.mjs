@@ -28,6 +28,21 @@ async function check(browser, width, height) {
       data.reviewTools = {books: 16, bookmarks: 101};
       await route.fulfill({json: data});
     });
+    await page.goto(origin + 'assignments');
+    await first('.v2-focus a').waitFor();
+    await inView('.v2-focus a');
+    assert.ok(await first('.v2-focus').evaluate(card => {
+      const inside = () => {
+        const action = card.querySelector('a').getBoundingClientRect();
+        const notes = card.querySelector('span');
+        return card.scrollWidth <= card.clientWidth + 1 && notes.scrollWidth <= notes.clientWidth + 1 &&
+          action.right < card.getBoundingClientRect().right && notes.getBoundingClientRect().right <= action.left;
+      };
+      if (!inside()) return false;
+      card.querySelector('strong').textContent = 'InternationalTradePractice'.repeat(3);
+      card.querySelector('a').textContent = '继续第 100 题';
+      return inside();
+    }), width + ' focus card spills into the action');
     await page.goto(origin + 'mistakes');
     await first('[data-topic=all]').waitFor();
     assert.ok(await first('.md-topics').evaluate(el => el.clientWidth >= el.parentElement.clientWidth - 2));
@@ -108,7 +123,7 @@ async function check(browser, width, height) {
 for (const engine of ['chromium', 'webkit']) {
   const browser = await pw[engine].launch({executablePath: process.env[engine.toUpperCase() + '_EXECUTABLE_PATH']});
   try {
-    for (const [w, h] of [[1194,834], [834,1194], [844,390], [320,568], [390,844], [1440,900]]) {
+    for (const [w, h] of [[1194,834], [834,1194], [844,390], [320,568], [360,760], [390,844], [1440,900]]) {
       await check(browser, w, h);
       console.log(engine, w, h, 'PASS');
     }

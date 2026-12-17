@@ -484,9 +484,42 @@ body > .tw-brand {
 
 @media (max-width:760px), (min-width:761px) and (max-width:950px) and (max-height:520px) and (pointer:coarse) {
   .lo-page .lo-stats-toggle, .tw-new-class > summary { min-height:var(--ui-hit-size); align-content:center; }
-  .class-workspace [data-copy] { min-width:var(--ui-hit-size); }
-  #roster-table .class-profile-link {
-    display:inline-flex; align-items:center; min-height:var(--ui-hit-size);
-    min-width:var(--ui-hit-size); max-width:100%; overflow-wrap:anywhere;
+}
+
+/* Class creation shares the width of the class list, including in split view. */
+#create-class .tw-field { grid-template-columns:minmax(0,1fr); min-width:0; max-width:100%; }
+#create-class input { min-width:0; width:100%; max-width:100%; box-sizing:border-box; }
+.class-workspace [data-copy] { min-width:44px; }
+#roster-table .class-profile-link { display:inline-block; min-width:44px; min-height:24px; max-width:100%; overflow-wrap:anywhere; }
+#lo-matrix .lo-student-link { min-width:min(44px,100%); }
+
+@media (max-width:900px) {
+  /* The release controls can wrap onto a second line above the directory. */
+  body[data-library=true] .directory-open .lib-layout { position:relative; }
+  body[data-library=true] .directory-open .lib-layout > .lib-directory {
+    top:0;
+    max-height:min(65dvh, calc(100dvh - 210px - env(safe-area-inset-bottom, 0px)));
   }
+  body[data-library=true] .lib-tabs button { min-height:44px; padding-inline:5px; }
+}
+@media (max-width:480px) {
+  body[data-library=true] .lib-tabs {
+    display:grid;
+    grid-template-columns:1.25fr .75fr .75fr 1.25fr;
+    gap:0;
+  }
+  body[data-library=true] .lib-tabs button { min-width:0; padding-inline:0; white-space:normal; }
+  body[data-library=true] .lib-tabs :is([data-view=board],[data-view=bank]) { grid-column:span 2; }
+}
+
+/* Multi-subject accounts include full names such as AP Psychology. */
+#homework-main .library-work .lib-directory .lib-course-tabs[data-subject-switch] {
+  grid-template-columns:repeat(auto-fit,minmax(min(84px,100%),1fr));
+  align-items:stretch;
+}
+#homework-main .library-work .lib-directory .lib-course-tabs[data-subject-switch] > button {
+  white-space:normal;
+  height:auto;
+  line-height:1.25 !important;
+  min-height:36px !important;
 }

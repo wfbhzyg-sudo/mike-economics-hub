@@ -307,6 +307,11 @@
   .guide-today{gap:5px;min-height:0}
   .guide-today strong{font-size:12px;color:var(--ui-muted);width:100%}
   .guide-today a{min-height:30px;height:30px;padding:0 8px;border-radius:7px;font-size:12px}
+  @media (max-width:480px) {
+    .guide-today{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto}
+    .guide-today strong{grid-column:1/-1}
+    .guide-today a{justify-content:space-between;height:auto;min-height:44px;gap:4px}
+  }
   .guide-today b{background:var(--ui-selected);color:var(--ui-primary);font-size:11px;padding:1px 5px}
   .guide-report-cover{padding:10px 12px;border-radius:10px;background:#fff;border:1px solid var(--ui-rule);border-inline-start:3px solid var(--ui-primary)}
   .guide-report-cover h2{font-size:16px}
@@ -398,16 +403,16 @@
     color:var(--ui-ink-secondary);font:600 12px/1 system-ui!important;
   }
   .class-roster-head{padding:10px 12px;gap:6px}
-  .class-roster-head [data-copy]{min-height:24px!important;min-width:0!important;padding:0 6px;font-size:12px}
+  .class-roster-head [data-copy]{min-height:36px!important;min-width:44px!important;padding:0 6px;font-size:12px}
   .class-roster-tools{display:flex;align-items:center;gap:8px;padding:8px 12px}
   .class-roster-tools>strong{font-size:12.5px;color:var(--ui-muted);white-space:nowrap}
   .class-roster-tools .tw-filter{flex:1;margin:0}
   .class-roster-tools #student-search{width:100%;height:34px;min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--ui-line-strong);font-size:16px}
   #roster-table .class-profile-link{
-    text-decoration:none;color:var(--ui-ink);font-weight:600;font-size:14px;min-height:24px;min-width:0;
+    text-decoration:none;color:var(--ui-ink);font-weight:600;font-size:14px;min-height:24px;min-width:44px;
   }
   #roster-table [data-manage]{
-    min-height:28px!important;height:28px;min-width:0!important;padding:0 10px;
+    min-height:40px!important;height:auto;min-width:0!important;padding:0 10px;
     font-size:12px;border-radius:7px;background:var(--surface-subtle);border:1px solid var(--ui-rule);
   }
   .class-roster-scroll#roster-table tr{padding:8px 12px!important}
@@ -1122,6 +1127,11 @@
     justify-content:flex-start;gap:5px;
     min-height:28px!important;height:28px!important;
     margin:-32px 54px 0 82px!important;
+  }
+  /* At 768px the overview already shows the stats and inline search. */
+  @media (min-width:768px) {
+    body[data-phone-shell=teacher] #lo-page .lo-stats-toggle{display:none!important}
+    #lo-page #lo-matrix .lo-sort{white-space:normal;min-width:0;line-height:1.25}
   }
   body[data-phone-shell=teacher] #lo-page .lo-stats-toggle strong::after{
     content:none!important;display:none!important;
