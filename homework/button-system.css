@@ -585,8 +585,10 @@ html[data-ui-mode=tablet] body #workspace :is(.class-profile-link,.lo-student-li
 }
 
 html[data-ui-mode=phone] body[data-section=books][data-phone-list] #teacher-content.tw-page {
-  max-height:calc(100dvh - 42px - var(--phone-dock-h,50px))!important;
-  scroll-padding-block:8px;
+  /* Wide phone viewports can otherwise scroll the body under the fixed dock. */
+  height:calc(100dvh - 42px - var(--phone-dock-h,50px))!important;
+  overflow-y:auto!important;overscroll-behavior:contain;
+  padding-bottom:12px!important;scroll-padding-block:8px;
 }
 
 html[data-ui-mode] body #homework-main .lib-content [data-teacher-return][href="#bank"] {
