@@ -322,9 +322,7 @@
   .guide-tile nav a{min-height:32px;padding:4px 8px;font-size:12px;background:var(--surface-subtle);color:var(--ui-ink-secondary)}
 
   /* 7. Teacher Correction Desk (#corrections) */
-  .review-hub,.book-tabs{font-size:12px}
-  #review-hub{display:inline-flex;margin:6px 0 6px}
-  #review-hub[hidden]{display:none!important}
+  .book-tabs{font-size:12px}
   #workspace .cd-bar{align-self:start;margin:0 0 6px;min-width:0}
   #workspace .cd .cd-mode{display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin:0 0 6px}
   #workspace .cd-mode button{border:0;background:transparent;padding:4px 9px;min-height:30px;color:var(--ui-muted)}
@@ -670,7 +668,6 @@
     [data-student-assignments]>[data-subject-switch],
     [data-student-results] .gj-view-switch,
     .mistake-desk .mistake-views,
-    #review-hub,
     #workspace .cd-tabs,
     #bank-filter-anchor .bank-seg,
     #lo-page .lo-panel-bar .lo-switch,
@@ -700,7 +697,6 @@
     [data-student-assignments]>[data-subject-switch],
     [data-student-results] .gj-view-switch,
     .mistake-desk .mistake-views,
-    #review-hub,
     #workspace .cd-tabs,
     #bank-filter-anchor .bank-seg,
     #lo-page .lo-panel-bar .lo-switch,
@@ -733,7 +729,6 @@
     [data-student-assignments]>[data-subject-switch],
     [data-student-results] .gj-view-switch,
     .mistake-desk .mistake-views,
-    #review-hub,
     #workspace .cd-tabs,
     #bank-filter-anchor .bank-seg,
     #lo-page .lo-panel-bar .lo-switch,
@@ -1113,9 +1108,6 @@
     display:none!important;
   }
 
-  body[data-phone-shell=teacher] #review-hub:not([hidden]){
-    margin:0 0 5px!important;
-  }
   body[data-phone-shell=teacher][data-section=corrections] #workspace .cd-bar{
     margin:0 0 5px!important;
   }

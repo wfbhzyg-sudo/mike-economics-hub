@@ -34,3 +34,6 @@ body .record{min-width:0;overflow-wrap:anywhere}
 body .record button,body .record a{box-sizing:border-box;min-height:var(--action-size);padding:6px 10px}
 body .record a:not([hidden]){display:inline-flex;align-items:center}
 body .action-disclosure{width:min(100%,208px)}
+.course-actions,#evidence{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;max-width:100%}
+.course-actions>button,#evidence>:is(a,button){flex:1 1 128px;max-width:min(100%,224px);min-width:0;white-space:normal;overflow-wrap:anywhere;margin-inline:0}
+.course-actions:not(:has(button:not([hidden]))){display:none}

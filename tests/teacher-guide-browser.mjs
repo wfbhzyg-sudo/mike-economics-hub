@@ -61,14 +61,14 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844],[844,390],[320,568]
     await p.waitForSelector('[data-work-scroll]');
     assert(reads.includes('guide-reviews/c2'));
     assert.equal(await p.locator('#teacher-class-slot select').inputValue(),'c2');
-    assert.equal(await p.locator('#review-hub a').nth(1).getAttribute('href'),'#corrections/todo/guide/c2');
+    assert.equal(await p.locator('#teacher-navigation [data-nav-route="corrections"]').getAttribute('href'),'#corrections/todo/guide/c2');
     await back();
     assert(await p.locator('.gt-review h2 a').evaluate(a=>a===document.activeElement));
     await press('.gt-correction h2 a');
     await p.waitForSelector('.cd[aria-busy=true]');
     const checkScope=async()=>{
       assert.equal(await p.locator('#teacher-class-slot select').inputValue(),'c2');
-      assert.equal(await p.locator('#review-hub a').first().getAttribute('href'),'#work/reviews/class/c2');
+      assert.equal(await p.locator('#teacher-navigation [data-nav-route="work/reviews"]').getAttribute('href'),'#work/reviews/class/c2');
     };
     await checkScope();
     await p.waitForSelector('.cd:not([aria-busy])');
@@ -78,7 +78,7 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844],[844,390],[320,568]
     await press('.gt-review nav a');
     await p.waitForSelector('#review-history-list');
     assert.equal(await p.locator('#review-history-class').inputValue(),'bookself-class:c2');
-    assert.equal(await p.locator('#review-hub a').first().getAttribute('href'),'#work/reviews/class/c2');
+    assert.equal(await p.locator('#teacher-navigation [data-nav-route="work/reviews"]').getAttribute('href'),'#work/reviews/class/c2');
     await back();
     await press('.gt-assignment h2 a');
     await p.waitForSelector('#assignment-class',{state:'attached'});

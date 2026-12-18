@@ -32,7 +32,8 @@ html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
 :is(.hud,.dock) button, .lab-controls button, .cls-btns button, .qa-tools button {
   min-height:40px; border-radius:9px; font-weight:600; touch-action:manipulation;
 }
-.lab-controls,.cls-btns,.qa-tools {align-items:stretch}
+.lab-controls,.cls-btns,.qa-tools {align-items:stretch;flex-wrap:wrap;max-width:100%;gap:clamp(6px,1%,10px)}
+:is(.lab-controls,.cls-btns,.qa-tools)>button {flex:1 1 96px;min-width:0;max-width:min(100%,180px);white-space:normal;overflow-wrap:anywhere}
 @media (pointer:coarse),(max-width:1199px) {
   :is(.hud,.dock) button,.lab-controls button,.cls-btns button,.qa-tools button {min-height:44px}
 }

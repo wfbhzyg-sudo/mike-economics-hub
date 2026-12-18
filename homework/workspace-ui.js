@@ -420,7 +420,7 @@ export function createWorkspaceUI(ctx) {
     }
     const filters = t
       ? [
-          ["all", "全部"],
+          ["all", "全部状态"],
           ["published", "已发布"],
           ["draft", "草稿"],
         ]
@@ -452,11 +452,11 @@ export function createWorkspaceUI(ctx) {
     const courseField=t && courses.length>1?`<label><span class="sr-only">筛选课程</span><select id="assignment-course"><option value="">全部课程</option>${courses.map((c) => `<option value="${h(c)}" ${state.assignmentCourse === c ? "selected" : ""}>${h((isSubject(c)||["mixed","unknown"].includes(c))?courseLabel(c):c)}</option>`).join("")}</select></label>`:'';
     const categoryFilter=`<label class="assignment-category-filter" data-category="${category}"><span class="sr-only">作业类别</span><select id="assignment-category" aria-label="筛选作业类别"><option value="">全部类别</option>${assessmentCategories.map(c=>`<option value="${c.id}" ${category===c.id?'selected':''}>${c.label}</option>`).join('')}</select></label>`;
     const searchField=`<label class="search-field"><span class="sr-only">查找作业</span><input id="assignment-search" type="search" placeholder="查找作业" value="${h(state.assignmentSearch)}"></label>`;
-    const filterTabs=`<div class="filter-tabs" role="group" aria-label="作业状态">${filters.map(([v, t]) => `<button type="button" data-filter="${v}" aria-pressed="${state.assignmentFilter === v}">${t}<span data-count="${v}"></span></button>`).join("")}</div>`;
-    const toolbar=t?`<div class="assignment-toolbar teacher-filters">${filterTabs}
+    const statusControl=t?`<label class="assignment-status-filter"><select id="assignment-status" aria-label="作业状态">${filters.map(([v,label])=>`<option value="${v}" data-status-label="${label}" ${state.assignmentFilter===v?"selected":""}>${label}</option>`).join("")}</select></label>`:`<div class="filter-tabs" role="group" aria-label="作业状态">${filters.map(([v, t]) => `<button type="button" data-filter="${v}" aria-pressed="${state.assignmentFilter === v}">${t}<span data-count="${v}"></span></button>`).join("")}</div>`;
+    const toolbar=t?`<div class="assignment-toolbar teacher-filters">${statusControl}
       <div class="assignment-search-controls">${classField}${categoryFilter}${searchField}
         <details class="teacher-filter-menu"><summary>筛选与排序</summary><div class="filter-panel">${courseField}<label><span>${sortLabel}</span>${sortControl}</label></div></details>
-      </div></div>`:`<div class="v2-toolbar">${filterTabs}
+      </div></div>`:`<div class="v2-toolbar">${statusControl}
       ${searchField}<button type="button" popovertarget="v2-filters">筛选</button>
       <div id="v2-filters" popover="auto">${categoryFilter}
       <select id="student-assignment-order" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select><button type="button" data-reset-category>恢复默认</button></div></div>`;
@@ -516,6 +516,8 @@ export function createWorkspaceUI(ctx) {
     let sharedFilters;
     if(t){
       const toolbar=$('.assignment-toolbar');
+      const status=toolbar.querySelector('#assignment-status');
+      status.onchange=()=>{state.assignmentFilter=status.value;draw();};
       const originalMenu=toolbar.querySelector('.teacher-filter-menu');
       const conditions=()=>[
         ...(classControl?.value?[{inHeader:!!ctx.placeClassControl,label:classControl.selectedOptions[0].textContent,clear:()=>{
@@ -523,7 +525,7 @@ export function createWorkspaceUI(ctx) {
         }}]:[]),
         ...(category?[{label:categoryPicker.selectedOptions[0].textContent,clear:()=>{setCategory('');draw();}}]:[]),
         ...(state.assignmentFilter!=='all'?[{label:filters.find(([key])=>key===state.assignmentFilter)[1],clear:()=>{
-          toolbar.querySelector('[data-filter="all"]').click();
+          state.assignmentFilter='all';draw();
         }}]:[]),
         ...(search.value.trim()?[{search:true,label:'搜索 '+search.value.trim(),clear:()=>{search.value='';draw();}}]:[]),
         ...(coursePicker?.value&&!coursePicker.disabled?[{extra:true,label:coursePicker.selectedOptions[0].textContent,clear:()=>{
@@ -532,7 +534,7 @@ export function createWorkspaceUI(ctx) {
         ...(publishOrder==='asc'&&state.assignmentFilter!=='draft'?[{extra:true,label:'最早发布',clear:()=>{sortPicker.value='desc';sortPicker.onchange();}}]:[]),
       ];
       const fields=[
-        toolbar.querySelector('.filter-tabs'),
+        status.parentElement,
         ...(!ctx.placeClassControl&&classControl?[classControl.closest('label')]:[]),
         categoryPicker.closest('label'),
       ];
@@ -630,7 +632,14 @@ export function createWorkspaceUI(ctx) {
       const {counts:mockCounts,rows:mockRows,other:otherMocks=[]}=drawMocks({course:t?fixed||state.assignmentCourse:subject,term,category,unit});
       if(t)listedMocks=new Map(mockRows.map(mock=>[mock.id,mock]));
       const mockCount=mockCounts[state.assignmentFilter]||0;
-      $$("[data-count]").forEach(
+      if(t){
+        const status=$('#assignment-status');
+        for(const opt of status.options){
+          const count=base.filter(a=>matches(a,opt.value)).length+(mockCounts[opt.value]||0);
+          opt.textContent=opt.dataset.statusLabel+' '+count;
+        }
+        status.value=state.assignmentFilter;
+      }else $$("[data-count]").forEach(
         (el) =>
           (el.textContent =
             " " + (base.filter((a) => matches(a, el.dataset.count)).length+(mockCounts[el.dataset.count]||0))),

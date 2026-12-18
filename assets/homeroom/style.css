@@ -99,3 +99,8 @@ body .action-disclosure[open]>:is(button,a):not([hidden]) {
 .manager-actions .action-disclosure>summary,.manager-actions button{min-width:0;min-height:var(--action-size)}
 .manager-actions .action-disclosure{min-width:min(100%,118px)}
 body .row-actions .row-button{height:auto;min-height:var(--action-size);border-radius:9px}
+body :is(.manager-actions,.row-actions,.actions,.report-tools){max-width:100%;min-width:0;gap:clamp(6px,1%,10px);flex-wrap:wrap}
+body :is(.manager-actions,.row-actions,.actions,.report-tools)>:is(button,.action-disclosure,.row-button):not([hidden]){
+  flex:1 1 108px;max-width:min(100%,184px);min-width:0;white-space:normal;overflow-wrap:anywhere;align-self:stretch;
+}
+body .manager-actions>.action-disclosure[open]{flex-basis:100%;max-width:100%;grid-column:1/-1}

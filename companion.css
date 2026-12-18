@@ -147,3 +147,5 @@
   overflow-wrap:anywhere;border-radius:9px;text-align:start;gap:8px;
 }
 .mike-panel :is(button,label):focus-visible{outline:3px solid #0b8177;outline-offset:2px}
+.mike-menu-list,.mike-clip>div{max-inline-size:min(100%,calc(100vw - 32px));max-block-size:65dvh;overflow:auto;overscroll-behavior:contain}
+.mike-menu-list :is(button,label),.mike-attachments button{min-inline-size:0;max-inline-size:100%}

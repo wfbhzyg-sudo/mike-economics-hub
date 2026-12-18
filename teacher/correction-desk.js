@@ -84,11 +84,6 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   const decisionJump=document.createElement('button');
   decisionJump.type='button';decisionJump.dataset.jump='.cd-foot';decisionJump.textContent='处理订正';decisionJump.hidden=true;
   panel.append(decisionJump);
-  const reviewLinks=document.createElement('nav');
-  reviewLinks.className='cd-review-links';reviewLinks.setAttribute('aria-label','批阅分类');
-  if(document.body.dataset.section==='corrections'){
-    for(const a of document.querySelectorAll('#review-hub a:not([aria-current])'))reviewLinks.append(a.cloneNode(true));
-  }
   function fitReadingOrder(){
     const response=read.querySelector('.cd-response'),original=read.querySelector('.cd-original');
     if(compact.matches){
@@ -104,10 +99,9 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     tools.open=false;
     if(compact.matches){
       panel.append(queueMode);
-      if(reviewLinks.childElementCount)panel.append(reviewLinks);
       bar.insertBefore(listButton,tools);
     }else{
-      bar.after(queueMode);current.prepend(listButton);reviewLinks.remove();
+      bar.after(queueMode);current.prepend(listButton);
     }
     toolsLabel.textContent=compact.matches?'更多':'工具';
     tools.querySelector('summary').setAttribute('aria-label',compact.matches?'更多订正工具':'订正工具');

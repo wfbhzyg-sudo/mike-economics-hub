@@ -60,3 +60,7 @@ body:not(.login-page)>.board-launch{display:none}
 @media(pointer:coarse),(max-width:1199px){
   .login-page :is(.submit,.text-button,.portal-demo-link,.reveal,.board-launch):not([hidden]){min-height:44px}
 }
+.login-page .login-links{display:flex;flex-wrap:wrap;gap:8px;max-inline-size:100%}
+.login-page .login-links>.portal-demo-link{flex:1 1 92px}
+.login-page .login-links>.form-bottom{flex:2 1 156px;justify-content:center;margin:0}
+.login-page .login-links .text-button{width:100%;white-space:normal}
