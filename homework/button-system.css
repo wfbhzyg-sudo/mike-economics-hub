@@ -448,3 +448,12 @@ html body[data-student-v2] #main .v3-studio .correction-save-actions {
 html body[data-student-v2] #main .v3-studio .correction-save-actions>[data-correction-save] {
   min-inline-size:0;max-inline-size:min(42vw,180px);min-height:var(--cmd-height);
 }
+
+body[data-student-v2] #main .lib-content > .v2-review {
+  flex:none;justify-content:flex-end;align-items:stretch;gap:8px;
+}
+body[data-student-v2] #main .lib-content > .v2-review a {
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  flex:1 1 116px;max-inline-size:min(100%,180px);min-block-size:var(--cmd-height);
+  background:#eff4f8;border-radius:var(--cmd-radius);
+}

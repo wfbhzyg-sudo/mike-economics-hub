@@ -95,6 +95,17 @@ for(const engine of ['chromium','webkit']){
    });
    await press('.cb-dialog footer .secondary');await press('.cb-dialog [data-close]');
    assert.ok(await get('[data-upload-corrections]').evaluate(e=>e===document.activeElement));
+   await go('/homework/#library/micro-unit-2/2.1/slides','.lib-interactive-frame');
+   if(width===390)await page.setViewportSize({width:932,height:430});
+   await page.waitForTimeout(380);
+   const links=page.locator('.lib-content > .v2-review a');
+   assert.equal(await links.count(),2);
+   await equal('.lib-content > .v2-review a');
+   for(const link of await links.all()){
+    await link.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+    if(touch)await link.tap({trial:true});else await link.click({trial:true});
+   }
+   console.log('PASS',engine,page.viewportSize().width,'related actions below slides');
    assert.deepEqual(errors,[]);
    await page.close();
   }

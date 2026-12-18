@@ -397,12 +397,13 @@ dialog.lib-board-detail:not([open]),dialog.lib-board-dialog:not([open]){display:
   .library-work[data-reading="true"] .lib-content:has(.lib-interactive-reader) {
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow: hidden auto;
     padding-bottom: 12px;
   }
   .library-work[data-reading="true"] .lib-content:has(.lib-interactive-reader) > [data-content] {
     flex: 1 1 0;
-    min-height: 0;
+    /* Reserve the frame and controls before placing related actions below. */
+    min-height: 436px;
     display: flex;
     flex-direction: column;
   }
