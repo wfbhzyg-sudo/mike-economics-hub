@@ -2389,10 +2389,10 @@ html[data-ui-mode="phone"] body[data-student-v2] > .brand #account:not([hidden])
 html[data-ui-mode="phone"] body[data-phone-shell="student"][data-student-v2] > .brand > #account:not([hidden]) {
   display: grid !important;
   position: relative !important;
-  min-width: 34px !important;
-  width: 34px !important;
-  height: 34px !important;
-  min-height: 34px !important;
+  min-width: 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
   background: var(--navy) !important;
   border: 0 !important;
   margin: 0 !important;

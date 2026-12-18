@@ -84,6 +84,13 @@ async function check(browser,width,height,touch){
    const sheet=await l('[data-open-settings]').isVisible();
    if(sheet)await press('[data-open-settings]');
    await press('[data-count="20"]');await press('[data-timer=countdown]');await l('#sp-minutes').fill('45');
+   if(sheet && width===390){
+     await p.setViewportSize({width:932,height:430});await wait(300);
+     assert.equal(await l('.sp-settings-sheet[open] #sp-minutes').inputValue(),'45');
+     await fits('.sp-settings-sheet,.sp-settings-sheet footer');
+     await p.setViewportSize({width,height});await wait(300);
+     assert.equal(await l('#sp-minutes').inputValue(),'45');
+   }
    if(sheet)await press('.sp-settings-sheet [data-apply]');
    assert(await l('[data-start]').isEnabled());assert.match(await l('[data-start]').innerText(),/20/);
    await fits('.sp-start,.sp-seg,.sp-create-actions');
@@ -97,6 +104,13 @@ async function check(browser,width,height,touch){
    }));
    await press('.sp-history [data-close]');await wait(250);
    assert(await l('[data-history]').evaluate(e=>e===document.activeElement));
+   if(width===390){
+     await p.goto(base+'self-practice/history');
+     await l('body[data-student-v2] .sp-history[open]').waitFor();
+     await press('.sp-history [data-close]');await wait(250);
+     assert(!(await l('[data-start]').isVisible()));
+     assert(await l('.sp-recent-row').isVisible());
+   }
    await p.goto(base+'assignments');await l('.assignment-card').waitFor();await wait(450);await press('[data-filter=done]');await l('.card-score').waitFor();
    // Mix every correction state and a long title in the same queue.
    await p.evaluate(async()=>{

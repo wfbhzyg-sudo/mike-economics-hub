@@ -61,6 +61,15 @@ export function positionMenu(trigger, panel, width) {
   const left = Math.max(x, shell.left);
   const right = Math.min(x + (view?.width || innerWidth), shell.right);
   const viewport = {left, width:right-left, top:view?.offsetTop || 0, height:view?.height || innerHeight};
+  // A top-layer menu should leave the phone dock and the selection bar usable.
+  if (!trigger.closest('dialog:modal')) {
+    for (const bar of document.querySelectorAll('#mobile-navigation,#bank-mobile-cart:not([hidden])')) {
+      const rect = bar.getBoundingClientRect();
+      if (rect.height && rect.top > viewport.top && getComputedStyle(bar).position === 'fixed') {
+        viewport.height = Math.min(viewport.height, rect.top - viewport.top);
+      }
+    }
+  }
   const anchor = trigger.getBoundingClientRect();
   const style = panel.style;
   style.width = Math.min(width, Math.max(0, viewport.width - 16)) + 'px';

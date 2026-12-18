@@ -11,7 +11,7 @@ import {accuracyOptions, belowAccuracy, compareAccuracy} from '../homework/accur
 import {subjectIds, subjectInfo, unitCourse} from '../homework/subject-catalog.js';
 import {audiencePicker, bindAudiencePicker} from '/homework/audience-picker.js';
 import {subjectSwitcher} from '../homework/course-scope.js';
-import {bindDisclosureMenus} from '../homework/disclosure-menu.js';
+import {bindDisclosureMenus} from '../homework/disclosure-menu.js?v=turn-1218';
 import {gradingFields, readGradingPoints} from '../homework/library-grading.js';
 import {cedLabel, canonicalQuestions, questionHasTopic, lastAssessedTopic} from '../homework/library-packs.js';
 import {mountCropEditor} from './crop-editor.js';
@@ -363,7 +363,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    };
    $('#bank-publish').onclick=()=>openBankPublish();
    $('[data-bank-publish-quick]').onclick=()=>openBankPublish();
-   const cleanup=bindDisclosureMenus(main,'.bank-more');
+   const cleanup=bindDisclosureMenus(main,'.bank-more,#bank-filter-anchor .ui-filter-more');
    state.viewCleanup=()=>{cleanup();bankState.filterView?.destroy();bankState.filterView=null;if(preview?.open)preview.close();if(dialog.open)dialog.close();};
    $('.bank-more')?.addEventListener('click',e=>{if(e.target.closest('a'))$('.bank-more').open=false;});
   }

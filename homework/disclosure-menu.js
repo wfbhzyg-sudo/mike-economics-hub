@@ -1,8 +1,8 @@
 import {afterWorkspaceExit} from './workspace-dialogs.js';
 export const mobileToolsIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>';
 
-import {positionMenu} from './workspace-popover.js?v=menus-20261217';
-export {menuPlacement} from './workspace-popover.js?v=menus-20261217';
+import {positionMenu} from './workspace-popover.js?v=turn-1218';
+export {menuPlacement} from './workspace-popover.js?v=turn-1218';
 
 export function bindDisclosureMenus(root, selector) {
   const events = new AbortController();
@@ -12,7 +12,8 @@ export function bindDisclosureMenus(root, selector) {
   let active;
   const place = entry => {
     const {panel, trigger} = entry;
-    const width = panel.matches('.mistake-nav-filters') ? 340 :
+    const width = panel.matches('.ui-filter-fields') ? (matchMedia('(min-width:560px) and (max-height:520px)').matches ? 472 : 290) :
+      panel.matches('.mistake-nav-filters') ? 340 :
       panel.matches('.lib-page-popover,.student-sort-panel') ? 300 : 240;
     positionMenu(trigger, panel, width);
     panel.setAttribute('data-positioned','');

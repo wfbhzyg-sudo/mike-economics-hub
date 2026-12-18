@@ -7,7 +7,8 @@ import {classLearningReport,renderClassReport,reportStyles,topicMatrix,bindTopic
 import {originalQuestion as renderOriginalPaper,mountOriginalReaders,enableLectureZoom} from './lecture-paper.js';
 import {openCorrectionEvidence} from './correction-evidence.js';
 import {correctionsBySubmission,questionCorrection,correctionProgress,correctionLog} from './correction-progress.js';
-import {anchorWorkspacePopover} from './workspace-popover.js?v=menus-20261217';
+import {anchorWorkspacePopover,bindActionMenu} from './workspace-popover.js?v=turn-1218';
+import {phoneMenuQuery} from './phone-layout.js';
 import {unitIdentity,subjectInfo} from './subject-catalog.js';
 import {studentReportUrl} from './student-report-link.js';
 import {scoreSources,showTeacherEvidence} from './learning-evidence.js';
@@ -253,14 +254,16 @@ export function mountLearningOverview(ctx, initialData) {
   });
   const matrixTools=$('#lo-matrix-tools');
   const toolsTrigger=$('.lo-tools-trigger');
+  const compactTools=matchMedia('(max-width:767px), '+phoneMenuQuery);
   function fitToolbar() {
     $('#lo-filter').hidden=!small.matches;
-    toolsTrigger.hidden=!small.matches;
-    matrixTools.toggleAttribute('popover',small.matches);
+    toolsTrigger.hidden=!compactTools.matches;
+    matrixTools.toggleAttribute('popover',compactTools.matches);
   }
   fitToolbar();
   small.addEventListener('change',fitToolbar);
-  anchorWorkspacePopover(toolsTrigger,matrixTools);
+  compactTools.addEventListener('change',fitToolbar);
+  const stopTools=bindActionMenu(toolsTrigger,matrixTools,224);
   matrixTools.addEventListener('click',event=>{
     if(event.target.closest('button') && matrixTools.matches(':popover-open')) matrixTools.hidePopover();
   });
@@ -1783,6 +1786,8 @@ function renderDetail() {
       destroyed = true;lectureDialog?.close();sharedFilters.destroy();stopTableScan?.();hideTip();disposeOriginals();
       wide.removeEventListener('change', onMedia);
       small.removeEventListener('change', fitToolbar);
+      compactTools.removeEventListener('change',fitToolbar);
+      stopTools();
       clearTimeout(filter.timer);
       if (scrollFrame) cancelAnimationFrame(scrollFrame);
       if (sheet.open) sheet.close();

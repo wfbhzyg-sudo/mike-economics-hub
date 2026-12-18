@@ -1,7 +1,7 @@
 import {closePhoneMenu} from '../homework/phone-menu.js';
 import {enterQuestion} from '../homework/workspace-motion.js';
 import {fitPanels} from '../homework/fit-panels.js';
-import {bindDisclosureMenus} from '../homework/disclosure-menu.js';
+import {bindDisclosureMenus} from '../homework/disclosure-menu.js?v=turn-1218';
 import {chooseReturnReason} from '../homework/correction-return.js';
 import {attachSourcePages} from './correction-source.js';
 import {escapeHTML as h} from '../homework/search-text.js';

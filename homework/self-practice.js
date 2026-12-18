@@ -208,15 +208,15 @@ export function createSelfPracticeUI(ctx) {
       actions.innerHTML='<button type="button" class="secondary" data-cancel>取消</button><button type="button" class="primary" data-apply>应用</button>';
       applyButton=actions.querySelector('[data-apply]');
       dialog.append(configuration,actions);attachDialog(dialog);
-      const compact=matchMedia('(max-width:900px)');
-      const resize=()=>{if(!compact.matches)dialog.close();};
-      compact.addEventListener('change',resize);
       dialog.addEventListener('close',()=>{
-        compact.removeEventListener('change',resize);
         if(dialog.returnValue==='apply')Object.assign(settings,draft);
         draft=null;applyButton=null;
         setup.prepend(configuration);removeClosedDialog(dialog);minutesInput.value=settings.minutes;
-        if(page.isConnected){paint();if(compact.matches)openSettings.focus({preventScroll:true});}
+        if(page.isConnected){
+          paint();
+          const target=openSettings.getClientRects().length ? openSettings : countHost.querySelector('[aria-pressed=true]:not(:disabled)');
+          target?.focus({preventScroll:true});
+        }
       },{once:true});
       actions.querySelector('[data-cancel]').onclick=()=>dialog.close();
       applyButton.onclick=()=>dialog.close('apply');
@@ -803,7 +803,13 @@ export function createSelfPracticeUI(ctx) {
       closeDialogs();
       if (route === 'attempt' && id) await runAttempt(id);
       else if (route === 'result' && id) await result(id);
-      else await creation();
+      else {
+        await creation();
+        if (route==='history' && location.hash.split('?')[0]==='#self-practice/history') {
+          main.querySelector('[data-view-mode=recent]')?.click();
+          main.querySelector('[data-history]')?.click();
+        }
+      }
     },
     destroy() {
       if (destroy) { destroy(); destroy = null; }
