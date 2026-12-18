@@ -1,6 +1,6 @@
 import {restoreSource} from './student-navigation.js';
 import {showFeedback} from './teacher-voice.js';
-import {studentShell,studentPages} from './student-v2.js?v=menus-20261217';
+import {studentShell,studentPages} from './student-v2.js?v=buttons-1218';
 import {bindWeekly,weeklyEnabled} from './weekly-schedule.js';
 import {windowClosed,deadlineText} from './late-window.js';
 import {mountCalculatorButton} from './calculator-button.js';
