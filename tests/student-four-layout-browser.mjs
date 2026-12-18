@@ -115,12 +115,13 @@ async function check(browser,width,height,touch){
      const a=rect('h3'),b=rect('.card-score'),c=rect('footer a');
      return [Math.round(b.left),Math.round(c.right),Math.round(a.width),b.right<=c.left+1&&a.right<=rect('.ui-flow-status').left+1];
    }));
+   assert(await l('.assignment-card').evaluate(row=>row.clientWidth>=row.parentElement.clientWidth-2),'list row must fill its tracks');
    assert(result.length===4&&result.every(([left,right,title,ok])=>ok&&title>=135&&left===result[0][0]&&right===result[0][1]),JSON.stringify(result));
    assert.deepEqual(errors,[]);console.log('PASS',width,height);
  }catch(e){console.error('FAIL',width,p.url(),e.message.slice(0,420),e.stack.match(/at check.+/)?.[0],errors);await capture('failure');process.exitCode=1;}
  finally{await p.close();}
 }
-for(const [engine,sizes] of [['chromium',[[1440,900],[1024,768]]],['webkit',[[1194,834],[834,1194],[844,390],[667,375],[390,844],[320,568]]]]){
+for(const [engine,sizes] of [['chromium',[[1440,900],[1024,768]]],['webkit',[[1194,834],[834,1194],[932,430],[844,390],[667,375],[390,844],[320,568]]]]){
  const browser=await pw[engine].launch({executablePath:process.env[engine.toUpperCase()+'_EXECUTABLE_PATH']});
  try {await Promise.all(sizes.map(([w,h])=>check(browser,w,h,engine==='webkit')));}
  finally{await browser.close();}

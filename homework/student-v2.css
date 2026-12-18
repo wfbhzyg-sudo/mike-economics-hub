@@ -755,6 +755,10 @@ body[data-student-v2] #main #task-workspace .assignment-grid {
 }
 
 body[data-student-v2] #main #task-workspace .assignment-card {
+  /* The work-list container sets the track count. Match its full width,
+     including touch landscape where the legacy tile limit was 420px. */
+  max-width: none;
+  min-width: 0;
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) fit-content(35%) 6.5em 7.5em !important;
   grid-template-areas: "title score status action" "meta score status action" !important;
