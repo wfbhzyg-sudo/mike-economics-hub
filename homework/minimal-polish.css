@@ -2,17 +2,17 @@
 body{font-variant-numeric:tabular-nums}
 .workspace-vignette,.compact-back{display:none}
 :is(.tw-page,.homework-surface,body>#main) :is(.work-section-heading,.reader-heading,.section-head){background:var(--surface-subtle);color:var(--ui-ink);border-bottom:1px solid var(--ui-rule)}
-:is(.gj-view-switch,.bank-seg,.paper-view-switch,.rv-source-switch,.review-hub,.book-tabs){display:inline-flex;align-items:center;gap:2px;max-width:100%;padding:3px;border-radius:9px;background:var(--surface-subtle)}
-:is(.review-hub,.book-tabs)>a{padding:5px 12px;border-radius:7px;text-decoration:none;color:var(--ui-ink-secondary);white-space:nowrap}
-:is(.gj-view-switch,.bank-seg,.paper-view-switch,.rv-source-switch,.review-hub,.book-tabs)>[aria-current=page],:is(.gj-view-switch,.rv-source-switch)>[aria-pressed=true]{background:#fff;color:var(--ui-primary);box-shadow:0 1px 3px #11283f21}
+:is(.gj-view-switch,.bank-seg,.paper-view-switch,.rv-source-switch,.book-tabs){display:inline-flex;align-items:center;gap:2px;max-width:100%;padding:3px;border-radius:9px;background:var(--surface-subtle)}
+:is(.book-tabs)>a{padding:5px 12px;border-radius:7px;text-decoration:none;color:var(--ui-ink-secondary);white-space:nowrap}
+:is(.gj-view-switch,.bank-seg,.paper-view-switch,.rv-source-switch,.book-tabs)>[aria-current=page],:is(.gj-view-switch,.rv-source-switch)>[aria-pressed=true]{background:#fff;color:var(--ui-primary);box-shadow:0 1px 3px #11283f21}
 .tw-sidebar #teacher-navigation a[aria-current=page]{background:#edf2f7;color:#11283f;box-shadow:inset 3px 0 #11283f}
 .cb-inline{display:block;width:100%;max-width:none;position:static;margin:0;border:0;padding:0;background:#fff;color:inherit}
 .cb-inline .cb-body{max-height:none}
 .cb-line [data-feedback]{grid-column:1/-1;margin:0;color:var(--ui-muted);overflow-wrap:anywhere}
 .cb-editor{margin:8px 0}.cb-editor summary{cursor:pointer}.cb-editor label{display:grid;gap:4px;margin:8px 0}
 .cb-editor ol{padding:0;list-style:none}.cb-editor li{display:flex;align-items:center;gap:5px;padding:5px 0;border-bottom:1px solid var(--ui-rule)}
-.cb-editor li span{margin-inline-end:auto}.book-tabs,.review-hub{margin:4px 0 8px}
-[hidden].review-hub,.compact-action{display:none}
+.cb-editor li span{margin-inline-end:auto}.book-tabs{margin:4px 0 8px}
+.compact-action{display:none}
 .assignment-row.assignment-management-row{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:row;gap:5px;align-content:start;padding:12px 14px}
 .assignment-management-row :is(.task-meta-line,.task-tags,.task-bottom){display:flex;align-items:center;gap:6px;min-width:0}
 .assignment-management-row .task-meta-line>.meta{margin-left:auto;min-width:0;text-align:right}
@@ -95,8 +95,7 @@ body[data-phone-shell=teacher] {--control-ink:var(--ui-ink);--control-line:var(-
 .sheet-close svg {width:14px;height:14px}
 :is(#more-menu,.compact-option-sheet) .sheet-close:focus:not(:focus-visible) {outline:none}
 :is(#more-menu,.compact-option-sheet) :focus-visible,#homework-main .roster-count:focus-visible {outline:2px solid var(--ui-focus);outline-offset:2px}
-:where(#workspace,#main,#homework-main) .book-tabs>a,
-#review-hub>a {display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:28px;padding:3px 10px;text-align:center;border-radius:7px;line-height:1.25;font-weight:600}
+:where(#workspace,#main,#homework-main) .book-tabs>a {display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:28px;padding:3px 10px;text-align:center;border-radius:7px;line-height:1.25;font-weight:600}
 @media (hover:hover){
   .class-options button:not([aria-pressed=true]):hover,#more-menu #more-navigation>a:not(.phone-route):hover {background:var(--ui-selected)}
   #homework-main .task-stats .roster-count:hover {border-color:var(--ui-primary)}
@@ -176,8 +175,6 @@ body[data-phone-shell=teacher] {--control-ink:var(--ui-ink);--control-line:var(-
   :is(#workspace,#homework-main) .cd-tool-list .cd-mode button {
     text-align:start;min-height:40px;padding-inline:12px;
   }
-  .cd-tool-list .cd-review-links {display:flex;border-top:1px solid var(--line);gap:4px}
-  .cd-review-links a {flex:1;color:var(--ink);text-align:center;padding:10px 4px}
   .cd .cd-response .cd-foot {margin:0;padding:5px 4px 7px;background:transparent}
   .cd .cd-response .cd-decisions {display:flex;justify-content:flex-end;gap:6px}
   .cd .cd-decisions button {width:auto;min-height:40px;padding:5px 12px}

@@ -31,7 +31,7 @@ import {submissionLabel} from './ui-labels.js';
 import {reviewRosterOrigin,loadWorkspaceData,workspaceCollections,teacherAssignmentCards,learningPath,restoreLearningReferences} from './route-data.js';
 import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
-import {createWorkspaceUI} from "./workspace-ui.js";
+import {createWorkspaceUI} from "./workspace-ui.js?v=fluid-1218";
 import {arrangeAssignmentFields} from "./assignment-editor.js";
 import {offlineAnswers,hasItemScores,bindOfflineOriginals} from "./offline-answers.js";
 import {openScoreEntry,scoreMaximum} from './score-entry.js';
