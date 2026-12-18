@@ -136,6 +136,18 @@ body[data-section=work][data-teacher-list=""] .tw-page:has([data-work-scroll], [
 :is(.assignment-settings,.assignment-notes)>summary{cursor:pointer;padding:10px 2px;color:#264659;font-weight:650;min-height:44px;box-sizing:border-box}
 .homework-surface .assignment-settings .editor-policy{border:0;margin:0}
 .homework-surface .assignment-modes{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+@media(min-width:761px) {
+  /* The assignment picker uses the same icon rail as the list it opens from. */
+  html:is([data-ui-mode=tablet],[data-ui-mode=desktop]) body[data-work-task=true] > .tw-shell:has(.assignment-start) {
+    grid-template-columns:64px minmax(0,1fr);
+  }
+  .tw-shell:has(.assignment-start) > .tw-sidebar { padding-inline:3px; }
+  .homework-surface .assignment-start .assignment-mode > strong {
+    font-size:clamp(18px, 1.55vw, 22px); line-height:1.4; gap:10px; padding-right:4px;
+  }
+  .homework-surface .assignment-start .assignment-mode > strong::after { flex:none; }
+  .homework-surface .assignment-start .assignment-modes + .hint { margin-top:12px; }
+}
 body .tw-empty{min-height:0;padding:clamp(12px,2vw,24px)}
 body .tw-page-heading:not([hidden]) #page-description{display:none}
 body:not([data-section=guide]) .tw-page-heading:not([hidden]){margin-block:0 8px;padding-block:0}
@@ -435,6 +447,15 @@ body > .tw-brand {
 }
 #bank-filter-anchor.ui-filters { display: block; min-width: 0; margin-bottom: 10px; }
 #bank-filter-anchor .ui-filter-toolbar { align-items: center; }
+@media(min-width:761px) {
+  /* When filters wrap, keep the right-anchored panel on the content side of the rail. */
+  #bank-filter-anchor .ui-filter-toolbar { flex: 1 1 100%; }
+  #bank-filter-anchor .ui-filter-more { margin-inline-start: auto; }
+  #bank-filter-anchor .ui-filter-fields { max-height: min(52dvh, 420px); overflow-y: auto; }
+}
+@media(min-width:761px) and (max-width:920px) {
+  #bank-filter-anchor .ui-filter-toolbar #bank-search { flex-basis: 42%; }
+}
 #bank-filter-anchor .bank-topic-scope { display: flex; gap: 8px; min-width: 0; }
 #bank-filter-anchor .bank-topic-scope select { max-width: min(38vw, 200px); }
 #bank-filter-anchor input { flex: 1 1 160px; min-width: 110px; }

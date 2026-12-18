@@ -226,9 +226,9 @@ export async function createHomework({externalAuth} = {}) {
     d.setAuthTag(b.subarray(-16));
     return Buffer.concat([d.update(b.subarray(12, -16)), d.final()]).toString();
   };
-  const sessionFor = async (req) => {
+  const sessionFor = async (req, verifiedSession) => {
     if(externalAuth){
-      const identity=await loadUnifiedIdentity(externalAuth,req,db,now);if(!identity)return null;
+      const identity=await loadUnifiedIdentity(externalAuth,req,db,now,verifiedSession);if(!identity)return null;
       const {signed,registeredClasses,stored}=identity;
       assert(stored && ['student','teacher'].includes(stored.role),'账号关联异常，请联系老师',409);
       // New homework belongs only to the signed-in Bookself identity.
@@ -731,6 +731,7 @@ export async function createHomework({externalAuth} = {}) {
         });
         return (json(res, await startSession(user, res), 201), true);
       }
+      const startHome = route[0]==='student-home' ? performance.now() : 0;
       const auth = await sessionFor(req);
       assert(auth, "请先登录", 401);
       const user = auth.user;
@@ -893,6 +894,7 @@ export async function createHomework({externalAuth} = {}) {
       if(method==='GET' && route.join('/')==='student-home'){
         assert(user.role==='student','仅学生可查看',403);
         res.setHeader('Cache-Control','private, no-store');
+        const homeDataStart=performance.now();
         const scope={studentId:user.id},classes=await availableClasses();
         const [work,reviews,attempts,agenda,notes,exams]=await Promise.all([
           accessibleWork(),correctionReview.reviews(scope),db.find('mcq-attempt',scope),
@@ -905,11 +907,13 @@ export async function createHomework({externalAuth} = {}) {
         const rows=mistakeRows(work.submissions,work.assignments,notes,[],{dashboard:true}).map(verified);
         const groups=groupMistakes([...rows,...mockMistakes(exams,notes,[]).map(verified)]);
         // Historical papers are needed to interpret old grades, never to grant current access.
-        return (json(res,{
+        const homePayload={
           userId:user.id,classes:classes.map(studentClass),assignments:studentAssignments(work.visible,attempts,user,true),
           submissions:recovered.map(submissionCard),tasks:agenda.tasks,mistakes:rows.map(progressCard),
           pendingCount:pendingGroupCount(groups)
-        }),true);
+        };
+        res.setHeader('Server-Timing','identity;dur='+(homeDataStart-startHome).toFixed(1)+', cards;dur='+(performance.now()-homeDataStart).toFixed(1));
+        return (json(res,homePayload),true);
       }
       if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
         teacher();const a=await requireAssignment(route[1],user),key='review-links:'+hash(a.id);
@@ -2430,9 +2434,9 @@ export async function createHomework({externalAuth} = {}) {
       const user={id:'bookself:'+signed.id,role:signed.role,mustChangePassword:signed.must_change_password};
       return studentArrival(db,user,await externalAuth.classrooms(signed),sid);
     };
-    handleHomework.bootIdentity=async req=>{
+    handleHomework.bootIdentity=async (req, verifiedSession)=>{
       try{
-        const s=await sessionFor(req);
+        const s=await sessionFor(req,verifiedSession);
         return s?{user:safeUser(s.user),csrf:s.session.csrf,teacherWorkspace:process.env.TEACHER_WORKSPACE_ENABLED==='1'}:null;
       }catch{return null;}
     };

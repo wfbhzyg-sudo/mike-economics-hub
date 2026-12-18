@@ -7,7 +7,7 @@
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   identity.studentHome = fetch('/api/homework/student-home', {
-    credentials: 'same-origin', cache: 'no-store', signal: controller.signal
+    credentials: 'same-origin', priority: 'high', cache: 'no-store', signal: controller.signal
   }).then(response => response.ok ? response.json() : null)
     .catch(() => null)
     .finally(() => clearTimeout(timer));

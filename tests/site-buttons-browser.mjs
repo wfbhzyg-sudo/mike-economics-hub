@@ -5,7 +5,7 @@ const origin='http://127.0.0.1:'+Number(process.argv[2]||18836);
 for(const engine of ['chromium','webkit']){
  const b=await pw[engine].launch({executablePath:process.env[engine.toUpperCase()+'_EXECUTABLE_PATH']});
  try{
-  const sizes=engine==='chromium'?[[1440,900],[320,568],[844,390]]:[[390,844],[834,1194],[1194,834],[812,375]];
+  const sizes=engine==='chromium'?[[768,1024],[1440,900],[320,568],[844,390]]:[[390,844],[834,1194],[1194,834],[812,375]];
   for(const [width,height] of sizes){
    const touch=width!==1440,p=await b.newPage({viewport:{width,height},isMobile:touch,hasTouch:touch,reducedMotion:'reduce'});
    const errors=[];
@@ -38,6 +38,23 @@ for(const engine of ['chromium','webkit']){
     await check('#bank-build,.bank-head-actions>button,.bank-head-actions summary');
     const bounds=await p.locator('.bank-head-actions>:is(button,details):visible').evaluateAll(items=>items.map(e=>e.getBoundingClientRect().width));
     assert.ok(Math.max(...bounds)-Math.min(...bounds)<2,JSON.stringify({width,bounds}));
+    if(width===768||width===834){
+     await press('#bank-filter-anchor .ui-filter-more > summary');
+     const menu=p.locator('#bank-filter-anchor .ui-filter-fields');
+     await menu.waitFor();
+     for(const [w,h] of [[width,height],[height,width],[width,height]]){
+      await p.setViewportSize({width:w,height:h});
+      await p.waitForTimeout(350);
+      const r=await menu.boundingBox();
+      assert.ok(r&&r.x>=0&&r.x+r.width<=w&&r.y>=0&&r.y+r.height<=h,'bank filters '+JSON.stringify({w,r}));
+     }
+     await p.keyboard.press('Escape');
+     await menu.waitFor({state:'hidden'});
+     await go('/teacher/#work/new');
+     await check('.assignment-mode strong');
+     await p.waitForTimeout(350);
+     assert.ok((await p.locator('.tw-sidebar').boundingBox()).width<=66,'compact sidebar');
+    }
     await go('/teacher/#classes');
     await check('[data-manage]');
     await go('/homework/#assignments');

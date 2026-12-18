@@ -18,6 +18,7 @@ test('Cold student list reads once without caching personal results',async()=>{
       reads++;
       assert.equal(url,'/api/homework/student-home');
       assert.equal(options.credentials,'same-origin');
+      assert.equal(options.priority,'high');
       assert.equal(options.cache,'no-store');
       return {ok:true,json:async()=>42};
     });
