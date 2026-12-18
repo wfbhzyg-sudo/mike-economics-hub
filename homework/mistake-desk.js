@@ -1,6 +1,6 @@
 import {correctionDeadlinePassed,returnedOnlyBlocked} from './choice-correction.js';
 import {mistakeTopic} from './mistake-navigation.js';
-import {openBooks} from './correction-books.js?v=upload-1217';
+import {openBooks} from './correction-books.js?v=buttons-1218';
 const key=m=>m.libraryQuestionId||JSON.stringify([m.assignmentId,m.questionId]);
 
 function topicScroll(rail){
@@ -55,16 +55,19 @@ export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
  const basketBar=$('.md-basket'),batch=$('[data-batch]');
  let visible=[],scoped=[],closeBook,saved,selecting=false;
  function select(on){
-   selecting=on;shell.toggleAttribute('data-selecting',on);
+   selecting=on;batch.setAttribute('aria-pressed',String(on));batch.textContent=on?'退出多选':'选题建册';shell.toggleAttribute('data-selecting',on);
    list.querySelectorAll('[data-pick]').forEach(box=>box.hidden=!on);
    picked();
  }
- batch.onclick=()=>{batch.closest('[popover]').hidePopover();select(true);};
+ batch.onclick=()=>{
+   if(selecting){$('[data-cancel-pick]').click();return;}
+   select(true);
+   (list.querySelector('input[data-pick]')||$('[data-cancel-pick]')).focus();
+ };
  $('[data-cancel-pick]').onclick=()=>{
    basket.clear();list.querySelectorAll('[data-pick]').forEach(b=>b.checked=false);
    select(false);
-   const menu=$('[data-menu]');
-   (menu.getClientRects().length?menu:$('[data-filter-more]')).focus();
+   (batch.getClientRects().length?batch:$('[data-filter-more]')).focus();
  };
  const basket=new Map();
  const storage='correction-basket:'+state.user.id;
@@ -75,7 +78,6 @@ export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
    basketBar.hidden=!selecting;
    try{sessionStorage.setItem(storage,JSON.stringify([...basket.values()].map(({assignmentId,questionId,libraryQuestionId,assignmentTitle,questionNumber})=>({assignmentId,questionId,libraryQuestionId,assignmentTitle,questionNumber}))));}catch{}
  }
- if(ctx.pickBook)select(true);
  function heat(filtered){
    const totals=new Map(),labels=new Map();
    for(const g of filtered)for(const t of new Set([g,...(g.occurrences||[])].map(m=>mistakeTopic(m)||'unknown')))totals.set(t,(totals.get(t)||0)+1);
@@ -94,24 +96,27 @@ export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
  rail.onclick=e=>{const t=e.target.closest('[data-topic]')?.dataset.topic;if(t)selectTopic(t);};
  $('[data-make-book]').onclick=()=>{closeBook=openBooks({ctx,selection:basket,trigger:$('[data-make-book]'),onRefresh});};
  const uploadButton=$('[data-upload-corrections]');
- function openUpload(quickUpload){
-   const sources=new Map();
+ function uploadSources(){
+   const sources=new Map(),papers=new Map();
    const labels=new Map([...$('#mistake-assignment').options].map(o=>[o.value,o.text]));
    for(const group of scoped)for(const row of [group,...(group.occurrences||[])]){
-     if(sources.has(row.assignmentId)||(!quickUpload&&row.source==='mock')||returnedOnlyBlocked(row.correctionIntake,row.verification?.status)||
+     if(sources.has(row.assignmentId)||returnedOnlyBlocked(row.correctionIntake,row.verification?.status)||
        correctionDeadlinePassed(row.correctionDueAt)||row.pendingUpdate||['passed','manual','queued','running'].includes(row.verification?.status))continue;
      const title=labels.get('assignment:'+row.assignmentId)||row.assignmentTitle;
      sources.set(row.assignmentId,row.source==='mock'&&row.publishedAt?title+' · '+new Date(row.publishedAt).toLocaleString():title);
+     if(row.source!=='mock')papers.set(row.assignmentId,title);
    }
-   $('#v3-batch').hidePopover();
-   closeBook=openBooks({ctx,assignments:sources,quickUpload,trigger:quickUpload?uploadButton:$('[data-menu]'),onRefresh});
+   return {sources,papers};
  }
- $('[data-whole-paper]')?.addEventListener('click',()=>openUpload(false));
- uploadButton.onclick=()=>openUpload(true);
+ uploadButton.onclick=()=>{
+   if(state.user.correctionSubmissionsPaused)return;
+   const {sources,papers}=uploadSources();
+   closeBook=openBooks({ctx,assignments:sources,papers,quickUpload:true,trigger:uploadButton,onRefresh});
+ };
  const rowFor=el=>el.closest('[data-inline-assignment]');
  const find=r=>visible.find(m=>m.assignmentId===r.dataset.inlineAssignment&&String(m.questionId)===r.dataset.inlineQuestion);
  list.onchange=e=>{const box=e.target.closest('[data-pick]');if(!box)return;const m=find(rowFor(box)),k=key(m);if(box.checked&&basket.size>=30&&!basket.has(k)){box.checked=false;toast('每册最多 30 道题');return;}if(box.checked)basket.set(k,m);else basket.delete(k);picked();};
- selecting=ctx.pickBook||!!basket.size;shell.toggleAttribute('data-selecting',selecting);
+ select(!!ctx.pickBook||!!basket.size);
  return {update(rows,all,subject,filtered){
    uploadButton.hidden=!!ctx.state.user.correctionSubmissionsPaused;visible=rows;scoped=all;heat(filtered);
    for(const row of list.querySelectorAll('[data-inline-assignment]')){

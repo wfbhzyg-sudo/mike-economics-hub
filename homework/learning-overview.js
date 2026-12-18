@@ -181,7 +181,7 @@ export function mountLearningOverview(ctx, initialData) {
       </div>
     </div>
     <div class="lo-panel" id="lo-panel-reports" role="tabpanel" aria-labelledby="lo-tab-reports" ${tab === 'reports' ? '' : 'hidden'}>
-      <header class="lo-panel-bar"><div class="lo-report-actions"><a id="lo-history" class="lo-btn" hidden>课堂记录</a><a class="lo-btn" href="/assets/course-center/index.html">跨科报告与登分</a><a class="lo-btn" href="/teacher/homeroom-links.html">班主任报告链接</a><button type="button" class="lo-btn lo-primary" data-full-report>全屏报告</button><button type="button" class="lo-btn" data-action="class-report">班级摘要</button><button type="button" class="lo-btn" data-action="export">导出 CSV</button>${ai ? '<button type="button" class="lo-btn" data-action="report-history">报告历史</button><button type="button" class="lo-btn" data-action="ai-report">分析学情</button>' : ''}</div></header>
+      <header class="lo-panel-bar"><div class="lo-report-actions"><a id="lo-history" class="lo-btn" hidden>课堂记录</a><a class="lo-btn" href="/assets/course-center/index.html">跨科报告与登分</a><a class="lo-btn" href="/teacher/homeroom-links.html">班主任报告链接</a><button type="button" class="lo-btn lo-primary" data-full-report>全屏报告</button><button type="button" class="lo-btn" data-action="class-report">班级摘要</button><details class="action-disclosure"><summary>导出</summary><button type="button" class="lo-btn" data-action="export">导出 CSV</button></details>${ai ? '<button type="button" class="lo-btn" data-action="report-history">报告历史</button><button type="button" class="lo-btn" data-action="ai-report">分析学情</button>' : ''}</div></header>
       <div class="lo-report-overview" id="lo-report-overview"></div>
     </div>
     <aside class="lo-detail" id="lo-detail" aria-label="题目详情" hidden></aside>
@@ -447,7 +447,7 @@ export function mountLearningOverview(ctx, initialData) {
       <th scope="col" class="lo-ap-head" aria-sort="${sortState('ap')}" title="多科时按当前范围内最高的预估 AP 分排序">${sortButton('ap', '预估 AP 分')}</th>
       <th scope="col" class="lo-trend-head" aria-sort="${sortState('trend')}">${sortButton('trend', '趋势')}</th>
       <th scope="col" class="lo-avg-head" aria-sort="${sortState('average')}">${sortButton('average', '平均')}</th>
-      ${columns.map(assignment => `<th scope="col" class="lo-col" title="${h(`${assignment.title || ''}${assignment.dueAt ? ` · 截止 ${longDate(assignment.dueAt)}` : ''}`)}"><span class="lo-work-label">${h(assignment.title || assignmentLabel(assignment))}</span><button type="button" class="lo-work-title-trigger" aria-haspopup="dialog">${h(assignment.title || assignmentLabel(assignment))}</button><small>${h(monthDay(workDate(assignment)))}</small></th>`).join('')}
+      ${columns.map(assignment => `<th scope="col" class="lo-col" title="${h(`${assignment.title || ''}${assignment.dueAt ? ` · 截止 ${longDate(assignment.dueAt)}` : ''}`)}"><span class="lo-work-label">${h(assignment.title || assignmentLabel(assignment))}</span><button type="button" class="lo-work-title-trigger" aria-haspopup="dialog"><span>${h(assignment.title || assignmentLabel(assignment))}</span></button><small>${h(monthDay(workDate(assignment)))}</small></th>`).join('')}
     </tr></thead>`;
     const body = rows.map(row => {
       const student = row.student;
@@ -944,7 +944,7 @@ export function mountLearningOverview(ctx, initialData) {
 
   function renderAiDraft(report) {
     aiBody.innerHTML = `<div class="lo-ai-report">${studyReportMarkup(report,{teacher:true})}
-      <div class="lo-sheet-actions"><button type="button" class="lo-btn" data-ai-again>重新整理</button><button type="button" class="lo-btn" data-ai-edit>编辑草稿</button><button type="button" class="lo-btn lo-primary" data-ai-publish>确认发布</button></div>
+      <div class="lo-sheet-actions"><details class="action-disclosure"><summary>更多操作</summary><button type="button" class="lo-btn" data-ai-again>重新整理</button></details><button type="button" class="lo-btn" data-ai-edit>编辑草稿</button><button type="button" class="lo-btn lo-primary" data-ai-publish>确认发布</button></div>
     </div>`;
     aiBody.querySelector('[data-ai-edit]').onclick=()=>editAiDraft(report);
   }

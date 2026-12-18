@@ -140,3 +140,10 @@
   :host([data-student-workspace]) .mike-chat {transition:none}
 }
 :host([data-student-workspace]) .mike-chat:has(#mike-motion:checked) {transition:none}
+
+/* Shared action sizing */
+.mike-menu-list :is(button,label),.mike-attachments button {
+  box-sizing:border-box;min-height:44px;line-height:1.4;white-space:normal;
+  overflow-wrap:anywhere;border-radius:9px;text-align:start;gap:8px;
+}
+.mike-panel :is(button,label):focus-visible{outline:3px solid #0b8177;outline-offset:2px}

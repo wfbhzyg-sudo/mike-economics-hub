@@ -1,6 +1,6 @@
 import {restoreSource} from './student-navigation.js';
 import {showFeedback} from './teacher-voice.js';
-import {studentShell,studentPages} from './student-v2.js?v=menus-20261217';
+import {studentShell,studentPages} from './student-v2.js?v=buttons-1218';
 import {bindWeekly,weeklyEnabled} from './weekly-schedule.js';
 import {windowClosed,deadlineText} from './late-window.js';
 import {mountCalculatorButton} from './calculator-button.js';
@@ -535,7 +535,7 @@ function fileMarkup(ids, editable = false, compact = false) {
     .map((id, i) => {
       const f = state.files.get(id);
       if (!f) return "";
-      return `<div class="file"><button type="button" class="icon-btn" data-preview="${id}" aria-label="预览 ${h(f.name)}">${f.mime === "application/pdf" ? '<span class="file-thumb">PDF</span>' : `<img class="file-thumb" src="/api/homework/files/${id}" alt="" loading="lazy">`}</button><div><button type="button" class="text-button file-name" data-preview="${id}">${h(f.name)}</button><div class="hint">${f.pages} 页 · ${((f.originalSize||f.size) / 1024 / 1024).toFixed(1)} MB</div>${!editable?`<a class="download-link" href="/api/homework/files/${id}?download=1" download>下载原件</a>`:""}</div>${editable ? `${compact?'<details class="file-tools-menu"><summary>页面操作</summary>':''}<div class="file-tools">${f.mime.startsWith("image/") ? `<button type="button" class="icon-btn" data-rotate="${i}" aria-label="顺时针旋转 ${h(f.name)}">${icon("rotate")}${compact?"旋转":""}</button>` : ""}<button type="button" class="icon-btn" data-up="${i}" aria-label="上移 ${h(f.name)}" ${i === 0 ? "disabled" : ""}>${icon("up")}${compact?"上移":""}</button><button type="button" class="icon-btn" data-remove="${i}" aria-label="移除 ${h(f.name)}">${icon("close")}${compact?"移除":""}</button></div>${compact?"</details>":""}` : ""}</div>`;
+      return `<div class="file"><button type="button" class="icon-btn" data-preview="${id}" aria-label="预览 ${h(f.name)}">${f.mime === "application/pdf" ? '<span class="file-thumb">PDF</span>' : `<img class="file-thumb" src="/api/homework/files/${id}" alt="" loading="lazy">`}</button><div><button type="button" class="text-button file-name" data-preview="${id}">${h(f.name)}</button><div class="hint">${f.pages} 页 · ${((f.originalSize||f.size) / 1024 / 1024).toFixed(1)} MB</div>${!editable?`<details class="action-disclosure"><summary>题纸下载</summary><a class="download-link" href="/api/homework/files/${id}?download=1" download>下载原件</a></details>`:""}</div>${editable ? `${compact?'<details class="file-tools-menu"><summary>页面操作</summary>':''}<div class="file-tools">${f.mime.startsWith("image/") ? `<button type="button" class="icon-btn" data-rotate="${i}" aria-label="顺时针旋转 ${h(f.name)}">${icon("rotate")}${compact?"旋转":""}</button>` : ""}<button type="button" class="icon-btn" data-up="${i}" aria-label="上移 ${h(f.name)}" ${i === 0 ? "disabled" : ""}>${icon("up")}${compact?"上移":""}</button><button type="button" class="icon-btn" data-remove="${i}" aria-label="移除 ${h(f.name)}">${icon("close")}${compact?"移除":""}</button></div>${compact?"</details>":""}` : ""}</div>`;
     })
     .join("");
 }
@@ -1437,7 +1437,7 @@ function routeTools(route) {
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
   if (route==='self-practice') return import('./self-practice.js?v=pause-20261217');
   if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=feedback-20261217');
-  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=upload-1217');
+  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=buttons-1218');
   return null;
 }
 async function render(scroll = true, opening=null) {

@@ -1,0 +1,285 @@
+/* Commands share a hit target. Data rows, drawing handles and inline text links
+   keep their own layout. This file is packaged in both workspace stylesheets. */
+:root {
+  --cmd-height:40px;
+  --cmd-radius:9px;
+  --cmd-width:128px;
+  --cmd-gap:8px;
+  --cmd-ink:#11283f;
+  --cmd-focus:#0b8177;
+}
+@media (pointer:coarse),(max-width:1199px) {
+  :root {--cmd-height:44px}
+}
+html:is([data-ui-mode=phone],[data-ui-mode=tablet]) {--cmd-height:44px}
+:where(button,summary,[role=button],a[href]) {
+  touch-action:manipulation;
+}
+:where(button,summary,[role=button],a[href]):focus-visible {
+  outline:3px solid var(--cmd-focus);outline-offset:2px;
+}
+body :is(.tw-button,.lo-btn,.primary,.secondary,.tw-dialog-actions button,.form-actions button,
+ .lib-teacher-actions button,.lib-answer-actions button,.sp-actions button,.sp-submit-actions button,
+ .sp-wrong-actions button,.lo-sheet-actions button,.tw-actions button,.lo-card-actions button,
+ .lo-profile-head-actions button,.result-actions button,.task-actions button,.tw-drawer-actions button,
+ .cd-question-tools button,.lo-diag-actions button,.correction-save-actions button,.editor-footer button,
+ .capture-actions button,.lib-reader-tools>button,.v2-receipt-tools>button,.cb-dialog footer button,
+ .study-sheet footer button,.bank-paper-tools button,.roster-toolbar button,.study-header-actions button,
+ .lib-bank-actions>button,.sp-create-actions button,.v2-presets button,.mock-range-tools button,
+ .action-disclosure>summary,.action-disclosure>button,.action-disclosure>a,.cb-quick>button,
+ .tw-password-row button,.cd-tools>button):not([hidden]):not(.icon-btn) {
+  box-sizing:border-box;max-inline-size:100%;
+  min-block-size:var(--cmd-height);
+  border-radius:var(--cmd-radius);
+  font-size:14px;font-weight:600;line-height:1.35;
+  white-space:normal;overflow-wrap:anywhere;text-align:center;
+}
+body :is(.tw-dialog-actions,.tw-drawer-actions,.lo-sheet-actions,.lo-card-actions,
+ .form-actions,.return-actions,.sp-actions,.sp-wrong-actions,.sp-submit-actions,
+ .v2-receipt-tools,.lib-teacher-actions,.lib-answer-actions,.result-actions,.capture-actions,
+ .bank-head-actions,.cb-dialog footer,.tw-actions,.task-actions,.v2-presets,.guide-hero-actions) {
+  gap:var(--cmd-gap);flex-wrap:wrap;align-items:stretch;
+}
+body :is(.tw-dialog-actions,.tw-drawer-actions,.lo-sheet-actions,.lo-card-actions,
+ .return-actions,.sp-submit-actions,.lib-answer-actions,.v2-receipt-tools,
+ .capture-actions,.cb-dialog footer,.tw-password-row,.v2-presets,.guide-hero-actions,.form-actions)
+ >:is(a,button,.action-disclosure):not([hidden]):not(.icon-btn) {
+  flex:0 1 var(--cmd-width);inline-size:min(100%,var(--cmd-width));min-inline-size:0;
+  box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;
+  padding-inline:10px;min-block-size:var(--cmd-height);border-radius:var(--cmd-radius);
+}
+body :is(.tw-dialog-actions,.lo-sheet-actions,.cb-dialog footer,.form-actions) > .action-disclosure {padding:0}
+body :is(.tw-dialog-actions,.lo-sheet-actions,.tw-actions,.cb-dialog footer,.form-actions) :is(.primary,.tw-primary,.lo-primary) {
+  background-color:var(--cmd-ink);border-color:var(--cmd-ink);color:white;
+}
+body :is(.tw-dialog-actions,.tw-actions,.form-actions,.action-disclosure) :is(.danger,.tw-danger) {
+  color:#a1342c;border:1px solid #e6bbb6;background:#fff7f6;
+}
+body :is(.tw-dialog-actions,.tw-actions,.lo-sheet-actions,.form-actions,.cb-dialog footer,.guide-hero-actions) :is(button,a):enabled:active {
+  filter:brightness(.94);
+}
+body :is(.tw-button,.lo-btn,.primary,.secondary):disabled {cursor:not-allowed}
+@media(max-width:620px) {
+  body :is(.tw-dialog-actions,.tw-drawer-actions,.lo-sheet-actions,.lo-card-actions,
+   .return-actions,.sp-submit-actions,.lib-answer-actions,.v2-receipt-tools,.v2-presets,.form-actions,
+   .capture-actions,.cb-dialog footer,.guide-hero-actions) >:is(a,button,.action-disclosure):not([hidden]):not(.icon-btn) {
+    flex:1 1 calc(50% - 4px);inline-size:auto;
+  }
+}
+body :is(.lo-tabs,.tw-tabs,.cd-tabs,.filter-tabs,.lib-tabs,.lib-course-tabs,
+ .book-tabs,.v2-mock-tabs,.assignment-detail-tabs,.lo-hw-tabs,.bank-mobile-tabs) > :is(a,button):not([hidden]) {
+  min-block-size:var(--cmd-height);box-sizing:border-box;white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+/* Keep expanded low-frequency actions in the current scrolling container. */
+body details.action-disclosure {
+  min-width:0;max-width:100%;align-self:flex-start;box-sizing:border-box;
+  font-size:14px;line-height:1.4;text-align:start;
+}
+body details.action-disclosure[open] {flex-basis:100%;width:100%}
+body details.action-disclosure>summary {
+  color:var(--cmd-ink);background:white;border:1px solid #c3cfdb;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  padding:6px 12px;cursor:pointer;list-style:none;
+}
+body details.action-disclosure>summary::-webkit-details-marker{display:none}
+body details.action-disclosure>summary:after{
+  content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;
+  transform:translateY(-2px) rotate(45deg);flex:none;
+}
+body details.action-disclosure[open]>summary:after {transform:translateY(2px) rotate(225deg)}
+body details.action-disclosure[open]>summary{background:#e5f3f1;border-color:#83b1ad;color:#075f59}
+body details.action-disclosure>:is(a,button):not([hidden]) {
+  display:flex;align-items:center;justify-content:flex-start;min-width:0;
+  padding:8px 12px;margin:6px 0 0;width:100%;height:auto;white-space:normal;
+}
+/* Match the action and status columns even when a score or title wraps. */
+html body[data-student-v2] #main #task-workspace .assignment-grid .assignment-card footer a,
+html body[data-student-v2] #main :is(.v2-focus a,.v3-links a,.mistake-views button,.md-topics button,.v3-filter :is(button,input,select),[data-filter-more],.v3-start button,.md-basket button,.v2-presets button),
+html body[data-student-v2] #main #task-workspace .card-correct {
+  min-height:var(--cmd-height)!important;border-radius:var(--cmd-radius)!important;
+  box-sizing:border-box;justify-content:center;font-variant-numeric:tabular-nums;
+}
+html body[data-student-v2] #main #task-workspace .assignment-grid .assignment-card footer a,
+html body[data-student-v2] #main .v3-start button {
+  font-size:14px!important;font-weight:600!important;line-height:1.35!important;
+  height:auto!important;text-align:center;
+}
+body[data-student-v2] #main .v3-start {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  width:min(100%,328px);gap:8px;align-items:stretch;
+}
+body[data-student-v2] #main .v3-start button:not([hidden]){
+  width:100%;min-width:0;padding-inline:6px;
+}
+body[data-student-v2] #main .v3-start:has([hidden]){grid-template-columns:minmax(0,1fr)}
+body[data-student-v2] #main .v3-start:has(button:first-child[hidden]+button[hidden]){display:none}
+body[data-student-v2] #main .v3-filter [data-batch][aria-pressed=true] {
+  background:#e1f3ef;border-color:#72b0a6;color:#075f59;
+}
+body[data-student-v2] #main .md-topics [data-topic] {flex-shrink:0;white-space:nowrap}
+body[data-student-v2] #main .v2-presets>button {flex:1 1 122px}
+body .cb-dialog .cb-quick {display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+body .cb-dialog .cb-quick :is(.cb-pick,button){
+  width:100%;min-height:var(--cmd-height);margin:0;justify-content:center;
+  border-radius:9px;box-sizing:border-box;
+}
+body .cb-dialog .cb-quick .cb-pick:has(input:disabled){opacity:.55;cursor:not-allowed}
+body .uw-stem-card .uw-stem-toolbar>button.uw-request[data-sent=true] {
+  --stem-line:transparent;--stem-bg:transparent;border-color:transparent;
+  color:#176955;background:transparent;opacity:1;cursor:default;box-shadow:none;
+}
+body .uw-request[data-sent=true]::before {content:"✓";margin-inline-end:4px}
+body .guide .guide-today [hidden],body .guide .gc-open[hidden] {display:none!important}
+body .guide .guide-hero-actions > a:not([hidden]) {
+  flex:1 1 0;min-inline-size:0;min-height:var(--cmd-height);border-radius:9px;
+  padding-inline:7px;text-align:center;overflow-wrap:anywhere;white-space:normal;
+}
+body .guide :is(.guide-foot a,.guide-foot button,.guide-today a,.guide-tile nav a,.guide-last,.gc-open) {
+  min-block-size:var(--cmd-height);border-radius:9px;box-sizing:border-box;
+}
+body .guide .guide-tile nav {gap:4px 8px;align-items:stretch}
+body .guide .guide-tile nav a {justify-content:center;padding:3px 8px;background:#eff4f8;flex:1 1 86px;text-align:center}
+body .guide .guide-tile nav a:hover {background:#e1eef5}
+body .guide .guide-foot>div {gap:8px;flex-wrap:wrap}
+body .guide .guide-foot>div>a {flex:1 1 84px}
+body .guide .guide-today a{flex:1 1 auto}
+body .tw-password-row button:not([hidden]) {width:auto;inline-size:auto;min-inline-size:0;padding-inline:10px}
+body .bank-head-actions {white-space:normal;max-width:100%;flex-wrap:wrap}
+body .bank-head-actions :is(button,summary) {min-block-size:var(--cmd-height);border-radius:9px}
+body .bank-head-actions #bank-publish {font-variant-numeric:tabular-nums}
+body .bank-head-actions #bank-publish:disabled {background:#e8edf1;color:#566577;border-color:#dce4ea}
+body .tw-dialog .tw-password-row {gap:8px}
+body .tw-account-actions .action-disclosure {width:100%}
+body .tw-class-menu :is(button,a),body .bank-more[open] :is(button,a),
+body .lo-toolbar details[open] :is(button,a),body .rv-more[open] :is(a,button) {
+  min-block-size:var(--cmd-height);white-space:normal;overflow-wrap:anywhere;
+}
+@media (max-width:480px){
+  body .guide .guide-foot>div {gap:5px}
+  body .guide .guide-tile nav a {font-size:13px}
+}
+
+
+/* Compact legacy themes set both height and min-height. Override them together
+   on command rows; inside tables keep the text on a single hit target. */
+html[data-ui-mode] body #roster-table td:has([data-manage]) {min-width:102px;width:auto}
+html[data-ui-mode] body #roster-table button[data-manage] {
+  min-width:86px!important;min-height:var(--cmd-height)!important;
+  height:auto!important;white-space:nowrap;padding:6px 10px!important;
+}
+html[data-ui-mode] body[data-section=classes] :is(.class-settings>summary,[data-copy],.class-roster-tools button):not([hidden]),
+html[data-ui-mode] body[data-section=bank] .bank-head .bank-head-actions :is(button.tw-button,.bank-more>summary):not([hidden]),
+html[data-ui-mode] body[data-section=bank] :is(.bank-seg button,.bank-workspace-filters select,.bank-search input,.bank-mobile-cart button):not([hidden]),
+html[data-ui-mode] body #homework-main .assignment-management-row :is(.task-actions>:is(button,a),.row-more,.phone-work-status>.work-status-cell),
+html[data-ui-mode] body #homework-main .assignment-toolbar :is([data-filter],.ui-filter-more,#assignment-search,#assignment-category),
+html[data-ui-mode] body[data-student-v2] #main .v2-toolbar :is([data-filter],[popovertarget=v2-filters],#assignment-search),
+html[data-ui-mode] body #main .sp-create :is(.v2-presets,.sp-create-actions) button,
+html[data-ui-mode] body #workspace :is(.lo-toolbar,.lo-sheet-actions,.lo-report-actions,.tw-dialog-actions) :is(button.lo-btn,.tw-button,a.lo-btn,select):not([hidden]) {
+  min-height:var(--cmd-height)!important;height:auto!important;
+  border-radius:var(--cmd-radius)!important;box-sizing:border-box;
+}
+html[data-ui-mode] body #main .v2-toolbar .filter-tabs,
+html[data-ui-mode] body #homework-main .assignment-toolbar .filter-tabs {
+  height:auto!important;align-items:stretch;
+}
+html[data-ui-mode] body #homework-main .assignment-toolbar .filter-tabs [data-filter]{flex:1 1 0;min-width:0}
+html[data-ui-mode] body #homework-main .assignment-management-row .row-more {
+  min-width:var(--cmd-height)!important;width:var(--cmd-height)!important;
+  padding:0!important;font-size:18px!important;background:#f1f5f8;
+}
+html[data-ui-mode] body #homework-main .assignment-management-row .task-actions>:is(a,button) {
+  white-space:nowrap;padding-inline:8px!important;
+}
+html[data-ui-mode] body[data-section=bank] .bank-head .bank-head-actions {
+  align-items:stretch;gap:8px;max-width:100%;min-width:0;
+}
+html[data-ui-mode] body[data-section=bank] .bank-head .bank-head-actions >:is(button,.bank-more) {
+  min-width:0;
+}
+html[data-ui-mode] body[data-section=bank] .bank-head .bank-head-actions .bank-more>summary {
+  display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+}
+html[data-ui-mode] body[data-section=bank] .bank-head .bank-head-actions :is(button.tw-button,.bank-more>summary):not([hidden]) {
+  font-size:14px!important;font-weight:600!important;line-height:1.3!important;
+  padding:5px 7px!important;white-space:nowrap;
+}
+@media(max-width:620px){
+  html[data-ui-mode] body[data-section=bank] .bank-head .bank-head-actions {width:100%!important;gap:6px}
+  html[data-ui-mode] body[data-section=bank] .bank-head .bank-head-actions :is(button.tw-button,.bank-more>summary):not([hidden]) {
+    font-size:13px!important;padding-inline:4px!important;
+  }
+  body[data-student-v2] #main .v3-start{width:100%}
+  body[data-student-v2] #main .v3-links a{flex:1 1 0;min-width:60px;text-align:center}
+}
+html[data-ui-mode] body[data-section=bank] .bank-head .bank-head-actions {
+  width:min(100%,524px)!important;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+}
+html[data-ui-mode] body[data-section=bank] .bank-head .bank-head-actions .bank-more>summary {
+  width:100%;min-width:0!important;box-sizing:border-box;
+}
+html[data-ui-mode] body .guide .guide-today a:not([hidden]) {flex:1 1 0;white-space:nowrap}
+body #mistake-filters {scroll-margin-block:58px 72px}
+body[data-student-v2] #main .v3-filter [hidden] {display:none!important}
+
+
+/* Responsive controls moved into shared filter toolbars by the workspace. */
+html[data-ui-mode] body[data-phone-shell][data-teacher-list] #homework-main .ui-filter-toolbar :is(#assignment-category,#assignment-search,.ui-filter-more>summary),
+html[data-ui-mode] body[data-section=bank] #bank-filter-anchor :is(.ui-filter-more>summary,#bank-search,select,.bank-seg button):not([hidden]) {
+  min-height:var(--cmd-height)!important;height:auto!important;box-sizing:border-box;
+}
+html[data-ui-mode] body[data-section=bank] #bank-filter-anchor :is(.bank-seg,.ui-filter-more,.ui-filter-primary) {
+  height:auto!important;max-height:none!important;
+}
+html[data-ui-mode] body[data-section=bank] .bank-head-actions > :is(#bank-publish,#bank-build,[data-bank-papers],.bank-more) {
+  flex:1 1 0!important;min-width:0!important;width:auto!important;max-width:none!important;
+  padding-inline:0!important;box-sizing:border-box;
+}
+html[data-ui-mode] body[data-section=bank] #bank-list .bank-row {
+  grid-template-columns:var(--cmd-height) minmax(0,1fr) auto;
+}
+html[data-ui-mode] body[data-section=bank] #bank-list button.bank-pick {
+  min-width:var(--cmd-height)!important;min-height:var(--cmd-height)!important;
+  width:var(--cmd-height)!important;height:var(--cmd-height)!important;
+  padding:0!important;border-radius:9px!important;
+}
+html[data-ui-mode] body[data-section=bank] #bank-filter-anchor .bank-seg button{
+  flex-shrink:0!important;white-space:nowrap!important;
+}
+html[data-ui-mode] body[data-section=bank] #bank-filter-anchor .bank-seg {
+  overflow-x:auto!important;scroll-padding-inline:4px;
+}
+html body #main .v3-studio .v3-peek>span {
+  display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+}
+
+/* Shared action sizing */
+@media(max-width:900px){
+  html[data-ui-mode] body[data-section=bank] #bank-list .bank-row {grid-template-columns:var(--cmd-height) minmax(0,1fr)}
+}
+html[data-ui-mode] body #workspace #lo-matrix th.lo-col>.lo-work-title-trigger>span {
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  line-height:1.12;max-height:2.24em;overflow:hidden;
+}
+
+body .lib-source-links .action-disclosure:not(:has(a)) {display:none}
+body .guide .guide-foot {align-items:flex-start;flex-wrap:wrap;gap:8px}
+body .guide .guide-foot .action-disclosure {width:min(100%,160px)}
+body .guide .guide-foot .action-disclosure[open] {flex:1 1 160px}
+body .guide .guide-foot>a,body .guide .guide-foot>button {min-width:128px}
+body .guide .guide-foot .action-disclosure a{justify-content:flex-start}
+body .guide .guide-foot .action-disclosure a i {margin-left:auto}
+body .guide .guide-foot details.action-disclosure>summary{min-height:var(--cmd-height)}
+/* Compact headers keep a single fixed row. Give each tool the same vertical target. */
+html[data-ui-mode] body[data-phone-shell] > :is(.brand,.tw-brand) :is(#mobile-subject,#account,.compact-action,.compact-class-action,.class-pill,.platform-feedback-trigger,#teacher-name):not([hidden]) {
+  min-height:40px!important;height:40px!important;box-sizing:border-box;
+}
+html[data-ui-mode] body[data-phone-shell] > :is(.brand,.tw-brand) :is(#account,.platform-feedback-trigger,#teacher-name):not([hidden]) {
+  min-width:40px!important;
+}
+html:is([data-ui-mode=desktop],[data-ui-mode=tablet]) body > :is(.brand,.tw-brand) :is(#mobile-subject,.v2-courses button,[data-live-code],#publish-shortcut,#teacher-name,.platform-feedback-trigger,#teacher-class-slot select):not([hidden]) {
+  min-height:var(--cmd-height)!important;box-sizing:border-box;
+}
+@media(max-width:360px){
+  html[data-ui-mode=phone] body[data-phone-shell] > :is(.brand,.tw-brand) {gap:4px!important;padding-inline:6px!important}
+}

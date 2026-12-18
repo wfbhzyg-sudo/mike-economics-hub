@@ -231,3 +231,16 @@ dialog.peek:focus,dialog#panel:focus{outline:none}
  .lobby-remote .bottom{grid-row:3;grid-column:2}
 }
 @media(prefers-reduced-motion:reduce){.complete{animation:none}}
+
+/* Shared action sizing */
+.live-code-actions{min-width:0;max-width:100%}
+.live-code-actions summary,.live-code-actions button.mini{
+  display:flex;align-items:center;justify-content:center;min-height:44px;
+  color:inherit;border:1px solid #ffffff80;border-radius:9px;cursor:pointer;
+  padding:5px 12px;font-size:14px;font-weight:600;box-sizing:border-box;
+}
+.live-code-actions summary::-webkit-details-marker{display:none}
+.live-code-actions summary:after{content:"⌄";margin:-4px 0 0 8px}
+.live-code-actions button.mini{margin-top:6px;width:100%;background:#fff;color:#11283f}
+.remote .pair,.dialogbody .pair {gap:8px;align-items:stretch}
+.remote .pair button,.dialogbody .pair button,.remote .bottom button {min-height:44px;border-radius:9px}

@@ -394,7 +394,7 @@ function teacher(s,pic){
  if(s.paused)return frame(head,message('大屏已息屏','恢复后继续当前内容。'),btn('pause','恢复放映','Play','primary'));
  let main='';
  if(!ref){
-   main=div('card navy',line('<small>学生课堂码</small>',btn('renew','换码','RefreshCw','mini'))+(s.codeUntil>serverNow()?'<b class="nums code">'+code(s.code)+'</b>':'课堂码已过期')+line('<b>'+s.joined+' 人已加入</b>',btn('roster','查看名单','Users','mini')));
+   main=div('card navy',line('<small>学生课堂码</small>','<details class="live-code-actions"><summary>加入码设置</summary>'+btn('renew','更换加入码','RefreshCw','mini')+'</details>')+(s.codeUntil>serverNow()?'<b class="nums code">'+code(s.code)+'</b>':'课堂码已过期')+line('<b>'+s.joined+' 人已加入</b>',btn('roster','查看名单','Users','mini')));
    main+=line(title('本节课'),btn('load','刷新资料','RefreshCw','mini'))+menu([
     ...(info.queue.length?[choiceRow('review',info.listName||'讲评题单','继续讲评 · 共 '+info.queue.length+' 道','BookOpen')]:[]),
     choiceRow('works','本班作业',info.works.length+' 份有题目的作业','List'),

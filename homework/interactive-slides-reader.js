@@ -138,6 +138,8 @@ export function mountInteractiveSlides(root, {
     if (returnTopicBtn) {
       const outside = Boolean(endSlide && (currentSlide < startSlide || currentSlide > endSlide));
       returnTopicBtn.hidden = !outside;
+      // Both shortcuts jump to the same start. Outside the topic, expose the direct one.
+      $('[data-reset-start]').hidden = outside;
     }
   }
 

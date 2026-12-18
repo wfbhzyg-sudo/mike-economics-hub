@@ -52,8 +52,9 @@ async function check(browser, width, height) {
     await press('[data-topic=all]');
     await first('[data-topic=all][aria-pressed=true]').waitFor();
     if (await first('[data-filter-more]').isVisible()) await press('[data-filter-more]');
-    await press('[data-menu]');
-    await inView('#v3-batch:popover-open [data-whole-paper]');
+    await inView('[data-batch]');
+    await press('[data-upload-corrections]');
+    await inView('.cb-dialog[open] [data-whole-paper]');
     await page.keyboard.press('Escape');
     await press('.v3-links [href="#mistakes/books"]');
     await first('.book-start').waitFor();

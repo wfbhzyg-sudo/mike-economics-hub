@@ -3,7 +3,7 @@ import {correctionPauseMessage,correctionDeadlineMessage,correctionDeadlineLabel
 import {openPDF,pdfLibrary} from './pdf-reader.js';
 
 const names={open:'待交回',queued:'待验收',running:'验收中',passed:'已通过',revise:'需补充',manual:'待教师核对'};
-export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trigger,quickUpload=false,inline=false}){
+export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trigger,papers,quickUpload=false,inline=false}){
  const {main,h,api,post,state}=ctx;
  const dialog=document.createElement(inline?'section':'dialog');dialog.className=inline?'cb-dialog cb-inline':'cb-dialog';main.append(dialog);
  let book,books=[],parts=[],timer,working=false,step=selection?'basket':'books',observed=new Map(),docs=new Map();
@@ -56,9 +56,28 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
    const options=[...assignments].map(([id,name])=>'<option value="'+h(id)+'">'+h(name)+'</option>').join('');
    frame('上传订正','<div class="cb-quick"><label>作业或模考<select data-assignment>'+(assignments.size>1?'<option value="">请选择本次订正的试卷</option>':'')+options+'</select></label>'+
      '<p>请拍清原题、题号和订正过程。AI 会按题切片，核对后提交批阅。</p>'+
-     '<label class="primary cb-pick">选择照片或 PDF<input data-upload aria-label="选择订正照片或 PDF" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp"></label></div>');
+     '<label class="primary cb-pick">选择照片或 PDF<input data-upload aria-label="选择订正照片或 PDF" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp"></label>'+
+     (papers?.size?'<button type="button" class="secondary" data-whole-paper>整份作业与验收进度</button>':'')+'</div>');
    const picker=$('[data-assignment]');
    picker.onchange=()=>lockControls(working);
+   $('[data-whole-paper]')?.addEventListener('click',()=>{
+     const selected=picker.value;
+     quickUpload=false;
+     chooseAssignment(papers);
+     const source=$('[data-assignment]');
+     if(papers.has(selected))source.value=selected;
+     source.focus();
+     const back=document.createElement('button');
+     back.type='button';back.className='secondary';back.textContent='返回上传';
+     $('[data-start]').before(back);
+     back.onclick=()=>{
+       const id=source.value;
+       quickUpload=true;
+       quickStart();
+       $('[data-assignment]').value=id;lockControls(false);
+       $('[data-whole-paper]').focus();
+     };
+   });
    $('[data-upload]').onchange=e=>{
      const files=[...e.target.files];e.target.value='';
      if(!files.length||!assignments.has(picker.value))return;
@@ -76,10 +95,10 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
      });
    };
  }
- function chooseAssignment(){
+ function chooseAssignment(sources=assignments){
  step='choose';
- frame('整份作业订正',assignments.size?'<label class="field"><span>作业</span><select data-assignment>'+[...assignments].map(([id,title])=>'<option value="'+h(id)+'">'+h(title)+'</option>').join('')+'</select></label><footer><button class="primary" data-start>开始整份订正</button></footer>':'<p>当前科目没有待提交订正的作业。</p>');
- if(assignments.size)$('[data-start]').onclick=()=>act(async()=>{book=(await post('correction-books',{assignmentId:$('[data-assignment]').value})).book;await showBook();});
+ frame('整份作业订正',sources.size?'<label class="field"><span>作业</span><select data-assignment>'+[...sources].map(([id,title])=>'<option value="'+h(id)+'">'+h(title)+'</option>').join('')+'</select></label><footer><button class="primary" data-start>开始整份订正</button></footer>':'<p>当前科目没有待提交订正的作业。</p>');
+ if(sources.size)$('[data-start]').onclick=()=>act(async()=>{book=(await post('correction-books',{assignmentId:$('[data-assignment]').value})).book;await showBook();});
  }
  function basket(){const rows=[...selection.values()];
  frame('核对错题册 · '+rows.length+' / 30',rows.map((m,i)=>{

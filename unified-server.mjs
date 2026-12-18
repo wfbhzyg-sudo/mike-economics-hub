@@ -24,6 +24,7 @@ pages.add('homework/student-workspace.css');
 pages.add('homework/student-v2.css');
 pages.add('homework/mistake-studio.js');
 pages.add('homework/mistake-v3.css');
+pages.add('homework/button-system.css');
 pages.add('homework/student-v2.js');
 pages.add('homework/student-analytics.js');
 pages.add('homework/correction-status.js');

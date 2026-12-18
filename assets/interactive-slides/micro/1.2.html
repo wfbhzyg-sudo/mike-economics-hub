@@ -279,6 +279,22 @@ h1 .abbr-full, .hero-eq .abbr-full, .big-eq .abbr-full, .eq-box .abbr-full {
 /* === Portal Embed Adapter === */
 html.portal-embed .home-link,
 html.portal-embed a.ghost-btn[href$=".html"] { display: none !important; }
+/* Identical hit areas for lecture controls, without changing the 52px stage rails. */
+:is(.hud,.dock) button, .lab-controls button, .cls-btns button, .qa-tools button {
+  min-height:40px; border-radius:9px; font-weight:600; touch-action:manipulation;
+}
+.lab-controls,.cls-btns,.qa-tools {align-items:stretch}
+@media (pointer:coarse),(max-width:1199px) {
+  :is(.hud,.dock) button,.lab-controls button,.cls-btns button,.qa-tools button {min-height:44px}
+}
+@media (min-width:960px) {
+  .dock .nav-btn {min-width:120px}
+  .hud .ctrl-btn {min-width:76px}
+}
+@media (max-width:480px) {
+  .hud-right,.jump-bar {gap:3px}
+  .hud button,.dock button {padding-inline:4px}
+}
 </style>
 </head>
 <body>

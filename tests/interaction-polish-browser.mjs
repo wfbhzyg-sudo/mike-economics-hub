@@ -88,6 +88,7 @@ async function check(browser,width,height,touch){
     });
     assert(Math.abs(pinned[0]-pinned[1])<2&&pinned[2]>=43&&pinned[3]<=1,JSON.stringify(pinned));
     await capture('drawer');
+    await click('details:has(> #account-detach) > summary');
     await click('#account-detach');
     assert.equal(await first('.ui-decision [value=accept]').innerText(),'移出本班');
     await click('.ui-decision [value=cancel]');await wait(250);
