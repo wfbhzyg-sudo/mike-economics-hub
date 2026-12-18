@@ -123,6 +123,21 @@ async function check(browser, width, height, touch) {
     await first('[name=publishedMaximum]').waitFor();
     await panel('#work-dialog[open]','score');await escape();await focused(more);
     if(width===390 || width===320){
+      await page.goto(origin+'/teacher/#books');
+      const books='#workspace a.tw-button';
+      await first(books).waitFor();
+      // The preview has one book. Keep the last link below the fold in both orientations.
+      await first(books).evaluate(el=>{
+        const row=el.closest('tr');
+        for(let i=0;i<12;i++)row.parentNode.append(row.cloneNode(true));
+      });
+      const last=page.locator(books).last();
+      for(const [w,h] of [[width,height],[height,width],[width,height]]){
+        await page.setViewportSize({width:w,height:h});await settle();
+        await last.evaluate(el=>el.scrollIntoView({block:'end',behavior:'instant'}));await settle();
+        await last.tap({trial:true});
+        assert(await last.evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('#mobile-navigation').getBoundingClientRect().top));
+      }
       await page.goto(origin+'/teacher/#bank');
       const filters='#bank-filter-anchor .ui-filter-more > summary';
       await press(filters);
