@@ -320,7 +320,7 @@ body[data-correction-active] .lesson-panel[open] {animation:v3-lesson-entry .18s
 
 
 @media(min-width:768px) and (max-width:1023px) {
-  #main .v3-studio:not([data-folded]) .correction-layout:has(.question-slice) {grid-template-rows:minmax(280px,29%) minmax(0,1fr)!important}
+  #main .v3-studio:not([data-folded]) .correction-layout:has(.question-slice) {grid-template-rows:clamp(29%,280px,34%) minmax(0,1fr)!important}
   #main .v3-studio .frq-pair>section:has(.question-slice) {padding:8px 10px}
   .v3-studio .frq-pair>section:has(.question-slice)>h3 {display:none}
   .v3-studio .correction-reference-panel:has(.question-slice) .question-tools {float:right;margin:0}
