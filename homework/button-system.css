@@ -472,7 +472,7 @@ html[data-ui-mode] body :is(.compact-option-sheet .sheet-close,.v2-receipt heade
   min-width:var(--cmd-height)!important;min-height:var(--cmd-height)!important;
 }
 html[data-ui-mode] body :is(.compact-option-sheet .class-manage,.cb-dialog footer button,
- .reader-zoom-controls select,.lib-reader-tools > :is(button,a,select),.lib-reader-tools > details > summary,
+ .lib-reader-tools > :is(button,a,select),.lib-reader-tools > details > summary,
  .ld-order :is(button,select),.lo-matrix-tools > button) {
   min-height:var(--cmd-height)!important;box-sizing:border-box;
 }
@@ -550,3 +550,45 @@ html[data-ui-mode] body :is(.cb-quick > .secondary,.cb-quick > .cb-pick,
   min-height:var(--cmd-height)!important;box-sizing:border-box;
 }
 html[data-ui-mode] body .v2-receipt footer > a {display:inline-flex;align-items:center}
+
+/* Keep paging, zoom, rotate and fullscreen aligned across both reader hosts. */
+html[data-ui-mode] body .reader-v2 .reader-toolbar :is(button,a.reader-tool,.reader-page-number) {
+  min-height:44px!important;height:auto!important;box-sizing:border-box;
+}
+html[data-ui-mode] body .reader-v2 .reader-toolbar :is(.reader-tool,.reader-fit,.reader-fullscreen) {
+  display:inline-flex;align-items:center;justify-content:center;
+}
+html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-bank-top :is([data-review-queue],.lib-filters > summary),
+html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-bank-top .lib-search input,
+html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-preview-nav :is(button,a),
+html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-question-row > button:not([data-preview]) {
+  min-height:44px!important;height:auto!important;box-sizing:border-box;
+}
+html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-bank-top > .lib-bank-actions {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:680px;
+  container:bank-picker / inline-size;
+}
+html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-bank-actions > :is(button,details),
+html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-bank-actions > details > summary {
+  width:100%;max-inline-size:100%;min-inline-size:0;white-space:normal;
+  min-height:44px!important;box-sizing:border-box;line-height:1.35;overflow-wrap:anywhere;
+}
+@container bank-picker (max-width:519px) {
+  html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-bank-actions > :is(button,details) {grid-column:span 2}
+}
+html[data-ui-mode=desktop] body[data-phone-shell=teacher] > .tw-brand > a.tw-desk-anchor,
+html[data-ui-mode] body[data-phone-shell=teacher] > .tw-brand > a.compact-back {
+  min-height:40px!important;height:40px!important;align-items:center;
+}
+html[data-ui-mode=tablet] body #workspace :is(.class-profile-link,.lo-student-link,.lo-sort) {
+  display:inline-flex;align-items:center;min-height:40px!important;
+}
+
+html[data-ui-mode=phone] body[data-section=books][data-phone-list] #teacher-content.tw-page {
+  max-height:calc(100dvh - 42px - var(--phone-dock-h,50px))!important;
+  scroll-padding-block:8px;
+}
+
+html[data-ui-mode] body #homework-main .lib-content [data-teacher-return][href="#bank"] {
+  display:inline-flex;align-items:center;min-height:44px!important;margin-bottom:8px;
+}
