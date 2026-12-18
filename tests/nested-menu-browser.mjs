@@ -90,6 +90,12 @@ async function check(browser, width, height, touch) {
     await first('#roster-table').waitFor();
     if(await first('.teacher-dock-more').isVisible()){
       await press('.teacher-dock-more');await panel('#more-menu[open]','more');
+      if(width===390){
+        await page.setViewportSize({width:844,height:390});await settle();
+        await panel('#more-menu[open]','more-landscape');
+        await page.setViewportSize({width,height});await settle();
+        await panel('#more-menu[open]','more-return');
+      }
       await first('#more-menu').evaluate(e=>e.scrollTop=e.scrollHeight);
       await settle();
       assert(await first('#more-menu header').evaluate(e=>e.getBoundingClientRect().top>=e.parentElement.getBoundingClientRect().top-1));
@@ -116,8 +122,30 @@ async function check(browser, width, height, touch) {
     await press(more);await press('#work-dialog [data-maximum]');
     await first('[name=publishedMaximum]').waitFor();
     await panel('#work-dialog[open]','score');await escape();await focused(more);
+    if(width===390 || width===320){
+      await page.goto(origin+'/teacher/#bank');
+      const filters='#bank-filter-anchor .ui-filter-more > summary';
+      await press(filters);
+      for(const [w,h] of [[height,width],[width,height]]){
+        await page.setViewportSize({width:w,height:h});await settle();
+        await panel('#bank-filter-anchor .ui-filter-fields','bank-'+w,filters);
+        await first('#bank-maxAccuracy').click({trial:true});
+        assert(await first('#bank-maxAccuracy').evaluate(el=>
+          el.getBoundingClientRect().bottom<=document.querySelector('#mobile-navigation').getBoundingClientRect().top));
+      }
+      await escape();await focused(filters);
+    }
     await page.goto(origin+'/teacher/#analytics');
     await first('#lo-page').waitFor();await settle();
+    if(width===390){
+      await press('.lo-tools-trigger');
+      for(const [w,h] of [[height,width],[width,height]]){
+        await page.setViewportSize({width:w,height:h});await settle();
+        await panel('#lo-matrix-tools:popover-open','matrix-'+w);
+        await first('#lo-refresh').click({trial:true});
+      }
+      await escape();
+    }
     const title='.lo-work-title-trigger:visible';
     if(await first(title).isVisible()){
       await press(title);await panel('.lo-work-title[open]','title');

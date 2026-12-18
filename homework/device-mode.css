@@ -340,8 +340,8 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .ui-anchored-popover.
   justify-content: center;
   gap: 4px;
   width: 100% !important;
-  min-height: 30px !important;
-  height: 30px;
+  min-height: var(--cmd-height, 40px) !important;
+  height: auto;
   padding: 0 4px !important;
   border: 0 !important;
   border-radius: 7px !important;

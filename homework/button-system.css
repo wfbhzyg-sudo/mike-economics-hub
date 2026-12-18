@@ -457,3 +457,96 @@ body[data-student-v2] #main .lib-content > .v2-review a {
   flex:1 1 116px;max-inline-size:min(100%,180px);min-block-size:var(--cmd-height);
   background:#eff4f8;border-radius:var(--cmd-radius);
 }
+
+/* Equal targets inside secondary toolbars and confirmation sheets. */
+html[data-ui-mode] body :is(.ui-decision,.mock-filter-dialog,.sp-settings-sheet) footer,
+html[data-ui-mode] body .ui-decision .actions {
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;
+}
+html[data-ui-mode] body :is(.ui-decision,.mock-filter-dialog,.sp-settings-sheet) footer button,
+html[data-ui-mode] body .ui-decision .actions button {
+  width:100%;min-width:0;min-height:var(--cmd-height)!important;
+  height:auto!important;white-space:normal;overflow-wrap:anywhere;
+}
+html[data-ui-mode] body :is(.compact-option-sheet .sheet-close,.v2-receipt header button) {
+  min-width:var(--cmd-height)!important;min-height:var(--cmd-height)!important;
+}
+html[data-ui-mode] body :is(.compact-option-sheet .class-manage,.cb-dialog footer button,
+ .reader-zoom-controls select,.lib-reader-tools > :is(button,a,select),.lib-reader-tools > details > summary,
+ .ld-order :is(button,select),.lo-matrix-tools > button) {
+  min-height:var(--cmd-height)!important;box-sizing:border-box;
+}
+html[data-ui-mode] body #workspace :is(.lo-panel-bar .lo-btn,.lo-panel-bar .lo-switch button,
+ .mock-mobile-views button,.class-roster-head [data-copy],.class-settings > summary),
+html[data-ui-mode] body[data-section=books] #workspace a.tw-button,
+html[data-ui-mode] body[data-section=bank] #workspace .bank-head .bank-head-actions > a.tw-button:not([hidden]),
+html[data-ui-mode] body #homework-main .assignment-row:not(.assignment-management-row) .actions .primary {
+  min-height:var(--cmd-height)!important;height:auto!important;box-sizing:border-box;
+}
+html[data-ui-mode] body #workspace .lo-panel-bar .lo-band-help {min-width:var(--cmd-height)!important}
+html[data-ui-mode] body #workspace .class-roster-head > div:first-child {
+  display:grid;row-gap:6px;max-width:100%;
+}
+html[data-ui-mode] body #workspace .class-roster-head p:has([data-copy]) {
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+}
+html[data-ui-mode] body #workspace :is(.class-roster-title-row,.class-roster-head p) {
+  justify-content:space-between;
+}
+html[data-ui-mode] body #workspace :is(.class-settings > summary,.class-roster-head [data-copy]) {
+  min-width:92px!important;justify-content:center;
+}
+html[data-ui-mode=phone] body #workspace #roster-table .class-profile-link {
+  display:inline-flex;align-items:center;min-height:var(--cmd-height);overflow-wrap:anywhere;
+}
+html[data-ui-mode=phone] body[data-section=lecture] #workspace .ld-bar:has(.ld-primary-actions:empty) {
+  grid-template-columns:minmax(0,1fr) auto;
+}
+@media(min-width:660px) {
+  html[data-ui-mode=phone] body[data-section=lecture] #workspace .ld-bar:has(.ld-primary-actions:not(:empty)) {
+    grid-template-columns:minmax(150px,1.6fr) repeat(3,minmax(0,1fr));
+  }
+}
+/* A pending count must not add a third row to one menu tile. */
+body[data-phone-shell] #more-menu.ui-drawer #more-navigation > :is(a,button):not(.phone-route) {position:relative}
+body[data-phone-shell] #more-menu.ui-drawer #more-navigation .tw-nav-count {
+  position:absolute;inset:3px 3px auto auto;margin:0;line-height:1.3;
+}
+@media(max-height:520px) and (min-width:580px) and (pointer:coarse) {
+  body[data-phone-shell] #more-menu.ui-drawer #more-navigation > a:has(.tw-nav-count):not(.phone-route) {
+    padding-inline-end:26px;
+  }
+}
+html[data-ui-mode] body[data-student-v2] .v2-context a {min-height:40px!important;box-sizing:border-box}
+html[data-ui-mode=phone] body[data-student-v2] #main .sp-create[data-view=recent] .sp-create-grid {
+  display:none!important;
+}
+body[data-student-v2] dialog.sp-dialog.sp-settings-sheet {
+  max-height:calc(100dvh - 24px);overflow:auto;scroll-padding-bottom:68px;
+}
+body[data-student-v2] .sp-settings-sheet footer {
+  position:sticky;bottom:0;background:var(--surface,#fff);padding-block:8px;
+}
+@media(min-width:560px) and (max-height:520px) {
+  #bank-filter-anchor .ui-filter-more[open] > .ui-filter-fields {
+    grid-template-columns:repeat(2,minmax(0,1fr));box-sizing:border-box;
+  }
+  #bank-filter-anchor .ui-filter-fields select {width:100%;min-width:0}
+}
+html[data-ui-mode] body #workspace #lo-matrix-tools:popover-open {
+  display:grid;gap:4px;padding:6px;border:1px solid var(--lo-line);border-radius:10px;
+  box-shadow:0 5px 16px #16304224;background:white;
+}
+html[data-ui-mode] body #workspace #lo-matrix-tools:popover-open button {
+  min-height:var(--cmd-height)!important;text-align:start;
+}
+html[data-ui-mode] body #workspace .cd-tool-list:popover-open {
+  background:white;border:1px solid #c8d5dc;border-radius:10px;padding:4px;
+  box-shadow:0 8px 24px #14314a26;
+}
+html[data-ui-mode] body :is(.cb-quick > .secondary,.cb-quick > .cb-pick,
+ .v2-receipt footer > a,.mock-filter-dialog select,.ui-decision input:not([type=checkbox],[type=radio]),
+ .tw-account > div > :is(button,a)) {
+  min-height:var(--cmd-height)!important;box-sizing:border-box;
+}
+html[data-ui-mode] body .v2-receipt footer > a {display:inline-flex;align-items:center}

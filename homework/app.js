@@ -1435,7 +1435,7 @@ async function logout(){
 function routeTools(route) {
   if (route==='account') return import('./account-page.js');
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
-  if (route==='self-practice') return import('./self-practice.js?v=pause-20261217');
+  if (route==='self-practice') return import('./self-practice.js?v=turn-1218');
   if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=feedback-20261217');
   if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=buttons-1218');
   return null;
@@ -1468,9 +1468,10 @@ async function render(scroll = true, opening=null) {
   }
   const stopViewMotion=watchWorkspaceView(main,rawRoute.split('?')[0]||'assignments');
   main.setAttribute("aria-busy", "true");
+  const practiceHistory = route==='self-practice' && id==='history';
   const task=['submit','paper','review','answer','new','edit','mcq-import','mcq'].includes(route);
   if (!embedded) {
-    const list = !id && ['','assignments','grades','history','mistakes','library','self-practice'].includes(route) || route==='library' || route==='mistakes';
+    const list = practiceHistory || !id && ['','assignments','grades','history','mistakes','library','self-practice'].includes(route) || route==='library' || route==='mistakes';
     document.body.toggleAttribute('data-compact-detail',!list);
     const back=$('.compact-back');
     if(back)back.href='#'+({result:'assignments','self-practice':'self-practice',account:'assignments',submit:'assignments',paper:'assignments',mcq:'assignments','mock-task':'assignments'}[route]||route);
@@ -1482,7 +1483,7 @@ async function render(scroll = true, opening=null) {
   }
   document.documentElement.dataset.homeworkRoute=route;
   nav?.select(teacher?(['gradebook','device'].includes(route)?2:['reviews','review'].includes(route)?1:0):route==='library'?3:route==='mistakes'?2:(route==='self-practice'||route==='mock-task')?4:['grades','history'].includes(route)?1:0);
-  if (!embedded && !teacher) nav?.update(route, id);
+  if (!embedded && !teacher) nav?.update(route, practiceHistory ? undefined : id);
   const makeWorkspace=()=>createWorkspaceUI({state,main,h,head,link,date,api,post,put,go,toast,field,area,formHandler,uploadWidget,metadata,placeClassControl:embedded?embeddedContext.placeClassControl:null});
   const canPaintCachedHome = !embedded && !teacher && (!route || route === 'assignments') && state.assignments.length > 0 && !state.justSubmitted && !main.querySelector('[data-student-assignments]');
   if (canPaintCachedHome) {
@@ -1557,7 +1558,7 @@ async function render(scroll = true, opening=null) {
       state.viewCleanup = () => { panels.destroy(); previous?.(); };
     }
     if(!embedded && version===state.routeVersion && state.user.role==='student'){
-      mobileSubjectWatch?.disconnect();nav?.update(route,id);
+      mobileSubjectWatch?.disconnect();nav?.update(route, practiceHistory ? undefined : id);
       if(!document.body.hasAttribute('data-student-v2'))syncMobileSubject();
     }
     sizeTitleFields();
