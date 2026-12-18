@@ -5,7 +5,7 @@ const origin='http://127.0.0.1:'+Number(process.argv[2]||18836);
 for(const engine of ['chromium','webkit']){
  const b=await pw[engine].launch({executablePath:process.env[engine.toUpperCase()+'_EXECUTABLE_PATH']});
  try{
-  const sizes=engine==='chromium'?[[1440,900],[320,568],[844,390]]:[[390,844],[834,1194],[1194,834]];
+  const sizes=engine==='chromium'?[[1440,900],[320,568],[844,390]]:[[390,844],[834,1194],[1194,834],[812,375]];
   for(const [width,height] of sizes){
    const touch=width!==1440,p=await b.newPage({viewport:{width,height},isMobile:touch,hasTouch:touch,reducedMotion:'reduce'});
    const errors=[];
@@ -48,6 +48,22 @@ for(const engine of ['chromium','webkit']){
     await press('[data-whole-paper]');
     await check('.cb-dialog footer button');
     await press('.cb-dialog [data-close]');
+    if(width>=768&&width<1024){
+     await go('/homework/#mistakes/a01/q5/edit');
+     await p.locator('.v3-studio #correction-form').waitFor({state:'attached'});
+     // The preview question is text-only. Trigger the same layout as an image slice.
+     await p.locator('.v3-studio .correction-reference-body').evaluate(e=>{
+      const slice=document.createElement('div');slice.className='question-slice';e.append(slice);
+     });
+     const form=p.locator('#correction-form');
+     assert.ok(await form.evaluate(e=>e.clientHeight>=100),'editor height at '+width);
+     await press('.correction-modes [data-mode=text]');
+     await p.locator('[name=correction]').waitFor();
+     await press('[data-collapse-reference]');
+     await press('.v3-peek');
+     await press('.correction-modes [data-mode=ink]');
+     await p.locator('[data-ink-host] canvas.ink-canvas').first().waitFor();
+    }
     await p.route('**/api/**',r=>{
      const url=new URL(r.request().url()).pathname;
      const data={courses:[],legacy:[],rooms:[],teachers:[],classes:[],students:[],user:{role:'teacher'}};
