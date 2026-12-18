@@ -177,3 +177,20 @@ test('teacher guide starts one overview in parallel without fetching a second at
   assert.deepEqual(calls,['/api/homework/guide-overview?class=first','/api/teacher-portal/core/teacher/workspace']);
   assert.equal(result.firstGuideOverview.teacher,'teacher');
 });
+
+test('HTML boot reuses its verified principal once, without trusting a later API request', async () => {
+  const actor={id:'u',role:'student'}, calls=[];
+  const auth={
+    session:async()=>{calls.push('session');return null;},
+    classrooms:async current=>{assert.equal(current,actor);calls.push('roster');return [{id:'active'}];}
+  };
+  const db={get:async key=>{calls.push(key);return {id:key,role:'student'};}};
+  const initial=await loadUnifiedIdentity(auth,{},db,Date.now,actor);
+  assert.deepEqual(initial.registeredClasses,[{id:'active'}]);
+  assert.deepEqual(calls,['roster','bookself:u']);
+  assert.equal(await loadUnifiedIdentity(auth,{},db,Date.now),null);
+  assert.equal(await loadUnifiedIdentity(auth,{},db,Date.now,null),null);
+  await assert.rejects(loadUnifiedIdentity(auth,{},db,Date.now,{...actor,must_change_password:true}),
+    {status:428});
+  assert.deepEqual(calls,['roster','bookself:u','session']);
+});

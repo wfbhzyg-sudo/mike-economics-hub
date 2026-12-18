@@ -107,6 +107,7 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Cache-Control','no-store');
  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'");
  try{
+  const requestStart=performance.now();
   const u=new URL(req.url,'http://local'),path=decodeURIComponent(u.pathname);
   if(path==='/assets/live/qr.js'&&req.method==='GET'){
     res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public,max-age=86400'});
@@ -142,7 +143,9 @@ const server=http.createServer(async(req,res)=>{
   }
   const publicClassAsset=classroomAssets.has(path);
   const authStaticCode=!publicClassAsset&&/^\/(?:teacher|homework)\/[^/]+\.(?:css|js)$/.test(path);
+  const authStart=performance.now();
   const signed=publicClassAsset?null:authStaticCode?await readStaticSession(req):await auth.session(req);
+  const authEnd=performance.now();
   if(signed?.role==='student' && signed.must_change_password && ['/', '/login.html', '/desk.html', '/desk-login.html', '/homework', '/homework/', '/homework/index.html', '/enter/bookself', '/enter/econquest'].includes(path) && !(path==='/' && u.searchParams.get('account')==='password')){
     auth.redirect(res,'/?account=password');return;
   }
@@ -173,7 +176,11 @@ const server=http.createServer(async(req,res)=>{
    else if(!publicAssets.has(relative)&&!relative.startsWith('assets/live/')){res.writeHead(401,{'Content-Type':'application/json'}).end('{"error":"请先登录"}');return;}
   }else if((relative==='login.html'||relative==='desk-login.html')&&u.searchParams.get('account')!=='password'){auth.redirect(res,'/');return;}
   const file=resolve(root,relative),type=types[extname(file)];
-  if(!file.startsWith(root+sep)||!type||!(pages.has(relative)||relative.startsWith('assets/')||/^(?:teacher|homework)\/layout-[a-f0-9]{16}\.css$/.test(relative))){res.writeHead(404).end();return;}
+  if(!file.startsWith(root+sep)||!type||!(pages.has(relative)||relative.startsWith('assets/')||/^homework\/entry-[a-f0-9]{16}\.js$/.test(relative)||/^(?:teacher|homework)\/layout-[a-f0-9]{16}\.css$/.test(relative))){res.writeHead(404).end();return;}
+  // Overlap current class lookup with the template read after authenticating
+  // the HTML request. Never go through the short-lived static-asset session.
+  const identityTask=relative==='homework/index.html'&&signed&&homework.bootIdentity
+    ?homework.bootIdentity(req,signed):null;
   const textEntry=/\.(html|css|m?js|svg)$/.test(file)?await readStaticText(file):null;
   const info=textEntry||await stat(file);if(!textEntry&&!info.isFile()){res.writeHead(404).end();return;}
   res.setHeader('Content-Type',type);res.setHeader('Vary','Cookie, Accept-Encoding');
@@ -200,7 +207,9 @@ const server=http.createServer(async(req,res)=>{
      }
      tagValue=tag.value;
    }
-   res.setHeader('Cache-Control',u.searchParams.has('v')?'private, max-age=3600':'private, max-age=60');res.setHeader('ETag',tagValue);
+   const fingerprinted=/^homework\/entry-[a-f0-9]{16}\.js$/.test(relative);
+   res.setHeader('Cache-Control',fingerprinted?'private, max-age=31536000, immutable':u.searchParams.has('v')?'private, max-age=3600':'private, max-age=60');
+   res.setHeader('ETag',tagValue);
    if(req.headers['if-none-match']?.split(',').some(t=>t.trim()===tagValue)){res.writeHead(304).end();return;}
   }
   if(path==='/join'&&signed?.role==='student'){
@@ -215,7 +224,7 @@ const server=http.createServer(async(req,res)=>{
    res.writeHead(200);res.end(req.method==='HEAD'?undefined:html);return;
   }
   if(relative==='homework/index.html'&&signed){
-   const identity=homework.bootIdentity?await homework.bootIdentity(req):null;
+   const identity=await identityTask;
    let html=textEntry?textEntry.utf8:await readFile(file,'utf8');
    if(identity){
      const json=JSON.stringify(identity).replaceAll('<','\\u003c');
@@ -235,6 +244,8 @@ const server=http.createServer(async(req,res)=>{
    }
    res.setHeader('Cache-Control','private, no-store');
    const bytes=Buffer.from(html);
+   const ready=performance.now();
+   res.setHeader('Server-Timing','session;dur='+(authEnd-authStart).toFixed(1)+', workspace;dur='+(ready-authEnd).toFixed(1)+', app;dur='+(ready-requestStart).toFixed(1));
    res.setHeader('Content-Length',bytes.length);res.writeHead(200);res.end(req.method==='HEAD'?undefined:bytes);return;
   }
   if(relative==='teacher/index.html'){

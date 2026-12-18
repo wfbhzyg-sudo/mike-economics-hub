@@ -1,3 +1,13 @@
+FROM node:22-alpine AS student-assets
+WORKDIR /build
+COPY package.json package-lock.json ./
+RUN npm ci --include=dev --no-audit --no-fund
+COPY homework ./homework
+COPY assets/live ./assets/live
+COPY assets/notebook ./assets/notebook
+COPY scripts/bundle-homework.mjs ./scripts/
+RUN node scripts/bundle-homework.mjs
+
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
@@ -6,7 +16,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 COPY --chown=node:node assets ./assets
 COPY --chown=node:node demo ./demo
-COPY --chown=node:node homework ./homework
+COPY --from=student-assets --chown=node:node /build/homework ./homework
 COPY --chown=node:node scripts/school-gpa ./scripts/school-gpa
 COPY --chown=node:node scripts/check-curriculum.mjs ./scripts/check-curriculum.mjs
 COPY --chown=node:node homework-server ./homework-server

@@ -5,7 +5,7 @@ import {SourceTextModule} from 'node:vm';
 const root=new URL('../',import.meta.url);
 const file=new URL('homework/index.html',root);
 const html=await readFile(file,'utf8');
-const entry=html.match(/<script type="module" src="(\/homework\/app\.js[^"]*)"/)?.[1];
+const entry=html.match(/<script type="module" src="(\/homework\/(?:app|entry-[a-f0-9]{16})\.js[^"]*)"/)?.[1];
 if(!entry)throw Error('Missing homework entry');
 const origin='https://build.invalid';
 const urls=new Set([entry]);
