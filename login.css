@@ -50,3 +50,13 @@ body:not(.login-page)>.board-launch{display:none}
  .login-page:not(.notebook-login) .portal-title img{display:none}
  .form-heading:has(#classic-desk-return:not([hidden])) h1{font-size:25px;line-height:44px}
 }
+
+/* Shared action sizing */
+.login-page :is(.submit,.text-button,.portal-demo-link,.reveal,.board-launch):not([hidden]) {
+  box-sizing:border-box;min-height:40px;align-items:center;justify-content:center;
+}
+.login-page :is(.text-button,.portal-demo-link):not([hidden]){display:inline-flex;white-space:normal}
+.login-page .form-bottom{align-items:center;gap:8px;flex-wrap:wrap}
+@media(pointer:coarse),(max-width:1199px){
+  .login-page :is(.submit,.text-button,.portal-demo-link,.reveal,.board-launch):not([hidden]){min-height:44px}
+}

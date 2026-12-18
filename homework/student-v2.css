@@ -679,14 +679,12 @@ body[data-student-v2] #v2-filters {
   box-shadow: 0 12px 40px rgba(22, 51, 76, 0.16);
 }
 
-body[data-student-v2] :is(#v2-filters,#v3-batch) {
+body[data-student-v2] #v2-filters {
   box-sizing: border-box;
   max-width: calc(100vw - 16px);
   overflow: auto;
 }
-body[data-student-v2] #main #v3-batch button {min-height:44px;justify-content:flex-start;padding:8px 12px;white-space:normal;text-align:left}
-body[data-student-v2] #main #v3-batch button:is(:focus-visible,:hover) {background:var(--soft)}
-body[data-student-v2] #main :is([data-filter-more][aria-expanded=true], [data-menu]:has(+ :popover-open), [popovertarget=v2-filters]:has(+ :popover-open)) {
+body[data-student-v2] #main :is([data-filter-more][aria-expanded=true], [popovertarget=v2-filters]:has(+ :popover-open)) {
   background:var(--navy);border-color:var(--navy);color:white;
 }
 body[data-student-v2] #v2-filters:popover-open {

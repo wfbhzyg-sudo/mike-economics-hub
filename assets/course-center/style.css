@@ -4,3 +4,33 @@
 #review-list{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}#submission-review h4{margin:.5rem 0}#submission-review p{white-space:pre-wrap}#submission-review form{margin-top:.5rem}
 
 #merge-classes{grid-column:1/-1;min-width:0;margin:0;border:1px solid #d5e1ea;border-radius:.5rem;padding:.4rem .7rem}#merge-classes label{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;margin-right:1rem}#merge-classes input{width:1.1rem;min-height:0;margin:0}#merge-pending button{margin:.5rem .5rem 0 0}
+
+/* Shared action sizing */
+:root {--action-size:40px}
+@media(pointer:coarse),(max-width:1199px){:root{--action-size:44px}}
+body :is(button,select,summary,input[type=submit]):not([hidden]){
+  box-sizing:border-box;min-height:var(--action-size);height:auto;max-width:100%;
+  border-radius:9px;font-size:14px;font-weight:600;
+}
+body :is(button,summary,a):focus-visible{outline:3px solid #138879;outline-offset:2px}
+body button {white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+
+body .action-disclosure{max-width:100%;min-width:0}
+body .action-disclosure>summary {
+  display:flex;justify-content:center;align-items:center;gap:8px;cursor:pointer;
+  border:1px solid #b7c8d6;color:#11283f;background:#fff;list-style:none;padding:6px 12px;
+}
+body .action-disclosure>summary:after{content:"⌄";line-height:1;margin-top:-5px}
+body .action-disclosure[open]>summary:after{transform:rotate(180deg);margin-top:3px}
+body .action-disclosure>summary::-webkit-details-marker{display:none}
+body .action-disclosure[open]>summary{background:#e5f3f1;color:#075f59;border-color:#83b1ad}
+body .action-disclosure:has(>a[hidden]) {display:none}
+body .action-disclosure[open]>:is(button,a):not([hidden]) {
+  display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;
+  min-height:var(--action-size);margin:6px 0 0;padding:7px 10px;overflow-wrap:anywhere;
+}
+
+body .record{min-width:0;overflow-wrap:anywhere}
+body .record button,body .record a{box-sizing:border-box;min-height:var(--action-size);padding:6px 10px}
+body .record a:not([hidden]){display:inline-flex;align-items:center}
+body .action-disclosure{width:min(100%,208px)}

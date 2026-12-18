@@ -62,23 +62,26 @@ async function check(browser, width, height, touch) {
 
     await page.goto(origin+'/homework/#mistakes');
     await first('.mistake-row').waitFor();
-    const extra='[data-filter-more]',batch='[data-menu]';
+    const extra='[data-filter-more]',batch='[data-batch]',upload='[data-upload-corrections]';
     const compact=await first(extra).isVisible();
-    if(compact)await press(extra);
-    await press(batch);
-    await panel('#v3-batch:popover-open','batch',batch);
+    await press(upload);
+    await panel('.cb-dialog[open]','upload');
     await press('[data-whole-paper]');
     await panel('.cb-dialog[open]','book');
+    await first('.cb-dialog [data-start]').waitFor();
+    await press('.cb-dialog footer .secondary');
+    await focused('[data-whole-paper]');
     await press('.cb-dialog [data-close]');
-    await focused(batch);
+    await focused(upload);
+    if(compact)await press(extra);
     await press(batch);
-    await press('[data-batch]');
+    assert.equal(await first(batch).getAttribute('aria-pressed'),'true');
     if(compact)await press(extra);
     await press('[data-cancel-pick]');
     await focused(compact?extra:batch);
+    assert.equal(await first(batch).getAttribute('aria-pressed'),'false');
     if(compact){
-      await press(extra);await press(batch);await escape();
-      assert.equal(await first(extra).getAttribute('aria-expanded'),'true');
+      await press(extra);
       await first('#mistake-search').focus();
       await escape();await focused(extra);
       assert.equal(await first(extra).getAttribute('aria-expanded'),'false');
@@ -99,6 +102,7 @@ async function check(browser, width, height, touch) {
     await panel('.ui-decision[open]','rename');
     await press('.ui-decision [value=cancel]');await focused(settings);
     await press('[data-manage]');await panel('#account-drawer[open]','account');
+    await press('details:has(> #account-detach) > summary');
     await press('#account-detach');await panel('.ui-decision[open]','detach');
     await press('.ui-decision [value=cancel]');await focused('#account-detach');
     await press('.tw-drawer-head [data-close-account]');await focused('[data-manage]');

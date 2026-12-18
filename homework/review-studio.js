@@ -54,7 +54,8 @@ export function mountReviewStudio(root,{submission:s,csrf,initialQuestion,initia
     if(publish.textContent!==caption)publish.textContent=caption;
     publish.disabled=!canPublish||grading||publishing||missing>0||!!saver.snapshot().error;
     const mobile=$('.rv-mobile-release');
-    if(mobile){mobile.hidden=publish.hidden;mobile.disabled=publish.disabled;mobile.setAttribute('aria-label',caption);}
+    if(mobile){mobile.hidden=publish.hidden;mobile.disabled=publish.disabled;mobile.setAttribute('aria-label',caption);
+      mobile.textContent=caption==='确认并发布，下一位'?'发布并继续':caption.startsWith('更新')?'更新成绩':caption==='发布批注'?'发布批注':'发布成绩';}
 
   }
   function select(index,focus=false){const previous=active;active=Math.max(0,Math.min(rows.length-1,index));$$('[data-grade]').forEach((el,i)=>{el.dataset.active=String(i===active);el.querySelector('.rv-question-id').setAttribute('aria-pressed',String(i===active));});const q=s.rubricSnapshot[active],inline=q?.type==='short';

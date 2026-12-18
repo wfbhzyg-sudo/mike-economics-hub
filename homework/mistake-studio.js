@@ -149,6 +149,9 @@ export function mountStudio({root,m,h,form,state,queue,index,route,go,toast,refe
   const preview=document.createElement('button');
   preview.type='button';preview.className='v3-peek';
   preview.textContent=`原题速览　${m.originalChoice?'原选 '+m.originalChoice+' · ':''}${m.prompt||title(m)}`;
+  const snippet=document.createElement('span');
+  snippet.textContent=preview.textContent;
+  preview.replaceChildren(snippet);
   layout.prepend(preview);
   function pane(value){
     root.dataset.page=value;
@@ -256,6 +259,9 @@ export function mountStudio({root,m,h,form,state,queue,index,route,go,toast,refe
   summary.onclick=check;
   if(letters){
     const hint=document.createElement('small');hint.role='alert';hint.className='v3-choice-hint';
+    hint.id='correction-choice-hint';
+    letters.setAttribute('aria-describedby',hint.id);
+    if(!letters.querySelector('[aria-checked=true],:checked'))hint.textContent='请先选择订正选项';
     letters.after(hint);
     form.addEventListener('click',e=>{
       if(!e.target.closest('[data-correction-save][data-needs-choice]'))return;

@@ -10,7 +10,7 @@ const tiles=[
  ['mock','mock-stats','自主模考统计','trend',[['mock-stats/attempts','交卷记录'],['mock-stats/topics','章节表现']]],
  ['library','library','课程教学包','book',[['library/go/slides','教学课件'],['library/go/packs','Topic 作业包']]],
  ['bank','bank','题库','layers',[['bank','选题组卷'],['bank/crop','图表待补']]],
- ['classes','classes','班级与学生','people',[['classes','班级名单'],['analytics/students','学生档案']]],
+ ['classes','classes','班级与学生','people',[['classes','班级名单']]],
  ['extended','games','拓展学习记录','game',[['games','学习记录'],['games/cooperation','班级合作']]]
 ];
 import {singleClassCourse,classKey} from '../homework/course-scope.js';
@@ -32,7 +32,7 @@ export function showGuide({main,state,hw,api,h,icon,fromToday,todos,onSelectClas
  let current=classes.find(c=>c.id===state.classId)||classes[0];
  if(current)onSelectClass(current.id);
  const date=new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',weekday:'long'}).format(new Date());
- const footer='<footer class="guide-foot"><div>'+link('feedback','反馈中心')+link('books','教材资源')+(state.meta.capabilities.admin?link('settings','批改设置'):'')+'</div><button class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-companion-sketch.svg" alt="" width="24" height="24">问问 Mike</button></footer>';
+ const footer='<footer class="guide-foot"><details class="action-disclosure"><summary>更多功能</summary>'+link('feedback','反馈中心')+link('books','教材资源')+(state.meta.capabilities.admin?link('settings','批改设置'):'')+'</details><button class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-companion-sketch.svg" alt="" width="24" height="24">问问 Mike</button></footer>';
  grid.innerHTML=`<div class="guide-masthead">
    <div><h1>教学工作台</h1><p>${date} · ${classes.length} 个在授班级<span data-total></span></p></div>
    <nav class="guide-today" aria-label="全部任教班级待办" tabindex="-1" aria-busy="true"><strong>全部班级待办</strong>
@@ -40,7 +40,7 @@ export function showGuide({main,state,hw,api,h,icon,fromToday,todos,onSelectClas
    <div class="guide-alert" role="status" hidden>部分数据暂不可用 <button type="button" data-retry>重新读取</button></div>
    ${current?`<div class="guide-hero">
     <section class="guide-classes-panel"><div class="guide-row"><h2>多班教学总览</h2>
-    ${all.length>classes.length?'<a href="#classes" data-archive-link>归档班级 ›</a>':''}
+    ${all.length>classes.length?'<a href="#classes" data-archive-link>查看归档班级 ›</a>':''}
     ${classes.length>6?'<button data-expand aria-expanded="false" aria-controls="guide-cards">全部 '+classes.length+' 班 ↓</button>':''}</div>
     <div id="guide-cards"></div></section>
     <aside class="guide-spotlight"><div data-stage></div><div class="guide-radar"></div></aside></div>`:
@@ -66,7 +66,13 @@ export function showGuide({main,state,hw,api,h,icon,fromToday,todos,onSelectClas
    feedback.firstChild.textContent='反馈中心'+(counts.books?' · '+num(counts.books):'');
    drawModules();
    today.setAttribute('aria-busy','false');
-   today.querySelectorAll('b').forEach((badge,i)=>{badge.textContent=num(counts[queues[i][2]]);});
+   today.querySelectorAll('b').forEach((badge,i)=>{
+     const count=counts[queues[i][2]];
+     badge.textContent=num(count);
+     badge.parentElement.hidden=count===0;
+   });
+   const empty=[...today.querySelectorAll('a')].every(a=>a.hidden);
+   today.querySelector('strong').textContent=empty?'全部班级 · 暂无待办':'全部班级待办';
  });
  if(fromToday){today.focus({preventScroll:true});today.dataset.highlight='true';}
  const classURL=c=>'/classroom?class='+encodeURIComponent(classKey(c.id));
@@ -85,7 +91,7 @@ export function showGuide({main,state,hw,api,h,icon,fromToday,todos,onSelectClas
       <progress value="${num(s?.position||0)}" max="${num(s?.count||1)}"></progress>
       <span class="gc-stats"><span>待批 <b>${num(row.reviews)}</b></span><span>订正 <b>${num(row.corrections)}</b></span><span>关注 <b>${num(row.attention?.total)}</b></span></span>
     </button>
-    <a class="gc-open" data-for="${h(c.id)}" data-action="open-${h(c.id)}" href="${other?'#lecture':route}">${other?'管题单':isLive(c)?'回遥控':unknown?'进课堂':'上课 →'}</a></article>`;
+    <a class="gc-open" ${active&&!other?'hidden':''} data-for="${h(c.id)}" data-action="open-${h(c.id)}" href="${other?'#lecture':route}">${other?'管题单':isLive(c)?'回遥控':unknown?'进课堂':'上课 →'}</a></article>`;
  }
  function drawCards(){
    if(!cards)return;

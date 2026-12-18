@@ -1,0 +1,78 @@
+// Start scripts/ui-preview/server.mjs first. No live accounts, data or remote services.
+import assert from 'node:assert/strict';
+const pw=await import(process.env.PLAYWRIGHT_MODULE_URL||'playwright');
+const origin='http://127.0.0.1:'+Number(process.argv[2]||18836);
+for(const engine of ['chromium','webkit']){
+ const b=await pw[engine].launch({executablePath:process.env[engine.toUpperCase()+'_EXECUTABLE_PATH']});
+ try{
+  const sizes=engine==='chromium'?[[1440,900],[320,568],[844,390]]:[[390,844],[834,1194],[1194,834]];
+  for(const [width,height] of sizes){
+   const touch=width!==1440,p=await b.newPage({viewport:{width,height},isMobile:touch,hasTouch:touch,reducedMotion:'reduce'});
+   const errors=[];
+   p.on('pageerror',e=>errors.push(e.message));
+   p.setDefaultTimeout(6500);
+   const go=path=>p.goto(origin+path,{waitUntil:'domcontentloaded'});
+   const press=selector=>touch?p.locator(selector).first().tap():p.locator(selector).first().click();
+   const check=async selector=>{
+    await p.locator(selector).first().waitFor();
+    const result=await p.evaluate(selector=>{
+     const issues=[];
+     if(document.documentElement.scrollWidth>innerWidth+1)issues.push('page overflow');
+     for(const e of document.querySelectorAll(selector)){
+      if(!e.offsetWidth||!e.offsetHeight)continue;
+      if(e.scrollWidth>e.clientWidth+2||e.scrollHeight>e.clientHeight+2)issues.push(e.outerHTML.slice(0,78));
+     }
+     return issues;
+    },selector);
+    assert.deepEqual(result,[],width+' '+p.url()+' '+JSON.stringify(result));
+   };
+   try{
+    await go('/teacher/#guide');
+    await p.locator('.guide[data-stats=ready]').waitFor();
+    assert.equal(await p.locator('.guide-tile').count(),9);
+    assert.equal(await p.locator('.guide-tile a[href^="#analytics/students"]').count(),1);
+    assert.equal(await p.locator('.is-current .gc-open:visible').count(),0);
+    await press('.guide-foot summary');
+    await check('.guide-foot a');
+    await go('/teacher/#bank');
+    await check('#bank-build,.bank-head-actions>button,.bank-head-actions summary');
+    const bounds=await p.locator('.bank-head-actions>:is(button,details):visible').evaluateAll(items=>items.map(e=>e.getBoundingClientRect().width));
+    assert.ok(Math.max(...bounds)-Math.min(...bounds)<2,JSON.stringify({width,bounds}));
+    await go('/teacher/#classes');
+    await check('[data-manage]');
+    await go('/homework/#assignments');
+    await check('[data-filter],.assignment-card footer a');
+    await go('/homework/#mistakes');
+    await check('[data-upload-corrections],#topic-start');
+    await press('[data-upload-corrections]');
+    await press('[data-whole-paper]');
+    await check('.cb-dialog footer button');
+    await press('.cb-dialog [data-close]');
+    await p.route('**/api/**',r=>{
+     const url=new URL(r.request().url()).pathname;
+     const data={courses:[],legacy:[],rooms:[],teachers:[],classes:[],students:[],user:{role:'teacher'}};
+     if(url.endsWith('/context'))data.rooms=[{name:'测试班',term:'秋',id:'r1'}];
+     if(url.endsWith('/homeroom-view'))Object.assign(data,{students:[{id:'s1',name:'测试学生'}],room:'测试班',periods:[['term','本学期']],html:'<main data-filename="sample">测试报告</main>'});
+     return r.fulfill({json:data});
+    });
+    await go('/assets/homeroom/index.html#sample');
+    await p.selectOption('#student','s1');
+    await press('#viewer button');
+    await press('#exports summary');
+    await check('#exports button');
+    await go('/assets/course-center/index.html?room=r1');
+    await press('#adviser .action-disclosure summary');
+    await check('#download');
+    assert.match(await p.locator('#download').getAttribute('href'),/course-reports/);
+    await go('/assets/platform/index.html');
+    for(const btn of await p.locator('[data-tab]').all()){
+     await btn.click();
+     await check('nav button');
+     assert.ok(await p.locator('#'+await btn.getAttribute('data-tab')).isVisible());
+    }
+    assert.deepEqual(errors,[]);
+    console.log('PASS',engine,width);
+   }finally{await p.close()}
+  }
+ }finally{await b.close()}
+}

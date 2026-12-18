@@ -178,3 +178,10 @@ body[data-desk-return] #desk-start{background:radial-gradient(ellipse at 26% 18%
 #loading{opacity:0;pointer-events:none;transition:opacity 210ms cubic-bezier(.22,1,.36,1)}
 #loading.is-entering{opacity:1;pointer-events:auto}
 #loading #sketch g path{animation-duration:.44s}
+
+/* Shared action sizing */
+#fallback-actions{gap:8px;flex-wrap:wrap}
+#fallback-actions>:is(a,button):not([hidden]){
+  box-sizing:border-box;min-height:44px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:9px;padding-inline:12px;flex:1 1 116px;white-space:normal;
+}

@@ -119,7 +119,7 @@ export function openDiscussion({api,user,assignmentId,item='',version,classes,tr
   d.className='study-sheet';
   if(!teacher)d.dataset.studentDiscussion='';
   d.setAttribute('aria-label',teacher?'同伴思路记录':'同伴思路');
-  d.innerHTML=`<header><div><strong>${teacher?'同伴思路记录':'同伴思路'}</strong>${item?`<small>第 ${esc(item)} 题</small>`:''}</div><div class="study-header-actions">${teacher?'':'<button type="button" data-blocked>屏蔽管理</button>'}<button type="button" class="study-close" data-close aria-label="关闭同伴思路">×</button></div></header>
+  d.innerHTML=`<header><div><strong>${teacher?'同伴思路记录':'同伴思路'}</strong>${item?`<small>第 ${esc(item)} 题</small>`:''}</div><div class="study-header-actions">${teacher?'':'<details class="action-disclosure"><summary>更多操作</summary><button type="button" data-blocked>屏蔽管理</button></details>'}<button type="button" class="study-close" data-close aria-label="关闭同伴思路">×</button></div></header>
     <div class="study-filters"><label>讨论班级 <select>${classes.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
     ${teacher?`<label>开放方式 <select data-policy><option value="attempt">保存首次作答后</option><option value="open">作业开放后</option><option value="review">成绩公布后复盘</option><option value="closed">关闭</option></select></label>
     <label>记录 <select data-status-filter><option value="all">全部帖子</option><option value="reported">举报待处理</option><option value="handled">已处理</option></select></label>`:''}</div>
