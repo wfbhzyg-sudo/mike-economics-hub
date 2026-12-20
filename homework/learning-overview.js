@@ -185,7 +185,7 @@ export function mountLearningOverview(ctx, initialData) {
     </div>
     <aside class="lo-detail" id="lo-detail" aria-label="题目详情" hidden></aside>
   </div>
-  <dialog class="lo-sheet ui-drawer" id="lo-sheet" aria-label="成绩详情">
+  <dialog class="lo-sheet ui-drawer" id="lo-sheet" aria-labelledby="lo-sheet-title">
     <div class="lo-sheet-bar"><strong id="lo-sheet-title">成绩详情</strong><button type="button" class="lo-btn" data-close-detail>关闭</button></div>
     <div class="lo-sheet-body" id="lo-sheet-body"></div>
   </dialog>
@@ -872,10 +872,8 @@ export function mountLearningOverview(ctx, initialData) {
     memory.set({diagQuestion: id});
     renderDetail();
     if (!wide.matches && !sheet.open) openSheet(diagTrigger);
-    if (sheet.open) {
-      $('#lo-sheet-title').textContent = '题目详情';
-      sheetBody.querySelector('[data-close-detail]')?.focus({preventScroll: true});
-    }
+    detailHost.scrollTop = 0;
+    sheetBody.scrollTop = 0;
   }
 
   // ---------- detail ----------
@@ -1041,13 +1039,15 @@ async function revokeHistoryReport(reportId) {
     const diagnosis = tab === 'diagnosis';
     const found = diagnosis ? null : findSelection();
     const markup = diagnosis ? diagDetailMarkup() : found ? detailMarkup(found.row, found.cell) : emptyDetailMarkup();
-    detailHost.innerHTML = markup;
+    // The rail starts hidden. Synchronize it on selection and tab changes, not only on resize.
+    if (!diagnosis || !sheet.open) detailHost.innerHTML = markup;
+    detailHost.hidden = !diagnosis || !wide.matches || sheet.open || !detailHost.querySelector('.lo-question-inspector');
     if (sheet.open) {
       sheetBody.innerHTML = markup;
       if (diagnosis || selected?.questionId) mountOriginals(sheetBody);
       $('#lo-sheet-title').textContent = diagnosis ? (diagQuestion ? '题目详情' : '作业诊断')
         : found ? `${found.row.student.name} · ${(found.cell.assignment.title || assignmentLabel(found.cell.assignment))}` : '成绩详情';
-    } else if (diagnosis && wide.matches) mountOriginals(detailHost);
+    } else if (!detailHost.hidden) mountOriginals(detailHost);
   }
 
   function emptyDetailMarkup() {
@@ -1186,14 +1186,15 @@ async function revokeHistoryReport(reportId) {
     }
   }
 
-  function openSheet(trigger) {
+  function openSheet(trigger, alreadyMounted = false) {
     sheetTrigger = trigger || document.activeElement;
-    $('#lo-sheet-title').textContent = '成绩详情';
-    sheetBody.innerHTML = tab==='diagnosis' ? diagDetailMarkup() : detailHost.innerHTML;
+    const diagnosis = tab === 'diagnosis';
+    $('#lo-sheet-title').textContent = diagnosis ? '题目详情' : '成绩详情';
+    if (diagnosis) sheetBody.replaceChildren(...detailHost.childNodes);
+    else sheetBody.innerHTML = detailHost.innerHTML;
     if (!sheet.open) sheet.showModal();
-    if(tab==='diagnosis'||selected?.questionId)mountOriginals(sheetBody);
-    const close = sheetBody.querySelector('[data-close-detail]');
-    (close || sheet.querySelector('[data-close-detail]'))?.focus({preventScroll: true});
+    if (!alreadyMounted && (diagnosis || selected?.questionId)) mountOriginals(sheetBody);
+    sheet.querySelector('[data-close-detail]')?.focus({preventScroll: true});
   }
 
   function closeSheet() {
@@ -1591,6 +1592,13 @@ async function revokeHistoryReport(reportId) {
   });
 
   sheet.addEventListener('close', () => {
+    if (destroyed || sheet.open) return;
+    if (tab === 'diagnosis' && sheetBody.querySelector('.lo-question-inspector')) {
+      diagQuestion = '';
+      memory.set({diagQuestion});
+      sheetBody.replaceChildren();
+      disposeOriginals();
+    }
     if (sheetTrigger && sheetTrigger.isConnected) sheetTrigger.focus({preventScroll: true});
     sheetTrigger = null;
   });
@@ -1605,8 +1613,21 @@ async function revokeHistoryReport(reportId) {
   });
 
   const onMedia = () => {
-    detailHost.hidden=tab!=='diagnosis'||!wide.matches;
-    if(!detailHost.hidden&&!sheet.open)mountOriginals(detailHost);
+    if (tab !== 'diagnosis' || destroyed) return;
+    // Move the mounted question, including its reader, when the viewport crosses 1280px.
+    if (wide.matches) {
+      if (sheet.open) {
+        detailHost.replaceChildren(...sheetBody.childNodes);
+        sheet.close();
+        detailHost.hidden = false;
+      } else if (detailHost.querySelector('.lo-question-inspector')) {
+        detailHost.hidden = false;
+        mountOriginals(detailHost);
+      }
+    } else if (!detailHost.hidden) {
+      detailHost.hidden = true;
+      openSheet(diagTrigger, true);
+    }
   };
   wide.addEventListener('change', onMedia);
 
