@@ -1316,7 +1316,11 @@ async function render(scroll = true, opening=null) {
   const makeWorkspace=()=>createWorkspaceUI({state,main,h,head,link,date,api,post,put,go,toast,field,area,formHandler,uploadWidget,metadata,placeClassControl:embedded?embeddedContext.placeClassControl:null});
   // Start the two lists together. Never append mocks after the first layout.
   const isAssignmentList=!route||route==='assignments';
-  const mockList=isAssignmentList?api('self-practice/tasks').then(r=>r.tasks,()=>null):undefined;
+  const readMocks=()=>api('self-practice/tasks').then(r=>r.tasks,()=>null);
+  // Share the validated first response. Older servers and subsequent visits use the standalone list.
+  const mockList=!isAssignmentList ? undefined : opening && !teacher
+    ? opening.then(home=>Array.isArray(home?.mocks)?home.mocks:readMocks())
+    : readMocks();
   const canPaintCachedHome = state.mockOwner===state.user.id && Array.isArray(state.mockTasks) && !embedded && !teacher && (!route || route === 'assignments') && state.assignments.length > 0 && !state.justSubmitted && !main.querySelector('[data-student-assignments]');
   let refreshDashboard;
   if (canPaintCachedHome) {

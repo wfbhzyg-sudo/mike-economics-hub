@@ -52,8 +52,8 @@ export async function deskTask(db,user,now=Date.now(),effectiveZeros=rows=>rows)
   return (await studentAgenda(db,user,now,effectiveZeros)).tasks[0]||null;
 }
 
-export async function studentAgenda(db,user,now,effectiveZeros,classes=[]){
-  if(!user.classIds?.length)return {tasks:[],courses:[]};
+export async function studentAgenda(db,user,now,effectiveZeros,classes=[],{includeMocks=false}={}){
+  if(!user.classIds?.length)return {tasks:[],courses:[],...(includeMocks?{mocks:[]}:{})};
   const table=db.table,keys=user.classIds.map(classKey);
   const [assignments,submissions,attempts,mocks]=await Promise.all([
     db.query(`SELECT id,data->>'title' AS title,data->>'dueAt' AS "dueAt",data->>'lateUntil' AS "lateUntil",data->>'timeLimitMinutes' AS "timeLimitMinutes",
@@ -124,5 +124,5 @@ export async function studentAgenda(db,user,now,effectiveZeros,classes=[]){
         dueAt:a.correctionDueAt||null,rank:4,order:Date.parse(a.correctionDueAt)||1e15});
     }
   }
-  return {tasks:tasks.sort(compareTasks),courses:coursesFor(assignments.rows,classes)};
+  return {tasks:tasks.sort(compareTasks),courses:coursesFor(assignments.rows,classes),...(includeMocks?{mocks}:{})};
 }

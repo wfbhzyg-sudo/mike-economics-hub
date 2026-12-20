@@ -46,7 +46,7 @@ for(const [engine,width,height] of [['chromium',1440,900],['webkit',834,1194],['
       identityNode+JSON.stringify(identity).replaceAll('<','\\u003c')+'</script>'+start);
     await route.fulfill({response,body:html});
   });
-  await page.route('**/api/homework/student-home',r=>r.fulfill({json:data}));
+  await page.route('**/api/homework/student-home',r=>r.fulfill({json:{...data,mocks:[]}}));
   await page.route('**/homework/student-start.js*',async r=>{
     await new Promise(done=>setTimeout(done,1000));
     await r.continue();
@@ -55,7 +55,24 @@ for(const [engine,width,height] of [['chromium',1440,900],['webkit',834,1194],['
   await page.goto(origin+'/homework/#assignments');
   await loc('.assignment-card').waitFor();
   assert.equal(count(/\/student-home$/),1);
+  assert.equal(count(/\/self-practice\/tasks$/),0);
   assert.equal(count(/\/(assignments|submissions|classes|student-agenda|learning\?view=home)(\?|&|$)/),0);
+  // A stylesheet still in flight must not delay the first private home read on WebKit.
+  const css = /\/homework\/[^/]+\.css(?:\?.*)?$/;
+  const started = Promise.withResolvers();
+  let delayed = false;
+  page.on('request',req=>{if(req.url().endsWith('/student-home'))started.resolve(true)});
+  await page.route(css,async r=>{
+    const early = await Promise.race([started.promise,new Promise(done=>setTimeout(()=>done(false),2200))]);
+    if(!early)delayed=true;
+    await r.continue();
+  });
+  calls.length=0;
+  await page.reload();
+  await loc('.assignment-card').waitFor();
+  assert(!delayed,'bootstrap must overlap blocking styles');
+  assert.equal(count(/\/student-home$/),1);
+  await page.unroute(css);
   for(const change of [false,true]){
     await navigate('grades');
     await loc('[data-point]').waitFor({state:'attached'});

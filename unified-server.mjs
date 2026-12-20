@@ -228,7 +228,9 @@ const server=http.createServer(async(req,res)=>{
    let html=textEntry?textEntry.utf8:await readFile(file,'utf8');
    if(identity){
      const json=JSON.stringify(identity).replaceAll('<','\\u003c');
-     const start=identity.user.role==='student'?'<script type="module" async src="/homework/student-start.js?v=review-1220"></script>':'';
+     // Place the tiny external bootstrap before styles. WebKit defers async scripts
+     // behind pending stylesheets. Only the fetch starts here, its data never blocks parsing.
+     const start=identity.user.role==='student'?'<script fetchpriority="high" src="/homework/student-start.js?v=review-1220"></script>':'';
      html=html.replace('<!--homework-identity-->',()=>'<script type="application/json" id="homework-identity">'+json+'</script>'+start);
    }
    if(signed.role==='student'){
