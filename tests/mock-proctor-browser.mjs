@@ -359,6 +359,10 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     await page.evaluate(()=>{window.dispatchEvent(new Event('offline'));window.dispatchEvent(new Event('online'))});
     assert.equal(await page.locator('dialog.sp-proctor-dialog[open]').count(),0);
     assert.equal(await page.evaluate(()=>document.body.dataset.examVeiled),undefined);
+    // Let the independent companion reconnect finish before testing navigation.
+    // Otherwise WebKit reports unrelated in-flight requests cancelled by reload.
+    const reconnected = () => page.waitForFunction(() => Array.isArray(window.mikeExam?.scopes));
+    await reconnected();
     await page.evaluate(id=>{
       localStorage.setItem('sp:attempt:'+id,JSON.stringify({pendingEpisodes:[
         {id:'blur-old',reason:'window_blur',awayMs:5000},
@@ -407,6 +411,7 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     await page.waitForFunction(() => !document.body.dataset.examVeiled);
     assert.equal(await page.locator('[data-proctor-pill]').getAttribute('data-strikes'),'2');
     await page.waitForFunction(() => document.querySelector('[data-save]')?.textContent?.includes('已保存'));
+    await reconnected();
     await page.unroute('**/proctor');
     await page.reload();
     await page.locator('[data-choice="A"]').waitFor();
