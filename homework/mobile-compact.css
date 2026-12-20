@@ -20,7 +20,6 @@
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' viewBox='0 0 11 7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' fill='none' stroke='%23475569' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     background-repeat:no-repeat;background-position:right 8px center;
   }
-  [data-student-assignments] .assignment-sort-field::after{content:none}
   :is(.tw-page,#main) :is(.primary,.tw-primary){min-height:36px;padding:6px 13px;border-radius:8px;font-size:13px;font-weight:600}
   :is(.tw-page,#main) :is(.secondary,.tw-button:not(.tw-primary)){min-height:32px;padding:4px 10px;border-radius:7px;font-size:12.5px}
 
@@ -77,8 +76,8 @@
   body[data-phone-shell=student]>.brand>.brand-title::after{content:attr(data-mobile-title);font:650 15px/1.3 system-ui;color:var(--ui-ink)}
   body[data-phone-shell=student]>.brand>.brand-title img{display:none}
   body[data-phone-shell=student]>.brand>.compact-subject:not([hidden]){
-    display:block;order:8;max-width:44%;height:32px;min-height:32px;min-width:68px;
-    padding:0 24px 0 8px;border-radius:8px;border:1px solid var(--ui-rule);
+    display:block;order:8;max-width:44%;min-width:68px;
+    border-radius:8px;border:1px solid var(--ui-rule);
     background-color:var(--surface-subtle);font-size:16px;font-weight:600;
   }
   body[data-phone-shell=student]:has(>.brand>.compact-subject:not([hidden]))>.brand>#account{margin-left:2px}
@@ -124,7 +123,7 @@
   body[data-phone-list][data-phone-shell=student]>#dock .work-nav-item{
     position:relative;background:transparent!important;box-shadow:none!important;
     border:0!important;border-radius:0!important;color:var(--ui-muted);
-    font-size:10.5px;font-weight:500;gap:2px;min-height:44px;padding:2px 0;
+    font-size:10.5px;font-weight:500;
   }
   body[data-phone-list][data-phone-shell=teacher]>#mobile-navigation>:is(a,button)[aria-current=page],
   body[data-phone-list][data-phone-shell=student]>#dock .work-nav-item[aria-current=page]{
@@ -167,12 +166,6 @@
   }
   dialog.work-dialog>.work-dialog-head [data-close]:focus:not(:focus-visible),
   dialog.submission-sheet>header button:focus:not(:focus-visible){outline:none}
-  dialog.work-dialog .ui-action-groups{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
-  dialog.work-dialog .ui-action-groups>section{display:grid;gap:6px;grid-template-columns:minmax(0,1fr);justify-content:stretch!important}
-  dialog.work-dialog .ui-action-groups>section>:is(a,button){
-    display:flex;align-items:center;justify-content:flex-start;width:100%!important;max-width:none!important;min-height:38px;
-    padding:6px 12px;border-radius:9px;box-sizing:border-box;font-size:13.5px;font-weight:550;text-align:start;
-  }
   dialog.submission-sheet>header{padding:4px 16px 8px}
   dialog.submission-sheet>header button{
     width:30px;height:30px;min-width:30px;min-height:30px;font-size:17px;line-height:1;
@@ -187,7 +180,7 @@
   .class-options{display:grid;gap:4px}
   .class-options button{
     width:100%;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:7px 10px;
-    min-height:44px;border:1px solid transparent;border-radius:10px;background:#fff;color:var(--ui-ink);text-align:start;
+    min-height:var(--ui-touch-size,44px);border:1px solid transparent;border-radius:10px;background:#fff;color:var(--ui-ink);text-align:start;
   }
   .class-options button[aria-pressed=true]{background:var(--ui-selected);border-color:#cbd5e1;color:var(--ui-primary)}
   .class-options strong{flex:1;min-width:0;overflow-wrap:anywhere;font:600 13.5px/1.35 system-ui}
@@ -310,7 +303,7 @@
   @media (max-width:480px) {
     .guide-today{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto}
     .guide-today strong{grid-column:1/-1}
-    .guide-today a{justify-content:space-between;height:auto;min-height:44px;gap:4px}
+    .guide-today a{justify-content:space-between;height:auto;min-height:var(--ui-touch-size,44px);gap:4px}
   }
   .guide-today b{background:var(--ui-selected);color:var(--ui-primary);font-size:11px;padding:1px 5px}
   .guide-report-cover{padding:10px 12px;border-radius:10px;background:#fff;border:1px solid var(--ui-rule);border-inline-start:3px solid var(--ui-primary)}
@@ -363,7 +356,7 @@
     display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;
     background:transparent;border:0;border-radius:0;
   }
-  .class-workspace-nav>.tw-section-head,.class-workspace>.class-mobile-switch{display:none!important}
+  .class-workspace-nav>.tw-section-head{display:none!important}
   .class-workspace-nav .tw-class-list:has(.tw-class-row){
     display:flex!important;align-items:center;gap:6px;overflow-x:auto;padding:0;margin:0;
     border:0;background:transparent;scrollbar-width:none;flex:1 1 auto;min-width:0;
@@ -401,13 +394,13 @@
     color:var(--ui-ink-secondary);font:600 12px/1 system-ui!important;
   }
   .class-roster-head{padding:10px 12px;gap:6px}
-  .class-roster-head [data-copy]{min-height:36px!important;min-width:44px!important;padding:0 6px;font-size:12px}
+  .class-roster-head [data-copy]{min-height:36px!important;min-width:var(--ui-touch-size,44px)!important;padding:0 6px;font-size:12px}
   .class-roster-tools{display:flex;align-items:center;gap:8px;padding:8px 12px}
   .class-roster-tools>strong{font-size:12.5px;color:var(--ui-muted);white-space:nowrap}
   .class-roster-tools .tw-filter{flex:1;margin:0}
   .class-roster-tools #student-search{width:100%;height:34px;min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--ui-line-strong);font-size:16px}
   #roster-table .class-profile-link{
-    text-decoration:none;color:var(--ui-ink);font-weight:600;font-size:14px;min-height:24px;min-width:44px;
+    text-decoration:none;color:var(--ui-ink);font-weight:600;font-size:14px;min-height:24px;min-width:var(--ui-touch-size,44px);
   }
   #roster-table [data-manage]{
     min-height:40px!important;height:auto;min-width:0!important;padding:0 10px;
@@ -449,7 +442,6 @@
   .library-work .lib-tabs button:not([aria-current=page]){background:transparent}
 
   /* 11. Student Home (#assignments), Online MCQ (#mcq), & Grades (#grades) */
-  body[data-phone-shell=student] #main>.paper[data-student-assignments]{padding:10px 12px}
   body[data-phone-shell=student] .workspace-home[data-student-assignments]>.paper-head h1{
     position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
   }
@@ -466,18 +458,6 @@
   body[data-phone-shell=student] .sh-next :is(.primary,.sh-actions .primary){min-height:34px;height:34px;padding:0 12px;font-size:12.5px;border-radius:8px}
   body[data-phone-shell=student] :where([data-student-assignments], .sh-home) .sh-mini a{padding:9px 10px;border-radius:10px;border-color:var(--ui-rule)}
   body[data-phone-shell=student] :where([data-student-assignments], .sh-home) .sh-mini strong{font-size:18px}
-  body[data-phone-shell=student] .student-assignment-toolbar{gap:6px;margin-block:6px 8px}
-  body[data-phone-shell=student] .student-assignment-toolbar .filter-tabs{
-    background:var(--surface-subtle);padding:3px;border-radius:9px;gap:2px;
-  }
-  body[data-phone-shell=student] .student-assignment-toolbar .filter-tabs button{
-    min-height:28px!important;height:28px;min-width:0!important;padding:0 8px;border:0;border-radius:7px;font-size:12px;font-weight:600;
-  }
-  body[data-phone-shell=student] .student-assignment-toolbar .filter-tabs button:not([aria-pressed=true]){background:transparent;color:var(--ui-muted)}
-  body[data-phone-shell=student] .student-assignment-toolbar :is(input,select){
-    height:34px!important;min-height:34px!important;border-radius:8px;border:1px solid var(--ui-line-strong);
-    background-color:#fff;font-size:16px;
-  }
   body[data-phone-shell=student] .assignment-card{
     background:#fff!important;border:1px solid var(--ui-rule)!important;border-radius:11px;
     padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 2px rgba(15,23,42,.03);
@@ -488,7 +468,7 @@
   /* Student Online MCQ (#mcq — fix collapsed heading & tool overflow!) */
   body[data-phone-shell=student][data-mcq-active=true] .mcq-work>.mcq-top{
     background:#fff;border-bottom:1px solid var(--ui-rule);border-radius:0;
-    margin:-8px -12px 6px;padding:6px 12px;min-height:44px;
+    margin:-8px -12px 6px;padding:6px 12px;min-height:var(--ui-touch-size,44px);
   }
   body[data-phone-shell=student][data-mcq-active=true] .mcq-top #mcq-back{
     min-height:30px;height:30px;padding:0 10px;border-radius:7px;font-size:12.5px;font-weight:600;
@@ -509,21 +489,20 @@
   }
 
   /* Student Grades (#grades — eliminate right-edge clipping & align 34px toolbar) */
-  body[data-phone-shell=student] .gj-page[data-student-results]{padding:10px 12px!important;background:#fff;border-radius:12px}
+  body[data-phone-shell=student] .gj-page[data-student-results]{border-radius:12px}
   body[data-phone-shell=student] [data-student-results]>.paper-head h1{
     position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
   }
-  body[data-phone-shell=student] [data-student-results]>.paper-head{margin:0 0 4px}
   body[data-phone-shell=student] .gj-journey .gj-glance{
-    display:grid!important;grid-template-columns:minmax(0,1fr)!important;overflow:visible;gap:0;
+    grid-template-columns:minmax(0,1fr)!important;overflow:visible;
   }
   body[data-phone-shell=student] .gj-glance [data-insight=chapters]{padding-inline:0}
   body[data-phone-shell=student] .gj-glance [data-insight=recovery]{
-    padding:6px 0 4px!important;border-inline-start:0!important;border-top:1px solid var(--ui-line);
+    border-inline-start:0!important;
   }
   body[data-phone-shell=student] .gj-glance header{display:flex;align-items:center;justify-content:space-between;gap:8px}
   body[data-phone-shell=student] .gj-glance header button{
-    flex:none;white-space:nowrap;min-height:28px!important;height:28px;padding:0 8px;
+    flex:none;white-space:nowrap;
     border-radius:6px;background:var(--surface-subtle);color:var(--ui-primary);font-weight:600;
   }
   body[data-phone-shell=student] .gj-record-bar{gap:6px;margin-bottom:6px}
@@ -536,7 +515,6 @@
   }
 
   /* 12. Student Mistake Desk (#mistakes) & Correction Books (#mistakes/books) */
-  body[data-phone-shell=student] #main>.mistake-desk{padding:8px 10px}
   body[data-phone-shell=student] .mistake-desk .mistake-views{
     display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:9px;background:var(--surface-subtle);
   }
@@ -547,44 +525,6 @@
   body[data-phone-shell=student] .mistake-desk .mistake-views a[aria-current=page],
   body[data-phone-shell=student] .mistake-desk .mistake-views .mistake-current{
     background:#fff;color:var(--ui-primary);box-shadow:0 1px 3px rgba(17,40,63,.13);
-  }
-  body[data-phone-shell=student] .mistake-desk .md-toolbar .md-command{min-height:34px;gap:6px}
-  body[data-phone-shell=student] .mistake-desk .md-command button{
-    min-height:32px!important;height:32px;font-size:12px;border-radius:7px;
-  }
-  body[data-phone-shell=student] .mistake-desk .md-command select{
-    min-height:32px!important;height:32px;font-size:16px;border-radius:7px;
-  }
-  body[data-phone-shell=student] .mistake-desk .md-filter-row{
-    display:flex;flex-direction:column;align-items:stretch;gap:6px;
-  }
-  body[data-phone-shell=student] .mistake-desk .md-filter-row>.md-strip{width:100%;padding:4px 0}
-  body[data-phone-shell=student] .md-filter-row .md-topics{gap:6px}
-  body[data-phone-shell=student] .md-filter-row .md-topics button{min-width:42px;min-height:40px;height:40px;border-radius:7px}
-  body[data-phone-shell=student] .mistake-desk .md-filter-row .md-context{display:flex;align-items:center;gap:6px;width:100%}
-  body[data-phone-shell=student] .md-filter-row .md-assignment-field{flex:1 1 auto;min-width:0}
-  body[data-phone-shell=student] .md-filter-row .md-assignment-field select{
-    max-width:none;width:100%;height:34px;min-height:34px;font-size:16px;border-radius:8px;
-  }
-  body[data-phone-shell=student] .md-context .mistake-extra>summary{
-    min-height:34px;height:34px;padding:0 10px;border:1px solid var(--ui-line-strong);border-radius:8px;
-    background:#fff;font-size:12.5px;font-weight:600;
-  }
-  body[data-phone-shell=student] .mistake-desk .md-panes{border:0;background:transparent;gap:8px}
-  body[data-phone-shell=student] .md-panes #mistakes-list{background:transparent;border:0}
-  body[data-phone-shell=student] .mistake-desk .md-panes:not(:has(.mistake-inline)) .mistake-row{
-    background:#fff;border:1px solid var(--ui-rule);border-radius:11px;padding:10px 10px 10px 8px;
-    margin-bottom:7px;grid-template-columns:26px minmax(0,1fr) auto;gap:6px;
-  }
-  body[data-phone-shell=student] .md-panes .mistake-row h2 a{
-    text-decoration:none;color:var(--ui-ink);font-weight:650;font-size:13.5px;min-height:24px!important;padding:0;
-  }
-  body[data-phone-shell=student] .md-panes .mistake-row .actions [data-peek]{min-width:28px;min-height:28px}
-  body[data-phone-shell=student] .md-phone-tools [data-books]{display:none}
-  body[data-phone-shell=student] .md-phone-tools [data-make-book]:not([hidden]){
-    position:fixed;bottom:calc(var(--phone-dock-h,50px) + 8px);right:12px;z-index:10;
-    color:#fff;background:var(--ui-primary);padding:0 14px;height:36px;min-height:36px;
-    border-radius:18px;box-shadow:0 6px 18px rgba(17,40,63,.25);font-weight:600;
   }
   .book-hub-bar .book-tabs{min-width:0}
   .book-hub-bar .book-tabs>a{padding-inline:9px;font-size:12px;white-space:nowrap;border:0!important}
@@ -892,22 +832,6 @@
     grid-column:1/-1;font-size:11px!important;line-height:1.25;color:var(--ui-muted);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
-  body[data-phone-shell=student] [data-student-assignments] .student-assignment-toolbar{
-    display:grid!important;
-    grid-template-columns:minmax(0,1.25fr) auto auto!important;
-    align-items:center;
-    gap:5px!important;
-    padding:0!important;
-  }
-  body[data-phone-shell=student] [data-student-assignments] .student-assignment-toolbar>:is(.student-assignment-search,label,select){
-    min-width:0;margin:0!important;
-  }
-  body[data-phone-shell=student] [data-student-assignments] .student-assignment-toolbar :is(input,select){
-    height:32px!important;min-height:32px!important;width:100%;
-  }
-  body[data-phone-shell=student] [data-student-assignments] .student-assignment-toolbar select{
-    padding:0 21px 0 7px!important;max-width:98px;
-  }
   body[data-phone-shell=student] [data-student-assignments] .assignment-card{
     padding:9px 11px!important;margin-bottom:7px!important;
   }
@@ -978,34 +902,8 @@
     padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;
     height:calc(100dvh - 42px - var(--phone-dock-h,46px) - 12px)!important;min-height:340px!important;
   }
-  body[data-phone-shell=student] .mistake-desk .md-toolbar{
-    gap:4px 6px!important;margin:0 0 4px!important;padding:0!important;
-  }
   body[data-phone-shell=student] .mistake-desk .mistake-course-name{
     padding:2px 8px;border-radius:999px;background:#edf1f5;font-size:11.5px;font-weight:600;
-  }
-  body[data-phone-shell=student] .mistake-desk .md-toolbar .md-command{
-    min-height:30px!important;gap:5px!important;margin:0!important;
-  }
-  body[data-phone-shell=student] .mistake-desk .md-command :is(button,select){
-    min-height:30px!important;height:30px!important;
-  }
-  body[data-phone-shell=student] .mistake-desk .md-filter-row{
-    gap:4px!important;padding:5px 7px!important;background:#fff;border:1px solid var(--ui-rule);border-radius:10px;
-  }
-  body[data-phone-shell=student] .mistake-desk .md-filter-row>.md-strip{
-    padding:1px 0!important;border-block:0!important;
-  }
-  body[data-phone-shell=student] .md-filter-row .md-topics button{
-    min-width:38px!important;min-height:34px!important;height:34px!important;
-  }
-  body[data-phone-shell=student] .md-filter-row .md-assignment-field select,
-  body[data-phone-shell=student] .md-context .mistake-extra>summary{
-    height:32px!important;min-height:32px!important;
-  }
-  body[data-phone-shell=student] .mistake-desk .md-results-line{
-    display:flex;align-items:center;justify-content:space-between;
-    min-height:0!important;margin:2px 2px 3px!important;padding:0!important;
   }
   body[data-phone-shell=student] .mistake-desk #mistake-count{
     margin:0!important;font-size:11.5px!important;line-height:1.25;color:var(--ui-muted);

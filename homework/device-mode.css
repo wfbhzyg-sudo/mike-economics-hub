@@ -518,9 +518,6 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body :is(.tw-brand, .
   background-repeat: no-repeat;
   background-position: right 9px center;
 }
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) [data-student-assignments] .assignment-sort-field::after {
-  content: none !important;
-}
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body :is(.tw-context label > span, .tw-header-class > span, .roster-class-label, .entry-jump, .ld-bar label > span, .study-scope-row label > span, .bookmark-filters label > span, [data-bookmark-search] > span) {
   white-space: nowrap;
 }
@@ -790,24 +787,6 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .tw-brand > #teacher-
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .tw-brand > :is(#publish-shortcut, .platform-feedback-trigger, .tw-account) {
   margin-inline-start: 0 !important;
-}
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .mistake-desk .md-command .mobile-desk-menu > summary.mobile-tool-toggle {
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
-  padding: 0;
-  border: 1px solid var(--ui-line-strong) !important;
-  border-radius: 9px !important;
-  background: #ffffff !important;
-  color: var(--ui-ink) !important;
-  box-shadow: none !important;
-}
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .mistake-desk .md-command .mobile-desk-menu > summary.mobile-tool-toggle:hover {
-  background: var(--ui-selected) !important;
-  border-color: var(--ui-primary) !important;
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .tw-brand .tw-header-class select {
   width: auto;
@@ -1304,16 +1283,6 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) [data-student-assignm
   flex: 0 0 auto;
   margin: 0 !important;
 }
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) [data-student-assignments] > .studio-list-tabs {
-  flex: 0 0 auto;
-  width: auto !important;
-  margin: 0 !important;
-}
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) [data-student-assignments] .studio-list-tabs .filter-tabs {
-  width: fit-content !important;
-  flex: 0 0 auto !important;
-  flex-basis: auto !important;
-}
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) [data-student-assignments] > :is(p, [data-course-summary]) {
   flex: 0 0 auto;
   display: inline-flex;
@@ -1327,28 +1296,6 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) [data-student-assignm
   margin: 0 !important;
   font-size: 12px;
   color: var(--ui-muted);
-}
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) [data-student-assignments] > .student-assignment-toolbar {
-  flex: 1 1 auto;
-  width: auto !important;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px !important;
-  margin: 0 0 0 auto !important;
-  padding: 0 !important;
-}
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) [data-student-assignments] .student-assignment-toolbar .student-assignment-search {
-  flex: 0 1 200px;
-  min-width: 136px;
-  margin: 0;
-}
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) [data-student-assignments] .student-assignment-toolbar .search-field {
-  flex: 1 1 150px;
-  width: 100%;
-  max-width: 220px;
-  margin: 0;
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) [data-student-assignments] #task-workspace > .assignment-grid {
   display: grid;
@@ -1472,15 +1419,6 @@ html[data-ui-mode="desktop"] #main > .mistake-desk {
 html[data-ui-mode="tablet"] #main > .mistake-desk {
   height: calc(100dvh - var(--tablet-header-h) - 22px) !important;
 }
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .mistake-desk .md-toolbar {
-  justify-content: space-between !important;
-  gap: 4px 10px !important;
-  padding-block-end: 4px !important;
-}
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .mistake-desk .md-toolbar .md-command {
-  margin-inline-start: auto !important;
-  gap: 6px;
-}
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .mistake-desk .mistake-course-name {
   min-height: 26px;
   padding: 2px 8px;
@@ -1488,41 +1426,11 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .mistake-desk .mistak
   background: #edf1f5;
   font-size: 12px;
 }
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .mistake-desk .md-filter-row {
-  padding: 4px 8px;
-  background: #ffffff;
-  border: 1px solid var(--ui-rule);
-  border-radius: 10px;
-}
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .mistake-desk .md-strip {
-  padding: 2px 0 !important;
-  border-block: 0 !important;
-}
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .mistake-desk .md-strip .md-topics button {
-  min-width: 34px;
-  height: 34px;
-}
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .mistake-desk .md-context {
-  padding-block: 2px !important;
-  gap: 0 6px;
-}
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .mistake-desk .md-results-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 0 !important;
-  margin: 2px 2px 4px !important;
-  padding: 0 !important;
-}
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .mistake-desk #mistake-count {
   margin: 0 !important;
   font-size: 12px;
   line-height: 1.3;
   color: var(--ui-muted);
-}
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .mistake-desk .md-panes {
-  border-color: var(--ui-rule) !important;
-  background: #ffffff;
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .sp-create {
   --sp-primary: var(--ui-primary);
@@ -1731,9 +1639,6 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body[data-section="an
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) !important;
   }
-  html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .class-mobile-switch {
-    display: none !important;
-  }
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .class-roster-scroll {
   max-height: calc(100dvh - 196px) !important;
@@ -1832,9 +1737,6 @@ html[data-ui-mode="desktop"] body:not(.review-active):not([data-work-task="true"
   margin: 0;
   min-height: calc(100dvh - var(--desktop-header-h));
 }
-html[data-ui-mode="desktop"] body.tw-sidebar-compact:not(.review-active):not([data-work-task="true"]) > .tw-shell {
-  grid-template-columns: 64px minmax(0, 1fr);
-}
 html[data-ui-mode="desktop"] body:not(.review-active):not([data-work-task="true"]) > .tw-shell > .tw-sidebar {
   display: flex !important;
   padding: 8px 8px 12px;
@@ -1906,9 +1808,7 @@ html[data-ui-mode="desktop"] .sp-seg button {
   html[data-ui-mode="desktop"] body:not(.review-active):not([data-work-task="true"]) > .tw-shell {
     grid-template-columns: 64px minmax(0, 1fr) !important;
   }
-  html[data-ui-mode="desktop"] .tw-brand > #toggle-teacher-sidebar {
-    display: none;
-  }
+  html[data-ui-mode="desktop"] .tw-brand > #toggle-teacher-sidebar,
   html[data-ui-mode="desktop"] .tw-brand .tw-header-class > span {
     display: none;
   }
@@ -2049,7 +1949,6 @@ html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) body:not(.review-activ
   grid-template-columns: 64px minmax(0, 1fr) !important;
   width: 100%;
   margin: 0;
-
 }
 html:is([data-ui-mode="tablet"],[data-ui-mode="desktop"]) body:not(.review-active):not([data-work-task="true"]) > .tw-shell > .tw-sidebar {
   display: flex !important;
@@ -2293,7 +2192,7 @@ html[data-ui-mode="tablet"] .review-studio .rv-score-row input {
   font-size: 16px;
 }
 html[data-ui-mode="tablet"] .review-studio .rv-publish {
-  min-height: 44px;
+  min-height: var(--ui-touch-size,44px);
 }
 
 /* ==========================================================================
@@ -2542,10 +2441,7 @@ html[data-ui-mode="tablet"] .review-studio .rv-publish {
   html[data-ui-mode="phone"] .guide-grid,
   html[data-ui-mode="phone"] .lo-profile-layout,
   html[data-ui-mode="phone"] .lo-diag-layout,
-  html[data-ui-mode="phone"] .mistake-desk .md-panes,
   html[data-ui-mode="phone"] .class-workspace,
-  html[data-ui-mode="phone"] .cd-layout,
-  html[data-ui-mode="phone"] .cd-body,
   html[data-ui-mode="phone"] .bank-layout,
   html[data-ui-mode="phone"] .submission-layout {
     grid-template-columns: minmax(0, 1fr) !important;
@@ -2680,7 +2576,7 @@ html[data-ui-mode="tablet"] .review-studio .rv-publish {
     align-items: center !important;
     justify-content: center !important;
     gap: 2px !important;
-    min-height: 44px !important;
+    min-height: var(--ui-touch-size,44px) !important;
     padding: 2px 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
@@ -2716,7 +2612,7 @@ html[data-ui-mode="phone"] body[data-phone-list][data-phone-shell="teacher"] > #
   padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px)) !important;
 }
 html[data-ui-mode="phone"] body[data-phone-list][data-phone-shell="teacher"] > #mobile-navigation > :is(a, button) {
-  min-height: 44px !important;
+  min-height: var(--ui-touch-size,44px) !important;
 }
 html[data-ui-mode="phone"] #mobile-navigation [aria-current="page"]::after {
   content: none;

@@ -1,6 +1,6 @@
 body[data-section="corrections"] .tw-page-heading{margin-bottom:.65rem}
 body[data-section="corrections"] #page-description:empty{display:none}
-.cd{--ink:#152e47;--line:#d6dfe5;--muted:#506476;--paper:#fff;min-width:0;color:var(--ink);display:grid;grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - 155px);min-height:350px;font-size:14px}
+.cd{--ink:#152e47;--line:#d6dfe5;--muted:#506476;--paper:#fff;min-width:0;color:var(--ink);display:grid;grid-template-rows:auto minmax(0,1fr);height:calc(100dvh - 155px);font-size:14px}
 .cd *,.cd-zoom *{box-sizing:border-box}
 .cd button,.cd select,.cd input,.cd textarea,.cd-zoom button{font:inherit;color:inherit}
 .cd button,.cd-zoom button{cursor:pointer;border:1px solid var(--line,#cdd8df);border-radius:7px;background:white;padding:6px 11px}
@@ -62,7 +62,6 @@ body[data-section="corrections"] #page-description:empty{display:none}
 @media(max-height:520px){.cd{height:70dvh;min-height:240px}}
 
 .cd.cd-scoped{grid-template-rows:auto auto minmax(0,1fr)}.cd-back{font-size:12px;color:var(--muted);width:fit-content;margin-bottom:5px}
-@media(max-width:700px){.cd-mobile-media>div:has(.cd-preview:nth-child(2)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:5px}}
 
 @media(min-width:701px) and (max-width:1000px) and (orientation:portrait){
  .cd-frame{grid-template-columns:minmax(0,1fr)}
@@ -71,7 +70,7 @@ body[data-section="corrections"] #page-description:empty{display:none}
  .cd [data-list],.cd [data-hide]{display:block}
  .cd [data-list]{align-self:flex-start;margin:8px 14px 0}
 }
-.cd-question-tools{display:flex;gap:6px;justify-content:flex-end}.cd-question-tools button,.cd-read>.tw-button{padding:6px 10px;border:1px solid #cdd9d9;border-radius:6px;color:#15384a;background:#fff}.cd-question-tools button[aria-pressed=true]{background:#e6eeee}
+.cd-question-tools{display:flex;gap:6px;justify-content:flex-end}.cd-question-tools button,.cd-read>.tw-button{padding:6px 10px;border:1px solid #cdd9d9;border-radius:6px;color:#15384a;background:#fff}
 @media(min-width:701px) and (max-width:1000px) and (orientation:portrait){
  .tw-shell:has(.cd){grid-template-columns:64px minmax(0,1fr)}
  .tw-shell:has(.cd) .tw-sidebar{width:64px;min-width:0}

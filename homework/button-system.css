@@ -9,9 +9,9 @@
   --cmd-focus:#0b8177;
 }
 @media (pointer:coarse),(max-width:1199px) {
-  :root {--cmd-height:44px}
+  :root {--cmd-height:var(--ui-touch-size,44px)}
 }
-html:is([data-ui-mode=phone],[data-ui-mode=tablet]) {--cmd-height:44px}
+html:is([data-ui-mode=phone],[data-ui-mode=tablet]) {--cmd-height:var(--ui-touch-size,44px)}
 :where(button,summary,[role=button],a[href]) {
   touch-action:manipulation;
 }
@@ -150,16 +150,14 @@ body .bank-head-actions :is(button,summary) {min-block-size:var(--cmd-height);bo
 body .bank-head-actions #bank-publish {font-variant-numeric:tabular-nums}
 body .bank-head-actions #bank-publish:disabled {background:#e8edf1;color:#566577;border-color:#dce4ea}
 body .tw-dialog .tw-password-row {gap:8px}
-body .tw-account-actions .action-disclosure {width:100%}
 body .tw-class-menu :is(button,a),body .bank-more[open] :is(button,a),
-body .lo-toolbar details[open] :is(button,a),body .rv-more[open] :is(a,button) {
+body .lo-toolbar details[open] :is(button,a) {
   min-block-size:var(--cmd-height);white-space:normal;overflow-wrap:anywhere;
 }
 @media (max-width:480px){
   body .guide .guide-foot>div {gap:5px}
   body .guide .guide-tile nav a {font-size:13px}
 }
-
 
 /* Compact legacy themes set both height and min-height. Override them together
    on command rows; inside tables keep the text on a single hit target. */
@@ -213,7 +211,7 @@ html[data-ui-mode] body[data-section=bank] .bank-head .bank-head-actions :is(but
   body[data-student-v2] #main .v3-links a{flex:1 1 0;min-width:60px;text-align:center}
 }
 html[data-ui-mode] body[data-section=bank] .bank-head .bank-head-actions {
-  width:min(100%,524px)!important;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+  width:min(100%,524px)!important;display:grid;grid-auto-columns:minmax(0,1fr);
 }
 html[data-ui-mode] body[data-section=bank] .bank-head .bank-head-actions .bank-more>summary {
   width:100%;min-width:0!important;box-sizing:border-box;
@@ -221,7 +219,6 @@ html[data-ui-mode] body[data-section=bank] .bank-head .bank-head-actions .bank-m
 html[data-ui-mode] body .guide .guide-today a:not([hidden]) {flex:1 1 0;white-space:nowrap}
 body #mistake-filters {scroll-margin-block:58px 72px}
 body[data-student-v2] #main .v3-filter [hidden] {display:none!important}
-
 
 /* Responsive controls moved into shared filter toolbars by the workspace. */
 html[data-ui-mode] body[data-phone-shell][data-teacher-list] #homework-main .ui-filter-toolbar :is(#assignment-category,#assignment-search,.ui-filter-more>summary),
@@ -611,7 +608,7 @@ html[data-ui-mode] body .v2-receipt footer > a {display:inline-flex;align-items:
 
 /* Keep paging, zoom, rotate and fullscreen aligned across both reader hosts. */
 html[data-ui-mode] body .reader-v2 .reader-toolbar :is(button,a.reader-tool,.reader-page-number) {
-  min-height:44px!important;height:auto!important;box-sizing:border-box;
+  min-height:var(--ui-touch-size,44px)!important;height:auto!important;box-sizing:border-box;
 }
 html[data-ui-mode] body .reader-v2 .reader-toolbar :is(.reader-tool,.reader-fit,.reader-fullscreen) {
   display:inline-flex;align-items:center;justify-content:center;
@@ -620,7 +617,7 @@ html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-bank-top :is([
 html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-bank-top .lib-search input,
 html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-preview-nav :is(button,a),
 html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-question-row > button:not([data-preview]) {
-  min-height:44px!important;height:auto!important;box-sizing:border-box;
+  min-height:var(--ui-touch-size,44px)!important;height:auto!important;box-sizing:border-box;
 }
 html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-bank-top > .lib-bank-actions {
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:680px;
@@ -629,7 +626,7 @@ html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-bank-top > .li
 html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-bank-actions > :is(button,details),
 html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-bank-actions > details > summary {
   width:100%;max-inline-size:100%;min-inline-size:0;white-space:normal;
-  min-height:44px!important;box-sizing:border-box;line-height:1.35;overflow-wrap:anywhere;
+  min-height:var(--ui-touch-size,44px)!important;box-sizing:border-box;line-height:1.35;overflow-wrap:anywhere;
 }
 @container bank-picker (max-width:519px) {
   html[data-ui-mode] body :is(#main,#homework-main,#workspace) .lib-bank-actions > :is(button,details) {grid-column:span 2}
@@ -650,21 +647,20 @@ html[data-ui-mode=phone] body[data-section=books][data-phone-list] #teacher-cont
 }
 
 html[data-ui-mode] body #homework-main .lib-content [data-teacher-return][href="#bank"] {
-  display:inline-flex;align-items:center;min-height:44px!important;margin-bottom:8px;
+  display:inline-flex;align-items:center;min-height:var(--ui-touch-size,44px)!important;margin-bottom:8px;
 }
 
 /* Linked titles and roster controls share the touch area of primary actions. */
 @media (pointer:coarse) {
   html[data-ui-mode] body :is(#homework-main,#main) .work-card :is(a.card-title,a.task-name) {
-    display:flex;align-items:center;min-width:44px;min-height:44px;overflow-wrap:anywhere;
+    display:flex;align-items:center;min-width:var(--ui-touch-size,44px);min-height:var(--ui-touch-size,44px);overflow-wrap:anywhere;
   }
   html[data-ui-mode] body #homework-main .assignment-detail :is(.paper-head .actions,.roster-toolbar,#roster-rows,.roster-class-label,#paper-entry-rows,#assignment-chapters,#assignment-corrections,#assignment-paper) :is(a,button,input:not([type=checkbox]),select) {
-    min-height:44px!important;min-width:44px;box-sizing:border-box;
+    min-height:var(--ui-touch-size,44px)!important;min-width:var(--ui-touch-size,44px);box-sizing:border-box;
   }
-}
-@media (pointer:coarse) {
+
   body[data-student-v2] #main .mistake-row .v3-copy h2 a {
-    display:block;min-height:44px;overflow-wrap:anywhere;
+    display:block;min-height:var(--ui-touch-size,44px);overflow-wrap:anywhere;
   }
 }
 
@@ -674,7 +670,7 @@ html[data-ui-mode] body #homework-main .lib-content [data-teacher-return][href="
   }
   html[data-ui-mode=phone] body #homework-main .assignment-detail > .assignment-detail-tabs > button[role=tab] {
     flex:1 0 28%;min-width:max-content;padding-inline:5px;
-    min-height:44px;font-size:14px;
+    min-height:var(--ui-touch-size,44px);font-size:14px;
   }
 }
 html[data-ui-mode] body #homework-main #assignment-chapters :is(.review-link-row button,.review-link-dialog button:not(.primary)) {
@@ -682,5 +678,5 @@ html[data-ui-mode] body #homework-main #assignment-chapters :is(.review-link-row
   background:white;color:var(--navy);padding:6px 12px;font-weight:600;
 }
 html[data-ui-mode] body #homework-main #assignment-chapters .review-link-dialog a {
-  display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:var(--cmd-height);
+  display:inline-flex;align-items:center;justify-content:center;min-width:var(--ui-touch-size,44px);min-height:var(--cmd-height);
 }

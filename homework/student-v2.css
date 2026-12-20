@@ -64,10 +64,7 @@ body[data-student-v2].library-project {
 
 body[data-student-v2].library-project > .brand,
 body[data-student-v2].library-project > #dock,
-body[data-student-v2].library-project > .v2-live {
-  display: none !important;
-}
-
+body[data-student-v2].library-project > .v2-live,
 body[data-student-v2] > .brand .phone-launch,
 body[data-student-v2] > .brand .compact-back,
 body[data-student-v2] > .brand .brand-title,
@@ -632,13 +629,12 @@ body[data-student-v2] #main .v2-toolbar {
 }
 
 body[data-student-v2] #main .v2-toolbar .search-field {
-  margin-left: auto !important;
+  margin-left: auto;
   max-width: 260px;
   min-width: 0;
 }
 
 body[data-student-v2] #main .v2-presets button,
-body[data-student-v2] #main .md-list-toggle,
 body[data-student-v2] #main .v2-toolbar > button {
   align-items: center;
   justify-content: center;
@@ -662,10 +658,10 @@ body[data-student-v2] #main .v2-presets [data-weak-topics] {
 body[data-student-v2] #main .v2-toolbar input,
 body[data-student-v2] #main .v2-toolbar select,
 body[data-student-v2] #main .v2-toolbar button {
-  margin: 0 !important;
+  margin: 0;
   height: 36px !important;
   min-height: 0 !important;
-  padding: 0 11px !important;
+  padding: 0 11px;
   font-size: 14px !important;
   border-radius: 8px;
   white-space: nowrap;
@@ -707,15 +703,15 @@ body[data-student-v2] #main #v2-filters select {
 body[data-student-v2] #main .v2-toolbar .filter-tabs {
   position: relative !important;
   display: grid !important;
-  grid-template-columns: repeat(3,minmax(0,1fr)) !important;
-  gap: 0 !important;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 0;
   flex: none;
   isolation: isolate;
   background: #e3eaf0 !important;
-  padding: 3px !important;
+  padding: 3px;
   border-radius: 10px !important;
   width: fit-content !important;
-  margin: 0 !important;
+  margin: 0;
 }
 
 body[data-student-v2] #main .v2-toolbar .filter-tabs button,
@@ -1062,10 +1058,8 @@ body[data-student-v2] [data-trend] output {
 
 body[data-student-v2] [data-chapters] article {
   display: grid;
-  gap: 8px;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  padding: 11px 0;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -1197,7 +1191,7 @@ body[data-student-v2] [aria-current=page] > .v2-mastery {color:#9fe9d8}
 }
 @media(max-width:520px) {
   body[data-student-v2] .lib-tabs {display:grid;grid-template-columns:1.6fr 1fr 1fr 1.3fr 1.6fr;gap:0}
-  body[data-student-v2] .lib-tabs button {padding-inline:0;min-width:0;min-height:44px}
+  body[data-student-v2] .lib-tabs button {padding-inline:0;min-width:0;min-height:var(--ui-touch-size,44px)}
 }
 body[data-student-v2] #main .book-hub-bar {flex-wrap:wrap}
 body[data-student-v2] #main .book-start {margin-left:auto;min-height:42px}
@@ -1226,7 +1220,7 @@ body[data-student-v2] .sp-dialog.sp-settings-sheet {
   margin: auto;
   padding: clamp(12px,4vw,18px);
 }
-body[data-student-v2] .sp-settings-sheet footer button {min-height:44px!important}
+body[data-student-v2] .sp-settings-sheet footer button {min-height:var(--ui-touch-size,44px)!important}
 body[data-student-v2] #main .sp-create[data-page="create"] {
   display: grid !important;
   grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
@@ -1268,113 +1262,7 @@ body[data-student-v2] #main .mistake-desk {
   min-height: 0 !important;
 }
 
-body[data-student-v2] #main .mistake-desk > .md-toolbar,
-body[data-student-v2] #main .mistake-desk > .md-filter-row,
-body[data-student-v2] #main .mistake-desk > .md-results-line {
-  flex: none;
-}
-
-body[data-student-v2] #main .mistake-desk .md-toolbar {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  padding: 0 0 6px !important;
-}
-
-body[data-student-v2] #main .mistake-desk .md-command {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 !important;
-}
-
-body[data-student-v2] #main .mistake-desk .md-command button,
-body[data-student-v2] #main .mistake-desk .md-command select {
-  min-height: 34px !important;
-  height: 34px;
-  font-size: 13px !important;
-  padding: 0 11px;
-  border-radius: 8px;
-}
-
-body[data-student-v2] #main .mistake-desk .md-command select,
-body[data-student-v2] #main .mistake-desk .md-phone-tools select {
-  padding: 0 28px 0 11px !important;
-}
-
 /* Focus Correction Mode: reclaim +110px of vertical height when actively correcting a question */
-body[data-student-v2] #main .mistake-desk[data-focus-correction]:not([data-show-filters]) > .md-filter-row,
-body[data-student-v2] #main .mistake-desk[data-focus-correction]:not([data-show-filters]) > .md-results-line {
-  display: none !important;
-}
-
-body[data-student-v2] #main .mistake-desk .md-filter-toggle {
-  background: #e6eff7 !important;
-  color: var(--navy) !important;
-  border: 0 !important;
-  font-weight: 600;
-}
-
-body[data-student-v2] #main .mistake-desk .md-filter-toggle[aria-expanded="true"] {
-  background: var(--navy) !important;
-  color: #ffffff !important;
-}
-
-body[data-student-v2] #main .mistake-desk > .md-panes {
-  flex: 1 1 0 !important;
-  min-height: 0 !important;
-  height: auto !important;
-  grid-template-columns: clamp(196px, 19%, 250px) minmax(0, 1fr);
-  border-radius: 12px;
-  border: 1px solid var(--rule);
-  background: #ffffff;
-}
-
-body[data-student-v2] #main .md-panes[data-hide-rail] {
-  grid-template-columns: minmax(0, 1fr) !important;
-}
-
-body[data-student-v2] #main .md-panes[data-hide-rail] #mistakes-list {
-  display: none !important;
-}
-
-body[data-student-v2] #main .md-reader {
-  min-width: 0;
-  min-height: 0;
-  background: #ffffff;
-}
-
-body[data-student-v2] #main .md-list-toggle:not([hidden]) {
-  display: inline-flex !important;
-  align-self: flex-start !important;
-  width: auto !important;
-  flex: none !important;
-  min-height: 30px !important;
-  padding: 4px 11px !important;
-  font-size: 12.5px !important;
-  margin: 0 !important;
-}
-
-body[data-student-v2] #main .mistake-desk .md-context .mistake-extra > summary,
-body[data-phone-shell="student"][data-student-v2] #main .mistake-desk .md-context .mistake-extra > summary {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  padding: 0 12px !important;
-  background-image: none !important;
-  white-space: nowrap !important;
-}
-
-body[data-student-v2] #main .mistake-desk .md-context .mistake-extra > summary::after,
-body[data-phone-shell="student"][data-student-v2] #main .mistake-desk .md-context .mistake-extra > summary::after {
-  position: static !important;
-  inset: auto !important;
-  margin: 0 !important;
-  flex: none !important;
-}
 
 /* Shared correction editor controls */
 body[data-student-v2] #main .correction-workspace:not([data-mobile-pane]) .correction-heading-info {
@@ -1504,13 +1392,6 @@ body[data-student-v2] #main .correction-back-reference:not([aria-haspopup]) {
   display: none !important;
 }
 
-body[data-student-v2] #main .md-reader:not(:has(.mobile-correction-frame)) .correction-save-actions {
-  position: static;
-  margin: 0;
-  padding: 6px 0 0;
-  box-shadow: none;
-}
-
 body[data-student-v2] #main .correction-workspace .draft-feedback {
   margin: 0 !important;
   padding: 0 2px !important;
@@ -1576,21 +1457,6 @@ body[data-student-v2] .correction-files[popover]:not(:popover-open) {
     display: none;
   }
 
-  body[data-student-v2] #main .md-reader:has(.mistake-inline) {
-    display: flex !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
-  }
-
-  body[data-student-v2] #main .md-reader > .mistake-inline {
-    flex: 1 1 0 !important;
-    min-height: 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
-  }
-
-  body[data-student-v2] #main .md-reader .mistake-inline > .correction-workspace,
   body[data-student-v2] #main > .correction-workspace {
     flex: 1 1 0 !important;
     min-height: 0 !important;
@@ -1598,7 +1464,6 @@ body[data-student-v2] .correction-files[popover]:not(:popover-open) {
     display: flex !important;
     flex-direction: column !important;
     gap: 8px !important;
-    padding: 8px 14px 10px !important;
     max-width: none !important;
     width: 100% !important;
     box-sizing: border-box !important;
@@ -1871,10 +1736,6 @@ body[data-student-v2] .v2-receipt .primary {
     padding: 12px !important;
   }
 
-  body[data-student-v2] #main .mistake-desk > .md-panes {
-    grid-template-columns: clamp(176px, 23%, 216px) minmax(0, 1fr);
-  }
-
   body[data-student-v2] #main .correction-workspace .correction-layout {
     display: flex !important;
     flex-direction: column !important;
@@ -2073,7 +1934,7 @@ html[data-ui-mode="tablet"] body[data-student-v2] .correction-workspace {
 
   body[data-student-v2] #main .v2-toolbar input,
   body[data-student-v2] #main .v2-toolbar button {
-    padding: 0 8px !important;
+    padding: 0 8px;
     font-size: 13px !important;
   }
 
@@ -2192,57 +2053,6 @@ html[data-ui-mode="tablet"] body[data-student-v2] .correction-workspace {
   }
 
   /* Phone Mistake List: full-width topic strip on row 1, filters cleanly on row 2 */
-  body[data-student-v2] #main .md-list-toggle:not([hidden]) {
-    display: none !important;
-  }
-
-  body[data-student-v2] #main .mistake-desk .md-filter-row {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 6px !important;
-  }
-
-  body[data-student-v2] #main .mistake-desk .md-filter-row > .md-strip {
-    flex: none !important;
-    width: 100% !important;
-    padding: 4px 0 !important;
-  }
-
-  body[data-student-v2] #main .mistake-desk .md-filter-row > .md-context {
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    width: 100% !important;
-    padding: 0 !important;
-  }
-
-  body[data-student-v2] #main .mistake-desk .md-filter-row .md-assignment-field {
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-  }
-
-  body[data-student-v2] #main .mistake-desk .md-filter-row .md-assignment-field select {
-    max-width: none !important;
-    width: 100% !important;
-    height: 38px !important;
-    min-height: 38px !important;
-    font-size: 13.5px !important;
-  }
-
-  body[data-student-v2] #main .mistake-desk .md-context .mistake-extra > summary {
-    min-height: 38px !important;
-    height: 38px !important;
-    padding: 0 11px !important;
-    background: #eef3f8;
-    border-radius: 8px;
-    font-size: 13.5px;
-    font-weight: 600;
-  }
-
-  body[data-student-v2] #main .mistake-desk .md-panes:not(:has(.mistake-inline)) {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
 
   /* Phone Correction Fullscreen Modal: full-height writing sheet + 2-row zero-overflow toolbar */
   body[data-student-v2] #main .mobile-correction-frame [data-mobile-pane="edit"] .correction-editor {
@@ -2280,13 +2090,7 @@ html[data-ui-mode="tablet"] body[data-student-v2] .correction-workspace {
     box-sizing: border-box;
   }
 
-  body[data-student-v2] #main .mobile-correction-frame [data-correction-ink] .nb-pill {
-    flex: 1 1 100% !important;
-    width: 100% !important;
-    justify-content: space-between !important;
-    box-sizing: border-box;
-  }
-
+  body[data-student-v2] #main .mobile-correction-frame [data-correction-ink] .nb-pill,
   body[data-student-v2] #main .mobile-correction-frame [data-correction-ink] .nb-side-actions {
     flex: 1 1 100% !important;
     width: 100% !important;
@@ -2358,7 +2162,7 @@ html[data-ui-mode=phone] body[data-student-v2] #dock a.work-nav-item {order:0}
 /* Short phone landscape windows still use the five-item student navigation. */
 html[data-ui-mode=phone] body[data-student-v2][data-phone-shell=student] > #dock .work-nav-item.student-mike-slot {display:none!important}
 @media(max-height:500px) {
-  html[data-ui-mode=phone] body[data-student-v2][data-phone-shell=student] > #dock .work-nav-item {height:44px!important;min-height:44px!important}
+  html[data-ui-mode=phone] body[data-student-v2][data-phone-shell=student] > #dock .work-nav-item {height:44px!important;min-height:var(--ui-touch-size,44px)!important}
 }
 
 html[data-ui-mode="phone"] body[data-student-v2] #dock .work-nav-item {
@@ -2427,7 +2231,7 @@ html[data-ui-mode="phone"] body[data-student-v2] #main .v2-toolbar {
 
 html[data-ui-mode="phone"] body[data-student-v2] #main .v2-toolbar input,
 html[data-ui-mode="phone"] body[data-student-v2] #main .v2-toolbar button {
-  padding: 0 8px !important;
+  padding: 0 8px;
   font-size: 13px !important;
 }
 
@@ -2509,31 +2313,6 @@ html[data-ui-mode="phone"] body[data-student-v2] #main .sp-create[data-view="rec
   display: none !important;
 }
 
-html[data-ui-mode="phone"] body[data-student-v2] #main .md-list-toggle:not([hidden]) {
-  display: none !important;
-}
-
-html[data-ui-mode="phone"] body[data-student-v2] #main .mistake-desk .md-filter-row {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  gap: 6px !important;
-}
-
-html[data-ui-mode="phone"] body[data-student-v2] #main .mistake-desk .md-filter-row > .md-strip {
-  flex: none !important;
-  width: 100% !important;
-}
-
-html[data-ui-mode="phone"] body[data-student-v2] #main .mistake-desk .md-filter-row .md-assignment-field {
-  flex: 1 1 auto !important;
-}
-
-html[data-ui-mode="phone"] body[data-student-v2] #main .mistake-desk .md-filter-row .md-assignment-field select {
-  max-width: none !important;
-  width: 100% !important;
-}
-
 html[data-ui-mode="phone"] body[data-student-v2] .v2-receipt {
   inset: auto 0 0;
   width: 100%;
@@ -2565,8 +2344,7 @@ body[data-student-v2] > .brand[data-single-course] :is(#mobile-subject,.v2-cours
   cursor: default;
   opacity: 1;
 }
-body[data-student-v2] #main .v2-toolbar [data-active],
-body[data-student-v2] #main .md-command [aria-pressed=true] {
+body[data-student-v2] #main .v2-toolbar [data-active] {
   color: #0c5f52 !important;
   background: #ddf2ea !important;
   box-shadow: inset 0 0 0 1px #80b6ad;
@@ -2642,7 +2420,7 @@ body[data-student-v2] #main #sp-rules {
     box-sizing: border-box;
   }
   body[data-student-v2] #main .v2-toolbar .search-field { width: 100%; max-width: none; }
-  body[data-student-v2] #main .v2-toolbar .filter-tabs button { padding-inline: 2px !important; }
+  body[data-student-v2] #main .v2-toolbar .filter-tabs button { padding-inline: 2px; }
   body[data-student-v2] #main .trend-actions {
     display: grid;
     grid-template-columns: auto auto 1fr;
@@ -2659,22 +2437,6 @@ body[data-student-v2] #main #sp-rules {
 }
 
 /* Keep scope, selection and recovery in the list's own flow. */
-body[data-student-v2] #main .mistake-desk .md-strip {
-  grid-template-columns: auto 25px minmax(0,1fr) 25px;
-}
-body[data-student-v2] #main .md-all {
-  align-self: end;
-  min-width: 44px;
-  min-height: 36px;
-  border: 1px solid #bed0dd;
-  border-radius: 8px;
-  background: #fff;
-  font-size: 13px;
-  padding: 0 6px;
-  color: var(--navy);
-  margin-bottom: 2px;
-}
-body[data-student-v2] #main .md-all[aria-pressed=true] { background: var(--navy); color: white; }
 body[data-student-v2] #main .md-topics button[aria-pressed=true] { position: relative; }
 body[data-student-v2] #main .md-topics button[aria-pressed=true]::after {
   content: '✓';
@@ -2687,9 +2449,6 @@ body[data-student-v2] #main .md-topics button[aria-pressed=true]::after {
   font: 700 11px/14px system-ui;
   width: 14px;
 }
-body[data-student-v2] #main .md-list-toggle[hidden],
-body[data-student-v2] #main .md-command button[hidden],
-body[data-student-v2] #main .mistake-desk[data-focus-correction]:not([data-show-filters]) .md-applied { display:none !important; }
 body[data-student-v2] #main :is(.md-applied,.md-basket):not([hidden]) {
   display: flex;
   gap: 6px;
@@ -2697,19 +2456,6 @@ body[data-student-v2] #main :is(.md-applied,.md-basket):not([hidden]) {
   flex: none;
   padding-block: 4px;
   min-width: 0;
-}
-body[data-student-v2] #main .md-applied button {
-  border: 1px solid #aecdc6;
-  background: #ecf7f4;
-  color: #17594f;
-  padding: 5px 10px;
-  font-size: 13px;
-  min-height: 32px;
-  max-width: 60%;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  border-radius: 9px;
 }
 body[data-student-v2] #main .md-basket { justify-content: flex-end; }
 body[data-student-v2] #main .md-basket button {
@@ -2719,19 +2465,10 @@ body[data-student-v2] #main .md-basket button {
   padding: 5px 12px;
   font-size: 13px;
 }
-@media(max-width:760px) {
-  body[data-student-v2] #main .mistake-desk .md-strip { grid-template-columns: auto minmax(0,1fr); }
-}
-html[data-ui-mode=phone] body[data-student-v2] #main .mistake-desk .md-panes:not(:has(.mistake-inline)) {
-  display: block !important;
-}
+
 html[data-ui-mode=phone] body[data-student-v2] #main .mistake-desk #mistakes-list { height: 100%; }
-html[data-ui-mode=phone] body[data-student-v2] #main .mistake-desk .md-reader:not(:has(.mistake-inline)) { display:none; }
 @media(max-height:500px) and (max-width:950px) {
-  html[data-ui-mode] body[data-student-v2] #main .mistake-desk:not([data-show-filters]) > .md-filter-row { display: none !important; }
   body[data-student-v2] #main .mistake-desk[data-show-filters] { overflow-y: auto !important; }
-  body[data-student-v2] #main .mistake-desk[data-show-filters] > .md-panes { min-height: 110px !important; }
-  body[data-student-v2] #main .mistake-desk .md-command button { padding-inline: 6px; }
 }
 
 /* The modal owns a two-row grid. Only the editor content scrolls behind its footer. */
@@ -2855,7 +2592,7 @@ body[data-student-v2] #main .mobile-correction-bar [data-mobile-back] svg { widt
 }
 
 .v2-unit-nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.v2-unit-nav :is(a,button),.lesson-back{display:inline-flex;align-items:center;min-height:44px;color:#17527f}
+.v2-unit-nav :is(a,button),.lesson-back{display:inline-flex;align-items:center;min-height:var(--ui-touch-size,44px);color:#17527f}
 body[data-student-v2] .paper-head .actions [hidden]{display:none!important}
 
 /* A skill header keeps its level and disclosure on the same line as its name. */
@@ -2907,7 +2644,7 @@ body[data-student-v2] [data-chapters] a {
 }
 body[data-student-v2] [data-chapters] progress {min-width:0;height:7px}
 @media (pointer:coarse) {
-  body[data-student-v2] [data-chapters] a {min-height:44px}
+  body[data-student-v2] [data-chapters] a {min-height:var(--ui-touch-size,44px)}
 }
 
 /* Keep points, follow-up work and receipt in independent columns. */
@@ -2955,7 +2692,7 @@ body[data-student-v2] #task-workspace .card-feedback .card-correct:hover {text-d
 }
 @media (pointer:coarse) {
   body[data-student-v2] #main #task-workspace .assignment-grid .assignment-card:has(.card-points) footer a,
-  body[data-student-v2] #task-workspace .card-feedback .card-correct {min-height:44px!important}
+  body[data-student-v2] #task-workspace .card-feedback .card-correct {min-height:var(--ui-touch-size,44px)!important}
 }
 
 /* Practice setup. Preserve the desktop panels and the phone's pinned action row. */
@@ -3016,7 +2753,7 @@ body[data-student-v2] #main .sp-create #sp-rules {
   padding:0;border:0;background:none;text-align:left;margin:0;color:#536a7b;line-height:1.5;
 }
 body[data-student-v2] #main .sp-create .sp-create-actions {gap:8px}
-body[data-student-v2] #main .sp-create .sp-create-actions .sp-start {min-height:44px!important;border-radius:9px}
+body[data-student-v2] #main .sp-create .sp-create-actions .sp-start {min-height:var(--ui-touch-size,44px)!important;border-radius:9px}
 body[data-student-v2] #main .sp-create .sp-recent {gap:0}
 body[data-student-v2] .sp-history-body {padding:0 14px max(10px,env(safe-area-inset-bottom))}
 body[data-student-v2] .sp-history-body .sp-recent-row:first-child {border-top:0}
@@ -3044,10 +2781,10 @@ html[data-ui-mode=phone] body[data-student-v2] #main .sp-create .v2-presets butt
 html[data-ui-mode=phone] body[data-student-v2] #main .sp-create .sp-create-actions {padding:9px 11px}
 html[data-ui-mode=phone] body[data-student-v2] #main .sp-create .sp-unit-summary {gap:6px;padding:4px 7px}
 html[data-ui-mode=phone] body[data-student-v2] #main .sp-create .sp-unit-select {min-width:30px}
-html[data-ui-mode=phone] body[data-student-v2] #main .sp-create .sp-settings-trigger {flex-wrap:wrap;gap:0 5px;min-height:44px!important}
+html[data-ui-mode=phone] body[data-student-v2] #main .sp-create .sp-settings-trigger {flex-wrap:wrap;gap:0 5px;min-height:var(--ui-touch-size,44px)!important}
 @media (pointer:coarse) {
   body[data-student-v2] #main .sp-create .v2-presets button,
-  body[data-student-v2] .sp-configuration .sp-seg button {min-height:44px!important}
+  body[data-student-v2] .sp-configuration .sp-seg button {min-height:var(--ui-touch-size,44px)!important}
 }
 @media (max-height:500px) and (min-width:620px) {
   /* Leave room for the picker beside the actions on short touch screens. */
@@ -3083,14 +2820,14 @@ body[data-student-v2] #main dialog.cb-dialog:is([data-step=choose],[data-step=up
 body[data-student-v2] #main dialog.cb-dialog:is([data-step=choose],[data-step=basket]) :is(select,input,.field) {
   width:100%;min-width:0;max-width:100%;box-sizing:border-box;
 }
-body[data-student-v2] #main dialog.cb-dialog header [data-close] {min-width:44px;min-height:44px}
-body[data-student-v2] #main dialog.cb-dialog[data-step=choose] :is(button,select) {min-height:44px}
+body[data-student-v2] #main dialog.cb-dialog header [data-close] {min-width:var(--ui-touch-size,44px);min-height:var(--ui-touch-size,44px)}
+body[data-student-v2] #main dialog.cb-dialog[data-step=choose] :is(button,select) {min-height:var(--ui-touch-size,44px)}
 body[data-student-v2] #main dialog.cb-dialog[data-step=choose] footer {margin-top:16px}
 body[data-student-v2] #main #v2-filters [data-reset-category] {
   border:1px solid var(--rule);background:#f4f7fb;color:var(--navy);border-radius:8px;font-weight:600;
 }
 @media(pointer:coarse){
-  body[data-student-v2] #main #v2-filters :is(select,button){min-height:44px!important}
+  body[data-student-v2] #main #v2-filters :is(select,button){min-height:var(--ui-touch-size,44px)!important}
   body[data-student-v2] #main dialog.cb-dialog[data-step=choose] [data-start]{width:100%}
 }
 

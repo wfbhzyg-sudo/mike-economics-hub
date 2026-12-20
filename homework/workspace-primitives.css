@@ -24,8 +24,7 @@
 @media (pointer:coarse) { [data-subject-switch] > button {min-block-size:var(--ui-hit-size,44px)} }
 
 /* Single-choice filters close over the list; moving the trigger must never reflow its neighbours. */
-.task-more-filters[data-selected] > summary {color:var(--ink,#142d42);font-weight:700}
-.task-more-filters > div:popover-open,.teacher-filter-menu .filter-panel:popover-open,.mistake-extra .mistake-nav-filters:popover-open {
+.teacher-filter-menu .filter-panel:popover-open {
   box-sizing:border-box;padding:10px;color:#183247;background:#fff;border:1px solid #c9d4da;border-radius:9px;box-shadow:0 8px 22px #132d431f;
 }
 .teacher-filters .teacher-filter-menu {flex:none;align-self:center}

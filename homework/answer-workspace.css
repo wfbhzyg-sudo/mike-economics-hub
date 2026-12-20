@@ -80,7 +80,7 @@ html body[data-mcq-active="true"] .uw-shell > .uw-header {
   grid-template-columns: auto minmax(0, 1fr) auto !important;
   align-items: center !important;
   gap: 8px 12px !important;
-  min-height: 44px;
+  min-height: var(--ui-touch-size,44px);
   padding: 4px 12px !important;
   margin: 0 !important;
   position: static !important;
@@ -304,7 +304,7 @@ html body[data-phone-shell="student"] .uw-stem-toolbar > .question-menu-toggle,
 }
 .uw-stem-toolbar > .uw-request:focus-visible {outline: 2px solid #175780; outline-offset: 2px}
 .uw-request-picker[open] {display: grid; gap: 8px}
-.uw-request-picker button {min-height: 44px; overflow-wrap: anywhere}
+.uw-request-picker button {min-height: var(--ui-touch-size,44px); overflow-wrap: anywhere}
 .uw-request .uw-request-compact {display: none}
 body:not([data-phone-shell="student"]) .uw-stem-card:has(.uw-request) {
   container: question-card / inline-size;
@@ -645,7 +645,7 @@ html body[data-mcq-active="true"] .uw-choice-desk .answer-pair > [data-choice] >
 html body[data-mcq-active="true"] .uw-choice-desk .answer-pair > .strike-dot {
   flex: 0 0 44px !important;
   width: 44px !important;
-  min-width: 44px !important;
+  min-width: var(--ui-touch-size,44px) !important;
   border: 0 !important;
   border-left: 1px solid #e1ebe7 !important;
   border-radius: 0 !important;
@@ -1132,7 +1132,7 @@ html body[data-mcq-active="true"] .uw-shell > .mcq-error:empty {
   html body[data-mcq-active="true"] .uw-choice-desk .mcq-letters:has([data-choice] > small) .answer-pair > .strike-dot {
     flex: 0 0 44px !important;
     width: 44px !important;
-    min-width: 44px !important;
+    min-width: var(--ui-touch-size,44px) !important;
   }
 
   /* Mobile Tabs Layout (FRQ / Short-Answer & Rich Canvas Types) */
@@ -1232,7 +1232,7 @@ html body[data-mcq-active="true"] .uw-shell > .mcq-error:empty {
 }
 
 html body[data-mcq-active="true"] .uw-shell > .uw-header:has(.mcq-session-status [data-exit]){grid-template-columns:minmax(0,1fr) auto!important}
-html body[data-mcq-active="true"] .uw-shell .mcq-session-status [data-exit]{min-height:44px;min-width:44px;margin-left:6px;background:#fff7ed;color:#92400e;border:1px solid #eed2ac;padding-inline:8px;font:600 13px system-ui;border-radius:10px;white-space:nowrap}
+html body[data-mcq-active="true"] .uw-shell .mcq-session-status [data-exit]{min-height:var(--ui-touch-size,44px);min-width:var(--ui-touch-size,44px);margin-left:6px;background:#fff7ed;color:#92400e;border:1px solid #eed2ac;padding-inline:8px;font:600 13px system-ui;border-radius:10px;white-space:nowrap}
 
 /* A timed exam can show a timer, save status and a retry control together. */
 @media(max-width:700px) {

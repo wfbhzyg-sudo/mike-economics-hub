@@ -1,4 +1,4 @@
-.phone-launch, .phone-context, .phone-route { display:none; }
+.phone-launch, .phone-context, .phone-route,
 #more-menu #more-navigation > .phone-route { display:none; }
 @media (max-width:760px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
   body[data-phone-shell] .phone-launch {
@@ -88,10 +88,6 @@
   body[data-phone-shell=teacher] .tw-page-heading:has(#teacher-list-actions:not([hidden])):not(:has(.tw-primary)),
   body[data-phone-shell=teacher][data-teacher-list=assignments]:has(#task-workspace .empty a[href="#work/new"]) .tw-page-heading {display:none}
   .phone-menu .phone-menu-body :is(select,input[type=search]) {box-sizing:border-box}
-  .phone-menu .student-assignment-toolbar {display:grid;gap:8px}
-  .phone-menu .student-assignment-toolbar :is(label,input,select) {max-width:100%;min-width:0}
-  .phone-menu .md-filter-row {display:grid;gap:10px}
-  .phone-menu .md-phone-tools {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
   .phone-menu #dock .work-nav-item span {height:auto;width:auto}
   .phone-menu .ui-desk-anchor, .phone-menu .tw-desk-anchor {color:var(--ui-primary)}
   body[data-phone-shell] .phone-launch {position:relative;order:10}

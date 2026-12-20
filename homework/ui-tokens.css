@@ -32,6 +32,7 @@
   --radius-sm: 7px;
   --radius-md: 10px;
   --radius-lg: 12px;
+  --ui-touch-size: 44px;
   --control-h: 34px;
   --sidebar-w: 212px;
   --drawer-w: 460px;
@@ -57,4 +58,4 @@
   --ui-tool-line: rgba(15, 23, 42, 0.12);
 }
 
-@media (max-width: 760px) { :root { --control-h: 44px; } }
+@media (max-width: 760px) { :root { --control-h: var(--ui-touch-size); } }

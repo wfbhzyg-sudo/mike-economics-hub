@@ -10,7 +10,7 @@
 .evidence-track i{background:#172f40;width:3px;height:19px;left:var(--position);position:absolute;top:-4px;border-radius:2px;transform:translateX(-50%);box-shadow:0 0 0 2px #fff}
 .evidence-performance p,.evidence-review-list p{margin:6px 0}
 .evidence-performance summary{cursor:pointer;padding:5px 0}
-.evidence-skill-body{display:grid;grid-template-columns:minmax(80px,130px) minmax(0,1fr);gap:10px;align-items:center}
+.evidence-skill-body{display:grid;grid-template-columns:minmax(80px,130px) minmax(0,1fr);gap:10px;}
 .evidence-radar{width:100%;max-width:145px;display:block}
 .evidence-grid{stroke:#b6c7c2;fill:none}
 .evidence-radar-fill{fill:#a8ccc1;fill-opacity:.4}
@@ -175,7 +175,6 @@ body :is(.mcq-work,.sp-run) .answer-pair .strike-dot[aria-pressed=true] {
 [data-cr-state="revise"],[data-cr-state="incorrect"]{color:#973e34}
 [data-cr-state="manual"],[data-cr-state="queued"],[data-cr-state="saved"]{color:#805009}
 .lo-qrow-index small{display:block;line-height:1.15;white-space:nowrap}
-.lo-pass-names{overflow-wrap:anywhere}
 @media(max-width:767px){.cr-panel{padding:10px}.cr-heading>span,.cr-metrics small{font-size:11px}.cr-list li>button{min-height:44px}}
 
 .cr-list .cr-read{color:#254e67;font-weight:650;white-space:nowrap}

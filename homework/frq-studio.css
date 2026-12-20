@@ -1,7 +1,5 @@
 .studio-actions,.daily-feedback header,.platform-feedback footer,.platform-feedback header{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
 .studio-actions{margin-block:0 .8rem}
-.studio-list-tabs .filter-tabs{display:inline-grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:100%;gap:4px;margin-block:.5rem}
-.studio-list-tabs [data-filter]{white-space:nowrap;min-width:0}
 body .platform-feedback-trigger{display:inline-grid;place-items:center;flex:0 0 36px;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:1px solid currentColor;color:inherit;background:transparent;vertical-align:middle}
 dialog.platform-feedback{box-sizing:border-box;width:min(420px,calc(100% - 24px));max-height:85dvh;margin:auto;padding:20px;border:1px solid #c5d3dc;border-radius:14px;color:#183048;background:white}
 .platform-feedback::backdrop{background:#152c425c}
@@ -18,7 +16,7 @@ body dialog.ink-fullscreen.frq-studio[open]{display:flex;flex-direction:column;i
 .studio-switch{display:none}
 @media(max-width:740px),(max-width:900px) and (orientation:portrait){
 .studio-switch{display:flex;gap:4px;background:#edf2f5;padding:4px 8px}.studio-panes{grid-template-columns:minmax(0,1fr)}.frq-studio[data-pane=write] .studio-original,.frq-studio[data-pane=read] .studio-writing{display:none}
-.studio-list-tabs .filter-tabs{display:grid;width:100%}.frq-studio .ink-tools{gap:2px}.frq-studio .ink-tools button{padding-inline:7px}
+.frq-studio .ink-tools{gap:2px}.frq-studio .ink-tools button{padding-inline:7px}
 }
 .studio-original .pdf-reader{height:calc(100dvh - 115px);min-height:160px}
 @media(max-width:760px),(max-width:950px) and (max-height:520px) and (pointer:coarse){
@@ -561,7 +559,7 @@ body[data-mcq-active=true][data-mcq-question-type=short] .mcq-work:has(.writing-
 .writing-ink .paper-text-actions .paper-text-swatch[aria-pressed=true]{
   border-color:#ffffff;box-shadow:0 0 0 1.5px #60a5fa;transform:scale(1.12);
 }
-.writing-ink [data-text-action=move]{touch-action:none;cursor:move}
+.writing-ink [data-text-action=move],
 .writing-ink .paper-text-item.is-selected span:not(.paper-text-resize){touch-action:none;cursor:move}
 
 /* Both FRQ routes share the same header. Reserve space before the draft loads. */
