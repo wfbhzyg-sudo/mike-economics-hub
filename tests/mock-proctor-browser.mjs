@@ -329,7 +329,9 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
       if (req.url().endsWith('/proctor')) requests.push(req.postDataJSON());
     });
     const visibility = state => page.evaluate(value => {
-      Object.defineProperty(document, 'visibilityState', {configurable:true, get:()=>value});
+      // Keep both browser properties in sync for the companion policy stream.
+      Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>value});
+      Object.defineProperty(document,'hidden',{configurable:true,get:()=>value==='hidden'});
       document.dispatchEvent(new Event('visibilitychange'));
     },state);
     // Exercise the same browser event sequence as tablet zoom, scroll or leaving fullscreen.
@@ -380,10 +382,7 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('dialog.sp-proctor-dialog[open]').count(), 1);
 
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'visible'});
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
+    await visibility('visible');
     await page.locator('[data-resume-lock]').click();
     await page.waitForFunction(() => !document.body.dataset.examVeiled);
     assert.equal(await page.locator('[data-proctor-pill]').getAttribute('data-strikes'), '1');
@@ -421,10 +420,7 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     await page.waitForTimeout(980);
 
     // Strike 3: 3rd screen switch -> immediate server-authoritative forced auto-submission -> Result screen!
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'});
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
+    await visibility('hidden');
 
     await page.locator('[data-page="result"]').waitFor({timeout: 8000});
     const resultText = await page.locator('.sp-result-head .sp-sub').textContent();
