@@ -1,4 +1,5 @@
 // Development-only server. API responses are generated in memory from test fixtures.
+import {mistakeView} from '../../homework-server/mistakes-query.mjs';
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname, resolve, sep} from 'node:path';
@@ -208,8 +209,12 @@ function fixture(url,role){
   if(path==='/api/quest/companion-outfit')return {outfit:null};
   if(path==='/api/homework/companion/position')return {position:null};
   if(path==='/api/homework/self-practice/recall/agenda')return {items:[]};
-  if(path==='/api/homework/learning')return {assignments,submissions:role==='teacher'?submissions.map(s=>({...s,studentId:'bookself:'+s.studentId})):submissions,classes:role==='teacher'?classes():classes().slice(0,1),students:role==='teacher'?studentMemberships:[student],
+  if(path==='/api/homework/learning'){
+    const payload={assignments,submissions:role==='teacher'?submissions.map(s=>({...s,studentId:'bookself:'+s.studentId})):submissions,classes:role==='teacher'?classes():classes().slice(0,1),students:role==='teacher'?studentMemberships:[student],
     mistakes:data.mistakes.filter(m=>role==='teacher'||m.studentId===student.id).map(m=>({...m,topic:m.libraryUnit||'2.3',lessonReference:{unit:'micro-unit-2',topic:m.libraryUnit||'2.3'}})),insights:[]};
+    return role!=='teacher'&&url.searchParams.get('view')==='mistakes'&&url.searchParams.get('mistakeBook')==='1'
+      ?mistakeView(payload,{...student,role:'student'}):payload;
+  }
   if(path==='/api/homework/assignments')return {assignments};
   if(path==='/api/homework/submissions')return {submissions};
   if(path==='/api/homework/classes')return {classes:role==='teacher'?classes():classes().slice(0,1)};

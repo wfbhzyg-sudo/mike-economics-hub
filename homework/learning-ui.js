@@ -1,7 +1,7 @@
 import {mountStudio,mistakeCard,bucket,rankPending} from './mistake-studio.js';
 import {source as origin,returnToSource} from './student-navigation.js';
 import {showTeacherClips} from './teacher-voice.js';
-import {mountVoice} from './voice-correction.js?v=feedback-20261217';
+import {mountDeferredVoice as mountVoice} from './voice-correction.js?v=flow-1220';
 import {prepareCorrectionInk} from './ink-export.js';
 import {confirmAction, openWorkspaceDialog} from './workspace-dialogs.js';
 import {showCorrectionHistory} from './student-correction-history.js';
@@ -13,7 +13,7 @@ import {unitCourse} from './subject-catalog.js';
 import {verificationMarkup} from './learning-evidence.js';
 import {renderBookmarks} from './study-workflow.js';
 import {assignmentCourse,courseLabel,coursesFor,selectedCourse,rememberCourse} from './course-scope.js';
-import {mountInk} from './ink.js';
+import {readMistakes} from './mistake-data.js';
 import {mountLessonLinks} from './lesson-panel.js';
 import {pendingDestination,mistakeNavigation,matchingMistakes,mistakeTopic,needsVerification} from './mistake-navigation.js';
 import {correctionPauseMessage,correctionBlockReason,correctionDeadlineLabel,feedbackMarkup,feedbackTitle,splitChoiceCorrection,joinChoiceCorrection,correctionLetters,validCorrectionChoice} from './choice-correction.js';
@@ -59,7 +59,7 @@ export function createLearningUI(ctx){
   function changed(){done=false;dirty=true;change++;finalId=crypto.randomUUID();mutationId=crypto.randomUUID();cache();clearTimeout(timer);setStatus(up.busy()?'正在添加订正附件…':'有更改，正在保存订正草稿…');if(!up.busy()&&!conflict)timer=setTimeout(()=>save().catch(handleError),900);}
   async function showConflict(){
     conflict=true;clearTimeout(timer);sync.hidden=false;sync.textContent='比较作答';setStatus('另一台设备也修改了这道题。你在这里的作答已保留，请选择要继续的内容。');
-    let current,currentNote;try{current=(await api(endpoint+'/draft')).draft;currentNote=(await api('learning?mistakeBook=1')).mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(row=>row.assignmentId===m.assignmentId&&row.questionId===m.questionId);}catch(e){setStatus(e.message+' 本页内容已保留，请暂时不要关闭页面。');return;}
+    let current,currentNote;try{current=(await api(endpoint+'/draft')).draft;currentNote=(await readMistakes(state.user,api,{fresh:true})).mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(row=>row.assignmentId===m.assignmentId&&row.questionId===m.questionId);}catch(e){setStatus(e.message+' 本页内容已保留，请暂时不要关闭页面。');return;}
     if(!form.isConnected)return;
     const local=snapshot();
     const labels=[['这台设备',local.correction,local.note,local.files?.length||0,local.audioClips.length],
@@ -196,15 +196,17 @@ export function createLearningUI(ctx){
     const endpoint='mistakes/'+encodeURIComponent(assignmentId)+'/'+encodeURIComponent(questionId);
     main.innerHTML=`<section class="paper">${head('','第 '+questionId+' 题 · 订正记录','',link('result/'+encodeURIComponent(submissionId),'返回作业回顾'))}<div data-archived-history></div></section>`;
     await showCorrectionHistory($('[data-archived-history]'),endpoint,{...ctx,submissionId,revisionAction:async entry=>{
-      const data=await load('learning?mistakeBook=1');
+      const data=await readMistakes(state.user,api,{fresh:true});
       const current=data?.mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(m=>
         m.assignmentId===assignmentId&&m.questionId===questionId&&m.submissionId===submissionId);
       return revisionAction(current,entry);
     }});return;
   }
   if(assignmentId==='bookmarks'&&!questionId)return renderBookmarks(ctx);
-  const data=await load('learning?mistakeBook=1'+(!assignmentId?'&reviewTools=1':''));if(!data)return;
-  window.dispatchEvent(new CustomEvent('student:mistakes-data',{detail:data.mistakes}));
+  const version=state.routeVersion;
+  const data=ctx.mistakeData||await readMistakes(state.user,api,{fresh:mode==='edit'});
+  if(version!==state.routeVersion)return;
+  if(!ctx.mistakeData)window.dispatchEvent(new CustomEvent('student:mistakes-data',{detail:data.mistakes}));
   const requested=!ctx.onCorrectionSaved&&!mode&&assignmentId&&questionId
     &&data.mistakes.flatMap(m=>[m,...(m.occurrences||[])]).find(m=>m.assignmentId===assignmentId&&m.questionId===questionId);
   if(assignmentId&&questionId&&!requested){
@@ -214,10 +216,13 @@ export function createLearningUI(ctx){
       main.innerHTML=`<section class="paper">${head('','订正记录','',link('mistakes','返回错题集'))}<div data-archived-history></div></section>`;
       await showCorrectionHistory($('[data-archived-history]'),endpoint,ctx);return;
     }
-    const v=state.routeVersion,{draft:remote}=await api(endpoint+'/draft');
+    const v=state.routeVersion;
+    main.innerHTML='<div class="correction-loading" role="status">读取订正草稿…</div>';
+    const {draft:remote}=await api(endpoint+'/draft');
+    if(v!==state.routeVersion||!main.isConnected)return;
     const cacheKey=`hw-correction:${state.user.id}:${assignmentId}:${questionId}`;let cached;try{cached=JSON.parse(sessionStorage.getItem(cacheKey)||'null');}catch{}
     const initial=cached||(!remote?.cleared&&remote)||{correction:'',note:m.note,status:m.status==='verified'?'review':m.status,files:[]};
-    const latestCorrection=m.corrections.at(-1);await Promise.allSettled((initial.files||[]).map(id=>metadata([id])));if(v!==state.routeVersion)return;
+    const latestCorrection=m.corrections.at(-1);
     const allRows=data.mistakes.flatMap(x=>[x,...(x.occurrences||[])]);
     const paperQueue=allRows.filter(x=>x.assignmentId===m.assignmentId);
     const route=x=>'mistakes/'+encodeURIComponent(x.assignmentId)+'/'+encodeURIComponent(x.questionId);
@@ -302,6 +307,15 @@ export function createLearningUI(ctx){
     }
     if(m.correctionDueAt&&!state.user.correctionSubmissionsPaused)scheduleDeadline();
     let autosave,correctionInk,inkReady,attachedInk,disposedInk=false;const up=uploadWidget($('#correction-upload'),'submission',initial.files||[],()=>autosave?.changed(),endpoint);bindPreviews();
+    if(initial.files?.length){
+      const upload=$('#correction-upload');
+      upload.classList.add('loading-files');
+      // Keep all attachment IDs in the widget and autosave while previews arrive.
+      void metadata(initial.files).catch(()=>Promise.allSettled(initial.files.map(id=>metadata([id])))).then(()=>{
+        if(v!==state.routeVersion||!upload.isConnected)return;
+        upload.classList.remove('loading-files');up.refresh();bindPreviews();
+      });
+    }
     const modes=document.createElement('div');modes.className='correction-modes';modes.setAttribute('role','group');modes.setAttribute('aria-label','订正方式');
     form.elements.correction.closest('label').before(modes);
     const tools=document.createElement('div');tools.className='vc-tools';
@@ -336,6 +350,10 @@ export function createLearningUI(ctx){
     let preferred;
     try{preferred=localStorage.getItem(pref);}catch{}
     async function mountSheet(){
+      host.innerHTML='<div class="correction-loading" role="status">打开手写纸面…</div>';
+      const {mountInk}=await import('./ink.js');
+      if(disposedInk||!host.isConnected)return;
+      host.replaceChildren();
       const scope={assignmentId:m.assignmentId,questionId:m.questionId,...(m.source==='mock'?{mockCorrection:'1'}:{correctionId:m.submissionId})};
       const sheet=await mountInk(host,{api,post,put,userId:state.user.id,desk:true,scope,
         onStatus:message=>{if(studio)autosave.inkStatus(message);},
@@ -384,7 +402,7 @@ export function createLearningUI(ctx){
       if(bubble.contains(photos))inkPanel.after(photos);
       photos.hidden=mode!=='photo';photos.open=mode==='photo';inkPanel.hidden=!ink;voice.show(mode==='voice');
       textField.hidden=mode!=='text'||!!form.querySelector('.frq-parts');
-      if(ink&&!inkReady)inkReady=mountSheet().catch(e=>{inkReady=null;toast(e.message);});
+      if(ink&&!inkReady)inkReady=mountSheet().catch(e=>{inkReady=null;host.replaceChildren();toast(e.message);});
     }
     for(const [mode,name] of [['ink','手写纸面'],['text','文字输入'],['photo','拍照上传'],['voice','语音订正']]){
       const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.mode=mode;
@@ -617,7 +635,7 @@ export function createLearningUI(ctx){
             if(!sameView())return;
             const byId=new Map(updates.map(r=>[r.id,r]));
             if(waiting.some(v=>byId.get(v.id)?.revision!==v.revision||byId.get(v.id)?.status!==v.status)){
-              const fresh=await api('learning?mistakeBook=1');
+              const fresh=await readMistakes(state.user,api,{fresh:true});
               if(sameView()){data.mistakes=fresh.mistakes;setTopicChoices();draw();}
               return;
             }
@@ -647,7 +665,7 @@ export function createLearningUI(ctx){
   const filters=[...courseControls,assignmentControl,startTopic,$('#mistake-search'),$('#mistake-state'),$('#clear-mistake-filters')].filter(Boolean);
   async function refreshRows(){
     try{
-      const fresh=await api('learning?mistakeBook=1');if(closed)return;
+      const fresh=await readMistakes(state.user,api,{fresh:true});if(closed)return;
       data.mistakes=fresh.mistakes;needsRefresh=false;setTopicChoices();draw();
     }catch(e){if(!closed){needsRefresh=true;draw();toast(e.message);}}
   }
@@ -752,7 +770,7 @@ export function createLearningUI(ctx){
         updateQueue=null;host.innerHTML='<p role="status">正在打开原题与订正…</p>';
         selectRow(route.split('/').slice(0,3).join('/'));
         const topicQueue=selectedQueue(a,q),last=round&&topicQueue.at(-1)?.assignmentId===a&&topicQueue.at(-1)?.questionId===q;
-        const child=createLearningUI({...ctx,main:host,state:local,studio:true,topicQueue,topicLabel:queueLabel(),finishTopic:last,onQueueReady:fn=>{updateQueue=fn;if(!round)fn(selectedQueue(a,q),queueLabel(),false);},go:r=>void open(r).catch(e=>toast(e.message)),link:(r,t,c)=>r==='mistakes'?'<button type="button" class="secondary" data-inline-close>返回列表</button>':link(r,t,c),onCorrectionSaved:async(next,mode)=>{if(closed||active?.host!==host||version!==local.routeVersion)return;
+        const child=createLearningUI({...ctx,main:host,state:local,studio:true,mistakeData:data,topicQueue,topicLabel:queueLabel(),finishTopic:last,onQueueReady:fn=>{updateQueue=fn;if(!round)fn(selectedQueue(a,q),queueLabel(),false);},go:r=>void open(r).catch(e=>toast(e.message)),link:(r,t,c)=>r==='mistakes'?'<button type="button" class="secondary" data-inline-close>返回列表</button>':link(r,t,c),onCorrectionSaved:async(next,mode)=>{if(closed||active?.host!==host||version!==local.routeVersion)return;
           active.saved=true;
           const current=topicQueue.find(x=>x.assignmentId===a&&x.questionId===q);
           if(current)current.roundSubmitted=true;

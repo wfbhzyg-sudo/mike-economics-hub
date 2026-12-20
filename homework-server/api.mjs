@@ -72,6 +72,7 @@ import {visibleQuestions, offlineResultQuestions, publishedResult, mistakeRows, 
 import {buildInsightFacts, canViewReport, draftInsight, insightData, insightScope, insightVersion, publishTarget} from './insights.mjs';
 import {exportWork} from './export.mjs';
 import {assignmentAudience,studentCanAccessAssignment,audienceSql} from './assignment-audience.mjs';
+import {compactMistakeRequest,readLearningSources,mistakeView} from './mistakes-query.mjs';
 import {audienceClasses} from '../homework/assignment-audience.js';
 import {captureRecipients,assignmentRoster,rosterCounts} from './roster.mjs';
 import {capturePaper,paperOf,questionLocation} from './paper.mjs';
@@ -1224,8 +1225,11 @@ export async function createHomework({externalAuth} = {}) {
         return (json(res,await classTopicMarks(db,user.id,cls,input.ids)),true);
       }
       if(route[0]==='learning'&&method==='GET'){
-        const work=await accessibleWork(),classes=await availableClasses();
-        const reviews=await correctionReview.reviews(user.role==='teacher'?{teacherId:user.id}:{studentId:user.id});
+        const compact=compactMistakeRequest(user,url.searchParams);
+        const book=url.searchParams.get('mistakeBook')==='1';
+        const {work,classes,reviews,privateDrafts,notes,links,attempts,reports}=await readLearningSources({
+          user,db,accessibleWork,availableClasses,correctionReview,book,compact,
+        });
         const submissions=applyRecovery(work.submissions,reviews,work.assignments);
         const grades=new Map(submissions.map(s=>[s.id,s.publishedGrade]));
         const reviewMap=new Map(reviews.map(r=>[JSON.stringify([r.submissionId,r.questionId]),r]));
@@ -1241,16 +1245,17 @@ export async function createHomework({externalAuth} = {}) {
         if(user.role==='teacher')for(const a of assignments)for(const u of a.recipients?.students||[])if(!students.some(s=>s.id===u.id))students.push({...u,historical:true});
         for(const x of submissions)if(user.role==='teacher'&&!students.some(u=>u.id===x.studentId))students.push({id:x.studentId,name:users.find(u=>u.id===x.studentId)?.name||'学生',classIds:x.classIds||[],historical:true});
         await addHomerooms(students);
-        const privateDrafts=user.role==='student'?await db.find('mistake-draft',{studentId:user.id}):[];
-        const notes=await db.find('mistake-note',user.role==='student'?{studentId:user.id}:{assignmentId:assignments.map(a=>a.id)});
-        let mistakes=mistakeRows(work.submissions,assignments,notes,await db.find('review-links',{assignmentId:assignments.map(a=>a.id)}))
-          .map(m=>({...m,draftUpdatedAt:privateDrafts.find(d=>d.assignmentId===m.assignmentId&&d.questionId===m.questionId&&!d.cleared)?.updatedAt||null}));
-        mistakes=mistakes.map(verified);
-        if(user.role==='student'&&url.searchParams.get('mistakeBook')==='1'){
-          const attempts=await db.find('self-practice-attempt',{studentId:user.id,status:'submitted'});
+        const draftTimes=new Map();
+        for(const d of privateDrafts){
+          const key=JSON.stringify([d.assignmentId,d.questionId]);
+          if(!d.cleared&&!draftTimes.has(key))draftTimes.set(key,d.updatedAt);
+        }
+        let mistakes=mistakeRows(work.submissions,assignments,notes,links)
+          .map(m=>verified({...m,draftUpdatedAt:draftTimes.get(JSON.stringify([m.assignmentId,m.questionId]))||null}));
+        if(user.role==='student'&&book){
           mistakes=groupMistakes([...mistakes,...mockMistakes(attempts,notes,privateDrafts).map(verified)]);
         }
-        const insights=user.role==='student'?(await db.find('insight-report',{studentId:user.id})).filter(r=>r.status==='published'&&r.audience?.kind==='student').map(r=>({id:r.id,scope:r.scope,dataVersion:r.dataVersion,templateVersion:r.templateVersion,headline:r.headline,stats:r.stats,metrics:r.metrics,evidence:r.evidence,status:r.status,source:r.source,observations:r.observations,nextSteps:r.nextSteps,limitations:r.limitations,publishedAt:r.publishedAt})).slice(0,3):[];
+        const insights=user.role==='student'?reports.filter(r=>r.status==='published'&&r.audience?.kind==='student').map(r=>({id:r.id,scope:r.scope,dataVersion:r.dataVersion,templateVersion:r.templateVersion,headline:r.headline,stats:r.stats,metrics:r.metrics,evidence:r.evidence,status:r.status,source:r.source,observations:r.observations,nextSteps:r.nextSteps,limitations:r.limitations,publishedAt:r.publishedAt})).slice(0,3):[];
         if(user.role==='student' && url.searchParams.get('view')==='home'){
           const progress=mistakes.map(progressCard);
           const counts=url.searchParams.get('mistakeBook')==='1'?{pendingCount:pendingGroupCount(mistakes)}:{};
@@ -1264,6 +1269,10 @@ export async function createHomework({externalAuth} = {}) {
             COUNT(*) FILTER (WHERE kind='correction-book' AND data->>'archivedAt' IS NULL)::int AS books
             FROM ${db.table} WHERE kind IN ('question-bookmark','correction-book') AND data->>'studentId'=$1`,[user.id]);
           reviewTools=rows[0];
+        }
+        if(compact){
+          res.setHeader('Cache-Control','private, no-store');
+          return (json(res,mistakeView({classes,assignments,mistakes,reviewTools},user)),true);
         }
         const assignmentIndex=new Map(assignments.map(a=>[a.id,a]));
         const performance=user.role==='student'&&url.searchParams.get('performance')==='1'?await performanceOf(work,classes,mistakes,submissions):undefined;

@@ -253,6 +253,7 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
       Object.assign(item,note,{progressStatus:'review',verification});
       return r.fulfill({json:{note,verification}});
     });
+    await p.evaluate(()=>window.dispatchEvent(new Event('student:correction')));
     await click('.v2-context a');await l('[data-focus-copy]:has-text("2 题待订正")').waitFor();
     await click('#topic-start');
     await l('.correction-question-nav[data-position="1 / 2"]').waitFor({state:'attached'});

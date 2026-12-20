@@ -3093,3 +3093,15 @@ body[data-student-v2] #main #v2-filters [data-reset-category] {
   body[data-student-v2] #main #v2-filters :is(select,button){min-height:44px!important}
   body[data-student-v2] #main dialog.cb-dialog[data-step=choose] [data-start]{width:100%}
 }
+
+body[data-student-v2] .correction-loading,
+body[data-student-v2] .loading-files .file-list:empty {
+  min-height:9rem;
+  padding:18px;
+  color:var(--navy);
+  border-radius:12px;
+  background:linear-gradient(#e7eef4,#e7eef4) 18px 60px / 72% 12px no-repeat,
+    linear-gradient(#e7eef4,#e7eef4) 18px 92px / 46% 12px no-repeat,#f7f9fb;
+}
+body[data-student-v2] .v3-host > .correction-loading {min-height:clamp(14rem,48vh,36rem)}
+

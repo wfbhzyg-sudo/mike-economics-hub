@@ -112,6 +112,8 @@ try {
   check("teacher login", () => assert.ok(true));
   await student.request("classes", "GET", undefined, 401);
   await student.request('student-home','GET',undefined,401);
+  await student.request('learning?mistakeBook=1&view=mistakes','GET',undefined,401);
+  await teacher.request('learning?mistakeBook=1&view=mistakes','GET',undefined,403);
   await teacher.request('student-home','GET',undefined,403);
   check("anonymous data denied", () => assert.ok(true));
   const cls = (
@@ -538,6 +540,15 @@ try {
     const [cards,submissions,classes,agenda,learning,book]=await Promise.all([
       'assignments?view=cards','submissions?view=cards','classes','student-agenda','learning?view=home','learning?view=home&mistakeBook=1'
     ].map(path=>who.request(path)));
+    const [full,compact]=await Promise.all(['learning?mistakeBook=1&reviewTools=1','learning?mistakeBook=1&reviewTools=1&view=mistakes'].map(path=>who.request(path)));
+    check('Private mistake view matches authorized book and omits submissions for '+name,()=>{
+      assert.deepEqual(Object.keys(compact).sort(),['assignments','classes','mistakes','reviewTools']);
+      for(const key of ['classes','mistakes','reviewTools'])assert.deepEqual(compact[key],full[key]);
+      assert.deepEqual(compact.assignments.map(a=>a.id),full.assignments.map(a=>a.id));
+      compact.assignments.forEach((a,i)=>{for(const [key,value] of Object.entries(a))assert.deepEqual(value,full.assignments[i][key],key);});
+      assert(!JSON.stringify(compact).includes('"rubricSnapshot"'));
+      assert(JSON.stringify(compact).length<JSON.stringify(full).length);
+    });
     check('Student startup matches authorized projections for '+name,()=>{
       assert.equal(home.userId,agenda.userId);
       assert.deepEqual(home.assignments,cards.assignments);

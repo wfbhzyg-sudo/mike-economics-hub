@@ -1,6 +1,6 @@
 import {restoreSource} from './student-navigation.js';
 import {showFeedback} from './teacher-voice.js';
-import {studentShell,studentPages} from './student-v2.js?v=buttons-1218';
+import {studentShell,studentPages} from './student-v2.js?v=flow-1220';
 import {bindWeekly,weeklyEnabled} from './weekly-schedule.js';
 import {windowClosed,deadlineText} from './late-window.js';
 import {mountCalculatorButton} from './calculator-button.js';
@@ -611,7 +611,7 @@ function uploadWidget(root, purpose, initial = [], onChange = () => {}, context=
   input.onchange=()=>upload([...input.files]);if(camera)camera.onchange=()=>upload([...camera.files]);
   zone.ondragover=e=>{e.preventDefault();zone.classList.add('dragging');};zone.ondragleave=()=>zone.classList.remove('dragging');zone.ondrop=e=>{e.preventDefault();zone.classList.remove('dragging');upload([...e.dataTransfer.files]);};
   queue.draw();
-  return {append(file,replaceId){if(queue.busy)throw Error('请等待当前上传完成');const previous=ids.indexOf(replaceId);if(previous<0&&ids.length>=20||ids.reduce((n,id,i)=>n+(i===previous?0:state.files.get(id)?.pages||1),0)+file.pages>20)throw Error('作答附件最多 20 页');state.files.set(file.id,file);if(previous<0)ids.push(file.id);else ids[previous]=file.id;draw();notify();},replaceIds(next){if(queue.busy||queue.pending.length)throw Error("请先处理上传队列");ids.splice(0,ids.length,...next);draw();notify();},ids:()=>ids,busy:()=>queue.busy,pending:()=>queue.pending.length,discardQueue:()=>{if(queue.busy)throw Error('请等待附件处理完成后再切换版本。');queue.pending=[];uploadQueues.delete(key);}};
+  return {refresh:draw,append(file,replaceId){if(queue.busy)throw Error('请等待当前上传完成');const previous=ids.indexOf(replaceId);if(previous<0&&ids.length>=20||ids.reduce((n,id,i)=>n+(i===previous?0:state.files.get(id)?.pages||1),0)+file.pages>20)throw Error('作答附件最多 20 页');state.files.set(file.id,file);if(previous<0)ids.push(file.id);else ids[previous]=file.id;draw();notify();},replaceIds(next){if(queue.busy||queue.pending.length)throw Error("请先处理上传队列");ids.splice(0,ids.length,...next);draw();notify();},ids:()=>ids,busy:()=>queue.busy,pending:()=>queue.pending.length,discardQueue:()=>{if(queue.busy)throw Error('请等待附件处理完成后再切换版本。');queue.pending=[];uploadQueues.delete(key);}};
 }
 function skillOptions(skill,allowGraph=true){
  return [['','未指定'],['1','原理与模型'],['2','解读'],['3','分析推演'],['4','绘图']].filter(([key])=>key!=='4'||allowGraph)
@@ -1437,7 +1437,7 @@ function routeTools(route) {
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
   if (route==='self-practice') return import('./self-practice.js?v=guard-1220');
   if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=guard-1220');
-  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=buttons-1218');
+  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=flow-1220');
   return null;
 }
 async function render(scroll = true, opening=null) {

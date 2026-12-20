@@ -25,7 +25,7 @@ export function reviewRosterOrigin(route) {
 
 // Restore the per-submission assignment reference from this same, freshly authorized response.
 export function learningPath(path) {
-  if(!/^learning(?:\?|$)/.test(path) || path.includes('view=home'))return path;
+  if(!/^learning(?:\?|$)/.test(path) || path.includes('view=home') || path.includes('view=mistakes'))return path;
   return path+(path.includes('?')?'&':'?')+'assignmentRefs=1';
 }
 export function restoreLearningReferences(data) {

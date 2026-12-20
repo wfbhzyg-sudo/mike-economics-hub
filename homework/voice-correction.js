@@ -59,14 +59,37 @@ export function renderVoices(host,clips=[],{query='',edit,remove,caption='语音
  return release;
 }
 
-export function mountVoice(tools,{initial=[],csrf,api,changed,blocked,teacher=false}){
+// The studio observes the clip list even before a learner opens the microphone.
+export function mountDeferredVoice(tools,options){
  style();
- const clips=structuredClone(initial),host=document.createElement('section');
+ if(options.initial?.length)return mountVoice(tools,options);
+ const host=document.createElement('section');
+ host.className='vc-editor';host.hidden=true;
+ host.innerHTML='<div class="vc-clips"></div>';
+ tools.after(host);
+ let recorder;
+ function ensure(){
+   if(!recorder){host.hidden=false;recorder=mountVoice(tools,options,host);}
+   return recorder;
+ }
+ return {
+   show(on){if(on)ensure();recorder?.show(on);},
+   busy:()=>recorder?.busy()||false,flush:()=>recorder?.flush(),
+   snapshot:()=>recorder?.snapshot()||[],replace:next=>ensure().replace(next),
+   destroy:()=>recorder?.destroy()
+ };
+}
+
+export function mountVoice(tools,{initial=[],csrf,api,changed,blocked,teacher=false},shell){
+ style();
+ const clips=structuredClone(initial),host=shell||document.createElement('section');
+ const children=shell?[...shell.children]:[];
  host.className='vc-editor';
  host.innerHTML=`<div class="vc-actions" hidden><button type="button" class="vc-hold">${mic}按住 说话</button><button type="button" class="vc-lock" aria-label="锁定录音">${lock}</button><button type="button" class="vc-toggle">${mic}<span>点击开始录音</span></button></div>
  <div class="vc-hud" hidden><div class="vc-wave">${'<i></i>'.repeat(20)}</div><b></b><p></p><div hidden><button type="button" data-cancel>${cancel}取消</button><button type="button" data-finish>完成录音</button></div></div>
  <small role="status"></small><div class="vc-clips"></div>`;
- tools.after(host);
+ if(shell)host.querySelector('.vc-clips').replaceWith(...children);
+ else tools.after(host);
  const $=s=>host.querySelector(s),actions=$('.vc-actions'),hold=$('.vc-hold'),toggle=$('.vc-toggle'),lockKey=$('.vc-lock'),hud=$('.vc-hud'),message=$('small');
  const manual=$('[data-finish]').parentElement,lines=[...host.querySelectorAll('i')],area=$('.vc-clips');
  let job,disposed=false,uploading=false,release,settle;

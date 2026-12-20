@@ -168,7 +168,7 @@ function openReceipt({id,mock,main,api,post,state,h,trigger}){
   const path=mock?'self-practice/result/':'result/';
   foot.innerHTML='<a href="#'+path+key+'">查看完整原卷</a>';
   Promise.all([api(mock?'self-practice/attempts/'+key+'/result':'submissions/'+key+'?receipt=1',{signal:abort.signal}),
-    api(mock?'learning?mistakeBook=1':'learning?view=home',{signal:abort.signal}).catch(()=>({mistakes:[]}))]).then(([data,progress])=>{
+    api(mock?'learning?mistakeBook=1&view=mistakes':'learning?view=home',{signal:abort.signal}).catch(()=>({mistakes:[]}))]).then(([data,progress])=>{
     if(!dlg.open)return;
     const s=data.submission||data.attempt,g=mock?s.result:s.publishedGrade,a=s.assignment||state.assignments.find(x=>x.id===s.assignmentId)||{};
     const aid=mock?id:s.assignmentId, questions=g?.questions||[], max=g?.maxPoints??questions.reduce((n,q)=>n+q.maxPoints,0);
