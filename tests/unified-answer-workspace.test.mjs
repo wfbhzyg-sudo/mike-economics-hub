@@ -180,7 +180,7 @@ test('MCQ/Mixed exam-mode proctor endpoint deduplicates episodes, preserves save
     await call(handler, student, 'mcq/attempt/exam-mix-1/proctor', 'POST', {
       episodeId: 'ep-one',
       reason: 'visibility',
-      awayMs: 1400,
+      awayMs: 1600,
     })
   ).value;
   assert.equal(strike1.switchCount, 1);
@@ -190,7 +190,7 @@ test('MCQ/Mixed exam-mode proctor endpoint deduplicates episodes, preserves save
     await call(handler, student, 'mcq/attempt/exam-mix-1/proctor', 'POST', {
       episodeId: 'ep-one',
       reason: 'visibility',
-      awayMs: 1400,
+      awayMs: 1600,
     })
   ).value;
   assert.equal(strike1Dup.switchCount, 1);
@@ -213,19 +213,27 @@ test('MCQ/Mixed exam-mode proctor endpoint deduplicates episodes, preserves save
   const strike2 = (
     await call(handler, student, 'mcq/attempt/exam-mix-1/proctor', 'POST', {
       episodeId: 'ep-two',
-      reason: 'window_blur',
-      awayMs: 950,
+      reason: 'visibility',
+      awayMs: 1950,
     })
   ).value;
   assert.equal(strike2.switchCount, 2);
   assert.equal(strike2.forcedSubmitted, false);
 
+  for (const [reason, awayMs] of [['visibility', 1499], ['fullscreen_exit', 9000], ['split_screen', 3000], ['window_blur', 5000]]) {
+    const {value:ignored} = await call(handler,student,'mcq/attempt/exam-mix-1/proctor','POST',
+      {episodeId:'skip-'+reason,reason,awayMs});
+    assert.equal(ignored.ignored,true);
+    assert.equal(ignored.switchCount,2);
+    assert.equal(ignored.forcedSubmitted,false);
+  }
+
   // Strike 3 carries unsaved latest FRQ edit -> server merges it and force-submits!
   const strike3 = (
     await call(handler, student, 'mcq/attempt/exam-mix-1/proctor', 'POST', {
       episodeId: 'ep-three',
-      reason: 'split_screen',
-      awayMs: 600,
+      reason: 'visibility',
+      awayMs: 1600,
       answers: {'1': 'B'},
       responses: {'2': {text: 'Final unsaved FRQ explanation before 3rd switch.', files: ['frq-photo']}},
     })

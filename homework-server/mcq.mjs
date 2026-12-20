@@ -1,3 +1,4 @@
+import {confirmedExamSwitch} from '../homework/exam-visibility.js';
 import {lectureReceipts} from './lecture-desk.mjs';
 import {windowClosed} from '../homework/late-window.js';
 import {applyWeeklyHomework,saveSchedule} from './weekly-homework.mjs';
@@ -122,8 +123,9 @@ export function createMCQ({db,files,decrypt,requireAssignment,queueGrade,effecti
      }
      const episodeId=String(b?.episodeId||'').trim().slice(0,80);
      assert(episodeId.length>=4,'缺少切屏事件编号',400);
-     const reason=String(b?.reason||'visibility').trim().slice(0,40)||'visibility';
-     const awayMs=Math.max(0,Math.min(86_400_000,Math.round(Number(b?.awayMs)||0)));
+     if(!confirmedExamSwitch(b))return {...normalizeProctor(t?.proctor),ignored:true,forcedSubmitted:false};
+     const reason=b.reason;
+     const awayMs=Math.min(86_400_000,Math.floor(b.awayMs));
      const prior=await db.latestReceipt(scope,c);
      const policy=assignmentState(current,await effectiveZeros(prior,[current],c));
      const zeroRetryOf=t?.zeroRetryOf||(!t&&policy.zeroRetryOf);

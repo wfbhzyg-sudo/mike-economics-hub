@@ -1,3 +1,4 @@
+import {confirmedExamSwitch} from '../homework/exam-visibility.js';
 import {notifyMockChange} from './closed-book.mjs';
 import {mockTasks} from './mock-tasks.mjs';
 import {personalPaper,personalEvidence,practiceLevels} from './personal-paper.mjs';
@@ -231,9 +232,10 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       }
       const episodeId = String(body?.episodeId || '').trim().slice(0, 80);
       assert(episodeId.length >= 4, '缺少切屏事件编号', 400);
-      const reason = String(body?.reason || 'visibility').trim().slice(0, 40) || 'visibility';
-      const awayMs = Math.max(0, Math.min(86_400_000, Math.round(Number(body?.awayMs) || 0)));
       const currentProctor = normalizeProctor(attempt.proctor);
+      if (!confirmedExamSwitch(body)) return {...currentProctor, ignored: true, forcedSubmitted: false};
+      const reason = body.reason;
+      const awayMs = Math.min(86_400_000, Math.floor(body.awayMs));
       const existingIdx = currentProctor.events.findIndex((e) => e.id === episodeId);
 
       let events = [...currentProctor.events];

@@ -1,6 +1,6 @@
 import {windowClosed,deadlineText} from './late-window.js';
 import {requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
-import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js';
+import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js?v=guard-1220';
 import {removeClosedDialog} from './workspace-dialogs.js';
 import {mergeDraft,compareDraft,attachments,attemptDrafts} from './attempt-sync.js';
 import {paperDownload} from './paper-download.js';

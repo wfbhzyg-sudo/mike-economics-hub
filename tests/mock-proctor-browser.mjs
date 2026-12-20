@@ -162,6 +162,8 @@ window.addEventListener('hashchange', routeNow);
 await routeNow();
 </script></body></html>`;
 
+// Simulate transient service failures independently of the browser lifecycle.
+const unavailable = new Set();
 const server = http.createServer(async (req, res) => {
   const parsed = new URL(req.url, 'http://127.0.0.1');
   const path = parsed.pathname;
@@ -177,11 +179,15 @@ const server = http.createServer(async (req, res) => {
       return json(res, {classes: [{id: classId, name: 'AP 微观一班', course: 'micro', managed: true}]});
     }
     if (path.startsWith('/api/homework/')) {
+      if (unavailable.has(path.split('/').at(-1))) {
+        req.resume();
+        return json(res, {error: '暂时无法连接'}, 503);
+      }
       const actor = req.headers['x-actor'] === 'teacher' ? teacher : student;
       const route = path.slice('/api/homework/'.length).split('/').map(decodeURIComponent);
       if (route[0] === 'companion' && route[1] === 'exam-events') {
         res.writeHead(200, {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store'});
-        res.write('event: change\ndata: {}\n\n');
+        res.write('event: change\ndata: {}\n\nevent: lesson\ndata: {}\n\n');
         return;
       }
       const ctx = {
@@ -270,6 +276,12 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
   try {
     const context = await browser.newContext({viewport, hasTouch});
     const page = await context.newPage();
+    // The fixture sends a lesson event after opening each policy stream.
+    await page.addInitScript(() => {
+      window.addEventListener('mike:lesson-change', () => { window.streamReady = true; });
+      window.addEventListener('offline', () => { window.streamReady = false; });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) window.streamReady = false; });
+    });
     const pageErrors = [];
     page.on('pageerror', (e) => pageErrors.push(e.message));
 
@@ -324,11 +336,67 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     assert.equal(await page.evaluate(() => document.body.dataset.examVeiled), 'true');
     await page.waitForFunction(() => !document.body.dataset.examVeiled);
 
-    // Strike 1: Simulate visibilitychange -> hidden (tab/app switch on iOS/Android/HarmonyOS/Windows)
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'});
-      document.dispatchEvent(new Event('visibilitychange'));
+    const requests = [];
+    page.on('request', req => {
+      if (req.url().endsWith('/proctor')) requests.push(req.postDataJSON());
     });
+    const reconnected = () => page.waitForFunction(() => window.streamReady && Array.isArray(window.mikeExam?.scopes), null, {timeout:5000});
+    const visibility = state => page.evaluate(value => {
+      // Keep both browser properties in sync for the companion policy stream.
+      Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>value});
+      Object.defineProperty(document,'hidden',{configurable:true,get:()=>value==='hidden'});
+      document.dispatchEvent(new Event('visibilitychange'));
+    },state);
+    const reload = async () => {
+      // WebKit fires a real visibilitychange while unloading. Restore its native
+      // properties first so companion listeners suspend instead of reconnecting.
+      await page.evaluate(() => { delete document.visibilityState; delete document.hidden; });
+      await page.reload();
+    };
+    // Exercise the same browser event sequence as tablet zoom, scroll or leaving fullscreen.
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('scroll'));
+      window.dispatchEvent(new Event('focus'));
+      document.hasFocus = () => false;
+      window.dispatchEvent(new Event('blur'));
+      for (const active of [true,false]) {
+        for (const key of ['fullscreenElement','webkitFullscreenElement'])
+          Object.defineProperty(document,key,{configurable:true,get:()=>active?document.documentElement:null});
+        document.dispatchEvent(new Event('fullscreenchange'));
+        document.dispatchEvent(new Event('webkitfullscreenchange'));
+      }
+    });
+    await page.waitForTimeout(250);
+    if (hasTouch) {
+      await page.setViewportSize({width:viewport.height,height:viewport.width});
+      await page.setViewportSize({width:Math.max(320,Math.round(viewport.width*.55)),height:viewport.height});
+      await page.setViewportSize(viewport);
+    }
+    await visibility('hidden');
+    await page.waitForTimeout(250);
+    await visibility('visible');
+    await reconnected();
+    await page.evaluate(()=>{window.dispatchEvent(new Event('offline'));window.dispatchEvent(new Event('online'))});
+    assert.equal(await page.locator('dialog.sp-proctor-dialog[open]').count(),0);
+    assert.equal(await page.evaluate(()=>document.body.dataset.examVeiled),undefined);
+    await reconnected();
+    await page.evaluate(id=>{
+      localStorage.setItem('sp:attempt:'+id,JSON.stringify({pendingEpisodes:[
+        {id:'blur-old',reason:'window_blur',awayMs:5000},
+        {id:'size-old',reason:'split_screen',awayMs:5000},
+        {id:'hidden-old',reason:'visibility',awayMs:8000,startedAt:1}
+      ]}));
+    },attemptId);
+    await visibility('hidden');
+    await reload();
+    await page.locator('[data-choice="A"]').waitFor();
+    assert.equal(await page.locator('[data-proctor-pill]').getAttribute('data-strikes'),'0');
+    assert.equal(requests.length,0);
+
+    await reconnected();
+    // One continuous background interval can only generate one episode.
+    await visibility('hidden');
+    await visibility('hidden');
     await page.locator('dialog.sp-proctor-dialog[open]').waitFor();
     assert.equal(await page.evaluate(() => document.body.dataset.examVeiled), 'true');
     assert.match(await page.locator('dialog.sp-proctor-dialog h2').textContent(), /第 1 \/ 3 次切屏/);
@@ -336,59 +404,48 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('dialog.sp-proctor-dialog[open]').count(), 1);
 
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'visible'});
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
+    await visibility('visible');
     await page.locator('[data-resume-lock]').click();
     await page.waitForFunction(() => !document.body.dataset.examVeiled);
     assert.equal(await page.locator('[data-proctor-pill]').getAttribute('data-strikes'), '1');
 
-    // Answer Question 1 = A
+    // Retry an interrupted answer save before going to the next question.
+    unavailable.add('answers');
     await page.locator('[data-choice="A"]').click();
+    await page.locator('[data-retry-save]').waitFor({state:'visible',timeout:5000});
+    unavailable.delete('answers');
+    await page.locator('[data-retry-save]').click();
     await page.waitForFunction(() => document.querySelector('[data-save]')?.textContent?.includes('已保存'));
     await page.locator('[data-next]').click();
 
-    // Wait >950ms so episode cooldown passes cleanly
-    await page.waitForTimeout(980);
-
-    // Strike 2: On touch tablet/phone test Split View horizontal shrink; on desktop test window blur
-    if (hasTouch && viewport.width >= 760) {
-      await page.setViewportSize({width: Math.round(viewport.width * 0.52), height: viewport.height});
-      await page.locator('dialog.sp-proctor-dialog[open]').waitFor();
-      assert.match(await page.locator('dialog.sp-proctor-dialog h2').textContent(), /第 2 \/ 3 次切屏/);
-      // Clicking resume while STILL in split-screen must keep exam locked & warn student
-      await page.locator('[data-resume-lock]').click();
-      assert.equal(await page.locator('dialog.sp-proctor-dialog[open]').count(), 1);
-      assert.match(await page.locator('[data-proctor-split-warn]').textContent(), /关闭分屏/);
-      // Restore full width -> resume succeeds!
-      await page.setViewportSize(viewport);
-      await page.locator('[data-resume-lock]').click();
-    } else {
-      await page.evaluate(() => {
-        window.dispatchEvent(new Event('focus'));
-        const orig = document.hasFocus.bind(document);
-        document.hasFocus = () => false;
-        window.dispatchEvent(new Event('blur'));
-        window.__restoreFocus = () => { document.hasFocus = orig; window.dispatchEvent(new Event('focus')); };
-      });
-      await page.locator('dialog.sp-proctor-dialog[open]').waitFor();
-      assert.match(await page.locator('dialog.sp-proctor-dialog h2').textContent(), /第 2 \/ 3 次切屏/);
-      await page.evaluate(() => window.__restoreFocus?.());
-      await page.locator('[data-resume-lock]').click();
-    }
+    // Losing the network cannot create another strike. Retrying after a lost response
+    // reuses the same episode ID, even across reload.
+    assert.equal(requests.length,1);
+    unavailable.add('proctor');
+    const interrupted = page.waitForResponse(r=>r.url().endsWith('/proctor') && r.status()===503);
+    await visibility('hidden');
+    await page.locator('dialog.sp-proctor-dialog[open]').waitFor();
+    await visibility('visible');
+    await page.locator('[data-resume-lock]').click();
     await page.waitForFunction(() => !document.body.dataset.examVeiled);
-    assert.equal(await page.locator('[data-proctor-pill]').getAttribute('data-strikes'), '2');
+    assert.equal(await page.locator('[data-proctor-pill]').getAttribute('data-strikes'),'2');
+    await page.waitForFunction(() => document.querySelector('[data-save]')?.textContent?.includes('已保存'));
+    await reconnected();
+    await interrupted;
+    unavailable.delete('proctor');
+    await reload();
+    await page.locator('[data-choice="A"]').waitFor();
+    await page.waitForFunction(id => !JSON.parse(localStorage.getItem('sp:attempt:'+id)||'{}').pendingEpisodes?.length,attemptId);
+    assert.equal(new Set(requests.map(e=>e.episodeId)).size,2);
+    assert.equal(await page.locator('[data-proctor-pill]').getAttribute('data-strikes'),'2');
+    assert(requests.every(e=>e.reason==='visibility' && e.awayMs>=1500));
 
-    // Answer Question 2 = A (even without waiting for 450ms auto-save, Strike 3 must preserve it!)
+    // Answer Question 2 = A (the third confirmed switch must preserve it)
     await page.locator('[data-choice="A"]').click();
     await page.waitForTimeout(980);
 
     // Strike 3: 3rd screen switch -> immediate server-authoritative forced auto-submission -> Result screen!
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'});
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
+    await visibility('hidden');
 
     await page.locator('[data-page="result"]').waitFor({timeout: 8000});
     const resultText = await page.locator('.sp-result-head .sp-sub').textContent();
@@ -398,6 +455,7 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     // Post-submission: PDF download unlocked, closed-book unlocked
     assert.equal((await page.request.get(`${origin}/api/homework/companion`)).status(), 200);
     assert.equal((await page.request.get(`${origin}/api/homework/library/focus?unit=micro-unit-2&topic=2.1`)).status(), 200);
+    assert.equal(new Set(requests.map(e=>e.episodeId)).size,3);
     assert.deepEqual(pageErrors, []);
     console.log(`PASS [${engineName}] ${viewport.width}x${viewport.height} touch=${hasTouch} assigned=${isAssignedMock}`);
   } finally {

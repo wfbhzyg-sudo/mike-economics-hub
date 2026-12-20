@@ -1,5 +1,5 @@
 import {flushDeskNotes} from './ink.js';
-import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js';
+import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js?v=guard-1220';
 import {mountQuestionSlices} from './question-slices.js';
 import {mountPDFReader} from './pdf-reader.js';
 import {paperDownload} from './paper-download.js';

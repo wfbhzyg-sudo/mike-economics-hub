@@ -1,3 +1,4 @@
+import {confirmedExamSwitch,watchExamVisibility} from './exam-visibility.js';
 import {classKey} from './course-scope.js';
 import {
   isExamFullscreen,
@@ -33,7 +34,7 @@ export const PRACTICE_BOOK_SVG =
 
 export function proctorReasonText(reason) {
   return {
-    visibility: '切出当前标签页或切换应用',
+    visibility: '考试页面持续处于后台',
     window_blur: '窗口失去焦点或打开悬浮小窗',
     fullscreen_exit: '退出全屏锁定界面',
     split_screen: '开启分屏或缩小考试窗口',
@@ -540,7 +541,7 @@ export function createAnswerWorkspace({
       <div class="mcq-session-status">
         ${
           examMode
-            ? `<span class="sp-proctor-pill" data-proctor-pill data-strikes="0" role="status">${PROCTOR_LOCK_SVG}<span data-proctor-text></span></span><button type="button" class="secondary sp-fullscreen-btn" data-lock-fullscreen hidden>全屏锁定</button>`
+            ? `<span class="sp-proctor-pill" data-proctor-pill data-strikes="0" role="status">${PROCTOR_LOCK_SVG}<span data-proctor-text></span></span><button type="button" class="secondary sp-fullscreen-btn" data-lock-fullscreen hidden>进入全屏</button>`
             : `<span class="uw-mode-pill" data-mode-pill>${PRACTICE_BOOK_SVG}<span>非考试模式</span></span>`
         }
         ${saveNodeHtml}
@@ -678,37 +679,30 @@ export function createAnswerWorkspace({
   // Exam-Mode Cross-OS Screen Lock & 3-Strike Proctoring Controller
   // ==========================================================================
   const maxSwitches = Number(proctorConfig?.maxSwitches) || MAX_PROCTOR_SWITCHES;
-  const serverEventIds = new Set((proctorConfig?.initialProctor?.events || []).map((e) => e?.id).filter(Boolean));
+  const knownEpisodeIds = new Set((proctorConfig?.initialProctor?.events || []).map((e) => e?.id).filter(Boolean));
+  // Legacy entries measured time until acknowledgement, including network retries.
   let pendingEpisodes = Array.isArray(proctorConfig?.initialPendingEpisodes)
-    ? proctorConfig.initialPendingEpisodes.filter((e) => e?.id && !serverEventIds.has(e.id))
+    ? proctorConfig.initialPendingEpisodes.filter((e) => {
+        if (!e?.id || knownEpisodeIds.has(e.id) || e.startedAt != null || !confirmedExamSwitch(e)) return false;
+        knownEpisodeIds.add(e.id);
+        return true;
+      })
     : [];
   let serverSwitchCount = Number(proctorConfig?.initialProctor?.switchCount) || 0;
   const totalSwitches = () => serverSwitchCount + pendingEpisodes.length;
   if (examMode && totalSwitches() >= maxSwitches) locked = true;
 
   let proctorDialog = null;
-  let activeEpisode = null;
   let proctorSending = null;
-  let blurTimer = null;
   let veilTimer = null;
-  let lastResolvedAt = 0;
-  let hadFocus = document.hasFocus();
-  let enteredFullscreen = isExamFullscreen();
-  let unloading = false;
+  let covered = false;
+  let stopVisibility;
 
-  const coarsePointer = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches);
-  const baselineWidths = {P: 0, L: 0};
-  const orientationKey = () => (window.innerWidth >= window.innerHeight ? 'L' : 'P');
-  const recordBaseline = () => {
-    const k = orientationKey();
-    baselineWidths[k] = Math.max(baselineWidths[k], window.innerWidth || 0);
-  };
-  recordBaseline();
-  const isSplitShrunk = () => {
-    if (!coarsePointer()) return false;
-    const base = baselineWidths[orientationKey()];
-    return base > 0 && window.innerWidth < base * 0.78;
-  };
+  function updateVeil() {
+    if (disposed) return;
+    if (covered || veilTimer !== null || proctorDialog?.open) document.body.dataset.examVeiled = 'true';
+    else delete document.body.dataset.examVeiled;
+  }
 
   function paintProctor() {
     if (!examMode || disposed) return;
@@ -736,7 +730,6 @@ export function createAnswerWorkspace({
     if (disposed) return;
     submitting = true;
     locked = true;
-    clearTimeout(blurTimer);
     closeDialogs();
     closeProctorDialog();
     delete document.body.dataset.examVeiled;
@@ -752,7 +745,7 @@ export function createAnswerWorkspace({
     proctorSending = (async () => {
       while (pendingEpisodes.length && !disposed) {
         const ep = pendingEpisodes[0];
-        const awayMs = Math.max(0, Number(ep.awayMs) || (ep.startedAt ? Date.now() - ep.startedAt : 0));
+        const awayMs = ep.awayMs;
         try {
           if (totalSwitches() >= maxSwitches) {
             await activeAdapter?.sync?.().catch(() => {});
@@ -829,29 +822,12 @@ export function createAnswerWorkspace({
       proctorDialog.innerHTML = `<header><span class="sp-proctor-dialog-icon">${PROCTOR_SHIELD_SVG}</span><h2>锁屏监考警告 · 第 ${count} / ${maxSwitches} 次切屏</h2></header>
         <div class="sp-submit-body">
           <p>检测到<strong>${h(proctorReasonText(reason))}</strong>。</p>
-          <p class="sp-warn">考试模式全程严禁切屏、分屏、退出全屏或查看外部提示。你仅剩 <strong>${remaining}</strong> 次容错机会，累计满 <strong>${maxSwitches}</strong> 次将立即强制交卷。</p>
-          <p class="sp-proctor-error" data-proctor-split-warn role="status"></p>
+          <p class="sp-warn">请保持考试页面可见。再切屏 <strong>${remaining}</strong> 次，将自动提交当前答卷。</p>
         </div>
-        <footer><button type="button" class="primary wide" data-resume-lock>恢复锁屏并继续作答</button></footer>`;
-      proctorDialog.querySelector('[data-resume-lock]').onclick = async () => {
-        lastResolvedAt = Date.now();
-        await requestExamFullscreen();
-        if (isExamFullscreen()) enteredFullscreen = true;
-        if (isSplitShrunk()) {
-          proctorDialog.querySelector('[data-proctor-split-warn]').textContent =
-            '请先关闭分屏或悬浮小窗，将浏览器恢复为全屏宽度后再继续作答。';
-          return;
-        }
-        if (activeEpisode) {
-          const ep = pendingEpisodes.find((item) => item.id === activeEpisode.id);
-          if (ep) ep.awayMs = Math.max(0, Date.now() - activeEpisode.startedAt);
-          activeEpisode = null;
-          persistProctorQueue();
-        }
-        lastResolvedAt = Date.now();
-        hadFocus = document.hasFocus();
-        delete document.body.dataset.examVeiled;
+        <footer><button type="button" class="primary wide" data-resume-lock>继续作答</button></footer>`;
+      proctorDialog.querySelector('[data-resume-lock]').onclick = () => {
         closeProctorDialog();
+        updateVeil();
         paintProctor();
         void flushProctorQueue();
       };
@@ -863,12 +839,10 @@ export function createAnswerWorkspace({
     }
   }
 
-  function triggerSwitchViolation(reason) {
-    if (!examMode || disposed || submitting || unloading || totalSwitches() >= maxSwitches) return;
-    document.body.dataset.examVeiled = 'true';
-    if (activeEpisode || Date.now() - lastResolvedAt < 900) return;
-    const episode = {id: crypto.randomUUID(), reason, startedAt: Date.now(), awayMs: 0};
-    activeEpisode = episode;
+  function triggerSwitchViolation(awayMs) {
+    if (!examMode || disposed || submitting || proctorDialog?.open || totalSwitches() >= maxSwitches) return;
+    const reason = 'visibility';
+    const episode = {id: crypto.randomUUID(), reason, awayMs};
     pendingEpisodes.push(episode);
     persistProctorQueue();
     paintProctor();
@@ -879,9 +853,7 @@ export function createAnswerWorkspace({
 
   if (fullscreenBtn) {
     fullscreenBtn.onclick = async () => {
-      lastResolvedAt = Date.now();
       await requestExamFullscreen();
-      if (isExamFullscreen()) enteredFullscreen = true;
       paintProctor();
     };
   }
@@ -1248,40 +1220,7 @@ export function createAnswerWorkspace({
     }
   };
 
-  const onVisibilityChange = () => {
-    if (!examMode || disposed || unloading) return;
-    if (document.visibilityState === 'hidden') triggerSwitchViolation('visibility');
-  };
-  const onWindowFocus = () => {
-    hadFocus = true;
-    clearTimeout(blurTimer);
-  };
-  const onWindowBlur = () => {
-    if (!examMode || disposed || unloading || !hadFocus) return;
-    clearTimeout(blurTimer);
-    blurTimer = setTimeout(() => {
-      if (disposed || unloading || submitting) return;
-      if (document.visibilityState === 'hidden' || !document.hasFocus()) triggerSwitchViolation('window_blur');
-    }, 120);
-  };
-  const onFullscreenChange = () => {
-    if (!examMode || disposed || unloading) return;
-    const active = isExamFullscreen();
-    paintProctor();
-    if (active) {
-      enteredFullscreen = true;
-      return;
-    }
-    if (enteredFullscreen) {
-      enteredFullscreen = false;
-      triggerSwitchViolation('fullscreen_exit');
-    }
-  };
-  const onViewportResize = () => {
-    if (!examMode || disposed || unloading) return;
-    if (isSplitShrunk()) triggerSwitchViolation('split_screen');
-    else recordBaseline();
-  };
+  const onFullscreenChange = () => paintProctor();
   const blockExamClipboard = (event) => {
     if (!examMode || disposed) return;
     // Allow internal copy/cut inside calculator, and allow typing/selecting inside FRQ answer editors,
@@ -1306,7 +1245,8 @@ export function createAnswerWorkspace({
       toast('锁屏监考期间严禁截屏或导出题面');
       clearTimeout(veilTimer);
       veilTimer = setTimeout(() => {
-        if (!disposed && !proctorDialog?.open) delete document.body.dataset.examVeiled;
+        veilTimer = null;
+        updateVeil();
       }, 1800);
       return;
     }
@@ -1325,26 +1265,19 @@ export function createAnswerWorkspace({
       if (['p', 's'].includes(lower)) toast('锁屏监考期间禁止打印或保存题面');
     }
   };
-  const markUnloading = () => {
-    unloading = true;
-    setTimeout(() => {
-      unloading = false;
-    }, 1500);
-  };
   const onOnline = () => {
     if (examMode && pendingEpisodes.length) void flushProctorQueue();
   };
 
   document.addEventListener('keydown', onKeyDown);
-  window.addEventListener('beforeunload', markUnloading);
   window.addEventListener('online', onOnline);
   if (examMode) {
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    window.addEventListener('focus', onWindowFocus);
-    window.addEventListener('blur', onWindowBlur);
+    stopVisibility = watchExamVisibility(triggerSwitchViolation, value => {
+      covered = value;
+      updateVeil();
+    });
     document.addEventListener('fullscreenchange', onFullscreenChange);
     document.addEventListener('webkitfullscreenchange', onFullscreenChange);
-    window.addEventListener('resize', onViewportResize);
     document.addEventListener('contextmenu', blockExamClipboard);
     document.addEventListener('copy', blockExamClipboard);
     document.addEventListener('cut', blockExamClipboard);
@@ -1358,6 +1291,7 @@ export function createAnswerWorkspace({
   paintProctor();
 
   if (examMode) {
+    if (proctorConfig?.initialPendingEpisodes?.length > pendingEpisodes.length) persistProctorQueue();
     if (totalSwitches() >= maxSwitches) {
       showProctorDialog(pendingEpisodes.at(-1)?.reason || 'visibility', true);
       void flushProctorQueue();
@@ -1426,15 +1360,11 @@ export function createAnswerWorkspace({
       closeProctorDialog();
       closeDialogs();
       document.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('beforeunload', markUnloading);
       window.removeEventListener('online', onOnline);
       if (examMode) {
-        document.removeEventListener('visibilitychange', onVisibilityChange);
-        window.removeEventListener('focus', onWindowFocus);
-        window.removeEventListener('blur', onWindowBlur);
+        stopVisibility?.();
         document.removeEventListener('fullscreenchange', onFullscreenChange);
         document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
-        window.removeEventListener('resize', onViewportResize);
         document.removeEventListener('contextmenu', blockExamClipboard);
         document.removeEventListener('copy', blockExamClipboard);
         document.removeEventListener('cut', blockExamClipboard);
@@ -1450,7 +1380,6 @@ export function createAnswerWorkspace({
       delete document.body.dataset.uwMode;
       delete document.body.dataset.examLocked;
       delete document.body.dataset.examVeiled;
-      clearTimeout(blurTimer);
       clearTimeout(veilTimer);
     },
   };
