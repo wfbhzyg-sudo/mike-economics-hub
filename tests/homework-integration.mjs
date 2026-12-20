@@ -562,6 +562,10 @@ try {
   }
   for (const [who,name] of [[student,'student with submissions'],[outsider,'other class']]){
     const home=await who.request('student-home');
+    const standalone=await who.request('self-practice/tasks');
+    check('Startup mocks match the authorized standalone list for '+name,()=>{
+      assert.deepEqual(home.mocks,standalone.tasks);
+    });
     const [cards,submissions,classes,agenda,learning,book]=await Promise.all([
       'assignments?view=cards','submissions?view=cards','classes','student-agenda','learning?view=home','learning?view=home&mistakeBook=1'
     ].map(path=>who.request(path)));
@@ -575,6 +579,7 @@ try {
       assert(JSON.stringify(compact).length<JSON.stringify(full).length);
     });
     check('Student startup matches authorized projections for '+name,()=>{
+      assert(!('mocks' in agenda));
       assert.equal(home.userId,agenda.userId);
       assert.deepEqual(home.assignments,cards.assignments);
       assert.deepEqual(home.submissions,submissions.submissions);

@@ -665,9 +665,10 @@ export async function createHomework({externalAuth} = {}) {
         res.setHeader('Cache-Control','private, no-store');
         const homeDataStart=performance.now();
         const scope={studentId:user.id},classes=await availableClasses();
+        // The agenda already reads the authenticated student’s assigned mocks.
         const [work,reviews,attempts,agenda,notes,exams]=await Promise.all([
           accessibleWork(),correctionReview.reviews(scope),db.find('mcq-attempt',scope),
-          studentAgenda(db,user,Date.now(),effectiveZeros,classes),
+          studentAgenda(db,user,Date.now(),effectiveZeros,classes,{includeMocks:true}),
           db.find('mistake-note',scope),db.find('self-practice-attempt',{...scope,status:'submitted'})
         ]);
         const recovered=applyRecovery(work.submissions,reviews,work.assignments);
@@ -679,7 +680,7 @@ export async function createHomework({externalAuth} = {}) {
         const homePayload={
           userId:user.id,classes:classes.map(studentClass),assignments:studentAssignments(work.visible,attempts,user,true),
           submissions:recovered.map(submissionCard),tasks:agenda.tasks,mistakes:rows.map(progressCard),
-          pendingCount:pendingGroupCount(groups)
+          pendingCount:pendingGroupCount(groups),mocks:agenda.mocks
         };
         res.setHeader('Server-Timing','identity;dur='+(homeDataStart-startHome).toFixed(1)+', cards;dur='+(performance.now()-homeDataStart).toFixed(1));
         return respond(homePayload);
