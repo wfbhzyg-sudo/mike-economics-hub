@@ -8,7 +8,7 @@ const part = encodeURIComponent;
 const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short',hourCycle:'h23'});
 const time = value => Number.isFinite(Date.parse(value)) ? date.format(new Date(value)) : '—';
 const duration = value => Number.isFinite(value) && value >= 0 ? Math.floor(value/60)+' 分 '+Math.floor(value%60)+' 秒' : '—';
-const pct = value => Number.isFinite(value) ? value + '%' : '—';
+
 const points = (total,max) => (total ?? '—') + ' / ' + (max ?? '—');
 const topicKey = (course,topic) => course + ':' + (topic || '未分章节');
 const NAV_FILTERS = [['','全部交卷'],['loss','有失分题'],['uncorrected','有待订正']];
@@ -52,7 +52,7 @@ export function createMockStudentDetail({table, api, filters}) {
   const signal=events.signal;
   const narrow=matchMedia('(max-width: 700px)');
   let row,slot,region,origin,historyController,attemptController,bubble,anchor,bubbleEvents,historyData;
-  let scope='current',focusTopic='',focusQuestion='',historyFilter='',view='chapters';
+  let scope='current',focusTopic='',focusQuestion='',historyFilter='';
   const measure=()=>viewport.style.setProperty('--mock-drawer-width',viewport.clientWidth+'px');
   const observer=new ResizeObserver(measure);observer.observe(viewport);measure();
 
@@ -90,7 +90,6 @@ export function createMockStudentDetail({table, api, filters}) {
     historyData=null;
   }
   function selectView(value) {
-    view=value;
     region.dataset.view=value;
     region.querySelectorAll('[data-personal-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.personalView===value)));
     if(value!=='history')closeBubble();
@@ -103,7 +102,7 @@ export function createMockStudentDetail({table, api, filters}) {
       row=next;origin=row.querySelector('[data-student]');
       const id=origin.getAttribute('aria-controls');
       origin.setAttribute('aria-expanded','true');row.setAttribute('data-expanded','');
-      scope='current';focusTopic='';focusQuestion='';historyFilter='';view='chapters';
+      scope='current';focusTopic='';focusQuestion='';historyFilter='';
       slot=document.createElement('tr');slot.className='mock-record-row';
       const cell=slot.insertCell();cell.colSpan=row.cells.length;
       cell.innerHTML=`<section class="mock-personal" id="${html(id)}" aria-label="${html(origin.textContent.trim())}的自主模考详情" data-view="chapters">

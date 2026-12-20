@@ -1,4 +1,4 @@
-import {observeLesson} from '../assets/live/entry.js?v=guide-1217';
+import {observeLesson} from '../assets/live/entry.js';
 import {startLectureScreen} from '../homework/lecture-screen.js';
 const link=(href,text)=>'<a href="#'+href+'">'+text+'<i aria-hidden="true">›</i></a>';
 

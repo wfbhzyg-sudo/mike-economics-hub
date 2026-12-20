@@ -1,7 +1,7 @@
-import {removeClosedDialog} from './workspace-dialogs.js';
+import {escapeHTML as h} from './search-text.js';
+import {workspaceDialog,removeClosedDialog} from './workspace-dialogs.js';
 import {mountReviewGallery} from './review-gallery.js';
 import {createPinLayer} from './frq-pin-layer.js';
-const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const label=key=>key==='answer'?'学生作答':'原题';
 const sign=k=>k==='good'?'✓':'×';
 const has=d=>d&&(d.files.length||d.text);
@@ -10,7 +10,7 @@ const keyOf=m=>m.fileId?m.fileId+':'+m.page:'text';
 export function openFrqFeedback({submissionId,questions,initial,api,trigger}){
   if(!questions.length||document.querySelector('dialog.frq-feedback'))return;
   let question=String(initial??questions[0].id),source='answer',state=null,marks=[],selected='',request=0,gallery=null;
-  const dialog=document.createElement('dialog');dialog.className='frq-feedback';dialog.setAttribute('aria-label','逐题批注');
+  const dialog=workspaceDialog('frq-feedback','逐题批注');
   dialog.innerHTML='<div class="fa-shell review-studio"><header class="fa-head"><strong>简答题批注</strong><select aria-label="选择简答题">'+questions.map((q,i)=>'<option value="'+h(q.id)+'">第 '+h(q.number??i+1)+' 题</option>').join('')+'</select><button type="button" data-close>关闭</button></header><div class="fa-work"><section class="fa-main"><nav class="fa-tools" aria-label="批注工具"><div><button data-source="answer">学生作答</button><button data-source="question">原题</button></div><button class="fa-peek" aria-expanded="false">评语</button></nav><div class="fa-view"></div></section><aside class="fa-notes"><header><strong>逐点评语</strong><span class="fa-count"></span><button data-fold>收起</button></header><div class="fa-list"></div></aside></div><div class="fa-status" role="status"></div></div>';
   const $=sel=>dialog.querySelector(sel),all=sel=>[...dialog.querySelectorAll(sel)];
   $('select').value=question;

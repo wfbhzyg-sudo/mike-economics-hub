@@ -1,8 +1,8 @@
 import {afterWorkspaceExit} from './workspace-dialogs.js';
 export const mobileToolsIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>';
 
-import {positionMenu} from './workspace-popover.js?v=turn-1218';
-export {menuPlacement} from './workspace-popover.js?v=turn-1218';
+import {positionMenu} from './workspace-popover.js?v=menus-20261217';
+export {menuPlacement} from './workspace-popover.js?v=menus-20261217';
 
 export function bindDisclosureMenus(root, selector) {
   const events = new AbortController();

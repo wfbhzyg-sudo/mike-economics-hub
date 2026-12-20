@@ -81,14 +81,6 @@ export function studentInvitations(host,uid,returnTo,surface){
  },undefined,uid);
 }
 
-export function studentLesson(host,state){
- const head=host.closest('[data-student-assignments]')?.querySelector('.paper-head');
- if(!head||state.user?.role!=='student')return;
- const back=()=>location.pathname+location.search+location.hash;
- head.append(classroomCodeButton('home',state.user.id,state.csrf,back));
- studentInvitations(host,state.user.id,back,'home');
-}
-
 // Keep this outside the invitation host. Presence polling replaces its children.
 export function classroomCodeButton(surface,uid,csrf,returnTo){
  let css=document.querySelector('link[data-code-styles]');

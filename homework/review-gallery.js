@@ -1,5 +1,5 @@
+import {escapeHTML as escape} from './search-text.js';
 import {openAttachmentPDF} from './pdf-reader.js';
-const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function mountReviewGallery(root,{files=[],selectedPages=null,text='',storageKey='',initialFileId='',label='学生作答',fullscreen=true,fitContent=false,marker=null}={}) {
   root.setAttribute('aria-label',label);

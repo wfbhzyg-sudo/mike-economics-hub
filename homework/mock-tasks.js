@@ -1,3 +1,4 @@
+import {detailShell,detailTable,bindDetailTabs} from './assignment-shell.js';
 import {requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
 import {subjectIds,subjectInfo} from './subject-catalog.js';
 import {confirmAction} from './workspace-dialogs.js';
@@ -19,20 +20,24 @@ export function mockSubmissionRows({task,students}) {
       grade:submitted && Number.isFinite(progress.total)?{total:progress.total,maxPoints:task.questionCount}:null};
   });
 }
-export function mountMockList(host,{api,state,refresh}){
+export function mountMockList(host,{api,state,initialMocks,refresh}){
   const teacher=state.user.role==='teacher';
-  let tasks=[],failed=false;
+  let tasks=initialMocks||[],failed=false;
+  function retry(){
+    failed=true;
+    host.innerHTML='<button type="button" class="secondary">重新读取模考作业</button>';
+    host.firstElementChild.onclick=load;
+  }
   async function load(){
     try{
       ({tasks}=await api(root));failed=false;
       if(host.isConnected){host.replaceChildren();refresh();}
     }catch{
-      failed=true;
-      if(!host.isConnected)return;
-      host.innerHTML='<button type="button" class="secondary">重新读取模考作业</button>';host.firstElementChild.onclick=load;
+      if(host.isConnected)retry();
     }
   }
-  load();
+  if(initialMocks===null)retry();
+  else if(initialMocks===undefined)void load();
   return ({course,term,category,unit})=>{
     const counts={all:0},other=[];
     if(failed)return {counts,rows:[]};
@@ -135,9 +140,14 @@ export async function mockTaskPage(ctx,id){
   }
   const url=root+'/'+encodeURIComponent(id),{task,progress,students,serverNow,originalAttemptId}=await api(url);
   if(!host.isConnected)return;
-  host.innerHTML='<h1>'+h(task.title)+'</h1>'+link('assignments','返回作业列表')+'<p>'+h(subjectInfo(task.course)?.label||task.course)+' · '+task.questionCount+' 题 · '+task.timeLimitMinutes+' 分钟 · '+(task.mode==='common'?'全班同卷':'因人组卷')+'</p><p>'+(task.opensAt?time(task.opensAt)+' 开放 · ':'')+time(task.dueAt)+(task.deadlineRule==='hard'?' 统一收卷':' 关闭开卷入口，已开卷可用满时长')+'</p>';
+  const modeLabel=task.mode==='common'?'全班同卷':'因人组卷';
+  const duration=task.questionCount+' 题 · '+task.timeLimitMinutes+' 分钟';
+  const deadline=time(task.dueAt)+(task.deadlineRule==='hard'?' 统一收卷':' 关闭开卷入口，已开卷可用满时长');
+  const meta=[subjectInfo(task.course)?.label||task.course,'自主模考',duration,modeLabel,
+    task.opensAt?time(task.opensAt)+' 开放':'',deadline];
+  const back=link('assignments','返回作业列表','roster-back');
   if(teacher){
-    host.className='paper mock-records';
+    host.className='paper roster-paper assignment-detail mock-records';
     const submitted=students.filter(s=>s.progress?.status==='submitted').length;
     const rows=students.map(({name,studentId,progress,retakeStatus})=>{
       const weak=progress?.topics?.filter(t=>t.correct<t.count).map(t=>h(t.topic))||[];
@@ -147,20 +157,51 @@ export async function mockTaskPage(ctx,id){
       const retake=retakeLabel?h(retakeLabel)+(Number.isFinite(progress?.total)?' · 计分 '+progress.total+'/'+task.questionCount:''):progress?.status==='submitted' && Date.now()<Date.parse(task.dueAt)
         ? '<button type="button" class="text-button" data-retake="'+h(studentId)+'">布置补考</button>':'';
       const switchNote=progress?.switchCount?` <small class="sp-proctor-count">切屏 ${progress.switchCount} 次</small>`:'';
-      return `<tr><th scope="row">${h(name)}</th><td><span class="ui-flow-status">${mockStatus(task,progress)}</span>${switchNote}</td><td class="mock-score">${score}</td><td>${weak.join('、')||'—'}</td><td>${retake}</td></tr>`;
+      return {name,status:'<span class="ui-flow-status">'+h(mockStatus(task,progress))+'</span>'+switchNote,
+        score:'<span class="mock-score">'+h(score)+'</span>',weak:weak.join('、')||'—',retake};
     });
-    host.innerHTML+=`<div class="mock-records-heading"><h2>提交名单 <small>${submitted} / ${students.length}</small></h2><button type="button" class="secondary" data-refresh>刷新名单</button></div>${rows.length?`<table><thead><tr><th scope="col">学生</th><th scope="col">交卷状态</th><th scope="col">得分</th><th scope="col">待巩固</th><th scope="col">个人补考</th></tr></thead><tbody>${rows.join('')}</tbody></table>`:'<p class="hint">暂无学生记录。</p>'}`;
+    const topics=new Map();
+    for(const {progress} of students){
+      if(progress?.status!=='submitted')continue;
+      for(const {topic,correct,count} of progress.topics||[]){
+        if(!topic||!Number.isFinite(count)||!Number.isFinite(correct))continue;
+        const row=topics.get(topic)||{correct:0,count:0,weak:0};
+        row.correct+=correct;row.count+=count;
+        if(correct<count)row.weak++;
+        topics.set(topic,row);
+      }
+    }
+    const topicRows=[...topics].sort((a,b)=>b[1].weak-a[1].weak).map(([topic,r])=>[topic,r.correct+' / '+r.count,String(r.weak)]);
+    const settings=[['组卷方式',modeLabel],['题量与时长',duration],
+      ['开放时间',task.opensAt?time(task.opensAt):'未指定'],['截止时间',deadline]];
+    if(task.topicIds?.length)settings.push(['考试范围',task.topicIds.join('、')]);
+    const config='<dl class="mock-config">'+settings.map(([label,value])=>'<dt>'+h(label)+'</dt><dd>'+h(value)+'</dd>').join('')+'</dl>';
+    const tabs=[
+      {key:'submissions',label:'提交名单与得分',content:
+        '<div class="mock-records-heading"><h2>提交名单 <small>'+submitted+' / '+students.length+'</small></h2></div>'+
+        detailTable(['学生','交卷状态','得分','待巩固','个人补考'],rows.map(r=>[r.name,r.status,r.score,r.weak,r.retake]),h)},
+      {key:'topics',label:'考情与薄弱章节',content:topicRows.length
+        ? detailTable(['章节','答对题次 / 总题次','需巩固人数'],topicRows,h)
+        : '<p class="hint">暂无已交卷的章节数据。</p>'},
+      {key:'settings',label:'考试配置与补考',content:config+detailTable(['学生','交卷状态','个人补考'],rows.map(r=>[r.name,r.status,r.retake]),h)}
+    ];
+    host.innerHTML=detailShell({h,head:ctx.head,title:task.title,meta,back,tabs,initial:ctx.activeTab,
+      actions:'<button type="button" class="secondary" data-refresh>刷新名单</button>'});
+    bindDetailTabs(host);
+    const reload=()=>mockTaskPage({...ctx,activeTab:host.querySelector('[role=tab][aria-selected=true]').dataset.detail},id);
     host.addEventListener('click',async event=>{
       const button=event.target.closest('[data-retake]');
       if(!button||button.disabled)return;
       const row=students.find(s=>s.studentId===button.dataset.retake);
       if(!row || !await confirmAction('为'+row.name+'布置一次补考？交卷后按补考实际得分计入这份作业。',{confirmLabel:'布置补考'}))return;
       button.disabled=true;
-      try{await post(url+'/retake',{studentId:row.studentId});if(host.isConnected)await mockTaskPage(ctx,id);}
+      try{await post(url+'/retake',{studentId:row.studentId});if(host.isConnected)await reload();}
       catch(e){button.disabled=false;ctx.toast(e.message);}
     });
-    host.querySelector('[data-refresh]').onclick=()=>mockTaskPage(ctx,id).catch(e=>ctx.toast(e.message));return;
+    host.querySelector('[data-refresh]').onclick=()=>reload().catch(e=>ctx.toast(e.message));return;
   }
+  host.className='paper sp-create assignment-detail';
+  host.innerHTML=ctx.head('',task.title,meta.filter(Boolean).join(' · '),back);
   if(task.retake){
     host.insertAdjacentHTML('beforeend','<p>个人补考 · 交卷后按本次得分计分。</p>'+link('self-practice/result/'+encodeURIComponent(originalAttemptId),'查看首次成绩'));
   }

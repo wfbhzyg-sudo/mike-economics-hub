@@ -1,12 +1,17 @@
+// The bundled copy can win the race with the early script on a warm entry.
+import './student-start.js?v=review-1220';
+import {createAssignmentFiles} from './assignment-files.js';
+import {workflowLabel,shortDateTime as date} from './ui-labels.js';
+import {escapeHTML as h} from './search-text.js';
 import {restoreSource} from './student-navigation.js';
 import {showFeedback} from './teacher-voice.js';
-import {studentShell,studentPages} from './student-v2.js?v=buttons-1218';
+import {studentShell,studentPages} from './student-v2.js?v=flow-1220';
 import {bindWeekly,weeklyEnabled} from './weekly-schedule.js';
 import {windowClosed,deadlineText} from './late-window.js';
 import {mountCalculatorButton} from './calculator-button.js';
 import {mockTaskPage} from './mock-tasks.js';
 import {scoreBadge} from './score-bands.js';
-import {openWorkspaceDialog, confirmAction, afterWorkspaceExit, removeClosedDialog} from './workspace-dialogs.js';
+import {openWorkspaceDialog, confirmAction, removeClosedDialog} from './workspace-dialogs.js';
 import {openPhoneMenu, closePhoneMenu} from './phone-menu.js';
 import {anchorWorkspacePopover} from './workspace-popover.js?v=menus-20261217';
 import {watchWorkspaceView} from './workspace-motion.js';
@@ -27,13 +32,13 @@ import {resultBadge} from './result-badge.js';
 import {questionMarker} from './question-marker.js';
 import {viewMemory} from './view-memory.js';
 import {classKey as discussionClassKey, courseLabel} from './course-scope.js';
-import {submissionLabel} from './ui-labels.js';
-import {reviewRosterOrigin,loadWorkspaceData,workspaceCollections,teacherAssignmentCards,learningPath,restoreLearningReferences} from './route-data.js';
+import {readMistakes,submissionReceived} from './mistake-data.js';
+import {reviewRosterOrigin,loadWorkspaceData,workspaceCollections,teacherAssignmentCards,learningPath,restoreLearningReferences,requestWorkspaceJSON} from './route-data.js';
 import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
-import {createWorkspaceUI} from "./workspace-ui.js?v=fluid-1218";
+import {createWorkspaceUI} from "./workspace-ui.js?v=flow-1220";
 import {arrangeAssignmentFields} from "./assignment-editor.js";
-import {offlineAnswers,hasItemScores,bindOfflineOriginals} from "./offline-answers.js";
+import {offlineAnswers,bindOfflineOriginals} from "./offline-answers.js";
 import {openScoreEntry,scoreMaximum} from './score-entry.js';
 import {assignmentRecords,assignmentState,questionTotals,usesTotalOnlyEditor} from "./learning-model.js";
 import {handdrawnIcon} from './handdrawn-icons.js';
@@ -55,14 +60,6 @@ const $ = (q, root = document) => root.querySelector(q),
   $$ = (q, root = document) => [...root.querySelectorAll(q)],
   main = $(embedded ? "#homework-main" : "#main"),
   dock = $(embedded ? "#homework-dock" : "#dock");
-const h = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 const icon = (name) => handdrawnIcon(name, "ui-icon");
 const state = {
   user: null,
@@ -77,38 +74,8 @@ const state = {
   assignmentCourse: "",
   viewCleanup:null,
 };
-let nav, pollTimer, noticeTimer, pdfModule;
-const pdfTasks = new Map();
-function clearPDFs(root) {
-  for (const [el, task] of pdfTasks) {
-    if (!root || root.contains(el) || !el.isConnected) {
-      Promise.resolve(task.destroy()).catch(() => {});
-      pdfTasks.delete(el);
-    }
-  }
-}
-const labels = {
-  draft: "草稿",
-  queued: "排队等待批阅",
-  parsing: "正在整理答案",
-  answer_review: "待确认评分点",
-  ready: "已启用",
-  grading: "正在批阅",
-  needs_review: "待教师复核",
-  published: "已出分",
-  returned: "已退回",
-};
-const date = (value) =>
-  value
-    ? new Date(value).toLocaleString("zh-CN", {
-        month: "numeric",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "不限时间";
-const badge = (value) =>
-  `<span class="badge ui-flow-status" data-state="${h(value)}">${h(['queued','grading','needs_review','published','returned','failed'].includes(value) ? submissionLabel(value, state.user?.role) : labels[value] || '状态待确认')}</span>`;
+let nav, pollTimer, noticeTimer;
+const badge = value => `<span class="badge ui-flow-status" data-state="${h(value)}">${h(workflowLabel(value,state.user?.role))}</span>`;
 const field = (label, name, value = "", type = "text", extra = "") =>
   `<label class="field"><span>${label}</span><input name="${name}" type="${type}" value="${h(value)}" ${extra}></label>`;
 const area = (label, name, value = "", extra = "") =>
@@ -186,25 +153,11 @@ async function api(path, options = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30000);
   try {
-    const response = await fetch("/api/homework/" + learningPath(path), {
-      credentials: "same-origin",
-      ...options,
-      signal: options.signal || controller.signal,
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRF-Token": state.csrf,
-        ...options.headers,
-      },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    });
-    const value = await response.json();
-    if (!response.ok) {
-      if (response.status === 401 && state.user) {
-        state.user = null;
-        showLogin();
-      }
-      const error=new Error(value.error || "暂时无法完成操作");error.status=response.status;throw error;
-    }
+    const value = await requestWorkspaceJSON("/api/homework/" + learningPath(path), {
+      ...options, signal: options.signal || controller.signal,
+    }, state.csrf, () => {
+      if (state.user) { state.user = null; showLogin(); }
+    }, "暂时无法完成操作");
     if(affectsDeskTask(path,options)){
       announceDeskTaskChange();
     }
@@ -487,132 +440,8 @@ async function newAssignment() {
  form.addEventListener('input',cacheNew);
  formHandler(form,async b=>{if(uploader.busy()||uploader.pending())throw Error('请完成题纸上传，或移除未完成的文件后继续。');Object.assign(b,readAudience());b.allowResubmit=form.elements.allowResubmit.checked;b.allowLate=form.elements.allowLate.checked;b.questionFiles=uploader.ids();if(b.dueAt)b.dueAt=new Date(b.dueAt).toISOString();b.correctionDueAt=b.correctionDueAt?new Date(b.correctionDueAt).toISOString():null;const {assignment}=await post('assignments',{...b,...schedule(),draftToken});sessionStorage.removeItem(draftKey);go('answer/'+assignment.id);});
 }
-async function metadata(ids) {
-  if (!Array.isArray(ids) || !ids.length) return;
-  const cache=state.files, missing=[...new Set(ids)].filter(id=>!cache.has(id));
-  for(let i=0;i<missing.length;i+=20){
-    const batch=missing.slice(i,i+20);
-    const files=batch.length===1 ? [(await api('files/'+encodeURIComponent(batch[0])+'?meta=1')).file]
-      : (await post('files/metadata',{ids:batch})).files;
-    for(const file of files)cache.set(file.id,file);
-  }
-}
-let previewGallery=null,previewVersion=0,previewTrigger=null;
-function resetPreview(){
-  previewVersion++;previewGallery?.destroy();previewGallery=null;
-  const dialog=$("#preview");clearPDFs(dialog);dialog.classList.remove('attachment-dialog');
-  const content=$('.preview-content',dialog);content.classList.remove('review-studio','attachment-preview');content.replaceChildren();
-}
-async function preview(id,ids=[id],trigger=null) {
-  const files=[...new Set(ids)].map(id=>state.files.get(id)).filter(Boolean);
-  if(!files.length)return;
-  const dialog=$("#preview");resetPreview();const version=previewVersion;
-  previewTrigger=trigger;trigger?.focus({preventScroll:true});dialog.classList.add('attachment-dialog');
-  const content=$('.preview-content',dialog);content.classList.add('review-studio','attachment-preview');
-  content.innerHTML='<p class="attachment-loading" role="status">正在打开文件预览…</p>';
-  if(!dialog.open)dialog.showModal();
-  try{
-    const {mountReviewGallery}=await import('./review-gallery.js');
-    if(version!==previewVersion||!dialog.open)return;
-    content.innerHTML='<div class="rv-gallery"></div>';
-    previewGallery=mountReviewGallery($('.rv-gallery',content),{files,initialFileId:id,label:'文件预览',fullscreen:false,storageKey:'attachment-preview:'+state.user.id+':'+files.map(f=>f.id).join(',')});
-  }catch{if(version===previewVersion&&dialog.open)content.innerHTML='<p class="attachment-loading" role="alert">暂时无法打开预览。请关闭后重试，已上传文件仍保留。</p>';}
-}
-$("#preview").addEventListener("close", () => {
-  const dialog=$("#preview");
-  if(dialog.open)return;
-  const closedVersion=++previewVersion;
-  if(previewTrigger?.isConnected&&!document.querySelector('dialog:modal'))previewTrigger.focus({preventScroll:true});
-  previewTrigger=null;
-  afterWorkspaceExit(dialog,()=>{if(!dialog.open&&closedVersion===previewVersion)resetPreview();});
-});
-$("#preview .close").onclick = () => $("#preview").close();
-$("#preview").addEventListener("click", (e) => {
-  if (e.target === $("#preview")) $("#preview").close();
-});
-function fileMarkup(ids, editable = false, compact = false) {
-  return ids
-    .map((id, i) => {
-      const f = state.files.get(id);
-      if (!f) return "";
-      return `<div class="file"><button type="button" class="icon-btn" data-preview="${id}" aria-label="预览 ${h(f.name)}">${f.mime === "application/pdf" ? '<span class="file-thumb">PDF</span>' : `<img class="file-thumb" src="/api/homework/files/${id}" alt="" loading="lazy">`}</button><div><button type="button" class="text-button file-name" data-preview="${id}">${h(f.name)}</button><div class="hint">${f.pages} 页 · ${((f.originalSize||f.size) / 1024 / 1024).toFixed(1)} MB</div>${!editable?`<details class="action-disclosure"><summary>题纸下载</summary><a class="download-link" href="/api/homework/files/${id}?download=1" download>下载原件</a></details>`:""}</div>${editable ? `${compact?'<details class="file-tools-menu"><summary>页面操作</summary>':''}<div class="file-tools">${f.mime.startsWith("image/") ? `<button type="button" class="icon-btn" data-rotate="${i}" aria-label="顺时针旋转 ${h(f.name)}">${icon("rotate")}${compact?"旋转":""}</button>` : ""}<button type="button" class="icon-btn" data-up="${i}" aria-label="上移 ${h(f.name)}" ${i === 0 ? "disabled" : ""}>${icon("up")}${compact?"上移":""}</button><button type="button" class="icon-btn" data-remove="${i}" aria-label="移除 ${h(f.name)}">${icon("close")}${compact?"移除":""}</button></div>${compact?"</details>":""}` : ""}</div>`;
-    })
-    .join("");
-}
-function bindPreviews(root = document) {
-  $$("[data-preview]", root).forEach(
-    (b) => (b.onclick = () => {
-      const group=b.closest('.file-list');
-      preview(b.dataset.preview,group?$$('[data-preview]',group).map(el=>el.dataset.preview):[b.dataset.preview],b);
-    }),
-  );
-  renderPDFs(root);
-}
-const uploadQueues = new Map();
-window.addEventListener("beforeunload",e=>{if([...uploadQueues.values()].some(q=>q.busy||q.pending.length)){e.preventDefault();e.returnValue="";}});
-function uploadWidget(root, purpose, initial = [], onChange = () => {}, context=location.hash) {
-  const key=[state.user.id,context,root.id,purpose].join(':');
-  const queue=uploadQueues.get(key)||{ids:[...initial],pending:[],busy:false};
-  const ids=queue.ids;
-  root.dataset.purpose=purpose;
-  root.innerHTML = `${purpose==='submission'?`<div class="capture-actions" role="group" aria-label="添加作答照片或文件"><label class="capture-button">${icon('camera')}<span>拍照添加</span><input type="file" class="camera-input" accept="image/*" capture="environment" aria-label="拍照添加作业"></label></div>`:''}<div class="file-list"></div>${['answer','question'].includes(purpose)?'<div class="answer-inline-preview"></div>':''}<label class="upload"><span class="upload-icon" aria-hidden="true">${icon('up')}</span><strong>${purpose==='submission'?'从相册或文件添加':'点击上传，或将文件拖到这里'}</strong><small class="muted">JPG / PNG / WebP / PDF · 单文件 20 MB</small><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple aria-label="上传${purpose==='answer'?'参考答案':purpose==='question'?'题目':'作业'}"></label><progress value="0" max="100" hidden aria-label="文件上传进度"></progress><p class="hint upload-status" role="status">最多 20 页，合计 50 MB。HEIC 请先转为 JPG。</p><div class="upload-recovery" hidden></div><div class="upload-undo" hidden></div>`;
-  const list=$('.file-list',root),status=$('.upload-status',root),progress=$('progress',root),input=$('.upload input',root),camera=$('.camera-input',root),zone=$('.upload',root),recovery=$('.upload-recovery',root),undo=$('.upload-undo',root);
-  const notify=()=>queue.notify?.();
-  function draw(){
-    root.classList.toggle('has-files',ids.length>0);
-    list.innerHTML=fileMarkup(ids,true,true);
-    if(['answer','question'].includes(purpose)){const f=state.files.get(ids[0]);$('.answer-inline-preview',root).innerHTML=!f?'':f.mime==='application/pdf'?`<div class="pdf-preview" data-pdf="${f.id}"></div>`:`<img class="original-preview" src="/api/homework/files/${f.id}" alt="${purpose==='question'?'学生题纸':'参考答案'}预览">`;}
-    const pages=ids.reduce((n,id)=>n+(state.files.get(id)?.pages||0),0);
-    status.textContent=queue.message||(pages?`已添加 ${pages} 页 · 最多 20 页`:'最多 20 页，合计 50 MB。HEIC 请先转为 JPG。');
-    root.setAttribute('aria-busy',String(queue.busy));
-    undo.hidden=!queue.removed;undo.innerHTML=queue.removed?'<span>已从本次作答移除</span><button type="button" class="text-button">撤销</button>':'';
-    if(queue.removed){$('button',undo).disabled=queue.busy;$('button',undo).onclick=()=>{if(queue.busy)return;ids.splice(queue.removed.index,0,queue.removed.id);queue.removed=null;queue.message='';draw();notify();};}
-    input.disabled=queue.busy;if(camera)camera.disabled=queue.busy;progress.hidden=!queue.busy;
-    $$('.file-tools button',list).forEach(b=>{if(queue.busy)b.disabled=true;});
-    recovery.hidden=!queue.pending.length||queue.busy;
-    recovery.innerHTML=queue.pending.length?`<p>还有 ${queue.pending.length} 个文件未添加。已成功添加的页面会保留。</p>${queue.pending.map((item,i)=>`<div class="pending-upload"><span>${h(item.file.name)}${item.error?`<small>${h(item.error)}</small>`:''}</span><button type="button" class="text-button" data-dismiss="${i}" aria-label="不添加 ${h(item.file.name)}">不添加</button></div>`).join('')}<button type="button" class="secondary retry-upload">重试未完成文件</button><p class="hint">文件暂存在此页面，刷新前请重试或选择不添加。</p>`:'';
-    $$('.pending-upload button',recovery).forEach(b=>b.onclick=()=>{if(queue.busy)return;queue.pending.splice(Number(b.dataset.dismiss),1);queue.message='';if(!queue.pending.length)uploadQueues.delete(key);draw();notify();});
-    $('.retry-upload',recovery)?.addEventListener('click',()=>upload([]));
-    bindPreviews(list);renderPDFs(root);
-    $$('[data-rotate]',list).forEach(b=>b.onclick=async()=>{if(queue.busy)return;queue.busy=true;uploadQueues.set(key,queue);draw();notify();try{const i=Number(b.dataset.rotate),{file}=await post('files/'+ids[i]+'/rotate');state.files.set(file.id,file);ids[i]=file.id;}catch(e){toast(e.message);}finally{queue.busy=false;if(!queue.pending.length)uploadQueues.delete(key);queue.draw?.();notify();}});
-    $$('[data-remove]',list).forEach(b=>b.onclick=()=>{if(queue.busy)return;const index=Number(b.dataset.remove);queue.removed={id:ids[index],index};ids.splice(index,1);queue.message='';draw();notify();});
-    $$('[data-up]',list).forEach(b=>b.onclick=()=>{if(queue.busy)return;const i=Number(b.dataset.up);[ids[i-1],ids[i]]=[ids[i],ids[i-1]];draw();notify();});
-  }
-  async function upload(selected){
-    if(queue.busy)return;
-    if(selected.length)queue.removed=null;queue.pending.push(...selected.map(file=>({file})));if(!queue.pending.length)return;
-    uploadQueues.set(key,queue);queue.busy=true;queue.draw?.();notify();
-    try{
-      while(queue.pending.length){
-        const item=queue.pending[0],file=item.file;
-        try{
-          if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type)&&!(!file.type&&/\.(jpe?g|png|webp|pdf)$/i.test(file.name)))throw Error('此格式暂不支持，请选择 JPG、PNG、WebP 或 PDF；HEIC 请先转为 JPG。');
-          if(ids.length>=20)throw Error('最多添加 20 个附件，请先移除多余附件。');
-          if(file.size>20*1024*1024)throw Error('超过 20 MB，请压缩后重新选择。');
-          if(ids.reduce((n,x)=>n+(state.files.get(x)?.originalSize||state.files.get(x)?.size||0),0)+file.size>50*1024*1024)throw Error('附件合计超过 50 MB，请先移除多余附件。');
-          queue.message='正在上传 '+file.name;queue.progress=0;queue.draw?.();
-          const uploaded=item.uploaded||await new Promise((resolve,reject)=>{
-            const xhr=new XMLHttpRequest();xhr.open('POST',`/api/homework/files?purpose=${purpose}&name=${encodeURIComponent(file.name)}`);xhr.setRequestHeader('X-CSRF-Token',state.csrf);
-            xhr.upload.onprogress=e=>{if(e.lengthComputable){queue.progress=e.loaded/e.total*100;queue.progressChanged?.();}};
-            xhr.onload=()=>{let result;try{result=JSON.parse(xhr.responseText);}catch{return reject(Error('上传响应不完整，请重试。'));}xhr.status>=200&&xhr.status<300?resolve(result.file):reject(Error(result.error||'上传失败，请重试。'));};
-            xhr.onerror=()=>reject(Error('网络中断，请联网后重试。'));xhr.timeout=180000;xhr.ontimeout=()=>reject(Error('上传超时，请重试。'));xhr.send(file);
-          });
-          item.uploaded=uploaded;state.files.set(uploaded.id,uploaded);
-          if(ids.reduce((n,x)=>n+(state.files.get(x)?.pages||0),0)+uploaded.pages>20)throw Error('附件合计超过 20 页，请先移除多余页面。');
-          ids.push(uploaded.id);queue.pending.shift();queue.draw?.();notify();
-        }catch(e){item.error=e.message;throw e;}
-      }
-      queue.message='';
-    }catch(e){queue.message=e.message;}
-    finally{queue.busy=false;if(!queue.pending.length)uploadQueues.delete(key);input.value='';if(camera)camera.value='';queue.draw?.();notify();}
-  }
-  queue.draw=()=>{draw();progress.value=queue.progress||0;};
-  queue.progressChanged=()=>{progress.value=queue.progress||0;};queue.notify=()=>onChange(ids);
-  input.onchange=()=>upload([...input.files]);if(camera)camera.onchange=()=>upload([...camera.files]);
-  zone.ondragover=e=>{e.preventDefault();zone.classList.add('dragging');};zone.ondragleave=()=>zone.classList.remove('dragging');zone.ondrop=e=>{e.preventDefault();zone.classList.remove('dragging');upload([...e.dataTransfer.files]);};
-  queue.draw();
-  return {append(file,replaceId){if(queue.busy)throw Error('请等待当前上传完成');const previous=ids.indexOf(replaceId);if(previous<0&&ids.length>=20||ids.reduce((n,id,i)=>n+(i===previous?0:state.files.get(id)?.pages||1),0)+file.pages>20)throw Error('作答附件最多 20 页');state.files.set(file.id,file);if(previous<0)ids.push(file.id);else ids[previous]=file.id;draw();notify();},replaceIds(next){if(queue.busy||queue.pending.length)throw Error("请先处理上传队列");ids.splice(0,ids.length,...next);draw();notify();},ids:()=>ids,busy:()=>queue.busy,pending:()=>queue.pending.length,discardQueue:()=>{if(queue.busy)throw Error('请等待附件处理完成后再切换版本。');queue.pending=[];uploadQueues.delete(key);}};
-}
+const {metadata,clearPDFs,resetPreview,fileMarkup,bindPreviews,uploadWidget,renderPDFs,pdfTasks}=
+  createAssignmentFiles({state,api,post,put,h,icon,toast,$,$$});
 function skillOptions(skill,allowGraph=true){
  return [['','未指定'],['1','原理与模型'],['2','解读'],['3','分析推演'],['4','绘图']].filter(([key])=>key!=='4'||allowGraph)
   .map(([key,label])=>`<option value="${key}" ${key===skill?'selected':''}>${label}</option>`).join('');
@@ -957,7 +786,7 @@ async function submitPage(id) {
  textArea.addEventListener('input',changed);summary();setStatus(status.textContent);if(dirty){cache();online();}
  $$('[data-mode]',form).forEach(b=>b.onclick=()=>{$$('[data-mode]',form).forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.mode==='text'){$('#typed-answer').open=true;textArea.focus();}else if(b.dataset.mode==='pdf'){const input=$('.upload input',form);input.accept='application/pdf';input.click();input.accept='image/jpeg,image/png,image/webp,application/pdf';}else $('.camera-input',form).click();});
  click('#save-draft',async()=>{clearTimeout(autosave);await save(true);toast('草稿已保存，稍后可以继续');});
- formHandler(form,async()=>{if(locked)throw Error('请联系老师开放提交');clearTimeout(autosave);const controls=$$('input,textarea,button',form).map(el=>({el,disabled:el.disabled}));controls.forEach(({el})=>el.disabled=true);try{await desk?.sync();const {submission}=await save(false);state.justSubmitted=submission.id;submitted=true;localStorage.removeItem(cacheKey);sessionStorage.removeItem(cacheKey);toast('提交成功，原件已保存');if(form.isConnected)go('result/'+submission.id);}finally{controls.forEach(({el,disabled})=>el.disabled=disabled);}});
+ formHandler(form,async()=>{if(locked)throw Error('请联系老师开放提交');clearTimeout(autosave);const controls=$$('input,textarea,button',form).map(el=>({el,disabled:el.disabled}));controls.forEach(({el})=>el.disabled=true);try{await desk?.sync();const {submission}=await save(false);state.justSubmitted=submission.id;submissionReceived();submitted=true;localStorage.removeItem(cacheKey);sessionStorage.removeItem(cacheKey);toast('提交成功，原件已保存');if(form.isConnected)go('result/'+submission.id);}finally{controls.forEach(({el,disabled})=>el.disabled=disabled);}});
  if(hasPDF){const paper=$('.submit-paper'),paneScroll={reading:0,answer:0};let readingAnchors=[];const switchPane=value=>{if(value===paper.dataset.mobilePane)return;paneScroll[paper.dataset.mobilePane]=main.scrollTop;if(paper.dataset.mobilePane==='reading')readingAnchors=$$('.assignment-reading .pdf-preview').map(el=>{const reader=pdfTasks.get(el);return {reader,position:reader?.position()};});paper.dataset.mobilePane=value;if(value==='reading')for(const x of readingAnchors)if(x.reader&&x.position)x.reader.setZoom(x.position.zoom,x.position);$$('[data-paper-pane]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paperPane===value));main.scrollTo({top:paneScroll[value]||0,behavior:'instant'});if(value==='answer'){const heading=paper.querySelector('.submission-compose h2');heading.tabIndex=-1;heading.focus({preventScroll:true});if(heading.getBoundingClientRect().top>main.getBoundingClientRect().bottom-72)heading.scrollIntoView({block:'center',behavior:'instant'});}else paper.querySelector('[data-paper-pane=reading]').focus({preventScroll:true});};$$('[data-paper-pane]').forEach(b=>b.onclick=()=>switchPane(b.dataset.paperPane));$('[data-open-answer]').onclick=()=>switchPane('answer');const divider=$('.reader-divider'),layout=$('.submission-layout');let ratio=62;const resize=value=>{ratio=Math.min(72,Math.max(45,value));layout.style.setProperty('--reading-width',ratio+'%');divider.setAttribute('aria-valuenow',Math.round(ratio));};divider.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();resize(ratio+(e.key==='ArrowRight'?2:-2));}};divider.onpointerdown=e=>{divider.setPointerCapture(e.pointerId);divider.dataset.dragging='true';};divider.onpointermove=e=>{if(divider.dataset.dragging==='true'){const rect=layout.getBoundingClientRect();resize((e.clientX-rect.left)/rect.width*100);}};divider.onpointerup=divider.onpointercancel=()=>delete divider.dataset.dragging;}
  if(useDesk&&uploadWritingModule){
    desk=uploadWritingModule.mountUploadWriting({main,a,qs:writingQuestions,state,api,put,post,go,h,clientId,form,widget,changed,toast});
@@ -1142,7 +971,7 @@ async function resultPage(id,focusId,receipt) {
   if(host&&!blocked){
    const upload=document.createElement('button');upload.type='button';upload.className='secondary';upload.textContent='整份作业订正';host.append(upload);
    upload.onclick=async()=>{
-    const {openBooks}=await import('./correction-books.js');
+    const {openBooks}=await import('./correction-books.js?v=buttons-1218');
     if(upload.isConnected)openBooks({ctx:{main,h,api,post,state},assignmentId:a.id});
    };
   }
@@ -1437,7 +1266,7 @@ function routeTools(route) {
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
   if (route==='self-practice') return import('./self-practice.js?v=guard-1220');
   if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=guard-1220');
-  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=buttons-1218');
+  if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=flow-1220');
   return null;
 }
 async function render(scroll = true, opening=null) {
@@ -1485,9 +1314,14 @@ async function render(scroll = true, opening=null) {
   nav?.select(teacher?(['gradebook','device'].includes(route)?2:['reviews','review'].includes(route)?1:0):route==='library'?3:route==='mistakes'?2:(route==='self-practice'||route==='mock-task')?4:['grades','history'].includes(route)?1:0);
   if (!embedded && !teacher) nav?.update(route, practiceHistory ? undefined : id);
   const makeWorkspace=()=>createWorkspaceUI({state,main,h,head,link,date,api,post,put,go,toast,field,area,formHandler,uploadWidget,metadata,placeClassControl:embedded?embeddedContext.placeClassControl:null});
-  const canPaintCachedHome = !embedded && !teacher && (!route || route === 'assignments') && state.assignments.length > 0 && !state.justSubmitted && !main.querySelector('[data-student-assignments]');
+  // Start the two lists together. Never append mocks after the first layout.
+  const isAssignmentList=!route||route==='assignments';
+  const mockList=isAssignmentList?api('self-practice/tasks').then(r=>r.tasks,()=>null):undefined;
+  const canPaintCachedHome = state.mockOwner===state.user.id && Array.isArray(state.mockTasks) && !embedded && !teacher && (!route || route === 'assignments') && state.assignments.length > 0 && !state.justSubmitted && !main.querySelector('[data-student-assignments]');
+  let refreshDashboard;
   if (canPaintCachedHome) {
-    makeWorkspace().dashboard();
+    if(scroll){main.scrollTo({top:0,behavior:'instant'});main.focus({preventScroll:true});}
+    refreshDashboard=makeWorkspace().dashboard(state.mockTasks);
   } else if((!route||route==='assignments')&&(embedded?!main.querySelector('.assignment-card,.assignment-management-row'):!main.querySelector(':scope > :not(.loading)'))){
     main.innerHTML='<div class="ui-loading-skeleton ui-assignment-loading" role="status"><span class="sr-only">正在打开作业列表…</span><i></i><i></i><i></i></div>';
   } else if (!embedded && !teacher && state.lastStudentRoute && state.lastStudentRoute !== route) {
@@ -1495,7 +1329,11 @@ async function render(scroll = true, opening=null) {
   }
   state.lastStudentRoute = route || 'assignments';
   try {
-    const [tools,routeData]=await Promise.all([routeTools(route),refresh(rawRoute, version, opening)]);
+    // Run the authorized inbox read alongside the lazy route module, never on books or history.
+    const inbox=route==='mistakes'&&!teacher&&!id?readMistakes(state.user,api):undefined;
+    const [tools,routeData,mocks,initialMistakes]=await Promise.all([
+      routeTools(route),refresh(rawRoute,version,opening),mockList,inbox
+    ]);
     if (version !== state.routeVersion) return;
     if (
       !teacher &&
@@ -1508,7 +1346,7 @@ async function render(scroll = true, opening=null) {
     const learning=tools?.createLearningUI?.({state,main,api,post,put,h,head,link,badge,date,click,formHandler,area,field,bindPreviews,fileMarkup,metadata,uploadWidget,toast,go,paperSurface,bindPaperSurface});
     const mcqUI=tools?.createMCQUI?.({main,state,api,post,put,go,h,toast});
     if(route === 'self-practice'){const spUI=tools.createSelfPracticeUI({main,state,api,post,put,go,h,toast});state.viewCleanup=()=>spUI.destroy();await spUI.render(id || 'create', questionId);}
-    else if(route==='mock-task')await mockTaskPage({main,state,api,post,go,h,toast,link},id);
+    else if(route==='mock-task')await mockTaskPage({main,state,api,post,go,h,toast,link,head},id);
     else if(route === 'library'||route==='assignment-packs')await tools.showLibrary({main,state,api,post,put,go,toast,picking:route==='assignment-packs',classCourse:embeddedContext.classCourse},id,questionId,libraryMode,libraryDetail);
     else if(route === "mcq-import")await mcqUI.imports(id);
     else if(route === "mcq")await mcqUI.attempt(id);
@@ -1535,13 +1373,18 @@ async function render(scroll = true, opening=null) {
     else if(route==="paper"&&id)await originalPaperPage(id,questionId);
     else if (route === "reviews") {state.reviewReturn=null;state.gradeReturn=null;if(id==='queue'&&Object.hasOwn(deskQueueLabels,questionId))await deskReviews(questionId,version);else reviews(id);}
     else if (["grades","history","gradebook"].includes(route)){state.reviewReturn=null;await learning.gradebook(id);}
-    else if(route==="mistakes")await learning.mistakes(id,questionId,libraryMode,libraryDetail);
+    else if(route==="mistakes")await learning.mistakes(id,questionId,libraryMode,libraryDetail,initialMistakes);
     else if(route==="overview"&&id)await learning.overview(id,questionId,libraryMode,libraryDetail,opening);
     else if (route === "result" && id) await resultPage(id,questionId,routeData);
     else if (route === "review" && id) await reviewPage(id,questionId,opening,reviewRosterOrigin(embedded?embeddedRoute:location.hash.slice(1)));
     else if (route === "device") await devicePage();
     else if (route === "account") tools.showAccountPage({state, main, head, h, link, field, formHandler, post, render, toast, logout, click});
-    else workspace.dashboard();
+    else {
+      state.mockOwner=state.user.id;
+      state.mockTasks=mocks;
+      if(refreshDashboard)refreshDashboard(mocks);
+      else workspace.dashboard(mocks);
+    }
     if (embedded && version === state.routeVersion && main.querySelector('[data-work-scroll], [data-work-editor]')) {
       const panels = fitPanels(main, '[data-work-scroll], [data-work-editor]', 48);
       if (route === 'reviews' && id !== 'published') {
@@ -1567,10 +1410,17 @@ async function render(scroll = true, opening=null) {
       const title = heading || (route === 'review' ? '复核分数' : '作业中心');
       document.title = title + ' · Mike 的经济一页通';
     }
-    if (scroll) {main.scrollTo({ top: 0, behavior: "instant" });main.focus({preventScroll:true});state.restoreView?.();}
+    if (scroll && !refreshDashboard) {main.scrollTo({ top: 0, behavior: "instant" });main.focus({preventScroll:true});state.restoreView?.();}
     if(state.user?.role==='student')restoreSource(state);
   } catch (e) {
     if (!state.user || version !== state.routeVersion) return;
+    // A failed lazy import can stay rejected in the document's module map
+    // after a release. Let the learner reopen this URL, never reload an exam automatically.
+    if (!embedded && e instanceof TypeError && /dynamically imported module|importing a module script failed|loading module from/i.test(e.message)) {
+      main.innerHTML = `<section class="paper">${head('', '页面未加载完成')}<p role="alert">请检查网络后重新加载当前页面。</p><div class="form-actions"><button id="retry" class="primary">重新加载页面</button>${link('assignments', '返回作业列表')}</div></section>`;
+      click('#retry', () => location.reload());
+      return;
+    }
     if (!embedded && route === 'self-practice' && e instanceof ReferenceError) {
       console.error('Self-practice view failed to render', e);
       state.viewCleanup?.();
@@ -1647,15 +1497,6 @@ if(embedded){
     await loginResult(session);
   }
   await openHomework();
-}
-
-function renderPDFs(root = document) {
- for(const [el,task] of pdfTasks)if(!el.isConnected){Promise.resolve(task.destroy()).catch(()=>{});pdfTasks.delete(el);}
- for(const el of $$('.pdf-preview:not([data-loading])',root)){
-  el.dataset.loading='true';const fileId=el.dataset.pdf;
-  const reader=mountPDFReader(el,{fileId,hasPaperImage:Boolean(state.files.get(fileId)?.paperPreview),title:el.dataset.title||state.files.get(fileId)?.name||'PDF',storageKey:`hw-reading:${state.user?.id}:${fileId}`,initialPage:el.dataset.page?Number(el.dataset.page):null,loadPosition:()=>api('files/'+fileId+'/reading').then(x=>x.position),savePosition:position=>put('files/'+fileId+'/reading',position)});
-  pdfTasks.set(el,reader);
- }
 }
 
 document.addEventListener('click',async event=>{const b=event.target.closest('[data-platform-feedback]');if(b){const {openFeedback}=await import('/homework/platform-feedback.js');openFeedback(b);}});

@@ -1,4 +1,6 @@
+import {workspaceFileResolver} from '../../auth/workspace-assets.mjs';
 // Development-only server. API responses are generated in memory from test fixtures.
+import {mistakeView} from '../../homework-server/mistakes-query.mjs';
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname, resolve, sep} from 'node:path';
@@ -82,6 +84,7 @@ const ideas=[
 ].map(idea=>({...idea,createdAt:new Date().toISOString()}));
 const teacher={id:'preview-teacher',name:'预览教师',role:'teacher'};
 const types={'.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.html':'text/html; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.jpg':'image/jpeg'};
+const workspaceFile=workspaceFileResolver(root);
 const allowedRoots=new Set(['teacher','homework','assets']);
 const allowedFiles=new Set(['companion.js','companion.css','motion.js','portal-nav.js']);
 function fixture(url,role){
@@ -208,8 +211,12 @@ function fixture(url,role){
   if(path==='/api/quest/companion-outfit')return {outfit:null};
   if(path==='/api/homework/companion/position')return {position:null};
   if(path==='/api/homework/self-practice/recall/agenda')return {items:[]};
-  if(path==='/api/homework/learning')return {assignments,submissions:role==='teacher'?submissions.map(s=>({...s,studentId:'bookself:'+s.studentId})):submissions,classes:role==='teacher'?classes():classes().slice(0,1),students:role==='teacher'?studentMemberships:[student],
+  if(path==='/api/homework/learning'){
+    const payload={assignments,submissions:role==='teacher'?submissions.map(s=>({...s,studentId:'bookself:'+s.studentId})):submissions,classes:role==='teacher'?classes():classes().slice(0,1),students:role==='teacher'?studentMemberships:[student],
     mistakes:data.mistakes.filter(m=>role==='teacher'||m.studentId===student.id).map(m=>({...m,topic:m.libraryUnit||'2.3',lessonReference:{unit:'micro-unit-2',topic:m.libraryUnit||'2.3'}})),insights:[]};
+    return role!=='teacher'&&url.searchParams.get('view')==='mistakes'&&url.searchParams.get('mistakeBook')==='1'
+      ?mistakeView(payload,{...student,role:'student'}):payload;
+  }
   if(path==='/api/homework/assignments')return {assignments};
   if(path==='/api/homework/submissions')return {submissions};
   if(path==='/api/homework/classes')return {classes:role==='teacher'?classes():classes().slice(0,1)};
@@ -289,7 +296,7 @@ http.createServer(async(req,res)=>{
     if(path==='/')relative='scripts/ui-preview/index.html';
     else if(path==='/implementation')return respond(200,'text/plain; charset=utf-8',await readFile(resolve(root,'scripts/ui-preview/IMPLEMENTATION.md')));
     else if(!allowedRoots.has(relative.split('/')[0])&&!allowedFiles.has(relative))return respond(404,'text/plain','Not found');
-    const file=resolve(root,relative);
+    const file=workspaceFile(relative);
     const type=types[extname(file)];
     if(!file.startsWith(resolve(root)+sep)||!type||relative.split('/').some(p=>p.startsWith('.')))return respond(404,'text/plain','Not found');
     if(path==='/teacher/homeroom-links.html')res.setHeader('Set-Cookie','preview-role=teacher; Path=/; SameSite=Strict');

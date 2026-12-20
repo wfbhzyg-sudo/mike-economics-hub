@@ -1,4 +1,4 @@
-import {removeClosedDialog} from './workspace-dialogs.js';
+import {workspaceDialog,removeClosedDialog} from './workspace-dialogs.js';
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function mergeDraft(base,local,remote){
   const merged={...remote,index:local.index,views:{...remote.views,...local.views},answers:{},excluded:{},responses:{},flags:[]},conflicts=[];
@@ -22,7 +22,7 @@ export function mergeDraft(base,local,remote){
 
 export function compareDraft(host,conflicts){
   return new Promise(resolve=>{
-    const d=document.createElement('dialog');d.className='mcq-modal sync-compare';d.setAttribute('aria-label','选择要保留的作答');
+    const d=workspaceDialog('mcq-modal sync-compare','选择要保留的作答');
     d.innerHTML='<form><h2>两台设备改了同一处</h2><div></div><button>保存所选作答</button> <button type="button">稍后处理</button></form>';const form=d.querySelector('form');host.append(d);
     let accepted=false;
     conflicts.forEach(({path,mine,theirs,choose},i)=>{

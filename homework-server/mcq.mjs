@@ -10,7 +10,7 @@ import {groundQuestion,assembleImport} from './mcq-layout.mjs';
 import {keyChangePlan} from './mcq-regrade.mjs';
 import sharp from 'sharp';
 import {id,hash,now,submissionTimeAfter} from './store.mjs';
-import {assert,text,boundedText} from './validation.mjs';
+import {requireStudent,requireTeacher,assert,text,boundedText} from './validation.mjs';
 import {assignmentState,retryWorkMode} from '../homework/learning-model.js';
 import {scoreMaximum} from '../homework/score-entry.js';
 import {publishedResult} from './learning.mjs';
@@ -42,7 +42,7 @@ export function createMCQ({db,files,decrypt,requireAssignment,queueGrade,effecti
  }catch(e){if(task)await db.tx(async c=>{const t=await db.get(task.id,c);t.status='failed';t.error=e.status?e.message:'本页识别中断，可重试；已识别页面已保存';await db.put('mcq-import',t,c)}).catch(()=>{});}finally{pumping=false;}}
  const timer=setInterval(()=>pump().catch(()=>{}),2000);timer.unref();
  return async function(ctx){const {req,res,route,method,user,body,json,availableClasses,availableStudents}=ctx;if(route[0]!=='mcq')return false;
- const teacher=()=>assert(user.role==='teacher','仅教师可操作',403);
+ const teacher=()=>requireTeacher(user,'仅教师可操作');
  if(route[1]==='imports'){
  teacher();if(!route[2]){
  if(method==='GET'){json(res,{imports:(await db.list('mcq-import')).filter(t=>t.owner===user.id).map(t=>({...t,results:undefined}))});return true;}
@@ -82,7 +82,7 @@ export function createMCQ({db,files,decrypt,requireAssignment,queueGrade,effecti
  teacher();const a=await requireAssignment(route[2],user),all=(await db.list('submission')).filter(s=>s.assignmentId===a.id&&s.choices),latest=new Map();for(const s of all.sort((x,y)=>Date.parse(x.submittedAt)-Date.parse(y.submittedAt)))latest.set(s.studentId,s);
  json(res,{assignment:{id:a.id,title:a.title,version:a.version},count:latest.size,questions:a.rubric.map(q=>({...q,distribution:Object.fromEntries((q.options||[]).map(o=>[o.label,[...latest.values()].filter(s=>s.version===a.version&&s.choices[q.id]===o.label).length])),unanswered:[...latest.values()].filter(s=>s.version===a.version&&!s.choices[q.id]).length})),currentCount:[...latest.values()].filter(s=>s.version===a.version).length});return true;}
  if(route[1]==='attempt'){
- assert(user.role==='student','请使用学生账号',403);const a=attemptRules(await requireAssignment(route[2],user),user.id);const offline=a.offline||a.format==='score';assert(offline?retryWorkMode(a)==='questions':['mcq','mixed'].includes(a.format),'此作业使用原件提交');assert(!a.opensAt||Date.parse(a.opensAt)<=Date.now(),'作业尚未开放',409);const canonicalKey='attempt:'+hash(user.id+':'+a.id+':'+a.version);
+ requireStudent(user);const a=attemptRules(await requireAssignment(route[2],user),user.id);const offline=a.offline||a.format==='score';assert(offline?retryWorkMode(a)==='questions':['mcq','mixed'].includes(a.format),'此作业使用原件提交');assert(!a.opensAt||Date.parse(a.opensAt)<=Date.now(),'作业尚未开放',409);const canonicalKey='attempt:'+hash(user.id+':'+a.id+':'+a.version);
  // Key-only corrections keep the original attempt identity, timer and receipt.
  const existing=await db.get(canonicalKey)||(await db.find('mcq-attempt',{studentId:user.id,assignmentId:a.id,version:a.version}))[0];
  const key=existing?.id||canonicalKey;

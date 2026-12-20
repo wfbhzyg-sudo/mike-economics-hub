@@ -24,8 +24,6 @@ body{font-variant-numeric:tabular-nums}
 .correction-modes{display:flex;gap:3px;background:var(--surface-subtle);padding:3px;border-radius:8px;width:fit-content}
 .correction-modes button{border:0;background:transparent;padding:5px 12px}.correction-modes [aria-pressed=true]{background:#fff;color:var(--ui-primary);box-shadow:0 1px 3px #11283f21}
 form[data-input-mode] :is(.lib-handwriting,.correction-attachments):not([open]),form[data-input-mode] :is(.lib-handwriting,.correction-attachments)>summary{display:none}
-.mistake-excerpt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:3px 0;font-size:13px}
-.mistake-diagnosis{background:#fbf3e1;color:#795725;padding:2px 6px}
 .ui-draft-comparison{width:min(540px,95vw);max-height:80dvh;border:1px solid var(--ui-rule);border-radius:12px;padding:16px;color:var(--ui-ink);overflow:auto}
 .ui-draft-comparison::backdrop{background:#11283f60}
 .draft-columns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.draft-columns section{min-width:0;background:var(--surface-subtle);border-radius:8px;padding:8px}.draft-columns pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}

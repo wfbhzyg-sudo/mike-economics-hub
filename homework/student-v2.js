@@ -62,7 +62,7 @@ export function studentShell({main,dock,state,api,post,h,account,initialHome}){
   const bodyWatch=new MutationObserver(applyShellState);
   bodyWatch.observe(document.body,{attributes:true,attributeFilter:['data-mcq-active','class']});
   function numbers(rows,n=pendingGroupCount(rows)){
-    badge.setAttribute('aria-label','查看全部学科待订正的 '+n+' 题');
+    badge.setAttribute('aria-label','查看待订正题目，共 '+n+' 题');
     badge.hidden=!n;badge.textContent='待订正 '+n+' 题';
     dock.querySelector('[href="#mistakes"]')?.toggleAttribute('data-pending',!!n);
   }
@@ -168,7 +168,7 @@ function openReceipt({id,mock,main,api,post,state,h,trigger}){
   const path=mock?'self-practice/result/':'result/';
   foot.innerHTML='<a href="#'+path+key+'">查看完整原卷</a>';
   Promise.all([api(mock?'self-practice/attempts/'+key+'/result':'submissions/'+key+'?receipt=1',{signal:abort.signal}),
-    api(mock?'learning?mistakeBook=1':'learning?view=home',{signal:abort.signal}).catch(()=>({mistakes:[]}))]).then(([data,progress])=>{
+    api(mock?'learning?mistakeBook=1&view=mistakes':'learning?view=home',{signal:abort.signal}).catch(()=>({mistakes:[]}))]).then(([data,progress])=>{
     if(!dlg.open)return;
     const s=data.submission||data.attempt,g=mock?s.result:s.publishedGrade,a=s.assignment||state.assignments.find(x=>x.id===s.assignmentId)||{};
     const aid=mock?id:s.assignmentId, questions=g?.questions||[], max=g?.maxPoints??questions.reduce((n,q)=>n+q.maxPoints,0);
@@ -192,7 +192,7 @@ function openReceipt({id,mock,main,api,post,state,h,trigger}){
     showFeedback(host,s,questions);
     const whole=host.querySelector('[data-whole]');
     if(whole)whole.onclick=async()=>{
-      const {openBooks}=await import('./correction-books.js');
+      const {openBooks}=await import('./correction-books.js?v=buttons-1218');
       if(!dlg.open)return;
       dlg.close();
       openBooks({ctx:{main,h,api,post,state},assignmentId:aid,trigger,onRefresh:()=>window.dispatchEvent(new Event('student:correction'))});

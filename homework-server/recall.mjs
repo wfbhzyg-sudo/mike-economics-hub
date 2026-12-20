@@ -1,4 +1,4 @@
-import {assert} from './validation.mjs';
+import {requireStudent,assert} from './validation.mjs';
 import {hash,now} from './store.mjs';
 import {fingerprint,optionLabels,publicQuestion} from './self-practice-model.mjs';
 import {questionHasTopic} from '../homework/library-packs.js';
@@ -30,7 +30,7 @@ export function recallService({db,studentUnits,eligibleByUnit}){
   }
   function view(r){return {id:r.id,course:r.course,status:r.status,question:publicQuestion(r.question),...(r.status==='submitted'?{choice:r.choice,correct:r.choice===r.question.answer,answer:r.question.answer,helped:r.helped}:{} )};}
   async function handle(ctx){
-    const {user,method,route,body,req}=ctx;assert(user.role==='student','请使用学生账号',403);
+    const {user,method,route,body,req}=ctx;requireStudent(user);
     const b=method==='GET'?Object.fromEntries(new URL(req.url,'http://local').searchParams):await body(req);
     const plans='student-recall-plan';
     if(route[2]==='agenda'&&method==='GET'){

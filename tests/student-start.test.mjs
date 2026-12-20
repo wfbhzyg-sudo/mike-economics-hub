@@ -7,7 +7,7 @@ import {needsCorrection as fromNavigation} from '../homework/mistake-navigation.
 import {needsCorrection as fromModel} from '../homework/learning-model.js';
 
 const start=await readFile(new URL('../homework/student-start.js',import.meta.url),'utf8');
-function run(hash,fetch,identity={}){
+function run(hash,fetch,identity={textContent:JSON.stringify({user:{role:'student'}})}){
   runInNewContext(start,{document:{getElementById:()=>identity},location:{hash},fetch,AbortController,setTimeout,clearTimeout});
   return identity?.studentHome;
 }
@@ -38,4 +38,12 @@ test('Skip deep links and fall back on network, HTTP or JSON failure',async()=>{
 test('Old navigation and model entry points agree with the standalone correction rule',()=>{
   assert.equal(fromModel,needsCorrection);
   assert.equal(fromNavigation,needsCorrection);
+});
+
+test('early and bundled boot share one student read, including a slow response',async()=>{
+  const identity={textContent:JSON.stringify({user:{role:'student'}})};
+  const first=run('#assignments',async()=>({ok:true,json:async()=>1}),identity);
+  assert.equal(run('#assignments',assert.fail,identity),first);
+  assert.equal(await first,1);
+  assert.equal(run('#assignments',assert.fail,{textContent:JSON.stringify({user:{role:'teacher'}})}),undefined);
 });

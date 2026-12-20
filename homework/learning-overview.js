@@ -1,20 +1,20 @@
 import {previewLesson} from '../assets/live/entry.js';
 import {startLectureScreen,attachLectureScreen} from './lecture-screen.js';
-import {confirmAction, openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
+import {workspaceDialog, openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
 import {bindWideTable} from './workspace-table.js';
 import {mountWorkspaceFilters} from './workspace-filters.js';
 import {classLearningReport,renderClassReport,reportStyles,topicMatrix,bindTopicMatrix} from './class-learning-report.js';
 import {originalQuestion as renderOriginalPaper,mountOriginalReaders,enableLectureZoom} from './lecture-paper.js';
 import {openCorrectionEvidence} from './correction-evidence.js';
 import {correctionsBySubmission,questionCorrection,correctionProgress,correctionLog} from './correction-progress.js';
-import {anchorWorkspacePopover,bindActionMenu} from './workspace-popover.js?v=turn-1218';
+import {anchorWorkspacePopover,bindActionMenu} from './workspace-popover.js?v=menus-20261217';
 import {phoneMenuQuery} from './phone-layout.js';
 import {unitIdentity,subjectInfo} from './subject-catalog.js';
 import {studentReportUrl} from './student-report-link.js';
 import {scoreSources,showTeacherEvidence} from './learning-evidence.js';
 import {courseLabel,singleClassCourse} from './course-scope.js';
 import {studyReportMarkup} from './study-report-markup.js';
-import {scoreMaximum} from './score-entry.js';
+import {createScoreEditors} from './learning-score-editors.js';
 // Teacher-facing learning overview: class matrix, student profiles and
 // assignment-level detail. Data comes from the existing /learning payload so
 // this page can never invent a second source of truth for grades.
@@ -23,7 +23,7 @@ import {viewMemory} from './view-memory.js';
 import {highlightText} from './search-text.js';
 import {gradeCSV, cellsFor} from './grade-journey-model.js';
 import {
-  PERIODS, STATUS_FILTERS, scopedAssignments, scopedStudents, assignmentLabel,
+  PERIODS, STATUS_FILTERS, sortLearningRows, scopedAssignments, scopedStudents, assignmentLabel,
   buildRows, overviewStats, questionStats, studentProfile, rowStatus,
   formatPercent, trendLabel, unitsOf, scopeCaption, workDate,
   typeBreakdown, correctionSummary, assignmentCourseBadge, studentHomeworkSummary, studentObservations,
@@ -36,7 +36,7 @@ function unitLabel(value) {
 }
 const SORTS = [['name', '学生姓名'], ['ap', '预估 AP 分'], ['average', '平均分'], ['attention', '待处理'], ['trend', '近期变化']];
 const TYPES = {mcq: 'MCQ', choice: '选择题', frq: 'FRQ', short: '简答题'};
-const TYPE_ORDER = ['graded', 'attention', 'pending', 'todo', 'missing', 'unconfirmed', 'unassigned'];
+
 const round = value => Math.round(value * 10) / 10;
 const monthDay = value => {
   const date = value ? new Date(value) : null;
@@ -87,7 +87,7 @@ export function mountLearningOverview(ctx, initialData) {
   }
   function openLecture(trigger){
     const items=lectureItems();if(!items.length)return;startLectureScreen();
-    const dlg=document.createElement('dialog');dlg.className='lo-lecture';dlg.setAttribute('aria-label','课堂讲评');lectureDialog=dlg;document.body.append(dlg);
+    const dlg=workspaceDialog('lo-lecture','课堂讲评');lectureDialog=dlg;document.body.append(dlg);
     let index=Math.max(0,items.findIndex(({a,q})=>lectureKey(a,q)===memory.get('lectureCursor','')));
     function release(){for(const [el,r] of originalReaders)if(dlg.contains(el)){r.destroy();originalReaders.delete(el);}}
     function paint(){
@@ -143,8 +143,6 @@ export function mountLearningOverview(ctx, initialData) {
     <label class="lo-search"><span class="lo-sr">查找学生</span><input id="lo-query" type="search" placeholder="查找学生姓名或账号" autocomplete="off" spellcheck="false"></label>
     <button type="button" class="lo-btn lo-filter" id="lo-filter" aria-haspopup="dialog" aria-expanded="false"><span data-filter-label>筛选</span><i class="lo-filter-count" hidden></i></button>
 
-
-
   </div>
   <button type="button" class="lo-stats-toggle" aria-controls="lo-stats" aria-expanded="false"><span id="lo-scope-label"></span><strong>班级概况</strong></button>
   <div class="lo-stats" id="lo-stats" aria-live="polite"></div>
@@ -187,7 +185,7 @@ export function mountLearningOverview(ctx, initialData) {
     </div>
     <aside class="lo-detail" id="lo-detail" aria-label="题目详情" hidden></aside>
   </div>
-  <dialog class="lo-sheet ui-drawer" id="lo-sheet" aria-label="成绩详情">
+  <dialog class="lo-sheet ui-drawer" id="lo-sheet" aria-labelledby="lo-sheet-title">
     <div class="lo-sheet-bar"><strong id="lo-sheet-title">成绩详情</strong><button type="button" class="lo-btn" data-close-detail>关闭</button></div>
     <div class="lo-sheet-body" id="lo-sheet-body"></div>
   </dialog>
@@ -344,7 +342,7 @@ export function mountLearningOverview(ctx, initialData) {
     if (filter.status === 'missing') visible = visible.filter(row => row.missing > 0);
     else if (filter.status === 'review') visible = visible.filter(row => row.needsReview > 0);
     else if (filter.status === 'attention') visible = visible.filter(row => row.attention > 0 || row.missing > 0 || row.needsReview > 0 || row.openCorrections > 0);
-    visible = sortRows(visible);
+    visible = sortLearningRows(visible, filter);
     if (profileId && !visible.some(row => row.student.id === profileId)) profileId = '';
 
     context = {assignments, rows, visible, stats, diagnoses, diagnosticData};
@@ -364,27 +362,6 @@ export function mountLearningOverview(ctx, initialData) {
     renderDetail();
     renderFilterState();
     updateEmpty(rows, visible);
-  }
-
-  function sortRows(rows) {
-    const direction = filter.direction === 'desc' ? -1 : 1;
-    const rank = row => (row.attention + row.missing + row.needsReview + row.openCorrections);
-    if (filter.sort === 'ap') {
-      const level = row => row.apEstimates.reduce((highest, estimate) => Math.max(highest, estimate.level), 0);
-      return [...rows].sort((a, b) => {
-        const left = level(a), right = level(b);
-        if (Boolean(left) !== Boolean(right)) return left ? -1 : 1;
-        return (left - right) * direction || String(a.student.name || '').localeCompare(String(b.student.name || ''), 'zh-Hans-CN');
-      });
-    }
-    return [...rows].sort((a, b) => {
-      let result;
-      if (filter.sort === 'average') result = (a.average ?? -1) - (b.average ?? -1);
-      else if (filter.sort === 'attention') result = rank(a) - rank(b) || String(a.student.name).localeCompare(String(b.student.name), 'zh-Hans-CN');
-      else if (filter.sort === 'trend') result = (a.trend ?? -999) - (b.trend ?? -999);
-      else result = String(a.student.name || '').localeCompare(String(b.student.name || ''), 'zh-Hans-CN');
-      return result * direction;
-    });
   }
 
   function sortBy(key) {
@@ -478,7 +455,7 @@ export function mountLearningOverview(ctx, initialData) {
 
   function cellMarkup(cell) {
     const band = cell.status === 'graded' && cell.rate !== null ? scoreBand(cell.rate) : null;
-    const short = {pending: '待复核', attention: '待处理', todo: '进行中', missing: '未交', absent: '留空', unassigned: '未分配'};
+
     const label = cell.status==='conflict'?'待选定':cell.rate === null ? '—' : formatPercent(cell.rate);
     const isSelected = Boolean(selected && selected.studentId === cell.student.id && selected.assignmentId === cell.assignment.id);
     const makeup=cell.status==='graded'&&cell.sourceAssignment&&cell.sourceAssignment.id!==cell.assignment.id;
@@ -895,10 +872,8 @@ export function mountLearningOverview(ctx, initialData) {
     memory.set({diagQuestion: id});
     renderDetail();
     if (!wide.matches && !sheet.open) openSheet(diagTrigger);
-    if (sheet.open) {
-      $('#lo-sheet-title').textContent = '题目详情';
-      sheetBody.querySelector('[data-close-detail]')?.focus({preventScroll: true});
-    }
+    detailHost.scrollTop = 0;
+    sheetBody.scrollTop = 0;
   }
 
   // ---------- detail ----------
@@ -1059,26 +1034,20 @@ async function revokeHistoryReport(reportId) {
   }
 }
 
-function renderDetail() {
+  function renderDetail() {
     disposeOriginals();
-    if (tab === 'diagnosis') {
-      const markup = diagDetailMarkup();
-      detailHost.innerHTML = markup;
-      if (sheet.open) {
-        sheetBody.innerHTML = markup;
-        $('#lo-sheet-title').textContent = diagQuestion ? '题目详情' : '作业诊断';
-        mountOriginals(sheetBody);
-      }else if(wide.matches)mountOriginals(detailHost);
-      return;
-    }
-    const found = findSelection();
-    const markup = found ? detailMarkup(found.row, found.cell) : emptyDetailMarkup();
-    detailHost.innerHTML = markup;
+    const diagnosis = tab === 'diagnosis';
+    const found = diagnosis ? null : findSelection();
+    const markup = diagnosis ? diagDetailMarkup() : found ? detailMarkup(found.row, found.cell) : emptyDetailMarkup();
+    // The rail starts hidden. Synchronize it on selection and tab changes, not only on resize.
+    if (!diagnosis || !sheet.open) detailHost.innerHTML = markup;
+    detailHost.hidden = !diagnosis || !wide.matches || sheet.open || !detailHost.querySelector('.lo-question-inspector');
     if (sheet.open) {
       sheetBody.innerHTML = markup;
-      if(selected?.questionId)mountOriginals(sheetBody);
-      $('#lo-sheet-title').textContent = found ? `${found.row.student.name} · ${(found.cell.assignment.title || assignmentLabel(found.cell.assignment))}` : '成绩详情';
-    }
+      if (diagnosis || selected?.questionId) mountOriginals(sheetBody);
+      $('#lo-sheet-title').textContent = diagnosis ? (diagQuestion ? '题目详情' : '作业诊断')
+        : found ? `${found.row.student.name} · ${(found.cell.assignment.title || assignmentLabel(found.cell.assignment))}` : '成绩详情';
+    } else if (!detailHost.hidden) mountOriginals(detailHost);
   }
 
   function emptyDetailMarkup() {
@@ -1217,14 +1186,15 @@ function renderDetail() {
     }
   }
 
-  function openSheet(trigger) {
+  function openSheet(trigger, alreadyMounted = false) {
     sheetTrigger = trigger || document.activeElement;
-    $('#lo-sheet-title').textContent = '成绩详情';
-    sheetBody.innerHTML = tab==='diagnosis' ? diagDetailMarkup() : detailHost.innerHTML;
+    const diagnosis = tab === 'diagnosis';
+    $('#lo-sheet-title').textContent = diagnosis ? '题目详情' : '成绩详情';
+    if (diagnosis) sheetBody.replaceChildren(...detailHost.childNodes);
+    else sheetBody.innerHTML = detailHost.innerHTML;
     if (!sheet.open) sheet.showModal();
-    if(tab==='diagnosis'||selected?.questionId)mountOriginals(sheetBody);
-    const close = sheetBody.querySelector('[data-close-detail]');
-    (close || sheet.querySelector('[data-close-detail]'))?.focus({preventScroll: true});
+    if (!alreadyMounted && (diagnosis || selected?.questionId)) mountOriginals(sheetBody);
+    sheet.querySelector('[data-close-detail]')?.focus({preventScroll: true});
   }
 
   function closeSheet() {
@@ -1359,110 +1329,9 @@ function renderDetail() {
     filter.timer = setTimeout(draw, 120);
   });
 
-  function openClassEntry() {
-    const dialog = document.createElement('dialog');
-    dialog.className = 'lo-class-entry-dialog';
-    dialog.setAttribute('aria-labelledby','lo-entry-title');
-    dialog.innerHTML = `<form><header><h2 id="lo-entry-title">按班录入线下成绩</h2><button type="button" data-close aria-label="关闭">×</button></header>
-      <div class="lo-entry-filters"><label>班级<select name="classId"></select></label><label>已布置的线下作业<select name="work"></select></label></div>
-      <p class="lo-note">按 Enter 跳到下一位。留空不计均分，0 分计入。</p><div class="lo-entry-rows"></div>
-      <footer><span role="status"></span><button type="submit" class="lo-btn lo-primary">保存并公布</button></footer></form>`;
-    document.body.append(dialog);
-    const form = dialog.querySelector('form'), roster = form.querySelector('.lo-entry-rows');
-    const info = form.querySelector('[role=status]'), save = form.querySelector('[type=submit]');
-    const cls = form.elements.classId, work = form.elements.work;
-    let cells = [], busy = false, currentClass = '', currentWork = '';
-    const dirty = () => [...roster.querySelectorAll('input')].some(i => i.value !== i.defaultValue || i.validity.badInput);
-    const canLeave = async () => !busy && (!dirty() || confirmAction('放弃这次尚未保存的成绩？',{confirmLabel:'放弃修改'}));
-    const close = async () => { if (await canLeave() && dialog.open) dialog.close(); };
-    form.querySelector('[data-close]').onclick = close;
-    dialog.oncancel = e => {e.preventDefault(); void close();};
-    dialog.onclose = () => removeClosedDialog(dialog);
-    const byClass = id => scopedAssignments(data,{classId:id,period:'all',includeBonus:true})
-      .filter(a => (a.offline || a.format==='score') && a.published && !a.deletedAt).sort(newestAssignmentFirst);
-    const options = classes.map(c => [c.id,c.name]);
-    const initial = filter.classId || classes.find(c => byClass(c.id).length)?.id || classes[0]?.id || '';
-    fill(cls, options, initial);
-    function showRoster() {
-      currentWork = work.value;
-      const assignment = data.assignments.find(a => a.id === currentWork);
-      cells = assignment ? buildRows(data,scopedStudents(data,{classId:cls.value,assignments:[assignment]}),[assignment],cls.value)
-        .map(row => row.cells[0]).filter(cell => cell && (cell.required || cell.record?.grade))
-        .sort((a,b) => a.student.name.localeCompare(b.student.name,'zh-CN')) : [];
-      const fallback = assignment && scoreMaximum(assignment,data.submissions.filter(s=>s.assignmentId===assignment.id).map(s=>s.publishedGrade));
-      roster.innerHTML = cells.map((cell,i) => {
-        const grade=cell.record?.grade, max=grade?.maxPoints || fallback;
-        return `<div class="lo-entry-row"><label for="lo-score-${i}">${h(cell.student.name)}</label>
-          <input id="lo-score-${i}" type="number" data-index="${i}" min="0" step="0.1" inputmode="decimal" value="${h(grade?.total ?? '')}" placeholder="留空">
-          <label>／ <input aria-label="${h(cell.student.name)}的满分" type="number" data-max="${i}" ${assignment.maximumEdited?'readonly':''} min="0.1" max="1000000" step="0.1" inputmode="decimal" value="${h(max ?? '')}" placeholder="满分"></label></div>`;
-      }).join('');
-      info.textContent = !assignment ? '这个班还没有已布置的线下作业。' : cells.length ? `共 ${cells.length} 位学生` : '没有可录入的学生。';
-      save.disabled=true;
-    }
-    function showWorks() {
-      currentClass = cls.value;
-      const assignments = cls.value ? byClass(cls.value) : [];
-      fill(work, assignments.map(a => [a.id,a.title || '线下作业']), assignments.find(a=>a.id===filter.assignmentId)?.id || assignments[0]?.id || '');
-      showRoster();
-    }
-    cls.onchange = async () => {const value=cls.value;cls.value=currentClass;if(await canLeave()&&dialog.open){cls.value=value;showWorks();}};
-    work.onchange = async () => {const value=work.value;work.value=currentWork;if(await canLeave()&&dialog.open){work.value=value;showRoster();}};
-    roster.oninput = () => {save.disabled=!dirty();};
-    roster.onkeydown = e => {
-      if(e.key==='Enter'){e.preventDefault();const i=Number(e.target.dataset.index ?? e.target.dataset.max);
-        const next=roster.querySelector('[data-index="'+(i+1)+'"]');(next||save).focus();next?.select();}
-    };
-    form.onsubmit = async e => {
-      e.preventDefault(); if(busy || !dirty()) return;
-      const entries=[];
-      for(const [i,cell] of cells.entries()){
-        const score=roster.querySelector('[data-index="'+i+'"]'), max=roster.querySelector('[data-max="'+i+'"]');
-        if(score.value===score.defaultValue && max.value===max.defaultValue)continue;
-        if(!max.value || !max.checkValidity()){info.textContent='请填写这位学生的有效满分';max.focus();return;}
-        const grade=cell.record?.grade;
-        entries.push({studentId:cell.student.id,score:score.value===''?null:Number(score.value),maxPoints:Number(max.value),
-          submissionId:(cell.record?.effective||cell.record?.latest)?.id || null, revision:grade ? grade.revision||1 : 0});
-      }
-      busy=true;form.inert=true;info.textContent='正在保存…';
-      try {
-        const r=await fetch('/api/homework/assignments/'+encodeURIComponent(currentWork)+'/class-scores',{method:'PATCH',
-          headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf},body:JSON.stringify({classId:currentClass,entries})});
-        const result=await r.json();if(!r.ok)throw Error(result.error || '保存失败');
-        dialog.close();await refresh();toast(`已公布 ${result.saved} 位学生的成绩`);
-      } catch(error){info.textContent=error.message;} finally {busy=false;form.inert=false;}
-    };
-    showWorks();dialog.showModal();
-  }
-
-  function offlineEditor(cell) {
-    if(cell.status==='conflict')return;
-    if(cell.sourceAssignment)cell={...cell,assignment:cell.sourceAssignment};
-    const grade = cell.record?.grade, submission = cell.record?.effective || cell.record?.latest;
-    const max = scoreMaximum({...cell.assignment,maxPoints:grade?.maxPoints||cell.assignment.maxPoints},data.submissions.filter(s=>s.assignmentId===cell.assignment.id).map(s=>s.publishedGrade));
-    const blank = grade?.total == null;
-    const dialog = document.createElement('dialog');
-    dialog.className = 'lo-offline-dialog';
-    dialog.setAttribute('aria-label','修改成绩');
-    dialog.innerHTML = `<form method="dialog"><h2>${h(cell.student.name)} · ${h(cell.assignment.title)}</h2><p class="lo-offline-meta">留空不计均分，0 分计入均分</p><label class="lo-offline-field"><span>分数</span><input name="score" type="number" min="0" step="0.1" value="${blank ? '' : grade.total}" inputmode="decimal"></label><label class="lo-offline-field"><span>满分</span><input name="maxPoints" type="number" ${cell.assignment.maximumEdited?'readonly':''} min="0.1" max="1000000" step="0.1" required value="${max??''}" inputmode="decimal" placeholder="请填写本次满分"></label><label class="lo-offline-check"><input type="checkbox" name="absent"><span>留空（请假等，不计入均分）</span></label><p class="lo-offline-error" role="alert"></p><div class="lo-offline-actions"><button type="button" class="lo-btn" data-offline-cancel>取消</button><button type="submit" class="lo-btn lo-primary" data-offline-save>保存并更新统计</button></div><p class="lo-offline-note">保留原作答、逐题评分与改分历史；这里修改该学生的${cell.assignment.maximumEdited?'总分':'总分和满分'}。保存即公布；留空不会恢复旧分数。</p></form>`;
-    document.body.append(dialog);
-    const form = dialog.querySelector('form'), input = form.elements.score, maximum=form.elements.maxPoints, absent = form.elements.absent, error = form.querySelector('.lo-offline-error');
-    absent.onchange = () => { input.disabled = absent.checked; if (!absent.checked) input.focus(); };
-    dialog.querySelector('[data-offline-cancel]').onclick = () => dialog.close();
-    dialog.addEventListener('close', () => removeClosedDialog(dialog));
-    form.onsubmit = async event => {
-      event.preventDefault(); error.textContent = '';
-      const max=Number(maximum.value);if(!Number.isFinite(max)||max<=0){error.textContent='请填写大于 0 的满分';maximum.focus();return;}
-      if (!absent.checked && (input.value === '' || !Number.isFinite(Number(input.value)) || Number(input.value)<0)) { error.textContent = '请输入非负分数，或勾选留空'; input.focus(); return; }
-      const button = dialog.querySelector('[data-offline-save]'); button.disabled = true;
-      try {
-        const response = await fetch('/api/homework/assignments/' + encodeURIComponent(cell.assignment.id) + '/students/' + encodeURIComponent(cell.student.id) + '/score', {method: 'PATCH', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': state.csrf}, body: JSON.stringify({score: absent.checked ? null : Number(input.value), maxPoints:max, submissionId: submission?.id || null, revision: grade ? grade.revision || 1 : 0})});
-        const value = await response.json();
-        if (!response.ok) throw Error(value.error || '保存失败，请重试');
-        dialog.close(); await refresh(); toast(absent.checked ? '已留空，不计入统计' : '成绩已更新，统计已重算');
-      } catch (e) { error.textContent = e.message; button.disabled = false; }
-    };
-    dialog.showModal(); input.focus(); input.select();
-  }
+  const {openClassEntry, offlineEditor} = createScoreEditors({
+    state, classes, filter, getData: () => data, h, fill, refresh, toast,
+  });
   root.addEventListener('dblclick', event => {
     const button = event.target.closest('[data-cell]');
     if (!button) return;
@@ -1723,6 +1592,13 @@ function renderDetail() {
   });
 
   sheet.addEventListener('close', () => {
+    if (destroyed || sheet.open) return;
+    if (tab === 'diagnosis' && sheetBody.querySelector('.lo-question-inspector')) {
+      diagQuestion = '';
+      memory.set({diagQuestion});
+      sheetBody.replaceChildren();
+      disposeOriginals();
+    }
     if (sheetTrigger && sheetTrigger.isConnected) sheetTrigger.focus({preventScroll: true});
     sheetTrigger = null;
   });
@@ -1737,8 +1613,21 @@ function renderDetail() {
   });
 
   const onMedia = () => {
-    detailHost.hidden=tab!=='diagnosis'||!wide.matches;
-    if(!detailHost.hidden&&!sheet.open)mountOriginals(detailHost);
+    if (tab !== 'diagnosis' || destroyed) return;
+    // Move the mounted question, including its reader, when the viewport crosses 1280px.
+    if (wide.matches) {
+      if (sheet.open) {
+        detailHost.replaceChildren(...sheetBody.childNodes);
+        sheet.close();
+        detailHost.hidden = false;
+      } else if (detailHost.querySelector('.lo-question-inspector')) {
+        detailHost.hidden = false;
+        mountOriginals(detailHost);
+      }
+    } else if (!detailHost.hidden) {
+      detailHost.hidden = true;
+      openSheet(diagTrigger, true);
+    }
   };
   wide.addEventListener('change', onMedia);
 

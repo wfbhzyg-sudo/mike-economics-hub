@@ -3,7 +3,7 @@ import {hash} from './store.mjs';
 import {audienceClasses} from '../homework/assignment-audience.js';
 import {personalTiming} from './individual-deadlines.mjs';
 import {randomUUID} from 'node:crypto';
-import {assert,boundedText} from './validation.mjs';
+import {requireStudent,assert,boundedText} from './validation.mjs';
 import {classKey} from '../homework/course-scope.js';
 import {lectureStatistics,lectureLimits,lectureBelow,sortLectureItems} from './lecture-stats.mjs';
 
@@ -35,7 +35,7 @@ export async function lectureReceipts(db,a,user){
 }
 
 export async function requestLecture({db,a,user,input,requireAssignment}){
-  assert(user.role==='student','仅学生可申请讲解',403);
+  requireStudent(user,'仅学生可申请讲解');
   const cls=classKey(input?.classId),teacher=a.teacherId;
   const eligible=work=>teacher&&teacher===work.teacherId&&work.published&&!work.deletedAt&&
     audienceClasses(work,user).some(id=>classKey(id)===cls);

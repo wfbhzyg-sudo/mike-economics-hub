@@ -1,10 +1,10 @@
 import {previewLesson} from '../assets/live/entry.js';
 import {pdfPageText} from './library-navigation.js';
-import {bindDisclosureMenus} from './disclosure-menu.js';
+import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {pdfLibrary,openPDF} from './pdf-reader.js';
 import {mountInk} from './ink.js';
 import {sourceResourcePage,resourceTopicRange} from './library-page-map.js';
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 const documents=new Map();
 async function acquire(fileId,userId){
  const key=userId+':'+fileId;

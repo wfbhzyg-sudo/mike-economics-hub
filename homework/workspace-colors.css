@@ -31,7 +31,6 @@ body > #dock, .tw-sidebar { background:var(--shell-ground); }
 .tw-sidebar button[data-open-more] { color:var(--ui-ink); }
 .brand .brand-title img, .tw-brand > a img { filter:brightness(0) opacity(.85); }
 #dock .work-nav-label { color:var(--ui-muted); }
-.tw-brand .tw-brand-more { background:var(--surface); border-color:var(--ui-line); color:var(--ui-ink); }
 .tw-account > div { background:var(--surface); color:var(--ui-ink); }
 .tw-account > div :is(a,button) { color:inherit; }
 .tw-sidebar nav a[aria-current=page] {
@@ -50,7 +49,7 @@ body > #dock, .tw-sidebar { background:var(--shell-ground); }
 }
 @media (hover:hover) {
   #dock .work-nav-item:not([aria-current=page]):hover, .tw-sidebar nav a:not([aria-current=page]):hover,
-  .tw-mobile-nav :is(a,button):not([aria-current=page]):hover, .tw-brand-more:hover {
+  .tw-mobile-nav :is(a,button):not([aria-current=page]):hover {
     background:var(--ui-selected); color:var(--ui-primary);
   }
 }
@@ -98,14 +97,13 @@ body :is(.tw-account > div) :focus-visible {outline-color:var(--ui-focus)}
 }
 
 /* Focused tasks retain their original canvas dimensions and grading colors. */
-.review-studio .rv-header,.sp-run .sp-run-head {
+.review-studio .rv-header {
   background:var(--surface);color:var(--ui-ink);border-color:var(--ui-line);
 }
-.rv-header .rv-private,.rv-header .rv-title > summary,.sp-run-head .sp-run-title span {
+.rv-header .rv-private,.rv-header .rv-title > summary {
   color:var(--ui-muted);
 }
 .rv-header .rv-title > div,.rv-header .rv-work-menu > div {background:white;color:var(--ui-ink)}
-.sp-run-head .sp-timer:not([data-low=true]) {color:var(--ui-ink);background:#fff}
 .review-studio .rv-header button:hover:not(:disabled) {color:var(--ui-ink);background:var(--ui-selected)}
 .review-studio .rv-score-panel {background:white;color:var(--ui-ink)}
 :where(.paper,.homework-surface) .answer-source > summary,
@@ -143,30 +141,6 @@ body :is(.gj-view-switch,.rv-source-switch,.correction-editor .mcq-letters) butt
    unpositioned panel hidden until it enters the browser's top layer. */
 .review-studio :is(.rv-title,.rv-work-menu) > [popover]:not(:popover-open) {display:none}
 
-[data-student-assignments] .assignment-sort-field {position:relative}
-[data-student-assignments] .assignment-sort-field::after {
-  content:"";
-  position:absolute;
-  top:50%;
-  right:11px;
-  width:6px;
-  height:6px;
-  border:solid currentColor;
-  border-width:0 1.5px 1.5px 0;
-  transform:translateY(-70%) rotate(45deg);
-  pointer-events:none;
-}
-[data-student-assignments] .assignment-sort-field select {
-  appearance:none;
-  display:block;
-  height:44px;
-  min-height:44px;
-  padding:6px 26px 6px 8px;
-  border:1px solid var(--ui-rule,#ccd5df);
-  border-radius:7px;
-  background:#fff;
-  color:var(--ui-ink,#172b3e);
-}
 @media(max-width:760px) {
   .workspace-home[data-student-assignments] .assignment-search-controls {
     display:grid;
@@ -176,10 +150,5 @@ body :is(.gj-view-switch,.rv-source-switch,.correction-editor .mcq-letters) butt
   .workspace-home[data-student-assignments] .assignment-search-controls label {
     min-width:0;
     grid-column:auto;
-  }
-  [data-student-assignments] .assignment-sort-field select {
-    width:100%;
-    max-width:none;
-    font-size:12px;
   }
 }

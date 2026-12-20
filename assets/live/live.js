@@ -27,7 +27,7 @@ const menu=items=>div('menu',items.join(''));
 const clock='<span data-clock></span>';
 const message=(s,t='')=>div('message','<h1>'+h(s)+'</h1><p>'+h(t)+'</p>');
 let csrf='',role=board?'board':'',uid='',classes=[],room=null,info=null,secret='',chosen='',selected='',sec=80;
-let generation=0,stream,nowDiff=0,fetching=null,again=false,active=false,offlineAt=0,timer,waitId,shown='',qrCode='',qrMarkup='',lastAck=0,pending=0;
+let generation=0,stream,nowDiff=0,fetching=null,again=false,active=false,offlineAt=0,timer,waitId,shown='',qrCode='',qrMarkup='',lastAck=0;
 let items=new Map(),requested=url.searchParams.get('class')?.replace(/^bookself-class:/,'')||'';
 let pairInput=url.searchParams.get('pair')||'',joinInput=url.searchParams.get('code')||'';
 let renderId=0,otherClass=null,loading=null;
@@ -481,7 +481,7 @@ async function paint(){
 }
 function stop(){
  peek.close();candidate=null;
- app.removeAttribute("aria-busy");generation++;renderId++;optionCache=null;stream?.abort();stream=null;room=null;info=null;waitId=0;fetching?.abort();fetching=null;again=false;lastAck=0;active=false;pending=0;
+ app.removeAttribute("aria-busy");generation++;renderId++;optionCache=null;stream?.abort();stream=null;room=null;info=null;waitId=0;fetching?.abort();fetching=null;again=false;lastAck=0;active=false;
  shown='';app.currentMarkup=null;chosen='';otherClass=null;loading=null;panel.close();release();offline(false)
 }
 function finish(summary){

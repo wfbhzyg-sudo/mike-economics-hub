@@ -57,8 +57,8 @@ test('One-step correction retries upload failure, preserves photos and replaces 
   note.pages[0].push(stroke);
   await prepareCorrectionInk(ink,up,first);
   assert.deepEqual(files,['photo','sheet3']);assert.equal(edits,5);
-  const editor=await source('learning-ui.js');
-  assert.ok(editor.indexOf('await prepareInk()')<editor.indexOf('const saved=await put(endpoint'));
+  const editor=await source('correction-editor.js');
+  assert.ok(editor.includes('await prepareInk()')&&editor.indexOf('await prepareInk()')<editor.indexOf('const saved=await put(endpoint'));
 });
 test('Correction note handler isolates mock owner, refuses unsubmitted or correct answers, exports a real PDF and rejects stale writes',async()=>{
   const attempt={id:'mock',type:'self-practice-attempt',studentId:'student',status:'submitted',result:{questions:[{id:'q',score:0,maxPoints:1},{id:'ok',score:1,maxPoints:1}]}};

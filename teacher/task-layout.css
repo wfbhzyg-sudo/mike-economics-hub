@@ -6,10 +6,9 @@ body[data-teacher-list]:not([data-teacher-list=""]) .tw-page-heading {
 body[data-teacher-list]:not([data-teacher-list=""]) .tw-page-heading h1 {margin:0;font:650 21px/28px var(--tw-sans)}
 body[data-teacher-list]:not([data-teacher-list=""]) .tw-page-heading p,
 body:is([data-teacher-list="reviews"],[data-teacher-list="assignments"]) #homework-main>.paper>.paper-head {display:none}
-#teacher-list-actions:not([hidden]){display:flex;align-items:center;gap:6px}
 #teacher-list-actions :is(a,summary){white-space:nowrap;min-height:44px}
 #teacher-list-actions .tw-class-menu a{display:flex;align-items:center;color:var(--tw-ink);padding:4px 12px;text-decoration:none}
-.tw-brand-more[aria-current],#more-navigation a[aria-current]{box-shadow:inset 0 -3px #80a8bc;font-weight:700}
+#more-navigation a[aria-current]{box-shadow:inset 0 -3px #80a8bc;font-weight:700}
 .teacher-mike{position:relative;display:inline-flex;justify-content:center;align-items:center;gap:7px;border:0;background:none;color:inherit;min-height:44px;font:inherit;cursor:pointer}
 .teacher-mike img{object-fit:contain;image-rendering:pixelated}
 .tw-sidebar .teacher-mike{color:inherit;justify-content:flex-start;padding:4px 14px}
@@ -17,7 +16,7 @@ body[data-mike-news] .teacher-mike img{border-bottom:2px solid #e6a774}
 .tw-mobile-nav .teacher-mike{display:flex;flex-direction:column;gap:0;line-height:1.1;color:#fff;font-size:11px}
 #class-mobile-switch,#review-history-class{appearance:none;min-height:44px;height:44px;padding:0 28px 0 10px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23385060' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 9px center;border:1px solid var(--tw-line);border-radius:6px;color:var(--tw-ink);max-width:100%}
 .class-size{font-variant-numeric:tabular-nums;white-space:nowrap}
-.lo-compact-score,.lo-stats-toggle,.lo-menu .lo-narrow-only{display:none}
+.lo-compact-score,.lo-stats-toggle{display:none}
 .mock-filter-dialog{width:min(440px,calc(100vw - 24px));max-height:84dvh;overflow:auto;padding:18px;border:1px solid var(--tw-line);border-radius:12px;color:var(--tw-ink)}
 .mock-filter-dialog::backdrop{background:#11283f55}
 .mock-filter-dialog[open]{display:block}
@@ -31,8 +30,6 @@ body[data-mike-news] .teacher-mike img{border-bottom:2px solid #e6a774}
 @media(max-width:900px){
  .class-workspace-nav:has(.tw-new-class[data-has-class=true]) > :is(.tw-class-list,.tw-section-head){display:none}
  .class-roster-head:has(.class-mobile-switch) #class-roster-title,.class-roster-head:has(.class-mobile-switch) p:has(.tw-class-code){display:none}
- .class-roster-head .class-mobile-switch{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
- .class-roster-head .class-mobile-switch>.tw-note{display:none}
  .class-roster-head{align-items:center}
  .class-roster-head>div{min-width:0}
  .class-roster-head #class-mobile-switch{max-width:min(230px,100%)}
@@ -52,7 +49,6 @@ body[data-mike-news] .teacher-mike img{border-bottom:2px solid #e6a774}
  #lo-panel-matrix>.lo-panel-bar>button{display:inline-flex;align-items:center}
  .lo-panel-bar>.lo-switch{padding:0;border:0;gap:2px}
  .lo-panel-bar>.lo-switch button{white-space:nowrap;padding:0 8px}
- .lo-menu button.lo-narrow-only{display:block}
  .lo-page #lo-matrix{--lo-student-w:100px;--lo-col-w:105px;--lo-ap-w:64px;width:calc(var(--lo-student-w) + var(--lo-ap-w) + var(--lo-cols) * var(--lo-col-w));min-width:100%}
  #lo-matrix :is(.lo-trend-head,.lo-avg-head,.lo-trend,.lo-avg,.lo-login-name){display:none}
  #lo-matrix .lo-compact-score{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:10px;color:#435461}
@@ -174,15 +170,7 @@ body[data-section=student] .tw-page-heading,body[data-section=question] .tw-page
  .homework-surface .compact-editor .editor-footer{gap:4px}
 }
 
-.homework-surface .teacher-paper-tools{position:relative;padding:0;margin:0;border:0;background:transparent}
-.homework-surface .teacher-paper-tools summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#18394d;color:white;cursor:pointer;box-shadow:0 2px 6px #17374730}
-.teacher-paper-tools summary::-webkit-details-marker{display:none}
-.teacher-paper-tools summary svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;transition:transform var(--dur-ui) var(--ease-out)}
-.teacher-paper-tools[open] summary svg{transform:rotate(45deg)}
-.homework-surface .teacher-tool-items{margin:0;padding:4px;background:white;border:1px solid #c9d5dc;border-radius:10px;box-shadow:0 8px 24px #152c4225}
-.homework-surface .teacher-tool-items :is(a,button):not([hidden]){display:flex;align-items:center;justify-content:start;width:100%;max-width:100%;box-sizing:border-box;min-height:44px;margin:0;padding:7px 12px;text-align:start;background:white;color:#18394d;border:0;font-size:14px}
-.homework-surface .teacher-tool-items [hidden],.lecture-desk .ld-directory-toggle[hidden]{display:none}
-@media(prefers-reduced-motion:reduce){.teacher-paper-tools summary svg{transition:none}}
+.lecture-desk .ld-directory-toggle[hidden]{display:none}
 
 body[data-section=feedback] .tw-page-heading,body[data-section=books] .tw-page:has(#question-filters) .tw-page-heading{display:none}
 .study-stats .mock-filter-dialog footer{flex-wrap:wrap}
@@ -216,12 +204,6 @@ body[data-section=feedback] .tw-page-heading,body[data-section=books] .tw-page:h
 .homework-surface .roster-paper .paper-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
 .homework-surface .roster-paper .paper-head>div{min-width:0}
 .homework-surface .roster-paper .paper-head .actions{display:flex;flex:0 0 auto;align-items:center;gap:6px}
-.homework-surface .roster-more{padding:0;border:0;margin:0}
-.homework-surface .roster-more>summary{display:grid;place-items:center;list-style:none;cursor:pointer;border:1px solid #bac8cf;border-radius:7px;padding:3px 9px;min-height:40px}
-.roster-more>summary::-webkit-details-marker{display:none}
-.homework-surface .roster-more>div{margin:0;background:white;border:1px solid #c9d5dc;border-radius:8px;padding:5px}
-.homework-surface .roster-more>div :is(button,a){display:flex;align-items:center;min-height:40px;padding:5px 10px;width:100%;text-align:left}
-.homework-surface .roster-more .filter-tabs{display:grid}
 .homework-surface .roster-paper .roster-toolbar{display:flex;align-items:center;gap:8px;margin-block:5px}
 .homework-surface .roster-paper .roster-search{min-width:0;flex:1}
 #paper-entry-rows .entry-jump{display:inline-flex;align-items:center;gap:4px;font-size:13px}
@@ -374,17 +356,7 @@ body > .tw-brand {
   }
   #teacher-navigation :is(a,summary) { position: relative; overflow: hidden; }
   #teacher-navigation :is(a,summary) span { white-space: nowrap; transition: opacity var(--dur-ui) var(--ease-out); }
-  body.tw-sidebar-compact > .tw-shell { grid-template-columns: 64px minmax(0,1fr); }
   body .tw-shell .tw-sidebar { width: auto; min-width: 0; }
-  body.tw-sidebar-compact .tw-sidebar { padding-inline: 8px; }
-  body.tw-sidebar-compact .tw-sidebar a, body.tw-sidebar-compact #teacher-secondary > summary { justify-content: center; padding-inline: 4px; }
-  body.tw-sidebar-compact :is(.tw-nav-group h2, #teacher-navigation a span, #teacher-secondary > summary span, #teacher-secondary .teacher-mike span) {
-    position: absolute; opacity: 0; pointer-events: none; white-space: nowrap;
-  }
-  body.tw-sidebar-compact #teacher-navigation :is(a,summary) span { inset-inline-start: 40px; }
-  body.tw-sidebar-compact .tw-nav-group h2 { width: 1px; height: 1px; overflow: hidden; }
-  body.tw-sidebar-compact .tw-nav-group + .tw-nav-group { border-top: 1px solid var(--tw-line); padding-top: 4px; margin-top: 4px; }
-  body.tw-sidebar-compact #teacher-secondary > summary::after { display: none; }
 }
 @media (min-width: 761px) and (hover: hover) and (pointer: fine) {
   /* Keep every icon in the same column and row while its label fades. */
@@ -403,19 +375,6 @@ body > .tw-brand {
   #teacher-secondary > summary { min-height: 38px; }
   #teacher-navigation .teacher-mike { overflow: hidden; }
   #teacher-navigation .teacher-mike span { white-space: nowrap; }
-  body.tw-sidebar-compact #teacher-navigation :is(a, #teacher-secondary > summary) {
-    justify-content: flex-start;
-    padding-inline: 13px 4px;
-  }
-  body.tw-sidebar-compact #teacher-navigation :is(.tw-nav-group h2, a span, #teacher-secondary > summary span, .teacher-mike span) {
-    position: static;
-  }
-  body.tw-sidebar-compact #teacher-navigation .tw-nav-group h2 { width: auto; height: auto; }
-  body.tw-sidebar-compact #teacher-navigation .tw-nav-group + .tw-nav-group {
-    border-top: 0;
-    padding-top: 0;
-    margin-top: 0;
-  }
   body > .tw-sidebar-tooltip:not([hidden]) {
     position: fixed;
     inset: var(--sidebar-tooltip-y) auto auto var(--sidebar-tooltip-x);
@@ -472,12 +431,7 @@ body > .tw-brand {
 .ld-order { display:flex; gap:8px; }
 .ld-order button { min-width:var(--control-h); padding-inline:4px; }
 .tw-nav-count { margin-left:auto; min-width:20px; padding:0 4px; text-align:center; border-radius:999px; color:var(--ui-primary); background:#d9e5f0; font-variant-numeric:tabular-nums; }
-@media (min-width:761px) {
-  .tw-sidebar-compact #teacher-navigation a { position:relative; }
-  .tw-sidebar-compact #teacher-navigation .tw-nav-count {
-    position:absolute; top:1px; right:1px; min-width:16px; padding:1px 3px; font:700 10px/1.15 system-ui;
-  }
-}
+
 .cd:has(.cd-mode) { grid-template-rows:auto auto minmax(0,1fr); }
 .cd.cd-scoped:has(.cd-mode) { grid-template-rows:auto auto auto minmax(0,1fr); }
 #assignment-corrections > .cd { height:clamp(340px, calc(100dvh - 232px), 850px); }

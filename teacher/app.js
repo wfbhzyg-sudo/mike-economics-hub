@@ -10,8 +10,8 @@ import {subjectInfo} from '../homework/subject-catalog.js';
 import {singleClassCourse, classKey} from '../homework/course-scope.js';
 import {bindDisclosureMenus} from '../homework/disclosure-menu.js?v=turn-1218';
 import {accuracyBadge} from '../homework/score-bands.js';
-import {reviewRosterOrigin,teacherAssignmentCards,learningPath,restoreLearningReferences} from '../homework/route-data.js';
-import {loadTeacherStyles, loadTeacherStartup, selectedTeacherClass, takeGuideStartup, takeWorkStartup, takeTeacherIdentity} from './startup.js?v=guide-fast-1217';
+import {reviewRosterOrigin,teacherAssignmentCards,learningPath,restoreLearningReferences,requestWorkspaceJSON} from '../homework/route-data.js';
+import {importHomework, loadTeacherStyles, loadTeacherStartup, selectedTeacherClass, takeGuideStartup, takeWorkStartup, takeTeacherIdentity} from './startup.js?v=review-1220';
 import {viewMemory} from '../homework/view-memory.js';
 import {prepareForm, validateForm} from '../homework/form-feedback.js';
 import {highlightText, escapeHTML as h} from '../homework/search-text.js';
@@ -36,7 +36,7 @@ const sidebar = mountSidebar(sidebarNav);
 const courses=[['micro','AP 微观'],['macro','AP 宏观'],['as','AS 经济学'],['al','A Level 经济学']];
 const state={user:null,csrf:'',meta:null,classId:'',book:'ap-microeconomics',course:'micro',controller:null,version:0,homework:null,lastHash:'',dirty:false};
 const qs=o=>new URLSearchParams(Object.entries(o).filter(([,v])=>v!==undefined&&v!==null&&v!=='')).toString();
-const when=v=>v?new Date(v).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'不限时间';
+import {shortDateTime as when} from '../homework/ui-labels.js';
 const percent=accuracyBadge;
 const locale=v=>typeof v==='object'?(v?.zh||v?.en||''):v||'';
 const dateInput=n=>new Date(n-new Date(n).getTimezoneOffset()*60000).toISOString().slice(0,16);
@@ -68,17 +68,10 @@ async function copyPassword(input){
 }
 async function request(url,options={}){
  const routeSignal=state.controller?.signal;
- const response=await fetch(url,{
-   credentials:'same-origin',cache:'no-store',...options,
+ const value=await requestWorkspaceJSON(url,{
+   cache:'no-store',...options,
    signal:options.signal||AbortSignal.any([...(routeSignal?[routeSignal]:[]),AbortSignal.timeout(25000)]),
-   headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf,...options.headers},
-   body:options.body===undefined?undefined:JSON.stringify(options.body),
- });
- const value=await response.json();
- if(!response.ok){
-   if(response.status===401)location.replace('/?next='+encodeURIComponent(location.pathname+location.hash));
-   const error=Error(value.error||'暂时无法完成，请重试');error.status=response.status;throw error;
- }
+ },state.csrf,()=>location.replace('/?next='+encodeURIComponent(location.pathname+location.hash)),'暂时无法完成，请重试');
  if((url.startsWith('/api/homework/')&&affectsDeskTask(url.slice('/api/homework/'.length),options))||
     (url==='/api/teacher-portal/core/teacher/feedback'&&options.method==='PATCH'&&options.body?.action!=='retry')){
    announceDeskTaskChange();
@@ -457,7 +450,7 @@ async function gameContent(routeId){if(!state.meta.capabilities.reviewContent)th
 async function settings(view){if(!state.meta.capabilities.admin){location.replace('#library');return;}main.innerHTML=tabs([['settings','批改设置'],['settings/audit','操作记录']],'settings'+(view==='audit'||view==='/audit'?'/audit':''));if(view==='audit'){const data=await api('teacher/workspace/audit');main.innerHTML=tabs([['settings','批改设置'],['settings/audit','操作记录']],'settings/audit')+`<h2>最近操作记录</h2><p class="tw-note">记录成功的教师数据操作，不记录密码、API Key、学生作答或参考答案。作业改分记录保留在原成绩版本中。</p>${data.records.length?table(['时间','操作','状态'],data.records.map(r=>`<tr><td>${when(r.created_at)}</td><td>${h(r.action)}</td><td>${r.status}</td></tr>`)):empty('尚无操作记录','教师在新工作台完成操作后会自动记录。')}`;return;}await work('device',true);}
 function loadHomework(){
  if(state.homework)return Promise.resolve(state.homework);
- if(!state.homeworkLoading)state.homeworkLoading=import('../homework/app.js?v=guard-1220').then(module=>(state.homework=module)).finally(()=>{state.homeworkLoading=null;});
+ if(!state.homeworkLoading)state.homeworkLoading=importHomework().then(module=>(state.homework=module)).finally(()=>{state.homeworkLoading=null;});
  return state.homeworkLoading;
 }
 async function work(route='assignments',admin=false){
@@ -623,7 +616,7 @@ async function render(){
    const [{mountCorrectionDesk},media]=await Promise.all([import('./correction-desk.js?v=turn-1218'),mediaModule,loadTeacherStyles(key)]);
    if(version!==state.version)return;
    await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,initialEntry:entry,opening,createCorrectionMedia:media.createCorrectionMedia,placeClassControl,toast});
- }else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='daily-feedback'){const {dailyFeedback}=await import('/homework/platform-feedback.js');if(version===state.version)await dailyFeedback(main);}else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js?v=buttons-1218');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon,fromToday,todos:state.todos,onSelectClass:syncGuideClass});}
+ }else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='daily-feedback'){const {dailyFeedback}=await import('/homework/platform-feedback.js');if(version===state.version)await dailyFeedback(main);}else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon,fromToday,todos:state.todos,onSelectClass:syncGuideClass});}
  catch(e){if(version!==state.version||e.name==='AbortError')return;surface.hidden=true;main.innerHTML=empty('暂时无法打开',h(errorText(e)),'<button class="tw-button tw-primary" id="retry-page">重新连接</button>');$('#retry-page').onclick=()=>void render();}
  finally{stopViewMotion?.();if(version===state.version){main.setAttribute('aria-busy','false');state.lastHash=renderedHash;if(document.activeElement===document.body||document.activeElement===main||document.activeElement?.id==='teacher-content')(surface.hidden?main:$('#homework-main')).focus({preventScroll:true});state.restoreView?.();}}
 }

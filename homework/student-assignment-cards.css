@@ -7,25 +7,13 @@
 :where([data-student-assignments], .sh-home) .sh-mini a { display:grid; align-content:center; gap:5px; min-width:0; overflow-wrap:anywhere; padding:12px; border:1px solid var(--ui-line); border-radius:var(--radius-lg); text-decoration:none; color:var(--ui-ink); background:white; }
 :where([data-student-assignments], .sh-home) .sh-mini strong { font-size:1.35rem; }
 :where([data-student-assignments], .sh-home) .sh-mini small { color:var(--ui-muted); }
-:where([data-student-assignments], .sh-home) .sh-advice > summary { min-height:44px; cursor:pointer; }
 [data-student-assignments] .filter-tabs { max-width:100%; overflow-x:auto; scrollbar-width:thin; flex-wrap:nowrap; }
 [data-student-assignments] .filter-tabs button { flex:none; }
-body :where([data-student-assignments], .phone-menu) .assignment-toolbar.student-assignment-toolbar {
-  display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-block:8px;
-}
-:where([data-student-assignments], .phone-menu) .student-assignment-search { display:flex; flex:1 1 160px; align-items:center; gap:8px; min-width:0; }
-:where([data-student-assignments], .phone-menu) .student-assignment-search label { display:flex; flex:1; min-width:0; }
-:where([data-student-assignments], .phone-menu) .student-assignment-search input { width:100%; }
-:where([data-student-assignments], .phone-menu) .student-assignment-toolbar :is(button,select,input) { min-height:44px; }
-:where([data-student-assignments], .phone-menu) .student-assignment-toolbar .filter-tabs { gap:8px; flex-wrap:wrap; }
-:where([data-student-assignments], .phone-menu) .student-assignment-toolbar input { font-size:16px; }
 @media(max-width:760px) {
-  :where([data-student-assignments], .phone-menu) .student-assignment-toolbar .filter-tabs { width:100%; }
  :where([data-student-assignments], .sh-home) .sh-focus-grid.sh-hero { grid-template-columns:1fr; }
  :where([data-student-assignments], .sh-home) .sh-mini a { padding:8px 10px; }
  [data-student-assignments] .assignment-toolbar { flex-wrap:wrap; }
  [data-student-assignments] .filter-tabs { flex-basis:100%; }
- :where([data-student-assignments], .phone-menu) .student-assignment-toolbar .filter-tabs button {min-width:44px;min-height:44px}
 }
 body .paper :where([data-student-focus], .sh-home) .sh-focus-grid.sh-hero { border:0; }
 body .paper :where([data-student-focus], .sh-home) .sh-next :is(.sh-eyebrow,.sh-saved,.sh-meta) { color:var(--ui-muted); }

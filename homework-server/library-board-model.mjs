@@ -2,7 +2,6 @@ import {unitIdentity} from '../homework/subject-catalog.js';
 import {assert,text} from './validation.mjs';
 
 export const BOARD_KINDS = ['discovery', 'key', 'question', 'resource', 'teacher'];
-export const BOARD_KIND_LABELS = {discovery:'发现',key:'重点',question:'疑问',resource:'资源',teacher:'老师提示'};
 export const BOARD_MAX_BODY = 1000;
 export const BOARD_MAX_IMAGES = 4;
 export const BOARD_MAX_PDFS = 1;

@@ -1,5 +1,5 @@
 import {showTeacherClips} from './teacher-voice.js';
-import {renderVoices} from './voice-correction.js?v=feedback-20261217';
+import {renderVoices} from './voice-correction.js?v=flow-1220';
 const labels={passed:'已通过',manual:'待老师核对',queued:'验收中',revise:'需补充',recorded:'已保存'};
 
 export async function showCorrectionHistory(panel,endpoint,{api,metadata,h,fileMarkup,bindPreviews,date,submissionId,revisionAction}) {

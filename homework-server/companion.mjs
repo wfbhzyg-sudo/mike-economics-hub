@@ -1,7 +1,7 @@
 import {mockScopes,mockEvents,requireAssistant} from './closed-book.mjs';
 import {companionCourse,teachingPrompt,classifyCourse} from './companion-course.mjs';
 import {hash,id,now} from './store.mjs';
-import {assert,boundedText} from './validation.mjs';
+import {requireStudent,assert,boundedText} from './validation.mjs';
 import {deepseek} from './ai.mjs';
 import sharp from 'sharp';
 import {profileView,awardPoint,stages,releases} from './companion-profile.mjs';
@@ -91,7 +91,7 @@ export function createCompanion({db,decrypt,callModel=deepseek}){
    json(res,{student:user.role==='student',scopes:await mockScopes(db,user)});return true;
  }
  if(route[1]==='exam-events'&&method==='GET'){
-   assert(user.role==='student','仅学生可订阅',403);
+   requireStudent(user,'仅学生可订阅');
    await subscribe(res,user);return true;
  }
  const profileId='companion-profile:'+hash(user.id);
@@ -104,7 +104,7 @@ export function createCompanion({db,decrypt,callModel=deepseek}){
        assert(Array.isArray(update.ids)&&update.ids.every(id=>releases.some(r=>r.id===id)),'更新版本无效');
        p.read=[...new Set([...(p.read||[]),...update.ids])];
      }else if(update.action==='use-quest'){
-       assert(user.role==='student','操作无效',403);
+       requireStudent(user,'操作无效');
        p.appearanceSource='quest';
      }else{
        assert(update.action==='equip'&&user.role==='student','操作无效',403);

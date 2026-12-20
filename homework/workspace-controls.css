@@ -55,7 +55,7 @@ dialog.ui-drawer {
 @media(max-width:767px){ .ui-filter-chips button { height:44px; min-height:44px; min-width:44px; } }
 .ui-filter-more { position: relative; margin: 0; padding: 0; background: transparent; border: 0; }
 .ui-filter-more summary { cursor: pointer; display: flex; align-items: center; list-style: none; }
-.ui-toolbar-field, .ui-filter-fields label { display: grid; gap: 4px; }
+.ui-filter-fields label { display: grid; gap: 4px; }
 .ui-filter-fields {
   position: absolute;
   top: calc(100% + 5px);
@@ -215,8 +215,6 @@ body .paper .badge.ui-flow-status { color:var(--ui-muted); background:white; bor
  .lo-page #lo-matrix [data-cell],.lo-page .lo-student-link { min-height:44px; }
  .lo-page .lo-panel-bar :is(button,a) { min-height:44px; }
 }
-.ui-action-groups > section { display:grid; gap:8px; min-width:0; }
-.ui-action-groups > section + section { border-top:1px solid var(--ui-line); padding-top:8px; }
 
 .gj-record-drawer > header { position: sticky; top: 0; z-index: 1; background: var(--surface, white); }
 @media (min-width: 768px) and (max-width: 1180px) {
@@ -258,7 +256,6 @@ body .lib-source-links a {
   background:var(--surface); color:var(--ui-tool-ink); text-decoration:none;
 }
 body :is(.task-action-row,.lib-bank-actions,.recap-actions,.study-controls) {gap:var(--ui-action-gap);flex-wrap:wrap}
-body .student-assignment-toolbar .filter-tabs button,
 body .ui-filter-toolbar .filter-tabs button {flex:1 0 max-content; border-radius:var(--ui-control-radius)}
 body .rv-header :is(.rv-back,.rv-toggle-scores,.rv-students button,.rv-work-menu > summary) {
   box-sizing:border-box; min-height:44px; border-radius:var(--ui-control-radius);
@@ -273,8 +270,6 @@ body .rv-header .rv-back span {font-size:var(--ui-control-size)}
 
 .assignment-card:has(.card-title) h3,.mock-management-row .task-copy,.mock-records h1 { min-width:0; overflow-wrap:anywhere; }
 .assignment-card header .ui-flow-status { flex:none; }
-/* Align the primary action with rows that also have a 40px overflow button. */
-.mock-management-row .task-actions::after { content:""; flex:0 0 40px; }
 .mock-records .mock-records-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; margin:16px 0 6px; }
 .mock-records-heading h2 { margin:0; font-size:1rem; }
 .mock-records-heading h2 small { color:var(--ui-muted); font-size:.8rem; font-weight:normal; }
@@ -284,9 +279,6 @@ body .rv-header .rv-back span {font-size:var(--ui-control-size)}
 .mock-records .mock-score { white-space:nowrap; }
 .mock-records .ui-flow-status { white-space:normal; }
 @media(max-width:767px) {
-  .homework-surface .assignment-row.mock-management-row { grid-template-columns:minmax(0,1fr) auto; }
-  .homework-surface .mock-management-row .task-actions { position:relative; z-index:1; }
-  .homework-surface .mock-management-row .task-actions > a { display:inline-flex; white-space:nowrap; }
   .mock-records :is(td,th) { padding:6px 4px; font-size:.82rem; }
 }
 
@@ -372,7 +364,6 @@ body .recap-actions .study-controls > button {min-width:6em}
   }
   #work-dialog:has(.task-action-list)::backdrop{background:rgba(12,34,55,.32)}
 }
-
 
 /* A paper has one reading column, including all pages of a split question. */
 #assignment-paper .assignment-brief:has(.slice-stack){

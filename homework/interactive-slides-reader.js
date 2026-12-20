@@ -1,5 +1,5 @@
 import {previewLesson} from '../assets/live/entry.js';
-import { bindDisclosureMenus } from './disclosure-menu.js';
+import { bindDisclosureMenus } from './disclosure-menu.js?v=turn-1218';
 import { interactiveSlideHref } from './interactive-slides-map.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({

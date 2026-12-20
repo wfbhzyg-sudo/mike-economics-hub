@@ -1,3 +1,4 @@
+import {escapeHTML as h} from './search-text.js';
 import {inkExporter,hasInk} from './ink-export.js';
 import {paperText} from './paper-text.js';
 import {mountNotabilityDesk,readNotabilityPrefs,NOTABILITY_INK_COLORS} from './writing-desk.js';
@@ -6,7 +7,6 @@ import {fitPhoneSheet} from './phone-layout.js';
 import {openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
 import {shapePoints,dashedSegments,touches,erasePartialStrokes,sameAnswerSheet,positionedAnswerText} from './ink-geometry.js';
 const noteSaves = new Map();
-const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 export async function mountInk(root,{api,put,post,userId,scope,desk=false,existingText='',onAnswerText,onContent,onStatus,background=null,onExport,reference,mountReference,questionLabel,questionChoices,changeQuestion,trigger,aspect=545/755,exportLabel='保存为 PDF 并加入本题答案',exportHint='草稿自动保存，添加后仍需交卷。'}){
  let undo=[],startPoint,strokeSnapshot=null,sticky=false;

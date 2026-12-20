@@ -112,6 +112,8 @@ try {
   check("teacher login", () => assert.ok(true));
   await student.request("classes", "GET", undefined, 401);
   await student.request('student-home','GET',undefined,401);
+  await student.request('learning?mistakeBook=1&view=mistakes','GET',undefined,401);
+  await teacher.request('learning?mistakeBook=1&view=mistakes','GET',undefined,403);
   await teacher.request('student-home','GET',undefined,403);
   check("anonymous data denied", () => assert.ok(true));
   const cls = (
@@ -533,11 +535,45 @@ try {
   await student.range(reply,206);await outsider.range(reply,404);await extra.range(reply,404);
   assert.deepEqual((await student.request(path+'/history')).entries[0].teacherAudio,asClips(reply));
   check('Private teacher feedback, grade and question publication, withdrawal, revisions and correction history',()=>{});
+  if (process.env.TEST_CONCURRENT_READS === '1') {
+    const paths = ['student-home','learning?mistakeBook=1&reviewTools=1&view=mistakes'];
+    const samples = paths.map(()=>[]);
+    const cases = [];
+    for (const who of [student,outsider]) {
+      for (const [index,path] of paths.entries()) {
+        const expected = await who.request(path);
+        cases.push(async () => {
+          const start = performance.now();
+          const result = await who.request(path);
+          samples[index].push(performance.now()-start);
+          assert.deepEqual(result, expected);
+        });
+      }
+    }
+    for (let round = 0; round < 10; round++) {
+      await Promise.all(Array.from({length:24}, (_,i) => cases[i % cases.length]()));
+    }
+    samples.forEach((times,index)=>{
+      times.sort((a,b)=>a-b);
+      const ms = p => Math.round(times[Math.ceil(p * times.length)-1]);
+      console.log(paths[index], 'n',times.length,'p50 ms',ms(.5),'p95 ms',ms(.95));
+    });
+    check('Concurrent student reads stay within their class and account',()=>{});
+  }
   for (const [who,name] of [[student,'student with submissions'],[outsider,'other class']]){
     const home=await who.request('student-home');
     const [cards,submissions,classes,agenda,learning,book]=await Promise.all([
       'assignments?view=cards','submissions?view=cards','classes','student-agenda','learning?view=home','learning?view=home&mistakeBook=1'
     ].map(path=>who.request(path)));
+    const [full,compact]=await Promise.all(['learning?mistakeBook=1&reviewTools=1','learning?mistakeBook=1&reviewTools=1&view=mistakes'].map(path=>who.request(path)));
+    check('Private mistake view matches authorized book and omits submissions for '+name,()=>{
+      assert.deepEqual(Object.keys(compact).sort(),['assignments','classes','mistakes','reviewTools']);
+      for(const key of ['classes','mistakes','reviewTools'])assert.deepEqual(compact[key],full[key]);
+      assert.deepEqual(compact.assignments.map(a=>a.id),full.assignments.map(a=>a.id));
+      compact.assignments.forEach((a,i)=>{for(const [key,value] of Object.entries(a))assert.deepEqual(value,full.assignments[i][key],key);});
+      assert(!JSON.stringify(compact).includes('"rubricSnapshot"'));
+      assert(JSON.stringify(compact).length<JSON.stringify(full).length);
+    });
     check('Student startup matches authorized projections for '+name,()=>{
       assert.equal(home.userId,agenda.userId);
       assert.deepEqual(home.assignments,cards.assignments);
@@ -557,6 +593,41 @@ try {
   assert.deepEqual(await counts(student),{books:beforeCounts.books+1,bookmarks:beforeCounts.bookmarks+1});
   assert.deepEqual(await counts(outsider),otherCounts);
   check('Review toolbar totals respect ownership and exclude archived books',()=>{});
+  {
+    const url='assignments/'+a.id;
+    const read=async()=> (await pool.query(`SELECT data FROM ${schema}.records WHERE id=$1`,[a.id])).rows[0].data;
+    const current=await read(),title='并发更新后的标题';
+    await Promise.all([
+      teacher.request(url+'/metadata','PUT',{title,classIds:[cls.id],editRevision:current.editRevision||0}),
+      teacher.request(url+'/visibility','POST',{published:false}),
+    ]);
+    const updated=await read();
+    check('Concurrent visibility and metadata writes preserve both changes',()=>{
+      assert.equal(updated.title,title);
+      assert.equal(updated.editRevision,(current.editRevision||0)+1);
+      assert.equal(updated.published,false);
+    });
+  }
+  await worker('heartbeat',{model:'fixture'});
+  await teacher.request('device/pause','POST',{paused:true});
+  await worker('heartbeat',{model:'paused'},401);
+  const device=(await pool.query(`SELECT data FROM ${schema}.records WHERE id='device'`)).rows[0].data;
+  check('Pausing the worker preserves the last heartbeat and blocks new writes',()=>{
+    assert.equal(device.revoked,true);
+    assert.equal(device.model,'fixture');
+  });
+  await teacher.request('device/pause','POST',{paused:false});
+  await worker('heartbeat');
+  const otherSession=client();
+  await otherSession.request('login','POST',{username:'test_student',password:'test-password-2026'});
+  await student.request('password','POST',{current:'test-password-2026',password:'replacement-password-2026'});
+  await otherSession.request('me','GET',undefined,401);
+  const changed=await student.request('me');
+  check('Local password change rotates sessions for the same student',()=>assert.equal(changed.user.id,studentId));
+  for(const file of ['lesson-focus','igcse-lesson-focus']){
+    const response=await fetch(new URL('/homework/'+file+'.js',base));
+    check('Course content stays server-only '+file,()=>assert.equal(response.status,404));
+  }
   await writeFile(
     "test-results/integration.json",
     JSON.stringify(

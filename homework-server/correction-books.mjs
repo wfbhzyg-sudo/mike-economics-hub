@@ -2,7 +2,7 @@ import {correctionDeadlineFor,requireCorrectionSubmissionsOpen} from './correcti
 import {returnedOnlyMessage,returnedOnlyBlocked,correctionDeadlinePassed,correctionDeadlineMessage,correctionLetters,validCorrectionChoice,joinChoiceCorrection} from '../homework/choice-correction.js';
 import {randomBytes} from 'node:crypto';
 import {id,hash,now} from './store.mjs';
-import {assert} from './validation.mjs';
+import {requireStudent,assert} from './validation.mjs';
 import {reviewView} from './correction-review.mjs';
 import {mistakeTopic} from '../homework/mistake-navigation.js';
 import {unitCourse} from '../homework/subject-catalog.js';
@@ -97,7 +97,7 @@ export async function evidencePage(file,page,box,files){
   return {data,text};
 }
 export async function correctionBooks({user,route,method,db,files,body,req,res,json,correctionRows,correctionReview,sendQuestionPaper,rate,decrypt}){
-  assert(user.role==='student','请使用学生账号',403);
+  requireStudent(user);
   const [,key,action]=route;
   if(method==='POST' && ['pages','segments','recognize','return'].includes(action)) requireCorrectionSubmissionsOpen();
   const send=v=>(json(res,v),true);

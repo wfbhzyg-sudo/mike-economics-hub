@@ -2,7 +2,7 @@ import {removeClosedDialog} from './workspace-dialogs.js';
 import {questionMarker} from './question-marker.js';
 import {textIndex,findText,highlightText} from './search-text.js';
 let libraryPromise,importAttempt=0;
-const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 export async function pdfLibrary(){
  if(!libraryPromise){
    const retry=importAttempt++ ? '&retry='+importAttempt : '';
@@ -130,7 +130,7 @@ export function mountPDFReader(root,{fileId,title='作业题纸',hasPaperImage=f
   }catch{if(sequence===searchId){indexing=false;$('.reader-match-count').textContent='搜索未完成';$('.reader-search-results').textContent='部分文字暂未加载，请重新搜索。已找到的结果仍可查看。';}}
  }
  function togglePanel(next,keepSearch=false){
-  const point=position(),oldWidth=scroll.clientWidth,prior=panel;panel=next;root.dataset.panel=panel;panelEl.hidden=!panel;
+  position();const oldWidth=scroll.clientWidth,prior=panel;panel=next;root.dataset.panel=panel;panelEl.hidden=!panel;
   $('.reader-thumbnails').setAttribute('aria-expanded',String(panel==='pages'));$('.reader-search-toggle').setAttribute('aria-expanded',String(panel==='search'));
   $('.reader-panel-head strong').textContent=panel==='search'?'搜索题纸':'页面';outline.hidden=panel!=='pages';$('.reader-search-content').hidden=panel!=='search';
   if(prior==='search'&&next!=='search'&&!keepSearch){++searchId;++jumpId;clearTimeout(searchTimer);indexing=false;matches=[];selectedMatch=-1;for(const n of rendered)paintHighlights(n);}

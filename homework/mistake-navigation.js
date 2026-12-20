@@ -77,3 +77,10 @@ export function topicWorkCounts(groups) {
   }
   return counts;
 }
+
+// Choose within the requested paper first, including attempts grouped under another paper.
+export function pendingDestination(rows,subjectOf,preferred,assignmentId){
+  const scoped=assignmentId?rows.filter(m=>m.assignmentId===assignmentId):rows;
+  const todo=scoped.filter(needsCorrection);
+  return todo.find(m=>subjectOf(m)===preferred) || todo[0] || (assignmentId?scoped[0]:undefined);
+}

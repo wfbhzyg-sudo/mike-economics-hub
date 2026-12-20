@@ -1,8 +1,10 @@
+import {submissionReceived} from './mistake-data.js';
+import {choiceControls,draftTimer} from './answer-controls.js';
 import {examChanged,requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
 import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js?v=guard-1220';
 import {openWorkspaceDialog,removeClosedDialog} from './workspace-dialogs.js';
 import {flaggedBookmarks} from './student-actions.js';
-import {subjectIds,subjectInfo,isSubject} from './subject-catalog.js';
+import {subjectInfo} from './subject-catalog.js';
 import {paperDownload} from './paper-download.js';
 import {readingPositions} from './reading-positions.js';
 import {mountLessonLinks} from './lesson-panel.js';
@@ -12,10 +14,9 @@ import {resultBadge} from './result-badge.js';
 import {questionMarker} from './question-marker.js';
 import {studyControls} from './study-workflow.js';
 import {enrolledCourses,courseLabel as courseName,selectedCourse,rememberCourse,subjectSwitcher} from './course-scope.js';
-const DAY = 86_400_000;
+
 const CREATE_KEY = 'sp:create';
 const LOCAL_KEY = 'sp:attempt:';
-
 
 function formatClock(seconds) {
   const value = Math.max(0, Math.floor(seconds));
@@ -440,7 +441,8 @@ export function createSelfPracticeUI(ctx) {
 
   async function runAttempt(id, resume=false) {
     const version=++creationVersion;
-    let disposed=false, timer=null, saveTimer=null;
+    let disposed=false, timer=null;
+    const saveTimer=draftTimer(()=>sync(),450);
     const current=()=>!disposed&&version===creationVersion;
     destroy=()=>{disposed=true;++creationVersion;};
     const reload=()=>{destroy?.();closeDialogs();return runAttempt(id);};
@@ -463,7 +465,7 @@ export function createSelfPracticeUI(ctx) {
         };
         return;
       }
-      if(paper.status==='submitted'){void exitExamFullscreen();examChanged();go('self-practice/result/'+encodeURIComponent(id));return;}
+      if(paper.status==='submitted'){submissionReceived();void exitExamFullscreen();examChanged();go('self-practice/result/'+encodeURIComponent(id));return;}
       if(paper.status==='created'){
         await preload(paper.questions[0]);if(!current())return;
         ({attempt:paper}=await post(`self-practice/attempts/${encodeURIComponent(id)}/start`,{}));
@@ -510,7 +512,7 @@ export function createSelfPracticeUI(ctx) {
       if(savedRevConflict)return false;
       if(saving)return saving;
       if(!dirty)return true;
-      clearTimeout(saveTimer);
+      saveTimer.cancel();
       saving=(async()=>{
         while(dirty&&!savedRevConflict){
           const sentVersion=editVersion,payload={revision,answers:{...answers},excluded:structuredClone(excluded),flags:[...flags],index};
@@ -523,7 +525,7 @@ export function createSelfPracticeUI(ctx) {
             dirty=true;if(current())persistLocal();
             if(error.status===423){if(current())void reload();return false;}
             if(error.status===409){
-              try{const latest=await api(`self-practice/attempts/${encodeURIComponent(id)}`);if(latest.attempt.status==='submitted'){if(current()){views.clear();go('self-practice/result/'+encodeURIComponent(id));}return false;}}catch{}
+              try{const latest=await api(`self-practice/attempts/${encodeURIComponent(id)}`);if(latest.attempt.status==='submitted'){submissionReceived();if(current()){views.clear();go('self-practice/result/'+encodeURIComponent(id));}return false;}}catch{}
               savedRevConflict=true;setSave('答案版本已更新');showConflict();
             }else{setSave('尚未保存到账号，请保持本页并重试');if(current()&&workspace)workspace.retrySaveBtn.hidden=false;}
             return false;
@@ -534,17 +536,17 @@ export function createSelfPracticeUI(ctx) {
       })();
       try{return await saving;}finally{saving=null;}
     };
-    const scheduleSave=()=>{dirty=true;editVersion++;const stored=persistLocal();setSave(stored?'正在保存…':'正在保存；本机无法暂存，请勿关闭本页');clearTimeout(saveTimer);saveTimer=setTimeout(()=>sync(),450);};
+    const scheduleSave=()=>{dirty=true;editVersion++;const stored=persistLocal();setSave(stored?'正在保存…':'正在保存；本机无法暂存，请勿关闭本页');saveTimer.schedule();};
     const submitPaper=async(auto)=>{
       if(submitting||savedRevConflict||!current())return;
-      submitting=true;frozen=true;clearTimeout(saveTimer);
+      submitting=true;frozen=true;saveTimer.cancel();
       workspace?.closeDialogs();workspace?.setSubmitting(true);workspace?.setLocked(true);
       if(workspace)workspace.retrySubmitBtn.hidden=true;
       setSave(auto?'时间到，正在交卷…':'正在交卷…');
       try{
         await sync();if(!current()||savedRevConflict)return;
         const receipt=await post(`self-practice/attempts/${encodeURIComponent(id)}/submit`,{revision,answers:{...answers},flags:[...flags]});
-        examChanged();
+        submissionReceived();examChanged();
         if(!current())return;views.clear();if(!receipt.autoSubmitted||!dirty)removeLocal(LOCAL_KEY+id);clearInterval(timer);void exitExamFullscreen();go('self-practice/result/'+encodeURIComponent(id));
       }catch(error){
         if(!current())return;
@@ -570,33 +572,14 @@ export function createSelfPracticeUI(ctx) {
       toast,
       views,
       study,
-      getChoice:q=>answers[q.id]||'',
-      getExcluded:q=>excluded[q.id]||[],
-      isFlagged:q=>flags.has(q.id),
+      ...choiceControls(()=>({answers,excluded,flags}),scheduleSave,()=>{
+        if(frozen||!current())return false;
+        if(expired()){void submitPaper(true);return false;}
+        return true;
+      },(q,choice)=>{
+        return (q.optionLabels||q.options||[]).some(o=>(typeof o==='string'?o:o.label)===choice);
+      }),
       isAnswered:q=>Boolean(answers[q.id]),
-      onChoose:(q,choice)=>{
-        if(frozen||!current())return;
-        if(expired()){void submitPaper(true);return;}
-        const opts=(q.optionLabels||q.options||[]).map(o=>typeof o==='string'?o:o.label);
-        if(!opts.includes(choice))return;
-        answers[q.id]=choice;excluded[q.id]=(excluded[q.id]||[]).filter(x=>x!==choice);scheduleSave();
-      },
-      onToggleStrike:(q,label)=>{
-        if(frozen||!current())return;
-        if(expired()){void submitPaper(true);return;}
-        const set=new Set(excluded[q.id]||[]);
-        if(set.has(label))set.delete(label);else{set.add(label);if(answers[q.id]===label)delete answers[q.id];}
-        excluded[q.id]=[...set];scheduleSave();
-      },
-      onClearChoice:q=>{
-        if(frozen||!current())return;
-        delete answers[q.id];scheduleSave();
-      },
-      onToggleFlag:q=>{
-        if(frozen||!current())return;
-        if(flags.has(q.id))flags.delete(q.id);else flags.add(q.id);
-        scheduleSave();
-      },
       onIndexChange:nextIdx=>{
         index=nextIdx;scheduleSave();
       },
@@ -616,9 +599,10 @@ export function createSelfPracticeUI(ctx) {
           return latest?.attempt?.status==='submitted'?latest.attempt:null;
         },
         onForcedSubmitted:()=>{
+          submissionReceived();
           if(!current())return;
           submitting=true;frozen=true;
-          clearInterval(timer);clearTimeout(saveTimer);
+          clearInterval(timer);saveTimer.cancel();
           examChanged();views.clear();removeLocal(LOCAL_KEY+id);
           go('self-practice/result/'+encodeURIComponent(id));
         },
@@ -656,16 +640,12 @@ export function createSelfPracticeUI(ctx) {
       study.destroy();
       workspace.destroy();
       disposed=true;++creationVersion;
-      clearInterval(timer);clearTimeout(saveTimer);
+      clearInterval(timer);saveTimer.cancel();
       closeDialogs();
     };
     setSave(dirty?'有未同步答案':'已保存到账号');
     if(savedRevConflict)showConflict();else if(dirty)void sync();
     timer=setInterval(tick,1000);tick();
-  }
-
-  function optionText(question, label) {
-    return question.optionText?.[label] || '';
   }
 
   function preload(question) {

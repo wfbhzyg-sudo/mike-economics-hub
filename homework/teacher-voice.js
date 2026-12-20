@@ -1,4 +1,4 @@
-import {mountVoice,renderVoices,voiceStyle} from './voice-correction.js?v=feedback-20261217';
+import {mountVoice,renderVoices,voiceStyle} from './voice-correction.js?v=flow-1220';
 
 export function showTeacherClips(host,clips,label='老师语音反馈',after=false){
   if(!host||!clips?.length)return;

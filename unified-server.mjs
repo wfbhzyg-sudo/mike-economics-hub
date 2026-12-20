@@ -1,4 +1,4 @@
-import {workspaceAssets} from './auth/workspace-assets.mjs';
+import {workspaceAssets,workspaceFileResolver} from './auth/workspace-assets.mjs';
 import http from 'node:http';
 import {createHash} from 'node:crypto';
 import {teacherAssets} from './auth/teacher-assets.mjs';
@@ -17,6 +17,7 @@ const auth=await createPortalAuth();
 const homework=await createHomework({externalAuth:auth});
 const teacherGateway=createTeacherGateway(auth);
 const root=dirname(fileURLToPath(import.meta.url));
+const workspaceFile=workspaceFileResolver(root);
 const pages=new Set(['desk.html','desk-login.html','index.html','login.html','login.css','login.js','portal-nav.js','apps.js','hub.js','hub.css','premium.css','mobile.css','courses.css','floating.css','motion.js','artwork.css','homework/index.html','homework/app.js','homework/submission-poll.js','homework/ui-labels.js','homework/route-data.js','homework/ui-tokens.css','homework/study-workflow.js','homework/study-workflow.css','homework/minimal-polish.css','homework/mobile-compact.css','homework/workspace-colors.css','homework/platform-feedback.js','homework/frq-studio.css','homework/answer-workspace.js','homework/exam-visibility.js','homework/answer-workspace.css','homework/ink-geometry.js','homework/writing-desk.js','homework/paper-text.js','homework/upload-writing.js','homework/workspace-controls.js','homework/workspace-controls.css','homework/grade-journey.js','homework/grade-heatmap.js','homework/grade-journey-model.js','homework/grade-journey.css','homework/score-bands.js','homework/fit-panels.js','homework/score-grid.js','homework/answer-paper.js','homework/paper-entry-grid.js','homework/score-entry.js','homework/offline-question-entry.js','homework/course-scope.js','homework/view-memory.js','homework/correction-workspace.js','homework/student-correction-history.js','homework/flow.css','homework/form-feedback.js','homework/form-feedback.css','homework/workspace-ui.js','homework/submission-preview.js','homework/library-draft.js','homework/draft-question-editor.js','homework/workspace.css','homework/style.css','homework/nav.js','homework/learning-model.js','homework/learning-ui.js','homework/mistake-desk.js','homework/mistake-desk.css','homework/correction-books.js','homework/learning-overview.js','homework/class-learning-report.js','homework/lecture-paper.js','homework/lecture-screen.js','homework/learning-overview.css','homework/learning-analytics-model.js','homework/search-text.js','homework/student-home.js','homework/student-home-model.js','homework/student-agenda.js','homework/library-page-map.js','homework/roster-status.js','homework/assignment-roster.js','homework/question-marker.js','homework/question-view.js','homework/question-slices.js','homework/paper-download.js','homework/result-badge.js','homework/offline-answers.js','homework/topic-grid.js','homework/pdf-reader.js','homework/review-studio.js','homework/review-gallery.js','homework/review-save.js','homework/review-studio.css','homework/accuracy-filter.js','homework/self-practice.js','homework/mock-tasks.js','homework/self-practice.css']);
 pages.add('homework/frq-inline.js');
 pages.add('homework/study-report-markup.js');
@@ -26,6 +27,7 @@ pages.add('homework/mistake-studio.js');
 pages.add('homework/mistake-v3.css');
 pages.add('homework/button-system.css');
 pages.add('homework/student-v2.js');
+pages.add('homework/student-start.js');
 pages.add('homework/student-analytics.js');
 pages.add('homework/correction-status.js');
 pages.add('homework/ink-export.js');
@@ -39,7 +41,7 @@ pages.add('homework/device-mode.css');
 for(const file of teacherAssets)pages.add('teacher/'+file);
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.ttf':'font/ttf','.wasm':'application/wasm','.bcmap':'application/octet-stream','.pfb':'application/octet-stream'};
 const publicAssets=new Set(['assets/notebook/paper-index.css','assets/notebook/paper-index.svg','assets/notebook/desk-context.js','assets/notebook/journal-layout.js','assets/notebook/desk-hand.woff2','assets/notebook/desk-grain.svg','assets/notebook/cover-cloth.svg','assets/notebook/folio-paper.svg','assets/notebook/login-ticket.svg','assets/notebook/desk-v1.css','assets/notebook/cover-v1.css','assets/notebook/cover-v1.webp','assets/notebook/paper.webp','assets/notebook/leather.webp','assets/notebook/desk-still-wide.webp','assets/notebook/desk-still-portrait.webp','assets/notebook/walnut.webp','assets/notebook/scene-v1.js','assets/notebook/prewarm-v1.js','homework/minimal-polish.css','homework/mobile-compact.css','homework/workspace-colors.css','assets/workspace-art/student-study.webp','assets/workspace-art/teacher-studio.webp','login.css','login.js','assets/mike-hub-mark.svg','assets/hub-serif-84bab7c8.woff2','assets/micro-v1-640-1ed9d14e.webp','assets/macro-v1-640-dba44291.webp','assets/maths-v1-640-f58ee996.webp','assets/scene-mobile-1db46873.webp','assets/econ-quest-logo-816e8870.webp','assets/teachers-34cadd1a.webp']);
-for(const f of ['homework/study-workflow.js','homework/study-workflow.css','homework/mock-student-detail.js','homework/library-ui.js','homework/demand-lab.js','homework/library-grading.js','homework/lesson-panel.js','homework/closed-book.js','homework/lesson-reference.js','homework/lesson-diagrams.js','homework/igcse-diagrams.js','homework/igcse-lesson-focus.js','homework/latex-math.js','homework/lesson-examples.js','homework/lesson-review.css','homework/mistake-navigation.js','homework/library-packs.js','homework/question-usage.js','homework/disclosure-menu.js','homework/assignment-navigation.js','homework/assignment-audience.js','homework/audience-picker.js','homework/library-navigation.js','homework/library-reader.js','homework/library.css','homework/ink.js','companion.js','companion.css','homework/task-flow.css','homework/import-review-model.js','homework/review-links.js','homework/choice-correction.js','homework/frq-parts.js','homework/student-actions.js','homework/attempt-sync.js','homework/mcq-session.js','homework/mcq.js','homework/reading-positions.js','homework/mcq-import.js','homework/mcq.css'])pages.add(f);
+for(const f of ['homework/study-workflow.js','homework/study-workflow.css','homework/mock-student-detail.js','homework/library-ui.js','homework/demand-lab.js','homework/library-grading.js','homework/lesson-panel.js','homework/closed-book.js','homework/lesson-reference.js','homework/lesson-diagrams.js','homework/igcse-diagrams.js','homework/latex-math.js','homework/lesson-examples.js','homework/lesson-review.css','homework/mistake-navigation.js','homework/library-packs.js','homework/question-usage.js','homework/disclosure-menu.js','homework/assignment-navigation.js','homework/assignment-audience.js','homework/audience-picker.js','homework/library-navigation.js','homework/library-reader.js','homework/library.css','homework/ink.js','companion.js','companion.css','homework/task-flow.css','homework/import-review-model.js','homework/review-links.js','homework/choice-correction.js','homework/frq-parts.js','homework/student-actions.js','homework/attempt-sync.js','homework/mcq-session.js','homework/mcq.js','homework/reading-positions.js','homework/mcq-import.js','homework/mcq.css'])pages.add(f);
 for(const f of ['companion.js','companion.css','assets/mike-pixel.png','assets/mike-hub-handdrawn.svg','assets/mike-companion-sketch.svg','homework/device-mode.css','assets/companion/html2canvas-1.4.1.min.js'])publicAssets.add(f);
 for(let stage=0;stage<5;stage++)publicAssets.add('assets/companion/quest-mike-'+stage+'.webp');
 for(const file of ['homework/subject-catalog.js','homework/subject-definitions.js','homework/workspace-primitives.css'])pages.add(file);
@@ -100,8 +102,6 @@ async function readStaticSession(req){
 }
 const deskShell=(await readFile(resolve(root,'desk.html'),'utf8')).match(/<main id="desk"[\s\S]*?<\/main>/)[0];
 // Only the static bootstrap is hashed. Personalized data stays in the non-executable JSON node.
-const studentStart=(await readFile(resolve(root,'homework/student-start.js'),'utf8')).replaceAll('\r\n','\n');
-const startHash=createHash('sha256').update(studentStart).digest('base64');
 const notebookEnabled=process.env.NOTEBOOK_HOME_ENABLED!=='0';
 const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Cache-Control','no-store');
@@ -175,8 +175,8 @@ const server=http.createServer(async(req,res)=>{
    else if(relative==='homework/index.html'||relative==='assets/course-center/index.html'){auth.redirect(res,'/?next='+encodeURIComponent(safePath(req.url)));return;}
    else if(!publicAssets.has(relative)&&!relative.startsWith('assets/live/')){res.writeHead(401,{'Content-Type':'application/json'}).end('{"error":"请先登录"}');return;}
   }else if((relative==='login.html'||relative==='desk-login.html')&&u.searchParams.get('account')!=='password'){auth.redirect(res,'/');return;}
-  const file=resolve(root,relative),type=types[extname(file)];
-  if(!file.startsWith(root+sep)||!type||!(pages.has(relative)||relative.startsWith('assets/')||/^homework\/entry-[a-f0-9]{16}\.js$/.test(relative)||/^(?:teacher|homework)\/layout-[a-f0-9]{16}\.css$/.test(relative))){res.writeHead(404).end();return;}
+  const file=workspaceFile(relative),type=types[extname(file)];
+  if(!file.startsWith(root+sep)||!type||!(pages.has(relative)||relative.startsWith('assets/')||/^homework\/(?:entry-[a-f0-9]{16}|part-[A-Z0-9]{8})\.js$/.test(relative)||/^(?:teacher|homework)\/layout-[a-f0-9]{16}\.css$/.test(relative))){res.writeHead(404).end();return;}
   // Overlap current class lookup with the template read after authenticating
   // the HTML request. Never go through the short-lived static-asset session.
   const identityTask=relative==='homework/index.html'&&signed&&homework.bootIdentity
@@ -207,7 +207,7 @@ const server=http.createServer(async(req,res)=>{
      }
      tagValue=tag.value;
    }
-   const fingerprinted=/^homework\/entry-[a-f0-9]{16}\.js$/.test(relative);
+   const fingerprinted=/^homework\/(?:entry-[a-f0-9]{16}|part-[A-Z0-9]{8})\.js$/.test(relative);
    res.setHeader('Cache-Control',fingerprinted?'private, max-age=31536000, immutable':u.searchParams.has('v')?'private, max-age=3600':'private, max-age=60');
    res.setHeader('ETag',tagValue);
    if(req.headers['if-none-match']?.split(',').some(t=>t.trim()===tagValue)){res.writeHead(304).end();return;}
@@ -228,12 +228,7 @@ const server=http.createServer(async(req,res)=>{
    let html=textEntry?textEntry.utf8:await readFile(file,'utf8');
    if(identity){
      const json=JSON.stringify(identity).replaceAll('<','\\u003c');
-     let start='';
-     if(identity.user.role==='student'){
-       const policy=res.getHeader('Content-Security-Policy');
-       res.setHeader('Content-Security-Policy',policy.replace("script-src 'self'",`script-src 'self' 'sha256-${startHash}'`));
-       start='<script>'+studentStart+'</script>';
-     }
+     const start=identity.user.role==='student'?'<script type="module" async src="/homework/student-start.js?v=review-1220"></script>':'';
      html=html.replace('<!--homework-identity-->',()=>'<script type="application/json" id="homework-identity">'+json+'</script>'+start);
    }
    if(signed.role==='student'){

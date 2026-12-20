@@ -49,10 +49,6 @@ export function questionView(q, h, {number, zoom = false, textOpen = false, labe
   };
 }
 
-export function answerNavigation({choice, first, last}) {
-  return `<div class="mcq-toolbar answer-navigation" aria-label="答题导航">${choice?'<button id="mcq-clear" type="button" title="清除本题答案">清除</button>':''}<button id="mcq-prev" type="button" data-prev ${first?'disabled':''}>上一题</button><button id="mcq-palette" type="button" data-palette aria-label="打开答题卡">题号</button><button id="mcq-next" type="button" data-next class="primary">${last?'检查并交卷':'下一题'}</button></div>`;
-}
-
 export function bindQuestionPaper(root, marker, {view = {}, changed = () => {}, firstTextKey = 'text-0'} = {}) {
   const paper = root.querySelector('.question-paper');
   const text = root.querySelector('#mcq-accessible');

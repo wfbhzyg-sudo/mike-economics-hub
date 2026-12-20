@@ -1,5 +1,5 @@
-import {removeClosedDialog} from './workspace-dialogs.js';
-const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import {escapeHTML as escapeHtml} from './search-text.js';
+import {workspaceDialog,removeClosedDialog} from './workspace-dialogs.js';
 export function flaggedBookmarks(anchor,{api,source,assignmentId,version,items}){
   if(!anchor||!items?.length)return;
   const panel=document.createElement('details');panel.className='student-action-card';
@@ -38,7 +38,7 @@ export function mountRecall(host,api,ref,onFinished){
         const current=(await api(url+'/start',{method:'POST',body:ref})).attempt;
         if(!host.isConnected)return;
         if(!current){label.textContent='当前没有可用的新题，点击重试';return;}
-        dialog=document.createElement('dialog');dialog.className='mcq-modal student-recall-dialog';dialog.setAttribute('aria-label','同类再练');
+        dialog=workspaceDialog('mcq-modal student-recall-dialog','同类再练');
         const q=current.question;
         dialog.innerHTML='<header><h2>同类再练 <small>Topic '+escapeHtml(q.topic)+'</small></h2><button type="button" data-close>关闭</button></header><div class="recall-body"><section class="recall-paper"><p>'+escapeHtml(q.prompt)+'</p>'+
           q.questionImages.map((id,i)=>'<img alt="题面片段 '+(i+1)+'" src="/api/homework/files/'+encodeURIComponent(id)+'?recall='+encodeURIComponent(current.id)+'">').join('')+
@@ -81,7 +81,7 @@ export function questionIssue(host,api,ref){
   host.append(trigger);
   let draft={reason:'缺少图表',note:''};
   trigger.onclick=async()=>{
-    const d=document.createElement('dialog');d.className='mcq-modal student-issue-dialog';d.setAttribute('aria-label','报告题面问题');
+    const d=workspaceDialog('mcq-modal student-issue-dialog','报告题面问题');
     d.innerHTML='<form><header><h2>报告题面问题</h2><button type="button" data-close>关闭</button></header><label>问题类型<select name="reason">'+['缺少图表','选项不完整','题干看不清','其他问题'].map(s=>'<option>'+s+'</option>').join('')+'</select></label><label>补充说明<textarea name="note" maxlength="400" rows="2"></textarea></label><p role="status"></p><button type="submit">提交反馈</button></form>';
     (host.closest('main')||host).append(d);const form=d.querySelector('form'),status=form.querySelector('[role=status]'),send=form.querySelector('[type=submit]');
     form.onsubmit=e=>e.preventDefault();form.reason.value=draft.reason;form.note.value=draft.note;form.oninput=()=>draft={reason:form.reason.value,note:form.note.value};

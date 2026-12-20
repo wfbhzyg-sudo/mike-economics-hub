@@ -6,6 +6,13 @@ export function afterWorkspaceExit(node, finish) {
   else finish();
 }
 
+export function workspaceDialog(className,label){
+  const dialog=document.createElement('dialog');
+  dialog.className=className;
+  dialog.setAttribute('aria-label',label);
+  return dialog;
+}
+
 export function removeClosedDialog(dialog) {
   if (!dialog || dialog.open) return;
   afterWorkspaceExit(dialog, () => { if (!dialog.open) dialog.remove(); });
