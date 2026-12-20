@@ -28,6 +28,7 @@ import {questionMarker} from './question-marker.js';
 import {viewMemory} from './view-memory.js';
 import {classKey as discussionClassKey, courseLabel} from './course-scope.js';
 import {submissionLabel} from './ui-labels.js';
+import {readMistakes} from './mistake-data.js';
 import {reviewRosterOrigin,loadWorkspaceData,workspaceCollections,teacherAssignmentCards,learningPath,restoreLearningReferences} from './route-data.js';
 import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
@@ -1498,7 +1499,11 @@ async function render(scroll = true, opening=null) {
   }
   state.lastStudentRoute = route || 'assignments';
   try {
-    const [tools,routeData,mocks]=await Promise.all([routeTools(route),refresh(rawRoute, version, opening),mockList]);
+    // Run the authorized inbox read alongside the lazy route module, never on books or history.
+    const inbox=route==='mistakes'&&!teacher&&!id?readMistakes(state.user,api):undefined;
+    const [tools,routeData,mocks,initialMistakes]=await Promise.all([
+      routeTools(route),refresh(rawRoute,version,opening),mockList,inbox
+    ]);
     if (version !== state.routeVersion) return;
     if (
       !teacher &&
@@ -1538,7 +1543,7 @@ async function render(scroll = true, opening=null) {
     else if(route==="paper"&&id)await originalPaperPage(id,questionId);
     else if (route === "reviews") {state.reviewReturn=null;state.gradeReturn=null;if(id==='queue'&&Object.hasOwn(deskQueueLabels,questionId))await deskReviews(questionId,version);else reviews(id);}
     else if (["grades","history","gradebook"].includes(route)){state.reviewReturn=null;await learning.gradebook(id);}
-    else if(route==="mistakes")await learning.mistakes(id,questionId,libraryMode,libraryDetail);
+    else if(route==="mistakes")await learning.mistakes(id,questionId,libraryMode,libraryDetail,initialMistakes);
     else if(route==="overview"&&id)await learning.overview(id,questionId,libraryMode,libraryDetail,opening);
     else if (route === "result" && id) await resultPage(id,questionId,routeData);
     else if (route === "review" && id) await reviewPage(id,questionId,opening,reviewRosterOrigin(embedded?embeddedRoute:location.hash.slice(1)));

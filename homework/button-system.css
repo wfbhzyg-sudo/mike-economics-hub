@@ -302,7 +302,18 @@ html[data-ui-mode] body :is(.tw-dialog-actions,.tw-drawer-actions,.lo-sheet-acti
   display:flex;flex-flow:row wrap;align-items:stretch;
   gap:var(--action-gap);min-inline-size:0;max-inline-size:100%;
   box-sizing:border-box;
-  & > :is(a,button,.action-disclosure):not([hidden],.icon-btn,.row-more,.sheet-close) {
+}
+html[data-ui-mode] body :is(.tw-dialog-actions,.tw-drawer-actions,.lo-sheet-actions,.lo-card-actions,
+ .return-actions,.sp-submit-actions,.lib-answer-actions,.v2-receipt-tools,.capture-actions,
+ .cb-dialog footer,.form-actions,.sp-actions,.sp-wrong-actions,
+ .v2-presets,.rv-appeal-actions,.review-link-actions,.mock-scope-actions,.issue-actions,
+ .cd-decisions,.lo-hist-actions,.lo-offline-actions,.lo-diag-actions,.study-sheet footer,.dq-actions,
+ .lib-teacher-actions,.lo-profile-head-actions,.lo-report-actions,.ld-primary-actions,
+ .study-actions,.reference-actions,.editor-footer,.recap-actions,.vc-actions,.sh-actions,
+ .guide-hero-actions,.task-action-row:not(.paper-palette-actions),
+ .tw-hw-head-actions,.mock-topic-actions,.original-question-actions,.trend-actions,
+ .guide-tile nav,.guide-foot>div,.lo-assignment-tools,.mock-range-tools,.lib-bank-actions,
+ .bank-paper-tools>div,.paper-builder [data-preview] footer,.tw-actions:not(:has(input,select)),#teacher-list-actions):not([hidden]) > :is(a,button,.action-disclosure):not([hidden],.icon-btn,.row-more,.sheet-close) {
     box-sizing:border-box;
     flex:1 1 min(100%,var(--action-min));
     inline-size:auto;min-inline-size:0;max-inline-size:min(100%,var(--action-limit));
@@ -310,13 +321,52 @@ html[data-ui-mode] body :is(.tw-dialog-actions,.tw-drawer-actions,.lo-sheet-acti
     margin-inline:0;white-space:normal;overflow-wrap:anywhere;text-align:center;
     line-height:1.35;border-radius:var(--cmd-radius);
   }
-  & > :is(a,button):not([hidden],.icon-btn,.row-more,.sheet-close) {
+html[data-ui-mode] body :is(.tw-dialog-actions,.tw-drawer-actions,.lo-sheet-actions,.lo-card-actions,
+ .return-actions,.sp-submit-actions,.lib-answer-actions,.v2-receipt-tools,.capture-actions,
+ .cb-dialog footer,.form-actions,.sp-actions,.sp-wrong-actions,
+ .v2-presets,.rv-appeal-actions,.review-link-actions,.mock-scope-actions,.issue-actions,
+ .cd-decisions,.lo-hist-actions,.lo-offline-actions,.lo-diag-actions,.study-sheet footer,.dq-actions,
+ .lib-teacher-actions,.lo-profile-head-actions,.lo-report-actions,.ld-primary-actions,
+ .study-actions,.reference-actions,.editor-footer,.recap-actions,.vc-actions,.sh-actions,
+ .guide-hero-actions,.task-action-row:not(.paper-palette-actions),
+ .tw-hw-head-actions,.mock-topic-actions,.original-question-actions,.trend-actions,
+ .guide-tile nav,.guide-foot>div,.lo-assignment-tools,.mock-range-tools,.lib-bank-actions,
+ .bank-paper-tools>div,.paper-builder [data-preview] footer,.tw-actions:not(:has(input,select)),#teacher-list-actions):not([hidden]) > :is(a,button):not([hidden],.icon-btn,.row-more,.sheet-close) {
     align-items:center;justify-content:center;padding-inline:8px;
   }
-  & > details.action-disclosure {padding:0;align-self:stretch}
-  & > details.action-disclosure:not([open])>summary {height:100%}
-  & > details.action-disclosure[open] {flex-basis:100%;max-inline-size:100%;text-align:start}
-}
+html[data-ui-mode] body :is(.tw-dialog-actions,.tw-drawer-actions,.lo-sheet-actions,.lo-card-actions,
+ .return-actions,.sp-submit-actions,.lib-answer-actions,.v2-receipt-tools,.capture-actions,
+ .cb-dialog footer,.form-actions,.sp-actions,.sp-wrong-actions,
+ .v2-presets,.rv-appeal-actions,.review-link-actions,.mock-scope-actions,.issue-actions,
+ .cd-decisions,.lo-hist-actions,.lo-offline-actions,.lo-diag-actions,.study-sheet footer,.dq-actions,
+ .lib-teacher-actions,.lo-profile-head-actions,.lo-report-actions,.ld-primary-actions,
+ .study-actions,.reference-actions,.editor-footer,.recap-actions,.vc-actions,.sh-actions,
+ .guide-hero-actions,.task-action-row:not(.paper-palette-actions),
+ .tw-hw-head-actions,.mock-topic-actions,.original-question-actions,.trend-actions,
+ .guide-tile nav,.guide-foot>div,.lo-assignment-tools,.mock-range-tools,.lib-bank-actions,
+ .bank-paper-tools>div,.paper-builder [data-preview] footer,.tw-actions:not(:has(input,select)),#teacher-list-actions):not([hidden]) > details.action-disclosure {padding:0;align-self:stretch}
+html[data-ui-mode] body :is(.tw-dialog-actions,.tw-drawer-actions,.lo-sheet-actions,.lo-card-actions,
+ .return-actions,.sp-submit-actions,.lib-answer-actions,.v2-receipt-tools,.capture-actions,
+ .cb-dialog footer,.form-actions,.sp-actions,.sp-wrong-actions,
+ .v2-presets,.rv-appeal-actions,.review-link-actions,.mock-scope-actions,.issue-actions,
+ .cd-decisions,.lo-hist-actions,.lo-offline-actions,.lo-diag-actions,.study-sheet footer,.dq-actions,
+ .lib-teacher-actions,.lo-profile-head-actions,.lo-report-actions,.ld-primary-actions,
+ .study-actions,.reference-actions,.editor-footer,.recap-actions,.vc-actions,.sh-actions,
+ .guide-hero-actions,.task-action-row:not(.paper-palette-actions),
+ .tw-hw-head-actions,.mock-topic-actions,.original-question-actions,.trend-actions,
+ .guide-tile nav,.guide-foot>div,.lo-assignment-tools,.mock-range-tools,.lib-bank-actions,
+ .bank-paper-tools>div,.paper-builder [data-preview] footer,.tw-actions:not(:has(input,select)),#teacher-list-actions):not([hidden]) > details.action-disclosure:not([open])>summary {height:100%}
+html[data-ui-mode] body :is(.tw-dialog-actions,.tw-drawer-actions,.lo-sheet-actions,.lo-card-actions,
+ .return-actions,.sp-submit-actions,.lib-answer-actions,.v2-receipt-tools,.capture-actions,
+ .cb-dialog footer,.form-actions,.sp-actions,.sp-wrong-actions,
+ .v2-presets,.rv-appeal-actions,.review-link-actions,.mock-scope-actions,.issue-actions,
+ .cd-decisions,.lo-hist-actions,.lo-offline-actions,.lo-diag-actions,.study-sheet footer,.dq-actions,
+ .lib-teacher-actions,.lo-profile-head-actions,.lo-report-actions,.ld-primary-actions,
+ .study-actions,.reference-actions,.editor-footer,.recap-actions,.vc-actions,.sh-actions,
+ .guide-hero-actions,.task-action-row:not(.paper-palette-actions),
+ .tw-hw-head-actions,.mock-topic-actions,.original-question-actions,.trend-actions,
+ .guide-tile nav,.guide-foot>div,.lo-assignment-tools,.mock-range-tools,.lib-bank-actions,
+ .bank-paper-tools>div,.paper-builder [data-preview] footer,.tw-actions:not(:has(input,select)),#teacher-list-actions):not([hidden]) > details.action-disclosure[open] {flex-basis:100%;max-inline-size:100%;text-align:start}
 html[data-ui-mode] body :is(.tw-dialog-actions,.tw-drawer-actions,.lo-sheet-actions,
  .cb-dialog footer,.form-actions,.sp-submit-actions,.return-actions):not([hidden]) {
   --action-limit:180px;
@@ -372,12 +422,15 @@ html[data-ui-mode] body :is(.cd-tabs,.lo-hw-tabs,.rv-source-switch,.gj-view-swit
  .result-main .filter-tabs,.roster-toolbar .filter-tabs,.lo-tabs,.tw-tabs,.lib-tabs):not([hidden]) {
   max-inline-size:100%;min-inline-size:0;align-items:stretch;
   overflow-x:auto;scroll-padding-inline:4px;
-  & > :is(a,button):not([hidden]) {
+}
+html[data-ui-mode] body :is(.cd-tabs,.lo-hw-tabs,.rv-source-switch,.gj-view-switch,.paper-view-switch,
+ .book-tabs,.v2-mock-tabs,.mcq-review-switch,.writing-tabs,.correction-reference-tabs,
+ .sp-seg,.assignment-detail-tabs,.cd-mode,.mistake-views,
+ .result-main .filter-tabs,.roster-toolbar .filter-tabs,.lo-tabs,.tw-tabs,.lib-tabs):not([hidden]) > :is(a,button):not([hidden]) {
     flex:1 0 max-content;box-sizing:border-box;white-space:nowrap;
     min-block-size:var(--cmd-height);height:auto;justify-content:center;
     font-variant-numeric:tabular-nums;text-align:center;
   }
-}
 /* Single column menu commands in their existing scroll / escape boundary. */
 html[data-ui-mode] body :is(.work-tools-menu,.tw-class-menu,.class-options,.cd-tool-list,
  .file-tools-menu,.rv-work-menu,.lib-page-menu,.ld-question-menu,.pj-menu,
@@ -397,13 +450,13 @@ html[data-ui-mode] body #homework-main .assignment-toolbar .ui-filter-row {
 html[data-ui-mode] body #homework-main .assignment-toolbar .ui-filter-toolbar:has(#assignment-status) {
   display:grid;grid-template-columns:minmax(124px,1fr) minmax(110px,1fr) minmax(120px,2fr) auto;
   gap:var(--cmd-gap);width:min(100%,800px);align-items:stretch;
-  & > :is(label,details) {grid-area:auto;min-width:0;max-width:none;width:auto;margin:0}
-  & :is(#assignment-status,#assignment-category,#assignment-search,.ui-filter-more>summary) {
+}
+html[data-ui-mode] body #homework-main .assignment-toolbar .ui-filter-toolbar:has(#assignment-status) > :is(label,details) {grid-area:auto;min-width:0;max-width:none;width:auto;margin:0}
+html[data-ui-mode] body #homework-main .assignment-toolbar .ui-filter-toolbar:has(#assignment-status) :is(#assignment-status,#assignment-category,#assignment-search,.ui-filter-more>summary) {
     width:100%!important;box-sizing:border-box;min-width:0!important;max-width:100%;
     min-height:var(--cmd-height)!important;height:auto!important;justify-content:center;
     font-size:14px!important;border-radius:9px;
   }
-}
 @container assignment-tools (max-width:565px) {
   html[data-ui-mode] body #homework-main .assignment-toolbar .ui-filter-toolbar:has(#assignment-status) {
     grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
@@ -605,12 +658,29 @@ html[data-ui-mode] body #homework-main .lib-content [data-teacher-return][href="
   html[data-ui-mode] body :is(#homework-main,#main) .work-card :is(a.card-title,a.task-name) {
     display:flex;align-items:center;min-width:44px;min-height:44px;overflow-wrap:anywhere;
   }
-  html[data-ui-mode] body #homework-main .assignment-detail :is(.paper-head .actions,.roster-toolbar,#roster-rows,.roster-class-label) :is(a,button,input:not([type=checkbox]),select) {
+  html[data-ui-mode] body #homework-main .assignment-detail :is(.paper-head .actions,.roster-toolbar,#roster-rows,.roster-class-label,#paper-entry-rows,#assignment-chapters,#assignment-corrections,#assignment-paper) :is(a,button,input:not([type=checkbox]),select) {
     min-height:44px!important;min-width:44px;box-sizing:border-box;
   }
 }
 @media (pointer:coarse) {
   body[data-student-v2] #main .mistake-row .v3-copy h2 a {
-    display:flex;align-items:center;min-height:44px;overflow-wrap:anywhere;
+    display:block;min-height:44px;overflow-wrap:anywhere;
   }
+}
+
+@media(max-width:600px) {
+  html[data-ui-mode=phone] body #homework-main .assignment-detail > .assignment-detail-tabs {
+    flex-wrap:wrap;gap:2px;overflow:visible;
+  }
+  html[data-ui-mode=phone] body #homework-main .assignment-detail > .assignment-detail-tabs > button[role=tab] {
+    flex:1 0 28%;min-width:max-content;padding-inline:5px;
+    min-height:44px;font-size:14px;
+  }
+}
+html[data-ui-mode] body #homework-main #assignment-chapters :is(.review-link-row button,.review-link-dialog button:not(.primary)) {
+  border:1px solid var(--ui-line-strong);border-radius:var(--cmd-radius);
+  background:white;color:var(--navy);padding:6px 12px;font-weight:600;
+}
+html[data-ui-mode] body #homework-main #assignment-chapters .review-link-dialog a {
+  display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:var(--cmd-height);
 }

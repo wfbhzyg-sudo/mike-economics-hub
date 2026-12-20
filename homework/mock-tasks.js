@@ -140,9 +140,11 @@ export async function mockTaskPage(ctx,id){
   }
   const url=root+'/'+encodeURIComponent(id),{task,progress,students,serverNow,originalAttemptId}=await api(url);
   if(!host.isConnected)return;
-  const meta=[subjectInfo(task.course)?.label||task.course,'自主模考',task.questionCount+' 题',task.timeLimitMinutes+' 分钟',
-    task.mode==='common'?'全班同卷':'因人组卷',task.opensAt?time(task.opensAt)+' 开放':'',
-    time(task.dueAt)+(task.deadlineRule==='hard'?' 统一收卷':' 关闭开卷入口，已开卷可用满时长')];
+  const modeLabel=task.mode==='common'?'全班同卷':'因人组卷';
+  const duration=task.questionCount+' 题 · '+task.timeLimitMinutes+' 分钟';
+  const deadline=time(task.dueAt)+(task.deadlineRule==='hard'?' 统一收卷':' 关闭开卷入口，已开卷可用满时长');
+  const meta=[subjectInfo(task.course)?.label||task.course,'自主模考',duration,modeLabel,
+    task.opensAt?time(task.opensAt)+' 开放':'',deadline];
   const back=link('assignments','返回作业列表','roster-back');
   if(teacher){
     host.className='paper roster-paper assignment-detail mock-records';
@@ -170,6 +172,10 @@ export async function mockTaskPage(ctx,id){
       }
     }
     const topicRows=[...topics].sort((a,b)=>b[1].weak-a[1].weak).map(([topic,r])=>[topic,r.correct+' / '+r.count,String(r.weak)]);
+    const settings=[['组卷方式',modeLabel],['题量与时长',duration],
+      ['开放时间',task.opensAt?time(task.opensAt):'未指定'],['截止时间',deadline]];
+    if(task.topicIds?.length)settings.push(['考试范围',task.topicIds.join('、')]);
+    const config='<dl class="mock-config">'+settings.map(([label,value])=>'<dt>'+h(label)+'</dt><dd>'+h(value)+'</dd>').join('')+'</dl>';
     const tabs=[
       {key:'submissions',label:'提交名单与得分',content:
         '<div class="mock-records-heading"><h2>提交名单 <small>'+submitted+' / '+students.length+'</small></h2></div>'+
@@ -177,7 +183,7 @@ export async function mockTaskPage(ctx,id){
       {key:'topics',label:'考情与薄弱章节',content:topicRows.length
         ? detailTable(['章节','答对题次 / 总题次','需巩固人数'],topicRows,h)
         : '<p class="hint">暂无已交卷的章节数据。</p>'},
-      {key:'settings',label:'考试配置与补考',content:detailTable(['学生','交卷状态','个人补考'],rows.map(r=>[r.name,r.status,r.retake]),h)}
+      {key:'settings',label:'考试配置与补考',content:config+detailTable(['学生','交卷状态','个人补考'],rows.map(r=>[r.name,r.status,r.retake]),h)}
     ];
     host.innerHTML=detailShell({h,head:ctx.head,title:task.title,meta,back,tabs,initial:ctx.activeTab,
       actions:'<button type="button" class="secondary" data-refresh>刷新名单</button>'});

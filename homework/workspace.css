@@ -1991,7 +1991,7 @@ legend {
 .assignment-management-row .task-actions{gap:6px;flex-wrap:nowrap;justify-content:flex-end}
 .assignment-management-row .task-actions>a,.assignment-management-row .task-actions>button{min-height:36px;padding:7px 11px;font-size:13px}
 .assignment-detail-tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin:14px 0}
-.assignment-detail-tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:12px 3px;color:var(--muted);min-height:44px}
+.assignment-detail-tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:12px 3px;color:var(--muted);min-height:44px;min-width:44px;white-space:nowrap}
 .assignment-detail-tabs [aria-selected=true]{color:var(--navy);border-bottom-color:var(--navy);font-weight:600}
 .roster-summary{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:18px 0;font-size:14px}
 .submission-state{display:inline-flex;gap:5px;padding:5px 9px;border-radius:5px;font-size:13px;line-height:1.5;white-space:nowrap;width:fit-content}
@@ -2171,9 +2171,12 @@ legend {
 .work-card h3.task-title {margin:0;font:inherit}
 .work-card.assignment-card :is(.work-bottom,.work-metrics,.work-schedule,.work-badges) {display:contents}
 .assignment-detail .paper-head h1 {overflow-wrap:anywhere}
+.assignment-detail .paper-head p {text-wrap:balance;overflow-wrap:anywhere}
+.assignment-detail .mock-config {display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:0 0 16px}
+.assignment-detail .mock-config dt {color:var(--muted)}
+.assignment-detail .mock-config dd {margin:0;overflow-wrap:anywhere}
 .assignment-detail > [role=tabpanel] {min-width:0;min-height:0}
 .assignment-detail.mock-records > [role=tabpanel] {overflow-y:auto;overscroll-behavior:contain}
-.assignment-detail .assignment-detail-tabs [role=tab] {min-height:44px;min-width:44px;white-space:nowrap}
 .assignment-detail .assignment-detail-table [data-retake] {min-height:44px;white-space:normal}
 @media (max-width:700px) {
   .assignment-detail .assignment-detail-table,

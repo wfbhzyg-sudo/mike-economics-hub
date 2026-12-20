@@ -14,7 +14,7 @@ if(!entry)throw Error('Missing homework module');
 const shared=new Set([
  'student-navigation','device-mode','workspace-dialogs','phone-menu','calculator-button',
  'workspace-motion','paper-download','form-feedback','voice-correction','course-scope',
- 'view-memory','pdf-reader','closed-book'
+ 'view-memory','pdf-reader','closed-book','mistake-data'
 ]);
 const result=await build({
  absWorkingDir:fileURLToPath(root),entryPoints:['homework/app.js'],

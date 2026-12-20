@@ -3930,7 +3930,7 @@
 .homework-surface .assignment-management-row .task-actions{gap:6px;flex-wrap:nowrap;justify-content:flex-end}
 .homework-surface .assignment-management-row .task-actions>a,.homework-surface .assignment-management-row .task-actions>button{min-height:36px;padding:7px 11px;font-size:13px}
 .homework-surface .assignment-detail-tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin:14px 0}
-.homework-surface .assignment-detail-tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:12px 3px;color:var(--muted);min-height:44px}
+.homework-surface .assignment-detail-tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:12px 3px;color:var(--muted);min-height:44px;min-width:44px;white-space:nowrap}
 .homework-surface .assignment-detail-tabs [aria-selected=true]{color:var(--navy);border-bottom-color:var(--navy);font-weight:600}
 .homework-surface .roster-summary{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:18px 0;font-size:14px}
 .homework-surface .submission-state{display:inline-flex;gap:5px;padding:5px 9px;border-radius:5px;font-size:13px;line-height:1.5;white-space:nowrap;width:fit-content}
@@ -4110,9 +4110,12 @@
 .homework-surface .work-card h3.task-title{margin:0;font:inherit}
 .homework-surface .work-card.assignment-card :is(.work-bottom,.work-metrics,.work-schedule,.work-badges){display:contents}
 .homework-surface .assignment-detail .paper-head h1{overflow-wrap:anywhere}
+.homework-surface .assignment-detail .paper-head p{text-wrap:balance;overflow-wrap:anywhere}
+.homework-surface .assignment-detail .mock-config{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:0 0 16px}
+.homework-surface .assignment-detail .mock-config dt{color:var(--muted)}
+.homework-surface .assignment-detail .mock-config dd{margin:0;overflow-wrap:anywhere}
 .homework-surface .assignment-detail > [role=tabpanel]{min-width:0;min-height:0}
 .homework-surface .assignment-detail.mock-records > [role=tabpanel]{overflow-y:auto;overscroll-behavior:contain}
-.homework-surface .assignment-detail .assignment-detail-tabs [role=tab]{min-height:44px;min-width:44px;white-space:nowrap}
 .homework-surface .assignment-detail .assignment-detail-table [data-retake]{min-height:44px;white-space:normal}
 @media (max-width:700px){
   .homework-surface .assignment-detail .assignment-detail-table,.homework-surface .assignment-detail .assignment-detail-table tbody{display:block}

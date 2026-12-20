@@ -2397,10 +2397,10 @@ html[data-ui-mode="tablet"] .review-studio .rv-publish {
   html[data-ui-mode="phone"] body[data-phone-shell="student"] > .brand > #account:not([hidden]) {
     display: block !important;
     position: relative !important;
-    width: 32px;
-    height: 32px;
-    min-width: 32px;
-    min-height: 32px;
+    width: var(--cmd-height,44px);
+    height: var(--cmd-height,44px);
+    min-width: var(--cmd-height,44px);
+    min-height: var(--cmd-height,44px);
     margin-inline-start: auto;
     padding: 0 !important;
     font-size: 0 !important;

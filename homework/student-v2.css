@@ -147,7 +147,6 @@ body[data-student-v2] .v2-context {
 
 body[data-student-v2] .v2-context > strong {
   flex: 0 8 auto;
-  max-width: 25%;
   font-size: 17px;
   font-weight: 700;
   line-height: 1.2;
@@ -875,6 +874,8 @@ body[data-student-v2] #task-workspace .assignment-card .card-score strong {
 }
 
 body[data-student-v2] #task-workspace .assignment-card .card-score em {
+  min-width: 54px;
+  text-align: center;
   font-style: normal;
   font-weight: 650;
   font-size: 12.5px;
@@ -2921,7 +2922,6 @@ body[data-student-v2] #task-workspace .assignment-card .card-score {
 body[data-student-v2] #task-workspace .assignment-card .card-score > .card-points {
   font-size:13px;color:#546a7b;font-variant-numeric:tabular-nums;
 }
-body[data-student-v2] #task-workspace .assignment-card .card-score em {min-width:54px;text-align:center}
 body[data-student-v2] .card-feedback {
   grid-area:feedback;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;
   gap:3px 10px;font-size:12.5px;line-height:1.4;color:#536a7b;
@@ -3104,4 +3104,3 @@ body[data-student-v2] .loading-files .file-list:empty {
     linear-gradient(#e7eef4,#e7eef4) 18px 92px / 46% 12px no-repeat,#f7f9fb;
 }
 body[data-student-v2] .v3-host > .correction-loading {min-height:clamp(14rem,48vh,36rem)}
-

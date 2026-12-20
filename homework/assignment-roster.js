@@ -174,7 +174,8 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
    const panel=$('#assignment-corrections');
    panel.innerHTML='<p role="status">正在读取订正记录…</p>';
    try{
-     const [{mountCorrectionDesk},{createCorrectionMedia}]=await Promise.all([import('../teacher/correction-desk.js'),import('../teacher/correction-media.js')]);
+     const [{mountCorrectionDesk},{createCorrectionMedia}]=await Promise.all([import('../teacher/correction-desk.js'),import('../teacher/correction-media.js'),
+       import('../teacher/startup.js?v=guide-fast-1217').then(({loadTeacherStyles})=>loadTeacherStyles('corrections'))]);
      if(requested!==correctionVersion||tab!=='corrections'||version!==state.routeVersion||!panel.isConnected)return;
      const owner={user:state.user};
      closeReview=()=>owner.viewCleanup?.();

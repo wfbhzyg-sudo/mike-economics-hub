@@ -63,3 +63,20 @@ test('both Portal servers register the component assets shipped in the image', a
     assert.ok((await readFile(new URL(path, root))).length, path);
   }
 });
+
+test('shared assignment and mistake modules are declared in both entry pages',async()=>{
+  for(const name of ['assignment-card-template','assignment-shell','mistake-data','mistake-list','correction-editor']){
+    const path='homework/'+name+'.js';
+    assert(workspaceAssets.includes(path),path);
+    for(const area of ['homework','teacher']){
+      const html=await readFile(new URL('../'+area+'/index.html',import.meta.url),'utf8');
+      assert(html.includes('href="/'+path+'"'),area+' missing '+path);
+    }
+  }
+});
+test('assignment and learning styles use flat selectors on WebKit',async()=>{
+  for(const name of ['button-system','workspace','workspace-controls','device-mode','student-v2']){
+    const css=await readFile(new URL('../homework/'+name+'.css',import.meta.url),'utf8');
+    assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/(?:^|[\s,{])&(?=[:>+ .#\[])/m,name);
+  }
+});
