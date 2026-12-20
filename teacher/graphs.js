@@ -1,5 +1,6 @@
+import {escapeHTML as escapeHtml} from '../homework/search-text.js';
+export {escapeHtml};
 import {renderProjections} from './graph-projections.js?v=20261027-axis';
-export const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const e=escapeHtml;
 const coordinate=v=>Number(v.toFixed(2));
 const tick=v=>Number(Number(v).toPrecision(6)).toString();

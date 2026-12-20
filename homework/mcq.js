@@ -1,7 +1,7 @@
 import {windowClosed,deadlineText} from './late-window.js';
 import {requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
 import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js?v=guard-1220';
-import {removeClosedDialog} from './workspace-dialogs.js';
+import {workspaceDialog,removeClosedDialog} from './workspace-dialogs.js';
 import {mergeDraft,compareDraft,attachments,attemptDrafts} from './attempt-sync.js';
 import {paperDownload} from './paper-download.js';
 import {readingPositions} from './reading-positions.js';
@@ -121,7 +121,7 @@ export function createMCQUI(ctx){
    await save();await flushFiles();
  }
  function syncDetails(){
-   const d=document.createElement('dialog');d.className='mcq-modal sync-compare';d.setAttribute('aria-label','同步详情');
+   const d=workspaceDialog('mcq-modal sync-compare','同步详情');
    d.innerHTML='<header><h2>同步详情</h2><button type="button" data-close>关闭</button></header><dl></dl><div data-queue></div><p role="status"></p>';
    main.append(d);const rows=d.querySelector('dl'),queue=d.querySelector('[data-queue]'),message=d.querySelector('[role=status]');
    let shownCount=-1,request=0;

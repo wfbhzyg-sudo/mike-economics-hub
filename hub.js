@@ -82,7 +82,7 @@
     const duration=active?420:320;let offset=0;bounds=[];
     gallery.classList.toggle('is-resting',!active);gallery.dataset.active=active||'';gallery.dataset.selected=selected||'';
     panels.forEach((p,i)=>{
-      const {app,panel,art,select,link,refs:r}=p,on=active===app.id;
+      const {app,panel,select,link,refs:r}=p,on=active===app.id;
       const length=active&&N>1?(on?openSize:(total-openSize)/(N-1)):total/Nsafe;
       const start=offset,end=start+length;offset=end;bounds.push({start,end,length});
       motions.get(panel)?.cancel();panel.style.width=mobile?`${W+2}px`:`${layer}px`;panel.style.height=mobile?`${layer}px`:`${H}px`;

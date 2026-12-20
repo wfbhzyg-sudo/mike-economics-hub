@@ -1,7 +1,7 @@
 import {deskPage,onDeskPage} from '../assets/notebook/desk-context.js';
 import * as T from 'three';
 import {portalCatalog,sideName} from './catalog.js';
-import {studio,W,H,NOTE_W,NOTE_H,corners,PAPER_Z,NOTE_Z,gutterRise,lampHome,penHome,pagePoint,bendPoint,leafTangency,curlHeight} from './studio.js';
+import {studio,W,H,corners,PAPER_Z,NOTE_Z,gutterRise,lampHome,penHome,pagePoint,bendPoint,leafTangency,curlHeight} from './studio.js';
 import loader from '../assets/notebook/loader.svg';
 
 const $=id=>document.getElementById(id);

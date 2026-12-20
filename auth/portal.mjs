@@ -1,6 +1,6 @@
 import {enrolledCourses} from '../homework/course-scope.js';
 import pg from 'pg';
-import {sharedAuth,safePath} from './shared.mjs';
+import {sharedAuth} from './shared.mjs';
 import {readBody} from '../homework-server/files.mjs';
 import {coreRequest} from './core-request.mjs';
 export async function createPortalAuth(env=process.env){

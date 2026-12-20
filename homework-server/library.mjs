@@ -24,7 +24,7 @@ import {resolveQuestionSource,replaceQuestionSlice,attachPublishedFigure} from '
 
 
 import {hash,id,now} from './store.mjs';
-import {assert,text,boundedText} from './validation.mjs';
+import {requireStudent,requireTeacher,assert,text,boundedText} from './validation.mjs';
 import {readBody} from './files.mjs';
 import {capturePaper} from './paper.mjs';
 import {captureRecipients} from './roster.mjs';
@@ -35,14 +35,14 @@ import {canonicalResourcePage} from '../homework/library-page-map.js';
 import {deepseek} from './ai.mjs';
 import sharp from 'sharp';
 import {openPDF,renderPage} from './pdf-pages.mjs';
-import {BOARD_KINDS,boardWallKey,validateBoardInput,validateBoardAttachments,publicBoardNote,sortBoardNotes,boardCounts} from './library-board-model.mjs';
+import {boardWallKey,validateBoardInput,validateBoardAttachments,publicBoardNote,sortBoardNotes,boardCounts} from './library-board-model.mjs';
 const boardClients = new Map();
 function broadcastBoard(wallKey, event='update'){
   const clients = boardClients.get(wallKey);
   if(!clients) return;
   for(const client of clients){ try{ client.res.write(`event: ${event}\ndata: {}\n\n`); }catch{} }
 }
-const plainClass = value => String(value || '').replace(/^bookself-class:/, '');
+const plainClass = classKey;
 
 export function createLibrary({db,files,requireAssignment,decrypt,sendQuestionPaper}){
  const ownerKey=id=>String(id||'').replace(/^bookself:/,'');
@@ -123,7 +123,7 @@ async function publishPaper(a, user, students, c) {
 async function handle({req,res,route,method,user,json,availableClasses,availableStudents}){
  if(route[0]!=='library')return false;
  const bdy=async()=>{try{return JSON.parse((await readBody(req,3*1024*1024)).toString())}catch(e){if(e.status)throw e;assert(false,'无法读取保存内容')}};
- const teacher=()=>assert(user.role==='teacher','此操作仅对教师开放',403);
+ const teacher=()=>requireTeacher(user);
  const query = new URL(req.url, 'http://local').searchParams;
  const requestedUnit = query.get('unit') || UNIT;
  if (route[1] === 'catalog' && method === 'GET') {
@@ -701,7 +701,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
      q.score<q.maxPoints,'无法打开这份订正',403);
    scope='mock-correction:'+attempt.id+':'+q.id;
  }
- else{const a=await requireAssignment(b.assignmentId,user);assert(user.role==='student','手写作答仅用于自己的作业',403);if(b.deskRun){deskAssignment=a;assert(Number(b.paperVersion)===a.version,'题纸版本已变化，请重新打开',409);}if(b.correctionId){const submission=await db.get(b.correctionId);assert(submission?.studentId===user.id&&submission.assignmentId===a.id&&submission.publishedGrade&&submission.rubricSnapshot?.some(q=>q.id===b.questionId),'无法打开这份订正',403);scope='correction:'+submission.id+':'+b.questionId;}else{const q=a.rubric?.find(q=>q.id===b.questionId);assert(q?.type==='short','请在简答题内手写作答');scope='assignment:'+a.id+':v'+a.version+':'+q.id;}}
+ else{const a=await requireAssignment(b.assignmentId,user);requireStudent(user,'手写作答仅用于自己的作业');if(b.deskRun){deskAssignment=a;assert(Number(b.paperVersion)===a.version,'题纸版本已变化，请重新打开',409);}if(b.correctionId){const submission=await db.get(b.correctionId);assert(submission?.studentId===user.id&&submission.assignmentId===a.id&&submission.publishedGrade&&submission.rubricSnapshot?.some(q=>q.id===b.questionId),'无法打开这份订正',403);scope='correction:'+submission.id+':'+b.questionId;}else{const q=a.rubric?.find(q=>q.id===b.questionId);assert(q?.type==='short','请在简答题内手写作答');scope='assignment:'+a.id+':v'+a.version+':'+q.id;}}
  if(b.deskRun){
    assert(!b.resourceId&&!b.correctionId&&/^(attempt-\d+|paper-[a-zA-Z0-9-]{1,80})$/.test(b.deskRun),'答题纸版本无效');
    baseScope=scope;scope=deskScope(scope,b.deskRun);

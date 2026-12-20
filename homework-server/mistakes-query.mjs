@@ -1,11 +1,11 @@
 import {personalTiming} from './individual-deadlines.mjs';
-import {assert} from './validation.mjs';
+import {requireStudent,assert} from './validation.mjs';
 import {audienceClasses} from '../homework/assignment-audience.js';
 import {reviewedCourse} from '../homework/course-scope.js';
 
 export function compactMistakeRequest(user,params){
   if(params.get('view')!=='mistakes')return false;
-  assert(user.role==='student','仅学生可查看',403);
+  requireStudent(user,'仅学生可查看');
   assert(params.get('mistakeBook')==='1','请指定错题本',400);
   return true;
 }
@@ -27,7 +27,7 @@ export async function readLearningSources({user,db,accessibleWork,availableClass
 }
 
 export function mistakeView({classes,assignments,mistakes,reviewTools},user){
-  assert(user.role==='student','仅学生可查看',403);
+  requireStudent(user,'仅学生可查看');
   return {classes,mistakes,...(reviewTools?{reviewTools}:{}),assignments:assignments.map(record=>{
     const a=personalTiming(record,user.id);
     const eligible=audienceClasses(a,user);

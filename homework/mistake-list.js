@@ -12,7 +12,7 @@ import {correctionPauseMessage,feedbackMarkup} from './choice-correction.js';
 import {viewMemory} from './view-memory.js';
 
 export async function mountMistakeList(ctx,{data,assignmentId,questionId,requested,createLearningUI,mistakes,focusCorrection}){
- const {state,main,api,h,link,date,toast,go}=ctx;
+ const {state,main,api,h,link,date,toast}=ctx;
  const $=(s,r=main)=>r.querySelector(s), $$=(s,r=main)=>[...r.querySelectorAll(s)];
   const memory=viewMemory(state.user.id+':mistakes');const assignmentsById=new Map(data.assignments.map(a=>[a.id,a]));
   const subjectOf=m=>unitCourse(m.lessonReference?.unit) ||

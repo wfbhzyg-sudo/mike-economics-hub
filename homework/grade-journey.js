@@ -13,7 +13,7 @@ import {assignmentCourse,classKey,courseLabel,coursesFor,courseTabs,selectedCour
 import {scoreBand,scoreBadge,scoreLegend,accuracyBadge} from './score-bands.js';
 import {viewMemory} from './view-memory.js';
 import {highlightText} from './search-text.js';
-import {rateOf,latestPublishedCell,cellsFor,cellSummary,progressChange,timeRange,inRange,visibleAssignments} from './grade-journey-model.js';
+import {rateOf,latestPublishedCell,cellsFor,cellSummary,progressChange,timeRange,inRange} from './grade-journey-model.js';
 export const gradeBadge=(n,course)=>scoreBadge(n,course).replace('平均得分率','得分率');
 export const statusMarkup=(c,h)=>c.rate!==null?gradeBadge(c.rate,assignmentCourse(c.assignment)):`<span class="gj-status" data-status="${c.status}">${h(c.label)}</span>`;
 

@@ -19,11 +19,11 @@ import {assessmentCategories,categoryOf,isAssessmentCategory} from './assessment
 import {assignmentInUnit} from './library-navigation.js';
 import {isSubject,subjectInfo,unitIdentity} from './subject-catalog.js';
 import {audienceLabel} from './audience-picker.js';
-import {assignmentCourse,courseLabel,coursesFor,courseTabs,selectedCourse,rememberCourse,classKey,namedCourse,singleClassCourse} from './course-scope.js';
+import {assignmentCourse,courseLabel,coursesFor,courseTabs,selectedCourse,rememberCourse,classKey,singleClassCourse} from './course-scope.js';
 import {studentQueue,studentAssignmentAction,assignmentOpensLater,publicationTime,byPublication} from './assignment-navigation.js';
 import {studentFocusMarkup} from './student-home.js';
 import {highlightText} from './search-text.js';
-import { assignmentState, assignmentRecords, correctionCounts } from "./learning-model.js";
+import { assignmentState, assignmentRecords } from "./learning-model.js";
 const publicationDate = new Intl.DateTimeFormat('zh-CN', {year:'numeric', month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'});
 const classroomDate = new Intl.DateTimeFormat('zh-CN', {year:'numeric', month:'numeric', day:'numeric', timeZone:'Asia/Shanghai'});
 
@@ -59,7 +59,7 @@ export function createWorkspaceUI(ctx) {
     put,
     go,
     toast,
-    field,
+
     formHandler,
   } = ctx;
   const $ = (s, r = main) => r.querySelector(s),

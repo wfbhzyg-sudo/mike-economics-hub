@@ -1,3 +1,4 @@
+import {localDateTime} from './ui-labels.js';
 import {bindWeekly,weeklyEnabled} from './weekly-schedule.js';
 import {guardLesson,examFocusMessage} from './closed-book.js';
 import {removeClosedDialog} from './workspace-dialogs.js';
@@ -11,7 +12,7 @@ import {gradingFields,readGradingPoints} from './library-grading.js';
 import {bindDisclosureMenus} from './disclosure-menu.js';
 import {studentAssignmentAction} from './assignment-navigation.js';
 import {libraryLocation,libraryCourseTarget,topicResource,assignmentInUnit,packReference,packQuestions} from './library-navigation.js';
-import {highlightText} from './search-text.js';
+import {highlightText,escapeHTML as h} from './search-text.js';
 import {bindExamples} from './lesson-examples.js';
 import {focusMarkup,revealFocus} from './lesson-panel.js';
 import {usageLabel,openUsage,renderAudienceUsage} from './question-usage.js';
@@ -20,7 +21,6 @@ import {mountLibraryReader} from './library-reader.js';
 import {interactiveSlideForTopic} from './interactive-slides-map.js';
 import {mountInteractiveSlides} from './interactive-slides-reader.js';
 import {mountPDFReader} from './pdf-reader.js';
-const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const remember=(key,value)=>{try{sessionStorage.setItem(key,JSON.stringify(value));}catch{}};
 const recall=(key,fallback)=>{try{return JSON.parse(sessionStorage.getItem(key))??fallback;}catch{return fallback;}};
 export async function showLibrary({main,state,api,post,put,go,toast,picking=false,classCourse},unitOrTopic='',topicOrMode='',readerMode='',viewDetail=''){
@@ -553,7 +553,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  async function practice(){
   const [{assignments},{submissions}]=await Promise.all([api('assignments'),api('submissions')]);if(disposed)return;
   const rows=assignments.filter(a=>assignmentInUnit(a,unitId));
-  const date=value=>new Date(value).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const date=localDateTime;
   content.innerHTML=`<div class="lib-practice-list">${rows.map(a=>{const item=studentAssignmentAction(a,submissions),link=item.target?href(item.target):null;return `<article data-state="${item.info.key}"><div><strong>${link?`<a href="${link}">${h(a.title)}</a>`:h(a.title)}</strong><p><span class="lib-status" data-ready="${item.info.key==='done'}">${h(item.label)}</span><span>${item.opensLater?'开放 '+date(a.opensAt):a.dueAt?'截止 '+date(a.dueAt):'不限截止时间'}</span>${a.libraryCollection==='exam'?'<span>Course-wide paper</span>':''}</p></div>${link?`<a class="lib-button" href="${link}">${h(item.action)}</a>`:`<button disabled>${h(item.action)}</button>`}</article>`;}).join('')||'<p class="lib-empty">本单元暂无已布置的作业。老师发布后会显示在这里。</p>'}</div>`;
  }
  try{if(['slides','textbook','project'].includes(mode)){const kind=mode==='textbook'?'textbook':'slides',resource=topicResource(unit.resources,kind,topic.id),interactive=kind==='slides'?interactiveSlideForTopic(group,topic.id):null;if(interactive){const mountPdfFallback=resource?async()=>{readerCleanup?.();readerCleanup=await mountLibraryReader(content,{resource,unitId,topic,kind,project:mode==='project',state,api,post,put,toast});if(!disposed){const bar=content.querySelector('.lib-reader-tools');if(bar){const back=document.createElement('button');back.type='button';back.className='lib-back-interactive';back.textContent='返回互动课件';back.onclick=()=>{void mountInteractive();};bar.prepend(back);}}}:null;const mountInteractive=async()=>{if(disposed)return;if(!teacher){content.innerHTML='<div data-topic-slides></div>';const guardHost=content.querySelector('[data-topic-slides]');if(!guardLesson(guardHost,group,topic.id,mountInteractive))return;}readerCleanup?.();readerCleanup=mountInteractiveSlides(content,{slide:interactive,unitId,topic,project:mode==='project',state,fallbackResource:resource,onOpenFallbackPdf:mountPdfFallback});if(disposed)readerCleanup?.();};await mountInteractive();}else{if(!resource)throw Error('本课资料尚未准备好');readerCleanup=await mountLibraryReader(content,{resource,unitId,topic,kind,project:mode==='project',state,api,post,put,toast});if(disposed)readerCleanup?.();}}else if(mode==='board'){content.innerHTML=boardMarkup();await mountBoard();}

@@ -1,3 +1,5 @@
+import {shortDateTime as date} from './ui-labels.js';
+import {escapeHTML as h} from './search-text.js';
 import {restoreSource} from './student-navigation.js';
 import {showFeedback} from './teacher-voice.js';
 import {studentShell,studentPages} from './student-v2.js?v=flow-1220';
@@ -34,7 +36,7 @@ import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
 import {createWorkspaceUI} from "./workspace-ui.js?v=flow-1220";
 import {arrangeAssignmentFields} from "./assignment-editor.js";
-import {offlineAnswers,hasItemScores,bindOfflineOriginals} from "./offline-answers.js";
+import {offlineAnswers,bindOfflineOriginals} from "./offline-answers.js";
 import {openScoreEntry,scoreMaximum} from './score-entry.js';
 import {assignmentRecords,assignmentState,questionTotals,usesTotalOnlyEditor} from "./learning-model.js";
 import {handdrawnIcon} from './handdrawn-icons.js';
@@ -56,14 +58,6 @@ const $ = (q, root = document) => root.querySelector(q),
   $$ = (q, root = document) => [...root.querySelectorAll(q)],
   main = $(embedded ? "#homework-main" : "#main"),
   dock = $(embedded ? "#homework-dock" : "#dock");
-const h = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
 const icon = (name) => handdrawnIcon(name, "ui-icon");
 const state = {
   user: null,
@@ -78,7 +72,7 @@ const state = {
   assignmentCourse: "",
   viewCleanup:null,
 };
-let nav, pollTimer, noticeTimer, pdfModule;
+let nav, pollTimer, noticeTimer;
 const pdfTasks = new Map();
 function clearPDFs(root) {
   for (const [el, task] of pdfTasks) {
@@ -99,15 +93,6 @@ const labels = {
   published: "已出分",
   returned: "已退回",
 };
-const date = (value) =>
-  value
-    ? new Date(value).toLocaleString("zh-CN", {
-        month: "numeric",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "不限时间";
 const badge = (value) =>
   `<span class="badge ui-flow-status" data-state="${h(value)}">${h(['queued','grading','needs_review','published','returned','failed'].includes(value) ? submissionLabel(value, state.user?.role) : labels[value] || '状态待确认')}</span>`;
 const field = (label, name, value = "", type = "text", extra = "") =>

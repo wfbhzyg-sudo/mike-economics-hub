@@ -1,3 +1,4 @@
+import {escapeHTML as esc} from './search-text.js';
 import {anchorWorkspacePopover} from './workspace-popover.js?v=menus-20261217';
 import {bindWideTable} from './workspace-table.js';
 import {openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
@@ -12,8 +13,7 @@ import {accuracyBadge} from './score-bands.js';
 import {createMockStudentDetail} from './mock-student-detail.js';
 
 const localTime=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'short',timeStyle:'short',hourCycle:'h23'});
-const nl = value => value ? String(value).slice(0,10) : '';
-const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import {datePart as nl} from './ui-labels.js';
 const part = encodeURIComponent;
 
 function mockTrendMarkup(trends = []) {
@@ -397,7 +397,7 @@ export async function renderMockStatistics({main,api,state,initialView,placeClas
     placeClassControl(classControl);
     classControl.onchange=event=>form.onchange(event);
   }
-  let serial=0,drawer,stopScan,ascending=memory.get('ascending',false),zeroOnly=memory.get('zeroOnly',false);
+  let serial=0,drawer,ascending=memory.get('ascending',false),zeroOnly=memory.get('zeroOnly',false);
 
   const saved=(state.lastHash==='#guide'||!state.lastHash&&state.guideReturn)&&state.classId?
     {classId:initial.classes.find(c=>classKey(c.id)===classKey(state.classId))?.id||''}:memory.get('filters',{});
@@ -435,7 +435,7 @@ export async function renderMockStatistics({main,api,state,initialView,placeClas
     const rows=data.rows.filter(row=>!zeroOnly||!row.count).sort((a,b)=>(ascending?a.count-b.count:b.count-a.count)||a.name.localeCompare(b.name,'zh-CN'));
     list.innerHTML=`<div class="mock-table-heading"><h2>交卷记录</h2><button class="mock-phone-sort" type="button" data-sort aria-label="按交卷次数排序，当前${ascending?'升序':'降序'}">次数 ${ascending?'↑':'↓'}</button><label><input type="checkbox" data-zero ${zeroOnly?'checked':''}>仅看 0 次</label></div><div class="mock-table-scroll" tabindex="0" role="region" aria-label="按学生汇总交卷记录"><table class="mock-roster"><thead><tr><th scope="col">学生</th><th scope="col" aria-sort="${ascending?'ascending':'descending'}"><button type="button" data-sort>已交次数 ${ascending?'↑':'↓'}</button></th><th scope="col">最近交卷</th><th scope="col">累计正确率</th><th scope="col">成绩趋势</th>${data.weeks.map(w=>`<th scope="col">${esc(w.slice(5))} 周</th>`).join('')}</tr></thead><tbody>${rows.map((row,index)=>`
       <tr data-roster-student="${esc(row.id)}" data-has-attempts="${row.count>0}"><th scope="row"><button type="button" class="mock-student-toggle" data-student="${esc(row.id)}" aria-expanded="false" aria-controls="mock-student-detail-${index}" aria-label="${esc(row.name)} · 个人模考表现"><span>${esc(row.name)}</span><span class="mock-row-chevron" aria-hidden="true"></span></button></th><td><strong>${row.count} 次</strong>${row.active?`<small>${row.active} 份进行中</small>`:''}</td><td>${row.last?esc(nl(row.last)):'—'}</td><td>${accuracyBadge(row.max?row.score/row.max*100:null)}</td><td>${mockTrendMarkup(row.trends)}</td>${data.weeks.map(w=>`<td>${row.weeks[w]||'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${rows.length?'<p class="mock-trend-note">成绩趋势按学科显示最近 8 次交卷，左旧右新。纵轴 0–100%，pp 为较上次变化的百分点。</p>':'<p class="hint">暂无匹配的学生。</p>'}`;
-    stopScan=bindWideTable(list.querySelector('table'),list.querySelector('.mock-table-scroll'));
+    bindWideTable(list.querySelector('table'),list.querySelector('.mock-table-scroll'));
     list.querySelector('.mock-table-scroll').scrollLeft=scrollLeft;
     list.querySelector('.mock-table-scroll').scrollTop=scrollTop;
     const topics=root.querySelector('[data-topics]');

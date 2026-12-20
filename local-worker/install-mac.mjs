@@ -1,6 +1,6 @@
 import { cp, mkdir, writeFile, readFile, chmod } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, resolve, join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 if (process.platform !== "darwin")

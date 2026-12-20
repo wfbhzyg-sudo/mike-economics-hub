@@ -33,7 +33,7 @@ import {createCorrectionReview,applyRecovery,attachReview,reviewView} from './co
 import {studentPerformance,performanceAdvice} from './student-performance.mjs';
 import {studentAgenda,deskTask,deskSubmissions} from './desk-task.mjs';
 import {questionLessonReference} from './lesson-reference.mjs';
-import {assignmentCourse,reviewedCourse,conflictingCourse,classKey,singleClassCourse,courseLabel,namedCourse} from '../homework/course-scope.js';
+import {assignmentCourse,reviewedCourse,conflictingCourse,classKey,singleClassCourse} from '../homework/course-scope.js';
 import {scoreMaximum,validTeacherItemScore} from '../homework/score-entry.js';
 import {editTeacherScore,editOfflineQuestionScore,editOfflineQuestionScores,offlineScoreSheet,rosterScoreSheet} from './teacher-score.mjs';
 import {pendingGroupCount,receiptCorrections,assignmentRecords,assignmentState,correctionCounts,retryWorkMode,usesTotalOnlyEditor} from '../homework/learning-model.js';
@@ -67,7 +67,7 @@ import {
   submissionTimeAfter,
 } from "./store.mjs";
 import { createFiles, readBody, MAX_FILE } from "./files.mjs";
-import { HttpError, assert, text, boundedText, rubric, grade, automaticGrade } from "./validation.mjs";
+import {requireStudent,requireTeacher, HttpError, assert, text, boundedText, rubric, grade, automaticGrade } from "./validation.mjs";
 import {visibleQuestions, offlineResultQuestions, publishedResult, mistakeRows, reviewDraft} from './learning.mjs';
 import {buildInsightFacts, canViewReport, draftInsight, insightData, insightScope, insightVersion, publishTarget} from './insights.mjs';
 import {exportWork} from './export.mjs';
@@ -748,7 +748,7 @@ export async function createHomework({externalAuth} = {}) {
           403,
         );
       const teacher = () =>
-        assert(user.role === "teacher", "此操作仅对教师开放", 403);
+        requireTeacher(user);
       if(route[0]==='course-attribution'){
         teacher();assert(externalAuth,'需要统一账号',403);
         const {courseAttribution}=await import('./course-attribution.mjs');
@@ -893,7 +893,7 @@ export async function createHomework({externalAuth} = {}) {
       // First student visit only. Reuse one authorized read of work and reviews for
       // both the per-receipt progress and the cross-course, de-duplicated badge.
       if(method==='GET' && route.join('/')==='student-home'){
-        assert(user.role==='student','仅学生可查看',403);
+        requireStudent(user,'仅学生可查看');
         res.setHeader('Cache-Control','private, no-store');
         const homeDataStart=performance.now();
         const scope={studentId:user.id},classes=await availableClasses();
@@ -1010,7 +1010,6 @@ export async function createHomework({externalAuth} = {}) {
           const homeroom=boundedText(b.homeroom||'',80,'行政班');
           assert(classId || homeroom || assignmentId, '请选择班级、行政班或作业');
           if(homeroom){await addHomerooms(students);assert(students.some(s=>s.homeroom===homeroom),'当前范围没有该行政班',404);}
-          const classKey = value => String(value || '').replace(/^bookself-class:/, '');
           if(classId)assert((await availableClasses()).some(c => classKey(c.id) === classKey(classId)), '无权访问该班级', 403);
           const assignment=assignmentId ? work.assignments.find(a=>a.id===assignmentId) : null;
           if(assignmentId)assert(assignment && assignment.scoreMode!=='bonus' && !assignment.deletedAt && assignment.published && (!classId || assignment.classIds.some(c=>classKey(c)===classKey(classId))), '无法在当前范围分析这份作业',404);
@@ -1140,7 +1139,7 @@ export async function createHomework({externalAuth} = {}) {
         return true;
       }
       if(route.join('/')==='learning/my-report'&&method==='GET'){
-        assert(user.role==='student','请使用学生账号',403);
+        requireStudent(user);
         const q=new URLSearchParams({student:user.id});
         const course=url.searchParams.get('course');
         assert(isSubject(course)||['mixed','unknown'].includes(course)||(auth.registeredClasses||[]).some(c=>c.managed&&c.course===course)||
@@ -1203,7 +1202,7 @@ export async function createHomework({externalAuth} = {}) {
         return (json(res,await correctionUpdates(user,url,correctionReview)),true);
       }
       if(route[0]==='learning'&&route[1]==='performance-advice'&&method==='POST'){
-        assert(user.role==='student','请使用学生账号',403);
+        requireStudent(user);
         const {course}=await body(req);
         assert(isSubject(course)||(auth.registeredClasses||[]).some(c=>c.managed&&c.course===course),'学科无效');
         const work=await accessibleWork();
@@ -1241,11 +1240,11 @@ export async function createHomework({externalAuth} = {}) {
         return await correctionBooks({user,route,method,db,files,body,req,res,json,correctionRows,correctionReview,sendQuestionPaper,rate,decrypt});
       }
       if(route[0]==='mistakes'&&route[1]&&route[2]&&route.length===4&&route[3]==='history'&&method==='GET'){
-        assert(user.role==='student','请使用学生账号',403);
+        requireStudent(user);
         return (json(res,{entries:await studentCorrectionHistory(db,user.id,route[1],route[2],url.searchParams.get('submission'))}),true);
       }
       if(route[0]==='mistakes'&&route[1]&&route[2]&&route[3]==='verification'&&method==='GET'){
-        assert(user.role==='student','请使用学生账号',403);
+        requireStudent(user);
         const note=await db.get('mistake:'+hash(user.id+':'+route[1]+':'+route[2]));
         const row=(await correctionRows(user,route[1],undefined,note?[note]:[])).find(r=>r.assignmentId===route[1]&&r.questionId===route[2]);
         assert(row,'该题不在你的当前错题集中',404);
@@ -1256,7 +1255,7 @@ export async function createHomework({externalAuth} = {}) {
         return (json(res,{enabled:true,review:reviewView(review,current.find(s=>s.id===row.submissionId)?.publishedGrade),feedback:review?.status==='passed'?row.correctionFeedback:null}),true);
       }
       if(route[0]==='mistakes'&&route[1]&&route[2]&&route[3]==='draft'&&['GET','PUT'].includes(method)){
-        assert(user.role==='student','请使用学生账号',403);
+        requireStudent(user);
         const key='mistake-draft:'+hash(user.id+':'+route[1]+':'+route[2]);
         const b=method==='PUT'?await body(req):null;
         const draft=await db.tx(async c=>{
@@ -1350,7 +1349,7 @@ export async function createHomework({externalAuth} = {}) {
           const purpose = url.searchParams.get("purpose");
           const audio=purpose==='correction-audio'||purpose==='teacher-feedback';
           if(purpose==='teacher-feedback')teacher();
-          else if(audio){assert(user.role==='student','仅学生可上传订正语音',403);requireCorrectionSubmissionsOpen();}
+          else if(audio){requireStudent(user,'仅学生可上传订正语音');requireCorrectionSubmissionsOpen();}
           if(purpose === "correction-source" && user.role === "student") requireCorrectionSubmissionsOpen();
           assert(
             ["answer", "question", "submission", "board", "correction-source", "correction-audio", "teacher-feedback"].includes(purpose),
@@ -1442,7 +1441,7 @@ export async function createHomework({externalAuth} = {}) {
         return (json(res,await classAttention(db,user,await deskScope(availableClasses,availableStudents),route[1],Date.now(),url.searchParams.get('all')==='1')),true);
       }
       if(method==='GET'&&route.join('/')==='student-agenda'){
-        assert(user.role==='student','仅学生可查看',403);
+        requireStudent(user,'仅学生可查看');
         res.setHeader('Cache-Control','private, no-store');
         return (json(res,{userId:user.id,...await studentAgenda(db,user,Date.now(),effectiveZeros,await availableClasses())}),true);
       }

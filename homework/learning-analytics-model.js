@@ -13,7 +13,7 @@ import {scoreBand} from './score-bands.js';
 
 export const PERIODS = [['4w', '最近四周'], ['term', '本学期'], ['all', '全部时间']];
 export const STATUS_FILTERS = [['all', '全部学生'], ['missing', '有未交'], ['review', '有待复核'], ['attention', '需要关注']];
-const TYPES = {mcq: 'MCQ', frq: 'FRQ', short: '简答', choice: '选择'};
+
 const round1 = value => Math.round(value * 10) / 10;
 const mean = list => list.reduce((sum, value) => sum + value, 0) / list.length;
 const dayString = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -31,7 +31,7 @@ export function periodRange(period, now = new Date()) {
   return {from: '', to: ''};
 }
 
-const classKey = id => String(id || '').replace(/^bookself-class:/, '');
+import {classKey} from './course-scope.js';
 const inClass = (ids, classId) => (ids || []).some(id => classKey(id) === classKey(classId));
 
 export function scopedAssignments(data, {classId = '', unit = '', period = 'all', assignmentId = '',includeBonus=false,papers=false} = {}, now = new Date()) {

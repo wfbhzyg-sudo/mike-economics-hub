@@ -2,7 +2,7 @@ import {examChanged,requestExamFullscreen,exitExamFullscreen} from './closed-boo
 import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js?v=guard-1220';
 import {openWorkspaceDialog,removeClosedDialog} from './workspace-dialogs.js';
 import {flaggedBookmarks} from './student-actions.js';
-import {subjectIds,subjectInfo,isSubject} from './subject-catalog.js';
+import {subjectInfo} from './subject-catalog.js';
 import {paperDownload} from './paper-download.js';
 import {readingPositions} from './reading-positions.js';
 import {mountLessonLinks} from './lesson-panel.js';
@@ -12,10 +12,9 @@ import {resultBadge} from './result-badge.js';
 import {questionMarker} from './question-marker.js';
 import {studyControls} from './study-workflow.js';
 import {enrolledCourses,courseLabel as courseName,selectedCourse,rememberCourse,subjectSwitcher} from './course-scope.js';
-const DAY = 86_400_000;
+
 const CREATE_KEY = 'sp:create';
 const LOCAL_KEY = 'sp:attempt:';
-
 
 function formatClock(seconds) {
   const value = Math.max(0, Math.floor(seconds));
@@ -662,10 +661,6 @@ export function createSelfPracticeUI(ctx) {
     setSave(dirty?'有未同步答案':'已保存到账号');
     if(savedRevConflict)showConflict();else if(dirty)void sync();
     timer=setInterval(tick,1000);tick();
-  }
-
-  function optionText(question, label) {
-    return question.optionText?.[label] || '';
   }
 
   function preload(question) {

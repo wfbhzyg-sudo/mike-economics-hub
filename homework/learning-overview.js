@@ -1,6 +1,6 @@
 import {previewLesson} from '../assets/live/entry.js';
 import {startLectureScreen,attachLectureScreen} from './lecture-screen.js';
-import {confirmAction, openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
+import {workspaceDialog,confirmAction, openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
 import {bindWideTable} from './workspace-table.js';
 import {mountWorkspaceFilters} from './workspace-filters.js';
 import {classLearningReport,renderClassReport,reportStyles,topicMatrix,bindTopicMatrix} from './class-learning-report.js';
@@ -36,7 +36,7 @@ function unitLabel(value) {
 }
 const SORTS = [['name', '学生姓名'], ['ap', '预估 AP 分'], ['average', '平均分'], ['attention', '待处理'], ['trend', '近期变化']];
 const TYPES = {mcq: 'MCQ', choice: '选择题', frq: 'FRQ', short: '简答题'};
-const TYPE_ORDER = ['graded', 'attention', 'pending', 'todo', 'missing', 'unconfirmed', 'unassigned'];
+
 const round = value => Math.round(value * 10) / 10;
 const monthDay = value => {
   const date = value ? new Date(value) : null;
@@ -87,7 +87,7 @@ export function mountLearningOverview(ctx, initialData) {
   }
   function openLecture(trigger){
     const items=lectureItems();if(!items.length)return;startLectureScreen();
-    const dlg=document.createElement('dialog');dlg.className='lo-lecture';dlg.setAttribute('aria-label','课堂讲评');lectureDialog=dlg;document.body.append(dlg);
+    const dlg=workspaceDialog('lo-lecture','课堂讲评');lectureDialog=dlg;document.body.append(dlg);
     let index=Math.max(0,items.findIndex(({a,q})=>lectureKey(a,q)===memory.get('lectureCursor','')));
     function release(){for(const [el,r] of originalReaders)if(dlg.contains(el)){r.destroy();originalReaders.delete(el);}}
     function paint(){
@@ -142,8 +142,6 @@ export function mountLearningOverview(ctx, initialData) {
     <label class="lo-field lo-extra-field"><span>学生排序及方向</span><select id="lo-sort"></select></label>
     <label class="lo-search"><span class="lo-sr">查找学生</span><input id="lo-query" type="search" placeholder="查找学生姓名或账号" autocomplete="off" spellcheck="false"></label>
     <button type="button" class="lo-btn lo-filter" id="lo-filter" aria-haspopup="dialog" aria-expanded="false"><span data-filter-label>筛选</span><i class="lo-filter-count" hidden></i></button>
-
-
 
   </div>
   <button type="button" class="lo-stats-toggle" aria-controls="lo-stats" aria-expanded="false"><span id="lo-scope-label"></span><strong>班级概况</strong></button>
@@ -478,7 +476,7 @@ export function mountLearningOverview(ctx, initialData) {
 
   function cellMarkup(cell) {
     const band = cell.status === 'graded' && cell.rate !== null ? scoreBand(cell.rate) : null;
-    const short = {pending: '待复核', attention: '待处理', todo: '进行中', missing: '未交', absent: '留空', unassigned: '未分配'};
+
     const label = cell.status==='conflict'?'待选定':cell.rate === null ? '—' : formatPercent(cell.rate);
     const isSelected = Boolean(selected && selected.studentId === cell.student.id && selected.assignmentId === cell.assignment.id);
     const makeup=cell.status==='graded'&&cell.sourceAssignment&&cell.sourceAssignment.id!==cell.assignment.id;

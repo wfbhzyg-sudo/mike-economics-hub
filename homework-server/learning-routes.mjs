@@ -1,4 +1,4 @@
-import {assert} from './validation.mjs';
+import {requireStudent} from './validation.mjs';
 import {compactMistakeRequest,readLearningSources,mistakeView} from './mistakes-query.mjs';
 import {applyRecovery,attachReview} from './correction-review.mjs';
 import {attemptRules as studentTiming} from './mcq-model.mjs';
@@ -10,7 +10,7 @@ import {pendingGroupCount} from '../homework/learning-model.js';
 import {audienceClasses} from '../homework/assignment-audience.js';
 
 export async function correctionUpdates(user,url,correctionReview){
-  assert(user.role==='student','请使用学生账号',403);
+  requireStudent(user);
   const rows=await correctionReview.reviews({studentId:user.id});
   return {updates:rows.filter(r=>!r.mock||url.searchParams.get('includeMock')==='1').map(r=>({id:r.id,status:r.status==='running'?'queued':r.status,revision:r.revision}))};
 }

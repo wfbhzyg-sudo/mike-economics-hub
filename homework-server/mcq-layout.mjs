@@ -6,7 +6,7 @@ export function pageLayout(rows,width,height){
  return {rows:content,anchors,width,height};
 }
 export function groundQuestion(q,layout,page,{continuation=false}={}){
- const {rows,anchors,width,height}=layout;
+ const {rows,anchors,height}=layout;
  const matches=anchors.filter(a=>a.number===String(q.number));
  if(!continuation&&matches.length!==1)return q;
  const anchor=matches[0],next=continuation?anchors[0]:anchors.find(a=>a.y>anchor.y+2);

@@ -11,7 +11,7 @@ import {joinChoiceCorrection,splitChoiceCorrection} from '../homework/choice-cor
 import {optionLabels,publicOptionText} from './self-practice-model.mjs';
 import {questionHasTopic} from '../homework/library-packs.js';
 import {id as newId,now} from './store.mjs';
-import {assert, HttpError} from './validation.mjs';
+import {requireStudent,assert, HttpError} from './validation.mjs';
 import {
   DEFAULT_MINUTES,
   MAX_SCREEN_SWITCHES,
@@ -529,7 +529,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
     if (route[0] !== 'self-practice') return false;
     if(route[1]==='recall'){json(res,await recall.handle(ctx));return true;}
     const query = new URL(ctx.req.url, 'http://local').searchParams;
-    const student = () => assert(user.role === 'student', '自主模考仅对学生开放', 403);
+    const student = () => requireStudent(user,'自主模考仅对学生开放');
     try {
       if(route[1]==='tasks'){json(res,await taskHandler(ctx));return true;}
       if (route[1] === 'catalog' && method === 'GET') {

@@ -12,7 +12,7 @@ import {mountReviewLinkEditor} from './review-links.js';
 import {highlightText} from './search-text.js';
 import {openScoreEntry,scoreMaximum} from './score-entry.js';
 export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClass,origin,opening){
- const {state,main,api,post,h,head,link,date,toast,metadata,paperSurface,bindPaperSurface,bindPreviews}=ctx;
+ const {state,main,api,h,head,link,date,toast,metadata,paperSurface,bindPaperSurface,bindPreviews}=ctx;
  const fromHistory=origin==='published';
  const backLink=link(fromHistory?'reviews/published':'assignments',fromHistory?'返回已出分作业':'返回作业','roster-back');
  const version=state.routeVersion;

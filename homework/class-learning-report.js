@@ -1,8 +1,8 @@
+import {escapeHTML as escape} from './search-text.js';
 import {subjectIds,unitCourse} from './subject-catalog.js';
 import {courseLabel} from './course-scope.js';
 import {workDate} from './grade-journey-model.js';
 
-const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rounded=n=>Math.round(n*10)/10;
 const pct=n=>Number.isFinite(n)?rounded(n)+'%':'—';
 const mean=values=>values.length?values.reduce((sum,x)=>sum+x,0)/values.length:null;
@@ -130,8 +130,4 @@ export function renderClassReport(r,{interactive=false}={}){
     '<div class="cr-grid"><section class="cr-section"><div class="cr-heading"><h2>学生均分分布</h2><small>每名有成绩学生计一次</small></div>'+hist+'</section><section class="cr-section"><div class="cr-heading"><h2>近期作业与考试</h2><small>最近六项 · 平均得分率</small></div>'+trend+'</section></div>'+
     '<details class="cr-section"><summary>优先讲评 · '+r.priorities.length+' 题</summary><small>低于 80% · 至少两人已评分</small>'+topics+'</details>'+
     '<section class="cr-section"><h2>课后跟进</h2><div class="cr-follow"><p>待补交作业<b>'+r.follow.missing+' 份</b></p><p>待教师复核<b>'+r.follow.review+' 份</b></p><p>待学生订正<b>'+r.follow.corrections+' 题次</b></p></div></section></article>';
-}
-
-export function classReportDocument(report){
-  return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(report.scope.name)+' · 班级学习报告</title><style>body{background:white;margin:0}main{height:100dvh;overflow:auto}@media print{main{height:auto;overflow:visible}}@media print{body{padding:0;background:white}}'+reportStyles+'</style><main>'+renderClassReport(report)+'</main><script>('+bindTopicMatrix.toString()+')(document.querySelector("main"));</script></html>';
 }

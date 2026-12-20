@@ -3,7 +3,7 @@ import {studentReportUrl} from '../homework/student-report-link.js';
 import {correctionProgress, correctionLog} from '../homework/correction-progress.js';
 import {teacherEvidenceReader, showTeacherEvidence} from '../homework/learning-evidence.js';
 import {singleClassCourse} from '../homework/course-scope.js';
-import {submissionLabel} from '../homework/ui-labels.js';
+
 import {scoreBadge} from '../homework/score-bands.js';
 import {escapeHTML as h} from '../homework/search-text.js';
 import {hasItemScores} from '../homework/offline-answers.js';

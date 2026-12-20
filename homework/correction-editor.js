@@ -16,8 +16,8 @@ import {correctionBlockReason,correctionDeadlineLabel,feedbackMarkup,feedbackTit
 import {mountCorrectionReference,mountMobileCorrection} from './correction-workspace.js';
 
 export function createCorrectionEditor(ctx){
- const {state,main,api,post,put,h,head,link,date,formHandler,area,field,toast,go,uploadWidget,metadata,fileMarkup,bindPreviews}=ctx;
- const $=(s,r=main)=>r.querySelector(s), $$=(s,r=main)=>[...r.querySelectorAll(s)];
+ const {state,main,api,post,put,h,head,link,date,formHandler,area,toast,go,uploadWidget,metadata,fileMarkup,bindPreviews}=ctx;
+ const $=(s,r=main)=>r.querySelector(s);
  function correctionDraft(form,up,m,initial,remote,cached,endpoint,getNextRoute,onStay,prepareInk,voice){
   const status=$('#correction-draft-status'),conflictBox=$('#correction-conflict');
   const sync=document.createElement('button');

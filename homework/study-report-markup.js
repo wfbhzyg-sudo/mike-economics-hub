@@ -1,5 +1,5 @@
-const nl = value => value ? String(value).slice(0,10) : '';
-const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import {escapeHTML as esc} from './search-text.js';
+import {datePart as nl} from './ui-labels.js';
 const part = encodeURIComponent;
 
 export function studyReportMarkup(report, {teacher=false}={}) {

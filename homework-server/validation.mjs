@@ -9,6 +9,12 @@ export class HttpError extends Error {
 export const assert = (condition, message, status = 400) => {
   if (!condition) throw new HttpError(status, message);
 };
+export function requireStudent(user,message='请使用学生账号'){
+  assert(user.role==='student',message,403);
+}
+export function requireTeacher(user,message='此操作仅对教师开放'){
+  assert(user.role==='teacher',message,403);
+}
 export function text(value, max = 10000) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }

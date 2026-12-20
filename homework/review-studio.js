@@ -1,3 +1,4 @@
+import {escapeHTML as h} from './search-text.js';
 import {compareDrafts, openWorkspaceDialog} from './workspace-dialogs.js';
 import {enterQuestion} from './workspace-motion.js';
 import {validTeacherItemScore} from './score-entry.js';
@@ -9,7 +10,6 @@ import {questionResult} from './result-badge.js';
 import {bindDisclosureMenus} from './disclosure-menu.js';
 import {mountReviewGallery} from './review-gallery.js';
 import {createReviewSaver,questionReviewEvidence} from './review-save.js';
-const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 import {teacherVoice} from './teacher-voice.js';
 export function mountReviewStudio(root,{submission:s,csrf,initialQuestion,initialFeedback,title,name,files,userId,queue=[],api,put,post,go,toast,reload,returnToQueue=false,backRoute='reviews'}={}) {
   const backLabel=backRoute.startsWith('overview/')?'作答名单':backRoute.startsWith('gradebook')?'成绩档案':'作业批阅';

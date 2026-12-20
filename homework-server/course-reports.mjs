@@ -1,6 +1,6 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {reportLinkActive,reportLinkLifetime} from './report-link-lifetime.mjs';
-import {assert,boundedText} from './validation.mjs';
+import {requireStudent,requireTeacher,assert,boundedText} from './validation.mjs';
 import {assignmentCourse,classKey,courseLabel,enrolledCourses,singleClassCourse} from '../homework/course-scope.js';
 import {readStudentReport} from './student-report.mjs';
 
@@ -17,7 +17,7 @@ export async function courseReports(ctx){
   const {db,req,res,route,method,url,user,auth,externalAuth,availableClasses,availableStudents,correctionReview,body,json,rate}=ctx;
   const action=route.slice(1).join('/');
   if(action==='mine'&&method==='GET'){
-    assert(user.role==='student','仅学生可查看本人报告',403);
+    requireStudent(user,'仅学生可查看本人报告');
     const [classes,history,summaries]=await Promise.all([availableClasses(),db.personalCourseHistory(user.id),db.find(kind,{studentId:user.id,status:'published'})]);
     const catalog=new Map(enrolledCourses(classes).map(c=>[c.id,{id:c.id,name:c.name,active:true}]));
     for(const work of history){
@@ -26,7 +26,7 @@ export async function courseReports(ctx){
     }
     json(res,{courses:[...catalog.values()],students:[{name:user.name,rows:summaries.map(publicSummary)}]});return true;
   }
-  assert(user.role==='teacher','仅教师可操作',403);
+  requireTeacher(user,'仅教师可操作');
   if(['invite','revoke-invite'].includes(action)&&method==='POST'){
     const b=await body(req,2000);
     const target=typeof b.username==='string'?b.username.trim().toLowerCase():auth.signed.username;

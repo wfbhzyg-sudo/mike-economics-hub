@@ -1,3 +1,7 @@
+export const datePart = value => value ? String(value).slice(0,10) : '';
+export const localDateTime = value => new Date(value).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+export const shortDateTime = (value, fallback='不限时间') => value ? localDateTime(value) : fallback;
+
 // Shared workflow wording. Stored status identifiers and grade records are unchanged.
 const submissionLabels = Object.freeze({
   draft: '草稿待提交', queued: '排队等待批阅', grading: '正在批阅',

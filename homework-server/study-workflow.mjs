@@ -8,7 +8,7 @@ import {audienceClasses} from '../homework/assignment-audience.js';
 import {correctionFeedback} from './correction-feedback.mjs';
 import {deepseek} from './ai.mjs';
 import {hash, id, now} from './store.mjs';
-import {assert, boundedText} from './validation.mjs';
+import {requireStudent,requireTeacher,assert, boundedText} from './validation.mjs';
 import {chapterLink} from './review-links.mjs';
 import {paperOf,questionLocation} from './paper.mjs';
 import {publicAttempt, effectiveMockAttempts, optionLabels, publicOptionText} from './self-practice-model.mjs';
@@ -225,7 +225,7 @@ export function createStudyWorkflow({db, requireAssignment, decrypt, reviewModel
     const {user, route, availableClasses, availableStudents} = ctx;
     const studentDetail=route[1]==='students';
     const allHistory=studentDetail&&query.get('history')==='all';
-    assert(user.role==='teacher','仅教师可以查看模考统计',403);
+    requireTeacher(user,'仅教师可以查看模考统计');
     const classes=await availableClasses(), classId=query.get('classId')||'', course=singleClassCourse(classes.find(c=>classKey(c.id)===classKey(classId)))||query.get('course')||'';
     assert(!classId||classes.some(c=>classKey(c.id)===classKey(classId)),'无权查看此班级',403);
     const scopedClasses=classes.filter(c=>(!classId||classKey(c.id)===classKey(classId))&&(!course||!singleClassCourse(c)||course===singleClassCourse(c)));
@@ -360,7 +360,7 @@ export function createStudyWorkflow({db, requireAssignment, decrypt, reviewModel
 
   async function bookmarks(ctx) {
     const {user,route,method,req,body}=ctx;
-    assert(user.role==='student','请使用学生账号',403);
+    requireStudent(user);
     if(method==='GET'&&!route[1]){
       const query=new URL(req.url,'http://local').searchParams;
       const all=await db.find('question-bookmark',{studentId:user.id});
@@ -538,7 +538,7 @@ export function createStudyWorkflow({db, requireAssignment, decrypt, reviewModel
     if(route[0]==='mock-stats'&&method==='GET'){json(res,await teacherMock(ctx,query));return true;}
     if(route[0]==='question-bookmarks'){json(res,await bookmarks(ctx));return true;}
     if(route[0]==='question-blocks'){
-      assert(user.role==='student','请使用学生账号',403);
+      requireStudent(user);
       if(method==='DELETE'){
         const record=await db.get(route[1]);assert(record?.owner===user.id&&record.id.startsWith('question-block:'),'找不到屏蔽对象',404);
         await db.remove(record.id);json(res,{ok:true});

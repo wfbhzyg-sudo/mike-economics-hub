@@ -26,6 +26,7 @@ pages.add('homework/mistake-studio.js');
 pages.add('homework/mistake-v3.css');
 pages.add('homework/button-system.css');
 pages.add('homework/student-v2.js');
+pages.add('homework/student-start.js');
 pages.add('homework/student-analytics.js');
 pages.add('homework/correction-status.js');
 pages.add('homework/ink-export.js');
@@ -100,8 +101,6 @@ async function readStaticSession(req){
 }
 const deskShell=(await readFile(resolve(root,'desk.html'),'utf8')).match(/<main id="desk"[\s\S]*?<\/main>/)[0];
 // Only the static bootstrap is hashed. Personalized data stays in the non-executable JSON node.
-const studentStart=(await readFile(resolve(root,'homework/student-start.js'),'utf8')).replaceAll('\r\n','\n');
-const startHash=createHash('sha256').update(studentStart).digest('base64');
 const notebookEnabled=process.env.NOTEBOOK_HOME_ENABLED!=='0';
 const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Cache-Control','no-store');
@@ -228,12 +227,7 @@ const server=http.createServer(async(req,res)=>{
    let html=textEntry?textEntry.utf8:await readFile(file,'utf8');
    if(identity){
      const json=JSON.stringify(identity).replaceAll('<','\\u003c');
-     let start='';
-     if(identity.user.role==='student'){
-       const policy=res.getHeader('Content-Security-Policy');
-       res.setHeader('Content-Security-Policy',policy.replace("script-src 'self'",`script-src 'self' 'sha256-${startHash}'`));
-       start='<script>'+studentStart+'</script>';
-     }
+     const start=identity.user.role==='student'?'<script async src="/homework/student-start.js"></script>':'';
      html=html.replace('<!--homework-identity-->',()=>'<script type="application/json" id="homework-identity">'+json+'</script>'+start);
    }
    if(signed.role==='student'){
