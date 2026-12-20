@@ -10,7 +10,7 @@ import {subjectInfo} from '../homework/subject-catalog.js';
 import {singleClassCourse, classKey} from '../homework/course-scope.js';
 import {bindDisclosureMenus} from '../homework/disclosure-menu.js?v=turn-1218';
 import {accuracyBadge} from '../homework/score-bands.js';
-import {reviewRosterOrigin,teacherAssignmentCards,learningPath,restoreLearningReferences} from '../homework/route-data.js';
+import {reviewRosterOrigin,teacherAssignmentCards,learningPath,restoreLearningReferences,requestWorkspaceJSON} from '../homework/route-data.js';
 import {loadTeacherStyles, loadTeacherStartup, selectedTeacherClass, takeGuideStartup, takeWorkStartup, takeTeacherIdentity} from './startup.js?v=guide-fast-1217';
 import {viewMemory} from '../homework/view-memory.js';
 import {prepareForm, validateForm} from '../homework/form-feedback.js';
@@ -68,17 +68,10 @@ async function copyPassword(input){
 }
 async function request(url,options={}){
  const routeSignal=state.controller?.signal;
- const response=await fetch(url,{
-   credentials:'same-origin',cache:'no-store',...options,
+ const value=await requestWorkspaceJSON(url,{
+   cache:'no-store',...options,
    signal:options.signal||AbortSignal.any([...(routeSignal?[routeSignal]:[]),AbortSignal.timeout(25000)]),
-   headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf,...options.headers},
-   body:options.body===undefined?undefined:JSON.stringify(options.body),
- });
- const value=await response.json();
- if(!response.ok){
-   if(response.status===401)location.replace('/?next='+encodeURIComponent(location.pathname+location.hash));
-   const error=Error(value.error||'暂时无法完成，请重试');error.status=response.status;throw error;
- }
+ },state.csrf,()=>location.replace('/?next='+encodeURIComponent(location.pathname+location.hash)),'暂时无法完成，请重试');
  if((url.startsWith('/api/homework/')&&affectsDeskTask(url.slice('/api/homework/'.length),options))||
     (url==='/api/teacher-portal/core/teacher/feedback'&&options.method==='PATCH'&&options.body?.action!=='retry')){
    announceDeskTaskChange();

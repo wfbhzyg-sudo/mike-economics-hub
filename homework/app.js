@@ -31,7 +31,7 @@ import {questionMarker} from './question-marker.js';
 import {viewMemory} from './view-memory.js';
 import {classKey as discussionClassKey, courseLabel} from './course-scope.js';
 import {readMistakes} from './mistake-data.js';
-import {reviewRosterOrigin,loadWorkspaceData,workspaceCollections,teacherAssignmentCards,learningPath,restoreLearningReferences} from './route-data.js';
+import {reviewRosterOrigin,loadWorkspaceData,workspaceCollections,teacherAssignmentCards,learningPath,restoreLearningReferences,requestWorkspaceJSON} from './route-data.js';
 import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
 import {createWorkspaceUI} from "./workspace-ui.js?v=flow-1220";
@@ -151,25 +151,11 @@ async function api(path, options = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30000);
   try {
-    const response = await fetch("/api/homework/" + learningPath(path), {
-      credentials: "same-origin",
-      ...options,
-      signal: options.signal || controller.signal,
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRF-Token": state.csrf,
-        ...options.headers,
-      },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    });
-    const value = await response.json();
-    if (!response.ok) {
-      if (response.status === 401 && state.user) {
-        state.user = null;
-        showLogin();
-      }
-      const error=new Error(value.error || "暂时无法完成操作");error.status=response.status;throw error;
-    }
+    const value = await requestWorkspaceJSON("/api/homework/" + learningPath(path), {
+      ...options, signal: options.signal || controller.signal,
+    }, state.csrf, () => {
+      if (state.user) { state.user = null; showLogin(); }
+    }, "暂时无法完成操作");
     if(affectsDeskTask(path,options)){
       announceDeskTaskChange();
     }

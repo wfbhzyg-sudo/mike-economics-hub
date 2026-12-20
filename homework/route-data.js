@@ -54,3 +54,18 @@ export async function loadWorkspaceData(api, route, classId = '') {
   }
   return data;
 }
+
+// Keep the session policy, cancellation and retry messages with the calling shell.
+export async function requestWorkspaceJSON(url, options, csrf, onUnauthorized, fallback) {
+  const response = await fetch(url, {
+    credentials: 'same-origin', ...options,
+    headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf, ...options.headers},
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+  const value = await response.json();
+  if (response.ok) return value;
+  if (response.status === 401) onUnauthorized();
+  const error = Error(value.error || fallback);
+  error.status = response.status;
+  throw error;
+}

@@ -1,3 +1,4 @@
+import {createSplitHandle} from './answer-controls.js';
 import {confirmedExamSwitch,watchExamVisibility} from './exam-visibility.js';
 import {classKey} from './course-scope.js';
 import {
@@ -613,59 +614,7 @@ export function createAnswerWorkspace({
     answerPane.before(splitHandle);
   } else {
     // `bindDeskTabs` looks for `.writing-answer`; mount a permanent `.writing-split-handle` right before `answerPane`
-    const handle = document.createElement('div');
-    handle.className = 'writing-split-handle uw-split-handle';
-    handle.setAttribute('role', 'separator');
-    handle.setAttribute('aria-orientation', 'vertical');
-    handle.setAttribute('aria-label', '拖动调整题目与作答区左右比例');
-    handle.tabIndex = 0;
-    handle.title = '左右拖动调整题面与作答区宽度（双击恢复默认）';
-    handle.innerHTML = '<span></span>';
-    const RATIO_KEY = 'mike-unified-answer-split-v1';
-    let ratio = 48;
-    try {
-      const saved = Number(localStorage.getItem(RATIO_KEY));
-      if (Number.isFinite(saved) && saved >= 28 && saved <= 66) ratio = saved;
-    } catch {}
-    const applyRatio = (next) => {
-      ratio = Math.max(28, Math.min(66, Math.round(next * 10) / 10));
-      stage.style.setProperty('--frq-read-w', ratio + '%');
-      stage.style.setProperty('--frq-write-w', 100 - ratio + '%');
-      handle.setAttribute('aria-valuenow', String(Math.round(ratio)));
-      try {
-        localStorage.setItem(RATIO_KEY, String(ratio));
-      } catch {}
-    };
-    applyRatio(ratio);
-    let dragging = false;
-    handle.onpointerdown = (e) => {
-      e.preventDefault();
-      dragging = true;
-      handle.dataset.dragging = 'true';
-      try {
-        handle.setPointerCapture?.(e.pointerId);
-      } catch {}
-    };
-    handle.onpointermove = (e) => {
-      if (!dragging) return;
-      const rect = stage.getBoundingClientRect();
-      if (rect.width > 300) applyRatio(((e.clientX - rect.left) / rect.width) * 100);
-    };
-    const stopDrag = () => {
-      dragging = false;
-      delete handle.dataset.dragging;
-    };
-    handle.onpointerup = handle.onpointercancel = handle.onlostpointercapture = stopDrag;
-    handle.ondblclick = () => applyRatio(48);
-    handle.onkeydown = (e) => {
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        applyRatio(ratio - 3);
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        applyRatio(ratio + 3);
-      }
-    };
+    const handle = createSplitHandle(stage, 'mike-unified-answer-split-v1', 48, 66, '作答区', ' uw-split-handle');
     answerPane.before(handle);
   }
 

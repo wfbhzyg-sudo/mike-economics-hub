@@ -580,3 +580,24 @@ export function assignmentDiagnostics(data, assignments) {
     return {assignment, published: stats.graded, totalStudents: stats.totalStudents, average, questions, weakWritten, knowledge};
   });
 }
+
+export function sortLearningRows(rows, filter) {
+  const direction = filter.direction === 'desc' ? -1 : 1;
+  const rank = row => (row.attention + row.missing + row.needsReview + row.openCorrections);
+  if (filter.sort === 'ap') {
+    const level = row => row.apEstimates.reduce((highest, estimate) => Math.max(highest, estimate.level), 0);
+    return [...rows].sort((a, b) => {
+      const left = level(a), right = level(b);
+      if (Boolean(left) !== Boolean(right)) return left ? -1 : 1;
+      return (left - right) * direction || String(a.student.name || '').localeCompare(String(b.student.name || ''), 'zh-Hans-CN');
+    });
+  }
+  return [...rows].sort((a, b) => {
+    let result;
+    if (filter.sort === 'average') result = (a.average ?? -1) - (b.average ?? -1);
+    else if (filter.sort === 'attention') result = rank(a) - rank(b) || String(a.student.name).localeCompare(String(b.student.name), 'zh-Hans-CN');
+    else if (filter.sort === 'trend') result = (a.trend ?? -999) - (b.trend ?? -999);
+    else result = String(a.student.name || '').localeCompare(String(b.student.name || ''), 'zh-Hans-CN');
+    return result * direction;
+  });
+}

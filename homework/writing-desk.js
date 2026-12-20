@@ -1,3 +1,4 @@
+import {createSplitHandle} from './answer-controls.js';
 import {handdrawnIcon} from './handdrawn-icons.js';
 
 export const NOTABILITY_INK_COLORS = [
@@ -561,83 +562,34 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
 
   popover.addEventListener('click', event => {
     const t = event.target;
-    const penFeel = t.closest('[data-pen-feel]');
-    if (penFeel) {
-      prefs.pen.monoline = penFeel.dataset.penFeel === 'monoline';
+    const stroke = t.closest('[data-pen-feel],[data-pen-width],[data-pen-color],[data-hi-mode],[data-hi-width],[data-hi-color]');
+    if (stroke) {
+      const d = stroke.dataset;
+      const pen = d.penFeel !== undefined || d.penWidth !== undefined || d.penColor !== undefined;
+      const tool = pen ? 'pen' : 'highlight';
+      const width = d.penWidth ?? d.hiWidth, color = d.penColor ?? d.hiColor;
+      if (d.penFeel !== undefined) prefs.pen.monoline = d.penFeel === 'monoline';
+      else if (d.hiMode !== undefined) prefs.highlight.straight = d.hiMode === 'straight';
+      else if (width !== undefined) prefs[tool].width = Number(width);
+      else prefs[tool].color = color;
       writeNotabilityPrefs(prefs);
       actions.syncActiveStrokeStyle();
-      renderPopoverContent('pen');
+      if (color !== undefined) syncToolbarIndicators();
+      renderPopoverContent(tool);
       return;
     }
-    const penW = t.closest('[data-pen-width]');
-    if (penW) {
-      prefs.pen.width = Number(penW.dataset.penWidth);
+    const size = t.closest('[data-text-size]'), step = t.closest('[data-text-step]');
+    const textColor = t.closest('[data-nb-text-color]');
+    if (size || step || textColor) {
+      let style;
+      if (size) style = {size: Number(size.dataset.textSize)};
+      else if (step) {
+        const current = (getState().selectedTextStyle || prefs.text).size || 16;
+        style = {size: Math.max(8, Math.min(36, current + Number(step.dataset.textStep)))};
+      } else style = {color: textColor.dataset.nbTextColor};
+      Object.assign(prefs.text, style);
       writeNotabilityPrefs(prefs);
-      actions.syncActiveStrokeStyle();
-      renderPopoverContent('pen');
-      return;
-    }
-    const penC = t.closest('[data-pen-color]');
-    if (penC) {
-      prefs.pen.color = penC.dataset.penColor;
-      writeNotabilityPrefs(prefs);
-      actions.syncActiveStrokeStyle();
-      syncToolbarIndicators();
-      renderPopoverContent('pen');
-      return;
-    }
-    const hiMode = t.closest('[data-hi-mode]');
-    if (hiMode) {
-      prefs.highlight.straight = hiMode.dataset.hiMode === 'straight';
-      writeNotabilityPrefs(prefs);
-      actions.syncActiveStrokeStyle();
-      renderPopoverContent('highlight');
-      return;
-    }
-    const hiW = t.closest('[data-hi-width]');
-    if (hiW) {
-      prefs.highlight.width = Number(hiW.dataset.hiWidth);
-      writeNotabilityPrefs(prefs);
-      actions.syncActiveStrokeStyle();
-      renderPopoverContent('highlight');
-      return;
-    }
-    const hiC = t.closest('[data-hi-color]');
-    if (hiC) {
-      prefs.highlight.color = hiC.dataset.hiColor;
-      writeNotabilityPrefs(prefs);
-      actions.syncActiveStrokeStyle();
-      syncToolbarIndicators();
-      renderPopoverContent('highlight');
-      return;
-    }
-    const textSizeBtn = t.closest('[data-text-size]');
-    if (textSizeBtn) {
-      const nextSize = Number(textSizeBtn.dataset.textSize);
-      prefs.text.size = nextSize;
-      writeNotabilityPrefs(prefs);
-      actions.applyTextStyle({ size: nextSize });
-      syncToolbarIndicators();
-      renderPopoverContent('text');
-      return;
-    }
-    const textStepBtn = t.closest('[data-text-step]');
-    if (textStepBtn) {
-      const cur = (getState().selectedTextStyle || prefs.text).size || 16;
-      const nextSize = Math.max(8, Math.min(36, cur + Number(textStepBtn.dataset.textStep)));
-      prefs.text.size = nextSize;
-      writeNotabilityPrefs(prefs);
-      actions.applyTextStyle({ size: nextSize });
-      syncToolbarIndicators();
-      renderPopoverContent('text');
-      return;
-    }
-    const textColorBtn = t.closest('[data-nb-text-color]');
-    if (textColorBtn) {
-      const nextColor = textColorBtn.dataset.nbTextColor;
-      prefs.text.color = nextColor;
-      writeNotabilityPrefs(prefs);
-      actions.applyTextStyle({ color: nextColor });
+      actions.applyTextStyle(style);
       syncToolbarIndicators();
       renderPopoverContent('text');
       return;
@@ -898,53 +850,7 @@ export function bindDeskTabs(root) {
 
   // Inject smooth Notability Split-View draggable divider between Question & Paper
   if (!root.querySelector('.writing-split-handle')) {
-    const handle = document.createElement('div');
-    handle.className = 'writing-split-handle';
-    handle.setAttribute('role', 'separator');
-    handle.setAttribute('aria-orientation', 'vertical');
-    handle.setAttribute('aria-label', '拖动调整题目与答题纸左右比例');
-    handle.tabIndex = 0;
-    handle.title = '左右拖动调整题面与答题纸宽度（双击恢复默认）';
-    handle.innerHTML = '<span></span>';
-
-    let ratio = 42;
-    try {
-      const saved = Number(localStorage.getItem(SPLIT_RATIO_KEY));
-      if (Number.isFinite(saved) && saved >= 28 && saved <= 64) ratio = saved;
-    } catch {}
-
-    const applyRatio = next => {
-      ratio = Math.max(28, Math.min(64, Math.round(next * 10) / 10));
-      root.style.setProperty('--frq-read-w', ratio + '%');
-      root.style.setProperty('--frq-write-w', (100 - ratio) + '%');
-      handle.setAttribute('aria-valuenow', String(Math.round(ratio)));
-      try { localStorage.setItem(SPLIT_RATIO_KEY, String(ratio)); } catch {}
-    };
-    applyRatio(ratio);
-
-    let dragging = false;
-    handle.onpointerdown = event => {
-      event.preventDefault();
-      dragging = true;
-      handle.dataset.dragging = 'true';
-      try { handle.setPointerCapture?.(event.pointerId); } catch {}
-    };
-    handle.onpointermove = event => {
-      if (!dragging) return;
-      const rect = root.getBoundingClientRect();
-      if (rect.width > 300) applyRatio(((event.clientX - rect.left) / rect.width) * 100);
-    };
-    const stopDrag = () => {
-      dragging = false;
-      delete handle.dataset.dragging;
-    };
-    handle.onpointerup = handle.onpointercancel = handle.onlostpointercapture = stopDrag;
-    handle.ondblclick = () => applyRatio(42);
-    handle.onkeydown = event => {
-      if (event.key === 'ArrowLeft') { event.preventDefault(); applyRatio(ratio - 3); }
-      else if (event.key === 'ArrowRight') { event.preventDefault(); applyRatio(ratio + 3); }
-    };
-
+    const handle = createSplitHandle(root, SPLIT_RATIO_KEY, 42, 64, '答题纸');
     const answerPane = root.querySelector('.writing-answer');
     if (answerPane) answerPane.before(handle);
   }

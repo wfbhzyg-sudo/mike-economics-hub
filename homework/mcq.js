@@ -1,3 +1,4 @@
+import {choiceControls,draftTimer} from './answer-controls.js';
 import {windowClosed,deadlineText} from './late-window.js';
 import {requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
 import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js?v=guard-1220';
@@ -80,7 +81,7 @@ export function createMCQUI(ctx){
    }
    return;
  }
- document.body.dataset.mcqActive='true';let index=Math.max(0,Math.min(t.index||0,a.questions.length-1)),answers={...t.answers},flags=new Set(t.flags),excluded={...t.excluded},freeText=t.freeText||'',files=t.files||[],responses=structuredClone(t.responses||{}),revision=t.revision,saving=Promise.resolve(),dirty=false,saveError=false,conflict=false,generation=0,submitting=false,lastSave='已保存',saveTimer;const initialViews={...t.views},storage=draftScope();
+ document.body.dataset.mcqActive='true';let index=Math.max(0,Math.min(t.index||0,a.questions.length-1)),answers={...t.answers},flags=new Set(t.flags),excluded={...t.excluded},freeText=t.freeText||'',files=t.files||[],responses=structuredClone(t.responses||{}),revision=t.revision,saving=Promise.resolve(),dirty=false,saveError=false,conflict=false,generation=0,submitting=false,lastSave='已保存';const saveTimer=draftTimer(()=>void save().catch(()=>{}),250);const initialViews={...t.views},storage=draftScope();
  const proctorStorageKey='uw-proctor:'+storage;
  const readProctorEpisodes=()=>{try{return JSON.parse(localStorage.getItem(proctorStorageKey)||'[]')||[];}catch{return [];}};
  const writeProctorEpisodes=list=>{try{if(list?.length)localStorage.setItem(proctorStorageKey,JSON.stringify(list));else localStorage.removeItem(proctorStorageKey);}catch{}};
@@ -172,8 +173,8 @@ export function createMCQUI(ctx){
      }}finally{uploading--;showStatus(lastSave);}
    })().finally(()=>{flushing=null;});return flushing;
  }
- function changed(){dirty=true;generation++;persist();showStatus('保存中…');clearTimeout(saveTimer);saveTimer=setTimeout(()=>void save().catch(()=>{}),250)}
- function save(){clearTimeout(saveTimer);saving=saving.catch(()=>{}).then(async()=>{if(!dirty||receiptId)return;if(conflict)throw Error('请先比较两台设备的作答');const gen=generation,sent=snapshot();try{const r=await post('mcq/attempt/'+id,sent);if(r.submittedId){
+ function changed(){dirty=true;generation++;persist();showStatus('保存中…');saveTimer.schedule()}
+ function save(){saveTimer.cancel();saving=saving.catch(()=>{}).then(async()=>{if(!dirty||receiptId)return;if(conflict)throw Error('请先比较两台设备的作答');const gen=generation,sent=snapshot();try{const r=await post('mcq/attempt/'+id,sent);if(r.submittedId){
    receiptId=r.submittedId;deadlineActive=true;
    const local=persist();
    showStatus(local?'已有交卷回执 · 本机修改另存为草稿':'已有交卷回执 · 作答仅在此页，请保持页面打开');
@@ -181,14 +182,14 @@ export function createMCQUI(ctx){
  }baseDraft=structuredClone(r.attempt);comparisonDraft=null;lastConfirmed=r.attempt.updatedAt||new Date().toISOString();revision=r.attempt.revision;saveError=false;conflict=false;if(!disposed&&$('.mcq-error'))$('.mcq-error').textContent='';dirty=gen!==generation;if(dirty)persist();else drafts.clear();showStatus(dirty?'保存中…':'已保存 '+new Date(lastConfirmed).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}))}catch(e){if(e.receipt)throw e;saveError=true;conflict=e.status===409;const local=persist();showStatus(!local?'作答还在这个页面 · 请保持页面打开':conflict?'另一台设备也有修改 · 本机作答已保留':'作答已留在本机 · 联网后可同步');fail(conflict?Error('请核对两处作答，再选择要保留的内容。'):e);throw e}});return saving;}
  const answered=q=>q.type==='short'?Boolean(drawn.has(q.id)||responses[q.id]?.text?.trim()||responses[q.id]?.files?.length):Boolean(answers[q.id]||responses[q.id]?.text?.trim());
  let submitPromise=null;
- function submit(){if(submitPromise)return submitPromise;if(deadlineActive||attemptClock(a,t).expired)return Promise.reject(Error('时间已到，请在顶栏核对交卷状态'));if(uploading||pendingCount)return Promise.reject(Error('还有本机附件未同步，请先重试同步'));submitting=true;clearTimeout(saveTimer);workspace?.setSubmitting(true);showStatus('正在交卷…');
+ function submit(){if(submitPromise)return submitPromise;if(deadlineActive||attemptClock(a,t).expired)return Promise.reject(Error('时间已到，请在顶栏核对交卷状态'));if(uploading||pendingCount)return Promise.reject(Error('还有本机附件未同步，请先重试同步'));submitting=true;saveTimer.cancel();workspace?.setSubmitting(true);showStatus('正在交卷…');
  submitPromise=(async()=>{try{await workspace?.syncActiveQuestion();ink?.checkpoint?.();await ink?.save?.();await flushDeskNotes({userId:state.user.id,scopes:a.questions.filter(q=>q.type==='short').map(inkScopes),put});await save();await saving;if(receiptId)throw Error('请在顶栏查看现有回执');const r=await post('mcq/attempt/'+id+'/submit',snapshot());state.justSubmitted=r.submittedId;clearLocalAttempt();if(!disposed)go('result/'+r.submittedId);return r;}catch(e){persist();if(!disposed)showStatus(saveError?lastSave:'交卷未完成 · 请重试');throw e;}finally{submitting=false;submitPromise=null;workspace?.setSubmitting(false);}})();return submitPromise;
  }
  function paintClock(){const clock=attemptClock(a,t);workspace?.setTimer({text:clock.label||'',hidden:!clock.label,urgent:Boolean(clock.urgent)});return clock;}
  async function finishDeadline(){
    if(disposed||checkingDeadline||receiptId)return;
    deadlineActive=checkingDeadline=true;
-   clearTimeout(timer);clearTimeout(saveTimer);
+   clearTimeout(timer);saveTimer.cancel();
    workspace?.setLocked(true);workspace?.closeDialogs();
    const retained=!dirty||persist();
    const suffix=retained?'':' · 作答仅在此页，请保持页面打开';
@@ -254,24 +255,9 @@ export function createMCQUI(ctx){
    interactiveSaveStatus:true,
    onOpenSyncDetails:syncDetails,
    paperDownloadMarkup:!examMode?paperDownload('assignment',id):'',
-   getChoice:q=>answers[q.id]||'',
-   getExcluded:q=>excluded[q.id]||[],
-   isFlagged:q=>flags.has(q.id),
+   ...choiceControls(()=>({answers,excluded,flags}),changed),
    isAnswered:answered,
    getCustomValue:q=>responses[q.id]?.text??answers[q.id]??'',
-   onChoose:(q,val)=>{
-     if(val)answers[q.id]=val;else delete answers[q.id];
-     excluded[q.id]=(excluded[q.id]||[]).filter(x=>x!==val);
-     changed();
-   },
-   onToggleStrike:(q,label)=>{
-     const set=new Set(excluded[q.id]||[]);
-     if(set.has(label))set.delete(label);else{set.add(label);if(answers[q.id]===label)delete answers[q.id];}
-     excluded[q.id]=[...set];
-     changed();
-   },
-   onClearChoice:q=>{delete answers[q.id];changed();},
-   onToggleFlag:q=>{flags.has(q.id)?flags.delete(q.id):flags.add(q.id);changed();},
    onCustomValue:(q,val)=>{
      answers[q.id]=val;
      (responses[q.id]||={text:'',files:[]}).text=val;
@@ -343,7 +329,7 @@ export function createMCQUI(ctx){
  });
  showStatus(lastSave);paintClock();
  const tick=()=>{if(disposed||receiptId)return;if(paintClock().expired){void finishDeadline();return;}timer=setTimeout(tick,1000)};
- const online=()=>{if(deadlineActive){automaticRetries=0;void finishDeadline();return;}if(!conflict)void reconcile().catch(fail);},unload=e=>{if(dirty||uploading||submitting){persist();e.preventDefault();e.returnValue=''}};window.addEventListener('online',online);window.addEventListener('beforeunload',unload);window.addEventListener('pagehide',views.flush);const old=state.viewCleanup;state.viewCleanup=()=>{views.flush();window.removeEventListener('pagehide',views.flush);clearTimeout(saveTimer);if(dirty){persist();if(!deadlineActive)state.studentExitSave=save().then(()=>true,()=>false);}window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);old()};tick();if(deadlineActive){void flushFiles().catch(fail);return;}if(conflict)void reconcile().catch(fail);else{if(dirty)void save().catch(()=>{});void flushFiles().catch(fail);}
+ const online=()=>{if(deadlineActive){automaticRetries=0;void finishDeadline();return;}if(!conflict)void reconcile().catch(fail);},unload=e=>{if(dirty||uploading||submitting){persist();e.preventDefault();e.returnValue=''}};window.addEventListener('online',online);window.addEventListener('beforeunload',unload);window.addEventListener('pagehide',views.flush);const old=state.viewCleanup;state.viewCleanup=()=>{views.flush();window.removeEventListener('pagehide',views.flush);saveTimer.cancel();if(dirty){persist();if(!deadlineActive)state.studentExitSave=save().then(()=>true,()=>false);}window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);old()};tick();if(deadlineActive){void flushFiles().catch(fail);return;}if(conflict)void reconcile().catch(fail);else{if(dirty)void save().catch(()=>{});void flushFiles().catch(fail);}
  }
  }
  return {imports:id=>createImportUI(ctx).imports(id),attempt,analysis};
