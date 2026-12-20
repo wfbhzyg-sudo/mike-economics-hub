@@ -31,7 +31,7 @@ import {submissionLabel} from './ui-labels.js';
 import {reviewRosterOrigin,loadWorkspaceData,workspaceCollections,teacherAssignmentCards,learningPath,restoreLearningReferences} from './route-data.js';
 import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
-import {createWorkspaceUI} from "./workspace-ui.js?v=fluid-1218";
+import {createWorkspaceUI} from "./workspace-ui.js?v=flow-1220";
 import {arrangeAssignmentFields} from "./assignment-editor.js";
 import {offlineAnswers,hasItemScores,bindOfflineOriginals} from "./offline-answers.js";
 import {openScoreEntry,scoreMaximum} from './score-entry.js';
@@ -1485,9 +1485,12 @@ async function render(scroll = true, opening=null) {
   nav?.select(teacher?(['gradebook','device'].includes(route)?2:['reviews','review'].includes(route)?1:0):route==='library'?3:route==='mistakes'?2:(route==='self-practice'||route==='mock-task')?4:['grades','history'].includes(route)?1:0);
   if (!embedded && !teacher) nav?.update(route, practiceHistory ? undefined : id);
   const makeWorkspace=()=>createWorkspaceUI({state,main,h,head,link,date,api,post,put,go,toast,field,area,formHandler,uploadWidget,metadata,placeClassControl:embedded?embeddedContext.placeClassControl:null});
-  const canPaintCachedHome = !embedded && !teacher && (!route || route === 'assignments') && state.assignments.length > 0 && !state.justSubmitted && !main.querySelector('[data-student-assignments]');
+  // Start the two lists together. Never append mocks after the first layout.
+  const isAssignmentList=!route||route==='assignments';
+  const mockList=isAssignmentList?api('self-practice/tasks').then(r=>r.tasks,()=>null):undefined;
+  const canPaintCachedHome = state.mockOwner===state.user.id && Array.isArray(state.mockTasks) && !embedded && !teacher && (!route || route === 'assignments') && state.assignments.length > 0 && !state.justSubmitted && !main.querySelector('[data-student-assignments]');
   if (canPaintCachedHome) {
-    makeWorkspace().dashboard();
+    makeWorkspace().dashboard(state.mockTasks);
   } else if((!route||route==='assignments')&&(embedded?!main.querySelector('.assignment-card,.assignment-management-row'):!main.querySelector(':scope > :not(.loading)'))){
     main.innerHTML='<div class="ui-loading-skeleton ui-assignment-loading" role="status"><span class="sr-only">正在打开作业列表…</span><i></i><i></i><i></i></div>';
   } else if (!embedded && !teacher && state.lastStudentRoute && state.lastStudentRoute !== route) {
@@ -1495,7 +1498,7 @@ async function render(scroll = true, opening=null) {
   }
   state.lastStudentRoute = route || 'assignments';
   try {
-    const [tools,routeData]=await Promise.all([routeTools(route),refresh(rawRoute, version, opening)]);
+    const [tools,routeData,mocks]=await Promise.all([routeTools(route),refresh(rawRoute, version, opening),mockList]);
     if (version !== state.routeVersion) return;
     if (
       !teacher &&
@@ -1508,7 +1511,7 @@ async function render(scroll = true, opening=null) {
     const learning=tools?.createLearningUI?.({state,main,api,post,put,h,head,link,badge,date,click,formHandler,area,field,bindPreviews,fileMarkup,metadata,uploadWidget,toast,go,paperSurface,bindPaperSurface});
     const mcqUI=tools?.createMCQUI?.({main,state,api,post,put,go,h,toast});
     if(route === 'self-practice'){const spUI=tools.createSelfPracticeUI({main,state,api,post,put,go,h,toast});state.viewCleanup=()=>spUI.destroy();await spUI.render(id || 'create', questionId);}
-    else if(route==='mock-task')await mockTaskPage({main,state,api,post,go,h,toast,link},id);
+    else if(route==='mock-task')await mockTaskPage({main,state,api,post,go,h,toast,link,head},id);
     else if(route === 'library'||route==='assignment-packs')await tools.showLibrary({main,state,api,post,put,go,toast,picking:route==='assignment-packs',classCourse:embeddedContext.classCourse},id,questionId,libraryMode,libraryDetail);
     else if(route === "mcq-import")await mcqUI.imports(id);
     else if(route === "mcq")await mcqUI.attempt(id);
@@ -1541,7 +1544,11 @@ async function render(scroll = true, opening=null) {
     else if (route === "review" && id) await reviewPage(id,questionId,opening,reviewRosterOrigin(embedded?embeddedRoute:location.hash.slice(1)));
     else if (route === "device") await devicePage();
     else if (route === "account") tools.showAccountPage({state, main, head, h, link, field, formHandler, post, render, toast, logout, click});
-    else workspace.dashboard();
+    else {
+      state.mockOwner=state.user.id;
+      state.mockTasks=mocks;
+      workspace.dashboard(mocks);
+    }
     if (embedded && version === state.routeVersion && main.querySelector('[data-work-scroll], [data-work-editor]')) {
       const panels = fitPanels(main, '[data-work-scroll], [data-work-editor]', 48);
       if (route === 'reviews' && id !== 'published') {

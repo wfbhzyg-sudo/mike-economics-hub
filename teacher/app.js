@@ -457,7 +457,7 @@ async function gameContent(routeId){if(!state.meta.capabilities.reviewContent)th
 async function settings(view){if(!state.meta.capabilities.admin){location.replace('#library');return;}main.innerHTML=tabs([['settings','批改设置'],['settings/audit','操作记录']],'settings'+(view==='audit'||view==='/audit'?'/audit':''));if(view==='audit'){const data=await api('teacher/workspace/audit');main.innerHTML=tabs([['settings','批改设置'],['settings/audit','操作记录']],'settings/audit')+`<h2>最近操作记录</h2><p class="tw-note">记录成功的教师数据操作，不记录密码、API Key、学生作答或参考答案。作业改分记录保留在原成绩版本中。</p>${data.records.length?table(['时间','操作','状态'],data.records.map(r=>`<tr><td>${when(r.created_at)}</td><td>${h(r.action)}</td><td>${r.status}</td></tr>`)):empty('尚无操作记录','教师在新工作台完成操作后会自动记录。')}`;return;}await work('device',true);}
 function loadHomework(){
  if(state.homework)return Promise.resolve(state.homework);
- if(!state.homeworkLoading)state.homeworkLoading=import('../homework/app.js?v=guard-1220').then(module=>(state.homework=module)).finally(()=>{state.homeworkLoading=null;});
+ if(!state.homeworkLoading)state.homeworkLoading=import('../homework/app.js?v=flow-1220').then(module=>(state.homework=module)).finally(()=>{state.homeworkLoading=null;});
  return state.homeworkLoading;
 }
 async function work(route='assignments',admin=false){

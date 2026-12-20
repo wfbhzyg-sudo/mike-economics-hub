@@ -273,8 +273,6 @@ body .rv-header .rv-back span {font-size:var(--ui-control-size)}
 
 .assignment-card:has(.card-title) h3,.mock-management-row .task-copy,.mock-records h1 { min-width:0; overflow-wrap:anywhere; }
 .assignment-card header .ui-flow-status { flex:none; }
-/* Align the primary action with rows that also have a 40px overflow button. */
-.mock-management-row .task-actions::after { content:""; flex:0 0 40px; }
 .mock-records .mock-records-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; margin:16px 0 6px; }
 .mock-records-heading h2 { margin:0; font-size:1rem; }
 .mock-records-heading h2 small { color:var(--ui-muted); font-size:.8rem; font-weight:normal; }
@@ -284,9 +282,6 @@ body .rv-header .rv-back span {font-size:var(--ui-control-size)}
 .mock-records .mock-score { white-space:nowrap; }
 .mock-records .ui-flow-status { white-space:normal; }
 @media(max-width:767px) {
-  .homework-surface .assignment-row.mock-management-row { grid-template-columns:minmax(0,1fr) auto; }
-  .homework-surface .mock-management-row .task-actions { position:relative; z-index:1; }
-  .homework-surface .mock-management-row .task-actions > a { display:inline-flex; white-space:nowrap; }
   .mock-records :is(td,th) { padding:6px 4px; font-size:.82rem; }
 }
 

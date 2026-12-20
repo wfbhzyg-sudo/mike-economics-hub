@@ -1,3 +1,5 @@
+import {detailShell,bindDetailTabs} from './assignment-shell.js';
+import {assignmentCourse,courseLabel} from './course-scope.js';
 import {openIndividualDeadlines} from './individual-deadlines.js';
 import {hasPublishedScore,isUngradedSubmission} from './roster-status.js';
 import {scoreGrid} from './score-grid.js';
@@ -35,8 +37,23 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
  const filters=offline?[['all','全部'],['recorded','已录分'],['unrecorded','待录分']]:[['all','全部'],['submitted','已提交'],['ungraded','未出分'],['missing',missingLabel],['review','待处理'],['published','已出分']];
  if(!filters.some(([v])=>v===filter))filter='all';
  const classes=data.classes||a.classIds.map(id=>({id,name:state.classes.find(c=>classKey(c.id)===classKey(id))?.name||'历史班级'}));if(classId)classId=classes.find(c=>classKey(c.id)===classKey(classId))?.id||'';
- const detailMeta=[classes.map(c=>c.name).join(' · '),opensLater?'尚未开放，'+date(a.opensAt)+' 开始':'',a.dueAt?'截止 '+date(a.dueAt):''].filter(Boolean).join(' · ');
- main.innerHTML=`<section class="paper roster-paper">${head('',a.title,detailMeta,backLink+link('edit/'+id,'编辑作业','secondary')+(['mcq','mixed'].includes(a.format)?link('mcq-analysis/'+id,'逐题分析','secondary'):'' )+(a.published&&classes.length&&(a.hasQuestions??a.questions?.length)?'<button type="button" class="secondary" data-discussion-admin>同伴思路记录</button>':''))}<div class="assignment-detail-tabs" role="tablist" aria-label="作业详情"><button type="button" role="tab" data-detail="submissions" aria-selected="true">${offline?"学生成绩":"学生提交"}</button>${a.published && ((a.hasRubric??a.rubric?.length) || data.rows.some(r=>r.sheet?.questions?.length))?'<button type="button" role="tab" data-detail="entry" aria-selected="false">纸笔录入</button>':''}<button type="button" role="tab" data-detail="paper"  aria-selected="false">题纸与要求</button><button type="button" role="tab" data-detail="chapters" aria-selected="false">复习章节</button></div><section id="assignment-students" role="tabpanel">${classes.length>1?`<label class="roster-class-label">查看班级 <select id="roster-class" aria-label="筛选班级"><option value="">全部班级</option>${classes.map(c=>`<option value="${h(c.id)}">${h(c.name)}</option>`).join('')}</select></label>`:''}<div class="roster-toolbar"><div class="filter-tabs" role="group" aria-label="${offline?"录分状态":"提交状态"}">${filters.map(([v,label])=>`<button type="button" data-roster-filter="${v}" aria-pressed="${v===filter}">${label}</button>`).join('')}</div><div class="roster-search"><input id="roster-search" type="search" placeholder="搜索姓名或账号" aria-label="搜索姓名或账号"></div></div><p class="sr-only" id="roster-count" role="status"></p><div id="roster-rows" ${offline?"":"data-work-scroll"}></div><div id="paper-entry-rows" hidden></div></section><section id="assignment-paper" role="tabpanel" hidden></section><section id="assignment-chapters" role="tabpanel" hidden></section><section id="assignment-corrections" role="tabpanel" hidden></section></section>`;
+ const canReview=a.published&&(!offline||a.offlineEdition||a.supportsCorrectionReview);
+ const embedded=document.documentElement.dataset.teacherWorkspace==='true';
+ const entry=a.published&&((a.hasRubric??a.rubric?.length)||data.rows.some(r=>r.sheet?.questions?.length));
+ const students=`${classes.length>1?`<label class="roster-class-label">查看班级 <select id="roster-class" aria-label="筛选班级"><option value="">全部班级</option>${classes.map(c=>`<option value="${h(c.id)}">${h(c.name)}</option>`).join('')}</select></label>`:''}<div class="roster-toolbar"><div class="filter-tabs" role="group" aria-label="${offline?"录分状态":"提交状态"}">${filters.map(([v,label])=>`<button type="button" data-roster-filter="${v}" aria-pressed="${v===filter}">${label}</button>`).join('')}</div><div class="roster-search"><input id="roster-search" type="search" placeholder="搜索姓名或账号" aria-label="搜索姓名或账号"></div></div><p class="sr-only" id="roster-count" role="status"></p><div id="roster-rows" ${offline?"":"data-work-scroll"}></div><div id="paper-entry-rows" hidden></div>`;
+ const tabs=[
+   {key:'submissions',label:offline?'学生成绩':'学生提交',panel:'students',content:students},
+   ...(entry?[{key:'entry',label:'纸笔录入',panel:'students'}]:[]),
+   {key:'paper',label:'题纸与要求'},
+   {key:'chapters',label:'复习章节'},
+   ...(canReview&&embedded?[{key:'corrections',label:'订正验收'}]:[])
+ ];
+ const meta=[courseLabel(assignmentCourse(a,classes)),offline?'线下录分':['mcq','mixed'].includes(a.format)?'在线题纸':'附件上传',
+   classes.map(c=>c.name).join(' · '),opensLater?'尚未开放，'+date(a.opensAt)+' 开始':'',a.dueAt?'截止 '+date(a.dueAt):''];
+ const actions=link('edit/'+id,'编辑作业','secondary')+(['mcq','mixed'].includes(a.format)?link('mcq-analysis/'+id,'逐题分析','secondary'):'' )+(a.published&&classes.length&&(a.hasQuestions??a.questions?.length)?'<button type="button" class="secondary" data-discussion-admin>同伴思路记录</button>':'');
+ main.innerHTML='<section class="paper roster-paper assignment-detail">'+detailShell({
+   h,head,title:a.title,meta,back:backLink,actions,tabs
+ })+'</section>';
  const $=s=>main.querySelector(s),scrollRoot=!offline && main.id==='homework-main' ? $('#roster-rows') : main.closest('#teacher-content')||main;
  const paper=$('.roster-paper');
  const toolbar=$('.roster-toolbar');
@@ -59,12 +76,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
    }catch(e){if(tab==='entry')$('#paper-entry-rows').textContent=e.message;}finally{loadingEntry=false;}
  }
  let closeReview;
- if(a.published&&(!offline||a.offlineEdition||a.supportsCorrectionReview)){
-   if(document.documentElement.dataset.teacherWorkspace==='true'){
-     const button=document.createElement('button');button.type='button';button.dataset.detail='corrections';
-     button.setAttribute('role','tab');button.setAttribute('aria-selected','false');button.setAttribute('aria-controls','assignment-corrections');
-     button.textContent='订正';$('.assignment-detail-tabs').append(button);
-   }else{
+ if(canReview&&!embedded){
      const host=document.createElement('section');
      host.className='evidence-review';
      host.innerHTML='<button type="button" class="secondary" aria-expanded="false" aria-controls="roster-correction-review">订正验收</button><div id="roster-correction-review" hidden></div>';
@@ -77,7 +89,6 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
        closeReview=panel.hidden?null:mountReviewPanel(panel,ctx,a,data.rows);
        if(panel.hidden)panel.replaceChildren();
      };
-   }
  }
  const admin=$('[data-discussion-admin]');let notesDialog;
  if(admin)admin.onclick=()=>notesDialog=openDiscussion({api,user:state.user,assignmentId:id,version:a.version,classes:[...classes].sort((x,y)=>Number(y.id===classId)-Number(x.id===classId)),trigger:admin,teacher:true});
@@ -171,7 +182,12 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
    }catch(error){if(tab==='corrections'&&panel.isConnected)panel.textContent=error.message;}
  }
  let paperReady=false,chaptersReady=false;
- main.querySelectorAll('[data-detail]').forEach(b=>b.onclick=async()=>{if(b.dataset.detail===tab)return;if(tab==='entry')entryGrid?.remember();if(tab==='corrections'){correctionVersion++;closeReview?.();closeReview=null;}tab=b.dataset.detail;paper.dataset.rosterView=tab;memory.set({lastTab:tab});main.querySelectorAll('[data-detail]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));$('#assignment-students').hidden=!['submissions','entry'].includes(tab);if(tab==='entry'){draw();if(!entryData)await loadEntries();}else if(tab==='submissions')draw();$('#assignment-paper').hidden=tab!=='paper';$('#assignment-chapters').hidden=tab!=='chapters';$('#assignment-corrections').hidden=tab!=='corrections';if(tab==='corrections')await showCorrections();if(tab==='chapters'&&!chaptersReady){chaptersReady=true;await mountReviewLinkEditor($('#assignment-chapters'),ctx,id);}if(tab==='paper'&&!paperReady){$('#assignment-paper').textContent='正在打开题纸…';try{fullAssignment??=(await api(assignmentPath)).assignment;if(version!==state.routeVersion)return;const sheet=fullAssignment.publishedPaper||fullAssignment;
+ bindDetailTabs(paper,async next=>{
+   if(tab==='entry')entryGrid?.remember();
+   if(tab==='corrections'){correctionVersion++;closeReview?.();closeReview=null;}
+   tab=next;
+   memory.set({lastTab:tab});
+   if(tab==='entry'){draw();if(!entryData)await loadEntries();}else if(tab==='submissions')draw();if(tab==='corrections')await showCorrections();if(tab==='chapters'&&!chaptersReady){chaptersReady=true;await mountReviewLinkEditor($('#assignment-chapters'),ctx,id);}if(tab==='paper'&&!paperReady){$('#assignment-paper').textContent='正在打开题纸…';try{fullAssignment??=(await api(assignmentPath)).assignment;if(version!==state.routeVersion)return;const sheet=fullAssignment.publishedPaper||fullAssignment;
  const rows=fullAssignment.published?fullAssignment.rubric:fullAssignment.draftRubric||fullAssignment.rubric;
  const questions=(rows||[]).map(q=>({
    id:q.id,maxPoints:q.maxPoints,questionImages:q.questionImages||[],

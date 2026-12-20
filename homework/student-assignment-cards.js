@@ -1,3 +1,4 @@
+import {learnerCardModel,renderAssignmentCard} from './assignment-card-template.js';
 import {deadlineText} from './late-window.js';
 import {progressLabel} from './student-agenda.js';
 import {mockStatus} from './mock-tasks.js';
@@ -76,14 +77,14 @@ export function createStudentAssignmentCards({state, h, date, link, categoryBadg
     }
     if(info.zeroRetryOf&&!info.draft&&!action.resume)action.label='零分可重做';
     const title = action.target ? link(action.target, highlightText(a.title, state.assignmentSearch), "card-title") : `<span class="card-title">${highlightText(a.title, state.assignmentSearch)}</span>`;
-    return assignmentCard({key:info.key, dueAt:a.dueAt, title, label:action.label,
-      meta:(offline?'<span>线下成绩</span>':categoryBadge(a))+studentSubject(a)+publicationLabel(a,true)+'<span>'+due+'</span>',detail,
+    return assignmentCard({id:a.id,kind:offline?"offline":a.format||"upload",key:info.key, dueAt:a.dueAt, title, label:action.label,
+      categoryBadge:offline?'<span>线下成绩</span>':categoryBadge(a),subjectBadge:studentSubject(a),scheduleMeta:publicationLabel(a,true)+'<span>'+due+'</span>',detail,
       target:action.target, action:action.action});
   }
-  function assignmentCard({key,dueAt,title,label,phase=label,meta,detail,target,action}) {
-    const tint=key==='todo' && cardTint({dueAt});
-    const tintAttrs=tint?` data-urgency="1" style="--card-tint:${tint.base};--card-tint-border:${tint.border};--card-tint-hover:${tint.hover}"`:'';
-    return `<article class="assignment-card"${tintAttrs} data-state="${key}"><header><h3>${title}</h3><span class="ui-flow-status" data-stage="${statusStage.get(phase) || key}">${h(label)}</span></header><p class="card-meta">${meta}</p>${detail}<footer>${target?link(target,action,'primary'):''}</footer></article>`;
+  function assignmentCard({label,phase=label,target,action,...model}) {
+    const status='<span class="ui-flow-status" data-stage="'+(statusStage.get(phase)||model.key)+'">'+h(label)+'</span>';
+    return renderAssignmentCard(learnerCardModel({...model,status,
+      action:target?link(target,action,'primary'):'',tint:model.key==='todo'&&cardTint(model)}),h);
   }
   function mockCard(mock,agendaTask) {
     const graded=state.assignmentFilter==='done'&&mock.gradedAttemptId;
@@ -93,9 +94,10 @@ export function createStudentAssignmentCards({state, h, date, link, categoryBadg
     const key=graded||mock.progress?.status==='submitted'?'done':phase==='未开考已截止'?'closed':'todo';
     const action=agendaTask?.action || (key==='done'?'查看结果':phase==='进行中'?'继续作答':'查看模考');
     const subject=subjectInfo(mock.course);
-    const meta=`<span class="assessment-badge" data-category="homework">闭卷模考</span><span class="subject-tag" data-subject-tone="${h(subject?.tone||'slate')}">${h(subject?.label||mock.course)}</span><span>截止 ${date(mock.dueAt)}</span>`;
+    const subjectBadge=`<span class="subject-tag" data-subject-tone="${h(subject?.tone||'slate')}">${h(subject?.label||mock.course)}</span>`;
     const details=[mock.questionCount?mock.questionCount+' 题':'',mock.timeLimitMinutes?mock.timeLimitMinutes+' 分钟':'',agendaTask?progressLabel(agendaTask):''].filter(Boolean);
-    return assignmentCard({key,dueAt:mock.dueAt,title:link(target,highlightText(mock.title,state.assignmentSearch),'card-title'),label,phase:graded?label:phase,meta,
+    return assignmentCard({id:mock.id,kind:'mock',key,dueAt:mock.dueAt,title:link(target,highlightText(mock.title,state.assignmentSearch),'card-title'),label,phase:graded?label:phase,subjectBadge,
+      categoryBadge:'<span class="assessment-badge" data-category="homework">闭卷模考</span>',scheduleMeta:'<span>截止 '+date(mock.dueAt)+'</span>',
       detail:'<p class="card-progress">'+h(details.join(' · '))+'</p>',target,action});
   }
   return {studentSummaryMarkup, studentCard, mockCard};

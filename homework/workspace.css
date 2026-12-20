@@ -2165,3 +2165,23 @@ legend {
   .assignment-status-sort { width: 100%; justify-content: space-between; }
   .assignment-status-sort select { min-height: 44px; font-size: 12px; }
 }
+
+/* The same card slots are arranged by role, independent of assignment type. */
+.work-card {min-width:0;overflow-wrap:anywhere}
+.work-card h3.task-title {margin:0;font:inherit}
+.work-card.assignment-card :is(.work-bottom,.work-metrics,.work-schedule,.work-badges) {display:contents}
+.assignment-detail .paper-head h1 {overflow-wrap:anywhere}
+.assignment-detail > [role=tabpanel] {min-width:0;min-height:0}
+.assignment-detail.mock-records > [role=tabpanel] {overflow-y:auto;overscroll-behavior:contain}
+.assignment-detail .assignment-detail-tabs [role=tab] {min-height:44px;min-width:44px;white-space:nowrap}
+.assignment-detail .assignment-detail-table [data-retake] {min-height:44px;white-space:normal}
+@media (max-width:700px) {
+  .assignment-detail .assignment-detail-table,
+  .assignment-detail .assignment-detail-table tbody {display:block}
+  .assignment-detail .assignment-detail-table thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .assignment-detail .assignment-detail-table tr {display:grid;grid-template-columns:minmax(0,1fr);border-bottom:1px solid var(--ui-line);padding:8px 0}
+  .assignment-detail .assignment-detail-table tbody :is(th,td) {border:0;padding:4px 0}
+  .assignment-detail .assignment-detail-table td {display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+  .assignment-detail .assignment-detail-table td:empty {display:none}
+  .assignment-detail .assignment-detail-table td::before {content:attr(data-label);color:var(--ui-muted);min-width:6em}
+}

@@ -1,3 +1,4 @@
+import {managementCardModel,renderAssignmentCard} from './assignment-card-template.js';
 import {openWorkspaceDialog} from './workspace-dialogs.js';
 import {bindActionMenu} from './workspace-popover.js?v=menus-20261217';
 import {source as studentOrigin} from './student-navigation.js';
@@ -123,7 +124,7 @@ export function createWorkspaceUI(ctx) {
         ? `<progress max="${total}" value="${counts.submitted}" aria-label="已交作业进度"></progress>`
         : '';
       return managementRow({
-        subject,title:link(target,highlightText(a.title,state.assignmentSearch),'task-name'),
+        id:a.id,kind:offline?'offline':a.format||'upload',subject,title:link(target,highlightText(a.title,state.assignmentSearch),'task-name'),
         timing:a.published?cardTiming(a):'未发布',badges:!a.published?'<span class="ui-flow-status">草稿</span>':examBadge(a)||categoryBadge(a),
         meta:`${packTopic}${publicationLabel(a)}<span>${h(audienceLabel(state.classes,a))}</span><span>${a.opensAt&&Date.parse(a.opensAt)>Date.now()?'开放 '+date(a.opensAt)+(a.dueAt?' · 截止 '+date(a.dueAt):''):deadlineText(a,date)}</span>`,
         stats:a.published?(!counts?'<span class="hint">'+(state.rosterError?'班级人数待重试':'正在核对人数…')+'</span>':offline?`${stat('recorded',(summary.recorded??done.filter(r=>r.grade?.total!=null).length)+(summary.unrecorded!=null?'/'+(Number(summary.recorded||0)+summary.unrecorded):'')+' 已录','is-submitted')}${stat('unrecorded',summary.unrecorded==null?(state.rosterError?'名单待重试':'同步名单…'):summary.unrecorded+' 待录','is-unrecorded')}`:`${stat('submitted',summary.submitted+(total?'/'+total:'')+' 已交'+rosterProgress,'is-submitted')}${stat('missing',summary.missing==null?(state.rosterError?'名单待重试':counts?'—':'同步名单…'):summary.missing+(opensLater?' 待开始':' 未提交'),!opensLater&&summary.missing>0?'is-missing':summary.missing===0?'is-zero':'is-neutral')}${stat('published',summary.published+' 已出分','is-published')}${summary.review?stat('review',summary.review+' 待处理','is-review'):''}`):'<span class="hint">发布后查看名单</span>',
@@ -361,8 +362,8 @@ export function createWorkspaceUI(ctx) {
     });
     return '<div class="phone-work-status" aria-label="作业人数" role="group"'+(description?' title="'+h(description)+'"':'')+'>'+cells.join('')+'</div>';
   }
-  function managementRow({subject,title,badges,meta,timing,stats,phoneStats='',actions,more='',kind=''}) {
-    return `<article class="assignment-row assignment-management-row${kind}"><div class="task-meta-line"><div class="task-tags"><span class="subject-tag" data-subject="${subject}" data-subject-tone="${subjectInfo(subject)?.tone||'slate'}">${courseLabel(subject)}</span>${badges}</div><div class="meta">${meta}</div><span class="task-timing">${h(timing||'')}</span>${more}</div><div class="task-copy"><div class="task-title">${title}</div></div><div class="task-bottom"><div class="task-stats">${stats}</div>${phoneStats}<div class="actions task-actions">${actions}</div></div></article>`;
+  function managementRow(options) {
+    return renderAssignmentCard(managementCardModel(options,h),h);
   }
   function mockManagementRow(mock) {
     const target='mock-task/'+encodeURIComponent(mock.id);
@@ -376,7 +377,7 @@ export function createWorkspaceUI(ctx) {
       count(counts.missing,scheduled?'待开始':'未提交',!counts.missing?'is-zero':scheduled?'is-neutral':'is-missing'),
       counts.published!=null?count(counts.published,'已出分','is-published'):''
     ].join(''):'<span class="hint">暂无提交统计</span>';
-    return managementRow({kind:' mock-management-row',subject:mock.course,
+    return managementRow({id:mock.id,kind:'mock',subject:mock.course,
       title:link(target,highlightText(mock.title,state.assignmentSearch),'task-name'),
       badges:'<span class="assessment-badge" data-category="homework">自主模考</span>',
       timing:cardTiming(mock),meta:`${publicationLabel(mock)}${audience?'<span>'+h(audience)+'</span>':''}<span>${mock.questionCount} 题 · ${mock.timeLimitMinutes} 分钟</span><span>${scheduled?'开放 '+date(mock.opensAt)+' · ':''}截止 ${date(mock.dueAt)}</span>`,
@@ -384,13 +385,13 @@ export function createWorkspaceUI(ctx) {
         ['已出分',counts?.published],['未出分',counts?.published==null?null:counts.submitted-counts.published],
         [scheduled?'待开始':'未提交',counts?.missing]
       ]),
-      stats,actions:scheduled?link(target,'查看安排','primary'):submissionButton(mock.id,'进度')});
+      stats,actions:scheduled?link(target,'查看安排','primary'):submissionButton(mock.id,'查看名单')});
   }
   function categoryBadge(assignment){
     const {id,label}=categoryOf(assignment);
     return '<span class="assessment-badge" data-category="'+id+'">'+label+'</span>';
   }
-  function dashboard() {
+  function dashboard(initialMocks) {
     const t = teacher(),
       key =
         "hw-filters:" + state.user.id + ":" + (state.workspaceClassId || "all");
@@ -489,7 +490,7 @@ export function createWorkspaceUI(ctx) {
     }
     let listedMocks=new Map();
     state.studentQueues=!t;
-    const drawMocks=mountMockList(main.querySelector('[data-mock-tasks]'),{api,link,h,state,refresh:()=>afterPreview(draw)});
+    const drawMocks=mountMockList(main.querySelector('[data-mock-tasks]'),{api,state,initialMocks,refresh:()=>afterPreview(draw)});
     const agenda=t?null:mountRecallAgenda(main.querySelector('#task-workspace'),api);
     const sortPicker = $('#assignment-publish-order');
     if (sortPicker) {
@@ -668,7 +669,7 @@ export function createWorkspaceUI(ctx) {
       } catch {}
       const pane = $("#task-workspace");
       pane.className = "";
-      // Late mock results redraw the list while the student may already be reading closed work.
+      // Preserve the closed group when filters or summary counts change.
       otherOpen=pane.querySelector('.work-other')?.open ?? otherOpen;
       const other=!t&&state.assignmentFilter==='todo'?
         [...base.filter(a=>studentGroups.get(a.id)==='other').map(a=>studentCard(a,bySubmission)),...otherMocks.map(m=>mockCard(m))]:[];
