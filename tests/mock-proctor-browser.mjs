@@ -162,6 +162,8 @@ window.addEventListener('hashchange', routeNow);
 await routeNow();
 </script></body></html>`;
 
+// Simulate transient service failures independently of the browser lifecycle.
+const unavailable = new Set();
 const server = http.createServer(async (req, res) => {
   const parsed = new URL(req.url, 'http://127.0.0.1');
   const path = parsed.pathname;
@@ -177,6 +179,10 @@ const server = http.createServer(async (req, res) => {
       return json(res, {classes: [{id: classId, name: 'AP 微观一班', course: 'micro', managed: true}]});
     }
     if (path.startsWith('/api/homework/')) {
+      if (unavailable.has(path.split('/').at(-1))) {
+        req.resume();
+        return json(res, {error: '暂时无法连接'}, 503);
+      }
       const actor = req.headers['x-actor'] === 'teacher' ? teacher : student;
       const route = path.slice('/api/homework/'.length).split('/').map(decodeURIComponent);
       if (route[0] === 'companion' && route[1] === 'exam-events') {
@@ -334,6 +340,12 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
       Object.defineProperty(document,'hidden',{configurable:true,get:()=>value==='hidden'});
       document.dispatchEvent(new Event('visibilitychange'));
     },state);
+    const reload = async () => {
+      // WebKit fires a real visibilitychange while unloading. Restore its native
+      // properties first so companion listeners suspend instead of reconnecting.
+      await page.evaluate(() => { delete document.visibilityState; delete document.hidden; });
+      await page.reload();
+    };
     // Exercise the same browser event sequence as tablet zoom, scroll or leaving fullscreen.
     await page.evaluate(() => {
       window.dispatchEvent(new Event('scroll'));
@@ -371,7 +383,7 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
       ]}));
     },attemptId);
     await visibility('hidden');
-    await page.reload();
+    await reload();
     await page.locator('[data-choice="A"]').waitFor();
     assert.equal(await page.locator('[data-proctor-pill]').getAttribute('data-strikes'),'0');
     assert.equal(requests.length,0);
@@ -392,10 +404,10 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     assert.equal(await page.locator('[data-proctor-pill]').getAttribute('data-strikes'), '1');
 
     // Retry an interrupted answer save before going to the next question.
-    await page.route('**/answers', r=>r.abort());
+    unavailable.add('answers');
     await page.locator('[data-choice="A"]').click();
     await page.locator('[data-retry-save]').waitFor({state:'visible',timeout:5000});
-    await page.unroute('**/answers');
+    unavailable.delete('answers');
     await page.locator('[data-retry-save]').click();
     await page.waitForFunction(() => document.querySelector('[data-save]')?.textContent?.includes('已保存'));
     await page.locator('[data-next]').click();
@@ -403,7 +415,8 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     // Losing the network cannot create another strike. Retrying after a lost response
     // reuses the same episode ID, even across reload.
     assert.equal(requests.length,1);
-    await page.route('**/proctor', r=>r.abort());
+    unavailable.add('proctor');
+    const interrupted = page.waitForResponse(r=>r.url().endsWith('/proctor') && r.status()===503);
     await visibility('hidden');
     await page.locator('dialog.sp-proctor-dialog[open]').waitFor();
     await visibility('visible');
@@ -412,8 +425,9 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     assert.equal(await page.locator('[data-proctor-pill]').getAttribute('data-strikes'),'2');
     await page.waitForFunction(() => document.querySelector('[data-save]')?.textContent?.includes('已保存'));
     await reconnected();
-    await page.unroute('**/proctor');
-    await page.reload();
+    await interrupted;
+    unavailable.delete('proctor');
+    await reload();
     await page.locator('[data-choice="A"]').waitFor();
     await page.waitForFunction(id => !JSON.parse(localStorage.getItem('sp:attempt:'+id)||'{}').pendingEpisodes?.length,attemptId);
     assert.equal(new Set(requests.map(e=>e.episodeId)).size,2);
