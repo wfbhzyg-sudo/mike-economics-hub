@@ -517,7 +517,12 @@ body[data-phone-shell] #more-menu.ui-drawer #more-navigation .tw-nav-count {
     padding-inline-end:26px;
   }
 }
-html[data-ui-mode] body[data-student-v2] .v2-context a {min-height:40px!important;box-sizing:border-box}
+html[data-ui-mode] body[data-student-v2] > .brand :is(.v2-context a,.v2-courses button,#mobile-subject,[data-live-code],.platform-feedback-trigger,#account):not([hidden]) {
+  height:var(--cmd-height)!important;min-height:var(--cmd-height)!important;min-width:var(--cmd-height)!important;box-sizing:border-box;
+}
+html[data-ui-mode] body[data-student-v2] > .brand :is(.v2-context a,.v2-courses button,#mobile-subject,[data-live-code]):not([hidden]) {
+  border-radius:var(--cmd-radius)!important;
+}
 html[data-ui-mode=phone] body[data-student-v2] #main .sp-create[data-view=recent] .sp-create-grid {
   display:none!important;
 }
@@ -602,5 +607,10 @@ html[data-ui-mode] body #homework-main .lib-content [data-teacher-return][href="
   }
   html[data-ui-mode] body #homework-main .assignment-detail :is(.paper-head .actions,.roster-toolbar,#roster-rows,.roster-class-label) :is(a,button,input:not([type=checkbox]),select) {
     min-height:44px!important;min-width:44px;box-sizing:border-box;
+  }
+}
+@media (pointer:coarse) {
+  body[data-student-v2] #main .mistake-row .v3-copy h2 a {
+    display:flex;align-items:center;min-height:44px;overflow-wrap:anywhere;
   }
 }

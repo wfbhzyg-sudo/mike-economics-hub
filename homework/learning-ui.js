@@ -15,7 +15,7 @@ import {renderBookmarks} from './study-workflow.js';
 import {assignmentCourse,courseLabel,coursesFor,selectedCourse,rememberCourse} from './course-scope.js';
 import {mountInk} from './ink.js';
 import {mountLessonLinks} from './lesson-panel.js';
-import {mistakeNavigation,matchingMistakes,mistakeTopic,needsVerification} from './mistake-navigation.js';
+import {pendingDestination,mistakeNavigation,matchingMistakes,mistakeTopic,needsVerification} from './mistake-navigation.js';
 import {correctionPauseMessage,correctionBlockReason,correctionDeadlineLabel,feedbackMarkup,feedbackTitle,splitChoiceCorrection,joinChoiceCorrection,correctionLetters,validCorrectionChoice} from './choice-correction.js';
 import {mountGradeJourney} from './grade-journey.js';
 import {mountGradeHeatmap} from './grade-heatmap.js';
@@ -436,14 +436,17 @@ export function createLearningUI(ctx){
   const subjects=[...new Set([...coursesFor(data.assignments,data.classes||[]),...occurrences.map(subjectOf)])];
   const params=new URLSearchParams(location.hash.split('?')[1]);
   const pendingEntry=!assignmentId&&params.get('pending')==='1',pickBook=!assignmentId&&params.get('pick')==='book';
-  const scopedEntry=pendingEntry&&occurrences.find(m=>m.assignmentId===params.get('assignment'));
   const defaultSubject=subjects[0];
   if(subjects.length>1)subjects.unshift('all');
+  const preferred=selectedCourse(state.user.id,subjects,defaultSubject);
+  const paperId=params.get('assignment');
+  const destination=pendingEntry&&pendingDestination(occurrences,subjectOf,preferred,paperId);
+  const scopedEntry=paperId&&destination;
+  let subject=requested?subjectOf(requested):destination?subjectOf(destination):pendingEntry||pickBook?subjects[0]:preferred,visibleRows=[];
   if(pendingEntry||pickBook){
-    memory.set({query:'',v3status:'todo',top:0,selected:'',['topic:'+subjects[0]]:'all',['assignment:'+subjects[0]]:''});
+    memory.set({query:'',v3status:'todo',top:0,selected:'',['topic:'+subject]:'all',['assignment:'+subject]:''});
     history.replaceState(history.state,'','#mistakes');
   }
-  let subject=requested?subjectOf(requested):scopedEntry?subjectOf(scopedEntry):pendingEntry||pickBook?subjects[0]:selectedCourse(state.user.id,subjects,defaultSubject),visibleRows=[];
   main.innerHTML=`<section class="v3-inbox" aria-label="错题本">
     <header class="v3-focus"><strong data-focus-copy></strong><span class="v3-start"><button type="button" data-upload-corrections><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>上传订正</button><button type="button" id="topic-start"></button></span></header>
     <div class="v3-control">

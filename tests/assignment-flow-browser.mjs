@@ -74,6 +74,22 @@ for(const [width,height,engine] of [[1440,900,'chromium'],[834,1194,'webkit'],[3
   await first('[data-filter=done]').click();
   await first('.card-score').waitFor();
   await check('scored','#task-workspace');
+  await check('header','body > .brand');
+  await p.route('**/api/homework/learning?**',async r=>{
+    const res=await r.fetch(),data=await res.json();
+    data.mistakes.find(m=>m.status==='mastered').lessonReference.unit='macro-unit-2';
+    await r.fulfill({json:data});
+  });
+  await first('.card-correct').click();
+  await first('.mistake-row').waitFor();
+  assert.equal(await first('#mistake-assignment').inputValue(),'assignment:a01');
+  assert.equal(await first('#mistake-state').inputValue(),'todo');
+  await first('.v2-context a').click();
+  await p.waitForFunction(()=>document.querySelector('#mistake-assignment')?.value==='');
+  await first('.mistake-row').waitFor();
+  assert.equal(await first('#mistake-state').inputValue(),'todo');
+  assert.equal(await first('[data-mistake-course][aria-pressed=true]').getAttribute('data-mistake-course'),'micro');
+  await check('pending','.v3-inbox');
   assert.deepEqual(errors,[]);
  }catch(e){console.error(width,e.message);process.exitCode=1}finally{await browser.close()}
 }

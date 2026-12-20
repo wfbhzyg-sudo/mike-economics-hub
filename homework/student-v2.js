@@ -62,7 +62,7 @@ export function studentShell({main,dock,state,api,post,h,account,initialHome}){
   const bodyWatch=new MutationObserver(applyShellState);
   bodyWatch.observe(document.body,{attributes:true,attributeFilter:['data-mcq-active','class']});
   function numbers(rows,n=pendingGroupCount(rows)){
-    badge.setAttribute('aria-label','查看全部学科待订正的 '+n+' 题');
+    badge.setAttribute('aria-label','查看待订正题目，共 '+n+' 题');
     badge.hidden=!n;badge.textContent='待订正 '+n+' 题';
     dock.querySelector('[href="#mistakes"]')?.toggleAttribute('data-pending',!!n);
   }

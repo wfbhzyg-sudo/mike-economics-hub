@@ -146,6 +146,8 @@ body[data-student-v2] .v2-context {
 }
 
 body[data-student-v2] .v2-context > strong {
+  flex: 0 8 auto;
+  max-width: 25%;
   font-size: 17px;
   font-weight: 700;
   line-height: 1.2;
@@ -157,12 +159,16 @@ body[data-student-v2] .v2-context > strong {
 }
 
 body[data-student-v2] .v2-context > a:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
   margin-left: auto;
   white-space: nowrap;
   color: #a03834;
   background: #fff0ed;
-  padding: 6px 12px;
-  border-radius: 999px;
+  padding: 0 12px;
+  border-radius: var(--cmd-radius);
   font-size: 13px;
   font-weight: 650;
   text-decoration: none;
@@ -1984,19 +1990,6 @@ html[data-ui-mode="tablet"] body[data-student-v2] .correction-workspace {
     gap: 8px !important;
   }
 
-  body[data-student-v2] > .brand #account:not([hidden]),
-  html[data-ui-mode="phone"] body[data-phone-shell="student"][data-student-v2] > .brand > #account:not([hidden]) {
-    display: grid !important;
-    position: relative !important;
-    min-width: 34px !important;
-    width: 34px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    background: var(--navy) !important;
-    border: 0 !important;
-    margin: 0 !important;
-  }
-
   body[data-student-v2] .v2-context {
     gap: 6px;
   }
@@ -2007,7 +2000,7 @@ html[data-ui-mode="tablet"] body[data-student-v2] .correction-workspace {
 
   body[data-student-v2] .v2-context > a:not([hidden]) {
     font-size: 12px;
-    padding: 5px 8px;
+    padding: 0 8px;
   }
 
   body[data-student-v2] > #main {
@@ -2389,10 +2382,10 @@ html[data-ui-mode="phone"] body[data-student-v2] > .brand #account:not([hidden])
 html[data-ui-mode="phone"] body[data-phone-shell="student"][data-student-v2] > .brand > #account:not([hidden]) {
   display: grid !important;
   position: relative !important;
-  min-width: 40px !important;
-  width: 40px !important;
-  height: 40px !important;
-  min-height: 40px !important;
+  min-width: var(--cmd-height) !important;
+  width: var(--cmd-height) !important;
+  height: var(--cmd-height) !important;
+  min-height: var(--cmd-height) !important;
   background: var(--navy) !important;
   border: 0 !important;
   margin: 0 !important;
@@ -2926,7 +2919,7 @@ body[data-student-v2] #task-workspace .assignment-card .card-score {
   align-items:center;justify-self:stretch;justify-content:space-between;gap:4px;
 }
 body[data-student-v2] #task-workspace .assignment-card .card-score > .card-points {
-  white-space:normal!important;overflow-wrap:anywhere;max-width:100%;font-size:13px;color:#546a7b;
+  font-size:13px;color:#546a7b;font-variant-numeric:tabular-nums;
 }
 body[data-student-v2] #task-workspace .assignment-card .card-score em {min-width:54px;text-align:center}
 body[data-student-v2] .card-feedback {
@@ -2935,7 +2928,7 @@ body[data-student-v2] .card-feedback {
 }
 body[data-student-v2] .card-feedback > * {white-space:nowrap}
 body[data-student-v2] #task-workspace .card-feedback .card-correct {
-  display:inline-flex;align-items:center;min-height:36px;padding:0 9px;border-radius:8px;color:#a23629;background:#fff0eb;
+  display:inline-flex;align-items:center;justify-content:center;min-height:var(--cmd-height);padding:0 10px;border-radius:var(--cmd-radius);color:#a23629;background:#fff0eb;
   margin:0;font-size:13px;font-weight:600;text-decoration:none;
 }
 body[data-student-v2] #task-workspace .card-feedback .card-correct:hover {text-decoration:underline}
