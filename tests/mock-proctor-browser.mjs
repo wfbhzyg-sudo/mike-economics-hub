@@ -187,7 +187,7 @@ const server = http.createServer(async (req, res) => {
       const route = path.slice('/api/homework/'.length).split('/').map(decodeURIComponent);
       if (route[0] === 'companion' && route[1] === 'exam-events') {
         res.writeHead(200, {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store'});
-        res.write('event: change\ndata: {}\n\n');
+        res.write('event: change\ndata: {}\n\nevent: lesson\ndata: {}\n\n');
         return;
       }
       const ctx = {
@@ -276,6 +276,12 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
   try {
     const context = await browser.newContext({viewport, hasTouch});
     const page = await context.newPage();
+    // The fixture sends a lesson event after opening each policy stream.
+    await page.addInitScript(() => {
+      window.addEventListener('mike:lesson-change', () => { window.streamReady = true; });
+      window.addEventListener('offline', () => { window.streamReady = false; });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) window.streamReady = false; });
+    });
     const pageErrors = [];
     page.on('pageerror', (e) => pageErrors.push(e.message));
 
@@ -334,6 +340,7 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     page.on('request', req => {
       if (req.url().endsWith('/proctor')) requests.push(req.postDataJSON());
     });
+    const reconnected = () => page.waitForFunction(() => window.streamReady && Array.isArray(window.mikeExam?.scopes), null, {timeout:5000});
     const visibility = state => page.evaluate(value => {
       // Keep both browser properties in sync for the companion policy stream.
       Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>value});
@@ -368,12 +375,10 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     await visibility('hidden');
     await page.waitForTimeout(250);
     await visibility('visible');
+    await reconnected();
     await page.evaluate(()=>{window.dispatchEvent(new Event('offline'));window.dispatchEvent(new Event('online'))});
     assert.equal(await page.locator('dialog.sp-proctor-dialog[open]').count(),0);
     assert.equal(await page.evaluate(()=>document.body.dataset.examVeiled),undefined);
-    // Let the independent companion reconnect finish before testing navigation.
-    // Otherwise WebKit reports unrelated in-flight requests cancelled by reload.
-    const reconnected = () => page.waitForFunction(() => Array.isArray(window.mikeExam?.scopes));
     await reconnected();
     await page.evaluate(id=>{
       localStorage.setItem('sp:attempt:'+id,JSON.stringify({pendingEpisodes:[
@@ -388,6 +393,7 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     assert.equal(await page.locator('[data-proctor-pill]').getAttribute('data-strikes'),'0');
     assert.equal(requests.length,0);
 
+    await reconnected();
     // One continuous background interval can only generate one episode.
     await visibility('hidden');
     await visibility('hidden');
