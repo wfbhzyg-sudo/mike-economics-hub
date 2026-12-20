@@ -4,38 +4,38 @@ import {readFile} from 'node:fs/promises';
 import {workspaceAssets} from '../auth/workspace-assets.mjs';
 import {teacherAssets} from '../auth/teacher-assets.mjs';
 
-test('teacher pages can load their static and lazy teacher module dependencies',async()=>{
- const allowed=new Set(teacherAssets);
- const root=new URL('../teacher/',import.meta.url);
- for(const file of teacherAssets.filter(file=>file.endsWith('.js'))){
-  const src=await readFile(new URL(file,root),'utf8');
-  for(const match of src.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)['"](\.{1,2}\/[^'"]+\.js)['"]/g)){
-   const url=new URL(match[1],new URL(file,root));
-   if(url.href.startsWith(root.href))assert.ok(allowed.has(url.href.slice(root.href.length)),file+' requires '+match[1]);
+test('workspace static, lazy and cross-role imports use one URL per client module',async()=>{
+  const {readdir}=await import('node:fs/promises');
+  const root=new URL('../',import.meta.url);
+  const allowed=new Set([...workspaceAssets,...teacherAssets.map(file=>'teacher/'+file)]);
+  const server=await readFile(new URL('unified-server.mjs',root),'utf8');
+  for(const match of server.matchAll(/['"](homework\/[^'"]+\.js)['"]/g))allowed.add(match[1]);
+  const urls=new Map(), origin='https://test.invalid/';
+  function check(file,dep){
+    const {pathname,search}=new URL(dep,origin+file);
+    if(!/^\/(homework|teacher|assets)\//.test(pathname))return;
+    if(!pathname.startsWith('/assets/'))assert(allowed.has(pathname.slice(1)),file+' missing '+dep);
+    if(urls.has(pathname))assert.equal(search,urls.get(pathname),file+' mismatched '+dep);
+    urls.set(pathname,search);
   }
- }
+  for(const area of ['homework','teacher']){
+    for(const file of await readdir(new URL(area+'/',root))){
+      if(!file.endsWith('.js'))continue;
+      const source=await readFile(new URL(area+'/'+file,root),'utf8');
+      for(const [,dep] of source.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)['"]([^'"]+\.js(?:\?[^'"]+)?)['"]/g))check(area+'/'+file,dep);
+    }
+  }
+  for(const area of ['teacher','homework']){
+    const html=await readFile(new URL(area+'/index.html',root),'utf8');
+    for(const [,dep] of html.matchAll(/(?:src|href)="([^"]+\.js(?:\?[^"]+)?)"/g))check(area+'/index.html',dep);
+  }
+  for(const key of ['/homework/app.js','/teacher/correction-desk.js','/homework/voice-correction.js'])assert(urls.has(key),key);
 });
 test('production image includes the shared companion entry and stylesheet',async()=>{
  const docker=await readFile(new URL('../Dockerfile',import.meta.url),'utf8');
  const copies=docker.split('\n').filter(line=>line.startsWith('COPY ')).join(' ');
  for(const file of ['companion.js','companion.css'])assert.ok(copies.split(/\s+/).includes(file),'Missing public asset in Docker COPY: '+file);
 });
-test('homework module dependencies are available through the authenticated asset allowlist', async () => {
-  const {readdir} = await import('node:fs/promises');
-  const root = new URL('../homework/', import.meta.url);
-  const server = await readFile(new URL('../unified-server.mjs', import.meta.url), 'utf8');
-  const allowed = new Set(workspaceAssets);
-  for (const match of server.matchAll(/['"](homework\/[^'"]+\.js)['"]/g)) allowed.add(match[1]);
-  for (const name of await readdir(root)) {
-    if (!name.endsWith('.js')) continue;
-    const source = await readFile(new URL(name, root), 'utf8');
-    const imports = source.matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)['"]\.\/([^'"]+\.js)['"]/g);
-    for (const match of imports) {
-      assert.ok(allowed.has('homework/' + match[1]), 'Missing routed dependency: ' + name + ' -> ' + match[1]);
-    }
-  }
-});
-
 test('worker production image includes its runtime module dependency graph',async()=>{
  const docker=await readFile(new URL('../local-worker/Dockerfile',import.meta.url),'utf8');
  const copies=new Set(docker.split('\n').filter(l=>l.startsWith('COPY ')).flatMap(l=>l.split(/\s+/)));
@@ -55,7 +55,7 @@ test('both Portal servers register the component assets shipped in the image', a
   const root = new URL('../', import.meta.url);
   for (const file of ['unified-server.mjs', 'legacy-server.mjs']) {
     const server = await readFile(new URL(file, root), 'utf8');
-    assert.match(server, /import \{workspaceAssets\} from '.\/auth\/workspace-assets.mjs'/);
+    assert.match(server, /import \{workspaceAssets,workspaceFileResolver\} from '.\/auth\/workspace-assets.mjs'/);
     assert.match(server, /for \(const path of workspaceAssets\) pages.add\(path\)/);
   }
   for (const path of workspaceAssets) {
@@ -64,14 +64,18 @@ test('both Portal servers register the component assets shipped in the image', a
   }
 });
 
-test('shared assignment and mistake modules are declared in both entry pages',async()=>{
-  for(const name of ['assignment-card-template','assignment-shell','mistake-data','mistake-list','correction-editor']){
-    const path='homework/'+name+'.js';
-    assert(workspaceAssets.includes(path),path);
-    for(const area of ['homework','teacher']){
-      const html=await readFile(new URL('../'+area+'/index.html',import.meta.url),'utf8');
-      assert(html.includes('href="/'+path+'"'),area+' missing '+path);
+test('route-only dependencies are allowed but not preloaded in unrelated shells',async()=>{
+  const root=new URL('../',import.meta.url);
+  for(const area of ['homework','teacher']){
+    const html=await readFile(new URL(area+'/index.html',root),'utf8');
+    for(const name of ['assignment-card-template','assignment-shell','assignment-files','mistake-data','mistake-list','correction-editor','answer-controls','learning-score-editors']){
+      const path='homework/'+name+'.js';
+      assert(workspaceAssets.includes(path),path);
+      assert.equal(html.includes('href="/'+path+'"'),area==='homework'&&['assignment-card-template','assignment-shell','assignment-files','mistake-data'].includes(name),area+' '+path);
     }
+  }
+  for(const file of ['unified-server.mjs','legacy-server.mjs']){
+    assert.doesNotMatch(await readFile(new URL(file,root),'utf8'),/homework\/(igcse-)?lesson-focus\.js/);
   }
 });
 test('assignment and learning styles use flat selectors on WebKit',async()=>{
@@ -79,4 +83,46 @@ test('assignment and learning styles use flat selectors on WebKit',async()=>{
     const css=await readFile(new URL('../homework/'+name+'.css',import.meta.url),'utf8');
     assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/(?:^|[\s,{])&(?=[:>+ .#\[])/m,name);
   }
+});
+
+test('packaged scripts share dependencies and keep the server catalogue native',async t=>{
+  const {mkdtemp,cp,symlink,rm,readdir}=await import('node:fs/promises');
+  const {execFileSync}=await import('node:child_process');
+  const {fileURLToPath}=await import('node:url');
+  const {tmpdir}=await import('node:os');
+  const {join}=await import('node:path');
+  const {workspaceFileResolver}=await import('../auth/workspace-assets.mjs');
+  const root=fileURLToPath(new URL('../',import.meta.url));
+  const dir=await mkdtemp(join(tmpdir(),'portal-build-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  for(const path of ['homework','teacher','assets/notebook','assets/live','scripts']){
+    await cp(join(root,path),join(dir,path),{recursive:true});
+  }
+  await symlink(join(root,'node_modules'),join(dir,'node_modules'),'dir');
+  const run=(...args)=>execFileSync(process.execPath,args,{cwd:dir,stdio:'pipe'});
+  run('scripts/stamp-workspace-modules.mjs');
+  run('scripts/bundle-homework.mjs');
+  run('--experimental-vm-modules','scripts/preload-homework.mjs');
+  const resolve=workspaceFileResolver(dir);
+  const source=file=>readFile(resolve(file),'utf8');
+  const native='homework/subject-catalog.js';
+  assert.equal(await readFile(join(dir,native),'utf8'),await readFile(join(root,native),'utf8'));
+  assert.match(await source(native),/subject-definitions\.js\?v=[a-f\d]{16}/);
+  const teacher=await source('teacher/index.html');
+  const startup=(await source('teacher/app.js')).match(/startup\.js\?v=[a-f\d]{16}/)[0];
+  assert(teacher.includes('/teacher/'+startup));
+  for(const file of ['homework/ui-labels.js','homework/route-data.js','homework/workspace-dialogs.js']){
+    const spec=new RegExp(file.replace('.js','\\.js\\?v=[a-f\\d]{16}'));
+    assert.match(await source('teacher/app.js'),spec);
+  }
+  const student=await source('homework/index.html');
+  const chunks=(await readdir(join(dir,'homework'))).filter(f=>/^(?:entry-[a-f0-9]{16}|part-[A-Z0-9]{8})\.js$/.test(f));
+  assert(chunks.length>1);
+  assert(student.includes('/homework/'+chunks.find(f=>f.startsWith('entry-'))));
+  for(const file of chunks){
+    const text=await source('homework/'+file);
+    for(const [,part] of text.matchAll(/["']\.\/(part-[\w-]+\.js)["']/g))assert(chunks.includes(part),file+' -> '+part);
+    assert.doesNotMatch(text,/\/homework\/(?:voice-correction|mistake-data)\.js/);
+  }
+  assert((student.match(/rel="modulepreload"/g)||[]).length<=21,'avoid fragmenting the startup graph');
 });

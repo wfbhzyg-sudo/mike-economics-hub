@@ -237,7 +237,7 @@ export async function createHomework({externalAuth} = {}) {
     else await requireAssignment(s.assignmentId, user, c);
     return s;
   };
-  const startSession = async (user, res) => {
+  const issueSession = async (user, c) => {
     const raw = token(),
       s = {
         id: "session:" + hash(raw),
@@ -245,9 +245,21 @@ export async function createHomework({externalAuth} = {}) {
         csrf: token(),
         expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(),
       };
-    await db.put("session", s);
+    await db.put("session", s, c);
+    return { raw, data: { user: safeUser(user), csrf: s.csrf } };
+  };
+  const sendSession = (res, {raw, data}) => {
     res.setHeader("Set-Cookie", encodeCookie(raw, 7 * 86400));
-    return { user: safeUser(user), csrf: s.csrf };
+    return data;
+  };
+  const startSession = async (user, res) => {
+    // A login verified before a concurrent password reset must not create a late session.
+    const issued = await db.tx(async c => {
+      const current = await db.get(user.id, c);
+      assert(current && current.password === user.password, "账号或密码不正确", 401);
+      return issueSession(current, c);
+    }, "session:" + user.id);
+    return sendSession(res, issued);
   };
   const queueGrade = async (s, a, c) => {
     s.paperSnapshot ||= structuredClone(paperOf(a));
@@ -569,11 +581,17 @@ export async function createHomework({externalAuth} = {}) {
             b.password.length <= 200,
           "新密码需为 10–200 位",
         );
-        user.password = passwordHash(b.password);
-        await db.put("user", user);
-        for (const s of await db.list("session"))
-          if (s.userId === user.id) await db.remove(s.id);
-        return respond(await startSession(user, res));
+        const password = passwordHash(b.password);
+        const issued = await db.tx(async c => {
+          const current = await db.get(user.id, c);
+          assert(current && current.password === user.password, "原密码不正确", 403);
+          current.password = password;
+          await db.put("user", current, c);
+          for (const s of await db.find("session", {userId:user.id}, c)) await db.remove(s.id, c);
+          await db.audit(user.id, "change_password", user.id, c);
+          return issueSession(current, c);
+        });
+        return respond(sendSession(res, issued));
       }
       if(route[0]==='students'&&method==='GET'&&!route[1]){
         teacher();return respond({students:(await availableStudents()).map(u=>({id:u.id,name:u.name,username:u.username,classIds:u.classIds||[]}))});

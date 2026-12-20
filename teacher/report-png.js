@@ -1,1 +1,1 @@
-export {saveReportPng} from '/assets/report-png.js';
+export {saveReportPng} from '/assets/report-png.js?v=family1';

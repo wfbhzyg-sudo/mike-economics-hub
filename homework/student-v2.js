@@ -192,7 +192,7 @@ function openReceipt({id,mock,main,api,post,state,h,trigger}){
     showFeedback(host,s,questions);
     const whole=host.querySelector('[data-whole]');
     if(whole)whole.onclick=async()=>{
-      const {openBooks}=await import('./correction-books.js');
+      const {openBooks}=await import('./correction-books.js?v=buttons-1218');
       if(!dlg.open)return;
       dlg.close();
       openBooks({ctx:{main,h,api,post,state},assignmentId:aid,trigger,onRefresh:()=>window.dispatchEvent(new Event('student:correction'))});

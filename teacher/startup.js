@@ -78,6 +78,9 @@ if (typeof document !== 'undefined' && document.querySelector('script[data-guide
   earlyGuide.catch(()=>{}); // start() owns error handling and retry.
 }
 
+// Both the deep-link warmup and the first mounted workspace use this module instance.
+export const importHomework = () => import('../homework/app.js?v=review-1220');
+
 // On a direct link start the embedded workspace download before teacher/app.js finishes loading.
 let earlyWork;
 export function takeWorkStartup(){
@@ -87,7 +90,7 @@ export function takeWorkStartup(){
 if(typeof document!=='undefined' && document.querySelector('script[data-guide-start]') && /^#(?:work\/|library(?:\/|$))/.test(location.hash)){
   earlyWork=loadTeacherStartup(readGuide,{homework:true,session:takeTeacherIdentity()});
   earlyWork.catch(()=>{});
-  void import('../homework/app.js').catch(()=>{});
+  void importHomework().catch(()=>{});
 }
 
 // Preserve stylesheet precedence across deep links and repeated visits.

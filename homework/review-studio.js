@@ -7,7 +7,7 @@ import {readSubmissionStatus} from './submission-poll.js';
 import {openCorrectionEvidence} from './correction-evidence.js';
 import {mountQuestionSlices} from './question-slices.js';
 import {questionResult} from './result-badge.js';
-import {bindDisclosureMenus} from './disclosure-menu.js';
+import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {mountReviewGallery} from './review-gallery.js';
 import {createReviewSaver,questionReviewEvidence} from './review-save.js';
 import {teacherVoice} from './teacher-voice.js';

@@ -37,6 +37,15 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
    await p.route('**/api/homework/**',async route=>{
      const req=route.request(),url=new URL(req.url()),path=url.pathname.slice(14);
      const send=json=>route.fulfill({json});
+     if(path==='learning'&&url.searchParams.get('view')==='mistakes'){
+       const data=await (await route.fetch()).json();
+       for(const row of data.mistakes.flatMap(m=>[m,...(m.occurrences||[])])){
+         if(row.assignmentId==='a01'&&row.questionId==='q5'){
+           row.verification={status:'revise',teacherAudio:[{fileId:'voice',durationSec:2}]};
+         }
+       }
+       return send(data);
+     }
      if(path==='live/bootstrap')return send({role:'student',viewer:'s01',classes:[]});
      if(path==='files'&&req.method()==='POST'){
        assert.equal(url.searchParams.get('purpose'),'correction-audio');uploads++;
@@ -68,7 +77,8 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
      await p.screenshot({path:prefix+name+'.png'});
      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&!/[\u{1f000}-\u{1faff}]/u.test(document.body.innerText)));
    }
-   async function listen(){
+   async function listen(prefix=''){
+     const loc=selector=>p.locator(prefix+selector).first(),click=selector=>loc(selector).click();
      assert.ok(await loc('.vc-bubble').evaluate(el=>
        el.querySelector('.vc-play').getBoundingClientRect().bottom<=el.querySelector('input').getBoundingClientRect().top
      ),'Seeking must not activate playback');
@@ -113,8 +123,26 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
      await p.waitForFunction(()=>document.querySelector('.vc-clip textarea')?.value.includes('均衡'));
      assert.equal(await p.evaluate(()=>openTracks),0);
      await loc('.vc-clip textarea').fill('供给不变时，需求增加使均衡价格上升。');
-     await listen();await shot('draft');await click('[data-mode=text]');await loc('.vc-play').waitFor({state:'attached'});
-     await click('[data-mode=photo]');await loc('.vc-play').waitFor({state:'attached'});await click('[data-mode=voice]');await loc('.vc-play').waitFor();
+     // The teacher's feedback and a fresh recording must use one playback owner.
+     const paused=await p.evaluate(()=>{
+       const first=document.querySelector('.tv-player .vc-play');
+       const second=document.querySelector('.vc-editor .vc-play');
+       if(!first||!second)return false;
+       const pause=HTMLMediaElement.prototype.pause;
+       let count=0;
+       HTMLMediaElement.prototype.pause=function(){count++;return pause.call(this);};
+       try{
+         first.click();
+         const previous=count;
+         second.click();
+         return count===previous+1;
+       }finally{HTMLMediaElement.prototype.pause=pause;}
+     });
+     assert.equal(paused,true,'new recording pauses teacher feedback');
+     await loc('.vc-editor .vc-playing').waitFor({state:'attached'});
+     await click('.vc-editor .vc-play');
+     await listen('.vc-editor ');await shot('draft');await click('[data-mode=text]');await loc('.vc-editor .vc-play').waitFor({state:'attached'});
+     await click('[data-mode=photo]');await loc('.vc-editor .vc-play').waitFor({state:'attached'});await click('[data-mode=voice]');await loc('.vc-editor .vc-play').waitFor();
      await Promise.all([p.waitForResponse(r=>r.url().endsWith('/mistakes/a01/q5')&&r.request().method()==='PUT'),click('[data-correction-save=next]')]);
      assert.equal(uploads,1);assert.deepEqual(submitted.files,[]);assert.equal(submitted.choice,'B');
      assert.deepEqual(submitted.audioClips,draft.audioClips);

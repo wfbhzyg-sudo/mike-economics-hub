@@ -1,3 +1,4 @@
+import {submissionReceived} from './mistake-data.js';
 import {choiceControls,draftTimer} from './answer-controls.js';
 import {examChanged,requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
 import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js?v=guard-1220';
@@ -464,7 +465,7 @@ export function createSelfPracticeUI(ctx) {
         };
         return;
       }
-      if(paper.status==='submitted'){void exitExamFullscreen();examChanged();go('self-practice/result/'+encodeURIComponent(id));return;}
+      if(paper.status==='submitted'){submissionReceived();void exitExamFullscreen();examChanged();go('self-practice/result/'+encodeURIComponent(id));return;}
       if(paper.status==='created'){
         await preload(paper.questions[0]);if(!current())return;
         ({attempt:paper}=await post(`self-practice/attempts/${encodeURIComponent(id)}/start`,{}));
@@ -524,7 +525,7 @@ export function createSelfPracticeUI(ctx) {
             dirty=true;if(current())persistLocal();
             if(error.status===423){if(current())void reload();return false;}
             if(error.status===409){
-              try{const latest=await api(`self-practice/attempts/${encodeURIComponent(id)}`);if(latest.attempt.status==='submitted'){if(current()){views.clear();go('self-practice/result/'+encodeURIComponent(id));}return false;}}catch{}
+              try{const latest=await api(`self-practice/attempts/${encodeURIComponent(id)}`);if(latest.attempt.status==='submitted'){submissionReceived();if(current()){views.clear();go('self-practice/result/'+encodeURIComponent(id));}return false;}}catch{}
               savedRevConflict=true;setSave('答案版本已更新');showConflict();
             }else{setSave('尚未保存到账号，请保持本页并重试');if(current()&&workspace)workspace.retrySaveBtn.hidden=false;}
             return false;
@@ -545,7 +546,7 @@ export function createSelfPracticeUI(ctx) {
       try{
         await sync();if(!current()||savedRevConflict)return;
         const receipt=await post(`self-practice/attempts/${encodeURIComponent(id)}/submit`,{revision,answers:{...answers},flags:[...flags]});
-        examChanged();
+        submissionReceived();examChanged();
         if(!current())return;views.clear();if(!receipt.autoSubmitted||!dirty)removeLocal(LOCAL_KEY+id);clearInterval(timer);void exitExamFullscreen();go('self-practice/result/'+encodeURIComponent(id));
       }catch(error){
         if(!current())return;
@@ -571,9 +572,11 @@ export function createSelfPracticeUI(ctx) {
       toast,
       views,
       study,
-      ...choiceControls(()=>({answers,excluded,flags}),scheduleSave,()=>!frozen&&current(),(q,choice)=>{
+      ...choiceControls(()=>({answers,excluded,flags}),scheduleSave,()=>{
+        if(frozen||!current())return false;
         if(expired()){void submitPaper(true);return false;}
-        if(!q)return true;
+        return true;
+      },(q,choice)=>{
         return (q.optionLabels||q.options||[]).some(o=>(typeof o==='string'?o:o.label)===choice);
       }),
       isAnswered:q=>Boolean(answers[q.id]),
@@ -596,6 +599,7 @@ export function createSelfPracticeUI(ctx) {
           return latest?.attempt?.status==='submitted'?latest.attempt:null;
         },
         onForcedSubmitted:()=>{
+          submissionReceived();
           if(!current())return;
           submitting=true;frozen=true;
           clearInterval(timer);saveTimer.cancel();

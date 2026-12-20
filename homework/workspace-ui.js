@@ -458,7 +458,8 @@ export function createWorkspaceUI(ctx) {
     }
     let listedMocks=new Map();
     state.studentQueues=!t;
-    const drawMocks=mountMockList(main.querySelector('[data-mock-tasks]'),{api,state,initialMocks,refresh:()=>afterPreview(draw)});
+    const mockList=tasks=>mountMockList(main.querySelector('[data-mock-tasks]'),{api,state,initialMocks:tasks,refresh:()=>afterPreview(draw)});
+    let drawMocks=mockList(initialMocks);
     const agenda=t?null:mountRecallAgenda(main.querySelector('#task-workspace'),api);
     const sortPicker = $('#assignment-publish-order');
     if (sortPicker) {
@@ -709,7 +710,16 @@ export function createWorkspaceUI(ctx) {
       bindActions();
     }
     bindAssignmentFilters(main,'filter',value=>{state.assignmentFilter=value;draw();});
-    $$('button[data-subject]').forEach(b=>b.onclick=()=>{if(unit)main.querySelector('.v2-unit')?.click();subject=b.dataset.subject;rememberCourse(state.user.id,subject);$$('button[data-subject]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();});
+    function bindSubjects(){
+      $$('button[data-subject]').forEach(b=>b.onclick=()=>{
+        if(unit)main.querySelector('.v2-unit')?.click();
+        subject=b.dataset.subject;
+        rememberCourse(state.user.id,subject);
+        $$('button[data-subject]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+        draw();
+      });
+    }
+    bindSubjects();
     classControl?.addEventListener("change",e=>{state.assignmentClass=e.target.value;draw();});
     function setCategory(value){
       category=value;
@@ -764,6 +774,36 @@ export function createWorkspaceUI(ctx) {
     const saved=state.assignmentListPosition;
     if(saved){requestAnimationFrame(()=>{listScroll.scrollTop=saved.top;const target=main.querySelector('[href="'+CSS.escape(saved.href||'')+'"]');target?.focus({preventScroll:true});});}
     state.viewCleanup=()=>{unbindFilters?.();pendingSummary=null;closePreview?.(false);clearTimeout(watchTimer);sharedFilters?.destroy();state.assignmentListPosition={top:listScroll.scrollTop,href:document.activeElement?.getAttribute('href')};};
+    // A cached student dashboard owns its toolbar, agenda and listeners until navigation.
+    if(!view)return;
+    const {assignments,submissions,classes,learning,nextTasks}=state;
+    return mocks=>{
+      if(!view.isConnected||version!==state.routeVersion)return;
+      const same=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
+      const nextSubjects=coursesFor(state.assignments,state.classes);
+      const changedClasses=!same(classes,state.classes);
+      const changedSubjects=!same(subjects,nextSubjects);
+      if(!changedClasses&&!changedSubjects&&same(initialMocks,mocks)&&same(assignments,state.assignments)
+        &&same(submissions,state.submissions)&&same(learning?.mistakes,state.learning?.mistakes)
+        &&same(nextTasks,state.nextTasks))return;
+      if(changedClasses){
+        view.querySelector('.paper-head').outerHTML=head('', '我的学习',state.classes.map(c=>c.name).join(' · '));
+      }
+      if(changedSubjects||changedClasses){
+        if(subject!=='all'&&!nextSubjects.includes(subject)){
+          subject='all';
+          if(unit){unit=null;view.querySelector('.v2-unit-nav')?.remove();}
+        }
+        subjectTabs.outerHTML=courseTabs(nextSubjects,subject,{all:true});
+        view.querySelector('[data-subject-switch]').dataset.phoneTools='';
+        bindSubjects();
+      }
+      drawMocks=mockList(mocks);
+      indexProgress();
+      clearTimeout(watchTimer);
+      schedule();
+      afterPreview(draw);
+    };
   }
   async function trash() {
     const { assignments } = await api("assignments?trash=1");

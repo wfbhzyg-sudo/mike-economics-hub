@@ -9,7 +9,7 @@ import {subjectIds,subjectInfo,unitIdentity,unitCourse} from './subject-catalog.
 import {audiencePicker,bindAudiencePicker} from './audience-picker.js';
 import {enrolledCourses,courseLabel,selectedCourse,rememberCourse,subjectSwitcher} from './course-scope.js';
 import {gradingFields,readGradingPoints} from './library-grading.js';
-import {bindDisclosureMenus} from './disclosure-menu.js';
+import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {studentAssignmentAction} from './assignment-navigation.js';
 import {libraryLocation,libraryCourseTarget,topicResource,assignmentInUnit,packReference,packQuestions} from './library-navigation.js';
 import {highlightText,escapeHTML as h} from './search-text.js';

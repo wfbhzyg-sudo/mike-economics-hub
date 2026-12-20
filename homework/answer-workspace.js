@@ -10,7 +10,7 @@ import {
 import {createCalculatorTool} from './calculator-button.js';
 import {removeClosedDialog} from './workspace-dialogs.js';
 import {enterQuestion} from './workspace-motion.js';
-import {bindDisclosureMenus} from './disclosure-menu.js';
+import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {
   questionView,
   bindQuestionPaper,

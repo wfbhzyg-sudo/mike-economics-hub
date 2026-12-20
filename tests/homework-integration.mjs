@@ -568,6 +568,41 @@ try {
   assert.deepEqual(await counts(student),{books:beforeCounts.books+1,bookmarks:beforeCounts.bookmarks+1});
   assert.deepEqual(await counts(outsider),otherCounts);
   check('Review toolbar totals respect ownership and exclude archived books',()=>{});
+  {
+    const url='assignments/'+a.id;
+    const read=async()=> (await pool.query(`SELECT data FROM ${schema}.records WHERE id=$1`,[a.id])).rows[0].data;
+    const current=await read(),title='并发更新后的标题';
+    await Promise.all([
+      teacher.request(url+'/metadata','PUT',{title,classIds:[cls.id],editRevision:current.editRevision||0}),
+      teacher.request(url+'/visibility','POST',{published:false}),
+    ]);
+    const updated=await read();
+    check('Concurrent visibility and metadata writes preserve both changes',()=>{
+      assert.equal(updated.title,title);
+      assert.equal(updated.editRevision,(current.editRevision||0)+1);
+      assert.equal(updated.published,false);
+    });
+  }
+  await worker('heartbeat',{model:'fixture'});
+  await teacher.request('device/pause','POST',{paused:true});
+  await worker('heartbeat',{model:'paused'},401);
+  const device=(await pool.query(`SELECT data FROM ${schema}.records WHERE id='device'`)).rows[0].data;
+  check('Pausing the worker preserves the last heartbeat and blocks new writes',()=>{
+    assert.equal(device.revoked,true);
+    assert.equal(device.model,'fixture');
+  });
+  await teacher.request('device/pause','POST',{paused:false});
+  await worker('heartbeat');
+  const otherSession=client();
+  await otherSession.request('login','POST',{username:'test_student',password:'test-password-2026'});
+  await student.request('password','POST',{current:'test-password-2026',password:'replacement-password-2026'});
+  await otherSession.request('me','GET',undefined,401);
+  const changed=await student.request('me');
+  check('Local password change rotates sessions for the same student',()=>assert.equal(changed.user.id,studentId));
+  for(const file of ['lesson-focus','igcse-lesson-focus']){
+    const response=await fetch(new URL('/homework/'+file+'.js',base));
+    check('Course content stays server-only '+file,()=>assert.equal(response.status,404));
+  }
   await writeFile(
     "test-results/integration.json",
     JSON.stringify(

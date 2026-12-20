@@ -1,3 +1,4 @@
+import {submissionReceived} from './mistake-data.js';
 import {choiceControls,draftTimer} from './answer-controls.js';
 import {windowClosed,deadlineText} from './late-window.js';
 import {requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
@@ -175,7 +176,7 @@ export function createMCQUI(ctx){
  }
  function changed(){dirty=true;generation++;persist();showStatus('保存中…');saveTimer.schedule()}
  function save(){saveTimer.cancel();saving=saving.catch(()=>{}).then(async()=>{if(!dirty||receiptId)return;if(conflict)throw Error('请先比较两台设备的作答');const gen=generation,sent=snapshot();try{const r=await post('mcq/attempt/'+id,sent);if(r.submittedId){
-   receiptId=r.submittedId;deadlineActive=true;
+   receiptId=r.submittedId;deadlineActive=true;submissionReceived();
    const local=persist();
    showStatus(local?'已有交卷回执 · 本机修改另存为草稿':'已有交卷回执 · 作答仅在此页，请保持页面打开');
    throw Object.assign(Error('这份作业已有回执，请核对本机作答。'),{receipt:receiptId});
@@ -183,7 +184,7 @@ export function createMCQUI(ctx){
  const answered=q=>q.type==='short'?Boolean(drawn.has(q.id)||responses[q.id]?.text?.trim()||responses[q.id]?.files?.length):Boolean(answers[q.id]||responses[q.id]?.text?.trim());
  let submitPromise=null;
  function submit(){if(submitPromise)return submitPromise;if(deadlineActive||attemptClock(a,t).expired)return Promise.reject(Error('时间已到，请在顶栏核对交卷状态'));if(uploading||pendingCount)return Promise.reject(Error('还有本机附件未同步，请先重试同步'));submitting=true;saveTimer.cancel();workspace?.setSubmitting(true);showStatus('正在交卷…');
- submitPromise=(async()=>{try{await workspace?.syncActiveQuestion();ink?.checkpoint?.();await ink?.save?.();await flushDeskNotes({userId:state.user.id,scopes:a.questions.filter(q=>q.type==='short').map(inkScopes),put});await save();await saving;if(receiptId)throw Error('请在顶栏查看现有回执');const r=await post('mcq/attempt/'+id+'/submit',snapshot());state.justSubmitted=r.submittedId;clearLocalAttempt();if(!disposed)go('result/'+r.submittedId);return r;}catch(e){persist();if(!disposed)showStatus(saveError?lastSave:'交卷未完成 · 请重试');throw e;}finally{submitting=false;submitPromise=null;workspace?.setSubmitting(false);}})();return submitPromise;
+ submitPromise=(async()=>{try{await workspace?.syncActiveQuestion();ink?.checkpoint?.();await ink?.save?.();await flushDeskNotes({userId:state.user.id,scopes:a.questions.filter(q=>q.type==='short').map(inkScopes),put});await save();await saving;if(receiptId)throw Error('请在顶栏查看现有回执');const r=await post('mcq/attempt/'+id+'/submit',snapshot());state.justSubmitted=r.submittedId;submissionReceived();clearLocalAttempt();if(!disposed)go('result/'+r.submittedId);return r;}catch(e){persist();if(!disposed)showStatus(saveError?lastSave:'交卷未完成 · 请重试');throw e;}finally{submitting=false;submitPromise=null;workspace?.setSubmitting(false);}})();return submitPromise;
  }
  function paintClock(){const clock=attemptClock(a,t);workspace?.setTimer({text:clock.label||'',hidden:!clock.label,urgent:Boolean(clock.urgent)});return clock;}
  async function finishDeadline(){
@@ -220,6 +221,7 @@ export function createMCQUI(ctx){
        }
      }
      if(!receipt)throw Error('暂未取得交卷回执');
+     submissionReceived();
      if(disposed)return;
      receiptId=state.justSubmitted=receipt;
      if(dirty||pendingCount||uploading){showStatus('已取得回执 · 请核对未同步的作答'+suffix);return;}
@@ -323,7 +325,7 @@ export function createMCQUI(ctx){
      onForcedSubmitted:out=>{
        const subId=out?.submittedId;
        clearLocalAttempt();
-       if(subId){receiptId=state.justSubmitted=subId;if(!disposed)go('result/'+subId);}
+       if(subId){submissionReceived();receiptId=state.justSubmitted=subId;if(!disposed)go('result/'+subId);}
      },
    }:null,
  });

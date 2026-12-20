@@ -233,7 +233,7 @@ const server = http.createServer(async (req, res) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
-async function runBrowserFlow({engineName, browserType, launchOptions, viewport, hasTouch, isAssignedMock, clientTag}) {
+async function runBrowserFlow({engineName, browserType, launchOptions, viewport, hasTouch, isAssignedMock, clientTag, manual=false}) {
   let attemptId;
   if (isAssignedMock) {
     const publishRes = await fetch(`${origin}/api/homework/self-practice/tasks`, {
@@ -283,10 +283,25 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
       document.addEventListener('visibilitychange', () => { if (document.hidden) window.streamReady = false; });
     });
     const pageErrors = [];
+    await page.addInitScript(()=>{
+      window.receiptRefreshes=0;
+      window.addEventListener('student:correction',()=>window.receiptRefreshes++);
+    });
     page.on('pageerror', (e) => pageErrors.push(e.message));
 
     await page.goto(`${origin}/exam-shell#self-practice/attempt/${encodeURIComponent(attemptId)}`);
     await page.locator('[data-choice="A"]').waitFor();
+
+    if(manual){
+      await page.locator('[data-choice="A"]').click();
+      await page.locator('[data-exit]').click();
+      await page.locator('#mcq-final').click();
+      await page.locator('[data-page="result"]').waitFor({timeout:8000});
+      assert.equal(await page.evaluate(()=>window.receiptRefreshes),1);
+      assert.deepEqual(pageErrors,[]);
+      console.log('PASS personal practice manual submission refreshes mistakes once');
+      return;
+    }
 
     // 1. Verify screen lock attributes, dynamic watermark, zero overflow, zero hints, zero AI, zero PDF download
     const surface = await page.evaluate(() => {
@@ -448,6 +463,7 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     await visibility('hidden');
 
     await page.locator('[data-page="result"]').waitFor({timeout: 8000});
+    assert.equal(await page.evaluate(()=>window.receiptRefreshes),1);
     const resultText = await page.locator('.sp-result-head .sp-sub').textContent();
     assert.match(resultText, /切屏满 3 次强制交卷/);
     assert.match(resultText, /累计切屏 3 次/);
@@ -515,6 +531,10 @@ try {
       clientTag: 'ipados-self-05',
     });
   }
+  await runBrowserFlow({
+    browserType:pw.chromium,launchOptions:{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH},
+    viewport:{width:1440,height:900},hasTouch:false,isAssignedMock:false,clientTag:'manual-submit',manual:true,
+  });
 } finally {
   server.closeAllConnections();
   await new Promise((r) => server.close(r));

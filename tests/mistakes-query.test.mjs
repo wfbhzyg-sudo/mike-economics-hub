@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readLearningSources,mistakeView,compactMistakeRequest} from '../homework-server/mistakes-query.mjs';
 import {readMistakes,invalidateMistakes} from '../homework/mistake-data.js';
+import {coursesFor,assignmentCourse} from '../homework/course-scope.js';
+import {publicationTime} from '../homework/assignment-navigation.js';
 import {learningPath} from '../homework/route-data.js';
 
 const user={id:'learner',role:'student',classIds:['c1']};
@@ -35,15 +37,30 @@ test('independent reads start before work resolves, links run once after authori
  assert.deepEqual(calls.slice(5),['review-links']);
  assert.deepEqual(result.links,['review-links']);assert.deepEqual(result.reports,[]);
 });
-test('deduplicate in flight, expire, invalidate, isolate sessions and retry errors',async()=>{
- const api=async path=>{assert.equal(learningPath(path),path);return {mistakes:[]}};
- const first=readMistakes(user,api,{now:0});
- assert.equal(first,readMistakes(user,api,{now:100}));
- await first;
- assert.equal(first,readMistakes(user,api,{now:12000}));
- assert.notEqual(first,readMistakes({...user},api,{now:200}));
- const next=readMistakes(user,api,{now:16000});assert.notEqual(first,next);
- invalidateMistakes();assert.notEqual(next,readMistakes(user,api));
+test('mistake assignment headers support filters and publication order without exposing answers',()=>{
+ const a={id:'a',classIds:['c1'],libraryCourse:'micro',published:true,format:'score',opensAt:'2026-12-20T12:00:00Z'};
+ const {assignments}=mistakeView({classes:[],assignments:[a],mistakes:[]},user);
+ assert.deepEqual(coursesFor(assignments),['micro']);
+ assert.equal(assignmentCourse(assignments[0]),'micro');
+ assert.equal(publicationTime(assignments[0]),Date.parse(a.opensAt));
+});
+
+test('deduplicate network reads, isolate mutable views, expire, invalidate and retry errors',async()=>{
+ let reads=0;
+ const api=async path=>{assert.equal(learningPath(path),path);return {mistakes:[{revision:++reads,occurrences:[{}]}]}};
+ const [a,b]=await Promise.all([readMistakes(user,api,{now:0}),readMistakes(user,api,{now:100})]);
+ assert.equal(reads,1);
+ a.mistakes[0].occurrences[0].roundSubmitted=true;
+ assert.deepEqual(b.mistakes[0].occurrences,[{}]);
+ assert.deepEqual(await readMistakes(user,api,{now:12000}),b);
+ assert.equal(reads,1);
+ await readMistakes({...user},api,{now:200});
+ assert.equal(reads,2);
+ await readMistakes(user,api,{now:16000});
+ assert.equal(reads,3);
+ invalidateMistakes();
+ await readMistakes(user,api,{now:16100});
+ assert.equal(reads,4);
  await assert.rejects(readMistakes(user,async()=>{throw Error('offline')},{fresh:true}));
- assert.deepEqual(await readMistakes(user,api),{mistakes:[]});
+ assert.equal((await readMistakes(user,api)).mistakes[0].revision,5);
 });

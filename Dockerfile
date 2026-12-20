@@ -3,10 +3,11 @@ WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci --include=dev --no-audit --no-fund
 COPY homework ./homework
+COPY teacher ./teacher
 COPY assets/live ./assets/live
 COPY assets/notebook ./assets/notebook
-COPY scripts/bundle-homework.mjs ./scripts/
-RUN node scripts/bundle-homework.mjs
+COPY scripts/bundle-homework.mjs scripts/stamp-workspace-modules.mjs ./scripts/
+RUN node scripts/stamp-workspace-modules.mjs && node scripts/bundle-homework.mjs
 
 FROM node:22-alpine
 WORKDIR /app
@@ -17,13 +18,14 @@ RUN npm ci --omit=dev --no-audit --no-fund
 COPY --chown=node:node assets ./assets
 COPY --chown=node:node demo ./demo
 COPY --from=student-assets --chown=node:node /build/homework ./homework
+COPY --from=student-assets --chown=node:node /build/.workspace-client ./.workspace-client
 COPY --chown=node:node scripts/school-gpa ./scripts/school-gpa
 COPY --chown=node:node scripts/check-curriculum.mjs ./scripts/check-curriculum.mjs
 COPY --chown=node:node homework-server ./homework-server
 COPY --chown=node:node tests/subject-compatibility.test.mjs ./tests/subject-compatibility.test.mjs
 RUN node scripts/check-curriculum.mjs && node --test tests/subject-compatibility.test.mjs
 COPY --chown=node:node auth ./auth
-COPY --chown=node:node teacher ./teacher
+COPY --from=student-assets --chown=node:node /build/teacher ./teacher
 COPY --chown=node:node scripts/stamp-workspace-styles.mjs ./scripts/stamp-workspace-styles.mjs
 RUN node scripts/stamp-workspace-styles.mjs
 COPY scripts/pack-workspace-styles.mjs scripts/preload-homework.mjs ./scripts/

@@ -24,16 +24,20 @@ export async function workerRoutes({
   const workerMode = req.headers["x-worker-mode"] === "cloud" ? "cloud" : "local";
   if (route[1] === "heartbeat" && method === "POST") {
     const b = await body(req);
-    const settings = await db.get("model-settings");
-    if ((settings.execution || "local") !== workerMode) return respond({ ok: true, standby: true });
-    device.execution = workerMode;
-    device.lastSeen = now();
-    device.modelReady = Boolean(b.modelReady);
-    device.model = text(b.model, 100);
-    device.busy = Boolean(b.busy);
-    device.lastError = text(b.error, 300);
-    await db.put("device", device);
-    return respond({ ok: true });
+    // Serialize with pause. A heartbeat started before revocation must not undo it.
+    const result = await db.tx(async c => {
+      const current = await db.get("device", c);
+      assert(current && !current.revoked && current.secretHash === device.secretHash, "设备未配对或已停用", 401);
+      const settings = await db.get("model-settings", c);
+      if ((settings.execution || "local") !== workerMode) return { ok: true, standby: true };
+      Object.assign(current, {
+        execution: workerMode, lastSeen: now(), modelReady: Boolean(b.modelReady),
+        model: text(b.model, 100), busy: Boolean(b.busy), lastError: text(b.error, 300),
+      });
+      await db.put("device", current, c);
+      return { ok: true };
+    }, "device");
+    return respond(result);
   }
   if (route[1] === "settings" && method === "GET") {
     const s = await db.get("model-settings");

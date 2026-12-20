@@ -7,7 +7,7 @@ import {classLearningReport,renderClassReport,reportStyles,topicMatrix,bindTopic
 import {originalQuestion as renderOriginalPaper,mountOriginalReaders,enableLectureZoom} from './lecture-paper.js';
 import {openCorrectionEvidence} from './correction-evidence.js';
 import {correctionsBySubmission,questionCorrection,correctionProgress,correctionLog} from './correction-progress.js';
-import {anchorWorkspacePopover,bindActionMenu} from './workspace-popover.js?v=turn-1218';
+import {anchorWorkspacePopover,bindActionMenu} from './workspace-popover.js?v=menus-20261217';
 import {phoneMenuQuery} from './phone-layout.js';
 import {unitIdentity,subjectInfo} from './subject-catalog.js';
 import {studentReportUrl} from './student-report-link.js';

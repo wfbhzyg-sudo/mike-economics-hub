@@ -1,3 +1,20 @@
+import {existsSync,readdirSync} from 'node:fs';
+import {resolve} from 'node:path';
+
+// The allowlist still checks the original request path. Only the deployed
+// client reads stamped copies. The Node graph and development files stay native.
+export function workspaceFileResolver(root){
+  const client=resolve(root,'.workspace-client');
+  const names=new Set(existsSync(client)?readdirSync(client):[]);
+  return relative=>{
+    if(/^(homework|teacher)\/[\w.-]+\.js$/.test(relative)){
+      const name=relative.replace('/','-');
+      if(names.has(name))return resolve(client,name);
+    }
+    return resolve(root,relative);
+  };
+}
+
 export const workspaceAssets = [
   'homework/learning-score-editors.js',
   'homework/answer-controls.js',

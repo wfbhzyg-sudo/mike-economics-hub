@@ -26,6 +26,8 @@ export async function readLearningSources({user,db,accessibleWork,availableClass
   return {work:records,classes,reviews,privateDrafts,notes,links,attempts,reports};
 }
 
+// AssignmentMistakeHeader is a projection for course filters and publication order.
+// Deadlines on an individual mistake remain authoritative. Never use it for submission policy.
 export function mistakeView({classes,assignments,mistakes,reviewTools},user){
   requireStudent(user,'仅学生可查看');
   return {classes,mistakes,...(reviewTools?{reviewTools}:{}),assignments:assignments.map(record=>{

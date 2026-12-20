@@ -22,9 +22,12 @@ test('answer controls follow replaced drafts and keep choices and exclusions dis
 test('exam mode keeps separate guards for frozen papers and expired choice operations', () => {
   const q = {id:'q'}, draft = {answers:{q:'A'}, excluded:{}, flags:new Set()};
   let changes = 0, frozen = true, checks = 0;
-  const controls = choiceControls(() => draft, () => changes++, () => !frozen, () => { checks++; return false; });
+  const controls = choiceControls(() => draft, () => changes++, () => !frozen, (question,label) => { assert.equal(question,q); assert.equal(label,checks?'A':'B'); checks++; return false; });
   controls.onChoose(q, 'B');
   controls.onClearChoice(q);
+  controls.onToggleFlag(q);
+  controls.onToggleStrike(q, 'A');
+  assert.equal(changes, 0);
   assert.equal(checks, 0);
   frozen = false;
   controls.onChoose(q, 'B');

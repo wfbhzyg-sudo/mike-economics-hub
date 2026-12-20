@@ -487,10 +487,15 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
       });
     }
     if (route[2] === "visibility" && method === "POST") {
-      a.published = Boolean(b.published);
-      assert(!a.published || a.version > 0, "请先确认参考答案");
-      await db.put("assignment", a);
-      return respond({ assignment: a });
+      const assignment = await db.tx(async c => {
+        const current = await requireAssignment(a.id, user, c);
+        current.published = Boolean(b.published);
+        assert(!current.published || current.version > 0, "请先确认参考答案");
+        await db.put("assignment", current, c);
+        await db.audit(user.id, "assignment_visibility", current.id, c);
+        return current;
+      });
+      return respond({ assignment });
     }
   }
 }

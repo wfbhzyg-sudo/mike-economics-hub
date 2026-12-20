@@ -71,9 +71,13 @@ export async function deviceRoutes({
     return respond({ jobId });
   }
   if (route[1] === "pause" && method === "POST") {
-    const d = await db.get("device");
-    d.revoked = Boolean(b.paused);
-    await db.put("device", d);
+    await db.tx(async c => {
+      const d = await db.get("device", c);
+      assert(d, "设备未配对", 404);
+      d.revoked = Boolean(b.paused);
+      await db.put("device", d, c);
+      await db.audit(user.id, "device_pause", d.id, c);
+    }, "device");
     return respond({ ok: true });
   }
 }

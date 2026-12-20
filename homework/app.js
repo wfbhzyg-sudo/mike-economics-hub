@@ -1,3 +1,5 @@
+// The bundled copy can win the race with the early script on a warm entry.
+import './student-start.js?v=review-1220';
 import {createAssignmentFiles} from './assignment-files.js';
 import {workflowLabel,shortDateTime as date} from './ui-labels.js';
 import {escapeHTML as h} from './search-text.js';
@@ -30,7 +32,7 @@ import {resultBadge} from './result-badge.js';
 import {questionMarker} from './question-marker.js';
 import {viewMemory} from './view-memory.js';
 import {classKey as discussionClassKey, courseLabel} from './course-scope.js';
-import {readMistakes} from './mistake-data.js';
+import {readMistakes,submissionReceived} from './mistake-data.js';
 import {reviewRosterOrigin,loadWorkspaceData,workspaceCollections,teacherAssignmentCards,learningPath,restoreLearningReferences,requestWorkspaceJSON} from './route-data.js';
 import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
@@ -784,7 +786,7 @@ async function submitPage(id) {
  textArea.addEventListener('input',changed);summary();setStatus(status.textContent);if(dirty){cache();online();}
  $$('[data-mode]',form).forEach(b=>b.onclick=()=>{$$('[data-mode]',form).forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.mode==='text'){$('#typed-answer').open=true;textArea.focus();}else if(b.dataset.mode==='pdf'){const input=$('.upload input',form);input.accept='application/pdf';input.click();input.accept='image/jpeg,image/png,image/webp,application/pdf';}else $('.camera-input',form).click();});
  click('#save-draft',async()=>{clearTimeout(autosave);await save(true);toast('草稿已保存，稍后可以继续');});
- formHandler(form,async()=>{if(locked)throw Error('请联系老师开放提交');clearTimeout(autosave);const controls=$$('input,textarea,button',form).map(el=>({el,disabled:el.disabled}));controls.forEach(({el})=>el.disabled=true);try{await desk?.sync();const {submission}=await save(false);state.justSubmitted=submission.id;submitted=true;localStorage.removeItem(cacheKey);sessionStorage.removeItem(cacheKey);toast('提交成功，原件已保存');if(form.isConnected)go('result/'+submission.id);}finally{controls.forEach(({el,disabled})=>el.disabled=disabled);}});
+ formHandler(form,async()=>{if(locked)throw Error('请联系老师开放提交');clearTimeout(autosave);const controls=$$('input,textarea,button',form).map(el=>({el,disabled:el.disabled}));controls.forEach(({el})=>el.disabled=true);try{await desk?.sync();const {submission}=await save(false);state.justSubmitted=submission.id;submissionReceived();submitted=true;localStorage.removeItem(cacheKey);sessionStorage.removeItem(cacheKey);toast('提交成功，原件已保存');if(form.isConnected)go('result/'+submission.id);}finally{controls.forEach(({el,disabled})=>el.disabled=disabled);}});
  if(hasPDF){const paper=$('.submit-paper'),paneScroll={reading:0,answer:0};let readingAnchors=[];const switchPane=value=>{if(value===paper.dataset.mobilePane)return;paneScroll[paper.dataset.mobilePane]=main.scrollTop;if(paper.dataset.mobilePane==='reading')readingAnchors=$$('.assignment-reading .pdf-preview').map(el=>{const reader=pdfTasks.get(el);return {reader,position:reader?.position()};});paper.dataset.mobilePane=value;if(value==='reading')for(const x of readingAnchors)if(x.reader&&x.position)x.reader.setZoom(x.position.zoom,x.position);$$('[data-paper-pane]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paperPane===value));main.scrollTo({top:paneScroll[value]||0,behavior:'instant'});if(value==='answer'){const heading=paper.querySelector('.submission-compose h2');heading.tabIndex=-1;heading.focus({preventScroll:true});if(heading.getBoundingClientRect().top>main.getBoundingClientRect().bottom-72)heading.scrollIntoView({block:'center',behavior:'instant'});}else paper.querySelector('[data-paper-pane=reading]').focus({preventScroll:true});};$$('[data-paper-pane]').forEach(b=>b.onclick=()=>switchPane(b.dataset.paperPane));$('[data-open-answer]').onclick=()=>switchPane('answer');const divider=$('.reader-divider'),layout=$('.submission-layout');let ratio=62;const resize=value=>{ratio=Math.min(72,Math.max(45,value));layout.style.setProperty('--reading-width',ratio+'%');divider.setAttribute('aria-valuenow',Math.round(ratio));};divider.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();resize(ratio+(e.key==='ArrowRight'?2:-2));}};divider.onpointerdown=e=>{divider.setPointerCapture(e.pointerId);divider.dataset.dragging='true';};divider.onpointermove=e=>{if(divider.dataset.dragging==='true'){const rect=layout.getBoundingClientRect();resize((e.clientX-rect.left)/rect.width*100);}};divider.onpointerup=divider.onpointercancel=()=>delete divider.dataset.dragging;}
  if(useDesk&&uploadWritingModule){
    desk=uploadWritingModule.mountUploadWriting({main,a,qs:writingQuestions,state,api,put,post,go,h,clientId,form,widget,changed,toast});
@@ -969,7 +971,7 @@ async function resultPage(id,focusId,receipt) {
   if(host&&!blocked){
    const upload=document.createElement('button');upload.type='button';upload.className='secondary';upload.textContent='整份作业订正';host.append(upload);
    upload.onclick=async()=>{
-    const {openBooks}=await import('./correction-books.js');
+    const {openBooks}=await import('./correction-books.js?v=buttons-1218');
     if(upload.isConnected)openBooks({ctx:{main,h,api,post,state},assignmentId:a.id});
    };
   }
@@ -1316,8 +1318,10 @@ async function render(scroll = true, opening=null) {
   const isAssignmentList=!route||route==='assignments';
   const mockList=isAssignmentList?api('self-practice/tasks').then(r=>r.tasks,()=>null):undefined;
   const canPaintCachedHome = state.mockOwner===state.user.id && Array.isArray(state.mockTasks) && !embedded && !teacher && (!route || route === 'assignments') && state.assignments.length > 0 && !state.justSubmitted && !main.querySelector('[data-student-assignments]');
+  let refreshDashboard;
   if (canPaintCachedHome) {
-    makeWorkspace().dashboard(state.mockTasks);
+    if(scroll){main.scrollTo({top:0,behavior:'instant'});main.focus({preventScroll:true});}
+    refreshDashboard=makeWorkspace().dashboard(state.mockTasks);
   } else if((!route||route==='assignments')&&(embedded?!main.querySelector('.assignment-card,.assignment-management-row'):!main.querySelector(':scope > :not(.loading)'))){
     main.innerHTML='<div class="ui-loading-skeleton ui-assignment-loading" role="status"><span class="sr-only">正在打开作业列表…</span><i></i><i></i><i></i></div>';
   } else if (!embedded && !teacher && state.lastStudentRoute && state.lastStudentRoute !== route) {
@@ -1378,7 +1382,8 @@ async function render(scroll = true, opening=null) {
     else {
       state.mockOwner=state.user.id;
       state.mockTasks=mocks;
-      workspace.dashboard(mocks);
+      if(refreshDashboard)refreshDashboard(mocks);
+      else workspace.dashboard(mocks);
     }
     if (embedded && version === state.routeVersion && main.querySelector('[data-work-scroll], [data-work-editor]')) {
       const panels = fitPanels(main, '[data-work-scroll], [data-work-editor]', 48);
@@ -1405,7 +1410,7 @@ async function render(scroll = true, opening=null) {
       const title = heading || (route === 'review' ? '复核分数' : '作业中心');
       document.title = title + ' · Mike 的经济一页通';
     }
-    if (scroll) {main.scrollTo({ top: 0, behavior: "instant" });main.focus({preventScroll:true});state.restoreView?.();}
+    if (scroll && !refreshDashboard) {main.scrollTo({ top: 0, behavior: "instant" });main.focus({preventScroll:true});state.restoreView?.();}
     if(state.user?.role==='student')restoreSource(state);
   } catch (e) {
     if (!state.user || version !== state.routeVersion) return;

@@ -13,7 +13,7 @@ export function choiceControls(read, changed, canEdit = () => true, canChoose = 
       changed();
     },
     onToggleStrike(q, label) {
-      if (!canEdit() || !canChoose()) return;
+      if (!canEdit() || !canChoose(q, label)) return;
       const {answers, excluded} = read();
       const set = new Set(excluded[q.id] || []);
       if (set.has(label)) set.delete(label);
