@@ -54,3 +54,21 @@ export function detailTable(labels,rows,h) {
     cells.map((cell,i)=>'<td data-label="'+h(labels[i+1])+'">'+cell+'</td>').join('')+'</tr>').join('');
   return '<table class="assignment-detail-table"><thead><tr>'+heading+'</tr></thead><tbody>'+body+'</tbody></table>';
 }
+
+// Labels and attributes here come from the two static filter registries.
+export function assignmentFilters(items,label,current,attribute,counts=false) {
+  const buttons=items.map(([value,text])=>{
+    const counter=counts?`<span data-count="${value}"></span>`:'';
+    return `<button type="button" data-${attribute}="${value}" aria-pressed="${current===value}">${text}${counter}</button>`;
+  });
+  return `<div class="filter-tabs" role="group" aria-label="${label}">${buttons.join('')}</div>`;
+}
+
+export function bindAssignmentFilters(root,attribute,select){
+  const attr='data-'+attribute;
+  const buttons=root.querySelectorAll('['+attr+']');
+  for(const button of buttons)button.onclick=()=>{
+    for(const item of buttons)item.setAttribute('aria-pressed',String(item===button));
+    select(button.getAttribute(attr));
+  };
+}

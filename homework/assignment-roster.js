@@ -1,4 +1,4 @@
-import {detailShell,bindDetailTabs} from './assignment-shell.js';
+import {detailShell,bindDetailTabs,assignmentFilters,bindAssignmentFilters} from './assignment-shell.js';
 import {assignmentCourse,courseLabel} from './course-scope.js';
 import {openIndividualDeadlines} from './individual-deadlines.js';
 import {hasPublishedScore,isUngradedSubmission} from './roster-status.js';
@@ -40,7 +40,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
  const canReview=a.published&&(!offline||a.offlineEdition||a.supportsCorrectionReview);
  const embedded=document.documentElement.dataset.teacherWorkspace==='true';
  const entry=a.published&&((a.hasRubric??a.rubric?.length)||data.rows.some(r=>r.sheet?.questions?.length));
- const students=`${classes.length>1?`<label class="roster-class-label">查看班级 <select id="roster-class" aria-label="筛选班级"><option value="">全部班级</option>${classes.map(c=>`<option value="${h(c.id)}">${h(c.name)}</option>`).join('')}</select></label>`:''}<div class="roster-toolbar"><div class="filter-tabs" role="group" aria-label="${offline?"录分状态":"提交状态"}">${filters.map(([v,label])=>`<button type="button" data-roster-filter="${v}" aria-pressed="${v===filter}">${label}</button>`).join('')}</div><div class="roster-search"><input id="roster-search" type="search" placeholder="搜索姓名或账号" aria-label="搜索姓名或账号"></div></div><p class="sr-only" id="roster-count" role="status"></p><div id="roster-rows" ${offline?"":"data-work-scroll"}></div><div id="paper-entry-rows" hidden></div>`;
+ const students=`${classes.length>1?`<label class="roster-class-label">查看班级 <select id="roster-class" aria-label="筛选班级"><option value="">全部班级</option>${classes.map(c=>`<option value="${h(c.id)}">${h(c.name)}</option>`).join('')}</select></label>`:''}<div class="roster-toolbar">${assignmentFilters(filters,offline?'录分状态':'提交状态',filter,'roster-filter')}<div class="roster-search"><input id="roster-search" type="search" placeholder="搜索姓名或账号" aria-label="搜索姓名或账号"></div></div><p class="sr-only" id="roster-count" role="status"></p><div id="roster-rows" ${offline?"":"data-work-scroll"}></div><div id="paper-entry-rows" hidden></div>`;
  const tabs=[
    {key:'submissions',label:offline?'学生成绩':'学生提交',panel:'students',content:students},
    ...(entry?[{key:'entry',label:'纸笔录入',panel:'students'}]:[]),
@@ -166,7 +166,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
   if(editor){const host=[...main.querySelectorAll('[data-student]')].find(el=>el.dataset.student===editingStudent);if(host)host.append(editor);else $('#roster-rows').prepend(editor);}
   $('#roster-clear')?.addEventListener('click',()=>{filter='all';term='';classId='';$('#roster-search').value='';if($('#roster-class'))$('#roster-class').value='';main.querySelectorAll('[data-roster-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rosterFilter==='all')));draw();save();$('#roster-search').focus();});
  }
- main.querySelectorAll('[data-roster-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.rosterFilter;main.querySelectorAll('[data-roster-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();save();});
+ bindAssignmentFilters(main,'roster-filter',value=>{filter=value;draw();save();});
  $('#roster-search').oninput=e=>{term=e.target.value.trim();draw();save();};$('#roster-class')?.addEventListener('change',e=>{classId=e.target.value;draw();save();});
  let correctionVersion=0;
  async function showCorrections(){

@@ -31,3 +31,7 @@ export function renderAssignmentCard(model,h) {
       statusMetrics.join('')+'</div>'+phoneStats+'<footer class="'+(management?'actions task-actions':'work-action')+'">'+primaryAction+'</footer>'+
     '</div></article>';
 }
+
+export function submissionProgress(counts,total) {
+  return total>0?`<progress max="${total}" value="${counts.submitted}" aria-label="已交作业进度"></progress>`:'';
+}
