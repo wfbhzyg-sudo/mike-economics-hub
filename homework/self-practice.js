@@ -1,5 +1,5 @@
 import {examChanged,requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
-import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js';
+import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js?v=guard-1220';
 import {openWorkspaceDialog,removeClosedDialog} from './workspace-dialogs.js';
 import {flaggedBookmarks} from './student-actions.js';
 import {subjectIds,subjectInfo,isSubject} from './subject-catalog.js';

@@ -203,7 +203,7 @@ test('student self-practice enforces closed-book (no focus, no AI) and force-sub
   const strike1 = (await invoke(practice.handle, student, `self-practice/attempts/${attemptId}/proctor`, 'POST', {
     episodeId: 'ep-self-001',
     reason: 'visibility',
-    awayMs: 1200,
+    awayMs: 1500,
   })).value;
   assert.equal(strike1.switchCount, 1);
   assert.equal(strike1.remaining, 2);
@@ -211,7 +211,7 @@ test('student self-practice enforces closed-book (no focus, no AI) and force-sub
 
   const strike1Dup = (await invoke(practice.handle, student, `self-practice/attempts/${attemptId}/proctor`, 'POST', {
     episodeId: 'ep-self-001',
-    reason: 'window_blur',
+    reason: 'visibility',
     awayMs: 2600,
   })).value;
   assert.equal(strike1Dup.switchCount, 1);
@@ -229,18 +229,28 @@ test('student self-practice enforces closed-book (no focus, no AI) and force-sub
   // Strike 2
   const strike2 = (await invoke(practice.handle, student, `self-practice/attempts/${attemptId}/proctor`, 'POST', {
     episodeId: 'ep-self-002',
-    reason: 'fullscreen_exit',
-    awayMs: 900,
+    reason: 'visibility',
+    awayMs: 1900,
   })).value;
   assert.equal(strike2.switchCount, 2);
   assert.equal(strike2.remaining, 1);
   assert.equal(strike2.forcedSubmitted, false);
 
+  // Ambiguous reports from an older browser or its offline queue cannot cause submission.
+  for (const [reason, awayMs] of [['visibility', 1499], ['visibility', 0], ['visibility', null],
+    ['window_blur', 2000], ['split_screen', 6000], ['fullscreen_exit', 3500], ['unknown', 8000]]) {
+    const {value: ignored} = await invoke(practice.handle, student, 'self-practice/attempts/'+attemptId+'/proctor', 'POST',
+      {episodeId:'ignore-'+reason+'-'+awayMs,reason,awayMs});
+    assert.equal(ignored.ignored, true);
+    assert.equal(ignored.switchCount, 2);
+    assert.equal(ignored.forcedSubmitted, false);
+  }
+
   // Strike 3 triggers immediate forced submission, preserves latest answers, and uses current time (not future deadlineAt)
   const beforeSubmitMs = Date.now();
   const strike3 = (await invoke(practice.handle, student, `self-practice/attempts/${attemptId}/proctor`, 'POST', {
     episodeId: 'ep-self-003',
-    reason: 'split_screen',
+    reason: 'visibility',
     awayMs: 1500,
     answers: {[q0]: 'A', [q1]: 'A'},
   })).value;
@@ -301,7 +311,7 @@ test('teacher-assigned timed mock also closes focus + AI and force-submits on 3r
     const {value: res} = await invoke(practice.handle, student, `self-practice/attempts/${attemptId}/proctor`, 'POST', {
       episodeId: `assigned-ep-${n}`,
       reason: 'visibility',
-      awayMs: 500 * n,
+      awayMs: 1500 * n,
     });
     assert.equal(res.switchCount, n);
     assert.equal(res.forcedSubmitted, n === 3);

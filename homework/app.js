@@ -850,7 +850,7 @@ async function submitPage(id) {
    import('./study-workflow.js'),
    import('./lesson-panel.js'),
    metadata([...a.questionFiles,...initialFiles]),
-   useDesk?import('./upload-writing.js?v=lecture-request-20261217'):null
+   useDesk?import('./upload-writing.js?v=guard-1220'):null
  ]);
  if(version!==state.routeVersion)return;
  const hasPDF=a.questionFiles.some(id=>state.files.get(id)?.mime==='application/pdf');
@@ -1435,8 +1435,8 @@ async function logout(){
 function routeTools(route) {
   if (route==='account') return import('./account-page.js');
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
-  if (route==='self-practice') return import('./self-practice.js?v=turn-1218');
-  if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=feedback-20261217');
+  if (route==='self-practice') return import('./self-practice.js?v=guard-1220');
+  if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=guard-1220');
   if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=buttons-1218');
   return null;
 }
@@ -1629,7 +1629,24 @@ if(embedded){
     if(record?.resume&&to!==record.target)state.gradeReturn=null;
     render();
   });
-  try {await loginResult(takeHomeworkIdentity() || await api("me"));} catch {showLogin();}
+  async function openHomework() {
+    let session;
+    try {
+      session = takeHomeworkIdentity() || await api("me");
+    } catch (error) {
+      if (error?.status === 401) return showLogin();
+      // A failed identity request is not proof that the session has ended.
+      main.setAttribute("aria-busy","false");
+      main.innerHTML = '<section class="paper" role="alert"><h1>暂时无法连接</h1><p>请检查网络后重试。</p><button id="retry" class="primary">重试</button></section>';
+      main.querySelector('#retry').onclick = async event => {
+        event.currentTarget.disabled = true;
+        await openHomework();
+      };
+      return;
+    }
+    await loginResult(session);
+  }
+  await openHomework();
 }
 
 function renderPDFs(root = document) {
