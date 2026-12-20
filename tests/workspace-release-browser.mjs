@@ -97,6 +97,28 @@ for(const [engine,width,height] of [['chromium',1440,900],['webkit',834,1194],['
   await loc('.mistake-row').waitFor();
   assert.equal(count(/view=mistakes/),2);
   assert.deepEqual(errors,[]);
+  // Simulate an already open tab requesting a retired lazy chunk.
+  if (calls.some(url=>url.startsWith('/homework/entry-')) ||
+      await page.locator('script[src^="/homework/entry-"]').count()) {
+    const stale = await browser.newPage({viewport:{width,height},hasTouch:width<1000});
+    stale.setDefaultTimeout(6500);
+    await stale.goto(origin+'/homework/#assignments');
+    await stale.locator('.assignment-card').first().waitFor();
+    let blocked = false;
+    await stale.route('**/homework/part-*.js', route=>{
+      if (blocked) return route.continue();
+      blocked = true;
+      return route.fulfill({status:404,body:''});
+    });
+    await stale.evaluate(()=>{location.hash='mistakes'});
+    const retry = stale.getByRole('button',{name:'重新加载页面'});
+    await retry.waitFor();
+    assert(blocked);
+    await retry.click();
+    await stale.locator('.mistake-row').first().waitFor();
+    assert.equal(new URL(stale.url()).hash,'#mistakes');
+    await stale.close();
+  }
   console.log('PASS',engine,width,'single teacher app, one roster, delayed startup, stable search, single agenda, fresh mistakes and badge');
  }catch(e){console.error(errors,calls.slice(-12));throw e;}finally{await browser.close();}
 }

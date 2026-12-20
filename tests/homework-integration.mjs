@@ -535,6 +535,31 @@ try {
   await student.range(reply,206);await outsider.range(reply,404);await extra.range(reply,404);
   assert.deepEqual((await student.request(path+'/history')).entries[0].teacherAudio,asClips(reply));
   check('Private teacher feedback, grade and question publication, withdrawal, revisions and correction history',()=>{});
+  if (process.env.TEST_CONCURRENT_READS === '1') {
+    const paths = ['student-home','learning?mistakeBook=1&reviewTools=1&view=mistakes'];
+    const samples = paths.map(()=>[]);
+    const cases = [];
+    for (const who of [student,outsider]) {
+      for (const [index,path] of paths.entries()) {
+        const expected = await who.request(path);
+        cases.push(async () => {
+          const start = performance.now();
+          const result = await who.request(path);
+          samples[index].push(performance.now()-start);
+          assert.deepEqual(result, expected);
+        });
+      }
+    }
+    for (let round = 0; round < 10; round++) {
+      await Promise.all(Array.from({length:24}, (_,i) => cases[i % cases.length]()));
+    }
+    samples.forEach((times,index)=>{
+      times.sort((a,b)=>a-b);
+      const ms = p => Math.round(times[Math.ceil(p * times.length)-1]);
+      console.log(paths[index], 'n',times.length,'p50 ms',ms(.5),'p95 ms',ms(.95));
+    });
+    check('Concurrent student reads stay within their class and account',()=>{});
+  }
   for (const [who,name] of [[student,'student with submissions'],[outsider,'other class']]){
     const home=await who.request('student-home');
     const [cards,submissions,classes,agenda,learning,book]=await Promise.all([

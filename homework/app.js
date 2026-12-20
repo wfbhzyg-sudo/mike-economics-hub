@@ -1414,6 +1414,13 @@ async function render(scroll = true, opening=null) {
     if(state.user?.role==='student')restoreSource(state);
   } catch (e) {
     if (!state.user || version !== state.routeVersion) return;
+    // A failed lazy import can stay rejected in the document's module map
+    // after a release. Let the learner reopen this URL, never reload an exam automatically.
+    if (!embedded && e instanceof TypeError && /dynamically imported module|importing a module script failed|loading module from/i.test(e.message)) {
+      main.innerHTML = `<section class="paper">${head('', '页面未加载完成')}<p role="alert">请检查网络后重新加载当前页面。</p><div class="form-actions"><button id="retry" class="primary">重新加载页面</button>${link('assignments', '返回作业列表')}</div></section>`;
+      click('#retry', () => location.reload());
+      return;
+    }
     if (!embedded && route === 'self-practice' && e instanceof ReferenceError) {
       console.error('Self-practice view failed to render', e);
       state.viewCleanup?.();

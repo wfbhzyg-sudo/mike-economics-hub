@@ -10,6 +10,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci --include=dev --no-audit --no-fund
       - run: node scripts/check-curriculum.mjs
       - run: node --test tests/subject-compatibility.test.mjs tests/release-assets.test.mjs
 
@@ -21,3 +22,38 @@ jobs:
         run: docker build -f local-worker/Dockerfile -t mike-worker-check .
       - name: Load Worker runtime and native dependencies
         run: docker run --rm mike-worker-check node --input-type=module -e "await import('./worker.mjs'); console.log('Worker image loaded')"
+
+  portal-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production portal image
+        run: docker build -t portal-check .
+      - name: Start portal and load production assets without external services
+        run: |
+          docker run --rm -i --network none portal-check node --input-type=module - <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFile, readdir} from 'node:fs/promises';
+          import {workspaceFileResolver} from './auth/workspace-assets.mjs';
+          await import('./server.mjs');
+          const read = async path => {
+            const response = await fetch('http://127.0.0.1:8080' + path);
+            assert.equal(response.status, 200, path);
+            return response.text();
+          };
+          assert.equal(JSON.parse(await read('/health')).ok, true);
+          const html = await read('/homework/');
+          const files = (await readdir('homework')).filter(f => /^(entry-[a-f\d]{16}\.js|part-[A-Z\d]{8}\.js|layout-[a-f\d]{16}\.css)$/.test(f));
+          assert(files.some(f => f.startsWith('part-')));
+          for (const file of files) {
+            if (file.startsWith('entry-')) assert(html.includes('/homework/' + file));
+            assert((await read('/homework/' + file)).length > 0);
+          }
+          assert.match(html, /\/homework\/entry-[a-f\d]{16}\.js/);
+          const resolve = workspaceFileResolver(process.cwd());
+          const source = name => readFile(resolve('teacher/' + name), 'utf8');
+          const startup = (await source('app.js')).match(/startup\.js\?v=[a-f\d]{16}/)[0];
+          assert((await source('index.html')).includes('/teacher/' + startup));
+          console.log('Portal started and checked', files.length, 'generated assets');
+          process.exit(0);
+          NODE
