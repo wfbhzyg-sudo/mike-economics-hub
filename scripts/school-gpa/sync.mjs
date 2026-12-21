@@ -1,3 +1,4 @@
+import {mockScores,verifyMockBook,mockDates} from './assigned-mocks.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
@@ -23,9 +24,18 @@ export async function reconcile({source,config,state,save,api,now=Date.now(),pre
   const due=source.assignment.dueAt;
   if (!due && !config.onPublication && !config.correctionsOnly) return {status:'未设截止日期'};
   if (due && !(Date.parse(due)<=now)) return {status:'未到截止时间'};
-  const {scores,held}=officialScores(source,config);
+  const mock=config.intakeMode==='assigned-mock';
+  const {scores,held,active}=mock?mockScores(source,config):officialScores(source,config);
+  if(mock&&!state.pending&&!state.create){
+    if(!scores.length)return {status:'等待正式成绩',held:held.length,active,complete:!active&&!held.length};
+    // While a late starter is finishing, do not refetch an unchanged school book.
+    if(active&&state.item&&scores.every(r=>state.cells?.[r.student_id]?.points===r.points))
+      return {status:'等待交卷',held:held.length,active,complete:false};
+  }
+  const dates=mock?mockDates(source.assignment):null;
   await api.verify();
   let book=await api.book(config.courseId);
+  if(mock)verifyMockBook(book,config,scores);
   const categories=book.types.filter(t=>config.typeId!=null ? t.id===config.typeId : t.name.trim().toLowerCase()==='homework');
   assert.equal(categories.length,1,'Homework 类别不唯一');
   const title=config.title || source.assignment.title;
@@ -33,10 +43,11 @@ export async function reconcile({source,config,state,save,api,now=Date.now(),pre
   if (state.config) assert.deepEqual(state.config,{...config,title},'试点绑定已变化，需重新核对');
   if (state.blocked) return {status:'待核对',reason:state.blocked};
   if (!state.item && !scores.length && !state.create) return {status:'等待正式成绩',held:held.length};
-  const verifyMeta=item=>assert(item && item.title===title && item.type_id===metadata.type_id && Number(item.max_points)===config.maximum && Number(item.weight)===metadata.weight,'学校列名、满分、权重或类别已变化');
+  const verifyMeta=item=>assert(item && (!mock || (!item.deleted_at && String(item.course_offered_id)===config.courseId &&
+    item.record_date===dates.record_date && item.due_date===dates.due_date)) && item.title===title && item.type_id===metadata.type_id && Number(item.max_points)===config.maximum && Number(item.weight)===metadata.weight,'学校列名、满分、权重或类别已变化');
   if (!state.item) {
     const titleKey=value=>String(value).normalize('NFKC').toLowerCase().replace(/\b(?:topic|unit|ap classroom)\b/g,'').replace(/[^a-z0-9.\u4e00-\u9fff]+/g,'');
-    const existing=book.items.filter(i=>i.title===title || (config.intakeMode==='new' && titleKey(i.title)===titleKey(title)));
+    const existing=book.items.filter(i=>i.title===title || ((mock||config.intakeMode==='new') && titleKey(i.title)===titleKey(title)));
     if (config.itemId) {
       const item=book.items.find(i=>i.id===config.itemId);verifyMeta(item);state.item=item.id;
     } else {
@@ -45,7 +56,7 @@ export async function reconcile({source,config,state,save,api,now=Date.now(),pre
       if (!state.create) {
         state.config={...config,title};
         state.create={at:now,body:{request_id:randomUUID(),...metadata,
-          record_date:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date(due || source.assignment.publishedAt))}};
+          ...(dates || {record_date:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date(due || source.assignment.publishedAt))})}};
         state.before=book.items.map(i=>i.id);
         await save(state);
       }
@@ -54,6 +65,7 @@ export async function reconcile({source,config,state,save,api,now=Date.now(),pre
       assert(Number.isSafeInteger(created.id) && !state.before.includes(created.id),'学校建列回执异常');
       state.item=created.id;
       book=await api.book(config.courseId);
+      if(mock)verifyMockBook(book,config,scores);
     }
     verifyMeta(book.items.find(i=>i.id===state.item));state.config={...config,title};
     delete state.create;
@@ -102,7 +114,8 @@ export async function reconcile({source,config,state,save,api,now=Date.now(),pre
     const wanted=new Map(writes.map(r=>[r.student_id,r.points]));
     assert(state.pending.body.records.every(r=>wanted.get(r.student_id)===r.points),'未决请求的正式成绩已发生变化，需核对');
   }
-  if (preview || (!writes.length && !state.pending)) return {status:preview?'预览':'已核对',eligible:scores.length,writes:writes.length,conflicts,held:held.length};
+  const progress=mock?{active,complete:!active&&!held.length&&!conflicts}:{};
+  if (preview || (!writes.length && !state.pending)) return {...progress,status:preview?'预览':'已核对',eligible:scores.length,writes:writes.length,conflicts,held:held.length};
   assert(writes.length<=200,'单批超过学校接口限制');
   const pending=state.pending || {body:{etag:item.etag,request_id:randomUUID(),records:writes},before:live,at:now};
   if (!state.pending) {state.pending=pending;await save(state);}
@@ -116,11 +129,12 @@ export async function reconcile({source,config,state,save,api,now=Date.now(),pre
     throw e;
   }
   const back=await api.book(config.courseId);
+  if(mock)verifyMockBook(back,config,scores);
   verifyMeta(back.items.find(i=>i.id===item.id));
   const cells=column(back,item.id);
   const expected=structuredClone(pending.before);
   for (const r of pending.body.records) expected[r.student_id].points=r.points;
   assert(isDeepStrictEqual(cells,expected),'写后整列回读与预期不一致');
   await approve(pending);
-  return {status:'已写入并回读',verified:pending.body.records.length,held:held.length,conflicts};
+  return {...progress,status:'已写入并回读',verified:pending.body.records.length,held:held.length,conflicts};
 }

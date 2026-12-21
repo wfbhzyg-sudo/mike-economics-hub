@@ -7,6 +7,10 @@ import {applyRecovery} from '../../homework-server/correction-review.mjs';
 
 export const origin = 'https://nebs.nekko.cn:12345';
 
+export function homeworkPoints(measured,maximum,count) {
+  return measured>=maximum ? maximum+2 : measured===0 ? 0 : Number((measured+Math.floor(count/10)).toFixed(6));
+}
+
 export function officialScores({assignment: a, submissions, reviews, links}, config) {
   const classIds=config.classIds||[config.classId];
   assert(a.id === config.assignmentId && a.teacherId === config.teacherId && classIds.every(id=>a.classIds.includes(id)), '作业与教师或班级不符');
@@ -50,8 +54,7 @@ export function officialScores({assignment: a, submissions, reviews, links}, con
     }
     if(config.scorePolicy && !['raw','proportional'].includes(config.scorePolicy))throw Error('学校计分规则无效');
     const measured=raw+recovered;
-    const points = config.scorePolicy ? Number((config.scorePolicy==='raw'?measured:measured/maximum*config.maximum).toFixed(6)) : raw+recovered >= config.maximum ? config.maximum+2 :
-      raw+recovered === 0 ? 0 : Number((raw+recovered+Math.floor(q.length/10)).toFixed(6));
+    const points = config.scorePolicy ? Number((config.scorePolicy==='raw'?measured:measured/maximum*config.maximum).toFixed(6)) : homeworkPoints(measured,config.maximum,q.length);
     scores.push({student_id:student,points,recovered});
   }
   return {scores,held};

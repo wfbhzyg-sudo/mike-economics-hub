@@ -1,3 +1,4 @@
+import {collectMocks,loadMockSource,mockStart} from './assigned-mocks.mjs';
 import pg from 'pg';
 import {managedCycle} from './managed.mjs';
 import {collectPublished,isOrdinary,scopeFor} from './intake.mjs';
@@ -7,13 +8,23 @@ import {reconcile} from './sync.mjs';
 import {schoolClient} from './api.mjs';
 
 // One connection per cycle, separate from the interactive homework pool.
-export async function runCloudCycle(db,api,teacherId) {
-  const policy=await db.query('SELECT writes_allowed FROM homework.school_score_policy WHERE teacher_id=$1',[teacherId]);
+export async function runCloudCycle(db,api,teacherId,mockSetting) {
+  const policy=await db.query('SELECT writes_allowed,capture_from FROM homework.school_score_policy WHERE teacher_id=$1',[teacherId]);
   if(policy.rowCount){
     await collectPublished(db,teacherId);
     if(!policy.rows[0].writes_allowed) return;
   }
-  const selected="(enabled OR ($2 AND config->>'intakeMode' IN ('new','history')))";
+  const from=mockStart(mockSetting,teacherId,policy.rows[0]?.capture_from);
+  if(from){
+    try{
+      const {registered,unmapped}=await collectMocks(db,teacherId,from);
+      console.info('Assigned mock intake checked', {from,registered,unmapped});
+    }
+    catch(error){console.error('Assigned mock intake unavailable',error.code||error.name);}
+  }
+  const selected=`(CASE WHEN config->>'intakeMode'='assigned-mock' THEN
+    $2 AND ${from?'TRUE':'FALSE'} AND (result->>'complete' IS DISTINCT FROM 'true' OR state ? 'pending' OR state ? 'create')
+    ELSE enabled OR ($2 AND config->>'intakeMode' IN ('new','history')) END)`;
   const params=[teacherId,Boolean(policy.rowCount)];
   const pendingDecisions=`SELECT e.event_id FROM homework.school_score_decision e WHERE e.teacher_id=s.config->>'teacherId'
     AND e.assignment_id=s.config->>'assignmentId' AND NOT EXISTS
@@ -38,7 +49,7 @@ export async function runCloudCycle(db,api,teacherId) {
       const save=value=>db.query('UPDATE homework.school_score_sync SET state=$2 WHERE id=$1',[id,value]);
       const events=config.intakeMode==='history'||config.intakeMode==='new' ?
         (await db.query(`SELECT pending.event_id FROM homework.school_score_sync s CROSS JOIN LATERAL (${pendingDecisions}) pending WHERE s.id=$1`,[id])).rows : [];
-      const source=await loadSource(db,config);
+      const source=config.intakeMode==='assigned-mock'?await loadMockSource(db,config,from):await loadSource(db,config);
       if(config.intakeMode==='new'){
         const active=scopeFor(source.assignment,config.classId,source.links);
         if(!isOrdinary(source.assignment)||!active||active.courseId!==config.courseId||active.audience!==config.audience)
@@ -69,7 +80,7 @@ export async function startCloudSync() {
         checkServerIdentity:(_host,cert)=>cert.fingerprint256===process.env.HOMEWORK_DB_TLS_FINGERPRINT?undefined:new Error('Database TLS certificate changed')}}:{})});
   for (;;) {
     const db=connection();
-    try {await db.connect();if(pilot)await runCloudCycle(db,api,pilot.teacherId);
+    try {await db.connect();if(pilot)await runCloudCycle(db,api,pilot.teacherId,process.env.SCHOOL_GPA_ASSIGNED_MOCK);
       if(identity){
         const second=connection();
         try{
