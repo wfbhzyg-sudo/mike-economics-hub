@@ -491,7 +491,7 @@ body > .tw-brand {
   white-space:normal;
   height:auto;
   line-height:1.25 !important;
-  min-height:36px !important;
+  min-height:var(--lib-directory-hit,36px) !important;
 }
 
 /* Short viewports need room for the sticky heading and several student rows.
