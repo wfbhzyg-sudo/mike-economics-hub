@@ -17,7 +17,7 @@ import {undoToast} from './workspace-undo.js';
 import {compatibleExam,examTargets,hasExamLink} from './exam-groups.js';
 import {assessmentCategories,categoryOf,isAssessmentCategory} from './assessment-category.js';
 import {assignmentInUnit} from './library-navigation.js';
-import {isSubject,subjectInfo,unitIdentity} from './subject-catalog.js';
+import {isSubject,unitIdentity} from './subject-catalog.js';
 import {audienceLabel} from './audience-picker.js';
 import {assignmentCourse,courseLabel,coursesFor,courseTabs,selectedCourse,rememberCourse,classKey,singleClassCourse} from './course-scope.js';
 import {studentQueue,assignmentOpensLater,publicationTime,byPublication} from './assignment-navigation.js';
@@ -66,10 +66,6 @@ export function createWorkspaceUI(ctx) {
   const teacher = () => state.user.role === "teacher";
   const section = (title, tone, content, action = "") =>
     `<section class="work-section" data-tone="${tone}"><header class="work-section-heading"><h2>${title}</h2>${action}</header><div class="work-section-body">${content}</div></section>`;
-  function studentSubject(a) {
-    const subject=assignmentCourse(a,state.classes);
-    return `<span class="subject-tag" data-subject="${subject}" data-subject-tone="${subjectInfo(subject)?.tone||'slate'}">${courseLabel(subject)}</span>`;
-  }
   function menu(a) {
     return `<button type="button" class="secondary row-more" aria-haspopup="dialog" data-more="${h(a.id)}" aria-label="更多操作：${h(a.title)}" title="更多作业操作">⋯</button>`;
   }
@@ -318,7 +314,7 @@ export function createWorkspaceUI(ctx) {
     );
   }
   const {studentSummaryMarkup, studentCard, mockCard} = createStudentAssignmentCards({
-    state, h, date, link, categoryBadge, studentSubject, publicationLabel
+    state, h, date, link, publicationLabel
   });
   function submissionButton(id,label) {
     return `<button type="button" class="primary" data-submission-preview="${h(id)}" aria-haspopup="dialog" aria-expanded="false">${label}</button>`;
