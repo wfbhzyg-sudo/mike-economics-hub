@@ -240,11 +240,22 @@ html[data-ui-mode] body[data-section=bank] #bank-list button.bank-pick {
   width:var(--cmd-height)!important;height:var(--cmd-height)!important;
   padding:0!important;border-radius:9px!important;
 }
-html[data-ui-mode] body[data-section=bank] #bank-filter-anchor .bank-seg button{
-  flex-shrink:0!important;white-space:nowrap!important;
+html[data-ui-mode] body[data-section=bank] #bank-filter-anchor .bank-seg[data-subject-switch] {
+  flex-wrap:wrap!important;gap:8px!important;
 }
-html[data-ui-mode] body[data-section=bank] #bank-filter-anchor .bank-seg {
-  overflow-x:auto!important;scroll-padding-inline:4px;
+html[data-ui-mode] body[data-section=bank] #bank-filter-anchor .bank-seg button {
+  white-space:normal!important;overflow-wrap:anywhere;
+}
+html[data-ui-mode] body[data-section=bank] #bank-filter-anchor [data-bank-subject] {
+  font-weight:600;background:none!important;box-shadow:none!important;border:0!important;
+}
+@media(max-width:680px){
+  html[data-ui-mode] body[data-section=bank] #bank-filter-anchor .bank-seg[data-subject-switch] {
+    display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,94px),1fr));
+  }
+  html[data-ui-mode] body[data-section=bank] #bank-filter-anchor .bank-seg button {
+    width:100%!important;min-width:0!important;min-height:44px!important;height:auto!important;
+  }
 }
 html body #main .v3-studio .v3-peek>span {
   display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;

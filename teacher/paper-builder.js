@@ -2,6 +2,7 @@ import {removeClosedDialog} from '../homework/workspace-dialogs.js';
 import {subjectInfo,unitCourse} from '../homework/subject-catalog.js';
 import {escapeHTML as h} from '../homework/search-text.js';
 import {automaticGradeReady} from '../homework/library-grading.js';
+import {libraryCourses} from '../homework/course-scope.js';
 import {bankStem} from './question-bank.js';
 import {makePaper,paperPool,replacement} from './balanced-paper.js';
 
@@ -11,13 +12,13 @@ const sorted=(a,b)=>a.localeCompare(b,'en',{numeric:true});
 const tally=(rows,field)=>rows.reduce((m,row)=>m.set(row[field],(m.get(row[field])||0)+1),new Map());
 
 export function openPaperBuilder({catalog,questions,initial,trigger,arrange}){
-  const units=catalog.units.filter(u=>!u.archived&&subjectInfo(unitCourse(u)));
-  const courses=[...new Set(units.map(unitCourse))];
+  const units=catalog.units.filter(u=>!u.archived&&unitCourse(u));
+  const labels=libraryCourses(units),courses=[...labels.keys()];
   const dlg=document.createElement('dialog');dlg.className='tw-dialog paper-builder';
   dlg.setAttribute('aria-labelledby','builder-title');
   dlg.innerHTML=`<header><h2 id="builder-title">一键组卷</h2><button type="button" class="tw-button tw-small" data-close>关闭</button></header>
     <form data-config><div class="pb-scroll"><div class="pb-settings">
-    <label>学科<select name="course">${courses.map(c=>`<option value="${h(c)}">${h(subjectInfo(c).label)}</option>`).join('')}</select></label>
+    <label>学科<select name="course">${courses.map(c=>`<option value="${h(c)}">${h(labels.get(c))}</option>`).join('')}</select></label>
     <label>题型<select name="kind"><option value="choice">MCQ 选择题</option><option value="short">FRQ 简答题</option><option value="mixed">MCQ + FRQ</option></select></label>
     <label>总题数<input name="total" type="number" min="1" step="1" required value="20" inputmode="numeric"></label>
     <label data-mix hidden>其中 FRQ<input name="frq" type="number" min="1" step="1" value="2" inputmode="numeric"></label></div>
@@ -58,10 +59,12 @@ export function openPaperBuilder({catalog,questions,initial,trigger,arrange}){
     }
   }
   function settings(){
+    const hasSkills=!!$('[data-weight]');
+    if(!hasSkills)f.custom.checked=false;
     const mixed=f.kind.value==='mixed',mcq=f.kind.value!=='short',custom=mcq&&f.custom.checked;
     $('[data-mix]').hidden=!mixed;f.frq.disabled=!mixed;f.frq.max=String(Math.max(1,f.total.valueAsNumber-1));
     f.total.min=mixed?'2':'1';$('[data-unit-frq]').hidden=f.kind.value==='choice';
-    $('[data-skills]').hidden=!mcq;$('[data-weights]').hidden=!custom;
+    $('[data-skills]').hidden=!mcq||!hasSkills;$('[data-weights]').hidden=!custom;
     const inputs=[...dlg.querySelectorAll('[data-weight]')];for(const i of inputs){i.disabled=!custom;i.required=custom;}
     const summary=$('[data-weight-summary]');
     summary.textContent=custom?'合计 '+inputs.reduce((n,i)=>n+(i.valueAsNumber||0),0)+'%':'自动均衡 · 优先选有 Skill 标记的题';
@@ -116,7 +119,7 @@ export function openPaperBuilder({catalog,questions,initial,trigger,arrange}){
     const body=preview.querySelector('.pb-scroll'),pos=body.scrollTop;
     paper[i]=next;previewPaper();body.scrollTop=pos;dlg.querySelector('[data-swap="'+i+'"]').focus({preventScroll:true});$('[data-notice]').textContent='已更换第 '+(i+1)+' 题。';
   };
-  $('[data-use]').onclick=()=>arrange(paper.map(r=>r.q),subjectInfo(f.course.value).label+' · '+spec.count+' 题练习');
+  $('[data-use]').onclick=()=>arrange(paper.map(r=>r.q),labels.get(f.course.value)+' · '+spec.count+' 题练习');
   $('[data-close]').onclick=()=>dlg.close();
   const leave=()=>dlg.close();
   window.addEventListener('hashchange',leave,{once:true});

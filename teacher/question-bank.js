@@ -8,7 +8,7 @@ export function draftKey(userId) {
   return 'teacher:question-bank:v1:'+userId;
 }
 
-export function readBankDraft(storage, userId, questions) {
+export function readBankDraft(storage, userId, questions, courses) {
   let record;
   try { record=JSON.parse(storage.getItem(draftKey(userId))); } catch {}
   const byId=new Map(questions.map(q=>[q.id,q]));
@@ -17,7 +17,7 @@ export function readBankDraft(storage, userId, questions) {
     if(byId.has(id)) selected.set(id,byId.get(id));
   }
   const filters=record?.filters||{};
-  return {selected,course:isSubject(filters.course)?filters.course:'all',
+  return {selected,course:(courses?courses.has(filters.course):isSubject(filters.course))?filters.course:'all',
     topicEnd:typeof filters.topicEnd==='string'?filters.topicEnd:'',
     accuracySort:['asc','desc'].includes(filters.accuracySort)?filters.accuracySort:'',
     maxAccuracy:accuracyLimits.includes(Number(filters.maxAccuracy))?String(filters.maxAccuracy):'',

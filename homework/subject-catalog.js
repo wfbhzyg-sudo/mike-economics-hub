@@ -28,6 +28,7 @@ const names = subjects.flatMap(subject=>[...new Set([subject.id,subject.label,su
 const exact = new Map(names.map(({name,id})=>[name,id]));
 export function namedSubject(value) {
   const text=String(value??'').trim().toLowerCase();
+  if(/^apes$/i.test(text)&&byId.has('environmental-science'))return 'environmental-science';
   if(exact.has(text))return exact.get(text);
   if(!text)return '';
   const found=names.filter(({name})=>text.includes(name));
