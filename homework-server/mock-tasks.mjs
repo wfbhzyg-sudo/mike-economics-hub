@@ -22,7 +22,7 @@ export async function studentMocks(db,user){
   return rows.map(t=>{
     const progress=byId.get(currentId(t,user.id))||null;
     const effective=progress?.status==='submitted'?progress:byId.get(originalId(t,user.id));
-    const unitIds=[...new Set((t.topicIds||[]).map(topicUnitNumber).filter(Boolean).map(n=>t.course+'-unit-'+n))];
+    const unitIds=[...new Set((t.topicIds||[]).map(id=>topicUnitNumber(id,t.course)).filter(Boolean).map(n=>t.course+'-unit-'+n))];
     return {...rules(t,user.id),unitIds,progress,gradedAttemptId:effective?.status==='submitted'&&Number.isFinite(effective.total)?effective.id:null};
   });
 }
@@ -62,7 +62,7 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
       assert(candidates.length>=b.questionCount,'当前可用 '+candidates.length+' 题，请降低题量或扩大已开放章节');
       const pool=b.mode==='common'?drawPaper({questions:candidates,topicIds,count:b.questionCount}):candidates;
       // Store only references for candidate selection. Each opened paper freezes its own answer key.
-      await db.put('assigned-mock-pool',{id:taskId+':pool',items:pool.map(q=>({id:q.id,topic:q.topic,relatedTopics:q.relatedTopics,unitId:q.unitId,version:q.version||1,number:q.number,source:q.source}))},c);
+      await db.put('assigned-mock-pool',{id:taskId+':pool',items:pool.map(q=>({id:q.id,topic:q.topic,relatedTopics:q.relatedTopics,unitId:q.unitId,version:q.version||1,number:q.number,source:q.source,cedPaper:q.cedPaper}))},c);
       await db.put('assigned-mock-roster',{id:taskId+':roster',students:members.map(s=>({id:s.id,name:s.name}))},c);
       await db.put(kind,{id:taskId,type:kind,teacherId:ctx.user.id,title:b.title.trim(),classId:cls.id,course:b.course,topicIds,mode:b.mode,level:b.level,
         questionCount:b.questionCount,timeLimitMinutes:b.timeLimitMinutes,deadlineRule:b.deadlineRule,dueAt:new Date(b.dueAt).toISOString(),
@@ -166,7 +166,7 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
       const images=await db.getMany([...new Set(records.flatMap(q=>q.questionImages||[]))],c);
       const valid=new Set(images.filter(f=>f.mime?.startsWith('image/')&&['library','question'].includes(f.purpose)).map(f=>f.id));
       const questions=drawn.map(ref=>{
-        const q=byId.get(ref.id);assert(q&&q.unitId===ref.unitId&&String(q.version||1)===String(ref.version)&&questionEligible(q,{unit:byUnit.get(q.unitId),imageExists:id=>valid.has(id)}),'题库已调整，请老师重新布置本次模考',409);return q;
+        const q=byId.get(ref.id);assert(q&&q.unitId===ref.unitId&&String(q.version||1)===String(ref.version)&&questionEligible(q,{assigned:true,unit:byUnit.get(q.unitId),imageExists:id=>valid.has(id)}),'题库已调整，请老师重新布置本次模考',409);return q;
       });
       checkWindow();
       const started=Date.now(),attempt=makeAttempt(user,{...policy,timerMode:'countdown',topicIds:task.topicIds},questions,attemptId);

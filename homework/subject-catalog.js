@@ -44,7 +44,9 @@ export function unitIdentity(value) {
   return m&&validCourseCode(m[1])&&Number(m[2])<=(byId.get(m[1])?.units??999)?{course:m[1],number:Number(m[2])}:null;
 }
 export const unitCourse=value=>unitIdentity(value)?.course||'';
-export function topicUnitNumber(id) {
+export function topicUnitNumber(id, course = '') {
+  // Psychology's Unit 0 research methods topic lives in the first released unit.
+  if (course === 'psychology' && id === '0.1') return 1;
   const m=/^([1-9]\d{0,2})\.\d{1,3}$/.exec(id||'');
   return m?Number(m[1]):null;
 }

@@ -37,10 +37,9 @@ export function matchingMistakes(groups, matches) {
 export function mistakeTopic(row) {
   const reference = row.lessonReference;
   const topic = reference?.topic || row.topic;
-  if (!topicUnitNumber(topic)) return '';
-  const unit = reference?.unit || row.libraryUnit || '';
-  const identity=unitIdentity(unit);
-  return identity && identity.number !== topicUnitNumber(topic) ? '' : topic;
+  const identity=unitIdentity(reference?.unit || row.libraryUnit);
+  const number=topicUnitNumber(topic,identity?.course || row.course);
+  return number && (!identity || identity.number === number) ? topic : '';
 }
 
 export function mistakeTopicOptions(scoped) {

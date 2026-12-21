@@ -74,10 +74,10 @@ export function publicOptionText(question) {
 }
 
 
-export function questionEligible(question, {unit, imageExists} = {}) {
+export function questionEligible(question, {unit, imageExists, assigned = false} = {}) {
   if (!question || question.status !== 'ready' || question.questionVisualStatus === 'incomplete') return false;
   if (question.type !== 'choice') return false;
-  if (question.duplicateOf || question.canonicalQuestionId) return false;
+  if (question.duplicateOf || question.canonicalQuestionId || (!assigned && question.cedDuplicateOf)) return false;
   if (Array.isArray(question.reviewFlags) && question.reviewFlags.length) return false;
   if (question.collection === 'exam') return false;
   if (!unit || question.unitId !== unit.id) return false;
@@ -93,6 +93,8 @@ export function questionEligible(question, {unit, imageExists} = {}) {
 }
 
 export function fingerprint(question) {
+  // Progress checks in different units can share both the source title and number.
+  if (question.cedPaper && question.id) return JSON.stringify([unitCourse(question.unitId), 'ced', question.cedDuplicateOf || question.id]);
   const base = [question.source || '', question.number || ''].join('|');
   return base.trim() === '|' ? String(question.id || '') : JSON.stringify([unitCourse(question.unitId),base]);
 }
@@ -130,11 +132,12 @@ export function buildCatalog({units, questionsByUnit, course, includeEmpty = fal
   const result = [];
   for (const unit of units) {
     if (wanted && courseOf(unit) !== wanted) continue;
+    const eligible = (questionsByUnit[unit.id] || []).filter(q => questionEligible(q, {unit}));
     const topics = (unit.topics || []).map((topic) => {
-      const count = new Set((questionsByUnit[unit.id] || []).filter((q) => questionHasTopic(q,topic.id) && q.status === 'ready' && q.type === 'choice' && !q.duplicateOf && !q.canonicalQuestionId && q.collection !== 'exam').map(fingerprint)).size;
+      const count = new Set(eligible.filter(q => questionHasTopic(q, topic.id)).map(fingerprint)).size;
       return {id: topic.id, name: topic.name || topic.id, title: topic.title || '', count, bookself: topic.bookself || ''};
     });
-    const total = new Set((questionsByUnit[unit.id] || []).filter(q=>q.status==='ready'&&q.type==='choice'&&!q.duplicateOf&&!q.canonicalQuestionId&&q.collection!=='exam'&&topics.some(t=>questionHasTopic(q,t.id))).map(fingerprint)).size;
+    const total = new Set(eligible.map(fingerprint)).size;
     if (!total && !includeEmpty) continue;
     result.push({unitId: unit.id, title: unit.title || unit.id, course: courseOf(unit), topics, questionCount: total});
   }
@@ -148,7 +151,8 @@ export function validateCreate(body, {allowedTopics} = {}) {
   if (!isSubject(course)&&!Array.from(allowedTopics||[]).some(key=>key.startsWith(course+':'))) throw new PracticeError(400, '请选择有效学科');
   if (!Array.isArray(body?.topicIds) || !body.topicIds.length) throw new PracticeError(400, '请至少选择一个章节');
   const topicIds = [...new Set(body.topicIds.map((id) => String(id)))];
-  if (topicIds.length > 80) throw new PracticeError(400, '一次最多选择 80 个章节');
+  // The released course is the bound for a scoped request (APES has 99 topics).
+  if (!allowedTopics && topicIds.length > 80) throw new PracticeError(400, '一次最多选择 80 个章节');
   if (allowedTopics) {
     const unknown = topicIds.filter((id) => !allowedTopics.has(`${course}:${id}`));
     if (unknown.length) throw new PracticeError(403, '所选章节不在可练习范围内');

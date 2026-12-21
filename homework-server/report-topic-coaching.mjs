@@ -1,3 +1,4 @@
+import {topicUnitNumber} from '../homework/subject-catalog.js';
 import {lessonFocus} from '../homework/lesson-focus.js';
 import {igcseLessonFocus} from '../homework/igcse-lesson-focus.js';
 
@@ -60,7 +61,7 @@ function describeTopic(course,t){
 }
 
 export function topicEvidence(c){
-  const topics=(c.chapters?.topics||[]).filter(t=>typeof t.id==='string'&&t.count>=3&&t.possible>0&&Number.isFinite(t.earned)&&t.unit===c.course+'-unit-'+t.id.split('.')[0])
+  const topics=(c.chapters?.topics||[]).filter(t=>typeof t.id==='string'&&t.count>=3&&t.possible>0&&Number.isFinite(t.earned)&&t.unit===c.course+'-unit-'+topicUnitNumber(t.id,c.course))
     .map(t=>describeTopic(c.course,t)).filter(Boolean);
   const improved=topics.find(t=>t.change==='improved');
   const strong=topics.filter(t=>t.rate>=.8&&t.change!=='revisit').sort((a,b)=>b.rate-a.rate||b.count-a.count)[0];

@@ -44,7 +44,7 @@ export function checkContent(batch,baseline={},courses=[]) {
     check(unit&&identity,'单元不存在或未登记 · '+id);
     const topics=new Set();
     for(const t of unit.topics){
-      check(t&&topicUnitNumber(t.id)===identity.number&&!topics.has(t.id),'章节编号重复或不属于单元 · '+id+' / '+t?.id);
+      check(t&&topicUnitNumber(t.id,identity.course)===identity.number&&!topics.has(t.id),'章节编号重复或不属于单元 · '+id+' / '+t?.id);
       topics.add(t.id);
     }
     topicsByUnit.set(id,topics);
