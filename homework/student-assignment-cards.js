@@ -1,9 +1,10 @@
-import {learnerCardModel,renderAssignmentCard} from './assignment-card-template.js';
+import {learnerCardMeta,learnerCardModel,renderAssignmentCard} from './assignment-card-template.js';
 import {deadlineText} from './late-window.js';
 import {progressLabel} from './student-agenda.js';
 import {mockStatus} from './mock-tasks.js';
 import {scoreMaximum} from './score-entry.js';
-import {subjectInfo} from './subject-catalog.js';
+import {assignmentCourse} from './course-scope.js';
+import {categoryOf} from './assessment-category.js';
 import {studentAssignmentAction} from './assignment-navigation.js';
 import {highlightText} from './search-text.js';
 import {assignmentState, correctionCounts} from './learning-model.js';
@@ -18,7 +19,7 @@ const statusStage = new Map([
   ['已出分','done'], ['已录分','done'],
 ]);
 
-export function createStudentAssignmentCards({state, h, date, link, categoryBadge, studentSubject, publicationLabel}) {
+export function createStudentAssignmentCards({state, h, date, link, publicationLabel}) {
   function studentSummaryMarkup(assignments=state.assignments) {
     const now = Date.now();
     const week = assignments.filter((a) => {
@@ -78,12 +79,14 @@ export function createStudentAssignmentCards({state, h, date, link, categoryBadg
     if(info.zeroRetryOf&&!info.draft&&!action.resume)action.label='零分可重做';
     const title = action.target ? link(action.target, highlightText(a.title, state.assignmentSearch), "card-title") : `<span class="card-title">${highlightText(a.title, state.assignmentSearch)}</span>`;
     return assignmentCard({id:a.id,kind:offline?"offline":a.format||"upload",key:info.key, dueAt:a.dueAt, title, label:action.label,
-      categoryBadge:offline?'<span>线下成绩</span>':categoryBadge(a),subjectBadge:studentSubject(a),scheduleMeta:publicationLabel(a,true)+'<span>'+due+'</span>',detail,
+      subject:assignmentCourse(a,state.classes),category:offline?{id:'offline',label:'线下成绩'}:categoryOf(a),
+      publication:publicationLabel(a,true),deadline:due,detail,
       target:action.target, action:action.action});
   }
-  function assignmentCard({label,phase=label,target,action,...model}) {
+  function assignmentCard({label,phase=label,target,action,subject,category,publication,deadline,...model}) {
     const status='<span class="ui-flow-status" data-stage="'+(statusStage.get(phase)||model.key)+'">'+h(label)+'</span>';
     return renderAssignmentCard(learnerCardModel({...model,status,
+      ...learnerCardMeta({subject,category,publication,deadline},h),
       action:target?link(target,action,'primary'):'',tint:model.key==='todo'&&cardTint(model)}),h);
   }
   function mockCard(mock,agendaTask) {
@@ -93,11 +96,9 @@ export function createStudentAssignmentCards({state, h, date, link, categoryBadg
     const label=graded?'已出分':mock.retake?'个人补考 · '+phase:phase;
     const key=graded||mock.progress?.status==='submitted'?'done':phase==='未开考已截止'?'closed':'todo';
     const action=agendaTask?.action || (key==='done'?'查看结果':phase==='进行中'?'继续作答':'查看模考');
-    const subject=subjectInfo(mock.course);
-    const subjectBadge=`<span class="subject-tag" data-subject-tone="${h(subject?.tone||'slate')}">${h(subject?.label||mock.course)}</span>`;
     const details=[mock.questionCount?mock.questionCount+' 题':'',mock.timeLimitMinutes?mock.timeLimitMinutes+' 分钟':'',agendaTask?progressLabel(agendaTask):''].filter(Boolean);
-    return assignmentCard({id:mock.id,kind:'mock',key,dueAt:mock.dueAt,title:link(target,highlightText(mock.title,state.assignmentSearch),'card-title'),label,phase:graded?label:phase,subjectBadge,
-      categoryBadge:'<span class="assessment-badge" data-category="homework">闭卷模考</span>',scheduleMeta:'<span>截止 '+date(mock.dueAt)+'</span>',
+    return assignmentCard({id:mock.id,kind:'mock',key,dueAt:mock.dueAt,title:link(target,highlightText(mock.title,state.assignmentSearch),'card-title'),label,phase:graded?label:phase,
+      subject:mock.course,category:{id:'homework',label:'闭卷模考'},deadline:deadlineText(mock,date),
       detail:'<p class="card-progress">'+h(details.join(' · '))+'</p>',target,action});
   }
   return {studentSummaryMarkup, studentCard, mockCard};

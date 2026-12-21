@@ -844,6 +844,60 @@ body[data-student-v2] #task-workspace .assignment-card .card-meta {
   color: #546a7b;
 }
 
+/* Keep the two labels together. Only the schedule moves below them on narrow cards. */
+body[data-student-v2] #task-workspace .card-meta .work-badges {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 5.5em;
+  gap:5px;
+  width:fit-content;
+  min-width:min(100%,13em);
+  max-width:100%;
+  font-size:12px;
+}
+
+body[data-student-v2] #main .v2-focus small {
+  flex:none;
+  max-width:25%;
+  min-width:min(7.08em,25%);
+  font-size:12px;
+}
+
+body[data-student-v2] #main .v2-focus small .subject-tag,
+body[data-student-v2] #task-workspace .work-badges :is(.subject-tag,.assessment-badge) {
+  display:flex;
+  align-self:center;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  height:auto;
+  min-height:22px;
+  padding:3px 5px;
+  box-sizing:border-box;
+  border-radius:5px;
+  text-align:center;
+  font-size:inherit;
+  font-weight:650;
+  line-height:1.35;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+
+body[data-student-v2] #task-workspace .assessment-badge[data-category="offline"] {
+  background:#edf1f5;
+  color:#42576a;
+}
+
+body[data-student-v2] #task-workspace .card-meta .work-schedule {
+  display:flex;
+  flex-wrap:wrap;
+  min-width:0;
+  gap:3px 10px;
+  align-items:baseline;
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+
 body[data-student-v2] #task-workspace .assignment-card .card-score,
 body[data-student-v2] #task-workspace .assignment-card .card-progress {
   grid-area: score;
@@ -1956,7 +2010,7 @@ html[data-ui-mode="tablet"] body[data-student-v2] .correction-workspace {
   }
 
   body[data-student-v2] #main #task-workspace .assignment-card .ui-flow-status {
-    align-self: start;
+    align-self: center;
     justify-self: end;
     width: calc(6em + 15px);
     font-size: 12px;
@@ -2253,7 +2307,7 @@ html[data-ui-mode="phone"] body[data-student-v2] #main #task-workspace .assignme
 }
 
 html[data-ui-mode="phone"] body[data-student-v2] #main #task-workspace .assignment-card .ui-flow-status {
-  align-self: start;
+  align-self: center;
   justify-self: end;
   width: calc(6em + 15px);
   font-size: 12px;
@@ -2676,6 +2730,9 @@ body[data-student-v2] #task-workspace .card-feedback .card-correct:hover {text-d
     column-gap:12px!important;
   }
   body[data-student-v2] #main #task-workspace .assignment-grid .assignment-card:has(.card-points):not(:has(.card-feedback)) .card-score {grid-row:1/3}
+}
+@container work-list (max-width:480px) {
+  body[data-student-v2] #task-workspace .card-meta .work-schedule {flex-basis:100%}
 }
 @container work-list (max-width:679px) {
   body[data-student-v2] #main #task-workspace .assignment-grid .assignment-card:has(.card-points) {

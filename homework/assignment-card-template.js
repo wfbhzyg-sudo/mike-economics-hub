@@ -1,11 +1,25 @@
 import {courseLabel} from './course-scope.js';
 import {subjectInfo} from './subject-catalog.js';
 
+export function subjectTag(subject,h) {
+  return '<span class="subject-tag" data-subject="'+h(subject)+'" data-subject-tone="'+h(subjectInfo(subject)?.tone||'slate')+'">'+h(courseLabel(subject))+'</span>';
+}
+
+// All student formats use the same subject, type and time slots. Only the publication
+// date is markup (from publicationLabel). No placeholder for an unrecorded date.
+export function learnerCardMeta({subject,category,publication='',deadline},h) {
+  return {
+    subjectBadge:subjectTag(subject,h),
+    categoryBadge:'<span class="assessment-badge" data-category="'+h(category.id)+'">'+h(category.label)+'</span>',
+    scheduleMeta:publication+'<span>'+h(deadline)+'</span>',
+  };
+}
+
 // HTML slots are rendered by the existing escaped link / badge helpers.
 // Keep raw labels and identifiers out of those slots.
 export function managementCardModel({id,kind,subject,title,badges,meta,timing,stats,phoneStats,actions,more},h) {
   return {id,kind,title,management:true,
-    subjectBadge:'<span class="subject-tag" data-subject="'+h(subject)+'" data-subject-tone="'+h(subjectInfo(subject)?.tone||'slate')+'">'+h(courseLabel(subject))+'</span>',
+    subjectBadge:subjectTag(subject,h),
     categoryBadge:badges,scheduleMeta:meta,timing,statusMetrics:[stats],phoneStats,
     primaryAction:actions,secondaryActions:more?[more]:[]};
 }

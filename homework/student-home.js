@@ -1,5 +1,5 @@
 import {progressLabel} from './student-agenda.js';
-import {courseLabel} from './course-scope.js';
+import {subjectTag} from './assignment-card-template.js';
 import {studyReportMarkup} from './study-report-markup.js';
 import {classKey} from './course-scope.js';
 import {studentHomeSummary} from './student-home-model.js';
@@ -61,7 +61,7 @@ export function studentFocusMarkup({state,h,link,date,now=Date.now()}){
   if(!item || !(item.rank<=2 || item.answered || (item.dueAt && Date.parse(item.dueAt)-now<=DAY)))return '';
   const timing = item.dueAt ? dueLabel(item, now).split(' · ') : [item.reason];
   const meta = [progressLabel(item), ...timing].filter(Boolean).map(part => '<span>' + h(part) + '</span>').join(' ');
-  return '<aside class="v2-focus"><small>'+h(courseLabel(item.course))+'</small><strong>'+h(item.title)+'</strong><span>'+meta+'</span>'+link(item.target,item.action,'primary')+'</aside>';
+  return '<aside class="v2-focus"><small>'+subjectTag(item.course,h)+'</small><strong>'+h(item.title)+'</strong><span>'+meta+'</span>'+link(item.target,item.action,'primary')+'</aside>';
 }
 
 function trail(summary, h) {
