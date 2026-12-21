@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 import {randomInt, randomUUID} from 'node:crypto';
 import {assert} from './validation.mjs';
 import {notifyLessonChange} from './closed-book.mjs';
@@ -258,12 +259,44 @@ export function liveService({db,files,library}){
     if(result.changed!==false)notify(sid,privateUpdate);
     return result.r;
   }
-  async function command(r,c,b,user,remote,order){
+  // A cursor acknowledgement can advance the desk revision without changing the material.
+  const identity=m=>JSON.parse(JSON.stringify({...m,id:null,desk:m.desk&&{id:m.desk.id,list:m.desk.list}}));
+  const samePage=(a,b)=>isDeepStrictEqual(identity(a),identity(b));
+  async function preflight(room,b,user,remote,order){
+    const action=b.action;
+    if(!['rank','rankAt','show','prepare','ask','again','return'].includes(action)||b.op&&room.lastOp===b.op)return;
+    assert(room.teacherId===user.id&&room.cls===b.cls,'请返回当前教学班',403);
+    assert(remote&&remote===room.remote&&room.version===b.version,'课堂内容已变化，请确认当前画面',409);
+    const existing=action==='again'?room.round?.paper:action==='return'?room.position:
+      action==='ask'&&!b.ref?(b.current?room.position:room.prepared):null;
+    if(action==='return'&&!existing)return;
+    const ref=action==='rank'?rankedRef(order,0):action==='rankAt'?rankedRef(room.reviewOrder,b.cursor):existing?.ref||b.ref;
+    if(!existing&&action==='show'&&ref?.kind==='slide'&&String(ref.file).startsWith('interactive:'))return;
+    const m=await material({db,library,room,user},ref);
+    if(existing)assert(samePage(existing,m),'原材料已更新，请重新选题',409);
+    if(['ask','again','prepare'].includes(action))assert(m.correct,'请选择已核对的单选题');
+    // Fetch and decode before taking the room lock. Recheck authorization in the transaction.
+    try{
+      for(let i=0;i<m.images.length;i++){
+        const {data}=await displayBytes(db,files,m,i);
+        if(m.kind!=='slide'){
+          const {default:sharp}=await import('sharp');
+          await sharp(data,{limitInputPixels:30000000,failOn:'error'}).resize(1,1).toBuffer();
+        }
+      }
+    }catch{
+      assert(false,m.kind==='slide'?'无法读取第 '+m.page+' 页，原画面已保留':'题面图片不可用，原画面已保留',422);
+    }
+    return m;
+  }
+  async function command(r,c,b,user,remote,order,ready){
     assert(r.teacherId===user.id&&b.cls===r.cls,'请返回当前教学班',403);
     assert(remote&&(remote===r.remote||b.action==='takeover'),'控制权已移交，请重新接管',409);
     if(b.op&&r.lastOp===b.op)return false;
     assert(b.version===r.version,'课堂内容已变化，请确认当前画面',409);
     const ctx={db,library,room:r,user};
+    const latest=ready&&await material(ctx,ready.ref,c);
+    if(ready)assert(samePage(ready,latest),'原材料已更新，请重新选题',409);
     const action=b.action;
     if(['show','rank','rankAt','lobby','ask','again','end','return'].includes(action)){
       r.showReviewStats=false;delete r.projection;delete r.pick;
@@ -304,12 +337,12 @@ export function liveService({db,files,library}){
       const plan=action==='rank'?order:r.reviewOrder;
       const cursor=action==='rank'?0:b.cursor;
       const ref=rankedRef(plan,cursor);
-      r.position=await material(ctx,ref,c);
+      r.position=latest||await material(ctx,ref,c);
       r.reviewOrder={...plan,cursor};
       r.phase='review';r.paused=false;
     }else if(action==='show'||action==='prepare'){
       assert(!r.round,'请先结束当前随堂练',409);
-      const m=await material(ctx,b.ref,c);
+      const m=latest||await material(ctx,b.ref,c);
       if(action==='prepare'){
         assert(m.correct,'请选择有可靠答案的单选题');r.prepared=m;await practiceCursor(r,c,m);
       }else{
@@ -324,7 +357,7 @@ export function liveService({db,files,library}){
         paper=r.round.paper;attempt=r.round.attempt+1;await saveRound(r,c);previous=r.summary.at(-1);
       }else{
         assert(!r.round&&!r.paused,'请先返回讲授画面');
-        paper=b.ref?await material(ctx,b.ref,c):b.current?r.position:r.prepared;
+        paper=b.ref?latest:b.current?r.position:r.prepared;
         assert(paper?.correct,'请选择已核对的单选题');
         r.prepared=null;
       }
@@ -529,7 +562,8 @@ export function liveService({db,files,library}){
         assert(b.cls===room.cls&&remote&&room.remote===remote&&!room.round&&room.version===b.version,'请返回当前课堂重试',409);
         order=await reviewOrder({db,user,library,room},b.ref,b.limit??null,availableStudents);
       }
-      const r=await transact(sid,(r,c)=>command(r,c,b,user,remote,order));
+      const ready=await preflight(room,b,user,remote,order);
+      const r=await transact(sid,(r,c)=>command(r,c,b,user,remote,order,ready));
       return send(r.ended?{...ended(),summary:r.summary}:snapshot(r,role,uid,remote));
     }
     if(op==='submit'&&post&&role==='student'){
