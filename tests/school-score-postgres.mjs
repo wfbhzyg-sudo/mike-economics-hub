@@ -1,3 +1,4 @@
+import {attemptIdFor,receiptIdFor} from '../homework-server/self-practice-model.mjs';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -81,4 +82,64 @@ try {
  console.log('Explicit release in fixture: new homework posted; historical correction moved 8 to 9 exactly once.');
  console.log('Paused mode: publish, correction approval, reversal and repeated polling verified without contacting school.');
  console.log('Isolated cloud worker + PostgreSQL + school request adapter: 5 cycles verified, 1 item created, 3 writes');
+ // A second, explicitly enabled teacher with an isolated school course.
+ const teacherId='MOCK',from='2025-01-01T16:00:00.000Z',opt=JSON.stringify({teacherId,from});
+ await db.query("INSERT INTO homework.school_score_policy VALUES($1,$2,false)",[teacherId,from]);
+ for(const studentId of ['A','B','C'])await put('school-enrollment-link',{id:'link'+studentId,studentId,teacherId,classId:'M',
+   schoolOrigin:origin,schoolStudentId:'school'+studentId,schoolCourseId:'7',audience:'class'});
+ const task={type:'assigned-mock',id:'assigned-mock:'+'a'.repeat(64),teacherId,classId:'M',course:'micro',title:'自主模考',mode:'common',
+   questionCount:20,createdAt:from,dueAt:'2025-01-03T16:00:00.000Z'};
+ const second={...task,id:'assigned-mock:'+'b'.repeat(64),mode:'personal',createdAt:'2025-01-01T17:00:00.000Z',questionCount:60};
+ for(const t of [task,second,...[{createdAt:'2025-01-01T15:59:59.999Z'},{teacherId:'other'},{createdAt:'2025-01-01T19:00:00.000Z',dueAt:'2099-01-01T00:00:00.000Z'},
+    {title:'专用测试'},{classId:'no-course'}].map((v,i)=>({...task,...v,id:'assigned-mock:'+String(i).repeat(64)}))])await put('assigned-mock',t);
+ async function exam(t,s,n){
+   const id=attemptIdFor(s,'assigned/'+t.id),receiptId=receiptIdFor(id);
+   const base={id,taskId:t.id,course:t.course,studentId:s};
+   if(n===null)return put('self-practice-attempt',{...base,status:'active'});
+   const questions=Array.from({length:t.questionCount},(_,k)=>({id:'q'+k,answer:'A'})),submittedAt=t.dueAt;
+   const result={total:n,maxPoints:t.questionCount};
+   await put('self-practice-attempt',{...base,status:'submitted',questions,result,receiptId,submittedAt,
+     answers:Object.fromEntries(questions.slice(0,n).map(q=>[q.id,'a']))});
+   await put('self-practice-receipt',{id:receiptId,attemptId:id,studentId:s,submittedAt,...result});
+ }
+ await exam(task,'A',19);await exam(task,'B',null);await exam(task,'trial',20);await exam(second,'A',59);await exam(second,'B',0);
+ const ledger={course_offered:{id:7,course:'AP Micro Economic 1'},types:[{name:'Homework',id:1}],items:[],
+   rows:['schoolA','schoolB','schoolC'].map(student_id=>({student_id,records:[]}))};
+ let reads=0,writes=0;
+ const school={verify:async()=>{},book:async course=>{assert.equal(course,'7');reads++;return structuredClone(ledger);},
+   create:async(course,item)=>{
+     assert.equal(course,'7');assert.equal(item.record_date,'2025-01-02');assert.equal(item.due_date,'2025-01-04');
+     assert.equal(item.type_id,1);assert.equal(item.weight,1);
+     const id=100+ledger.items.length;ledger.items.push({...item,id,course_offered_id:7,etag:'v1'});return {id};
+   },put:async(id,body)=>{
+     const item=ledger.items.find(x=>x.id===id);assert.equal(item.etag,body.etag);item.etag+='v';writes++;
+     for(const r of body.records){
+       const s=ledger.rows.find(v=>v.student_id===r.student_id);
+       assert(!s.records.some(x=>x.score_item_id===id));s.records.push({score_item_id:id,points:r.points});
+     }
+   }};
+ async function cycle(setting){
+   await db.query('SET ROLE homework_app');
+   try {await runCloudCycle(db,school,teacherId,setting);}
+   finally {await db.query('RESET ROLE');}
+ }
+ await cycle(opt);
+ await db.query('UPDATE homework.school_score_policy SET writes_allowed=true WHERE teacher_id=$1',[teacherId]);
+ await cycle(undefined);await cycle(JSON.stringify({teacherId:'other',from}));assert.equal(reads,0);
+ await cycle(opt);
+ const statuses=async()=>(await db.query("SELECT result FROM homework.school_score_sync WHERE config->>'teacherId'=$1",[teacherId])).rows.map(r=>r.result);
+ const initial=await statuses();assert.equal(initial.length,2);assert.equal(initial.filter(s=>s.complete).length,1,JSON.stringify(initial));
+ const column=max=>{
+   const item=ledger.items.find(i=>i.max_points===max);
+   assert.equal(item.title,'微观自主模考 2025-01-02'+(max===60?'（2）':''));
+   return ledger.rows.map(r=>r.records.find(x=>x.score_item_id===item.id)?.points);
+ };
+ assert.deepEqual(column(20),[21,undefined,undefined]);assert.deepEqual(column(60),[62,0,undefined]);
+ const waiting=reads;await cycle(opt);assert.equal(reads,waiting);
+ await exam(task,'B',16);
+ await cycle(undefined);assert.equal(writes,2);
+ await cycle(opt);assert.deepEqual(column(20),[21,18,undefined]);assert.equal(writes,3);
+ const done=reads;await cycle(opt);assert.equal(reads,done);assert.equal(ledger.items.length,2);
+ assert((await statuses()).every(s=>s.complete));
+ console.log('Assigned mock opt-in, dates, scope, zero, bonus cap, delayed settlement, idempotency and idle polling passed.');
 }finally{await db.end();}
