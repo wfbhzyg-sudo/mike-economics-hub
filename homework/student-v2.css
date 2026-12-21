@@ -1251,10 +1251,6 @@ body[data-student-v2] [aria-current=page] > .v2-mastery {color:#9fe9d8}
     max-height: min(75dvh, calc(100cqh - 64px));
   }
 }
-@media(max-width:520px) {
-  body[data-student-v2] .lib-tabs {display:grid;grid-template-columns:1.6fr 1fr 1fr 1.3fr 1.6fr;gap:0}
-  body[data-student-v2] .lib-tabs button {padding-inline:0;min-width:0;min-height:var(--ui-touch-size,44px)}
-}
 body[data-student-v2] #main .book-hub-bar {flex-wrap:wrap}
 body[data-student-v2] #main .book-start {margin-left:auto;min-height:42px}
 body[data-student-v2] #main :is(.book-tabs,.study-bookmarks .mistake-views) {

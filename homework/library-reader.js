@@ -76,8 +76,8 @@ export async function mountLibraryReader(root,{resource:r,unitId,topic,kind,proj
    if(stopped||generation!==renderVersion){nextInk?.destroy();frame.remove();return;}
    const oldInk=ink;oldInk?.checkpoint();void oldInk?.save().catch(()=>toast('上一页批注尚未同步，本机草稿已保留'));
    oldInk?.destroy();activeFrame?.remove();ink=nextInk;activeFrame=frame;frame.classList.remove('lib-preparing');page=n;requested=n;
-   area.scrollTop=restore?(saved?.offset||0):0;area.scrollLeft=0;stage.style.setProperty('--reader-zoom',zoom);stage.classList.toggle('zoom',zoom>1);
-   const zoomButton=$('[data-zoom]');zoomButton.textContent=zoom>1?'适应宽度':'放大';zoomButton.setAttribute('aria-pressed',String(zoom>1));$('[data-zoom-compact]').textContent=zoomButton.textContent;$('[data-zoom-compact]').setAttribute('aria-pressed',String(zoom>1));$('[data-page]').value=page;$('[data-page-label]').textContent=page;$('[data-page-total]').textContent=activePages;$('[data-page]').max=activePages;$('[data-prev]').disabled=page<=1;$('[data-next]').disabled=page>=activePages;status.textContent=usedFallback?`分章文件读取失败，已回退到原书第 ${filePage(n)} 页`:'';persist();
+   area.scrollTop=restore?(saved?.offset||0):0;area.scrollLeft=0;
+   syncZoom();$('[data-page]').value=page;$('[data-page-label]').textContent=page;$('[data-page-total]').textContent=activePages;$('[data-page]').max=activePages;$('[data-prev]').disabled=page<=1;$('[data-next]').disabled=page>=activePages;status.textContent=usedFallback?`分章文件读取失败，已回退到原书第 ${filePage(n)} 页`:'';persist();
    if(textMode)void readText(page);channel?.postMessage({type:'page',page,resource:r.fileId});
    // Warm adjacent PDF page/operator caches only. No offscreen full-document canvas allocation.
    for(const adjacent of [page+1,page-1])if(adjacent>0&&adjacent<=activePages)void lease.pdf.getPage(filePage(adjacent)).then(p=>p.getOperatorList()).catch(()=>{});
@@ -99,8 +99,19 @@ export async function mountLibraryReader(root,{resource:r,unitId,topic,kind,proj
  }
  const change=n=>{if(!lease)return;if(!Number.isInteger(n)||n<1||n>activePages){$('[data-page]').value=page;return;}requested=n;return render(n);};
  $('[data-prev]').onclick=()=>change(requested-1);$('[data-next]').onclick=()=>change(requested+1);$('[data-page]').onchange=e=>{void change(+e.target.value);$('.lib-page-menu').open=false;};
- $('[data-zoom-compact]').onclick=()=>{$('.lib-reader-more').open=false;$('[data-zoom]').click();$('[data-zoom-compact]').textContent=$('[data-zoom]').textContent;$('[data-zoom-compact]').setAttribute('aria-pressed',String(zoom>1));};
- $('[data-zoom]').onclick=e=>{zoom=zoom===1?(matchMedia('(max-width:700px)').matches?2.25:1.5):1;stage.style.setProperty('--reader-zoom',zoom);stage.classList.toggle('zoom',zoom>1);e.currentTarget.textContent=zoom>1?'适应宽度':'放大';e.currentTarget.setAttribute('aria-pressed',String(zoom>1));persist();refreshResolution();};
+ function syncZoom(){
+   stage.style.setProperty('--reader-zoom',zoom);
+   stage.classList.toggle('zoom',zoom>1);
+   for(const control of reader.querySelectorAll('[data-zoom],[data-zoom-compact]')){
+     control.textContent=zoom===1?'放大':kind==='slides'?'适应整页':'适应宽度';
+     control.setAttribute('aria-pressed',String(zoom>1));
+   }
+ }
+ $('[data-zoom-compact]').onclick=()=>{$('.lib-reader-more').open=false;$('[data-zoom]').click();};
+ $('[data-zoom]').onclick=()=>{
+   zoom=zoom===1?(matchMedia('(max-width:700px)').matches?2.25:1.5):1;
+   syncZoom();persist();refreshResolution();
+ };
  $('[data-focus-compact]').onclick=()=>{$('.lib-reader-more').open=false;$('[data-focus]').click();reader.focus({preventScroll:true});};
  $('[data-focus]').onclick=()=>{if(project){window.close();location.replace(`/teacher/#library/${unitId}/${topic.id}/slides`);}else focus(!full);};
  if($('[data-play]'))$('[data-play]').onclick=()=>{focus(true);reader.focus({preventScroll:true});};

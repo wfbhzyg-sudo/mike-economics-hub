@@ -18,7 +18,7 @@ body:has(.library-work) .mike-launcher{top:auto!important;right:8px!important;le
   body:has(.library-work) .tw-account { right: 22px; }
   body:has(.library-work) .tw-brand { padding-right: 0; }
 }
-@media(max-width:900px){body[data-library=true] .tw-page-heading,body[data-library=true] .tw-top-controls{display:none}body[data-library=true] .tw-page{padding:0!important}body[data-library=true] .homework-surface,body[data-library=true] #homework-main{padding:0!important;margin:0!important}.lib-mobile-context{justify-content:space-between}.lib-mobile-context>[data-directory]{display:flex;flex:1;justify-content:space-between;border:0;background:#e8eee8;font-size:12px;}.lib-layout{display:block;overflow:visible}.lib-directory{display:none}.library-work.directory-open .lib-directory{display:block;position:absolute;inset:44px 0 auto;max-height:75dvh;z-index:60;border-bottom:1px solid #a6b3ab;box-shadow:0 10px 25px #142c4220}.lib-content{padding:12px 16px}.lib-topic-heading h1{font-size:21px}.lib-topic-heading{margin-bottom:8px}.lib-topic-heading>span{display:none}.lib-tabs{gap:3px;margin-bottom:14px}.lib-tabs button{font-size:12px;padding:8px 10px;min-height:44px}.lib-focus-grid{grid-template-columns:1fr;gap:18px}.lib-goals{grid-column:auto;padding-bottom:12px}.lib-concepts,.lib-goals ol{font-size:17px}.lib-pitfalls{font-size:16px;padding:16px}.lib-goals h2,.lib-concepts h2,.lib-pitfalls h2{font-size:20px}.lib-term strong{font-size:19px}.library-work{height:auto;min-height:calc(100dvh - 128px)}html[data-homework-route=library] .library-work{height:auto}.lib-pdf-area{height:calc(100dvh - 270px);min-height:260px}.lib-bank{grid-template-columns:1fr}.lib-bank-directory{border-bottom:1px solid #d6ddd7}.lib-question-list{max-height:35dvh}.lib-images{max-height:60dvh}.lib-bank-top [data-count]{margin-left:auto}.lib-pack-list article{gap:7px}.lib-pack-list strong{font-size:15px}.lib-status{font-size:11px}.lib-pack-heading{font-size:13px}.lib-dialog{inset:auto 0 0;margin:0;width:100%;height:auto;max-height:92dvh;border-radius:14px 14px 0 0;padding:18px}.lib-dialog button,.lib-classes label{min-height:44px}.lib-source-dialog{height:94dvh}.lib-reader-tools button{padding:6px 8px;min-height:40px;font-size:12px}.lib-reader-tools [data-status]{position:absolute;right:4px;top:43px;z-index:9;max-width:200px;background:#fbfaf6e8}.lib-reader-more summary,.lib-page-menu>summary{min-height:40px;padding:8px}.lib-tool-separator{display:none}.lib-reader .ink-tools{padding:4px 2px;gap:3px}.ink-tools button,.ink-more summary{min-height:40px;padding:7px 8px;font-size:12px}.ink-tools [data-status]{font-size:10px;min-height:14px}.lib-page-popover{left:-36px;width:min(300px,calc(100vw - 40px))}.lib-reader{padding:5px}.lib-content:has(.lib-reader) .lib-topic-heading{display:none}.lib-content:has(.lib-reader) .lib-tabs{margin-bottom:8px}.lib-dialog .lib-form-grid{grid-template-columns:1fr 1fr}.lib-source-list>div{font-size:12px}.lib-expanded .lib-reader-tools,.library-project .lib-reader-tools{height:40px}.lib-expanded .lib-pdf-area,.library-project .lib-pdf-area{height:calc(100dvh - 66px)}.lib-source-dialog .reader-scroll{height:60dvh}}
+@media(max-width:900px),(max-width:950px) and (max-height:520px) and (pointer:coarse){body[data-library=true] .tw-page-heading,body[data-library=true] .tw-top-controls{display:none}body[data-library=true] .tw-page{padding:0!important}body[data-library=true] .homework-surface,body[data-library=true] #homework-main{padding:0!important;margin:0!important}.lib-mobile-context{justify-content:space-between}.lib-mobile-context>[data-directory]{display:flex;flex:1;justify-content:space-between;border:0;background:#e8eee8;font-size:12px;}.lib-layout{display:block;overflow:visible}.lib-directory{display:none}.library-work.directory-open .lib-directory{display:block;position:absolute;inset:44px 0 auto;max-height:75dvh;z-index:60;border-bottom:1px solid #a6b3ab;box-shadow:0 10px 25px #142c4220}.lib-content{padding:12px 16px}.lib-topic-heading h1{font-size:21px}.lib-topic-heading{margin-bottom:8px}.lib-topic-heading>span{display:none}.lib-tabs{gap:3px;margin-bottom:14px}.lib-tabs button{font-size:12px;padding:8px 10px;min-height:44px}.lib-focus-grid{grid-template-columns:1fr;gap:18px}.lib-goals{grid-column:auto;padding-bottom:12px}.lib-concepts,.lib-goals ol{font-size:17px}.lib-pitfalls{font-size:16px;padding:16px}.lib-goals h2,.lib-concepts h2,.lib-pitfalls h2{font-size:20px}.lib-term strong{font-size:19px}.library-work{height:auto;min-height:calc(100dvh - 128px)}html[data-homework-route=library] .library-work{height:auto}.lib-pdf-area{height:calc(100dvh - 270px);min-height:260px}.lib-bank{grid-template-columns:1fr}.lib-bank-directory{border-bottom:1px solid #d6ddd7}.lib-question-list{max-height:35dvh}.lib-images{max-height:60dvh}.lib-bank-top [data-count]{margin-left:auto}.lib-pack-list article{gap:7px}.lib-pack-list strong{font-size:15px}.lib-status{font-size:11px}.lib-pack-heading{font-size:13px}.lib-dialog{inset:auto 0 0;margin:0;width:100%;height:auto;max-height:92dvh;border-radius:14px 14px 0 0;padding:18px}.lib-dialog button,.lib-classes label{min-height:44px}.lib-source-dialog{height:94dvh}.lib-reader-tools button{padding:6px 8px;min-height:40px;font-size:12px}.lib-reader-tools [data-status]{position:absolute;right:4px;top:43px;z-index:9;max-width:200px;background:#fbfaf6e8}.lib-reader-more summary,.lib-page-menu>summary{min-height:40px;padding:8px}.lib-tool-separator{display:none}.lib-reader .ink-tools{padding:4px 2px;gap:3px}.ink-tools button,.ink-more summary{min-height:40px;padding:7px 8px;font-size:12px}.ink-tools [data-status]{font-size:10px;min-height:14px}.lib-page-popover{left:-36px;width:min(300px,calc(100vw - 40px))}.lib-reader{padding:5px}.lib-content:has(.lib-reader) .lib-topic-heading{display:none}.lib-content:has(.lib-reader) .lib-tabs{margin-bottom:8px}.lib-dialog .lib-form-grid{grid-template-columns:1fr 1fr}.lib-source-list>div{font-size:12px}.lib-expanded .lib-reader-tools,.library-project .lib-reader-tools{height:40px}.lib-expanded .lib-pdf-area,.library-project .lib-pdf-area{height:calc(100dvh - 66px)}.lib-source-dialog .reader-scroll{height:60dvh}}
 @media(pointer:coarse){.library-work button,.library-work summary,.ink-tools button,.ink-more summary{min-height:44px}.ink-text-anchor{min-height:28px!important}.lib-unit-tree button{padding:10px 8px}.lib-reader-tools{gap:2px}.lib-reader-tools button{padding:7px}.lib-pdf-area{height:calc(100dvh - 278px)}}
 @media(min-width:901px){body[data-mcq-question-type=short] .mcq-question:has(.lib-handwriting[open]){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);max-width:1400px;gap:12px}body[data-mcq-question-type=short] .mcq-question:has(.lib-handwriting[open])>.mcq-toolbar{grid-column:1/-1}body[data-mcq-question-type=short] .mcq-question:has(.lib-handwriting[open])>.mcq-paper{grid-column:1;position:sticky;top:76px;align-self:start;max-height:calc(100dvh - 170px)}body[data-mcq-question-type=short] .mcq-question:has(.lib-handwriting[open])>.mcq-short{grid-column:2;grid-row:2/4;margin-top:0}}
 @media(prefers-reduced-motion:reduce){.library-work *,.lib-dialog *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
@@ -48,7 +48,7 @@ body:has(.library-work) .mike-launcher{top:auto!important;right:8px!important;le
 @media(max-width:900px){
  .library-work button,.lib-dialog button,.library-work summary,.lib-dialog summary,.ink-tools button,.ink-tools summary,.ink-pages button,.ink-footer button{min-height:var(--ui-hit-size)}
  .lib-mobile-context{height:auto;min-height:48px;flex-wrap:wrap;justify-content:flex-start;gap:8px;padding:6px 12px}
- .lib-mobile-context>[data-directory]{min-width:max-content;white-space:nowrap;text-align:left}
+ .lib-mobile-context>[data-directory]{min-width:0;white-space:normal;text-align:left;overflow-wrap:anywhere}
  .lib-reader-tools>button{min-width:44px}
 }
 .lib-release-state{font-size:12px;color:var(--ui-muted)}
@@ -61,15 +61,15 @@ body:has(.library-work) .mike-launcher{top:auto!important;right:8px!important;le
  .lib-reader-more>summary,.ink-more>summary{min-width:44px}
 }
 @media(max-width:360px){
- .lib-reader:not(.lib-project) .lib-reader-tools>[data-focus]{display:none}
- .lib-reader:not(.lib-project) .lib-reader-more [data-focus-compact]{display:flex}
+ .lib-reader:not(.lib-expanded):not(.lib-project) .lib-reader-tools>[data-focus]{display:none}
+ .lib-reader:not(.lib-expanded):not(.lib-project):not([data-kind=slides]) .lib-reader-more [data-focus-compact]{display:flex}
  .lib-reader.lib-project .lib-reader-tools{flex-wrap:wrap}
 }
 
 @media(max-width:900px){.lib-dialog>header>button{min-width:44px}}
 
 .lib-reader-more [data-zoom-compact]{display:none}
-@media(max-width:360px){
+@media(max-width:520px){
  .lib-reader[data-kind=slides]:not(.lib-project) .lib-reader-tools>[data-zoom]{display:none}
  .lib-reader[data-kind=slides]:not(.lib-project) .lib-reader-more [data-zoom-compact]{display:flex}
 }
@@ -258,7 +258,7 @@ dialog.lib-board-detail:not([open]),dialog.lib-board-dialog:not([open]){display:
    document fits its reader. Focused projection remains its own scroll surface. */
 .library-work :is(.lib-content,.lib-pdf-area,.lib-question-list) { overscroll-behavior-y:auto; }
 .library-work :is(.lib-expanded,.lib-reader:fullscreen,.lib-project) .lib-pdf-area { overscroll-behavior-y:contain; }
-@media(max-width:900px) {
+@media(max-width:900px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
   .library-work .lib-content { overflow:visible; }
   .library-work .lib-reader:not(.lib-expanded):not(.lib-project):not(:fullscreen) .lib-pdf-area:not(:has(.lib-page-stage.zoom)) {
     height:auto;
@@ -386,7 +386,7 @@ dialog.lib-board-detail:not([open]),dialog.lib-board-dialog:not([open]){display:
 }
 
 /* Interactive HTML slide deck stage (AP Micro & AP Macro) */
-@media (min-width: 901px) {
+@media (min-width:951px), (min-width:901px) and (min-height:521px), (min-width:901px) and (pointer:fine) {
   .library-work[data-reading="true"] .lib-content:has(.lib-interactive-reader) {
     display: flex;
     flex-direction: column;
@@ -530,7 +530,7 @@ dialog.lib-board-detail:not([open]),dialog.lib-board-dialog:not([open]){display:
 
 /* Wide Safari windows can still have a narrow, explicitly selected phone shell.
    Keep the existing directory toggle usable without taking a column from the deck. */
-@media (min-width: 901px) {
+@media (min-width:951px), (min-width:901px) and (min-height:521px), (min-width:901px) and (pointer:fine) {
   html[data-ui-mode="phone"] .library-work:has(.lib-interactive-reader) {
     position: relative;
   }
@@ -588,4 +588,115 @@ body dialog.lib-dialog:has(> .lib-publish) {
 .lib-dialog:has(> .lib-publish) > header button {min-width:44px;min-height:44px}
 @media (max-width:900px) {
   body dialog.lib-dialog:has(> .lib-publish) {--enter-pose:translateY(100%)}
+}
+
+/* A single course switcher for both shells. Use the full labels whenever they fit. */
+.lib-tabs .lib-tab-short { display:none }
+@media (max-width:900px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
+  .library-work .lib-mobile-context { padding:4px 0; border:0; gap:6px; height:auto }
+  .library-work .lib-content { padding-inline:0 }
+  .library-work .lib-reader-tools > [data-status]:empty { display:none }
+  .library-work .lib-reader .ink-tools :is(button,summary),
+  .library-work :is(.lf-jump-nav,.demand-lab) button,
+  .library-work button.lf-expand-all { min-height:44px; min-width:44px }
+  .library-work .lib-content:has(.lib-reader) { padding:4px 0; overflow:visible }
+  .library-work .lib-tabs {
+    display:grid; grid-auto-flow:column; grid-auto-columns:1fr;
+    padding:3px; gap:2px; border:0; border-radius:12px;
+    background:var(--ui-selected,#edf2f6); margin-bottom:10px;
+  }
+  .library-work .lib-tabs > button {
+    min-width:0; min-height:44px; padding:4px 0; font-size:13px;
+    border:0; border-radius:9px; box-shadow:none; line-height:1.25;
+  }
+  .library-work .lib-tabs > button[aria-current=page] {
+    background:var(--ui-primary,#142c42); color:white; box-shadow:none;
+  }
+  .library-work .lib-tabs [data-view=bank] .lib-tab-title { display:none }
+  .library-work .lib-tabs [data-view=bank] .lib-tab-short { display:inline }
+  .library-work .lib-reader-tools { min-height:44px; gap:3px; margin-bottom:5px }
+  .library-work .lib-reader-tools > button,
+  .library-work .lib-reader-tools summary {
+    min-width:44px; min-height:44px; padding-inline:6px;
+  }
+  .library-work .lib-page-menu > summary { display:flex; align-items:center; justify-content:center; gap:3px }
+  .library-work .lib-page-thumbs { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .library-work .lib-page-thumbs button { min-width:0; padding:4px }
+  .library-work .lib-page-thumbs canvas { max-width:100% }
+  .library-work .lib-reader-more { margin-left:auto }
+  .library-work .lib-reader-more > div > :is(a,button) { min-height:44px; align-items:center }
+  .library-work .lib-tool-separator { display:none }
+  .library-work .lib-reader[data-kind=slides]:not(.lib-project):not(.lib-expanded) {
+    --slide-space:max(160px, calc(100dvh - 314px - env(safe-area-inset-bottom)));
+  }
+  .library-work .lib-reader[data-kind=slides]:is(.lib-expanded,.lib-project,:fullscreen) {
+    --slide-space:calc(100dvh - 74px - env(safe-area-inset-bottom));
+  }
+  .library-work .lib-reader[data-kind=slides] .lib-page-stage:not(.zoom) .lib-slide-canvas {
+    width:auto; max-width:100%; max-height:var(--slide-space); object-fit:contain;
+  }
+  .library-work .lib-reader[data-kind=slides] .lib-pdf-area:has(.zoom),
+  .library-work .lib-reader[data-kind=slides]:is(.lib-expanded,:fullscreen) .lib-pdf-area,
+  .library-work .lib-reader[data-kind=slides] .lib-interactive-stage {
+    min-height:0; height:var(--slide-space); max-height:var(--slide-space);
+  }
+  .library-work .lib-reader[data-kind=slides] .lib-page-stage.zoom .lib-slide-canvas { max-height:none }
+}
+@media (max-width:600px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
+  html[data-ui-mode] body #homework-main .lib-mobile-context .lib-teacher-actions:has([data-release]) {
+    --action-limit:100%; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; width:100%; gap:4px;
+  }
+  .library-work .lib-source-links:not(:has(a)) { display:none }
+  .library-work .lib-source-links summary { width:100%; justify-content:center }
+}
+@media (max-width:600px) {
+  .library-work .lib-mobile-context > [data-directory] { flex-basis:100% }
+  .library-work .lib-tabs:has([data-view=bank]) .lib-tab-title { display:none }
+  .library-work .lib-tabs:has([data-view=bank]) .lib-tab-short { display:inline }
+}
+@media (max-width:369px) {
+  .library-work .lib-tabs .lib-tab-title { display:none }
+  .library-work .lib-tabs .lib-tab-short { display:inline }
+  .library-work .lib-reader-tools { gap:2px }
+  .library-work .lib-reader-tools > button { padding-inline:4px }
+  .library-work .lib-page-menu > summary { gap:1px; padding-inline:2px }
+}
+
+/* In landscape, keep the directory and tabs beside the slide, outside its height budget. */
+@media (min-width:540px) and (max-width:950px) and (max-height:520px) and (pointer:coarse) {
+  .library-work[data-reading=true]:has(.lib-reader[data-kind=slides]) {
+    display:grid; grid-template-columns:clamp(180px,25vw,232px) minmax(0,1fr);
+    grid-template-rows:auto auto 1fr; column-gap:8px; align-content:start; min-height:0;
+  }
+  .library-work .lib-mobile-context { display:flex; flex-wrap:wrap }
+  .library-work .lib-mobile-context > [data-directory] { min-width:0; min-height:44px }
+  .library-work .lib-layout { min-height:0 }
+  .library-work:has(.lib-reader[data-kind=slides]) .lib-mobile-context {
+    display:flex; flex-direction:column; align-items:stretch; grid-area:1/1;
+    height:auto; gap:4px; padding:0 0 4px;
+  }
+  .library-work:has(.lib-reader[data-kind=slides]) .lib-mobile-context > [data-directory] {
+    display:flex; justify-content:space-between; flex:auto; min-height:44px; font-size:12px;
+  }
+  html[data-ui-mode] body #homework-main .library-work:has(.lib-reader[data-kind=slides]) .lib-teacher-actions > button {
+    min-width:0; padding-inline:2px; line-height:1.3; font-size:12px;
+  }
+  .library-work:has(.lib-reader[data-kind=slides]) .lib-source-links summary { font-size:12px; padding-inline:4px }
+  .library-work[data-reading=true]:has(.lib-reader[data-kind=slides]) :is(.lib-layout,.lib-content) { display:contents }
+  .library-work[data-reading=true]:has(.lib-reader[data-kind=slides]) .lib-topic-heading { display:none }
+  .library-work[data-reading=true]:has(.lib-reader[data-kind=slides]) .lib-tabs {
+    grid-area:2/1; grid-auto-flow:row; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0;
+  }
+  .library-work[data-reading=true]:has(.lib-reader[data-kind=slides]) .lib-tabs [data-view=board]:last-child { grid-column:span 2 }
+  .library-work[data-reading=true] [data-content] { grid-area:1/2/4; min-width:0 }
+  .library-work[data-reading=true] :is(.v2-review,.lib-error) { grid-column:1/-1 }
+  .library-work[data-reading=true] .lib-reader[data-kind=slides]:not(.lib-project):not(.lib-expanded) {
+    --slide-space:calc(100dvh - 140px - env(safe-area-inset-bottom));
+  }
+  body[data-student-v2] .library-work[data-reading=true] .lib-reader[data-kind=slides]:not(.lib-project):not(.lib-expanded) {
+    --slide-space:calc(100dvh - 192px - env(safe-area-inset-bottom));
+  }
+  .library-work[data-reading=true] .lib-reader[data-kind=slides]:not(.lib-expanded) .lib-reader-tools > [data-zoom] { display:none }
+  .library-work[data-reading=true] .lib-reader[data-kind=slides]:not(.lib-expanded) .lib-reader-more [data-zoom-compact] { display:flex }
+  .library-work[data-reading=true] .lib-interactive-pill { display:none }
 }
