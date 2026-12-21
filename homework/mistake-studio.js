@@ -139,7 +139,14 @@ export function mountStudio({root,m,h,form,state,queue,index,route,go,toast,refe
   tools.append(draft,sync);
   const statusHint=document.createElement('span');
   statusHint.className='v3-mobile-status';
-  statusHint.textContent=title(m)+' · '+status(m)+' · '+score(m)+' 分';
+  const mobileState=document.createElement('span');
+  mobileState.className='v3-state';
+  const refreshHint=()=>{
+    mobileState.dataset.tone=tone(m);
+    mobileState.textContent=[status(m),score(m)&&score(m)+' 分'].filter(Boolean).join(' · ');
+    statusHint.replaceChildren(title(m),mobileState);
+  };
+  refreshHint();
   $('.correction-reference-body').prepend(statusHint);
   heading.append(collapse);
   const bar=document.createElement('div');
@@ -378,7 +385,7 @@ export function mountStudio({root,m,h,form,state,queue,index,route,go,toast,refe
     const badge=heading.querySelector('.v3-state');
     badge.dataset.tone=tone(m);
     badge.textContent='原得分 '+score(m)+' · '+status(m);
-    statusHint.textContent=title(m)+' · '+status(m)+' · '+score(m)+' 分';
+    refreshHint();
   },destroy(){
     review.close();observer.disconnect();phone.removeEventListener('change',adapt);
     document.removeEventListener('keydown',shortcut);delete document.body.dataset.correctionActive;

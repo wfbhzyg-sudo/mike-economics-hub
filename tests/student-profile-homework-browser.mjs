@@ -321,6 +321,18 @@ async function verifyAnalyticsStudentProfile(page, engineName, viewport, capture
   assert.deepEqual(initial.courseFilters, ['all', 'micro', 'macro', 'igcse-0455'], `[${engineName}] Multi-course student should get course filter pills`);
 
   await checkLabels(page,'#lo-profile [data-profile-homework]');
+  if(viewport.width===834){
+    for(const size of [viewport,{width:1194,height:834},viewport]){
+      await page.setViewportSize(size);
+      await page.waitForTimeout(220);
+      assert(await page.locator('#lo-profile').evaluate(el=>el.offsetWidth>el.parentElement.clientWidth*0.55),'profile rendered in the list column');
+      assert(await page.locator('.lo-history-row .lo-course-tag').evaluateAll(labels=>labels.every(e=>e.offsetHeight===22)));
+    }
+    await page.locator('[data-profile-back]').click();
+    await page.locator('.lo-profile-row').first().waitFor();
+    await page.locator('.lo-profile-row[data-profile="bookself:stu-lin"]').click();
+    await page.locator('#lo-profile [data-profile-homework]').waitFor();
+  }
   // Every row must carry its exact Chinese course badge & tone
   const byId = new Map(initial.rows.map(r => [r.id, r]));
   assert.deepEqual([byId.get('a-micro-overdue').courseLabel, byId.get('a-micro-overdue').courseTone, byId.get('a-micro-overdue').submitted], ['AP 微观', 'blue', false]);
