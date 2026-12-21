@@ -1642,7 +1642,6 @@ body[data-student-v2] .v2-receipt::backdrop {
 
 body[data-student-v2] .v2-receipt header,
 body[data-student-v2] .v2-receipt footer,
-body[data-student-v2] .v2-receipt .v2-q,
 body[data-student-v2] .v2-receipt .v2-score {
   display: flex;
   align-items: center;
@@ -1688,6 +1687,12 @@ body[data-student-v2] .v2-receipt .v2-score {
 }
 
 body[data-student-v2] .v2-receipt .v2-q {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(5.5em,auto) 10px;
+  gap:6px;
+  align-items:center;
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
   padding: 13px 0;
   border-bottom: 1px solid var(--rule);
   font-size: 15px;
@@ -1711,12 +1716,6 @@ body[data-student-v2] .v2-receipt .v2-receipt-tools button {
   color: var(--navy);
 }
 
-body[data-student-v2] .v2-receipt .v2-q {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto minmax(5.5em,auto);
-  overflow-wrap:anywhere;
-  font-variant-numeric:tabular-nums;
-}
 body[data-student-v2] .v2-receipt .v2-q strong {text-align:end}
 body[data-student-v2] .v2-receipt .v2-q .lo-chip {min-width:5.5em}
 body[data-student-v2] .v2-receipt .v2-score {flex-wrap:wrap;overflow-wrap:anywhere}

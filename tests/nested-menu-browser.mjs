@@ -62,6 +62,10 @@ async function check(browser, width, height, touch) {
       const labels=[...d.querySelectorAll('.info-labels span,.v2-q .lo-chip')];
       const problems=labels.filter(e=>e.offsetHeight!==22||e.scrollWidth>e.clientWidth+1).map(e=>e.className);
       if(new Set(labels.slice(2).map(e=>Math.round(e.getBoundingClientRect().left))).size>1)problems.push('score column');
+      for(const arrow of d.querySelectorAll('a.v2-q > [aria-hidden]')){
+        const a=arrow.getBoundingClientRect(),b=arrow.previousElementSibling.getBoundingClientRect();
+        if(a.left<b.right||Math.abs(a.y+a.height/2-b.y-b.height/2)>1)problems.push('receipt arrow');
+      }
       return problems;
     });
     assert.deepEqual(issues,[]);
