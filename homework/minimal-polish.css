@@ -16,7 +16,22 @@ body{font-variant-numeric:tabular-nums}
 .assignment-row.assignment-management-row{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:row;gap:5px;align-content:start;padding:12px 14px}
 .assignment-management-row :is(.task-meta-line,.task-tags,.task-bottom){display:flex;align-items:center;gap:6px;min-width:0}
 .assignment-management-row .task-meta-line>.meta{margin-left:auto;min-width:0;text-align:right}
-.assignment-management-row .task-tags,.assignment-management-row .row-more{flex:none}
+.assignment-management-row .row-more{flex:none}
+.assignment-management-row .task-tags{flex:none;max-width:60%;flex-wrap:wrap;gap:5px}
+.assignment-management-row .task-meta-line{min-height:var(--control-h)}
+@media (min-width:761px) and (max-width:1000px) and (min-height:521px){
+  #homework-main .assignment-management-row .task-meta-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px}
+  #homework-main .task-meta-line .task-tags{max-width:100%;grid-column:1}
+  #homework-main .task-meta-line>.meta{grid-column:1;margin:0;text-align:start;justify-content:start}
+  #homework-main .task-meta-line>.row-more{grid-column:2;grid-row:1/3}
+}
+.assignment-management-row .task-tags>.subject-tag{flex:0 1 auto}
+.assignment-management-row .task-tags>.exam-group-badge {max-width:100%;white-space:normal}
+.assignment-management-row .task-meta-line>.meta{overflow-wrap:anywhere}
+@media(pointer:coarse){
+  .assignment-management-row .task-meta-line{min-height:44px}
+  .assignment-management-row .task-tags>.exam-group-badge{min-height:44px;min-width:44px}
+}
 .assignment-management-row .task-copy{grid-column:auto}.assignment-management-row .task-title{display:block;text-align:left}
 .assignment-management-row .task-bottom>.task-stats{display:flex;flex-wrap:wrap;min-width:0;gap:4px;align-items:center}
 .assignment-management-row .task-stats progress{width:48px;height:4px;accent-color:var(--ui-primary)}

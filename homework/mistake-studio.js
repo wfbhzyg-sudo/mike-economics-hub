@@ -1,3 +1,4 @@
+import {subjectTag} from './assignment-card-template.js';
 import {highlightText} from './search-text.js';
 import {needsCorrection,needsVerification,mistakeTopic} from './mistake-navigation.js';
 
@@ -41,7 +42,7 @@ export function mistakeCard(m,h,date,course,term){
   return `<article class="mistake-row" data-tone="${tone(m)}" data-inline-assignment="${h(m.assignmentId)}" data-inline-question="${h(m.questionId)}">
     <div class="v3-copy">
       <div class="v3-meta"><span class="v3-state">${status(m)}</span>
-        ${[course,[topic(m),knowledge!==summary?knowledge:''].filter(Boolean).join(' '),title(m),m.type==='choice'?'选择题':'简答题'].filter(Boolean).map(s=>'<span>'+highlightText(s,term)+'</span>').join('')}
+        ${course?subjectTag(course,h):''}${[[topic(m),knowledge!==summary?knowledge:''].filter(Boolean).join(' '),title(m),m.type==='choice'?'选择题':'简答题'].filter(Boolean).map(s=>'<span>'+highlightText(s,term)+'</span>').join('')}
         ${diagram?'<span>▧ 含题图</span>':''}</div>
       <h2><a href="${h(href(m))}">${highlightText(summary,term)}</a></h2>
       ${feedback?`<p class="v3-feedback">${returned(m)?'退回意见':'老师批注'} · ${h(feedback)}</p>`:''}

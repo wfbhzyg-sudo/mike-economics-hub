@@ -5,12 +5,48 @@ export function subjectTag(subject,h) {
   return '<span class="subject-tag" data-subject="'+h(subject)+'" data-subject-tone="'+h(subjectInfo(subject)?.tone||'slate')+'">'+h(courseLabel(subject))+'</span>';
 }
 
+export function categoryTag({id,label},h) {
+  return '<span class="assessment-badge" data-category="'+h(id)+'">'+h(label)+'</span>';
+}
+
+// The profile adapter can supply a historical course label missing from today's catalog.
+export function profileCourseTag({tone,label},h) {
+  return '<span class="lo-course-tag" data-course-tone="'+h(tone)+'">'+h(label)+'</span>';
+}
+
+export function statusChip(label,tone,h) {
+  return '<span class="lo-chip" data-tone="'+h(tone)+'">'+h(label)+'</span>';
+}
+
+export function rosterStatus(label,state,h) {
+  return '<span class="submission-state ui-flow-status is-'+h(state)+'">'+h(label)+'</span>';
+}
+
+// Both profile views delegate events on their original data attributes.
+export function profileFilters({full=false,summary,course,status,all,missing,submitted},h) {
+  const attr=full?'data-tw-hw':'data-hw';
+  const tabs=[['all','全部',all],['unsubmitted','未交',missing],['submitted','已交',submitted]];
+  const statuses=tabs.map(([key,label,rows])=>{
+    const warning=key==='unsubmitted'?' data-has-missing="'+(rows.length>0)+'"':'';
+    return `<button type="button" ${attr}-status="${key}"${warning} aria-pressed="${status===key}">${label} <b>${rows.length}</b></button>`;
+  });
+  const options=[{id:'all',label:'全部课程',total:summary.total},...summary.courses];
+  const courses=options.map(c=>{
+    const tone=c.tone?' data-course-tone="'+h(c.tone)+'"':'';
+    return `<button type="button" class="lo-course-filter" ${attr}-course="${h(c.id)}"${tone} aria-pressed="${course===c.id}">${h(c.label)} <small>${h(c.total)}</small></button>`;
+  });
+  return {
+    statuses:'<div class="lo-hw-tabs" role="group" aria-label="按提交状态筛选作业">'+statuses.join('')+'</div>',
+    courses:summary.courses.length>1?'<div class="lo-hw-courses" role="group" aria-label="按课程筛选作业">'+courses.join('')+'</div>':''
+  };
+}
+
 // All student formats use the same subject, type and time slots. Only the publication
 // date is markup (from publicationLabel). No placeholder for an unrecorded date.
 export function learnerCardMeta({subject,category,publication='',deadline},h) {
   return {
     subjectBadge:subjectTag(subject,h),
-    categoryBadge:'<span class="assessment-badge" data-category="'+h(category.id)+'">'+h(category.label)+'</span>',
+    categoryBadge:categoryTag(category,h),
     scheduleMeta:publication+'<span>'+h(deadline)+'</span>',
   };
 }

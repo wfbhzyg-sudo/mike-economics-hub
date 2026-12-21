@@ -1,3 +1,4 @@
+import {profileFilters,profileCourseTag,statusChip} from '../homework/assignment-card-template.js';
 import {openCorrectionEvidence} from '../homework/correction-evidence.js';
 import {studentReportUrl} from '../homework/student-report-link.js';
 import {correctionProgress, correctionLog} from '../homework/correction-progress.js';
@@ -53,6 +54,8 @@ export async function showStudentProfile(context,id,part='',scope=''){
    const scopedAll=hwSummary.all.filter(matchCourse);
    const scopedUnsub=hwSummary.unsubmitted.filter(matchCourse);
    const scopedSub=hwSummary.submitted.filter(matchCourse);
+   const filters=profileFilters({full:true,summary:hwSummary,course:hwCourseFilter,status:hwStatusFilter,
+     all:scopedAll,missing:scopedUnsub,submitted:scopedSub},h);
    const rowMarkup=item=>{
      const dueMeta=item.assignment.dueAt?'截止 '+when(item.assignment.dueAt):item.assignment.createdAt?'发布 '+when(item.assignment.createdAt):'';
      const metaLine=[dueMeta,item.late?'迟交':''].filter(Boolean).join(' · ');
@@ -61,12 +64,12 @@ export async function showStudentProfile(context,id,part='',scope=''){
        :button('work/overview/'+item.sourceAssignment.id,'查看作业');
      return `<tr data-submitted="${item.submitted}" data-course="${h(item.course.id)}">
        <td>
-         <div class="tw-hw-title-row"><span class="lo-course-tag" data-course-tone="${h(item.course.tone)}">${h(item.course.label)}</span><strong>${h(item.assignment.title)}</strong></div>
+         <div class="tw-hw-title-row">${profileCourseTag(item.course,h)}<strong>${h(item.assignment.title)}</strong></div>
          ${metaLine?`<p>${h(metaLine)}</p>`:''}
        </td>
-       <td>${item.isOffline?badge('线下','warn'):'线上'}</td>
+       <td>${badge(item.isOffline?'线下':'线上',item.isOffline?'warn':'')}</td>
        <td>${item.grade&&item.grade.total!=null?`${item.grade.total}/${item.grade.maxPoints}`:'—'}</td>
-       <td><span class="lo-chip" data-tone="${h(item.tone)}">${h(item.statusLabel)}</span></td>
+       <td>${statusChip(item.statusLabel,item.tone,h)}</td>
        <td>${actionCell}</td>
      </tr>`;
    };
@@ -88,18 +91,11 @@ export async function showStudentProfile(context,id,part='',scope=''){
    return `<div class="tw-section-head tw-hw-head">
      <div><h2>作业提交情况</h2><p class="tw-muted">已交 ${scopedSub.length} 份 · 未交 ${scopedUnsub.length} 份</p></div>
      <div class="tw-hw-head-actions">
-       <div class="lo-hw-tabs" role="group" aria-label="按提交状态筛选作业">
-         <button type="button" data-tw-hw-status="all" aria-pressed="${hwStatusFilter==='all'}">全部 <b>${scopedAll.length}</b></button>
-         <button type="button" data-tw-hw-status="unsubmitted" data-has-missing="${scopedUnsub.length>0}" aria-pressed="${hwStatusFilter==='unsubmitted'}">未交 <b>${scopedUnsub.length}</b></button>
-         <button type="button" data-tw-hw-status="submitted" aria-pressed="${hwStatusFilter==='submitted'}">已交 <b>${scopedSub.length}</b></button>
-       </div>
+       ${filters.statuses}
        ${button('analytics','打开学情分析')}
      </div>
    </div>
-   ${hwSummary.courses.length>1?`<div class="lo-hw-courses" role="group" aria-label="按课程筛选作业">
-     <button type="button" class="lo-course-filter" data-tw-hw-course="all" aria-pressed="${hwCourseFilter==='all'}">全部课程 <small>${hwSummary.total}</small></button>
-     ${hwSummary.courses.map(c=>`<button type="button" class="lo-course-filter" data-tw-hw-course="${h(c.id)}" data-course-tone="${h(c.tone)}" aria-pressed="${hwCourseFilter===c.id}">${h(c.label)} <small>${c.total}</small></button>`).join('')}
-   </div>`:''}
+   ${filters.courses}
    ${rowsHtml}`;
  };
  main.innerHTML=`${header}${tabs(routes,active)}<label class="tw-profile-scope"><span>该学生的成绩范围</span><select id="student-grade-scope"><option value="">全部班级</option>${available.map(c=>`<option value="${c.id}" ${scope===c.id?'selected':''}>${h(c.name)}</option>`).join('')}</select></label><section class="student-kpis"><div><span>作业平均</span>${scoreBadge(sum.average)}<small>${graded} 次已出分</small></div><div><span>已交 / 应交</span><strong>${hwSummary.submittedCount}<em> / ${hwSummary.total}</em></strong><small>含线下 ${offline} 次</small></div><div><span>未交作业</span><strong${hwSummary.unsubmittedCount?' class="lo-metric-warn"':''}>${hwSummary.unsubmittedCount}</strong><small>${hwSummary.overdueCount?`${hwSummary.overdueCount} 份已逾期`:hwSummary.unsubmittedCount?'待学生提交':'全部已交'}</small></div><div data-student-corrections><span>待订正</span><strong>${corrections.open}</strong><small>已提交 ${corrections.review} · 已验收 ${corrections.verified}</small></div></section><section class="tw-section tw-profile-records" data-profile-homework>${renderHomeworkPanel()}</section><section class="cr-panel"><div class="cr-heading"><h2>最近订正</h2><a class="tw-button" href="#corrections/student/${encodeURIComponent('bookself:'+id)}/${encodeURIComponent(scope||'')}">该生订正</a></div><div data-profile-log>${correctionLog(correctionProgress(records,learning.mistakes).entries,h,{studentId:'bookself:'+id})}</div></section>`;

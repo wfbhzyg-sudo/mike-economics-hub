@@ -1,3 +1,4 @@
+import {subjectTag} from './assignment-card-template.js';
 import {submissionReceived} from './mistake-data.js';
 import {choiceControls,draftTimer} from './answer-controls.js';
 import {examChanged,requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
@@ -389,7 +390,7 @@ export function createSelfPracticeUI(ctx) {
       const switches = Number(attempt.proctor?.switchCount) || 0;
       const proctorMeta = forced ? ' · 切屏强制交卷' : (switches > 0 ? ` · 切屏 ${switches} 次` : '');
       return `<button type="button" class="sp-recent-row" data-open-attempt="${h(attempt.id)}" data-status="${h(attempt.status)}">
-      <span class="sp-recent-main"><strong>${attempt.taskId?'模考作业 · ':''}${h(courseName(attempt.course))} · ${attempt.topicIds.length} 章 · ${attempt.questionCount} 题</strong><small>${new Date(attempt.createdAt).toLocaleString('zh-CN', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'})}${proctorMeta}</small></span>
+      <span class="sp-recent-main"><strong class="info-labels">${subjectTag(attempt.course,h)}${attempt.taskId?'模考作业 · ':''}${attempt.topicIds.length} 章 · ${attempt.questionCount} 题</strong><small>${new Date(attempt.createdAt).toLocaleString('zh-CN', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'})}${proctorMeta}</small></span>
       <span class="sp-recent-side">${attempt.result ? `<b>${attempt.result.total}/${attempt.result.maxPoints}</b><small>${accuracyBadge(attempt.result.percent)}</small>` : attempt.status === 'active' ? '<b>继续</b>' : attempt.status === 'paused' ? '<b>已暂停</b><small>'+(attempt.timerMode==='countdown'?'倒计时继续':'继续作答')+'</small>' : attempt.status === 'created' ? '<b>未开始</b>' : '<b>已交卷</b>'}</span>
     </button>`;
     }).join('')}</div>`;

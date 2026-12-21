@@ -29,8 +29,7 @@ body[data-section="corrections"] #page-description:empty{display:none}
 .cd-row>span>span:not(.cd-state){min-width:0;overflow-wrap:anywhere;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .cd-row time,.cd-row small,.cd-total,.cd-identity p,.cd-score,.cd-identity small,.cd-response h3 small{color:var(--muted);font-size:12px}
 .cd-row small,.cd-row time{flex:none}.cd-row>span:last-child>small{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cd-state{font-size:11px;padding:2px 6px;white-space:nowrap;background:#e9edf0;color:#415464;border-radius:4px}
-.cd-state[data-state=manual]{background:#f3e7c8;color:#694a12}.cd-state[data-state=passed]{background:#dceee4;color:#205a41}.cd-state[data-state=revise]{background:#f6e3df;color:#833a2c}
+.cd-state{background:#e9edf0;color:#415464}
 .cd-current{display:flex;flex-direction:column;position:relative}
 .cd-read{flex:1;padding:clamp(12px,1.5vw,22px);overflow-wrap:anywhere}
 .cd-identity{margin-bottom:14px}.cd-identity h2{font-size:clamp(19px,2vw,25px);line-height:1.28;margin:6px 0}.cd-identity p{margin:0}

@@ -280,6 +280,14 @@ async function launchBrowser(engineName) {
   return pw[engineName].launch(opts);
 }
 
+async function checkLabels(page,scope) {
+  const labels=await page.locator(scope+' :is(.lo-chip,.lo-course-tag,.tw-badge):visible').evaluateAll(items=>items.map(e=>({
+    name:e.className,height:e.offsetHeight,clipped:e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1
+  })));
+  assert(labels.some(x=>x.name==='lo-course-tag')&&labels.some(x=>x.name==='lo-chip'),scope);
+  assert.deepEqual(labels.filter(x=>x.clipped||x.height<22),[],scope);
+}
+
 async function verifyAnalyticsStudentProfile(page, engineName, viewport, capturePrefix) {
   await page.setViewportSize(viewport);
   await page.goto(`${page._baseUrl}/teacher/#analytics/students/${encodeURIComponent('bookself:stu-lin')}`, {waitUntil: 'domcontentloaded'});
@@ -312,6 +320,7 @@ async function verifyAnalyticsStudentProfile(page, engineName, viewport, capture
   assert.equal(initial.periodToggle, '4w', `[${engineName}] Default all-time view should offer 1-click switch to '4w'`);
   assert.deepEqual(initial.courseFilters, ['all', 'micro', 'macro', 'igcse-0455'], `[${engineName}] Multi-course student should get course filter pills`);
 
+  await checkLabels(page,'#lo-profile [data-profile-homework]');
   // Every row must carry its exact Chinese course badge & tone
   const byId = new Map(initial.rows.map(r => [r.id, r]));
   assert.deepEqual([byId.get('a-micro-overdue').courseLabel, byId.get('a-micro-overdue').courseTone, byId.get('a-micro-overdue').submitted], ['AP 微观', 'blue', false]);
@@ -363,6 +372,7 @@ async function verifyAnalyticsStudentProfile(page, engineName, viewport, capture
   assert.equal(drawerCheck.activeTab, 'students', `[${engineName}] Opening assignment detail from profile must stay on 'students' tab`);
   assert.equal(drawerCheck.courseBadge, 'AP 宏观', `[${engineName}] Detail drawer must show AP 宏观 course badge`);
   assert.match(drawerCheck.statusChip || '', /未交|待提交/, `[${engineName}] Detail drawer must show THIS assignment's unsubmitted status`);
+  await checkLabels(page,'#lo-sheet-body');
   await page.click('#lo-sheet [data-close-detail]');
 }
 
@@ -385,6 +395,8 @@ async function verifyFullStudentProfile(page, engineName, viewport, capturePrefi
     return {rows, groups};
   });
 
+  await checkLabels(page,'[data-profile-homework]');
+  assert.equal(await page.locator('tr[data-submitted] .tw-badge').count(),6);
   // Full student profile shows ALL 6 assignments (3 unsubmitted + 3 submitted) with course tags!
   assert.equal(fullState.rows.length, 6, `[${engineName}/#student] Full profile must display ALL 6 submitted + unsubmitted assignments`);
   assert.deepEqual(fullState.groups, ['unsubmitted', 'submitted'], `[${engineName}/#student] Full profile must group 未交作业 & 已交作业`);
@@ -430,13 +442,14 @@ async function main() {
         await verifyFullStudentProfile(page1, engineName, {width: 1440, height: 900}, engineName === 'chromium' ? 'desktop' : '');
         await ctx1.close();
 
-        // Mobile test (Chromium)
-        if (engineName === 'chromium') {
-          const ctx2 = await browser.newContext();
+        for(const viewport of [{width:390,height:844},{width:834,height:1194}]) {
+          const ctx2 = await browser.newContext({viewport,isMobile:true,hasTouch:true});
           const page2 = await ctx2.newPage();
           page2._baseUrl = baseUrl;
           page2.on('pageerror', err => errors.push(err.message));
-          await verifyAnalyticsStudentProfile(page2, engineName, {width: 390, height: 844}, 'mobile');
+          const prefix=engineName+'-'+viewport.width;
+          await verifyAnalyticsStudentProfile(page2, engineName, viewport, prefix);
+          await verifyFullStudentProfile(page2, engineName, viewport, prefix);
           await ctx2.close();
         }
 

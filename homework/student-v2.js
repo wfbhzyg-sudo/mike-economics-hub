@@ -1,9 +1,10 @@
+import {subjectTag,statusChip} from './assignment-card-template.js';
 import {openWorkspaceDialog} from './workspace-dialogs.js';
 import {installTrail} from './student-navigation.js';
 import {showFeedback} from './teacher-voice.js';
 import {handdrawnIcon as icon} from './handdrawn-icons.js';
 import {studentInvitations,classroomCodeButton} from '../assets/live/entry.js';
-import {courseLabel,assignmentCourse} from './course-scope.js';
+import {assignmentCourse} from './course-scope.js';
 import {needsCorrection,pendingGroupCount} from './correction-status.js';
 import {scoreBadge} from './score-bands.js';
 import {correctionBlockReason} from './choice-correction.js';
@@ -177,11 +178,11 @@ function openReceipt({id,mock,main,api,post,state,h,trigger}){
     const todo=pending(progress.mistakes,aid,s.id);
     const allowWhole=!mock&&todo.length&&!todo.some(m=>m.correctionIntake==='returned-only')&&!correctionBlockReason(state.user,a.correctionDueAt,a);
     const offline=(a.offline||a.format==='score')&&!s.offlineMakeup;
-    host.innerHTML=`<small>${h(courseLabel(course))} · 已出分</small><h2>${h(a.title||s.title||'模考')}</h2>
+    host.innerHTML=`<div class="info-labels">${subjectTag(course,h)}${statusChip('已出分','good',h)}</div><h2>${h(a.title||s.title||'模考')}</h2>
       <div class="v2-score"><strong>${h(g?.total??'—')} / ${max||'—'}</strong>${rate!=null?scoreBadge(rate,course).replace('平均得分率','得分率'):''}</div>
       ${questions.map((q,i)=>{
         const target=todo.find(m=>String(m.questionId)===String(q.id));
-        const cells=`<b>第 ${i+1} 题</b><span>${q.score==null?'未评分':q.score===q.maxPoints?'正确':q.score?'部分得分':'失分'}</span><strong>${h(q.score??'—')} / ${h(q.maxPoints??'—')}</strong>`;
+        const cells=`<b>第 ${i+1} 题</b>${q.score==null?statusChip('未评分','muted',h):q.score===q.maxPoints?statusChip('正确','good',h):q.score?statusChip('部分得分','warn',h):statusChip('失分','bad',h)}<strong>${h(q.score??'—')} / ${h(q.maxPoints??'—')}</strong>`;
         return target?`<a class="v2-q" data-loss="true" href="#mistakes/${encodeURIComponent(aid)}/${encodeURIComponent(target.questionId)}" aria-label="订正第 ${i+1} 题">${cells}<b aria-hidden="true">›</b></a>`
           :`<div class="v2-q" data-loss="${q.score<q.maxPoints}">${cells}</div>`;
       }).join('')}

@@ -1,9 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {detailShell,detailTable} from '../homework/assignment-shell.js';
-import {managementCardModel,learnerCardModel,renderAssignmentCard} from '../homework/assignment-card-template.js';
+import {categoryTag,profileCourseTag,statusChip,rosterStatus,managementCardModel,learnerCardModel,renderAssignmentCard} from '../homework/assignment-card-template.js';
 
 const escape=s=>String(s).replaceAll('<','&lt;').replaceAll('"','&quot;');
+test('card and detail labels escape historical names and keep tone separate from copy',()=>{
+ const label='A"<img>';
+ for(const html of [categoryTag({id:label,label},escape),profileCourseTag({tone:label,label},escape),
+    statusChip(label,label,escape),rosterStatus(label,label,escape)]){
+   assert(!html.includes('<img>'));
+   assert.equal(html.match(/&quot;&lt;img>/g).length,2);
+ }
+ assert.match(rosterStatus('已录分','submitted',escape),/is-submitted">已录分</);
+ assert.match(statusChip('部分得分','warn',escape),/data-tone="warn">部分得分</);
+});
 test('assignment adapters keep one ordered set of slots for both roles and all paper kinds',()=>{
  const structures=new Set();
  for(const kind of ['mock','mixed','mcq','upload','offline']){

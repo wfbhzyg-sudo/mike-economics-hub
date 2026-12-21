@@ -35,6 +35,7 @@
 .v3-inbox .mistake-row:last-child {border:0}
 .v3-inbox [data-pick] {flex:none;width:20px;height:20px;accent-color:var(--sea)}
 .v3-copy {min-width:0;flex:1;overflow-wrap:anywhere}
+.v3-meta>span{min-width:0;overflow-wrap:anywhere}
 .v3-meta {color:#526174;flex-wrap:wrap;font-size:12px}
 .v3-state,.v3-queue button[data-tone] {display:inline-block;border-radius:12px;padding:3px 9px;font-size:12px;background:#fef2e6;color:#995529;font-weight:600}
 [data-tone=revise] .v3-state,.v3-state[data-tone=revise],.v3-queue button[data-tone=revise] {color:#a63f34;background:#fce9e6}

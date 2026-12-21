@@ -44,6 +44,11 @@ for(const [width,height,engine] of [[1440,900,'chromium'],[834,1194,'webkit'],[3
         }
       }
       for(const row of box.querySelectorAll('.work-card')){
+        const tags=[...row.querySelectorAll('.task-tags > span')].filter(e=>e.offsetWidth);
+        if(tags.length===2){
+          const [a,b]=tags.map(el=>el.getBoundingClientRect());
+          if(Math.abs(a.height-b.height)>1||Math.abs(a.y-b.y)>1||a.right>b.left)bad.push('task tag mismatch');
+        }
         const pair=[row.querySelector('.phone-work-status'),row.querySelector('footer')];
         if(!pair.every(x=>x?.offsetWidth))continue;
         const [a,b]=pair.map(x=>x.getBoundingClientRect());

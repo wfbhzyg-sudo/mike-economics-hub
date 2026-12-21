@@ -242,8 +242,6 @@ body[data-mcq-active=true] .mcq-work .mcq-top{padding-inline-end:60px}
 .mock-trend-note{color:#526575;font-size:12px;margin:7px 0 0}
 
 .study-stats .study-stat-filter{padding:8px 12px;border:1px solid #dce6ef;border-radius:9px;background:#fff}
-.mock-course-label{padding:4px 7px;border-radius:5px;background:#e1edf7;color:#1e5479;font-size:12px;font-weight:700}
-.mock-course-label[data-course=macro]{background:#e1f0e7;color:#285e49}
 .study-stat-filter [data-reset-mock]{min-height:36px;padding:4px 8px;border:0;background:none;color:#225778;font:inherit;font-weight:650;cursor:pointer}
 .study-stat-grid [data-attempts],.study-stat-grid [data-topics]{min-width:0}
 .mock-table-scroll{max-height:clamp(245px,calc(100dvh - 345px),650px);overflow:auto;overscroll-behavior:contain}

@@ -15,12 +15,34 @@
 }
 [data-subject-switch] > button { flex:0 0 auto; max-inline-size:100%; overflow-wrap:anywhere; }
 [data-subject-switch] > button:focus-visible { outline:2px solid var(--work-focus); outline-offset:-3px; }
-.subject-tag[data-subject-tone] { overflow-wrap:anywhere; max-inline-size:100%; white-space:normal; }
-.subject-tag[data-subject-tone=blue]{background:var(--work-tag-blue)}
-.subject-tag[data-subject-tone=green]{background:var(--work-tag-green)}
-.subject-tag[data-subject-tone=purple]{background:var(--work-tag-purple)}
-.subject-tag[data-subject-tone=amber]{background:var(--work-tag-amber)}
-.subject-tag[data-subject-tone=slate]{background:var(--work-tag-slate)}
+/* Non-interactive metadata. Links, switches and count buttons keep their own hit areas. */
+.info-labels {display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0;max-width:100%}
+body :is(span.subject-tag,span.assessment-badge,span.lo-course-tag,span.lo-class-course,span.mock-course-label,
+  span.tw-badge,span.lo-chip,span.gj-status,span.v3-state,span.question-result-badge,span.bank-answer,
+  span.bank-use.is-unused,span.lib-board-tag,span.sp-proctor-result-tag,small.sp-proctor-count,
+  .task-tags>span.ui-flow-status,span.submission-state,span.cd-state,span.badge.ui-flow-status):not([hidden]) {
+  display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;
+  box-sizing:border-box;min-height:22px;height:auto;max-width:100%;min-width:0;
+  padding:2px 6px;border-radius:5px;font-size:12px;line-height:16px;font-weight:650;
+  overflow-wrap:anywhere;white-space:normal;letter-spacing:normal;
+}
+body .subject-tag[data-subject-tone],body :is(.lo-course-tag,.lo-class-course,.mock-course-label)[data-course-tone] {
+  background:var(--course-fill,var(--work-tag-slate));color:#172f3b; border:0;
+}
+[data-subject-tone=blue],[data-course-tone=blue]{--course-fill:var(--work-tag-blue)}
+[data-subject-tone=green],[data-course-tone=green]{--course-fill:var(--work-tag-green)}
+[data-subject-tone=purple],[data-course-tone=purple]{--course-fill:var(--work-tag-purple)}
+[data-subject-tone=amber],[data-course-tone=amber]{--course-fill:var(--work-tag-amber)}
+[data-subject-tone=slate],[data-course-tone=slate]{--course-fill:var(--work-tag-slate)}
+.lo-chip,.tw-badge[data-tone=""] {background:var(--shell-ground);color:var(--ui-ink-secondary)}
+body :is(.lo-chip,.tw-badge)[data-tone=good],body .cd-state[data-state=passed],
+body .submission-state.is-submitted {background:var(--tone-good-bg);color:var(--tone-good-ink)}
+body :is(.lo-chip,.tw-badge)[data-tone=warn],body .cd-state[data-state=manual],
+body .submission-state.is-pending,body .gj-status:is([data-status=conflict],[data-status=attention]) {background:var(--tone-warn-bg);color:var(--tone-warn-ink)}
+body .lo-chip[data-tone=bad],body .cd-state[data-state=revise],
+body .submission-state.is-missing,body .gj-status[data-status=missing] {background:var(--tone-bad-bg);color:var(--tone-bad-ink)}
+body .submission-state.is-active,body .cd-state[data-state=queued],
+body .gj-status[data-status=pending] {background:var(--tone-info-bg);color:var(--tone-info-ink)}
 @media (pointer:coarse) { [data-subject-switch] > button {min-block-size:var(--ui-hit-size,44px)} }
 
 /* Single-choice filters close over the list; moving the trigger must never reflow its neighbours. */
@@ -130,11 +152,7 @@
 [data-category="monthly"] {--category-ink:#804a00;--category-bg:#fff0c8}
 [data-category="midterm"] {--category-ink:#603595;--category-bg:#eee5ff}
 [data-category="final"] {--category-ink:#922a48;--category-bg:#ffe4ea}
-.workspace-home .assessment-badge {
-  display:inline-flex;align-items:center;align-self:center;flex:none;white-space:nowrap;
-  padding:2px 7px;border-radius:5px;background:var(--category-bg);color:var(--category-ink);
-  font-size:12px;line-height:1.45;font-weight:650;
-}
+.workspace-home .assessment-badge {flex:none;background:var(--category-bg);color:var(--category-ink)}
 .workspace-home .assignment-category-filter {display:inline-flex;align-items:center;min-width:0;margin:0}
 .workspace-home .assignment-category-filter select {
   box-sizing:border-box;min-height:44px;width:auto;max-width:100%;margin:0;
