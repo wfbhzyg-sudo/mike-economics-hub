@@ -214,7 +214,7 @@ export async function mountMistakeList(ctx,{data,assignmentId,questionId,request
     }
     visibleRows=rows;
     memory.set({query:term,v3status:status,['topic:'+subject]:selectedTopic,['assignment:'+subject]:assignmentControl.value});
-    list.innerHTML=rows.length?rows.map(m=>mistakeCard(m,h,date,subject==='all'?courseLabel(subjectOf(m)):'',term)).join(''):
+    list.innerHTML=rows.length?rows.map(m=>mistakeCard(m,h,date,subject==='all'?subjectOf(m):'',term)).join(''):
       '<div class="empty"><h2>'+(finished?'本轮订正已提交':!data.mistakes.length?'还没有错题':status==='todo'?'当前范围没有待订正的题目':'没有匹配的错题')+'</h2>'+(data.mistakes.length?'<button class="secondary" data-empty-reset>查看全部错题</button>':link('assignments','查看作业','primary'))+'</div>';
     const reset=list.querySelector('[data-empty-reset]');
     if(reset&&finished)reset.textContent='查看全部错题';

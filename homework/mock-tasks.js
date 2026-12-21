@@ -1,3 +1,4 @@
+import {rosterStatus} from './assignment-card-template.js';
 import {detailShell,detailTable,bindDetailTabs} from './assignment-shell.js';
 import {requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
 import {subjectIds,subjectInfo} from './subject-catalog.js';
@@ -157,7 +158,10 @@ export async function mockTaskPage(ctx,id){
       const retake=retakeLabel?h(retakeLabel)+(Number.isFinite(progress?.total)?' · 计分 '+progress.total+'/'+task.questionCount:''):progress?.status==='submitted' && Date.now()<Date.parse(task.dueAt)
         ? '<button type="button" class="text-button" data-retake="'+h(studentId)+'">布置补考</button>':'';
       const switchNote=progress?.switchCount?` <small class="sp-proctor-count">切屏 ${progress.switchCount} 次</small>`:'';
-      return {name,status:'<span class="ui-flow-status">'+h(mockStatus(task,progress))+'</span>'+switchNote,
+      const phase=mockStatus(task,progress);
+      const state=progress?.forcedSubmit?'pending':progress?.status==='submitted'?'submitted':
+        phase==='未开考已截止'?'missing':phase==='进行中'?'active':'neutral';
+      return {name,status:rosterStatus(phase,state,h)+switchNote,
         score:'<span class="mock-score">'+h(score)+'</span>',weak:weak.join('、')||'—',retake};
     });
     const topics=new Map();

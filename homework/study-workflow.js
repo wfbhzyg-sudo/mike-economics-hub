@@ -419,7 +419,8 @@ export async function renderMockStatistics({main,api,state,initialView,placeClas
     form.elements.course.disabled=Boolean(fixed);
     form.querySelector('[data-course-field]').hidden=Boolean(fixed);
     const tag=root.querySelector('[data-fixed-course]');
-    tag.hidden=!fixed;tag.dataset.course=fixed;tag.textContent=fixed?courseLabel(fixed):'';
+    tag.hidden=!fixed;tag.dataset.course=fixed;tag.dataset.courseTone=subjectInfo(fixed)?.tone||'slate';
+    tag.textContent=fixed?courseLabel(fixed):'';
   }
   classScope();
   function paint(data){

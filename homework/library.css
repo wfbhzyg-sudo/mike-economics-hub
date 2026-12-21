@@ -298,9 +298,12 @@ dialog.lib-board-detail:not([open]),dialog.lib-board-dialog:not([open]){display:
 .bank-usage-dialog ul{padding:0;margin:0;list-style:none}
 .bank-usage-dialog li a{min-width:0;overflow-wrap:anywhere;color:#245588}
 .bank-usage-dialog small{flex:none;color:#617386}
+@media(max-width:900px){
+ .bank-workspace-layout .bank-use-meta{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px}
+}
+@media(pointer:coarse){button.bank-use,.lib-question-row button.bank-use{min-height:44px}}
 @media(max-width:760px){
  button.bank-use,.lib-question-row button.bank-use{min-height:44px;background:transparent}
- .bank-workspace-layout .bank-use-meta{grid-column:2;display:flex;align-items:center;justify-content:flex-start;gap:6px}
  .bank-usage-dialog{margin:auto auto 0;width:100%;max-height:72dvh;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}
 }
 

@@ -862,24 +862,11 @@ body[data-student-v2] #main .v2-focus small {
   font-size:12px;
 }
 
-body[data-student-v2] #main .v2-focus small .subject-tag,
-body[data-student-v2] #task-workspace .work-badges :is(.subject-tag,.assessment-badge) {
-  display:flex;
+body[data-student-v2] #task-workspace .work-badges > span,
+body[data-student-v2] #main .v2-focus small .subject-tag {
   align-self:center;
-  align-items:center;
-  justify-content:center;
-  min-width:0;
-  height:auto;
-  min-height:22px;
-  padding:3px 5px;
-  box-sizing:border-box;
-  border-radius:5px;
+  padding-inline:5px;
   text-align:center;
-  font-size:inherit;
-  font-weight:650;
-  line-height:1.35;
-  white-space:normal;
-  overflow-wrap:anywhere;
 }
 
 body[data-student-v2] #task-workspace .assessment-badge[data-category="offline"] {
@@ -1724,14 +1711,15 @@ body[data-student-v2] .v2-receipt .v2-receipt-tools button {
   color: var(--navy);
 }
 
-body[data-student-v2] .v2-receipt .v2-q span {
-  margin-left: auto;
-  color: var(--sea);
+body[data-student-v2] .v2-receipt .v2-q {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(5.5em,auto);
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
 }
-
-body[data-student-v2] .v2-receipt .v2-q[data-loss="true"] span {
-  color: #b6372d;
-}
+body[data-student-v2] .v2-receipt .v2-q strong {text-align:end}
+body[data-student-v2] .v2-receipt .v2-q .lo-chip {min-width:5.5em}
+body[data-student-v2] .v2-receipt .v2-score {flex-wrap:wrap;overflow-wrap:anywhere}
 
 body[data-student-v2] .v2-receipt footer {
   border-top: 1px solid var(--rule);

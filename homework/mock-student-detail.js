@@ -1,3 +1,4 @@
+import {subjectTag} from './assignment-card-template.js';
 import {topicGrid} from './topic-grid.js';
 import {courseLabel} from './course-scope.js';
 import {accuracyBadge} from './score-bands.js';
@@ -19,7 +20,7 @@ function attemptCard(a) {
   const delta = compare && (compare.change>0?'+'+compare.change:compare.change) + ' pp';
   return `<button type="button" class="mock-history-card" data-mock-attempt="${html(a.id)}" aria-haspopup="dialog" aria-expanded="false">
     <span class="mock-card-head"><time datetime="${html(a.submittedAt)}">${html(time(a.submittedAt))}</time><span aria-hidden="true">↗</span></span>
-    <small>${html(courseLabel(a.course))} · ${a.questionCount} 题</small>
+    <small class="info-labels">${subjectTag(a.course,html)}${a.questionCount} 题</small>
     <span class="mock-card-score">${accuracyBadge(a.percent)}<span>${html(points(a.total,a.max))}</span></span>
     <span>用时 ${html(duration(a.duration))} · ${a.forcedSubmit?'切屏强制交卷':a.auto?'到时交卷':a.timerMode==='countdown'?'倒计时':'正计时'}${a.switchCount?` · 切屏 ${a.switchCount} 次`:''}</span>
     <span>失分 ${a.losses} · 未答 ${a.unanswered}${a.pending?' · 缺计分 '+a.pending:''}</span>
@@ -305,7 +306,7 @@ export function createMockStudentDetail({table, api, filters}) {
           retry.onclick=()=>{retry.hidden=true;const url=new URL(img.src);url.searchParams.set('retry',String(Date.now()));img.src=url.href;};
         }
       }
-      body.innerHTML=`<div class="mock-attempt-summary"><span>${html(courseLabel(attempt.course))} · ${html(time(attempt.submittedAt))}</span><span>${html(card)} · ${html(points(attempt.result.total,attempt.result.maxPoints))}</span><span>用时 ${html(duration(attempt.result.durationSeconds))}</span></div>
+      body.innerHTML=`<div class="mock-attempt-summary"><span class="info-labels">${subjectTag(attempt.course,html)}${html(time(attempt.submittedAt))}</span><span>${html(card)} · ${html(points(attempt.result.total,attempt.result.maxPoints))}</span><span>用时 ${html(duration(attempt.result.durationSeconds))}</span></div>
         <div class="mock-review-filters" role="group" aria-label="题目范围">${start==='topic'?'<button type="button" data-review-filter="topic">所选范围失分</button>':''}<button type="button" data-review-filter="loss">失分题 ${lost}</button><button type="button" data-review-filter="all">全部题目 ${review.length}</button>${review.some(q=>!q.foundScore)?'<button type="button" data-review-filter="pending">缺计分</button>':''}</div>
         <div data-review-questions></div>`;
       showQuestions(start);

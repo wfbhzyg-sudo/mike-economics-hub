@@ -6,7 +6,7 @@
   :is(.tw-page,.homework-surface,#main,dialog) h1{font-size:16.5px;line-height:1.32}
   :is(.tw-page,.homework-surface,#main,dialog) h2{font-size:14.5px;line-height:1.35}
   :is(.tw-page,.homework-surface,#main,dialog) :is(h3,.task-name){font-size:14px;line-height:1.38}
-  body[data-phone-shell] :is(.subject-tag,.assessment-badge,.ui-flow-status,.tw-badge,.ui-mtag):not(a){
+  body[data-phone-shell] :is(.roster-count.ui-flow-status,.ui-mtag):not(a){
     display:inline-flex;align-items:center;min-height:20px;height:20px;padding:0 6px;
     border-radius:5px;font-size:11px;font-weight:600;line-height:1;white-space:nowrap;box-sizing:border-box;
   }
