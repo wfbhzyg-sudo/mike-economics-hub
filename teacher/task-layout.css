@@ -482,16 +482,6 @@ body > .tw-brand {
   }
   body[data-library=true] .lib-tabs button { min-height:44px; padding-inline:5px; }
 }
-@media (max-width:480px) {
-  body[data-library=true] .lib-tabs {
-    display:grid;
-    grid-template-columns:1.25fr .75fr .75fr 1.25fr;
-    gap:0;
-  }
-  body[data-library=true] .lib-tabs button { min-width:0; padding-inline:0; white-space:normal; }
-  body[data-library=true] .lib-tabs :is([data-view=board],[data-view=bank]) { grid-column:span 2; }
-}
-
 /* Multi-subject accounts include full names such as AP Psychology. */
 #homework-main .library-work .lib-directory .lib-course-tabs[data-subject-switch] {
   grid-template-columns:repeat(auto-fit,minmax(min(84px,100%),1fr));

@@ -228,7 +228,13 @@ http.createServer(async(req,res)=>{
     if(req.headers.host!=='127.0.0.1:'+port)return respond(403,'text/plain','Local preview only');
     const url=new URL(req.url,'http://127.0.0.1');
     const path=decodeURIComponent(url.pathname);
-    if(req.method==='GET'&&(path==='/api/homework/library/board/stream'||path==='/api/homework/companion/exam-events'||path.startsWith('/api/homework/question-discussion/')&&path.endsWith('/events')))return respond(200,'text/event-stream','retry: 60000\n\n');
+    // Closing this stream invalidates the simulated exam policy and hides the lesson.
+    if(req.method==='GET'&&path==='/api/homework/companion/exam-events'){
+      res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store'});
+      res.write(': connected\n\n');
+      return;
+    }
+    if(req.method==='GET'&&(path==='/api/homework/library/board/stream'||path.startsWith('/api/homework/question-discussion/')&&path.endsWith('/events')))return respond(200,'text/event-stream','retry: 60000\n\n');
     if(path==='/api/homework/files/demo-graph'&&req.method==='GET')return respond(200,'image/svg+xml',diagram);
     if(req.method!=='GET'&&req.method!=='HEAD'){
       if(req.headers['x-csrf-token']==='local-fixture'&&(
