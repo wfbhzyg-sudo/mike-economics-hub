@@ -212,7 +212,20 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
  const questionFiles=(sheet.questionFiles||[]).filter(id=>!slices.has(id));
  await metadata(questionFiles);
  if(version!==state.routeVersion)return;
- $('#assignment-paper').innerHTML=paperSurface({...fullAssignment,...sheet,questions,questionFiles});bindPreviews($('#assignment-paper'));bindPaperSurface($('#assignment-paper'));paperReady=true;}catch(e){$('#assignment-paper').textContent=e.message;}}});
+ const panel=$('#assignment-paper');
+ panel.innerHTML=paperSurface({...fullAssignment,...sheet,questions,questionFiles});
+ // Keep PDF anchors and all slices of an image question in their reading column.
+ if(questions.length>1 && !slices.size && !questionFiles.length){
+   const items=panel.querySelectorAll('.assignment-brief > .published-question');
+   if(items.length){
+     const grid=document.createElement('div');
+     grid.className='paper-text-questions';
+     items[0].before(grid);
+     grid.append(...items);
+   }
+ }
+ bindPreviews(panel);bindPaperSurface(panel);paperReady=true;
+ }catch(e){$('#assignment-paper').textContent=e.message;}}});
  draw();
  if((origin==='scores'&&!offline)||(!initialFilter&&memory.get('lastTab','')==='entry'))main.querySelector('[data-detail="entry"][role="tab"]')?.click();
 }

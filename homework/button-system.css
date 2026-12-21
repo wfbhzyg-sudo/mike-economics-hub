@@ -428,6 +428,13 @@ html[data-ui-mode] body :is(.cd-tabs,.lo-hw-tabs,.rv-source-switch,.gj-view-swit
     min-block-size:var(--cmd-height);height:auto;justify-content:center;
     font-variant-numeric:tabular-nums;text-align:center;
   }
+/* Keep short task tabs close together; leave phone wrapping to the compact rules. */
+@media (min-width:901px) {
+  html[data-ui-mode] body #homework-main .assignment-detail-tabs > button[role=tab],
+  html[data-ui-mode] body #workspace .tw-tabs:has(a[href="#games/new"]) > a {
+    flex:1 1 0; min-inline-size:max-content; max-inline-size:190px;
+  }
+}
 /* Single column menu commands in their existing scroll / escape boundary. */
 html[data-ui-mode] body :is(.work-tools-menu,.tw-class-menu,.class-options,.cd-tool-list,
  .file-tools-menu,.rv-work-menu,.lib-page-menu,.ld-question-menu,.pj-menu,
@@ -652,6 +659,12 @@ html[data-ui-mode] body #homework-main .lib-content [data-teacher-return][href="
 
 /* Linked titles and roster controls share the touch area of primary actions. */
 @media (pointer:coarse) {
+  html[data-ui-mode] body #main .v2-growth header :is(a,select),
+  html[data-ui-mode] body #main .book-tabs > a,
+  html[data-ui-mode] body #homework-main [data-work-scroll] > .assignment-row > a {
+    min-height:var(--ui-touch-size,44px)!important;box-sizing:border-box;
+    display:inline-flex;align-items:center;justify-content:center;
+  }
   html[data-ui-mode] body :is(#homework-main,#main) .work-card :is(a.card-title,a.task-name) {
     display:flex;align-items:center;min-width:var(--ui-touch-size,44px);min-height:var(--ui-touch-size,44px);overflow-wrap:anywhere;
   }
@@ -678,8 +691,13 @@ html[data-ui-mode] body #homework-main .lib-content [data-teacher-return][href="
     flex-wrap:wrap;gap:2px;overflow:visible;
   }
   html[data-ui-mode=phone] body #homework-main .assignment-detail > .assignment-detail-tabs > button[role=tab] {
-    flex:1 0 28%;min-width:max-content;padding-inline:5px;
+    flex:1 0 28%;min-width:max-content;padding-inline:5px;max-width:calc((100% - 4px)/3);
     min-height:var(--ui-touch-size,44px);font-size:14px;
+  }
+}
+@media (min-width:380px) and (max-width:600px) {
+  html[data-ui-mode=phone] body #homework-main .assignment-detail > .assignment-detail-tabs:has(> :nth-child(4)) > button[role=tab] {
+    flex:1 0 0;min-width:max-content;padding-inline:2px;font-size:13px;
   }
 }
 html[data-ui-mode] body #homework-main #assignment-chapters :is(.review-link-row button,.review-link-dialog button:not(.primary)) {

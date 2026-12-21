@@ -754,7 +754,7 @@ body[data-student-v2] #main #task-workspace {
 body[data-student-v2] #main #task-workspace .assignment-grid {
   display: grid !important;
   /* The scored template needs at least 900px per track for all five columns. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 900px), 1fr)) !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 900px), 1fr)) !important;
   gap: 0 !important;
   border-radius: 14px;
   border: 1px solid var(--rule);
@@ -1007,10 +1007,24 @@ body[data-student-v2] .v2-growth header h2 {
   margin: 0 auto 0 0;
 }
 
-body[data-student-v2] .v2-growth select {
+body[data-student-v2] .v2-growth header :is(select,a) {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
   width: auto;
-  min-height: 32px;
+  min-height: var(--cmd-height,40px);
   padding: 4px 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--cmd-radius,8px);
+  color: var(--navy);
+  background-color: white;
+  white-space: nowrap;
+  text-decoration: none;
+}
+body[data-student-v2] .v2-growth header a:hover {background:#edf4fa}
+@media (max-width:420px) {
+  body[data-student-v2] .v2-growth header {gap:6px;flex-wrap:wrap}
+  body[data-student-v2] .v2-growth header :is(select,a) {padding-inline:6px}
 }
 
 body[data-student-v2] .v2-kpi {
@@ -2599,7 +2613,7 @@ body[data-student-v2] #main .mobile-correction-bar [data-mobile-back] svg { widt
 /* Keep the exam commitment visible, even for courses with long topic lists. */
 @media (min-width: 768px) {
   html:not([data-ui-mode=phone]) body[data-student-v2] #main .sp-create[data-page=create] {
-    grid-template-columns: minmax(0,1.4fr) minmax(302px,1fr);
+    grid-template-columns: minmax(0,1fr) clamp(302px,36vw,480px);
     grid-template-rows: auto 1fr;
   }
   html:not([data-ui-mode=phone]) body[data-student-v2] #main .sp-create .sp-create-grid { display: contents !important; }
@@ -2717,10 +2731,20 @@ body[data-student-v2] #task-workspace .card-feedback .card-correct {
   margin:0;font-size:13px;font-weight:600;text-decoration:none;
 }
 body[data-student-v2] #task-workspace .card-feedback .card-correct:hover {text-decoration:underline}
-@container work-list (min-width:1800px) {
-  body[data-student-v2] #main #task-workspace .assignment-card:not(:only-child) {
-    border-bottom: 0 !important;
-    box-shadow: 1px 0 var(--rule), 0 1px var(--rule) !important;
+/* Separate wide cards so odd results never leave a blank white cell. */
+@media (min-width: 1900px) {
+  body[data-student-v2] #main #task-workspace .assignment-grid {
+    gap: 8px !important;
+    border: 0;
+    background: transparent;
+  }
+  body[data-student-v2] #main #task-workspace .assignment-grid > .assignment-card {
+    background: white !important;
+    border: 1px solid var(--rule) !important;
+    border-radius: 12px !important;
+  }
+  body[data-student-v2] #main #task-workspace .assignment-grid > .assignment-card:hover {
+    background: #f5f9fc !important;
   }
 }
 @container work-list (max-width:899px) {
@@ -2775,7 +2799,7 @@ body[data-student-v2] #main .sp-create .sp-unit-summary {
 }
 body[data-student-v2] #main .sp-create .sp-unit-name {overflow-wrap:anywhere;font-size:14px;line-height:1.4}
 body[data-student-v2] #main .sp-create .sp-unit-select {display:flex;align-items:center;gap:5px;cursor:pointer}
-body[data-student-v2] #main .sp-create .sp-topics {padding:4px;gap:2px;border-top:1px solid var(--rule)}
+body[data-student-v2] #main .sp-create .sp-topics {padding:4px;gap:2px;border-top:1px solid var(--rule);grid-template-columns:repeat(auto-fill,minmax(min(100%,390px),1fr))}
 body[data-student-v2] #main .sp-create .sp-topic {
   display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;
   gap:3px 10px;padding:9px 10px;border-radius:7px;min-width:0;

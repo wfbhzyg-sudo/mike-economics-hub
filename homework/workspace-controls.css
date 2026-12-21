@@ -365,6 +365,48 @@ body .recap-actions .study-controls > button {min-width:6em}
   #work-dialog:has(.task-action-list)::backdrop{background:rgba(12,34,55,.32)}
 }
 
+/* Preserve the scroll host and focus order in published, grading and request lists. */
+#homework-main .paper > [data-work-scroll]:has(> .assignment-row) {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));
+  gap:10px;
+  align-content:start;
+}
+#homework-main .paper > [data-work-scroll] > .assignment-row {
+  border:1px solid var(--ui-rule);border-radius:10px;padding:12px 14px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;
+  overflow-wrap:anywhere;align-items:center;
+}
+#homework-main .paper > [data-work-scroll] > .assignment-row > :last-child {
+  justify-self:end;white-space:nowrap;
+}
+@media (max-width:520px) {
+  #homework-main .paper > [data-work-scroll] > .assignment-row {padding:10px;gap:8px}
+}
+#assignment-chapters > div:has(> .review-link-row),
+#assignment-paper .paper-text-questions {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,590px),1fr));
+  gap:12px;
+}
+#assignment-chapters > div > .review-link-row,
+#assignment-paper .paper-text-questions > .published-question {
+  min-width:0;border:1px solid var(--ui-rule);border-radius:10px;padding:12px;
+  overflow-wrap:anywhere;
+}
+#assignment-chapters > .review-link-row {justify-content:flex-start}
+#assignment-chapters > .review-link-row > div:first-child {flex:0 1 auto}
+#assignment-chapters .review-link-actions {flex-direction:column;align-items:stretch}
+@media (min-width:1100px) {
+  .mock-records #assignment-settings:not([hidden]):has(table) {
+    display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2.4fr);
+    align-items:start;gap:22px;
+  }
+  .mock-records #assignment-settings .mock-config {
+    padding:16px;border:1px solid var(--ui-rule);border-radius:10px;
+    row-gap:12px;
+  }
+}
+
 /* A paper has one reading column, including all pages of a split question. */
 #assignment-paper .assignment-brief:has(.slice-stack){
   max-width:840px;margin-inline:auto;padding-block:8px;
