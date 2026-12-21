@@ -93,6 +93,11 @@ for(const [width,height,engine] of [[1440,900,'chromium'],[834,1194,'webkit'],[3
   await first('.assignment-management-row:not(.mock-management-row) .task-name[href*="overview/"]').click();
   await first('[data-detail=submissions]').waitFor();
   await check('ordinary','.assignment-detail');
+  if(width<700){
+    const filters=await p.locator('[data-roster-filter]').evaluateAll(items=>items.map(e=>e.offsetTop));
+    assert.equal(filters.length,6);
+    assert.deepEqual([...new Set(filters)].map(top=>filters.filter(y=>y===top).length),[3,3]);
+  }
   for(const id of ['entry','paper','chapters','corrections']){
     const tab=first('[data-detail='+id+']');
     await tab.click();

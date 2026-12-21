@@ -1609,7 +1609,8 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body[data-section="an
   min-height: 34px;
   padding: 2px 6px;
 }
-@media (min-width: 720px) {
+/* Match learning-overview.css: at <=900px list and detail replace each other. */
+@media (min-width: 901px) {
   html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .lo-profile-layout {
     display: grid !important;
     grid-template-columns: 224px minmax(0, 1fr) !important;
@@ -1627,6 +1628,8 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body[data-section="an
     grid-template-columns: 244px minmax(0, 1fr) !important;
     gap: 12px;
   }
+}
+@media (min-width: 720px) {
   html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .class-workspace {
     display: grid !important;
     grid-template-columns: 196px minmax(0, 1fr) !important;
