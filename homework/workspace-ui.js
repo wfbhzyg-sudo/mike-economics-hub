@@ -201,10 +201,18 @@ export function createWorkspaceUI(ctx) {
   }
   function anchorActions(d,trigger){
     const list=d.querySelector('.task-action-list');
+    // A late list refresh may replace the button while its menu stays open.
+    const anchor=()=>trigger?.isConnected?trigger:
+      $$('[data-more]').find(el=>el.dataset.more===trigger?.dataset.more);
     const position=()=>{
-      if(!list.isConnected||!trigger?.isConnected||!d.open)return;
-      const r=trigger.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight;
-      const x=Math.min(innerWidth-w-12,Math.max(12,r.right-w));
+      if(!list.isConnected||!d.open)return;
+      const r=anchor()?.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight;
+      if(!r?.width){
+        d.style.setProperty('--task-x',Math.max(0,(innerWidth-w)/2)+'px');
+        d.style.setProperty('--task-y',Math.max(0,(innerHeight-h)/2)+'px');
+        return;
+      }
+      const x=Math.max(12,Math.min(innerWidth-w-12,r.right-w));
       const y=r.bottom+h+20<=innerHeight?r.bottom+8:r.top-h-8;
       d.style.setProperty('--task-x',x+'px');
       d.style.setProperty('--task-y',Math.max(12,Math.min(innerHeight-h-12,y))+'px');
@@ -216,6 +224,7 @@ export function createWorkspaceUI(ctx) {
     d.addEventListener('close',()=>{
       observer.disconnect();
       window.removeEventListener('resize',position);
+      if(!d.open&&!trigger?.isConnected)anchor()?.focus({preventScroll:true});
     },{once:true});
   }
   function actions(a,trigger) {
