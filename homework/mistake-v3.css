@@ -3,7 +3,7 @@
   --navy:#16334c;--sea:#156f64;--rule:#dce4eb;--soft:#f4f7fa;
   color:var(--navy);font-variant-numeric:tabular-nums;
 }
-.v3-inbox {max-width:1200px;margin:6px auto 24px;font-size:14px}
+.v3-inbox {min-width:0;margin:6px auto 24px;font-size:14px}
 .v3-inbox [hidden],.v3-studio [hidden] {display:none!important}
 .v3-focus,.v3-control,.v3-inbox .mistake-navigation,.v3-inbox .mistake-views,.v3-inbox .md-topics,.v3-filter,.v3-meta,.v3-action,.v3-inbox .md-basket {display:flex;align-items:center;gap:8px;min-width:0}
 .v3-focus {background:#e4f3f0;border:1px solid #cedfdf;border-left:5px solid var(--sea);border-radius:10px;justify-content:space-between;padding:19px 22px;font-size:17px}
@@ -33,6 +33,13 @@
 .v3-inbox #mistakes-list {display:block;padding:0;border-radius:12px;border:1px solid var(--rule);background:white;overflow:clip}
 .v3-inbox .mistake-row {display:flex;align-items:center;padding:18px 22px;gap:16px;border:0;border-radius:0;border-bottom:1px solid var(--rule);margin:0;cursor:pointer;background:white;box-shadow:none}
 .v3-inbox .mistake-row:last-child {border:0}
+@media (min-width: 1540px) {
+  .v3-inbox #mistakes-list:has(> .mistake-row + .mistake-row) {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,700px),1fr));
+    gap:10px;border:0;background:transparent
+  }
+  .v3-inbox #mistakes-list .mistake-row {min-width:0;border:1px solid var(--rule);border-radius:12px}
+}
 .v3-inbox [data-pick] {flex:none;width:20px;height:20px;accent-color:var(--sea)}
 .v3-copy {min-width:0;flex:1;overflow-wrap:anywhere}
 .v3-meta>span{min-width:0;overflow-wrap:anywhere}

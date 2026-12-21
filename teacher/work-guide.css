@@ -1,5 +1,5 @@
 body[data-section=guide]{background:var(--shell-ground)}
-body[data-section=guide] .tw-page{width:100%;max-width:1440px;margin-inline:auto;padding:14px clamp(14px,2vw,28px) 16px;background:transparent}
+body[data-section=guide] .tw-page{width:100%;margin-inline:auto;padding:14px clamp(14px,2vw,28px) 16px;background:transparent}
 body[data-section=guide] .tw-page-heading{margin:0 0 12px;padding:0;border:0}
 body[data-section=guide] .tw-page-heading h1{margin:0;font:700 clamp(23px,2.1vw,32px)/1.2 var(--tw-sans)}
 body[data-section=guide] .tw-page-heading p,body[data-section=guide] .tw-top-controls:has(#context-controls[hidden])>#context-controls{display:none}

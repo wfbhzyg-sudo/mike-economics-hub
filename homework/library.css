@@ -308,7 +308,8 @@ dialog.lib-board-detail:not([open]),dialog.lib-board-dialog:not([open]){display:
 }
 
 .course-directory {
-  max-width: 65rem;
+  width: 100%;
+  box-sizing: border-box;
   margin-inline: auto;
   padding: clamp(14px, 3vw, 32px);
 }

@@ -49,7 +49,7 @@ body[data-student-v2] > .brand {
   display: flex !important;
   align-items: center !important;
   gap: 10px !important;
-  padding: 0 20px !important;
+  padding: 0 16px !important;
   color: var(--navy) !important;
   background: #ffffff !important;
   border-bottom: 1px solid var(--rule);
@@ -442,7 +442,7 @@ body[data-student-v2] .v2-live svg {
 body[data-student-v2] > #main {
   grid-area: body !important;
   overflow: auto !important;
-  padding: 14px 20px !important;
+  padding: 14px 16px !important;
   scrollbar-gutter: auto !important;
   background: #f4f7fa !important;
 }
@@ -460,7 +460,7 @@ body[data-student-v2] #main > .correction-workspace,
 body[data-student-v2] #main > .library-work {
   padding: 0 !important;
   margin: 0 auto !important;
-  max-width: 1400px !important;
+  max-width: none !important;
   width: 100% !important;
   border: none !important;
   background: transparent !important;
@@ -469,9 +469,15 @@ body[data-student-v2] #main > .library-work {
   max-height: none !important;
 }
 
+/* Collections share the workspace edges. Keep single forms and exam instructions readable. */
+html[data-homework-route="account"] body[data-student-v2] #main > .paper,
+body[data-student-v2] #main > .paper:is(.study-bookmarks, .sp-loading, .sp-result, :has(> [data-books-page])) {
+  --detail-limit: none;
+}
+
 /* Detail & task preflight routes rendered inside V2 (#result/:id, #self-practice/result/:id, #account, #mistakes/books, #mistakes/bookmarks, #submit/:id, #paper/:id, #mock-task/:id) */
 body[data-student-v2] #main > .paper:not(.workspace-home):not(.mistake-desk):not(.correction-workspace):not(.library-work):not(.sp-create[data-page="create"]) {
-  max-width: 1120px !important;
+  max-width: var(--detail-limit, 1120px) !important;
   width: 100% !important;
   margin: 0 auto !important;
   padding: 20px 24px !important;
@@ -543,7 +549,7 @@ body[data-student-v2] #main > .mcq-work:not(.uw-shell) .mcq-card h2 {
 
 body[data-student-v2] #main > .v2-route-skeleton,
 body[data-student-v2] #main > .ui-assignment-loading {
-  max-width: 1400px !important;
+  max-width: none !important;
   width: 100% !important;
   margin: 0 auto !important;
   padding: 18px !important;
@@ -747,7 +753,8 @@ body[data-student-v2] #main #task-workspace {
 
 body[data-student-v2] #main #task-workspace .assignment-grid {
   display: grid !important;
-  grid-template-columns: 1fr !important;
+  /* The scored template needs at least 900px per track for all five columns. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 900px), 1fr)) !important;
   gap: 0 !important;
   border-radius: 14px;
   border: 1px solid var(--rule);
@@ -2710,6 +2717,12 @@ body[data-student-v2] #task-workspace .card-feedback .card-correct {
   margin:0;font-size:13px;font-weight:600;text-decoration:none;
 }
 body[data-student-v2] #task-workspace .card-feedback .card-correct:hover {text-decoration:underline}
+@container work-list (min-width:1800px) {
+  body[data-student-v2] #main #task-workspace .assignment-card:not(:only-child) {
+    border-bottom: 0 !important;
+    box-shadow: 1px 0 var(--rule), 0 1px var(--rule) !important;
+  }
+}
 @container work-list (max-width:899px) {
   body[data-student-v2] #main #task-workspace .assignment-grid .assignment-card:has(.card-points) {
     grid-template-columns:minmax(0,1fr) 157px 6.5em 7.5em!important;
