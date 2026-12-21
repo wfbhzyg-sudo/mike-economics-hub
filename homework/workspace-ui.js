@@ -287,9 +287,9 @@ export function createWorkspaceUI(ctx) {
           d.addEventListener('close',release,{once:true});
           back.onclick=restore;
           const cancel=$('[data-cancel]',d);
-          if(cancel)cancel.onclick=restore;
+          if(cancel)cancel.onclick=()=>{if(!saving())d.close();};
           exit.onclick=()=>{if(!saving())d.close();};
-          d.oncancel=e=>{e.preventDefault();restore();};
+          d.oncancel=e=>{if(saving())e.preventDefault();};
           d.scrollTop=0;back.focus({preventScroll:true});
         }
         const group=$('[data-exam-group]',d);

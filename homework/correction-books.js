@@ -50,6 +50,7 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
  const pdfLink=()=>'<a class="secondary" data-paper-download download href="/api/homework/correction-books/'+encodeURIComponent(book.id)+'/pdf">下载 PDF</a>';
  const closed=i=>i?.correctionBlocked||correctionDeadlinePassed(i?.correctionDueAt);
  const title=i=>i.tag+' · '+i.title+' · 原题 '+i.number;
+ const fromUpload=quickUpload;
  let chosen='';
  function quickStart(){
    delete dialog.dataset.whole;
@@ -69,16 +70,6 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
      const source=$('[data-assignment]');
      if(papers.has(selected))source.value=selected;
      source.focus();
-     const back=document.createElement('button');
-     back.type='button';back.className='secondary';back.textContent='返回上传';
-     $('[data-start]').before(back);
-     back.onclick=()=>{
-       const id=source.value;
-       quickUpload=true;
-       quickStart();
-       $('[data-assignment]').value=id;lockControls(false);
-       $('[data-whole-paper]').focus();
-     };
    });
    $('[data-upload]').onchange=e=>{
      const files=[...e.target.files];e.target.value='';
@@ -101,7 +92,20 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
  clearTimeout(timer);dialog.dataset.whole='';step='choose';
  frame('整份作业订正',sources.size?'<label class="field"><span>作业</span><select data-assignment>'+[...sources].map(([id,title])=>'<option value="'+h(id)+'">'+h(title)+'</option>').join('')+'</select></label><footer><button class="primary" data-start>开始整份订正</button></footer>':'<p>当前科目没有待提交订正的作业。</p>');
  if(!sources.size)return;
- if(sources.has(chosen))$('[data-assignment]').value=chosen;
+ const source=$('[data-assignment]');
+ if(sources.has(chosen))source.value=chosen;
+ if(fromUpload){
+     const back=document.createElement('button');
+     back.type='button';back.className='secondary';back.textContent='返回上传';
+     $('[data-start]').before(back);
+     back.onclick=()=>{
+       const id=source.value;
+       quickUpload=true;
+       quickStart();
+       $('[data-assignment]').value=id;lockControls(false);
+       $('[data-whole-paper]').focus();
+     };
+ }
  $('[data-start]').onclick=()=>act(async()=>{
    chosen=$('[data-assignment]').value;
    book=(await post('correction-books',{assignmentId:chosen})).book;
