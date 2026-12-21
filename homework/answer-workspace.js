@@ -976,27 +976,30 @@ export function createAnswerWorkspace({
     // Mode-dependent study tools:
     // - Non-exam mode ('practice'): full learning tools dropdown (transcript, 学习重点, 收藏, 题目反馈, 同伴思路) + Mike AI
     // - Exam mode ('exam'): NO 学习重点, NO 同伴思路, NO Mike AI
+    const phoneTools = document.body.dataset.phoneShell === 'student';
     const textBtn = toolsHost.querySelector('#mcq-text');
     if (!examMode && (lessons || study || (textBtn && !textBtn.hidden))) {
-      const learningTools = document.createElement('details');
+      const learningTools = document.createElement(phoneTools ? 'div' : 'details');
       learningTools.className = 'mcq-study-tools';
-      learningTools.innerHTML = '<summary>学习工具</summary><div></div>';
+      learningTools.classList.toggle('question-tool-group', phoneTools);
+      learningTools.innerHTML = phoneTools ? '<div></div>' : '<summary>学习工具</summary><div></div>';
       toolsHost.append(learningTools);
       const toolContent = learningTools.lastElementChild;
       if (textBtn) toolContent.append(textBtn);
       lessons?.mount?.(toolContent, q, {number: index + 1, compact: true});
       study?.mount?.(toolContent, q, Boolean(allowDiscussion));
-      closeStudyTools = bindDisclosureMenus(shell, '.mcq-study-tools');
+      if (!phoneTools) closeStudyTools = bindDisclosureMenus(shell, '.mcq-study-tools');
     } else if (examMode && (study || (textBtn && !textBtn.hidden))) {
-      const auxTools = document.createElement('details');
+      const auxTools = document.createElement(phoneTools ? 'div' : 'details');
       auxTools.className = 'uw-aux-tools';
-      auxTools.innerHTML = '<summary>题面辅助</summary><div></div>';
+      auxTools.classList.toggle('question-tool-group', phoneTools);
+      auxTools.innerHTML = phoneTools ? '<div></div>' : '<summary>题面辅助</summary><div></div>';
       toolsHost.append(auxTools);
       const auxContent = auxTools.lastElementChild;
       if (textBtn && !textBtn.hidden) auxContent.append(textBtn);
       study?.mount?.(auxContent, q, false);
       if (!auxContent.children.length) auxTools.remove();
-      else closeStudyTools = bindDisclosureMenus(shell, '.uw-aux-tools');
+      else if (!phoneTools) closeStudyTools = bindDisclosureMenus(shell, '.uw-aux-tools');
     }
 
     mountQuestionMenu(toolsHost, {allowMike: !examMode});

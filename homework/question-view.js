@@ -3,6 +3,15 @@ import {closePhoneMenu, openPhoneMenu} from './phone-menu.js';
 
 // The phone menu moves the same controls, including the calculator trigger.
 export function mountQuestionMenu(tools, {allowMike = true} = {}) {
+  // The toolbar is reused across questions, its disclosure nodes are replaced.
+  for (const menu of tools.querySelectorAll('details.mcq-study-tools,details.uw-aux-tools')) {
+    menu.addEventListener('click', event => {
+      if (menu.open && event.target.closest('[aria-haspopup="dialog"]')) {
+        menu.open = false;
+        menu.querySelector('summary')?.focus({preventScroll:true});
+      }
+    }, {capture:true});
+  }
   if (document.body.dataset.phoneShell !== 'student') return;
   const toolbar = tools.parentElement;
   const scope = toolbar.closest('.mcq-question');
@@ -19,7 +28,7 @@ export function mountQuestionMenu(tools, {allowMike = true} = {}) {
     openPhoneMenu(button,[],[],{scope,title:'题目工具'});
     const sheet = scope.querySelector('.phone-menu:modal');
     sheet?.addEventListener('click',event => {
-      if (event.target.closest('.student-calculator-trigger,#mcq-text,#mcq-zoom,.question-pen,[data-open-student-mike]')) closePhoneMenu();
+      if (event.target.closest('.student-calculator-trigger,#mcq-text,#mcq-zoom,.question-pen,[data-open-student-mike],[aria-haspopup="dialog"]')) closePhoneMenu();
     },{capture:true});
   };
   if (allowMike) {

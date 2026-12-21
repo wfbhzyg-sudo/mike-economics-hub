@@ -1,4 +1,5 @@
 import {escapeHTML as escape} from './search-text.js';
+import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {openAttachmentPDF} from './pdf-reader.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function mountReviewGallery(root,{files=[],selectedPages=null,text='',storageKey='',initialFileId='',label='学生作答',fullscreen=true,fitContent=false,marker=null}={}) {
@@ -16,6 +17,7 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
   if(Number.isInteger(cached?.current))current=clamp(cached.current,0,Math.max(0,pages.length-1));
   if(initialFileId){const index=pages.findIndex(p=>p.file?.id===initialFileId);if(index>=0)current=index;}
   root.innerHTML=`<div class="rv-viewport" tabindex="0" aria-label="${escape(label)}，可滚动和缩放"><div class="rv-stage"></div></div><div class="rv-image-status" role="status" aria-live="polite"></div><div class="rv-gallery-bar"><button type="button" data-gallery="prev" aria-label="上一页">‹</button><nav class="rv-page-strip" aria-label="${escape(label)}页码">${pages.map((p,i)=>`<button type="button" data-page="${i}" aria-label="${p.text?'文字':'第 '+(i+1)+' 页'}">${p.text?'文字':i+1}</button>`).join('')}</nav><button type="button" data-gallery="next" aria-label="下一页">›</button><button type="button" data-gallery="album" aria-expanded="false" aria-label="查看全部 ${pages.length} 页" title="展开所有页面">全部页 <span class="rv-page-count">${pages.length}</span></button><span class="rv-tool-divider"></span><button type="button" data-gallery="minus" aria-label="缩小${escape(label)}">−</button><output class="rv-zoom" aria-label="缩放比例">100%</output><button type="button" data-gallery="plus" aria-label="放大${escape(label)}">＋</button><button type="button" data-gallery="fit" class="rv-fit">整页</button><button type="button" data-gallery="fullscreen" aria-label="全屏浏览${escape(label)}" aria-pressed="false">⛶</button><details class="rv-gallery-more"><summary aria-label="更多图片工具">⋯</summary><div><button type="button" data-gallery="width">适应宽度</button><button type="button" data-gallery="page">查看整页</button><button type="button" data-gallery="rotate">旋转预览</button><a class="rv-download" download>下载原件</a></div></details></div><div class="rv-album" hidden role="region" aria-label="${escape(label)}所有页面"><div class="rv-album-head"><strong>${escape(label)} · 页面</strong><button type="button" data-gallery="album-close" aria-label="收起页面相册">收起</button></div><div class="rv-thumbnails">${pages.map((p,i)=>`<button type="button" data-thumb="${i}">${p.text?'<span class="rv-thumb-symbol">Aa</span>':p.file.mime==='application/pdf'?`<span class="rv-thumb-symbol">PDF <small>${p.page}</small></span>`:`<img loading="lazy" decoding="async" src="/api/homework/files/${encodeURIComponent(p.file.id)}?thumb=1" alt="">`}<span>${p.text?'文字':'第 '+(i+1)+' 页'}</span></button>`).join('')}</div></div>`;
+  const disposeMenu=bindDisclosureMenus(root,'.rv-gallery-more');
   const $=s=>root.querySelector(s),viewport=$('.rv-viewport'),stage=$('.rv-stage'),status=$('.rv-image-status');
   if(!fullscreen)$('[data-gallery=fullscreen]').hidden=true;
   const sourceUrl=p=>'/api/homework/files/'+encodeURIComponent(p.file.id);
@@ -106,7 +108,7 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
     if(action==='fit'||action==='width'||action==='page'){changeView(()=>{mode=action==='page'?'page':action==='width'||mode==='page'?'width':'page';zoom=1;});viewport.scrollLeft=0;viewport.scrollTop=0;remember();}
     if(action==='rotate')changeView(()=>{rotation=(rotation+90)%360;marker?.repaint();});
     if(action==='album')album($('.rv-album').hidden);if(action==='album-close')album(false);if(action==='fullscreen')full();
-    if(action&&action!=='album')$('.rv-gallery-more').open=false;
+    if((action&&action!=='album')||e.target.closest('.rv-download'))$('.rv-gallery-more').open=false;
   });
   viewport.addEventListener('dblclick',e=>{if(e.pointerType==='touch'||e.target.closest('.mark-layer.active,.fa-pin')||marker?.placing?.())return;setZoom(zoom>1?1:2,{x:e.clientX,y:e.clientY});});
   viewport.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.008),{x:e.clientX,y:e.clientY});}},{passive:false});
@@ -126,5 +128,5 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
     if(root.closest('.review-studio')?.dataset.imageOnly==='true'&&
       $('[data-gallery=fullscreen]').getAttribute('aria-pressed')==='true')full();
   }
-  return {exitFullscreen,showKey(key){const i=pages.findIndex(p=>p.key===key);if(i>=0&&i!==current)return show(i);},showFile(id){const i=pages.findIndex(p=>p.file?.id===id);if(i>=0&&i!==current)void show(i);},destroy(){remember();clearTimeout(persistTimer);try{sessionStorage.setItem(storageKey,JSON.stringify({current,positions:[...positions]}));}catch{}destroyed=true;stamp++;observer.disconnect();clearTimeout(renderTimer);cancelAnimationFrame(resizeFrame);cancelAnimationFrame(gestureFrame);pdfRender?.cancel();for(const task of thumbnailTasks)task.cancel();reading.abort();for(const opening of docs.values())void opening.then(task=>task.destroy()).catch(()=>{});images.clear();}};
+  return {exitFullscreen,showKey(key){const i=pages.findIndex(p=>p.key===key);if(i>=0&&i!==current)return show(i);},showFile(id){const i=pages.findIndex(p=>p.file?.id===id);if(i>=0&&i!==current)void show(i);},destroy(){disposeMenu();remember();clearTimeout(persistTimer);try{sessionStorage.setItem(storageKey,JSON.stringify({current,positions:[...positions]}));}catch{}destroyed=true;stamp++;observer.disconnect();clearTimeout(renderTimer);cancelAnimationFrame(resizeFrame);cancelAnimationFrame(gestureFrame);pdfRender?.cancel();for(const task of thumbnailTasks)task.cancel();reading.abort();for(const opening of docs.values())void opening.then(task=>task.destroy()).catch(()=>{});images.clear();}};
 }

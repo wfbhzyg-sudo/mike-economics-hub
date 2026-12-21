@@ -47,9 +47,10 @@
 .mike-clip summary{list-style:none;cursor:pointer;color:#314f6b;font-weight:600;min-height:44px;display:flex;align-items:center}
 .mike-clip>div{bottom:100%;left:0;width:min(240px,76vw);max-height:36dvh;overflow:auto}
 .mike-attachments{display:grid;gap:0}.mike-message.user{background:#edf2f7;color:#20384e}
-.mike-chat-status:empty{display:none}.mike-clip .mike-context{font-size:12px;background:#f1f5f8}
+.mike-chat-status:empty{display:none}.mike-clip>div[popover]{box-sizing:border-box;position:fixed;inset:auto;margin:0;overscroll-behavior:contain}
+.mike-clip .mike-context{font-size:12px;background:#f1f5f8}
 .mike-chat summary:focus-visible{outline:2px solid #84a5c1;outline-offset:2px}
-@media(max-height:530px){.mike-composer{max-height:52%;overflow:auto}.mike-clip[open]>div{position:static}.mike-chat-messages{min-height:36px}.mike-preview.expanded img{max-height:14dvh}}
+@media(max-height:530px){.mike-composer{max-height:52%;overflow:auto}.mike-composer:has(.mike-clip[open]>div:not([popover])){overflow:visible}.mike-chat-messages{min-height:36px}.mike-preview.expanded img{max-height:14dvh}}
 .mike-chat header>div>strong{display:block;line-height:1.35}
 
 .mike-avatar img,.mike-launcher img[src*="quest-mike-"]{border-radius:8px;object-fit:contain}

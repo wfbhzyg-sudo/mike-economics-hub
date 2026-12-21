@@ -254,8 +254,27 @@ export function createCalculator(trigger, {scope}) {
     return {x: 0, y: 0};
   }
 
+  // The workspace can change shape without a viewport resize (splitter,
+  // question change, late figure). Clamp saved boxes and gestures as well.
+  function usableArea() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const shell = panel.closest('.uw-shell');
+    if (!shell) return {vw, vh};
+    const pane = shell.querySelector('[data-uw-answer-pane]');
+    const bottom = Math.floor(Math.min(vh, panel.parentElement.getBoundingClientRect().top));
+    const rect = pane?.getBoundingClientRect();
+    if (rect?.width && rect.left >= 180 + EDGE * 2) {
+      return {vw: Math.floor(rect.left), vh: bottom};
+    }
+    if (rect?.height && pane.querySelector('.uw-choice-desk')) {
+      return {vw, vh: Math.min(bottom, Math.floor(rect.top))};
+    }
+    return {vw, vh: bottom};
+  }
+
   function applyBox(next) {
-    box = clampCalculatorBox(next, window.innerWidth, window.innerHeight);
+    const {vw, vh} = usableArea();
+    box = clampCalculatorBox(next, vw, vh);
     const origin = panel.isConnected ? containingOffset() : {x: 0, y: 0};
     panel.style.width = box.width + 'px';
     panel.style.height = box.height + 'px';
@@ -405,7 +424,8 @@ export function createCalculator(trigger, {scope}) {
       const onMove = e => {
         if (e.pointerId !== pointerId) return;
         const dx = e.clientX - startX, dy = e.clientY - startY;
-        const lim = calculatorLimits(window.innerWidth, window.innerHeight);
+        const {vw, vh} = usableArea();
+        const lim = calculatorLimits(vw, vh);
         let {left, top, width, height} = start;
         if (dir.includes('e')) {
           width = Math.min(lim.maxW, Math.max(lim.minW, start.width + dx), lim.vw - start.left - EDGE);
@@ -453,14 +473,23 @@ export function createCalculator(trigger, {scope}) {
   });
 
   function onViewportResize() {
-    if (panel.hidden) return;
-    applyBox(userPlaced && box ? box : defaultBox());
-    if (userPlaced && box) geometry.write(box);
+    if (panel.hidden || !panel.isConnected) return;
+    applyBox(userPlaced ? geometry.read() || box : defaultBox());
+  }
+  const observer = new ResizeObserver(onViewportResize);
+  function watchWorkspace() {
+    observer.disconnect();
+    const shell = panel.closest('.uw-shell');
+    if (shell) {
+      for (const el of shell.querySelectorAll('.uw-stage, [data-uw-answer-pane], .uw-footer')) observer.observe(el);
+    }
+    onViewportResize();
   }
   window.addEventListener('resize', onViewportResize);
 
   function close() {
     if (panel.hidden) return;
+    observer.disconnect();
     panel.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
     if (trigger.isConnected) {
@@ -481,9 +510,7 @@ export function createCalculator(trigger, {scope}) {
       number = questionNumber;
       panel.querySelector('[data-calc-question]').textContent = Number.isInteger(number) ? '第 ' + number + ' 题' : '';
       place(panel);
-      if (!panel.hidden) {
-        applyBox(userPlaced && box ? box : defaultBox());
-      }
+      if (!panel.hidden) watchWorkspace();
     },
     toggle() {
       if (!panel.hidden) {
@@ -491,19 +518,14 @@ export function createCalculator(trigger, {scope}) {
         return;
       }
       render(store.read());
-      if (!box) {
-        const saved = geometry.read();
-        if (saved) {
-          userPlaced = true;
-          box = saved;
-        }
-      }
+      if (!box) userPlaced = Boolean(geometry.read());
       panel.hidden = false;
-      applyBox(userPlaced && box ? box : defaultBox());
+      watchWorkspace();
       trigger.setAttribute('aria-expanded', 'true');
       panel.querySelector('[data-calc-close]').focus({preventScroll:true});
     },
     destroy() {
+      observer.disconnect();
       window.removeEventListener('resize', onViewportResize);
       panel.remove();
     }

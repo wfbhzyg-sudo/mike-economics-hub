@@ -2,6 +2,7 @@ import {phoneMenuQuery} from '../homework/phone-layout.js';
 import {mountSidebar} from './sidebar.js';
 import {startLectureScreen} from '../homework/lecture-screen.js';
 import {confirmAction, requestText, openWorkspaceDialog} from '../homework/workspace-dialogs.js';
+import {fitPhoneSheet} from '../homework/phone-layout.js';
 import {openPhoneMenu, closePhoneMenu} from '../homework/phone-menu.js';
 import {watchWorkspaceView} from '../homework/workspace-motion.js';
 import {createTeacherTodos} from './todo-counts.js?v=guide-fast-1217';
@@ -87,7 +88,7 @@ const dirtyForms=new Set();
 function onForm(selector,action){
  const form=$(selector);if(!form)return;prepareForm(form);let busy=false,revision=0;
  const track=form.id!=='question-filters';let savedStatus;
- if(track){savedStatus=document.createElement('p');savedStatus.className='tw-save-state';savedStatus.setAttribute('role','status');form.append(savedStatus);form.addEventListener('input',()=>{revision++;dirtyForms.add(form);state.dirty=true;savedStatus.textContent='有未保存的修改';savedStatus.dataset.state='pending';});}
+ if(track){savedStatus=document.createElement('p');savedStatus.className='tw-save-state';savedStatus.setAttribute('role','status');(form.querySelector(':scope > .student-fields')||form).append(savedStatus);form.addEventListener('input',()=>{revision++;dirtyForms.add(form);state.dirty=true;savedStatus.textContent='有未保存的修改';savedStatus.dataset.state='pending';});}
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(busy||!validateForm(form))return;busy=true;const captured=revision,controls=[...form.elements].map(el=>({el,disabled:el.disabled})),el=$('.tw-form-error',form);if(el)el.textContent='';
   if(savedStatus){savedStatus.textContent='正在保存…';savedStatus.dataset.state='pending';}form.setAttribute('aria-busy','true');
@@ -104,7 +105,7 @@ function onForm(selector,action){
 function bindAction(selector,action){$$(selector).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await action(b);}catch(e){toast(e.message);}finally{b.disabled=false;}});}
 function randomPassword(){const alphabet='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789',bytes=crypto.getRandomValues(new Uint8Array(18));return Array.from(bytes,b=>alphabet[b%alphabet.length]).join('');}
 function classChoices(name,selected=[]){return `<fieldset class="tw-class-choices"><legend>班级（可多选）</legend>${state.meta.classes.filter(c=>!c.archived||selected.includes(c.id)).map(c=>`<label class="tw-check"><input type="checkbox" name="${name}" value="${c.id}" ${selected.includes(c.id)?'checked':''}><span>${h(c.name)} <small>${c.students}/50</small></span></label>`).join('')}</fieldset>`;}
-function createStudentDialog(){return `<dialog id="create-student-dialog" class="tw-dialog"><form id="create-student" class="tw-dialog-form"><h2>添加学生账号</h2><p class="tw-note">创建后把用户名和初始密码单独告知学生；学生忘记密码时，可在本页重置。</p>${classChoices('classIds')}<label class="tw-field"><span>展示名</span><input name="name" required maxlength="32" placeholder="例如：张同学"></label><label class="tw-field"><span>用户名（登录用）</span><input name="username" required minlength="3" maxlength="32" pattern="[a-z0-9][a-z0-9_.-]{2,31}" autocomplete="off" placeholder="小写字母、数字、点、横线"></label><label class="tw-field"><span>初始密码</span><input name="password" id="create-student-password" required minlength="12" maxlength="128" autocomplete="new-password"><small class="tw-note">12–128 位；可用下方按钮生成。</small></label><div class="tw-dialog-row"><button type="button" class="tw-button tw-small" id="create-student-generate">生成密码</button><button type="button" class="tw-button tw-small" id="create-student-copy">复制密码</button></div><label class="tw-check"><input type="checkbox" name="confirm" required><span>我确认创建这个学生账号</span></label><p class="tw-form-error" role="alert"></p><div class="tw-dialog-actions"><button type="button" class="tw-button" data-close-create>取消</button><button class="tw-button tw-primary" type="submit">创建账号</button></div></form></dialog>`;}
+function createStudentDialog(){return `<dialog id="create-student-dialog" aria-labelledby="create-student-heading" class="tw-dialog"><form id="create-student" class="tw-dialog-form"><header class="form-sheet-head"><h2 id="create-student-heading">添加学生账号</h2><button type="button" aria-label="关闭" autofocus data-close-create>×</button></header><div class="student-fields"><p class="tw-note">创建后把用户名和初始密码单独告知学生；学生忘记密码时，可在本页重置。</p>${classChoices('classIds')}<label class="tw-field"><span>展示名</span><input name="name" required maxlength="32" placeholder="例如：张同学"></label><label class="tw-field"><span>用户名（登录用）</span><input name="username" required minlength="3" maxlength="32" pattern="[a-z0-9][a-z0-9_.-]{2,31}" autocomplete="off" placeholder="小写字母、数字、点、横线"></label><label class="tw-field"><span>初始密码</span><input name="password" id="create-student-password" required minlength="12" maxlength="128" autocomplete="new-password"><small class="tw-note">12–128 位；可用下方按钮生成。</small></label><div class="tw-dialog-row"><button type="button" class="tw-button tw-small" id="create-student-generate">生成密码</button><button type="button" class="tw-button tw-small" id="create-student-copy">复制密码</button></div><label class="tw-check"><input type="checkbox" name="confirm" required><span>我确认创建这个学生账号</span></label><p class="tw-form-error" role="alert"></p></div><div class="tw-dialog-actions"><button type="button" class="tw-button" data-close-create>取消</button><button class="tw-button tw-primary" type="submit">创建账号</button></div></form></dialog>`;}
 function accountDrawer(){
  return `<dialog id="account-drawer" class="tw-drawer ui-drawer" aria-label="管理学生账号">
   <form id="account-form" class="tw-drawer-form">
@@ -329,8 +330,21 @@ async function classes(){
  main.querySelectorAll('.tw-class-menu').forEach(menu=>menu.addEventListener('click',e=>{
   if(e.target.closest('button')){const details=menu.parentElement;details.open=false;details.querySelector('summary').focus({preventScroll:true});}
  },true));
+ const createClass=$('#create-class');
+ createClass.closest('details').addEventListener('toggle',e=>{
+  if(!e.target.open)return;
+  const rail=createClass.closest('.class-workspace-nav');
+  const extra=createClass.getBoundingClientRect().bottom-rail.getBoundingClientRect().bottom+10;
+  if(extra>0)rail.scrollTop+=extra;
+ });
  onForm('#create-class',async b=>{await mutate('teacher/classes','POST',b);await metadata();toast('班级已创建，学生可使用班级码注册');await render();});
- bindAction('[data-add-student]',async b=>{const dlg=$('#create-student-dialog');if(!dlg)return;dlg.showModal();const form=$('#create-student');form.reset();$$('[name=classIds]',form).forEach(x=>x.checked=x.value===b.dataset.addStudent);const pass=$('#create-student-password');if(pass)pass.type='text';form.elements.name.focus();});
+ bindAction('[data-add-student]',async b=>{const dlg=$('#create-student-dialog');if(!dlg)return;fitPhoneSheet(dlg);dlg.showModal();dlg.querySelector('.student-fields').scrollTop=0;
+ dlg.addEventListener('close',()=>b.focus({preventScroll:true}),{once:true});
+ const form=$('#create-student');form.reset();
+ form.querySelector('.tw-form-error').textContent='';
+ const status=form.querySelector('.tw-save-state');
+ if(status){delete status.dataset.state;status.textContent='';}
+ $$('[name=classIds]',form).forEach(x=>x.checked=x.value===b.dataset.addStudent);const pass=$('#create-student-password');if(pass)pass.type='text';if(matchMedia('(pointer:fine) and (min-height:740px)').matches)form.elements.name.focus({preventScroll:true});});
  $('#create-student-dialog').addEventListener('close',()=>{dirtyForms.delete($('#create-student'));state.dirty=dirtyForms.size>0;});
  bindAction('[data-close-create]',()=>$('#create-student-dialog')?.close());
  $('#create-student-generate')?.addEventListener('click',()=>{const input=$('#create-student-password');input.value=randomPassword();input.type='text';toast('已生成初始密码，请复制并单独告知学生');});

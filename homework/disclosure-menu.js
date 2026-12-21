@@ -12,11 +12,12 @@ export function bindDisclosureMenus(root, selector) {
   let active;
   const place = entry => {
     const {panel, trigger} = entry;
-    const width = panel.matches('.ui-filter-fields') ? (matchMedia('(min-width:560px) and (max-height:520px)').matches ? 472 : 290) :
+    if (panel.matches('.rv-gallery-more > div, #bank-filter-anchor .ui-filter-fields') && !trigger.getClientRects().length) {close(entry);return;}
+    const width = panel.matches('.rv-gallery-more > div') ? 156 : panel.matches('.ui-filter-fields') ? (matchMedia('(min-width:560px) and (max-height:520px)').matches ? 472 : 290) :
       panel.matches('.mistake-nav-filters') ? 340 :
       panel.matches('.lib-page-popover,.student-sort-panel') ? 300 : 240;
-    positionMenu(trigger, panel, width);
     panel.setAttribute('data-positioned','');
+    positionMenu(trigger, panel, width);
   };
   function close(entry, restore = false) {
     if (!entry) return;
@@ -35,8 +36,13 @@ export function bindDisclosureMenus(root, selector) {
     entry.originalStyle = entry.panel.style.cssText;
     if (typeof entry.panel.showPopover === 'function') entry.panel.setAttribute('popover', 'manual');
     entry.details.addEventListener('toggle', () => {
-      if (!entry.details.open) { close(entry); return; }
+      if (!entry.details.isConnected || !entry.details.open) { close(entry); return; }
       if (active && active !== entry) close(active);
+      if (entry.details.matches('.rv-gallery-more')) {
+        for (const menu of document.querySelectorAll('.rv-gallery-more[open]')) {
+          if (menu !== entry.details) menu.open = false;
+        }
+      }
       active = entry;
       if (entry.panel.showPopover && !entry.panel.matches(':popover-open')) entry.panel.showPopover();
       place(entry);

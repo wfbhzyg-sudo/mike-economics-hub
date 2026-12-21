@@ -1814,4 +1814,7 @@ body[data-section=analytics]:has(.lo-page[data-tab=reports]) .tw-page{width:100%
 
 @media (pointer:coarse) {
   [data-profile-homework] :is(.lo-course-filter,.lo-hw-tabs button,.lo-history-row){min-height:44px}
+#lo-page #lo-matrix-tools:popover-open .lo-btn {
+  width:100%; min-height:44px!important; height:auto!important; justify-content:flex-start;
+  padding:6px 12px!important; box-sizing:border-box;
 }

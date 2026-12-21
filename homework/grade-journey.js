@@ -1,4 +1,5 @@
 import {mountStudentAnalytics} from './student-analytics.js';
+import {fitPanels} from './fit-panels.js';
 import {windowClosed} from './late-window.js';
 import {enterQuestion} from './workspace-motion.js';
 import {openWorkspaceDialog} from './workspace-dialogs.js';
@@ -84,14 +85,24 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
    }
    if(kind==='recovery'){
      const entries=recovery.entries,size=5,pages=Math.ceil(entries.length/size);
+     logPage=Math.max(0,Math.min(logPage,pages-1));
      const pane=modal.querySelector('[data-pane=recovery]');
+     if(pane.dataset.course!==course||pane.dataset.width!==String(content.clientWidth)){
+       pane.dataset.course=course;pane.dataset.width=String(content.clientWidth);pane.style.minHeight='';
+     }
      const average=recovery.gain>0?'<p>补分前均分 '+formatPoints(recovery.before)+'% → 当前 '+formatPoints(recovery.average)+'%</p>':'';
      const fixed=recovery.fixed?'<p>其中 '+recovery.fixed+' 份作业采用教师指定总分。</p>':'';
      pane.innerHTML=average+fixed+correctionLog(entries.slice(logPage*size,(logPage+1)*size),h)+
        (pages>1?'<nav aria-label="订正记录分页"><button type="button" data-log-prev>上一页</button><span>'+String(logPage+1)+' / '+pages+'</span><button type="button" data-log-next>下一页</button></nav>':'');
+     if(pages>1)pane.style.minHeight=Math.ceil(pane.getBoundingClientRect().height)+'px';
+     else pane.style.minHeight='';
      if(pages>1)for(const [key,step] of [['prev',-1],['next',1]]){
        const b=pane.querySelector('[data-log-'+key+']');b.disabled=logPage+step<0||logPage+step>=pages;
-       b.onclick=()=>{logPage+=step;showGradeDetail('recovery');pane.querySelector('[data-log-'+(logPage===0?'next':'prev')+']')?.focus();};
+       b.onclick=()=>{
+         logPage+=step;showGradeDetail('recovery');
+         const next=logPage===0?'next':logPage===pages-1?'prev':key;
+         pane.querySelector('[data-log-'+next+']')?.focus({preventScroll:true});
+       };
      }
      return;
    }
@@ -170,7 +181,7 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
    modal.addEventListener('click',event=>{if(event.target!==modal)return;const r=modal.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)modal.close();});
    board.onclick=event=>{
      const action=event.target.closest('[data-grade-open]');if(!action)return;
-     logPage=0;showGradeDetail(action.dataset.gradeOpen,action.dataset.axis);
+     showGradeDetail(action.dataset.gradeOpen,action.dataset.axis);
    };
    $('.gj-summary').after(board,work,modal);
    $('.gj-focus-layout').insertBefore($('.gj-range-hint'),$('.gj-chart-wrap'));
@@ -183,10 +194,11 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
  function remember(){rememberCourse(state.user.id,subject);memory.set({...filter,view:mode,selected:selected?.assignment.id||'',left:scroll.scrollLeft,top:main.scrollTop,focused:focused||''});}
  async function leaveCorrection(){if(opening)await opening;if(child){await child.flush();child.destroy();child=null;}}
  function setMode(){$('.gj-focus-layout').dataset.journeyView=mode;for(const b of main.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===mode));$('.gj-chart-wrap').hidden=mode!=='timeline'||visible.length<2;$('.gj-list').hidden=mode!=='list'||visible.length<2;if(teacher)$('.gj-summary').hidden=visible.length<2;$('.gj-view-switch').hidden=visible.length<2;
- if(!teacher){$('.gj-work').dataset.compact=String(visible.length<2);$('.gj-open-record').hidden=!visible.length;}memory.set({view:mode});}
+ if(!teacher){$('.gj-work').dataset.compact=String(visible.length<2);$('.gj-open-record').hidden=!visible.length;}memory.set({view:mode});listSize?.schedule();}
  function selection(){for(const b of main.querySelectorAll('[data-assignment]')){const active=b.dataset.assignment===selected?.assignment.id;b.setAttribute('aria-pressed',String(active));b.classList.toggle('selected',active);if(b.closest('.gj-fish'))b.tabIndex=active?0:-1;}$('#journey-count').textContent=visible.length?(visible.findIndex(c=>c===selected)+1)+' / '+visible.length+' 次作业':'0 次作业';}
  function center(instant=false){const b=[...main.querySelectorAll('.gj-fish [data-assignment]')].find(b=>b.dataset.assignment===selected?.assignment.id);if(b)scroll.scrollTo({left:b.getBoundingClientRect().left-scroll.getBoundingClientRect().left+scroll.scrollLeft+b.offsetWidth/2-scroll.clientWidth/2,behavior:instant?'instant':smooth()});}
- function boundaries(){if(!teacher)return;const overflow=visible.length>1&&scroll.scrollWidth>scroll.clientWidth+2;$('.gj-chart-footer').hidden=!overflow;$('.gj-chart-actions>div').hidden=!overflow||visible.length<=3;$('#journey-left').disabled=scroll.scrollLeft<2;$('#journey-right').disabled=scroll.scrollLeft>=scroll.scrollWidth-scroll.clientWidth-2;}const resizeObserver=new ResizeObserver(boundaries);resizeObserver.observe(scroll);
+ const listSize=teacher?null:fitPanels(main,'.gj-list',144);
+ function boundaries(){if(!teacher){listSize?.schedule();return;}const overflow=visible.length>1&&scroll.scrollWidth>scroll.clientWidth+2;$('.gj-chart-footer').hidden=!overflow;$('.gj-chart-actions>div').hidden=!overflow||visible.length<=3;$('#journey-left').disabled=scroll.scrollLeft<2;$('#journey-right').disabled=scroll.scrollLeft>=scroll.scrollWidth-scroll.clientWidth-2;}const resizeObserver=new ResizeObserver(boundaries);resizeObserver.observe(scroll);
  let drawnSubject=null;
  const evidenceLessons=mountLessonLinks(main,ctx.api);
  const readEvidence=teacher?teacherEvidenceReader(ctx.api):null;
@@ -331,9 +343,12 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
    if(!teacher)enterQuestion($(mode==='timeline'?'.gj-chart-wrap':'.gj-list'));
  };
  async function apply(){const seq=++sequence;const from=$('#journey-from').value,to=$('#journey-to').value;if($('#journey-period').value==='custom'&&from&&to&&from>to){$('#journey-error').textContent='结束日期不能早于开始日期。';return;}try{await leaveCorrection();if(destroyed||seq!==sequence)return;$('#journey-error').textContent='';Object.assign(filter,{query:$('#journey-search').value,period:$('#journey-period').value,from,to});draw();center(true);remember();}catch(e){toast(e.message);}}
- for(const b of main.querySelectorAll('[data-subject]'))b.onclick=async()=>{try{await leaveCorrection();subject=b.dataset.subject;selected=null;rememberCourse(state.user.id,subject);main.querySelectorAll('[data-subject]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();center(true);remember();}catch(e){toast(e.message);}};
+ for(const b of main.querySelectorAll('[data-subject]'))b.onclick=async()=>{try{await leaveCorrection();logPage=0;subject=b.dataset.subject;selected=null;rememberCourse(state.user.id,subject);main.querySelectorAll('[data-subject]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();center(true);remember();}catch(e){toast(e.message);}};
  $('#journey-search').oninput=e=>{if(e.isComposing)return;clearTimeout(searchTimer);searchTimer=setTimeout(apply,250);};$('#journey-search').oncompositionend=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(apply,250);};$('#journey-search').onkeydown=e=>{if(e.key==='Escape'){$('#journey-search').value='';void apply();}};for(const id of ['period','from','to'])$('#journey-'+id).onchange=apply;$('#journey-reset').onclick=()=>{$('#journey-search').value='';$('#journey-period').value='all';$('#journey-from').value=$('#journey-to').value='';void apply();};
  if(teacher)$('#journey-refresh').onclick=async()=>{try{await leaveCorrection();remember();$('#journey-refresh').textContent='刷新中…';$('.gj-page').inert=true;ctx.go(teacher?'gradebook/'+encodeURIComponent(student.id):'grades');}catch(e){toast(e.message);}};
+ if(listSize){
+   for(const node of main.querySelectorAll('.gj-glance,.gj-record-bar,.gj-summary,.gj-range-hint'))resizeObserver.observe(node);
+ }
  draw();state.restoreView=()=>{if(returnSelection&&Number.isFinite(savedView.listTop))$('.gj-list').scrollTop=savedView.listTop;if((teacher||returnSelection)&&memory.get('selected',''))scroll.scrollTo({left:teacher?memory.get('left',0):savedView.left,behavior:'instant'});else center(true);main.scrollTo({top:teacher?memory.get('top',0):returnSelection?savedView.top:0,behavior:'instant'});boundaries();};
  let receiptRequest=0;
  async function refreshReceipt(){
@@ -349,5 +364,5 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
    chaptersByCourse.delete(subject);reportKey='';reportCourse='';reportHtml='';
    if(selected===cell)draw(true);
  }
- return {refreshReceipt,destroy(){reportRequest?.abort();detachReportTopics();evidenceLessons.destroy();destroyed=true;++sequence;clearTimeout(searchTimer);remember();resizeObserver.disconnect();small.removeEventListener('change',setFilters);detailDrawer?.close();child?.destroy();}};
+ return {refreshReceipt,destroy(){reportRequest?.abort();detachReportTopics();evidenceLessons.destroy();destroyed=true;++sequence;clearTimeout(searchTimer);remember();resizeObserver.disconnect();listSize?.destroy();small.removeEventListener('change',setFilters);detailDrawer?.close();child?.destroy();}};
 }

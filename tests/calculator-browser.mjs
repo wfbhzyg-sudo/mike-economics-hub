@@ -8,11 +8,11 @@ const startedAt = new Date().toISOString();
 const options = ['A','B','C','D','E'].map(label => ({label,text:label+' 选项'}));
 const choice = id => ({id, type:'choice', prompt:'An economy’s output rose from 120 to 150. What was the percentage change?', options, optionLabels:options.map(o=>o.label), questionImages:[], maxPoints:1});
 const short = {id:'3',type:'short',prompt:'Explain how an increase in investment affects aggregate demand.',questionImages:[],maxPoints:2};
-const exercise = {id:'work',title:'经济学练习',version:1,course:'macro',format:'mixed',questionFiles:[],questions:[choice('1'),choice('2'),short]};
+const exercise = {id:'work',title:'经济学练习',version:1,course:'macro',format:'mixed',questionFiles:[],questions:[choice('1'),{...choice('2'), options:options.map(o=>o.label),questionImages:['fixture-graph']},short]};
 const blank = {startedAt,revision:1,version:1,sequence:1,index:0,answers:{},flags:[],excluded:{},responses:{},files:[]};
 const types = {js:'text/javascript',mjs:'text/javascript',css:'text/css',html:'text/html',svg:'image/svg+xml',woff2:'font/woff2',webp:'image/webp',png:'image/png'};
 
-for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,true],[390,844,true],[320,640,true],[844,390,true]]) {
+for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[768,1024,true],[820,1180,true],[390,844,true],[320,640,true],[320,568,true],[568,320,true],[667,375,true],[844,390,true]]) {
   const assignment = {...exercise};
   const browser = mobile && !process.env.CALCULATOR_CHROMIUM_ONLY ? await webkit.launch({executablePath:process.env.WEBKIT_EXECUTABLE_PATH})
     : await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
@@ -21,12 +21,15 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     const errors = [];
     const writes = [];
     let calculatorChunks = 0, userId = 'fixture-student', attempt = blank, mock = blank;
-    page.on('pageerror',error=>errors.push(error.message));
+    page.on('pageerror',error=>errors.push(error.stack || error.message));
     await page.route(base+'/**', async route => {
       const path = new URL(route.request().url()).pathname;
       const method = route.request().method();
       let json;
       if (path==='/api/homework/me') json={user:{id:userId,name:'测试学生',role:'student',unified:true},csrf:'fixture'};
+      else if (path==='/api/homework/files/fixture-graph') return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="420" height="580"><path d="M30 20V350H390M30 250L300 80" stroke="black" fill="none"/></svg>'});
+      else if (path==='/api/homework/self-practice/catalog') json={courses:['macro'],units:[{unitId:'macro-2',title:'Unit 2',questionCount:30,topics:[{id:'2.1',name:'GDP',count:30}]}]};
+      else if (path==='/api/homework/self-practice/attempts' && method==='POST') json={attempt:{id:'mock'}};
       else if (path==='/api/homework/mcq/attempt/work') {
         if (method==='POST') {
           const draft=route.request().postDataJSON();writes.push(draft);
@@ -53,10 +56,11 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     const close=panel.getByRole('button',{name:'关闭计算器'});
     const toolMenu=page.locator('.question-menu-toggle');
     const calculatorTrigger=page.locator('.student-calculator-trigger');
+    const activate=el=>mobile?el.tap():el.click();
     const open=async()=>{
       await calculatorTrigger.waitFor({state:'attached'});
-      if(await toolMenu.isVisible())await toolMenu.click();
-      await trigger.click();await panel.waitFor();
+      if(await toolMenu.isVisible())await activate(toolMenu);
+      await activate(trigger);await panel.waitFor();
     };
     async function checkBounds() {
       const viewport=await page.evaluate(()=>[innerWidth,innerHeight]);
@@ -68,6 +72,21 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
       assert(box.y>=0&&box.y+box.height<=height,JSON.stringify(box));
       assert(await panel.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
       return box;
+    }
+    async function checkControls() {
+      assert.equal(await page.locator('[data-choice]').count(),5);
+      // Scroll the answer list only. Never drag the calculator out of the way.
+      for(const button of await page.locator('[data-choice],[data-strike],#mcq-palette,#mcq-next,#mcq-prev').all()){
+        await button.evaluate(el=>{
+          const list=el.closest('.mcq-letters');
+          if (list) list.scrollTop+=el.getBoundingClientRect().top-list.getBoundingClientRect().top-(list.clientHeight-el.offsetHeight)/2;
+        });
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+        assert(await button.evaluate(el=>{
+          const r=el.getBoundingClientRect();
+          return [8,r.width/2,r.width-8].every(x=>el.contains(document.elementFromPoint(r.x+x,r.y+r.height/2)));
+        }), await button.evaluate(el=>el.outerHTML.slice(0,120)));
+      }
     }
     async function dragHeaderBy(dx,dy) {
       const dragBar=panel.locator('header[data-calc-drag]');
@@ -102,19 +121,20 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     const before=await paper.boundingBox();
     const navBefore=await nav.boundingBox();
     if(await toolMenu.isVisible()){
-      await toolMenu.click();
+      await activate(toolMenu);
       const sheet=page.locator('dialog.phone-menu:modal');
       await sheet.getByRole('button',{name:'计算器',exact:true}).waitFor();
       if(process.env.CALCULATOR_SCREENSHOTS&&width===390)await page.screenshot({path:join(process.env.CALCULATOR_SCREENSHOTS,'question-tools.png'),animations:'disabled'});
       await page.keyboard.press('Escape');
       assert.equal(await toolMenu.getAttribute('aria-expanded'),'false');
       assert(await toolMenu.evaluate(button=>button===document.activeElement));
-      await toolMenu.click();
+      await activate(toolMenu);
       assert.equal(await page.locator('dialog.phone-menu:modal').count(),1);
-      await sheet.getByRole('button',{name:'完成',exact:true}).click();
+      await activate(sheet.getByRole('button',{name:'完成',exact:true}));
       assert(await toolMenu.evaluate(button=>button===document.activeElement));
     }
     await open();const initialBox=await checkBounds();
+    await checkControls();
     if(width>=700 && height>=768) {
       const firstChoice=page.locator('[data-choice=A]');
       assert(await firstChoice.evaluate(button=>{
@@ -137,8 +157,8 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
       const restored=await checkBounds();
       assert.equal(Math.round(restored.width),Math.round(initialBox.width),'double-clicking header restores default size');
     }
-    for(const digit of ['1','加','2','乘','3']) await panel.getByRole('button',{name:digit,exact:true}).click();
-    await panel.getByRole('button',{name:'计算结果'}).click();
+    for(const digit of ['1','加','2','乘','3']) await activate(panel.getByRole('button',{name:digit,exact:true}));
+    await activate(panel.getByRole('button',{name:'计算结果'}));
     await panel.getByText('2 × 3 = 6',{exact:true}).waitFor();
     await panel.getByText('1 + 6 = 7',{exact:true}).waitFor();
     await calculate('1÷0');
@@ -150,8 +170,7 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     assert(await (await toolMenu.isVisible()?toolMenu:trigger).evaluate(button=>document.activeElement===button));
     await open();
     await input.fill('125×(1+0.08');
-    if(width<700 && height<700) await dragHeaderBy(0,-300);
-    await page.locator('#mcq-next').click();
+    await activate(page.locator('#mcq-next'));
     await panel.waitFor();
     assert.equal(await input.inputValue(),'125×(1+0.08');
     assert.equal(await panel.locator('[data-calc-question]').textContent(),'第 2 题');
@@ -164,28 +183,36 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     assert.equal(await input.inputValue(),'125×(1+0.08');
     assert.equal(await panel.locator('[data-calc-question]').textContent(),'第 2 题');
     await checkBounds();
-    await panel.getByRole('button',{name:'重用算式 1+2×3'}).click();
+    await activate(panel.getByRole('button',{name:'重用算式 1+2×3'}));
     assert.equal(await input.inputValue(),'1+2×3');
     await calculate('36−6÷2');
     await panel.locator('.calc-steps').getByText('第 2 题',{exact:true}).waitFor();
     await panel.getByText('第 1 题',{exact:true}).waitFor();
     await panel.getByText('= 33',{exact:true}).waitFor();
     if(process.env.CALCULATOR_SCREENSHOTS)await page.screenshot({path:join(process.env.CALCULATOR_SCREENSHOTS,width+'.png')});
-    await page.locator('[data-choice=E]').click();
-    if(width<700 && height<700) await dragHeaderBy(0,300);
-    await page.locator('[data-strike=B]').click();
+    if(width===390){
+      await dragHeaderBy(100,450);
+      for(const [w,h] of [[844,390],[568,320],[390,844]]){
+        await page.setViewportSize({width:w,height:h});
+        await page.waitForTimeout(320);
+        await checkControls();
+        assert.equal(await panel.locator('li').count(),2);
+      }
+    }
+    await checkControls();
+    await activate(page.locator('[data-choice=E]'));
+    await activate(page.locator('[data-strike=B]'));
     assert.equal(await page.locator('[data-choice=E]').getAttribute('aria-checked'),'true');
     assert.equal(await page.locator('[data-strike=B]').getAttribute('aria-pressed'),'true');
     assert.equal(await calculatorTrigger.getAttribute('aria-expanded'),'true');
-    if(width<700 && height<700) await dragHeaderBy(0,-300);
-    await page.locator('#mcq-next').click();
+    await activate(page.locator('#mcq-next'));
     await panel.waitFor();
     await checkBounds();
     assert.equal(await panel.locator('li').count(),2,'short questions share the assignment history');
     const desk=page.locator('.writing-desk');
     const deskWithCalc=await desk.boundingBox();
     const navWithCalc=await nav.boundingBox();
-    await close.click();
+    await activate(close);
     await panel.waitFor({state:'hidden'});
     const deskClosed=await desk.boundingBox();
     const navClosed=await nav.boundingBox();
@@ -196,35 +223,49 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[820,1180,
     await page.reload();
     await open();
     assert.equal(await panel.locator('li').count(),2,'reload keeps local calculator history');
-    await close.click();
-    await goto('self-practice/attempt/mock');
+    await activate(close);
+    if(mobile && height<500){
+      await goto('self-practice');
+      await page.locator('[data-all-topics]').tap();
+      for(const sel of ['[data-open-settings]','[data-start]']){
+        assert(await page.locator(sel).evaluate(el=>{
+          const r=el.getBoundingClientRect();
+          return [8,r.width/2,r.width-8].every(x=>el.contains(document.elementFromPoint(r.x+x,r.y+r.height/2)));
+        }),sel);
+      }
+      await page.locator('[data-open-settings]').tap({timeout:3000});
+      await page.locator('.sp-settings-sheet [data-apply]').tap();
+      await page.locator('[data-start]').tap({timeout:3000});
+      await page.waitForURL('**/#self-practice/attempt/mock');
+    }else await goto('self-practice/attempt/mock');
     await open();await checkBounds();
     assert.equal(await panel.locator('li').count(),0,'assignment and mock history are isolated');
+    await checkControls();
     await calculate('(80−64)÷64×100');
     await panel.getByText('= 25',{exact:true}).waitFor();
     await input.press('a');
     assert.equal(await page.locator('[data-choice][aria-checked=true]').count(),0,'calculator typing must not select an answer');
-    await page.locator('[data-choice=A]').click();
-    if(width<700 && height<700) await dragHeaderBy(0,-300);
-    await page.locator('[data-strike=D]').click();
+    await activate(page.locator('[data-choice=A]'));
+    await activate(page.locator('[data-strike=D]'));
     assert.equal(await page.locator('[data-choice=A]').getAttribute('aria-checked'),'true');
     assert.equal(await page.locator('[data-strike=D]').getAttribute('aria-pressed'),'true');
     assert.equal(await calculatorTrigger.getAttribute('aria-expanded'),'true');
     await input.fill('25×');
-    await page.locator('#mcq-next').click();
+    await activate(page.locator('#mcq-next'));
     await panel.waitFor();
     assert.equal(await input.inputValue(),'25×');
+    await checkControls();
     await calculate('25×2');
     await panel.locator('.calc-steps').getByText('第 2 题',{exact:true}).waitFor();
-    await close.click();
-    await page.locator('#mcq-prev').click();
+    await activate(close);
+    await activate(page.locator('#mcq-prev'));
     assert.equal(await calculatorTrigger.getAttribute('aria-expanded'),'false');
     await page.waitForFunction(()=>document.querySelector('[data-save]')?.textContent==='已保存到账号');
     await goto('submit/paper');
     await open();await checkBounds();
     await calculate('45÷5');
     await panel.getByText('= 9',{exact:true}).waitFor();
-    await close.click();
+    await activate(close);
     userId='another-fixture-student';
     assignment.assessmentMode='exam';
     assignment.timeLimitMinutes=35;

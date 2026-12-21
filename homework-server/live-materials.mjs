@@ -62,10 +62,11 @@ export function questionData(q,bank=false){
   const prompt=String(q.stem||q.prompt||'').trim().slice(0,14000);
   const labels=bank?libraryOptions(q):(q.options||[]).map(o=>typeof o==='string'?o:o.label);
   const options=q.type!=='choice'?[]:labels.filter(k=>/^[A-J]$/.test(k)).map(label=>({
-    label,text:String((q.options||[]).find(o=>o.label===label)?.text||'').slice(0,4000)
+    label,text:String((q.options||[]).find(o=>o.label===label)?.text||q.optionText?.[label]||'').trim().slice(0,4000)
   }));
   const key=bank?automaticGradeReady(q)&&q.answer:!q.manualGradingRequired&&q.choiceMode!=='multiple'&&q.correctOptions?.length===1&&q.correctOptions[0];
-  const complete=images.length||prompt&&options.every(o=>o.text);
+  const complete=(images.length||prompt&&options.every(o=>o.text))&&images.length===(q.questionImages||[]).length&&
+    q.questionVisualStatus!=='incomplete'&&!q.reviewFlags?.length&&!q.manualGradingRequired&&q.choiceMode!=='multiple';
   const correct=complete&&options.length>=2&&new Set(labels).size===options.length&&options.some(o=>o.label===key)?key:null;
   return {images,correct,question:{prompt:images.length&&!q.promptSupplement?'':prompt,options,parts:images.length}};
 }
@@ -76,7 +77,9 @@ export async function catalog({db,user,room,library,bankOnly=false,queueOnly=fal
   const units=(await db.list('library-unit')).filter(u=>validUnit(u,room,user,library)).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
   if(bankOnly){
     const bank=units.length?(await db.query("SELECT id,data->>'unitId' AS unit,data->>'topic' AS topic,data->>'number' AS num,left(coalesce(data->>'stem',data->>'prompt',data->>'source'),70) AS title FROM "+db.table+
-    " WHERE kind='library-question' AND data->>'unitId'=ANY($1) AND data->>'type'='choice' AND data->>'status'='ready' AND data->>'answer' ~ '^[A-E]$' AND nullif(data->>'deletedAt','') IS NULL ORDER BY data->>'unitId',data->>'topic',created,id",
+    " WHERE kind='library-question' AND data->>'unitId'=ANY($1) AND data->>'type'='choice' AND data->>'status'='ready'"+
+    " AND data->>'questionVisualStatus' IS DISTINCT FROM 'incomplete' AND data->>'choiceMode' IS DISTINCT FROM 'multiple'"+
+    " AND data->>'manualGradingRequired' IS DISTINCT FROM 'true' AND COALESCE(data->'reviewFlags','[]'::jsonb)='[]'::jsonb AND data->>'answer' ~ '^[A-E]$' AND nullif(data->>'deletedAt','') IS NULL ORDER BY data->>'unitId',data->>'topic',created,id",
     [units.map(u=>u.id)])).rows.sort((a,b)=>String(a.topic).localeCompare(String(b.topic),undefined,{numeric:true})): [];
     const practiced=await db.query(`SELECT DISTINCT data->'paper'->'lectureRef'->>'question' AS id FROM ${db.table}
       WHERE kind='live-round' AND data->>'cls'=$1 AND data->>'course'=$2
@@ -229,7 +232,7 @@ export async function material({db,user,library,room},ref,c){
   const data=questionData(q,bank);
   if(bank&&q.status!=='ready')data.correct=null;
   base.lectureRef=bank?{source:'bank',document:q.unitId,question:q.id,version:0}:{source:'work',document:r.document,question:String(q.id),version:base.ref.version||r.version||1};
-  assert(data.images.length||data.question.prompt,'原题缺少切片，暂不能展示');
+  assert(data.images.length===(q.questionImages||[]).length&&q.questionVisualStatus!=='incomplete'&&(data.images.length||data.question.prompt),'原题缺少切片，暂不能展示');
   const files=await db.getMany(data.images,c,'file');
   assert(data.images.every(id=>files.some(f=>f.id===id&&supportedImage.test(f.mime)&&['library','question'].includes(f.purpose))),'题面图片缺失或无权展示');
   return {...base,...data,caption:title(caption),number,topic:title(q.topic||q.knowledge),sourceId:q.id};
@@ -247,7 +250,7 @@ async function cached(key,produce){
   finally{while(cache.size>12)cache.delete(cache.keys().next().value)}
 }
 export async function displayBytes(db,files,asset,index){
-  assert(asset&&Number.isInteger(index)&&asset.images[index],'画面已切换',409);
+  assert(asset&&Number.isInteger(index)&&index>=0&&index<asset.images.length&&asset.images[index],'画面已切换',409);
   const file=await db.get(asset.images[index]);
   assert(file,'找不到材料',404);
   if(asset.kind!=='slide'){

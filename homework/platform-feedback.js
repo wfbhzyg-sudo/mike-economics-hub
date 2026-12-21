@@ -14,7 +14,7 @@ async function request(path='',method='GET',data){
 export function openFeedback(trigger){
   if(document.querySelector('.platform-feedback[open]'))return;
   const dialog=document.createElement('dialog');dialog.className='platform-feedback';dialog.setAttribute('aria-label','使用反馈');
-  dialog.innerHTML='<form><header><h2>使用反馈</h2><button type="button" aria-label="关闭">×</button></header><label>反馈类型<select name="category"><option>界面显示</option><option>功能异常</option><option>改进建议</option><option>其他</option></select></label><label>反馈内容<textarea name="text" required maxlength="800" rows="4"></textarea></label><footer><span role="status"></span><button class="primary" type="submit">提交反馈</button></footer></form>';
+  dialog.innerHTML='<form><header><h2>使用反馈</h2><button type="button" aria-label="关闭">×</button></header><div class="feedback-fields"><label>反馈类型<select name="category"><option>界面显示</option><option>功能异常</option><option>改进建议</option><option>其他</option></select></label><label>反馈内容<textarea name="text" required maxlength="800" rows="4"></textarea></label></div><footer><span role="status"></span><button class="primary" type="submit">提交反馈</button></footer></form>';
   const form=dialog.querySelector('form'),message=form.querySelector('[role=status]'),send=form.querySelector('[type=submit]');
   const clientId=crypto.randomUUID(),source=location.hash.slice(1).split('/')[0]||'workspace';
   form.querySelector('header button').onclick=()=>dialog.close();

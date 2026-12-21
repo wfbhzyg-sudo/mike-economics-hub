@@ -314,3 +314,41 @@ body .student-calculator .calc-resize-se {
 body .student-calculator .calc-resize-se:hover {
   color: #142e44;
 }
+
+/* Keep short, text-only questions at their original size. Place any spare
+   space above the choices so the keypad fits without moving the footer. */
+.uw-shell:has(.student-calculator:not([hidden])) .uw-choice-desk > .uw-choice-card { flex-wrap: nowrap; }
+@media (max-width: 700px) {
+  html body[data-mcq-active="true"] .uw-shell:has(.student-calculator:not([hidden])) .uw-choice-desk .mcq-letters:has([data-choice] > small) {
+    padding-right: 16px !important;
+  }
+  .uw-shell:has(.student-calculator:not([hidden])) .uw-stage[data-mobile-layout="stack"] > .uw-answer-pane:has(.uw-choice-desk) {
+    margin-top: auto;
+    max-height: clamp(112px, 100dvh - 372px - env(safe-area-inset-bottom), 262px);
+  }
+}
+@media (min-width: 480px) and (max-width: 700px) and (max-height: 510px) {
+  .uw-shell:has(.student-calculator:not([hidden])) .uw-stage[data-mobile-layout="stack"] > .uw-answer-pane:has(.uw-choice-desk) {
+    align-self: flex-end;
+    width: calc(100% - min(290px, 52vw));
+    min-height: min(117px, 70%);
+    max-height: calc(100% - 44px);
+  }
+  html body[data-mcq-active="true"] .uw-shell:has(.student-calculator:not([hidden])) .uw-choice-desk .mcq-letters:not(:has([data-choice] > small)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+}
+body .student-calculator {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+body .student-calculator .calc-history { min-height: 58px; }
+@media (max-height: 500px), (max-width: 700px) {
+  body .student-calculator {
+    padding: 5px 8px;
+  }
+  body .student-calculator header { margin-bottom: 0; padding-block: 0; }
+  body .student-calculator .calc-display { margin: 3px 0 4px; }
+  body .student-calculator .calc-display input { padding-block: 5px; }
+  body .student-calculator .calc-history { margin-top: 4px; }
+}

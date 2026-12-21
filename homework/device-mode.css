@@ -1404,11 +1404,17 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) [data-student-results
   margin: 0 !important;
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) [data-student-results] .gj-list {
-  max-height: calc(100dvh - 280px) !important;
+  /* Leave space for the detail action beneath the scrollable list. */
+  max-height: max(144px, calc(var(--visible-room, 60dvh) - var(--control-h) - 40px)) !important;
   border: 1px solid var(--ui-rule);
   border-radius: 10px;
   background: #ffffff;
   overflow-y: auto;
+}
+
+/* Both the viewport and #main can scroll on short or rotated screens. */
+html[data-ui-mode="phone"] body[data-phone-shell="student"][data-phone-list] #main .gj-open-record {
+  scroll-margin-bottom: calc(var(--phone-dock-h, 46px) + 10px);
 }
 
 /* Student S17 错题本 (.mistake-desk) & S24 自主模考 (.sp-create): ~80%+ Active Surface */
@@ -1418,12 +1424,7 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #main > .mistake-desk
   border: 0 !important;
   border-radius: 0;
   box-shadow: none !important;
-}
-html[data-ui-mode="desktop"] #main > .mistake-desk {
-  height: calc(100dvh - var(--desktop-header-h) - 22px) !important;
-}
-html[data-ui-mode="tablet"] #main > .mistake-desk {
-  height: calc(100dvh - var(--tablet-header-h) - 22px) !important;
+  height: 100% !important;
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .mistake-desk .mistake-course-name {
   min-height: 26px;
@@ -1517,7 +1518,25 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body[data-section="co
   gap: 6px !important;
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body[data-section="corrections"] .cd-frame {
-  min-height: calc(100dvh - 134px) !important;
+  /* The parent already measures the available height, including scoped headers. */
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body:is([data-section="corrections"], [data-section="lecture"], [data-section="bank"]:has(.bank-results), [data-teacher-list="assignments"]:has([data-work-scroll])) .tw-page {
+  padding-bottom: 0 !important;
+}
+@media (min-width: 901px) {
+  html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body[data-library="true"] #teacher-content {
+    display: flex;
+    flex-direction: column;
+  }
+  body[data-library="true"] #teacher-content > .homework-surface {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  body[data-library="true"] #teacher-content .library-work:not(.assignment-pack-picker) {
+    min-height: 0;
+  }
 }
 
 /* Teacher T13 题库与组卷: Inline Compact Header + Single-Row Filter Bar + Full-Height Results & Cart */
@@ -1559,10 +1578,23 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #bank-filter-anchor:h
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #bank-filter-anchor:has(.ui-filter-chips:not([hidden]) .ui-filter-clear) > [data-bank-reset] {
   display: none !important;
 }
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .bank-workspace-layout .bank-list {
-  max-height: calc(100dvh - 154px) !important;
-}
 @media (min-width: 760px) {
+  html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .bank-workspace-layout .bank-results {
+    display: flex;
+    flex-direction: column;
+    max-height: var(--visible-room, 64dvh);
+    box-sizing: border-box;
+  }
+  html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .bank-workspace-layout .bank-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .bank-results > :is(.bank-search, .bank-pager) {
+    flex: none;
+  }
   html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .bank-workspace-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) clamp(216px, 27%, 280px) !important;
@@ -1592,8 +1624,7 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .lecture-desk .ld-bar
   border-radius: 10px;
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) .lecture-desk .ld-panes {
-  max-height: none !important;
-  height: calc(100dvh - 144px) !important;
+  height: var(--visible-room, 64dvh);
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) body[data-section="analytics"] .lo-page {
   gap: 5px !important;
@@ -2640,4 +2671,201 @@ html[data-ui-mode="phone"] #mobile-navigation [aria-current="page"]::after {
    same available width for the page, action rows and bottom navigation. */
 @media (min-width:761px) and (max-width:950px) and (max-height:520px) and (pointer:coarse) {
   html[data-ui-mode="phone"] {--phone-frame:100vw}
+}
+
+/* Keep exit controls in view, independent of the length of the list or form. */
+html body :is(dialog.bank-papers-dialog,dialog#create-student-dialog,dialog.platform-feedback)[open] {
+  --sheet-limit:calc(min(100dvh,var(--phone-room,100dvh)) - 24px);
+  box-sizing:border-box;display:flex;flex-direction:column;
+  position:fixed;inset:0 0 var(--phone-keyboard,0px);margin:auto;
+  width:min(var(--sheet-width,480px),calc(100% - 24px));max-width:calc(100% - 24px);
+  height:fit-content!important;min-height:0;max-height:var(--sheet-limit);
+  padding:0;overflow:hidden;border:1px solid #cfdae4;border-radius:16px;
+  background:white;color:#183047;
+}
+dialog.bank-papers-dialog{--sheet-width:760px}
+dialog.platform-feedback{--sheet-width:420px}
+html body :is(#create-student-dialog,.platform-feedback)[open] > form {
+  display:flex;flex-direction:column;gap:0;min-width:0;min-height:0;overflow:hidden;
+  width:100%;height:auto;padding:0;margin:0;
+}
+html body :is(dialog .form-sheet-head,dialog.platform-feedback form header) {
+  display:flex;flex:none;align-items:center;justify-content:space-between;flex-wrap:nowrap;
+  min-height:52px;padding:4px 12px 4px 16px;border-bottom:1px solid #e3eaf1;
+}
+html body :is(dialog .form-sheet-head,dialog.platform-feedback form header) h2 {margin:0;font:600 17px/1.35 system-ui}
+html body :is(dialog .form-sheet-head,dialog.platform-feedback form header) button {
+  display:grid;place-items:center;width:40px;height:44px;min-width:0;min-height:0;
+  padding:0;background:#f2f6fa;border:0;border-radius:50%;font:22px/1 system-ui;color:#284155;cursor:pointer;
+}
+html body :is(#create-student-dialog .student-fields,.platform-feedback .feedback-fields,.bank-papers-dialog [data-papers]){
+  display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;
+  gap:12px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 16px;
+}
+html body :is(#create-student-dialog .tw-dialog-actions,dialog.platform-feedback footer) {
+  display:flex;align-items:center;justify-content:flex-end;flex-flow:row nowrap;flex:none;
+  gap:10px;margin:0;padding:10px 16px max(10px,env(safe-area-inset-bottom));border-top:1px solid #e3eaf1;
+}
+html body :is(#create-student-dialog .tw-dialog-actions,dialog.platform-feedback footer) button {
+  width:auto;min-height:44px;flex:0 0 auto;padding:0 16px;font:600 15px/1.3 system-ui;
+}
+html body dialog.platform-feedback .feedback-fields label {font:500 14px/1.4 system-ui;margin:0}
+html body dialog.platform-feedback .feedback-fields :is(select,textarea) {margin:0;min-width:0;font:16px/1.4 system-ui}
+html body dialog.platform-feedback .feedback-fields select {height:44px}
+html body dialog.platform-feedback .feedback-fields textarea {height:clamp(72px,18dvh,112px);min-height:72px}
+html body dialog.bank-papers-dialog [data-papers] {display:block;padding:4px 12px 12px}
+.bank-papers-dialog .tw-form-error:empty,#create-student .tw-form-error:empty,#create-student .tw-save-state:empty{display:none}
+html body #create-student .tw-dialog-actions{margin:0;align-items:center}
+html body #create-student .tw-dialog-actions .tw-button{height:44px}
+.bank-papers-dialog .tw-table-wrap{overflow:visible;max-height:none}
+.bank-papers-dialog .tw-table th{position:sticky;top:-4px;z-index:1;background:#f3f7fb}
+.bank-papers-dialog .tw-table td:first-child{overflow-wrap:anywhere;white-space:normal}
+.bank-papers-dialog .tw-table td:nth-child(2){white-space:nowrap}
+.bank-papers-dialog .tw-table td:last-child{text-align:right}
+.bank-papers-dialog [data-paper]{white-space:nowrap}
+@media(max-width:600px){
+  html body .bank-papers-dialog :is(.tw-table-wrap,.tw-table,tbody){display:block;min-width:0;width:100%;border:0}
+  html body .bank-papers-dialog .tw-table thead,html body .bank-papers-dialog .tw-table td::before{display:none}
+  html body .bank-papers-dialog .tw-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:center;padding:12px 0;border:0;border-bottom:1px solid #e3eaf1}
+  html body .bank-papers-dialog .tw-table td{display:block;padding:0;min-width:0;width:auto;border:0;font-size:14px;line-height:1.4}
+  html body .bank-papers-dialog .tw-table td:nth-child(2){color:#53697e;font-size:12px}
+  html body .bank-papers-dialog .tw-table td:last-child{grid-area:1/2/3/3}
+  html body .bank-papers-dialog [data-paper]{padding:0 8px;min-height:44px;font-size:12px}
+}
+.class-workspace-nav .tw-new-class #create-class{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.class-workspace-nav .tw-new-class :is(#create-class,.tw-field,input,button){box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin-inline:0}
+html:is([data-ui-mode=desktop],[data-ui-mode=tablet]) .class-workspace-nav{
+  align-self:start;max-height:calc(100dvh - 150px);overflow:auto;overscroll-behavior:contain;
+}
+.rv-gallery-more>div[data-positioned],#bank-filter-anchor .ui-filter-fields[data-positioned]{box-sizing:border-box;overscroll-behavior:contain}
+body[data-phone-shell=student] .phone-menu .question-tools .question-tool-group{
+  grid-column:1/-1;min-width:0;order:2;border-top:1px solid #d6e0ea;padding-top:8px;
+}
+body[data-phone-shell=student] .phone-menu .question-tools .question-tool-group>div{
+  display:grid;position:static;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  padding:0;margin:0;width:auto;min-width:0;max-width:none;background:none;box-shadow:none;border:none;
+}
+body[data-phone-shell=student] .phone-menu .question-tool-group .study-controls{display:contents}
+body[data-phone-shell=student] .phone-menu .question-tool-group button:not([hidden]){
+  display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0;min-height:44px;
+  background:#f3f7fa;border:1px solid var(--ui-line);border-radius:9px;color:var(--ui-ink);font-size:14px;padding:4px;
+}
+body[data-phone-shell=student] .phone-menu .question-tool-group [hidden]{display:none}
+html body #create-student .tw-dialog-actions .tw-button,
+html body .class-workspace-nav #create-class button {min-height:44px!important;padding:0 14px}
+#bank-filter-anchor .ui-filter-fields[data-positioned]{grid-auto-rows:max-content}
+body #bank-filter-anchor .ui-filter-fields[data-positioned] select{min-height:44px!important;height:44px!important}
+@media(max-height:520px) and (min-width:440px) {
+  #bank-filter-anchor details[open]>.ui-filter-fields[data-positioned]{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  }
+  body #bank-filter-anchor .ui-filter-fields[data-positioned] select{min-width:0;width:100%}
+}
+
+.lesson-access-note {
+  position:fixed; z-index:12000; inset: max(14px,env(safe-area-inset-top)) 0 auto; margin:auto;
+  width:fit-content; max-width:calc(100vw - 32px); box-sizing:border-box; pointer-events:none;
+  padding:10px 14px; background:#17344c; color:white; font:500 14px/1.5 system-ui;
+  box-shadow:0 3px 14px #14293726; border-radius:10px;
+}
+body dialog.cb-dialog[data-whole][open]:is([data-step=choose],[data-step=book]) {
+  box-sizing:border-box; position:fixed; inset:7dvh 0 auto; margin:0 auto;
+  width:min(650px,calc(100vw - 20px)); height:fit-content!important; max-height:86dvh; border-radius:14px;
+}
+body dialog.cb-dialog[data-whole] header h2 { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+body dialog.cb-dialog[data-whole] header button { flex:none }
+body dialog.cb-dialog[data-step=choose] .field { display:grid; gap:6px; grid-template-columns:minmax(0,1fr) }
+body dialog.cb-dialog[data-step=choose] select { min-width:0; width:100%; text-overflow:ellipsis }
+body dialog.cb-dialog[data-step=choose] footer { margin-top:14px; justify-content:flex-end }
+body dialog.gj-info-dialog[open][data-kind] { height:fit-content!important; min-height:0; max-height:86dvh }
+body dialog.gj-info-dialog[open][data-kind=chapters] {
+  height:calc(100dvh - 24px)!important; max-height:calc(100dvh - 24px);
+  width:min(940px,calc(100% - 20px)); max-width:none;
+}
+dialog.gj-info-dialog[open] > header { flex:none }
+body dialog.gj-info-dialog[open] [data-dismiss],body dialog.cb-dialog[data-whole] :is([data-start],[data-close],select) { min-height:44px!important; min-width:44px }
+#workspace .cd .cd-tools .cd-tool-list[data-positioned] {
+  background:white; border:1px solid #d4e0e8; padding:5px; border-radius:12px;
+  box-shadow:0 8px 24px #14314a26; box-sizing:border-box;
+}
+#workspace .cd .cd-tools .cd-tool-list[data-positioned] button:not([hidden]):not([data-group],[data-records]) {
+  display:block; text-align:start; width:100%; padding:6px 12px; border:0; min-height:44px;
+}
+#workspace .cd .cd-tools .cd-tool-list[data-positioned] button:hover { background:#eff5fa }
+
+dialog.gj-info-dialog[open] [data-pane=recovery]:not([hidden]) { display:flex; flex-direction:column }
+dialog.gj-info-dialog[open] [data-pane=recovery] nav {
+  margin-top:auto; position:sticky; bottom:-8px; background:white;
+  padding-block:4px; border-top:1px solid #e2e9ee;
+}
+
+/* Secondary actions retain the selected assignment and its anchor. */
+#work-dialog[open][data-task-child] {
+  position:fixed; inset:var(--task-y,12px) auto auto var(--task-x,12px);
+  width:min(480px,100vw - 24px); max-height:calc(100dvh - 24px); margin:0;
+  left:clamp(12px,var(--task-x,12px),100vw - min(480px,100vw - 24px) - 12px);
+  height:fit-content; overflow:auto; overscroll-behavior:contain; box-sizing:border-box;
+  background:white; padding:0 16px 16px; border:1px solid #d3dfe9; border-radius:16px;
+}
+#work-dialog[open][data-task-child]::before { content:none; display:none!important }
+#work-dialog[data-task-child] > :is(.work-dialog-head,header) {
+  display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:6px; align-items:center;
+  margin:0 -10px 10px; padding:4px 0; background:white; border-bottom:1px solid #dce4eb;
+  position:sticky; top:0; z-index:2;
+}
+#work-dialog[data-task-child] h2 { font-size:16px; text-align:center; margin:0 }
+#work-dialog[open][data-task-child] :is([data-task-back],[data-close]) {
+  display:grid; place-items:center; background:transparent; border:0; color:#18334b;
+  padding:0; width:44px; min-height:44px!important; height:44px; font:400 30px/1 system-ui;
+}
+#work-dialog[data-task-child] [data-close] svg { width:20px; height:20px }
+#work-dialog[data-task-child] :is([data-task-back],[data-close]):hover { background:#edf4f9 }
+@media(max-width:760px) {
+  #work-dialog[open][data-task-child] {
+    inset:auto 0 0; margin:0 auto; width:100%; max-width:520px;
+    padding-bottom:max(16px,env(safe-area-inset-bottom)); border-radius:20px 20px 0 0;
+    max-height:calc(100dvh - 16px - env(safe-area-inset-top));
+  }
+}
+#workspace .cd .cd-queue>.cd-mode {
+  display:flex; flex:none; margin:0 8px 6px; padding:3px; background:#e7eef4; border-radius:9px;
+}
+#workspace .cd .cd-queue>.cd-mode button {
+  flex:1; min-height:44px; background:none; padding:4px; font-size:13px; white-space:nowrap;
+}
+#workspace .cd .cd-queue>.cd-mode button[aria-pressed=true] { background:white; color:#183b58; box-shadow:0 1px 3px #16334b22 }
+#workspace .cd-response h3:has([data-jump]) { display:flex; align-items:center; flex-wrap:wrap; gap:4px; padding-block:3px }
+#workspace .cd-response h3 [data-jump] {
+  margin-left:auto; border:none; color:#164869; padding:2px 8px; min-height:44px; font-size:13px; background:#ffffffc9;
+}
+.paper-builder .pb-topic-grid .pb-topic small {
+  white-space:normal; overflow-wrap:anywhere; line-height:1.35; color:#334d63;
+}
+.paper-builder .pb-topic-grid .pb-topic :is(input,span) { flex:none }
+@media(max-width:600px){
+  .paper-builder .pb-topic-grid { grid-template-columns:minmax(0,1fr); gap:5px }
+  .paper-builder .pb-topic-grid .pb-topic {
+    display:grid; grid-template-columns:18px 4ch minmax(0,1fr); gap:8px; padding:6px 8px; min-height:44px; box-sizing:border-box;
+  }
+  .paper-builder .pb-topic-grid .pb-topic small {
+    font-size:13px;
+  }
+}
+dialog.mock-filter-dialog[open] { display:flex; flex-direction:column; overflow:hidden; box-sizing:border-box }
+dialog.mock-filter-dialog[open] :is(header,footer) { display:flex; align-items:center; justify-content:space-between; flex:none }
+dialog.mock-filter-dialog[open] .study-extra-filters { min-height:0; overflow:auto; overscroll-behavior:contain; padding:2px }
+dialog.mock-filter-dialog[open] .study-extra-filters label:not([hidden]) {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:4px; white-space:nowrap;
+}
+dialog.mock-filter-dialog[open] :is(header,footer) button { min-height:44px; border-radius:9px; padding:6px 14px }
+dialog.mock-filter-dialog[open] [data-apply-range] { color:white; background:#15354b; min-width:84px }
+@media(max-width:760px),(max-width:950px) and (max-height:520px) and (pointer:coarse){
+  dialog.mock-filter-dialog[open] {
+    position:fixed; inset:auto 0 0; margin:0 auto; width:100%; max-width:560px;
+    max-height:calc(100dvh - 20px); height:fit-content; border-radius:18px 18px 0 0;
+    padding:12px 14px max(14px,env(safe-area-inset-bottom));
+  }
+  dialog.mock-filter-dialog[open] footer button { flex:1; font-size:14px }
+  dialog.mock-filter-dialog[open] .study-extra-filters { margin:8px 0; gap:9px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  dialog.mock-filter-dialog[open] :is(select,input) { box-sizing:border-box; height:44px; font-size:16px; max-width:100%; padding:4px }
 }

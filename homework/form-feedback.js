@@ -26,15 +26,18 @@ export function prepareForm(form) {
   form.noValidate = true;
   if (form.dataset.validationReady) return;
   form.dataset.validationReady = 'true';
-  const clear = event => {
-    const field = event.target;
-    if (!field.validity?.valid || !field.dataset.validationError) return;
+  const clearError = field => {
     const errorId = field.dataset.validationError;
     document.getElementById(errorId)?.remove();
     field.removeAttribute('aria-invalid');
     const ids = (field.getAttribute('aria-describedby') || '').split(' ').filter(id => id && id !== errorId);
     if (ids.length) field.setAttribute('aria-describedby', ids.join(' ')); else field.removeAttribute('aria-describedby');
     delete field.dataset.validationError;
+  };
+  const clear = event => {
+    const field = event.target;
+    if (!field.validity?.valid || !field.dataset.validationError) return;
+    clearError(field);
     form.querySelector(`[data-error-for="${field.id}"]`)?.remove();
     const summary = form.querySelector('.form-validation');
     if (summary) {
@@ -43,6 +46,12 @@ export function prepareForm(form) {
       else summary.remove();
     }
   };
+  if (form.querySelector(':scope > .student-fields')) {
+    form.addEventListener('reset', () => {
+      form.querySelector('.form-validation')?.remove();
+      form.querySelectorAll('[data-validation-error]').forEach(clearError);
+    });
+  }
   form.addEventListener('input', clear);
   form.addEventListener('change', clear);
 }
@@ -68,7 +77,7 @@ export function validateForm(form) {
     item.dataset.errorFor = field.id; link.type = 'button'; link.textContent = message;
     link.onclick = () => reveal(field); item.append(link); list.append(item);
   }
-  (form.querySelector(':scope > .work-editor-fields') || form).prepend(summary);
+  (form.querySelector(':scope > .work-editor-fields, :scope > .student-fields') || form).prepend(summary);
   reveal(summary);
   return false;
 }

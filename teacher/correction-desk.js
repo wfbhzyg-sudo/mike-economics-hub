@@ -56,14 +56,14 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
     const row=rows.find(r=>uid(r)===selected);
     if(useGroup&&(!row?.paperVersion||row.mock))return;
     group=useGroup?{workId:row.workId,questionId:row.questionId,paperVersion:row.paperVersion}:null;
-    offset=0;void load(selected);
+    offset=0;void load(selected,false,null,row);
   }
   $('[data-flow]').onclick=()=>setGroup(false);
   $('[data-grouped]').onclick=()=>setGroup(true);
   $('[data-by-student]').onclick=()=>{
     const row=rows.find(r=>uid(r)===selected);
-    if(!row||busy||stopped)return;
-    group={student:row.studentId};offset=0;void load(selected);
+    if(!row||busy||stopped||group?.student===row.studentId)return;
+    group={student:row.studentId};offset=0;void load(selected,false,null,row);
   };
   function syncQueueMode(){
     const row=rows.find(r=>uid(r)===selected);
@@ -85,10 +85,12 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   const decisionJump=document.createElement('button');
   decisionJump.type='button';decisionJump.dataset.jump='.cd-foot';decisionJump.textContent='处理订正';decisionJump.hidden=true;
   panel.append(decisionJump);
+  const originalJump=panel.querySelector('[data-jump=".cd-original"]');
+  originalJump.onclick=()=>{if(compact.matches)jumpTo('.cd-original');};
   function fitReadingOrder(){
     const response=read.querySelector('.cd-response'),original=read.querySelector('.cd-original');
     if(compact.matches){
-      if(original&&response){original.before(response);response.append(foot);}
+      if(original&&response){original.before(response);response.append(foot);response.querySelector('h3').append(originalJump);}
       else current.append(foot);
     }else{
       if(original&&response)response.before(original);
@@ -99,10 +101,10 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   function fitTools(){
     tools.open=false;
     if(compact.matches){
-      panel.append(queueMode);
+      $('.cd-rows').before(queueMode);
       bar.insertBefore(listButton,tools);
     }else{
-      bar.after(queueMode);current.prepend(listButton);
+      bar.after(queueMode);current.prepend(listButton);panel.prepend(originalJump);
     }
     toolsLabel.textContent=compact.matches?'更多':'工具';
     tools.querySelector('summary').setAttribute('aria-label',compact.matches?'更多订正工具':'订正工具');
@@ -180,16 +182,35 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   }
   function message(host,txt,retry){host.replaceChildren();const line=document.createElement('p');line.textContent=txt;host.append(line);
     if(retry){const b=document.createElement('button');b.className='tw-button';b.textContent='重试';b.onclick=retry;host.append(b);}}
-  function clearDetail(){if(document.body.dataset.section==='corrections'){
+  function clearDetail(){
+    if(compact.matches)panel.prepend(originalJump);
+    if(document.body.dataset.section==='corrections'){
     const context=document.querySelector('.phone-context');if(context)context.textContent='订正记录';
   }all("[data-jump]").forEach(b=>b.hidden=true);tools.querySelector("[data-group]").hidden=true;readSeq++;dropPaper();detail=null;media?.destroy();media=null;foot.replaceChildren();current.append(foot);read.replaceChildren();}
-  async function load(prefer=selected,background=false,initial=null){
+  async function load(prefer=selected,background=false,initial=null,keep=null){
     const ticket=++seq;loading=true;if(!background){clearDetail();message(read,'正在读取订正记录…');shell.setAttribute('aria-busy','true');}
     const params=new URLSearchParams({class:cls,status:tab==='todo'?'manual':status||'all',q:term,offset});
     if(scoped)params.set(scopeKind,scopeId);
     if(group?.student)params.set('student',group.student);else if(group){params.set('work',group.workId);params.set('question',group.questionId);params.set('version',group.paperVersion);}
     try{
-      const data=await (initial?.list || hw('correction-desk?'+params));if(stopped||ticket!==seq)return;
+      let data=await (initial?.list || hw('correction-desk?'+params));if(stopped||ticket!==seq)return;
+      // Find the selected entry after regrouping without downloading the whole queue.
+      if(keep&&data.total>data.limit&&data.limit>0){
+        const first=data,desc=params.get('status')!=='manual';
+        let low=1,high=Math.ceil(data.total/data.limit)-1;
+        while(low<=high&&data.items.length&&!data.items.some(r=>uid(r)===prefer)){
+          const last=data.items.at(-1);
+          const later=last.at===keep.at?uid(last)<prefer:desc?last.at>keep.at:last.at<keep.at;
+          const pos=Number(params.get('offset'))/data.limit;
+          if(later)low=pos+1;else high=pos-1;
+          if(low>high)break;
+          params.set('offset',Math.floor((low+high)/2)*data.limit);
+          data=await hw('correction-desk?'+params);
+          if(stopped||ticket!==seq)return;
+        }
+        if(data.items.some(r=>uid(r)===prefer))offset=Number(params.get('offset'));
+        else data=first;
+      }
       if(background&&(busy||shell.querySelector('textarea:focus,input:focus,select:focus')||shell.querySelector('dialog[open]')))return;
       if(background&&JSON.stringify(data)===JSON.stringify(page))return;
       const oldSelected=rows.find(r=>uid(r)===selected);
