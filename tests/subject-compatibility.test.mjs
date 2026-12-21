@@ -125,3 +125,16 @@ test('historical item references survive mixed assignments and agree across both
  assert.deepEqual(client({libraryQuestionId:'q1'},{course:'mixed'}),{unit:'',topic:'',bank:'q1'});
  assert.equal(client({libraryUnit:'macro-unit-1',lessonTopic:'2.3'}).topic,'');
 });
+
+test('psychology research methods keeps its 0.1 topic in lessons and both mistake sources', async () => {
+ const {mistakeTopic}=await import('../homework/mistake-navigation.js');
+ const topic='0.1',unit='psychology-unit-1';
+ const lessonReference=questionLessonReference({topic},{libraryCourse:'psychology'});
+ assert.deepEqual(lessonReference,{unit,topic,bank:''});
+ assert.equal(mistakeTopic({lessonReference}),topic);
+ assert.equal(mistakeTopic({source:'mock',topic,libraryUnit:unit}),topic);
+ for(const other of ['psychology-unit-2','environmental-science-unit-1','micro-unit-1']){
+   assert.equal(mistakeTopic({topic,libraryUnit:other}),'');
+   assert.equal(questionLessonReference({unitId:other,topic}).topic,'');
+ }
+});

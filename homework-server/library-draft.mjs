@@ -1,6 +1,6 @@
 import {assert,boundedText} from './validation.mjs';
 import {bankDraftQuestion,draftItemKey,newDraftQuestion} from '../homework/library-draft.js';
-import {unitCourse,subjectInfo} from '../homework/subject-catalog.js';
+import {unitCourse,subjectInfo,topicUnitNumber} from '../homework/subject-catalog.js';
 import {validateSelection} from './library-model.mjs';
 
 const scalarText=(value,limit,name)=>{
@@ -89,7 +89,7 @@ export async function applyDraftItems(a,items,{db,client,canTeach,user,publish})
   if(subjects.length){a.libraryCourse=subjects.length===1?subjects[0]:'mixed';a.course=subjects.length===1?subjectInfo(subjects[0])?.full||a.course:'跨学科';}
   if(!a.questionFiles.includes(a.mainQuestionFile))delete a.mainQuestionFile;
   if(a.libraryPackTopic){
-    const target=subjects.length===1?subjects[0]+'-unit-'+a.libraryPackTopic.split('.')[0]:'';
+    const target=subjects.length===1?subjects[0]+'-unit-'+topicUnitNumber(a.libraryPackTopic,subjects[0]):'';
     if(rubric.length&&target&&rubric.every(q=>(q.libraryAssessedTopic||q.lessonTopic)===a.libraryPackTopic))a.libraryUnit=target;
     else delete a.libraryPackTopic;
   }

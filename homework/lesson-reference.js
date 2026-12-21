@@ -8,7 +8,7 @@ export function questionLessonReference(question = {}, assignment = {}) {
   const subject = unitCourse(known) || namedSubject(question.course) || namedSubject(assignment.libraryCourse || assignment.course) || unitCourse(scope);
   const tagged = String(question.knowledge || '').match(/^Topic\s+(\d+\.\d+)(?=\s|$)/i)?.[1];
   const topic = question.lessonTopic || question.lessonReference?.topic || question.topic || tagged || '';
-  const number=topicUnitNumber(topic);
+  const number=topicUnitNumber(topic,subject);
   const candidate=unitIdentity(known)?known:isSubject(subject)&&number?subject+'-unit-'+number:scope;
   const unit=unitIdentity(candidate)?candidate:'';
   return {unit, topic:unit && unitIdentity(unit).number===number?topic:'', bank};

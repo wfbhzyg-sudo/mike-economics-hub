@@ -4,6 +4,7 @@ import {
   PracticeError,
   attemptIdFor,
   buildCatalog,
+  buildAvailability,
   drawPaper,
   finalizeAttempt,
   isOverdue,
@@ -165,4 +166,29 @@ test('imported optionLabels and object options remain eligible and preserve labe
  assert.equal(questionEligible(imported,{unit}),true);
  assert.equal(questionEligible(question(1,{options:[{label:'A'},{label:'B'}]}),{unit}),true);
  assert.equal(questionEligible({...imported,answer:'E'},{unit}),false);
+});
+
+test('APES can select the entire released course while other subjects and unreleased topics stay blocked', () => {
+  const course = 'environmental-science';
+  const topicIds = Array.from({length: 99}, (_, i) => Math.floor(i / 11) + 1 + '.' + (i % 11 + 1));
+  const allowedTopics = new Set(topicIds.map(topic => course + ':' + topic));
+  const request = {course, clientId: 'apes-full', topicIds, questionCount: 10};
+  assert.deepEqual(validateCreate(request, {allowedTopics}).topicIds, topicIds);
+  for (const change of [{topicIds: [...topicIds, '10.1']}, {course: 'psychology'}]) {
+    assert.throws(() => validateCreate({...request, ...change}, {allowedTopics}), {status: 403});
+  }
+});
+
+test('CED catalog and draws agree on reprints and distinct progress checks with matching numbers', () => {
+  const units = ['psychology-unit-1', 'psychology-unit-2'].map((id, i) => ({id, topics: [{id: i ? '2.1' : '0.1'}]}));
+  const [first, second] = units.map((u, i) => question(i, {
+    unitId: u.id, topic: u.topics[0].id, number: '19', source: 'Progress Check', cedPaper: u.id,
+  }));
+  const reprint = {...first, id: 'reprint', cedDuplicateOf: first.id};
+  const input = {units, questionsByUnit: {[first.unitId]: [reprint, first], [second.unitId]: [second]}};
+  assert.deepEqual(buildCatalog(input).map(u => u.questionCount), [1, 1]);
+  assert.deepEqual(buildAvailability(input).map(g => g.count), [1, 1]);
+  assert.equal(questionEligible(reprint, {unit: units[0]}), false);
+  assert.equal(questionEligible(reprint, {unit: units[0], assigned: true}), true);
+  assert.equal(drawPaper({questions: [first, second, reprint], topicIds: ['0.1', '2.1'], count: 2}).length, 2);
 });
