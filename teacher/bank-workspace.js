@@ -9,9 +9,9 @@ import {categoryField} from '../homework/assessment-category.js';
 import {scoreModeField} from '../homework/assignment-navigation.js';
 import {paperCheckButton} from '../homework/paper-check.js';
 import {accuracyOptions, belowAccuracy, compareAccuracy} from '../homework/accuracy-filter.js';
-import {subjectIds, subjectInfo, unitCourse} from '../homework/subject-catalog.js';
+import {unitCourse} from '../homework/subject-catalog.js';
 import {audiencePicker, bindAudiencePicker} from '/homework/audience-picker.js';
-import {subjectSwitcher} from '../homework/course-scope.js';
+import {libraryCourses,subjectSwitcher} from '../homework/course-scope.js';
 import {bindDisclosureMenus} from '../homework/disclosure-menu.js?v=turn-1218';
 import {gradingFields, readGradingPoints} from '../homework/library-grading.js';
 import {cedLabel, canonicalQuestions, questionHasTopic, lastAssessedTopic} from '../homework/library-packs.js';
@@ -33,7 +33,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    catch { toast('浏览器无法保存选题，离开前请完成组卷。'); }
   }
   const bankTypeLabel={choice:'选择题',short:'简答题'};
-  const bankCourses=[['all','全部学科'],...subjectIds.map(id=>[id,subjectInfo(id).label])];
+  let bankCourses;
   function bankUnits(){
    return (bankState.catalog?.units||[]).filter(u=>!u.archived&&(bankState.course==='all'||unitCourse(u)===bankState.course));
   }
@@ -193,7 +193,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const options=active?[active]:units;
    const groups=options.map(u=>`<optgroup label="${h(u.title)}">${u.topics.map(t=>`<option value="${h(u.id+'|'+t.id)}">${h(t.id+' '+(t.name||t.title||''))}</option>`).join('')}</optgroup>`).join('');
    const unit=$('#bank-unit'),topic=$('#bank-topic');
-   unit.innerHTML='<option value="">全部单元</option>'+units.map(u=>`<option value="${h(u.id)}">${h(bankState.course==='all'?(bankCourses.find(([id])=>unitCourse(u)===id)?.[1]||'')+' · '+bankUnitLabel(u.title):bankUnitLabel(u.title))}</option>`).join('');
+   unit.innerHTML='<option value="">全部单元</option>'+units.map(u=>`<option value="${h(u.id)}">${h(bankState.course==='all'?(bankCourses.get(unitCourse(u))||'')+' · '+bankUnitLabel(u.title):bankUnitLabel(u.title))}</option>`).join('');
    unit.value=bankState.unit;
    topic.innerHTML='<option value="">全部 Topic</option>'+groups+'<option value="unmapped">未归类</option>';
    topic.value=bankState.topic;
@@ -215,16 +215,24 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
   async function bank([catalog,data]){
    const version=state.version;
    bankState.catalog=catalog;
+   bankCourses=libraryCourses(catalog.units);
+   if(!bankCourses.size){
+    main.innerHTML=empty('暂无可用题库','','<a class="tw-button" href="#work/new/upload">上传作业</a>');
+    return;
+   }
+   const choices=[...bankCourses.keys()];
+   if(choices.length>1)choices.unshift('all');
    bankState.activeUnitIds=new Set(catalog.units.filter(u=>!u.archived).map(u=>u.id));
    if(!data.unchanged){bankState.questions=canonicalQuestions(data.questions||[]);bankState.revision=data.revision;}
    if(bankOwner!==state.user.id){
     bankOwner=state.user.id;undoSelection=null;
     let storage;try{storage=localStorage;}catch{}
-    Object.assign(bankState,readBankDraft(storage,bankOwner,bankState.questions),{page:1,q:''});
+    Object.assign(bankState,readBankDraft(storage,bankOwner,bankState.questions,bankCourses),{page:1,q:''});
    }else{
     const latest=new Map(bankState.questions.map(q=>[q.id,q]));
     bankState.selected=new Map([...bankState.selected.keys()].filter(id=>latest.has(id)).map(id=>[id,latest.get(id)]));
    }
+   if(!choices.includes(bankState.course))bankState.course=choices[0];
    bankState.rates=null;bankState.rateError=false;
    let pendingRates=false;
    async function ensureRates(){
@@ -235,7 +243,10 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
      finally{pendingRates=false;if(version===state.version&&$('#bank-list'))drawBankList();}
    }
    const hasAudit=bankState.questions.some(q=>q.canEdit!==false);
-   main.innerHTML=`<div class="bank-head">${subjectSwitcher(bankCourses.map(([id])=>id),bankState.course,{className:'bank-seg',attribute:'bank-course'})}
+   const switcher=choices.length===1
+    ? `<span class="bank-seg" data-bank-subject="${h(choices[0])}">${h(bankCourses.get(choices[0]))}</span>`
+    : subjectSwitcher(choices,bankState.course,{labels:bankCourses,className:'bank-seg',attribute:'bank-course'});
+   main.innerHTML=`<div class="bank-head">${switcher}
     <div class="bank-head-actions"><button type="button" id="bank-build" class="tw-button" aria-haspopup="dialog">一键组卷</button><button class="tw-button tw-primary" id="bank-publish" disabled>用已选题组卷</button><button type="button" class="tw-button" data-bank-papers>已组作业</button>${hasAudit?'<details class="work-tools bank-more"><summary>题库维护</summary><div class="work-tools-menu"><a href="#bank/crop">图表待补</a><a href="#bank/issues">学生题面反馈</a></div></details>':'<a class="tw-button" href="#bank/issues">学生题面反馈</a>'}</div></div>
     <div id="bank-filter-anchor"><div class="bank-workspace-filters" role="group" aria-label="筛选题目">
     <select id="bank-unit" aria-label="单元"></select><select id="bank-topic" aria-label="Topic"></select><select id="bank-topicEnd" aria-label="结束 Topic"></select>

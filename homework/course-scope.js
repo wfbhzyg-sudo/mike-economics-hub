@@ -1,3 +1,4 @@
+import {escapeHTML} from './search-text.js';
 import {subjectIds,subjectInfo,isSubject,namedSubject,unitCourse,validCourseCode} from './subject-catalog.js';
 // Course identity is independent of the student's primary class and topic number.
 export const classKey = id => String(id || '').replace(/^bookself-class:/, '');
@@ -66,10 +67,22 @@ export function selectedCourse(userId,allowed,fallback=allowed[0]||'') {
  return fallback;
 }
 export function rememberCourse(userId,course){try{const key='mike-course:'+userId;if(sessionStorage.getItem(key)===course)return;sessionStorage.setItem(key,course);window.dispatchEvent(new Event('mike:course-change'));}catch{}}
+// The server scopes units to the signed-in user. New managed courses can precede their static metadata.
+export function libraryCourses(units){
+ const labels=new Map();
+ for(const unit of units){
+   const id=unitCourse(unit);
+   if(!id||unit.archived)continue;
+   const name=typeof unit.courseName==='string'?unit.courseName.trim():'';
+   labels.set(id,subjectInfo(id)?.label||name||labels.get(id)||id);
+ }
+ const order=new Set([...subjectIds,...labels.keys()]);
+ return new Map([...order].filter(id=>labels.has(id)).map(id=>[id,labels.get(id)]));
+}
 // Keep keyboard, active-state and overflow behaviour identical across workspaces.
-export function subjectSwitcher(ids,selected,{className='course-scope',attribute='subject',label='筛选学科',english=false,tabs=false}={}){
+export function subjectSwitcher(ids,selected,{className='course-scope',attribute='subject',label='筛选学科',english=false,tabs=false,labels}={}){
  const choices=ids.filter(id=>validCourseCode(id)||['all','mixed','unknown'].includes(id));
- return `<div class="${className}" data-subject-switch role="${tabs?'tablist':'group'}" aria-label="${label}">${choices.map(id=>`<button type="button" data-${attribute}="${id}" ${tabs?'role="tab" aria-selected':'aria-pressed'}="${id===selected}">${english&&isSubject(id)?subjectInfo(id).english:courseLabel(id)}</button>`).join('')}</div>`;
+ return `<div class="${className}" data-subject-switch role="${tabs?'tablist':'group'}" aria-label="${label}">${choices.map(id=>`<button type="button" data-${attribute}="${id}" ${tabs?'role="tab" aria-selected':'aria-pressed'}="${id===selected}">${escapeHTML(english&&isSubject(id)?subjectInfo(id).english:labels?.get(id)??courseLabel(id))}</button>`).join('')}</div>`;
 }
 export function courseTabs(courses,selected,{all=false}={}) {
  if(!all&&courses.length===1)return `<div class="course-scope"><span class="mistake-course-name">${courseLabel(courses[0])}</span></div>`;

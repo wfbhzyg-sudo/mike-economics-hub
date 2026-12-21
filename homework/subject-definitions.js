@@ -22,5 +22,17 @@ export const subjects = [
      {id:2,name:'研究方法与设计',english:'Research Methods and Design',choice:true,practice:'核对变量、取样与研究设计。'},
      {id:3,name:'数据解读',english:'Data Interpretation',choice:true,practice:'联系研究问题解释数据。'},
      {id:4,name:'论证',english:'Argumentation',choice:false,practice:'用研究证据支持论点。'}
+   ]},
+  {id:'environmental-science', label:'AP 环境科学', short:'环境科学', full:'AP 环境科学', english:'AP Environmental Science',
+   aliases:['环境科学','Environmental Science','AP 环科'], units:9, family:'environmental-science', tone:'green', apReference:false,
+   unitLabels:['生态系统','生物多样性','种群','地球系统与资源','土地和水资源利用','能源与消耗','大气污染','水域与陆地污染','全球变化'],
+   skills:[
+     {id:1,name:'概念解释',english:'Concept Explanation',choice:true,practice:'说明环境过程的原因与结果。'},
+     {id:2,name:'图示解读',english:'Visual Representations',choice:true,practice:'根据图例和箭头解释图中的过程。'},
+     {id:3,name:'文本分析',english:'Text Analysis',choice:true,practice:'区分作者的主张、证据和假设。'},
+     {id:4,name:'科学实验',english:'Scientific Experiments',choice:true,practice:'识别实验变量与对照组。'},
+     {id:5,name:'数据分析',english:'Data Analysis',choice:true,practice:'引用数据说明趋势与例外。'},
+     {id:6,name:'数学运算',english:'Mathematical Routines',choice:true,practice:'写出计算步骤并核对单位。'},
+     {id:7,name:'环境解决方案',english:'Environmental Solutions',choice:true,practice:'结合证据解释方案的效果与局限。'}
    ]}
 ];
