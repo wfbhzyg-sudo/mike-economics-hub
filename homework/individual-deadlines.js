@@ -15,28 +15,28 @@ export function weekFrom(current,now=Date.now()){
   return local(next>now?next:now+week);
 }
 
-export function openIndividualDeadlines({state,main,api,put,h,toast},a,{studentId,classId,onSaved,trigger=document.activeElement}={}){
+export function openIndividualDeadlines({state,main,api,put,h,toast},a,{studentId,classId,onSaved,panel,trigger=document.activeElement}={}){
   const url='assignments/'+encodeURIComponent(a.id)+'/individual-deadlines';
-  const d=document.createElement('dialog');
+  const d=panel||document.createElement('dialog');
   const $=selector=>d.querySelector(selector);
-  d.className='person-deadlines';
+  d.classList.add('person-deadlines');
   d.setAttribute('aria-labelledby','person-deadlines-title');
   d.innerHTML=`<header><h2 id="person-deadlines-title">个人延期</h2><button type="button" class="secondary" data-close>关闭</button></header>
     <p class="pd-work">${h(a.title)}</p><div class="pd-body"></div>`;
-  (main.closest('.homework-surface')||document.body).append(d);
+  if(!panel)(main.closest('.homework-surface')||document.body).append(d);
   const body=$('.pd-body');
   let students=[],busy=false;
   const leave=()=>{if(!busy)d.close();};
   const routeChanged=()=>d.close();
-  window.addEventListener('hashchange',routeChanged);
-  d.onclose=()=>{
+  if(!panel)window.addEventListener('hashchange',routeChanged);
+  if(!panel)d.onclose=()=>{
     window.removeEventListener('hashchange',routeChanged);
     d.remove();
     if(trigger?.isConnected)trigger.focus({preventScroll:true});
   };
-  d.oncancel=e=>{if(busy)e.preventDefault();};
+  if(!panel)d.oncancel=e=>{if(busy)e.preventDefault();};
   $('[data-close]').onclick=leave;
-  d.showModal();
+  if(!panel)d.showModal();
   const person=s=>`<span class="pd-person"><strong>${h(s.name)}</strong><small>${h([s.username,...s.classes.map(c=>c.name)].filter(Boolean).join(' · '))}</small></span>`;
   function choose(){
     const allClasses=new Map(students.flatMap(s=>s.classes.map(c=>[c.id,c.name])));
@@ -60,7 +60,7 @@ export function openIndividualDeadlines({state,main,api,put,h,toast},a,{studentI
       classId=select?.value;edit(students.find(s=>s.id===b.dataset.person));
     };
     search.oninput=draw;if(select)select.onchange=draw;
-    draw();search.focus();
+    draw();if(!panel||matchMedia('(pointer:fine)').matches)search.focus({preventScroll:true});
   }
   function edit(s){
     studentId=s.id;
@@ -85,7 +85,7 @@ export function openIndividualDeadlines({state,main,api,put,h,toast},a,{studentI
     const changes={};
     const update=()=>{submit.disabled=!Object.keys(changes).length;alert.hidden=true;};
     $('[data-choose]').onclick=choose;
-    $('[data-cancel]').onclick=leave;
+    $('[data-cancel]').onclick=()=>{if(!busy&&panel)$('[data-task-back]').click();else leave();};
     for(const block of form.querySelectorAll('[data-field]')){
       const key=block.dataset.field,r=s.rules[key],input=block.querySelector('input');
       const reset=block.querySelector('[data-reset]'),restore=block.querySelector('[data-restore]');
@@ -147,12 +147,14 @@ export function openIndividualDeadlines({state,main,api,put,h,toast},a,{studentI
   async function load(){
     body.innerHTML='<p role="status">正在读取个人期限…</p>';
     try{
-      ({students}=await api(url));if(!d.open)return;
+      ({students}=await api(url));if(!d.open||!body.isConnected)return;
       const current=students.find(s=>s.id===studentId);
+      if(!body.isConnected)return;
       if(studentId&&!current)throw Error('该学生已不在当前作业名单内');
       if(!students.length){body.innerHTML='<p>这份作业暂无可调整的学生。</p>';return;}
       current?edit(current):choose();
     }catch(err){
+      if(!body.isConnected)return;
       body.innerHTML=`<p role="alert">${h(err.message)}</p><button type="button" class="secondary" data-retry>重试</button>`;
       $('[data-retry]').onclick=load;
     }

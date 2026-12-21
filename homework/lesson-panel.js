@@ -145,8 +145,23 @@ export function revealFocus(root, id) {
 
 import {rememberVisit} from './student-navigation.js';
 export function mountLessonLinks(root, api, beforeOpen) {
-  let dialog, request, opener, media, current;
+  let dialog, request, opener, media, current, notice, noticeTimer;
+  function clearNotice(){
+    clearTimeout(noticeTimer);
+    notice?.remove();notice=null;
+  }
+  function notify(text){
+    clearNotice();
+    notice=document.createElement('div');
+    notice.className='lesson-access-note';
+    notice.setAttribute('role','status');
+    (opener.closest('dialog:modal')||document.body).append(notice);
+    notice.textContent=text;
+    noticeTimer=setTimeout(clearNotice,4500);
+  }
   function close(restore = false) {
+    clearNotice();
+    opener?.removeAttribute('aria-busy');
     request?.abort();
     request = null;
     // A closing drawer stays in the DOM during its exit animation. It must
@@ -167,12 +182,14 @@ export function mountLessonLinks(root, api, beforeOpen) {
     else dialog.show();
   }
   async function show(reference) {
-    if(!dialog?.open)return;
+    if(!dialog?.isConnected)return;
     request?.abort();
     const controller = new AbortController();
     request = controller;
     const body = dialog.querySelector('[data-lesson-body]');
-    const guard=(host,unit,topic,onRestore)=>guardLesson(host,unitIdentity(unit)?.course,topic,onRestore);
+    const guard=(host,unit,topic,onRestore)=>guardLesson(host,unitIdentity(unit)?.course,topic,()=>{
+      if(!controller.signal.aborted&&dialog?.contains(host))onRestore();
+    });
     if(reference.topic&&!guard(body,reference.unit,reference.topic,()=>show(reference)))return;
     const heading = dialog.querySelector('h2');
     body.innerHTML = '<p role="status">正在打开学习重点…</p>';
@@ -243,6 +260,11 @@ export function mountLessonLinks(root, api, beforeOpen) {
         if(!reference.topic)guard(body,reference.unit,'',()=>show(reference));
         return;
       }
+      if (error.status===403&&!current.review){
+        close();
+        if(opener.isConnected)notify('老师尚未向你的班级开放这份教学包。');
+        return;
+      }
       body.innerHTML = error.status === 403 ? '<p role="status">老师尚未向你的班级开放这份教学包。</p>' :
         error.status === 404 ? '<p role="status">这道题的对应章节尚未关联，或教学资料仍在准备。</p>' :
         '<p role="alert">学习重点暂时无法加载。</p><button type="button" data-retry-lesson>重试</button>';
@@ -287,11 +309,26 @@ export function mountLessonLinks(root, api, beforeOpen) {
       document.body.append(dialog);
       media = matchMedia('(max-width: 900px)');
       media.addEventListener('change', changeMode);
-      if (media.matches || opener?.closest('dialog:modal')) dialog.showModal();
-      else dialog.show();
-      dialog.querySelector('[data-lesson-close]').focus({preventScroll:true});
-      if (reference.unit || reference.bank) void show(reference);
-      else dialog.querySelector('[data-lesson-body]').innerHTML = '<p role="status">这道题尚未关联课程章节。</p>' + reviewLinksMarkup(context.review,escape,{compact:true});
+      const pending=dialog;
+      const open=()=>{
+        if(dialog!==pending||pending.open)return;
+        clearNotice();button.removeAttribute('aria-busy');
+        if(!button.isConnected){close();return;}
+        if (media.matches || opener?.closest('dialog:modal')) dialog.showModal();
+        else dialog.show();
+        dialog.querySelector('[data-lesson-close]').focus({preventScroll:true});
+        const body=dialog.querySelector('[data-lesson-body]');
+        const target=revealFocus(body,current.anchor);
+        if(target)body.scrollTop=target.offsetTop;
+      };
+      if(reference.unit||reference.bank){
+        button.setAttribute('aria-busy','true');
+        noticeTimer=setTimeout(()=>notify('正在打开学习重点…'),350);
+        void show(reference).then(open);
+      }else{
+        dialog.querySelector('[data-lesson-body]').innerHTML = '<p role="status">这道题尚未关联课程章节。</p>' + reviewLinksMarkup(context.review,escape,{compact:true});
+        open();
+      }
     };
     host.append(button);
   }

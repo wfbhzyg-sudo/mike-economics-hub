@@ -384,10 +384,10 @@ export async function renderMockStatistics({main,api,state,initialView,placeClas
     <label data-course-field>学科 <select name="course"><option value="">全部学科</option>${subjectIds.map(id=>`<option value="${id}">${subjectInfo(id).label}</option>`).join('')}</select></label>
     <label>学生 <select name="studentId"><option value="">全部学生</option></select></label>
     <span class="mock-course-label" data-fixed-course hidden></span>
-    </div><div class="mock-range-tools"><button class="mock-range-trigger" type="button" aria-haspopup="dialog">日期和更多筛选</button><dialog class="tw-dialog mock-filter-dialog" aria-label="日期和更多筛选"><strong>日期和更多筛选</strong><div class="study-filters study-extra-filters"><label>起始日 <input name="from" type="date" value="${from}"></label><label>结束日 <input name="to" type="date" value="${today}"></label>
+    </div><div class="mock-range-tools"><button class="mock-range-trigger" type="button" aria-haspopup="dialog">日期和更多筛选</button><dialog class="tw-dialog mock-filter-dialog" aria-label="日期和更多筛选"><header><strong>日期和更多筛选</strong><button type="button" data-cancel-range>关闭</button></header><div class="study-filters study-extra-filters"><label>起始日 <input name="from" type="date" value="${from}"></label><label>结束日 <input name="to" type="date" value="${today}"></label>
     <label>章节 <input name="topic" type="search" placeholder="例如 2.3"></label>
     <label>计时 <select name="timer"><option value="">全部</option><option value="countdown">倒计时</option><option value="countup">正计时</option></select></label>
-    <p class="mock-filter-error" role="alert"></p></div><footer><button type="button" data-reset-mock>重置全部筛选</button><button type="button" data-cancel-range>取消</button><button type="button" data-apply-range>应用</button></footer></dialog></div></form>
+    <p class="mock-filter-error" role="alert"></p></div><footer><button type="button" data-reset-mock>重置</button><button type="button" data-apply-range>应用</button></footer></dialog></div></form>
     <p role="status"></p><details class="mock-summary" open><summary>班级概况</summary><div data-overview></div></details><div class="mock-mobile-views" role="group" aria-label="统计视图"><button type="button" data-mock-view="attempts" aria-pressed="true">学生走势</button><button type="button" data-mock-view="topics" aria-pressed="false">章节表现</button></div><div class="study-stat-grid" data-mobile-view="attempts"><section class="study-panel" data-attempts></section><aside class="study-panel" data-topics></aside></div></div>`;
   const root=main.querySelector('.study-stats'), form=root.querySelector('form'),status=root.querySelector('[role=status]');
   const classControl=form.elements.classId;
@@ -535,7 +535,13 @@ export async function renderMockStatistics({main,api,state,initialView,placeClas
     apply();
   };
   form.onsubmit=e=>{e.preventDefault();if(rangeDialog.open)confirmRange();else if(form.elements.topic.value!==previousTopic)apply();};
-  form.querySelector('[data-reset-mock]').onclick=()=>{rangeDialog.close();rangeTrigger.focus({preventScroll:true});form.reset();form.elements.studentId.value='';classScope();apply();};
+  form.querySelector('[data-reset-mock]').onclick=()=>{
+    // Only reset the draft in this sheet. Keep the active class and any outside filters.
+    for(const control of rangeDialog.querySelectorAll('input,select')){
+      control.value=control.defaultValue??'';
+    }
+    rangeDialog.querySelector('[role=alert]').textContent='';
+  };
   paint(initial);
   if(Object.keys(saved).length){
     if(typeof saved.studentId==='string')form.elements.studentId.value=saved.studentId;

@@ -1,3 +1,4 @@
+import {fitPanels} from '../homework/fit-panels.js';
 import {bindWeekly,weeklyEnabled} from '../homework/weekly-schedule.js';
 import {previewLesson} from '../assets/live/entry.js';
 import {usageLabel,openUsage,renderAudienceUsage} from '../homework/question-usage.js';
@@ -111,16 +112,23 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    if(focus)[...$$('[data-bank-pick]')].find(x=>x.dataset.bankPick===id)?.focus({preventScroll:true});
   }
   async function openAssembledPapers(){
-   const dlg=document.createElement('dialog');dlg.className='tw-dialog';
-   dlg.innerHTML='<div class="tw-dialog-form"><h2>已组作业</h2><div data-papers aria-live="polite">正在读取…</div><p class="tw-form-error" role="alert"></p><div class="tw-dialog-actions"><button type="button" class="tw-button" data-close>关闭</button></div></div>';
+   const dlg=document.createElement('dialog');dlg.className='tw-dialog bank-papers-dialog';
+   dlg.setAttribute('aria-labelledby','bank-papers-title');
+   const opener=document.querySelector('[data-bank-papers]');
+   dlg.innerHTML='<header class="form-sheet-head"><h2 id="bank-papers-title">已组作业</h2><button type="button" aria-label="关闭" autofocus data-close>×</button></header><div data-papers aria-live="polite">正在读取…</div><p class="tw-form-error" role="alert"></p>';
+   dlg.onclick=e=>{
+    if(e.target!==dlg)return;
+    const r=dlg.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();
+   };
    document.body.append(dlg);dlg.showModal();
    const close=()=>dlg.close();dlg.querySelector('[data-close]').onclick=close;
    window.addEventListener('hashchange',close,{once:true});
-   dlg.onclose=()=>{window.removeEventListener('hashchange',close);removeClosedDialog(dlg);};
+   dlg.onclose=()=>{window.removeEventListener('hashchange',close);removeClosedDialog(dlg);opener?.focus({preventScroll:true});};
    try{
     const {papers}=await hw('library/assembled-papers');
     if(!dlg.open)return;
-    dlg.querySelector('[data-papers]').innerHTML=papers.length?table(['作业','状态',''],papers.map(a=>`<tr><td>${h(a.title)}</td><td>${a.published?'已发布':'草稿'}</td><td><button class="tw-button tw-small" data-paper="${h(a.id)}">下载含答案 PDF</button></td></tr>`)):'还没有已保存的组卷';
+    dlg.querySelector('[data-papers]').innerHTML=papers.length?table(['作业','状态',''],papers.map(a=>`<tr><td>${h(a.title)}</td><td>${a.published?'已发布':'草稿'}</td><td><button class="tw-button tw-small" data-paper="${h(a.id)}">下载含答案 PDF</button></td></tr>`),false):'还没有已保存的组卷';
     dlg.querySelector('[data-papers]').onclick=async e=>{
      const b=e.target.closest('[data-paper]');if(!b)return;
      b.disabled=true;
@@ -363,8 +371,10 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    };
    $('#bank-publish').onclick=()=>openBankPublish();
    $('[data-bank-publish-quick]').onclick=()=>openBankPublish();
-   const cleanup=bindDisclosureMenus(main,'.bank-more,#bank-filter-anchor .ui-filter-more');
-   state.viewCleanup=()=>{cleanup();bankState.filterView?.destroy();bankState.filterView=null;if(preview?.open)preview.close();if(dialog.open)dialog.close();};
+   const cleanup=bindDisclosureMenus(main,'.bank-more, #bank-filter-anchor .ui-filter-more');
+   const panels=fitPanels(main,'.bank-results',260);
+   panels.schedule();
+   state.viewCleanup=()=>{panels.destroy();cleanup();bankState.filterView?.destroy();bankState.filterView=null;if(preview?.open)preview.close();if(dialog.open)dialog.close();};
    $('.bank-more')?.addEventListener('click',e=>{if(e.target.closest('a'))$('.bank-more').open=false;});
   }
 

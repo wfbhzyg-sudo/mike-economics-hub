@@ -13,6 +13,19 @@ test('Reader menus fit narrow screens even after toolbar wrapping or keyboard re
   const p=menuPlacement({top:225,bottom:269,right:280},{width:240,height:208},{width:390,height:320});
   assert(p.top<225);assert(p.top>=8);assert(p.top+Math.min(208,p.maxHeight)<=219);
 });
+test('Gallery and short-screen bank menus respect the visible viewport and teacher dock',()=>{
+  const photo=menuPlacement({top:336,bottom:392,right:135},{width:156,height:170},
+    {width:320,height:568,left:0,top:0});
+  assert.equal(photo.left,8);
+  assert.ok(photo.top+170<=330);
+  const bank=menuPlacement({top:159,bottom:191,right:652},{width:390,height:114},
+    {width:844,height:344});
+  assert.ok(bank.top>=8 && bank.top+114<=336 && bank.maxHeight>=114);
+  const keyboard=menuPlacement({top:180,bottom:216,right:250},{width:290,height:210},
+    {width:320,height:200,left:20,top:100});
+  assert.ok(keyboard.left>=28 && keyboard.left+keyboard.width<=332);
+  assert.ok(keyboard.top>=108 && keyboard.top+keyboard.maxHeight<=292);
+});
 test('Resume returns to the last lesson and reading mode without overriding explicit navigation',()=>{
   const units=[{id:'micro-unit-2'},{id:'macro-unit-3'}],last={unit:'macro-unit-3',topic:'3.2',mode:'textbook'};
   assert.deepEqual(libraryLocation(units,last),{unitId:'macro-unit-3',topicId:'3.2',mode:'textbook'});

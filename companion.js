@@ -488,7 +488,30 @@ launcher.addEventListener('click',e=>{if(moved){e.preventDefault();moved=false;r
 $('[data-action=new]').onclick=async()=>{if(!user||controller)return;captureVersion++;setScreenshot('');clearCitation();try{const version=scopeVersion;await api(modePath(),{method:'POST',body:JSON.stringify({action:'new'})});if(scopeVersion!==version)return;log.replaceChildren();message('assistant','已开始新对话。之前的对话可以在“历史”中查看。')}catch(e){status.textContent=e.message}};
 $('[data-action=history]').onclick=async()=>{if(!user||controller)return;try{const version=scopeVersion,d=await api(modePath());if(scopeVersion!==version)return;const box=document.createElement('div');box.className='mike-history';box.innerHTML='<strong>最近 30 天的对话</strong><button data-current>返回当前对话</button>';for(const s of d.sessions){const b=document.createElement('button');b.textContent=s.title;b.onclick=async()=>{try{const old=await api(modePath('companion/'+encodeURIComponent(s.id)));if(scopeVersion!==version)return;setMode(old.mode);log.replaceChildren();for(const m of old.messages)showPastMessage(m);message('assistant','这是历史对话。发送新问题时会继续当前会话。')}catch(e){status.textContent=e.message}};box.append(b)}if(!d.sessions.length){const p=document.createElement('p');p.textContent='还没有历史对话';box.append(p)}box.querySelector('[data-current]').onclick=async()=>{log.replaceChildren();for(const m of d.messages)showPastMessage(m)};log.replaceChildren(box);}catch(e){status.textContent=e.message}};
 $('[data-action=stop]').onclick=()=>controller?.abort();
-$('.mike-clip').addEventListener('toggle',updateCitationLabel);
+const clipMenu=$('.mike-clip'), clipItems=clipMenu.querySelector(':scope > div');
+function positionClip(){
+ if(!clipMenu.open||!clipItems.showPopover)return;
+ const a=clipMenu.querySelector('summary').getBoundingClientRect(),v=window.visualViewport;
+ const top=(v?.offsetTop||0)+8,left=(v?.offsetLeft||0)+8;
+ const right=left+(v?.width||innerWidth)-16,bottom=top+(v?.height||innerHeight)-16;
+ const edge=Math.min(bottom,a.top-5);
+ Object.assign(clipItems.style,{maxWidth:(right-left)+'px',maxHeight:Math.max(44,edge-top)+'px'});
+ clipItems.style.left=Math.max(left,Math.min(a.left,right-clipItems.offsetWidth))+'px';
+ clipItems.style.top=Math.max(top,edge-clipItems.offsetHeight)+'px';
+}
+if(clipItems.showPopover)clipItems.setAttribute('popover','manual');
+clipMenu.addEventListener('toggle',()=>{
+ updateCitationLabel();
+ if(!clipItems.showPopover)return;
+ if(clipMenu.open){
+  if(!clipItems.matches(':popover-open'))clipItems.showPopover();
+  positionClip();
+  $('.mike-composer').addEventListener('scroll',positionClip,{passive:true});
+ }else{
+  $('.mike-composer').removeEventListener('scroll',positionClip);
+  if(clipItems.matches(':popover-open'))clipItems.hidePopover();
+ }
+});
 $('#mike-context').onchange=async e=>{
   requestId=null;
   if(!e.target.checked){if(citedPaper){++captureVersion;setScreenshot('');$('[type=submit]').disabled=!!controller;}clearCitation();return;}
@@ -559,6 +582,7 @@ function resize(){
   host.style.setProperty('--mike-height',(window.visualViewport?.height||innerHeight)+'px');
   host.style.setProperty('--mike-top',(window.visualViewport?.offsetTop||0)+'px');
   syncModal();
+  positionClip();
 }
 function syncPreferences(){
  if(document.querySelector('#login-form'))return;
@@ -653,7 +677,7 @@ async function loadAppearance(){
   clearTimeout(retryTimer);
   loadingAppearance=true;
   try{
-    const response=await fetch('/companion.css?v=fluid-1218',{signal:AbortSignal.timeout(15000)});
+    const response=await fetch('/companion.css?v=clip-1221',{signal:AbortSignal.timeout(15000)});
     if(!response.ok||!response.headers.get('Content-Type')?.startsWith('text/css'))throw Error('Missing companion stylesheet');
     const css=await response.text();
     if(!css.trim())throw Error('Empty companion stylesheet');

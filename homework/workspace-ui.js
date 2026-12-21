@@ -135,7 +135,8 @@ export function createWorkspaceUI(ctx) {
     dialog('调整满分',`<p class="dialog-task-name">${h(a.title)}</p><form class="stack">${maximumField(a,ctx,true)}<p class="hint">已录入的得分保留，得分率按新满分计算。</p><p class="form-error" role="alert"></p><div class="actions"><button class="primary" type="submit">保存满分</button></div></form>`,d=>{
       const form=$('form',d);
       formHandler(form,async()=>{
-        const saved=await put('assignments/'+a.id+'/maximum',{maxPoints:form.elements.publishedMaximum.valueAsNumber,editRevision:a.editRevision||0});
+        form.setAttribute('aria-busy','true');
+        const saved=await put('assignments/'+a.id+'/maximum',{maxPoints:form.elements.publishedMaximum.valueAsNumber,editRevision:a.editRevision||0}).finally(()=>form.removeAttribute('aria-busy'));
         const listed=state.assignments.find(item=>item.id===a.id);
         if(listed)Object.assign(listed,saved,{maximumEdited:true});
         d.close();toast('作业满分已更新为 '+saved.maxPoints+' 分');
@@ -161,7 +162,7 @@ export function createWorkspaceUI(ctx) {
         const seq=++request;version='';save.disabled=true;error.textContent='';preview.textContent='正在核对已出分记录…';
         try{
           const fresh=await api(path+'?'+new URLSearchParams({target:select.value,class:scope}));
-          if(seq!==request||!d.open)return;
+          if(seq!==request||!d.open||!form.isConnected)return;
           view=fresh;version=view.version;
           const labels=new Map(view.papers.map(p=>[p.id,p.title]));
           const current=select.value===view.linked;
@@ -185,7 +186,7 @@ export function createWorkspaceUI(ctx) {
       form.onsubmit=async event=>{
         event.preventDefault();if(!version||save.disabled)return;
         const choices=Object.fromEntries([...form.querySelectorAll('[data-person]')].filter(el=>el.value!==view.conflicts.find(c=>c.studentId===el.dataset.person)?.selected).map(el=>[el.dataset.person,el.value]));
-        save.disabled=true;select.disabled=true;preview.inert=true;if(scopeInput)scopeInput.disabled=true;
+        form.setAttribute('aria-busy','true');save.disabled=true;select.disabled=true;preview.inert=true;if(scopeInput)scopeInput.disabled=true;
         try{
           const result=await put(path,{classId:scope,target:select.value,version,choices});
           Object.assign(a,{makeupFor:result.makeupFor,makeupForByClass:result.makeupForByClass});
@@ -193,19 +194,22 @@ export function createWorkspaceUI(ctx) {
           const label=result.target?select.selectedOptions[0].textContent:a.title;
           receipt.hidden=false;receipt.textContent=nameOf(scope)+' · '+(result.target?'已归入 '+label+'（本班补考 '+result.scoreCount+' 人已出分）':isOriginal?'已保存计分选择':'已恢复独立计分')+(result.unresolved?'，'+result.unresolved+' 人待选定':'');
           await load();
-        }catch(err){await load();error.textContent=err.message;}finally{select.disabled=false;preview.inert=false;if(scopeInput)scopeInput.disabled=false;}
+        }catch(err){await load();error.textContent=err.message;}finally{form.removeAttribute('aria-busy');select.disabled=false;preview.inert=false;if(scopeInput)scopeInput.disabled=false;}
       };
       // dialog() opens the modal after binding its controls.
       queueMicrotask(load);
     },trigger);
   }
+  // Filtering and background refresh may replace the original row.
+  function currentTrigger(trigger){
+    return trigger?.isConnected ? trigger :
+      trigger?.dataset.more ? main.querySelector('button[data-more="'+CSS.escape(trigger.dataset.more)+'"]') : null;
+  }
   function anchorActions(d,trigger){
     const list=d.querySelector('.task-action-list');
-    // A late list refresh may replace the button while its menu stays open.
-    const anchor=()=>trigger?.isConnected?trigger:
-      $$('[data-more]').find(el=>el.dataset.more===trigger?.dataset.more);
+    const anchor=()=>currentTrigger(trigger);
     const position=()=>{
-      if(!list.isConnected||!d.open)return;
+      if((!list.isConnected&&!d.hasAttribute('data-task-child'))||!d.open)return;
       const r=anchor()?.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight;
       if(!r?.width){
         d.style.setProperty('--task-x',Math.max(0,(innerWidth-w)/2)+'px');
@@ -255,8 +259,41 @@ export function createWorkspaceUI(ctx) {
         for(const [selector,icon] of Object.entries(icons)){
           $(selector,d)?.insertAdjacentHTML('afterbegin',handdrawnIcon(icon));
         }
+        // Keep one native modal and restore the original controls and scroll position.
+        function child(from,render){
+          const menu=[...d.childNodes],scroll=d.scrollTop;
+          const titleId=d.getAttribute('aria-labelledby');
+          d.dataset.taskChild='';
+          render();
+          const head=d.querySelector('.work-dialog-head,header');
+          const back=document.createElement('button');
+          back.type='button';back.dataset.taskBack='';back.innerHTML=handdrawnIcon('left');
+          back.setAttribute('aria-label','返回作业操作');
+          head.prepend(back);
+          const exit=$('[data-close]',d);
+          exit.setAttribute('aria-label','关闭全部');exit.innerHTML=handdrawnIcon('close');
+          const saving=()=>exit.disabled||d.querySelector('form[aria-busy="true"]');
+          function release(){
+            d.oncancel=null;delete d.dataset.taskChild;
+            d.classList.remove('person-deadlines');
+            d.setAttribute('aria-labelledby',titleId);
+            d.removeEventListener('close',release);
+          }
+          function restore(){
+            if(saving())return;
+            release();d.replaceChildren(...menu);
+            d.scrollTop=scroll;from.focus({preventScroll:true});
+          }
+          d.addEventListener('close',release,{once:true});
+          back.onclick=restore;
+          const cancel=$('[data-cancel]',d);
+          if(cancel)cancel.onclick=restore;
+          exit.onclick=()=>{if(!saving())d.close();};
+          d.oncancel=e=>{e.preventDefault();restore();};
+          d.scrollTop=0;back.focus({preventScroll:true});
+        }
         const group=$('[data-exam-group]',d);
-        if(group)group.onclick=()=>{d.close();examGroupDialog(a,trigger);};
+        if(group)group.onclick=()=>child(group,()=>examGroupDialog(a));
         const pdf=$('[data-answer-pdf]',d);
         if(pdf)pdf.onclick=async()=>{
           pdf.disabled=true;
@@ -266,17 +303,17 @@ export function createWorkspaceUI(ctx) {
           }catch(error){$('.form-error',d).textContent=error.message;}
           finally{pdf.disabled=false;}
         };
-        $('[data-deadlines]',d)?.addEventListener('click',()=>{
-          d.close();
-          openIndividualDeadlines(ctx,a,{classId:cls,trigger});
+        $('[data-deadlines]',d)?.addEventListener('click',e=>{
+          child(e.currentTarget,()=>openIndividualDeadlines(ctx,a,{classId:cls,panel:d}));
         });
         const maximum=$('[data-maximum]',d);
         if(maximum)maximum.onclick=async()=>{
           maximum.disabled=true;
           try{
             const {assignment}=await api('assignments/'+a.id+'?view=maximum');
-            if(d.open && maximum.isConnected){d.close();maximumDialog(assignment,trigger);}
-          }catch(err){$('.form-error',d).textContent=err.message;maximum.disabled=false;}
+            maximum.disabled=false;
+            if(d.open && maximum.isConnected)child(maximum,()=>maximumDialog(assignment));
+          }catch(err){if(maximum.isConnected)$('.form-error',d).textContent=err.message;maximum.disabled=false;}
         };
         $("[data-copy]", d).onclick = async (e) => {
           const button = e.currentTarget;
@@ -293,10 +330,7 @@ export function createWorkspaceUI(ctx) {
             button.disabled = false;
           }
         };
-        $("[data-delete]", d).onclick = () => {
-          d.close();
-          confirmArchive(a,trigger);
-        };
+        $("[data-delete]", d).onclick = e => child(e.currentTarget,()=>confirmArchive(a));
       },
       trigger,
     );
@@ -309,7 +343,9 @@ export function createWorkspaceUI(ctx) {
       (d) => {
         $("[data-cancel]", d).onclick = () => d.close();
         formHandler($("form", d), async () => {
-          await post("assignments/" + a.id + "/archive");
+          const form=$("form",d);
+          form.setAttribute('aria-busy','true');
+          await post("assignments/" + a.id + "/archive").finally(()=>form.removeAttribute('aria-busy'));
           d.close();
           go("assignments");
           undoToast('已移入回收站',async()=>{
