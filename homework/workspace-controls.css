@@ -356,8 +356,9 @@ body .recap-actions .study-controls > button {min-width:6em}
 #work-dialog:has(.task-action-list) .form-error:empty{display:none}
 @media(pointer:coarse){
   #work-dialog.work-dialog .task-action-list section>:is(button,a){min-height:46px!important}
+  #work-dialog:has(.task-action-list) [data-close]{width:44px;height:44px}
 }
-@media(max-width:760px){
+@media(max-width:760px), (max-height:520px) and (max-width:960px) and (pointer:coarse){
   #work-dialog:has(.task-action-list){
     inset:auto 0 0;margin:auto auto 0;width:100%;max-width:520px;max-height:calc(100dvh - 16px - env(safe-area-inset-top));
     padding:0 0 env(safe-area-inset-bottom);border-radius:20px 20px 0 0;

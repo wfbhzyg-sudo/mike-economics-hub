@@ -128,6 +128,19 @@ async function check(browser, width, height, touch) {
     await page.goto(origin+'/teacher/#work/assignments');
     const more='[data-more]';
     await press(more);await panel('#work-dialog[open]','actions');
+    if(width===390||width===834){
+      // Simulate late results replacing the list while the dialog is open.
+      const button=first(more);
+      await button.evaluate(el=>el.replaceWith(el.cloneNode(true)));
+      for(const [w,h] of [[height,width],[width,height]]){
+        await page.setViewportSize({width:w,height:h});await settle();
+        await panel('#work-dialog[open]','actions-'+w);
+        await first('#work-dialog [data-delete]').click({trial:true});
+        await first('#work-dialog [data-close]').click({trial:true});
+      }
+      await escape();await focused(more);
+      await page.reload();await press(more);
+    }
     await press('#work-dialog [data-delete]');await panel('#work-dialog[open]','archive');
     await press('#work-dialog [data-cancel]');await focused(more);
     await page.route('**/assignments/*?view=maximum',r=>r.fulfill({json:{assignment:{title:'练习',maxPoints:10,published:true}}}));
