@@ -203,6 +203,23 @@ h3 {
 .tw-form-grid {
   gap: 12px;
 }
+/* Keep task setup and route selection in the same viewport. */
+@media (min-width:1100px) {
+  #game-assignment {
+    max-width:none;
+    grid-template-columns:minmax(340px, 30%) minmax(0, 1fr);
+    align-content:start;align-items:start;column-gap:24px;
+  }
+  #game-assignment > * {grid-column:1;min-width:0}
+  #game-assignment > label:has(#route-search) {grid-column:2;grid-row:1}
+  #game-assignment > #route-picker {
+    grid-column:2;grid-row:2 / span 5;display:grid;align-content:start;
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));
+    gap:4px 16px;max-height:clamp(300px,52dvh,640px);
+  }
+  #game-assignment .tw-check {min-width:0;overflow-wrap:anywhere}
+  #game-assignment .tw-form-grid {grid-template-columns:1fr}
+}
 .tw-class-row {
   padding: 14px 0;
 }

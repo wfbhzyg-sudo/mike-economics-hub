@@ -48,6 +48,16 @@ try {
       if(card&&width>=1920)assert(result.cols>=2,info);
       if(card&&width===1440&&stage==='#main')assert.equal(result.cols,1,info);
     }
+    if(card){
+      // A filtered result must keep the same track as the unfiltered list.
+      const widths=await page.locator(content).first().evaluate((grid,card)=>{
+        const [first,...rest]=grid.querySelectorAll(card);
+        const full=first.offsetWidth;
+        rest.forEach(node=>node.remove());
+        return [full,first.offsetWidth];
+      },card);
+      assert.equal(widths[0],widths[1],route+' stretches the last card');
+    }
     console.log(route,'ok');
   }
   assert.deepEqual(errors,[]);

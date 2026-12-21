@@ -863,7 +863,7 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #homework-main .works
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #homework-main .workspace-home .work-section-body {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 660px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 660px), 1fr));
   gap: 8px;
   padding: 0;
   background: transparent;

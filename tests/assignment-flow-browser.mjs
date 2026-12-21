@@ -9,10 +9,10 @@ const task={id:'test-mock',title:'自主模考 · 单元综合练习',classId:'b
   dueAt:'2099-01-01T08:00:00Z',publishedAt:new Date().toISOString(),summary:{submitted:4,missing:2,published:4}};
 const students=Array.from({length:6},(_,i)=>({name:i?'测试学生 '+i:'学生甲 Alexandra Taylor',studentId:'s'+i,
   progress:i<4?{status:'submitted',total:i+12,topics:[{topic:'2.1',correct:1,count:2}],switchCount:i}:null}));
-for(const [width,height,engine] of [[1440,900,'chromium'],[834,1194,'webkit'],[390,844,'webkit']]){
+for(const [width,height,engine] of [[1920,1080,'chromium'],[1440,900,'chromium'],[834,1194,'webkit'],[390,844,'webkit']]){
  const browser=await pw[engine].launch({executablePath:process.env[engine.toUpperCase()+'_EXECUTABLE_PATH']});
  try{
-  const p=await browser.newPage({viewport:{width,height},hasTouch:width!==1440,reducedMotion:'reduce'});
+  const p=await browser.newPage({viewport:{width,height},hasTouch:engine==='webkit',reducedMotion:'reduce'});
   p.setDefaultTimeout(6000);
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
@@ -83,6 +83,12 @@ for(const [width,height,engine] of [[1440,900,'chromium'],[834,1194,'webkit'],[3
     await first('[data-detail='+id+']').click();
     assert.equal(await p.locator('[role=tabpanel]:visible').count(),1);
     await check('mock-'+id,'.assignment-detail');
+    if(width>=1440&&id==='settings'){
+      const config=await first('.mock-config').boundingBox();
+      const roster=await first('#assignment-settings table').boundingBox();
+      assert(config.x+config.width<=roster.x&&Math.abs(config.y-roster.y)<2);
+      assert(await p.locator('.assignment-detail-tabs button').evaluateAll(tabs=>tabs.every(t=>t.offsetWidth<=200)));
+    }
   }
   await first('[data-retake]:visible').click();
   await first('dialog.ui-decision[open]').waitFor();
@@ -94,6 +100,8 @@ for(const [width,height,engine] of [[1440,900,'chromium'],[834,1194,'webkit'],[3
   await first('[data-detail=submissions]').waitFor();
   await check('ordinary','.assignment-detail');
   if(width<700){
+    const actions=await p.locator('.assignment-detail .paper-head .actions > :visible').evaluateAll(items=>items.map(e=>e.offsetTop));
+    assert.equal(new Set(actions).size,1,'roster actions should fit one row');
     const filters=await p.locator('[data-roster-filter]').evaluateAll(items=>items.map(e=>e.offsetTop));
     assert.equal(filters.length,6);
     assert.deepEqual([...new Set(filters)].map(top=>filters.filter(y=>y===top).length),[3,3]);
@@ -104,6 +112,10 @@ for(const [width,height,engine] of [[1440,900,'chromium'],[834,1194,'webkit'],[3
     await first('#'+await tab.getAttribute('aria-controls')).waitFor({state:'attached'});
     assert.equal(await tab.getAttribute('aria-selected'),'true');
     await check('ordinary-'+id,'.assignment-detail');
+    if(id==='paper'&&width>=1440){
+      await first('.paper-text-questions').waitFor();
+      assert(await first('.published-question').evaluate(el=>el.offsetWidth<950&&el.offsetTop===el.nextElementSibling.offsetTop));
+    }
     if(id==='chapters'){
       await first('[data-edit-default]').click();
       await first('.review-link-dialog[open]').waitFor();

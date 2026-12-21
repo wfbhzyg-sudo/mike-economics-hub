@@ -58,6 +58,10 @@ async function check(browser,width,height,touch){
  });
  try{
    await p.goto(base+'grades');await l('[data-chapters] article:last-child').waitFor();
+   const [range,report]=await p.locator('.v2-growth header :is(select,a)').evaluateAll(items=>items.map(e=>e.getBoundingClientRect()));
+   assert.equal(range.height,report.height,'report and time filter height');
+   assert.equal(range.top,report.top,'report and time filter alignment');
+   if(touch)assert(range.height>=44);
    await press('[data-skill] summary');await l('[data-skill][open] .lesson-link').waitFor();
    await l('[data-skill][open]').evaluate(e=>e.scrollIntoView({block:'center'}));await capture('skills');
    await fits('.evidence-item,.evidence-item a,.lesson-link,[data-skill] summary');
