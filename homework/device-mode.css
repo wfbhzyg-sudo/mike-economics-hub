@@ -863,6 +863,7 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #homework-main .works
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #homework-main .workspace-home .work-section-body {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 660px), 1fr));
   gap: 8px;
   padding: 0;
   background: transparent;
@@ -1141,9 +1142,14 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) :is(
 
 /* Fluid Wide-Screen Containers & Compact Chrome for ~80%+ Main Content Occupancy */
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) :is(
-  #main > .paper,
   #homework-main > .paper,
-  body[data-section="guide"] .tw-page,
+  body[data-section="guide"] .tw-page
+) {
+  width: 100%;
+  max-width: none;
+}
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) :is(
+  #main > .paper,
   .sp-create,
   body[data-mcq-active="true"] .mcq-work
 ) {
