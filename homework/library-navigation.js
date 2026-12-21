@@ -10,6 +10,13 @@ export function libraryLocation(units, last, unitArg = '', topicArg = '', modeAr
   return {unitId, topicId:explicitUnit ? topicArg : unitArg || (resume ? last.topic : ''),
     mode:(explicitUnit ? modeArg : topicArg) || (resume && last.mode !== 'project' ? last.mode : '') || ''};
 }
+// The class determines the default, while the server catalog determines access.
+export function packPickerUnit(units,requestedId,recentId,classCourse){
+  const requested=units.find(u=>u.id===requestedId);
+  if(requestedId&&!requested)throw Error('作业包对应的单元已不可用，请返回新建作业重新选择');
+  return requested||units.find(u=>u.id===recentId&&(!classCourse||unitCourse(u)===classCourse))
+    ||units.find(u=>unitCourse(u)===classCourse)||units[0];
+}
 export function packReference(detail = '') {
   const boundary = detail.indexOf(':'), collection = detail.slice(0,boundary), id = detail.slice(boundary+1);
   return boundary > 0 && ['topic','progress','exam'].includes(collection) && id ? {collection,id} : null;

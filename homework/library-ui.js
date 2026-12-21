@@ -11,7 +11,7 @@ import {libraryCourses,enrolledCourses,courseLabel,selectedCourse,rememberCourse
 import {gradingFields,readGradingPoints} from './library-grading.js';
 import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {studentAssignmentAction} from './assignment-navigation.js';
-import {libraryLocation,libraryCourseTarget,topicResource,assignmentInUnit,packReference,packQuestions} from './library-navigation.js';
+import {packPickerUnit,libraryLocation,libraryCourseTarget,topicResource,assignmentInUnit,packReference,packQuestions} from './library-navigation.js';
 import {highlightText,escapeHTML as h} from './search-text.js';
 import {bindExamples} from './lesson-examples.js';
 import {focusMarkup,revealFocus} from './lesson-panel.js';
@@ -34,7 +34,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  const predictedUnit=!picking&&unitOrTopic&&!['course','directory','go'].includes(unitOrTopic)?unitOrTopic:(!picking?remembered.unit||'':'');
  const preloadedUnit=predictedUnit?api('library/unit?unit='+encodeURIComponent(predictedUnit)).catch(()=>null):null;
  const {units:visibleUnits,classes=[]}=await api('library/catalog');if(disposed)return;
- const units=picking&&classCourse?visibleUnits.filter(u=>unitCourse(u)===classCourse):visibleUnits;
+ const units=visibleUnits.filter(u=>!u.archived&&unitCourse(u));
  const enrolled=enrolledCourses(classes);
  if(!teacher && (unitOrTopic==='course'||unitOrTopic==='directory'||(!unitOrTopic && enrolled.length>1&&!units.length))){
    const requested=unitOrTopic==='course'?topicOrMode:'';
@@ -60,10 +60,8 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  const shortcut=unitOrTopic==='go'&&['slides','textbook','packs'].includes(topicOrMode)?topicOrMode:'';
  const resolved=shortcut?{...libraryLocation(units,last),mode:shortcut}:libraryLocation(units,last,unitOrTopic,topicOrMode,readerMode);
  if(picking){
-   const requested=units.find(u=>u.id===unitOrTopic);
-   if(unitOrTopic&&!requested)throw Error('作业包对应的单元已不可用，请返回新建作业重新选择');
-   const recent=units.find(u=>u.id===last.unit&&(!classCourse||unitCourse(u)===classCourse));
-   const target=requested||recent||units.find(u=>unitCourse(u)===classCourse)||units[0];
+   const target=packPickerUnit(units,unitOrTopic,last.unit,classCourse);
+   const requested=Boolean(unitOrTopic),recent=target.id===last.unit;
    resolved.unitId=target.id;
    resolved.mode=!target.topics?.length&&!readerMode?'progress':['progress','exams','preview'].includes(readerMode)?readerMode:'packs';
    resolved.topicId=requested?topicOrMode:recent&&target.topics?.some(t=>t.id===last.topic)?last.topic:'';

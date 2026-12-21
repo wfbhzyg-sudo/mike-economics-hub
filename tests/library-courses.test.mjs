@@ -3,6 +3,7 @@ import test from 'node:test';
 import {libraryCourses, subjectSwitcher, namedCourse} from '../homework/course-scope.js';
 import {subjectInfo,unitIdentity} from '../homework/subject-catalog.js';
 import {paperPool,makePaper} from '../teacher/balanced-paper.js';
+import {packPickerUnit} from '../homework/library-navigation.js';
 import {readBankDraft} from '../teacher/question-bank.js';
 
 test('all five loaded subjects are selectable in the bank and paper builder',()=>{
@@ -30,4 +31,12 @@ test('bank labels and saved filters follow visible units even before static regi
  const draft={getItem:()=>JSON.stringify({filters:{course:id}})};
  assert.equal(readBankDraft(draft,'teacher',[],labels).course,id);
  assert.equal(readBankDraft(draft,'teacher',[],libraryCourses([{id:'micro-unit-1'}])).course,'all');
+});
+
+test('a selected class defaults the pack picker without blocking another authorized subject',()=>{
+ const micro={id:'micro-unit-1'},env={id:'environmental-science-unit-9'},units=[env,micro];
+ assert.equal(packPickerUnit(units,'',env.id,'micro'),micro);
+ assert.equal(packPickerUnit(units,env.id,micro.id,'micro'),env);
+ assert.equal(packPickerUnit(units,'',env.id,''),env);
+ assert.throws(()=>packPickerUnit([micro],env.id,'','micro'),/单元已不可用/);
 });
