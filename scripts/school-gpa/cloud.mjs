@@ -1,3 +1,4 @@
+import {reconcileBonus} from './correction-bonus.mjs';
 import {missingPolicy,inScope,memberships,attachRoster} from './missing.mjs';
 import {collectMocks,loadMockSource,mockStart} from './assigned-mocks.mjs';
 import pg from 'pg';
@@ -74,7 +75,11 @@ export async function runCloudCycle(db,api,teacherId,mockSetting,options={}) {
         classes??=await memberships(options.identity,teacherId);
         await attachRoster(db,source,config,classes);
       }
+      if(policy.rowCount && config.intakeMode==='new' && state.correctionBonus?.enabled && !state.pending){
+        await reconcileBonus({db,api,config,state,source,save,now});
+      }
       const result=await reconcile({api,config,state,source,save,missing,now});
+      if(state.correctionBonus?.last)result.correctionBonus=state.correctionBonus.last;
       if(events.length && ['已核对','已写入并回读'].includes(result.status) && !result.held && !result.conflicts){
         await db.query('INSERT INTO homework.school_score_event_receipt(binding_id,event_id) SELECT $1,unnest($2::text[]) ON CONFLICT DO NOTHING',[id,events.map(e=>e.event_id)]);
       }
