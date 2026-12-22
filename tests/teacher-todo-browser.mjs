@@ -79,6 +79,8 @@ try{
   await waitValue(page,guide,'6');
   if(phone){
     const dock=page.locator('#mobile-navigation');
+    assert.deepEqual(await dock.locator(':scope > a > span').allTextContents(),['今日','作业','批阅','订正','学情']);
+    assert.equal(await dock.locator('[data-open-more]').textContent(),'全部');
     const link=id=>dock.locator('[data-nav-route="'+id+'"]');
     const refresh=()=>page.evaluate(k=>window.dispatchEvent(new Event(k)),key);
     const counts=async (r,c)=>{
