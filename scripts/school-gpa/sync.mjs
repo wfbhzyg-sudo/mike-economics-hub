@@ -1,3 +1,4 @@
+import {missingScores} from './missing.mjs';
 import {mockScores,verifyMockBook,mockDates} from './assigned-mocks.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -18,16 +19,19 @@ function matches(actual,expected) {
 
 // Each binding owns one gradebook column. Persist a request before sending it.
 // A restarted worker verifies the original operation before scheduling another.
-export async function reconcile({source,config,state,save,api,now=Date.now(),preview=false}) {
+export async function reconcile({source,config,state,save,api,missing,now=Date.now(),preview=false}) {
   if(preview && (state.pending || state.create))return {status:'等待已有请求回读'};
   assert(!config.correctionsOnly || Number.isSafeInteger(config.itemId),'历史订正需要绑定学校已有项目');
   const due=source.assignment.dueAt;
   if (!due && !config.onPublication && !config.correctionsOnly) return {status:'未设截止日期'};
   if (due && !(Date.parse(due)<=now)) return {status:'未到截止时间'};
   const mock=config.intakeMode==='assigned-mock';
-  const {scores,held,active}=mock?mockScores(source,config):officialScores(source,config);
+  const {scores:official,held,active}=mock?mockScores(source,config):officialScores(source,config);
+  const extra=missingScores(source,config,missing,now);
+  const scores=official.concat(extra.scores);
+  const watch=extra.watch.length?{watch:extra.watch}:{};
   if(mock&&!state.pending&&!state.create){
-    if(!scores.length)return {status:'等待正式成绩',held:held.length,active,complete:!active&&!held.length};
+    if(!scores.length)return {...watch,status:'等待正式成绩',held:held.length,active,complete:!active&&!held.length};
     // While a late starter is finishing, do not refetch an unchanged school book.
     if(active&&state.item&&scores.every(r=>state.cells?.[r.student_id]?.points===r.points))
       return {status:'等待交卷',held:held.length,active,complete:false};
@@ -36,6 +40,11 @@ export async function reconcile({source,config,state,save,api,now=Date.now(),pre
   await api.verify();
   let book=await api.book(config.courseId);
   if(mock)verifyMockBook(book,config,scores);
+  if(extra.scores.length){
+    const roster=new Set(book.rows.map(r=>r.student_id));
+    assert(String(book.course_offered?.id)===config.courseId&&roster.size===book.rows.length&&
+      extra.scores.every(r=>roster.has(r.student_id)),'补零学生与学校选课不符');
+  }
   const categories=book.types.filter(t=>config.typeId!=null ? t.id===config.typeId : t.name.trim().toLowerCase()==='homework');
   assert.equal(categories.length,1,'Homework 类别不唯一');
   const title=config.title || source.assignment.title;
@@ -43,7 +52,7 @@ export async function reconcile({source,config,state,save,api,now=Date.now(),pre
   if (state.config) assert.deepEqual(state.config,{...config,title},'试点绑定已变化，需重新核对');
   if (state.blocked) return {status:'待核对',reason:state.blocked};
   if (!state.item && !scores.length && !state.create) return {status:'等待正式成绩',held:held.length};
-  const verifyMeta=item=>assert(item && (!mock || (!item.deleted_at && String(item.course_offered_id)===config.courseId &&
+  const verifyMeta=item=>assert(item && (!extra.scores.length||(!item.deleted_at&&String(item.course_offered_id)===config.courseId)) && (!mock || (!item.deleted_at && String(item.course_offered_id)===config.courseId &&
     item.record_date===dates.record_date && item.due_date===dates.due_date)) && item.title===title && item.type_id===metadata.type_id && Number(item.max_points)===config.maximum && Number(item.weight)===metadata.weight,'学校列名、满分、权重或类别已变化');
   if (!state.item) {
     const titleKey=value=>String(value).normalize('NFKC').toLowerCase().replace(/\b(?:topic|unit|ap classroom)\b/g,'').replace(/[^a-z0-9.\u4e00-\u9fff]+/g,'');
@@ -102,6 +111,11 @@ export async function reconcile({source,config,state,save,api,now=Date.now(),pre
   let conflicts=0;
   for (const r of scores) {
     const actual=live[r.student_id], prior=state.cells[r.student_id];
+    if(r.missing){
+      // Only fill pristine blanks. A cleared grade or an annotated cell is manual.
+      if(actual&&actual.points===null&&actual.comment===null&&!prior)writes.push({student_id:r.student_id,points:0});
+      continue;
+    }
     if (config.correctionsOnly && (state.openingPoints[r.student_id]==null ||
         r.recovered <= (state.recoveryBaseline[r.student_id] ?? 0))) continue;
     if (!actual || (prior ? !matches(actual,prior) : actual.points!==null || actual.comment)) {conflicts++;continue;}
@@ -114,7 +128,7 @@ export async function reconcile({source,config,state,save,api,now=Date.now(),pre
     const wanted=new Map(writes.map(r=>[r.student_id,r.points]));
     assert(state.pending.body.records.every(r=>wanted.get(r.student_id)===r.points),'未决请求的正式成绩已发生变化，需核对');
   }
-  const progress=mock?{active,complete:!active&&!held.length&&!conflicts}:{};
+  const progress=mock?{...watch,active,complete:!active&&!held.length&&!conflicts}:{};
   if (preview || (!writes.length && !state.pending)) return {...progress,status:preview?'预览':'已核对',eligible:scores.length,writes:writes.length,conflicts,held:held.length};
   assert(writes.length<=200,'单批超过学校接口限制');
   const pending=state.pending || {body:{etag:item.etag,request_id:randomUUID(),records:writes},before:live,at:now};
