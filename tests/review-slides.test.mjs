@@ -44,3 +44,23 @@ test('review files keep independent downloads and honor releases and exam scopes
   scopes=[{course:'macro',topics:[]}];
   assert.ok(!await canReadFile(topic.files[0],student));
 });
+
+test('small review requests use only the preview, large or unknown files keep range loading',async()=>{
+  const {reviewBytes,openReviewPDF}=await import('../homework/pdf-reader.js');
+  const data=await reviewBytes('deck-a',url=>{
+    assert.equal(url,'/api/homework/files/deck-a');
+    return new Response('pdf',{headers:{'content-length':'3'}});
+  });
+  const lib={getDocument:o=>o};
+  const opts=openReviewPDF('deck-a',lib,data);
+  assert.equal(opts.data.byteLength,3);
+  assert.equal(opts.isEvalSupported,false);
+  assert.equal(opts.url,undefined);
+  for(const headers of [{},{'content-length':String(8*1024*1024)}]){
+    const r=new Response('large',{headers});
+    assert.equal(await reviewBytes('deck-a',()=>r),null);
+    assert.equal(r.bodyUsed,true);
+  }
+  assert.equal(openReviewPDF('deck-a',lib,null).disableAutoFetch,true);
+  await assert.rejects(reviewBytes('deck-a',()=>new Response(null,{status:404})),/权限/);
+});
