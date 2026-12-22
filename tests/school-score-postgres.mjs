@@ -182,4 +182,5 @@ try {
  await runHw();assert.deepEqual(hwPoints(),[7,undefined,undefined]);
  const count=writes;await runHw();assert.equal(writes,count);
  console.log('New upload: deadline zero, released grade replaces zero, no duplicate update.');
+ await (await import("./school-bonus-fixture.mjs")).testBonus(db,put);
 }finally{await db.end();}

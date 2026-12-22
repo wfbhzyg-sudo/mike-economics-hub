@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {officialScores} from './grades.mjs';
 
-function column(book, id) {
+export function column(book, id) {
   return Object.fromEntries(book.rows.map(row=>{
     const records=row.records.filter(r=>r.score_item_id===id && !r.deleted_at);
     assert(records.length<=1,'学校同一格出现多个成绩');
