@@ -115,12 +115,12 @@ try {
      const item=ledger.items.find(x=>x.id===id);assert.equal(item.etag,body.etag);item.etag+='v';writes++;
      for(const r of body.records){
        const s=ledger.rows.find(v=>v.student_id===r.student_id);
-       assert(!s.records.some(x=>x.score_item_id===id));s.records.push({score_item_id:id,points:r.points});
+       s.records=s.records.filter(x=>x.score_item_id!==id);s.records.push({score_item_id:id,points:r.points});
      }
    }};
- async function cycle(setting){
+ async function cycle(setting,options){
    await db.query('SET ROLE homework_app');
-   try {await runCloudCycle(db,school,teacherId,setting);}
+   try {await runCloudCycle(db,school,teacherId,setting,options);}
    finally {await db.query('RESET ROLE');}
  }
  await cycle(opt);
@@ -142,4 +142,44 @@ try {
  const done=reads;await cycle(opt);assert.equal(reads,done);assert.equal(ledger.items.length,2);
  assert((await statuses()).every(s=>s.complete));
  console.log('Assigned mock opt-in, dates, scope, zero, bonus cap, delayed settlement, idempotency and idle polling passed.');
+ // A new class after the missing-work opt-in. No students have submitted.
+ const start='2025-01-03T17:00:00.000Z';
+ const late={...task,classId:'C2',id:'assigned-mock:'+'d'.repeat(64),createdAt:start,dueAt:'2025-01-04T16:00:00.000Z'};
+ const students=['A','B','C'].map(id=>({id:'bookself:'+id}));
+ for(const k of ['A','B','C'])await put('school-enrollment-link',{id:'new'+k,studentId:'bookself:'+k,teacherId,classId:'C2',
+   schoolOrigin:origin,schoolStudentId:'school'+k,schoolCourseId:'7',audience:'class'});
+ await put('assigned-mock-roster',{id:late.id+':roster',students});
+ await put('assigned-mock',late);
+ const options={setting:JSON.stringify({teacherId,from:start,exempt:[{students:['bookself:B'],school:['schoolB']}]}),
+   identity:{query:async()=>({rows:['A','B'].map(student=>({student,classroom:'C2'}))})}};
+ school.create=async(course,item)=>{
+   assert.equal(item.record_date,'2025-01-04');assert.equal(item.due_date,'2025-01-05');
+   ledger.items.push({...item,id:103,course_offered_id:7,etag:'v1'});return {id:103};
+ };
+ const latePoints=()=>ledger.rows.map(r=>r.records.find(x=>x.score_item_id===103)?.points);
+ await cycle(opt,options);
+ assert.deepEqual(latePoints(),[0,undefined,undefined],JSON.stringify(await statuses()));
+ const idle=reads;await cycle(opt,options);assert.equal(reads,idle);
+ await exam(late,'bookself:A',15);await exam(late,'bookself:B',19);
+ await cycle(opt,options);
+ assert.deepEqual(latePoints(),[17,21,undefined],JSON.stringify(await statuses()));
+ assert.equal(ledger.items.length,3);
+ const settled=reads;await cycle(opt,options);assert.equal(reads,settled);
+ console.log('Missing mock, transfer, exemption, late receipt, same-column update and idle polling passed.');
+ const owner='NEWTEACHER';
+ await db.query('INSERT INTO homework.school_score_policy VALUES($1,$2,true)',[owner,from]);
+ const work={...a,id:'upload',teacherId:owner,format:'upload',classIds:['C2'],recipients:{students:students.map(x=>({...x,classIds:['C2']}))},
+   publishedAt:start,dueAt:late.dueAt,allowLate:true,lateUntil:'2099-01-01T00:00:00.000Z'};
+ await put('assignment',work);
+ for(const k of ['A','B','C'])await put('school-enrollment-link',{id:'hw'+k,studentId:'bookself:'+k,teacherId:owner,classId:'C2',
+   schoolOrigin:origin,schoolStudentId:'school'+k,schoolCourseId:'7',audience:'class'});
+ const hwOptions={...options,setting:JSON.stringify({...JSON.parse(options.setting),teacherId:owner})};
+ const runHw=()=>runCloudCycle(db,school,owner,null,hwOptions);
+ school.create=async(course,item)=>{ledger.items.push({...item,id:104,course_offered_id:7,etag:'v1'});return {id:104};};
+ const hwPoints=()=>ledger.rows.map(r=>r.records.find(x=>x.score_item_id===104)?.points);
+ await runHw();assert.deepEqual(hwPoints(),[0,undefined,undefined]);
+ await put('submission',{...sub(1,6),assignmentId:work.id,id:'lateSub',studentId:'bookself:A'});
+ await runHw();assert.deepEqual(hwPoints(),[7,undefined,undefined]);
+ const count=writes;await runHw();assert.equal(writes,count);
+ console.log('New upload: deadline zero, released grade replaces zero, no duplicate update.');
 }finally{await db.end();}

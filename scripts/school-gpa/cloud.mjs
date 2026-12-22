@@ -1,3 +1,4 @@
+import {missingPolicy,inScope,memberships,attachRoster} from './missing.mjs';
 import {collectMocks,loadMockSource,mockStart} from './assigned-mocks.mjs';
 import pg from 'pg';
 import {managedCycle} from './managed.mjs';
@@ -8,7 +9,7 @@ import {reconcile} from './sync.mjs';
 import {schoolClient} from './api.mjs';
 
 // One connection per cycle, separate from the interactive homework pool.
-export async function runCloudCycle(db,api,teacherId,mockSetting) {
+export async function runCloudCycle(db,api,teacherId,mockSetting,options={}) {
   const policy=await db.query('SELECT writes_allowed,capture_from FROM homework.school_score_policy WHERE teacher_id=$1',[teacherId]);
   if(policy.rowCount){
     await collectPublished(db,teacherId);
@@ -22,8 +23,19 @@ export async function runCloudCycle(db,api,teacherId,mockSetting) {
     }
     catch(error){console.error('Assigned mock intake unavailable',error.code||error.name);}
   }
+  const missing=missingPolicy(options.setting,teacherId,policy.rows[0]?.capture_from);
+  let classes;
+  if(options.setting){
+    if(!missing||!options.identity)console.error('Missing score policy unavailable');
+    else console.info('Missing score policy checked',{from:missing.from,exempt:missing.students.size});
+  }
+  // A settled exam only wakes up when a previously absent student submits.
+  const late=missing&&options.identity?`OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements_text(s.result->'watch') w(attempt)
+    JOIN homework.records r ON r.id=w.attempt AND r.kind='self-practice-attempt'
+    WHERE r.data->>'status'='submitted' AND r.data->>'taskId'=s.config->>'assignmentId')`:'';
   const selected=`(CASE WHEN config->>'intakeMode'='assigned-mock' THEN
-    $2 AND ${from?'TRUE':'FALSE'} AND (result->>'complete' IS DISTINCT FROM 'true' OR state ? 'pending' OR state ? 'create')
+    $2 AND ${from?'TRUE':'FALSE'} AND (result->>'complete' IS DISTINCT FROM 'true' OR state ? 'pending' OR state ? 'create' ${late})
     ELSE enabled OR ($2 AND config->>'intakeMode' IN ('new','history')) END)`;
   const params=[teacherId,Boolean(policy.rowCount)];
   const pendingDecisions=`SELECT e.event_id FROM homework.school_score_decision e WHERE e.teacher_id=s.config->>'teacherId'
@@ -36,7 +48,7 @@ export async function runCloudCycle(db,api,teacherId,mockSetting) {
     if (!lock.ok) continue;
     let courseLock;
     try {
-      const {rows:[binding]}=await db.query(`SELECT config,state FROM homework.school_score_sync
+      const {rows:[binding]}=await db.query(`SELECT config,state FROM homework.school_score_sync s
         WHERE config->>'teacherId'=$1 AND ${selected} AND id=$3 AND NOT EXISTS
         (SELECT FROM homework.school_score_policy WHERE teacher_id=$1 AND NOT writes_allowed)`,[...params,id]);
       if (!binding) continue;
@@ -57,7 +69,12 @@ export async function runCloudCycle(db,api,teacherId,mockSetting) {
         if(!config.maximumConfirmed && Number(source.assignment.rubric.reduce((n,q)=>n+q.maxPoints,0).toFixed(6))!==config.maximum)
           throw Error('题目总分已变更，须核对学校满分');
       }
-      const result=await reconcile({api,config,state,source,save});
+      const now=Date.now();
+      if(inScope(source.assignment,config,missing,now)){
+        classes??=await memberships(options.identity,teacherId);
+        await attachRoster(db,source,config,classes);
+      }
+      const result=await reconcile({api,config,state,source,save,missing,now});
       if(events.length && ['已核对','已写入并回读'].includes(result.status) && !result.held && !result.conflicts){
         await db.query('INSERT INTO homework.school_score_event_receipt(binding_id,event_id) SELECT $1,unnest($2::text[]) ON CONFLICT DO NOTHING',[id,events.map(e=>e.event_id)]);
       }
@@ -73,15 +90,17 @@ export async function startCloudSync() {
   const pilot=process.env.SCHOOL_GPA_PILOT?JSON.parse(process.env.SCHOOL_GPA_PILOT):null;
   if(pilot&&(!pilot.token||!pilot.teacherId))throw Error('学校试点配置不完整');
   const api=pilot?schoolClient(pilot.token):null;
-  const identity=process.env.SCHOOL_GPA_MANAGED==='1'&&process.env.IDENTITY_DATABASE_URL?new pg.Pool({connectionString:process.env.IDENTITY_DATABASE_URL,max:1,connectionTimeoutMillis:8000}):null;
+  const setting=process.env.SCHOOL_GPA_MISSING;
+  const managed=process.env.SCHOOL_GPA_MANAGED==='1';
+  const identity=(managed||setting)&&process.env.IDENTITY_DATABASE_URL?new pg.Pool({connectionString:process.env.IDENTITY_DATABASE_URL,max:1,connectionTimeoutMillis:8000}):null;
   const connection=()=>new pg.Client({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:8000,
       application_name:'mike-school-score-pilot',
       ...(process.env.HOMEWORK_DB_TLS_CERT ? {ssl:{ca:Buffer.from(process.env.HOMEWORK_DB_TLS_CERT,'base64').toString(),rejectUnauthorized:true,
         checkServerIdentity:(_host,cert)=>cert.fingerprint256===process.env.HOMEWORK_DB_TLS_FINGERPRINT?undefined:new Error('Database TLS certificate changed')}}:{})});
   for (;;) {
     const db=connection();
-    try {await db.connect();if(pilot)await runCloudCycle(db,api,pilot.teacherId,process.env.SCHOOL_GPA_ASSIGNED_MOCK);
-      if(identity){
+    try {await db.connect();if(pilot)await runCloudCycle(db,api,pilot.teacherId,process.env.SCHOOL_GPA_ASSIGNED_MOCK,{identity,setting});
+      if(managed&&identity){
         const second=connection();
         try{
           await second.connect();
