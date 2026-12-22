@@ -1,17 +1,20 @@
 import {previewLesson} from '../assets/live/entry.js';
 import {pdfPageText} from './library-navigation.js';
 import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
-import {pdfLibrary,openPDF} from './pdf-reader.js';
+import {pdfLibrary,openPDF,reviewBytes,openReviewPDF} from './pdf-reader.js';
 import {mountInk} from './ink.js';
 import {sourceResourcePage,resourceTopicRange} from './library-page-map.js';
 
 const documents=new Map();
-async function acquire(fileId,userId){
+async function acquire(fileId,userId,review){
  const key=userId+':'+fileId;
  let item=documents.get(key);
  if(!item){
   item={used:0};
-  item.ready=pdfLibrary().then(lib=>{item.task=openPDF(fileId,lib);return item.task.promise;});
+  item.ready=Promise.all([pdfLibrary(),review?reviewBytes(fileId):null]).then(([lib,data])=>{
+    item.task=review?openReviewPDF(fileId,lib,data):openPDF(fileId,lib);
+    return item.task.promise;
+  });
   documents.set(key,item);
  }
  item.used++;clearTimeout(item.timer);
@@ -85,7 +88,7 @@ export async function mountLibraryReader(root,{resource:r,unitId,topic,kind,proj
  }
  function refreshResolution(){const frame=activeFrame,n=page;repaint=repaint.catch(()=>{}).then(async()=>{if(stopped||!frame||frame!==activeFrame||!lease)return;const p=await lease.pdf.getPage(filePage(n));if(stopped||frame!==activeFrame)return;const canvas=frame.querySelector('.ink-background,.lib-slide-canvas');if(canvas)await paint(p,canvas);}).catch(fail);}
  async function openDocument(){
-  const documentLease=await acquire(activeFileId,state.user.id);
+  const documentLease=await acquire(activeFileId,state.user.id,Boolean(r.deckId)&&activeFileId===r.fileId);
   if(stopped){documentLease.release();return false;}
   lease=documentLease;return true;
  }

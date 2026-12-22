@@ -17,6 +17,20 @@ const pdfOptions={cMapUrl:'/assets/pdfjs/cmaps/',cMapPacked:true,standardFontDat
 export function openPDF(fileId,lib,query='',stream=false){
  return lib.getDocument({...pdfOptions,url:'/api/homework/files/'+encodeURIComponent(fileId)+query,disableAutoFetch:!stream,disableStream:!stream,rangeChunkSize:stream?262144:131072});
 }
+// Public unit records need not expose storage metadata. Bound full reads by
+// the authenticated file response. Never fetch a teacher original here.
+export async function reviewBytes(fileId,request=fetch){
+ if(globalThis.navigator?.connection?.saveData)return null;
+ const response=await request('/api/homework/files/'+encodeURIComponent(fileId));
+ if(!response.ok)throw Error('复习课件暂时无法打开，请检查权限或重试');
+ const size=Number(response.headers.get('content-length'));
+ if(size>0&&size<=6*1024*1024)return response.arrayBuffer();
+ await response.body?.cancel().catch(()=>{});
+ return null;
+}
+export function openReviewPDF(fileId,lib,data){
+ return data?lib.getDocument({...pdfOptions,data}):openPDF(fileId,lib);
+}
 // Small teacher attachments can transfer while the PDF engine starts. Keep range
 // reads for long scans and keep every file request scoped to the current reader.
 export async function openAttachmentPDF(file,query,signal){
