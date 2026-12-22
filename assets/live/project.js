@@ -12,7 +12,8 @@
  next=prev=()=>{};
  window.addEventListener('message',e=>{
    if(e.source!==parent||e.origin!==location.origin||e.data?.type!=='lesson-page')return;
-   const {slide,step,lang,id}=e.data;
+   const {slide,lang,id}=e.data;
+   const step=e.data.step==='last'?maxSteps(slide-1):e.data.step;
    if(!SLIDES[slide-1]||step<1||step>maxSteps(slide-1))return;
    const langChanged=typeof setLang==='function'&&document.documentElement.classList.contains('lang-zh')!==(lang==='zh');
    if(langChanged)setLang(lang,false);

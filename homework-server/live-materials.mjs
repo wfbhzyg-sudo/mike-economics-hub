@@ -31,6 +31,27 @@ export function liveDecks(u,course){
   });
 }
 
+// A review presentation uses a PDF for display. Only the paired deck marker
+// distinguishes it from the original unit PDF. Keep private file ids out.
+function slideTitle(unit,r){
+  if(r.deckId&&r.topicId&&r.title===r.topicId+' 专题复习'){
+    const topic=unit.topics?.find(t=>t.id===r.topicId);
+    if(topic?.title||topic?.name)return title(r.topicId+' · '+(topic.title||topic.name));
+  }
+  return title(r.title||r.name||unit.title);
+}
+export function catalogDecks(units,course){
+  const compare=(a,b)=>String(a).localeCompare(String(b),'en',{numeric:true});
+  const sorted=[...units].sort((a,b)=>compare(a.id,b.id));
+  const byTopic=(a,b)=>Number(!a.topic)-Number(!b.topic)||compare(a.topic,b.topic);
+  const interactive=sorted.flatMap(u=>liveDecks(u,course).sort(byTopic));
+  const files=sorted.flatMap(u=>slides(u).map(r=>({
+    unit:u.id,ref:r.fileId,version:u.version||1,pages:r.pages,title:slideTitle(u,r),
+    topic:r.topicId||'',...(r.deckId?{review:true}:{})
+  })).sort(byTopic));
+  return [...interactive,...files.filter(d=>!d.review),...files.filter(d=>d.review)];
+}
+
 // Coalesce the class's initial burst of reads, not the session checks.
 // Only cache public-to-the-class static bytes, never a room, URL or ticket.
 const compressed=new Map();
@@ -92,7 +113,7 @@ export async function catalog({db,user,room,library,bankOnly=false,queueOnly=fal
     [user.id,[room.cls,'bookself-class:'+room.cls]])).rows.filter(({a})=>inClass(a,user,room)).map(({a,count})=>({id:a.id,title:title(a.title),version:a.version||1,count}));
   const refs=(list?.items||[]).filter(r=>r.source==='bank'?units.some(u=>u.id===r.document):works.some(w=>w.id===r.document));
   if(queueOnly)return refs;
-  const decks=units.flatMap(u=>liveDecks(u,room.course)).concat(units.flatMap(u=>slides(u).map(r=>({unit:u.id,ref:r.fileId,version:u.version||1,pages:r.pages,title:title(r.title||r.name||u.title),topic:r.topicId||''}))));
+  const decks=catalogDecks(units,room.course);
   return {decks,works,queue:refs.map(r=>({key:r.key,title:r.title})),cursor:Math.max(0,refs.findIndex(r=>r.key===list?.cursor)),listName:list?.name};
 }
 // Compact, anonymous counts only. Multiple marks count once per option per
@@ -198,7 +219,7 @@ export async function material({db,user,library,room},ref,c){
     assert(r&&Number.isInteger(ref.page)&&ref.page>=1&&ref.page<=r.pages,'课件页码无效');
     const file=await db.get(r.fileId,c);
     assert(file?.mime==='application/pdf'&&file.purpose==='library','未找到可放映的课件',404);
-    return {...base,caption:title(r.title||r.name||unit.title),topic:r.topicId||'',page:ref.page,pages:r.pages,images:[file.id]};
+    return {...base,caption:slideTitle(unit,r),topic:r.topicId||'',page:ref.page,pages:r.pages,images:[file.id]};
   }
   let r=ref,q,number,caption;
   if(ref.kind==='queue'){
