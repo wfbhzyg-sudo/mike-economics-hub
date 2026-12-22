@@ -150,7 +150,7 @@ function navigation(section) {
  const groups=state.user.username==='wfbhzyg'?[...navGroups,['平台反馈',[['daily-feedback','每日反馈','chat']]]]:navGroups;
  sidebarNav.innerHTML=groups.map(([name,items],i)=>`<section class="tw-nav-group" aria-labelledby="tw-group-${i}"><h2 id="tw-group-${i}">${name}</h2>${items.map(item=>navLink(item,true)).join('')}</section>`).join('')+
    `<details id="teacher-secondary" class="tw-nav-secondary" ${secondaryOpen?'open':''}><summary>${icon('more')}<span>更多功能</span></summary>${secondary.map(item=>navLink(item,true)).join('')}${mikeDock}</details>`;
- const mobile=[['guide','今日','home'],['work/assignments','作业','work'],['work/reviews','批阅','chart'],['corrections','订正审核','check'],['analytics','学情','bars']];
+ const mobile=[['guide','今日','home'],['work/assignments','作业','work'],['work/reviews','批阅','chart'],['corrections','订正','check'],['analytics','学情','bars']];
  const mobileActive=mobile.some(([id])=>active(id));
 
  $('#mobile-navigation').innerHTML=mobile.map(item=>navLink(item)).join('')+
