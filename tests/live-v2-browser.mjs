@@ -16,9 +16,16 @@ await db.init();
 const pdf=await PDFDocument.create();
 for(let i=1;i<=4;i++)pdf.addPage([800,450]).drawText('Price elasticity of demand  /  '+i,{x:50,y:275,size:32});
 const bytes=await pdf.save(),unit='micro-unit-2',students=Array.from({length:6},(_,i)=>({id:'s'+i,role:'student',name:'同学 '+i,classIds:['c']}));
+const long=await PDFDocument.create();
+for(let i=1;i<=50;i++)long.addPage([800,600]).drawText('Review '+i,{x:80,y:300,size:32});
+const reviewBytes=await long.save();
 const work={id:'w',teacherId:'t',published:true,course:'micro',title:'市场均衡',classIds:['c'],rubric:[]};
-await db.put('library-unit',{id:unit,type:'library-unit',title:'Demand',topics:[{id:'2.4',title:'Elasticity'}],resources:[{kind:'slides',fileId:'pdf',pages:4,title:'Elasticity',topicId:'2.4'}]});
+await db.put('library-unit',{id:unit,type:'library-unit',title:'Demand',topics:[{id:'2.4',title:'Elasticity'}],resources:[
+ {kind:'slides',fileId:'pdf',pages:4,title:'Elasticity',topicId:'2.4'},
+ ...['','2.10','2.4','2.2','2.3','2.5','2.1','2.6'].map((topicId,i)=>({kind:'slides',fileId:'review'+i,deckId:'d'+i,pages:50,title:topicId?topicId+' 专题复习':'Unit 2 · 单元复习',topicId}))
+]});
 await db.put('file',{id:'pdf',mime:'application/pdf',purpose:'library'});
+for(let i=0;i<8;i++)await db.put('file',{id:'review'+i,mime:'application/pdf',purpose:'library'});
 for(let i=1;i<=3;i++){
  const q={id:'q'+i,number:i,unitId:unit,status:'ready',type:'choice',topic:'2.4',prompt:'Market '+i+' · When demand increases and supply remains unchanged, what happens to the equilibrium price?',options:['Increases','Decreases','Remains constant','Cannot be determined'].map((text,i)=>({label:'ABCD'[i],text})),answer:'A',correctOptions:['A']};
  await db.put('library-question',q);work.rubric.push(q);
@@ -28,12 +35,17 @@ for(const u of students)await db.put('submission',{id:'sub'+u.id,assignmentId:'w
 const slide={kind:'slide',file:'pdf',unit,page:2,version:1};
 await db.put('live-cursor',{id:'live-last:t:c',course:'micro',slide,slides:{pdf:slide},practice:{topic:'2.4',questionId:'q1'}});
 await db.put('live-round',{id:'last',cls:'c',course:'micro',paper:{lectureRef:{source:'bank',question:'q1'}}});
-const live=liveService({db,files:{read:async()=>({transformToByteArray:()=>bytes})},library:{canTeach:()=>true}});
+const live=liveService({db,files:{read:async f=>({transformToByteArray:()=>f.id==='pdf'?bytes:reviewBytes})},library:{canTeach:()=>true}});
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://local'),path=url.pathname,who=req.headers['x-fixture'];
  const user=who==='t'?{id:'t',role:'teacher'}:students.find(x=>x.id===who);
  const json=(res,x)=>res.setHeader('Content-Type','application/json').end(JSON.stringify(x));
  try{
+  if(/^\/api\/homework\/files\/(pdf|review[0-7])$/.test(path)){
+   assert.equal(user.id,'t');
+   const pdfBytes=path.endsWith('/pdf')?bytes:reviewBytes;
+   res.writeHead(200,{'Content-Type':'application/pdf','Content-Length':pdfBytes.length});return res.end(pdfBytes)
+  }
   if(path==='/api/homework/me')return json(res,{user,csrf:'local'});
   if(path==='/api/homework/lecture-desk/c'){
    assert.equal(user.id,'t');
@@ -46,6 +58,7 @@ const server=createServer(async(req,res)=>{
    body:async()=>{let s='';for await(const c of req)s+=c;return JSON.parse(s)}});
   }
   const file=['/board','/classroom','/join'].includes(path)?'assets/live/index.html':path==='/assets/live/qr.js'?'node_modules/qrcode-generator/qrcode.js':path.slice(1);
+  if(/^assets\/pdfjs\/pdf(?:\.worker)?\.mjs$/.test(file))return res.setHeader('Content-Type','text/javascript').end(await readFile(file));
   assert.ok(/^(assets\/live\/[\w.-]+|assets\/mike-hub-[\w.-]+|node_modules\/qrcode-generator\/qrcode.js)$/.test(file));
   res.setHeader('Content-Type',({'js':'text/javascript','css':'text/css','html':'text/html','svg':'image/svg+xml'})[file.split('.').at(-1)]+'; charset=utf-8').end(await readFile(file));
  }catch(e){console.error(path,e.message);res.statusCode=e.status||500;json(res,{error:e.message})}
@@ -80,6 +93,37 @@ try{
  const m=await open('/classroom','t',390,844);await act(m,'takeover');await m.waitForSelector('[data-act="slides"]');
  await act(m,'slides');await m.waitForSelector('[data-format="pdf"][aria-pressed=true]');await check(m,'deck');
  await act(m,'deck:1');await b.waitForSelector('[alt="课件第 2 页"]');
+ await act(m,'jump');
+ await m.waitForSelector('.page-grid button[data-ready=true] canvas');
+ assert.equal(await m.locator('.page-grid button').count(),4);
+ assert.equal(await m.getAttribute('.page-grid [aria-current]','data-page'),'2');
+ assert.ok(await b.locator('[alt="课件第 2 页"]').isVisible());
+ await check(m,'pdf-pages');await act(m,'dismiss');
+ await act(m,'slides');await m.click('[data-format=review]');
+ const reviews=m.locator('#decks button');
+ assert.equal(await reviews.count(),8);
+ assert.deepEqual(await reviews.evaluateAll(rows=>rows.map(r=>r.querySelector('span').firstChild.textContent)),[
+   '2.1 专题复习','2.2 专题复习','2.3 专题复习','2.4 · Elasticity','2.5 专题复习','2.6 专题复习','2.10 专题复习','Unit 2 · 单元复习'
+ ]);
+ await check(m,'reviews');
+ await m.fill('#deckSearch','2.4');assert.equal(await reviews.count(),1);
+ await reviews.first().click();
+ await b.waitForSelector('[alt="课件第 1 页"]');
+ await act(m,'jump');await m.waitForSelector('.page-grid button[data-page="3"][data-ready=true]');
+ const tiles=m.locator('.page-grid button');
+ assert.equal(await tiles.count(),50);
+ assert.ok((await tiles.first().boundingBox()).height>100);
+ assert.ok(await m.locator('.page-grid canvas').count()<20);
+ await tiles.last().scrollIntoViewIfNeeded();
+ await tiles.last().locator('canvas').waitFor();
+ assert.ok(await b.locator('[alt="课件第 1 页"]').isVisible());
+ await act(m,'seek:50');await b.waitForSelector('[alt="课件第 50 页"]');
+ await act(m,'jump');await m.locator('.page-grid button[aria-current] canvas').waitFor();
+ assert.equal(await m.getAttribute('.page-grid [aria-current]','data-page'),'50');
+ await m.fill('#seek input','3');await m.click('#seek button');await b.waitForSelector('[alt="课件第 3 页"]');
+ await act(m,'slides');await m.waitForSelector('[data-format=review][aria-pressed=true]');
+ await m.click('[data-format=pdf]');await m.click('#decks button');
+ await b.waitForSelector('[alt="课件第 2 页"]');
  await act(m,'bank');assert.equal(await m.inputValue('#topic'),'2.4');
  await m.waitForSelector('[data-act="item:1"].selected');await check(m,'bank');
  await act(m,'item:1');await m.waitForSelector('.peek .textq');await m.click('.peek');await act(m,'include:1');
@@ -102,7 +146,13 @@ try{
  await b.setViewportSize({width:1920,height:1080});await act(m,'return');await m.waitForSelector('[data-act="plus"]');await act(t,'takeover');
  await t.waitForSelector('[data-act="plus"]');await t.keyboard.press('PageDown');await b.waitForSelector('[alt="课件第 3 页"]');await t.keyboard.press('b');await b.getByText('请看老师').waitFor();await t.keyboard.press('.');await b.waitForSelector('[alt="课件第 3 页"]');
  await act(t,'works');await act(t,'work:0');await t.waitForSelector('[data-act="toggleReviewStats"]');await check(t,'remote-desktop');await act(t,'toggleReviewStats');await b.waitForSelector('.result');await t.keyboard.press('ArrowRight');await b.getByText(/Market 2/).first().waitFor();assert.equal(await b.locator('.result').count(),0);
- await act(t,'slides');await t.click('[data-format="interactive"]');await act(t,'deck:0');await b.waitForSelector('iframe[data-page]');await act(t,'toggleJoinOverlay');await b.waitForSelector('.corner-code');await check(t,'remote-interactive');
+ await act(t,'slides');await t.click('[data-format="interactive"]');await act(t,'deck:0');await b.waitForSelector('iframe[data-page]');
+ await act(t,'jump');
+ await t.waitForSelector('.page-grid [data-page="2"][data-ready=true] iframe',{timeout:15000});
+ assert.equal(await b.getAttribute('iframe[data-page]','data-page'),'1');
+ await check(t,'interactive-pages');
+ await act(t,'seek:2');await b.waitForSelector('iframe[data-page="2"]');
+ await act(t,'toggleJoinOverlay');await b.waitForSelector('.corner-code');await check(t,'remote-interactive');
  await act(t,'more');await act(t,'confirmEnd');await act(t,'end');
  await t.waitForSelector('[data-act="batch"]');await check(t,'summary');
  await act(t,'batch');await t.waitForSelector('[data-act="add:0"]:disabled');

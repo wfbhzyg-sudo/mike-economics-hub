@@ -260,3 +260,20 @@ test('学生码覆盖整节课，先 20 人再过六分钟加入 16 人，换码
  await command('end',fresh.version);
  await assert.rejects(join(37,fresh.code),{status:410});
 });
+
+test('课件目录按数字排序，单元复习在专题之后且不混入原版 PDF 和教师文件',async()=>{
+ const {catalogDecks}=await import('../homework-server/live-materials.mjs');
+ const resource=(fileId,topicId,deckId)=>({fileId,deckId,topicId,kind:'slides',pages:8,title:topicId?topicId+' 专题复习':'单元复习'});
+ const units=[{id:'macro-unit-10',resources:[resource('later','10.1','ten')]},
+  {id:'macro-unit-2',topics:[{id:'2.2',title:'GDP'}],resources:[
+    resource('all','','unit'),resource('ten','2.10','t'),resource('two','2.2','s'),
+    resource('original'),{...resource('private'),audience:'teacher'},
+    {kind:'presentation-original',fileId:'ppt',deckId:'s',audience:'teacher'}
+  ]}];
+ const decks=catalogDecks(units,'macro');
+ assert.deepEqual(decks.filter(d=>d.review).map(d=>d.ref),['two','ten','all','later']);
+ assert.deepEqual(decks.filter(d=>!d.review&&!d.interactive).map(d=>d.ref),['original']);
+ assert.equal(decks.find(d=>d.ref==='two').title,'2.2 · GDP');
+ assert.ok(!JSON.stringify(decks).includes('private'));
+ assert.ok(!JSON.stringify(decks).includes('ppt'));
+});
