@@ -253,3 +253,44 @@ dialog.person-deadlines {
   }
   .person-deadlines footer button {flex:1}
 }
+
+/* Shared add-only access sheet. Only the scope and recipient rows scroll. */
+body dialog.access-sheet[open] {
+  display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;
+  --access-gap:18px;padding-bottom:max(14px,env(safe-area-inset-bottom));
+  background:white;color:var(--ui-ink,#11283f);
+}
+body dialog.access-sheet[open] > header {
+  flex:none;min-width:0;margin:0;padding-block:10px;
+  border-bottom:1px solid var(--ui-line);
+}
+body dialog.access-sheet > header h2 {font:700 19px/1.4 system-ui;margin:0}
+.access-sheet .access-form {display:flex;flex-direction:column;min-height:0;flex:1 1 auto;margin:0}
+.access-sheet .access-body {min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-block:var(--access-gap)}
+.access-sheet .access-scope strong {display:block;font-size:15px;line-height:1.5;overflow-wrap:anywhere;margin-bottom:5px}
+.access-sheet .access-scope p,.access-sheet .access-empty {
+  font-size:13px;color:var(--ui-muted,#526375);line-height:1.65;margin:0;
+}
+.access-sheet .access-group,.access-sheet .access-empty {margin-top:var(--access-gap)}
+.access-sheet .access-group h3 {display:flex;align-items:center;gap:7px;font:650 14px/1.5 system-ui;margin:0 0 8px}
+.access-sheet .access-group h3 span {font-variant-numeric:tabular-nums;color:var(--ui-muted);font-weight:500}
+.access-sheet .access-rows {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.access-sheet .access-row {
+  display:grid;grid-template-columns:18px minmax(0,1fr);gap:11px;align-items:center;
+  min-height:48px;box-sizing:border-box;padding:10px 13px;cursor:pointer;
+  font-size:14px;font-weight:550;line-height:1.45;overflow-wrap:anywhere;
+  border:1px solid var(--ui-line,#dce2e8);border-radius:var(--cmd-radius,9px);background:white;
+}
+.access-sheet .access-row input[type=checkbox] {margin:0;width:18px;height:18px;accent-color:#186656;cursor:inherit}
+.access-sheet .access-row:has(:checked) {color:#164f44;background:#edf7f3;border-color:#69a494}
+.access-sheet .access-row:has(:disabled) {background:#f4f6f8;color:#536274;border-color:transparent;cursor:default}
+.access-sheet .access-row:has(:focus-visible) {outline:2px solid var(--cmd-focus);outline-offset:-2px}
+.access-sheet .access-actions {flex:none;border-top:1px solid var(--ui-line);padding-top:14px}
+.access-sheet .access-actions [role=alert] {margin:0 0 10px;font-size:13px;overflow-wrap:anywhere;max-height:18dvh;overflow:auto}
+.access-sheet .access-actions [role=alert]:empty {display:none}
+body dialog.access-sheet .access-actions button.primary {width:100%;min-height:44px;margin:0}
+@media(max-height:500px) {
+  body dialog.access-sheet[open] {--access-gap:12px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  body dialog.access-sheet[open] > header {padding-block:4px}
+  .access-sheet .access-actions {padding-top:6px}
+}

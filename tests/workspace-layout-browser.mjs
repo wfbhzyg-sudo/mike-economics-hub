@@ -81,15 +81,25 @@ try {
     }
     const directory=page.locator('[data-directory]');
     if (await directory.isVisible()) await directory.click();
-    assert.ok(await page.locator('.lib-course-tabs').evaluate(group=>{
+    const picker=page.locator('.lib-course-picker');
+    const trigger=picker.locator('summary');
+    await trigger.scrollIntoViewIfNeeded();
+    const beforeOpen=await page.locator('.lib-unit-tree').boundingBox();
+    const hit=await trigger.boundingBox();
+    await page.mouse.click(hit.x+hit.width/2,hit.y+hit.height/2);
+    await picker.locator('[data-positioned]').waitFor();
+    assert.deepEqual(await page.locator('.lib-unit-tree').boundingBox(),beforeOpen,'opening courses moved the unit tree');
+    assert.ok(await picker.locator('.lib-choice-menu').evaluate(group=>{
       const sample=group.querySelector('button');
-      for (const label of ['AP Psychology','IG 0455','未分类']) {
+      for (const label of ['AP Psychology','IG 0455','未分类','AP Environmental Science']) {
         const extra=sample.cloneNode(false);
         extra.textContent=label;
         group.append(extra);
       }
-      return [...group.children].every(el=>el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1);
+      return group.scrollWidth<=group.clientWidth+1 && [...group.children].every(el=>el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1);
     }), width+' subject names overlap');
+    await page.keyboard.press('Escape');
+    assert.equal(await picker.evaluate(el=>el.open),false);
     await page.goto(base+'/homework/#assignments');
     await page.locator('.assignment-card').first().waitFor();
     assert.ok(await page.locator('[data-student-assignments] .v2-focus a[href="#mcq/demo-current"]').isVisible());

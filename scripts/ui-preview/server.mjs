@@ -235,6 +235,11 @@ http.createServer(async(req,res)=>{
       return;
     }
     if(req.method==='GET'&&(path==='/api/homework/library/board/stream'||path.startsWith('/api/homework/question-discussion/')&&path.endsWith('/events')))return respond(200,'text/event-stream','retry: 60000\n\n');
+    // WebKit can fetch downloads outside page interception. Exercise the attachment response locally.
+    if(path==='/api/homework/files/demo-pptx'&&req.method==='GET'&&url.searchParams.get('download')==='1'){
+      res.setHeader('Content-Disposition',"attachment; filename*=UTF-8''slides.pptx");
+      return respond(200,'application/vnd.openxmlformats-officedocument.presentationml.presentation','UI preview download fixture');
+    }
     if(path==='/api/homework/files/demo-graph'&&req.method==='GET')return respond(200,'image/svg+xml',diagram);
     if(req.method!=='GET'&&req.method!=='HEAD'){
       if(req.headers['x-csrf-token']==='local-fixture'&&(

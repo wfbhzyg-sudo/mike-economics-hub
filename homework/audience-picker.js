@@ -78,3 +78,54 @@ export function audienceLabel(classes, value) {
     return count===undefined ? name : name+' · '+count+' 人';
   }).join('、') || '待选择接收对象';
 }
+
+// Add-only access lists. Keep existing grants visible, checked and immutable.
+// Callers supply the scope description, row labels and persistence strategy.
+export function accessPicker(items, granted, escape, {available, locked, empty, action, countLabel}) {
+  const pending = items.filter(item => !granted.has(item.id));
+  const existing = items.filter(item => granted.has(item.id));
+  const group = (rows, title, fixed) => !rows.length ? '' : `
+    <section class="access-group" aria-label="${escape(title)}">
+      <h3>${escape(title)} <span>${rows.length}</span></h3>
+      <div class="access-rows">${rows.map(item => `
+        <label class="access-row">
+          <input type="checkbox" value="${escape(item.id)}" ${fixed ? 'checked disabled' : ''}>
+          <span>${escape(item.name)}</span>
+        </label>`).join('')}
+      </div>
+    </section>`;
+  return {
+    list: items.length ? group(pending, available, false) + group(existing, locked, true)
+      : `<p class="access-empty">${escape(empty)}</p>`,
+    footer: pending.length ? `<div class="access-actions"><p role="alert"></p>
+      <button type="submit" class="primary" disabled>${escape(action)}</button></div>` : '',
+    action, countLabel
+  };
+}
+
+export function bindAccessPicker(form, picker, save) {
+  const button = form.querySelector('[type=submit]');
+  if (!button) return;
+  const choices = [...form.querySelectorAll('.access-row input:enabled')];
+  const message = form.querySelector('[role=alert]');
+  const selected = () => choices.filter(input => input.checked).map(input => input.value);
+  let busy = false;
+  const refresh = () => {
+    const count = selected().length;
+    button.disabled = busy || !count;
+    button.textContent = count ? picker.countLabel(count) : picker.action;
+    for (const input of choices) input.disabled = busy;
+  };
+  form.onchange = () => { message.textContent = ''; refresh(); };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (busy || !selected().length) return;
+    const ids = [...form.querySelectorAll('.access-row input:checked')].map(input => input.value);
+    busy = true;
+    message.textContent = '';
+    refresh();
+    try { await save(ids); }
+    catch (error) { message.textContent = error.message; }
+    finally { busy = false; refresh(); }
+  };
+}
