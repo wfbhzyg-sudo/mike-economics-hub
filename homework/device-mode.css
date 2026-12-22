@@ -2576,7 +2576,7 @@ html[data-ui-mode="tablet"] .review-studio .rv-publish {
   html[data-ui-mode="phone"] body[data-phone-list][data-phone-shell="teacher"] > #mobile-navigation .tw-nav-count {
     position: absolute !important;
     top: 2px !important;
-    right: calc(50% - 22px) !important;
+    right: max(0px, 50% - 25px) !important;
     margin: 0 !important;
     min-width: 15px !important;
     height: 15px !important;
@@ -2648,6 +2648,7 @@ html[data-ui-mode="phone"] body[data-phone-list][data-phone-shell="teacher"] {
   --phone-dock-h: calc(49px + env(safe-area-inset-bottom, 0px)) !important;
 }
 html[data-ui-mode="phone"] body[data-phone-list][data-phone-shell="teacher"] > #mobile-navigation.tw-mobile-nav {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
   height: var(--phone-dock-h) !important;
   padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px)) !important;
 }

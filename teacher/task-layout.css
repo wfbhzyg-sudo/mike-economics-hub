@@ -399,7 +399,7 @@ body > .tw-brand {
   .tw-brand .tw-account summary { min-height:44px; max-width:76px; }
   .class-settings > summary, .class-roster-head [data-copy], .tw-new-class > summary { min-height:44px; }
   .class-roster-title-row,.class-roster-head,.roster-toolbar { gap:8px; }
-  body > #mobile-navigation.tw-mobile-nav { display: grid; grid-template-columns: repeat(5,minmax(44px,1fr)); gap: 8px; padding-inline: 8px; }
+  body > #mobile-navigation.tw-mobile-nav { display: grid; grid-template-columns: repeat(6,minmax(44px,1fr)); gap: 0; padding-inline: 8px; }
   #mobile-navigation > :is(a,button) { min-height: 44px; }
   body[data-section=guide] .tw-page { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   body:has(.pe-grid :is(input,textarea):focus)>#mobile-navigation.tw-mobile-nav { display: none; }

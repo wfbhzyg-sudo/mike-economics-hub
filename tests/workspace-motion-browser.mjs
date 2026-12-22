@@ -231,8 +231,7 @@ try {
       await more.click();
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('#assignment-search').inputValue(),'市场');
-      await more.click();
-      await page.locator('#more-menu a[href="#corrections"]').click();
+      await page.locator('#mobile-navigation a[href="#corrections/todo"]').click();
       await page.waitForSelector('.cd-read .cd-identity');
       await page.goto('http://localhost/homework/#assignments');
       await page.locator('#assignment-search').fill('价格');

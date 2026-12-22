@@ -399,7 +399,7 @@ body[data-work-task="true"] .homework-surface {
     padding: 8px 9px;
   }
   .tw-mobile-nav {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     background: #f8f9f6f5;
     border: 0;
     border-top: 1px solid var(--tw-line);
