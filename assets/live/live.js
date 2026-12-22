@@ -813,7 +813,11 @@ async function bankList(){
 function seek(n){
  if(room.reviewOrder)return command('rankAt',{cursor:n-1});
  const ref=currentRef(),k=ref.kind;
- if(k==='slide'&&n===ref.page){panel.close();return;}
+ if(k==='slide'&&panel.open&&panel.classList.contains('page-picker')){
+   // Dispose pending thumbnail frames before changing the authorised live asset.
+   releasePages?.();releasePages=null;panel.close();
+   if(n===ref.page)return;
+ }
  return show(k==='queue'?queueRef(n-1):k==='work'?{...ref,index:n-1}:{...ref,page:n,step:1})
 }
 async function action(a){
@@ -941,11 +945,15 @@ async function action(a){
    if(currentRef().kind==='slide'){
      const m=room.content,ref=currentRef();
      const form='<form id="seek" class="page-seek"><label>第 <input aria-label="前往页码" type="number" inputmode="numeric" required min="1" max="'+total+'" value="'+n+'"> / '+total+' 页</label><button class="primary">前往</button></form>';
-     dialog(m.caption||'选择页面',form+'<div class="page-grid" aria-label="页面缩略图"></div>','page-picker');
+     dialog(m.caption||'选择页面',form+'<div class="page-grid" aria-label="页面缩略图"><p class="page-load" role="status">正在加载缩略图…</p></div>','page-picker');
      const grid=panel.querySelector('.page-grid');
-     const {mountPages}=await import('./page-picker.js');
+     const picker=await import('./page-picker.js').catch(()=>null);
+     if(!picker){
+       grid.querySelector('.page-load').textContent='缩略图暂时无法加载，请输入页码跳转。';
+       return;
+     }
      if(panel.open&&grid.isConnected&&room?.content?.id===m.id)
-       releasePages=mountPages(grid,{file:ref.file,content:m,source:deckSource(m)});
+       releasePages=picker.mountPages(grid,{file:ref.file,content:m,source:deckSource(m)});
      return;
    }
    if(currentRef().kind==='queue')dialog('讲评题单',menu(info.queue.map((x,i)=>choiceRow('seek:'+(i+1),x.title,'','BookOpen',i===n-1))));
