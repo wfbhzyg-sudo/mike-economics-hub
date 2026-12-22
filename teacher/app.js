@@ -150,12 +150,13 @@ function navigation(section) {
  const groups=state.user.username==='wfbhzyg'?[...navGroups,['平台反馈',[['daily-feedback','每日反馈','chat']]]]:navGroups;
  sidebarNav.innerHTML=groups.map(([name,items],i)=>`<section class="tw-nav-group" aria-labelledby="tw-group-${i}"><h2 id="tw-group-${i}">${name}</h2>${items.map(item=>navLink(item,true)).join('')}</section>`).join('')+
    `<details id="teacher-secondary" class="tw-nav-secondary" ${secondaryOpen?'open':''}><summary>${icon('more')}<span>更多功能</span></summary>${secondary.map(item=>navLink(item,true)).join('')}${mikeDock}</details>`;
- const mobile=[['guide','今日','home'],['work/assignments','作业','work'],['work/reviews','批阅','chart'],['analytics','学情','bars']];
+ const mobile=[['guide','今日','home'],['work/assignments','作业','work'],['work/reviews','批阅','chart'],['corrections','订正审核','check'],['analytics','学情','bars']];
  const mobileActive=mobile.some(([id])=>active(id));
 
  $('#mobile-navigation').innerHTML=mobile.map(item=>navLink(item)).join('')+
    `<button type="button" class="teacher-dock-more" data-open-more aria-haspopup="dialog" aria-controls="more-menu" ${mobileActive?'':'aria-current="page"'}>${icon('more')}全部</button>`;
  $('#mobile-navigation [data-nav-route="analytics"]').href='#analytics/matrix';
+ $('#mobile-navigation [data-nav-route="corrections"]').href='#corrections/todo';
 
  $('[data-open-more]').onclick=e=>openWorkspaceDialog($('#more-menu'),e.currentTarget);
  const moreItems=groups.flatMap(([,items])=>items).filter(([id])=>!mobile.some(([mobileId])=>id===mobileId));
@@ -173,9 +174,7 @@ function paintTodoBadges({guide,reviews,corrections,questions,books}) {
  for(const item of document.querySelectorAll('[data-nav-route]')){
    const route=item.dataset.navRoute;
    if(!(route in counts))continue;
-   // The phone dock groups correction and grading queues under 批阅.
-   const n=route==='work/reviews'&&item.closest('#mobile-navigation')
-     ? (reviews===null||corrections===null?null:reviews+corrections) : counts[route];
+   const n=counts[route];
    let badge=item.querySelector('.tw-nav-count');
    if(!n){badge?.remove();continue;}
    if(!badge){badge=document.createElement('small');badge.className='tw-nav-count';item.append(badge);}
@@ -193,7 +192,7 @@ function reviewScope(id){
  for(const link of document.querySelectorAll('[data-nav-route="work/reviews"]'))
    link.href=current?'#work/reviews/class/'+current:'#work/reviews';
  for(const link of document.querySelectorAll('[data-nav-route="corrections"]'))
-   link.href=current?'#corrections/todo/guide/'+current:'#corrections';
+   link.href=current?'#corrections/todo/guide/'+current:link.closest('#mobile-navigation')?'#corrections/todo':'#corrections';
 }
 function placeClassControl(select, {remember = true} = {}) {
  if(!select)return;
@@ -650,6 +649,7 @@ document.addEventListener('click',e=>{
  if(a.hash===location.hash){
    e.preventDefault();
    $('#more-menu').close();
+   if(a.matches('#mobile-navigation [data-nav-route="corrections"]')) $('.cd-tabs [data-tab="todo"][aria-pressed="false"]')?.click();
    if(a.matches('#mobile-navigation [data-nav-route="analytics"]')) $('#lo-tab-matrix')?.click();
  }
 });

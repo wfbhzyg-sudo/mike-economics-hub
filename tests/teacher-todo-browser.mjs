@@ -12,15 +12,15 @@ try{
  for(const [width,height,phone] of [[1440,900,false],[1024,768,false],[390,844,true]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:phone||width===1024,reducedMotion:'reduce'});
   const errors=[],reads={reviews:0,corrections:0,questions:0,books:0};
-  let release,blocked=true,grading=4,questions=2,failBooks=false;
+  let release,blocked=true,grading=4,requests=1,corrections=3,questions=2,failBooks=false;
   const gate=new Promise(r=>{release=r});
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/api/**',async route=>{
     const url=new URL(route.request().url()),path=url.pathname.split('/').pop();
     let kind,json;
-    if(path==='desk-task'){kind='reviews';json={task:{grading,requests:1}};}
+    if(path==='desk-task'){kind='reviews';json={task:{grading,requests}};}
     else if(url.searchParams.get('summary')==='1'){
-      if(path==='correction-desk'){kind='corrections';json={total:3};}
+      if(path==='correction-desk'){kind='corrections';json={total:corrections};}
       if(path==='question-issues'){kind='questions';json={open:questions};}
       if(path==='inbox'){kind='books';json={open:1};}
     }
@@ -44,7 +44,7 @@ try{
   const guide=badge('teacher-navigation','guide'),bank=badge('more-navigation','bank');
   await waitValue(page,guide,'11');
   for(const [nav,route,n] of [['teacher-navigation','work/reviews','5'],['teacher-navigation','corrections','3'],
-    ['mobile-navigation','work/reviews','8'],['more-navigation','work/reviews','5'],['more-navigation','feedback','1'],['more-navigation','bank','2']])
+    ['mobile-navigation','work/reviews','5'],['mobile-navigation','corrections','3'],['more-navigation','work/reviews','5'],['more-navigation','feedback','1'],['more-navigation','bank','2']])
     await waitValue(page,badge(nav,route),n);
   if(phone){
     await page.locator('#mobile-navigation [data-open-more]').click();
@@ -77,6 +77,50 @@ try{
   failBooks=false;grading=1;
   await page.evaluate(k=>window.dispatchEvent(new StorageEvent('storage',{key:k})),key);
   await waitValue(page,guide,'6');
+  if(phone){
+    const dock=page.locator('#mobile-navigation');
+    const link=id=>dock.locator('[data-nav-route="'+id+'"]');
+    const refresh=()=>page.evaluate(k=>window.dispatchEvent(new Event(k)),key);
+    const counts=async (r,c)=>{
+      await waitValue(page,badge('mobile-navigation','work/reviews'),r);
+      await waitValue(page,badge('mobile-navigation','corrections'),c);
+    };
+    grading=0;requests=0;
+    await refresh();await counts(null,'3');
+    corrections=0;grading=5;
+    await refresh();await counts('5',null);
+    corrections=104;grading=102;
+    await refresh();await counts('99+','99+');
+    await page.setViewportSize({width:320,height:568});
+    await page.evaluate(()=>document.fonts.ready);
+    const fits=await dock.evaluate(nav=>{
+      const links=[...nav.children];
+      const box=nav.getBoundingClientRect();
+      return links.length===6&&links.every(a=>{
+        const r=a.getBoundingClientRect(),b=a.querySelector('small')?.getBoundingClientRect();
+        return r.width>=44&&r.height>=44&&r.top>=box.top&&r.bottom<=box.bottom&&
+          (!b||b.left>=r.left&&b.right<=r.right&&b.bottom<=r.bottom&&b.top>=r.top)&&
+          a.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+      });
+    });
+    assert.ok(fits,'Six dock targets must fit one row with their own badges');
+    for(const id of ['corrections','work/reviews']){
+      await link(id).click();
+      await dock.locator('[data-nav-route="'+id+'"][aria-current=page]').waitFor();
+      assert.ok(new URL(page.url()).hash.startsWith('#'+id));
+      if(id==='corrections'){
+        const todo=page.locator('.cd-tabs [data-tab="todo"][aria-pressed="true"]');
+        await todo.waitFor();
+        await page.locator('.cd-tabs [data-tab="all"]').click();
+        await link(id).click();
+        await todo.waitFor();
+      }
+      await counts('99+','99+');
+    }
+    grading=corrections=0;
+    await refresh();await counts(null,null);
+    assert.ok(await link('corrections').isVisible()&&await link('work/reviews').isVisible());
+  }
   assert.deepEqual(errors,[]);
   console.log(width+'×'+height+' direct entry, class switches, shared counts, navigation, invalidation and recovery passed');
   await page.close();
