@@ -89,7 +89,15 @@ body:has(.lo-lecture[open]) #mike-companion{visibility:hidden!important}
 .ld-question-menu{position:relative}
 .ld-question-menu summary{display:flex;align-items:center;gap:5px;min-height:36px;padding-inline:8px;cursor:pointer;color:#2b526f;font-size:13px}
 .ld-question-menu summary::after{content:'⌄'}
-.ld-question-menu>div{position:absolute;z-index:3;inset:auto auto calc(100% + 6px) 0;display:flex;gap:3px;padding:5px;border:1px solid #d8e2eb;border-radius:8px;background:#fff;white-space:nowrap;box-shadow:0 8px 24px #19344720}
+/* Let the longest action size both columns, independent of the narrow trigger. */
+.ld-question-menu>div{
+  position:absolute;z-index:3;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  display:grid;grid-template-columns:repeat(2,minmax(max-content,1fr));grid-auto-rows:minmax(44px,auto);width:max-content;
+  gap:5px;padding:6px;border:1px solid #d8e2eb;border-radius:8px;background:#fff;box-shadow:0 8px 24px #19344720;
+}
+html[data-ui-mode] #workspace .lecture-desk .ld-question-menu .tw-button{
+  white-space:nowrap;height:auto;justify-content:center;
+}
 .ld-project>header small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ld-project>header h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .lo-lecture.ld-project>.ld-directory:not([hidden]){
