@@ -473,7 +473,7 @@ body > .tw-brand {
 #roster-table .class-profile-link { display:inline-block; min-width:44px; min-height:24px; max-width:100%; overflow-wrap:anywhere; }
 #lo-matrix .lo-student-link { min-width:min(44px,100%); }
 
-@media (max-width:900px) {
+@media (max-width:900px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
   /* The release controls can wrap onto a second line above the directory. */
   body[data-library=true] .directory-open .lib-layout { position:relative; }
   body[data-library=true] .directory-open .lib-layout > .lib-directory {
@@ -482,18 +482,6 @@ body > .tw-brand {
   }
   body[data-library=true] .lib-tabs button { min-height:44px; padding-inline:5px; }
 }
-/* Multi-subject accounts include full names such as AP Psychology. */
-#homework-main .library-work .lib-directory .lib-course-tabs[data-subject-switch] {
-  grid-template-columns:repeat(auto-fit,minmax(min(84px,100%),1fr));
-  align-items:stretch;
-}
-#homework-main .library-work .lib-directory .lib-course-tabs[data-subject-switch] > button {
-  white-space:normal;
-  height:auto;
-  line-height:1.25 !important;
-  min-height:var(--lib-directory-hit,36px) !important;
-}
-
 /* Short viewports need room for the sticky heading and several student rows.
    Let the outer page scroll past the filters before scrolling within the table. */
 @media (max-height:540px) {

@@ -38,6 +38,10 @@ export async function exitExamFullscreen(){
     else if(typeof document.webkitExitFullscreen==='function')await document.webkitExitFullscreen();
   }catch{}
 }
+export function lessonLocked(scopes,course,topic){
+  const ids=Array.isArray(topic)?topic:[topic];
+  return scopes.some(s=>(!course||s.course===course)&&(!topic||!s.topics?.length||ids.some(id=>s.topics.includes(id))));
+}
 export function guardLesson(host,course,topic,reload,onBlocked){
   monitorExam();
   host.dataset.examFocus='';
@@ -50,7 +54,7 @@ export function guardLesson(host,course,topic,reload,onBlocked){
       return false;
     }
     host.style.removeProperty('visibility');
-    const locked=scopes.some(s=>(!course||s.course===course)&&(!topic||!s.topics?.length||s.topics.includes(topic)));
+    const locked=lessonLocked(scopes,course,topic);
     if(locked){
       host.dataset.examBlocked='';
       if(onBlocked)onBlocked(scopes);

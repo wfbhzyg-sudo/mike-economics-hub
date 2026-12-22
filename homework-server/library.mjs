@@ -1,3 +1,4 @@
+import {lessonLocked} from '../homework/closed-book.js';
 import {personalTiming} from './individual-deadlines.mjs';
 import {windowClosed} from '../homework/late-window.js';
 import {applyWeeklyHomework,saveSchedule} from './weekly-homework.mjs';
@@ -86,6 +87,14 @@ export function createLibrary({db,files,requireAssignment,decrypt,sendQuestionPa
    const units=await db.list('library-unit');
    const releases=user.role==='teacher'?[]:await db.list('library-release');
    const accessible=units.filter(unit=>visibleTo(unit,user,releases));
+   if(file.id.startsWith('deck-')){
+     const unit=accessible.find(u=>u.resources?.some(r=>r.deckId&&r.fileId===file.id));
+     if(!unit)return false;
+     const resource=unit.resources.find(r=>r.fileId===file.id);
+     if(user.role==='teacher')return true;
+     if(resource.kind!=='slides'||resource.audience!=='class'||file.mime!=='application/pdf')return false;
+     return !lessonLocked(await mockScopes(db,user),unitCourse(unit.id),resource.topicId||unit.topics.map(t=>t.id));
+   }
    if(accessible.some(unit=>(unit.resources||[]).some(r=>(r.fileId===file.id||r.sourceFileId===file.id)&&(user.role==='teacher'||r.audience!=='teacher'))))return true;
    if(user.role!=='teacher'||!accessible.length)return false;
    if(file.purpose!=='question'){

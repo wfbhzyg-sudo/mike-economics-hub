@@ -31,7 +31,7 @@ export async function mountLibraryReader(root,{resource:r,unitId,topic,kind,proj
  const events=new AbortController(),renders=new Set();let stopped=false,lease,ink,activeFrame,renderVersion=0,page,requested,zoom=1,channel,timer,full=false,repaint=Promise.resolve(),resizeObserver,resizeTimer,textMode=false,textVersion=0;
  const activePages=r.pages;let activeFileId=r.fileId,usedFallback=false;
  const filePage=n=>usedFallback?sourceResourcePage(r,n)?.page:n;
- const posKey=`lib-position:${state.user.id}:${r.fileId}:${topic.id}`,range=resourceTopicRange(r,topic[kind]);
+ const posKey=`lib-position:${state.user.id}:${r.fileId}:${topic.id}`,range=resourceTopicRange(r,r.deckId?undefined:topic[kind]);
  const url=new URL(location.href),reference=kind==='textbook' && url.searchParams.get('lessonStart')===unitId+'/'+topic.id;
  if(reference){
   url.searchParams.delete('lessonStart');
@@ -44,7 +44,7 @@ export async function mountLibraryReader(root,{resource:r,unitId,topic,kind,proj
  }catch{}
  const restored=typeof saved==='number'?saved:saved?.page;
  page=Number.isInteger(restored)&&restored>=1&&restored<=r.pages?restored:range[0];requested=page;zoom=Math.max(1,Math.min(3,Number(saved?.zoom)||1));
- root.innerHTML=`<section class="lib-reader ${project?'lib-project':''}" data-kind="${kind}" tabindex="0" aria-label="${kind==='slides'?'课件':'教材'}阅读器"><div class="lib-reader-tools"><button data-prev aria-label="上一页">‹</button><details class="lib-page-menu"><summary aria-label="页码与页面目录"><span data-page-label>${page}</span> / <span data-page-total>${activePages}</span> ▾</summary><div class="lib-page-popover"><label>前往页码<input data-page type="number" min="1" max="${activePages}" value="${page}"></label><div class="lib-page-thumbs"></div></div></details><button data-next aria-label="下一页">›</button><span class="lib-tool-separator"></span><button data-zoom aria-pressed="false">放大</button><button data-focus>${project?'退出投影':'专注'}</button>${kind==='slides'&&!project?`<button class="primary" data-play>${playLabel}</button>`:''}<details class="lib-reader-more"><summary aria-label="更多阅读操作">···</summary><div><button data-zoom-compact aria-pressed="false">放大</button><button data-focus-compact>专注阅读</button><button data-transcript aria-pressed="false">查看本页文字</button>${!project?'<button data-full>全屏</button>':''}<a data-reader-download href="/api/homework/files/${encodeURIComponent(r.fileId)}?download=1">下载原件</a>${state.user.role==='teacher'&&kind==='slides'&&!project?'<button data-live-slide>放映到本班</button><button data-project>打开投影窗口</button>':''}</div></details><span data-status role="status"></span><a data-project-fallback hidden target="_blank" rel="noopener">打开投影页 ↗</a></div><div class="lib-pdf-area" tabindex="0" aria-label="原页阅读区域"><div class="lib-page-stage"></div><article class="lib-page-text" tabindex="0" aria-label="当前页面文字" hidden></article></div><p class="lib-reader-error" role="alert"></p><button data-retry hidden>重新读取当前页</button></section>`;
+ root.innerHTML=`<section class="lib-reader ${project?'lib-project':''}" data-kind="${kind}" tabindex="0" aria-label="${kind==='slides'?'课件':'教材'}阅读器"><div class="lib-reader-tools"><button data-prev aria-label="上一页">‹</button><details class="lib-page-menu"><summary aria-label="页码与页面目录"><span data-page-label>${page}</span> / <span data-page-total>${activePages}</span> ▾</summary><div class="lib-page-popover"><label>前往页码<input data-page type="number" min="1" max="${activePages}" value="${page}"></label><div class="lib-page-thumbs"></div></div></details><button data-next aria-label="下一页">›</button><span class="lib-tool-separator"></span><button data-zoom aria-pressed="false">放大</button><button data-focus>${project?'退出投影':'专注'}</button>${kind==='slides'&&!project?`<button class="primary" data-play>${playLabel}</button>`:''}<details class="lib-reader-more"><summary aria-label="更多阅读操作">···</summary><div><button data-zoom-compact aria-pressed="false">放大</button><button data-focus-compact>专注阅读</button><button data-transcript aria-pressed="false">查看本页文字</button>${!project?'<button data-full>全屏</button>':''}${r.deckId?'':`<a data-reader-download href="/api/homework/files/${encodeURIComponent(r.fileId)}?download=1">下载原件</a>`}${state.user.role==='teacher'&&kind==='slides'&&!project?'<button data-live-slide>放映到本班</button><button data-project>打开投影窗口</button>':''}</div></details><span data-status role="status"></span><a data-project-fallback hidden target="_blank" rel="noopener">打开投影页 ↗</a></div><div class="lib-pdf-area" tabindex="0" aria-label="原页阅读区域"><div class="lib-page-stage"></div><article class="lib-page-text" tabindex="0" aria-label="当前页面文字" hidden></article></div><p class="lib-reader-error" role="alert"></p><button data-retry hidden>重新读取当前页</button></section>`;
  const $=s=>root.querySelector(s),reader=$('.lib-reader'),area=$('.lib-pdf-area'),stage=$('.lib-page-stage'),status=$('[data-status]');
  const closeMenus=bindDisclosureMenus(reader,'.lib-page-menu,.lib-reader-more');
  const locked=[];
@@ -59,7 +59,7 @@ export async function mountLibraryReader(root,{resource:r,unitId,topic,kind,proj
  reader.addEventListener('pointermove',wake,{signal:events.signal,passive:true});reader.addEventListener('pointerdown',wake,{signal:events.signal,passive:true});reader.addEventListener('focusin',wake,{signal:events.signal});reader.addEventListener('focusout',wake,{signal:events.signal});
  async function readText(n){
   const generation=++textVersion,output=$('.lib-page-text');output.textContent='正在读取本页文字…';output.setAttribute('aria-busy','true');
-  try{const p=await lease.pdf.getPage(filePage(n)),content=await p.getTextContent();if(stopped||generation!==textVersion)return;output.textContent=pdfPageText(content.items)||'本页没有可提取的文字。可切回原页或下载原件查看图表与扫描内容。';}
+  try{const p=await lease.pdf.getPage(filePage(n)),content=await p.getTextContent();if(stopped||generation!==textVersion)return;output.textContent=pdfPageText(content.items)||'本页没有可提取的文字。可切回原页查看图表与扫描内容。';}
   catch{if(!stopped&&generation===textVersion)output.textContent='文字暂未读取，请切回原页后重试。';}
   finally{if(!stopped&&generation===textVersion)output.setAttribute('aria-busy','false');}
  }
@@ -93,7 +93,7 @@ export async function mountLibraryReader(root,{resource:r,unitId,topic,kind,proj
   if(stopped||usedFallback||e?.name==='RenderingCancelledException'||!sourceResourcePage(r,n))return false;
   usedFallback=true;activeFileId=r.sourceFileId;requested=n;
   lease?.release();lease=undefined;
-  $('[data-reader-download]').href='/api/homework/files/'+encodeURIComponent(activeFileId)+'?download=1';
+  if($('[data-reader-download]'))$('[data-reader-download]').href='/api/homework/files/'+encodeURIComponent(activeFileId)+'?download=1';
   try{if(await openDocument())await render(n,false);}catch(error){fail(error);}
   return true;
  }
@@ -121,12 +121,45 @@ export async function mountLibraryReader(root,{resource:r,unitId,topic,kind,proj
  reader.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!project)focus(false);reader.querySelectorAll('details').forEach(d=>d.open=false);return;}if(e.target.closest('input,textarea,select,button,summary')||!['ArrowLeft','ArrowRight','PageDown','PageUp'].includes(e.key))return;e.preventDefault();void change(requested+(['ArrowRight','PageDown'].includes(e.key)?1:-1));},{signal:events.signal});
  const connect=sid=>{channel?.close();channel=new BroadcastChannel('mike-project:'+sid);channel.onmessage=e=>{const m=e.data;if(m.resource!==r.fileId)return;if(m.type==='ready'&&!project){status.textContent='投影已连接';$('[data-project-fallback]').hidden=true;channel.postMessage({type:'page',resource:r.fileId,page});}if(project&&m.type==='page'&&m.page!==page&&Number.isInteger(m.page))void change(m.page);};};
  if($('[data-live-slide]'))$('[data-live-slide]').onclick=()=>previewLesson(state,state.classId,{kind:'slide',unit:unitId,file:r.fileId,page});
- if($('[data-project]'))$('[data-project]').onclick=()=>{const sid=crypto.randomUUID();connect(sid);const url=`/teacher/?projection=${sid}#library/${unitId}/${topic.id}/project`;const fallback=$('[data-project-fallback]');fallback.href=url;fallback.hidden=false;window.open(url,'_blank','noopener');$('.lib-reader-more').open=false;status.textContent='等待投影连接，可继续在本页授课';};
+ if($('[data-project]'))$('[data-project]').onclick=()=>{const sid=crypto.randomUUID();connect(sid);const url=`/teacher/?projection=${sid}#library/${unitId}/${topic.id}/project${r.deckId?"/"+encodeURIComponent(r.deckId):""}`;const fallback=$('[data-project-fallback]');fallback.href=url;fallback.hidden=false;window.open(url,'_blank','noopener');$('.lib-reader-more').open=false;status.textContent='等待投影连接，可继续在本页授课';};
  if(project){lockBackground(true);reader.focus({preventScroll:true});document.body.classList.add('library-project');const sid=new URL(location.href).searchParams.get('projection');if(sid&&/^[\w-]{36}$/.test(sid))connect(sid);}
  await load();if(stopped)return dispose;
  // Repaint the existing canvas after rotation or focus mode; keep notes and scroll position intact.
  let renderedWidth=area.clientWidth;resizeObserver=new ResizeObserver(()=>{if(Math.abs(area.clientWidth-renderedWidth)<2)return;renderedWidth=area.clientWidth;clearTimeout(resizeTimer);resizeTimer=setTimeout(refreshResolution,160);});resizeObserver.observe(area);
  let thumbsLoaded=false;
- $('.lib-page-menu').addEventListener('toggle',async()=>{if(!lease||!$('.lib-page-menu').open||thumbsLoaded)return;thumbsLoaded=true;const wrap=$('.lib-page-thumbs');for(let n=range[0];n<=range[1];n++){if(stopped)return;const b=document.createElement('button');b.type='button';b.innerHTML=`<canvas aria-hidden="true"></canvas><span>${n}</span>`;b.setAttribute('aria-label','第 '+n+' 页');b.onclick=()=>{void change(n);$('.lib-page-menu').open=false;};wrap.append(b);try{const p=await lease.pdf.getPage(filePage(n));if(stopped)return;const v=p.getViewport({scale:100/p.getViewport({scale:1}).width}),c=b.querySelector('canvas');c.width=v.width;c.height=v.height;const t=p.render({canvasContext:c.getContext('2d'),viewport:v});renders.add(t);try{await t.promise;}finally{renders.delete(t);}}catch{}}},{signal:events.signal});
+ async function drawThumb(b){
+   if(stopped)return;
+   try{
+     const p=await lease.pdf.getPage(filePage(Number(b.dataset.number)));
+     if(stopped)return;
+     const v=p.getViewport({scale:100/p.getViewport({scale:1}).width}),c=b.querySelector('canvas');
+     c.width=v.width;c.height=v.height;
+     const task=p.render({canvasContext:c.getContext('2d'),viewport:v});
+     renders.add(task);
+     try{await task.promise;}finally{renders.delete(task);}
+   }catch{} // A missing thumbnail must not block navigation.
+ }
+ $('.lib-page-menu').addEventListener('toggle',async()=>{
+   if(!lease||!$('.lib-page-menu').open||thumbsLoaded)return;
+   thumbsLoaded=true;
+   const wrap=$('.lib-page-thumbs');
+   // Long reviews can exceed 100 pages. Render only thumbnails near the viewport.
+   const observer=typeof IntersectionObserver==='function'&&new IntersectionObserver(entries=>{
+     for(const entry of entries)if(entry.isIntersecting){
+       observer.unobserve(entry.target);
+       void drawThumb(entry.target);
+     }
+   },{root:wrap,rootMargin:'80px'});
+   if(observer)events.signal.addEventListener('abort',()=>observer.disconnect(),{once:true});
+   for(let n=range[0];n<=range[1];n++){
+     if(stopped)return;
+     const b=document.createElement('button');b.type='button';b.dataset.number=n;
+     b.innerHTML=`<canvas aria-hidden="true"></canvas><span>${n}</span>`;
+     b.setAttribute('aria-label','第 '+n+' 页');
+     b.onclick=()=>{void change(n);$('.lib-page-menu').open=false;};
+     wrap.append(b);
+     if(observer)observer.observe(b);else await drawThumb(b);
+   }
+ },{signal:events.signal});
  area.addEventListener('scroll',persist,{signal:events.signal,passive:true});wake();return dispose;
 }
