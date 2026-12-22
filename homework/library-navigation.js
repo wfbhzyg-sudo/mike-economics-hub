@@ -38,11 +38,17 @@ export function libraryCourseTarget(unit, mode, previewCollection) {
   return [unit.id,topic,mode];
 }
 export function topicResource(resources, kind, topicId) {
-  return resources.find(r=>r.kind===kind && r.topicId===topicId)
-    ?? resources.find(r=>r.kind===kind && !r.topicId);
+  return resources.find(r=>r.kind===kind && !r.deckId && r.topicId===topicId)
+    ?? resources.find(r=>r.kind===kind && !r.deckId && !r.topicId);
 }
 export function assignmentInUnit(assignment,unitId) {
   return assignment.libraryUnit===unitId || assignment.libraryUnits?.includes(unitId) ||
     assignment.libraryCollection==='exam' && assignment.libraryCourse===unitCourse(unitId) ||
     Boolean(assignment.questions?.some(q=>q.lessonReference?.unit===unitId));
+}
+
+// Keep supplemental decks out of the default lesson and its page range.
+export function lessonDecks(resources,topicId) {
+  return resources.filter(r=>r.kind==='slides' && r.deckId && r.fileId && r.pages>0 &&
+    (!r.topicId || r.topicId===topicId)).sort((a,b)=>Number(!!b.topicId)-Number(!!a.topicId));
 }

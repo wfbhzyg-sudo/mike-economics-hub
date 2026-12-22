@@ -339,6 +339,7 @@ export async function createHomework({externalAuth} = {}) {
         LIMIT 1`,[file.offlineAssignmentIds,user.role==='student'?(user.classIds||[]).map(id=>id.replace(/^bookself-class:/,'')):[],file.id,user.id]);
       if(matches.rowCount)return true;
     }
+    if(file.purpose==='library'&&file.id.startsWith('deck-'))return library.canReadFile(file,user);
     if(await library.canReadFile(file,user))return true;
     if(await selfPractice.canReadFile(file,user))return true;
     if(file.purpose==='board'&&await library.canReadBoardAttachment(file,user,availableClasses))return true;

@@ -11,7 +11,7 @@ import {libraryCourses,enrolledCourses,courseLabel,selectedCourse,rememberCourse
 import {gradingFields,readGradingPoints} from './library-grading.js';
 import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {studentAssignmentAction} from './assignment-navigation.js';
-import {packPickerUnit,libraryLocation,libraryCourseTarget,topicResource,assignmentInUnit,packReference,packQuestions} from './library-navigation.js';
+import {packPickerUnit,libraryLocation,libraryCourseTarget,topicResource,lessonDecks,assignmentInUnit,packReference,packQuestions} from './library-navigation.js';
 import {highlightText,escapeHTML as h} from './search-text.js';
 import {bindExamples} from './lesson-examples.js';
 import {focusMarkup,revealFocus} from './lesson-panel.js';
@@ -83,6 +83,10 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  if(!teacher)rememberCourse(state.user.id,group);
  remember(memoryKey,{unit:unitId,topic:topicId==='all'?'all':topic.id,mode,detail:viewDetail});
  const route=(t,m='')=>[picking&&m!=='bank'?'assignment-packs':'library',unitId,t,m].filter(Boolean).join('/');
+ const decks=lessonDecks(unit.resources||[],topic.id);
+ const readingDeck=['slides','project'].includes(mode)&&!!viewDetail;
+ const selectedDeck=readingDeck?decks.find(r=>r.deckId===viewDetail):null;
+ const openDeck=id=>go(route(topic.id,'slides')+'/'+encodeURIComponent(id));
  const packParent=collection=>route(collection==='topic'?topic.id:'all',collection==='topic'?'packs':collection==='exam'?'exams':'progress');
  const href=r=>'#'+(location.pathname.startsWith('/teacher')?'work/':'')+r;
  function openPackPreview(collection,item){
@@ -134,9 +138,10 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
     if(main.querySelector('.directory-open')) setDirectory(false,true);
     go(['library',u,t,m].filter(Boolean).join('/'));
   };
-  const activeMode=['progress','exams','preview'].includes(mode)?'packs':mode;
+  const activeMode=readingDeck?'review':['progress','exams','preview'].includes(mode)?'packs':mode;
   const shortLabels={'':'重点',board:'便签',bank:'题单'};
   const tabs=teacher?[['','学习重点'],['slides','课件'],['textbook','教材'],['packs','作业包'],['board','本章便签'],['bank','本课预设题单与核对']]:[['','学习重点'],['slides','课件'],['textbook','教材'],['practice','作业包'],['board','本章便签']];
+  if(decks.length&&!unitScope)tabs.splice(2,0,['review','复习']);
   const labels=libraryCourses(units),availableCourses=[...labels.keys()];
   const renderTab=([m,title])=>{
     const short=shortLabels[m];
@@ -158,6 +163,10 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
     if(!teacher)return '';
     const files=unit.resources.filter(r=>r.kind==='pptx'&&r.fileId&&(!r.topicId||r.topicId===topic.id));
     const link=(file,label)=>`<a download href="/api/homework/files/${encodeURIComponent(file.fileId)}?download=1">${h(label)}</a>`;
+    if(readingDeck){
+      const original=selectedDeck&&unit.resources.find(r=>r.kind==='presentation-original'&&r.audience==='teacher'&&r.deckId===selectedDeck.deckId);
+      return original?link(original,'下载原始 '+(original.format==='ppt'?'PPT':'PPTX')):'';
+    }
     if(!files.length)return '';
     if(files.length===1)return link(files[0],'下载原始 PPTX');
     return `<details class="lib-slide-downloads"><summary>课件下载${handdrawnIcon('chevron')}</summary>
@@ -261,7 +270,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
     const next=(items.indexOf(document.activeElement)+(e.shiftKey?-1:1)+items.length)%items.length;
     e.preventDefault();items[next].focus();
   },{signal:events.signal});
-  main.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const m=b.dataset.view;if(m==='packs'&&unitScope){go(route('all',mode==='exams'||previewRef?.collection==='exam'?'exams':'progress'));return;}go(route(unitScope&&m==='bank'?'all':topic.id,m));});
+  main.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const m=b.dataset.view;if(m==='review'){if(!selectedDeck)openDeck(decks[0].deckId);return;}if(m==='packs'&&unitScope){go(route('all',mode==='exams'||previewRef?.collection==='exam'?'exams':'progress'));return;}go(route(unitScope&&m==='bank'?'all':topic.id,m));});
   main.addEventListener('keydown',e=>{if(e.target.matches('[data-view]')&&['ArrowLeft','ArrowRight'].includes(e.key)){const buttons=[...main.querySelectorAll('[data-view]')],i=buttons.indexOf(e.target),n=(i+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;e.preventDefault();state.libraryTabFocus={unit:unitId,mode:buttons[n].dataset.view};buttons[n].click();}},{signal:events.signal});
   main.querySelectorAll('[data-release]').forEach(button=>button.addEventListener('click',()=>release(),{signal:events.signal}));
  }
@@ -638,7 +647,31 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   const date=localDateTime;
   content.innerHTML=`<div class="lib-practice-list">${rows.map(a=>{const item=studentAssignmentAction(a,submissions),link=item.target?href(item.target):null;return `<article data-state="${item.info.key}"><div><strong>${link?`<a href="${link}">${h(a.title)}</a>`:h(a.title)}</strong><p><span class="lib-status" data-ready="${item.info.key==='done'}">${h(item.label)}</span><span>${item.opensLater?'开放 '+date(a.opensAt):a.dueAt?'截止 '+date(a.dueAt):'不限截止时间'}</span>${a.libraryCollection==='exam'?'<span>Course-wide paper</span>':''}</p></div>${link?`<a class="lib-button" href="${link}">${h(item.action)}</a>`:`<button disabled>${h(item.action)}</button>`}</article>`;}).join('')||'<p class="lib-empty">本单元暂无已布置的作业。老师发布后会显示在这里。</p>'}</div>`;
  }
- try{if(['slides','textbook','project'].includes(mode)){const kind=mode==='textbook'?'textbook':'slides',resource=topicResource(unit.resources,kind,topic.id),interactive=kind==='slides'?interactiveSlideForTopic(group,topic.id):null;if(interactive){const mountPdfFallback=resource?async()=>{readerCleanup?.();readerCleanup=await mountLibraryReader(content,{resource,unitId,topic,kind,project:mode==='project',state,api,post,put,toast});if(!disposed){const bar=content.querySelector('.lib-reader-tools');if(bar){const back=document.createElement('button');back.type='button';back.className='lib-back-interactive';back.textContent='返回互动课件';back.onclick=()=>{void mountInteractive();};bar.prepend(back);placeSlideReturn();}}}:null;const mountInteractive=async()=>{if(disposed)return;if(!teacher){content.innerHTML='<div data-topic-slides></div>';const guardHost=content.querySelector('[data-topic-slides]');if(!guardLesson(guardHost,group,topic.id,mountInteractive))return;}readerCleanup?.();readerCleanup=mountInteractiveSlides(content,{slide:interactive,unitId,topic,project:mode==='project',state,fallbackResource:resource,onOpenFallbackPdf:mountPdfFallback});if(disposed)readerCleanup?.();};await mountInteractive();}else{if(!resource)throw Error('本课资料尚未准备好');readerCleanup=await mountLibraryReader(content,{resource,unitId,topic,kind,project:mode==='project',state,api,post,put,toast});if(disposed)readerCleanup?.();}}else if(mode==='board'){content.innerHTML=boardMarkup();await mountBoard();}
+ async function mountDeck(){
+   if(!selectedDeck)throw Error('此课件已不可用，请重新选择复习课件');
+   if(disposed)return;
+   const host=content;
+   if(!teacher&&!guardLesson(host,group,selectedDeck.topicId||unit.topics.map(t=>t.id),()=>void mountDeck(),()=>{
+     host.libraryDispose?.();
+     host.textContent='本课件在当前模考范围内，交卷后可查看。';
+   }))return;
+   readerCleanup?.();
+   const pending=mountLibraryReader(host,{resource:selectedDeck,unitId,topic,kind:'slides',project:mode==='project',state,api,post,put,toast});
+   if(mode!=='project'){
+     const picker=document.createElement(decks.length>1?'select':'strong');
+     picker.className='lib-deck-title';
+     if(decks.length>1){
+       picker.setAttribute('aria-label','选择复习课件');
+       for(const deck of decks)picker.add(new Option(deck.title,deck.deckId,false,deck===selectedDeck));
+       picker.onchange=()=>openDeck(picker.value);
+     }else picker.textContent=selectedDeck.title;
+     host.prepend(picker);
+   }
+   const cleanup=await pending;
+   if(disposed||host.hasAttribute('data-exam-blocked')){cleanup?.();return;}
+   readerCleanup=cleanup;
+ }
+ try{if(readingDeck){await mountDeck();}else if(['slides','textbook','project'].includes(mode)){const kind=mode==='textbook'?'textbook':'slides',resource=topicResource(unit.resources,kind,topic.id),interactive=kind==='slides'?interactiveSlideForTopic(group,topic.id):null;if(interactive){const mountPdfFallback=resource?async()=>{readerCleanup?.();readerCleanup=await mountLibraryReader(content,{resource,unitId,topic,kind,project:mode==='project',state,api,post,put,toast});if(!disposed){const bar=content.querySelector('.lib-reader-tools');if(bar){const back=document.createElement('button');back.type='button';back.className='lib-back-interactive';back.textContent='返回互动课件';back.onclick=()=>{void mountInteractive();};bar.prepend(back);placeSlideReturn();}}}:null;const mountInteractive=async()=>{if(disposed)return;if(!teacher){content.innerHTML='<div data-topic-slides></div>';const guardHost=content.querySelector('[data-topic-slides]');if(!guardLesson(guardHost,group,topic.id,mountInteractive))return;}readerCleanup?.();readerCleanup=mountInteractiveSlides(content,{slide:interactive,unitId,topic,project:mode==='project',state,fallbackResource:resource,onOpenFallbackPdf:mountPdfFallback});if(disposed)readerCleanup?.();};await mountInteractive();}else{if(!resource)throw Error('本课资料尚未准备好');readerCleanup=await mountLibraryReader(content,{resource,unitId,topic,kind,project:mode==='project',state,api,post,put,toast});if(disposed)readerCleanup?.();}}else if(mode==='board'){content.innerHTML=boardMarkup();await mountBoard();}
  else if(teacher&&mode==='bank'){
    await bank(viewDetail==='frq'?{type:'short',topic:''}:{topic:topic.id});
    if(document.documentElement.dataset.teacherWorkspace==='true'){

@@ -788,3 +788,29 @@ html[data-ui-mode] body #homework-main .lib-slide-downloads > summary {
     font-size:12px;padding-inline:5px;
   }
 }
+
+.library-work .lib-deck-title {
+  display:block; width:100%; max-width:100%; box-sizing:border-box;
+  font:inherit; font-size:14px; font-weight:600; margin:0 0 8px;
+  text-overflow:ellipsis; white-space:nowrap; overflow:hidden;
+}
+.library-work select.lib-deck-title { min-height:44px; padding-inline:12px 32px }
+.library-work .lib-tabs:has([data-view=review]) { gap:clamp(2px, .65vw, 10px) }
+@media(max-width:1100px) {
+  .library-work .lib-tabs:has([data-view=review]) { gap:2px }
+  .library-work .lib-tabs:has([data-view=review]) .lib-tab-title { display:none }
+  .library-work .lib-tabs:has([data-view=review]) .lib-tab-short { display:inline }
+}
+@media(max-width:950px) and (max-height:520px) and (orientation:landscape) {
+  .library-work .lib-tabs:has([data-view=review]) [data-view=board]:last-child { grid-column:auto }
+  .library-work .lib-tabs:has([data-view=review]) [data-view=bank] { grid-column:span 2 }
+}
+html[data-ui-mode] body .library-work [data-content] select.lib-deck-title { min-height:44px!important; height:44px }
+.library-work .lib-deck-title + .lib-reader:not(.lib-expanded):not(:fullscreen) .lib-page-stage:not(.zoom) .lib-slide-canvas {
+  max-height:max(120px,calc(var(--slide-space, 100dvh - 310px) - 52px)); width:auto; object-fit:contain;
+}
+@media(min-width:951px) {
+  .library-work .lib-deck-title + .lib-reader:not(.lib-expanded):not(:fullscreen) .lib-pdf-area:not(:has(.zoom)) {
+    min-height:0; height:auto;
+  }
+}
