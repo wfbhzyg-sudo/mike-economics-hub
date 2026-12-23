@@ -174,7 +174,7 @@ body[data-section=guide] .tw-page:has(.guide) .tw-page-heading{display:none}
 .guide .guide-spotlight h2{font-size:24px;margin:3px 0 12px}
 .guide .guide-spotlight [data-stage]>.guide-row,.guide .guide-spotlight p,.guide .guide-resume span{font-size:13px;color:#d4e3ed}
 .guide .guide-switch{position:relative;display:none;align-items:center;color:white;font-weight:650}
-.guide .guide-switch select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.guide .guide-switch select{position:absolute;inset:0;width:100%;min-width:0!important;max-width:100%;box-sizing:border-box;height:100%;opacity:0;cursor:pointer}
 .guide .guide-hero-actions a{display:flex;justify-content:center;align-items:center;min-height:42px;height:auto;padding:8px 13px;background:#284d69;color:white;border:1px solid #67839a;border-radius:9px;font-size:14px;font-weight:700}
 .guide .guide-hero-actions a.guide-primary{background:#fff;color:#143554;border-color:white;flex:1 1 50%}
 .guide .guide-resume{margin-top:6px}
@@ -362,4 +362,12 @@ html[data-ui-mode=phone] body[data-phone-shell=teacher]:has(#teacher-class-slot:
  html[data-ui-mode=desktop] body[data-section=classes] .class-roster-scroll .tw-table td{display:block;border:0;padding:0!important}
  html[data-ui-mode=desktop] body[data-section=classes] .class-roster-scroll .tw-table td:first-child{min-width:0;flex:1}
  html[data-ui-mode=desktop] body[data-section=classes] .class-roster-scroll .tw-table td:last-child:not(:only-child){flex:none}
+}
+@media(max-width:420px){
+ html:not([data-ui-mode=phone]) body #workspace .lecture-desk .ld-bar .ld-primary-actions .tw-button {
+   white-space:nowrap;min-width:max-content!important;padding-inline:8px!important;
+ }
+ html:not([data-ui-mode=phone]) body #workspace .lecture-desk .ld-question-menu>div {
+   left:auto;right:0;transform:none;
+ }
 }
