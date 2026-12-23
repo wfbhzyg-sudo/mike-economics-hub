@@ -20,9 +20,14 @@ function readable(doc,unit,reader,releases){
 // Search compact metadata first. Load only the best matching authorized documents.
 async function uploaded({db,course,user,message,history=[],practice},catalog){
   const ids=[...new Set(catalog.map(t=>t.unit))];
-  const rows=await db.find('tutor-index',{unitId:ids,status:'live'});
-  if(!rows.length)return [];
   const reader=scopedReader(course,user),classes=new Set(reader.classIds.map(classKey));
+  if(!classes.size)return [];
+  const rows=db.pool?(await db.query(
+    `SELECT data FROM ${db.table} WHERE kind='tutor-index' AND data->>'status'='live'
+      AND data->>'unitId'=ANY($1::text[]) AND data->'classIds' ?| $2::text[] ORDER BY created DESC`,
+    [ids,[...classes].flatMap(c=>[c,'bookself-class:'+c])])).rows.map(r=>r.data)
+    :await db.find('tutor-index',{unitId:ids,status:'live'});
+  if(!rows.length)return [];
   const topic=message.match(/(?:topic\s*|章节\s*|^)(\d+\.\d+)\b/i)?.[1]||course.lesson?.topic;
   const prior=history.slice(-4).reverse().find(m=>m.role==='user')?.content||'';
   const keys=keywords(message+(/^(那|它|再|这|为什么|why|what about)/i.test(message)?' '+prior.slice(0,160):'')).slice(0,64);

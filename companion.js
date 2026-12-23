@@ -704,7 +704,7 @@ async function loadAppearance(){
   clearTimeout(retryTimer);
   loadingAppearance=true;
   try{
-    const response=await fetch('/companion.css?v=clip-1221',{signal:AbortSignal.timeout(15000)});
+    const response=await fetch('/companion.css?v=sources-1223',{signal:AbortSignal.timeout(15000)});
     if(!response.ok||!response.headers.get('Content-Type')?.startsWith('text/css'))throw Error('Missing companion stylesheet');
     const css=await response.text();
     if(!css.trim())throw Error('Empty companion stylesheet');

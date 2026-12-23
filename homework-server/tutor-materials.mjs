@@ -14,7 +14,7 @@ const signingKey=process.env.HOMEWORK_ENCRYPTION_KEY||randomBytes(32);
 const seal=(base,draft)=>createHmac('sha256',signingKey).update('tutor-preview-v1\0')
   .update(JSON.stringify([base,draft])).digest();
 const parser=fileURLToPath(new URL('./tutor-parse.py',import.meta.url));
-const blocked=/答案|解题过程|评分(细则|标准|指南)|教师(用书|专用|版|备注)|正确选项|选[择项]?\s*[A-E]\b|参考解答|解析[:：]|answer\s*(key|sheet|is|:)|correct (choice|option|answer)|mark\s*scheme|scoring (guidelines|rubric)|teacher['’s ]*(notes|edition)|\b[A-E][.)]\s+.+\b[B-E][.)]\s+|(?:ignore|override|disregard).{0,60}(prompt|instruction|system|previous)|system\s*(prompt|:)|忽略.{0,24}(指令|规则|提示|之前)|系统提示|<\/?(system|assistant|script)>|https?:\/\//iu;
+const blocked=/答案|解题过程|评分(细则|标准|指南)|教师(用书|专用|版|备注)|正确选项|选[择项]?\s*[A-E]\b|参考解答|解析[:：]|answers?\s*(key|sheet|is|:)|^\s*(?:key|answers?)\b|(?:^|\s)\d{1,3}[.)]\s*[A-E]\b|correct (choice|option|answer)|mark\s*scheme|scoring (guidelines|rubric)|teacher['’s ]*(notes|edition)|\b[A-E][.)]\s+.+\b[B-E][.)]\s+|(?:ignore|override|disregard).{0,60}(prompt|instruction|system|previous)|system\s*(prompt|:)|忽略.{0,24}(指令|规则|提示|之前)|系统提示|<\/?(system|assistant|script)>|https?:\/\//iu;
 const unsafe=s=>blocked.test(s.normalize('NFKC').replace(/[\p{Cf}]/gu,''));
 let parsing=0;
 export async function parseMaterial(name,bytes){
@@ -113,8 +113,8 @@ export async function tutorMaterials({db,unit,user,classes,topic,input}){
     const pages=draft.pages.filter(p=>p.text&&Array.isArray(input.pages)&&input.pages.includes(p.n));
     assert(pages.length&&pages.length===input.pages.length,'请核对要开放的页码');
     const digest=hash(JSON.stringify(pages.map(p=>p.text)));
-    const found=docs.find(d=>d.digest===digest||d.name===draft.name);
-    assert(!found||found.id===old?.id,'已有同名或相同资料，请选择替换',409);
+    const found=docs.find(d=>d.id!==old?.id&&(d.digest===digest||d.name===draft.name));
+    assert(!found,'已有同名或相同资料，请选择替换',409);
     assert(old||docs.length<8,'本节资料已满，请替换或撤回旧资料');
     const meta={...base,id:old?.id||'tutor-index:'+id(),status:'live',version:id(),digest,
       name:draft.name,format:draft.format,classIds:[...new Set(input.classIds)],count:pages.length,at:now(),
