@@ -119,6 +119,10 @@ function createTestServer() {
     if (path === '/api/homework/classes') {
       return sendJson({classes: [{id: 'c1', name: 'AP Micro A班', course: 'micro'}]});
     }
+    if (path === '/api/homework/assignments/frq-window-qa') {
+      const assignment={...frqAssignment,format:'upload',questions:frqAssignment.questions.slice(0,1)};
+      return sendJson({assignment,submissions:[]});
+    }
     if (path === '/api/homework/assignments') {
       return sendJson({assignments: [frqAssignment]});
     }
@@ -138,7 +142,7 @@ function createTestServer() {
         const prev = notes.get(key) || {revision: 0};
         const saved = {...body, revision: prev.revision + 1};
         notes.set(key, saved);
-        return sendJson({note: saved});
+        return sendJson({note: body.ackOnly ? {revision: saved.revision, deskWriteId: saved.deskWriteId} : saved});
       }
       const key = `${urlObj.searchParams.get('assignmentId') || ''}:${urlObj.searchParams.get('questionId') || ''}`;
       return sendJson({
@@ -626,6 +630,59 @@ async function verifyMobileFRQ(page, engineName, capturePrefix) {
   }
 }
 
+// Hold a second stroke across the previous debounce, then keep writing
+// while the server has accepted the first save but its reply is still slow.
+async function verifyContinuousInk(page, baseUrl, routeName) {
+  page.setDefaultTimeout(8000);
+  const canvas=page.locator('.uw-frq-desk .ink-canvas');
+  const sent=[];
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  await page.route('**/library/notes*',async route=>{
+    if(route.request().method()!=='PUT')return route.continue();
+    const body=route.request().postDataJSON();
+    sent.push(body);
+    const response=await route.fetch();
+    if(sent.length===1)await gate;
+    await route.fulfill({response});
+  });
+  await page.goto(baseUrl+'/homework/#'+routeName+'/frq-window-qa');
+  await canvas.waitFor();
+  const draw=(id,end=true)=>canvas.evaluate((c,{id,end})=>{
+    const r=c.getBoundingClientRect();
+    const send=(type,x)=>c.dispatchEvent(new PointerEvent('pointer'+type,{
+      pointerId:id,pointerType:'pen',button:0,bubbles:true,cancelable:true,
+      pressure:.5,clientX:r.left+x,clientY:r.top+40+id*12
+    }));
+    if(end!=='finish'){send('down',30);send('move',60);}
+    if(end){send('move',95);send('up',120);}
+  },{id,end});
+  const put=()=>page.waitForRequest(r=>r.method()==='PUT'&&r.url().endsWith('/library/notes'));
+  try{
+    await draw(1);await draw(2,false);
+    await page.waitForTimeout(850);
+    assert.equal(sent.length,0,'Autosave must skip an unfinished stroke');
+    const first=put();
+    await draw(2,'finish');await first;
+    await draw(3);await draw(4,false);
+    const ack=page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().endsWith('/library/notes'));
+    release();await ack;
+    const next=put();
+    await draw(4,'finish');await next;
+    await page.waitForFunction(()=>!Object.keys(localStorage).some(k=>k.startsWith('mike-ink:')));
+    assert.deepEqual(sent.map(s=>s.pages[0].length),[2,4]);
+    assert.ok(sent[1].pages[0].every(stroke=>stroke.points.length===4));
+    assert.equal(sent[1].revision,1);
+    assert.equal(sent[1].previousWrite,sent[0].deskWriteId);
+    const pixels=()=>canvas.evaluate(c=>c.toDataURL());
+    assert.ok(await canvas.evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v)));
+    const expected=await pixels();
+    await page.reload();await canvas.waitFor();
+    await page.waitForFunction(()=>document.querySelector('.uw-frq-desk .ink-canvas')?.width>300);
+    assert.equal((await pixels())===expected,true,'Incremental ink must match the restored page');
+  }finally{release();}
+}
+
 async function main() {
   if (CAPTURE_DIR) await mkdir(CAPTURE_DIR, {recursive: true});
   const srv = createTestServer();
@@ -642,6 +699,13 @@ async function main() {
       srv.reset();
       const browser = await launchBrowser(engineName);
       try {
+        for(const routeName of ['mcq','submit']){
+          const inkContext = await browser.newContext({viewport:{width:1280,height:800}});
+          await verifyContinuousInk(await inkContext.newPage(),baseUrl,routeName);
+          await inkContext.close();
+          srv.reset();
+          console.log('PASS continuous ink',engineName,routeName);
+        }
         const context = await browser.newContext();
         const page = await context.newPage();
         page._baseUrl = baseUrl;

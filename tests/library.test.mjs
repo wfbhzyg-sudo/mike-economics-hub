@@ -49,3 +49,17 @@ test('Notes are owner isolated; stale writes fail and past revisions are retaine
  await assert.rejects(call(student,'library/notes?resourceId=key&page=1'));
  await assert.rejects(call(student,'library/notes?resourceId=public&page=11'));
 });
+
+test('Ink acknowledgement only returns revision and write ID, and both FRQ routes retain the entire drawing',async()=>{
+ const {call}=fixture();
+ for(const deskRun of ['attempt-1','paper-test']){
+   const scope={assignmentId:'a',questionId:'1',paperVersion:1,deskRun};
+   const body={...scope,revision:0,ackOnly:true,deskWriteId:crypto.randomUUID(),pages:[[stroke]],text:'memo'};
+   const saved=await call(student,'library/notes','PUT',body);
+   assert.deepEqual(saved.note,{revision:1,deskWriteId:body.deskWriteId});
+   const {note}=await call(student,'library/notes?'+new URLSearchParams(scope));
+   assert.deepEqual(note.pages,body.pages);assert.equal(note.text,body.text);
+   assert.equal(note.ackOnly,undefined);
+   await assert.rejects(call(student,'library/notes','PUT',{...body,pages:[[]]}),e=>e.status===409);
+ }
+});

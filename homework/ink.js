@@ -240,7 +240,22 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  function lockConflict(){if(disposed)return;root.querySelectorAll('button,textarea,select,input').forEach(el=>{if(!el.matches('[data-local],[data-cloud],[data-keep-local]'))el.disabled=conflict;});}
  lockConflict();
  function status(s){if(!disposed){$('[data-status]').textContent=s;onStatus?.(s);}}
- function persist(){try{localStorage.setItem(key,JSON.stringify({...note,dirty:true,...(desk?{pendingWrite}:{} )}))}catch{status('本机空间不足，请保持在线保存');}}
+ // Group rapid pen lifts, but checkpoint on a bounded cadence and before leaving.
+ let localTimer,localSince;
+ function cancelLocal(){
+   clearTimeout(localTimer);
+   localSince=undefined;
+ }
+ function deferLocal(){
+   clearTimeout(localTimer);
+   const now=performance.now();
+   localSince??=now;
+   localTimer=setTimeout(()=>{
+     if(active!==null){localTimer=setTimeout(deferLocal,100);return;}
+     if(dirty)persist();
+   },Math.min(100,Math.max(0,500-(now-localSince))));
+ }
+ function persist(){cancelLocal();try{localStorage.setItem(key,JSON.stringify({...note,dirty:true,...(desk?{pendingWrite}:{} )}))}catch{status('本机空间不足，请保持在线保存');}}
  const content=()=>Boolean(note.pages.some(p=>p.length)||note.annotations?.some(a=>a.text.trim())||note.answerText?.trim());
  function seedLegacy(){
    if(!desk||note.positionedText)return;
@@ -261,11 +276,57 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  }):null;
  if(desk){if(note.positionedText)onAnswerText?.(note.answerText||'');}
 
- function changed(){syncText();onContent?.(content());dirty=true;version++;persist();status('正在保存…');clearTimeout(timer);timer=setTimeout(()=>void save().catch(()=>{}),650);}
- async function save(){clearTimeout(timer);if(conflict)throw Error('请先处理版本冲突');saving=saving.catch(()=>{}).then(async()=>{if(!dirty)return;const v=version,payload={...scope,...structuredClone(note)};
- if(desk){payload.previousWrite=pendingWrite;pendingWrite=payload.deskWriteId=crypto.randomUUID();persist();}
- try{const d=await put('library/notes',payload);note.revision=d.note.revision;if(desk)note.deskWriteId=d.note.deskWriteId;if(v===version){dirty=false;localStorage.removeItem(key);status('已保存')}else persist();}catch(e){if(e.status===409){conflict=true;$('[data-local]').hidden=false;$('.ink-conflict').hidden=false;lockConflict();}status('未同步 · 本机草稿已保留');if(!disposed)$('.ink-error').textContent=e.message;throw e;}});noteSaves.set(key,saving);const pending=saving;void pending.finally(()=>{if(noteSaves.get(key)===pending)noteSaves.delete(key)}).catch(()=>{});return saving;}
+ function queueSave(){
+   clearTimeout(timer);
+   timer=setTimeout(()=>void save(true).catch(()=>{}),650);
+ }
+ function changed(penLift=false){
+   syncText();onContent?.(content());dirty=true;version++;
+   if(penLift===true&&(note.pages.length>1||note.pages[0].length>1))deferLocal();else persist();
+   status('正在保存…');queueSave();
+ }
+ async function save(automatic=false){
+   clearTimeout(timer);
+   if(conflict)throw Error('请先处理版本冲突');
+   saving=saving.catch(()=>{}).then(async()=>{
+     if(!dirty)return;
+     if(conflict)throw Error('请先处理版本冲突');
+     // A queued save can start after the next pointerdown. Never capture part
+     // of a stroke or a provisional touch that may become a pinch.
+     if(automatic&&active!==null){queueSave();return;}
+     const v=version;
+     // Completed strokes are immutable. Snapshot page membership and editable
+     // labels without cloning every point before the synchronous JSON encode.
+     const payload={...scope,...note,ackOnly:true,pages:note.pages.map(p=>p.slice()),annotations:structuredClone(note.annotations)};
+     if(desk){
+       payload.previousWrite=pendingWrite;
+       pendingWrite=payload.deskWriteId=crypto.randomUUID();
+       persist();
+     }
+     try{
+       const d=await put('library/notes',payload);
+       note.revision=d.note.revision;
+       if(desk)note.deskWriteId=d.note.deskWriteId;
+       if(v===version){
+         dirty=false;cancelLocal();localStorage.removeItem(key);status('已保存');
+       }else if(active!==null)deferLocal();
+       else persist();
+     }catch(e){
+       if(e.status===409){conflict=true;$('[data-local]').hidden=false;$('.ink-conflict').hidden=false;lockConflict();}
+       status('未同步 · 本机草稿已保留');
+       if(!disposed)$('.ink-error').textContent=e.message;
+       throw e;
+     }
+   });
+   noteSaves.set(key,saving);
+   const pending=saving;
+   void pending.finally(()=>{if(noteSaves.get(key)===pending)noteSaves.delete(key)}).catch(()=>{});
+   return saving;
+ }
 
+ // Freehand input only appends points. Undo, erasing, page changes and pinch
+ // cancellation replace the stroke array. Shapes replace the last point list.
+ let paintedPage,paintedCount=0,paintedTail,paintedPoints=0;
  function draw(){
    frame=null;if(disposed)return;
    if(desk&&!zoomInitialized)initDeskZoom();
@@ -276,14 +337,19 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
    const dpr=rawDpr*Math.min(1,Math.sqrt(maxPixels/Math.max(1,w*hh*rawDpr*rawDpr)));
    const nextCanvasW=Math.round(w*dpr),nextCanvasH=Math.round(hh*dpr);
    if(w!==width||hh!==height||canvas.width!==nextCanvasW||canvas.height!==nextCanvasH){
-     width=w;height=hh;canvas.width=nextCanvasW;canvas.height=nextCanvasH;
+     width=w;height=hh;canvas.width=nextCanvasW;canvas.height=nextCanvasH;paintedPage=null;
    }
-   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
-   for(const s of note.pages[page]){
+   const strokes=note.pages[page];
+   const append=strokes===paintedPage&&(!paintedCount||strokes[paintedCount-1]?.points===paintedTail);
+   ctx.setTransform(dpr,0,0,dpr,0,0);
+   if(!append)ctx.clearRect(0,0,width,height);
+   const first=append&&paintedCount?paintedCount-1:0;
+   for(let k=first;k<strokes.length;k++){
+     const s=strokes[k];
      ctx.strokeStyle=s.color;ctx.fillStyle=s.color;
      ctx.lineCap=s.tool==='highlight'?'butt':'round';ctx.lineJoin='round';
      ctx.globalAlpha=s.tool==='highlight'?.32:1;
-     for(let i=0;i<s.points.length;i++){
+     for(let i=append&&k===paintedCount-1?paintedPoints:0;i<s.points.length;i++){
        const p=s.points[i],prev=s.points[Math.max(0,i-1)],ww=s.width*width*(.5+p[2]/2);
        ctx.lineWidth=ww;ctx.beginPath();
        ctx.moveTo(prev[0]*width,prev[1]*height);
@@ -291,7 +357,11 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
        ctx.stroke();
      }
    }
-   ctx.globalAlpha=1;textLayer();
+   paintedPage=strokes;paintedCount=strokes.length;
+   paintedTail=strokes.at(-1)?.points;paintedPoints=paintedTail?.length||0;
+   ctx.globalAlpha=1;
+   if(active!==null&&append)return;
+   textLayer();
    if($('[data-undo]'))$('[data-undo]').disabled=conflict||(!note.pages[page].length&&!undo.length);
    if($('[data-redo]'))$('[data-redo]').disabled=conflict||!redo.length;
    if($('[data-page]')){
@@ -366,7 +436,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
    for(const sample of samples?.length?samples:[e])move(point(sample));
    schedule();
  };
- const finish=e=>{if(e.pointerId!==active)return;if(e.type==='pointerup')move(point(e));active=null;activePointerType='';strokeSnapshot=null;changed();schedule()};
+ const finish=e=>{if(e.pointerId!==active)return;if(e.type==='pointerup')move(point(e));active=null;activePointerType='';strokeSnapshot=null;changed(true);schedule()};
  canvas.onpointerup=finish;canvas.onpointercancel=finish;canvas.onlostpointercapture=finish;
 
  // Two-finger pinch-to-zoom, two-finger pan, trackpad pinch, and zoom buttons for FRQ desk window
@@ -522,7 +592,15 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  const observer=new ResizeObserver(()=>{if(!desk||!zoomInitialized)schedule();});
  observer.observe(desk?viewport:sheet);
  if(desk)initDeskZoom();
- const online=()=>void save().catch(()=>{}),unload=e=>{if(dirty){persist();e.preventDefault();e.returnValue=''}};window.addEventListener('online',online);window.addEventListener('beforeunload',unload);schedule();status(dirty?'恢复了本机草稿':'已保存');if(dirty&&!conflict)void save().catch(()=>{});
+ const online=()=>void save(true).catch(()=>{});
+ const checkpointLocal=()=>{if(dirty||active!==null)persist();};
+ const hide=()=>{if(document.hidden)checkpointLocal();};
+ const unload=e=>{if(dirty||active!==null){persist();e.preventDefault();e.returnValue=''}};
+ document.addEventListener('visibilitychange',hide);
+ window.addEventListener('pagehide',checkpointLocal);
+ window.addEventListener('online',online);
+ window.addEventListener('beforeunload',unload);
+ schedule();status(dirty?'恢复了本机草稿':'已保存');if(dirty&&!conflict)void save().catch(()=>{});
  if(desk)onContent?.(content());
  function clearDraft(){
    if(conflict||active!=null)throw Error('请先结束书写或处理冲突');
@@ -534,7 +612,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
    replace([[]],[],0);
    return ()=>replace(pages,annotations,previous);
  }
- return {save,clearDraft,pageCount:()=>note.pages.length,previousExport:note.exportId,hasContent:()=>hasInk(note),exportPdf,getZoom:()=>zoom,setZoom:(z,opts)=>applyDeskSheetDimensions(z,opts),fitViewport:fitWholePage,open:()=>fullscreenButton.click(),checkpoint(){paper?.finish();if(active!==null){active=null;changed();}if(dirty)persist();},destroy(){if(active!==null){active=null;changed();}if(dirty){persist();void save().catch(()=>{})}disposed=true;clearTimeout(zoomRasterTimer);for(const fn of viewportCleanup)fn();nbDesk?.destroy();restoreInk();closeOptions();clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);}};
+ return {save,clearDraft,pageCount:()=>note.pages.length,previousExport:note.exportId,hasContent:()=>hasInk(note),exportPdf,getZoom:()=>zoom,setZoom:(z,opts)=>applyDeskSheetDimensions(z,opts),fitViewport:fitWholePage,open:()=>fullscreenButton.click(),checkpoint(){paper?.finish();if(active!==null){active=null;changed();}if(dirty)persist();},destroy(){if(active!==null){active=null;changed();}if(dirty){persist();void save().catch(()=>{})}disposed=true;cancelLocal();document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',checkpointLocal);clearTimeout(zoomRasterTimer);for(const fn of viewportCleanup)fn();nbDesk?.destroy();restoreInk();closeOptions();clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);}};
 }
 
 // Wait for notes from previously visited sheets, including a quick flip immediately after writing.
