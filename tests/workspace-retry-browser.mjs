@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const {chromium, webkit, devices} = await import(process.env.PLAYWRIGHT_MODULE_URL || 'playwright');
-const modules = new Set(['workspace-dialogs', 'student-actions', 'paper-check', 'assignment-audience', 'course-scope', 'subject-catalog', 'subject-definitions']);
+const modules = new Set(['workspace-dialogs', 'student-actions', 'paper-check', 'assignment-audience', 'course-scope', 'subject-catalog', 'subject-definitions', 'search-text']);
 for (const mobile of [false, true]) {
   const browser = await (mobile ? webkit : chromium).launch({
     executablePath: process.env[mobile ? 'WEBKIT_EXECUTABLE_PATH' : 'CHROMIUM_EXECUTABLE_PATH'],

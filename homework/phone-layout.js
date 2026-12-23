@@ -1,23 +1,36 @@
 export const phoneMenuQuery='(max-width:760px), (max-width:950px) and (max-height:520px) and (pointer:coarse)';
+import {installViewportGuard,measureSafeViewport} from '../assets/notebook/viewport.js?v=ink-1223-v1';
+export * from '../assets/notebook/viewport.js?v=ink-1223-v1';
+
 export function activePhoneLayout() {
   const explicit = typeof document !== 'undefined' ? document.documentElement.dataset.uiMode : '';
   if (explicit) return explicit === 'phone';
   return matchMedia(phoneMenuQuery).matches;
 }
-// On iOS the keyboard can resize only the visual viewport.
-export function fitPhoneSheet(dialog) {
-  const viewport=window.visualViewport;
-  if(!viewport || !activePhoneLayout())return;
-  const fit=()=>{
-    const inset=viewport.scale===1?Math.max(0,innerHeight-viewport.height-viewport.offsetTop):0;
-    dialog.style.setProperty('--phone-keyboard',inset+'px');
-    dialog.style.setProperty('--phone-room',Math.floor(viewport.height)+'px');
+
+const sheets=new WeakMap();
+export function fitPhoneSheet(dialog){
+  installViewportGuard();
+  if(sheets.has(dialog)){sheets.get(dialog)();return;}
+  const clear=()=>{
+    dialog.style.removeProperty('--phone-room');
+    dialog.style.removeProperty('--phone-keyboard');
   };
+  const fit=()=>{
+    if(!activePhoneLayout()){clear();return;}
+    const state=measureSafeViewport();
+    dialog.style.setProperty('--phone-keyboard',state.inset+'px');
+    dialog.style.setProperty('--phone-room',state.room+'px');
+  };
+  sheets.set(dialog,fit);
   fit();
-  viewport.addEventListener('resize',fit);
-  viewport.addEventListener('scroll',fit,{passive:true});
+  const observer=new MutationObserver(fit);
+  observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-ui-mode']});
+  window.addEventListener('mike:viewport-change',fit);
   dialog.addEventListener('close',()=>{
-    viewport.removeEventListener('resize',fit);
-    viewport.removeEventListener('scroll',fit);
+    observer.disconnect();
+    window.removeEventListener('mike:viewport-change',fit);
+    sheets.delete(dialog);
+    clear();
   },{once:true});
 }

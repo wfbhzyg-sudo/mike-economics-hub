@@ -62,9 +62,16 @@ body[data-correction-active] #main {overflow:hidden!important;grid-area:1/1/-1/-
 .v3-host {position:fixed;inset:0;background:white;z-index:25;padding:24px}
 body #main .v3-studio {
   container:correction-studio / inline-size;
-  position:fixed!important;inset:0!important;height:100dvh!important;max-height:none!important;max-width:none!important;width:100%!important;display:grid!important;
+  position:fixed!important;inset:var(--mike-visible-top,0px) 0 auto!important;height:var(--mike-visible-height,100dvh)!important;min-height:0!important;max-height:none!important;max-width:none!important;width:100%!important;display:grid!important;
   grid-template-rows:48px minmax(0,1fr) calc(52px + env(safe-area-inset-bottom))!important;
   grid-template-columns:minmax(0,1fr)!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;gap:0!important;background:white;font-size:14px;overflow:hidden;z-index:26;
+}
+.v3-studio .correction-heading-info,
+.v3-studio .correction-save-actions,
+.v3-studio .vc-tools {
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
 }
 .v3-studio .correction-heading-info,.v3-studio .correction-save-actions,.v3-studio .vc-tools,.v3-studio #v3-extra:not([popover]),.v3-queue,#v3-jump:not([popover]) {display:flex!important;align-items:center;gap:8px;min-width:0;flex-wrap:nowrap}
 #main .v3-studio .correction-heading-info {grid-row:1;position:static;margin:0;padding:0 14px;border-bottom:1px solid var(--rule);background:white;white-space:nowrap}
@@ -118,7 +125,7 @@ body #main .v3-studio {
 .v3-studio .vc-actions {order:1;margin-top:auto}
 .v3-studio .vc-editor>small:last-child {order:2;text-align:center;color:#667785}
 .v3-studio .form-error:not(:empty) {padding:10px;margin:0;flex:none}
-#main .v3-studio .correction-save-actions {position:fixed!important;bottom:0;left:0;right:0;z-index:5;height:calc(52px + env(safe-area-inset-bottom));padding:0 14px env(safe-area-inset-bottom);border-top:1px solid var(--rule);margin:0;background:white;box-shadow:none}
+#main .v3-studio .correction-save-actions {position:absolute!important;bottom:0;left:0;right:0;z-index:5;height:calc(52px + env(safe-area-inset-bottom));padding:0 14px env(safe-area-inset-bottom);border-top:1px solid var(--rule);margin:0;background:white;box-shadow:none}
 .v3-queue {margin:0 auto}
 .v3-studio .v3-queue [data-idx] {border:0;height:30px;min-height:30px;background:#eef2f6}
 .v3-studio .v3-queue [data-tone=revise] {background:#fce9e6;color:#ab4739}

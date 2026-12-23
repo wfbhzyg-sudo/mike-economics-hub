@@ -1,8 +1,7 @@
-import {phoneMenuQuery} from '../homework/phone-layout.js';
+import {phoneMenuQuery, fitPhoneSheet, installViewportGuard} from '../homework/phone-layout.js';
 import {mountSidebar} from './sidebar.js';
 import {startLectureScreen} from '../homework/lecture-screen.js';
 import {confirmAction, requestText, openWorkspaceDialog} from '../homework/workspace-dialogs.js';
-import {fitPhoneSheet} from '../homework/phone-layout.js';
 import {openPhoneMenu, closePhoneMenu} from '../homework/phone-menu.js';
 import {watchWorkspaceView} from '../homework/workspace-motion.js';
 import {createTeacherTodos} from './todo-counts.js?v=guide-fast-1217';
@@ -19,6 +18,7 @@ import {highlightText, escapeHTML as h} from '../homework/search-text.js';
 import {deskPage, onDeskPage, taskChangeKey, affectsDeskTask, announceDeskTaskChange} from '../assets/notebook/desk-context.js?v=teacher-todos-1';
 import {handdrawnIcon} from '../homework/handdrawn-icons.js';
 import {installDeviceMode, setWorkspaceShellRole} from '../homework/device-mode.js';
+installViewportGuard();
 const deskOrigin=deskPage(new URLSearchParams(location.search));
 const deskHref=deskOrigin===null?'/':onDeskPage('/',deskOrigin);
 document.querySelector('.tw-desk-anchor').href=deskHref;

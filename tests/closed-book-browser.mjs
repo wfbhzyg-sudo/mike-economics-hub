@@ -40,7 +40,7 @@ const server=http.createServer(async(req,res)=>{
       return json(res,{},404);
     }
     if(path==='/read'||path==='/exam')return res.writeHead(200,{'Content-Type':'text/html'}).end(pageHtml);
-    if(/^\/(?:homework\/[\w-]+\.js|companion\.(?:js|css))$/.test(path))return res.writeHead(200,{'Content-Type':path.endsWith('.js')?'application/javascript':'text/css'}).end(await readFile(new URL('..'+path,import.meta.url)));
+    if(path==='/assets/notebook/viewport.js'||/^\/(?:homework\/[\w-]+\.js|companion\.(?:js|css))$/.test(path))return res.writeHead(200,{'Content-Type':path.endsWith('.js')?'application/javascript':'text/css'}).end(await readFile(new URL('..'+path,import.meta.url)));
     res.writeHead(404).end();
   }catch(e){if(!res.headersSent)json(res,{error:e.message},e.status||500);else res.end();}
 });
