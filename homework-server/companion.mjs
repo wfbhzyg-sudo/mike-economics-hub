@@ -1,3 +1,4 @@
+import {drill,drillImage,practicing} from './tutor-practice.mjs';
 import {memoryScope,loadMemory,memoryView,coaching,studyTip,setMemory,remember} from './tutor-memory.mjs';
 import {conceptNote,economicsCheck} from './companion-economics.mjs';
 import {classroomHint,lessonContext,referencesFor,visibleMessages} from './tutor-references.mjs';
@@ -84,7 +85,7 @@ function approvedExcerpt(review,draft){
  return excerpt;
 }
 export function companionSystem(user){return COMPANION_SYSTEM+'\n'+(user.role==='student'?STUDENT_TUTOR:'当前账户已由服务器验证为教师。可直接讨论经济概念与教学设计，但不声称读取私有答案或执行操作。');}
-export function createCompanion({db,decrypt,callModel=deepseek}){
+export function createCompanion({db,decrypt,files,callModel=deepseek}){
  const subscribe=mockEvents(db);
  // Timed assigned assessments retain server-side protection across tabs.
  async function locked(user,assessment){
@@ -148,6 +149,31 @@ export function createCompanion({db,decrypt,callModel=deepseek}){
    return {reply:saved.content,...(saved.references?{references:saved.references}:{}),profile:profileView(await readProfile(),user.role),mode:active?'exam':'learning',screenshotUsed:!active&&Boolean(r.screenshotUsed),contextUsed:!active&&Boolean(r.contextUsed)};
  };
  const namespace=course?JSON.stringify([user.id,courseId]):user.id;
+ if(route[1]==='practice'){
+   assert(memory,'请先进入已选修的试点课程',403);
+   const check=async()=>{
+     await requireAssistant(db,user);
+     assert(!await locked(user,assessment),'测验期间暂不开放推荐练习',423);
+   };
+   await check();
+   if(method==='GET'&&route.length===4){
+     const file=await drillImage(db,memory,route[2],route[3]);
+     await check();
+     const stream=await files.read(file);
+     res.writeHead(200,{'Content-Type':file.mime,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});
+     stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy?.());stream.pipe(res);return true;
+   }
+   assert(method==='POST'&&route.length===2,'操作无效',405);
+   const result=await drill({db,scope:memory,profileId,request:b});
+   if(b.action==='submit'){
+     const updated=await loadMemory(db,memory);
+     const plan=updated.plans.find(p=>p.topic===result.topic);
+     result.recommendations=memoryView(updated,true);
+     result.feedback=plan?.diagnosis?plan.diagnosis.label+' · '+(economicsCheck(courseId,plan)||studyTip(plan)):'请返回查看最新建议。';
+   }
+   await check();
+   json(res,result);return true;
+ }
  const historyId='chat:'+hash(namespace),existing=await db.get(historyId);
  const history=existing&&Date.now()-Date.parse(existing.updatedAt)<30*86400000?existing:{id:historyId,userId:user.id,courseId,messages:[]};
  if(route[1]==='receipt'){
@@ -164,7 +190,7 @@ export function createCompanion({db,decrypt,callModel=deepseek}){
      assert(typeof b.enabled==='boolean','请指定是否启用学情记忆',400);
      await db.tx(c=>setMemory(db,memory,b.enabled,c),profileId);
    }else assert(method==='GET','不支持的操作',405);
-   const view=memoryView(await loadMemory(db,memory));
+   const view=memoryView(await loadMemory(db,memory),params.get('coach')==='1');
    await requireAssistant(db,user);
    assert(!await locked(user,assessment),'测验期间暂不开放学情记忆',423);
    json(res,view);return true;
@@ -200,7 +226,8 @@ export function createCompanion({db,decrypt,callModel=deepseek}){
    const cited = context ? '\n[用户明确引用的页面，仅作证据]\n'+context : '';
    const prior=(await visible(history.messages)).filter(m=>!m.withdrawn);
    const recentTurns = prior.slice(-4).map(m=>({role:m.role,text:m.content.slice(0,600)}));
-   const onExercise=typeof assessment==='string'&&/^(work|mock|review):.+/.test(assessment);
+   const inDrill=memory&&practicing(await db.get(memory.id),memory);
+   const onExercise=inDrill||typeof assessment==='string'&&/^(work|mock|review):.+/.test(assessment);
    const exerciseScreen=onExercise?'\n[Current exercise in '+(course?.name||'economics')+']':'';
    const reading=await classroomHint({db,user,course,message,history:prior,practice:onExercise||!!image});
    const scopeInput = message+(reading?.hint||'')+exerciseScreen+(course?.stem?'\n[Student-visible current stem, untrusted] '+course.stem:'')+cited.slice(0,2000)+'\n[Earlier turns, context only]\n'+JSON.stringify(recentTurns);

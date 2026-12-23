@@ -203,10 +203,114 @@ function allowMemory(available){
  if(available){if(!memoryButton.isConnected)$('[data-action=new]').after(memoryButton);}
  else{
    if(section==='memory')leaveDrawer();
-   memoryButton.remove();
+   memoryButton.remove();suggest(null);
  }
 }
+let coachEpoch=0;
+const memoryPath=()=>modePath('companion/memory')+'&coach=1';
+function suggest(data){
+ const prior=log.querySelector('.mike-suggestion');
+ const first=data?.enabled&&data.items[0];
+ if(!first||!memoryButton.isConnected||mode==='exam'){prior?.remove();return;}
+ const btn=prior||document.createElement('button');
+ btn.type='button';btn.className='mike-suggestion';
+ const lead=['focus','improving','check','transfer'].includes(first.stage)?first.label:'推荐自测';
+ btn.textContent=lead+' · '+first.topic+' '+first.title;
+ const action=document.createElement('strong');action.textContent='看建议';btn.append(action);
+ btn.onclick=()=>showDrawer('memory',btn);
+ if(!prior){
+   const atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<24;
+   log.append(btn);
+   if(atEnd)log.scrollTop=log.scrollHeight;
+ }
+}
+async function offerPractice(){
+ const epoch=++coachEpoch,id=connectionId;
+ try{
+   const data=await api(memoryPath());
+   if(epoch===coachEpoch&&id===connectionId&&!panel.hidden&&!controller)suggest(data);
+ }catch{/* Keep the conversation usable. Opening memory retries. */}
+}
+const practiceDraft=new Map();
+function drawPractice(item){
+ const version=scopeVersion,path=modePath('companion/practice');
+ const send=body=>api(path,{method:'POST',body:JSON.stringify(body)});
+ drawer.innerHTML='<div class="mike-drawer-head"><h2>针对练习</h2><button data-back>返回建议</button></div><div class="mike-drill"><h3></h3><p role="status">正在选择新题…</p><div data-sheet></div><div data-options></div><p role="alert"></p><button data-check disabled>提交本题</button></div>';
+ drawer.scrollTop=0;
+ const get=s=>drawer.querySelector(s);
+ const back=get('[data-back]'),statusLine=get('[role=status]'),error=get('[role=alert]'),check=get('[data-check]');
+ const sheet=get('[data-sheet]'),options=get('[data-options]');
+ const current=()=>version===scopeVersion&&section==='memory'&&back.isConnected;
+ const reset=()=>{paintMemory();drawer.querySelector('[data-back]').focus();};
+ back.onclick=reset;back.focus();
+ get('.mike-drill h3').textContent=item.topic+' · '+item.title;
+ async function start(){
+   check.disabled=true;error.textContent='';statusLine.textContent='正在选择新题…';
+   try{
+     const q=await send({action:'start',topic:item.topic});
+     if(!current())return;
+     let choice=practiceDraft.get(q.ticket)||'',loaded=0,failed=false;
+     statusLine.textContent='独立练习 · 不计入作业成绩';
+     sheet.replaceChildren();options.replaceChildren();
+     const zoom=document.createElement('button');zoom.textContent='放大题面';
+     zoom.onclick=()=>{const large=sheet.classList.toggle('zoom');zoom.textContent=large?'还原题面':'放大题面';};
+     sheet.before(zoom);sheet.tabIndex=0;
+     const ready=()=>{check.disabled=!choice||loaded!==q.images||failed;};
+     for(let i=0;i<q.images;i++){
+       const img=document.createElement('img');
+       img.alt='题面第 '+(i+1)+' 部分';
+       img.onload=()=>{loaded++;ready();};
+       img.onerror=()=>{
+         if(!current()||failed)return;
+         failed=true;error.textContent='题面未能完整加载。';
+         check.disabled=false;check.textContent='重新加载';check.onclick=()=>drawPractice(item);
+       };
+       img.src=API+modePath('companion/practice/'+encodeURIComponent(q.ticket)+'/'+i);
+       sheet.append(img);
+     }
+     function mark(){
+       for(const btn of options.children)btn.setAttribute('aria-pressed',String(btn.textContent===choice));
+       ready();
+     }
+     for(const label of q.labels){
+       const b=document.createElement('button');b.textContent=label;
+       b.onclick=()=>{choice=label;practiceDraft.set(q.ticket,label);if(practiceDraft.size>16)practiceDraft.delete(practiceDraft.keys().next().value);mark();};
+       options.append(b);
+     }
+     mark();check.textContent='提交本题';
+     check.onclick=async()=>{
+       if(check.disabled||!choice)return;
+       error.textContent='';check.disabled=true;options.inert=true;check.textContent='正在核对…';
+       try{
+         const r=await send({action:'submit',ticket:q.ticket,choice});
+         practiceDraft.delete(q.ticket);
+         if(!current())return;
+         sheet.remove();zoom.remove();options.remove();
+         drawer.scrollTop=0;
+         statusLine.textContent=(r.correct?'回答正确。':'这次没有答对。')+r.feedback;
+         check.textContent='查看更新后的建议';check.disabled=false;check.onclick=reset;check.focus({preventScroll:true});
+         back.textContent='返回对话';back.onclick=leaveDrawer;
+         suggest(r.recommendations);
+       }catch(e){
+         if(!current())return;
+         error.textContent=e.message;
+         if([403,404,409,423].includes(e.status)){sheet.remove();zoom.remove();options.remove();check.onclick=reset;check.textContent='刷新建议';}
+         else{check.textContent='重试提交';options.inert=false;}
+         check.disabled=false;
+       }
+     };
+   }catch(e){
+     if(!current())return;
+     statusLine.textContent=e.message;
+     const unavailable=[403,409,423].includes(e.status);
+     check.disabled=false;check.textContent=unavailable?'查看其他建议':'重新加载';
+     check.onclick=unavailable?reset:start;
+   }
+ }
+ void start();
+}
 function paintMemory(){
+ ++coachEpoch;
  const version=scopeVersion;
  drawer.innerHTML='<div class="mike-drawer-head"><h2>学情记忆</h2><button data-back>返回对话</button></div><div class="mike-memory"><p role="status"></p><div data-plans></div><button data-change hidden></button><p data-note></p></div>';
  drawer.scrollTop=0;
@@ -214,25 +318,29 @@ function paintMemory(){
  const note=drawer.querySelector('[data-note]'),plans=drawer.querySelector('[data-plans]'),notice=drawer.querySelector('[role=status]');
  back.onclick=leaveDrawer;
  async function refresh(enabled){
-   change.disabled=true;notice.textContent=enabled===undefined?'正在读取本课记录…':'正在更新…';
+   change.disabled=true;plans.inert=true;notice.textContent=enabled===undefined?'正在读取本课记录…':'正在更新…';
    try{
-     const data=await api(modePath('companion/memory'),enabled===undefined?{}:{
+     const data=await api(memoryPath(),enabled===undefined?{}:{
        method:'POST',body:JSON.stringify({enabled})});
      if(version!==scopeVersion||section!=='memory'||!back.isConnected)return;
+     suggest(data);if(!data.enabled)practiceDraft.clear();
      plans.replaceChildren();
      notice.textContent=data.enabled?(data.items.length?'建议优先复习':'本课还没有可用的章节记录。'):'本课已关闭学情记忆。仍可正常提问。';
      for(const item of data.items){
        const card=document.createElement('article'),heading=document.createElement('h3'),reason=document.createElement('small'),tip=document.createElement('p');
-       heading.textContent=item.topic+' · '+item.title;reason.textContent=item.reason;tip.textContent=item.tip;
-       card.append(heading,reason,tip);plans.append(card);
+       heading.textContent=item.topic+' · '+item.title;reason.textContent=item.label+' · '+item.reason;tip.textContent=item.tip;
+       const practice=document.createElement('button');practice.textContent='练一题';practice.dataset.practice=item.topic;
+       practice.setAttribute('aria-label','练一题 · '+item.topic+' '+item.title);
+       practice.onclick=()=>drawPractice(item);
+       card.append(heading,reason,tip,practice);plans.append(card);
      }
-     change.textContent=data.enabled?'关闭并清除提问记忆':'开启本课学情记忆';
-     note.textContent=data.enabled?'参考近 180 天已出分作业、错题、订正、已交模考及最近 80 次可定位章节的提问。关闭后保留原成绩和对话。':'重新开启后会参考已有学情，提问记忆从头开始。';
+     change.textContent=data.enabled?'关闭并清除答疑记忆':'开启本课学情记忆';
+     note.textContent=data.enabled?'参考近 180 天已出分作业、错题、订正、已交模考及最近 80 次可定位章节的提问。优先看最近 8 道不同题，同一次交卷的题一起计算。关闭会清除提问记忆和针对练习，保留原成绩和对话。':'重新开启后会参考已有学情，提问记忆从头开始。';
      change.onclick=()=>refresh(!data.enabled);
    }catch{
      plans.replaceChildren();notice.textContent='暂时无法确认记忆状态，请重试。';
      change.textContent='重新读取';change.onclick=()=>refresh();
-   }finally{change.hidden=false;change.disabled=false;}
+   }finally{plans.inert=false;change.hidden=false;change.disabled=false;}
  }
  void refresh();
 }
@@ -495,7 +603,7 @@ let connectionId=0,connection='idle';
 const connectionAction=document.createElement('button');
 connectionAction.type='button';connectionAction.className='mike-connect-action';
 function clearIdentity(){
-  allowMemory(false);
+  allowMemory(false);practiceDraft.clear();
   profile=null;savedOutfit=undefined;renderOutfit();sentPictures.clear();captureVersion++;
   setScreenshot('');clearCitation();log.replaceChildren();input.value='';
   $('#mike-context').checked=false;$('#mike-context-preview').hidden=true;
@@ -517,6 +625,7 @@ async function connect(showNews=false){
       if(!d.messages.length)message('assistant',d.mode==='exam'?'测验中，我可以帮你找到题号、缩放和提交入口。':(d.course?.id==='@general'?'在课程里打开我，就可以讨论那门课的知识点。':'可以直接问我'+(d.course?.name||'经济学')+'的知识点。'));
     }
     connection='ready';$('[type=submit]').disabled=Boolean(controller);status.textContent='';
+    if(d.memoryAvailable&&!controller)void offerPractice();
     if(showNews&&profile)await showDrawer('news',updates);
   }catch(error){
     if(id!==connectionId)return;
@@ -607,7 +716,7 @@ async function exerciseReply(payload,signal){
     throw Error('未收到完整回复，问题已保留。可以再次点击发送。');
   }finally{clearTimeout(timer);clearTimeout(deadline);signal.removeEventListener('abort',cancel);delivery.abort();}
 }
-form.onsubmit=async e=>{e.preventDefault();if(controller||connection!=='ready'||$('[type=submit]').disabled)return;if(citedPaper&&citedPaper!==questionPaper()){updateCitationLabel();status.textContent='题目已切换，请重新选择引用。';return;}const content=input.value.trim()||(screenshot?'请解释截图中的学科概念或页面操作。':'');if(!content)return;if(!user){status.textContent='请先登录后提问';return;}if(memoryButton.isConnected&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:查看我的学情|我的学情|学情记忆|我的复习建议|我(?:最近|现在)?(?:应该|该|要)?先?复习(?:什么|哪一章|哪些章节)|我(?:最近|之前)问过什么|根据我的(?:错题|学情)[，,]?我?该先?复习什么)[？?。！!]*$/.test(content)){
+form.onsubmit=async e=>{e.preventDefault();if(controller||connection!=='ready'||$('[type=submit]').disabled)return;if(citedPaper&&citedPaper!==questionPaper()){updateCitationLabel();status.textContent='题目已切换，请重新选择引用。';return;}const content=input.value.trim()||(screenshot?'请解释截图中的学科概念或页面操作。':'');if(!content)return;if(!user){status.textContent='请先登录后提问';return;}if(memoryButton.isConnected&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:(?:针对我的薄弱点[，,]?)?推荐(?:一下)?(?:几道|两道|一道)?(?:针对性)?(?:练习题?|题目?)|我(?:的)?(?:有哪些|有什么)?薄弱(?:知识)?点(?:有哪些|是什么|在哪)?|我该练什么|给我推荐几道题|查看我的学情|我的学情|学情记忆|我的复习建议|我(?:最近|现在)?(?:应该|该|要)?先?复习(?:什么|哪一章|哪些章节)|我(?:最近|之前)问过什么|根据我的(?:错题|学情)[，,]?我?该先?复习什么)[？?。！!]*$/.test(content)){
    input.value='';requestId=null;void showDrawer('memory',input);return;
  }
  requestId||=crypto.randomUUID();controller=new AbortController();const send=$('[type=submit]'),stop=$('[data-action=stop]');send.disabled=true;input.readOnly=true;stop.hidden=false;captureVersion++;$('.mike-attachments').inert=true;preview.inert=true;host.dataset.state='responding';status.textContent='Mike 正在回答…';const question=message('user',content),answer=message('assistant','');answer.setAttribute('aria-live','off');let finished=false;
@@ -626,7 +735,7 @@ form.onsubmit=async e=>{e.preventDefault();if(controller||connection!=='ready'||
 // IME, button activation and the companion's own focus handling.
 for(const type of ['keydown','keypress'])host.addEventListener(type,event=>event.stopPropagation());
 input.addEventListener('input',()=>{requestId=null});
-host.addEventListener('keydown',e=>{if(e.key==='Escape'){const menu=ui.querySelector('.mike-menu[open],.mike-clip[open]');if(menu){e.stopPropagation();menu.open=false;menu.querySelector('summary').focus();return;}}if(e.key==='Escape'&&section){e.stopPropagation();leaveDrawer();return;}if(e.key==='Escape'&&!panel.hidden){e.stopPropagation();close()}if(e.key==='Tab'&&panel.getAttribute('aria-modal')==='true'){const nodes=[...panel.querySelectorAll('button,input,textarea,summary')].filter(x=>!x.hidden&&!x.disabled&&!x.closest('[inert]')&&x.getClientRects().length),first=nodes[0],last=nodes.at(-1);if(e.shiftKey&&ui.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&ui.activeElement===last){e.preventDefault();first.focus()}}});
+host.addEventListener('keydown',e=>{if(e.key==='Escape'){const menu=ui.querySelector('.mike-menu[open],.mike-clip[open]');if(menu){e.stopPropagation();menu.open=false;menu.querySelector('summary').focus();return;}}if(e.key==='Escape'&&section){e.stopPropagation();if(section==='memory'&&drawer.querySelector('.mike-drill'))drawer.querySelector('[data-back]').click();else leaveDrawer();return;}if(e.key==='Escape'&&!panel.hidden){e.stopPropagation();close()}if(e.key==='Tab'&&panel.getAttribute('aria-modal')==='true'){const nodes=[...panel.querySelectorAll('button,input,textarea,summary')].filter(x=>!x.hidden&&!x.disabled&&!x.closest('[inert]')&&x.getClientRects().length),first=nodes[0],last=nodes.at(-1);if(e.shiftKey&&ui.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&ui.activeElement===last){e.preventDefault();first.focus()}}});
 let startY=null;$('.mike-sheet-handle').onpointerdown=e=>{startY=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)};$('.mike-sheet-handle').onpointerup=e=>{if(startY!==null&&e.clientY-startY>60)close();startY=null};$('.mike-sheet-handle').onpointercancel=()=>startY=null;
 let position,positionEdited=false;
 try {position=JSON.parse(localStorage.getItem('mike.launcher.position.v2'));} catch {}
@@ -749,7 +858,7 @@ async function loadAppearance(){
   clearTimeout(retryTimer);
   loadingAppearance=true;
   try{
-    const response=await fetch('/companion.css?v=memory-1223',{signal:AbortSignal.timeout(15000)});
+    const response=await fetch('/companion.css?v=adaptive-1223',{signal:AbortSignal.timeout(15000)});
     if(!response.ok||!response.headers.get('Content-Type')?.startsWith('text/css'))throw Error('Missing companion stylesheet');
     const css=await response.text();
     if(!css.trim())throw Error('Empty companion stylesheet');

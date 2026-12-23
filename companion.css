@@ -161,3 +161,19 @@
 .mike-chat .mike-memory article p{margin-bottom:0}
 .mike-chat .mike-memory [data-note]{color:#486172;margin-top:8px}
 .mike-chat .mike-memory button[hidden]{display:none}
+.mike-chat .mike-suggestion{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;text-align:left;white-space:normal;overflow-wrap:anywhere;background:#edf6f2;color:#1c5348;border-color:#c7dfd5;padding:10px 12px}
+.mike-suggestion strong{white-space:nowrap}
+.mike-chat .mike-memory [data-practice],.mike-chat .mike-drill [data-check]{margin-top:8px;min-height:44px;background:#173d53;color:white;border-color:#173d53}
+.mike-chat .mike-memory [data-practice]{min-width:104px}
+.mike-drill h3{overflow-wrap:anywhere;line-height:1.45}
+.mike-drill [data-sheet]{overflow:auto;max-height:48vh;overscroll-behavior:contain;border:1px solid #dce5ea;border-radius:10px;margin:8px 0}
+.mike-drill [data-sheet]:empty{display:none}
+.mike-drill [data-sheet] img{display:block;width:100%;height:auto}
+.mike-drill [data-sheet].zoom img{width:210%;max-width:none}
+.mike-drill [data-options]{display:flex;gap:6px;flex-wrap:wrap}
+.mike-chat .mike-drill button{min-height:44px;min-width:44px}
+.mike-chat .mike-drill [data-options] button{flex:1 1 44px;padding:4px;font-size:16px}
+.mike-chat .mike-drill [aria-pressed=true]{color:#fff;background:#236458;border-color:#236458}
+.mike-chat .mike-drill [data-check]{width:100%}
+.mike-chat .mike-drill [data-check]:disabled{opacity:.55}
+.mike-drill [role=alert]{color:#963b22}

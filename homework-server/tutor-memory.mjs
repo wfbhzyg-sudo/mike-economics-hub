@@ -1,3 +1,5 @@
+import {subjectInfo} from '../homework/subject-catalog.js';
+import {diagnose} from './tutor-diagnosis.mjs';
 import {hash} from './store.mjs';
 import {classKey,assignmentCourse} from '../homework/course-scope.js';
 import {audienceClasses} from '../homework/assignment-audience.js';
@@ -39,11 +41,11 @@ export function coaching(plan,guarded=false){
 }
 export function studyTip(plan){return plan?tips[plan.style]:'';}
 
-export function summarize(scope,papers,events,topics,skip=''){
+export function summarize(scope,papers,events,topics,skip='',practice=[]){
  const catalog=new Map(topics.map(t=>[t.id,t]));
  const totals=new Map();
  function entry(id){
-   if(!totals.has(id))totals.set(id,{open:0,mock:0,passed:0,correct:0,asks:0,at:''});
+   if(!totals.has(id))totals.set(id,{open:0,mock:0,passed:0,correct:0,asks:0,at:'',samples:[]});
    return totals.get(id);
  }
  const member={id:scope.userId,classIds:scope.classes};
@@ -58,9 +60,13 @@ export function summarize(scope,papers,events,topics,skip=''){
      (p.mock||String(r.gradeRevision||1)===String(p.revision||1))).map(r=>r.questionId));
    for(const q of p.marks||[]){
      if(!Number.isFinite(q.score)||!(q.maxPoints>0)||!q.id)continue;
-     const {unit,topic}=questionLessonReference(p.mock?q:refs.get(q.id),{...a,libraryCourse:scope.courseId});
+     const ref=p.mock?q:refs.get(q.id);
+     if(q.blank&&(p.mock||ref?.type==='choice'))continue;
+     const {unit,topic}=questionLessonReference(ref,{...a,libraryCourse:scope.courseId});
      if(!topic||catalog.get(topic)?.unit!==unit)continue;
      const s=entry(topic);
+     s.samples.push({at:p.at,key:p.mock?q.id:ref.libraryQuestionId||JSON.stringify([a.id,q.id]),
+       correct:q.score>=q.maxPoints,fixed:q.score<q.maxPoints&&passed.has(q.id),skill:ref.skill,mock:p.mock});
      if(q.score>=q.maxPoints)s.correct++;
      else if(passed.has(q.id))s.passed++;
      else if(p.mock)s.mock++;
@@ -68,15 +74,23 @@ export function summarize(scope,papers,events,topics,skip=''){
      if(p.at>s.at)s.at=p.at;
    }
  }
+ for(const r of practice){
+   if(!catalog.has(r.topic))continue;
+   const s=entry(r.topic);
+   s.samples.push({at:r.at,key:r.question,correct:r.correct,skill:r.skill});
+   if(r.at>s.at)s.at=r.at;
+ }
  for(const {topic,at} of events){
    if(!catalog.has(topic))continue;
    const s=entry(topic);s.asks++;if(at>s.at)s.at=at;
  }
  return [...totals].map(([topic,s])=>{
-   const style=s.open?'contrast':s.mock?'recall':s.passed?'transfer':s.asks?'revisit':'extend';
+   const diagnosis=diagnose(s.samples);
+   const style=diagnosis?.style||'revisit';
    const reasons=[s.open&&'作业错题',s.mock&&'模考错题',s.passed&&'订正通过',s.asks&&'提问涉及',s.correct&&'已答对'].filter(Boolean);
-   return {topic,title:catalog.get(topic).title,style,reason:reasons.join(' · '),tip:tips[style],
-     weight:(s.open+s.mock?10:s.passed?6:s.asks?3:0)+Math.min(s.open+s.mock,3)+Math.min(s.asks,2),at:s.at};
+   const skill=subjectInfo(scope.courseId)?.skills?.find(x=>x.id===Number(String(diagnosis?.skill).split('.')[0]));
+   return {topic,title:catalog.get(topic).title,style,diagnosis,skill,reason:reasons.join(' · ')||'针对练习',tip:tips[style],
+     weight:diagnosis?.weight??1.5,at:diagnosis?.at||s.at};
  }).sort((a,b)=>b.weight-a.weight||b.at.localeCompare(a.at));
 }
 
@@ -94,16 +108,20 @@ export async function loadMemory(db,scope,{topic,skip}={}){
  const since=new Date(Date.now()-windowMs).toISOString();
  // A single-topic lookup is reached only via an authorized lesson snippet.
  const [papers,past,topics]=await Promise.all([
-   readSignals(db,scope.userId,scope.courseId,since),
+   readSignals(db,scope.userId,scope.courseId,since,!topic),
    saved?(saved.roster===scope.roster?saved.events:[]):previousTopics(db,scope.userId,scope.courseId,since),
    topic?courseTopics(scope.courseId).filter(t=>t.id===topic):readableTopics(db,scope)
  ]);
  const events=(past||[]).filter(e=>e.at>=since&&courseTopics(scope.courseId).some(t=>t.id===e.topic));
- const plans=summarize(scope,papers,events,topics,skip);
+ const practice=saved?.roster===scope.roster?(saved.practice||[]).filter(r=>r.at>=since):[];
+ const plans=summarize(scope,papers,events,topics,skip,practice);
  return {enabled:true,plans,events,epoch:saved?.epoch||''};
 }
 
-export function memoryView(snapshot){
+export function memoryView(snapshot,coach=false){
+ if(coach)return {enabled:snapshot.enabled,items:snapshot.plans.slice(0,4).map(({topic,title,reason,tip,diagnosis:d,skill})=>({
+   topic,title,reason:d?.evidence||reason,tip:skill?.practice&&['focus','check'].includes(d?.stage)?skill.name+' · '+skill.practice:tip,stage:d?.stage||'interest',label:d?.label||'提问涉及'
+ }))};
  return {enabled:snapshot.enabled,items:snapshot.plans.slice(0,4).map(({topic,title,reason,tip})=>({topic,title,reason,tip}))};
 }
 
@@ -122,5 +140,5 @@ export async function remember(db,scope,snapshot,topic,c){
  const past=existing?(existing.roster===scope.roster?existing.events:[]):snapshot.events;
  const since=new Date(Date.now()-windowMs).toISOString();
  const events=[{topic,at:new Date().toISOString()},...past.filter(e=>e.at>=since)].slice(0,80);
- await db.put('tutor-memory',{id:scope.id,roster:scope.roster,enabled:true,epoch:snapshot.epoch,events},c);
+ await db.put('tutor-memory',{...(existing?.roster===scope.roster?existing:{}),id:scope.id,roster:scope.roster,enabled:true,epoch:snapshot.epoch,events},c);
 }
