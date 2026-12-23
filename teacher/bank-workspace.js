@@ -288,6 +288,12 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
        }}]:[]),
      ],
    });
+   // Wrap the two existing controls together so the disclosure never sits on a line alone.
+   const searchTools=document.createElement('div');
+   searchTools.className='bank-search-tools';
+   const searchInput=$('#bank-search');
+   searchInput.before(searchTools);
+   searchTools.append(searchInput,filterHost.querySelector('.ui-filter-more'));
    filterHost.append($('[data-bank-bulk]'),$('[data-bank-reset]'));
    oldFields.remove();
    function revealFirstQuestion() {
