@@ -1,5 +1,9 @@
 // Newest first. Roles determine which illustrated improvements each reader sees.
 export const releases = [{
+  id:'2026-12-23-companion-sources',date:'2026-12-23',title:'课程资料与来源',
+  items:[{audience:'student',art:'book',title:'查看答疑来源',text:'参考了课程资料的回答下方会显示章节和资料位置。'},
+    {audience:'teacher',art:'book',title:'上传 AI 答疑资料',text:'在 AP 微观、宏观教学包的「资料开放」中选择「AI 资料」，预览并按班发布。'}]
+},{
   id:'2026-12-23-companion-lessons',date:'2026-12-23',title:'Mike 课程答疑试点',
   items:[{audience:'student',art:'book',title:'结合课程讲解概念',text:'在 AP 微观和宏观经济学中，Mike 可以结合已开放的学习重点、教材和互动课件讲解知识点。做作业时可以问方法，原题留给你独立判断。'}]
 },{

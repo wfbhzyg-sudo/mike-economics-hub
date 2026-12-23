@@ -7,6 +7,7 @@ README.md
 
 tests/*
 !tests/subject-compatibility.test.mjs
+!tests/tutor-materials.test.mjs
 test-results
 **/node_modules
 *.log

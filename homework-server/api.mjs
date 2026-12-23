@@ -571,7 +571,7 @@ export async function createHomework({externalAuth} = {}) {
         return respond(value);
       }
       const extensionContext={req,res,route,method,user,body,json,availableClasses,availableStudents};
-      if(await studyWorkflow.handle({...extensionContext,sessionActive:async()=>{const latest=await sessionFor(req);return latest?.user.id===user.id&&(user.classIds||[]).every(id=>latest.user.classIds?.includes(id));}})||await library.handle(extensionContext)||await mcq(extensionContext)||await selfPractice.handle(extensionContext)||await companion({...extensionContext,csrf:auth.session.csrf}))return true;
+      if(await studyWorkflow.handle({...extensionContext,sessionActive:async()=>{const latest=await sessionFor(req);return latest?.user.id===user.id&&(user.classIds||[]).every(id=>latest.user.classIds?.includes(id));}})||await library.handle({...extensionContext,rate})||await mcq(extensionContext)||await selfPractice.handle(extensionContext)||await companion({...extensionContext,csrf:auth.session.csrf}))return true;
       if (route[0] === "me" && method === "GET")
         return respond({ user: safeUser(user), csrf: auth.session.csrf, teacherWorkspace:process.env.TEACHER_WORKSPACE_ENABLED==='1' });
       if(route[0]==='link-account'&&method==='POST'&&externalAuth){

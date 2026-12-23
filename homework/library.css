@@ -814,3 +814,20 @@ html[data-ui-mode] body .library-work [data-content] select.lib-deck-title { min
     min-height:0; height:auto;
   }
 }
+
+/* Topic material review shares the existing access sheet. */
+.access-sheet .tutor-tabs,.access-sheet .tutor-pane div:has(>button + button) {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+.access-sheet .tutor-tabs {flex:none;padding-block:6px}
+.access-sheet:has(.tutor-tabs) .access-form[hidden],.access-sheet .tutor-pane[hidden]{display:none}
+.access-sheet .tutor-pane {min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 2px;overflow-wrap:anywhere}
+.access-sheet .tutor-pane article {border-top:1px solid var(--lib-line);margin-top:16px;padding-top:14px}
+.access-sheet .tutor-pane :is(strong,small){display:block;margin-block:6px}
+.access-sheet .tutor-pane p {margin:6px 0 12px;font-size:14px}
+.access-sheet .tutor-pane [role=status]:not(:empty){padding:10px;background:#ecf2ec;color:#234e43;margin-bottom:12px}
+body dialog.access-sheet :is(.tutor-tabs,.tutor-pane) button {display:block;width:100%;min-width:0;min-height:44px;margin:0;white-space:normal}
+body dialog.access-sheet .tutor-tabs button[aria-pressed=true]{background:#184e44;color:white}
+.access-sheet .tutor-preview {max-height:34dvh;overflow:auto;border:1px solid var(--lib-line);border-radius:12px;padding:0 12px;margin-bottom:12px}
+.access-sheet .tutor-pane label {display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.access-sheet .tutor-pane input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#186656}
