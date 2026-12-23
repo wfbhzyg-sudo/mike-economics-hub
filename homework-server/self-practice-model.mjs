@@ -251,10 +251,10 @@ export function publicQuestion(question) {
 }
 
 export function publicResult(attempt) {
-  return attempt?.result || null;
+  return attempt?.status === 'submitted' ? attempt.result || null : null;
 }
 
-export function publicAttempt(attempt, {includeResult = false} = {}) {
+export function publicAttempt(attempt) {
   if (!attempt) return null;
   if (attempt.status==='paused') return {id:attempt.id,course:attempt.course,status:'paused',timerMode:attempt.timerMode,deadlineAt:attempt.deadlineAt,serverNow:new Date().toISOString()};
   return {
@@ -280,7 +280,7 @@ export function publicAttempt(attempt, {includeResult = false} = {}) {
     flags: [...(attempt.flags || [])],
     excluded:attempt.excluded||{},
     questions: attempt.questions.map(publicQuestion),
-    ...(includeResult || attempt.status === 'submitted' ? {result: attempt.result, corrections: attempt.corrections || {}} : {}),
+    ...(attempt.status === 'submitted' ? {result: attempt.result, corrections: attempt.corrections || {}} : {}),
     serverNow: new Date().toISOString(),
   };
 }

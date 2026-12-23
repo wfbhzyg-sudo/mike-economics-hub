@@ -1,5 +1,6 @@
 import {confirmedExamSwitch} from '../homework/exam-visibility.js';
 import {notifyMockChange} from './closed-book.mjs';
+import {hasPracticeExams, reviewedCandidate, verifiedPracticeCopy} from './practice-exams.mjs';
 import {mockTasks} from './mock-tasks.mjs';
 import {personalPaper,personalEvidence,practiceLevels} from './personal-paper.mjs';
 import {requireCorrectionSubmissionsOpen} from './correction-intake.mjs';
@@ -46,21 +47,39 @@ function practiceError(error) {
 export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
   const taskHandler=mockTasks({db,studentUnits,eligibleByUnit,makeAttempt,settle});
 
-  async function eligibleByUnit(units,c) {
-    // Importers store original question crops as `question`; recrops use `library`.
-    // Keep this cache request-local so a repaired file is visible without a restart.
-    const fileCache = new Map();
+  // Teacher mock tasks and recall keep their existing exam exclusion. Only
+  // personal catalog and create opt in, after resolving released class units.
+  async function eligibleByUnit(units, c, {personal = false} = {}) {
+    const selected = personal ? units.filter(hasPracticeExams) : [];
+    const batch = selected.length && db.find
+      ? Map.groupBy(await db.find('library-question', {unitId:selected.map(u => u.id)}, c), q => q.unitId)
+      : null;
     const map = {};
+    const fileCache = new Map();
+    const candidates = [];
     for (const unit of units) {
-      const questions = (await db.list('library-question', c, unit.id))
-        .filter((question) => questionEligible(question, {unit}));
-      const imageIds = [...new Set(questions.flatMap((question) => Array.isArray(question.questionImages) ? question.questionImages : []))];
-      const missingIds = imageIds.filter((fileId) => !fileCache.has(fileId));
-      const files = missingIds.length ? (db.getMany ? await db.getMany(missingIds,c) : await Promise.all(missingIds.map((fileId) => db.get(fileId,c)))) : [];
-      for (const fileId of missingIds) fileCache.set(fileId, false);
-      for (const file of files) if (file) fileCache.set(file.id, isQuestionImage(file));
-      map[unit.id] = questions.filter((question) =>
-        questionEligible(question, {unit, imageExists: (fileId) => fileCache.get(fileId) === true}));
+      const include = personal && hasPracticeExams(unit);
+      const rows = include && batch ? batch.get(unit.id) || [] : await db.list('library-question', c, unit.id);
+      map[unit.id] = [];
+      for (const q of rows) {
+        if (include && q.collection === 'exam') {
+          const reviewed = reviewedCandidate(q, unit);
+          if (reviewed) candidates.push({unit, reviewed, ids:reviewed.ids});
+        } else if (questionEligible(q, {unit})) {
+          candidates.push({unit, q, ids:q.questionImages});
+        }
+      }
+    }
+    // Fetch metadata only. Limit batch size for accounts with many courses.
+    const ids = [...new Set(candidates.flatMap(item => item.ids))];
+    for (let i = 0; i < ids.length; i += 1200) {
+      const keys = ids.slice(i, i + 1200);
+      const files = db.getMany ? await db.getMany(keys,c) : await Promise.all(keys.map(key => db.get(key,c)));
+      for (const file of files) if (isQuestionImage(file)) fileCache.set(file.id, file);
+    }
+    for (const {unit, reviewed, q} of candidates) {
+      const question = reviewed ? verifiedPracticeCopy(reviewed, fileCache) : q;
+      if (questionEligible(question, {unit, imageExists:id => fileCache.has(id)})) map[unit.id].push(question);
     }
     return map;
   }
@@ -75,7 +94,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
   async function catalog(user, course, limit = null) {
     const visible = await studentUnits(user);
     const units = visible.filter(unit=>!course||courseOf(unit)===course);
-    const [allQuestions, rates] = await Promise.all([eligibleByUnit(units), limit ? questionAccuracy(db) : null]);
+    const [allQuestions, rates] = await Promise.all([eligibleByUnit(units, undefined, {personal:true}), limit ? questionAccuracy(db) : null]);
     const questions = rates ? difficultyPool(allQuestions, rates, limit) : allQuestions;
     const entries = buildCatalog({units: units.filter(u => allQuestions[u.id]?.length), questionsByUnit: questions, course, includeEmpty: Boolean(limit)});
     const total = entries.reduce((sum, entry) => sum + entry.questionCount, 0);
@@ -328,7 +347,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
     const existing = await db.get(attemptId);
     if (existing) return {attempt: publicAttempt(existing), created: false};
     const scopedUnits = units.filter((unit) => (unit.topics || []).some((topic) => input.topicIds.includes(topic.id)));
-    const [allQuestions, rates] = await Promise.all([eligibleByUnit(scopedUnits), input.maxAccuracy ? questionAccuracy(db) : null]);
+    const [allQuestions, rates] = await Promise.all([eligibleByUnit(scopedUnits, undefined, {personal:true}), input.maxAccuracy ? questionAccuracy(db) : null]);
     const pools = rates ? difficultyPool(allQuestions, rates, input.maxAccuracy) : allQuestions;
     const questions = [];
     const seen = new Set();
@@ -433,7 +452,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
     const attempt = await loadAttempt(user, id);
     const settled = isOverdue(attempt) ? await db.tx(async c=>settle(await loadAttempt(user,id,c),c),`self-practice:${user.id}`) : attempt;
     if (settled.status !== 'submitted') throw new PracticeError(409, '交卷后才能查看结果');
-    const result = publicAttempt(settled, {includeResult: true});
+    const result = publicAttempt(settled);
     const notes = await db.find('mistake-note', {studentId:user.id, assignmentId:id});
     result.corrections = {...result.corrections};
     for (const note of notes) {

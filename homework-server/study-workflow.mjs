@@ -243,7 +243,7 @@ export function createStudyWorkflow({db, requireAssignment, decrypt, reviewModel
     if(route[1]&&!studentDetail){
       const a=await db.get(route[1]);
       assert(a?.type==='self-practice-attempt'&&validResult(a)&&inScope(a)&&(!course||a.course===course)&&(!studentId||studentId===a.studentId),'未找到有权查看的模考',404);
-      const result={attempt:publicAttempt(a,{includeResult:true}),name:people.get(a.studentId).name};
+      const result={attempt:publicAttempt(a),name:people.get(a.studentId).name};
       if(query.get('review')==='1'){
         const notes=await db.find('mistake-note',{studentId:a.studentId,assignmentId:a.id});
         const byQuestion=new Map(notes.map(note=>[note.questionId,note.corrections||[]]));
