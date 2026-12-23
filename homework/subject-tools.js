@@ -261,6 +261,8 @@ export function createSubjectToolsControl({
     loading = true;
     button.setAttribute('aria-busy', 'true');
     try {
+      const first=targetToolId||windowHost?.getActiveToolId()||getTools()[0]?.id;
+      if(getTools().some(t=>t.id===first))warmPane(first)?.catch(()=>{});
       const [{createSubjectToolWindow}] = await loadToolAssets();
       const tools = getTools();
       if (disposed || !button.isConnected || button.disabled || !tools.length || requestedCourse !== currentCourse) return;
@@ -294,7 +296,16 @@ export function createSubjectToolsControl({
     }
   }
 
+  // Fetch only allowed local panes, in parallel with the tool window. The
+  // simulator itself is never downloaded merely by viewing a question.
+  function warmPane(id){
+    if(id==='basic-calc')return import('./calculator.js');
+    if(id==='distributions')return import('./tool-distributions.js');
+    if(id==='periodic-table')return import('./tool-periodic-table.js');
+    if(SUBJECT_TOOL_DEFS[id]?.sheetId)return import('./tool-formula-sheets.js');
+  }
   function renderAndOpenMenu(tools) {
+    void loadToolAssets().catch(()=>{});
     if (!menuEl) {
       menuEl = document.createElement('div');
       menuEl.className = 'subject-tools-menu';

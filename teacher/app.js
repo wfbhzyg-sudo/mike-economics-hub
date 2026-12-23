@@ -416,13 +416,13 @@ async function openBank(part, id) {
    const host=document.createElement('section');main.replaceChildren(host);
    return teacherQuestionIssues(host,hw,id);
  }
- const revision=bankWorkspace?.knownRevision() || '';
- const firstData=part==='crop' ? null :
-   Promise.all([hw('library/catalog'),hw('library/questions?unit=all&usage=1&knownRevision='+encodeURIComponent(revision))]);
- const [{createBankWorkspace},initial]=await Promise.all([import('./bank-workspace.js?v=turn-1218'),firstData,styles]);
+ const catalog=part==='crop'?null:hw('library/catalog');
+ // Start the catalog with the module, without delaying the first page on it.
+ catalog?.catch(()=>{});
+ const [{createBankWorkspace}]=await Promise.all([import('./bank-workspace.js?v=bank-pages'),styles]);
  if(version!==state.version)return;
  bankWorkspace??=createBankWorkspace({$, $$, badge, empty, hw, main, state, table, toast});
- return part==='crop'?bankWorkspace.bankCrop(id):bankWorkspace.bank(initial);
+ return part==='crop'?bankWorkspace.bankCrop(id):bankWorkspace.bank(catalog);
 }
 const reviewLabels={pending:'待审核',needs_revision:'需修改',approved:'已通过'};
 let questionFilter={q:'',status:'',topic:'',page:1};

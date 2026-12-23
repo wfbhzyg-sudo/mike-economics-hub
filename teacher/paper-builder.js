@@ -11,7 +11,7 @@ const skillLabel=k=>k==='unclassified'?'未标 Skill':'Skill '+k;
 const sorted=(a,b)=>a.localeCompare(b,'en',{numeric:true});
 const tally=(rows,field)=>rows.reduce((m,row)=>m.set(row[field],(m.get(row[field])||0)+1),new Map());
 
-export function openPaperBuilder({catalog,questions,initial,trigger,arrange}){
+export function openPaperBuilder({catalog,questions,loadPool,loadQuestions,initial,trigger,arrange}){
   const units=catalog.units.filter(u=>!u.archived&&unitCourse(u));
   const labels=libraryCourses(units),courses=[...labels.keys()];
   const dlg=document.createElement('dialog');dlg.className='tw-dialog paper-builder';
@@ -91,22 +91,44 @@ export function openPaperBuilder({catalog,questions,initial,trigger,arrange}){
     $('[data-list]').innerHTML=paper.map((row,i)=>`<li><details><summary><b>${i+1}</b><span>${h(topicLabel(row.topic))} · ${row.q.type==='short'?'FRQ':h(skillLabel(row.group))}<small>${h(bankStem(row.q).slice(0,100)||row.q.source||'原题')} · 原题 ${h(row.q.number||'')}${automaticGradeReady(row.q)?'':' · 待核对'}</small></span></summary><div data-images="${i}"></div></details><button type="button" class="tw-button tw-small" data-swap="${i}" aria-label="换第 ${i+1} 题">换题</button></li>`).join('');
     $('[data-notice]').textContent='';
   }
-  function generate(){
+  async function hydrate(rows){
+    if(!loadQuestions)return rows;
+    const full=await loadQuestions(rows.map(row=>row.q.id));
+    if(full.length!==rows.length)throw Error('题库已更新，请重新生成试卷');
+    return rows.map((row,i)=>({...row,q:full[i]}));
+  }
+  let busy=false;
+  async function run(task){
+    if(busy)return;
+    busy=true;
+    const active=form.hidden?preview:form;
+    const feedback=$(form.hidden?'[data-notice]':'[data-error]');
+    const controls=[...active.querySelectorAll('input:enabled,select:enabled,button:enabled')];
+    feedback.textContent='正在读取题目…';
+    try{
+      const work=task();
+      for(const el of controls)el.disabled=true;
+      await work;
+      if(feedback.textContent==='正在读取题目…')feedback.textContent='';
+    }catch(err){feedback.textContent=err.message;}
+    finally{busy=false;for(const el of controls)el.disabled=false;}
+  }
+  async function generate(){
     if(!selected.size)throw Error('请至少选择一个 Topic。');
     const count=f.total.valueAsNumber,kind=f.kind.value;
     const frq=kind==='short'?count:kind==='mixed'?f.frq.valueAsNumber:0;
     if(kind==='mixed'&&!(frq>=1&&frq<count))throw Error('混合卷请为两种题型各保留至少一道题。');
     const weights=kind!=='short'&&f.custom.checked?Object.fromEntries([...dlg.querySelectorAll('[data-weight]')].map(i=>[i.dataset.weight,i.valueAsNumber])):null;
     spec={count,frq,weights};
-    pool=paperPool(questions,{course:f.course.value,topics:[...selected],includePending:f.pending.checked,unitFrq:f.fallback.checked});
-    paper=makePaper(pool,spec);previewPaper();
+    const options={course:f.course.value,topics:[...selected],includePending:f.pending.checked,unitFrq:f.fallback.checked};
+    pool=loadPool?await loadPool(options):paperPool(questions,options);
+    paper=await hydrate(makePaper(pool,spec));
+    if(!dlg.open)return;
+    previewPaper();form.hidden=true;preview.hidden=false;preview.querySelector('.pb-scroll').scrollTop=0;$('[data-back]').focus({preventScroll:true});
   }
-  form.onsubmit=e=>{
-    e.preventDefault();try{generate();form.hidden=true;preview.hidden=false;preview.querySelector('.pb-scroll').scrollTop=0;$('[data-back]').focus({preventScroll:true});}
-    catch(err){$('[data-error]').textContent=err.message;}
-  };
+  form.onsubmit=e=>{e.preventDefault();void run(generate);};
   $('[data-back]').onclick=()=>{form.hidden=false;preview.hidden=true;form.querySelector('[type=submit]').focus({preventScroll:true});};
-  $('[data-redraw]').onclick=()=>{paper=makePaper(pool,spec);previewPaper();};
+  $('[data-redraw]').onclick=()=>run(async()=>{paper=await hydrate(makePaper(pool,spec));if(dlg.open)previewPaper();});
   $('[data-list]').addEventListener('toggle',e=>{
     const d=e.target;if(!d.open||d.tagName!=='DETAILS')return;
     const host=d.querySelector('[data-images]');if(host.childElementCount)return;
@@ -117,7 +139,11 @@ export function openPaperBuilder({catalog,questions,initial,trigger,arrange}){
     const i=Number(btn.dataset.swap),next=replacement(pool,paper,i);
     if(!next){$('[data-notice]').textContent='第 '+(i+1)+' 题没有同条件的其他题目。';btn.setAttribute('title','没有同条件的其他题目');return;}
     const body=preview.querySelector('.pb-scroll'),pos=body.scrollTop;
-    paper[i]=next;previewPaper();body.scrollTop=pos;dlg.querySelector('[data-swap="'+i+'"]').focus({preventScroll:true});$('[data-notice]').textContent='已更换第 '+(i+1)+' 题。';
+    void run(async()=>{
+      const [item]=await hydrate([next]);
+      if(!dlg.open)return;
+      paper[i]=item;previewPaper();body.scrollTop=pos;dlg.querySelector('[data-swap="'+i+'"]').focus({preventScroll:true});$('[data-notice]').textContent='已更换第 '+(i+1)+' 题。';
+    });
   };
   $('[data-use]').onclick=()=>arrange(paper.map(r=>r.q),labels.get(f.course.value)+' · '+spec.count+' 题练习');
   $('[data-close]').onclick=()=>dlg.close();

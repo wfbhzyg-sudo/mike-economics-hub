@@ -30,3 +30,27 @@ export function findText(index,query){
   }
   return matches;
 }
+
+const norm=value=>String(value??'').replace(/\s+/g,' ').trim();
+export function bankStem(q) { return norm(q.searchText||q.prompt||q.stem||q.title); }
+export function bankChoices(q) {
+  return (q.options||[]).map(o=>typeof o==='string'?o:[o.label,o.text].filter(Boolean).join(' · '));
+}
+export function bankFields(q) {
+  return [['题面',bankStem(q)],['题号',q.number],['Topic',[q.topic,q.topicTitle,...(q.relatedTopics||[])].filter(Boolean).join(' · ')],...(q.cedSkills?[['Skill',q.cedSkills.map(s=>'Skill '+s).join(' · ')]]:[]),['来源',q.source],['选项',bankChoices(q).join(' · ')]];
+}
+export function bankMatch(q,query) {
+  const term=norm(query).toLocaleLowerCase();
+  if(!term)return null;
+  for(const [field,raw] of bankFields(q)) {
+    const value=norm(raw),index=value.toLocaleLowerCase().indexOf(term);
+    if(index<0)continue;
+    const start=Math.max(0,index-35),end=Math.min(value.length,Math.max(start+112,index+term.length+20));
+    return {field,snippet:(start?'…':'')+value.slice(start,end)+(end<value.length?'…':'')};
+  }
+  return null;
+}
+
+export function bankSearchText(q) {
+  return bankFields(q).map(([,raw])=>norm(raw).toLocaleLowerCase()).join('\0');
+}
