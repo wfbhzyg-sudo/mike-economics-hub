@@ -314,7 +314,6 @@ export function createSubjectToolWindow(trigger, {
           </div>
           <div class="cg50-host-actions">
             <button type="button" data-cg50-reload title="重新加载计算器">重载</button>
-            ${mode !== 'exam' ? `<a href="${CG50_PRO_MAX_URL}" target="_blank" rel="noopener noreferrer" class="cg50-ext-link">新窗口</a>` : ''}
           </div>
         </div>
         <div class="cg50-frame-wrap">

@@ -120,8 +120,7 @@ body .student-tool-window .cg50-host-actions {
   gap: 4px;
 }
 
-body .student-tool-window .cg50-host-bar button,
-body .student-tool-window .cg50-ext-link {
+body .student-tool-window .cg50-host-bar button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
