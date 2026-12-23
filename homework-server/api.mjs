@@ -58,7 +58,7 @@ export function publicAssignment(a, cards=false) {
   supportsCorrectionReview:Boolean(a.offlineEdition || (!a.offline && a.format!=='score')),
   correctionCredit:a.correctionCredit===true, performanceTransfer:a.performanceTransfer===true,
   offline: Boolean(a.offline), ...((a.offline||a.format==='score')&&!a.makeupMode?{zeroRetryMode:retryWorkMode(a)}:{}), makeupMode:a.makeupMode||null, maxPoints: scoreMaximum(a), declaredMax:a.declaredMax??null, maxAdjusted:Boolean(a.maxAdjusted),
-  id: a.id, format:a.format||"upload", opensAt:a.opensAt||null,timeLimitMinutes:a.timeLimitMinutes||0,assessmentMode:a.assessmentMode||"practice",
+  id: a.id, toolPolicy:a.toolPolicy, format:a.format||"upload", opensAt:a.opensAt||null,timeLimitMinutes:a.timeLimitMinutes||0,assessmentMode:a.assessmentMode||"practice",
   title: a.title,
   published: Boolean(a.published),
   publishedAt: a.publishedAt || null,

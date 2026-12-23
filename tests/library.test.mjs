@@ -22,8 +22,8 @@ test('Selection rejects unknown/duplicate questions; optional strict review chec
  assert.equal(validateSelection(['f'],[{id:'f',type:'short',status:'ready',questionImages:['img'],criteria:'Key',maxPoints:1,scoringPoints:[{id:'1',criterion:'Shift demand right',maxPoints:1}]}])[0].id,'f');
 });
 function fixture(){const records=new Map([[UNIT,{kind:'library-unit',id:UNIT,type:'library-unit',owner:'t',topics:[{id:'2.1',teacherNotes:'private'}],resources:[{fileId:'public',audience:'student',pages:10},{fileId:'key',audience:'teacher',pages:2}]}],['macro-unit-4',{id:'macro-unit-4',kind:'library-unit',type:'library-unit',owner:'t',topics:[],resources:[{fileId:'locked',audience:'class',pages:2}]}],['release',{id:'release',unitId:UNIT,classIds:['c']}]]);
- const db={get:async id=>records.get(id),list:async kind=>[...records.values()].filter(x=>kind==='library-release'?x.id==='release':x.kind===kind),put:async(kind,v)=>{records.set(v.id,{...v,kind});return v},tx:async fn=>fn({}),audit:async()=>{}};
- const library=createLibrary({db,files:{},requireAssignment:async()=>({id:'a',version:1,rubric:[{id:'1',type:'short'}]})});
+ const db={get:async id=>records.get(id),getMany:async ids=>ids.map(id=>records.get(id)).filter(Boolean),list:async kind=>[...records.values()].filter(x=>kind==='library-release'?x.id==='release':x.kind===kind),put:async(kind,v)=>{records.set(v.id,{...v,kind});return v},tx:async fn=>fn({}),audit:async()=>{}};
+ const library=createLibrary({db,files:{},requireAssignment:async id=>records.get(id)||({id:'a',version:1,rubric:[{id:'1',type:'short'}]})});
  const call=async(user,path,method='GET',body)=>{let result;await library.handle({req:Object.assign(Readable.from(body?[Buffer.from(JSON.stringify(body))]:[]),{url:'/api/homework/'+path}),res:{},route:path.split('?')[0].split('/'),method,user,json:(_r,d)=>{result=d},availableClasses:async()=>[{id:'c'}],availableStudents:async()=>[]});return result};return {records,library,call};}
 const student={id:'s',role:'student',classIds:['c']},teacher={id:'t',role:'teacher'};
 test('Library access is class scoped and teacher keys never inherit student release',async()=>{
@@ -62,4 +62,17 @@ test('Ink acknowledgement only returns revision and write ID, and both FRQ route
    assert.equal(note.ackOnly,undefined);
    await assert.rejects(call(student,'library/notes','PUT',{...body,pages:[[]]}),e=>e.status===409);
  }
+});
+
+test('bank draft changes calculator choice before publication and preserves it across a partial edit',async()=>{
+  const {records,call}=fixture();
+  records.set('question',{id:'question',kind:'library-question',type:'choice',unitId:UNIT,topic:'2.1',number:'1',answer:'A',options:['A','B'],status:'ready',questionImages:['f'],maxPoints:1});
+  const body={clientId:'fixture-banked-calculator',questionIds:['question'],classIds:['c'],title:'工具试卷'};
+  const {assignment:{id}}=await call(teacher,'library/publish','POST',{...body,draft:true,calculatorPolicy:'basic'});
+  assert.deepEqual(records.get(id).toolPolicy,{calculator:'basic'});
+  const path='library/drafts/'+id;
+  await call(teacher,path,'PUT',{...body,calculatorPolicy:'none',editRevision:0});
+  await call(teacher,path+'/publish','POST',{...body,editRevision:1});
+  assert.equal(records.get(id).published,true);
+  assert.deepEqual(records.get(id).toolPolicy,{calculator:'none'});
 });

@@ -1,6 +1,6 @@
 import {notifyMockChange} from './closed-book.mjs';
 import {now,hash} from './store.mjs';
-import {assert} from './validation.mjs';
+import {assert,assignmentTools} from './validation.mjs';
 import {singleClassCourse} from '../homework/course-scope.js';
 import {isSubject,topicUnitNumber} from '../homework/subject-catalog.js';
 import {questionHasTopic} from '../homework/library-packs.js';
@@ -64,7 +64,7 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
       // Store only references for candidate selection. Each opened paper freezes its own answer key.
       await db.put('assigned-mock-pool',{id:taskId+':pool',items:pool.map(q=>({id:q.id,topic:q.topic,relatedTopics:q.relatedTopics,unitId:q.unitId,version:q.version||1,number:q.number,source:q.source,cedPaper:q.cedPaper}))},c);
       await db.put('assigned-mock-roster',{id:taskId+':roster',students:members.map(s=>({id:s.id,name:s.name}))},c);
-      await db.put(kind,{id:taskId,type:kind,teacherId:ctx.user.id,title:b.title.trim(),classId:cls.id,course:b.course,topicIds,mode:b.mode,level:b.level,
+      await db.put(kind,{id:taskId,type:kind,...assignmentTools(b),teacherId:ctx.user.id,title:b.title.trim(),classId:cls.id,course:b.course,topicIds,mode:b.mode,level:b.level,
         questionCount:b.questionCount,timeLimitMinutes:b.timeLimitMinutes,deadlineRule:b.deadlineRule,dueAt:new Date(b.dueAt).toISOString(),
         opensAt:b.opensAt?new Date(b.opensAt).toISOString():null,extensions,createdAt:now()},c);
       await db.audit(ctx.user.id,'assigned_mock_publish',taskId,c);
@@ -142,7 +142,7 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
       const ids=[...roster.keys()].map(id=>originalId(task,id));
       const progress=await db.mockProgress(ids.concat(Object.values(task.retakes||{})));
       const byId=new Map(progress.map(p=>[p.id,p]));
-      return {task:rules(task),students:[...roster.values()].map(s=>{
+      return {task:{...rules(task),toolPolicy:task.toolPolicy},students:[...roster.values()].map(s=>{
         const original=byId.get(originalId(task,s.id))||null;
         const retakeId=task.retakes?.[s.id], retake=byId.get(retakeId);
         return {name:s.name,studentId:s.id,progress:retake?.status==='submitted'?retake:original,
@@ -173,7 +173,7 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
       checkWindow();
       const started=Date.now(),attempt=makeAttempt(user,{...policy,timerMode:'countdown',topicIds:task.topicIds},questions,attemptId);
       if(latest.retakes?.[user.id])attempt.replacesAttemptId=originalId(task,user.id);
-      Object.assign(attempt,{taskId:task.id,status:'active',startedAt:new Date(started).toISOString(),deadlineAt:mockDeadline(policy,started)});
+      Object.assign(attempt,{taskId:task.id,toolPolicy:latest.toolPolicy,status:'active',startedAt:new Date(started).toISOString(),deadlineAt:mockDeadline(policy,started)});
       await db.put('self-practice-attempt',attempt,c);
       await notifyMockChange(db,c,user.id);
       return {attempt:{id:attempt.id,status:attempt.status}};

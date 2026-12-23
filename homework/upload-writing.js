@@ -4,6 +4,7 @@ import {mountPDFReader} from './pdf-reader.js';
 import {paperDownload} from './paper-download.js';
 import {mountLessonLinks} from './lesson-panel.js';
 import {studyControls} from './study-workflow.js';
+import {assignmentCourse} from './course-scope.js';
 
 export function mountUploadWriting({main,a,voiceAnswers=new Map(),qs,state,api,put,post,go,h,clientId,form,widget,changed,toast=()=>{}}){
   const examMode=a.assessmentMode==='exam'||Boolean(a.timeLimitMinutes);
@@ -37,6 +38,8 @@ export function mountUploadWriting({main,a,voiceAnswers=new Map(),qs,state,api,p
   const workspace=createAnswerWorkspace({
     host:mountHost,
     mode:examMode?'exam':'practice',
+    course:assignmentCourse(a,state.classes),
+    toolPolicy:a.toolPolicy||null,
     title:a.title,
     exitLabel:'← 作业',
     user:state.user,

@@ -94,7 +94,24 @@ const currentWork={...work,id:'demo-current',title:'供求与弹性 · 课堂练
   libraryUnit:'micro-unit-2',opensAt:new Date(Date.now()-7200000).toISOString(),dueAt:new Date(Date.now()+36*3600000).toISOString(),
   questions:[{...bankQuestions[0],id:'q1',prompt:'如果需求增加，均衡价格如何变化？',questionImages:['demo-graph'],promptSupplement:true,options:[{label:'A',text:'上升'},{label:'B',text:'下降'},{label:'C',text:'不变'},{label:'D',text:'无法判断'}]},
     {id:'q2',type:'short',maxPoints:3,prompt:'使用供给和需求曲线解释市场均衡。',options:[],questionImages:[]}]};
-assignments.unshift(currentWork);
+const chemWork={...currentWork,id:'demo-chem',title:'AP 化学 · 热力学与化学计量练习',course:'chemistry',courseId:'chemistry',libraryCourse:'chemistry',libraryUnit:'chemistry-unit-4',classIds:[],
+  questions:[
+    {id:'cq1',type:'choice',maxPoints:1,prompt:'Calculate the molar mass of Fe₂O₃ and determine how many moles are in 31.94 g of Fe₂O₃.',questionImages:[],options:[{label:'A',text:'0.100 mol'},{label:'B',text:'0.200 mol'},{label:'C',text:'0.400 mol'},{label:'D',text:'0.500 mol'}]},
+    {id:'cq2',type:'short',maxPoints:4,prompt:'Using PV = nRT, calculate the pressure (in atm) exerted by 0.250 mol of N₂ gas in a 5.00 L rigid vessel at 298 K.',options:[],questionImages:[]},
+  ]};
+const chemExamWork={...chemWork,id:'demo-chem-exam',title:'AP 化学 · 锁屏计时模考',assessmentMode:'exam',timeLimitMinutes:30};
+const physWork={...currentWork,id:'demo-phys',title:'AP 物理 1 · 转动与流体力学练习',course:'physics-1',courseId:'physics-1',libraryCourse:'physics-1',libraryUnit:'physics-1-unit-8',classIds:[],
+  questions:[
+    {id:'pq1',type:'choice',maxPoints:1,prompt:'A solid cylinder of mass 2.0 kg and radius 0.15 m rolls without slipping at 3.0 m/s. Find its translational kinetic energy.',questionImages:[],options:[{label:'A',text:'4.5 J'},{label:'B',text:'9.0 J'},{label:'C',text:'13.5 J'},{label:'D',text:'18.0 J'}]},
+    {id:'pq2',type:'short',maxPoints:4,prompt:'Use Bernoulli’s equation to derive the exit speed of water flowing from an open tank at depth h.',options:[],questionImages:[]},
+  ]};
+const calcWork={...currentWork,id:'demo-calc',title:'AP 微积分 AB · 导数与定积分练习',course:'calculus-ab',courseId:'calculus-ab',libraryCourse:'calculus-ab',libraryUnit:'calculus-ab-unit-6',classIds:[],
+  questions:[
+    {id:'mq1',type:'choice',maxPoints:1,prompt:'Evaluate ∫₀^π sin(x) dx.',questionImages:[],options:[{label:'A',text:'0'},{label:'B',text:'1'},{label:'C',text:'2'},{label:'D',text:'π'}]},
+  ]};
+const extraDemoWorks=new Map([['demo-chem',chemWork],['demo-chem-exam',chemExamWork],['demo-phys',physWork],['demo-calc',calcWork]]);
+const extraAttempts=new Map([...extraDemoWorks.keys()].map(k=>[k,{version:currentWork.version,revision:1,startedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),index:0,answers:{},flags:[],excluded:{},files:[],responses:{}}]));
+assignments.unshift(calcWork,physWork,chemWork,currentWork);
 let draftWork={...currentWork,id:'demo-paper-draft',title:'供求 · 参考答案草稿',published:false,sourceRevision:0,rubric:currentWork.questions};
 let currentAttempt={version:currentWork.version,revision:1,startedAt:new Date().toISOString(),updatedAt:new Date().toISOString(),
   index:0,answers:{},flags:[],excluded:{},files:[],responses:{}};
@@ -175,6 +192,10 @@ function fixture(url,role){
       first:{choice:'B',text:'',files:[]},correction:{choice:'A',text:'曲线移动和沿曲线移动要区分。',files:[]},decision:{id:row.noteId,revision:1}};
   }
   if(path==='/api/homework/mcq/attempt/demo-current'&&role==='student')return {assignment:currentWork,attempt:currentAttempt};
+  if(path.startsWith('/api/homework/mcq/attempt/demo-')&&role==='student'){
+    const key=path.split('/').pop();
+    if(extraDemoWorks.has(key))return {assignment:extraDemoWorks.get(key),attempt:extraAttempts.get(key)};
+  }
   if(path==='/api/homework/submissions/'+reviewFixture.id)return {submission:reviewFixture};
   if(path.startsWith('/api/homework/submissions/')){
     const submission=submissions.find(x=>x.id===path.split('/').at(-1));
@@ -249,7 +270,7 @@ function fixture(url,role){
 }
 const port=Number(process.argv[2]||18836);
 http.createServer(async(req,res)=>{
-  const respond=(status,type,body)=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; form-action 'self'; base-uri 'none'"});res.end(body)};
+  const respond=(status,type,body)=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self' blob: https://cg50promax.up.railway.app; form-action 'self'; base-uri 'none'"});res.end(body)};
   try{
     if(req.headers.host!=='127.0.0.1:'+port)return respond(403,'text/plain','Local preview only');
     const url=new URL(req.url,'http://127.0.0.1');
@@ -269,7 +290,7 @@ http.createServer(async(req,res)=>{
     if(path==='/api/homework/files/demo-graph'&&req.method==='GET')return respond(200,'image/svg+xml',diagram);
     if(req.method!=='GET'&&req.method!=='HEAD'){
       if(req.headers['x-csrf-token']==='local-fixture'&&(
-        path==='/api/homework/mcq/attempt/demo-current'||path==='/api/homework/library/notes'||path==='/api/homework/library/notes/export'||path==='/api/homework/question-bookmarks/demo-bookmark'||path==='/api/homework/question-blocks/demo-block'||path==='/api/homework/device/pause'||path==='/api/homework/assignments/demo-paper-draft/source'||path.startsWith('/api/homework/mistakes/')&&path.endsWith('/draft'))){
+        path==='/api/homework/mcq/attempt/demo-current'||path.startsWith('/api/homework/mcq/attempt/demo-')||path==='/api/homework/library/notes'||path==='/api/homework/library/notes/export'||path==='/api/homework/question-bookmarks/demo-bookmark'||path==='/api/homework/question-blocks/demo-block'||path==='/api/homework/device/pause'||path==='/api/homework/assignments/demo-paper-draft/source'||path.startsWith('/api/homework/mistakes/')&&path.endsWith('/draft'))){
         let body='';
         for await(const chunk of req){body+=chunk;if(body.length>100000)return respond(413,'application/json','{}');}
         const payload=body?JSON.parse(body):{};
@@ -286,6 +307,13 @@ http.createServer(async(req,res)=>{
         if(path==='/api/homework/question-blocks/demo-block'&&req.method==='DELETE'){
           blockedStudents=[];
           return respond(200,'application/json','{}');
+        }
+        if(path.startsWith('/api/homework/mcq/attempt/demo-')&&!path.endsWith('/demo-current')&&req.method==='POST'){
+          const key=path.split('/').pop();
+          const cur=extraAttempts.get(key)||{revision:1};
+          const next={...cur,...payload,revision:cur.revision+1,updatedAt:new Date().toISOString()};
+          extraAttempts.set(key,next);
+          return respond(200,'application/json',JSON.stringify({attempt:next}));
         }
         if(path.endsWith('/demo-current')&&req.method==='POST'){
           if(payload.revision!==currentAttempt.revision)return respond(409,'application/json',JSON.stringify({error:'作答有更新'}));

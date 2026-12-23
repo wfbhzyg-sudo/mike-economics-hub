@@ -45,4 +45,10 @@ export const workspaceAssets = [
   'homework/workspace-popover.js',
   'homework/workspace-table.js',
   'homework/workspace-undo.js',
+  'homework/subject-tools.js',
+  'homework/subject-tools.css',
+  'homework/tool-window.js',
+  'homework/tool-distributions.js',
+  'homework/tool-periodic-table.js',
+  'homework/tool-formula-sheets.js',
 ];

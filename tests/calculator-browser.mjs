@@ -50,17 +50,20 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[768,1024,
       try {return await route.fulfill({body:await readFile(new URL('..'+file,import.meta.url)),contentType});}
       catch {return route.fulfill({status:404});}
     });
-    const trigger=page.getByRole('button',{name:'计算器',exact:true});
-    const panel=page.getByRole('region',{name:'计算器',exact:true});
+    const trigger=page.getByRole('button',{name:'学科工具',exact:true});
+    const panel=page.getByRole('region',{name:/^(计算器|四则速算器)$/});
     const input=panel.getByRole('textbox',{name:'输入算式'});
-    const close=panel.getByRole('button',{name:'关闭计算器'});
+    const close=panel.getByRole('button',{name:/^关闭(计算器|学科工具)$/});
     const toolMenu=page.locator('.question-menu-toggle');
     const calculatorTrigger=page.locator('.student-calculator-trigger');
     const activate=el=>mobile?el.tap():el.click();
     const open=async()=>{
       await calculatorTrigger.waitFor({state:'attached'});
       if(await toolMenu.isVisible())await activate(toolMenu);
-      await activate(trigger);await panel.waitFor();
+      await activate(trigger);
+      const item=page.locator('[data-tool-pick="basic-calc"]');
+      if(await item.isVisible())await activate(item);
+      await panel.waitFor();
     };
     async function checkBounds() {
       const viewport=await page.evaluate(()=>[innerWidth,innerHeight]);
@@ -123,7 +126,7 @@ for (const [width,height,mobile] of [[1440,900,false],[1024,768,true],[768,1024,
     if(await toolMenu.isVisible()){
       await activate(toolMenu);
       const sheet=page.locator('dialog.phone-menu:modal');
-      await sheet.getByRole('button',{name:'计算器',exact:true}).waitFor();
+      await sheet.getByRole('button',{name:'学科工具',exact:true}).waitFor();
       if(process.env.CALCULATOR_SCREENSHOTS&&width===390)await page.screenshot({path:join(process.env.CALCULATOR_SCREENSHOTS,'question-tools.png'),animations:'disabled'});
       await page.keyboard.press('Escape');
       assert.equal(await toolMenu.getAttribute('aria-expanded'),'false');

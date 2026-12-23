@@ -42,6 +42,8 @@ test('assigned exam publish, authorization, concurrent start, expiry and roster 
     await assert.rejects(call(teacher,path,'POST',{...draft,classId:'wrong'}),/教学班/);
     await assert.rejects(call(teacher,path,'POST',{...draft,topicIds:['unreleased']}),/未对该班开放/);
     await assert.rejects(call(teacher,path,'POST',{...draft,questionCount:60}),/45 题/);
+    await assert.rejects(call(teacher,path,'POST',{...draft,calculatorPolicy:'bad'}),/计算器/);
+    draft.calculatorPolicy='none';
     const {id}=await call(teacher,path,'POST',draft);assert.equal((await call(teacher,path,'POST',draft)).id,id);
     const task=path+'/'+id;
     assert.deepEqual((await call(teacher,path)).tasks[0].summary,{submitted:0,missing:2,published:0});
@@ -52,6 +54,8 @@ test('assigned exam publish, authorization, concurrent start, expiry and roster 
     const [one,two]=await Promise.all([call(a,task+'/open','POST'),call(a,task+'/open','POST')]);
     assert.equal(one.attempt.id,two.attempt.id);
     const first=await service.get(a,one.attempt.id);const second=await service.get(b,(await call(b,task+'/open','POST')).attempt.id);
+    assert.deepEqual(first.toolPolicy,{calculator:'none'});
+    assert.deepEqual(second.toolPolicy,first.toolPolicy);
     assert.deepEqual(first.questions.map(q=>q.id),second.questions.map(q=>q.id));
     assert.equal(Date.parse(first.deadlineAt)-Date.parse(first.startedAt),35*60000);
     await service.saveAnswers(a,first.id,{revision:0,answers:{[first.questions[0].id]:'B'}});
@@ -59,7 +63,9 @@ test('assigned exam publish, authorization, concurrent start, expiry and roster 
     await service.sweep();const done=await service.get(a,first.id);assert.equal(done.status,'submitted');assert(done.result.autoSubmitted);assert.equal(done.answers[first.questions[0].id],'B');
     assert((await service.submit(a,first.id,{})).deduplicated);assert.equal((await db.list('self-practice-receipt')).length,1);
     assert.deepEqual((await call(teacher,path)).tasks[0].summary,{submitted:1,missing:1,published:1});
-    const report=await call(teacher,task);assert.deepEqual(report.students.map(s=>s.progress.status),['submitted','active']);
+    const report=await call(teacher,task);
+    assert.deepEqual(report.task.toolPolicy,first.toolPolicy);
+    assert.deepEqual(report.students.map(s=>s.progress.status),['submitted','active']);
     assert.equal((await call(a,path)).tasks[0].progress.status,'submitted');
     await db.put('submission',{id:'homework',studentId:'alice',status:'published',createdAt:'2025-01-01',choices:{local:'B'},rubricSnapshot:[{id:'local',libraryQuestionId:'q0',libraryVersion:1,correctOptions:['A']}]});
     const evidence=await personalEvidence(db,a.id,pool);assert(evidence.some(q=>q.id==='q0'&&!q.correct));

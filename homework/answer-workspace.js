@@ -1,6 +1,7 @@
 import {createSplitHandle} from './answer-controls.js';
 import {confirmedExamSwitch,watchExamVisibility} from './exam-visibility.js';
 import {classKey} from './course-scope.js';
+import {unitCourse,namedSubject} from './subject-catalog.js';
 import {
   isExamFullscreen,
   canRequestExamFullscreen,
@@ -527,6 +528,9 @@ function mountLectureRequest({assignment:a,classes,api,post},toolsHost,current,i
 export function createAnswerWorkspace({
   host,
   mode = 'practice', // 'exam' | 'practice'
+  course = '',
+  questionCourse = null,
+  toolPolicy = null,
   title = '',
   exitLabel = '← 作业',
   user,
@@ -704,7 +708,13 @@ export function createAnswerWorkspace({
     answerPane.before(handle);
   }
 
-  const calculator = createCalculatorTool({scope: calculatorScope, toast});
+  const calculator = createCalculatorTool({
+    scope: calculatorScope,
+    course,
+    mode: examMode ? 'exam' : 'practice',
+    toolPolicy,
+    toast,
+  });
 
   const isLocked = () => locked || submitting || disposed;
   const lecture=user?.role==='student'&&lectureRequest?.assignment.classIds?.length
@@ -1063,10 +1073,17 @@ export function createAnswerWorkspace({
     if(isShort && frqAdapter && !customCleanup){
       setScale=bindStemZoom(paper,toolsHost.querySelector('#mcq-zoom'),view.stemScale|| (view.zoom?1.8:1),storeCurrentView);
     }
-    // Mount floating calculator trigger
+    // Mount unified subject-specific tools trigger (merges calculator + periodic table + formula sheets)
+    const perQuestionCourse = (typeof questionCourse === 'function' && questionCourse(q))
+      || unitCourse(q?.lessonReference?.unit || q?.unitId || q?.libraryUnit)
+      || namedSubject(q?.course)
+      || ((course && course !== 'mixed' && course !== 'unknown') ? course : '');
     calculator.mount(toolsHost, {
       number: index + 1,
-      place: (panel) => footer.append(panel),
+      course: perQuestionCourse,
+      place: (panel) => {
+        if (panel.parentElement !== footer) footer.append(panel);
+      },
     });
 
     // Mode-dependent study tools:

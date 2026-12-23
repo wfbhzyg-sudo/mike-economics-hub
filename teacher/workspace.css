@@ -1038,3 +1038,13 @@ html[data-teacher-workspace=true] body{height:100%;overflow:hidden}
 .tw-page-heading h1{font-size:25px}
 .tw-page-heading p{display:none}
 }
+
+.bank-publish-dialog .assignment-settings > label:not(.tw-check) {display:grid;gap:6px;min-width:0;margin-block:8px}
+.bank-publish-dialog :is(select,input:not([type=checkbox],[type=radio]),textarea):focus {outline:2px solid #235980;outline-offset:-2px}
+dialog.bank-publish-dialog .tw-dialog-form :is(select,input:not([type=checkbox],[type=radio])) {height:44px;box-sizing:border-box;min-width:0;width:100%}
+@media (max-width:600px) {
+  .bank-publish-dialog .bank-paper-tools-bar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .bank-publish-dialog .bank-paper-tools-bar > span {grid-column:1/-1}
+  dialog.bank-publish-dialog .bank-paper-tools-bar button.tw-button.tw-small {height:44px;min-height:44px;padding-inline:4px}
+  .bank-publish-dialog .assignment-schedule > label {flex:1 1 100%}
+}

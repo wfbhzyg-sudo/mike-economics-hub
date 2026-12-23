@@ -430,3 +430,12 @@ body .recap-actions .study-controls > button {min-width:6em}
   .ui-undo-toast[data-paused]::before {animation-play-state:paused}
 }
 @keyframes undo-countdown {to {transform:scaleX(0)}}
+
+[data-mock-form] > :is(h2,output,button[type=submit]) {grid-column:1/-1}
+body form[data-mock-form] :is(button,summary,select,input:not([type=checkbox],[type=radio])) {min-height:44px;box-sizing:border-box}
+body form[data-mock-form] :is(button[type=submit],select) {height:44px}
+[data-mock-form] :is(select,input:not([type=checkbox],[type=radio])) {border:1px solid #c4d1da;border-radius:8px;background-color:white;color:#142e44;padding:6px 10px}
+:is([data-mock-form],.lib-publish,.compact-editor,.mcq-field-grid) :is(select,input:not([type=checkbox],[type=radio]),textarea):focus {
+  outline:2px solid #235980;
+  outline-offset:-2px;
+}

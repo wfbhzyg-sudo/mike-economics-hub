@@ -20,6 +20,8 @@
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' viewBox='0 0 11 7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' fill='none' stroke='%23475569' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     background-repeat:no-repeat;background-position:right 8px center;
   }
+  body[data-phone-shell] :is(#main,.tw-page,.homework-surface,dialog) :is([data-mock-form],.lib-publish,.bank-publish-dialog,.editor-policy,.mcq-field-grid) select:not([multiple]):not([size]),
+  body[data-phone-shell] dialog.bank-publish-dialog .tw-dialog-form select:not([multiple]):not([size]) {height:44px;min-height:44px}
   :is(.tw-page,#main) :is(.primary,.tw-primary){min-height:36px;padding:6px 13px;border-radius:8px;font-size:13px;font-weight:600}
   :is(.tw-page,#main) :is(.secondary,.tw-button:not(.tw-primary)){min-height:32px;padding:4px 10px;border-radius:7px;font-size:12.5px}
 
