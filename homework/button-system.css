@@ -1255,6 +1255,10 @@ html[data-ui-mode=phone] body[data-student-v2] #main #v2-filters select {
   }
   html:not([data-ui-mode=phone]) body > .tw-brand #teacher-name::after {display:none}
   html:not([data-ui-mode=phone]) body > .tw-brand #teacher-class-slot select {min-width:0!important;width:100%;box-sizing:border-box;padding-inline:5px!important}
+  /* The subject select can truncate. Reserve the full correction link and its touch target. */
+  html[data-ui-mode=phone] body[data-student-v2] > .brand .v2-context {
+    min-width:max-content;
+  }
   html[data-ui-mode=phone] body[data-student-v2] > .brand .v2-context > strong {
     flex-shrink:0;font-size:14px;max-width:4em;
   }
