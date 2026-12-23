@@ -187,7 +187,7 @@ function applyProfile(next,announce=false){
  launcherText.textContent=next.unread?'功能更新':'问问 Mike';launcher.setAttribute('aria-label',next.unread?'打开 Mike 学习伙伴，有新的功能更新':'打开 Mike 学习伙伴');
  launcher.classList.toggle('has-news',next.unread);updates.textContent=next.unread?'更新 ●':'更新';
  renderOutfit();
- if(section&&(!drawer.contains(ui.activeElement)||drawer.querySelector('[data-retry-profile]')))paintDrawer();
+ if(section&&section!=='memory'&&(!drawer.contains(ui.activeElement)||drawer.querySelector('[data-retry-profile]')))paintDrawer();
  if(unlocked){
    pendingUnlock=next.level;
    try{if(next.appearanceKey)localStorage.setItem('mike:unlock:'+next.appearanceKey,String(next.level));}catch{}
@@ -196,7 +196,48 @@ function applyProfile(next,announce=false){
 }
 document.addEventListener('notebook:request-profile',()=>{if(profile)document.dispatchEvent(new CustomEvent('mike:release-profile',{detail:{profile,csrf}}));});
 document.addEventListener('notebook:read-profile',e=>{if(profile)applyProfile({...profile,unread:e.detail.unread});});
+const memoryButton=document.createElement('button');
+memoryButton.type='button';memoryButton.textContent='学情记忆';
+memoryButton.onclick=()=>showDrawer('memory',memoryButton);
+function allowMemory(available){
+ if(available){if(!memoryButton.isConnected)$('[data-action=new]').after(memoryButton);}
+ else{
+   if(section==='memory')leaveDrawer();
+   memoryButton.remove();
+ }
+}
+function paintMemory(){
+ const version=scopeVersion;
+ drawer.innerHTML='<div class="mike-drawer-head"><h2>学情记忆</h2><button data-back>返回对话</button></div><div class="mike-memory"><p role="status"></p><div data-plans></div><button data-change hidden></button><p data-note></p></div>';
+ drawer.scrollTop=0;
+ const back=drawer.querySelector('[data-back]'),change=drawer.querySelector('[data-change]');
+ const note=drawer.querySelector('[data-note]'),plans=drawer.querySelector('[data-plans]'),notice=drawer.querySelector('[role=status]');
+ back.onclick=leaveDrawer;
+ async function refresh(enabled){
+   change.disabled=true;notice.textContent=enabled===undefined?'正在读取本课记录…':'正在更新…';
+   try{
+     const data=await api(modePath('companion/memory'),enabled===undefined?{}:{
+       method:'POST',body:JSON.stringify({enabled})});
+     if(version!==scopeVersion||section!=='memory'||!back.isConnected)return;
+     plans.replaceChildren();
+     notice.textContent=data.enabled?(data.items.length?'建议优先复习':'本课还没有可用的章节记录。'):'本课已关闭学情记忆。仍可正常提问。';
+     for(const item of data.items){
+       const card=document.createElement('article'),heading=document.createElement('h3'),reason=document.createElement('small'),tip=document.createElement('p');
+       heading.textContent=item.topic+' · '+item.title;reason.textContent=item.reason;tip.textContent=item.tip;
+       card.append(heading,reason,tip);plans.append(card);
+     }
+     change.textContent=data.enabled?'关闭并清除提问记忆':'开启本课学情记忆';
+     note.textContent=data.enabled?'参考近 180 天已出分作业、错题、订正、已交模考及最近 80 次可定位章节的提问。关闭后保留原成绩和对话。':'重新开启后会参考已有学情，提问记忆从头开始。';
+     change.onclick=()=>refresh(!data.enabled);
+   }catch{
+     plans.replaceChildren();notice.textContent='暂时无法确认记忆状态，请重试。';
+     change.textContent='重新读取';change.onclick=()=>refresh();
+   }finally{change.hidden=false;change.disabled=false;}
+ }
+ void refresh();
+}
 function paintDrawer(){
+ if(section==='memory'){paintMemory();return;}
  const p=profile;
  if(!p){
    drawer.innerHTML='<div class="mike-drawer-head"><h2>伙伴手册</h2><button data-back>返回对话</button></div><p role="status">暂未读取到账号的好感度。</p><button data-retry-profile>重新读取</button>';
@@ -248,7 +289,7 @@ async function updateLook(button,action){
  }
 }
 function leaveDrawer(){
- if(!section)return;section='';drawer.hidden=true;
+ if(!section)return;if(section==='memory')drawer.replaceChildren();section='';drawer.hidden=true;
  for(const node of panel.children)if(node!==drawer)node.inert=false;
  (returnFocus?.isConnected&&returnFocus.getClientRects().length?returnFocus:returnFocus?.closest('.mike-menu')?.querySelector('summary')||input).focus();
 }
@@ -295,7 +336,7 @@ let modeEpoch=0;
 async function refreshMode(){
  const epoch=++modeEpoch;
  if(!user||panel.hidden){setMode('learning');return;}
- try{const d=await api(modePath());if(epoch!==modeEpoch)return;
+ try{const d=await api(modePath());if(epoch!==modeEpoch)return;allowMemory(d.memoryAvailable);
    if(mode!==d.mode){setMode(d.mode);log.replaceChildren();for(const m of d.messages)showPastMessage(m);}
  }catch{}
 }
@@ -303,7 +344,7 @@ let scopeKey='',scopeVersion=0;
 function changeScope(){
  const next=modePath()+'|'+location.hash;
  if(next===scopeKey)return;
- scopeKey=next;++scopeVersion;++modeEpoch;++connectionId;++captureVersion;
+ allowMemory(false);scopeKey=next;++scopeVersion;++modeEpoch;++connectionId;++captureVersion;
  controller?.abort();controller=null;requestId=null;input.value='';input.readOnly=false;
  setScreenshot('');clearCitation();sentPictures.clear();log.replaceChildren();
  $('[data-action=stop]').hidden=true;$('.mike-attachments').inert=false;preview.inert=false;
@@ -426,7 +467,7 @@ async function api(path,options={}){
   }
   return response.json();
 }
-function setMode(value){mode=value;host.dataset.mode=value;$('.mike-mode').hidden=value!=='exam';$('.mike-mode').textContent='测验中 · 只提供操作帮助';$('#mike-context').disabled=value==='exam';$('.mike-attachments').hidden=value==='exam';$('.mike-clip').hidden=value==='exam';if(value==='exam'){captureVersion++;if(!controller)$('[type=submit]').disabled=false;setScreenshot('');clearCitation();}}
+function setMode(value){if(value==='exam')allowMemory(false);mode=value;host.dataset.mode=value;$('.mike-mode').hidden=value!=='exam';$('.mike-mode').textContent='测验中 · 只提供操作帮助';$('#mike-context').disabled=value==='exam';$('.mike-attachments').hidden=value==='exam';$('.mike-clip').hidden=value==='exam';if(value==='exam'){captureVersion++;if(!controller)$('[type=submit]').disabled=false;setScreenshot('');clearCitation();}}
 const nativeStudentMotion=()=>host.hasAttribute('data-student-workspace')&&CSS.supports('transition-behavior','allow-discrete');
 function animate(open){motion?.cancel();if(nativeStudentMotion()||matchMedia('(prefers-reduced-motion:reduce)').matches||$('#mike-motion').checked)return Promise.resolve();motion=panel.animate(open?[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(5px)'}],{duration:open?180:130,easing:'cubic-bezier(.2,.8,.2,1)'});return motion.finished.catch(()=>{})}
 const backgroundState=new Map();
@@ -454,13 +495,14 @@ let connectionId=0,connection='idle';
 const connectionAction=document.createElement('button');
 connectionAction.type='button';connectionAction.className='mike-connect-action';
 function clearIdentity(){
+  allowMemory(false);
   profile=null;savedOutfit=undefined;renderOutfit();sentPictures.clear();captureVersion++;
   setScreenshot('');clearCitation();log.replaceChildren();input.value='';
   $('#mike-context').checked=false;$('#mike-context-preview').hidden=true;
 }
 async function connect(showNews=false){
   const id=++connectionId,attachButtons=$('.mike-attachments').querySelectorAll('button');
-  connection='loading';$('[type=submit]').disabled=true;for(const b of attachButtons)b.disabled=true;
+  allowMemory(false);connection='loading';$('[type=submit]').disabled=true;for(const b of attachButtons)b.disabled=true;
   status.textContent='正在连接伙伴…';
   try{
     const me=await api('me');if(id!==connectionId)return;
@@ -468,7 +510,7 @@ async function connect(showNews=false){
     if(user&&user.id!==me.user.id)clearIdentity();
     csrf=me.csrf;user=me.user;void refreshOutfit();
     const d=await api(modePath());if(id!==connectionId)return;
-    showCourse(d.course);scopeKey=modePath()+'|'+location.hash;applyProfile(d.profile);setMode(d.mode);
+    allowMemory(d.memoryAvailable);showCourse(d.course);scopeKey=modePath()+'|'+location.hash;applyProfile(d.profile);setMode(d.mode);
     for(const b of attachButtons)b.disabled=false;
     if(!controller){
       log.replaceChildren();for(const m of d.messages)showPastMessage(m);
@@ -565,7 +607,10 @@ async function exerciseReply(payload,signal){
     throw Error('未收到完整回复，问题已保留。可以再次点击发送。');
   }finally{clearTimeout(timer);clearTimeout(deadline);signal.removeEventListener('abort',cancel);delivery.abort();}
 }
-form.onsubmit=async e=>{e.preventDefault();if(controller||connection!=='ready'||$('[type=submit]').disabled)return;if(citedPaper&&citedPaper!==questionPaper()){updateCitationLabel();status.textContent='题目已切换，请重新选择引用。';return;}const content=input.value.trim()||(screenshot?'请解释截图中的学科概念或页面操作。':'');if(!content)return;if(!user){status.textContent='请先登录后提问';return;}requestId||=crypto.randomUUID();controller=new AbortController();const send=$('[type=submit]'),stop=$('[data-action=stop]');send.disabled=true;input.readOnly=true;stop.hidden=false;captureVersion++;$('.mike-attachments').inert=true;preview.inert=true;host.dataset.state='responding';status.textContent='Mike 正在回答…';const question=message('user',content),answer=message('assistant','');answer.setAttribute('aria-live','off');let finished=false;
+form.onsubmit=async e=>{e.preventDefault();if(controller||connection!=='ready'||$('[type=submit]').disabled)return;if(citedPaper&&citedPaper!==questionPaper()){updateCitationLabel();status.textContent='题目已切换，请重新选择引用。';return;}const content=input.value.trim()||(screenshot?'请解释截图中的学科概念或页面操作。':'');if(!content)return;if(!user){status.textContent='请先登录后提问';return;}if(memoryButton.isConnected&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:查看我的学情|我的学情|学情记忆|我的复习建议|我(?:最近|现在)?(?:应该|该|要)?先?复习(?:什么|哪一章|哪些章节)|我(?:最近|之前)问过什么|根据我的(?:错题|学情)[，,]?我?该先?复习什么)[？?。！!]*$/.test(content)){
+   input.value='';requestId=null;void showDrawer('memory',input);return;
+ }
+ requestId||=crypto.randomUUID();controller=new AbortController();const send=$('[type=submit]'),stop=$('[data-action=stop]');send.disabled=true;input.readOnly=true;stop.hidden=false;captureVersion++;$('.mike-attachments').inert=true;preview.inert=true;host.dataset.state='responding';status.textContent='Mike 正在回答…';const question=message('user',content),answer=message('assistant','');answer.setAttribute('aria-live','off');let finished=false;
  const version=scopeVersion;const complete=d=>{if(scopeVersion!==version)return;if(d.screenshotUsed && screenshot){sentPictures.set(requestId,screenshot);if(sentPictures.size>5)sentPictures.delete(sentPictures.keys().next().value);const img=document.createElement('img');img.className='mike-sent-shot';img.alt='本次提问的截图';img.src=screenshot;question.append(img);}setScreenshot('');if(citedPaper)clearCitation();answer.textContent=d.reply;showReferences(answer,d.references);setMode(d.mode);finished=true;input.value='';requestId=null;status.textContent='回答完成';applyProfile(d.profile,true);if(d.contextUsed){const source=document.createElement('small');source.className='mike-source';source.textContent='参考：本次引用的内容';answer.after(source)}};
  const libraryTopic=location.hash.match(/^#library\/[a-z][a-z0-9-]*-unit-\d+\/(\d+\.\d+)(?:\/|$)/)?.[1];
  const payload={message:content,requestId,assessment:assessment(),course:pageCourse(),libraryTopic,questionId:questionPaper()?.dataset.companionQuestion||'',context:captured,...(screenshot?{screenshot}:{})};
@@ -704,7 +749,7 @@ async function loadAppearance(){
   clearTimeout(retryTimer);
   loadingAppearance=true;
   try{
-    const response=await fetch('/companion.css?v=sources-1223',{signal:AbortSignal.timeout(15000)});
+    const response=await fetch('/companion.css?v=memory-1223',{signal:AbortSignal.timeout(15000)});
     if(!response.ok||!response.headers.get('Content-Type')?.startsWith('text/css'))throw Error('Missing companion stylesheet');
     const css=await response.text();
     if(!css.trim())throw Error('Empty companion stylesheet');

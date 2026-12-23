@@ -51,7 +51,24 @@ export function economicsTopics(course){
 }
 
 // Short reviewed explanations for common misconceptions, subject to the same exercise review.
+// AP charts conventionally put price on the vertical axis. In particular,
+// do not improvise a slope formula while explaining a dimensionless ratio.
+const elasticityChecks={
+ contrast:'把斜率和弹性的式子并排写下，分别检查最后剩下哪些单位。',
+ transfer:'把电影票价从元换成角，分别检查价格变化量和价格变化率有何不同。',
+ recall:'遮住公式，用一句话说出分子和分母各在比较什么，再核对单位。',
+ revisit:'把商品的计量单位从千克改成克，检查同一笔销量变化的百分比。',
+ extend:'在同一条直线需求曲线上取两个点，比较起始价格和数量不同会怎样影响百分比。'
+};
+export function economicsCheck(course,plan){
+ return course==='micro'&&plan?.topic==='2.3'?elasticityChecks[plan.style]:'';
+}
 export function conceptNote(course,snippets,message){
+  if(course==='micro'&&snippets.some(s=>s.topic==='2.3')&&message.length<=65&&
+    /需求价格弹性|需求弹性|\bPED\b|price elasticity of demand/i.test(message)&&/单位|量纲/.test(message)&&
+    !/斜率|交叉|供给|收入|计算|举例|点弹性|中点|slope|[0-9]/i.test(message.replace(/topic\s*2\.3/i,''))){
+    return '需求价格弹性（price elasticity of demand, PED）没有单位。它用需求量变动的百分比除以价格变动的百分比。计算百分比时，数量变化与原数量的单位相消，价格变化与原价格的单位也相消，所以两者的比值是纯数。';
+  }
   if(course==='macro'&&snippets.some(s=>s.topic==='4.5')&&message.length<=60&&
     /名义利率|利率|持有货币的机会成本|持币机会成本|interest rate/i.test(message)&&/货币需求|\bMD\b|money demand/i.test(message)&&
     /怎么影响|如何影响|怎样影响|影响.*吗|怎么变|移动|平移|how.*affect/i.test(message)&&
