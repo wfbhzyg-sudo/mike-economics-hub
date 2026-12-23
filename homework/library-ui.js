@@ -275,7 +275,18 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   main.querySelectorAll('[data-release]').forEach(button=>button.addEventListener('click',()=>release(),{signal:events.signal}));
  }
  const error=e=>{if(!disposed)$('.lib-error').textContent=e.message;};
- async function getQuestions(withHistory=false){if(!questions||(withHistory&&questions.some(q=>!Array.isArray(q.assignmentHistory)))){questions=(await api('library/questions?unit='+unitId+(withHistory||['bank','preview'].includes(mode)?'&usage=1':'')+(cedCourse&&(mode==='progress'||previewRef?.collection==='progress')?'&paperScope=1':mode==='packs'||previewRef?.collection==='topic'?'&packScope=1':mode==='bank'?'&topicScope=1':''))).questions;}return questions;}
+ const courseExam=['english-lang','physics-c-em'].includes(group)&&(mode==='exams'||previewRef?.collection==='exam');
+ async function getQuestions(withHistory=false){
+  if(!questions||(withHistory&&questions.some(q=>!Array.isArray(q.assignmentHistory)))){
+   const usage=withHistory||['bank','preview'].includes(mode)?'&usage=1':'';
+   const scope=courseExam?'&examScope=1':
+    cedCourse&&(mode==='progress'||previewRef?.collection==='progress')?'&paperScope=1':
+    mode==='packs'||previewRef?.collection==='topic'?'&packScope=1':
+    mode==='bank'?'&topicScope=1':'';
+   questions=(await api('library/questions?unit='+unitId+usage+scope)).questions;
+  }
+  return questions;
+ }
  async function getSources(){if(!sources)sources=(await api('library/sources?unit='+unitId)).sources;return sources;}
  async function getAssessmentPacks(){if(!assessmentPacksCache){try{assessmentPacksCache=(await api('library/assessment-packs?unit='+encodeURIComponent(unitId))).packs||[];}catch{assessmentPacksCache=[];}}return assessmentPacksCache;}
  async function resolvedPacks(qs,collection){
