@@ -5,6 +5,7 @@ import {economicsTopics} from './companion-economics.mjs';
 // Providers produce topic descriptors, not database queries or model instructions.
 // Only the public, versioned vocabulary is cached. Re-evaluate releases each turn.
 const providers=new Map([['micro',economicsTopics],['macro',economicsTopics]]);
+export const supportsLessons=course=>providers.has(course);
 const indexes=new Map();
 const normalize=text=>String(text||'').normalize('NFKC').toLowerCase().replace(/[–—-]/g,' ').replace(/\s+/g,' ').trim();
 function labels(values){
@@ -22,6 +23,9 @@ function catalog(course){
     indexes.set(course,list);
   }
   return indexes.get(course);
+}
+export function courseTopics(course){
+  return supportsLessons(course)?catalog(course):[];
 }
 function match(text,phrase){
   if(!text.includes(phrase))return false;
@@ -83,7 +87,7 @@ export async function retrieveLesson({db,user,course,message,history=[],practice
   for(const {t,terms} of candidates){
     if(result.length>=(practice?1:2))break;
     const unit=units.find(u=>u?.id===t.unit);
-    if(unit?.type!=='library-unit'||unit.deletedAt||!studentCanReadUnit(unit,reader,releases))continue;
+    if(unit?.type!=='library-unit'||unit.draft||unit.deletedAt||!studentCanReadUnit(unit,reader,releases))continue;
     const topic=unit.topics?.find(v=>v.id===t.id);
     if(!topic)continue;
     const sources=t.materials(topic,unit.resources||[],practice);

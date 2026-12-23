@@ -11,6 +11,7 @@ RUN node scripts/stamp-workspace-modules.mjs && node scripts/bundle-homework.mjs
 
 FROM node:22-alpine
 WORKDIR /app
+RUN apk add --no-cache python3 poppler-utils tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-chi_sim
 ENV NODE_ENV=production
 ENV PORTAL_BENTO_ENABLED=1
 ENV STUDENT_CORRECTION_SUBMISSIONS_PAUSED=0
@@ -24,7 +25,8 @@ COPY --chown=node:node scripts/school-gpa ./scripts/school-gpa
 COPY --chown=node:node scripts/check-curriculum.mjs ./scripts/check-curriculum.mjs
 COPY --chown=node:node homework-server ./homework-server
 COPY --chown=node:node tests/subject-compatibility.test.mjs ./tests/subject-compatibility.test.mjs
-RUN node scripts/check-curriculum.mjs && node --test tests/subject-compatibility.test.mjs
+COPY --chown=node:node tests/tutor-materials.test.mjs ./tests/tutor-materials.test.mjs
+RUN node scripts/check-curriculum.mjs && TEST_TUTOR_OCR=1 node --test tests/subject-compatibility.test.mjs tests/tutor-materials.test.mjs
 COPY --chown=node:node auth ./auth
 COPY --from=student-assets --chown=node:node /build/teacher ./teacher
 COPY --chown=node:node scripts/stamp-workspace-styles.mjs ./scripts/stamp-workspace-styles.mjs

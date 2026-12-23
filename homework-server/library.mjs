@@ -133,12 +133,22 @@ async function publishPaper(a, user, students, c) {
  return a;
 }
 
-async function handle({req,res,route,method,user,json,availableClasses,availableStudents}){
+async function handle({req,res,route,method,user,json,availableClasses,availableStudents,body,rate}){
  if(route[0]!=='library')return false;
  const bdy=async()=>{try{return JSON.parse((await readBody(req,3*1024*1024)).toString())}catch(e){if(e.status)throw e;assert(false,'无法读取保存内容')}};
  const teacher=()=>requireTeacher(user);
  const query = new URL(req.url, 'http://local').searchParams;
  const requestedUnit = query.get('unit') || UNIT;
+ if(route[1]==='tutor-materials'){
+   teacher();
+   assert(method==='GET'||method==='POST','操作无效',405);
+   const unit=await unitFor(user,requestedUnit);
+   if(method==='POST')rate(req,'tutor-materials',30,user.id);
+   const {tutorMaterials}=await import('./tutor-materials.mjs');
+   json(res,await tutorMaterials({db,unit,user,classes:await availableClasses(),topic:query.get('topic'),
+     input:method==='POST'?await body(req,23*1024*1024):null}));
+   return true;
+ }
  if (route[1] === 'catalog' && method === 'GET') {
    const releases = user.role === 'teacher' ? [] : await db.list('library-release');
    const units = (await db.list('library-unit'))

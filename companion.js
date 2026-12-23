@@ -398,8 +398,20 @@ $('[data-action=zoom-shot]').onclick=e=>{const expanded=preview.classList.toggle
 $('[data-action=remove-shot]').onclick=()=>{captureVersion++;setScreenshot('');if(citedPaper)clearCitation();$('[type=submit]').disabled=false;status.textContent='已移除截图';};
 
 const sentPictures=new Map();
+function showReferences(el,refs){
+  if(!Array.isArray(refs)||!refs.length)return;
+  const box=document.createElement('div');
+  box.className='mike-references';
+  for(const {topic,label} of refs){
+    const row=document.createElement('small');
+    row.textContent='参考 · Topic '+topic+' · '+label;
+    box.append(row);
+  }
+  el.after(box);log.scrollTop=log.scrollHeight;
+}
 function showPastMessage(m){
   const el=message(m.role,m.content);
+  showReferences(el,m.references);
   if(!m.screenshotAttached)return;
   const url=sentPictures.get(m.requestId);
   if(url){const image=document.createElement('img');image.className='mike-sent-shot';image.alt='本次提问的截图';image.src=url;el.append(image);}
@@ -554,7 +566,7 @@ async function exerciseReply(payload,signal){
   }finally{clearTimeout(timer);clearTimeout(deadline);signal.removeEventListener('abort',cancel);delivery.abort();}
 }
 form.onsubmit=async e=>{e.preventDefault();if(controller||connection!=='ready'||$('[type=submit]').disabled)return;if(citedPaper&&citedPaper!==questionPaper()){updateCitationLabel();status.textContent='题目已切换，请重新选择引用。';return;}const content=input.value.trim()||(screenshot?'请解释截图中的学科概念或页面操作。':'');if(!content)return;if(!user){status.textContent='请先登录后提问';return;}requestId||=crypto.randomUUID();controller=new AbortController();const send=$('[type=submit]'),stop=$('[data-action=stop]');send.disabled=true;input.readOnly=true;stop.hidden=false;captureVersion++;$('.mike-attachments').inert=true;preview.inert=true;host.dataset.state='responding';status.textContent='Mike 正在回答…';const question=message('user',content),answer=message('assistant','');answer.setAttribute('aria-live','off');let finished=false;
- const version=scopeVersion;const complete=d=>{if(scopeVersion!==version)return;if(d.screenshotUsed && screenshot){sentPictures.set(requestId,screenshot);if(sentPictures.size>5)sentPictures.delete(sentPictures.keys().next().value);const img=document.createElement('img');img.className='mike-sent-shot';img.alt='本次提问的截图';img.src=screenshot;question.append(img);}setScreenshot('');if(citedPaper)clearCitation();answer.textContent=d.reply;setMode(d.mode);finished=true;input.value='';requestId=null;status.textContent='回答完成';applyProfile(d.profile,true);if(d.contextUsed){const source=document.createElement('small');source.className='mike-source';source.textContent='参考：本次引用的内容';answer.after(source)}};
+ const version=scopeVersion;const complete=d=>{if(scopeVersion!==version)return;if(d.screenshotUsed && screenshot){sentPictures.set(requestId,screenshot);if(sentPictures.size>5)sentPictures.delete(sentPictures.keys().next().value);const img=document.createElement('img');img.className='mike-sent-shot';img.alt='本次提问的截图';img.src=screenshot;question.append(img);}setScreenshot('');if(citedPaper)clearCitation();answer.textContent=d.reply;showReferences(answer,d.references);setMode(d.mode);finished=true;input.value='';requestId=null;status.textContent='回答完成';applyProfile(d.profile,true);if(d.contextUsed){const source=document.createElement('small');source.className='mike-source';source.textContent='参考：本次引用的内容';answer.after(source)}};
  const libraryTopic=location.hash.match(/^#library\/[a-z][a-z0-9-]*-unit-\d+\/(\d+\.\d+)(?:\/|$)/)?.[1];
  const payload={message:content,requestId,assessment:assessment(),course:pageCourse(),libraryTopic,questionId:questionPaper()?.dataset.companionQuestion||'',context:captured,...(screenshot?{screenshot}:{})};
  try{

@@ -475,7 +475,9 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
      available:'选择班级',locked:'已开放',empty:'暂无可用班级，请先在「班级与学生」中确认。',
      action:'确认开放',countLabel:n=>`新增开放 ${n} 个班级`
    });
-   openSheet('资料开放',`<form class="lib-publish access-form">
+   const ai=['micro','macro'].includes(group)&&!unitScope&&unit.topics.some(t=>t.id===topic.id);
+   const tabs=ai?'<div class="tutor-tabs"><button type="button" aria-pressed="true">单元开放</button><button type="button" data-tutor aria-pressed="false">AI 资料</button></div>':'';
+   openSheet('资料开放',`${tabs}<form class="lib-publish access-form">
      <div class="access-body">
        <div class="access-scope"><strong>${h(scope)}</strong>
          <p>开放本单元的课件、教材和自主模考题库。</p>
@@ -483,7 +485,8 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
        </div>
        ${picker.list}
      </div>${picker.footer}
-   </form>`,d=>{
+   </form>${ai?'<section class="tutor-pane" hidden><div role="status"></div><div data-list></div></section>':''}`,d=>{
+     materialPanel(d,{topic:topic.id,path:'library/tutor-materials?'+new URLSearchParams({unit:unitId,topic:topic.id}),api,post});
      bindAccessPicker(d.querySelector('form'),picker,async classIds=>{
        const {release:updated}=await post('library/release',{unitId,classIds});
        if(disposed)return;
@@ -690,4 +693,94 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
      content.prepend(more);
    }
  }else if(teacher&&mode==='preview'){if(!previewRef)throw Error('作业包入口已更新，请从作业包列表重新打开');const items=await resolvedPacks(await getQuestions(),previewRef.collection),item=items.find(p=>p.id===previewRef.id);if(!item){if(previewRef.collection==='topic'){toast('作业包已更新，请重新选择');go(route(topic.id,'packs'));return;}throw Error('作业包内容已更新，请返回列表重新选择');}await bank({ids:item.questionIds,topic:'',type:'',title:item.title,skillTopic:item.skillTopic,context:viewDetail,collection:previewRef.collection});}else if(teacher&&['packs','progress','exams'].includes(mode))await packs(mode==='packs'?'topic':mode==='exams'?'exam':'progress');else if(!teacher&&mode==='practice')await practice();else overview();}catch(e){error(e);}
+}
+
+
+// Keep the existing class picker mounted so opening the AI tab never resets its choices.
+function materialPanel(sheet,{topic,path,api,post}){
+ const tabs=sheet.querySelector('.tutor-tabs'),form=sheet.querySelector('.access-form'),pane=sheet.querySelector('.tutor-pane');
+ if(!tabs)return;
+ const body=pane.querySelector('[data-list]'),status=pane.querySelector('[role=status]');
+ let data,busy=false,preview,replace;
+ function notice(value){status.textContent=value;}
+ async function run(fn){
+   if(busy)return;
+   busy=true;body.inert=true;notice('');
+   try{await fn()}catch(e){notice(e.message)}
+   finally{busy=false;body.inert=false}
+ }
+ function list(){
+   preview=replace=null;
+   body.innerHTML=`<strong>Topic ${h(topic)}</strong>
+     <p>上传学生版资料。核对文字并选班后，相关片段会提供给 DeepSeek 用于答疑。</p>
+     <button type="button" data-add class="primary">上传资料</button>
+     <small>PDF、PPTX、DOCX、TXT · 16 MB 内 · 最多 120 页或段</small>
+     ${data.classes.length?'':'<p>请先在「单元开放」中开放同科班级。</p>'}
+     ${data.docs.map((doc,i)=>`<article><strong>${h(doc.name)}</strong>
+       <small>${doc.count} 页或段 · ${h(data.classes.filter(c=>doc.classIds.includes(c.id)).map(c=>c.name).join('、')||'当前无可见班级')}</small>
+       <div><button type="button" data-replace="${i}">替换</button><button type="button" data-drop="${i}">撤回</button></div></article>`).join('')}`;
+   body.querySelector('[data-add]').onclick=()=>choose();
+   body.querySelectorAll('[data-replace]').forEach(btn=>btn.onclick=()=>choose(data.docs[btn.dataset.replace]));
+   body.querySelectorAll('[data-drop]').forEach(btn=>btn.onclick=()=>{
+     const doc=data.docs[btn.dataset.drop],box=btn.parentElement;
+     box.innerHTML='<button type="button">取消</button><button type="button" class="primary">确认撤回</button>';
+     box.firstElementChild.onclick=list;
+     box.lastElementChild.onclick=()=>run(async()=>{
+       await post(path,{action:'withdraw',key:doc.id,version:doc.version});
+       await load('已撤回答疑资料');
+     });
+     box.firstElementChild.focus();
+   });
+ }
+ const choose=doc=>{
+   const file=document.createElement('input');
+   file.type='file';file.accept='.pdf,.pptx,.docx,.txt';
+   file.onchange=()=>run(async()=>{
+     const f=file.files[0];if(!f)return;
+     if(!f.size||f.size>16*1024*1024)throw Error('请选择 16 MB 以内的非空文件');
+     notice('正在解析，请稍候…');
+     const encoded=await new Promise((resolve,reject)=>{
+       const reader=new FileReader();
+       reader.onload=()=>resolve(reader.result.split(',')[1]);
+       reader.onerror=()=>reject(Error('无法读取文件'));
+       reader.readAsDataURL(f);
+     });
+     preview=await post(path,{action:'parse',name:f.name,data:encoded});
+     replace=doc;
+     renderPreview(f.name);
+   });
+   file.click();
+ };
+ function renderPreview(name){
+   const unit={docx:'段',txt:'行'}[preview.draft.format]||'页';
+   const omitted=preview.draft.pages.filter(p=>!p.text).length;
+   notice(omitted?'已跳过 '+omitted+' 页或段，请核对下方明细。':'');
+   body.innerHTML=`<strong>${h(name)} · Topic ${h(topic)}</strong>
+     ${replace?`<p>发布后将替换「${h(replace.name)}」</p>`:''}
+     <p>选择可供学生参考的内容。扫描文字需核对后勾选。</p>
+     <div class="tutor-preview">${preview.draft.pages.map(p=>p.reason?`<small>第 ${p.n} ${unit} · ${h(p.reason)}</small>`:
+       `<label><input type="checkbox" data-page value="${p.n}" ${p.ocr?'':'checked'}><span>第 ${p.n} ${unit}${p.ocr?' · 扫描识别':''}</span></label><p>${h(p.text)}</p>`).join('')}</div>
+     <strong>答疑班级</strong>${data.classes.map(c=>`<label><input type="checkbox" data-class value="${h(c.id)}" ${replace?.classIds.includes(c.id)?'checked':''}>${h(c.name)}</label>`).join('')||'<p>请先开放本单元的同科班级。</p>'}
+     <div><button type="button" data-back>返回</button><button type="button" data-confirm class="primary" disabled>确认发布</button></div>`;
+   const selected=selector=>[...body.querySelectorAll(selector+':checked')].map(e=>e.value);
+   const submit=body.querySelector('[data-confirm]');
+   const refresh=()=>{submit.disabled=!selected('[data-page]').length||!selected('[data-class]').length};
+   body.onchange=refresh;refresh();
+   body.querySelector('[data-back]').onclick=()=>{notice('');list()};
+   submit.onclick=()=>run(async()=>{
+     await post(path,{action:'publish',key:replace?.id,version:replace?.version,token:preview.token,draft:preview.draft,
+       pages:selected('[data-page]').map(Number),classIds:selected('[data-class]')});
+     await load('已更新本节 AI 答疑资料');
+   });
+   pane.scrollTop=0;
+ }
+ async function load(text){
+   data=await api(path);list();notice(text);
+ }
+ tabs.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
+   const show=btn.hasAttribute('data-tutor');
+   for(const el of tabs.children)el.setAttribute('aria-pressed',String(el===btn));
+   form.hidden=show;pane.hidden=!show;
+   if(show&&!data)run(async()=>{notice('正在读取…');await load('')});
+ });
 }

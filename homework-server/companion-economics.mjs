@@ -13,7 +13,7 @@ const aliases={
   },
   micro:{
     '1.3':['PPC','PPF'],'2.3':['PED','弹性和斜率','需求弹性','elastic','total revenue'],
-    '2.4':['PES'],'2.5':['XED','YED'],'2.8':['price ceiling','price floor','税负'],
+    '2.4':['PES'],'2.5':['XED','YED'],'2.8':['price ceiling','price floor','限价','价格上限','价格下限','税负'],
     '3.2':['ATC','AVC','AFC','边际成本'],'3.6':['停产','shut down','shutdown'],
     '4.5':['payoff matrix','博弈论','Nash equilibrium'],'5.3':['MRP','MRC'],'6.2':['负外部性','正外部性','社会成本']
   }
@@ -30,7 +30,9 @@ export function economicsTopics(course){
     const tags=lesson.examples.flatMap(e=>[e.term,e.translation]).filter(Boolean);
     const title=lesson.titleZh.split(/[：:]/)[0];
     const keywords=[lesson.titleEn,title,...(aliases[course][id]||[])];
-    return {unit,id,title,terms,keywords,tags,materials(topic,resources,practice){
+    const locations={handout:'学生教材 · 第 '+[...new Set(source.pages)].join('–')+' 页',
+      slides:'互动课件 · 第 '+source.slide+' 页',bookself:'Bookself · '+source.chapter,focus:'学习重点',definitions:'核心术语'};
+    return {unit,id,title,terms,keywords,tags,locations,materials(topic,resources,practice){
       const data={};
       const available=kind=>resources.filter(r=>r.kind===kind&&r.audience==='class'&&(!r.topicId||r.topicId===id));
       const textbook=available('textbook').some(r=>['course-file-'+book,'unit2-file-'+book].includes(r.fileId));
