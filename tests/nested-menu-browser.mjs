@@ -45,6 +45,19 @@ async function check(browser, width, height, touch) {
   try{
     await page.goto(origin+'/homework/#assignments');
     const filters='[popovertarget=v2-filters]';
+    const inline=await page.evaluate(()=>innerWidth>=960&&document.documentElement.dataset.uiMode!=='phone');
+    await first('#v2-filters').waitFor({state:'attached'});
+    assert.equal(await first(filters).isVisible(),!inline);
+    if(inline){
+      await first('#assignment-category').focus();
+      await page.setViewportSize({width:959,height});await settle();
+      await first(filters+':focus').waitFor();
+      await press(filters);
+      await panel('#v2-filters:popover-open','narrow',filters);
+      await first('#assignment-category').focus();
+      await page.setViewportSize({width,height});await settle();
+      await first('#assignment-category:focus').waitFor();
+    }else{
     await press(filters);
     await panel('#v2-filters:popover-open','filters',filters);
     if(width===390){
@@ -53,6 +66,7 @@ async function check(browser, width, height, touch) {
       await page.setViewportSize({width,height});await settle();
     }
     await escape();
+    }
     await press('[data-filter=done]');
     const card='.assignment-card[data-state=done] footer a.primary';
     await press(card);
@@ -85,12 +99,10 @@ async function check(browser, width, height, touch) {
     await focused('[data-whole-paper]');
     await press('.cb-dialog [data-close]');
     await focused(upload);
-    if(compact)await press(extra);
     await press(batch);
     assert.equal(await first(batch).getAttribute('aria-pressed'),'true');
-    if(compact)await press(extra);
     await press('[data-cancel-pick]');
-    await focused(compact?extra:batch);
+    await focused(batch);
     assert.equal(await first(batch).getAttribute('aria-pressed'),'false');
     if(compact){
       await press(extra);
@@ -114,13 +126,19 @@ async function check(browser, width, height, touch) {
       await press('#more-menu [data-close]');await focused('.teacher-dock-more');
     }
     const settings='.class-settings > summary';
-    await press(settings);await panel('.tw-class-menu','class',settings);
-    await escape();await focused(settings);
-    await press(settings);await press('[data-rename]');
+    const wideClass=await page.evaluate(()=>innerWidth>=960&&document.documentElement.dataset.uiMode!=='phone');
+    assert.equal(await first(settings).isVisible(),!wideClass);
+    if(!wideClass){
+      await press(settings);await panel('.tw-class-menu','class',settings);
+      await escape();await focused(settings);
+      await press(settings);
+    }
+    const rename=wideClass?'.tw-class-inline-actions [data-rename]':'.tw-class-menu [data-rename]';
+    await press(rename);
     await panel('.ui-decision[open]','rename');
-    await press('.ui-decision [value=cancel]');await focused(settings);
+    await press('.ui-decision [value=cancel]');await focused(wideClass?rename:settings);
     await press('[data-manage]');await panel('#account-drawer[open]','account');
-    await press('details:has(> #account-detach) > summary');
+    assert.ok(await first('#account-detach').isVisible());
     await press('#account-detach');await panel('.ui-decision[open]','detach');
     await press('.ui-decision [value=cancel]');await focused('#account-detach');
     await press('.tw-drawer-head [data-close-account]');await focused('[data-manage]');

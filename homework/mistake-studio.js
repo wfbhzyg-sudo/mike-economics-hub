@@ -171,7 +171,7 @@ export function mountStudio({root,m,h,form,state,queue,index,route,go,toast,refe
   heading.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>pane(b.dataset.pane));
   preview.onclick=()=>root.hasAttribute('data-folded')?collapse.click():preview.setAttribute('aria-expanded',String(root.toggleAttribute('data-peek')));
   pane(mode==='edit'?'edit':'question');
-  const phone=matchMedia('(max-width:767px)');
+  let compact;
   const actions=$('.correction-save-actions'),prev=$('[data-correction-nav=prev]');
   const save=document.createElement('button');
   save.type='button';save.textContent='仅保存草稿';save.dataset.saveDraft='';
@@ -207,7 +207,7 @@ export function mountStudio({root,m,h,form,state,queue,index,route,go,toast,refe
     $('.vc-tools').before(letters);
     letters.dataset.label=m.choiceMode==='multiple'?'重选答案（多选）':'重选答案';
   }
-  modes.after(noteButton);
+  tools.insertBefore(noteButton,tools.querySelector('[data-open-student-mike]')||draft);
   const field=form.elements.correction;
   const counter=document.createElement('small');
   counter.className='v3-count';(form.querySelector('.frq-parts [role=group]')||field.parentElement).append(counter);
@@ -270,7 +270,7 @@ export function mountStudio({root,m,h,form,state,queue,index,route,go,toast,refe
     hint.id='correction-choice-hint';
     letters.setAttribute('aria-describedby',hint.id);
     if(!letters.querySelector('[aria-checked=true],:checked'))hint.textContent='请先选择订正选项';
-    letters.after(hint);
+    letters.append(hint);
     form.addEventListener('click',e=>{
       if(!e.target.closest('[data-correction-save][data-needs-choice]'))return;
       e.preventDefault();pane('edit');hint.textContent='请先在上方选择一个答案，再提交订正。';
@@ -355,19 +355,22 @@ export function mountStudio({root,m,h,form,state,queue,index,route,go,toast,refe
   document.addEventListener('keydown',shortcut);
 
   function adapt(){
-    if(phone.matches){
+    if(!root.clientWidth || compact===(root.clientWidth<768))return;
+    compact=root.clientWidth<768;
+    if(compact){
       tools.popover='auto';tools.append(save,noteButton);back.textContent='←';back.setAttribute('aria-label','返回错题本');
     }else{
-      tools.removeAttribute('popover');nextButton.after(save);modes.after(noteButton);back.textContent='← 错题本';
+      tools.removeAttribute('popover');nextButton.after(save);tools.insertBefore(noteButton,tools.querySelector('[data-open-student-mike]')||draft);back.textContent='← 错题本';
     }
     if(source()){
       const origin=source(),label=origin.receipt?'回执':origin.from.startsWith('#mistakes/books')?'错题册':origin.from.startsWith('#mistakes/bookmarks')?'书签':origin.from.startsWith('#result')?'原卷':'上一页';
-      back.textContent=phone.matches?'←':'← '+label;back.setAttribute('aria-label','返回'+label);
+      back.textContent=compact?'←':'← '+label;back.setAttribute('aria-label','返回'+label);
     }
-    if(phone.matches||queue.length>8)$('#v3-jump').popover='auto';
+    if(compact||queue.length>8)$('#v3-jump').popover='auto';
     else $('#v3-jump').removeAttribute('popover');
   }
-  phone.addEventListener('change',adapt);adapt();
+  const studioSize=new ResizeObserver(adapt);
+  studioSize.observe(root);adapt();
   if(back.tagName==='A')back.onclick=async e=>{
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
     e.preventDefault();
@@ -388,7 +391,7 @@ export function mountStudio({root,m,h,form,state,queue,index,route,go,toast,refe
     badge.textContent='原得分 '+score(m)+' · '+status(m);
     refreshHint();
   },destroy(){
-    review.close();observer.disconnect();phone.removeEventListener('change',adapt);
+    review.close();observer.disconnect();studioSize.disconnect();
     document.removeEventListener('keydown',shortcut);delete document.body.dataset.correctionActive;
   }};
 }

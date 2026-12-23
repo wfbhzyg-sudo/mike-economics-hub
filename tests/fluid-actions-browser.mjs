@@ -33,9 +33,9 @@ for(const engine of ['chromium','webkit']){
     const label=s+' '+JSON.stringify(rects);
     assert.ok(rects.length>=min,label);
     for(const [i,[x,y,w,h,overflow]] of rects.entries()){
-     assert.ok(x>=-1&&x+w<=page.viewportSize().width+1&&h>=39&&overflow<=2,label);
+     assert.ok(x>=-1&&x+w<=page.viewportSize().width+1&&h>=(touch?44:34)&&overflow<=2,label);
      for(const [u,v,a,c] of rects.slice(0,i)){
-      assert.ok(Math.abs(a-w)<2&&Math.abs(c-h)<2,label);
+      assert.ok((!s.includes('tabs')&&!s.includes('data-filter')||Math.abs(a-w)<2)&&Math.abs(c-h)<2,label);
       assert.ok(x+w<=u+1||u+a<=x+1||y+h<=v+1||v+c<=y+1,label);
      }
     }

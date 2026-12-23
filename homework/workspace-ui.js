@@ -461,7 +461,7 @@ export function createWorkspaceUI(ctx) {
     const statusControl=t?`<label class="assignment-status-filter"><select id="assignment-status" aria-label="作业状态">${filters.map(([v,label])=>`<option value="${v}" data-status-label="${label}" ${state.assignmentFilter===v?"selected":""}>${label}</option>`).join("")}</select></label>`:assignmentFilters(filters,'作业状态',state.assignmentFilter,'filter',true);
     const toolbar=t?`<div class="assignment-toolbar teacher-filters">${statusControl}
       <div class="assignment-search-controls">${classField}${categoryFilter}${searchField}
-        <details class="teacher-filter-menu"><summary>筛选与排序</summary><div class="filter-panel">${courseField}<label><span>${sortLabel}</span>${sortControl}</label></div></details>
+        <details class="teacher-filter-menu"><summary>筛选与排序</summary><div class="filter-panel">${courseField}<label><span class="sr-only">${sortLabel}</span>${sortControl}</label></div></details>
       </div></div>`:`<div class="v2-toolbar">${statusControl}
       ${searchField}<button type="button" popovertarget="v2-filters">筛选</button>
       <div id="v2-filters" popover="auto">${categoryFilter}
@@ -485,7 +485,29 @@ export function createWorkspaceUI(ctx) {
       }
       const anchor=main.querySelector('[popovertarget="v2-filters"]');
       const filters=main.querySelector('#v2-filters');
-      unbindFilters=bindActionMenu(anchor,filters,224);
+      const wideFilters=matchMedia('(min-width:960px)');
+      let lastFilter;
+      const rememberFilter=e=>{
+        lastFilter=filters.contains(e.target)||e.target===anchor?e.target:null;
+      };
+      const forgetFilter=()=>{lastFilter=null;};
+      document.addEventListener('focusin',rememberFilter);
+      document.addEventListener('pointerdown',forgetFilter,true);
+      const syncFilters=()=>{
+        const inline=wideFilters.matches&&document.documentElement.dataset.uiMode!=='phone';
+        if(inline===!filters.hasAttribute('popover'))return;
+        const from=lastFilter;
+        if(filters.matches(':popover-open'))filters.hidePopover();
+        if(inline)filters.removeAttribute('popover');
+        else filters.setAttribute('popover','auto');
+        if(from)(inline?(from===anchor?filters.querySelector('select'):from):anchor)?.focus({preventScroll:true});
+      };
+      syncFilters();
+      wideFilters.addEventListener('change',syncFilters);
+      const modeObserver=new MutationObserver(syncFilters);
+      modeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-ui-mode']});
+      const stopMenu=bindActionMenu(anchor,filters,224);
+      unbindFilters=()=>{document.removeEventListener('focusin',rememberFilter);document.removeEventListener('pointerdown',forgetFilter,true);wideFilters.removeEventListener('change',syncFilters);modeObserver.disconnect();stopMenu?.();};
     }
     if(!t)main.querySelector('[data-subject-switch]')?.setAttribute('data-phone-tools','');
     let closePreview, pendingSummary;
@@ -514,8 +536,10 @@ export function createWorkspaceUI(ctx) {
     if(!t){
       $('[data-reset-category]').onclick=()=>{
         setCategory('');studentOrder.value=publishOrder='desc';
-        $('#v2-filters').hidePopover();draw();
-        $('[popovertarget="v2-filters"]').focus({preventScroll:true});
+        const v2f=$('#v2-filters');if(v2f?.matches?.(':popover-open'))v2f.hidePopover();
+        draw();
+        const trig=$('[popovertarget="v2-filters"]');
+        (trig?.offsetParent?trig:categoryPicker)?.focus({preventScroll:true});
       };
     }
     const search=$("#assignment-search");
@@ -545,9 +569,13 @@ export function createWorkspaceUI(ctx) {
         ...(!ctx.placeClassControl&&classControl?[classControl.closest('label')]:[]),
         categoryPicker.closest('label'),
       ];
+      const extraFields=[...originalMenu.querySelector('.filter-panel').children];
+      const promoteExtra=fields.length+extraFields.length<=3;
       sharedFilters=mountWorkspaceFilters(toolbar,{
-        primary:fields,search:search.closest('label'),
-        extra:[...originalMenu.querySelector('.filter-panel').children],conditions,
+        primary:promoteExtra?[...fields,...extraFields]:fields,
+        search:search.closest('label'),
+        extra:promoteExtra?[]:extraFields,
+        conditions,
       });
       toolbar.querySelector('.assignment-search-controls').remove();
     }
@@ -656,7 +684,7 @@ export function createWorkspaceUI(ctx) {
         const draft=state.assignmentFilter==='draft';
         sortPicker.closest('label').hidden=draft;
         const menu=main.querySelector('.ui-filter-more');
-        menu.hidden=draft&&(!picker||picker.disabled);
+        if(menu)menu.hidden=draft&&(!picker||picker.disabled);
       }
       const rows = t || state.assignmentFilter === 'draft' ? filtered : byPublication(filtered, publishOrder==='priority'?'desc':publishOrder);
       $("#assignment-count").textContent = `${rows.length+mockCount} 份作业`;

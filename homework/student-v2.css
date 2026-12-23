@@ -2198,6 +2198,7 @@ html[data-ui-mode="tablet"] body[data-student-v2] .correction-workspace {
 /* Explicit Phone mode when manually selected via Account Menu on a wider screen */
 html[data-ui-mode="phone"] body[data-student-v2] {
   --rail: 0px;
+  --top: 50px;
   --foot: calc(60px + env(safe-area-inset-bottom));
   grid-template-columns: minmax(0, 1fr) !important;
   grid-template-areas: "head" "live" "body" "rail" !important;
@@ -2245,10 +2246,10 @@ html[data-ui-mode="phone"] body[data-student-v2] > .brand #account:not([hidden])
 html[data-ui-mode="phone"] body[data-phone-shell="student"][data-student-v2] > .brand > #account:not([hidden]) {
   display: grid !important;
   position: relative !important;
-  min-width: var(--cmd-height) !important;
-  width: var(--cmd-height) !important;
-  height: var(--cmd-height) !important;
-  min-height: var(--cmd-height) !important;
+  min-width: 32px !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
   background: var(--navy) !important;
   border: 0 !important;
   margin: 0 !important;
@@ -2918,3 +2919,26 @@ body[data-student-v2] .loading-files .file-list:empty {
     linear-gradient(#e7eef4,#e7eef4) 18px 92px / 46% 12px no-repeat,#f7f9fb;
 }
 body[data-student-v2] .v3-host > .correction-loading {min-height:clamp(14rem,48vh,36rem)}
+
+/* Desktop/Tablet inline category + sort filters (phone keeps popover button) & clean account spacing */
+@media (min-width:960px) {
+  html:not([data-ui-mode="phone"]) body[data-student-v2] #main .v2-toolbar > [popovertarget="v2-filters"] {display:none!important}
+  html:not([data-ui-mode="phone"]) body[data-student-v2] #main .v2-toolbar > #v2-filters {
+    display:inline-flex!important;position:static!important;inset:auto!important;margin:0!important;
+    padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+    align-items:center;gap:8px;width:auto!important;max-width:none!important;overflow:visible!important;
+  }
+  html:not([data-ui-mode="phone"]) body[data-student-v2] #main .v2-toolbar > #v2-filters > .assignment-category-filter {margin:0}
+  html:not([data-ui-mode="phone"]) body[data-student-v2] #main .v2-toolbar > #v2-filters select {
+    min-height:var(--cmd-height,36px)!important;height:var(--cmd-height,36px)!important;
+    min-width:112px;width:auto!important;
+    border:1px solid var(--rule);border-radius:var(--cmd-radius,8px);padding:0 30px 0 12px;
+    background:#ffffff;color:var(--navy);font-size:13.5px;font-weight:550;
+  }
+  html:not([data-ui-mode="phone"]) body[data-student-v2] #main .v2-toolbar > #v2-filters > [data-reset-category] {display:none!important}
+  html:not([data-ui-mode="phone"]) body[data-student-v2] #main .v2-toolbar:has(> [popovertarget="v2-filters"][data-active]) > #v2-filters > [data-reset-category] {
+    display:inline-flex!important;min-height:var(--cmd-height,36px)!important;padding:0 11px;font-size:13px;
+  }
+}
+body[data-student-v2] #main .account-security-actions {margin-top:16px;display:flex;flex-wrap:wrap;gap:10px}
+body[data-student-v2] #main .account-security-actions a.secondary {display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;text-decoration:none}

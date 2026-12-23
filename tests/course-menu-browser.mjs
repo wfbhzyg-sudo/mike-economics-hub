@@ -16,7 +16,7 @@ async function run(browser,width,height){
   const hasSpace=async selector=>{
     const bad=await $(selector).evaluateAll(nodes=>nodes.filter(el=>{
       const r=el.getBoundingClientRect();
-      return r.x< -1||r.right>innerWidth+1||r.height<39||el.scrollWidth>el.clientWidth+1;
+      return r.x< -1||r.right>innerWidth+1||r.height<(matchMedia('(pointer:coarse)').matches?44:34)||el.scrollWidth>el.clientWidth+1;
     }).map(el=>[el.className,el.getBoundingClientRect().toJSON(),el.scrollWidth]));
     assert.deepEqual(bad,[],selector+' '+JSON.stringify(bad));
   };

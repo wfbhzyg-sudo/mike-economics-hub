@@ -44,9 +44,14 @@ function topicScroll(rail){
  };
  rail.addEventListener('focusin',e=>reveal(e.target));
  rail.addEventListener('scroll',edges,{passive:true});
- const observer=new ResizeObserver(layout);
+ // Changing overflow padding during a ResizeObserver delivery resizes this same rail.
+ let frame;
+ const observer=new ResizeObserver(()=>{
+   cancelAnimationFrame(frame);
+   frame=requestAnimationFrame(layout);
+ });
  observer.observe(rail);
- return {layout,destroy(){observer.disconnect();}};
+ return {layout,destroy(){observer.disconnect();cancelAnimationFrame(frame);}};
 }
 
 export function mountMistakeDesk(ctx,{onRefresh,currentTopic,selectTopic}){
