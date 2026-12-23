@@ -745,10 +745,6 @@ html{-webkit-text-size-adjust:100%;scroll-padding-bottom:100px}
 .bank-filters,.bank-cart,.bank-results{background:#fbfcf9;border:1px solid var(--tw-line);border-radius:10px}
 .bank-filters{padding:14px;font-size:13px}
 .bank-filters summary{display:none}
-.bank-seg{display:flex;flex-wrap:wrap;gap:4px}
-.bank-seg button{border:1px solid transparent;background:transparent;border-radius:6px;padding:5px 8px;font:inherit;color:#495a50;cursor:pointer}
-.bank-seg button:hover{background:#eef2ed}
-.bank-seg button.is-active{background:#e2ece4;border-color:#c5d6ca;color:#23513b;font-weight:600}
 .bank-unit{display:flex;align-items:center;gap:7px;padding:4px 0;color:#35483d;cursor:pointer}
 .bank-unit input{width:14px;height:14px;accent-color:#2f6b52}
 .bank-unit span{flex:1;line-height:1.35}
@@ -844,8 +840,6 @@ body[data-section="bank"] #mobile-navigation{padding-right:8px}
 /* Keep filters and actions in view while the data moves within its panel. */
 .bank-workspace-filters{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 12px;margin-bottom:12px;border:1px solid var(--tw-line);border-radius:9px;background:#fff}
 .bank-workspace-filters select{min-width:0;max-width:min(100%,270px);min-height:36px;border:1px solid var(--tw-line);border-radius:6px;background:#fff;color:var(--tw-ink);font:inherit;padding:4px 8px}
-.bank-workspace-filters .bank-seg{background:#eef3f7}
-.bank-workspace-filters .bank-seg button.is-active{color:#164e76;background:#fff;border-color:#cbdbe8}
 .bank-workspace-filters [data-bank-reset]{margin-inline-start:auto}
 .bank-workspace-layout{grid-template-columns:minmax(0,1fr) minmax(225px,29%);align-items:start}
 .bank-workspace-layout .bank-results,.bank-workspace-layout .bank-cart{border:1px solid var(--tw-line);background:white;border-radius:9px}
@@ -888,7 +882,6 @@ body[data-section="bank"] #mobile-navigation{padding-right:8px}
  .bank-head:has(+.bank-workspace-filters) .bank-head-actions #bank-publish{display:none}
  .bank-workspace-filters{gap:6px;padding:8px}
  .bank-workspace-filters select{min-height:44px;max-width:100%}
- .bank-workspace-filters .bank-seg button{min-height:40px}
  .bank-workspace-layout .bank-search input{order:0;flex-basis:100%}
  .bank-workspace-layout .bank-list{max-height:none;overflow:visible;scrollbar-gutter:auto}
  .bank-workspace-layout{padding-bottom:52px}
@@ -932,9 +925,6 @@ body[data-section="bank"] #mobile-navigation{padding-right:8px}
 @media (min-width: 761px) { .class-roster-scroll :is(th,td):first-child { padding-inline-start: 16px; } }
 
 /* Keep the question and its preview one reading target, separate from selection. */
-.bank-head .bank-seg{display:inline-flex;width:auto;flex:0 1 auto;max-width:100%;border-radius:7px;background:#edf3f7}
-.bank-head .bank-seg button{white-space:nowrap}
-.bank-head .bank-seg button.is-active{background:#fff;color:#173f60;border-color:#cedce7}
 .bank-workspace-layout .bank-row{grid-template-columns:34px minmax(0,1fr) auto}
 .bank-row-preview{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;min-width:0;min-height:44px;padding:0;text-align:start;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
 .bank-row-preview .bank-thumb img{object-fit:contain;background:white}
@@ -958,7 +948,6 @@ body[data-section="bank"] #mobile-navigation{padding-right:8px}
 .bank-preview-scroll [data-page-view]:not(:empty){margin-top:10px}
 @media(max-width:900px){
  .bank-head{flex-direction:row;align-items:center;justify-content:space-between;margin-bottom:5px}
- .bank-head .bank-seg button{min-height:42px;padding-inline:8px}
  #bank-filter-anchor{display:none}
  .bank-workspace-layout .bank-results{padding:8px}
  .bank-workspace-layout .bank-search{position:sticky;top:0;z-index:4;background:white;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;margin-bottom:4px}
@@ -1049,12 +1038,99 @@ html[data-teacher-workspace=true] body{height:100dvh;overflow:hidden}
 .tw-page-heading p{display:none}
 }
 
-/* Keep the first question reachable with the expanded course catalogue. */
-@media (max-width: 760px) {
-  html[data-ui-mode] body[data-section="bank"] #bank-filter-anchor .bank-seg:has(> [data-bank-course]:nth-child(9)) {
-    max-height: 76px !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain;
-    align-content: start;
-  }
+/* The trigger occupies one stable slot even when a course has a long name. */
+#bank-filter-anchor .bank-subject {
+  grid-column: 1 / -1;
+  --subject-height: 44px;
+  flex: none;
+  width: clamp(168px, 15vw, 196px);
+  min-width: 0;
+  color: var(--ui-ink, #193951);
+}
+html[data-ui-mode="desktop"] #bank-filter-anchor .bank-subject {--subject-height: 40px}
+html[data-ui-mode="phone"] #bank-filter-anchor .bank-subject {width: 100%}
+#bank-filter-anchor .bank-subject > summary,
+#bank-filter-anchor span.bank-subject {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  min-height: var(--subject-height) !important;
+  height: auto !important;
+  box-sizing: border-box;
+  font-size: 14px;
+  font-weight: 600;
+}
+#bank-filter-anchor .bank-subject > summary {
+  list-style: none;
+  cursor: pointer;
+  background: var(--ui-surface, #fff);
+  border: 1px solid var(--ui-line-strong, #cbd5e1);
+  border-radius: 8px;
+}
+#bank-filter-anchor .bank-subject > summary::-webkit-details-marker {display:none}
+#bank-filter-anchor .bank-subject > summary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+#bank-filter-anchor .bank-subject > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+#bank-filter-anchor .bank-subject[open] > summary {border-color: var(--ui-primary, #205080)}
+#bank-filter-anchor .bank-subject[open] > summary::after {transform: translateY(2px) rotate(225deg)}
+#bank-filter-anchor .bank-subject-list {
+  box-sizing: border-box;
+  padding: 5px;
+  border: 1px solid var(--ui-line-strong, #cbd5e1);
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  box-shadow: 0 8px 24px #1a344d24;
+  overscroll-behavior: contain;
+}
+#bank-filter-anchor .bank-subject-list:has(> :nth-child(10)) {
+  /* Leave a partial next option visible, within the popover viewport limit. */
+  height: calc(8.5 * var(--subject-height) + 12px);
+}
+#bank-filter-anchor .bank-subject-list:not([data-positioned]) {display:none}
+#bank-filter-anchor .bank-subject-list > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--subject-height) !important;
+  height: auto !important;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+#bank-filter-anchor .bank-subject-list > button:hover {background:#f1f5f9}
+#bank-filter-anchor .bank-subject-list > [aria-pressed=true] {
+  background:#e8f1fa;
+  color:#174a74;
+  font-weight:600;
+}
+#bank-filter-anchor .bank-subject-list > [aria-pressed=true]::after {
+  content:"";
+  flex:none;
+  width:5px;
+  height:10px;
+  border:solid currentColor;
+  border-width:0 2px 2px 0;
+  transform:rotate(45deg);
 }
