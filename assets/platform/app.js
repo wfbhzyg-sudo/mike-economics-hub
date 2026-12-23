@@ -79,15 +79,17 @@ $('roster').oninput=resetReview;
 $('roster').onsubmit=async e=>{
  e.preventDefault();resetReview();const form=e.currentTarget,b=form.querySelector('button'),source=form.elements.list.value,classId=form.elements.classId.value;b.disabled=true;
  try{const rows=source.trim().split(/\r?\n/).filter(x=>x.trim()).map(line=>{
-  const fields=line.trim().split(/[,，\t]/).map(s=>s.trim());if(fields.length!==2&&fields.length!==3)throw Error('每行须包含用户名和姓名，可另加学校编号');return {username:fields[0],name:fields[1],schoolId:fields[2]};
+  const fields=line.trim().split(/[,，\t]/).map(s=>s.trim());if(fields.length===1)return {name:fields[0]};
+  if(fields.length!==2&&fields.length!==3)throw Error('新账号只填姓名，已有账号请填用户名和姓名，可另加学校编号');
+  return {username:fields[0],name:fields[1],schoolId:fields[2]};
  });const data=await request('preview',{classId,rows});if(form.elements.list.value!==source||form.elements.classId.value!==classId)return;
  table(data.rows);review={classId,rows:data.rows};$('apply').hidden=data.rows.some(x=>x.status==='conflict')||data.rows.every(x=>x.status==='enrolled');
- $('roster-status').textContent=data.rows.some(x=>x.status==='conflict')?'请核对有冲突的账号，再次核对名单。':'已核对 '+data.rows.length+' 人';
+ $('roster-status').textContent=data.rows.some(x=>x.status==='conflict')?'姓名或拼音有冲突。复用账号请核对用户名、姓名或已绑定的学校编号。':'已核对 '+data.rows.length+' 人';
  }catch(err){$('roster-status').textContent=err.message;}finally{b.disabled=false;}
 };
 $('apply').onclick=async()=>{
  if(!review)return;const b=$('apply'),fields=$('roster').elements;for(const el of fields)el.disabled=true;b.disabled=true;
- try{const result=await request('enroll',review);review=null;b.hidden=true;table(result.rows);$('roster-status').textContent='已导入。新账号初始密码仅显示一次，请单独交付。';}
+ try{const result=await request('enroll',review);review=null;b.hidden=true;table(result.rows);$('roster-status').textContent=result.rows.some(r=>r.password)?'已导入。请单独告知新生初始密码，首次登录无需改密。':'已导入，已有账号密码不变。';}
  catch(err){$('roster-status').textContent=err.message;}finally{b.disabled=false;for(const el of fields)el.disabled=false;}
 };
 try{const r=await fetch('/api/portal/session',{cache:'no-store'});csrf=(await r.json()).csrf;await refresh();}catch(e){$('notice').textContent=e.message;}
