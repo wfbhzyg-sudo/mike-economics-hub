@@ -44,7 +44,7 @@ export function menuPlacement(anchor, size, viewport) {
   const width = Math.min(size.width, Math.max(0, viewport.width - edge * 2));
   const below = topEdge + viewport.height - anchor.bottom - gap - edge;
   const above = anchor.top - topEdge - gap - edge;
-  const upward = below < size.height && above > below;
+  const upward = below < Math.min(size.height, size.minBelow ?? size.height) && above > below;
   const maxHeight = Math.max(0, Math.min(viewport.height - 2 * edge, upward ? above : below));
   const height = Math.min(size.height, maxHeight);
   const top = upward ? anchor.top - gap - height : anchor.bottom + gap;
@@ -74,7 +74,9 @@ export function positionMenu(trigger, panel, width) {
   const style = panel.style;
   style.width = Math.min(width, Math.max(0, viewport.width - 16)) + 'px';
   const height = panel.scrollHeight + panel.offsetHeight - panel.clientHeight;
-  const p = menuPlacement(anchor, {width, height}, viewport);
+  // A scrollable subject list only needs room for three rows to open downward.
+  const minBelow = panel.matches('.teacher-subject-list') ? 3 * anchor.height + 12 : height;
+  const p = menuPlacement(anchor, {width, height, minBelow}, viewport);
   Object.assign(style, {position:'fixed', inset:'auto', margin:'0', left:p.left+'px', top:p.top+'px',
     maxHeight:p.maxHeight+'px', overflowY:'auto', zIndex:'150'});
   panel.toggleAttribute('data-popover-above', p.top < anchor.top);

@@ -1,3 +1,4 @@
+import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {mountStudentAnalytics} from './student-analytics.js';
 import {fitPanels} from './fit-panels.js';
 import {windowClosed} from './late-window.js';
@@ -10,7 +11,7 @@ import {correctionProgress,correctionLog} from './correction-progress.js';
 import {mountLessonLinks} from './lesson-panel.js';
 import {receiptCorrections, countsForAverage} from "./learning-model.js";
 import {receiptActions,receiptEvidence,scoreSources,performanceMarkup,teacherEvidenceReader,showTeacherEvidence} from './learning-evidence.js';
-import {assignmentCourse,classKey,courseLabel,coursesFor,courseTabs,selectedCourse,rememberCourse} from './course-scope.js';
+import {assignmentCourse,classKey,courseLabel,coursesFor,courseTabs,teacherSubjectMenu,selectedCourse,rememberCourse} from './course-scope.js';
 import {scoreBand,scoreBadge,scoreLegend,accuracyBadge} from './score-bands.js';
 import {viewMemory} from './view-memory.js';
 import {highlightText} from './search-text.js';
@@ -34,7 +35,11 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
  const classes=teacher?(data.classes||[]).filter(c=>student.classIds?.some(id=>classKey(id)===classKey(c.id))):data.classes||[];
  const subjects=coursesFor(teacher?all.map(c=>c.assignment):data.assignments,classes);let subject=selectedCourse(state.user.id,subjects);
  const filter={query:memory.get('query',''),period:memory.get('period','all'),from:memory.get('from',''),to:memory.get('to','')};
- main.innerHTML=`<section class="paper gj-page gj-journey">${head('',teacher?student.name+'的成绩档案':'我的成绩','',back?link(back,'返回班级成绩'):(state.user.unified?'<a class="secondary" href="/assets/course-center/index.html?from=grades">跨科报告</a>':''))}${courseTabs(subjects,subject)}<div data-performance></div><div class="gj-summary"></div><details class="gj-filters" data-phone-tools><summary>筛选与视图<span class="gj-filter-state"></span></summary><div class="gj-tools"><label>查找作业<input type="search" id="journey-search" placeholder="作业名称或题目关键词" autocomplete="off"></label><label>时间范围<select id="journey-period"><option value="all">全部时间</option><option value="term">本学期</option><option value="month">最近30天</option><option value="custom">自定义日期</option></select></label><div class="gj-view-switch" aria-label="成绩视图"><button type="button" data-view="timeline">时间轴</button><button type="button" data-view="list">列表</button></div><button type="button" id="journey-refresh">刷新成绩</button><button type="button" class="text-button" id="journey-reset">清除筛选</button></div><div class="gj-dates" hidden><label>开始日期<input type="date" id="journey-from"></label><label>结束日期<input type="date" id="journey-to"></label></div><p class="error" id="journey-error" role="alert"></p></details><div class="gj-range-hint"></div><div class="gj-focus-layout"><div class="gj-chart-wrap"><div class="gj-chart-actions"><span id="journey-count" role="status"></span><div><button type="button" id="journey-first">查看最早</button><button type="button" id="journey-last">回到最新</button></div></div><div class="gj-timeline" tabindex="0" role="region" aria-label="横向作业时间轴"><div class="gj-fish"></div></div><div class="gj-chart-footer"><span>左右滑动查看 · 点击作业展开详情</span><div><button type="button" id="journey-left" aria-label="向左浏览作业">←</button><button type="button" id="journey-right" aria-label="向右浏览作业">→</button></div></div></div><div class="gj-list" hidden></div><section class="gj-detail" aria-label="选中作业详情" tabindex="-1"></section></div><div class="gj-inline-correction" hidden></div><div data-grade-legend></div></section>`;
+ const picker=teacher&&subjects.length>1
+   ?teacherSubjectMenu(subjects.map(id=>({id,label:courseLabel(id)})),subject,{className:'journey-subject'})
+   :courseTabs(subjects,subject);
+ main.innerHTML=`<section class="paper gj-page gj-journey">${head('',teacher?student.name+'的成绩档案':'我的成绩','',back?link(back,'返回班级成绩'):(state.user.unified?'<a class="secondary" href="/assets/course-center/index.html?from=grades">跨科报告</a>':''))}${picker}<div data-performance></div><div class="gj-summary"></div><details class="gj-filters" data-phone-tools><summary>筛选与视图<span class="gj-filter-state"></span></summary><div class="gj-tools"><label>查找作业<input type="search" id="journey-search" placeholder="作业名称或题目关键词" autocomplete="off"></label><label>时间范围<select id="journey-period"><option value="all">全部时间</option><option value="term">本学期</option><option value="month">最近30天</option><option value="custom">自定义日期</option></select></label><div class="gj-view-switch" aria-label="成绩视图"><button type="button" data-view="timeline">时间轴</button><button type="button" data-view="list">列表</button></div><button type="button" id="journey-refresh">刷新成绩</button><button type="button" class="text-button" id="journey-reset">清除筛选</button></div><div class="gj-dates" hidden><label>开始日期<input type="date" id="journey-from"></label><label>结束日期<input type="date" id="journey-to"></label></div><p class="error" id="journey-error" role="alert"></p></details><div class="gj-range-hint"></div><div class="gj-focus-layout"><div class="gj-chart-wrap"><div class="gj-chart-actions"><span id="journey-count" role="status"></span><div><button type="button" id="journey-first">查看最早</button><button type="button" id="journey-last">回到最新</button></div></div><div class="gj-timeline" tabindex="0" role="region" aria-label="横向作业时间轴"><div class="gj-fish"></div></div><div class="gj-chart-footer"><span>左右滑动查看 · 点击作业展开详情</span><div><button type="button" id="journey-left" aria-label="向左浏览作业">←</button><button type="button" id="journey-right" aria-label="向右浏览作业">→</button></div></div></div><div class="gj-list" hidden></div><section class="gj-detail" aria-label="选中作业详情" tabindex="-1"></section></div><div class="gj-inline-correction" hidden></div><div data-grade-legend></div></section>`;
+ const closeSubjects=teacher?bindDisclosureMenus(main,'.journey-subject'):null;
  if(!teacher)main.querySelector('[data-subject-switch]')?.setAttribute('data-phone-tools','');
  let reportKey='',reportRequest=null;
  function rememberReportLink(){
@@ -199,7 +204,7 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
  function center(instant=false){const b=[...main.querySelectorAll('.gj-fish [data-assignment]')].find(b=>b.dataset.assignment===selected?.assignment.id);if(b)scroll.scrollTo({left:b.getBoundingClientRect().left-scroll.getBoundingClientRect().left+scroll.scrollLeft+b.offsetWidth/2-scroll.clientWidth/2,behavior:instant?'instant':smooth()});}
  const listSize=teacher?null:fitPanels(main,'.gj-list',144);
  function boundaries(){if(!teacher){listSize?.schedule();return;}const overflow=visible.length>1&&scroll.scrollWidth>scroll.clientWidth+2;$('.gj-chart-footer').hidden=!overflow;$('.gj-chart-actions>div').hidden=!overflow||visible.length<=3;$('#journey-left').disabled=scroll.scrollLeft<2;$('#journey-right').disabled=scroll.scrollLeft>=scroll.scrollWidth-scroll.clientWidth-2;}const resizeObserver=new ResizeObserver(boundaries);resizeObserver.observe(scroll);
- let drawnSubject=null;
+ let drawnSubject=null,closeEvidence;
  const evidenceLessons=mountLessonLinks(main,ctx.api);
  const readEvidence=teacher?teacherEvidenceReader(ctx.api):null;
  function draw(preserveEditor=false){
@@ -207,7 +212,10 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
   if(drawnSubject!==subject){
   drawnSubject=subject;
   if(teacher)$('[data-grade-legend]').innerHTML=scoreLegend(subject);
-  if(teacher)showTeacherEvidence($('[data-performance]'),{read:readEvidence,student:student.id,subject,h});
+  if(teacher){
+    closeEvidence?.();
+    closeEvidence=showTeacherEvidence($('[data-performance]'),{read:readEvidence,student:student.id,subject,h});
+  }
   else $('[data-performance]').innerHTML=performanceMarkup(data.performance?.find(p=>p.course===subject),h,link,{reportBars:true});
   if(!teacher){
     const panel=$('[data-performance]'),key='skill:'+state.user.id+':'+subject;
@@ -343,7 +351,18 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
    if(!teacher)enterQuestion($(mode==='timeline'?'.gj-chart-wrap':'.gj-list'));
  };
  async function apply(){const seq=++sequence;const from=$('#journey-from').value,to=$('#journey-to').value;if($('#journey-period').value==='custom'&&from&&to&&from>to){$('#journey-error').textContent='结束日期不能早于开始日期。';return;}try{await leaveCorrection();if(destroyed||seq!==sequence)return;$('#journey-error').textContent='';Object.assign(filter,{query:$('#journey-search').value,period:$('#journey-period').value,from,to});draw();center(true);remember();}catch(e){toast(e.message);}}
- for(const b of main.querySelectorAll('[data-subject]'))b.onclick=async()=>{try{await leaveCorrection();logPage=0;subject=b.dataset.subject;selected=null;rememberCourse(state.user.id,subject);main.querySelectorAll('[data-subject]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();center(true);remember();}catch(e){toast(e.message);}};
+ const subjectButtons=main.querySelectorAll('button[data-subject]');
+ for(const b of subjectButtons)b.onclick=async()=>{
+  try{
+   await leaveCorrection();
+   if(destroyed)return;
+   logPage=0;subject=b.dataset.subject;selected=null;
+   if(teacher)main.querySelector('.journey-subject summary span').textContent=courseLabel(subject);
+   rememberCourse(state.user.id,subject);
+   subjectButtons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+   draw();center(true);remember();
+  }catch(e){toast(e.message);}
+ };
  $('#journey-search').oninput=e=>{if(e.isComposing)return;clearTimeout(searchTimer);searchTimer=setTimeout(apply,250);};$('#journey-search').oncompositionend=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(apply,250);};$('#journey-search').onkeydown=e=>{if(e.key==='Escape'){$('#journey-search').value='';void apply();}};for(const id of ['period','from','to'])$('#journey-'+id).onchange=apply;$('#journey-reset').onclick=()=>{$('#journey-search').value='';$('#journey-period').value='all';$('#journey-from').value=$('#journey-to').value='';void apply();};
  if(teacher)$('#journey-refresh').onclick=async()=>{try{await leaveCorrection();remember();$('#journey-refresh').textContent='刷新中…';$('.gj-page').inert=true;ctx.go(teacher?'gradebook/'+encodeURIComponent(student.id):'grades');}catch(e){toast(e.message);}};
  if(listSize){
@@ -364,5 +383,5 @@ export function mountGradeJourney(ctx,data,student,{teacher=false,back='',mountC
    chaptersByCourse.delete(subject);reportKey='';reportCourse='';reportHtml='';
    if(selected===cell)draw(true);
  }
- return {refreshReceipt,destroy(){reportRequest?.abort();detachReportTopics();evidenceLessons.destroy();destroyed=true;++sequence;clearTimeout(searchTimer);remember();resizeObserver.disconnect();listSize?.destroy();small.removeEventListener('change',setFilters);detailDrawer?.close();child?.destroy();}};
+ return {refreshReceipt,destroy(){closeSubjects?.();closeEvidence?.();reportRequest?.abort();detachReportTopics();evidenceLessons.destroy();destroyed=true;++sequence;clearTimeout(searchTimer);remember();resizeObserver.disconnect();listSize?.destroy();small.removeEventListener('change',setFilters);detailDrawer?.close();child?.destroy();}};
 }

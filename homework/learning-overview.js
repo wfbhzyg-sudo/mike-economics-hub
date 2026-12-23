@@ -1,3 +1,4 @@
+import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {profileFilters,profileCourseTag,statusChip} from './assignment-card-template.js';
 import {previewLesson} from '../assets/live/entry.js';
 import {startLectureScreen,attachLectureScreen} from './lecture-screen.js';
@@ -116,6 +117,7 @@ export function mountLearningOverview(ctx, initialData) {
   let selected = storedSelection && typeof storedSelection === 'object' ? storedSelection : null;
   let profileId = ctx.initialStudent || memory.get('profileId', '');
   let profileHwStatus = 'all';
+  let closeCourses,closeEvidence;
   let profileHwCourse = 'all';
   let profileHwPeriod = 'all';
   let questionCache = new Map();
@@ -536,11 +538,13 @@ export function mountLearningOverview(ctx, initialData) {
   }
 
   function renderProfile(rows) {
+    closeCourses?.();
     const host = $('#lo-profile');
     const layout = $('#lo-profile-layout');
     const row = rows.find(item => item.student.id === profileId) || null;
     layout.dataset.mobileDetail = row ? 'true' : 'false';
     if (!row) {
+      closeEvidence?.();
       const attention = [...rows].filter(item => item.missing || item.needsReview || item.openCorrections).sort((a, b) => (b.missing + b.needsReview + b.openCorrections) - (a.missing + a.needsReview + a.openCorrections)).slice(0, 5);
       host.innerHTML = `<div class="lo-detail-empty"><h2>选择一名学生</h2><p>查看学习表现、技能分布和逐次成绩。</p>${attention.length ? `<h3>需要关注</h3><ul class="lo-attention-list">${attention.map(item => `<li><button type="button" class="lo-attention" data-profile="${h(item.student.id)}"><span>${h(item.student.name)}</span><small>${item.missing ? `待交 ${item.missing}` : ''}${item.missing && item.needsReview ? ' · ' : ''}${item.needsReview ? `待复核 ${item.needsReview}` : ''}${!item.missing && !item.needsReview ? `待订正 ${item.openCorrections}` : ''}</small></button></li>`).join('')}</ul>` : ''}</div>`;
       return;
@@ -671,11 +675,12 @@ export function mountLearningOverview(ctx, initialData) {
       ${observationsMarkup(observations)}
       <p class="lo-note">规则摘要 · 基于已发布成绩 · 非 AI 结论</p>
     </section>`;
+    closeCourses=bindDisclosureMenus(host,'.lo-hw-courses');
     if(tab==='students'&&ctx.readEvidence){
       const slot=host.querySelector('[data-profile-evidence]'),key=JSON.stringify([row.student.id,filter.classId]);
       if(prior?.dataset.key===key){slot.replaceWith(prior);}
-      else {slot.dataset.key=key;showTeacherEvidence(slot,{read:ctx.readEvidence,student:row.student.id,scope:filter.classId,h});}
-    }
+      else {closeEvidence?.();slot.dataset.key=key;closeEvidence=showTeacherEvidence(slot,{read:ctx.readEvidence,student:row.student.id,scope:filter.classId,h});}
+    }else closeEvidence?.();
   }
 
   function classLabel() {
@@ -1482,6 +1487,7 @@ async function revokeHistoryReport(reportId) {
     if (hwCourseBtn) {
       profileHwCourse = hwCourseBtn.dataset.hwCourse || 'all';
       renderProfile(context.visible);
+      $('#lo-profile .lo-hw-courses summary')?.focus({preventScroll:true});
       return;
     }
     const hwPeriodBtn = target.closest('[data-profile-hw-period]');
@@ -1668,6 +1674,7 @@ async function revokeHistoryReport(reportId) {
     destroy() {
       reportTicket++;unbindHeat();if(fullReport.open)fullReport.close();
       if (destroyed) return;
+      closeCourses?.();closeEvidence?.();
       destroyed = true;lectureDialog?.close();sharedFilters.destroy();stopTableScan?.();hideTip();disposeOriginals();
       wide.removeEventListener('change', onMedia);
       small.removeEventListener('change', fitToolbar);
