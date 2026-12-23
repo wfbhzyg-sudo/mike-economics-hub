@@ -44,6 +44,8 @@ const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8'
 const publicAssets=new Set(['assets/notebook/paper-index.css','assets/notebook/paper-index.svg','assets/notebook/desk-context.js','assets/notebook/journal-layout.js','assets/notebook/desk-hand.woff2','assets/notebook/desk-grain.svg','assets/notebook/cover-cloth.svg','assets/notebook/folio-paper.svg','assets/notebook/login-ticket.svg','assets/notebook/desk-v1.css','assets/notebook/cover-v1.css','assets/notebook/cover-v1.webp','assets/notebook/paper.webp','assets/notebook/leather.webp','assets/notebook/desk-still-wide.webp','assets/notebook/desk-still-portrait.webp','assets/notebook/walnut.webp','assets/notebook/scene-v1.js','assets/notebook/prewarm-v1.js','homework/minimal-polish.css','homework/mobile-compact.css','homework/workspace-colors.css','assets/workspace-art/student-study.webp','assets/workspace-art/teacher-studio.webp','login.css','login.js','assets/mike-hub-mark.svg','assets/hub-serif-84bab7c8.woff2','assets/micro-v1-640-1ed9d14e.webp','assets/macro-v1-640-dba44291.webp','assets/maths-v1-640-f58ee996.webp','assets/scene-mobile-1db46873.webp','assets/econ-quest-logo-816e8870.webp','assets/teachers-34cadd1a.webp']);
 for(const f of ['homework/study-workflow.js','homework/study-workflow.css','homework/mock-student-detail.js','homework/library-ui.js','homework/demand-lab.js','homework/library-grading.js','homework/lesson-panel.js','homework/closed-book.js','homework/lesson-reference.js','homework/lesson-diagrams.js','homework/igcse-diagrams.js','homework/latex-math.js','homework/lesson-examples.js','homework/lesson-review.css','homework/mistake-navigation.js','homework/library-packs.js','homework/question-usage.js','homework/disclosure-menu.js','homework/assignment-navigation.js','homework/assignment-audience.js','homework/audience-picker.js','homework/library-navigation.js','homework/library-reader.js','homework/library.css','homework/ink.js','companion.js','companion.css','homework/task-flow.css','homework/import-review-model.js','homework/review-links.js','homework/choice-correction.js','homework/frq-parts.js','homework/student-actions.js','homework/attempt-sync.js','homework/mcq-session.js','homework/mcq.js','homework/reading-positions.js','homework/mcq-import.js','homework/mcq.css'])pages.add(f);
 for(const f of ['companion.js','companion.css','assets/mike-pixel.png','assets/mike-hub-handdrawn.svg','assets/mike-companion-sketch.svg','homework/device-mode.css','assets/companion/html2canvas-1.4.1.min.js'])publicAssets.add(f);
+const bentoEnabled=process.env.PORTAL_BENTO_ENABLED==='1';
+if(bentoEnabled)for(const name of ['base.css','AP-Yiyetong.svg','favicon.svg','study.webp','paper.webp'])publicAssets.add('assets/bento/'+name);
 for(let stage=0;stage<5;stage++)publicAssets.add('assets/companion/quest-mike-'+stage+'.webp');
 for(const file of ['homework/subject-catalog.js','homework/subject-definitions.js','homework/workspace-primitives.css'])pages.add(file);
 pages.add('homework/assessment-category.js');
@@ -145,7 +147,8 @@ const server=http.createServer(async(req,res)=>{
   const publicClassAsset=classroomAssets.has(path);
   const authStaticCode=!publicClassAsset&&/^\/(?:teacher|homework)\/[^/]+\.(?:css|js)$/.test(path);
   const authStart=performance.now();
-  const signed=publicClassAsset?null:authStaticCode?await readStaticSession(req):await auth.session(req);
+  const publicBento=path.startsWith('/assets/bento/')&&publicAssets.has(path.slice(1));
+  const signed=publicClassAsset||publicBento?null:authStaticCode?await readStaticSession(req):await auth.session(req);
   const authEnd=performance.now();
   if(signed?.role==='student' && signed.must_change_password && ['/', '/login.html', '/desk.html', '/desk-login.html', '/homework', '/homework/', '/homework/index.html', '/enter/bookself', '/enter/econquest'].includes(path) && !(path==='/' && u.searchParams.get('account')==='password')){
     auth.redirect(res,'/?account=password');return;
@@ -176,6 +179,12 @@ const server=http.createServer(async(req,res)=>{
    else if(relative==='homework/index.html'||relative==='assets/course-center/index.html'){auth.redirect(res,'/?next='+encodeURIComponent(safePath(req.url)));return;}
    else if(!publicAssets.has(relative)&&!relative.startsWith('assets/live/')){res.writeHead(401,{'Content-Type':'application/json'}).end('{"error":"请先登录"}');return;}
   }else if((relative==='login.html'||relative==='desk-login.html')&&u.searchParams.get('account')!=='password'){auth.redirect(res,'/');return;}
+  if(relative.startsWith('assets/bento/')&&(!bentoEnabled||relative.endsWith('.html'))){res.writeHead(404).end();return;}
+  if(bentoEnabled&&path==='/'&&!['desk','list'].includes(u.searchParams.get('view'))&&deskPage(u.searchParams)===null){
+    const login=!signed||signed.must_change_password||u.searchParams.get('account')==='password';
+    relative=login?'assets/bento/login.html':'assets/bento/home.html';
+    res.setHeader('Cache-Control','private, no-store');
+  }
   const file=workspaceFile(relative),type=types[extname(file)];
   if(!file.startsWith(root+sep)||!type||!(pages.has(relative)||relative.startsWith('assets/')||/^homework\/(?:entry-[a-f0-9]{16}|part-[A-Z0-9]{8})\.js$/.test(relative)||/^(?:teacher|homework)\/layout-[a-f0-9]{16}\.css$/.test(relative))){res.writeHead(404).end();return;}
   // Overlap current class lookup with the template read after authenticating
@@ -185,6 +194,7 @@ const server=http.createServer(async(req,res)=>{
   const textEntry=/\.(html|css|m?js|svg)$/.test(file)?await readStaticText(file):null;
   const info=textEntry||await stat(file);if(!textEntry&&!info.isFile()){res.writeHead(404).end();return;}
   res.setHeader('Content-Type',type);res.setHeader('Vary','Cookie, Accept-Encoding');
+  if(relative.startsWith('assets/bento/')&&!publicBento&&!relative.endsWith('.html'))res.setHeader('Cache-Control','private, max-age=3600');
   if(/^assets\/notebook\/(desk-v1\.css|bootstrap-v1\.js)$/.test(relative))res.setHeader('Cache-Control','private, max-age=86400');
   if(relative.startsWith('assets/notebook/')&&publicAssets.has(relative))res.setHeader('Vary','Accept-Encoding');
   // Only fingerprinted vendor code can be reused. Teacher/student files never use this policy.

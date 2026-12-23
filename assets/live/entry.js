@@ -10,7 +10,7 @@ export function previewLesson(state,cls,ref){
    location.assign('/classroom?class='+clean(cls)+'&preview=1');
  }catch{window.alert('请先选择教学班并允许本页保存预览位置。')}
 }
-export function observeLesson(host,fn,signal,studentId,{onError,interval}={}){
+export function observeLesson(host,fn,signal,studentId,{onError,interval,onLocked}={}){
  let seq=0,timer,controller;
  function cancel(){clearTimeout(timer);controller?.abort();seq++}
  const events=new AbortController();
@@ -24,8 +24,9 @@ export function observeLesson(host,fn,signal,studentId,{onError,interval}={}){
    try{
      const r=await fetch('/api/homework/live/bootstrap',{cache:'no-store',signal:controller.signal});
      if(!r.ok)throw Error();
-     const {classes,viewer,role}=await r.json();
+     const {classes,viewer,role,locked}=await r.json();
      if(seq!==ticket||!host.isConnected)return;
+     if(locked&&onLocked)return onLocked();
      if(studentId&&(role!=='student'||viewer!==studentId))return fn([]);
      fn(classes.filter(c=>c.sid));
    }catch{if(seq===ticket&&host.isConnected)onError?onError():fn([])}

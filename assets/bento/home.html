@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>AP 一页通</title>
+    <link rel="icon" href="/assets/bento/favicon.svg" />
+    <link rel="stylesheet" href="/assets/bento/base.css?v=51" />
+  </head>
+  <body data-bento>
+    <div id="app">
+      <header>
+        <img class="brand" src="/assets/bento/AP-Yiyetong.svg" alt="AP 一页通" />
+        <div id="tools"></div>
+      </header>
+      <main class="grid" aria-label="工作台" aria-busy="true"><p role="status">正在打开工作台…</p></main>
+    </div>
+    <dialog id="panel" aria-labelledby="panel-title">
+      <div class="panelhead">
+        <h2 id="panel-title"></h2>
+        <button class="pill" id="close">关闭</button>
+      </div>
+      <div id="choices"></div>
+    </dialog>
+    <script src="/apps.js?v=bento51"></script>
+    <script type="module" src="/assets/bento/home.js?v=51"></script>
+  </body>
+</html>
