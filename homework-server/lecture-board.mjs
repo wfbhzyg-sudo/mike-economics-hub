@@ -1,3 +1,4 @@
+import {separateRequests} from './lecture-requests.mjs';
 import {assert} from './validation.mjs';
 
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -17,7 +18,7 @@ export async function lectureBoard({db,deskId,user,cls,url,method,readBody}){
   assert(list&&key&&key.length<=1500,'缺少板书所属题目');
   const id='lecture-board:'+JSON.stringify([user.id,cls,key]);
   async function read(client){
-    const desk=await db.get(deskId,client);
+    const desk=separateRequests(await db.get(deskId,client));
     assert(desk?.lists.some(l=>l.id===list&&l.items.some(q=>q.key===key)),'题目已移出本班讲评单',404);
     return await db.get(id,client)||{id,strokes:[],removed:[]};
   }

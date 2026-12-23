@@ -481,7 +481,7 @@ function mountLectureRequest({assignment:a,classes,api,post},toolsHost,current,i
       if(!sent.has(classId))sent.set(classId,new Set());
       if(withdraw)sent.get(classId).delete(questionId);
       else sent.get(classId).add(questionId);
-      if(button.isConnected)toast(withdraw?'已撤销讲解请求':'已加入老师的讲评题单');
+      if(button.isConnected)toast(withdraw?'已撤销讲解请求':'已向老师申请讲解');
     }catch(e){
       if(button.isConnected)toast(e.status&&e.status<500?e.message:'还没确认老师收到，请再点一次');
     }finally{

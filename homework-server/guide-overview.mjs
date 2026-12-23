@@ -48,7 +48,9 @@ export async function guideReviews(db,user,scope,id){
 async function lectures(db,user,scope){
   const keys=scope.classes.map(c=>deskId(user.id,c.id));
   const {rows}=await db.query(`SELECT d.id,l->>'name' AS name,l->>'cursor' AS cursor,
-    (SELECT jsonb_agg(item->>'key' ORDER BY ord) FROM jsonb_array_elements(l->'items') WITH ORDINALITY q(item,ord)) AS keys
+    (SELECT jsonb_agg(item->>'key' ORDER BY ord) FROM jsonb_array_elements(l->'items') WITH ORDINALITY q(item,ord)
+      WHERE NOT (item @> '{"studentAdded":true}' AND item ? 'requestCount' AND coalesce(item->>'note','')=''
+        AND item->>'title' IS NOT DISTINCT FROM item->>'original')) AS keys
     FROM ${db.table} d CROSS JOIN LATERAL jsonb_array_elements(d.data->'lists') lists(l)
     WHERE d.kind='lecture-desk' AND d.id=ANY($1::text[]) AND l->>'id'=d.data->>'active'`,[keys]);
   return new Map(rows.map(({id,name,cursor,keys})=>[id,lectureSummary({
