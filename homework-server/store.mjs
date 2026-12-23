@@ -32,7 +32,7 @@ export function passwordMatches(value, encoded) {
     return false;
   }
 }
-export function createStore(connectionString, schema = "homework") {
+export function createStore(connectionString, schema = "homework", tlsConfig = process.env) {
   if (!/^[a-z][a-z0-9_]*$/.test(schema))
     throw new Error("Invalid database schema");
   // Keep a bounded connection budget while allowing simultaneous classroom
@@ -40,10 +40,10 @@ export function createStore(connectionString, schema = "homework") {
   const requestedPoolMax=Number(process.env.HOMEWORK_DB_POOL_MAX || 16);
   const pool = new pg.Pool({
     connectionString,
-    ...(process.env.HOMEWORK_DB_TLS_CERT ? {ssl:{
-      ca:Buffer.from(process.env.HOMEWORK_DB_TLS_CERT,'base64').toString(),
+    ...(tlsConfig.HOMEWORK_DB_TLS_CERT ? {ssl:{
+      ca:Buffer.from(tlsConfig.HOMEWORK_DB_TLS_CERT,'base64').toString(),
       rejectUnauthorized:true,
-      checkServerIdentity:(_host,cert)=>cert.fingerprint256===process.env.HOMEWORK_DB_TLS_FINGERPRINT?undefined:new Error('Database TLS certificate changed; connection refused'),
+      checkServerIdentity:(_host,cert)=>cert.fingerprint256===tlsConfig.HOMEWORK_DB_TLS_FINGERPRINT?undefined:new Error('Database TLS certificate changed; connection refused'),
     }} : {}),
     max: Number.isInteger(requestedPoolMax) && requestedPoolMax > 0
       ? Math.min(32, requestedPoolMax) : 16,

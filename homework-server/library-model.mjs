@@ -1,6 +1,7 @@
+import {phase4Binding,verifyPhase4} from './phase4-integrity.mjs';
 import {classKey} from '../homework/course-scope.js';
 import {unitCourse} from '../homework/subject-catalog.js';
-import {automaticGradeReady} from '../homework/library-grading.js';
+import {automaticGradeReady,dualKey} from '../homework/library-grading.js';
 import {assert,boundedText} from './validation.mjs';
 export const UNIT='micro-unit-2';
 export const PEN_TEXT_COLORS=['#132941','#111827','#1d4ed8','#c2410c','#8a4438','#33664f','#6d28d9','#64748b'];
@@ -24,10 +25,25 @@ export function cleanDrawing(b){
  return {pages,text:boundedText(b.text,12000,'笔记'),revision:Number(b.revision),...(annotations?{annotations}:{})};
 }
 export function publicUnit(u){return {id:u.id,title:u.title,version:u.version,courseName:u.courseName,skillLabels:u.skillLabels,draft:u.draft,topics:(u.topics||[]).map(({teacherNotes,focus,...t})=>t),resources:(u.resources||[]).filter(r=>r.audience!=='teacher'),questionCount:u.questionCount};}
+export function phaseOneQuestion(q){
+ return Boolean(q.apBankPhase) || /^ap-(calculus-ab|calculus-bc|statistics|precalculus|chemistry|biology|physics-1|physics-2|physics-c-mech|physics-c-em|csa|csp|world-history|us-history|euro-history|human-geography|comp-gov|english-lang|art-history|chinese|spanish-lang|french-lang|japanese-lang)-\d{4}-/.test(q.sourceId||'');
+}
+
+export function requirePublishable(q){
+ assert(!q.multiSelect||automaticGradeReady(q),'双选题须核对完整答案组合',409);
+ if(!phaseOneQuestion(q))return;
+ if(phase4Binding(q)&&(q.owner||q.languageTask))verifyPhase4(q);
+ else assert(!q.requiresAudio&&!q.requiresSpokenResponse,'此题依赖听力播放或口语录音交互，当前学生端尚未启用对应组件',409);
+ assert(q.status==='ready'&&q.surfaceVerified===true&&!q.publicationHold&&!q.reviewFlags?.length,'题面或答案尚未通过终审',409);
+ assert(q.type==='choice'?automaticGradeReady(q):q.manualOnly&&q.reviewedBy&&q.answerPages?.length&&!q.scoringPoints?.length&&!q.criteria,'题目缺少有效答案或人工核分确认',409);
+}
+
 export function validateSelection(ids,questions,{requireReady=false}={}){
  assert(Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length,'请选择至少一道题，题目不能重复');
  const byId=new Map(questions.map(q=>[q.id,q]));
- const chosen=ids.map(id=>{const q=byId.get(id);assert(q&&!q.deletedAt&&['choice','short'].includes(q.type)&&q.questionImages?.length,'题目原件缺失，请先补全切片');if(requireReady)assert(automaticGradeReady(q),'答案或评分点尚未核对完成');return q;});
+ const chosen=ids.map(id=>{const q=byId.get(id);assert(q&&!q.deletedAt&&['choice','short'].includes(q.type)&&q.questionImages?.length,'题目原件缺失，请先补全切片');if(phase4Binding(q))verifyPhase4(q);requirePublishable(q);if(requireReady)assert(automaticGradeReady(q),'答案或评分点尚未核对完成');return q;});
+ const images=chosen.filter(phaseOneQuestion).map(q=>JSON.stringify(q.questionImages));
+ assert(new Set(images).size===images.length,'不能同时选择相同题面的跨科副本',409);
  assert(new Set(chosen.map(q=>q.canonicalQuestionId||q.id)).size===chosen.length,'所选题目包含同一道题的不同来源，请保留一份');return chosen;
 }
 
@@ -41,4 +57,39 @@ export function studentCanReadUnit(unit,user,releases){
    const key=classKey(id),declared=user.classCourses?.[key];
    return enrolled.has(key)&&(!declared||declared===course);
  }));
+}
+
+export function guardPracticeScope(a) {
+ if(!(a.rubric||[]).some(q=>q.practiceOnly))return;
+ assert(a.assessmentMode!=='exam'&&!Number(a.timeLimitMinutes)&&
+    (!a.assessmentCategory||a.assessmentCategory==='homework')&&
+    !(a.accommodations||[]).some(r=>Number(r.timeLimitMinutes)>0),'阅读摘题及无原轨计时题仅供练习',409);
+}
+export async function validatePhaseOneSnapshot(db,c,rows){
+ const selected=rows.filter(row=>phaseOneQuestion({sourceId:row.libraryQuestionId})||Boolean(row.apBankPhase));
+ if(!selected.length)return;
+ assert(new Set(selected.map(q=>JSON.stringify(q.questionImages))).size===selected.length,'不能重复布置相同题面',409);
+ const bank=new Map((await db.getMany(selected.map(q=>q.libraryQuestionId),c,'library-question')).map(q=>[q.id,q]));
+ for(const row of selected){
+   const q=bank.get(row.libraryQuestionId);
+   assert(q&&!q.deletedAt&&q.version===row.libraryVersion&&JSON.stringify(q.questionImages)===JSON.stringify(row.questionImages),
+     '题库原题已更新，请替换草稿中的旧题',409);
+   if(phase4Binding(q)){
+     verifyPhase4(q);
+     assert(!row.libraryVariant && row.type===q.type,'题库版本已改变，请重新选题',409);
+     if(q.practiceOnly)row.practiceOnly=q.practiceOnly;
+     else delete row.practiceOnly;
+     if(q.type==='choice')assert(row.answer===q.answer&&!row.manualGradingRequired&&
+       JSON.stringify(row.correctOptions)===JSON.stringify([q.answer])&&JSON.stringify(row.options.map(o=>o.label))===JSON.stringify(q.optionLabels),'原卷键已变化',409);
+     if(q.type==='short')assert(row.manualGradingRequired,'此题仅接受教师评分',409);
+     if(q.languageTask){
+       assert(row.manualGradingRequired,'听说题必须由教师评分',409);
+       row.languageTask=structuredClone(q.languageTask);
+     }else delete row.languageTask;
+   }
+   requirePublishable(q);
+   if(q.multiSelect)assert(row.type==='choice'&&row.choiceMode==='multiple'&&row.choiceCount===2&&!row.manualGradingRequired&&row.answer===dualKey(q).join('')&&
+     Array.isArray(row.correctOptions)&&JSON.stringify([...row.correctOptions].sort())===JSON.stringify(dualKey(q))&&
+     JSON.stringify(row.options?.map(o=>o.label))===JSON.stringify(q.optionLabels),'双选题选项或答案已变化，请重新选题',409);
+ }
 }

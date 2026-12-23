@@ -24,6 +24,7 @@ export const workspaceAssets = [
   'homework/correction-editor.js',
   'homework/assignment-shell.js',
   'homework/assignment-card-template.js',
+  'homework/language-mcq.js',
   'homework/weekly-schedule.js',
   'homework/individual-deadlines.js',
   'homework/account-page.js',

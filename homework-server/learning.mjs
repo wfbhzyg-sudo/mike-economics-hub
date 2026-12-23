@@ -78,7 +78,7 @@ export function mistakeRows(submissions, assignments, notes=[], bindings=[], {pr
         continue;
       }
       if(progressOnly){rows.push({...policy,submissionId:record.effective.id,questionId:q.id,progressStatus,lastCorrectionAt,...(feedback?{correctionFeedback:{state:feedback.state}}:{})});continue;}
-      rows.push({...policy,...(correctionDueAt?{correctionDueAt}:{}),progressStatus,lastCorrectionAt,choiceMode:raw?.choiceMode||fallback?.choiceMode||'single',
+      rows.push({...policy,...(correctionDueAt?{correctionDueAt}:{}),progressStatus,lastCorrectionAt,...((raw?.choiceCount??fallback?.choiceCount)===2?{choiceCount:2}:{}),choiceMode:raw?.choiceMode||fallback?.choiceMode||'single',
         correctionFeedback:feedback,assignmentId:record.assignmentId,assignmentTitle:record.assignment.title||'作业',course:record.assignment.course||'',studentId:record.studentId,
         libraryQuestionId:raw?.libraryQuestionId||fallback?.libraryQuestionId||null,source:'assignment',
         libraryUnit:record.assignment.libraryUnit||null,submissionId:record.effective.id,questionId:q.id,questionNumber:index+1,prompt:ref.prompt||'',type:ref.type||'short',knowledge:ref.knowledge||'',

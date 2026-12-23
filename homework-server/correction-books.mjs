@@ -15,7 +15,7 @@ const label=i=>'Q'+String(i+1).padStart(2,'0');
 function brief(book, deadlineFor=()=>null, blockedFor=()=>false){
   const items=book.items.map(({tag,source,topic,title,number,credit,question,assignmentId,submissionId,questionId})=>({
     tag,source,topic,title,number,credit,assignmentId,questionId,correctionDueAt:deadlineFor(assignmentId)||null,...(blockedFor(assignmentId,submissionId,questionId)?{correctionBlocked:returnedOnlyMessage}:{}),
-    ...(question?.type==='choice'?{type:'choice',letters:correctionLetters(question),multiple:question.choiceMode==='multiple'}:{})
+    ...(question?.type==='choice'?{type:'choice',letters:correctionLetters(question),multiple:question.choiceMode==='multiple',...(question.choiceCount===2?{choiceCount:2}:{})}:{})
   }));
   return {id:book.id,code:book.code,title:book.title||book.items[0]?.title||book.code,revision:book.revision||0,updatedAt:book.updatedAt||book.createdAt,createdAt:book.createdAt,assignmentId:book.assignmentId,items};
 }
@@ -136,7 +136,7 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
       assert(assignmentId||!(row.paper?.questionFiles?.length&&!row.questionImages?.length&&!fallback&&(!row.prompt||/^(第\s*\d+\s*题|question\s*\d+|见题纸)[。. ]*$/i.test(row.prompt.trim()))),'这道题的原页尚未定位，请老师补齐后再导出',409);
       results.push({canonical,tag:label(results.length),source:row.source,topic,course:courseLabel(subject),title:row.assignmentTitle,number:row.questionNumber,
         assignmentId:row.assignmentId,submissionId:row.submissionId||row.assignmentId,questionId:row.questionId,version:sig(row),reference,credit:row.source!=='mock'&&a.correctionCredit===true,
-        question:{type:row.type,choiceMode:row.choiceMode||'single',prompt:row.prompt,options:row.options,questionImages:row.questionImages,paperLocation:fallback}});
+        question:{type:row.type,...(row.choiceCount===2?{choiceCount:2}:{}),choiceMode:row.choiceMode||'single',prompt:row.prompt,options:row.options,questionImages:row.questionImages,paperLocation:fallback}});
     }
   }
   if(!key&&method==='POST'){
@@ -305,7 +305,7 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
   if(item.question.type==='choice'){
     // Older books did not store the selection mode.
     const question=item.question.choiceMode?item.question:(await correctionRows(user,item.assignmentId)).find(r=>r.questionId===item.questionId);
-    assert(question&&validCorrectionChoice(question,b.choice),'请先选择本题有效的订正选项');
+    assert(question&&validCorrectionChoice(question,b.choice),question?.choiceCount===2?'双选题订正时请选择两项':'请先选择本题有效的订正选项');
     choice=[...b.choice].sort().join('');
   }
   const parts=[];

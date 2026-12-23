@@ -1266,7 +1266,7 @@ function routeTools(route) {
   if (route==='account') return import('./account-page.js');
   if (route==='library'||route==='assignment-packs') return import('./library-ui.js');
   if (route==='self-practice') return import('./self-practice.js?v=guard-1220');
-  if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./mcq.js?v=guard-1220');
+  if (['mcq','mcq-import','mcq-analysis'].includes(route)) return import('./language-mcq.js?v=ap23-r2');
   if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=flow-1220');
   return null;
 }

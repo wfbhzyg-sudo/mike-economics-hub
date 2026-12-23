@@ -1,4 +1,5 @@
 import {audioFields} from './voice.mjs';
+import {voiceForReview} from './language-response.mjs';
 import { windowClosed } from '../homework/late-window.js';
 import { bindWriting } from './writing-paper.mjs';
 import { attemptRules as studentTiming, manualAssignmentScore } from './mcq-model.mjs';
@@ -122,6 +123,10 @@ authorizeFile, availableClasses, availableStudents, body, correctionReview, db, 
       ? await submissionStatus(db,route[1],user) : null;
     if(method==='GET'&&route[2]==='status'&&!route[3])return respond(poll);
     let s = await requireSubmission(route[1], user);
+    if(['GET','HEAD'].includes(method)&&route[2]==='voice'&&route.length===5){
+      teacher();
+      return voiceForReview({db,files,req,res,s,qid:route[3],turn:route[4]});
+    }
     if(method==='GET'&&route[2]==='frq-reference'&&route[3]&&!route[4]){
       teacher();
       const reference=await frqReference(db,user,s,route[3],file=>authorizeFile(file,user,availableClasses));
@@ -224,7 +229,7 @@ authorizeFile, availableClasses, availableStudents, body, correctionReview, db, 
       if(user.role==='student' && s.status==='published' && detail.publishedGrade && user.id===s.studentId && new URL(req.url,'http://local').searchParams.has('receipt')){
         let flags=s.flaggedQuestions;
         if(!flags&&s.clientId){const attempt=await db.get(s.clientId);if(attempt?.submittedId===s.id&&attempt.studentId===user.id)flags=attempt.flags;}
-        detail.flaggedCorrect=(s.rubricSnapshot||[]).flatMap((q,i)=>q.type==='choice'&&flags?.includes(q.id)&&q.correctOptions?.length===1&&!q.manualGradingRequired&&detail.publishedGrade.questions?.some(row=>row.id===q.id&&Number.isFinite(row.score))&&s.choices?.[q.id]===q.correctOptions[0]?[{id:q.id,number:i+1}]:[]);
+        detail.flaggedCorrect=(s.rubricSnapshot||[]).flatMap((q,i)=>q.type==='choice'&&flags?.includes(q.id)&&q.correctOptions?.length===(q.choiceCount===2?2:1)&&!q.manualGradingRequired&&detail.publishedGrade.questions?.some(row=>row.id===q.id&&Number.isFinite(row.score))&&s.choices?.[q.id]===[...q.correctOptions].sort().join('')?[{id:q.id,number:i+1}]:[]);
       }
       if(user.role==="student" && (s.offlineEvidence||s.offlineMakeup?.mode==='questions'))detail.questions=offlineResultQuestions(s,detail.questions);
       if(user.role==='student' && !route[2] && url.searchParams.get('receipt')==='1')detail.frqFeedback=await publishedCounts(db,s);

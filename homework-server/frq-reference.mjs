@@ -33,6 +33,10 @@ export async function frqReference(db,user,submission,question,canRead){
   if(bank?.type!=='short'||(q.lessonUnit&&bank.unitId!==q.lessonUnit)||
     (q.libraryVersion&&q.libraryVersion!==(bank.version||1)&&
      (!q.questionImages?.length||JSON.stringify(bank.questionImages)!==JSON.stringify(q.questionImages))))return {files:[]};
+  if(bank.apBankPhase){
+    if(!bank.answerFileId||!bank.answerPages?.length)return {files:[]};
+    return await read([bank.answerFileId],'question',bank.answerPages)||{files:[]};
+  }
   if(bank.answerFileId){
     const result=await read([bank.answerFileId],'question');
     if(result)return result;

@@ -295,6 +295,7 @@ export function mountStudio({root,m,h,form,state,queue,index,route,go,toast,refe
       pick.type='button';pick.textContent=option.dataset.correctChoice;pick.setAttribute('aria-pressed','false');
       pick.onclick=()=>{
         const active=pick.getAttribute('aria-pressed')==='true';
+        if(!active&&m.choiceCount===2&&choices.querySelectorAll('[aria-pressed="true"]').length>=2)return;
         if(m.choiceMode!=='multiple')for(const b of choices.children)b.setAttribute('aria-pressed','false');
         pick.setAttribute('aria-pressed',String(!active));
       };

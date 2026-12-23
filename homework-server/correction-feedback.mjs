@@ -3,6 +3,7 @@ import {splitChoiceCorrection} from '../homework/choice-correction.js';
 export function referenceChoices(question) {
   if (question?.type !== 'choice' || question.manualGradingRequired) return [];
   const keys = question.correctOptions?.length ? question.correctOptions : [question.answer];
+  if(question.choiceCount===2&&(keys.length!==2||new Set(keys).size!==2))return [];
   const labels = question.options?.map(option => option.label);
   return keys.every(key => /^[A-J]$/.test(key) && (!labels?.length || labels.includes(key)))
     ? [...new Set(keys)].sort() : [];
@@ -23,6 +24,7 @@ export function correctionFeedback(question, saved) {
   const text = saved.text?.trim() || '';
   const choice = saved.choice || splitChoiceCorrection(text).choice || (/^[A-J]{1,10}$/.test(text) ? text : '');
   if (!choice) return {state:'compare', answer};
+  if(question.choiceCount===2&&choice.length!==2)return {state:'incorrect',choice,answer};
   const picked = [...new Set(choice)].sort().join('');
   return {state:picked === answer ? 'correct' : 'incorrect', choice:picked, answer};
 }

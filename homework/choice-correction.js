@@ -54,6 +54,6 @@ export function correctionLetters(question) {
 }
 export function validCorrectionChoice(question,value) {
  return typeof value==='string' && /^[A-J]{1,10}$/.test(value)
-   && (question.choiceMode==='multiple'||value.length===1)
+   && (question.choiceCount===2?value.length===2:question.choiceMode==='multiple'||value.length===1)
    && new Set(value).size===value.length && [...value].every(v=>correctionLetters(question).includes(v));
 }
