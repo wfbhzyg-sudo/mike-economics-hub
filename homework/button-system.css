@@ -490,14 +490,14 @@ html[data-ui-mode] body :is(.cd-tabs,.lo-hw-tabs,.rv-source-switch,.gj-view-swit
     width:auto!important; max-inline-size:none!important; container:normal;
     align-items:center; gap:8px;
   }
-  html[data-ui-mode="desktop"] body[data-section="bank"] .bank-head .bank-head-actions > :is(a,button,.bank-more,#bank-publish,#bank-build,[data-bank-papers]),
+  html[data-ui-mode="desktop"] body[data-section="bank"] .bank-head .bank-head-actions > :is(a,button,#bank-publish,#bank-build,[data-bank-papers]),
   html[data-ui-mode="desktop"] body[data-section="bank"] .bank-head .bank-head-actions .bank-more > summary {
     min-height:34px!important; min-block-size:34px!important; height:34px!important;
     flex:0 0 auto!important; inline-size:auto!important; width:auto!important;
     padding:5px 14px!important; font-size:13px!important; white-space:nowrap;
   }
   html[data-ui-mode="desktop"] body[data-section="bank"] .bank-head .bank-head-actions > .bank-more {
-    padding:0!important; height:auto!important;
+    padding:0!important; height:34px!important;min-height:34px!important;flex:0 0 auto!important;
   }
   html[data-ui-mode="desktop"] body .bank-pagination button {
     min-height:32px; min-block-size:32px; padding:4px 12px; font-size:12.5px;

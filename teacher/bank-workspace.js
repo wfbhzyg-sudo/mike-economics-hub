@@ -1,3 +1,4 @@
+import {moveQuestion,shuffleQuestions,bindBankDrag} from './bank-order.js';
 import {fitPanels} from '../homework/fit-panels.js';
 import {bindWeekly,weeklyEnabled} from '../homework/weekly-schedule.js';
 import {previewLesson} from '../assets/live/entry.js';
@@ -34,7 +35,6 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    try { writeBankDraft(localStorage,bankOwner,bankState); }
    catch { toast('浏览器无法保存选题，离开前请完成组卷。'); }
   }
-  const bankTypeLabel={choice:'选择题',short:'简答题'};
   let bankCourses;
   function bankUnits(){
    return (bankState.catalog?.units||[]).filter(u=>!u.archived&&(bankState.course==='all'||unitCourse(u)===bankState.course));
@@ -60,12 +60,16 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
   function bankUnitLabel(t){return String(t||'').match(/Unit\s*\d+/i)?.[0]||t||'';}
   function bankQuestionRow(q){
    const selected=bankState.selected.has(q.id),img=q.questionImages?.[0];
-   const stem=bankStem(q)||('题目 '+(q.number||'')),term=bankState.q.trim(),match=bankMatch(q,term);
+   const text=bankStem(q),stem=text||('题目 '+(q.number||'')),term=bankState.q.trim(),match=bankMatch(q,term);
    const title=match?.field==='题面'?match.snippet:stem.slice(0,108)+(stem.length>108?'…':'');
    const rate=bankRate(q);
    const rateText=bankUsesRates()&&q.type==='choice' ? (rate?' · 首答 '+Number((100*rate.correct/rate.total).toFixed(1))+'%（'+rate.correct+'/'+rate.total+'）':' · 样本不足') : '';
    const extra=match&&match.field!=='题面'?match.field+' · '+highlightText(match.snippet,term):'';
-   return `<article class="bank-row ${selected?'is-selected':''}" data-bank-q="${h(q.id)}"><button type="button" class="bank-pick" data-bank-pick="${h(q.id)}" ${selected||bankCanPick(q)?'':'disabled'} aria-pressed="${selected}" aria-label="${selected?'移出':'加入'}：${h(stem.slice(0,40))}">${selected?'✓':'+'}</button><button type="button" class="bank-row-preview" data-bank-preview="${h(q.id)}" aria-label="查看第 ${h(q.number||'')} 题原题 · ${h(title)}"><span class="bank-thumb">${img?`<img loading="lazy" src="/api/homework/files/${encodeURIComponent(img)}" alt="">`:'无图'}</span><span class="bank-copy"><strong>${highlightText(q.number||'',term)}. ${highlightText(title,term)}</strong><small>${extra||[bankUnitLabel(q.unitTitle||q.unitId),cedLabel(q)||q.topicTitle,lastAssessedTopic(q)&&q.unitId!==q.course+'-unit-'+lastAssessedTopic(q).split('.')[0]?'归包 Topic '+lastAssessedTopic(q):'',bankTypeLabel[q.type]||q.type].filter(Boolean).map(h).join(' · ')}${rateText}${q.status!=='ready'?' · '+badge('待核对','warn'):''}</small></span></button><div class="bank-use-meta">${usageLabel(q)}<span class="bank-answer">${q.type==='choice'?'答案 '+h(q.answer||'—'):'FRQ'}</span></div>${q.canEdit!==false&&q.status!=='ready'?`<button type="button" class="bank-crop-btn" data-bank-crop="${h(q.id)}" title="手动框选图表">补图</button>`:''}</article>`;
+   const last=lastAssessedTopic(q);
+   const topic=q.topic?'Topic '+q.topic:bankUnitLabel(q.unitTitle||q.unitId);
+   const detail=[bankState.course==='all'?bankCourses.get(q.course):'',q.cedPaper?cedLabel(q):topic,
+    q.cedPaper?'':cedLabel(q)||q.topicTitle||'',last&&q.unitId!==q.course+'-unit-'+last.split('.')[0]?'归包 Topic '+last:''].filter(Boolean).map(h).join(' · ');
+   return `<article class="bank-row ${selected?'is-selected':''}" data-bank-q="${h(q.id)}"><button type="button" class="bank-pick" data-bank-pick="${h(q.id)}" ${selected||bankCanPick(q)?'':'disabled'} aria-pressed="${selected}" aria-label="${selected?'移出':'加入'}：${h(stem.slice(0,40))}">${selected?'✓':'+'}</button><button type="button" class="bank-row-preview${text?'':' bank-visual'}" data-bank-preview="${h(q.id)}" aria-label="查看第 ${h(q.number||'')} 题原题 · ${h(title)}"><span class="bank-thumb">${img?`<img loading="lazy" src="/api/homework/files/${encodeURIComponent(img)}" alt="">`:'无图'}</span><span class="bank-copy"><strong>${highlightText(q.number||'',term)}. ${highlightText(title,term)}</strong><small>${extra||detail}${rateText}${q.status!=='ready'?' · '+badge('待核对','warn'):''}</small></span></button><div class="bank-use-meta">${usageLabel(q)}<span class="bank-answer">${q.type==='choice'?'答案 '+h(q.answer||'—'):'FRQ'}</span>${q.canEdit!==false&&q.status!=='ready'?`<button type="button" class="bank-crop-btn" data-bank-crop="${h(q.id)}" title="手动框选图表">补图</button>`:''}</div></article>`;
   }
   function bankSelectedMarkup(){
    const items=[...bankState.selected.values()],unset=items.filter(q=>q.type==='short'&&!(q.maxPoints>0)).length,points=items.reduce((sum,q)=>sum+(Number(q.maxPoints)||(q.type==='choice'?1:0)),0);
@@ -74,7 +78,29 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    cartPage=Math.max(0,Math.min(cartPage,pages-1));
    const offset=cartPage*cartPageSize;
    const pager=pages>1?`<div class="bank-cart-pages"><button type="button" class="tw-button tw-small" data-cart-page="-1" ${!cartPage?'disabled':''}>上一页</button><span>${cartPage+1} / ${pages}</span><button type="button" class="tw-button tw-small" data-cart-page="1" ${cartPage+1>=pages?'disabled':''}>下一页</button></div>`:'';
-   return {html:`<div class="bank-cart-head"><div><strong>已选 ${items.length} 道</strong><p>${unset?'已知 '+points+' 分 · '+unset+' 题待设满分':'共 '+points+' 分'}</p></div>${items.length?`<button type="button" class="tw-text" data-bank-clear>清空</button>`:undoSelection?'<button type="button" class="tw-text" data-bank-undo>撤销清空</button>':''}</div>${items.length?`<ol class="bank-cart-list">${items.slice(offset,offset+cartPageSize).map((q,i)=>{const index=offset+i;return `<li><span>${h(q.number||'')}</span><p>${h(String(q.searchText||q.prompt||'').replace(/\s+/g,' ').slice(0,54))}</p><div class="bank-cart-move"><button type="button" data-bank-move="-1" data-bank-id="${h(q.id)}" aria-label="上移第 ${index+1} 题" ${index===0?'disabled':''}>↑</button><button type="button" data-bank-move="1" data-bank-id="${h(q.id)}" aria-label="下移第 ${index+1} 题" ${index===items.length-1?'disabled':''}>↓</button></div><button type="button" data-bank-remove="${h(q.id)}" aria-label="移出第 ${h(q.number||'')} 题">×</button></li>`}).join('')}</ol>${pager}`:'<div class="bank-cart-empty"><strong>还没有选题</strong><p>从左侧题库加入任意题目，可跨单元组合。</p></div>'}` ,count:items.length,points,unset};
+   const heading=`<div class="bank-cart-head">
+    <div><strong>已选 ${items.length} 题</strong><p>${unset?'已知 '+points+' 分 · '+unset+' 题待设满分':'共 '+points+' 分'}</p></div>
+    ${items.length?`<button type="button" class="tw-button tw-small" data-bank-shuffle ${items.length<2?'disabled':''}>打乱顺序</button>
+     <button type="button" class="tw-text" data-bank-clear>清空</button>`:undoSelection?'<button type="button" class="tw-text" data-bank-undo>撤销清空</button>':''}
+   </div>`;
+   const rows=items.slice(offset,offset+cartPageSize).map((q,i)=>{
+    const index=offset+i,number=index+1;
+    const source=[bankCourses.get(q.course),q.number?'原题 '+q.number:''].filter(Boolean).join(' · ');
+    const name=bankStem(q)||source||'题目 '+number;
+    return `<li data-position="${index}">
+     <button type="button" class="bank-grip" data-bank-grip draggable="false" ${items.length<2?'disabled':''} aria-label="拖动第 ${number} 题调整顺序" title="拖动或按 ↑ ↓ 调整顺序">
+      <span>${number}</span><svg viewBox="0 0 16 10" width="16" height="10" fill="currentColor" aria-hidden="true"><path d="M1 1h3v3H1zm5.5 0h3v3h-3zM12 1h3v3h-3zM1 6h3v3H1zm5.5 0h3v3h-3zM12 6h3v3h-3z"/></svg>
+     </button>
+     <p title="${h(name)}">${h(name.slice(0,160))}</p>
+     <small title="${h(source)}">${h(source)}</small>
+     <div class="bank-cart-move">
+      <button type="button" data-bank-move="-1" data-bank-id="${h(q.id)}" aria-label="上移第 ${number} 题" ${index===0?'disabled':''}>↑</button>
+      <button type="button" data-bank-move="1" data-bank-id="${h(q.id)}" aria-label="下移第 ${number} 题" ${number===items.length?'disabled':''}>↓</button>
+      <button type="button" data-bank-remove="${h(q.id)}" aria-label="移出第 ${number} 题">×</button>
+     </div></li>`;
+   }).join('');
+   const body=items.length?`<ol class="bank-cart-list" start="${offset+1}">${rows}</ol>${pager}`:'<div class="bank-cart-empty"><strong>还没有选题</strong></div>';
+   return {html:heading+body,count:items.length,points,unset};
   }
   function drawBankCart(){
    const root=$('#bank-cart');if(!root)return;
@@ -104,6 +130,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const count=$('#bank-count');
    count.textContent='共 '+list.length+' 道';
    if(additions.length!==list.length)count.append(document.createElement('br'),'可加 '+additions.length+' 道');
+   $('[data-bank-reset]').disabled=!(bankState.unit||bankState.topic||bankState.skill||bankState.type||bankState.q||bankState.status!=='all'||bankState.usage||bankUsesRates());
    bankState.filterView?.update();
    const box=$('#bank-list');
    if(waiting){
@@ -298,7 +325,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     <select id="bank-usage" aria-label="布置记录"><option value="">全部布置状态</option><option value="unused">仅未布置</option><option value="used">仅已布置</option></select>
     <select id="bank-accuracySort" aria-label="题目排序"><option value="">默认顺序</option><option value="asc">正确率从低到高</option><option value="desc">正确率从高到低</option></select>
     <select id="bank-maxAccuracy" aria-label="全站首答正确率">${accuracyOptions()}</select>
-    <button type="button" class="tw-button tw-small" data-bank-bulk hidden>按顺序选题</button><button type="button" class="tw-text" data-bank-reset>清除筛选</button></div></div>
+    <button type="button" class="tw-button tw-small" data-bank-bulk hidden>按顺序选题</button><button type="button" class="tw-button tw-small" data-bank-reset title="清除筛选" aria-label="清除筛选"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v5h5M3 9a7 7 0 1 1 1.5 5"/></svg></button></div></div>
     <div class="bank-layout bank-workspace-layout"><section class="bank-results" aria-labelledby="bank-result-title">
     <div class="bank-search"><strong id="bank-result-title">匹配题目</strong><input type="search" id="bank-search" aria-label="搜索题库" placeholder="搜索题干、知识点或题号" value="${h(bankState.q)}"><select id="bank-skill" aria-label="Skill"></select><span id="bank-count" role="status"></span><button type="button" class="tw-button tw-small" id="bank-select-all">全选题目</button></div>
     <div id="bank-list" class="bank-list" tabindex="0" aria-label="题目列表"></div><div id="bank-pager" class="bank-pager"></div></section><aside class="bank-cart" id="bank-cart" aria-label="作业选题"></aside></div>
@@ -321,15 +348,10 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    bankState.filterView=mountWorkspaceFilters(filterHost,{
      primary:[$('.bank-subject'),topicGroup,$('#bank-type')],search:$('#bank-search'),
      extra:advanced.map(key=>$('#bank-'+key)),
-     conditions:()=>[
-       ...['unit','topic','skill','type',...advanced].flatMap(key=>{
-         const select=$('#bank-'+key);
-         return select.selectedIndex>0?[{label:select.selectedOptions[0].textContent,extra:advanced.includes(key),clear:()=>clearCondition(key)}]:[];
-       }),
-       ...(bankState.q.trim()?[{search:true,label:'搜索 '+bankState.q.trim(),clear:()=>{
-         const search=$('#bank-search');search.value='';search.dispatchEvent(new Event('input'));
-       }}]:[]),
-     ],
+     conditions:()=>advanced.flatMap(key=>{
+       const select=$('#bank-'+key);
+       return select.selectedIndex>0?[{label:select.selectedOptions[0].textContent,extra:true,clear:()=>clearCondition(key)}]:[];
+     }),
    });
    // Wrap the two existing controls together so the disclosure never sits on a line alone.
    const searchTools=document.createElement('div');
@@ -337,7 +359,8 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const searchInput=$('#bank-search');
    searchInput.before(searchTools);
    searchTools.append(searchInput,filterHost.querySelector('.ui-filter-more'));
-   filterHost.append($('[data-bank-bulk]'),$('[data-bank-reset]'));
+   filterHost.append($('[data-bank-bulk]'));
+   $('#bank-count').before($('[data-bank-reset]'));
    oldFields.remove();
    function revealFirstQuestion() {
      const results=$('.bank-results');
@@ -423,7 +446,70 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     const crop=e.target.closest('[data-bank-crop]');if(crop){location.hash='bank/crop/'+encodeURIComponent(crop.dataset.bankCrop);return;}const pick=e.target.closest('[data-bank-pick]');if(pick)toggleBank(pick.dataset.bankPick);};
    $('#bank-pager').onclick=e=>{const b=e.target.closest('[data-bank-page]');if(!b)return;bankState.page+=b.dataset.bankPage==='next'?1:-1;drawBankList();$('#bank-list').scrollTop=0;$('#bank-list').focus({preventScroll:true});revealFirstQuestion();};
    const dialog=$('#bank-cart-dialog');
+   const cartHosts=[$('#bank-cart'),dialog];
+   function showCartPage(host,page,scroll=0){
+    cartPage=page;drawBankCart();
+    const list=host.querySelector('.bank-cart-list');
+    if(list)list.scrollTop=scroll;
+    return list;
+   }
+   function setOrder(ids){
+    const current=bankState.selected;
+    bankState.selected=new Map(ids.map(id=>[id,current.get(id)]));
+    persistBank();
+   }
+   function moveCart(host,from,to,control='[data-bank-grip]'){
+    const keys=[...bankState.selected.keys()];
+    const ordered=moveQuestion(keys,from,to);
+    if(ordered===keys)return;
+    setOrder(ordered);
+    cartPage=Math.floor(to/cartPageSize);
+    drawBankCart();
+    const row=host.querySelector('[data-position="'+to+'"]');
+    if(!row)return;
+    const list=row.closest('ol');
+    const bounds=list.getBoundingClientRect(),rect=row.getBoundingClientRect();
+    if(rect.top<bounds.top)list.scrollTop+=rect.top-bounds.top;
+    else if(rect.bottom>bounds.bottom)list.scrollTop+=rect.bottom-bounds.bottom;
+    (row.querySelector(control+':enabled')||row.querySelector('[data-bank-grip]')).focus({preventScroll:true});
+   }
+   const dragCleanups=cartHosts.map(host=>{
+    host.onkeydown=e=>{
+     if(!e.target.closest('[data-bank-grip]'))return;
+     const from=Number(e.target.closest('li').dataset.position);
+     const to={ArrowUp:from-1,ArrowDown:from+1,Home:0,End:bankState.selected.size-1}[e.key];
+     if(to===undefined)return;
+     e.preventDefault();moveCart(host,from,to);
+    };
+    return bindBankDrag(host,{
+     move:(from,to)=>moveCart(host,from,to),
+     turn:(dir,from,scroll)=>{
+      const page=dir?cartPage+dir:Math.floor(from/cartPageSize);
+      if(page<0||page*cartPageSize>=bankState.selected.size)return;
+      return showCartPage(host,page,dir<0?Number.MAX_SAFE_INTEGER:scroll);
+     },
+    });
+   });
+   function shuffleCart(host){
+    const before=[...bankState.selected.keys()];
+    if(before.length<2)return;
+    const page=cartPage,scroll=host.querySelector('.bank-cart-list').scrollTop;
+    setOrder(shuffleQuestions(before));
+    const shuffled=bankState.selected;
+    showCartPage(host,0);
+    host.querySelector('[data-bank-shuffle]').focus({preventScroll:true});
+    undoToast('已打乱全部 '+before.length+' 题',()=>{
+     if(!host.isConnected||bankState.selected!==shuffled)return;
+     const current=bankState.selected;
+     const remaining=before.filter(id=>current.has(id));
+     const original=new Set(before);
+     setOrder([...remaining,...[...current.keys()].filter(id=>!original.has(id))]);
+     showCartPage(host,page,scroll);
+     host.querySelector('[data-bank-shuffle]')?.focus({preventScroll:true});
+    });
+   }
    const updateCart=e=>{
+    if(e.target.closest('[data-bank-shuffle]'))return shuffleCart(e.currentTarget);
     const pager=e.target.closest('[data-cart-page]');
     if(pager){
      const host=e.currentTarget,direction=pager.dataset.cartPage;
@@ -435,11 +521,8 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     const rm=e.target.closest('[data-bank-remove]');
     const move=e.target.closest('[data-bank-move]');
     if(move){
-      const keys=[...bankState.selected.keys()],index=keys.indexOf(move.dataset.bankId),next=index+Number(move.dataset.bankMove);
-      if(index<0||next<0||next>=keys.length)return;
-      [keys[index],keys[next]]=[keys[next],keys[index]];
-      cartPage=Math.floor(next/cartPageSize);
-      bankState.selected=new Map(keys.map(id=>[id,bankState.selected.get(id)]));
+      const index=Number(move.closest('li').dataset.position);
+      return moveCart(e.currentTarget,index,index+Number(move.dataset.bankMove),'[data-bank-move="'+move.dataset.bankMove+'"]');
     }else if(rm){bankState.selected.delete(rm.dataset.bankRemove);undoSelection=null;}
     else if(e.target.closest('[data-bank-clear]')){
      const snapshot=undoSelection=new Map(bankState.selected);
@@ -472,9 +555,9 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    $('#bank-publish').onclick=()=>openBankPublish();
    $('[data-bank-publish-quick]').onclick=()=>openBankPublish();
    const cleanup=bindDisclosureMenus(main,'.bank-more, #bank-filter-anchor details');
-   const panels=fitPanels(main,'.bank-results',260);
+   const panels=fitPanels(main,'.bank-workspace-layout',260);
    panels.schedule();
-   state.viewCleanup=()=>{panels.destroy();cleanup();bankState.filterView?.destroy();bankState.filterView=null;if(preview?.open)preview.close();if(dialog.open)dialog.close();};
+   state.viewCleanup=()=>{dragCleanups.forEach(stop=>stop());panels.destroy();cleanup();bankState.filterView?.destroy();bankState.filterView=null;if(preview?.open)preview.close();if(dialog.open)dialog.close();};
    $('.bank-more')?.addEventListener('click',e=>{if(e.target.closest('a'))$('.bank-more').open=false;});
   }
 
