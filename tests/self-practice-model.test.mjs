@@ -99,7 +99,7 @@ test('practice topic names are course-specific and preserve authored bilingual t
   assert.equal(first.chemistry, '物质的量与摩尔质量');
   assert.equal(first['calculus-ab'], '瞬时变化率与极限');
   assert.equal(first.biology, '水的结构与氢键');
-  assert.match(first['english-lang'], /修辞基础与立场.*单元主题/);
+  assert.equal(first['english-lang'], '修辞分析与论证综合练习');
   for (const row of rows) {
     assert.equal(row.topics[1].name, '教师自定义标题');
     assert.deepEqual(row.topics.map(t => [t.id,t.count]), [['1.1',1],['1.2',0]]);
