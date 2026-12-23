@@ -332,7 +332,7 @@ function refInfo(r){
  }
  if(r.kind==='slide'){const d=info.decks.find(x=>x.ref===r.file);return {n:r.page,total:d?.pages||r.page,tag:'第 '+r.page+' / '+(d?.pages||r.page)+' 页'}}
  if(r.kind==='work'){const w=info.works.find(x=>x.id===r.document);return {n:r.index+1,total:w?.count||r.index+1,tag:'第 '+(r.index+1)+' / '+(w?.count||r.index+1)+' 题'}}
- if(r.kind==='queue'){const n=info.queue.findIndex(x=>x.key===r.key)+1;return {n,total:info.queue.length,tag:'题单 '+n+' / '+info.queue.length}}
+ if(r.kind==='queue'){const n=info.queue.findIndex(x=>x.key===r.key)+1;return {n,total:info.queue.length,tag:n?'题单 '+n+' / '+info.queue.length:'讲评题单'}}
  return {n:1,total:1,tag:'题库选题'}
 }
 function currentRef(){return room.position?.ref}
@@ -398,7 +398,7 @@ function teacher(s,pic){
  if(!ref){
    main=div('card navy',line('<small>学生课堂码</small>','<details class="live-code-actions"><summary>加入码设置</summary>'+btn('renew','更换加入码','RefreshCw','mini')+'</details>')+(s.codeUntil>serverNow()?'<b class="nums code">'+code(s.code)+'</b>':'课堂码已过期')+line('<b>'+s.joined+' 人已加入</b>',btn('roster','查看名单','Users','mini')));
    main+=line(title('本节课'),btn('load','刷新资料','RefreshCw','mini'))+menu([
-    ...(info.queue.length?[choiceRow('review',info.listName||'讲评题单','继续讲评 · 共 '+info.queue.length+' 道','BookOpen')]:[]),
+    choiceRow('review','讲评题单','自建题单 · 学生点题','BookOpen'),
     choiceRow('works','本班作业',info.works.length+' 份有题目的作业','List'),
     choiceRow('slides','教学课件',info.decks.length+' 份课件','Presentation'),
     choiceRow('bank','随堂练','按 Topic 选题','Send')
@@ -421,7 +421,7 @@ function teacher(s,pic){
    const nav=div('pair remote-links',btn('works','作业','BookOpen')+btn('slides','课件','Presentation')+btn('roster',s.joined+' 人','Users'));
    return frame(head,main,div('aux',motion+sort+prepared)+controls+div('remote-side',nav+practice+btn('toggleJoinOverlay',s.joinOverlay?'隐藏加入码':'叠加加入码','Users','wide-only')),'remote')
  }
- const launch=info.queue.length?div('pair',btn('rankQueue','按正确率 ↑ 讲评')+btn('review','继续讲评','Play','primary')):btn('works','选择作业','Play','primary');
+ const launch=info.queue.length?div('pair',btn('rankQueue','按正确率 ↑ 讲评')+btn('resumeQueue','继续讲评','Play','primary')):btn('works','选择作业','Play','primary');
  return frame(head,main+prepared,s.prepared?practice:launch,'lobby-remote')
 }
 
@@ -483,7 +483,7 @@ async function paint(){
 }
 function stop(){
  peek.close();candidate=null;
- app.removeAttribute("aria-busy");generation++;renderId++;optionCache=null;stream?.abort();stream=null;room=null;info=null;waitId=0;fetching?.abort();fetching=null;again=false;lastAck=0;active=false;
+ app.removeAttribute("aria-busy");generation++;renderId++;optionCache=null;stream?.abort();stream=null;room=null;info=null;picker=null;waitId=0;fetching?.abort();fetching=null;again=false;lastAck=0;active=false;
  shown='';app.currentMarkup=null;chosen='';otherClass=null;loading=null;panel.close();release();offline(false)
 }
 function finish(summary){
@@ -510,7 +510,7 @@ async function load(){
  if(loading)return loading;
  loading=(async()=>{
   const data=await call('catalog'+prefix());
-  if(g===generation&&room){info=data;await paint();await pendingPreview()}
+  if(g===generation&&room?.control){info=orderQueue(data,room.position?.ref?.order||room.last?.queue?.order);await paint();await pendingPreview()}
  })();
  try{await loading}finally{if(g===generation)loading=null}
 }
@@ -521,9 +521,17 @@ async function update(s){
  if(!prev||prev.round!==s.round||prev.version!==s.version||prev.control!==s.control){peek.close();panel.close()}
  if(prev?.round&&prev.round!==s.round)storage.set(draft(),'');
  room=s;calibrate(s);
- if(info&&s.last?.queue?.key&&s.last.asset!==prev?.last?.asset){
+ if(prev?.control&&!s.control)info=null;
+ if(info&&s.position?.ref?.kind==='queue'&&s.last?.queue?.key===s.position.ref.key&&
+    s.last.asset!==prev?.last?.asset&&s.last.asset===s.content?.id){
+   if(picker&&panel.open&&panel.classList.contains('queue-picker')){
+     for(const set of [picker.requests,picker.manual])for(const row of set.queue)if(row.key===s.last.queue.key)row.explained=true;
+     const rows=(picker.student?picker.requests:picker.manual).queue;
+     const check=panel.querySelectorAll('.queue-check')[rows.findIndex(x=>x.key===s.last.queue.key)];
+     if(check)check.hidden=false;
+   }
    const i=info.queue.findIndex(x=>x.key===s.last.queue.key);
-   if(i>=0)info.cursor=i;
+   if(i>=0&&s.last.queue.list===info.listId)info.cursor=i;
  }
  document.documentElement.dataset.theme=s.course;
  if(role==='student'&&s.round){
@@ -675,8 +683,85 @@ async function command(action,data={}){
  if(g===generation){panel.close();await update(s)}
 }
 const slideRef=(d,page=1,last)=>({kind:'slide',unit:d.unit,file:d.ref,version:d.version,page,...(d.interactive?{step:last?.step||1,lang:last?.lang||'en'}:{})});
-const queueRef=i=>({kind:'queue',key:info.queue[i].key});
+const queueRef=i=>({kind:'queue',list:info.listId,key:info.queue[i].key,...(info.listId===requestsId?{order:info.order}:{})});
 const show=ref=>command('show',{ref});
+const requestsId='student-requests';
+let picker=null;
+const queuePref=name=>JSON.stringify(['live-queue',name,uid,room.cls]);
+function orderQueue(data,order){
+ if(data.listId!==requestsId)return data;
+ const current=data.queue[data.cursor]?.key;
+ data.order=order||storage.get(queuePref('sort'))||data.order||'popular';
+ data.queue.sort((a,b)=>(data.order==='recent'?0:b.count-a.count)||b.at-a.at);
+ data.cursor=Math.max(0,data.queue.findIndex(x=>x.key===current));
+ return data;
+}
+function queueTime(at){
+ if(!at)return '';
+ const d=new Date(at),pad=n=>String(n).padStart(2,'0');
+ return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+}
+function paintPicker(focus){
+ const {manual,requests,lists,student}=picker;
+ const data=student?requests:manual,ref=currentRef();
+ const toggle=(a,t,on)=>'<button type="button" data-act="'+a+'" aria-pressed="'+on+'">'+h(t)+'</button>';
+ const tabs=div('queue-tabs',toggle('queueTab:manual','自建题单',!student)+
+   toggle('queueTab:student','学生点题 '+requests.queue.length,student));
+ const filter=student?div('queue-sort',toggle('queueSort:popular','人数最多',data.order==='popular')+
+   toggle('queueSort:recent','时间最新',data.order==='recent')):
+   lists.length>1?'<div class="queue-select"><select aria-label="选择自建题单" name="manual">'+lists.map(l=>
+    '<option value="'+h(l.id)+'"'+(l.id===manual.listId?' selected':'')+'>'+h(l.name)+'</option>').join('')+'</select>'+ic('ChevronRight')+'</div>':
+    '<strong>'+h(manual.listName||'自建题单')+'</strong>';
+ const rows=data.queue.map((x,i)=>{
+   const current=ref?.kind==='queue'&&ref.list===data.listId&&ref.key===x.key;
+   const count='<b>'+x.count+' 人点题</b>';
+   return '<button type="button" class="queue-item" data-act="projectRow:'+i+'"'+(current?' aria-current="true"':'')+'>'+
+     '<span class="queue-index">'+(i+1)+'</span><span class="queue-text">'+h(x.title)+
+     '<small>'+count+h(queueTime(x.at))+'</small></span>'+
+     '<span class="queue-check"'+(x.explained?'':' hidden')+'>'+ic('Check')+'已讲</span>'+ic(current?'Play':'ChevronRight')+'</button>';
+ }).join('');
+ dialog('讲评题单',tabs+div('queue-filter',filter+btn('queueRefresh','','RefreshCw','',false,'刷新题单'))+
+   div('queue-rows',rows||'<p>'+(student?'本班还没有学生点题':'这份题单暂无可讲评的题目')+'</p>'),'queue-picker');
+ if(focus)panel.querySelector('[data-act="'+focus+'"]')?.focus({preventScroll:true});
+ if(!focus?.startsWith('queueSort:'))panel.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
+}
+async function openQueues(manual,student=info.listId===requestsId){
+ const sid=room.sid,version=room.version,g=generation;
+ if(!panel.open||!panel.classList.contains('queue-picker')){
+   picker=null;
+   dialog('讲评题单','<p role="status">正在读取本班题单…</p>','queue-picker');
+ }
+ if(manual===requestsId)manual=storage.get(queuePref('manual'));
+ const previousAsset=room.last?.asset;
+ let data;
+ try{data=await call('catalog'+prefix()+'&queues=1'+(manual?'&manual='+encodeURIComponent(manual):''))}
+ catch(e){
+   if(g===generation&&panel.open&&!picker&&panel.classList.contains('queue-picker')){
+     dialog('讲评题单',btn('review','重新读取','RefreshCw'),'queue-picker');
+   }
+   throw e;
+ }
+ if(g!==generation||room?.sid!==sid||room.version!==version||!room.control||!panel.open)return;
+ // A board receipt can arrive between the server read and opening the picker.
+ if(room.last?.asset!==previousAsset&&room.last?.asset===room.content?.id&&currentRef()?.kind==='queue'){
+   for(const row of [...data.requests.queue,...data.manual.queue])if(row.key===currentRef().key)row.explained=true;
+ }
+ orderQueue(data.requests);
+ if(data.manual.listId)storage.set(queuePref('manual'),data.manual.listId);
+ picker={...data,student};
+ paintPicker();
+}
+async function projectRow(i){
+ const target=picker.student?picker.requests:picker.manual;
+ const prior=info;
+ // Only committing a projection changes the remote's paging sequence.
+ info={...info,...target};
+ try{await show(queueRef(i))}
+ catch(e){
+   if(info?.queue===target.queue){info=prior;await paint()}
+   throw e;
+ }
+}
 let rosterToken=0;
 async function roster(){
  const token=++rosterToken,s=room;
@@ -907,7 +992,7 @@ async function action(a){
  if(name==='roster')return roster();
  if(name==='more'){
    dialog('课堂选项',title(room.name)+btn('toggleJoinOverlay',room.joinOverlay?'隐藏加入码':'叠加加入码','Users')+btn('roster','点名与名单','List')+(!room.round?menu([
-     choiceRow('review','讲评题单',info.listName||'本班作业','BookOpen'),
+     choiceRow('review','讲评题单','自建题单 · 学生点题','BookOpen'),
      choiceRow('slides','教学课件','','Presentation'),
      choiceRow('lobby','显示学生课堂码',room.codeUntil>serverNow()?code(room.code):'点击刷新','Users'),
      choiceRow('load','重新读取本班资料','','RefreshCw')
@@ -925,7 +1010,7 @@ async function action(a){
    const limit=Number(panel.querySelector('select').value)||null;
    return panel.querySelector('[data-order=rank][aria-pressed=true]')?command('rank',{ref,limit}):show(ref)
  }
- if(name==='rankQueue')return command('rank',{ref:{kind:'queue'}});
+ if(name==='rankQueue')return command('rank',{ref:{kind:'queue',list:info.listId}});
  if(name==='rank')return command('rank',{ref:currentRef(),limit:id?i:null});
  if(name==='unrank')return show(currentRef());
  if(name==='rankList')return rankedList();
@@ -935,10 +1020,14 @@ async function action(a){
  if(name==='bank')return bankList();
  if(name==='item')return peekQuestion(null,i);
  if(name==='include'&&candidate?.i===i&&panel.open)return command('prepare',{ref:candidate.ref});
- if(name==='review'){
-   const pos=info.cursor;
-   return info.queue.length?show(queueRef(pos<0?info.cursor:pos)):works()
+ if(name==='review')return openQueues(info.listId);
+ if(name==='resumeQueue')return show(queueRef(info.cursor));
+ if(name==='queueTab'){picker.student=id==='student';return paintPicker(a)}
+ if(name==='queueSort'){
+   storage.set(queuePref('sort'),id);orderQueue(picker.requests,id);return paintPicker(a)
  }
+ if(name==='queueRefresh')return openQueues(picker.manual.listId,picker.student);
+ if(name==='projectRow')return projectRow(i);
  if(name==='jump'){
    if(room.reviewOrder)return rankedList();
    const {total,n}=refInfo(currentRef());
@@ -956,7 +1045,7 @@ async function action(a){
        releasePages=picker.mountPages(grid,{file:ref.file,content:m,source:deckSource(m)});
      return;
    }
-   if(currentRef().kind==='queue')dialog('讲评题单',menu(info.queue.map((x,i)=>choiceRow('seek:'+(i+1),x.title,'','BookOpen',i===n-1))));
+   if(currentRef().kind==='queue')return openQueues(info.listId);
    else dialog('跳转','<form id="seek" class="card"><input aria-label="页码或题号" type="number" required min="1" max="'+total+'" value="'+n+'"><button class="primary">前往</button></form>');
    return
  }
@@ -1006,9 +1095,16 @@ document.addEventListener('input',e=>{
  }
 });
 document.addEventListener('submit',e=>{e.preventDefault();execute(()=>e.target.id==='pinform'?(role==='teacher'?choose($('.pin').value.trim()):connect()):seek(Number(e.target.querySelector('input').value)))});
-document.addEventListener('change',e=>{if(e.target.name==='length')sec=+e.target.value});
+document.addEventListener('change',e=>{
+ if(e.target.name==='length')sec=+e.target.value;
+ if(e.target.name==='manual'&&picker){
+   const id=e.target.value;
+   e.target.value=picker.manual.listId;
+   execute(()=>openQueues(id,false))
+ }
+});
 panel.addEventListener('close',()=>{
- if(!panel.open){releasePages?.();releasePages=null;rosterToken++;panel.dataset.kind='';panel.replaceChildren();privateItem=null;candidate=null}
+ if(!panel.open){picker=null;releasePages?.();releasePages=null;rosterToken++;panel.dataset.kind='';panel.replaceChildren();privateItem=null;candidate=null}
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room)setTimeout(refresh,Math.random()*500)});
 window.addEventListener('online',()=>{if(room){stream?.abort();refresh()}else if(!board)boot()});

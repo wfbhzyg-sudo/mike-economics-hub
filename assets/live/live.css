@@ -314,3 +314,37 @@ dialog.page-picker{width:min(760px,100%)}
 .page-picker header h2{font-size:16px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .page-picker header button{flex:none}
 .remote .page-position .num{padding-inline:4px;white-space:nowrap;font-size:14px}
+
+/* Keep the class and order controls in reach while long lists scroll. */
+dialog.queue-picker[open]{display:flex;flex-direction:column;overflow:hidden;max-height:min(700px,86dvh);min-height:min(370px,76dvh);background:#fff}
+.queue-picker .dialogbody{display:flex;flex-direction:column;min-height:0;gap:8px;padding:4px 16px max(12px,env(safe-area-inset-bottom))}
+.queue-picker .dialogbody>:not(.queue-rows){flex:none}
+.queue-picker .queue-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--soft);padding:4px;border-radius:15px}
+.queue-picker button{background:transparent;min-height:44px;padding:6px 10px}
+.queue-tabs button{font-size:15px;font-weight:650;color:var(--grey)}
+.queue-tabs button[aria-pressed=true]{background:var(--ink);color:white}
+.queue-filter,.queue-sort{display:flex;align-items:center;gap:4px}
+.queue-filter{justify-content:space-between}
+.queue-filter select,.queue-filter strong{flex:1;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding-inline:8px}
+.queue-select{position:relative;min-width:0;flex:1}
+.queue-select .ic{position:absolute;top:12px;right:10px;pointer-events:none;transform:rotate(90deg)}
+.queue-filter select{appearance:none;-webkit-appearance:none;width:100%;height:44px;padding:0 38px 0 12px;border:1px solid var(--line);border-radius:10px;background:white}
+.queue-filter button{color:var(--grey);font-size:14px;min-width:44px}
+.queue-sort button[aria-pressed=true]{color:var(--blue);font-weight:650;background:var(--tint)}
+.queue-rows{min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
+.queue-rows p{color:var(--grey);padding:36px 4px;text-align:center}
+.queue-rows .queue-item{width:100%;min-height:62px;gap:10px;border-bottom:1px solid var(--line);border-radius:0;padding:12px 6px;text-align:left;outline-offset:-3px}
+.queue-item[aria-current]{background:var(--tint);border-radius:12px;color:var(--blue)}
+.queue-item>.ic{width:16px;color:var(--grey)}
+.queue-index{display:grid;place-items:center;border-radius:9px;min-width:32px;height:32px;background:var(--soft);font-size:14px}
+.queue-item[aria-current] .queue-index{background:var(--blue);color:white}
+.queue-text{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.queue-text small{display:block;color:var(--grey);font-size:13px;font-weight:400;margin-top:5px}
+.queue-text b{margin-right:10px;color:var(--blue)}
+.queue-check:not([hidden]){display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--teal);background:#def6ec;border-radius:8px;padding:4px 6px;white-space:nowrap}
+.queue-check .ic{width:14px;height:14px}
+@media(max-height:500px){
+ dialog.queue-picker[open]{height:96dvh;max-height:96dvh}
+ .queue-picker header{padding-block:2px}
+ .queue-picker .dialogbody{gap:3px}
+}

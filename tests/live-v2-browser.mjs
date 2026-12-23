@@ -1,4 +1,5 @@
 // Local PostgreSQL, actual live handler, synthetic identities and course material.
+import {queueFlow} from './live-queue-flow.mjs';
 import {createStore} from '../homework-server/store.mjs';
 import {lectureDesk} from '../homework-server/lecture-desk.mjs';
 import {liveService} from '../homework-server/live.mjs';
@@ -10,7 +11,7 @@ const dir=process.env.CAPTURE_DIR||'test-results/live-v2';
 await mkdir(dir,{recursive:true});
 const socket=process.env.LIVE_TEST_SOCKET;
 assert.ok(socket?.startsWith('/tmp/live-v2.'));
-const schema='classqa'+Date.now();
+const schema='classqa'+process.pid+'_'+Date.now();
 const db=createStore('postgresql://'+process.env.USER+'@localhost:56822/live_test?host='+encodeURIComponent(socket),schema);
 await db.init();
 const pdf=await PDFDocument.create();
@@ -65,8 +66,8 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
 const base='http://127.0.0.1:'+server.address().port;
-const {chromium}=await import(process.env.PLAYWRIGHT_MODULE_URL||'playwright');
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
+const {chromium,webkit}=await import(process.env.PLAYWRIGHT_MODULE_URL||'playwright');
+const browser=process.env.LIVE_WEBKIT?await webkit.launch({executablePath:process.env.WEBKIT_EXECUTABLE_PATH}):await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
 const errors=[],pages=[];
 async function open(path,id,width,height){
  const p=await browser.newPage({viewport:{width,height},hasTouch:width<=390||!id,extraHTTPHeaders:id?{'x-fixture':id}:{}});
@@ -78,8 +79,18 @@ const act=(p,a)=>p.locator('[data-act="'+a+'"]:visible').last().click();
 async function check(p,name){
  await p.waitForTimeout(150);
  const defects=await p.evaluate(()=>{
-   const list=[...document.querySelectorAll(document.querySelector('dialog[open]')?'dialog[open] button':'button')].map(b=>[b.getAttribute('aria-label'),b.getBoundingClientRect()]).filter(([,r])=>r.width&&r.height);
+   // Off-screen rows are clipped by the scrollport. Check only their painted area,
+   // and verify the scrollport itself starts below all fixed controls.
+   const viewport=document.querySelector('dialog[open] .queue-rows')?.getBoundingClientRect();
+   function bounds(b){
+     const r=b.getBoundingClientRect();
+     if(!viewport||!b.closest('.queue-rows'))return r;
+     const top=Math.max(viewport.top,r.top),bottom=Math.min(viewport.bottom,r.bottom);
+     return {left:r.left,right:r.right,top,bottom,width:r.width,height:Math.max(0,bottom-top)};
+   }
+   const list=[...document.querySelectorAll(document.querySelector('dialog[open]')?'dialog[open] button':'button')].map(b=>[b.getAttribute('aria-label')||b.textContent,bounds(b)]).filter(([,r])=>r.width&&r.height);
    const issues=[];
+   if(viewport&&document.querySelector('.queue-filter').getBoundingClientRect().bottom>viewport.top)issues.push('filter covers queue');
    for(const [i,[a,r]] of list.entries())for(const [b,o] of list.slice(i+1))if(Math.min(r.bottom,o.bottom)>Math.max(r.top,o.top)+1&&Math.min(r.right,o.right)>Math.max(r.left,o.left)+1)issues.push([a,b]);
    if(document.documentElement.scrollWidth>innerWidth||/[\u{1f000}-\u{1faff}]/u.test(document.body.innerText))issues.push('width or emoji');
    return issues;
@@ -91,6 +102,7 @@ try{
  await t.fill('.pin',(await b.innerText('.code')).replaceAll(' ',''));await t.click('#pinform button');await act(t,'class:c');
  await b.waitForSelector('.code');await t.waitForSelector('[data-act="slides"]');
  const m=await open('/classroom','t',390,844);await act(m,'takeover');await m.waitForSelector('[data-act="slides"]');
+ await queueFlow({db,work,students,m,b,t,act,check});
  await act(m,'slides');await m.waitForSelector('[data-format="pdf"][aria-pressed=true]');await check(m,'deck');
  await act(m,'deck:1');await b.waitForSelector('[alt="课件第 2 页"]');
  await act(m,'jump');
