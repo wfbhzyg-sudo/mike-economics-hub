@@ -115,6 +115,8 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844]]){
       await bounds('转回');
     }
     await tab('cg50-calc');
+    assert.equal(await $('.cg50-host-bar a').count(),0);
+    assert.equal(await $('[data-cg50-reload]').count(),1);
     const sample=page.frameLocator('iframe').locator('#sample');
     assert.equal(await $('iframe').getAttribute('sandbox'),'allow-scripts allow-same-origin');
     await sample.fill('123');
