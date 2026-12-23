@@ -4,8 +4,9 @@
 // Prior frameworks (apstudents.collegeboard.org/sites/default/files/2019-05/):
 // Biology 8 units, Statistics 9, Computer Science A 10, Physics C E&M 5.
 // Physics 2 uses local unit numbers 1–7 for framework units 9–15.
-// Keep the explicit keys when revising a course. Some local codes have no
-// corresponding framework topic and use the unit theme instead.
+// Keep the explicit keys when revising a course. Local skill groups have
+// separate references because the bank IDs differ from the official framework.
+import {localCedGroup} from './ced-topic-groups.mjs';
 import {subjectInfo, unitIdentity} from '../homework/subject-catalog.js';
 
 const titles = {
@@ -1076,14 +1077,23 @@ export function practiceTopicLabels(unit, topic) {
   const title = clean(topic.title, topic.id);
   if (name || title) return {name: name || title, title: name && title !== name ? title : ''};
 
+  const group = localCedGroup(unit.id, topic.id);
+  if (group) return {name: group.name, title: ''};
   const identity = unitIdentity(unit);
   if (identity && topic.id.startsWith(identity.number + '.')) {
     const {course, number} = identity;
     const label = titles[course]?.[topic.id];
     if (label) return {name: label, title: ''};
-    // English Language groups skills by unit, without official X.Y titles.
+    // Last resort for new codes pending review.
     const theme = subjectInfo(course)?.unitLabels?.[number - 1];
     if (theme) return {name: theme + '（单元主题）', title: ''};
   }
   return {name: '', title: ''};
+}
+
+// Keep the library catalog's existing fields and authored text for all other topics.
+export function libraryCatalogTopic(unitId, {id, name, title}) {
+  const group = localCedGroup(unitId, id);
+  if (group && !clean(name, id) && !clean(title, id)) return {id, title: group.name};
+  return {id, name, title};
 }

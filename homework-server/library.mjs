@@ -1,3 +1,4 @@
+import {libraryCatalogTopic} from './practice-topic-labels.mjs';
 import {lessonLocked} from '../homework/closed-book.js';
 import {phase3QuestionPage} from './phase3-pages.mjs';
 import {phase4QuestionPage} from './phase4-pages.mjs';
@@ -142,7 +143,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    const releases = user.role === 'teacher' ? [] : await db.list('library-release');
    const units = (await db.list('library-unit'))
      .filter(unit => visibleTo(unit, user, releases))
-     .map(({id, title, courseName, questionCount, topics=[]}) => ({id, title, courseName, questionCount, topics:topics.map(({id,name,title})=>({id,name,title}))}))
+     .map(({id, title, courseName, questionCount, topics=[]}) => ({id, title, courseName, questionCount, topics:topics.map(topic=>libraryCatalogTopic(id,topic))}))
      .sort((a, b) => a.id.localeCompare(b.id,'en',{numeric:true}));
    const classes=user.role==='student'?await availableClasses():undefined;
    json(res,{units,...(classes?{classes:classes.map(({id,name,course,courseName,managed})=>({id,name,course,courseName,managed}))}:{})});
