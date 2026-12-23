@@ -87,7 +87,7 @@ function header() {
     '</div>';
   const buddy = $('.buddy');
   if (teacher) document.documentElement.dataset.teacherWorkspace = 'true';
-  import('/companion.js?v=bento51')
+  import('/companion.js?v=bento51-exit')
     .then(() => {
       buddy.setAttribute(teacher ? 'data-open-teacher-mike' : 'data-open-student-mike', '');
       buddy.disabled = false;
@@ -351,6 +351,10 @@ document.addEventListener('click', async (e) => {
   if (/^room\d+$/.test(key)) return room(Number(key.slice(4)));
   if (key === 'logout') {
     el.disabled = true;
+    document.body.dataset.signingOut = '';
+    ++revision;
+    stopLive?.();
+    window.dispatchEvent(new Event('mike:signing-out'));
     try {
       const result = await fetch('/api/portal/logout', {
         method: 'POST',
@@ -360,12 +364,17 @@ document.addEventListener('click', async (e) => {
       if (!result.ok) throw Error();
       location.replace('/');
     } catch {
+      delete document.body.dataset.signingOut;
+      if (grid.querySelector('.live')) listen();
+      window.dispatchEvent(new Event('mike:signout-failed'));
+      void refresh();
       el.textContent = '退出失败，请重试';
       el.disabled = false;
     }
   }
 });
 async function refresh() {
+  if (document.body.hasAttribute('data-signing-out')) return;
   const id = ++revision;
   grid.setAttribute('aria-busy', 'true');
   try {

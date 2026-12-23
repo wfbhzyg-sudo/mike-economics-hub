@@ -1,4 +1,6 @@
 const API='/api/homework/';
+// A delayed boot or profile response may arrive after the portal starts revoking the session.
+const signingOut=()=>document.body.hasAttribute('data-signing-out');
 let syncOpenLayer, examBlocked=false;
 const host=document.createElement('div');
 host.id='mike-companion';
@@ -152,6 +154,7 @@ function renderOutfit(){
  paintOutfit(drawer.querySelector('.mike-current-look'),'handbook');
 }
 async function refreshOutfit(){
+ if(signingOut())return;
  const epoch=++outfitRequest;
  try{
   const r=await fetch('/api/quest/companion-outfit',{cache:'no-store',signal:AbortSignal.timeout(8000)});
@@ -592,8 +595,9 @@ function resize(){
   positionClip();
 }
 function syncPreferences(){
- if(document.querySelector('#login-form'))return;
+ if(signingOut()||document.querySelector('#login-form'))return;
  return api('companion/position').then(saved=>{
+  if(signingOut())return;
   csrf=saved.csrf;applyProfile(saved.profile);if(saved.profile?.student)window.mikeExam.monitorExam();void refreshOutfit();
   if(positionEdited||drag)return;
   position=saved.position;
@@ -611,6 +615,7 @@ function createExamMonitor(applyPolicy){
     window.dispatchEvent(new Event('mike:exam-policy'));
   }
   async function refresh(){
+    if(signingOut())return;
     const ticket=++version;
     if(fetching)return;
     fetching=true;
@@ -646,6 +651,8 @@ function createExamMonitor(applyPolicy){
     if(started)return;
     started=true;emit(null);
     document.addEventListener('visibilitychange',()=>document.hidden?suspend():refresh());
+    window.addEventListener('mike:signing-out',suspend);
+    window.addEventListener('mike:signout-failed',()=>void refresh());
     window.addEventListener('pagehide',suspend);
     window.addEventListener('pageshow',()=>void refresh());
     window.addEventListener('online',()=>void refresh());
@@ -715,4 +722,5 @@ if(host.hasAttribute('data-notebook')||document.documentElement.hasAttribute('da
   ensureCompanionBoot();
 }else{
   setTimeout(ensureCompanionBoot,180);
+  window.addEventListener('mike:signout-failed',()=>{if(companionBooted)syncPreferences()});
 }
