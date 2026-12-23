@@ -18,16 +18,16 @@ export function toolBoxLimits(vw, vh, toolDef = SUBJECT_TOOL_DEFS['basic-calc'])
   };
 }
 
-export function clampToolBox(raw, vw, vh, toolDef = SUBJECT_TOOL_DEFS['basic-calc']) {
-  const lim = toolBoxLimits(vw, vh, toolDef);
+export function clampToolBox(raw, vw, vh, toolDef = SUBJECT_TOOL_DEFS['basic-calc'], inset = 0) {
+  const lim = toolBoxLimits(vw, vh - inset, toolDef);
   const fallbackW = toolDef.defaultWidth || 292;
   const fallbackH = toolDef.defaultHeight || 362;
   const width = Math.round(Math.min(lim.maxW, Math.max(lim.minW, Number(raw?.width) || fallbackW)));
-  const height = Math.round(Math.min(lim.maxH, Math.max(lim.minH, Number(raw?.height) || fallbackH)));
+  const height = Math.round(Math.min(Math.max(0, vh - inset - EDGE * 2), lim.maxH, Math.max(lim.minH, Number(raw?.height) || fallbackH)));
   const maxLeft = Math.max(EDGE, vw - width - EDGE);
-  const maxTop = Math.max(EDGE, vh - height - EDGE);
+  const maxTop = Math.max(inset + EDGE, vh - height - EDGE);
   const left = Math.round(Math.min(maxLeft, Math.max(EDGE, Number.isFinite(raw?.left) ? raw.left : maxLeft)));
-  const top = Math.round(Math.min(maxTop, Math.max(EDGE, Number.isFinite(raw?.top) ? raw.top : maxTop)));
+  const top = Math.round(Math.min(maxTop, Math.max(inset + EDGE, Number.isFinite(raw?.top) ? raw.top : maxTop)));
   return {left, top, width, height};
 }
 
@@ -227,7 +227,10 @@ export function createSubjectToolWindow(trigger, {
 
   function applyBox(next, def = activeDef()) {
     const {vw, vh} = usableArea(def);
-    box = clampToolBox(next, vw, vh, def);
+    // Reserve the live exam header even for restored, resized or rotated windows.
+    const examHeader = mode === 'exam' && panel.closest('.uw-shell')?.querySelector('.uw-header');
+    const inset = examHeader ? Math.max(0, Math.ceil(examHeader.getBoundingClientRect().bottom)) : 0;
+    box = clampToolBox(next, vw, vh, def, inset);
     const origin = panel.isConnected ? containingOffset() : {x: 0, y: 0};
     panel.style.width = box.width + 'px';
     panel.style.height = box.height + 'px';

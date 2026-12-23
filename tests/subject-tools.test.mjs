@@ -144,6 +144,10 @@ test('clampToolBox keeps wide Periodic Table and CG50 dual-screen windows strict
   assert.equal(phonePt.width, 390 - 12);
   assert.ok(phonePt.left >= 6 && phonePt.left + phonePt.width <= 384);
   assert.ok(phonePt.top >= 6 && phonePt.top + phonePt.height <= 838);
+  for (const [width,footer,header] of [[1440,834,62],[390,790,68],[844,330,58],[568,260,60]]) {
+    const box=clampToolBox({top:0,height:860},width,footer,SUBJECT_TOOL_DEFS['cg50-calc'],header);
+    assert(box.top>=header+6 && box.top+box.height<=footer-6);
+  }
 });
 
 test('unified-server CSP allows embedding CG50 Pro Max iframe', async () => {
