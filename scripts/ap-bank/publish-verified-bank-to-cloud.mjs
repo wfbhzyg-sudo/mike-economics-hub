@@ -575,6 +575,23 @@ async function writeBatchRows(db, client, kind, rows, locked) {
   }
 }
 
+// Private Railway databases have no public endpoint. Keep the remote identity
+// and confirmation tuple intact. Only the transport connects to an SSH forward.
+export function targetTransport(target, env=process.env) {
+  if (target.kind!=='cloud'||!env.AP_BANK_SSH_PORT) return [target.dbUrl,target.schema];
+  const url=new URL(target.dbUrl);
+  const port=Number(env.AP_BANK_SSH_PORT);
+  ensure(url.hostname.endsWith('.railway.internal') && !url.search &&
+    Number.isInteger(port) && port>=1024 && port<=65535 && port!==55439,
+    'Invalid Railway forwarding destination');
+  const cert=env.AP_BANK_TARGET_CERT;
+  const fingerprint=env.AP_BANK_TARGET_FINGERPRINT;
+  ensure(cert&&/^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(fingerprint),'Pinned database TLS required');
+  url.hostname='127.0.0.1';
+  url.port=String(port);
+  return [url.href,target.schema,{HOMEWORK_DB_TLS_CERT:cert,HOMEWORK_DB_TLS_FINGERPRINT:fingerprint}];
+}
+
 export async function publishVerifiedBankToCloud(options = {}) {
   const cfg = resolvePublishConfig(options);
   if(cfg.targetMode==='cloud'){
@@ -617,7 +634,7 @@ export async function publishVerifiedBankToCloud(options = {}) {
     }
   }
 
-  const targetDb = createStore(cfg.target.dbUrl, cfg.target.schema);
+  const targetDb = createStore(...targetTransport(cfg.target,options.env));
   const blobStore = createBlobAdapter(cfg.target);
   ensure(expectedKinds.size===remapped.units.length+remapped.sources.length+remapped.questions.length+remapped.files.size,'Duplicate IDs in publish set');
   const streams={uploaded:0,uploadedBytes:0,verified:0,verifiedBytes:0};

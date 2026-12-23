@@ -36,3 +36,19 @@ test('practice-only cannot become timed, graded assessment or accommodated exam'
    guardPracticeScope({...mode,rubric:[{}]});
  }
 });
+
+import {targetTransport} from '../scripts/ap-bank/publish-verified-bank-to-cloud.mjs';
+test('SSH transport requires a pinned private Railway target and never forwards to the source port',()=>{
+ const target={kind:'cloud',dbUrl:'postgres://postgres.railway.internal:5432/railway',schema:'homework'};
+ const env={AP_BANK_SSH_PORT:'30234'};
+ assert.throws(()=>targetTransport(target,env),/Pinned/);
+ env.AP_BANK_TARGET_CERT=crypto.randomUUID();
+ env.AP_BANK_TARGET_FINGERPRINT=Array(32).fill('AF').join(':');
+ const [url,schema,tls]=targetTransport(target,env);
+ assert.equal(new URL(url).port,'30234');assert.equal(schema,target.schema);
+ assert.equal(tls.HOMEWORK_DB_TLS_FINGERPRINT,env.AP_BANK_TARGET_FINGERPRINT);
+ for(const dbUrl of ['postgres://other.invalid/db',target.dbUrl+'?sslmode=disable']){
+   assert.throws(()=>targetTransport({...target,dbUrl},env),/Invalid Railway/);
+ }
+ assert.throws(()=>targetTransport(target,{...env,AP_BANK_SSH_PORT:'55439'}),/Invalid Railway/);
+});
