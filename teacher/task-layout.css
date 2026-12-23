@@ -573,3 +573,40 @@ body[data-phone-shell] #more-menu.ui-drawer #more-navigation > button.teacher-mi
   body[data-phone-shell] #more-menu.ui-drawer #more-navigation > button.teacher-mike:not(.phone-route) {grid-column:1 / span 5}
   body[data-phone-shell] #more-menu.ui-drawer #more-navigation > a.menu-utility:not(.phone-route) {grid-column:span 5}
 }
+
+/* Keep the result actions in view when filters collapse into the phone menu. */
+html[data-ui-mode] .bank-workspace-layout .bank-results > .bank-search {
+  display:flex;
+  align-items:center;
+  flex-wrap:nowrap;
+  gap:8px;
+}
+.bank-search #bank-skill {
+  flex:1 1 160px;
+  min-width:0;
+  max-width:300px;
+  text-overflow:ellipsis;
+  background-color:white;
+  border:1px solid var(--tw-line);
+  border-radius:8px;
+  padding-inline:8px;
+  font:inherit;
+  font-size:13px;
+}
+html[data-ui-mode] body[data-section=bank] .bank-search :is(#bank-skill,#bank-select-all) {
+  height:var(--cmd-height, 38px)!important;
+  min-height:var(--cmd-height, 38px)!important;
+  box-sizing:border-box;
+}
+.bank-search #bank-count {margin-inline-start:auto;order:0;line-height:1.25;text-align:right;font-variant-numeric:tabular-nums}
+.bank-search #bank-select-all {flex:none;white-space:nowrap}
+.bank-cart-pages {display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:6px;font-size:12px}
+@media (max-width:600px) {
+  html[data-ui-mode] .bank-workspace-layout .bank-results > .bank-search {gap:5px}
+  .bank-search #bank-skill {padding-inline:4px;font-size:12px}
+  .bank-search #bank-count {font-size:11px}
+}
+html[data-ui-mode=phone] body[data-section=bank] #bank-mobile-cart [data-bank-show-cart] {
+  background:white!important;
+  color:var(--ui-primary,#142d44)!important;
+}

@@ -4,6 +4,49 @@ import {accuracyLimits} from '../homework/accuracy-filter.js';
 import {isSubject} from '../homework/subject-catalog.js';
 import {highlightText,escapeHTML as h} from '../homework/search-text.js';
 
+function skillCodes(q){
+ const codes=Array.isArray(q.cedSkills)?[q.skill,...q.cedSkills]:[q.skill];
+ return [...new Set(codes.map(x=>String(x??'').trim().toUpperCase()).filter(x=>/^[1-9]\d*(?:\.[A-Z0-9]+)?$/.test(x)))];
+}
+
+// The same code can mean entirely different tasks in two subjects.
+export function bankSkills(questions){
+ const courses=new Map(), byId=new Map();
+ for(const q of questions){
+  const codes=skillCodes(q);
+  byId.set(q.id,codes);
+  if(!courses.has(q.course))courses.set(q.course,new Set());
+  const options=courses.get(q.course);
+  for(const code of codes){options.add(code.split('.')[0]);options.add(code);}
+ }
+ return {courses,byId};
+}
+
+export function matchesBankSkill(q,filter,index){
+ if(!filter)return true;
+ const codes=index.byId.get(q.id)||[];
+ if(filter==='unmapped')return !codes.length;
+ const [course,skill]=filter.split('|');
+ return q.course===course&&codes.some(code=>code===skill||code.startsWith(skill+'.'));
+}
+
+export function bankCanPick(q){
+ return Boolean(q&&!q.deletedAt&&!q.publicationHold&&!q.bankBlocked&&q.questionImages?.[0]&&['choice','short'].includes(q.type));
+}
+
+export function bankAdditions(rows,selected){
+ const seen=new Set();
+ const key=q=>q.bankCopyOf||q.canonicalQuestionId||q.id;
+ for(const q of selected.values())seen.add(key(q));
+ const additions=[];
+ for(const q of rows){
+  if(!bankCanPick(q)||seen.has(key(q)))continue;
+  seen.add(key(q));
+  additions.push(q);
+ }
+ return additions;
+}
+
 export function draftKey(userId) {
   return 'teacher:question-bank:v1:'+userId;
 }
@@ -18,6 +61,7 @@ export function readBankDraft(storage, userId, questions, courses) {
   }
   const filters=record?.filters||{};
   return {selected,course:(courses?courses.has(filters.course):isSubject(filters.course))?filters.course:'all',
+    skill:typeof filters.skill==='string'?filters.skill:'',
     topicEnd:typeof filters.topicEnd==='string'?filters.topicEnd:'',
     accuracySort:['asc','desc'].includes(filters.accuracySort)?filters.accuracySort:'',
     maxAccuracy:accuracyLimits.includes(Number(filters.maxAccuracy))?String(filters.maxAccuracy):'',
@@ -26,8 +70,8 @@ export function readBankDraft(storage, userId, questions, courses) {
 }
 
 export function writeBankDraft(storage,userId,state) {
-  const {course,unit,topic,topicEnd,type,status,usage,accuracySort,maxAccuracy}=state;
-  storage.setItem(draftKey(userId),JSON.stringify({ids:[...state.selected.keys()],filters:{course,unit,topic,topicEnd,type,status,usage,accuracySort,maxAccuracy}}));
+  const {course,unit,topic,topicEnd,skill,type,status,usage,accuracySort,maxAccuracy}=state;
+  storage.setItem(draftKey(userId),JSON.stringify({ids:[...state.selected.keys()],filters:{course,unit,topic,topicEnd,skill,type,status,usage,accuracySort,maxAccuracy}}));
 }
 
 const norm=value=>String(value??'').replace(/\s+/g,' ').trim();
@@ -36,7 +80,7 @@ function choices(q) {
   return (q.options||[]).map(o=>typeof o==='string'?o:[o.label,o.text].filter(Boolean).join(' · '));
 }
 function fields(q) {
-  return [['题面',bankStem(q)],['题号',q.number],['Topic',[q.topic,q.topicTitle,...(q.relatedTopics||[])].filter(Boolean).join(' · ')],...(q.cedSkills?[['Skill',q.cedSkills.map(s=>'Skill '+s).join(' · ')]]:[]),['来源',q.source],['选项',choices(q).join(' · ')]];
+  return [['题面',bankStem(q)],['题号',q.number],['Topic',[q.topic,q.topicTitle,...(q.relatedTopics||[])].filter(Boolean).join(' · ')],['Skill',skillCodes(q).map(s=>'Skill '+s).join(' · ')],['来源',q.source],['选项',choices(q).join(' · ')]];
 }
 export function bankMatch(q,query) {
   const term=norm(query).toLocaleLowerCase();
