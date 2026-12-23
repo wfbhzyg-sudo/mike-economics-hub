@@ -459,3 +459,21 @@ test('AP pilot uses fresh published material only, withholds exam context and bl
  await assert.rejects(ask('MD','closed'),e=>e.status===423);
  assert.equal(generated.length,2);
 });
+
+test('imported MCQ carries the teacher calculator policy and per-question subject across a student save',async()=>{
+  const f=await prepare();
+  const {value:{assignment:a}}=await call(f.handler,f.teacher,'mcq/imports/import/publish','POST',{
+    items:[item()],revision:0,title:'MCQ',classIds:['class'],calculatorPolicy:'graphing'
+  });
+  const paper=await f.db.get(a.id);
+  paper.libraryCourse='mixed';
+  paper.rubric[0].lessonUnit='chemistry-unit-1';
+  await f.db.put('assignment',paper);
+  const path='mcq/attempt/'+a.id;
+  await call(f.handler,f.student,path,'POST',{revision:0,answers:{},calculatorPolicy:'none',toolPolicy:{calculator:'none'}});
+  const {value:{assignment}}=await call(f.handler,f.student,path);
+  assert.deepEqual(assignment.toolPolicy,{calculator:'graphing'});
+  assert.equal(assignment.libraryCourse,'mixed');
+  assert.equal(assignment.questions[0].lessonReference.unit,'chemistry-unit-1');
+  assert.equal(assignment.questions[0].correctOptions,undefined);
+});

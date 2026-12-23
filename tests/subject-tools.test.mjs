@@ -37,7 +37,7 @@ test('resolveSubjectTools maps STEM, Economics, and Humanities subjects cleanly 
     ['physics-c-em-formulas', 'cg50-calc', 'basic-calc']
   );
 
-  for (const mathSci of ['calculus-ab', 'calculus-bc', 'precalculus', 'statistics', 'biology', 'environmental-science']) {
+  for (const mathSci of ['calculus-ab', 'calculus-bc', 'precalculus', 'environmental-science']) {
     assert.deepEqual(
       resolveSubjectTools({ course: mathSci, mode: 'exam' }).map(t => t.id),
       ['cg50-calc', 'basic-calc'],
@@ -45,7 +45,7 @@ test('resolveSubjectTools maps STEM, Economics, and Humanities subjects cleanly 
     );
   }
 
-  for (const basicOnly of ['micro', 'macro', 'igcse-0455', 'psychology', 'csa', 'world-history', 'mixed', 'unknown', '']) {
+  for (const basicOnly of ['micro', 'macro', 'igcse-0455', 'psychology', 'world-history', 'mixed', 'unknown', '']) {
     assert.deepEqual(
       resolveSubjectTools({ course: basicOnly, mode: 'exam' }).map(t => t.id),
       ['basic-calc'],
@@ -167,4 +167,41 @@ test('publishing overrides stay partial and reject invalid calculator choices',(
     const ids=resolveSubjectTools({...policy,course:'micro',mode:'exam'}).map(t=>t.id);
     assert.deepEqual(ids,calculator==='graphing'?['cg50-calc','basic-calc']:calculator==='none'?[]:['basic-calc']);
   }
+});
+
+import {normalCdf,criticalValue} from '../homework/tool-distributions.js';
+
+test('AP reference coverage and exam boundaries',()=>{
+  for(const [course,ids] of Object.entries({
+    statistics:['distributions','statistics','cg50-calc','basic-calc'],
+    biology:['biology','cg50-calc','basic-calc'], csa:['csa','basic-calc'], csp:['csp','basic-calc']
+  })) assert.deepEqual(resolveSubjectTools({course,mode:'exam'}).map(t=>t.id),ids);
+  for(const course of ['calculus-ab','calculus-bc','micro','macro']){
+    const policy={course,toolPolicy:{calculator:'none'}};
+    assert.equal(resolveSubjectTools(policy).length,1);
+    assert.equal(resolveSubjectTools({...policy,mode:'exam'}).length,0);
+  }
+  for(const def of Object.values(SUBJECT_TOOL_DEFS)){
+    if(def.sheetId)assert.ok(FORMULA_SHEETS[def.sheetId]?.sections.length>=2);
+  }
+});
+test('normal left area and right-tail t and chi-square reference values',()=>{
+  for(const [z,p] of [[-3.99,.00003],[-1.96,.025],[0,.5],[1,.84134],[1.96,.975],[3.99,.99997]])
+    assert.ok(Math.abs(normalCdf(z)-p)<.00001);
+  for(const [k,df,p,value] of [
+    ['t',1,.005,63.657],['t',5,.025,2.571],['t',10,.05,1.812],['t',30,.025,2.042],['t',120,.025,1.98],
+    ['chi',1,.05,3.841],['chi',2,.05,5.991],['chi',10,.05,18.307],['chi',30,.01,50.892],['chi',100,.05,124.342]
+  ])assert.equal(+criticalValue(k,df,p).toFixed(3),value);
+  for(let df=1;df<=120;df++){
+    for(const kind of ['t','chi']){
+      let last=0;
+      for(const p of [.10,.05,.025,.01,.005]){
+        const x=criticalValue(kind,df,p);
+        assert.ok(x>last && x<256);
+        if(df>1)assert.equal(x>criticalValue(kind,df-1,p),kind==='chi');
+        last=x;
+      }
+    }
+  }
+  for(const df of [-1,0,1.25,121,Infinity])assert.throws(()=>criticalValue('t',df,.05));
 });

@@ -3,7 +3,19 @@ import {handdrawnIcon} from './handdrawn-icons.js';
 
 export const CG50_PRO_MAX_URL = 'https://cg50promax.up.railway.app/';
 
+function reference(id,label,shortLabel,sheetId,examAllowed=true){
+  return Object.freeze({id,label,shortLabel,sheetId,examAllowed,icon:'formulaSheet',
+    defaultWidth:520,defaultHeight:540,minWidth:280,maxWidth:800,minHeight:300,maxHeight:760});
+}
 export const SUBJECT_TOOL_DEFS = Object.freeze({
+  distributions:reference('distributions','统计分布查表','分布查表'),
+  statistics:reference('statistics','统计公式表','统计公式','statistics'),
+  biology:reference('biology','生物统计与生态公式','生物公式','biology'),
+  csa:reference('csa','Java 常用方法速查','Java 速查','csa'),
+  csp:reference('csp','CSP 伪代码速查','伪代码','csp'),
+  calculus:reference('calculus','常用导数与积分','微积分公式','calculus',false),
+  micro:reference('micro','微观经济公式','微观公式','micro',false),
+  macro:reference('macro','宏观经济公式','宏观公式','macro',false),
   'periodic-table': Object.freeze({
     id: 'periodic-table',
     label: '元素周期表',
@@ -115,11 +127,15 @@ const COURSE_TOOL_IDS = Object.freeze({
   'physics-2': ['physics-2-formulas', 'cg50-calc', 'basic-calc'],
   'physics-c-mech': ['physics-c-mech-formulas', 'cg50-calc', 'basic-calc'],
   'physics-c-em': ['physics-c-em-formulas', 'cg50-calc', 'basic-calc'],
-  'calculus-ab': ['cg50-calc', 'basic-calc'],
-  'calculus-bc': ['cg50-calc', 'basic-calc'],
+  micro:['basic-calc','micro'],
+  macro:['basic-calc','macro'],
+  csa:['csa','basic-calc'],
+  csp:['csp','basic-calc'],
+  'calculus-ab': ['cg50-calc', 'basic-calc','calculus'],
+  'calculus-bc': ['cg50-calc', 'basic-calc','calculus'],
   'precalculus': ['cg50-calc', 'basic-calc'],
-  'statistics': ['cg50-calc', 'basic-calc'],
-  'biology': ['cg50-calc', 'basic-calc'],
+  'statistics': ['distributions','statistics','cg50-calc', 'basic-calc'],
+  'biology': ['biology','cg50-calc', 'basic-calc'],
   'environmental-science': ['cg50-calc', 'basic-calc'],
 });
 
@@ -205,7 +221,7 @@ export function createSubjectToolsControl({
   function syncButtonVisibility() {
     const tools = getTools();
     button.hidden = tools.length === 0;
-    if (tools.length > 1) button.setAttribute('aria-haspopup', 'menu');
+    if (tools.length > 1 && document.body?.dataset.phoneShell!=='student') button.setAttribute('aria-haspopup', 'menu');
     else button.removeAttribute('aria-haspopup');
   }
 
@@ -249,6 +265,7 @@ export function createSubjectToolsControl({
         windowHost = createSubjectToolWindow(button, {
           scope,
           mode,
+          allowMolarMass:toolPolicy?.calculator!=='basic' && toolPolicy?.calculator!=='none',
           toast,
           onVisibilityChange: syncAriaExpanded,
         });
@@ -331,7 +348,7 @@ export function createSubjectToolsControl({
       return;
     }
     renderAndOpenMenu(tools);
-    menuEl.querySelector('[aria-current=true], button')?.focus({preventScroll:true});
+    (menuEl.querySelector('[aria-current=true]') || menuEl.querySelector('button'))?.focus({preventScroll:true});
   };
 
   const onDocPointerDown = event => {
@@ -370,7 +387,8 @@ export function createSubjectToolsControl({
       if (nextCourse !== undefined) currentCourse = nextCourse;
       syncButtonVisibility();
       currentQuestion = {number, place};
-      toolsContainer.append(button);
+      if (button.hidden) button.remove();
+      else toolsContainer.append(button);
       if (windowHost) {
         windowHost.setTools(getTools());
         windowHost.mount(currentQuestion);

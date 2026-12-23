@@ -60,6 +60,7 @@ function toolBoxStore(scope, toolId) {
 export function createSubjectToolWindow(trigger, {
   scope,
   mode = 'practice',
+  allowMolarMass = true,
   toast = () => {},
   onVisibilityChange = () => {},
 }) {
@@ -167,10 +168,12 @@ export function createSubjectToolWindow(trigger, {
     const vw = window.innerWidth, vh = window.innerHeight;
     const {vw: areaW, vh: areaH} = usableArea(def);
     const targetW = customSize?.width || (vh < 500 && def.id === 'basic-calc' ? 280 : def.defaultWidth);
+    const touch = window.matchMedia('(any-pointer:coarse)').matches;
+    const calculatorHeight = touch ? (tools.length>1 ? 436 : 380) : def.defaultHeight;
     const targetH = customSize?.height || (
       def.id === 'basic-calc'
-        ? (vh < 500 ? Math.min(306, areaH - 16) : vw < 700 ? Math.min(268, areaH - 16) : Math.min(362, areaH - 24))
-        : Math.min(def.defaultHeight, areaH - (vw < 700 ? 16 : 28))
+        ? Math.min(calculatorHeight, areaH - (vh<500 || vw<700 ? 16 : 24))
+        : Math.min(def.id==='periodic-table' && touch ? 744 : def.defaultHeight, areaH - (vw < 700 ? 16 : 28))
     );
     const width = Math.min(targetW, areaW - EDGE * 2);
     const height = Math.min(targetH, areaH - EDGE * 2);
@@ -231,6 +234,7 @@ export function createSubjectToolWindow(trigger, {
     panel.style.left = (box.left - origin.x) + 'px';
     panel.style.top = (box.top - origin.y) + 'px';
     panel.dataset.activeTool = def.id;
+    panel.toggleAttribute('data-narrow',box.width<470);
   }
 
   function renderTabs() {
@@ -338,7 +342,7 @@ export function createSubjectToolWindow(trigger, {
     if (toolId === 'periodic-table') {
       const {mountPeriodicTablePane} = await import('./tool-periodic-table.js');
       const api = mountPeriodicTablePane(wrap, {
-        mode,
+        mode,allowMolarMass,
         canCalculate,
         toast,
         onSendToCalc: sendValueToQuickCalc,
@@ -348,6 +352,13 @@ export function createSubjectToolWindow(trigger, {
       return entry;
     }
 
+    if (toolId==='distributions') {
+      const {mountDistributionPane}=await import('./tool-distributions.js');
+      mountDistributionPane(wrap);
+      const entry={el:wrap};
+      panes.set(toolId,entry);
+      return entry;
+    }
     if (def.sheetId) {
       const {mountFormulaSheetPane} = await import('./tool-formula-sheets.js');
       const api = mountFormulaSheetPane(wrap, {

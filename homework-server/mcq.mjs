@@ -1,3 +1,4 @@
+import {reviewedCourse} from '../homework/course-scope.js';
 import {confirmedExamSwitch} from '../homework/exam-visibility.js';
 import {audioFields} from './voice.mjs';
 import {lectureReceipts} from './lecture-desk.mjs';
@@ -107,7 +108,8 @@ export function createMCQ({db,files,decrypt,requireAssignment,queueGrade,effecti
    if(offline&&!attempt?.submittedId)assert(policy.canSubmit,'本作业未开放补交或已有成绩',409);
    const zeroRetry=Boolean(policy.zeroRetryOf || (!attempt?.submittedId && attempt?.zeroRetryOf));
    json(res,{assignment:{id:a.id,title:a.title,version:a.version,
-     toolPolicy:a.toolPolicy,courseId:a.courseId,course:a.course,libraryCourse:a.libraryCourse,libraryUnit:a.libraryUnit,
+     toolPolicy:a.toolPolicy,courseId:a.courseId,course:a.course,displayCourseId:reviewedCourse(a)||undefined,
+     libraryCourse:a.libraryCourse,libraryUnit:a.libraryUnit,libraryUnits:a.libraryUnits,
      classIds:audienceClasses(a,user),lectureReceipts:await lectureReceipts(db,a,user),questions:mediaQuestions(studentItems(a),a,attempt),dueAt:a.dueAt,lateUntil:a.lateUntil||null,timeLimitMinutes:a.timeLimitMinutes,assessmentMode:a.assessmentMode,zeroRetry,allowResubmit:zeroRetry||(!offline&&a.allowResubmit),allowLate:Boolean(a.allowLate||attempt?.returnedFrom||zeroRetry)},attempt});return true;
  }
  async function finalizeSubmission({c,current,t,prior,ended,writingDesk}){

@@ -1,6 +1,103 @@
 import {escapeHTML as h} from './search-text.js';
 
+function sheet(title,groups) {
+  return {title,sections:Object.entries(groups).map(([name,equations],i)=>({id:'section-'+i,title:name,equations}))};
+}
+
 export const FORMULA_SHEETS = Object.freeze({
+  statistics: sheet('统计公式', {
+    '描述统计': [
+      ['x̄ = Σxᵢ / n','样本均值'], ['s² = Σ(xᵢ − x̄)² / (n − 1)','样本方差'],
+      ['z = (x − μ) / σ','标准化'], ['ŷ = ȳ + r(sᵧ/sₓ)(x − x̄)','最小二乘回归线'], ['e = y − ŷ','残差']
+    ],
+    '概率与分布': [
+      ['P(A ∪ B) = P(A) + P(B) − P(A ∩ B)','加法法则'], ['P(A | B) = P(A ∩ B) / P(B)','条件概率，P(B) > 0'],
+      ['E(X) = Σ xᵢpᵢ','离散期望'], ['μ = np，σ² = np(1 − p)','二项分布'], ['P(X = k) = (1 − p)ᵏ⁻¹ p','几何分布，首次成功']
+    ],
+    '推断': [
+      ['估计值 ± 临界值 × SE','双侧置信区间'], ['SE = s / √n','单样本均值'],
+      ['SE = √[p̂(1 − p̂)/n]','单样本比例区间'], ['z = (p̂ − p₀) / √[p₀(1 − p₀)/n]','单样本比例检验'],
+      ['χ² = Σ (O − E)² / E','卡方统计量'], ['df = (r − 1)(c − 1)','双向列联表自由度']
+    ]
+  }),
+  biology: sheet('生物公式', {
+    '生物统计': [
+      ['x̄ = Σxᵢ / n','样本均值'], ['s = √[Σ(xᵢ − x̄)² / (n − 1)]','样本标准差'],
+      ['SE = s / √n','均值标准误'], ['χ² = Σ (O − E)² / E','卡方检验，观察数 O，期望数 E']
+    ],
+    '水势与遗传': [
+      ['Ψ = Ψₚ + Ψₛ','水势，压力势加溶质势'], ['Ψₛ = −iCRT','T 用 K，R = 0.0831 L·bar/(mol·K)'],
+      ['p + q = 1','两个等位基因频率'], ['p² + 2pq + q² = 1','Hardy-Weinberg 平衡下基因型频率']
+    ],
+    '种群生态': [
+      ['dN/dt = rₘₐₓ N','指数增长'], ['dN/dt = rₘₐₓ N (1 − N/K)','逻辑斯蒂增长，K 为环境容纳量'],
+      ['1 − Σ(nᵢ/N)²','Simpson 多样性指数，nᵢ 为物种 i 个体数']
+    ]
+  }),
+  csa: sheet('Java 速查', {
+    'Object 与 String': [
+      ['obj.equals(other)','按类定义判断相等'], ['obj.toString()','返回字符串表示'],
+      ['s.length()','字符串长度'], ['s.substring(i, j)','从 i 到 j 前一位'], ['s.substring(i)','从 i 到末尾'],
+      ['s.indexOf(str)','首次匹配下标，未找到返回 −1'], ['s.compareTo(t)','按字典顺序比较，结果可正、零或负']
+    ],
+    'ArrayList': [
+      ['list.size()','元素数'], ['list.add(x)','追加元素'], ['list.add(i, x)','在 i 处插入'],
+      ['list.get(i)','读取下标 i'], ['list.set(i, x)','替换并返回旧值'], ['list.remove(i)','按 int 下标移除并返回元素']
+    ],
+    'Math': [
+      ['Math.abs(x)','绝对值'], ['Math.sqrt(x)','平方根'], ['Math.pow(x, y)','x 的 y 次方'], ['Math.random()','返回 [0, 1) 内的 double']
+    ]
+  }),
+  csp: sheet('CSP 伪代码', {
+    '表达式': [
+      ['x ← expression','赋值'], ['DISPLAY(x) / INPUT()','输出 / 读取输入'], ['a MOD b','非负整数相除的余数，b > 0'],
+      ['RANDOM(a, b)','包含两端的随机整数'], ['NOT / AND / OR','逻辑非、与、或']
+    ],
+    '控制与过程': [
+      ['IF (condition) { … } ELSE { … }','条件分支'], ['REPEAT n TIMES { … }','固定次数循环'],
+      ['REPEAT UNTIL (condition) { … }','条件为真时停止，可能执行零次'], ['PROCEDURE f(x) { RETURN(value) }','过程与返回值']
+    ],
+    '列表与移动': [
+      ['L[i] / LENGTH(L)','从 1 开始的下标 / 列表长度'], ['INSERT(L, i, v) / APPEND(L, v)','按位置插入 / 追加'],
+      ['REMOVE(L, i)','删除位置 i 的值'], ['FOR EACH x IN L { … }','按顺序遍历'],
+      ['CAN_MOVE(direction) / MOVE_FORWARD()','判断能否移动 / 前进一步'], ['ROTATE_LEFT() / ROTATE_RIGHT()','原地向左 / 右转 90°']
+    ]
+  }),
+  calculus: sheet('微积分公式', {
+    '导数': [
+      ['(xⁿ)′ = nxⁿ⁻¹','幂函数，在可导区间内'], ['(eˣ)′ = eˣ，(ln x)′ = 1/x','指数与自然对数，ln 要求 x > 0'],
+      ['(sin x)′ = cos x，(cos x)′ = −sin x','弧度制'], ['(uv)′ = u′v + uv′','乘积法则'],
+      ['(u/v)′ = (u′v − uv′)/v²','商法则，v ≠ 0'], ['[f(g(x))]′ = f′(g(x))g′(x)','链式法则']
+    ],
+    '积分': [
+      ['∫xⁿ dx = xⁿ⁺¹/(n + 1) + C','n ≠ −1'], ['∫dx/x = ln|x| + C','x ≠ 0'],
+      ['∫eˣ dx = eˣ + C','指数函数'], ['∫cos x dx = sin x + C','余弦'], ['∫sin x dx = −cos x + C','正弦'],
+      ['∫ₐᵇ f(x) dx = F(b) − F(a)','f 连续，F′ = f']
+    ]
+  }),
+  micro: sheet('微观经济公式', {
+    '弹性': [
+      ['Eᴅ = %ΔQᴅ / %ΔP','需求价格弹性，比较大小用绝对值'], ['Eₛ = %ΔQₛ / %ΔP','供给价格弹性'],
+      ['%ΔX = 100 × (X₂ − X₁) / [(X₁ + X₂)/2]','中点法百分比变化'],
+      ['Eₓᵧ = %ΔQₓ / %ΔPᵧ','交叉价格弹性'], ['Eᵢ = %ΔQᴅ / %ΔI','收入弹性']
+    ],
+    '收益与成本': [
+      ['TR = P × Q','总收益'], ['π = TR − TC','经济利润，成本含隐性成本'], ['MC = ΔTC / ΔQ','边际成本'],
+      ['MR = ΔTR / ΔQ','边际收益'], ['ATC = AFC + AVC','平均总成本']
+    ]
+  }),
+  macro: sheet('宏观经济公式', {
+    '乘数': [
+      ['MPC + MPS = 1','边际消费倾向与边际储蓄倾向'], ['kᴳ = 1 / MPS','简单支出乘数，忽略进口与比例税'],
+      ['kᵀ = −MPC / MPS','简单定额税乘数'], ['m = 1 / rr','简单货币乘数上限，准备金率为正、无现金漏损和超额准备金']
+    ],
+    '宏观指标': [
+      ['GDP = C + I + G + (X − M)','支出法'], ['GDP deflator = 100 × 名义 GDP / 实际 GDP','GDP 平减指数'],
+      ['π = 100 × (CPIₜ − CPIₜ₋₁) / CPIₜ₋₁','CPI 通胀率（%）'], ['r ≈ i − π','实际利率近似值'],
+      ['100 × 失业人数 / 劳动力人数','失业率（%）']
+    ]
+  }),
+
   'chemistry': {
     title: 'AP 化学公式与常数表',
     sections: [
@@ -60,7 +157,7 @@ export const FORMULA_SHEETS = Object.freeze({
           ['ΔS° = ∑S°<sub>products</sub> − ∑S°<sub>reactants</sub>', '标准反应熵变'],
           ['ΔH° = ∑ΔH°<sub>f,products</sub> − ∑ΔH°<sub>f,reactants</sub>', '标准反应焓变'],
           ['ΔG° = ∑ΔG°<sub>f,products</sub> − ∑ΔG°<sub>f,reactants</sub>', '标准吉布斯自由能变'],
-          ['ΔG° = ΔH° − TΔS°', '吉布斯-亥姆霍兹方程'],
+          ['ΔG° = ΔH° − TΔS°', '标准反应自由能与焓、熵的关系'],
           ['ΔG° = −RT ln K', '自由能与平衡常数'],
           ['ΔG° = −nFE°', '自由能与标准电池电动势'],
           ['I = q / t', '电流定义 (电荷量 / 时间)'],
@@ -154,7 +251,7 @@ export const FORMULA_SHEETS = Object.freeze({
           ['g = 9.8 m·s⁻²', '地球表面重力加速度', '9.8'],
           ['G = 6.67 × 10⁻¹¹ N·m²·kg⁻²', '万有引力常数', '6.67e-11'],
           ['c = 3.00 × 10⁸ m·s⁻¹', '真空光速', '3.00e8'],
-          ['P₀ = 1.0 × 10⁵ Pa', '标准大气压 (1 atm)', '1.0e5'],
+          ['P₀ = 1.0 × 10⁵ Pa', '大气压近似值 (约 1 atm)', '1.0e5'],
         ],
       },
     ],
@@ -170,7 +267,7 @@ export const FORMULA_SHEETS = Object.freeze({
           ['PV = nRT = Nk<sub>B</sub>T', '理想气体状态方程'],
           ['K<sub>avg</sub> = (3/2)k<sub>B</sub>T', '单原子分子平均平动动能'],
           ['v<sub>rms</sub> = √(3RT / M) = √(3k<sub>B</sub>T / m)', '方均根速率'],
-          ['W = −PΔV', '等压过程气体做功'],
+          ['W = −PΔV', '等压过程中外界对气体做功'],
           ['ΔU = Q + W', '热力学第一定律'],
           ['Q / Δt = kAΔT / L', '热传导速率'],
           ['e = |W| / |Q<sub>H</sub>| ， e<sub>ideal</sub> = (T<sub>H</sub> − T<sub>C</sub>) / T<sub>H</sub>', '热机效率与卡诺效率'],
@@ -320,7 +417,7 @@ export const FORMULA_SHEETS = Object.freeze({
           ['∮ B · dℓ = μ<sub>0</sub>I<sub>enc</sub>', '安培环路定理 (Ampere’s Law)'],
           ['B<sub>solenoid</sub> = μ<sub>0</sub>nI', '理想螺线管内部磁感应强度'],
           ['Φ<sub>B</sub> = ∫ B · dA', '磁通量面积分'],
-          ['ε = −∮ E · dℓ = −dΦ<sub>B</sub> / dt', '法拉第电磁感应定律'],
+          ['ε = ∮ E · dℓ = −dΦ<sub>B</sub> / dt', '法拉第电磁感应定律'],
           ['ε<sub>L</sub> = −L (dI / dt) ， U<sub>L</sub> = ½LI<sup>2</sup>', '自感电动势与电感磁能'],
           ['τ<sub>RL</sub> = L / R ， ω<sub>LC</sub> = 1 / √(LC)', 'RL 时间常数与 LC 振荡角频率'],
         ],

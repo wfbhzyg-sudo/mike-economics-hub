@@ -144,7 +144,7 @@ const keypad = [
 export function mountBasicCalculatorPane(container, {scope, getQuestionNumber = () => undefined}) {
   const store = historyStore(scope);
   container.innerHTML = `<div class="calc-display">
-      <input type="text" inputmode="none" maxlength="${maxExpression}" autocomplete="off" spellcheck="false" aria-label="输入算式" placeholder="输入算式（支持如 6.022e23）">
+      <input type="text" inputmode="none" maxlength="${maxExpression}" autocomplete="off" spellcheck="false" aria-label="输入算式" placeholder="输入算式">
       <button type="button" data-calc-run aria-label="计算结果">=</button>
       <p class="calc-error" role="alert" hidden></p>
     </div>

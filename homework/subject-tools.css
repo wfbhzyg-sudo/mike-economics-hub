@@ -430,9 +430,7 @@ body .student-tool-window .pt-mm-result {
   font-variant-numeric: tabular-nums;
   color: #154c44;
   font-weight: 650;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 /* ==========================================================================
@@ -631,4 +629,53 @@ body .student-tool-window .stw-pane [hidden] {display:none !important}
   }
   body .student-tool-window .pt-grid {grid-template-columns:18px repeat(18,minmax(44px,1fr))}
   body .student-tool-window .stw-tabs {flex-shrink:0}
+}
+
+body .student-tool-window .dist-tools {
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+}
+body .student-tool-window .dist-tools :is(input,select) {
+  width:auto;max-width:100%;padding:4px;border:1px solid #bdccda;border-radius:7px;
+  background:white;color:#14324a;font-size:16px;
+}
+body .student-tool-window .dist-tools input {width:5.6em}
+body .student-tool-window .stw-pane-distributions {overflow:auto}
+body .student-tool-window .stw-pane-distributions output {padding:8px;color:#125c54;font-weight:700}
+body .student-tool-window .dist-scroll {position:relative;overflow:auto;flex:1 0 130px;overscroll-behavior:contain}
+body .student-tool-window .dist-scroll table {border-spacing:0;width:max-content;min-width:100%;font:14px/1.4 ui-monospace,monospace}
+body .student-tool-window .dist-scroll :is(td,th) {padding:7px;text-align:right;white-space:nowrap;border-bottom:1px solid #dde6eb}
+body .student-tool-window .dist-scroll th {position:sticky;background:#e8f0f6;z-index:1}
+body .student-tool-window .dist-scroll thead th {top:0}
+body .student-tool-window .dist-scroll th:first-child {left:0}
+body .student-tool-window .dist-scroll thead th:first-child {z-index:2}
+body .student-tool-window .dist-scroll td.selected {background:#105e56;color:white;font-weight:700}
+
+body .student-tool-window .dist-tools select {
+  appearance:none;
+  -webkit-appearance:none;
+  padding-right:24px;
+  background:linear-gradient(45deg,transparent 50%,#365268 50%) right 12px center/5px 5px no-repeat,
+             linear-gradient(135deg,#365268 50%,transparent 50%) right 7px center/5px 5px no-repeat,white;
+}
+@media (any-pointer:coarse), (max-width:600px) {
+  body .student-tool-window [data-calc-close] {width:44px;height:44px}
+}
+
+body .student-tool-window[data-narrow] .stw-tab svg {display:none}
+body .student-tool-window[data-narrow] .stw-tab {padding-inline:5px}
+body .student-tool-window[data-narrow] .dist-scroll :is(td,th) {padding-inline:3px;font-size:13px}
+body .student-tool-window[data-narrow] .dist-tools label {display:flex;align-items:center;gap:4px}
+body .student-tool-window[data-narrow] .dist-tools input {width:4.6em}
+
+body .student-tool-window .stw-pane-basic-calc {overflow:auto;overscroll-behavior:contain}
+body .student-tool-window .pt-cats button {flex:none}
+body .student-tool-window[data-narrow] .pt-mm-result {order:1;flex:1 0 100%}
+@media (any-pointer:coarse), (max-width:600px) {
+  body .student-tool-window .calc-display {grid-template-columns:minmax(0,1fr) 44px}
+  body .student-tool-window .calc-display :is(input,button),
+  body .student-tool-window .calc-keys button,
+  body .student-tool-window .calc-history button {min-width:44px;min-height:44px}
+  body .student-tool-window .calc-keys {min-height:188px;min-width:236px}
+  body .student-tool-window .calc-history {min-height:80px}
+  body .student-tool-window .pt-cell:hover {transform:none}
 }

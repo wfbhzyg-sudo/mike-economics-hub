@@ -163,6 +163,7 @@ try {
       "POST",
       {
         title: "AD–AS 验收",
+        calculatorPolicy:"basic",
         dueAt: new Date(Date.now()+86400000).toISOString(),
         weeklySchedule: {autoDue:true,autoLate:true,allowLate:true},
         correctionDueAt: new Date(Date.now()+172800000).toISOString(),
@@ -243,6 +244,9 @@ try {
   })).assignment.publishedAt;
   assert.ok(Number.isFinite(Date.parse(initialPublication)));
   const publicA = (await student.request("assignments/" + a.id)).assignment;
+  check("teacher calculator choice survives paper confirmation and student projection",()=>{
+    assert.deepEqual(publicA.toolPolicy,{calculator:"basic"});
+  });
   check("student sees both publication-week dates but no teacher scheduling settings",()=>{
     const expected=weeklyDates(initialPublication);
     assert.equal(publicA.dueAt,expected.dueAt);

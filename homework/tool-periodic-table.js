@@ -248,15 +248,16 @@ export function computeMolarMass(formulaInput) {
 
 export function mountPeriodicTablePane(container, {
   mode = 'practice',
+  allowMolarMass = true,
   canCalculate = () => true,
   toast = () => {},
   onSendToCalc = () => {},
 } = {}) {
-  let selectedZ = 6; // Default Carbon
+  let selectedZ = 1; // Keep the initial selection in view on narrow screens.
   let activeFilter = 'all';
   let query = '';
 
-  const practiceMolarHtml = mode !== 'exam'
+  const practiceMolarHtml = mode !== 'exam' && allowMolarMass && canCalculate()
     ? `<div class="pt-mm-bar" data-pt-mm>
         <label for="pt-mm-input">摩尔质量速算</label>
         <input id="pt-mm-input" type="text" maxlength="48" autocomplete="off" spellcheck="false" placeholder="如 H2SO4">
