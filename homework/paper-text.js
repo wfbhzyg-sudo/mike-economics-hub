@@ -9,7 +9,7 @@ const QUICK_TEXT_COLORS=[
   ['#6d28d9','紫罗兰'],
 ];
 
-export function paperText({layer,sheet,items,page,changed,locked,status,getDefaultStyle,onSelectionChange}){
+export function paperText({layer,sheet,items,page,changed,locked,status,getDefaultStyle,shouldIgnoreTouch,onSelectionChange}){
   let selected=null,editing=false,drag=null,resizing=null,lastTap=null,lastPage=-1;
   const nodes=new Map();
   const bar=document.createElement('div');
@@ -92,7 +92,7 @@ export function paperText({layer,sheet,items,page,changed,locked,status,getDefau
       handle.className='paper-text-resize';
       handle.title='拖动调整文字框宽度';
       handle.onpointerdown=e=>{
-        if(locked())return;
+        if(locked()||resizing||drag||shouldIgnoreTouch?.(e))return;
         e.preventDefault();e.stopPropagation();
         resizing={pointer:e.pointerId,id:a.id,x:e.clientX,fromW:a.width};
         try{handle.setPointerCapture?.(e.pointerId);}catch{}
@@ -104,7 +104,7 @@ export function paperText({layer,sheet,items,page,changed,locked,status,getDefau
         cur.width=clamp(resizing.fromW+(e.clientX-resizing.x)/Math.max(1,layer.clientWidth),Math.min(.12,maxW),maxW);
         syncVisual(cur);
       };
-      const doneResize=()=>{if(resizing){resizing=null;changed();}};
+      const doneResize=e=>{if(resizing?.pointer===e.pointerId){resizing=null;changed();}};
       handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=doneResize;
       el.append(handle);
     }
@@ -135,6 +135,7 @@ export function paperText({layer,sheet,items,page,changed,locked,status,getDefau
         let start=null;
         el.onpointerdown=e=>{
           if(locked()||editing||selected!==a.id||e.target.tagName!=='SPAN'||e.target.classList.contains('paper-text-resize'))return;
+          if(start||resizing||drag||shouldIgnoreTouch?.(e))return;
           start={id:e.pointerId,x:e.clientX,y:e.clientY,fromX:a.x,fromY:a.y,moved:false};
           try{e.target.setPointerCapture?.(e.pointerId);}catch{}
         };
@@ -144,8 +145,10 @@ export function paperText({layer,sheet,items,page,changed,locked,status,getDefau
           if(!start.moved&&Math.hypot(dx,dy)<4)return;
           start.moved=true;move(a,start.fromX+dx/layer.clientWidth,start.fromY+dy/layer.clientHeight);
         };
-        el.onpointercancel=el.onlostpointercapture=()=>{if(start?.moved)changed();start=null;};
+        el.onpointercancel=el.onlostpointercapture=e=>{if(start?.id!==e.pointerId)return;if(start.moved)changed();start=null;};
         el.onpointerup=e=>{
+          if((start&&start.id!==e.pointerId)||resizing||drag)return;
+          if(!start&&shouldIgnoreTouch?.(e))return;
           if(start?.moved){start=null;lastTap=null;changed();return;}start=null;
           if(locked()||e.target.tagName==='TEXTAREA'||e.target.classList.contains('paper-text-resize'))return;
           const twice=lastTap?.id===a.id&&performance.now()-lastTap.time<440;
@@ -217,12 +220,12 @@ export function paperText({layer,sheet,items,page,changed,locked,status,getDefau
     a.y=clamp(y,0,Math.max(0,Math.min(.98,1-h/layer.clientHeight)));render();
   }
   buttons.move.onpointerdown=e=>{
-    const a=active();if(!a||locked())return;e.preventDefault();end();if(!active())return;
+    const a=active();if(!a||locked()||drag||resizing||shouldIgnoreTouch?.(e))return;e.preventDefault();end();if(!active())return;
     drag={pointer:e.pointerId,id:a.id,x:e.clientX,y:e.clientY,fromX:a.x,fromY:a.y};try{buttons.move.setPointerCapture?.(e.pointerId);}catch{}
   };
   buttons.move.onpointermove=e=>{if(drag?.pointer!==e.pointerId)return;const a=active();if(a)move(a,drag.fromX+(e.clientX-drag.x)/layer.clientWidth,drag.fromY+(e.clientY-drag.y)/layer.clientHeight);};
   function finish(){if(drag){drag=null;changed();}if(resizing){resizing=null;changed();}}
-  buttons.move.onpointerup=buttons.move.onpointercancel=buttons.move.onlostpointercapture=finish;
+  buttons.move.onpointerup=buttons.move.onpointercancel=buttons.move.onlostpointercapture=e=>{if(drag?.pointer===e.pointerId)finish();};
   buttons.move.onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],a=active();if(d&&a&&!locked()){e.preventDefault();move(a,a.x+d[0]*.01,a.y+d[1]*.01);changed();}};
   return {create,clear,render,finish,applyStyle,selectedStyle};
 }

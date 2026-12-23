@@ -43,17 +43,9 @@ import {openScoreEntry,scoreMaximum} from './score-entry.js';
 import {assignmentRecords,assignmentState,questionTotals,usesTotalOnlyEditor} from "./learning-model.js";
 import {handdrawnIcon} from './handdrawn-icons.js';
 import {installDeviceMode, setWorkspaceShellRole} from './device-mode.js';
-// Keep the floating assistant above the on-screen keyboard on student pages.
-if (window.visualViewport) {
-  const viewport = window.visualViewport;
-  const syncKeyboardInset = () => {
-    const inset = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
-    document.documentElement.style.setProperty("--mike-keyboard-inset", inset > 80 ? `${inset}px` : "0px");
-  };
-  viewport.addEventListener("resize", syncKeyboardInset);
-  viewport.addEventListener("scroll", syncKeyboardInset);
-  syncKeyboardInset();
-}
+import {installViewportGuard} from './phone-layout.js';
+// Keep the floating assistant above genuine touch keyboards without shrinking on Bluetooth keyboards.
+installViewportGuard();
 const embedded = document.documentElement.dataset.teacherWorkspace === "true";
 let embeddedRoute="assignments", embeddedContext={},embeddedGeneration=0;
 const $ = (q, root = document) => root.querySelector(q),

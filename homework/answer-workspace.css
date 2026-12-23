@@ -43,9 +43,10 @@ body[data-exam-veiled="true"] .uw-shell :is(.uw-stage, .uw-footer) {
 
 html body[data-mcq-active="true"] :is(#main, #homework-main):has(.uw-shell) {
   position: fixed !important;
-  inset: 0 !important;
+  inset: var(--mike-visible-top,0px) 0 auto !important;
   width: 100% !important;
-  height: 100dvh !important;
+  height: var(--mike-visible-height,100dvh) !important;
+  min-height: 0 !important;
   max-width: none !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -60,7 +61,7 @@ html body[data-mcq-active="true"] .mcq-work.uw-shell {
   align-content: stretch !important;
   width: 100% !important;
   max-width: none !important;
-  height: 100dvh !important;
+  height: var(--mike-visible-height,100dvh) !important;
   min-height: 0 !important;
   margin: 0 !important;
   padding: 8px 14px calc(8px + env(safe-area-inset-bottom)) !important;
@@ -68,6 +69,15 @@ html body[data-mcq-active="true"] .mcq-work.uw-shell {
   box-sizing: border-box !important;
   overflow: hidden !important;
   background: transparent;
+}
+
+.uw-shell > .uw-header,
+.uw-shell > .uw-footer,
+.uw-shell .writing-tabs,
+.uw-shell .writing-split-handle {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* ==========================================================================
@@ -1395,7 +1405,7 @@ html body.frq-expanded #main .question-paper .mcq-question-text{max-width:970px;
 }
 @media(max-width:376px){#main #frqActions button svg{display:none}}
 body.frq-expanded[data-mcq-active=true][data-phone-shell=student] #main:has(.uw-shell){padding:0!important;margin:0!important}
-html body.frq-expanded[data-mcq-active=true] #main .mcq-work.uw-shell{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;max-width:none!important;margin:0!important}
+html body.frq-expanded[data-mcq-active=true] #main .mcq-work.uw-shell{position:fixed!important;inset:var(--mike-visible-top,0px) 0 auto!important;width:100%!important;height:var(--mike-visible-height,100dvh)!important;max-width:none!important;margin:0!important}
 body.frq-expanded #main .uw-stem-toolbar #frqToggle{order:9}
 html body.frq-expanded #main .uw-stage .uw-stem-toolbar{padding-inline-start:max(10px,env(safe-area-inset-left))!important;padding-inline-end:max(10px,env(safe-area-inset-right))!important}
 #main #frqBar .uw-request[data-sent=true]::before{content:none}

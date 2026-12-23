@@ -66,7 +66,9 @@ export function readNotabilityPrefs() {
     eraser: { mode: 'stroke', radius: 12 },
     shape: { kind: 'line', color: '#132941', width: 0.0034 },
     paper: { template: 'ruled', tone: 'white' },
+    palm: { mode: 'auto' },
   };
+  const validPalmModes = new Set(['auto', 'pen-only', 'all']);
   try {
     const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {};
     const penColor = typeof raw.pen?.color === 'string' && validInk.has(raw.pen.color.toLowerCase()) ? raw.pen.color.toLowerCase() : defaults.pen.color;
@@ -86,6 +88,9 @@ export function readNotabilityPrefs() {
       paper: {
         template: validTpls.has(raw.paper?.template) ? raw.paper.template : defaults.paper.template,
         tone: raw.paper?.tone === 'cream' ? 'cream' : 'white',
+      },
+      palm: {
+        mode: validPalmModes.has(raw.palm?.mode) ? raw.palm.mode : defaults.palm.mode,
       },
     };
   } catch {
@@ -178,6 +183,11 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
           </button>
         </div>
       </div>
+          <button type="button" class="nb-tool-btn nb-palm-btn" data-palm-toggle aria-pressed="false" aria-label="手写笔防误触开关" title="防误触：开启后仅手写笔落墨，手指可直接滑动纸面">
+            <span class="nb-tool-glyph">${handdrawnIcon('palmLock', 'ui-icon')}</span>
+            <span class="nb-tool-label">防误触</span>
+            <span class="nb-palm-dot" aria-hidden="true"></span>
+          </button>
       <div class="nb-side-actions">
         ${pageControlsHtml}
         <button type="button" class="nb-zoom-btn" data-zoom-trigger aria-label="画布缩放设置" aria-expanded="false" title="缩放画布或全页预览（也支持双指捏合缩放）">100%</button>
@@ -252,6 +262,17 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
 
     const handBtn = toolbar.querySelector('[data-nb-tool="hand"]');
     handBtn.setAttribute('aria-pressed', String(st.mode === 'hand'));
+
+    const palmBtn = toolbar.querySelector('[data-palm-toggle]');
+    if (palmBtn) {
+      const penOnly = Boolean(st.penOnly);
+      palmBtn.setAttribute('aria-pressed', String(penOnly));
+      palmBtn.dataset.palmMode = st.palmMode || prefs.palm?.mode || 'auto';
+      palmBtn.setAttribute('aria-label', '防误触 · '+({'auto':'自动识别','pen-only':'仅笔书写','all':'允许手指'})[palmBtn.dataset.palmMode]+(penOnly?'，仅笔落墨':'，可用手指'));
+      palmBtn.title = penOnly
+        ? '防误触已开启（仅手写笔书写，手指可滑动纸面）· 点击可切换允许手指书写'
+        : '当前允许手指与手写笔书写· 点击立即开启仅笔书写';
+    }
 
     const paperBtn = toolbar.querySelector('[data-paper-trigger]');
     paperBtn.setAttribute('aria-expanded', String(openKind === 'paper'));
@@ -350,6 +371,13 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
             <button type="button" class="nb-swatch" data-pen-color="${hex}" style="--sw:${hex}" title="${name}" aria-label="${name}" aria-pressed="${prefs.pen.color === hex}"></button>
           `).join('')}
         </div>
+        <div class="nb-section-label">防手掌误触</div>
+        <div class="nb-seg nb-seg-3" role="group" aria-label="防手掌误触模式">
+          <button type="button" data-palm-mode="auto" aria-pressed="${(prefs.palm?.mode || 'auto') === 'auto'}">自动识别</button>
+          <button type="button" data-palm-mode="pen-only" aria-pressed="${prefs.palm?.mode === 'pen-only'}">仅笔书写</button>
+          <button type="button" data-palm-mode="all" aria-pressed="${prefs.palm?.mode === 'all'}">允许手指</button>
+        </div>
+        <p class="nb-pop-hint">开启仅笔书写后，手掌放纸面不会乱画，单指滑动、双指缩放纸面。</p>
       `;
       return;
     }
@@ -594,6 +622,15 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
       renderPopoverContent('text');
       return;
     }
+    const palmModeBtn = t.closest('[data-palm-mode]');
+    if (palmModeBtn) {
+      prefs.palm = { mode: palmModeBtn.dataset.palmMode };
+      writeNotabilityPrefs(prefs);
+      actions.setPalmMode?.(prefs.palm.mode);
+      syncToolbarIndicators();
+      renderPopoverContent('pen');
+      return;
+    }
     const eraserMode = t.closest('[data-eraser-mode]');
     if (eraserMode) {
       prefs.eraser.mode = eraserMode.dataset.eraserMode;
@@ -688,11 +725,18 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
     }
   });
 
-  toolbar.querySelector('.nb-pill').addEventListener('click', event => {
+  toolbar.querySelector('.nb-pill-shell').addEventListener('click', event => {
     const directPop = event.target.closest('[data-open-popover]');
     const toolBtn = event.target.closest('[data-nb-tool]');
+    const palmBtn = event.target.closest('[data-palm-toggle]');
     const paperBtn = event.target.closest('[data-paper-trigger]');
 
+    if (palmBtn) {
+      actions.togglePalmRejection?.();
+      syncToolbarIndicators();
+      if (openKind === 'pen' && !popover.hidden) renderPopoverContent('pen');
+      return;
+    }
     if (paperBtn) {
       openPopover('paper', paperBtn);
       return;

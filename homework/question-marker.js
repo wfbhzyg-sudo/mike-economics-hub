@@ -1,3 +1,5 @@
+import {isPalmTouch} from './ink-geometry.js';
+
 // Text marks use character offsets so they follow line wrapping. Image and PDF
 // marks use fractions of the original page, independent of zoom and rotation.
 export function questionMarker(toolbar, key, notify) {
@@ -75,9 +77,11 @@ export function questionMarker(toolbar, key, notify) {
       range.setStart(el, 0);
       return range.toString().length;
     }
-    let start, end, pointer;
+    let start, end, pointer, pointerType;
     el.onpointerdown = event => {
-      if (!enabled || !event.isPrimary || event.button !== 0) return;
+      if (!enabled || event.button!==0 || isPalmTouch(event)) return;
+      if(pointer!=null&&!(event.pointerType==='pen'&&pointerType==='touch'))return;
+      pointerType=event.pointerType;
       start = end = offset(event.clientX,event.clientY);
       if (start == null) return;
       pointer = event.pointerId; el.setPointerCapture(pointer);
@@ -104,7 +108,7 @@ export function questionMarker(toolbar, key, notify) {
       if (end !== start) add({id,start:Math.min(start,end),end:Math.max(start,end)});
       getSelection()?.removeAllRanges();
     };
-    el.onpointercancel = () => {pointer = undefined;getSelection()?.removeAllRanges();};
+    el.onpointercancel = el.onlostpointercapture = event => {if(pointer!==event.pointerId)return;pointer = undefined;getSelection()?.removeAllRanges();};
     surfaces.set(id,{paint,mode:active=>el.classList.toggle('mark-text-active',active)});
     paint();update();
   }
@@ -137,13 +141,15 @@ export function questionMarker(toolbar, key, notify) {
     };
     let drag;
     layer.onpointerdown = event => {
-      if (!enabled || !event.isPrimary || event.button!==0) return;
+      if (!enabled || event.button!==0 || isPalmTouch(event)) return;
+      if(drag&&!(event.pointerType==='pen'&&drag.type==='touch'))return;
+      drag?.node.remove();
       event.preventDefault();event.stopPropagation();layer.setPointerCapture(event.pointerId);
       const node=document.createElement('i');layer.append(node);
-      drag={id:event.pointerId,start:point(event),node};box(node,drag.start,drag.start);
+      drag={id:event.pointerId,type:event.pointerType,start:point(event),node};box(node,drag.start,drag.start);
     };
     layer.onpointermove = event => {if(drag?.id===event.pointerId)box(drag.node,drag.start,point(event));};
-    layer.onpointercancel = () => {drag?.node.remove();drag=null;};
+    layer.onpointercancel = layer.onlostpointercapture = e => {if(drag?.id===e.pointerId){drag.node.remove();drag=null;}};
     layer.onpointerup = event => {
       if(drag?.id!==event.pointerId)return;
       const {start,node}=drag, end=point(event),r=layer.getBoundingClientRect();drag=null;node.remove();

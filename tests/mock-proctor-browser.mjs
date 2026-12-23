@@ -212,7 +212,7 @@ const server = http.createServer(async (req, res) => {
     if (path === '/exam-shell') {
       return res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}).end(shellHtml);
     }
-    if (/^\/(?:homework\/[\w.-]+\.(?:js|css)|companion\.(?:js|css)|assets\/[\w./-]+\.(?:svg|png|webp))$/.test(path)) {
+    if (path === '/assets/notebook/viewport.js' || /^\/(?:homework\/[\w.-]+\.(?:js|css)|companion\.(?:js|css)|assets\/[\w./-]+\.(?:svg|png|webp))$/.test(path)) {
       const type = path.endsWith('.js')
         ? 'application/javascript'
         : path.endsWith('.css')

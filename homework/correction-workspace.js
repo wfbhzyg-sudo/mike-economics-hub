@@ -7,6 +7,7 @@ import {questionMarker} from './question-marker.js';
 import {correctionAnswerEvidence} from './choice-correction.js';
 import {mountPDFReader} from './pdf-reader.js';
 import {mountReviewGallery} from './review-gallery.js';
+import {measureSafeViewport} from './phone-layout.js';
 // Keep both original viewers mounted while the student checks a page.
 function writingReference(root, pair, getReader) {
   const dialog=document.createElement('dialog');
@@ -231,12 +232,16 @@ export function mountMobileCorrection(workspace,{number,history=false,editing=fa
     bar.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{closeMenu();show(b.dataset.pane);});
     const viewport=window.visualViewport;
     function fit(){
-      if(viewport&&viewport.scale===1){frame.style.setProperty('--correction-height',viewport.height+'px');frame.style.top=viewport.offsetTop+'px';}
+      const vp=measureSafeViewport();
+      frame.style.setProperty('--correction-height',(vp.room)+'px');
+      frame.style.top=(vp.virtualKeyboardOpen?vp.offsetTop:0)+'px';
     }
     frame.showModal();show(pane);fit();
     viewport?.addEventListener('resize',fit);viewport?.addEventListener('scroll',fit);
+    window.addEventListener('mike:viewport-change',fit);
     ui=()=>{
       viewport?.removeEventListener('resize',fit);viewport?.removeEventListener('scroll',fit);
+      window.removeEventListener('mike:viewport-change',fit);
       navObserver.disconnect();
       score.hidden=false;find('.correction-heading-info').prepend(score);
       frame.close();frame.before(workspace);bar.remove();tools.remove();notice.remove();caption.remove();frame.remove();

@@ -87,7 +87,7 @@ function header() {
     '</div>';
   const buddy = $('.buddy');
   if (teacher) document.documentElement.dataset.teacherWorkspace = 'true';
-  import('/companion.js?v=adaptive-1223')
+  import('/companion.js?v=ink-1223-v1')
     .then(() => {
       buddy.setAttribute(teacher ? 'data-open-teacher-mike' : 'data-open-student-mike', '');
       buddy.disabled = false;

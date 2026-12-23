@@ -1,15 +1,15 @@
 import {escapeHTML as h} from './search-text.js';
 import {inkExporter,hasInk} from './ink-export.js';
 import {paperText} from './paper-text.js';
-import {mountNotabilityDesk,readNotabilityPrefs,NOTABILITY_INK_COLORS} from './writing-desk.js';
+import {mountNotabilityDesk,readNotabilityPrefs,writeNotabilityPrefs,NOTABILITY_INK_COLORS} from './writing-desk.js';
 import {anchorWorkspacePopover} from './workspace-popover.js?v=menus-20261217';
-import {fitPhoneSheet} from './phone-layout.js';
+import {fitPhoneSheet,isEditableElement} from './phone-layout.js';
 import {openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
-import {shapePoints,dashedSegments,touches,erasePartialStrokes,sameAnswerSheet,positionedAnswerText} from './ink-geometry.js';
+import {shapePoints,dashedSegments,touches,erasePartialStrokes,sameAnswerSheet,positionedAnswerText,classifyInkPointerDown,resolvePenOnly,isPalmTouch,shouldPreventCanvasTouchStart,PEN_CHROME_COOLDOWN_MS,PALM_CONTACT_PX} from './ink-geometry.js';
 const noteSaves = new Map();
 
 export async function mountInk(root,{api,put,post,userId,scope,desk=false,existingText='',onAnswerText,onContent,onStatus,background=null,onExport,reference,mountReference,questionLabel,questionChoices,changeQuestion,trigger,aspect=545/755,exportLabel='保存为 PDF 并加入本题答案',exportHint='草稿自动保存，添加后仍需交卷。'}){
- let undo=[],startPoint,strokeSnapshot=null,sticky=false;
+ let undo=[],startPoint,strokePage=-1,strokeSnapshot=null,sticky=false;
  const prefs=readNotabilityPrefs();
  let disposed=false,note,dirty=false,timer,active=null,redo=[],page=0,tool='pen',color=desk?(prefs.pen.color||'#132941'):'#132941',strokeWidth=desk?(prefs.pen.width||.003):.003,mode=background?'hand':'write',version=0,saving=Promise.resolve(),conflict=false,frame;
  const key='mike-ink:'+userId+':'+JSON.stringify(scope),query=new URLSearchParams(scope),stored=()=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
@@ -20,7 +20,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  const popoverId='ink-options-'+crypto.randomUUID();
  root.classList.toggle('writing-ink',desk);
  const colorOptions=NOTABILITY_INK_COLORS.map(([hex,name])=>`<option value="${hex}">${name}</option>`).join('')+'<option value="#e9c74b">荧光黄</option>';
- root.innerHTML=`<div class="ink-tools" role="toolbar" aria-label="书写工具"><button data-mode="hand" aria-label="浏览与移动页面" aria-pressed="${mode==='hand'}">浏览</button><button data-mode="write" data-tool="pen" aria-pressed="${mode==='write'}">笔</button><button data-tool="highlight" aria-pressed="false">高亮</button><button data-mode="text" aria-label="添加文字批注" aria-pressed="false">T 文字</button>${reference||desk?'<button data-tool="eraser">擦除</button>':''}<button data-undo aria-label="撤销笔画">撤销</button><button type="button" popovertarget="${popoverId}">书写选项</button><div id="${popoverId}" class="ui-anchored-popover ink-tool-popover" popover>${reference||desk?'<button data-tool="line">直线</button><button data-tool="arrow">箭头</button><button data-tool="ellipse">圆 / 椭圆</button><button data-sticky>添加便签</button>':''}<label class="ink-color">颜色<select aria-label="画笔颜色">${colorOptions}</select></label><button data-redo>重做笔画</button><button data-save>重试保存</button><button data-page-note>本页笔记</button></div><span role="status" data-status></span></div><div class="ink-conflict" ${conflict?'':'hidden'} role="alert">另一台设备也修改了这页。请选择接下来要用的草稿。<button type="button" class="secondary" data-local>下载本机备份</button><button data-cloud>使用云端版本</button><button data-keep-local>保留本机版本</button></div><div class="ink-scroll${desk?' nb-viewport':''}">${desk?'<div class="ink-stage">':''}<div class="ink-sheet" style="aspect-ratio:${aspect}">${background?'<canvas class="ink-background" aria-label="教材原页"></canvas>':''}${desk?'<span class="nb-page-corner" data-page-corner aria-hidden="true"></span>':''}<canvas class="ink-canvas" aria-label="手写区域" tabindex="0"></canvas><div class="ink-text-layer"></div></div>${desk?'</div>':''}</div>${!background&&!desk?`<div class="ink-pages"><button data-prev>上一页</button><span data-page></span><button data-next>下一页</button><button data-add>添加答题页</button></div>`:''}<label class="ink-note" ${note.text?'':'hidden'}>${background?'本页笔记':'作答备忘（仅自己可见）'}<textarea rows="2" placeholder="记录疑问或复习要点…">${h(note.text)}</textarea></label>${onExport?`<div class="ink-footer"><button class="primary" data-export>${h(exportLabel)}</button><span>${h(exportHint)}</span></div>`:''}<section class="ink-text-editor" hidden aria-label="文字批注编辑"><header><strong>文字批注</strong><button data-text-done>完成</button></header><textarea data-annotation-text rows="3" maxlength="3000" placeholder="写下你的疑问、推导或复习重点…" aria-label="批注文字"></textarea><div><button data-text-delete>删除此批注</button><span>文字随页面保存 · 点击页面可新增</span></div></section><p class="ink-error" role="alert"></p>`;
+ root.innerHTML=`<div class="ink-tools" role="toolbar" aria-label="书写工具"><button data-mode="hand" aria-label="浏览与移动页面" aria-pressed="${mode==='hand'}">浏览</button><button data-mode="write" data-tool="pen" aria-pressed="${mode==='write'}">笔</button><button data-tool="highlight" aria-pressed="false">高亮</button><button data-mode="text" aria-label="添加文字批注" aria-pressed="false">T 文字</button>${reference||desk?'<button data-tool="eraser">擦除</button>':''}<button data-undo aria-label="撤销笔画">撤销</button><button type="button" data-palm-toggle aria-pressed="${prefs.palm?.mode==='pen-only'}" title="防误触：开启后仅手写笔书写，手指可滑动纸面">防误触</button><button type="button" popovertarget="${popoverId}">书写选项</button><div id="${popoverId}" class="ui-anchored-popover ink-tool-popover" popover>${reference||desk?'<button data-tool="line">直线</button><button data-tool="arrow">箭头</button><button data-tool="ellipse">圆 / 椭圆</button><button data-sticky>添加便签</button>':''}<label class="ink-color">颜色<select aria-label="画笔颜色">${colorOptions}</select></label><button data-redo>重做笔画</button><button data-save>重试保存</button><button data-page-note>本页笔记</button></div><span role="status" data-status></span></div><div class="ink-conflict" ${conflict?'':'hidden'} role="alert">另一台设备也修改了这页。请选择接下来要用的草稿。<button type="button" class="secondary" data-local>下载本机备份</button><button data-cloud>使用云端版本</button><button data-keep-local>保留本机版本</button></div><div class="ink-scroll${desk?' nb-viewport':''}">${desk?'<div class="ink-stage">':''}<div class="ink-sheet" style="aspect-ratio:${aspect}">${background?'<canvas class="ink-background" aria-label="教材原页"></canvas>':''}${desk?'<span class="nb-page-corner" data-page-corner aria-hidden="true"></span>':''}<canvas class="ink-canvas" aria-label="手写区域" tabindex="${mode==='text'?0:-1}"></canvas><div class="ink-text-layer"></div></div>${desk?'</div>':''}</div>${!background&&!desk?`<div class="ink-pages"><button data-prev>上一页</button><span data-page></span><button data-next>下一页</button><button data-add>添加答题页</button></div>`:''}<label class="ink-note" ${note.text?'':'hidden'}>${background?'本页笔记':'作答备忘（仅自己可见）'}<textarea rows="2" placeholder="记录疑问或复习要点…">${h(note.text)}</textarea></label>${onExport?`<div class="ink-footer"><button class="primary" data-export>${h(exportLabel)}</button><span>${h(exportHint)}</span></div>`:''}<section class="ink-text-editor" hidden aria-label="文字批注编辑"><header><strong>文字批注</strong><button data-text-done>完成</button></header><textarea data-annotation-text rows="3" maxlength="3000" placeholder="写下你的疑问、推导或复习重点…" aria-label="批注文字"></textarea><div><button data-text-delete>删除此批注</button><span>文字随页面保存 · 点击页面可新增</span></div></section><p class="ink-error" role="alert"></p>`;
  if(desk)root.querySelector('.ink-text-editor')?.remove();
  const $=s=>root.querySelector(s),canvas=$('.ink-canvas'),ctx=canvas.getContext('2d'),sheet=$('.ink-sheet'),viewport=$('.ink-scroll');let width=0,height=0;
 
@@ -29,6 +29,67 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  const BASE_PAPER_W=640,BASE_PAPER_H=Math.round(BASE_PAPER_W/aspect),MIN_ZOOM=0.45,MAX_ZOOM=3.0;
  let zoom=1,zoomInitialized=false,zoomRasterTimer=null,activePointerType='',pinchCooldownUntil=0,pinchState=null;
  const activeTouchPointers=new Map();
+ prefs.palm ||= { mode: 'auto' };
+ let stylusDetected=false;
+ let lastPenAt=0,lastNotebookInteractAt=-Infinity,blockedTouch=null;
+ const allowFinger=e=>prefs.palm.mode==='all'||(prefs.palm.mode==='auto'&&!stylusDetected&&Math.max(e.width||1,e.height||1)<60);
+ const isPenOnly=()=>resolvePenOnly({mode:prefs.palm.mode,stylusDetected});
+ function syncCanvasTouchAction(){
+   const penOnly=isPenOnly();
+   canvas.style.touchAction=mode==='write'?'none':'pan-x pan-y';
+   root.dataset.palmGuard=penOnly?'pen-only':'all';
+ }
+ function syncLegacyPalmBtn(){
+   if(desk)return;
+   const btn=root.querySelector('[data-palm-toggle]');
+   if(!btn)return;
+   const penOnly=isPenOnly();
+   btn.setAttribute('aria-pressed',String(penOnly));
+   btn.textContent=penOnly?'仅笔书写':prefs.palm.mode==='all'?'允许手指':'自动识别';
+   btn.title='点击切换自动识别、仅笔书写和允许手指';
+   btn.setAttribute('aria-label',btn.textContent+'，'+btn.title);
+ }
+ function activateAutoStylus(){
+   if(prefs.palm.mode==='auto'&&!stylusDetected){
+     stylusDetected=true;
+     syncCanvasTouchAction();
+     nbDesk?.refresh();
+     syncLegacyPalmBtn();
+     status('已识别手写笔 · 自动防误触（手指可滑动纸面）');
+   }
+ }
+ function setPalmMode(nextMode,{announce=true}={}){
+   settleBeforeAction();
+   const valid=['auto','pen-only','all'].includes(nextMode)?nextMode:'auto';
+   prefs.palm={mode:valid};
+   writeNotabilityPrefs(prefs);
+   stylusDetected=false;lastPenAt=0;
+   syncCanvasTouchAction();
+   nbDesk?.refresh();
+   syncLegacyPalmBtn();
+   if(announce){
+     if(valid==='pen-only')status('防误触已开启 · 仅手写笔书写，手指可滑动纸面');
+     else if(valid==='all')status('已允许手指书写 · 保留手写笔优先防误触');
+     else status('自动防误触 · 检测到手写笔将自动仅笔书写');
+   }
+ }
+ function togglePalmRejection(){
+   setPalmMode(!desk&&prefs.palm.mode==='all'?'auto':isPenOnly()?'all':'pen-only');
+ }
+ function clearStrayNotebookSelection(){
+   if(isEditableElement(document.activeElement))return;
+   const sel=window.getSelection?.();
+   if(!sel||sel.isCollapsed||!sel.rangeCount)return;
+   // A recent hover is not enough to claim a selection in another pane.
+   for(let i=0;i<sel.rangeCount;i++){
+     const range=sel.getRangeAt(i);
+     if(!range.intersectsNode(sheet))continue;
+     if([range.startContainer,range.endContainer].some(n=>
+       (n.nodeType===1?n:n.parentElement)?.closest('textarea,input,[contenteditable]:not([contenteditable=false])')))return;
+     sel.removeAllRanges();
+     return;
+   }
+ }
  const clampZoom=z=>Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,Math.round(z*1000)/1000));
  function computeFitZoom(){
    const vw=Math.max(120,(viewport?.clientWidth||BASE_PAPER_W)-24),vh=Math.max(120,(viewport?.clientHeight||BASE_PAPER_H)-24);
@@ -101,14 +162,32 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
    applyDeskSheetDimensions(target);
    if(target<=fitZoom+0.015){viewport.scrollTo({top:0,left:0,behavior:'instant'});}
  }
- function cancelActiveTouchStroke(){
-   if(active===null||activePointerType!=='touch')return;
-   if(strokeSnapshot){
-     note.pages[page]=strokeSnapshot;
-     if(undo.at(-1)===strokeSnapshot)undo.pop();
-   }
-   active=null;activePointerType='';strokeSnapshot=null;
+ // A provisional stroke owns its original page. History changes only on commit.
+ function settleStroke(commit=false){
+   if(active===null)return;
+   const id=active, before=strokeSnapshot, index=strokePage;
+   if(activePointerType==='pen')lastPenAt=performance.now();
+   active=null;activePointerType='';strokeSnapshot=null;strokePage=-1;
+   if(!activeTouchPointers.has(id)&&canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id);
+   if(commit&&index===page){
+     undo.push(before);
+     if(undo.length>32)undo.shift();
+     redo=[];
+     changed(true);
+   }else note.pages[index]=before;
    schedule();
+ }
+ function cancelActiveTouchStroke(){
+   if(activePointerType==='touch')settleStroke();
+ }
+ function settleBeforeAction(){
+   settleStroke(activePointerType!=='touch');
+ }
+ function committedPages(){
+   if(active===null)return note.pages;
+   const pages=note.pages.slice();
+   pages[strokePage]=strokeSnapshot;
+   return pages;
  }
 
  function syncActiveStrokeStyle(){
@@ -123,11 +202,13 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  if(desk){
    nbDesk=mountNotabilityDesk({
      root,sheet,prefs,hasPages:!background,
-     getState:()=>({mode,tool,selectedTextStyle,zoom,fitZoom:computeFitZoom(),minZoom:MIN_ZOOM,maxZoom:MAX_ZOOM,conflict}),
+     getState:()=>({mode,tool,selectedTextStyle,zoom,fitZoom:computeFitZoom(),minZoom:MIN_ZOOM,maxZoom:MAX_ZOOM,conflict,penOnly:isPenOnly(),palmMode:prefs.palm.mode}),
      actions:{
        setMode:(next,opts)=>setMode(next,opts),
-       selectTool:next=>{tool=next;syncActiveStrokeStyle();setMode('write');},
+       selectTool:next=>{settleBeforeAction();tool=next;syncActiveStrokeStyle();setMode('write');},
        syncActiveStrokeStyle,
+       togglePalmRejection,
+       setPalmMode,
        applyTextStyle:style=>{paper?.applyStyle(style);},
        setZoom:(next,opts)=>applyDeskSheetDimensions(next,opts),
        zoomIn:()=>applyDeskSheetDimensions(zoom*1.18),
@@ -135,6 +216,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
        zoomReset:()=>applyDeskSheetDimensions(1),
        fitViewport:()=>fitWholePage(),
        clearCurrentPageInk:()=>{
+         settleBeforeAction();
          if(conflict||!note.pages[page].length)return;
          undo.push(note.pages[page].slice());if(undo.length>32)undo.shift();redo=[];
          note.pages[page]=[];changed();schedule();status('已清空本页手写 · 可撤销');
@@ -147,7 +229,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
    });
  }
  root.querySelectorAll('button').forEach(b=>b.type='button');
- canvas.style.touchAction=mode==='write'?'none':'pan-x pan-y';canvas.style.pointerEvents=mode==='hand'?'none':'auto';
+ syncCanvasTouchAction();canvas.style.pointerEvents=mode==='hand'?'none':'auto';syncLegacyPalmBtn();
  if(background)await background($('.ink-background'));
  const popup=!desk?$('.ink-tool-popover'):null;
  if(popup&&$('[popovertarget]'))anchorWorkspacePopover($('[popovertarget]'),popup);
@@ -218,16 +300,19 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  }
  function editText(a){closeOptions();selectedText=a.id;$('.ink-text-editor').hidden=false;$('[data-annotation-text]').value=a.text;$('[data-annotation-text]').focus({preventScroll:true});}
  function setMode(value,{keepSelection=false}={}){
+  settleBeforeAction();
   if(desk&&!keepSelection)paper?.clear();
   mode=value;
+  canvas.tabIndex=value==='text'?0:-1;
   canvas.setAttribute('aria-label',value==='text'?(desk?'答题纸，点击纸面或按 Enter 输入文字':'文字批注区域，按 Enter 添加批注'):'手写区域');
-  canvas.style.touchAction=mode==='write'?'none':'pan-x pan-y';
+  syncCanvasTouchAction();
   canvas.style.pointerEvents=mode==='hand'?'none':'auto';
   root.dataset.inkMode=mode;
   if(nbDesk){nbDesk.refresh();}
   else{
     root.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(value==='write'&&b.dataset.tool===tool)));
     root.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode&&(!b.dataset.tool||b.dataset.tool===tool))));
+    syncLegacyPalmBtn();
   }
  }
  if(!desk){
@@ -255,7 +340,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
      if(dirty)persist();
    },Math.min(100,Math.max(0,500-(now-localSince))));
  }
- function persist(){cancelLocal();try{localStorage.setItem(key,JSON.stringify({...note,dirty:true,...(desk?{pendingWrite}:{} )}))}catch{status('本机空间不足，请保持在线保存');}}
+ function persist(){cancelLocal();try{localStorage.setItem(key,JSON.stringify({...note,pages:committedPages(),dirty:true,...(desk?{pendingWrite}:{} )}))}catch{status('本机空间不足，请保持在线保存');}}
  const content=()=>Boolean(note.pages.some(p=>p.length)||note.annotations?.some(a=>a.text.trim())||note.answerText?.trim());
  function seedLegacy(){
    if(!desk||note.positionedText)return;
@@ -272,6 +357,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  paper=desk?paperText({
    layer:$('.ink-text-layer'),sheet,items:()=>note.annotations,page:()=>page,changed,locked:()=>conflict,status,
    getDefaultStyle:()=>prefs.text,
+   shouldIgnoreTouch:e=>isPalmTouch(e,{allowFinger:allowFinger(e),lastPenAt,activePointerType,penOnly:isPenOnly(),now:performance.now()}),
    onSelectionChange:sel=>{selectedTextStyle=sel;nbDesk?.refresh();},
  }):null;
  if(desk){if(note.positionedText)onAnswerText?.(note.answerText||'');}
@@ -286,6 +372,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
    status('正在保存…');queueSave();
  }
  async function save(automatic=false){
+   if(!automatic)settleBeforeAction();
    clearTimeout(timer);
    if(conflict)throw Error('请先处理版本冲突');
    saving=saving.catch(()=>{}).then(async()=>{
@@ -297,7 +384,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
      const v=version;
      // Completed strokes are immutable. Snapshot page membership and editable
      // labels without cloning every point before the synchronous JSON encode.
-     const payload={...scope,...note,ackOnly:true,pages:note.pages.map(p=>p.slice()),annotations:structuredClone(note.annotations)};
+     const payload={...scope,...note,ackOnly:true,pages:committedPages().map(p=>p.slice()),annotations:structuredClone(note.annotations)};
      if(desk){
        payload.previousWrite=pendingWrite;
        pendingWrite=payload.deskWriteId=crypto.randomUUID();
@@ -409,17 +496,30 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  canvas.onpointerdown=e=>{
    if(conflict||e.button!==0)return;
    if(nbDesk?.wasRecentlyDismissed?.()){e.preventDefault();return;}
-   if(desk&&e.pointerType==='touch'){
-     if(pinchState||activeTouchPointers.size>=2||performance.now()<pinchCooldownUntil)return;
+   const now=performance.now();
+   lastNotebookInteractAt=now;
+   clearStrayNotebookSelection();
+   if(e.pointerType==='pen'){
+     lastPenAt=now;
+     resetContacts();
+     activateAutoStylus();
    }
-   if(active!==null)return;
-   nbDesk?.closePopover();
-   if(mode==='text'){e.preventDefault();addText(...point(e));return;}
+   if(mode==='text'){
+     if(isPalmTouch(e,{allowFinger:allowFinger(e),lastPenAt,activePointerType,penOnly:isPenOnly(),now}))return;
+     e.preventDefault();addText(...point(e));return;
+   }
    if(mode==='hand')return;
+   const decision=classifyInkPointerDown(e,{
+     active,activePointerType,penOnly:isPenOnly(),lastPenAt,now,allowFinger:allowFinger(e),
+     pinching:Boolean(pinchState),activeTouchCount:activeTouchPointers.size,pinchCooldownUntil,
+   });
+   if(decision.action==='ignore')return;
+   if(decision.action==='preempt')cancelActiveTouchStroke();
+   nbDesk?.closePopover();
    paper?.clear();e.preventDefault();active=e.pointerId;activePointerType=e.pointerType||'mouse';try{canvas.setPointerCapture?.(active);}catch{}startPoint=point(e);
    syncActiveStrokeStyle();
-   strokeSnapshot=note.pages[page].slice();
-   undo.push(strokeSnapshot);if(undo.length>32)undo.shift();redo=[];
+   strokePage=page;
+   strokeSnapshot=note.pages[strokePage].slice();
    if(tool==='eraser')erase(startPoint);
    else if(tool==='dashed'){
      const segs=dashedSegments(startPoint,startPoint,height>0&&width>0?width/height:.72);
@@ -432,17 +532,94 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  };
  canvas.onpointermove=e=>{
    if(e.pointerId!==active)return;
+   if(activePointerType==='pen')lastPenAt=performance.now();
    const samples=e.getCoalescedEvents?.();
    for(const sample of samples?.length?samples:[e])move(point(sample));
    schedule();
  };
- const finish=e=>{if(e.pointerId!==active)return;if(e.type==='pointerup')move(point(e));active=null;activePointerType='';strokeSnapshot=null;changed(true);schedule()};
- canvas.onpointerup=finish;canvas.onpointercancel=finish;canvas.onlostpointercapture=finish;
+ canvas.onpointerup=e=>{
+   if(e.pointerId!==active)return;
+   move(point(e));
+   settleStroke(true);
+ };
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+   if(e.pointerId===active)settleStroke();
+ };
+
+ // Anti-selection, stylus hover detection, and accidental chrome-touch guards (all cleaned up in destroy()).
+ const inkCleanup=[];
+ const onNotebookSelectStart=e=>{if(!isEditableElement(e.target)&&!e.target.closest?.('input,textarea,[contenteditable=true]'))e.preventDefault();};
+ const onNotebookContextMenu=e=>{if(!isEditableElement(e.target)&&!e.target.closest?.('input,textarea,[contenteditable=true]'))e.preventDefault();};
+ const onNotebookDragStart=e=>{if(!isEditableElement(e.target)&&!e.target.closest?.('input,textarea,[contenteditable=true]'))e.preventDefault();};
+ const onCanvasTouchStart=e=>{
+   lastNotebookInteractAt=performance.now();
+   const hasStylusTouch=[...(e.changedTouches||[]),...(e.touches||[])].some(t=>t.touchType==='stylus');
+   if(hasStylusTouch){cancelActiveTouchStroke();activateAutoStylus();}
+   if(shouldPreventCanvasTouchStart({hasStylusTouch,mode,penOnly:isPenOnly(),touchCount:e.touches?.length||1})&&e.cancelable){
+     e.preventDefault();
+   }
+   clearStrayNotebookSelection();
+ };
+ const onNotebookPointerHover=e=>{
+   if(!isEditableElement(e.target))lastNotebookInteractAt=performance.now();
+   if(e.pointerType==='pen')clearStrayNotebookSelection();
+ };
+ const onSelectionChange=()=>{
+   if(performance.now()-lastNotebookInteractAt<1800)clearStrayNotebookSelection();
+ };
+ const onChromeTouchDown=e=>{
+   blockedTouch=null;
+   if(e.pointerType!=='touch')return;
+   const button=e.target.closest?.('button,summary');
+   if(!button?.closest('.ink-tools,.ink-pages,.ink-footer')||button.matches('[data-palm-toggle]'))return;
+   const now=performance.now();
+   const palm=Math.max(e.width,e.height)>=PALM_CONTACT_PX;
+   if(palm&&(activePointerType==='pen'||(lastPenAt>0&&now-lastPenAt<PEN_CHROME_COOLDOWN_MS))){
+     blockedTouch={button,id:e.pointerId,at:now};
+     e.preventDefault();e.stopImmediatePropagation();
+   }
+ };
+ const onChromeTouchClick=e=>{
+   const blocked=blockedTouch;
+   blockedTouch=null;
+   if(!blocked||e.detail===0||performance.now()-blocked.at>=400||!blocked.button.contains(e.target))return;
+   if(e.pointerType&&e.pointerType!=='touch')return;
+   if(e.pointerId!=null&&e.pointerId!==blocked.id)return;
+   e.preventDefault();e.stopImmediatePropagation();
+ };
+ root.addEventListener('selectstart',onNotebookSelectStart);
+ viewport.addEventListener('contextmenu',onNotebookContextMenu);
+ sheet.addEventListener('contextmenu',onNotebookContextMenu);
+ sheet.addEventListener('dragstart',onNotebookDragStart);
+ canvas.addEventListener('touchstart',onCanvasTouchStart,{passive:false});
+ viewport.addEventListener('pointerover',onNotebookPointerHover,{passive:true});
+ viewport.addEventListener('pointerenter',onNotebookPointerHover,{passive:true});
+ document.addEventListener('selectionchange',onSelectionChange);
+ root.addEventListener('pointerdown',onChromeTouchDown,true);
+ root.addEventListener('click',onChromeTouchClick,true);
+ inkCleanup.push(()=>{
+   root.removeEventListener('selectstart',onNotebookSelectStart);
+   viewport.removeEventListener('contextmenu',onNotebookContextMenu);
+   sheet.removeEventListener('contextmenu',onNotebookContextMenu);
+   sheet.removeEventListener('dragstart',onNotebookDragStart);
+   canvas.removeEventListener('touchstart',onCanvasTouchStart);
+   viewport.removeEventListener('pointerover',onNotebookPointerHover);
+   viewport.removeEventListener('pointerenter',onNotebookPointerHover);
+   document.removeEventListener('selectionchange',onSelectionChange);
+   root.removeEventListener('pointerdown',onChromeTouchDown,true);
+   root.removeEventListener('click',onChromeTouchClick,true);
+ });
 
  // Two-finger pinch-to-zoom, two-finger pan, trackpad pinch, and zoom buttons for FRQ desk window
  const viewportCleanup=[];
- if(desk&&viewport){
-   const startPinch=(x1,y1,x2,y2,source)=>{
+ function resetContacts(){
+   activeTouchPointers.clear();
+   if(pinchState){pinchState=null;delete viewport.dataset.pinching;schedule();}
+   blockedTouch=null;
+ }
+ if(viewport){
+   const startPinch=(x1,y1,x2,y2,source,ids)=>{
+     if(!desk||activePointerType==='pen'||pinchState)return;
      cancelActiveTouchStroke();
      nbDesk?.closePopover();
      const dist=Math.max(12,Math.hypot(x2-x1,y2-y1));
@@ -450,7 +627,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
      const sr=sheet.getBoundingClientRect();
      const relX=sr.width>0?(midX-sr.left)/sr.width:0.5;
      const relY=sr.height>0?(midY-sr.top)/sr.height:0.5;
-     pinchState={source,dist,zoom,relX,relY};
+     pinchState={source,ids,dist,zoom,relX,relY};
      viewport.dataset.pinching='true';
    };
    const movePinch=(x1,y1,x2,y2)=>{
@@ -469,53 +646,80 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
      schedule();
    };
 
-   // 1. Native TouchEvent two-finger pinch & pan (iOS/iPadOS Safari, Android Chrome, HarmonyOS)
-   const onTouchStart=e=>{
-     if(e.touches.length===2){
-       e.preventDefault();
-       const [t1,t2]=e.touches;
-       startPinch(t1.clientX,t1.clientY,t2.clientX,t2.clientY,'touch');
-     }
-   };
-   const onTouchMove=e=>{
-     if(e.touches.length===2){
-       e.preventDefault();
-       const [t1,t2]=e.touches;
-       if(!pinchState)startPinch(t1.clientX,t1.clientY,t2.clientX,t2.clientY,'touch');
-       else movePinch(t1.clientX,t1.clientY,t2.clientX,t2.clientY);
-     }
-   };
+   // Pointer capture owns a gesture until both fingers leave. Native touch
+   // is a fallback only on streams without matching PointerEvents.
+   function nativePair(e){
+     if(!desk||activePointerType==='pen'||activeTouchPointers.size||e.touches.length!==2)return null;
+     const pair=Array.from(e.touches);
+     if(pair.some(t=>t.touchType==='stylus'||(t.target&&!viewport.contains(t.target))||
+       Math.max(t.radiusX||0,t.radiusY||0)*2>=PALM_CONTACT_PX))return null;
+     return pair;
+   }
+   function onTouchStart(e){
+     if(pinchState?.source==='pointer')return;
+     const pair=nativePair(e);
+     if(!pair){endPinch();return;}
+     if(e.cancelable)e.preventDefault();
+     const [a,b]=pair;
+     startPinch(a.clientX,a.clientY,b.clientX,b.clientY,'touch',pair.map(t=>t.identifier));
+   }
+   function onTouchMove(e){
+     if(pinchState?.source!=='touch')return;
+     const pair=nativePair(e);
+     if(!pair||pair.some(t=>!pinchState.ids.includes(t.identifier))){endPinch();return;}
+     if(e.cancelable)e.preventDefault();
+     const [a,b]=pair;
+     movePinch(a.clientX,a.clientY,b.clientX,b.clientY);
+   }
    const onTouchEnd=e=>{
-     if(pinchState?.source==='touch'&&e.touches.length<2)endPinch();
+     if(pinchState?.source==='touch'&&(e.type==='touchcancel'||e.touches.length<2))endPinch();
    };
-   const onGesture=e=>{e.preventDefault();};
-
-   // 2. PointerEvent multi-touch fallback (Windows touch / synthetic multi-touch)
+   const onGesture=e=>{if(desk&&e.cancelable)e.preventDefault();};
    const onVpPointerDown=e=>{
-     if(e.pointerType!=='touch')return;
-     activeTouchPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-     if(activeTouchPointers.size===2&&!pinchState){
-       const [p1,p2]=[...activeTouchPointers.values()];
-       startPinch(p1.x,p1.y,p2.x,p2.y,'pointer');
+     if(e.pointerType!=='touch'||activePointerType==='pen'||pinchState?.source==='touch')return;
+     if(e.target.closest?.('input,textarea,[contenteditable=true],.paper-text-item,button'))return;
+     // A fresh primary contact is authoritative after a dropped release.
+     // A stationary first finger is still live even after a long pause.
+     if(e.isPrimary&&activeTouchPointers.size){
+       cancelActiveTouchStroke();resetContacts();
+     }
+     if(Math.max(e.width,e.height)>=PALM_CONTACT_PX&&!allowFinger(e))return;
+     activeTouchPointers.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.target===canvas&&mode==='write'&&isPenOnly()});
+     if(activeTouchPointers.size>2){endPinch();return;}
+     if(activeTouchPointers.size===2){
+       const [a,b]=activeTouchPointers.values();
+       startPinch(a.x,a.y,b.x,b.y,'pointer',[...activeTouchPointers.keys()]);
      }
    };
    const onVpPointerMove=e=>{
-     if(e.pointerType!=='touch'||!activeTouchPointers.has(e.pointerId))return;
-     activeTouchPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-     if(pinchState?.source==='pointer'&&activeTouchPointers.size>=2){
-       const [p1,p2]=[...activeTouchPointers.values()];
-       movePinch(p1.x,p1.y,p2.x,p2.y);
+     const pt=activeTouchPointers.get(e.pointerId);
+     if(e.pointerType!=='touch'||!pt||activePointerType==='pen')return;
+     if(pt.pan&&!pinchState&&activeTouchPointers.size===1){
+       viewport.scrollLeft+=pt.x-e.clientX;
+       viewport.scrollTop+=pt.y-e.clientY;
+     }
+     pt.x=e.clientX;pt.y=e.clientY;
+     if(pinchState?.source==='pointer'){
+       const [a,b]=pinchState.ids.map(id=>activeTouchPointers.get(id));
+       if(a&&b)movePinch(a.x,a.y,b.x,b.y);
+       else endPinch();
      }
    };
    const onVpPointerUp=e=>{
-     if(e.pointerType!=='touch')return;
-     activeTouchPointers.delete(e.pointerId);
-     if(pinchState?.source==='pointer'&&activeTouchPointers.size<2)endPinch();
+     if(e.pointerType!=='touch'||!activeTouchPointers.delete(e.pointerId))return;
+     if(pinchState?.source==='pointer'&&pinchState.ids.includes(e.pointerId))endPinch();
    };
+   const onBlur=()=>{resetContacts();settleBeforeAction();};
+   window.addEventListener('blur',onBlur);
+   viewport.addEventListener('lostpointercapture',onVpPointerUp,true);
+   viewportCleanup.push(()=>{
+     window.removeEventListener('blur',onBlur);
+     viewport.removeEventListener('lostpointercapture',onVpPointerUp,true);
+   });
 
    // 3. Desktop trackpad pinch (ctrlKey wheel) & Ctrl/Cmd + Mouse Wheel focal zoom
    const onWheel=e=>{
-     if(!(e.ctrlKey||e.metaKey))return;
+     if(!desk||!(e.ctrlKey||e.metaKey))return;
      e.preventDefault();
      const delta=Math.max(-120,Math.min(120,e.deltaY));
      const factor=Math.exp(-delta*0.008);
@@ -551,14 +755,15 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  if(!desk){
    root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=e=>{sticky=false;setMode(b.dataset.mode);if(b.dataset.mode==='text'&&e.detail===0)addText();});
    root.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{closeOptions();tool=b.dataset.tool;setMode('write');color=tool==='highlight'?'#e9c74b':'#132941';$('select').value=color;root.querySelectorAll('[data-tool]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+   if($('[data-palm-toggle]'))$('[data-palm-toggle]').onclick=togglePalmRejection;
    if($('[data-sticky]'))$('[data-sticky]').onclick=()=>{sticky=true;closeOptions();setMode('text');if(matchMedia('(pointer:fine)').matches)canvas.focus({preventScroll:true})};
    if($('select'))$('select').onchange=e=>color=e.target.value;
    if($('[data-save]'))$('[data-save]').onclick=()=>void save().catch(()=>{});
  }
- if($('[data-undo]'))$('[data-undo]').onclick=()=>{if(undo.length||note.pages[page].length){redo.push(note.pages[page]);note.pages[page]=undo.pop()||note.pages[page].slice(0,-1);changed();schedule()}};
- if($('[data-redo]'))$('[data-redo]').onclick=()=>{if(redo.length){undo.push(note.pages[page]);note.pages[page]=redo.pop();changed();schedule()}};
+ if($('[data-undo]'))$('[data-undo]').onclick=()=>{settleBeforeAction();if(undo.length||note.pages[page].length){redo.push(note.pages[page]);note.pages[page]=undo.pop()||note.pages[page].slice(0,-1);changed();schedule()}};
+ if($('[data-redo]'))$('[data-redo]').onclick=()=>{settleBeforeAction();if(redo.length){undo.push(note.pages[page]);note.pages[page]=redo.pop();changed();schedule()}};
  $('.ink-note textarea').oninput=e=>{note.text=e.target.value;changed()};
- if(!background){$('[data-prev]').onclick=()=>{page--;undo=[];redo=[];if(desk)viewport?.scrollTo({top:0,behavior:'instant'});schedule()};$('[data-next]').onclick=()=>{page++;undo=[];redo=[];if(desk)viewport?.scrollTo({top:0,behavior:'instant'});schedule()};$('[data-add]').onclick=()=>{if(note.pages.length<8){note.pages.push([]);page=note.pages.length-1;undo=[];redo=[];if(desk)viewport?.scrollTo({top:0,behavior:'instant'});changed();schedule()}};}
+ if(!background){$('[data-prev]').onclick=()=>{settleBeforeAction();page--;undo=[];redo=[];if(desk)viewport?.scrollTo({top:0,behavior:'instant'});schedule()};$('[data-next]').onclick=()=>{settleBeforeAction();page++;undo=[];redo=[];if(desk)viewport?.scrollTo({top:0,behavior:'instant'});schedule()};$('[data-add]').onclick=()=>{settleBeforeAction();if(note.pages.length<8){note.pages.push([]);page=note.pages.length-1;undo=[];redo=[];if(desk)viewport?.scrollTo({top:0,behavior:'instant'});changed();schedule()}};}
  $('[data-local]').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(stored()||note)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='手写草稿备份.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)};$('[data-cloud]').onclick=async()=>{note=(await api('library/notes?'+query)).note;note.annotations||=[];dirty=false;conflict=false;localStorage.removeItem(key);$('.ink-conflict').hidden=true;lockConflict();$('.ink-note textarea').value=note.text;seedLegacy();if(desk&&note.positionedText)onAnswerText?.(note.answerText||'');page=0;undo=[];redo=[];schedule();status('已读取云端')};
  $('[data-keep-local]').onclick=async()=>{try{const local=stored(),cloud=(await api('library/notes?'+query)).note;if(!local)throw Error('没有可恢复的本机草稿');note={...cloud,pages:local.pages,text:local.text,annotations:local.annotations||[],answerText:local.answerText,positionedText:local.positionedText};conflict=false;$('.ink-conflict').hidden=true;lockConflict();$('.ink-note textarea').value=note.text;seedLegacy();if(desk&&note.positionedText)onAnswerText?.(note.answerText||'');page=0;changed();await save();schedule()}catch(e){$('.ink-error').textContent=e.message}};
  const exportPdf=inkExporter({
@@ -593,7 +798,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  observer.observe(desk?viewport:sheet);
  if(desk)initDeskZoom();
  const online=()=>void save(true).catch(()=>{});
- const checkpointLocal=()=>{if(dirty||active!==null)persist();};
+ const checkpointLocal=()=>{resetContacts();settleBeforeAction();if(dirty)persist();};
  const hide=()=>{if(document.hidden)checkpointLocal();};
  const unload=e=>{if(dirty||active!==null){persist();e.preventDefault();e.returnValue=''}};
  document.addEventListener('visibilitychange',hide);
@@ -603,16 +808,17 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  schedule();status(dirty?'恢复了本机草稿':'已保存');if(dirty&&!conflict)void save().catch(()=>{});
  if(desk)onContent?.(content());
  function clearDraft(){
-   if(conflict||active!=null)throw Error('请先结束书写或处理冲突');
+   settleBeforeAction();
+   if(conflict)throw Error('请先结束书写或处理冲突');
    const pages=note.pages,annotations=note.annotations,previous=page;
    function replace(next,labels,index){
      if(conflict)throw Error('请先处理手写草稿冲突');
-     paper?.clear();note.pages=next;note.annotations=labels;page=index;undo=[];redo=[];changed();schedule();
+     settleBeforeAction();paper?.clear();note.pages=next;note.annotations=labels;page=index;undo=[];redo=[];changed();schedule();
    }
    replace([[]],[],0);
    return ()=>replace(pages,annotations,previous);
  }
- return {save,clearDraft,pageCount:()=>note.pages.length,previousExport:note.exportId,hasContent:()=>hasInk(note),exportPdf,getZoom:()=>zoom,setZoom:(z,opts)=>applyDeskSheetDimensions(z,opts),fitViewport:fitWholePage,open:()=>fullscreenButton.click(),checkpoint(){paper?.finish();if(active!==null){active=null;changed();}if(dirty)persist();},destroy(){if(active!==null){active=null;changed();}if(dirty){persist();void save().catch(()=>{})}disposed=true;cancelLocal();document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',checkpointLocal);clearTimeout(zoomRasterTimer);for(const fn of viewportCleanup)fn();nbDesk?.destroy();restoreInk();closeOptions();clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);}};
+ return {save,clearDraft,pageCount:()=>note.pages.length,previousExport:note.exportId,hasContent:()=>hasInk(note),exportPdf,getZoom:()=>zoom,setZoom:(z,opts)=>applyDeskSheetDimensions(z,opts),fitViewport:fitWholePage,open:()=>fullscreenButton.click(),checkpoint(){paper?.finish();settleBeforeAction();if(dirty)persist();},destroy(){settleBeforeAction();if(dirty){persist();void save().catch(()=>{})}disposed=true;cancelLocal();document.removeEventListener('visibilitychange',hide);window.removeEventListener('pagehide',checkpointLocal);clearTimeout(zoomRasterTimer);for(const fn of inkCleanup)fn();for(const fn of viewportCleanup)fn();nbDesk?.destroy();restoreInk();closeOptions();clearTimeout(timer);cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);}};
 }
 
 // Wait for notes from previously visited sheets, including a quick flip immediately after writing.
