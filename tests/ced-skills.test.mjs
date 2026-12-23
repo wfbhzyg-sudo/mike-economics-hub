@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {subjects} from '../homework/subject-definitions.js';
 import {subjectInfo,validCedSkill} from '../homework/subject-catalog.js';
-import {buildPacks,hasPackSkill,mcqPackSkill} from '../homework/library-packs.js';
+import {buildPacks,cedLabel,hasPackSkill,mcqPackSkill} from '../homework/library-packs.js';
 import {bankDraftQuestion} from '../homework/library-draft.js';
 
 test('every CED family and subskill survives filtering, packs and draft creation',()=>{
@@ -33,4 +33,15 @@ test('course boundaries and legacy economics checks remain independent',()=>{
  for(const value of ['4.A','3.D','1.2','1.AA','2.Z','0',''])assert.equal(validCedSkill('precalculus','choice',value),false);
  assert.equal(mcqPackSkill({unitId:'micro-unit-1',skill:'3.E'}),null);
  assert.equal(hasPackSkill({unitId:'macro-unit-1',skill:'5'}),false);
+});
+
+test('inferred skills are visibly distinct from original CED labels and crosswalks',()=>{
+ const q={course:'biology',skill:'6.B',cedSkills:['6.B','4.B']};
+ for(const basis of ['task','parallel','stem','slice','alias','family']){
+  assert.equal(cedLabel({...q,cedSkillTag:{basis}}),'Skill 6.B / 4.B（推定）');
+ }
+ assert.equal(cedLabel({...q,cedSkillTag:{basis:'paper'}}),'Skill 6.B / 4.B（原卷）');
+ assert.equal(cedLabel({...q,cedSkillTag:{basis:'crosswalk'}}),'Skill 6.B / 4.B（换版）');
+ assert.equal(cedLabel(q),'');
+ assert.equal(cedLabel({cedPaper:'AP',topic:'2.3',skill:'2.B'}),'Topic 2.3 · Skill 2.B');
 });

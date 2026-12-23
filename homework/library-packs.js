@@ -17,6 +17,12 @@ export function hasPackSkill(q){
 const packLimit=25;
 const cedCourses=new Set(['psychology','environmental-science']);
 export function cedLabel(q){
+ if(q.cedSkillTag&&q.skill){
+  const basis=q.cedSkillTag.basis;
+  const source=basis==='paper'?'原卷':basis==='crosswalk'?'换版':'推定';
+  const codes=q.cedSkills?.length?q.cedSkills:[q.skill];
+  return 'Skill '+codes.join(' / ')+'（'+source+'）';
+ }
  if(!q.cedPaper)return '';
  return [q.topic==='0.1'?'Unit 0':'Topic '+q.topic,'Skill '+(q.cedSkills||[q.skill]).join(' / ')].join(' · ');
 }
