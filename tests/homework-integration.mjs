@@ -656,7 +656,7 @@ try {
   await otherSession.request('me','GET',undefined,401);
   const changed=await student.request('me');
   check('Local password change rotates sessions for the same student',()=>assert.equal(changed.user.id,studentId));
-  for(const file of ['lesson-focus','igcse-lesson-focus']){
+  for(const file of ['lesson-focus','igcse-lesson-focus','psych-lesson-focus','chem-lesson-focus','apes-lesson-focus']){
     const response=await fetch(new URL('/homework/'+file+'.js',base));
     check('Course content stays server-only '+file,()=>assert.equal(response.status,404));
   }

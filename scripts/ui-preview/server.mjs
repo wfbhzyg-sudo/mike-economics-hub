@@ -8,6 +8,9 @@ import {fileURLToPath} from 'node:url';
 import {buildData, FIXTURE_CLASSES} from '../../tests/fixtures/learning-overview-data.js';
 import {lessonFocus} from '../../homework/lesson-focus.js';
 import {igcseLessonFocus} from '../../homework/igcse-lesson-focus.js';
+import {psychLessonFocus} from '../../homework/psych-lesson-focus.js';
+import {chemLessonFocus} from '../../homework/chem-lesson-focus.js';
+import {apesLessonFocus} from '../../homework/apes-lesson-focus.js';
 import {topicLesson} from '../../homework-server/lesson-content.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -36,13 +39,36 @@ const UNIT_TITLES={
   'igcse-0455-unit-4':'Section 4 · Government and the macroeconomy 政府与宏观经济',
   'igcse-0455-unit-5':'Section 5 · Economic development 经济发展',
   'igcse-0455-unit-6':'Section 6 · International trade and globalisation 国际贸易与全球化',
+  'psychology-unit-1':'Unit 1 · Biological Bases of Behavior 行为的生物基础',
+  'psychology-unit-2':'Unit 2 · Cognition 认知',
+  'psychology-unit-3':'Unit 3 · Development and Learning 发展与学习',
+  'psychology-unit-4':'Unit 4 · Social Psychology and Personality 社会心理与人格',
+  'psychology-unit-5':'Unit 5 · Mental and Physical Health 身心健康',
+  'chemistry-unit-1':'Unit 1 · Atomic Structure and Properties 原子结构与性质',
+  'chemistry-unit-2':'Unit 2 · Compound Structure and Properties 分子与离子化合物结构及性质',
+  'chemistry-unit-3':'Unit 3 · Properties of Substances and Mixtures 分子间作用力与性质',
+  'chemistry-unit-4':'Unit 4 · Chemical Reactions 化学反应',
+  'chemistry-unit-5':'Unit 5 · Kinetics 化学动力学',
+  'chemistry-unit-6':'Unit 6 · Thermochemistry 热化学',
+  'chemistry-unit-7':'Unit 7 · Equilibrium 化学平衡',
+  'chemistry-unit-8':'Unit 8 · Acids and Bases 酸与碱',
+  'chemistry-unit-9':'Unit 9 · Thermodynamics and Electrochemistry 热力学应用与电化学',
+  'environmental-science-unit-1':'Unit 1 · The Living World: Ecosystems 生态系统',
+  'environmental-science-unit-2':'Unit 2 · The Living World: Biodiversity 生物多样性',
+  'environmental-science-unit-3':'Unit 3 · Populations 种群',
+  'environmental-science-unit-4':'Unit 4 · Earth Systems and Resources 地球系统与资源',
+  'environmental-science-unit-5':'Unit 5 · Land and Water Use 土地和水资源利用',
+  'environmental-science-unit-6':'Unit 6 · Energy Resources and Consumption 能源与消耗',
+  'environmental-science-unit-7':'Unit 7 · Atmospheric Pollution 大气污染',
+  'environmental-science-unit-8':'Unit 8 · Aquatic and Terrestrial Pollution 水域与陆地污染',
+  'environmental-science-unit-9':'Unit 9 · Global Change 全球变化',
 };
-const allLessonFocus={...lessonFocus,...igcseLessonFocus};
+const allLessonFocus={...lessonFocus,...igcseLessonFocus,...psychLessonFocus,...chemLessonFocus,...apesLessonFocus};
 const bankUnits=Object.entries(UNIT_TITLES).map(([unitId,title])=>{
   const m=/^(.+)-unit-(\d+)$/.exec(unitId);
   const course=m[1], num=m[2], keyPrefix=course==='igcse-0455'?'igcse':course;
   const topics=Object.entries(allLessonFocus)
-    .filter(([k])=>k.startsWith(`${keyPrefix}:${num}.`))
+    .filter(([k])=>k.startsWith(`${keyPrefix}:${num}.`) || (unitId==='psychology-unit-1' && k.startsWith('psychology:0.')))
     .map(([k,v])=>{
       const id=k.split(':')[1];
       const name=[v.titleEn,v.titleZh].filter(Boolean).join(' · ')||v.terms?.[0]?.join(' ')||id;
@@ -50,7 +76,7 @@ const bankUnits=Object.entries(UNIT_TITLES).map(([unitId,title])=>{
       return {id,name,title:name,...(reading?{reading}:{})};
     });
   return {id:unitId,course,title,draft:course==='igcse-0455',courseName:course==='igcse-0455'?'Cambridge IGCSE Economics (0455)':undefined,resources:unitId==='micro-unit-2'?[{kind:'pptx',fileId:'demo-pptx',topicId:'2.1'}]:[],topics};
-});
+}).filter(u=>u.topics.length);
 const bankQuestions=assignments.slice(0,4).flatMap((a,x)=>a.questions.slice(0,4).map((q,i)=>({...q,id:'bank-'+x+'-'+i,unitId:'micro-unit-2',unitTitle:UNIT_TITLES['micro-unit-2'],course:'micro',status:i%3?'ready':'needs_review',number:i+1,topic:['2.1','2.2','2.3'][i%3],questionImages:['demo-graph']})));
 const reviewBase=data.submissions.find(s=>s.status==='published'&&s.studentId===student.id);
 const work=assignments.find(a=>a.id===reviewBase.assignmentId);
