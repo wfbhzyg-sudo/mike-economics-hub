@@ -41,7 +41,6 @@ export function requirePublishable(q){
 // Supply selection hints for the cross-unit teacher bank only. Publishing
 // still validates the current records under the caller's permissions.
 export function markBankAvailability(rows){
- const originals=new Map();
  return rows.map(q=>{
   const phase=phaseOneQuestion(q);
   if(!phase&&!q.multiSelect&&!phase4Binding(q))return q;
@@ -53,10 +52,8 @@ export function markBankAvailability(rows){
    return {...q,bankBlocked:true};
   }
   if(!phase||!q.questionImages?.length)return q;
-  const images=JSON.stringify(q.questionImages);
-  if(originals.has(images))return {...q,bankCopyOf:originals.get(images)};
-  originals.set(images,q.id);
-  return q;
+  // Stable for copies on different pages, without sharing the other record's id.
+  return {...q,bankCopyOf:'images:'+JSON.stringify(q.questionImages)};
  });
 }
 

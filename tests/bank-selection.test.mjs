@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bankSkills, matchesBankSkill, bankAdditions, readBankDraft, writeBankDraft} from '../teacher/question-bank.js';
+import {bankSkills,matchesBankSkill} from '../homework/search-text.js';
+import {bankAdditions, readBankDraft, writeBankDraft} from '../teacher/question-bank.js';
 import {markBankAvailability, validateSelection} from '../homework-server/library-model.mjs';
 
 const item=(id,attrs={})=>({id,course:'biology',type:'choice',questionImages:[id],skill:'2.A',...attrs});

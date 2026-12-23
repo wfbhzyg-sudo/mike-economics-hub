@@ -354,6 +354,13 @@ http.createServer(async(req,res)=>{
     if(path.startsWith('/api/')){
       const referrer=req.headers.referer;
       const role=(referrer?new URL(referrer).pathname.startsWith('/teacher/'):req.headers.cookie?.includes('preview-role=teacher'))?'teacher':'student';
+      if(path==='/api/homework/library/questions'&&url.searchParams.get('view')==='bank'&&role==='teacher'){
+        const {bankQuery}=await import('../../homework-server/bank-query.mjs');
+        const db={list:async kind=>kind==='library-unit'?bankUnits:[],find:async()=>bankQuestions,
+          query:async()=>({rows:bankQuestions.map(q=>({id:q.id,unitId:q.unitId,version:String(q.version||1),correct:4,total:10}))})};
+        const data=await bankQuery({db,user:teacher,query:url.searchParams,canTeach:()=>true,canEdit:()=>true,forTeacher:q=>q});
+        return respond(200,'application/json',JSON.stringify(data));
+      }
       const value=fixture(url,role);
       return respond(value?200:404,'application/json',JSON.stringify(value??{error:'此功能尚未配置预览样本'}));
     }

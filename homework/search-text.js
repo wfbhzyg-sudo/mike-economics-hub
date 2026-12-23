@@ -30,3 +30,54 @@ export function findText(index,query){
   }
   return matches;
 }
+
+function skillCodes(q){
+ const codes=Array.isArray(q.cedSkills)?[q.skill,...q.cedSkills]:[q.skill];
+ return [...new Set(codes.map(x=>String(x??'').trim().toUpperCase()).filter(x=>/^[1-9]\d*(?:\.[A-Z0-9]+)?$/.test(x)))];
+}
+
+// The same code can mean entirely different tasks in two subjects.
+export function bankSkills(questions,courseOf=q=>q.course){
+ const courses=new Map(), byId=new Map();
+ for(const q of questions){
+  const codes=skillCodes(q);
+  byId.set(q.id,codes);
+  const id=courseOf(q);
+  if(!courses.has(id))courses.set(id,new Set());
+  const options=courses.get(id);
+  for(const code of codes){options.add(code.split('.')[0]);options.add(code);}
+ }
+ return {courses,byId};
+}
+
+export function matchesBankSkill(q,filter,index,courseId=q.course){
+ if(!filter)return true;
+ const codes=index.byId.get(q.id)||[];
+ if(filter==='unmapped')return !codes.length;
+ const [course,skill]=filter.split('|');
+ return courseId===course&&codes.some(code=>code===skill||code.startsWith(skill+'.'));
+}
+
+const norm=value=>String(value??'').replace(/\s+/g,' ').trim();
+export function bankStem(q) { return norm(q.searchText||q.prompt||q.stem||q.title); }
+export function bankChoices(q) {
+  return (q.options||[]).map(o=>typeof o==='string'?o:[o.label,o.text].filter(Boolean).join(' · '));
+}
+export function bankFields(q) {
+  return [['题面',bankStem(q)],['题号',q.number],['Topic',[q.topic,q.topicTitle,...(q.relatedTopics||[])].filter(Boolean).join(' · ')],['Skill',skillCodes(q).map(s=>'Skill '+s).join(' · ')],['来源',q.source],['选项',bankChoices(q).join(' · ')]];
+}
+export function bankMatch(q,query) {
+  const term=norm(query).toLocaleLowerCase();
+  if(!term)return null;
+  for(const [field,raw] of bankFields(q)) {
+    const value=norm(raw),index=value.toLocaleLowerCase().indexOf(term);
+    if(index<0)continue;
+    const start=Math.max(0,index-35),end=Math.min(value.length,Math.max(start+112,index+term.length+20));
+    return {field,snippet:(start?'…':'')+value.slice(start,end)+(end<value.length?'…':'')};
+  }
+  return null;
+}
+
+export function bankSearchText(q) {
+  return bankFields(q).map(([,raw])=>norm(raw).toLocaleLowerCase()).join('\0');
+}

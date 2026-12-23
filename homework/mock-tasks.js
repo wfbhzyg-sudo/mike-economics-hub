@@ -92,13 +92,26 @@ export async function mockTaskPage(ctx,id){
     };
     form.addEventListener('input',previewDeadline);previewDeadline();
     const clientId=crypto.randomUUID();let request=0,ready=false,roster;
+    const scopeRequests=new Map();
+    function loadTopics(course,classId){
+      const key=new URLSearchParams({course,classId}).toString();
+      const cached=scopeRequests.get(key);
+      if(cached&&cached.until>Date.now())return cached.request;
+      const entry={until:Date.now()+30000};
+      entry.request=api(root+'/topics?'+key).catch(error=>{
+        if(scopeRequests.get(key)===entry)scopeRequests.delete(key);
+        throw error;
+      });
+      scopeRequests.set(key,entry);
+      return entry.request;
+    }
     const scope=async()=>{
       const generation=++request;
       ready=false;topics.replaceChildren();extra.replaceChildren();msg.textContent='正在读取班级范围…';
       try{
         if(!f.classId.value)throw Error('请先建立教学班。');
         roster??=api('students').catch(e=>{roster=null;throw e;});
-        const [{units},{students}]=await Promise.all([api(root+'/topics?'+new URLSearchParams({course:f.course.value,classId:f.classId.value})),roster]);
+        const [{units},{students}]=await Promise.all([loadTopics(f.course.value,f.classId.value),roster]);
         if(generation!==request||!host.isConnected)return;
         const byNumber=(a,b)=>a.localeCompare(b,'en',{numeric:true});
         const ordered=units.filter(u=>u.topics.length).map(u=>({...u,topics:[...u.topics].sort((a,b)=>byNumber(a.id,b.id))}))

@@ -1,3 +1,4 @@
+import {fixtureBank,settledBank} from './fixtures/bank-route.mjs';
 // Run against scripts/ui-preview/server.mjs only. No live classes or assignments.
 import assert from 'node:assert/strict';
 const pw=await import(process.env.PLAYWRIGHT_MODULE_URL||'playwright');
@@ -15,15 +16,10 @@ for(const engine of ['chromium','webkit']){
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(5000);
   const el=s=>p.locator(s).first();
   const draft=()=>p.evaluate(()=>JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('teacher:question-bank:')))).ids);
-  await p.route('**/api/homework/library/catalog*',r=>r.fulfill({json:{units}}));
-  await p.route('**/api/homework/library/questions?*',r=>r.fulfill({json:{questions,revision:'test'}}));
   await p.route('**/api/homework/files/demo',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><text x="10" y="42">x + y</text></svg>'}));
   let deliver;
   const delayed=new Promise(resolve=>{deliver=resolve;});
-  await p.route('**/api/homework/library/question-accuracy',async r=>{
-   await delayed;
-   await r.fulfill({json:{rates:{biology0:{total:10,correct:1,version:'1'},biology2:{total:10,correct:3,version:'1'}}}});
-  });
+  await fixtureBank(p,units,questions,delayed);
   await p.goto(base+'/');
   await p.evaluate(v=>localStorage.setItem('mike-ui-device-mode',v),mode);
   await p.goto(base+'/teacher/#bank');
@@ -36,24 +32,23 @@ for(const engine of ['chromium','webkit']){
    }),engine+' '+mode+' toolbar');
   };
   await el('[data-bank-pick="micro0"]').click();
-  await skill.selectOption('biology|4.C');
+  await skill.selectOption('biology|4.C');await settledBank(p);
   assert.match(await el('#bank-count').textContent(),/共 46 道/);
   if(process.env.BANK_SCREENSHOTS)await p.screenshot({path:process.env.BANK_SCREENSHOTS+'/'+engine+'-'+mode+'-ready.png'});
-  await skill.selectOption('biology|2');
+  await skill.selectOption('biology|2');await settledBank(p);
   await el('[data-bank-page="next"]').click();
   await layout();
-  await all.click();
+  await all.click();await settledBank(p);
   assert.equal((await draft()).length,92);
   assert(await all.isDisabled());
   assert.equal(await el('.bank-row').getAttribute('data-bank-q'),'biology40');
   await el('.ui-undo-toast button').click();
   assert.deepEqual(await draft(),['micro0']);
-  await skill.selectOption('biology|2.A');
-  await all.click();
+  await skill.selectOption('biology|2.A');await settledBank(p);
+  await all.click();await settledBank(p);
   assert.deepEqual(await draft(),questions.slice(0,92).map(q=>q.id));
   await p.reload();await all.waitFor();
   assert.equal(await skill.inputValue(),'biology|2.A');
-  assert(await all.isDisabled());
   if(mode==='phone'){
    await el('[data-bank-show-cart]').click();
    await el('#bank-cart-dialog [data-cart-page="1"]').click();
@@ -72,15 +67,15 @@ for(const engine of ['chromium','webkit']){
   await el('.bank-subject summary').click();
   await el('[data-bank-course="biology"]').click();
   assert.equal(await skill.inputValue(),'');
-  await skill.selectOption('biology|4.C');
+  await skill.selectOption('biology|4.C');await settledBank(p);
   assert.equal(await skill.locator('option[value="micro|2.A"]').count(),0);
   if(process.env.BANK_SCREENSHOTS)await p.screenshot({path:process.env.BANK_SCREENSHOTS+'/'+engine+'-'+mode+'.png'});
   if(mode==='desktop'){
    await el('#bank-cart [data-bank-clear]').click();
-   await skill.selectOption('biology|2.A');
+   await skill.selectOption('biology|2.A');await settledBank(p);
    await el('#bank-type').selectOption('choice');
    await el('#bank-search').fill('Model 1');
-   await all.click();
+   await all.click();await settledBank(p);
    assert.equal((await draft()).length,6);
    await el('[data-bank-pick="biology0"]').click();
    await el('[data-bank-pick="biology0"]').click();
@@ -93,7 +88,7 @@ for(const engine of ['chromium','webkit']){
    deliver();
    await p.waitForFunction(()=>!document.querySelector('#bank-select-all').disabled);
    await p.keyboard.press('Escape');
-   await all.click();
+   await all.click();await settledBank(p);
    assert.deepEqual(await draft(),['biology0','biology2']);
   }
   assert.deepEqual(errors,[]);

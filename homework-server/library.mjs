@@ -34,7 +34,7 @@ import {capturePaper} from './paper.mjs';
 import {captureRecipients} from './roster.mjs';
 import {validateTiming} from './mcq-model.mjs';
 import {questionFingerprint} from './review-links.mjs';
-import {UNIT,publicUnit,cleanDrawing,markBankAvailability,validateSelection,guardPracticeScope,validatePhaseOneSnapshot,phaseOneQuestion,studentCanReadUnit,releaseAppliesToUnit} from './library-model.mjs';
+import {UNIT,publicUnit,cleanDrawing,validateSelection,guardPracticeScope,validatePhaseOneSnapshot,phaseOneQuestion,studentCanReadUnit,releaseAppliesToUnit} from './library-model.mjs';
 import {canonicalResourcePage} from '../homework/library-page-map.js';
 import {deepseek} from './ai.mjs';
 import sharp from 'sharp';
@@ -404,8 +404,17 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    });
    json(res,{updated:changes.length});return true;
  }
+ if(route[1]==='questions'&&!route[2]&&method==='POST'&&requestedUnit==='all'&&query.get('view')==='bank'&&query.get('op')==='cart'){
+   teacher();
+   const {bankQuery}=await import('./bank-query.mjs');
+   json(res,await bankQuery({db,user,query,canTeach,canEdit,forTeacher,cartIds:(await bdy()).ids}));return true;
+ }
  if (route[1] === 'questions' && !route[2] && method === 'GET') {
    teacher();
+   if(requestedUnit==='all'&&query.get('view')==='bank'){
+     const {bankQuery}=await import('./bank-query.mjs');
+     json(res,await bankQuery({db,user,query,canTeach,canEdit,forTeacher}));return true;
+   }
    const history=query.get('usage')==='1'?await publishedQuestionUses(db,user.id):null;
    const includeHistory=rows=>history?attachQuestionUses(rows,history):rows;
    if (requestedUnit === 'all') {
@@ -421,8 +430,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
        revision=hash(JSON.stringify([user.id,scope,result.rows[0].stamp,history]));
        if(revision===query.get('knownRevision')){json(res,{unchanged:true,revision});return true;}
      }
-     const rows=await db.find('library-question',{unitId:[...units.keys()]});
-     const questions=markBankAvailability(rows).map(q => ({...forTeacher(q,units.get(q.unitId).unit,user), unitTitle: units.get(q.unitId)?.title || q.unitId, course: units.get(q.unitId)?.course || 'unknown', topicTitle: (units.get(q.unitId)?.topics || []).find(t => t.id === q.topic)?.title || ''}));
+     const questions = (await db.find('library-question',{unitId:[...units.keys()]})).map(q => ({...forTeacher(q,units.get(q.unitId).unit,user), unitTitle: units.get(q.unitId)?.title || q.unitId, course: units.get(q.unitId)?.course || 'unknown', topicTitle: (units.get(q.unitId)?.topics || []).find(t => t.id === q.topic)?.title || ''}));
      json(res, {questions:includeHistory(questions),...(revision?{revision}:{})});
      return true;
    }

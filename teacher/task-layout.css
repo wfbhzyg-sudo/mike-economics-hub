@@ -734,7 +734,7 @@ body[data-section=bank] .bank-workspace-layout {
 }
 .bank-cart-list li[data-insert=before]::after {top:0}
 .bank-cart-list li[data-insert=after]::after {bottom:0}
-#bank-cart-dialog[open] {display:flex;flex-direction:column;max-height:90dvh}
+html[data-ui-mode] body[data-section="bank"] #workspace #bank-cart-dialog[open] {padding:12px!important;box-sizing:border-box;display:flex;flex-direction:column;max-height:90dvh}
 #bank-cart-dialog [data-bank-cart-body] {display:flex;flex-direction:column;min-height:0}
 #bank-cart-dialog .bank-cart-list {min-height:0;flex:auto}
 .bank-cart-pages {flex:none}

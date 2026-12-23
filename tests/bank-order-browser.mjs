@@ -1,3 +1,4 @@
+import {fixtureBank,settledBank} from './fixtures/bank-route.mjs';
 // Run against the isolated UI preview. Check actual draft order, not just labels.
 import assert from 'node:assert/strict';
 const pw=await import(process.env.PLAYWRIGHT_MODULE_URL||'playwright');
@@ -33,14 +34,14 @@ for(const engine of ['chromium','webkit']){
    await panel.waitFor({state:'hidden'});
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   };
-  await p.route('**/api/homework/library/questions?*',r=>r.fulfill({json:{questions,revision:'order-1'}}));
+  await fixtureBank(p,[{id:'micro-unit-2',title:'Unit 2',topics:[]}],questions);
   await p.goto(base+'/');
   await p.evaluate(m=>localStorage.setItem('mike-ui-device-mode',m),mode);
   await p.goto(base+'/teacher/#bank');
   await p.locator('#bank-select-all').waitFor();
   console.log(engine,mode,width);
   await checkHeader();
-  await p.locator('#bank-select-all').click();
+  await p.locator('#bank-select-all').click();await settledBank(p);
   if(phone)await p.locator('[data-bank-show-cart]').click();
   const ids=await draft();
   assert.equal(ids.length,65);
