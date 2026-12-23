@@ -7,18 +7,19 @@ import {accuracyLimit,questionAccuracy} from './question-accuracy.mjs';
 import {belowAccuracy,compareAccuracy} from '../homework/accuracy-filter.js';
 import {unitCourse} from '../homework/subject-catalog.js';
 import {canonicalQuestions,questionHasTopic} from '../homework/library-packs.js';
-import {bankSearchText} from '../homework/search-text.js';
+import {markBankAvailability} from './library-model.mjs';
+import {bankSkills,matchesBankSkill,bankStem,bankSearchText} from '../homework/search-text.js';
 
 const indexes=new WeakMap();
 const size=40;
 const pg=db=>Boolean(db.table && db.query);
-const projection=`q."unitId",q.topic,q."relatedTopics",q.type,q.status,q.version,
+const projection=`q."unitId",q.topic,q."relatedTopics",q.type,q.status,q.version,q.skill,q."cedSkills",
  q."canonicalQuestionId",q.supersedes,q."deletedAt",q."questionImages"->>0 AS image`;
 async function readIndex(db,ids){
  if(!pg(db))return (await db.find('library-question',{unitId:ids})).map(q=>({...q,image:q.questionImages?.[0]}));
  const {rows}=await db.query(`SELECT r.id,${projection}
   FROM ${db.table} r CROSS JOIN LATERAL jsonb_to_record(r.data) AS q(
-    "unitId" text,topic text,"relatedTopics" jsonb,type text,status text,version text,
+    "unitId" text,topic text,"relatedTopics" jsonb,type text,status text,version text,skill text,"cedSkills" jsonb,
     "canonicalQuestionId" text,supersedes jsonb,"deletedAt" text,"questionImages" jsonb)
   WHERE r.kind='library-question' AND r.data->>'unitId'=ANY($1::text[])
   ORDER BY r.created DESC,r.id`,[ids]);
@@ -50,7 +51,8 @@ function decorate(q,unit){
 async function details(db,units,ids,forTeacher,user,history){
  if(!ids.length)return [];
  const rows=db.getMany?await db.getMany(ids,undefined,'library-question'):await db.find('library-question',{unitId:[...units.keys()]});
- const byId=new Map(rows.filter(q=>units.has(q.unitId)).map(q=>[q.id,q]));
+ const wanted=new Set(ids);
+ const byId=new Map(markBankAvailability(rows.filter(q=>wanted.has(q.id)&&units.has(q.unitId))).map(q=>[q.id,q]));
  return ids.flatMap(id=>{
   const raw=byId.get(id);
   if(!raw)return [];
@@ -65,7 +67,7 @@ async function searchIndex(db,units,index){
  const load=async()=>{
   const rows=pg(db)?(await db.query(`SELECT r.id,q.* FROM ${db.table} r
    CROSS JOIN LATERAL jsonb_to_record(r.data) AS q("unitId" text,topic text,"relatedTopics" jsonb,
-     "searchText" text,prompt text,stem text,title text,number text,"cedSkills" jsonb,source text,options jsonb)
+     "searchText" text,prompt text,stem text,title text,number text,skill text,"cedSkills" jsonb,source text,options jsonb)
    WHERE kind='library-question' AND data->>'unitId'=ANY($1::text[])`,[[...units.keys()]])).rows:index.rows;
   return new Map(rows.filter(q=>units.has(q.unitId)).map(q=>[q.id,bankSearchText(decorate(q,units.get(q.unitId)))]));
  };
@@ -79,7 +81,8 @@ async function searchIndex(db,units,index){
  return entry.search;
 }
 
-function matches(query,units,rate,history,search){
+function matches(query,units,rate,history,search,skills){
+ const skill=query.get('skill');
  const get=k=>query.get(k)||'';
  const course=get('course'),unit=get('scopeUnit'),type=get('type'),status=get('status'),usage=get('usage');
  const topic=get('topic'),[topicUnit,startId]=topic.split('|'),topics=units.get(topicUnit)?.topics||[];
@@ -91,6 +94,7 @@ function matches(query,units,rate,history,search){
  const target=courses.get(topicUnit);
  return q=>{
   const subject=courses.get(q.unitId);
+  if(skill&&!matchesBankSkill(q,skill,skills,subject))return false;
   if(course&&course!=='all'&&subject!==course)return false;
   if(unit&&unit!==q.unitId&&!(topic&&topic!=='unmapped'&&unit===topicUnit)&&
      !(!topic&&[q.topic,...(q.relatedTopics||[])].some(t=>subject+'-unit-'+String(t).split('.')[0]===unit)))return false;
@@ -118,9 +122,28 @@ async function crops(db,units,focus){
  return {ids};
 }
 
-export async function bankQuery({db,user,query,canTeach,canEdit,forTeacher}){
+// Only the explicit select-all action or draft recovery requests these short rows.
+// Never send all questions, answer keys, histories or scoring material with a page.
+async function cartRows(db,units,rows){
+ const result=[];
+ for(let i=0;i<rows.length;i+=400){
+  const part=rows.slice(i,i+400);
+  const items=db.getMany?await db.getMany(part.map(q=>q.id),undefined,'library-question'):part;
+  const byId=new Map(markBankAvailability(items.filter(q=>units.has(q.unitId))).map(q=>[q.id,q]));
+  for(const row of part){
+   const q=byId.get(row.id);
+   if(!q||q.unitId!==row.unitId||q.bankBlocked||q.deletedAt||q.publicationHold||!q.questionImages?.[0]||!['choice','short'].includes(q.type))continue;
+   result.push({id:q.id,number:q.number,course:unitCourse(q.unitId),type:q.type,maxPoints:q.maxPoints,
+    prompt:bankStem(q).slice(0,160),bankCopyOf:q.bankCopyOf,bankSummary:true});
+  }
+ }
+ return {questions:result};
+}
+
+export async function bankQuery({db,user,query,canTeach,canEdit,forTeacher,cartIds}){
  const op=query.get('op')||'page';
- assert(['page','ids','pool','crop','crop-item','eligible'].includes(op),'未知的题库操作',400);
+ assert(['page','ids','pool','crop','crop-item','eligible','select','cart'].includes(op),'未知的题库操作',400);
+ if(op==='cart')assert(Array.isArray(cartIds)&&cartIds.length<=4000&&cartIds.every(id=>typeof id==='string')&&new Set(cartIds).size===cartIds.length,'选题列表无效',400);
  const editing=op==='crop'||op==='crop-item';
  const units=new Map((await db.list('library-unit')).filter(u=>(editing?canEdit:canTeach)(u,user)).map(u=>[u.id,u]));
  if(op==='crop')return crops(db,units,query.get('focus')||'');
@@ -128,9 +151,13 @@ export async function bankQuery({db,user,query,canTeach,canEdit,forTeacher}){
  assert(requested.length<=size,'一次最多读取 40 题',400);
  if(op==='crop-item')return {questions:await details(db,units,requested,forTeacher,user,new Map())};
  const sort=query.get('accuracySort'),useRates=Boolean(sort||query.get('maxAccuracy')||op==='eligible');
- const [index,uses,stats]=await Promise.all([indexFor(db,units),op==='pool'?[]:publishedQuestionUses(db,user.id),useRates?questionAccuracy(db):null]);
+ const [index,uses,stats]=await Promise.all([indexFor(db,units),op==='pool'||op==='cart'?[]:publishedQuestionUses(db,user.id),useRates?questionAccuracy(db):null]);
  const all=index.rows.filter(q=>units.has(q.unitId));
  const rows=canonicalQuestions(all);
+ if(op==='cart'){
+  const byId=new Map(rows.map(q=>[q.id,q]));
+  return cartRows(db,units,cartIds.map(id=>byId.get(id)).filter(Boolean));
+ }
  const history=new Map();
  if(uses.length){
   const used=attachQuestionUses(rows.map(q=>({id:q.id})),uses,all);
@@ -158,8 +185,11 @@ export async function bankQuery({db,user,query,canTeach,canEdit,forTeacher}){
   return r&&units.has(r.unitId)&&String(q.version||1)===r.version?{correct:r.correct,total:r.total,version:r.version}:null;
  };
  const search=query.get('q')?.trim()?await searchIndex(db,units,index):null;
- const filtered=rows.filter(matches(query,units,rate,history,search));
+ const skills=index.entry?.skills||bankSkills(rows,q=>unitCourse(q.unitId));
+ if(index.entry)index.entry.skills=skills;
+ const filtered=rows.filter(matches(query,units,rate,history,search,skills));
  if(sort)filtered.sort((a,b)=>compareAccuracy(rate(a),rate(b),sort));
+ if(op==='select')return cartRows(db,units,filtered);
  const eligible=q=>q.image&&!q.deletedAt&&rate(q);
  if(op==='eligible')return {ids:filtered.filter(eligible).map(q=>q.id)};
  const total=filtered.length,page=Math.max(1,Math.min(Math.ceil(total/size),Math.floor(Number(query.get('page')))||1));
@@ -167,7 +197,8 @@ export async function bankQuery({db,user,query,canTeach,canEdit,forTeacher}){
  const rates=stats?Object.fromEntries(slice.map(q=>[q.id,rate(q)])):{};
  const canAudit=rows.some(q=>canEdit(units.get(q.unitId),user));
  const ids=slice.map(q=>q.id);
- const result={total,page,rates,canAudit,hasEligible:useRates&&filtered.some(eligible)};
+ const skillOptions=Object.fromEntries([...skills.courses].map(([id,codes])=>[id,[...codes]]));
+ const result={total,page,rates,canAudit,skillOptions,hasEligible:useRates&&filtered.some(eligible)};
  if(index.key){
   const filters=[...query].filter(([k])=>k!=='knownRevision');
   const scope=ids.map(id=>history.get(id));

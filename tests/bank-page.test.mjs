@@ -22,6 +22,14 @@ test('one shared catalog keeps each teacher’s usage and edit rights separate',
  assert.deepEqual((await read('other','crop')).ids,[]);
 });
 
+test('restore cart limits ids to the teacher scope and preserves order',async()=>{
+ const db={list:async()=>[unit,{id:'other'}],find:async()=>[{...q,id:'q0'},{...q,id:'q1'},{...q,id:'forbidden',unitId:'other'}]};
+ const restore=cartIds=>bankQuery({db,user:teacher,query:new URLSearchParams('op=cart'),cartIds,canTeach:u=>u.id===unit.id});
+ assert.deepEqual((await restore(['q1','forbidden','q0'])).questions.map(q=>q.id),['q1','q0']);
+ await assert.rejects(restore(['q0','q0']),e=>e.status===400);
+ await assert.rejects(restore(Array.from({length:4001},(_,i)=>String(i))),e=>e.status===400);
+});
+
 test('bank page bounds, scopes, search, canonical history and revision invalidation',{skip:!process.env.TEST_DATABASE_URL},async()=>{
  const url=process.env.TEST_DATABASE_URL;
  assert(new URL(url).searchParams.get('host')?.startsWith('/tmp/mike-hw-qa-'));
@@ -42,6 +50,11 @@ test('bank page bounds, scopes, search, canonical history and revision invalidat
   await db.put('library-question',alias);
   await db.put('library-question',{...q,id:'obsolete'});
   const a=await read(),b=await read('page=999');
+  assert.equal((await read('skill=micro%7C1.A')).total,43);
+  assert.equal((await read('skill=macro%7C1.A')).total,0);
+  const summaries=await read('op=select&skill=micro%7C1');
+  assert.equal(summaries.questions.length,43);
+  assert(summaries.questions.every(q=>q.bankSummary&&!q.questionImages&&!q.answer));
   assert.equal(a.total,43);assert.equal(a.questions.length,40);assert.equal(b.page,2);
   assert.equal(new Set([...a.questions,...b.questions].map(x=>x.id)).size,43);
   assert((await read('knownRevision='+a.revision)).unchanged);

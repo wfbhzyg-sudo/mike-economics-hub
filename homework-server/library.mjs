@@ -404,6 +404,11 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    });
    json(res,{updated:changes.length});return true;
  }
+ if(route[1]==='questions'&&!route[2]&&method==='POST'&&requestedUnit==='all'&&query.get('view')==='bank'&&query.get('op')==='cart'){
+   teacher();
+   const {bankQuery}=await import('./bank-query.mjs');
+   json(res,await bankQuery({db,user,query,canTeach,canEdit,forTeacher,cartIds:(await bdy()).ids}));return true;
+ }
  if (route[1] === 'questions' && !route[2] && method === 'GET') {
    teacher();
    if(requestedUnit==='all'&&query.get('view')==='bank'){

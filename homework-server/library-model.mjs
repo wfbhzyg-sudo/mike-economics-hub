@@ -38,6 +38,25 @@ export function requirePublishable(q){
  assert(q.type==='choice'?automaticGradeReady(q):q.manualOnly&&q.reviewedBy&&q.answerPages?.length&&!q.scoringPoints?.length&&!q.criteria,'题目缺少有效答案或人工核分确认',409);
 }
 
+// Supply selection hints for the cross-unit teacher bank only. Publishing
+// still validates the current records under the caller's permissions.
+export function markBankAvailability(rows){
+ return rows.map(q=>{
+  const phase=phaseOneQuestion(q);
+  if(!phase&&!q.multiSelect&&!phase4Binding(q))return q;
+  try{
+   if(phase4Binding(q))verifyPhase4(q);
+   requirePublishable(q);
+  }catch(error){
+   if(error.status!==409)throw error;
+   return {...q,bankBlocked:true};
+  }
+  if(!phase||!q.questionImages?.length)return q;
+  // Stable for copies on different pages, without sharing the other record's id.
+  return {...q,bankCopyOf:'images:'+JSON.stringify(q.questionImages)};
+ });
+}
+
 export function validateSelection(ids,questions,{requireReady=false}={}){
  assert(Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length,'请选择至少一道题，题目不能重复');
  const byId=new Map(questions.map(q=>[q.id,q]));

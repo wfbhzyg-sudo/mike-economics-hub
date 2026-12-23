@@ -5,6 +5,23 @@ import {isSubject} from '../homework/subject-catalog.js';
 export {bankMatch,bankStem} from '../homework/search-text.js';
 import {bankMatch,bankStem,bankFields,bankChoices,highlightText,escapeHTML as h} from '../homework/search-text.js';
 
+export function bankCanPick(q){
+ return Boolean(q&&!q.deletedAt&&!q.publicationHold&&!q.bankBlocked&&(q.bankSummary||q.questionImages?.[0])&&['choice','short'].includes(q.type));
+}
+
+export function bankAdditions(rows,selected){
+ const seen=new Set();
+ const key=q=>q.bankCopyOf||q.canonicalQuestionId||q.id;
+ for(const q of selected.values())seen.add(key(q));
+ const additions=[];
+ for(const q of rows){
+  if(!bankCanPick(q)||seen.has(key(q)))continue;
+  seen.add(key(q));
+  additions.push(q);
+ }
+ return additions;
+}
+
 export function draftKey(userId) {
   return 'teacher:question-bank:v1:'+userId;
 }
@@ -24,6 +41,7 @@ export function readBankDraft(storage, userId, questions, courses) {
   }
   const filters=record?.filters||{};
   return {selected,course:(courses?courses.has(filters.course):isSubject(filters.course))?filters.course:'all',
+    skill:typeof filters.skill==='string'?filters.skill:'',
     topicEnd:typeof filters.topicEnd==='string'?filters.topicEnd:'',
     accuracySort:['asc','desc'].includes(filters.accuracySort)?filters.accuracySort:'',
     maxAccuracy:accuracyLimits.includes(Number(filters.maxAccuracy))?String(filters.maxAccuracy):'',
@@ -32,8 +50,8 @@ export function readBankDraft(storage, userId, questions, courses) {
 }
 
 export function writeBankDraft(storage,userId,state) {
-  const {course,unit,topic,topicEnd,type,status,usage,accuracySort,maxAccuracy}=state;
-  storage.setItem(draftKey(userId),JSON.stringify({ids:[...state.selected.keys()],filters:{course,unit,topic,topicEnd,type,status,usage,accuracySort,maxAccuracy}}));
+  const {course,unit,topic,topicEnd,skill,type,status,usage,accuracySort,maxAccuracy}=state;
+  storage.setItem(draftKey(userId),JSON.stringify({ids:[...state.selected.keys()],filters:{course,unit,topic,topicEnd,skill,type,status,usage,accuracySort,maxAccuracy}}));
 }
 
 export function openBankPreview({question:q,query,from,isSelected,toggle,restore,sourcePage,live}) {
