@@ -48,12 +48,35 @@ for(const engine of ['chromium','webkit']){
     const baseline=await filterRects();
     assert.equal(baseline.length,5);
     assert.equal(baseline[3][1],baseline[4][1],'search and more filters should wrap together');
+    const subject=p.locator('details.bank-subject');
+    const trigger=subject.locator('summary'), list=subject.locator('.bank-subject-list');
+    const start=await trigger.boundingBox();
+    assert.equal(start.height,baseline[0][3]);
+    assert.equal(await list.isVisible(),false);
     for(const course of ['micro','igcse-0455','macro','all']){
+     await press('.bank-subject summary');
+     await list.waitFor();
+     const bounds=await list.boundingBox();
+     const at=await trigger.boundingBox();
+     assert.ok(bounds.y>=at.y+at.height-1&&bounds.y+bounds.height<=height+1);
+     assert.deepEqual(await filterRects(),baseline,'opening subjects moved the filters');
      const selector='[data-bank-course="'+course+'"]';
      await press(selector);
+     await list.waitFor({state:'hidden'});
      assert.equal(await p.locator(selector).getAttribute('aria-pressed'),'true');
+     assert.equal(await trigger.innerText(),await p.locator(selector).textContent());
+     assert.equal(await subject.locator('[aria-pressed=true]').count(),1);
+     assert.deepEqual(await trigger.boundingBox(),start);
      assert.deepEqual(await filterRects(),baseline,'bank filters moved at '+width+' for '+course);
     }
+    await trigger.focus();
+    await p.keyboard.press('ArrowDown');
+    await list.locator('[aria-pressed=true]:focus').waitFor();
+    await p.keyboard.press('End');
+    await list.locator('button:last-child:focus').waitFor();
+    await p.keyboard.press('Escape');
+    await list.waitFor({state:'hidden'});
+    assert.ok(await trigger.evaluate(node=>node===document.activeElement));
     if(width===768||width===834){
      await press('#bank-filter-anchor .ui-filter-more > summary');
      const menu=p.locator('#bank-filter-anchor .ui-filter-fields');
