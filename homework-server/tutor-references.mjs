@@ -30,7 +30,7 @@ async function uploaded({db,course,user,message,history=[],practice},catalog){
   if(!rows.length)return [];
   const topic=message.match(/(?:topic\s*|章节\s*|^)(\d+\.\d+)\b/i)?.[1]||course.lesson?.topic;
   const prior=history.slice(-4).reverse().find(m=>m.role==='user')?.content||'';
-  const keys=keywords(message+(/^(那|它|再|这|为什么|why|what about)/i.test(message)?' '+prior.slice(0,160):'')).slice(0,64);
+  const keys=keywords(message+(/^(那|它|再|这|如果|为什么|why|what about)/i.test(message)?' '+prior.slice(0,160):'')).slice(0,64);
   const candidates=rows.filter(d=>d.status==='live'&&d.classIds?.some(k=>classes.has(classKey(k)))&&
     catalog.some(t=>d.topic===t.id&&d.unitId===t.unit)).map(doc=>{
     const score=similarity(keys,new Set(doc.terms));

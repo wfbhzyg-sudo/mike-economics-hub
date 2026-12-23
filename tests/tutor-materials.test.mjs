@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {conceptNote} from '../homework-server/companion-economics.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {PDFDocument} from 'pdf-lib';
@@ -148,4 +149,9 @@ test('a shared interest-rate term is not enough to cite a chapter on a vague fol
    snippets:[{topic:'4.5',handout:'货币市场纵轴是名义利率。利率本身改变持币机会成本，沿 MD 移动。'}]};
  assert.deepEqual(referencesFor({...data,reply:'债券价格与名义利率反向变动，因为利率上升时既有债券的票息相对不具吸引力，其市场价格会下降。'}),[]);
  assert.match(referencesFor({...data,reply:'名义利率改变持币机会成本。货币需求量沿 MD 移动。'})[0].label,/90–93/);
+});
+
+test('a higher opportunity cost moves up and left along money demand',()=>{
+ const note=conceptNote('macro',[{topic:'4.5'}],'如果持有货币的机会成本增加，沿 MD 移动还是平移？');
+ assert.match(note,/纵轴为名义利率.*利率上升时沿.*左上方.*利率下降时向右下方/);
 });

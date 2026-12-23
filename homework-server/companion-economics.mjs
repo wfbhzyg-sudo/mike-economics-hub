@@ -53,10 +53,10 @@ export function economicsTopics(course){
 // Short reviewed explanations for common misconceptions, subject to the same exercise review.
 export function conceptNote(course,snippets,message){
   if(course==='macro'&&snippets.some(s=>s.topic==='4.5')&&message.length<=60&&
-    /名义利率|利率|interest rate/i.test(message)&&/货币需求|\bMD\b|money demand/i.test(message)&&
-    /怎么影响|如何影响|怎样影响|影响.*吗|怎么变|how.*affect/i.test(message)&&
+    /名义利率|利率|持有货币的机会成本|持币机会成本|interest rate/i.test(message)&&/货币需求|\bMD\b|money demand/i.test(message)&&
+    /怎么影响|如何影响|怎样影响|影响.*吗|怎么变|移动|平移|how.*affect/i.test(message)&&
     !/实际利率|real interest|债券|bond|收入|供给|举例|计算|[0-9]/i.test(message)){
-    return '名义利率（nominal interest rate）是持有不生息货币的机会成本。其他条件不变时，利率越高，持有现金放弃的利息越多，货币需求量（quantity of money demanded）越少。这是沿货币需求曲线（money demand，MD）移动。收入或物价水平变化才可能使整条 MD 曲线移动。';
+    return '名义利率（nominal interest rate）是持有不生息货币的机会成本。其他条件不变时，利率越高，持有现金放弃的利息越多，货币需求量（quantity of money demanded）越少。在纵轴为名义利率、横轴为货币量的图上，利率上升时沿货币需求曲线（money demand，MD）向左上方移动，利率下降时向右下方移动。收入或物价水平变化才可能使整条 MD 曲线移动。';
   }
   if(course!=='micro'||message.length>60||/[0-9]|举例|计算|表格|给定|选项/.test(message))return '';
   if(snippets.some(s=>s.topic==='6.2')&&/负外部性|负生产外部性/.test(message)&&
