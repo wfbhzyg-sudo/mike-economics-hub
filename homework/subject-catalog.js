@@ -50,3 +50,15 @@ export function topicUnitNumber(id, course = '') {
   const m=/^([1-9]\d{0,2})\.\d{1,3}$/.exec(id||'');
   return m?Number(m[1]):null;
 }
+
+// Courses with a versioned framework list the valid letters for each practice.
+// A family-only label is allowed when the evidence does not support finer detail.
+export function validCedSkill(course, type, value) {
+  const subject=subjectInfo(course);
+  const match=/^([1-9])(?:\.([A-Z]))?$/.exec(String(value||'').trim().toUpperCase());
+  if(!match||!subject?.cedLetters)return false;
+  const index=Number(match[1])-1;
+  const letters=subject.cedLetters[index];
+  return Boolean(letters&&(!match[2]||letters.includes(match[2]))&&
+    (type!=='choice'||subject.skills[index]?.choice));
+}

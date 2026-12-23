@@ -1,4 +1,4 @@
-import {subjectInfo,unitCourse} from './subject-catalog.js';
+import {subjectInfo,unitCourse,validCedSkill} from './subject-catalog.js';
 export const questionHasTopic=(q,topic)=>q.topic===topic||Boolean(q.relatedTopics?.includes(topic));
 export function canonicalQuestions(questions,{includeSourceAliases=false}={}){const replaced=new Set(questions.filter(q=>q.status==='ready').flatMap(q=>q.supersedes||[]));return questions.filter(q=>!replaced.has(q.id)&&(includeSourceAliases||!q.canonicalQuestionId));}
 function choiceSkills(course) {
@@ -9,7 +9,11 @@ export function lastAssessedTopic(question) {
  return topics.sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).at(-1)||'';
 }
 
-export const hasPackSkill=q=>/^[1-4](?:\.[A-D])?$/.test(String(q.skill||'').trim().toUpperCase());
+export function hasPackSkill(q){
+ const course=unitCourse(q.unitId)||q.course;
+ if(subjectInfo(course)?.cedLetters)return validCedSkill(course,q.type,q.skill);
+ return /^[1-4](?:\.[A-D])?$/.test(String(q.skill||'').trim().toUpperCase());
+}
 const packLimit=25;
 const cedCourses=new Set(['psychology','environmental-science']);
 export function cedLabel(q){
@@ -102,7 +106,12 @@ export function assignmentPacks(questions,options){
  return packs.concat(buildPacks(questions.filter(q=>q.type==='short'),options));
 }
 
-export function mcqPackSkill(q,skills=choiceSkills(unitCourse(q.unitId)||'micro')){
+export function mcqPackSkill(q,skills=choiceSkills(unitCourse(q.unitId)||q.course||'micro')){
+ const course=unitCourse(q.unitId)||q.course;
+ if(subjectInfo(course)?.cedLetters){
+  const family=String(q.skill||'').trim().split('.')[0];
+  return validCedSkill(course,'choice',q.skill)&&Object.hasOwn(skills,family)?family:null;
+ }
  const m=/^(\d+)(?:\.[A-D])?$/.exec(String(q.skill||'').trim().toUpperCase());
  return m&&Object.hasOwn(skills,m[1])?m[1]:null;
 }
