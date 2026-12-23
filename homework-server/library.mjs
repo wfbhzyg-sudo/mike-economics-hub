@@ -769,7 +769,10 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  assert(Number.isInteger(d.revision)&&(d.revision===(old?.revision||0)||acknowledged),'其他设备已更新笔记，本机草稿保留，请先重新读取云端版本',409);const n={...d,...(correctionSheet&&old?.exportId?{exportId:old.exportId,exportHash:old.exportHash}:{}),annotations:d.annotations??old?.annotations??[],id:key,owner:user.id,scope,revision:(old?.revision||0)+1,updatedAt:now(),createdAt:old?.createdAt||now()};if(old)await db.put('library-note-history',{...old,id:old.id+':v'+old.revision},c);await db.put('library-note',n,c);return n;},'note:'+key);
  if(route[2]==='export'){
  assert(!b.resourceId,'请在作业中导出手写答案');const file=await writingPDF(files,n,user.id,b.questionId);json(res,{note:n,file});return true;}
- json(res,{note:n});return true;
+ // The drawing client already has its strokes. Avoid echoing and parsing
+ // a multi-megabyte sheet on the next pen stroke. Keep old clients intact.
+ const reply=method==='PUT'&&b.ackOnly===true?{revision:n.revision,deskWriteId:n.deskWriteId}:n;
+ json(res,{note:reply});return true;
  }
  assert(false,'没有这个教学包操作',404);
  }
