@@ -52,19 +52,53 @@ export async function requestLecture({db,a,user,input,requireAssignment}){
     const {number}=workQuestion(work.rubric,question);
     const rid=receiptId(work,cls,user);
     const receipt=await db.get(rid,c)||{id:rid,questions:[]};
+    // Bind each receipt to a particular incarnation of the row. A teacher may
+    // switch lists, delete a row and re-add the very same question.
+    const ref={source:'work',document:work.id,version,question};
+    const key=lectureKey(ref);
+    if(input.withdraw===true){
+      if(!receipt.questions.includes(question))return {requested:false};
+      const doc=await db.get(id,c);
+      const binding=receipt.targets?.find(t=>t.question===question);
+      const candidates=[...(doc?.lists||[]),...(doc?.deletedLists||[])].flatMap(list=>
+        list.items.filter(row=>row.key===key && row.requestCount>0 &&
+          (binding?row.requestGroup===binding.group:!row.requestGroup||row.legacyRequests>0)).map(row=>({list,row})));
+      // Pre-upgrade receipts did not store a list. Do not guess between duplicates.
+      if(candidates.length===1){
+        const {list,row}=candidates[0];
+        if(!binding && row.legacyRequests)row.legacyRequests--;
+        if(--row.requestCount===0){
+          delete row.requestCount;
+          if(row.studentAdded && list.cursor!==key && !row.note && row.title===row.original)
+            list.items.splice(list.items.indexOf(row),1);
+        }
+        doc.requestRevision=(doc.requestRevision||0)+1;
+        await db.put('lecture-desk',doc,c);
+      }
+      receipt.questions=receipt.questions.filter(q=>q!==question);
+      receipt.targets=receipt.targets?.filter(t=>t.question!==question)||[];
+      await db.put('lecture-receipt',receipt,c);
+      return {requested:false};
+    }
     if(!receipt.questions.includes(question)){
       const doc=await db.get(id,c)||{id,...fresh()};
       const list=doc.lists.find(l=>l.id===doc.active);
       const item=lectureItem({source:'work',document:work.id,version,question},work.title,number);
-      const row=list.items.find(r=>r.key===item.key);
-      if(row)row.requestCount=(row.requestCount||0)+1;
+      let row=list.items.find(r=>r.key===item.key);
+      if(row){
+        if(!row.requestGroup && row.requestCount)row.legacyRequests=row.requestCount;
+        row.requestCount=(row.requestCount||0)+1;
+      }
       else{
         assert(list.items.length<300,'老师的讲评题单已满，请提醒老师新建题单');
-        list.items.push({...item,requestCount:1});
+        row={...item,requestCount:1,studentAdded:true};
+        list.items.push(row);
       }
       // Appends and counters never invalidate an in-flight teacher edit or
       // a live-board cursor acknowledgement. All writers take the same lock.
       doc.requestRevision=(doc.requestRevision||0)+1;
+      row.requestGroup ||= randomUUID();
+      (receipt.targets ||= []).push({question,group:row.requestGroup});
       receipt.questions.push(question);
       await db.put('lecture-desk',doc,c);
       await db.put('lecture-receipt',receipt,c);
@@ -99,9 +133,12 @@ export function updateLecture(doc,b,source){
   }
   else if(b.action==='rename'){const name=label(b.name,80);assert(name,'请填写题单名称');list.name=name;}
   else if(b.action==='add'){
-    if(!list.items.some(q=>q.key===source.key)){assert(list.items.length<300,'每份讲评单最多容纳 300 题');list.items.push(source);}
+    const kept=list.items.find(q=>q.key===source.key);
+    if(kept)delete kept.studentAdded;
+    else{assert(list.items.length<300,'每份讲评单最多容纳 300 题');list.items.push(source);}
   }else{
     const index=select(list,b.key),row=list.items[index];
+    if(['present','move','edit'].includes(b.action))delete row.studentAdded;
     if(b.action==='present')list.cursor=row.key;
     else if(b.action==='remove'){list.items.splice(index,1);if(list.cursor===row.key)list.cursor=(list.items[index]||list.items.at(-1))?.key||'';}
     else if(b.action==='move'){

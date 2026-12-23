@@ -111,6 +111,8 @@ const publicSubmission = (s) => ({
   assignmentId: s.assignmentId,
   text: s.text,
   files: s.files,
+  ...(s.status==='draft' && s.responses ? {voiceAnswers:Object.fromEntries(Object.entries(s.responses)
+    .filter(([,r])=>r.audioClips?.length).map(([id,r])=>[id,r.audioClips]))}:{}),
   choices:s.choices||null,
   status: s.status,
   submittedAt: s.submittedAt,
@@ -266,7 +268,8 @@ export async function createHomework({externalAuth} = {}) {
     s.version = a.version;
     s.gradingMode = a.gradingMode || "manual";
     s.rubricSnapshot = structuredClone(a.rubric);
-    if(a.rubric.some(q=>q.manualGradingRequired)){
+    // Graders need to listen to original audio before assigning FRQ marks.
+    if(Object.values(s.responses||{}).some(r=>r.audioClips?.length)||a.rubric.some(q=>q.manualGradingRequired)){
       s.status='needs_review';s.suggestedGrade=manualAssignmentScore(a.rubric,s.choices);s.teacherReviewDraft=null;s.error=null;s.jobId=null;s.updatedAt=now();await db.put('submission',s,c);return;
     }
     if(s.choices){
@@ -306,6 +309,16 @@ export async function createHomework({externalAuth} = {}) {
     if (file.owner === user.id) return true;
     if(file.purpose==='teacher-feedback')return canPlayFeedback(db,file,user);
     if(file.purpose==='correction-source')return false;
+    if(file.purpose==='submission-audio'){
+      if(user.role!=='teacher')return false;
+      const result=await db.query(`SELECT 1 FROM ${db.table} s JOIN ${db.table} a ON a.id=s.data->>'assignmentId'
+        WHERE s.kind='submission' AND s.data->>'studentId'=$1 AND s.data->>'status'<>'draft'
+        AND a.kind='assignment' AND a.data->>'teacherId'=$2 AND a.data->>'deletedAt' IS NULL
+        AND EXISTS(SELECT 1 FROM jsonb_each(s.data->'responses') r
+          WHERE r.value->'audioClips' @> jsonb_build_array(jsonb_build_object('fileId',$3::text))) LIMIT 1`,
+        [file.owner,user.id,file.id]);
+      return result.rowCount>0;
+    }
     if(file.purpose==='correction-audio'){
       if(user.role!=='teacher')return false;
       const result=await db.query(`SELECT 1 FROM ${db.table} n JOIN ${db.table} a ON a.id=n.data->>'assignmentId'

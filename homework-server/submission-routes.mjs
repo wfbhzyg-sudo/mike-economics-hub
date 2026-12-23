@@ -1,3 +1,4 @@
+import {audioFields} from './voice.mjs';
 import { windowClosed } from '../homework/late-window.js';
 import { bindWriting } from './writing-paper.mjs';
 import { attemptRules as studentTiming, manualAssignmentScore } from './mcq-model.mjs';
@@ -65,6 +66,13 @@ authorizeFile, availableClasses, availableStudents, body, correctionReview, db, 
       await files.validate(b.files || [], user.id, "submission", c);
       let content = boundedText(b.text, 40000, "作业文字");
       const responses={};
+      if(b.writingDesk && !offline && b.voiceAnswers){
+        for(const [qid,clips] of Object.entries(b.voiceAnswers)){
+          assert(a.rubric.some(q=>q.type==='short' && String(q.id)===qid),'语音题号无效');
+          const {audioClips}=await audioFields(db,user,clips,c,'submission-audio');
+          if(audioClips.length)Object.defineProperty(responses,qid,{enumerable:true,writable:true,value:{text:'',files:[],audioClips}});
+        }
+      }
       const sharedFiles=b.files||[], sharedText=content;
       if(!b.draft && b.writingDesk && !offline){
         await bindWriting({db,files,c,a,user,run:'paper-'+b.clientId,responses});
@@ -73,7 +81,7 @@ authorizeFile, availableClasses, availableStudents, body, correctionReview, db, 
       }
       const submittedFiles=[...new Set([...sharedFiles,...Object.values(responses).flatMap(r=>r.files)])];
       assert(
-        b.draft || content || submittedFiles.length,
+        b.draft || content || submittedFiles.length || Object.values(responses).some(r=>r.audioClips?.length),
         "请上传附件或填写答案",
       );
       assert(a.version > 0, "教师尚未确认评分标准");

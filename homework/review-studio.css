@@ -128,3 +128,5 @@ body:has(#preview.attachment-dialog[open]){overflow:hidden}
   .review-studio .rv-private-note,.review-studio .rv-error:empty {display:none}
   .review-studio .rv-scores {padding-block:2px;scroll-padding-block:2px}
 }
+.review-studio .rv-score-row:has(.rv-answer-audio){height:auto;flex-wrap:wrap}
+.review-studio .rv-answer-audio{display:block;grid-column:1/-1;flex:1 0 100%;width:100%;min-width:0;height:40px}

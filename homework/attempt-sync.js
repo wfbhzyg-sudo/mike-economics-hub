@@ -11,7 +11,7 @@ export function mergeDraft(base,local,remote){
     const values=[base,local,remote].map(s=>key==='flags'?Object.fromEntries((s?.flags||[]).map(x=>[x,true])):s?.[key]||{});
     for(const q of new Set(values.flatMap(Object.keys))){
       if(key==='responses'){const target=merged.responses[q]={};
-        for(const sub of ['text','files'])field([q,sub],...values.map(v=>v[q]?.[sub]??(sub==='text'?'':[])),v=>target[sub]=v);
+        for(const sub of (values.some(v=>v[q]?.audioClips)?['text','files','audioClips']:['text','files']))field([q,sub],...values.map(v=>v[q]?.[sub]??(sub==='text'?'':[])),v=>target[sub]=v);
       }else if(key==='flags')field([q,key],...values.map(v=>!!v[q]),v=>{merged.flags=merged.flags.filter(x=>x!==q);if(v)merged.flags.push(q);});
       else field([q,key],...values.map(v=>v[q]??(key==='excluded'?[]:'')),v=>{if(v)merged[key][q]=v;else delete merged[key][q];});
     }

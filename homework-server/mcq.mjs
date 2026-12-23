@@ -1,4 +1,5 @@
 import {confirmedExamSwitch} from '../homework/exam-visibility.js';
+import {audioFields} from './voice.mjs';
 import {lectureReceipts} from './lecture-desk.mjs';
 import {windowClosed} from '../homework/late-window.js';
 import {applyWeeklyHomework,saveSchedule} from './weekly-homework.mjs';
@@ -218,10 +219,10 @@ export function createMCQ({db,files,decrypt,requireAssignment,queueGrade,effecti
  const expired=ended||pastDue||(a.timeLimitMinutes&&Date.now()>Date.parse(t.startedAt)+a.timeLimitMinutes*60000);assert(!expired||route[3]==='submit','作答时间已到，请交卷',409);
  if(!expired){const answers=b.answers||{};for(const [id,v]of Object.entries(answers)){const q=a.rubric.find(q=>q.id===id);assert(q&&(!v||q.type==='choice'&&q.options.some(o=>o.label===v)),'答案无效')}t.answers=answers;
  if(b.views && typeof b.views==='object')t.views=Object.fromEntries(a.rubric.filter(q=>b.views[q.id]).map(q=>{
-   const v=b.views[q.id];return [q.id,{zoom:v.zoom===true,text:v.text===true,x:Math.max(0,Number(v.x)||0),y:Math.max(0,Number(v.y)||0)}];
+   const v=b.views[q.id];return [q.id,{zoom:v.zoom===true,stemScale:Math.max(1,Math.min(4,Number(v.stemScale)||1)),text:v.text===true,x:Math.max(0,Number(v.x)||0),y:Math.max(0,Number(v.y)||0)}];
  }));
  const responses=b.responses===undefined?(t.responses||{}):b.responses;assert(responses&&typeof responses==='object'&&!Array.isArray(responses),'简答作答格式无效');
- let textLength=0;const normalized={};for(const [id,response] of Object.entries(responses)){assert(a.rubric.some(q=>q.id===id&&q.type==='short'),'简答题号无效');assert(response&&typeof response==='object'&&Array.isArray(response.files||[]),'简答附件格式无效');const text=boundedText(response.text,30000,'简答文字'),ids=response.files||[];textLength+=text.length;await files.validate(ids,user.id,'submission',c);Object.defineProperty(normalized,id,{value:{text,files:[...new Set(ids)]},enumerable:true});}
+ let textLength=0;const normalized={};for(const [id,response] of Object.entries(responses)){assert(a.rubric.some(q=>q.id===id&&q.type==='short'),'简答题号无效');assert(response&&typeof response==='object'&&Array.isArray(response.files||[]),'简答附件格式无效');const text=boundedText(response.text,30000,'简答文字'),ids=response.files||[];textLength+=text.length;await files.validate(ids,user.id,'submission',c);Object.defineProperty(normalized,id,{value:{text,files:[...new Set(ids)],...await audioFields(db,user,response.audioClips,c,'submission-audio')},enumerable:true});}
  t.freeText=boundedText(b.freeText===undefined?t.freeText:b.freeText,30000,'简答文字');assert(textLength+t.freeText.length<=30000,'简答文字合计不能超过 30000 字');t.responses=normalized;t.files=b.files===undefined?(t.files||[]):b.files;await files.validate(t.files,user.id,'submission',c);await files.validate([...new Set([...t.files,...Object.values(t.responses).flatMap(r=>r.files)])],user.id,'submission',c);t.flags=Array.isArray(b.flags)?b.flags.filter(x=>a.rubric.some(q=>q.id===x)):[];t.excluded=Object.fromEntries(a.rubric.filter(q=>q.type==='choice').map(q=>[q.id,(b.excluded?.[q.id]||[]).filter(v=>q.options.some(o=>o.label===v))]));t.index=Math.max(0,Math.min(a.rubric.length-1,Number(b.index)||0));}
  if(!ended&&b.writingDesk)t.writingDesk=true;
  t.revision++;t.updatedAt=now();

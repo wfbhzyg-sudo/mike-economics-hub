@@ -19,7 +19,7 @@ export function readingPositions(key, initial = {}, storage = () => localStorage
     snapshot: () => Object.fromEntries(positions),
     set(question, view) {
       const old = positions.get(String(question));
-      if (old && old.x === view.x && old.y === view.y && old.zoom === view.zoom && old.text === view.text) return;
+      if (old && old.x === view.x && old.y === view.y && old.zoom === view.zoom && old.stemScale === view.stemScale && old.text === view.text) return;
       positions.set(String(question), view);
       dirty = true;
       clearTimeout(timer);

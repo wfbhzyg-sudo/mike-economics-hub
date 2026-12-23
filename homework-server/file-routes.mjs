@@ -49,12 +49,13 @@ authorizeFile, availableClasses, availableStudents, body, db, extensionContext, 
   if (method === "POST") {
     rate(req, "upload", 100, user.id);
     const purpose = url.searchParams.get("purpose");
-    const audio=purpose==='correction-audio'||purpose==='teacher-feedback';
+    const audio=purpose==='submission-audio'||purpose==='correction-audio'||purpose==='teacher-feedback';
     if(purpose==='teacher-feedback')teacher();
+    else if(purpose==='submission-audio')requireStudent(user,'仅学生可上传作答语音');
     else if(audio){requireStudent(user,'仅学生可上传订正语音');requireCorrectionSubmissionsOpen();}
     if(purpose === "correction-source" && user.role === "student") requireCorrectionSubmissionsOpen();
     assert(
-      ["answer", "question", "submission", "board", "correction-source", "correction-audio", "teacher-feedback"].includes(purpose),
+      ["answer", "question", "submission", "board", "correction-source", "correction-audio", "submission-audio", "teacher-feedback"].includes(purpose),
       "附件用途不正确",
     );
     if (!audio&&!["submission","board","correction-source"].includes(purpose)) teacher();
@@ -72,7 +73,7 @@ authorizeFile, availableClasses, availableStudents, body, db, extensionContext, 
   if (["GET", "HEAD"].includes(method) && route[1]) {
     const f = await db.get(route[1]);
     assert(
-      f?.mime && (f.purpose==='teacher-feedback'?await authorizeFile(f,user,availableClasses):url.searchParams.has('deskNote') ? await canReadDeskFile(db,user,url.searchParams.get('deskNote'),url.searchParams.get('deskEntry'),f,()=>deskScope(availableClasses,availableStudents)) : await authorizeFile(f,user,availableClasses) || f.purpose!=='correction-audio'&&((url.searchParams.has('recall') && await selfPractice.canReadRecall(f,user,url.searchParams.get('recall'))) || (url.searchParams.has('mock') && await studyWorkflow.canReadMockImage(extensionContext,url.searchParams.get('mock'),f)) || (url.searchParams.has('issue') && await studyWorkflow.canReadIssueFile(extensionContext,url.searchParams.get('issue'),f)) || (url.searchParams.has('bookmark') && await studyWorkflow.canReadBookmarkFile(extensionContext,url.searchParams.get('bookmark'),f)))),
+      f?.mime && (['teacher-feedback','submission-audio'].includes(f.purpose)?await authorizeFile(f,user,availableClasses):url.searchParams.has('deskNote') ? await canReadDeskFile(db,user,url.searchParams.get('deskNote'),url.searchParams.get('deskEntry'),f,()=>deskScope(availableClasses,availableStudents)) : await authorizeFile(f,user,availableClasses) || f.purpose!=='correction-audio'&&((url.searchParams.has('recall') && await selfPractice.canReadRecall(f,user,url.searchParams.get('recall'))) || (url.searchParams.has('mock') && await studyWorkflow.canReadMockImage(extensionContext,url.searchParams.get('mock'),f)) || (url.searchParams.has('issue') && await studyWorkflow.canReadIssueFile(extensionContext,url.searchParams.get('issue'),f)) || (url.searchParams.has('bookmark') && await studyWorkflow.canReadBookmarkFile(extensionContext,url.searchParams.get('bookmark'),f)))),
       "附件不存在或无权查看",
       404,
     );

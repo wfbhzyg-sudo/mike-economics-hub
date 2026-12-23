@@ -20,7 +20,85 @@ import {
 } from './question-view.js';
 import {questionMarker} from './question-marker.js';
 import {deskTabs, bindDeskTabs} from './writing-desk.js';
+import {mountFrqTools} from './frq-tools.js';
 import {mountInk} from './ink.js';
+
+// Keep the image, its highlights and any question text in one coordinate system.
+// The paper is the only scroll container. Single-finger scrolling stays native.
+function bindStemZoom(paper, button, initial, changed) {
+  const content = document.createElement('div');
+  content.className = 'stem-zoom-content';
+  content.style.transformOrigin = '0 0';
+  content.append(...paper.childNodes);
+  paper.append(content);
+  paper.classList.remove('zoom');
+  paper.style.touchAction = 'pan-x pan-y';
+  let scale = 1, pinch = null;
+  function apply(next) {
+    scale = Math.max(1, Math.min(4, next));
+    content.style.transform = scale === 1 ? '' : 'scale(' + scale + ')';
+    paper.dataset.stemScale = String(scale);
+    const label = scale > 1 ? '适应宽度' : '放大题面';
+    if (button.textContent !== label) button.textContent = label;
+    button.setAttribute('aria-pressed', String(scale > 1));
+    button.dataset.symbol=scale>1?'fit':'in';
+    button.title=label;
+    button.setAttribute('aria-label',label);
+  }
+  function anchor(x, y) {
+    const r = content.getBoundingClientRect();
+    return {x:(x - r.left) / scale, y:(y - r.top) / scale,
+      left:r.left + paper.scrollLeft, top:r.top + paper.scrollTop, scale};
+  }
+  function zoomAt(start, next, x, y) {
+    apply(next <= 1.01 ? 1 : next);
+    paper.scrollLeft = start.left + start.x * scale - x;
+    paper.scrollTop = start.top + start.y * scale - y;
+  }
+  apply(initial || 1);
+  button.onclick = () => {
+    const r = paper.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    zoomAt(anchor(x,y), scale > 1 ? 1 : 1.8, x, y);
+    changed();
+  };
+  function pair(event) {
+    if (event.touches.length !== 2) return null;
+    const [a, b] = event.touches;
+    if (!paper.contains(a.target) || !paper.contains(b.target)) return null;
+    return {x:(a.clientX+b.clientX)/2, y:(a.clientY+b.clientY)/2,
+      distance:Math.max(8,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
+  }
+  function finish() {
+    if (!pinch) return;
+    pinch = null;
+    changed();
+  }
+  paper.addEventListener('touchstart', event => {
+    const p = pair(event);
+    if (!p) return finish();
+    if (event.cancelable) event.preventDefault();
+    pinch = {...anchor(p.x,p.y), distance:p.distance};
+    // Cancel the transient first-finger highlight before it can become a mark.
+    paper.querySelector('.mark-layer.active')?.dispatchEvent(new Event('pointercancel'));
+  }, {passive:false});
+  paper.addEventListener('touchmove', event => {
+    if (!pinch) return;
+    const p = pair(event);
+    if (!p) return finish();
+    if (event.cancelable) event.preventDefault();
+    zoomAt(pinch, pinch.scale * p.distance / pinch.distance, p.x, p.y);
+  }, {passive:false});
+  paper.addEventListener('touchend', finish);
+  paper.addEventListener('touchcancel', finish);
+  paper.addEventListener('wheel', event => {
+    if (!(event.ctrlKey || event.metaKey) || !event.cancelable) return;
+    event.preventDefault();
+    const {clientX:x, clientY:y} = event;
+    zoomAt(anchor(x,y), scale * Math.exp(-event.deltaY * 0.008), x, y);
+    changed();
+  }, {passive:false});
+  return apply;
+}
 
 export const MAX_PROCTOR_SWITCHES = 3;
 
@@ -372,7 +450,8 @@ registerQuestionRenderer('generic', {
 // Keep lecture requests independent of answer drafts, flags and proctoring.
 function mountLectureRequest({assignment:a,classes,api,post},toolsHost,current,isLocked,toast){
   const ids=[...new Set(a.classIds.map(classKey))];
-  const sent=new Set((a.lectureReceipts||[]).flatMap(r=>r.questions));
+  const sent=new Map((a.lectureReceipts||[]).map(r=>[classKey(r.classId),new Set(r.questions)]));
+  const requested=id=>ids.filter(cls=>sent.get(cls)?.has(id));
   const pending=new Set();
   const button=document.createElement('button');
   button.type='button';
@@ -381,24 +460,28 @@ function mountLectureRequest({assignment:a,classes,api,post},toolsHost,current,i
   toolsHost.before(button);
   let picker;
   function update(){
-    const id=String(current().id),done=sent.has(id),sending=pending.has(id);
-    button.disabled=isLocked()||done||sending;
+    const id=String(current().id),done=requested(id).length>0,sending=pending.has(id);
+    button.disabled=isLocked()||sending;
     button.dataset.sent=String(done);
-    const label=done?'已请求讲解':sending?'正在发送…':'需要老师讲解';
+    const label=sending?'处理中…':done?'撤销请求':'需要老师讲解';
+    button.title=done?'撤销请老师讲解':'请老师讲解';
     if(button.getAttribute('aria-label')===label)return;
     button.setAttribute('aria-label',label);
     if(done||sending)button.textContent=label;
     else button.innerHTML='<span class="uw-request-long">需要老师讲解</span><span class="uw-request-compact">请老师讲解</span>';
   }
   async function send(questionId,classId){
-    if(isLocked()||pending.has(questionId)||sent.has(questionId))return;
+    if(isLocked()||pending.has(questionId))return;
+    const withdraw=sent.get(classId)?.has(questionId)===true;
     pending.add(questionId);
     update();
     try{
-      const result=await post('assignments/'+encodeURIComponent(a.id)+'/lecture-request',{questionId,classId,version:a.version||1});
-      if(!result.requested)throw Error('请重试');
-      sent.add(questionId);
-      if(button.isConnected)toast('已加入老师的讲评题单');
+      const result=await post('assignments/'+encodeURIComponent(a.id)+'/lecture-request',{questionId,classId,version:a.version||1,withdraw});
+      if(result.requested !== !withdraw)throw Error('请重试');
+      if(!sent.has(classId))sent.set(classId,new Set());
+      if(withdraw)sent.get(classId).delete(questionId);
+      else sent.get(classId).add(questionId);
+      if(button.isConnected)toast(withdraw?'已撤销讲解请求':'已加入老师的讲评题单');
     }catch(e){
       if(button.isConnected)toast(e.status&&e.status<500?e.message:'还没确认老师收到，请再点一次');
     }finally{
@@ -408,7 +491,9 @@ function mountLectureRequest({assignment:a,classes,api,post},toolsHost,current,i
   }
   button.onclick=async()=>{
     const question=String(current().id);
-    if(ids.length===1)return send(question,ids[0]);
+    const previous=requested(question);
+    const targets=previous.length?previous:ids;
+    if(targets.length===1)return send(question,targets[0]);
     // A student can belong to more than one audience of the same assignment.
     // Never broadcast a request to every class or infer a class from homeroom.
     const covers=rows=>ids.every(id=>rows?.some(c=>classKey(c.id)===id));
@@ -421,7 +506,8 @@ function mountLectureRequest({assignment:a,classes,api,post},toolsHost,current,i
     picker.innerHTML='<h2>请老师在哪个班讲解？</h2><button type="button">取消</button>';
     const cancel=picker.querySelector('button');
     cancel.onclick=()=>picker.close();
-    for(const id of ids){
+    if(previous.length)picker.querySelector('h2').textContent='撤销哪个班的讲解请求？';
+    for(const id of targets){
       const choose=document.createElement('button');
       choose.type='button';
       choose.textContent=classes.find(c=>classKey(c.id)===id).name;
@@ -810,7 +896,9 @@ export function createAnswerWorkspace({
   // ==========================================================================
   // Constant 3-Zone Question Rendering & Navigation
   // ==========================================================================
+  let frqTools=null;
   function storeCurrentView() {
+    if (frqTools?.expanded) return;
     if (!views) return;
     const q = questions[index];
     const paper = stemPane.querySelector('.question-paper');
@@ -818,6 +906,7 @@ export function createAnswerWorkspace({
     if (q && paper) {
       views.set(q.id, {
         zoom: paper.classList.contains('zoom'),
+        stemScale: Number(paper.dataset.stemScale) || 1,
         text: Boolean(acc && !acc.hidden),
         x: paper.scrollLeft,
         y: paper.scrollTop,
@@ -871,6 +960,7 @@ export function createAnswerWorkspace({
 
   function paintQuestion() {
     if (disposed) return;
+    frqTools?.destroy();frqTools=null;
     closeStudyTools?.();
     closeStudyTools = null;
     lessons?.destroy?.();
@@ -918,6 +1008,7 @@ export function createAnswerWorkspace({
     stemToolbar.querySelector('.mcq-exam-note')?.remove();
     stemToolbar.querySelectorAll('.question-menu-toggle').forEach((el) => el.remove());
 
+    let setScale;
     const customCleanup = mountCustomStem
       ? mountCustomStem({question: q, index, paperEl: stemPane.querySelector('.question-paper'), toolsHost})
       : null;
@@ -935,6 +1026,7 @@ export function createAnswerWorkspace({
         changed: storeCurrentView,
         firstTextKey: 'prompt',
       });
+
       if (isShort && q.questionImages?.length) {
         const acc = stemPane.querySelector('#mcq-accessible');
         const tBtn = toolsHost.querySelector('#mcq-text');
@@ -967,6 +1059,10 @@ export function createAnswerWorkspace({
       );
     }
 
+    const paper=stemPane.querySelector('.question-paper');
+    if(isShort && frqAdapter && !customCleanup){
+      setScale=bindStemZoom(paper,toolsHost.querySelector('#mcq-zoom'),view.stemScale|| (view.zoom?1.8:1),storeCurrentView);
+    }
     // Mount floating calculator trigger
     calculator.mount(toolsHost, {
       number: index + 1,
@@ -1042,6 +1138,9 @@ export function createAnswerWorkspace({
       isLocked,
     });
 
+    if(isShort && frqAdapter){
+      frqTools=mountFrqTools({bar:stemToolbar,stage,paper,question:q,adapter:frqAdapter,isLocked,toast,setScale});
+    }
     updateControls();
   }
 
@@ -1049,6 +1148,7 @@ export function createAnswerWorkspace({
     if (isLocked()) return;
     const nextIdx = Math.max(0, Math.min(questions.length - 1, Number(target) || 0));
     if (nextIdx === index) return;
+    frqTools?.restore();
     storeCurrentView();
     index = nextIdx;
     paintQuestion();
@@ -1162,6 +1262,10 @@ export function createAnswerWorkspace({
     if (document.querySelector('dialog[open]') || isEditableAnswerInput(event.target)) return;
     if (!(event.target === document.body || shell.contains(event.target))) return;
     if (event.target.closest?.('input,textarea,select,[contenteditable=true]')) return;
+    if(frqTools?.expanded){
+      if(event.key==='Escape'){event.preventDefault();frqTools.restore();}
+      return;
+    }
     if (activeAdapter?.handleKey?.(event)) return;
     if (event.key === 'ArrowRight') {
       event.preventDefault();
@@ -1270,10 +1374,12 @@ export function createAnswerWorkspace({
     closeDialogs,
     setLocked(next) {
       locked = Boolean(next);
+      if(locked)frqTools?.restore();
       updateControls();
     },
     setSubmitting(next) {
       submitting = Boolean(next);
+      if(submitting)frqTools?.restore();
       shell.toggleAttribute('aria-busy', submitting);
       updateControls();
     },
@@ -1291,6 +1397,7 @@ export function createAnswerWorkspace({
     },
     setError(message = '') {
       if (disposed || !errorEl) return;
+      if(message)frqTools?.restore();
       errorEl.textContent = message;
     },
     async syncActiveQuestion() {
@@ -1304,6 +1411,7 @@ export function createAnswerWorkspace({
       if (disposed) return;
       storeCurrentView();
       disposed = true;
+      frqTools?.destroy();frqTools=null;
       closeStudyTools?.();
       customStemCleanup?.();
       activeAdapter?.destroy?.();
