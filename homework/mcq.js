@@ -181,7 +181,7 @@ export function createMCQUI(ctx){
    showStatus(local?'已有交卷回执 · 本机修改另存为草稿':'已有交卷回执 · 作答仅在此页，请保持页面打开');
    throw Object.assign(Error('这份作业已有回执，请核对本机作答。'),{receipt:receiptId});
  }baseDraft=structuredClone(r.attempt);comparisonDraft=null;lastConfirmed=r.attempt.updatedAt||new Date().toISOString();revision=r.attempt.revision;saveError=false;conflict=false;if(!disposed&&$('.mcq-error'))$('.mcq-error').textContent='';dirty=gen!==generation;if(dirty)persist();else drafts.clear();showStatus(dirty?'保存中…':'已保存 '+new Date(lastConfirmed).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}))}catch(e){if(e.receipt)throw e;saveError=true;conflict=e.status===409;const local=persist();showStatus(!local?'作答还在这个页面 · 请保持页面打开':conflict?'另一台设备也有修改 · 本机作答已保留':'作答已留在本机 · 联网后可同步');fail(conflict?Error('请核对两处作答，再选择要保留的内容。'):e);throw e}});return saving;}
- const answered=q=>q.type==='short'?Boolean(drawn.has(q.id)||responses[q.id]?.text?.trim()||responses[q.id]?.files?.length):Boolean(answers[q.id]||responses[q.id]?.text?.trim());
+ const answered=q=>q.type==='short'?Boolean(drawn.has(q.id)||responses[q.id]?.audioClips?.length||responses[q.id]?.text?.trim()||responses[q.id]?.files?.length):Boolean(answers[q.id]||responses[q.id]?.text?.trim());
  let submitPromise=null;
  function submit(){if(submitPromise)return submitPromise;if(deadlineActive||attemptClock(a,t).expired)return Promise.reject(Error('时间已到，请在顶栏核对交卷状态'));if(uploading||pendingCount)return Promise.reject(Error('还有本机附件未同步，请先重试同步'));submitting=true;saveTimer.cancel();workspace?.setSubmitting(true);showStatus('正在交卷…');
  submitPromise=(async()=>{try{await workspace?.syncActiveQuestion();ink?.checkpoint?.();await ink?.save?.();await flushDeskNotes({userId:state.user.id,scopes:a.questions.filter(q=>q.type==='short').map(inkScopes),put});await save();await saving;if(receiptId)throw Error('请在顶栏查看现有回执');const r=await post('mcq/attempt/'+id+'/submit',snapshot());state.justSubmitted=r.submittedId;submissionReceived();clearLocalAttempt();if(!disposed)go('result/'+r.submittedId);return r;}catch(e){persist();if(!disposed)showStatus(saveError?lastSave:'交卷未完成 · 请重试');throw e;}finally{submitting=false;submitPromise=null;workspace?.setSubmitting(false);}})();return submitPromise;
@@ -273,7 +273,13 @@ export function createMCQUI(ctx){
    },
    onRequestSubmit:()=>submit(),
    frqAdapter:{
-     allowFiles:true,
+     allowFiles:true,csrf:state.csrf,
+     getClips:q=>responses[q.id]?.audioClips,
+     setClips:(q,clips)=>{
+       const answer=responses[q.id]||={text:'',files:[]};
+       if(clips.length)answer.audioClips=clips;else delete answer.audioClips;
+       changed();workspace?.updateControls();
+     },
      legacyMarkup:()=>freeText||files.length?`<details class="mcq-legacy"><summary>之前保存的共同作答（已保留）</summary><p class="mcq-question-text">${h(freeText)}</p><p>旧版本内容会一并提交；本题答案请填写在上方，旧内容不会自动算作每题已答。</p>${files.map((f,i)=>`<a href="/api/homework/files/${encodeURIComponent(f)}" target="_blank" rel="noopener">原附件 ${i+1}</a>`).join(' · ')}</details>`:'',
      getFiles:q=>responses[q.id]?.files||[],
      onRemoveFile:(q,idx)=>{const list=responses[q.id]?.files;if(list){list.splice(idx,1);changed();}},

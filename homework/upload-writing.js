@@ -1,12 +1,11 @@
 import {flushDeskNotes} from './ink.js';
 import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js?v=guard-1220';
-import {mountQuestionSlices} from './question-slices.js';
 import {mountPDFReader} from './pdf-reader.js';
 import {paperDownload} from './paper-download.js';
 import {mountLessonLinks} from './lesson-panel.js';
 import {studyControls} from './study-workflow.js';
 
-export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,form,widget,changed,toast=()=>{}}){
+export function mountUploadWriting({main,a,voiceAnswers=new Map(),qs,state,api,put,post,go,h,clientId,form,widget,changed,toast=()=>{}}){
   const examMode=a.assessmentMode==='exam'||Boolean(a.timeLimitMinutes);
   const scope=q=>({assignmentId:a.id,questionId:q.id,deskRun:'paper-'+clientId,paperVersion:a.version});
   const navKey='writing-position:'+state.user.id+':'+a.id+':'+clientId;
@@ -33,6 +32,8 @@ export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,f
   const lessons=!examMode?mountLessonLinks(mountHost,api):null;
   const study=state.user?.role==='student'?studyControls({api,toast,user:state.user,assignmentId:a.id,version:a.version}):null;
 
+  const mainPdf=a.mainQuestionFile||a.questionFiles?.find(f=>state.files.get(f)?.mime==='application/pdf');
+  const scans=(a.questionFiles||[]).filter(f=>state.files.get(f)?.mime?.startsWith('image/'));
   const workspace=createAnswerWorkspace({
     host:mountHost,
     mode:examMode?'exam':'practice',
@@ -42,7 +43,8 @@ export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,f
     scopeId:`paper:${a.id}:${a.version}`,
     calculatorScope:['paper',state.user.id,a.id,a.version],
     markerScopeForQuestion:q=>JSON.stringify(['paper',state.user.id,a.id,a.version,String(q.id)]),
-    questions:qs,
+    questions:qs.map(q=>q.questionImages?.length||q.paperLocation?.fileId||mainPdf?q:
+      {...q,questionImages:scans,prompt:q.prompt||a.instructions||''}),
     initialIndex:index,
     h,
     toast,
@@ -52,7 +54,7 @@ export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,f
     allowDiscussion:false,
     paperDownloadMarkup:!examMode?paperDownload('assignment',a.id):'',
     isFlagged:q=>flags.has(q.id),
-    isAnswered:q=>answeredIds.has(q.id),
+    isAnswered:q=>answeredIds.has(q.id)||Boolean(voiceAnswers.get(String(q.id))?.length),
     onToggleFlag:q=>{
       flags.has(q.id)?flags.delete(q.id):flags.add(q.id);
       remember();
@@ -66,21 +68,22 @@ export function mountUploadWriting({main,a,qs,state,api,put,post,go,h,clientId,f
       dialog.showModal();
     },
     mountCustomStem:({question:q,paperEl})=>{
-      const fileId=q.paperLocation?.fileId||a.mainQuestionFile||a.questionFiles?.find(f=>state.files.get(f)?.mime==='application/pdf');
-      const images=q.questionImages?.length?q.questionImages:!fileId?(a.questionFiles||[]).filter(f=>state.files.get(f)?.mime?.startsWith('image/')):[];
-      if(images.length){
-        const sliceReader=mountQuestionSlices(paperEl,images);
-        return ()=>sliceReader?.destroy?.();
-      }
+      if(q.questionImages?.length)return null;
+      const fileId=q.paperLocation?.fileId||mainPdf;
       if(fileId){
         const pdfReader=mountPDFReader(paperEl,{fileId,title:a.title,initialPage:q.paperLocation?.page||1});
         return ()=>pdfReader?.destroy?.();
       }
-      paperEl.textContent=q.prompt||a.instructions||'';
-      return ()=>{}
+      return null;
     },
     frqAdapter:{
-      uploadButtonLabel:'附件与提交',
+      selectFiles:()=>form.querySelector('#student-upload .upload input').click(),
+      uploadButtonLabel:'附件与提交',csrf:state.csrf,
+      getClips:q=>voiceAnswers.get(String(q.id)),
+      setClips:(q,clips)=>{
+        if(clips.length)voiceAnswers.set(String(q.id),clips);else voiceAnswers.delete(String(q.id));
+        changed();workspace.updateControls();
+      },
       onOpenUploadDialog:()=>dialog.showModal(),
       getFiles:()=>widget?[...widget.ids()]:[],
       inkConfig:q=>({

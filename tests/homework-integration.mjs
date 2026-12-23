@@ -498,6 +498,33 @@ try {
   await extra.request('login','POST',{username:'voice_teacher',password:'local-voice-2026'});
   const wav=Buffer.alloc(32044);wav.write('RIFF');wav.writeUInt32LE(32036,4);wav.write('WAVEfmt ',8);
   wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(32000,40);
+  {
+    const work={...voiceWork,id:'frq-voice-paper',format:'upload',rubric:questions.map(q=>({...q,type:'short'}))};
+    await pool.query(`INSERT INTO ${schema}.records(id,kind,data) VALUES ($1,$2,$3)`,[work.id,'assignment',work]);
+    const req='assignments/'+work.id+'/lecture-request',input={version:work.version,classId:work.classIds[0],questionId:'1'};
+    assert.equal((await student.request(req,'POST',input)).requested,true);
+    const undo={...input,withdraw:true};
+    assert.equal((await student.request(req,'POST',undo)).requested,false);
+    assert.equal((await student.request(req,'POST',undo)).requested,false);
+    const reload=async()=> (await student.request('assignments/'+work.id)).assignment.lectureReceipts;
+    assert.ok(!(await reload()).some(r=>r.questions.includes('1')));
+    const again=await student.request(req,'POST',input);
+    check('Student can withdraw their own lecture request and request again',()=>assert.equal(again.requested,true));
+    const audio=await student.upload('answer.wav',wav,'submission-audio&durationSec=2');
+    const answer={assignmentId:work.id,clientId:'frq-audio',draft:true,writingDesk:true,voiceAnswers:{
+      '1':[{fileId:audio.id,durationSec:2,mime:audio.mime}]
+    }};
+    const draft=(await student.request('submissions','POST',answer,201)).submission;
+    assert.equal(draft.voiceAnswers['1'][0].fileId,audio.id);
+    await teacher.range(audio,404);await outsider.range(audio,404);
+    await student.request('submissions','POST',{...answer,voiceAnswers:{bad:[]}},400);
+    const submitted=(await student.request('submissions','POST',{...answer,draft:false},201)).submission;
+    assert.equal(submitted.status,'needs_review');
+    const reviewed=(await teacher.request('submissions/'+submitted.id)).submission;
+    assert.equal(reviewed.responses['1'].audioClips[0].fileId,audio.id);
+    await teacher.range(audio,206);await extra.range(audio,404);await outsider.range(audio,404);
+    check('FRQ audio stays private until submission, then only its own teacher can listen',()=>assert.deepEqual(submitted.files,[]));
+  }
   const clip=await student.upload('test.wav',wav,'correction-audio&durationSec=2');
   assert.equal(clip.mime,'audio/wav');
   await student.range(clip,206);await teacher.range(clip,404);await outsider.range(clip,404);

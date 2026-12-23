@@ -220,19 +220,28 @@ async function launchBrowser(engineName) {
 }
 
 async function verifyQuestionActions(page) {
-  const actions = await page.locator('.uw-stem-toolbar').evaluate(toolbar => {
-    const controls = toolbar.querySelectorAll(':scope > button, .question-tools > button, .question-tools > details > summary');
-    return [...controls].filter(el => el.getClientRects().length).map(el => {
-      const {width, height, y} = el.getBoundingClientRect(), style = getComputedStyle(el);
-      return {request: el.matches('.uw-request'), fits: el.scrollWidth <= el.clientWidth,
-        geometry: [width, height, y, style.fontSize, style.borderRadius, style.paddingInline]};
+  const actions = await page.locator('#frqBar').evaluate(group => {
+    const controls = group.querySelectorAll(':scope > button, .question-tools > button, .frqPair > button, .question-tools > details > summary');
+    const bounds=group.getBoundingClientRect();
+    return [...controls].filter(el=>el.getClientRects().length).map(el=>{
+      const r=el.getBoundingClientRect(),center=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      return {name:el.id||el.className,request:el.matches('.uw-request'),inside:r.left>=bounds.left && r.right<=bounds.right+1,
+        hit:el.contains(center),fits:el.scrollWidth<=el.clientWidth+1,height:r.height,width:r.width,top:r.y,icon:!!el.closest('.frqPair:not(.frqMark)')};
     });
   });
-  assert.ok(actions.length >= 2 && actions.some(item => item.request), 'Lecture request stays outside the tools menu');
-  for (const action of actions) {
-    assert.ok(action.fits, 'Question action label fits its button');
-    assert.deepEqual(action.geometry, actions[0].geometry, 'Question actions align and share their dimensions');
+  assert.ok(actions.some(a=>a.request)&&actions.some(a=>a.name==='frqToggle'));
+  const fullWidth=actions.find(a=>a.request).width;
+  for(const item of actions){
+    assert.ok(item.hit && item.inside && item.fits,JSON.stringify(item));
+    assert.equal(item.height,32);
+    assert.ok(item.top===actions[0].top || item.top===actions[0].top+44);
+    if(!item.icon&&item.name!=='frqToggle')assert.ok(Math.abs(item.width-fullWidth)<1.1);
   }
+  await page.locator('#frqToggle').click();
+  assert.equal(await page.locator('.uw-answer-pane').isVisible(),false);
+  assert.ok(await page.locator('#frqFile').isVisible() && await page.locator('#frqMic').isVisible());
+  await page.locator('#frqToggle').click();
+  assert.equal(await page.locator('.uw-answer-pane').isVisible(),true);
 }
 
 async function verifyDesktopFRQ(page, engineName, viewport, capturePrefix) {
@@ -242,6 +251,35 @@ async function verifyDesktopFRQ(page, engineName, viewport, capturePrefix) {
   await verifyQuestionActions(page);
   await page.waitForSelector('.uw-frq-desk .ink-scroll.nb-viewport .ink-canvas', {timeout: 10000});
   await page.waitForTimeout(280);
+
+  // A spread over the stem must never move the adjacent notebook or zoom the page.
+  const stemPinch = await page.evaluate(() => {
+    const paper = document.querySelector('.uw-stem-pane .question-paper');
+    const prompt = paper.querySelector('.mcq-question-text');
+    const sheet = document.querySelector('.uw-frq-desk .ink-sheet');
+    const before = sheet.getBoundingClientRect();
+    const start = prompt.getBoundingClientRect();
+    const x = start.left + start.width / 2, y = start.top + start.height / 2;
+    const fire = (type, radius) => {
+      const event = new Event(type, {bubbles:true, cancelable:true});
+      const touches = radius ? [-radius, radius].map(dx => ({target:prompt,clientX:x+dx,clientY:y})) : [];
+      Object.defineProperty(event,'touches',{value:touches});
+      prompt.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const taken = fire('touchstart', 36);
+    fire('touchmove', 72);
+    fire('touchend');
+    const big = prompt.getBoundingClientRect(), after = sheet.getBoundingClientRect();
+    fire('touchstart', 72);
+    fire('touchmove', 24);
+    fire('touchcancel');
+    const reset = prompt.getBoundingClientRect();
+    return {taken, ratio:big.width/start.width, drift:Math.abs((big.left+big.width/2)-x),
+      fixed:before.width===after.width && before.x===after.x && before.y===after.y, reset:reset.width===start.width};
+  });
+  assert.ok(stemPinch.taken && stemPinch.fixed && stemPinch.reset);
+  assert.ok(Math.abs(stemPinch.ratio-2)<0.01 && stemPinch.drift<1);
 
   // R1 & Single-Row Merged Toolbar:
   // Verify NO extra horizontal strips (.nb-canvas-bar / .uw-attachments-bar / .ink-pages),

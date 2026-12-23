@@ -80,7 +80,7 @@ export function mountDeferredVoice(tools,options){
  };
 }
 
-export function mountVoice(tools,{initial=[],csrf,api,changed,blocked,teacher=false},shell){
+export function mountVoice(tools,{initial=[],csrf,api,changed,blocked,teacher=false,answer=false},shell){
  style();
  const clips=structuredClone(initial),host=shell||document.createElement('section');
  const children=shell?[...shell.children]:[];
@@ -97,7 +97,7 @@ export function mountVoice(tools,{initial=[],csrf,api,changed,blocked,teacher=fa
  const busy=()=>!!job||uploading;
  function redraw(){
    release?.();area.replaceChildren();
-   release=renderVoices(area,clips,{teacher,edit:(clip,value)=>{clip.transcript=value;changed()},remove:clip=>{
+   release=renderVoices(area,clips,{teacher,edit:answer?null:(clip,value)=>{clip.transcript=value;changed()},remove:clip=>{
      clips.splice(clips.indexOf(clip),1);message.textContent='';redraw();changed();
    }});
  }
@@ -123,12 +123,14 @@ export function mountVoice(tools,{initial=[],csrf,api,changed,blocked,teacher=fa
      const durationSec=Math.min(120,Math.max(1,Math.round(j.elapsed)));
      const bytes=new Blob(j.chunks,{type:j.recorder.mimeType});
      if(!bytes.size||bytes.size>8388608)throw Error('录音为空或超过 8 MB，请重新录制。');
-     const res=await fetch('/api/homework/files?purpose='+(teacher?'teacher-feedback':'correction-audio')+'&durationSec='+durationSec,{
+     const res=await fetch('/api/homework/files?purpose='+(answer?'submission-audio':teacher?'teacher-feedback':'correction-audio')+'&durationSec='+durationSec,{
        method:'POST',headers:{'X-CSRF-Token':csrf},body:await bytes.arrayBuffer(),signal:AbortSignal.timeout(30000)});
      const data=await res.json();if(!res.ok)throw Error(data.error||'保存录音失败');
      if(disposed)return;
      const clip={fileId:data.file.id,mime:data.file.mime,durationSec,transcript:j.words,waveform:j.samples};
-     clips.push(clip);redraw();changed();if(teacher){message.textContent='已加入本页草稿，发布后学生可听。';return}message.textContent='正在转文字…';
+     clips.push(clip);redraw();changed();
+     if(answer){message.textContent='已加入本题作答。';return}
+     if(teacher){message.textContent='已加入本页草稿，发布后学生可听。';return}message.textContent='正在转文字…';
      const result=await api('files/'+encodeURIComponent(clip.fileId)+'/transcribe',{method:'POST',body:{}}).catch(()=>null);
      if(disposed||!clips.includes(clip))return;
      const field=area.querySelectorAll('textarea')[clips.indexOf(clip)];
@@ -165,7 +167,7 @@ export function mountVoice(tools,{initial=[],csrf,api,changed,blocked,teacher=fa
  }
  async function start(locked,event){
    if(disposed||busy())return;
-   if(blocked()){message.textContent='当前题目暂不能提交订正。';return}
+   if(blocked()){message.textContent=answer?'暂时无法录音。':'当前题目暂不能提交订正。';return}
    if(clips.length>=3){message.textContent='每题最多 3 条语音，可先删除一条再录。';return}
    const j=job={locked,x:event?.clientX,y:event?.clientY,pointer:event?.pointerId,chunks:[],words:'',samples:[]};
    message.textContent='正在连接麦克风…';
@@ -185,8 +187,8 @@ export function mountVoice(tools,{initial=[],csrf,api,changed,blocked,teacher=fa
        j.analyser=ctx.createAnalyser();j.analyser.fftSize=256;j.data=new Uint8Array(256);
        ctx.createMediaStreamSource(stream).connect(j.analyser);ctx.resume().catch(()=>{});
      }catch{j.analyser=null}
-     if(!teacher)listen(j);hud.hidden=false;tick(j);j.timer=setInterval(()=>tick(j),80);
-   }catch{if(job===j){end(true);message.textContent='请在安全连接下允许使用麦克风，或切换到文字、手写订正。'}}
+     if(!teacher&&!answer)listen(j);hud.hidden=false;tick(j);j.timer=setInterval(()=>tick(j),80);
+   }catch{if(job===j){end(true);message.textContent=answer?'请允许麦克风权限，或改用手写作答。':'请在安全连接下允许使用麦克风，或切换到文字、手写订正。'}}
  }
  hold.oncontextmenu=e=>e.preventDefault();
  hold.onpointerdown=e=>{

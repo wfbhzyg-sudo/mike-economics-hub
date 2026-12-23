@@ -663,7 +663,7 @@ async function submitPage(id) {
  const savedFiles=draft?.files||(policy.zeroRetryOf?[]:latest?.files)||[];
  const savedText=draft?.text??(policy.zeroRetryOf?'':latest?.text)??'';
  const useCache=cached&&(!draft||cached.updatedAt>Date.parse(draft.updatedAt))&&
-   (cached.text!==savedText||JSON.stringify(cached.files)!==JSON.stringify(savedFiles));
+   (cached.text!==savedText||JSON.stringify(cached.files)!==JSON.stringify(savedFiles)||JSON.stringify(cached.voiceAnswers||{})!==JSON.stringify(draft?.voiceAnswers||{}));
  const structuredFRQ=!a.offline&&a.questions?.length&&a.questions.every(q=>q.type==='short');
  const cachedDeskId=structuredFRQ&&cached?.paperVersion===(a.paper?.version||a.version)?cached.clientId:null;
  // An ink-only draft can have identical (empty) shared text and file fields.
@@ -768,10 +768,11 @@ async function submitPage(id) {
    };
  }
 
- const snapshot=()=>({assignmentId:id,paperVersion:a.paper?.version||a.version,text:textArea.value,files:[...widget.ids()],clientId});
+ const voiceAnswers=new Map(Object.entries((useCache?cached:draft)?.voiceAnswers||{}));
+ const snapshot=()=>({...(voiceAnswers.size?{voiceAnswers:Object.fromEntries(voiceAnswers)}:{}),assignmentId:id,paperVersion:a.paper?.version||a.version,text:textArea.value,files:[...widget.ids()],clientId});
  function cache(){try{localStorage.setItem(cacheKey,JSON.stringify({...snapshot(),updatedAt:Date.now()}));localSaved=true;}catch{localSaved=false;}}
  function setStatus(message){status.textContent=message;mobileStatus.textContent=message;}
- function summary(){const pages=widget.ids().reduce((n,x)=>n+(state.files.get(x)?.pages||0),0);pageSummary.textContent=pages?`已添加 ${pages} 页${textArea.value.trim()?'，另有文字答案':''}`:textArea.value.trim()?'已填写文字答案':'待添加作答';mobileSummary.textContent=pageSummary.textContent+(widget.pending()?` · ${widget.pending()} 个待重试`:'');}
+ function summary(){const pages=widget.ids().reduce((n,x)=>n+(state.files.get(x)?.pages||0),0);pageSummary.textContent=pages?`已添加 ${pages} 页${textArea.value.trim()?'，另有文字答案':''}`:textArea.value.trim()?'已填写文字答案':voiceAnswers.size?'已添加语音作答':'待添加作答';mobileSummary.textContent=pageSummary.textContent+(widget.pending()?` · ${widget.pending()} 个待重试`:'');}
  function changed(){dirty=true;revision++;form.elements.submissionChecked.checked=false;cache();summary();setStatus(widget.busy()?'正在添加附件…':widget.pending()?'部分文件未添加，请重试或选择不添加。':'有更改，正在保存草稿…');clearTimeout(autosave);if(!widget.busy())autosave=setTimeout(()=>{if(!submitted)save(true).catch(e=>{setStatus(e.message+(localSaved?' 当前内容已在此页面暂存。':' 请暂时不要关闭页面。'));if(e.retryable&&form.isConnected)autosave=setTimeout(online,3000);});},1000);}
  function save(isDraft){
   if(widget.busy())return Promise.reject(Error('附件仍在上传，请稍等。已经添加的页面会保留。'));
@@ -789,7 +790,7 @@ async function submitPage(id) {
  formHandler(form,async()=>{if(locked)throw Error('请联系老师开放提交');clearTimeout(autosave);const controls=$$('input,textarea,button',form).map(el=>({el,disabled:el.disabled}));controls.forEach(({el})=>el.disabled=true);try{await desk?.sync();const {submission}=await save(false);state.justSubmitted=submission.id;submissionReceived();submitted=true;localStorage.removeItem(cacheKey);sessionStorage.removeItem(cacheKey);toast('提交成功，原件已保存');if(form.isConnected)go('result/'+submission.id);}finally{controls.forEach(({el,disabled})=>el.disabled=disabled);}});
  if(hasPDF){const paper=$('.submit-paper'),paneScroll={reading:0,answer:0};let readingAnchors=[];const switchPane=value=>{if(value===paper.dataset.mobilePane)return;paneScroll[paper.dataset.mobilePane]=main.scrollTop;if(paper.dataset.mobilePane==='reading')readingAnchors=$$('.assignment-reading .pdf-preview').map(el=>{const reader=pdfTasks.get(el);return {reader,position:reader?.position()};});paper.dataset.mobilePane=value;if(value==='reading')for(const x of readingAnchors)if(x.reader&&x.position)x.reader.setZoom(x.position.zoom,x.position);$$('[data-paper-pane]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.paperPane===value));main.scrollTo({top:paneScroll[value]||0,behavior:'instant'});if(value==='answer'){const heading=paper.querySelector('.submission-compose h2');heading.tabIndex=-1;heading.focus({preventScroll:true});if(heading.getBoundingClientRect().top>main.getBoundingClientRect().bottom-72)heading.scrollIntoView({block:'center',behavior:'instant'});}else paper.querySelector('[data-paper-pane=reading]').focus({preventScroll:true});};$$('[data-paper-pane]').forEach(b=>b.onclick=()=>switchPane(b.dataset.paperPane));$('[data-open-answer]').onclick=()=>switchPane('answer');const divider=$('.reader-divider'),layout=$('.submission-layout');let ratio=62;const resize=value=>{ratio=Math.min(72,Math.max(45,value));layout.style.setProperty('--reading-width',ratio+'%');divider.setAttribute('aria-valuenow',Math.round(ratio));};divider.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();resize(ratio+(e.key==='ArrowRight'?2:-2));}};divider.onpointerdown=e=>{divider.setPointerCapture(e.pointerId);divider.dataset.dragging='true';};divider.onpointermove=e=>{if(divider.dataset.dragging==='true'){const rect=layout.getBoundingClientRect();resize((e.clientX-rect.left)/rect.width*100);}};divider.onpointerup=divider.onpointercancel=()=>delete divider.dataset.dragging;}
  if(useDesk&&uploadWritingModule){
-   desk=uploadWritingModule.mountUploadWriting({main,a,qs:writingQuestions,state,api,put,post,go,h,clientId,form,widget,changed,toast});
+   desk=uploadWritingModule.mountUploadWriting({main,a,voiceAnswers,qs:writingQuestions,state,api,put,post,go,h,clientId,form,widget,changed,toast});
    const old=state.viewCleanup;state.viewCleanup=()=>{desk.destroy();old?.();};
  }else{bindPreviews();bindPaperSurface();}
 }

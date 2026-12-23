@@ -65,3 +65,24 @@ test('concurrent student requests join the active class list, preserving teacher
     assert.deepEqual(await db.get(work.id),work);
   }finally{await db.pool.end();}
 });
+
+test('withdraw is private, idempotent and targets the original row even after list changes',async()=>{
+  const data=new Map([['work',work]]);
+  const db={tx:fn=>fn({}),get:async id=>structuredClone(data.get(id)),put:async(_,row)=>data.set(row.id,structuredClone(row))};
+  const desk=()=>data.get('lecture-desk:'+JSON.stringify(['T','A']));
+  const undo=n=>ask(db,n,{withdraw:true});
+  await ask(db);await ask(db,2);await undo(3);
+  assert.equal(desk().lists[0].items[0].requestCount,2);
+  desk().lists.push({id:'other',items:[]});desk().active='other';
+  await ask(db,3);await undo(1);await undo(1);
+  assert.deepEqual(desk().lists.map(l=>l.items[0].requestCount),[1,1]);
+  await undo(2);assert.equal(desk().lists[0].items.length,0);
+  assert.equal(desk().lists[1].items.length,1);
+  await ask(db);assert.equal(desk().lists[1].items[0].requestCount,2);
+  desk().lists[1].items.splice(0);await ask(db,4);
+  await undo(1);assert.equal(desk().lists[1].items[0].requestCount,1);
+  desk().lists[1].items[0].note='教师备课';
+  await undo(4);assert.equal(desk().lists[1].items[0].note,'教师备课');
+  assert.equal(desk().lists[1].items[0].requestCount,undefined);
+  await assert.rejects(ask(db,1,{classId:'B',withdraw:true}),e=>e.status===403);
+});
