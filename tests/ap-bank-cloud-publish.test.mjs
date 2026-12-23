@@ -277,7 +277,10 @@ test(
       assert.equal(preflight.targetPreflight.filesToUploadCount, 3);
 
       // 2. First --apply publish with owner remapping
-      const first = await publishVerifiedBankToCloud({ ...baseOpts, apply: true });
+      const first = await publishVerifiedBankToCloud({ ...baseOpts, mode:'ready-only', apply: true });
+      assert.equal(first.publishResult.transaction.exact,true);
+      assert.equal(first.publishResult.transaction.mismatches,0);
+      assert.equal(first.publishResult.transaction.ready,2);
       assert.equal(first.publishResult.uploadedNewFiles, 3);
       assert.equal(first.publishResult.upsertedQuestions, 2);
       assert.equal(first.publishResult.targetLiveTotals.ready, 2);

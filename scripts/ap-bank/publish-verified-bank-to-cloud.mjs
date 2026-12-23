@@ -575,6 +575,53 @@ async function writeBatchRows(db, client, kind, rows, locked) {
   }
 }
 
+// First import: move all JSON over the network before taking classroom locks.
+// pg_temp is session-private and drops on disconnect. Conflicts must abort,
+// including IDs first created while objects were being verified.
+async function prepareNewBank(client,rows,files) {
+  const stamp=now();
+  const counts=new Map();
+  const questions=rows.questions.map(q=>{
+    if(!q.deletedAt) counts.set(q.unitId,(counts.get(q.unitId)||0)+1);
+    const version=Number(q.version||1);
+    const record={...q,version,cloudSyncedVersion:version,cloudSyncedAt:stamp,updatedAt:stamp};
+    record.cloudSyncHash=computeQuestionSyncDigest(record);
+    if(record.apBankPhase===4)verifyPhase4(record);
+    requirePublishable(record);
+    return record;
+  });
+  const units=rows.units.map(u=>({...u,questionCount:counts.get(u.id)||0,createdAt:u.createdAt||stamp,updatedAt:stamp}));
+  const sources=rows.sources.map(s=>({...s,createdAt:s.createdAt||stamp,updatedAt:stamp}));
+  await client.query('CREATE TEMP TABLE ap_new_rows(id text PRIMARY KEY,kind text NOT NULL,data jsonb NOT NULL)');
+  for(const [kind,batch] of [['file',files],['library-unit',units],['library-source',sources],['library-question',questions]]){
+    for(let i=0;i<batch.length;i+=800){
+      const part=batch.slice(i,i+800);
+      const res=await client.query("INSERT INTO pg_temp.ap_new_rows SELECT obj->>'id',$1,obj FROM jsonb_array_elements($2::jsonb) obj",[kind,JSON.stringify(part)]);
+      ensure(res.rowCount===part.length,'Incomplete staging');
+    }
+  }
+}
+
+async function insertNewBank(c,table,owner,expected,rows,streams){
+  const result=await c.query(`INSERT INTO ${table}(id,kind,data)
+    SELECT id,kind,data FROM pg_temp.ap_new_rows WHERE data->>'owner'=$1 ORDER BY id`,[owner]);
+  ensure(result.rowCount===expected,'Incomplete insert');
+  const {rows:[proof]}=await c.query(`WITH changed AS (
+    SELECT id,kind,data FROM ${table} WHERE xmin=pg_current_xact_id()::text::xid
+  ), unit_counts AS (
+    SELECT data->>'unitId' AS unit,count(*)::int AS n FROM ${table}
+      WHERE kind='library-question' AND data->>'owner'=$1 AND data->>'deletedAt' IS NULL GROUP BY 1
+  ) SELECT pg_current_xact_id()::text AS xid,count(*)::int AS written,
+    count(*) FILTER(WHERE a.kind='library-question' AND a.data->>'status'='ready')::int AS ready,
+    count(*) FILTER(WHERE a.kind='library-unit' AND (a.data->>'questionCount')::int IS DISTINCT FROM coalesce(u.n,0))::int AS mismatches,
+    bool_and(t.id IS NOT NULL AND a.kind=t.kind AND a.data=t.data) AS exact
+    FROM changed a LEFT JOIN pg_temp.ap_new_rows t USING(id) LEFT JOIN unit_counts u ON a.id=u.unit`,[owner]);
+  ensure(proof.written===expected&&proof.exact&&proof.mismatches===0&&proof.ready===rows.questions.length,'Unexpected transaction write set');
+  return {transaction:proof,streams,uploadedNewFiles:rows.files.size,upsertedSources:rows.sources.length,
+    upsertedQuestions:proof.ready,unchangedQuestions:0,protectedCloudQuestions:[],upsertedUnits:rows.units.length,
+    protectedCloudUnits:[],historySnapshotsWritten:0,targetLiveTotals:{raw:proof.ready,ready:proof.ready,pending:0,archived:0}};
+}
+
 // Private Railway databases have no public endpoint. Keep the remote identity
 // and confirmation tuple intact. Only the transport connects to an SSH forward.
 export function targetTransport(target, env=process.env) {
@@ -761,6 +808,8 @@ export async function publishVerifiedBankToCloud(options = {}) {
     clearInterval(heartbeat);
     if(failed)throw failed;
     ensure(!lostLock,'Publisher advisory lock connection lost');
+    const fresh=existingMap.size===0&&cfg.mode==='ready-only';
+    if(fresh)await prepareNewBank(lockClient,remapped,fileRowsToUpsert);
     // Short atomic transaction for database switch
     const txStart = performance.now();
     // Keep the transaction on the session holding the publisher lock.
@@ -770,6 +819,7 @@ export async function publishVerifiedBankToCloud(options = {}) {
       await c.query("SET LOCAL lock_timeout='4s'");
       const teacher=await c.query("SELECT data FROM "+targetDb.table+" WHERE id=$1 AND kind='user' FOR SHARE",[cfg.target.owner]);
       ensure(teacher.rows[0]?.data.role==='teacher'&&!teacher.rows[0].data.deletedAt,'Teacher changed during transfer');
+      if(fresh)return insertNewBank(c,targetDb.table,cfg.target.owner,expectedKinds.size,remapped,streams);
       const nonFileIds = [...expectedKinds.keys()].sort();
       for (let i = 0; i < nonFileIds.length; i += 2000) {
         const part = nonFileIds.slice(i, i + 2000);
@@ -951,6 +1001,7 @@ export async function publishVerifiedBankToCloud(options = {}) {
       await lockClient.query('SELECT pg_advisory_xact_lock_shared(hashtext($1))',[cfg.target.schema]);
       txReport=await writeLocked(lockClient);
       await lockClient.query('COMMIT');
+      txReport.txWriteMs=Math.round(performance.now()-txStart);
     } catch(error) {
       await lockClient.query('ROLLBACK').catch(()=>{});
       throw error;
@@ -992,6 +1043,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     else opts[key.replace(/-(.)/g, (_, ch) => ch.toUpperCase())] = val;
   }
   try{
+    if(opts.apply)opts.progress=s=>console.error('verified',s.verified,s.verifiedBytes);
     const report=await publishVerifiedBankToCloud(opts);
     console.log(JSON.stringify(report,null,2));
   }catch{
