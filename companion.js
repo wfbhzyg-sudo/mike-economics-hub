@@ -62,6 +62,11 @@ document.addEventListener('click',event=>{
   else {window.mikeExam.monitorExam();finishStudentOpen();}
 });
 const teacherWorkspace = document.documentElement.dataset.teacherWorkspace === 'true';
+if(!teacherWorkspace&&document.body.hasAttribute('data-bento')){
+  const dock=document.createElement('style');
+  dock.textContent='.mike-launcher{display:none!important}';
+  ui.append(dock);
+}
 if(!teacherWorkspace && location.pathname.startsWith('/homework/')){
   const railStyle=document.createElement('style');
   railStyle.textContent=':host([data-student-rail]:not([data-in-reading-dialog])) .mike-launcher{display:none!important}';

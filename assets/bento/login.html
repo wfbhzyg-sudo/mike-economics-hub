@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>AP 一页通</title>
+    <link rel="icon" href="/assets/bento/favicon.svg" />
+    <link rel="stylesheet" href="/assets/bento/base.css?v=51" />
+  </head>
+  <body class="login-page" data-bento>
+    <div id="app">
+      <header>
+        <img class="brand" src="/assets/bento/AP-Yiyetong.svg" alt="AP 一页通" /><a
+          class="pill"
+          href="/board"
+          >教室大屏</a
+        >
+      </header>
+      <main class="auth">
+        <div class="showcase" aria-hidden="true">
+          <img class="art desk-scene" src="/assets/bento/study.webp" alt="" />
+        </div>
+        <section class="loginbox">
+          <div class="tabs" id="account-tabs" role="group" aria-label="账号操作">
+            <button id="login-tab" aria-pressed="true">账号登录</button>
+            <button id="register">加入班级</button>
+            <button id="recover">找回密码</button>
+          </div>
+          <div class="mode-body">
+            <h1 id="form-title">欢迎回来</h1>
+            <p class="hint" id="form-description">使用现有 Mike 通用账号</p>
+            <form
+              id="login-form"
+              name="sign-in"
+              method="post"
+              action="/api/portal/login"
+              autocomplete="on"
+              novalidate
+            >
+              <div class="field-pair" id="registration-fields" hidden>
+                <label class="field">姓名<input name="name" autocomplete="name" maxlength="32" /></label
+                ><label class="field"
+                  >通用班级码<input
+                    name="classCode"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    maxlength="40"
+                /></label>
+              </div>
+              <label class="field" id="username-field"
+                >用户名<input
+                  id="username"
+                  type="text"
+                  name="username"
+                  autocomplete="username"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  placeholder="Mike 通用用户名"
+                  minlength="3"
+                  maxlength="32"
+                  required
+              /></label>
+              <template id="current-password-template"
+                ><label class="field" id="current-field"
+                  >当前密码<input
+                    name="currentPassword"
+                    type="password"
+                    autocomplete="current-password" /></label
+              ></template>
+              <label class="field" id="recovery-field" hidden
+                >恢复码<input
+                  name="recoveryCode"
+                  autocomplete="off"
+                  spellcheck="false"
+                  maxlength="100"
+                  placeholder="注册或上次改密时保存的恢复码"
+              /></label>
+              <label class="field"
+                ><span id="password-label">密码</span
+                ><span class="password-wrap"
+                  ><input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autocomplete="current-password"
+                    placeholder="输入密码"
+                    required /><button
+                    type="button"
+                    id="reveal-password"
+                    class="peek"
+                    aria-label="显示密码"
+                    aria-pressed="false"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg></button></span
+              ></label>
+              <div class="split" id="login-options">
+                <label class="agree"><input type="checkbox" name="remember" />保持登录</label
+                ><a id="demo" class="plain" href="/demo/?from=portal">体验演示</a>
+              </div>
+              <label class="agree consent" id="consent-field" hidden
+                ><input name="consent" type="checkbox" />同意将学习进度保存到账号，并加入对应班级</label
+              >
+              <p class="error" id="form-error" role="alert" aria-live="polite"></p>
+              <button class="primary wide" disabled type="submit" id="submit">登录并进入</button>
+            </form>
+            <button class="plain wide" id="back-login" hidden>返回一页通</button>
+            <section id="recovery-result" hidden aria-live="polite">
+              <h2>请保存你的恢复码</h2>
+              <p>忘记密码时需要它。请保存在自己能找到的地方。</p>
+              <code class="bigcode" id="new-recovery-code"></code
+              ><button type="button" class="secondary wide" id="save-code">下载恢复码</button
+              ><button type="button" class="primary wide" id="finish-recovery">已保存，继续</button>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/login.js?v=bento51"></script>
+  </body>
+</html>
