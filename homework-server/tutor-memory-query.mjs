@@ -2,10 +2,10 @@
 // draft work, comments, message content or question text into the memory layer.
 const array=sql=>`CASE WHEN jsonb_typeof(${sql})='array' THEN ${sql} ELSE '[]'::jsonb END`;
 const fields=(source,keys)=>`jsonb_strip_nulls(jsonb_build_object(${keys.split(' ').map(k=>`'${k}',${source}->'${k}'`).join(',')}))`;
-const tags='id unitId topic lessonUnit lessonTopic libraryUnit';
-const project=(sql,keys)=>`(SELECT jsonb_agg(${fields('q',keys)}) FROM jsonb_array_elements(${array(sql)}) q)`;
+const tags='id type unitId topic lessonUnit lessonTopic libraryUnit skill libraryQuestionId';
+const project=(sql,keys,extra='')=>`(SELECT jsonb_agg(${fields('q',keys)}${extra}) FROM jsonb_array_elements(${array(sql)}) q)`;
 
-export async function readSignals(db,studentId,courseId,since){
+export async function readSignals(db,studentId,courseId,since,withSkills=false){
  const table=db.table;
  // Pick the latest attempt before filtering, so a pending replacement cannot
  // resurface an older mistake. Bound the number of papers before expanding JSON.
@@ -38,13 +38,15 @@ export async function readSignals(db,studentId,courseId,since){
        FROM jsonb_each(CASE WHEN jsonb_typeof(a->'individualRecipients')='object'
        THEN a->'individualRecipients' ELSE '{}'::jsonb END) AS entries(k,recipients))) AS assignment,
      data#>>'{publishedGrade,revision}' AS revision,
-     ${project("data#>'{publishedGrade,questions}'",'id score maxPoints')} AS marks,
+     ${project("data#>'{publishedGrade,questions}'",'id score maxPoints',
+       " || jsonb_build_object('blank',jsonb_typeof(data->'choices')='object' AND NOT COALESCE(data->'choices'->>(q->>'id')<>'',false))")} AS marks,
      ${project("COALESCE(data->'rubricSnapshot',CASE WHEN data->'version'=a->'version' THEN a->'rubric' END)",tags)} AS refs,
      NULL AS replaces FROM work
    UNION ALL
    SELECT id,data->>'submittedAt',true,jsonb_build_object('id',id,'classIds',
      CASE WHEN classroom IS NULL THEN data->'classIds' ELSE jsonb_build_array(classroom) END),
-     NULL,${project("data#>'{result,questions}'",tags+' score maxPoints')},NULL,data->>'replacesAttemptId' FROM mocks
+     NULL,${project("data#>'{result,questions}'",tags+' score maxPoints',
+       " || jsonb_build_object('blank',q ? 'chosen' AND COALESCE(q->>'chosen','')='')")},${withSkills?project("data->'questions'",'id version'):'NULL'},data->>'replacesAttemptId' FROM mocks
  ), passed AS (
    SELECT data->>'submissionId' AS sid,jsonb_agg(${fields('data','assignmentId questionId gradeRevision mock')}) AS reviews
    FROM ${table} WHERE kind='correction-review' AND data->>'studentId'=$1 AND data->>'status'='passed'
@@ -52,6 +54,25 @@ export async function readSignals(db,studentId,courseId,since){
  )
  SELECT papers.*,reviews FROM papers LEFT JOIN passed ON sid=id
  ORDER BY at DESC`,[studentId,courseId,since]);
+ if(withSkills){
+   // Mock results do not carry skill tags. Read the matching bank versions
+   // together, without ever loading question text or the student's choices.
+   const versions=new Set();
+   for(const p of rows)if(p.mock)for(const q of p.refs||[])versions.add(q.id);
+   if(versions.size){
+     const info=await db.query(`SELECT id,data->>'skill' AS skill,data->>'unitId' AS unit,
+       COALESCE(data->>'version','1') AS version FROM ${table}
+       WHERE kind='library-question' AND id=ANY($1::text[]) AND data->>'deletedAt' IS NULL`,[[...versions]]);
+     const bank=new Map(info.rows.map(r=>[r.id,r]));
+     for(const p of rows)if(p.mock){
+       const version=new Map((p.refs||[]).map(q=>[q.id,String(q.version||1)]));
+       for(const q of p.marks||[]){
+         const record=bank.get(q.id);
+         if(record&&record.version===version.get(q.id)&&record.unit===q.unitId)q.skill=record.skill;
+       }
+     }
+   }
+ }
  return rows;
 }
 

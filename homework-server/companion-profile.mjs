@@ -1,5 +1,8 @@
 // Newest first. Roles determine which illustrated improvements each reader sees.
 export const releases = [{
+  id:'2026-12-23-companion-practice',date:'2026-12-23',title:'针对练习',
+  items:[{audience:'student',art:'book',title:'按薄弱点练一题',text:'在 AP 微观和宏观经济学中，打开 Mike 查看建议，点击「练一题」完成不计分自测。作答后建议会更新。'}]
+},{
   id:'2026-12-23-companion-memory',date:'2026-12-23',title:'个性化答疑',
   items:[{audience:'student',art:'book',title:'学情记忆',text:'在 AP 微观、宏观经济学中，Mike 可以按你的学习记录调整讲法。打开对话菜单的「学情记忆」查看复习建议或关闭本科学情记忆。'}]
 },{
