@@ -615,3 +615,20 @@ body .student-tool-window .fs-empty {
   color: #64748b;
   font-size: 12.5px;
 }
+
+/* Short landscape windows need an independently scrollable work area. */
+body .student-tool-window .stw-pane-periodic-table {overflow-y:auto}
+body .student-tool-window .pt-scroll {min-height:136px}
+body .student-tool-window .pt-inspector-actions {flex-wrap:wrap}
+body .student-tool-window .pt-mm-result,
+body .student-tool-window .fs-eq-math {overflow-wrap:anywhere}
+body .student-tool-window .stw-pane [hidden] {display:none !important}
+@media (any-pointer:coarse), (max-width:600px) {
+  body .student-tool-window .stw-tabs .stw-tab,
+  body .student-tool-window .stw-pane:not(.stw-pane-basic-calc) :is(button, input, select, a) {
+    min-width:44px;
+    min-height:44px;
+  }
+  body .student-tool-window .pt-grid {grid-template-columns:18px repeat(18,minmax(44px,1fr))}
+  body .student-tool-window .stw-tabs {flex-shrink:0}
+}

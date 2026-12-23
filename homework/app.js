@@ -680,7 +680,8 @@ async function submitPage(id) {
  const lessons=mountLessonLinks(main,api),lessonDispose=state.viewCleanup;
  const calculatorTools=$('.assignment-reading .paper-brief-line');
  const closeCalculator=!useDesk&&state.user.role==='student'&&!locked&&(a.questionFiles.length||a.questions?.length)
-   ? mountCalculatorButton(calculatorTools,{scope:['paper', state.user.id, id, a.version],course:assignmentCourse(a,state.classes),toast})
+   ? mountCalculatorButton(calculatorTools,{scope:['paper', state.user.id, id, a.version],course:assignmentCourse(a,state.classes),
+     mode:a.assessmentMode==='exam'||a.timeLimitMinutes?'exam':'practice',toolPolicy:a.toolPolicy,toast})
    : null;
  state.viewCleanup=()=>{closeCalculator?.();lessons.destroy();lessonDispose?.();};
  const paperQuestions=new Map((a.questions||[]).map(q=>[String(q.id),q]));

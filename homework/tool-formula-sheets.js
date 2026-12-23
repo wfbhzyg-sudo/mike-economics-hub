@@ -346,10 +346,12 @@ const FONT_SIZES = [12, 13.5, 15.5, 17.5];
 
 export function mountFormulaSheetPane(container, {
   sheetId = 'chemistry',
+  canCalculate = () => true,
   toast = () => {},
   onSendToCalc = () => {},
 } = {}) {
-  const sheet = FORMULA_SHEETS[sheetId] || FORMULA_SHEETS['chemistry'];
+  if (!Object.hasOwn(FORMULA_SHEETS,sheetId)) throw Error('找不到学科参考表');
+  const sheet = FORMULA_SHEETS[sheetId];
   let activeSection = 'all';
   let query = '';
   let sizeIdx = 1;
@@ -406,7 +408,7 @@ export function mountFormulaSheetPane(container, {
           </div>
           <div class="fs-const-btns">
             <button type="button" data-fs-copy="${h(val)}">复制</button>
-            <button type="button" class="is-send" data-fs-send="${h(val)}">送入速算</button>
+            <button type="button" class="is-send" ${canCalculate()?'':'hidden'} data-fs-send="${h(val)}">送入速算</button>
           </div>
         </div>
       `).join('');
@@ -446,7 +448,7 @@ export function mountFormulaSheetPane(container, {
     const copyBtn = event.target.closest('[data-fs-copy]');
     if (copyBtn) {
       const val = copyBtn.dataset.fsCopy;
-      try { await navigator.clipboard?.writeText(val); } catch {}
+      try { await navigator.clipboard.writeText(val); } catch { toast('无法复制，请手动输入');return; }
       toast('已复制常数：' + val);
       return;
     }

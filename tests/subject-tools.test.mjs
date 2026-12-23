@@ -145,3 +145,8 @@ test('unified-server CSP allows embedding CG50 Pro Max iframe', async () => {
   const origin = new URL(CG50_PRO_MAX_URL).origin;
   assert.ok(serverSrc.includes(`frame-src 'self' blob: ${origin}`), 'CSP frame-src must allow CG50 Pro Max origin');
 });
+
+test('invalid formula groups cannot silently produce a mass, unknown courses use safe defaults',()=>{
+  for(const formula of ['Ca(OH]2','Fe[]2','H()','(Na]Cl'])assert.throws(()=>computeMolarMass(formula));
+  for(const course of ['constructor','__proto__'])assert.deepEqual(resolveSubjectTools({course}).map(t=>t.id),['basic-calc']);
+});

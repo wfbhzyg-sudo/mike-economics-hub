@@ -131,7 +131,7 @@ export function normalizeToolCourse(course = '') {
 
 export function resolveSubjectTools({course = '', mode = 'practice', toolPolicy = null} = {}) {
   const normalized = normalizeToolCourse(course);
-  let ids = [...(COURSE_TOOL_IDS[normalized] || ['basic-calc'])];
+  let ids = Object.hasOwn(COURSE_TOOL_IDS, normalized) ? [...COURSE_TOOL_IDS[normalized]] : ['basic-calc'];
 
   if (toolPolicy && typeof toolPolicy === 'object') {
     if (toolPolicy.calculator === 'none') {
@@ -210,6 +210,7 @@ export function createSubjectToolsControl({
   function closeMenu() {
     if (!menuEl || menuEl.hidden) return;
     menuEl.hidden = true;
+    menuEl.style.display = 'none';
     syncAriaExpanded();
   }
 
@@ -230,18 +231,18 @@ export function createSubjectToolsControl({
     const placeAbove = rect.bottom + 8 + menuH > vh - 8 && rect.top > vh - rect.bottom;
     const top = placeAbove ? Math.max(8, Math.round(rect.top - menuH - 6)) : Math.max(8, Math.round(rect.bottom + 6));
     menuEl.style.left = left + 'px';
-    menuEl.style.top = top + 'px';
+    menuEl.style.top = Math.min(top, Math.max(8, vh - menuH - 8)) + 'px';
   }
 
   async function openToolWindow(targetToolId, {toggleIfSame = false} = {}) {
     if (loading || disposed) return;
-    const tools = getTools();
-    if (!tools.length) return;
+    const requestedCourse = currentCourse;
     loading = true;
     button.setAttribute('aria-busy', 'true');
     try {
       const [{createSubjectToolWindow}] = await loadToolAssets();
-      if (disposed || !button.isConnected || button.disabled) return;
+      const tools = getTools();
+      if (disposed || !button.isConnected || button.disabled || !tools.length || requestedCourse !== currentCourse) return;
       if (!windowHost) {
         windowHost = createSubjectToolWindow(button, {
           scope,
@@ -297,14 +298,17 @@ export function createSubjectToolsControl({
     const activeId = windowHost?.isOpen() ? windowHost.getActiveToolId() : '';
     menuEl.innerHTML = tools.map(t => {
       const isCur = activeId === t.id;
-      return `<button type="button" role="menuitem" data-tool-pick="${t.id}" aria-current="${isCur ? 'true' : 'false'}" style="display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:6px 10px;border:0;border-radius:8px;background:${isCur ? '#eaf2f8' : 'transparent'};color:#142e44;font:600 13px/1.25 system-ui,-apple-system,sans-serif;text-align:left;cursor:pointer;">
+      return `<button type="button" role="menuitem" data-tool-pick="${t.id}" aria-current="${isCur ? 'true' : 'false'}" style="display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 10px;border:0;border-radius:8px;background:${isCur ? '#eaf2f8' : 'transparent'};color:#142e44;font:600 13px/1.25 system-ui,-apple-system,sans-serif;text-align:left;cursor:pointer;">
         <span style="display:inline-grid;place-items:center;width:18px;height:18px;flex:none">${handdrawnIcon(t.icon, 'ui-icon')}</span>
         <span style="flex:1;min-width:0">${t.label}</span>
         ${isCur ? '<span aria-hidden="true" style="color:#156f64;font-weight:700">✓</span>' : ''}
       </button>`;
     }).join('') + (windowHost?.isOpen()
-      ? `<button type="button" role="menuitem" data-tool-close-win style="display:flex;align-items:center;justify-content:center;width:100%;min-height:30px;margin-top:2px;padding:4px 8px;border:0;border-top:1px solid #e2e8f0;border-radius:0 0 6px 6px;background:transparent;color:#64748b;font:550 12px/1.2 system-ui;cursor:pointer;">关闭悬浮工具窗</button>`
+      ? `<button type="button" role="menuitem" data-tool-close-win style="display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:2px;padding:4px 8px;border:0;border-top:1px solid #e2e8f0;border-radius:0 0 6px 6px;background:transparent;color:#64748b;font:550 12px/1.2 system-ui;cursor:pointer;">关闭悬浮工具窗</button>`
       : '');
+    menuEl.style.display = 'grid';
+    menuEl.style.maxHeight = 'calc(100dvh - 16px)';
+    menuEl.style.overflowY = 'auto';
     menuEl.hidden = false;
     positionMenu();
     syncAriaExpanded();
@@ -325,6 +329,7 @@ export function createSubjectToolsControl({
       return;
     }
     renderAndOpenMenu(tools);
+    menuEl.querySelector('[aria-current=true], button')?.focus({preventScroll:true});
   };
 
   const onDocPointerDown = event => {
@@ -333,7 +338,15 @@ export function createSubjectToolsControl({
     closeMenu();
   };
   const onDocKeyDown = event => {
-    if (event.key === 'Escape' && menuEl && !menuEl.hidden) {
+    if (!menuEl || menuEl.hidden) return;
+    if (['ArrowDown','ArrowUp','Home','End'].includes(event.key)) {
+      event.preventDefault();event.stopPropagation();
+      const items=[...menuEl.querySelectorAll('button')], i=items.indexOf(document.activeElement);
+      const next=event.key==='Home'?0:event.key==='End'?items.length-1:(i+(event.key==='ArrowDown'?1:-1)+items.length)%items.length;
+      items[next]?.focus();
+    }
+    if (event.key === 'Tab') closeMenu();
+    if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
       closeMenu();
@@ -351,6 +364,7 @@ export function createSubjectToolsControl({
 
   return {
     mount(toolsContainer, {number, course: nextCourse, place = panel => toolsContainer.after(panel)} = {}) {
+      closeMenu();
       if (nextCourse !== undefined) currentCourse = nextCourse;
       syncButtonVisibility();
       currentQuestion = {number, place};

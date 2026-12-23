@@ -182,14 +182,14 @@ export function computeMolarMass(formulaInput) {
 
   function parseSegment(seg, outerMult) {
     let i = 0;
-    const stack = [new Map()];
+    const stack = [new Map()], brackets=[];
     while (i < seg.length) {
       const ch = seg[i];
       if (ch === '(' || ch === '[') {
-        stack.push(new Map());
+        brackets.push(ch);stack.push(new Map());
         i++;
       } else if (ch === ')' || ch === ']') {
-        if (stack.length < 2) throw new Error('括号不匹配');
+        if (stack.length < 2 || brackets.pop() !== (ch===')'?'(':'[') || !stack.at(-1).size) throw new Error('括号不匹配');
         i++;
         let numStr = '';
         while (i < seg.length && /\d/.test(seg[i])) numStr += seg[i++];
@@ -232,6 +232,7 @@ export function computeMolarMass(formulaInput) {
   let mass = 0;
   const breakdown = [];
   for (const [sym, count] of totalCounts) {
+    if (!Number.isSafeInteger(count)) throw new Error('原子个数超出范围');
     const el = BY_SYMBOL.get(sym);
     const sub = el.mass * count;
     mass += sub;
@@ -247,6 +248,7 @@ export function computeMolarMass(formulaInput) {
 
 export function mountPeriodicTablePane(container, {
   mode = 'practice',
+  canCalculate = () => true,
   toast = () => {},
   onSendToCalc = () => {},
 } = {}) {
@@ -278,7 +280,7 @@ export function mountPeriodicTablePane(container, {
   gridCellsHtml += `<div class="pt-series-tag" style="grid-row:11;grid-column:2 / span 3">89–103 锕系</div>`;
 
   for (const el of ELEMENTS) {
-    const cssRow = el.row <= 7 ? el.row + 1 : el.row + 1;
+    const cssRow = el.row + 1;
     const cssCol = el.col + 1;
     gridCellsHtml += `<button type="button" class="pt-cell" data-z="${el.z}" data-cat="${el.category}" aria-pressed="${el.z === selectedZ}" style="grid-row:${cssRow};grid-column:${cssCol}" title="${el.z} ${el.symbol} ${el.zh} (${el.en}) · ${el.massText}">
       <span class="pt-z">${el.z}</span>
@@ -317,7 +319,7 @@ export function mountPeriodicTablePane(container, {
       || el.en.toLowerCase().includes(q);
   }
 
-  function updateGridHighlights() {
+  function updateGridHighlights(clicked=false) {
     let firstMatch = null;
     for (const el of ELEMENTS) {
       const btn = cellMap.get(el.z);
@@ -327,10 +329,14 @@ export function mountPeriodicTablePane(container, {
       btn.setAttribute('aria-pressed', String(el.z === selectedZ));
       if (ok && !firstMatch) firstMatch = el;
     }
-    if (query && firstMatch && !matchesElement(ELEMENTS[selectedZ - 1])) {
+    const exact = query && ELEMENTS.find(el=>el.symbol.toLowerCase()===query.toLowerCase() && matchesElement(el));
+    if (exact) firstMatch=exact;
+    if (!firstMatch) {inspector.textContent='没有匹配的元素';return;}
+    if ((!clicked && exact) || !matchesElement(ELEMENTS[selectedZ - 1])) {
       selectedZ = firstMatch.z;
       for (const [z, btn] of cellMap) btn.setAttribute('aria-pressed', String(z === selectedZ));
     }
+    if (query) cellMap.get(selectedZ)?.scrollIntoView({block:'nearest',inline:'nearest'});
     renderInspector();
   }
 
@@ -343,11 +349,11 @@ export function mountPeriodicTablePane(container, {
         <strong>${el.z} ${h(el.symbol)} · ${h(el.zh)}</strong>
         <span>${h(el.en)}</span>
         <span>${h(groupLoc)} · ${h(el.categoryLabel)}</span>
-        <span>相对原子质量：<b>${h(el.massText)}</b> g·mol⁻¹</span>
+        <span>相对原子质量：<b>${h(el.massText)}</b></span>
       </div>
       <div class="pt-inspector-actions">
         <button type="button" data-pt-copy="${h(massVal)}">复制 ${h(massVal)}</button>
-        <button type="button" class="is-primary" data-pt-send="${h(massVal)}">送入速算</button>
+        <button type="button" class="is-primary" ${canCalculate()?'':'hidden'} data-pt-send="${h(massVal)}">送入速算</button>
       </div>
     `;
   }
@@ -356,7 +362,12 @@ export function mountPeriodicTablePane(container, {
     const cell = event.target.closest('.pt-cell');
     if (cell) {
       selectedZ = Number(cell.dataset.z) || 6;
-      updateGridHighlights();
+      if (!matchesElement(ELEMENTS[selectedZ-1])) {
+        query = searchInput.value = '';
+        activeFilter='all';
+        for (const b of container.querySelectorAll('[data-pt-cat]')) b.setAttribute('aria-pressed',String(b.dataset.ptCat===activeFilter));
+      }
+      updateGridHighlights(true);
       return;
     }
     const catBtn = event.target.closest('[data-pt-cat]');
@@ -371,7 +382,7 @@ export function mountPeriodicTablePane(container, {
     const copyBtn = event.target.closest('[data-pt-copy]');
     if (copyBtn) {
       const val = copyBtn.dataset.ptCopy;
-      try { await navigator.clipboard?.writeText(val); } catch {}
+      try { await navigator.clipboard.writeText(val); } catch { toast('无法复制，请手动输入');return; }
       toast('已复制原子量：' + val);
       return;
     }
@@ -398,6 +409,7 @@ export function mountPeriodicTablePane(container, {
     mmInput.addEventListener('input', () => {
       const v = mmInput.value.trim();
       if (!v) {
+        delete mmSendBtn.dataset.val;
         mmOut.textContent = '输入化学式自动计算 g/mol';
         mmSendBtn.hidden = true;
         return;
@@ -406,8 +418,9 @@ export function mountPeriodicTablePane(container, {
         const res = computeMolarMass(v);
         mmOut.textContent = `${res.massText} g/mol（${res.breakdown.join(' + ')}）`;
         mmSendBtn.dataset.val = res.massText;
-        mmSendBtn.hidden = false;
+        mmSendBtn.hidden = !canCalculate();
       } catch (err) {
+        delete mmSendBtn.dataset.val;
         mmOut.textContent = err.message;
         mmSendBtn.hidden = true;
       }

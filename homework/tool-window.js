@@ -103,6 +103,14 @@ export function createSubjectToolWindow(trigger, {
   let userPlaced = false;
   const panes = new Map();
   let basicCalcApi = null;
+  let revision = 0;
+  const pending = new Map();
+  const canCalculate = () => tools.some(t => t.id === 'basic-calc');
+  function syncActions(){
+    for(const btn of body.querySelectorAll('[data-pt-send],[data-fs-send],[data-mm-send]')){
+      btn.hidden=!canCalculate() || (btn.hasAttribute('data-mm-send') && !btn.dataset.val);
+    }
+  }
 
   const activeDef = () => tools.find(t => t.id === activeToolId) || tools[0] || SUBJECT_TOOL_DEFS['basic-calc'];
 
@@ -253,12 +261,7 @@ export function createSubjectToolWindow(trigger, {
   async function sendValueToQuickCalc(val) {
     const clean = String(val ?? '').trim();
     if (!clean) return;
-    try { await navigator.clipboard?.writeText(clean); } catch {}
-    if (!tools.some(t => t.id === 'basic-calc')) {
-      toast('已复制数值 ' + clean);
-      return;
-    }
-    await activateTool('basic-calc');
+    if (!canCalculate() || !await activateTool('basic-calc')) return;
     basicCalcApi?.insertValue(clean);
     toast('已填入速算器：' + clean);
   }
@@ -299,7 +302,7 @@ export function createSubjectToolWindow(trigger, {
         </div>
         <div class="cg50-frame-wrap">
           <div class="cg50-loading" data-cg50-loading>正在加载 CG50 Pro Max 科学图形计算器…</div>
-          <iframe class="cg50-frame" src="${CG50_PRO_MAX_URL}" title="CG50 Pro Max 科学图形计算器" allow="clipboard-read; clipboard-write" referrerpolicy="no-referrer"></iframe>
+          <iframe class="cg50-frame" src="${CG50_PRO_MAX_URL}" title="CG50 Pro Max 科学图形计算器" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
         </div>
       `;
       const frame = wrap.querySelector('iframe');
@@ -336,6 +339,7 @@ export function createSubjectToolWindow(trigger, {
       const {mountPeriodicTablePane} = await import('./tool-periodic-table.js');
       const api = mountPeriodicTablePane(wrap, {
         mode,
+        canCalculate,
         toast,
         onSendToCalc: sendValueToQuickCalc,
       });
@@ -348,6 +352,7 @@ export function createSubjectToolWindow(trigger, {
       const {mountFormulaSheetPane} = await import('./tool-formula-sheets.js');
       const api = mountFormulaSheetPane(wrap, {
         sheetId: def.sheetId,
+        canCalculate,
         mode,
         toast,
         onSendToCalc: sendValueToQuickCalc,
@@ -363,21 +368,35 @@ export function createSubjectToolWindow(trigger, {
   }
 
   async function activateTool(toolId) {
-    const target = tools.find(t => t.id === toolId) || tools[0];
-    if (!target) return;
+    const target = tools.find(t => t.id === toolId);
+    if (!target || panel.hidden) return false;
+    const current = ++revision;
+    const fromTab = tabsBar.contains(document.activeElement);
+    for (const pane of panes.values()) pane.el.hidden = true;
     activeToolId = target.id;
     renderTabs();
+    if (fromTab) tabsBar.querySelector('[aria-selected=true]')?.focus();
     const store = toolBoxStore(scope, activeToolId);
     const saved = store.read();
     userPlaced = Boolean(saved);
     applyBox(saved || defaultBox(target), target);
 
-    const activeEntry = await ensurePane(activeToolId);
-    for (const [id, entry] of panes) {
-      entry.el.hidden = id !== activeToolId;
+    if (!pending.has(toolId)) {
+      pending.set(toolId, ensurePane(toolId).catch(error=>{
+        body.querySelector('[data-tool-pane="'+toolId+'"]')?.remove();
+        throw error;
+      }).finally(()=>pending.delete(toolId)));
     }
-    if (activeToolId === 'basic-calc') {
-      activeEntry.api?.refreshHistory?.();
+    try {
+      const entry=await pending.get(toolId);
+      if (current!==revision || panel.hidden || activeToolId!==toolId) return false;
+      entry.el.hidden=false;
+      syncActions();
+      entry.api?.refreshHistory?.();
+      return true;
+    } catch {
+      if (current===revision) {close();toast('工具加载失败，请重试');}
+      return false;
     }
   }
 
@@ -509,6 +528,7 @@ export function createSubjectToolWindow(trigger, {
 
   function close() {
     if (panel.hidden) return;
+    revision++;
     observer.disconnect();
     panel.hidden = true;
     onVisibilityChange(false);
@@ -520,6 +540,12 @@ export function createSubjectToolWindow(trigger, {
 
   closeBtn.onclick = close;
   panel.onkeydown = event => {
+    if (event.target.closest('[data-stw-tab]') && ['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) {
+      event.preventDefault();event.stopPropagation();
+      const i=tools.findIndex(t=>t.id===activeToolId);
+      const index=event.key==='Home'?0:event.key==='End'?tools.length-1:(i+(event.key==='ArrowRight'?1:-1)+tools.length)%tools.length;
+      void activateTool(tools[index].id);
+    }
     if (event.key === 'Escape' && !event.defaultPrevented) {
       event.preventDefault();
       close();
@@ -530,7 +556,10 @@ export function createSubjectToolWindow(trigger, {
     isOpen: () => !panel.hidden,
     getActiveToolId: () => activeToolId,
     setTools(nextTools) {
-      if (Array.isArray(nextTools) && nextTools.length) {
+      if (!nextTools?.length) {
+        tools=[];activeToolId='';close();renderTabs();return;
+      }
+      if (Array.isArray(nextTools)) {
         const sameIds = tools.length === nextTools.length && tools.every((t, i) => t.id === nextTools[i].id);
         tools = nextTools;
         const hadActive = tools.some(t => t.id === activeToolId);
@@ -550,13 +579,14 @@ export function createSubjectToolWindow(trigger, {
     async open(toolId) {
       const targetId = toolId && tools.some(t => t.id === toolId) ? toolId : (activeToolId || tools[0]?.id);
       panel.hidden = false;
-      await activateTool(targetId);
+      if (!await activateTool(targetId)) return;
       watchWorkspace();
       onVisibilityChange(true);
       closeBtn.focus({preventScroll: true});
     },
     close,
     destroy() {
+      revision++;
       observer.disconnect();
       window.removeEventListener('resize', onViewportResize);
       panel.remove();

@@ -1075,7 +1075,7 @@ export function createAnswerWorkspace({
     }
     // Mount unified subject-specific tools trigger (merges calculator + periodic table + formula sheets)
     const perQuestionCourse = (typeof questionCourse === 'function' && questionCourse(q))
-      || unitCourse(q?.unitId || q?.libraryUnit)
+      || unitCourse(q?.lessonReference?.unit || q?.unitId || q?.libraryUnit)
       || namedSubject(q?.course)
       || ((course && course !== 'mixed' && course !== 'unknown') ? course : '');
     calculator.mount(toolsHost, {
