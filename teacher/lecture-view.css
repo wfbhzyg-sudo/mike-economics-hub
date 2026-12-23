@@ -115,3 +115,72 @@ html[data-ui-mode] #workspace .lecture-desk .ld-question-menu .tw-button{
   .lo-lecture.ld-project>header,.lo-lecture.ld-project>footer{gap:6px;padding-inline:8px}
   .lo-lecture.ld-project :is(header,footer) button{padding-inline:7px}
 }
+
+/* Two independent sources. Reserve the count width during request polling. */
+.lecture-desk .ld-sources,.lecture-desk .ld-settings{display:flex;align-items:center;min-width:0;gap:6px}
+.lecture-desk .ld-sources{background:#edf2f7;padding:3px;gap:2px;border-radius:10px}
+.lecture-desk .ld-sources button{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;font:600 13px/1.2 var(--tw-sans);
+  background:transparent;color:#405973;border:0;border-radius:8px;min-height:38px;padding:0 10px;cursor:pointer;white-space:nowrap
+}
+.lecture-desk .ld-sources button[aria-pressed=true]{background:#193952;color:white}
+.lecture-desk [data-request-count]{font:inherit;font-variant-numeric:tabular-nums;min-width:3ch;text-align:center;background:#d9e6ef;color:#234863;padding:2px 3px;border-radius:6px}
+.lecture-desk .ld-sources [aria-pressed=true] span{background:#345974;color:white}
+.lecture-desk .ld-settings select{width:clamp(138px,17vw,260px);text-overflow:ellipsis}
+.lecture-desk .ld-settings button{flex:none;white-space:nowrap}
+#workspace .lecture-desk .ld-bar .ld-primary-actions{flex-wrap:nowrap;width:auto}
+#workspace .lecture-desk .ld-bar .ld-primary-actions button{white-space:nowrap}
+#workspace .lecture-desk .ld-bar .ld-primary-actions:empty{display:none}
+@media(max-width:1023px){
+  .lecture-desk .ld-sources button{min-height:44px}
+}
+#workspace .lecture-desk .ld-request-detail{display:block;font:500 12px/1.5 var(--tw-sans);color:#326284;margin-top:3px}
+html[data-ui-mode=phone] body[data-section=lecture] #workspace .lecture-desk .ld-bar{
+  grid-template-columns:minmax(0,1fr) auto auto auto;
+}
+html[data-ui-mode=phone] body[data-section=lecture] #workspace .lecture-desk .ld-bar[data-requests-view=true]{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+}
+html[data-ui-mode=phone] #workspace .lecture-desk .ld-sources{grid-column:1/-1;padding:0}
+html[data-ui-mode=phone] #workspace .lecture-desk .ld-settings{display:contents}
+html[data-ui-mode=phone] #workspace .lecture-desk .ld-settings select{font-size:13px}
+html[data-ui-mode=phone] #workspace .lecture-desk .ld-bar .ld-primary-actions:not(:empty){display:contents}
+html[data-ui-mode=phone] #workspace .lecture-desk .ld-bar .ld-settings button,
+html[data-ui-mode=phone] #workspace .lecture-desk .ld-bar .ld-primary-actions button{min-inline-size:44px}
+@media(max-width:430px){
+  html[data-ui-mode=phone] #workspace .lecture-desk .ld-wide{display:none}
+}
+@media(max-height:460px) and (min-width:681px){
+  html[data-ui-mode=phone] body[data-section=lecture] #workspace .lecture-desk .ld-bar{
+    grid-template-columns:minmax(180px,1.4fr) minmax(110px,1fr) auto auto auto;
+  }
+  html[data-ui-mode=phone] body[data-section=lecture] #workspace .lecture-desk .ld-bar[data-requests-view=true]{
+    grid-template-columns:minmax(180px,1fr) minmax(125px,1fr) minmax(100px,1fr);
+  }
+  html[data-ui-mode=phone] #workspace .lecture-desk .ld-sources{grid-column:auto}
+}
+#workspace .lecture-desk .ld-settings button,#workspace .lecture-desk .ld-primary-actions button{gap:0}
+@media(max-height:460px){
+  #workspace .lecture-desk .ld-request-detail{display:inline-block;margin:0 0 0 6px}
+  #workspace .lecture-desk .ld-panes article>header{padding-bottom:3px;margin-bottom:3px}
+  #workspace .lecture-desk .ld-panes article>footer{padding-top:2px;margin-top:2px}
+  #workspace .lecture-desk .ld-panes article>header h2{font-size:14px}
+}
+
+@media(min-width:681px){
+  html[data-ui-mode=phone] #workspace .lecture-desk .ld-directory-toggle{display:none!important}
+}
+@media(max-height:460px) and (min-width:560px) and (max-width:680px){
+  html[data-ui-mode=phone] body[data-section=lecture] #workspace .lecture-desk .ld-bar{
+    grid-template-columns:146px minmax(68px,1fr) 44px 44px 68px;
+  }
+  html[data-ui-mode=phone] body[data-section=lecture] #workspace .lecture-desk .ld-bar[data-requests-view=true]{
+    grid-template-columns:146px minmax(126px,1fr) 88px;
+  }
+  html[data-ui-mode=phone] #workspace .lecture-desk .ld-wide{display:none}
+  html[data-ui-mode=phone] #workspace .lecture-desk .ld-sources{grid-column:auto}
+  html[data-ui-mode=phone] #workspace .lecture-desk .ld-sources button{width:auto!important;padding-inline:4px!important;flex:auto}
+  #workspace .lecture-desk .ld-settings select{font-size:12px}
+}
+html[data-ui-mode] #workspace .lecture-desk .ld-directory-toggle[hidden],
+html[data-ui-mode] #workspace .lecture-desk .ld-settings [data-request-sort][hidden]{display:none!important}

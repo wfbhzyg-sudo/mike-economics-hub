@@ -1,3 +1,4 @@
+import {separateRequests} from './lecture-requests.mjs';
 import {lectureStatistics,lectureLimits,lectureBelow,sortLectureItems} from './lecture-stats.mjs';
 import {assert} from './validation.mjs';
 import {classKey,assignmentCourse} from '../homework/course-scope.js';
@@ -93,7 +94,7 @@ export function questionData(q,bank=false){
 }
 
 export async function catalog({db,user,room,library,bankOnly=false,queueOnly=false}){
-  const desk=await db.get('lecture-desk:'+JSON.stringify([user.id,room.cls]));
+  const desk=separateRequests(await db.get('lecture-desk:'+JSON.stringify([user.id,room.cls])));
   const list=desk?.lists?.find(l=>l.id===desk.active);
   const units=(await db.list('library-unit')).filter(u=>validUnit(u,room,user,library)).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
   if(bankOnly){
@@ -223,7 +224,7 @@ export async function material({db,user,library,room},ref,c){
   }
   let r=ref,q,number,caption;
   if(ref.kind==='queue'){
-    const desk=await db.get('lecture-desk:'+JSON.stringify([user.id,room.cls]),c);
+    const desk=separateRequests(await db.get('lecture-desk:'+JSON.stringify([user.id,room.cls]),c));
     const list=desk?.lists?.find(l=>l.id===desk.active);
     base.desk={id:desk?.id,list:list?.id,revision:desk?.revision};
     r=list?.items?.find(x=>x.key===ref.key);

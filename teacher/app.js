@@ -514,7 +514,7 @@ async function analytics(initialTab,initialStudent){
  state.viewCleanup=()=>view.destroy();
 }
 async function lectureSync(cls,a,q,remove){
- const base='lecture-desk/'+encodeURIComponent(cls),doc=await hw(base),l=doc.lists.find(x=>x.id===doc.active);
+ const base='lecture-desk/'+encodeURIComponent(cls),doc=await hw(base+'?source=manual'),l=doc.lists.find(x=>x.id===doc.active);
  const ref={source:'work',document:a.id,version:a.version||1,question:String(q.id)},key=JSON.stringify(Object.values(ref));
  if(remove===undefined)return l.items.some(x=>x.key===key);
  if(remove&&!l.items.some(x=>x.key===key))return;

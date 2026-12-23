@@ -1,3 +1,4 @@
+import {separateRequests} from './lecture-requests.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {randomInt, randomUUID} from 'node:crypto';
 import {assert} from './validation.mjs';
@@ -511,7 +512,7 @@ export function liveService({db,files,library}){
         // Only a rendered page advances the shared cursor. Never overwrite a teacher's later edit.
         if(m.desk?.id){
           await c.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))',[db.table.split('.')[0],m.desk.id]);
-          const desk=await db.get(m.desk.id,c);
+          const desk=separateRequests(await db.get(m.desk.id,c));
           const list=desk?.lists?.find(x=>x.id===desk.active&&x.id===m.desk.list);
           if(!list||desk.revision!==m.desk.revision||!list.items.some(x=>x.key===m.ref.key))return;
           if(list.cursor!==m.ref.key){

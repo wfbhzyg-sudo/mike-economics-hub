@@ -21,7 +21,7 @@ test('class queues use captured audience, latest attempts and all correction pag
     await db.put('submission',sub);
     await db.put('submission',{...sub,id:'s2',studentId:'t',classIds:['A','B'],status:'published',reviewRequests:[{status:'open'}]});
     await db.put('submission',{...sub,id:'private',status:'draft',submittedAt:'2026-05-02',studentName:'secret'});
-    await db.put('lecture-desk',{id:deskId(user.id,'B'),active:'l',lists:[{id:'l',name:'Topic',cursor:'k',items:[{key:'j'},{key:'k'}]}]});
+    await db.put('lecture-desk',{id:deskId(user.id,'B'),active:'l',lists:[{id:'l',name:'Topic',cursor:'k',items:[{key:'j'},{key:'auto',studentAdded:true,requestCount:2,title:'Q',original:'Q'},{key:'k'}]}]});
     const view=()=>guideOverview(db,user,scope);
     const first=await view();
     for(const row of first.classes){
@@ -34,6 +34,7 @@ test('class queues use captured audience, latest attempts and all correction pag
     }
     assert.deepEqual(first.classes.map(c=>c.reviews),[2,1]);
     assert.equal(first.classes[1].lecture.position,2);
+    assert.equal(first.classes[1].lecture.count,2);
     assert.equal(first.classes[0].requests,1);
     assert.equal((await guideReviews(db,user,null)).submissions.length,2);
     assert.equal(first.memberships.reduce((n,m)=>n+m.count,0),2);

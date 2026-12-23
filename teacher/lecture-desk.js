@@ -8,6 +8,9 @@ import {originalQuestion,mountOriginalReaders,enableLectureZoom} from '../homewo
 import {bankStem} from './question-bank.js';
 
 const esc=encodeURIComponent;
+const REQUESTS='student-requests';
+const requestTime=new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Shanghai'});
+const requestInfo=q=>q.requestCount+' 人点题'+(q.lastRequestAt?' · '+requestTime.format(q.lastRequestAt):'');
 const action=(name,text,primary=false,extra='')=>'<button type="button" data-action="'+name+'" class="tw-button '+(primary?'tw-primary':'')+'" '+extra+'>'+text+'</button>';
 const closeReaders=map=>{for(const r of map.values())r.destroy();map.clear();};
 const clean=s=>String(s??'').toLocaleLowerCase().trim();
@@ -24,13 +27,17 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
  const root=document.createElement('section');root.className='lecture-desk';main.replaceChildren(root);
  const base='lecture-desk/'+esc(cls),readers=new Map(),cache=new Map();let dialog,present,closed=false,doc,stats={},selected='',term='',organizing=false,busy=false,readNumber=0,pickNumber=0;
  const list=()=>doc.lists.find(l=>l.id===doc.active);
+ const isRequests=()=>doc.active===REQUESTS;
+ const requests=()=>doc.lists.find(l=>l.id===REQUESTS);
+ const manual=()=>doc.lists.find(l=>l.id===doc.manual)||doc.lists.find(l=>l.id!==REQUESTS);
  const row=()=>list().items.find(q=>q.key===selected);
  const onError=e=>{if(!closed&&e.name!=='AbortError')toast(e.message);};
  const panels=fitPanels(root,'.ld-panes');
  let refreshTimer,checking=false;
  const destroy=()=>{closed=true;clearInterval(refreshTimer);document.removeEventListener('visibilitychange',refreshRequests);panels.destroy();closeReaders(readers);dialog?.close();present?.close();};
  state.viewCleanup=destroy;
- doc=await hw(mode==='play'?base+'?view=paper':base);stats=doc.stats||{};if(closed)return;
+ const manualOnly=mode==='add'||origin==='analysis';
+ doc=await hw(base+(mode==='play'?'?view=paper'+(manualOnly?'&source=manual':''):manualOnly?'?source=manual':''));stats=doc.stats||{};if(closed)return;
  const sourceFor=async key=>{
    const search=new URLSearchParams({list:list().id,key});
    if(!cache.has(key))cache.set(key,hw(base+'/original?'+search).catch(e=>{cache.delete(key);throw e;}));
@@ -52,11 +59,16 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    try{
      const next=await hw(base+'?requestsSince='+(before.requestRevision||0));
      if(next.unchanged||doc!==before||paused())return;
-     const rebuild=!list().items.length||next.revision!==before.revision;
+     const rebuild=next.revision!==before.revision||next.active!==before.active||
+       isRequests()&&(!list().items.length||!next.lists.find(l=>l.id===REQUESTS)?.items.length);
      const focused=root.querySelector('[data-question]:focus')?.dataset.question;
      doc=next;
      stats=next.stats||{};
-     if(rebuild){draw();return;}
+     if(rebuild){if(doc.active!==before.active){selected='';term='';organizing=false;}draw();return;}
+     root.querySelector('[data-request-count]').textContent=requests()?.items.length||0;
+     if(!isRequests())return;
+     if(!row()){choose();void detail();}
+     updateNumber();
      table();
      if(focused)root.querySelector('[data-question="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true});
      const count=list().items.length;
@@ -65,6 +77,12 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
      if(toggle.getAttribute('aria-expanded')!=='true')toggle.textContent='题目目录 · '+count;
    }catch{/* Retain the current desk until the next successful check. */}
    finally{checking=false;}
+ }
+ function updateNumber(){
+   const number=root.querySelector('[data-paper]>header .ld-number');
+   if(number)number.textContent=list().items.indexOf(row())+1;
+   const info=root.querySelector('.ld-request-detail');
+   if(info&&row())info.textContent=requestInfo(row());
  }
  function choose(){if(!row())selected=list().cursor||list().items[0]?.key||'';}
  function revealSelection(directory=root.querySelector('[data-list]')){
@@ -79,36 +97,71 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    root.querySelector('[data-list]').innerHTML=rows.length?rows.map(({q,i})=>{
      const stat=stats[q.key],rate=percent(stat),resume=q.key===l.cursor;
      return '<div class="ld-directory-row"><button class="ld-question" data-question="'+h(q.key)+'" '+(q.key===selected?'aria-current="true"':'')+'>'+
-       '<span class="ld-number">'+(i+1)+'</span><strong>'+h(q.title)+(q.requestCount?'<small class="ld-request">'+Number(q.requestCount)+' 人想听讲解</small>':'')+(resume?'<small>上次讲到</small>':'')+'</strong>'+
+       '<span class="ld-number">'+(i+1)+'</span><strong>'+h(q.title)+(q.requestCount?'<small class="ld-request">'+requestInfo(q)+'</small>':'')+(resume?'<small>上次讲到</small>':'')+'</strong>'+
        (rate==='—'?'':'<span class="ld-rate" aria-label="'+rateLabel(stat)+' '+rate+'">'+rate+'</span>')+'</button>'+
        (organizing?'<div class="ld-move">'+action('up','↑',false,'aria-label="上移第 '+(i+1)+' 题" data-key="'+h(q.key)+'" '+(i?'':'disabled'))+action('down','↓',false,'aria-label="下移第 '+(i+1)+' 题" data-key="'+h(q.key)+'" '+(i===l.items.length-1?'disabled':''))+'</div>':'')+'</div>';
    }).join(''):'<p class="ld-muted">'+(l.items.length?'没有匹配的题目。':'题单里还没有题目。')+'</p>';
  }
  async function detail(){
    const n=++readNumber,q=row(),target=root.querySelector('[data-paper]');closeReaders(readers);if(!target)return;
-   if(!q){target.innerHTML='<div class="ld-empty"><h2>准备第一道讲评题</h2>'+action('add','添加题目',true)+'</div>';return;}
-   target.innerHTML='<header><span class="ld-number">'+(list().items.indexOf(q)+1)+'</span><h2>'+h(q.title)+'</h2></header><div class="ld-paper-body"><div data-read role="status">正在读取原题…</div>'+(q.note?'<details class="ld-private"><summary>教师笔记</summary><p>'+h(q.note)+'</p></details>':'')+'</div><footer>'+action('project','从此题讲评',true)+'<details class="ld-question-menu"><summary>题目操作</summary><div><button type="button" class="tw-button" data-live-queue>讲这道题</button>'+action('edit','编辑')+action('replace','换题')+action('remove','移出')+'</div></details></footer>';
+   if(!q){target.innerHTML=isRequests()?'<div class="ld-empty"><h2>本班暂无学生点题</h2></div>':'<div class="ld-empty"><h2>准备第一道讲评题</h2>'+action('add','添加题目',true)+'</div>';return;}
+   target.innerHTML='<header><span class="ld-number">'+(list().items.indexOf(q)+1)+'</span><h2>'+h(q.title)+(q.requestCount?'<small class="ld-request-detail">'+requestInfo(q)+'</small>':'')+'</h2></header><div class="ld-paper-body"><div data-read role="status">正在读取原题…</div>'+(q.note?'<details class="ld-private"><summary>教师笔记</summary><p>'+h(q.note)+'</p></details>':'')+'</div><footer>'+action('project','从此题讲评',true)+'<details class="ld-question-menu"><summary>题目操作</summary><div><button type="button" class="tw-button" data-live-queue>讲这道题</button>'+(isRequests()?'':action('edit','编辑')+action('replace','换题'))+action('remove','移出')+'</div></details></footer>';
    target.querySelector('[data-live-queue]').onclick=()=>previewLesson(state,cls,{kind:'queue',key:q.key});
    const el=target.querySelector('[data-read]');
    try{const res=await sourceFor(q.key)||{},a=res.a||res.assignment||{},original=res.q||res.question||{};if(closed||n!==readNumber||!el.isConnected)return;el.removeAttribute('role');el.innerHTML=originalQuestion(h,a,original,false)+statistics(stats[q.key],original);mountOriginalReaders(el,readers,hw,()=>closed||n!==readNumber,prepareOriginalPDF);}
    catch(e){if(el.isConnected)el.textContent=e.message;}
  }
  function draw(){if(closed)return;closePhoneMenu();choose();const l=list();
-   root.innerHTML='<div class="ld-bar"><label><span class="ld-muted">讲评单</span><select aria-label="选择讲评单" data-choose>'+doc.lists.map(x=>'<option value="'+h(x.id)+'" '+(x.id===l.id?'selected':'')+'>'+h(x.name)+'</option>').join('')+'</select></label>'+action('list-tools','管理题单',false,'data-phone-tools')+'<div class="ld-primary-actions">'+(l.items.length?action('add','添加题目'):'')+(l.items.length?action('resume',l.cursor?'继续讲评':'开始讲评',true):'')+'</div></div><button type="button" class="tw-button ld-directory-toggle" '+(l.items.length?'':'hidden')+' aria-expanded="false" aria-controls="lecture-directory">题目目录 · '+l.items.length+'</button><div class="ld-panes"><aside id="lecture-directory"><header><h2>题目目录</h2><span>'+l.items.length+'</span></header><input type="search" data-search aria-label="搜索当前题单" placeholder="查题名或题号" value="'+h(term)+'"><div data-list></div></aside><article data-paper></article></div>';
-   root.querySelector('.ld-bar label').dataset.phoneTools='';
+   const requested=isRequests(),count=requests()?.items.length||0;
+   const switcher='<div class="ld-sources" role="group" aria-label="讲评来源">'+
+     '<button type="button" data-manual aria-pressed="'+!requested+'">自建题单</button>'+
+     '<button type="button" data-requests aria-pressed="'+requested+'">学生点题 <span data-request-count>'+count+'</span></button></div>';
+   const sourceSelect=requested
+     ?'<select aria-label="学生点题排序" data-request-sort><option value="popular">人数从多到少</option><option value="recent">时间从新到旧</option></select>'
+     :'<select aria-label="选择讲评单" data-choose>'+doc.lists.filter(x=>x.id!==REQUESTS).map(x=>'<option value="'+h(x.id)+'" '+(x.id===l.id?'selected':'')+'>'+h(x.name)+'</option>').join('')+'</select>';
+   const manage=requested?'':action('list-tools','管理<span class="ld-wide">题单</span>',false,'aria-label="管理题单" data-phone-tools');
+   const start=l.items.length?action('resume',l.cursor?'继续讲评':'开始讲评',true):'';
+   root.innerHTML='<div class="ld-bar" data-requests-view="'+requested+'">'+switcher+
+     '<div class="ld-settings">'+sourceSelect+manage+'</div><div class="ld-primary-actions">'+
+     (!requested&&l.items.length?action('add','添加<span class="ld-wide">题目</span>',false,'aria-label="添加题目"'):'')+start+'</div></div><button type="button" class="tw-button ld-directory-toggle" '+(l.items.length?'':'hidden')+' aria-expanded="false" aria-controls="lecture-directory">题目目录 · '+l.items.length+'</button><div class="ld-panes"><aside id="lecture-directory"><header><h2>题目目录</h2><span>'+l.items.length+'</span></header><input type="search" data-search aria-label="搜索当前题单" placeholder="查题名或题号" value="'+h(term)+'"><div data-list></div></aside><article data-paper></article></div>';
+   async function activate(id){
+     if(busy||id===doc.active)return;
+     const keepDirectory=toggle.getAttribute('aria-expanded')==='true';
+     if(await change({action:'activate',list:id})){
+       selected='';term='';organizing=false;draw();
+       if(keepDirectory&&list().items.length)root.querySelector('.ld-directory-toggle').click();
+       root.querySelector(isRequests()?'[data-requests]':'[data-manual]').focus({preventScroll:true});
+     }else if(!closed&&root.querySelector('[data-choose]'))root.querySelector('[data-choose]').value=doc.active;
+   }
+   root.querySelector('[data-manual]').onclick=()=>activate(manual().id);
+   root.querySelector('[data-requests]').onclick=()=>activate(REQUESTS);
    root.querySelector('[data-search]').oninput=e=>{term=e.target.value;table();};
-   root.querySelector('[data-choose]').onchange=async e=>{if(await change({action:'activate',list:e.target.value})){selected='';term='';draw();}};
+   const toggle=root.querySelector('.ld-directory-toggle');
+   if(requested){
+     const order=root.querySelector('[data-request-sort]');
+     order.hidden=!count;
+     order.value=l.order;
+     order.onchange=async()=>{
+       if(busy){order.value=l.order;return;}
+       order.disabled=true;
+       if(await change({action:'sort',direction:order.value})){
+         if(!list().items.length||!row()){draw();return;}
+         table();revealSelection();updateNumber();
+       }
+       order.value=list().order;order.disabled=false;
+     };
+   }else{
+   root.querySelector('[data-choose]').onchange=e=>{if(busy)e.target.value=doc.active;else void activate(e.target.value);};
    const tools=document.createElement('div');tools.className='ld-order';tools.innerHTML='<select aria-label="题单排序"><option value="">排序</option><option value="asc">正确率从低到高</option><option value="desc">正确率从高到低</option></select><button type="button" class="tw-button ld-reorder" aria-pressed="'+organizing+'" '+(l.items.length<2?'disabled':'')+'>调整顺序</button>';root.querySelector('aside>header').append(tools);
    const reorder=tools.querySelector('button');
    reorder.onclick=()=>{organizing=!organizing;reorder.setAttribute('aria-pressed',String(organizing));table();revealSelection();};
-   const toggle=root.querySelector('.ld-directory-toggle');
    tools.querySelector('select').onchange=async e=>{
      if(e.target.value&&await change({action:'sort',direction:e.target.value})){
        table();revealSelection();e.target.value='';toast('题目顺序已保存');
-       const number=root.querySelector('[data-paper]>header .ld-number');
-       if(number)number.textContent=list().items.indexOf(row())+1;
+       updateNumber();
      }
    };
+   }
    toggle.onclick=()=>{
      const expanded=toggle.getAttribute('aria-expanded')==='false';
      toggle.setAttribute('aria-expanded',String(expanded));
@@ -175,8 +228,24 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
  }
  async function project(key,direct=false){
    if(present?.open||!key)return;
-   if(key!==list().cursor&&!await change({action:'present',key}))return;
-   if(!direct){try{doc=await hw(base);stats=doc.stats||{};if(closed)return;}catch(e){onError(e);return;}}
+   if(key!==list().cursor){
+     if(!await change({action:'present',key}))return;
+   }else if(!direct){
+     // Only resume a saved cursor if the same list is still current.
+     const before=doc;
+     try{
+       const current=await hw(base+'?view=paper');
+       if(closed||busy||doc!==before)return;
+       if(current.active!==before.active||current.revision!==before.revision){
+         toast('题单已在另一处更新，请重新打开');return;
+       }
+       doc=current;
+     }catch(e){onError(e);return;}
+   }
+   if(!list().items.some(item=>item.key===key)){draw();return;}
+   // Keep this presentation's sequence stable even if requests change mid-lesson.
+   let sequence=list().items.slice();
+   selected=key;
    const el=document.createElement('dialog'),projectionReaders=new Map();present=el;el.className='lo-lecture ld-project';el.setAttribute('aria-label','课堂讲评');document.body.append(el);
    let seq=0,warmTimer;
    el.innerHTML='<header><div><small></small><h2></h2></div><button data-end>结束讲评</button></header><main tabindex="0"></main><nav class="ld-directory" id="ld-project-directory" aria-label="题目目录" hidden><header><h3>题目目录</h3></header><div class="ld-project-list"></div></nav><footer><button data-prev>上一题</button><button data-directory aria-controls="ld-project-directory" aria-expanded="false"></button><button data-next>下一题</button></footer>';
@@ -184,7 +253,7 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    const entries=directory.querySelector('.ld-project-list');
    async function show(){
      clearTimeout(warmTimer);
-     const n=++seq,l=list(),i=l.items.findIndex(q=>q.key===key);if(i<0){el.close();return;}
+     const n=++seq,l={...list(),items:sequence},i=l.items.findIndex(q=>q.key===key);if(i<0){el.close();return;}
      const q=l.items[i];el.querySelector('h2').textContent=q.title;el.querySelector('header small').textContent=l.name;closeReaders(projectionReaders);viewport.textContent='正在读取原题…';viewport.scrollTop=0;
      prev.disabled=i===0;next.disabled=i===l.items.length-1;prev.hidden=next.hidden=l.items.length===1;labelDirectory();
      try{const result=await sourceFor(key)||{};if(n!==seq||!el.open)return;viewport.innerHTML=originalQuestion(h,result.a||result.assignment||{},result.q||result.question||{},false);
@@ -206,7 +275,7 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
      catch(e){if(n===seq&&el.open)viewport.textContent=e.message;}
    }
    function labelDirectory(){
-     const items=list().items,index=items.findIndex(q=>q.key===key);
+     const items=sequence,index=items.findIndex(q=>q.key===key);
      jump.textContent=(directory.hidden?'题目目录':'返回题面')+'　'+(index+1)+' / '+items.length;
      jump.setAttribute('aria-expanded',String(!directory.hidden));
    }
@@ -214,17 +283,21 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
      directory.hidden=true;viewport.inert=false;labelDirectory();jump.focus({preventScroll:true});
    }
    async function move(to){
-     const target=list().items[to];if(!target||busy)return;
+     const target=sequence[to];if(!target||busy)return;
      if(target.key===key){closeDirectory();return;}
      if(await change({action:'present',key:target.key})){
-       key=target.key;if(!directory.hidden)closeDirectory();
+       if(isRequests()){
+         const remaining=new Set(list().items.map(q=>q.key));
+         sequence=sequence.filter(q=>remaining.has(q.key));
+       }
+       key=target.key;selected=key;if(!directory.hidden)closeDirectory();
        await show();if(document.activeElement?.disabled)jump.focus({preventScroll:true});
      }
    }
-   prev.onclick=()=>move(list().items.findIndex(q=>q.key===key)-1);next.onclick=()=>move(list().items.findIndex(q=>q.key===key)+1);
+   prev.onclick=()=>move(sequence.findIndex(q=>q.key===key)-1);next.onclick=()=>move(sequence.findIndex(q=>q.key===key)+1);
    jump.onclick=()=>{
      if(!directory.hidden){closeDirectory();return;}
-     entries.replaceChildren(...list().items.map((q,i)=>{
+     entries.replaceChildren(...sequence.map((q,i)=>{
        const btn=document.createElement('button');
        btn.innerHTML='<span class="ld-number">'+(i+1)+'</span><strong>'+h(q.title)+'</strong>';
        btn.setAttribute('aria-current',String(q.key===key));btn.onclick=()=>void move(i);return btn;
@@ -239,6 +312,7 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    attachLectureScreen(el);el.showModal();await show();
  }
  root.onclick=async e=>{
+   if(busy)return;
    const q=e.target.closest('[data-question]');if(q){selected=q.dataset.question;table();const toggle=root.querySelector('.ld-directory-toggle');toggle.setAttribute('aria-expanded','false');toggle.textContent='题目目录 · '+list().items.length;(toggle.offsetWidth?toggle:root.querySelector('[data-question][aria-current=true]'))?.focus({preventScroll:true});void detail();return;}
    const a=e.target.closest('[data-action]')?.dataset.action;if(!a||busy)return;
    if(a==='list-tools')closePhoneMenu();
@@ -246,15 +320,14 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    if(a==='sort-asc'||a==='sort-desc'){if(await change({action:'sort',direction:a==='sort-asc'?'asc':'desc'})){draw();toast('题目顺序已保存');}return;}
    if(a==='project'||a==='resume'){startLectureScreen();return project(a==='project'?selected:list().cursor||list().items[0]?.key);}
    if(a==='remove'){
-     const item=row(),el=modal('从题单移出？','<p>'+h(item.title)+'</p><footer>'+action('confirm','移出题单',true)+'</footer>');
+     const item=row(),el=modal(isRequests()?'从学生点题移出？':'从题单移出？','<p>'+h(item.title)+'</p><footer>'+action('confirm','移出题单',true)+'</footer>');
      el.querySelector('[data-action=confirm]').onclick=async()=>{if(await change({action:'remove',key:item.key})){el.close();draw();}};return;
    }
    if(a==='up'||a==='down'){
      const key=e.target.closest('[data-key]')?.dataset.key||selected;
      if(await change({action:'move',key,step:a==='up'?-1:1})){
        table();
-       const number=root.querySelector('[data-paper]>header .ld-number');
-       if(number)number.textContent=list().items.indexOf(row())+1;
+       updateNumber();
        const controls=[...root.querySelectorAll('[data-key]')].filter(button=>button.dataset.key===key&&!button.disabled);
        (controls.find(button=>button.dataset.action===a)||controls[0])?.focus();
      }
@@ -264,5 +337,5 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
  draw();
  refreshTimer=setInterval(refreshRequests,15000);
  document.addEventListener('visibilitychange',refreshRequests);
- if(mode==='add')await picker();
+ if(mode==='add'&&!isRequests())await picker();
 }

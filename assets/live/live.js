@@ -234,7 +234,7 @@ async function records(cls){
 }
 async function addToQueue(i){
  const path='/api/homework/lecture-desk/'+encodeURIComponent(historyCls);
- const desk=await call(path+'?view=paper');
+ const desk=await call(path+'?view=paper&source=manual');
  const ref=historyRows[i].ref;
  const b=$('[data-act="add:'+i+'"]');if(b?.disabled)return;
  const list=desk.lists.find(l=>l.id===desk.active);

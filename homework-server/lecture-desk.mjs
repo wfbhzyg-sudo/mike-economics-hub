@@ -1,3 +1,4 @@
+import {REQUESTS,separateRequests,requestList,removeRequest,sortRequests} from './lecture-requests.mjs';
 import {lectureBoard} from './lecture-board.mjs';
 import {hash} from './store.mjs';
 import {audienceClasses} from '../homework/assignment-audience.js';
@@ -58,20 +59,15 @@ export async function requestLecture({db,a,user,input,requireAssignment}){
     const key=lectureKey(ref);
     if(input.withdraw===true){
       if(!receipt.questions.includes(question))return {requested:false};
-      const doc=await db.get(id,c);
+      const doc=separateRequests(await db.get(id,c));
       const binding=receipt.targets?.find(t=>t.question===question);
       const candidates=[...(doc?.lists||[]),...(doc?.deletedLists||[])].flatMap(list=>
         list.items.filter(row=>row.key===key && row.requestCount>0 &&
-          (binding?row.requestGroup===binding.group:!row.requestGroup||row.legacyRequests>0)).map(row=>({list,row})));
+          (binding?row.requestGroup===binding.group||row.previousGroups?.includes(binding.group):row.legacyRequests>0||(!row.requestGroup&&!row.previousGroups?.length))).map(row=>({list,row})));
       // Pre-upgrade receipts did not store a list. Do not guess between duplicates.
       if(candidates.length===1){
         const {list,row}=candidates[0];
-        if(!binding && row.legacyRequests)row.legacyRequests--;
-        if(--row.requestCount===0){
-          delete row.requestCount;
-          if(row.studentAdded && list.cursor!==key && !row.note && row.title===row.original)
-            list.items.splice(list.items.indexOf(row),1);
-        }
+        removeRequest(list,row,binding);
         doc.requestRevision=(doc.requestRevision||0)+1;
         await db.put('lecture-desk',doc,c);
       }
@@ -81,24 +77,22 @@ export async function requestLecture({db,a,user,input,requireAssignment}){
       return {requested:false};
     }
     if(!receipt.questions.includes(question)){
-      const doc=await db.get(id,c)||{id,...fresh()};
-      const list=doc.lists.find(l=>l.id===doc.active);
-      const item=lectureItem({source:'work',document:work.id,version,question},work.title,number);
-      let row=list.items.find(r=>r.key===item.key);
-      if(row){
-        if(!row.requestGroup && row.requestCount)row.legacyRequests=row.requestCount;
-        row.requestCount=(row.requestCount||0)+1;
-      }
-      else{
-        assert(list.items.length<300,'老师的讲评题单已满，请提醒老师新建题单');
-        row={...item,requestCount:1,studentAdded:true};
+      const doc=separateRequests(await db.get(id,c)||{id,...fresh()});
+      const list=requestList(doc);
+      let row=list.items.find(r=>r.key===key);
+      if(!row){
+        assert(list.items.length<300,'本班学生点题已满，请提醒老师清理已讲的题目');
+        row={...lectureItem(ref,work.title,number),requestCount:0};
         list.items.push(row);
       }
-      // Appends and counters never invalidate an in-flight teacher edit or
-      // a live-board cursor acknowledgement. All writers take the same lock.
-      doc.requestRevision=(doc.requestRevision||0)+1;
+      const at=Date.now();
+      row.requestCount++;
+      row.lastRequestAt=at;
+      (row.times??=[]).push(at);
       row.requestGroup ||= randomUUID();
-      (receipt.targets ||= []).push({question,group:row.requestGroup});
+      (receipt.targets ||= []).push({question,group:row.requestGroup,at});
+      sortRequests(list);
+      doc.requestRevision=(doc.requestRevision||0)+1;
       receipt.questions.push(question);
       await db.put('lecture-desk',doc,c);
       await db.put('lecture-receipt',receipt,c);
@@ -115,18 +109,32 @@ function select(list,key){
 export function updateLecture(doc,b,source){
   const list=doc.lists.find(l=>l.id===(b.list||doc.active));
   assert(list,'讲评单已变化',409);
+  if(list.id===REQUESTS){
+    assert(['activate','present','remove','sort'].includes(b.action),'学生点题由学生申请，请在自建题单中操作',409);
+    if(b.action==='remove'||b.action==='sort')doc.requestRevision=(doc.requestRevision||0)+1;
+    if(b.action==='sort'){
+      assert(['popular','recent'].includes(b.direction),'请选择按人数或最新请求排序');
+      list.order=b.direction;
+      sortRequests(list);
+      doc.revision++;
+      return doc;
+    }
+    if(b.action==='activate'&&doc.active!==REQUESTS)doc.manual=doc.active;
+  }
   if(b.action==='create'){
-    const name=label(b.name,80);assert(name,'请填写题单名称');assert(doc.lists.length<100,'本班题单过多');
+    const name=label(b.name,80);assert(name,'请填写题单名称');assert(doc.lists.filter(l=>l.id!==REQUESTS).length<100,'本班题单过多');
     doc.active=randomUUID();doc.lists.push({id:doc.active,name,cursor:'',items:[]});
   }else if(b.action==='activate')doc.active=list.id;
   else if(b.action==='delete'){
     doc.deletedLists||=[];doc.deletedLists.push({...list,deletedAt:new Date().toISOString()});
     doc.lists=doc.lists.filter(l=>l.id!==list.id);
-    if(!doc.lists.length)doc.lists.push({id:randomUUID(),name:'新题单',cursor:'',items:[]});
-    if(doc.active===list.id)doc.active=doc.lists[0].id;
+    if(!doc.lists.some(l=>l.id!==REQUESTS))doc.lists.push({id:randomUUID(),name:'新题单',cursor:'',items:[]});
+    const fallback=doc.lists.find(l=>l.id!==REQUESTS).id;
+    if(doc.active===list.id)doc.active=fallback;
+    if(doc.manual===list.id)doc.manual=fallback;
   }else if(b.action==='restore'){
-    const index=(doc.deletedLists||[]).findIndex(l=>l.id===b.deleted);assert(index>=0,'该题单已恢复或不存在',409);assert(doc.lists.length<100,'本班题单过多');
-    const restored=doc.deletedLists.splice(index,1)[0];delete restored.deletedAt;doc.lists.push(restored);doc.active=restored.id;
+    const index=(doc.deletedLists||[]).findIndex(l=>l.id===b.deleted);assert(index>=0,'该题单已恢复或不存在',409);assert(doc.lists.filter(l=>l.id!==REQUESTS).length<100,'本班题单过多');
+    const restored=doc.deletedLists.splice(index,1)[0];delete restored.deletedAt;doc.lists.push(restored);doc.active=restored.id;doc.separated=false;separateRequests(doc);doc.requestRevision=(doc.requestRevision||0)+1;
   }else if(b.action==='sort')list.items=sortLectureItems(list.items,source,b.direction);
   else if(b.action==='add-below'){
     const fresh=source.filter(q=>!list.items.some(x=>x.key===q.key));assert(list.items.length+fresh.length<=300,'加入后超过 300 题，请另建题单');list.items.push(...fresh);
@@ -159,7 +167,8 @@ export async function lectureDesk({db,library,publicAssignment,user,classes,avai
   assert(cls&&classes.some(c=>classKey(c.id)===cls),'无权查看该班讲评',403);
   const id=deskId(user.id,cls);
   if(route[2]==='board')return lectureBoard({db,deskId:id,user,cls,url,method,readBody});
-  const toClient=doc=>({revision:doc.revision,requestRevision:doc.requestRevision||0,lists:doc.lists,active:doc.active,deletedLists:(doc.deletedLists||[]).map(l=>({id:l.id,name:l.name,count:l.items.length,deletedAt:l.deletedAt}))});
+  const toClient=doc=>({revision:doc.revision,requestRevision:doc.requestRevision||0,lists:doc.lists.map(l=>l.id!==REQUESTS?l:{...l,items:l.items.map(({times,previousGroups,requestGroup,legacyRequests,...row})=>row)}),
+    manual:doc.active===REQUESTS?doc.manual:doc.active,active:doc.active,deletedLists:(doc.deletedLists||[]).map(l=>({id:l.id,name:l.name,count:l.items.length,deletedAt:l.deletedAt}))});
   const workCache=new Map();let members;
   const statsFor=async(refs,c)=>{
     if(!refs.some(r=>r.source==='work'))return {};
@@ -200,12 +209,13 @@ export async function lectureDesk({db,library,publicAssignment,user,classes,avai
       const {rows}=await db.query(`SELECT data->>'requestRevision' AS token FROM ${db.table} WHERE id=$1`,[id]);
       if((rows[0]?.token||'0')===url.searchParams.get('requestsSince'))return {unchanged:true};
     }
-    const doc=await db.get(id)||fresh();
+    const doc=separateRequests(await db.get(id)||fresh());
     if(route[2]==='original'){
       const l=doc.lists.find(l=>l.id===url.searchParams.get('list')),row=l?.items.find(q=>q.key===url.searchParams.get('key'));assert(row,'题目已移出',404);
       const {a,q,number}=await resolve(row);return {a,q,number};
     }
     assert(!route[2],'未知的讲评页面',404);
+    if(url.searchParams.get('source')==='manual'&&doc.active===REQUESTS)doc.active=doc.manual;
     if(url.searchParams.has('summary'))return lectureSummary(doc);
     return url.searchParams.get('view')==='paper'?toClient(doc):withStats(doc);
   }
@@ -213,11 +223,12 @@ export async function lectureDesk({db,library,publicAssignment,user,classes,avai
   const b=await readBody();
   let added=0;
   const result=await db.tx(async c=>{
-    const doc=await db.get(id,c)||{id,...fresh()};
+    const doc=separateRequests(await db.get(id,c)||{id,...fresh()});
     assert(b.revision===doc.revision,'题单已在另一处更新，请重新打开',409);
+    if(b.action==='activate'&&b.list===REQUESTS)requestList(doc);
     let entry=['add','replace'].includes(b.action)?(await resolve(b.ref,c)).item:null;
     const list=doc.lists.find(l=>l.id===(b.list||doc.active));assert(list,'讲评单已变化',409);
-    if(b.action==='sort'){assert(['asc','desc'].includes(b.direction),'排序方式无效');entry=await statsFor(list.items,c);}
+    if(b.action==='sort'&&list.id!==REQUESTS){assert(['asc','desc'].includes(b.direction),'排序方式无效');entry=await statsFor(list.items,c);}
     if(b.action==='add-below'){
       assert(lectureLimits.includes(b.limit),'请选择 80%、60%、40% 或 20%');
       const a=await workFor(b.document,c);assert((a.version||1)===b.version,'原作业版本已更新，请重新选题',409);
@@ -226,6 +237,7 @@ export async function lectureDesk({db,library,publicAssignment,user,classes,avai
       entry=sortLectureItems(await Promise.all(picked.map(async r=>(await resolve(r,c)).item)),stats);
       added=entry.filter(q=>!list.items.some(x=>x.key===q.key)).length;
     }
+    if(doc.active===REQUESTS&&list.id!==REQUESTS&&['add','add-below','present'].includes(b.action))doc.active=list.id;
     updateLecture(doc,b,entry);
     await db.put('lecture-desk',doc,c);
     return doc;
