@@ -1,7 +1,7 @@
 import {questionLessonReference} from './lesson-reference.mjs';
 
 export async function classTopicMarks(db,teacher,cls,ids){
-  const sources=await db.classTopicSources(teacher,ids,cls);
+  const sources=(await db.classTopicSources(teacher,ids,cls)).filter(s=>s.student!==db.excludedStudentId);
   const bankIds=new Set();
   for(const s of sources)for(const q of s.refs||[]){
     if(q.libraryQuestionId&&!questionLessonReference(q,s.work).topic)bankIds.add(q.libraryQuestionId);

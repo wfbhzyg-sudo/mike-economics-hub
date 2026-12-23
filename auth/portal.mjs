@@ -6,29 +6,7 @@ import {coreRequest} from './core-request.mjs';
 export async function createPortalAuth(env=process.env){
  const pool=new pg.Pool({connectionString:env.IDENTITY_DATABASE_URL,max:Number(env.IDENTITY_DB_POOL_MAX)||16,connectionTimeoutMillis:10000});
  const auth=sharedAuth({pool,env});await auth.init();
- // Classroom membership remains authoritative in Bookself. Never create a
- // second roster or accept a class ID supplied by the homework browser.
- async function classrooms(user){
-  const teacher=user.role==='teacher';
-  const legacy=teacher
-   ? 'SELECT c.id,c.name,c.code,c.created_at FROM econquest.classes c WHERE c.teacher_id=$1'
-   : "SELECT c.id,c.name,NULL::text AS code,c.created_at FROM econquest.users u JOIN econquest.classes c ON c.id=ANY(u.class_ids) WHERE u.id=$1 AND u.role='student'";
-  const membership=teacher?'c.teacher_id=$1':'p.active AND EXISTS(SELECT 1 FROM econquest.ap_enrollments e WHERE e.class_id=c.id AND e.student_id=$1)';
-  const rows=(await pool.query(`SELECT l.*,m.course,p.name AS "courseName",p.curriculum->'skillDefinitions' AS "courseSkills",p.revision,m.term
-    FROM (${legacy}) l LEFT JOIN econquest.ap_legacy_course m ON m.class_id=l.id LEFT JOIN econquest.ap_courses p ON p.id=m.course
-    UNION ALL SELECT c.id,c.name,NULL,NULL,c.course,p.name,p.curriculum->'skillDefinitions',p.revision,c.term FROM econquest.ap_classes c JOIN econquest.ap_courses p ON p.id=c.course
-    WHERE ${membership} ORDER BY created_at NULLS LAST,name,id`,[user.id])).rows;
-  return rows.map(c=>({id:'bookself-class:'+c.id,name:c.name,source:'bookself',...(c.course?{course:c.course,term:c.term,courseRevision:c.revision,courseName:c.courseName,managed:true,...(Array.isArray(c.courseSkills)?{courseSkills:c.courseSkills}:{})}:{}),...(teacher&&c.code?{invite:c.code}:{})}));
- }
- async function students(user){
-  if(user.role!=='teacher')return [];
-  const rows=(await pool.query(`WITH members AS (
-    SELECT u.id,c.id AS class_id FROM econquest.classes c JOIN econquest.users u ON c.id=ANY(u.class_ids) WHERE c.teacher_id=$1 AND u.role='student'
-    UNION ALL SELECT e.student_id,c.id FROM econquest.ap_classes c JOIN econquest.ap_enrollments e ON e.class_id=c.id WHERE c.teacher_id=$1
-  ) SELECT u.id,u.name,u.username,array_agg(m.class_id ORDER BY m.class_id) AS class_ids FROM members m
-    JOIN econquest.users u ON u.id=m.id GROUP BY u.id ORDER BY u.name,u.id`,[user.id])).rows;
-  return rows.map(u=>({id:'bookself:'+u.id,name:u.name,username:u.username,classIds:u.class_ids.map(id=>'bookself-class:'+id)}));
- }
+ const {excludedStudentId,classrooms,students}=await classroomDirectory(pool,env);
  async function schoolKeys(ids){
   if(!ids.length)return [];
   return (await pool.query("SELECT school_id AS school, 'bookself:'||student_id AS student FROM econquest.ap_student_keys WHERE student_id::text=ANY($1::text[])",[ids.map(id=>id.replace(/^bookself:/,''))])).rows;
@@ -107,5 +85,43 @@ export async function createPortalAuth(env=process.env){
    json(res,{error:'没有这个接口'},404);
   }catch(e){json(res,{error:e.status?e.message:'账号服务暂时不可用，请稍后重试'},e.status||503);}return true;
  }
- return {...auth,platformOwner,classrooms,students,adviserRooms,adviserStudents,roomAdviser,reviewClasses,reviewMembers,schoolKeys,reportAccess,handle,close:()=>pool.end()};
+ return {...auth,excludedStudentId,platformOwner,classrooms,students,adviserRooms,adviserStudents,roomAdviser,reviewClasses,reviewMembers,schoolKeys,reportAccess,handle,close:()=>pool.end()};
+}
+
+// Separate from SSO setup so membership and scope can also be verified read-only.
+export async function classroomDirectory(pool,env){
+ // Optional deployment policy. Match a pinned identity, never a username prefix.
+ const owner=env.HOMEWORK_OWNER_UNIVERSAL_ID||env.HOMEWORK_OWNER_BOOKSELF_ID;
+ const installed=owner && (await pool.query("SELECT to_regclass('portal_sso.trial_account') AS policy")).rows[0].policy;
+ const trial=installed && (await pool.query(`SELECT u.id FROM portal_sso.trial_account a
+    JOIN econquest.users u ON u.id=a.student_id AND u.teacher_id=a.owner_id
+    WHERE a.owner_id::text=$1 AND u.role='student' AND u.username='trial'`,[owner])).rows[0]?.id;
+ const excludedStudentId=trial?'bookself:'+trial:null;
+ // Read current class grants for the test session only. Core remains the
+ // authority for teachers, official seats and all ordinary student enrollments.
+ async function classrooms(user){
+  const teacher=user.role==='teacher';
+  const testing=!teacher && !!trial && user.role==='student' && user.id===trial && user.username==='trial' && user.teacher_id===owner;
+  const extra=testing?' OR EXISTS(SELECT FROM portal_sso.trial_classes g WHERE g.student_id=$1 AND g.legacy_id=c.id)':'';
+  const legacy=teacher
+   ? 'SELECT c.id,c.name,c.code,c.created_at FROM econquest.classes c WHERE c.teacher_id=$1'
+   : `SELECT c.id,c.name,NULL::text AS code,c.created_at FROM econquest.users u JOIN econquest.classes c ON (c.id=ANY(u.class_ids)${extra}) WHERE u.id=$1 AND u.role='student'`;
+  const managed=testing?' OR EXISTS(SELECT FROM portal_sso.trial_classes g WHERE g.student_id=$1 AND g.managed_id=c.id)':'';
+  const membership=teacher?'c.teacher_id=$1':`p.active AND (EXISTS(SELECT 1 FROM econquest.ap_enrollments e WHERE e.class_id=c.id AND e.student_id=$1)${managed})`;
+  const rows=(await pool.query(`SELECT l.*,m.course,p.name AS "courseName",p.curriculum->'skillDefinitions' AS "courseSkills",p.revision,m.term
+    FROM (${legacy}) l LEFT JOIN econquest.ap_legacy_course m ON m.class_id=l.id LEFT JOIN econquest.ap_courses p ON p.id=m.course
+    UNION ALL SELECT c.id,c.name,NULL,NULL,c.course,p.name,p.curriculum->'skillDefinitions',p.revision,c.term FROM econquest.ap_classes c JOIN econquest.ap_courses p ON p.id=c.course
+    WHERE ${membership} ORDER BY created_at NULLS LAST,name,id`,[user.id])).rows;
+  return rows.map(c=>({id:'bookself-class:'+c.id,name:c.name,source:'bookself',...(c.course?{course:c.course,term:c.term,courseRevision:c.revision,courseName:c.courseName,managed:true,...(Array.isArray(c.courseSkills)?{courseSkills:c.courseSkills}:{})}:{}),...(teacher&&c.code?{invite:c.code}:{})}));
+ }
+ async function students(user){
+  if(user.role!=='teacher')return [];
+  const rows=(await pool.query(`WITH members AS (
+    SELECT u.id,c.id AS class_id FROM econquest.classes c JOIN econquest.users u ON c.id=ANY(u.class_ids) WHERE c.teacher_id=$1 AND u.role='student'
+    UNION ALL SELECT e.student_id,c.id FROM econquest.ap_classes c JOIN econquest.ap_enrollments e ON e.class_id=c.id WHERE c.teacher_id=$1
+  ) SELECT u.id,u.name,u.username,array_agg(m.class_id ORDER BY m.class_id) AS class_ids FROM members m
+    JOIN econquest.users u ON u.id=m.id GROUP BY u.id ORDER BY u.name,u.id`,[user.id])).rows;
+  return rows.filter(u=>u.id!==trial).map(u=>({id:'bookself:'+u.id,name:u.name,username:u.username,classIds:u.class_ids.map(id=>'bookself-class:'+id)}));
+ }
+ return {excludedStudentId,classrooms,students};
 }

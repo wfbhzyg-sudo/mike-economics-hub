@@ -1,3 +1,4 @@
+import {gradedWork} from './roster.mjs';
 import {requireStudent} from './validation.mjs';
 import {compactMistakeRequest,readLearningSources,mistakeView} from './mistakes-query.mjs';
 import {applyRecovery,attachReview} from './correction-review.mjs';
@@ -34,7 +35,8 @@ export async function learningSummary({user,url,db,accessibleWork,availableClass
     readLearningSources({user,db,accessibleWork,availableClasses,correctionReview,book,compact}),
     url.searchParams.get('view')==='home'?undefined:reviewTotals(db,user,url)
   ]);
-  const {work,classes,reviews,privateDrafts,notes,links,attempts,reports}=sources;
+  const {classes,reviews,privateDrafts,notes,links,attempts,reports}=sources;
+  const work=user.role==='teacher'?gradedWork(sources.work,db.excludedStudentId):sources.work;
   const submissions=applyRecovery(work.submissions,reviews,work.assignments);
   const grades=new Map(submissions.map(s=>[s.id,s.publishedGrade]));
   const reviewMap=new Map(reviews.map(r=>[JSON.stringify([r.submissionId,r.questionId]),r]));

@@ -8,7 +8,15 @@ const assignedClasses=(assigned,member=[])=>assigned.filter(id=>member.some(c=>k
 export function captureRecipients(classIds, students, at = new Date().toISOString(), individualRecipients) {
   return { at, classIds: [...classIds], students: students.filter(u => audienceClasses({classIds,individualRecipients},u).length).map(u => ({id:u.id,name:u.name,username:u.username || '',classIds:audienceClasses({classIds,individualRecipients},u)})) };
 }
-export function assignmentRoster(assignment, students, submissions) {
+// Historical snapshots may reintroduce a test identity after roster filtering.
+// Keep all real historical students, including those who changed classes.
+export function gradedWork(work, excludedId) {
+  if(!excludedId)return work;
+  return {...work,submissions:work.submissions.filter(s=>s.studentId!==excludedId),
+    assignments:work.assignments.map(a=>a.recipients?.students?.some(s=>s.id===excludedId)
+      ? {...a,recipients:{...a.recipients,students:a.recipients.students.filter(s=>s.id!==excludedId)}} : a)};
+}
+export function assignmentRoster(assignment, students, submissions, excludedId) {
   const offline=Boolean(assignment.offline||assignment.format==='score');
   const attempts = new Map(), published = new Map(), active = new Map(students.map(u => [u.id,u]));
   for (const s of submissions) if(s.assignmentId===assignment.id && s.status!=='draft') {
@@ -22,6 +30,7 @@ export function assignmentRoster(assignment, students, submissions) {
   for(const u of students)if(audienceClasses(assignment,u).length)expected.set(u.id,u);
   const people=new Map(expected);
   for(const [id,s] of new Map([...published,...attempts]))if(!people.has(id))people.set(id,{id,name:active.get(id)?.name||s.studentName||'学生',classIds:s.classIds||[],historical:true});
+  if(excludedId){expected.delete(excludedId);people.delete(excludedId);}
   const rows=[...people.values()].map(person=>{
     const effective=published.get(person.id),submission=offline&&!attempts.get(person.id)?.offlineMakeup?effective:attempts.get(person.id),u=active.get(person.id)||person;
     const hasGrade=effective?.publishedGrade?.total!=null;

@@ -20,6 +20,7 @@ const num = value => Math.round(value * 10) / 10;
 
 export async function readStudentReport({db, teacherId, query, availableClasses, availableStudents, correctionReview, personal=false, chaptersOnly=false, summaryOnly=false, at = new Date()}) {
   const id = query.get('student'), scope = classKey(query.get('class')), unit = query.get('unit') || '';
+  assert(personal||id!==db.excludedStudentId,'找不到此档案',404);
   const period = query.get('period') || 'all', assignmentId = query.get('assignment') || '';
   assert(id && id.length <= 200 && unit.length <= 120 && assignmentId.length <= 200 && PERIODS.some(([p]) => p === period),'学生或筛选条件无效');
   const classes = await availableClasses();
@@ -59,7 +60,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
       .filter(cell=>cell.status==='graded'&&assignmentCourse(cell.assignment,classes)===wanted);
     return {courses:[{course:wanted,cells:graded,graded:graded.length,average:graded.length?gradeSummary(graded.map(c=>c.record)).average:null}]};
   }
-  const [reviews,notes,bank,published,mocks,units,examRows,currentRows,homeroom] = await Promise.all([
+  const [reviews,notes,bank,published,mocks,units,allExams,allScores,homeroom] = await Promise.all([
     correctionReview.reviews(personal?{studentId:id}:{teacherId,studentId:id}),
     db.find('mistake-note',{studentId:id,assignmentId:[...ids]}),
     db.reportQuestionRefs(raw.flatMap(s => (s.rubricSnapshot || []).map(q => q.libraryQuestionId).filter(Boolean))),
@@ -69,6 +70,8 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
     chaptersOnly ? [] : db.reportCurrentRows(classWorks.map(a=>a.id)),
     chaptersOnly ? null : db.get('homeroom:'+id),
   ]);
+  const include=row=>row.person!==db.excludedStudentId;
+  const examRows=allExams.filter(include),currentRows=allScores.filter(include);
   const bankById=new Map(bank.map(q=>[q.id,q]));
   const submissions = applyRecovery(raw,reviews,assignments);
   const grades = new Map(submissions.map(s => [s.id,s.publishedGrade]));

@@ -98,6 +98,7 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
       for (const task of tasks) {
         const members=new Set(current.get(classKey(task.classId)));
         for (const student of originals.get(task.id+':roster')||[]) members.add(student.id);
+        members.delete(db.excludedStudentId);
         totals.set(task.id,members.size);
         for (const id of members) {
           attempts.push(originalId(task,id));
@@ -137,6 +138,7 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
       const original=await db.get(task.id+':roster');
       const roster=new Map((original?.students||[]).map(s=>[s.id,s]));
       for(const member of members)roster.set(member.id,member);
+      roster.delete(db.excludedStudentId);
       const ids=[...roster.keys()].map(id=>originalId(task,id));
       const progress=await db.mockProgress(ids.concat(Object.values(task.retakes||{})));
       const byId=new Map(progress.map(p=>[p.id,p]));

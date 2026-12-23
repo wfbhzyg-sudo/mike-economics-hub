@@ -48,7 +48,7 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
       return marks.get(p.id);
     };
     for(const a of assignments){
-      const roster=assignmentRoster(a,students,submissionsByWork.get(a.id)||[]);
+      const roster=assignmentRoster(a,students,submissionsByWork.get(a.id)||[],db.excludedStudentId);
       const {rows}=roster,exam=columns.get(a.id);
       if(exam)showRosterMakeups(a,roster,exam.examPapers,exam.examPapers.slice(1).flatMap(sourceMarks));
       summaries[a.id]=exam?rosterCounts(rows,a.offline||a.format==='score'):roster.counts;
@@ -144,7 +144,7 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
       ]);
       const key=id=>String(id).replace(/^bookself-class:/,'');
       const assigned=a.classIds.map(id=>({id,name:classes.find(c=>key(c.id)===key(id))?.name||'历史班级'}));
-      const recovered=applyRecovery(submissions,reviews,[a]),roster=assignmentRoster(a,students,recovered);
+      const recovered=applyRecovery(submissions,reviews,[a]),roster=assignmentRoster(a,students,recovered,db.excludedStudentId);
       if(paperEntries){
         const groups=new Map();
         for(const s of submissions){if(!groups.has(s.studentId))groups.set(s.studentId,[]);groups.get(s.studentId).push(s);}
