@@ -133,6 +133,18 @@ export const subjects = [
   {id:'english-lang', bookself:'ap-english-language', label:'AP 英语语言', short:'英语语言', full:'AP 英语语言与写作', english:'AP Lang', aliases:['english language','ap english language','english language and composition','ap英语语言','语言与写作'], units:9,
    unitLabels:['修辞基础与立场','受众策略与证据组织','论证视角与论据推进','引言、结论与论证展开','行文连贯与修辞措辞','立场微调与多源视角','复杂论证与限定修饰','语体风格与句法修辞','综合平衡与深度立论'],
    skills:englishLangSkills, family:'english', apReference:true, tone:'purple'},
+  {id:'english-lit', bookself:'ap-english-literature', label:'AP 英语文学', short:'英语文学', full:'AP 英语文学与写作', english:'AP Lit',
+   aliases:['english literature','ap english literature','english literature and composition','ap英语文学','英国文学与写作'], units:9,
+   unitLabels:['短篇小说 I','诗歌 I','长篇小说与戏剧 I','短篇小说 II','诗歌 II','长篇小说与戏剧 II','短篇小说 III','诗歌 III','长篇小说与戏剧 III'],
+   skills:[
+    {id:1,name:'人物',english:'Character',choice:true,practice:'用人物的言行和选择解释其动机。'},
+    {id:2,name:'背景',english:'Setting',choice:true,practice:'分析时间、地点与社会环境对情节的影响。'},
+    {id:3,name:'结构',english:'Structure',choice:true,practice:'分析结构、顺序和转折如何塑造意义。'},
+    {id:4,name:'叙述视角',english:'Narration',choice:true,practice:'辨析叙述者的立场及其对读者的影响。'},
+    {id:5,name:'措辞与意象',english:'Words and Images',choice:true,practice:'结合语境说明措辞和意象的作用。'},
+    {id:6,name:'比喻与象征',english:'Comparison and Symbolism',choice:true,practice:'解释比喻、象征或对照如何传达主题。'},
+    {id:7,name:'文学论证',english:'Literary Argumentation',choice:false,practice:'结合具体文本证据展开文学论证。'}
+   ], family:'english', apReference:true, tone:'purple'},
   {id:'art-history', bookself:'ap-art-history', label:'AP 艺术史', short:'艺术史', full:'AP 艺术史', english:'AP Art Hist', aliases:['art history','ap art history','ap艺术史'], units:10,
    unitLabels:['全球史前艺术（前30000–前500）','古代地中海艺术（前3500–300）','早期欧洲与殖民时期美洲（200–1750）','近现代欧美艺术（1750–1980）','美洲原住民艺术（前1000–1980）','非洲艺术（1100–1980）','西亚与中亚艺术（前500–1980）','南亚、东亚与东南亚艺术（前300–1980）','太平洋艺术（700–1980）','全球当代艺术（1980至今）'],
    skills:historySkills, family:'arts', apReference:true, tone:'purple'},
