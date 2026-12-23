@@ -1,3 +1,4 @@
+import {classCoach,pilotClasses} from './tutor-class.mjs';
 import {drill,drillImage,practicing} from './tutor-practice.mjs';
 import {memoryScope,loadMemory,memoryView,coaching,studyTip,setMemory,remember} from './tutor-memory.mjs';
 import {conceptNote,economicsCheck} from './companion-economics.mjs';
@@ -85,7 +86,7 @@ function approvedExcerpt(review,draft){
  return excerpt;
 }
 export function companionSystem(user){return COMPANION_SYSTEM+'\n'+(user.role==='student'?STUDENT_TUTOR:'当前账户已由服务器验证为教师。可直接讨论经济概念与教学设计，但不声称读取私有答案或执行操作。');}
-export function createCompanion({db,decrypt,files,callModel=deepseek}){
+export function createCompanion({db,decrypt,files,canTeach,rate,callModel=deepseek}){
  const subscribe=mockEvents(db);
  // Timed assigned assessments retain server-side protection across tabs.
  async function locked(user,assessment){
@@ -97,7 +98,7 @@ export function createCompanion({db,decrypt,files,callModel=deepseek}){
    }
    return false;
  }
- return async({req,res,route,method,user,body,json,csrf,availableClasses})=>{
+ return async({req,res,route,method,user,body,json,csrf,availableClasses,availableStudents})=>{
  if(route[0]!=='companion')return false;assert(['GET','POST','DELETE'].includes(method),'不支持的操作',405);
  if(route[1]==='exam-policy'&&method==='GET'){
    json(res,{student:user.role==='student',scopes:await mockScopes(db,user)});return true;
@@ -137,6 +138,14 @@ export function createCompanion({db,decrypt,files,callModel=deepseek}){
  await requireAssistant(db,user);
  if(route[1]==='settings'){assert(user.role==='teacher'&&user.canManageGrading!==false,'仅批改管理员可操作',403);const current=await db.get('chat-settings')||{id:'chat-settings',studentDaily:40,teacherDaily:200};if(method==='GET'){json(res,current);return true;}const b=await body(req);current.studentDaily=Math.max(1,Math.min(200,Number(b.studentDaily)||40));current.teacherDaily=Math.max(1,Math.min(1000,Number(b.teacherDaily)||200));await db.put('settings',current);json(res,current);return true;}
  const params=new URL(req.url||'/','http://local').searchParams;
+ if(route[1]==='class-coach'){
+   assert(method==='GET'&&route.length===2,'不支持的操作',405);
+   assert(user.role==='teacher','仅任课教师可查看',403);
+   rate?.(req,'class-coach',40,user.id);
+   res.setHeader('Cache-Control','private, no-store');
+   const value=await classCoach({db,user,availableClasses,availableStudents,canTeach,classId:params.get('classId')});
+   json(res,value);return true;
+ }
  const b=method==='POST'?await body(req,800000):{};
  const assessment=b.assessment||params.get('assessment')||'';
  const course=await companionCourse({user,db,availableClasses,assessment,requested:b.course||params.get('course'),questionId:b.questionId,libraryTopic:b.libraryTopic});
@@ -195,7 +204,7 @@ export function createCompanion({db,decrypt,files,callModel=deepseek}){
    assert(!await locked(user,assessment),'测验期间暂不开放学情记忆',423);
    json(res,view);return true;
  }
- if(method==='GET'){const sessions=(await db.find('chat-archive',{userId:user.id})).filter(s=>(s.courseId||'')===courseId&&Date.now()-Date.parse(s.updatedAt)<30*86400000).slice(0,20).map(s=>({id:s.id,title:s.title,updatedAt:s.updatedAt}));let chosen=history;if(route[1]){chosen=await db.get(route[1]);assert(chosen?.userId===user.id&&(chosen.courseId||'')===courseId&&chosen.id.startsWith('chat-archive:'),'未找到对话',404);}json(res,{...(memory&&!active?{memoryAvailable:true}:{}),profile:profileView(await readProfile(),user.role),course:course?{id:courseId,name:course.name}:null,messages:active?[]:await visible(chosen.messages),mode:active?'exam':'learning',sessions:active?[]:sessions});return true;}
+ if(method==='GET'){const sessions=(await db.find('chat-archive',{userId:user.id})).filter(s=>(s.courseId||'')===courseId&&Date.now()-Date.parse(s.updatedAt)<30*86400000).slice(0,20).map(s=>({id:s.id,title:s.title,updatedAt:s.updatedAt}));let chosen=history;if(route[1]){chosen=await db.get(route[1]);assert(chosen?.userId===user.id&&(chosen.courseId||'')===courseId&&chosen.id.startsWith('chat-archive:'),'未找到对话',404);}json(res,{...(user.role==='teacher'&&availableClasses&&!route[1]?{coachClasses:pilotClasses(user,await availableClasses())}:{}),...(memory&&!active?{memoryAvailable:true}:{}),profile:profileView(await readProfile(),user.role),course:course?{id:courseId,name:course.name}:null,messages:active?[]:await visible(chosen.messages),mode:active?'exam':'learning',sessions:active?[]:sessions});return true;}
  if(method==='DELETE'){await db.remove(historyId);json(res,{ok:true});return true;}
 
  if(b.action==='new'){await db.tx(async c=>{const old=await db.get(historyId,c);if(old?.messages?.length)await db.put('chat-archive',{...old,id:'chat-archive:'+id(),title:old.messages.find(m=>m.role==='user')?.content.slice(0,30)||'历史对话'},c);await db.put('chat-history',{id:historyId,userId:user.id,courseId,messages:[],updatedAt:now()},c)});json(res,{ok:true});return true;}

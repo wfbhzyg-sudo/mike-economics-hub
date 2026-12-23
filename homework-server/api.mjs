@@ -376,7 +376,7 @@ export async function createHomework({externalAuth} = {}) {
     return rows.map(s=>grades.has(s.id)?{...s,publishedGrade:grades.get(s.id)}:s);
   }
   const mcq=createMCQ({db,files,decrypt,requireAssignment,queueGrade,effectiveZeros});
-  const companion=createCompanion({db,decrypt,files});
+  const companion=createCompanion({db,decrypt,files,canTeach:library.canTeach,rate});
   // Only identical, authorized downloads share work. Nothing is persisted.
   const activePapers = new Map();
   const waitingPapers = [];

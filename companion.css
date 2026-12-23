@@ -177,3 +177,14 @@
 .mike-chat .mike-drill [data-check]{width:100%}
 .mike-chat .mike-drill [data-check]:disabled{opacity:.55}
 .mike-drill [role=alert]{color:#963b22}
+
+.mike-chat .mike-class-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:8px 0}
+.mike-chat .mike-class-picker select{min-width:0;width:100%;min-height:44px;font:inherit;border:1px solid #b3c6c4;background:white;color:#173d53;border-radius:10px;padding:0 8px;text-overflow:ellipsis}
+.mike-coach summary{box-sizing:border-box;min-height:44px;line-height:1.5;padding:11px 8px;color:#194738;font-weight:600;cursor:pointer}
+.mike-coach details{background:#edf6f2;border-radius:10px;margin-top:9px;padding:0 4px}
+.mike-coach details p{padding:0 8px 12px}
+.mike-chat .mike-coach details button{display:block;overflow:auto;width:100%;background:white;padding:4px;white-space:normal}
+.mike-chat .mike-coach details img{display:block;width:100%;height:auto}
+.mike-chat .mike-coach .enlarged img{width:200%;max-width:none}
+.mike-chat .mike-coach article strong{display:block;margin-top:10px;color:#173d53}
+.mike-chat .mike-coach .mike-discussion{font-size:15px;line-height:1.6;margin:10px 0;color:#173d53}

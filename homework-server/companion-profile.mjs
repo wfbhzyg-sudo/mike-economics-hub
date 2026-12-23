@@ -1,5 +1,9 @@
 // Newest first. Roles determine which illustrated improvements each reader sees.
 export const releases = [{
+  id:'2026-12-23-class-coach',date:'2026-12-23',title:'班级教学建议',
+  items:[{audience:'teacher',art:'book',title:'班级诊断',text:'在 Mike 中选择「班级诊断」，查看本班反复出错的章节、教学建议与练习题。仅供备课，不会布置作业。'},
+    {audience:'student',art:'book',title:'班级汇总',text:'开启学情记忆时，任课教师可查看班级汇总。多人问过的章节可提示教师讲解，不显示个人提问或聊天内容。'}]
+},{
   id:'2026-12-23-companion-practice',date:'2026-12-23',title:'针对练习',
   items:[{audience:'student',art:'book',title:'按薄弱点练一题',text:'在 AP 微观和宏观经济学中，打开 Mike 查看建议，点击「练一题」完成不计分自测。作答后建议会更新。'}]
 },{

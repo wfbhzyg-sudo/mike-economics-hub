@@ -1,5 +1,6 @@
 // Server-only teaching excerpts. Indexed against the released student handout
 // (content digest + page range), Bookself chapter and interactive deck, not the keys.
+import {discussion} from './economics-discussion.mjs';
 import readings from './economics-readings.json' with {type:'json'};
 import {topicLesson} from './lesson-content.mjs';
 
@@ -32,7 +33,7 @@ export function economicsTopics(course){
     const keywords=[lesson.titleEn,title,...(aliases[course][id]||[])];
     const locations={handout:'学生教材 · 第 '+[...new Set(source.pages)].join('–')+' 页',
       slides:'互动课件 · 第 '+source.slide+' 页',bookself:'Bookself · '+source.chapter,focus:'学习重点',definitions:'核心术语'};
-    return {unit,id,title,terms,keywords,tags,locations,materials(topic,resources,practice){
+    return {unit,id,title,terms,keywords,tags,locations,discussion:discussion[course]?.[id],materials(topic,resources,practice){
       const data={};
       const available=kind=>resources.filter(r=>r.kind===kind&&r.audience==='class'&&(!r.topicId||r.topicId===id));
       const textbook=available('textbook').some(r=>['course-file-'+book,'unit2-file-'+book].includes(r.fileId));

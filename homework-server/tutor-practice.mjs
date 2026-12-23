@@ -11,9 +11,9 @@ const current=(s,scope)=>s?.roster===scope.roster&&s.enabled!==false;
 const pending=(s,scope)=>current(s,scope)?(s.pending||[]).filter(p=>Date.parse(p.at)>Date.now()-lifetime):[];
 export const practicing=(s,scope)=>pending(s,scope).length>0;
 const changed='练习已更新，请返回学情记忆重新选题。';
-const imagesOK=f=>f&&!f.deletedAt&&['library','question'].includes(f.purpose)&&/^image\/(?:png|jpeg|webp)$/.test(f.mime);
+export const imagesOK=f=>f&&!f.deletedAt&&['library','question'].includes(f.purpose)&&/^image\/(?:png|jpeg|webp)$/.test(f.mime);
 const revision=q=>hash(JSON.stringify([q.version||1,q.answer,optionLabels(q),q.questionImages,q.topic,q.skill]));
-const tags=q=>[q.libraryQuestionId||q.id,q.canonicalQuestionId,q.duplicateOf,
+export const tags=q=>[q.libraryQuestionId||q.id,q.canonicalQuestionId,q.duplicateOf,
  q.source&&q.number&&fingerprint(q),...(q.questionImages||[]).map(x=>'image:'+x)].filter(Boolean);
 
 // Exclude even scheduled work and unopened assigned pools. Only identity fields
