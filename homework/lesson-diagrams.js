@@ -2,6 +2,9 @@
 // Geometry verified via headless browser getBBox() to guarantee zero box or viewBox text overflow.
 import {formatEconText} from './latex-math.js';
 import {IGCSE_TOPIC_MODELS, igcseStimulusFigure} from './igcse-diagrams.js';
+import {PSYCH_TOPIC_MODELS, psychStimulusFigure} from './psych-diagrams.js';
+import {CHEM_TOPIC_MODELS, chemStimulusFigure} from './chem-diagrams.js';
+import {APES_TOPIC_MODELS, apesStimulusFigure} from './apes-diagrams.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -852,11 +855,19 @@ const TOPIC_MODELS = {
     txt(400, 58, 'S€', C.teal, 12) + txt(370, 196, 'D€₁', C.slate, 11) + txt(430, 182, 'D€₂', C.blue, 11.5)
   ),
   ...IGCSE_TOPIC_MODELS,
+  ...PSYCH_TOPIC_MODELS,
+  ...CHEM_TOPIC_MODELS,
+  ...APES_TOPIC_MODELS,
 };
 
 // Exact quantitative & graphical stimulus figures referenced by item.figure in MCQs.
 export function stimulusFigure(key) {
-  if (typeof key === 'string' && key.startsWith('igcse-fig-')) return igcseStimulusFigure(key);
+  if (typeof key === 'string') {
+    if (key.startsWith('igcse-fig-')) return igcseStimulusFigure(key);
+    if (key.startsWith('psych-fig-')) return psychStimulusFigure(key);
+    if (key.startsWith('chem-fig-')) return chemStimulusFigure(key);
+    if (key.startsWith('apes-fig-')) return apesStimulusFigure(key);
+  }
   switch (key) {
     case 'market-surplus':
       return svgWrap(420, 232, 'Linear supply starts at $2 and demand starts at $10. They intersect at quantity 8 and price $6.',

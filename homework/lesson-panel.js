@@ -29,10 +29,39 @@ export function focusMarkup(focus, {canPin = false} = {}) {
   const highlightPrimary = (value = '') => formatEconText(value, {primaryTerm});
   const fmt = (value = '') => formatEconText(value);
   const ruleSplit = focus.rule ? splitBilingualRule(focus.rule) : null;
-  const isIgcse = focus.curriculum === 'cie-0455';
-  const principleEyebrow = isIgcse ? 'CIE 0455 核心原理 · Core Principle' : 'CED 核心定律 · Core Principle';
-  const applyHeading = isIgcse ? 'Paper 1 &amp; Paper 2 解题步骤与评价框架 · Exam Technique' : '标准化解题步骤与实战应用 · How to Apply It';
-  const pitfallHeading = isIgcse ? 'CIE 0455 高频易错点与失分陷阱 · Common Pitfalls' : 'AP 高频易错点与概念辨析 · Common Pitfalls';
+  const CURRICULUM_LABELS = {
+    'cie-0455': {
+      termsHeading: '核心经济关键词中英对照 · Key Terms',
+      principleEyebrow: 'CIE 0455 核心原理 · Core Principle',
+      applyHeading: 'Paper 1 &amp; Paper 2 解题步骤与评价框架 · Exam Technique',
+      pitfallHeading: 'CIE 0455 高频易错点与失分陷阱 · Common Pitfalls',
+    },
+    'ap-psych': {
+      termsHeading: '核心心理学关键词中英对照 · Key Terms',
+      principleEyebrow: 'AP Psychology CED 核心原理 · Core Principle',
+      applyHeading: 'AAQ / EBQ 与选择题解题步骤 · Exam Technique',
+      pitfallHeading: 'AP Psychology 高频易错点与概念辨析 · Common Pitfalls',
+    },
+    'ap-chem': {
+      termsHeading: '核心化学关键词中英对照 · Key Terms',
+      principleEyebrow: 'AP Chemistry CED 核心原理 · Core Principle',
+      applyHeading: 'AP Chemistry FRQ 与定量解题步骤 · Exam Technique',
+      pitfallHeading: 'AP Chemistry 高频易错点与概念辨析 · Common Pitfalls',
+    },
+    'ap-apes': {
+      termsHeading: '核心环境科学关键词中英对照 · Key Terms',
+      principleEyebrow: 'AP Environmental Science CED 核心原理 · Core Principle',
+      applyHeading: 'APES FRQ 与环境问题解题步骤 · Exam Technique',
+      pitfallHeading: 'APES 高频易错点与概念辨析 · Common Pitfalls',
+    },
+  };
+  const labels = CURRICULUM_LABELS[focus.curriculum] || {
+    termsHeading: '核心经济关键词中英对照 · Key Terms',
+    principleEyebrow: 'CED 核心定律 · Core Principle',
+    applyHeading: '标准化解题步骤与实战应用 · How to Apply It',
+    pitfallHeading: 'AP 高频易错点与概念辨析 · Common Pitfalls',
+  };
+  const {termsHeading, principleEyebrow, applyHeading, pitfallHeading} = labels;
 
   const hasRichGuide = Boolean(focus.titleZh || formulas.length || mechanisms.length || focus.diagram);
   const jumpItems = [
@@ -62,7 +91,7 @@ export function focusMarkup(focus, {canPin = false} = {}) {
     </section>` : ''}
 
     ${terms.length ? `<section id="focus-terms" class="lf-section lf-terms-section" tabindex="-1">
-      <div class="lf-section-head"><span class="lf-section-num">02</span><h2>核心经济关键词中英对照 · Key Terms</h2></div>
+      <div class="lf-section-head"><span class="lf-section-num">02</span><h2>${termsHeading}</h2></div>
       ${terms.some(t => t[2]) ? `<div class="lf-glossary-grid">${terms.map(([term, zh, def]) =>
         `<div class="lf-glossary-item">
           <div class="lf-glossary-term"><strong lang="en"><u>${escape(term)}</u></strong><span class="lf-glossary-zh" lang="zh-CN">${escape(zh)}</span></div>

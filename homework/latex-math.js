@@ -5,26 +5,28 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, ch =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
 const SYMBOLS = {
-  alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', theta: 'θ',
-  lambda: 'λ', mu: 'μ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ',
-  Delta: 'Δ', Sigma: 'Σ', Pi: 'Π', Omega: 'Ω',
-  times: '×', div: '÷', cdot: '·', pm: '±', mp: '∓', ast: '∗',
+  alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', eta: 'η', theta: 'θ',
+  kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ',
+  phi: 'φ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+  Delta: 'Δ', Gamma: 'Γ', Sigma: 'Σ', Pi: 'Π', Omega: 'Ω',
+  circ: '°', degree: '°',
+  times: '×', div: '÷', cdot: '·', pm: '±', mp: '∓', ast: '∗', land: '∧', lor: '∨',
   approx: '≈', equiv: '≡', neq: '≠', ne: '≠', le: '≤', leq: '≤', ge: '≥', geq: '≥',
-  ll: '≪', gg: '≫', subset: '⊂', subseteq: '⊆', in: '∈', propto: '∝',
-  to: '→', rightarrow: '→', leftarrow: '←', leftrightarrow: '↔',
+  ll: '≪', gg: '≫', subset: '⊂', subseteq: '⊆', in: '∈', notin: '∉', propto: '∝',
+  to: '→', rightarrow: '→', leftarrow: '←', leftrightarrow: '↔', rightleftharpoons: '⇌',
   longrightarrow: '⟶', longleftarrow: '⟵', longleftrightarrow: '⟷',
-  Rightarrow: '⟹', Longrightarrow: '⟹', implies: '⟹',
+  Rightarrow: '⟹', Longrightarrow: '⟹', implies: '⟹', nRightarrow: '⇏', nrightarrow: '↛',
   Leftarrow: '⟸', Longleftarrow: '⟸',
   Leftrightarrow: '⟺', Longleftrightarrow: '⟺', iff: '⟺', mapsto: '↦',
   uparrow: '↑', downarrow: '↓', upuparrows: '↑↑', downdownarrows: '↓↓',
-  infty: '∞', partial: '∂', forall: '∀', exists: '∃',
+  infty: '∞', partial: '∂', nabla: '∇', forall: '∀', exists: '∃',
   dots: '…', ldots: '…', cdots: '⋯',
-  sum: '∑', prod: '∏',
+  sum: '∑', prod: '∏', int: '∫',
 };
 
 const OPERATORS = new Set([
   '+', '-', '−', '=', '≠', '<', '>', '≤', '≥', '≈', '≡', '±', '∓',
-  '×', '÷', '·', '→', '←', '↔', '⟶', '⟵', '⟷', '⟹', '⟸', '⟺', '↦',
+  '×', '÷', '·', '→', '←', '↔', '⇌', '⟶', '⟵', '⟷', '⟹', '⟸', '⟺', '↦',
   '↑', '↓', '↑↑', '↓↓', '⊂', '⊆', '∈', '∝', ',', ';', ':', '!', '?', '/', '|', '‖',
 ]);
 
@@ -51,6 +53,20 @@ const ECON_IDENTS = new Set([
   'HDI','GNI','NMW','FOP','MNC','MNCs','PC','EC','SC','PB','EB','SB','FC','VC','VAT','GST',
   'ATR','Gini','Area','Tax','Rev','Profit','Loss','Income','Wealth',
   'max','min','Max','Min',
+  // AP Chemistry upright symbols & units
+  'pH','pOH','pKa','pKb','pKw','Ka','Kb','Kw','Ksp','Kp','Kc','Keq','EMF','STP',
+  'VSEPR','IMF','IMFs','PES','IE','EN','EA','BE','KE','PE','RMS','Rate','rate',
+  'mol','atm','torr','mmHg','cal','kcal','kJ','nm','pm','amu','aq','ln','log','exp',
+  // AP Psychology upright symbols
+  'CNS','PNS','ANS','SNS','PSNS','LTP','REM','NREM','EEG','fMRI','PET','CT','MRI',
+  'IQ','SD','SEM','df','APA','IRB','DSM','OCD','PTSD','MDD','GAD','ADHD','ASD',
+  'CBT','ECT','TMS','SSRI','SSRIs','GAS','UCS','UCR','CS','CR','NS','STM','LTM','WM','JND','SDT','IV','DV','AAQ','EBQ',
+  // AP Environmental Science upright symbols
+  'GPP','NPP','BOD','DO','TFR','CBR','CDR','IMR','RLF','RNI','ZPG',
+  'CFC','CFCs','HCFC','HFC','NOx','SOx','VOC','VOCs','PAN','PANs','PM','AQI',
+  'POP','POPs','PCB','PCBs','DDT','BPA','PFAS','LD50','ED50','IPM','GMO','GMOs',
+  'CAFO','CAFOs','MSW','EIS','EPA','CITES','ESA','CERCLA','RCRA','CAA','CWA','SDWA',
+  'NAAQS','LEED','PV','CHP','EROI','kWh','MW','GW','ppm','ppb','ppt','ha',
 ]);
 
 function readBraced(src, pos) {
@@ -102,7 +118,7 @@ function tokenizeAndBuild(src) {
         else sup = parseGroup(arg);
         while (i < src.length && src[i] === ' ') i++;
       }
-      const isBigOp = base === '<mo>∑</mo>' || base === '<mo>∏</mo>';
+      const isBigOp = base === '<mo>∑</mo>' || base === '<mo>∏</mo>' || base.startsWith('<munder accentunder="true">');
       if (sub !== null && sup !== null) {
         pushAtom(isBigOp ? `<munderover>${base}${sub}${sup}</munderover>` : `<msubsup>${base}${sub}${sup}</msubsup>`);
       } else if (sub !== null) {
@@ -143,6 +159,48 @@ function tokenizeAndBuild(src) {
       const cmd = src.slice(i + 1, end);
       i = end;
 
+      if (cmd === 'not') {
+        while (i < src.length && src[i] === ' ') i++;
+        let negSym = '≠';
+        if (src[i] === '=') {
+          negSym = '≠';
+          i++;
+        } else if (src[i] === '\\') {
+          let ne = i + 1;
+          while (ne < src.length && /[A-Za-z]/.test(src[ne])) ne++;
+          const ncmd = src.slice(i + 1, ne);
+          i = ne;
+          if (['Rightarrow', 'Longrightarrow', 'implies'].includes(ncmd)) negSym = '⇏';
+          else if (['rightarrow', 'longrightarrow', 'to'].includes(ncmd)) negSym = '↛';
+          else if (ncmd === 'in') negSym = '∉';
+          else if (ncmd === 'equiv') negSym = '≢';
+        }
+        const isNegArrow = negSym === '⇏' || negSym === '↛';
+        pushAtom(isNegArrow
+          ? `<mspace width="0.24em"/><mo lspace="0em" rspace="0em">${negSym}</mo><mspace width="0.24em"/>`
+          : `<mo>${negSym}</mo>`);
+        continue;
+      }
+      if (cmd === 'begin') {
+        const [env, p1] = readBraced(src, i);
+        const endToken = `\\end{${env}}`;
+        const endIdx = src.indexOf(endToken, p1);
+        if (endIdx !== -1 && (env === 'cases' || env === 'aligned' || env === 'matrix')) {
+          const body = src.slice(p1, endIdx);
+          i = endIdx + endToken.length;
+          const rows = body.split(/\\\\/).map(r => r.trim()).filter(Boolean).map(row => {
+            const cells = row.split(/(?<!\\)&/).map(c => `<mtd>${parseGroup(c.trim())}</mtd>`).join('');
+            return `<mtr>${cells}</mtr>`;
+          }).join('');
+          const table = `<mtable columnalign="left" rowspacing="0.25em" columnspacing="0.8em">${rows}</mtable>`;
+          pushAtom(env === 'cases'
+            ? `<mrow><mo stretchy="true" form="prefix" lspace="0.06em" rspace="0.16em">{</mo>${table}</mrow>`
+            : table);
+          continue;
+        }
+        i = p1;
+        continue;
+      }
       if (cmd === 'frac' || cmd === 'dfrac' || cmd === 'tfrac') {
         const [num, p1] = readBraced(src, i);
         const [den, p2] = readBraced(src, p1);
@@ -158,25 +216,72 @@ function tokenizeAndBuild(src) {
         pushAtom(`<msqrt>${parseGroup(rad)}</msqrt>`);
         continue;
       }
+      if (cmd === 'bar' || cmd === 'overline') {
+        const [inner, p1] = readBraced(src, i);
+        i = p1;
+        pushAtom(`<mover accent="true">${parseGroup(inner)}<mo>¯</mo></mover>`);
+        continue;
+      }
+      if (cmd === 'underbrace') {
+        const [inner, p1] = readBraced(src, i);
+        i = p1;
+        pushAtom(`<munder accentunder="true">${parseGroup(inner)}<mo stretchy="true">⏟</mo></munder>`);
+        continue;
+      }
+      if (cmd === 'overset' || cmd === 'underset') {
+        const [annot, p1] = readBraced(src, i);
+        const [base, p2] = readBraced(src, p1);
+        i = p2;
+        const tag = cmd === 'overset' ? 'mover' : 'munder';
+        pushAtom(`<${tag}>${parseGroup(base)}<mstyle mathsize="75%">${parseGroup(annot)}</mstyle></${tag}>`);
+        continue;
+      }
+      if (cmd === 'xrightarrow' || cmd === 'xleftarrow') {
+        // Optional subscript [...] skipped cleanly if present
+        while (i < src.length && src[i] === ' ') i++;
+        let below = '';
+        if (src[i] === '[') {
+          const close = src.indexOf(']', i + 1);
+          if (close > i) { below = src.slice(i + 1, close); i = close + 1; }
+        }
+        const [above, p1] = readBraced(src, i);
+        i = p1;
+        const arr = cmd === 'xleftarrow' ? '⟵' : '⟶';
+        const aboveNode = `<mstyle mathsize="75%">${parseGroup(above)}</mstyle>`;
+        const core = below
+          ? `<munderover><mo stretchy="true">${arr}</mo><mstyle mathsize="75%">${parseGroup(below)}</mstyle>${aboveNode}</munderover>`
+          : `<mover><mo stretchy="true">${arr}</mo>${aboveNode}</mover>`;
+        pushAtom(`<mspace width="0.24em"/>${core}<mspace width="0.24em"/>`);
+        continue;
+      }
       if (cmd === 'text' || cmd === 'textrm' || cmd === 'textbf') {
         const [txt, p1] = readBraced(src, i);
         i = p1;
         const weight = cmd === 'textbf' ? ' style="font-weight:700"' : '';
-        // Preserve leading/trailing spaces with non-breaking spaces in mtext
-        const preserved = txt.replace(/^ +| +$/g, m => '\u00A0'.repeat(m.length));
+        // Unescape LaTeX punctuation/spaces inside \text{...} and turn -- into en-dash while preserving edge spaces.
+        const unescaped = txt.replace(/\\([&%$_#{} ])/g, '$1').replace(/--/g, '–');
+        const preserved = unescaped.replace(/^ +| +$/g, m => '\u00A0'.repeat(m.length));
         pushAtom(`<mtext${weight}>${esc(preserved)}</mtext>`);
         continue;
       }
       if (cmd === 'mathrm' || cmd === 'operatorname') {
         const [txt, p1] = readBraced(src, i);
         i = p1;
-        pushAtom(`<mi mathvariant="normal">${esc(txt)}</mi>`);
+        if (/[\\^_{}]/.test(txt)) {
+          pushAtom(`<mstyle mathvariant="normal">${parseGroup(txt)}</mstyle>`);
+        } else {
+          pushAtom(`<mi mathvariant="normal">${esc(txt)}</mi>`);
+        }
         continue;
       }
       if (cmd === 'mathbf') {
         const [txt, p1] = readBraced(src, i);
         i = p1;
-        pushAtom(`<mi mathvariant="bold">${esc(txt)}</mi>`);
+        if (/[\\^_{}]/.test(txt)) {
+          pushAtom(`<mstyle mathvariant="bold">${parseGroup(txt)}</mstyle>`);
+        } else {
+          pushAtom(`<mi mathvariant="bold">${esc(txt)}</mi>`);
+        }
         continue;
       }
       if (cmd === 'left' || cmd === 'right') {
@@ -223,7 +328,7 @@ function tokenizeAndBuild(src) {
         const isUpperGreek = /^[Α-Ω]$/.test(sym);
         const isLowerGreek = /^[α-ω]$/.test(sym);
         const nonStretchy = ['↑', '↓', '↑↑', '↓↓'].includes(sym) ? ' stretchy="false"' : '';
-        const isArrow = ['→', '←', '↔', '⟶', '⟵', '⟷', '⟹', '⟸', '⟺', '↦'].includes(sym);
+        const isArrow = ['→', '←', '↔', '⇌', '⟶', '⟵', '⟷', '⟹', '⟸', '⟺', '↦', '⇏', '↛'].includes(sym);
         if (isUpperGreek) pushAtom(`<mi mathvariant="normal">${sym}</mi>`);
         else if (isLowerGreek) pushAtom(`<mi>${sym}</mi>`);
         else if (isArrow) pushAtom(`<mspace width="0.24em"/><mo lspace="0em" rspace="0em">${esc(sym)}</mo><mspace width="0.24em"/>`);
@@ -373,24 +478,39 @@ export function fallbackExprToLatexList(expr) {
 
 // Format prose (notes, mechanisms, pitfalls, steps, MCQ explanations):
 // 1) Safely escapes HTML (with optional primary-term bold/underline highlight)
-// 2) Renders explicit \( ... \) inline LaTeX via <math>
-// 3) Converts raw economic subscript/superscript tokens like MU_X, S_LF, Q_{d2}, D_本币, P_natural_gas, π^e into clean typographic <var>/<sub>/<sup>!
-const SUB_TOKEN_RE = /\\\((.+?)\\\)|([A-Za-zΑ-Ωα-ωΔπ]+)_\{([^}]+)\}|([A-Za-zΑ-Ωα-ωΔπ]+)_\(([^)]+)\)|([A-Za-zΑ-Ωα-ωΔπ]+)_([A-Za-z0-9\u4e00-\u9fff]+(?:_[A-Za-z0-9\u4e00-\u9fff]+)*)(?:\^\{?([A-Za-z0-9+-]+)\}?)?|([A-Za-zΑ-Ωα-ωΔπ])\^\{?([eE0-9+-]+)\}?/g;
+// 2) Renders explicit \( ... \) inline LaTeX via <math> and **...** bold spans
+// 3) Converts subscript/superscript tokens like MU_X, [A]_eq, [Cl₂]^(1/2), e^(−kt), 10^(−0.300), M^(1−3), K^n into clean typographic <var>/<sub>/<sup>!
+const SUB_TOKEN_RE = /\*\*([^*\n]+)\*\*|\\\((.+?)\\\)|(\[[^\]\n]+\]|\([^()\n]{1,18}\))(?=[_^])(?:_(?:\{([^}]+)\}|\(([^)]+)\)|([A-Za-z0-9\u4e00-\u9fff+−-]+)))?(?:\^(?:\{([^}]+)\}|\(([^)]+)\)|([A-Za-z0-9Α-Ωα-ωΔ+−-]+)))?|([0-9]+(?:\.[0-9]+)?)\^(?:\{([^}]+)\}|\(([^)]+)\)|([A-Za-z0-9Α-Ωα-ωΔ+−-]+))|([A-Za-zΑ-Ωα-ωΔπ′°]+)_\{([^}]+)\}|([A-Za-zΑ-Ωα-ωΔπ′°]+)_\(([^)]+)\)|([A-Za-zΑ-Ωα-ωΔπ′°]+)_([A-Za-z0-9\u4e00-\u9fff]+(?:_[A-Za-z0-9\u4e00-\u9fff]+)*)(?:\^(?:\{([^}]+)\}|\(([^)]+)\)|([A-Za-z0-9Α-Ωα-ωΔ+−-]+)))?|([A-Za-zΑ-Ωα-ωΔπ′°]+)\^(?:\{([^}]+)\}|\(([^)]+)\)|([A-Za-z0-9Α-Ωα-ωΔ+−-]+))/g;
 
 function renderProseSegment(seg) {
   let out = '', last = 0;
   for (const m of seg.matchAll(SUB_TOKEN_RE)) {
+    // Bracketed group [3] with neither sub nor sup is just normal bracketed text — emit as plain escaped text!
+    if (m[3] !== undefined && m[4] === undefined && m[5] === undefined && m[6] === undefined && m[7] === undefined && m[8] === undefined && m[9] === undefined) {
+      continue;
+    }
     out += esc(seg.slice(last, m.index));
     if (m[1] !== undefined) {
-      out += renderLatex(m[1], {display: false});
+      out += `<strong>${renderProseSegment(m[1])}</strong>`;
     } else if (m[2] !== undefined) {
-      out += `<span class="lf-sym"><var>${esc(m[2])}</var><sub>${esc(m[3])}</sub></span>`;
-    } else if (m[4] !== undefined) {
-      out += `<span class="lf-sym"><var>${esc(m[4])}</var><sub>${esc(m[5])}</sub></span>`;
-    } else if (m[6] !== undefined) {
-      out += `<span class="lf-sym"><var>${esc(m[6])}</var><sub>${esc(m[7].replace(/_/g, ' '))}</sub>${m[8] ? `<sup>${esc(m[8])}</sup>` : ''}</span>`;
-    } else if (m[9] !== undefined) {
-      out += `<span class="lf-sym"><var>${esc(m[9])}</var><sup>${esc(m[10])}</sup></span>`;
+      out += renderLatex(m[2], {display: false});
+    } else if (m[3] !== undefined) {
+      const sub = m[4] ?? m[5] ?? m[6];
+      const sup = m[7] ?? m[8] ?? m[9];
+      out += `<span class="lf-sym">${esc(m[3])}${sub ? `<sub>${esc(sub)}</sub>` : ''}${sup ? `<sup>${esc(sup)}</sup>` : ''}</span>`;
+    } else if (m[10] !== undefined) {
+      const sup = m[11] ?? m[12] ?? m[13];
+      out += `<span class="lf-sym">${esc(m[10])}<sup>${esc(sup)}</sup></span>`;
+    } else if (m[14] !== undefined) {
+      out += `<span class="lf-sym"><var>${esc(m[14])}</var><sub>${esc(m[15])}</sub></span>`;
+    } else if (m[16] !== undefined) {
+      out += `<span class="lf-sym"><var>${esc(m[16])}</var><sub>${esc(m[17])}</sub></span>`;
+    } else if (m[18] !== undefined) {
+      const sup = m[20] ?? m[21] ?? m[22];
+      out += `<span class="lf-sym"><var>${esc(m[18])}</var><sub>${esc(m[19].replace(/_/g, ' '))}</sub>${sup ? `<sup>${esc(sup)}</sup>` : ''}</span>`;
+    } else if (m[23] !== undefined) {
+      const sup = m[24] ?? m[25] ?? m[26];
+      out += `<span class="lf-sym"><var>${esc(m[23])}</var><sup>${esc(sup)}</sup></span>`;
     }
     last = m.index + m[0].length;
   }

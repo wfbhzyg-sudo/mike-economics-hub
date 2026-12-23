@@ -1,6 +1,9 @@
 import {topicUnitNumber} from '../homework/subject-catalog.js';
 import {lessonFocus} from '../homework/lesson-focus.js';
 import {igcseLessonFocus} from '../homework/igcse-lesson-focus.js';
+import {psychLessonFocus} from '../homework/psych-lesson-focus.js';
+import {chemLessonFocus} from '../homework/chem-lesson-focus.js';
+import {apesLessonFocus} from '../homework/apes-lesson-focus.js';
 
 // These are practice prompts, never assertions about the student's mistake.
 // Only the course catalog supplies names. No assignment titles or student answers.
@@ -53,7 +56,7 @@ const equivalents={
 
 function describeTopic(course,t){
   const key=course+':'+t.id;
-  const lesson=course==='igcse-0455'?igcseLessonFocus['igcse:'+t.id]:lessonFocus[key];
+  const lesson=course==='igcse-0455'?igcseLessonFocus['igcse:'+t.id]:(lessonFocus[key]||psychLessonFocus[key]||chemLessonFocus[key]||apesLessonFocus[key]);
   const [label,exercise]=practice[equivalents[key]||key]||[];
   const name=label||lesson?.titleZh?.split(/[：:（(]/)[0].trim();
   if(!name||/[0-9０-９%％]/.test(name))return null;
