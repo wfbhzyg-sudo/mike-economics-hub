@@ -42,7 +42,10 @@ for(const engine of ['chromium','webkit']){
   console.log(engine,mode,width);
   await checkHeader();
   await p.locator('#bank-select-all').click();await settledBank(p);
-  if(phone)await p.locator('[data-bank-show-cart]').click();
+  if(phone){
+   assert(await p.locator('[data-bank-count]').evaluate(el=>getComputedStyle(el).color===getComputedStyle(el.parentElement).color));
+   await p.locator('[data-bank-show-cart]').click();
+  }
   const ids=await draft();
   assert.equal(ids.length,65);
   await cart('[data-bank-shuffle]').click();

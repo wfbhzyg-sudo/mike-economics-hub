@@ -611,6 +611,8 @@ html[data-ui-mode=phone] body[data-section=bank] #bank-mobile-cart [data-bank-sh
   color:var(--ui-primary,#142d44)!important;
 }
 
+html[data-ui-mode=phone] body[data-section=bank] #bank-mobile-cart [data-bank-count] {color:inherit}
+
 /* Teacher bank: keep the result controls out of the scrolling question rows. */
 body[data-section=bank] .bank-workspace-layout {
   --bank-accent:#256557;
