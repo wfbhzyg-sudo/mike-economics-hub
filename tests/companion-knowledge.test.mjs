@@ -61,6 +61,10 @@ test('tag ambiguity, current question, bilingual lookup and recent follow-ups st
  assert.match(conceptNote('macro',await ask(md),md),/货币需求量.*沿货币需求曲线/);
  assert.equal(conceptNote('macro',await ask(md),md+'和债券'),'');
  const micro=fixture('micro');
+ for(const [q,key] of [['负外部性和社会成本图怎么读？',/MSC 高于 MSB/],['短期生产中价格低于ATC就一定要停产吗？',/等于 min AVC 时，生产与停产的亏损相同/]]){
+   assert.match(conceptNote('micro',await micro.ask(q),q),key);
+   assert.equal(conceptNote('micro',[],q),'');
+ }
  const compare='比较优势和绝对优势的区别？';
  const refs=await micro.ask(compare);
  assert.match(conceptNote('micro',refs,compare),/双方都没有严格/);
