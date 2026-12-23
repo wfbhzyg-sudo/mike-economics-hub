@@ -411,7 +411,14 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    }
    const unit=await unitFor(user,requestedUnit);
    let rows;
-   if(query.get('paperScope')==='1'&&['psychology','environmental-science'].includes(unitCourse(unit))){
+   // Original exams span topic units. Resolve access to each contributing unit
+   // before loading questions, including when revisiting a pack preview.
+   const courseExams=['english-lang','physics-c-em'].includes(unitCourse(unit));
+   if(courseExams&&query.get('examScope')==='1'){
+    const allowed=new Map((await db.list('library-unit')).filter(u=>unitCourse(u)===unitCourse(unit)&&canTeach(u,user)).map(u=>[u.id,u]));
+    const exams=await db.find('library-question',{unitId:[...allowed.keys()]});
+    rows=exams.filter(q=>q.collection==='exam'&&allowed.has(q.unitId)).map(q=>forTeacher(q,allowed.get(q.unitId),user));
+   }else if(query.get('paperScope')==='1'&&['psychology','environmental-science'].includes(unitCourse(unit))){
     // Only the original-paper view follows the import location. Check both units.
     const allowed=new Map((await db.list('library-unit')).filter(u=>unitCourse(u)===unitCourse(unit)&&canTeach(u,user)).map(u=>[u.id,u]));
     const papers=db.query&&db.table?(await db.query(`SELECT data FROM ${db.table} WHERE kind='library-question'
@@ -419,7 +426,8 @@ async function handle({req,res,route,method,user,json,availableClasses,available
       :await db.find('library-question',{unitId:[...allowed.keys()]});
     rows=papers.filter(q=>allowed.has(q.unitId)&&(q.cedPaperUnit||q.unitId)===requestedUnit).map(q=>forTeacher(q,allowed.get(q.unitId),user));
    }else rows=(await db.list('library-question',undefined,requestedUnit)).filter(q=>q.unitId===requestedUnit).map(q=>forTeacher(q,unit,user));
-   if((query.get('packScope')==='1'||query.get('topicScope')==='1')&&['micro','macro'].includes(unitCourse(unit))){
+   if((courseExams&&query.get('topicScope')==='1'&&query.get('examScope')!=='1')||
+      ((query.get('packScope')==='1'||query.get('topicScope')==='1')&&['micro','macro'].includes(unitCourse(unit)))){
     const course=unitCourse(unit),others=(await db.list('library-unit')).filter(u=>u.id!==unit.id&&unitCourse(u)===course&&canTeach(u,user));
     const byId=new Map(others.map(u=>[u.id,u])),topics=new Set(unit.topics.map(t=>t.id));
     if(others.length){
