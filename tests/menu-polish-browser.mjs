@@ -34,7 +34,16 @@ for(const engine of ['chromium','webkit']){
       await page.locator('.assignment-mode').last().click({trial:true});
     }
   }
+  // Keep the original images pending while the teacher selects questions.
+  let release;
+  const blocked=new Promise(resolve=>{release=resolve;});
+  const images='**/api/homework/files/**';
+  await page.route(images,async r=>{await blocked;await r.continue();});
   await open('teacher/#bank','desktop','#bank-build');
+  const loaded=page.locator('#bank-list img[src]');
+  await loaded.first().waitFor({state:'attached'});
+  assert.equal(await loaded.count(),2);
+  const original=await loaded.first().elementHandle();
   const empty=async expected=>{
     assert.equal(await first('.bank-workspace-layout').getAttribute('data-cart-empty'),String(expected));
     assert.equal(await first('#bank-cart').isVisible(),!expected);
@@ -45,6 +54,10 @@ for(const engine of ['chromium','webkit']){
     assert.equal(await first('#bank-publish').isDisabled(),disabled);
     await empty(sel.endsWith('[data-bank-remove]'));
   }
+  assert(await original.evaluate(img=>img.isConnected));
+  assert.equal(await loaded.count(),2);
+  release();
+  await page.unrouteAll({behavior:'wait'});
   await resize(320,568);
   await first('#bank-filter-anchor .ui-filter-more summary').click({trial:true});
   await open('homework/#assignments','phone','#mobile-subject');
