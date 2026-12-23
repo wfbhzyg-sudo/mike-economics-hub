@@ -1,3 +1,4 @@
+import {practiceTopicLabels} from './practice-topic-labels.mjs';
 import {accuracyLimit} from './question-accuracy.mjs';
 import {unitCourse,isSubject} from '../homework/subject-catalog.js';
 import {studentCanReadUnit} from './library-model.mjs';
@@ -135,7 +136,7 @@ export function buildCatalog({units, questionsByUnit, course, includeEmpty = fal
     const eligible = (questionsByUnit[unit.id] || []).filter(q => questionEligible(q, {unit}));
     const topics = (unit.topics || []).map((topic) => {
       const count = new Set(eligible.filter(q => questionHasTopic(q, topic.id)).map(fingerprint)).size;
-      return {id: topic.id, name: topic.name || topic.id, title: topic.title || '', count, bookself: topic.bookself || ''};
+      return {id: topic.id, ...practiceTopicLabels(unit, topic), count, bookself: topic.bookself || ''};
     });
     const total = new Set(eligible.map(fingerprint)).size;
     if (!total && !includeEmpty) continue;
