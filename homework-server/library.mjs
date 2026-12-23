@@ -12,7 +12,7 @@ import {writingPDF,deskScope} from './writing-paper.mjs';
 import {archiveSection} from './library-sections.mjs';
 import {readAssessmentCategory} from './validation.mjs';
 import {questionAccuracy} from './question-accuracy.mjs';
-import {unitIdentity,unitCourse,subjectInfo,topicUnitNumber} from '../homework/subject-catalog.js';
+import {unitIdentity,unitCourse,subjectInfo,topicUnitNumber,validCedSkill} from '../homework/subject-catalog.js';
 import {assignmentAudience} from './assignment-audience.mjs';
 import {topicLesson} from './lesson-content.mjs';
 import {classKey,namedCourse} from '../homework/course-scope.js';
@@ -385,8 +385,14 @@ async function handle({req,res,route,method,user,json,availableClasses,available
      assert(catalog.has(topic)&&Array.isArray(relatedTopics)&&relatedTopics.length<=12&&relatedTopics.every(t=>catalog.has(t)),'考点不在本学科');
      const maxSkill=(subjectInfo(course)?.skills||[]).length||4;
      const skillMatch=/^([1-9])(?:\.[A-Z]|\.\d+)?$/i.exec(skill||'');
-     assert(skill===q.skill||(Boolean(skillMatch)&&Number(skillMatch[1])<=maxSkill)||(skill===null&&!q.skill),'Skill 无效');
+     const validSkill=subjectInfo(course)?.cedLetters?validCedSkill(course,q.type,skill):Boolean(skillMatch)&&Number(skillMatch[1])<=maxSkill;
+     assert(skill===q.skill||validSkill||(skill===null&&!q.skill),'Skill 无效');
      const next={...q,topic,relatedTopics:[...new Set(relatedTopics)].filter(t=>t!==topic),chapterKey:catalog.get(topic).chapterKey||null,skill,updatedAt:now()};
+     if(skill!==q.skill&&q.cedSkillTag){
+       // A teacher's replacement supersedes all inferred secondary labels.
+       delete next.cedSkillTag;
+       delete next.cedSkills;
+     }
      if(examSource)Object.assign(next,{unitId:destination.id,course,source:sourceTitle});
      if(change.searchText!==undefined){
        assert(typeof change.searchText==='string'&&change.searchText.trim().length>0&&change.searchText.length<=16000,'题面检索文字无效');
