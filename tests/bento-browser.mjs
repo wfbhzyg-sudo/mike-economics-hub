@@ -107,7 +107,10 @@ async function run(engine) {
       await act('logout');
       await p.waitForSelector('#submit:enabled');
     };
+    const overview = base + '/api/teacher-portal/core/teacher/platform/overview';
     await login(env.BENTO_STUDENT);
+    assert.equal(await p.locator('[data-act=manage]').count(), 0);
+    assert.equal((await p.request.get(overview)).status(), 403);
     await p.click('[data-live-code]');
     await p.waitForSelector('#student-code-dialog[open]');
     await p.keyboard.press('Escape');
@@ -159,10 +162,39 @@ async function run(engine) {
     await logout();
     await login(env.BENTO_TEACHER);
     await check('teacher');
+    // Exercise the real teacher gateway and Core, not a stubbed admin catalog.
+    if (env.BENTO_OWNER === '1') {
+      const openPlatform = async () => {
+        const response = p.waitForResponse((r) => r.url() === overview);
+        await p.locator('[data-act=manage]:visible').click();
+        const result = await response;
+        assert.equal(result.status(), 200);
+        const data = await result.json();
+        assert.ok(['courses', 'classes', 'teachers', 'legacy'].every((key) => Array.isArray(data[key])));
+        await p.waitForSelector('#courses');
+        for (const tab of ['teachers', 'classes', 'courses']) {
+          await p.click('[data-tab=' + tab + ']');
+          await p.waitForSelector('#' + tab + ':visible');
+        }
+        assert.equal(await p.innerText('#notice'), '');
+        await p.goto(base);
+        await p.waitForSelector('.grid[aria-busy=false] .liveact button');
+      };
+      await openPlatform();
+      await resize({ width: 375, height: 667 });
+      await act('account');
+      await openPlatform();
+    }
     await act('mike');
     await p.click('.mike-chat [data-action="close"]');
     await p.waitForSelector('.mike-chat', { state: 'hidden' });
     await logout();
+    if (env.BENTO_STAFF) {
+      await login(env.BENTO_STAFF);
+      assert.equal(await p.locator('[data-act=manage]').count(), 0);
+      assert.equal((await p.request.get(overview)).status(), 403);
+      await logout();
+    }
     console.log(engine, 'completed', sizes.length, 'sizes');
   } finally {
     await browser.close();

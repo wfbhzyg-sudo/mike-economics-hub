@@ -12,6 +12,7 @@ RUN node scripts/stamp-workspace-modules.mjs && node scripts/bundle-homework.mjs
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
+ENV PORTAL_BENTO_ENABLED=1
 ENV STUDENT_CORRECTION_SUBMISSIONS_PAUSED=0
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
