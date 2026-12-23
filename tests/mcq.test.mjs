@@ -426,3 +426,36 @@ test('invalid scope is retryable and does not use up a daily question or record 
  assert.equal((await send()).value.reply,'财政政策');
  assert.equal((await db.list('chat-quota'))[0].count,1);
 });
+
+test('AP pilot uses fresh published material only, withholds exam context and blocks unchecked choice disclosure',async()=>{
+ const db=store(),student={role:'student',id:'pilot',classIds:['class']};
+ db.getMany=async ids=>Promise.all(ids.map(id=>db.get(id)));
+ const unit='macro-unit-4';
+ await db.put('assignment',{id:'paper',type:'assignment',published:true,courseId:'macro',classIds:['class'],rubric:[
+   {id:'q',prompt:'',lessonTopic:'4.5',lessonUnit:unit,answer:'SECRET_KEY',criteria:'SECRET_RUBRIC'}]});
+ await db.put('library-unit',{id:unit,type:'library-unit',owner:'t',topics:[{id:'4.5',teacherNotes:'SECRET_NOTE'}],resources:[{kind:'slides',audience:'class'}]});
+ await db.put('library-release',{id:'r',unitId:unit,owner:'t',classIds:['class']});
+ let draft='货币需求量因持币机会成本变化，沿原曲线移动。';
+ const generated=[],checked=[];
+ const handler=createCompanion({db,callModel:async(_db,_decrypt,messages,options)=>{
+   const system=messages[0].content;
+   assert.doesNotMatch(JSON.stringify(messages),/SECRET_/);
+   if(system.startsWith('Classify'))return {topic:'economics',allowed:true,exercise:true,answerOnly:true};
+   if(system.startsWith('Check the draft')){checked.push(messages);return {safe:true};}
+   assert.equal(options.onToken,undefined);generated.push(system);return draft;
+ }});
+ const scoped=ctx=>handler({...ctx,availableClasses:async()=>[{id:'class',managed:true,course:'macro',courseName:'macro'}]});
+ const ask=async(message,requestId)=>(await call(scoped,student,'companion','POST',{message,requestId,course:'macro',assessment:'work:paper',questionId:'q'})).value;
+ assert.equal((await ask('MD','first')).reply,draft);
+ assert.match(generated[0],/课程片段.*活期存款/);
+ assert.equal((await ask('MD','first')).reply,draft);
+ assert.match((await ask('只给两个方向','direct')).reply,/最终答案/);
+ assert.equal(generated.length,1);
+ await db.remove('r');draft='正确答案是 **B**。';
+ assert.match((await ask('MD','blocked')).reply,/最终答案/);
+ assert.doesNotMatch(generated[1],/课程片段/);
+ assert.equal(checked.length,2);
+ await db.put('self-practice-attempt',{id:'live',studentId:student.id,course:'macro',status:'active'});
+ await assert.rejects(ask('MD','closed'),e=>e.status===423);
+ assert.equal(generated.length,2);
+});

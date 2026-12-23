@@ -1,13 +1,14 @@
 import {assignmentCourse,enrolledCourses} from '../homework/course-scope.js';
+import {questionLessonReference} from './lesson-reference.mjs';
 import {audienceClasses} from '../homework/assignment-audience.js';
 import {assert} from './validation.mjs';
 
-export async function companionCourse({user,db,availableClasses,assessment,requested,questionId}){
+export async function companionCourse({user,db,availableClasses,assessment,requested,questionId,libraryTopic}){
   if(user.role!=='student'||!availableClasses)return null;
   const classes=await availableClasses(),courses=enrolledCourses(classes);
   // Older standalone schools may have classes with no course mapping yet.
   if(!courses.length && !requested && classes.length && !classes.some(c=>c.managed))return null;
-  let id=requested||'',stem='';
+  let id=requested||'',stem='',lesson;
   if(assessment){
     const split=assessment.indexOf(':'),kind=assessment.slice(0,split),ref=assessment.slice(split+1);
     assert(['mock','work','review'].includes(kind)&&ref&&ref.length<=200,'题面链接无效',400);
@@ -20,7 +21,7 @@ export async function companionCourse({user,db,availableClasses,assessment,reque
       assert(record?.type==='self-practice-attempt'&&record.studentId===user.id,'无法读取这份模考',403);
       id=record.course;
     }else{
-      assert(record?.published&&audienceClasses(record,user).length,'无法读取这份作业',403);
+      assert(record?.published&&!record.deletedAt&&audienceClasses(record,user).length,'无法读取这份作业',403);
       id=assignmentCourse(record,classes);
     }
     if(questionId){
@@ -28,12 +29,18 @@ export async function companionCourse({user,db,availableClasses,assessment,reque
       const item=items?.find(q=>String(q.id)===questionId);
       assert(item,'题目已变化，请重新打开当前题',409);
       stem=String(item.prompt||'').slice(0,2400);
+      const {unit,topic}=questionLessonReference(item,record);
+      if(unit&&topic)lesson={unit,topic};
+      else if(item.libraryQuestionId)lesson={bank:item.libraryQuestionId};
     }
   }
   if(!id||['all','unknown','mixed'].includes(id))return courses.length===1?courses[0]:{id:'@general',name:'平台使用'};
   const course=courses.find(c=>c.id===id);
   assert(course,'当前未选修这门课程',403);
-  return {...course,stem};
+  // A navigation hint can affect ranking only. It cannot grant access.
+  if(!assessment&&typeof libraryTopic==='string'&&/^\d{1,2}\.\d{1,2}$/.test(libraryTopic))
+    lesson={unit:id+'-unit-'+libraryTopic.split('.')[0],topic:libraryTopic};
+  return {...course,stem,...(lesson?{lesson}:{})};
 }
 
 export function teachingPrompt(course){

@@ -1,0 +1,636 @@
+{
+  "macro": {
+    "book": "bac391ea2329699c614f20976ee14251948294930be7d2393b59dd46ebb5c3f2",
+    "topics": {
+      "1.1": {
+        "pages": [2, 2],
+        "summary": "资源有限而欲望多样，个人和社会都必须取舍。",
+        "slide": 1,
+        "teaching": "每个国家都想同时建更多医院、修高铁、搞新能源还要减税——但全社会的土地、劳动力、机器和企业家永远是有限的！",
+        "chapter": "m1-choices",
+        "reading": "Scarcity means that available resources cannot satisfy every competing use. It is a relationship between what is available and what people want to do with it."
+      },
+      "1.2": {
+        "pages": [2, 2],
+        "summary": "机会成本是最佳被放弃选择的价值。生产可能性边界上多生产一种产品要牺牲另一种。",
+        "slide": 2,
+        "teaching": "先调最适合生产消费品的工人。后来连擅长制造机器的工人也要调走，放弃的设备就更多了。",
+        "chapter": "m1-choices",
+        "reading": "Opportunity cost is the value of the next-best alternative forgone when a choice is made."
+      },
+      "1.3": {
+        "pages": [3, 9],
+        "summary": "比较优势看机会成本，绝对优势看相同投入的产出。互利交换条件通常介于双方机会成本之间。",
+        "slide": 4,
+        "teaching": "机会成本固定且不同时，生产 X 放弃的 Y 较少的一方在 X 上有比较优势。",
+        "chapter": "m1-trade",
+        "reading": "Absolute advantage means producing more with the same resources. Comparative advantage means having the lower opportunity cost."
+      },
+      "1.4": {
+        "pages": [10, 12],
+        "summary": "区分商品自身价格造成的需求量变动和收入、偏好等造成的需求变动。",
+        "slide": 3,
+        "teaching": "需求定律：价格涨，需求量降，其他不变。非价格因素使整条需求曲线移动。",
+        "chapter": "m1-markets",
+        "reading": "Demand is the relationship between a good’s price and the quantity buyers are willing and able to buy, other things equal."
+      },
+      "1.5": {
+        "pages": [10, 12],
+        "summary": "生产成本、技术和卖家数量会改变给定价格下的供给量。",
+        "slide": 5,
+        "teaching": "去掉这些前提。仅凭两次价量同升，无法判断供给是否变化。需求增加也能让价量同升。",
+        "chapter": "m1-markets",
+        "reading": "Supply is the relationship between price and the quantity sellers are willing and able to offer in a period, other things equal."
+      },
+      "1.6": {
+        "pages": [10, 12],
+        "summary": "均衡价格使需求量与供给量相等，非均衡时先比较同一价格下的两个数量。",
+        "slide": 3,
+        "teaching": "均衡是需求量等于供给量的价格。价格变动消除短缺或过剩。",
+        "chapter": "m1-equilibrium",
+        "reading": "Equilibrium occurs where quantity demanded equals quantity supplied. Read price on the vertical axis and quantity on the horizontal axis."
+      },
+      "2.1": {
+        "pages": [14, 19],
+        "summary": "GDP 只统计一定时期境内生产的最终产品与服务，支出法用 C+I+G+净出口。",
+        "slide": 4,
+        "teaching": "国内生产总值 = C + I + G + (X − M)。买卖已有股票只是转移所有权，股票本身的成交额不计入产出。",
+        "chapter": "m2-gdp",
+        "reading": "Final goods are for final use; intermediate goods are used up in making other output. Counting both would double count the intermediate value."
+      },
+      "2.2": {
+        "pages": [14, 19],
+        "summary": "未计价家务、收入分配及环境质量会使实际 GDP 不能完整反映福利。",
+        "slide": 3,
+        "teaching": "GDP忽略家务、闲暇、环境和分配，无法全面衡量社会福祉。",
+        "chapter": "m2-gdp",
+        "reading": "Nominal GDP uses current prices; real GDP removes price changes using a price benchmark. We study that calculation next."
+      },
+      "2.3": {
+        "pages": [20, 25],
+        "summary": "失业率的分母是劳动力人口。没有工作且停止积极求职的人通常不计入劳动力。",
+        "slide": 6,
+        "teaching": "技术变革导致技能过时 = 结构性失业（计入 NRU）！",
+        "chapter": "m2-jobs",
+        "reading": "The labor force is employed people plus unemployed people. Under the US survey definition, unemployed people generally are available for work and actively searched during the last four weeks; temporary layoff with expected recall is an exception."
+      },
+      "2.4": {
+        "pages": [26, 34],
+        "summary": "比较固定一篮子商品在当期与基期的成本得到 CPI，通胀率看指数的百分比变化。",
+        "slide": 2,
+        "teaching": "区分三大易混词：通胀、通胀放缓（Disinflation）与通缩（Deflation）！",
+        "chapter": "m2-prices",
+        "reading": "In a simple fixed-basket index, cost the same basket at each period’s prices. Index = current basket cost ÷ base-period basket cost × 100."
+      },
+      "2.5": {
+        "pages": [26, 34],
+        "summary": "固定名义利率下，非预期通胀会改变归还金额的实际购买力。",
+        "slide": 2,
+        "teaching": "还款时货币购买力低于预期，借款人相对受益，贷款人收到的购买力低于预期。",
+        "chapter": "m2-prices",
+        "reading": "Unexpected inflation lowers the purchasing power of fixed nominal repayments: it tends to benefit borrowers and harm lenders, other things equal."
+      },
+      "2.6": {
+        "pages": [26, 34],
+        "summary": "名义 GDP 按当期价格计价，实际 GDP 固定价格以隔离产量变化。",
+        "slide": 3,
+        "teaching": "名义GDP用当年价格；实际GDP用基年价格，以衡量实物产出的变化。",
+        "chapter": "m2-gdp",
+        "reading": "Gross domestic product (GDP) measures the market value of final goods and services produced within an economy during a period."
+      },
+      "2.7": {
+        "pages": [35, 35],
+        "summary": "经济周期包括扩张、峰顶、收缩和谷底，产出缺口需要与潜在产出比较。",
+        "slide": 3,
+        "teaching": "点在趋势线上方，缺口为正。只看曲线正在下降，无法确定缺口的正负。",
+        "chapter": "m2-cycle",
+        "reading": "Expansion means real economic activity rises; contraction means it falls. A peak marks a turn from expansion toward contraction, and a trough the reverse."
+      },
+      "3.1": {
+        "pages": [37, 43],
+        "summary": "总需求反映各物价水平对应的实际总支出，注意区分价格水平与非价格因素。",
+        "slide": 3,
+        "teaching": "AD曲线显示物价水平与实际GDP需求量呈反向关系，需求方包括家庭、企业、政府和外国买家。",
+        "chapter": "m3-demand",
+        "reading": "Aggregate demand is the relationship between the price level and the quantity of domestic real output demanded, other things equal."
+      },
+      "3.2": {
+        "pages": [59, 64],
+        "summary": "简单模型中，一轮新增收入只有一部分进入下一轮支出，支出乘数为 1/(1−MPC)。",
+        "slide": 3,
+        "teaching": "初始支出变动引发连续消费轮次，通过边际消费倾向放大总需求变动。",
+        "chapter": "m3-demand",
+        "reading": "The simple spending multiplier is 1/(1 − MPC), or 1/MPS. With MPC = 0.6 it is 1/0.4 = 2.5."
+      },
+      "3.3": {
+        "pages": [44, 48],
+        "summary": "名义工资等成本具有黏性时，短期总供给曲线向上倾斜。",
+        "slide": 5,
+        "teaching": "名义工资暂时不变，实际工资下降。其他成本不变，企业沿短期总供给曲线增产。",
+        "chapter": "m3-supply",
+        "reading": "Short-run aggregate supply (SRAS) relates the price level to real output supplied while some wages, prices or expectations have not fully adjusted."
+      },
+      "3.4": {
+        "pages": [49, 49],
+        "summary": "长期潜在产出取决于资源与技术，长期总供给线在充分就业产出处垂直。",
+        "slide": 1,
+        "teaching": "假如全社会所有物价和所有工资同时翻倍——面包翻倍、房租翻倍、你的工资也精准翻倍！",
+        "chapter": "m3-supply",
+        "reading": "Short-run aggregate supply (SRAS) relates the price level to real output supplied while some wages, prices or expectations have not fully adjusted."
+      },
+      "3.5": {
+        "pages": [50, 50],
+        "summary": "短期均衡由 AD 和 SRAS 交点确定，是否充分就业需要再比较 LRAS。",
+        "slide": 3,
+        "teaching": "均衡是AD与SRAS交点。长期需此交点位于Yf处的垂直LRAS上。",
+        "chapter": "m3-supply",
+        "reading": "Short-run aggregate supply (SRAS) relates the price level to real output supplied while some wages, prices or expectations have not fully adjusted."
+      },
+      "3.6": {
+        "pages": [51, 51],
+        "summary": "分析短期冲击先识别受影响的曲线，再由新交点读出产出和物价。",
+        "slide": 3,
+        "teaching": "需求冲击使产出与价格同向变动。负向短期供给冲击会使价格上升、产出下降。",
+        "chapter": "m3-adjustment",
+        "reading": "Long-run aggregate supply (LRAS) is vertical at potential real output in the basic model. Full adjustment removes the temporary output incentive from misaligned prices and costs."
+      },
+      "3.7": {
+        "pages": [52, 58],
+        "summary": "长期自我调整通过名义工资与其他投入成本的调整改变短期总供给。",
+        "slide": 5,
+        "teaching": "失业率高于自然失业率，名义工资面临下行压力。成本下降，短期总供给增加。保持总需求不变。",
+        "chapter": "m3-adjustment",
+        "reading": "First: AD shifts left. Short-run output and the price level fall, with LRAS initially unchanged."
+      },
+      "3.8": {
+        "pages": [67, 73],
+        "summary": "财政政策使用政府购买和税收影响总需求。注意税收首先改变可支配收入。",
+        "slide": 3,
+        "teaching": "政府购买增加，总需求右移。沿向上倾斜的短期总供给线找新交点。",
+        "chapter": "m3-fiscal",
+        "reading": "Fiscal policy changes government purchases, taxes or transfers to influence the economy and other public objectives. Expansionary fiscal policy supports demand; contractionary policy restrains it."
+      },
+      "3.9": {
+        "pages": [65, 68],
+        "summary": "自动稳定器会随经济活动变化，无需每次通过新的财政立法。",
+        "slide": 3,
+        "teaching": "自动稳定器是内置的税收和转移支付规则，无需新立法即可自动调整赤字。",
+        "chapter": "m3-fiscal",
+        "reading": "For lump-sum taxes in the simple model, the tax multiplier is −MPC/(1 − MPC). The minus sign means a tax increase reduces spending."
+      },
+      "4.1": {
+        "pages": [74, 75],
+        "summary": "固定票息债券的市场价格使其收益率与可比的新投资回报相匹配。",
+        "slide": 3,
+        "teaching": "金融资产在流动性、回报和风险间权衡。持有货币的机会成本是名义利率。",
+        "chapter": "m4-assets",
+        "reading": "Current yield = annual coupon ÷ current bond price × 100. A fixed coupon of 12 on a price of 200 gives 6%; at 240 it gives 5%."
+      },
+      "4.2": {
+        "pages": [76, 77],
+        "summary": "事前实际利率约为名义利率减去预期通胀率，事后使用实际通胀率。",
+        "slide": 3,
+        "teaching": "名义利率i是标价百分比。实际利率r是购买力变化，约等于i减π。",
+        "chapter": "m4-assets",
+        "reading": "Approximate real interest rate = nominal interest rate − inflation. Use expected inflation for an expected real rate and actual inflation for a realized rate."
+      },
+      "4.3": {
+        "pages": [78, 79],
+        "summary": "货币可充当交换媒介、计价单位和价值储藏手段。",
+        "slide": 1,
+        "teaching": "牙医想吃午饭。若以物易物，她得找到恰好需要看牙的厨师。有了货币，两笔交易可以分开完成。",
+        "chapter": "m4-banking",
+        "reading": "Money serves as a medium of exchange, a unit of account and a store of value. Wealth includes many assets that are not money."
+      },
+      "4.4": {
+        "pages": [80, 89],
+        "summary": "银行资产包括准备金和贷款，客户存款是银行负债。最大扩张取决于模型假设。",
+        "slide": 4,
+        "teaching": "借款人消费后，收款人将钱存回银行。每轮都要留出法定准备金，下一轮可贷款额逐渐减少。",
+        "chapter": "m4-banking",
+        "reading": "Bank assets include loans and reserves; deposits are liabilities. Equity = assets − liabilities and absorbs losses."
+      },
+      "4.5": {
+        "pages": [90, 93],
+        "summary": "货币市场纵轴是名义利率。利率本身改变持币机会成本，沿 MD 移动，交易需求等改变才使整条曲线移动。",
+        "slide": 1,
+        "teaching": "活期存款可以直接付款。若钱投在债券里，要花这笔钱，你可能得先卖掉债券。",
+        "chapter": "m4-monetary",
+        "reading": "In the basic money-market diagram, quantity of money is horizontal and the nominal interest rate is vertical. Higher interest rates raise the opportunity cost of money holding, reducing quantity demanded."
+      },
+      "4.6": {
+        "pages": [94, 103],
+        "summary": "讨论货币政策要先区分有限准备金与充足准备金框架，再选择合适的政策工具。",
+        "slide": 2,
+        "teaching": "准备金利率形成下限，银行存放准备金就能获得该回报。",
+        "chapter": "m4-monetary",
+        "reading": "In an ample-reserves framework, administered rates help guide short-term market rates even when reserve quantity is abundant."
+      },
+      "4.7": {
+        "pages": [104, 111],
+        "summary": "可贷资金市场用实际利率衡量借款成本与储蓄回报。",
+        "slide": 2,
+        "teaching": "可贷资金供给右移，实际利率下降，鼓励投资。若投资超过折旧，资本存量增加。",
+        "chapter": "m4-saving",
+        "reading": "Private saving = income Y − taxes T − consumption C. Public saving = T − government purchases G under these simplified definitions."
+      },
+      "5.1": {
+        "pages": [112, 122],
+        "summary": "财政和货币政策可共同影响总需求，分析利率需分别追踪两条渠道。",
+        "slide": 5,
+        "teaching": "总需求增加。短期总供给向上倾斜时产出上升。利率取决于两股作用的强弱，不能直接比较政策金额。",
+        "chapter": "m5-budget",
+        "reading": "A budget deficit occurs when total government outlays exceed revenue during a period. A surplus occurs when revenue exceeds outlays."
+      },
+      "5.2": {
+        "pages": [123, 132],
+        "summary": "短期菲利普斯曲线描述通胀与失业的关系，预期和供给冲击可使其移动。",
+        "slide": 1,
+        "teaching": "先辨别冲击来源。需求变化能让经济沿短期菲利普斯曲线移动，供给冲击能让整条曲线移动。",
+        "chapter": "m5-phillips",
+        "reading": "A short-run Phillips curve (SRPC) relates the unemployment rate to the inflation rate, conditional on expected inflation and supply conditions."
+      },
+      "5.3": {
+        "pages": [133, 139],
+        "summary": "数量方程 MV=PY 关联货币量、流通速度、物价与实际产出。",
+        "slide": 1,
+        "teaching": "MV = PY。换成增速时，货币增速 + 流通速度增速 ≈ 通胀率 + 实际产出增速。",
+        "chapter": "m5-moneygrowth",
+        "reading": "The quantity equation is M × V = P × Y. M is money supply; V is velocity; P is the price level; Y is real output. P × Y is nominal output."
+      },
+      "5.4": {
+        "pages": [140, 140],
+        "summary": "财政赤字是一定时期的流量，政府债务是某时点的存量。",
+        "slide": 3,
+        "teaching": "预算差额是当年税收减支出（流量）。国债是历年赤字减盈余的累计总额（存量）。",
+        "chapter": "m5-budget",
+        "reading": "A budget deficit occurs when total government outlays exceed revenue during a period. A surplus occurs when revenue exceeds outlays."
+      },
+      "5.5": {
+        "pages": [141, 142],
+        "summary": "其他条件相同时，政府借款可能通过可贷资金市场挤出私人投资。",
+        "slide": 3,
+        "teaching": "储蓄供给不变时，政府借款增加往往推高实际利率，挤出部分私人投资。",
+        "chapter": "m5-budget",
+        "reading": "Using the national-saving-supply convention, a larger deficit shifts funds supply left, raising the real rate and reducing private investment demand along its curve."
+      },
+      "5.6": {
+        "pages": [143, 149],
+        "summary": "人均实际产出增长与劳动生产率有关，注意区分生产能力和当前产出。",
+        "slide": 4,
+        "teaching": "即使新增资本的贡献递减，人均资本增加仍可提高每名工人的产出。",
+        "chapter": "m5-growth",
+        "reading": "Real GDP per capita = real GDP ÷ population. Use real output to remove price-level changes before comparing quantities over time."
+      },
+      "5.7": {
+        "pages": [150, 156],
+        "summary": "教育、基础设施与技术投入可以改变长期生产能力。",
+        "slide": 3,
+        "teaching": "政策若能增加生产性资本或提高生产率，就能提高未来的潜在产出。",
+        "chapter": "m5-growth",
+        "reading": "Policies that support skills, useful infrastructure, innovation and reliable institutions can raise future productivity. Their effectiveness depends on design and context."
+      },
+      "6.1": {
+        "pages": [157, 160],
+        "summary": "经常账户记录货物、服务与收入等流量，金融账户涉及资产交易。",
+        "slide": 3,
+        "teaching": "国际收支记录所有跨境交易，分为经常账户和资本金融账户，两者之和为零。",
+        "chapter": "m6-payments",
+        "reading": "The balance of payments records economic transactions between residents and nonresidents during a period. Residence, not citizenship alone, is the organizing idea."
+      },
+      "6.2": {
+        "pages": [161, 161],
+        "summary": "先明确汇率的标价单位，再判断一种货币能换得的另一种货币的数量变化。",
+        "slide": 3,
+        "teaching": "汇率是一国货币用另一国货币表示的价格。升值意味着它能兑换更多外币。",
+        "chapter": "m6-exchange",
+        "reading": "With a quote of foreign currency per domestic unit, a rise means domestic appreciation: one domestic unit buys more foreign currency."
+      },
+      "6.3": {
+        "pages": [162, 163],
+        "summary": "外汇交易中买入一种货币同时卖出另一种货币，画图先明确交易的货币。",
+        "slide": 5,
+        "teaching": "浮动汇率、其他条件不变时，美元升值。每美元换到的欧元更多，每欧元换到的美元更少。",
+        "chapter": "m6-exchange",
+        "reading": "In a domestic-currency market, the horizontal axis is quantity of domestic currency; the vertical axis is foreign currency per domestic unit."
+      },
+      "6.4": {
+        "pages": [164, 166],
+        "summary": "相对价格、收入与实际回报差异会通过贸易或资产交易影响外汇供求。",
+        "slide": 5,
+        "teaching": "美元需求左移。单看这一渠道，每美元兑换的欧元减少。换到欧元市场，同一批人卖出的欧元变少。",
+        "chapter": "m6-exchange",
+        "reading": "Greater domestic demand for imports or foreign assets can shift the supply of domestic currency right, tending to depreciate it under floating rates."
+      },
+      "6.5": {
+        "pages": [167, 169],
+        "summary": "汇率通过改变本国产品与外国产品的相对价格影响进出口。",
+        "slide": 4,
+        "teaching": "国内消费者购买更便宜的进口品，导致进口增加。净出口因出口减少和进口增加而下降。",
+        "chapter": "m6-exports",
+        "reading": "When e is foreign units per domestic unit, foreign-currency export price = domestic price × e."
+      },
+      "6.6": {
+        "pages": [170, 183],
+        "summary": "比较国际资本流向时应比较实际回报，并保持其他风险因素不变。",
+        "slide": 2,
+        "teaching": "净金融资本流入增加，资本与金融账户余额上升。本币升值，净出口趋于下降，经常账户余额下降。",
+        "chapter": "m6-capital",
+        "reading": "With inflation expectations fixed, higher domestic real interest rates relative to foreign rates tend to attract funds, holding expected currency changes and risk fixed."
+      }
+    }
+  },
+  "micro": {
+    "book": "f1e59e7348fbd2be95f63248f60439206931d5b74cc1dd14fd81d9388ee743e1",
+    "topics": {
+      "1.1": {
+        "pages": [2, 2],
+        "summary": "稀缺性来自有限资源和多种用途，即使富裕社会也必须做选择。",
+        "slide": 1,
+        "teaching": "每个人都会面对稀缺。即使收入充裕，同一小时用于一种活动，也就不能再用于另一种。",
+        "chapter": "scarcity",
+        "reading": "A trade-off is the sacrifice involved when competing uses cannot all be satisfied. A choice assigns the available resource to one feasible use."
+      },
+      "1.2": {
+        "pages": [2, 2],
+        "summary": "经济制度决定生产什么、如何生产和为谁生产。",
+        "slide": 1,
+        "teaching": "每天早上千万杯咖啡、鸡蛋和地铁准时出现，却没有任何政府官员给每个人写早餐清单！",
+        "chapter": "systems",
+        "reading": "Institutions shape what gets produced, how it is made, and who receives it."
+      },
+      "1.3": {
+        "pages": [3, 6],
+        "summary": "既定资源与技术下，生产可能性边界体现权衡，边界以内的点表示资源未充分利用。",
+        "slide": 3,
+        "teaching": "生产可能性曲线展示在固定资源和技术下，两种商品的最大产出组合，体现效率与权衡。",
+        "chapter": "ppc",
+        "reading": "Read both axes, their units, and the time period before interpreting a point."
+      },
+      "1.4": {
+        "pages": [7, 9],
+        "summary": "比较优势取决于更低的机会成本，计算时要统一每单位产品的口径。",
+        "slide": 3,
+        "teaching": "按较低机会成本专业化生产可扩大总产出，使双方消费均能突破国内生产可能性边界。",
+        "chapter": "trade",
+        "reading": "Comparative advantage identifies who gives up less to produce a good."
+      },
+      "1.5": {
+        "pages": [10, 10],
+        "summary": "经济成本包括显性和隐性成本。比较备选方案时不计不可收回的沉没成本。",
+        "slide": 3,
+        "teaching": "理性人通过比较边际收益与成本来最大化净收益，忽略沉没成本。",
+        "chapter": "costbenefit",
+        "reading": "The best feasible choice has the greatest net benefit on a common baseline."
+      },
+      "1.6": {
+        "pages": [11, 16],
+        "summary": "比较增加一单位带来的额外收益和额外成本，注意与平均量区分。",
+        "slide": 3,
+        "teaching": "商品可分且最优时两种都买，就应花完预算并使每美元边际效用相等。",
+        "chapter": "marginal",
+        "reading": "Marginal benefit and marginal cost measure the extra benefit and cost per additional unit. For a one-unit increase, MB = change in total benefit and MC = change in total cost."
+      },
+      "2.1": {
+        "pages": [17, 18],
+        "summary": "其他条件不变时，商品本身的价格变化引起沿需求曲线移动。",
+        "slide": 1,
+        "teaching": "影响需求的五类因素是偏好、相关品价格、收入、买家数量和预期。",
+        "chapter": "u2-demand-supply",
+        "reading": "A curve is a schedule of plans at alternative prices, for a specified good, place, and period."
+      },
+      "2.2": {
+        "pages": [19, 21],
+        "summary": "投入品价格和生产技术等改变给定价格下卖方愿意出售的数量。",
+        "slide": 3,
+        "teaching": "供给法则：价格升导致供给量沿曲线增加，其他因素使整条曲线移动。",
+        "chapter": "u2-demand-supply",
+        "reading": "A supply shift changes how much sellers offer at each price."
+      },
+      "2.3": {
+        "pages": [22, 24],
+        "summary": "需求价格弹性用需求量变化百分比除以价格变化百分比，报告弹性大小时通常取绝对值。斜率是带单位的坐标变化之比。",
+        "slide": 3,
+        "teaching": "需求价格弹性衡量需求量对价格变动的反应程度，影响总收益。",
+        "chapter": "u2-elasticity",
+        "reading": "A slope uses units; elasticity is unit-free and can vary along a straight line."
+      },
+      "2.4": {
+        "pages": [25, 25],
+        "summary": "供给价格弹性衡量供给量对自身价格变动的百分比反应，调整时间很重要。",
+        "slide": 2,
+        "teaching": "时间越充足，企业越能扩建和进入市场。同样的价格变化通常带来更大的供给量反应。",
+        "chapter": "u2-elasticity",
+        "reading": "Supply elasticity measures the percentage change in quantity supplied relative to price."
+      },
+      "2.5": {
+        "pages": [25, 25],
+        "summary": "交叉价格弹性以另一商品的价格变化为分母，收入弹性以收入变化为分母，符号有经济含义。",
+        "slide": 3,
+        "teaching": "XED符号显示替代品或互补品。YED符号显示正常品或劣等品。",
+        "chapter": "u2-elasticity",
+        "reading": "Unlike the usual absolute PED convention, these signs carry economic meaning."
+      },
+      "2.6": {
+        "pages": [26, 27],
+        "summary": "消费者剩余比较支付意愿与实付价格，生产者剩余比较所得价格与最低接受价格。",
+        "slide": 3,
+        "teaching": "在这个没有外部性的竞争市场，需求线表示边际收益，供给线表示边际成本。",
+        "chapter": "u2-equilibrium",
+        "reading": "Consumer surplus is buyer willingness to pay minus payment; producer surplus is payment minus variable opportunity cost."
+      },
+      "2.7": {
+        "pages": [28, 31],
+        "summary": "供求同时变化时，先分别分析两次单独移动，再判断哪些结果依赖相对幅度。",
+        "slide": 2,
+        "teaching": "两条曲线都右移，两次均衡成交量都上升。价格方向取决于相对移动幅度。",
+        "chapter": "u2-equilibrium",
+        "reading": "Use the old equilibrium, identify the changed determinant, and locate the new intersection."
+      },
+      "2.8": {
+        "pages": [32, 35],
+        "summary": "从量税在买价和卖价间形成差额，税负取决于供求的相对弹性。",
+        "slide": 4,
+        "teaching": "受限数量下支付意愿与边际成本的差额，导致原本可创造的剩余消失。",
+        "chapter": "u2-taxes",
+        "reading": "A per-unit tax creates a gap between what buyers pay and sellers keep."
+      },
+      "2.9": {
+        "pages": [36, 39],
+        "summary": "小型开放经济以世界价格为给定，比较国内需求量和供给量确定贸易量。",
+        "slide": 4,
+        "teaching": "消费者损失剩余。部分转移给生产者，部分成为政府收入，部分作为无谓损失消失。",
+        "chapter": "u2-trade",
+        "reading": "A small country takes the world price as given; it cannot change it through its own purchases or sales."
+      },
+      "3.1": {
+        "pages": [40, 40],
+        "summary": "边际产量只衡量多用一单位可变投入带来的额外产出。",
+        "slide": 3,
+        "teaching": "生产函数联系投入与产出。短期有固定投入导致边际报酬递减。",
+        "chapter": "u3-production",
+        "reading": "A production function connects resources to physical output."
+      },
+      "3.2": {
+        "pages": [41, 44],
+        "summary": "短期平均总成本等于平均固定成本与平均可变成本之和，边际成本看总成本增量。",
+        "slide": 4,
+        "teaching": "边际成本曲线的上升段分别经过平均可变成本曲线和平均总成本曲线的最低点。",
+        "chapter": "u3-costs",
+        "reading": "Output can be zero while fixed costs remain."
+      },
+      "3.3": {
+        "pages": [45, 47],
+        "summary": "长期所有投入都可调整，规模经济关注产量变化与长期平均成本的关系。",
+        "slide": 1,
+        "teaching": "长期内车企可以自由换厂房：小作坊成本高 → 建大型自动化工厂每车成本骤降 → 摊子铺得过大反而官僚臃肿、每车成本反升！",
+        "chapter": "u3-scale",
+        "reading": "Long-run comparisons allow labor, equipment, and plant size to change together."
+      },
+      "3.4": {
+        "pages": [48, 48],
+        "summary": "经济利润由会计利润扣除隐性机会成本得到，正常利润已计入经济成本。",
+        "slide": 4,
+        "teaching": "再从会计利润中扣除业主时间和资金在最佳备选用途中的价值。",
+        "chapter": "u3-profit",
+        "reading": "A resource can cost the business something even without a cash payment."
+      },
+      "3.5": {
+        "pages": [49, 49],
+        "summary": "利润最大化要比较边际收益与边际成本，并检查候选产量是否优于停产。",
+        "slide": 5,
+        "teaching": "整数产量可以跳过相等点。下一张图允许连续调节产量，找边际成本从下往上穿过边际收益的位置。",
+        "chapter": "u3-decisions",
+        "reading": "More output is worthwhile when its added revenue exceeds its added cost."
+      },
+      "3.6": {
+        "pages": [49, 49],
+        "summary": "完全竞争企业短期停产比较价格与最低平均可变成本，低于平均总成本只说明亏损。",
+        "slide": 1,
+        "teaching": "价格等于最低平均可变成本时，生产与停产亏损相同。低于此点要停产，长期持续亏损会促使企业退出。",
+        "chapter": "u3-decisions",
+        "reading": "An unavoidable fixed cost is paid whether the firm produces or pauses."
+      },
+      "3.7": {
+        "pages": [50, 58],
+        "summary": "完全竞争企业是价格接受者，市场需求和单个企业的需求形状不同。",
+        "slide": 2,
+        "teaching": "燕麦爆红（D →）：按“市场 → 厂商短期 → 长期回归”说出完整链条！",
+        "chapter": "u3-competition",
+        "reading": "A competitive firm is small relative to its market and sells a standardized product."
+      },
+      "4.1": {
+        "pages": [59, 59],
+        "summary": "具有市场势力的厂商面对向下倾斜的需求曲线，不能独立决定价格和销量。",
+        "slide": 3,
+        "teaching": "面对向下倾斜的需求，统一定价的企业可以选价格或数量，二者由需求关系联系。",
+        "chapter": "u4-market-power",
+        "reading": "Market power is an ability to influence price, not unlimited control over buyers."
+      },
+      "4.2": {
+        "pages": [59, 66],
+        "summary": "统一定价的垄断者先用边际量确定产量，再从需求曲线读取价格。",
+        "slide": 1,
+        "teaching": "许可证限制新桥进入，旅客却可以选择不出行。",
+        "chapter": "u4-monopoly",
+        "reading": "The monopoly’s price is not the height of the MR=MC intersection."
+      },
+      "4.3": {
+        "pages": [67, 67],
+        "summary": "价格歧视要求一定市场势力、区分支付意愿的能力和限制转售的条件。",
+        "slide": 4,
+        "teaching": "厂商通过向每位买家收取最高支付意愿，捕获全部消费者剩余。",
+        "chapter": "u4-discrimination",
+        "reading": "Price discrimination charges different buyers or units different prices for reasons beyond corresponding cost differences."
+      },
+      "4.4": {
+        "pages": [68, 71],
+        "summary": "垄断竞争兼具产品差异化和较低进入壁垒，长期零经济利润不等于配置有效。",
+        "slide": 1,
+        "teaching": "你提价后，一部分顾客转去别家，却不会全走。你面对的需求曲线向下倾斜。",
+        "chapter": "u4-monopolistic",
+        "reading": "Differentiation makes a firm’s product an imperfect substitute for competing products."
+      },
+      "4.5": {
+        "pages": [72, 78],
+        "summary": "读支付矩阵时，固定对手策略再比较自己的收益。纳什均衡要求双方均无单方面改进的空间。",
+        "slide": 1,
+        "teaching": "寡头市场由少数企业主导。决策时，每家企业都得考虑对手的选择会怎样影响自己的利润。",
+        "chapter": "u4-oligopoly",
+        "reading": "An oligopoly has a few major firms whose decisions affect one another."
+      },
+      "5.1": {
+        "pages": [79, 80],
+        "summary": "要素需求来自对最终产品的需求。边际收益产品衡量新增要素带来的额外收入。",
+        "slide": 3,
+        "teaching": "要素市场：家庭供给劳动，企业需求。利润最大化雇佣条件为边际收益产品等于边际要素成本。",
+        "chapter": "u5-derived-demand",
+        "reading": "A bicycle workshop hires a mechanic because repaired bicycles can be sold."
+      },
+      "5.2": {
+        "pages": [81, 83],
+        "summary": "产品需求或劳动生产率变化会影响企业的劳动需求，工资变化引起沿曲线移动。",
+        "slide": 3,
+        "teaching": "工资变动引起沿曲线移动；其他因素导致整条劳动需求或供给曲线平移。",
+        "chapter": "u5-factor-shifts",
+        "reading": "A new software tool lets each trained translator complete more work per hour."
+      },
+      "5.3": {
+        "pages": [84, 89],
+        "summary": "利润最大化的雇用决策需要比较边际收益产品和边际要素成本。",
+        "slide": 5,
+        "teaching": "多用一点人工、少用一点机器，维持产量不变。边际产量会变，要重新比较。在两种投入都使用的成本最低点，两项比率相等。",
+        "chapter": "u5-hiring",
+        "reading": "A small firm takes the wage from the larger labor market."
+      },
+      "5.4": {
+        "pages": [90, 93],
+        "summary": "统一支付工资的买方垄断者增聘工人时，还要考虑提高现有工人工资的成本。",
+        "slide": 3,
+        "teaching": "横轴读就业量，纵轴读每名工人的金额。唯一雇主面对向上倾斜的劳动供给线。",
+        "chapter": "u5-monopsony",
+        "reading": "A single employer faces an upward-sloping supply of labor and pays all workers one common wage."
+      },
+      "6.1": {
+        "pages": [94, 94],
+        "summary": "社会效率要求比较边际社会收益与边际社会成本。",
+        "slide": 6,
+        "teaching": "疫苗例子没有外部成本，MPC = MSC。切换到外部成本例子时，MPB = MSB。比较市场量和社会最优量。",
+        "chapter": "u6-efficiency",
+        "reading": "Private decisions can omit effects on people outside the transaction."
+      },
+      "6.2": {
+        "pages": [95, 96],
+        "summary": "负生产外部性使边际社会成本包含未由生产者承担的额外损害。",
+        "slide": 2,
+        "teaching": "污染使边际社会成本高于边际私人成本。疫苗对他人的保护使边际社会收益高于边际私人收益。曲线位置取决于外部影响的方向。",
+        "chapter": "u6-negative",
+        "reading": "A kiln pays for labor and fuel but does not compensate neighbors for particulate damage."
+      },
+      "6.3": {
+        "pages": [97, 98],
+        "summary": "按排他性和竞争性区分物品类型，非排他性容易产生搭便车问题。",
+        "slide": 1,
+        "teaching": "假设某创业公司在市中心放烟花并拿着帽子募捐。哪怕一分钱不掏的人，抬头照样能看到一模一样的烟花！",
+        "chapter": "u6-public-goods",
+        "reading": "Who provides a good does not determine its economic classification."
+      },
+      "6.4": {
+        "pages": [99, 103],
+        "summary": "政策效果取决于原市场失灵的来源，比较干预前后的社会剩余。",
+        "slide": 2,
+        "teaching": "在有效率产量处按边际外部成本征税可以纠正生产过多。没有外部性时，对统一定价的垄断企业征收从量税可能加剧生产不足。",
+        "chapter": "u6-policy",
+        "reading": "A tax on each unit sold changes the cost of an additional unit; a fixed license charge does not."
+      },
+      "6.5": {
+        "pages": [104, 115],
+        "summary": "洛伦兹曲线比较累计人口占比与累计收入占比，基尼系数概括分配不平等。",
+        "slide": 3,
+        "teaching": "不平等用洛伦兹曲线和基尼系数衡量收入与财富差距。",
+        "chapter": "u6-inequality",
+        "reading": "Income is received over a period; wealth is a stock measured at a point in time."
+      }
+    }
+  }
+}
