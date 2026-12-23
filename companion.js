@@ -639,7 +639,63 @@ function showPastMessage(m){
   if(url){const image=document.createElement('img');image.className='mike-sent-shot';image.alt='本次提问的截图';image.src=url;el.append(image);}
   else{const note=document.createElement('small');note.textContent='已随本次提问发送截图';el.append(document.createElement('br'),note);}
 }
-function message(role,content){const el=document.createElement('div');el.className='mike-message '+role;el.textContent=content;log.append(el);log.scrollTop=log.scrollHeight;return el;}
+// Interpret emphasis only in Mike's replies. Model output is untrusted text,
+// never HTML. Re-read the raw stream so delimiters may cross chunk boundaries.
+function renderReply(el,content,streaming=false){
+ const text=String(content??'');
+ if(!text.includes('*')){el.textContent=text;return;}
+ const fragment=document.createDocumentFragment();
+ const lines=text.split(/\r?\n/);
+ lines.forEach((raw,index)=>{
+   if(index)fragment.append('\n');
+   if(/^\s*(?:\*\s*){3,}$/.test(raw))return;
+   const line=raw.replace(/^([ \t]*)\*[ \t]+/,'$1• ');
+   const isEquation=line.includes('=');
+   let start=0,bold=false,italic=false;
+   function append(value){
+     if(!value)return;
+     let node=document.createTextNode(value);
+     for(const tag of [italic&&'em',bold&&'strong']){
+       if(!tag)continue;
+       const wrapper=document.createElement(tag);wrapper.append(node);node=wrapper;
+     }
+     fragment.append(node);
+   }
+   for(const match of line.matchAll(/\\\*|`[^`]*`|\*+/g)){
+     const token=match[0],pos=match.index,end=pos+token.length;
+     append(line.slice(start,pos));start=end;
+     if(token[0]!=='*'){append(token==='\\*'?'*':token);continue;}
+     const before=line[pos-1]||'',after=line[end]||'';
+     const operand=/[a-zA-Z0-9)\]}]/.test(before);
+     // Preserve P*, Q*, arithmetic products and exponentiation such as x**2.
+     const power=operand&&/[\d(+-]/.test(after)||/\s/.test(before)&&/\s/.test(after);
+     if(token.length===2&&!bold&&power){append(token);continue;}
+     if(token==='*'&&!italic&&isEquation&&/\p{L}/u.test(before)&&/\p{L}/u.test(after)){
+       append(token);continue;
+     }
+     if(token.length>=2){
+       if(token.length%2){
+         if(bold&&!italic&&operand)append('*');
+         else italic=!italic;
+       }
+       bold=!bold;
+     }else if(italic&&before&&!/\s/.test(before)&&!(operand&&/[a-zA-Z0-9]/.test(after))){
+       italic=false;
+     }else if(!italic&&!operand&&after&&!/\s/.test(after)&&(streaming||line.indexOf('*',end)!==-1)){
+       italic=true;
+     }else if(!(streaming&&!after&&index===lines.length-1)){
+       append('*');
+     }
+   }
+   append(line.slice(start));
+ });
+ el.replaceChildren(fragment);
+}
+function message(role,content){
+ const el=document.createElement('div');el.className='mike-message '+role;
+ if(role==='assistant')renderReply(el,content);else el.textContent=content;
+ log.append(el);log.scrollTop=log.scrollHeight;return el;
+}
 async function api(path,options={}){
   const response=await fetch(API+path,{...options,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,...options.headers}});
   if(!response.ok){
@@ -800,15 +856,15 @@ form.onsubmit=async e=>{e.preventDefault();if(controller||connection!=='ready'||
  }if(memoryButton.isConnected&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:(?:针对我的薄弱点[，,]?)?推荐(?:一下)?(?:几道|两道|一道)?(?:针对性)?(?:练习题?|题目?)|我(?:的)?(?:有哪些|有什么)?薄弱(?:知识)?点(?:有哪些|是什么|在哪)?|我该练什么|给我推荐几道题|查看我的学情|我的学情|学情记忆|我的复习建议|我(?:最近|现在)?(?:应该|该|要)?先?复习(?:什么|哪一章|哪些章节)|我(?:最近|之前)问过什么|根据我的(?:错题|学情)[，,]?我?该先?复习什么)[？?。！!]*$/.test(content)){
    input.value='';requestId=null;void showDrawer('memory',input);return;
  }
- requestId||=crypto.randomUUID();controller=new AbortController();const send=$('[type=submit]'),stop=$('[data-action=stop]');send.disabled=true;input.readOnly=true;stop.hidden=false;captureVersion++;$('.mike-attachments').inert=true;preview.inert=true;host.dataset.state='responding';status.textContent='Mike 正在回答…';const question=message('user',content),answer=message('assistant','');answer.setAttribute('aria-live','off');let finished=false;
- const version=scopeVersion;const complete=d=>{if(scopeVersion!==version)return;if(d.screenshotUsed && screenshot){sentPictures.set(requestId,screenshot);if(sentPictures.size>5)sentPictures.delete(sentPictures.keys().next().value);const img=document.createElement('img');img.className='mike-sent-shot';img.alt='本次提问的截图';img.src=screenshot;question.append(img);}setScreenshot('');if(citedPaper)clearCitation();answer.textContent=d.reply;showReferences(answer,d.references);setMode(d.mode);finished=true;input.value='';requestId=null;status.textContent='回答完成';applyProfile(d.profile,true);if(d.contextUsed){const source=document.createElement('small');source.className='mike-source';source.textContent='参考：本次引用的内容';answer.after(source)}};
+ requestId||=crypto.randomUUID();controller=new AbortController();const send=$('[type=submit]'),stop=$('[data-action=stop]');send.disabled=true;input.readOnly=true;stop.hidden=false;captureVersion++;$('.mike-attachments').inert=true;preview.inert=true;host.dataset.state='responding';status.textContent='Mike 正在回答…';const question=message('user',content),answer=message('assistant','');answer.setAttribute('aria-live','off');let finished=false,partial='';
+ const version=scopeVersion;const complete=d=>{if(scopeVersion!==version)return;if(d.screenshotUsed && screenshot){sentPictures.set(requestId,screenshot);if(sentPictures.size>5)sentPictures.delete(sentPictures.keys().next().value);const img=document.createElement('img');img.className='mike-sent-shot';img.alt='本次提问的截图';img.src=screenshot;question.append(img);}setScreenshot('');if(citedPaper)clearCitation();renderReply(answer,d.reply);showReferences(answer,d.references);setMode(d.mode);finished=true;input.value='';requestId=null;status.textContent='回答完成';applyProfile(d.profile,true);if(d.contextUsed){const source=document.createElement('small');source.className='mike-source';source.textContent='参考：本次引用的内容';answer.after(source)}};
  const libraryTopic=location.hash.match(/^#library\/[a-z][a-z0-9-]*-unit-\d+\/(\d+\.\d+)(?:\/|$)/)?.[1];
  const payload={message:content,requestId,assessment:assessment(),course:pageCourse(),libraryTopic,questionId:questionPaper()?.dataset.companionQuestion||'',context:captured,...(screenshot?{screenshot}:{})};
  try{
  if(user.role==='student'&&(payload.assessment||payload.screenshot))complete(await exerciseReply(payload,controller.signal));
  else{
  const r=await fetch(API+'companion',{method:'POST',headers:{'Content-Type':'application/json',Accept:'text/event-stream','X-CSRF-Token':csrf},body:JSON.stringify(payload),signal:controller.signal});if(!r.ok){const d=await r.json();throw Error(d.error)}
- if(!r.headers.get('content-type')?.includes('event-stream'))complete(await r.json());else{const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='';for(;;){const {done,value}=await reader.read();if(scopeVersion!==version)return;if(done)break;buffer+=decoder.decode(value,{stream:true});let end;while((end=buffer.indexOf('\n\n'))>=0){const block=buffer.slice(0,end);buffer=buffer.slice(end+2);const event=block.split('\n').find(x=>x.startsWith('event:'))?.slice(6).trim(),line=block.split('\n').find(x=>x.startsWith('data:'));if(!line)continue;const d=JSON.parse(line.slice(5));if(event==='delta'){answer.textContent+=d.text;log.scrollTop=log.scrollHeight}else if(event==='status')status.textContent=d.message;else if(event==='done')complete(d);else if(event==='error'){if(d.reset)answer.textContent=d.message;throw Error(d.message)}}}if(!finished)throw Error('连接中断，问题已保留，可重新发送');}
+ if(!r.headers.get('content-type')?.includes('event-stream'))complete(await r.json());else{const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='';for(;;){const {done,value}=await reader.read();if(scopeVersion!==version)return;if(done)break;buffer+=decoder.decode(value,{stream:true});let end;while((end=buffer.indexOf('\n\n'))>=0){const block=buffer.slice(0,end);buffer=buffer.slice(end+2);const event=block.split('\n').find(x=>x.startsWith('event:'))?.slice(6).trim(),line=block.split('\n').find(x=>x.startsWith('data:'));if(!line)continue;const d=JSON.parse(line.slice(5));if(event==='delta'){partial+=d.text;renderReply(answer,partial,true);log.scrollTop=log.scrollHeight}else if(event==='status')status.textContent=d.message;else if(event==='done')complete(d);else if(event==='error'){if(d.reset)answer.textContent=d.message;throw Error(d.message)}}}if(!finished)throw Error('连接中断，问题已保留，可重新发送');}
  }
  if(scopeVersion===version)host.dataset.state='done';
  }catch(e){if(scopeVersion!==version)return;if(!answer.textContent){question.remove();answer.remove()}status.textContent=e.name==='AbortError'?'已停止回答，输入内容保留。':e.message;host.dataset.state=navigator.onLine?'idle':'offline';}finally{if(scopeVersion!==version)return;controller=null;$('.mike-attachments').inert=false;preview.inert=false;send.disabled=false;input.readOnly=false;stop.hidden=true;answer.setAttribute('aria-live','polite');if(!panel.hidden)input.focus()}};
