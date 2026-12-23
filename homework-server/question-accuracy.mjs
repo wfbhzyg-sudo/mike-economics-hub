@@ -50,7 +50,7 @@ async function read(db) {
   ), first_answers AS (
     SELECT DISTINCT ON (question,version,person) question,version,person,choice=key AS correct
     FROM (SELECT * FROM homework UNION ALL SELECT * FROM mocks) responses
-    WHERE coalesce(person,'')<>'' AND stamp IS NOT NULL AND key ~ '^[A-E]{1,2}$'
+    WHERE coalesce(person,'')<>'' AND person IS DISTINCT FROM $1::text AND stamp IS NOT NULL AND key ~ '^[A-E]{1,2}$'
       AND choice ~ '^[A-E]([ ,/+、|&]*[A-E])*$' AND coalesce(question,'')<>''
     ORDER BY question,version,person,stamp::timestamptz,id
   ), totals AS (
@@ -59,7 +59,7 @@ async function read(db) {
   )
   SELECT b.id,b.data->>'unitId' AS "unitId",t.version,t.total,t.correct FROM totals t
     JOIN ${table} b ON b.id=t.question AND b.kind='library-question' AND b.data->>'type'='choice'
-      AND coalesce(b.data->>'version','1')=t.version`);
+      AND coalesce(b.data->>'version','1')=t.version`,[db.excludedStudentId||null]);
   return rows;
 }
 

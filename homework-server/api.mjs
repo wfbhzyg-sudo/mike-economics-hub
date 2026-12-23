@@ -142,6 +142,7 @@ export async function createHomework({externalAuth} = {}) {
     process.env.HOMEWORK_DB_SCHEMA || "homework",
   );
   await db.init();
+  db.excludedStudentId = externalAuth?.excludedStudentId || null;
   const files = createFiles(db);
   const limited = new Map();
   const json = sendJSON;

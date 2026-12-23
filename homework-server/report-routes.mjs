@@ -1,3 +1,4 @@
+import {gradedWork} from './roster.mjs';
 import { examTargets } from '../homework/exam-groups.js';
 import { isSubject, validCourseCode } from '../homework/subject-catalog.js';
 import { correctionProgress } from '../homework/correction-progress.js';
@@ -22,9 +23,9 @@ accessibleWork, addHomerooms, auth, availableClasses, availableStudents, body,
     const creating=method==='POST'&&!route[2];
     const b=creating ? await body(req) : {};
     const requestedId=creating&&b.assignmentId ? boundedText(b.assignmentId,120,'作业') : '';
-    const work = requestedId
+    const work = gradedWork(requestedId
       ? {assignments:[await requireAssignment(requestedId,user)], submissions:await db.find('submission',{assignmentId:requestedId})}
-      : await accessibleWork();
+      : await accessibleWork(),db.excludedStudentId);
     const reviews=await correctionReview.reviews(requestedId?{teacherId:user.id,assignmentId:requestedId}:{teacherId:user.id});
     const firstSubmissions=work.submissions;
     work.submissions=applyRecovery(firstSubmissions,reviews,work.assignments);
@@ -198,6 +199,7 @@ accessibleWork, addHomerooms, auth, availableClasses, availableStudents, body,
   if(route.join('/')==='learning/student-performance'&&method==='GET'){
     teacher();
     const studentId=url.searchParams.get('student'),scope=classKey(url.searchParams.get('class'));
+    assert(studentId!==db.excludedStudentId,'找不到此档案',404);
     assert(studentId&&studentId.length<=200,'请选择学生',400);
     const classes=await availableClasses();
     if(scope)assert(classes.some(c=>classKey(c.id)===scope),'找不到此档案',404);

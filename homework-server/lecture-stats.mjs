@@ -17,6 +17,7 @@ export async function lectureStatistics({db,teacherId,classId,studentIds,refs},c
       coalesce(s.data->>'version','1') AS submission_version,s.data->'choices' AS choices,s.data->'publishedGrade' AS grade
     FROM allowed a JOIN ${db.table} s ON s.kind='submission' AND s.data->>'assignmentId'=a.id
     WHERE s.data->>'status' IS DISTINCT FROM 'draft' AND jsonb_typeof(s.data->'publishedGrade')='object'
+      AND s.data->>'studentId' IS DISTINCT FROM $6::text
       AND (s.data->>'studentId'=ANY($4::text[]) OR EXISTS (
         SELECT 1 FROM jsonb_array_elements(coalesce(a.data#>'{recipients,students}','[]')) person
         WHERE person->>'id'=s.data->>'studentId' AND person->'classIds' ?| $3::text[]))
@@ -44,7 +45,7 @@ export async function lectureStatistics({db,teacherId,classId,studentIds,refs},c
     SELECT document,version,question,jsonb_agg(jsonb_build_object('label',choice,'count',count) ORDER BY choice) AS distribution
     FROM choices GROUP BY 1,2,3
   ) SELECT t.*,coalesce(d.distribution,'[]') AS distribution FROM totals t LEFT JOIN distribution d USING(document,version,question)`,
-  [JSON.stringify(works),teacherId,[classId,'bookself-class:'+classId],studentIds,classId]);
+  [JSON.stringify(works),teacherId,[classId,'bookself-class:'+classId],studentIds,classId,db.excludedStudentId||null]);
   const wanted=new Set(refs.map(r=>JSON.stringify([r.source,r.document,r.version,r.question]))),result={};
   for(const r of rows){const key=JSON.stringify(['work',r.document,Number(r.version),r.question]);if(!wanted.has(key))continue;
     result[key]={type:r.type,graded:r.graded,correct:r.correct,points:r.points,possible:r.possible,rate:r.type==='choice'?100*r.correct/r.graded:100*r.points/r.possible,distribution:r.distribution};
