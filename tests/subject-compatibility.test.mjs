@@ -138,3 +138,14 @@ test('psychology research methods keeps its 0.1 topic in lessons and both mistak
    assert.equal(questionLessonReference({unitId:other,topic}).topic,'');
  }
 });
+
+test('AP English Literature and Language keep distinct course and unit identities',()=>{
+ for(const name of ['AP 英语文学','AP English Literature and Composition','ap-english-literature']){
+  assert.equal(namedSubject(name),'english-lit');
+ }
+ assert.equal(namedSubject('AP 英语语言'),'english-lang');
+ assert.equal(subjectInfo('english-lit').unitLabels.length,9);
+ assert.deepEqual(unitIdentity('english-lit-unit-9'),{course:'english-lit',number:9});
+ assert.equal(unitIdentity('english-lit-unit-10'),null);
+ assert.match(courseTabs(['english-lang','english-lit'],'english-lit'),/英语文学/);
+});
