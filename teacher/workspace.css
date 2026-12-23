@@ -1047,4 +1047,5 @@ dialog.bank-publish-dialog .tw-dialog-form :is(select,input:not([type=checkbox],
   .bank-publish-dialog .bank-paper-tools-bar > span {grid-column:1/-1}
   dialog.bank-publish-dialog .bank-paper-tools-bar button.tw-button.tw-small {height:44px;min-height:44px;padding-inline:4px}
   .bank-publish-dialog .assignment-schedule > label {flex:1 1 100%}
+  .bank-publish-dialog .tw-dialog-actions > .tw-button {--action-min:28%;--action-limit:100%;padding-inline:3px}
 }
