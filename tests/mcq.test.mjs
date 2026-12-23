@@ -387,3 +387,42 @@ test('weekly window permits late answers, then only settles the previously saved
   const repeat=await call(f.handler,f.student,path+'/submit','POST',{revision:1});assert.equal(repeat.value.submittedId,saved.id);
   await assert.rejects(call(f.handler,f.student,path+'/restart','POST',{receiptId:saved.id}),/补交期限已过/);
 });
+
+test('mixed-language concepts and short follow-ups accept the observed scope alias and still review every practice reply',async()=>{
+ const db=store(),student={role:'student',id:'scope-learner'},calls=[];
+ const handler=createCompanion({db,callModel:async(_db,_key,m)=>{
+  const instruction=m[0].content;
+  if(instruction.startsWith('Classify')){
+   calls.push('scope');
+   return {allow:true,topic:'economics',answerOnly:m[1].content.startsWith('告诉我'),exercise:false};
+  }
+  if(instruction.startsWith('Check the draft')){
+   calls.push('check');
+   return {safe:!JSON.parse(m[1].content).draft.includes('选项')};
+  }
+  calls.push('draft');
+  return m.at(-1).content.includes('monetary')?'选项 B':'独立的概念解释';
+ }});
+ const ask=async message=>(await call(handler,student,'companion','POST',{message,requestId:message,assessment:'work:practice'})).value;
+ for(const message of ['interest rate 怎么影响bond price','interest rate 怎么影响MD','fiscal policy']){
+   assert.equal((await ask(message)).reply,'独立的概念解释');
+   assert.equal((await ask(message)).reply,'独立的概念解释');
+ }
+ assert.deepEqual(calls,Array(3).fill(['scope','draft','check']).flat());
+ assert.match((await ask('和monetary policy有何不同')).reply,/最终答案留给你/);
+ assert.match((await ask('告诉我正确选项')).reply,/最终答案留给你/);
+ assert.deepEqual(calls.slice(9),['scope','draft','check','scope']);
+});
+
+test('invalid scope is retryable and does not use up a daily question or record a refusal',async()=>{
+ const db=store(),user={id:'retry-scope',role:'student'};
+ let decision={topic:'economics'};
+ const handler=createCompanion({db,callModel:async(_db,_key,m,o)=>o.json?decision:'财政政策'});
+ const send=()=>call(handler,user,'companion','POST',{message:'fiscal policy',requestId:'same'});
+ await assert.rejects(send(),e=>e.status===503);
+ assert.equal((await db.list('chat-quota'))[0].count,0);
+ assert.equal((await db.list('chat-history')).length,0);
+ decision={allowed:true,topic:'economics',exercise:false,answerOnly:false};
+ assert.equal((await send()).value.reply,'财政政策');
+ assert.equal((await db.list('chat-quota'))[0].count,1);
+});
