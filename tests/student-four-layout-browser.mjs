@@ -74,7 +74,11 @@ async function check(browser,width,height,touch){
    await chapters.evaluate(e=>e.scrollTop=e.scrollHeight);
    await press('[data-chapters] article:last-child a[href^="#self-practice"]');
    await l('[data-topic="2.48"]:checked').waitFor({state:'attached'});
+   assert.equal(await l('.sp-topic-name strong').textContent(),'2.1 Demand');
+   assert.equal(await l('.sp-topic-name small').textContent(),'需求');
    await press('[data-all-topics]');
+   assert.match(await l('.sp-chips').textContent(),/2\.1 Demand/);
+   assert.equal(await l('[data-remove="2.1"]').getAttribute('aria-label'),'移除 2.1 Demand');
    assert.equal(await p.locator('.sp-topic input:checked').count(),47);
    await fits('.sp-create,.sp-unit,.sp-topic,.sp-seg,.sp-create-actions,.sp-configuration');
    await l('.sp-picker').evaluate(e=>e.scrollTop=e.scrollHeight);

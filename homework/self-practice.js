@@ -114,7 +114,11 @@ export function createSelfPracticeUI(ctx) {
     if (!counts.includes(settings.count)) settings.count = counts[0];
     let units = catalog?.units || [];
     const availableByTopic = new Map();
-    for (const unit of units) for (const topic of unit.topics || []) availableByTopic.set(topic.id, topic.count ?? 0);
+    const topicNames = new Map();
+    for (const unit of units) for (const topic of unit.topics || []) {
+      availableByTopic.set(topic.id, topic.count ?? 0);
+      topicNames.set(topic.id, topic.name);
+    }
     settings.topics = [...new Set(settings.topics || [])].filter((id) => availableByTopic.has(id));
     const eligible=ids=>[...new Set(ids)].filter(id=>availableByTopic.get(id)>0);
     if(requested===settings.course&&preset.has('topics')){
@@ -240,7 +244,7 @@ export function createSelfPracticeUI(ctx) {
       warn.textContent = availableCount === 0 ? '' : values.count > availableCount ? `当前仅 ${availableCount} 题，无法组成 ${values.count} 道` : '';
       for (const button of timerHost.querySelectorAll('[data-timer]')) button.setAttribute('aria-pressed', String(values.timer === button.dataset.timer));
       minutesRow.hidden = values.timer !== 'countdown';
-      summary.innerHTML = summaryMarkup({...settings,...values}, availableCount, h);
+      summary.innerHTML = summaryMarkup({...settings,...values}, availableCount, h, topicNames);
       const validMinutes=Number.isInteger(values.minutes)&&values.minutes>=1&&values.minutes<=240;
       minutesInput.setAttribute('aria-invalid', String(values.timer==='countdown'&&!validMinutes));
       configuration.querySelector('[data-minutes-warn]').textContent=values.timer==='countdown'&&!validMinutes?'倒计时需为 1–240 之间的整数分钟':'';
@@ -370,14 +374,21 @@ export function createSelfPracticeUI(ctx) {
       <summary class="sp-unit-summary"><label class="sp-unit-select"><input type="checkbox" data-unit-all ${checked === unit.topics.length && checked ? 'checked' : ''} aria-label="选择 ${h(unit.title)} 全部可练习章节"><span class="sp-unit-select-text" data-unit-selection>全选</span></label><span class="sp-unit-name">${h(title)}</span><span class="sp-unit-total">${unit.questionCount} 题</span></summary>
       <div class="sp-topics">${unit.topics.map((topic) => `<label class="sp-topic ${topic.count ? '' : 'is-empty'}">
         <input type="checkbox" data-topic="${h(topic.id)}" ${settings.topics.includes(topic.id) ? 'checked' : ''} ${topic.count ? '' : 'disabled'}>
-        <span class="sp-topic-name"><strong>${h(topic.id)} ${h(topic.name)}</strong><small>${h(topic.title || '')}</small></span>
+        <span class="sp-topic-name"><strong>${h(topicLabel(topic.id, topic.name))}</strong>${topic.title ? `<small>${h(topic.title)}</small>` : ''}</span>
         <span class="sp-topic-count" data-empty="${topic.count ? 'false' : 'true'}">${topic.count ? topic.count + ' 题' : '暂无可练习题目'}</span>
       </label>`).join('')}</div>
     </details>`;
   }
 
-  function summaryMarkup(settings, available, h) {
-    const chips = settings.topics.map((id) => `<span class="sp-chip">${h(id)}<button type="button" data-remove="${h(id)}" aria-label="移除 ${h(id)}">×</button></span>`).join('');
+  function topicLabel(id, name) {
+    return name && name !== id ? id + ' ' + name : id;
+  }
+
+  function summaryMarkup(settings, available, h, topicNames) {
+    const chips = settings.topics.map(id => {
+      const label = h(topicLabel(id, topicNames.get(id)));
+      return `<span class="sp-chip"><b>${label}</b><button type="button" data-remove="${h(id)}" aria-label="移除 ${label}">×</button></span>`;
+    }).join('');
     if(!chips)return '<span class="sp-muted">尚未选择章节</span>';
     return `<p>已选 ${settings.topics.length} 个章节 · ${available ? '可练 '+available+' 题' : '暂无可练题'}</p>
       <div class="sp-chips">${chips}</div>`;

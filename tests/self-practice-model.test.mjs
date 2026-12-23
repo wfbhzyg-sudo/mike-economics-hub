@@ -14,6 +14,8 @@ import {
   validateCreate,
 } from '../homework-server/self-practice-model.mjs';
 
+import {buildCedUnits} from '../scripts/ap-bank/ced-topics.mjs';
+
 const options = ['A', 'B', 'C', 'D', 'E'];
 const unit = {
   id: 'micro-unit-2',
@@ -84,6 +86,46 @@ test('catalog counts only eligible questions and drops empty units', () => {
   assert.equal(catalog.length, 1);
   assert.deepEqual(catalog[0].topics.map((topic) => [topic.id, topic.count]), [['2.1', 2], ['2.2', 1]]);
   assert.equal(catalog[0].questionCount, 3);
+});
+
+test('practice topic names are course-specific and preserve authored bilingual titles and eligibility', () => {
+  const units = ['chemistry', 'calculus-ab', 'biology', 'english-lang'].map(course => ({
+    id: course + '-unit-1', topics: [{id:'1.1', name:'1.1', title:'Topic 1.1'}, {id:'1.2', title:'1.2 教师自定义标题'}],
+  }));
+  const questionsByUnit = Object.fromEntries(units.map(u => [u.id, [question(1,{unitId:u.id,topic:'1.1'})]]));
+  const before = structuredClone(units);
+  const rows = buildCatalog({units, questionsByUnit});
+  const first = Object.fromEntries(rows.map(row => [row.course, row.topics[0].name]));
+  assert.equal(first.chemistry, '物质的量与摩尔质量');
+  assert.equal(first['calculus-ab'], '瞬时变化率与极限');
+  assert.equal(first.biology, '水的结构与氢键');
+  assert.match(first['english-lang'], /修辞基础与立场.*单元主题/);
+  for (const row of rows) {
+    assert.equal(row.topics[1].name, '教师自定义标题');
+    assert.deepEqual(row.topics.map(t => [t.id,t.count]), [['1.1',1],['1.2',0]]);
+  }
+  assert.deepEqual(units,before);
+  const [micro] = buildCatalog({units:[unit],questionsByUnit:{[unit.id]:[question(1)]}});
+  assert.deepEqual(micro.topics[0],{...unit.topics[0],count:1});
+});
+
+test('AP bank placeholders, title-only courses and local topic numbering always have readable labels', () => {
+  const courses = ['calculus-ab','calculus-bc','precalculus','statistics','biology','chemistry','physics-1',
+    'physics-2','physics-c-mech','physics-c-em','csa','csp','world-history','us-history','euro-history',
+    'human-geography','comp-gov','english-lang','chinese','spanish-lang','french-lang','japanese-lang','art-history'];
+  for (const course of courses) {
+    const units = buildCedUnits(course);
+    const rows = buildCatalog({units, course, questionsByUnit:{}, includeEmpty:true});
+    assert.equal(rows.length,units.length);
+    for (const {topics} of rows) for (const {id,name,title} of topics) {
+      assert.match(name, /[一-龥]/, course+' '+id);
+      assert(!name.startsWith(id) && !title, course+' '+id);
+    }
+  }
+  const liveChemistry = [{id:'chemistry-unit-8',topics:[{id:'8.11',title:'Topic 8.11'}]},
+    {id:'chemistry-unit-9',topics:[{id:'9.11',title:'Topic 9.11'}]}];
+  assert.deepEqual(buildCatalog({units:liveChemistry,questionsByUnit:{},includeEmpty:true}).map(u=>u.topics[0].name),
+    ['pH 与溶解度','电解与法拉第定律']);
 });
 
 test('drawing exact counts keeps no duplicates and covers selected topics', () => {
