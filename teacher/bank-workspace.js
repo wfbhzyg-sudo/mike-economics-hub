@@ -11,7 +11,7 @@ import {paperCheckButton} from '../homework/paper-check.js';
 import {accuracyOptions, belowAccuracy, compareAccuracy} from '../homework/accuracy-filter.js';
 import {unitCourse} from '../homework/subject-catalog.js';
 import {audiencePicker, bindAudiencePicker} from '/homework/audience-picker.js';
-import {libraryCourses} from '../homework/course-scope.js';
+import {libraryCourses,teacherSubjectMenu} from '../homework/course-scope.js';
 import {bindDisclosureMenus} from '../homework/disclosure-menu.js?v=turn-1218';
 import {gradingFields, readGradingPoints} from '../homework/library-grading.js';
 import {cedLabel, canonicalQuestions, questionHasTopic, lastAssessedTopic} from '../homework/library-packs.js';
@@ -248,12 +248,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const hasAudit=bankState.questions.some(q=>q.canEdit!==false);
    const switcher=choices.length===1
     ? `<span class="bank-subject" data-bank-subject="${h(choices[0])}">${h(bankSubjectName(choices[0]))}</span>`
-    : `<details class="bank-subject">
-       <summary><span>${h(bankSubjectName(bankState.course))}</span></summary>
-       <div class="bank-subject-list" data-match-trigger role="group" aria-label="筛选学科">
-        ${choices.map(id=>`<button type="button" data-bank-course="${h(id)}" aria-pressed="${id===bankState.course}">${h(bankSubjectName(id))}</button>`).join('')}
-       </div>
-      </details>`;
+    : teacherSubjectMenu(choices.map(id=>({id,label:bankSubjectName(id)})),bankState.course,{attribute:'bank-course',className:'bank-subject'});
    main.innerHTML=`<div class="bank-head">${switcher}
     <div class="bank-head-actions"><button type="button" id="bank-build" class="tw-button" aria-haspopup="dialog">一键组卷</button><button class="tw-button tw-primary" id="bank-publish" disabled>用已选题组卷</button><button type="button" class="tw-button" data-bank-papers>已组作业</button>${hasAudit?'<details class="work-tools bank-more"><summary>题库维护</summary><div class="work-tools-menu"><a href="#bank/crop">图表待补</a><a href="#bank/issues">学生题面反馈</a></div></details>':'<a class="tw-button" href="#bank/issues">学生题面反馈</a>'}</div></div>
     <div id="bank-filter-anchor"><div class="bank-workspace-filters" role="group" aria-label="筛选题目">
@@ -310,9 +305,6 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    }
    const update=({save=true}={})=>{bankState.page=1;$('#bank-list').scrollTop=0;if(save)persistBank();drawBankList();};
    $$('[data-bank-course]').forEach(b=>b.onclick=()=>{
-    const menu=b.closest('details');
-    menu.open=false;
-    menu.querySelector('summary').focus({preventScroll:true});
     if(bankState.course===b.dataset.bankCourse)return;
     bankState.course=b.dataset.bankCourse;
     if(bankState.unit&&!bankUnits().some(u=>u.id===bankState.unit))bankState.unit='';
@@ -401,34 +393,6 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    $('#bank-publish').onclick=()=>openBankPublish();
    $('[data-bank-publish-quick]').onclick=()=>openBankPublish();
    const cleanup=bindDisclosureMenus(main,'.bank-more, #bank-filter-anchor details');
-   const subject=$('details.bank-subject');
-   if(subject){
-    const list=subject.querySelector('.bank-subject-list');
-    const options=[...list.children];
-    let pendingFocus;
-    subject.addEventListener('toggle',()=>{
-     const target=pendingFocus;
-     pendingFocus=null;
-     if(!subject.open)return;
-     const selected=target||list.querySelector('[aria-pressed="true"]');
-     list.scrollTop=selected.offsetTop-(list.clientHeight-selected.offsetHeight)/2;
-     target?.focus({preventScroll:true});
-    });
-    subject.onkeydown=e=>{
-     if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key)||e.isComposing)return;
-     e.preventDefault();
-     const index=options.indexOf(e.target);
-     const next=e.key==='Home'?0:e.key==='End'?options.length-1:index<0
-      ?options.findIndex(b=>b.getAttribute('aria-pressed')==='true')
-      :Math.max(0,Math.min(options.length-1,index+(e.key==='ArrowDown'?1:-1)));
-     if(subject.open)options[next].focus();
-     else{
-      // The shared disclosure handler shows and positions the popover on toggle.
-      pendingFocus=options[next];
-      subject.open=true;
-     }
-    };
-   }
    const panels=fitPanels(main,'.bank-results',260);
    panels.schedule();
    state.viewCleanup=()=>{panels.destroy();cleanup();bankState.filterView?.destroy();bankState.filterView=null;if(preview?.open)preview.close();if(dialog.open)dialog.close();};

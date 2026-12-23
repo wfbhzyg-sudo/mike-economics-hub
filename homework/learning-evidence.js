@@ -1,9 +1,10 @@
+import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {cambridgeEvidenceMarkup} from './cambridge-evidence.js';
 import {weightDetails} from './assessment-category.js';
 import {chooseReturnReason} from './correction-return.js';
 import {splitChoiceCorrection} from './choice-correction.js';
 import {subjectInfo} from './subject-catalog.js';
-import {courseLabel} from './course-scope.js';
+import {courseLabel,teacherSubjectMenu} from './course-scope.js';
 
 const number=n=>String(Math.round(n*100)/100);
 const colors=['#ce746f','#dc9a58','#c4a338','#a2bb72','#4b9177'];
@@ -80,6 +81,7 @@ export function teacherEvidenceReader(api){
 }
 
 export function showTeacherEvidence(host,{read,student,scope='',subject='',h}){
+  let cleanup;
   const stamp=Symbol();host.evidenceStamp=stamp;
   const active=()=>host.isConnected&&host.evidenceStamp===stamp;
   host.innerHTML='<div class="profile-evidence-wait" role="status">正在读取学习表现…</div>';
@@ -88,13 +90,19 @@ export function showTeacherEvidence(host,{read,student,scope='',subject='',h}){
       const values=await read(student,scope);if(!active())return;
       const valid=subject?values.filter(v=>v.course===subject):values;
       if(!valid.length){host.replaceChildren();return;}
-      const nav=valid.length>1?'<div class="evidence-course-pick" role="group" aria-label="学习表现学科">'+valid.map(v=>'<button type="button" data-evidence-course="'+v.course+'">'+courseLabel(v.course)+'</button>').join('')+'</div>':'';
+      const initial=valid.find(v=>v.index)||valid.find(v=>v.works)||valid[0];
+      const nav=valid.length>1?teacherSubjectMenu(valid.map(v=>({id:v.course,label:courseLabel(v.course)})),initial.course,{
+        attribute:'evidence-course',label:'学习表现学科',className:'evidence-course-pick'
+      }):'';
       host.innerHTML=nav+'<div data-evidence-body></div>';
       const render=value=>{
+        const current=host.querySelector('.teacher-subject summary span');
+        if(current)current.textContent=courseLabel(value.course);
         for(const b of host.querySelectorAll('[data-evidence-course]'))b.setAttribute('aria-pressed',String(b.dataset.evidenceCourse===value.course));
         host.querySelector('[data-evidence-body]').innerHTML=performanceMarkup(value,h,null,{teacher:true});
       };
-      render(valid.find(v=>v.index)||valid.find(v=>v.works)||valid[0]);
+      render(initial);
+      if(nav)cleanup=bindDisclosureMenus(host,'.evidence-course-pick');
       for(const b of host.querySelectorAll('[data-evidence-course]'))b.onclick=()=>render(valid.find(v=>v.course===b.dataset.evidenceCourse));
     }catch{
       if(!active())return;
@@ -103,6 +111,7 @@ export function showTeacherEvidence(host,{read,student,scope='',subject='',h}){
     }
   };
   void load();
+  return ()=>{cleanup?.();if(host.evidenceStamp===stamp)host.evidenceStamp=null;};
 }
 
 export function mountReviewPanel(host,{api,put,h,link,fileMarkup,metadata,bindPreviews,toast},assignment,students){

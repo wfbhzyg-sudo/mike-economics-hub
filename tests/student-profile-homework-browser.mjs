@@ -4,6 +4,7 @@
 // 2. #student/:id (完整学生档案): Shows BOTH submitted AND unsubmitted homework with course badges & filters.
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import {subjects} from '../homework/subject-definitions.js';
 import {mkdir, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
@@ -247,7 +248,9 @@ function createTestServer() {
       return sendJson(learningPayload);
     }
     if (path === '/api/homework/learning/student-performance') {
-      return sendJson({courses: [], corrections: {open: 0, review: 0, verified: 0, mastered: 0}, activity: []});
+      return sendJson({performance:subjects.map(({id})=>({
+        course:id,axes:[],corrections:{done:0,total:0},works:id==='micro'?1:0
+      })),courses: [], corrections: {open: 0, review: 0, verified: 0, mastered: 0}, activity: []});
     }
     if (path.startsWith('/api/')) {
       return sendJson({ok: true});
@@ -286,6 +289,56 @@ async function checkLabels(page,scope) {
   })));
   assert(labels.some(x=>x.name==='lo-course-tag')&&labels.some(x=>x.name==='lo-chip'),scope);
   assert.deepEqual(labels.filter(x=>x.clipped||x.height<22),[],scope);
+}
+
+async function pickSubject(page,selector,option){
+  const menu=page.locator(selector),trigger=menu.locator('summary'),list=menu.locator('.teacher-subject-list');
+  const press=async el=>page.viewportSize().width<1000?el.tap():el.click();
+  await trigger.waitFor({timeout:5000});
+  assert.equal(await list.isVisible(),false);
+  await page.evaluate(()=>document.fonts.ready);
+  await trigger.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await page.waitForTimeout(200);
+  const before=await trigger.boundingBox();
+  await press(trigger);
+  await list.waitFor({timeout:4000});
+  await page.waitForTimeout(210);
+  const box=await list.boundingBox(),{width,height}=page.viewportSize();
+  assert(box.x>=0&&box.y>=0&&box.x+box.width<=width+1&&box.y+box.height<=height+1,JSON.stringify({selector,box,width,height}));
+  const dock=await page.locator('#mobile-navigation:visible').first().boundingBox({timeout:500}).catch(()=>null);
+  const anchor=await trigger.boundingBox();
+  if((dock?.y||height)-anchor.y-anchor.height>=3*anchor.height+26)assert(box.y>=anchor.y+anchor.height-1);
+  const button=list.locator(option);
+  const name=await button.locator('span').textContent();
+  if(CAPTURE_DIR&&page.viewportSize().width===390){
+    await page.screenshot({path:join(CAPTURE_DIR,'open-'+(await menu.getAttribute('class')).split(' ').at(-1)+'.png')});
+  }
+  await press(button);
+  await list.waitFor({state:'hidden',timeout:3000});
+  await page.waitForFunction(([selector,name])=>document.querySelector(selector+' summary span')?.textContent===name,[selector,name],{timeout:3000});
+  assert.equal(await list.locator('[aria-pressed=true]').count(),1);
+  const after=await trigger.boundingBox();
+  assert(Math.abs(after.width-before.width)<=1&&after.height===before.height,JSON.stringify({selector,before,after}));
+  assert(await trigger.evaluate(el=>el===document.activeElement));
+}
+async function verifyEvidence(page,host){
+  const menu=host+' .evidence-course-pick';
+  await pickSubject(page,menu,'button:last-child');
+  assert.equal(await page.locator(host+' .evidence-progress h2 small').textContent(),subjects.at(-1).label);
+  await page.locator(menu+' summary').click();
+  await page.locator(menu+' .teacher-subject-list').waitFor();
+  await page.waitForTimeout(180);
+  assert(await page.locator(menu+' button:last-child').evaluate(el=>{
+    const box=el.getBoundingClientRect(),panel=el.parentElement.getBoundingClientRect();
+    return box.top>=panel.top-1&&box.bottom<=panel.bottom+1;
+  }));
+  await page.keyboard.press('Escape');
+  await page.locator(menu+' .teacher-subject-list').waitFor({state:'hidden'});
+}
+async function verifyGrades(page){
+  await page.goto(page._baseUrl+'/teacher/#work/gradebook/bookself%3Astu-lin');
+  await pickSubject(page,'.journey-subject','[data-subject="macro"]');
+  assert.equal(await page.locator('.journey-subject summary').innerText(),'AP 宏观');
 }
 
 async function verifyAnalyticsStudentProfile(page, engineName, viewport, capturePrefix) {
@@ -346,6 +399,7 @@ async function verifyAnalyticsStudentProfile(page, engineName, viewport, capture
     await page.screenshot({path: join(CAPTURE_DIR, `${capturePrefix}-analytics-all.png`)});
   }
 
+  await verifyEvidence(page,'#lo-profile');
   // Test '未交' tab filter -> strictly 3 unsubmitted items
   await page.click('#lo-profile [data-hw-status="unsubmitted"]');
   const unsubRows = await page.locator('#lo-profile [data-history-cell]').evaluateAll(els => els.map(e => [e.dataset.a, e.dataset.submitted]));
@@ -356,7 +410,7 @@ async function verifyAnalyticsStudentProfile(page, engineName, viewport, capture
   ], `[${engineName}] '未交' tab must show only unsubmitted assignments`);
 
   // Combine with course filter 'AP 宏观' -> strictly 1 unsubmitted AP Macro item
-  await page.click('#lo-profile [data-hw-course="macro"]');
+  await pickSubject(page,'#lo-profile .lo-hw-courses','[data-hw-course="macro"]');
   const macroUnsub = await page.locator('#lo-profile [data-history-cell]').evaluateAll(els => els.map(e => e.dataset.a));
   assert.deepEqual(macroUnsub, ['a-macro-todo'], `[${engineName}] Combined 未交 + AP 宏观 filter must show a-macro-todo`);
 
@@ -366,7 +420,7 @@ async function verifyAnalyticsStudentProfile(page, engineName, viewport, capture
   assert.deepEqual(macroSub, ['a-macro-review'], `[${engineName}] Combined 已交 + AP 宏观 filter must show a-macro-review`);
 
   // Reset to 全部课程 + 全部, toggle '仅看近四周' -> drops older a-micro-old (5 items), then toggle back to all-time (6 items)
-  await page.click('#lo-profile [data-hw-course="all"]');
+  await pickSubject(page,'#lo-profile .lo-hw-courses','[data-hw-course="all"]');
   await page.click('#lo-profile [data-hw-status="all"]');
   await page.click('#lo-profile [data-profile-hw-period="4w"]');
   await page.waitForFunction(() => document.querySelectorAll('#lo-profile [data-history-cell]').length === 5, {timeout: 5000});
@@ -425,7 +479,9 @@ async function verifyFullStudentProfile(page, engineName, viewport, capturePrefi
   assert.equal(await page.locator('[data-profile-homework] tr[data-submitted="false"]').count(), 3);
   assert.equal(await page.locator('[data-profile-homework] tr[data-submitted="true"]').count(), 0);
 
-  await page.click('[data-tw-hw-course="igcse-0455"]');
+  await pickSubject(page,'.lo-hw-courses','[data-tw-hw-course="igcse-0455"]');
+  await page.locator('.tw-profile-evidence').evaluate(el=>el.open=true);
+  await verifyEvidence(page,'#profile-evidence');
   assert.equal(await page.locator('[data-profile-homework] tr[data-submitted]').count(), 1);
 }
 
@@ -452,6 +508,7 @@ async function main() {
 
         await verifyAnalyticsStudentProfile(page1, engineName, {width: 1440, height: 900}, engineName === 'chromium' ? 'desktop' : '');
         await verifyFullStudentProfile(page1, engineName, {width: 1440, height: 900}, engineName === 'chromium' ? 'desktop' : '');
+        await verifyGrades(page1);
         await ctx1.close();
 
         for(const viewport of [{width:390,height:844},{width:834,height:1194}]) {
@@ -462,11 +519,12 @@ async function main() {
           const prefix=engineName+'-'+viewport.width;
           await verifyAnalyticsStudentProfile(page2, engineName, viewport, prefix);
           await verifyFullStudentProfile(page2, engineName, viewport, prefix);
+          await verifyGrades(page2);
           await ctx2.close();
         }
 
         assert.deepEqual(errors, [], `[${engineName}] Unexpected page errors: ${errors.join('; ')}`);
-        console.log(`PASS [${engineName}] Both Student Profile views (#analytics/students & #student/:id) verified with submitted/unsubmitted & course badges.`);
+        console.log(`PASS [${engineName}] Profile filters, learning evidence and grade journey verified on desktop, phone and tablet.`);
       } finally {
         await browser.close();
       }

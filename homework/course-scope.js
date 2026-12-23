@@ -88,3 +88,17 @@ export function courseTabs(courses,selected,{all=false}={}) {
  if(!all&&courses.length===1)return `<div class="course-scope"><span class="mistake-course-name">${courseLabel(courses[0])}</span></div>`;
  return subjectSwitcher(all?['all',...courses]:courses,selected);
 }
+
+// Keep the existing data attributes so each page owns its filters and data.
+export function teacherSubjectMenu(options,selected,{attribute='subject',label='筛选学科',className=''}={}){
+ const current=options.find(o=>o.id===selected)||options[0];
+ if(!current)return '';
+ const buttons=options.map(o=>{
+   const count=o.total==null?'':'<small>'+escapeHTML(o.total)+'</small>';
+   return `<button type="button" data-${attribute}="${escapeHTML(o.id)}" aria-pressed="${o===current}"><span>${escapeHTML(o.label)}</span>${count}</button>`;
+ });
+ return `<details class="teacher-subject ${className}">
+   <summary><span>${escapeHTML(current.label)}</span></summary>
+   <div class="teacher-subject-list${className==='bank-subject'?' bank-subject-list':''}" data-match-trigger role="group" aria-label="${escapeHTML(label)}">${buttons.join('')}</div>
+ </details>`;
+}

@@ -138,10 +138,8 @@ body :is(.mcq-work,.sp-run) .answer-pair .strike-dot[aria-pressed=true] {
 .evidence-skill-body{align-items:start}
 .evidence-skill summary>span,.evidence-item{min-width:0;overflow-wrap:anywhere}
 .evidence-progress small.evidence-scope{display:block;color:#526976;margin-top:5px}
-.evidence-course-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.evidence-course-pick button,.profile-evidence-wait button{font:600 .84rem/1.25 system-ui;color:#345263;background:#fff;border:1px solid #b6c7ce;border-radius:8px;min-height:36px;padding:6px 12px;cursor:pointer}
-.evidence-course-pick button[aria-pressed=true]{background:#18364b;color:white;border-color:#18364b}
-.evidence-skill summary:focus-visible,.evidence-course-pick button:focus-visible{outline:2px solid #366e94;outline-offset:-2px}
+.profile-evidence-wait button{font:600 .84rem/1.25 system-ui;color:#345263;background:#fff;border:1px solid #b6c7ce;border-radius:8px;min-height:36px;padding:6px 12px;cursor:pointer}
+.evidence-skill summary:focus-visible{outline:2px solid #366e94;outline-offset:-2px}
 .profile-evidence-wait{padding:14px 16px;min-block-size:12rem;margin-block:12px 16px;border:1px solid #d7e1df;border-radius:14px;color:#496272}
 @container(max-width:640px){.evidence-performance{grid-template-columns:minmax(0,1fr)}.evidence-progress,.evidence-skill{padding:12px}.evidence-skill-body{grid-template-columns:minmax(70px,25%) minmax(0,1fr)}}
 @container(max-width:430px){
@@ -151,7 +149,7 @@ body :is(.mcq-work,.sp-run) .answer-pair .strike-dot[aria-pressed=true] {
  .evidence-skill-body:has(.evidence-radar[role=group])>div{grid-column:1/-1;min-width:0}
  .evidence-skill [data-skill]>.evidence-item{align-items:center;row-gap:3px;margin-block:6px;padding-bottom:6px;border-bottom:1px solid #e3eaed}
 }
-@media(pointer:coarse){.evidence-course-pick button,.profile-evidence-wait button{min-height:44px}}
+@media(pointer:coarse){.profile-evidence-wait button{min-height:44px}}
 @media(max-width:700px){body .sp-create-actions{gap:8px}}
 .evidence-course-pick+[data-evidence-body] .evidence-progress h2 small{display:none}
 

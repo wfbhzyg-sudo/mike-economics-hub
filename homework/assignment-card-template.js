@@ -1,4 +1,4 @@
-import {courseLabel} from './course-scope.js';
+import {courseLabel,teacherSubjectMenu} from './course-scope.js';
 import {subjectInfo} from './subject-catalog.js';
 
 export function subjectTag(subject,h) {
@@ -31,13 +31,11 @@ export function profileFilters({full=false,summary,course,status,all,missing,sub
     return `<button type="button" ${attr}-status="${key}"${warning} aria-pressed="${status===key}">${label} <b>${rows.length}</b></button>`;
   });
   const options=[{id:'all',label:'全部课程',total:summary.total},...summary.courses];
-  const courses=options.map(c=>{
-    const tone=c.tone?' data-course-tone="'+h(c.tone)+'"':'';
-    return `<button type="button" class="lo-course-filter" ${attr}-course="${h(c.id)}"${tone} aria-pressed="${course===c.id}">${h(c.label)} <small>${h(c.total)}</small></button>`;
-  });
   return {
     statuses:'<div class="lo-hw-tabs" role="group" aria-label="按提交状态筛选作业">'+statuses.join('')+'</div>',
-    courses:summary.courses.length>1?'<div class="lo-hw-courses" role="group" aria-label="按课程筛选作业">'+courses.join('')+'</div>':''
+    courses:summary.courses.length>1?teacherSubjectMenu(options,course,{
+      attribute:full?'tw-hw-course':'hw-course',label:'按课程筛选作业',className:'lo-hw-courses'
+    }):''
   };
 }
 

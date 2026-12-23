@@ -718,3 +718,110 @@ html[data-ui-mode] body #homework-main #assignment-chapters :is(.review-link-row
 html[data-ui-mode] body #homework-main #assignment-chapters .review-link-dialog a {
   display:inline-flex;align-items:center;justify-content:center;min-width:var(--ui-touch-size,44px);min-height:var(--cmd-height);
 }
+
+/* The trigger occupies one stable slot even when a course has a long name. */
+:is(#bank-filter-anchor .bank-subject, .teacher-subject) {
+  box-sizing: border-box;
+  --subject-height: 44px;
+  flex: none;
+  width: clamp(168px, 15vw, 196px);
+  max-width: 100%;
+  min-width: 0;
+  color: var(--ui-ink, #193951);
+}
+html[data-ui-mode="desktop"] :is(#bank-filter-anchor .bank-subject, .teacher-subject) {--subject-height: 40px}
+html[data-ui-mode="phone"] :is(#bank-filter-anchor .bank-subject, .teacher-subject) {width: 100%}
+:is(#bank-filter-anchor .bank-subject, .teacher-subject) > summary,
+#bank-filter-anchor span.bank-subject {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  min-height: var(--subject-height) !important;
+  height: auto !important;
+  box-sizing: border-box;
+  font-size: 14px;
+  font-weight: 600;
+}
+:is(#bank-filter-anchor .bank-subject, .teacher-subject) > summary {
+  list-style: none;
+  cursor: pointer;
+  background: var(--ui-surface, #fff);
+  border: 1px solid var(--ui-line-strong, #cbd5e1);
+  border-radius: 8px;
+}
+:is(#bank-filter-anchor .bank-subject, .teacher-subject) > summary::-webkit-details-marker {display:none}
+:is(#bank-filter-anchor .bank-subject, .teacher-subject) > summary span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+:is(#bank-filter-anchor .bank-subject, .teacher-subject) > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+:is(#bank-filter-anchor .bank-subject, .teacher-subject)[open] > summary {border-color: var(--ui-primary, #205080)}
+:is(#bank-filter-anchor .bank-subject, .teacher-subject)[open] > summary::after {transform: translateY(2px) rotate(225deg)}
+:is(#bank-filter-anchor .bank-subject-list, .teacher-subject-list) {
+  box-sizing: border-box;
+  padding: 5px;
+  border: 1px solid var(--ui-line-strong, #cbd5e1);
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  box-shadow: 0 8px 24px #1a344d24;
+  overscroll-behavior: contain;
+}
+:is(#bank-filter-anchor .bank-subject-list, .teacher-subject-list):has(> :nth-child(10)) {
+  /* Leave a partial next option visible, within the popover viewport limit. */
+  height: calc(8.5 * var(--subject-height) + 12px);
+}
+:is(#bank-filter-anchor .bank-subject-list, .teacher-subject-list):not([data-positioned]) {display:none}
+:is(#bank-filter-anchor .bank-subject-list, .teacher-subject-list) > button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--subject-height) !important;
+  height: auto !important;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+:is(#bank-filter-anchor .bank-subject-list, .teacher-subject-list) > button:hover {background:#f1f5f9}
+:is(#bank-filter-anchor .bank-subject-list, .teacher-subject-list) > [aria-pressed=true] {
+  background:#e8f1fa;
+  color:#174a74;
+  font-weight:600;
+}
+.teacher-subject-list > button:has(small)::after,
+:is(#bank-filter-anchor .bank-subject-list, .teacher-subject-list) > [aria-pressed=true]::after {
+  content:"";
+  flex:none;
+  width:5px;
+  height:10px;
+  border:solid currentColor;
+  border-width:0 2px 2px 0;
+  transform:rotate(45deg);
+}
+
+#bank-filter-anchor .bank-subject {grid-column:1/-1}
+.teacher-subject:not(.bank-subject) {margin:8px 0}
+.teacher-subject-list > button > span {flex:1;min-width:0}
+.teacher-subject-list > button > small {font-size:13px;font-variant-numeric:tabular-nums}
+.teacher-subject-list > button:focus-visible {outline:2px solid #366e94;outline-offset:-2px}
+
+.teacher-subject-list > button[aria-pressed=false]::after {visibility:hidden}

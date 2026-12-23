@@ -9,6 +9,7 @@ export function bindDisclosureMenus(root, selector) {
   const entries = [...root.querySelectorAll(selector)].map(details => ({details,
     trigger: details.querySelector(':scope > summary'), panel: details.querySelector(':scope > div')}))
     .filter(entry => entry.trigger && entry.panel);
+  if(!entries.length)return ()=>{};
   let active;
   const place = entry => {
     const {panel, trigger} = entry;
@@ -22,6 +23,7 @@ export function bindDisclosureMenus(root, selector) {
   };
   function close(entry, restore = false) {
     if (!entry) return;
+    entry.pendingFocus=null;
     entry.details.open = false;
     if (entry.panel.hidePopover && entry.panel.matches(':popover-open')) entry.panel.hidePopover();
     afterWorkspaceExit(entry.panel, () => {
@@ -34,6 +36,7 @@ export function bindDisclosureMenus(root, selector) {
     if (restore && entry.trigger.isConnected) entry.trigger.focus({preventScroll:true});
   }
   for (const entry of entries) {
+    if(entry.details.matches('.teacher-subject'))bindSubjectKeys(entry,events.signal);
     entry.originalStyle = entry.panel.style.cssText;
     if (typeof entry.panel.showPopover === 'function') entry.panel.setAttribute('popover', 'manual');
     entry.details.addEventListener('toggle', () => {
@@ -47,6 +50,13 @@ export function bindDisclosureMenus(root, selector) {
       active = entry;
       if (entry.panel.showPopover && !entry.panel.matches(':popover-open')) entry.panel.showPopover();
       place(entry);
+      if(entry.details.matches('.teacher-subject')){
+        const target=entry.pendingFocus;
+        entry.pendingFocus=null;
+        const selected=target||entry.panel.querySelector('[aria-pressed=true]');
+        if(selected)entry.panel.scrollTop=selected.offsetTop-(entry.panel.clientHeight-selected.offsetHeight)/2;
+        target?.focus({preventScroll:true});
+      }
     }, {signal:events.signal});
   }
   const opened=()=>active?.details.open?active:entries.find(entry=>entry.details.open);
@@ -65,4 +75,28 @@ export function bindDisclosureMenus(root, selector) {
   window.addEventListener('resize', () => {if(active) place(active);}, {signal:events.signal});
   window.visualViewport?.addEventListener('resize', () => {if(active) place(active);}, {signal:events.signal});
   return () => {events.abort(); for (const entry of entries) {close(entry); entry.panel.removeAttribute('popover');}};
+}
+
+function bindSubjectKeys(entry,signal){
+  const {details,trigger,panel}=entry;
+  const options=[...panel.children];
+  panel.addEventListener('click',event=>{
+    if(!event.target.closest('button'))return;
+    details.open=false;
+    trigger.focus({preventScroll:true});
+  },{capture:true,signal});
+  details.addEventListener('keydown',event=>{
+    if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key)||event.isComposing)return;
+    event.preventDefault();
+    const index=options.indexOf(event.target);
+    const next=event.key==='Home'?0:event.key==='End'?options.length-1:index<0
+      ?Math.max(0,options.findIndex(b=>b.getAttribute('aria-pressed')==='true'))
+      :Math.max(0,Math.min(options.length-1,index+(event.key==='ArrowDown'?1:-1)));
+    if(details.open)options[next].focus();
+    else{
+      // Focus only after toggle has shown and positioned the popover.
+      entry.pendingFocus=options[next];
+      details.open=true;
+    }
+  },{signal});
 }

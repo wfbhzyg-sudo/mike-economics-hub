@@ -1,3 +1,4 @@
+import {bindDisclosureMenus} from '../homework/disclosure-menu.js?v=turn-1218';
 import {profileFilters,profileCourseTag,statusChip} from '../homework/assignment-card-template.js';
 import {openCorrectionEvidence} from '../homework/correction-evidence.js';
 import {studentReportUrl} from '../homework/student-report-link.js';
@@ -100,11 +101,17 @@ export async function showStudentProfile(context,id,part='',scope=''){
  };
  main.innerHTML=`${header}${tabs(routes,active)}<label class="tw-profile-scope"><span>该学生的成绩范围</span><select id="student-grade-scope"><option value="">全部班级</option>${available.map(c=>`<option value="${c.id}" ${scope===c.id?'selected':''}>${h(c.name)}</option>`).join('')}</select></label><section class="student-kpis"><div><span>作业平均</span>${scoreBadge(sum.average)}<small>${graded} 次已出分</small></div><div><span>已交 / 应交</span><strong>${hwSummary.submittedCount}<em> / ${hwSummary.total}</em></strong><small>含线下 ${offline} 次</small></div><div><span>未交作业</span><strong${hwSummary.unsubmittedCount?' class="lo-metric-warn"':''}>${hwSummary.unsubmittedCount}</strong><small>${hwSummary.overdueCount?`${hwSummary.overdueCount} 份已逾期`:hwSummary.unsubmittedCount?'待学生提交':'全部已交'}</small></div><div data-student-corrections><span>待订正</span><strong>${corrections.open}</strong><small>已提交 ${corrections.review} · 已验收 ${corrections.verified}</small></div></section><section class="tw-section tw-profile-records" data-profile-homework>${renderHomeworkPanel()}</section><section class="cr-panel"><div class="cr-heading"><h2>最近订正</h2><a class="tw-button" href="#corrections/student/${encodeURIComponent('bookself:'+id)}/${encodeURIComponent(scope||'')}">该生订正</a></div><div data-profile-log>${correctionLog(correctionProgress(records,learning.mistakes).entries,h,{studentId:'bookself:'+id})}</div></section>`;
  const hwSection=main.querySelector('[data-profile-homework]');
+ let closeCourses=bindDisclosureMenus(hwSection,'.lo-hw-courses');
+ function redrawHomework(){
+   closeCourses();
+   hwSection.innerHTML=renderHomeworkPanel();
+   closeCourses=bindDisclosureMenus(hwSection,'.lo-hw-courses');
+ }
  hwSection?.addEventListener('click',e=>{
    const st=e.target.closest('[data-tw-hw-status]');
-   if(st){hwStatusFilter=st.dataset.twHwStatus||'all';hwSection.innerHTML=renderHomeworkPanel();return;}
+   if(st){hwStatusFilter=st.dataset.twHwStatus||'all';redrawHomework();return;}
    const cr=e.target.closest('[data-tw-hw-course]');
-   if(cr){hwCourseFilter=cr.dataset.twHwCourse||'all';hwSection.innerHTML=renderHomeworkPanel();}
+   if(cr){hwCourseFilter=cr.dataset.twHwCourse||'all';redrawHomework();hwSection.querySelector('.lo-hw-courses summary')?.focus({preventScroll:true});}
  });
  const returnLink=main.querySelector('.cr-heading a[href^="#corrections/student/"]');
  returnLink?.addEventListener('click',()=>{state.correctionProfileOrigin={id,scope,top:$('#teacher-content').scrollTop};});
@@ -114,7 +121,7 @@ export async function showStudentProfile(context,id,part='',scope=''){
  evidence.open=available.some(c=>c.course==='igcse-0455'&&(!scope||c.id===scope));
  evidence.innerHTML='<summary>学习档位与技能分布</summary><div id="profile-evidence"></div>';
  main.querySelector('[data-profile-homework]').after(evidence);
- showTeacherEvidence($('#profile-evidence'),{read:teacherEvidenceReader(hw),student:'bookself:'+id,scope,h});
+ const closeEvidence=showTeacherEvidence($('#profile-evidence'),{read:teacherEvidenceReader(hw),student:'bookself:'+id,scope,h});
  const counter=$('[data-student-corrections]');
  let reading=false, lastActivityMarkup;
  const refreshCorrections=async()=>{
@@ -139,6 +146,6 @@ export async function showStudentProfile(context,id,part='',scope=''){
  const timer=setInterval(refreshCorrections,30000);
  document.addEventListener('visibilitychange',refreshCorrections);
  window.addEventListener('focus',refreshCorrections);
- state.viewCleanup=()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refreshCorrections);window.removeEventListener('focus',refreshCorrections);};
+ state.viewCleanup=()=>{closeCourses();closeEvidence();clearInterval(timer);document.removeEventListener('visibilitychange',refreshCorrections);window.removeEventListener('focus',refreshCorrections);};
  $('#student-grade-scope').onchange=e=>{state.viewCleanup?.();void showStudentProfile(context,id,part,e.target.value).catch(error=>toast(error.message));};
 }

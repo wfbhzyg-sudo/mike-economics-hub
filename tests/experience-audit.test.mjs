@@ -13,6 +13,14 @@ test('Reader menus fit narrow screens even after toolbar wrapping or keyboard re
   const p=menuPlacement({top:225,bottom:269,right:280},{width:240,height:208},{width:390,height:320});
   assert(p.top<225);assert(p.top>=8);assert(p.top+Math.min(208,p.maxHeight)<=219);
 });
+test('Scrollable subject menus prefer the space below when three rows fit',()=>{
+  const size={width:196,height:1200,minBelow:144},view={width:390,height:796};
+  const fits=menuPlacement({top:421,bottom:465,right:380},size,view);
+  assert.equal(fits.top,471);
+  assert.equal(fits.maxHeight,317);
+  const nearDock=menuPlacement({top:660,bottom:704,right:380},size,view);
+  assert(nearDock.top+nearDock.maxHeight<=654);
+});
 test('Gallery and short-screen bank menus respect the visible viewport and teacher dock',()=>{
   const photo=menuPlacement({top:336,bottom:392,right:135},{width:156,height:170},
     {width:320,height:568,left:0,top:0});
