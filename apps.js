@@ -10,12 +10,12 @@ window.HUB_APPS = [
 ];
 
 // One catalog feeds both the flat view and the notebook, including in-place sign-in.
-window.readClassroomApps=async function(){
+window.readClassroomApps=async function({signal,strict=false}={}){
   const base=window.HUB_APPS;
   const general=base.filter(app=>!['micro-materials','macro-materials','econquest','nebs'].includes(app.id));
   try{
-    const response=await fetch('/api/portal/my-courses',{cache:'no-store'});
-    if(!response.ok)return general;
+    const response=await fetch('/api/portal/my-courses',{cache:'no-store',signal});
+    if(!response.ok)throw Error('课程暂不可用');
     const {role,courses}=await response.json();
     if(role!=='student')return base;
     const ids=new Set(courses.map(c=>c.id));
@@ -26,5 +26,5 @@ window.readClassroomApps=async function(){
     });
     return [...visible,...courses.map(c=>({id:'pack-'+c.id,name:c.name,shortName:c.name,
       entryLabel:'进入课程',url:'/homework/#library/course/'+encodeURIComponent(c.id)}))];
-  }catch{return general;}
+  }catch(error){if(strict)throw error;return general;}
 };

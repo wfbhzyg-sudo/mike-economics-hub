@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 232" fill="none" stroke="#99733a" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round">
+ <defs>
+  <path id="col" d="M0 0h12v3h-1v3H1V3H0ZM1 4h10M2 7v56M4 8v54M8 8v54M10 7v56M1 64h10v3h2v3H-1v-3h2z"/>
+  <path id="bay" d="M0 0v-35a7 7 0 0 1 14 0V0zM0-33h14M7-33V0M0-18h14M0-30h14"/>
+  <path id="win" d="M0 0v-9a2.5 2.5 0 0 1 5 0V0z"/>
+ </defs>
+ <path d="M2 204h331M5 211h202m10 0h76M22 218h206M34 225h48m20 0h42"/>
+ <path d="M74 104V72M159 104V72M72 72h89l-4-4H76zM77 67q1-28 39-44 37 15 40 44M116 23v43M116 23Q82 42 85 66M116 23q32 20 31 43M116 23q-18 19-17 43M116 23q16 16 16 43M111 25V15h10v10M108 15h16l-8-8zM116 7V2M75 75h84M76 92h80"/>
+ <g transform="translate(80 89)">
+  <use href="#win"/><use href="#win" x="12"/><use href="#win" x="24"/><use href="#win" x="36"/><use href="#win" x="48"/><use href="#win" x="60"/>
+ </g>
+ <path d="M4 128h51m123 0h124M3 131h46m141 0h131M4 136h45m140 0h144M6 201v-63M26 201v-63M196 201v-63M220 201v-63M244 201v-63M269 201v-63M292 201v-63"/>
+ <g transform="translate(9 192)"><use href="#bay"/><use href="#bay" x="22"/><use href="#bay" x="190"/><use href="#bay" x="214"/><use href="#bay" x="238"/><use href="#bay" x="262"/></g>
+ <path d="M44 121l72-34 73 34zM58 118l58-26 57 26zM47 121v8h139v-8M47 125h139M50 131h131M44 200h144M41 203v-3h149v3M35 211v-5h160v5M28 217v-5h176v5"/>
+ <circle cx="116" cy="108" r="6"/><circle cx="116" cy="108" r="4"/>
+ <g transform="translate(52 130)"><use href="#col"/><use href="#col" x="23"/><use href="#col" x="46"/><use href="#col" x="70"/><use href="#col" x="93"/><use href="#col" x="116"/></g>
+ <path d="M15 48h40m-16 5h32M0 108h21m-5 4h34M178 78h24m-18-4h57M177 43h12m7 0h29M240 98h36m-29 4h42M55 80h11M25 91h20M71 60l4-9M149 43l6 7M82 34l4-4m74 9 4 5"/>
+</svg>
