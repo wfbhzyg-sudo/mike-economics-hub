@@ -35,6 +35,44 @@ for(const engine of ['chromium','webkit']){
    await ink.save();
    out.cross=writes.at(-1).map(strokes=>strokes.map(s=>s.color));
    await wait(240);
+   const native=(type,touches)=>{
+     const e=new Event(type,{bubbles:true,cancelable:true});
+     Object.assign(e,{touches,changedTouches:touches});
+     q('canvas').dispatchEvent(e);
+   };
+   // Repeat after auto detects a pen, and with the explicit pen-only setting.
+   // A finger's contact patch can exceed the stroke filter's 30px threshold.
+   const zoomPair=(source,width)=>{
+     ink.setZoom(1);
+     const direct=x=>[100,x].map((clientX,i)=>({identifier:i+1,touchType:'direct',
+       clientX,clientY:190,radiusX:width/2,radiusY:width/2,target:q('canvas')}));
+     if(source!=='native')send('down',41,'touch',width,100);
+     if(source==='pointer')send('down',42,'touch',width,200,false);
+     else native('touchstart',direct(200));
+     const samples=[];
+     for(const x of [270,170]){
+       if(source==='pointer')send('move',42,'touch',width,x,false);
+       else native('touchmove',direct(x));
+       samples.push(Number(ink.getZoom().toFixed(2)));
+     }
+     if(source==='pointer')send('up',42,'touch',width,170,false);
+     else native('touchend',[]);
+     if(source!=='native')send('up',41,'touch',width,100);
+     return samples;
+   };
+   out.guardZoom=[];
+   for(const mode of ['auto','pen-only']){
+     if(mode==='pen-only'){
+       click('[data-palm-toggle]'); // auto with a detected pen → all
+       click('[data-palm-toggle]'); // all → explicit pen-only
+     }
+     const guard=root.dataset.palmGuard;
+     const original=sizes();
+     const pointer=zoomPair('pointer',38),touch=zoomPair('native',38);
+     const mixed=zoomPair('partial',38),palm=zoomPair('pointer',84);
+     out.guardZoom.push({mode:q('[data-palm-toggle]').dataset.palmMode,guard,pointer,touch,mixed,palm,unchanged:String(original)===String(sizes())});
+   }
+   await wait(170); // Allow the post-pinch suppression window to expire.
    click('[data-palm-toggle]');
    click('[data-undo]');await wait(55);
    send('down',3);send('cancel',3);await wait(50);
@@ -51,11 +89,6 @@ for(const engine of ['chromium','webkit']){
    send('down',7);send('down',8,'touch',8,210,false);send('move',8,'touch',8,300,false);
    out.pinch=ink.getZoom()/before;
    send('up',7);send('up',8,'touch',8,300,false);
-   const native=(type,touches)=>{
-     const e=new Event(type,{bubbles:true,cancelable:true});
-     Object.assign(e,{touches,changedTouches:touches});
-     q('canvas').dispatchEvent(e);
-   };
    const pair=x=>[{identifier:1,touchType:'stylus',clientX:100,clientY:100},{identifier:2,touchType:'direct',clientX:x,clientY:100}];
    const z=ink.getZoom();
    send('down',10,'pen');native('touchstart',pair(150));native('touchmove',pair(250));native('touchend',[]);send('up',10,'pen');
@@ -87,6 +120,15 @@ for(const engine of ['chromium','webkit']){
    }
    ink.destroy();return out;
   });
+  assert.deepEqual(result.guardZoom.map(s=>s.mode),['auto','pen-only']);
+  for(const sample of result.guardZoom){
+    assert.equal(sample.guard,'pen-only');
+    assert.deepEqual(sample.pointer,[1.7,0.7]);
+    assert.deepEqual(sample.touch,[1.7,0.7]);
+    assert.deepEqual(sample.mixed,[1.7,0.7]);
+    assert.deepEqual(sample.palm,[1,1]);
+    assert(sample.unchanged);
+  }
   assert.deepEqual(result.cross,[['#111111'],['#999999','#132941']]);
   assert.deepEqual(result.redo,[false,1,1]);
   assert.deepEqual(result.restored,[1,2]);
