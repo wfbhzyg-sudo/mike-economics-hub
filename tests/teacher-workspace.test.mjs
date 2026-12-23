@@ -19,3 +19,24 @@ test('guide participation returns only verified counts and no upstream records',
     assert(!JSON.stringify(res.body).includes('private'));
   }
 });
+
+test('teacher creation sends name and class IDs only, admin-only preview supports a mixed roster', async()=>{
+  const sent=[];
+  const gateway=createTeacherGateway({...auth,platformOwner:()=>true},{},async(url,opts)=>{
+    sent.push(JSON.parse(opts.body.toString()));
+    return Response.json({ok:true});
+  });
+  for(const [path,body] of [
+    ['students/account',{classIds:['a','b'],name:'李一',confirm:true}],
+    ['platform/preview',{classId:'a',rows:[{name:'李一'},{name:'吴一',username:'old-login'}]}]
+  ]){
+    const res=response();
+    await gateway(request('/api/teacher-portal/core/teacher/'+path,'POST',body),res);
+    assert.equal(res.status,200);
+    assert.deepEqual(sent.at(-1),body);
+  }
+  const denied=response();
+  await createTeacherGateway({...auth,platformOwner:()=>false},{},async()=>assert.fail('unauthorized enrollment'))
+    (request('/api/teacher-portal/core/teacher/platform/enroll','POST',{rows:[]}),denied);
+  assert.equal(denied.status,403);
+});
