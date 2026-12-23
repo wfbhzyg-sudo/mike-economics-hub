@@ -167,3 +167,26 @@ test('old mixed lists split on read, keep teacher edits and old withdrawal bindi
  await ask(db,3,{questionId:'frq'});await act('activate',{list:REQUESTS});await act('sort',{direction:'recent'});
  assert.equal(requests(desk()).items[0].question,'frq');
 });
+
+test('remote picker shares counts and confirmed marks without leaking receipts or unrelated classes',async()=>{
+ const {db,desk}=fixture();
+ await ask(db);await ask(db,2);
+ const doc=desk(),row=requests(doc).items[0];
+ const manual=doc.lists[0];
+ const {key,title,source,document,version,question}=row;
+ manual.items.push({key,title,source,document,version,question,explainedAt:123,note:'secret'});
+ const ctx={db:{...db,list:async()=>[],getMany:async()=>[],query:async()=>({rows:[{a:work,count:2}]})},user:{id:'T'},room:{cls:'A',course:'micro'},picker:true};
+ const result=await catalog(ctx);
+ assert.equal(result.manual.queue.length,1);
+ assert.equal(result.requests.queue.length,1);
+ for(const set of [result.manual,result.requests]){
+   assert.equal(set.queue[0].count,2);assert.ok(set.queue[0].explained);
+ }
+ assert.doesNotMatch(JSON.stringify(result),/private-student|secret|times|legacyRequests|requestGroup|PRIVATE/);
+ for(const room of [{cls:'B',course:'micro'},{cls:'A',course:'macro'}]){
+   const other=await catalog({...ctx,room});
+   assert.deepEqual(other.requests.queue,[]);assert.deepEqual(other.manual.queue,[]);
+ }
+ await ask(db,2,{withdraw:true});
+ assert.equal((await catalog(ctx)).requests.queue[0].count,1);
+});

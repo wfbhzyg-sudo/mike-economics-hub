@@ -1,4 +1,4 @@
-import {separateRequests} from './lecture-requests.mjs';
+import {REQUESTS,separateRequests} from './lecture-requests.mjs';
 import {lectureStatistics,lectureLimits,lectureBelow,sortLectureItems} from './lecture-stats.mjs';
 import {assert} from './validation.mjs';
 import {classKey,assignmentCourse} from '../homework/course-scope.js';
@@ -93,10 +93,18 @@ export function questionData(q,bank=false){
   return {images,correct,question:{prompt:images.length&&!q.promptSupplement?'':prompt,options,parts:images.length}};
 }
 
-export async function catalog({db,user,room,library,bankOnly=false,queueOnly=false}){
+export async function catalog({db,user,room,library,bankOnly=false,queueOnly=false,listId,picker=false}){
   const desk=separateRequests(await db.get('lecture-desk:'+JSON.stringify([user.id,room.cls])));
-  const list=desk?.lists?.find(l=>l.id===desk.active);
-  const units=(await db.list('library-unit')).filter(u=>validUnit(u,room,user,library)).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
+  const lists=desk?.lists||[];
+  const requests=lists.find(l=>l.id===REQUESTS);
+  const manual=lists.filter(l=>l.id!==REQUESTS);
+  const selected=manual.find(l=>l.id===listId)||manual.find(l=>l.id===desk.active)||
+    manual.find(l=>l.id===desk.manual)||manual[0];
+  // The phone needs at most two lists. Avoid reloading all course materials on refresh.
+  const wanted=picker?[...(selected?.items||[]),...(requests?.items||[])]:[];
+  const documents=source=>[...new Set(wanted.filter(r=>r.source===source).map(r=>r.document))];
+  const unitRows=picker?await db.getMany(documents('bank'),undefined,'library-unit'):await db.list('library-unit');
+  const units=unitRows.filter(u=>validUnit(u,room,user,library)).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
   if(bankOnly){
     const bank=units.length?(await db.query("SELECT id,data->>'unitId' AS unit,data->>'topic' AS topic,data->>'number' AS num,left(coalesce(data->>'stem',data->>'prompt',data->>'source'),70) AS title FROM "+db.table+
     " WHERE kind='library-question' AND data->>'unitId'=ANY($1) AND data->>'type'='choice' AND data->>'status'='ready'"+
@@ -109,13 +117,35 @@ export async function catalog({db,user,room,library,bankOnly=false,queueOnly=fal
     const allowed=new Set(bank.map(x=>x.id));
     return {bank,practicedIds:practiced.rows.map(x=>x.id).filter(id=>allowed.has(id))};
   }
-  const works=(await db.query('SELECT data - ARRAY[\'rubric\',\'draftRubric\',\'paper\']::text[] AS a,jsonb_array_length(data->\'rubric\') AS count FROM '+db.table+
-    " WHERE kind='assignment' AND data->>'teacherId'=$1 AND data->'classIds' ?| $2::text[] AND data->>'published'='true' AND data->'rubric'->0 IS NOT NULL ORDER BY created DESC",
-    [user.id,[room.cls,'bookself-class:'+room.cls]])).rows.filter(({a})=>inClass(a,user,room)).map(({a,count})=>({id:a.id,title:title(a.title),version:a.version||1,count}));
-  const refs=(list?.items||[]).filter(r=>r.source==='bank'?units.some(u=>u.id===r.document):works.some(w=>w.id===r.document));
-  if(queueOnly)return refs;
-  const decks=catalogDecks(units,room.course);
-  return {decks,works,queue:refs.map(r=>({key:r.key,title:r.title})),cursor:Math.max(0,refs.findIndex(r=>r.key===list?.cursor)),listName:list?.name};
+  const ids=documents('work');
+  const works=picker&&!ids.length?[]:(await db.query('SELECT data - ARRAY[\'rubric\',\'draftRubric\',\'paper\']::text[] AS a,jsonb_array_length(data->\'rubric\') AS count FROM '+db.table+
+    " WHERE kind='assignment' AND data->>'teacherId'=$1 AND data->'classIds' ?| $2::text[] AND data->>'published'='true' AND data->'rubric'->0 IS NOT NULL"+
+    (picker?" AND id=ANY($3::text[])":" ORDER BY created DESC"),
+    [user.id,[room.cls,'bookself-class:'+room.cls],...(picker?[ids]:[])])).rows.filter(({a})=>inClass(a,user,room)).map(({a,count})=>({id:a.id,title:title(a.title),version:a.version||1,count}));
+  const activeId=listId??room.position?.ref?.list??room.last?.queue?.list??desk?.active;
+  const list=lists.find(l=>l.id===activeId)??(listId==null?lists.find(l=>l.id===desk?.active):null);
+  const allowedUnits=new Set(units.map(u=>u.id)),versions=new Map(works.map(w=>[w.id,w.version]));
+  const eligible=r=>r.source==='bank'?allowedUnits.has(r.document):
+    versions.has(r.document)&&(!r.version||r.version===versions.get(r.document));
+  if(queueOnly)return (list?.items||[]).filter(eligible);
+  const votes=new Map(requests?.items.map(r=>[r.key,r]));
+  // Share only the projection indicator across identical refs, never membership or order.
+  const seen=new Set();
+  if(picker)for(const l of lists)for(const r of l.items)if(r.explainedAt)seen.add(r.key);
+  function compact(l){
+    const queue=(l?.items||[]).filter(eligible).map(({key,title})=>{
+      const vote=votes.get(key);
+      return {key,title,...(picker?{explained:seen.has(key)}:{}),
+        ...(picker||l.id===REQUESTS?{count:vote?.requestCount||0}:{}),
+        ...(l.id===REQUESTS?{at:vote?.lastRequestAt||0}:{})};
+    });
+    return {listId:l?.id,listName:l?.name,queue,cursor:Math.max(0,queue.findIndex(r=>r.key===l?.cursor)),order:l?.order};
+  }
+  if(picker){
+    return {manual:compact(selected),requests:compact(requests||{id:REQUESTS,name:'学生点题',items:[]}),
+      lists:manual.map(({id,name})=>({id,name}))};
+  }
+  return {decks:catalogDecks(units,room.course),works,...compact(list)};
 }
 // Compact, anonymous counts only. Multiple marks count once per option per
 // student, while the denominator is always the number of graded papers.
@@ -177,10 +207,10 @@ export async function reviewOrder(ctx,ref,limit,availableStudents){
     return {source,limit,rows:rankedQuestions(refs,stats,limit),cursor:0};
   }
   assert(ref?.kind==='queue','请选择本班作业或讲评题单');
-  const refs=await catalog({...ctx,queueOnly:true});
+  const refs=await catalog({...ctx,queueOnly:true,listId:ref.list});
   assert(refs.some(r=>r.source==='work'),'题单暂无本班作业，请按原顺序讲评');
   const stats=await classStats(ctx,refs,availableStudents);
-  return {source:{kind:'queue'},limit,rows:rankedQuestions(refs,stats,limit),cursor:0};
+  return {source:ref.list?{kind:'queue',list:ref.list}:{kind:'queue'},limit,rows:rankedQuestions(refs,stats,limit),cursor:0};
 }
 
 // Unsorted review: the remote fetches once per active work, off the board path.
@@ -194,7 +224,7 @@ export async function workOptions(ctx,availableStudents){
 export function rankedRef(order,cursor){
   assert(Number.isInteger(cursor)&&order?.rows[cursor],'讲评位置已变动，请重新选择',409);
   const item=order.rows[cursor];
-  return order.source.kind==='work'?{...order.source,index:item.index}:{kind:'queue',key:item.key};
+  return order.source.kind==='work'?{...order.source,index:item.index}:{...order.source,key:item.key};
 }
 
 export async function material({db,user,library,room},ref,c){
@@ -225,10 +255,13 @@ export async function material({db,user,library,room},ref,c){
   let r=ref,q,number,caption;
   if(ref.kind==='queue'){
     const desk=separateRequests(await db.get('lecture-desk:'+JSON.stringify([user.id,room.cls]),c));
-    const list=desk?.lists?.find(l=>l.id===desk.active);
+    const list=desk?.lists?.find(l=>l.id===(ref.list??desk.active));
     base.desk={id:desk?.id,list:list?.id,revision:desk?.revision};
     r=list?.items?.find(x=>x.key===ref.key);
     assert(r,'讲评题单已更新，请重新选择',409);
+    base.ref.list=list.id;
+    if(list.id===REQUESTS&&['recent','popular'].includes(ref.order))base.ref.order=ref.order;
+    if(r.requestGroup)base.desk.group=r.requestGroup;
   }else assert(ref.kind==='work'||ref.kind==='bank','来源无效');
   const bank=(ref.kind==='queue'?r.source:ref.kind)==='bank';
   if(bank){

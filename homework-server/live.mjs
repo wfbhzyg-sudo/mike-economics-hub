@@ -261,7 +261,7 @@ export function liveService({db,files,library}){
     return result.r;
   }
   // A cursor acknowledgement can advance the desk revision without changing the material.
-  const identity=m=>JSON.parse(JSON.stringify({...m,id:null,desk:m.desk&&{id:m.desk.id,list:m.desk.list}}));
+  const identity=m=>JSON.parse(JSON.stringify({...m,id:null,desk:m.desk&&{id:m.desk.id,list:m.desk.list,group:m.desk.group}}));
   const samePage=(a,b)=>isDeepStrictEqual(identity(a),identity(b));
   async function preflight(room,b,user,remote,order){
     const action=b.action;
@@ -513,10 +513,12 @@ export function liveService({db,files,library}){
         if(m.desk?.id){
           await c.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))',[db.table.split('.')[0],m.desk.id]);
           const desk=separateRequests(await db.get(m.desk.id,c));
-          const list=desk?.lists?.find(x=>x.id===desk.active&&x.id===m.desk.list);
-          if(!list||desk.revision!==m.desk.revision||!list.items.some(x=>x.key===m.ref.key))return;
-          if(list.cursor!==m.ref.key){
-            list.cursor=m.ref.key;desk.revision++;
+          const list=desk?.lists?.find(x=>x.id===m.desk.list);
+          const row=list?.items.find(x=>x.key===m.ref.key);
+          if(!row||desk.revision!==m.desk.revision||row.requestGroup!==m.desk.group)return;
+          if(list.cursor!==row.key||!row.explainedAt){
+            row.explainedAt??=Date.now();
+            list.cursor=row.key;desk.revision++;
             await db.put('lecture-desk',desk,c);
           }
         }
@@ -548,7 +550,12 @@ export function liveService({db,files,library}){
       const image=await displayBytes(db,files,m,Number(url.searchParams.get('part')));
       res.writeHead(200,{'Cache-Control':'private, no-store','Content-Type':image.mime,'Content-Length':image.data.length,'X-Content-Type-Options':'nosniff'});res.end(image.data);return true;
     }
-    if(op==='catalog'&&!post&&role==='teacher')return send(await catalog({db,user,room,library,bankOnly:url.searchParams.get('bank')==='1'}));
+    if(op==='catalog'&&!post&&role==='teacher'){
+      const picker=url.searchParams.get('queues')==='1';
+      if(picker)assert(remote&&remote===room.remote,'请先接管课堂遥控',409);
+      return send(await catalog({db,user,room,library,picker,listId:picker?url.searchParams.get('manual'):undefined,
+        bankOnly:!picker&&url.searchParams.get('bank')==='1'}));
+    }
     if(op==='command'&&post&&role==='teacher'){
       // Read once outside the session lock. command rechecks the class,
       // controller and version before advancing the display.

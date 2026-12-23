@@ -215,3 +215,36 @@ test('a retry after the deadline returns a receipt but a first submission is ref
   const s=await view(secret);
   assert.equal(s.phase,'closed');assert.equal(s.submitted,1);assert.equal(s.correct,undefined);
 });
+
+test('remote queue is class and list bound; only a current, rendered question advances that list',async()=>{
+  const {db,request,secret,sid,view,cmd,join}=await room();
+  const id='lecture-desk:'+JSON.stringify([teacher.id,'blue']);
+  const row={source:'work',document:'task',version:1,question:'1',key:'k',title:'Private title'};
+  const other={id:'main',items:[row],cursor:''};
+  const list='student-requests',target={kind:'queue',list,key:'k'};
+  const doc={id,revision:1,active:'main',separated:true,lists:[other,{id:list,cursor:'',items:[{...row,requestCount:2,requestGroup:'first'}]}]};
+  const save=()=>db.put('lecture-desk',doc);
+  await save();await join(1);
+  await assert.rejects(cmd('show',{ref:{...target,list:'foreign'}}),{status:409});
+  await assert.rejects(cmd('show',{cls:'red',ref:target}),{status:403});
+  await request(teacher,'inspect',{sid,cls:'blue',version:(await view(teacher)).version,ref:target});
+  assert.deepEqual(await db.get(id),doc);
+  const first=await cmd('show',{ref:target});
+  const ack=version=>request(secret,'ack',{version});
+  await ack(first.version-1);
+  assert.deepEqual(await db.get(id),doc);
+  // Withdrawal followed by a new request for the same question, before ACK.
+  doc.lists[1].items[0].requestGroup='replacement';await save();
+  await ack(first.version);assert.deepEqual(await db.get(id),doc);
+  const next=await cmd('show',{ref:target});
+  await ack(next.version);await ack(next.version);
+  const after=await db.get(id);
+  assert.equal(after.active,'main');assert.equal(after.revision,2);
+  assert.deepEqual(after.lists[0],other);
+  assert.equal(after.lists[1].cursor,'k');
+  assert.ok(after.lists[1].items[0].explainedAt);
+  for(const u of [secret,student(1)])assert.doesNotMatch(JSON.stringify(await view(u)),/requestCount|student-requests|replacement|Private title|explainedAt/);
+  const legacy=await cmd('show',{ref:{kind:'queue',key:'k'}});
+  assert.equal(legacy.position.ref.list,'main');
+  await cmd('end');
+});
