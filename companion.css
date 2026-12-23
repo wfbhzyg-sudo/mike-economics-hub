@@ -153,3 +153,11 @@
 
 .mike-chat-messages .mike-references{display:grid;gap:4px;min-width:0;max-width:100%;padding:0 8px 6px;color:#415e74;overflow-wrap:anywhere}
 .mike-references small{font-size:12px;line-height:1.55;white-space:normal}
+.mike-chat .mike-drawer-head [data-back],.mike-chat .mike-memory button{min-height:44px}
+.mike-chat .mike-memory{overflow-wrap:anywhere}
+.mike-chat .mike-memory article{border-top:1px solid #dae2db;padding:12px 0}
+.mike-chat .mike-memory h3{margin:0 0 6px;line-height:1.45}
+.mike-chat .mike-memory small{color:#316359}
+.mike-chat .mike-memory article p{margin-bottom:0}
+.mike-chat .mike-memory [data-note]{color:#486172;margin-top:8px}
+.mike-chat .mike-memory button[hidden]{display:none}
