@@ -77,10 +77,13 @@ export async function lessonContext(opts){
 // Locations always come from the server's manifest. No model-generated page numbers.
 export function referencesFor({course,snippets,uploads,reply,message}){
   const words=new Set(keywords(reply)),query=new Set(keywords(message)),items=[];
-  function add(text,label,topic,score,extra={}){
+  function add(text,label,topic,score){
     const terms=keywords(text),overlap=similarity(terms,words);
-    if(!overlap)return;
-    items.push({score:score+Math.min(8,overlap)+Math.min(4,similarity(terms,query)),label,topic,...extra});
+    // Adjacent Chinese bigrams can describe a single term (e.g. 名义利率).
+    // A vague follow-up needs independent support in the answer itself.
+    const anchors=terms.filter(w=>words.has(w)&&query.has(w));
+    if(overlap<2||(!anchors.length&&overlap<5))return;
+    items.push({score:score+Math.min(8,overlap)+Math.min(4,anchors.length),label,topic});
   }
   for(const {doc,n,text} of uploads){
     add(text,doc.name+' · '+pageLabel(doc.format,n),doc.topic,6);

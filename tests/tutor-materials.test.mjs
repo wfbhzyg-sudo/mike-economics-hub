@@ -5,7 +5,7 @@ import {PDFDocument} from 'pdf-lib';
 import {EventEmitter} from 'node:events';
 import {createCompanion} from '../homework-server/companion.mjs';
 import {parseMaterial,tutorMaterials} from '../homework-server/tutor-materials.mjs';
-import {lessonContext,visibleMessages} from '../homework-server/tutor-references.mjs';
+import {lessonContext,visibleMessages,referencesFor} from '../homework-server/tutor-references.mjs';
 
 const paragraph='Riverstone Cafe holds cash for lunch transactions. Higher nominal interest rates raise the opportunity cost of holding money.';
 const archive=entries=>execFileSync('python3',['-I','-c',`
@@ -141,4 +141,11 @@ if(process.env.TEST_TUTOR_OCR==='1')test('image-only PDF page is OCRed and expli
  pdf.addPage([1250,260]).drawImage(await pdf.embedPng(canvas.toBuffer('image/png')),{x:0,y:0,width:1250,height:260});
  const {pages}=await parseMaterial('Scan.pdf',await pdf.save());
  assert.equal(pages[0].ocr,true);assert.match(pages[0].text,/money\s+demand/i);
+});
+
+test('a shared interest-rate term is not enough to cite a chapter on a vague follow-up',()=>{
+ const data={course:{id:'macro'},message:'能给我一个方法吗？不要报答案。',uploads:[],
+   snippets:[{topic:'4.5',handout:'货币市场纵轴是名义利率。利率本身改变持币机会成本，沿 MD 移动。'}]};
+ assert.deepEqual(referencesFor({...data,reply:'债券价格与名义利率反向变动，因为利率上升时既有债券的票息相对不具吸引力，其市场价格会下降。'}),[]);
+ assert.match(referencesFor({...data,reply:'名义利率改变持币机会成本。货币需求量沿 MD 移动。'})[0].label,/90–93/);
 });
