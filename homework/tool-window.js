@@ -235,6 +235,12 @@ export function createSubjectToolWindow(trigger, {
     panel.style.top = (box.top - origin.y) + 'px';
     panel.dataset.activeTool = def.id;
     panel.toggleAttribute('data-narrow',box.width<470);
+    panel.toggleAttribute('data-short',box.height<450);
+    if(def.id==='cg50-calc'){
+      for(const b of panel.querySelectorAll('[data-cg50-size]')){
+        b.setAttribute('aria-pressed',String((box.width>=625)===(b.dataset.cg50Size==='wide')));
+      }
+    }
   }
 
   function renderTabs() {
@@ -296,12 +302,16 @@ export function createSubjectToolWindow(trigger, {
       wrap.innerHTML = `
         <div class="cg50-host-bar">
           <div class="cg50-size-pills" role="group" aria-label="CG50 窗口尺寸">
-            <button type="button" data-cg50-size="compact" aria-pressed="true">紧凑机身</button>
-            <button type="button" data-cg50-size="wide" aria-pressed="false">双屏大屏</button>
+            <button type="button" data-cg50-size="compact" aria-pressed="false">窄窗</button>
+            <button type="button" data-cg50-size="wide" aria-pressed="true">宽窗</button>
+          </div>
+          <div class="cg50-scroll-actions" hidden>
+            <button type="button" data-cg50-jump="screen">屏幕</button>
+            <button type="button" data-cg50-jump="bottom">键盘</button>
           </div>
           <div class="cg50-host-actions">
             <button type="button" data-cg50-reload title="重新加载计算器">重载</button>
-            ${mode !== 'exam' ? `<a href="${CG50_PRO_MAX_URL}" target="_blank" rel="noopener" class="cg50-ext-link">新窗口</a>` : ''}
+            ${mode !== 'exam' ? `<a href="${CG50_PRO_MAX_URL}" target="_blank" rel="noopener noreferrer" class="cg50-ext-link">新窗口</a>` : ''}
           </div>
         </div>
         <div class="cg50-frame-wrap">
@@ -310,20 +320,36 @@ export function createSubjectToolWindow(trigger, {
         </div>
       `;
       const frame = wrap.querySelector('iframe');
+      const viewport=frame.parentElement;
+      const jumps=wrap.querySelector('.cg50-scroll-actions');
+      let layoutFrame;
+      const observeSize=new ResizeObserver(()=>{
+        cancelAnimationFrame(layoutFrame);
+        layoutFrame=requestAnimationFrame(()=>{
+          if(viewport.clientHeight)jumps.hidden=viewport.scrollHeight<=viewport.clientHeight+2;
+        });
+      });
+      observeSize.observe(viewport);
+      observeSize.observe(frame);
+      applyBox(box,def);
       const loadingEl = wrap.querySelector('[data-cg50-loading]');
       frame.addEventListener('load', () => {
         if (loadingEl) loadingEl.hidden = true;
       });
       wrap.addEventListener('click', event => {
+        const jump=event.target.closest('[data-cg50-jump]');
+        if(jump){
+          // Center the LCD in short landscape windows. The cross-origin device
+          // positions it roughly a third of the way down the frame.
+          viewport.scrollTop=jump.dataset.cg50Jump==='screen'
+            ? Math.max(0,frame.clientHeight*.31-viewport.clientHeight/2)
+            : viewport.scrollHeight;
+          return;
+        }
         const sizeBtn = event.target.closest('[data-cg50-size]');
         if (sizeBtn) {
           const wide = sizeBtn.dataset.cg50Size === 'wide';
-          for (const b of wrap.querySelectorAll('[data-cg50-size]')) {
-            b.setAttribute('aria-pressed', String(b === sizeBtn));
-          }
-          const target = defaultBox(def, wide
-            ? {width: def.wideWidth || 756, height: def.wideHeight || 536}
-            : {width: def.defaultWidth || 364, height: def.defaultHeight || 596});
+          const target = defaultBox(def,{width:wide?def.defaultWidth:def.compactWidth,height:def.defaultHeight});
           userPlaced = true;
           applyBox(target, def);
           toolBoxStore(scope, toolId).write(box);
@@ -331,10 +357,11 @@ export function createSubjectToolWindow(trigger, {
         }
         if (event.target.closest('[data-cg50-reload]')) {
           if (loadingEl) loadingEl.hidden = false;
+          viewport.scrollTop=0;
           frame.src = CG50_PRO_MAX_URL;
         }
       });
-      const entry = {el: wrap};
+      const entry = {el: wrap,dispose:()=>{observeSize.disconnect();cancelAnimationFrame(layoutFrame)}};
       panes.set(toolId, entry);
       return entry;
     }
@@ -354,8 +381,7 @@ export function createSubjectToolWindow(trigger, {
 
     if (toolId==='distributions') {
       const {mountDistributionPane}=await import('./tool-distributions.js');
-      mountDistributionPane(wrap);
-      const entry={el:wrap};
+      const entry={el:wrap,dispose:mountDistributionPane(wrap)};
       panes.set(toolId,entry);
       return entry;
     }
@@ -600,6 +626,7 @@ export function createSubjectToolWindow(trigger, {
       revision++;
       observer.disconnect();
       window.removeEventListener('resize', onViewportResize);
+      for(const pane of panes.values())pane.dispose?.();
       panel.remove();
     },
   };

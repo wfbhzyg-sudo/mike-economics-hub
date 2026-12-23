@@ -98,14 +98,13 @@ export const SUBJECT_TOOL_DEFS = Object.freeze({
     label: 'CG50 科学图形计算器',
     shortLabel: 'CG50 计算器',
     icon: 'sciCalc',
-    defaultWidth: 364,
-    defaultHeight: 596,
-    wideWidth: 756,
-    wideHeight: 536,
+    defaultWidth: 756,
+    defaultHeight: 860,
+    compactWidth: 416,
     minWidth: 276,
     maxWidth: 960,
     minHeight: 340,
-    maxHeight: 780,
+    maxHeight: 1020,
   }),
   'basic-calc': Object.freeze({
     id: 'basic-calc',
@@ -149,6 +148,10 @@ export function resolveSubjectTools({course = '', mode = 'practice', toolPolicy 
   const normalized = normalizeToolCourse(course);
   let ids = Object.hasOwn(COURSE_TOOL_IDS, normalized) ? [...COURSE_TOOL_IDS[normalized]] : ['basic-calc'];
 
+  // The external simulator includes tutorials. Exams require teacher opt-in.
+  if (mode === 'exam' && toolPolicy?.calculator !== 'graphing') {
+    ids = ids.filter(id => id !== 'cg50-calc');
+  }
   if (toolPolicy && typeof toolPolicy === 'object') {
     if (toolPolicy.calculator === 'graphing' && !ids.includes('cg50-calc')) {
       ids.splice(ids.indexOf('basic-calc'),0,'cg50-calc');

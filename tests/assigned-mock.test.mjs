@@ -63,7 +63,9 @@ test('assigned exam publish, authorization, concurrent start, expiry and roster 
     await service.sweep();const done=await service.get(a,first.id);assert.equal(done.status,'submitted');assert(done.result.autoSubmitted);assert.equal(done.answers[first.questions[0].id],'B');
     assert((await service.submit(a,first.id,{})).deduplicated);assert.equal((await db.list('self-practice-receipt')).length,1);
     assert.deepEqual((await call(teacher,path)).tasks[0].summary,{submitted:1,missing:1,published:1});
-    const report=await call(teacher,task);assert.deepEqual(report.students.map(s=>s.progress.status),['submitted','active']);
+    const report=await call(teacher,task);
+    assert.deepEqual(report.task.toolPolicy,first.toolPolicy);
+    assert.deepEqual(report.students.map(s=>s.progress.status),['submitted','active']);
     assert.equal((await call(a,path)).tasks[0].progress.status,'submitted');
     await db.put('submission',{id:'homework',studentId:'alice',status:'published',createdAt:'2025-01-01',choices:{local:'B'},rubricSnapshot:[{id:'local',libraryQuestionId:'q0',libraryVersion:1,correctOptions:['A']}]});
     const evidence=await personalEvidence(db,a.id,pool);assert(evidence.some(q=>q.id==='q0'&&!q.correct));

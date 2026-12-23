@@ -13,7 +13,7 @@ import { evaluateExpression } from '../homework/calculator.js';
 
 test('resolveSubjectTools maps STEM, Economics, and Humanities subjects cleanly and respects toolPolicy', () => {
   assert.deepEqual(
-    resolveSubjectTools({ course: 'chemistry', mode: 'exam' }).map(t => t.id),
+    resolveSubjectTools({ course: 'chemistry', mode: 'exam', toolPolicy: { calculator: 'graphing' } }).map(t => t.id),
     ['periodic-table', 'chem-formulas', 'cg50-calc', 'basic-calc']
   );
   assert.deepEqual(
@@ -21,25 +21,25 @@ test('resolveSubjectTools maps STEM, Economics, and Humanities subjects cleanly 
     ['periodic-table', 'chem-formulas', 'cg50-calc', 'basic-calc']
   );
   assert.deepEqual(
-    resolveSubjectTools({ course: 'physics-1', mode: 'exam' }).map(t => t.id),
+    resolveSubjectTools({ course: 'physics-1', mode: 'exam', toolPolicy: { calculator: 'graphing' } }).map(t => t.id),
     ['physics-1-formulas', 'cg50-calc', 'basic-calc']
   );
   assert.deepEqual(
-    resolveSubjectTools({ course: 'physics-2', mode: 'exam' }).map(t => t.id),
+    resolveSubjectTools({ course: 'physics-2', mode: 'exam', toolPolicy: { calculator: 'graphing' } }).map(t => t.id),
     ['physics-2-formulas', 'cg50-calc', 'basic-calc']
   );
   assert.deepEqual(
-    resolveSubjectTools({ course: 'physics-c-mech', mode: 'exam' }).map(t => t.id),
+    resolveSubjectTools({ course: 'physics-c-mech', mode: 'exam', toolPolicy: { calculator: 'graphing' } }).map(t => t.id),
     ['physics-c-mech-formulas', 'cg50-calc', 'basic-calc']
   );
   assert.deepEqual(
-    resolveSubjectTools({ course: 'physics-c-em', mode: 'exam' }).map(t => t.id),
+    resolveSubjectTools({ course: 'physics-c-em', mode: 'exam', toolPolicy: { calculator: 'graphing' } }).map(t => t.id),
     ['physics-c-em-formulas', 'cg50-calc', 'basic-calc']
   );
 
   for (const mathSci of ['calculus-ab', 'calculus-bc', 'precalculus', 'environmental-science']) {
     assert.deepEqual(
-      resolveSubjectTools({ course: mathSci, mode: 'exam' }).map(t => t.id),
+      resolveSubjectTools({ course: mathSci, mode: 'exam', toolPolicy: { calculator: 'graphing' } }).map(t => t.id),
       ['cg50-calc', 'basic-calc'],
       mathSci
     );
@@ -53,6 +53,12 @@ test('resolveSubjectTools maps STEM, Economics, and Humanities subjects cleanly 
     );
   }
 
+  for (const course of ['chemistry','physics-1','statistics','calculus-bc','biology']) {
+    for (const toolPolicy of [null,{calculator:'auto'},{calculator:'basic'}]) {
+      assert(!resolveSubjectTools({course,mode:'exam',toolPolicy}).some(t=>t.id==='cg50-calc'));
+    }
+    assert(resolveSubjectTools({course,mode:'practice'}).some(t=>t.id==='cg50-calc'));
+  }
   // Non-calculator section policy override (e.g., AP Calculus Part A)
   assert.deepEqual(
     resolveSubjectTools({ course: 'calculus-ab', mode: 'exam', toolPolicy: { calculator: 'none' } }),
@@ -173,8 +179,8 @@ import {normalCdf,criticalValue} from '../homework/tool-distributions.js';
 
 test('AP reference coverage and exam boundaries',()=>{
   for(const [course,ids] of Object.entries({
-    statistics:['distributions','statistics','cg50-calc','basic-calc'],
-    biology:['biology','cg50-calc','basic-calc'], csa:['csa','basic-calc'], csp:['csp','basic-calc']
+    statistics:['distributions','statistics','basic-calc'],
+    biology:['biology','basic-calc'], csa:['csa','basic-calc'], csp:['csp','basic-calc']
   })) assert.deepEqual(resolveSubjectTools({course,mode:'exam'}).map(t=>t.id),ids);
   for(const course of ['calculus-ab','calculus-bc','micro','macro']){
     const policy={course,toolPolicy:{calculator:'none'}};

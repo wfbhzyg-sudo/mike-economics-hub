@@ -124,6 +124,25 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844]]){
     assert.equal(await sample.inputValue(),'123');
     assert.equal(frames,1);
     await bounds('CG50');
+    if(await $('[data-cg50-size="compact"]').isVisible()){
+      for(const size of ['compact','wide']){
+        const button=$('[data-cg50-size="'+size+'"]');
+        await button.click();
+        assert.equal(await button.getAttribute('aria-pressed'),'true');
+      }
+    }
+    if(touch && width<500){
+      await rotate({width:height,height:width});
+      await bounds('横屏 CG50');
+      assert((await $('iframe').boundingBox()).height>=680);
+      await $('[data-cg50-jump="bottom"]').click();
+      const offset=()=>$('.cg50-frame-wrap').evaluate(e=>e.scrollTop);
+      const bottom=await offset();
+      await $('[data-cg50-jump="screen"]').click();
+      assert(bottom>await offset());
+      await rotate({width,height});
+      assert.equal(await sample.inputValue(),'123');
+    }
     await open('chemistry','periodic-table','exam','none');
     assert.equal(await $('#pt-mm-input').count(),0);
     assert(!await $('[data-pt-send]').isVisible());
@@ -150,8 +169,19 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844]]){
     await $('[data-tool-pane="basic-calc"]').waitFor();
     await bounds('速算');
     await open('statistics','distributions','exam');
+    assert.equal(await $('[data-stw-tab="cg50-calc"]').count(),0);
+    await $('[data-index]').focus();
+    assert.deepEqual(await $('[data-index]').evaluate(e=>{
+      const s=getComputedStyle(e);
+      return [s.outlineWidth,s.outlineOffset];
+    }),['2px','-2px']);
+    await open('statistics','distributions','exam','graphing');
     await tab('cg50-calc');
     assert.equal(await $('.cg50-ext-link').count(),0);
+    // Explicit graphing applies to every question in the assigned paper.
+    await page.evaluate(()=>mount('micro'));
+    assert(await $('iframe').isVisible());
+    await open('statistics','distributions','exam');
     await page.evaluate(()=>mount('micro'));
     await $('[data-tool-pane="basic-calc"]').waitFor();
     assert.equal(await $('[data-stw-tab="micro"]').count(),0);
@@ -163,6 +193,7 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844]]){
     }
     await page.evaluate(async()=>{
       window.control.destroy();
+      document.querySelector('main').id='main';
       const {mockTaskPage}=await import('/homework/mock-tasks.js');
       await mockTaskPage({main:document.querySelector('main'),state:{classes:[{id:'class',name:'统计',course:'statistics'}],user:{role:'teacher'}},
         api:async()=>({students:[],units:[{title:'Test',topics:[{id:'1.1',name:'Test'}]}]}),
@@ -170,7 +201,9 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844]]){
     });
     const select=$('[name=calculatorPolicy]');
     assert.equal(await select.inputValue(),'auto');
-    assert((await select.boundingBox()).height>=44);
+    for(const field of await $('[data-mock-form] :is(select,button[type=submit]):visible').all()){
+      assert((await field.boundingBox()).height>=44,await field.getAttribute('name'));
+    }
     await select.selectOption('none');
     await $('[name=due]').fill('2035-12-23T23:59');
     await $('[data-mock-form] [type=submit]').click();

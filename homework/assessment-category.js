@@ -39,7 +39,7 @@ export function weightDetails(value){
 }
 
 export const calculatorOptions = Object.freeze({
-  auto:'按学科默认', graphing:'允许科学图形计算器', basic:'仅四则速算', none:'禁用计算器'
+  auto:'默认（考试仅四则）', graphing:'允许科学图形计算器（含外站教程）', basic:'仅四则速算', none:'禁用计算器'
 });
 export function calculatorPolicyField(source={}, setting=false) {
   const current=source.calculatorPolicy ?? source.toolPolicy?.calculator ?? 'auto';

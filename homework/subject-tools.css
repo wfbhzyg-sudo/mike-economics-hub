@@ -112,6 +112,7 @@ body .student-tool-window .cg50-host-bar {
   flex-wrap: wrap;
 }
 
+body .student-tool-window .cg50-scroll-actions,
 body .student-tool-window .cg50-size-pills,
 body .student-tool-window .cg50-host-actions {
   display: inline-flex;
@@ -149,7 +150,8 @@ body .student-tool-window .cg50-frame-wrap {
   border-radius: 10px;
   border: 1px solid #cbd6e2;
   background: #eef2f6;
-  overflow: hidden;
+  overflow: auto;
+  overscroll-behavior:contain;
 }
 
 body .student-tool-window .cg50-loading {
@@ -169,8 +171,11 @@ body .student-tool-window .cg50-loading[hidden] {
   display: none !important;
 }
 
+/* The external app scales its keys from iframe height. Keep the keypad usable
+   when the answer area rotates or shrinks, without resizing the answer area. */
 body .student-tool-window .cg50-frame {
   display: block;
+  min-height: 680px;
   width: 100%;
   height: 100%;
   border: 0;
@@ -646,7 +651,8 @@ body .student-tool-window .dist-scroll table {border-spacing:0;width:max-content
 body .student-tool-window .dist-scroll :is(td,th) {padding:7px;text-align:right;white-space:nowrap;border-bottom:1px solid #dde6eb}
 body .student-tool-window .dist-scroll th {position:sticky;background:#e8f0f6;z-index:1}
 body .student-tool-window .dist-scroll thead th {top:0}
-body .student-tool-window .dist-scroll th:first-child {left:0}
+body .student-tool-window .dist-scroll th:first-child {left:0;box-shadow:1px 0 #cad7df}
+body .student-tool-window .dist-scroll tbody th {font-variant-numeric:tabular-nums}
 body .student-tool-window .dist-scroll thead th:first-child {z-index:2}
 body .student-tool-window .dist-scroll td.selected {background:#105e56;color:white;font-weight:700}
 
@@ -678,4 +684,30 @@ body .student-tool-window[data-narrow] .pt-mm-result {order:1;flex:1 0 100%}
   body .student-tool-window .calc-keys {min-height:188px;min-width:236px}
   body .student-tool-window .calc-history {min-height:80px}
   body .student-tool-window .pt-cell:hover {transform:none}
+}
+
+/* Keep keyboard and text focus inside the clipped panes, including WebKit search fields. */
+body .student-calculator.student-tool-window :is(input,select,textarea):focus,
+body .student-calculator.student-tool-window :is(button,a,[tabindex]):focus-visible {
+  outline:2px solid #235980;
+  outline-offset:-2px;
+}
+body .student-tool-window :is(.stw-tab[aria-selected=true],.pt-cell[aria-pressed=true]):focus-visible {
+  box-shadow:inset 0 0 0 3px white;
+}
+body .student-tool-window .stw-pane-cg50-calc {overflow:auto}
+body .student-tool-window .cg50-frame-wrap {min-height:124px}
+body .student-tool-window .cg50-host-bar {gap:4px}
+@media (max-width:660px) {
+  body .student-tool-window .cg50-size-pills {display:none}
+}
+@media (max-height:500px) and (min-width:520px) {
+  body .student-tool-window .stw-pane-cg50-calc {flex-direction:row;gap:6px}
+  body .student-tool-window .cg50-host-bar,
+  body .student-tool-window .cg50-host-bar > div {
+    flex-direction:column;justify-content:start;margin:0;overflow-y:auto;
+  }
+  body .student-tool-window .cg50-host-bar > div {overflow:visible}
+  body .student-tool-window .cg50-size-pills {display:none}
+  body .student-tool-window .cg50-host-bar :is(a,button) {width:68px;padding-inline:2px}
 }

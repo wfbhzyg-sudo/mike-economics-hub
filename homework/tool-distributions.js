@@ -57,6 +57,12 @@ function rows(kind){
 }
 export function mountDistributionPane(host){
   let kind='z';
+  let paint;
+  const observer=new ResizeObserver(()=>{
+    cancelAnimationFrame(paint);
+    paint=requestAnimationFrame(refresh);
+  });
+  let refresh;
   const names={z:'标准正态',t:'t 分布',chi:'χ² 分布'};
   function draw(){
     const normal=kind==='z';
@@ -83,13 +89,21 @@ export function mountDistributionPane(host){
       const cell=host.querySelector('tbody').rows[row].cells[col+1];
       out.textContent=normal?`左尾 P(Z ≤ ${v}) ≈ ${cell.textContent}`:`P(${kind==='t'?'t':'χ²'} ≥ ${cell.textContent}) ≈ ${p}`;
       cell.classList.add('selected');
+      if(!cell.offsetWidth)return; // Hidden while switching tools or rotating.
       scroller.scrollTop=cell.offsetTop-scroller.clientHeight/2;
-      scroller.scrollLeft=cell.offsetLeft-scroller.clientWidth/2;
+      // Align to complete cells; otherwise a sticky row label can hide leading digits.
+      const pinned=cell.parentElement.cells[0].offsetWidth;
+      const visible=Math.max(1,Math.floor((scroller.clientWidth-pinned)/cell.offsetWidth));
+      const first=Math.max(0,Math.min(headings.length-visible,col-Math.floor(visible/2)));
+      scroller.scrollLeft=cell.parentElement.cells[first+1].offsetLeft-pinned;
     }
     host.querySelector('[data-distribution]').onchange=e=>{kind=e.target.value;draw();host.querySelector('select').focus()};
     input.oninput=highlight;
     host.querySelector('[data-tail]')?.addEventListener('change',highlight);
-    requestAnimationFrame(highlight);
+    refresh=highlight;
+    observer.disconnect();
+    observer.observe(scroller);
   }
   draw();
+  return ()=>{observer.disconnect();cancelAnimationFrame(paint)};
 }

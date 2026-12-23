@@ -1,4 +1,4 @@
-import {calculatorPolicyField} from './assessment-category.js';
+import {calculatorPolicyField,calculatorOptions} from './assessment-category.js';
 import {rosterStatus} from './assignment-card-template.js';
 import {detailShell,detailTable,bindDetailTabs} from './assignment-shell.js';
 import {requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
@@ -179,6 +179,7 @@ export async function mockTaskPage(ctx,id){
     }
     const topicRows=[...topics].sort((a,b)=>b[1].weak-a[1].weak).map(([topic,r])=>[topic,r.correct+' / '+r.count,String(r.weak)]);
     const settings=[['组卷方式',modeLabel],['题量与时长',duration],
+      ['计算器',calculatorOptions[task.toolPolicy?.calculator]||calculatorOptions.auto],
       ['开放时间',task.opensAt?time(task.opensAt):'未指定'],['截止时间',deadline]];
     if(task.topicIds?.length)settings.push(['考试范围',task.topicIds.join('、')]);
     const config='<dl class="mock-config">'+settings.map(([label,value])=>'<dt>'+h(label)+'</dt><dd>'+h(value)+'</dd>').join('')+'</dl>';

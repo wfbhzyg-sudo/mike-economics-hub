@@ -142,7 +142,7 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
       const ids=[...roster.keys()].map(id=>originalId(task,id));
       const progress=await db.mockProgress(ids.concat(Object.values(task.retakes||{})));
       const byId=new Map(progress.map(p=>[p.id,p]));
-      return {task:rules(task),students:[...roster.values()].map(s=>{
+      return {task:{...rules(task),toolPolicy:task.toolPolicy},students:[...roster.values()].map(s=>{
         const original=byId.get(originalId(task,s.id))||null;
         const retakeId=task.retakes?.[s.id], retake=byId.get(retakeId);
         return {name:s.name,studentId:s.id,progress:retake?.status==='submitted'?retake:original,
