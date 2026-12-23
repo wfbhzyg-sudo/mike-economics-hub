@@ -31,7 +31,7 @@ import {deskPage,onDeskPage,announceDeskTaskChange,affectsDeskTask} from '../ass
 import {resultBadge} from './result-badge.js';
 import {questionMarker} from './question-marker.js';
 import {viewMemory} from './view-memory.js';
-import {classKey as discussionClassKey, courseLabel} from './course-scope.js';
+import {classKey as discussionClassKey, courseLabel, assignmentCourse} from './course-scope.js';
 import {readMistakes,submissionReceived} from './mistake-data.js';
 import {reviewRosterOrigin,loadWorkspaceData,workspaceCollections,teacherAssignmentCards,learningPath,restoreLearningReferences,requestWorkspaceJSON} from './route-data.js';
 import {prepareForm,validateForm} from './form-feedback.js';
@@ -680,7 +680,7 @@ async function submitPage(id) {
  const lessons=mountLessonLinks(main,api),lessonDispose=state.viewCleanup;
  const calculatorTools=$('.assignment-reading .paper-brief-line');
  const closeCalculator=!useDesk&&state.user.role==='student'&&!locked&&(a.questionFiles.length||a.questions?.length)
-   ? mountCalculatorButton(calculatorTools,{scope:['paper', state.user.id, id, a.version],toast})
+   ? mountCalculatorButton(calculatorTools,{scope:['paper', state.user.id, id, a.version],course:assignmentCourse(a,state.classes),toast})
    : null;
  state.viewCleanup=()=>{closeCalculator?.();lessons.destroy();lessonDispose?.();};
  const paperQuestions=new Map((a.questions||[]).map(q=>[String(q.id),q]));

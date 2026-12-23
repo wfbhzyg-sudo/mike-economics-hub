@@ -10,7 +10,7 @@ import {readingPositions} from './reading-positions.js';
 import {returnToSource} from './student-navigation.js';
 import {mountLessonLinks} from './lesson-panel.js';
 import {studyControls} from './study-workflow.js';
-import {classKey} from './course-scope.js';
+import {classKey,assignmentCourse} from './course-scope.js';
 import {attemptClock} from './mcq-session.js';
 import {flushDeskNotes} from './ink.js';
 import {createImportUI} from './mcq-import.js';
@@ -258,6 +258,8 @@ export function createMCQUI(ctx){
  workspace=createAnswerWorkspace({
    host:main,
    mode:examMode?'exam':'practice',
+   course:assignmentCourse(a,known),
+   toolPolicy:a.toolPolicy||null,
    title:a.title,
    exitLabel:'← 作业',
    user:state.user,

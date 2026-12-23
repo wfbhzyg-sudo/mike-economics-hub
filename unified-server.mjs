@@ -108,7 +108,7 @@ const deskShell=(await readFile(resolve(root,'desk.html'),'utf8')).match(/<main 
 const notebookEnabled=process.env.NOTEBOOK_HOME_ENABLED!=='0';
 const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Cache-Control','no-store');
- res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'");
+ res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; frame-src 'self' blob: https://cg50promax.up.railway.app; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'");
  try{
   const requestStart=performance.now();
   const u=new URL(req.url,'http://local'),path=decodeURIComponent(u.pathname);

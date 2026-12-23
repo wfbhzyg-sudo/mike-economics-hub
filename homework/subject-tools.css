@@ -1,0 +1,617 @@
+/* Subject-Specific Floating Tools Window (Flat WebKit-compatible CSS, zero & nesting) */
+
+.subject-tools-menu button:hover {
+  background: #f1f5f9 !important;
+}
+
+/* Lift footer stacking context when floating tool window is open so mobile FRQ ink bar never overlaps it */
+html body[data-mcq-active="true"] .uw-shell > .uw-footer.mcq-answerbar:has(.student-calculator:not([hidden])) {
+  z-index: 90 !important;
+}
+
+body .student-tool-window {
+  z-index: 92;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body .student-tool-window :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* Shield embedded iframes while dragging or resizing so pointermove never stalls */
+body .student-tool-window:is([data-dragging=true], [data-resizing=true]) iframe {
+  pointer-events: none !important;
+}
+
+body .student-tool-window .stw-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  margin: 0 0 6px;
+  border-radius: 10px;
+  background: #e6edf4;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+body .student-tool-window .stw-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+body .student-tool-window .stw-tabs[hidden] {
+  display: none !important;
+}
+
+body .student-tool-window .stw-tab {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 29px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #3f586e;
+  font: 600 12px/1.15 system-ui, -apple-system, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+body .student-tool-window .stw-tab svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+body .student-tool-window .stw-tab[aria-selected=true] {
+  background: #ffffff;
+  color: #0f2740;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+body .student-tool-window .stw-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body .student-tool-window .stw-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body .student-tool-window .stw-pane[hidden] {
+  display: none !important;
+}
+
+/* ==========================================================================
+   CG50 Pro Max Embedded Scientific & Graphing Calculator Host
+   ========================================================================== */
+body .student-tool-window .cg50-host-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+body .student-tool-window .cg50-size-pills,
+body .student-tool-window .cg50-host-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+body .student-tool-window .cg50-host-bar button,
+body .student-tool-window .cg50-ext-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 2px 9px;
+  border-radius: 7px;
+  border: 1px solid #c6d3df;
+  background: #ffffff;
+  color: #1c3852;
+  font: 600 11.5px/1.2 system-ui, -apple-system, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+body .student-tool-window .cg50-size-pills button[aria-pressed=true] {
+  background: #142e44;
+  border-color: #142e44;
+  color: #ffffff;
+}
+
+body .student-tool-window .cg50-frame-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: 10px;
+  border: 1px solid #cbd6e2;
+  background: #eef2f6;
+  overflow: hidden;
+}
+
+body .student-tool-window .cg50-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  text-align: center;
+  font: 550 12.5px/1.45 system-ui, sans-serif;
+  color: #475f74;
+  background: #eef2f6;
+  z-index: 1;
+}
+
+body .student-tool-window .cg50-loading[hidden] {
+  display: none !important;
+}
+
+body .student-tool-window .cg50-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #eef2f6;
+}
+
+/* ==========================================================================
+   AP Chemistry Interactive 118-Element Periodic Table
+   ========================================================================== */
+body .student-tool-window .pt-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+  flex-wrap: wrap;
+}
+
+body .student-tool-window .pt-search {
+  flex: 1 1 164px;
+  min-width: 128px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 9px;
+  border: 1px solid #c5d2de;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #142e44;
+  font: 500 16px/1 system-ui, sans-serif;
+  box-sizing: border-box;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body .student-tool-window .pt-search,
+  body .student-tool-window .fs-search,
+  body .student-tool-window .pt-mm-bar input {
+    font-size: 12.5px !important;
+  }
+}
+
+body .student-tool-window .pt-cats {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+
+body .student-tool-window .pt-cats::-webkit-scrollbar {
+  display: none;
+}
+
+body .student-tool-window .pt-cats button {
+  min-height: 24px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid #cbd6e2;
+  background: #ffffff;
+  color: #334e63;
+}
+
+body .student-tool-window .pt-cats button[aria-pressed=true] {
+  background: #142e44;
+  border-color: #142e44;
+  color: #ffffff;
+}
+
+body .student-tool-window .pt-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #d2dde7;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 5px;
+}
+
+body .student-tool-window .pt-grid {
+  display: grid;
+  grid-template-columns: 18px repeat(18, minmax(34px, 1fr));
+  gap: 2px;
+  min-width: 650px;
+  align-items: stretch;
+}
+
+body .student-tool-window .pt-col-head,
+body .student-tool-window .pt-row-head {
+  display: grid;
+  place-items: center;
+  font: 650 10px/1 ui-monospace, SFMono-Regular, system-ui, sans-serif;
+  color: #64748b;
+  padding: 2px 0;
+}
+
+body .student-tool-window .pt-gap-row {
+  grid-column: 1 / -1;
+  height: 5px;
+}
+
+body .student-tool-window .pt-series-tag {
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  border: 1px dashed #94a3b8;
+  background: #f8fafc;
+  color: #475569;
+  font: 650 9.5px/1.1 ui-monospace, system-ui, sans-serif;
+  text-align: center;
+}
+
+body .student-tool-window .pt-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 31px;
+  padding: 1px;
+  border-radius: 5px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: #f8fafc;
+  color: #0f172a;
+  cursor: pointer;
+  line-height: 1.02;
+  transition: transform 0.08s, opacity 0.12s;
+}
+
+body .student-tool-window .pt-cell:hover {
+  transform: scale(1.05);
+  z-index: 2;
+  border-color: #0f2740;
+}
+
+body .student-tool-window .pt-cell[aria-pressed=true] {
+  outline: 2px solid #0f2740;
+  outline-offset: 0;
+  z-index: 3;
+}
+
+body .student-tool-window .pt-cell.is-dimmed {
+  opacity: 0.22;
+}
+
+body .student-tool-window .pt-z {
+  align-self: flex-start;
+  padding-left: 2px;
+  font: 600 8.5px/1 ui-monospace, SFMono-Regular, sans-serif;
+  color: #475569;
+}
+
+body .student-tool-window .pt-sym {
+  font: 750 12.5px/1.05 system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+body .student-tool-window .pt-mass {
+  font: 550 8px/1 ui-monospace, SFMono-Regular, sans-serif;
+  color: #334155;
+  letter-spacing: -0.02em;
+}
+
+/* Soft scholarly element category fills */
+body .student-tool-window .pt-cell[data-cat=nm] { background: #e8f5e9; }
+body .student-tool-window .pt-cell[data-cat=ng] { background: #ede9fe; }
+body .student-tool-window .pt-cell[data-cat=alk] { background: #fee2e2; }
+body .student-tool-window .pt-cell[data-cat=ae] { background: #ffedd5; }
+body .student-tool-window .pt-cell[data-cat=ml] { background: #ccfbf1; }
+body .student-tool-window .pt-cell[data-cat=hal] { background: #fef9c3; }
+body .student-tool-window .pt-cell[data-cat=tm] { background: #e0f2fe; }
+body .student-tool-window .pt-cell[data-cat=ptm] { background: #e2e8f0; }
+body .student-tool-window .pt-cell[data-cat=lan] { background: #fce7f3; }
+body .student-tool-window .pt-cell[data-cat=act] { background: #fae8ff; }
+
+body .student-tool-window .pt-inspector {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid #cbd6e2;
+  background: #ffffff;
+  flex-wrap: wrap;
+}
+
+body .student-tool-window .pt-inspector-main {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+body .student-tool-window .pt-inspector-main strong {
+  font-size: 14.5px;
+  color: #0f2740;
+}
+
+body .student-tool-window .pt-inspector-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+body .student-tool-window .pt-inspector-actions button,
+body .student-tool-window .pt-mm-bar button {
+  min-height: 25px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+body .student-tool-window .pt-inspector-actions button.is-primary,
+body .student-tool-window .pt-mm-bar button.is-primary {
+  background: #142e44;
+  border-color: #142e44;
+  color: #ffffff;
+}
+
+body .student-tool-window .pt-mm-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #eef4f8;
+  border: 1px solid #d4e0ea;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+}
+
+body .student-tool-window .pt-mm-bar input {
+  flex: 0 1 136px;
+  min-width: 104px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid #bfd0de;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #142e44;
+  font: 600 16px/1 ui-monospace, SFMono-Regular, sans-serif;
+}
+
+body .student-tool-window .pt-mm-result {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  color: #154c44;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   AP Chemistry & AP Physics Formula & Constants Sheets
+   ========================================================================== */
+body .student-tool-window .fs-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+
+body .student-tool-window .fs-search {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 9px;
+  border: 1px solid #c5d2de;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #142e44;
+  font: 500 16px/1 system-ui, sans-serif;
+}
+
+body .student-tool-window .fs-font-btns {
+  display: inline-flex;
+  gap: 3px;
+}
+
+body .student-tool-window .fs-font-btns button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 5px;
+  font-size: 11.5px;
+  border-radius: 7px;
+}
+
+body .student-tool-window .fs-sections-nav {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+body .student-tool-window .fs-sections-nav::-webkit-scrollbar {
+  display: none;
+}
+
+body .student-tool-window .fs-sections-nav button {
+  flex: none;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+body .student-tool-window .fs-sections-nav button[aria-pressed=true] {
+  background: #142e44;
+  border-color: #142e44;
+  color: #ffffff;
+}
+
+body .student-tool-window .fs-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+  font-size: var(--fs-scale, 13.5px);
+}
+
+body .student-tool-window .fs-card {
+  border: 1px solid #d2dde7;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 8px 10px;
+}
+
+body .student-tool-window .fs-card h3 {
+  font-size: 12px;
+  font-weight: 700;
+  color: #142e44;
+  margin: 0 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #e8eef4;
+}
+
+body .student-tool-window .fs-eq-list {
+  display: grid;
+  gap: 5px;
+}
+
+body .student-tool-window .fs-eq-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: #f8fafc;
+  flex-wrap: wrap;
+}
+
+body .student-tool-window .fs-eq-math {
+  font-family: "Cambria Math", "Times New Roman", Georgia, system-ui, serif;
+  font-size: 1.06em;
+  font-weight: 600;
+  color: #0f2740;
+  letter-spacing: 0.01em;
+}
+
+body .student-tool-window .fs-eq-desc {
+  font-size: 0.86em;
+  color: #52687c;
+  text-align: right;
+}
+
+body .student-tool-window .fs-const-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: #f3f7fa;
+  flex-wrap: wrap;
+}
+
+body .student-tool-window .fs-const-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+body .student-tool-window .fs-const-info strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.94em;
+  color: #0f2740;
+}
+
+body .student-tool-window .fs-const-info small {
+  font-size: 0.82em;
+  color: #546b7f;
+}
+
+body .student-tool-window .fs-const-btns {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+}
+
+body .student-tool-window .fs-const-btns button {
+  min-height: 23px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+body .student-tool-window .fs-const-btns button.is-send {
+  background: #e8f4f0;
+  border-color: #9fc7bc;
+  color: #134a42;
+}
+
+body .student-tool-window .fs-empty {
+  padding: 18px 12px;
+  text-align: center;
+  color: #64748b;
+  font-size: 12.5px;
+}

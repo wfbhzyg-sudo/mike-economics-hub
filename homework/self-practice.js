@@ -573,6 +573,8 @@ export function createSelfPracticeUI(ctx) {
     workspace=createAnswerWorkspace({
       host:main,
       mode:'exam',
+      course:paper.course,
+      toolPolicy:paper.toolPolicy||null,
       title:`${courseName(paper.course)} · 模考`,
       user:state.user,
       scopeId:id,

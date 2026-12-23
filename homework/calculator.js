@@ -6,10 +6,10 @@ const symbols = {'-':'−', '*':'×', '/':'÷'};
 
 export function evaluateExpression(input) {
   const expression = input.normalize('NFKC').replace(/\s+/g, '').replaceAll('×', '*').replaceAll('÷', '/').replaceAll('−', '-');
-  if (!expression || expression.length > maxExpression || !/^[\d+.*/()%\-]+$/.test(expression)) {
+  if (!expression || expression.length > maxExpression || !/^[\d+.*/()%\-eE]+$/.test(expression)) {
     throw new Error('请输入有效的四则算式');
   }
-  const tokens = expression.match(/\d+(?:\.\d*)?|\.\d+|./g);
+  const tokens = expression.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z]+|./g);
   let index = 0;
   const steps = [];
   function combine(left, op, right) {
@@ -27,8 +27,9 @@ export function evaluateExpression(input) {
     if (token === '(') {
       value = sum();
       if (tokens[index++] !== ')') throw new Error('请补全右括号');
-    } else if (token && /^(?:\d|\.\d)/.test(token)) {
+    } else if (token && /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(token)) {
       value = Number(token);
+      if (!Number.isFinite(value)) throw new Error('结果超出范围');
     } else {
       throw new Error('请补全算式');
     }
@@ -139,6 +140,134 @@ const keypad = [
   ['4'], ['5'], ['6'], ['+', '加'], ['−', '减'],
   ['1'], ['2'], ['3'], ['0'], ['.', '小数点']
 ];
+
+export function mountBasicCalculatorPane(container, {scope, getQuestionNumber = () => undefined}) {
+  const store = historyStore(scope);
+  container.innerHTML = `<div class="calc-display">
+      <input type="text" inputmode="none" maxlength="${maxExpression}" autocomplete="off" spellcheck="false" aria-label="输入算式" placeholder="输入算式（支持如 6.022e23）">
+      <button type="button" data-calc-run aria-label="计算结果">=</button>
+      <p class="calc-error" role="alert" hidden></p>
+    </div>
+    <div class="calc-keys" role="group" aria-label="计算器键盘"></div>
+    <section class="calc-history" aria-labelledby="student-calculator-history">
+      <h3 id="student-calculator-history">计算记录</h3>
+      <ol></ol>
+      <p class="calc-empty">暂无计算记录</p>
+    </section>
+    <p class="sr-only" data-calc-status role="status"></p>`;
+  const input = container.querySelector('input');
+  const history = container.querySelector('ol');
+  const error = container.querySelector('.calc-error');
+  const keys = container.querySelector('.calc-keys');
+  const status = container.querySelector('[data-calc-status]');
+
+  function clearError() {
+    error.hidden = true;
+    input.removeAttribute('aria-invalid');
+  }
+  function render(rows) {
+    const fragment = document.createDocumentFragment();
+    for (const row of rows) {
+      const item = document.createElement('li');
+      const head = document.createElement('button'), expression = document.createElement('span'), result = document.createElement('strong');
+      head.type = 'button';
+      head.className = 'calc-reuse';
+      head.setAttribute('aria-label', '重用算式 ' + row.expression);
+      head.title = '重用算式';
+      expression.textContent = row.expression;
+      result.textContent = '= ' + row.value;
+      head.append(expression, result);
+      head.onclick = () => {
+        input.value = row.expression;
+        clearError();
+        input.focus({preventScroll: true});
+      };
+      item.append(head);
+      const steps = document.createElement('div');
+      steps.className = 'calc-steps';
+      if (Number.isInteger(row.number)) {
+        const question = document.createElement('span');
+        question.textContent = '第 ' + row.number + ' 题';
+        steps.append(question);
+      }
+      row.steps.forEach(step => {
+        const line = document.createElement('span');
+        line.textContent = step;
+        steps.append(line);
+      });
+      item.append(steps);
+      fragment.append(item);
+    }
+    history.replaceChildren(fragment);
+    history.hidden = !rows.length;
+    container.querySelector('.calc-empty').hidden = Boolean(rows.length);
+    history.scrollTop = 0;
+  }
+  function execute() {
+    const expression = input.value.trim();
+    if (!expression) return;
+    try {
+      const result = evaluateExpression(expression);
+      const number = getQuestionNumber();
+      render(store.add({expression, number, ...result}));
+      status.textContent = '计算结果 ' + result.value;
+      input.value = '';
+      clearError();
+    } catch (problem) {
+      error.textContent = problem.message;
+      error.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+    }
+    input.focus({preventScroll: true});
+  }
+  function press(key) {
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    if (key === 'AC') input.value = '';
+    else if (key === '⌫') input.setRangeText('', start === end ? Math.max(0, start - 1) : start, end, 'end');
+    else if (input.value.length - (end - start) + key.length <= maxExpression) input.setRangeText(key, start, end, 'end');
+    clearError();
+    input.focus({preventScroll: true});
+  }
+  for (const [key, label] of keypad) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = key;
+    if (label) button.setAttribute('aria-label', label);
+    button.classList.toggle('calc-operation', Boolean(label));
+    button.onclick = () => press(key);
+    keys.append(button);
+  }
+  input.oninput = clearError;
+  input.onkeydown = event => {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Enter' || event.key === '=') {
+      event.preventDefault();
+      execute();
+    }
+  };
+  container.querySelector('[data-calc-run]').onclick = execute;
+  render(store.read());
+
+  return {
+    refreshHistory() {
+      render(store.read());
+    },
+    insertValue(val) {
+      const clean = String(val ?? '').trim();
+      if (!clean) return;
+      const cur = input.value;
+      const pos = input.selectionStart ?? cur.length;
+      const before = cur.slice(0, pos);
+      const needsOp = before && /[\d)%]$/i.test(before);
+      const insert = (needsOp ? '×' : '') + clean;
+      press(insert);
+    },
+    focusInput() {
+      input.focus({preventScroll: true});
+    }
+  };
+}
 
 export function createCalculator(trigger, {scope}) {
   const store = historyStore(scope);
