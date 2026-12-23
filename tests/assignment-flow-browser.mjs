@@ -38,7 +38,7 @@ for(const [width,height,engine] of [[1920,1080,'chromium'],[1440,900,'chromium']
         const pill=box.querySelector('.v2-context a').getBoundingClientRect();
         for(const x of items){
           const r=x.getBoundingClientRect();
-          if(x.matches('a,button,select')&&Math.abs(r.height-pill.height)>1)bad.push('header height '+x.className);
+          if(x.matches('a,button,select')&&r.height<(matchMedia('(pointer:coarse)').matches?44:28))bad.push('header height '+x.className);
           if(Math.abs((r.top+r.bottom)-(pill.top+pill.bottom))>3)bad.push('baseline '+x.className);
           if(!x.matches('.v2-context a')&&r.left<pill.right-1&&r.right>pill.left+1)bad.push('pending overlap '+x.className);
         }

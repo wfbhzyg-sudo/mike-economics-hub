@@ -189,7 +189,7 @@ function openReceipt({id,mock,main,api,post,state,h,trigger}){
       <div class="v2-receipt-tools">
       ${allowWhole?'<button data-whole>整份上传订正</button>':''}
       ${s.frqFeedback?.length?'<button data-frq>查看老师批注</button>':''}
-      ${offline?'':mock?paperDownload('mock',id):'<details class="action-disclosure"><summary>导出</summary><a download href="/api/homework/submissions/'+key+'/pdf">导出我的作答 PDF</a></details>'}</div>`;
+      ${offline?'':mock?paperDownload('mock',id):'<a class="secondary" download href="/api/homework/submissions/'+key+'/pdf">导出作答 PDF</a>'}</div>`;
     showFeedback(host,s,questions);
     const whole=host.querySelector('[data-whole]');
     if(whole)whole.onclick=async()=>{

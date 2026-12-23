@@ -100,3 +100,43 @@ function bindSubjectKeys(entry,signal){
     }
   },{signal});
 }
+
+// Both presentations use the same action order. Track focus before CSS hides its source.
+export function bindInlineActions(root, menuSelector, rowSelector, minWidth) {
+  const events = new AbortController();
+  const {signal} = events;
+  const query = matchMedia('(min-width:'+minWidth+'px)');
+  let last;
+  const remember = e => {
+    last = root.contains(e.target) && e.target.closest(menuSelector+','+rowSelector) ? e.target : null;
+  };
+  document.addEventListener('focusin', remember, {signal});
+  document.addEventListener('pointerdown', () => {last=null;}, {signal,capture:true});
+  function sync() {
+    const menu = root.querySelector(menuSelector);
+    const row = root.querySelector(rowSelector);
+    if (!menu || !row) return;
+    const inline = row.getClientRects().length > 0;
+    const from = last;
+    if (inline && menu.open) {
+      menu.open = false;
+      menu.querySelector(':popover-open')?.hidePopover();
+    }
+    if (!from || !(inline ? menu : row).contains(from)) return;
+    const index = [...menu.querySelectorAll('button')].indexOf(from);
+    const next = inline ? row.querySelectorAll('button')[Math.max(0,index)] : menu.querySelector('summary');
+    next?.focus({preventScroll:true});
+  }
+  root.addEventListener('keydown', e => {
+    const menu = e.target.closest(menuSelector);
+    if (menu?.open && e.key === 'Escape') {
+      e.preventDefault();
+      menu.open = false;
+      menu.querySelector('summary').focus({preventScroll:true});
+    }
+  }, {signal});
+  query.addEventListener('change', sync, {signal});
+  const observer = new MutationObserver(sync);
+  observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-ui-mode']});
+  return () => {events.abort();observer.disconnect();};
+}

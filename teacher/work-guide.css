@@ -331,3 +331,35 @@ body[data-section=bank] .paper-builder .pb-scroll{scroll-padding-block:14px}
 @media(min-width:1000px) and (min-height:800px){
  body[data-section=bank] .paper-builder[open]{max-height:min(94dvh,900px)}
 }
+
+/* Desktop/Tablet menu flattening, duplicate removal & crisp inline actions */
+.ld-inline-actions{display:none;align-items:center;gap:8px;flex-wrap:wrap}
+.ld-inline-actions .ld-remove-btn{margin-left:auto;color:#a1342c;border-color:#e6bbb6;background:#fff7f6}
+@media(min-width:900px){
+ html:not([data-ui-mode=phone]) .ld-panes article>footer .ld-inline-actions{display:flex;flex:1 1 auto}
+ html:not([data-ui-mode=phone]) .ld-panes article>footer:has(>.ld-inline-actions)>.ld-question-menu{display:none}
+}
+.tw-class-inline-actions{display:none;align-items:center;gap:6px;flex-wrap:wrap}
+@media(min-width:960px){
+ html:not([data-ui-mode=phone]) body[data-section=classes] .tw-class-inline-actions{display:inline-flex}
+ html:not([data-ui-mode=phone]) body[data-section=classes] .tw-class-inline-actions + .tw-class-more{display:none}
+}
+html:is([data-ui-mode=desktop],[data-ui-mode=tablet]) .guide .guide-foot>.action-disclosure{display:none}
+html:is([data-ui-mode=desktop],[data-ui-mode=tablet]) .guide .guide-foot{justify-content:flex-end}
+html[data-ui-mode=phone] body[data-phone-shell=teacher]:has(#teacher-class-slot:not([hidden])) .guide .guide-switch{display:none!important}
+.bank-paper-tools-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#f4f7fa;border:1px solid #d5dfe7;border-radius:9px;font-size:13px;font-weight:600;color:#18334c}
+.lo-bar-title{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.lo-bar-title .lo-band-help{width:auto;min-width:0;padding:4px 10px;font-size:12.5px;font-weight:600;border-radius:999px;background:#f2f6f9;color:#35536b}
+.class-profile-link{display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.class-profile-cue{font-size:12px;font-weight:500;color:#4a7392;opacity:.72;transition:opacity 150ms ease-out,transform 150ms ease-out}
+.class-profile-link:hover .class-profile-cue{opacity:1;transform:translateX(2px)}
+@media(min-width:1200px){
+ html[data-ui-mode=desktop] body[data-section=classes] .class-roster-scroll .tw-table thead{display:none}
+ html[data-ui-mode=desktop] body[data-section=classes] .class-roster-scroll .tw-table tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ html[data-ui-mode=desktop] body[data-section=classes] .class-roster-scroll .tw-table{display:block;padding:8px}
+ html[data-ui-mode=desktop] body[data-section=classes] .class-roster-scroll .tw-table tr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid #dfe6ec;border-radius:10px;background:#fff;transition:border-color 150ms ease-out,background-color 150ms ease-out}
+ html[data-ui-mode=desktop] body[data-section=classes] .class-roster-scroll .tw-table tr:hover{border-color:#9fb6c8;background:#f7fafc}
+ html[data-ui-mode=desktop] body[data-section=classes] .class-roster-scroll .tw-table td{display:block;border:0;padding:0!important}
+ html[data-ui-mode=desktop] body[data-section=classes] .class-roster-scroll .tw-table td:first-child{min-width:0;flex:1}
+ html[data-ui-mode=desktop] body[data-section=classes] .class-roster-scroll .tw-table td:last-child:not(:only-child){flex:none}
+}

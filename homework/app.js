@@ -411,18 +411,18 @@ async function refresh(route = 'assignments', version = state.routeVersion, open
   }
 }
 function chooseAssignmentMode(){
- const back=embedded&&embeddedContext?.returnToGuide
-   ? '<a class="secondary" href="#guide" data-teacher-return>返回工作导航</a>'
+ const back=embedded
+   ? (embeddedContext?.returnToGuide ? '<a class="secondary" href="#guide" data-teacher-return>返回工作导航</a>' : '')
    : link('assignments','返回作业列表');
- const mode=(glyph,title,note)=>icon(glyph)+'<strong>'+title+'</strong><span>'+note+'</span>';
+ const mode=(glyph,title,note,badgeText='')=>icon(glyph)+'<strong>'+title+'</strong><span>'+note+'</span>'+(badgeText?'<em class="assignment-mode-note">'+badgeText+'</em>':'');
  const modes=[
-   link('assignment-packs',mode('work','从作业包出题','按 Topic、Skill 或单元选用现成题单。'),'assignment-mode'),
-   ...(embedded?['<a href="#bank" data-teacher-return class="assignment-mode">'+mode('book','题库组卷','选择已有题目，可混合 MCQ 与 FRQ。')+'</a>']:[]),
+   link('assignment-packs',mode('work','从作业包出题','按 Topic、Skill 或单元选用现成题单。'),'assignment-mode assignment-mode-primary'),
+   ...(embedded?['<a href="#bank" data-teacher-return class="assignment-mode assignment-mode-primary">'+mode('book','题库组卷','选择已有题目，可混合 MCQ 与 FRQ。')+'</a>']:[]),
    link('mock-task',mode('clock','限时自主模考','为每位学生组卷，或全班使用同一份试卷。'),'assignment-mode'),
-   link('mcq-import',mode('practice','在线作答 · PDF 导入','上传题纸后切题，学生在网页逐题作答。'),'assignment-mode'),
+   link('mcq-import',mode('practice','在线作答 · PDF 导入','上传题纸后切题，学生在网页逐题作答。','已有切题草稿可从此继续'),'assignment-mode'),
    link('new/upload',mode('up','上传作答','学生交回照片、PDF 或文字。'),'assignment-mode')
  ];
- main.innerHTML='<section class="paper assignment-start">'+head('','新建作业','',back)+'<div class="assignment-modes">'+modes.join('')+'</div><p class="hint">已有切题草稿可从「在线作答」继续。</p></section>';
+ main.innerHTML='<section class="paper assignment-start">'+head('','新建作业','',back)+'<div class="assignment-modes">'+modes.join('')+'</div></section>';
 }
 async function newAssignment() {
  if(!state.classes.length){go('account');toast('请先在教师端确认班级，作业工作台会自动同步');return;}
@@ -1195,7 +1195,8 @@ async function devicePage() {
       <hr class="rule"><p class="hint">${cloud ? "图片和 PDF 会与教师答案一起发送给 DeepSeek，按实际调用计费。连接中断时，作业保留在队列中。" : "本机模式由运行批改服务的电脑处理。休眠或断网后作业仍保留，重新连接会继续。"}</p>
       <div class="form-actions"><button id="device-test" class="secondary">测试连接与图片识别</button><button type="button" id="device-pause" class="${d?.revoked?"secondary":"quiet"}" data-device-action="${d?.revoked?"resume":"pause"}">${d?.revoked ? "恢复批改" : "暂停批改"}</button></div>
       <p id="test-status" class="status-line" hidden role="status"></p>
-    </section><section><details class="device-connection" ${cloud&&!s.hasApiKey?"open":""}><summary>连接设置</summary>
+      <hr class="rule"><details class="device-chat-quota" ${innerWidth>=900&&document.documentElement.dataset.uiMode!=='phone'?"open":""}><summary>Mike 伙伴 · 对话额度</summary><p class="hint">与批改共用已保存的 DeepSeek 连接。只提供经济学与平台帮助；测验中只提供操作帮助。</p><form id="chat-settings-form" class="stack"><div class="field-row">${field("学生每日条数", "studentDaily", chatSettings.studentDaily, "number", 'min="1" max="200" required')}${field("教师每日条数", "teacherDaily", chatSettings.teacherDaily, "number", 'min="1" max="1000" required')}</div><p class="form-error" role="alert"></p><button type="submit" class="secondary">保存对话额度</button></form></details>
+    </section><section><details class="device-connection" ${(cloud&&!s.hasApiKey)||(innerWidth>=900&&document.documentElement.dataset.uiMode!=='phone')?"open":""}><summary>连接设置</summary>
       <form id="settings-form" class="stack">
       <label class="field"><span>批改方式</span><select name="provider"><option value="deepseek" ${selected === "deepseek" ? "selected" : ""}>DeepSeek 云端</option><option value="ollama" ${selected === "ollama" ? "selected" : ""}>本机备用 · Ollama</option><option value="openai" ${selected === "openai" ? "selected" : ""}>其他兼容 API · 本机调用</option></select></label>
       <p id="provider-note" class="hint"></p>
@@ -1205,7 +1206,7 @@ async function devicePage() {
       <label class="check"><input type="checkbox" name="cloudConsent" ${s.cloudConsent ? "checked" : ""}>我同意将作业和参考答案发送到所选服务商</label></div>
       <p class="hint">密钥加密保存，学生无法查看。切回本机时会保留 DeepSeek 配置。</p><p class="hint">批阅只生成分数，不生成判分理由。核对后再发布给学生。</p>
       <p class="form-error" role="alert"></p><button type="submit" class="primary">保存批改设置</button></form></details>
-    </section></div><hr class="rule"><details><summary>Mike 伙伴 · 对话额度</summary><p class="hint">与批改共用已保存的 DeepSeek 连接。只提供经济学与平台帮助；测验中只提供操作帮助。</p><form id="chat-settings-form" class="stack"><div class="field-row">${field("学生每日条数", "studentDaily", chatSettings.studentDaily, "number", 'min="1" max="200" required')}${field("教师每日条数", "teacherDaily", chatSettings.teacherDaily, "number", 'min="1" max="1000" required')}</div><p class="form-error" role="alert"></p><button type="submit" class="secondary">保存对话额度</button></form></details></section>`;
+    </section></div></section>`;
   formHandler($("#chat-settings-form"), async b => { await post("companion/settings",b); toast("对话额度已保存"); });
   const form = $("#settings-form"), provider = $("[name=provider]", form);
   function updateProvider(reset) {

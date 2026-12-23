@@ -245,10 +245,12 @@ body[data-phone-shell=teacher] {--control-ink:var(--ui-ink);--control-line:var(-
   #homework-main .phone-work-status>.work-status-cell:first-child {background:#e8f3ed;color:#235540}
   #homework-main .phone-work-status>.work-status-cell:last-child:not(.is-empty):is(a) {background:#faefeb;color:#884333}
   #homework-main a.work-status-cell:is(:hover,:focus-visible) {text-decoration:underline}
-  #homework-main .assignment-start .assignment-modes {grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:10px}
-  #homework-main .assignment-start .assignment-mode {min-height:0;align-content:start;gap:8px;padding:16px}
-  #homework-main .assignment-start .assignment-mode strong {font-size:18px;line-height:1.35}
-  #homework-main .assignment-start .assignment-mode>span:not(.mode-number) {font-size:14px;line-height:1.5}
+  html[data-ui-mode=desktop] #homework-main .assignment-start .assignment-modes {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:18px}
+  html[data-ui-mode=desktop] #homework-main .assignment-start .assignment-mode {grid-column:span 2;min-height:164px;align-content:start;gap:10px;padding:22px 24px}
+  html[data-ui-mode=desktop] #homework-main .assignment-start .assignment-mode.assignment-mode-primary {grid-column:span 3;min-height:184px;background:#fafcfe;border-color:#c6d5e3}
+  html[data-ui-mode=desktop] #homework-main .assignment-start .assignment-mode strong {font-size:19px;line-height:1.35}
+  html[data-ui-mode=desktop] #homework-main .assignment-start .assignment-mode>span:not(.mode-number) {font-size:14px;line-height:1.55}
+  #homework-main .assignment-start .assignment-mode-note {display:inline-flex;align-items:center;margin-top:8px;padding:3px 9px;border-radius:999px;background:#e8f3f0;color:#115f55;font-size:12px;font-style:normal;font-weight:600;width:fit-content}
   .tw-brand>.compact-action,body:not([data-work-task=true])>.tw-brand>.compact-back,
   .tw-brand #publish-shortcut[hidden],body[data-work-task=true]>.tw-brand #publish-shortcut {display:none}
   body[data-section=work]:has(.workspace-home) #publish-shortcut {display:none}
@@ -263,11 +265,12 @@ body[data-phone-shell=teacher] {--control-ink:var(--ui-ink);--control-line:var(-
   #workspace .cd>.cd-bar {display:contents}
   #workspace .cd-bar>.cd-tabs {grid-area:tabs;align-self:center}
   #workspace .cd-bar>.cd-filters {grid-area:filters;justify-self:end;flex-wrap:wrap;justify-content:flex-end}
-  #workspace .cd>.cd-mode {grid-area:mode;align-self:center;display:flex;gap:3px;margin:0}
+  #workspace .cd>.cd-mode {grid-area:mode;align-self:center;display:flex;gap:3px;margin:0;padding-left:12px;border-left:1px solid #d5dfe6}
   #workspace .cd>.cd-frame {grid-area:frame}
+  #workspace .cd .cd-current {justify-content:flex-start}
+  #workspace .cd .cd-read {flex:0 1 auto;padding:14px 18px}
   #workspace .cd .cd-identity {margin-bottom:8px}
-  #workspace .cd .cd-read {padding:12px 14px}
-  #workspace .cd .cd-foot {padding:6px 12px}
+  #workspace .cd .cd-foot {padding:10px 18px;border-bottom:1px solid var(--line)}
   #workspace .lo-page {--lo-col-w:86px;--lo-student-w:128px;--lo-trend-w:83px}
   #workspace #lo-panel-matrix .lo-panel-bar {padding:4px 8px}
   #workspace #lo-matrix th.lo-col>.lo-work-label {display:none}
