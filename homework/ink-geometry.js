@@ -85,3 +85,81 @@ export function positionedAnswerText(annotations){
     .sort((a,b)=>a.page-b.page||a.y-b.y||a.x-b.x)
     .map(a=>a.text.trim()).join('\n');
 }
+
+export const PALM_CONTACT_PX = 30;
+export const PEN_PALM_COOLDOWN_MS = 500;
+export const PEN_CHROME_COOLDOWN_MS = 220;
+
+export function resolvePenOnly({ mode = 'auto', stylusDetected = false } = {}) {
+  if (mode === 'pen-only') return true;
+  if (mode === 'all') return false;
+  return Boolean(stylusDetected);
+}
+
+export function isPalmTouch(event, {
+  lastPenAt = 0,
+  activePointerType = '',
+  penOnly = false,
+  now = typeof performance !== 'undefined' ? performance.now() : Date.now(),
+  allowFinger = false,
+  cooldownMs = PEN_PALM_COOLDOWN_MS,
+} = {}) {
+  if (!event || event.pointerType !== 'touch') return false;
+  if (penOnly) return true;
+  if (activePointerType === 'pen') return true;
+  if (lastPenAt > 0 && now - lastPenAt < cooldownMs) return true;
+  if (event.isPrimary === false) return true;
+  if (!allowFinger && (Number(event.width) >= PALM_CONTACT_PX || Number(event.height) >= PALM_CONTACT_PX)) return true;
+  return false;
+}
+
+export function classifyInkPointerDown(event, state = {}) {
+  if (!event) return { action: 'ignore', reason: 'missing' };
+  if (event.button !== undefined && event.button !== 0) return { action: 'ignore', reason: 'button' };
+
+  const active = state.active ?? null;
+  const activePointerType = state.activePointerType || '';
+  const penOnly = Boolean(state.penOnly);
+  const lastPenAt = Number(state.lastPenAt) || 0;
+  const now = Number(state.now) || 0;
+  const pinching = Boolean(state.pinching);
+  const activeTouchCount = Number(state.activeTouchCount) || 0;
+  const pinchCooldownUntil = Number(state.pinchCooldownUntil) || 0;
+
+  if (event.pointerType === 'pen') {
+    // Do not reject pen events on !event.isPrimary (synthetic/stylus drivers may omit it).
+    if (active !== null && activePointerType === 'touch') {
+      return { action: 'preempt', reason: 'pen-priority' };
+    }
+    if (active !== null) return { action: 'ignore', reason: 'busy' };
+    return { action: 'draw', reason: 'pen' };
+  }
+
+  if (event.pointerType === 'touch') {
+    if (penOnly) return { action: 'ignore', reason: 'pen-only' };
+    if (pinching || activeTouchCount >= 2 || now < pinchCooldownUntil) {
+      return { action: 'ignore', reason: 'pinch' };
+    }
+    if (activePointerType === 'pen' || (lastPenAt > 0 && now - lastPenAt < PEN_PALM_COOLDOWN_MS)) {
+      return { action: 'ignore', reason: 'pen-cooldown' };
+    }
+    if (event.isPrimary === false) return { action: 'ignore', reason: 'secondary-touch' };
+    if (!state.allowFinger && (Number(event.width) >= PALM_CONTACT_PX || Number(event.height) >= PALM_CONTACT_PX)) {
+      return { action: 'ignore', reason: 'palm-size' };
+    }
+    if (active !== null) return { action: 'ignore', reason: 'busy' };
+    return { action: 'draw', reason: 'touch' };
+  }
+
+  if (active !== null) return { action: 'ignore', reason: 'busy' };
+  return { action: 'draw', reason: event.pointerType || 'mouse' };
+}
+
+export function shouldPreventCanvasTouchStart({
+  hasStylusTouch = false,
+  mode = 'write',
+  penOnly = false,
+  touchCount = 1,
+} = {}) {
+  return Boolean(hasStylusTouch || touchCount >= 2 || (mode === 'write' && !penOnly));
+}

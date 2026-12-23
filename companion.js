@@ -1,3 +1,4 @@
+import {installViewportGuard,measureSafeViewport} from './assets/notebook/viewport.js?v=ink-1223-v1';
 const API='/api/homework/';
 // A delayed boot or profile response may arrive after the portal starts revoking the session.
 const signingOut=()=>document.body.hasAttribute('data-signing-out');
@@ -827,17 +828,17 @@ function rememberPosition(){
   if(csrf)api('companion/position',{method:'POST',keepalive:true,body:JSON.stringify(position)}).catch(()=>{});
 
 }
+installViewportGuard();
 function resize(){
-  const viewport=window.visualViewport;
-  const editing=document.activeElement?.matches?.('input,textarea,[contenteditable=true]')||ui.activeElement?.matches?.('input,textarea,[contenteditable=true]');
-  host.toggleAttribute('data-keyboard',!!(editing&&viewport?.scale===1&&innerHeight-viewport.height>140));
+  const {room,offsetTop,virtualKeyboardOpen:kbOpen}=measureSafeViewport();
+  host.toggleAttribute('data-keyboard',kbOpen);
   if(position&&Number.isFinite(position.x)&&Number.isFinite(position.y)&&!launcher.hidden){
     launcher.style.right=launcher.style.bottom='auto';
     launcher.style.left=Math.max(4,Math.min(innerWidth-launcher.offsetWidth-4,position.x*(innerWidth-launcher.offsetWidth)))+'px';
     launcher.style.top=Math.max(4,Math.min(innerHeight-launcher.offsetHeight-4,position.y*(innerHeight-launcher.offsetHeight)))+'px';
   }
-  host.style.setProperty('--mike-height',(window.visualViewport?.height||innerHeight)+'px');
-  host.style.setProperty('--mike-top',(window.visualViewport?.offsetTop||0)+'px');
+  host.style.setProperty('--mike-height',room+'px');
+  host.style.setProperty('--mike-top',offsetTop+'px');
   syncModal();
   positionClip();
 }
@@ -962,8 +963,7 @@ ensureCompanionBoot=()=>{
 };
 window.addEventListener('online',loadAppearance);
 window.addEventListener('focus',loadAppearance);
-window.addEventListener('resize',resize);
-window.visualViewport?.addEventListener('resize',resize);
+window.addEventListener('mike:viewport-change',resize);
 resize();
 if(host.hasAttribute('data-notebook')||document.documentElement.hasAttribute('data-exam-monitor')){
   ensureCompanionBoot();

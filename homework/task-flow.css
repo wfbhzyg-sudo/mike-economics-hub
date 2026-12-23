@@ -48,7 +48,7 @@
 
 /* Question reading owns the viewport; controls take their actual height. */
 body[data-mcq-active=true]>.brand{display:none}
-body[data-mcq-active=true] #main{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;margin:0;padding:0;overflow:auto}
+body[data-mcq-active=true] #main{position:fixed;inset:0;width:100%;height:auto;min-height:100%;max-width:none;margin:0;padding:0;overflow:auto}
 body[data-mcq-active=true] .mcq-work{padding:8px 12px;box-sizing:border-box;min-height:100%;max-width:1200px}
 body[data-mcq-active=true] .mcq-top{display:flex;gap:8px;flex-wrap:nowrap;padding:4px 0 8px}
 body[data-mcq-active=true] .mcq-top h1{font-size:18px;line-height:1.4;min-width:0}

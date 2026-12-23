@@ -1027,8 +1027,9 @@ body[data-section="bank"] #mobile-navigation{padding-right:8px}
 
 /* Shared desktop frame, including the guide before a course is opened. */
 @media(min-width:901px){
-html[data-teacher-workspace=true] body{height:100dvh;overflow:hidden}
-.tw-shell{height:calc(100dvh - var(--teacher-header-height));grid-template-columns:132px minmax(0,1fr);max-width:none!important;margin:0!important}
+html[data-teacher-workspace=true]{height:100%;overflow:hidden}
+html[data-teacher-workspace=true] body{height:100%;overflow:hidden}
+.tw-shell{height:calc(100% - var(--teacher-header-height));grid-template-columns:132px minmax(0,1fr);max-width:none!important;margin:0!important}
 .tw-sidebar{height:100%;overflow:auto;position:relative!important;top:0!important;padding:20px 8px!important}
 .tw-sidebar nav{position:static!important}
 .tw-sidebar nav a{font-size:13px;padding:12px 8px;gap:7px}

@@ -11,6 +11,7 @@ import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {mountReviewGallery} from './review-gallery.js';
 import {createReviewSaver,questionReviewEvidence} from './review-save.js';
 import {teacherVoice} from './teacher-voice.js';
+import {measureSafeViewport} from './phone-layout.js';
 export function mountReviewStudio(root,{submission:s,csrf,initialQuestion,initialFeedback,title,name,files,userId,queue=[],api,put,post,go,toast,reload,returnToQueue=false,backRoute='reviews'}={}) {
   const backLabel=backRoute.startsWith('overview/')?'作答名单':backRoute.startsWith('gradebook')?'成绩档案':'作业批阅';
   const grading=['queued','grading'].includes(s.status),draft=s.teacherReviewDraft?.jobId===s.jobId?s.teacherReviewDraft:null;
@@ -145,9 +146,15 @@ export function mountReviewStudio(root,{submission:s,csrf,initialQuestion,initia
   }
   const beforeUnload=e=>{if(cacheRows().length||saver.snapshot().pending.length){e.preventDefault();e.returnValue='';}};
   const online=()=>{if(saver.snapshot().error?.status!==409)void saver.flush().catch(()=>{});};window.addEventListener('beforeunload',beforeUnload);window.addEventListener('online',online);
-  const viewport=window.visualViewport;const viewportSize=()=>{if(viewport&&viewport.scale===1){shell.style.height=viewport.height+'px';shell.style.top=viewport.offsetTop+'px';}else{shell.style.height='';shell.style.top='';}};viewport?.addEventListener('resize',viewportSize);viewport?.addEventListener('scroll',viewportSize);viewportSize();
+  const viewport=window.visualViewport;
+  const viewportSize=()=>{
+    const vp=measureSafeViewport();
+    if(vp.virtualKeyboardOpen||vp.inset){shell.style.height=vp.room+'px';shell.style.top=vp.offsetTop+'px';}
+    else{shell.style.height='';shell.style.top='';}
+  };
+  viewport?.addEventListener('resize',viewportSize);viewport?.addEventListener('scroll',viewportSize);window.addEventListener('mike:viewport-change',viewportSize);viewportSize();
   rows.forEach((q,i)=>{if(q.value!==q.saved&&valid(q,i))saver.set(q.id,Number(q.value));});if(recovered)timer=setTimeout(()=>void saver.flush().catch(()=>{}),450);
   select(Math.max(0,rows.findIndex(q=>String(q.id)===initialQuestion)));update();if(s.error)error.textContent=s.error;
   if(grading){const poll=async()=>{if(closed)return;try{if(!document.hidden){const result=await readSubmissionStatus(api,s.id);if(closed)return;if(result.status!==s.status){reload();return;}}}catch{}if(!closed)stopPoll=setTimeout(poll,6000);};stopPoll=setTimeout(poll,6000);}
-  return ()=>{disposeMenus();closed=true;clearTimeout(timer);clearTimeout(stopPoll);persist(saver.snapshot().revision);void saver.flush().catch(()=>{});voice.destroy();feedback?.destroy();gallery?.destroy();dialog.close();requestDialog?.close();window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('online',online);viewport?.removeEventListener('resize',viewportSize);viewport?.removeEventListener('scroll',viewportSize);document.body.classList.remove('review-active');};
+  return ()=>{disposeMenus();closed=true;clearTimeout(timer);clearTimeout(stopPoll);persist(saver.snapshot().revision);void saver.flush().catch(()=>{});voice.destroy();feedback?.destroy();gallery?.destroy();dialog.close();requestDialog?.close();window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('online',online);window.removeEventListener('mike:viewport-change',viewportSize);viewport?.removeEventListener('resize',viewportSize);viewport?.removeEventListener('scroll',viewportSize);document.body.classList.remove('review-active');};
 }

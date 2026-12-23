@@ -1269,3 +1269,15 @@ html[data-ui-mode=phone] body[data-student-v2] #main #v2-filters select {
     min-width:0!important;flex:1 1 100px;max-width:100%;
   }
 }
+
+/* Leave the larger touch targets intact. A seventh tab needs another row on compact phones. */
+@media (pointer:fine) and (min-width:761px) {
+  html[data-ui-mode] body .library-work:has(.lib-tabs [data-view=review]) :is(.lib-tabs,.lib-reader-tools) {
+    --cmd-height:38px;
+  }
+}
+@media (max-width:369px) {
+  html[data-ui-mode] body .library-work .lib-tabs:has([data-view=review]):has(> button:nth-child(7)) {
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); height:auto; flex-shrink:0;
+  }
+}

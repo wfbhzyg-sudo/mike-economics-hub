@@ -2,6 +2,11 @@
    Supports both viewport breakpoints and explicit html[data-ui-mode="phone"|"tablet"|"desktop"] switching.
    Standalone student workspace only; exam/proctor and teacher surfaces own their own chrome. */
 
+html:has(body[data-student-v2]) {
+  height: 100%;
+  overflow: hidden;
+}
+
 body[data-student-v2] {
   --rail: 76px;
   --top: 48px;
@@ -15,7 +20,8 @@ body[data-student-v2] {
   grid-template-areas: "rail head" "rail live" "rail body" "rail foot" !important;
   margin: 0 !important;
   padding: 0 !important;
-  height: 100dvh !important;
+  height: 100% !important;
+  min-height: 100% !important;
   overflow: hidden !important;
   background: #f4f7fa !important;
 }

@@ -16,6 +16,7 @@ for (const mobile of [false, true]) {
     await page.route('**/*', async route => {
       const path = new URL(route.request().url()).pathname;
       if (path === '/') return route.fulfill({ contentType: 'text/html', body: pageHtml });
+      if (path === '/assets/notebook/viewport.js') return route.fulfill({contentType:'text/javascript',body:await source(path.slice(1))});
       if (path === '/companion.js') return route.fulfill({ contentType: 'text/javascript', body: script });
       if (path === '/companion.css') {
         cssRequests++;

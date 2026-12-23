@@ -1,4 +1,5 @@
 import {boardStore,readLocal,writeLocal} from './projector-store.js';
+import {isPalmTouch,PEN_PALM_COOLDOWN_MS} from '../homework/ink-geometry.js';
 
 const svgNS='http://www.w3.org/2000/svg';
 const colors={navy:'#133650',red:'#b13036',teal:'#087169'};
@@ -26,7 +27,7 @@ export function mountProjector({dialog,hw,owner,cls,list,key,preferences,readers
   footer.insertBefore(bar,footer.querySelector('[data-directory]'));
   const get=name=>bar.querySelector('[data-pj="'+name+'"]'),menu=bar.querySelector('.pj-menu');
   const scope='lecture-view:v1:'+JSON.stringify([owner,cls,key]),view=readLocal(scope,{});
-  let ink=[],active=null,frame=0,focused=null,focusedReader=null,savedPDF=null,lastTop=0,lastLeft=0,blockClick=0,blockTarget=null,disposed=false,redo=[],mode=preferences.mode||'move';
+  let ink=[],active=null,lastPenAt=0,frame=0,focused=null,focusedReader=null,savedPDF=null,lastTop=0,lastLeft=0,blockClick=0,blockTarget=null,disposed=false,redo=[],mode=preferences.mode||'move';
   const surfaces=new Map(),nodes=new Map(),scratch=document.createElement('section');
   scratch.className='pj-scratch';scratch.hidden=!view.scratch;scratch.setAttribute('aria-label','演算纸');paper.append(scratch);
   const outerScroll=()=>paper.scrollHeight>paper.clientHeight+1&&getComputedStyle(paper).overflowY==='auto'?paper:main;
@@ -133,28 +134,43 @@ export function mountProjector({dialog,hw,owner,cls,list,key,preferences,readers
   }
   function render(){frame=0;if(active)active.path.setAttribute('points',coordinates(active.stroke.points));}
   function down(e){
-    if(active){if(e.pointerId!==active.pointer)e.preventDefault();return;}
+    const now=performance.now();
     const surface=e.target.closest('[data-pj-target]');
-    if(!surface||e.button!==0||!e.isPrimary||(mode==='move'&&e.pointerType!=='pen'))return;
+    if(!surface||e.button!==0||(e.pointerType!=='pen'&&!e.isPrimary)||(mode==='move'&&e.pointerType!=='pen'))return;
+    if(isPalmTouch(e,{lastPenAt,activePointerType:active?.pointerType||'',now,cooldownMs:PEN_PALM_COOLDOWN_MS}))return;
     const rect=surfaces.get(surface.dataset.pjTarget)?.getBoundingClientRect();if(!rect?.width||!rect.height)return;
+    if(e.pointerType==='pen'){
+      lastPenAt=now;
+      if(active?.pointerType==='touch'){
+        cancelAnimationFrame(frame);frame=0;active.path.remove();active=null;dialog.classList.remove('pj-writing');
+      }
+    }
+    if(active){if(e.pointerId!==active.pointer)e.preventDefault();return;}
     e.preventDefault();const laser=mode==='laser';
     const stroke={id:crypto.randomUUID(),type:'draw',target:surface.dataset.pjTarget,color:laser?'red':preferences.color,width:laser?7:preferences.width,points:[]};
     const path=line(stroke);surfaces.get(stroke.target).append(path);
-    active={pointer:e.pointerId,rect,stroke,path,laser,surface};surface.setPointerCapture(e.pointerId);dialog.classList.add('pj-writing');point(e);render();
+    active={pointer:e.pointerId,pointerType:e.pointerType||'mouse',rect,stroke,path,laser,surface};surface.setPointerCapture(e.pointerId);dialog.classList.add('pj-writing');point(e);render();
   }
   function move(e){if(e.pointerId!==active?.pointer)return;
+    if(active.pointerType==='pen')lastPenAt=performance.now();
     if(active.laser)active.stroke.points=[];
     const samples=active.laser?[]:e.getCoalescedEvents?.()||[];
     for(const s of samples)point(s);point(e);if(!frame)frame=requestAnimationFrame(render);
   }
   function finish(e){
     if(!active||(e?.pointerId!=null&&e.pointerId!==active.pointer))return;
+    if(e?.type==='pointercancel'||e?.type==='lostpointercapture'||(!e&&active.pointerType==='touch')){
+      cancelAnimationFrame(frame);frame=0;active.path.remove();active=null;dialog.classList.remove('pj-writing');return;
+    }
+    if(active.pointerType==='pen')lastPenAt=performance.now();
     if(e?.type==='pointerup')point(e);
     cancelAnimationFrame(frame);frame=0;
     const {stroke,path,laser,surface}=active;active=null;blockTarget=surface;path.remove();dialog.classList.remove('pj-writing');
     blockClick=performance.now()+180;
     if(!laser){redo=[];store.commit(stroke);}
   }
+  listen(paper,'selectstart',e=>{if(e.target.closest?.('[data-pj-target]'))e.preventDefault();});
+  listen(paper,'contextmenu',e=>{if(e.target.closest?.('[data-pj-target]'))e.preventDefault();});
   listen(paper,'pointerover',e=>{if(e.pointerType==='pen')e.target.closest('[data-pj-target]')?.classList.add('pj-stylus');});
   listen(paper,'pointerout',e=>{const surface=e.target.closest('[data-pj-target]');if(e.pointerType==='pen'&&!surface?.contains(e.relatedTarget))surface?.classList.remove('pj-stylus');});
   listen(paper,'dragstart',e=>{if(e.target.closest('[data-pj-target]'))e.preventDefault();});
