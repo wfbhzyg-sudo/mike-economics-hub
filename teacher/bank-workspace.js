@@ -95,7 +95,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const topic=q.topic?'Topic '+q.topic:bankUnitLabel(q.unitTitle||q.unitId);
    const detail=[bankState.course==='all'?bankCourses.get(q.course):'',q.cedPaper?cedLabel(q):topic,
     q.cedPaper?'':cedLabel(q)||q.topicTitle||'',last&&q.unitId!==q.course+'-unit-'+last.split('.')[0]?'归包 Topic '+last:''].filter(Boolean).map(h).join(' · ');
-   return `<article class="bank-row ${selected?'is-selected':''}" data-bank-q="${h(q.id)}"><button type="button" class="bank-pick" data-bank-pick="${h(q.id)}" ${selected||bankCanPick(q)?'':'disabled'} aria-pressed="${selected}" aria-label="${selected?'移出':'加入'}：${h(stem.slice(0,40))}">${selected?'✓':'+'}</button><button type="button" class="bank-row-preview${text?'':' bank-visual'}" data-bank-preview="${h(q.id)}" aria-label="查看第 ${h(q.number||'')} 题原题 · ${h(title)}"><span class="bank-thumb">${img?`<img loading="lazy" src="/api/homework/files/${encodeURIComponent(img)}" alt="">`:'无图'}</span><span class="bank-copy"><strong>${highlightText(q.number||'',term)}. ${highlightText(title,term)}</strong><small>${extra||detail}${rateText}${q.status!=='ready'?' · '+badge('待核对','warn'):''}</small></span></button><div class="bank-use-meta">${usageLabel(q)}<span class="bank-answer">${q.type==='choice'?'答案 '+h(q.answer||'—'):'FRQ'}</span>${q.canEdit!==false&&q.status!=='ready'?`<button type="button" class="bank-crop-btn" data-bank-crop="${h(q.id)}" title="手动框选图表">补图</button>`:''}</div></article>`;
+   return `<article class="bank-row ${selected?'is-selected':''}" data-bank-q="${h(q.id)}"><button type="button" class="bank-pick" data-bank-pick="${h(q.id)}" ${selected||bankCanPick(q)?'':'disabled'} aria-pressed="${selected}" aria-label="${selected?'移出':'加入'}：${h(stem.slice(0,40))}">${selected?'✓':'+'}</button><button type="button" class="bank-row-preview${text?'':' bank-visual'}" data-bank-preview="${h(q.id)}" aria-label="查看第 ${h(q.number||'')} 题原题 · ${h(title)}"><span class="bank-thumb">${img?`<img decoding="async" fetchpriority="low" data-thumb="/api/homework/files/${encodeURIComponent(img)}" alt="">`:'无图'}</span><span class="bank-copy"><strong>${highlightText(q.number||'',term)}. ${highlightText(title,term)}</strong><small>${extra||detail}${rateText}${q.status!=='ready'?' · '+badge('待核对','warn'):''}</small></span></button><div class="bank-use-meta">${usageLabel(q)}<span class="bank-answer">${q.type==='choice'?'答案 '+h(q.answer||'—'):'FRQ'}</span>${q.canEdit!==false&&q.status!=='ready'?`<button type="button" class="bank-crop-btn" data-bank-crop="${h(q.id)}" title="手动框选图表">补图</button>`:''}</div></article>`;
   }
   function bankSelectedMarkup(){
    const items=[...bankState.selected.values()],unset=items.filter(q=>q.type==='short'&&!(q.maxPoints>0)).length,points=items.reduce((sum,q)=>sum+(Number(q.maxPoints)||(q.type==='choice'?1:0)),0);
@@ -142,9 +142,41 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const pub=$('#bank-publish');if(pub){pub.disabled=cart.count===0;pub.classList.toggle('tw-primary',cart.count>0);pub.textContent=cart.count?'已选组卷 · '+cart.count:'用已选题组卷';}
    $('[data-bank-publish-quick]')?.toggleAttribute('disabled',cart.count===0);
   }
-  function drawBankList(){
+  // Native lazy loading can start 25 full-resolution originals together.
+  // Keep connections free for paging, preview and live filters.
+  let stopThumbnails;
+  function observeThumbnails(box){
+   const waiting=new Set(),active=new Set();
+   let stopped=false;
+   function pump(){
+    if(stopped)return;
+    for(const img of waiting){
+     if(active.size>=2)break;
+     waiting.delete(img);
+     active.add(img);
+     observer.unobserve(img);
+     const done=()=>{active.delete(img);pump();};
+     img.addEventListener('load',done,{once:true});
+     img.addEventListener('error',done,{once:true});
+     img.src=img.dataset.thumb;
+    }
+   }
+   const observer=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+     if(isIntersecting&&!target.hasAttribute('src'))waiting.add(target);
+     else waiting.delete(target);
+    }
+    pump();
+   });
+   for(const img of box.querySelectorAll('img[data-thumb]'))observer.observe(img);
+   return ()=>{
+    stopped=true;observer.disconnect();waiting.clear();
+    for(const img of active)img.removeAttribute('src');
+    active.clear();
+   };
+  }
+  function drawSelectAll(){
    const {questions:page,total,loading,error}=bankState;
-   const pages=Math.max(1,Math.ceil(total/40));
    const all=$('#bank-select-all');
    const completed=bankState.allPicked;
    const exhausted=completed&&completed.filter===parameters(bankState).toString()&&completed.total===total&&completed.ids.every(id=>bankState.selected.has(id));
@@ -152,6 +184,23 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     (total===page.length&&!bankAdditions(page,bankState.selected).length);
    all.textContent=bankState.picking?'选取中…':'全选题目';
    all.title='跨页加入当前筛选结果，跳过已选、重复及不可用的题目';
+  }
+  function drawBankPicks(){
+   drawSelectAll();
+   for(const button of $$('#bank-list [data-bank-pick]')){
+    const selected=bankState.selected.has(button.dataset.bankPick);
+    if(button.getAttribute('aria-pressed')===String(selected))continue;
+    button.closest('.bank-row').classList.toggle('is-selected',selected);
+    button.setAttribute('aria-pressed',String(selected));
+    button.setAttribute('aria-label',button.getAttribute('aria-label').replace(/^(移出|加入)/,selected?'移出':'加入'));
+    button.textContent=selected?'✓':'+';
+   }
+  }
+  function drawBankList(){
+   stopThumbnails?.();stopThumbnails=null;
+   const {questions:page,total,loading,error}=bankState;
+   const pages=Math.max(1,Math.ceil(total/40));
+   drawSelectAll();
    $('[data-bank-reset]').disabled=!(bankState.unit||bankState.topic||bankState.skill||bankState.type||bankState.q||bankState.status!=='all'||bankState.usage||bankUsesRates());
    const bulk=$('[data-bank-bulk]');
    bulk.hidden=!bankUsesRates();
@@ -168,6 +217,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
      $('#bank-pager').replaceChildren();return;
    }
    box.innerHTML=page.length?page.map(bankQuestionRow).join(''):(bankState.maxAccuracy?empty('没有符合这组条件的题目','仅统计至少 5 人首答的选择题。可放宽正确率门槛，或扩大 Topic 范围。'):empty('没有匹配的题目','调整课程、单元、题型或关键词后再试。'));
+   stopThumbnails=observeThumbnails(box);
    $('#bank-pager').innerHTML=`<button class="tw-button tw-small" data-bank-page="prev" ${bankState.page<=1?'disabled':''}>上一页</button><span>第 ${bankState.page} / ${pages} 页</span><button class="tw-button tw-small" data-bank-page="next" ${bankState.page>=pages?'disabled':''}>下一页</button>`;
   }
   function toggleBank(id,focus=true){
@@ -179,8 +229,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     bulkOrigin.delete(q.id);bankState.selected.set(id,q);
    }
    undoSelection=null;persistBank();
-   const scroll=$('#bank-list').scrollTop;
-   drawBankList();$('#bank-list').scrollTop=scroll;drawBankCart();
+   drawBankPicks();drawBankCart();
    if(focus)[...$$('[data-bank-pick]')].find(x=>x.dataset.bankPick===id)?.focus({preventScroll:true});
   }
   async function openAssembledPapers(){
@@ -446,7 +495,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    selectAll.onclick=async()=>{
     if(selectAll.disabled)return;
     const filter=parameters(bankState).toString(),controller=selectionRequest=new AbortController();
-    bankState.picking=true;drawBankList();
+    bankState.picking=true;drawSelectAll();
     try{
      const data=await hw(endpoint+'&op=select&'+filter,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(60000)])});
      if(!current()||controller.signal.aborted||filter!==parameters(bankState).toString())return;
@@ -466,13 +515,13 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
        if(bulkOrigin.get(q.id)!==token)continue;
        bankState.selected.delete(q.id);undoSelection?.delete(q.id);bulkOrigin.delete(q.id);
       }
-      bankState.allPicked=null;persistBank();drawBankList();drawBankCart();
+      bankState.allPicked=null;persistBank();drawBankPicks();drawBankCart();
       selectAll.focus({preventScroll:true});
      });
     }catch{
      if(current()&&!controller.signal.aborted)toast('未能读取全部匹配题目，请重试');
     }finally{
-     if(current()&&selectionRequest===controller){bankState.picking=false;drawBankList();}
+     if(current()&&selectionRequest===controller){bankState.picking=false;drawBankPicks();}
     }
    };
    $('[data-bank-bulk]').onclick=async e=>{
@@ -504,7 +553,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
       for(const q of additions){bulkOrigin.delete(q.id);bankState.selected.set(q.id,q);}
      }catch{if(current())toast('读取失败，请重新选择');return;}
      finally{submit.disabled=false;}
-     undoSelection=null;persistBank();drawBankList();drawBankCart();dialog.close();
+     undoSelection=null;persistBank();drawBankPicks();drawBankCart();dialog.close();
      toast('已加入 '+count+' 题');
     };
     dialog.showModal();dialog.querySelector('input').select();
@@ -613,13 +662,13 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
      undoToast('已清空选题',()=>{
        if(undoSelection!==snapshot)return;
        bankState.selected=snapshot;undoSelection=null;persistBank();
-       if(dialog.isConnected){drawBankList();drawBankCart();}
+       if(dialog.isConnected){drawBankPicks();drawBankCart();}
      });
     }
     else if(e.target.closest('[data-bank-undo]')&&undoSelection){bankState.selected=undoSelection;undoSelection=null;}
     else return;
     const host=e.currentTarget;persistBank();
-    drawBankList();drawBankCart();
+    drawBankPicks();drawBankCart();
     (host.querySelector('[data-bank-undo]')||host.querySelector('[data-bank-remove]')||host.querySelector('[data-bank-close-cart]')||$('#bank-search')).focus({preventScroll:true});
    };
    $('#bank-cart').onclick=updateCart;dialog.onclick=updateCart;
@@ -666,7 +715,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const cleanup=bindDisclosureMenus(main,'.bank-more, #bank-filter-anchor details');
    const panels=fitPanels(main,'.bank-workspace-layout',260);
    panels.schedule();
-   state.viewCleanup=()=>{clearTimeout(timer);pending?.abort();selectionRequest?.abort();dragCleanups.forEach(stop=>stop());panels.destroy();cleanup();bankState.filterView?.destroy();bankState.filterView=null;if(preview?.open)preview.close();if(dialog.open)dialog.close();};
+   state.viewCleanup=()=>{clearTimeout(timer);pending?.abort();selectionRequest?.abort();dragCleanups.forEach(stop=>stop());stopThumbnails?.();stopThumbnails=null;panels.destroy();cleanup();bankState.filterView?.destroy();bankState.filterView=null;if(preview?.open)preview.close();if(dialog.open)dialog.close();};
    $('.bank-more')?.addEventListener('click',e=>{if(e.target.closest('a'))$('.bank-more').open=false;});
   }
 

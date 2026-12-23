@@ -780,6 +780,9 @@ html{-webkit-text-size-adjust:100%;scroll-padding-bottom:100px}
 .bank-cart-empty p{margin:0;font-size:12px;line-height:1.5}
 #bank-publish{margin-top:auto;width:100%}
 .bank-mobile-cart{display:none}
+@media (pointer:coarse),(max-width:1024px){
+ html[data-ui-mode] body[data-section=bank] #bank-pager [data-bank-page]{min-width:44px;min-height:44px!important}
+}
 @media(max-width:1100px){.bank-layout{grid-template-columns:200px minmax(0,1fr)}.bank-cart{display:none}#bank-publish{display:none}}
 @media(max-width:900px){.bank-head{gap:8px}.bank-head .tw-actions{width:100%;justify-content:flex-end}.bank-chip{border:1px solid var(--tw-line);background:#fff;border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;color:#4a5d51}.bank-chip.is-active{background:#2f6b52;border-color:#2f6b52;color:#fff}.bank-layout{grid-template-columns:1fr}.bank-filters{padding:0;border:0;background:transparent}.bank-filters summary{display:block;padding:9px 12px;border:1px solid var(--tw-line);border-radius:7px;background:#fbfcf9;font-weight:600;cursor:pointer}.bank-results{padding:12px}.bank-row{grid-template-columns:24px 52px minmax(0,1fr);gap:8px;padding:8px}.bank-thumb{width:52px;height:38px}.bank-answer{display:none}.bank-search{flex-wrap:wrap}.bank-search input{flex-basis:100%;order:2}.bank-search span{order:1}.bank-search [data-bank-audit]{order:1;margin-left:auto}.bank-list{min-height:0}.tw-mobile-nav{grid-template-columns:repeat(5,minmax(0,1fr));padding-right:8px}.bank-mobile-cart{display:flex;position:fixed;left:12px;right:12px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:30;margin:0;padding:9px 12px;background:#fbfcf9;border:1px solid var(--tw-line);border-radius:9px;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 4px 16px #1f332915}.bank-mobile-cart[hidden]{display:none}.bank-mobile-cart div{font-size:12px;color:#405449}.bank-mobile-cart strong{font-size:17px;color:#2f6b52}}
 
@@ -952,7 +955,7 @@ body[data-section="bank"] #mobile-navigation{padding-right:8px}
  .bank-head{flex-direction:row;align-items:center;justify-content:space-between;margin-bottom:5px}
  #bank-filter-anchor{display:none}
  .bank-workspace-layout .bank-results{padding:8px}
- .bank-workspace-layout .bank-search{position:sticky;top:0;z-index:4;background:white;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;margin-bottom:4px}
+ .bank-workspace-layout .bank-search{background:white;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;margin-bottom:4px}
  .bank-search #bank-result-title{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
  .bank-workspace-layout .bank-search input{grid-column:1;grid-row:1;width:100%;height:44px;margin:0}
  .bank-search [data-bank-filters]{display:inline-flex;grid-row:1;grid-column:2;min-height:44px}
