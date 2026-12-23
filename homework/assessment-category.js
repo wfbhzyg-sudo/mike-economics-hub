@@ -37,3 +37,13 @@ export function weightDetails(value){
   if(!value?.breakdown)return '';
   return '<p>当前计入 '+value.weight+' / 600 权重分 · 同类按每份得分率等权平均</p><ul>'+value.breakdown.map(row=>'<li>'+row.label+'（'+row.weight+'）　'+(row.count?row.count+' 份 · '+row.average+'%':'暂无成绩')+'</li>').join('')+'</ul>';
 }
+
+export const calculatorOptions = Object.freeze({
+  auto:'按学科默认', graphing:'允许科学图形计算器', basic:'仅四则速算', none:'禁用计算器'
+});
+export function calculatorPolicyField(source={}, setting=false) {
+  const current=source.calculatorPolicy ?? source.toolPolicy?.calculator ?? 'auto';
+  const options=Object.entries(calculatorOptions).map(([key,label])=>
+    `<option value="${key}"${key===current?' selected':''}>${label}</option>`).join('');
+  return `<label>计算器<select name="calculatorPolicy"${setting?' data-setting="calculatorPolicy"':''} style="min-height:44px;max-width:100%">${options}</select></label>`;
+}

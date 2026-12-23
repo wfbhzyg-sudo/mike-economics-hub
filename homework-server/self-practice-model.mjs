@@ -260,7 +260,7 @@ export function publicAttempt(attempt) {
   return {
     id: attempt.id,
     course: attempt.course,
-    ...(attempt.taskId?{taskId:attempt.taskId}:{}),
+    ...(attempt.taskId?{taskId:attempt.taskId,toolPolicy:attempt.toolPolicy}:{}),
     ...(attempt.level?{level:attempt.level}:{}),
     topicIds: attempt.topicIds,
     questionCount: attempt.questions.length,

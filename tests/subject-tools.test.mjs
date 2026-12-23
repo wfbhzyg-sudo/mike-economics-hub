@@ -150,3 +150,21 @@ test('invalid formula groups cannot silently produce a mass, unknown courses use
   for(const formula of ['Ca(OH]2','Fe[]2','H()','(Na]Cl'])assert.throws(()=>computeMolarMass(formula));
   for(const course of ['constructor','__proto__'])assert.deepEqual(resolveSubjectTools({course}).map(t=>t.id),['basic-calc']);
 });
+
+import {assignmentTools} from '../homework-server/validation.mjs';
+import {calculatorPolicyField} from '../homework/assessment-category.js';
+
+test('publishing overrides stay partial and reject invalid calculator choices',()=>{
+  const previous={toolPolicy:{calculator:'none',disabledTools:['cg50-calc']}};
+  assert.deepEqual(assignmentTools({},previous),{});
+  assert.deepEqual(assignmentTools({calculatorPolicy:'auto'},previous),{toolPolicy:{disabledTools:['cg50-calc']}});
+  assert.equal(JSON.stringify(assignmentTools({calculatorPolicy:'auto'})),'{}');
+  for(const value of [false,[],null,{},'constructor','other'])assert.throws(()=>assignmentTools({calculatorPolicy:value}),/计算器/);
+  for(const calculator of ['graphing','basic','none']){
+    const policy=assignmentTools({calculatorPolicy:calculator});
+    assert.deepEqual(policy,{toolPolicy:{calculator}});
+    assert.ok(calculatorPolicyField(policy).includes('value="'+calculator+'" selected'));
+    const ids=resolveSubjectTools({...policy,course:'micro',mode:'exam'}).map(t=>t.id);
+    assert.deepEqual(ids,calculator==='graphing'?['cg50-calc','basic-calc']:calculator==='none'?[]:['basic-calc']);
+  }
+});

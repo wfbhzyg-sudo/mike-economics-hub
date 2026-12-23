@@ -134,7 +134,9 @@ export function resolveSubjectTools({course = '', mode = 'practice', toolPolicy 
   let ids = Object.hasOwn(COURSE_TOOL_IDS, normalized) ? [...COURSE_TOOL_IDS[normalized]] : ['basic-calc'];
 
   if (toolPolicy && typeof toolPolicy === 'object') {
-    if (toolPolicy.calculator === 'none') {
+    if (toolPolicy.calculator === 'graphing' && !ids.includes('cg50-calc')) {
+      ids.splice(ids.indexOf('basic-calc'),0,'cg50-calc');
+    } else if (toolPolicy.calculator === 'none') {
       ids = ids.filter(id => id !== 'cg50-calc' && id !== 'basic-calc');
     } else if (toolPolicy.calculator === 'basic') {
       ids = ids.filter(id => id !== 'cg50-calc');

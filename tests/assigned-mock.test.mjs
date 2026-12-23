@@ -42,6 +42,8 @@ test('assigned exam publish, authorization, concurrent start, expiry and roster 
     await assert.rejects(call(teacher,path,'POST',{...draft,classId:'wrong'}),/教学班/);
     await assert.rejects(call(teacher,path,'POST',{...draft,topicIds:['unreleased']}),/未对该班开放/);
     await assert.rejects(call(teacher,path,'POST',{...draft,questionCount:60}),/45 题/);
+    await assert.rejects(call(teacher,path,'POST',{...draft,calculatorPolicy:'bad'}),/计算器/);
+    draft.calculatorPolicy='none';
     const {id}=await call(teacher,path,'POST',draft);assert.equal((await call(teacher,path,'POST',draft)).id,id);
     const task=path+'/'+id;
     assert.deepEqual((await call(teacher,path)).tasks[0].summary,{submitted:0,missing:2,published:0});
@@ -52,6 +54,8 @@ test('assigned exam publish, authorization, concurrent start, expiry and roster 
     const [one,two]=await Promise.all([call(a,task+'/open','POST'),call(a,task+'/open','POST')]);
     assert.equal(one.attempt.id,two.attempt.id);
     const first=await service.get(a,one.attempt.id);const second=await service.get(b,(await call(b,task+'/open','POST')).attempt.id);
+    assert.deepEqual(first.toolPolicy,{calculator:'none'});
+    assert.deepEqual(second.toolPolicy,first.toolPolicy);
     assert.deepEqual(first.questions.map(q=>q.id),second.questions.map(q=>q.id));
     assert.equal(Date.parse(first.deadlineAt)-Date.parse(first.startedAt),35*60000);
     await service.saveAnswers(a,first.id,{revision:0,answers:{[first.questions[0].id]:'B'}});

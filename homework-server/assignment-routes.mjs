@@ -8,7 +8,7 @@ import { examTargets, examColumns } from '../homework/exam-groups.js';
 import { examGroupView, saveExamGroup, showRosterMakeups } from './exam-groups.mjs';
 import { changePublishedMaximum } from './assignment-maximum.mjs';
 import { categoryOf } from '../homework/assessment-category.js';
-import { readAssessmentCategory, assert, text, boundedText, rubric } from './validation.mjs';
+import { assignmentTools, readAssessmentCategory, assert, text, boundedText, rubric } from './validation.mjs';
 import {guardPracticeScope} from './library-model.mjs';
 import { isLibraryDraft } from '../homework/library-draft.js';
 import { lectureReceipts, requestLecture } from './lecture-desk.mjs';
@@ -83,6 +83,7 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
     const a = {
       id: id(),
       type: "assignment",
+      ...assignmentTools(b),
       teacherId: user.id,
       title: text(b.title, 120),
       ...(managedCourse?{courseId:managedCourse,courseName:selectedClasses[0].courseName,courseRevision:selectedClasses[0].courseRevision,courseSkills:selectedClasses[0].courseSkills}:{}),
@@ -330,7 +331,7 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
         assert(!b.dueAt||Number.isFinite(Date.parse(b.dueAt)),'截止时间格式不正确');
         const audienceChanged=JSON.stringify(audience)!==JSON.stringify({classIds:current.classIds,individualRecipients:current.individualRecipients||{}});
         current.metadataHistory||=[];current.metadataHistory.push({assessmentCategory:categoryOf(current).id,scoreMode:current.scoreMode||'average',title:current.title,course:current.course,classIds:current.classIds,individualRecipients:current.individualRecipients,dueAt:current.dueAt,correctionDueAt:current.correctionDueAt||null,gradingMode:current.gradingMode,allowLate:current.allowLate,allowResubmit:current.allowResubmit,at:now(),actor:user.id});
-        if(!current.published)saveSchedule(current,b);
+        if(!current.published){saveSchedule(current,b);Object.assign(current,assignmentTools(b,current));}
         Object.assign(current,current.libraryDraft?validateTiming(b):correctionTiming(b));
         if(b.assessmentCategory!==undefined)current.assessmentCategory=readAssessmentCategory(b.assessmentCategory);
         if(b.scoreMode!==undefined){assert(['average','bonus'].includes(b.scoreMode),'成绩统计方式无效');current.scoreMode=b.scoreMode;}
@@ -357,7 +358,7 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
       const classes=await availableClasses();let copy;
       await db.tx(async c=>{const current=await requireAssignment(a.id,user,c);const classIds=current.classIds.filter(x=>classes.some(k=>k.id===x));
         assert(classIds.length||isLibraryDraft(current),'请先确认原班级仍在你的班级列表中');
-        copy={id:id(),type:'assignment',assessmentCategory:categoryOf(current).id,scoreMode:current.scoreMode||'average',teacherId:user.id,title:('副本 · '+current.title).slice(0,120),course:current.course,classIds,dueAt:null,instructions:current.instructions,questionFiles:[...current.questionFiles],mainQuestionFile:current.mainQuestionFile,readingScope:current.readingScope,submissionGuide:current.submissionGuide,answerFiles:[...current.answerFiles],answerText:current.answerText,draftRubric:structuredClone(current.draftRubric||current.rubric||[]),sourceRevision:0,editRevision:0,gradingMode:current.gradingMode,allowLate:false,allowResubmit:current.allowResubmit!==false,version:0,published:false,status:'draft',format:current.format,individualRecipients:current.individualRecipients,timeLimitMinutes:current.timeLimitMinutes,assessmentMode:current.assessmentMode,copiedFrom:current.id,createdAt:now()};
+        copy={id:id(),type:'assignment',toolPolicy:current.toolPolicy,assessmentCategory:categoryOf(current).id,scoreMode:current.scoreMode||'average',teacherId:user.id,title:('副本 · '+current.title).slice(0,120),course:current.course,classIds,dueAt:null,instructions:current.instructions,questionFiles:[...current.questionFiles],mainQuestionFile:current.mainQuestionFile,readingScope:current.readingScope,submissionGuide:current.submissionGuide,answerFiles:[...current.answerFiles],answerText:current.answerText,draftRubric:structuredClone(current.draftRubric||current.rubric||[]),sourceRevision:0,editRevision:0,gradingMode:current.gradingMode,allowLate:false,allowResubmit:current.allowResubmit!==false,version:0,published:false,status:'draft',format:current.format,individualRecipients:current.individualRecipients,timeLimitMinutes:current.timeLimitMinutes,assessmentMode:current.assessmentMode,copiedFrom:current.id,createdAt:now()};
         for(const key of ['courseId','courseName','courseRevision','courseSkills'])if(current[key]!=null)copy[key]=structuredClone(current[key]);
         if(isLibraryDraft(current)||current.libraryDraftPublished||current.rubric?.some(q=>q.libraryQuestionId)){
           for(const k of ['libraryUnit','libraryUnits','librarySourceUnit','libraryPackTopic','libraryVersion','libraryCollection','libraryCourse'])if(current[k]!==undefined)copy[k]=current[k];

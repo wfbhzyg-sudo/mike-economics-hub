@@ -1,5 +1,5 @@
 import {validTeacherItemScore} from '../homework/score-entry.js';
-import {isAssessmentCategory} from '../homework/assessment-category.js';
+import {isAssessmentCategory,calculatorOptions} from '../homework/assessment-category.js';
 export class HttpError extends Error {
   constructor(status, message) {
     super(message);
@@ -142,4 +142,15 @@ export function readAssessmentCategory(input){
   if(input==null||input==='')return null;
   assert(isAssessmentCategory(input),'作业类别无效');
   return input;
+}
+
+// Only the teacher publishing form supplies this field. Keep older clients' edits partial.
+export function assignmentTools(input, current={}) {
+  if (!Object.hasOwn(input,'calculatorPolicy')) return {};
+  const choice=input.calculatorPolicy;
+  assert(typeof choice==='string' && Object.hasOwn(calculatorOptions,choice),'无效的计算器设置');
+  const policy={...current.toolPolicy};
+  if(choice==='auto') delete policy.calculator;
+  else policy.calculator=choice;
+  return {toolPolicy:Object.keys(policy).length ? policy : undefined};
 }

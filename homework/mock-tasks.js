@@ -1,3 +1,4 @@
+import {calculatorPolicyField} from './assessment-category.js';
 import {rosterStatus} from './assignment-card-template.js';
 import {detailShell,detailTable,bindDetailTabs} from './assignment-shell.js';
 import {requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
@@ -73,6 +74,7 @@ export async function mockTaskPage(ctx,id){
       <fieldset><legend>考试范围</legend><div class="mock-range-modes"><label><input type="radio" name="rangeMode" value="all" checked>全部已开放章节</label><label><input type="radio" name="rangeMode" value="custom">自选 Unit / Topic</label></div><div data-topics></div></fieldset>
       <label>组卷方式<select name="mode"><option value="personal">因人组卷 · 按完成计入</option><option value="common">全班同卷 · 查看分数</option></select></label>
       <label>选题侧重<select name="level"><option value="review">巩固</option><option value="balanced" selected>均衡</option><option value="challenge">挑战</option></select></label>
+      ${calculatorPolicyField()}
       <label>题量<select name="count">${[10,20,30,45,60].map(n=>`<option ${n===20?'selected':''}>${n}</option>`).join('')}</select></label>
       <h2>计时规则</h2><label>开卷后限时（分钟）<input type="number" name="minutes" min="1" max="240" value="25" required></label>
       <label>开放时间（留空即刻开放）<input type="datetime-local" name="opening"></label>
@@ -131,7 +133,7 @@ export async function mockTaskPage(ctx,id){
       if(f.rangeMode.value==='custom'&&!topicIds.length){msg.textContent='请选择至少一个章节。';return;}
       submit.disabled=true;msg.textContent='正在核对题量并发布…';
       try{
-        const out=await post(root,{clientId,title:f.title.value,classId:f.classId.value,course:f.course.value,topicIds,questionCount:Number(f.count.value),mode:f.mode.value,level:f.level.value,
+        const out=await post(root,{clientId,title:f.title.value,classId:f.classId.value,course:f.course.value,topicIds,questionCount:Number(f.count.value),mode:f.mode.value,level:f.level.value,calculatorPolicy:f.calculatorPolicy.value,
           timeLimitMinutes:Number(f.minutes.value),extensions:Object.fromEntries([...extra.querySelectorAll('input')].filter(i=>i.value).map(i=>[i.dataset.student,Number(i.value)])),
           opensAt:f.opening.value?new Date(f.opening.value).toISOString():null,dueAt:new Date(f.due.value).toISOString(),deadlineRule:f.rule.value});
         if(host.isConnected)go('mock-task/'+encodeURIComponent(out.id));
