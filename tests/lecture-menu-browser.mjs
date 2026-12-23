@@ -24,6 +24,10 @@ for(const engine of process.env.WEBKIT_EXECUTABLE_PATH?['chromium','webkit']:['c
    await layout();
    if(!await inline()){
    await trigger.waitFor();
+   await p.locator('[data-paper] [data-read]:not([role=status])').waitFor({state:'attached'});
+   await p.evaluate(()=>document.fonts.ready);
+   // A short landscape viewport may need to scroll the trigger into view before opening.
+   await trigger.click({trial:true});
    const before=await trigger.boundingBox();
    await trigger.click();
    await menu.locator('button').first().waitFor();

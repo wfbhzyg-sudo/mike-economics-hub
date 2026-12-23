@@ -47,6 +47,21 @@ for(const engine of ['chromium','webkit']){
   }
   await resize(320,568);
   await first('#bank-filter-anchor .ui-filter-more summary').click({trial:true});
+  await open('homework/#assignments','phone','#mobile-subject');
+  const gap=await page.evaluate(()=>{
+    const link=document.querySelector('.v2-context a');
+    const subject=document.querySelector('#mobile-subject');
+    link.textContent='待订正 99 题';
+    subject.selectedOptions[0].textContent='AP Comparative Government and Politics 国际课程';
+    for(const el of [link,subject])el.style.setProperty('font-size','20px','important');
+    return subject.getBoundingClientRect().left-link.getBoundingClientRect().right;
+  });
+  assert(gap>=3,'Correction and subject controls overlap at large text sizes');
+  for(const selector of ['.v2-context a','#mobile-subject','#account']){
+    const box=await first(selector).boundingBox();
+    assert(box.x>=0&&box.x+box.width<=320&&box.width>=44&&box.height>=44,selector);
+    await first(selector).click({trial:true});
+  }
   await open('homework/#mistakes','phone','[data-bucket=review]');
   for(const state of ['review','verified','todo']){
     await first('[data-bucket='+state+']').click();

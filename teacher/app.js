@@ -548,7 +548,9 @@ async function render(){
  const [section='library',part='',third='',fourth='']=location.hash.slice(1).split('/').map(x=>{try{return decodeURIComponent(x);}catch{return x;}}),key=section&&titles[section]?section:'guide';main.classList.toggle('tw-host-toolbar',['work','library'].includes(key)||key==='settings'&&part!=='audit');document.body.dataset.section=key;document.body.dataset.library=String(key==='library'||key==='work'&&part==='library');document.body.dataset.workTask=(key==='work'&&['new','edit','answer','review','mcq-import','mcq'].includes(part))?'true':'false';const [title,description]=key==='bank'&&part==='issues'?['学生题面反馈','']:titles[document.body.dataset.library==='true'?'library':key];$('.tw-page-heading').hidden=key==='settings'&&part!=='audit'||key==='bank'&&part==='crop';$('#page-title').textContent=title;$('#page-description').textContent=description;$('#publish-shortcut').hidden=key==='work'&&['new','edit','answer','mcq-import','review','mcq'].includes(part);document.title=title+' · Mike 的经济一页通';navigation(document.body.dataset.library==='true'?'library':key==='student'?'classes':key==='question'?'books':key);if(key==='books'&&part==='progress'&&state.meta.books.some(b=>b.id===third))state.book=third;
  const readingPage=['games','student','settings','feedback','books','question','home','mock-stats'].includes(key)||document.body.dataset.library==='true'||key==='work'&&part==='result';
  document.body.toggleAttribute('data-reading-page',readingPage);
- if(readingPage&&location.hash!==state.lastHash)$('#teacher-content').scrollTop=0;
+ // The phone guide and the bank share a scrolling main. Do not inherit the guide footer position.
+ const enteringBank=key==='bank'&&!part&&!state.lastHash?.startsWith('#bank');
+ if(enteringBank||(readingPage&&location.hash!==state.lastHash))$('#teacher-content').scrollTop=0;
  if(key!=='guide'||part){state.firstAttention=null;state.firstGuideOverview=null;}
  controls(key);
  const taskList=key==='work'&&['assignments','reviews'].includes(part||'assignments')&&(!third||third==='class')?(part||'assignments'):'';

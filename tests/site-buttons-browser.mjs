@@ -55,6 +55,7 @@ for(const engine of ['chromium','webkit']){
     const subject=p.locator('details.bank-subject');
     const trigger=subject.locator('summary'), list=subject.locator('.bank-subject-list');
     const start=await trigger.boundingBox();
+    assert(start.y>=0&&start.y+start.height<=height,'Bank inherited previous view scroll');
     assert.equal(start.height,baseline[0][3]);
     assert.equal(await list.isVisible(),false);
     for(const course of ['micro','igcse-0455','macro','all']){
