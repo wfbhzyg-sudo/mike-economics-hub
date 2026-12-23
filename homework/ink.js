@@ -7,6 +7,15 @@ import {fitPhoneSheet,isEditableElement} from './phone-layout.js';
 import {openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
 import {shapePoints,dashedSegments,touches,erasePartialStrokes,sameAnswerSheet,positionedAnswerText,classifyInkPointerDown,resolvePenOnly,isPalmTouch,shouldPreventCanvasTouchStart,PEN_CHROME_COOLDOWN_MS,PALM_CONTACT_PX} from './ink-geometry.js';
 const noteSaves = new Map();
+// Navigation is independent of permission to draw. Use the same fingertip
+// envelope as auto mode, including broad thumbs, in both browser event streams.
+const MAX_FINGER_CONTACT_PX = 60;
+function isGestureFinger(contact){
+  if(contact.touchType==='stylus'||contact.pointerType==='pen')return false;
+  const width=contact.width??2*(contact.radiusX||0);
+  const height=contact.height??2*(contact.radiusY||0);
+  return Math.max(width,height)<MAX_FINGER_CONTACT_PX;
+}
 
 export async function mountInk(root,{api,put,post,userId,scope,desk=false,existingText='',onAnswerText,onContent,onStatus,background=null,onExport,reference,mountReference,questionLabel,questionChoices,changeQuestion,trigger,aspect=545/755,exportLabel='保存为 PDF 并加入本题答案',exportHint='草稿自动保存，添加后仍需交卷。'}){
  let undo=[],startPoint,strokePage=-1,strokeSnapshot=null,sticky=false;
@@ -32,7 +41,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  prefs.palm ||= { mode: 'auto' };
  let stylusDetected=false;
  let lastPenAt=0,lastNotebookInteractAt=-Infinity,blockedTouch=null;
- const allowFinger=e=>prefs.palm.mode==='all'||(prefs.palm.mode==='auto'&&!stylusDetected&&Math.max(e.width||1,e.height||1)<60);
+ const allowFinger=e=>prefs.palm.mode==='all'||(prefs.palm.mode==='auto'&&!stylusDetected&&isGestureFinger(e));
  const isPenOnly=()=>resolvePenOnly({mode:prefs.palm.mode,stylusDetected});
  function syncCanvasTouchAction(){
    const penOnly=isPenOnly();
@@ -649,10 +658,9 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
    // Pointer capture owns a gesture until both fingers leave. Native touch
    // is a fallback only on streams without matching PointerEvents.
    function nativePair(e){
-     if(!desk||activePointerType==='pen'||activeTouchPointers.size||e.touches.length!==2)return null;
+     if(!desk||activePointerType==='pen'||activeTouchPointers.size>=2||e.touches.length!==2)return null;
      const pair=Array.from(e.touches);
-     if(pair.some(t=>t.touchType==='stylus'||(t.target&&!viewport.contains(t.target))||
-       Math.max(t.radiusX||0,t.radiusY||0)*2>=PALM_CONTACT_PX))return null;
+     if(pair.some(t=>!isGestureFinger(t)||(t.target&&!viewport.contains(t.target))))return null;
      return pair;
    }
    function onTouchStart(e){
@@ -683,7 +691,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
      if(e.isPrimary&&activeTouchPointers.size){
        cancelActiveTouchStroke();resetContacts();
      }
-     if(Math.max(e.width,e.height)>=PALM_CONTACT_PX&&!allowFinger(e))return;
+     if(!isGestureFinger(e))return;
      activeTouchPointers.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.target===canvas&&mode==='write'&&isPenOnly()});
      if(activeTouchPointers.size>2){endPinch();return;}
      if(activeTouchPointers.size===2){

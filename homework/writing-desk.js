@@ -183,7 +183,7 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
           </button>
         </div>
       </div>
-          <button type="button" class="nb-tool-btn nb-palm-btn" data-palm-toggle aria-pressed="false" aria-label="手写笔防误触开关" title="防误触：开启后仅手写笔落墨，手指可直接滑动纸面">
+          <button type="button" class="nb-tool-btn nb-palm-btn" data-palm-toggle aria-pressed="false" aria-label="手写笔防误触开关" title="防误触：开启后仅手写笔落墨，单指移动、双指缩放">
             <span class="nb-tool-glyph">${handdrawnIcon('palmLock', 'ui-icon')}</span>
             <span class="nb-tool-label">防误触</span>
             <span class="nb-palm-dot" aria-hidden="true"></span>
@@ -270,7 +270,7 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
       palmBtn.dataset.palmMode = st.palmMode || prefs.palm?.mode || 'auto';
       palmBtn.setAttribute('aria-label', '防误触 · '+({'auto':'自动识别','pen-only':'仅笔书写','all':'允许手指'})[palmBtn.dataset.palmMode]+(penOnly?'，仅笔落墨':'，可用手指'));
       palmBtn.title = penOnly
-        ? '防误触已开启（仅手写笔书写，手指可滑动纸面）· 点击可切换允许手指书写'
+        ? '防误触已开启（仅手写笔书写，单指移动、双指缩放）· 点击可切换允许手指书写'
         : '当前允许手指与手写笔书写· 点击立即开启仅笔书写';
     }
 
