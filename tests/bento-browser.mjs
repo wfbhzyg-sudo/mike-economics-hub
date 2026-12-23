@@ -159,6 +159,51 @@ async function run(engine) {
       }
     };
     await check('student');
+    if (engine === 'chromium') {
+      // Hold the profile until logout starts, then deliver it while revocation is pending.
+      await p.addInitScript(() => {
+        if (!sessionStorage.getItem('test-delayed-profile')) return;
+        sessionStorage.removeItem('test-delayed-profile');
+        const fetchOriginal = window.fetch;
+        let release,
+          closing = false,
+          first = true;
+        const wait = new Promise((resolve) => {
+          release = resolve;
+        });
+        window.afterSignout = [];
+        window.fetch = async (input, options) => {
+          const path = new URL(input, location.href).pathname;
+          if (path === '/api/homework/companion/position' && first) {
+            first = false;
+            const response = await fetchOriginal(input, options);
+            window.profilePending = true;
+            await wait;
+            return response;
+          }
+          if (path === '/api/portal/logout' && release) {
+            closing = true;
+            release();
+            release = null;
+            await new Promise((resolve) => setTimeout(resolve, 350));
+            closing = false;
+            return Response.json({ error: 'retry' }, { status: 503 });
+          }
+          if (closing && /\/(companion-outfit|exam-policy|exam-events)$/.test(path))
+            window.afterSignout.push(path);
+          return fetchOriginal(input, options);
+        };
+      });
+      await p.evaluate(() => sessionStorage.setItem('test-delayed-profile', '1'));
+      await p.reload();
+      await p.waitForFunction(() => window.profilePending);
+      await act('account');
+      await act('logout');
+      await p.getByText('退出失败，请重试', { exact: true }).waitFor();
+      assert.deepEqual(await p.evaluate(() => window.afterSignout), []);
+      await p.click('#close');
+      await p.waitForSelector('.grid[aria-busy=false] .liveact button');
+    }
     await logout();
     await login(env.BENTO_TEACHER);
     await check('teacher');
