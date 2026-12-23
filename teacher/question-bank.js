@@ -2,15 +2,21 @@ import {usageLabel,openUsage} from '../homework/question-usage.js';
 import {removeClosedDialog} from '../homework/workspace-dialogs.js';
 import {accuracyLimits} from '../homework/accuracy-filter.js';
 import {isSubject} from '../homework/subject-catalog.js';
-import {highlightText,escapeHTML as h} from '../homework/search-text.js';
+export {bankMatch,bankStem} from '../homework/search-text.js';
+import {bankMatch,bankStem,bankFields,bankChoices,highlightText,escapeHTML as h} from '../homework/search-text.js';
 
 export function draftKey(userId) {
   return 'teacher:question-bank:v1:'+userId;
 }
 
-export function readBankDraft(storage, userId, questions, courses) {
+export function savedBankDraft(storage, userId) {
   let record;
   try { record=JSON.parse(storage.getItem(draftKey(userId))); } catch {}
+  return {ids:Array.isArray(record?.ids)?[...new Set(record.ids.filter(id=>typeof id==='string'&&id))]:[],filters:record?.filters||{}};
+}
+
+export function readBankDraft(storage, userId, questions, courses) {
+  const record=savedBankDraft(storage,userId);
   const byId=new Map(questions.map(q=>[q.id,q]));
   const selected=new Map();
   for(const id of Array.isArray(record?.ids)?record.ids:[]) {
@@ -30,26 +36,6 @@ export function writeBankDraft(storage,userId,state) {
   storage.setItem(draftKey(userId),JSON.stringify({ids:[...state.selected.keys()],filters:{course,unit,topic,topicEnd,type,status,usage,accuracySort,maxAccuracy}}));
 }
 
-const norm=value=>String(value??'').replace(/\s+/g,' ').trim();
-export function bankStem(q) { return norm(q.searchText||q.prompt||q.stem||q.title); }
-function choices(q) {
-  return (q.options||[]).map(o=>typeof o==='string'?o:[o.label,o.text].filter(Boolean).join(' · '));
-}
-function fields(q) {
-  return [['题面',bankStem(q)],['题号',q.number],['Topic',[q.topic,q.topicTitle,...(q.relatedTopics||[])].filter(Boolean).join(' · ')],...(q.cedSkills?[['Skill',q.cedSkills.map(s=>'Skill '+s).join(' · ')]]:[]),['来源',q.source],['选项',choices(q).join(' · ')]];
-}
-export function bankMatch(q,query) {
-  const term=norm(query).toLocaleLowerCase();
-  if(!term)return null;
-  for(const [field,raw] of fields(q)) {
-    const value=norm(raw),index=value.toLocaleLowerCase().indexOf(term);
-    if(index<0)continue;
-    const start=Math.max(0,index-35),end=Math.min(value.length,Math.max(start+112,index+term.length+20));
-    return {field,snippet:(start?'…':'')+value.slice(start,end)+(end<value.length?'…':'')};
-  }
-  return null;
-}
-
 export function openBankPreview({question:q,query,from,isSelected,toggle,restore,sourcePage,live}) {
   const dialog=document.createElement('dialog');
   dialog.className='tw-dialog bank-preview';
@@ -57,8 +43,8 @@ export function openBankPreview({question:q,query,from,isSelected,toggle,restore
   const slices=q.questionImages||[],match=bankMatch(q,query);
   const pages=[...new Set([...(Array.isArray(q.sourcePages)?q.sourcePages:[]),...(q.regions||[]).map(r=>r.page)].map(Number).filter(p=>Number.isInteger(p)&&p>0))];
   const render=(v)=>highlightText(v,query);
-  const options=choices(q);
-  const context=fields(q).filter(([field,value])=>['Topic','来源'].includes(field)&&value).map(([field,value])=>'<p>'+h(field)+' · '+render(value)+'</p>').join('');
+  const options=bankChoices(q);
+  const context=bankFields(q).filter(([field,value])=>['Topic','来源'].includes(field)&&value).map(([field,value])=>'<p>'+h(field)+' · '+render(value)+'</p>').join('');
   dialog.innerHTML='<header><strong>原题 · '+render(q.number||'')+'</strong><button type="button" class="tw-button" data-close autofocus>关闭</button></header><div class="bank-preview-scroll">'+usageLabel(q)+
     (match?'<p class="bank-preview-match">'+h(match.field)+' · '+render(match.snippet)+'</p>':'')+
     slices.map((id,i)=>'<figure><img '+(i?'loading="lazy"':'')+' src="/api/homework/files/'+encodeURIComponent(id)+'" alt="'+(q.regions?.[i]?.shared?'共用材料 · ':'')+'第 '+(i+1)+' 张原题切片"><figcaption>'+(q.regions?.[i]?.shared?'共用材料 · ':'')+'切片 '+(i+1)+' / '+slices.length+(q.regions?.[i]?.page?' · 原卷第 '+h(q.regions[i].page)+' 页':'')+'</figcaption></figure>').join('')+

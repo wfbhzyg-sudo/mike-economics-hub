@@ -2,7 +2,7 @@ import {confirmAction} from '../homework/workspace-dialogs.js';
 import {cropDrag,regionBox} from './crop-geometry.js';
 
 // Drafts belong to the question, not the displayed PDF page.
-export function mountCropEditor({main,queue,hw,h,toast,dirty}){
+export function mountCropEditor({main,queue,loadQuestion,hw,h,toast,dirty}){
  let qi=0,q,parts=[],active=0,page=1,data,seq=0,disposed=false,saving=false,drag,observer,zoom=1;
  const $=s=>main.querySelector(s),valid=b=>Array.isArray(b)&&b.every(Number.isFinite)&&b[2]-b[0]>=12&&b[3]-b[1]>=12;
  const changed=()=>parts.some(p=>p.edited&&valid(p.bbox));
@@ -108,6 +108,26 @@ export function mountCropEditor({main,queue,hw,h,toast,dirty}){
  async function openQuestion(index){
    if(saving)return;if(changed()&&!await confirmAction('本题有未保存的切片，放弃修改并切换题目？',{confirmLabel:'放弃并切换'}))return;
    if(disposed||saving)return;
+   if(queue[index]&&loadQuestion&&!queue[index].unitId){
+     const next=queue[index];
+     status('正在读取题目…');
+     saving=true;
+     try{
+       const loaded=await loadQuestion(next.id);
+       if(disposed)return;
+       if(!loaded)throw Error('无权编辑或题目已移除');
+       queue[index]=loaded;
+     }catch(error){
+       if(!disposed){
+         status('读取失败');toast(error.message);
+         const retry=document.createElement('button');
+         retry.type='button';retry.className='tw-button';retry.textContent='重试';
+         retry.onclick=e=>{e.stopPropagation();void openQuestion(index);};
+         $('.slice-status').append(retry);
+       }
+       return;
+     }finally{saving=false;}
+   }
    qi=index;q=queue[qi];if(!q){main.innerHTML='<section class="tw-empty"><h2>图表待补</h2><p>当前没有可处理的题目。</p><a class="tw-button" href="#bank">返回题库</a></section>';return;}
    parts=(q.questionImages||[]).map((image,index)=>({image,index,mode:'replace',page:Number(q.regions?.[index]?.page||q.sourcePages?.[0]||1),bbox:q.regions?.[index]?.bbox?.slice()||null,edited:false}));
    if(!parts.length)parts=[blank(Number(q.sourcePages?.[0]||1))];active=0;
@@ -118,7 +138,7 @@ export function mountCropEditor({main,queue,hw,h,toast,dirty}){
    parts.push(blank(pageNumber));active=parts.length-1;update();return showPage(pageNumber);
  }
  main.onclick=e=>{
-   const b=e.target.closest('button');if(!b||b.disabled||saving)return;
+   const b=e.target.closest('button');if(!b||b.disabled||saving||!q)return;
    if(b===review){void reviewQuestion();return;}
    if(b.hasAttribute('data-part')){finish();active=Number(b.dataset.part);update();void showPage(target().page);}
    if(b.hasAttribute('data-add'))void add();

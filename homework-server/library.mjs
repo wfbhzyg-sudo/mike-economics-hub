@@ -406,6 +406,10 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  }
  if (route[1] === 'questions' && !route[2] && method === 'GET') {
    teacher();
+   if(requestedUnit==='all'&&query.get('view')==='bank'){
+     const {bankQuery}=await import('./bank-query.mjs');
+     json(res,await bankQuery({db,user,query,canTeach,canEdit,forTeacher}));return true;
+   }
    const history=query.get('usage')==='1'?await publishedQuestionUses(db,user.id):null;
    const includeHistory=rows=>history?attachQuestionUses(rows,history):rows;
    if (requestedUnit === 'all') {
