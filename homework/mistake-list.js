@@ -54,7 +54,10 @@ export async function mountMistakeList(ctx,{data,assignmentId,questionId,request
   views.innerHTML=['','todo','review','verified'].map(k=>'<button type="button" data-bucket="'+k+'"></button>').join('');
   const links=document.createElement('nav');links.className='v3-links';links.setAttribute('aria-label','复习工具');
   const total=key=>Number.isInteger(data.reviewTools?.[key])?' ('+data.reviewTools[key]+')':'';
-  links.innerHTML=link('mistakes/books','错题册'+total('books'))+link('mistakes/bookmarks','书签'+total('bookmarks'));views.after(links);
+  links.innerHTML=link('mistakes/books','错题册'+total('books'))+link('mistakes/bookmarks','书签'+total('bookmarks'));
+  const batchBtn=$('[data-batch]');
+  if(batchBtn)links.append(batchBtn);
+  views.after(links);
   const extra=$('[data-filter-more]');
   function expandFilters(open){
     extra.setAttribute('aria-expanded',String(open));

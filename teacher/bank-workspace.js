@@ -78,7 +78,9 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     const list=host.querySelector('.bank-cart-list');if(list)list.scrollTop=scroll;
    }
    const bar=$('#bank-mobile-cart');if(bar){bar.hidden=cart.count===0&&!undoSelection;bar.querySelector('[data-bank-count]').textContent=cart.count;bar.querySelector('[data-bank-points]').textContent=cart.unset?'满分待确认':cart.points+' 分';}
-   $('#bank-publish').disabled=cart.count===0;$('#bank-publish').textContent=cart.count?'已选组卷 · '+cart.count:'用已选题组卷';
+   const layout=$('.bank-workspace-layout');if(layout)layout.dataset.cartEmpty=String(cart.count===0&&!undoSelection);
+   $('#bank-build')?.classList.toggle('tw-primary',cart.count===0);
+   const pub=$('#bank-publish');if(pub){pub.disabled=cart.count===0;pub.classList.toggle('tw-primary',cart.count>0);pub.textContent=cart.count?'已选组卷 · '+cart.count:'用已选题组卷';}
    $('[data-bank-publish-quick]')?.toggleAttribute('disabled',cart.count===0);
   }
   function drawBankList(){
@@ -150,7 +152,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const clientId=crypto.randomUUID(),dlg=document.createElement('dialog');dlg.className='tw-dialog bank-publish-dialog';
    const leave=()=>dlg.close();window.addEventListener('hashchange',leave,{once:true});
    dlg.addEventListener('close',()=>{window.removeEventListener('hashchange',leave);removeClosedDialog(dlg);},{once:true});
-   dlg.innerHTML=`<form class="tw-dialog-form"><h2>题库组卷</h2><details class="bank-paper-tools"><summary>试卷工具 · ${items.length} 题</summary><div><button type="button" class="tw-button" data-bank-pdf>下载含答案 PDF</button></div></details>
+   dlg.innerHTML=`<form class="tw-dialog-form"><h2>题库组卷</h2><div class="bank-paper-tools-bar"><span>已选 ${items.length} 题</span><button type="button" class="tw-button tw-small" data-bank-pdf>下载含答案 PDF</button></div>
    ${audiencePicker(classes,{},h)}<details data-audience-history hidden></details>
    <label class="tw-field"><span>作业名称</span><input name="title" required maxlength="120" value="${h(title||(items.length>1?'题库组卷 · '+new Date().toISOString().slice(0,10):'题库练习'))}"></label>
    ${gradingFields(items,h)}

@@ -340,7 +340,7 @@
   #lo-page .lo-stats-toggle{min-height:28px!important;padding:2px 8px;font-size:11.5px;background:var(--surface-subtle);border-radius:7px}
   #lo-page .lo-tabs button{min-height:32px;font-size:12.5px}
   #lo-page #lo-panel-matrix>.lo-panel-bar{padding:4px 8px;min-height:34px}
-  #lo-page .lo-panel-bar .lo-band-help{min-width:24px!important;width:24px;min-height:24px!important;height:24px;padding:0;border-radius:50%;font-size:11.5px}
+  #lo-page .lo-panel-bar .lo-band-help{width:max-content;white-space:nowrap;flex:none;padding:0;border-radius:50%;font-size:11.5px}
   #lo-page .lo-panel-bar :is(.lo-btn,.lo-switch button){min-height:28px!important;height:28px;padding:0 8px;font-size:12px;border-radius:6px}
   #lo-page .lo-panel-bar .lo-switch{background:var(--surface-subtle);padding:2px;border-radius:8px;gap:2px}
   .lo-page .lo-matrix-scroll{max-width:100%;overflow-x:auto}

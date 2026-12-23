@@ -158,7 +158,7 @@ export function mountLearningOverview(ctx, initialData) {
   </div>
   <div class="lo-body" id="lo-body">
     <div class="lo-panel" id="lo-panel-matrix" role="tabpanel" aria-labelledby="lo-tab-matrix" ${tab === 'matrix' ? '' : 'hidden'}>
-      <header class="lo-panel-bar"><strong>班级成绩</strong><button class="lo-btn lo-band-help" type="button" popovertarget="lo-legend-popover" aria-label="五色分档说明">?</button><button type="button" class="lo-btn lo-tools-trigger" aria-label="成绩操作" popovertarget="lo-matrix-tools" hidden>操作</button><div id="lo-matrix-tools"><button type="button" class="lo-btn" data-class-entry>按班录入线下成绩</button><button type="button" class="lo-btn" id="lo-refresh">刷新数据</button></div>
+      <header class="lo-panel-bar"><div class="lo-bar-title"><strong>班级成绩</strong><button class="lo-btn lo-band-help" type="button" popovertarget="lo-legend-popover" aria-label="五色分档说明">分档说明</button></div><button type="button" class="lo-btn lo-tools-trigger" aria-label="成绩操作" popovertarget="lo-matrix-tools" hidden>操作</button><div id="lo-matrix-tools"><button type="button" class="lo-btn" data-class-entry>按班录入线下成绩</button><button type="button" class="lo-btn" id="lo-refresh">刷新数据</button></div>
       <div class="lo-switch" role="group" aria-label="手机查看方式">
         <button type="button" data-mview="list" aria-pressed="${mobileView === 'list'}" aria-label="学生列表">名单</button>
         <button type="button" data-mview="grid" aria-pressed="${mobileView === 'grid'}" aria-label="成绩矩阵">矩阵</button>
@@ -183,7 +183,7 @@ export function mountLearningOverview(ctx, initialData) {
       </div>
     </div>
     <div class="lo-panel" id="lo-panel-reports" role="tabpanel" aria-labelledby="lo-tab-reports" ${tab === 'reports' ? '' : 'hidden'}>
-      <header class="lo-panel-bar"><div class="lo-report-actions"><a id="lo-history" class="lo-btn" hidden>课堂记录</a><a class="lo-btn" href="/assets/course-center/index.html">跨科报告与登分</a><a class="lo-btn" href="/teacher/homeroom-links.html">班主任报告链接</a><button type="button" class="lo-btn lo-primary" data-full-report>全屏报告</button><button type="button" class="lo-btn" data-action="class-report">班级摘要</button><details class="action-disclosure"><summary>导出</summary><button type="button" class="lo-btn" data-action="export">导出 CSV</button></details>${ai ? '<button type="button" class="lo-btn" data-action="report-history">报告历史</button><button type="button" class="lo-btn" data-action="ai-report">分析学情</button>' : ''}</div></header>
+      <header class="lo-panel-bar"><div class="lo-report-actions"><a id="lo-history" class="lo-btn" hidden>课堂记录</a><a class="lo-btn" href="/assets/course-center/index.html">跨科报告与登分</a><a class="lo-btn" href="/teacher/homeroom-links.html">班主任报告链接</a><button type="button" class="lo-btn lo-primary" data-full-report>全屏报告</button><button type="button" class="lo-btn" data-action="class-report">班级摘要</button><button type="button" class="lo-btn" data-action="export">导出 CSV</button>${ai ? '<button type="button" class="lo-btn" data-action="report-history">报告历史</button><button type="button" class="lo-btn" data-action="ai-report">分析学情</button>' : ''}</div></header>
       <div class="lo-report-overview" id="lo-report-overview"></div>
     </div>
     <aside class="lo-detail" id="lo-detail" aria-label="题目详情" hidden></aside>
@@ -808,7 +808,7 @@ export function mountLearningOverview(ctx, initialData) {
     const unit = assignment.libraryUnit ? `${assignment.libraryUnit} · ` : '';
     return `<div class="lo-diag-body">
       <button type="button" class="lo-back lo-mobile-only" data-diag-back>← 返回作业列表</button>
-      <header class="lo-diag-head"><div><h2>${h(assignment.title || assignmentLabel(assignment))}</h2><p>${h(unit)}${h(TYPES[assignment.format] || '作业')}${assignment.dueAt ? ` · 截止 ${h(longDate(assignment.dueAt))}` : ''}</p></div><div class="lo-diag-actions">${ctx.launchLecture?'<button class="lo-btn" data-lecture-cloud>课堂讲评</button>':''}${lectureItems().length?'<button type="button" class="lo-btn" data-lecture>已暂存的题单（'+lectureItems().length+'）</button>':''}<details class="lo-assignment-tools"><summary>作业工具</summary><div>${ai?`<button type="button" class="lo-btn lo-primary" data-ai-assignment="${h(assignment.id)}" ${diagnosis.published?'':'disabled title="有已公布成绩后可查看"'}>分析这份作业</button>`:''}${link(`work/overview/${assignment.id}`, '查看作业')}</div></details></div></header>
+      <header class="lo-diag-head"><div><h2>${h(assignment.title || assignmentLabel(assignment))}</h2><p>${h(unit)}${h(TYPES[assignment.format] || '作业')}${assignment.dueAt ? ` · 截止 ${h(longDate(assignment.dueAt))}` : ''}</p></div><div class="lo-diag-actions">${ctx.launchLecture?'<button class="lo-btn" data-lecture-cloud>课堂讲评</button>':''}${lectureItems().length?'<button type="button" class="lo-btn" data-lecture>已暂存的题单（'+lectureItems().length+'）</button>':''}${ai?`<button type="button" class="lo-btn lo-primary" data-ai-assignment="${h(assignment.id)}" ${diagnosis.published?'':'disabled title="有已公布成绩后可查看"'}>分析这份作业</button>`:''}${link(`work/overview/${assignment.id}`, '查看作业')}</div></header>
       <p class="lo-diag-summary">已出分 ${diagnosis.published} 份 · 作业均分 ${accuracyBadge(diagnosis.average)}</p>
       <section class="lo-diag-section"><div class="lo-section-head"><h3>每题正确率与选项分布 <small>${diagnosis.questions.length} 题</small></h3><label>排序 <select id="lo-diag-order">${[['number','原题号'],['asc','正确率从低到高'],['desc','正确率从高到低']].map(([key,text])=>`<option value="${key}" ${key===diagOrder?'selected':''}>${text}</option>`).join('')}</select></label></div>
         ${diagnosis.questions.length ? `<div class="lo-qtable" role="table" aria-label="题目诊断">
@@ -923,7 +923,7 @@ export function mountLearningOverview(ctx, initialData) {
 
   function renderAiDraft(report) {
     aiBody.innerHTML = `<div class="lo-ai-report">${studyReportMarkup(report,{teacher:true})}
-      <div class="lo-sheet-actions"><details class="action-disclosure"><summary>更多操作</summary><button type="button" class="lo-btn" data-ai-again>重新整理</button></details><button type="button" class="lo-btn" data-ai-edit>编辑草稿</button><button type="button" class="lo-btn lo-primary" data-ai-publish>确认发布</button></div>
+      <div class="lo-sheet-actions"><button type="button" class="lo-btn" data-ai-again>重新整理</button><button type="button" class="lo-btn" data-ai-edit>编辑草稿</button><button type="button" class="lo-btn lo-primary" data-ai-publish>确认发布</button></div>
     </div>`;
     aiBody.querySelector('[data-ai-edit]').onclick=()=>editAiDraft(report);
   }

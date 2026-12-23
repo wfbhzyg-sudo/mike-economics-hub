@@ -61,6 +61,7 @@
 body[data-correction-active] #main {overflow:hidden!important;grid-area:1/1/-1/-1!important;padding:0!important}
 .v3-host {position:fixed;inset:0;background:white;z-index:25;padding:24px}
 body #main .v3-studio {
+  container:correction-studio / inline-size;
   position:fixed!important;inset:0!important;height:100dvh!important;max-height:none!important;max-width:none!important;width:100%!important;display:grid!important;
   grid-template-rows:48px minmax(0,1fr) calc(52px + env(safe-area-inset-bottom))!important;
   grid-template-columns:minmax(0,1fr)!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;gap:0!important;background:white;font-size:14px;overflow:hidden;z-index:26;
@@ -143,12 +144,12 @@ body[data-student-v2] #main .v3-studio .correction-modes button[aria-pressed=tru
 #main .v3-studio .correction-prompt {background:transparent;padding:0}
 #main .v3-studio .v3-queue {margin-inline:auto}
 #main .v3-studio .v3-queue [aria-current=step] {background:var(--navy);color:white}
-@media(max-width:1120px) {
+@container correction-studio (max-width:1120px) {
   .v3-studio .correction-heading-info>span:not(.v3-state) {display:none}
   .v3-studio #correction-draft-status {max-width:104px}
   .v3-studio .mcq-letters:before {display:none}
 }
-@media(min-width:768px) and (max-width:1023px) {
+@container correction-studio (min-width:768px) and (max-width:1023px) {
   #main .v3-studio .correction-layout {grid-template-columns:minmax(0,1fr)!important;grid-template-rows:26% minmax(0,1fr)!important;padding:12px;gap:12px}
   #main .v3-studio[data-folded] .correction-layout {grid-template-columns:minmax(0,1fr)!important;grid-template-rows:38px minmax(0,1fr)!important}
   .v3-split {display:none}
@@ -178,6 +179,8 @@ body[data-student-v2] #main .v3-studio .correction-modes button[aria-pressed=tru
   .v3-action b {bottom:6px;border:0;background:none;min-width:0;padding:0;color:var(--sea)}
   .v3-inbox .md-basket {font-size:12px;padding:6px}
   body[data-student-v2][data-correction-active] #dock {display:none!important}
+}
+@container correction-studio (max-width:767px) {
   #main .v3-studio .correction-heading-info {gap:4px;padding:0 8px;justify-content:space-between}
   #main .v3-studio .correction-heading-info>strong,#main .v3-studio .correction-heading-info>span,#main .v3-studio [data-collapse-reference],.v3-split {display:none}
   #main .v3-studio .correction-heading-info [popovertarget=v3-extra],#main .v3-mobile {display:flex;align-items:center}
@@ -239,7 +242,9 @@ body[data-student-v2] #main .v3-studio #correction-form .vc-tools .correction-mo
 body[data-student-v2] #main .v3-studio #correction-form .correction-modes button {position:relative;min-width:44px;min-height:32px;height:32px;padding:0 6px!important;font-size:13px!important;box-shadow:none!important}
 body[data-student-v2] #main .v3-studio #correction-form .correction-modes button[aria-pressed=true] {background:var(--navy)!important;color:white!important}
 .v3-studio .correction-modes [data-filled]:after {position:absolute;top:3px;right:3px}
-#main .v3-studio #correction-form>.mcq-letters {display:flex;align-items:center;gap:6px;padding:4px 10px;flex:none;position:static;max-width:100%;width:100%;margin:0;border-bottom:1px solid var(--rule);overflow-x:auto;white-space:nowrap}
+#main .v3-studio #correction-form>.mcq-letters {display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:6px;padding:6px 12px;flex:none;position:static;max-width:100%;width:100%;margin:0;border-bottom:1px solid var(--rule);overflow-x:auto;white-space:nowrap}
+#main .v3-studio .mcq-letters .v3-choice-hint {margin-left:8px;color:#b4362a;font-size:12.5px;font-weight:500;line-height:1.3}
+#main .v3-studio .mcq-letters .v3-choice-hint:empty {display:none}
 #main .v3-studio .mcq-letters:before {display:inline;content:attr(data-label)}
 #main .v3-studio .mcq-letters button {min-height:34px;height:34px;width:40px;min-width:40px;padding:0;flex:none;border-radius:7px;box-shadow:none}
 #main .v3-studio .mcq-letters button[aria-checked=true] {background:var(--sea);color:white}
@@ -255,16 +260,25 @@ body[data-student-v2] #main .v3-studio #correction-form .correction-modes button
 #main .v3-studio .nb-desk-bar .nb-side-actions button {min-height:32px;height:32px;font-size:12px;padding:0 5px}
 #main .v3-studio .form-error:empty {display:none}
 @media(min-width:768px) {
+  html:not([data-ui-mode=phone]) .v3-inbox .v3-control {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:10px 0 12px}
+  html:not([data-ui-mode=phone]) .v3-inbox .mistake-navigation {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+  html:not([data-ui-mode=phone]) .v3-inbox .v3-links {margin-left:auto}
+  html:not([data-ui-mode=phone]) .v3-inbox .v3-links [data-batch] {display:inline-flex;align-items:center;min-height:var(--cmd-height,36px);padding:0 12px;border:1px solid var(--rule);border-radius:8px;background:white;color:var(--navy);font-size:13.5px;font-weight:600}
+  html:not([data-ui-mode=phone]) .v3-inbox .v3-links [data-batch][aria-pressed=true] {background:#e1f3ef;border-color:#72b0a6;color:#075f59}
+  html:not([data-ui-mode=phone]) .v3-inbox .v3-filter {flex:1 1 auto;width:100%}
+}
+@container correction-studio (min-width:768px) {
   #main .v3-studio #correction-form[data-input-mode=ink] .vc-tools {pointer-events:none;background:transparent;border:0}
   #main .v3-studio #correction-form[data-input-mode=ink] .vc-tools>* {pointer-events:auto}
   #main .v3-studio #correction-form[data-input-mode=ink] [data-correction-ink] {margin-top:-44px}
-  #main .v3-studio .nb-desk-bar {margin:0 68px 0 204px;max-width:calc(100% - 272px);justify-content:safe center}
+  #main .v3-studio .nb-desk-bar {margin:0 8px 0 204px;max-width:calc(100% - 212px);justify-content:safe center}
   #main .v3-studio [data-ink-host] {background:white}
+  #main .v3-studio .ink-scroll {padding-inline:8px}
   .v3-studio .v3-queue {position:absolute;left:50%;transform:translateX(-50%)}
   .v3-studio .v3-queue+[data-save-draft] {margin-left:auto}
   #main .v3-studio .v3-queue [data-idx] {padding:0 7px;font-size:12px}
 }
-@media(min-width:768px) and (max-width:1023px) {
+@container correction-studio (min-width:768px) and (max-width:1023px) {
   #main .v3-studio .v3-diagnosis-group {margin:0}
   #main .v3-studio .correction-layout {grid-template-rows:24% minmax(0,1fr)!important}
   .v3-studio .v3-queue {left:42%}
@@ -274,6 +288,8 @@ body[data-student-v2] #main .v3-studio #correction-form .correction-modes button
   .v3-inbox .v3-focus [data-short]:before {content:attr(data-short);font-size:13px}
   .v3-inbox .v3-focus {padding:6px 8px}
   .v3-inbox .v3-control {margin:6px 0;gap:3px}
+}
+@container correction-studio (max-width:767px) {
   .v3-mobile-status {display:flex;align-items:center;gap:5px;flex-wrap:wrap;overflow-wrap:anywhere;font-size:13px;margin:0 0 8px}
   #main .v3-studio .correction-save-actions [data-correction-nav=prev] {margin:0}
   #main .v3-studio .correction-save-actions .v3-queue {position:absolute;left:42%;transform:translateX(-50%)}
@@ -318,11 +334,11 @@ body[data-correction-active] .lesson-panel[open] {animation:v3-lesson-entry .18s
 @media(max-width:1300px) {.v3-inbox .md-topics button span {display:none}}
 .v3-studio #correction-draft-status {max-height:42px;overflow:auto}
 #main .v3-studio .correction-save-actions [data-correction-save=next] {max-width:min(32vw,240px);white-space:normal;line-height:1.2}
-@media(max-width:767px) {
-  #main .v3-studio .correction-save-actions [data-correction-save=next] {max-width:41vw}
+@container correction-studio (max-width:767px) {
+  #main .v3-studio .correction-save-actions [data-correction-save=next] {max-width:41cqw}
 }
 
-@media(min-width:768px) and (max-width:1023px) {
+@container correction-studio (min-width:768px) and (max-width:1023px) {
   #main .v3-studio:not([data-folded]) .correction-layout:has(.question-slice) {grid-template-rows:clamp(29%,280px,34%) minmax(0,1fr)!important}
   #main .v3-studio .frq-pair>section:has(.question-slice) {padding:8px 10px}
   .v3-studio .frq-pair>section:has(.question-slice)>h3 {display:none}
@@ -355,7 +371,7 @@ body[data-correction-active] .lesson-panel[open] {animation:v3-lesson-entry .18s
 #main .v3-scratch button[aria-pressed=true]{background:#164a7c;color:white}
 #main .v3-scratch textarea{width:100%;padding:12px;margin:12px 0;border-radius:8px;font-size:16px}
 #main .v3-scratch p{color:#55697b}
-@media(max-width:767px){
+@container correction-studio (max-width:767px){
  #main .v3-studio .correction-save-actions button{padding-inline:6px;min-height:44px;font-size:12px}
  #main .v3-studio .correction-save-actions .v3-queue{max-width:19%}
  #main .v3-studio[data-page=question] .v3-read{display:none}
@@ -365,16 +381,16 @@ body[data-correction-active] .lesson-panel[open] {animation:v3-lesson-entry .18s
 #main .v3-studio .correction-save-actions .v3-summary{order:0;max-width:30vw;margin:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#0b6b64;background:#eef8f7;border:0}
 #main .v3-studio .correction-save-actions .v3-summary[hidden],#main .v3-studio[data-page=question] .correction-save-actions .v3-summary{display:none!important}
 #main .v3-studio .correction-save-actions [data-correction-save=next]{order:1;margin-left:0}
-@media(max-width:1180px){
+@container correction-studio (max-width:1180px){
  #main .v3-studio:not([data-page=question]):has(.v3-summary:not([hidden])) .correction-layout{margin-bottom:44px}
  #main .v3-studio .correction-save-actions .v3-summary{position:absolute;bottom:100%;left:0;width:100%;max-width:none;min-height:44px;border-radius:0;text-align:center}
  #main .v3-studio .correction-save-actions [data-correction-save=next]{margin-left:auto}
 }
-@media(min-width:768px) and (max-width:1180px){
+@container correction-studio (min-width:768px) and (max-width:1180px){
  #main .v3-studio[data-page=question] .correction-save-actions .v3-summary:not([hidden]){display:block!important}
  #main .v3-studio[data-page=question]:has(.v3-summary:not([hidden])) .correction-layout{margin-bottom:44px}
 }
-@media(min-width:1181px){
+@container correction-studio (min-width:1181px){
  #main .v3-studio[data-page=question] .correction-save-actions .v3-summary:not([hidden]){display:block!important}
 }
 #main .v3-studio[data-readonly] #correction-draft-status{display:none!important}
@@ -441,3 +457,17 @@ body[data-correction-active] .lesson-panel[open] {animation:v3-lesson-entry .18s
 .cb-dialog .cb-choice{min-width:0}
 .cb-dialog .cb-choice legend{white-space:normal}
 .cb-dialog .cb-choice label{min-height:40px;display:inline-flex;align-items:center}
+
+@media(min-width:761px){
+  html[data-ui-mode=phone] body #main .v3-studio,
+  html[data-ui-mode=phone] #main .v3-studio .correction-save-actions{
+    width:min(var(--phone-frame,430px),100vw)!important;margin-inline:auto!important;box-sizing:border-box;
+  }
+}
+
+@media(min-width:761px) {
+  html[data-ui-mode=phone] #main .v3-studio :is(#v3-note,#v3-extra)[popover] {
+    right:calc((100vw - min(var(--phone-frame,430px),100vw)) / 2 + 10px);
+    max-width:calc(min(var(--phone-frame,430px),100vw) - 20px);
+  }
+}

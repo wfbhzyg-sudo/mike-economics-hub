@@ -32,12 +32,16 @@ for(const engine of ['chromium','webkit']){
     assert.equal(await p.locator('.guide-tile').count(),9);
     assert.equal(await p.locator('.guide-tile a[href^="#analytics/students"]').count(),1);
     assert.equal(await p.locator('.is-current .gc-open:visible').count(),0);
-    await press('.guide-foot summary');
-    await check('.guide-foot a');
+    const phone=await p.evaluate(()=>document.documentElement.dataset.uiMode==='phone');
+    assert.equal(await p.locator('.guide-foot summary').isVisible(),phone);
+    const group=phone?'.guide-foot':await p.locator('#teacher-secondary summary').isVisible()?'#teacher-secondary':'#more-navigation';
+    await press(group==='#more-navigation'?'[data-open-more]:visible,.phone-launch:visible':group+' summary');
+    await check(group+' a[href="#feedback"]');
+    await p.locator(group+' a[href="#books"]').waitFor();
     await go('/teacher/#bank');
     await check('#bank-build,.bank-head-actions>button,.bank-head-actions summary');
-    const bounds=await p.locator('.bank-head-actions>:is(button,details):visible').evaluateAll(items=>items.map(e=>e.getBoundingClientRect().width));
-    assert.ok(Math.max(...bounds)-Math.min(...bounds)<2,JSON.stringify({width,bounds}));
+    const bounds=await p.locator('.bank-head-actions>:is(button,details):visible').evaluateAll(items=>items.map(e=>e.getBoundingClientRect()));
+    assert.ok(bounds.length>=2 && bounds.every((r,i)=>Math.abs(r.height-bounds[0].height)<2&&r.left>=0&&r.right<=width && bounds.slice(0,i).every(b=>r.left>=b.right-1||b.left>=r.right-1||r.top>=b.bottom-1||b.top>=r.bottom-1)),JSON.stringify({width,bounds}));
     // Native selects must not resize to the longest option of a newly selected subject.
     await p.evaluate(()=>document.fonts.ready);
     const filterRects=()=>p.locator('#bank-unit,#bank-topic,#bank-type,#bank-search,#bank-filter-anchor .ui-filter-more>summary')
@@ -133,7 +137,7 @@ for(const engine of ['chromium','webkit']){
     await press('#exports summary');
     await check('#exports button');
     await go('/assets/course-center/index.html?room=r1');
-    await press('#adviser .action-disclosure summary');
+    await p.locator('#adviser #download').click({trial:true});
     await check('#download');
     assert.match(await p.locator('#download').getAttribute('href'),/course-reports/);
     await go('/assets/platform/index.html');

@@ -137,12 +137,20 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     const order=await p.locator('#dock a.work-nav-item').evaluateAll(els=>els.map(a=>({hash:a.hash,x:a.getBoundingClientRect().x,y:a.getBoundingClientRect().y})).sort((a,b)=>a.y-b.y||a.x-b.x).map(a=>a.hash));
     assert.deepEqual(order,['#assignments','#grades','#mistakes','#library','#self-practice']);
     assert.equal(await p.locator('[data-filter=correct]').count(),0);
-    await click('[popovertarget=v2-filters]');await l('#v2-filters:popover-open').waitFor();await shot('filters');
+    const inline=await p.evaluate(()=>innerWidth>=960&&document.documentElement.dataset.uiMode!=='phone');
+    const filterButton=l('[popovertarget=v2-filters]');
+    assert.equal(await filterButton.isVisible(),!inline);
+    if(!inline){await filterButton.click();await l('#v2-filters:popover-open').waitFor();}
+    await l('#assignment-category').waitFor();await shot('filters');
     await l('#assignment-category').selectOption({index:1});
     await l('#student-assignment-order').selectOption('asc');
-    await p.keyboard.press('Escape');
-    await l('[popovertarget=v2-filters][data-active]').waitFor();
-    await click('[popovertarget=v2-filters]');await click('[data-reset-category]');
+    assert.equal(await l('#student-assignment-order').inputValue(),'asc');
+    if(!inline){
+      await p.keyboard.press('Escape');
+      await l('[popovertarget=v2-filters][data-active]').waitFor();
+      await filterButton.click();
+    }
+    await click('[data-reset-category]');
     assert.equal(await l('#assignment-category').inputValue(),'');
     await click('[data-filter=submitted]');await click('[data-filter=done]');await click('[href="#result/sub0001"]');
     await l('.v2-receipt .primary').waitFor();await shot('receipt');
@@ -193,7 +201,10 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
       throw Error('No visible area to draw on the answer sheet');
     });
     await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+60,y+45,{steps:12});await p.mouse.move(x+100,y+6,{steps:8});await p.mouse.up();
-    assert.ok(await p.evaluate(()=>Object.keys(localStorage).some(key=>key.startsWith('mike-ink:')&&JSON.parse(localStorage[key]).pages[0].length>0))||[...records.values()].some(n=>n.pages?.[0]?.length),'No pen stroke was recorded');
+    // Ink persists off the pointer path. Either the local draft or the server receipt must contain a stroke.
+    const recorded=async()=>await p.evaluate(()=>Object.keys(localStorage).some(key=>key.startsWith('mike-ink:')&&JSON.parse(localStorage[key]).pages[0].length>0))||[...records.values()].some(n=>n.pages?.[0]?.length);
+    for(let n=0;n<30&&!await recorded();n++)await p.waitForTimeout(50);
+    assert.ok(await recorded(),'No pen stroke was recorded');
     await click('[data-ink-host] [data-add]');await shot('page2');
     await click('.v3-summary');await click('.v3-check button:has-text("清空")');
     await click('.v3-check button:has-text("撤销")');await click('.v3-check [data-close]');

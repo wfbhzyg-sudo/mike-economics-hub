@@ -13,7 +13,8 @@ async function check(browser,width,height,touch){
   async function click(s){
     const el=first(s);
     if(!touch)return el.click();
-    await el.waitFor();await el.scrollIntoViewIfNeeded();await p.waitForTimeout(240);
+    // A late assignment refresh may replace the trigger. Resolve it after the refresh.
+    await el.click({trial:true});await p.waitForTimeout(240);
     const {x,y,width:w,height:h}=await el.boundingBox();
     assert(await el.evaluate(e=>{
       const r=e.getBoundingClientRect();
@@ -88,7 +89,7 @@ async function check(browser,width,height,touch){
     });
     assert(Math.abs(pinned[0]-pinned[1])<2&&pinned[2]>=43&&pinned[3]<=1,JSON.stringify(pinned));
     await capture('drawer');
-    await click('details:has(> #account-detach) > summary');
+    assert(await first('#account-detach').isVisible());
     await click('#account-detach');
     assert.equal(await first('.ui-decision [value=accept]').innerText(),'移出本班');
     await click('.ui-decision [value=cancel]');await wait(250);

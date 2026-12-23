@@ -32,7 +32,9 @@ try {
     const phone=await page.locator('#mobile-navigation').isVisible();
     if (phone) {
       const dock=page.locator('#mobile-navigation > :is(a,button):visible');
-      assert.equal(await dock.count(),5);
+      assert.equal(await dock.count(),6);
+      assert.deepEqual(await dock.evaluateAll(items=>items.slice(0,5).map(el=>el.dataset.navRoute)),
+        ['guide','work/assignments','work/reviews','corrections','analytics']);
       assert.ok(await dock.evaluateAll(items=>items.every(el=>{
         const r=el.getBoundingClientRect();
         return r.bottom<=innerHeight && r.height>=44 && el.scrollHeight<=el.clientHeight+1;

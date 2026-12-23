@@ -13,14 +13,27 @@ for(const engine of process.env.WEBKIT_EXECUTABLE_PATH?['chromium','webkit']:['c
    await p.route('**/classroom?*',r=>r.fulfill({contentType:'text/html',body:'preview'}));
    await p.goto(origin+'/teacher/#lecture');
    const menu=p.locator('.ld-question-menu'),trigger=menu.locator('summary');
+   const direct=p.locator('.ld-inline-actions');
+   await menu.waitFor({state:'attached'});
+   const inline=()=>p.evaluate(()=>innerWidth>=900&&document.documentElement.dataset.uiMode!=='phone');
+   const layout=async()=>{
+    const wide=await inline();
+    assert.equal(await direct.isVisible(),wide);
+    assert.equal(await trigger.isVisible(),!wide);
+   };
+   await layout();
+   if(!await inline()){
    await trigger.waitFor();
    const before=await trigger.boundingBox();
    await trigger.click();
    await menu.locator('button').first().waitFor();
    await p.evaluate(()=>document.fonts.ready);
    assert.deepEqual(await trigger.boundingBox(),before);
+   }
    const check=async()=>{
-    const bad=await menu.evaluate(el=>{
+    await layout();
+    const wide=await inline();
+    const bad=await (wide?direct:menu).evaluate(el=>{
      const buttons=[...el.querySelectorAll('button')];
      const first=buttons[0].getBoundingClientRect();
      return buttons.filter(b=>{
@@ -28,7 +41,8 @@ for(const engine of process.env.WEBKIT_EXECUTABLE_PATH?['chromium','webkit']:['c
       range.selectNodeContents(b);
       const t=range.getBoundingClientRect();
       return range.getClientRects().length!==1||t.left<box.left+4||t.right>box.right-4||
-       t.top<box.top||t.bottom>box.bottom||box.height<44||Math.abs(first.width-box.width)>1||
+       t.top<box.top||t.bottom>box.bottom||box.height<(el.matches('.ld-inline-actions')&&!matchMedia('(pointer:coarse)').matches?34:44)||
+       (el.matches('details')&&Math.abs(first.width-box.width)>1)||
        box.left<0||box.top<0||box.right>innerWidth||box.bottom>innerHeight||
        !b.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
      }).map(b=>b.textContent);
@@ -37,14 +51,24 @@ for(const engine of process.env.WEBKIT_EXECUTABLE_PATH?['chromium','webkit']:['c
    };
    await check();
    if(width===390||width===834){
+    await menu.locator('[data-live-queue]').focus();
     await p.setViewportSize({width:height,height:width});
     await p.waitForTimeout(350);
     await check();
    }
-   await trigger.click();
-   await menu.locator('button').first().waitFor({state:'hidden'});
-   await trigger.click();
-   await menu.getByRole('button',{name:'讲这道题',exact:true}).click();
+   if(width===834){
+    assert.equal(await menu.evaluate(e=>e.open),false);
+    assert.ok(await direct.locator('[data-live-queue]:focus').count());
+    await p.setViewportSize({width,height});await p.waitForTimeout(250);
+    assert.ok(await trigger.evaluate(e=>e===document.activeElement));
+    await trigger.click();
+   }
+   if(!await inline()){
+    await trigger.click();
+    await menu.locator('button').first().waitFor({state:'hidden'});
+    await trigger.click();
+   }
+   await p.getByRole('button',{name:'投屏预览',exact:true}).click();
    await p.waitForURL('**/classroom?*');
    assert.equal(new URL(p.url()).searchParams.get('preview'),'1');
    assert.equal(await p.evaluate(()=>JSON.parse(sessionStorage.getItem('live-pending')).ref.key),'k1');
