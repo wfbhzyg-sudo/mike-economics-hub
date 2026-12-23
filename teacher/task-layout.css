@@ -412,8 +412,13 @@ body > .tw-brand {
   #bank-filter-anchor .ui-filter-more { margin-inline-start: auto; }
   #bank-filter-anchor .ui-filter-fields { max-height: min(52dvh, 420px); overflow-y: auto; }
 }
-@media(min-width:761px) and (max-width:920px) {
-  #bank-filter-anchor .ui-filter-toolbar #bank-search { flex-basis: 42%; }
+#bank-filter-anchor .bank-search-tools { display: contents; }
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #bank-filter-anchor .bank-search-tools {
+  display: flex;
+  flex: 1 1 264px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 #bank-filter-anchor .bank-topic-scope { display: flex; gap: 8px; min-width: 0; }
 #bank-filter-anchor .bank-topic-scope select { max-width: min(38vw, 200px); }

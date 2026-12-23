@@ -5,7 +5,7 @@ const origin='http://127.0.0.1:'+Number(process.argv[2]||18836);
 for(const engine of ['chromium','webkit']){
  const b=await pw[engine].launch({executablePath:process.env[engine.toUpperCase()+'_EXECUTABLE_PATH']});
  try{
-  const sizes=engine==='chromium'?[[768,1024],[1440,900],[320,568],[844,390]]:[[390,844],[834,1194],[1194,834],[812,375]];
+  const sizes=engine==='chromium'?[[768,1024],[1440,900],[320,568],[844,390]]:[[390,844],[834,1194],[1024,768],[1194,834],[812,375]];
   for(const [width,height] of sizes){
    const touch=width!==1440,p=await b.newPage({viewport:{width,height},isMobile:touch,hasTouch:touch,reducedMotion:'reduce'});
    const errors=[];
@@ -38,6 +38,22 @@ for(const engine of ['chromium','webkit']){
     await check('#bank-build,.bank-head-actions>button,.bank-head-actions summary');
     const bounds=await p.locator('.bank-head-actions>:is(button,details):visible').evaluateAll(items=>items.map(e=>e.getBoundingClientRect().width));
     assert.ok(Math.max(...bounds)-Math.min(...bounds)<2,JSON.stringify({width,bounds}));
+    // Native selects must not resize to the longest option of a newly selected subject.
+    await p.evaluate(()=>document.fonts.ready);
+    const filterRects=()=>p.locator('#bank-unit,#bank-topic,#bank-type,#bank-search,#bank-filter-anchor .ui-filter-more>summary')
+      .evaluateAll(controls=>controls.map(el=>{
+       const {x,y,width,height}=el.getBoundingClientRect();
+       return [x,y,width,height];
+      }));
+    const baseline=await filterRects();
+    assert.equal(baseline.length,5);
+    assert.equal(baseline[3][1],baseline[4][1],'search and more filters should wrap together');
+    for(const course of ['micro','igcse-0455','macro','all']){
+     const selector='[data-bank-course="'+course+'"]';
+     await press(selector);
+     assert.equal(await p.locator(selector).getAttribute('aria-pressed'),'true');
+     assert.deepEqual(await filterRects(),baseline,'bank filters moved at '+width+' for '+course);
+    }
     if(width===768||width===834){
      await press('#bank-filter-anchor .ui-filter-more > summary');
      const menu=p.locator('#bank-filter-anchor .ui-filter-fields');

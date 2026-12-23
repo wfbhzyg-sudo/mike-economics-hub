@@ -1564,8 +1564,13 @@ html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #bank-filter-anchor .
   align-items: center;
   gap: 6px 8px;
 }
-html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #bank-filter-anchor #bank-topic {
-  max-width: clamp(132px, 15vw, 196px);
+/* Keep the filter row stable when a new subject replaces both option lists. */
+html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #bank-filter-anchor .bank-topic-scope select {
+  width: clamp(132px, 15vw, 196px);
+}
+html[data-ui-mode] #bank-filter-anchor .bank-seg > [data-bank-course] {
+  /* A weight change on the active tab can move a whole control onto the next line. */
+  font-weight: 600 !important;
 }
 html:is([data-ui-mode="desktop"], [data-ui-mode="tablet"]) #bank-filter-anchor #bank-search {
   flex: 1 1 136px;
