@@ -188,7 +188,7 @@ function applyProfile(next,announce=false){
  launcherText.textContent=next.unread?'功能更新':'问问 Mike';launcher.setAttribute('aria-label',next.unread?'打开 Mike 学习伙伴，有新的功能更新':'打开 Mike 学习伙伴');
  launcher.classList.toggle('has-news',next.unread);updates.textContent=next.unread?'更新 ●':'更新';
  renderOutfit();
- if(section&&section!=='memory'&&(!drawer.contains(ui.activeElement)||drawer.querySelector('[data-retry-profile]')))paintDrawer();
+ if(section&&section!=='class'&&section!=='memory'&&(!drawer.contains(ui.activeElement)||drawer.querySelector('[data-retry-profile]')))paintDrawer();
  if(unlocked){
    pendingUnlock=next.level;
    try{if(next.appearanceKey)localStorage.setItem('mike:unlock:'+next.appearanceKey,String(next.level));}catch{}
@@ -336,7 +336,7 @@ function paintMemory(){
        card.append(heading,reason,tip,practice);plans.append(card);
      }
      change.textContent=data.enabled?'关闭并清除答疑记忆':'开启本课学情记忆';
-     note.textContent=data.enabled?'参考近 180 天已出分作业、错题、订正、已交模考及最近 80 次可定位章节的提问。优先看最近 8 道不同题，同一次交卷的题一起计算。关闭会清除提问记忆和针对练习，保留原成绩和对话。':'重新开启后会参考已有学情，提问记忆从头开始。';
+     note.textContent=data.enabled?'参考近 180 天已出分作业、错题、订正、已交模考及最近 80 次可定位章节的提问。优先看最近 8 道不同题，同一次交卷的题一起计算。开启时参与本班匿名汇总，教师看不到个人对话。关闭会清除提问记忆和针对练习，保留原成绩和对话。':'重新开启后会参考已有学情，提问记忆从头开始。';
      change.onclick=()=>refresh(!data.enabled);
    }catch{
      plans.replaceChildren();notice.textContent='暂时无法确认记忆状态，请重试。';
@@ -345,7 +345,78 @@ function paintMemory(){
  }
  void refresh();
 }
+let coachClasses=[],lastClass='',classRequest;
+const classMenu=document.createElement('button');
+classMenu.type='button';classMenu.textContent='班级诊断';
+classMenu.onclick=()=>showDrawer('class',classMenu);
+function offerClass(classes=[]){
+ if(!classes.length&&section==='class')leaveDrawer();
+ coachClasses=classes;
+ classMenu.remove();log.querySelector('[data-class-coach]')?.remove();
+ if(!classes.length)return;
+ $('[data-action=new]').after(classMenu);
+ const btn=document.createElement('button'),action=document.createElement('strong');
+ btn.type='button';btn.className='mike-suggestion';btn.dataset.classCoach='';
+ btn.textContent='班级诊断';action.textContent='教学建议与练习';btn.append(action);
+ btn.onclick=()=>showDrawer('class',btn);
+ log.append(btn);log.scrollTop=log.scrollHeight;
+}
+
+function paintClass(){
+ drawer.innerHTML='<div class="mike-drawer-head"><h2>班级诊断</h2><button data-back>返回对话</button></div><div class="mike-memory mike-coach"><div class="mike-class-picker"><select aria-label="教学班"></select><button data-refresh>刷新</button></div><p role="status"></p><div data-topics></div><details><summary>分析口径</summary><p>近 180 天，在册且开启记忆的学生。每人最多取本班 80 份已出分作业和 40 份已交模考，结合通过的订正与针对练习。每章按人看最近 8 道不同题，同批交卷一起计算。至少 5 人作答，至少 3 人且占作答者三分之一有相同表现才展示。重点巩固要求至少两道未订正错题且占三分之一，后续答对会降低优先级。个人自练模考只取单班快照。仅使用可归属本班的提问章节，至少 5 人提问才提示，提问不计错。练习仅供备课。</p></details></div>';
+ drawer.scrollTop=0;
+ const back=drawer.querySelector('[data-back]'),picker=drawer.querySelector('select');
+ const refresh=drawer.querySelector('[data-refresh]'),notice=drawer.querySelector('[role=status]'),list=drawer.querySelector('[data-topics]');
+ back.onclick=leaveDrawer;
+ for(const c of coachClasses)picker.add(new Option(c.name+' · '+c.subject,c.id));
+ if(coachClasses.some(c=>c.id===lastClass))picker.value=lastClass;
+ const add=(parent,tag,text)=>{
+   const child=document.createElement(tag);child.textContent=text;parent.append(child);return child;
+ };
+ function card(item){
+   const row=add(list,'article','');
+   const [label,outcome]={focus:['重点巩固','反复出错'],check:['先做诊断','仍有错题'],transfer:['迁移复测','订正或改善后待复测']}[item.stage];
+   add(row,'h3',item.topic+' · '+item.title);
+   add(row,'small',label+' · '+item.n+' 人作答，'+item.affected+' 人'+outcome+(item.frequent?' · 多人提问':''));
+   add(row,'p',item.anchor).className='mike-discussion';
+   if(item.skill)add(row,'strong',item.skill);
+   add(row,'p',item.advice);add(row,'p',item.followup);
+   if(!item.exercises.length)add(row,'p','当前没有合适的已开放新题。');
+   item.exercises.forEach((q,i)=>{
+     const fold=add(row,'details','');
+     add(fold,'summary','练习 '+(i+1)+(q.skill?' · Skill '+q.skill:'')+' · '+q.source+(q.number?' #'+q.number:''));
+     fold.ontoggle=()=>{
+       if(!fold.open||fold.childElementCount>1)return;
+       q.images.forEach((key,index)=>{
+         const zoom=add(fold,'button',''),img=new Image();
+         zoom.setAttribute('aria-label','放大或还原题面 '+(index+1));
+         zoom.onclick=()=>zoom.classList.toggle('enlarged');
+         img.alt='推荐练习题面 '+(index+1);
+         img.onerror=()=>{zoom.textContent='题面暂不可用，请刷新诊断';zoom.disabled=true;};
+         img.src=API+'files/'+encodeURIComponent(key);zoom.append(img);
+       });
+     };
+   });
+ }
+ async function load(){
+   classRequest?.abort();
+   const request=classRequest=new AbortController(),id=lastClass=picker.value;
+   const current=()=>request===classRequest&&back.isConnected&&section==='class';
+   list.replaceChildren();refresh.disabled=true;notice.textContent='正在分析本班记录…';
+   try{
+     const data=await api('companion/class-coach?'+new URLSearchParams({classId:id}),{cache:'no-store',signal:request.signal});
+     if(!current()||data.classId!==id)return;
+     notice.textContent='在册 '+data.size+' 人 · '+(data.items.length?'近 180 天，按教学优先级展示':'暂无达到展示条件的共性问题');
+     data.items.forEach(card);
+   }catch(e){
+     if(current())notice.textContent=e.status===403?'班级权限已变化，请重新打开 Mike。':'暂时无法读取，请刷新重试。';
+   }finally{if(current())refresh.disabled=false;}
+ }
+ picker.onchange=refresh.onclick=load;
+ void load();
+}
 function paintDrawer(){
+ if(section==='class'){paintClass();return;}
  if(section==='memory'){paintMemory();return;}
  const p=profile;
  if(!p){
@@ -398,7 +469,7 @@ async function updateLook(button,action){
  }
 }
 function leaveDrawer(){
- if(!section)return;if(section==='memory')drawer.replaceChildren();section='';drawer.hidden=true;
+ if(!section)return;if(section==='class')classRequest?.abort();if(section==='memory'||section==='class')drawer.replaceChildren();section='';drawer.hidden=true;
  for(const node of panel.children)if(node!==drawer)node.inert=false;
  (returnFocus?.isConnected&&returnFocus.getClientRects().length?returnFocus:returnFocus?.closest('.mike-menu')?.querySelector('summary')||input).focus();
 }
@@ -446,6 +517,7 @@ async function refreshMode(){
  const epoch=++modeEpoch;
  if(!user||panel.hidden){setMode('learning');return;}
  try{const d=await api(modePath());if(epoch!==modeEpoch)return;allowMemory(d.memoryAvailable);
+   if(section==='class'&&!d.coachClasses?.some(c=>c.id===lastClass))offerClass();
    if(mode!==d.mode){setMode(d.mode);log.replaceChildren();for(const m of d.messages)showPastMessage(m);}
  }catch{}
 }
@@ -604,6 +676,7 @@ let connectionId=0,connection='idle';
 const connectionAction=document.createElement('button');
 connectionAction.type='button';connectionAction.className='mike-connect-action';
 function clearIdentity(){
+  offerClass();lastClass='';
   allowMemory(false);practiceDraft.clear();
   profile=null;savedOutfit=undefined;renderOutfit();sentPictures.clear();captureVersion++;
   setScreenshot('');clearCitation();log.replaceChildren();input.value='';
@@ -611,7 +684,7 @@ function clearIdentity(){
 }
 async function connect(showNews=false){
   const id=++connectionId,attachButtons=$('.mike-attachments').querySelectorAll('button');
-  allowMemory(false);connection='loading';$('[type=submit]').disabled=true;for(const b of attachButtons)b.disabled=true;
+  offerClass();allowMemory(false);connection='loading';$('[type=submit]').disabled=true;for(const b of attachButtons)b.disabled=true;
   status.textContent='正在连接伙伴…';
   try{
     const me=await api('me');if(id!==connectionId)return;
@@ -627,6 +700,11 @@ async function connect(showNews=false){
     }
     connection='ready';$('[type=submit]').disabled=Boolean(controller);status.textContent='';
     if(d.memoryAvailable&&!controller)void offerPractice();
+    if(user.role==='teacher'){
+      const selected=document.querySelector('#context-class')?.value;
+      if(selected)lastClass=d.coachClasses?.find(c=>c.id.replace(/^bookself-class:/,'')===selected.replace(/^bookself-class:/,''))?.id||'';
+      offerClass(d.coachClasses);
+    }
     if(showNews&&profile)await showDrawer('news',updates);
   }catch(error){
     if(id!==connectionId)return;
@@ -717,7 +795,9 @@ async function exerciseReply(payload,signal){
     throw Error('未收到完整回复，问题已保留。可以再次点击发送。');
   }finally{clearTimeout(timer);clearTimeout(deadline);signal.removeEventListener('abort',cancel);delivery.abort();}
 }
-form.onsubmit=async e=>{e.preventDefault();if(controller||connection!=='ready'||$('[type=submit]').disabled)return;if(citedPaper&&citedPaper!==questionPaper()){updateCitationLabel();status.textContent='题目已切换，请重新选择引用。';return;}const content=input.value.trim()||(screenshot?'请解释截图中的学科概念或页面操作。':'');if(!content)return;if(!user){status.textContent='请先登录后提问';return;}if(memoryButton.isConnected&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:(?:针对我的薄弱点[，,]?)?推荐(?:一下)?(?:几道|两道|一道)?(?:针对性)?(?:练习题?|题目?)|我(?:的)?(?:有哪些|有什么)?薄弱(?:知识)?点(?:有哪些|是什么|在哪)?|我该练什么|给我推荐几道题|查看我的学情|我的学情|学情记忆|我的复习建议|我(?:最近|现在)?(?:应该|该|要)?先?复习(?:什么|哪一章|哪些章节)|我(?:最近|之前)问过什么|根据我的(?:错题|学情)[，,]?我?该先?复习什么)[？?。！!]*$/.test(content)){
+form.onsubmit=async e=>{e.preventDefault();if(controller||connection!=='ready'||$('[type=submit]').disabled)return;if(citedPaper&&citedPaper!==questionPaper()){updateCitationLabel();status.textContent='题目已切换，请重新选择引用。';return;}const content=input.value.trim()||(screenshot?'请解释截图中的学科概念或页面操作。':'');if(!content)return;if(!user){status.textContent='请先登录后提问';return;}if(coachClasses.length&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:班级诊断|分析(?:一下)?(?:全班|本班|班级)(?:学情|薄弱知识点|薄弱点)|班级教学建议|给全班推荐练习|全班有哪些薄弱知识点)[？?。！!]*$/.test(content)){
+   input.value='';requestId=null;void showDrawer('class',input);return;
+ }if(memoryButton.isConnected&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:(?:针对我的薄弱点[，,]?)?推荐(?:一下)?(?:几道|两道|一道)?(?:针对性)?(?:练习题?|题目?)|我(?:的)?(?:有哪些|有什么)?薄弱(?:知识)?点(?:有哪些|是什么|在哪)?|我该练什么|给我推荐几道题|查看我的学情|我的学情|学情记忆|我的复习建议|我(?:最近|现在)?(?:应该|该|要)?先?复习(?:什么|哪一章|哪些章节)|我(?:最近|之前)问过什么|根据我的(?:错题|学情)[，,]?我?该先?复习什么)[？?。！!]*$/.test(content)){
    input.value='';requestId=null;void showDrawer('memory',input);return;
  }
  requestId||=crypto.randomUUID();controller=new AbortController();const send=$('[type=submit]'),stop=$('[data-action=stop]');send.disabled=true;input.readOnly=true;stop.hidden=false;captureVersion++;$('.mike-attachments').inert=true;preview.inert=true;host.dataset.state='responding';status.textContent='Mike 正在回答…';const question=message('user',content),answer=message('assistant','');answer.setAttribute('aria-live','off');let finished=false;
@@ -736,7 +816,7 @@ form.onsubmit=async e=>{e.preventDefault();if(controller||connection!=='ready'||
 // IME, button activation and the companion's own focus handling.
 for(const type of ['keydown','keypress'])host.addEventListener(type,event=>event.stopPropagation());
 input.addEventListener('input',()=>{requestId=null});
-host.addEventListener('keydown',e=>{if(e.key==='Escape'){const menu=ui.querySelector('.mike-menu[open],.mike-clip[open]');if(menu){e.stopPropagation();menu.open=false;menu.querySelector('summary').focus();return;}}if(e.key==='Escape'&&section){e.stopPropagation();if(section==='memory'&&drawer.querySelector('.mike-drill'))drawer.querySelector('[data-back]').click();else leaveDrawer();return;}if(e.key==='Escape'&&!panel.hidden){e.stopPropagation();close()}if(e.key==='Tab'&&panel.getAttribute('aria-modal')==='true'){const nodes=[...panel.querySelectorAll('button,input,textarea,summary')].filter(x=>!x.hidden&&!x.disabled&&!x.closest('[inert]')&&x.getClientRects().length),first=nodes[0],last=nodes.at(-1);if(e.shiftKey&&ui.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&ui.activeElement===last){e.preventDefault();first.focus()}}});
+host.addEventListener('keydown',e=>{if(e.key==='Escape'){const menu=ui.querySelector('.mike-menu[open],.mike-clip[open]');if(menu){e.stopPropagation();menu.open=false;menu.querySelector('summary').focus();return;}}if(e.key==='Escape'&&section){e.stopPropagation();if(section==='memory'&&drawer.querySelector('.mike-drill'))drawer.querySelector('[data-back]').click();else leaveDrawer();return;}if(e.key==='Escape'&&!panel.hidden){e.stopPropagation();close()}if(e.key==='Tab'&&panel.getAttribute('aria-modal')==='true'){const nodes=[...panel.querySelectorAll('button,input,textarea,select,summary')].filter(x=>!x.hidden&&!x.disabled&&!x.closest('[inert]')&&x.getClientRects().length),first=nodes[0],last=nodes.at(-1);if(e.shiftKey&&ui.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&ui.activeElement===last){e.preventDefault();first.focus()}}});
 let startY=null;$('.mike-sheet-handle').onpointerdown=e=>{startY=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)};$('.mike-sheet-handle').onpointerup=e=>{if(startY!==null&&e.clientY-startY>60)close();startY=null};$('.mike-sheet-handle').onpointercancel=()=>startY=null;
 let position,positionEdited=false;
 try {position=JSON.parse(localStorage.getItem('mike.launcher.position.v2'));} catch {}
@@ -859,7 +939,7 @@ async function loadAppearance(){
   clearTimeout(retryTimer);
   loadingAppearance=true;
   try{
-    const response=await fetch('/companion.css?v=adaptive-1223',{signal:AbortSignal.timeout(15000)});
+    const response=await fetch('/companion.css?v=class-coach-1223',{signal:AbortSignal.timeout(15000)});
     if(!response.ok||!response.headers.get('Content-Type')?.startsWith('text/css'))throw Error('Missing companion stylesheet');
     const css=await response.text();
     if(!css.trim())throw Error('Empty companion stylesheet');
