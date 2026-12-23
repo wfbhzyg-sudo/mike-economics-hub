@@ -1,5 +1,8 @@
 // Newest first. Roles determine which illustrated improvements each reader sees.
 export const releases = [{
+  id:'2026-12-23-companion-lessons',date:'2026-12-23',title:'Mike 课程答疑试点',
+  items:[{audience:'student',art:'book',title:'结合课程讲解概念',text:'在 AP 微观和宏观经济学中，Mike 可以结合已开放的学习重点、教材和互动课件讲解知识点。做作业时可以问方法，原题留给你独立判断。'}]
+},{
   id:'2026-12-23-companion-scope',date:'2026-12-23',title:'学习伙伴提问修复',
   items:[{audience:'student',art:'book',title:'可以直接问中英文概念',text:'修复部分课程问题被误判为无关内容的情况。可以直接输入 fiscal policy，也可以用中英文混合追问。做练习时，Mike 会讲解概念和方法，选项留给你判断。'}]
 },{
