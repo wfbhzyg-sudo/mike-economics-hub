@@ -29,7 +29,7 @@ export function paperEntrySheet(s,a){
 function picked(q,value){
   const normalized=value.normalize('NFKC').toUpperCase().replace(/[\s,、，]+/g,'');
   const choices=[...new Set(normalized)].sort(),allowed=labels(q);
-  assert(choices.length && choices.every(c=>allowed.length?allowed.includes(c):/^[A-J]$/.test(c)) && (q.choiceMode==='multiple'||choices.length===1),'第 '+q.id+' 题的选项无效');
+  assert((q.choiceCount!==2||normalized.length===choices.length&&choices.length<=2) && choices.length && choices.every(c=>allowed.length?allowed.includes(c):/^[A-J]$/.test(c)) && (q.choiceMode==='multiple'||choices.length===1),'第 '+q.id+' 题的选项无效');
   return choices;
 }
 export function editPaperEntries(s,a,body,actor,at,stored=s){

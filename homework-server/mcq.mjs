@@ -1,6 +1,7 @@
 import {confirmedExamSwitch} from '../homework/exam-visibility.js';
 import {audioFields} from './voice.mjs';
 import {lectureReceipts} from './lecture-desk.mjs';
+import {attemptAudio,mediaQuestions} from './language-response.mjs';
 import {windowClosed} from '../homework/late-window.js';
 import {applyWeeklyHomework,saveSchedule} from './weekly-homework.mjs';
 import {bindWriting} from './writing-paper.mjs';
@@ -17,7 +18,7 @@ import {scoreMaximum} from '../homework/score-entry.js';
 import {publishedResult} from './learning.mjs';
 import {deepseek} from './ai.mjs';
 import {openPDF,renderPage} from './pdf-pages.mjs';
-import {validateItems,choiceScore,studentItems,attemptRules,validateTiming} from './mcq-model.mjs';
+import {normalizedChoice,validateItems,choiceScore,studentItems,attemptRules,validateTiming} from './mcq-model.mjs';
 import {MAX_SCREEN_SWITCHES,normalizeProctor} from './self-practice-model.mjs';
 import {captureRecipients} from './roster.mjs';
 import {capturePaper} from './paper.mjs';
@@ -81,12 +82,23 @@ export function createMCQ({db,files,decrypt,requireAssignment,queueGrade,effecti
  }
  if(route[1]==='analysis'&&method==='GET'){
  teacher();const a=await requireAssignment(route[2],user),all=(await db.list('submission')).filter(s=>s.assignmentId===a.id&&s.choices),latest=new Map();for(const s of all.sort((x,y)=>Date.parse(x.submittedAt)-Date.parse(y.submittedAt)))latest.set(s.studentId,s);
- json(res,{assignment:{id:a.id,title:a.title,version:a.version},count:latest.size,questions:a.rubric.map(q=>({...q,distribution:Object.fromEntries((q.options||[]).map(o=>[o.label,[...latest.values()].filter(s=>s.version===a.version&&s.choices[q.id]===o.label).length])),unanswered:[...latest.values()].filter(s=>s.version===a.version&&!s.choices[q.id]).length})),currentCount:[...latest.values()].filter(s=>s.version===a.version).length});return true;}
+ const current=[...latest.values()].filter(s=>s.version===a.version);
+ const questions=a.rubric.map(q=>{
+   const values=current.map(s=>s.choices[q.id]||'');
+   const pair=q.choiceCount===2?[...(q.correctOptions||[])].sort().join(''):'';
+   const distribution=Object.fromEntries((q.options||[]).map(({label})=>[
+     label,values.filter(v=>pair?String(v).includes(label):v===label).length
+   ]));
+   return {...q,distribution,unanswered:values.filter(v=>!v).length,
+     ...(pair?{correctCount:values.filter(v=>normalizedChoice(q,v)===pair).length}:{})};
+ });
+ json(res,{assignment:{id:a.id,title:a.title,version:a.version},count:latest.size,questions,currentCount:current.length});return true;}
  if(route[1]==='attempt'){
  requireStudent(user);const a=attemptRules(await requireAssignment(route[2],user),user.id);const offline=a.offline||a.format==='score';assert(offline?retryWorkMode(a)==='questions':['mcq','mixed'].includes(a.format),'此作业使用原件提交');assert(!a.opensAt||Date.parse(a.opensAt)<=Date.now(),'作业尚未开放',409);const canonicalKey='attempt:'+hash(user.id+':'+a.id+':'+a.version);
  // Key-only corrections keep the original attempt identity, timer and receipt.
  const existing=await db.get(canonicalKey)||(await db.find('mcq-attempt',{studentId:user.id,assignmentId:a.id,version:a.version}))[0];
  const key=existing?.id||canonicalKey;
+ if(route[3]==='language')return attemptAudio({...ctx,db,files,a,key,existing,requireAssignment});
  const scope={studentId:user.id,assignmentId:a.id};
  if(method==='GET'){
    const attempt=existing?{...existing,proctor:normalizeProctor(existing.proctor)}:null;
@@ -94,7 +106,7 @@ export function createMCQ({db,files,decrypt,requireAssignment,queueGrade,effecti
    const policy=assignmentState(a,await effectiveZeros(prior,[a]));
    if(offline&&!attempt?.submittedId)assert(policy.canSubmit,'本作业未开放补交或已有成绩',409);
    const zeroRetry=Boolean(policy.zeroRetryOf || (!attempt?.submittedId && attempt?.zeroRetryOf));
-   json(res,{assignment:{id:a.id,title:a.title,version:a.version,classIds:audienceClasses(a,user),lectureReceipts:await lectureReceipts(db,a,user),questions:studentItems(a),dueAt:a.dueAt,lateUntil:a.lateUntil||null,timeLimitMinutes:a.timeLimitMinutes,assessmentMode:a.assessmentMode,zeroRetry,allowResubmit:zeroRetry||(!offline&&a.allowResubmit),allowLate:Boolean(a.allowLate||attempt?.returnedFrom||zeroRetry)},attempt});return true;
+   json(res,{assignment:{id:a.id,title:a.title,version:a.version,classIds:audienceClasses(a,user),lectureReceipts:await lectureReceipts(db,a,user),questions:mediaQuestions(studentItems(a),a,attempt),dueAt:a.dueAt,lateUntil:a.lateUntil||null,timeLimitMinutes:a.timeLimitMinutes,assessmentMode:a.assessmentMode,zeroRetry,allowResubmit:zeroRetry||(!offline&&a.allowResubmit),allowLate:Boolean(a.allowLate||attempt?.returnedFrom||zeroRetry)},attempt});return true;
  }
  async function finalizeSubmission({c,current,t,prior,ended,writingDesk}){
    if(writingDesk||t.writingDesk)await bindWriting({db,files,c,a,user,run:'attempt-'+(t.sequence||0),responses:t.responses||={}});
@@ -103,7 +115,7 @@ export function createMCQ({db,files,decrypt,requireAssignment,queueGrade,effecti
    for(const fid of submittedFiles){const file=await db.get(fid,c),count=Math.max(1,file?.pages||1);pageLabels.set(fid,count===1?String(page):page+'–'+(page+count-1));page+=count;}
    const proctor=t.proctor?normalizeProctor(t.proctor):undefined;
    const sid=hash(key+':submission:'+(t.sequence||0));
-   const s={id:sid,type:'submission',studentId:user.id,assignmentId:a.id,clientId:key,text:a.rubric.filter(q=>q.type==='choice').map(q=>q.id+': '+(t.answers[q.id]||'未答')).join('\n')+'\n'+a.rubric.filter(q=>q.type==='short').map(q=>'第 '+q.id+' 题：\n'+(t.responses?.[q.id]?.text||'')+(t.responses?.[q.id]?.files?.length?'\n本题作答见附件第 '+t.responses[q.id].files.map(fid=>pageLabels.get(fid)).join('、')+' 页':'')).join('\n\n')+(t.freeText?'\n历史共同作答（学生已标注题号）：\n'+t.freeText:''),files:submittedFiles,late:Boolean(current.dueAt&&Date.parse(current.dueAt)<Date.now()),...(proctor?{proctor,...(proctor.forcedSubmit?{forcedSubmit:true,autoSubmitted:true}:{})}:{}),...(t.zeroRetryOf?{retryOf:t.zeroRetryOf}:{}),...(offline?{offlineMakeup:{mode:'questions',...(a.offlineEdition?.scorePolicy==='cap-raw'?{scorePolicy:'cap-raw'}:{}),maxPoints:current.makeupMaxPoints||current.gradingScaleMaxPoints||scoreMaximum(current,prior.map(p=>p.publishedGrade)),originalMax:a.rubric.reduce((sum,q)=>sum+q.maxPoints,0)}}:{}),responses:structuredClone(t.responses||{}),choices:t.answers,flaggedQuestions:[...t.flags],paperSnapshot:structuredClone(a.publishedPaper||capturePaper(a)),rubricSnapshot:structuredClone(a.rubric),classIds:user.classIds,version:a.version,submittedAt:submissionTimeAfter(prior.find(entry=>entry.id===t.zeroRetryOf)),createdAt:now(),updatedAt:now(),status:'needs_review',suggestedGrade:choiceScore(a.rubric,t.answers)};
+   const s={id:sid,type:'submission',studentId:user.id,assignmentId:a.id,clientId:key,text:a.rubric.filter(q=>q.type==='choice').map(q=>q.id+': '+(t.answers[q.id]||'未答')).join('\n')+'\n'+a.rubric.filter(q=>q.type==='short').map(q=>'第 '+q.id+' 题：\n'+(t.responses?.[q.id]?.text||'')+(t.responses?.[q.id]?.files?.length?'\n本题作答见附件第 '+t.responses[q.id].files.map(fid=>pageLabels.get(fid)).join('、')+' 页':'')).join('\n\n')+(t.freeText?'\n历史共同作答（学生已标注题号）：\n'+t.freeText:''),files:submittedFiles,late:Boolean(current.dueAt&&Date.parse(current.dueAt)<Date.now()),...(proctor?{proctor,...(proctor.forcedSubmit?{forcedSubmit:true,autoSubmitted:true}:{})}:{}),...(t.zeroRetryOf?{retryOf:t.zeroRetryOf}:{}),...(offline?{offlineMakeup:{mode:'questions',...(a.offlineEdition?.scorePolicy==='cap-raw'?{scorePolicy:'cap-raw'}:{}),maxPoints:current.makeupMaxPoints||current.gradingScaleMaxPoints||scoreMaximum(current,prior.map(p=>p.publishedGrade)),originalMax:a.rubric.reduce((sum,q)=>sum+q.maxPoints,0)}}:{}),...(t.spoken?{spoken:structuredClone(t.spoken)}:{}),responses:structuredClone(t.responses||{}),choices:t.answers,flaggedQuestions:[...t.flags],paperSnapshot:structuredClone(a.publishedPaper||capturePaper(a)),rubricSnapshot:structuredClone(a.rubric),classIds:user.classIds,version:a.version,submittedAt:submissionTimeAfter(prior.find(entry=>entry.id===t.zeroRetryOf)),createdAt:now(),updatedAt:now(),status:'needs_review',suggestedGrade:choiceScore(a.rubric,t.answers)};
    if(a.rubric.some(q=>q.type==='short'))await queueGrade(s,a,c);
    else {
      if(!s.suggestedGrade.needsReview)publishedResult(s,s.suggestedGrade,'system',now(),'','automatic','',current);
@@ -150,7 +162,7 @@ export function createMCQ({db,files,decrypt,requireAssignment,queueGrade,effecti
            const nextAnswers={...(t.answers||{})};
            for(const [qid,v] of Object.entries(b.answers)){
              const q=a.rubric.find(item=>item.id===qid);
-             if(q&&(!v||(q.type==='choice'&&q.options.some(o=>o.label===v))))nextAnswers[qid]=v;
+             const value=normalizedChoice(q,v);if(value!==null)nextAnswers[qid]=value;
            }
            t.answers=nextAnswers;
          }
@@ -217,7 +229,12 @@ export function createMCQ({db,files,decrypt,requireAssignment,queueGrade,effecti
    if(!t)t={id:key,studentId:user.id,assignmentId:a.id,version:a.version,startedAt:now(),revision:0,answers:{},responses:{},freeText:'',files:[],flags:[],excluded:{},proctor:normalizeProctor(),index:0,mode:a.assessmentMode,...(zeroRetryOf?{zeroRetryOf}:{})};
    assert(Number(b.revision)===t.revision,'其他设备更新了答案，请刷新后继续；本机草稿已保留',409);
  const expired=ended||pastDue||(a.timeLimitMinutes&&Date.now()>Date.parse(t.startedAt)+a.timeLimitMinutes*60000);assert(!expired||route[3]==='submit','作答时间已到，请交卷',409);
- if(!expired){const answers=b.answers||{};for(const [id,v]of Object.entries(answers)){const q=a.rubric.find(q=>q.id===id);assert(q&&(!v||q.type==='choice'&&q.options.some(o=>o.label===v)),'答案无效')}t.answers=answers;
+ if(!expired){const answers=b.answers??{};
+   assert(typeof answers==='object'&&!Array.isArray(answers),'答案无效');
+   t.answers=Object.fromEntries(Object.entries(answers).map(([id,v])=>{
+     const value=normalizedChoice(a.rubric.find(q=>q.id===id),v);
+     assert(value!==null,'答案无效');return [id,value];
+   }));
  if(b.views && typeof b.views==='object')t.views=Object.fromEntries(a.rubric.filter(q=>b.views[q.id]).map(q=>{
    const v=b.views[q.id];return [q.id,{zoom:v.zoom===true,stemScale:Math.max(1,Math.min(4,Number(v.stemScale)||1)),text:v.text===true,x:Math.max(0,Number(v.x)||0),y:Math.max(0,Number(v.y)||0)}];
  }));

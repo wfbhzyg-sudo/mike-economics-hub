@@ -9,7 +9,7 @@ export function choiceControls(read, changed, canEdit = () => true, canChoose = 
       const {answers, excluded} = read();
       if (value) answers[q.id] = value;
       else delete answers[q.id];
-      excluded[q.id] = (excluded[q.id] || []).filter(x => x !== value);
+      excluded[q.id] = (excluded[q.id] || []).filter(x => q.choiceCount===2 ? !value.includes(x) : x !== value);
       changed();
     },
     onToggleStrike(q, label) {
@@ -20,6 +20,7 @@ export function choiceControls(read, changed, canEdit = () => true, canChoose = 
       else {
         set.add(label);
         if (answers[q.id] === label) delete answers[q.id];
+        else if (q.choiceCount===2 && answers[q.id]) answers[q.id]=answers[q.id].replace(label,'');
       }
       excluded[q.id] = [...set];
       changed();

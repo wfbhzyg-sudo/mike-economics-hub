@@ -76,7 +76,7 @@ export function publicOptionText(question) {
 
 export function questionEligible(question, {unit, imageExists, assigned = false} = {}) {
   if (!question || question.status !== 'ready' || question.questionVisualStatus === 'incomplete') return false;
-  if (question.type !== 'choice') return false;
+  if (question.type !== 'choice' || question.multiSelect || question.publicationHold) return false;
   if (question.duplicateOf || question.canonicalQuestionId || (!assigned && question.cedDuplicateOf)) return false;
   if (Array.isArray(question.reviewFlags) && question.reviewFlags.length) return false;
   if (question.collection === 'exam') return false;

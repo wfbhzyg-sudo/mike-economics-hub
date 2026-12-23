@@ -29,14 +29,16 @@ async function read(db) {
     SELECT s.id, sub."studentId" AS person, coalesce(sub."submittedAt",sub."createdAt") AS stamp,
       item->>'libraryQuestionId' AS question, coalesce(item->>'libraryVersion','1') AS version,
       sub.choices->>(item->>'id') AS choice,
-      coalesce(item#>>'{correctOptions,0}',item->>'answer') AS key
+      CASE WHEN item->>'choiceCount'='2' THEN (item#>>'{correctOptions,0}') || (item#>>'{correctOptions,1}')
+           ELSE coalesce(item#>>'{correctOptions,0}',item->>'answer') END AS key
     FROM ${table} s CROSS JOIN LATERAL jsonb_to_record(s.data) AS sub(
       "studentId" text, "assignmentId" text, status text, choices jsonb, "rubricSnapshot" jsonb, "submittedAt" text,"createdAt" text)
     JOIN ${table} a ON a.kind='assignment' AND a.id=sub."assignmentId" AND a.data->>'deletedAt' IS NULL
     CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(sub."rubricSnapshot")='array' THEN sub."rubricSnapshot" ELSE '[]'::jsonb END) item
     WHERE s.kind='submission' AND sub.status <> 'draft' AND s.data#>>'{publishedGrade,absent}' IS DISTINCT FROM 'true' AND item->>'type'='choice' AND item->>'libraryVariant' IS DISTINCT FROM 'true'
       AND item ? 'libraryQuestionId' AND item->>'manualGradingRequired' IS DISTINCT FROM 'true'
-      AND coalesce(item->>'choiceMode','single')='single'
+      AND (coalesce(item->>'choiceMode','single')='single' OR
+        (item->>'choiceMode'='multiple' AND item->>'choiceCount'='2' AND item#>>'{correctOptions,0}' < item#>>'{correctOptions,1}'))
   ), mocks AS (
     SELECT m.id, mock."studentId" AS person, mock."submittedAt" AS stamp,
       item->>'id' AS question, coalesce(item->>'version','1') AS version,
@@ -48,7 +50,7 @@ async function read(db) {
   ), first_answers AS (
     SELECT DISTINCT ON (question,version,person) question,version,person,choice=key AS correct
     FROM (SELECT * FROM homework UNION ALL SELECT * FROM mocks) responses
-    WHERE coalesce(person,'')<>'' AND stamp IS NOT NULL AND key ~ '^[A-E]$'
+    WHERE coalesce(person,'')<>'' AND stamp IS NOT NULL AND key ~ '^[A-E]{1,2}$'
       AND choice ~ '^[A-E]([ ,/+、|&]*[A-E])*$' AND coalesce(question,'')<>''
     ORDER BY question,version,person,stamp::timestamptz,id
   ), totals AS (

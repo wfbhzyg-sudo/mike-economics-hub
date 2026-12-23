@@ -306,6 +306,7 @@ export async function createHomework({externalAuth} = {}) {
     await db.put("submission", s, c);
   };
   const authorizeFile = async (file,user,availableClasses) => {
+    if(file.purpose==='oral-response')return false;
     if (file.owner === user.id) return true;
     if(file.purpose==='teacher-feedback')return canPlayFeedback(db,file,user);
     if(file.purpose==='correction-source')return false;

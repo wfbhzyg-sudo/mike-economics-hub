@@ -16,19 +16,29 @@ export function validateItems(items,pages){
  const answer=text(q.answer,1).toUpperCase();assert(options.some(o=>o.label===answer),'请确认每题正确答案');assert(text(q.sourcePages,200),'请填写答案出处');
  return {id,type:'choice',sliceOnly,prompt,options,regions,answer,sourcePages:text(q.sourcePages,200),checked:true,maxPoints:1};});
 }
+// Empty or partial selections are valid drafts, including at timeout.
+export function normalizedChoice(q,value){
+ if(q?.type!=='choice'||typeof value!=='string')return null;
+ const labels=q.options?.map(o=>typeof o==='string'?o:o.label);
+ const max=q.choiceMode==='multiple'?(q.choiceCount===2?2:10):1;
+ if(value.length>max||!/^[A-J]*$/.test(value)||new Set(value).size!==value.length)return null;
+ if(labels?.length&&![...value].every(c=>labels.includes(c)))return null;
+ return [...value].sort().join('');
+}
 export function choiceScore(questions,answers){
  const rows=questions.filter(q=>q.type==='choice').map(q=>{
-   const value=answers?.[q.id]||'',selected=value?[...new Set([...value])].sort():[];
+   const value=normalizedChoice(q,answers?.[q.id]??'');
+   assert(value!==null,'选项无效');
+   const selected=[...value];
    const options=(q.options||[]).map(o=>typeof o==='string'?o:o.label);
-   assert((q.choiceMode==='multiple'||selected.length<=1)&&selected.every(c=>options.includes(c)||!options.length&&/^[A-J]$/.test(c)),'选项无效');
-   const key=[...(q.correctOptions||[])].sort(),manual=q.manualGradingRequired===true||!key.length||key.some(c=>options.length&&!options.includes(c));
+   const key=Array.isArray(q.correctOptions)?[...q.correctOptions].sort():[],manual=q.manualGradingRequired===true||!key.length||(q.choiceCount===2&&(q.choiceMode!=='multiple'||key.length!==2||new Set(key).size!==2||key.some(c=>!/^[A-J]$/.test(c))))||key.some(c=>options.length&&!options.includes(c));
    return {id:q.id,score:manual?null:selected.join('')===key.join('')?q.maxPoints:0,maxPoints:q.maxPoints,selectedOptions:selected,needsReview:manual,evidence:'',feedback:''};
  });
  return {scoreOnly:true,questions:rows,total:rows.some(q=>q.score===null)?null:rows.reduce((n,q)=>n+q.score,0),maxPoints:rows.reduce((n,q)=>n+q.maxPoints,0),needsReview:rows.some(q=>q.needsReview)};
 }
 export function manualAssignmentScore(questions,answers={}){return combineScores(choiceScore(questions,answers),{questions:questions.filter(q=>q.type!=='choice').map(q=>({id:q.id,score:null,maxPoints:q.maxPoints,needsReview:true,evidence:'',feedback:''}))});}
 export function combineScores(a,b){const questions=[...a.questions,...b.questions];return {scoreOnly:true,questions,total:questions.some(q=>q.score===null)?null:questions.reduce((n,q)=>n+q.score,0),maxPoints:questions.reduce((n,q)=>n+q.maxPoints,0),needsReview:questions.some(q=>q.needsReview)};}
-export function studentItems(a){return (a.rubric||[]).map(q=>({id:q.id,prompt:q.prompt,...(q.promptSupplement?{promptSupplement:true}:{}),type:q.type,maxPoints:q.maxPoints,options:q.options||[],questionImages:q.questionImages||[],lessonReference:questionLessonReference(q,a)}));}
+export function studentItems(a){return (a.rubric||[]).map(q=>({id:q.id,prompt:q.prompt,...(q.promptSupplement?{promptSupplement:true}:{}),type:q.type,...(q.choiceMode==='multiple'?{choiceMode:'multiple',...(q.choiceCount===2?{choiceCount:2}:{})}:{}),maxPoints:q.maxPoints,options:q.options||[],questionImages:q.questionImages||[],lessonReference:questionLessonReference(q,a)}));}
 export const attemptRules=personalTiming;
 export function activeExam(t,a,at=Date.now()){if(!t||t.mode!=='exam'||t.submittedId||!a||a.deletedAt||a.version!==t.version)return false;const r=attemptRules(a,t.studentId),end=Math.min(r.timeLimitMinutes?Date.parse(t.startedAt)+r.timeLimitMinutes*60000:Infinity,r.dueAt&&!r.allowLate?Date.parse(r.dueAt):Infinity);return at<end;}
 

@@ -1048,3 +1048,13 @@ html[data-teacher-workspace=true] body{height:100dvh;overflow:hidden}
 .tw-page-heading h1{font-size:25px}
 .tw-page-heading p{display:none}
 }
+
+/* Keep the first question reachable with the expanded course catalogue. */
+@media (max-width: 760px) {
+  html[data-ui-mode] body[data-section="bank"] #bank-filter-anchor .bank-seg:has(> [data-bank-course]:nth-child(9)) {
+    max-height: 76px !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    align-content: start;
+  }
+}

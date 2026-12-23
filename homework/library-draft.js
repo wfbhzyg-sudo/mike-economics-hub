@@ -1,4 +1,4 @@
-import {automaticGradeReady,libraryOptions} from './library-grading.js';
+import {automaticGradeReady,libraryOptions,dualKey} from './library-grading.js';
 import {lastAssessedTopic} from './library-packs.js';
 
 export function isLibraryDraft(a){
@@ -10,9 +10,9 @@ export function bankDraftQuestion(q,unit,index=0,points={}){
   const title=unit?.topics?.find(t=>t.id===q.topic)?.title||'';
   return {id:String(index+1),type:q.type,manualGradingRequired:pending,libraryReviewStatus:q.status,
     ...(unit?.id?.startsWith('igcse-0455-unit-')&&q.diagnosticStep?{cambridgeItem:{step:q.diagnosticStep,number:String(q.number),source:q.source,topic:q.topic}}:{}),
-    skill:q.skill||'',prompt:q.type==='short'?(q.searchText||''):'',sliceOnly:true,
-    options:q.type==='choice'?libraryOptions(q).map(label=>({label,text:''})):[],correctOptions:q.type==='choice'&&!pending?[q.answer]:[],choiceMode:'single',
-    answer:pending?'':q.answer||q.criteria,maxPoints:pending?Number(points[q.id]??q.maxPoints??1):q.maxPoints||1,
+    skill:q.skill||'',prompt:q.type==='short'&&!q.apBankPhase?(q.searchText||''):'',sliceOnly:true,
+    options:q.type==='choice'?libraryOptions(q).map(label=>({label,text:''})):[],correctOptions:q.type==='choice'&&!pending?(q.multiSelect?dualKey(q):[q.answer]):[],choiceMode:q.multiSelect?'multiple':'single',...(q.multiSelect?{choiceCount:2}:{}),
+    answer:pending?'':q.multiSelect?dualKey(q).join(''):q.answer||q.criteria,maxPoints:pending?Number(points[q.id]??q.maxPoints??1):q.maxPoints||1,
     criteria:q.criteria||(q.type==='choice'&&!pending?'与已确认的答案一致得分':''),scoringPoints:q.scoringPoints||[],
     questionImages:q.questionImages,sourcePages:q.source+' · 原题 '+q.number+' · p.'+(Array.isArray(q.sourcePages)?q.sourcePages:[q.sourcePages||1]).join(', '),
     knowledge:q.topic?['Topic '+q.topic,title].filter(Boolean).join(' · '):q.collection==='exam'?q.source:unit?.title||'',

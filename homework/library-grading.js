@@ -1,6 +1,15 @@
 export function libraryOptions(q){const raw=q.optionLabels?.length?q.optionLabels:q.options?.length?q.options:['A','B','C','D','E'];return raw.map(o=>typeof o==='string'?o:o.label).filter(x=>/^[A-E]$/.test(x));}
+export function dualKey(q){
+ const pair=q.correctAnswers,labels=libraryOptions(q);
+ if(q.type!=='choice'||q.multiSelect!==true||!Array.isArray(pair)||pair.length!==2||
+   !q.optionLabels?.length||labels.length!==q.optionLabels.length||new Set(labels).size!==labels.length||
+   new Set(pair).size!==2||!pair.every(c=>labels.includes(c))||(q.answer&&q.answer!==[...pair].sort().join('')))return [];
+ return [...pair].sort();
+}
 export function automaticGradeReady(q){
- if(q.status!=='ready')return false;
+ if(q.status!=='ready'||q.publicationHold)return false;
+ if(q.multiSelect)return q.surfaceVerified===true&&Boolean(q.reviewedBy)&&!q.reviewFlags?.length&&dualKey(q).length===2;
+ if(q.choiceCount===2||q.choiceMode==='multiple'||q.correctAnswers?.length>1)return false;
  if(q.type==='choice')return /^[A-E]$/.test(q.answer)&&libraryOptions(q).includes(q.answer);
  const points=q.scoringPoints;
  return q.type==='short'&&Boolean(q.criteria)&&Number.isFinite(q.maxPoints)&&q.maxPoints>0&&Array.isArray(points)&&points.length>0&&points.every(p=>p.id&&p.criterion&&Number.isFinite(p.maxPoints)&&p.maxPoints>0)&&new Set(points.map(p=>p.id)).size===points.length&&Math.abs(points.reduce((n,p)=>n+p.maxPoints,0)-q.maxPoints)<.000001;

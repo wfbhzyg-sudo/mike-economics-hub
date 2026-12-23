@@ -9,6 +9,7 @@ import { examGroupView, saveExamGroup, showRosterMakeups } from './exam-groups.m
 import { changePublishedMaximum } from './assignment-maximum.mjs';
 import { categoryOf } from '../homework/assessment-category.js';
 import { readAssessmentCategory, assert, text, boundedText, rubric } from './validation.mjs';
+import {guardPracticeScope} from './library-model.mjs';
 import { isLibraryDraft } from '../homework/library-draft.js';
 import { lectureReceipts, requestLecture } from './lecture-desk.mjs';
 import { applyRecovery } from './correction-review.mjs';
@@ -334,6 +335,7 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
         if(b.assessmentCategory!==undefined)current.assessmentCategory=readAssessmentCategory(b.assessmentCategory);
         if(b.scoreMode!==undefined){assert(['average','bonus'].includes(b.scoreMode),'成绩统计方式无效');current.scoreMode=b.scoreMode;}
         Object.assign(current,{title:boundedText(b.title,120,'作业名称'),course:b.course===undefined?current.course:boundedText(b.course,80,'课程'),...audience,dueAt:b.dueAt?new Date(b.dueAt).toISOString():null,gradingMode:b.gradingMode==='auto'?'auto':'manual',allowLate:Boolean(b.allowLate),allowResubmit:b.allowResubmit!==false,editRevision:(current.editRevision||0)+1,updatedAt:now()});
+        if(current.published)guardPracticeScope(current);
         if(current.published&&audienceChanged)current.recipients=captureRecipients(current.classIds,[...(current.recipients?.students||[]).filter(u=>!students.some(s=>s.id===u.id)),...students],now(),current.individualRecipients);
         await db.put('assignment',current,c);await db.audit(user.id,'edit_assignment',a.id,c);
       });return respond({assignment:await db.get(a.id)});

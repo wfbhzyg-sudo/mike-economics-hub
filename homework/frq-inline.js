@@ -164,6 +164,27 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
       const heading=document.createElement('h3');heading.textContent=title;section.append(heading);
       $('.fi-compare').append(section);
       const pane={};panes.set(source,pane);
+      const task=questions.find(q=>String(q.id)===current)?.languageTask;
+      if(source==='question'&&task?.track){
+        const prompt=document.createElement('audio');
+        prompt.controls=true;prompt.preload='none';prompt.style.cssText='width:100%;height:38px;flex:none';
+        prompt.setAttribute('aria-label','题目原声');
+        prompt.src='/api/homework/submissions/'+encodeURIComponent(s.id)+'/voice/'+encodeURIComponent(current)+'/prompt';
+        section.append(prompt);
+      }
+      if(source==='answer'&&s.spoken?.[current]){
+        heading.textContent='口语作答 '+Object.keys(s.spoken[current]).length+' / '+task.windows.length;
+        const list=document.createElement('div');
+        list.className='rv-viewport fi-text';
+        for(const n of Object.keys(s.spoken[current]).sort()){
+          const row=document.createElement('p'),player=document.createElement('audio');
+          row.textContent='第 '+(Number(n)+1)+' 段';
+          player.controls=true;player.preload='none';player.style.width='100%';
+          player.src='/api/homework/submissions/'+encodeURIComponent(s.id)+'/voice/'+encodeURIComponent(current)+'/'+n;
+          row.append(player);list.append(row);
+        }
+        section.append(list);continue;
+      }
       const answerText=source==='answer' ? doc?.text : null;
       if(!doc?.files.length&&!answerText?.trim()){
         const empty=document.createElement('p');

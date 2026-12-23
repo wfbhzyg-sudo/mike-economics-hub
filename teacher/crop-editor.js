@@ -10,7 +10,48 @@ export function mountCropEditor({main,queue,hw,h,toast,dirty}){
  const blank=p=>({page:p,bbox:null,mode:'append',edited:false});
  main.innerHTML=`<section class="slice-editor"><header class="slice-heading"><a href="#bank" class="tw-button">返回题库</a><h2>编辑题目切片</h2><span class="slice-status" role="status" aria-live="polite"></span><button class="tw-button tw-primary" data-save disabled>保存全部切片</button></header><div class="slice-question-nav"><button class="tw-button tw-small" data-question="-1">上一题</button><strong data-title></strong><button class="tw-button tw-small" data-question="1">下一题</button></div><div class="slice-parts" aria-label="本题切片，按此顺序展示"></div><div class="slice-tools"><button class="tw-button tw-small" data-add>＋追加切片</button><button class="tw-button tw-small" data-undo>撤销本片修改</button><span class="slice-divider"></span><button class="tw-button tw-small" data-page="-1" aria-label="上一页">‹</button><label class="slice-page-label">原卷 <input data-page-input type="number" min="1" value="1" aria-label="原卷页码"> / <span data-total>—</span></label><button class="tw-button tw-small" data-page="1" aria-label="下一页">›</button><button class="tw-button tw-small" data-browse aria-pressed="false">浏览 / 滚动</button><button class="tw-button tw-small" data-zoom>放大</button><details class="slice-precise"><summary>精确调整</summary><div>${['左','上','右','下'].map((label,i)=>`<label>${label}<input type="number" data-coordinate="${i}" step="1"></label>`).join('')}</div></details></div><p class="slice-tip">拖动框选；框内移动，边角缩放。跨页内容用「追加切片」，统一保存到本题。</p><div class="slice-stage" aria-busy="true"></div></section>`;
  const status=text=>$('.slice-status').textContent=text;
+ const review=document.createElement('button');
+ review.type='button';review.className='tw-button';review.dataset.apReview='';review.hidden=true;
+ $('.slice-heading').append(review);
+ async function reviewQuestion(){
+   const current=q;
+   if(changed()||saving||!data||!current?.apBankPhase)return;
+   if(current.publicationHold){toast('原卷含预选标记或内容不全，需更换题面');return;}
+   const choice=current.type==='choice';
+   if(!choice&&!current.answerPages?.length){toast('缺少本题评分依据，暂不能确认');return;}
+   const dialog=document.createElement('dialog');
+   dialog.className='workspace-decision';
+   dialog.setAttribute('aria-label','终审题目');
+   const labels=(current.optionLabels||[]).filter(x=>/^[A-E]$/.test(x));
+   const key=current.answerPages?.[0];
+   const link=key&&current.answerFileId?'<a target="_blank" rel="noopener" href="/api/homework/files/'+encodeURIComponent(current.answerFileId)+'#page='+Number(key)+'">查看评分依据</a>':'';
+   dialog.innerHTML='<form method="dialog"><h3>第 '+h(current.number)+' 题</h3>'+
+     (choice?'<label>正确选项 <select required aria-label="正确选项"><option value="">请选择</option>'+labels.map(x=>'<option>'+x+'</option>').join('')+'</select></label>':'人工评分')+
+     (key?' · 依据第 '+h(current.answerPages.join('、'))+' 页 '+link:'')+
+     '<p><label><input type="checkbox" required> 已核实题面完整、无解答痕迹且评分依据正确</label></p>'+
+     '<button class="tw-button" value="cancel" formnovalidate>取消</button> <button class="tw-button tw-primary" value="accept">确认终审</button></form>';
+   main.append(dialog);
+   const accepted=await new Promise(resolve=>{
+     dialog.addEventListener('close',()=>resolve(dialog.returnValue==='accept'),{once:true});
+     dialog.showModal();
+   });
+   const answer=dialog.querySelector('select')?.value;
+   dialog.remove();
+   if(!accepted||disposed||q!==current||changed()||saving)return;
+   saving=true;update();
+   try{
+     const result=await hw('library/questions/'+encodeURIComponent(q.id),{method:'PATCH',body:{
+       revision:Number(current.version),surfaceVerified:true,confirm:true,...(choice?{answer}:{manualOnly:true})
+     }});
+     if(disposed)return;
+     q=queue[qi]={...result.question,unitTitle:current.unitTitle};toast('已完成终审');
+   }catch(e){if(!disposed)toast(e.message);}
+   finally{saving=false;if(!disposed)update();}
+ }
  function update(){
+   review.hidden=!q?.apBankPhase;
+   review.disabled=saving||changed()||!data||q?.status==='ready';
+   review.textContent=q?.status==='ready'?'已复核':q?.publicationHold?'需换题面':'终审';
    dirty(changed());$('[data-save]').disabled=saving||!changed();
    status(saving?'正在保存…':changed()?`${parts.filter(p=>p.edited&&valid(p.bbox)).length} 片待保存`:'已保存的切片按下列顺序展示');
    $('.slice-parts').innerHTML=parts.map((p,i)=>`<button class="slice-part ${i===active?'is-active':''}" data-part="${i}" aria-pressed="${i===active}" aria-label="片段 ${i+1}，原卷第 ${p.page} 页${p.edited?'，待保存':''}">${p.preview||p.image&&!p.edited?`<img src="${p.preview||'/api/homework/files/'+encodeURIComponent(p.image)}" alt="" loading="lazy">`:`<span class="slice-part-symbol">${valid(p.bbox)?'▧':'＋'}</span>`}<span>片段 ${i+1}<small>p.${p.page}${p.edited?' · 待保存':''}</small></span></button>`).join('');
@@ -54,7 +95,7 @@ export function mountCropEditor({main,queue,hw,h,toast,dirty}){
    observer?.disconnect();observer=new ResizeObserver(draw);observer.observe(img);
  }
  async function showPage(next){
-   finish();const request=++seq;page=next;data=null;observer?.disconnect();
+   finish();const request=++seq;page=next;data=null;review.disabled=true;observer?.disconnect();
    $('[data-page-input]').value=page;$('.slice-stage').setAttribute('aria-busy','true');$('.slice-stage').innerHTML='<p class="tw-loading">正在载入原卷…</p>';
    try{
      const result=await hw(`library/questions/${encodeURIComponent(q.id)}/source-page?page=${page}`);
@@ -78,6 +119,7 @@ export function mountCropEditor({main,queue,hw,h,toast,dirty}){
  }
  main.onclick=e=>{
    const b=e.target.closest('button');if(!b||b.disabled||saving)return;
+   if(b===review){void reviewQuestion();return;}
    if(b.hasAttribute('data-part')){finish();active=Number(b.dataset.part);update();void showPage(target().page);}
    if(b.hasAttribute('data-add'))void add();
    if(b.hasAttribute('data-zoom')){zoom=zoom===1?1.5:zoom===1.5?2:1;b.textContent=zoom===1?'放大':Math.round(zoom*100)+'%';const c=$('.slice-canvas');if(c){c.style.width=100*zoom+'%';c.style.maxWidth=860*zoom+'px';draw();}}

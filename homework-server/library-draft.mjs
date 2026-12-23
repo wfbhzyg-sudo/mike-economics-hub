@@ -23,7 +23,9 @@ function editQuestion(original,edits,publish){
       if(q.questionImages?.length)assert(edits.options.length===original.options.length,'原卷选项数不能改变');
       q.options=edits.options.map((t,i)=>({label:original.options[i]?.label||'ABCDE'[i],text:scalarText(t,4000,'选项文字')}));
     }
-    if(edits.answer!==undefined){
+    if(q.choiceCount===2){
+      assert(q.answer===original.correctOptions.join(''),'双选题需保留原卷答案组合');
+    }else if(edits.answer!==undefined){
       assert(!q.answer||q.options.some(o=>o.label===q.answer),'正确答案须是本题的一个选项');
       q.correctOptions=q.answer?[q.answer]:[];q.manualGradingRequired=!q.answer;
     }
