@@ -166,7 +166,10 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
       const pane={};panes.set(source,pane);
       const answerText=source==='answer' ? doc?.text : null;
       if(!doc?.files.length&&!answerText?.trim()){
-        const empty=document.createElement('p');empty.textContent=source==='question'?'本题没有原题图片':'未提交本题作答';
+        const empty=document.createElement('p');
+        if(source==='question')empty.textContent='本题没有原题图片';
+        else if(s.responses?.[current]?.audioClips?.length)empty.textContent='已提交语音作答，请在本题评分栏播放。';
+        else empty.textContent='未提交本题作答';
         section.append(empty);continue;
       }
       if(answerText?.trim()){
