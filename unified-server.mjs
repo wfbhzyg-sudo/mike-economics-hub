@@ -1,3 +1,4 @@
+import {permitsDeck} from './homework-server/demo-access.mjs';
 import {workspaceAssets,workspaceFileResolver} from './auth/workspace-assets.mjs';
 import http from 'node:http';
 import {createHash} from 'node:crypto';
@@ -130,7 +131,7 @@ const server=http.createServer(async(req,res)=>{
     'Cache-Control':outfitArt&&upstream.ok?'public, max-age=86400':'private, no-store'});
    res.end(Buffer.from(await upstream.arrayBuffer()));return;
   }
-  if(req.method==='POST'&&(path.startsWith('/api/portal/')||path==='/api/homework/logout'))staticSessions.clear();
+  if(req.method==='POST'&&path!=='/api/portal/demo'&&(path.startsWith('/api/portal/')||path==='/api/homework/logout'))staticSessions.clear();
   if(await auth.handle(req,res))return;
   if(await teacherGateway(req,res))return;
   if(await homework(req,res))return;
@@ -138,10 +139,46 @@ const server=http.createServer(async(req,res)=>{
   if(path.includes('\\')||path.includes('\0')||path.split('/').some(p=>p.startsWith('.'))){res.writeHead(404).end();return;}
   const demoFiles={'/demo':'index.html','/demo/':'index.html','/demo/demo.css':'demo.css','/demo/demo.js':'demo.js'};
   if(Object.hasOwn(demoFiles,path)){
-   // Demo state lives in the current browser tab and uses authored sample data.
+   // The public role picker contains no credentials or class data.
    const file=resolve(root,'demo',demoFiles[path]),bytes=await readFile(file);
-   res.writeHead(200,{'Content-Type':types[extname(file)],'Content-Length':bytes.length,
-    'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"});
+   res.writeHead(200,{'Content-Type':types[extname(file)],'Content-Length':bytes.length,'Cache-Control':'no-store',
+    'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"});
+   res.end(req.method==='HEAD'?undefined:bytes);return;
+  }
+  const brochureFiles={
+   '/brochure':'brochure/index.html',
+   '/brochure/':'brochure/index.html',
+   '/brochure/brochure.css':'brochure/brochure.css',
+   '/brochure/brochure.js':'brochure/brochure.js',
+   '/brochure/motion-engine.js':'brochure/motion-engine.js',
+   '/brochure/demos.js':'brochure/demos.js',
+   '/brochure/media/AP-Yiyetong.svg':'assets/bento/AP-Yiyetong.svg',
+   '/brochure/media/favicon.svg':'assets/bento/favicon.svg',
+   '/brochure/media/instrument-serif.woff2':'assets/instrument-serif.woff2',
+   '/brochure/media/study.webp':'assets/bento/study.webp',
+   '/brochure/media/live.webp':'assets/bento/live.webp',
+   '/brochure/media/packs.webp':'assets/bento/packs.webp',
+   '/brochure/media/homework.webp':'assets/bento/homework.webp',
+   '/brochure/media/materials.webp':'assets/bento/materials.webp',
+   '/brochure/media/bookself.webp':'assets/bento/bookself.webp',
+   '/brochure/media/econquest.webp':'assets/bento/econquest.webp',
+   '/brochure/media/resources.webp':'assets/bento/resources.webp',
+   '/brochure/media/nebs.webp':'assets/bento/nebs.webp'
+  };
+  if(Object.hasOwn(brochureFiles,path)){
+   const file=resolve(root,brochureFiles[path]);
+   const isMedia=path.startsWith('/brochure/media/');
+   const entry=isMedia?null:await readStaticText(file);
+   const gzip=entry?.gzip&&/\bgzip\b/.test(req.headers['accept-encoding']||'');
+   const bytes=gzip?entry.gzip:entry?.bytes||await readFile(file);
+   if(gzip)res.setHeader('Content-Encoding','gzip');
+   if(entry)res.setHeader('Vary','Accept-Encoding');
+   res.writeHead(200,{
+    'Content-Type':types[extname(file)],
+    'Content-Length':bytes.length,
+    'Cache-Control':isMedia?'public, max-age=86400':'public, max-age=300',
+    'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'self'"
+   });
    res.end(req.method==='HEAD'?undefined:bytes);return;
   }
   const publicClassAsset=classroomAssets.has(path);
@@ -185,6 +222,9 @@ const server=http.createServer(async(req,res)=>{
     relative=login?'assets/bento/login.html':'assets/bento/home.html';
     res.setHeader('Cache-Control','private, no-store');
   }
+  if(relative.replace(/\/{2,}/g,'/').startsWith('assets/interactive-slides/')&&!permitsDeck(signed,relative)){
+    res.writeHead(403,{'Cache-Control':'no-store'}).end('体验班仅开放 AP 微观第 1、2 单元。');return;
+  }
   const file=workspaceFile(relative),type=types[extname(file)];
   if(!file.startsWith(root+sep)||!type||!(pages.has(relative)||relative.startsWith('assets/')||/^homework\/(?:entry-[a-f0-9]{16}|part-[A-Z0-9]{8})\.js$/.test(relative)||/^(?:teacher|homework)\/layout-[a-f0-9]{16}\.css$/.test(relative))){res.writeHead(404).end();return;}
   // Overlap current class lookup with the template read after authenticating
@@ -205,7 +245,7 @@ const server=http.createServer(async(req,res)=>{
    res.setHeader('Vary','Accept-Encoding');
   }
   else if(relative.startsWith('assets/homeroom/')||relative.startsWith('assets/live/'))res.setHeader('Cache-Control','no-store');
-  else if(relative.startsWith('assets/interactive-slides/')&&relative.endsWith('.html')){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'none'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'none'");res.setHeader('Cache-Control','private, no-cache');}
+  else if(relative.startsWith('assets/interactive-slides/')&&relative.endsWith('.html')){res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'none'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'none'");res.setHeader('Cache-Control','private, no-cache');}
   else if(publicAssets.has(relative))res.setHeader('Cache-Control',/^companion\.(js|css)$/.test(relative)?(u.searchParams.has('v')?'public, max-age=3600':'public, no-cache'):'public, max-age=86400');
   if(signed && /^(?:teacher|homework)\/[^/]+\.(?:css|js)$/.test(relative) && !publicAssets.has(relative)){
    // Revalidate only after the session and teacher role checks. No personalized HTML or API responses.

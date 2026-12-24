@@ -19,6 +19,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 COPY --chown=node:node assets ./assets
 COPY --chown=node:node demo ./demo
+COPY --chown=node:node brochure ./brochure
 COPY --from=student-assets --chown=node:node /build/homework ./homework
 COPY --from=student-assets --chown=node:node /build/.workspace-client ./.workspace-client
 COPY --chown=node:node scripts/school-gpa ./scripts/school-gpa

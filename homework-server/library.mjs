@@ -1,3 +1,4 @@
+import {permitsUnit,isDemo} from './demo-access.mjs';
 import {libraryCatalogTopic} from './practice-topic-labels.mjs';
 import {lessonLocked} from '../homework/closed-book.js';
 import {phase3QuestionPage} from './phase3-pages.mjs';
@@ -51,8 +52,8 @@ const plainClass = classKey;
 export function createLibrary({db,files,requireAssignment,decrypt,sendQuestionPaper}){
  const ownerKey=id=>String(id||'').replace(/^bookself:/,'');
  const sharedOwner=process.env.HOMEWORK_OWNER_UNIVERSAL_ID||process.env.HOMEWORK_OWNER_BOOKSELF_ID;
- const canEdit=(unit,user)=>user.role==='teacher'&&unit.owner===user.id;
- const canTeach=(unit,user)=>canEdit(unit,user)||(user.role==='teacher'&&Boolean(sharedOwner)&&ownerKey(unit.owner)===ownerKey(sharedOwner)&&(!user.managedCourseIds||user.managedCourseIds.includes(unitCourse(unit.id))));
+ const canEdit=(unit,user)=>permitsUnit(user,unit)&&user.role==='teacher'&&unit.owner===user.id;
+ const canTeach=(unit,user)=>canEdit(unit,user)||(permitsUnit(user,unit)&&user.role==='teacher'&&Boolean(sharedOwner)&&ownerKey(unit.owner)===ownerKey(sharedOwner)&&(!user.managedCourseIds||user.managedCourseIds.includes(unitCourse(unit.id))));
  const visibleTo=(unit,user,releases)=>user.role==='teacher'?canTeach(unit,user):
    studentCanReadUnit(unit,user,releases);
  const requireEdit=(unit,user)=>assert(canEdit(unit,user),'共用题库由课程维护教师更新',403);
@@ -80,7 +81,7 @@ export function createLibrary({db,files,requireAssignment,decrypt,sendQuestionPa
    if (file.purpose !== 'board') return false;
    const note = (await db.list('library-board-note')).find(n => (n.attachments || []).some(a => a.fileId === file.id));
    if (!note) return false;
-   if (note.authorId === user.id) return true;
+   if (note.authorId === user.id && !isDemo(user)) return true;
    if (note.status === 'hidden' && user.role !== 'teacher') return false;
    try { return await boardScope(note,await unitFor(user,note.unitId),user,(await availableClasses()).map(c=>c.id)); } catch (e) { return false; }
  }
@@ -102,7 +103,7 @@ export function createLibrary({db,files,requireAssignment,decrypt,sendQuestionPa
    if(user.role!=='teacher'||!accessible.length)return false;
    if(file.purpose!=='question'){
      const sources=await db.list('library-source');
-     if(sources.some(s=>(s.fileId===file.id||s.answerFileId===file.id||s.supplementFileId===file.id||s.originalFileId===file.id||(s.audioFileIds||[]).includes(file.id)) && (s.owner===user.id||accessible.some(u=>u.owner===s.owner&&(u.id===s.unitId||s.collection==='exam'&&u.id.startsWith(s.course+'-'))))))return true;
+     if(sources.some(s=>(!isDemo(user)||(s.collection!=='exam'&&accessible.some(u=>u.id===s.unitId)))&&(s.fileId===file.id||s.answerFileId===file.id||s.supplementFileId===file.id||s.originalFileId===file.id||(s.audioFileIds||[]).includes(file.id)) && (s.owner===user.id||accessible.some(u=>u.owner===s.owner&&(u.id===s.unitId||s.collection==='exam'&&u.id.startsWith(s.course+'-'))))))return true;
    }
    const ids=accessible.map(u=>u.id);
    if(db.query&&db.table)return (await db.query(
@@ -206,7 +207,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  }
  if (route[1] === 'sources' && method === 'GET') {
    teacher();const unit=await unitFor(user, requestedUnit);
-   json(res,{sources:(await db.list('library-source')).filter(s=>s.owner===unit.owner&&(s.unitId===unit.id||(s.collection==='exam'&&s.course===unitCourse(unit.id))))});return true;
+   json(res,{sources:(await db.list('library-source')).filter(s=>(!isDemo(user)||s.collection!=='exam')&&s.owner===unit.owner&&(s.unitId===unit.id||(s.collection==='exam'&&s.course===unitCourse(unit.id))))});return true;
  }
  if (route[1] === 'board') {
    const unitId = query.get('unit') || UNIT;
@@ -475,6 +476,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    assert(question && question.unitId, '题目不存在', 404);
    if (method === 'GET' && route[3] === 'source-page') {
      teacher();const unit=await unitFor(user,question.unitId);
+     if(isDemo(user))assert(question.collection!=='exam'&&question.sourcePages?.includes(Number(query.get('page')||question.sourcePages[0])),'体验班仅限本题所在页',403);
      const page = Math.max(1, Number(query.get('page') || (question.sourcePages || [1])[0]) || 1);
      const { pdf } = await questionPDF(unit.owner,question);
      try {

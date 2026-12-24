@@ -1,3 +1,4 @@
+import {permitsUnit} from './demo-access.mjs';
 import {correctionIntakeFor,correctionDeadlineFor} from './correction-intake.mjs';
 import {classKey} from '../homework/course-scope.js';
 import {audienceSql} from './assignment-audience.mjs';
@@ -363,7 +364,7 @@ export function createStore(connectionString, schema = "homework", tlsConfig = p
           AND (COALESCE($3::jsonb->>regexp_replace(c.id,'^bookself-class:',''),'')='' OR
             u.id=($3::jsonb->>regexp_replace(c.id,'^bookself-class:',''))||'-unit-'||substring(u.id from '([0-9]+)$')))
         ORDER BY u.created DESC`,[course||'',classes,user.classCourses||{}]);
-      return rows.map(r=>r.data);
+      return rows.map(r=>r.data).filter(unit=>permitsUnit(user,unit));
     },
     async pauseOtherPractices(studentId,except,client){
       // The submit transaction holds the student's scoped lock. Keep the original clock and answer version.
