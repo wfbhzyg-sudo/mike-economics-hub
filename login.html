@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b2139"><meta name="description" content="使用 Mike 通用账号登录 Mike 的经济一页通，进入阅读、经济学探索与电子作业工作台。"><title>登录 · Mike 的经济一页通</title><link rel="icon" href="/assets/mike-hub-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/login.css?v=deskreturn1"><script type="module" src="/login.js?v=desk-cleanup-1221"></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b2139"><meta name="description" content="使用 Mike 通用账号登录 Mike 的经济一页通，进入阅读、经济学探索与电子作业工作台。"><title>登录 · Mike 的经济一页通</title><link rel="icon" href="/assets/mike-hub-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/site-shield.css?v=shield-1224"><link rel="stylesheet" href="/login.css?v=deskreturn1"><script type="module" src="/login.js?v=desk-cleanup-1221"></script></head>
 <body class="login-page">
 <header class="portal-title"><img src="/assets/mike-hub-mark.svg" alt="" width="32" height="32"><span>Mike 的经济一页通</span>
  <a class="board-launch" href="/board"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10m-9-9 3-3 3 2 3-4"/></svg>教室大屏</a></header>
@@ -22,9 +22,10 @@
    <p class="form-error" id="form-error" role="alert" aria-live="polite"></p>
    <button class="submit" type="submit" id="submit">登录并进入<span aria-hidden="true">↗</span></button>
   </form><div class="login-links"><a class="portal-demo-link" href="/demo/?from=portal">体验演示</a><a class="portal-demo-link" href="/brochure/">产品介绍</a></div>
-  <section id="recovery-result" hidden aria-live="polite"><h2>请保存你的恢复码</h2><p>忘记密码时需要它。请保存在自己能找到的地方。</p><code id="new-recovery-code"></code><button type="button" class="submit" id="save-code">下载恢复码</button><button type="button" class="text-button" id="finish-recovery">已保存，继续</button></section>
+  <section id="recovery-result" hidden aria-live="polite"><h2>请保存你的恢复码</h2><p>忘记密码时需要它。请保存在自己能找到的地方。</p><code id="new-recovery-code" data-allow-copy></code><button type="button" class="submit" id="save-code">下载恢复码</button><button type="button" class="text-button" id="finish-recovery">已保存，继续</button></section>
   <div class="form-bottom"><button id="register" class="text-button" type="button">首次使用 · 加入班级</button><button id="back-login" class="text-button" type="button" hidden>返回登录</button><span>Mike 通用账号 · EconQuest · 作业工作台</span></div>
  </section>
 </main>
 <script type="module" src="/companion.js?v=reply-format-1223"></script>
+<script type="module" src="/assets/site-shield.js?v=shield-1224"></script>
 </body></html>

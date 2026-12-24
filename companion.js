@@ -620,6 +620,31 @@ $('[data-action=zoom-shot]').onclick=e=>{const expanded=preview.classList.toggle
 $('[data-action=remove-shot]').onclick=()=>{captureVersion++;setScreenshot('');if(citedPaper)clearCitation();$('[type=submit]').disabled=false;status.textContent='已移除截图';};
 
 const sentPictures=new Map();
+function attachReplyCopy(el,rawContent){
+ const text=String(rawContent??'').trim();
+ const existing=el.nextElementSibling?.classList?.contains('mike-reply-tools')?el.nextElementSibling:null;
+ if(!text){existing?.remove();return;}
+ const wrap=existing||document.createElement('div');
+ wrap.className='mike-reply-tools';
+ wrap.innerHTML='<button type="button" class="mike-copy-reply" data-copy-reply>复制回复</button>';
+ const btn=wrap.firstElementChild;
+ btn.onclick=async()=>{
+  let ok=false;
+  try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);ok=true;}}catch{}
+  if(!ok){
+   globalThis.__mikeAllowCopy=true;
+   const ta=document.createElement('textarea');
+   ta.value=text;ta.setAttribute('readonly','');ta.dataset.allowCopy='';
+   ta.style.cssText='position:fixed;opacity:0;left:-9999px;top:0';
+   document.body.append(ta);ta.select();
+   try{ok=document.execCommand('copy');}catch{}
+   ta.remove();globalThis.__mikeAllowCopy=false;
+  }
+  btn.textContent=ok?'已复制':'复制失败';
+  setTimeout(()=>{if(btn.isConnected)btn.textContent='复制回复';},1500);
+ };
+ if(!existing)el.after(wrap);
+}
 function showReferences(el,refs){
   if(!Array.isArray(refs)||!refs.length)return;
   const box=document.createElement('div');
@@ -629,7 +654,8 @@ function showReferences(el,refs){
     row.textContent='参考 · Topic '+topic+' · '+label;
     box.append(row);
   }
-  el.after(box);log.scrollTop=log.scrollHeight;
+  const anchor=el.nextElementSibling?.classList?.contains('mike-reply-tools')?el.nextElementSibling:el;
+  anchor.after(box);log.scrollTop=log.scrollHeight;
 }
 function showPastMessage(m){
   const el=message(m.role,m.content);
@@ -694,7 +720,9 @@ function renderReply(el,content,streaming=false){
 function message(role,content){
  const el=document.createElement('div');el.className='mike-message '+role;
  if(role==='assistant')renderReply(el,content);else el.textContent=content;
- log.append(el);log.scrollTop=log.scrollHeight;return el;
+ log.append(el);
+ if(role==='assistant'&&content)attachReplyCopy(el,content);
+ log.scrollTop=log.scrollHeight;return el;
 }
 async function api(path,options={}){
   const response=await fetch(API+path,{...options,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,...options.headers}});
@@ -857,7 +885,7 @@ form.onsubmit=async e=>{e.preventDefault();if(controller||connection!=='ready'||
    input.value='';requestId=null;void showDrawer('memory',input);return;
  }
  requestId||=crypto.randomUUID();controller=new AbortController();const send=$('[type=submit]'),stop=$('[data-action=stop]');send.disabled=true;input.readOnly=true;stop.hidden=false;captureVersion++;$('.mike-attachments').inert=true;preview.inert=true;host.dataset.state='responding';status.textContent='Mike 正在回答…';const question=message('user',content),answer=message('assistant','');answer.setAttribute('aria-live','off');let finished=false,partial='';
- const version=scopeVersion;const complete=d=>{if(scopeVersion!==version)return;if(d.screenshotUsed && screenshot){sentPictures.set(requestId,screenshot);if(sentPictures.size>5)sentPictures.delete(sentPictures.keys().next().value);const img=document.createElement('img');img.className='mike-sent-shot';img.alt='本次提问的截图';img.src=screenshot;question.append(img);}setScreenshot('');if(citedPaper)clearCitation();renderReply(answer,d.reply);showReferences(answer,d.references);setMode(d.mode);finished=true;input.value='';requestId=null;status.textContent='回答完成';applyProfile(d.profile,true);if(d.contextUsed){const source=document.createElement('small');source.className='mike-source';source.textContent='参考：本次引用的内容';answer.after(source)}};
+ const version=scopeVersion;const complete=d=>{if(scopeVersion!==version)return;if(d.screenshotUsed && screenshot){sentPictures.set(requestId,screenshot);if(sentPictures.size>5)sentPictures.delete(sentPictures.keys().next().value);const img=document.createElement('img');img.className='mike-sent-shot';img.alt='本次提问的截图';img.src=screenshot;question.append(img);}setScreenshot('');if(citedPaper)clearCitation();renderReply(answer,d.reply);attachReplyCopy(answer,d.reply);showReferences(answer,d.references);setMode(d.mode);finished=true;input.value='';requestId=null;status.textContent='回答完成';applyProfile(d.profile,true);if(d.contextUsed){const source=document.createElement('small');source.className='mike-source';source.textContent='参考：本次引用的内容';(answer.nextElementSibling?.classList?.contains('mike-reply-tools')?answer.nextElementSibling:answer).after(source)}};
  const libraryTopic=location.hash.match(/^#library\/[a-z][a-z0-9-]*-unit-\d+\/(\d+\.\d+)(?:\/|$)/)?.[1];
  const payload={message:content,requestId,assessment:assessment(),course:pageCourse(),libraryTopic,questionId:questionPaper()?.dataset.companionQuestion||'',context:captured,...(screenshot?{screenshot}:{})};
  try{

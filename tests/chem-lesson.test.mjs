@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chemLessonFocus} from '../homework/chem-lesson-focus.js';
+import {chemLessonFocus} from '../homework-server/chem-lesson-focus.mjs';
 import {chemExpandedLessonFocus} from '../homework-server/chem-focus-data.mjs';
 import {chemLessonExamples} from '../homework-server/chem-mcq-data.mjs';
 import {topicLesson} from '../homework-server/lesson-content.mjs';

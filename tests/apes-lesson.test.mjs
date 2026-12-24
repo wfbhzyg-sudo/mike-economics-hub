@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {apesLessonFocus} from '../homework/apes-lesson-focus.js';
+import {apesLessonFocus} from '../homework-server/apes-lesson-focus.mjs';
 import {apesExpandedLessonFocus} from '../homework-server/apes-focus-data.mjs';
 import {apesLessonExamples} from '../homework-server/apes-mcq-data.mjs';
 import {topicLesson} from '../homework-server/lesson-content.mjs';

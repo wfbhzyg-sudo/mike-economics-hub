@@ -1,9 +1,9 @@
 import {topicUnitNumber} from '../homework/subject-catalog.js';
-import {lessonFocus} from '../homework/lesson-focus.js';
-import {igcseLessonFocus} from '../homework/igcse-lesson-focus.js';
-import {psychLessonFocus} from '../homework/psych-lesson-focus.js';
-import {chemLessonFocus} from '../homework/chem-lesson-focus.js';
-import {apesLessonFocus} from '../homework/apes-lesson-focus.js';
+import {lessonFocus} from './lesson-focus.mjs';
+import {igcseLessonFocus} from './igcse-lesson-focus.mjs';
+import {psychLessonFocus} from './psych-lesson-focus.mjs';
+import {chemLessonFocus} from './chem-lesson-focus.mjs';
+import {apesLessonFocus} from './apes-lesson-focus.mjs';
 
 // These are practice prompts, never assertions about the student's mistake.
 // Only the course catalog supplies names. No assignment titles or student answers.

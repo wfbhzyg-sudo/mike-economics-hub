@@ -102,7 +102,7 @@ export async function correctionBooks({user,route,method,db,files,body,req,res,j
   if(method==='POST' && ['pages','segments','recognize','return'].includes(action)) requireCorrectionSubmissionsOpen();
   const send=v=>(json(res,v),true);
   if(key==='topics'&&method==='GET'){
-    const {lessonFocus}=await import('../homework/lesson-focus.js'),topics=Object.create(null);
+    const {lessonFocus}=await import('./lesson-focus.mjs'),topics=Object.create(null);
     for(const entry of Object.keys(lessonFocus)){const [subject,topic]=entry.split(':');(topics[subject]??=[]).push(topic);}
     return send({topics});
   }

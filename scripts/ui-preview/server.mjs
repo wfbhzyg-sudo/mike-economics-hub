@@ -6,11 +6,11 @@ import {readFile} from 'node:fs/promises';
 import {extname, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildData, FIXTURE_CLASSES} from '../../tests/fixtures/learning-overview-data.js';
-import {lessonFocus} from '../../homework/lesson-focus.js';
-import {igcseLessonFocus} from '../../homework/igcse-lesson-focus.js';
-import {psychLessonFocus} from '../../homework/psych-lesson-focus.js';
-import {chemLessonFocus} from '../../homework/chem-lesson-focus.js';
-import {apesLessonFocus} from '../../homework/apes-lesson-focus.js';
+import {lessonFocus} from '../../homework-server/lesson-focus.mjs';
+import {igcseLessonFocus} from '../../homework-server/igcse-lesson-focus.mjs';
+import {psychLessonFocus} from '../../homework-server/psych-lesson-focus.mjs';
+import {chemLessonFocus} from '../../homework-server/chem-lesson-focus.mjs';
+import {apesLessonFocus} from '../../homework-server/apes-lesson-focus.mjs';
 import {topicLesson} from '../../homework-server/lesson-content.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));

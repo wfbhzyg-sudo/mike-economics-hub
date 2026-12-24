@@ -56,6 +56,8 @@ pages.add('homework/handdrawn-icons.js');
 pages.add('homework/cambridge-evidence.js');
 pages.add('homework/device-mode.js');
 pages.add('homework/device-mode.css');
+pages.add('assets/site-shield.js');
+pages.add('assets/site-shield.css');
 pages.add('teacher/homeroom-links.html');
 const compressed = new Map();
 const server = createServer(async (request, response) => {
@@ -70,6 +72,10 @@ const server = createServer(async (request, response) => {
     const pathname = decodeURIComponent(
       new URL(request.url, "http://localhost").pathname,
     );
+    if (pathname.endsWith(".map") || (/\.(?:m?js|css)$/i.test(pathname) && !pathname.startsWith("/api/") && (request.headers["sec-fetch-dest"] === "document" || request.headers["sec-fetch-mode"] === "navigate"))) {
+      response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }).end("Not Found");
+      return;
+    }
     if (pathname === "/health") {
       response
         .writeHead(200, {

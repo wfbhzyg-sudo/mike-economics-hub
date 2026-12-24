@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {lessonExamples} from '../homework-server/lesson-mcq-data.mjs';
 import {expandedLessonFocus} from '../homework-server/lesson-focus-data.mjs';
 import {focusMarkup} from '../homework/lesson-panel.js';
-import {lessonFocus} from '../homework/lesson-focus.js';
+import {lessonFocus} from '../homework-server/lesson-focus.mjs';
 import {exampleMarkup} from '../homework/lesson-examples.js';
 import {formatEconText, renderLatex} from '../homework/latex-math.js';
 

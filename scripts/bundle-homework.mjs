@@ -14,7 +14,7 @@ const lazy=new Set();
 let common='';
 const compile=()=>build({
  absWorkingDir:cwd,entryPoints:[main],outdir:'homework',chunkNames:'part-[hash]',
- bundle:true,splitting:true,metafile:true,write:false,format:'esm',target:'es2022',minify:true,charset:'utf8',
+ bundle:true,splitting:true,metafile:true,write:false,format:'esm',target:'es2022',minify:true,legalComments:'none',sourcemap:false,drop:['debugger'],charset:'utf8',
  plugins:[{name:'workspace-boundaries',setup(ctx){
   ctx.onResolve({filter:/.*/},args=>{
    if(args.kind==='entry-point')return;

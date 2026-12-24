@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lessonFocus} from '../homework/lesson-focus.js';
+import {lessonFocus} from '../homework-server/lesson-focus.mjs';
 import {expandedLessonFocus} from '../homework-server/lesson-focus-data.mjs';
 import {questionLessonReference} from '../homework-server/lesson-reference.mjs';
 import {visibleQuestions} from '../homework-server/learning.mjs';

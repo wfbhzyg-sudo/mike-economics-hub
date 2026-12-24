@@ -98,6 +98,9 @@ authorizeFile, availableClasses, availableStudents, body, db, extensionContext, 
     if(matchesETag(req.headers['if-none-match'],etag)){
       res.writeHead(304,cacheHeaders).end();return true;
     }
+    if(method==='GET'&&!(range&&range.start>0)){
+      rate(req,'file-read',420,user.id);
+    }
     if(!download && !req.headers.range && f.mime.startsWith('image/') && (thumbnail || (method==='GET' && originalTag))){
       // If thumbnail creation is busy or the input is unsupported, fall through to the original.
       const bytes=await files.imageBytes(f,originalTag,thumbnail).catch(error=>{if(!thumbnail)throw error;return null;});

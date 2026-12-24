@@ -1,0 +1,49 @@
+/* Site-wide content copy protection & zero-layout-impact dynamic watermark */
+html,
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+img,
+svg,
+canvas,
+picture,
+video,
+a {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+[contenteditable="true"],
+[data-allow-copy],
+[data-allow-copy] *,
+#new-recovery-code {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+#mike-site-watermark {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  z-index: 2147483500 !important;
+}
+
+@media print {
+  #mike-site-watermark {
+    display: none !important;
+  }
+}

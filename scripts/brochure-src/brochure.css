@@ -5,6 +5,16 @@
   font-display: swap;
 }
 
+html, body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+img, svg, canvas, a {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
 :root {
   --navy-deep: #081424;
   --navy: #0b1f3a;

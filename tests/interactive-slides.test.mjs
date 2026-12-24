@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
-import { lessonFocus } from '../homework/lesson-focus.js';
+import { lessonFocus } from '../homework-server/lesson-focus.mjs';
 import {
   INTERACTIVE_SLIDE_ROOT,
   interactiveSlideForTopic,

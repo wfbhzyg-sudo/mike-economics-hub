@@ -1,5 +1,8 @@
 import shadowCss from './widget-shadow.css';
+import { installBrochureShield } from './shield.js';
 import { initMotionEngine } from './motion-engine.js';
+
+installBrochureShield();
 import {
   mountHeroPortal,
   initHighlightsFilmstrip,

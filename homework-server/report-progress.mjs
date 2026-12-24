@@ -1,4 +1,4 @@
-import {lessonFocus} from '../homework/lesson-focus.js';
+import {lessonFocus} from './lesson-focus.mjs';
 import {categoryOf} from '../homework/assessment-category.js';
 import {classKey} from '../homework/course-scope.js';
 import {scoreBand} from '../homework/score-bands.js';

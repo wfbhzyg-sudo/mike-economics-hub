@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>AP 一页通</title>
     <link rel="icon" href="/assets/bento/favicon.svg" />
+    <link rel="stylesheet" href="/assets/site-shield.css?v=shield-1224" />
     <link rel="stylesheet" href="/assets/bento/base.css?v=52" />
   </head>
   <body class="login-page" data-bento>
@@ -114,7 +115,7 @@
             <section id="recovery-result" hidden aria-live="polite">
               <h2>请保存你的恢复码</h2>
               <p>忘记密码时需要它。请保存在自己能找到的地方。</p>
-              <code class="bigcode" id="new-recovery-code"></code
+              <code class="bigcode" id="new-recovery-code" data-allow-copy></code
               ><button type="button" class="secondary wide" id="save-code">下载恢复码</button
               ><button type="button" class="primary wide" id="finish-recovery">已保存，继续</button>
             </section>
@@ -123,5 +124,6 @@
       </main>
     </div>
     <script type="module" src="/login.js?v=bento51"></script>
+    <script type="module" src="/assets/site-shield.js?v=shield-1224"></script>
   </body>
 </html>

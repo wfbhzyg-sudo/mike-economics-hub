@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {psychLessonFocus} from '../homework/psych-lesson-focus.js';
+import {psychLessonFocus} from '../homework-server/psych-lesson-focus.mjs';
 import {psychExpandedLessonFocus} from '../homework-server/psych-focus-data.mjs';
 import {psychLessonExamples} from '../homework-server/psych-mcq-data.mjs';
 import {topicLesson} from '../homework-server/lesson-content.mjs';
