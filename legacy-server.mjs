@@ -107,7 +107,9 @@ const server = createServer(async (request, response) => {
       ? brochureMedia[pathname]
       : ["/brochure", "/brochure/"].includes(pathname)
         ? "brochure/index.html"
-        : ["/homeroom","/homeroom/"].includes(pathname) ? "assets/homeroom/index.html" :
+        : ["/login", "/login/"].includes(pathname)
+          ? "login.html"
+          : ["/homeroom","/homeroom/"].includes(pathname) ? "assets/homeroom/index.html" :
       pathname === "/"
         ? "index.html"
         : ["/homework", "/homework/"].includes(pathname)

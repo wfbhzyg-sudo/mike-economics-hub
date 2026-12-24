@@ -119,7 +119,7 @@ const server=http.createServer(async(req,res)=>{
   }
   if(path==='/health'){res.writeHead(200,{'Content-Type':'application/json'}).end('{"ok":true,"mode":"unified-portal"}');return;}
   // This header only selects the canonical URL; authentication never trusts it.
-  if(process.env.NODE_ENV==='production'&&['/','/login.html','/homework','/homework/','/teacher','/teacher/'].includes(path)&&req.headers.host!==new URL(auth.portalOrigin).host&&req.headers['x-mike-original-host']!==new URL(auth.portalOrigin).host){auth.redirect(res,auth.portalOrigin+safePath(req.url));return;}
+  if(process.env.NODE_ENV==='production'&&['/','/login','/login/','/login.html','/homework','/homework/','/teacher','/teacher/'].includes(path)&&req.headers.host!==new URL(auth.portalOrigin).host&&req.headers['x-mike-original-host']!==new URL(auth.portalOrigin).host){auth.redirect(res,auth.portalOrigin+safePath(req.url));return;}
   const outfitRequest=path==='/api/quest/companion-outfit';
   const outfitArt=/^\/quest\/textures\/companion-(?:body-anatomy|teacher-(?:mike|sida|lee)|gear-(?:hats|faces|tops|hands|pants|shoes))\.webp$/.test(path);
   if(req.method==='GET'&&(outfitRequest||outfitArt)){
@@ -173,21 +173,25 @@ const server=http.createServer(async(req,res)=>{
    '/brochure/media/econ-quest-logo-816e8870.webp':'assets/econ-quest-logo-816e8870.webp',
    '/brochure/media/nebs-competition-578851f6.webp':'assets/nebs-competition-578851f6.webp'
   };
-  if(Object.hasOwn(brochureFiles,path)){
-   const file=resolve(root,brochureFiles[path]);
-   const isMedia=path.startsWith('/brochure/media/');
+  const sendBrochure=async(relPath,privateNoStore=false)=>{
+   const file=resolve(root,relPath);
+   const isMedia=relPath!=='brochure/index.html'&&!relPath.startsWith('brochure/app.min.');
    const entry=isMedia?null:await readStaticText(file);
    const gzip=entry?.gzip&&/\bgzip\b/.test(req.headers['accept-encoding']||'');
    const bytes=gzip?entry.gzip:entry?.bytes||await readFile(file);
    if(gzip)res.setHeader('Content-Encoding','gzip');
-   if(entry)res.setHeader('Vary','Accept-Encoding');
+   if(privateNoStore)res.setHeader('Vary','Cookie, Accept-Encoding');
+   else if(entry)res.setHeader('Vary','Accept-Encoding');
    res.writeHead(200,{
     'Content-Type':types[extname(file)],
     'Content-Length':bytes.length,
-    'Cache-Control':isMedia?'public, max-age=86400':'public, max-age=300',
+    'Cache-Control':privateNoStore?'private, no-store':isMedia?'public, max-age=86400':'public, max-age=300',
     'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'self'"
    });
-   res.end(req.method==='HEAD'?undefined:bytes);return;
+   res.end(req.method==='HEAD'?undefined:bytes);
+  };
+  if(Object.hasOwn(brochureFiles,path)){
+   await sendBrochure(brochureFiles[path]);return;
   }
   const publicClassAsset=classroomAssets.has(path);
   const authStaticCode=!publicClassAsset&&/^\/(?:teacher|homework)\/[^/]+\.(?:css|js)$/.test(path);
@@ -195,7 +199,12 @@ const server=http.createServer(async(req,res)=>{
   const publicBento=path.startsWith('/assets/bento/')&&publicAssets.has(path.slice(1));
   const signed=publicClassAsset||publicBento?null:authStaticCode?await readStaticSession(req):await auth.session(req);
   const authEnd=performance.now();
-  if(signed?.role==='student' && signed.must_change_password && ['/', '/login.html', '/desk.html', '/desk-login.html', '/homework', '/homework/', '/homework/index.html', '/enter/bookself', '/enter/econquest'].includes(path) && !(path==='/' && u.searchParams.get('account')==='password')){
+  const explicitAuthEntry=['next','authorize','account','login','view'].some(k=>u.searchParams.has(k))||deskPage(u.searchParams)!==null;
+  if(path==='/'&&!signed&&!explicitAuthEntry){
+   await sendBrochure('brochure/index.html',true);return;
+  }
+  const loginPath=path==='/login'||path==='/login/';
+  if(signed?.role==='student' && signed.must_change_password && ['/', '/login', '/login/', '/login.html', '/desk.html', '/desk-login.html', '/homework', '/homework/', '/homework/index.html', '/enter/bookself', '/enter/econquest'].includes(path) && !((path==='/'||loginPath) && u.searchParams.get('account')==='password')){
     auth.redirect(res,'/?account=password');return;
   }
   if((path==='/platform'||path==='/platform/'||path.startsWith('/assets/platform/'))&&!auth.platformOwner(signed)){
@@ -209,7 +218,7 @@ const server=http.createServer(async(req,res)=>{
   }
   if(path==='/enter/bookself'||path==='/enter/econquest'){const target=new URL('/sso/start',auth.coreOrigin);const chapter=u.searchParams.get('chapter'),book=u.searchParams.get('book');const next=chapter||book?bookselfTarget(book,chapter):'/';if(path.endsWith('bookself')&&!next){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('未找到该复习章节，请返回错题集。');return;}target.searchParams.set('next',path.endsWith('econquest')?'/quest/':next);auth.redirect(res,target.href);return;}
   const notebook=notebookEnabled&&u.searchParams.get('view')!=='list';
-  let relative=path==='/'||path==='/desk.html'?(notebook?'desk.html':'index.html'):path==='/homework'||path==='/homework/'?'homework/index.html':path.slice(1);
+  let relative=path==='/'||path==='/desk.html'?(notebook?'desk.html':'index.html'):loginPath?(notebook?'desk-login.html':'login.html'):path==='/homework'||path==='/homework/'?'homework/index.html':path.slice(1);
   if(['/board','/classroom','/join'].includes(path)){
     if(path!=='/board'&&signed?.must_change_password){auth.redirect(res,'/?account=password&next='+encodeURIComponent(safePath(req.url)));return}
     if(path!=='/board'&&!signed){auth.redirect(res,'/?next='+encodeURIComponent(safePath(req.url)));return}
@@ -218,14 +227,17 @@ const server=http.createServer(async(req,res)=>{
   if(path==='/platform/'||path==='/platform')relative='assets/platform/index.html';
   if(path==='/homeroom/'||path==='/homeroom')relative='assets/homeroom/index.html';
   if(path==='/teacher'||path==='/teacher/')relative='teacher/index.html';
-  if(signed&&path==='/'&&u.searchParams.get('account')==='password')relative='login.html';
+  if(signed&&(path==='/'||loginPath)&&u.searchParams.get('account')==='password')relative='login.html';
   if(!signed){
    if(['index.html','desk.html','login.html','desk-login.html'].includes(relative))relative=notebook?'desk-login.html':'login.html';
    else if(relative==='homework/index.html'||relative==='assets/course-center/index.html'){auth.redirect(res,'/?next='+encodeURIComponent(safePath(req.url)));return;}
    else if(!publicAssets.has(relative)&&!relative.startsWith('assets/live/')){res.writeHead(401,{'Content-Type':'application/json'}).end('{"error":"请先登录"}');return;}
-  }else if((relative==='login.html'||relative==='desk-login.html')&&u.searchParams.get('account')!=='password'){auth.redirect(res,'/');return;}
+  }else if((relative==='login.html'||relative==='desk-login.html')&&u.searchParams.get('account')!=='password'){
+   const dest=u.searchParams.has('authorize')||u.searchParams.has('next')?'/?'+u.searchParams.toString():'/';
+   auth.redirect(res,dest);return;
+  }
   if(relative.startsWith('assets/bento/')&&(!bentoEnabled||relative.endsWith('.html'))){res.writeHead(404).end();return;}
-  if(bentoEnabled&&path==='/'&&!['desk','list'].includes(u.searchParams.get('view'))&&deskPage(u.searchParams)===null){
+  if(bentoEnabled&&(path==='/'||loginPath)&&!['desk','list'].includes(u.searchParams.get('view'))&&deskPage(u.searchParams)===null){
     const login=!signed||signed.must_change_password||u.searchParams.get('account')==='password';
     relative=login?'assets/bento/login.html':'assets/bento/home.html';
     res.setHeader('Cache-Control','private, no-store');

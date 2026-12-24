@@ -12,10 +12,22 @@ export function lastAssessedTopic(question) {
 export function hasPackSkill(q){
  const course=unitCourse(q.unitId)||q.course;
  if(subjectInfo(course)?.cedLetters)return validCedSkill(course,q.type,q.skill);
+ if(extraSkillPackCourses.has(course)){
+  const info=subjectInfo(course),max=info?.skills?.length||4;
+  const m=/^([1-9])(?:\.[A-G])?$/.exec(String(q.skill||'').trim().toUpperCase());
+  if(!m||Number(m[1])>max)return false;
+  return q.type!=='choice'||Boolean(info?.skills?.[Number(m[1])-1]?.choice);
+ }
  return /^[1-4](?:\.[A-D])?$/.test(String(q.skill||'').trim().toUpperCase());
 }
+const packMin=15;
 const packLimit=25;
+const frqPackLimit=5;
 const cedCourses=new Set(['psychology','environmental-science']);
+const extraSkillPackCourses=new Set(['chemistry','psychology','environmental-science']);
+export function isSkillTopicPackCourse(course){
+ return Boolean(subjectInfo(course)?.cedEdition)||extraSkillPackCourses.has(course);
+}
 export function cedLabel(q){
  if(q.cedSkillTag&&q.skill){
   const basis=q.cedSkillTag.basis;
@@ -80,8 +92,11 @@ export function buildPacks(questions,options={}){
 }
 
 // Topic MCQs use the main CED skill; original papers and FRQs keep their own grouping.
-export function assignmentPacks(questions,options){
- const {topic,course,collection}=options;
+export function assignmentPacks(questions,options={}){
+ const {topic='',course=unitCourse(questions[0]?.unitId)||'micro',collection='topic',unitLabel='Unit'}=options;
+ if(collection==='topic'&&isSkillTopicPackCourse(course)){
+  return skillTopicAssignmentPacks(questions,{...options,topic,course,collection,unitLabel});
+ }
  if(collection!=='topic'||!['micro','macro'].includes(course))return buildPacks(questions,options);
  const groups=new Map();
  const skills=choiceSkills(course);
@@ -112,11 +127,270 @@ export function assignmentPacks(questions,options){
  return packs.concat(buildPacks(questions.filter(q=>q.type==='short'),options));
 }
 
+const canPackMcqBounds=n=>(n>=packMin&&n<=packLimit)||n>=packMin*2;
+
+function balancedSlices(items,limit=packLimit){
+ if(!items.length)return [];
+ const parts=Math.ceil(items.length/limit);
+ const base=Math.floor(items.length/parts),extra=items.length%parts;
+ const out=[];
+ let start=0;
+ for(let i=0;i<parts;i++){
+  const end=start+base+(i<extra?1:0);
+  out.push(items.slice(start,end));
+  start=end;
+ }
+ return out;
+}
+
+function normalizedTopicSkill(q,course){
+ const raw=String(q.skill||'').trim().toUpperCase();
+ if(!raw)return '';
+ const info=subjectInfo(course);
+ if(info?.cedLetters){
+  if(validCedSkill(course,q.type,raw))return raw;
+  const fam=raw.split('.')[0];
+  if(validCedSkill(course,q.type,fam))return fam;
+ }
+ const m=/^([1-9])(?:\.([A-G]))?$/.exec(raw);
+ if(!m)return '';
+ const famNum=Number(m[1]),maxSkill=info?.skills?.length||9;
+ if(famNum<1||famNum>maxSkill)return '';
+ if(q.type==='choice'&&info?.skills&&!info.skills[famNum-1]?.choice)return '';
+ return m[2]?`${m[1]}.${m[2]}`:m[1];
+}
+
+function skillOrderKey(code){
+ if(!code)return '99.~';
+ const [fam,sub='']=code.split('.');
+ return fam.padStart(2,'0')+'.'+sub;
+}
+
+function sortTopicQuestions(rows,course){
+ return [...rows].sort((a,b)=>
+  skillOrderKey(normalizedTopicSkill(a,course)).localeCompare(skillOrderKey(normalizedTopicSkill(b,course)))||
+  String(a.cedPaper||a.sourceId||a.source||'').localeCompare(String(b.cedPaper||b.sourceId||b.source||''),'en',{numeric:true})||
+  (Number(a.number)||0)-(Number(b.number)||0)||
+  String(a.id).localeCompare(String(b.id),'en',{numeric:true}));
+}
+
+function groupSkillBucketsToBounds(buckets){
+ const total=buckets.reduce((sum,b)=>sum+b.items.length,0);
+ if(!buckets.length)return [];
+ if(buckets.length===1||!canPackMcqBounds(total))return [buckets.flatMap(b=>b.items)];
+
+ const validIdx=[],invalidIdx=[];
+ buckets.forEach((b,i)=>(canPackMcqBounds(b.items.length)?validIdx:invalidIdx).push(i));
+ if(!invalidIdx.length)return buckets.map(b=>b.items);
+
+ const invalidTotal=invalidIdx.reduce((sum,i)=>sum+buckets[i].items.length,0);
+ const m=buckets.length,prefix=[0];
+ for(let i=0;i<m;i++)prefix.push(prefix[i]+buckets[i].items.length);
+
+ const dp=Array(m+1).fill(null);
+ dp[0]={groups:0,pureCount:0,prev:-1};
+ for(let i=1;i<=m;i++){
+  for(let j=0;j<i;j++){
+   if(!dp[j])continue;
+   const segLen=prefix[i]-prefix[j];
+   if(!canPackMcqBounds(segLen))continue;
+   const pure=dp[j].pureCount+(i-j===1?1:0);
+   const groups=dp[j].groups+1;
+   if(!dp[i]||pure>dp[i].pureCount||(pure===dp[i].pureCount&&groups>dp[i].groups)){
+    dp[i]={groups,pureCount:pure,prev:j};
+   }
+  }
+ }
+ let bestContiguous=null;
+ if(dp[m]){
+  const parts=[];
+  for(let cur=m;cur>0;cur=dp[cur].prev)parts.push([dp[cur].prev,cur]);
+  parts.reverse();
+  bestContiguous={pureCount:dp[m].pureCount,groups:parts.map(([l,r])=>buckets.slice(l,r).flatMap(b=>b.items))};
+ }
+
+ if(validIdx.length>0&&canPackMcqBounds(invalidTotal)&&(!bestContiguous||validIdx.length>bestContiguous.pureCount)){
+  const out=[];
+  let emittedResidual=false;
+  for(let i=0;i<m;i++){
+   if(canPackMcqBounds(buckets[i].items.length))out.push(buckets[i].items);
+   else if(!emittedResidual){
+    out.push(invalidIdx.flatMap(idx=>buckets[idx].items));
+    emittedResidual=true;
+   }
+  }
+  return out;
+ }
+
+ // Host-first absorption: only override contiguous grouping when it strictly increases pure single-skill packs.
+ if(validIdx.length>=1){
+  let bestHost=-1,bestScore=-Infinity,bestProjectedPure=0;
+  for(const v of validIdx){
+   const hostLen=buckets[v].items.length,mergedLen=hostLen+invalidTotal;
+   if(!canPackMcqBounds(mergedLen))continue;
+   const projectedPure=(validIdx.length-1)+Math.max(0,Math.ceil(mergedLen/packLimit)-1);
+   const score=projectedPure*100000+(mergedLen<=packLimit?10000:0)+hostLen;
+   if(score>bestScore){bestScore=score;bestHost=v;bestProjectedPure=projectedPure;}
+  }
+  if(bestHost!==-1&&(!bestContiguous||bestProjectedPure>bestContiguous.pureCount)){
+   const out=[];
+   for(let i=0;i<m;i++){
+    if(i===bestHost){
+     out.push([...buckets[i].items,...invalidIdx.flatMap(idx=>buckets[idx].items)]);
+    }else if(canPackMcqBounds(buckets[i].items.length)){
+     out.push(buckets[i].items);
+    }
+   }
+   return out;
+  }
+ }
+
+ return bestContiguous?bestContiguous.groups:[buckets.flatMap(b=>b.items)];
+}
+
+function splitTopicMcqsBySkill(rows,course){
+ const sorted=sortTopicQuestions(rows,course);
+ const n=sorted.length;
+ if(!n)return [];
+ if(n<packMin)return [sorted];
+ if(n>packLimit&&n<packMin*2)return balancedSlices(sorted,Math.ceil(n/2));
+
+ const famMap=new Map();
+ for(const q of sorted){
+  const code=normalizedTopicSkill(q,course);
+  const fam=code?code.split('.')[0]:'';
+  if(!famMap.has(fam))famMap.set(fam,[]);
+  famMap.get(fam).push(q);
+ }
+ const famGroups=groupSkillBucketsToBounds([...famMap.entries()].map(([key,items],order)=>({key,items,order})));
+ const slices=[];
+ for(const group of famGroups){
+  const subMap=new Map();
+  for(const q of group){
+   const code=normalizedTopicSkill(q,course);
+   if(!subMap.has(code))subMap.set(code,[]);
+   subMap.get(code).push(q);
+  }
+  if(subMap.size>1){
+   const subGroups=groupSkillBucketsToBounds([...subMap.entries()].map(([key,items],order)=>({key,items,order})));
+   for(const subGroup of subGroups)slices.push(...balancedSlices(subGroup,packLimit));
+  }else{
+   slices.push(...balancedSlices(group,packLimit));
+  }
+ }
+ return slices;
+}
+
+function describeSkillSlice(items,course){
+ const codes=[],families=[];
+ for(const q of items){
+  const code=normalizedTopicSkill(q,course);
+  if(!code)continue;
+  if(!codes.includes(code))codes.push(code);
+  const fam=code.split('.')[0];
+  if(!families.includes(fam))families.push(fam);
+ }
+ codes.sort((a,b)=>skillOrderKey(a).localeCompare(skillOrderKey(b)));
+ families.sort((a,b)=>Number(a)-Number(b));
+ const skillsMeta=subjectInfo(course)?.skills||[];
+ const famNames=families.map(f=>skillsMeta[Number(f)-1]?.name).filter(Boolean);
+ if(!codes.length)return {idKey:'topic',titleSkill:'',note:'本课练习',familyCount:99,sortKey:'99.~'};
+ const useSubskills=codes.length===1||(codes.length<=3&&families.length===1)||(codes.length===2&&codes.every(c=>c.includes('.')));
+ const skillKey=useSubskills?codes.join('+'):families.join('+');
+ const detail=!useSubskills&&codes.some(c=>c.includes('.'))?`（含 ${codes.join(' / ')}）`:'';
+ return {
+  idKey:skillKey,
+  titleSkill:'Skill '+skillKey,
+  note:(famNames.join('、')||'Skill '+families.join(' / '))+detail,
+  familyCount:families.length,
+  sortKey:codes.map(skillOrderKey).join('+'),
+ };
+}
+
+function skillTopicAssignmentPacks(questions,{topic,course,unitLabel='Unit'}){
+ const canonical=canonicalQuestions(questions).filter(q=>!q.deletedAt&&q.collection!=='exam'&&!q.cedDuplicateOf&&(!q.unitId||unitCourse(q.unitId)===course));
+ const choiceRows=canonical.filter(q=>q.type==='choice'&&q.topic===topic&&(!q.cedPaper||lastAssessedTopic(q)===topic));
+ const shortRows=canonical.filter(q=>q.type==='short'&&(q.cedPaper?(q.topic===topic&&lastAssessedTopic(q)===topic):questionHasTopic(q,topic)));
+
+ // Preserve legacy untagged AP booklet fixtures where no MCQ carries a skill code yet.
+ if(cedCourses.has(course)&&choiceRows.length&&choiceRows.every(q=>!String(q.skill||'').trim())&&choiceRows.some(q=>q.assignmentPack?.id&&q.assignmentPack?.title)){
+  return legacyPacks(questions,{topic,unitLabel,collection:'topic',course});
+ }
+
+ const topicHeading=course==='psychology'&&topic==='0.1'?'Unit 0 · 研究方法':'Topic '+topic;
+ const mcqSlices=splitTopicMcqsBySkill(choiceRows,course);
+ const metaList=mcqSlices
+  .map(items=>({items,...describeSkillSlice(items,course)}))
+  .sort((a,b)=>(a.familyCount>1)-(b.familyCount>1)||a.sortKey.localeCompare(b.sortKey));
+ const keyTotals=new Map();
+ for(const m of metaList)keyTotals.set(m.idKey,(keyTotals.get(m.idKey)||0)+1);
+ const keySeen=new Map();
+ const mcqPacks=metaList.map(({items,idKey,titleSkill,note})=>{
+  const idx=(keySeen.get(idKey)||0)+1;
+  keySeen.set(idKey,idx);
+  const totalForKey=keyTotals.get(idKey)||1;
+  const pending=items.filter(q=>q.status!=='ready').length;
+  const partSuffix=totalForKey>1?` · Part ${idx}/${totalForKey}`:'';
+  return {
+   id:`mcq-skill-${idKey}-${idx}`,
+   title:`${topicHeading}${titleSkill?' · '+titleSkill:''} · MCQ${partSuffix}`,
+   note,
+   skillTopic:topic,
+   questionIds:items.map(q=>q.id),
+   count:items.length,
+   pending,
+   ready:!pending,
+  };
+ });
+
+ const byBooklet=cedCourses.has(course)&&!shortRows.some(q=>q.cedPaper)&&shortRows.length>0&&shortRows.every(q=>q.source&&q.source===shortRows[0].source);
+ const orderedShort=byBooklet
+  ?[...shortRows].sort((a,b)=>(Number(a.number)||0)-(Number(b.number)||0)||String(a.id).localeCompare(String(b.id),'en',{numeric:true}))
+  :shortRows.some(q=>q.cedPaper)
+   ?[...shortRows].sort((a,b)=>String(a.cedPaper).localeCompare(String(b.cedPaper),'en',{numeric:true})||(Number(a.number)||0)-(Number(b.number)||0)||String(a.id).localeCompare(String(b.id),'en',{numeric:true}))
+   :sortTopicQuestions(shortRows,course);
+
+ const frqSlices=balancedSlices(orderedShort,frqPackLimit);
+ const frqPacks=frqSlices.map((items,i)=>{
+  const pending=items.filter(q=>q.status!=='ready').length;
+  const partSuffix=frqSlices.length>1?` · Part ${i+1}/${frqSlices.length}`:'';
+  if(byBooklet){
+   const nums=items.map(q=>q.number).filter(Number.isInteger);
+   const range=nums.length>1?` ${Math.min(...nums)}–${Math.max(...nums)}`:'';
+   return {
+    id:`frq-${i+1}`,
+    title:`${items[0].source}${range}${partSuffix}`,
+    note:`${unitLabel} · 保留原卷共用材料`,
+    questionIds:items.map(q=>q.id),
+    count:items.length,
+    pending,
+    ready:!pending,
+   };
+  }
+  const desc=describeSkillSlice(items,course);
+  return {
+   id:`frq-${i+1}`,
+   title:`${topicHeading} · FRQ${partSuffix}`,
+   note:desc.titleSkill?`${desc.titleSkill} · ${desc.note}`:`${unitLabel} · 简答题`,
+   questionIds:items.map(q=>q.id),
+   count:items.length,
+   pending,
+   ready:!pending,
+  };
+ });
+
+ return [...mcqPacks,...frqPacks].sort((a,b)=>Number(b.ready)-Number(a.ready));
+}
+
 export function mcqPackSkill(q,skills=choiceSkills(unitCourse(q.unitId)||q.course||'micro')){
  const course=unitCourse(q.unitId)||q.course;
  if(subjectInfo(course)?.cedLetters){
   const family=String(q.skill||'').trim().split('.')[0];
   return validCedSkill(course,'choice',q.skill)&&Object.hasOwn(skills,family)?family:null;
+ }
+ if(extraSkillPackCourses.has(course)){
+  const m=/^([1-9])(?:\.[A-G])?$/.exec(String(q.skill||'').trim().toUpperCase());
+  return m&&Object.hasOwn(skills,m[1])?m[1]:null;
  }
  const m=/^(\d+)(?:\.[A-D])?$/.exec(String(q.skill||'').trim().toUpperCase());
  return m&&Object.hasOwn(skills,m[1])?m[1]:null;

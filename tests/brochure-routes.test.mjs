@@ -68,15 +68,19 @@ test('brochure, demo role picker, and all portal login/workspace surfaces mainta
   const html = await readFile(resolve(root, 'brochure/index.html'), 'utf8');
   assert.match(html, new RegExp(`${subjects.length}\\s*[门科]`));
   assert.doesNotMatch(html, /28\s*[门科]/);
-  for (const target of ['href="/"', 'href="/demo/?from=brochure"', 'href="/board"', 'href="/?view=desk"']) {
+  for (const target of ['href="/login"', 'href="/demo/?from=brochure"', 'href="/board"', 'href="/?view=desk"']) {
     assert.ok(html.includes(target), `brochure/index.html missing ${target}`);
   }
+
+  const serverCode = await readFile(resolve(root, 'unified-server.mjs'), 'utf8');
+  assert.match(serverCode, /if\(path==='\/'&&!signed&&!explicitAuthEntry\)/, 'unauthenticated root / must serve brochure');
+  assert.match(serverCode, /const loginPath=path==='\/login'\|\|path==='\/login\/'/, '/login must serve portal sign-in');
 
   const demoHtml = await readFile(resolve(root, 'demo/index.html'), 'utf8');
   const demoJs = await readFile(resolve(root, 'demo/demo.js'), 'utf8');
   assert.doesNotMatch(demoHtml, /<script(?![^>]*\bsrc=)[^>]*>/i);
   assert.ok(demoHtml.includes('href="/brochure/"'), 'demo/index.html must link back to /brochure/');
-  assert.ok(demoHtml.includes('href="/"'), 'demo/index.html must link to /');
+  assert.ok(demoHtml.includes('href="/login"'), 'demo/index.html must link to /login');
   assert.match(demoJs, /params\.get\(['"]from['"]\)\s*===\s*['"]brochure['"]/);
 
   for (const entryFile of [
