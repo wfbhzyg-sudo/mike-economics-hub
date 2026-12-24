@@ -1,3 +1,4 @@
+import {isDemo,permitsQuestion} from './demo-access.mjs';
 import {REQUESTS,separateRequests} from './lecture-requests.mjs';
 import {lectureStatistics,lectureLimits,lectureBelow,sortLectureItems} from './lecture-stats.mjs';
 import {assert} from './validation.mjs';
@@ -106,11 +107,13 @@ export async function catalog({db,user,room,library,bankOnly=false,queueOnly=fal
   const unitRows=picker?await db.getMany(documents('bank'),undefined,'library-unit'):await db.list('library-unit');
   const units=unitRows.filter(u=>validUnit(u,room,user,library)).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
   if(bankOnly){
-    const bank=units.length?(await db.query("SELECT id,data->>'unitId' AS unit,data->>'topic' AS topic,data->>'number' AS num,left(coalesce(data->>'stem',data->>'prompt',data->>'source'),70) AS title FROM "+db.table+
+    const demo=isDemo(user);
+    const records=units.length?(await db.query("SELECT id,data->>'unitId' AS unit,"+(demo?"data->'relatedTopics' AS related,":"")+"data->>'topic' AS topic,data->>'number' AS num,left(coalesce(data->>'stem',data->>'prompt',data->>'source'),70) AS title FROM "+db.table+
     " WHERE kind='library-question' AND data->>'unitId'=ANY($1) AND data->>'type'='choice' AND data->>'status'='ready'"+
     " AND data->>'questionVisualStatus' IS DISTINCT FROM 'incomplete' AND data->>'choiceMode' IS DISTINCT FROM 'multiple'"+
     " AND data->>'manualGradingRequired' IS DISTINCT FROM 'true' AND COALESCE(data->'reviewFlags','[]'::jsonb)='[]'::jsonb AND data->>'answer' ~ '^[A-E]$' AND nullif(data->>'deletedAt','') IS NULL ORDER BY data->>'unitId',data->>'topic',created,id",
     [units.map(u=>u.id)])).rows.sort((a,b)=>String(a.topic).localeCompare(String(b.topic),undefined,{numeric:true})): [];
+    const bank=demo?records.filter(q=>permitsQuestion(user,{unitId:q.unit,topic:q.topic,relatedTopics:q.related})).map(({related,...row})=>row):records;
     const practiced=await db.query(`SELECT DISTINCT data->'paper'->'lectureRef'->>'question' AS id FROM ${db.table}
       WHERE kind='live-round' AND data->>'cls'=$1 AND data->>'course'=$2
       AND created>=now()-interval '180 days' AND data->'paper'->'lectureRef'->>'source'='bank'`,[room.cls,room.course]);
@@ -267,7 +270,7 @@ export async function material({db,user,library,room},ref,c){
   if(bank){
     q=await db.get(r.question,c);
     const unit=q?.unitId&&await db.get(q.unitId,c);
-    assert(validUnit(unit,room,user,library)&&!q.deletedAt&&!q.draft&&(!r.document||q.unitId===r.document),'无权引用该题',403);
+    assert(validUnit(unit,room,user,library)&&permitsQuestion(user,q)&&!q.deletedAt&&!q.draft&&(!r.document||q.unitId===r.document),'无权引用该题',403);
     assert((await db.getMany([q.id],c,'library-question')).length,'题目来源错误',403);
     if(ref.kind==='bank'){
       assert(!ref.version||ref.version===(q.version||1),'题目已更新，请重新选择',409);

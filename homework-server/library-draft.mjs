@@ -1,3 +1,4 @@
+import {permitsQuestion} from './demo-access.mjs';
 import {assert,boundedText} from './validation.mjs';
 import {bankDraftQuestion,draftItemKey,newDraftQuestion} from '../homework/library-draft.js';
 import {unitCourse,subjectInfo,topicUnitNumber} from '../homework/subject-catalog.js';
@@ -71,7 +72,7 @@ export async function applyDraftItems(a,items,{db,client,canTeach,user,publish})
         assert(['short','choice'].includes(item.type),'请选择题型');source=newDraftQuestion(item.key,item.type);
       }else{
         const q=bank.get(item.key),unit=units.get(q?.unitId);
-        assert(unit?.type==='library-unit'&&canTeach(unit,user),'无权添加这道题或题目已移除',403);
+        assert(unit?.type==='library-unit'&&canTeach(unit,user)&&permitsQuestion(user,q),'无权添加这道题或题目已移除',403);
         validateSelection([item.key],[q]);
         assert(!item.version||Number(item.version)===Number(q.version||1),'题库已更新，请重新选择这道题',409);
         source=bankDraftQuestion(q,unit,i);

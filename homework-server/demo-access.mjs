@@ -24,3 +24,22 @@ export const inDemoClass = key => String(key).replace(/^bookself-class:/,'') ===
 export const permitsUnit = (user,unit) => !isDemo(user) || demoUnit(unit?.id);
 export const permitsDeck = (user,file) => !isDemo(user) ||
   /^assets\/interactive-slides\/micro\/(?:1\.[1-6]|2\.[1-9])\.html$/.test(file);
+
+// Some multi-unit exams are stored on the Unit 1 shelf. A shelf alone is
+// insufficient evidence of scope. Require every assessed topic to be in range.
+const demoTopic = topic => typeof topic === 'string' && /^(?:1\.[1-6]|2\.[1-9])$/.test(topic);
+export function permitsQuestion(user,q) {
+  if(!isDemo(user))return true;
+  return demoUnit(q?.unitId) && demoTopic(q.topic) &&
+    (q.relatedTopics == null || Array.isArray(q.relatedTopics) && q.relatedTopics.every(demoTopic));
+}
+export function demoQuestions(user,rows){
+  return isDemo(user)?rows.filter(q=>permitsQuestion(user,q)):rows;
+}
+// Original exam, answer and compilation PDFs may contain all six units.
+// Give the demo the same scoped question slices as the bank, never a whole paper.
+export function visibleResources(user,unit){
+  const rows=unit.resources||[];
+  return isDemo(user)?rows.filter(r=>['slides','presentation-original','pptx','textbook'].includes(r.kind)&&
+    (!r.topicId||demoTopic(r.topicId))).map(({sourceFileId,...r})=>r):rows;
+}
