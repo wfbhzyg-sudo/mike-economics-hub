@@ -21,7 +21,9 @@ async function withPDF(file,run){
 
 export async function importMap(file){
   return withPDF(file,async pdf=>{
-    const bytes=(await pdf.getAttachments())?.['response-map.json']?.content;
+    // Browser PDF.js 6 lists metadata in a Map and loads file bytes lazily.
+    const key='response-map.json',attachments=await pdf.getAttachments();
+    const bytes=attachments?.has?.(key)?await pdf.getAttachmentContent(key):attachments?.[key]?.content;
     if(!bytes||bytes.length>1400000)throw Error('没有找到答题纸坐标，请选择一期导出的原始学生卷或答题纸');
     const map=JSON.parse(new TextDecoder().decode(bytes));
     if(map?.schema!=='mike.paper/1'||!/^[A-F0-9]{16}$/.test(map.code))throw Error('答题纸模板无效');

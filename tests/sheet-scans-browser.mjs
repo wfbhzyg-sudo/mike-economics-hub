@@ -106,6 +106,15 @@ for(const engine of ['chromium','webkit']){
     await $('dialog[open] button[value=accept]').click();
     await ready();
     assert.equal(images.size,0);
+    // Exercise the actual browser PDF.js attachment API, not the server's copy.
+    await ui('[name=group]').selectOption('a');
+    await ui('[name=paper]').selectOption('old');
+    await ui('[data-old] input').setInputFiles({name:'legacy.pdf',mimeType:'application/pdf',buffer:original});
+    await ui('form button').click();await ready();
+    await ui('[data-upload]').waitFor();
+    await file('[data-upload]','student0.pdf','application/pdf',original);
+    assert.equal(images.size,3);
+    assert.equal(await ui('[data-student]').inputValue(),'s0');
     await ui('[data-close]').click();
     await $('.bank-papers-dialog [data-scans]').waitFor();
     assert.deepEqual(errors,[]);
