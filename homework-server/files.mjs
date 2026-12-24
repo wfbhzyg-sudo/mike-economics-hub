@@ -92,6 +92,16 @@ export function createFiles(store, config = {}) {
   }
   const cachedImage=imageByteCache();
   return {
+    // Private scan blobs have no generic file record or public attachment route.
+    async saveScan(key,bytes) {
+      assert(/^sheet-page-[a-f0-9-]{36}$/.test(key),'无效的答题纸标识');
+      await putBlob(key,bytes,'image/jpeg');
+    },
+    async removeScan(key) {
+      assert(/^sheet-page-[a-f0-9-]{36}$/.test(key),'无效的答题纸标识');
+      if(localDir)await fs.rm(localBlobPath(key),{force:true});
+      else await s3.send(new DeleteObjectCommand({Bucket,Key:key}));
+    },
     async saveVoice(key,owner,bytes,c) {
       const file={id:key,owner,purpose:'oral-response',mime:'audio/wav',originalMime:'audio/wav',
         originalHash:hash(bytes),size:bytes.length,originalSize:bytes.length,name:'口语作答.wav',createdAt:now(),pages:0};

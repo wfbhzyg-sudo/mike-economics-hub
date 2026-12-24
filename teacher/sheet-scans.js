@@ -1,0 +1,348 @@
+import {escapeHTML as h} from '../homework/search-text.js';
+import {confirmAction} from '../homework/workspace-dialogs.js';
+import {rectify,cropBox,W,H} from './scan-geometry.js';
+import {candidate,readSheets,importMap} from './scan-input.js';
+
+const prefix='/api/homework/sheet-scans';
+function download(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+const option=(id,label)=>`<option value="${h(id)}">${h(label)}</option>`;
+const personLabel=p=>p.n+' · '+p.name+(p.username&&p.username!==p.name?' / '+p.username:'');
+const count=b=>b.pages.filter(p=>p.approved).length;
+const pending=p=>!p.approved;
+function pageLabel(p,i,people){
+  const name=people.find(s=>s.id===p.student)?.name;
+  const state=p.state==='foreign'?'卷号不符':p.state==='corners'?'需定位':p.unmatchedTag?'名单码不符':p.approved?'已确认':'待核对';
+  return (i+1)+' · '+state+' · '+(name||'未匹配')+' · '+(p.page?'第 '+p.page+' 页':'页码待定');
+}
+export function openScans(trigger,csrf){
+  const dialog=document.createElement('dialog'),root=document.createElement('div');
+  dialog.id='sheet-review';dialog.setAttribute('aria-label','收卷核对');dialog.append(root);
+  root.className='sr-root';
+  root.innerHTML=`<header><button data-home hidden>批次列表</button><h2>收卷核对</h2><button data-close>关闭</button></header>
+    <div class="sr-message" role="status" hidden></div><div class="sr-body"></div>`;
+  const $=s=>root.querySelector(s),body=$('.sr-body');
+  const life=new AbortController();
+  let batch,library,current,aligned,photo,mode='',marks=[],generation=0,dirty=false,busy=false,upload,edits={};
+  function tell(message=''){
+    $('.sr-message').textContent=message;$('.sr-message').hidden=!message;
+  }
+  const request=async(path='',method='GET',value,signal=life.signal,guess='')=>{
+    const binary=value instanceof Blob;
+    const res=await fetch(prefix+path,{method,cache:'no-store',signal,headers:{'X-CSRF-Token':csrf,...(guess?{'X-Sheet-Candidate':encodeURIComponent(guess)}:{}),
+      'Content-Type':binary?'image/jpeg':'application/json'},body:binary?await value.arrayBuffer():JSON.stringify(value)});
+    const type=res.headers.get('content-type')||'';
+    if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||'加载失败，请重试');
+    if(type.startsWith('application/json'))return res.json();
+    if(type.startsWith('application/pdf')||type.startsWith('image/jpeg'))return res.blob();
+    throw Error('请重新登录后再试');
+  };
+  const url=()=>'/'+batch.key;
+  const pageUrl=()=>url()+'/pages/'+current.id;
+  async function run(task){
+    if(busy)return;
+    busy=true;body.inert=true;$('[data-home]').disabled=true;tell();
+    try{await task();}
+    catch(e){if(dialog.open)tell(e.message||'处理失败，请重新打开批次核对进度');}
+    finally{busy=false;body.inert=false;$('[data-home]').disabled=false;}
+  }
+  const safeLeave=async()=>!dirty||await confirmAction('本页调整还没有保存。已上传的扫描件仍保留在批次中。',{confirmLabel:'放弃调整',cancelLabel:'继续核对'});
+  function clearPage(){
+    generation++;dirty=false;current=null;mode='';
+    if(aligned)aligned.width=1;
+    aligned=photo=null;
+  }
+  async function home(){
+    if(!await safeLeave())return;
+    clearPage();batch=null;
+    $('[data-home]').hidden=true;$('h2').textContent='收卷核对';
+    body.innerHTML='<div class="sr-start"><button data-refresh>重新加载</button></div>';
+    tell('正在读取试卷与班级…');library=await request();tell();
+    const {layouts,batches,classes}=library;
+    const name=id=>classes.find(c=>c.id===id)?.name||'';
+    body.innerHTML=`<div class="sr-start">
+      <h3>新建收卷批次</h3>
+      <form><label>班级<select name="group" required>${option('','请选择班级')}${classes.map(c=>option(c.id,c.name)).join('')}</select></label>
+      <label>试卷<select name="paper">${layouts.map(l=>option(l.code,l.title+' · '+l.count+' 页 · '+l.code)).join('')}${option('old','导入原始答题纸 PDF')}</select></label>
+      <label data-old ${layouts.length?'hidden':''}>原始学生卷或答题纸<input type="file" accept="application/pdf,.pdf"></label>
+      <button class="sr-primary" type="submit">创建批次</button></form>
+      <h3>最近批次</h3>
+      ${batches.map(b=>`<button class="sr-batch" data-open="${b.key}"><span>${h(b.title)} · ${h(name(b.classId))}<small>${h(new Date(b.createdAt).toLocaleString())} · ${h(b.code)}</small></span><b>${b.confirmed} / ${b.total} 页</b></button>`).join('')||'<p>打印导出学生完整卷或答题纸后，可在这里收卷。</p>'}
+    </div>`;
+    const form=$('form'),f=form.elements;
+    body.scrollTop=0;
+    f.paper.onchange=()=>{$('[data-old]').hidden=f.paper.value!=='old';};
+    form.onsubmit=e=>{
+      e.preventDefault();
+      run(async()=>{
+        let code=f.paper.value,map,title;
+        if(code==='old'){
+          const file=$('[data-old] input').files[0];
+          if(!file)throw Error('请先选择未扫描的原始 PDF');
+          map=await importMap(file);code=map.code;title=file.name.replace(/\.pdf$/i,'');
+        }
+        const {key}=await request('','POST',{key:crypto.randomUUID(),classId:f.group.value,code,map,title});
+        await open(key);
+      });
+    };
+  }
+  async function open(key,focusId){
+    clearPage();tell('正在打开批次…');
+    const result=await request('/'+key);
+    batch=result.batch;
+    const b=batch;body.scrollTop=0;
+    $('[data-home]').hidden=false;
+    $('h2').textContent=library.classes.find(c=>c.id===b.classId)?.name+' · '+b.title;
+    body.innerHTML=`<div class="sr-tools">
+      <button data-upload class="sr-primary">批量上传</button><input data-files type="file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" multiple hidden>
+      <button data-copies ${b.registered?'':'hidden'}>按名单打印</button>
+      <button data-progress>缺页名单</button><button data-remove-batch>删除批次</button>
+    </div>
+    <div class="sr-stats"></div>
+    <section class="sr-extra" hidden></section>
+    <div class="sr-pager"><button data-prev>上一张</button><select aria-label="切换扫描件" data-choose></select><button data-next>下一张</button></div>
+    <div class="sr-work"></div>`;
+    $('[data-files]').onchange=e=>{
+      const files=Array.from(e.target.files);e.target.value='';
+      if(files.length)run(()=>ingest(files));
+    };
+    $('[data-choose]').onchange=e=>{
+      const id=e.target.value;e.target.value=current.id;
+      run(()=>select(id));
+    };
+    tell();
+    refresh();
+    const first=b.pages.find(p=>p.id===focusId)||b.pages.find(pending)||b.pages[0];
+    if(first)await select(first.id);
+  }
+  function refresh(){
+    const {pages,people,map}=batch;
+    $('.sr-stats').textContent='卷号 '+batch.code+' · 每人 '+map.pages.length+' 页 · 已确认 '+count(batch)+' / '+pages.length+' 张';
+    $('.sr-pager').hidden=!pages.length;
+    $('[data-choose]').innerHTML=pages.map((p,i)=>option(p.id,pageLabel(p,i,people))).join('');
+    if(current)$('[data-choose]').value=current.id;
+    $('[data-prev]').disabled=pages.indexOf(current)<=0;
+    $('[data-next]').disabled=pages.indexOf(current)>=pages.length-1;
+    if(!pages.length)$('.sr-work').innerHTML='<div class="sr-empty"><h3>上传答题纸照片或多页 PDF</h3><p>保留四角黑点。通用纸可按学生姓名或账号命名，重名需人工核对。</p></div>';
+  }
+  function extras(print){
+    const pane=$('.sr-extra'),{people,pages,map}=batch;
+    const cap=Math.floor(200/map.pages.length);
+    const key=print?'copies':'progress';
+    if(!pane.hidden&&pane.dataset.key===key){pane.hidden=true;return;}
+    pane.dataset.key=key;pane.hidden=false;
+    pane.innerHTML=`<div class="sr-line"><h3>${print?'按名单生成专属答题纸':'按已确认页统计'}</h3><button data-hide>收起</button></div>
+      ${print?'<p>每人一份，含姓名及本批次专属码。双面长边打印，请保留留白页。</p>':''}
+      <div class="sr-roster">${people.map((p,i)=>{
+        if(print)return `<label><input type="checkbox" value="${h(p.id)}" ${i<cap?'checked':''}>${h(personLabel(p))}</label>`;
+        const seen=new Set(pages.filter(q=>q.approved&&q.student===p.id).map(q=>q.page));
+        const missing=map.pages.filter(t=>!seen.has(t.index)).map(t=>t.index);
+        return `<div>${h(personLabel(p))}<b>${missing.length?'缺第 '+missing.join('、')+' 页':'已齐'}</b></div>`;
+      }).join('')}</div>
+      ${print?`<div class="sr-line"><button data-toggle>反选</button><button class="sr-primary" data-print>下载名单卷 PDF</button></div>`:''}`;
+  }
+  async function ingest(files){
+    if(!await safeLeave())return;
+    let ok=0,duplicates=0,blank=0,first,failures=[];
+    upload=new AbortController();
+    const signal=upload.signal;
+    $('[data-close]').textContent='停止上传';
+    try{
+      for(const [i,file] of files.entries()){
+        if(signal.aborted)break;
+        const guess=candidate(file.name,batch.people);
+        let pos=1;
+        try{
+          await readSheets(file,signal,async(blob,n,total)=>{
+            pos=n;signal.throwIfAborted();tell('第 '+(i+1)+' / '+files.length+' 份 · 第 '+n+' / '+total+' 页 · 已收 '+ok+' 张');
+            const r=await request(url()+'/pages','POST',blob,signal,guess);
+            if(r.blank)blank++;
+            else if(r.duplicate)duplicates++;
+            else{first||=r.page.id;ok++;}
+          });
+        }catch(e){if(!signal.aborted)failures.push('第 '+(i+1)+' 份从第 '+pos+' 页起未完成，'+e.message);}
+      }
+    }finally{upload=null;$('[data-close]').textContent='关闭';}
+    if(!dialog.open)return;
+    dirty=false;await open(batch.key,first||current?.id);
+    tell((signal.aborted?'上传已停止。':'')+'新增 '+ok+' 张，跳过重复 '+duplicates+' 张、留白 '+blank+' 张。'+
+      (failures.length?failures.join('。')+'。可重新上传原文件，已收页会去重。':''));
+  }
+  async function select(id){
+    if(!await safeLeave())return;
+    clearPage();current=batch.pages.find(p=>p.id===id);
+    const rev=generation;body.scrollTop=0;
+    refresh();$('.sr-extra').hidden=true;
+    $('.sr-work').innerHTML='<button data-reload>重新读取本页</button>';
+    if(!current)return;
+    const src=URL.createObjectURL(await request(pageUrl()));
+    try{
+      const image=new Image();image.src=src;await image.decode();
+      if(rev!==generation)return;
+      photo=image;aligned=current.corners?rectify(image,current.corners):null;
+      edits=structuredClone(current.adjust);review();
+    }finally{URL.revokeObjectURL(src);}
+  }
+  function review(){
+    const p=current,known=batch.people.some(s=>s.id===p.student);
+    mode='';marks=[];body.scrollTop=0;
+    const reason=p.unmatchedTag?'名单码不属于本批次，请核对批次。':
+      ({foreign:p.detected?'错卷 '+p.detected.code+' · 第 '+p.detected.index+' 页':'卷号不符或二维码损坏，请检查原卷。',corners:'未找到四角，请手动定位。',unreadable:'未读到二维码，请核对卷号和页码。'})[p.state]||
+      (p.person?'专属码匹配':p.candidate&&p.candidate===p.student?'文件名候选，请核对姓名':p.approved?'已确认':'请核对姓名和切片');
+    $('.sr-work').innerHTML=`<div class="sr-check">
+      <strong>${h(reason)}</strong><span data-name></span>
+      <label>学生<select data-student ${p.person?'disabled':''}>${option('','请选择学生')}${batch.people.map(s=>option(s.id,personLabel(s))).join('')}</select></label>
+      <label>答题纸页码<select data-index ${p.index?'disabled':''}>${option(0,'请选择页码')}${batch.map.pages.map(t=>option(t.index,'第 '+t.index+' 页 · '+(t.type==='choice'?'选择题':'简答题'))).join('')}</select></label>
+      <label class="sr-manual" ${p.state==='unreadable'?'':'hidden'}><input type="checkbox" data-manual>已核对原卷号与页码</label>
+      <div class="sr-line"><button data-original>查看原页</button><button data-align>手动定位</button></div>
+      <button data-delete>移除本页</button></div>
+      <div class="sr-preview"></div>
+      <footer><button data-save>${p.approved?'撤销确认':'保存待核对'}</button><button data-accept class="sr-primary">确认本页</button></footer>`;
+    $('[data-student]').value=known?p.student:'';
+    $('[data-index]').value=String(p.page);
+    $('[data-index]').onchange=()=>{dirty=true;edits={};showCrops();};
+    $('[data-student]').onchange=()=>{dirty=true;validate();};
+    $('[data-manual]').onchange=validate;
+    showCrops();
+  }
+  function validate(){
+    const student=$('[data-student]').value,index=Number($('[data-index]').value);
+    const matched=batch.people.find(s=>s.id===student);
+    $('[data-name]').textContent=matched?personLabel(matched):'';
+    $('[data-name]').hidden=!matched||!student;
+    const conflict=batch.pages.some(p=>p!==current&&p.approved&&p.student===student&&p.page===index);
+    $('[data-accept]').disabled=!!mode||!student||!index||!aligned||current.state==='foreign'||current.unmatchedTag||
+      current.state==='unreadable'&&!$('[data-manual]').checked||conflict;
+    $('[data-accept]').textContent=conflict?'该页已确认':current.approved?'更新确认':'确认本页';
+    $('[data-save]').disabled=!!mode||!!current.person&&!student;
+  }
+  function slice(el,box){
+    const canvas=document.createElement('canvas');
+    const [x,y,w,h]=box,sx=aligned.width/W,sy=aligned.height/H;
+    canvas.width=Math.round(w*sx);canvas.height=Math.round(h*sy);
+    canvas.getContext('2d').drawImage(aligned,x*sx,y*sy,w*sx,h*sy,0,0,canvas.width,canvas.height);
+    el.replaceChildren(canvas);
+  }
+  function showCrops(){
+    mode='';validate();
+    const area=$('.sr-preview'),layout=batch.map.pages[Number($('[data-index]').value)-1];
+    area.scrollTop=0;
+    if(!aligned||!layout||current.state==='foreign'||current.unmatchedTag){area.replaceChildren(photo);return;}
+    area.innerHTML=`<div class="sr-id"></div><div class="${layout.type==='choice'&&layout.regions.length>8?'sr-grid':''}">${layout.regions.map((r,i)=>`<article data-r="${i}">
+      <div class="sr-line"><b>第 ${r.number} 题${r.continued?'（续）':''}</b><button data-adjust>调整范围</button></div>
+      <div class="sr-cut"></div><div class="sr-adjust" hidden><button data-delta="0,2">上扩</button><button data-delta="0,-2">上收</button><button data-delta="1,2">下扩</button><button data-delta="1,-2">下收</button><button data-reset>还原</button></div>
+      </article>`).join('')}</div>`;
+    slice($('.sr-id'),[38,38,W-76,65]);
+    for(const [i,r] of layout.regions.entries())slice(area.querySelector('[data-r="'+i+'"] .sr-cut'),cropBox(r,edits[i]));
+  }
+  function original(align){
+    marks=[];mode=align?'align':'original';validate();
+    const area=$('.sr-preview');area.scrollTop=0;
+    area.innerHTML=`<div class="sr-line"><b>${align?'按印刷方向点击四角黑点中心':'原始扫描件'}</b><button data-return>返回切片</button></div>
+      <div class="sr-mark"></div>${align?'<div class="sr-line"><button data-undo>撤回</button><span data-step>第 1 点 · 左上</span><button data-locate disabled>应用定位</button></div>':''}`;
+    const pad=$('.sr-mark');pad.append(photo);
+    if(!align)return;
+    function paint(){
+      pad.querySelectorAll('i').forEach(e=>e.remove());
+      marks.forEach(([x,y],i)=>{
+        const dot=document.createElement('i');dot.textContent=i+1;dot.style.left=x*100+'%';dot.style.top=y*100+'%';pad.append(dot);
+      });
+      $('[data-step]').textContent=['第 1 点 · 左上','第 2 点 · 右上','第 3 点 · 右下','第 4 点 · 左下','请核对'][marks.length];
+      $('[data-locate]').disabled=marks.length!==4;
+    }
+    pad.onclick=e=>{
+      if(marks.length===4)return;
+      const r=photo.getBoundingClientRect();
+      marks.push([(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]);paint();
+    };
+    $('[data-undo]').onclick=()=>{marks.pop();paint();};
+  }
+  async function update(method,data){
+    const result=await request(pageUrl(),method,{...data,revision:current.revision});
+    if(result.version!==batch.version+1){dirty=false;await open(batch.key,current.id);tell('批次同时有更新，已回读最新状态');return;}
+    batch.version=result.version;dirty=false;
+    if(result.deleted){
+      batch.pages.splice(batch.pages.indexOf(current),1);clearPage();refresh();
+      const next=batch.pages.find(pending)||batch.pages[0];if(next)await select(next.id);
+      tell('已移除本页');return;
+    }
+    Object.assign(current,result.page);refresh();
+    if(data.corners){aligned=rectify(photo,current.corners);edits={};}
+    if(current.approved){
+      const start=batch.pages.indexOf(current)+1;
+      const next=batch.pages.slice(start).concat(batch.pages.slice(0,start)).find(pending);
+      if(next)await select(next.id);else review();
+      tell('已确认 '+count(batch)+' / '+batch.pages.length+' 张');
+    }else{review();tell(data.corners?'已重新定位，请核对切片':'已保存为待核对');}
+  }
+  root.addEventListener('click',e=>{
+    const btn=e.target.closest('button');
+    if(!btn||btn.type==='submit'&&btn.form)return;
+    const a=btn.dataset;
+    if('close'in a){void close();return;}
+    if('upload'in a){$('[data-files]').click();return;}
+    if('undo'in a)return;
+    run(async()=>{
+      if('home'in a||'refresh'in a)return home();
+      if(a.open)return open(a.open);
+      if('reload'in a)return open(batch.key,current?.id);
+      if('copies'in a||'progress'in a)return extras('copies'in a);
+      if('hide'in a){$('.sr-extra').hidden=true;return;}
+      if('toggle'in a){for(const box of root.querySelectorAll('.sr-roster input'))box.checked=!box.checked;return;}
+      if('print'in a){
+        const ids=Array.from(root.querySelectorAll('.sr-roster input:checked'),el=>el.value);
+        if(!ids.length)throw Error('请先选择学生');
+        tell('正在生成名单卷…');
+        const blob=await request(url()+'/copies','POST',{ids});
+        download(blob,'名单答题纸-'+batch.code+'.pdf');tell('已生成 '+ids.length+' 份，请双面长边打印');return;
+      }
+      if('removeBatch'in a){
+        if(await confirmAction('删除本批次的全部扫描件和核对记录？此操作无法撤销。',{confirmLabel:'删除批次'})){
+          await request(url(),'DELETE',{version:batch.version});dirty=false;await home();
+        }
+        return;
+      }
+      if('prev'in a||'next'in a)return select(batch.pages[batch.pages.indexOf(current)+('prev'in a?-1:1)].id);
+      if('delete'in a){
+        if(await confirmAction('移除本张扫描件及核对记录？',{confirmLabel:'移除本页'}))return update('DELETE',{});
+        return;
+      }
+      if('original'in a||'align'in a)return original('align'in a);
+      if('return'in a)return showCrops();
+      if('locate'in a)return update('PATCH',{corners:marks});
+      if('save'in a||'accept'in a)return update('PATCH',{index:Number($('[data-index]').value),
+        person:$('[data-student]').value,approve:'accept'in a,manual:$('[data-manual]').checked,adjust:edits});
+      const article=btn.closest('article');
+      if(!article)return;
+      const i=article.dataset.r;
+      if('adjust'in a){
+        const el=article.querySelector('.sr-adjust');el.hidden=!el.hidden;
+        btn.textContent=el.hidden?'调整范围':'收起';return;
+      }
+      const r=batch.map.pages[Number($('[data-index]').value)-1].regions[i],delta=[...(edits[i]||[0,0])];
+      if(a.delta){
+        const [k,n]=a.delta.split(',').map(Number);delta[k]+=n;
+        const [,y,,height]=cropBox(r,delta);
+        if(Math.abs(delta[k])>24||height<10||y<100||y+height>H-25)throw Error('已到调整边界');
+        edits[i]=delta;
+      }else delete edits[i];
+      dirty=true;slice(article.querySelector('.sr-cut'),cropBox(r,edits[i]));
+    });
+  });
+  async function close(){
+    if(upload){upload.abort();return;}
+    if(busy){tell('正在处理，请稍候');return;}
+    if(await safeLeave())dialog.close();
+  }
+  const routeLeave=()=>dialog.close();
+  dialog.oncancel=e=>{e.preventDefault();void close();};
+  dialog.onclose=()=>{
+    window.removeEventListener('hashchange',routeLeave);
+    life.abort();upload?.abort();clearPage();dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});
+  };
+  document.body.append(dialog);dialog.showModal();window.addEventListener('hashchange',routeLeave);
+  void run(home);
+}

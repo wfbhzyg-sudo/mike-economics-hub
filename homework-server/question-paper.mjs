@@ -57,7 +57,7 @@ function referenceRows(questions) {
   });
 }
 
-export async function questionPaperPDF({paper, questions = [], readAttachment, answerKey, readAnswerAttachment}) {
+export async function questionPaperPDF({paper, questions = [], readAttachment, answerKey, readAnswerAttachment, onResponseMap}) {
   const references = answerKey ? referenceRows(questions) : [];
   const rows = publicRows(questions);
   const used = new Set(rows.flatMap(q => q.images));
@@ -261,7 +261,7 @@ export async function questionPaperPDF({paper, questions = [], readAttachment, a
     return mime==='image/jpeg' ? await doc.embedJpg(bytes) : await doc.embedPng(mime==='image/png'?bytes:await (await import('sharp')).default(bytes).png().toBuffer());
   }
   const bookletPages=doc.getPageCount();
-  await kit?.finish();
+  const responseMap=await kit?.finish();
   const pages = doc.getPages(), total = pages.length, generated = new Set(numbered);
   pages.forEach((p,index) => {
     if(!generated.has(p)) return;
@@ -270,5 +270,7 @@ export async function questionPaperPDF({paper, questions = [], readAttachment, a
     p.drawText(print ? print.code+(answerKey?'  /  TEACHER':'  /  PAPER') : 'Mike 经济一页通',{x:M,y:20,size:8,font:print?small:font,color:muted});
     p.drawText(text,{x:W-M-small.widthOfTextAtSize(text,9),y:20,size:9,font:small,color:muted});
   });
-  return Buffer.from(await doc.save());
+  const bytes=Buffer.from(await doc.save());
+  if(responseMap?.pages.length)await onResponseMap?.(responseMap);
+  return bytes;
 }

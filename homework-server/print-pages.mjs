@@ -100,16 +100,18 @@ export function printPages(doc, spec, {font,small,measure}) {
     text(en?'Score':'教师评分',R-166,743,11);line(R-108,745,R);
     return 0;
   }
-  function marks(index){
+  function marks(index,person){
     const anchors=[[26,26],[W-26,26],[26,H-26],[W-26,H-26]];
     anchors.forEach(([x,y])=>rect(x-4,y-4,8,8,ink));
-    if(spec.qr){
+    function symbol(value,left){
       const qr=qrCode(0,'M');
-      qr.addData('MP1:'+code+':'+index);qr.make();
+      qr.addData(value);qr.make();
       const n=qr.getModuleCount(), path=[];
       for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))path.push('M'+x+' '+y+'h1v1h-1z');
-      page.drawSvgPath(path.join(''),{x:R-43,y:H-45,scale:43/n,color:ink});
+      page.drawSvgPath(path.join(''),{x:left,y:H-45,scale:43/n,color:ink});
     }
+    if(spec.qr||person)symbol('MP1:'+code+':'+index,R-43);
+    if(person)symbol('MS1:'+person.tag,R-103);
     return anchors;
   }
   function choicePage(sheet,entry){
@@ -168,23 +170,27 @@ export function printPages(doc, spec, {font,small,measure}) {
     page=doc.addPage([W,H]);
     centered(en?'Intentionally blank / Duplex printing':'双面打印留白页，请勿作答',H/2,11);
   }
-  async function finish(){
+  async function finish(copies=[null]){
     if(hasSheets){
+      for(const person of copies){
       pad();
       sheets.forEach((sheet,i)=>{
         page=doc.addPage([W,H]);
-        const entry={index:i+1,pdfPage:doc.getPageCount(),type:sheet.type,anchors:marks(i+1),regions:[]};
-        manifest.pages.push(entry);
-        text(title,L,57,13,ink,span-72);
+        const entry={index:i+1,pdfPage:doc.getPageCount(),type:sheet.type,anchors:marks(i+1,person),regions:[]};
+        if(!person)manifest.pages.push(entry);
+        text(title,L,57,13,ink,person?span-120:span-72);
         text(code+'     /     '+(en?'Sheet ':'答题纸 ')+(i+1)+' / '+sheets.length,L,76,10,secondary);
         identity(94);
+        if(person)text(person.label,L+44,93,11,ink,109);
         if(sheet.type==='choice')choicePage(sheet,entry);else writtenPage(sheet,entry);
         line(L,795,R);text(subject,L,812,9,secondary,span-180);
         text(code+'    '+(i+1)+' / '+sheets.length,R-134,812,9,secondary);
       });
-      await doc.attach(Buffer.from(JSON.stringify(manifest)),'response-map.json',{mimeType:'application/json'});
+      }
+      if(manifest.pages.length)await doc.attach(Buffer.from(JSON.stringify(manifest)),'response-map.json',{mimeType:'application/json'});
     }
     pad();
+    return manifest;
   }
   return {front,finish};
 }

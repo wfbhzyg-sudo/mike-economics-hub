@@ -1,0 +1,233 @@
+import {hash,id,now} from './store.mjs';
+import {assert,requireTeacher,text} from './validation.mjs';
+import {isDemo} from './demo-access.mjs';
+import {classKey} from '../homework/course-scope.js';
+import {W,H,validCorners,cropBox} from '../teacher/scan-geometry.js';
+
+const layoutId=(owner,code)=>'sheet-layout:'+hash(JSON.stringify([owner,code]));
+const batchId=(owner,key)=>'sheet-batch:'+hash(JSON.stringify([owner,key]));
+const uuid=value=>typeof value==='string'&&/^[a-f0-9-]{36}$/.test(value);
+const validCode=code=>typeof code==='string'&&/^[A-F0-9]{16}$/.test(code);
+const meta=b=>({id:'sheet-head:'+b.id,key:b.key,owner:b.owner,code:b.code,classId:b.classId,
+  title:b.title,createdAt:b.createdAt,total:b.pages.length,confirmed:b.pages.filter(p=>p.approved).length});
+
+export async function rememberLayout(db,user,spec,map){
+  if(user.role!=='teacher'||isDemo(user))return;
+  const owner=user.id,code=spec.code,key=layoutId(owner,code);
+  if(await db.get('header:'+key))return;
+  await db.tx(async c=>{
+    await db.put('sheet-layout',{id:key,owner,code,spec,map},c);
+    await db.put('sheet-layout-header',{id:'header:'+key,owner,code,title:spec.title,count:map.pages.length,createdAt:now()},c);
+  },key);
+}
+
+// Earlier PDFs carried the template, but no server-side registry. A local legacy
+// import can supply crop coordinates only, never bank permissions or a grading key.
+function legacyMap(raw){
+  assert(raw?.schema==='mike.paper/1'&&validCode(raw.code)&&raw.width===W&&raw.height===H&&
+    raw.origin==='top-left'&&raw.units==='pt'&&Array.isArray(raw.pages)&&raw.pages.length&&raw.pages.length<=1000,'请使用原始学生卷或答题纸 PDF');
+  let count=0;
+  const pages=raw.pages.map((p,i)=>{
+    assert(p?.index===i+1&&['choice','written'].includes(p.type)&&Array.isArray(p.regions)&&p.regions.length&&p.regions.length<=60,'答题纸页序无效');
+    const regions=p.regions.map(r=>{
+      assert(++count<=1000&&Number.isInteger(r?.number)&&r.number>0&&r.number<=500&&
+        typeof r.ref==='string'&&/^[a-f0-9]{24}$/.test(r.ref)&&Array.isArray(r.box)&&r.box.length===4&&r.box.every(Number.isFinite),'题号或区域无效');
+      const [x,y,w,h]=r.box;
+      assert(x>=20&&x+w<=W-20&&y>=100&&y+h<=H-30&&w>20&&h>10,'题目区域超出纸面');
+      return {number:r.number,ref:r.ref,box:r.box,continued:r.continued===true};
+    });
+    return {index:i+1,type:p.type,regions};
+  });
+  return {schema:raw.schema,code:raw.code,width:W,height:H,units:'pt',origin:'top-left',pages};
+}
+
+function checkReview(b,p,input,members){
+  const {index,person,adjust={},approve}=input;
+  assert(typeof approve==='boolean'&&typeof person==='string'&&(!person||members.has(person)),'请核对本班学生');
+  assert(Number.isInteger(index)&&index>=0&&index<=b.map.pages.length,'页码无效');
+  assert(!p.index||index===p.index,'请按识别页码核对',409);
+  assert(!p.person||person===p.person,'专属码与学生不一致，请核对原页',409);
+  assert(adjust&&typeof adjust==='object'&&!Array.isArray(adjust),'切片调整无效');
+  const regions=b.map.pages[index-1]?.regions;
+  const changes={};
+  for(const [i,delta] of Object.entries(adjust)){
+    const r=regions?.[i];
+    assert(/^(0|[1-9]\d*)$/.test(i)&&r?.box&&Array.isArray(delta)&&delta.length===2&&
+      delta.every(x=>Number.isInteger(x)&&Math.abs(x)<=24),'切片范围无效');
+    const [,y,,h]=cropBox(r,delta);
+    assert(y>=100&&y+h<=H-25&&h>=10,'切片范围超出作答区');
+    changes[i]=delta;
+  }
+  if(approve){
+    assert(index&&person&&validCorners(p.corners)&&p.state!=='foreign'&&!p.unmatchedTag,'请先核对卷号、学生及四角');
+    assert(p.state==='read'||input.manual===true,'请人工核对原卷号与页码');
+    assert(!b.pages.some(other=>other!==p&&other.approved&&other.student===person&&other.page===index),
+      '这名学生的该页已核对，请先撤销原页确认',409);
+  }
+  Object.assign(p,{student:person,page:index,adjust:changes,approved:approve,checkedAt:approve?now():null});
+}
+
+// Read-only contract for later grading. Incomplete sets are deliberately excluded.
+export function confirmedSlices(batch,student){
+  const pages=batch.map.pages.map(template=>batch.pages.find(p=>p.student===student&&p.page===template.index&&p.approved));
+  if(!student||pages.some(p=>!p))return [];
+  return pages.flatMap((page,i)=>batch.map.pages[i].regions.map((r,j)=>({
+    source:page.id,code:batch.code,revision:page.revision,index:i+1,corners:page.corners,
+    ref:r.ref,number:r.number,continued:!!r.continued,box:cropBox(r,page.adjust[j]),areas:r.areas,bubbles:r.bubbles
+  })));
+}
+
+async function printNames(spec,people){
+  const {PDFDocument,StandardFonts}=await import('pdf-lib');
+  const {embedPaperFont}=await import('./paper-font.mjs');
+  const {printPages}=await import('./print-pages.mjs');
+  const doc=await PDFDocument.create(),small=await doc.embedFont(StandardFonts.Helvetica);
+  const font=await embedPaperFont(doc,[spec.title,spec.subject,...people.map(p=>p.label)]);
+  const measure=(s,size)=>(s.match(/[ -~]+|[^ -~]+/gu)||[]).reduce((w,r)=>w+(/^[ -~]/.test(r)?small:font).widthOfTextAtSize(r,size),0);
+  await printPages(doc,{...spec,format:'sheets',duplex:true},{font,small,measure}).finish(people);
+  return Buffer.from(await doc.save());
+}
+
+let printing=0;
+export async function scanRoutes({db,files,user,req,res,route,method,respond,body,rate,availableClasses,availableStudents}){
+  requireTeacher(user);
+  assert(!isDemo(user),'体验账号不开放真实答题纸收取',403);
+  const [,key,action,pageId]=route,owner=user.id;
+  const classes=(await availableClasses()).filter(c=>!c.archived);
+  const ownsClass=k=>classes.some(c=>classKey(c.id)===k);
+  const members=async k=>new Map((await availableStudents()).filter(s=>s.classIds?.some(v=>classKey(v)===k)).map(s=>[s.id,s]));
+  if(!key&&method==='GET'){
+    const [layouts,batches]=await Promise.all([db.find('sheet-layout-header',{owner}),db.find('sheet-batch-header',{owner})]);
+    return respond({layouts:layouts.map(({code,title,count})=>({code,title,count})),
+      batches:batches.filter(b=>ownsClass(b.classId)),classes:classes.map(c=>({id:classKey(c.id),name:c.name}))});
+  }
+  if(!key&&method==='POST'){
+    rate(req,'scan-create',60,owner);
+    const input=await body(req,1500000),k=classKey(input.classId);
+    assert(ownsClass(k),'班级不可用',403);
+    assert(uuid(input.key)&&validCode(input.code),'批次或卷号无效');
+    const layout=await db.get(layoutId(owner,input.code));
+    const map=layout?.map||legacyMap(input.map);
+    assert(map.code===input.code,'模板卷号不一致');
+    const roster=await members(k);
+    assert(roster.size,'该班还没有可匹配的学生');
+    const people=[...roster.keys()].map((id,i)=>({id,tag:hash([owner,input.key,id].join('|')).slice(0,16),n:i+1}));
+    const record={id:batchId(owner,input.key),key:input.key,owner,classId:k,people,code:input.code,map,
+      title:layout?.spec.title||text(input.title,120)||'导入答题纸',registered:!!layout,pages:[],createdAt:now(),version:1};
+    await db.tx(async c=>{
+      const old=await db.get(record.id,c);
+      if(old){assert(old.code===record.code&&old.classId===k,'请重新创建批次',409);return;}
+      await db.put('sheet-batch',record,c);
+      await db.put('sheet-batch-header',meta(record),c);
+    },record.id);
+    return respond({key:record.key});
+  }
+  assert(uuid(key),'批次不存在',404);
+  const bid=batchId(owner,key);
+  const read=async c=>{
+    const b=await db.get(bid,c);
+    assert(b&&b.owner===owner&&ownsClass(b.classId),'批次不存在或班级权限已变化',404);
+    return b;
+  };
+  const batch=await read();
+  const update=fn=>db.tx(async c=>{
+    const b=await read(c),result=fn(b);
+    b.version++;
+    await db.put('sheet-batch',b,c);
+    await db.put('sheet-batch-header',meta(b),c);
+    return {version:b.version,...result};
+  },bid);
+  if(!action&&method==='GET'){
+    const students=await members(batch.classId);
+    const people=batch.people.flatMap(({id,n})=>{
+      const s=students.get(id);return s?[{id,n,name:s.name,username:s.username}]:[];
+    });
+    return respond({batch:{...batch,people}});
+  }
+  if(!action&&method==='DELETE'){
+    const input=await body(req);
+    await db.tx(async c=>{
+      const b=await read(c);assert(b.version===batch.version&&b.version===input.version,'批次已更新，请刷新后再删除',409);
+      await db.remove(meta(b).id,c);await db.remove(bid,c);
+    },bid);
+    for(let i=0;i<batch.pages.length;i+=5)
+      await Promise.all(batch.pages.slice(i,i+5).map(p=>files.removeScan(p.id)));
+    return respond({deleted:true});
+  }
+  if(action==='copies'&&method==='POST'){
+    rate(req,'scan-print',20,owner);
+    const students=await members(batch.classId),layout=await db.get(layoutId(owner,batch.code));
+    assert(batch.registered&&layout,'旧模板请使用原通用答题纸');
+    const {ids}=await body(req);
+    assert(Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length&&ids.length*batch.map.pages.length<=200,'每次可生成最多 200 页，请分组打印');
+    const selected=batch.people.filter(p=>ids.includes(p.id)&&students.has(p.id));
+    assert(selected.length===ids.length,'学生名单有变，请重新核对',409);
+    assert(printing<2,'正在打印，请稍后重试',503);printing++;
+    try{
+      const bytes=await printNames(layout.spec,selected.map(p=>({tag:p.tag,label:p.n+' '+students.get(p.id).name})));
+      res.writeHead(200,{'Cache-Control':'private, no-store','Content-Type':'application/pdf','Content-Disposition':'attachment; filename="class-sheets.pdf"'}).end(bytes);
+      return true;
+    }finally{printing--;}
+  }
+  if(action==='pages'&&!pageId&&method==='POST'){
+    rate(req,'scan-upload',500,owner);
+    const {readBody}=await import('./files.mjs');
+    const {analyzeScan}=await import('./scan-recognition.mjs');
+    const bytes=await readBody(req,5*1024*1024),digest=hash(bytes);
+    const existing=batch.pages.find(p=>p.digest===digest);
+    if(existing)return respond({duplicate:true,page:existing,version:batch.version});
+    assert(batch.pages.length<500,'每个批次最多 500 页');
+    const result=await analyzeScan(bytes,batch);
+    if(result.blank)return respond({blank:true});
+    const guess=batch.people.find(p=>encodeURIComponent(p.id)===req.headers?.['x-sheet-candidate'])?.id;
+    const candidate=!result.person&&!result.unmatchedTag&&batch.people.some(p=>p.id===guess)?guess:'';
+    const page={id:'sheet-page-'+id(),digest,...result,page:result.index||0,student:result.person||candidate,candidate,adjust:{},approved:false,revision:1};
+    await files.saveScan(page.id,bytes);
+    let value;
+    try{
+      value=await update(b=>{
+        const previous=b.pages.find(p=>p.digest===digest);
+        if(previous)return {duplicate:true,page:previous};
+        assert(b.pages.length<500,'每个批次最多 500 页');
+        b.pages.push(page);return {page};
+      });
+    }catch(e){
+      const saved=await db.get(bid);
+      if(!saved?.pages.some(p=>p.id===page.id))await files.removeScan(page.id);
+      throw e;
+    }
+    if(value.duplicate)await files.removeScan(page.id);
+    return respond(value);
+  }
+  const row=batch.pages.find(p=>p.id===pageId);
+  assert(action==='pages'&&row,'找不到本页',404);
+  const bytes=async()=>Buffer.from(await (await files.read({id:row.id})).transformToByteArray());
+  if(method==='GET'){
+    const image=await bytes();
+    res.writeHead(200,{'Cache-Control':'private, no-store','Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff'}).end(image);
+    return true;
+  }
+  assert(method==='PATCH'||method==='DELETE','操作无效',405);
+  const input=await body(req,16000);
+  if(input.corners)rate(req,'scan-align',300,owner);
+  const review=method==='PATCH'&&!input.corners;
+  const students=review?await members(batch.classId):null;
+  const eligible=review?new Set(batch.people.filter(p=>students.has(p.id)).map(p=>p.id)):null;
+  const result=input.corners&&method==='PATCH'?
+    await (await import('./scan-recognition.mjs')).analyzeScan(await bytes(),batch,input.corners):null;
+  const value=await update(b=>{
+    const p=b.pages.find(v=>v.id===row.id);
+    assert(p&&p.revision===input.revision,'该页已更新，请重新打开批次',409);
+    if(method==='DELETE'){b.pages.splice(b.pages.indexOf(p),1);return {deleted:true};}
+    if(result){
+      assert(!p.unmatchedTag||result.person,'名单码与当前批次不一致');
+      assert(p.state!=='read'||result.index===p.index&&(!p.person||result.person===p.person),'重新定位后识别码丢失，请重新标记');
+      assert(p.state!=='foreign'||result.state==='read','请移除错卷或重新准确定位');
+      Object.assign(p,result,{page:result.index||0,student:result.person||p.candidate||'',adjust:{},approved:false,checkedAt:null});
+    }else checkReview(b,p,input,eligible);
+    p.revision++;
+    return {page:p};
+  });
+  if(value.deleted)await files.removeScan(row.id);
+  return respond(value);
+}
