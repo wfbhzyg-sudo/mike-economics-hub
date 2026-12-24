@@ -310,17 +310,15 @@ export function initHighlightsFilmstrip(scrollToElement) {
   const dots = [...dotsWrap.querySelectorAll('.film-dot')];
 
   function getOffsets() {
-    const gap = parseFloat(getComputedStyle(track).gap) || 22;
-    let x = 0;
-    return cards.map((card) => {
-      const pos = -x;
-      x += card.offsetWidth + gap;
-      return pos;
-    });
+    const vw = viewport.clientWidth;
+    return cards.map((card) => Math.round((vw - card.offsetWidth) / 2 - card.offsetLeft));
   }
 
   function updateUI(restartFill = false) {
-    cards.forEach((c, i) => c.classList.toggle('is-playing', playing && visible && i === activeIndex));
+    cards.forEach((c, i) => {
+      c.classList.toggle('is-active', i === activeIndex);
+      c.classList.toggle('is-playing', playing && visible && i === activeIndex);
+    });
     dots.forEach((d, i) => {
       const on = i === activeIndex;
       if (on && restartFill) {
@@ -331,6 +329,8 @@ export function initHighlightsFilmstrip(scrollToElement) {
       d.classList.toggle('paused', !playing || !visible);
       d.setAttribute('aria-selected', String(on));
     });
+    if (prevBtn) prevBtn.disabled = activeIndex === 0;
+    if (nextBtn) nextBtn.disabled = activeIndex === cards.length - 1;
     playBtn.classList.toggle('is-paused', !playing);
     playBtn.setAttribute('aria-pressed', String(!playing));
     playBtn.setAttribute('aria-label', playing ? '暂停自动轮播' : '恢复自动轮播');
@@ -396,6 +396,8 @@ export function initHighlightsFilmstrip(scrollToElement) {
     drag = {
       id: e.pointerId,
       startX: e.clientX,
+      moved: false,
+      clickedCard: e.target.closest('.film-card'),
       startTrackX: spring.value,
       history: [{ x: e.clientX, t: performance.now() }],
     };
@@ -407,10 +409,12 @@ export function initHighlightsFilmstrip(scrollToElement) {
   viewport.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.startX;
+    if (Math.abs(dx) > 6) drag.moved = true;
     const offsets = getOffsets();
-    const minX = offsets[offsets.length - 1] || 0;
+    const maxX = offsets[0] ?? 0;
+    const minX = offsets[offsets.length - 1] ?? 0;
     let next = drag.startTrackX + dx;
-    if (next > 0) next = rubberband(next, viewport.clientWidth * 0.5);
+    if (next > maxX) next = maxX + rubberband(next - maxX, viewport.clientWidth * 0.5);
     else if (next < minX) next = minX - rubberband(minX - next, viewport.clientWidth * 0.5);
 
     spring.setImmediate(next);
@@ -421,6 +425,13 @@ export function initHighlightsFilmstrip(scrollToElement) {
   function finishDrag() {
     if (!drag) return;
     viewport.classList.remove('is-dragging');
+    if (!drag.moved && drag.clickedCard) {
+      const idx = Number(drag.clickedCard.dataset.slideIndex);
+      drag = null;
+      if (Number.isInteger(idx) && idx !== activeIndex) goTo(idx);
+      resetAuto();
+      return;
+    }
     let velocity = 0;
     if (drag.history.length >= 2) {
       const a = drag.history[0];
@@ -445,7 +456,14 @@ export function initHighlightsFilmstrip(scrollToElement) {
 
   viewport.addEventListener('pointerup', finishDrag);
   viewport.addEventListener('pointercancel', finishDrag);
-  window.addEventListener('resize', () => spring.setImmediate(getOffsets()[activeIndex] || 0));
+  const syncCenter = () => spring.setImmediate(getOffsets()[activeIndex] ?? 0);
+  syncCenter();
+  updateUI(false);
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(syncCenter).observe(viewport);
+  } else {
+    window.addEventListener('resize', syncCenter);
+  }
 
   observeVisibility(viewport, (vis) => {
     visible = vis;
@@ -714,9 +732,9 @@ export function mountSlidePlayer(host, cssText, sharedSheet) {
         ${binding ? `<line x1="${sx(qTrans)}" y1="${sy(pDemandAtQt)}" x2="${sx(qTrans)}" y2="248" stroke="#fcd34d" stroke-dasharray="3 3"/>` : ''}
         <circle cx="${sx(qEq)}" cy="${sy(pEq)}" r="5" fill="#6ee7b7"/>
         <text x="${sx(95) + 6}" y="${sy(57.5)}" fill="#93c5fd" font-size="12.5" font-weight="700">S</text>
-        <text x="${sx(92)}" y="${sy(dIntercept - 46) - 8}" fill="#6ee7b7" font-size="12.5" font-weight="700">D</text>
-        <text x="80" y="${sy((dIntercept + pActual) / 2)}" fill="#bfdbfe" font-size="12" font-weight="700">CS</text>
-        <text x="80" y="${sy((10 + pActual) / 2) + 4}" fill="#a7f3d0" font-size="12" font-weight="700">PS</text>
+        <text x="${sx(Math.min(106, dIntercept * 2 - 4))}" y="${sy(Math.max(4, dIntercept - 0.5 * Math.min(106, dIntercept * 2 - 4))) - 6}" fill="#6ee7b7" font-size="12.5" font-weight="700">D</text>
+        <text x="68" y="${sy((dIntercept + pActual) / 2)}" fill="#bfdbfe" font-size="12" font-weight="700">CS</text>
+        <text x="${pActual <= 19 ? 56 : 68}" y="${sy((10 + pActual) / 2) + 4}" text-anchor="${pActual <= 19 ? 'end' : 'start'}" fill="#a7f3d0" font-size="12" font-weight="700">PS</text>
         ${binding && dwl > 0 ? `<text x="${sx((qTrans + qEq) / 2) - 8}" y="${sy(pEq) + 4}" fill="#fef08a" font-size="11.5" font-weight="700">DWL</text>` : ''}
         <text x="18" y="28" fill="#cbd5e1" font-size="12">P</text>
         <text x="512" y="268" fill="#cbd5e1" font-size="12">Q</text>
@@ -757,8 +775,8 @@ export function mountSlidePlayer(host, cssText, sharedSheet) {
         <circle cx="${lx(50)}" cy="${ly(25)}" r="4" fill="#6ee7b7"/>
         <circle cx="${lx(q)}" cy="${ly(pedPrice)}" r="6" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
         <text x="54" y="20" fill="#93c5fd" font-size="11.5" font-weight="700">${lang === 'zh' ? '左：需求曲线 D' : 'Demand Curve'}</text>
-        <text x="${lx(22)}" y="${ly(41)}" fill="#93c5fd" font-size="11">|Ed|&gt;1</text>
-        <text x="${lx(72)}" y="${ly(16)}" fill="#fcd34d" font-size="11">|Ed|&lt;1</text>
+        <text x="${lx(26)}" y="${ly(42)}" fill="#93c5fd" font-size="11">|Ed|&gt;1</text>
+        <text x="${lx(76)}" y="${ly(18)}" fill="#fcd34d" font-size="11">|Ed|&lt;1</text>
 
         <path d="M318 26 V238 H548" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" fill="none"/>
         <path d="${parabola}" stroke="#6ee7b7" stroke-width="2.8" fill="none"/>
@@ -783,25 +801,30 @@ export function mountSlidePlayer(host, cssText, sharedSheet) {
       const inv = 120 + policyShift * 3;
       const yOut = 400 + policyShift * 4;
       const pl = Number((102 + policyShift * 0.3).toFixed(1));
+      const rateY = 82 + policyShift * 2.8;
+      const rateX = 74 + ((rateY - 48) / 166) * 160;
+      const adShift = policyShift * 1.15;
+      const eqX = (148 + 0.87778 * 336 + 1.05556 * (334 + adShift)) / (0.87778 + 1.05556);
+      const eqY = 212 - 0.87778 * (eqX - 336);
 
       const markup = `
         <path d="M46 22 V238 H262" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" fill="none"/>
         <text x="54" y="34" fill="#93c5fd" font-size="11.5" font-weight="700">${lang === 'zh' ? '左：利率与投资需求' : 'Policy Rate & Investment'}</text>
-        <line x1="46" y1="${82 + policyShift * 2.8}" x2="250" y2="${82 + policyShift * 2.8}" stroke="#60a5fa" stroke-width="2.6"/>
+        <line x1="46" y1="${rateY.toFixed(1)}" x2="250" y2="${rateY.toFixed(1)}" stroke="#60a5fa" stroke-width="2.6"/>
         <path d="M74 48 L234 214" stroke="#fcd34d" stroke-width="2.5" fill="none"/>
-        <circle cx="${108 + policyShift * 2.7}" cy="${82 + policyShift * 2.8}" r="5.5" fill="#60a5fa"/>
-        <text x="246" y="${76 + policyShift * 2.8}" text-anchor="end" fill="#93c5fd" font-size="11">i = ${rate}%</text>
+        <circle cx="${rateX.toFixed(1)}" cy="${rateY.toFixed(1)}" r="5.5" fill="#60a5fa"/>
+        <text x="246" y="${(rateY - 6).toFixed(1)}" text-anchor="end" fill="#93c5fd" font-size="11">i = ${rate}%</text>
 
-        <path d="M318 22 V238 H548" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" fill="none"/>
-        <text x="328" y="34" fill="#6ee7b7" font-size="11.5" font-weight="700">${lang === 'zh' ? '右：AD-AS 总供求模型' : 'AD-AS Macro Equilibrium'}</text>
-        <line x1="448" y1="32" x2="448" y2="238" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="5 4"/>
-        <text x="448" y="254" text-anchor="middle" fill="#cbd5e1" font-size="10.5">LRAS (Yf)</text>
-        <path d="M342 212 L522 54" stroke="#93c5fd" stroke-width="2.5" fill="none"/>
-        <text x="526" y="54" fill="#93c5fd" font-size="11">SRAS</text>
-        <path d="M340 64 L496 216" stroke="rgba(255,255,255,0.28)" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
-        <path d="M${340 + policyShift * 1.6} 64 L${496 + policyShift * 1.6} 216" stroke="#6ee7b7" stroke-width="2.8" fill="none"/>
-        <text x="${500 + policyShift * 1.6}" y="212" fill="#6ee7b7" font-size="11.5" font-weight="700">AD₁</text>
-        <circle cx="${421 + policyShift * 0.82}" cy="${142 - policyShift * 0.72}" r="5.5" fill="#6ee7b7"/>
+        <path d="M312 22 V238 H548" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" fill="none"/>
+        <text x="322" y="34" fill="#6ee7b7" font-size="11.5" font-weight="700">${lang === 'zh' ? '右：AD-AS 总供求模型' : 'AD-AS Macro Equilibrium'}</text>
+        <line x1="436" y1="32" x2="436" y2="238" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="436" y="254" text-anchor="middle" fill="#cbd5e1" font-size="10.5">LRAS (Yf)</text>
+        <path d="M336 212 L516 54" stroke="#93c5fd" stroke-width="2.5" fill="none"/>
+        <text x="520" y="54" fill="#93c5fd" font-size="11">SRAS</text>
+        <path d="M334 64 L478 216" stroke="rgba(255,255,255,0.28)" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+        <path d="M${(334 + adShift).toFixed(1)} 64 L${(478 + adShift).toFixed(1)} 216" stroke="#6ee7b7" stroke-width="2.8" fill="none"/>
+        <text x="${(482 + adShift).toFixed(1)}" y="212" fill="#6ee7b7" font-size="11.5" font-weight="700">AD₁</text>
+        <circle cx="${eqX.toFixed(1)}" cy="${eqY.toFixed(1)}" r="5.5" fill="#6ee7b7"/>
       `;
       svg.innerHTML = markup;
       mirror.innerHTML = `<g transform="scale(0.5)">${markup}</g>`;

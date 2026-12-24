@@ -88,7 +88,7 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
           </div>
 
           <div class="stw-pane" data-stw-pane="calc">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <span style="font-size:12px;font-weight:600;color:#334e63">支持科学记数法（如 6.022e23*0.5）与分步记录</span>
               <button type="button" class="fs-subj-pill" data-toggle-cg50>切换 CG50 函数图像</button>
             </div>
@@ -103,14 +103,14 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
               <div class="calc-right" data-calc-hist></div>
             </div>
             <div data-calc-graph hidden style="background:#071426;border-radius:12px;padding:12px;color:#e2e8f0;flex:1">
-              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
+              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;margin-bottom:6px">
                 <strong style="color:#93c5fd">CG50 Pro Max 函数交点求解</strong>
                 <span class="tabular">Y1 = 10+0.5X · Y2 = 52−0.5X → X=42, Y=31</span>
               </div>
               <svg viewBox="0 0 420 175" style="width:100%;height:auto">
                 <path d="M36 14V152H396" stroke="rgba(255,255,255,0.4)" fill="none"/>
-                <path d="M46 138L364 34" stroke="#60a5fa" stroke-width="2.4" fill="none"/>
-                <path d="M46 28L364 142" stroke="#6ee7b7" stroke-width="2.4" fill="none"/>
+                <path d="M46 138L362 34" stroke="#60a5fa" stroke-width="2.4" fill="none"/>
+                <path d="M46 34L362 138" stroke="#6ee7b7" stroke-width="2.4" fill="none"/>
                 <line x1="204" y1="14" x2="204" y2="152" stroke="#f59e0b" stroke-dasharray="4 3"/>
                 <circle cx="204" cy="86" r="5" fill="#f59e0b"/>
                 <text x="212" y="80" fill="#fde68a" font-size="11.5" font-weight="700">ROOT / ISCT (42, 31)</text>
@@ -154,7 +154,7 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
             <button type="button" class="ink-tool active" data-ai-sample="clean">样本 A：标准清晰手写卷</button>
             <button type="button" class="ink-tool" data-ai-sample="blur">样本 B：局部涂改/反光卷（安全转人工）</button>
           </div>
-          <div style="padding:12px 14px;border-radius:12px;background:#f3f6fa;font-size:12.5px;color:#1e3a5f;display:grid;grid-template-columns:repeat(3,1fr);gap:8px" class="tabular">
+          <div class="wf-meta-grid tabular">
             <div><small style="display:block;color:#64748b">设备租约与续租</small><b>120s / 30s 心跳</b></div>
             <div><small style="display:block;color:#64748b">答案原件隔离</small><b>全程服务端私密</b></div>
             <div><small style="display:block;color:#64748b">离线容错队列</small><b>断网重排最多 3 次</b></div>
@@ -180,18 +180,18 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
         </div>
         <div class="wf-card-body">
           <div class="paper-review-stage">
-            <p style="margin:0 0 12px;font-size:13.5px;line-height:1.65;color:#1e293b;padding-right:36px">
-              <b>(a)</b> 正常品收入增加使需求曲线从 D₀ 向右平移至 D₁，均衡产量 Q* 上升。
-            </p>
-            <p style="margin:0 0 12px;font-size:13.5px;line-height:1.65;color:#1e293b;padding-right:36px">
-              <b>(b)</b> 若政府设定最高限价 Pc 低于新均衡价格，消费者剩余一定全部增加且无效率损失。
-            </p>
-            <p style="margin:0;font-size:13.5px;line-height:1.65;color:#1e293b;padding-right:36px">
-              <b>(c)</b> 图中已标出短缺区间 Qd − Qs，但纵轴漏标价格符号 Pc。
-            </p>
-            <button type="button" class="pin-dot rb-ok active" style="right:14px;top:14px" data-pin="0" aria-label="批注 1">✓</button>
-            <button type="button" class="pin-dot rb-err" style="right:14px;top:64px" data-pin="1" aria-label="批注 2">×</button>
-            <button type="button" class="pin-dot rb-warn" style="right:14px;top:114px" data-pin="2" aria-label="批注 3">!</button>
+            <div class="review-row">
+              <p><b>(a)</b> 正常品收入增加使需求曲线从 D₀ 向右平移至 D₁，均衡产量 Q* 上升。</p>
+              <button type="button" class="pin-dot rb-ok active" data-pin="0" aria-label="批注 1">✓</button>
+            </div>
+            <div class="review-row">
+              <p><b>(b)</b> 若政府设定最高限价 Pc 低于新均衡价格，消费者剩余一定全部增加且无效率损失。</p>
+              <button type="button" class="pin-dot rb-err" data-pin="1" aria-label="批注 2">×</button>
+            </div>
+            <div class="review-row">
+              <p><b>(c)</b> 图中已标出短缺区间 Qd − Qs，但纵轴漏标价格符号 Pc。</p>
+              <button type="button" class="pin-dot rb-warn" data-pin="2" aria-label="批注 3">!</button>
+            </div>
           </div>
           <div class="voice-bar" data-voice-bar>
             <button type="button" class="ink-tool active" data-voice-toggle>试听教师语音批注</button>
@@ -454,12 +454,12 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
   function renderPinDetail() {
     const p = pinDetails[activePin];
     wrap.querySelector('[data-pin-detail]').innerHTML = `
-      <div style="padding:14px;border-radius:12px;background:#f7f5ef;border-left:4px solid ${p.color}">
+      <div style="padding:14px;border-radius:12px;background:#f7f5ef;border:1px solid rgba(16,32,51,0.1)">
         <strong style="color:${p.color};font-size:14.5px;display:block;margin-bottom:6px">${p.badge}</strong>
         <p style="margin:0 0 10px;font-size:13.5px;line-height:1.65;color:#1e293b">${p.body}</p>
         <small style="color:#64748b;font-size:12px">${p.meta}</small>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto" class="tabular">
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:auto" class="tabular">
         <div style="padding:11px;border-radius:10px;background:#f3f6fa"><small style="display:block;color:#64748b;font-size:11.5px">首次正式得分（永久保留）</small><strong style="font-size:18px;color:#0b1f3a">3.0 / 4.0</strong></div>
         <div style="padding:11px;border-radius:10px;background:#ecfdf5"><small style="display:block;color:#047857;font-size:11.5px">订正验收补分（独立核算）</small><strong style="font-size:18px;color:#065f46">+0.5 分</strong></div>
       </div>
@@ -735,10 +735,10 @@ export function mountMikeCompanion(host, cssText, sharedSheet) {
     const cur = stages[stageIdx];
     grid.innerHTML = `
       <div class="mk-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-          <div style="display:flex;align-items:center;gap:12px">
-            <img src="${cur.img}" alt="${cur.name}" width="64" height="64" style="border-radius:14px;box-shadow:0 6px 16px rgba(16,32,51,0.12)" />
-            <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:12px;min-width:0">
+            <img src="${cur.img}" alt="${cur.name}" width="64" height="64" style="border-radius:14px;box-shadow:0 6px 16px rgba(16,32,51,0.12);flex:none" />
+            <div style="min-width:0">
               <strong style="font-size:17px;color:#0b1f3a;display:block">${cur.name} · ${cur.prop}</strong>
               <small style="color:#526273;font-size:12.5px">与 EconQuest 探险衣橱及全站阅读记录实时互通</small>
             </div>
@@ -761,39 +761,41 @@ export function mountMikeCompanion(host, cssText, sharedSheet) {
         </div>
 
         <div class="mk-graph-picker">
-          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#102033;margin-bottom:6px">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;font-weight:600;color:#102033;margin-bottom:6px">
             <span>＋ 已勾选「引用当前题面」· 点击图中 A / B / C 热点直接提问</span>
             <span style="color:#2563eb">读图模式</span>
           </div>
           <svg viewBox="0 0 400 165" style="width:100%;height:auto;display:block">
-            <polygon points="184,54 258,92 184,114" fill="rgba(245,158,11,0.38)" />
+            <polygon points="152,60 197,78 152,96" fill="rgba(245,158,11,0.42)" />
             <path d="M46 14V146H368" stroke="#334155" stroke-width="1.6" fill="none"/>
-            <path d="M62 132L332 34" stroke="#0f766e" stroke-width="2.3" fill="none"/>
-            <text x="336" y="36" fill="#0f766e" font-size="11" font-weight="700">MC</text>
-            <path d="M62 24L344 138" stroke="#1d4ed8" stroke-width="2.3" fill="none"/>
-            <text x="348" y="140" fill="#1d4ed8" font-size="11" font-weight="700">D</text>
-            <path d="M62 24L224 146" stroke="#6366f1" stroke-width="2" stroke-dasharray="5 3" fill="none"/>
-            <text x="228" y="144" fill="#6366f1" font-size="11" font-weight="700">MR</text>
-            <line x1="184" y1="54" x2="184" y2="146" stroke="#64748b" stroke-dasharray="3 3"/>
+            <path d="M62 132L332 24" stroke="#0f766e" stroke-width="2.3" fill="none"/>
+            <text x="336" y="27" fill="#0f766e" font-size="11" font-weight="700">MC</text>
+            <path d="M62 24L342 136" stroke="#1d4ed8" stroke-width="2.3" fill="none"/>
+            <text x="346" y="139" fill="#1d4ed8" font-size="11" font-weight="700">D</text>
+            <path d="M62 24L202 136" stroke="#6366f1" stroke-width="2" stroke-dasharray="5 3" fill="none"/>
+            <text x="206" y="140" fill="#6366f1" font-size="11" font-weight="700">MR</text>
+            <path d="M46 60H152V146" stroke="#64748b" stroke-dasharray="3 3" fill="none"/>
+            <text x="24" y="64" fill="#475569" font-size="10.5" font-weight="600">Pm</text>
+            <text x="152" y="159" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="600">Qm</text>
 
             <g style="cursor:pointer" data-spot="A">
-              <circle cx="184" cy="114" r="11" fill="${activeSpot === 'A' ? '#2563eb' : '#0b1f3a'}"/>
-              <text x="184" y="118" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">A</text>
+              <circle cx="152" cy="96" r="10.5" fill="${activeSpot === 'A' ? '#2563eb' : '#0b1f3a'}"/>
+              <text x="152" y="100" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">A</text>
             </g>
             <g style="cursor:pointer" data-spot="B">
-              <circle cx="184" cy="73" r="11" fill="${activeSpot === 'B' ? '#2563eb' : '#0b1f3a'}"/>
-              <text x="184" y="77" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">B</text>
+              <circle cx="152" cy="60" r="10.5" fill="${activeSpot === 'B' ? '#2563eb' : '#0b1f3a'}"/>
+              <text x="152" y="64" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">B</text>
             </g>
             <g style="cursor:pointer" data-spot="C">
-              <circle cx="214" cy="89" r="11" fill="${activeSpot === 'C' ? '#d97706' : '#b45309'}"/>
-              <text x="214" y="93" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">C</text>
+              <circle cx="176" cy="78" r="10.5" fill="${activeSpot === 'C' ? '#d97706' : '#b45309'}"/>
+              <text x="176" y="82" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">C</text>
             </g>
           </svg>
         </div>
       </div>
 
       <div class="mk-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(16,32,51,0.08);padding-bottom:10px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-bottom:1px solid rgba(16,32,51,0.08);padding-bottom:10px">
           <div style="display:flex;align-items:center;gap:10px">
             <img src="/assets/mike-companion-sketch.svg" alt="" width="34" height="34" />
             <div>
@@ -982,8 +984,8 @@ export function mountAnalyticsWorkspace(host, cssText, sharedSheet) {
             <div>
               <strong style="font-size:12.5px;display:block;margin-bottom:6px;color:#0b1f3a">全班共性薄弱 Topic（点击在题库按 &lt;60% 正确率一键组补练卷）</strong>
               <div style="display:flex;flex-direction:column;gap:6px;font-size:12px">
-                <div style="display:flex;justify-content:space-between;padding:7px 10px;border-radius:8px;background:#f4efe4"><span><b>2.6</b> 有效最高限价与无谓损失 DWL</span><b class="tabular" style="color:#b45309">首答 52%</b></div>
-                <div style="display:flex;justify-content:space-between;padding:7px 10px;border-radius:8px;background:#f4efe4"><span><b>3.5</b> 边际收益 MR=MC 利润最大化</span><b class="tabular" style="color:#b45309">首答 61%</b></div>
+                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:7px 10px;border-radius:8px;background:#f4efe4"><span><b>2.6</b> 有效最高限价与无谓损失 DWL</span><b class="tabular" style="color:#b45309">首答 52%</b></div>
+                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:7px 10px;border-radius:8px;background:#f4efe4"><span><b>3.5</b> 边际收益 MR=MC 利润最大化</span><b class="tabular" style="color:#b45309">首答 61%</b></div>
               </div>
             </div>
             <svg viewBox="0 0 320 92" style="width:100%;height:auto;background:#f4f1e8;border-radius:10px;padding:6px">
@@ -1174,7 +1176,7 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
     container.innerHTML = `
       <div class="eco-showcase">
         <article class="eco-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 10px">
             <h3>${handdrawnIcon('book')} Bookself 交互式电子教材</h3>
             <span class="demo-badge">微观 · 宏观 · 数理经济</span>
           </div>
@@ -1188,7 +1190,7 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
         </article>
 
         <article class="eco-box">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 10px">
             <h3>${handdrawnIcon('game')} EconQuest 三绳推导闯关</h3>
             <span class="demo-badge">游戏证据直通教师端</span>
           </div>
@@ -1222,14 +1224,14 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
       <div class="eco-sub-row">
         <article class="eco-box" style="flex-direction:row;align-items:center;gap:16px">
           <img src="/brochure/media/resources.webp" alt="资料库插画" width="82" height="72" style="object-fit:contain;flex:none" loading="lazy" decoding="async" />
-          <div>
+          <div style="min-width:0">
             <h3>2027 竞赛与历年真题资料库</h3>
             <p>集中整理 AP 宏微观白皮书、IGCSE 0455 单元讲义、历年真题卷以及 NEC &amp; IEO 经济学竞赛备赛档案。</p>
           </div>
         </article>
         <article class="eco-box" style="flex-direction:row;align-items:center;gap:16px">
           <img src="/brochure/media/nebs.webp" alt="NEBS 模拟股票大赛插画" width="82" height="72" style="object-fit:contain;flex:none" loading="lazy" decoding="async" />
-          <div>
+          <div style="min-width:0">
             <h3>NEBS 第三期模拟股票交易大赛</h3>
             <p>连接真实证券市场模拟撮合平台，把宏观利率预期、行业供需分析转化为可检验的持仓决策。</p>
           </div>
