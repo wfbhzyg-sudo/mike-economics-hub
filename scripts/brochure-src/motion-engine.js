@@ -1,6 +1,3 @@
-// Apple-inspired fluid motion utilities: exponential wheel smoothing,
-// critically damped springs, momentum projection, rubber-banding, and rAF scroll stages.
-
 const REDUCED_MOTION_QUERY = window.matchMedia('(prefers-reduced-motion: reduce)');
 export const prefersReducedMotion = () => REDUCED_MOTION_QUERY.matches;
 
@@ -111,14 +108,14 @@ export function observeVisibility(element, callback, rootMargin = '120px 0px') {
   return () => io.disconnect();
 }
 
-export function initMotionEngine({ onStageProgress, onActiveSection, onNavTheme } = {}) {
+export function initMotionEngine({ onStageProgress } = {}) {
   const nav = document.getElementById('local-nav');
+  const progressBar = document.getElementById('nav-progress-bar');
   const navLinks = [...document.querySelectorAll('[data-nav-link]')];
   const bands = [...document.querySelectorAll('[data-band-theme]')];
   const stages = [...document.querySelectorAll('[data-scroll-stage]')];
   const reveals = [...document.querySelectorAll('[data-reveal]')];
 
-  // Reveal observer
   if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
     reveals.forEach((el) => el.classList.add('is-visible'));
   } else {
@@ -131,13 +128,11 @@ export function initMotionEngine({ onStageProgress, onActiveSection, onNavTheme 
           }
         }
       },
-      { threshold: 0.14, rootMargin: '0px 0px -40px 0px' },
+      { threshold: 0.12, rootMargin: '0px 0px -36px 0px' },
     );
     reveals.forEach((el) => revealIO.observe(el));
   }
 
-  // Smooth wheel scrolling ONLY for discrete mouse wheel ticks on desktop fine pointers.
-  // Never hijack trackpad micro-deltas or touch scrolling.
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   let targetY = window.scrollY;
   let currentY = window.scrollY;
@@ -158,20 +153,19 @@ export function initMotionEngine({ onStageProgress, onActiveSection, onNavTheme 
 
   function isDiscreteMouseWheel(event) {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
-    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return false;
-    // Trackpad gestures produce small fractional or continuous deltas; mouse wheels emit >= 80px or line mode
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY) * 0.4) return false;
     if (event.deltaMode === 1) return true;
-    return Math.abs(event.deltaY) >= 85 && Number.isInteger(event.deltaY);
+    return Math.abs(event.deltaY) >= 88 && Number.isInteger(event.deltaY);
   }
 
-  function hasScrollableAncestor(target) {
-    let el = target instanceof Element ? target : null;
-    while (el && el !== document.body) {
-      const style = getComputedStyle(el);
-      if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 2) {
+  function hasScrollablePath(event) {
+    const path = event.composedPath ? event.composedPath() : [];
+    for (const node of path) {
+      if (!(node instanceof Element) || node === document.body || node === document.documentElement) continue;
+      const style = getComputedStyle(node);
+      if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 2) {
         return true;
       }
-      el = el.parentElement;
     }
     return false;
   }
@@ -180,7 +174,7 @@ export function initMotionEngine({ onStageProgress, onActiveSection, onNavTheme 
     'wheel',
     (event) => {
       if (prefersReducedMotion() || !finePointer.matches) return;
-      if (!isDiscreteMouseWheel(event) || hasScrollableAncestor(event.target)) return;
+      if (!isDiscreteMouseWheel(event) || hasScrollablePath(event)) return;
       const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       if (!smoothRaf) {
         currentY = window.scrollY;
@@ -194,36 +188,45 @@ export function initMotionEngine({ onStageProgress, onActiveSection, onNavTheme 
     { passive: false },
   );
 
-  // Stop wheel easing immediately when user scrolls natively (scrollbar, keys, touch)
-  window.addEventListener('pointerdown', () => {
-    if (smoothRaf) {
-      cancelAnimationFrame(smoothRaf);
-      smoothRaf = 0;
-    }
-  }, { passive: true });
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      if (smoothRaf) {
+        cancelAnimationFrame(smoothRaf);
+        smoothRaf = 0;
+      }
+    },
+    { passive: true },
+  );
 
-  // Unified rAF scroll observer for sticky stages & nav theme
   let scrollTick = 0;
   function evaluateScroll() {
     scrollTick = 0;
     const vh = window.innerHeight;
-    const navProbe = 32;
+    const maxDoc = Math.max(1, document.documentElement.scrollHeight - vh);
+    const pageProgress = clamp(window.scrollY / maxDoc, 0, 1);
+    if (progressBar) {
+      progressBar.style.transform = `scaleX(${pageProgress.toFixed(4)})`;
+    }
 
-    // 1. Update scroll-linked sticky stages
     for (const stage of stages) {
       const name = stage.dataset.scrollStage;
       const rect = stage.getBoundingClientRect();
       const scrollable = Math.max(1, rect.height - vh);
       const progress = clamp(-rect.top / scrollable, 0, 1);
       stage.style.setProperty('--p', progress.toFixed(4));
+      if (name === 'hero') {
+        const fade = progress <= 0.35 ? 1 : clamp(1 - (progress - 0.35) / 0.65, 0.25, 1);
+        stage.style.setProperty('--fade', fade.toFixed(4));
+      }
       onStageProgress?.(name, progress, rect);
     }
 
-    // 2. Update nav theme & active section link
+    const navMid = 27;
     let activeBand = bands[0];
     for (const band of bands) {
       const rect = band.getBoundingClientRect();
-      if (rect.top <= navProbe + 90 && rect.bottom > navProbe + 90) {
+      if (rect.top <= navMid && rect.bottom > navMid) {
         activeBand = band;
         break;
       }
@@ -232,7 +235,6 @@ export function initMotionEngine({ onStageProgress, onActiveSection, onNavTheme 
       const theme = activeBand.dataset.bandTheme || 'dark';
       if (nav && nav.dataset.theme !== theme) {
         nav.dataset.theme = theme;
-        onNavTheme?.(theme);
       }
       const id = activeBand.id;
       for (const link of navLinks) {
@@ -241,7 +243,6 @@ export function initMotionEngine({ onStageProgress, onActiveSection, onNavTheme 
         if (active) link.setAttribute('aria-current', 'true');
         else link.removeAttribute('aria-current');
       }
-      onActiveSection?.(id);
     }
   }
 

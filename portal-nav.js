@@ -4,7 +4,7 @@ const menu=document.querySelector('details[data-desk-index]')||document.createEl
 const summary=menu.querySelector('summary')||document.createElement('summary');if(!summary.isConnected){summary.textContent='账户';menu.append(summary);}
 const content=menu.querySelector('.portal-account-menu')||document.createElement('div');content.className='portal-account-menu';
 const name=document.createElement('span');name.className='portal-user-name';content.append(name);
-for(const [label,url] of [['修改密码','/?account=password'],['作业账户与班级','/homework/#account']]){const a=document.createElement('a');a.href=url;a.textContent=label;content.append(a);}
+for(const [label,url] of [['修改密码','/?account=password'],['作业账户与班级','/homework/#account'],['产品介绍','/brochure/']]){if(content.querySelector(`a[href="${url}"]`))continue;const a=document.createElement('a');a.href=url;a.textContent=label;content.append(a);}
 const logout=document.createElement('button');logout.type='button';logout.textContent='退出登录';content.append(logout);if(content.parentNode!==menu)menu.append(content);if(!menu.isConnected)document.body.append(menu);
 const retry=document.createElement('button');retry.type='button';retry.textContent='重新连接';retry.hidden=true;content.append(retry);name.setAttribute('role','status');
 const paperIndex=!!document.querySelector('#desk');

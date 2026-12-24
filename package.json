@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "build:brochure": "node scripts/build-brochure.mjs",
     "pretest": "node scripts/scope-homework.mjs --check",
     "test": "node --test tests/*.test.mjs",
     "test:school-sync": "sh tests/school-score-postgres.sh",

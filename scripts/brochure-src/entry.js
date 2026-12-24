@@ -1,13 +1,17 @@
+import shadowCss from './widget-shadow.css';
 import { initMotionEngine } from './motion-engine.js';
 import {
-  initHighlightsGallery,
-  initDemandLabDemo,
-  initLiveClassroomDemo,
-  initWorkflowTheater,
-  initMikeCompanionDemo,
-  initAnalyticsDemo,
-  initSubjectMatrix,
-} from './demos.js';
+  mountHeroPortal,
+  initHighlightsFilmstrip,
+  mountSlidePlayer,
+  mountLiveClassroom,
+} from './widgets-top.js';
+import {
+  mountWorkflowStudio,
+  mountMikeCompanion,
+  mountAnalyticsWorkspace,
+  mountEcosystemInspector,
+} from './widgets-bottom.js';
 
 function initMobileDrawer(scrollToElement) {
   const toggle = document.querySelector('.nav-menu-toggle');
@@ -35,13 +39,25 @@ function initMobileDrawer(scrollToElement) {
 }
 
 function boot() {
-  initHighlightsGallery();
-  initDemandLabDemo();
-  initLiveClassroomDemo();
-  const workflow = initWorkflowTheater();
-  initMikeCompanionDemo();
-  initAnalyticsDemo();
-  initSubjectMatrix();
+  let sharedSheet = null;
+  try {
+    if (typeof CSSStyleSheet !== 'undefined' && 'replaceSync' in CSSStyleSheet.prototype) {
+      sharedSheet = new CSSStyleSheet();
+      sharedSheet.replaceSync(shadowCss);
+    }
+  } catch {
+    sharedSheet = null;
+  }
+
+  const findHost = (name) => document.querySelector(`[data-widget="${name}"]`);
+
+  mountHeroPortal(findHost('hero-portal'), shadowCss, sharedSheet);
+  mountSlidePlayer(findHost('slide-player'), shadowCss, sharedSheet);
+  mountLiveClassroom(findHost('live-classroom'), shadowCss, sharedSheet);
+  const workflow = mountWorkflowStudio(findHost('workflow-studio'), shadowCss, sharedSheet);
+  mountMikeCompanion(findHost('mike-companion'), shadowCss, sharedSheet);
+  mountAnalyticsWorkspace(findHost('analytics-workspace'), shadowCss, sharedSheet);
+  mountEcosystemInspector(findHost('ecosystem-inspector'), shadowCss, sharedSheet);
 
   const engine = initMotionEngine({
     onStageProgress(name, progress) {
@@ -51,7 +67,8 @@ function boot() {
     },
   });
 
-  // Smooth anchor scrolling for local nav
+  initHighlightsFilmstrip(engine.scrollToElement);
+
   document.querySelectorAll('.local-nav a[href^="#"]').forEach((anchor) => {
     anchor.addEventListener('click', (e) => {
       const href = anchor.getAttribute('href');

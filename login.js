@@ -25,7 +25,7 @@ async function next(animate=false){const a=params.get('authorize');if(a?.startsW
          if(session.platformManager&&!document.querySelector('.desk-platform-link')){
            const link=document.createElement('a');link.className='desk-platform-link';link.href='/platform/';link.textContent='平台管理';document.querySelector('#desk').before(link);
          }
-         await import('/portal-nav.js?v=deskreturn1');return;
+         await import('/portal-nav.js?v=deskreturn2');return;
        }
      }
    }catch{}
