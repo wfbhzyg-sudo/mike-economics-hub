@@ -36,6 +36,7 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
       <button type="button" class="wf-tab" data-beat="3" role="tab" aria-selected="false">${handdrawnIcon('pdf')} 4. PDF 错题册与同伴</button>
     </div>
 
+    <div class="wf-stage-stack">
     <!-- BEAT 0: Real Handwriting Canvas + Real Homework Subject Tools -->
     <div class="wf-panel active" data-panel="0">
       <div class="wf-card">
@@ -56,7 +57,7 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
             <canvas width="500" height="256" data-frq-canvas></canvas>
             <span class="palm-pill">连笔增量保存 · 蓝牙键盘视口保护</span>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#526273;flex-wrap:wrap;gap:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center;min-height:20px;font-size:12px;color:#526273;flex-wrap:wrap;gap:6px">
             <span>同时支持：选择题排除删除线 · 语音口述 FRQ · 拍照与 PDF 20 页混合交卷</span>
             <strong data-tool-toast style="color:#1d4ed8"></strong>
           </div>
@@ -76,9 +77,10 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
             <button type="button" class="stw-tab" data-stw="pdf">${handdrawnIcon('pdf')} PDF 题纸定位</button>
           </div>
 
+          <div class="stw-stack">
           <div class="stw-pane active" data-stw-pane="periodic"></div>
 
-          <div class="stw-pane" data-stw-pane="formula">
+          <div class="stw-pane" data-stw-pane="formula" inert>
             <div class="fs-subject-bar" role="group" aria-label="切换公式表学科">
               <button type="button" class="fs-subj-pill active" data-fs-subj="chemistry">AP 化学</button>
               <button type="button" class="fs-subj-pill" data-fs-subj="physics-1">AP 物理 1</button>
@@ -87,7 +89,7 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
             <div class="fs-host" data-fs-mount></div>
           </div>
 
-          <div class="stw-pane" data-stw-pane="calc">
+          <div class="stw-pane" data-stw-pane="calc" inert>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <span style="font-size:12px;font-weight:600;color:#334e63">支持科学记数法（如 6.022e23*0.5）与分步记录</span>
               <button type="button" class="fs-subj-pill" data-toggle-cg50>切换 CG50 函数图像</button>
@@ -118,7 +120,7 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
             </div>
           </div>
 
-          <div class="stw-pane" data-stw-pane="pdf">
+          <div class="stw-pane" data-stw-pane="pdf" inert>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <div style="display:flex;gap:5px">
                 <button type="button" class="fs-subj-pill active" data-pdf-q="1">跳至 Q1 (P.2)</button>
@@ -135,12 +137,13 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
               <small style="color:#64748b">原生按需加载 PDF.js · 支持 65%–400% 双指缩放、文字层检索与整卷离线导出</small>
             </div>
           </div>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- BEAT 1: Dual-Mode AI Safe Grading -->
-    <div class="wf-panel" data-panel="1">
+    <div class="wf-panel" data-panel="1" inert>
       <div class="wf-card">
         <div class="wf-card-head">
           <span>本地 Mac (Ollama) + 云端 (DeepSeek) 双轨批改引擎</span>
@@ -172,7 +175,7 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
     </div>
 
     <!-- BEAT 2: Inline Pin Feedback & Teacher Voice Note -->
-    <div class="wf-panel" data-panel="2">
+    <div class="wf-panel" data-panel="2" inert>
       <div class="wf-card">
         <div class="wf-card-head">
           <span>学生原卷同页逐点勾叉（点击卷面圆点切换评语）</span>
@@ -211,7 +214,7 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
     </div>
 
     <!-- BEAT 3: Printable A4 Mistake Book & Peer Solutions -->
-    <div class="wf-panel" data-panel="3">
+    <div class="wf-panel" data-panel="3" inert>
       <div class="wf-card">
         <div class="wf-card-head">
           <span>按 Topic 勾选生成错题册 &amp; 首答正确率筛难题</span>
@@ -230,6 +233,7 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
         </div>
         <div class="wf-card-body" data-mistake-right></div>
       </div>
+    </div>
     </div>
 
     <div class="wf-progress" aria-hidden="true"><i data-wf-bar style="width:25%"></i></div>
@@ -398,7 +402,11 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
   function switchToolTab(id) {
     activeTool = id;
     wrap.querySelectorAll('[data-stw]').forEach((b) => b.classList.toggle('active', b.dataset.stw === id));
-    wrap.querySelectorAll('[data-stw-pane]').forEach((p) => p.classList.toggle('active', p.dataset.stwPane === id));
+    wrap.querySelectorAll('[data-stw-pane]').forEach((p) => {
+      const on = p.dataset.stwPane === id;
+      p.classList.toggle('active', on);
+      p.inert = !on;
+    });
   }
 
   // Beat 1 AI Sample Renderer
@@ -540,6 +548,8 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
   }
   renderMistakeSection();
 
+  let manualLockUntil = 0;
+
   function setBeat(idx) {
     const next = clamp(idx, 0, 3);
     if (next === activeBeat) return;
@@ -549,7 +559,11 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', String(on));
     });
-    wrap.querySelectorAll('[data-panel]').forEach((p, i) => p.classList.toggle('active', i === next));
+    wrap.querySelectorAll('[data-panel]').forEach((p, i) => {
+      const on = i === next;
+      p.classList.toggle('active', on);
+      p.inert = !on;
+    });
     wrap.querySelector('[data-wf-bar]').style.width = `${(next + 1) * 25}%`;
   }
 
@@ -559,10 +573,12 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
       const b = Number(beatBtn.dataset.beat);
       setBeat(b);
       const stage = document.querySelector('[data-scroll-stage="workflow"]');
-      if (stage && window.innerWidth > 860 && !prefersReducedMotion()) {
+      if (stage && window.innerWidth > 920 && window.innerHeight > 790 && !prefersReducedMotion()) {
+        manualLockUntil = performance.now() + 720;
         const rect = stage.getBoundingClientRect();
         const scrollable = Math.max(0, rect.height - window.innerHeight);
-        window.scrollTo({ top: window.scrollY + rect.top + (b / 3) * scrollable * 0.92, behavior: 'smooth' });
+        const anchors = [0.06, 0.375, 0.625, 0.9];
+        window.scrollTo({ top: window.scrollY + rect.top + anchors[b] * scrollable, behavior: 'smooth' });
       }
       return;
     }
@@ -682,8 +698,13 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
 
   return {
     syncProgress(p) {
-      if (window.innerWidth <= 860 || prefersReducedMotion()) return;
-      setBeat(Math.min(3, Math.floor(p * 3.99)));
+      if (window.innerWidth <= 920 || window.innerHeight <= 790 || prefersReducedMotion()) return;
+      if (performance.now() < manualLockUntil) return;
+      const deadband = 0.032;
+      let next = activeBeat;
+      while (next < 3 && p >= (next + 1) * 0.25 + deadband) next += 1;
+      while (next > 0 && p <= next * 0.25 - deadband) next -= 1;
+      setBeat(next);
     },
   };
 }
@@ -731,105 +752,137 @@ export function mountMikeCompanion(host, cssText, sharedSheet) {
   grid.className = 'mk-grid';
   root.append(grid);
 
-  function render() {
+  grid.innerHTML = `
+    <div class="mk-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:12px;min-width:0">
+          <img data-mk-avatar src="${stages[stageIdx].img}" alt="${stages[stageIdx].name}" width="64" height="64" style="border-radius:14px;box-shadow:0 6px 16px rgba(16,32,51,0.12);flex:none" />
+          <div style="min-width:0">
+            <strong data-mk-title style="font-size:17px;color:#0b1f3a;display:block"></strong>
+            <small style="color:#526273;font-size:12.5px">与 EconQuest 探险衣橱及全站阅读记录实时互通</small>
+          </div>
+        </div>
+        <span class="demo-badge tabular" data-mk-points></span>
+      </div>
+
+      <div class="mk-bar"><i data-mk-bar-fill style="width:${points}%"></i></div>
+
+      <div class="mk-stages" role="tablist" aria-label="点击预览五阶伙伴装扮">
+        ${stages
+          .map(
+            (s, i) => `
+          <button type="button" class="mk-stage-btn${i === stageIdx ? ' active' : ''}" data-stage="${i}">
+            <img src="${s.img}" alt="${s.name}" loading="lazy" decoding="async" />
+            <span>${s.name}</span>
+          </button>`,
+          )
+          .join('')}
+      </div>
+
+      <div class="mk-graph-picker">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;font-weight:600;color:#102033;margin-bottom:6px">
+          <span>＋ 已勾选「引用当前题面」· 点击图中 A / B / C 热点直接提问</span>
+          <span style="color:#2563eb">读图模式</span>
+        </div>
+        <svg viewBox="0 0 400 165" style="width:100%;height:auto;display:block">
+          <polygon points="152,60 197,78 152,96" fill="rgba(245,158,11,0.42)" />
+          <path d="M46 14V146H368" stroke="#334155" stroke-width="1.6" fill="none"/>
+          <path d="M62 132L332 24" stroke="#0f766e" stroke-width="2.3" fill="none"/>
+          <text x="336" y="27" fill="#0f766e" font-size="11" font-weight="700">MC</text>
+          <path d="M62 24L342 136" stroke="#1d4ed8" stroke-width="2.3" fill="none"/>
+          <text x="346" y="139" fill="#1d4ed8" font-size="11" font-weight="700">D</text>
+          <path d="M62 24L202 136" stroke="#6366f1" stroke-width="2" stroke-dasharray="5 3" fill="none"/>
+          <text x="206" y="140" fill="#6366f1" font-size="11" font-weight="700">MR</text>
+          <path d="M46 60H152V146" stroke="#64748b" stroke-dasharray="3 3" fill="none"/>
+          <text x="24" y="64" fill="#475569" font-size="10.5" font-weight="600">Pm</text>
+          <text x="152" y="159" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="600">Qm</text>
+
+          <g style="cursor:pointer" data-spot="A">
+            <circle data-mk-circle="A" cx="152" cy="96" r="10.5" fill="#2563eb"/>
+            <text x="152" y="100" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">A</text>
+          </g>
+          <g style="cursor:pointer" data-spot="B">
+            <circle data-mk-circle="B" cx="152" cy="60" r="10.5" fill="#0b1f3a"/>
+            <text x="152" y="64" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">B</text>
+          </g>
+          <g style="cursor:pointer" data-spot="C">
+            <circle data-mk-circle="C" cx="176" cy="78" r="10.5" fill="#b45309"/>
+            <text x="176" y="82" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">C</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="mk-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-bottom:1px solid rgba(16,32,51,0.08);padding-bottom:10px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <img src="/assets/mike-companion-sketch.svg" alt="" width="34" height="34" />
+          <div>
+            <strong style="font-size:15px;display:block">Mike 经济学伙伴</strong>
+            <small style="color:#526273;font-size:12px" data-mk-sub></small>
+          </div>
+        </div>
+        <button type="button" class="fs-subj-pill" data-mk-pill="LOCK" data-spot="LOCK">测试模考自动锁屏</button>
+      </div>
+
+      <div class="mk-chat-log" role="log" aria-live="polite">
+        <div class="mk-msg user" data-mk-user></div>
+        <div class="mk-msg bot" data-mk-bot></div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:auto">
+        <button type="button" class="fs-subj-pill" data-mk-pill="A" data-spot="A">问点 A：MR = MC 产量</button>
+        <button type="button" class="fs-subj-pill" data-mk-pill="B" data-spot="B">问点 B：需求线定价与利润</button>
+        <button type="button" class="fs-subj-pill" data-mk-pill="C" data-spot="C">问阴影 C：无谓损失推导</button>
+      </div>
+    </div>
+  `;
+
+  const avatarEl = grid.querySelector('[data-mk-avatar]');
+  const titleEl = grid.querySelector('[data-mk-title]');
+  const pointsEl = grid.querySelector('[data-mk-points]');
+  const barFillEl = grid.querySelector('[data-mk-bar-fill]');
+  const subEl = grid.querySelector('[data-mk-sub]');
+  const userEl = grid.querySelector('[data-mk-user]');
+  const botEl = grid.querySelector('[data-mk-bot]');
+
+  function syncState({ updateMessages = true } = {}) {
     const cur = stages[stageIdx];
-    grid.innerHTML = `
-      <div class="mk-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-          <div style="display:flex;align-items:center;gap:12px;min-width:0">
-            <img src="${cur.img}" alt="${cur.name}" width="64" height="64" style="border-radius:14px;box-shadow:0 6px 16px rgba(16,32,51,0.12);flex:none" />
-            <div style="min-width:0">
-              <strong style="font-size:17px;color:#0b1f3a;display:block">${cur.name} · ${cur.prop}</strong>
-              <small style="color:#526273;font-size:12.5px">与 EconQuest 探险衣橱及全站阅读记录实时互通</small>
-            </div>
-          </div>
-          <span class="demo-badge tabular">${points} / 100 好感度</span>
-        </div>
-
-        <div class="mk-bar"><i style="width:${points}%"></i></div>
-
-        <div class="mk-stages" role="tablist" aria-label="点击预览五阶伙伴装扮">
-          ${stages
-            .map(
-              (s, i) => `
-            <button type="button" class="mk-stage-btn${i === stageIdx ? ' active' : ''}" data-stage="${i}">
-              <img src="${s.img}" alt="${s.name}" loading="lazy" decoding="async" />
-              <span>${s.name}</span>
-            </button>`,
-            )
-            .join('')}
-        </div>
-
-        <div class="mk-graph-picker">
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;font-weight:600;color:#102033;margin-bottom:6px">
-            <span>＋ 已勾选「引用当前题面」· 点击图中 A / B / C 热点直接提问</span>
-            <span style="color:#2563eb">读图模式</span>
-          </div>
-          <svg viewBox="0 0 400 165" style="width:100%;height:auto;display:block">
-            <polygon points="152,60 197,78 152,96" fill="rgba(245,158,11,0.42)" />
-            <path d="M46 14V146H368" stroke="#334155" stroke-width="1.6" fill="none"/>
-            <path d="M62 132L332 24" stroke="#0f766e" stroke-width="2.3" fill="none"/>
-            <text x="336" y="27" fill="#0f766e" font-size="11" font-weight="700">MC</text>
-            <path d="M62 24L342 136" stroke="#1d4ed8" stroke-width="2.3" fill="none"/>
-            <text x="346" y="139" fill="#1d4ed8" font-size="11" font-weight="700">D</text>
-            <path d="M62 24L202 136" stroke="#6366f1" stroke-width="2" stroke-dasharray="5 3" fill="none"/>
-            <text x="206" y="140" fill="#6366f1" font-size="11" font-weight="700">MR</text>
-            <path d="M46 60H152V146" stroke="#64748b" stroke-dasharray="3 3" fill="none"/>
-            <text x="24" y="64" fill="#475569" font-size="10.5" font-weight="600">Pm</text>
-            <text x="152" y="159" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="600">Qm</text>
-
-            <g style="cursor:pointer" data-spot="A">
-              <circle cx="152" cy="96" r="10.5" fill="${activeSpot === 'A' ? '#2563eb' : '#0b1f3a'}"/>
-              <text x="152" y="100" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">A</text>
-            </g>
-            <g style="cursor:pointer" data-spot="B">
-              <circle cx="152" cy="60" r="10.5" fill="${activeSpot === 'B' ? '#2563eb' : '#0b1f3a'}"/>
-              <text x="152" y="64" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">B</text>
-            </g>
-            <g style="cursor:pointer" data-spot="C">
-              <circle cx="176" cy="78" r="10.5" fill="${activeSpot === 'C' ? '#d97706' : '#b45309'}"/>
-              <text x="176" y="82" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">C</text>
-            </g>
-          </svg>
-        </div>
-      </div>
-
-      <div class="mk-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-bottom:1px solid rgba(16,32,51,0.08);padding-bottom:10px">
-          <div style="display:flex;align-items:center;gap:10px">
-            <img src="/assets/mike-companion-sketch.svg" alt="" width="34" height="34" />
-            <div>
-              <strong style="font-size:15px;display:block">Mike 经济学伙伴</strong>
-              <small style="color:#526273;font-size:12px" data-mk-sub>${activeSpot === 'LOCK' ? '考试策略锁定中' : '启发式读图 · 按近期错因推荐同章练习'}</small>
-            </div>
-          </div>
-          <button type="button" class="fs-subj-pill${activeSpot === 'LOCK' ? ' active' : ''}" data-spot="LOCK">测试模考自动锁屏</button>
-        </div>
-
-        <div class="mk-chat-log" role="log" aria-live="polite">
-          <div class="mk-msg user" data-mk-user>${spots[activeSpot].user}</div>
-          <div class="mk-msg bot" data-mk-bot>${spots[activeSpot].bot}</div>
-        </div>
-
-        <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:auto">
-          <button type="button" class="fs-subj-pill${activeSpot === 'A' ? ' active' : ''}" data-spot="A">问点 A：MR = MC 产量</button>
-          <button type="button" class="fs-subj-pill${activeSpot === 'B' ? ' active' : ''}" data-spot="B">问点 B：需求线定价与利润</button>
-          <button type="button" class="fs-subj-pill${activeSpot === 'C' ? ' active' : ''}" data-spot="C">问阴影 C：无谓损失推导</button>
-        </div>
-      </div>
-    `;
+    if (avatarEl.getAttribute('src') !== cur.img) avatarEl.src = cur.img;
+    avatarEl.alt = cur.name;
+    titleEl.textContent = `${cur.name} · ${cur.prop}`;
+    pointsEl.textContent = `${points} / 100 好感度`;
+    barFillEl.style.width = `${points}%`;
+    grid.querySelectorAll('[data-stage]').forEach((btn, i) => btn.classList.toggle('active', i === stageIdx));
+    grid.querySelector('[data-mk-circle="A"]').setAttribute('fill', activeSpot === 'A' ? '#2563eb' : '#0b1f3a');
+    grid.querySelector('[data-mk-circle="B"]').setAttribute('fill', activeSpot === 'B' ? '#2563eb' : '#0b1f3a');
+    grid.querySelector('[data-mk-circle="C"]').setAttribute('fill', activeSpot === 'C' ? '#d97706' : '#b45309');
+    grid.querySelectorAll('[data-mk-pill]').forEach((btn) => btn.classList.toggle('active', btn.dataset.mkPill === activeSpot));
+    subEl.textContent = activeSpot === 'LOCK' ? '考试策略锁定中' : '启发式读图 · 按近期错因推荐同章练习';
+    if (updateMessages) {
+      userEl.textContent = spots[activeSpot].user;
+      botEl.style.minHeight = '';
+      botEl.textContent = spots[activeSpot].bot;
+    }
   }
 
   function streamReply(text) {
     clearInterval(streamTimer);
-    const botEl = grid.querySelector('[data-mk-bot]');
-    if (!botEl || prefersReducedMotion()) return;
+    userEl.textContent = spots[activeSpot].user;
+    botEl.style.minHeight = '';
+    botEl.textContent = text;
+    if (prefersReducedMotion()) return;
+    const lockedHeight = botEl.offsetHeight;
+    if (lockedHeight > 0) botEl.style.minHeight = `${lockedHeight}px`;
     let i = 0;
     botEl.textContent = '';
     streamTimer = setInterval(() => {
       i += 4;
       botEl.textContent = text.slice(0, i);
-      if (i >= text.length) clearInterval(streamTimer);
+      if (i >= text.length) {
+        clearInterval(streamTimer);
+        botEl.style.minHeight = '';
+      }
     }, 20);
   }
 
@@ -838,7 +891,7 @@ export function mountMikeCompanion(host, cssText, sharedSheet) {
     if (stBtn) {
       stageIdx = Number(stBtn.dataset.stage);
       points = Math.max(stages[stageIdx].at, stageIdx === 4 ? 92 : stages[stageIdx].at + 8);
-      render();
+      syncState({ updateMessages: false });
       return;
     }
     const sp = e.target.closest('[data-spot]');
@@ -848,12 +901,12 @@ export function mountMikeCompanion(host, cssText, sharedSheet) {
         points = Math.min(100, points + 5);
         stageIdx = stages.filter((s) => points >= s.at).length - 1;
       }
-      render();
+      syncState({ updateMessages: false });
       streamReply(spots[activeSpot].bot);
     }
   });
 
-  render();
+  syncState({ updateMessages: true });
 }
 
 /* =====================================================================
@@ -881,85 +934,101 @@ export function mountAnalyticsWorkspace(host, cssText, sharedSheet) {
   shell.className = 'tw-root';
   root.append(shell);
 
+  shell.innerHTML = `
+    <div class="tw-stage-stack">
+      <div class="tw-view active" data-tw-view="teacher"></div>
+      <div class="tw-view" data-tw-view="student" inert></div>
+    </div>
+  `;
+  const teacherViewEl = shell.querySelector('[data-tw-view="teacher"]');
+  const studentViewEl = shell.querySelector('[data-tw-view="student"]');
+
   function bandClass(val) {
     if (val === null) return 'band-pending';
     const b = scoreBand(val);
     return `band-${b ? b.level : 1}`;
   }
 
-  function render() {
-    if (role === 'teacher') {
-      const visibleRows = roster
-        .map((r, idx) => ({ ...r, idx }))
-        .filter((r) => filter === 'all' || r.flags.some((f) => f === '待订正' || f === '待复核'));
-      const curRow = roster[selRow] || roster[0];
-      const curVal = curRow.scores[selCol];
-      const curBand = curVal !== null ? scoreBand(curVal) : null;
+  function syncRoleViews() {
+    teacherViewEl.classList.toggle('active', role === 'teacher');
+    teacherViewEl.inert = role !== 'teacher';
+    studentViewEl.classList.toggle('active', role === 'student');
+    studentViewEl.inert = role !== 'student';
+  }
 
-      shell.innerHTML = `
-        <div class="tw-topbar">
-          <div style="display:flex;flex-wrap:wrap;gap:6px">
-            ${['今日工作导航', '课堂讲评', '课程教学包', '题库按正确率组卷', '作业批阅', '订正核对', '五色成绩矩阵', '班级与账号', '自主模考统计', '长图学情报告']
-              .map((m, i) => `<span class="demo-badge dark" style="${i === 6 ? 'background:#2563eb;color:#fff' : ''}">${m}</span>`)
-              .join('')}
-          </div>
-          <div class="tw-role-switch" role="tablist">
-            <button type="button" class="tw-role-btn active" data-role="teacher">教师工作台视角</button>
-            <button type="button" class="tw-role-btn" data-role="student">学生多科学情视角</button>
-          </div>
+  function renderTeacherView() {
+    const visibleRows = roster
+      .map((r, idx) => ({ ...r, idx }))
+      .filter((r) => filter === 'all' || r.flags.some((f) => f === '待订正' || f === '待复核'));
+    const curRow = roster[selRow] || roster[0];
+    const curVal = curRow.scores[selCol];
+    const curBand = curVal !== null ? scoreBand(curVal) : null;
+
+    teacherViewEl.innerHTML = `
+      <div class="tw-topbar">
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          ${['今日工作导航', '课堂讲评', '课程教学包', '题库按正确率组卷', '作业批阅', '订正核对', '五色成绩矩阵', '班级与账号', '自主模考统计', '长图学情报告']
+            .map((m, i) => `<span class="demo-badge dark" style="${i === 6 ? 'background:#2563eb;color:#fff' : ''}">${m}</span>`)
+            .join('')}
         </div>
+        <div class="tw-role-switch" role="tablist">
+          <button type="button" class="tw-role-btn active" data-role="teacher">教师工作台视角</button>
+          <button type="button" class="tw-role-btn" data-role="student">学生多科学情视角</button>
+        </div>
+      </div>
 
-        <div class="tw-grid-2">
-          <div class="tw-box">
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px">
-              <div>
-                <strong style="font-size:16px;display:block">班级五色成绩矩阵（点击任意单元格追溯原卷与版本）</strong>
-                <small style="color:rgba(235,241,248,0.68);font-size:12px">平均分仅计已发布成绩；未交与待复核绝不静默折算为零分</small>
-              </div>
-              <div style="display:flex;gap:6px">
-                <button type="button" class="sp-tool-btn" data-filter="all" aria-pressed="${filter === 'all'}">全部学生 (4)</button>
-                <button type="button" class="sp-tool-btn" data-filter="attn" aria-pressed="${filter === 'attn'}">有待处理 (3)</button>
-              </div>
+      <div class="tw-grid-2">
+        <div class="tw-box" style="display:flex;flex-direction:column">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px">
+            <div>
+              <strong style="font-size:16px;display:block">班级五色成绩矩阵（点击任意单元格追溯原卷与版本）</strong>
+              <small style="color:rgba(235,241,248,0.68);font-size:12px">平均分仅计已发布成绩；未交与待复核绝不静默折算为零分</small>
             </div>
-
-            <div class="gj-table-wrap">
-              <table class="gj-table tabular">
-                <thead>
-                  <tr>
-                    <th>学生 / 账号</th>
-                    <th>已出均分</th>
-                    ${cols.map((c) => `<th>${c}</th>`).join('')}
-                  </tr>
-                </thead>
-                <tbody>
-                  ${visibleRows
-                    .map((r) => {
-                      const valid = r.scores.filter((x) => x !== null);
-                      const avg = Math.round(valid.reduce((a, b) => a + b, 0) / valid.length);
-                      const avgB = scoreBand(avg);
-                      return `
-                      <tr>
-                        <td><strong style="color:#fff">${r.name}</strong><small style="display:block;color:#94a3b8;font-size:11px">@${r.uid}</small></td>
-                        <td><span class="band-cell band-${avgB.level}">${avg}% · AP ${avgB.level}</span></td>
-                        ${r.scores
-                          .map(
-                            (sc, ci) => `
-                          <td>
-                            <button type="button" class="band-cell ${bandClass(sc)}${r.idx === selRow && ci === selCol ? ' selected' : ''}" data-cell="${r.idx}:${ci}">
-                              ${sc === null ? '待复核' : `${sc}%`}
-                              ${r.flags[ci] && sc !== null ? `<small style="font-size:10px;opacity:0.88">${r.flags[ci]}</small>` : ''}
-                            </button>
-                          </td>`,
-                          )
-                          .join('')}
-                      </tr>`;
-                    })
-                    .join('')}
-                </tbody>
-              </table>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="sp-tool-btn" data-filter="all" aria-pressed="${filter === 'all'}">全部学生 (4)</button>
+              <button type="button" class="sp-tool-btn" data-filter="attn" aria-pressed="${filter === 'attn'}">有待处理 (3)</button>
             </div>
+          </div>
 
-            <div style="margin-top:14px;padding:13px 15px;border-radius:12px;background:rgba(255,255,255,0.06);font-size:13px;line-height:1.6">
+          <div class="gj-table-wrap">
+            <table class="gj-table tabular">
+              <thead>
+                <tr>
+                  <th>学生 / 账号</th>
+                  <th>已出均分</th>
+                  ${cols.map((c) => `<th>${c}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${visibleRows
+                  .map((r) => {
+                    const valid = r.scores.filter((x) => x !== null);
+                    const avg = Math.round(valid.reduce((a, b) => a + b, 0) / valid.length);
+                    const avgB = scoreBand(avg);
+                    return `
+                    <tr>
+                      <td><strong style="color:#fff">${r.name}</strong><small style="display:block;color:#94a3b8;font-size:11px">@${r.uid}</small></td>
+                      <td><span class="band-cell band-${avgB.level}">${avg}% · AP ${avgB.level}</span></td>
+                      ${r.scores
+                        .map(
+                          (sc, ci) => `
+                        <td>
+                          <button type="button" class="band-cell ${bandClass(sc)}${r.idx === selRow && ci === selCol ? ' selected' : ''}" data-cell="${r.idx}:${ci}">
+                            ${sc === null ? '待复核' : `${sc}%`}
+                            ${r.flags[ci] && sc !== null ? `<small style="font-size:10px;opacity:0.88">${r.flags[ci]}</small>` : ''}
+                          </button>
+                        </td>`,
+                        )
+                        .join('')}
+                    </tr>`;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div style="margin-top:auto;padding-top:14px">
+            <div style="padding:13px 15px;border-radius:12px;background:rgba(255,255,255,0.06);font-size:13px;line-height:1.6">
               <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px">
                 <strong style="color:#93c5fd">${curRow.name} · ${cols[selCol]}</strong>
                 <span class="tabular" style="color:#6ee7b7">${curVal === null ? '状态：AI 初批转教师人工复核' : `得分率 ${curVal}% · 课堂参考 AP ${curBand.level}`}</span>
@@ -967,111 +1036,116 @@ export function mountAnalyticsWorkspace(host, cssText, sharedSheet) {
               <span style="color:#cbd5e1">${curRow.note}</span>
             </div>
           </div>
-
-          <div class="long-report-card">
-            <div class="lr-header">
-              <div>
-                <h4>AP 微观一班 · 阶段学情长图报告</h4>
-                <small>一键导出高清 PNG 长图 · 支持匿名班均对比（演示数据）</small>
-              </div>
-              <span class="demo-badge">长图排版预览</span>
-            </div>
-            <div class="lr-kpis tabular">
-              <div class="lr-kpi"><small>班级已出均分</small><strong>76.4%</strong></div>
-              <div class="lr-kpi"><small>订正完成率</small><strong>91.2%</strong></div>
-              <div class="lr-kpi"><small>近期模考中位</small><strong>AP 4 档</strong></div>
-            </div>
-            <div>
-              <strong style="font-size:12.5px;display:block;margin-bottom:6px;color:#0b1f3a">全班共性薄弱 Topic（点击在题库按 &lt;60% 正确率一键组补练卷）</strong>
-              <div style="display:flex;flex-direction:column;gap:6px;font-size:12px">
-                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:7px 10px;border-radius:8px;background:#f4efe4"><span><b>2.6</b> 有效最高限价与无谓损失 DWL</span><b class="tabular" style="color:#b45309">首答 52%</b></div>
-                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:7px 10px;border-radius:8px;background:#f4efe4"><span><b>3.5</b> 边际收益 MR=MC 利润最大化</span><b class="tabular" style="color:#b45309">首答 61%</b></div>
-              </div>
-            </div>
-            <svg viewBox="0 0 320 92" style="width:100%;height:auto;background:#f4f1e8;border-radius:10px;padding:6px">
-              <path d="M24 72 L92 64 L160 52 L228 43 L296 26" stroke="#2563eb" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-              <path d="M24 78 L92 70 L160 65 L228 58 L296 49" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4 3" fill="none"/>
-              <circle cx="296" cy="26" r="4.5" fill="#10b981"/>
-              <text x="28" y="18" fill="#1e3a5f" font-size="10.5" font-weight="700">实线：订正后掌握率 · 虚线：首次作答均值</text>
-            </svg>
-          </div>
         </div>
-      `;
-    } else {
-      const targetSubj = subjects.find((s) => s.id === stuCourseId) || subjects[0];
-      const sampleRates = [88, 81, 73, 64, 77];
 
-      shell.innerHTML = `
-        <div class="tw-topbar">
-          <div style="display:flex;flex-wrap:wrap;gap:6px" role="group" aria-label="切换查看学生不同学科学情">
-            ${[
-              ['micro', 'AP 微观经济学'],
-              ['chemistry', 'AP 化学'],
-              ['calculus-bc', 'AP 微积分 BC'],
-              ['world-history', 'AP 世界历史'],
-            ]
-              .map(([id, label]) => `<button type="button" class="sp-tool-btn" data-stu-course="${id}" aria-pressed="${stuCourseId === id}">${label}</button>`)
+        <div class="long-report-card">
+          <div class="lr-header">
+            <div>
+              <h4>AP 微观一班 · 阶段学情长图报告</h4>
+              <small>一键导出高清 PNG 长图 · 支持匿名班均对比（演示数据）</small>
+            </div>
+            <span class="demo-badge">长图排版预览</span>
+          </div>
+          <div class="lr-kpis tabular">
+            <div class="lr-kpi"><small>班级已出均分</small><strong>76.4%</strong></div>
+            <div class="lr-kpi"><small>订正完成率</small><strong>91.2%</strong></div>
+            <div class="lr-kpi"><small>近期模考中位</small><strong>AP 4 档</strong></div>
+          </div>
+          <div>
+            <strong style="font-size:12.5px;display:block;margin-bottom:6px;color:#0b1f3a">全班共性薄弱 Topic（点击在题库按 &lt;60% 正确率一键组补练卷）</strong>
+            <div style="display:flex;flex-direction:column;gap:6px;font-size:12px">
+              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:7px 10px;border-radius:8px;background:#f4efe4"><span><b>2.6</b> 有效最高限价与无谓损失 DWL</span><b class="tabular" style="color:#b45309">首答 52%</b></div>
+              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:7px 10px;border-radius:8px;background:#f4efe4"><span><b>3.5</b> 边际收益 MR=MC 利润最大化</span><b class="tabular" style="color:#b45309">首答 61%</b></div>
+            </div>
+          </div>
+          <svg viewBox="0 0 320 92" style="width:100%;height:auto;margin-top:auto;background:#f4f1e8;border-radius:10px;padding:6px">
+            <path d="M24 72 L92 64 L160 52 L228 43 L296 26" stroke="#2563eb" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+            <path d="M24 78 L92 70 L160 65 L228 58 L296 49" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4 3" fill="none"/>
+            <circle cx="296" cy="26" r="4.5" fill="#10b981"/>
+            <text x="28" y="18" fill="#1e3a5f" font-size="10.5" font-weight="700">实线：订正后掌握率 · 虚线：首次作答均值</text>
+          </svg>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderStudentView() {
+    const targetSubj = subjects.find((s) => s.id === stuCourseId) || subjects[0];
+    const sampleRates = [88, 81, 73, 64, 77];
+    const isDense = targetSubj.skills.length > 4;
+
+    studentViewEl.innerHTML = `
+      <div class="tw-topbar">
+        <div style="display:flex;flex-wrap:wrap;gap:6px" role="group" aria-label="切换查看学生不同学科学情">
+          ${[
+            ['micro', 'AP 微观经济学'],
+            ['chemistry', 'AP 化学'],
+            ['calculus-bc', 'AP 微积分 BC'],
+            ['world-history', 'AP 世界历史'],
+          ]
+            .map(([id, label]) => `<button type="button" class="sp-tool-btn" data-stu-course="${id}" aria-pressed="${stuCourseId === id}">${label}</button>`)
+            .join('')}
+        </div>
+        <div class="tw-role-switch" role="tablist">
+          <button type="button" class="tw-role-btn" data-role="teacher">教师工作台视角</button>
+          <button type="button" class="tw-role-btn active" data-role="student">学生多科学情视角</button>
+        </div>
+      </div>
+
+      <div class="tw-grid-2">
+        <div class="tw-box">
+          <strong style="font-size:16px;display:block;margin-bottom:4px">${targetSubj.full} · 官方考纲技能维度诊断</strong>
+          <small style="color:rgba(235,241,248,0.68);font-size:12px;display:block;margin-bottom:14px">直接读取一页通考纲定义库（subject-definitions），每项技能均附针对性改进建议</small>
+          <div class="tw-skills-grid${isDense ? ' is-dense' : ''}">
+            ${targetSubj.skills
+              .map((sk, idx) => {
+                const r = sampleRates[idx % sampleRates.length];
+                return `
+                <div style="padding:10px 12px;border-radius:11px;background:rgba(255,255,255,0.06)">
+                  <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:5px">
+                    <strong>${sk.id}. ${sk.name} <small style="color:#93c5fd;font-weight:500">(${sk.english})</small></strong>
+                    <b class="tabular" style="color:${r >= 75 ? '#6ee7b7' : '#fcd34d'}">${r}%</b>
+                  </div>
+                  <div class="lc-bar-track" style="height:8px;margin-bottom:6px"><i style="width:${r}%;background:${r >= 75 ? '#34d399' : '#f59e0b'}"></i></div>
+                  <small style="color:#cbd5e1;font-size:11.5px;display:block">练习建议：${sk.practice}</small>
+                </div>`;
+              })
               .join('')}
           </div>
-          <div class="tw-role-switch" role="tablist">
-            <button type="button" class="tw-role-btn" data-role="teacher">教师工作台视角</button>
-            <button type="button" class="tw-role-btn active" data-role="student">学生多科学情视角</button>
-          </div>
         </div>
 
-        <div class="tw-grid-2">
-          <div class="tw-box">
-            <strong style="font-size:16px;display:block;margin-bottom:4px">${targetSubj.full} · 官方考纲技能维度诊断</strong>
-            <small style="color:rgba(235,241,248,0.68);font-size:12px;display:block;margin-bottom:14px">直接读取一页通考纲定义库（subject-definitions），每项技能均附针对性改进建议</small>
-            <div style="display:flex;flex-direction:column;gap:11px">
-              ${targetSubj.skills
-                .map((sk, idx) => {
-                  const r = sampleRates[idx % sampleRates.length];
-                  return `
-                  <div style="padding:10px 12px;border-radius:11px;background:rgba(255,255,255,0.06)">
-                    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px">
-                      <strong>${sk.id}. ${sk.name} <small style="color:#93c5fd;font-weight:500">(${sk.english})</small></strong>
-                      <b class="tabular" style="color:${r >= 75 ? '#6ee7b7' : '#fcd34d'}">${r}%</b>
-                    </div>
-                    <div class="lc-bar-track" style="height:8px;margin-bottom:6px"><i style="width:${r}%;background:${r >= 75 ? '#34d399' : '#f59e0b'}"></i></div>
-                    <small style="color:#cbd5e1;font-size:11.5px">练习建议：${sk.practice}</small>
-                  </div>`;
-                })
-                .join('')}
-            </div>
+        <div class="tw-box" style="display:flex;flex-direction:column;gap:12px">
+          <strong style="font-size:16px">三类学习证据独立呈现（不合成失真总分）</strong>
+          <div style="padding:12px;border-radius:12px;background:rgba(96,165,250,0.13)">
+            <b style="color:#93c5fd;font-size:13.5px;display:block">1. 正式作业与限时自主模考</b>
+            <small style="color:#e2e8f0;font-size:12.5px">首次作答均分 78% → 错题订正后掌握度 89%，保留每次题纸快照。</small>
           </div>
-
-          <div class="tw-box" style="display:flex;flex-direction:column;gap:12px">
-            <strong style="font-size:16px">三类学习证据独立呈现（不合成失真总分）</strong>
-            <div style="padding:12px;border-radius:12px;background:rgba(96,165,250,0.13)">
-              <b style="color:#93c5fd;font-size:13.5px;display:block">1. 正式作业与限时自主模考</b>
-              <small style="color:#e2e8f0;font-size:12.5px">首次作答均分 78% → 错题订正后掌握度 89%，保留每次题纸快照。</small>
-            </div>
-            <div style="padding:12px;border-radius:12px;background:rgba(110,231,183,0.12)">
-              <b style="color:#6ee7b7;font-size:13.5px;display:block">2. 课程包学习重点与 Bookself 阅读</b>
-              <small style="color:#e2e8f0;font-size:12.5px">已完成 24 / 36 节互动课件自测，标记 7 处双语段落高亮笔记。</small>
-            </div>
-            <div style="padding:12px;border-radius:12px;background:rgba(245,158,11,0.14)">
-              <b style="color:#fcd34d;font-size:13.5px;display:block">3. EconQuest 课堂闯关证据</b>
-              <small style="color:#e2e8f0;font-size:12.5px">已通关「弹性峡谷」与「市场失灵迷宫」，未尝试概念自动折叠便于教师查漏。</small>
-            </div>
+          <div style="padding:12px;border-radius:12px;background:rgba(110,231,183,0.12)">
+            <b style="color:#6ee7b7;font-size:13.5px;display:block">2. 课程包学习重点与 Bookself 阅读</b>
+            <small style="color:#e2e8f0;font-size:12.5px">已完成 24 / 36 节互动课件自测，标记 7 处双语段落高亮笔记。</small>
+          </div>
+          <div style="padding:12px;border-radius:12px;background:rgba(245,158,11,0.14)">
+            <b style="color:#fcd34d;font-size:13.5px;display:block">3. EconQuest 课堂闯关证据</b>
+            <small style="color:#e2e8f0;font-size:12.5px">已通关「弹性峡谷」与「市场失灵迷宫」，未尝试概念自动折叠便于教师查漏。</small>
           </div>
         </div>
-      `;
-    }
+      </div>
+    `;
   }
 
   shell.addEventListener('click', (e) => {
     const rbtn = e.target.closest('[data-role]');
     if (rbtn) {
-      role = rbtn.dataset.role;
-      render();
+      if (role !== rbtn.dataset.role) {
+        role = rbtn.dataset.role;
+        syncRoleViews();
+      }
       return;
     }
     const fbtn = e.target.closest('[data-filter]');
     if (fbtn) {
       filter = fbtn.dataset.filter;
-      render();
+      renderTeacherView();
       return;
     }
     const cell = e.target.closest('[data-cell]');
@@ -1079,17 +1153,19 @@ export function mountAnalyticsWorkspace(host, cssText, sharedSheet) {
       const [r, c] = cell.dataset.cell.split(':').map(Number);
       selRow = r;
       selCol = c;
-      render();
+      renderTeacherView();
       return;
     }
     const sc = e.target.closest('[data-stu-course]');
     if (sc) {
       stuCourseId = sc.dataset.stuCourse;
-      render();
+      renderStudentView();
     }
   });
 
-  render();
+  renderTeacherView();
+  renderStudentView();
+  syncRoleViews();
 }
 
 /* =====================================================================
@@ -1542,9 +1618,285 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
   const container = document.createElement('div');
   root.append(container);
 
-  function render() {
+  // Build isolated sub-shells ONCE so interacting with Bookself, EconQuest, or Subject Matrix never re-renders sibling widgets or flashes background images!
+  container.innerHTML = `
+    <article class="bs-shell" data-eco-bs aria-label="Bookself 双页交互式电子教材实际体验"></article>
+
+    <article class="eq-shell" data-eco-eq aria-label="EconQuest 三绳木牌闯关实际游玩体验">
+      <div class="eq-canyon">
+        <img src="/brochure/media/scene-mobile-1db46873.webp" alt="" class="eq-bg" loading="lazy" decoding="async" />
+        <div class="eq-wash"></div>
+
+        <div class="eq-layer eq-hud">
+          <div class="eq-hud-left">
+            <img src="/brochure/media/econ-quest-logo-816e8870.webp" alt="EconQuest" width="118" height="38" style="object-fit:contain" loading="lazy" decoding="async" />
+            <span class="demo-badge dark" style="background:rgba(250,204,21,0.18);color:#fde68a">点击拉动下方真木牌闯关</span>
+          </div>
+          <div class="eq-stats tabular" data-eq-stats></div>
+        </div>
+
+        <div class="eq-layer eq-prompt-box" data-eq-prompt></div>
+        <div class="eq-layer eq-ropes-stage" data-eq-ropes></div>
+
+        <div class="eq-layer eq-bottom-bar">
+          <img src="/brochure/media/teachers-34cadd1a.webp" alt="EconQuest 探险小队" width="96" height="70" class="eq-party-img" loading="lazy" decoding="async" />
+          <div class="eq-dialogue" data-eq-dialogue aria-live="polite"></div>
+          <div data-eq-next-slot></div>
+        </div>
+      </div>
+
+      <aside class="eq-telemetry" data-eq-telemetry aria-label="教师端实时同步游戏学习证据"></aside>
+    </article>
+
+    <div class="eco-sub-row">
+      <article class="eco-box" style="flex-direction:row;align-items:center;gap:16px">
+        <img src="/brochure/media/resources.webp" alt="资料库插画" width="82" height="72" style="object-fit:contain;flex:none" loading="lazy" decoding="async" />
+        <div style="min-width:0">
+          <h3>2027 竞赛与历年真题资料库</h3>
+          <p>集中整理 AP 宏微观白皮书、IGCSE 0455 单元讲义、历年真题卷以及 NEC &amp; IEO 经济学竞赛备赛档案。</p>
+        </div>
+      </article>
+      <article class="eco-box" style="flex-direction:row;align-items:center;gap:16px">
+        <img src="/brochure/media/nebs.webp" alt="NEBS 模拟股票大赛插画" width="82" height="72" style="object-fit:contain;flex:none" loading="lazy" decoding="async" />
+        <div style="min-width:0">
+          <h3>NEBS 第三期模拟股票交易大赛</h3>
+          <p>连接真实证券市场模拟撮合平台，把宏观利率预期、行业供需分析转化为可检验的持仓决策。</p>
+        </div>
+      </article>
+    </div>
+
+    <div class="mat-box">
+      <div class="mat-controls">
+        <div>
+          <h3 style="margin:0;font-size:20px;color:#102033">${subjects.length} 门已接入课程考纲与工具检视器</h3>
+          <small style="color:#5b6b7c;font-size:12.5px">点击任意科目卡片，实时展开该科在系统内的官方单元目录、核心技能与随堂工具</small>
+        </div>
+        <input type="search" class="mat-search" placeholder="搜索科目（如 经济 / 化学 / 电磁 / 0455）" data-mat-search aria-label="搜索课程" />
+      </div>
+      <div class="mat-cats" role="tablist" aria-label="按学科门类筛选" style="margin-bottom:16px" data-mat-cats></div>
+      <div class="mat-inspector" aria-live="polite" data-mat-inspector></div>
+      <div class="mat-grid" data-mat-grid></div>
+    </div>
+  `;
+
+  const bsHost = container.querySelector('[data-eco-bs]');
+  const eqStatsEl = container.querySelector('[data-eq-stats]');
+  const eqPromptEl = container.querySelector('[data-eq-prompt]');
+  const eqRopesEl = container.querySelector('[data-eq-ropes]');
+  const eqDialogueEl = container.querySelector('[data-eq-dialogue]');
+  const eqNextSlotEl = container.querySelector('[data-eq-next-slot]');
+  const eqTeleEl = container.querySelector('[data-eq-telemetry]');
+  const matCatsEl = container.querySelector('[data-mat-cats]');
+  const matInspectorEl = container.querySelector('[data-mat-inspector]');
+  const matGridEl = container.querySelector('[data-mat-grid]');
+
+  function renderBookself() {
     const ch = bsChapters[bsChapter];
+    bsHost.style.setProperty('--bs-font', bsFontScales[bsFontIdx]);
+    bsHost.innerHTML = `
+      <div class="bs-topbar">
+        <div class="bs-chapters" role="tablist" aria-label="切换 Bookself 教材章节">
+          <span class="bs-brand-tag">bookself</span>
+          ${Object.entries(bsChapters)
+            .map(([id, item]) => `<button type="button" class="bs-chap-pill${bsChapter === id ? ' active' : ''}" data-bs-chap="${id}">${item.pill}</button>`)
+            .join('')}
+        </div>
+        <div class="bs-controls">
+          <div class="bs-steps" role="tablist" aria-label="Bookself 五步阅读流">
+            ${['1 Concept', '2 Read', '3 Explain', '4 Check', '5 Think']
+              .map((lbl, idx) => `<button type="button" class="bs-step-btn${bsStep === idx ? ' active' : ''}" data-bs-step="${idx}">${lbl}</button>`)
+              .join('')}
+          </div>
+          <button type="button" class="bs-icon-btn" data-bs-font title="切换阅读字号" aria-label="切换阅读字号">Aa</button>
+          <button type="button" class="bs-icon-btn${bsSaved ? ' saved' : ''}" data-bs-save aria-pressed="${bsSaved}" title="收藏当前教材书签">${bsSaved ? '★ 已存书签' : '☆ 书签'}</button>
+        </div>
+      </div>
+
+      <div class="bs-spread">
+        <div class="bs-page-left">
+          <div class="bs-unit-chip">
+            <span>${ch.unit}</span>
+            <strong>${ch.title}</strong>
+          </div>
+          <h4 class="bs-h4">${ch.headingLeft}</h4>
+          <p class="bs-prose">
+            At one level, buyers' plans and sellers' plans diverge; at equilibrium, planned quantities match cleanly on the same axes without anyone designing the outcome centrally.
+          </p>
+
+          <button type="button" class="bs-drawer-btn" data-bs-toggle="revisit" aria-expanded="${bsRevisitOpen}">
+            <span>${bsRevisitOpen ? '▾' : '▸'} Revisit earlier ideas / 回顾前置概念</span>
+            <small style="color:#86efac">先修锚点</small>
+          </button>
+          ${bsRevisitOpen ? `<div class="bs-drawer-body">${ch.revisit}</div>` : ''}
+
+          <button type="button" class="bs-drawer-btn" data-bs-toggle="zh" aria-expanded="${bsZhOpen}">
+            <span>${bsZhOpen ? '▾' : '▸'} 中文精读释义</span>
+            <small style="color:#86efac">双语对照</small>
+          </button>
+          ${bsZhOpen ? `<div class="bs-drawer-body">${ch.zhNote}</div>` : ''}
+
+          <div class="bs-table-wrap">
+            <table class="bs-table tabular">
+              <thead>
+                <tr>${ch.cols.map((c) => `<th>${c}</th>`).join('')}</tr>
+              </thead>
+              <tbody data-bs-tbody>
+                ${ch.presets
+                  .map((v) => {
+                    const row = ch.evalAt(v);
+                    const active = Math.abs(bsPrice - v) <= ch.step / 2;
+                    return `
+                    <tr class="bs-row-btn${active ? ' active' : ''}" data-bs-val="${v}" role="button" tabindex="0" aria-label="切换至数值 ${v}">
+                      <td>${row.p}</td>
+                      <td>${row.qd}</td>
+                      <td>${row.qs}</td>
+                      <td>${row.state}</td>
+                    </tr>`;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bs-page-right" data-bs-right>
+          ${renderBookselfRight(ch)}
+        </div>
+      </div>
+    `;
+  }
+
+  function syncBookselfSliderFast() {
+    const ch = bsChapters[bsChapter];
+    const ev = ch.evalAt(bsPrice);
+    bsHost.querySelectorAll('tr[data-bs-val]').forEach((tr) => {
+      const v = Number(tr.dataset.bsVal);
+      tr.classList.toggle('active', Math.abs(bsPrice - v) <= ch.step / 2);
+    });
+    const rightEl = bsHost.querySelector('[data-bs-right]');
+    if (!rightEl) return;
+    const stateChip = rightEl.querySelector('.bs-unit-chip');
+    if (stateChip) stateChip.textContent = ev.state;
+    rightEl.querySelectorAll('button[data-bs-val]').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.bsVal) === bsPrice);
+    });
+    const priceReadout = rightEl.querySelector('.bs-price-bar b.tabular');
+    if (priceReadout) priceReadout.textContent = String(bsPrice);
+    const svgEl = rightEl.querySelector('.bs-graph-frame svg');
+    if (svgEl) svgEl.outerHTML = renderBookselfGraph(ch, bsPrice);
+  }
+
+  function renderEconQuest() {
     const lvl = eqLevels[eqLevel];
+    const ropeDropA = eqPulled === 0 ? 18 : 0;
+    const ropeDropB = eqPulled === 1 ? 18 : 0;
+    const ropeDropC = eqPulled === 2 ? 18 : 0;
+    const ropePath = `M90 0 Q96 ${56 + ropeDropA} 252 136 M270 0 V${136 + ropeDropB} M450 0 Q446 ${56 + ropeDropC} 288 136`;
+
+    eqStatsEl.innerHTML = `
+      <span class="eq-stat-pill" aria-label="剩余生命值">
+        <span class="eq-hearts">
+          ${[0, 1, 2]
+            .map(
+              (h) =>
+                `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="${h < eqHearts ? '#f43f5e' : 'rgba(255,255,255,0.22)'}" d="M12 21s-7.2-4.6-9.5-9C.7 8.4 2.8 4.5 6.8 4.5c2.2 0 3.9 1.2 5.2 2.8 1.3-1.6 3-2.8 5.2-2.8 4 0 6.1 3.9 4.3 7.5-2.3 4.4-9.5 9-9.5 9Z"/></svg>`,
+            )
+            .join('')}
+        </span>
+      </span>
+      <span class="eq-stat-pill">连胜 ×${eqStreak}</span>
+      <span class="eq-stat-pill">${eqCoins} 金币</span>
+    `;
+
+    eqPromptEl.innerHTML = `
+      <span class="eq-level-tag">${lvl.tag}</span>
+      <p class="eq-question">${lvl.q}</p>
+    `;
+
+    eqRopesEl.innerHTML = `
+      <svg class="eq-ropes-svg" viewBox="0 0 540 140" preserveAspectRatio="none" aria-hidden="true">
+        <path d="${ropePath}" fill="none" stroke="#49301f" stroke-width="8" stroke-linecap="round"/>
+        <path d="${ropePath}" fill="none" stroke="#c79454" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="${ropePath}" fill="none" stroke="#eed294" stroke-width="1.8" stroke-dasharray="3 5" stroke-linecap="round"/>
+      </svg>
+      <div class="eq-plaques" role="group" aria-label="拉动木牌选择正确答案">
+        ${lvl.plaques
+          .map((txt, idx) => {
+            const isPulled = eqPulled === idx;
+            const isWin = isPulled && idx === lvl.ans;
+            const isTry = isPulled && idx !== lvl.ans;
+            const tilt = ['tilt-a', 'tilt-b', 'tilt-c'][idx];
+            return `
+            <button type="button" class="eq-plaque ${tilt}${isWin ? ' pulled-win' : ''}${isTry ? ' pulled-try' : ''}" data-eq-pull="${idx}">
+              <img src="/brochure/media/wood-plaque-15081fcd.webp" alt="" loading="lazy" decoding="async" />
+              <span>${txt}</span>
+              ${isWin ? '<small class="eq-plaque-tag">✓ 通关</small>' : isTry ? '<small class="eq-plaque-tag err">再试一次</small>' : ''}
+            </button>`;
+          })
+          .join('')}
+      </div>
+    `;
+
+    eqDialogueEl.innerHTML =
+      eqPulled === null
+        ? `<strong>探险向导 Mike：</strong>点击上方三块悬挂木牌之一拉动绳索，右侧将同步展示回传给教师端的真实学习证据！`
+        : eqPulled === lvl.ans
+          ? `<strong>${lvl.winTitle}</strong>${lvl.winBody}`
+          : `<strong class="warn">${lvl.errTitle}</strong>${lvl.errBody}`;
+
+    eqNextSlotEl.innerHTML =
+      eqPulled === lvl.ans
+        ? eqLevel < eqLevels.length - 1
+          ? `<button type="button" class="eq-next-btn" data-eq-next>下一关 →</button>`
+          : `<button type="button" class="eq-next-btn" data-eq-reset>全部通关 · 再玩一轮</button>`
+        : '';
+
+    eqTeleEl.innerHTML = `
+      <div class="eq-tele-head">
+        <strong>教师端 · 游戏学习证据实时流</strong>
+        <small>与正式作业分数独立呈现 · 未尝试概念自动折叠</small>
+      </div>
+      <div class="eq-level-pills" role="tablist" aria-label="自由切换体验关卡">
+        ${eqLevels
+          .map(
+            (_, idx) =>
+              `<button type="button" class="eq-lvl-pill${eqLevel === idx ? ' active' : ''}" data-eq-lvl="${idx}">关卡 ${idx + 1}</button>`,
+          )
+          .join('')}
+        <button type="button" class="eq-lvl-pill" data-eq-reset>重置状态</button>
+      </div>
+      <div class="eq-log-list">
+        ${eqLevels
+          .map((item, idx) => {
+            const st = eqRecords[idx];
+            const badge =
+              st === 'first-try'
+                ? '<span style="color:#6ee7b7">★ 一次通关</span>'
+                : st === 'retried'
+                  ? '<span style="color:#fcd34d">↻ 试错后掌握</span>'
+                  : st === 'struggling'
+                    ? '<span style="color:#fca5a5">! 存在概念混淆</span>'
+                    : '<span style="color:#94a3b8">待尝试 (折叠)</span>';
+            const detail =
+              st === 'first-try'
+                ? '因果链推导稳固，课堂讲评可快速略过。'
+                : st === 'retried'
+                  ? '经苏格拉底提示后修正，建议课后巩固同源选择题。'
+                  : st === 'struggling'
+                    ? '已记录干扰项选择倾向，提醒教师课堂追问区分点。'
+                    : '学生尚未游玩此节点，教师端默认收在计数折叠目录中。';
+            return `
+            <div class="eq-log-card">
+              <b><span>${item.topic}</span>${badge}</b>
+              <small>${detail}</small>
+            </div>`;
+          })
+          .join('')}
+      </div>
+    `;
+  }
+
+  function renderSubjectMatrix() {
     const sel = subjects.find((s) => s.id === selectedSubjId) || subjects[0];
     const filtered = subjects.filter((s) => {
       if (activeCat !== 'all' && catOf(s) !== activeCat) return false;
@@ -1553,294 +1905,61 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
       return [s.label, s.full, s.english, ...(s.aliases || [])].some((t) => t.toLowerCase().includes(q));
     });
 
-    const ropeDropA = eqPulled === 0 ? 18 : 0;
-    const ropeDropB = eqPulled === 1 ? 18 : 0;
-    const ropeDropC = eqPulled === 2 ? 18 : 0;
-    const ropePath = `M90 0 Q96 ${56 + ropeDropA} 252 136 M270 0 V${136 + ropeDropB} M450 0 Q446 ${56 + ropeDropC} 288 136`;
+    matCatsEl.innerHTML = categories
+      .map(([id, label]) => `<button type="button" class="mat-cat${activeCat === id ? ' active' : ''}" data-cat="${id}">${label}</button>`)
+      .join('');
 
-    container.innerHTML = `
-      <!-- 1. REAL INTERACTIVE BOOKSELF DUAL-PAGE READER -->
-      <article class="bs-shell" style="--bs-font:${bsFontScales[bsFontIdx]}" aria-label="Bookself 双页交互式电子教材实际体验">
-        <div class="bs-topbar">
-          <div class="bs-chapters" role="tablist" aria-label="切换 Bookself 教材章节">
-            <span class="bs-brand-tag">bookself</span>
-            ${Object.entries(bsChapters)
-              .map(([id, item]) => `<button type="button" class="bs-chap-pill${bsChapter === id ? ' active' : ''}" data-bs-chap="${id}">${item.pill}</button>`)
-              .join('')}
-          </div>
-          <div class="bs-controls">
-            <div class="bs-steps" role="tablist" aria-label="Bookself 五步阅读流">
-              ${['1 Concept', '2 Read', '3 Explain', '4 Check', '5 Think']
-                .map((lbl, idx) => `<button type="button" class="bs-step-btn${bsStep === idx ? ' active' : ''}" data-bs-step="${idx}">${lbl}</button>`)
-                .join('')}
-            </div>
-            <button type="button" class="bs-icon-btn" data-bs-font title="切换阅读字号" aria-label="切换阅读字号">Aa</button>
-            <button type="button" class="bs-icon-btn${bsSaved ? ' saved' : ''}" data-bs-save aria-pressed="${bsSaved}" title="收藏当前教材书签">${bsSaved ? '★ 已存书签' : '☆ 书签'}</button>
-          </div>
-        </div>
-
-        <div class="bs-spread">
-          <div class="bs-page-left">
-            <div class="bs-unit-chip">
-              <span>${ch.unit}</span>
-              <strong>${ch.title}</strong>
-            </div>
-            <h4 class="bs-h4">${ch.headingLeft}</h4>
-            <p class="bs-prose">
-              At one level, buyers' plans and sellers' plans diverge; at equilibrium, planned quantities match cleanly on the same axes without anyone designing the outcome centrally.
-            </p>
-
-            <button type="button" class="bs-drawer-btn" data-bs-toggle="revisit" aria-expanded="${bsRevisitOpen}">
-              <span>${bsRevisitOpen ? '▾' : '▸'} Revisit earlier ideas / 回顾前置概念</span>
-              <small style="color:#86efac">先修锚点</small>
-            </button>
-            ${bsRevisitOpen ? `<div class="bs-drawer-body">${ch.revisit}</div>` : ''}
-
-            <button type="button" class="bs-drawer-btn" data-bs-toggle="zh" aria-expanded="${bsZhOpen}">
-              <span>${bsZhOpen ? '▾' : '▸'} 中文精读释义</span>
-              <small style="color:#86efac">双语对照</small>
-            </button>
-            ${bsZhOpen ? `<div class="bs-drawer-body">${ch.zhNote}</div>` : ''}
-
-            <div class="bs-table-wrap">
-              <table class="bs-table tabular">
-                <thead>
-                  <tr>${ch.cols.map((c) => `<th>${c}</th>`).join('')}</tr>
-                </thead>
-                <tbody>
-                  ${ch.presets
-                    .map((v) => {
-                      const row = ch.evalAt(v);
-                      const active = Math.abs(bsPrice - v) <= (ch.step / 2);
-                      return `
-                      <tr class="bs-row-btn${active ? ' active' : ''}" data-bs-val="${v}" role="button" tabindex="0" aria-label="切换至数值 ${v}">
-                        <td>${row.p}</td>
-                        <td>${row.qd}</td>
-                        <td>${row.qs}</td>
-                        <td>${row.state}</td>
-                      </tr>`;
-                    })
-                    .join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="bs-page-right">
-            ${renderBookselfRight(ch)}
-          </div>
-        </div>
-      </article>
-
-      <!-- 2. REAL PLAYABLE MULTI-STAGE ECONQUEST 3-ROPE ADVENTURE -->
-      <article class="eq-shell" aria-label="EconQuest 三绳木牌闯关实际游玩体验">
-        <div class="eq-canyon">
-          <img src="/brochure/media/scene-mobile-1db46873.webp" alt="" class="eq-bg" loading="lazy" decoding="async" />
-          <div class="eq-wash"></div>
-
-          <div class="eq-layer eq-hud">
-            <div class="eq-hud-left">
-              <img src="/brochure/media/econ-quest-logo-816e8870.webp" alt="EconQuest" width="118" height="38" style="object-fit:contain" loading="lazy" decoding="async" />
-              <span class="demo-badge dark" style="background:rgba(250,204,21,0.18);color:#fde68a">点击拉动下方真木牌闯关</span>
-            </div>
-            <div class="eq-stats tabular">
-              <span class="eq-stat-pill" aria-label="剩余生命值">
-                <span class="eq-hearts">
-                  ${[0, 1, 2]
-                    .map(
-                      (h) =>
-                        `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="${h < eqHearts ? '#f43f5e' : 'rgba(255,255,255,0.22)'}" d="M12 21s-7.2-4.6-9.5-9C.7 8.4 2.8 4.5 6.8 4.5c2.2 0 3.9 1.2 5.2 2.8 1.3-1.6 3-2.8 5.2-2.8 4 0 6.1 3.9 4.3 7.5-2.3 4.4-9.5 9-9.5 9Z"/></svg>`,
-                    )
-                    .join('')}
-                </span>
-              </span>
-              <span class="eq-stat-pill">连胜 ×${eqStreak}</span>
-              <span class="eq-stat-pill">${eqCoins} 金币</span>
-            </div>
-          </div>
-
-          <div class="eq-layer eq-prompt-box">
-            <span class="eq-level-tag">${lvl.tag}</span>
-            <p class="eq-question">${lvl.q}</p>
-          </div>
-
-          <div class="eq-layer eq-ropes-stage">
-            <svg class="eq-ropes-svg" viewBox="0 0 540 140" preserveAspectRatio="none" aria-hidden="true">
-              <path d="${ropePath}" fill="none" stroke="#49301f" stroke-width="8" stroke-linecap="round"/>
-              <path d="${ropePath}" fill="none" stroke="#c79454" stroke-width="4.5" stroke-linecap="round"/>
-              <path d="${ropePath}" fill="none" stroke="#eed294" stroke-width="1.8" stroke-dasharray="3 5" stroke-linecap="round"/>
-            </svg>
-            <div class="eq-plaques" role="group" aria-label="拉动木牌选择正确答案">
-              ${lvl.plaques
-                .map((txt, idx) => {
-                  const isPulled = eqPulled === idx;
-                  const isWin = isPulled && idx === lvl.ans;
-                  const isTry = isPulled && idx !== lvl.ans;
-                  const tilt = ['tilt-a', 'tilt-b', 'tilt-c'][idx];
-                  return `
-                  <button type="button" class="eq-plaque ${tilt}${isWin ? ' pulled-win' : ''}${isTry ? ' pulled-try' : ''}" data-eq-pull="${idx}">
-                    <img src="/brochure/media/wood-plaque-15081fcd.webp" alt="" loading="lazy" decoding="async" />
-                    <span>${txt}</span>
-                    ${isWin ? '<small class="eq-plaque-tag">✓ 通关</small>' : isTry ? '<small class="eq-plaque-tag err">再试一次</small>' : ''}
-                  </button>`;
-                })
-                .join('')}
-            </div>
-          </div>
-
-          <div class="eq-layer eq-bottom-bar">
-            <img src="/brochure/media/teachers-34cadd1a.webp" alt="EconQuest 探险小队" width="96" height="70" class="eq-party-img" loading="lazy" decoding="async" />
-            <div class="eq-dialogue" aria-live="polite">
-              ${
-                eqPulled === null
-                  ? `<strong>探险向导 Mike：</strong>点击上方三块悬挂木牌之一拉动绳索，右侧将同步展示回传给教师端的真实学习证据！`
-                  : eqPulled === lvl.ans
-                    ? `<strong>${lvl.winTitle}</strong>${lvl.winBody}`
-                    : `<strong class="warn">${lvl.errTitle}</strong>${lvl.errBody}`
-              }
-            </div>
-            ${
-              eqPulled === lvl.ans
-                ? eqLevel < eqLevels.length - 1
-                  ? `<button type="button" class="eq-next-btn" data-eq-next>下一关 →</button>`
-                  : `<button type="button" class="eq-next-btn" data-eq-reset>全部通关 · 再玩一轮</button>`
-                : ''
-            }
-          </div>
-        </div>
-
-        <aside class="eq-telemetry" aria-label="教师端实时同步游戏学习证据">
-          <div class="eq-tele-head">
-            <strong>教师端 · 游戏学习证据实时流</strong>
-            <small>与正式作业分数独立呈现 · 未尝试概念自动折叠</small>
-          </div>
-          <div class="eq-level-pills" role="tablist" aria-label="自由切换体验关卡">
-            ${eqLevels
-              .map(
-                (_, idx) =>
-                  `<button type="button" class="eq-lvl-pill${eqLevel === idx ? ' active' : ''}" data-eq-lvl="${idx}">关卡 ${idx + 1}</button>`,
-              )
-              .join('')}
-            <button type="button" class="eq-lvl-pill" data-eq-reset>重置状态</button>
-          </div>
-          <div class="eq-log-list">
-            ${eqLevels
-              .map((item, idx) => {
-                const st = eqRecords[idx];
-                const badge =
-                  st === 'first-try'
-                    ? '<span style="color:#6ee7b7">★ 一次通关</span>'
-                    : st === 'retried'
-                      ? '<span style="color:#fcd34d">↻ 试错后掌握</span>'
-                      : st === 'struggling'
-                        ? '<span style="color:#fca5a5">! 存在概念混淆</span>'
-                        : '<span style="color:#94a3b8">待尝试 (折叠)</span>';
-                const detail =
-                  st === 'first-try'
-                    ? '因果链推导稳固，课堂讲评可快速略过。'
-                    : st === 'retried'
-                      ? '经苏格拉底提示后修正，建议课后巩固同源选择题。'
-                      : st === 'struggling'
-                        ? '已记录干扰项选择倾向，提醒教师课堂追问区分点。'
-                        : '学生尚未游玩此节点，教师端默认收在计数折叠目录中。';
-                return `
-                <div class="eq-log-card">
-                  <b><span>${item.topic}</span>${badge}</b>
-                  <small>${detail}</small>
-                </div>`;
-              })
-              .join('')}
-          </div>
-        </aside>
-      </article>
-
-      <div class="eco-sub-row">
-        <article class="eco-box" style="flex-direction:row;align-items:center;gap:16px">
-          <img src="/brochure/media/resources.webp" alt="资料库插画" width="82" height="72" style="object-fit:contain;flex:none" loading="lazy" decoding="async" />
-          <div style="min-width:0">
-            <h3>2027 竞赛与历年真题资料库</h3>
-            <p>集中整理 AP 宏微观白皮书、IGCSE 0455 单元讲义、历年真题卷以及 NEC &amp; IEO 经济学竞赛备赛档案。</p>
-          </div>
-        </article>
-        <article class="eco-box" style="flex-direction:row;align-items:center;gap:16px">
-          <img src="/brochure/media/nebs.webp" alt="NEBS 模拟股票大赛插画" width="82" height="72" style="object-fit:contain;flex:none" loading="lazy" decoding="async" />
-          <div style="min-width:0">
-            <h3>NEBS 第三期模拟股票交易大赛</h3>
-            <p>连接真实证券市场模拟撮合平台，把宏观利率预期、行业供需分析转化为可检验的持仓决策。</p>
-          </div>
-        </article>
-      </div>
-
-      <div class="mat-box">
-        <div class="mat-controls">
-          <div>
-            <h3 style="margin:0;font-size:20px;color:#102033">${subjects.length} 门已接入课程考纲与工具检视器</h3>
-            <small style="color:#5b6b7c;font-size:12.5px">点击任意科目卡片，实时展开该科在系统内的官方单元目录、核心技能与随堂工具</small>
-          </div>
-          <input type="search" class="mat-search" placeholder="搜索科目（如 经济 / 化学 / 电磁 / 0455）" value="${searchQ.replaceAll('"', '&quot;')}" data-mat-search aria-label="搜索课程" />
-        </div>
-
-        <div class="mat-cats" role="tablist" aria-label="按学科门类筛选" style="margin-bottom:16px">
-          ${categories
-            .map(([id, label]) => `<button type="button" class="mat-cat${activeCat === id ? ' active' : ''}" data-cat="${id}">${label}</button>`)
+    matInspectorEl.innerHTML = `
+      <div>
+        <span class="demo-badge dark">${sel.english} · 共 ${sel.units} 个官方单元</span>
+        <h4 style="margin-top:8px">${sel.full}</h4>
+        <small style="color:#93c5fd;font-size:12px">已配置官方单元目录：</small>
+        <div class="mat-unit-tags">
+          ${unitsFor(sel)
+            .map((u, idx) => `<span>U${idx + 1} · ${u}</span>`)
             .join('')}
         </div>
-
-        <div class="mat-inspector" aria-live="polite">
-          <div>
-            <span class="demo-badge dark">${sel.english} · 共 ${sel.units} 个官方单元</span>
-            <h4 style="margin-top:8px">${sel.full}</h4>
-            <small style="color:#93c5fd;font-size:12px">已配置官方单元目录：</small>
-            <div class="mat-unit-tags">
-              ${unitsFor(sel)
-                .map((u, idx) => `<span>U${idx + 1} · ${u}</span>`)
-                .join('')}
-            </div>
-            <div class="mat-tool-tags" style="margin-top:12px">
-              ${toolsForSubject(sel)
-                .map((t) => `<span>${t}</span>`)
-                .join('')}
-            </div>
-          </div>
-          <div>
-            <small style="color:#93c5fd;font-size:12px;display:block;margin-bottom:8px">学情追踪核心技能维度（共 ${sel.skills.length} 项）：</small>
-            <div class="mat-skills">
-              ${sel.skills
-                .slice(0, 4)
-                .map(
-                  (sk) => `
-                <div class="mat-skill-item">
-                  <b>${sk.id}. ${sk.name} (${sk.english})</b>
-                  <small>${sk.practice}</small>
-                </div>`,
-                )
-                .join('')}
-            </div>
-          </div>
+        <div class="mat-tool-tags" style="margin-top:12px">
+          ${toolsForSubject(sel)
+            .map((t) => `<span>${t}</span>`)
+            .join('')}
         </div>
-
-        <div class="mat-grid">
-          ${filtered
-            .map((s) => {
-              const tier = ['micro', 'macro'].includes(s.id) ? 'flagship' : ['igcse-0455', 'psychology', 'chemistry', 'environmental-science'].includes(s.id) ? 'focus' : '';
-              const subNote =
-                s.id === 'micro'
-                  ? '36 节互动课件 · 全闭环标杆'
-                  : s.id === 'macro'
-                    ? '42 节互动课件 · 全闭环标杆'
-                    : tier === 'focus'
-                      ? `${s.units} 单元 · 重点自测与题库`
-                      : `${s.units} 单元 · ${s.skills.length} 项技能与题库`;
-              return `
-              <button type="button" class="mat-chip ${tier}${s.id === sel.id ? ' selected' : ''}" data-subj="${s.id}">
-                <strong>${s.label}</strong>
-                <small>${subNote}</small>
-              </button>`;
-            })
+      </div>
+      <div>
+        <small style="color:#93c5fd;font-size:12px;display:block;margin-bottom:8px">学情追踪核心技能维度（共 ${sel.skills.length} 项）：</small>
+        <div class="mat-skills">
+          ${sel.skills
+            .slice(0, 4)
+            .map(
+              (sk) => `
+            <div class="mat-skill-item">
+              <b>${sk.id}. ${sk.name} (${sk.english})</b>
+              <small>${sk.practice}</small>
+            </div>`,
+            )
             .join('')}
         </div>
       </div>
     `;
+
+    matGridEl.innerHTML = filtered
+      .map((s) => {
+        const tier = ['micro', 'macro'].includes(s.id) ? 'flagship' : ['igcse-0455', 'psychology', 'chemistry', 'environmental-science'].includes(s.id) ? 'focus' : '';
+        const subNote =
+          s.id === 'micro'
+            ? '36 节互动课件 · 全闭环标杆'
+            : s.id === 'macro'
+              ? '42 节互动课件 · 全闭环标杆'
+              : tier === 'focus'
+                ? `${s.units} 单元 · 重点自测与题库`
+                : `${s.units} 单元 · ${s.skills.length} 项技能与题库`;
+        return `
+        <button type="button" class="mat-chip ${tier}${s.id === sel.id ? ' selected' : ''}" data-subj="${s.id}">
+          <strong>${s.label}</strong>
+          <small>${subNote}</small>
+        </button>`;
+      })
+      .join('');
   }
 
   container.addEventListener('click', (e) => {
@@ -1851,23 +1970,23 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
       bsTermKey = '';
       bsQuizChoice = null;
       bsThinkOpen = false;
-      render();
+      renderBookself();
       return;
     }
     const stepBtn = e.target.closest('[data-bs-step]');
     if (stepBtn) {
       bsStep = Number(stepBtn.dataset.bsStep);
-      render();
+      renderBookself();
       return;
     }
     if (e.target.closest('[data-bs-font]')) {
       bsFontIdx = (bsFontIdx + 1) % bsFontScales.length;
-      render();
+      renderBookself();
       return;
     }
     if (e.target.closest('[data-bs-save]')) {
       bsSaved = !bsSaved;
-      render();
+      renderBookself();
       return;
     }
     const togBtn = e.target.closest('[data-bs-toggle]');
@@ -1876,33 +1995,33 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
       if (k === 'revisit') bsRevisitOpen = !bsRevisitOpen;
       else if (k === 'zh') bsZhOpen = !bsZhOpen;
       else if (k === 'think') bsThinkOpen = !bsThinkOpen;
-      render();
+      renderBookself();
       return;
     }
     const termBtn = e.target.closest('[data-bs-term]');
     if (termBtn) {
       const k = termBtn.dataset.bsTerm;
       bsTermKey = bsTermKey === k ? '' : k;
-      render();
+      renderBookself();
       return;
     }
     const valRow = e.target.closest('[data-bs-val]');
     if (valRow) {
       bsPrice = Number(valRow.dataset.bsVal);
       if (bsStep > 2) bsStep = 2;
-      render();
+      renderBookself();
       return;
     }
     const qopt = e.target.closest('[data-bs-qopt]');
     if (qopt) {
       bsQuizChoice = Number(qopt.dataset.bsQopt);
-      render();
+      renderBookself();
       return;
     }
     if (e.target.closest('[data-bs-locate]')) {
       bsStep = 2;
       bsPrice = bsChapters[bsChapter].presets[0];
-      render();
+      renderBookself();
       return;
     }
     const pullBtn = e.target.closest('[data-eq-pull]');
@@ -1922,20 +2041,20 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
         eqStreak = 0;
         eqHearts = Math.max(1, eqHearts - 1);
       }
-      render();
+      renderEconQuest();
       return;
     }
     if (e.target.closest('[data-eq-next]')) {
       eqLevel = (eqLevel + 1) % eqLevels.length;
       eqPulled = null;
-      render();
+      renderEconQuest();
       return;
     }
     const lvlBtn = e.target.closest('[data-eq-lvl]');
     if (lvlBtn) {
       eqLevel = Number(lvlBtn.dataset.eqLvl);
       eqPulled = null;
-      render();
+      renderEconQuest();
       return;
     }
     if (e.target.closest('[data-eq-reset]')) {
@@ -1948,19 +2067,19 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
         eqRecords[i] = 'unattempted';
         eqHadError[i] = false;
       }
-      render();
+      renderEconQuest();
       return;
     }
     const cat = e.target.closest('[data-cat]');
     if (cat) {
       activeCat = cat.dataset.cat;
-      render();
+      renderSubjectMatrix();
       return;
     }
     const subj = e.target.closest('[data-subj]');
     if (subj) {
       selectedSubjId = subj.dataset.subj;
-      render();
+      renderSubjectMatrix();
     }
   });
 
@@ -1968,29 +2087,23 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-bs-val]')) {
       e.preventDefault();
       bsPrice = Number(e.target.dataset.bsVal);
-      render();
+      renderBookself();
     }
   });
 
   container.addEventListener('input', (e) => {
     if (e.target.matches('[data-bs-slider]')) {
       bsPrice = Number(e.target.value);
-      render();
-      const s = container.querySelector('[data-bs-slider]');
-      s?.focus({ preventScroll: true });
+      syncBookselfSliderFast();
       return;
     }
     if (e.target.matches('[data-mat-search]')) {
       searchQ = e.target.value.trim();
-      const pos = e.target.selectionStart;
-      render();
-      const nextInput = container.querySelector('[data-mat-search]');
-      if (nextInput) {
-        nextInput.focus({ preventScroll: true });
-        try { nextInput.setSelectionRange(pos, pos); } catch {}
-      }
+      renderSubjectMatrix();
     }
   });
 
-  render();
+  renderBookself();
+  renderEconQuest();
+  renderSubjectMatrix();
 }

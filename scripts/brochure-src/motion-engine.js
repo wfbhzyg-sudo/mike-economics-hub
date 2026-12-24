@@ -133,72 +133,6 @@ export function initMotionEngine({ onStageProgress } = {}) {
     reveals.forEach((el) => revealIO.observe(el));
   }
 
-  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-  let targetY = window.scrollY;
-  let currentY = window.scrollY;
-  let smoothRaf = 0;
-
-  function stepSmoothScroll() {
-    const diff = targetY - currentY;
-    if (Math.abs(diff) < 0.6) {
-      window.scrollTo({ top: targetY, behavior: 'auto' });
-      currentY = targetY;
-      smoothRaf = 0;
-      return;
-    }
-    currentY += diff * 0.18;
-    window.scrollTo({ top: currentY, behavior: 'auto' });
-    smoothRaf = requestAnimationFrame(stepSmoothScroll);
-  }
-
-  function isDiscreteMouseWheel(event) {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
-    if (Math.abs(event.deltaX) > Math.abs(event.deltaY) * 0.4) return false;
-    if (event.deltaMode === 1) return true;
-    return Math.abs(event.deltaY) >= 88 && Number.isInteger(event.deltaY);
-  }
-
-  function hasScrollablePath(event) {
-    const path = event.composedPath ? event.composedPath() : [];
-    for (const node of path) {
-      if (!(node instanceof Element) || node === document.body || node === document.documentElement) continue;
-      const style = getComputedStyle(node);
-      if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 2) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  window.addEventListener(
-    'wheel',
-    (event) => {
-      if (prefersReducedMotion() || !finePointer.matches) return;
-      if (!isDiscreteMouseWheel(event) || hasScrollablePath(event)) return;
-      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      if (!smoothRaf) {
-        currentY = window.scrollY;
-        targetY = window.scrollY;
-      }
-      const delta = event.deltaMode === 1 ? event.deltaY * 32 : event.deltaY;
-      targetY = clamp(targetY + delta, 0, maxScroll);
-      event.preventDefault();
-      if (!smoothRaf) smoothRaf = requestAnimationFrame(stepSmoothScroll);
-    },
-    { passive: false },
-  );
-
-  window.addEventListener(
-    'pointerdown',
-    () => {
-      if (smoothRaf) {
-        cancelAnimationFrame(smoothRaf);
-        smoothRaf = 0;
-      }
-    },
-    { passive: true },
-  );
-
   let scrollTick = 0;
   function evaluateScroll() {
     scrollTick = 0;
@@ -256,10 +190,6 @@ export function initMotionEngine({ onStageProgress } = {}) {
 
   return {
     scrollToElement(target, offset = 0) {
-      if (smoothRaf) {
-        cancelAnimationFrame(smoothRaf);
-        smoothRaf = 0;
-      }
       const el = typeof target === 'string' ? document.querySelector(target) : target;
       if (!el) return;
       const y = el.getBoundingClientRect().top + window.scrollY - offset;
