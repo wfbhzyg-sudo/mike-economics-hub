@@ -61,9 +61,16 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844]]){
       },touch);
       assert.deepEqual(bad,[],title+' '+width+' '+JSON.stringify(bad));
     }
+    const geometry=()=>pane.evaluate(el=>[el,...el.querySelectorAll('.stw-tab,[data-calc-close]')].map(node=>{
+      const {x,y,width,height}=node.getBoundingClientRect();
+      return [x,y,width,height].map(Math.round);
+    }));
     const tab=async id=>{
+      const before=await geometry();
       await $('button[data-stw-tab="'+id+'"]').click();
       await $('[data-tool-pane="'+id+'"]').waitFor();
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      assert.deepEqual(await geometry(),before,'switching to '+id+' must preserve the header and each tab at '+width);
     };
     async function open(course,id,mode='practice',policy='auto'){
       await page.evaluate(args=>window.reset(...args),[course,mode,policy]);
@@ -126,12 +133,35 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844]]){
     assert.equal(await sample.inputValue(),'123');
     assert.equal(frames,1);
     await bounds('CG50');
-    if(await $('[data-cg50-size="compact"]').isVisible()){
-      for(const size of ['compact','wide']){
-        const button=$('[data-cg50-size="'+size+'"]');
-        await button.click();
-        assert.equal(await button.getAttribute('aria-pressed'),'true');
-      }
+    assert((await pane.boundingBox()).width<=420);
+    assert.equal(await $('[data-cg50-size]').count(),0);
+    if(!touch){
+      const fit=$('[data-cg50-fit]');
+      const prior=await geometry();
+      await fit.click();
+      await fit.click();
+      assert.deepEqual(await geometry(),prior);
+      assert.equal(await sample.inputValue(),'123');
+      const header=await $('[data-calc-drag]').boundingBox();
+      await page.mouse.move(header.x+30,header.y+14);
+      await page.mouse.down();
+      await page.mouse.move(header.x-100,header.y+32,{steps:5});
+      await page.mouse.up();
+      const handle=$('[data-calc-resize=se]');
+      await handle.press('ArrowLeft');
+      await handle.press('ArrowUp');
+      const moved=await geometry();
+      assert(moved[0][0]<prior[0][0]&&moved[0][2]<prior[0][2]&&moved[0][3]<prior[0][3]);
+      await tab('basic-calc');await tab('statistics');await tab('cg50-calc');
+      assert.deepEqual(await geometry(),moved);
+      await $('[data-stw-tab=cg50-calc]').press('ArrowLeft');
+      await $('[data-tool-pane=statistics]').waitFor();
+      assert(await $('[data-stw-tab=statistics]').evaluate(el=>document.activeElement===el));
+      await tab('cg50-calc');
+      assert.equal(await sample.inputValue(),'123');
+      assert.equal(frames,1);
+      await $('[data-calc-drag]').dblclick({position:{x:30,y:14}});
+      assert.deepEqual(await geometry(),prior);
     }
     if(touch && width<500){
       await rotate({width:height,height:width});

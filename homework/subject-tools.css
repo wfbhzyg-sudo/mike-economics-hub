@@ -16,6 +16,12 @@ body .student-tool-window {
   -webkit-touch-callout: none;
 }
 
+/* A tab can be switched during entry. Keep the hit targets stationary. */
+body:is([data-phone-shell=student],[data-shell-role=student]) .student-calculator.student-tool-window {
+  transition-property: opacity, display;
+  translate: none;
+}
+
 body .student-tool-window :is(input, textarea) {
   -webkit-user-select: text;
   user-select: text;
@@ -27,6 +33,12 @@ body .student-tool-window:is([data-dragging=true], [data-resizing=true]) iframe 
   pointer-events: none !important;
 }
 
+body .student-tool-window .calc-title h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body .student-tool-window [data-calc-question] {flex: none}
 body .student-tool-window .stw-tabs {
   flex: 0 0 auto;
   display: flex;
@@ -102,24 +114,22 @@ body .student-tool-window .stw-pane[hidden] {
 /* ==========================================================================
    CG50 Pro Max Embedded Scientific & Graphing Calculator Host
    ========================================================================== */
-body .student-tool-window .cg50-host-bar {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 6px;
-  flex-wrap: wrap;
-}
-
-body .student-tool-window .cg50-scroll-actions,
-body .student-tool-window .cg50-size-pills,
-body .student-tool-window .cg50-host-actions {
+body .student-tool-window .cg50-host-bar,
+body .student-tool-window .cg50-scroll-actions {
   display: inline-flex;
   align-items: center;
+  margin-left: auto;
   gap: 4px;
 }
-
+body .student-tool-window:not([data-active-tool="cg50-calc"]) .cg50-host-bar,
+body .student-tool-window .cg50-scroll-actions[hidden] {display:none}
+body .student-tool-window .cg50-host-bar [data-cg50-reload] {
+  width:32px;
+  height:32px;
+  padding:0;
+}
+body .student-tool-window [data-cg50-reload] svg {width:17px;height:17px}
+body .student-tool-window[data-active-tool="cg50-calc"] [data-calc-question] {display:none}
 body .student-tool-window .cg50-host-bar button {
   display: inline-flex;
   align-items: center;
@@ -136,7 +146,7 @@ body .student-tool-window .cg50-host-bar button {
   cursor: pointer;
 }
 
-body .student-tool-window .cg50-size-pills button[aria-pressed=true] {
+body .student-tool-window [data-cg50-fit][aria-pressed=true] {
   background: #142e44;
   border-color: #142e44;
   color: #ffffff;
@@ -170,11 +180,35 @@ body .student-tool-window .cg50-loading[hidden] {
   display: none !important;
 }
 
-/* The external app scales its keys from iframe height. Keep the keypad usable
-   when the answer area rotates or shrinks, without resizing the answer area. */
+/* Portrait frames select the provider's single-device layout on touch.
+   Keep the LCD and keypad at a readable scale in short landscape panes. */
+body .student-tool-window .cg50-device {
+  margin-inline: auto;
+  max-width: 400px;
+  height: 680px;
+}
+body .student-tool-window .cg50-frame-wrap {align-self:center;width:100%;max-width:402px;max-height:682px;min-height:124px}
+@media (any-pointer:coarse) {
+  body .student-tool-window .cg50-device[data-fit-height] {height:100%}
+  body .student-tool-window .cg50-host-bar button[data-cg50-fit] {display:none}
+  body .student-tool-window .cg50-host-bar button {
+    min-width:44px;
+    min-height:44px;
+    padding-inline:4px;
+  }
+}
+/* The author's desktop view stacks a duplicate LCD below the calculator at
+   portrait widths. Frame the entire device, leaving the native layout
+   available for settings, dialogs and previously saved mini preferences. */
+@media not all and (any-pointer:coarse) {
+  body .student-tool-window .cg50-device:not([data-original]) {
+    overflow:hidden;
+    overflow:clip;
+  }
+  body .student-tool-window .cg50-device:not([data-original]) iframe.cg50-frame {height:1130px}
+}
 body .student-tool-window .cg50-frame {
   display: block;
-  min-height: 680px;
   width: 100%;
   height: 100%;
   border: 0;
@@ -695,18 +729,3 @@ body .student-tool-window :is(.stw-tab[aria-selected=true],.pt-cell[aria-pressed
   box-shadow:inset 0 0 0 3px white;
 }
 body .student-tool-window .stw-pane-cg50-calc {overflow:auto}
-body .student-tool-window .cg50-frame-wrap {min-height:124px}
-body .student-tool-window .cg50-host-bar {gap:4px}
-@media (max-width:660px) {
-  body .student-tool-window .cg50-size-pills {display:none}
-}
-@media (max-height:500px) and (min-width:520px) {
-  body .student-tool-window .stw-pane-cg50-calc {flex-direction:row;gap:6px}
-  body .student-tool-window .cg50-host-bar,
-  body .student-tool-window .cg50-host-bar > div {
-    flex-direction:column;justify-content:start;margin:0;overflow-y:auto;
-  }
-  body .student-tool-window .cg50-host-bar > div {overflow:visible}
-  body .student-tool-window .cg50-size-pills {display:none}
-  body .student-tool-window .cg50-host-bar :is(a,button) {width:68px;padding-inline:2px}
-}
