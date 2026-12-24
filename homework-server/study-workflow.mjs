@@ -1,3 +1,4 @@
+import {permitsUnit} from './demo-access.mjs';
 import {personalTiming} from './individual-deadlines.mjs';
 import {submissionCloseTime} from '../homework/late-window.js';
 import {withLegacyMock} from './student-correction-history.mjs';
@@ -267,6 +268,7 @@ export function createStudyWorkflow({db, requireAssignment, decrypt, reviewModel
       const attempts=allHistory?authorized:current;
       const withinTopic=allHistory?'':topic;
       const catalog=units.filter(unit=>{
+        if(!permitsUnit(user,unit))return false;
         const c=unitCourse(unit);
         return course?course===c:classCourses.has('')||classCourses.has(c);
       }).flatMap(unit=>(unit.topics||[]).filter(t=>!withinTopic||t.id===withinTopic).map(t=>({
@@ -309,7 +311,7 @@ export function createStudyWorkflow({db, requireAssignment, decrypt, reviewModel
     for(const a of stored)if(a.status==='active'&&inFilters(a,a.startedAt)&&(!a.deadlineAt||Date.parse(a.deadlineAt)>Date.now())&&(a.questions||[]).some(matches))rows.get(a.studentId).active++;
     const classCourses=new Set(scopedClasses.map(c=>singleClassCourse(c)));
     const includeCourse=c=>course?c===course:(classCourses.has(null)||classCourses.has(undefined)||classCourses.has('')||classCourses.has(c));
-    const expected=(await db.list('library-unit')).filter(u=>includeCourse(unitCourse(u))).flatMap(u=>{
+    const expected=(await db.list('library-unit')).filter(u=>permitsUnit(user,u)&&includeCourse(unitCourse(u))).flatMap(u=>{
       const c=unitCourse(u);
       return (u.topics||[]).filter(t=>matches({topic:t.id})).map(t=>({course:c,label:t.id,title:t.title||t.name||t.id,roster:selected.filter(s=>scopedClasses.some(cls=>member(s.classIds,cls.id)&&(!singleClassCourse(cls)||singleClassCourse(cls)===c))).length}));
     });

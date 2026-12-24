@@ -1,3 +1,4 @@
+import {demoLogin} from './demo.mjs';
 import {enrolledCourses} from '../homework/course-scope.js';
 import pg from 'pg';
 import {sharedAuth} from './shared.mjs';
@@ -62,6 +63,9 @@ export async function createPortalAuth(env=process.env){
   const url=new URL(req.url,auth.portalOrigin);if(!url.pathname.startsWith('/api/portal/'))return false;
   try{
    const route=url.pathname.slice('/api/portal/'.length);auth.checkOrigin(req,auth.portalOrigin);
+   if(route==='demo'&&req.method==='POST'){
+     json(res,await demoLogin({req,res,pool,auth,env,platformOwner}));return true;
+   }
    if(route==='my-courses'&&req.method==='GET'){
      const actor=await auth.session(req);
      if(!actor){json(res,{error:'请先登录'},401);return true;}

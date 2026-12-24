@@ -31,6 +31,7 @@ const types = {
 };
 const pages = new Set([
   'homework/frq-inline.js','homework/frq-feedback.js','homework/frq-pin-layer.js','homework/frq-feedback.css',
+  'brochure/index.html','brochure/brochure.css','brochure/brochure.js','brochure/motion-engine.js','brochure/demos.js',
   "index.html",
   "apps.js",
   "hub.js",
@@ -78,7 +79,25 @@ const server = createServer(async (request, response) => {
         .end(request.method === "HEAD" ? undefined : '{"ok":true}');
       return;
     }
-    const relative = ["/homeroom","/homeroom/"].includes(pathname) ? "assets/homeroom/index.html" :
+    const brochureMedia = {
+      "/brochure/media/AP-Yiyetong.svg": "assets/bento/AP-Yiyetong.svg",
+      "/brochure/media/favicon.svg": "assets/bento/favicon.svg",
+      "/brochure/media/instrument-serif.woff2": "assets/instrument-serif.woff2",
+      "/brochure/media/study.webp": "assets/bento/study.webp",
+      "/brochure/media/live.webp": "assets/bento/live.webp",
+      "/brochure/media/packs.webp": "assets/bento/packs.webp",
+      "/brochure/media/homework.webp": "assets/bento/homework.webp",
+      "/brochure/media/materials.webp": "assets/bento/materials.webp",
+      "/brochure/media/bookself.webp": "assets/bento/bookself.webp",
+      "/brochure/media/econquest.webp": "assets/bento/econquest.webp",
+      "/brochure/media/resources.webp": "assets/bento/resources.webp",
+      "/brochure/media/nebs.webp": "assets/bento/nebs.webp",
+    };
+    const relative = Object.hasOwn(brochureMedia, pathname)
+      ? brochureMedia[pathname]
+      : ["/brochure", "/brochure/"].includes(pathname)
+        ? "brochure/index.html"
+        : ["/homeroom","/homeroom/"].includes(pathname) ? "assets/homeroom/index.html" :
       pathname === "/"
         ? "index.html"
         : ["/homework", "/homework/"].includes(pathname)

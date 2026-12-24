@@ -1,3 +1,4 @@
+import {isDemo,inDemoClass,demoUnit} from './demo-access.mjs';
 import {phase4Binding,verifyPhase4} from './phase4-integrity.mjs';
 import {classKey} from '../homework/course-scope.js';
 import {unitCourse} from '../homework/subject-catalog.js';
@@ -71,10 +72,11 @@ export function releaseAppliesToUnit(release, unit) {
 }
 
 export function studentCanReadUnit(unit,user,releases){
+ if(isDemo(user)&&!demoUnit(unit.id))return false;
  const enrolled=new Set((user.classIds||[]).map(classKey)),course=unitCourse(unit);
  return releases.some(r=>releaseAppliesToUnit(r,unit)&&(r.classIds||[]).some(id=>{
    const key=classKey(id),declared=user.classCourses?.[key];
-   return enrolled.has(key)&&(!declared||declared===course);
+   return (!inDemoClass(key)||demoUnit(unit.id))&&enrolled.has(key)&&(!declared||declared===course);
  }));
 }
 
