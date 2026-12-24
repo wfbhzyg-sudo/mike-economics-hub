@@ -540,7 +540,7 @@ export async function createHomework({externalAuth} = {}) {
       if(route[0]==='sheet-scans'){
         teacher();
         const {scanRoutes}=await import('./sheet-scans.mjs');
-        return await scanRoutes({db,files,user,req,res,route,url,method,respond,body,rate,availableClasses,availableStudents});
+        return await scanRoutes({db,files,user,canTeach:library.canTeach,req,res,route,url,method,respond,body,rate,availableClasses,availableStudents});
       }
       if(route[0]==='course-attribution'){
         teacher();assert(externalAuth,'需要统一账号',403);
