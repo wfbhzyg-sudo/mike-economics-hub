@@ -101,7 +101,15 @@ export function createSubjectToolWindow(trigger, {
   let activeToolId = '';
   let questionNumber;
   let box = null;
+  // The window belongs to this activity. Only pane contents belong to a tab.
+  const placement = toolBoxStore(scope, 'workspace');
   let userPlaced = false;
+  function windowDef() {
+    const graphing = tools.find(t => t.id === 'cg50-calc');
+    if (!graphing) return tools[0] || SUBJECT_TOOL_DEFS['basic-calc'];
+    return tools.some(t => t.id === 'periodic-table')
+      ? {...graphing, defaultWidth: 560} : graphing;
+  }
   const panes = new Map();
   let basicCalcApi = null;
   let revision = 0;
@@ -144,14 +152,14 @@ export function createSubjectToolWindow(trigger, {
     return {x: 0, y: 0};
   }
 
-  function usableArea(def = activeDef()) {
+  function usableArea(def = windowDef()) {
     const vw = window.innerWidth, vh = window.innerHeight;
     const shell = panel.closest('.uw-shell');
     if (!shell) return {vw, vh};
     const bottom = Math.floor(Math.min(vh, panel.parentElement ? panel.parentElement.getBoundingClientRect().top : vh));
-    // Wide reference sheets (periodic table, formula sheet, dual-screen CG50) can span across both columns freely.
+    // Apply the same bounds to every pane, including the quick calculator.
     if (def.id !== 'basic-calc') {
-      return {vw, vh: Math.max(240, bottom)};
+      return {vw, vh: bottom};
     }
     const pane = shell.querySelector('[data-uw-answer-pane]');
     const rect = pane?.getBoundingClientRect();
@@ -164,13 +172,13 @@ export function createSubjectToolWindow(trigger, {
     return {vw, vh: bottom};
   }
 
-  function defaultBox(def = activeDef(), customSize = null) {
+  function defaultBox(def = windowDef()) {
     const vw = window.innerWidth, vh = window.innerHeight;
     const {vw: areaW, vh: areaH} = usableArea(def);
-    const targetW = customSize?.width || (vh < 500 && def.id === 'basic-calc' ? 280 : def.defaultWidth);
+    const targetW = vh < 500 && def.id === 'basic-calc' ? 280 : def.defaultWidth;
     const touch = window.matchMedia('(any-pointer:coarse)').matches;
     const calculatorHeight = touch ? (tools.length>1 ? 436 : 380) : def.defaultHeight;
-    const targetH = customSize?.height || (
+    const targetH = (
       def.id === 'basic-calc'
         ? Math.min(calculatorHeight, areaH - (vh<500 || vw<700 ? 16 : 24))
         : Math.min(def.id==='periodic-table' && touch ? 744 : def.defaultHeight, areaH - (vw < 700 ? 16 : 28))
@@ -182,7 +190,9 @@ export function createSubjectToolWindow(trigger, {
     const minTop = Math.max(EDGE, Math.ceil((topRect ? topRect.bottom : 52) + 8));
 
     if (def.id !== 'basic-calc') {
-      const left = vw < 760
+      const rail = panel.closest('.uw-shell')?.querySelector('[data-uw-answer-pane]')?.getBoundingClientRect();
+      const left = rail?.width && rail.left > width + 24
+        ? rail.left - width - 12 : vw < 760
         ? Math.round((vw - width) / 2)
         : Math.max(14, Math.min(vw - width - 18, Math.round(vw - width - 24)));
       const top = vw < 760
@@ -225,49 +235,56 @@ export function createSubjectToolWindow(trigger, {
     }, areaW, areaH, def);
   }
 
-  function applyBox(next, def = activeDef()) {
+  function applyBox(next, def = windowDef()) {
     const {vw, vh} = usableArea(def);
     // Reserve the live exam header even for restored, resized or rotated windows.
-    const examHeader = mode === 'exam' && panel.closest('.uw-shell')?.querySelector('.uw-header');
-    const inset = examHeader ? Math.max(0, Math.ceil(examHeader.getBoundingClientRect().bottom)) : 0;
+    const topBar = panel.closest('.uw-shell')?.querySelector('.uw-header');
+    const inset = topBar ? Math.max(0, Math.ceil(topBar.getBoundingClientRect().bottom)) : 0;
     box = clampToolBox(next, vw, vh, def, inset);
     const origin = panel.isConnected ? containingOffset() : {x: 0, y: 0};
     panel.style.width = box.width + 'px';
     panel.style.height = box.height + 'px';
     panel.style.left = (box.left - origin.x) + 'px';
     panel.style.top = (box.top - origin.y) + 'px';
-    panel.dataset.activeTool = def.id;
+    panel.dataset.activeTool = activeToolId;
     panel.toggleAttribute('data-narrow',box.width<470);
     panel.toggleAttribute('data-short',box.height<450);
-    if(def.id==='cg50-calc'){
-      for(const b of panel.querySelectorAll('[data-cg50-size]')){
-        b.setAttribute('aria-pressed',String((box.width>=625)===(b.dataset.cg50Size==='wide')));
-      }
-    }
   }
 
   function renderTabs() {
     const singleBasic = tools.length === 1 && tools[0].id === 'basic-calc';
     tabsBar.hidden = tools.length <= 1;
-    const def = activeDef();
-    heading.textContent = singleBasic ? '计算器' : def.label;
+    heading.textContent = singleBasic ? '计算器' : activeToolId==='cg50-calc' ? 'CG50' : activeDef().label;
     closeBtn.setAttribute('aria-label', singleBasic ? '关闭计算器' : '关闭学科工具');
     if (tools.length <= 1) {
       tabsBar.replaceChildren();
       return;
     }
-    tabsBar.innerHTML = tools.map(t => {
-      const selected = t.id === activeToolId;
-      return `<button type="button" role="tab" class="stw-tab" data-stw-tab="${t.id}" aria-selected="${selected}" tabindex="${selected ? 0 : -1}">
-        ${handdrawnIcon(t.icon, 'ui-icon')}
-        <span>${t.shortLabel}</span>
-      </button>`;
-    }).join('');
+    if (tabsBar.children.length !== tools.length ||
+        tools.some((t,i) => tabsBar.children[i].dataset.stwTab !== t.id)) {
+      tabsBar.innerHTML = tools.map(t => `<button type="button" role="tab" class="stw-tab" data-stw-tab="${t.id}">
+        ${handdrawnIcon(t.icon, 'ui-icon')}<span>${t.shortLabel}</span>
+      </button>`).join('');
+    }
+    for (const tab of tabsBar.children) {
+      const selected = tab.dataset.stwTab === activeToolId;
+      tab.setAttribute('aria-selected',String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    }
+  }
+
+  function revealActiveTab(focus) {
+    const tab = tabsBar.querySelector('[aria-selected=true]');
+    if (!tab) return;
+    if (focus) tab.focus({preventScroll:true});
+    const outer = tabsBar.getBoundingClientRect(), inner = tab.getBoundingClientRect();
+    if (inner.left < outer.left) tabsBar.scrollLeft += inner.left - outer.left - 3;
+    else if (inner.right > outer.right) tabsBar.scrollLeft += inner.right - outer.right + 3;
   }
 
   tabsBar.addEventListener('click', event => {
     const tab = event.target.closest('[data-stw-tab]');
-    if (!tab) return;
+    if (!tab || tab.dataset.stwTab === activeToolId) return;
     void activateTool(tab.dataset.stwTab);
   });
 
@@ -304,57 +321,58 @@ export function createSubjectToolWindow(trigger, {
     if (toolId === 'cg50-calc') {
       wrap.innerHTML = `
         <div class="cg50-host-bar">
-          <div class="cg50-size-pills" role="group" aria-label="CG50 窗口尺寸">
-            <button type="button" data-cg50-size="compact" aria-pressed="false">窄窗</button>
-            <button type="button" data-cg50-size="wide" aria-pressed="true">宽窗</button>
-          </div>
+          <button type="button" data-cg50-fit aria-pressed="false" title="计算器显示不完整时切换到原始布局">原始视图</button>
           <div class="cg50-scroll-actions" hidden>
             <button type="button" data-cg50-jump="screen">屏幕</button>
             <button type="button" data-cg50-jump="bottom">键盘</button>
           </div>
-          <div class="cg50-host-actions">
-            <button type="button" data-cg50-reload title="重新加载计算器">重载</button>
-          </div>
+          <button type="button" data-cg50-reload title="重新加载计算器" aria-label="重新加载计算器">${handdrawnIcon('rotate','ui-icon')}</button>
         </div>
         <div class="cg50-frame-wrap">
           <div class="cg50-loading" data-cg50-loading>正在加载 CG50 Pro Max 科学图形计算器…</div>
-          <iframe class="cg50-frame" src="${CG50_PRO_MAX_URL}" title="CG50 Pro Max 科学图形计算器" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+          <div class="cg50-device"><iframe class="cg50-frame" src="${CG50_PRO_MAX_URL}" title="CG50 Pro Max 科学图形计算器" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>
         </div>
       `;
       const frame = wrap.querySelector('iframe');
-      const viewport=frame.parentElement;
-      const jumps=wrap.querySelector('.cg50-scroll-actions');
+      const device=frame.parentElement;
+      const viewport=device.parentElement;
+      const controls=wrap.querySelector('.cg50-host-bar');
+      header.insertBefore(controls,closeBtn);
+      const jumps=controls.querySelector('.cg50-scroll-actions');
       let layoutFrame;
       const observeSize=new ResizeObserver(()=>{
         cancelAnimationFrame(layoutFrame);
         layoutFrame=requestAnimationFrame(()=>{
-          if(viewport.clientHeight)jumps.hidden=viewport.scrollHeight<=viewport.clientHeight+2;
+          const available=viewport.clientHeight;
+          if(!available)return;
+          // Fit the last row on portrait tablets/phones. In short landscape
+          // views keep the full key size and offer LCD/keypad jump controls.
+          device.toggleAttribute('data-fit-height',available>=580);
+          jumps.hidden=viewport.scrollHeight<=available+2;
         });
       });
       observeSize.observe(viewport);
-      observeSize.observe(frame);
-      applyBox(box,def);
+      observeSize.observe(device);
       const loadingEl = wrap.querySelector('[data-cg50-loading]');
       frame.addEventListener('load', () => {
         if (loadingEl) loadingEl.hidden = true;
       });
-      wrap.addEventListener('click', event => {
+      controls.addEventListener('click', event => {
         const jump=event.target.closest('[data-cg50-jump]');
         if(jump){
           // Center the LCD in short landscape windows. The cross-origin device
           // positions it roughly a third of the way down the frame.
           viewport.scrollTop=jump.dataset.cg50Jump==='screen'
-            ? Math.max(0,frame.clientHeight*.31-viewport.clientHeight/2)
+            ? Math.max(0,device.clientHeight*.31-viewport.clientHeight/2)
             : viewport.scrollHeight;
           return;
         }
-        const sizeBtn = event.target.closest('[data-cg50-size]');
-        if (sizeBtn) {
-          const wide = sizeBtn.dataset.cg50Size === 'wide';
-          const target = defaultBox(def,{width:wide?def.defaultWidth:def.compactWidth,height:def.defaultHeight});
-          userPlaced = true;
-          applyBox(target, def);
-          toolBoxStore(scope, toolId).write(box);
+        const fit = event.target.closest('[data-cg50-fit]');
+        if (fit) {
+          const original = device.toggleAttribute('data-original');
+          fit.setAttribute('aria-pressed', String(original));
+          fit.textContent = original ? '仅计算器' : '原始视图';
+          viewport.scrollTop = 0;
           return;
         }
         if (event.target.closest('[data-cg50-reload]')) {
@@ -363,7 +381,7 @@ export function createSubjectToolWindow(trigger, {
           frame.src = CG50_PRO_MAX_URL;
         }
       });
-      const entry = {el: wrap,dispose:()=>{observeSize.disconnect();cancelAnimationFrame(layoutFrame)}};
+      const entry = {el: wrap,dispose:()=>{controls.remove();observeSize.disconnect();cancelAnimationFrame(layoutFrame)}};
       panes.set(toolId, entry);
       return entry;
     }
@@ -414,11 +432,14 @@ export function createSubjectToolWindow(trigger, {
     for (const pane of panes.values()) pane.el.hidden = true;
     activeToolId = target.id;
     renderTabs();
-    if (fromTab) tabsBar.querySelector('[aria-selected=true]')?.focus();
-    const store = toolBoxStore(scope, activeToolId);
-    const saved = store.read();
-    userPlaced = Boolean(saved);
-    applyBox(saved || defaultBox(target), target);
+    if (!box) {
+      const saved = placement.read();
+      userPlaced = Boolean(saved);
+      applyBox(saved || defaultBox());
+    } else {
+      applyBox(box);
+    }
+    revealActiveTab(fromTab);
 
     if (!pending.has(toolId)) {
       pending.set(toolId, ensurePane(toolId).catch(error=>{
@@ -443,7 +464,7 @@ export function createSubjectToolWindow(trigger, {
   header.addEventListener('pointerdown', event => {
     if (event.button > 0 || event.target.closest('button, input, a, [data-calc-resize]')) return;
     event.preventDefault();
-    const def = activeDef();
+    const def = windowDef();
     if (!box) applyBox(defaultBox(def), def);
     const pointerId = event.pointerId;
     const startX = event.clientX, startY = event.clientY;
@@ -466,7 +487,7 @@ export function createSubjectToolWindow(trigger, {
       window.removeEventListener('pointerup', onEnd);
       window.removeEventListener('pointercancel', onEnd);
       delete panel.dataset.dragging;
-      if (moved) toolBoxStore(scope, def.id).write(box);
+      if (moved) placement.write(box);
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onEnd);
@@ -475,9 +496,9 @@ export function createSubjectToolWindow(trigger, {
 
   header.addEventListener('dblclick', event => {
     if (event.target.closest('button, input, a')) return;
-    const def = activeDef();
+    const def = windowDef();
     userPlaced = false;
-    toolBoxStore(scope, def.id).clear();
+    placement.clear();
     applyBox(defaultBox(def), def);
   });
 
@@ -487,7 +508,7 @@ export function createSubjectToolWindow(trigger, {
       if (event.button > 0) return;
       event.preventDefault();
       event.stopPropagation();
-      const def = activeDef();
+      const def = windowDef();
       if (!box) applyBox(defaultBox(def), def);
       const pointerId = event.pointerId;
       const startX = event.clientX, startY = event.clientY;
@@ -523,7 +544,7 @@ export function createSubjectToolWindow(trigger, {
         window.removeEventListener('pointerup', onEnd);
         window.removeEventListener('pointercancel', onEnd);
         delete panel.dataset.resizing;
-        if (resized) toolBoxStore(scope, def.id).write(box);
+        if (resized) placement.write(box);
       };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onEnd);
@@ -541,18 +562,18 @@ export function createSubjectToolWindow(trigger, {
     }[event.key];
     if (!delta) return;
     event.preventDefault();
-    const def = activeDef();
+    const def = windowDef();
     if (!box) applyBox(defaultBox(def), def);
     userPlaced = true;
     applyBox({...box, width: box.width + delta[0], height: box.height + delta[1]}, def);
-    toolBoxStore(scope, def.id).write(box);
+    placement.write(box);
   });
 
   function onViewportResize() {
     if (panel.hidden || !panel.isConnected) return;
-    const def = activeDef();
-    const saved = toolBoxStore(scope, def.id).read();
-    applyBox(userPlaced ? (saved || box) : defaultBox(def), def);
+    const def = windowDef();
+    applyBox(userPlaced ? (placement.read() || box) : defaultBox(def), def);
+    revealActiveTab(false);
   }
   const observer = new ResizeObserver(onViewportResize);
   function watchWorkspace() {
@@ -604,6 +625,7 @@ export function createSubjectToolWindow(trigger, {
         const hadActive = tools.some(t => t.id === activeToolId);
         if (!hadActive) activeToolId = tools[0].id;
         if (!sameIds || !hadActive) {
+          box = null;
           if (!panel.hidden) void activateTool(activeToolId);
           else renderTabs();
         }

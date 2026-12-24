@@ -134,7 +134,7 @@ test('evaluateExpression supports scientific notation for chemistry and physics 
   }
 });
 
-test('clampToolBox keeps wide Periodic Table and CG50 dual-screen windows strictly inside every viewport', () => {
+test('clampToolBox keeps wide Periodic Table and CG50 windows strictly inside every viewport', () => {
   const pt = clampToolBox({ left: -40, top: -20, width: 900, height: 600 }, 1024, 768, SUBJECT_TOOL_DEFS['periodic-table']);
   assert.equal(pt.left, 6);
   assert.equal(pt.top, 6);
