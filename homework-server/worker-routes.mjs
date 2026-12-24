@@ -122,6 +122,13 @@ export async function workerRoutes({
         "此附件不属于当前任务",
         403,
       );
+      if (job.kind==='grade' && job.target.startsWith('sheet-grade:')) {
+        const {workerCrop}=await import('./sheet-grading.mjs');
+        const bytes=await workerCrop(db,files,job,route[4]);
+        res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':bytes.length,
+          'Cache-Control':'private, no-store','X-File-Name':'answer.jpg'}).end(bytes);
+        return true;
+      }
       const f = await db.get(route[4]);
       res.writeHead(200, {
         "Content-Type": f.mime,
@@ -149,12 +156,13 @@ export async function workerRoutes({
           )
         ).rows[0];
         assert(
-          current.status === "running" &&
+          current?.status === "running" &&
             current.lease === job.lease &&
             new Date(current.lease_until) > new Date(),
           "任务已过期",
           409,
         );
+        if(job.target.startsWith('sheet-grade:'))assert(job.kind==='grade'&&b.protocolVersion===3,'需要逐点评分协议',409);
         let result;
         if (job.kind === "parse")
           result = { questions: rubric(b.questions) };
@@ -167,7 +175,9 @@ export async function workerRoutes({
           [job.id, result],
         );
         const target = await db.get(job.target, c);
-        if (target?.jobId === job.id) {
+        // Sheet jobs are teacher-private drafts, even if an unrelated submission
+        // handler changes its publication policy.
+        if (!job.target.startsWith('sheet-grade:') && target?.jobId === job.id) {
           if (job.kind === "parse") {
             target.draftRubric = result.questions;
             target.status = "answer_review";

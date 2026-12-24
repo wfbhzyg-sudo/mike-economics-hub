@@ -26,7 +26,7 @@ export function openScans(trigger,csrf){
     <div class="sr-message" role="status" hidden></div><div class="sr-body"></div>`;
   const $=s=>root.querySelector(s),body=$('.sr-body');
   const life=new AbortController();
-  let batch,library,current,aligned,photo,mode='',marks=[],generation=0,dirty=false,busy=false,upload,edits={};
+  let grading,batch,library,current,aligned,photo,mode='',marks=[],generation=0,dirty=false,busy=false,upload,edits={};
   function tell(message=''){
     $('.sr-message').textContent=message;$('.sr-message').hidden=!message;
   }
@@ -49,9 +49,9 @@ export function openScans(trigger,csrf){
     catch(e){if(dialog.open)tell(e.message||'处理失败，请重新打开批次核对进度');}
     finally{busy=false;body.inert=false;$('[data-home]').disabled=false;}
   }
-  const safeLeave=async()=>!dirty||await confirmAction('本页调整还没有保存。已上传的扫描件仍保留在批次中。',{confirmLabel:'放弃调整',cancelLabel:'继续核对'});
+  const safeLeave=async()=>!dirty||await confirmAction(grading?'当前复核修改尚未保存。':'本页调整还没有保存。已上传的扫描件仍保留在批次中。',{confirmLabel:'放弃调整',cancelLabel:'继续核对'});
   function clearPage(){
-    generation++;dirty=false;current=null;mode='';
+    grading?.dispose();grading=null;generation++;dirty=false;current=null;mode='';
     if(aligned)aligned.width=1;
     aligned=photo=null;
   }
@@ -99,7 +99,7 @@ export function openScans(trigger,csrf){
     body.innerHTML=`<div class="sr-tools">
       <button data-upload class="sr-primary">批量上传</button><input data-files type="file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" multiple hidden>
       <button data-copies ${b.registered?'':'hidden'}>按名单打印</button>
-      <button data-progress>缺页名单</button><button data-remove-batch>删除批次</button>
+      <button data-progress>缺页名单</button><button data-grades hidden>AI 批阅</button><button data-remove-batch>删除批次</button>
     </div>
     <div class="sr-stats"></div>
     <section class="sr-extra" hidden></section>
@@ -121,6 +121,7 @@ export function openScans(trigger,csrf){
   function refresh(){
     const {pages,people,map}=batch;
     $('.sr-stats').textContent='卷号 '+batch.code+' · 每人 '+map.pages.length+' 页 · 已确认 '+count(batch)+' / '+pages.length+' 张';
+    $('[data-grades]').hidden=!batch.registered||!people.some(s=>pages.filter(p=>p.student===s.id&&p.approved).length===map.pages.length);
     $('.sr-pager').hidden=!pages.length;
     $('[data-choose]').innerHTML=pages.map((p,i)=>option(p.id,pageLabel(p,i,people))).join('');
     if(current)$('[data-choose]').value=current.id;
@@ -261,7 +262,8 @@ export function openScans(trigger,csrf){
     $('[data-undo]').onclick=()=>{marks.pop();paint();};
   }
   async function update(method,data){
-    const result=await request(pageUrl(),method,{...data,revision:current.revision});
+    if(batch.hasGrades&&current.approved&&method==='PATCH'&&!await confirmAction('修改已确认页将清除该生本卷的批阅草稿。',{confirmLabel:'修改原页'}))return;
+    const result=await request(pageUrl(),method,{...data,revision:current.revision,batchVersion:batch.version});
     if(result.version!==batch.version+1){dirty=false;await open(batch.key,current.id);tell('批次同时有更新，已回读最新状态');return;}
     batch.version=result.version;dirty=false;
     if(result.deleted){
@@ -280,12 +282,20 @@ export function openScans(trigger,csrf){
   }
   root.addEventListener('click',e=>{
     const btn=e.target.closest('button');
-    if(!btn||btn.type==='submit'&&btn.form)return;
+    if(!btn||btn.closest('.sg-desk')||btn.type==='submit'&&btn.form)return;
     const a=btn.dataset;
     if('close'in a){void close();return;}
     if('upload'in a){$('[data-files]').click();return;}
     if('undo'in a)return;
     run(async()=>{
+      if('grades'in a){
+        if(!await safeLeave())return;
+        const {gradeDesk}=await import('./sheet-grading.js');
+        const focus=current?.id;
+        grading=await gradeDesk({body,batch,request,run,tell,safeLeave,setDirty:value=>{dirty=value;},signal:life.signal,
+          back:async()=>{if(await safeLeave()){await open(batch.key,focus);$('[data-grades]')?.focus();}}});
+        dirty=false;return;
+      }
       if('home'in a||'refresh'in a)return home();
       if(a.open)return open(a.open);
       if('reload'in a)return open(batch.key,current?.id);
@@ -300,14 +310,14 @@ export function openScans(trigger,csrf){
         download(blob,'名单答题纸-'+batch.code+'.pdf');tell('已生成 '+ids.length+' 份，请双面长边打印');return;
       }
       if('removeBatch'in a){
-        if(await confirmAction('删除本批次的全部扫描件和核对记录？此操作无法撤销。',{confirmLabel:'删除批次'})){
+        if(await confirmAction('删除本批次的全部扫描件、核对与批阅记录？此操作无法撤销。',{confirmLabel:'删除批次'})){
           await request(url(),'DELETE',{version:batch.version});dirty=false;await home();
         }
         return;
       }
       if('prev'in a||'next'in a)return select(batch.pages[batch.pages.indexOf(current)+('prev'in a?-1:1)].id);
       if('delete'in a){
-        if(await confirmAction('移除本张扫描件及核对记录？',{confirmLabel:'移除本页'}))return update('DELETE',{});
+        if(await confirmAction('移除本张扫描件、核对记录及关联的批阅草稿？',{confirmLabel:'移除本页'}))return update('DELETE',{});
         return;
       }
       if('original'in a||'align'in a)return original('align'in a);

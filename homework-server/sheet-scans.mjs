@@ -89,7 +89,7 @@ async function printNames(spec,people){
 }
 
 let printing=0;
-export async function scanRoutes({db,files,user,req,res,route,method,respond,body,rate,availableClasses,availableStudents}){
+export async function scanRoutes({db,files,user,req,res,route,method,respond,body,rate,canTeach,availableClasses,availableStudents}){
   requireTeacher(user);
   assert(!isDemo(user),'体验账号不开放真实答题纸收取',403);
   const [,key,action,pageId]=route,owner=user.id;
@@ -131,12 +131,17 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
   };
   const batch=await read();
   const update=fn=>db.tx(async c=>{
-    const b=await read(c),result=fn(b);
+    const b=await read(c),result=await fn(b,c);
     b.version++;
     await db.put('sheet-batch',b,c);
     await db.put('sheet-batch-header',meta(b),c);
     return {version:b.version,...result};
   },bid);
+  if(action==='grades'){
+    const {gradeRoutes}=await import('./sheet-grading.mjs');
+    const layout=await db.get(layoutId(owner,batch.code));
+    return gradeRoutes({db,files,user,req,method,respond,body,rate,batch,read,members,layout,canTeach,n:pageId});
+  }
   if(!action&&method==='GET'){
     const students=await members(batch.classId);
     const people=batch.people.flatMap(({id,n})=>{
@@ -148,6 +153,7 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
     const input=await body(req);
     await db.tx(async c=>{
       const b=await read(c);assert(b.version===batch.version&&b.version===input.version,'批次已更新，请刷新后再删除',409);
+      if(b.hasGrades)await (await import('./sheet-grading.mjs')).purgeGrades(db,c,b);
       await db.remove(meta(b).id,c);await db.remove(bid,c);
     },bid);
     for(let i=0;i<batch.pages.length;i+=5)
@@ -215,9 +221,13 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
   const eligible=review?new Set(batch.people.filter(p=>students.has(p.id)).map(p=>p.id)):null;
   const result=input.corners&&method==='PATCH'?
     await (await import('./scan-recognition.mjs')).analyzeScan(await bytes(),batch,input.corners):null;
-  const value=await update(b=>{
+  const value=await update(async(b,c)=>{
     const p=b.pages.find(v=>v.id===row.id);
     assert(p&&p.revision===input.revision,'该页已更新，请重新打开批次',409);
+    if(p.approved&&b.hasGrades){
+      assert(input.batchVersion===b.version,'批阅记录已变，请重新打开批次',409);
+      await (await import('./sheet-grading.mjs')).purgeGrades(db,c,b,p.student);
+    }
     if(method==='DELETE'){b.pages.splice(b.pages.indexOf(p),1);return {deleted:true};}
     if(result){
       assert(!p.unmatchedTag||result.person,'名单码与当前批次不一致');
