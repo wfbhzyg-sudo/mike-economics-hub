@@ -233,6 +233,8 @@ body .student-tool-window .cg50-loading {
   color: #475f74;
   background: #eef2f6;
   z-index: 1;
+  overflow:auto;
+  align-content:safe center;
 }
 
 body .student-tool-window .cg50-loading[hidden] {
@@ -251,7 +253,6 @@ body .student-tool-window .cg50-frame-wrap {
   width:100%;
   max-width:402px;
   max-height:662px;
-  min-height:124px;
 }
 body .student-tool-window .cg50-device:not([data-original]) {
   overflow:hidden;
@@ -799,4 +800,3 @@ body .student-calculator.student-tool-window :is(button,a,[tabindex]):focus-visi
 body .student-tool-window :is(.stw-tab[aria-selected=true],.pt-cell[aria-pressed=true]):focus-visible {
   box-shadow:inset 0 0 0 3px white;
 }
-body .student-tool-window .stw-pane-cg50-calc {overflow:auto}
