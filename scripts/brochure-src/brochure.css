@@ -523,6 +523,7 @@ a {
 .hero-stage {
   min-height: 136vh;
   position: relative;
+  overflow-anchor: none;
   --p: 0;
   --fade: 1;
 }
@@ -1024,6 +1025,7 @@ a {
 .workflow-scroll-stage {
   min-height: 280vh;
   position: relative;
+  overflow-anchor: none;
 }
 .workflow-sticky {
   position: sticky;

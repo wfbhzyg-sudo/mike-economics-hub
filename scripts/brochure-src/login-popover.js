@@ -8,9 +8,19 @@ const ERROR_MAP = {
   'This username is unavailable. Please choose another.': '这个用户名已被使用，请换一个。',
 };
 
-function safeText(v) {
-  return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-}
+const MODE_TITLES = {
+  login: ['欢迎回来', '使用 Mike 通用账号直接进入一页通工作台'],
+  register: ['加入你的班级', '注册后，一页通、Bookself 与 EconQuest 共用此账号'],
+  recover: ['找回密码', '使用注册或上次改密时保存的恢复码重设密码'],
+  password: ['首次登录安全改密', '请先修改初始密码后再进入个人工作台'],
+};
+
+const SUBMIT_LABELS = {
+  login: '登录并进入工作台',
+  register: '创建账号',
+  recover: '重设密码',
+  password: '更新密码并进入',
+};
 
 export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } = {}) {
   if (!host) return null;
@@ -29,10 +39,136 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
   let showPwd = false;
   let lastTrigger = null;
 
+  // Build persistent shell ONCE so switching tabs never re-triggers entrance animations or jumps geometry!
   const overlay = document.createElement('div');
-  overlay.className = 'lp-overlay';
+  overlay.className = 'lp-overlay is-nav-anchored';
   overlay.hidden = true;
+  overlay.innerHTML = `
+    <div class="lp-backdrop" data-lp-backdrop></div>
+    <section class="lp-card" role="dialog" aria-modal="true" aria-labelledby="lp-title">
+      <div class="lp-top-row">
+        <div class="lp-tabs" data-el="tabs" role="tablist" aria-label="账号操作模式">
+          <button type="button" class="lp-tab active" data-lp-mode="login" role="tab" aria-selected="true">账号登录</button>
+          <button type="button" class="lp-tab" data-lp-mode="register" role="tab" aria-selected="false">加入班级</button>
+          <button type="button" class="lp-tab" data-lp-mode="recover" role="tab" aria-selected="false">找回密码</button>
+        </div>
+        <span class="demo-badge" data-el="badge" hidden>安全验证</span>
+        <button type="button" class="lp-close" data-lp-close aria-label="关闭登录菜单">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <!-- View A: Standard Auth Form (login / register / recover / password) -->
+      <div class="lp-pane" data-view="auth">
+        <div class="lp-title-block">
+          <h3 id="lp-title" data-el="heading">欢迎回来</h3>
+          <p class="lp-sub" data-el="subtitle">使用 Mike 通用账号直接进入一页通工作台</p>
+        </div>
+
+        <form class="lp-form" data-lp-form novalidate>
+          <div class="lp-pair" data-el="reg-pair" hidden>
+            <label class="lp-field">
+              <span>姓名</span>
+              <input name="name" type="text" autocomplete="name" maxlength="32" placeholder="真实姓名" />
+            </label>
+            <label class="lp-field">
+              <span>通用班级码</span>
+              <input name="classCode" type="text" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="老师提供的班级码" />
+            </label>
+          </div>
+
+          <label class="lp-field" data-el="user-field">
+            <span>用户名</span>
+            <input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" placeholder="Mike 通用用户名" />
+          </label>
+
+          <label class="lp-field" data-el="curpwd-field" hidden>
+            <span>当前密码</span>
+            <input name="currentPassword" type="password" autocomplete="current-password" placeholder="输入当前初始密码" />
+          </label>
+
+          <label class="lp-field" data-el="rec-field" hidden>
+            <span>恢复码</span>
+            <input name="recoveryCode" type="text" autocomplete="off" spellcheck="false" maxlength="100" placeholder="输入保存的恢复码" />
+          </label>
+
+          <label class="lp-field">
+            <span data-el="pwd-label">密码</span>
+            <span class="lp-pwd-wrap">
+              <input name="password" type="password" autocomplete="current-password" minlength="1" placeholder="输入密码" />
+              <button type="button" class="lp-peek" data-lp-peek aria-label="显示密码" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </span>
+          </label>
+
+          <div class="lp-row-between" data-el="login-opts">
+            <label class="lp-check"><input type="checkbox" name="remember" /><span>保持登录</span></label>
+            <button type="button" class="lp-text-link" data-lp-mode="recover">忘记密码？</button>
+          </div>
+
+          <label class="lp-check lp-consent" data-el="consent-field" hidden>
+            <input type="checkbox" name="consent" />
+            <span>同意将学习进度保存到账号，并加入对应班级</span>
+          </label>
+
+          <div class="lp-bottom-pin">
+            <p class="lp-error" data-lp-error role="alert" aria-live="polite"></p>
+            <button type="submit" class="lp-submit" data-el="submit">登录并进入工作台</button>
+          </div>
+        </form>
+
+        <div class="lp-foot">
+          <span>免账号快速试用：</span>
+          <a href="/demo/?from=brochure">一键师生实景体验 →</a>
+        </div>
+      </div>
+
+      <!-- View B: Already Signed-In Menu -->
+      <div class="lp-pane" data-view="signed" hidden>
+        <div class="lp-user-chip">
+          <span class="lp-avatar" data-el="avatar">M</span>
+          <div>
+            <strong data-el="signed-name">你好</strong>
+            <small data-el="signed-role">通用账号 · 已保持登录</small>
+          </div>
+        </div>
+        <div class="lp-signed-actions">
+          <a class="lp-submit lp-link-btn" href="/">进入我的工作台 →</a>
+          <div class="lp-quick-views">
+            <a href="/?view=desk" data-el="desk-link">3D 书桌笔记本</a>
+            <a href="/?view=list">经典列表画廊</a>
+            <a href="/board">教室大屏</a>
+          </div>
+          <button type="button" class="lp-secondary" data-lp-logout>切换其他账号（退出登录）</button>
+        </div>
+      </div>
+
+      <!-- View C: Save Recovery Code -->
+      <div class="lp-pane" data-view="recovery" hidden>
+        <div class="lp-title-block">
+          <h3 data-el="rec-heading">账号已创建</h3>
+          <p class="lp-sub">忘记密码时需要此恢复码，请妥善保存。</p>
+        </div>
+        <code class="lp-recovery-box" data-el="rec-code"></code>
+        <div class="lp-signed-actions" style="margin-top:auto">
+          <button type="button" class="lp-secondary" data-lp-download-code>下载恢复码 (.txt)</button>
+          <button type="button" class="lp-submit" data-lp-finish-recovery>已保存，进入一页通 →</button>
+        </div>
+      </div>
+    </section>
+  `;
   root.append(overlay);
+
+  const el = (k) => overlay.querySelector(`[data-el="${k}"]`);
+  const view = (k) => overlay.querySelector(`[data-view="${k}"]`);
+  const form = overlay.querySelector('[data-lp-form]');
+  const errEl = overlay.querySelector('[data-lp-error]');
+  const pwdInput = form.querySelector('input[name="password"]');
+  const peekBtn = overlay.querySelector('[data-lp-peek]');
 
   function syncTriggerLabels() {
     const navBtn = document.querySelector('[data-open-login="nav"]');
@@ -56,218 +192,140 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
       if (sessionUser?.role) accountRole = sessionUser.role;
       syncTriggerLabels();
     } catch {
-      // Offline or static preview; handled gracefully on submit
+      // Handled gracefully on submit
     }
   }
 
   void fetchSession();
 
-  function render() {
+  function setPwdVisibility(visible) {
+    showPwd = visible;
+    pwdInput.type = visible ? 'text' : 'password';
+    peekBtn.setAttribute('aria-pressed', String(visible));
+    peekBtn.setAttribute('aria-label', visible ? '隐藏密码' : '显示密码');
+  }
+
+  function syncOverlayPosition() {
     const useNavAnchor = anchorMode === 'nav' && window.innerWidth > 720;
-    overlay.className = `lp-overlay ${useNavAnchor ? 'is-nav-anchored' : 'is-centered'}`;
+    overlay.classList.toggle('is-nav-anchored', useNavAnchor);
+    overlay.classList.toggle('is-centered', !useNavAnchor);
+  }
 
-    if (sessionUser && !sessionUser.mustChangePassword && authMode !== 'password' && authMode !== 'recovery-code') {
-      const displayName = safeText(sessionUser.name || sessionUser.username || '已登录用户');
-      const initial = safeText(Array.from(sessionUser.name || sessionUser.username || 'M')[0]);
-      const roleLabel = sessionUser.role === 'teacher' ? '教师通用账号' : '学生通用账号';
-      overlay.innerHTML = `
-        <div class="lp-backdrop" data-lp-close></div>
-        <section class="lp-card" role="dialog" aria-modal="true" aria-label="已登录账号菜单">
-          <div class="lp-head">
-            <div class="lp-user-chip">
-              <span class="lp-avatar">${initial}</span>
-              <div>
-                <strong>你好，${displayName}</strong>
-                <small>${roleLabel} · 已保持登录</small>
-              </div>
-            </div>
-            <button type="button" class="lp-close" data-lp-close aria-label="关闭菜单">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-            </button>
-          </div>
-          <div class="lp-signed-actions">
-            <a class="lp-submit lp-link-btn" href="/">进入我的工作台 →</a>
-            <div class="lp-quick-views">
-              ${notebookEnabled ? '<a href="/?view=desk">3D 书桌笔记本</a>' : ''}
-              <a href="/?view=list">经典列表画廊</a>
-              <a href="/board">教室大屏</a>
-            </div>
-            <button type="button" class="lp-secondary" data-lp-logout ${busy ? 'disabled' : ''}>
-              ${busy ? '正在退出…' : '切换其他账号（退出登录）'}
-            </button>
-          </div>
-        </section>
-      `;
+  function updateStateInPlace({ resetPasswordField = false } = {}) {
+    syncOverlayPosition();
+    errEl.textContent = '';
+
+    const isSignedView = Boolean(sessionUser && !sessionUser.mustChangePassword && authMode !== 'password' && authMode !== 'recovery-code');
+    const isRecoveryView = authMode === 'recovery-code';
+    const isAuthView = !isSignedView && !isRecoveryView;
+    const card = overlay.querySelector('.lp-card');
+    card.dataset.surface = isSignedView ? 'signed' : isRecoveryView ? 'recovery' : 'auth';
+
+    view('auth').hidden = !isAuthView;
+    view('signed').hidden = !isSignedView;
+    view('recovery').hidden = !isRecoveryView;
+
+    const showTabs = isAuthView && authMode !== 'password';
+    el('tabs').hidden = !showTabs;
+    el('badge').hidden = showTabs;
+    if (isSignedView) {
+      el('badge').textContent = '已登录';
+      const displayName = sessionUser.name || sessionUser.username || '已登录用户';
+      el('avatar').textContent = Array.from(displayName)[0] || 'M';
+      el('signed-name').textContent = `你好，${displayName}`;
+      el('signed-role').textContent = `${sessionUser.role === 'teacher' ? '教师通用账号' : '学生通用账号'} · 已保持登录`;
+      el('desk-link').hidden = !notebookEnabled;
+      const logoutBtn = overlay.querySelector('[data-lp-logout]');
+      logoutBtn.disabled = busy;
+      logoutBtn.textContent = busy ? '正在退出…' : '切换其他账号（退出登录）';
       return;
     }
 
-    if (authMode === 'recovery-code') {
-      overlay.innerHTML = `
-        <div class="lp-backdrop"></div>
-        <section class="lp-card" role="dialog" aria-modal="true" aria-label="请保存你的恢复码">
-          <div class="lp-head">
-            <div>
-              <h3>${signedAfterRecovery ? '账号已创建' : '密码已更新'}</h3>
-              <p class="lp-sub">忘记密码时需要此恢复码，请妥善保存。</p>
-            </div>
-          </div>
-          <code class="lp-recovery-box">${safeText(recoveryCode)}</code>
-          <div class="lp-signed-actions">
-            <button type="button" class="lp-secondary" data-lp-download-code>下载恢复码 (.txt)</button>
-            <button type="button" class="lp-submit" data-lp-finish-recovery>已保存，进入一页通 →</button>
-          </div>
-        </section>
-      `;
+    if (isRecoveryView) {
+      el('badge').textContent = '保存恢复码';
+      el('rec-heading').textContent = signedAfterRecovery ? '账号已创建' : '密码已更新';
+      el('rec-code').textContent = recoveryCode;
       return;
     }
 
-    const titles = {
-      login: ['欢迎回来', '使用 Mike 通用账号直接进入一页通工作台'],
-      register: ['加入你的班级', '注册后，一页通、Bookself 与 EconQuest 共用此账号'],
-      recover: ['找回密码', '使用注册或上次改密时保存的恢复码重设密码'],
-      password: ['首次登录安全改密', accountRole === 'teacher' ? '请设置你的专属登录密码' : '请先将初始密码修改为至少 12 位新密码'],
-    };
-    const [heading, subtitle] = titles[authMode] || titles.login;
+    el('badge').textContent = '安全验证';
+    overlay.querySelectorAll('[data-lp-mode]').forEach((btn) => {
+      if (!btn.classList.contains('lp-tab')) return;
+      const active = btn.dataset.lpMode === authMode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    const [hText, sText] = MODE_TITLES[authMode] || MODE_TITLES.login;
+    el('heading').textContent = hText;
+    el('subtitle').textContent =
+      authMode === 'password'
+        ? accountRole === 'teacher'
+          ? '请设置你的专属登录密码'
+          : '请先将初始密码修改为至少 12 位新密码'
+        : sText;
+
+    el('reg-pair').hidden = authMode !== 'register';
+    el('user-field').hidden = authMode === 'password';
+    el('curpwd-field').hidden = authMode !== 'password';
+    el('rec-field').hidden = authMode !== 'recover';
+    el('login-opts').hidden = authMode !== 'login';
+    el('consent-field').hidden = authMode !== 'register';
+
+    if (resetPasswordField) {
+      pwdInput.value = '';
+      form.querySelector('input[name="recoveryCode"]').value = '';
+      form.querySelector('input[name="currentPassword"]').value = '';
+      setPwdVisibility(false);
+    }
+
     const studentNewPwd = authMode === 'register' || authMode === 'recover' || (authMode === 'password' && accountRole !== 'teacher');
+    el('pwd-label').textContent = authMode === 'recover' || authMode === 'password' ? '新密码' : '密码';
+    pwdInput.autocomplete = authMode === 'login' ? 'current-password' : 'new-password';
+    pwdInput.minLength = studentNewPwd ? 12 : 1;
+    if (studentNewPwd) pwdInput.maxLength = 128;
+    else pwdInput.removeAttribute('maxlength');
+    pwdInput.placeholder = studentNewPwd ? '至少 12 位字符' : '输入密码';
 
-    overlay.innerHTML = `
-      <div class="lp-backdrop" data-lp-close></div>
-      <section class="lp-card" role="dialog" aria-modal="true" aria-labelledby="lp-title">
-        <div class="lp-top-row">
-          ${
-            authMode !== 'password'
-              ? `
-            <div class="lp-tabs" role="tablist" aria-label="账号操作模式">
-              <button type="button" class="lp-tab${authMode === 'login' ? ' active' : ''}" data-lp-mode="login" role="tab" aria-selected="${authMode === 'login'}">账号登录</button>
-              <button type="button" class="lp-tab${authMode === 'register' ? ' active' : ''}" data-lp-mode="register" role="tab" aria-selected="${authMode === 'register'}">加入班级</button>
-              <button type="button" class="lp-tab${authMode === 'recover' ? ' active' : ''}" data-lp-mode="recover" role="tab" aria-selected="${authMode === 'recover'}">找回密码</button>
-            </div>`
-              : '<span class="demo-badge">安全验证</span>'
-          }
-          <button type="button" class="lp-close" data-lp-close aria-label="关闭登录菜单">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-          </button>
-        </div>
+    for (const input of form.querySelectorAll('input')) {
+      const hidden = Boolean(input.closest('[hidden]'));
+      input.disabled = hidden;
+      input.required = !hidden && ['name', 'classCode', 'username', 'currentPassword', 'recoveryCode', 'password', 'consent'].includes(input.name);
+    }
 
-        <div class="lp-title-block">
-          <h3 id="lp-title">${heading}</h3>
-          <p class="lp-sub">${subtitle}</p>
-        </div>
-
-        <form class="lp-form" data-lp-form novalidate>
-          ${
-            authMode === 'register'
-              ? `
-            <div class="lp-pair">
-              <label class="lp-field">
-                <span>姓名</span>
-                <input name="name" type="text" autocomplete="name" maxlength="32" placeholder="真实姓名" required />
-              </label>
-              <label class="lp-field">
-                <span>通用班级码</span>
-                <input name="classCode" type="text" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="老师提供的班级码" required />
-              </label>
-            </div>`
-              : ''
-          }
-
-          ${
-            authMode !== 'password'
-              ? `
-            <label class="lp-field">
-              <span>用户名</span>
-              <input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" placeholder="Mike 通用用户名" required />
-            </label>`
-              : `
-            <label class="lp-field">
-              <span>当前密码</span>
-              <input name="currentPassword" type="password" autocomplete="current-password" placeholder="输入当前初始密码" required />
-            </label>`
-          }
-
-          ${
-            authMode === 'recover'
-              ? `
-            <label class="lp-field">
-              <span>恢复码</span>
-              <input name="recoveryCode" type="text" autocomplete="off" spellcheck="false" maxlength="100" placeholder="输入保存的恢复码" required />
-            </label>`
-              : ''
-          }
-
-          <label class="lp-field">
-            <span>${authMode === 'recover' || authMode === 'password' ? '新密码' : '密码'}</span>
-            <span class="lp-pwd-wrap">
-              <input
-                name="password"
-                type="${showPwd ? 'text' : 'password'}"
-                autocomplete="${authMode === 'login' ? 'current-password' : 'new-password'}"
-                ${studentNewPwd ? 'minlength="12" maxlength="128"' : 'minlength="1"'}
-                placeholder="${studentNewPwd ? '至少 12 位字符' : '输入密码'}"
-                required
-              />
-              <button type="button" class="lp-peek" data-lp-peek aria-label="${showPwd ? '隐藏密码' : '显示密码'}" aria-pressed="${showPwd}">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-              </button>
-            </span>
-          </label>
-
-          ${
-            authMode === 'login'
-              ? `
-            <div class="lp-row-between">
-              <label class="lp-check"><input type="checkbox" name="remember" /><span>保持登录</span></label>
-              <button type="button" class="lp-text-link" data-lp-mode="recover">忘记密码？</button>
-            </div>`
-              : ''
-          }
-
-          ${
-            authMode === 'register'
-              ? `
-            <label class="lp-check lp-consent">
-              <input type="checkbox" name="consent" required />
-              <span>同意将学习进度保存到账号，并加入对应班级</span>
-            </label>`
-              : ''
-          }
-
-          <p class="lp-error" data-lp-error role="alert" aria-live="polite"></p>
-
-          <button type="submit" class="lp-submit" ${busy ? 'disabled' : ''}>
-            ${
-              busy
-                ? authMode === 'login'
-                  ? '正在登录…'
-                  : '正在保存…'
-                : { login: '登录并进入工作台', register: '创建账号', recover: '重设密码', password: '更新密码并进入' }[authMode]
-            }
-          </button>
-        </form>
-
-        <div class="lp-foot">
-          <span>免账号快速试用：</span>
-          <a href="/demo/?from=brochure">一键师生实景体验 →</a>
-        </div>
-      </section>
-    `;
+    const submitBtn = el('submit');
+    submitBtn.disabled = busy;
+    submitBtn.textContent = busy
+      ? authMode === 'login'
+        ? '正在登录…'
+        : '正在保存…'
+      : SUBMIT_LABELS[authMode] || SUBMIT_LABELS.login;
   }
 
   function open(anchor = 'nav', triggerEl = null) {
     onBeforeOpen?.();
     lastTrigger = triggerEl;
     anchorMode = anchor;
+    const wasOpen = isOpen;
     isOpen = true;
-    showPwd = false;
     if (authMode === 'recovery-code') authMode = 'login';
-    render();
-    overlay.hidden = false;
+    updateStateInPlace({ resetPasswordField: !wasOpen });
+    if (!wasOpen) {
+      const card = overlay.querySelector('.lp-card');
+      const backdrop = overlay.querySelector('.lp-backdrop');
+      card.classList.add('is-entering');
+      backdrop.classList.add('is-entering');
+      overlay.hidden = false;
+      setTimeout(() => {
+        card.classList.remove('is-entering');
+        backdrop.classList.remove('is-entering');
+      }, 240);
+    }
     if (!csrf) void fetchSession();
     requestAnimationFrame(() => {
-      const firstInput = overlay.querySelector('input[name="username"], input[name="name"], input[name="currentPassword"], .lp-submit');
+      const firstInput = overlay.querySelector(
+        'div[data-view]:not([hidden]) input:not([disabled]):not([type="checkbox"]), div[data-view]:not([hidden]) .lp-submit',
+      );
       firstInput?.focus({ preventScroll: true });
     });
   }
@@ -283,28 +341,22 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
   }
 
   overlay.addEventListener('click', async (e) => {
-    if (e.target.closest('[data-lp-close]')) {
+    if (e.target.closest('[data-lp-close]') || (e.target.hasAttribute('data-lp-backdrop') && authMode !== 'recovery-code')) {
       close();
       return;
     }
     const modeBtn = e.target.closest('[data-lp-mode]');
     if (modeBtn && !busy) {
-      authMode = modeBtn.dataset.lpMode;
-      showPwd = false;
-      render();
-      overlay.querySelector('input')?.focus({ preventScroll: true });
+      const nextMode = modeBtn.dataset.lpMode;
+      if (nextMode !== authMode) {
+        authMode = nextMode;
+        updateStateInPlace({ resetPasswordField: true });
+      }
       return;
     }
     if (e.target.closest('[data-lp-peek]')) {
-      showPwd = !showPwd;
-      const pwdInput = overlay.querySelector('input[name="password"]');
-      const peekBtn = overlay.querySelector('[data-lp-peek]');
-      if (pwdInput && peekBtn) {
-        pwdInput.type = showPwd ? 'text' : 'password';
-        peekBtn.setAttribute('aria-pressed', String(showPwd));
-        peekBtn.setAttribute('aria-label', showPwd ? '隐藏密码' : '显示密码');
-        pwdInput.focus({ preventScroll: true });
-      }
+      setPwdVisibility(!showPwd);
+      pwdInput.focus({ preventScroll: true });
       return;
     }
     if (e.target.closest('[data-lp-download-code]')) {
@@ -326,7 +378,7 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
     if (e.target.closest('[data-lp-logout]')) {
       if (busy) return;
       busy = true;
-      render();
+      updateStateInPlace();
       try {
         if (!csrf) await fetchSession();
         const res = await fetch('/api/portal/logout', {
@@ -341,21 +393,17 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
         syncTriggerLabels();
         await fetchSession();
       } catch {
-        // Ignore and allow retry
+        // Allow retry
       } finally {
         busy = false;
-        render();
+        updateStateInPlace({ resetPasswordField: true });
       }
     }
   });
 
-  overlay.addEventListener('submit', async (e) => {
-    const form = e.target.closest('[data-lp-form]');
-    if (!form) return;
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (busy) return;
-
-    const errEl = overlay.querySelector('[data-lp-error]');
     errEl.textContent = '';
 
     if (!form.reportValidity()) return;
@@ -365,11 +413,9 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
     body.consent = body.consent === 'on';
 
     busy = true;
-    const submitBtn = form.querySelector('button[type="submit"]');
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = authMode === 'login' ? '正在登录…' : '正在保存…';
-    }
+    const submitBtn = el('submit');
+    submitBtn.disabled = true;
+    submitBtn.textContent = authMode === 'login' ? '正在登录…' : '正在保存…';
 
     try {
       if (!csrf) await fetchSession();
@@ -393,7 +439,8 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
         signedAfterRecovery = authMode === 'register' || authMode === 'password';
         busy = false;
         authMode = 'recovery-code';
-        render();
+        form.reset();
+        updateStateInPlace();
         return;
       }
 
@@ -402,27 +449,23 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
         await fetchSession();
         busy = false;
         authMode = 'password';
-        showPwd = false;
-        render();
-        overlay.querySelector('input[name="currentPassword"]')?.focus({ preventScroll: true });
+        updateStateInPlace({ resetPasswordField: true });
+        form.querySelector('input[name="currentPassword"]')?.focus({ preventScroll: true });
         return;
       }
 
-      if (submitBtn) submitBtn.textContent = '登录成功，正在进入工作台…';
+      submitBtn.textContent = '登录成功，正在进入工作台…';
       location.assign('/');
     } catch (err) {
       busy = false;
-      const msg =
+      errEl.textContent =
         err.name === 'TimeoutError'
           ? '连接较慢，请稍后重试。'
           : err.message === 'Failed to fetch'
             ? '网络暂时不可用，请检查连接后重试。'
             : err.message;
-      if (errEl) errEl.textContent = msg;
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = { login: '登录并进入工作台', register: '创建账号', recover: '重设密码', password: '更新密码并进入' }[authMode];
-      }
+      submitBtn.disabled = false;
+      submitBtn.textContent = SUBMIT_LABELS[authMode] || SUBMIT_LABELS.login;
     }
   });
 
@@ -434,10 +477,7 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
   });
 
   window.addEventListener('resize', () => {
-    if (isOpen) {
-      const useNavAnchor = anchorMode === 'nav' && window.innerWidth > 720;
-      overlay.className = `lp-overlay ${useNavAnchor ? 'is-nav-anchored' : 'is-centered'}`;
-    }
+    if (isOpen) syncOverlayPosition();
   });
 
   document.addEventListener('click', (e) => {

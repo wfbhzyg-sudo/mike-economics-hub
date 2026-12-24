@@ -51,153 +51,29 @@ export function mountHeroPortal(host, cssText, sharedSheet) {
     { name: 'NEBS 模拟股票大赛', sub: '真实市场行情演练 · 第三期交易竞技入口', img: '/brochure/media/nebs-competition-578851f6.webp' },
   ];
 
-  function renderStage() {
-    const isTeacher = role === 'teacher';
-    let stageHtml = '';
-
-    if (mode === 'bento') {
-      const tasks = isTeacher
-        ? [
-            { color: '#2563eb', title: '12 份简答题待批阅 · AP 微观 Unit 2 FRQ', sub: '本地 Ollama 已完成初批 · 2 份字迹待人工确认', act: '进入批阅 →' },
-            { color: '#d97706', title: '5 份纸笔错题册交回待验收', sub: '核对题签后自动记录订正补分，保留首次得分', act: '核对订正 →' },
-          ]
-        : [
-            { color: '#2563eb', title: 'AP 微观 · Unit 2 供需与最高限价 FRQ', sub: '今日 22:00 截止 · 已答 2 / 3 题 · 支持手写与公式表', act: '继续作答 →' },
-            { color: '#d97706', title: '待订正错题 · 4 题可合并导出 PDF 错题册', sub: '含弹性计算与货币乘数 · 订正通过计入补分', act: '打开错题 →' },
-          ];
-
-      stageHtml = `
-        <div class="bento-grid">
-          <div class="btile btile-main">
-            <div class="btile-head">
-              <strong>${handdrawnIcon('work')} ${isTeacher ? '教师工作台 · 今日待办' : '电子作业 · 我的待办'}</strong>
-              <span class="bpill ${isTeacher ? 'warm' : ''}">${isTeacher ? '3 项教学队列' : '实时同步'}</span>
-            </div>
-            <div class="bento-desk-row">
-              <img src="/brochure/media/study.webp" alt="学习书桌插画" width="164" height="112" class="bento-art" />
-              <div class="bento-tasks">
-                ${tasks
-                  .map(
-                    (t, idx) => `
-                  <button type="button" class="btask" data-jump="${idx === 0 ? '#workflow' : '#teacher'}">
-                    <span class="bdot" style="background:${t.color}"></span>
-                    <div class="btask-info"><b>${t.title}</b><small>${t.sub}</small></div>
-                    <span class="btask-act">${t.act}</span>
-                  </button>`,
-                  )
-                  .join('')}
-              </div>
-            </div>
-          </div>
-
-          <div class="btile btile-live">
-            <div class="live-tag"><span class="pulse"></span><span>实时课堂 · 进行中</span></div>
-            <strong>${isTeacher ? '微观一班 · 2.6 市场均衡讲评' : 'AP 微观 2.6 正在投屏'}</strong>
-            <div class="live-code tabular">课堂码 <b>482 916</b> · 28 人在线</div>
-            <div class="live-foot">
-              <img src="/brochure/media/live.webp" alt="实时黑板插画" width="68" height="48" />
-              <button type="button" class="live-cta" data-jump="#live">${isTeacher ? '打开遥控器' : '加入课堂'}</button>
-            </div>
-          </div>
-
-          <div class="btile">
-            <div class="btile-head"><strong>${handdrawnIcon('book')} ${isTeacher ? '课程教学包' : '我的课程包'}</strong><span class="tabular">78 节</span></div>
-            <p>微观 36 节 + 宏观 42 节全互动课件、CED 重点与即选即评自测</p>
-            <div class="btile-foot">
-              <div class="btile-chips"><span>AP 微观</span><span>AP 宏观</span><span>IG 0455</span></div>
-              <img src="/brochure/media/packs.webp" alt="" width="58" height="46" class="btile-mini-img" />
-            </div>
-          </div>
-
-          <div class="btile">
-            <div class="btile-head"><strong>${handdrawnIcon('bars')} ${isTeacher ? '五色成绩矩阵' : '学情与错题册'}</strong><span class="bpill">AP 1–5</span></div>
-            <p>${isTeacher ? '线上线下成绩合一，一键保存班级长图报告' : '四项核心技能诊断，勾选导出可打印 PDF 错题册'}</p>
-            <div class="btile-foot">
-              <div class="btile-chips"><span>${isTeacher ? '热力矩阵' : '首答筛选'}</span><span>长图导出</span></div>
-              <img src="/brochure/media/homework.webp" alt="" width="58" height="46" class="btile-mini-img" />
-            </div>
-          </div>
-
-          <div class="btile">
-            <div class="btile-head"><strong>${handdrawnIcon('periodicTable')} 全科考场工具</strong><span class="tabular">${subjects.length} 科</span></div>
-            <p>118 号元素周期表、五科公式常数表、CG50 图形与分步速算器</p>
-            <div class="btile-foot">
-              <div class="btile-chips"><span>周期表</span><span>CG50</span><span>公式表</span></div>
-              <img src="/brochure/media/materials.webp" alt="" width="58" height="46" class="btile-mini-img" />
-            </div>
-          </div>
-        </div>
-      `;
-    } else if (mode === 'desk') {
-      stageHtml = `
-        <div class="desk-view">
-          <div class="desk-cover-card">
-            <img src="/brochure/media/cover-v1.webp" alt="3D 书桌皮革笔记本封面" width="230" height="260" />
-            <div class="desk-cover-caption">支持手势连续翻页与反向折返</div>
-          </div>
-          <div class="notebook-spread">
-            ${
-              nbPage === 0
-                ? `
-              <div class="nb-page">
-                <span class="nb-kicker">LEFT FOLIO · 今日书桌纸签</span>
-                <h4>${isTeacher ? '教师书桌 · 待处理提交' : '学生书桌 · 下一份待交'}</h4>
-                <div class="nb-paper-slip">
-                  ${
-                    isTeacher
-                      ? '待批阅：<u>Unit 2 供需均衡 FRQ（12 份）</u><br/>待验收：<u>纸笔错题订正回执（5 份）</u>'
-                      : '最近截止：<u>Unit 2 供需与价格上限 FRQ</u><br/>今晚 22:00 收卷 · 完成返回后纸面自动留白'
-                  }
-                </div>
-                <div class="nb-bookmark">
-                  <span>夹在书边的更新便签 · v5.1</span>
-                  <button type="button" class="nb-flip-btn" data-nb-flip="1">翻到资料页 →</button>
-                </div>
-              </div>
-              <div class="nb-page">
-                <span class="nb-kicker">RIGHT FOLIO · 书桌入口</span>
-                <h4>核心学习空间</h4>
-                <div class="nb-goods-grid">
-                  <button type="button" class="nb-good" data-jump="#slides"><b>互动课程包</b><small>78 节双语推演课件</small></button>
-                  <button type="button" class="nb-good" data-jump="#live"><b>一页通课堂</b><small>6 位码同屏互动</small></button>
-                  <button type="button" class="nb-good" data-jump="#ecosystem"><b>Bookself</b><small>交互式电子教材</small></button>
-                  <button type="button" class="nb-good" data-jump="#ecosystem"><b>EconQuest</b><small>三绳推导冒险</small></button>
-                </div>
-              </div>`
-                : `
-              <div class="nb-page">
-                <span class="nb-kicker">ARCHIVE & MARKET · 四份纸件</span>
-                <h4>档案夹与竞赛行情单</h4>
-                <div class="nb-goods-grid">
-                  <div class="nb-good"><b>2027 资料库档案夹</b><small>AP · IGCSE 0455 · NEC & IEO</small></div>
-                  <div class="nb-good"><b>NEBS 股票行情单</b><small>第三期模拟实战交易大赛</small></div>
-                </div>
-                <div class="nb-bookmark">
-                  <span>第 2 / 2 跨页 · 供需方格纸与宏观趋势图</span>
-                  <button type="button" class="nb-flip-btn" data-nb-flip="0">← 翻回待办页</button>
-                </div>
-              </div>
-              <div class="nb-page">
-                <span class="nb-kicker">UPDATE JOURNAL · 课堂更新日志</span>
-                <h4>角色定制版更新提醒</h4>
-                <div class="nb-paper-slip">
-                  <b>2026-12 最新上线：</b><br/>
-                  • 78 节 AP 宏微观互动课件与独立投影窗<br/>
-                  • 统一考场工具：CG50、118 元素周期表与公式表
-                </div>
-              </div>`
-            }
-          </div>
-        </div>
-      `;
-    } else {
-      stageHtml = `
+  wrapper.innerHTML = `
+    <div class="hf-chrome">
+      <span class="hf-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div class="hf-modes" role="tablist" aria-label="切换一页通三种原生视图">
+        <button type="button" class="hf-pill active" role="tab" aria-selected="true" data-mode="bento">Bento 工作台</button>
+        <button type="button" class="hf-pill" role="tab" aria-selected="false" data-mode="desk">3D 书桌笔记本</button>
+        <button type="button" class="hf-pill" role="tab" aria-selected="false" data-mode="gallery">经典液态画廊</button>
+      </div>
+      <div class="hf-roles" role="group" aria-label="切换演示身份">
+        <button type="button" class="hf-pill active" aria-pressed="true" data-role="student">学生书桌</button>
+        <button type="button" class="hf-pill" aria-pressed="false" data-role="teacher">教师书桌</button>
+      </div>
+    </div>
+    <div class="hf-stage">
+      <div class="hf-view active" data-hf-view="bento"></div>
+      <div class="hf-view" data-hf-view="desk" inert></div>
+      <div class="hf-view" data-hf-view="gallery" inert>
         <div class="gallery-view">
           <div class="gal-strips">
             ${galleryItems
               .map(
                 (item, i) => `
-              <button type="button" class="gal-strip${i === activeGal ? ' active' : ''}" data-gal="${i}">
+              <button type="button" class="gal-strip${i === 0 ? ' active' : ''}" data-gal="${i}">
                 <img src="${item.img}" alt="${item.name}" loading="lazy" decoding="async" />
                 <div class="gal-shade"></div>
                 <div class="gal-meta">
@@ -212,54 +88,207 @@ export function mountHeroPortal(host, cssText, sharedSheet) {
             ${galleryItems
               .map(
                 (item, i) =>
-                  `<button type="button" class="gal-dock-item${i === activeGal ? ' active' : ''}" data-gal="${i}">${item.name}</button>`,
+                  `<button type="button" class="gal-dock-item${i === 0 ? ' active' : ''}" data-gal="${i}">${item.name}</button>`,
               )
               .join('')}
           </div>
         </div>
-      `;
-    }
+      </div>
+    </div>
+  `;
 
-    wrapper.innerHTML = `
-      <div class="hf-chrome">
-        <span class="hf-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <div class="hf-modes" role="tablist" aria-label="切换一页通三种原生视图">
-          <button type="button" class="hf-pill${mode === 'bento' ? ' active' : ''}" data-mode="bento">Bento 工作台</button>
-          <button type="button" class="hf-pill${mode === 'desk' ? ' active' : ''}" data-mode="desk">3D 书桌笔记本</button>
-          <button type="button" class="hf-pill${mode === 'gallery' ? ' active' : ''}" data-mode="gallery">经典液态画廊</button>
+  const bentoView = wrapper.querySelector('[data-hf-view="bento"]');
+  const deskView = wrapper.querySelector('[data-hf-view="desk"]');
+
+  function syncChromeAndActivePane() {
+    wrapper.querySelectorAll('[data-mode]').forEach((btn) => {
+      const on = btn.dataset.mode === mode;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
+    wrapper.querySelectorAll('[data-role]').forEach((btn) => {
+      const on = btn.dataset.role === role;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+    wrapper.querySelectorAll('[data-hf-view]').forEach((pane) => {
+      const on = pane.dataset.hfView === mode;
+      pane.classList.toggle('active', on);
+      pane.inert = !on;
+    });
+  }
+
+  function renderRoleViews() {
+    const isTeacher = role === 'teacher';
+    const tasks = isTeacher
+      ? [
+          { color: '#2563eb', title: '12 份简答题待批阅 · AP 微观 Unit 2 FRQ', sub: '本地 Ollama 已完成初批 · 2 份字迹待人工确认', act: '进入批阅 →' },
+          { color: '#d97706', title: '5 份纸笔错题册交回待验收', sub: '核对题签后自动记录订正补分，保留首次得分', act: '核对订正 →' },
+        ]
+      : [
+          { color: '#2563eb', title: 'AP 微观 · Unit 2 供需与最高限价 FRQ', sub: '今日 22:00 截止 · 已答 2 / 3 题 · 支持手写与公式表', act: '继续作答 →' },
+          { color: '#d97706', title: '待订正错题 · 4 题可合并导出 PDF 错题册', sub: '含弹性计算与货币乘数 · 订正通过计入补分', act: '打开错题 →' },
+        ];
+
+    bentoView.innerHTML = `
+      <div class="bento-grid">
+        <div class="btile btile-main">
+          <div class="btile-head">
+            <strong>${handdrawnIcon('work')} ${isTeacher ? '教师工作台 · 今日待办' : '电子作业 · 我的待办'}</strong>
+            <span class="bpill ${isTeacher ? 'warm' : ''}">${isTeacher ? '3 项教学队列' : '实时同步'}</span>
+          </div>
+          <div class="bento-desk-row">
+            <img src="/brochure/media/study.webp" alt="学习书桌插画" width="164" height="112" class="bento-art" />
+            <div class="bento-tasks">
+              ${tasks
+                .map(
+                  (t, idx) => `
+                <button type="button" class="btask" data-jump="${idx === 0 ? '#workflow' : '#teacher'}">
+                  <span class="bdot" style="background:${t.color}"></span>
+                  <div class="btask-info"><b>${t.title}</b><small>${t.sub}</small></div>
+                  <span class="btask-act">${t.act}</span>
+                </button>`,
+                )
+                .join('')}
+            </div>
+          </div>
         </div>
-        <div class="hf-roles" role="group" aria-label="切换演示身份">
-          <button type="button" class="hf-pill${role === 'student' ? ' active' : ''}" data-role="student">学生书桌</button>
-          <button type="button" class="hf-pill${role === 'teacher' ? ' active' : ''}" data-role="teacher">教师书桌</button>
+
+        <div class="btile btile-live">
+          <div class="live-tag"><span class="pulse"></span><span>实时课堂 · 进行中</span></div>
+          <strong>${isTeacher ? '微观一班 · 2.6 市场均衡讲评' : 'AP 微观 2.6 正在投屏'}</strong>
+          <div class="live-code tabular">课堂码 <b>482 916</b> · 28 人在线</div>
+          <div class="live-foot">
+            <img src="/brochure/media/live.webp" alt="实时黑板插画" width="68" height="48" />
+            <button type="button" class="live-cta" data-jump="#live">${isTeacher ? '打开遥控器' : '加入课堂'}</button>
+          </div>
+        </div>
+
+        <div class="btile">
+          <div class="btile-head"><strong>${handdrawnIcon('book')} ${isTeacher ? '课程教学包' : '我的课程包'}</strong><span class="tabular">78 节</span></div>
+          <p>微观 36 节 + 宏观 42 节全互动课件、CED 重点与即选即评自测</p>
+          <div class="btile-foot">
+            <div class="btile-chips"><span>AP 微观</span><span>AP 宏观</span><span>IG 0455</span></div>
+            <img src="/brochure/media/packs.webp" alt="" width="58" height="46" class="btile-mini-img" />
+          </div>
+        </div>
+
+        <div class="btile">
+          <div class="btile-head"><strong>${handdrawnIcon('bars')} ${isTeacher ? '五色成绩矩阵' : '学情与错题册'}</strong><span class="bpill">AP 1–5</span></div>
+          <p>${isTeacher ? '线上线下成绩合一，一键保存班级长图报告' : '四项核心技能诊断，勾选导出可打印 PDF 错题册'}</p>
+          <div class="btile-foot">
+            <div class="btile-chips"><span>${isTeacher ? '热力矩阵' : '首答筛选'}</span><span>长图导出</span></div>
+            <img src="/brochure/media/homework.webp" alt="" width="58" height="46" class="btile-mini-img" />
+          </div>
+        </div>
+
+        <div class="btile">
+          <div class="btile-head"><strong>${handdrawnIcon('periodicTable')} 全科考场工具</strong><span class="tabular">${subjects.length} 科</span></div>
+          <p>118 号元素周期表、五科公式常数表、CG50 图形与分步速算器</p>
+          <div class="btile-foot">
+            <div class="btile-chips"><span>周期表</span><span>CG50</span><span>公式表</span></div>
+            <img src="/brochure/media/materials.webp" alt="" width="58" height="46" class="btile-mini-img" />
+          </div>
         </div>
       </div>
-      <div class="hf-stage">${stageHtml}</div>
     `;
+
+    deskView.innerHTML = `
+      <div class="desk-view">
+        <div class="desk-cover-card">
+          <img src="/brochure/media/cover-v1.webp" alt="3D 书桌皮革笔记本封面" width="230" height="260" />
+          <div class="desk-cover-caption">支持手势连续翻页与反向折返</div>
+        </div>
+        <div class="notebook-spread">
+          ${
+            nbPage === 0
+              ? `
+            <div class="nb-page">
+              <span class="nb-kicker">LEFT FOLIO · 今日书桌纸签</span>
+              <h4>${isTeacher ? '教师书桌 · 待处理提交' : '学生书桌 · 下一份待交'}</h4>
+              <div class="nb-paper-slip">
+                ${
+                  isTeacher
+                    ? '待批阅：<u>Unit 2 供需均衡 FRQ（12 份）</u><br/>待验收：<u>纸笔错题订正回执（5 份）</u>'
+                    : '最近截止：<u>Unit 2 供需与价格上限 FRQ</u><br/>今晚 22:00 收卷 · 完成返回后纸面自动留白'
+                }
+              </div>
+              <div class="nb-bookmark">
+                <span>夹在书边的更新便签 · v5.1</span>
+                <button type="button" class="nb-flip-btn" data-nb-flip="1">翻到资料页 →</button>
+              </div>
+            </div>
+            <div class="nb-page">
+              <span class="nb-kicker">RIGHT FOLIO · 书桌入口</span>
+              <h4>核心学习空间</h4>
+              <div class="nb-goods-grid">
+                <button type="button" class="nb-good" data-jump="#slides"><b>互动课程包</b><small>78 节双语推演课件</small></button>
+                <button type="button" class="nb-good" data-jump="#live"><b>一页通课堂</b><small>6 位码同屏互动</small></button>
+                <button type="button" class="nb-good" data-jump="#ecosystem"><b>Bookself</b><small>交互式电子教材</small></button>
+                <button type="button" class="nb-good" data-jump="#ecosystem"><b>EconQuest</b><small>三绳推导冒险</small></button>
+              </div>
+            </div>`
+              : `
+            <div class="nb-page">
+              <span class="nb-kicker">ARCHIVE & MARKET · 四份纸件</span>
+              <h4>档案夹与竞赛行情单</h4>
+              <div class="nb-goods-grid">
+                <div class="nb-good"><b>2027 资料库档案夹</b><small>AP · IGCSE 0455 · NEC & IEO</small></div>
+                <div class="nb-good"><b>NEBS 股票行情单</b><small>第三期模拟实战交易大赛</small></div>
+              </div>
+              <div class="nb-bookmark">
+                <span>第 2 / 2 跨页 · 供需方格纸与宏观趋势图</span>
+                <button type="button" class="nb-flip-btn" data-nb-flip="0">← 翻回待办页</button>
+              </div>
+            </div>
+            <div class="nb-page">
+              <span class="nb-kicker">UPDATE JOURNAL · 课堂更新日志</span>
+              <h4>角色定制版更新提醒</h4>
+              <div class="nb-paper-slip">
+                <b>2026-12 最新上线：</b><br/>
+                • 78 节 AP 宏微观互动课件与独立投影窗<br/>
+                • 统一考场工具：CG50、118 元素周期表与公式表
+              </div>
+            </div>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  function syncGallerySelection() {
+    wrapper.querySelectorAll('.gal-strip').forEach((el, i) => el.classList.toggle('active', i === activeGal));
+    wrapper.querySelectorAll('.gal-dock-item').forEach((el, i) => el.classList.toggle('active', i === activeGal));
   }
 
   wrapper.addEventListener('click', (e) => {
     const modeBtn = e.target.closest('[data-mode]');
     if (modeBtn) {
-      mode = modeBtn.dataset.mode;
-      renderStage();
+      if (mode !== modeBtn.dataset.mode) {
+        mode = modeBtn.dataset.mode;
+        syncChromeAndActivePane();
+      }
       return;
     }
     const roleBtn = e.target.closest('[data-role]');
     if (roleBtn) {
-      role = roleBtn.dataset.role;
-      renderStage();
+      if (role !== roleBtn.dataset.role) {
+        role = roleBtn.dataset.role;
+        syncChromeAndActivePane();
+        renderRoleViews();
+      }
       return;
     }
     const flipBtn = e.target.closest('[data-nb-flip]');
     if (flipBtn) {
       nbPage = Number(flipBtn.dataset.nbFlip);
-      renderStage();
+      renderRoleViews();
       return;
     }
     const galBtn = e.target.closest('[data-gal]');
     if (galBtn) {
       activeGal = Number(galBtn.dataset.gal);
-      renderStage();
+      syncGallerySelection();
       return;
     }
     const jumpBtn = e.target.closest('[data-jump]');
@@ -274,12 +303,12 @@ export function mountHeroPortal(host, cssText, sharedSheet) {
     const strip = e.target.closest('.gal-strip[data-gal]');
     if (strip && Number(strip.dataset.gal) !== activeGal) {
       activeGal = Number(strip.dataset.gal);
-      wrapper.querySelectorAll('.gal-strip').forEach((el, i) => el.classList.toggle('active', i === activeGal));
-      wrapper.querySelectorAll('.gal-dock-item').forEach((el, i) => el.classList.toggle('active', i === activeGal));
+      syncGallerySelection();
     }
   });
 
-  renderStage();
+  renderRoleViews();
+  syncChromeAndActivePane();
 }
 
 /* =====================================================================
