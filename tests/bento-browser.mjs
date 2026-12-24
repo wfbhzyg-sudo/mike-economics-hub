@@ -39,7 +39,10 @@ async function run(engine) {
       const request = p.request;
       const home = await request.get(base);
       assert.match(home.headers()['cache-control'], /no-store/);
-      assert.match(await home.text(), /id="account-tabs"/);
+      assert.match(await home.text(), /data-widget="hero-portal"/);
+      const loginPage = await request.get(base + '/login');
+      assert.match(loginPage.headers()['cache-control'], /no-store/);
+      assert.match(await loginPage.text(), /id="account-tabs"/);
       for (const path of [
         '/assets/bento/home.js',
         '/assets/bento/home.html',
@@ -54,7 +57,7 @@ async function run(engine) {
         assert.doesNotMatch(await page.text(), /id="account-tabs"/);
       }
     }
-    await p.goto(base);
+    await p.goto(base + '/login');
     await p.waitForSelector('#submit:enabled');
     await p.evaluate(() => document.fonts.ready);
     for (const [width, height] of sizes) {

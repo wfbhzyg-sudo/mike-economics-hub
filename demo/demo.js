@@ -4,8 +4,13 @@ const params = new URLSearchParams(location.search);
 if(params.get('from') === 'brochure'){
   const primary = document.querySelector('[data-primary-back]');
   const secondary = document.querySelector('[data-secondary-link]');
-  if(primary){ primary.href = '/brochure/'; primary.textContent = '返回产品宣传册'; }
-  if(secondary){ secondary.href = '/'; secondary.textContent = '账号登录首页'; }
+  let backHref = '/brochure/';
+  try{
+    const ref = document.referrer ? new URL(document.referrer) : null;
+    if(ref && ref.origin === location.origin && ref.pathname === '/') backHref = '/';
+  }catch{}
+  if(primary){ primary.href = backHref; primary.textContent = '返回产品介绍'; }
+  if(secondary){ secondary.href = '/login'; secondary.textContent = '账号登录'; }
 }
 const preferredRole = params.get('role');
 if(preferredRole === 'student' || preferredRole === 'teacher'){

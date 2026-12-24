@@ -364,7 +364,7 @@ document.addEventListener('click', async (e) => {
         signal: AbortSignal.timeout(9000),
       });
       if (!result.ok) throw Error();
-      location.replace('/');
+      location.replace('/login');
     } catch {
       delete document.body.dataset.signingOut;
       if (grid.querySelector('.live')) listen();
