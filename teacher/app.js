@@ -582,7 +582,8 @@ async function render(){
  const actions=$('#teacher-list-actions');
  actions.hidden=!taskList;
  $('#publish-shortcut').hidden=taskList==='assignments';
- actions.innerHTML=taskList==='assignments'?'<a class="tw-button tw-primary" href="#work/new">新建作业</a><a class="tw-button" href="#work/trash">回收站</a>':taskList==='reviews'?'<a class="tw-button" href="#work/reviews/queue/requests">全部复核</a><a class="tw-button" href="#work/reviews/published">已出分作业</a>':'';
+ actions.innerHTML=taskList==='assignments'?'<a class="tw-button tw-primary" href="#work/new">新建作业</a><button type="button" class="tw-button" aria-haspopup="dialog" data-scans>收卷</button><a class="tw-button" href="#work/trash">回收站</a>':taskList==='reviews'?'<a class="tw-button" href="#work/reviews/queue/requests">全部复核</a><a class="tw-button" href="#work/reviews/published">已出分作业</a>':'';
+ $('.phone-scans').hidden=taskList!=='assignments';
  if(sharedTitle){$('#page-title').textContent=sharedTitle;document.title=sharedTitle+' · Mike 的经济一页通';}
  $('.phone-context').textContent=(key==='work'&&(part==='new'&&{upload:'上传文件出题',manual:'手动出题'}[third]||{new:'新建作业','assignment-packs':'从作业包出题','mock-task':'限时自主模考','mcq-import':'在线作答导入',edit:'编辑作业',answer:'参考答案与评分',overview:'提交名单与成绩',review:'批阅工作台',trash:'作业回收站',result:'作答详情'}[part]))||sharedTitle||title;
  try{
@@ -704,3 +705,20 @@ async function start(){try{state.controller=new AbortController();
 void start();
 
 document.addEventListener('click',async event=>{const b=event.target.closest('[data-platform-feedback]');if(b){const {openFeedback}=await import('/homework/platform-feedback.js');openFeedback(b);}});
+
+document.addEventListener('click',async e=>{
+   const trigger=e.target.closest('[data-scans]');
+   if(!trigger)return;
+   const version=state.version,renderedHash=location.hash;
+   if(trigger.disabled||document.getElementById('sheet-review'))return;
+   trigger.disabled=true;
+   try{
+     const [{openScans}]=await Promise.all([import('./sheet-scans.js'),loadTeacherStyles('scans')]);
+     if(state.version===version)openScans(trigger,state.csrf,async()=>{
+       if(state.version!==version||location.hash!==renderedHash)return;
+       const y=$('#teacher-content').scrollTop;
+       await render();
+       if(location.hash===renderedHash)$('#teacher-content').scrollTop=y;
+     },trigger.dataset.batch);
+   }catch(e){toast(e.message);}finally{trigger.disabled=false;}
+});

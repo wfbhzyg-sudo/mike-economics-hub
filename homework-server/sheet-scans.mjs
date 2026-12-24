@@ -140,7 +140,7 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
   if(action==='grades'){
     const {gradeRoutes}=await import('./sheet-grading.mjs');
     const layout=await db.get(layoutId(owner,batch.code));
-    return gradeRoutes({db,files,user,req,method,respond,body,rate,batch,read,members,layout,canTeach,n:pageId});
+    return gradeRoutes({db,files,user,req,method,respond,body,rate,batch,read,members,layout,canTeach,group:classes.find(c=>classKey(c.id)===batch.classId),n:pageId});
   }
   if(!action&&method==='GET'){
     const students=await members(batch.classId);
@@ -153,6 +153,7 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
     const input=await body(req);
     await db.tx(async c=>{
       const b=await read(c);assert(b.version===batch.version&&b.version===input.version,'批次已更新，请刷新后再删除',409);
+      assert(!b.assignmentId,'已发布成绩的收卷批次需保留',409);
       if(b.hasGrades)await (await import('./sheet-grading.mjs')).purgeGrades(db,c,b);
       await db.remove(meta(b).id,c);await db.remove(bid,c);
     },bid);
@@ -224,6 +225,7 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
   const value=await update(async(b,c)=>{
     const p=b.pages.find(v=>v.id===row.id);
     assert(p&&p.revision===input.revision,'该页已更新，请重新打开批次',409);
+    assert(!p.publishedAt,'已发布的原页已锁定',409);
     if(p.approved&&b.hasGrades){
       assert(input.batchVersion===b.version,'批阅记录已变，请重新打开批次',409);
       await (await import('./sheet-grading.mjs')).purgeGrades(db,c,b,p.student);

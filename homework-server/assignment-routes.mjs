@@ -123,6 +123,8 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
   }
   if (route[1]) {
     const a = await requireAssignment(route[1], user);
+    if(a.sheetPublication&&method!=='GET'&&(!route[2]||['metadata','individual-deadlines','maximum','publish','settings','source','parse','confirm','visibility','grade-written-entries','students','class-scores','paper-entry-grid','question-score-grid'].includes(route[2])))
+      assert(false,'已发布的答题纸保留原班级、名单和卷面分值',409);
     if(route[2]==='lecture-request'&&route.length===3){
       assert(method==='POST','不支持的操作',405);
       return respond(await requestLecture({db,a,user,input:await body(req),requireAssignment}));
@@ -179,6 +181,7 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
       if(!paperEntries)markExtensions(a,roster.rows);
       // The list needs the assignment header, not its paper, rubric snapshots or answer files.
       const assignment=url.searchParams.get('view')==='overview' ? {
+        ...(a.sheetPublication?{sheetPublication:true,sheetBatchKey:a.sheetBatchKey,courseId:a.courseId,libraryCourse:a.libraryCourse,courseName:a.courseName}:{}),
         id:a.id,title:a.title,classIds:a.classIds,format:a.format,offline:a.offline,published:a.published,
         version:a.version,opensAt:a.opensAt,dueAt:a.dueAt,offlineEdition:Boolean(a.offlineEdition),
         supportsCorrectionReview:a.supportsCorrectionReview,performanceTransfer:a.performanceTransfer,

@@ -53,6 +53,7 @@ authorizeFile, availableClasses, availableStudents, body, correctionReview, db, 
       assert(text(b.clientId, 100), "缺少提交凭证");
       const previous = await db.get(submissionId, c);
       if (previous && previous.status !== "draft") return previous;
+      assert(!a.sheetPublication,'已收卷，请在错题中订正',409);
       assert(b.draft||!windowClosed(a),'补交期限已过，已保存的作答仍保留',409);
       assert(b.draft||b.paperVersion===undefined||Number(b.paperVersion)===paperOf(a).version,'题纸已更新，请先重新打开作业查看新版；已保存的作答会保留',409);
       const earlier=(await db.find('submission',{studentId:user.id,assignmentId:a.id},c)).filter(s=>s.status!=='draft')
@@ -274,7 +275,11 @@ authorizeFile, availableClasses, availableStudents, body, correctionReview, db, 
         await db.put('submission',current,c);
       });return respond({draft:(await db.get(s.id)).teacherReviewDraft});
     }
-    if(["regrade","publish","return"].includes(route[2]))assert(!(await db.get(s.assignmentId))?.deletedAt,"请先恢复作业再继续批阅",409);
+    if(["regrade","publish","return"].includes(route[2])){
+      const work=await db.get(s.assignmentId);
+      assert(!work?.deletedAt,"请先恢复作业再继续批阅",409);
+      assert(!work?.sheetPublication||route[2]==='publish','纸笔收卷仅支持教师复核调分',409);
+    }
     if (route[2] === "regrade" && method === "POST") {
       await db.tx(async (c) => {
         const current = await requireSubmission(s.id, user, c),
@@ -322,6 +327,16 @@ authorizeFile, availableClasses, availableStudents, body, correctionReview, db, 
         );
         if(b.feedbackDrafts!==undefined)await publishFeedbackDrafts(db,current,b.feedbackDrafts,user,c);
         if(b.voiceFeedback!==undefined)await publishVoice(db,current,user,b.voiceFeedback,c);
+        if(assignment.sheetPublication){
+          reviewed.sheetReviewed=true;
+          const before=new Map(current.publishedGrade.questions.map(row=>[row.id,row]));
+          for(const row of reviewed.questions){
+            const prior=before.get(row.id);
+            row.feedback=prior?.feedback||'';
+            if(prior?.score===row.score)row.pointResults=prior.pointResults;
+          }
+          reviewed.total=Number(reviewed.total.toFixed(6));
+        }
         publishedResult(current,reviewed,user.id,now(),text(b.teacherNote,4000),'teacher','',assignment);
         current.teacherReviewDraft=null;
         await db.put("submission", current, c);

@@ -91,15 +91,15 @@ export function createWorkspaceUI(ctx) {
     const rosterProgress=submissionProgress(counts,total);
     return managementRow({
       id:a.id,kind:offline?'offline':a.format||'upload',subject,title:link(target,highlightText(a.title,state.assignmentSearch),'task-name'),
-      timing:a.published?cardTiming(a):'未发布',badges:!a.published?'<span class="ui-flow-status">草稿</span>':examBadge(a)||categoryTag(categoryOf(a),h),
-      meta:`${packTopic}${publicationLabel(a)}<span>${h(audienceLabel(state.classes,a))}</span><span>${a.opensAt&&Date.parse(a.opensAt)>Date.now()?'开放 '+date(a.opensAt)+(a.dueAt?' · 截止 '+date(a.dueAt):''):deadlineText(a,date)}</span>`,
+      timing:a.sheetPublication?'纸笔收卷':a.published?cardTiming(a):'未发布',badges:!a.published?'<span class="ui-flow-status">草稿</span>':examBadge(a)||categoryTag(categoryOf(a),h),
+      meta:`${packTopic}${publicationLabel(a)}<span>${h(audienceLabel(state.classes,a))}</span><span>${a.sheetPublication?'已发布':a.opensAt&&Date.parse(a.opensAt)>Date.now()?'开放 '+date(a.opensAt)+(a.dueAt?' · 截止 '+date(a.dueAt):''):deadlineText(a,date)}</span>`,
       stats:a.published?(!counts?'<span class="hint">'+(state.rosterError?'班级人数待重试':'正在核对人数…')+'</span>':offline?`${stat('recorded',(counts.recorded??assignmentRecords(state.submissions.filter(s=>s.assignmentId===a.id),[a]).filter(r=>r.grade?.total!=null).length)+(counts.unrecorded!=null?'/'+(Number(counts.recorded||0)+counts.unrecorded):'')+' 已录','is-submitted')}${stat('unrecorded',counts.unrecorded==null?(state.rosterError?'名单待重试':'同步名单…'):counts.unrecorded+' 待录','is-unrecorded')}`:`${stat('submitted',counts.submitted+(total?'/'+total:'')+' 已交'+rosterProgress,'is-submitted')}${stat('missing',counts.missing==null?(state.rosterError?'名单待重试':counts?'—':'同步名单…'):counts.missing+(opensLater?' 待开始':' 未提交'),!opensLater&&counts.missing>0?'is-missing':counts.missing===0?'is-zero':'is-neutral')}${stat('published',counts.published+' 已出分','is-published')}${counts.review?stat('review',counts.review+' 待处理','is-review'):''}`):'<span class="hint">发布后查看名单</span>',
       phoneStats:a.published?phoneWorkStatus([
         ['已出分',offline?counts?.recorded:counts?.published,offline?'recorded':'published'],
         ['未出分',offline?counts?.unrecorded:counts?.ungraded,offline?'unrecorded':'ungraded'],
         [opensLater?'待开始':'未提交',offline?null:counts?.missing,'missing']
       ],filter=>'overview/'+a.id+'/'+filter+scopeSuffix,counts?(offline?'线下作业不统计提交人数':''):(state.rosterError?'名单待重试':'正在核对人数')):'',
-      actions:`${a.published&&!opensLater?submissionButton(a.id,'查看名单'):link(target,opensLater?'查看安排':'编辑','primary')}`,more:menu(a)
+      actions:`${a.published&&!opensLater?submissionButton(a.id,'查看名单'):link(target,opensLater?'查看安排':'编辑','primary')}`,more:a.sheetPublication?'':menu(a)
     });
   }
   function bindActions() {

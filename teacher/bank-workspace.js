@@ -236,7 +236,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const dlg=document.createElement('dialog');dlg.className='tw-dialog bank-papers-dialog';
    dlg.setAttribute('aria-labelledby','bank-papers-title');
    const opener=document.querySelector('[data-bank-papers]');
-   dlg.innerHTML='<header class="form-sheet-head"><h2 id="bank-papers-title">已组作业</h2><button type="button" aria-label="关闭" autofocus data-close>×</button></header><button class="tw-button tw-primary" type="button" data-scans>收卷核对</button><div data-papers aria-live="polite">正在读取…</div><p class="tw-form-error" role="alert"></p>';
+   dlg.innerHTML='<header class="form-sheet-head"><h2 id="bank-papers-title">已组作业</h2><button type="button" aria-label="关闭" autofocus data-close>×</button></header><div data-papers aria-live="polite">正在读取…</div><p class="tw-form-error" role="alert"></p>';
    dlg.onclick=e=>{
     if(e.target!==dlg)return;
     const r=dlg.getBoundingClientRect();
@@ -244,14 +244,6 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    };
    document.body.append(dlg);dlg.showModal();
    const close=()=>dlg.close();dlg.querySelector('[data-close]').onclick=close;
-   const scans=dlg.querySelector('[data-scans]');
-   scans.onclick=async()=>{
-     scans.disabled=true;
-     try{
-       const {openScans}=await import('./sheet-scans.js');
-       if(dlg.open)openScans(scans,state.csrf);
-     }catch(e){toast(e.message);}finally{scans.disabled=false;}
-   };
    window.addEventListener('hashchange',close,{once:true});
    dlg.onclose=()=>{window.removeEventListener('hashchange',close);removeClosedDialog(dlg);opener?.focus({preventScroll:true});};
    try{
@@ -434,7 +426,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     ? `<span class="bank-subject" data-bank-subject="${h(choices[0])}">${h(bankSubjectName(choices[0]))}</span>`
     : teacherSubjectMenu(choices.map(id=>({id,label:bankSubjectName(id)})),bankState.course,{attribute:'bank-course',className:'bank-subject'});
    main.innerHTML=`<div class="bank-head">${switcher}
-    <div class="bank-head-actions"><button type="button" id="bank-build" class="tw-button" aria-haspopup="dialog">一键组卷</button><button class="tw-button tw-primary" id="bank-publish" disabled>用已选题组卷</button><button type="button" class="tw-button" data-bank-papers>作业与收卷</button>${hasAudit?'<details class="work-tools bank-more"><summary>题库维护</summary><div class="work-tools-menu"><a href="#bank/crop">图表待补</a><a href="#bank/issues">学生题面反馈</a></div></details>':'<a class="tw-button" href="#bank/issues">学生题面反馈</a>'}</div></div>
+    <div class="bank-head-actions"><button type="button" id="bank-build" class="tw-button" aria-haspopup="dialog">一键组卷</button><button class="tw-button tw-primary" id="bank-publish" disabled>用已选题组卷</button><button type="button" class="tw-button" data-bank-papers>已组作业</button>${hasAudit?'<details class="work-tools bank-more"><summary>题库维护</summary><div class="work-tools-menu"><a href="#bank/crop">图表待补</a><a href="#bank/issues">学生题面反馈</a></div></details>':'<a class="tw-button" href="#bank/issues">学生题面反馈</a>'}</div></div>
     <div id="bank-filter-anchor"><div class="bank-workspace-filters" role="group" aria-label="筛选题目">
     <select id="bank-unit" aria-label="单元"></select><select id="bank-topic" aria-label="Topic"></select><select id="bank-topicEnd" aria-label="结束 Topic"></select>
     <select id="bank-type" aria-label="题型"><option value="">全部题型</option><option value="choice">MCQ</option><option value="short">FRQ</option></select>

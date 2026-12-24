@@ -129,7 +129,7 @@ export function createStore(connectionString, schema = "homework", tlsConfig = p
     },
     async teacherAssignments(teacherId, trash, cards = false) {
       // List cards never need the original questions, answer keys or marking guides.
-      const fields = ['id','title','classIds','individualRecipients','course','libraryUnit','libraryUnits','librarySourceUnit',
+      const fields = ['id','title','sheetPublication','classIds','individualRecipients','course','libraryUnit','libraryUnits','librarySourceUnit',
         'libraryCourse','libraryPackTopic','libraryCollection','published','publishedAt','opensAt','dueAt','lateUntil','allowLate','format','offline',
         'assessmentCategory','assessmentType','assessmentMode','offlineType','makeupFor','makeupForByClass','scoreMode'];
       const projection = cards ? `jsonb_strip_nulls(jsonb_build_object(${fields.map(k=>`'${k}',a.data->'${k}'`).join(',')},

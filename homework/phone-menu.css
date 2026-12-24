@@ -7,7 +7,7 @@
     background:transparent; color:inherit; border:0; border-radius:6px; cursor:pointer;
   }
   body[data-phone-shell=teacher]:not([data-phone-list]) > #mobile-navigation.tw-mobile-nav,
-  body[data-phone-shell=teacher] > .tw-brand > :not(.phone-context,.phone-launch),
+  body[data-phone-shell=teacher] > .tw-brand > :not(.phone-context,.phone-launch,.phone-scans),
   body[data-phone-shell=student]:not([data-phone-list]) > #dock:not([hidden]),
   body[data-phone-shell=student] > .brand > :is(.ui-desk-anchor,.workspace-vignette,#account) { display:none !important; }
   body[data-phone-shell=teacher] > .tw-brand, body[data-phone-shell=student] > .brand {
