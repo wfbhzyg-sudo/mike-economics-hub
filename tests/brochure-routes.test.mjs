@@ -63,34 +63,35 @@ test('brochure ships compiled closed-Shadow-DOM bundle without exposing raw sour
   assert.doesNotMatch(dockerfile, /brochure-src/);
 });
 
-test('brochure, demo role picker, and all portal login/workspace surfaces maintain current bidirectional cross-links', async () => {
+test('brochure, demo role picker, and all portal workspaces unify auth into brochure popover with legacy login windows removed', async () => {
+  const { existsSync } = await import('node:fs');
   const { subjects } = await import('../homework/subject-definitions.js');
   const html = await readFile(resolve(root, 'brochure/index.html'), 'utf8');
   assert.match(html, new RegExp(`${subjects.length}\\s*[门科]`));
   assert.doesNotMatch(html, /28\s*[门科]/);
-  for (const target of ['href="/login"', 'data-open-login=', 'href="/demo/?from=brochure"', 'href="/board"', 'href="/?view=desk"']) {
+  for (const target of ['href="/?login=1"', 'data-open-login=', 'href="/demo/?from=brochure"', 'href="/board"', 'href="/?view=desk"']) {
     assert.ok(html.includes(target), `brochure/index.html missing ${target}`);
   }
 
+  for (const removedFile of ['assets/bento/login.html', 'login.html', 'desk-login.html', 'login.js', 'login.css']) {
+    assert.equal(existsSync(resolve(root, removedFile)), false, `Legacy login file ${removedFile} must be deleted`);
+  }
+
   const serverCode = await readFile(resolve(root, 'unified-server.mjs'), 'utf8');
-  assert.match(serverCode, /if\(path==='\/'&&!signed&&!explicitAuthEntry\)/, 'unauthenticated root / must serve brochure');
-  assert.match(serverCode, /const loginPath=path==='\/login'\|\|path==='\/login\/'/, '/login must serve portal sign-in');
+  assert.match(serverCode, /if\(path==='\/'&&!signed\)/, 'all unauthenticated root / requests must serve brochure');
+  assert.doesNotMatch(serverCode, /bento\/login\.html/, 'unified-server.mjs must not serve deleted bento login page');
 
   const demoHtml = await readFile(resolve(root, 'demo/index.html'), 'utf8');
   const demoJs = await readFile(resolve(root, 'demo/demo.js'), 'utf8');
   assert.doesNotMatch(demoHtml, /<script(?![^>]*\bsrc=)[^>]*>/i);
   assert.ok(demoHtml.includes('href="/brochure/"'), 'demo/index.html must link back to /brochure/');
-  assert.ok(demoHtml.includes('href="/login"'), 'demo/index.html must link to /login');
+  assert.ok(demoHtml.includes('href="/?login=1"'), 'demo/index.html must link to /?login=1');
   assert.match(demoJs, /params\.get\(['"]from['"]\)\s*===\s*['"]brochure['"]/);
 
-  for (const entryFile of [
-    'assets/bento/login.html',
-    'login.html',
-    'desk-login.html',
-    'desk.html',
-    'assets/bento/home.js',
-    'portal-nav.js',
-  ]) {
+  const bentoHomeJs = await readFile(resolve(root, 'assets/bento/home.js'), 'utf8');
+  assert.doesNotMatch(bentoHomeJs, /location\.replace\(['"]\/login['"]\)/, 'Bento logout must return to / brochure, never /login');
+
+  for (const entryFile of ['desk.html', 'assets/bento/home.js', 'portal-nav.js']) {
     const content = await readFile(resolve(root, entryFile), 'utf8');
     assert.ok(content.includes('/brochure/'), `${entryFile} missing inbound /brochure/ link`);
   }

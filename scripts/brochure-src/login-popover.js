@@ -121,9 +121,13 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
           </div>
         </form>
 
-        <div class="lp-foot">
+        <div class="lp-foot" data-el="auth-foot">
           <span>免账号快速试用：</span>
           <a href="/demo/?from=brochure">一键师生实景体验 →</a>
+        </div>
+        <div class="lp-foot" data-el="pwd-foot" hidden>
+          <button type="button" class="lp-text-link" data-lp-pwd-back>返回我的工作台</button>
+          <button type="button" class="lp-text-link" data-lp-logout>切换其他账号（退出登录）</button>
         </div>
       </div>
 
@@ -170,6 +174,50 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
   const pwdInput = form.querySelector('input[name="password"]');
   const peekBtn = overlay.querySelector('[data-lp-peek]');
 
+  function resolvePostAuthTarget() {
+    const params = new URLSearchParams(location.search);
+    const authz = params.get('authorize');
+    if (authz && authz.startsWith('/sso/authorize?') && !/[\\\r\n]/.test(authz)) {
+      return authz;
+    }
+    const next = params.get('next');
+    if (
+      next &&
+      next.startsWith('/') &&
+      !next.startsWith('//') &&
+      !/[\\\r\n]/.test(next) &&
+      !next.startsWith('/api/') &&
+      !next.startsWith('/sso/')
+    ) {
+      return next;
+    }
+    const viewParam = params.get('view');
+    const dpParam = params.get('deskPage');
+    if (viewParam === 'desk' || viewParam === 'list' || dpParam !== null) {
+      const dest = new URL('/', location.origin);
+      if (viewParam === 'desk' || viewParam === 'list') dest.searchParams.set('view', viewParam);
+      if (dpParam !== null) dest.searchParams.set('deskPage', dpParam);
+      return dest.pathname + dest.search;
+    }
+    return '/';
+  }
+
+  function clearAuthUrlHints() {
+    if (!location.search) return;
+    const params = new URLSearchParams(location.search);
+    let changed = false;
+    for (const k of ['login', 'account', 'next', 'authorize', 'view', 'deskPage']) {
+      if (params.has(k)) {
+        params.delete(k);
+        changed = true;
+      }
+    }
+    if (changed) {
+      const qs = params.toString();
+      history.replaceState(null, '', location.pathname + (qs ? `?${qs}` : '') + location.hash);
+    }
+  }
+
   function syncTriggerLabels() {
     const navBtn = document.querySelector('[data-open-login="nav"]');
     if (navBtn) {
@@ -184,19 +232,42 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
         credentials: 'same-origin',
         signal: AbortSignal.timeout(10000),
       });
-      if (!res.ok) return;
+      if (!res.ok) return false;
       const data = await res.json();
       if (data.csrf) csrf = data.csrf;
       if (typeof data.notebookEnabled === 'boolean') notebookEnabled = data.notebookEnabled;
       sessionUser = data.user || null;
       if (sessionUser?.role) accountRole = sessionUser.role;
       syncTriggerLabels();
+      return true;
     } catch {
-      // Handled gracefully on submit
+      return false;
     }
   }
 
-  void fetchSession();
+  void (async () => {
+    const params = new URLSearchParams(location.search);
+    const wantsPassword = params.get('account') === 'password';
+    const wantsAutoOpen =
+      wantsPassword ||
+      params.has('login') ||
+      params.has('next') ||
+      params.has('authorize') ||
+      params.has('view') ||
+      params.has('deskPage');
+
+    await fetchSession();
+
+    if (sessionUser && (sessionUser.mustChangePassword || wantsPassword)) {
+      authMode = 'password';
+      open('center');
+    } else if (!sessionUser && wantsAutoOpen) {
+      authMode = 'login';
+      open('center');
+    } else if (sessionUser && !sessionUser.mustChangePassword && (params.has('authorize') || params.has('next'))) {
+      location.replace(resolvePostAuthTarget());
+    }
+  })();
 
   function setPwdVisibility(visible) {
     showPwd = visible;
@@ -257,12 +328,15 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
     });
 
     const [hText, sText] = MODE_TITLES[authMode] || MODE_TITLES.login;
-    el('heading').textContent = hText;
+    const isVoluntaryPwd = authMode === 'password' && Boolean(sessionUser && !sessionUser.mustChangePassword);
+    el('heading').textContent = isVoluntaryPwd ? '修改通用账号密码' : hText;
     el('subtitle').textContent =
       authMode === 'password'
-        ? accountRole === 'teacher'
-          ? '请设置你的专属登录密码'
-          : '请先将初始密码修改为至少 12 位新密码'
+        ? isVoluntaryPwd
+          ? '修改后，其他设备需要重新登录'
+          : accountRole === 'teacher'
+            ? '首次登录，请设置你的专属登录密码'
+            : '首次登录，请先将初始密码修改为至少 12 位新密码'
         : sText;
 
     el('reg-pair').hidden = authMode !== 'register';
@@ -271,6 +345,9 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
     el('rec-field').hidden = authMode !== 'recover';
     el('login-opts').hidden = authMode !== 'login';
     el('consent-field').hidden = authMode !== 'register';
+    el('auth-foot').hidden = authMode === 'password';
+    el('pwd-foot').hidden = authMode !== 'password';
+    overlay.querySelector('[data-lp-pwd-back]').hidden = !isVoluntaryPwd;
 
     if (resetPasswordField) {
       pwdInput.value = '';
@@ -299,7 +376,9 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
       ? authMode === 'login'
         ? '正在登录…'
         : '正在保存…'
-      : SUBMIT_LABELS[authMode] || SUBMIT_LABELS.login;
+      : isVoluntaryPwd
+        ? '更新密码'
+        : SUBMIT_LABELS[authMode] || SUBMIT_LABELS.login;
   }
 
   function open(anchor = 'nav', triggerEl = null) {
@@ -332,6 +411,14 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
 
   function close() {
     if (!isOpen) return;
+    const params = new URLSearchParams(location.search);
+    if (authMode === 'password' && sessionUser && !sessionUser.mustChangePassword && params.get('account') === 'password') {
+      location.replace(resolvePostAuthTarget());
+      return;
+    }
+    if (authMode === 'password' && sessionUser?.mustChangePassword) {
+      return;
+    }
     isOpen = false;
     busy = false;
     overlay.hidden = true;
@@ -341,7 +428,14 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
   }
 
   overlay.addEventListener('click', async (e) => {
-    if (e.target.closest('[data-lp-close]') || (e.target.hasAttribute('data-lp-backdrop') && authMode !== 'recovery-code')) {
+    if (e.target.closest('[data-lp-pwd-back]')) {
+      location.replace(resolvePostAuthTarget());
+      return;
+    }
+    if (
+      e.target.closest('[data-lp-close]') ||
+      (e.target.hasAttribute('data-lp-backdrop') && authMode !== 'recovery-code' && !(authMode === 'password' && sessionUser?.mustChangePassword))
+    ) {
       close();
       return;
     }
@@ -372,7 +466,12 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
       return;
     }
     if (e.target.closest('[data-lp-finish-recovery]')) {
-      location.assign(signedAfterRecovery ? '/' : '/login');
+      if (signedAfterRecovery) {
+        location.replace(resolvePostAuthTarget());
+      } else {
+        authMode = 'login';
+        updateStateInPlace({ resetPasswordField: true });
+      }
       return;
     }
     if (e.target.closest('[data-lp-logout]')) {
@@ -390,6 +489,7 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
         if (!res.ok) throw new Error('退出失败，请重试');
         sessionUser = null;
         authMode = 'login';
+        clearAuthUrlHints();
         syncTriggerLabels();
         await fetchSession();
       } catch {
@@ -444,8 +544,11 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
         return;
       }
 
-      if (data.user?.mustChangePassword && authMode === 'login') {
-        accountRole = data.user.role;
+      if (
+        (data.user?.mustChangePassword || new URLSearchParams(location.search).get('account') === 'password') &&
+        authMode === 'login'
+      ) {
+        accountRole = data.user?.role || accountRole;
         await fetchSession();
         busy = false;
         authMode = 'password';
@@ -454,8 +557,8 @@ export function mountLoginPopover(host, cssText, sharedSheet, { onBeforeOpen } =
         return;
       }
 
-      submitBtn.textContent = '登录成功，正在进入工作台…';
-      location.assign('/');
+      submitBtn.textContent = authMode === 'password' ? '密码已更新，正在返回…' : '登录成功，正在进入工作台…';
+      location.replace(resolvePostAuthTarget());
     } catch (err) {
       busy = false;
       errEl.textContent =

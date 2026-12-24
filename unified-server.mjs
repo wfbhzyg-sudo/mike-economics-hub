@@ -19,7 +19,7 @@ const homework=await createHomework({externalAuth:auth});
 const teacherGateway=createTeacherGateway(auth);
 const root=dirname(fileURLToPath(import.meta.url));
 const workspaceFile=workspaceFileResolver(root);
-const pages=new Set(['desk.html','desk-login.html','index.html','login.html','login.css','login.js','portal-nav.js','apps.js','hub.js','hub.css','premium.css','mobile.css','courses.css','floating.css','motion.js','artwork.css','homework/index.html','homework/app.js','homework/submission-poll.js','homework/ui-labels.js','homework/route-data.js','homework/ui-tokens.css','homework/study-workflow.js','homework/study-workflow.css','homework/minimal-polish.css','homework/mobile-compact.css','homework/workspace-colors.css','homework/platform-feedback.js','homework/frq-studio.css','homework/answer-workspace.js','homework/exam-visibility.js','homework/answer-workspace.css','homework/ink-geometry.js','homework/writing-desk.js','homework/paper-text.js','homework/upload-writing.js','homework/workspace-controls.js','homework/workspace-controls.css','homework/grade-journey.js','homework/grade-heatmap.js','homework/grade-journey-model.js','homework/grade-journey.css','homework/score-bands.js','homework/fit-panels.js','homework/score-grid.js','homework/answer-paper.js','homework/paper-entry-grid.js','homework/score-entry.js','homework/offline-question-entry.js','homework/course-scope.js','homework/view-memory.js','homework/correction-workspace.js','homework/student-correction-history.js','homework/flow.css','homework/form-feedback.js','homework/form-feedback.css','homework/workspace-ui.js','homework/submission-preview.js','homework/library-draft.js','homework/draft-question-editor.js','homework/workspace.css','homework/style.css','homework/nav.js','homework/learning-model.js','homework/learning-ui.js','homework/mistake-desk.js','homework/mistake-desk.css','homework/correction-books.js','homework/learning-overview.js','homework/class-learning-report.js','homework/lecture-paper.js','homework/lecture-screen.js','homework/learning-overview.css','homework/learning-analytics-model.js','homework/search-text.js','homework/student-home.js','homework/student-home-model.js','homework/student-agenda.js','homework/library-page-map.js','homework/roster-status.js','homework/assignment-roster.js','homework/question-marker.js','homework/question-view.js','homework/question-slices.js','homework/paper-download.js','homework/result-badge.js','homework/offline-answers.js','homework/topic-grid.js','homework/pdf-reader.js','homework/review-studio.js','homework/review-gallery.js','homework/review-save.js','homework/review-studio.css','homework/accuracy-filter.js','homework/self-practice.js','homework/mock-tasks.js','homework/self-practice.css']);
+const pages=new Set(['desk.html','index.html','portal-nav.js','apps.js','hub.js','hub.css','premium.css','mobile.css','courses.css','floating.css','motion.js','artwork.css','homework/index.html','homework/app.js','homework/submission-poll.js','homework/ui-labels.js','homework/route-data.js','homework/ui-tokens.css','homework/study-workflow.js','homework/study-workflow.css','homework/minimal-polish.css','homework/mobile-compact.css','homework/workspace-colors.css','homework/platform-feedback.js','homework/frq-studio.css','homework/answer-workspace.js','homework/exam-visibility.js','homework/answer-workspace.css','homework/ink-geometry.js','homework/writing-desk.js','homework/paper-text.js','homework/upload-writing.js','homework/workspace-controls.js','homework/workspace-controls.css','homework/grade-journey.js','homework/grade-heatmap.js','homework/grade-journey-model.js','homework/grade-journey.css','homework/score-bands.js','homework/fit-panels.js','homework/score-grid.js','homework/answer-paper.js','homework/paper-entry-grid.js','homework/score-entry.js','homework/offline-question-entry.js','homework/course-scope.js','homework/view-memory.js','homework/correction-workspace.js','homework/student-correction-history.js','homework/flow.css','homework/form-feedback.js','homework/form-feedback.css','homework/workspace-ui.js','homework/submission-preview.js','homework/library-draft.js','homework/draft-question-editor.js','homework/workspace.css','homework/style.css','homework/nav.js','homework/learning-model.js','homework/learning-ui.js','homework/mistake-desk.js','homework/mistake-desk.css','homework/correction-books.js','homework/learning-overview.js','homework/class-learning-report.js','homework/lecture-paper.js','homework/lecture-screen.js','homework/learning-overview.css','homework/learning-analytics-model.js','homework/search-text.js','homework/student-home.js','homework/student-home-model.js','homework/student-agenda.js','homework/library-page-map.js','homework/roster-status.js','homework/assignment-roster.js','homework/question-marker.js','homework/question-view.js','homework/question-slices.js','homework/paper-download.js','homework/result-badge.js','homework/offline-answers.js','homework/topic-grid.js','homework/pdf-reader.js','homework/review-studio.js','homework/review-gallery.js','homework/review-save.js','homework/review-studio.css','homework/accuracy-filter.js','homework/self-practice.js','homework/mock-tasks.js','homework/self-practice.css']);
 pages.add('homework/frq-inline.js');
 pages.add('homework/study-report-markup.js');
 pages.add('homework/student-workspace.css');
@@ -42,7 +42,7 @@ pages.add('homework/device-mode.js');
 pages.add('homework/device-mode.css');
 for(const file of teacherAssets)pages.add('teacher/'+file);
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.ttf':'font/ttf','.wasm':'application/wasm','.bcmap':'application/octet-stream','.pfb':'application/octet-stream'};
-const publicAssets=new Set(['assets/notebook/paper-index.css','assets/notebook/paper-index.svg','assets/notebook/desk-context.js','assets/notebook/journal-layout.js','assets/notebook/desk-hand.woff2','assets/notebook/desk-grain.svg','assets/notebook/cover-cloth.svg','assets/notebook/folio-paper.svg','assets/notebook/login-ticket.svg','assets/notebook/desk-v1.css','assets/notebook/cover-v1.css','assets/notebook/cover-v1.webp','assets/notebook/paper.webp','assets/notebook/leather.webp','assets/notebook/desk-still-wide.webp','assets/notebook/desk-still-portrait.webp','assets/notebook/walnut.webp','assets/notebook/scene-v1.js','assets/notebook/prewarm-v1.js','homework/minimal-polish.css','homework/mobile-compact.css','homework/workspace-colors.css','assets/workspace-art/student-study.webp','assets/workspace-art/teacher-studio.webp','login.css','login.js','assets/mike-hub-mark.svg','assets/hub-serif-84bab7c8.woff2','assets/micro-v1-640-1ed9d14e.webp','assets/macro-v1-640-dba44291.webp','assets/maths-v1-640-f58ee996.webp','assets/scene-mobile-1db46873.webp','assets/econ-quest-logo-816e8870.webp','assets/teachers-34cadd1a.webp']);
+const publicAssets=new Set(['assets/notebook/paper-index.css','assets/notebook/paper-index.svg','assets/notebook/desk-context.js','assets/notebook/journal-layout.js','assets/notebook/desk-hand.woff2','assets/notebook/desk-grain.svg','assets/notebook/cover-cloth.svg','assets/notebook/folio-paper.svg','assets/notebook/login-ticket.svg','assets/notebook/desk-v1.css','assets/notebook/cover-v1.css','assets/notebook/cover-v1.webp','assets/notebook/paper.webp','assets/notebook/leather.webp','assets/notebook/desk-still-wide.webp','assets/notebook/desk-still-portrait.webp','assets/notebook/walnut.webp','assets/notebook/scene-v1.js','assets/notebook/prewarm-v1.js','homework/minimal-polish.css','homework/mobile-compact.css','homework/workspace-colors.css','assets/workspace-art/student-study.webp','assets/workspace-art/teacher-studio.webp','assets/mike-hub-mark.svg','assets/hub-serif-84bab7c8.woff2','assets/micro-v1-640-1ed9d14e.webp','assets/macro-v1-640-dba44291.webp','assets/maths-v1-640-f58ee996.webp','assets/scene-mobile-1db46873.webp','assets/econ-quest-logo-816e8870.webp','assets/teachers-34cadd1a.webp']);
 for(const f of ['homework/study-workflow.js','homework/study-workflow.css','homework/mock-student-detail.js','homework/library-ui.js','homework/demand-lab.js','homework/library-grading.js','homework/lesson-panel.js','homework/closed-book.js','homework/lesson-reference.js','homework/lesson-diagrams.js','homework/igcse-diagrams.js','homework/psych-diagrams.js','homework/chem-diagrams.js','homework/apes-diagrams.js','homework/latex-math.js','homework/lesson-examples.js','homework/lesson-review.css','homework/mistake-navigation.js','homework/library-packs.js','homework/question-usage.js','homework/disclosure-menu.js','homework/assignment-navigation.js','homework/assignment-audience.js','homework/audience-picker.js','homework/library-navigation.js','homework/library-reader.js','homework/library.css','homework/ink.js','companion.js','companion.css','homework/task-flow.css','homework/import-review-model.js','homework/review-links.js','homework/choice-correction.js','homework/frq-parts.js','homework/student-actions.js','homework/attempt-sync.js','homework/mcq-session.js','homework/mcq.js','homework/reading-positions.js','homework/mcq-import.js','homework/mcq.css'])pages.add(f);
 for(const f of ['assets/site-shield.js','assets/site-shield.css','assets/notebook/viewport.js','companion.js','companion.css','assets/mike-pixel.png','assets/mike-hub-handdrawn.svg','assets/mike-companion-sketch.svg','homework/device-mode.css','assets/companion/html2canvas-1.4.1.min.js'])publicAssets.add(f);
 pages.add('assets/site-shield.js');pages.add('assets/site-shield.css');
@@ -113,7 +113,6 @@ async function readStaticSession(req){
   }else staticSessions.delete(raw);
   return user;
 }
-const deskShell=(await readFile(resolve(root,'desk.html'),'utf8')).match(/<main id="desk"[\s\S]*?<\/main>/)[0];
 // Only the static bootstrap is hashed. Personalized data stays in the non-executable JSON node.
 const notebookEnabled=process.env.NOTEBOOK_HOME_ENABLED!=='0';
 const server=http.createServer(async(req,res)=>{
@@ -214,13 +213,26 @@ const server=http.createServer(async(req,res)=>{
   const publicBento=path.startsWith('/assets/bento/')&&publicAssets.has(path.slice(1));
   const signed=publicClassAsset||publicBento?null:authStaticCode?await readStaticSession(req):await auth.session(req);
   const authEnd=performance.now();
-  const explicitAuthEntry=['next','authorize','account','login','view'].some(k=>u.searchParams.has(k))||deskPage(u.searchParams)!==null;
-  if(path==='/'&&!signed&&!explicitAuthEntry){
+  if(['/login','/login/','/login.html','/desk-login.html'].includes(path)){
+   const dest=new URL('/','http://local');
+   for(const [k,v] of u.searchParams)dest.searchParams.append(k,v);
+   if(!signed&&!dest.searchParams.has('account'))dest.searchParams.set('login','1');
+   auth.redirect(res,dest.pathname+dest.search);return;
+  }
+  if(path==='/'&&!signed){
    await sendBrochure('brochure/index.html',true);return;
   }
-  const loginPath=path==='/login'||path==='/login/';
-  if(signed?.role==='student' && signed.must_change_password && ['/', '/login', '/login/', '/login.html', '/desk.html', '/desk-login.html', '/homework', '/homework/', '/homework/index.html', '/enter/bookself', '/enter/econquest'].includes(path) && !((path==='/'||loginPath) && u.searchParams.get('account')==='password')){
+  if(signed?.role==='student' && signed.must_change_password && ['/', '/desk.html', '/index.html', '/homework', '/homework/', '/homework/index.html', '/enter/bookself', '/enter/econquest'].includes(path) && !(path==='/' && u.searchParams.get('account')==='password')){
     auth.redirect(res,'/?account=password');return;
+  }
+  if(signed && path==='/' && (signed.must_change_password || u.searchParams.get('account')==='password')){
+    await sendBrochure('brochure/index.html',true);return;
+  }
+  if(signed && path==='/'){
+    const authz=u.searchParams.get('authorize');
+    if(authz&&authz.startsWith('/sso/authorize?')&&!/[\\\r\n]/.test(authz)){auth.redirect(res,authz);return;}
+    const nxt=u.searchParams.get('next');
+    if(nxt&&nxt.startsWith('/')&&!nxt.startsWith('//')&&!/[\\\r\n]/.test(nxt)&&!nxt.startsWith('/api/')&&!nxt.startsWith('/sso/')){auth.redirect(res,nxt);return;}
   }
   if((path==='/platform'||path==='/platform/'||path.startsWith('/assets/platform/'))&&!auth.platformOwner(signed)){
    if(!signed&&(path==='/platform'||path==='/platform/')){auth.redirect(res,'/?next=%2Fplatform%2F');return;}
@@ -233,7 +245,7 @@ const server=http.createServer(async(req,res)=>{
   }
   if(path==='/enter/bookself'||path==='/enter/econquest'){const target=new URL('/sso/start',auth.coreOrigin);const chapter=u.searchParams.get('chapter'),book=u.searchParams.get('book');const next=chapter||book?bookselfTarget(book,chapter):'/';if(path.endsWith('bookself')&&!next){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'}).end('未找到该复习章节，请返回错题集。');return;}target.searchParams.set('next',path.endsWith('econquest')?'/quest/':next);auth.redirect(res,target.href);return;}
   const notebook=notebookEnabled&&u.searchParams.get('view')!=='list';
-  let relative=path==='/'||path==='/desk.html'?(notebook?'desk.html':'index.html'):loginPath?(notebook?'desk-login.html':'login.html'):path==='/homework'||path==='/homework/'?'homework/index.html':path.slice(1);
+  let relative=path==='/'||path==='/desk.html'?(notebook?'desk.html':'index.html'):path==='/homework'||path==='/homework/'?'homework/index.html':path.slice(1);
   if(['/board','/classroom','/join'].includes(path)){
     if(path!=='/board'&&signed?.must_change_password){auth.redirect(res,'/?account=password&next='+encodeURIComponent(safePath(req.url)));return}
     if(path!=='/board'&&!signed){auth.redirect(res,'/?next='+encodeURIComponent(safePath(req.url)));return}
@@ -242,19 +254,13 @@ const server=http.createServer(async(req,res)=>{
   if(path==='/platform/'||path==='/platform')relative='assets/platform/index.html';
   if(path==='/homeroom/'||path==='/homeroom')relative='assets/homeroom/index.html';
   if(path==='/teacher'||path==='/teacher/')relative='teacher/index.html';
-  if(signed&&(path==='/'||loginPath)&&u.searchParams.get('account')==='password')relative='login.html';
   if(!signed){
-   if(['index.html','desk.html','login.html','desk-login.html'].includes(relative))relative=notebook?'desk-login.html':'login.html';
-   else if(relative==='homework/index.html'||relative==='assets/course-center/index.html'){auth.redirect(res,'/?next='+encodeURIComponent(safePath(req.url)));return;}
-   else if(!publicAssets.has(relative)&&!relative.startsWith('assets/live/')){res.writeHead(401,{'Content-Type':'application/json'}).end('{"error":"请先登录"}');return;}
-  }else if((relative==='login.html'||relative==='desk-login.html')&&u.searchParams.get('account')!=='password'){
-   const dest=u.searchParams.has('authorize')||u.searchParams.has('next')?'/?'+u.searchParams.toString():'/';
-   auth.redirect(res,dest);return;
+   if(['index.html','desk.html','homework/index.html','assets/course-center/index.html'].includes(relative)){auth.redirect(res,'/?next='+encodeURIComponent(safePath(req.url)));return;}
+   if(!publicAssets.has(relative)&&!relative.startsWith('assets/live/')){res.writeHead(401,{'Content-Type':'application/json'}).end('{"error":"请先登录"}');return;}
   }
   if(relative.startsWith('assets/bento/')&&(!bentoEnabled||relative.endsWith('.html'))){res.writeHead(404).end();return;}
-  if(bentoEnabled&&(path==='/'||loginPath)&&!['desk','list'].includes(u.searchParams.get('view'))&&deskPage(u.searchParams)===null){
-    const login=!signed||signed.must_change_password||u.searchParams.get('account')==='password';
-    relative=login?'assets/bento/login.html':'assets/bento/home.html';
+  if(bentoEnabled&&signed&&path==='/'&&!['desk','list'].includes(u.searchParams.get('view'))&&deskPage(u.searchParams)===null){
+    relative='assets/bento/home.html';
     res.setHeader('Cache-Control','private, no-store');
   }
   if(relative.replace(/\/{2,}/g,'/').startsWith('assets/interactive-slides/')&&!permitsDeck(signed,relative)){
@@ -337,10 +343,6 @@ const server=http.createServer(async(req,res)=>{
    const html=(textEntry?textEntry.utf8:await readFile(file,'utf8')).replace('<!--teacher-identity-->',()=>'<script type="application/json" id="teacher-identity">'+json+'</script>');
    res.setHeader('Cache-Control','private, no-store');
    res.writeHead(200);res.end(req.method==='HEAD'?undefined:html);return;
-  }
-  if(relative==='desk-login.html'){
-   const bytes=Buffer.from((textEntry?textEntry.utf8:await readFile(file,'utf8')).replace('<!--notebook-stage-->',()=>deskShell));
-   res.setHeader('Content-Length',bytes.length);res.writeHead(200);res.end(req.method==='HEAD'?undefined:bytes);return;
   }
   const teacherDesk=relative==='desk.html'&&signed?.role==='teacher'&&process.env.TEACHER_WORKSPACE_ENABLED==='1';
   const returning=relative==='desk.html'&&deskPage(u.searchParams)!==null;

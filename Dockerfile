@@ -6,7 +6,7 @@ COPY homework ./homework
 COPY teacher ./teacher
 COPY assets ./assets
 COPY demo ./demo
-COPY companion.js companion.css apps.js hub.js artwork.css hub.css premium.css mobile.css courses.css floating.css motion.js login.css login.js portal-nav.js ./
+COPY companion.js companion.css apps.js hub.js artwork.css hub.css premium.css mobile.css courses.css floating.css motion.js portal-nav.js ./
 COPY scripts/bundle-homework.mjs scripts/stamp-workspace-modules.mjs scripts/minify-public-assets.mjs ./scripts/
 RUN node scripts/stamp-workspace-modules.mjs && node scripts/bundle-homework.mjs && node scripts/minify-public-assets.mjs
 
@@ -36,8 +36,8 @@ RUN node scripts/stamp-workspace-styles.mjs
 COPY scripts/pack-workspace-styles.mjs scripts/preload-homework.mjs ./scripts/
 RUN node scripts/pack-workspace-styles.mjs && node --experimental-vm-modules scripts/preload-homework.mjs
 COPY --chown=node:node teacher-server.mjs ./
-COPY --from=student-assets --chown=node:node /build/companion.js /build/companion.css /build/apps.js /build/hub.js /build/artwork.css /build/hub.css /build/premium.css /build/mobile.css /build/courses.css /build/floating.css /build/motion.js /build/login.css /build/login.js /build/portal-nav.js ./
-COPY --chown=node:node index.html desk.html desk-login.html server.mjs legacy-server.mjs unified-server.mjs gateway.mjs login.html package.json ./
+COPY --from=student-assets --chown=node:node /build/companion.js /build/companion.css /build/apps.js /build/hub.js /build/artwork.css /build/hub.css /build/premium.css /build/mobile.css /build/courses.css /build/floating.css /build/motion.js /build/portal-nav.js ./
+COPY --chown=node:node index.html desk.html server.mjs legacy-server.mjs unified-server.mjs gateway.mjs package.json ./
 COPY --chown=node:node 使用说明.txt ./
 USER node
 EXPOSE 8080
