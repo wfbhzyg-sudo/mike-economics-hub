@@ -721,6 +721,104 @@ async function verifyContinuousInk(page, baseUrl, routeName) {
   }finally{release();}
 }
 
+// Recreate a Pencil stroke, a mixed WebKit gesture and the next stroke
+// inside the real, mobile-sized FRQ split view. No school data or account.
+async function verifyPaperPinch(page,baseUrl,engine,route){
+  const errors=[],writes=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('request',r=>{
+    if(r.method()==='PUT'&&r.url().endsWith('/library/notes'))writes.push(r.postDataJSON());
+  });
+  await page.goto(baseUrl+'/homework/#'+route+'/frq-window-qa');
+  const canvas=page.locator('.uw-frq-desk .ink-canvas');
+  await canvas.waitFor();
+  await page.waitForFunction(()=>document.querySelector('.uw-frq-desk .ink-canvas')?.width>300);
+  const pen=()=>canvas.evaluate(c=>{
+    const v=c.closest('.nb-viewport').getBoundingClientRect();
+    for(const [i,t] of ['down','move','up'].entries()){
+      c.dispatchEvent(new PointerEvent('pointer'+t,{pointerId:51,pointerType:'pen',button:0,bubbles:true,
+        cancelable:true,pressure:.5,clientX:v.left+v.width/2-50+40*i,clientY:v.top+v.height/2+15*i}));
+    }
+  });
+  const measure=()=>canvas.evaluate(c=>{
+    const box=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+    return {width:c.clientWidth,guard:c.closest('.writing-ink').dataset.palmGuard,
+      fixed:[visualViewport.scale,box('.uw-stem-pane'),box('.nb-viewport'),box('.nb-desk-bar')]};
+  });
+  await pen();
+  const baseline=await measure();
+  assert.equal(baseline.guard,'pen-only');
+  assert.equal(baseline.fixed[0],1);
+  if(engine==='chromium'){
+    const client=await page.context().newCDPSession(page);
+    const [x,y,w,h]=baseline.fixed[2];
+    const fire=(type,d)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:d?[0,1].map(id=>({
+      id:id+1,x:Math.round(x+w/2+(id-.5)*d),y:Math.round(y+h/2),radiusX:32,radiusY:32,force:.4})):[]});
+    await fire('touchStart',100);
+    for(const d of [120,150,180])await fire('touchMove',d);
+    const large=await measure();
+    assert.ok(large.width>baseline.width*1.75);
+    assert.deepEqual(large.fixed,baseline.fixed);
+    if(CAPTURE_DIR)await page.screenshot({path:join(CAPTURE_DIR,route+'-pen-pinch.png')});
+    for(const d of [140,100])await fire('touchMove',d);
+    await fire('touchEnd',0);
+    assert.ok(Math.abs((await measure()).width-baseline.width)<=1);
+  }
+  for(const sequence of ['stationary','cancel','palm','pressure','scale','both','blocked']){
+    const sample=await canvas.evaluate((c,sequence)=>{
+      const vp=c.closest('.nb-viewport'),r=vp.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+      function emit(type,attrs){
+        const e=new Event(type,{bubbles:true,cancelable:true});
+        Object.assign(e,attrs);
+        c.dispatchEvent(e);
+      }
+      const finger=(action,i,offset)=>c.dispatchEvent(new PointerEvent('pointer'+action,{
+        pointerType:'touch',pointerId:i,width:34,height:34,clientX:x+offset,clientY:y,bubbles:true,isPrimary:i===1}));
+      const pair=(d,dx=0)=>{
+        const points=[-1,1].map((sign,i)=>({identifier:i+7,clientX:x+dx+sign*d/2,clientY:y,
+          touchType:'direct',radiusX:18,radiusY:18,target:c}));
+        if(sequence==='palm')points.push({...points[0],identifier:20,radiusX:54,radiusY:54});
+        if(sequence==='pressure'&&d!==100)points[0].radiusX=44;
+        if(sequence==='blocked')points[1].touchType='stylus';
+        return points;
+      };
+      const gesture=(type,scale)=>emit('gesture'+type,{clientX:x,clientY:y,scale});
+      const pointer=['stationary','cancel','both'].includes(sequence);
+      if(pointer){finger('down',1,-50);finger('down',2,50)}
+      if(sequence!=='scale')emit('touchstart',{touches:pair(100)});
+      if(sequence==='cancel'){finger('cancel',1,-50);finger('cancel',2,50)}
+      gesture('start',1);
+      if(sequence==='both'){finger('move',1,-85);finger('move',2,85)}
+      if(sequence!=='scale')emit('touchmove',{touches:pair(170)});
+      gesture('change',1.7);
+      const big=c.clientWidth,left=vp.scrollLeft;
+      if(sequence!=='scale')emit('touchmove',{touches:pair(170,-30)});
+      const pan=vp.scrollLeft-left;
+      if(sequence!=='scale')emit('touchmove',{touches:pair(80)});
+      gesture('change',.8);
+      const small=c.clientWidth;
+      if(sequence!=='scale')emit('touchmove',{touches:pair(100)});
+      gesture('change',1);gesture('end',1);
+      if(sequence!=='scale')emit('touchend',{touches:[]});
+      if(pointer){finger('up',1,-50);finger('up',2,50)}
+      return {big,small,pan,active:vp.hasAttribute('data-pinching')};
+    },sequence);
+    const expected=sequence==='blocked'?[1,1]:[1.7,.8];
+    assert.ok(Math.abs(sample.big-baseline.width*expected[0])<3,sequence+' zoom in');
+    assert.ok(Math.abs(sample.small-baseline.width*expected[1])<3,sequence+' zoom out');
+    if(!['scale','blocked'].includes(sequence))assert.ok(Math.abs(sample.pan-30)<2,sequence+' pan');
+    assert.equal(sample.active,false);
+    assert.deepEqual(await measure(),baseline);
+  }
+  await pen();
+  await page.waitForFunction(()=>!Object.keys(localStorage).some(k=>k.startsWith('mike-ink:')));
+  await page.waitForTimeout(850);
+  assert.equal(writes.at(-1).pages[0].length,2);
+  assert.deepEqual(writes.at(-1).pages[0][0].points,writes.at(-1).pages[0][1].points);
+  assert.deepEqual(errors,[]);
+  console.log('PASS FRQ Pencil, hybrid touch, scale, pinch, pan and two saved strokes',engine,route);
+}
+
 async function main() {
   if (CAPTURE_DIR) await mkdir(CAPTURE_DIR, {recursive: true});
   const srv = createTestServer();
@@ -738,6 +836,10 @@ async function main() {
       const browser = await launchBrowser(engineName);
       try {
         for(const routeName of ['mcq','submit']){
+          const touchContext=await browser.newContext({viewport:routeName==='mcq'?{width:1194,height:834}:{width:834,height:1194},hasTouch:true,isMobile:true});
+          await verifyPaperPinch(await touchContext.newPage(),baseUrl,engineName,routeName);
+          await touchContext.close();
+          srv.reset();
           const inkContext = await browser.newContext({viewport:{width:1280,height:800}});
           await verifyContinuousInk(await inkContext.newPage(),baseUrl,routeName);
           await inkContext.close();
