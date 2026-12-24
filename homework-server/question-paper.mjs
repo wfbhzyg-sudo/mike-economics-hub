@@ -71,7 +71,8 @@ export async function questionPaperPDF({paper, questions = [], readAttachment, a
     ...(answerKey ? ['教师版 · 参考答案', '未设置参考答案', '见卷末参考答案', '原始答案附件', answerKey.answerText,
       ...references.flatMap(r=>[r.heading,...r.details])] : []),
     ...rows.flatMap(q => [q.sourceLabel,q.prompt,...q.options.map(o => o.text)])].filter(Boolean);
-  const font = await embedPaperFont(doc,texts);
+  const print=paper.print;
+  const font = await embedPaperFont(doc,print ? [...texts,print.subject] : texts);
   const small = await doc.embedFont(StandardFonts.Helvetica);
   // A CJK font can substitute alternate digit glyphs in mixed-script text.
   // Keep Latin text and numbers in a PDF-native font with searchable encoding.
@@ -98,7 +99,18 @@ export async function questionPaperPDF({paper, questions = [], readAttachment, a
     }
   }
   const block = (text,size,color) => { if(text){drawLines(wrapped(text,size,measure),size,color); y -= 5;} };
-  if (!paper.workbook) {
+  const kit=print ? (await import('./print-pages.mjs')).printPages(doc,print,{font,small,measure}) : null;
+  const sheetsOnly=print?.format==='sheets';
+  if(kit && !sheetsOnly){
+    if(print.cover!=='none'){
+      const cover=doc.addPage([W,H]);
+      const offset=kit.front(cover);
+      if(offset){page=cover;numbered.push(page);y=H-offset;}
+    }else{
+      start();block(paper.title,18);
+    }
+    if(answerKey)block('教师版 · 参考答案',11,muted);
+  } else if (!kit && !paper.workbook) {
   start();
   page.drawText('MIKE  /  ECONOMICS', {x:M,y:y-8,size:9,font:small,color:muted});
   y -= 24;
@@ -110,9 +122,20 @@ export async function questionPaperPDF({paper, questions = [], readAttachment, a
   }
 
   const imageCache = new Map();
+  // Bound lookahead for bank books, including jobs with 500 items.
+  const pending = new Map(), queue = kit && !sheetsOnly ? used.values() : null;
   async function image(id) {
     if (!imageCache.has(id)) {
-      imageCache.set(id,await embedAttachment(await readAttachment(id)));
+      while (queue && pending.size < 4) {
+        const next=queue.next();
+        if (next.done) break;
+        pending.set(next.value,Promise.resolve().then(()=>readAttachment(next.value))
+          .then(value=>({value}),error=>({error})));
+      }
+      const result = await pending.get(id);
+      pending.delete(id);
+      if (result?.error) throw result.error;
+      imageCache.set(id,await embedAttachment(result ? result.value : await readAttachment(id)));
     }
     return imageCache.get(id);
   }
@@ -121,10 +144,10 @@ export async function questionPaperPDF({paper, questions = [], readAttachment, a
     y -= p.height + 8;
   }
   const sheetImages=new Map();
-  for (const q of rows) {
+  for (const q of sheetsOnly?[]:rows) {
     if(paper.workbook)start();
     const source = q.sourceNumber && q.sourceNumber !== String(q.number) ? ' · 原题 '+q.sourceNumber : '';
-    const heading = paper.workbook&&q.workbookTag?q.workbookTag+(q.sourceNumber?' · 原题 '+q.sourceNumber:''):'第 '+q.number+' 题'+source;
+    const heading = print?.cover==='ap' ? 'Question '+q.number : paper.workbook&&q.workbookTag?q.workbookTag+(q.sourceNumber?' · 原题 '+q.sourceNumber:''):'第 '+q.number+' 题'+source;
     const body = wrapped(q.prompt,11,measure);
     const options = q.options.filter(o=>o.text).flatMap(o=>wrapped(o.label+'.  '+o.text,11,measure));
     const originals = [];
@@ -155,7 +178,7 @@ export async function questionPaperPDF({paper, questions = [], readAttachment, a
     const scale=Math.min(.75,...originals.map(img=>Math.min(WIDTH/img.width,(TOP-BOTTOM-(paper.workbook?90:55))/img.height)));
     const images=originals.map(img=>({img,width:img.width*scale,height:img.height*scale}));
     const lines = q.prompt ? body : [];
-    const writing = q.short && !extras.length ? 2 : 0;
+    const writing = q.short && !extras.length && !kit ? 2 : 0;
     const height = 26 + (lines.length+options.length)*17.05 + images.reduce((sum,p)=>sum+p.height+8,0) + 30 + writing*20;
     const first = lines.length ? Math.min(2,lines.length)*17.05 : (images[0]?.height || 18);
     if(!paper.workbook)need(height <= TOP-BOTTOM ? height : 26+first);
@@ -166,9 +189,9 @@ export async function questionPaperPDF({paper, questions = [], readAttachment, a
         write(paper.workbook+' / '+(q.workbookTag||'Q'+String(q.number).padStart(2,'0'))+' / STEM',M,y-10,10,ink);y-=19;
         for(const line of wrapped(q.sourceLabel||'',9,measure)){write(line,M,y-9,9,muted);y-=13;}
       }
-      write(heading+(continued?'（续）':''),M,y-14,12,ink);
+      write(heading+(continued?(print?.cover==='ap'?' (continued)':'（续）'):'')+(print && q.options.length && print.rows[q.number-1].count===2?(print.cover==='ap'?'  /  SELECT 2':'  /  双选'):''),M,y-14,12,ink);
       if (!continued && q.points !== null) {
-        const score = q.points+' 分';
+        const score = q.points+(print?.cover==='ap'?' pts':' 分');
         write(score,W-M-measure(score,10),y-14,10,muted);
       }
       y -= 23;
@@ -190,7 +213,7 @@ export async function questionPaperPDF({paper, questions = [], readAttachment, a
       if(y-20<BOTTOM){start();header(true);}
       y-=20;page.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:.4,color:rule});
     }
-    if (!q.short && q.options.length) {
+    if (!kit && !q.short && q.options.length) {
       if(y-18<BOTTOM){start();header(true);}
       block('作答　'+q.options.map(o => '○ '+o.label).join('     '),10,muted);
     }
@@ -237,12 +260,14 @@ export async function questionPaperPDF({paper, questions = [], readAttachment, a
     assert(['image/png','image/jpeg','image/webp'].includes(mime),'题纸附件格式异常',422);
     return mime==='image/jpeg' ? await doc.embedJpg(bytes) : await doc.embedPng(mime==='image/png'?bytes:await (await import('sharp')).default(bytes).png().toBuffer());
   }
+  const bookletPages=doc.getPageCount();
+  await kit?.finish();
   const pages = doc.getPages(), total = pages.length, generated = new Set(numbered);
   pages.forEach((p,index) => {
     if(!generated.has(p)) return;
-    const text = (index+1)+' / '+total;
+    const text = (index+1)+' / '+(kit ? bookletPages : total);
     p.drawLine({start:{x:M,y:35},end:{x:W-M,y:35},thickness:.5,color:rule});
-    p.drawText('Mike 经济一页通',{x:M,y:20,size:8,font,color:muted});
+    p.drawText(print ? print.code+(answerKey?'  /  TEACHER':'  /  PAPER') : 'Mike 经济一页通',{x:M,y:20,size:8,font:print?small:font,color:muted});
     p.drawText(text,{x:W-M-small.widthOfTextAtSize(text,9),y:20,size:9,font:small,color:muted});
   });
   return Buffer.from(await doc.save());

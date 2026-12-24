@@ -11,7 +11,7 @@ const skillLabel=k=>k==='unclassified'?'未标 Skill':'Skill '+k;
 const sorted=(a,b)=>a.localeCompare(b,'en',{numeric:true});
 const tally=(rows,field)=>rows.reduce((m,row)=>m.set(row[field],(m.get(row[field])||0)+1),new Map());
 
-export function openPaperBuilder({catalog,questions,loadPool,loadQuestions,initial,trigger,arrange}){
+export function openPaperBuilder({catalog,questions,loadPool,loadQuestions,initial,trigger,csrf,arrange}){
   const units=catalog.units.filter(u=>!u.archived&&unitCourse(u));
   const labels=libraryCourses(units),courses=[...labels.keys()];
   const dlg=document.createElement('dialog');dlg.className='tw-dialog paper-builder';
@@ -28,7 +28,7 @@ export function openPaperBuilder({catalog,questions,loadPool,loadQuestions,initi
     <label class="pb-check"><input type="checkbox" name="pending">纳入待核对题</label></div>
     <footer><span data-error role="alert"></span><button class="tw-button tw-primary" type="submit">生成试卷</button></footer></form>
     <section data-preview hidden><div class="pb-scroll"><div class="pb-lead"><strong data-paper-total></strong><button type="button" class="tw-button tw-small" data-redraw>重新抽取</button></div><div data-distribution></div>
-    <ol data-list></ol><p data-notice role="status"></p></div><footer><button type="button" class="tw-button" data-back>调整条件</button><button type="button" class="tw-button tw-primary" data-use>保存或布置</button></footer></section>`;
+    <ol data-list></ol><p data-notice role="status"></p></div><footer><button type="button" class="tw-button" data-back>调整条件</button><button type="button" class="tw-button" data-print>打印导出</button><button type="button" class="tw-button tw-primary" data-use>保存或布置</button></footer></section>`;
   const $=s=>dlg.querySelector(s),form=$('[data-config]'),preview=$('[data-preview]'),f=form.elements;
   let pool=[],paper=[],spec,selected=new Set(),lastCourse='';
   f.course.value=courses.includes(initial.course)?initial.course:unitCourse(initial.unit)||unitCourse(initial.topic?.split('|')[0])||courses[0]||'';
@@ -145,6 +145,10 @@ export function openPaperBuilder({catalog,questions,loadPool,loadQuestions,initi
       paper[i]=item;previewPaper();body.scrollTop=pos;dlg.querySelector('[data-swap="'+i+'"]').focus({preventScroll:true});$('[data-notice]').textContent='已更换第 '+(i+1)+' 题。';
     });
   };
+  $('[data-print]').onclick=()=>run(async()=>{
+    const {showPrintKit}=await import('./print-kit.js');
+    if(dlg.open)showPrintKit({items:paper.map(r=>r.q),title:labels.get(f.course.value)+' · '+spec.count+' 题练习',csrf,trigger:$('[data-print]')});
+  });
   $('[data-use]').onclick=()=>arrange(paper.map(r=>r.q),labels.get(f.course.value)+' · '+spec.count+' 题练习');
   $('[data-close]').onclick=()=>dlg.close();
   const leave=()=>dlg.close();

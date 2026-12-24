@@ -729,20 +729,44 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  if(route[1]==='assembled-papers' && method==='GET'){
    teacher();json(res,{papers:await db.bankExportPapers(user.id)});return true;
  }
- if(route[1]==='answer-pdf' && method==='POST'){
+ if(['answer-pdf','print-pdf'].includes(route[1]) && method==='POST'){
+   const printing=route[1]==='print-pdf';
    teacher();
    const b=await bdy(), ids=b.questionIds;
    assert(Array.isArray(ids) && ids.length && ids.length<=500 && ids.every(id=>typeof id==='string' && id.length<=240),'每次请选择 1–500 道题');
+   if(printing)assert(Array.isArray(b.versions)&&b.versions.length===ids.length,'请重新核对题目版本',409);
    const chosen=validateSelection(ids,await db.getMany(ids,undefined,'library-question'));
    const units=new Map();
    for(const unitId of new Set(chosen.map(q=>q.unitId))) units.set(unitId,await unitFor(user,unitId));
    const questions=chosen.map((q,i)=>{
      assert(!b.versions || (q.version||1)===b.versions[i],'所选题目已更新，请刷新题库后重新组卷',409);
+     if(printing)assert(q.questionVisualStatus!=='incomplete'&&!q.reviewFlags?.some(flag=>
+       /answer-key-visible|来源包含评分说明和学生示例|需换成完整原题/.test(flag)),
+       '第 '+(i+1)+' 题需先核对题面切片',409);
+     if(printing && q.type==='short' && !automaticGradeReady(q)){
+       assert(Number(b.maxPointsByQuestion?.[q.id]??q.maxPoints)>0,'请填写第 '+(i+1)+' 题的满分');
+     }
      const row=bankDraftQuestion(q,units.get(q.unitId),i,b.maxPointsByQuestion||{});
      assert(Number.isFinite(row.maxPoints) && row.maxPoints>0 && row.maxPoints<=100,'请先填写各题的满分');
      return row;
    });
    const paper={title:text(b.title,120)||'题库组卷'};
+   if(printing){
+     const {printPlan}=await import('./print-plan.mjs');
+     paper.title=paper.title.replace(/[\x00-\x1f]/g,' ');
+     paper.print=printPlan(b.print,questions,[...units.values()],paper.title);
+     const teacherCopy=paper.print.format==='teacher';
+     // Bank OCR may contain search-only annotations. Print the verified stem slices.
+     const printable=questions.map(q=>({
+       id:q.id,type:q.type,maxPoints:q.maxPoints,questionImages:q.questionImages,
+       options:q.options,choiceCount:q.choiceCount,
+       ...(teacherCopy?{answer:q.answer,criteria:q.criteria,correctOptions:q.correctOptions,
+         scoringPoints:q.scoringPoints,manualGradingRequired:q.manualGradingRequired}:{})
+     }));
+     await sendQuestionPaper(req,res,user,'bank-print:'+user.id+':'+hash(JSON.stringify([paper,printable])),
+       paper,printable,teacherCopy?{}:undefined);
+     return true;
+   }
    await sendQuestionPaper(req,res,user,'bank-answer:'+user.id+':'+hash(JSON.stringify([paper,questions])),paper,questions,{});
    return true;
  }
