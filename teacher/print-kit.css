@@ -1,0 +1,71 @@
+/* Loaded only on the question bank route. */
+dialog.pk-dialog {
+  color:var(--tw-ink,#18394e);background:white;border:0;border-radius:16px;padding:0;
+  width:min(1120px,calc(100vw - 32px));height:min(960px,calc(100dvh - 36px));
+  max-width:none;max-height:none;overflow:hidden;box-shadow:0 16px 72px #11283c33;
+}
+.pk-dialog::backdrop {background:#13293e66;}
+.pk-shell {height:100%;display:flex;flex-direction:column;}
+.pk-shell [hidden] {display:none;}
+.pk-shell * {box-sizing:border-box;min-width:0;}
+.pk-shell header,.pk-shell nav,.pk-shell footer {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 16px;flex:none;
+}
+.pk-shell header {border-bottom:1px solid var(--tw-line);}
+.pk-shell h2 {margin:0;font-size:18px;}
+.pk-shell button,.pk-shell select,.pk-shell input:not([type=checkbox]) {
+  border:1px solid #c6d3dc;min-height:44px;color:inherit;background:#fff;
+  padding:6px 10px;font:inherit;font-size:14px;border-radius:8px;
+}
+body[data-phone-shell] dialog#paper-print.pk-dialog .pk-shell select:not([multiple]) {height:44px;min-height:44px;}
+.pk-shell :where(select,input:not([type=checkbox])) {width:100%;}
+.pk-shell :is(button,summary,select,.pk-check) {cursor:pointer;}
+.pk-shell button {font-weight:600;white-space:nowrap;}
+.pk-shell button:disabled {opacity:.5;cursor:default;}
+.pk-shell :focus-visible {outline:2px solid #176b99;outline-offset:2px;}
+.pk-main {flex:auto;min-height:0;display:grid;grid-template-columns:325px minmax(0,1fr);grid-template-rows:minmax(0,1fr);}
+.pk-controls,.pk-viewport {overflow:auto;overscroll-behavior:contain;}
+.pk-controls {display:grid;align-content:start;gap:12px;padding:16px;}
+.pk-controls label {display:grid;gap:5px;font-size:14px;font-weight:500;}
+.pk-pair,.pk-row {display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;}
+.pk-row {grid-template-columns:26px repeat(2,minmax(0,1fr));margin-top:8px;}
+.pk-row b {font-size:13px;}
+.pk-controls .pk-check {display:flex;align-items:center;gap:9px;min-height:44px;margin-block:-5px;}
+.pk-check input {width:18px;height:18px;margin:0;accent-color:#174664;}
+.pk-controls summary {line-height:44px;font-size:14px;font-weight:600;}
+.pk-controls details {border-block:1px solid #d8e0e6;}
+.pk-controls details[open] {padding-bottom:10px;}
+.pk-preview {min-height:0;display:flex;flex-direction:column;background:#e4ebef;}
+.pk-viewport {flex:auto;min-height:0;padding:14px;}
+.pk-preview [data-placeholder] {display:grid;place-items:center;height:100%;margin:0;color:#496173;}
+.pk-preview [data-placeholder][hidden] {display:none;}
+.pk-shell canvas {width:min(100%,760px);height:auto;background:white;margin:auto;box-shadow:0 2px 12px #11283c19;}
+.pk-shell canvas:not([hidden]) {display:block;}
+.pk-shell nav {justify-content:center;}
+.pk-shell nav select[data-page] {width:120px;text-align:center;}
+.pk-shell [role=status] {margin:0;padding:8px 16px;color:#933818;font-size:14px;overflow:auto;max-height:24%;overflow-wrap:anywhere;}
+.pk-shell footer {justify-content:end;border-top:1px solid var(--tw-line);}
+.pk-shell footer button {min-width:124px;}
+.pk-shell [data-download] {color:white;background:#18394e;border-color:#18394e;}
+.pk-dialog.pk-key [data-download] {background:#933818;border-color:#933818;}
+.paper-builder [data-preview] footer {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+.paper-builder [data-preview] footer .tw-button {min-height:44px;min-width:0;padding-inline:3px;}
+@media (pointer:coarse) {
+  .pk-shell select,.pk-shell input:not([type=checkbox]) {font-size:16px;}
+  .pk-shell .pk-row select {padding-inline:3px;}
+}
+@media (max-width:700px),(max-height:540px) {
+  dialog.pk-dialog {width:100%;height:100dvh;border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+  .pk-shell header,.pk-shell footer,.pk-shell nav {padding:6px 10px;}
+  .pk-main {grid-template-columns:minmax(0,1fr);}
+  .pk-dialog[data-pane=settings] .pk-preview,.pk-dialog[data-pane=page] .pk-controls {display:none;}
+  .pk-shell footer button {flex:1;min-width:0;}
+  .pk-viewport {padding:6px;}
+  .pk-shell button {padding-inline:7px;}
+  .pk-shell nav select[data-page] {width:min(120px,38%);}
+}
+@media (max-width:365px) {
+  .paper-builder [data-preview] footer .tw-button {font-size:13px;}
+  .pk-shell .pk-row select {font-size:14px;}
+}
