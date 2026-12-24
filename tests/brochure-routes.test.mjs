@@ -91,6 +91,15 @@ test('brochure, demo role picker, and all portal workspaces unify auth into broc
   const bentoHomeJs = await readFile(resolve(root, 'assets/bento/home.js'), 'utf8');
   assert.doesNotMatch(bentoHomeJs, /location\.replace\(['"]\/login['"]\)/, 'Bento logout must return to / brochure, never /login');
 
+  // Verify Light-DOM 2-field browser password autofill contract in compiled brochure bundle
+  const css = await readFile(resolve(root, 'brochure/app.min.css'), 'utf8');
+  const js = await readFile(resolve(root, 'brochure/app.min.js'), 'utf8');
+  assert.match(js, /id="lp-auth-form"[^>]*method="post"[^>]*action="\/api\/portal\/login"/);
+  assert.match(js, /id="lp-username"[^>]*name="username"[^>]*autocomplete="username"/);
+  assert.match(js, /id="lp-password"[^>]*name="password"[^>]*type="password"[^>]*autocomplete="current-password"/);
+  assert.match(css, /\.lp-overlay\.is-open\{/);
+  assert.match(css, /input,textarea,\.lp-recovery-box\{[^}]*user-select:text/);
+
   for (const entryFile of ['desk.html', 'assets/bento/home.js', 'portal-nav.js']) {
     const content = await readFile(resolve(root, entryFile), 'utf8');
     assert.ok(content.includes('/brochure/'), `${entryFile} missing inbound /brochure/ link`);

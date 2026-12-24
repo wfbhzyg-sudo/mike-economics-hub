@@ -86,7 +86,7 @@ function boot() {
   });
 
   const drawerCtrl = initMobileDrawer(engine.scrollToElement);
-  mountLoginPopover(findHost('login-popover'), shadowCss, sharedSheet, {
+  mountLoginPopover(findHost('login-popover'), {
     onBeforeOpen: () => drawerCtrl?.closeDrawer(),
   });
 }

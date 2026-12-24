@@ -11,7 +11,7 @@
   --wine: #a13f25;
   --rule: #cdbda2;
   --serif: Hub, 'Songti SC', Georgia, serif;
-  --pad: clamp(22px, 2.75vw, 56px);
+  --pad: clamp(44px, 5.6vw, 88px);
   --gap: clamp(20px, 1.75vw, 32px);
   --in: clamp(17px, 1.6vw, 32px);
   --head: clamp(76px, 10dvh, 96px);
@@ -109,9 +109,13 @@ img {
   display: block;
 }
 #app {
-  max-width: 1820px;
+  max-width: 1520px;
   margin: auto;
-  padding: 0 var(--pad) max(var(--gap), env(safe-area-inset-bottom));
+  padding:
+    0
+    max(var(--pad), calc(env(safe-area-inset-right) + 18px))
+    max(var(--gap), env(safe-area-inset-bottom))
+    max(var(--pad), calc(env(safe-area-inset-left) + 18px));
 }
 header,
 .actions,
@@ -133,7 +137,7 @@ header,
 header {
   height: var(--head);
   gap: 22px;
-  padding-bottom: 5px;
+  padding: 0 4px 5px;
 }
 .brand {
   width: 155px;
@@ -801,7 +805,7 @@ button.nebs {
 }
 @media (min-width: 1000px) and (max-width: 1180px) {
   :root {
-    --pad: 22px;
+    --pad: clamp(34px, 4.2vw, 48px);
     --in: 15px;
     --gap: 18px;
   }
@@ -919,7 +923,7 @@ body {
 }
 @media (max-width: 999px) {
   :root {
-    --pad: 25px;
+    --pad: clamp(32px, 4.6vw, 44px);
     --gap: 22px;
     --head: 78px;
     --in: 21px;
@@ -1005,10 +1009,13 @@ body {
 }
 @media (max-width: 699px) {
   :root {
-    --pad: 17px;
+    --pad: clamp(20px, 5.2vw, 28px);
     --gap: 19px;
     --head: 72px;
     --in: 15px;
+  }
+  header {
+    padding-inline: 2px;
   }
   .brand {
     width: 121px;
@@ -2817,6 +2824,9 @@ body {
   }
 }
 @media (max-width: 355px) {
+  :root {
+    --pad: 16px;
+  }
   .grid .hero .paperclip {
     width: 78%;
   }
