@@ -410,7 +410,8 @@ export async function createHomework({externalAuth} = {}) {
       activePapers.set(key,pending);
     }
     const bytes = await activePapers.get(key);
-    const name=String(paper.title || '试卷').replace(/[\\/\x00-\x1f]/g,'-')+(answerKey?'-含答案.pdf':'-题目.pdf');
+    const suffix=paper.print ? {student:'-学生完整卷.pdf',book:'-题目册.pdf',sheets:'-答题纸.pdf',teacher:'-教师含答案.pdf'}[paper.print.format] : null;
+    const name=String(paper.title || '试卷').replace(/[\\/\x00-\x1f]/g,'-')+(suffix||(answerKey?'-含答案.pdf':'-题目.pdf'));
     res.writeHead(200,{'Content-Type':'application/pdf','Content-Length':bytes.length,
       'Cache-Control':'private, no-store','Content-Disposition':`attachment; filename="paper.pdf"; filename*=UTF-8''${encodeURIComponent(name)}`}).end(bytes);
   }

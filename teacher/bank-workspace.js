@@ -271,7 +271,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const clientId=crypto.randomUUID(),dlg=document.createElement('dialog');dlg.className='tw-dialog bank-publish-dialog';
    const leave=()=>dlg.close();window.addEventListener('hashchange',leave,{once:true});
    dlg.addEventListener('close',()=>{window.removeEventListener('hashchange',leave);removeClosedDialog(dlg);},{once:true});
-   dlg.innerHTML=`<form class="tw-dialog-form"><h2>题库组卷</h2><div class="bank-paper-tools-bar"><span>已选 ${items.length} 题</span><button type="button" class="tw-button tw-small" data-bank-pdf>下载含答案 PDF</button></div>
+   dlg.innerHTML=`<form class="tw-dialog-form"><h2>题库组卷</h2><div class="bank-paper-tools-bar"><span>已选 ${items.length} 题</span><button type="button" class="tw-button tw-small" data-bank-pdf>打印导出</button></div>
    ${audiencePicker(classes,{},h)}<details data-audience-history hidden></details>
    <label class="tw-field"><span>作业名称</span><input name="title" required maxlength="120" value="${h(title||(items.length>1?'题库组卷 · '+new Date().toISOString().slice(0,10):'题库练习'))}"></label>
    ${gradingFields(items,h)}
@@ -286,9 +286,9 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     for(const el of f.querySelectorAll('[data-library-points]'))if(!el.reportValidity())return;
     pdf.disabled=true;
     try{
-     const {downloadAnswerPaper}=await import('../homework/answer-paper.js');
-     const title=f.elements.title.value.trim()||'题库组卷';
-     await downloadAnswerPaper('library/answer-pdf',title,{title,questionIds:items.map(q=>q.id),versions:items.map(q=>q.version||1),maxPointsByQuestion:readGradingPoints(f)},state.csrf);
+     const {showPrintKit}=await import('./print-kit.js');
+     if(dlg.open)showPrintKit({items,title:f.elements.title.value.trim()||'题库组卷',
+       points:readGradingPoints(f),calculator:f.elements.calculatorPolicy.value,csrf:state.csrf,trigger:pdf});
     }catch(error){err.textContent=error.message;}
     finally{pdf.disabled=false;}
    };
@@ -680,7 +680,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
      build.disabled=true;
      try{
        const {openPaperBuilder}=await import('./paper-builder.js');
-       if(build.isConnected)openPaperBuilder({catalog,initial:bankState,trigger:build,loadQuestions,
+       if(build.isConnected)openPaperBuilder({catalog,csrf:state.csrf,initial:bankState,trigger:build,loadQuestions,
          loadPool:async({course,topics,includePending,unitFrq})=>{
           const query=new URLSearchParams({course,pending:includePending?'1':'0',fallback:unitFrq?'1':'0'});
           for(const topic of topics)query.append('topic',topic);
