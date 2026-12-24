@@ -123,12 +123,75 @@ body .student-tool-window .cg50-scroll-actions {
 }
 body .student-tool-window:not([data-active-tool="cg50-calc"]) .cg50-host-bar,
 body .student-tool-window .cg50-scroll-actions[hidden] {display:none}
-body .student-tool-window .cg50-host-bar [data-cg50-reload] {
-  width:32px;
+body .student-tool-window [data-cg50-more] svg {width:18px;height:18px}
+body .student-tool-window header {gap:4px}
+body .student-tool-window .calc-title {margin-right:auto}
+body .student-tool-window[data-tight] [data-calc-question],
+body .student-tool-window[data-tight][data-active-tool="cg50-calc"] .calc-drag-grip {display:none}
+body .student-tool-window header [data-stw-minimize],
+body .student-tool-window .cg50-host-bar [data-cg50-more] {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  width:42px;
   height:32px;
   padding:0;
+  font-size:12px;
 }
-body .student-tool-window [data-cg50-reload] svg {width:17px;height:17px}
+body .student-tool-window[data-minimized] {
+  padding:0;
+  border-radius:24px;
+  box-shadow:0 3px 14px #142e4430;
+}
+body .student-tool-window[data-minimized] > :not([data-stw-restore]),
+body .student-tool-window [data-stw-restore][hidden],
+body .student-tool-window .cg50-popover[hidden],
+body .student-tool-window .cg50-popover > [hidden],
+body .student-tool-window [data-cg50-retry][hidden] {display:none}
+body .student-tool-window [data-stw-restore] {
+  width:100%;
+  height:100%;
+  display:flex;
+  gap:6px;
+  align-items:center;
+  justify-content:center;
+  background:white;
+  color:#142e44;
+  border:1px solid #7893aa;
+  border-radius:inherit;
+  touch-action:none;
+  font-size:13px;
+}
+body .student-tool-window [data-stw-restore] svg {width:20px;height:20px}
+body .student-tool-window [data-stw-restore]:focus-visible {outline:2px solid #125e90;outline-offset:-4px}
+body .student-tool-window .cg50-popover {
+  position:absolute;
+  inset:47px 0 0;
+  z-index:5;
+  padding:0 8px 6px;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+body .student-tool-window .cg50-popover > div {
+  margin-left:auto;
+  width:min(225px,100%);
+  padding:6px;
+  background:white;
+  border:1px solid #c6d3df;
+  border-radius:12px;
+  box-shadow:0 5px 18px #142e4429;
+  display:grid;
+  gap:4px;
+}
+body .student-tool-window .cg50-popover #cg50-options {width:158px}
+body .student-tool-window .cg50-popover [data-cg50-confirm] {grid-template-columns:1fr 1fr}
+body .student-tool-window [data-cg50-confirm] p {grid-column:1/-1;font-size:13px;padding:5px}
+body .student-tool-window .cg50-popover button,
+body .student-tool-window [data-cg50-retry] {font-size:13px;min-height:44px;padding:0 8px}
+body .student-tool-window [data-cg50-reset] {color:#99341b}
+body .student-tool-window [data-cg50-reset]:disabled {color:#677480;cursor:default}
+body .student-tool-window .cg50-popover button:hover {background:#edf3f9}
 body .student-tool-window[data-active-tool="cg50-calc"] [data-calc-question] {display:none}
 body .student-tool-window .cg50-host-bar button {
   display: inline-flex;
@@ -144,12 +207,6 @@ body .student-tool-window .cg50-host-bar button {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-}
-
-body .student-tool-window [data-cg50-fit][aria-pressed=true] {
-  background: #142e44;
-  border-color: #142e44;
-  color: #ffffff;
 }
 
 body .student-tool-window .cg50-frame-wrap {
@@ -168,44 +225,59 @@ body .student-tool-window .cg50-loading {
   inset: 0;
   display: grid;
   place-items: center;
+  align-content:center;
+  gap:8px;
   padding: 16px;
   text-align: center;
   font: 550 12.5px/1.45 system-ui, sans-serif;
   color: #475f74;
   background: #eef2f6;
   z-index: 1;
+  overflow:auto;
+  align-content:safe center;
 }
 
 body .student-tool-window .cg50-loading[hidden] {
   display: none !important;
 }
 
-/* Portrait frames select the provider's single-device layout on touch.
-   Keep the LCD and keypad at a readable scale in short landscape panes. */
+/* The provider has no classroom URL. Frame its portrait calculator below
+   the toolbar without changing its document. Original view is always available. */
 body .student-tool-window .cg50-device {
-  margin-inline: auto;
-  max-width: 400px;
-  height: 680px;
+  margin-inline:auto;
+  max-width:400px;
+  height:660px;
 }
-body .student-tool-window .cg50-frame-wrap {align-self:center;width:100%;max-width:402px;max-height:682px;min-height:124px}
-@media (any-pointer:coarse) {
+body .student-tool-window .cg50-frame-wrap {
+  align-self:center;
+  width:100%;
+  max-width:402px;
+  max-height:662px;
+}
+body .student-tool-window .cg50-device:not([data-original]) {
+  overflow:hidden;
+  overflow:clip;
+}
+body .student-tool-window .cg50-device:not([data-original]) iframe.cg50-frame {
+  position:relative;
+  top:-107px;
+  height:1250px;
+}
+@media (pointer:coarse) {
   body .student-tool-window .cg50-device[data-fit-height] {height:100%}
-  body .student-tool-window .cg50-host-bar button[data-cg50-fit] {display:none}
-  body .student-tool-window .cg50-host-bar button {
+  body .student-tool-window .cg50-device:not([data-original]) iframe.cg50-frame {
+    top:-99px;
+    height:calc(100% + 99px);
+  }
+}
+@media (any-pointer:coarse), (max-width:600px) {
+  body .student-tool-window .cg50-host-bar button,
+  body .student-tool-window header [data-stw-minimize] {
     min-width:44px;
     min-height:44px;
     padding-inline:4px;
   }
-}
-/* The author's desktop view stacks a duplicate LCD below the calculator at
-   portrait widths. Frame the entire device, leaving the native layout
-   available for settings, dialogs and previously saved mini preferences. */
-@media not all and (any-pointer:coarse) {
-  body .student-tool-window .cg50-device:not([data-original]) {
-    overflow:hidden;
-    overflow:clip;
-  }
-  body .student-tool-window .cg50-device:not([data-original]) iframe.cg50-frame {height:1130px}
+  body .student-tool-window .cg50-popover {top:52px}
 }
 body .student-tool-window .cg50-frame {
   display: block;
@@ -728,4 +800,3 @@ body .student-calculator.student-tool-window :is(button,a,[tabindex]):focus-visi
 body .student-tool-window :is(.stw-tab[aria-selected=true],.pt-cell[aria-pressed=true]):focus-visible {
   box-shadow:inset 0 0 0 3px white;
 }
-body .student-tool-window .stw-pane-cg50-calc {overflow:auto}

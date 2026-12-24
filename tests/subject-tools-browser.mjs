@@ -12,18 +12,20 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844]]){
     const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch});
     page.setDefaultTimeout(4000);
     const errors=[],requests=[];
-    let frames=0;
+    let frames=0, allowDownload;
+    const delayed = new Promise(resolve=>{allowDownload=resolve;});
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())});
     await page.route('**/*',async route=>{
       const url=new URL(route.request().url()),p=url.pathname;
       if(url.origin==='https://cg50promax.up.railway.app'){
         frames++;assert.equal(route.request().headers().referer,undefined);
-        return route.fulfill({contentType:'text/html',body:'<input id="sample">'});
+        if(frames===1)await delayed;
+        return route.fulfill({contentType:'text/html',body:'<div style="height:150px"></div><input id="sample">'});
       }
       if(url.origin!==base||!/^\/(homework|teacher|assets)\//.test(p))return route.abort();
       requests.push(p);
-      if(p==='/homework/')return route.fulfill({contentType:'text/html',body:`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">${styles}<main></main><div id="tools"></div>`});
+      if(p==='/homework/')return route.fulfill({contentType:'text/html',body:`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">${styles}<main tabindex="-1"><div id="tools"></div></main>`});
       const contentType={js:'text/javascript',css:'text/css',svg:'image/svg+xml',woff2:'font/woff2'}[p.split('.').pop()];
       try{return await route.fulfill({contentType,body:await readFile(new URL('..'+p,import.meta.url))})}
       catch{errors.push(p);return route.fulfill({status:404})}
@@ -53,7 +55,7 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844]]){
       const bad=await pane.evaluate((el,touch)=>{
         const rect=el.getBoundingClientRect(),bad=[];
         if(rect.left<0||rect.top<0||rect.right>innerWidth+1||rect.bottom>innerHeight+1||el.scrollWidth>el.clientWidth+1)bad.push([rect.toJSON(),innerWidth,innerHeight]);
-        if(touch)for(const b of el.querySelectorAll('.stw-tab,.stw-pane :is(button,a,input,select),[data-calc-close]')){
+        if(touch)for(const b of el.querySelectorAll('.stw-tab,.stw-pane :is(button,a,input,select),header button,[data-stw-restore],.cg50-popover button')){
           const r=b.getBoundingClientRect();
           if(r.width&&r.height&&(r.width<43.9||r.height<43.9))bad.push([b.className,b.textContent.slice(0,14),r.width,r.height]);
         }
@@ -124,6 +126,16 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844]]){
     await tab('cg50-calc');
     assert.equal(await $('.cg50-host-bar a').count(),0);
     assert.equal(await $('[data-cg50-reload]').count(),1);
+    await $('[data-cg50-loading]').waitFor();
+    await tab('statistics');
+    await tab('cg50-calc');
+    if(!touch){
+      await $('[data-cg50-retry]').click({timeout:14000});
+      await $('[data-cg50-cancel]').click();
+      assert.equal(frames,1);
+    }
+    allowDownload();
+    await $('[data-cg50-loading]').waitFor({state:'hidden'});
     const sample=page.frameLocator('iframe').locator('#sample');
     assert.equal(await $('iframe').getAttribute('sandbox'),'allow-scripts allow-same-origin');
     await sample.fill('123');
@@ -135,13 +147,49 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844]]){
     await bounds('CG50');
     assert((await pane.boundingBox()).width<=420);
     assert.equal(await $('[data-cg50-size]').count(),0);
-    if(!touch){
-      const fit=$('[data-cg50-fit]');
-      const prior=await geometry();
-      await fit.click();
+    const prior=await geometry();
+    const more=$('[data-cg50-more]'), fit=$('[data-cg50-fit]');
+    for (const label of ['原始视图','教学视图']) {
+      await more.click();
+      assert.equal(await fit.innerText(),label);
       await fit.click();
       assert.deepEqual(await geometry(),prior);
       assert.equal(await sample.inputValue(),'123');
+    }
+    const reload=$('[data-cg50-reload]'), cancel=$('[data-cg50-cancel]');
+    for(const action of ['cancel','escape','outside']){
+      assert(!await reload.isVisible());
+      await more.click();
+      await reload.click();
+      assert(await cancel.evaluate(el=>el===document.activeElement));
+      await bounds('重载确认');
+      if(action==='cancel')await cancel.click();
+      if(action==='escape')await page.keyboard.press('Escape');
+      if(action==='outside')await $('.cg50-popover').click({position:{x:5,y:2}});
+      assert(!await cancel.isVisible());
+      assert.equal(await sample.inputValue(),'123');
+    }
+    const dock=$('[data-stw-restore]');
+    await $('[data-stw-minimize]').click();
+    await dock.waitFor();
+    await bounds('收起');
+    const r=await dock.boundingBox();
+    assert(r.width<100 && r.height<=50);
+    await page.mouse.move(r.x+18,r.y+20);
+    await page.mouse.down();
+    await page.mouse.move(r.x+18,r.y-80,{steps:4});
+    await page.mouse.up();
+    assert((await dock.boundingBox()).y<r.y-60);
+    if(touch){
+      await rotate({width:height,height:width});
+      await bounds('横屏收起');
+      await rotate({width,height});
+    }
+    await dock.click();
+    assert.deepEqual(await geometry(),prior);
+    assert.equal(await sample.inputValue(),'123');
+    assert.equal(frames,1);
+    if(!touch){
       const header=await $('[data-calc-drag]').boundingBox();
       await page.mouse.move(header.x+30,header.y+14);
       await page.mouse.down();
@@ -175,6 +223,17 @@ for(const [width,height] of [[1440,900],[834,1194],[390,844]]){
       await rotate({width,height});
       assert.equal(await sample.inputValue(),'123');
     }
+    await more.click();
+    await reload.click();
+    assert(await $('[data-cg50-reset]').isDisabled());
+    await $('[data-cg50-reset]').click();
+    await page.waitForFunction(()=>document.querySelector('[data-cg50-loading]').hidden);
+    assert.equal(frames,2);
+    assert.equal(await sample.inputValue(),'');
+    await $('[data-stw-minimize]').click();
+    await page.evaluate(()=>mount('macro'));
+    assert(!await dock.isVisible());
+    assert.equal(await $('iframe').count(),0);
     await open('chemistry','periodic-table','exam','none');
     assert.equal(await $('#pt-mm-input').count(),0);
     assert(!await $('[data-pt-send]').isVisible());
