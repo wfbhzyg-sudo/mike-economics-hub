@@ -3016,6 +3016,12 @@ body {
 #app header > a.pill {
   margin-left: auto;
 }
+@media (max-width: 390px) {
+  .login-page .actions .pill {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+}
 #password-label {
   display: block;
   margin: 0;

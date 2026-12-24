@@ -1,5 +1,16 @@
 const buttons = document.querySelectorAll('button[data-role]');
 const message = document.querySelector('[role=status]');
+const params = new URLSearchParams(location.search);
+if(params.get('from') === 'brochure'){
+  const primary = document.querySelector('[data-primary-back]');
+  const secondary = document.querySelector('[data-secondary-link]');
+  if(primary){ primary.href = '/brochure/'; primary.textContent = '返回产品宣传册'; }
+  if(secondary){ secondary.href = '/'; secondary.textContent = '账号登录首页'; }
+}
+const preferredRole = params.get('role');
+if(preferredRole === 'student' || preferredRole === 'teacher'){
+  document.querySelector(`button[data-role="${preferredRole}"]`)?.focus();
+}
 let busy = false;
 function enable(){
   for(const button of buttons) button.disabled = false;

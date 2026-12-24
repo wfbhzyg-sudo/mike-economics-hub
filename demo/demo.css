@@ -17,6 +17,8 @@ button:active{transform:translateY(2px)}
 @media(hover:hover){button:hover{border-color:currentColor}}
 button:disabled{opacity:.7;cursor:progress}
 .note,.back{font-size:14px}
+.links{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap}
+.links span{color:#8c7b62;user-select:none}
 [role=status]{min-height:30px;margin:10px 0 0;color:#993a15;font-size:15px}
 @media(max-width:570px),(max-height:610px){
   main{padding:16px 14px max(10px,env(safe-area-inset-bottom))}

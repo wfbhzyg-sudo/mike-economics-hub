@@ -31,7 +31,7 @@ const types = {
 };
 const pages = new Set([
   'homework/frq-inline.js','homework/frq-feedback.js','homework/frq-pin-layer.js','homework/frq-feedback.css',
-  'brochure/index.html','brochure/brochure.css','brochure/brochure.js','brochure/motion-engine.js','brochure/demos.js',
+  'brochure/index.html','brochure/app.min.css','brochure/app.min.js',
   "index.html",
   "apps.js",
   "hub.js",
@@ -92,6 +92,16 @@ const server = createServer(async (request, response) => {
       "/brochure/media/econquest.webp": "assets/bento/econquest.webp",
       "/brochure/media/resources.webp": "assets/bento/resources.webp",
       "/brochure/media/nebs.webp": "assets/bento/nebs.webp",
+      "/brochure/media/reader-equilibrium-9faac146.webp": "assets/reader-equilibrium-9faac146.webp",
+      "/brochure/media/teacher-studio.webp": "assets/workspace-art/teacher-studio.webp",
+      "/brochure/media/student-study.webp": "assets/workspace-art/student-study.webp",
+      "/brochure/media/lecture-folio.webp": "assets/workspace-art/lecture-folio.webp",
+      "/brochure/media/cover-v1.webp": "assets/notebook/cover-v1.webp",
+      "/brochure/media/micro-v1-640-1ed9d14e.webp": "assets/micro-v1-640-1ed9d14e.webp",
+      "/brochure/media/macro-v1-640-dba44291.webp": "assets/macro-v1-640-dba44291.webp",
+      "/brochure/media/scene-mobile-1db46873.webp": "assets/scene-mobile-1db46873.webp",
+      "/brochure/media/econ-quest-logo-816e8870.webp": "assets/econ-quest-logo-816e8870.webp",
+      "/brochure/media/nebs-competition-578851f6.webp": "assets/nebs-competition-578851f6.webp",
     };
     const relative = Object.hasOwn(brochureMedia, pathname)
       ? brochureMedia[pathname]

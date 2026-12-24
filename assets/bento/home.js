@@ -23,6 +23,7 @@ const routes = new Map(
     manage: '/platform/',
     desk: '/?view=desk',
     list: '/?view=list',
+    brochure: '/brochure/',
     packs: '/teacher/#library',
     classroom: '/classroom',
   }),
@@ -104,6 +105,7 @@ function account() {
       (session.platformManager && !$('.manage').getClientRects().length ? row('manage', '平台管理') : '') +
       (session.notebookEnabled ? row('desk', '笔记本视图') : '') +
       row('list', '列表视图') +
+      row('brochure', '产品介绍') +
       row('logout', '退出登录'),
   );
 }
