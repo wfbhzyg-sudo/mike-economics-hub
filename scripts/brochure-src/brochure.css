@@ -5,6 +5,13 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "QuestDisplay";
+  src: url("/brochure/media/quest-display-20261108.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
 html, body {
   -webkit-user-select: none;
   user-select: none;

@@ -4,9 +4,9 @@ import {rectify,cropBox,W,H} from './scan-geometry.js';
 
 const sum=values=>values.some(x=>x===null||!Number.isFinite(x))?null:Math.round(values.reduce((a,b)=>a+b,0)*1e6)/1e6;
 const total=q=>sum(q.scores);
-const result=r=>r.final?'已复核':r.running?'批阅中 · '+r.running+' 题':r.drafted?'已暂存':r.held?'需核对 · '+r.held+' 题':'待复核';
+const result=r=>r.publishedAt?'已发布':r.final?'已复核':r.running?'批阅中 · '+r.running+' 题':r.drafted?'已暂存':r.held?'需核对 · '+r.held+' 题':'待复核';
 
-export async function gradeDesk({body,batch,request,run,tell,safeLeave,setDirty,signal,back}){
+export async function gradeDesk({body,batch,published,request,run,tell,safeLeave,setDirty,signal,back}){
   const base='/'+batch.key+'/grades';
   const panel=document.createElement('section');
   panel.className='sg-desk';
@@ -28,11 +28,24 @@ export async function gradeDesk({body,batch,request,run,tell,safeLeave,setDirty,
       void fn().catch(e=>{if(active())tell(e.message);});
     },5000);
   }
+  let reviewed=[];
+  async function issue(rows){
+    const targets=rows.map(({n,revision})=>({n,revision}));
+    const who=rows.length===1?name(rows[0].n)+'（'+rows[0].sum+' / '+rows[0].max+' 分）':rows.length+' 名已复核学生';
+    if(!await confirmAction('向'+who+'发布《'+batch.title+'》的成绩和学生反馈？失分题将进入订正，发布后锁定本次复核记录。',{confirmLabel:'发布成绩',cancelLabel:'再核对'}))return;
+    const saved=await request(base+'/publish','POST',{targets});
+    published();
+    if(record)await detail(await request(base+'/'+n));
+    else await refresh();
+    tell(saved.added?'已发布 '+saved.added+' 份，成绩与错题已同步':'成绩已发布，无需重复操作');
+  }
   function roster(list){
+    reviewed=list.filter(r=>r.final&&!r.publishedAt);
     record=null;cache=null;epoch++;clearTimeout(timer);
     const ungraded=list.filter(p=>!p.revision);
     panel.innerHTML=`<div class="sg-head"><button data-back>返回收卷</button><h3>已齐 ${list.length} / ${batch.people.length} 人</h3><button data-reload-list>刷新</button></div>
-      <div class="sg-list"><div class="sg-intro"><p>仅批阅已确认的整卷。结果由教师复核，不发布成绩。</p>
+      <div class="sg-list"><div class="sg-intro"><p>已发布 ${list.filter(r=>r.publishedAt).length} 人 · 待发布 ${reviewed.length} 人</p>
+      ${reviewed.length?`<button class="sr-primary" data-publish-all>发布已复核（${reviewed.length}）</button>`:''}
       ${ungraded.length?`<button class="sr-primary" data-all>批阅全部未批卷（${ungraded.length}）</button>`:''}</div>
       ${list.map(r=>`<article><strong>${h(name(r.n))}</strong><span>${r.revision?result(r):'未批阅'}</span>
         <b>${r.sum!=null?r.sum+' / '+r.max:'—'}</b><button data-person="${r.n}" ${r.revision?'':'class="sr-primary"'}>${!r.revision?'开始批阅':r.running||r.final?'查看':'复核'}</button></article>`).join('')||'<p>请先回到收卷，确认至少一名学生的全部页面。</p>'}</div>`;
@@ -82,7 +95,8 @@ export async function gradeDesk({body,batch,request,run,tell,safeLeave,setDirty,
       ${q.criteria?`<details><summary>评分标准与参考答案</summary><p>${h(q.criteria)}</p>${q.answer!==q.criteria?`<p>${h(q.answer)}</p>`:''}</details>`:''}
       ${points.map((p,i)=>`<label><span>${h(p.criterion)}${q.suggestion?`<small>建议 ${q.suggestion[i]} 分</small>`:''}</span>
         <input data-point="${i}" aria-label="评分点 ${i+1} 得分" type="number" inputmode="decimal" min="0" max="${p.maxPoints}" step="0.01" value="${q.scores[i]??''}" ${readonly?'disabled':''}> / ${p.maxPoints}</label>`).join('')}
-      <textarea aria-label="复核备注" placeholder="复核备注（选填）" maxlength="500" rows="2" ${readonly?'disabled':''}>${h(q.note)}</textarea></div>`;
+      <label class="sg-comment">给学生的反馈<textarea data-feedback placeholder="随成绩一起发布" maxlength="500" rows="2" ${readonly?'disabled':''}>${h(q.feedback)}</textarea></label>
+      <label class="sg-comment">复核备注 · 仅教师可见<textarea data-note placeholder="选填" maxlength="500" rows="2" ${readonly?'disabled':''}>${h(q.note)}</textarea></label></div>`;
     $('.sg-stage').scrollTop=0;
     if($('[data-confirm]'))$('[data-confirm]').disabled=false;
     $('.sg-pick').value=String(index);
@@ -140,7 +154,7 @@ export async function gradeDesk({body,batch,request,run,tell,safeLeave,setDirty,
       <div class="sg-nav"><button data-before>上题</button><select class="sg-pick" aria-label="选择题号">${record.items.map((q,i)=>`<option value="${i}">${caption(q)}</option>`).join('')}</select>
       <button data-after>下题</button><button data-missing></button></div>
       <div class="sg-stage"></div><footer><strong>${result(data)}</strong>
-      ${data.final?'<button data-reopen>撤销复核</button>':data.running?'<button data-manual-grade>转人工</button><button data-poll>刷新进度</button>':
+      ${data.publishedAt?'':data.final?'<button data-reopen>撤销复核</button><button class="sr-primary" data-publish>发布成绩</button>':data.running?'<button data-manual-grade>转人工</button><button data-poll>刷新进度</button>':
       (!data.drafted&&data.failed?'<button data-retry>重试批阅</button>':'')+'<button data-draft>暂存</button><button class="sr-primary" data-confirm>确认复核</button>'}</footer>`;
     if(data.running)poll(progress);
     await show();
@@ -163,7 +177,8 @@ export async function gradeDesk({body,batch,request,run,tell,safeLeave,setDirty,
   panel.oninput=e=>{
     if(!record||record.final||record.running)return;
     const q=record.items[index],el=e.target;
-    if(el.matches('textarea'))q.note=el.value;
+    if(el.matches('[data-feedback]'))q.feedback=el.value;
+    else if(el.matches('[data-note]'))q.note=el.value;
     else if(el.matches('input'))q.scores[Number(el.dataset.point)]=el.value===''?null:el.valueAsNumber;
     else return;
     setDirty(true);updateTotal();
@@ -175,6 +190,8 @@ export async function gradeDesk({body,batch,request,run,tell,safeLeave,setDirty,
     run(async()=>{
       if('back'in a)return back();
       if('reloadList'in a||'list'in a)return refresh();
+      if('publishAll'in a)return issue(reviewed);
+      if('publish'in a)return issue([{...record,n}]);
       if('all'in a)return enqueue([...panel.querySelectorAll('[data-person].sr-primary')].map(el=>el.dataset.person));
       if(a.person){
         originalScroll=$('.sg-list').scrollTop;n=Number(a.person);
@@ -196,7 +213,7 @@ export async function gradeDesk({body,batch,request,run,tell,safeLeave,setDirty,
       if(!valid())return;
       const action='manualGrade'in a?'manual':'confirm'in a?'confirm':'reopen'in a?'reopen':'save';
       if(action==='manual'&&!await confirmAction('停止这份卷尚未完成的模型任务？已完成的评分会保留。',{confirmLabel:'转人工'}))return;
-      const items=record.items.map(({number,scores,note})=>({number,scores,note}));
+      const items=record.items.map(({number,scores,note,feedback})=>({number,scores,note,feedback}));
       if(action==='confirm'){
         const missing=items.findIndex(q=>q.scores.includes(null));
         if(missing>=0){await move(missing);tell('请补齐第 '+(missing+1)+' 题的得分');return;}

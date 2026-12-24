@@ -18,7 +18,8 @@ function pageLabel(p,i,people){
   const state=p.state==='foreign'?'卷号不符':p.state==='corners'?'需定位':p.unmatchedTag?'名单码不符':p.approved?'已确认':'待核对';
   return (i+1)+' · '+state+' · '+(name||'未匹配')+' · '+(p.page?'第 '+p.page+' 页':'页码待定');
 }
-export function openScans(trigger,csrf){
+export function openScans(trigger,csrf,onPublished,initialKey){
+  let published=false;
   const dialog=document.createElement('dialog'),root=document.createElement('div');
   dialog.id='sheet-review';dialog.setAttribute('aria-label','收卷核对');dialog.append(root);
   root.className='sr-root';
@@ -104,7 +105,7 @@ export function openScans(trigger,csrf){
     body.innerHTML=`<div class="sr-tools">
       <button data-upload class="sr-primary">批量上传</button><input data-files type="file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" multiple hidden>
       <button data-copies ${b.registered?'':'hidden'}>按名单打印</button>
-      <button data-progress>缺页名单</button><button data-grades hidden>AI 批阅</button><button data-remove-batch>删除批次</button>
+      <button data-progress>缺页名单</button><button data-grades hidden>AI 批阅</button><button data-remove-batch ${b.assignmentId?'hidden':''}>删除批次</button>
     </div>
     <div class="sr-stats"></div>
     <section class="sr-extra" hidden></section>
@@ -195,7 +196,7 @@ export function openScans(trigger,csrf){
   function review(){
     const p=current,known=batch.people.some(s=>s.id===p.student);
     mode='';marks=[];body.scrollTop=0;
-    const reason=p.unmatchedTag?'名单码不属于本批次，请核对批次。':
+    const reason=p.publishedAt?'已发布 · 原页已锁定':p.unmatchedTag?'名单码不属于本批次，请核对批次。':
       ({foreign:p.detected?'错卷 '+p.detected.code+' · 第 '+p.detected.index+' 页':'卷号不符或二维码损坏，请检查原卷。',corners:'未找到四角，请手动定位。',unreadable:'未读到二维码，请核对卷号和页码。'})[p.state]||
       (p.person?'专属码匹配':p.candidate&&p.candidate===p.student?'文件名候选，请核对姓名':p.approved?'已确认':'请核对姓名和切片');
     $('.sr-work').innerHTML=`<div class="sr-check">
@@ -220,6 +221,11 @@ export function openScans(trigger,csrf){
     $('[data-name]').textContent=matched?personLabel(matched):'';
     $('[data-name]').hidden=!matched||!student;
     const conflict=batch.pages.some(p=>p!==current&&p.approved&&p.student===student&&p.page===index);
+    if(current.publishedAt){
+      for(const el of root.querySelectorAll('[data-student],[data-index],[data-delete],[data-align],[data-accept],[data-save],[data-manual]'))el.disabled=true;
+      $('[data-accept]').textContent='已发布';
+      return;
+    }
     $('[data-accept]').disabled=!!mode||!student||!index||!aligned||current.state==='foreign'||current.unmatchedTag||
       current.state==='unreadable'&&!$('[data-manual]').checked||conflict;
     $('[data-accept]').textContent=conflict?'该页已确认':current.approved?'更新确认':'确认本页';
@@ -238,7 +244,7 @@ export function openScans(trigger,csrf){
     area.scrollTop=0;
     if(!aligned||!layout||current.state==='foreign'||current.unmatchedTag){area.replaceChildren(photo);return;}
     area.innerHTML=`<div class="sr-id"></div><div class="${layout.type==='choice'&&layout.regions.length>8?'sr-grid':''}">${layout.regions.map((r,i)=>`<article data-r="${i}">
-      <div class="sr-line"><b>第 ${r.number} 题${r.continued?'（续）':''}</b><button data-adjust>调整范围</button></div>
+      <div class="sr-line"><b>第 ${r.number} 题${r.continued?'（续）':''}</b><button data-adjust ${current.publishedAt?'hidden':''}>调整范围</button></div>
       <div class="sr-cut"></div><div class="sr-adjust" hidden><button data-delta="0,2">上扩</button><button data-delta="0,-2">上收</button><button data-delta="1,2">下扩</button><button data-delta="1,-2">下收</button><button data-reset>还原</button></div>
       </article>`).join('')}</div>`;
     slice($('.sr-id'),[38,38,W-76,65]);
@@ -297,7 +303,7 @@ export function openScans(trigger,csrf){
         if(!await safeLeave())return;
         const {gradeDesk}=await import('./sheet-grading.js');
         const focus=current?.id;
-        grading=await gradeDesk({body,batch,request,run,tell,safeLeave,setDirty:value=>{dirty=value;},signal:life.signal,
+        grading=await gradeDesk({body,batch,published:()=>{published=true;},request,run,tell,safeLeave,setDirty:value=>{dirty=value;},signal:life.signal,
           back:async()=>{if(await safeLeave()){await open(batch.key,focus);$('[data-grades]')?.focus();}}});
         dirty=false;return;
       }
@@ -354,10 +360,16 @@ export function openScans(trigger,csrf){
   }
   const routeLeave=()=>dialog.close();
   dialog.oncancel=e=>{e.preventDefault();void close();};
-  dialog.onclose=()=>{
+  dialog.onclose=async()=>{
     window.removeEventListener('hashchange',routeLeave);
-    life.abort();upload?.abort();clearPage();dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});
+    life.abort();upload?.abort();clearPage();dialog.remove();
+    if(published)await onPublished?.();
+    if(trigger.isConnected&&trigger.offsetWidth)trigger.focus({preventScroll:true});
+    else [...document.querySelectorAll('[data-scans]')].find(el=>el.offsetWidth)?.focus({preventScroll:true});
   };
   document.body.append(dialog);dialog.showModal();window.addEventListener('hashchange',routeLeave);
-  void run(home);
+  void run(async()=>{
+    await home();
+    if(initialKey&&library.batches.some(b=>b.key===initialKey))await open(initialKey);
+  });
 }

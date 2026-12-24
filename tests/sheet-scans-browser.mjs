@@ -60,8 +60,8 @@ for(const engine of ['chromium','webkit']){
         await r.fulfill(Buffer.isBuffer(result)?{body:result,contentType:path.endsWith('copies')?'application/pdf':'image/jpeg'}:{json:result});
       }catch(e){console.log('api error',e.message);await r.fulfill({status:e.status||500,json:{error:e.message}});}
     });
-    await p.goto(base+'/teacher/#bank');
-    await $('[data-bank-papers]').click();await $('.bank-papers-dialog [data-scans]').click();
+    await p.goto(base+'/teacher/#work/assignments');
+    await $('[data-scans]:visible').click();
     await ui('[name=group]').selectOption('a');await check();
     await ui('form button').click();await ready();
     await ui('[data-copies]').click();
@@ -116,7 +116,7 @@ for(const engine of ['chromium','webkit']){
     assert.equal(images.size,3);
     assert.equal(await ui('[data-student]').inputValue(),'s0');
     await ui('[data-close]').click();
-    await $('.bank-papers-dialog [data-scans]').waitFor();
+    await $('[data-scans]:visible').waitFor();
     assert.deepEqual(errors,[]);
     console.log('OK',engine,width,times);
   }catch(e){

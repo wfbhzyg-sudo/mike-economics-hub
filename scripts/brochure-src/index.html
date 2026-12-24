@@ -8,8 +8,8 @@
   <title>AP 一页通 — 教与学，合于一页</title>
   <link rel="icon" href="/brochure/media/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="/brochure/media/instrument-serif.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/brochure/app.min.css?v=v3" />
-  <script defer src="/brochure/app.min.js?v=v3"></script>
+  <link rel="stylesheet" href="/brochure/app.min.css?v=v4" />
+  <script defer src="/brochure/app.min.js?v=v4"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到正文</a>
@@ -30,7 +30,7 @@
       </nav>
       <div class="nav-actions">
         <a class="nav-pill nav-pill-ghost" href="/demo/?from=brochure">师生体验</a>
-        <a class="nav-pill nav-pill-solid" href="/login">立即登录</a>
+        <a class="nav-pill nav-pill-solid" href="/login" data-open-login="nav" aria-haspopup="dialog">立即登录</a>
         <button class="nav-menu-toggle" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="mobile-nav-drawer">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/></svg>
         </button>
@@ -50,7 +50,7 @@
       <a href="#ecosystem">四大生态与 29 科考纲矩阵</a>
       <div class="mobile-drawer-actions">
         <a class="cta-btn cta-outline-light" href="/demo/?from=brochure">一键师生体验</a>
-        <a class="cta-btn cta-light" href="/login">进入 AP 一页通</a>
+        <a class="cta-btn cta-light" href="/login" data-open-login="center" aria-haspopup="dialog">进入 AP 一页通</a>
       </div>
     </nav>
   </div>
@@ -67,7 +67,7 @@
               三种原生书桌形态自由切换，让互动课件、实时投屏、手写批改、考场工具与学情诊断在同一空间自然流动。
             </p>
             <div class="hero-ctas">
-              <a class="cta-btn cta-light" href="/login">进入 AP 一页通</a>
+              <a class="cta-btn cta-light" href="/login" data-open-login="center" aria-haspopup="dialog">进入 AP 一页通</a>
               <a class="cta-btn cta-outline-light" href="/demo/?from=brochure">
                 <span>一键师生实景体验</span>
                 <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -360,7 +360,7 @@
           <h2 class="display-xl">准备好，打开你的这一页。</h2>
           <p class="lead">无需安装客户端，一键免注册体验 AP 微观前两单元完整师生工作台，或直接登录你的班级账号。</p>
           <div class="hero-ctas">
-            <a class="cta-btn cta-dark" href="/login">进入 AP 一页通</a>
+            <a class="cta-btn cta-dark" href="/login" data-open-login="center" aria-haspopup="dialog">进入 AP 一页通</a>
             <a class="cta-btn cta-outline-dark" href="/demo/?from=brochure">一键师生实景体验</a>
           </div>
         </div>
@@ -378,9 +378,11 @@
         <a href="/demo/?from=brochure">一键师生体验</a>
         <a href="/board">教室大屏 /board</a>
         <a href="/?view=desk">3D 书桌视图</a>
-        <a href="/login">统一登录入口</a>
+        <a href="/login" data-open-login="center" aria-haspopup="dialog">统一登录入口</a>
       </div>
     </div>
   </footer>
+
+  <div class="widget-host" data-widget="login-popover"></div>
 </body>
 </html>

@@ -39,7 +39,7 @@ function isEditableNode(n) {
 
 function isInsideMikeReply(node) {
   for (let cur = node; cur; cur = cur.parentNode) {
-    if (cur.classList && (cur.classList.contains('mc-bubble') || cur.classList.contains('mc-chat'))) return true;
+    if (cur.classList && (cur.classList.contains('mc-bubble') || cur.classList.contains('mc-chat') || cur.classList.contains('lp-recovery-box'))) return true;
   }
   return false;
 }
@@ -51,7 +51,7 @@ function isBrochureCopyAllowed(event) {
   for (const n of composedNodes(event)) {
     if (!n || typeof n !== 'object') continue;
     if (n.dataset && n.dataset.allowCopy !== undefined) return true;
-    if (n.classList && (n.classList.contains('mc-bubble') || n.classList.contains('mc-chat'))) return true;
+    if (n.classList && (n.classList.contains('mc-bubble') || n.classList.contains('mc-chat') || n.classList.contains('lp-recovery-box'))) return true;
     if (n.getAttribute?.('data-widget') === 'mike-companion') {
       const sr = getClosedRoot(n);
       if (!sr || !deep) return true;

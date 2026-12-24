@@ -139,3 +139,69 @@ test('grade access follows class and course scope, manual fallback cancels only 
   assert.equal(draft.items[1].reason,'已转人工');
   assert.equal(draft.items[1].scores[0],null);
 });
+
+test('release checks every recipient, supports incremental publication and never sends school scores',async()=>{
+  const {isOrdinary}=await import('../scripts/school-gpa/intake.mjs');
+  const {studentCanAccessAssignment}=await import('../homework-server/assignment-audience.mjs');
+  const {mistakeRows}=await import('../homework-server/learning.mjs');
+  const {assignmentState}=await import('../homework/learning-model.js');
+  const {send,db,students,classes,rows,key,path}=await setup();
+  const issue=key+'/grades/publish';
+  const publish=targets=>send(issue,'POST',{targets});
+  const first=await send(path,'POST');
+  await assert.rejects(publish([{n:1,revision:first.revision}]),/更新/);
+  const review=async(n,raw,scores)=>{
+    const manual=await send(key+'/grades/'+n,'PATCH',{action:'manual',revision:raw.revision});
+    const items=manual.items.map((q,i)=>({...q,scores:[scores[i]],feedback:'Advice '+n,note:'Only teacher'}));
+    const confirmed=await send(key+'/grades/'+n,'PATCH',{action:'confirm',revision:manual.revision,items});
+    return {n,revision:confirmed.revision,score:999};
+  };
+  const one=await review(1,first,[1,.35,1,3.25]);
+  const doc=await openPDF(await send(key+'/copies','POST',{ids:['s1','s2']}));
+  const targets=[];
+  for(const n of [2,3]){
+    for(let i=1;i<=3;i++){
+      const {page}=await send(key+'/pages','POST',await raster(doc,(n-2)*4+i));
+      await send(key+'/pages/'+page.id,'PATCH',{revision:1,approve:true,person:students[n-1].id,index:i});
+    }
+    targets.push(await review(n,await send(key+'/grades/'+n,'POST'),n===2?[0,0,0,0]:[1,1,1,6]));
+  }
+  await doc.destroy();
+  await assert.rejects(publish([one,one]));
+  await assert.rejects(publish([one,{n:2,revision:'old'}]));
+  await assert.rejects(send(issue,'POST',{targets:[one]},{id:'s0',role:'student'}),e=>e.status===403);
+  await assert.rejects(send(issue,'POST',{targets:[one]},{id:'other',role:'teacher'}),e=>e.status===404);
+  classes[0].managed=true;classes[0].course='macro';
+  await assert.rejects(publish([one]),/学科/);
+  classes[0].course='micro';
+  const q=await db.get('test-q-0');
+  await db.put('library-question',{...q,version:q.version+1});
+  await assert.rejects(publish([one]),/更新/);
+  await db.put('library-question',q);
+  const all=kind=>[...rows.values()].filter(r=>r.kind===kind);
+  assert.equal(all('assignment').length,0);
+  const {assignmentId}=await publish([one]);
+  const a=await db.get(assignmentId);
+  assert.equal(a.courseId,'micro');assert(!isOrdinary(a));
+  assert.deepEqual(students.map(s=>studentCanAccessAssignment(a,s)),[true,false,false,false]);
+  const [s]=all('submission');
+  assert.equal(s.publishedGrade.total,5.6);
+  assert.equal(s.publishedGrade.maxPoints,9);
+  assert.equal(s.choices['3'],'AC');
+  assert.deepEqual(mistakeRows([s],[a]).map(q=>q.questionId),['2','4']);
+  assert(!JSON.stringify(s).includes('Only teacher'));
+  students[1].classIds=['other'];
+  await assert.rejects(publish(targets));
+  students[1].classIds=['a'];
+  assert.equal((await publish([one,...targets])).added,2);
+  assert.equal((await publish(targets)).added,0);
+  const full=await db.get(assignmentId),work=all('submission');
+  assert.equal(full.recipients.students.length,3);
+  assert.equal(all('assignment').length,1);
+  assert.equal(work.length,3);
+  assert.equal(mistakeRows(work,[full]).length,6);
+  assert.equal(assignmentState(full,work.filter(s=>s.studentId==='s1'),Date.now()+10).key,'done');
+  assert.deepEqual(work.map(s=>s.publishedGrade.total),[5.6,0,9]);
+  assert.deepEqual(work.map(s=>s.publishedGrade.questions[0].feedback),['Advice 1','Advice 2','Advice 3']);
+  assert((await send(key+'/grades')).list.every(r=>r.publishedAt));
+});

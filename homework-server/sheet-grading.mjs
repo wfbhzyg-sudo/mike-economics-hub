@@ -123,10 +123,10 @@ function view(record,jobs){
     if(q.reason==='批改引擎未启用')failed++;
     if(!Number.isFinite(q.score))held++;
     const scores=record.review?.[i]?.scores??q.suggestion??(q.points?q.points.map(()=>null):[q.score??null]);
-    return {...q,scores,note:record.review?.[i]?.note||''};
+    return {...q,scores,note:record.review?.[i]?.note||'',feedback:record.review?.[i]?.feedback||''};
   });
   const sum=total(items.map(q=>total(q.scores)));
-  return {items,drafted:!!record.review,revision:record.revision,final:!!record.final,sum,max:total(items.map(q=>q.max)),running,held,failed};
+  return {items,publishedAt:record.publication?.at,drafted:!!record.review,revision:record.revision,final:!!record.final,sum,max:total(items.map(q=>q.max)),running,held,failed};
 }
 
 export function reviewScores(items,rows,complete){
@@ -136,16 +136,41 @@ export function reviewScores(items,rows,complete){
     assert(r?.number===q.number&&Array.isArray(r.scores)&&r.scores.length===limits.length&&
       r.scores.every((v,k)=>v===null?!complete:Number.isFinite(v)&&v>=0&&v<=limits[k]&&Math.abs(v*100-Math.round(v*100))<1e-6),
       '请核对第 '+q.number+' 题的得分和满分');
-    return {number:q.number,scores:r.scores,note:boundedText(r.note||'',500,'复核备注')};
+    return {number:q.number,scores:r.scores,note:boundedText(r.note||'',500,'复核备注'),feedback:boundedText(r.feedback||'',500,'学生反馈')};
   });
 }
 
-export async function gradeRoutes({db,files,user,req,method,respond,body,rate,batch,read,members,layout,canTeach,n}){
+export async function gradeRoutes({db,files,user,req,method,respond,body,rate,batch,read,members,layout,canTeach,group,n}){
   assert(batch.registered&&layout?.spec.links,'旧卷无可信评分依据，请使用题库导出的新版答题纸',409);
   const roster=await members(batch.classId);
   const seen=new Map();
   for(const page of batch.pages)if(page.approved)seen.set(page.student,(seen.get(page.student)||0)+1);
   const complete=batch.people.filter(p=>roster.has(p.id)&&seen.get(p.id)===batch.map.pages.length);
+  if(n==='publish'&&method==='POST'){
+    rate(req,'sheet-publish',60,user.id);
+    const targets=(await body(req,64000))?.targets;
+    assert(Array.isArray(targets)&&targets.length>0&&targets.length<=complete.length&&
+      new Set(targets.map(t=>t?.n)).size===targets.length,'请刷新后核对发布名单',409);
+    const ids=targets.map(t=>{
+      const person=complete.find(p=>p.n===t?.n);
+      check(person&&typeof t.revision==='string');
+      return person.id;
+    });
+    const {publishReviewed}=await import('./sheet-publication.mjs');
+    const result=await db.tx(async c=>{
+      const b=await read(c);
+      const rows=await db.getMany(ids.map(v=>recordId(b,v)),c,'sheet-grade');
+      const records=ids.map((v,i)=>{
+        const row=rows.find(r=>r.student===v),parts=confirmedSlices(b,v);
+        check(row?.final&&row.owner===user.id&&row.batch===b.id&&row.revision===targets[i].revision&&
+          parts.length&&row.source===stamp(parts));
+        row.review=reviewScores(row.items,row.review,true);
+        return row;
+      });
+      return publishReviewed({db,c,batch:b,records,roster,user,spec:layout.spec,canTeach,group});
+    },batch.id);
+    return respond(result);
+  }
   if(!n&&method==='GET'){
     const records=await db.getMany(complete.map(p=>recordId(batch,p.id)),undefined,'sheet-grade');
     const jobs=await tasks(db,records);
@@ -176,7 +201,7 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
     const b=await read(c);
     check(stamp(confirmedSlices(b,student))===stamp(slices));
     const current=await db.get(key,c);
-    check(current?.revision===record?.revision);
+    check(current?.revision===record?.revision&&!current?.publication);
     return b;
   };
   if(method==='POST'){
@@ -197,6 +222,7 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
     return reply(next);
   }
   assert(method==='PATCH'&&record,'未找到批阅记录',404);
+  assert(!record.publication,'成绩已发布，请从作业批阅中复核',409);
   check(record.revision===input.revision);
   await db.tx(async c=>{
     const b=await verify(c);

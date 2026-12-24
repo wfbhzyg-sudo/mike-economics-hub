@@ -61,8 +61,8 @@ for(const engine of ['chromium','webkit']){
         await r.fulfill(Buffer.isBuffer(result)?{body:result,contentType:path.endsWith('copies')?'application/pdf':'image/jpeg'}:{json:result});
       }catch(e){console.log('api error',e.message);await r.fulfill({status:e.status||500,json:{error:e.message}});}
     });
-    await p.goto(base+'/teacher/#bank');
-    await $('[data-bank-papers]').click();await $('.bank-papers-dialog [data-scans]').click();
+    await p.goto(base+'/teacher/#work/assignments');
+    await $('[data-scans]:visible').click();
     await ui('[name=group]').selectOption('a');await check();
     if(mobile)for(const w of [320,375,width]){
       await p.setViewportSize({width:w,height});await check();
@@ -86,7 +86,8 @@ for(const engine of ['chromium','webkit']){
     await ui('[data-all]').click();await ready();
     await ui('[data-person]').click();await ready();
     await check();await shot('grade');
-    await ui('[data-point]').fill('1');await ui('textarea').fill('人工核对通过');
+    await ui('[data-point]').fill('1');await ui('[data-note]').fill('人工核对通过');
+    await ui('[data-feedback]').fill('请重读题干');
     await ui('[data-after]').click();await ready();
     await ui('.sg-proof button').click();
     assert(await ui('.sg-proof').evaluate(e=>e.classList.contains('sg-large')));
@@ -118,15 +119,25 @@ for(const engine of ['chromium','webkit']){
     assert.match(await ui('.sg-total').innerText(),/6 \/ 9/);
     await ui('[data-reopen]').click();await ready();
     await ui('.sg-pick').selectOption('0');await ready();
-    assert.equal(await ui('textarea').inputValue(),'人工核对通过');
+    assert.equal(await ui('[data-note]').inputValue(),'人工核对通过');
     await ui('[data-point]').fill('0');await ui('[data-confirm]').click();await ready();
+    assert.equal(await ui('[data-feedback]').inputValue(),'请重读题干');
+    await ui('[data-publish]').click();
+    await $('dialog[open] button[value=accept]').waitFor();
+    await p.keyboard.press('Escape');await ready();
     await ui('[data-list]').click();await ready();
     assert.match(await ui('.sg-list').innerText(),/5 \/ 9/);
+    await ui('[data-publish-all]').click();
+    await $('dialog[open] button[value=accept]').click();await ready();await check();
+    await ui('.sg-list article span').filter({hasText:'已发布'}).first().waitFor();
+    await shot('issued');
+    await ui('[data-person]').click();await ready();
+    assert.equal(await ui('[data-reopen],[data-publish]').count(),0);
+    await ui('[data-list]').click();await ready();
     await ui('[data-back]').click();await ready();await check();
-    await ui('[data-remove-batch]').click();
-    await $('dialog[open] button[value=accept]').click();
-    await ready();
-    assert.equal(images.size,0);
+    assert(await ui('[data-remove-batch]').isHidden());
+    const previous=images.size;
+    await ui('[data-home]').click();await ready();
     // Exercise the actual browser PDF.js attachment API, not the server's copy.
     await ui('[name=group]').selectOption('a');
     await ui('[name=paper]').selectOption('old');
@@ -134,10 +145,10 @@ for(const engine of ['chromium','webkit']){
     await ui('form button').click();await ready();
     await ui('[data-upload]').waitFor();
     await file('[data-upload]','student0.pdf','application/pdf',original);
-    assert.equal(images.size,3);
+    assert.equal(images.size,previous+3);
     assert.equal(await ui('[data-student]').inputValue(),'s0');
     await ui('[data-close]').click();
-    await $('.bank-papers-dialog [data-scans]').waitFor();
+    await $('[data-scans]:visible').waitFor();
     assert.deepEqual(errors,[]);
     console.log('OK',engine,width,times);
   }catch(e){

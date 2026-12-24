@@ -40,7 +40,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
  const classes=data.classes||a.classIds.map(id=>({id,name:state.classes.find(c=>classKey(c.id)===classKey(id))?.name||'历史班级'}));if(classId)classId=classes.find(c=>classKey(c.id)===classKey(classId))?.id||'';
  const canReview=a.published&&(!offline||a.offlineEdition||a.supportsCorrectionReview);
  const embedded=document.documentElement.dataset.teacherWorkspace==='true';
- const entry=a.published&&((a.hasRubric??a.rubric?.length)||data.rows.some(r=>r.sheet?.questions?.length));
+ const entry=!a.sheetPublication&&a.published&&((a.hasRubric??a.rubric?.length)||data.rows.some(r=>r.sheet?.questions?.length));
  const students=`${classes.length>1?`<label class="roster-class-label">查看班级 <select id="roster-class" aria-label="筛选班级"><option value="">全部班级</option>${classes.map(c=>`<option value="${h(c.id)}">${h(c.name)}</option>`).join('')}</select></label>`:''}<div class="roster-toolbar">${assignmentFilters(filters,offline?'录分状态':'提交状态',filter,'roster-filter')}<div class="roster-search"><input id="roster-search" type="search" placeholder="搜索姓名或账号" aria-label="搜索姓名或账号"></div></div><p class="sr-only" id="roster-count" role="status"></p><div id="roster-rows" ${offline?"":"data-work-scroll"}></div><div id="paper-entry-rows" hidden></div>`;
  const tabs=[
    {key:'submissions',label:offline?'学生成绩':'学生提交',panel:'students',content:students},
@@ -49,9 +49,9 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
    {key:'chapters',label:'复习章节'},
    ...(canReview&&embedded?[{key:'corrections',label:'订正验收'}]:[])
  ];
- const meta=[courseLabel(assignmentCourse(a,classes)),offline?'线下录分':['mcq','mixed'].includes(a.format)?'在线题纸':'附件上传',
-   classes.map(c=>c.name).join(' · '),opensLater?'尚未开放，'+date(a.opensAt)+' 开始':'',a.dueAt?'截止 '+date(a.dueAt):''];
- const actions=link('edit/'+id,'编辑作业','secondary')+(['mcq','mixed'].includes(a.format)?link('mcq-analysis/'+id,'逐题分析','secondary'):'' )+(a.published&&classes.length&&(a.hasQuestions??a.questions?.length)?'<button type="button" class="secondary" data-discussion-admin>同伴思路记录</button>':'');
+ const meta=[courseLabel(assignmentCourse(a,classes)),a.sheetPublication?'纸笔收卷':offline?'线下录分':['mcq','mixed'].includes(a.format)?'在线题纸':'附件上传',
+   classes.map(c=>c.name).join(' · '),opensLater?'尚未开放，'+date(a.opensAt)+' 开始':'',a.dueAt?(a.sheetPublication?'首次发布 ':'截止 ')+date(a.dueAt):''];
+ const actions=(a.sheetPublication?(embedded?'<button type="button" class="secondary" data-scans data-batch="'+h(a.sheetBatchKey)+'">查看收卷</button>':''):link('edit/'+id,'编辑作业','secondary'))+(['mcq','mixed'].includes(a.format)?link('mcq-analysis/'+id,'逐题分析','secondary'):'' )+(a.published&&classes.length&&(a.hasQuestions??a.questions?.length)?'<button type="button" class="secondary" data-discussion-admin>同伴思路记录</button>':'');
  main.innerHTML='<section class="paper roster-paper assignment-detail">'+detailShell({
    h,head,title:a.title,meta,back:backLink,actions,tabs
  })+'</section>';
@@ -158,7 +158,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
   $('#roster-rows').hidden=tab==='entry';$('#paper-entry-rows').hidden=tab!=='entry';
   if(tab==='entry'){if(entryGrid)entryGrid.render($('#paper-entry-rows'),rows,rosterRows);else $('#paper-entry-rows').textContent='正在读取作答…';return;}
   if(grid){grid.render($('#roster-rows'),rows,data.rows);return;}
-  const showDeadlines=a.published&&!offline;
+  const showDeadlines=a.published&&!offline&&!a.sheetPublication;
   $('#roster-rows').classList.toggle('has-deadlines',showDeadlines);
   function submissionTag({state}){
     if(offline){

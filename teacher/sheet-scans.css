@@ -157,3 +157,7 @@ body dialog#sheet-review .sr-root select:not([multiple]):not([size]) {min-height
 .sg-proof>button {position:sticky;top:0;left:0;display:block;margin:0 0 8px auto;}
 .sg-proof.sg-large {overflow:auto;}
 .sg-proof.sg-large canvas {max-width:none;}
+
+.sg-fields label.sg-comment {display:grid;gap:6px;min-width:0;}
+.sg-fields .sg-comment textarea {resize:vertical;min-width:0;}
+.sg-desk [data-publish],.sg-desk [data-publish-all] {white-space:nowrap;}

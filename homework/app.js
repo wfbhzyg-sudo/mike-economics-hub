@@ -878,14 +878,14 @@ async function resultPage(id,focusId,receipt) {
    const label=q?.knowledge||(!images.length?q?.prompt?.slice(0,85):'');
    const appeal=(s.reviewRequests||[]).some(r=>r.questionId===row.id&&r.status==='open')?'<p class="status-line">已申请复核，当前成绩会保留到老师处理完成。</p>':`<form data-appeal="${h(row.id)}" class="stack">${area('需要老师核对什么','reason','','required maxlength="1500" placeholder="说明需要核对的步骤…"')}<p class="form-error" role="alert"></p><button class="secondary" type="submit">申请复核</button></form>`;
    return `<details class="result-question recap-question" id="recap-question-${index+1}" data-review-id="${h(row.id)}" data-loss="${hasLoss(row)}" data-correct="${row.score>=row.maxPoints}" ${opened.has(String(row.id))?'open':''}>
-    <summary><span class="recap-number">第 ${index+1} 题</span>${label?`<span class="recap-label">${h(label)}</span>`:''}${resultBadge({...row,choice:q?.type==='choice',unanswered:q?.type==='choice'&&!picked})}</summary>
+    <summary><span class="recap-number">第 ${index+1} 题</span>${label?`<span class="recap-label">${h(label)}</span>`:''}${resultBadge({...row,choice:q?.type==='choice',unanswered:!g.sheetReviewed&&q?.type==='choice'&&!picked})}</summary>
     <div class="question-detail recap-detail">
      ${hasOriginal?`<div class="recap-paper"><div class="recap-paper-head"><strong>原题</strong><div class="recap-toolbar"><div data-recap-mark></div>${images.length?'<button type="button" data-recap-zoom aria-pressed="false">放大</button>':''}</div></div>
       <div class="result-original">${q?.prompt?`<p class="instructions">${h(q.prompt)}</p>`:''}${images.map((file,i)=>`<img loading="lazy" decoding="async" src="/api/homework/files/${encodeURIComponent(file)}" alt="第 ${index+1} 题原题片段 ${i+1}，共 ${images.length} 个">`).join('')}${!images.length?options.map(o=>`<p>${h(o.label)}. ${h(o.text)}</p>`).join(''):''}</div></div>`:''}
-     ${q?.type==='choice'?`<div class="recap-answers"><div><span>我的作答</span><strong>${h(picked||'未作答')}</strong></div>${answer?`<div><span>参考答案</span><strong>${h(answer)}</strong></div>`:''}</div>`:''}
+     ${q?.type==='choice'?`<div class="recap-answers"><div><span>我的作答</span><strong>${h(picked||(g.sheetReviewed?'未识别到明确填涂':'未作答'))}</strong></div>${answer?`<div><span>参考答案</span><strong>${h(answer)}</strong></div>`:''}</div>`:''}
      ${response?`<div class="original-response"><strong>我的作答</strong>${response.text?`<p class="instructions">${h(response.text)}</p>`:''}${fileMarkup(response.files||[])}</div>`:''}
      ${s.offlineEvidence&&q?.type==='short'?`<div class="recap-feedback"><strong>参考答案</strong><p class="instructions">${h(q.referenceAnswer||'待核对')}</p>${!response?.text&&!response?.files?.length?'<p class="hint">原表未提供作答原文。</p>':''}</div>`:''}
-     ${s.offlineEvidence&&row.pointResults?.length?`<div class="recap-feedback"><strong>原卷分项得分</strong><p>${row.pointResults.map(p=>`(${h(p.id)}) ${h(p.earned)} / ${h(p.maxPoints)}`).join(' · ')}</p></div>`:''}
+     ${(s.offlineEvidence||g.sheetReviewed)&&row.pointResults?.length?`<div class="recap-feedback"><strong>原卷分项得分</strong><p>${row.pointResults.map(p=>`(${h(p.id)}) ${h(p.earned)} / ${h(p.maxPoints)}`).join(' · ')}</p></div>`:''}
      ${row.feedback?`<div class="recap-feedback"><strong>教师反馈</strong><p class="instructions">${h(row.feedback)}</p></div>`:''}
      <div class="recap-actions"><div data-recap-lesson></div><div data-recap-study></div>${row.evidence?`<button type="button" class="text-button" data-recap-evidence aria-expanded="false" aria-controls="recap-evidence-${index+1}">历史作答依据</button>`:''}<button type="button" class="text-button" data-recap-appeal>申请复核</button>
      <dialog class="ui-decision recap-appeal-dialog" aria-label="申请评分复核"><div><button type="button" data-close-recap-appeal>关闭</button>${appeal}</div></dialog>
@@ -918,7 +918,14 @@ async function resultPage(id,focusId,receipt) {
     score.after(status);
   }
  }
- if(g&&!s.offlineEvidence){
+ if(g?.sheetReviewed){
+   main.querySelector('.result-layout').style.gridTemplateColumns='minmax(0,1fr)';
+   main.querySelector('.submission-receipt')?.remove();
+   const header=main.querySelector('.submission-confirmation');
+   header.querySelector('strong').textContent='答题纸 · 教师已复核';
+   header.querySelector('p').textContent=date(g.publishedAt)+' · '+g.questions.length+' 道题';
+ }
+ if(g&&!s.offlineEvidence&&!g.sheetReviewed){
   const receipt=main.querySelector('.submission-receipt'),confirmation=main.querySelector('.submission-confirmation');
   if(receipt&&confirmation){
     const folded=document.createElement('details');

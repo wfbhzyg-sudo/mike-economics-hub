@@ -107,6 +107,9 @@ const server = createServer(async (request, response) => {
       "/brochure/media/macro-v1-640-dba44291.webp": "assets/macro-v1-640-dba44291.webp",
       "/brochure/media/scene-mobile-1db46873.webp": "assets/scene-mobile-1db46873.webp",
       "/brochure/media/econ-quest-logo-816e8870.webp": "assets/econ-quest-logo-816e8870.webp",
+      "/brochure/media/wood-plaque-15081fcd.webp": "assets/wood-plaque-15081fcd.webp",
+      "/brochure/media/teachers-34cadd1a.webp": "assets/teachers-34cadd1a.webp",
+      "/brochure/media/quest-display-20261108.woff2": "assets/quest-display-20261108.woff2",
       "/brochure/media/nebs-competition-578851f6.webp": "assets/nebs-competition-578851f6.webp",
     };
     const relative = Object.hasOwn(brochureMedia, pathname)
