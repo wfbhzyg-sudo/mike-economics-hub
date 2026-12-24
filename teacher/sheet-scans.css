@@ -25,9 +25,13 @@ body dialog#sheet-review .sr-root select:not([multiple]):not([size]) {min-height
 .sr-body {flex:1;overflow:auto;overscroll-behavior:contain;}
 .sr-start {margin:0 auto;width:min(100%,760px);padding:20px;display:grid;gap:12px;}
 .sr-start form {display:grid;gap:12px;padding:16px;border-radius:12px;background:#f1f5f6;margin-bottom:10px;}
+/* Keep WebKit's native selected-value overflow within its own control. */
+.sr-root select {max-width:100%;text-overflow:ellipsis;overflow:hidden;}
 .sr-start label,.sr-check label {display:grid;gap:4px;font-weight:500;}
+.sr-start [data-code] {float:right;font:13px/1.6 ui-monospace,monospace;color:#405e70;}
 .sr-root .sr-batch {display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:14px;}
 .sr-batch span,.sr-batch small {white-space:normal;overflow-wrap:anywhere;}
+.sr-batch b {flex:none;}
 .sr-batch small {display:block;font-weight:400;color:#516975;}
 .sr-tools {justify-content:flex-start;}
 .sr-tools [data-remove-batch] {margin-left:auto;}

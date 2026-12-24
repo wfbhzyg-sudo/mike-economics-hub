@@ -57,12 +57,17 @@ for(const engine of ['chromium','webkit']){
       const data=req.headers()['content-type']==='image/jpeg'?req.postDataBuffer():req.postDataJSON()||{};
       try{
         const result=await send(path,req.method(),data,teacher,req.headers());
+        if(result?.layouts)result.layouts[0].title='收卷验收 · 逐点复核 · 第三次练习含选择题和计算题';
         await r.fulfill(Buffer.isBuffer(result)?{body:result,contentType:path.endsWith('copies')?'application/pdf':'image/jpeg'}:{json:result});
       }catch(e){console.log('api error',e.message);await r.fulfill({status:e.status||500,json:{error:e.message}});}
     });
     await p.goto(base+'/teacher/#bank');
     await $('[data-bank-papers]').click();await $('.bank-papers-dialog [data-scans]').click();
     await ui('[name=group]').selectOption('a');await check();
+    if(mobile)for(const w of [320,375,width]){
+      await p.setViewportSize({width:w,height});await check();
+      assert.equal(await ui('[data-code]').textContent(),await ui('[name=paper]').inputValue());
+    }
     await ui('form button').click();await ready();
     await ui('[data-copies]').click();
     await check();

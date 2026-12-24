@@ -66,7 +66,7 @@ export function openScans(trigger,csrf){
     body.innerHTML=`<div class="sr-start">
       <h3>新建收卷批次</h3>
       <form><label>班级<select name="group" required>${option('','请选择班级')}${classes.map(c=>option(c.id,c.name)).join('')}</select></label>
-      <label>试卷<select name="paper">${layouts.map(l=>option(l.code,l.title+' · '+l.count+' 页 · '+l.code)).join('')}${option('old','导入原始答题纸 PDF')}</select></label>
+      <label><span>试卷<small data-code></small></span><select name="paper">${layouts.map(l=>option(l.code,l.title+' · '+l.count+' 页 · '+l.code)).join('')}${option('old','导入原始答题纸 PDF')}</select></label>
       <label data-old ${layouts.length?'hidden':''}>原始学生卷或答题纸<input type="file" accept="application/pdf,.pdf"></label>
       <button class="sr-primary" type="submit">创建批次</button></form>
       <h3>最近批次</h3>
@@ -74,7 +74,12 @@ export function openScans(trigger,csrf){
     </div>`;
     const form=$('form'),f=form.elements;
     body.scrollTop=0;
-    f.paper.onchange=()=>{$('[data-old]').hidden=f.paper.value!=='old';};
+    f.paper.onchange=()=>{
+      const old=f.paper.value==='old';
+      $('[data-old]').hidden=!old;
+      $('[data-code]').textContent=old?'':f.paper.value;
+    };
+    f.paper.onchange();
     form.onsubmit=e=>{
       e.preventDefault();
       run(async()=>{
