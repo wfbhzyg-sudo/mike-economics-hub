@@ -114,11 +114,9 @@ const server = createServer(async (request, response) => {
     };
     const relative = Object.hasOwn(brochureMedia, pathname)
       ? brochureMedia[pathname]
-      : ["/brochure", "/brochure/"].includes(pathname)
+      : ["/brochure", "/brochure/", "/login", "/login/", "/login.html", "/desk-login.html"].includes(pathname)
         ? "brochure/index.html"
-        : ["/login", "/login/"].includes(pathname)
-          ? "login.html"
-          : ["/homeroom","/homeroom/"].includes(pathname) ? "assets/homeroom/index.html" :
+        : ["/homeroom","/homeroom/"].includes(pathname) ? "assets/homeroom/index.html" :
       pathname === "/"
         ? "index.html"
         : ["/homework", "/homework/"].includes(pathname)

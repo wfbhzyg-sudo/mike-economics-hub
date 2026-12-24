@@ -83,7 +83,7 @@ test('dynamic scan: every served HTML shell in the repository (including any fut
     return true;
   });
 
-  assert.ok(htmlFiles.length >= 15, `Expected at least 15 served HTML files, found ${htmlFiles.length}`);
+  assert.ok(htmlFiles.length >= 12, `Expected at least 12 served HTML files, found ${htmlFiles.length}`);
   for (const rel of htmlFiles) {
     const html = await readFile(join(root, rel), 'utf8');
     if (rel === 'brochure/index.html') {
@@ -113,8 +113,8 @@ test('full Docker Stage 1 + Stage 2 build pipeline automatically minifies & mang
 
   for (const p of [
     'homework', 'teacher', 'assets', 'demo', 'scripts', 'auth',
-    'companion.js', 'companion.css', 'apps.js', 'hub.js', 'motion.js', 'login.js', 'portal-nav.js',
-    'artwork.css', 'hub.css', 'premium.css', 'mobile.css', 'courses.css', 'floating.css', 'login.css',
+    'companion.js', 'companion.css', 'apps.js', 'hub.js', 'motion.js', 'portal-nav.js',
+    'artwork.css', 'hub.css', 'premium.css', 'mobile.css', 'courses.css', 'floating.css',
   ]) {
     await cp(join(root, p), join(dir, p), {recursive: true});
   }

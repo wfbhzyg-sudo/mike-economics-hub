@@ -10,7 +10,7 @@ if(params.get('from') === 'brochure'){
     if(ref && ref.origin === location.origin && ref.pathname === '/') backHref = '/';
   }catch{}
   if(primary){ primary.href = backHref; primary.textContent = '返回产品介绍'; }
-  if(secondary){ secondary.href = '/login'; secondary.textContent = '账号登录'; }
+  if(secondary){ secondary.href = '/?login=1'; secondary.textContent = '账号登录'; }
 }
 const preferredRole = params.get('role');
 if(preferredRole === 'student' || preferredRole === 'teacher'){

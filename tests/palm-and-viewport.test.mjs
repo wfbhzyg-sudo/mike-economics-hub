@@ -207,7 +207,7 @@ test('computeSafeViewport eliminates phantom half-screen gaps on Bluetooth keybo
 
 test('HTML viewports use resizes-visual and FRQ CSS blocks whole-page selection on notebook surfaces', async () => {
   const root = new URL('../', import.meta.url);
-  for (const file of ['homework/index.html', 'teacher/index.html', 'desk.html', 'desk-login.html']) {
+  for (const file of ['homework/index.html', 'teacher/index.html', 'desk.html']) {
     const html = await readFile(new URL(file, root), 'utf8');
     assert.match(html, /interactive-widget=resizes-visual/, file + ' must use interactive-widget=resizes-visual');
     assert.doesNotMatch(html, /interactive-widget=resizes-content/, file + ' must not use interactive-widget=resizes-content');

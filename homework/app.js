@@ -1260,6 +1260,7 @@ async function devicePage() {
 async function logout(){
   await post("logout");
   state.user=null;
+  if(document.documentElement.dataset.unified==='true'){document.documentElement.style.visibility='hidden';location.replace('/');return;}
   location.hash="login";
   showLogin();
 }
