@@ -412,6 +412,49 @@ const {server, submissions, reset} = createTestServer();
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
+async function verifyChoicePinch(page) {
+  const paper=page.locator('.uw-stem-pane .question-paper');
+  await paper.locator('img').first().evaluate(img=>img.decode());
+  const result=await paper.evaluate(p=>{
+    const img=p.querySelector('img'),bounds=img.getBoundingClientRect();
+    const fixed=()=>['.uw-answer-pane','#mcq-next','[data-choice="A"]'].map(s=>{
+      const {x,y,width,height}=document.querySelector(s).getBoundingClientRect();
+      return [x,y,width,height];
+    });
+    const before=fixed(),r=p.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+24;
+    const send=(type,d,dx=0)=>{
+      const event=new Event(type,{bubbles:true,cancelable:true});
+      const touches=d?[-1,1].map((k,i)=>({identifier:i,target:img,clientX:cx+dx+k*d,clientY:cy})):[];
+      Object.defineProperty(event,'touches',{value:touches});
+      img.dispatchEvent(event);
+    };
+    send('touchstart',30);send('touchmove',60);
+    const x=p.scrollLeft;
+    send('touchmove',60,-20);send('touchend',0);
+    return {before,after:fixed(),ratio:img.getBoundingClientRect().width/bounds.width,
+      zoom:visualViewport.scale,dx:p.scrollLeft-x,left:p.scrollLeft};
+  });
+  assert.equal(result.zoom,1);
+  assert.deepEqual(result.after,result.before);
+  assert.ok(Math.abs(result.ratio-2)<.02);
+  assert.ok(Math.abs(result.dx-20)<2,JSON.stringify(result));
+  await page.locator('[data-strike="B"]').click();
+  assert.equal(await page.locator('[data-strike="B"]').getAttribute('aria-pressed'),'true');
+  await page.locator('[data-choice="A"]').click();
+  await page.locator('#mcq-next').click();
+  await page.locator('.uw-frq-desk [data-ink]').waitFor();
+  assert.equal(await paper.getAttribute('data-stem-scale'),'1');
+  await page.locator('#mcq-prev').click();
+  await paper.locator('img').first().evaluate(img=>img.decode());
+  assert.equal(await paper.getAttribute('data-stem-scale'),'2');
+  assert.ok(Math.abs(await paper.evaluate(p=>p.scrollLeft)-result.left)<2);
+  assert.equal(await page.locator('[data-choice="A"]').getAttribute('aria-checked'),'true');
+  assert.equal(await page.locator('[data-strike="B"]').getAttribute('aria-pressed'),'true');
+  await page.locator('[data-strike="B"]').click();
+  await paper.evaluate(p=>p.closest('.uw-stem-card').querySelector('#mcq-zoom').click());
+  assert.equal(await paper.getAttribute('data-stem-scale'),'1');
+}
+
 async function verifyViewport({engineName, browserType, launchOptions, viewport, hasTouch, testExamProctor}) {
   reset();
   const browser = await browserType.launch(launchOptions);
@@ -467,6 +510,7 @@ async function verifyViewport({engineName, browserType, launchOptions, viewport,
       await page.mouse.up();
     }
 
+    if(hasTouch)await verifyChoicePinch(page);
     // Measure Q1 (Choice) outer zones
     const z1 = await measureOuterZones(page);
     assert.equal(z1.questionType, 'choice');
