@@ -766,6 +766,8 @@ async function handle({req,res,route,method,user,json,availableClasses,available
      const {printPlan}=await import('./print-plan.mjs');
      paper.title=paper.title.replace(/[\x00-\x1f]/g,' ');
      paper.print=printPlan(b.print,questions,[...units.values()],paper.title);
+     // Keep version links on the teacher side. Only opaque refs go into PDFs.
+     paper.print.links=questions.map((q,i)=>({ref:paper.print.rows[i].ref,id:q.libraryQuestionId,version:q.libraryVersion}));
      const teacherCopy=paper.print.format==='teacher';
      // Bank OCR may contain search-only annotations. Print the verified stem slices.
      const printable=questions.map(q=>({

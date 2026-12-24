@@ -396,7 +396,10 @@ export async function createHomework({externalAuth} = {}) {
       assert(waitingPapers.length < 48,'同时导出的试卷较多，请稍后再试',503);
       const pending = buildPaper(async () => {
         const {questionPaperPDF}=await import('./question-paper.mjs');
-        return questionPaperPDF({paper,questions,answerKey,readAnswerAttachment:async id => {
+        return questionPaperPDF({paper,questions,answerKey,onResponseMap:async map=>{
+          const {rememberLayout}=await import('./sheet-scans.mjs');
+          await rememberLayout(db,user,paper.print,map);
+        },readAnswerAttachment:async id => {
           const f=await db.get(id);
           assert(f?.purpose==='answer' && f.owner===user.id,'参考答案附件无法读取，请检查原件',422);
           return {mime:f.mime,bytes:Buffer.from(await (await files.read(f)).transformToByteArray())};
@@ -534,6 +537,11 @@ export async function createHomework({externalAuth} = {}) {
         );
       const teacher = () =>
         requireTeacher(user);
+      if(route[0]==='sheet-scans'){
+        teacher();
+        const {scanRoutes}=await import('./sheet-scans.mjs');
+        return await scanRoutes({db,files,user,req,res,route,url,method,respond,body,rate,availableClasses,availableStudents});
+      }
       if(route[0]==='course-attribution'){
         teacher();assert(externalAuth,'需要统一账号',403);
         const {courseAttribution}=await import('./course-attribution.mjs');

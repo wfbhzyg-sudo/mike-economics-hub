@@ -54,6 +54,10 @@ function client() {
       if (data.csrf) csrf = data.csrf;
       return data;
     },
+    async scanRequest(path,method,body,type='application/json'){
+      return fetch(base+path,{method,headers:{Cookie:cookie,'X-CSRF-Token':csrf,'Content-Type':type},
+        body:body===undefined?undefined:type==='application/json'?JSON.stringify(body):body});
+    },
     async range(file,expected,query=''){
       const r=await fetch(base+'files/'+file.id+query,{headers:{Cookie:cookie,Range:'bytes=0-1023'}});
       assert.equal(r.status,expected);
@@ -153,6 +157,42 @@ try {
   await student.request("assignment-defaults","GET",undefined,403);
   assert.equal((await teacher.request("assignment-defaults")).weekly,false);
   const actor = (await teacher.request("me")).user;
+  {
+    const {unit,sample,request}=await import('./fixtures/print-bank.mjs');
+    const {openPDF}=await import('../homework-server/pdf-pages.mjs');
+    const {raster}=await import('./fixtures/scan-bank.mjs');
+    for(const [kind,row] of [['library-unit',{...unit,owner:actor.id}],['library-question',sample[0]]])
+      await pool.query('INSERT INTO '+schema+'.records(id,kind,data) VALUES ($1,$2,$3)',[row.id,kind,row]);
+    const pdf=await teacher.scanRequest('library/print-pdf','POST',request('sheets',[sample[0]]));
+    assert.equal(pdf.status,200);
+    const {layouts}=await teacher.request('sheet-scans');
+    assert.equal(layouts.length,1);
+    const key=crypto.randomUUID(),path='sheet-scans/'+key;
+    const create={code:layouts[0].code,classId:cls.id,key};
+    await student.request('sheet-scans','GET',undefined,403);
+    await teacher.request('sheet-scans','POST',create,403,{'X-CSRF-Token':''});
+    await teacher.request('sheet-scans','POST',create);
+    const b=(await teacher.request(path)).batch;assert.equal(b.people.length,1);
+    const ids=[b.people[0].id];
+    const paper=await teacher.scanRequest(path+'/copies','POST',{ids});
+    assert.equal(paper.status,200);
+    const doc=await openPDF(Buffer.from(await paper.arrayBuffer()));
+    const jpeg=await raster(doc,1,90);await doc.destroy();
+    const upload=await teacher.scanRequest(path+'/pages','POST',jpeg,'image/jpeg');
+    assert.equal(upload.status,200);
+    const {page}=await upload.json();assert.equal(page.person,ids[0]);
+    const url=path+'/pages/'+page.id;
+    assert.equal((await student.scanRequest(url,'GET')).status,403);
+    assert.equal((await student.scanRequest('files/'+page.id,'GET')).status,404);
+    assert.equal((await teacher.scanRequest(url,'GET')).status,200);
+    await teacher.request(url,'PATCH',{revision:1,approve:true,index:1,person:ids[0]});
+    const after=(await teacher.request(path)).batch;
+    assert.equal(after.pages[0].approved,true);
+    await teacher.request(path,'DELETE',{version:after.version});
+    await teacher.request(path,'GET',undefined,404);
+    await pool.query('DELETE FROM '+schema+'.records WHERE kind=ANY($1)',[['library-unit','library-question','sheet-layout','sheet-layout-header']]);
+    check('Private scan intake, typed print layout, CSRF, rotation, approval and cleanup',()=>assert.equal((after.pages).length,1));
+  }
   const pref = {id:"weekly-homework:"+actor.id,enabled:true};
   await pool.query(`INSERT INTO ${schema}.records(id,kind,data) VALUES ($1,'weekly-homework',$2)`,[pref.id,pref]);
   const weekly=(await teacher.request("assignment-defaults")).weekly;
