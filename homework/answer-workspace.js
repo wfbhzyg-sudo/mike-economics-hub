@@ -26,7 +26,7 @@ import {mountInk} from './ink.js';
 
 // Keep the image, its highlights and any question text in one coordinate system.
 // The paper is the only scroll container. Single-finger scrolling stays native.
-function bindStemZoom(paper, button, initial, changed) {
+function bindStemZoom(paper, button, view, changed, marker) {
   const content = document.createElement('div');
   content.className = 'stem-zoom-content';
   content.style.transformOrigin = '0 0';
@@ -34,7 +34,7 @@ function bindStemZoom(paper, button, initial, changed) {
   paper.append(content);
   paper.classList.remove('zoom');
   paper.style.touchAction = 'pan-x pan-y';
-  let scale = 1, pinch = null;
+  let scale = 1, pinch = null, gesture = null, contacts = 0;
   function apply(next) {
     scale = Math.max(1, Math.min(4, next));
     content.style.transform = scale === 1 ? '' : 'scale(' + scale + ')';
@@ -56,7 +56,10 @@ function bindStemZoom(paper, button, initial, changed) {
     paper.scrollLeft = start.left + start.x * scale - x;
     paper.scrollTop = start.top + start.y * scale - y;
   }
-  apply(initial || 1);
+  apply(view.stemScale || (view.zoom ? 1.8 : 1));
+  // Restore after the transform creates scrollable space, even for cached images.
+  paper.scrollLeft = view.x || 0;
+  paper.scrollTop = view.y || 0;
   button.onclick = () => {
     const r = paper.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     zoomAt(anchor(x,y), scale > 1 ? 1 : 1.8, x, y);
@@ -65,32 +68,51 @@ function bindStemZoom(paper, button, initial, changed) {
   function pair(event) {
     if (event.touches.length !== 2) return null;
     const [a, b] = event.touches;
-    if (!paper.contains(a.target) || !paper.contains(b.target)) return null;
+    if ([a,b].some(t=>t.touchType==='stylus'||!paper.contains(t.target))) return null;
     return {x:(a.clientX+b.clientX)/2, y:(a.clientY+b.clientY)/2,
       distance:Math.max(8,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
   }
-  function finish() {
+  function finish(event) {
+    contacts = event?.touches?.length || 0;
+    if (contacts < 2) gesture = null;
     if (!pinch) return;
     pinch = null;
     changed();
   }
   paper.addEventListener('touchstart', event => {
     const p = pair(event);
-    if (!p) return finish();
+    if (!p) return finish(event);
     if (event.cancelable) event.preventDefault();
+    contacts = 2;
     pinch = {...anchor(p.x,p.y), distance:p.distance};
     // Cancel the transient first-finger highlight before it can become a mark.
-    paper.querySelector('.mark-layer.active')?.dispatchEvent(new Event('pointercancel'));
+    marker.cancelTouch();
   }, {passive:false});
   paper.addEventListener('touchmove', event => {
     if (!pinch) return;
     const p = pair(event);
-    if (!p) return finish();
+    if (!p) return finish(event);
     if (event.cancelable) event.preventDefault();
+    pinch.moved = true;
     zoomAt(pinch, pinch.scale * p.distance / pinch.distance, p.x, p.y);
   }, {passive:false});
   paper.addEventListener('touchend', finish);
   paper.addEventListener('touchcancel', finish);
+  // Safari can send scale changes without delivering the touch moves.
+  paper.addEventListener('gesturestart', event => {
+    if (event.cancelable) event.preventDefault();
+    const r = paper.getBoundingClientRect();
+    const x = event.clientX >= r.left && event.clientX <= r.right ? event.clientX : r.left+r.width/2;
+    const y = event.clientY >= r.top && event.clientY <= r.bottom ? event.clientY : r.top+r.height/2;
+    gesture = {start:anchor(x,y),x,y};
+    marker.cancelTouch();
+  }, {passive:false});
+  paper.addEventListener('gesturechange', event => {
+    if (event.cancelable) event.preventDefault();
+    if (!gesture || (contacts && !pinch) || pinch?.moved || !Number.isFinite(event.scale) || event.scale <= 0) return;
+    zoomAt(gesture.start, gesture.start.scale*event.scale, gesture.x, gesture.y);
+  }, {passive:false});
+  paper.addEventListener('gestureend', () => {gesture=null;changed();});
   paper.addEventListener('wheel', event => {
     if (!(event.ctrlKey || event.metaKey) || !event.cancelable) return;
     event.preventDefault();
@@ -1018,7 +1040,7 @@ export function createAnswerWorkspace({
     stemToolbar.querySelector('.mcq-exam-note')?.remove();
     stemToolbar.querySelectorAll('.question-menu-toggle').forEach((el) => el.remove());
 
-    let setScale;
+    let setScale, marker;
     const customCleanup = mountCustomStem
       ? mountCustomStem({question: q, index, paperEl: stemPane.querySelector('.question-paper'), toolsHost})
       : null;
@@ -1030,7 +1052,7 @@ export function createAnswerWorkspace({
       if (tBtn) tBtn.hidden = true;
     } else {
       const markerScope = markerScopeForQuestion ? markerScopeForQuestion(q, index) : JSON.stringify(['uw', user?.id || '', scopeId, String(q.id)]);
-      const marker = questionMarker(toolsHost, markerScope, toast);
+      marker = questionMarker(toolsHost, markerScope, toast);
       const paperEl = bindQuestionPaper(shell, marker, {
         view,
         changed: storeCurrentView,
@@ -1070,8 +1092,8 @@ export function createAnswerWorkspace({
     }
 
     const paper=stemPane.querySelector('.question-paper');
-    if(isShort && frqAdapter && !customCleanup){
-      setScale=bindStemZoom(paper,toolsHost.querySelector('#mcq-zoom'),view.stemScale|| (view.zoom?1.8:1),storeCurrentView);
+    if(!customCleanup && (renderer.type==='choice' || (isShort && frqAdapter))){
+      setScale=bindStemZoom(paper,toolsHost.querySelector('#mcq-zoom'),view,storeCurrentView,marker);
     }
     // Mount unified subject-specific tools trigger (merges calculator + periodic table + formula sheets)
     const perQuestionCourse = (typeof questionCourse === 'function' && questionCourse(q))

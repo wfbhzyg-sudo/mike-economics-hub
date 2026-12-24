@@ -109,7 +109,9 @@ export function questionMarker(toolbar, key, notify) {
       getSelection()?.removeAllRanges();
     };
     el.onpointercancel = el.onlostpointercapture = event => {if(pointer!==event.pointerId)return;pointer = undefined;getSelection()?.removeAllRanges();};
-    surfaces.set(id,{paint,mode:active=>el.classList.toggle('mark-text-active',active)});
+    surfaces.set(id,{paint,cancelTouch(){
+      if(pointer!=null&&pointerType==='touch'){pointer=undefined;getSelection()?.removeAllRanges();}
+    },mode:active=>el.classList.toggle('mark-text-active',active)});
     paint();update();
   }
 
@@ -159,7 +161,9 @@ export function questionMarker(toolbar, key, notify) {
       }
       add({id,a:rotate(start,-rotation()),b:rotate(end,-rotation())});
     };
-    surfaces.set(id,{paint,mode:active=>layer.classList.toggle('active',active)});
+    surfaces.set(id,{paint,cancelTouch(){
+      if(drag?.type==='touch'){drag.node.remove();drag=null;}
+    },mode:active=>layer.classList.toggle('active',active)});
     paint();layer.classList.toggle('active',enabled);
   }
   function attachImages(root) {
@@ -168,5 +172,6 @@ export function questionMarker(toolbar, key, notify) {
       img.before(wrap);wrap.append(img);attachPage(wrap,'image-'+i);
     }
   }
-  return {attachText,attachPage,attachImages,repaint:()=>{for(const surface of surfaces.values())surface.paint();}};
+  function cancelTouch(){for(const surface of surfaces.values())surface.cancelTouch();}
+  return {attachText,attachPage,attachImages,cancelTouch,repaint:()=>{for(const surface of surfaces.values())surface.paint();}};
 }
