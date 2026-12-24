@@ -1,3 +1,4 @@
+import {permitsQuestion,demoQuestions} from './demo-access.mjs';
 // The index is shared only for identical visible unit sets and row versions.
 // Never cache teachers' papers, access decisions or hydrated questions here.
 import {hash} from './store.mjs';
@@ -52,7 +53,7 @@ async function details(db,units,ids,forTeacher,user,history){
  if(!ids.length)return [];
  const rows=db.getMany?await db.getMany(ids,undefined,'library-question'):await db.find('library-question',{unitId:[...units.keys()]});
  const wanted=new Set(ids);
- const byId=new Map(markBankAvailability(rows.filter(q=>wanted.has(q.id)&&units.has(q.unitId))).map(q=>[q.id,q]));
+ const byId=new Map(markBankAvailability(rows.filter(q=>wanted.has(q.id)&&units.has(q.unitId)&&permitsQuestion(user,q))).map(q=>[q.id,q]));
  return ids.flatMap(id=>{
   const raw=byId.get(id);
   if(!raw)return [];
@@ -152,7 +153,7 @@ export async function bankQuery({db,user,query,canTeach,canEdit,forTeacher,cartI
  if(op==='crop-item')return {questions:await details(db,units,requested,forTeacher,user,new Map())};
  const sort=query.get('accuracySort'),useRates=Boolean(sort||query.get('maxAccuracy')||op==='eligible');
  const [index,uses,stats]=await Promise.all([indexFor(db,units),op==='pool'||op==='cart'?[]:publishedQuestionUses(db,user.id),useRates?questionAccuracy(db):null]);
- const all=index.rows.filter(q=>units.has(q.unitId));
+ const all=demoQuestions(user,index.rows).filter(q=>units.has(q.unitId));
  const rows=canonicalQuestions(all);
  if(op==='cart'){
   const byId=new Map(rows.map(q=>[q.id,q]));

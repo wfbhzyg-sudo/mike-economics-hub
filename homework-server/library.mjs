@@ -1,4 +1,4 @@
-import {permitsUnit,isDemo} from './demo-access.mjs';
+import {permitsUnit,isDemo,permitsQuestion,demoQuestions,visibleResources} from './demo-access.mjs';
 import {libraryCatalogTopic} from './practice-topic-labels.mjs';
 import {lessonLocked} from '../homework/closed-book.js';
 import {phase3QuestionPage} from './phase3-pages.mjs';
@@ -74,7 +74,7 @@ export function createLibrary({db,files,requireAssignment,decrypt,sendQuestionPa
    assert(visibleTo(unit, user, releases), user.role === 'teacher'
      ? '这份教学包尚未共享给你'
      : '老师尚未向本班开放此教学包', 403);
-   return unit;
+   return isDemo(user)?{...unit,resources:visibleResources(user,unit)}:unit;
  }
 
  async function canReadBoardAttachment(file,user,availableClasses) {
@@ -90,7 +90,7 @@ export function createLibrary({db,files,requireAssignment,decrypt,sendQuestionPa
    if(!['library','question','answer','question-audio'].includes(file.purpose)||user.role!=='teacher'&&file.purpose!=='library')return false;
    const units=await db.list('library-unit');
    const releases=user.role==='teacher'?[]:await db.list('library-release');
-   const accessible=units.filter(unit=>visibleTo(unit,user,releases));
+   const accessible=units.filter(unit=>visibleTo(unit,user,releases)).map(u=>isDemo(user)?{...u,resources:visibleResources(user,u)}:u);
    if(file.id.startsWith('deck-')){
      const unit=accessible.find(u=>u.resources?.some(r=>r.deckId&&r.fileId===file.id));
      if(!unit)return false;
@@ -101,15 +101,21 @@ export function createLibrary({db,files,requireAssignment,decrypt,sendQuestionPa
    }
    if(accessible.some(unit=>(unit.resources||[]).some(r=>(r.fileId===file.id||r.sourceFileId===file.id)&&(user.role==='teacher'||r.audience!=='teacher'))))return true;
    if(user.role!=='teacher'||!accessible.length)return false;
-   if(file.purpose!=='question'){
+   if(file.purpose!=='question'&&!isDemo(user)){
      const sources=await db.list('library-source');
-     if(sources.some(s=>(!isDemo(user)||(s.collection!=='exam'&&accessible.some(u=>u.id===s.unitId)))&&(s.fileId===file.id||s.answerFileId===file.id||s.supplementFileId===file.id||s.originalFileId===file.id||(s.audioFileIds||[]).includes(file.id)) && (s.owner===user.id||accessible.some(u=>u.owner===s.owner&&(u.id===s.unitId||s.collection==='exam'&&u.id.startsWith(s.course+'-'))))))return true;
+     if(sources.some(s=>(s.fileId===file.id||s.answerFileId===file.id||s.supplementFileId===file.id||s.originalFileId===file.id||(s.audioFileIds||[]).includes(file.id)) && (s.owner===user.id||accessible.some(u=>u.owner===s.owner&&(u.id===s.unitId||s.collection==='exam'&&u.id.startsWith(s.course+'-'))))))return true;
    }
    const ids=accessible.map(u=>u.id);
+   if(isDemo(user)&&db.query&&db.table){
+     if(!file.mime?.startsWith('image/'))return false;
+     const {rows}=await db.query(`SELECT data->>'unitId' AS "unitId",data->>'topic' AS topic,data->'relatedTopics' AS "relatedTopics"
+       FROM ${db.table} WHERE kind='library-question' AND data->>'unitId'=ANY($1::text[]) AND data->'questionImages' ? $2`,[ids,file.id]);
+     return rows.some(q=>permitsQuestion(user,q));
+   }
    if(db.query&&db.table)return (await db.query(
      `SELECT 1 FROM ${db.table} WHERE kind='library-question' AND data->>'unitId'=ANY($1::text[]) AND (data->'questionImages' ? $2 OR data->'audioFiles' ? $2 OR data->'audioFileIds' ? $2 OR data->>'answerFileId'=$2) LIMIT 1`,[ids,file.id]
    )).rows.length>0;
-   return (await db.list('library-question')).some(q=>ids.includes(q.unitId)&&((q.questionImages||[]).includes(file.id)||(q.audioFiles||[]).includes(file.id)||(q.audioFileIds||[]).includes(file.id)||q.answerFileId===file.id));
+   return (await db.list('library-question')).some(q=>permitsQuestion(user,q)&&ids.includes(q.unitId)&&((q.questionImages||[]).includes(file.id)||(q.audioFiles||[]).includes(file.id)||(q.audioFileIds||[]).includes(file.id)||q.answerFileId===file.id));
  }
 
 async function questionPDF(owner,question) {
@@ -207,7 +213,8 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  }
  if (route[1] === 'sources' && method === 'GET') {
    teacher();const unit=await unitFor(user, requestedUnit);
-   json(res,{sources:(await db.list('library-source')).filter(s=>(!isDemo(user)||s.collection!=='exam')&&s.owner===unit.owner&&(s.unitId===unit.id||(s.collection==='exam'&&s.course===unitCourse(unit.id))))});return true;
+   if(isDemo(user)){json(res,{sources:[]});return true;}
+   json(res,{sources:(await db.list('library-source')).filter(s=>s.owner===unit.owner&&(s.unitId===unit.id||(s.collection==='exam'&&s.course===unitCourse(unit.id))))});return true;
  }
  if (route[1] === 'board') {
    const unitId = query.get('unit') || UNIT;
@@ -350,7 +357,8 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    teacher();
    const [units, stats] = await Promise.all([db.list('library-unit'), questionAccuracy(db)]);
    const visible = new Set(units.filter(unit => canTeach(unit,user)).map(unit => unit.id));
-   json(res, {rates:Object.fromEntries([...stats.values()].filter(r => visible.has(r.unitId))
+   const permitted=isDemo(user)?new Set(demoQuestions(user,await db.find('library-question',{unitId:[...visible]})).map(q=>q.id)):null;
+   json(res, {rates:Object.fromEntries([...stats.values()].filter(r => visible.has(r.unitId)&&(!permitted||permitted.has(r.id)))
      .map(({id,correct,total,version}) => [id,{correct,total,version}]))});
    return true;
  }
@@ -432,7 +440,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
        if(revision===query.get('knownRevision')){json(res,{unchanged:true,revision});return true;}
      }
      const questions = (await db.find('library-question',{unitId:[...units.keys()]})).map(q => ({...forTeacher(q,units.get(q.unitId).unit,user), unitTitle: units.get(q.unitId)?.title || q.unitId, course: units.get(q.unitId)?.course || 'unknown', topicTitle: (units.get(q.unitId)?.topics || []).find(t => t.id === q.topic)?.title || ''}));
-     json(res, {questions:includeHistory(questions),...(revision?{revision}:{})});
+     json(res, {questions:includeHistory(demoQuestions(user,questions)),...(revision?{revision}:{})});
      return true;
    }
    const unit=await unitFor(user,requestedUnit);
@@ -467,16 +475,16 @@ async function handle({req,res,route,method,user,json,availableClasses,available
     const aliases=!ids.length?[]:db.query&&db.table?(await db.query(`SELECT id,data->>'canonicalQuestionId' AS "canonicalQuestionId",data->'supersedes' AS supersedes,data->>'status' AS status FROM ${db.table} WHERE kind='library-question' AND data->>'unitId'=ANY($1::text[]) AND (data ? 'canonicalQuestionId' OR data ? 'supersedes')`,[ids])).rows:await db.find('library-question',{unitId:ids});
     attachQuestionUses(rows,history,aliases);
    }else if(history)attachQuestionUses(rows,[]);
-   json(res,{questions:rows});
+   json(res,{questions:demoQuestions(user,rows)});
    return true;
  }
 
  if (route[1] === 'questions' && route[2]) {
    const question = await db.get(route[2]);
-   assert(question && question.unitId, '题目不存在', 404);
+   assert(question && question.unitId && permitsQuestion(user,question), '题目不存在', 404);
    if (method === 'GET' && route[3] === 'source-page') {
      teacher();const unit=await unitFor(user,question.unitId);
-     if(isDemo(user))assert(question.collection!=='exam'&&question.sourcePages?.includes(Number(query.get('page')||question.sourcePages[0])),'体验班仅限本题所在页',403);
+     assert(!isDemo(user),'体验班可查看题面，整卷原件暂不开放',403);
      const page = Math.max(1, Number(query.get('page') || (question.sourcePages || [1])[0]) || 1);
      const { pdf } = await questionPDF(unit.owner,question);
      try {
@@ -738,6 +746,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    assert(Array.isArray(ids) && ids.length && ids.length<=500 && ids.every(id=>typeof id==='string' && id.length<=240),'每次请选择 1–500 道题');
    if(printing)assert(Array.isArray(b.versions)&&b.versions.length===ids.length,'请重新核对题目版本',409);
    const chosen=validateSelection(ids,await db.getMany(ids,undefined,'library-question'));
+   assert(chosen.every(q=>permitsQuestion(user,q)),'请选择体验范围内的题目',403);
    const units=new Map();
    for(const unitId of new Set(chosen.map(q=>q.unitId))) units.set(unitId,await unitFor(user,unitId));
    const questions=chosen.map((q,i)=>{
@@ -780,6 +789,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  const units=await db.list('library-unit'),unitMap=new Map(units.map(u=>[u.id,u]));
  assert(Array.isArray(b.questionIds)&&b.questionIds.length,'请先选题');
  const bankQuestions=await db.getMany(b.questionIds,undefined,'library-question'),chosen=validateSelection(b.questionIds,bankQuestions);
+ assert(chosen.every(q=>permitsQuestion(user,q)),'请选择体验范围内的题目',403);
  const pointOverrides=b.maxPointsByQuestion||{};for(const q of chosen){if(automaticGradeReady(q))continue;const points=Number(pointOverrides[q.id]??q.maxPoints??(q.type==='choice'?1:NaN));assert(Number.isFinite(points)&&points>0&&points<=100,'请填写待核对题目的满分（0–100 之间）');}
  const unitIds=[...new Set(chosen.map(q=>q.unitId))];
  for(const unitId of unitIds)await unitFor(user,unitId);
@@ -899,7 +909,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  }
  async function lectureQuestion(user,id,c){
    const q=await db.get(id,c),unit=q?.unitId&&await db.get(q.unitId,c);
-   assert(unit&&canTeach(unit,user),'无权查看该题目',404);return q;
+   assert(unit&&canTeach(unit,user)&&permitsQuestion(user,q),'无权查看该题目',404);return q;
  }
  return {handle,canReadFile,canReadBoardAttachment,lectureQuestion,canTeach};
 }

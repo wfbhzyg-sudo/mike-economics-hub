@@ -1,3 +1,4 @@
+import {permitsQuestion} from './demo-access.mjs';
 import {notifyMockChange} from './closed-book.mjs';
 import {now,hash} from './store.mjs';
 import {assert,assignmentTools} from './validation.mjs';
@@ -57,7 +58,7 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
       assert(Array.isArray(b.topicIds)&&b.topicIds.every(t=>allowed.has(t)),'所选章节尚未对该班开放');
       const topicIds=b.topicIds.length?[...new Set(b.topicIds)]:[...allowed];
       const scoped=units.filter(u=>u.topics.some(t=>topicIds.includes(t.id)));
-      const bank=Object.values(await eligibleByUnit(scoped,c)).flat();
+      const bank=Object.values(await eligibleByUnit(scoped,c,{user:ctx.user})).flat();
       const candidates=[...new Map(bank.filter(q=>topicIds.some(t=>questionHasTopic(q,t))).map(q=>[fingerprint(q),q])).values()];
       assert(candidates.length>=b.questionCount,'当前可用 '+candidates.length+' 题，请降低题量或扩大已开放章节');
       const pool=b.mode==='common'?drawPaper({questions:candidates,topicIds,count:b.questionCount}):candidates;
@@ -168,7 +169,7 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
       const images=await db.getMany([...new Set(records.flatMap(q=>q.questionImages||[]))],c);
       const valid=new Set(images.filter(f=>f.mime?.startsWith('image/')&&['library','question'].includes(f.purpose)).map(f=>f.id));
       const questions=drawn.map(ref=>{
-        const q=byId.get(ref.id);assert(q&&q.unitId===ref.unitId&&String(q.version||1)===String(ref.version)&&questionEligible(q,{assigned:true,unit:byUnit.get(q.unitId),imageExists:id=>valid.has(id)}),'题库已调整，请老师重新布置本次模考',409);return q;
+        const q=byId.get(ref.id);assert(q&&permitsQuestion(user,q)&&q.unitId===ref.unitId&&String(q.version||1)===String(ref.version)&&questionEligible(q,{assigned:true,unit:byUnit.get(q.unitId),imageExists:id=>valid.has(id)}),'题库已调整，请老师重新布置本次模考',409);return q;
       });
       checkWindow();
       const started=Date.now(),attempt=makeAttempt(user,{...policy,timerMode:'countdown',topicIds:task.topicIds},questions,attemptId);

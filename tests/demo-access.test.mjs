@@ -63,3 +63,28 @@ test('only the two fixed demo identities can be selected by same-origin POST',as
     assert.equal(writes,status===200?1:0);
   }
 });
+
+import {permitsQuestion,visibleResources} from '../homework-server/demo-access.mjs';
+import {bankQuery} from '../homework-server/bank-query.mjs';
+test('mixed exam shelf: check primary and secondary topics before pagination, drafts, projection and files',async()=>{
+  const q={id:'ok',topic:'2.7',unitId:units[0].id,relatedTopics:['1.4'],questionImages:['slice'],type:'choice',status:'ready'};
+  const mixed={...q,id:'cross',relatedTopics:['4.4'],questionImages:['extra']};
+  const outside={...q,id:'other',topic:'3.1',questionImages:['private']};
+  for(const user of [teacher,student]){
+    assert.equal(permitsQuestion(user,q),true);
+    for(const item of [mixed,outside,{...q,topic:null},{...q,topic:'10.1'},{...q,unitId:'macro-unit-1'}])assert.equal(permitsQuestion(user,item),false);
+  }
+  assert.equal(permitsQuestion({id:'normal'},outside),true);
+  const resources=[{kind:'bank-original',fileId:'all'},{kind:'slides',fileId:'slide',sourceFileId:'all'}];
+  assert.deepEqual(visibleResources(teacher,{resources}),[{kind:'slides',fileId:'slide'}]);
+  assert.equal(visibleResources({id:'normal'},{resources}),resources);
+  const rows=[q,mixed,outside],mock={...db,list:async kind=>kind==='library-question'?rows:kind==='library-source'?[]:db.list(kind),
+    get:async id=>rows.find(r=>r.id===id)||db.get(id),find:async kind=>kind==='library-question'?rows:[]};
+  const service=createLibrary({db:mock});
+  const result=await bankQuery({db:mock,query:new URLSearchParams('op=cart'),cartIds:rows.map(q=>q.id),user:teacher,canTeach:service.canTeach,forTeacher:x=>x});
+  assert.deepEqual(result.questions.map(q=>q.id),['ok']);
+  for(const row of rows.slice(1)){
+    assert.equal(await service.canReadFile({id:row.questionImages[0],purpose:'question'},teacher),false);
+    await assert.rejects(service.lectureQuestion(teacher,row.id),{status:404});
+  }
+});

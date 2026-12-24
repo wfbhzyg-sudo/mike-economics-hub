@@ -1,3 +1,4 @@
+import {inDemoClass,demoQuestions,demoTeacher} from './demo-access.mjs';
 import {candidates,tags,imagesOK} from './tutor-practice.mjs';
 
 // Reuse the released practice pool. Exclude the entire class's assigned and
@@ -20,7 +21,7 @@ export async function recommend(db,bank,topics,priorities,keys,course){
      AND data->>'topic'=ANY($2::text[]) AND data->>'status'='ready' AND data->>'type'='choice'`,
      [priorities.map(p=>unitFor(p.topic).id),priorities.map(p=>p.topic)])
  ]);
- const seen=new Set(held.rows.flatMap(tags)),rows=items.rows.map(x=>x.data);
+ const seen=new Set(held.rows.flatMap(tags)),rows=demoQuestions(keys.some(inDemoClass)?{id:demoTeacher}:null,items.rows.map(x=>x.data));
  const files=new Set((await db.getMany(rows.flatMap(q=>q.questionImages||[]),undefined,'file')).filter(imagesOK).map(f=>f.id));
  return priorities.map(({target,...item})=>{
    const exercises=[];

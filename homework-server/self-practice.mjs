@@ -1,3 +1,4 @@
+import {permitsQuestion} from './demo-access.mjs';
 import {confirmedExamSwitch} from '../homework/exam-visibility.js';
 import {notifyMockChange} from './closed-book.mjs';
 import {hasPracticeExams, reviewedCandidate, verifiedPracticeCopy} from './practice-exams.mjs';
@@ -49,7 +50,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
 
   // Teacher mock tasks and recall keep their existing exam exclusion. Only
   // personal catalog and create opt in, after resolving released class units.
-  async function eligibleByUnit(units, c, {personal = false} = {}) {
+  async function eligibleByUnit(units, c, {personal = false,user} = {}) {
     const selected = personal ? units.filter(hasPracticeExams) : [];
     const batch = selected.length && db.find
       ? Map.groupBy(await db.find('library-question', {unitId:selected.map(u => u.id)}, c), q => q.unitId)
@@ -62,6 +63,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       const rows = include && batch ? batch.get(unit.id) || [] : await db.list('library-question', c, unit.id);
       map[unit.id] = [];
       for (const q of rows) {
+        if (!permitsQuestion(user,q)) continue;
         if (include && q.collection === 'exam') {
           const reviewed = reviewedCandidate(q, unit);
           if (reviewed) candidates.push({unit, reviewed, ids:reviewed.ids});
@@ -94,7 +96,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
   async function catalog(user, course, limit = null) {
     const visible = await studentUnits(user);
     const units = visible.filter(unit=>!course||courseOf(unit)===course);
-    const [allQuestions, rates] = await Promise.all([eligibleByUnit(units, undefined, {personal:true}), limit ? questionAccuracy(db) : null]);
+    const [allQuestions, rates] = await Promise.all([eligibleByUnit(units, undefined, {personal:true,user}), limit ? questionAccuracy(db) : null]);
     const questions = rates ? difficultyPool(allQuestions, rates, limit) : allQuestions;
     const entries = buildCatalog({units: units.filter(u => allQuestions[u.id]?.length), questionsByUnit: questions, course, includeEmpty: Boolean(limit)});
     const total = entries.reduce((sum, entry) => sum + entry.questionCount, 0);
@@ -347,7 +349,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
     const existing = await db.get(attemptId);
     if (existing) return {attempt: publicAttempt(existing), created: false};
     const scopedUnits = units.filter((unit) => (unit.topics || []).some((topic) => input.topicIds.includes(topic.id)));
-    const [allQuestions, rates] = await Promise.all([eligibleByUnit(scopedUnits, undefined, {personal:true}), input.maxAccuracy ? questionAccuracy(db) : null]);
+    const [allQuestions, rates] = await Promise.all([eligibleByUnit(scopedUnits, undefined, {personal:true,user}), input.maxAccuracy ? questionAccuracy(db) : null]);
     const pools = rates ? difficultyPool(allQuestions, rates, input.maxAccuracy) : allQuestions;
     const questions = [];
     const seen = new Set();

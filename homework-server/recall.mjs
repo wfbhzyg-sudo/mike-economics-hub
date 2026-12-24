@@ -19,7 +19,7 @@ export function recallService({db,studentUnits,eligibleByUnit}){
     if(!original?.skill||!original.topic||Number(ref.libraryVersion||ref.version||1)!==Number(original.version||1))return null;
     const units=await studentUnits(user,course,c);
     const unit=units.find(u=>u.id===original.unitId);if(!unit)return null;
-    const pool=await eligibleByUnit([unit],c);
+    const pool=await eligibleByUnit([unit],c,{user});
     const assignments=await db.studentAssignments(user,c);
     if(!review.mock&&!assignments.some(a=>a.id===review.assignmentId))return null;
     const reserved=await db.scheduledRecallQuestions(user,c);

@@ -1,3 +1,4 @@
+import {demoQuestions} from './demo-access.mjs';
 import {id,now,hash} from './store.mjs';
 import {assert} from './validation.mjs';
 import {audienceSql} from './assignment-audience.mjs';
@@ -66,7 +67,7 @@ async function select(db,c,scope,topic,skill,state,slot){
  const rows=slot?await db.getMany([slot.question],c,'library-question'):
    (await c.query(`SELECT data FROM ${db.table} WHERE kind='library-question' AND data->>'unitId'=$1
      AND data->>'topic'=$2 AND data->>'status'='ready' AND data->>'type'='choice'`,[unitId,topic])).rows.map(r=>r.data);
- const list=candidates(rows,unit,topic,skill,seen);
+ const list=candidates(demoQuestions({id:scope.userId},rows),unit,topic,skill,seen);
  const files=new Map((await db.getMany([...new Set(list.flatMap(q=>q.questionImages))],c,'file')).filter(imagesOK).map(f=>[f.id,f]));
  const q=list.find(q=>q.questionImages.every(key=>files.has(key)));
  if(!q||slot&&revision(q)!==slot.revision)return null;
