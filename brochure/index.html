@@ -8,8 +8,8 @@
   <title>AP 一页通 — 教与学，合于一页</title>
   <link rel="icon" href="/brochure/media/favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="/brochure/media/instrument-serif.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/brochure/app.min.css?v=v2" />
-  <script defer src="/brochure/app.min.js?v=v2"></script>
+  <link rel="stylesheet" href="/brochure/app.min.css?v=v3" />
+  <script defer src="/brochure/app.min.js?v=v3"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到正文</a>
@@ -95,19 +95,9 @@
       </div>
     </section>
     <section class="band band-ivory band-highlights" id="highlights" data-band-theme="light">
-      <div class="section-head container">
-        <div>
-          <h2 class="display-lg" data-reveal>先看亮点，六套核心引擎。</h2>
-          <p class="lead" data-reveal>支持触控板双指横滑、鼠标拖拽动量吸附，点击卡片即可跳至下方真实组件亲自试玩。</p>
-        </div>
-        <div class="filmstrip-arrows" aria-label="画廊切换">
-          <button type="button" class="circle-btn" id="film-prev" aria-label="上一张亮点卡片">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
-          </button>
-          <button type="button" class="circle-btn" id="film-next" aria-label="下一张亮点卡片">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-          </button>
-        </div>
+      <div class="section-head-centered container">
+        <h2 class="display-lg" data-reveal>先看亮点，六套核心引擎。</h2>
+        <p class="lead" data-reveal>支持触控板双指横滑、鼠标拖拽动量吸附，每一步聚焦一张核心引擎卡片，点击即可跳至下方真实组件试玩。</p>
       </div>
       <div class="filmstrip-viewport" id="filmstrip-viewport" role="region" aria-roledescription="carousel" aria-label="核心功能亮点画廊">
         <div class="filmstrip-track" id="filmstrip-track">
@@ -124,14 +114,14 @@
               <div class="film-mini-hud" aria-hidden="true">
                 <div class="fmh-row"><span class="fmh-tag">CED 2.6</span><span>CS + PS − DWL 实时积分</span></div>
                 <svg viewBox="0 0 260 124" class="mini-curve-svg">
-                  <polygon points="36,24 134,68 36,68" fill="rgba(96,165,250,0.28)"/>
-                  <polygon points="36,110 134,68 36,68" fill="rgba(110,231,183,0.24)"/>
-                  <polygon points="104,54 134,68 104,82" fill="rgba(245,158,11,0.45)"/>
+                  <polygon points="36,26 96,54 96,82 36,82" fill="rgba(96,165,250,0.28)"/>
+                  <polygon points="36,110 96,82 36,82" fill="rgba(110,231,183,0.24)"/>
+                  <polygon points="96,54 126,68 96,82" fill="rgba(245,158,11,0.48)" class="anim-dwl"/>
                   <path d="M36 14V112H236" class="axis-line"/>
-                  <path d="M36 110L214 26" class="curve-s"/>
-                  <path d="M36 24L214 108" class="curve-d1 anim-shift"/>
+                  <path d="M36 110L216 26" class="curve-s"/>
+                  <path d="M36 26L216 110" class="curve-d1"/>
                   <line x1="36" y1="82" x2="226" y2="82" stroke="#f59e0b" stroke-dasharray="4 3" stroke-width="1.6"/>
-                  <circle cx="134" cy="68" r="4.5" class="eq-dot-active anim-dot"/>
+                  <circle cx="126" cy="68" r="4.5" class="eq-dot-active"/>
                 </svg>
               </div>
             </div>
@@ -245,6 +235,9 @@
         </div>
       </div>
       <div class="filmstrip-controls">
+        <button type="button" class="circle-btn" id="film-prev" aria-label="上一张亮点卡片">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
         <div class="glass-pill film-pill">
           <div class="film-dots" id="film-dots" role="tablist" aria-label="选择亮点卡片"></div>
           <button type="button" class="film-play-btn" id="film-play-toggle" aria-label="暂停自动轮播" aria-pressed="false">
@@ -252,6 +245,9 @@
             <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>
           </button>
         </div>
+        <button type="button" class="circle-btn" id="film-next" aria-label="下一张亮点卡片">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
       </div>
     </section>
     <section class="band band-cinema" id="slides" data-band-theme="dark">
