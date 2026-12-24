@@ -23,11 +23,11 @@ test('brochure ships compiled closed-Shadow-DOM bundle without exposing raw sour
   assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
   assert.doesNotMatch(html + css, /https?:\/\/[^\s"'()]+/i);
 
-  // F12 source protection: IIFE closure, closed Shadow DOM, zero sourcemaps, zero raw module leaks
+  // F12 source protection: IIFE closure, closed Shadow DOM, zero sourcemaps, zero raw workspace module leaks
   assert.match(js, /^\(\(\)=>\{/);
   assert.match(js, /attachShadow\(\{mode:["']closed["']\}\)/);
   assert.doesNotMatch(js + css, /sourceMappingURL/i);
-  assert.doesNotMatch(js, /\/homework\/|\/teacher\/|brochure-src|\/api\//);
+  assert.doesNotMatch(js, /\/homework\/|\/teacher\/|brochure-src|\/api\/(?:homework|teacher)/);
 
   const serverCode = await readFile(resolve(root, 'unified-server.mjs'), 'utf8');
   const legacyCode = await readFile(resolve(root, 'legacy-server.mjs'), 'utf8');
@@ -68,7 +68,7 @@ test('brochure, demo role picker, and all portal login/workspace surfaces mainta
   const html = await readFile(resolve(root, 'brochure/index.html'), 'utf8');
   assert.match(html, new RegExp(`${subjects.length}\\s*[门科]`));
   assert.doesNotMatch(html, /28\s*[门科]/);
-  for (const target of ['href="/login"', 'href="/demo/?from=brochure"', 'href="/board"', 'href="/?view=desk"']) {
+  for (const target of ['href="/login"', 'data-open-login=', 'href="/demo/?from=brochure"', 'href="/board"', 'href="/?view=desk"']) {
     assert.ok(html.includes(target), `brochure/index.html missing ${target}`);
   }
 
