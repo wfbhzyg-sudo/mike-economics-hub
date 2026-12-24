@@ -21,7 +21,11 @@ textarea,
 [contenteditable="true"],
 [data-allow-copy],
 [data-allow-copy] *,
-#new-recovery-code {
+#new-recovery-code,
+#copy-text,
+textarea[aria-label="微信导语"],
+.mark-text-active,
+.mark-text-active * {
   -webkit-user-select: text;
   user-select: text;
   -webkit-touch-callout: default;

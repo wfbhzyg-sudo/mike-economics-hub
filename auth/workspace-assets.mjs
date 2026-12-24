@@ -7,8 +7,8 @@ export function workspaceFileResolver(root){
   const client=resolve(root,'.workspace-client');
   const names=new Set(existsSync(client)?readdirSync(client):[]);
   return relative=>{
-    if(/^(homework|teacher)\/[\w.-]+\.js$/.test(relative)){
-      const name=relative.replace('/','-');
+    if(/^(homework|teacher)\/[\w./-]+\.js$/.test(relative)&&!relative.includes('..')){
+      const name=relative.replaceAll('/','-');
       if(names.has(name))return resolve(client,name);
     }
     return resolve(root,relative);

@@ -73,20 +73,28 @@ const compressed=new Map();
 const assetTags=new Map();
 const staticFiles=new Map();
 const staticSessions=new Map();
+const SHIELD_HEAD_SNIPPET='<link rel="stylesheet" href="/assets/site-shield.css?v=shield-1224"><script type="module" src="/assets/site-shield.js?v=shield-1224"></script>';
+function injectHtmlShield(bytes,file){
+  if(!file.endsWith('.html')||file.includes(sep+'brochure'+sep))return bytes;
+  const str=bytes.toString('utf8');
+  if(str.includes('/assets/site-shield.js')||!str.includes('</head>'))return bytes;
+  return Buffer.from(str.replace('</head>',()=>SHIELD_HEAD_SNIPPET+'</head>'));
+}
 async function readStaticText(file){
   const now=Date.now(),cached=staticFiles.get(file);
   if(cached&&now-cached.checkedAt<2000)return cached;
   const info=await stat(file);
   if(!info.isFile())return null;
-  if(cached&&cached.mtimeMs===info.mtimeMs&&cached.size===info.size){cached.checkedAt=now;return cached;}
-  const bytes=await readFile(file);
+  if(cached&&cached.mtimeMs===info.mtimeMs&&cached.diskSize===info.size){cached.checkedAt=now;return cached;}
+  const bytes=injectHtmlShield(await readFile(file),file);
   const entry={
-    size:info.size,
+    size:bytes.length,
+    diskSize:info.size,
     mtimeMs:info.mtimeMs,
     checkedAt:now,
     bytes,
     utf8:bytes.toString('utf8'),
-    gzip:info.size>512?gzipSync(bytes):null,
+    gzip:bytes.length>512?gzipSync(bytes):null,
     etag:'W/"'+createHash('sha256').update(bytes).digest('base64url')+'"'
   };
   staticFiles.set(file,entry);

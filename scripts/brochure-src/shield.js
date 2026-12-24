@@ -1,5 +1,10 @@
 // Brochure copy, context-menu, drag, and shortcut shield.
-// Allows copying only inside the interactive Mike AI companion demo reply area.
+// Preserves full editing inside closed-Shadow-DOM demo inputs while allowing
+// copying ONLY inside the interactive Mike AI companion demo reply area.
+import { getClosedRoot } from './widgets-top.js';
+
+let lastPointerInsideWidget = false;
+let lastClosedTarget = null;
 
 function composedNodes(event) {
   if (typeof event?.composedPath === 'function') {
@@ -11,30 +16,62 @@ function composedNodes(event) {
   return out;
 }
 
-let lastPointerInsideWidget = false;
+function deepTargetFromPoint(event) {
+  if (typeof event?.clientX !== 'number' || typeof event?.clientY !== 'number') return null;
+  for (const n of composedNodes(event)) {
+    const sr = getClosedRoot(n);
+    if (sr && typeof sr.elementFromPoint === 'function') {
+      return sr.elementFromPoint(event.clientX, event.clientY);
+    }
+  }
+  return null;
+}
 
-function matchesBrochureAllowed(n) {
+function isEditableNode(n) {
   if (!n || typeof n !== 'object') return false;
-  if (n.dataset && n.dataset.allowCopy !== undefined) return true;
-  if (n.getAttribute?.('data-widget') === 'mike-companion') return true;
-  if (n.classList && (n.classList.contains('mc-bubble') || n.classList.contains('mc-chat'))) return true;
+  if (n.tagName === 'TEXTAREA' || n.isContentEditable) return true;
+  if (n.tagName === 'INPUT') {
+    const t = String(n.type || 'text').toLowerCase();
+    return !['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'file', 'color', 'image'].includes(t);
+  }
+  return false;
+}
+
+function isInsideMikeReply(node) {
+  for (let cur = node; cur; cur = cur.parentNode) {
+    if (cur.classList && (cur.classList.contains('mc-bubble') || cur.classList.contains('mc-chat'))) return true;
+  }
   return false;
 }
 
 function isBrochureCopyAllowed(event) {
   if (!event || !event.isTrusted) return true;
+  const deep = deepTargetFromPoint(event) || lastClosedTarget;
+  if (deep && isInsideMikeReply(deep)) return true;
   for (const n of composedNodes(event)) {
-    if (matchesBrochureAllowed(n)) return true;
+    if (!n || typeof n !== 'object') continue;
+    if (n.dataset && n.dataset.allowCopy !== undefined) return true;
+    if (n.classList && (n.classList.contains('mc-bubble') || n.classList.contains('mc-chat'))) return true;
+    if (n.getAttribute?.('data-widget') === 'mike-companion') {
+      const sr = getClosedRoot(n);
+      if (!sr || !deep) return true;
+    }
   }
   if (event.type === 'keydown' && lastPointerInsideWidget) return true;
   return false;
 }
 
 function isEditable(event) {
+  const deep = deepTargetFromPoint(event);
+  if (isEditableNode(deep) || isEditableNode(lastClosedTarget)) return true;
   for (const n of composedNodes(event)) {
-    if (!n || typeof n !== 'object') continue;
-    if (n.tagName === 'TEXTAREA' || n.tagName === 'INPUT' || n.isContentEditable) return true;
+    if (isEditableNode(n)) return true;
+    const sr = getClosedRoot(n);
+    if (sr && isEditableNode(sr.activeElement)) return true;
   }
+  const activeHost = typeof document !== 'undefined' ? document.activeElement : null;
+  const activeSr = getClosedRoot(activeHost);
+  if (activeSr && isEditableNode(activeSr.activeElement)) return true;
   return false;
 }
 
@@ -42,7 +79,11 @@ export function installBrochureShield() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   document.addEventListener('pointerdown', e => {
     if (!e.isTrusted) return;
-    lastPointerInsideWidget = composedNodes(e).some(matchesBrochureAllowed);
+    lastClosedTarget = deepTargetFromPoint(e);
+    lastPointerInsideWidget = Boolean(
+      (lastClosedTarget && isInsideMikeReply(lastClosedTarget)) ||
+      composedNodes(e).some(n => n?.getAttribute?.('data-widget') === 'mike-companion' && !getClosedRoot(n))
+    );
   }, true);
   const blockCopy = e => {
     if (isBrochureCopyAllowed(e)) return;
@@ -70,11 +111,15 @@ export function installBrochureShield() {
     if (
       e.key === 'F12' ||
       (mod && e.shiftKey && ['i', 'j', 'c'].includes(key)) ||
-      (e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(key)) ||
-      (mod && !e.shiftKey && !e.altKey && (key === 'u' || key === 's'))
+      (eventKeyAltMeta(e, key)) ||
+      (mod && !e.shiftKey && !e.altKey && key === 'u')
     ) {
       e.preventDefault();
       e.stopImmediatePropagation();
+      return;
+    }
+    if (mod && !e.shiftKey && !e.altKey && key === 's') {
+      e.preventDefault();
       return;
     }
     if (!mod || e.altKey) return;
@@ -88,4 +133,8 @@ export function installBrochureShield() {
       e.stopImmediatePropagation();
     }
   }, true);
+}
+
+function eventKeyAltMeta(e, key) {
+  return Boolean(e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(key));
 }

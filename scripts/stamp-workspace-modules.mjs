@@ -19,21 +19,27 @@ async function visit(file){
  files.set(file,{text,deps,id:hash(text)});
  for(const [,ref] of text.matchAll(references)){
   const dep=resolve(file,ref);
-  if(!/^(?:teacher|homework)\/[\w.-]+\.js$/.test(dep))continue;
+  if(!/^(?:teacher|homework)\/[\w./-]+\.js$/.test(dep)||dep.includes('..'))continue;
   if(/lesson-focus\.(?:m?js)$/.test(dep))throw Error('Server-only dependency '+dep);
   deps.add(dep);
   await visit(dep);
  }
 }
 
+async function scanWorkspaceJs(area,prefix=area){
+ for(const entry of await readdir(new URL(prefix+'/',root),{withFileTypes:true})){
+  const rel=prefix+'/'+entry.name;
+  if(entry.isDirectory())await scanWorkspaceJs(area,rel);
+  else if(entry.isFile()&&entry.name.endsWith('.js')&&!/^(?:entry-[a-f0-9]{16}|part-[A-Z0-9]{8})\.js$/.test(entry.name)){
+   await visit(rel);
+  }
+ }
+}
+
 await visit('teacher/index.html');
 await visit('homework/index.html');
 for(const area of ['homework','teacher']){
- for(const entry of await readdir(new URL(area+'/',root))){
-  if(entry.endsWith('.js')&&!/^(?:entry-[a-f0-9]{16}|part-[A-Z0-9]{8})\.js$/.test(entry)){
-   await visit(area+'/'+entry);
-  }
- }
+ await scanWorkspaceJs(area);
 }
 
 for(const [name,file] of files){
@@ -62,7 +68,7 @@ for(const [name,file] of files){
    drop:['debugger'],
    charset:'utf8',
   });
-  await writeFile(new URL('.workspace-client/'+name.replace('/','-'),root),code);
+  await writeFile(new URL('.workspace-client/'+name.replaceAll('/','-'),root),code);
  }else if(updated!==file.text){
   await writeFile(new URL(name,root),updated);
  }

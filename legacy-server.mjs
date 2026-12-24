@@ -163,8 +163,19 @@ const server = createServer(async (request, response) => {
           ? "public, max-age=300, must-revalidate"
           : "no-cache",
     );
+    const htmlShieldSnippet = '<link rel="stylesheet" href="/assets/site-shield.css?v=shield-1224"><script type="module" src="/assets/site-shield.js?v=shield-1224"></script>';
+    let htmlBytes = null;
+    if (file.endsWith(".html") && !relative.startsWith("brochure/")) {
+      const rawHtml = await readFile(file, "utf8");
+      htmlBytes = Buffer.from(
+        !rawHtml.includes("/assets/site-shield.js") && rawHtml.includes("</head>")
+          ? rawHtml.replace("</head>", () => htmlShieldSnippet + "</head>")
+          : rawHtml,
+      );
+    }
+    const payloadSize = htmlBytes ? htmlBytes.length : info.size;
     const compressible =
-      /\.(html|css|m?js|svg|txt)$/.test(file) && info.size > 512;
+      /\.(html|css|m?js|svg|txt)$/.test(file) && payloadSize > 512;
     if (compressible) response.setHeader("Vary", "Accept-Encoding");
     if (request.headers["if-none-match"] === etag) {
       response.writeHead(304).end();
@@ -183,7 +194,7 @@ const server = createServer(async (request, response) => {
     if (compressible && acceptsGzip) {
       let cached = compressed.get(file);
       if (cached?.etag !== etag) {
-        cached = { etag, body: gzipSync(await readFile(file)) };
+        cached = { etag, body: gzipSync(htmlBytes || (await readFile(file))) };
         compressed.set(file, cached);
       }
       response.writeHead(200, {
@@ -196,9 +207,10 @@ const server = createServer(async (request, response) => {
     }
     response.writeHead(200, {
       "Content-Type": types[extname(file)],
-      "Content-Length": info.size,
+      "Content-Length": payloadSize,
     });
     if (request.method === "HEAD") response.end();
+    else if (htmlBytes) response.end(htmlBytes);
     else
       createReadStream(file)
         .on("error", () => response.destroy())
