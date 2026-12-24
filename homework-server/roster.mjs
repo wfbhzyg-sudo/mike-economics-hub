@@ -34,7 +34,7 @@ export function assignmentRoster(assignment, students, submissions, excludedId) 
   const rows=[...people.values()].map(person=>{
     const effective=published.get(person.id),submission=offline&&!attempts.get(person.id)?.offlineMakeup?effective:attempts.get(person.id),u=active.get(person.id)||person;
     const hasGrade=effective?.publishedGrade?.total!=null;
-    const zeroRetry=effective?.status==='published' && effective.publishedGrade?.total===0 &&
+    const zeroRetry=!assignment.sheetPublication&&effective?.status==='published' && effective.publishedGrade?.total===0 &&
       (!submission || effective.id===submission.id || newer(effective,submission));
     const required=Boolean(assignment.published && expected.has(person.id));
     const scoreReady=Boolean(submission?.suggestedGrade?.questions?.length && submission.suggestedGrade.questions.every(q=>Number.isFinite(q.score)));

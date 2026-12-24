@@ -168,14 +168,18 @@ function openReceipt({id,mock,main,api,post,state,h,trigger}){
   openWorkspaceDialog(dlg,trigger);
   const path=mock?'self-practice/result/':'result/';
   foot.innerHTML='<a href="#'+path+key+'">查看完整原卷</a>';
+  const receiptId=!mock&&state.submissions?.find(s=>s.id===id)?.assignmentId;
+  const sheet=receiptId&&state.assignments?.some(a=>a.id===receiptId&&a.sheetPublication);
   Promise.all([api(mock?'self-practice/attempts/'+key+'/result':'submissions/'+key+'?receipt=1',{signal:abort.signal}),
-    api(mock?'learning?mistakeBook=1&view=mistakes':'learning?view=home',{signal:abort.signal}).catch(()=>({mistakes:[]}))]).then(([data,progress])=>{
+    sheet?null:api(mock?'learning?mistakeBook=1&view=mistakes':'learning?view=home',{signal:abort.signal}).catch(()=>({mistakes:[]}))]).then(([data,progress])=>{
     if(!dlg.open)return;
     const s=data.submission||data.attempt,g=mock?s.result:s.publishedGrade,a=s.assignment||state.assignments.find(x=>x.id===s.assignmentId)||{};
     const aid=mock?id:s.assignmentId, questions=g?.questions||[], max=g?.maxPoints??questions.reduce((n,q)=>n+q.maxPoints,0);
     const course=mock?s.course:assignmentCourse(a,state.classes);
     const rate=max&&g?.total!=null?Math.round(g.total/max*1000)/10:null;
-    const todo=pending(progress.mistakes,aid,s.id);
+    const printed=a.sheetPublication||g?.sheetReviewed;
+    const todo=printed&&Array.isArray(s.correctionRows)?pending(s.correctionRows,null,s.id):pending(progress?.mistakes||[],aid,s.id);
+    if(printed)foot.querySelector('a').textContent='查看逐题批阅';
     const allowWhole=!mock&&todo.length&&!todo.some(m=>m.correctionIntake==='returned-only')&&!correctionBlockReason(state.user,a.correctionDueAt,a);
     const offline=(a.offline||a.format==='score')&&!s.offlineMakeup;
     host.innerHTML=`<div class="info-labels">${subjectTag(course,h)}${statusChip('已出分','good',h)}</div><h2>${h(a.title||s.title||'模考')}</h2>
@@ -183,13 +187,16 @@ function openReceipt({id,mock,main,api,post,state,h,trigger}){
       ${questions.map((q,i)=>{
         const target=todo.find(m=>String(m.questionId)===String(q.id));
         const cells=`<b>第 ${i+1} 题</b>${q.score==null?statusChip('未评分','muted',h):q.score===q.maxPoints?statusChip('正确','good',h):q.score?statusChip('部分得分','warn',h):statusChip('失分','bad',h)}<strong>${h(q.score??'—')} / ${h(q.maxPoints??'—')}</strong>`;
-        return target?`<a class="v2-q" data-loss="true" href="#mistakes/${encodeURIComponent(aid)}/${encodeURIComponent(target.questionId)}" aria-label="订正第 ${i+1} 题">${cells}<b aria-hidden="true">›</b></a>`
-          :`<div class="v2-q" data-loss="${q.score<q.maxPoints}">${cells}</div>`;
+        const points=printed&&q.pointResults?.length?q.pointResults.map(p=>'('+h(p.id)+') '+h(p.earned)+' / '+h(p.maxPoints)).join(' · '):'';
+        const feedback=printed&&q.feedback?'<span class="v2-sheet-feedback">教师反馈 · '+h(q.feedback)+'</span>':'';
+        const extra=(points?'<span class="v2-sheet-feedback">分项得分 · '+points+'</span>':'')+feedback;
+        return target?`<a class="v2-q" data-loss="true" href="#mistakes/${encodeURIComponent(aid)}/${encodeURIComponent(target.questionId)}" aria-label="订正第 ${i+1} 题">${cells}<b aria-hidden="true">›</b>${extra}</a>`
+          :`<div class="v2-q" data-loss="${q.score<q.maxPoints}">${cells}${extra}</div>`;
       }).join('')}
       <div class="v2-receipt-tools">
       ${allowWhole?'<button data-whole>整份上传订正</button>':''}
       ${s.frqFeedback?.length?'<button data-frq>查看老师批注</button>':''}
-      ${offline?'':mock?paperDownload('mock',id):'<a class="secondary" download href="/api/homework/submissions/'+key+'/pdf">导出作答 PDF</a>'}</div>`;
+      ${printed?'<a class="secondary" download href="/api/homework/submissions/'+key+'/pdf?kind=grade">下载批改 PDF</a>':offline?'':mock?paperDownload('mock',id):'<a class="secondary" download href="/api/homework/submissions/'+key+'/pdf">导出作答 PDF</a>'}</div>`;
     showFeedback(host,s,questions);
     const whole=host.querySelector('[data-whole]');
     if(whole)whole.onclick=async()=>{

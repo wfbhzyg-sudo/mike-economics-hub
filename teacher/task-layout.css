@@ -740,3 +740,14 @@ html[data-ui-mode] body[data-section="bank"] #workspace #bank-cart-dialog[open] 
 #bank-cart-dialog [data-bank-cart-body] {display:flex;flex-direction:column;min-height:0}
 #bank-cart-dialog .bank-cart-list {min-height:0;flex:auto}
 .bank-cart-pages {flex:none}
+
+.tw-brand > .phone-scans { display:none; }
+html[data-ui-mode="phone"] body[data-phone-shell=teacher] > .tw-brand > .phone-scans:not([hidden]) {
+  display:inline-flex; flex:none; min-width:50px; min-height:44px; margin-inline-start:auto; padding:0 10px;
+}
+html[data-ui-mode="phone"] body[data-phone-shell=teacher] > .tw-brand > .phone-scans:not([hidden]) + .compact-action:not([hidden]) {
+  margin-inline-start:0;
+}
+@media (max-width:360px) {
+  html[data-ui-mode="phone"] body[data-teacher-list=assignments] .tw-brand .compact-action .tw-icon {display:none}
+}

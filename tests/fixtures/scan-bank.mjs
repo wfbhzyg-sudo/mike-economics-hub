@@ -20,6 +20,7 @@ export async function fixture({written=sample.at(-1)}={}){
     return {rows:found};
   };
   db.tx=async fn=>fn(db);
+  db.audit=async()=>{};
   const files={saveScan:async(k,v)=>images.set(k,v),read:async({id})=>({transformToByteArray:()=>images.get(id)}),removeScan:async k=>images.delete(k)};
   const students=['甲同学','乙同学','乙同学','丙同学'].map((name,i)=>({id:'s'+i,username:'student'+i,name,classIds:[i===3?'other':'a']}));
   const classes=[{id:'bookself-class:a',name:'测试班'}];

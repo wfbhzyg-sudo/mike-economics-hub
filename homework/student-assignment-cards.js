@@ -74,14 +74,14 @@ export function createStudentAssignmentCards({state, h, date, link, publicationL
     }
     if(state.assignmentFilter==='done'&&info.latest?.publishedGrade){
       action.target='result/'+encodeURIComponent(info.latest.id);
-      action.action='查看回执';action.label='已出分';
+      action.action=a.sheetPublication?'查看批阅':'查看回执';action.label='已出分';
     }
     if(info.zeroRetryOf&&!info.draft&&!action.resume)action.label='零分可重做';
     const buttonAction = info.key === 'todo' && task?.action ? task.action : action.action;
     const title = action.target ? link(action.target, highlightText(a.title, state.assignmentSearch), "card-title") : `<span class="card-title">${highlightText(a.title, state.assignmentSearch)}</span>`;
     return assignmentCard({id:a.id,kind:offline?"offline":a.format||"upload",key:info.key, dueAt:a.dueAt, title, label:action.label,
       subject:assignmentCourse(a,state.classes),category:offline?{id:'offline',label:'线下成绩'}:categoryOf(a),
-      publication:publicationLabel(a,true),deadline:due,detail,
+      publication:a.sheetPublication?'<span>纸笔收卷</span>':publicationLabel(a,true),deadline:a.sheetPublication?'发布 '+date(grade?.publishedAt||a.publishedAt):due,detail,
       target:action.target, action:buttonAction});
   }
   function assignmentCard({label,phase=label,target,action,subject,category,publication,deadline,...model}) {
