@@ -12,6 +12,7 @@ import {
   mountAnalyticsWorkspace,
   mountEcosystemInspector,
 } from './widgets-bottom.js';
+import { mountLoginPopover } from './login-popover.js';
 
 function initMobileDrawer(scrollToElement) {
   const toggle = document.querySelector('.nav-menu-toggle');
@@ -36,6 +37,8 @@ function initMobileDrawer(scrollToElement) {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !drawer.hidden) setOpen(false);
   });
+
+  return { closeDrawer: () => setOpen(false) };
 }
 
 function boot() {
@@ -79,7 +82,10 @@ function boot() {
     });
   });
 
-  initMobileDrawer(engine.scrollToElement);
+  const drawerCtrl = initMobileDrawer(engine.scrollToElement);
+  mountLoginPopover(findHost('login-popover'), shadowCss, sharedSheet, {
+    onBeforeOpen: () => drawerCtrl?.closeDrawer(),
+  });
 }
 
 if (document.readyState === 'loading') {

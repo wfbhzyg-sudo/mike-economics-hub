@@ -1099,18 +1099,200 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
   if (!host) return;
   const root = createClosedRoot(host, cssText, sharedSheet);
 
-  let bookTab = 2;
-  let ropeAns = null;
-  let activeCat = 'all';
-  let searchQ = '';
-  let selectedSubjId = 'micro';
+  // --- Interactive Bookself Dual-Page Reader State ---
+  let bsChapter = 'micro'; // 'micro' | 'macro' | 'math'
+  let bsStep = 2; // 0: Concept, 1: Read, 2: Explain, 3: Check, 4: Think
+  let bsPrice = 20; // Micro: 15..45 (rows 20, 30, 40); Macro: 90..110 (rows 90, 100, 110); Math: 20..60 (rows 25, 40, 55)
+  let bsRevisitOpen = false;
+  let bsZhOpen = true;
+  let bsSaved = false;
+  let bsFontIdx = 1; // 0: 12.5px, 1: 13.5px, 2: 14.8px
+  let bsTermKey = '';
+  let bsQuizChoice = null;
+  let bsThinkOpen = false;
 
-  const bookTabs = [
-    ['1 Concept', '先用一个直觉生活锚点提出核心冲突，不堆砌术语定义。'],
-    ['2 Read', '中英双语精读段落，随时点击展开前置概念回顾与页边批注。'],
-    ['3 Explain', '左文右图同屏对照：在真实数据表与供需曲线上验证市场出清。'],
-    ['4 Check', '嵌入式理解检验小问，答错即时定位回对应推导步骤。'],
-    ['5 Think', '开放式延伸思辨题，连接真实宏观政策与产业案例。'],
+  const bsFontScales = ['12.5px', '13.5px', '14.8px'];
+
+  const bsChapters = {
+    micro: {
+      pill: 'Micro 1.4 · 供需均衡',
+      unit: 'Unit 1 / Topic 4 / Idea 1/6 · Intersection',
+      title: 'Equilibrium & competing changes',
+      headingLeft: 'Where buying plans meet selling plans',
+      sliderLabel: '试切市场价格 P',
+      min: 16,
+      max: 44,
+      step: 2,
+      eqVal: 30,
+      presets: [20, 30, 40],
+      cols: ['P', 'Qd', 'Qs', '状态 / 调整方向'],
+      evalAt(p) {
+        const qd = Math.round(80 - p);
+        const qs = Math.round(3 * p - 40);
+        const diff = qd - qs;
+        const state =
+          Math.abs(p - 30) <= 1
+            ? '市场出清均衡 ✓'
+            : p < 30
+              ? `短缺 ${diff} · 涨价 ↑`
+              : `过剩 ${-diff} · 降价 ↓`;
+        return { p, qd, qs, diff, state };
+      },
+      revisit: '需求定律（Law of Demand）刻画买方在各价格下的计划购买量 Qd；供给定律（Law of Supply）刻画卖方的计划出售量 Qs。外生因素改变时整条曲线平移，价格本身变化时沿曲线移动。',
+      zhNote: '在某一价格下，买方想买的数量可能超过卖方愿意提供的数量（短缺）；在另一价格下，商品可能滞销积压（过剩）。市场出清均衡（Equilibrium）正是买卖双方计划数量恰好相等的一致性条件。',
+      terms: {
+        qd: ['Quantity demanded · 需求量', '在特定时期与给定价格下，买方愿意且能够购买的数量（沿需求曲线读取单点，而非整条需求曲线）。'],
+        qs: ['Quantity supplied · 供给量', '在给定价格下，卖方愿意且能够出售的数量；价格从 20 升至 30 时，供给量沿虚线从 20 扩张至 50。'],
+        shortage: ['Shortage · 超额需求（短缺）', '当现行价格低于均衡价（P < 30）时 Qd > Qs，买方竞价会推动价格向均衡点回升。'],
+        surplus: ['Surplus · 超额供给（过剩）', '当现行价格高于均衡价（P > 30）时 Qs > Qd，库存积压促使卖方降价出清。'],
+      },
+      conceptHook: '早晨 8 点的校园咖啡馆：如果美式定价 $1.5，8:20 就排起长队并售罄（短缺）；如果定价 $7，打烊时冷柜里还剩半盘牛角包（过剩）。无需中央计划员指挥，买卖双方的计划会在哪个价格自行咬合？',
+      checkQ: '对照左侧价格计划表：当市场价格暂处于 P = 20（低于均衡价格 30）时，市场会出现什么失衡与自发调整？',
+      checkOpts: [
+        '出现 40 单位过剩（Surplus），卖方竞争性降价',
+        '出现 40 单位短缺（Shortage: Qd=60 > Qs=20），推动价格向 30 上升',
+        '需求曲线向左平移，直到在 P = 20 处达成新均衡',
+      ],
+      checkAns: 1,
+      checkExp: '正确！在 P = 20 时，买方计划购买 60 而卖方仅愿供给 20，40 单位短缺产生向上的价格压力（沿两条曲线向 P=30, Q=50 收敛，而非曲线平移）。',
+      thinkPrompt: '演唱会门票官方定价往往显著低于二级市场出清价（P < P*）。既然价格被锁定无法上浮，市场会通过哪些“非价格配给机制”来决定谁拿到门票？',
+      thinkRubric: 'Bookself 思辨要点：① 排队抢票的时间机会成本替代了货币价格；② 黄牛溢价套利反映真实边际支付意愿与官方限价的楔子；③ 抽签摇号虽改善公平感，但无法保证门票流向估值最高的观众（配置效率损失）。',
+    },
+    macro: {
+      pill: 'Macro 3.6 · AD-AS 均衡',
+      unit: 'Unit 3 / Topic 6 / Idea 2/5 · Macro Adjustment',
+      title: 'Aggregate demand, SRAS & output gaps',
+      headingLeft: 'When total spending diverges from capacity',
+      sliderLabel: '试切物价指数 PL',
+      min: 88,
+      max: 112,
+      step: 2,
+      eqVal: 100,
+      presets: [90, 100, 110],
+      cols: ['PL', 'Yᵈ', 'Yˢ', '宏观状态'],
+      evalAt(pl) {
+        const qd = Math.round(700 - 2 * pl);
+        const qs = Math.round(3 * pl + 200);
+        const diff = qd - qs;
+        const state =
+          Math.abs(pl - 100) <= 1
+            ? '充分就业 Y*=500 ✓'
+            : pl < 100
+              ? `超额需求 +${diff} ↑`
+              : `超额供给 +${-diff} ↓`;
+        return { p: pl, qd, qs, diff, state };
+      },
+      revisit: '总需求曲线 AD 由 C + I + G + NX 构成（财富效应、利率效应与汇率效应使其向右下方倾斜）；短期总供给 SRAS 因名义工资黏性而向右上方倾斜。',
+      zhNote: '宏观短期均衡要求总支出计划（AD）与厂商短期总产出意愿（SRAS）在同一物价水平 PL 上相等；若同时落在长期潜在产出 LRAS (Yf = 500) 上，则实现充分就业均衡。',
+      terms: {
+        qd: ['Aggregate Demand (AD) · 总需求量', '在给定一般物价水平下，家庭、企业、政府与外国部门计划购买的本国最终产品与服务总量。'],
+        qs: ['Short-Run AS (SRAS) · 短期总供给', '名义工资与要素合同尚未完全调整时，实际产出随物价水平上升而扩张的短期供给关系。'],
+        shortage: ['Upward Price Pressure · 物价上行压力', '当物价偏低导致总支出超过短期供给意愿时，库存超预期消耗将推升整体物价指数。'],
+        surplus: ['Inventory Accumulation · 被动库存积累', '当物价偏高抑制消费、投资与净出口时，非计划库存增加迫使厂商放缓涨价或降价。'],
+      },
+      conceptHook: '把单个市场的价格换成全社会物价指数 PL，把单一商品数量换成实际 GDP：当全社会总支出热潮撞上短期产能瓶颈时，价格水平与产出如何共同寻找平衡？',
+      checkQ: '在给定 AD 与 SRAS 曲线不变时，若当前物价指数为 PL = 90（低于均衡物价 100），经济将发生：',
+      checkOpts: [
+        '总需求量 Yᵈ=520 大于短期总供给 Yˢ=470，库存下降推升物价向 100 收敛',
+        '长期潜在产出 LRAS 自动向右移动以消化超额需求',
+        '出现衰退缺口并触发通货紧缩螺旋',
+      ],
+      checkAns: 0,
+      checkExp: '正确！PL = 90 时计划总支出（520）高于短期产出（470），非计划库存减少促使企业上调价格并增产，沿 AD 与 SRAS 移向 (500, 100)。',
+      thinkPrompt: '为什么石油等大宗商品价格暴涨（负向供给冲击）会让央行陷入“保增长”与“控通胀”的两难？',
+      thinkRubric: 'Bookself 思辨要点：① SRAS 左移同时推高物价 PL↑ 并压低产出 Y↓（滞胀 Stagflation）；② 货币政策只能移动 AD：紧缩控通胀会加剧失业，宽松保就业则会进一步推高通胀预期。',
+    },
+    math: {
+      pill: 'Math Econ · 边际与弹性',
+      unit: 'Ch. 2 / Sec 3 · Calculus of Total Revenue',
+      title: 'Marginal revenue & point elasticity',
+      headingLeft: 'Derivative of total revenue along linear demand',
+      sliderLabel: '试切产出数量 Q',
+      min: 15,
+      max: 65,
+      step: 5,
+      eqVal: 40,
+      presets: [25, 40, 55],
+      cols: ['Q', 'P(Q)', 'MR', '总收益与弹性'],
+      evalAt(q) {
+        const p = 80 - q;
+        const mr = 80 - 2 * q;
+        const tr = p * q;
+        const ed = q === 0 ? 99 : (p / q).toFixed(2);
+        const state =
+          q === 40
+            ? `TR峰值 ${tr} · |Ed|=1 ✓`
+            : q < 40
+              ? `TR=${tr} ↑ (|Ed|=${ed})`
+              : `TR=${tr} ↓ (|Ed|=${ed})`;
+        return { p: q, qd: p, qs: mr, diff: tr, state };
+      },
+      revisit: '给定线性反需求函数 P(Q) = 80 − Q，总收益函数为 TR(Q) = P(Q)·Q = 80Q − Q²。对其求一阶导数即得边际收益 MR(Q) = 80 − 2Q，斜率恰为反需求曲线的两倍。',
+      zhNote: '微积分一阶条件 d(TR)/dQ = 0 直接锁定总收益峰值点 Q* = 40（此时 P = 40, TR = 1600, 需求点弹性 |Ed| = 1）。在 Q < 40 富有弹性区间 MR > 0，扩产降价使总收益递增。',
+      terms: {
+        qd: ['Inverse Demand P(Q) · 反需求函数', 'P(Q) = 80 − Q，表示市场吸收 Q 单位产出时消费者边际支付意愿的上限。'],
+        qs: ['Marginal Revenue MR(Q) · 边际收益导数', 'MR(Q) = d(TR)/dQ = P + Q·(dP/dQ) = 80 − 2Q；因降价需作用于全部前序销量，故 MR 恒低于 P。'],
+        shortage: ['Elastic Region (MR > 0) · 富有弹性区', '当 Q < 40 时 |Ed| > 1，销量扩张效应超过降价损失，一阶导数 MR > 0，总收益严格递增。'],
+        surplus: ['Inelastic Region (MR < 0) · 缺乏弹性区', '当 Q > 40 时 |Ed| < 1，继续降价扩产导致 MR < 0，总收益从峰值 1600 回落。'],
+      },
+      conceptHook: '为什么线性需求曲线对应的边际收益线 MR 总是“同截距、两倍斜率”，且 MR 穿过零点的位置恰好对应总收益抛物线的最高点？用一次求导即可彻底看穿。',
+      checkQ: '在线性反需求 P(Q) = 80 − Q 下，当厂商把产量从 Q = 25 提高到 Q = 40 时：',
+      checkOpts: [
+        'MR 从 +30 降至 0，总收益从 1375 攀升至全局最大值 1600',
+        'MR 变为负值，总收益开始下降',
+        '点弹性从缺乏弹性变为富有弹性',
+      ],
+      checkAns: 0,
+      checkExp: '正确！在 (25, 40) 区间内一阶导数 MR = 80 − 2Q > 0，二阶导数 d²TR/dQ² = −2 < 0，故 Q = 40 处 MR = 0 取得严格全局总收益极大值 1600。',
+      thinkPrompt: '如果某数字软件的边际生产成本恒为零（MC = 0），利润最大化厂商会选择什么产量与弹性点？',
+      thinkRubric: 'Bookself 思辨要点：利润最大化条件 MR = MC 在 MC = 0 时退化为 MR = 0，即厂商恰好选在单位弹性点 |Ed| = 1（Q = 40, P = 40）实现收益与利润同步最大化！',
+    },
+  };
+
+  // --- Playable Multi-Stage EconQuest 3-Rope Wooden-Plaque Adventure State ---
+  let eqLevel = 0;
+  let eqHearts = 3;
+  let eqCoins = 120;
+  let eqStreak = 1;
+  let eqPulled = null; // 0 | 1 | 2 | null
+  // Per-level mastery record mirrored live to Teacher Telemetry panel
+  const eqRecords = ['unattempted', 'unattempted', 'unattempted']; // 'unattempted' | 'first-try' | 'retried' | 'struggling'
+  const eqHadError = [false, false, false];
+
+  const eqLevels = [
+    {
+      tag: '第 1 / 3 关 · 供给峡谷 (AP Micro 2.2)',
+      topic: 'Micro 2.2 · 供给移动 vs 沿线移动',
+      q: '芯片制造工艺突破大幅降低了边际生产成本，在同一市场价格下厂商会……',
+      plaques: ['面对更大的需求量', '供给更多产出', '供给更少产出'],
+      ans: 1,
+      winTitle: '✓ 拉绳正确！供给曲线向右平移（S₀ → S₁）',
+      winBody: '工艺突破降低边际成本 MC↓，同一价格下厂商供给量增加（供给右移，而非需求曲线移动）。金币 +100！',
+      errTitle: '× 木牌卡住了！区分“成本驱动”与“买方偏好”',
+      errBody: '再想一步：生产工艺改变的是卖方边际成本（决定供给曲线位置），买方在同价下的需求曲线并未改变。再拉另一根绳索试试！',
+    },
+    {
+      tag: '第 2 / 3 关 · 税负吊桥 (AP Micro 2.8)',
+      topic: 'Micro 2.8 · 从量税归宿与弹性斜率',
+      q: '政府对缺乏需求弹性的必需药品征收从量税，税负矩形的大头将落在……',
+      plaques: ['消费者一侧', '生产者一侧', '买卖双方严格平分'],
+      ans: 0,
+      winTitle: '✓ 吊桥放行！谁更缺乏弹性，谁承担更大税负份额',
+      winBody: '必需品需求曲线陡峭（|Ed| < |Es|），消费者难以寻找替代品“逃离市场”，因此承担大部分税负面积。',
+      errTitle: '× 绳索晃动！回想“谁更缺乏退路”法则',
+      errBody: '提示：法定向谁收税不决定经济归宿；比较供需双方弹性——更陡峭、缺乏弹性的一方承担更大比例税负。',
+    },
+    {
+      tag: '第 3 / 3 关 · 央行神殿 (AP Macro 4.6)',
+      topic: 'Macro 4.6 · 充足准备金框架货币政策',
+      q: '经济出现衰退缺口（Y < Yf）且失业率攀升，央行为恢复充分就业应当……',
+      plaques: ['上调准备金利率加息', '下调政策利率刺激投资', '提高法定所得税率'],
+      ans: 1,
+      winTitle: '✓ 神殿通关！政策利率下行 → I↑ → AD 右移',
+      winBody: '在充足准备金框架下，央行下调管理利率带动市场利率下降，刺激利率敏感型投资与消费，推动 AD 向 Yf 恢复！',
+      errTitle: '× 方向反了！注意当前是衰退缺口 (Y < Yf)',
+      errBody: '提示：衰退缺口需要扩张性货币政策降低借贷成本（且所得税率属于财政政策，并非央行货币政策工具）。',
+    },
   ];
 
   function catOf(s) {
@@ -1121,6 +1303,10 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
     if (s.family === 'history') return 'history';
     return 'lang';
   }
+
+  let activeCat = 'all';
+  let searchQ = '';
+  let selectedSubjId = 'micro';
 
   const countCat = (id) => subjects.filter((s) => catOf(s) === id).length;
   const categories = [
@@ -1161,10 +1347,204 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
     return Array.from({ length: s.units }, (_, i) => `Unit ${i + 1}`);
   }
 
+  function renderBookselfGraph(ch, val) {
+    if (bsChapter === 'micro') {
+      const ev = ch.evalAt(val);
+      const gx = (q) => 46 + (q / 100) * 304;
+      const gy = (p) => 186 - (p / 80) * 156;
+      const xQd = gx(ev.qd);
+      const xQs = gx(ev.qs);
+      const yP = gy(val);
+      const isEq = Math.abs(val - 30) <= 1;
+      const hudText = isEq
+        ? 'Equilibrium: Qd = Qs = 50'
+        : val < 30
+          ? `Shortage = ${ev.diff} (Qs=${ev.qs}, Qd=${ev.qd})`
+          : `Surplus = ${-ev.diff} (Qd=${ev.qd}, Qs=${ev.qs})`;
+      return `
+        <svg viewBox="0 0 380 216" style="width:100%;height:auto;display:block">
+          <line x1="46" y1="${gy(40)}" x2="350" y2="${gy(40)}" stroke="rgba(255,255,255,0.07)"/>
+          <line x1="${gx(50)}" y1="26" x2="${gx(50)}" y2="186" stroke="rgba(255,255,255,0.07)"/>
+          <path d="M46 26 V186 H354" stroke="rgba(230,236,230,0.55)" stroke-width="1.4" fill="none"/>
+          <path d="M${gx(0)} ${gy(80)} L${gx(80)} ${gy(0)}" stroke="#7cb4e8" stroke-width="2.5" fill="none"/>
+          <path d="M${gx(0)} ${gy(13.33)} L${gx(100)} ${gy(46.67)}" stroke="#d99b7c" stroke-width="2.4" stroke-dasharray="6 4" fill="none"/>
+          <path d="M46 ${gy(30)} H${gx(50)} V186" stroke="rgba(255,255,255,0.25)" stroke-dasharray="3 3" fill="none"/>
+          <circle cx="${gx(50)}" cy="${gy(30)}" r="4.5" fill="#d8e2dc"/>
+          <text x="${gx(50) + 8}" y="${gy(30) - 5}" fill="#e6ece6" font-size="10.5" font-weight="600">${isEq ? 'Equilibrium (50, 30)' : 'E* (50, 30)'}</text>
+
+          <rect x="192" y="24" width="160" height="22" rx="6" fill="rgba(16,29,22,0.94)" stroke="rgba(134,239,172,0.28)"/>
+          <text x="272" y="38.5" text-anchor="middle" fill="${isEq ? '#86efac' : val < 30 ? '#fde68a' : '#bfdbfe'}" font-size="10" font-weight="700">${hudText}</text>
+
+          ${
+            !isEq
+              ? `
+            <line x1="46" y1="${yP}" x2="${Math.max(xQd, xQs)}" y2="${yP}" stroke="#6ee7b7" stroke-dasharray="4 3" stroke-width="1.5"/>
+            <line x1="${xQs}" y1="${yP}" x2="${xQs}" y2="186" stroke="rgba(255,255,255,0.32)" stroke-dasharray="3 3"/>
+            <line x1="${xQd}" y1="${yP}" x2="${xQd}" y2="186" stroke="rgba(255,255,255,0.32)" stroke-dasharray="3 3"/>
+            <line x1="${Math.min(xQd, xQs)}" y1="${yP}" x2="${Math.max(xQd, xQs)}" y2="${yP}" stroke="${val < 30 ? '#fbbf24' : '#60a5fa'}" stroke-width="3.2"/>
+            <circle cx="${xQs}" cy="${yP}" r="5" fill="#f8fafc" stroke="#d99b7c" stroke-width="2"/>
+            <circle cx="${xQd}" cy="${yP}" r="5" fill="#f8fafc" stroke="#7cb4e8" stroke-width="2"/>`
+              : ''
+          }
+          <text x="38" y="${gy(80) + 4}" text-anchor="end" fill="#9eb3a3" font-size="10.5">80</text>
+          <text x="38" y="${yP + 4}" text-anchor="end" fill="#6ee7b7" font-size="10.5" font-weight="700">P=${val}</text>
+          <text x="38" y="188" text-anchor="end" fill="#9eb3a3" font-size="10.5">0</text>
+          <text x="${gx(50)}" y="202" text-anchor="middle" fill="#cbd5e1" font-size="10">Q*=50</text>
+          <text x="348" y="202" text-anchor="end" fill="#9eb3a3" font-size="10">Q (100)</text>
+        </svg>
+      `;
+    }
+    if (bsChapter === 'macro') {
+      const ev = ch.evalAt(val);
+      const gx = (y) => 46 + ((y - 420) / 160) * 300;
+      const gy = (pl) => 186 - ((pl - 84) / 32) * 156;
+      const xAd = gx(ev.qd);
+      const xAs = gx(ev.qs);
+      const yPl = gy(val);
+      const isEq = Math.abs(val - 100) <= 1;
+      const hudText = isEq ? 'Equilibrium: Y* = Yf = 500' : `Yᵈ = ${ev.qd} vs Yˢ = ${ev.qs}`;
+      return `
+        <svg viewBox="0 0 380 216" style="width:100%;height:auto;display:block">
+          <path d="M46 26 V186 H354" stroke="rgba(230,236,230,0.55)" stroke-width="1.4" fill="none"/>
+          <line x1="${gx(500)}" y1="26" x2="${gx(500)}" y2="186" stroke="rgba(255,255,255,0.32)" stroke-width="1.8" stroke-dasharray="4 4"/>
+          <text x="${gx(500)}" y="20" text-anchor="middle" fill="#cbd5e1" font-size="10">LRAS (Yf=500)</text>
+          <path d="M${gx(524)} ${gy(88)} L${gx(476)} ${gy(112)}" stroke="#7cb4e8" stroke-width="2.6" fill="none"/>
+          <path d="M${gx(464)} ${gy(88)} L${gx(536)} ${gy(112)}" stroke="#d99b7c" stroke-width="2.5" stroke-dasharray="6 4" fill="none"/>
+          <circle cx="${gx(500)}" cy="${gy(100)}" r="4.5" fill="#d8e2dc"/>
+
+          <rect x="54" y="26" width="128" height="22" rx="6" fill="rgba(16,29,22,0.94)" stroke="rgba(134,239,172,0.28)"/>
+          <text x="118" y="40.5" text-anchor="middle" fill="${isEq ? '#86efac' : '#fde68a'}" font-size="10" font-weight="700">${hudText}</text>
+
+          ${
+            !isEq
+              ? `
+            <line x1="46" y1="${yPl}" x2="${Math.max(xAd, xAs)}" y2="${yPl}" stroke="#6ee7b7" stroke-dasharray="4 3"/>
+            <line x1="${Math.min(xAd, xAs)}" y1="${yPl}" x2="${Math.max(xAd, xAs)}" y2="${yPl}" stroke="${val < 100 ? '#fbbf24' : '#60a5fa'}" stroke-width="3.2"/>
+            <circle cx="${xAd}" cy="${yPl}" r="4.8" fill="#fff" stroke="#7cb4e8" stroke-width="2"/>
+            <circle cx="${xAs}" cy="${yPl}" r="4.8" fill="#fff" stroke="#d99b7c" stroke-width="2"/>`
+              : `<text x="${gx(500) + 10}" y="${gy(100) - 6}" fill="#6ee7b7" font-size="10.5" font-weight="700">Y* = 500</text>`
+          }
+          <text x="40" y="${yPl + 4}" text-anchor="end" fill="#6ee7b7" font-size="10" font-weight="700">PL=${val}</text>
+          <text x="348" y="202" text-anchor="end" fill="#9eb3a3" font-size="10">Real GDP (Y)</text>
+        </svg>
+      `;
+    }
+    // Math Econ: Demand P(Q)=80-Q and MR(Q)=80-2Q
+    const ev = ch.evalAt(val);
+    const gx = (q) => 46 + (q / 80) * 296;
+    const gy = (p) => 144 - (p / 85) * 116;
+    return `
+      <svg viewBox="0 0 380 216" style="width:100%;height:auto;display:block">
+        <path d="M46 22 V198 M46 144 H352" stroke="rgba(230,236,230,0.55)" stroke-width="1.4" fill="none"/>
+        <path d="M${gx(0)} ${gy(80)} L${gx(80)} ${gy(0)}" stroke="#7cb4e8" stroke-width="2.5" fill="none"/>
+        <path d="M${gx(0)} ${gy(80)} L${gx(64)} ${gy(-48)}" stroke="#d99b7c" stroke-width="2.4" stroke-dasharray="6 4" fill="none"/>
+        <line x1="${gx(val)}" y1="${gy(ev.qd)}" x2="${gx(val)}" y2="${Math.max(144, gy(ev.qs))}" stroke="#6ee7b7" stroke-dasharray="3 3"/>
+        <circle cx="${gx(val)}" cy="${gy(ev.qd)}" r="4.8" fill="#fff" stroke="#7cb4e8" stroke-width="2"/>
+        <circle cx="${gx(val)}" cy="${gy(ev.qs)}" r="4.8" fill="#6ee7b7"/>
+        <circle cx="${gx(40)}" cy="144" r="4.5" fill="#fbbf24"/>
+        <text x="${gx(40) + 7}" y="138" fill="#fde68a" font-size="10" font-weight="700">MR=0 (Q*=40, TR=1600)</text>
+
+        <rect x="196" y="24" width="156" height="22" rx="6" fill="rgba(16,29,22,0.94)" stroke="rgba(134,239,172,0.28)"/>
+        <text x="274" y="38.5" text-anchor="middle" fill="#bfdbfe" font-size="10" font-weight="700">Q=${val} · P=${ev.qd} · MR=${ev.qs}</text>
+
+        <text x="38" y="147" text-anchor="end" fill="#9eb3a3" font-size="10">0</text>
+        <text x="348" y="158" text-anchor="end" fill="#9eb3a3" font-size="10">Output Q</text>
+      </svg>
+    `;
+  }
+
+  function renderBookselfRight(ch) {
+    if (bsStep === 3) {
+      // 4 Check
+      return `
+        <span class="demo-badge dark" style="align-self:flex-start;background:#1d3126;color:#a7f3d0">Step 4 · Embedded Understanding Check</span>
+        <h4 class="bs-h4">即读即测：检验推导链条</h4>
+        <div class="bs-check-card">
+          <p class="bs-prose" style="color:#f1f7f2;font-weight:600">${ch.checkQ}</p>
+          ${ch.checkOpts
+            .map((opt, idx) => {
+              const cls = bsQuizChoice === null ? '' : idx === ch.checkAns ? ' ok' : bsQuizChoice === idx ? ' err' : '';
+              return `<button type="button" class="bs-opt${cls}" data-bs-qopt="${idx}"><b>${['A', 'B', 'C'][idx]}.</b> ${opt}</button>`;
+            })
+            .join('')}
+          ${
+            bsQuizChoice !== null
+              ? `<p class="bs-prose" style="font-size:12px;color:${bsQuizChoice === ch.checkAns ? '#86efac' : '#fecaca'}">${
+                  bsQuizChoice === ch.checkAns ? ch.checkExp : '再对照左侧计划表核对当前价格下的供需差额方向，或点击下方按钮回图定位。'
+                }</p>`
+              : ''
+          }
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+            <button type="button" class="bs-chap-pill active" data-bs-locate>← 回到 3 Explain 在图上定位该点</button>
+            <button type="button" class="bs-chap-pill" data-bs-step="4">进入 5 Think 延伸思辨 →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (bsStep === 4) {
+      // 5 Think
+      return `
+        <span class="demo-badge dark" style="align-self:flex-start;background:#1d3126;color:#fde68a">Step 5 · Open Economic Inquiry</span>
+        <h4 class="bs-h4">真实世界思辨与案例延伸</h4>
+        <div class="bs-check-card">
+          <p class="bs-prose" style="color:#f1f7f2">${ch.thinkPrompt}</p>
+          <button type="button" class="bs-drawer-btn" data-bs-toggle="think">
+            <span>${bsThinkOpen ? '▾ 收起 Bookself 参考分析维度' : '▸ 展开 Bookself 参考分析维度'}</span>
+            <small style="color:#86efac">不设唯一标准模板</small>
+          </button>
+          ${bsThinkOpen ? `<div class="bs-drawer-body">${ch.thinkRubric}</div>` : ''}
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button type="button" class="bs-chap-pill active" data-bs-step="2">← 返回双栏图解模型</button>
+          </div>
+        </div>
+      `;
+    }
+
+    const ev = ch.evalAt(bsPrice);
+    return `
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+        <h4 class="bs-h4">How the idea works</h4>
+        <span class="bs-unit-chip" style="padding:3px 9px;color:#86efac">${ev.state}</span>
+      </div>
+      <p class="bs-prose" style="font-size:12.5px">
+        ${
+          bsStep === 0
+            ? ch.conceptHook
+            : `点击左侧数据表行或拖动下方滑块切换 <button type="button" class="bs-term" data-bs-term="qd">${bsChapter === 'micro' ? 'quantity demanded' : bsChapter === 'macro' ? 'aggregate demand' : 'inverse demand P(Q)'}</button> 与 <button type="button" class="bs-term" data-bs-term="qs">${bsChapter === 'micro' ? 'quantity supplied' : bsChapter === 'macro' ? 'short-run AS' : 'marginal revenue MR'}</button>，实时比对 <button type="button" class="bs-term" data-bs-term="shortage">${bsChapter === 'math' ? 'elastic MR>0' : 'shortage'}</button> 与 <button type="button" class="bs-term" data-bs-term="surplus">${bsChapter === 'math' ? 'inelastic MR<0' : 'surplus'}</button>。`
+        }
+      </p>
+      ${
+        bsTermKey && ch.terms[bsTermKey]
+          ? `<div class="bs-term-card"><b>${ch.terms[bsTermKey][0]}：</b>${ch.terms[bsTermKey][1]}</div>`
+          : ''
+      }
+      <div class="bs-graph-frame">
+        <div class="bs-graph-head">
+          <span>Match the plans in the table with the live diagram</span>
+          <span class="tabular" style="color:#86efac">${ch.presets
+            .map((v) => `<button type="button" class="bs-chap-pill${bsPrice === v ? ' active' : ''}" style="height:24px;padding:0 8px;margin-left:4px" data-bs-val="${v}">${bsChapter === 'micro' ? 'P=' : bsChapter === 'macro' ? 'PL=' : 'Q='}${v}</button>`)
+            .join('')}</span>
+        </div>
+        ${renderBookselfGraph(ch, bsPrice)}
+        <div class="bs-price-bar">
+          <small style="color:#bfd2c3;font-weight:600">${ch.sliderLabel}：<b class="tabular" style="color:#86efac">${bsPrice}</b></small>
+          <input type="range" min="${ch.min}" max="${ch.max}" step="${ch.step}" value="${bsPrice}" data-bs-slider aria-label="${ch.sliderLabel}" />
+        </div>
+        <div class="bs-legend">
+          <span>— Solid: ${bsChapter === 'math' ? 'Demand P(Q)' : 'Demand / AD'} · -- Dashed: ${bsChapter === 'math' ? 'Marginal Revenue MR' : 'Supply / SRAS'}</span>
+          <button type="button" class="bs-chap-pill active" style="height:26px" data-bs-step="3">Check your understanding →</button>
+        </div>
+      </div>
+    `;
+  }
+
   const container = document.createElement('div');
   root.append(container);
 
   function render() {
+    const ch = bsChapters[bsChapter];
+    const lvl = eqLevels[eqLevel];
     const sel = subjects.find((s) => s.id === selectedSubjId) || subjects[0];
     const filtered = subjects.filter((s) => {
       if (activeCat !== 'all' && catOf(s) !== activeCat) return false;
@@ -1173,53 +1553,206 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
       return [s.label, s.full, s.english, ...(s.aliases || [])].some((t) => t.toLowerCase().includes(q));
     });
 
+    const ropeDropA = eqPulled === 0 ? 18 : 0;
+    const ropeDropB = eqPulled === 1 ? 18 : 0;
+    const ropeDropC = eqPulled === 2 ? 18 : 0;
+    const ropePath = `M90 0 Q96 ${56 + ropeDropA} 252 136 M270 0 V${136 + ropeDropB} M450 0 Q446 ${56 + ropeDropC} 288 136`;
+
     container.innerHTML = `
-      <div class="eco-showcase">
-        <article class="eco-box">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 10px">
-            <h3>${handdrawnIcon('book')} Bookself 交互式电子教材</h3>
-            <span class="demo-badge">微观 · 宏观 · 数理经济</span>
-          </div>
-          <img src="/brochure/media/reader-equilibrium-9faac146.webp" alt="Bookself 真实双栏阅读与供需均衡界面" class="bookself-shot" loading="lazy" decoding="async" />
-          <div style="display:flex;flex-wrap:wrap;gap:5px">
-            ${bookTabs
-              .map(([name], i) => `<button type="button" class="fs-subj-pill${i === bookTab ? ' active' : ''}" data-btab="${i}">${name}</button>`)
+      <!-- 1. REAL INTERACTIVE BOOKSELF DUAL-PAGE READER -->
+      <article class="bs-shell" style="--bs-font:${bsFontScales[bsFontIdx]}" aria-label="Bookself 双页交互式电子教材实际体验">
+        <div class="bs-topbar">
+          <div class="bs-chapters" role="tablist" aria-label="切换 Bookself 教材章节">
+            <span class="bs-brand-tag">bookself</span>
+            ${Object.entries(bsChapters)
+              .map(([id, item]) => `<button type="button" class="bs-chap-pill${bsChapter === id ? ' active' : ''}" data-bs-chap="${id}">${item.pill}</button>`)
               .join('')}
           </div>
-          <p style="font-size:13px;color:#1e3a5f;font-weight:500">${bookTabs[bookTab][1]}</p>
-        </article>
-
-        <article class="eco-box">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 10px">
-            <h3>${handdrawnIcon('game')} EconQuest 三绳推导闯关</h3>
-            <span class="demo-badge">游戏证据直通教师端</span>
+          <div class="bs-controls">
+            <div class="bs-steps" role="tablist" aria-label="Bookself 五步阅读流">
+              ${['1 Concept', '2 Read', '3 Explain', '4 Check', '5 Think']
+                .map((lbl, idx) => `<button type="button" class="bs-step-btn${bsStep === idx ? ' active' : ''}" data-bs-step="${idx}">${lbl}</button>`)
+                .join('')}
+            </div>
+            <button type="button" class="bs-icon-btn" data-bs-font title="切换阅读字号" aria-label="切换阅读字号">Aa</button>
+            <button type="button" class="bs-icon-btn${bsSaved ? ' saved' : ''}" data-bs-save aria-pressed="${bsSaved}" title="收藏当前教材书签">${bsSaved ? '★ 已存书签' : '☆ 书签'}</button>
           </div>
-          <div class="quest-stage">
-            <img src="/brochure/media/scene-mobile-1db46873.webp" alt="" class="quest-bg" loading="lazy" decoding="async" />
-            <div class="quest-inner">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                <img src="/brochure/media/econ-quest-logo-816e8870.webp" alt="EconQuest" width="112" height="36" style="object-fit:contain" loading="lazy" decoding="async" />
-                <span style="font-size:11.5px;color:#fde68a;font-weight:700">试玩一题：拉动正确木牌</span>
-              </div>
-              <p style="color:#ffffff;font-size:13.5px;font-weight:600">芯片制造工艺突破降低了边际生产成本，在同一市场价格下厂商会：</p>
-              <div class="rope-btns">
-                <button type="button" class="rope-btn${ropeAns === 0 ? ' try' : ''}" data-rope="0">面对更大需求量</button>
-                <button type="button" class="rope-btn${ropeAns === 1 ? ' win' : ''}" data-rope="1">供给更多产出</button>
-                <button type="button" class="rope-btn${ropeAns === 2 ? ' try' : ''}" data-rope="2">供给更少产出</button>
-              </div>
-              <small style="color:${ropeAns === 1 ? '#6ee7b7' : '#e2e8f0'};font-size:12px">
-                ${
-                  ropeAns === null
-                    ? '点击上方三块木牌之一验证传导方向。'
-                    : ropeAns === 1
-                      ? '通关成功！技术进步使供给曲线向右移动，同一价格下供给量增加。'
-                      : '再想一步：技术进步改变的是生产成本（供给曲线平移），而非消费者偏好。'
-                }
-              </small>
+        </div>
+
+        <div class="bs-spread">
+          <div class="bs-page-left">
+            <div class="bs-unit-chip">
+              <span>${ch.unit}</span>
+              <strong>${ch.title}</strong>
+            </div>
+            <h4 class="bs-h4">${ch.headingLeft}</h4>
+            <p class="bs-prose">
+              At one level, buyers' plans and sellers' plans diverge; at equilibrium, planned quantities match cleanly on the same axes without anyone designing the outcome centrally.
+            </p>
+
+            <button type="button" class="bs-drawer-btn" data-bs-toggle="revisit" aria-expanded="${bsRevisitOpen}">
+              <span>${bsRevisitOpen ? '▾' : '▸'} Revisit earlier ideas / 回顾前置概念</span>
+              <small style="color:#86efac">先修锚点</small>
+            </button>
+            ${bsRevisitOpen ? `<div class="bs-drawer-body">${ch.revisit}</div>` : ''}
+
+            <button type="button" class="bs-drawer-btn" data-bs-toggle="zh" aria-expanded="${bsZhOpen}">
+              <span>${bsZhOpen ? '▾' : '▸'} 中文精读释义</span>
+              <small style="color:#86efac">双语对照</small>
+            </button>
+            ${bsZhOpen ? `<div class="bs-drawer-body">${ch.zhNote}</div>` : ''}
+
+            <div class="bs-table-wrap">
+              <table class="bs-table tabular">
+                <thead>
+                  <tr>${ch.cols.map((c) => `<th>${c}</th>`).join('')}</tr>
+                </thead>
+                <tbody>
+                  ${ch.presets
+                    .map((v) => {
+                      const row = ch.evalAt(v);
+                      const active = Math.abs(bsPrice - v) <= (ch.step / 2);
+                      return `
+                      <tr class="bs-row-btn${active ? ' active' : ''}" data-bs-val="${v}" role="button" tabindex="0" aria-label="切换至数值 ${v}">
+                        <td>${row.p}</td>
+                        <td>${row.qd}</td>
+                        <td>${row.qs}</td>
+                        <td>${row.state}</td>
+                      </tr>`;
+                    })
+                    .join('')}
+                </tbody>
+              </table>
             </div>
           </div>
-        </article>
-      </div>
+
+          <div class="bs-page-right">
+            ${renderBookselfRight(ch)}
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. REAL PLAYABLE MULTI-STAGE ECONQUEST 3-ROPE ADVENTURE -->
+      <article class="eq-shell" aria-label="EconQuest 三绳木牌闯关实际游玩体验">
+        <div class="eq-canyon">
+          <img src="/brochure/media/scene-mobile-1db46873.webp" alt="" class="eq-bg" loading="lazy" decoding="async" />
+          <div class="eq-wash"></div>
+
+          <div class="eq-layer eq-hud">
+            <div class="eq-hud-left">
+              <img src="/brochure/media/econ-quest-logo-816e8870.webp" alt="EconQuest" width="118" height="38" style="object-fit:contain" loading="lazy" decoding="async" />
+              <span class="demo-badge dark" style="background:rgba(250,204,21,0.18);color:#fde68a">点击拉动下方真木牌闯关</span>
+            </div>
+            <div class="eq-stats tabular">
+              <span class="eq-stat-pill" aria-label="剩余生命值">
+                <span class="eq-hearts">
+                  ${[0, 1, 2]
+                    .map(
+                      (h) =>
+                        `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="${h < eqHearts ? '#f43f5e' : 'rgba(255,255,255,0.22)'}" d="M12 21s-7.2-4.6-9.5-9C.7 8.4 2.8 4.5 6.8 4.5c2.2 0 3.9 1.2 5.2 2.8 1.3-1.6 3-2.8 5.2-2.8 4 0 6.1 3.9 4.3 7.5-2.3 4.4-9.5 9-9.5 9Z"/></svg>`,
+                    )
+                    .join('')}
+                </span>
+              </span>
+              <span class="eq-stat-pill">连胜 ×${eqStreak}</span>
+              <span class="eq-stat-pill">${eqCoins} 金币</span>
+            </div>
+          </div>
+
+          <div class="eq-layer eq-prompt-box">
+            <span class="eq-level-tag">${lvl.tag}</span>
+            <p class="eq-question">${lvl.q}</p>
+          </div>
+
+          <div class="eq-layer eq-ropes-stage">
+            <svg class="eq-ropes-svg" viewBox="0 0 540 140" preserveAspectRatio="none" aria-hidden="true">
+              <path d="${ropePath}" fill="none" stroke="#49301f" stroke-width="8" stroke-linecap="round"/>
+              <path d="${ropePath}" fill="none" stroke="#c79454" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="${ropePath}" fill="none" stroke="#eed294" stroke-width="1.8" stroke-dasharray="3 5" stroke-linecap="round"/>
+            </svg>
+            <div class="eq-plaques" role="group" aria-label="拉动木牌选择正确答案">
+              ${lvl.plaques
+                .map((txt, idx) => {
+                  const isPulled = eqPulled === idx;
+                  const isWin = isPulled && idx === lvl.ans;
+                  const isTry = isPulled && idx !== lvl.ans;
+                  const tilt = ['tilt-a', 'tilt-b', 'tilt-c'][idx];
+                  return `
+                  <button type="button" class="eq-plaque ${tilt}${isWin ? ' pulled-win' : ''}${isTry ? ' pulled-try' : ''}" data-eq-pull="${idx}">
+                    <img src="/brochure/media/wood-plaque-15081fcd.webp" alt="" loading="lazy" decoding="async" />
+                    <span>${txt}</span>
+                    ${isWin ? '<small class="eq-plaque-tag">✓ 通关</small>' : isTry ? '<small class="eq-plaque-tag err">再试一次</small>' : ''}
+                  </button>`;
+                })
+                .join('')}
+            </div>
+          </div>
+
+          <div class="eq-layer eq-bottom-bar">
+            <img src="/brochure/media/teachers-34cadd1a.webp" alt="EconQuest 探险小队" width="96" height="70" class="eq-party-img" loading="lazy" decoding="async" />
+            <div class="eq-dialogue" aria-live="polite">
+              ${
+                eqPulled === null
+                  ? `<strong>探险向导 Mike：</strong>点击上方三块悬挂木牌之一拉动绳索，右侧将同步展示回传给教师端的真实学习证据！`
+                  : eqPulled === lvl.ans
+                    ? `<strong>${lvl.winTitle}</strong>${lvl.winBody}`
+                    : `<strong class="warn">${lvl.errTitle}</strong>${lvl.errBody}`
+              }
+            </div>
+            ${
+              eqPulled === lvl.ans
+                ? eqLevel < eqLevels.length - 1
+                  ? `<button type="button" class="eq-next-btn" data-eq-next>下一关 →</button>`
+                  : `<button type="button" class="eq-next-btn" data-eq-reset>全部通关 · 再玩一轮</button>`
+                : ''
+            }
+          </div>
+        </div>
+
+        <aside class="eq-telemetry" aria-label="教师端实时同步游戏学习证据">
+          <div class="eq-tele-head">
+            <strong>教师端 · 游戏学习证据实时流</strong>
+            <small>与正式作业分数独立呈现 · 未尝试概念自动折叠</small>
+          </div>
+          <div class="eq-level-pills" role="tablist" aria-label="自由切换体验关卡">
+            ${eqLevels
+              .map(
+                (_, idx) =>
+                  `<button type="button" class="eq-lvl-pill${eqLevel === idx ? ' active' : ''}" data-eq-lvl="${idx}">关卡 ${idx + 1}</button>`,
+              )
+              .join('')}
+            <button type="button" class="eq-lvl-pill" data-eq-reset>重置状态</button>
+          </div>
+          <div class="eq-log-list">
+            ${eqLevels
+              .map((item, idx) => {
+                const st = eqRecords[idx];
+                const badge =
+                  st === 'first-try'
+                    ? '<span style="color:#6ee7b7">★ 一次通关</span>'
+                    : st === 'retried'
+                      ? '<span style="color:#fcd34d">↻ 试错后掌握</span>'
+                      : st === 'struggling'
+                        ? '<span style="color:#fca5a5">! 存在概念混淆</span>'
+                        : '<span style="color:#94a3b8">待尝试 (折叠)</span>';
+                const detail =
+                  st === 'first-try'
+                    ? '因果链推导稳固，课堂讲评可快速略过。'
+                    : st === 'retried'
+                      ? '经苏格拉底提示后修正，建议课后巩固同源选择题。'
+                      : st === 'struggling'
+                        ? '已记录干扰项选择倾向，提醒教师课堂追问区分点。'
+                        : '学生尚未游玩此节点，教师端默认收在计数折叠目录中。';
+                return `
+                <div class="eq-log-card">
+                  <b><span>${item.topic}</span>${badge}</b>
+                  <small>${detail}</small>
+                </div>`;
+              })
+              .join('')}
+          </div>
+        </aside>
+      </article>
 
       <div class="eco-sub-row">
         <article class="eco-box" style="flex-direction:row;align-items:center;gap:16px">
@@ -1311,15 +1844,110 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
   }
 
   container.addEventListener('click', (e) => {
-    const btab = e.target.closest('[data-btab]');
-    if (btab) {
-      bookTab = Number(btab.dataset.btab);
+    const chapBtn = e.target.closest('[data-bs-chap]');
+    if (chapBtn) {
+      bsChapter = chapBtn.dataset.bsChap;
+      bsPrice = bsChapters[bsChapter].presets[0];
+      bsTermKey = '';
+      bsQuizChoice = null;
+      bsThinkOpen = false;
       render();
       return;
     }
-    const rope = e.target.closest('[data-rope]');
-    if (rope) {
-      ropeAns = Number(rope.dataset.rope);
+    const stepBtn = e.target.closest('[data-bs-step]');
+    if (stepBtn) {
+      bsStep = Number(stepBtn.dataset.bsStep);
+      render();
+      return;
+    }
+    if (e.target.closest('[data-bs-font]')) {
+      bsFontIdx = (bsFontIdx + 1) % bsFontScales.length;
+      render();
+      return;
+    }
+    if (e.target.closest('[data-bs-save]')) {
+      bsSaved = !bsSaved;
+      render();
+      return;
+    }
+    const togBtn = e.target.closest('[data-bs-toggle]');
+    if (togBtn) {
+      const k = togBtn.dataset.bsToggle;
+      if (k === 'revisit') bsRevisitOpen = !bsRevisitOpen;
+      else if (k === 'zh') bsZhOpen = !bsZhOpen;
+      else if (k === 'think') bsThinkOpen = !bsThinkOpen;
+      render();
+      return;
+    }
+    const termBtn = e.target.closest('[data-bs-term]');
+    if (termBtn) {
+      const k = termBtn.dataset.bsTerm;
+      bsTermKey = bsTermKey === k ? '' : k;
+      render();
+      return;
+    }
+    const valRow = e.target.closest('[data-bs-val]');
+    if (valRow) {
+      bsPrice = Number(valRow.dataset.bsVal);
+      if (bsStep > 2) bsStep = 2;
+      render();
+      return;
+    }
+    const qopt = e.target.closest('[data-bs-qopt]');
+    if (qopt) {
+      bsQuizChoice = Number(qopt.dataset.bsQopt);
+      render();
+      return;
+    }
+    if (e.target.closest('[data-bs-locate]')) {
+      bsStep = 2;
+      bsPrice = bsChapters[bsChapter].presets[0];
+      render();
+      return;
+    }
+    const pullBtn = e.target.closest('[data-eq-pull]');
+    if (pullBtn) {
+      const idx = Number(pullBtn.dataset.eqPull);
+      eqPulled = idx;
+      const lvl = eqLevels[eqLevel];
+      if (idx === lvl.ans) {
+        if (eqRecords[eqLevel] !== 'first-try' && eqRecords[eqLevel] !== 'retried') {
+          eqCoins += eqHadError[eqLevel] ? 60 : 100;
+          eqStreak += 1;
+        }
+        eqRecords[eqLevel] = eqHadError[eqLevel] ? 'retried' : 'first-try';
+      } else {
+        eqHadError[eqLevel] = true;
+        eqRecords[eqLevel] = 'struggling';
+        eqStreak = 0;
+        eqHearts = Math.max(1, eqHearts - 1);
+      }
+      render();
+      return;
+    }
+    if (e.target.closest('[data-eq-next]')) {
+      eqLevel = (eqLevel + 1) % eqLevels.length;
+      eqPulled = null;
+      render();
+      return;
+    }
+    const lvlBtn = e.target.closest('[data-eq-lvl]');
+    if (lvlBtn) {
+      eqLevel = Number(lvlBtn.dataset.eqLvl);
+      eqPulled = null;
+      render();
+      return;
+    }
+    if (e.target.closest('[data-eq-reset]')) {
+      eqLevel = 0;
+      eqHearts = 3;
+      eqCoins = 120;
+      eqStreak = 1;
+      eqPulled = null;
+      for (let i = 0; i < 3; i++) {
+        eqRecords[i] = 'unattempted';
+        eqHadError[i] = false;
+      }
       render();
       return;
     }
@@ -1336,7 +1964,22 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
     }
   });
 
+  container.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-bs-val]')) {
+      e.preventDefault();
+      bsPrice = Number(e.target.dataset.bsVal);
+      render();
+    }
+  });
+
   container.addEventListener('input', (e) => {
+    if (e.target.matches('[data-bs-slider]')) {
+      bsPrice = Number(e.target.value);
+      render();
+      const s = container.querySelector('[data-bs-slider]');
+      s?.focus({ preventScroll: true });
+      return;
+    }
     if (e.target.matches('[data-mat-search]')) {
       searchQ = e.target.value.trim();
       const pos = e.target.selectionStart;
