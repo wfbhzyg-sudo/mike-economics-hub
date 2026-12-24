@@ -78,8 +78,10 @@ export function createSubjectToolWindow(trigger, {
         <h2 id="student-calculator-heading">计算器</h2>
         <span data-calc-question></span>
       </div>
+      <button type="button" data-stw-minimize title="收起工具，保留当前内容">收起</button>
       <button type="button" data-calc-close aria-label="关闭计算器">×</button>
     </header>
+    <button type="button" data-stw-restore hidden></button>
     <nav class="stw-tabs" role="tablist" aria-label="学科工具切换" hidden></nav>
     <div class="stw-body"></div>
     <div class="calc-resize calc-resize-e" data-calc-resize="e" aria-hidden="true"></div>
@@ -93,6 +95,8 @@ export function createSubjectToolWindow(trigger, {
   const heading = panel.querySelector('#student-calculator-heading');
   const questionBadge = panel.querySelector('[data-calc-question]');
   const closeBtn = panel.querySelector('[data-calc-close]');
+  const minimize = panel.querySelector('[data-stw-minimize]');
+  const restore = panel.querySelector('[data-stw-restore]');
   const tabsBar = panel.querySelector('.stw-tabs');
   const body = panel.querySelector('.stw-body');
   const watchedAnimations = new WeakSet();
@@ -104,6 +108,8 @@ export function createSubjectToolWindow(trigger, {
   // The window belongs to this activity. Only pane contents belong to a tab.
   const placement = toolBoxStore(scope, 'workspace');
   let userPlaced = false;
+  let minimized = false;
+  let dockY = 1;
   function windowDef() {
     const graphing = tools.find(t => t.id === 'cg50-calc');
     if (!graphing) return tools[0] || SUBJECT_TOOL_DEFS['basic-calc'];
@@ -235,6 +241,18 @@ export function createSubjectToolWindow(trigger, {
     }, areaW, areaH, def);
   }
 
+  // Keep the dock on the question side in both split and stacked layouts.
+  function dockBounds(vh, inset) {
+    const shell = panel.closest('.uw-shell');
+    const stem = shell?.querySelector('[data-uw-stem-pane]')?.getBoundingClientRect();
+    const answer = shell?.querySelector('[data-uw-answer-pane]')?.getBoundingClientRect();
+    const stacked = answer?.width && answer.left < 100 && answer.top > inset + 60;
+    const bottom = Math.min(vh, stacked ? answer.top : vh) - EDGE - 48;
+    const top = Math.max(inset + EDGE, Math.min(bottom, (stem?.top || 0) + EDGE));
+    const right = Math.min(window.innerWidth, answer?.left >= 100 ? answer.left : window.innerWidth);
+    return {left:Math.max(EDGE,right - 88 - EDGE), top, range:Math.max(0,bottom - top)};
+  }
+
   function applyBox(next, def = windowDef()) {
     const {vw, vh} = usableArea(def);
     // Reserve the live exam header even for restored, resized or rotated windows.
@@ -242,12 +260,19 @@ export function createSubjectToolWindow(trigger, {
     const inset = topBar ? Math.max(0, Math.ceil(topBar.getBoundingClientRect().bottom)) : 0;
     box = clampToolBox(next, vw, vh, def, inset);
     const origin = panel.isConnected ? containingOffset() : {x: 0, y: 0};
-    panel.style.width = box.width + 'px';
-    panel.style.height = box.height + 'px';
-    panel.style.left = (box.left - origin.x) + 'px';
-    panel.style.top = (box.top - origin.y) + 'px';
+    // Keep the full-size geometry intact while the dock follows the viewport.
+    let view = box;
+    if (minimized) {
+      const dock = dockBounds(vh, inset);
+      view = {width:88, height:48, left:dock.left, top:Math.round(dock.top + dockY * dock.range)};
+    }
+    panel.style.width = view.width + 'px';
+    panel.style.height = view.height + 'px';
+    panel.style.left = (view.left - origin.x) + 'px';
+    panel.style.top = (view.top - origin.y) + 'px';
     panel.dataset.activeTool = activeToolId;
     panel.toggleAttribute('data-narrow',box.width<470);
+    panel.toggleAttribute('data-tight',box.width<320);
     panel.toggleAttribute('data-short',box.height<450);
   }
 
@@ -319,69 +344,7 @@ export function createSubjectToolWindow(trigger, {
     }
 
     if (toolId === 'cg50-calc') {
-      wrap.innerHTML = `
-        <div class="cg50-host-bar">
-          <button type="button" data-cg50-fit aria-pressed="false" title="计算器显示不完整时切换到原始布局">原始视图</button>
-          <div class="cg50-scroll-actions" hidden>
-            <button type="button" data-cg50-jump="screen">屏幕</button>
-            <button type="button" data-cg50-jump="bottom">键盘</button>
-          </div>
-          <button type="button" data-cg50-reload title="重新加载计算器" aria-label="重新加载计算器">${handdrawnIcon('rotate','ui-icon')}</button>
-        </div>
-        <div class="cg50-frame-wrap">
-          <div class="cg50-loading" data-cg50-loading>正在加载 CG50 Pro Max 科学图形计算器…</div>
-          <div class="cg50-device"><iframe class="cg50-frame" src="${CG50_PRO_MAX_URL}" title="CG50 Pro Max 科学图形计算器" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div>
-        </div>
-      `;
-      const frame = wrap.querySelector('iframe');
-      const device=frame.parentElement;
-      const viewport=device.parentElement;
-      const controls=wrap.querySelector('.cg50-host-bar');
-      header.insertBefore(controls,closeBtn);
-      const jumps=controls.querySelector('.cg50-scroll-actions');
-      let layoutFrame;
-      const observeSize=new ResizeObserver(()=>{
-        cancelAnimationFrame(layoutFrame);
-        layoutFrame=requestAnimationFrame(()=>{
-          const available=viewport.clientHeight;
-          if(!available)return;
-          // Fit the last row on portrait tablets/phones. In short landscape
-          // views keep the full key size and offer LCD/keypad jump controls.
-          device.toggleAttribute('data-fit-height',available>=580);
-          jumps.hidden=viewport.scrollHeight<=available+2;
-        });
-      });
-      observeSize.observe(viewport);
-      observeSize.observe(device);
-      const loadingEl = wrap.querySelector('[data-cg50-loading]');
-      frame.addEventListener('load', () => {
-        if (loadingEl) loadingEl.hidden = true;
-      });
-      controls.addEventListener('click', event => {
-        const jump=event.target.closest('[data-cg50-jump]');
-        if(jump){
-          // Center the LCD in short landscape windows. The cross-origin device
-          // positions it roughly a third of the way down the frame.
-          viewport.scrollTop=jump.dataset.cg50Jump==='screen'
-            ? Math.max(0,device.clientHeight*.31-viewport.clientHeight/2)
-            : viewport.scrollHeight;
-          return;
-        }
-        const fit = event.target.closest('[data-cg50-fit]');
-        if (fit) {
-          const original = device.toggleAttribute('data-original');
-          fit.setAttribute('aria-pressed', String(original));
-          fit.textContent = original ? '仅计算器' : '原始视图';
-          viewport.scrollTop = 0;
-          return;
-        }
-        if (event.target.closest('[data-cg50-reload]')) {
-          if (loadingEl) loadingEl.hidden = false;
-          viewport.scrollTop=0;
-          frame.src = CG50_PRO_MAX_URL;
-        }
-      });
-      const entry = {el: wrap,dispose:()=>{controls.remove();observeSize.disconnect();cancelAnimationFrame(layoutFrame)}};
+      const entry = mountGraphingCalculator(wrap, header, minimize, panel);
       panes.set(toolId, entry);
       return entry;
     }
@@ -429,6 +392,7 @@ export function createSubjectToolWindow(trigger, {
     if (!target || panel.hidden) return false;
     const current = ++revision;
     const fromTab = tabsBar.contains(document.activeElement);
+    panes.get('cg50-calc')?.dismiss();
     for (const pane of panes.values()) pane.el.hidden = true;
     activeToolId = target.id;
     renderTabs();
@@ -580,17 +544,61 @@ export function createSubjectToolWindow(trigger, {
     observer.disconnect();
     const shell = panel.closest('.uw-shell');
     if (shell) {
-      for (const el of shell.querySelectorAll('.uw-stage, [data-uw-answer-pane], .uw-footer')) observer.observe(el);
+      for (const el of shell.querySelectorAll('.uw-stage, [data-uw-stem-pane], [data-uw-answer-pane], .uw-footer')) observer.observe(el);
     }
     onViewportResize();
   }
   window.addEventListener('resize', onViewportResize);
+
+  function setMinimized(value) {
+    minimized = value;
+    panel.toggleAttribute('data-minimized', value);
+    restore.hidden = !value;
+    if (value) {
+      panes.get('cg50-calc')?.dismiss();
+      const def = activeDef();
+      restore.innerHTML = handdrawnIcon(def.icon, 'ui-icon') + '<span>展开</span>';
+      restore.setAttribute('aria-label', '展开' + def.label);
+    }
+    if (box) applyBox(box);
+    if (value) restore.focus({preventScroll:true});
+    onVisibilityChange(!value && !panel.hidden);
+  }
+
+  minimize.addEventListener('click', () => setMinimized(true));
+  // Let students move the dock away from the answer choices without
+  // changing their saved window position or stealing a subsequent click.
+  let drag;
+  restore.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    drag = {start:e.clientY, fraction:dockY, id:e.pointerId};
+    restore.setPointerCapture(e.pointerId);
+  });
+  restore.addEventListener('pointermove', e => {
+    if (drag?.id !== e.pointerId) return;
+    const delta = e.clientY - drag.start;
+    if (!drag.moved && Math.abs(delta) < 6) return;
+    drag.moved = true;
+    const top = panel.closest('.uw-shell')?.querySelector('.uw-header')?.getBoundingClientRect().bottom || 0;
+    const range = Math.max(1, dockBounds(usableArea().vh, top).range);
+    dockY = Math.max(0, Math.min(1, drag.fraction + delta / range));
+    applyBox(box);
+  });
+  restore.addEventListener('lostpointercapture', () => { if (drag) drag.id = null; });
+  restore.addEventListener('click', e => {
+    if (drag?.moved && e.detail) { drag = null; return; }
+    setMinimized(false);
+    revealActiveTab(false);
+    minimize.focus({preventScroll:true});
+  });
 
   function close() {
     if (panel.hidden) return;
     revision++;
     observer.disconnect();
     panel.hidden = true;
+    panes.get('cg50-calc')?.dismiss();
+    if (minimized) setMinimized(false);
     onVisibilityChange(false);
     if (trigger.isConnected) {
       const target = trigger.getClientRects().length ? trigger : trigger.closest('.mcq-question')?.querySelector('.question-menu-toggle');
@@ -613,9 +621,16 @@ export function createSubjectToolWindow(trigger, {
   };
 
   return {
-    isOpen: () => !panel.hidden,
+    isOpen: () => !panel.hidden && !minimized,
     getActiveToolId: () => activeToolId,
     setTools(nextTools) {
+      if (!nextTools?.some(t => t.id === 'cg50-calc')) {
+        const graphing = panes.get('cg50-calc');
+        graphing?.dispose();
+        graphing?.el.remove();
+        panes.delete('cg50-calc');
+      }
+      if (minimized && !nextTools?.some(t => t.id === activeToolId)) close();
       if (!nextTools?.length) {
         tools=[];activeToolId='';close();renderTabs();return;
       }
@@ -639,6 +654,7 @@ export function createSubjectToolWindow(trigger, {
     },
     async open(toolId) {
       const targetId = toolId && tools.some(t => t.id === toolId) ? toolId : (activeToolId || tools[0]?.id);
+      if (minimized) setMinimized(false);
       panel.hidden = false;
       if (!await activateTool(targetId)) return;
       watchWorkspace();
@@ -654,4 +670,157 @@ export function createSubjectToolWindow(trigger, {
       panel.remove();
     },
   };
+}
+
+// The simulator is cross-origin. Let its own download UI report progress;
+// the outer page knows only whether the embedded document has loaded.
+function mountGraphingCalculator(wrap, header, before, panel) {
+  wrap.innerHTML = `
+    <div class="cg50-host-bar">
+      <div class="cg50-scroll-actions" hidden>
+        <button type="button" data-cg50-jump="screen">屏幕</button>
+        <button type="button" data-cg50-jump="bottom">键盘</button>
+      </div>
+      <button type="button" data-cg50-more aria-expanded="false" aria-controls="cg50-options" aria-label="计算器选项" title="计算器选项">${handdrawnIcon('more','ui-icon')}</button>
+    </div>
+    <div class="cg50-frame-wrap">
+      <div class="cg50-loading" data-cg50-loading role="status">
+        <span>正在连接 CG50…</span>
+        <button type="button" data-cg50-retry hidden>重新连接</button>
+      </div>
+      <div class="cg50-device"></div>
+    </div>
+    <div class="cg50-popover" hidden>
+      <div id="cg50-options" role="group" aria-label="计算器选项">
+        <button type="button" data-cg50-fit>原始视图</button>
+        <button type="button" data-cg50-reload>重新加载</button>
+      </div>
+      <div data-cg50-confirm role="group" aria-label="确认重载" hidden>
+        <p>重新加载可能清空当前计算。</p>
+        <button type="button" data-cg50-cancel>取消</button>
+        <button type="button" data-cg50-reset>确认重载</button>
+      </div>
+    </div>`;
+  const controls = wrap.querySelector('.cg50-host-bar');
+  header.insertBefore(controls, before);
+  const jumps = controls.querySelector('.cg50-scroll-actions');
+  const more = controls.querySelector('[data-cg50-more]');
+  const popover = wrap.querySelector('.cg50-popover');
+  const options = popover.querySelector('#cg50-options');
+  const fit = options.querySelector('[data-cg50-fit]');
+  panel.append(popover);
+  const confirm = popover.querySelector('[data-cg50-confirm]');
+  const cancel = confirm.querySelector('[data-cg50-cancel]');
+  const viewport = wrap.querySelector('.cg50-frame-wrap');
+  const device = wrap.querySelector('.cg50-device');
+  const loading = wrap.querySelector('[data-cg50-loading]');
+  const status = loading.querySelector('span');
+  const retry = loading.querySelector('button');
+  const reset = confirm.querySelector('[data-cg50-reset]');
+  let slowTimer, armTimer;
+
+  function connect() {
+    clearTimeout(slowTimer);
+    viewport.scrollTop = 0;
+    loading.hidden = false;
+    retry.hidden = true;
+    status.textContent = '正在连接 CG50…';
+    slowTimer = setTimeout(() => {
+      status.textContent = '连接较慢，可先收起工具继续答题';
+      retry.hidden = false;
+    }, 10000);
+    // Set policy before inserting the frame, including on explicit retry.
+    const frame = document.createElement('iframe');
+    frame.className = 'cg50-frame';
+    frame.title = 'CG50 Pro Max 科学图形计算器';
+    frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+    frame.referrerPolicy = 'no-referrer';
+    frame.addEventListener('load', () => {
+      if (frame.parentElement !== device) return;
+      clearTimeout(slowTimer);
+      loading.hidden = true;
+    }, {once:true});
+    frame.src = CG50_PRO_MAX_URL;
+    device.replaceChildren(frame);
+  }
+  connect();
+
+  const resize = new ResizeObserver(() => {
+    const available = viewport.clientHeight;
+    if (!available) return;
+    device.toggleAttribute('data-fit-height', available >= 560);
+    jumps.hidden = viewport.scrollHeight <= available + 2;
+  });
+  resize.observe(viewport);
+  resize.observe(device);
+
+  function outside(event) {
+    // WebKit can focus the ancestor <main tabindex="-1"> between a touch
+    // and its click. Keep the menu mounted until the action is delivered.
+    if (event.type === 'focusin' && event.target.contains(panel)) return;
+    if (!popover.contains(event.target) && !more.contains(event.target)) dismiss();
+  }
+  function dismiss(focus = false) {
+    if (popover.hidden) return;
+    clearTimeout(armTimer);
+    popover.hidden = true;
+    more.setAttribute('aria-expanded','false');
+    document.removeEventListener('pointerdown', outside, true);
+    document.removeEventListener('focusin', outside);
+    if (focus) more.focus({preventScroll:true});
+  }
+  function show(confirming) {
+    popover.hidden = false;
+    options.hidden = confirming;
+    confirm.hidden = !confirming;
+    if (confirming) {
+      // A double tap on the menu item must never also confirm the restart.
+      reset.disabled = true;
+      armTimer = setTimeout(() => { reset.disabled = false; }, 400);
+    }
+    more.setAttribute('aria-expanded','true');
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('focusin', outside);
+    (confirming ? cancel : fit).focus({preventScroll:true});
+  }
+  function escape(event) {
+    if (event.key !== 'Escape' || popover.hidden) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dismiss(true);
+  }
+  panel.addEventListener('keydown', escape, true);
+  more.addEventListener('click', () => popover.hidden ? show(false) : dismiss(true));
+  popover.addEventListener('click', e => { if (e.target === popover) dismiss(true); });
+  options.querySelector('[data-cg50-reload]').addEventListener('click', () => show(true));
+  retry.addEventListener('click', () => show(true));
+  cancel.addEventListener('click', () => dismiss(true));
+  reset.addEventListener('click', () => {
+    if (popover.hidden || confirm.hidden) return;
+    dismiss(true);
+    connect();
+  });
+  fit.addEventListener('click', () => {
+    const original = device.toggleAttribute('data-original');
+    fit.textContent = original ? '教学视图' : '原始视图';
+    viewport.scrollTop = 0;
+    dismiss(true);
+  });
+  jumps.addEventListener('click', event => {
+    const jump = event.target.closest('[data-cg50-jump]');
+    if (!jump) return;
+    // In teaching view the LCD starts just below the top of the device.
+    const fraction = device.hasAttribute('data-original') ? .31 : .225;
+    viewport.scrollTop = jump.dataset.cg50Jump === 'screen'
+      ? Math.max(0,device.clientHeight * fraction - viewport.clientHeight/2)
+      : viewport.scrollHeight;
+  });
+  return {el:wrap, dismiss, dispose() {
+    dismiss();
+    clearTimeout(slowTimer);
+    panel.removeEventListener('keydown', escape, true);
+    resize.disconnect();
+    controls.remove();
+    popover.remove();
+  }};
 }
