@@ -156,13 +156,17 @@ export function initMotionEngine({ onStageProgress } = {}) {
       onStageProgress?.(name, progress, rect);
     }
 
+    const reduced = prefersReducedMotion();
     const navMid = 27;
     let activeBand = bands[0];
     for (const band of bands) {
       const rect = band.getBoundingClientRect();
       if (rect.top <= navMid && rect.bottom > navMid) {
         activeBand = band;
-        break;
+      }
+      if (!reduced && rect.bottom > -200 && rect.top < vh + 200) {
+        const shift = clamp((vh * 0.5 - (rect.top + rect.height * 0.5)) / (vh + rect.height), -1, 1);
+        band.style.setProperty('--by', `${(shift * 52).toFixed(1)}px`);
       }
     }
     if (activeBand) {

@@ -53,7 +53,6 @@ export function mountHeroPortal(host, cssText, sharedSheet) {
 
   wrapper.innerHTML = `
     <div class="hf-chrome">
-      <span class="hf-dots" aria-hidden="true"><i></i><i></i><i></i></span>
       <div class="hf-modes" role="tablist" aria-label="切换一页通三种原生视图">
         <button type="button" class="hf-pill active" role="tab" aria-selected="true" data-mode="bento">Bento 工作台</button>
         <button type="button" class="hf-pill" role="tab" aria-selected="false" data-mode="desk">3D 书桌笔记本</button>
@@ -204,7 +203,6 @@ export function mountHeroPortal(host, cssText, sharedSheet) {
             nbPage === 0
               ? `
             <div class="nb-page">
-              <span class="nb-kicker">LEFT FOLIO · 今日书桌纸签</span>
               <h4>${isTeacher ? '教师书桌 · 待处理提交' : '学生书桌 · 下一份待交'}</h4>
               <div class="nb-paper-slip">
                 ${
@@ -219,7 +217,6 @@ export function mountHeroPortal(host, cssText, sharedSheet) {
               </div>
             </div>
             <div class="nb-page">
-              <span class="nb-kicker">RIGHT FOLIO · 书桌入口</span>
               <h4>核心学习空间</h4>
               <div class="nb-goods-grid">
                 <button type="button" class="nb-good" data-jump="#slides"><b>互动课程包</b><small>78 节双语推演课件</small></button>
@@ -230,7 +227,6 @@ export function mountHeroPortal(host, cssText, sharedSheet) {
             </div>`
               : `
             <div class="nb-page">
-              <span class="nb-kicker">ARCHIVE & MARKET · 四份纸件</span>
               <h4>档案夹与竞赛行情单</h4>
               <div class="nb-goods-grid">
                 <div class="nb-good"><b>2027 资料库档案夹</b><small>AP · IGCSE 0455 · NEC & IEO</small></div>
@@ -242,7 +238,6 @@ export function mountHeroPortal(host, cssText, sharedSheet) {
               </div>
             </div>
             <div class="nb-page">
-              <span class="nb-kicker">UPDATE JOURNAL · 课堂更新日志</span>
               <h4>角色定制版更新提醒</h4>
               <div class="nb-paper-slip">
                 <b>2026-12 最新上线：</b><br/>

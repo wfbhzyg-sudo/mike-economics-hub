@@ -57,7 +57,7 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
             <canvas width="500" height="256" data-frq-canvas></canvas>
             <span class="palm-pill">连笔增量保存 · 蓝牙键盘视口保护</span>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;min-height:20px;font-size:12px;color:#526273;flex-wrap:wrap;gap:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center;min-height:22px;line-height:1.4;font-size:12px;color:#526273;flex-wrap:wrap;gap:6px">
             <span>同时支持：选择题排除删除线 · 语音口述 FRQ · 拍照与 PDF 20 页混合交卷</span>
             <strong data-tool-toast style="color:#1d4ed8"></strong>
           </div>
@@ -462,14 +462,14 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
   function renderPinDetail() {
     const p = pinDetails[activePin];
     wrap.querySelector('[data-pin-detail]').innerHTML = `
-      <div style="padding:14px;border-radius:12px;background:#f7f5ef;border:1px solid rgba(16,32,51,0.1)">
-        <strong style="color:${p.color};font-size:14.5px;display:block;margin-bottom:6px">${p.badge}</strong>
-        <p style="margin:0 0 10px;font-size:13.5px;line-height:1.65;color:#1e293b">${p.body}</p>
-        <small style="color:#64748b;font-size:12px">${p.meta}</small>
+      <div class="wf-pin-callout">
+        <strong style="color:${p.color}">${p.badge}</strong>
+        <p>${p.body}</p>
+        <small>${p.meta}</small>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:auto" class="tabular">
-        <div style="padding:11px;border-radius:10px;background:#f3f6fa"><small style="display:block;color:#64748b;font-size:11.5px">首次正式得分（永久保留）</small><strong style="font-size:18px;color:#0b1f3a">3.0 / 4.0</strong></div>
-        <div style="padding:11px;border-radius:10px;background:#ecfdf5"><small style="display:block;color:#047857;font-size:11.5px">订正验收补分（独立核算）</small><strong style="font-size:18px;color:#065f46">+0.5 分</strong></div>
+      <div class="wf-score-split tabular">
+        <div><small>首次正式得分（永久保留）</small><strong>3.0 / 4.0</strong></div>
+        <div class="is-bonus"><small>订正验收补分（独立核算）</small><strong>+0.5 分</strong></div>
       </div>
     `;
   }
@@ -493,16 +493,18 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
       rTitle.textContent = 'A4 整卷打印预览（写完拍照交回核验题签）';
       countEl.textContent = `已选 ${selectedMistakes.size} / 30 题`;
       left.innerHTML = `
-        <p style="margin:0;font-size:13px;color:#475569">勾选错题或按全班首答正确率（&lt;20% / &lt;40%）筛选高频失分题：</p>
+        <p style="margin:0 0 6px;font-size:13px;color:#475569">勾选错题或按全班首答正确率（&lt;20% / &lt;40%）筛选高频失分题：</p>
+        <div class="wf-topic-list">
         ${mistakeBank
           .map(
             (m, i) => `
-          <button type="button" class="btask" data-toggle-m="${i}" style="background:${selectedMistakes.has(i) ? '#e8eff7' : '#f6f4ee'}">
-            <span style="font-weight:700;color:#2563eb">${selectedMistakes.has(i) ? '☑' : '☐'}</span>
+          <button type="button" class="wf-topic-row${selectedMistakes.has(i) ? ' is-picked' : ''}" data-toggle-m="${i}">
+            <span class="wf-check-mark">${selectedMistakes.has(i) ? '☑' : '☐'}</span>
             <div class="btask-info"><b>${m.topic} · ${m.title}</b><small>${m.rate}</small></div>
           </button>`,
           )
           .join('')}
+        </div>
       `;
       const picked = mistakeBank.filter((_, i) => selectedMistakes.has(i));
       right.innerHTML = `
@@ -528,11 +530,11 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
       rTitle.textContent = '同班同伴思路交流（经 AI 审核后对本班可见）';
       countEl.textContent = '防抄袭机制：须先提交本人尝试';
       left.innerHTML = `
-        <div style="padding:13px;border-radius:12px;background:#f6f4ee;font-size:13px;line-height:1.65;color:#1e293b">
-          <b>审核与开放机制：</b><br/>
-          1. 仅在教师开启交流的作业中开放，且学生必须先保存本人作答尝试；<br/>
-          2. 同学提交的推导文字先经 DeepSeek 审核学术规范（过滤纯报答案或无关内容）后才向同班展示；<br/>
-          3. 被退回的思路可修改重提。
+        <div class="wf-peer-rules">
+          <b>审核与开放机制</b>
+          <p>1. 仅在教师开启交流的作业中开放，且学生必须先保存本人作答尝试；</p>
+          <p>2. 同学提交的推导文字先经 DeepSeek 审核学术规范（过滤纯报答案或无关内容）后才向同班展示；</p>
+          <p>3. 被退回的思路可修改重提。</p>
         </div>
       `;
       right.innerHTML = `
@@ -1027,14 +1029,12 @@ export function mountAnalyticsWorkspace(host, cssText, sharedSheet) {
             </table>
           </div>
 
-          <div style="margin-top:auto;padding-top:14px">
-            <div style="padding:13px 15px;border-radius:12px;background:rgba(255,255,255,0.06);font-size:13px;line-height:1.6">
-              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px">
-                <strong style="color:#93c5fd">${curRow.name} · ${cols[selCol]}</strong>
-                <span class="tabular" style="color:#6ee7b7">${curVal === null ? '状态：AI 初批转教师人工复核' : `得分率 ${curVal}% · 课堂参考 AP ${curBand.level}`}</span>
-              </div>
-              <span style="color:#cbd5e1">${curRow.note}</span>
+          <div class="tw-cell-trace">
+            <div class="tw-trace-head">
+              <strong>${curRow.name} · ${cols[selCol]}</strong>
+              <span class="tabular">${curVal === null ? '状态：AI 初批转教师人工复核' : `得分率 ${curVal}% · 课堂参考 AP ${curBand.level}`}</span>
             </div>
+            <p>${curRow.note}</p>
           </div>
         </div>
 
@@ -1051,18 +1051,18 @@ export function mountAnalyticsWorkspace(host, cssText, sharedSheet) {
             <div class="lr-kpi"><small>订正完成率</small><strong>91.2%</strong></div>
             <div class="lr-kpi"><small>近期模考中位</small><strong>AP 4 档</strong></div>
           </div>
-          <div>
+          <div class="lr-weak-block">
             <strong style="font-size:12.5px;display:block;margin-bottom:6px;color:#0b1f3a">全班共性薄弱 Topic（点击在题库按 &lt;60% 正确率一键组补练卷）</strong>
-            <div style="display:flex;flex-direction:column;gap:6px;font-size:12px">
-              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:7px 10px;border-radius:8px;background:#f4efe4"><span><b>2.6</b> 有效最高限价与无谓损失 DWL</span><b class="tabular" style="color:#b45309">首答 52%</b></div>
-              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:7px 10px;border-radius:8px;background:#f4efe4"><span><b>3.5</b> 边际收益 MR=MC 利润最大化</span><b class="tabular" style="color:#b45309">首答 61%</b></div>
+            <div class="lr-weak-list">
+              <div class="lr-weak-row"><span><b>2.6</b> 有效最高限价与无谓损失 DWL</span><b class="tabular">首答 52%</b></div>
+              <div class="lr-weak-row"><span><b>3.5</b> 边际收益 MR=MC 利润最大化</span><b class="tabular">首答 61%</b></div>
             </div>
           </div>
-          <svg viewBox="0 0 320 92" style="width:100%;height:auto;margin-top:auto;background:#f4f1e8;border-radius:10px;padding:6px">
+          <svg viewBox="0 0 320 92" class="lr-trend-svg">
             <path d="M24 72 L92 64 L160 52 L228 43 L296 26" stroke="#2563eb" stroke-width="2.6" fill="none" stroke-linecap="round"/>
             <path d="M24 78 L92 70 L160 65 L228 58 L296 49" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4 3" fill="none"/>
             <circle cx="296" cy="26" r="4.5" fill="#10b981"/>
-            <text x="28" y="18" fill="#1e3a5f" font-size="10.5" font-weight="700">实线：订正后掌握率 · 虚线：首次作答均值</text>
+            <text x="24" y="18" fill="#1e3a5f" font-size="10.5" font-weight="700">实线：订正后掌握率 · 虚线：首次作答均值</text>
           </svg>
         </div>
       </div>
@@ -1101,12 +1101,12 @@ export function mountAnalyticsWorkspace(host, cssText, sharedSheet) {
               .map((sk, idx) => {
                 const r = sampleRates[idx % sampleRates.length];
                 return `
-                <div style="padding:10px 12px;border-radius:11px;background:rgba(255,255,255,0.06)">
-                  <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:5px">
+                <div class="tw-skill-row">
+                  <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:6px">
                     <strong>${sk.id}. ${sk.name} <small style="color:#93c5fd;font-weight:500">(${sk.english})</small></strong>
                     <b class="tabular" style="color:${r >= 75 ? '#6ee7b7' : '#fcd34d'}">${r}%</b>
                   </div>
-                  <div class="lc-bar-track" style="height:8px;margin-bottom:6px"><i style="width:${r}%;background:${r >= 75 ? '#34d399' : '#f59e0b'}"></i></div>
+                  <div class="lc-bar-track" style="height:6px;margin-bottom:6px"><i style="width:${r}%;background:${r >= 75 ? '#34d399' : '#f59e0b'}"></i></div>
                   <small style="color:#cbd5e1;font-size:11.5px;display:block">练习建议：${sk.practice}</small>
                 </div>`;
               })
@@ -1114,19 +1114,19 @@ export function mountAnalyticsWorkspace(host, cssText, sharedSheet) {
           </div>
         </div>
 
-        <div class="tw-box" style="display:flex;flex-direction:column;gap:12px">
+        <div class="tw-box tw-evidence-col">
           <strong style="font-size:16px">三类学习证据独立呈现（不合成失真总分）</strong>
-          <div style="padding:12px;border-radius:12px;background:rgba(96,165,250,0.13)">
-            <b style="color:#93c5fd;font-size:13.5px;display:block">1. 正式作业与限时自主模考</b>
-            <small style="color:#e2e8f0;font-size:12.5px">首次作答均分 78% → 错题订正后掌握度 89%，保留每次题纸快照。</small>
+          <div class="tw-evidence-item ev-blue">
+            <b>1. 正式作业与限时自主模考</b>
+            <small>首次作答均分 78% → 错题订正后掌握度 89%，保留每次题纸快照。</small>
           </div>
-          <div style="padding:12px;border-radius:12px;background:rgba(110,231,183,0.12)">
-            <b style="color:#6ee7b7;font-size:13.5px;display:block">2. 课程包学习重点与 Bookself 阅读</b>
-            <small style="color:#e2e8f0;font-size:12.5px">已完成 24 / 36 节互动课件自测，标记 7 处双语段落高亮笔记。</small>
+          <div class="tw-evidence-item ev-mint">
+            <b>2. 课程包学习重点与 Bookself 阅读</b>
+            <small>已完成 24 / 36 节互动课件自测，标记 7 处双语段落高亮笔记。</small>
           </div>
-          <div style="padding:12px;border-radius:12px;background:rgba(245,158,11,0.14)">
-            <b style="color:#fcd34d;font-size:13.5px;display:block">3. EconQuest 课堂闯关证据</b>
-            <small style="color:#e2e8f0;font-size:12.5px">已通关「弹性峡谷」与「市场失灵迷宫」，未尝试概念自动折叠便于教师查漏。</small>
+          <div class="tw-evidence-item ev-amber">
+            <b>3. EconQuest 课堂闯关证据</b>
+            <small>已通关「弹性峡谷」与「市场失灵迷宫」，未尝试概念自动折叠便于教师查漏。</small>
           </div>
         </div>
       </div>
@@ -1871,12 +1871,12 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
             const st = eqRecords[idx];
             const badge =
               st === 'first-try'
-                ? '<span style="color:#6ee7b7">★ 一次通关</span>'
+                ? '<span class="eq-b-ok">★ 一次通关</span>'
                 : st === 'retried'
-                  ? '<span style="color:#fcd34d">↻ 试错后掌握</span>'
+                  ? '<span class="eq-b-warn">↻ 试错后掌握</span>'
                   : st === 'struggling'
-                    ? '<span style="color:#fca5a5">! 存在概念混淆</span>'
-                    : '<span style="color:#94a3b8">待尝试 (折叠)</span>';
+                    ? '<span class="eq-b-err">! 存在概念混淆</span>'
+                    : '<span class="eq-b-idle">待尝试 (折叠)</span>';
             const detail =
               st === 'first-try'
                 ? '因果链推导稳固，课堂讲评可快速略过。'
@@ -1910,30 +1910,30 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
       .join('');
 
     matInspectorEl.innerHTML = `
-      <div>
-        <span class="demo-badge dark">${sel.english} · 共 ${sel.units} 个官方单元</span>
-        <h4 style="margin-top:8px">${sel.full}</h4>
-        <small style="color:#93c5fd;font-size:12px">已配置官方单元目录：</small>
+      <div class="mat-insp-left">
+        <span class="demo-badge">${sel.english} · 共 ${sel.units} 个官方单元</span>
+        <h4>${sel.full}</h4>
+        <small class="mat-insp-label">已配置官方单元目录</small>
         <div class="mat-unit-tags">
           ${unitsFor(sel)
             .map((u, idx) => `<span>U${idx + 1} · ${u}</span>`)
             .join('')}
         </div>
-        <div class="mat-tool-tags" style="margin-top:12px">
+        <div class="mat-tool-tags">
           ${toolsForSubject(sel)
             .map((t) => `<span>${t}</span>`)
             .join('')}
         </div>
       </div>
-      <div>
-        <small style="color:#93c5fd;font-size:12px;display:block;margin-bottom:8px">学情追踪核心技能维度（共 ${sel.skills.length} 项）：</small>
+      <div class="mat-insp-right">
+        <small class="mat-insp-label">学情追踪核心技能维度（共 ${sel.skills.length} 项）</small>
         <div class="mat-skills">
           ${sel.skills
             .slice(0, 4)
             .map(
               (sk) => `
             <div class="mat-skill-item">
-              <b>${sk.id}. ${sk.name} (${sk.english})</b>
+              <b>${sk.id}. ${sk.name} <em>(${sk.english})</em></b>
               <small>${sk.practice}</small>
             </div>`,
             )
