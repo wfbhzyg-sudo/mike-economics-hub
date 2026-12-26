@@ -1,5 +1,5 @@
 import { observeLesson, classroomCodeButton } from '/assets/live/entry.js?v=bento51';
-import { btn, art, icon, book, quest, library, nebs, welcome } from './illustrations.js?v=51';
+import { btn, art, icon, book, quest, library, nebs, welcome } from './illustrations.js?v=52';
 
 const $ = (s) => document.querySelector(s);
 const grid = $('.grid'),

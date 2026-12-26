@@ -56,6 +56,16 @@ for (const engine of ['chromium', 'webkit']) {
       }
       await page.goto(base.href);
       await page.waitForSelector('.grid[aria-busy=false]');
+      await page.waitForSelector('.liveact button');
+      for (const [width, height] of [[320,568], [390,844], [820,1180], [1280,720]]) {
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(() => ['.hero', '.packs', '.material', '.live'].every((selector) => {
+          const art = document.querySelector(selector + ' .art');
+          if (!art) return selector === '.live' && !document.querySelector('.live.idle');
+          const box = art.getBoundingClientRect();
+          return box.height > 22 && box.width > 22;
+        }));
+      }
       await page.click('.account');
       await page.waitForSelector('#panel[open] [data-act=logout]');
       await page.keyboard.press('Escape');

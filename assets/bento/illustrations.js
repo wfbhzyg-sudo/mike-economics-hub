@@ -11,13 +11,14 @@ const icons = {
 const icon = (k) => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + icons[k] + '"/></svg>';
 const btn = (id, label, c = '', attrs = '') =>
   '<button class="' + c + '" data-act="' + id + '" type="button" ' + attrs + '>' + label + '</button>';
-const art = (name, c = '') => {
+// Explicit view boxes keep absolutely positioned WebP art from collapsing in WebKit.
+const artSizes = {
+  homework: [380, 286], live: [324, 273], packs: [324, 363], materials: [324, 388],
+  bookself: [380, 298], econquest: [380, 380], resources: [324, 269], nebs: [324, 280],
+};
+const art = (name) => {
   const src = '/assets/bento/' + name + '.webp';
-  if (!['bookself', 'econquest', 'resources', 'nebs'].includes(name))
-    return '<img class="art ' + c + '" alt="" draggable="false" src="' + src + '">';
-  const [w, h] = { bookself: [380, 298], econquest: [380, 380], resources: [324, 269], nebs: [324, 280] }[
-    name
-  ];
+  const [w, h] = artSizes[name];
   const im = '<image id="im-' + name + '" href="' + src + '" width="' + w + '" height="' + h + '"/>';
   let layers = '';
   if (name === 'bookself') {
@@ -30,7 +31,7 @@ const art = (name, c = '') => {
   } else if (name === 'resources') {
     layers =
       '<defs><clipPath id="drawer"><path d="M92 119L247 65 255 97 292 49 311 58 301 101 322 119 319 203 186 266 92 211Z"/></clipPath></defs><g class="drawer"><path d="M93 121L215 95 192 254 92 210Z" fill="#90593a"/><path d="M99 127L197 111 186 228 98 206Z" fill="#774129"/><g class="pull"><use href="#im-resources" clip-path="url(#drawer)"/></g></g>';
-  } else {
+  } else if (name === 'nebs') {
     layers =
       '<defs><clipPath id="metal"><path d="M28 121 Q28 59 88 56 Q152 59 165 118 Q120 162 28 121Z"/></clipPath></defs><g clip-path="url(#metal)"><path class="glint" d="M-53 42h26l-49 129h-26z" fill="#fff8d7" opacity=".58"/></g>';
   }
