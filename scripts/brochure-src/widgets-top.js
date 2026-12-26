@@ -59,9 +59,14 @@ export function mountHeroPortal(host, cssText, sharedSheet) {
         <button type="button" class="hf-pill" role="tab" aria-selected="false" data-mode="gallery">经典液态画廊</button>
       </div>
       <div class="hf-roles" role="group" aria-label="切换演示身份">
-        <button type="button" class="hf-pill active" aria-pressed="true" data-role="student">学生书桌</button>
-        <button type="button" class="hf-pill" aria-pressed="false" data-role="teacher">教师书桌</button>
+        <button type="button" class="hf-pill active" aria-pressed="true" data-role="student">学生</button>
+        <button type="button" class="hf-pill" aria-pressed="false" data-role="teacher">教师</button>
       </div>
+      <select class="mode-select" aria-label="切换视图">
+        <option value="bento">Bento 工作台</option>
+        <option value="desk">3D 书桌</option>
+        <option value="gallery">经典画廊</option>
+      </select>
     </div>
     <div class="hf-stage">
       <div class="hf-view active" data-hf-view="bento"></div>
@@ -99,7 +104,14 @@ export function mountHeroPortal(host, cssText, sharedSheet) {
   const bentoView = wrapper.querySelector('[data-hf-view="bento"]');
   const deskView = wrapper.querySelector('[data-hf-view="desk"]');
 
+  const modeSelect = wrapper.querySelector('.mode-select');
+  modeSelect.addEventListener('change', () => {
+    mode = modeSelect.value;
+    syncChromeAndActivePane();
+  });
+
   function syncChromeAndActivePane() {
+    modeSelect.value = mode;
     wrapper.querySelectorAll('[data-mode]').forEach((btn) => {
       const on = btn.dataset.mode === mode;
       btn.classList.toggle('active', on);
@@ -121,7 +133,7 @@ export function mountHeroPortal(host, cssText, sharedSheet) {
     const isTeacher = role === 'teacher';
     const tasks = isTeacher
       ? [
-          { color: '#2563eb', title: '12 份简答题待批阅 · AP 微观 Unit 2 FRQ', sub: '本地 Ollama 已完成初批 · 2 份字迹待人工确认', act: '进入批阅 →' },
+          { color: '#2563eb', title: '12 份简答题待批阅 · AP 微观 Unit 2 FRQ', sub: '已完成初批 · 2 份字迹待人工确认', act: '进入批阅 →' },
           { color: '#d97706', title: '5 份纸笔错题册交回待验收', sub: '核对题签后自动记录订正补分，保留首次得分', act: '核对订正 →' },
         ]
       : [
@@ -134,7 +146,7 @@ export function mountHeroPortal(host, cssText, sharedSheet) {
         <div class="btile btile-main">
           <div class="btile-head">
             <strong>${handdrawnIcon('work')} ${isTeacher ? '教师工作台 · 今日待办' : '电子作业 · 我的待办'}</strong>
-            <span class="bpill ${isTeacher ? 'warm' : ''}">${isTeacher ? '3 项教学队列' : '实时同步'}</span>
+            <span class="bpill ${isTeacher ? 'warm' : ''}">${isTeacher ? '示例' : '示例'}</span>
           </div>
           <div class="bento-desk-row">
             <img src="/brochure/media/study.webp" alt="学习书桌插画" width="164" height="112" class="bento-art" />
@@ -550,7 +562,7 @@ export function mountSlidePlayer(host, cssText, sharedSheet) {
             <h3 data-el="title"></h3>
             <p data-el="sub"></p>
           </div>
-          <span class="demo-badge dark" data-el="badge">可实时推演</span>
+
         </div>
 
         <div class="sp-graph-box">

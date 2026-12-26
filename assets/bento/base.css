@@ -650,13 +650,9 @@ button.quest {
 .sheet {
   font-size: 14px;
   padding: 0 13px;
-  border-left: 5px solid #35776b;
+  border: 1px solid #c4b69d;
   background: linear-gradient(145deg, #fffef6, #f1eadc);
   border-radius: 6px;
-}
-.chip:nth-child(2),
-.sheet:nth-child(2) {
-  border-left-color: #537797;
 }
 .chips {
   grid-template-columns: max-content max-content;
@@ -694,7 +690,6 @@ button.quest {
   object-position: top right;
 }
 .sheet {
-  border-left-color: #bc7934;
   gap: 10px;
   padding: 0 10px;
 }
@@ -3159,4 +3154,72 @@ body {
   grid-column: 1/-1;
   justify-self: center;
   align-self: center;
+}
+
+.grid .chip,.grid .sheet{border-radius:8px; min-height:44px; padding:0 12px; gap:8px}
+
+.grid .chips,.grid .sheets{gap:8px; margin-top:16px}
+.grid .tile.hero,.grid .tile.packs{outline:none}
+
+.grid .hero .note{min-height:144px; justify-content:space-between}
+.grid .hero .note.blank{justify-content:center; align-items:center; gap:8px}
+.nextslot{height:58px; flex:none}
+.grid .hero .upnext{margin:4px 0 8px; min-height:44px}
+.grid .shortcuts{gap:8px}
+.grid .shortcuts button{gap:4px; min-width:0; padding:0 4px}
+.grid .hero .mid .art{pointer-events:none}
+.grid .tile>.art{pointer-events:none}
+
+@media(min-width:1000px) and (max-height:790px){.grid .hero .note{min-height:132px; padding:12px; gap:4px}
+.grid .hero .mid{padding-block:12px}
+.nextslot{height:52px}
+}
+
+@media(min-width:1000px) and (max-height:665px){html body #app .grid{height:600px}
+html,body{overflow:auto!important}
+body #app{height:auto; min-height:100%; padding-bottom:28px}
+}
+
+@media(max-width:999px){.grid .hero .note{min-height:168px}
+}
+
+@media(max-width:699px){:root{--pad:16px}
+.grid .hero .note{min-height:158px; padding:12px; gap:8px}
+.grid .chips,.grid .sheets{margin-top:12px}
+.grid .hero .paperclip{width:74%}
+.grid .hero .notefoot{gap:4px}
+.grid .hero .notefoot em{font-size:13px; padding-inline:8px}
+.grid .hero .notefoot>span{min-width:0}
+.grid .hero .shortcuts button{font-size:13px}
+.grid .hero .shortcuts{gap:6px}
+.notefoot svg{display:none}
+.grid .hero .note strong{font-size:16px}
+.grid .hero .upnext{gap:8px}
+.grid .nextslot{height:56px}
+#panel[open]{margin:auto auto 0; width:100%; max-width:none; max-height:90dvh; border-radius:22px 22px 0 0; padding-bottom:env(safe-area-inset-bottom)}
+}
+
+
+.grid .hero .shortcuts{display:grid; grid-template-columns:repeat(3,minmax(0,1fr))}
+
+@media(max-width:355px){.grid .hero .shortcuts{gap:4px}
+.grid .hero .shortcuts button{padding:0 1px}
+.grid .hero .note strong{font-size:15px}
+.grid .hero .notefoot em{padding-inline:6px}
+}
+
+@media (min-width: 700px) {
+  #panel.account-menu[open] {
+    position: fixed;
+    inset: calc(var(--head) - 6px) max(calc(var(--pad) + 4px), calc(50% - 756px + var(--pad))) auto auto;
+    margin: 0;
+    width: 248px;
+    max-height: calc(100dvh - var(--head) - 12px);
+    box-shadow: 0 12px 32px #0b213929;
+  }
+  #panel.account-menu::backdrop { background: #0c1a2d14; }
+  .account-menu .panelhead { padding: 4px 8px 4px 16px; }
+  .account-menu .panelhead h2 { font-size: 15px; }
+  .account-menu #choices { padding: 8px; }
+  .account-menu .row { padding: 8px; min-height: 44px; font-size: 15px; }
 }

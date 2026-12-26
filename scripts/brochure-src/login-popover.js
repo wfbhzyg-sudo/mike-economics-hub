@@ -310,7 +310,7 @@ export function mountLoginPopover(host, { onBeforeOpen } = {}) {
   function syncTriggerLabels() {
     const navBtn = document.querySelector('[data-open-login="nav"]');
     if (navBtn) {
-      navBtn.textContent = sessionUser && !sessionUser.mustChangePassword ? '进入工作台' : '立即登录';
+      navBtn.textContent = sessionUser && !sessionUser.mustChangePassword ? '进入工作台' : '登录';
     }
   }
 
@@ -478,7 +478,10 @@ export function mountLoginPopover(host, { onBeforeOpen } = {}) {
 
   function open(anchor = 'nav', triggerEl = null) {
     onBeforeOpen?.();
-    lastTrigger = triggerEl;
+    lastTrigger = triggerEl?.closest('.mobile-nav-drawer')
+      ? document.querySelector('.nav-menu-toggle')
+      : triggerEl;
+    overlay.querySelectorAll('.lp-pane').forEach((pane) => { pane.scrollTop = 0; });
     anchorMode = anchor;
     const wasOpen = isOpen;
     isOpen = true;
@@ -544,6 +547,7 @@ export function mountLoginPopover(host, { onBeforeOpen } = {}) {
     if (modeBtn && !busy) {
       const nextMode = modeBtn.dataset.lpMode;
       if (nextMode !== authMode) {
+        view('auth').scrollTop = 0;
         authMode = nextMode;
         updateStateInPlace({ resetPasswordField: true });
       }
@@ -678,6 +682,16 @@ export function mountLoginPopover(host, { onBeforeOpen } = {}) {
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' && isOpen) {
+      const items = [...overlay.querySelectorAll('input,button,a[href],[tabindex]')]
+        .filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+      const target = e.shiftKey ? items.at(-1) : items[0];
+      if (target && (!overlay.contains(document.activeElement) ||
+          document.activeElement === (e.shiftKey ? items[0] : items.at(-1)))) {
+        e.preventDefault();
+        target.focus();
+      }
+    }
     if (e.key === 'Escape' && isOpen) {
       e.preventDefault();
       close();

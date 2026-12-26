@@ -2891,3 +2891,58 @@ dialog.mock-filter-dialog[open] [data-apply-range] { color:white; background:#15
   dialog.mock-filter-dialog[open] .study-extra-filters { margin:8px 0; gap:9px; grid-template-columns:repeat(2,minmax(0,1fr)) }
   dialog.mock-filter-dialog[open] :is(select,input) { box-sizing:border-box; height:44px; font-size:16px; max-width:100%; padding:4px }
 }
+
+/* Phone dock: labels, icons and hit areas stay in the same grid tracks on route changes. */
+html[data-ui-mode="phone"] body[data-phone-shell="teacher"] > #mobile-navigation.tw-mobile-nav,
+html[data-ui-mode="phone"] body[data-student-v2][data-phone-shell="student"] > #dock:not([hidden]) {
+  gap: 0 !important;
+  padding-inline: 4px !important;
+  align-items: center !important;
+  background: white !important;
+}
+html[data-ui-mode="phone"] body[data-phone-list][data-phone-shell="student"],
+html[data-ui-mode="phone"] body[data-phone-list][data-phone-shell="teacher"] {
+  --phone-dock-h: calc(61px + env(safe-area-inset-bottom, 0px)) !important;
+}
+html[data-ui-mode="phone"] body[data-phone-list][data-phone-shell="teacher"] > #mobile-navigation.tw-mobile-nav,
+html[data-ui-mode="phone"] body[data-student-v2][data-phone-shell="student"] > #dock:not([hidden]) {
+  height: var(--phone-dock-h, calc(61px + env(safe-area-inset-bottom, 0px))) !important;
+  padding-inline: 4px !important;
+  padding-block: 4px calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+}
+html[data-ui-mode="phone"] body[data-phone-shell="teacher"] > #mobile-navigation.tw-mobile-nav > :is(a,button),
+html[data-ui-mode="phone"] body[data-student-v2][data-phone-shell="student"] > #dock > a.work-nav-item[data-mobile-label] {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 52px !important;
+  padding: 0 !important;
+  gap: 4px !important;
+  border-radius: 26px !important;
+  font: 600 12px/16px system-ui !important;
+  color: #384e64 !important;
+}
+html[data-ui-mode="phone"] body[data-phone-list][data-phone-shell="teacher"] > #mobile-navigation.tw-mobile-nav > [aria-current="page"],
+html[data-ui-mode="phone"] body[data-student-v2][data-phone-shell="student"] > #dock > a.work-nav-item[aria-current="page"] {
+  color: #fff !important;
+  background: #122e48 !important;
+  --ink-wash: #678299;
+  --ink-paper: #122e48;
+}
+html[data-ui-mode="phone"] body[data-phone-list][data-phone-shell="teacher"] > #mobile-navigation.tw-mobile-nav > [aria-current="page"]::before {
+  content: none !important;
+}
+html[data-ui-mode="phone"] body[data-student-v2][data-phone-shell="student"] > #dock a.work-nav-item svg,
+html[data-ui-mode="phone"] body[data-phone-shell="teacher"] > #mobile-navigation.tw-mobile-nav .tw-icon {
+  width: 20px !important;
+  height: 20px !important;
+}
+@media (max-height: 500px) {
+  html[data-ui-mode="phone"] body[data-phone-list][data-phone-shell="student"],
+  html[data-ui-mode="phone"] body[data-phone-list][data-phone-shell="teacher"] {
+    --phone-dock-h: calc(53px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html[data-ui-mode="phone"] body[data-phone-shell="teacher"] > #mobile-navigation.tw-mobile-nav > :is(a,button),
+  html[data-ui-mode="phone"] body[data-student-v2][data-phone-shell="student"] > #dock > a.work-nav-item[data-mobile-label] {
+    height: 44px !important;
+  }
+}

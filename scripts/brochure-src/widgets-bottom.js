@@ -29,11 +29,11 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
   root.append(wrap);
 
   wrap.innerHTML = `
-    <div class="wf-tabs" role="tablist" aria-label="电子作业四拍闭环">
-      <button type="button" class="wf-tab active" data-beat="0" role="tab" aria-selected="true">${handdrawnIcon('tablet')} 1. 手写作答与真工具</button>
-      <button type="button" class="wf-tab" data-beat="1" role="tab" aria-selected="false">${handdrawnIcon('layers')} 2. 双模 AI 安全初批</button>
-      <button type="button" class="wf-tab" data-beat="2" role="tab" aria-selected="false">${handdrawnIcon('pen')} 3. 同页勾叉与语音批注</button>
-      <button type="button" class="wf-tab" data-beat="3" role="tab" aria-selected="false">${handdrawnIcon('pdf')} 4. PDF 错题册与同伴</button>
+    <div class="wf-tabs" role="tablist" aria-label="作业与批阅">
+      <button type="button" class="wf-tab active" data-beat="0" role="tab" aria-selected="true">${handdrawnIcon('tablet')} 手写作答</button>
+      <button type="button" class="wf-tab" data-beat="1" role="tab" aria-selected="false">${handdrawnIcon('layers')} AI 初批</button>
+      <button type="button" class="wf-tab" data-beat="2" role="tab" aria-selected="false">${handdrawnIcon('pen')} 教师批阅</button>
+      <button type="button" class="wf-tab" data-beat="3" role="tab" aria-selected="false">${handdrawnIcon('pdf')} 错题订正</button>
     </div>
 
     <div class="wf-stage-stack">
@@ -41,8 +41,8 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
     <div class="wf-panel active" data-panel="0">
       <div class="wf-card">
         <div class="wf-card-head">
-          <span>${handdrawnIcon('pen')} FRQ 手写作答画布（直接在下方网格手绘曲线）</span>
-          <span class="demo-badge">${handdrawnIcon('palmLock')} 防手掌误触</span>
+          <span>${handdrawnIcon('pen')} FRQ 手写答题纸</span>
+
         </div>
         <div class="wf-card-body">
           <div class="frq-toolbar">
@@ -55,7 +55,7 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
           </div>
           <div class="frq-pad-wrap">
             <canvas width="500" height="256" data-frq-canvas></canvas>
-            <span class="palm-pill">连笔增量保存 · 蓝牙键盘视口保护</span>
+            <span class="palm-pill">示例答题纸</span>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;min-height:22px;line-height:1.4;font-size:12px;color:#526273;flex-wrap:wrap;gap:6px">
             <span>同时支持：选择题排除删除线 · 语音口述 FRQ · 拍照与 PDF 20 页混合交卷</span>
@@ -67,14 +67,14 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
       <div class="wf-card">
         <div class="wf-card-head">
           <span>${handdrawnIcon('toolbox')} 一页通原生考场学科工具箱（真实组件直装）</span>
-          <span class="demo-badge">点「送入速算」跨工具联动</span>
+
         </div>
         <div class="wf-card-body">
           <div class="stw-tabs" role="tablist" aria-label="切换真实学科工具">
-            <button type="button" class="stw-tab active" data-stw="periodic">${handdrawnIcon('periodicTable')} 118 元素周期表</button>
-            <button type="button" class="stw-tab" data-stw="formula">${handdrawnIcon('formulaSheet')} 官方公式常数表</button>
-            <button type="button" class="stw-tab" data-stw="calc">${handdrawnIcon('sciCalc')} 分步速算 &amp; 图像</button>
-            <button type="button" class="stw-tab" data-stw="pdf">${handdrawnIcon('pdf')} PDF 题纸定位</button>
+            <button type="button" class="stw-tab active" data-stw="periodic">${handdrawnIcon('periodicTable')} 元素周期表</button>
+            <button type="button" class="stw-tab" data-stw="formula">${handdrawnIcon('formulaSheet')} 公式与常数</button>
+            <button type="button" class="stw-tab" data-stw="calc">${handdrawnIcon('sciCalc')} 速算与图像</button>
+            <button type="button" class="stw-tab" data-stw="pdf">${handdrawnIcon('pdf')} PDF 题纸</button>
           </div>
 
           <div class="stw-stack">
@@ -147,7 +147,7 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
       <div class="wf-card">
         <div class="wf-card-head">
           <span>本地 Mac (Ollama) + 云端 (DeepSeek) 双轨批改引擎</span>
-          <span class="demo-badge">AES-256-GCM 密钥保护</span>
+
         </div>
         <div class="wf-card-body">
           <p style="margin:0;font-size:14px;color:#334155;line-height:1.65">
@@ -207,7 +207,7 @@ export function mountWorkflowStudio(host, cssText, sharedSheet) {
       <div class="wf-card">
         <div class="wf-card-head">
           <span>右侧同步批注详情与版本回溯</span>
-          <span class="demo-badge">保留历史题纸快照</span>
+
         </div>
         <div class="wf-card-body" data-pin-detail></div>
       </div>
@@ -968,11 +968,7 @@ export function mountAnalyticsWorkspace(host, cssText, sharedSheet) {
 
     teacherViewEl.innerHTML = `
       <div class="tw-topbar">
-        <div style="display:flex;flex-wrap:wrap;gap:6px">
-          ${['今日工作导航', '课堂讲评', '课程教学包', '题库按正确率组卷', '作业批阅', '订正核对', '五色成绩矩阵', '班级与账号', '自主模考统计', '长图学情报告']
-            .map((m, i) => `<span class="demo-badge dark" style="${i === 6 ? 'background:#2563eb;color:#fff' : ''}">${m}</span>`)
-            .join('')}
-        </div>
+
         <div class="tw-role-switch" role="tablist">
           <button type="button" class="tw-role-btn active" data-role="teacher">教师工作台视角</button>
           <button type="button" class="tw-role-btn" data-role="student">学生多科学情视角</button>
@@ -1044,7 +1040,7 @@ export function mountAnalyticsWorkspace(host, cssText, sharedSheet) {
               <h4>AP 微观一班 · 阶段学情长图报告</h4>
               <small>一键导出高清 PNG 长图 · 支持匿名班均对比（演示数据）</small>
             </div>
-            <span class="demo-badge">长图排版预览</span>
+
           </div>
           <div class="lr-kpis tabular">
             <div class="lr-kpi"><small>班级已出均分</small><strong>76.4%</strong></div>
@@ -1387,7 +1383,7 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
   const countCat = (id) => subjects.filter((s) => catOf(s) === id).length;
   const categories = [
     ['all', `全部 ${subjects.length} 科`],
-    ['economics', `经济学标杆 (${countCat('economics')})`],
+    ['economics', `经济学 (${countCat('economics')})`],
     ['math', `数学与统计 (${countCat('math')})`],
     ['science', `理化生环与心理 (${countCat('science')})`],
     ['cs', `计算机 (${countCat('cs')})`],
@@ -1947,9 +1943,9 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
         const tier = ['micro', 'macro'].includes(s.id) ? 'flagship' : ['igcse-0455', 'psychology', 'chemistry', 'environmental-science'].includes(s.id) ? 'focus' : '';
         const subNote =
           s.id === 'micro'
-            ? '36 节互动课件 · 全闭环标杆'
+            ? '36 节互动课件'
             : s.id === 'macro'
-              ? '42 节互动课件 · 全闭环标杆'
+              ? '42 节互动课件'
               : tier === 'focus'
                 ? `${s.units} 单元 · 重点自测与题库`
                 : `${s.units} 单元 · ${s.skills.length} 项技能与题库`;
