@@ -40,9 +40,14 @@ let courseHTML,
 const row = (key, text) => btn(key, '<span>' + safe(text) + '</span>' + icon('arrow'), 'row');
 let opener;
 panel.addEventListener('close', () => {
+  if (panel.open) return;
+  if (opener?.dataset.act === 'account') opener.setAttribute('aria-expanded', 'false');
   if (opener?.isConnected) opener.focus({ preventScroll: true });
 });
 function show(title, content) {
+  const accountMenu = opener?.dataset.act === 'account';
+  panel.classList.toggle('account-menu', accountMenu);
+  if (accountMenu) opener.setAttribute('aria-expanded', 'true');
   $('#panel-title').textContent = title;
   $('#choices').innerHTML = content;
   if (!panel.open) panel.showModal();
@@ -62,9 +67,7 @@ function header() {
   const name = safe(session.user.name || session.user.username);
 
   tools.innerHTML =
-    '<div class="welcome">你好，' +
-    name +
-    '<span> / </span>' +
+    '<div class="welcome">' +
     (teacher ? '教师' : '学生') +
     '</div><div class="actions">' +
     (session.platformManager ? btn('manage', icon('settings') + '平台管理', 'pill manage') : '') +
@@ -83,7 +86,7 @@ function header() {
         '</span>' +
         icon('down'),
       'pill account',
-      'aria-label="账户菜单"',
+      'aria-label="账户菜单" aria-haspopup="dialog" aria-controls="panel" aria-expanded="false"',
     ) +
     '</div>';
   const buddy = $('.buddy');
@@ -265,9 +268,9 @@ function hero(data, manual) {
     note +
     '</div>' +
     art('homework') +
-    '</div>' +
+    '</div><div class="nextslot">' +
     second +
-    '<div class="shortcuts">' +
+    '</div><div class="shortcuts">' +
     shortcuts +
     '</div></section>'
   );
@@ -436,7 +439,13 @@ async function refresh() {
         const html = hero(data, manual);
         if (taskHTML === html) return;
         preserveFocus(() => {
-          $('.hero').outerHTML = html;
+          const template = document.createElement('template');
+          template.innerHTML = html;
+          for (const selector of ['.paperclip', '.nextslot', '.shortcuts']) {
+            const current = grid.querySelector('.hero ' + selector);
+            const updated = template.content.querySelector(selector);
+            if (!current.isEqualNode(updated)) current.replaceChildren(...updated.childNodes);
+          }
         });
         taskHTML = html;
       }),

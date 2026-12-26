@@ -2224,7 +2224,7 @@ html[data-ui-mode="phone"] body[data-phone-shell="student"][data-student-v2] > #
   grid-template-columns: repeat(5, 1fr) !important;
   grid-template-rows: minmax(0,1fr) !important;
   gap: 0 !important;
-  padding: 0 0 env(safe-area-inset-bottom) !important;
+  padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)) !important;
   justify-items: center !important;
   overflow: visible !important;
   border-right: 0 !important;
@@ -2239,7 +2239,7 @@ html[data-ui-mode=phone] body[data-student-v2][data-phone-shell=student] > #dock
 }
 
 html[data-ui-mode="phone"] body[data-student-v2] #dock .work-nav-item {
-  width: 56px !important;
+  width: 100% !important;
   height: 52px !important;
   min-height: 48px !important;
 }

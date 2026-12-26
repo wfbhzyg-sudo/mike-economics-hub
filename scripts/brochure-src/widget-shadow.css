@@ -2748,3 +2748,98 @@ img { display: block; max-width: 100%; }
   }
   .lr-kpi { padding-left: 0; border-left: 0; }
 }
+
+.hero-frame{gap:16px}
+.hf-chrome{padding:4px 8px; gap:12px; border-radius:30px}
+.hf-roles{order:-1; padding:0 12px 0 0; border:0; border-right:1px solid #ffffff2b}
+
+.hf-pill{height:44px; font-size:14px; padding:0 16px; min-width:72px}
+.hf-roles .hf-pill.active{background:#faf7ef; color:#122e48}
+.hf-modes .hf-pill.active{background:#395576; color:white}
+.mode-select{display:none}
+
+.btile,.btile-main{padding:20px}
+.btask{min-height:56px}
+.btile-head{gap:8px}
+
+.demo-badge,.demo-badge.dark{border:none!important; background:none!important; padding:0!important; border-radius:0!important; color:inherit; font-size:13px; line-height:1.5}
+
+.tw-evidence-item,.tw-cell-trace,.wf-pin-callout,.wf-peer-rules p,.bs-term-card,.bs-drawer-body{border-left:none!important}
+
+.wf-peer-rules p,.tw-evidence-item{padding-left:0}
+.tw-evidence-item+.tw-evidence-item{border-top:1px solid #ffffff2b; padding-top:12px}
+
+.mat-controls{padding-bottom:16px; margin-bottom:16px}
+.mat-box .mat-cats{margin-bottom:24px!important; gap:8px}
+.mat-inspector{margin-top:0; padding-top:16px}
+.mat-cat,.mat-search{min-height:44px}
+.mat-grid{align-content:start; min-height:280px}
+
+.eco-sub-row{padding-block:24px; margin-bottom:40px; gap:32px}
+.bs-page-left{max-height:500px; overflow-y:auto}
+
+@media(max-width:900px){.bs-page-left{max-height:none; overflow:visible}
+}
+
+@media(max-width:740px){.hf-chrome{width:100%; justify-content:space-between; flex-wrap:nowrap; gap:4px; border-radius:16px; padding:4px}
+.hf-roles{border:0; padding:0}
+.hf-roles .hf-pill{font-size:13px; padding-inline:12px; min-width:58px; border-radius:12px}
+.hf-modes{display:none}
+.mode-select{display:block; border:0; background:#243e61; color:#fff; border-radius:12px; max-width:48%; height:44px; padding-inline:10px; font-size:13px}
+.mode-select option{color:#111; background:white}
+.btile{padding:16px}
+.mat-search{min-width:0; width:100%}
+.bento-art{max-width:136px; height:94px}
+.bento-desk-row{gap:8px}
+.btask{padding:12px 0}
+.btile-head strong{font-size:15px}
+.wf-tabs{max-width:100%; overflow:auto}
+}
+
+@media(max-width:400px){.btask{display:grid; grid-template-columns:8px 1fr; gap:6px 10px}
+.btask-act{grid-column:2; text-align:left}
+.hf-roles .hf-pill{min-width:52px; padding-inline:8px}
+.btile{padding:14px}
+.btile-head strong{font-size:14px}
+.mat-inspector{gap:16px}
+}
+
+.wf-tabs{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-self:center; max-width:100%; gap:8px; width:min(660px,100%)}
+.wf-tab{min-height:44px; padding:0 8px; border-radius:12px; justify-content:center}
+.wf-card-head{row-gap:8px}
+.wf-card-body>*{min-width:0}
+.stw-tab,.ink-tool,.sp-tab,.lc-beat,.tw-role-btn,.live-cta{min-height:44px}
+.wf-root,.wf-stage-stack{min-width:0; max-width:100%}
+.wf-root{gap:16px}
+.wf-tabs svg{flex-shrink:0}
+
+@media(max-width:699px){.wf-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wf-card-head{overflow-wrap:anywhere}
+.wf-panel{gap:20px}
+.wf-card{overflow-wrap:anywhere}
+.wf-card-head>div{max-width:100%; flex-wrap:wrap}
+.frq-toolbar{display:grid; grid-template-columns:repeat(3,minmax(0,1fr))}
+.ink-tool{padding:0 3px; justify-content:center; border-radius:10px}
+.tw-role-btn{padding:0 4px; min-width:0}
+.tw-role-switch{gap:4px}
+.bs-page-left,.bs-page-right{overflow-wrap:anywhere}
+}
+
+[data-stw-pane="pdf"]>div:first-child>div:first-child{display:flex; flex-wrap:wrap; gap:4px; max-width:100%}
+
+[data-stw-pane="pdf"] [data-pdf-q]{padding-inline:6px; min-height:40px}
+
+@media(max-width:480px){.stw-pane{height:360px; overflow-y:auto}
+.stw-tab{min-width:0; white-space:normal; padding-inline:6px; font-size:12px}
+.fs-subject-bar{overflow-x:auto}
+.frq-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ink-tool{font-size:12px}
+.wf-card-body .a4-sheet{min-height:220px}
+.wf-tab{padding:0 4px}
+.mat-grid{grid-template-columns:1fr}
+}
+
+@media(max-width:345px){.frq-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hf-roles .hf-pill{min-width:48px}
+.hf-chrome .mode-select{font-size:12px}
+}
