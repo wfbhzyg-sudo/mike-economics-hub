@@ -40,7 +40,22 @@ for(const engine of ['chromium','webkit']){
     await p.goto(base+'/teacher/#lecture');
     await dismiss('[data-action=list-tools]:visible','.ld-modal[open]');
     await dismiss('[data-action=add]:visible','.ld-modal[open]');
+    await p.route('**/api/homework/lecture-desk/**',r=>r.fulfill({json:{count:0,active:'l0',revision:1,lists:[{id:'l0',name:'QA',items:[]}]}}));
+    await p.reload();
+    const add=first('.ld-empty [data-action=add]');
+    await add.waitFor();
+    const box=await add.boundingBox();
+    assert(box.width>=44&&box.height>=44,JSON.stringify(box));
+    await dismiss('.ld-empty [data-action=add]','.ld-modal[open]');
     if(width===390){
+     await p.goto(base+'/teacher/#work/assignments');
+     await hit('a.work-status-cell:not(.is-empty)');
+     await hit('.roster-more summary');
+     await first('.roster-more[open] .actions').waitFor();
+     await p.setViewportSize({width:height,height:width});
+     await first('.paper-head .actions :focus').waitFor();
+     await p.setViewportSize({width,height});
+     await first('.roster-more summary:focus').waitFor();
      await p.goto(base+'/teacher/#analytics');
      await dismiss('.lo-tools-trigger','#lo-matrix-tools:popover-open');
     }

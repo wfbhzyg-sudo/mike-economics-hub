@@ -82,10 +82,16 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
      }
    });
    releaseTools=()=>{
-     const restore=menu.open||menu.contains(document.activeElement);
+     const current=document.activeElement;
+     const restore=menu.open||menu.contains(current);
      unbind();
      menu.replaceWith(tools);
-     if(restore&&tools.isConnected)tools.querySelector('a,button')?.focus({preventScroll:true});
+     if(restore&&tools.isConnected){
+       // The embedded roster hides its first Back link. Keep the focused
+       // action when possible, otherwise use the first visible control.
+       const actions=[...tools.querySelectorAll('a[href],button:enabled')].filter(x=>x.getClientRects().length&&getComputedStyle(x).visibility==='visible');
+       (actions.includes(current)?current:actions[0])?.focus({preventScroll:true});
+     }
      releaseTools=null;
    };
  }
