@@ -709,7 +709,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  if(route[1]==='drafts'&&route[2]&&((route.length===4&&route[3]==='publish'&&method==='POST')||(route.length===3&&method==='PUT'))){
   const publish=method==='POST';
   teacher();const b=await bdy();
-  const [classes,students]=await Promise.all([availableClasses(),availableStudents()]);
+  const [classes,students]=await Promise.all([availableClasses(),publish||Object.keys(b.individualRecipients||{}).length?availableStudents():[]]);
   const a=await db.tx(async c=>{
    const a=await requireAssignment(route[2],user,c);
    assert(!a.deletedAt,'请先恢复作业',409);
@@ -736,7 +736,18 @@ async function handle({req,res,route,method,user,json,availableClasses,available
   });
   json(res,{assignment:publish?{id:a.id,title:a.title,published:a.published}:a});return true;
  }
- if(route[1]==='assembled-papers' && method==='GET'){
+ if(route[1]==='assembled-papers'&&route.length===3&&['GET','POST'].includes(method)){
+   teacher();
+   const a=await requireAssignment(route[2],user);
+   const {savedPaper}=await import('./saved-paper.mjs');
+   const input=method==='POST'?await bdy():undefined;
+   if(method==='POST')assert(input?.print?.format,'请选择导出内容');
+   const result=await savedPaper({a,user,db,canTeach,input});
+   if(method==='GET')json(res,result);
+   else await sendQuestionPaper(req,res,user,result.key,result.paper,result.questions,result.teacher?{}:undefined,result.layout);
+   return true;
+ }
+ if(route[1]==='assembled-papers' && route.length===2 && method==='GET'){
    teacher();json(res,{papers:await db.bankExportPapers(user.id)});return true;
  }
  if(['answer-pdf','print-pdf'].includes(route[1]) && method==='POST'){

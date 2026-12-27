@@ -391,7 +391,7 @@ export async function createHomework({externalAuth} = {}) {
       if(next) next(); else renderingPapers--;
     }
   }
-  async function sendQuestionPaper(req,res,user,key,paper,questions,answerKey) {
+  async function sendQuestionPaper(req,res,user,key,paper,questions,answerKey,layout) {
     rate(req,'pdf',40,user.id);
     if (!activePapers.has(key)) {
       assert(waitingPapers.length < 48,'同时导出的试卷较多，请稍后再试',503);
@@ -399,7 +399,7 @@ export async function createHomework({externalAuth} = {}) {
         const {questionPaperPDF}=await import('./question-paper.mjs');
         return questionPaperPDF({paper,questions,answerKey,onResponseMap:async map=>{
           const {rememberLayout}=await import('./sheet-scans.mjs');
-          await rememberLayout(db,user,paper.print,map);
+          await rememberLayout(db,user,layout||paper.print,map);
         },readAnswerAttachment:async id => {
           const f=await db.get(id);
           assert(f?.purpose==='answer' && f.owner===user.id,'参考答案附件无法读取，请检查原件',422);
