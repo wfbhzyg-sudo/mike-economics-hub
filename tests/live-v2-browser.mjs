@@ -60,7 +60,7 @@ const server=createServer(async(req,res)=>{
   }
   const file=['/board','/classroom','/join'].includes(path)?'assets/live/index.html':path==='/assets/live/qr.js'?'node_modules/qrcode-generator/qrcode.js':path.slice(1);
   if(/^assets\/pdfjs\/pdf(?:\.worker)?\.mjs$/.test(file))return res.setHeader('Content-Type','text/javascript').end(await readFile(file));
-  assert.ok(/^(assets\/live\/[\w.-]+|assets\/mike-hub-[\w.-]+|node_modules\/qrcode-generator\/qrcode.js)$/.test(file));
+  assert.ok(['assets/site-shield.css','assets/site-shield.js'].includes(file)||/^(assets\/live\/[\w.-]+|assets\/mike-hub-[\w.-]+|node_modules\/qrcode-generator\/qrcode.js)$/.test(file));
   res.setHeader('Content-Type',({'js':'text/javascript','css':'text/css','html':'text/html','svg':'image/svg+xml'})[file.split('.').at(-1)]+'; charset=utf-8').end(await readFile(file));
  }catch(e){console.error(path,e.message);res.statusCode=e.status||500;json(res,{error:e.message})}
 });

@@ -187,6 +187,9 @@ function installShieldOnDocument(doc) {
 function attachSameOriginFrame(frame) {
   if (!frame || frame.tagName !== 'IFRAME') return;
   const sync = () => {
+    // WebKit logs an access error even when contentDocument is guarded.
+    // Recheck on every load: sandbox permissions can change between documents.
+    if (frame.hasAttribute('sandbox') && !frame.sandbox.contains('allow-same-origin')) return;
     // Skip transient offscreen PNG render frames (e.g. report-png.js)
     if (frame.getAttribute('aria-hidden') === 'true' && frame.style?.left === '-9999px') return;
     try {
