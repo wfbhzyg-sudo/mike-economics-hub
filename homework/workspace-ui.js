@@ -233,9 +233,10 @@ export function createWorkspaceUI(ctx) {
   }
   function actions(a,trigger) {
     if (!a) return;
+    const savedPaper=!a.sheetPublication&&(a.libraryDraft||a.libraryDraftPublished||a.librarySourceUnit||a.libraryUnit);
     const popup=dialog(
       a.title,
-      `<div class="task-action-list"><section aria-label="内容编辑">${link("edit/" + a.id, "编辑作业")}${link("answer/" + a.id, "参考答案与评分标准")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}</section><section aria-label="分发与归并">${a.published?'<button type="button" class="secondary" data-deadlines>个人延期</button>':''}${(hasExamLink(a)||categoryOf(a).id!=='homework')?'<button type="button" class="secondary" data-exam-group>补考成绩归并</button>':''}${(a.hasAnswerPaper ?? (a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length))?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button></section><section aria-label="危险操作"><button class="danger" data-delete>移入回收站</button></section></div><p class="form-error" role="alert"></p>`,
+      `<div class="task-action-list"><section aria-label="内容编辑">${link("edit/" + a.id, "编辑作业")}${link("answer/" + a.id, "参考答案与评分标准")}${a.published?'<button type="button" class="secondary" data-maximum>调整满分</button>':''}</section><section aria-label="分发与归并">${a.published?'<button type="button" class="secondary" data-deadlines>个人延期</button>':''}${(hasExamLink(a)||categoryOf(a).id!=='homework')?'<button type="button" class="secondary" data-exam-group>补考成绩归并</button>':''}${savedPaper?'<button type="button" class="secondary" data-export="book">下载题纸（无答案）</button><button type="button" class="secondary" data-export="settings">打印设置与答题纸</button><button type="button" class="secondary" data-export="teacher">教师卷（含答案）</button>':(a.hasAnswerPaper ?? (a.rubric?.length || a.draftRubric?.length || a.questionFiles?.length || a.publishedPaper?.questionFiles?.length))?'<button class="secondary" data-answer-pdf>下载含答案 PDF</button>':''}<button class="secondary" data-copy>复用为新作业</button></section><section aria-label="危险操作"><button class="danger" data-delete>${a.published?'移入回收站':'删除草稿'}</button></section></div><p class="form-error" role="alert"></p>`,
       (d) => {
         d.querySelectorAll("a").forEach((a) => (a.onclick = () => d.close()));
         const scopes=[...new Set((a.classIds||[]).map(classKey))];
@@ -294,6 +295,19 @@ export function createWorkspaceUI(ctx) {
         }
         const group=$('[data-exam-group]',d);
         if(group)group.onclick=()=>child(group,()=>examGroupDialog(a));
+        for(const button of d.querySelectorAll('[data-export]')){
+          button.insertAdjacentHTML('afterbegin',handdrawnIcon('pdf'));
+          button.onclick=async()=>{
+            const error=$('.form-error',d);error.textContent='';
+            const controls=d.querySelectorAll('[data-export]');
+            controls.forEach(b=>b.disabled=true);
+            try{
+              const {printSaved}=await import('../teacher/saved-papers.js');
+              if(d.open)await printSaved(a,button.dataset.export,button,state);
+            }catch(e){error.textContent=e.message;}
+            finally{controls.forEach(b=>b.disabled=false);}
+          };
+        }
         const pdf=$('[data-answer-pdf]',d);
         if(pdf)pdf.onclick=async()=>{
           pdf.disabled=true;
@@ -339,13 +353,13 @@ export function createWorkspaceUI(ctx) {
   function confirmArchive(a,trigger) {
     dialog(
       "移入回收站",
-      `<p class="dialog-task-name">${h(a.title)}</p><p>学生将不能再提交这份作业。已有提交、附件、成绩和错题记录继续保留。</p><p class="hint">进行中的自动批阅会暂停；恢复后可以继续复核。你可以随时从回收站恢复作业。</p><form class="stack"><p class="form-error" role="alert"></p><div class="actions"><button type="button" class="secondary" data-cancel>取消</button><button class="danger" type="submit">移入回收站</button></div></form>`,
+      `<p class="dialog-task-name">${h(a.title)}</p>${a.published?'<p>学生将不能再提交这份作业。已有提交、附件、成绩和错题记录继续保留。</p><p class="hint">进行中的自动批阅会暂停；恢复后可以继续复核。</p>':'<p>可以从回收站恢复这份草稿。</p>'}<form class="stack"><p class="form-error" role="alert"></p><div class="actions"><button type="button" class="secondary" data-cancel>取消</button><button class="danger" type="submit">移入回收站</button></div></form>`,
       (d) => {
         $("[data-cancel]", d).onclick = () => d.close();
         formHandler($("form", d), async () => {
           const form=$("form",d);
           form.setAttribute('aria-busy','true');
-          await post("assignments/" + a.id + "/archive").finally(()=>form.removeAttribute('aria-busy'));
+          await post("assignments/" + a.id + "/archive",a.published?{}:{draftOnly:true,editRevision:a.editRevision||0}).finally(()=>form.removeAttribute('aria-busy'));
           d.close();
           go("assignments");
           undoToast('已移入回收站',async()=>{
@@ -646,7 +660,7 @@ export function createWorkspaceUI(ctx) {
       const term = state.assignmentSearch.trim().toLocaleLowerCase(),
         base = state.assignments.filter(
           (a) =>
-            (!t || !state.assignmentClass || a.classIds?.includes(state.assignmentClass)) &&
+            (!t || !state.assignmentClass || a.classIds?.includes(state.assignmentClass) || (!a.published&&!a.classIds?.length)) &&
             (t?(fixed || !state.assignmentCourse || subjectOf(a) === state.assignmentCourse):(subject==='all'||assignmentCourse(a,state.classes)===subject)) &&
             inCategory(a) && a.title.toLocaleLowerCase().includes(term),
         );
@@ -873,7 +887,7 @@ export function createWorkspaceUI(ctx) {
   async function trash() {
     const { assignments } = await api("assignments?trash=1");
     const rows = state.workspaceClassId
-      ? assignments.filter((a) => a.classIds.includes(state.workspaceClassId))
+      ? assignments.filter(a=>a.classIds?.includes(state.workspaceClassId)||(!a.published&&!a.classIds?.length))
       : assignments;
     main.innerHTML = `<section class="paper">${head("", "回收站", "原始提交、成绩和附件仍然保留。", link("assignments", "返回作业列表"))}<div data-work-scroll>${section("已移除 · " + rows.length, "rose", rows.length ? rows.map((a) => `<article class="assignment-row"><div><h2>${h(a.title)}</h2><p class="hint">移入时间 ${date(a.deletedAt)}</p></div><button class="secondary" data-restore="${h(a.id)}">恢复作业</button></article>`).join("") : '<p class="empty-inline">回收站是空的。</p>')}</div></section>`;
     $$("[data-restore]").forEach(

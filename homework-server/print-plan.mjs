@@ -27,7 +27,7 @@ function writtenLayout(q, override = {}) {
   return {style,slots};
 }
 
-export function printPlan(raw, questions, units, title) {
+export function printPlan(raw, questions, units, title, edition) {
   assert(raw && typeof raw === 'object' && !Array.isArray(raw),'缺少打印设置');
   const format=allowed(raw.format,formats), cover=allowed(raw.cover,covers);
   const calculator=allowed(raw.calculator ?? 'auto',['auto','basic','graphing','none']);
@@ -44,9 +44,9 @@ export function printPlan(raw, questions, units, title) {
   const subject=(cover==='ap' ? subjectInfo(course)?.english : '') || label;
   const rows=questions.map((q,i)=>{
     const number=i+1;
-    const row={number,points:q.maxPoints,ref:hash(JSON.stringify([q.libraryQuestionId,q.libraryVersion])).slice(0,24)};
+    const row={number,points:q.maxPoints,ref:hash(JSON.stringify(edition?[edition,number,q.draftKey||q.libraryQuestionId,q.libraryVersion]:[q.libraryQuestionId,q.libraryVersion])).slice(0,24)};
     if(q.type==='short')return {...row,...writtenLayout(q,overrides[number])};
-    const labels=q.options.map(o=>o.label);
+    const labels=(q.options||[]).map(o=>o.label);
     assert(labels.length>=2 && labels.length<=5 && labels.every(x=>/^[A-E]$/.test(x)) &&
       new Set(labels).size===labels.length,'请先核对第 '+number+' 题的选项',409);
     return {...row,labels,count:q.choiceCount===2?2:1};

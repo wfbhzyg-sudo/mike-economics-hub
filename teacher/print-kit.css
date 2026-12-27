@@ -69,3 +69,32 @@ body[data-phone-shell] dialog#paper-print.pk-dialog .pk-shell select:not([multip
   .paper-builder [data-preview] footer .tw-button {font-size:13px;}
   .pk-shell .pk-row select {font-size:14px;}
 }
+
+/* Saved papers share a single download action and an overflow sheet. */
+.saved-controls {display:inline-flex;align-items:center;gap:5px;vertical-align:middle;flex:none}
+.saved-controls [aria-haspopup=dialog] {min-width:34px;padding-inline:7px}
+.bank-papers-dialog a.saved-edit {font-weight:650;color:inherit;text-decoration:underline;text-underline-offset:3px}
+.homework-surface .paper-head:has(.saved-controls)>div:first-child {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+dialog.saved-paper-dialog[open] {
+  display:block;box-sizing:border-box;width:min(364px,calc(100% - 24px));margin:auto;
+  max-height:90dvh;overflow:auto;background:white;color:#162e45;
+  padding:12px;border-radius:14px;border:1px solid #d4dee7;box-shadow:0 16px 54px #102d4626;
+}
+.saved-paper-dialog::backdrop {background:#132b4555}
+.saved-paper-dialog header,.saved-paper-dialog footer {display:flex;gap:8px;align-items:center;justify-content:space-between}
+.saved-paper-dialog strong {overflow-wrap:anywhere;padding:4px}
+.saved-paper-dialog button {cursor:pointer;min-height:44px;min-width:44px;padding:6px 12px;border:1px solid #d4dee7;border-radius:8px;font:inherit;font-size:14px;background:white;color:inherit}
+.saved-paper-dialog header button {font-size:21px}
+.saved-paper-dialog footer {justify-content:flex-end;margin-top:16px}
+.saved-paper-dialog [data-ok] {background:#17374e;color:white}
+.saved-choices {display:grid;gap:3px;margin-top:8px}
+.saved-choices button {text-align:left;border:0}
+.saved-choices button:is(:hover,:focus-visible) {background:#eff5fa}
+.saved-choices [data-trash] {border-top:1px solid #e3e8ee;color:#a1352f;border-radius:0}
+@media(max-width:600px){
+ html body .bank-papers-dialog .saved-edit-link {display:none}
+ html body .saved-controls [aria-haspopup=dialog] {min-width:44px;min-height:44px}
+ html body .homework-surface .paper-head .saved-controls button {padding-inline:8px;min-height:44px}
+}
+.bank-papers-dialog .paper-trash {display:inline-flex;align-items:center;margin-inline-start:auto;min-height:44px;white-space:nowrap;font-size:14px;color:#214965}
+.saved-controls[aria-busy=true],.saved-controls [aria-busy=true] {cursor:progress;opacity:.7}

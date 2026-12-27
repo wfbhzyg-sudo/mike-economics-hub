@@ -49,7 +49,7 @@ async function packagePDFs(files){
   return new Blob([...parts,...directory,end],{type:'application/zip'});
 }
 
-export function showPrintKit({items,title,points,calculator='auto',csrf,trigger}){
+export function showPrintKit({items,title,points,calculator='auto',csrf,trigger,saved}){
   const d=document.createElement('dialog');
   d.id='paper-print';d.className='pk-dialog';d.setAttribute('aria-labelledby','pk-heading');
   const written=items.map((q,i)=>q.type==='short'?`<div class="pk-row" data-written="${i+1}">
@@ -80,6 +80,21 @@ export function showPrintKit({items,title,points,calculator='auto',csrf,trigger}
   const root=d.firstElementChild,$=s=>root.querySelector(s),form=$('form'),f=form.elements,nav=$('nav'),pageNo=$('[data-page]');
   const status=$('[role=status]'),preview=$('[data-preview]'),download=$('[data-download]'),canvas=$('canvas');
   f.calculator.value=Object.hasOwn(policies,calculator)?calculator:'auto';
+  if(saved){
+    f.title.readOnly=true;
+    const prefs=saved.preferences;
+    f.minutes.value=prefs.minutes??'';
+    f.cover.value=prefs.cover||'compact';
+    f.qr.checked=prefs.qr!==false;
+    f.duplex.checked=prefs.duplex!==false;
+    for(const el of form.querySelectorAll('[data-written]')){
+      const spec=prefs.overrides?.[el.dataset.written];
+      if(spec){
+        el.querySelector('[data-template]').value=spec.template;
+        el.querySelector('[data-size]').value=spec.size;
+      }
+    }
+  }
   let controller,task,pdf,render,revision=0;
   const cache=new Map();
   let selection='';
@@ -115,6 +130,12 @@ export function showPrintKit({items,title,points,calculator='auto',csrf,trigger}
   }
   async function fetchPDF(data,format,signal){
     if(cache.has(format))return cache.get(format);
+    if(saved){
+      const blob=await saved.fetchPDF(data.print,format,signal);
+      signal.throwIfAborted();
+      cache.set(format,blob);
+      return blob;
+    }
     const res=await fetch('/api/homework/library/print-pdf',{method:'POST',signal,cache:'no-store',
       headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
       body:JSON.stringify({...data,print:{...data.print,format}})});
@@ -206,7 +227,7 @@ export function showPrintKit({items,title,points,calculator='auto',csrf,trigger}
   d.onclose=()=>{
     reset();cache.clear();narrow.removeEventListener('change',resize);
     window.removeEventListener('hashchange',close);d.remove();
-    if(trigger.isConnected)trigger.focus({preventScroll:true});
+    if(trigger?.isConnected)trigger.focus({preventScroll:true});
   };
   narrow.addEventListener('change',resize);
   window.addEventListener('hashchange',close);

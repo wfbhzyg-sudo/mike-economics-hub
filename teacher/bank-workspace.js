@@ -236,7 +236,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    const dlg=document.createElement('dialog');dlg.className='tw-dialog bank-papers-dialog';
    dlg.setAttribute('aria-labelledby','bank-papers-title');
    const opener=document.querySelector('[data-bank-papers]');
-   dlg.innerHTML='<header class="form-sheet-head"><h2 id="bank-papers-title">已组作业</h2><button type="button" aria-label="关闭" autofocus data-close>×</button></header><div data-papers aria-live="polite">正在读取…</div><p class="tw-form-error" role="alert"></p>';
+   dlg.innerHTML='<header class="form-sheet-head"><h2 id="bank-papers-title">已组作业</h2><a href="#work/trash" class="paper-trash">回收站</a><button type="button" aria-label="关闭" autofocus data-close>×</button></header><div data-papers aria-live="polite">正在读取…</div><p class="tw-form-error" role="alert"></p>';
    dlg.onclick=e=>{
     if(e.target!==dlg)return;
     const r=dlg.getBoundingClientRect();
@@ -247,18 +247,36 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    window.addEventListener('hashchange',close,{once:true});
    dlg.onclose=()=>{window.removeEventListener('hashchange',close);removeClosedDialog(dlg);opener?.focus({preventScroll:true});};
    try{
-    const {papers}=await hw('library/assembled-papers');
-    if(!dlg.open)return;
-    dlg.querySelector('[data-papers]').innerHTML=papers.length?table(['作业','状态',''],papers.map(a=>`<tr><td>${h(a.title)}</td><td>${a.published?'已发布':'草稿'}</td><td><button class="tw-button tw-small" data-paper="${h(a.id)}">下载含答案 PDF</button></td></tr>`),false):'还没有已保存的组卷';
-    dlg.querySelector('[data-papers]').onclick=async e=>{
-     const b=e.target.closest('[data-paper]');if(!b)return;
-     b.disabled=true;
-     try{
-      const {downloadAnswerPaper}=await import('../homework/answer-paper.js');
-      await downloadAnswerPaper('assignments/'+encodeURIComponent(b.dataset.paper)+'/answer-pdf',papers.find(a=>a.id===b.dataset.paper).title);
-     }catch(error){dlg.querySelector('.tw-form-error').textContent=error.message;}
-     finally{b.disabled=false;}
+    const box=dlg.querySelector('[data-papers]'),out=dlg.querySelector('.tw-form-error');
+    let list=[];
+    async function reload(){
+     if(!dlg.open)return;
+     const {papers}=await hw('library/assembled-papers');
+     if(!dlg.open)return;
+     list=papers;
+     const scroll=box.scrollTop;
+     box.innerHTML=papers.length?table(['作业','状态',''],papers.map((a,i)=>`<tr><td>${a.published?h(a.title):`<a class="saved-edit" href="#work/edit/${encodeURIComponent(a.id)}" aria-label="编辑草稿：${h(a.title)}">${h(a.title)}</a>`}</td><td>${a.published?'已发布':'草稿'}</td><td><div class="saved-controls" data-index="${i}">${a.published?'':`<a class="tw-button tw-small saved-edit-link" href="#work/edit/${encodeURIComponent(a.id)}">编辑</a>`}<button class="tw-button tw-small" data-paper="${h(a.id)}">下载题纸</button><button class="tw-button tw-small" data-paper-more aria-label="更多操作：${h(a.title)}" aria-haspopup="dialog">⋯</button></div></td></tr>`),false):'还没有已保存的组卷';
+     box.scrollTop=scroll;
+    }
+    box.onclick=async e=>{
+     const b=e.target.closest('button');if(!b||b.disabled)return;
+     const a=list[b.closest('[data-index]').dataset.index];
+     const {paperMenu,printSaved,archiveDraft}=await import('./saved-papers.js');
+     if(!b.isConnected)return;
+     const run=async task=>{
+      out.textContent='';b.disabled=true;b.setAttribute('aria-busy','true');
+      try{await task();}catch(error){if(dlg.open)out.textContent=error.message;}
+      finally{b.disabled=false;b.removeAttribute('aria-busy');}
+     };
+     const print=kind=>run(()=>printSaved(a,kind,b,state));
+     if(b.hasAttribute('data-paper'))return print('book');
+     const post=(path,body)=>hw(path,{method:'POST',body});
+     paperMenu(b,a,{print,...(!a.published?{
+      edit:()=>location.hash='work/edit/'+encodeURIComponent(a.id),
+      archive:()=>run(()=>archiveDraft({trigger:b,a,post,refresh:reload}))
+     }:{})});
     };
+    await reload();
    }catch(error){dlg.querySelector('[data-papers]').textContent=error.message;}
   }
   async function openBankPublish({items=[...bankState.selected.values()],title='',keepCart=false}={}){

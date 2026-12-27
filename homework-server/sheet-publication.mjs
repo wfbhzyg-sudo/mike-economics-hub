@@ -13,17 +13,28 @@ const sum=values=>values.reduce((n,v)=>n+Math.round(v*100),0)/100;
 
 // Rebuild the paper from the server's print links, never the upload or the browser.
 async function paper({db,c,spec,user,canTeach,group,batch,at}){
-  const ids=spec.links.map(l=>l.id);
-  const bank=validateSelection(ids,await db.getMany(ids,c,'library-question'));
+  const ids=spec.links.map(l=>l.id).filter(Boolean);
+  const bank=ids.length?validateSelection(ids,await db.getMany(ids,c,'library-question')):[];
+  const originals=new Map(bank.map(q=>[q.id,q]));
+  if(spec.saved)current(spec.saved.length===spec.rows.length&&spec.links.length===spec.rows.length);
   const keys=[...new Set(bank.map(q=>q.unitId))];
   const units=await db.getMany(keys,c,'library-unit');
   assert(units.length===keys.length&&units.every(u=>canTeach(u,user)),'课程权限已变化',403);
   const courses=[...new Set(keys.map(key=>unitCourse(key)))];
-  const courseId=courses.length===1?courses[0]:undefined;
+  const courseId=courses.length===1?courses[0]:!courses.length&&group.managed?group.course:undefined;
   assert(courses.every(id=>id&&(subjectInfo(id)||group.managed&&group.course===id)),'题目学科尚未登记',409);
   assert(!group.managed||courseId&&group.course===courseId,'试卷学科与教学班不一致',409);
   const course=courseId?subjectInfo(courseId)?.full||group.courseName||units[0].courseName||courseId:'跨学科';
-  const rubric=bank.map((q,i)=>{
+  const rubric=(spec.saved||bank).map((q,i)=>{
+    if(spec.saved){
+      const link=spec.links[i],row=spec.rows[i],source=originals.get(link.id);
+      current(link.ref===row.ref&&row.number===i+1&&q.id===String(i+1)&&q.maxPoints===row.points&&
+        q.type===(row.labels?'choice':'short')&&(link.id?
+          source&&source.type===q.type&&source.id===q.libraryQuestionId&&link.version===q.libraryVersion&&
+          link.version===(source.version||1)&&JSON.stringify(source.questionImages)===JSON.stringify(q.questionImages):
+          link.manual&&!q.libraryQuestionId&&!q.questionImages?.length&&q.draftKey?.startsWith('custom:')));
+      return structuredClone(q);
+    }
     const link=spec.links[i],row=spec.rows[i];
     current(link.version===(q.version||1)&&link.ref===row.ref&&row.number===i+1&&
       q.type===(row.labels?'choice':'short')&&Number.isFinite(row.points)&&row.points>0);
@@ -39,7 +50,7 @@ async function paper({db,c,spec,user,canTeach,group,batch,at}){
     classIds:[group.id],individualRecipients:{[batch.classId]:[]},courseId,courseName:course,course,
     courseRevision:group.courseRevision,libraryCourse:courseId||'mixed',libraryUnits:keys,
     libraryUnit:keys.length===1&&!exam?keys[0]:null,libraryCollection:exam?'exam':'unit',
-    rubric,maxPoints:sum(rubric.map(q=>q.maxPoints)),questionFiles:[...new Set(rubric.flatMap(q=>q.questionImages))],
+    rubric,maxPoints:sum(rubric.map(q=>q.maxPoints)),questionFiles:[...new Set(rubric.flatMap(q=>q.questionImages||[]))],
     instructions:'纸笔答题纸 · 教师复核',answerFiles:[],answerText:'',gradingMode:'manual',
     format:rubric.some(q=>q.type==='short')?'mixed':'mcq',status:'ready',published:true,version:1,
     createdAt:at,publishedAt:at,dueAt:at,lateUntil:at,allowLate:false,allowResubmit:false};

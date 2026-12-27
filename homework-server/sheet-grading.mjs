@@ -41,7 +41,7 @@ export async function workerCrop(db,files,job,file){
 }
 
 async function standards(db,user,canTeach,spec){
-  const bank=await db.getMany(spec.links.map(t=>t.id),undefined,'library-question');
+  const bank=await db.getMany(spec.links.map(t=>t.id).filter(Boolean),undefined,'library-question');
   const units=await db.getMany([...new Set(bank.map(q=>q.unitId))],undefined,'library-unit');
   const allowed=new Set(units.filter(u=>canTeach(u,user)).map(u=>u.id));
   const byId=new Map(bank.map(q=>[q.id,q]));
@@ -49,6 +49,7 @@ async function standards(db,user,canTeach,spec){
     const link=spec.links[i],q=byId.get(link.id);
     const type=r.labels?'choice':'short';
     const base={number:r.number,ref:r.ref,max:r.points,type};
+    if(link.manual)return {...base,reason:'自拟或改编题，请按本卷人工复核'};
     if(!q||!allowed.has(q.unitId)||link.ref!==r.ref||link.version!==(q.version||1)||q.type!==type)
       return {...base,reason:'题目版本或权限已变化'};
     try{validateSelection([q.id],[q]);}

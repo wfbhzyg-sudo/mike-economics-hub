@@ -98,9 +98,12 @@ export function createStore(connectionString, schema = "homework", tlsConfig = p
       return rows[0]?.value;
     },
     async bankExportPapers(teacherId) {
-      const {rows}=await pool.query(`SELECT id, data->>'title' AS title, data->'published' AS published
+      const {rows}=await pool.query(`SELECT id, data->>'title' AS title, data->'published' AS published,
+        data->'editRevision' AS "editRevision", data->'version' AS version
         FROM ${table} WHERE kind='assignment' AND data->>'teacherId'=$1 AND data->>'deletedAt' IS NULL
-        AND (data ? 'librarySourceUnit' OR data->>'libraryDraft'='true' OR data->>'libraryUnit' IS NOT NULL)
+        AND (data ? 'librarySourceUnit' OR data->>'libraryDraft'='true' OR data->>'libraryUnit' IS NOT NULL
+        OR (data ? 'copiedFrom' AND data->'draftRubric' @? '$[*].libraryQuestionId'))
+        AND data->>'sheetPublication' IS DISTINCT FROM 'true'
         ORDER BY created DESC, id`,[teacherId]);
       return rows;
     },
@@ -130,7 +133,7 @@ export function createStore(connectionString, schema = "homework", tlsConfig = p
     async teacherAssignments(teacherId, trash, cards = false) {
       // List cards never need the original questions, answer keys or marking guides.
       const fields = ['id','title','sheetPublication','classIds','individualRecipients','course','libraryUnit','libraryUnits','librarySourceUnit',
-        'libraryCourse','libraryPackTopic','libraryCollection','published','publishedAt','opensAt','dueAt','lateUntil','allowLate','format','offline',
+        'editRevision','version','libraryDraft','libraryDraftPublished','libraryCourse','libraryPackTopic','libraryCollection','published','publishedAt','opensAt','dueAt','lateUntil','allowLate','format','offline',
         'assessmentCategory','assessmentType','assessmentMode','offlineType','makeupFor','makeupForByClass','scoreMode'];
       const projection = cards ? `jsonb_strip_nulls(jsonb_build_object(${fields.map(k=>`'${k}',a.data->'${k}'`).join(',')},
         'rubric',(SELECT jsonb_agg(DISTINCT jsonb_build_object('type',q->'type')) FROM jsonb_array_elements(coalesce(nullif(a.data->'rubric','null'),nullif(a.data->'questions','null'),'[]')) q),
