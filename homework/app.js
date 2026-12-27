@@ -1273,7 +1273,9 @@ function routeTools(route) {
   return null;
 }
 export function libraryTransfer(target,userId,classId){
-  if(!embedded||state.user?.role!=='teacher'||state.user.id!==userId||embeddedContext.classId!==classId)return;
+  if(!embedded||state.user?.role!=='teacher'||!userId||embeddedContext.classId!==classId)return;
+  // The portal uses the unified account id. Homework scopes that same id.
+  if(state.user.id!==userId&&state.user.id!=='bookself:'+userId)return;
   const lesson=state.libraryTransfer?.(target);
   if(lesson?.returning)lesson.session={user:state.user,csrf:state.csrf};
   return lesson;

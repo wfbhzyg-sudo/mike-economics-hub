@@ -15,6 +15,12 @@ for(const engine of ['chromium','webkit']){
    const first=s=>p.locator(s).first();
    const tap=async s=>touch?first(s).tap():first(s).click();
    const focus='.lib-tabs [data-view=""]',review='.lib-tabs [data-view=review]',body='[data-topic-focus] .lesson-focus-content';
+   // Portal sessions use the raw identity, homework uses the bookself namespace.
+   if(role==='teacher')await p.route('**/api/homework/me',async r=>{
+    const json=await (await r.fetch()).json();
+    json.user.id='bookself:'+json.user.id;
+    await r.fulfill({json});
+   });
    await p.route('**/api/homework/library/unit?*',async r=>{
     const json=await (await r.fetch()).json();
     json.unit.resources.push({kind:'slides',deckId:'qa',fileId:'slow-qa',topicId:'2.1',pages:2,title:'Topic 2.1'});
