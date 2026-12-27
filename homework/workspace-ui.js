@@ -496,7 +496,7 @@ export function createWorkspaceUI(ctx) {
       const syncFilters=()=>{
         const inline=wideFilters.matches&&document.documentElement.dataset.uiMode!=='phone';
         if(inline===!filters.hasAttribute('popover'))return;
-        const from=lastFilter;
+        const from=lastFilter||(filters.matches(':popover-open')?anchor:null);
         if(filters.matches(':popover-open'))filters.hidePopover();
         if(inline)filters.removeAttribute('popover');
         else filters.setAttribute('popover','auto');

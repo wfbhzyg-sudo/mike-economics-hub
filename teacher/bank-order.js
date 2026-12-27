@@ -44,8 +44,12 @@ export function bindBankDrag(host,{move,turn}){
   const dir=y<box.top+edge?-1:y>box.bottom-edge?1:0;
   const inside=d.x>=box.left-16&&d.x<=box.right+16&&y>=box.top-35&&y<=box.bottom+35;
   const scroll=d.list.scrollTop;
-  if(inside&&dir)d.list.scrollTop+=dir*9;
-  if(inside&&dir&&Math.abs(d.list.scrollTop-scroll)<0.5){
+  // Keep edge scrolling independent of the display refresh rate. Cap
+  // elapsed time so a resumed tab cannot jump across a long list.
+  const elapsed=d.lastFrame==null?1000/60:Math.max(0,Math.min(64,time-d.lastFrame));
+  d.lastFrame=time;
+  if(inside&&dir)d.list.scrollTop+=dir*540*elapsed/1000;
+  if(inside&&dir&&elapsed>0&&Math.abs(d.list.scrollTop-scroll)<0.5){
    if(!d.since||d.direction!==dir)d.since=time;
    if(time-d.since>550){
     const list=turn(dir);

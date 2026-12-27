@@ -7,7 +7,8 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||18836);
 const doc=await PDFDocument.create();
 for(const width of [960,720])doc.addPage([width,540]).drawText('Review slides');
 const pdf=Buffer.from(await doc.save());
-const browser=await pw.chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
+const wk=process.env.REVIEW_WEBKIT==='1';
+const browser=await pw[wk?'webkit':'chromium'].launch({executablePath:wk?process.env.WEBKIT_EXECUTABLE_PATH:process.env.CHROMIUM_EXECUTABLE_PATH});
 try{
  for(const [role,width,height] of [['teacher',1440,900],['teacher',320,568],['teacher',844,390],['homework',390,844],['homework',834,1194]]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<1000,isMobile:width<1000});
@@ -22,7 +23,13 @@ try{
     }
     await route.fulfill({json});
   });
-  await page.route('**/api/homework/files/preview-*',r=>{requests.push(r.request().url());return r.fulfill({body:pdf,contentType:'application/pdf'});});
+  let release;
+  const first=new Promise(resolve=>{release=resolve});
+  await page.route('**/api/homework/files/preview-*',async r=>{
+    requests.push(r.request().url());
+    if(requests.length===1)await first;
+    return r.fulfill({body:pdf,contentType:'application/pdf'});
+  });
   await page.route('**/assets/pdfjs/**',r=>{
     const path=new URL(r.request().url()).pathname;
     return r.fulfill({path:fileURLToPath(new URL('..'+path,import.meta.url)),contentType:path.endsWith('mjs')?'text/javascript':'application/octet-stream'});
@@ -32,7 +39,16 @@ try{
   assert.equal(requests.length,0);
   await $('[data-view=review]').click();
   const frame='.lib-page-frame:not(.lib-preparing) .lib-slide-canvas';
+  const menu=$('.lib-page-menu summary');
+  await menu.click();
+  assert(await $('[data-next]').isDisabled());
+  assert(await $('[data-page]').isDisabled());
+  release();
   await $(frame).waitFor();
+  await $('.lib-page-thumbs [data-number="2"]').waitFor();
+  assert.equal(await $('.lib-page-thumbs button').count(),2);
+  await menu.click();
+  assert(await $('[data-next]').isEnabled());
   assert.equal(await $('.lib-deck-title').inputValue(),'topic');
   assert.equal(await $('.lib-deck-title option').count(),2);
   assert.equal(await $('[data-reader-download]').count(),0);

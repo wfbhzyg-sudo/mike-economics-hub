@@ -1331,6 +1331,8 @@ async function render(scroll = true, opening=null) {
     refreshDashboard=makeWorkspace().dashboard(state.mockTasks);
   } else if((!route||route==='assignments')&&(embedded?!main.querySelector('.assignment-card,.assignment-management-row'):!main.querySelector(':scope > :not(.loading)'))){
     main.innerHTML='<div class="ui-loading-skeleton ui-assignment-loading" role="status"><span class="sr-only">正在打开作业列表…</span><i></i><i></i><i></i></div>';
+  } else if(route==='library'){
+    main.innerHTML='<div class="ui-loading-skeleton" role="status">正在打开课程资料…</div>';
   } else if (!embedded && !teacher && state.lastStudentRoute && state.lastStudentRoute !== route) {
     main.innerHTML='<div class="ui-loading-skeleton ui-assignment-loading v2-route-skeleton" role="status"><span class="sr-only">正在打开页面…</span><i></i><i></i><i></i></div>';
   }

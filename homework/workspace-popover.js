@@ -103,6 +103,15 @@ export function bindActionMenu(trigger, panel, width) {
     stop();
     if (event.newState !== 'open') return;
     tracking = new AbortController();
+    // WebKit does not necessarily focus a tapped button. Keep native outside
+    // clicks intact and only restore this trigger for a keyboard dismissal.
+    document.addEventListener('keydown',e=>{
+      if(e.key!=='Escape'||e.defaultPrevented||!panel.matches(':popover-open'))return;
+      if(document.querySelector('dialog:modal')||panel.querySelector(':popover-open'))return;
+      e.preventDefault();
+      panel.hidePopover();
+      if(trigger.getClientRects().length)trigger.focus({preventScroll:true});
+    },{signal:tracking.signal});
     const options = {signal:tracking.signal, passive:true};
     window.addEventListener('resize', queue, options);
     window.visualViewport?.addEventListener('resize', queue, options);

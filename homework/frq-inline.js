@@ -185,8 +185,19 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
         }
         section.append(list);continue;
       }
+      // The image/PDF is authoritative when present. For text-only questions,
+      // keep the submitted version, never the current bank question.
       const answerText=source==='answer' ? doc?.text : null;
-      if(!doc?.files.length&&!answerText?.trim()){
+      if(source==='question'&&!doc?.files?.length){
+        const text=doc?.text?.trim()?doc.text:questions.find(q=>String(q.id)===current)?.prompt;
+        if(text?.trim()){
+          const prompt=document.createElement('div');
+          prompt.className='fi-prompt';prompt.tabIndex=0;
+          prompt.setAttribute('aria-label','原题文字');prompt.textContent=text;
+          section.append(prompt);continue;
+        }
+      }
+      if(!doc?.files?.length&&!answerText?.trim()){
         const empty=document.createElement('p');
         if(source==='question')empty.textContent='本题没有原题图片';
         else if(s.responses?.[current]?.audioClips?.length)empty.textContent='已提交语音作答，请在本题评分栏播放。';

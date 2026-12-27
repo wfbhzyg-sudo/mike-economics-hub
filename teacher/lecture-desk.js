@@ -26,7 +26,7 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
  const cls=state.classId;
  if(!cls){main.innerHTML='<a class="tw-button" href="#classes">先选择班级</a>';return;}
  const root=document.createElement('section');root.className='lecture-desk';main.replaceChildren(root);
- const base='lecture-desk/'+esc(cls),readers=new Map(),cache=new Map();let dialog,present,closed=false,doc,stats={},selected='',term='',organizing=false,busy=false,readNumber=0,pickNumber=0;
+ const base='lecture-desk/'+esc(cls),readers=new Map(),cache=new Map();let dialog,present,opening=false,closed=false,doc,stats={},selected='',term='',organizing=false,busy=false,readNumber=0,pickNumber=0;
  const list=()=>doc.lists.find(l=>l.id===doc.active);
  const isRequests=()=>doc.active===REQUESTS;
  const requests=()=>doc.lists.find(l=>l.id===REQUESTS);
@@ -180,15 +180,15 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    table();void detail();panels.schedule();
    requestAnimationFrame(()=>{if(!closed)revealSelection();});
  }
- function modal(title,body){
+ function modal(title,body,opener){
    if(dialog?.open)dialog.close();
-   const focus=document.activeElement,el=document.createElement('dialog');dialog=el;el.className='ld-modal';el.setAttribute('aria-label',title);
+   const focus=opener||document.activeElement,actionKey=focus?.dataset?.action,el=document.createElement('dialog');dialog=el;el.className='ld-modal';el.setAttribute('aria-label',title);
    el.innerHTML='<header><h2>'+h(title)+'</h2><button type="button" data-dismiss aria-label="关闭">×</button></header>'+body;
    document.body.append(el);el.querySelector('[data-dismiss]').onclick=()=>el.close();
-   el.onclose=()=>{removeClosedDialog(el);if(dialog===el)dialog=null;if(!closed){if(focus?.isConnected)focus.focus({preventScroll:true});else root.querySelector('[data-question][aria-current]')?.focus({preventScroll:true});}};el.showModal();return el;
+   el.onclose=()=>{removeClosedDialog(el);if(dialog===el)dialog=null;if(!closed){const back=focus?.getClientRects().length?focus:[...root.querySelectorAll('[data-action]')].find(b=>b.dataset.action===actionKey&&b.getClientRects().length);if(back)back.focus({preventScroll:true});else root.querySelector('[data-question][aria-current]')?.focus({preventScroll:true});}};el.showModal();return el;
  }
- function editList(){
-   const el=modal('管理讲评单','<form><label>题单名称<input required name="name" maxlength="80" value="'+h(list().name)+'"></label><footer>'+action('create','另建题单')+'<button class="tw-button tw-primary">保存名称</button></footer></form>');
+ function editList(opener){
+   const el=modal('管理讲评单','<form><label>题单名称<input required name="name" maxlength="80" value="'+h(list().name)+'"></label><footer>'+action('create','另建题单')+'<button class="tw-button tw-primary">保存名称</button></footer></form>',opener);
    const input=el.querySelector('input');el.querySelector('form').onsubmit=async e=>{e.preventDefault();if(await change({action:'rename',name:input.value})){el.close();draw();}};
    const extras=document.createElement('div');extras.className='ld-list-extra';extras.innerHTML=action('delete-list','删除题单')+((doc.deletedLists||[]).length?'<details><summary>已删除题单（'+doc.deletedLists.length+'）</summary><select aria-label="选择要恢复的题单">'+doc.deletedLists.map(l=>'<option value="'+h(l.id)+'">'+h(l.name)+' · '+l.count+' 题</option>').join('')+'</select>'+action('restore-list','恢复')+'</details>':'');el.append(extras);
    extras.querySelector('[data-action=delete-list]').onclick=()=>{const target=list(),confirm=modal('删除题单？','<p>'+h(target.name)+' · '+target.items.length+' 题</p><p>删除后可在管理题单中恢复。</p><footer>'+action('confirm-delete','删除题单',true)+'</footer>');confirm.querySelector('[data-action=confirm-delete]').onclick=async()=>{if(await change({action:'delete',list:target.id})){selected='';term='';confirm.close();draw();toast('题单已删除');}};};
@@ -199,8 +199,8 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    const q=row(),el=modal('编辑讲评题','<form><label>讲评标题<input name="title" required maxlength="160" value="'+h(q.title)+'"></label><label>教师笔记<textarea name="note" maxlength="3000" rows="4">'+h(q.note)+'</textarea></label><footer><button class="tw-button tw-primary">保存</button></footer></form>');
    el.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);if(await change({action:'edit',key:q.key,title:f.get('title'),note:f.get('note')})){el.close();draw();}};
  }
- async function picker(replacing=false){
-   const old=selected,el=modal(replacing?'替换题目':'添加讲评题','<div class="ld-source"><select data-type aria-label="题目来源"><option value="work">本班作业</option><option value="bank">题库</option></select><select data-doc aria-label="选择作业或单元"></select></div><input type="search" data-find placeholder="搜索题面、Topic 或题号" aria-label="搜索来源题目"><div data-choices></div>');
+ async function picker(replacing=false,opener){
+   const old=selected,el=modal(replacing?'替换题目':'添加讲评题','<div class="ld-source"><select data-type aria-label="题目来源"><option value="work">本班作业</option><option value="bank">题库</option></select><select data-doc aria-label="选择作业或单元"></select></div><input type="search" data-find placeholder="搜索题面、Topic 或题号" aria-label="搜索来源题目"><div data-choices></div>',opener);
    const type=el.querySelector('[data-type]'),docs=el.querySelector('[data-doc]'),find=el.querySelector('[data-find]'),choices=el.querySelector('[data-choices]');let qs=[],version,source,documentId;
    const batch=document.createElement('div');batch.className='ld-batch';batch.innerHTML='<span>一键加入</span>'+[80,60,40,20].map(limit=>action('below-'+limit,'≤'+limit+'%',false,'data-limit="'+limit+'"')).join('');choices.before(batch);
    const below=(q,limit)=>q.stats?.graded>0&&Number.isFinite(q.stats.rate)&&(q.stats.type==='choice'?q.stats.correct*100<=q.stats.graded*limit:q.stats.points*100<=q.stats.possible*limit);
@@ -322,9 +322,16 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
    const q=e.target.closest('[data-question]');if(q){selected=q.dataset.question;table();const toggle=root.querySelector('.ld-directory-toggle');toggle.setAttribute('aria-expanded','false');toggle.textContent='题目目录 · '+list().items.length;(toggle.offsetWidth?toggle:root.querySelector('[data-question][aria-current=true]'))?.focus({preventScroll:true});void detail();return;}
    const a=e.target.closest('[data-action]')?.dataset.action;if(!a||busy)return;
    if(a==='list-tools')closePhoneMenu();
-   if(a==='add'||a==='replace')return picker(a==='replace');if(a==='edit')return edit();if(a==='list-tools')return editList();
+   if(a==='add'||a==='replace')return picker(a==='replace',e.target.closest('[data-action]'));if(a==='edit')return edit();if(a==='list-tools')return editList(e.target.closest('[data-action]'));
    if(a==='sort-asc'||a==='sort-desc'){if(await change({action:'sort',direction:a==='sort-asc'?'asc':'desc'})){draw();toast('题目顺序已保存');}return;}
-   if(a==='project'||a==='resume'){startLectureScreen();return project(a==='project'?selected:list().cursor||list().items[0]?.key);}
+   if(a==='project'||a==='resume'){
+     const key=a==='project'?selected:list().cursor||list().items[0]?.key;
+     if(!key||present?.open||opening)return;
+     opening=true;
+     try{await startLectureScreen();if(!closed)await project(key);}
+     finally{opening=false;}
+     return;
+   }
    if(a==='remove'){
      const item=row(),el=modal(isRequests()?'从学生点题移出？':'从题单移出？','<p>'+h(item.title)+'</p><footer>'+action('confirm','移出题单',true)+'</footer>');
      el.querySelector('[data-action=confirm]').onclick=async()=>{if(await change({action:'remove',key:item.key})){el.close();draw();}};return;
