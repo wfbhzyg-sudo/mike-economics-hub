@@ -89,6 +89,7 @@ export async function mountCorrectionDesk({main,hw,state,scopeKind,scopeId,initi
   originalJump.onclick=()=>{if(compact.matches)jumpTo('.cd-original');};
   function fitReadingOrder(){
     const response=read.querySelector('.cd-response'),original=read.querySelector('.cd-original');
+    originalJump.textContent=compact.matches?'定位原题':'查看原题';
     if(compact.matches){
       if(original&&response){original.before(response);response.append(foot);response.querySelector('h3').append(originalJump);}
       else current.append(foot);

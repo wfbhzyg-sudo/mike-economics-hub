@@ -86,7 +86,7 @@ export async function mountMistakeList(ctx,{data,assignmentId,questionId,request
   function setTopicChoices(){
     courseRows=subject==='all'?data.mistakes:matchingMistakes(data.mistakes,m=>subjectOf(m)===subject);
     const papers=new Map();let hasMocks=false;
-    for(const group of courseRows)for(const m of [group,...group.occurrences]){
+    for(const group of courseRows)for(const m of [group,...(group.occurrences||[])]){
       if(m.source==='mock'){hasMocks=true;continue;}
       if(!papers.has(m.assignmentId)){
         const paper=assignmentsById.get(m.assignmentId);
@@ -152,7 +152,7 @@ export async function mountMistakeList(ctx,{data,assignmentId,questionId,request
     const legacy=status==='mastered'||status==='submitted';
     const filtered=legacy?matchingMistakes(searched,m=>(m.progressStatus||m.status)===(status==='submitted'?'review':'mastered')):status?groups[status]:searched;
     $('[data-history-filter]').value=legacy?status:'';
-    if(topic!=='all'&&!filtered.some(g=>[g,...g.occurrences].some(m=>(mistakeTopic(m)||'unknown')===topic)))selectedTopic='all';
+    if(topic!=='all'&&!filtered.some(g=>[g,...(g.occurrences||[])].some(m=>(mistakeTopic(m)||'unknown')===topic)))selectedTopic='all';
     const byTopic=rows=>selectedTopic==='all'?rows:matchingMistakes(rows,m=>(mistakeTopic(m)||'unknown')===selectedTopic);
     const rows=byTopic(filtered);
     $('#clear-mistake-filters').hidden=!(term||status||assignmentControl.value||selectedTopic!=='all');
@@ -162,7 +162,7 @@ export async function mountMistakeList(ctx,{data,assignmentId,questionId,request
       b.textContent=({'':'全部',todo:'待订正',review:'待验收',verified:'已过关'})[k]+' '+(k?groups[k]:searched).length;
     }
     pendingRows=rankPending(byTopic(groups.todo));
-    const due=!pendingRows.length&&byTopic(groups.verified).flatMap(r=>[r,...r.occurrences]).find(r=>r.verification?.status==='passed'&&Date.parse(r.verification.finishedAt)<=Date.now()-3*86400000);
+    const due=!pendingRows.length&&byTopic(groups.verified).flatMap(r=>[r,...(r.occurrences||[])]).find(r=>r.verification?.status==='passed'&&Date.parse(r.verification.finishedAt)<=Date.now()-3*86400000);
     const suggestionKey=due?JSON.stringify([subject,due.assignmentId,due.questionId]):'';
     if(shownRecall!==suggestionKey){
       shownRecall=suggestionKey;suggested.hidden=!due;suggested.replaceChildren();
@@ -195,7 +195,7 @@ export async function mountMistakeList(ctx,{data,assignmentId,questionId,request
     if(!suggested.isConnected)$('.v3-focus').append(suggested);
     clearTimeout(reviewTimer);
     if(finished && !needsRefresh && waitingGroups.length){
-      const waiting=waitingGroups.flatMap(m=>[m,...m.occurrences]).map(m=>m.verification);
+      const waiting=waitingGroups.flatMap(m=>[m,...(m.occurrences||[])]).map(m=>m.verification);
       const sameView=()=>!closed&&!active&&!busy&&finished&&topic===selectedTopic;
       const check=async()=>{
         if(!sameView())return;
@@ -327,7 +327,7 @@ export async function mountMistakeList(ctx,{data,assignmentId,questionId,request
       let updateQueue;
       const selectedQueue=(a,q)=>{
         if(round)return pendingRows;
-        return visibleRows.map(item=>[item,...item.occurrences].find(r=>r.assignmentId===a&&r.questionId===q)||item);
+        return visibleRows.map(item=>[item,...(item.occurrences||[])].find(r=>r.assignmentId===a&&r.questionId===q)||item);
       };
       const queueLabel=()=>selectedTopic==='all'?(assignmentControl.value?assignmentControl.selectedOptions[0].textContent:'筛选结果'):selectedTopic==='unknown'?'未标注 Topic':'Topic '+selectedTopic;
       active.applyFilters=()=>{

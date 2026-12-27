@@ -37,13 +37,14 @@ const score=m=>m.score==null||m.maxPoints==null?'':m.score+' / '+m.maxPoints;
 export function mistakeCard(m,h,date,course,term){
   const more=m.occurrences||[],feedback=m.verification?.feedback||m.feedback;
   const diagram=m.questionImages?.length>0;
-  const summary=m.prompt?.trim()||m.knowledge||title(m);
-  const knowledge=m.knowledge?.replace(/^Topic [\d.]+\s*·?\s*/,'');
+  const stem=m.prompt?.trim()||'';
+  const summary=(!stem || /^(?:Topic *)?[0-9.]+$/i.test(stem) || stem===m.knowledge)?title(m):stem;
+  const knowledge=topic(m)?m.knowledge?.replace(/^(?:Topic )?[\d.]+(?:\s*·\s*|\s+|$)/,''):m.knowledge;
   return `<article class="mistake-row" data-tone="${tone(m)}" data-inline-assignment="${h(m.assignmentId)}" data-inline-question="${h(m.questionId)}">
     <div class="v3-copy">
       <div class="v3-meta"><span class="v3-state">${status(m)}</span>
-        ${course?subjectTag(course,h):''}${[[topic(m),knowledge!==summary?knowledge:''].filter(Boolean).join(' '),title(m),m.type==='choice'?'选择题':'简答题'].filter(Boolean).map(s=>'<span>'+highlightText(s,term)+'</span>').join('')}
-        ${diagram?'<span>▧ 含题图</span>':''}</div>
+        ${course?subjectTag(course,h):''}${[[topic(m),knowledge!==summary?knowledge:''].filter(Boolean).join(' '),m.type==='choice'?'选择题':'简答题'].filter(Boolean).map(s=>'<span>'+highlightText(s,term)+'</span>').join('')}
+        ${summary!==title(m)?'<span class="source-line">'+highlightText(title(m),term)+'</span>':''}${diagram?'<span class="has-figure">含题图</span>':''}</div>
       <h2><a href="${h(href(m))}">${highlightText(summary,term)}</a></h2>
       ${feedback?`<p class="v3-feedback">${returned(m)?'退回意见':'老师批注'} · ${h(feedback)}</p>`:''}
       ${more.length?`<details><summary>共出现 ${more.length+1} 次</summary>${more.map(r=>`<a href="${h(href(r))}">${h(title(r))} · ${status(r)} · ${h(score(r))} ${r.publishedAt?h(date(r.publishedAt)):''}</a>`).join('')}</details>`:''}

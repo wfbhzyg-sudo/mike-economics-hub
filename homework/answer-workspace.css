@@ -1422,3 +1422,18 @@ html body:not(.frq-expanded) #main #frqBar .uw-request[data-sent=true]{color:#23
 .frq-voice header{display:flex;justify-content:space-between;align-items:center}
 .frq-voice header button{min-height:44px}
 .frq-voice p{font-size:13px}
+
+/* Touch targets in the question and answer panels. */
+@layer workCards {
+@media(max-width:900px),(pointer:coarse){
+#mcq-back,#mcq-palette,#mcq-prev,#mcq-next,.mcq-figure-toggle,.answer-pair button,.question-menu-toggle{min-height:44px !important;height:auto !important}
+.answer-pair{min-height:46px !important}
+.uw-footer .answer-navigation{height:auto !important;min-height:44px !important}
+.uw-footer{min-height:54px !important}
+.uw-header{height:auto !important;min-height:64px !important}
+#mcq-back{min-width:56px !important}
+}
+:where(.mcq-work) .mcq-figure-toggle{display:inline-flex;align-items:center !important;justify-content:center !important;font-size:13px !important;padding:0 12px !important;background:none !important;color:#185d72 !important}
+#mcq-back{background:none !important;border:0 !important;box-shadow:none !important;color:#214661 !important}
+.uw-choice-card .mcq-letters .answer-pair button{display:flex;align-items:center !important}
+}

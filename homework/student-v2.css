@@ -2956,3 +2956,72 @@ body[data-student-v2] .v3-host > .correction-loading {min-height:clamp(14rem,48v
 }
 body[data-student-v2] #main .account-security-actions {margin-top:16px;display:flex;flex-wrap:wrap;gap:10px}
 body[data-student-v2] #main .account-security-actions a.secondary {display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;text-decoration:none}
+
+/* One resume action; secondary task links and mistake provenance. */
+@layer workCards {
+#main [data-student-assignments]{gap:16px !important}
+#main .v2-focus,#main .v3-focus{background:linear-gradient(112deg,#e0f2ec,#f3faf8) !important;border:1px solid #c9e3d9 !important;box-shadow:none !important;border-radius:14px !important;margin:0 !important}
+#main .v2-focus strong{font-size:17px !important;line-height:1.4 !important}
+#main .v2-focus a,#main .v3-start button{min-height:44px !important;height:auto !important;padding:0 16px !important;border-radius:10px !important}
+#main .v2-focus>span{color:var(--work-dim) !important}
+#main .v2-toolbar{gap:8px !important;margin:0 !important}
+#main .v2-toolbar>button{min-width:46px !important}
+#main .work-action a,#main .v3-links :is(a,button),.v3-focus .v3-start button:not(#topic-start){color:var(--work-sea) !important;background:none !important;box-shadow:none !important;border:0 !important;min-width:44px !important;font-weight:600 !important;min-height:var(--work-touch) !important;padding:0 4px !important}
+#main .assignment-card .work-action a:after{content:'›';font-size:18px;line-height:1;margin-left:6px}
+#main .work-card :is(.work-schedule,.card-progress){color:#536577 !important;font-variant-numeric:tabular-nums}
+#main .work-card .ui-flow-status{justify-self:start !important}
+#main .assignment-card .work-heading .work-title{font-size:16px !important}
+#main .assignment-card:hover{background:#fafcfc !important}
+#main .assignment-card .card-title:hover{color:#14685e !important}
+#main .assignment-card .work-action a{font-size:14px !important;justify-content:flex-end !important}
+#main .v3-focus .v3-start button:first-child{padding:0 8px !important;flex:0 1 auto !important}
+#main .v3-control{gap:8px !important}
+#main .v3-links{gap:12px !important}
+#main .v3-links>*{font-size:13px !important}
+#main .mistake-row .v3-meta{gap:4px 8px !important}
+#main .mistake-row .v3-meta .source-line{display:inline !important;color:var(--work-dim) !important;font-size:12px !important}
+#main .mistake-row{border-left:1px solid var(--work-rule) !important}
+#main .v3-action b{background:none !important;color:var(--work-sea) !important;box-shadow:none !important;border:none !important}
+#main .v3-action span{font-variant-numeric:tabular-nums}
+#main .result-question summary,.lf-intro-zh,.paper .v3-feedback{border-inline-start:0 !important;box-shadow:none !important}
+#main .trend-actions{display:grid !important;grid-template-columns:44px 44px minmax(0,1fr) auto !important;gap:8px !important}
+#main .trend-actions button:first-child{grid-area:1/1 !important}
+#main .trend-actions button:nth-child(3){grid-area:1/2 !important}
+#main .trend-actions output{grid-area:1/3 !important}
+#main .trend-actions button:last-child{grid-area:1/4 !important;background:none !important;border:0 !important;color:var(--work-sea) !important;box-shadow:none !important}
+#main .trend-actions button{min-height:44px !important;min-width:44px !important;width:auto !important}
+@media(max-width:780px){
+#main .v2-focus strong{font-size:15px !important}
+#main .v2-focus{padding:12px !important;gap:4px 8px !important}
+#main .v2-focus a{padding:0 12px !important}
+#main .v2-toolbar{grid-template-columns:minmax(0,1fr) 48px !important}
+#main .assignment-card.work-card{padding:8px 12px !important;gap:0 8px !important}
+#main .card-meta{flex-flow:row wrap !important;align-items:center !important;gap:4px 12px !important;margin:0 !important}
+#main .work-schedule{width:auto !important;flex:0 1 auto !important;grid-column:auto !important}
+#main .work-card .work-action a{font-size:13px !important;width:auto !important}
+#main .work-card .work-title .card-title{font-size:15px !important;line-height:1.5 !important}
+#main .work-card .ui-flow-status{font-size:12px !important;justify-self:end !important}
+#main .trend-actions{grid-template-columns:44px 44px minmax(0,1fr) !important}
+#main .trend-actions output{grid-area:1/1/2/4 !important}
+#main .trend-actions button:first-child{grid-area:2/1 !important}
+#main .trend-actions button:nth-child(3){grid-area:2/2 !important}
+#main .trend-actions button:last-child{grid-area:2/3 !important;justify-self:end !important}
+}
+@media(max-width:366px){
+#main .v3-links{gap:4px !important}
+#main .v3-links>*{font-size:12px !important}
+}
+#main .work-badges .subject-tag{justify-content:flex-start !important;flex:0 0 auto !important}
+#main .work-badges{display:grid !important;gap:4px !important;grid-template-columns:minmax(84px,auto) max-content !important;width:fit-content !important;min-width:0 !important}
+#main .work-card .work-schedule{margin:0 !important}
+#main .work-badges .assessment-badge{flex:0 0 auto !important}
+#main .work-card .card-meta{gap:4px 12px !important}
+#main .mistake-row .v3-meta{line-height:1.5 !important}
+#main .v3-meta .source-line{flex-basis:100%;white-space:normal;overflow-wrap:anywhere}
+#main .v3-meta .source-line:before{display:none !important}
+#main .v3-inbox .v3-focus strong{font-size:14px !important}
+#main .v3-links .secondary{border:0 !important}
+#main .work-card .work-badges .subject-tag{display:block !important;min-width:0 !important;text-align:left !important;white-space:normal !important;overflow-wrap:anywhere !important}
+#main .v3-inbox .v3-focus [data-short]::before{content:none !important;display:none !important}
+#main .v3-focus [data-focus-copy]{font-size:14px !important}
+}

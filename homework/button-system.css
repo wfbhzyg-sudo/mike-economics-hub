@@ -1281,3 +1281,19 @@ html[data-ui-mode=phone] body[data-student-v2] #main #v2-filters select {
     display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); height:auto; flex-shrink:0;
   }
 }
+
+/* Assignment labels, status and interaction shared by both shells. */
+@layer workCards {
+:root{--work-sea:#15665e;--work-navy:#11283f;--work-dim:#53687a;--work-rule:#dce5ea;--work-touch:36px}
+@media(pointer:coarse),(max-width:1050px){:root{--work-touch:44px}}
+:where(.guide,.workspace-home,.v3-inbox,.roster-paper,.v2-growth) :is(a,button,summary){transition:color .14s,background-color .14s,box-shadow .14s}
+:is(.guide,.workspace-home,.v3-inbox,.roster-paper,.v2-growth) :is(a,button,summary,select,input):focus-visible{outline:3px solid #2377b4 !important;outline-offset:2px !important}
+:is(.guide,.workspace-home,.v3-inbox,.roster-paper) :is(.subject-tag,.assessment-badge,.gc-top [data-course],.v3-state){background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;min-width:0 !important;width:auto !important;min-height:0 !important;height:auto !important;line-height:1.45 !important;font-size:13px !important;font-weight:550 !important;white-space:nowrap !important}
+:is(.guide,.workspace-home) :is(.work-badges,.gc-top){gap:8px !important}
+:is(.assignment-row,.assignment-card) .assessment-badge{color:var(--work-dim) !important}
+:is(.assignment-row,.assignment-card) .assessment-badge:before{content:'·';margin-right:8px}
+.assignment-row .badge.ui-flow-status,.v3-state{background:none !important;box-shadow:none !important;border:0 !important;padding:0 !important;font-size:13px !important}
+.assignment-row .badge.ui-flow-status:before,.v3-state:before{content:'';display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin-right:6px;vertical-align:2px}
+@media(hover:hover){.guide .guide-tile:hover{border-color:#a1b9c1 !important}.guide .gc-pick:hover{background:#f1f7fa !important}.guide a:hover,.assignment-card .work-action a:hover,a.work-status-cell:hover,.row-link:hover{text-decoration:underline !important;text-underline-offset:4px !important}}
+@media(prefers-reduced-motion:reduce){:is(.guide,.workspace-home,.v3-inbox,.roster-paper,.v2-growth) :is(a,button,summary){transition:none !important}}
+}

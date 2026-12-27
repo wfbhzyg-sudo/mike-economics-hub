@@ -751,3 +751,58 @@ html[data-ui-mode="phone"] body[data-phone-shell=teacher] > .tw-brand > .phone-s
 @media (max-width:360px) {
   html[data-ui-mode="phone"] body[data-teacher-list=assignments] .tw-brand .compact-action .tw-icon {display:none}
 }
+
+/* Task counts distinguish links from read-only totals. Collapse only roster tools. */
+@layer workCards {
+#homework-main .assignment-row:not(.assignment-management-row) .actions a.primary,.roster-paper .paper-head .actions>*{color:var(--work-sea) !important;background:none !important;box-shadow:none !important;border:0 !important;min-width:44px !important;font-weight:600 !important;min-height:var(--work-touch) !important;padding:0 4px !important}
+#homework-main .assignment-row:not(.assignment-management-row) .actions a.primary:after{content:"›";margin-left:6px}
+#homework-main .phone-work-status .work-status-cell{background:none !important;border:none !important;border-radius:0 !important;box-shadow:none !important;gap:6px !important;justify-content:center !important;padding:0 5px !important;min-height:var(--work-touch) !important;position:relative !important;font-size:13px !important;font-weight:450 !important;color:#536679 !important}
+#homework-main .phone-work-status .work-status-cell b{font-weight:600 !important;font-size:16px !important;font-variant-numeric:tabular-nums}
+#homework-main .phone-work-status .work-status-cell+*:before{position:absolute;left:0;top:calc(50% - 7px);height:14px;border-left:1px solid #d4dfe5;content:''}
+#homework-main .phone-work-status a.work-status-cell b{color:#185c76 !important;text-decoration:underline !important;text-decoration-color:#9fbcc6 !important;text-underline-offset:4px !important}
+#homework-main .phone-work-status a.work-status-cell:first-child b{color:#146859 !important}
+#homework-main .phone-work-status a.work-status-cell:last-child:not(.is-empty) b{color:#9b4829 !important}
+#homework-main .assignment-management-row .task-meta-line .row-more{background:none !important;box-shadow:none !important;border:none !important;color:#425c72 !important;font-size:18px !important}
+#homework-main .assignment-management-row .task-actions button.primary{background:#e8f1f5 !important;box-shadow:none !important;border:0 !important;color:#173e59 !important;border-radius:9px !important;font-weight:650 !important;min-height:var(--work-touch) !important}
+#homework-main .assignment-management-row .task-actions button.primary:hover{background:#183954 !important;color:white !important}
+#homework-main .assignment-management-row .task-name{font-size:16px !important}
+#homework-main .assignment-management-row{gap:2px 12px !important;padding-block:8px 12px !important}
+#homework-main .assignment-row:not(.assignment-management-row) .actions a.primary{width:auto !important}
+@media(max-width:780px){
+#homework-main .assignment-management-row.work-card{padding:4px 12px 10px !important;gap:0 8px !important}
+#homework-main .assignment-management-row .task-actions button.primary{min-width:72px !important}
+#homework-main .phone-work-status .work-status-cell{font-size:12px !important;padding:0 !important}
+#homework-main .assignment-management-row .task-name{font-size:15px !important}
+#homework-main .phone-work-status{gap:0 !important}
+#homework-main .phone-work-status .work-status-cell:first-child{justify-content:flex-start !important}
+#homework-main .answer-editor .paper-head p{font-size:16px !important;font-weight:650 !important;color:#183854 !important}
+#homework-main .roster-paper:has(.roster-more) .paper-head{position:relative !important;display:grid !important;grid-template-columns:minmax(0,1fr) 52px !important;align-items:start !important;column-gap:6px !important}
+#homework-main .roster-paper:has(.roster-more) .paper-head h1{font-size:16px !important}
+#homework-main .roster-paper:has(.roster-more) .paper-head p{font-size:12px !important;line-height:1.5 !important}
+#homework-main .roster-more:not([open])>.actions{display:none !important}
+.roster-more>summary{display:grid !important;place-items:center;list-style:none;cursor:pointer;width:48px;height:44px;color:#385667;border-radius:10px}
+.roster-more>summary::-webkit-details-marker{display:none}
+.roster-more[open]>summary{background:#edf2f7}
+#homework-main .roster-more[open]>.actions{display:flex !important;flex-direction:column !important;align-items:stretch !important;flex-wrap:nowrap !important;padding:8px;background:white;border:1px solid var(--work-rule);border-radius:12px;box-shadow:0 10px 28px #12243a24}
+#homework-main .roster-more .actions>*{width:100% !important;flex:none !important;min-height:44px !important;display:flex;align-items:center;justify-content:center}
+#homework-main #assignment-students:not([hidden]):has(#paper-entry-rows[hidden]){display:grid !important;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr) !important;gap:8px !important;grid-template-rows:auto auto auto minmax(0,1fr) !important}
+#homework-main #assignment-students>.roster-class-label{font-size:0 !important;grid-area:1/1 !important;gap:0 !important}
+#homework-main #roster-class{width:100% !important;min-width:0 !important;font-size:14px !important}
+#homework-main #assignment-students:has(#paper-entry-rows[hidden]) .roster-toolbar{display:contents !important}
+#homework-main .roster-search{grid-area:1/2 !important;min-width:0 !important}
+#homework-main #assignment-students:not(:has(.roster-class-label)) .roster-search{grid-column:1/-1 !important}
+#homework-main .roster-toolbar .filter-tabs{grid-area:2/1/3/3 !important;display:flex !important;overflow-x:auto !important;gap:4px !important;flex-wrap:nowrap !important;scrollbar-width:thin}
+#homework-main .roster-toolbar .filter-tabs button{flex:0 0 auto !important;padding-inline:12px !important}
+#homework-main #roster-rows{grid-area:4/1/5/3 !important}
+#homework-main #assignment-students>:not(.roster-class-label,.roster-toolbar,#roster-rows){grid-column:1/-1 !important}
+}
+@media(max-width:366px){
+#homework-main .phone-work-status .work-status-cell{flex-direction:column !important;align-items:center !important;gap:0 !important;justify-content:center !important;font-size:12px !important;line-height:18px !important}
+#homework-main .phone-work-status .work-status-cell b{font-size:14px !important}
+}
+#bank-type,#bank-skill{font-size:14px !important;padding-inline-start:10px !important}
+#homework-main .assignment-row:not(.assignment-management-row) .actions .badge{font-weight:500 !important}
+#homework-main .roster-paper .roster-toolbar .filter-tabs{scroll-padding-inline:8px}
+#homework-main .roster-paper .roster-toolbar .filter-tabs button[aria-pressed="true"]{background:#17334c !important;color:white !important}
+#homework-main .roster-paper .roster-toolbar .filter-tabs button:not([aria-pressed="true"]){background:transparent !important;border:none !important;box-shadow:none !important}
+}

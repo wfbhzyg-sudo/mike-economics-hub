@@ -831,3 +831,55 @@ body dialog.access-sheet .tutor-tabs button[aria-pressed=true]{background:#184e4
 .access-sheet .tutor-preview {max-height:34dvh;overflow:auto;border:1px solid var(--lib-line);border-radius:12px;padding:0 12px;margin-bottom:12px}
 .access-sheet .tutor-pane label {display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .access-sheet .tutor-pane input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#186656}
+
+/* Keep selected count and publish visible; group batch actions. */
+@layer workCards {
+.lib-bank-top .lib-bank-actions{display:flex !important;flex-wrap:wrap !important;align-items:center !important;gap:8px !important}
+.lib-bank-top .lib-bank-actions :is(.cross-bank,[data-selected-view]){background:none !important;border:0 !important;box-shadow:none !important;width:auto !important;flex:0 0 auto !important;padding:0 6px !important;color:var(--work-sea) !important;font-weight:600 !important;min-height:var(--work-touch) !important}
+.lib-bank-top .lib-bank-actions [data-selected-view][aria-pressed=true]{text-decoration:underline !important;text-underline-offset:4px !important}
+.lib-bank-top .lib-bank-actions [data-publish]{width:auto !important;padding:0 10px !important}
+.lib-bank-actions .batch-more{display:block !important;position:relative !important}
+.lib-bank-actions .batch-more summary{list-style:none;cursor:pointer;display:grid;place-items:center;padding:0;width:44px;min-height:44px;color:var(--work-navy);font-size:14px}
+.lib-bank-actions .batch-more summary::-webkit-details-marker{display:none}
+.lib-bank-actions .batch-more:not([open])>div{display:none !important}
+.lib-bank-actions .batch-more>div{background:white;box-shadow:0 10px 26px #142c4430;padding:8px;border-radius:12px;border:1px solid var(--work-rule)}
+.lib-bank-actions .batch-more div button{width:100% !important;text-align:left !important;border:0 !important;box-shadow:none !important;background:#fff !important;height:44px !important;display:block !important}
+.lib-bank-actions .batch-more div button:hover{background:#eef4f7 !important}
+.lib-bank-actions .batch-more [data-review-queue]{color:#8b4d17 !important}
+@media(max-width:900px){
+.lib-bank-top:has(.lib-search){display:grid !important;grid-template-columns:minmax(0,1fr) auto !important;gap:8px !important}
+.lib-bank-top>.lib-search{grid-column:1 !important;width:100% !important}
+.lib-bank-top>.lib-filters{grid-area:1/2 !important}
+.lib-bank-top .lib-bank-actions{grid-column:1/-1 !important;gap:0 !important;justify-content:space-between !important}
+.lib-bank-top .lib-bank-actions :is(.cross-bank,[data-selected-view]){font-size:13px !important;padding:0 2px !important}
+.lib-bank-top .lib-bank-actions [data-publish]{font-size:13px !important;padding:0 6px !important}
+.lib-bank-top+.lib-bank-scope{margin:0 !important;font-size:12px !important;min-height:0 !important;line-height:16px !important}
+.lib-bank .lib-bank-directory>summary{min-height:44px !important;padding:0 4px !important}
+.lib-bank .lib-question-preview{gap:4px !important;padding-top:0 !important}
+.lib-bank .lib-preview-nav :is(button,a){border:0 !important;box-shadow:none !important;color:#175968 !important;background:none !important}
+.lib-bank .lib-preview-nav [disabled]{color:#89949a !important}
+.lib-bank .lib-preview-heading{margin:0 !important}
+}
+@media(max-width:365px){.lib-bank-top .lib-bank-actions .cross-bank{font-size:12px !important}.lib-bank-top .lib-bank-actions [data-selected-view]{font-size:12px !important}}
+.lib-bank-top .lib-bank-actions>*{flex:0 0 auto !important;min-width:0 !important;width:auto !important;margin:0 !important}
+.lib-bank-top .lib-bank-actions [data-publish]{min-width:80px !important;flex:none !important;border-radius:9px !important}
+.lib-bank-top .lib-bank-actions>.batch-more{width:44px !important;min-width:44px !important;max-width:44px !important}
+.lib-bank-top .lib-bank-actions>.batch-more summary{width:44px !important;height:44px !important;padding:0 !important;line-height:44px !important;text-align:center !important}
+.lib-bank-top .lib-bank-actions>.batch-more summary::after{display:none !important}
+.lib-bank .lib-bank-directory>summary{display:flex !important;align-items:center !important;gap:4px !important}
+.lib-bank .lib-bank-directory>summary:before{content:'›';font-size:16px}
+.lib-bank .lib-bank-directory[open]>summary:before{transform:rotate(90deg)}
+@media(max-width:780px){.lib-bank-top:has(.lib-search) .lib-bank-actions{min-height:44px !important;flex-wrap:wrap !important}
+.lib-bank-top+.lib-bank-scope{font-size:12px !important;min-height:0 !important;margin:0 !important}
+.lib-bank-top{padding-bottom:0 !important}
+.lib-bank .lib-preview-nav{padding-block:0 !important}
+.lib-bank .lib-preview-heading{margin-top:0 !important}
+}
+@media(max-width:365px) and (max-height:620px){
+.lib-bank-top:has(.lib-search){gap:4px !important}
+.lib-bank .lib-preview-nav{min-height:44px !important;margin:0 !important}
+.lib-bank .lib-question-preview{padding-top:0 !important}
+.lib-bank .lib-preview-heading{min-height:44px !important}
+.lib-bank .lib-bank-directory{margin-bottom:0 !important}
+}
+}
