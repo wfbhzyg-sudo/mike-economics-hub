@@ -163,7 +163,21 @@ try {
     const {raster}=await import('./fixtures/scan-bank.mjs');
     for(const [kind,row] of [['library-unit',{...unit,owner:actor.id}],['library-question',sample[0]],['library-question',sample[16]]])
       await pool.query('INSERT INTO '+schema+'.records(id,kind,data) VALUES ($1,$2,$3)',[row.id,kind,row]);
-    const pdf=await teacher.scanRequest('library/print-pdf','POST',request('sheets',[sample[0],sample[16]]));
+    const assembly={...request('sheets',[sample[16],sample[0]]),classIds:[],clientId:crypto.randomUUID(),draft:true};
+    await teacher.request('library/publish','POST',{...assembly,versions:[1,2]},409);
+    const {assignment:paperDraft}=await teacher.request('library/publish','POST',assembly,201);
+    const reprint='library/assembled-papers/'+paperDraft.id;
+    const before=await teacher.request(reprint);
+    const items=[{key:sample[0].id,edits:{options:['','']}},{key:sample[16].id}];
+    const next={editRevision:0,title:assembly.title,classIds:[],items};
+    await teacher.request('library/drafts/'+paperDraft.id,'PUT',next);
+    await teacher.request('library/drafts/'+paperDraft.id,'PUT',next,409);
+    const print=revision=>teacher.scanRequest(reprint,'POST',{print:assembly.print,revision});
+    assert.equal((await print(before.revision)).status,409);
+    const revised=await teacher.request(reprint);
+    assert.deepEqual(revised.items.map(q=>q.type),['choice','short']);
+    const pdf=await print(revised.revision);
+    check('Versioned bank assembly, edited draft, stale-tab protection and saved sheet reprint',()=>assert.notEqual(revised.revision,before.revision));
     assert.equal(pdf.status,200);
     const {layouts}=await teacher.request('sheet-scans');
     assert.equal(layouts.length,1);
@@ -196,6 +210,7 @@ try {
     const {page:written}=await (await teacher.scanRequest(path+'/pages','POST',img,'image/jpeg')).json();
     await teacher.request(path+'/pages/'+written.id,'PATCH',{revision:1,approve:true,index:2,person:ids[0]});
     const initial=await teacher.request(grades,'POST',{});
+    assert.deepEqual(initial.items[0].key,['B']);
     assert.equal(initial.running,1);
     assert.equal((await teacher.request(grades,'POST',{})).revision,initial.revision);
     const task=(await worker('claim')).job;

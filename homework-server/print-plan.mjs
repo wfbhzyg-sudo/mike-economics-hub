@@ -44,6 +44,10 @@ export function printPlan(raw, questions, units, title, edition) {
   const subject=(cover==='ap' ? subjectInfo(course)?.english : '') || label;
   const rows=questions.map((q,i)=>{
     const number=i+1;
+    assert(Number.isFinite(q.maxPoints)&&q.maxPoints>0&&q.maxPoints===Math.round(q.maxPoints*100)/100,
+      '第 '+number+' 题满分必须为正数，最多两位小数',409);
+    if(q.type==='choice'&&q.answer&&q.choiceCount!==2)
+      assert(q.options?.some(o=>o.label===q.answer),'请核对第 '+number+' 题的答案和选项',409);
     const row={number,points:q.maxPoints,ref:hash(JSON.stringify(edition?[edition,number,q.draftKey||q.libraryQuestionId,q.libraryVersion]:[q.libraryQuestionId,q.libraryVersion])).slice(0,24)};
     if(q.type==='short')return {...row,...writtenLayout(q,overrides[number])};
     const labels=(q.options||[]).map(o=>o.label);

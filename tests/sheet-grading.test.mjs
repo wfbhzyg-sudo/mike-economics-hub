@@ -7,11 +7,11 @@ import {workerCrop,reviewScores} from '../homework-server/sheet-grading.mjs';
 import {fixture,raster} from './fixtures/scan-bank.mjs';
 import {H} from '../teacher/scan-geometry.js';
 
-async function setup(){
+async function setup(pair='AC'){
   const f=await fixture(),key=await f.create(),path=key+'/grades/1';
   const pdf=await PDFDocument.load(await f.send(key+'/copies','POST',{ids:['s0']}));
   for(const r of f.map.pages[0].regions)for(const b of r.bubbles){
-    if((r.number===1?'B':'AC').includes(b.label))pdf.getPage(0).drawCircle({x:b.center[0],y:H-b.center[1],size:7,color:rgb(.1,.1,.1)});
+    if((r.number===1?'B':pair).includes(b.label))pdf.getPage(0).drawCircle({x:b.center[0],y:H-b.center[1],size:7,color:rgb(.1,.1,.1)});
   }
   for(const n of [1,2])pdf.getPage(n).drawText('Answer with enough visible ink',{x:88,y:650,size:16});
   const doc=await openPDF(await pdf.save()),pages=[];
@@ -31,7 +31,10 @@ test('sheet jobs have only anonymous question crops, never publish, remapping in
   const {db,files,send,students,jobs,path,key,pages}=await setup();
   for(const user of [{role:'teacher',id:'other'},{role:'student',id:'s0'}])
     for(const method of ['GET','POST','PATCH'])await assert.rejects(send(path,method,{},user),e=>[403,404].includes(e.status));
+  const read=files.read,reads=[];
+  files.read=file=>{reads.push(file.id);return read(file);};
   const g=await send(path,'POST');
+  assert.equal(reads.length,3,'interleaved question order must decode each of the three pages once');
   assert.equal(g.running,2);
   assert.deepEqual(g.items.map(q=>q.scores),[[1],[null],[1],[null]]);
   assert.deepEqual(g.items[2].marked,['A','C']);
@@ -204,4 +207,37 @@ test('release checks every recipient, supports incremental publication and never
   assert.deepEqual(work.map(s=>s.publishedGrade.total),[5.6,0,9]);
   assert.deepEqual(work.map(s=>s.publishedGrade.questions[0].feedback),['Advice 1','Advice 2','Advice 3']);
   assert((await send(key+'/grades')).list.every(r=>r.publishedAt));
+});
+
+test('ambiguous or malformed model points never prefill teacher scores or disable manual review',async()=>{
+ const {send,jobs,path}=await setup();
+ await send(path,'POST');
+ const job=[...jobs.values()][0],id=job.payload.rubric[0].id;
+ job.status='complete';
+ const point={id:'1',earned:1};
+ for(const pointResults of [[point,point],[point,{id:'extra',earned:0}],{},[null],[{id:'1',earned:.001}]]){
+   job.result={questions:[{id,score:pointResults[0]?.earned??1,pointResults}]};
+   const q=(await send(path)).items[Number(id)-1];
+   assert.deepEqual(q.scores,[null]);
+   assert.match(q.reason,/人工|不一致/);
+ }
+});
+
+test('reviewed sheets keep rubric part labels and omit incomplete multiple choice marks in corrections',async()=>{
+ const {send,key,db,path,rows}=await setup('A');
+ const q=await db.get('test-q-16');
+ q.scoringPoints[0].id='(a)';
+ await db.put('library-question',q);
+ const first=await send(path,'POST');
+ assert.equal(first.items[2].reason,'少涂');
+ const draft=await send(path,'PATCH',{action:'manual',revision:first.revision});
+ const items=draft.items.map(item=>({...item,scores:[0]}));
+ const final=await send(path,'PATCH',{action:'confirm',revision:draft.revision,items});
+ const {assignmentId}=await send(key+'/grades/publish','POST',{targets:[{n:1,revision:final.revision}]});
+ const s=[...rows.values()].find(r=>r.kind==='submission');
+ const {mistakeRows}=await import('../homework-server/learning.mjs');
+ const mistakes=mistakeRows([s],[await db.get(assignmentId)]);
+ assert.deepEqual(mistakes[1].partScores,[{id:'(a)',earned:0,max:1}]);
+ assert.equal(mistakes[2].originalChoice,'');
+ assert.equal(mistakes[2].choiceCount,2);
 });

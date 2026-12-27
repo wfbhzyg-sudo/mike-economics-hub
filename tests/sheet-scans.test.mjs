@@ -109,3 +109,27 @@ test('multi-student duplex, four rotations, perspective and compression preserve
   console.log({reads,n,worst,meanMs:elapsed/reads});
   assert(worst<3);await doc.destroy();
 });
+
+test('missing page symbol cannot erase a legible student tag or allow reassignment across batches',async()=>{
+  const {create,send}=await fixture(),key=await create(),other=await create();
+  const pdf=await openPDF(await send(key+'/copies','POST',{ids:['s0']}));
+  let image;
+  try{image=await raster(pdf,2)}finally{await pdf.destroy()}
+  const {width}=await sharp(image).metadata(),unit=width/W;
+  const cover={input:{create:{width:Math.round(52*unit),height:Math.round(54*unit),channels:3,background:'white'}},
+    left:Math.round((W-92)*unit),top:Math.round(40*unit)};
+  const damaged=await sharp(image).composite([cover]).jpeg().toBuffer();
+  const rotated=await sharp(damaged).rotate(90).jpeg().toBuffer();
+  const upload=k=>send(k+'/pages','POST',rotated,undefined,{'x-sheet-candidate':'s1'});
+  const {page}=await upload(key);
+  assert.equal(page.state,'unreadable');
+  const confirm={index:2,person:'s1',approve:true,manual:true,revision:1};
+  const path=key+'/pages/'+page.id;
+  await assert.rejects(send(path,'PATCH',confirm),/专属码/);
+  assert.equal(page.student,'s0');
+  await assert.rejects(send(path,'PATCH',{...confirm,person:'s0',manual:false}));
+  await send(path,'PATCH',{...confirm,person:'s0'});
+  const wrong=(await upload(other)).page;
+  assert(wrong.unmatchedTag);
+  await assert.rejects(send(other+'/pages/'+wrong.id,'PATCH',confirm));
+});

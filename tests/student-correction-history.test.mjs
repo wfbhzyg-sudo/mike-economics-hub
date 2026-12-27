@@ -197,3 +197,15 @@ test('spoken reasoning is combined with text, and only the photo is sent to imag
  assert.equal(result.status,'passed');assert.deepEqual(read,['photo']);
  assert.match(JSON.stringify(messages),/Cost rises.*Higher costs/);
 });
+
+test('paper correction review follows the question subject and keeps an unknown subject neutral',async()=>{
+ for(const unit of ['chemistry-unit-2',undefined]){
+  let prompt;
+  const f=fixture(async (db,decrypt,messages)=>{prompt=messages[0].content;return {status:'manual'};},false);
+  const s=await f.db.get('submission');
+  Object.assign(s.rubricSnapshot[0],{lessonUnit:unit,prompt:'Explain the rate.',answer:'The solution is warmer.'});
+  await f.submit('More collisions have sufficient energy when the temperature rises.');
+  assert.match(prompt,unit?/AP 化学/:/所属学科/);
+  assert.doesNotMatch(prompt,/经济学|供给左移/);
+ }
+});

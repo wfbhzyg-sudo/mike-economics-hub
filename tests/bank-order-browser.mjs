@@ -3,7 +3,7 @@ import {fixtureBank,settledBank} from './fixtures/bank-route.mjs';
 import assert from 'node:assert/strict';
 const pw=await import(process.env.PLAYWRIGHT_MODULE_URL||'playwright');
 const base='http://127.0.0.1:'+Number(process.argv[2]||18836);
-const questions=Array.from({length:65},(_,i)=>({id:'test'+i,number:i+1,course:'micro',unitId:'micro-unit-2',type:'choice',prompt:'Production and opportunity cost '+(i+1),skill:'2.A',maxPoints:1,questionImages:['test'],answer:'B',status:'ready'}));
+const questions=Array.from({length:65},(_,i)=>({id:'test'+i,number:i+1,version:i+2,course:'micro',unitId:'micro-unit-2',type:'choice',prompt:'Production and opportunity cost '+(i+1),skill:'2.A',maxPoints:1,questionImages:['test'],answer:'B',status:'ready'}));
 for(const engine of ['chromium','webkit']){
  const b=await pw[engine].launch({executablePath:process.env[engine.toUpperCase()+'_EXECUTABLE_PATH']});
  try{
@@ -103,6 +103,7 @@ for(const engine of ['chromium','webkit']){
    await p.locator('.bank-publish-dialog .tw-form-error').waitFor();
    assert(packet.draft);
    assert.deepEqual(packet.questionIds,moved);
+   assert.deepEqual(packet.versions,moved.map(id=>questions.find(q=>q.id===id).version));
    assert.deepEqual(await draft(),moved);
   }
   assert.deepEqual(errors,[]);

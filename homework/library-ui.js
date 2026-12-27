@@ -533,7 +533,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
      if(!saveDraft&&(!v.classIds.length||Object.values(v.individualRecipients).some(ids=>!ids.length))){err.textContent='请选择班级或学生';return;}
      remember(key,v);publishButton.disabled=draftButton.disabled=true;
      try{
-      const {assignment}=await post('library/publish',{...v,draft:saveDraft,unitId,...(skillTopic?{skillTopic}:{}),questionIds:ids,dueAt:v.dueAt?new Date(v.dueAt).toISOString():null,correctionDueAt:v.correctionDueAt?new Date(v.correctionDueAt).toISOString():null,opensAt:v.opensAt?new Date(v.opensAt).toISOString():null,timeLimitMinutes:v.durationMinutes?Number(v.durationMinutes):null,...schedule(),gradingMode:'manual'});
+      const {assignment}=await post('library/publish',{...v,draft:saveDraft,unitId,...(skillTopic?{skillTopic}:{}),questionIds:ids,versions:ids.map(id=>selectedQuestions.find(q=>q.id===id)?.version||1),dueAt:v.dueAt?new Date(v.dueAt).toISOString():null,correctionDueAt:v.correctionDueAt?new Date(v.correctionDueAt).toISOString():null,opensAt:v.opensAt?new Date(v.opensAt).toISOString():null,timeLimitMinutes:v.durationMinutes?Number(v.durationMinutes):null,...schedule(),gradingMode:'manual'});
       sessionStorage.removeItem(key);
       if(disposed||!d.open)return;
       d.close();

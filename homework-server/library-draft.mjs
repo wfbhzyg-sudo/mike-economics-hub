@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 import {permitsQuestion} from './demo-access.mjs';
 import {assert,boundedText} from './validation.mjs';
 import {bankDraftQuestion,draftItemKey,newDraftQuestion} from '../homework/library-draft.js';
@@ -9,7 +10,7 @@ const scalarText=(value,limit,name)=>{
   return boundedText(value,limit,name);
 };
 function score(value){
-  const n=Number(value);assert(Number.isFinite(n)&&n>0&&n<=100,'分值须大于 0 且不超过 100');return n;
+  const n=Number(value);assert(Number.isFinite(n)&&n>0&&n<=100&&n===Math.round(n*100)/100,'分值须大于 0 且不超过 100，最多两位小数');return n;
 }
 
 function editQuestion(original,edits,publish){
@@ -26,9 +27,9 @@ function editQuestion(original,edits,publish){
     }
     if(q.choiceCount===2){
       assert(q.answer===original.correctOptions.join(''),'双选题需保留原卷答案组合');
-    }else if(edits.answer!==undefined){
+    }else if(edits.answer!==undefined||edits.options!==undefined||publish){
       assert(!q.answer||q.options.some(o=>o.label===q.answer),'正确答案须是本题的一个选项');
-      q.correctOptions=q.answer?[q.answer]:[];q.manualGradingRequired=!q.answer;
+      if(edits.answer!==undefined){q.correctOptions=q.answer?[q.answer]:[];q.manualGradingRequired=!q.answer;}
     }
     if(publish&&!q.questionImages?.length)assert(q.options.every(o=>o.text?.trim()),'请填完自拟选择题的选项');
   }else{
@@ -51,7 +52,7 @@ function editQuestion(original,edits,publish){
     }
   }
   if(publish)assert(q.prompt?.trim()||q.questionImages?.length,'请填写题干或移除空题');
-  if(q.libraryQuestionId && ['prompt','answer','options'].some(k=>JSON.stringify(q[k])!==JSON.stringify(original[k])))q.libraryVariant=true;
+  if(q.libraryQuestionId && ['prompt','answer','options'].some(k=>!isDeepStrictEqual(q[k],original[k])))q.libraryVariant=true;
   return q;
 }
 

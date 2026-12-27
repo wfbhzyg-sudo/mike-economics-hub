@@ -152,5 +152,14 @@ export async function analyzeScan(bytes,batch,manual){
     const person=other&&closest(other,batch.people.map(p=>['MS1:'+p.tag,p.id]));
     return {state:'read',detected:{code:batch.code,index},corners,index,person:person||'',unmatchedTag:!!other&&!person};
   }
+  // The two symbols can be damaged independently. Even if the page must
+  // be identified by hand, a roster symbol still binds the student and batch.
+  for(let r=0;r<4;r++){
+    const corners=points.slice(r).concat(points.slice(0,r));
+    const other=sample(data,w,h,corners,W-147);
+    if(!other)continue;
+    const person=closest(other,batch.people.map(p=>['MS1:'+p.tag,p.id]));
+    return {state:'unreadable',corners,person:person||'',unmatchedTag:!person};
+  }
   return {state:'unreadable',corners:points};
 }

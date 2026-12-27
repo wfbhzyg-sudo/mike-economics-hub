@@ -830,8 +830,10 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  const timing=validateTiming({...b,timeLimitMinutes:b.timeLimitMinutes??b.durationMinutes});
  const key='library-publish:'+hash(user.id+b.clientId);
  const a=await db.tx(async c=>{const prior=await db.get(key,c);if(prior){const saved=await db.get(prior.assignmentId,c);if(saved)return saved;}
+ if(b.versions!==undefined)assert(Array.isArray(b.versions)&&b.versions.length===chosen.length&&
+   chosen.every((q,i)=>(q.version||1)===b.versions[i]),'所选题目已更新，请刷新题库后重新组卷',409);
  const rubric=chosen.map((q,i)=>bankDraftQuestion(q,unitMap.get(q.unitId),i,pointOverrides));
- await validatePhaseOneSnapshot(db,c,rubric);
+ await validatePhaseOneSnapshot(db,c,rubric,{checkAll:b.versions!==undefined});
  const publishedAt=now();
  const a={id:id(),type:'assignment',assessmentCategory:readAssessmentCategory(b.assessmentCategory),scoreMode:b.scoreMode==='bonus'?'bonus':'average',teacherId:user.id,title,...(courseIds.length===1?{courseId:courseIds[0],courseName:courseLabel,courseRevision:courseClass?.courseRevision,courseSkills:courseClass?.courseSkills}:{}),...(skillTopic?{libraryPackTopic:skillTopic}:{}),course:courseLabel,...audience,...timing,...assignmentTools(b),assessmentMode:b.assessmentMode==='exam'?'exam':'practice',format:rubric.some(q=>q.type==='short')?'mixed':'mcq',instructions:'阅读原题并作答。简答题可以手写、输入或上传照片。',questionFiles:[...new Set(rubric.flatMap(q=>q.questionImages))],answerFiles:[],answerText:'',rubric,draftRubric:structuredClone(rubric),published:false,status:'draft',version:0,allowLate:b.allowLate===true,allowResubmit:b.allowResubmit===true,gradingMode:b.gradingMode==='auto'?'auto':'manual',createdAt:publishedAt,libraryUnit:skillTopic?skillUnit:unitIds.length===1&&!chosen.some(q=>q.collection==='exam')?primary.id:null,librarySourceUnit:unitIds.length===1?primary.id:'mixed',libraryUnits:unitIds,libraryCollection:chosen.some(q=>q.collection==='exam')?'exam':'unit',libraryCourse:courseIds.length===1?courseIds[0]:'mixed',libraryVersion:unitIds.length===1?primary.version:null};
  saveSchedule(a,b);
