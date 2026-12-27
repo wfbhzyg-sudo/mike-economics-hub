@@ -1,6 +1,6 @@
 import {localDateTime} from './ui-labels.js';
 import {bindWeekly,weeklyEnabled} from './weekly-schedule.js';
-import {guardLesson,examFocusMessage} from './closed-book.js';
+import {guardLesson,examFocusMessage,lessonLocked} from './closed-book.js';
 import {removeClosedDialog} from './workspace-dialogs.js';
 import {handdrawnIcon} from './handdrawn-icons.js';
 import {calculatorPolicyField,categoryField} from './assessment-category.js';
@@ -23,17 +23,21 @@ import {mountInteractiveSlides} from './interactive-slides-reader.js';
 import {mountPDFReader} from './pdf-reader.js';
 const remember=(key,value)=>{try{sessionStorage.setItem(key,JSON.stringify(value));}catch{}};
 const recall=(key,fallback)=>{try{return JSON.parse(sessionStorage.getItem(key))??fallback;}catch{return fallback;}};
-export async function showLibrary({main,state,api,post,put,go,toast,picking=false,classCourse},unitOrTopic='',topicOrMode='',readerMode='',viewDetail=''){
+export async function showLibrary({main,state,api,post,put,go,toast,picking=false,classCourse,lesson},unitOrTopic='',topicOrMode='',readerMode='',viewDetail=''){
  let disposed=false,content,readerCleanup,questions,sources,assessmentPacksCache,dialog,sourceReader,closeBankMenus,boardCleanup;
  const events=new AbortController();
- state.viewCleanup=()=>{disposed=true;events.abort();boardCleanup?.();closeBankMenus?.();readerCleanup?.();content?.libraryDispose?.();sourceReader?.destroy?.();dialog?.close();removeClosedDialog(dialog);document.body.classList.remove('library-focused','library-project');};
+ state.viewCleanup=()=>{disposed=true;delete state.libraryTransfer;events.abort();boardCleanup?.();closeBankMenus?.();readerCleanup?.();content?.libraryDispose?.();sourceReader?.destroy?.();dialog?.close();removeClosedDialog(dialog);document.body.classList.remove('library-focused','library-project');};
  const teacher=state.user.role==='teacher',$=s=>main.querySelector(s);
  if(picking&&!teacher)throw Error('此入口仅供教师使用');
  const memoryKey=(picking?'pack-picker:'+String(classCourse||'all')+':':'lib-last:')+state.user.id;
  const remembered=recall(memoryKey,{});
  const predictedUnit=!picking&&unitOrTopic&&!['course','directory','go'].includes(unitOrTopic)?unitOrTopic:(!picking?remembered.unit||'':'');
- const preloadedUnit=predictedUnit?api('library/unit?unit='+encodeURIComponent(predictedUnit)).catch(()=>null):null;
- const {units:visibleUnits,classes=[]}=await api('library/catalog');if(disposed)return;
+ // A transfer can be used only by the immediately following route. Never
+ // persist course material or reuse the previous unit for a different topic.
+ const current=!picking&&lesson?.owner===state.user?.id&&lesson?.unitId===unitOrTopic&&lesson?.topic===topicOrMode&&lesson?.target===location.hash?lesson:null;
+ const returning=current?.returning&&!readerMode?current:null;
+ const preloadedUnit=!returning&&predictedUnit?api('library/unit?unit='+encodeURIComponent(predictedUnit)).catch(()=>null):null;
+ const {units:visibleUnits,classes=[]}=returning?.catalog||await api('library/catalog');if(disposed)return;
  const units=visibleUnits.filter(u=>!u.archived&&unitCourse(u));
  const enrolled=enrolledCourses(classes);
  if(!teacher && (unitOrTopic==='course'||unitOrTopic==='directory'||(!unitOrTopic && enrolled.length>1&&!units.length))){
@@ -68,7 +72,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
    if(!resolved.topicId)resolved.topicId=resolved.mode==='packs'?target.topics?.[0]?.id||'all':'all';
  }
  const {unitId,topicId,mode}=resolved;viewDetail=viewDetail||(!unitOrTopic&&!picking?last.detail||'':'');
- const {unit,releases:initialReleases}=picking?{unit:units.find(u=>u.id===unitId),releases:[]}:(unitId===predictedUnit&&await preloadedUnit)||await api('library/unit?unit='+encodeURIComponent(unitId));if(disposed)return;let releases=initialReleases;
+ const {unit,releases:initialReleases}=picking?{unit:units.find(u=>u.id===unitId),releases:[]}:returning?.packet||(unitId===predictedUnit&&await preloadedUnit)||await api('library/unit?unit='+encodeURIComponent(unitId));if(disposed)return;let releases=initialReleases;
  const releaseCount=()=>new Set(releases.flatMap(r=>r.classIds)).size;
  const releaseText=()=>releaseCount()?'资料开放 · '+releaseCount()+' 班':'资料未开放';
  const previewRef=mode==='preview'?packReference(viewDetail):null;
@@ -89,6 +93,45 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
  const openDeck=id=>go(route(topic.id,'slides')+'/'+encodeURIComponent(id));
  const packParent=collection=>route(collection==='topic'?topic.id:'all',collection==='topic'?'packs':collection==='exam'?'exams':'progress');
  const href=r=>'#'+(location.pathname.startsWith('/teacher')?'work/':'')+r;
+ // Keep one topic in the active reader, not a cross-route response cache.
+ // A normal reader open still verifies the session, catalog and unit. For a
+ // direct reader link, start the authorized notes read before the large PDF.
+ const focusPath=()=> 'library/focus?'+new URLSearchParams({unit:unitId,topic:topic.id});
+ const reader=mode==='slides'||mode==='textbook';
+ const owner=state.user.id;
+ const base=href(route(topic.id));
+ let preparedAt=current?.preparedAt||Date.now();
+ let notes=current?.notes;
+ const allowed=()=>teacher||(window.mikeExam?.scopes!=null&&!lessonLocked(window.mikeExam.scopes,group,topic.id));
+ if(!picking&&!unitScope&&(reader||!mode)){
+   let canPrepare=reader&&!notes;
+   const invalidate=()=>{notes=null;canPrepare=false;};
+   for(const name of ['pagehide','mike:signing-out','mike:lesson-change']){
+     window.addEventListener(name,invalidate,{signal:events.signal});
+   }
+   document.addEventListener('visibilitychange',()=>{if(document.hidden)invalidate();},{signal:events.signal});
+   const prepare=()=>{
+     if(!canPrepare||disposed||document.hidden||!allowed())return;
+     canPrepare=false;
+     const pending=api(focusPath()).catch(()=>null);
+     notes=pending;
+     pending.then(result=>{if(!result&&notes===pending)invalidate();});
+   };
+   if(!teacher)window.addEventListener('mike:exam-policy',()=>{
+     if(allowed())prepare();
+     else if(notes||window.mikeExam?.scopes!=null)invalidate();
+   },{signal:events.signal});
+   prepare();
+   state.libraryTransfer=target=>{
+     if(disposed||!notes||!allowed()||!content?.isConnected||state.user?.id!==owner||Date.now()-preparedAt>300000)return;
+     const returning=reader&&target===base;
+     const reading=target===base+'/slides'||target.startsWith(base+'/slides/')||target===base+'/textbook';
+     if(!returning&&!reading)return;
+     return {owner,target,unitId,topic:topic.id,notes,preparedAt,returning,
+       catalog:returning?{units:visibleUnits,classes}:null,
+       packet:returning?{unit,releases}:null};
+   };
+ }
  function openPackPreview(collection,item){
    const parent=href(packParent(collection));
    const target=route(unitScope?'all':topic.id,'preview')+'/'+encodeURIComponent(collection+':'+item.id);
@@ -347,8 +390,15 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   }
   if(!teacher&&!guardLesson(host,group,focusTopic,overview,showLocked))return;
   try{
-   const {focus}=await api('library/focus?'+new URLSearchParams({unit:unitId,topic:topic.id})), anchor=new URLSearchParams(location.search).get('focus');
+   const prepared=notes;
+   notes=null;
+   const cached=prepared&&await prepared;
    if(disposed||!host.isConnected||host.hasAttribute('data-exam-blocked'))return;
+   const packet=cached||await api(focusPath());
+   const {focus}=packet,anchor=new URLSearchParams(location.search).get('focus');
+   if(disposed||!host.isConnected||host.hasAttribute('data-exam-blocked'))return;
+   if(!cached)preparedAt=Date.now();
+   notes=packet;
    host.innerHTML=focusMarkup(focus);
    bindExamples(host,focus?.examples);
    if(unitId==='micro-unit-2'&&['2.1','2.6'].includes(topic.id)){

@@ -485,7 +485,7 @@ function loadHomework(){
  if(!state.homeworkLoading)state.homeworkLoading=importHomework().then(module=>(state.homework=module)).finally(()=>{state.homeworkLoading=null;});
  return state.homeworkLoading;
 }
-async function work(route='assignments',admin=false){
+async function work(route='assignments',admin=false,lesson=null){
  if(route==='gradebook'){location.replace('#analytics');return;}
  const tabsMarkup=admin?tabs([['settings','批改设置'],['settings/audit','操作记录']],'settings'):'';
  const scoped=route.match(/^(assignments|reviews|review\/[^/]+)\/class\/([^/]+)$/);
@@ -498,7 +498,7 @@ async function work(route='assignments',admin=false){
  const version=state.version,classId=state.classId,initialSession=state.initialHomeworkSession;state.initialHomeworkSession=null;
  // Session validation and the module download are independent; keep errors
  // handled even if navigation cancels this mount before the module is ready.
- const session=initialSession?Promise.resolve(initialSession):hw('me').then(value=>({value}),error=>({error}));
+ const session=lesson?.session?Promise.resolve({value:lesson.session}):initialSession?Promise.resolve(initialSession):hw('me').then(value=>({value}),error=>({error}));
  const roster=route.match(/^overview\/([^/?#]+)/);
  const rosterOrigin=reviewRosterOrigin(route);
  const focus=rosterOrigin ? route.match(/^review\/([^/]+)/) : route.match(/^review\/([^/]+)(?:\/item-([^/]+))?$/);
@@ -525,7 +525,7 @@ async function work(route='assignments',admin=false){
  if(route.startsWith('library'))surface.querySelector('#homework-main').innerHTML='<div class="ui-loading-skeleton" role="status">正在打开课程资料…</div>';
  const fromGuide=Boolean(state.guideReturn)&&(!state.lastHash||state.lastHash==='#guide');
  const historyClassId=route==='reviews/published'&&(fromGuide||state.lastHash.startsWith('#work/reviews/class/'))?classId:'';
- await homework.mountTeacherHomework(route,{classId,guideClassId,historyClassId,guideClassName:opening?.className,classCourse:state.meta&&classId?singleClassCourse(classroom()):'',opening,placeClassControl,returnToGuide:fromGuide,session:session.then(result=>{if(result.error)throw result.error;return result.value;})});
+ await homework.mountTeacherHomework(route,{lesson,classId,guideClassId,historyClassId,guideClassName:opening?.className,classCourse:state.meta&&classId?singleClassCourse(classroom()):'',opening,placeClassControl,returnToGuide:fromGuide,session:session.then(result=>{if(result.error)throw result.error;return result.value;})});
 }
 async function analytics(initialTab,initialStudent){
  const version=state.version;
@@ -559,6 +559,7 @@ async function render(){
  const fromToday=location.hash==='#home';
  if(fromToday)history.replaceState(history.state,'','#guide');
  const renderedHash=location.hash;
+ const lesson=renderedHash.startsWith('#work/library/')?state.homework?.libraryTransfer?.(renderedHash,state.user.id,state.classId):null;
  const stopViewMotion=watchWorkspaceView(main,renderedHash.split('?')[0]||'guide');
  dirtyForms.clear();state.restoreView=null;state.controller?.abort();state.viewCleanup?.();state.viewCleanup=null;state.controller=new AbortController();const version=++state.version;state.homework?.unmountTeacherHomework({resetMotion:renderedHash.split('?')[0]!==state.lastHash?.split('?')[0]});surface.hidden=true;status.textContent='';main.setAttribute('aria-busy','true');main.innerHTML='<div class="ui-loading-skeleton" role="status"><span class="sr-only">正在读取教学记录…</span><i></i><i></i><i></i></div>';
  const [section='library',part='',third='',fourth='']=location.hash.slice(1).split('/').map(x=>{try{return decodeURIComponent(x);}catch{return x;}}),key=section&&titles[section]?section:'guide';main.classList.toggle('tw-host-toolbar',['work','library'].includes(key)||key==='settings'&&part!=='audit');document.body.dataset.section=key;document.body.dataset.library=String(key==='library'||key==='work'&&part==='library');document.body.dataset.workTask=(key==='work'&&['new','edit','answer','review','mcq-import','mcq'].includes(part))?'true':'false';const [title,description]=key==='bank'&&part==='issues'?['学生题面反馈','']:titles[document.body.dataset.library==='true'?'library':key];$('.tw-page-heading').hidden=key==='settings'&&part!=='audit'||key==='bank'&&part==='crop';$('#page-title').textContent=title;$('#page-description').textContent=description;$('#publish-shortcut').hidden=key==='work'&&['new','edit','answer','mcq-import','review','mcq'].includes(part);document.title=title+' · Mike 的经济一页通';navigation(document.body.dataset.library==='true'?'library':key==='student'?'classes':key==='question'?'books':key);if(key==='books'&&part==='progress'&&state.meta.books.some(b=>b.id===third))state.book=third;
@@ -652,7 +653,7 @@ async function render(){
    const [{mountCorrectionDesk},media]=await Promise.all([import('./correction-desk.js?v=turn-1218'),mediaModule,loadTeacherStyles(key)]);
    if(version!==state.version)return;
    await mountCorrectionDesk({main,hw,state,scopeKind:part,scopeId:third,initialClass:fourth,initialEntry:entry,opening,createCorrectionMedia:media.createCorrectionMedia,placeClassControl,toast});
- }else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='daily-feedback'){const {dailyFeedback}=await import('/homework/platform-feedback.js');if(version===state.version)await dailyFeedback(main);}else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments');else await showGuide({main,state,hw,api,h,icon,fromToday,todos:state.todos,onSelectClass:syncGuideClass});}
+ }else if(key==='classes')await classes();else if(key==='student')await student(part,third);else if(key==='books'){if(part==='progress')await bookProgress(third);else await books();}else if(key==='question')await question(part);else if(key==='daily-feedback'){const {dailyFeedback}=await import('/homework/platform-feedback.js');if(version===state.version)await dailyFeedback(main);}else if(key==='feedback')await feedback(part);else if(key==='analytics')await analytics(part,third);else if(key==='mock-stats'){const {renderMockStatistics}=await import('/homework/study-workflow.js');if(version===state.version)await renderMockStatistics({main,api:hw,state,initialView:part,placeClassControl});}else if(key==='games')await games(part,third);else if(key==='settings')await settings(part);else if(key==='work')await work(location.hash.slice(6)||'assignments',false,lesson);else await showGuide({main,state,hw,api,h,icon,fromToday,todos:state.todos,onSelectClass:syncGuideClass});}
  catch(e){if(version!==state.version||e.name==='AbortError')return;surface.hidden=true;main.innerHTML=empty('暂时无法打开',h(errorText(e)),'<button class="tw-button tw-primary" id="retry-page">重新连接</button>');$('#retry-page').onclick=()=>void render();}
  finally{stopViewMotion?.();if(version===state.version){main.setAttribute('aria-busy','false');state.lastHash=renderedHash;if(document.activeElement===document.body||document.activeElement===main||document.activeElement?.id==='teacher-content')(surface.hidden?main:$('#homework-main')).focus({preventScroll:true});state.restoreView?.();}}
 }
