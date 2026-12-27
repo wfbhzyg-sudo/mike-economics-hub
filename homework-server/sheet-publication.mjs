@@ -67,9 +67,16 @@ function receipt(a,r,student,at,spec){
     current(item.number===i+1&&item.ref===spec.rows[i].ref&&item.max===q.maxPoints&&item.type===q.type);
     const score=sum(row.scores);
     current(score>=0&&score<=q.maxPoints);
-    if(item.type==='choice'&&item.marked?.length&&!item.uncertain?.length)
-      choices[q.id]=item.marked.join('');
-    const pointResults=item.points?.map((p,k)=>({id:p.id,earned:row.scores[k],maxPoints:p.maxPoints}));
+    const labels=spec.rows[i].labels;
+    if(item.type==='choice'&&item.marked?.length===spec.rows[i].count&&!item.uncertain?.length&&
+       new Set(item.marked).size===item.marked.length&&item.marked.every(v=>labels.includes(v)))
+      choices[q.id]=item.marked.slice().sort().join('');
+    // Worker point IDs are local ordinals. Restore the frozen rubric labels for corrections.
+    const pointResults=item.points?.map((p,k)=>{
+      const original=q.scoringPoints?.[k];
+      current(original&&original.criterion===p.criterion&&original.maxPoints===p.maxPoints);
+      return {id:original.id,earned:row.scores[k],maxPoints:p.maxPoints};
+    });
     return {id:q.id,score,maxPoints:q.maxPoints,feedback:row.feedback||'',pointResults};
   });
   const s={id:id(),type:'submission',assignmentId:a.id,version:a.version,studentId:student.id,

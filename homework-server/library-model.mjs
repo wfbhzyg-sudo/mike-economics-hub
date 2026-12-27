@@ -86,15 +86,22 @@ export function guardPracticeScope(a) {
     (!a.assessmentCategory||a.assessmentCategory==='homework')&&
     !(a.accommodations||[]).some(r=>Number(r.timeLimitMinutes)>0),'阅读摘题及无原轨计时题仅供练习',409);
 }
-export async function validatePhaseOneSnapshot(db,c,rows){
+export async function validatePhaseOneSnapshot(db,c,rows,{checkAll=false}={}){
  const selected=rows.filter(row=>phaseOneQuestion({sourceId:row.libraryQuestionId})||Boolean(row.apBankPhase));
- if(!selected.length)return;
+ // Check dialog revisions under the creation lock with one batched read.
+ const phaseRows=new Set(selected);
+ const verify=checkAll?rows:selected;
+ if(!verify.length)return;
  assert(new Set(selected.map(q=>JSON.stringify(q.questionImages))).size===selected.length,'不能重复布置相同题面',409);
- const bank=new Map((await db.getMany(selected.map(q=>q.libraryQuestionId),c,'library-question')).map(q=>[q.id,q]));
- for(const row of selected){
+ const bank=new Map((await db.getMany(verify.map(q=>q.libraryQuestionId),c,'library-question')).map(q=>[q.id,q]));
+ for(const row of verify){
    const q=bank.get(row.libraryQuestionId);
-   assert(q&&!q.deletedAt&&q.version===row.libraryVersion&&JSON.stringify(q.questionImages)===JSON.stringify(row.questionImages),
+   const phase=phaseRows.has(row);
+   assert(q&&!q.deletedAt&&(phase?q.version:q.version||1)===row.libraryVersion&&JSON.stringify(q.questionImages)===JSON.stringify(row.questionImages),
      '题库原题已更新，请替换草稿中的旧题',409);
+   if(!phase){
+     validateSelection([q.id],[q]);continue;
+   }
    if(phase4Binding(q)){
      verifyPhase4(q);
      assert(!row.libraryVariant && row.type===q.type,'题库版本已改变，请重新选题',409);

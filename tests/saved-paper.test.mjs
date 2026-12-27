@@ -58,6 +58,8 @@ test('draft-only archive guards edits, removes both listings and can be restored
  try{
   await db.init();
   const {a,call}=await draftFixture(db);
+  const reread=await savedPaper({a:await db.get(a.id),db,user:teacher,canTeach:()=>true,input:{revision:'d.0.0',print:{format:'sheets'}}});
+  assert.deepEqual(reread.layout.links.map(l=>l.manual),[false,false,false]);
   const list=async()=> (await call('library/assembled-papers')).papers;
   assert.equal((await list()).length,1);
   await call(edit,'PUT',data);
@@ -89,6 +91,9 @@ test('saved sheets keep private edits out of the map and route variants to human
    await questionPaperPDF({paper,questions,answerKey,onResponseMap:async map=>{
      assert.doesNotMatch(JSON.stringify(map),/PrivateRubric|Custom|test-q-|scoringPoints|answer"/);
      code=map.code;
+     // Simulate a previously registered layout from the JSONB comparison bug.
+     assert.equal(layout.links[3].manual,false);
+     layout.links[3].manual=true;
      await rememberLayout(db,u,layout,map);
    }});
  });
@@ -106,6 +111,7 @@ test('saved sheets keep private edits out of the map and route variants to human
  }finally{await pdf.destroy()}
  const first=await send(student,'POST');
  for(const i of [1,2])assert.match(first.items[i].reason,/人工复核/);
+ assert.deepEqual(first.items[3].key,['A','C']);
  const manual=await send(student,'PATCH',{action:'manual',revision:first.revision});
  const items=manual.items.map(item=>({...item,scores:[1],feedback:'OK'}));
  const done=await send(student,'PATCH',{action:'confirm',revision:manual.revision,items});
@@ -115,4 +121,28 @@ test('saved sheets keep private edits out of the map and route variants to human
  assert.equal(result.rubric[2].answer,'A');
  assert.equal(result.rubric[0].prompt,'');
  assert.equal(result.maxPoints,7);
+});
+
+test('assembly pins the version seen in the dialog, retries return the saved draft',async()=>{
+ const {call,db}=await draftFixture();
+ db.list=async()=>[await db.get(originals[0].unitId)];
+ const payload={clientId:'one-assembly-attempt',title:'Versioned',draft:true,classIds:[],questionIds:[originals[0].id],versions:[1]};
+ const submit=()=>call('library/publish','POST',payload);
+ await assert.rejects(submit(),e=>e.status===409);
+ payload.versions=[2];
+ const saved=await submit();
+ await db.put('library-question',{...originals[0],version:3});
+ assert.deepEqual(await submit(),saved);
+ payload.clientId='another-assembly-attempt';
+ await assert.rejects(submit(),e=>e.status===409);
+});
+
+test('do not issue ungradable sheet totals or a draft with an impossible choice key',async()=>{
+ const {call,a,db}=await draftFixture();
+ const print=()=>savedPaper({a,db,user:teacher,canTeach:()=>true,input:{revision:'d.0.0',print:{format:'sheets'}}});
+ a.draftRubric[0].maxPoints=.001;
+ await assert.rejects(print(),/小数/);
+ const item={...data.items[1],edits:{...data.items[1].edits,options:['A','B','C'],answer:'C'}};
+ await call(edit,'PUT',{...data,items:[item]});
+ await assert.rejects(call(edit,'PUT',{...data,editRevision:1,items:[{key:item.key,edits:{options:['A','B']}}]}),/选项/);
 });

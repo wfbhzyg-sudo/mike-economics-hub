@@ -233,7 +233,8 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
     if(method==='DELETE'){b.pages.splice(b.pages.indexOf(p),1);return {deleted:true};}
     if(result){
       assert(!p.unmatchedTag||result.person,'名单码与当前批次不一致');
-      assert(p.state!=='read'||result.index===p.index&&(!p.person||result.person===p.person),'重新定位后识别码丢失，请重新标记');
+      assert(!p.person||result.person===p.person,'重新定位后专属码变化，请重新标记');
+      assert(p.state!=='read'||result.index===p.index,'重新定位后识别码丢失，请重新标记');
       assert(p.state!=='foreign'||result.state==='read','请移除错卷或重新准确定位');
       Object.assign(p,result,{page:result.index||0,student:result.person||p.candidate||'',adjust:{},approved:false,checkedAt:null});
     }else checkReview(b,p,input,eligible);

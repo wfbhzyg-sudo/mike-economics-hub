@@ -1,3 +1,4 @@
+import {originalScoring} from './saved-paper.mjs';
 import {hash,id,now} from './store.mjs';
 import {assert,boundedText} from './validation.mjs';
 import {automaticGradeReady,libraryOptions,dualKey} from '../homework/library-grading.js';
@@ -49,7 +50,11 @@ async function standards(db,user,canTeach,spec){
     const link=spec.links[i],q=byId.get(link.id);
     const type=r.labels?'choice':'short';
     const base={number:r.number,ref:r.ref,max:r.points,type};
-    if(link.manual)return {...base,reason:'自拟或改编题，请按本卷人工复核'};
+    const saved=spec.saved?.[i];
+    // A pre-fix saved layout can carry a false manual flag after a JSONB round trip.
+    if(link.manual&&!(q&&saved&&saved.libraryQuestionId===q.id&&saved.libraryVersion===link.version&&
+       saved.type===type&&!saved.prompt&&originalScoring(saved,q)))
+      return {...base,reason:'自拟或改编题，请按本卷人工复核'};
     if(!q||!allowed.has(q.unitId)||link.ref!==r.ref||link.version!==(q.version||1)||q.type!==type)
       return {...base,reason:'题目版本或权限已变化'};
     try{validateSelection([q.id],[q]);}
@@ -62,6 +67,8 @@ async function standards(db,user,canTeach,spec){
         return {...base,reason:'选项版本不一致'};
       return {...base,key:q.multiSelect?dualKey(q):[q.answer]};
     }
+    if(q.scoringPoints.some(p=>p.maxPoints!==Math.round(p.maxPoints*100)/100))
+      return {...base,reason:'评分点精度超过两位小数，请人工按题评分'};
     const points=q.scoringPoints.map((p,k)=>({id:String(k+1),criterion:p.criterion,maxPoints:p.maxPoints}));
     return {...base,points,criteria:q.criteria,answer:q.answer||q.criteria,prompt:q.apBankPhase?'':q.searchText||''};
   });
@@ -73,9 +80,17 @@ async function prepare({db,files,batch,student,slices,user,canTeach,spec}){
   const enabled=device&&!device.revoked&&settings&&(settings.provider==='ollama'||settings.cloudConsent&&settings.apiKeyEncrypted);
   const queued=[];
   let page,sample;
-  for(const item of items){
-    const parts=slices.filter(s=>s.ref===item.ref&&s.number===item.number);
-    const part=parts[0];check(part&&parts.length<=2);
+  // The answer sheet groups choices before written responses even when the
+  // question book alternates. Decode in sheet order, keep scores in book order.
+  const sections=new Map();
+  for(const slice of slices){
+    if(!sections.has(slice.number))sections.set(slice.number,[]);
+    sections.get(slice.number).push(slice);
+  }
+  check(sections.size===items.length);
+  for(const [number,parts] of sections){
+    const item=items[number-1],part=parts[0];
+    check(item?.number===number&&parts.length<=2&&parts.every(s=>s.ref===item.ref));
     if(item.type==='choice'){
       if(page!==part.source){sample=await scanPixels(files,batch,part);page=part.source;}
       const marks=readMarks(sample,part,spec.rows[item.number-1].count);
@@ -112,11 +127,13 @@ function view(record,jobs){
       if(job?.target===record.id&&['running','queued'].includes(job.status)){
         q.reason=job.status==='running'?'正在批阅':'排队中';running++;
       }else if(!result){q.reason='模型任务失败';failed++;}
-      else if(result.id!==String(q.number)||result.needsReview||!Number.isFinite(result.score)||!result.pointResults)
+      else if(result.id!==String(q.number)||result.needsReview||!Number.isFinite(result.score)||
+        job.result.needsReview||job.result.questions.length!==1||!Array.isArray(result.pointResults)||
+        result.pointResults.length!==q.points.length||result.pointResults.some(p=>!p||p.needsReview))
         q.reason='作答或评分点需人工核对';
       else{
         const points=q.points.map(p=>result.pointResults.find(v=>v.id===p.id)?.earned);
-        if(points.every((n,i)=>Number.isFinite(n)&&n>=0&&n<=q.points[i].maxPoints)&&Math.abs(total(points)-result.score)<1e-6){
+        if(points.every((n,i)=>Number.isFinite(n)&&n>=0&&n===Math.round(n*100)/100&&n<=q.points[i].maxPoints)&&Math.abs(total(points)-result.score)<1e-6){
           q.suggestion=points;q.score=total(points);
         }else q.reason='评分点与总分不一致';
       }

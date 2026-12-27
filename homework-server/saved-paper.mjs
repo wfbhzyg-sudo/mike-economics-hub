@@ -1,3 +1,4 @@
+import {isDeepStrictEqual as same} from 'node:util';
 import {assert} from './validation.mjs';
 import {hash} from './store.mjs';
 import {permitsQuestion} from './demo-access.mjs';
@@ -6,8 +7,12 @@ import {printPlan} from './print-plan.mjs';
 import {isLibraryDraft,bankDraftQuestion} from '../homework/library-draft.js';
 
 const check=(ok,n,reason)=>assert(ok,'第 '+n+' 题'+reason,409);
-const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const keyFields=q=>[q.answer,q.correctOptions,q.criteria,q.scoringPoints,q.maxPoints,q.options,q.choiceCount,q.manualGradingRequired];
+
+// JSONB changes object key order. Keep array order significant, especially for choices.
+export function originalScoring(q,src){
+ return !q.libraryVariant&&!q.promptSupplement&&same(keyFields(q),keyFields(bankDraftQuestion(src)));
+}
 
 // Assignment and answer-version are trusted sources. Never accept stems or keys from the print dialog.
 export async function savedPaper({a,user,db,canTeach,input}){
@@ -38,7 +43,7 @@ export async function savedPaper({a,user,db,canTeach,input}){
      assert(permitsQuestion(user,src),'请选择授权范围内的题目',403);
      try{validateSelection([src.id],[src]);}catch(e){if(!e.status)throw e;check(false,n,e.message);}
      check(src.questionVisualStatus!=='incomplete'&&!src.reviewFlags?.some(flag=>/answer-key-visible|来源包含评分说明和学生示例|需换成完整原题/.test(flag)),n,'需先核对题面切片');
-     manual=Boolean(q.libraryVariant||q.promptSupplement||!same(keyFields(q),keyFields(bankDraftQuestion(src))));
+     manual=!originalScoring(q,src);
    }else{
      check(q.draftKey?.startsWith('custom:')&&!q.questionImages?.length&&q.prompt?.trim(),n,'缺少可打印题干');
      if(q.type==='choice')check(q.options?.length&&q.options.every(o=>o.text?.trim()),n,'请补全自拟选项');
