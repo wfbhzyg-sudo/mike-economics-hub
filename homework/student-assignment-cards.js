@@ -3,7 +3,7 @@ import {deadlineText} from './late-window.js';
 import {progressLabel} from './student-agenda.js';
 import {mockStatus} from './mock-tasks.js';
 import {scoreMaximum} from './score-entry.js';
-import {assignmentCourse} from './course-scope.js';
+import {assignmentCourse,courseLabel} from './course-scope.js';
 import {categoryOf} from './assessment-category.js';
 import {studentAssignmentAction} from './assignment-navigation.js';
 import {highlightText} from './search-text.js';
@@ -78,9 +78,14 @@ export function createStudentAssignmentCards({state, h, date, link, publicationL
     }
     if(info.zeroRetryOf&&!info.draft&&!action.resume)action.label='零分可重做';
     const buttonAction = info.key === 'todo' && task?.action ? task.action : action.action;
-    const title = action.target ? link(action.target, highlightText(a.title, state.assignmentSearch), "card-title") : `<span class="card-title">${highlightText(a.title, state.assignmentSearch)}</span>`;
+    const subject=assignmentCourse(a,state.classes);
+    const prefix=courseLabel(subject)+' · ';
+    const label=a.title?.startsWith(prefix)&&a.title.slice(prefix.length).trim()&&!state.assignmentSearch
+      ?a.title.slice(prefix.length):a.title;
+    const text=highlightText(label,state.assignmentSearch);
+    const title=action.target?link(action.target,text,"card-title"):`<span class="card-title">${text}</span>`;
     return assignmentCard({id:a.id,kind:offline?"offline":a.format||"upload",key:info.key, dueAt:a.dueAt, title, label:action.label,
-      subject:assignmentCourse(a,state.classes),category:offline?{id:'offline',label:'线下成绩'}:categoryOf(a),
+      subject,category:offline?{id:'offline',label:'线下成绩'}:categoryOf(a),
       publication:a.sheetPublication?'<span>纸笔收卷</span>':publicationLabel(a,true),deadline:a.sheetPublication?'发布 '+date(grade?.publishedAt||a.publishedAt):due,detail,
       target:action.target, action:buttonAction});
   }

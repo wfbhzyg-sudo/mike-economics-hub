@@ -325,7 +325,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     });
     groups.push(`<optgroup label="${h(name)}">${options.join('')}</optgroup>`);
    }
-   control.innerHTML='<option value="">全部 Skill</option>'+groups.join('')+'<option value="unmapped">未标注 Skill</option>';
+   control.innerHTML='<option value="">技能</option>'+groups.join('')+'<option value="unmapped">未标注 Skill</option>';
    control.value=bankState.skill;
    if(control.selectedIndex<0)control.value=bankState.skill='';
   }
@@ -429,7 +429,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     <div class="bank-head-actions"><button type="button" id="bank-build" class="tw-button" aria-haspopup="dialog">一键组卷</button><button class="tw-button tw-primary" id="bank-publish" disabled>用已选题组卷</button><button type="button" class="tw-button" data-bank-papers>已组作业</button>${hasAudit?'<details class="work-tools bank-more"><summary>题库维护</summary><div class="work-tools-menu"><a href="#bank/crop">图表待补</a><a href="#bank/issues">学生题面反馈</a></div></details>':'<a class="tw-button" href="#bank/issues">学生题面反馈</a>'}</div></div>
     <div id="bank-filter-anchor"><div class="bank-workspace-filters" role="group" aria-label="筛选题目">
     <select id="bank-unit" aria-label="单元"></select><select id="bank-topic" aria-label="Topic"></select><select id="bank-topicEnd" aria-label="结束 Topic"></select>
-    <select id="bank-type" aria-label="题型"><option value="">全部题型</option><option value="choice">MCQ</option><option value="short">FRQ</option></select>
+    <select id="bank-type" aria-label="题型"><option value="">题型</option><option value="choice">MCQ</option><option value="short">FRQ</option></select>
     <select id="bank-status" aria-label="核对状态"><option value="all">全部状态</option><option value="ready">已复核</option><option value="needs_review">待核对</option></select>
     <select id="bank-usage" aria-label="布置记录"><option value="">全部布置状态</option><option value="unused">仅未布置</option><option value="used">仅已布置</option></select>
     <select id="bank-accuracySort" aria-label="题目排序"><option value="">默认顺序</option><option value="asc">正确率从低到高</option><option value="desc">正确率从高到低</option></select>

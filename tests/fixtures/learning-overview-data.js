@@ -156,7 +156,7 @@ export function buildData(now = new Date()) {
         mistakes.push({
           assignmentId: assignment.id, assignmentTitle: assignment.title, course: 'micro',
           studentId: student.id, libraryUnit: assignment.libraryUnit,
-          submissionId: submission.id, questionId: question.id, prompt: question.prompt,
+          submissionId: submission.id, questionId: question.id, questionNumber: questionIndex + 1, prompt: question.prompt,
           type: question.type, knowledge: question.knowledge, review: '',
           options: question.options || [], questionImages: [], score: item.score, maxPoints: item.maxPoints,
           evidence: '', feedback: '', publishedAt: submission.publishedGrade.publishedAt,

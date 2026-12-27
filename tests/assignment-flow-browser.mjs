@@ -100,11 +100,32 @@ for(const [width,height,engine] of [[1920,1080,'chromium'],[1440,900,'chromium']
   await first('[data-detail=submissions]').waitFor();
   await check('ordinary','.assignment-detail');
   if(width<700){
-    const actions=await p.locator('.assignment-detail .paper-head .actions > :visible').evaluateAll(items=>items.map(e=>e.offsetTop));
-    assert.equal(new Set(actions).size,1,'roster actions should fit one row');
+    const tools=first('.assignment-detail .paper-head .roster-more summary');
+    await tools.click();
+    const actions=p.locator('.assignment-detail .paper-head .actions > :visible');
+    await actions.first().waitFor();
+    assert(await actions.count()>=2);
+    await check('roster-open','.assignment-detail');
+    assert(await actions.evaluateAll(items=>items.every((e,i)=>{
+      const r=e.getBoundingClientRect();
+      return r.x>=0&&r.right<=innerWidth&&(!i||items[i-1].getBoundingClientRect().bottom<=r.y+1)
+        &&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    })),'all actions must be individually reachable');
+    await p.keyboard.press('Escape');
+    await actions.first().waitFor({state:'hidden'});
+    assert(await tools.evaluate(e=>e===document.activeElement));
     const filters=await p.locator('[data-roster-filter]').evaluateAll(items=>items.map(e=>e.offsetTop));
     assert.equal(filters.length,6);
-    assert.deepEqual([...new Set(filters)].map(top=>filters.filter(y=>y===top).length),[3,3]);
+    assert.equal(new Set(filters).size,1,'one scrollable filter row');
+    for(const name of ['published','all']){
+      const button=first('[data-roster-filter="'+name+'"]');
+      await button.click();
+      assert.equal(await button.getAttribute('aria-pressed'),'true');
+      assert(await button.evaluate(e=>{
+        const a=e.getBoundingClientRect(),r=e.parentElement.getBoundingClientRect();
+        return a.left>=r.left-1&&a.right<=r.right+1&&e.contains(document.elementFromPoint(a.x+a.width/2,a.y+a.height/2));
+      }));
+    }
   }
   for(const id of ['entry','paper','chapters','corrections']){
     const tab=first('[data-detail='+id+']');

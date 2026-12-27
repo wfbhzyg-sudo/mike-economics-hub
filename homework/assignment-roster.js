@@ -1,3 +1,4 @@
+import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {rosterStatus} from './assignment-card-template.js';
 import {detailShell,bindDetailTabs,assignmentFilters,bindAssignmentFilters} from './assignment-shell.js';
 import {assignmentCourse,courseLabel} from './course-scope.js';
@@ -58,6 +59,46 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
  const $=s=>main.querySelector(s),scrollRoot=!offline && main.id==='homework-main' ? $('#roster-rows') : main.closest('#teacher-content')||main;
  const paper=$('.roster-paper');
  const toolbar=$('.roster-toolbar');
+ // Move the actual actions, including Back, so listeners and IDs survive rotation.
+ const compact=matchMedia('(max-width:780px)');
+ const tools=$('.paper-head .actions');
+ let releaseTools;
+ function layoutTools(){
+   if(!embedded||!tools)return;
+   releaseTools?.();
+   if(!compact.matches)return;
+   const refocus=tools.contains(document.activeElement);
+   const menu=document.createElement('details');
+   menu.className='roster-more';
+   menu.innerHTML='<summary aria-label="作业工具">•••</summary>';
+   tools.before(menu);
+   menu.append(tools);
+   const unbind=bindDisclosureMenus(paper,'.roster-more');
+   if(refocus)menu.firstElementChild.focus({preventScroll:true});
+   menu.addEventListener('click',e=>{
+     if(e.target.closest('button,a')){
+       menu.open=false;
+       if(menu.contains(document.activeElement))menu.firstElementChild.focus({preventScroll:true});
+     }
+   });
+   releaseTools=()=>{
+     const restore=menu.open||menu.contains(document.activeElement);
+     unbind();
+     menu.replaceWith(tools);
+     if(restore&&tools.isConnected)tools.querySelector('a,button')?.focus({preventScroll:true});
+     releaseTools=null;
+   };
+ }
+ layoutTools();
+ compact.addEventListener('change',layoutTools);
+ const resizeFilters=new ResizeObserver(showFilter);
+ resizeFilters.observe(toolbar.querySelector('.filter-tabs'));
+ function showFilter(){
+   const selected=toolbar.querySelector('[aria-pressed="true"]');
+   if(!selected||!compact.matches)return;
+   const rail=selected.parentElement,rect=selected.getBoundingClientRect(),bounds=rail.getBoundingClientRect();
+   if(rect.left<bounds.left||rect.right>bounds.right)rail.scrollLeft+=rect.left-bounds.left-8;
+ }
  const totals=document.createElement('label');totals.className='entry-totals';
  totals.innerHTML='<input type="checkbox"> 显示总分列';const totalsBox=totals.firstElementChild;
  totalsBox.checked=memory.get('showTotals',false);
@@ -139,7 +180,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
   }
  };
  main.addEventListener('click',onClick);
- state.viewCleanup=()=>{grid?.destroy();entryGrid?.destroy();closeReview?.();notesDialog?.close();scoreDialog?.close();save();main.removeEventListener('click',onClick);};
+ state.viewCleanup=()=>{compact.removeEventListener('change',layoutTools);resizeFilters.disconnect();releaseTools?.();grid?.destroy();entryGrid?.destroy();closeReview?.();notesDialog?.close();scoreDialog?.close();save();main.removeEventListener('click',onClick);};
  state.restoreView=()=>{scrollRoot.scrollTo({top:memory.get('top',0),behavior:'instant'});const selected=[...main.querySelectorAll('.roster-action a')].find(a=>a.getAttribute('href')===memory.get('selected',''));selected?.focus({preventScroll:true});};
  const label=r=>({queued:'排队中',grading:'批阅中',needs_review:r.scoreReady?'待复核':'分数待确认',published:'已出分',returned:'已退回补充'})[r.status]||'—';
  const matches=r=>filter==='all'||filter==='review'&&r.needsReview||filter==='published'&&hasPublishedScore(r)||filter==='ungraded'&&isUngradedSubmission(r)||r.state===filter;
@@ -152,6 +193,7 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
   const published=scoped.filter(hasPublishedScore).length,review=scoped.filter(r=>r.needsReview).length;
   const counts={all:scoped.length,ungraded:scoped.filter(isUngradedSubmission).length,submitted,missing,review,published,recorded:scoped.filter(r=>r.state==='recorded').length,unrecorded:scoped.filter(r=>r.state==='unrecorded').length};
   for(const [v,label] of filters){const button=main.querySelector('[data-roster-filter="'+v+'"]');button.textContent=label+' '+counts[v];}
+  showFilter();
   const rows=scoped.filter(r=>matches(r)&&(!term||[r.name,r.username].some(v=>String(v||'').toLocaleLowerCase().includes(term.toLocaleLowerCase()))));
   visibleReviewIds=rows.map(r=>r.examResult?.submission||r.submissionId).filter(Boolean);
   $('#roster-count').textContent=rows.length+' 名学生';

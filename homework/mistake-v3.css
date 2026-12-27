@@ -176,7 +176,7 @@ body[data-student-v2] #main .v3-studio .correction-modes button[aria-pressed=tru
   .v3-inbox #mistakes-list {display:grid;gap:10px;border:0;background:none}
   .v3-inbox .mistake-row,.v3-inbox .mistake-row:last-child {position:relative;padding:12px 12px 46px;border:1px solid var(--rule);border-radius:10px;gap:6px}
   .v3-meta {padding-right:58px;gap:5px;font-size:11px}
-  .v3-meta span:not(:first-child):not(:nth-child(2)) {display:none}
+  .v3-meta>span:not(.v3-state,.subject-tag,.source-line,.has-figure) {display:none}
   .v3-inbox .mistake-row h2 {font-size:15px}
   .v3-inbox .mistake-row h2 a {-webkit-line-clamp:3}
   .v3-copy .v3-feedback {font-size:12px}

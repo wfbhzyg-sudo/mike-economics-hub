@@ -163,3 +163,12 @@ body[data-section=corrections] .tw-sidebar{contain:size;overflow:auto}
 .cd-phone-jumps {display:none}
 .cd .phone-menu .cd-phone-jumps:has(button:not([hidden])) {display:flex;gap:8px}
 .cd .phone-menu .cd-phone-jumps button {min-height:44px;flex:1}
+
+/* Reading links and decisions. */
+@layer workCards {
+#homework-main .cd-response button[data-jump],.cd-response button[data-jump]{font-size:13px !important;min-width:72px !important;color:#165e67 !important;background:none !important;border:0 !important;box-shadow:none !important}
+.cd-decisions .tv-open{background:none !important;color:var(--work-sea) !important;box-shadow:none !important;border:0 !important}
+.cd-decisions button[value="revise"]{background:#fff5e7 !important;color:#884018 !important;border:0 !important;box-shadow:none !important}
+.cd-identity small,.cd-original h3 button{background:none !important;border:0 !important}
+.cd-original h3 button{color:var(--work-sea) !important}
+}
