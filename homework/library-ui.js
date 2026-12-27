@@ -272,7 +272,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   },{signal:events.signal});
   main.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const m=b.dataset.view;if(m==='review'){if(!selectedDeck)openDeck(decks[0].deckId);return;}if(m==='packs'&&unitScope){go(route('all',mode==='exams'||previewRef?.collection==='exam'?'exams':'progress'));return;}go(route(unitScope&&m==='bank'?'all':topic.id,m));});
   main.addEventListener('keydown',e=>{if(e.target.matches('[data-view]')&&['ArrowLeft','ArrowRight'].includes(e.key)){const buttons=[...main.querySelectorAll('[data-view]')],i=buttons.indexOf(e.target),n=(i+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;e.preventDefault();state.libraryTabFocus={unit:unitId,mode:buttons[n].dataset.view};buttons[n].click();}},{signal:events.signal});
-  main.querySelectorAll('[data-release]').forEach(button=>button.addEventListener('click',()=>release(),{signal:events.signal}));
+  main.querySelectorAll('[data-release]').forEach(button=>button.addEventListener('click',()=>release(button),{signal:events.signal}));
  }
  const error=e=>{if(!disposed)$('.lib-error').textContent=e.message;};
  const courseExam=['english-lang','physics-c-em'].includes(group)&&(mode==='exams'||previewRef?.collection==='exam');
@@ -444,8 +444,8 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
   try{const es=new EventSource(`/api/homework/library/board/stream?unit=${encodeURIComponent(st.unitId)}&topic=${encodeURIComponent(st.topicId)}`);es.addEventListener('update',()=>{st.newCount+=1;paintNew();refreshCountsOnly();});es.addEventListener('report',()=>{refreshCountsOnly();});st.es=es;}catch{}
   boardCleanup=()=>{try{st.es?.close();}catch{}};
  }
- async function openSheet(title,markup,bind,extraClass=''){
-  const active=document.activeElement,trigger=active?.closest('details')?.querySelector(':scope > summary')||active;
+ async function openSheet(title,markup,bind,extraClass='',source){
+  const active=source||document.activeElement,trigger=active?.closest('details')?.querySelector(':scope > summary')||active;
   dialog?.close();
   removeClosedDialog(dialog);
   const sheet=document.createElement('dialog');
@@ -462,12 +462,15 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close();
   });
   sheet.addEventListener('close',()=>{
-    if(!disposed&&!dialog?.open&&trigger?.isConnected)trigger.focus({preventScroll:true});
+    if(disposed||dialog?.open)return;
+    const back=source&&!trigger?.getClientRects().length?
+      [...main.querySelectorAll('[data-release]')].find(el=>el.getClientRects().length):trigger;
+    if(back?.isConnected)back.focus({preventScroll:true});
   },{once:true});
   sheet.showModal();
   bind?.(sheet);
  }
-  async function release(){try{
+  async function release(trigger){try{
    const classes=(await api('classes')).classes;if(disposed)return;
    const opened=new Set(releases.flatMap(r=>r.classIds));
    const scope=(subjectInfo(group)?.full||unit.courseName||courseLabel(group))+' · '+unitLabel;
@@ -494,7 +497,7 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
        main.querySelectorAll('.lib-release-state,.lib-release-button').forEach(label=>{label.textContent=releaseText();label.dataset.open=String(releaseCount()>0);});
        toast('资料开放班级已更新');d.close();
      });
-   },'access-sheet');
+   },'access-sheet',trigger);
   }catch(e){error(e);}}
  async function publish(ids,title,skillTopic='',defaultCategory=''){
   if(picking&&title==='Related FRQ')title='Topic '+topic.id+' · FRQ';

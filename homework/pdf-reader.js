@@ -19,9 +19,9 @@ export function openPDF(fileId,lib,query='',stream=false){
 }
 // Public unit records need not expose storage metadata. Bound full reads by
 // the authenticated file response. Never fetch a teacher original here.
-export async function reviewBytes(fileId,request=fetch){
+export async function reviewBytes(fileId,request=fetch,signal){
  if(globalThis.navigator?.connection?.saveData)return null;
- const response=await request('/api/homework/files/'+encodeURIComponent(fileId));
+ const response=await request('/api/homework/files/'+encodeURIComponent(fileId),{signal});
  if(!response.ok)throw Error('复习课件暂时无法打开，请检查权限或重试');
  const size=Number(response.headers.get('content-length'));
  if(size>0&&size<=6*1024*1024)return response.arrayBuffer();

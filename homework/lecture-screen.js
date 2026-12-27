@@ -3,15 +3,19 @@ let session;
 const mounted=new WeakMap();
 export function startLectureScreen(onDenied){
   const root=document.documentElement;
-  if(document.fullscreenElement||!root.requestFullscreen||!document.fullscreenEnabled||session)return;
+  if(session)return session.ready;
+ if(document.fullscreenElement||!root.requestFullscreen||!document.fullscreenEnabled)return;
   const current={};session=current;
   const abandon=()=>{if(!location.hash.startsWith('#lecture/play'))endLectureScreen();};
   window.addEventListener('hashchange',abandon);
   const timeout=setTimeout(()=>{if(!document.querySelector('dialog.lo-lecture[open]'))endLectureScreen();},15000);
   current.clean=()=>{clearTimeout(timeout);window.removeEventListener('hashchange',abandon);};
-  root.requestFullscreen().then(()=>{
+  // Preserve user activation, then let the document enter the top layer
+ // before the lecture dialog. Otherwise WebKit can hit the paper beneath it.
+ current.ready=root.requestFullscreen().then(()=>{
     if(session!==current&&!session&&document.fullscreenElement===root)document.exitFullscreen().catch(()=>{});
   }).catch(()=>{if(session===current){current.clean();session=null;onDenied?.();}});
+ return current.ready;
 }
 export function endLectureScreen(){
   if(!session)return;session.clean();session=null;

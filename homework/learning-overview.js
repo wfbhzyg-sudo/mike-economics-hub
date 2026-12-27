@@ -87,8 +87,10 @@ export function mountLearningOverview(ctx, initialData) {
   function lectureItems(){
     return (context?.diagnoses||[]).flatMap(d=>d.questions.filter(q=>lectureIds.has(lectureKey(d.assignment,q))).map(q=>({a:d.assignment,q,number:/^\d+$/.test(q.id)?q.id:d.questions.indexOf(q)+1})));
   }
-  function openLecture(trigger){
-    const items=lectureItems();if(!items.length)return;startLectureScreen();
+  async function openLecture(trigger){
+    const items=lectureItems();if(!items.length)return;
+    await startLectureScreen();
+    if(destroyed||lectureDialog?.open||!trigger.isConnected)return;
     const dlg=workspaceDialog('lo-lecture','课堂讲评');lectureDialog=dlg;document.body.append(dlg);
     let index=Math.max(0,items.findIndex(({a,q})=>lectureKey(a,q)===memory.get('lectureCursor','')));
     function release(){for(const [el,r] of originalReaders)if(dlg.contains(el)){r.destroy();originalReaders.delete(el);}}

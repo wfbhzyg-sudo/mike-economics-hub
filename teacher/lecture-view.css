@@ -184,3 +184,5 @@ html[data-ui-mode=phone] #workspace .lecture-desk .ld-bar .ld-primary-actions bu
 }
 html[data-ui-mode] #workspace .lecture-desk .ld-directory-toggle[hidden],
 html[data-ui-mode] #workspace .lecture-desk .ld-settings [data-request-sort][hidden]{display:none!important}
+
+.lecture-desk .ld-empty [data-action="add"]{min-height:44px}

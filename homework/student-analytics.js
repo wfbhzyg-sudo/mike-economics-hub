@@ -11,9 +11,9 @@ export function practiceLink(course,topics){
 }
 export function trendMarkup(rows,h){
   if(!rows.length)return '<p class="v2-empty">这个时段暂无成绩</p>';
-  const width=Math.max(600,rows.length*40);
+  const width=Math.max(320,rows.length*52);
   const max=Math.max(100,...rows.map(c=>c.rate));
-  const pts=rows.map((c,i)=>[rows.length===1?width/2:24+i*(width-48)/(rows.length-1),136-114*c.rate/max]);
+  const pts=rows.map((c,i)=>[rows.length===1?width/2:24+i*(width-48)/(rows.length-1),128-104*c.rate/max]);
   let path='M'+pts[0];
   for(let i=1;i<pts.length;i++){
     const [x,y]=pts[i], [u,v]=pts[i-1],mid=(x+u)/2;
@@ -21,7 +21,7 @@ export function trendMarkup(rows,h){
   }
   const step=Math.max(1,Math.ceil(rows.length/6));
   const ticks=rows.map((c,i)=>({i,label:(workDate(c.assignment).slice(5,10)||'').replace('-','/'),left:100*pts[i][0]/width})).filter((t,i)=>t.label&&(i===0||i===rows.length-1||i%step===0));
-  return `<div class="v2-plot"><div style="min-width:${rows.length*36}px"><div class="v2-plot-stage">
+  return `<div class="v2-plot"><div style="min-width:${rows.length*52}px"><div class="v2-plot-stage">
     <svg viewBox="0 0 ${width} 152" preserveAspectRatio="none" aria-hidden="true">
      <defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#299983" stop-opacity=".21"/><stop offset="1" stop-color="#299983" stop-opacity="0"/></linearGradient></defs>
      <path fill="url(#area)" d="${path} V152 H${pts[0][0]} Z"/>

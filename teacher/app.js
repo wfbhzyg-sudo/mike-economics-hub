@@ -454,6 +454,21 @@ async function feedback(initialFilter){const memory=viewMemory(state.user.id+':f
 const gameTabs=active=>tabs([['games','班级学情'],['games/new','布置任务'],['games/cooperation','班级合作'],...(state.meta.capabilities.reviewContent?[['games/content','路线审核']]:[])],active);
 async function games(view='',id=''){
  if(!classRequired())return;
+ // Managed AP groups have an enrollment-based, read-only report. Legacy
+ // Quest tasks and cooperation require a distinct legacy class membership.
+ if(classroom()?.managed){
+   const version=state.version;
+   const data=await api('quest/learning/diagnostics?'+qs({classId:state.classId,course:state.course}));
+   if(version!==state.version)return;
+   const attempted=data.groups.filter(g=>g.attempted);
+   main.innerHTML='<section class="tw-panel"><div class="tw-section-head"><h2>概念学习记录</h2></div>'+
+     '<p class="tw-note">'+data.attempted+' / '+data.total+' 人有学习记录</p>'+
+     (attempted.length?table(['概念','尝试人数','首次有误'],attempted.map(g=>
+       '<tr><td><strong>'+h(locale(g.name))+'</strong><p>'+h(locale(g.hint))+'</p></td><td>'+g.attempted+'</td><td>'+g.wrong+'</td></tr>')):
+       empty(data.total?'暂无拓展学习记录':'本班暂无学生',data.total?'学生完成本学科的拓展练习后，记录会显示在这里。':'加入学生后可查看班级汇总。'))+
+     '</section>';
+   return;
+ }
  if(view==='new')return newGame();if(view==='cooperation')return cooperation();if(view==='content')return gameContent(id);if(view==='repair')return repair(id);
  const data=await api('quest/learning/diagnostics?'+qs({classId:state.classId,course:state.course}));const activeGroups=data.groups.filter(g=>g.attempted||g.wrong||g.revisited),unattempted=data.groups.filter(g=>!g.attempted&&!g.wrong&&!g.revisited);main.innerHTML=gameTabs('games')+`<div class="tw-section-head"><h2>概念学习与补练</h2></div><p class="tw-note">${data.attempted}/${data.total} 人有学习记录。错误人数按各概念首次尝试统计，回访记录单独展示。</p>${activeGroups.length?table(['概念','尝试人数','首次有误','回访通过','操作'],activeGroups.map(g=>`<tr><td><strong>${h(locale(g.name))}</strong><p>${h(locale(g.hint))}</p></td><td>${g.attempted}</td><td>${g.wrong}</td><td>${g.revisited}</td><td>${button('games/repair/'+encodeURIComponent(g.id),'预览与补练')}</td></tr>`)):empty('还没有概念学习记录','学生完成课堂任务后，会在这里显示尝试、错误点与回访情况。')}<section class="tw-section"><h2>课堂任务</h2>${data.assignments.length?table(['名称','开放','截止','路线数'],data.assignments.map(a=>`<tr><td>${h(a.title)}</td><td>${when(a.opens_at)}</td><td>${when(a.closes_at)}</td><td>${a.route_ids.length}</td></tr>`)):empty('还没有课堂任务','先选择路线并发布课堂任务，再为需要的学生布置针对性补练。',button('games/new','布置任务'))}</section><section class="tw-section"><h2>已提交的经济学论述</h2>${data.drafts.length?data.drafts.map((d,i)=>`<article class="tw-feedback-item"><h3>${h(d.name)} · ${h(d.taskId)}</h3><p class="tw-note">已提交版本 ${d.revision} · ${when(d.submittedAt)}</p><p class="tw-prewrap">${h(d.text)}</p><form class="tw-form" id="essay-feedback-${i}"><label class="tw-field"><span>反馈：一个优点与一个下一步问题</span><textarea name="text" required maxlength="2000">${h(d.feedback?.text||'')}</textarea></label><p class="tw-form-error" role="alert"></p><button class="tw-button" type="submit">保存反馈</button></form></article>`).join(''):empty('暂无已提交的论述','只展示学生已提交的版本，不读取他们尚未提交的私密草稿。')}</section>${unattempted.length?`<details class="tw-section tw-concept-catalog"><summary>查看 ${unattempted.length} 个尚未尝试的概念与补练</summary><p class="tw-note">可预览练习内容，提前选择要分配的学生。</p>${table(['概念','操作'],unattempted.map(g=>`<tr><td><strong>${h(locale(g.name))}</strong><p>${h(locale(g.hint))}</p></td><td>${button('games/repair/'+encodeURIComponent(g.id),'预览与补练')}</td></tr>`))}</details>`:''}`;
  data.drafts.forEach((d,i)=>onForm('#essay-feedback-'+i,async b=>{await mutate('quest/learning/feedback?course='+state.course,'PUT',{...b,classId:state.classId,userId:d.userId,taskId:d.taskId,revision:d.revision});toast('反馈已保存到该提交版本');}));
@@ -507,6 +522,7 @@ async function work(route='assignments',admin=false){
    focus ? import('../homework/review-studio.js') : null]);
  if(version!==state.version)return;
  main.innerHTML=route.startsWith('library')||route.startsWith('new')||route.startsWith('answer')||route.startsWith('edit')?'':tabsMarkup;surface.hidden=false;
+ if(route.startsWith('library'))surface.querySelector('#homework-main').innerHTML='<div class="ui-loading-skeleton" role="status">正在打开课程资料…</div>';
  const fromGuide=Boolean(state.guideReturn)&&(!state.lastHash||state.lastHash==='#guide');
  const historyClassId=route==='reviews/published'&&(fromGuide||state.lastHash.startsWith('#work/reviews/class/'))?classId:'';
  await homework.mountTeacherHomework(route,{classId,guideClassId,historyClassId,guideClassName:opening?.className,classCourse:state.meta&&classId?singleClassCourse(classroom()):'',opening,placeClassControl,returnToGuide:fromGuide,session:session.then(result=>{if(result.error)throw result.error;return result.value;})});

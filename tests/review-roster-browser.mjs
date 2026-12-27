@@ -51,6 +51,7 @@ for(const width of [1440,834,390]){
    const [,id,action]=m;
    if(!action){detail.push(id);return route.fulfill({json:{submission:{id,studentId:id,studentName:people.find(row=>'s-'+row[0]===id)[1],assignmentId:header.id,assignment:header,jobId:'job',files:[],status:published&&id==='s-a'?'published':'needs_review',suggestedGrade:score,publishedGrade:published&&id==='s-a'?{...score,total:value,questions:[{id:'q1',score:value}]}:null,rubricSnapshot:rubric},queue:people.map(([id])=>({id:'s-'+id})),initialFeedback:{submissionId:id,question:'q1',data:{...markData,documents:{...markData.documents,question:{...markData.documents.question,files:id==='s-a'?[questionImage]:[]}}}}}});}
    const body=req.postDataJSON();
+   if(action==='frq-reference/q1')return route.fulfill({json:{files:[]}});
    if(action==='frq-feedback/q1'){
      if(method==='PUT'){markData={...markData,marks:body.pins,revision:markData.revision+1,unpublished:true};}
      return route.fulfill({json:markData});
@@ -90,8 +91,13 @@ for(const width of [1440,834,390]){
  assert.match(page.url(),/roster\/roster-fixture\/submitted/);
  await page.locator('[data-student=next]').click();
  await page.waitForFunction(()=>location.hash.startsWith('#work/review/s-c/'));
- await question.getByText('本题没有原题图片').waitFor();
- assert.equal(await question.getByText(rubric[0].prompt).count(),0);
+ const prompt=question.getByText(rubric[0].prompt,{exact:true});
+ await prompt.waitFor();
+ assert.equal(await question.getByText('本题没有原题图片').count(),0);
+ await question.locator('[data-fi-view=reference]').click();
+ assert(!await prompt.isVisible());
+ await question.locator('[data-fi-view=question]').click();
+ await prompt.waitFor();
  await page.locator('[data-student=prev]').click();
  await page.waitForFunction(()=>location.hash.startsWith('#work/review/s-a/'));
  await page.reload();

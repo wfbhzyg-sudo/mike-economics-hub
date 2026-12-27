@@ -34,6 +34,9 @@ for(const engine of ['chromium','webkit']){
     await el('.roster-more summary').click();
     await el('.roster-more[open] a.secondary').waitFor();
     await p.setViewportSize({width:844,height:390});
+    // An open compact menu also exposes .actions. Wait for the actual
+    // inline layout before rotating back, not a still-visible old action.
+    await el('.roster-more').waitFor({state:'detached'});
     await el('.paper-head .actions a.secondary').waitFor();
     await p.setViewportSize({width,height});
     await el('.roster-more summary').waitFor();
