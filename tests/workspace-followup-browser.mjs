@@ -30,17 +30,36 @@ for(const engine of ['chromium','webkit']){
     await p.goto(base+'/homework/#assignments');
     if(width===390)await dismiss('[popovertarget=v2-filters]','#v2-filters:popover-open');
     await p.goto(base+'/homework/#grades');
-    const points=p.locator('.v2-plot button');await points.first().waitFor();
+    const points=p.locator('.v2-plot button');await points.first().waitFor();await p.waitForTimeout(350);
     assert(await points.evaluateAll(nodes=>nodes.every((n,i)=>{
      const b=n.getBoundingClientRect();
-     return b.width>=44&&b.height>=44&&(!i||nodes[i-1].getBoundingClientRect().right<=b.left+0.5);
+     return n.offsetWidth>=44&&n.offsetHeight>=44&&b.width>=43.99&&b.height>=43.99&&(!i||nodes[i-1].getBoundingClientRect().right<=b.left+0.5);
     })));
     await p.goto(base+'/teacher/#library/micro-unit-2/2.1');
     await dismiss('[data-release]:visible','.lib-dialog[open]','.lib-dialog [data-close]');
     await p.goto(base+'/teacher/#lecture');
     await dismiss('[data-action=list-tools]:visible','.ld-modal[open]');
     await dismiss('[data-action=add]:visible','.ld-modal[open]');
+    await p.route('**/api/homework/lecture-desk/**',r=>r.fulfill({json:{count:0,active:'l0',revision:1,lists:[{id:'l0',name:'QA',items:[]}]}}));
+    await p.reload();
+    const add=first('.ld-empty [data-action=add]');
+    await add.waitFor();
+    await add.scrollIntoViewIfNeeded();
+    await p.waitForTimeout(350);
+    assert(await add.evaluate(e=>{
+     const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+     return e.offsetHeight>=44&&e.offsetWidth>=44&&[-21,0,21].every(d=>e.contains(document.elementFromPoint(x,y+d))&&e.contains(document.elementFromPoint(x+d,y)));
+    }),'Empty lecture add button must have a usable 44px target');
+    await dismiss('.ld-empty [data-action=add]','.ld-modal[open]');
     if(width===390){
+     await p.goto(base+'/teacher/#work/assignments');
+     await hit('a.work-status-cell:not(.is-empty)');
+     await hit('.roster-more summary');
+     await first('.roster-more[open] .actions').waitFor();
+     await p.setViewportSize({width:height,height:width});
+     await first('.paper-head .actions :focus').waitFor();
+     await p.setViewportSize({width,height});
+     await first('.roster-more summary:focus').waitFor();
      await p.goto(base+'/teacher/#analytics');
      await dismiss('.lo-tools-trigger','#lo-matrix-tools:popover-open');
     }
