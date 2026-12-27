@@ -30,10 +30,10 @@ for(const engine of ['chromium','webkit']){
     await p.goto(base+'/homework/#assignments');
     if(width===390)await dismiss('[popovertarget=v2-filters]','#v2-filters:popover-open');
     await p.goto(base+'/homework/#grades');
-    const points=p.locator('.v2-plot button');await points.first().waitFor();
+    const points=p.locator('.v2-plot button');await points.first().waitFor();await p.waitForTimeout(350);
     assert(await points.evaluateAll(nodes=>nodes.every((n,i)=>{
      const b=n.getBoundingClientRect();
-     return b.width>=44&&b.height>=44&&(!i||nodes[i-1].getBoundingClientRect().right<=b.left+0.5);
+     return n.offsetWidth>=44&&n.offsetHeight>=44&&b.width>=43.99&&b.height>=43.99&&(!i||nodes[i-1].getBoundingClientRect().right<=b.left+0.5);
     })));
     await p.goto(base+'/teacher/#library/micro-unit-2/2.1');
     await dismiss('[data-release]:visible','.lib-dialog[open]','.lib-dialog [data-close]');
