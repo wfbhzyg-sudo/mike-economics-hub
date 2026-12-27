@@ -74,22 +74,59 @@ export function createAssignmentEditor({state, main, api, post, put, metadata, h
         </div><div class="editor-footer"><p class="form-error" role="alert"></p><span id="library-draft-status" role="status"></span><button type="submit" name="save" class="secondary">保存草稿</button><button type="submit" name="publish" class="primary">发布作业</button></div></form></section>`;
       const form=$('#library-draft'),status=form.querySelector('#library-draft-status');arrangeAssignmentFields(form);
       const schedule=bindWeekly(form,weekly,a);
-      const dirty=()=>{status.textContent='有未保存的修改';document.dispatchEvent(new Event('homework:dirty'));};
+      const tools=document.createElement('span');tools.className='saved-controls';
+      tools.innerHTML='<button type="button" class="secondary" data-print-book>下载题纸</button><button class="secondary" type="button" aria-label="更多草稿操作" aria-haspopup="dialog" data-print-more>⋯</button>';
+      $('.edit-paper .paper-head h1').after(tools);
+      let modified=false;
+      const dirty=()=>{modified=true;status.textContent='有未保存的修改';document.dispatchEvent(new Event('homework:dirty'));};
       const editor=mountDraftQuestions(form.querySelector('.draft-question-editor'),{assignment:a,api,h,changed:dirty});
       form.addEventListener('input',e=>{if(!e.target.closest('.draft-question-editor'))dirty();});
       const readAudience=bindAudiencePicker(form.querySelector('.audience-picker'),{classes:state.classes,value:a,escape:h,students:()=>api('students')});
       paperCheckButton(form.querySelector('[name=save]'),async()=>({questions:editor.questions(),audience:{...a,...readAudience(),dueAt:form.elements.dueAt.value,timeLimitMinutes:form.elements.durationMinutes.value},classes:state.classes,students:(await api('students')).students,title:form.elements.title.value,files:[...new Set(editor.questions().flatMap(q=>q.questionImages||[]))],meta:id=>api('files/'+encodeURIComponent(id)+'?meta=1')}));
       let revision=a.editRevision||0;
-      form.onsubmit=async e=>{
+      form.onsubmit=e=>{
         e.preventDefault();
-        const publishing=e.submitter?.name==='publish',out=form.querySelector('[role=alert]'),buttons=[...form.querySelectorAll('[type=submit]')];out.textContent='';
-        const payload={...readAudience(),items:editor.items(),calculatorPolicy:form.elements.calculatorPolicy.value,assessmentCategory:form.elements.assessmentCategory.value,scoreMode:form.elements.scoreMode.value,title:form.elements.title.value,opensAt:form.elements.opensAt.value?new Date(form.elements.opensAt.value).toISOString():null,dueAt:form.elements.dueAt.value?new Date(form.elements.dueAt.value).toISOString():null,correctionDueAt:form.elements.correctionDueAt.value?new Date(form.elements.correctionDueAt.value).toISOString():null,timeLimitMinutes:Number(form.elements.durationMinutes.value)||null,allowLate:form.elements.allowLate.checked,allowResubmit:form.elements.allowResubmit.checked,editRevision:revision,gradingMode:a.gradingMode,...schedule()};
-        if(form.inert)return;form.inert=true;buttons.forEach(b=>b.disabled=true);
+        if(!processing)saveDraft(e.submitter?.name==='publish');
+      };
+      let processing=false;
+      async function saveDraft(publishing){
+        const out=form.querySelector('[role=alert]'),buttons=[...form.querySelectorAll('[type=submit]')];out.textContent='';
+        if(form.inert)return false;
         try{
+        const payload={...readAudience(),items:editor.items(),calculatorPolicy:form.elements.calculatorPolicy.value,assessmentCategory:form.elements.assessmentCategory.value,scoreMode:form.elements.scoreMode.value,title:form.elements.title.value,opensAt:form.elements.opensAt.value?new Date(form.elements.opensAt.value).toISOString():null,dueAt:form.elements.dueAt.value?new Date(form.elements.dueAt.value).toISOString():null,correctionDueAt:form.elements.correctionDueAt.value?new Date(form.elements.correctionDueAt.value).toISOString():null,timeLimitMinutes:Number(form.elements.durationMinutes.value)||null,allowLate:form.elements.allowLate.checked,allowResubmit:form.elements.allowResubmit.checked,editRevision:revision,gradingMode:a.gradingMode,...schedule()};
+        form.inert=true;buttons.forEach(b=>b.disabled=true);
           if(publishing){await post('library/drafts/'+id+'/publish',payload);document.dispatchEvent(new Event('homework:saved'));toast('作业已发布');go('overview/'+id);}
-          else{const saved=await put('library/drafts/'+id,payload);revision=saved.assignment.editRevision;editor.saved(saved.assignment);status.textContent='草稿已保存';document.dispatchEvent(new Event('homework:saved'));}
-        }catch(error){out.textContent=error.message;}
+          else{const saved=await put('library/drafts/'+id,payload);revision=saved.assignment.editRevision;Object.assign(a,saved.assignment);editor.saved(a);modified=false;status.textContent='草稿已保存';document.dispatchEvent(new Event('homework:saved'));}
+          return true;
+        }catch(error){out.textContent=error.message;return false;}
         finally{form.inert=false;buttons.forEach(b=>b.disabled=false);}
+      }
+      tools.onclick=async e=>{
+        const trigger=e.target.closest('button');if(!trigger||processing||form.inert)return;
+        const err=form.querySelector('.form-error');
+        try{
+          const {printSaved,paperMenu,confirmPaper,archiveDraft}=await import('../teacher/saved-papers.js');
+          if(!tools.isConnected)return;
+          const run=async work=>{
+            if(processing||form.inert)return;
+            err.textContent='';processing=true;tools.setAttribute('aria-busy','true');
+            try{await work();}catch(error){err.textContent=error.message;}
+            finally{processing=false;tools.removeAttribute('aria-busy');}
+          };
+          const print=kind=>run(async()=>{
+            if(modified){
+              if(!await confirmPaper(trigger,'草稿有未保存的修改','保存并继续')||!form.isConnected||!form.reportValidity())return;
+              if(!await saveDraft(false)||!form.isConnected)return;
+            }
+            form.inert=true;
+            try{await printSaved(a,kind,trigger,state);}finally{form.inert=false;}
+          });
+          if(trigger.hasAttribute('data-print-book'))return print('book');
+          paperMenu(trigger,a,{print,archive:()=>run(()=>archiveDraft({trigger,a,post,dirty:modified,refresh:removed=>{
+            if(removed&&tools.isConnected)go('assignments');
+            else if(location.hash.endsWith('/assignments')||location.hash==='#assignments')go('assignments');
+          }}))});
+        }catch(error){err.textContent=error.message;}
       };
       return;
     }

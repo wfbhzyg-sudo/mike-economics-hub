@@ -2,7 +2,8 @@ import {bankDraftQuestion,draftItemKey,newDraftQuestion,shuffledOrder} from './l
 
 export function mountDraftQuestions(root,{assignment,api,h,changed}){
   const $=s=>root.querySelector(s);
-  const item=q=>({key:draftItemKey(q),q,edits:{}});
+  // Only teacher-authored additions belong in the editable supplement.
+  const item=q=>({key:draftItemKey(q),q:q.libraryQuestionId&&!q.promptSupplement?{...q,prompt:''}:q,edits:{}});
   let rows=(assignment.rubric||assignment.draftRubric||[]).map(item),open='',undo=null,query='';
   root.innerHTML=`<header class="dq-header"><h2>题单 <small data-total></small></h2><div class="dq-tools"><button type="button" data-shuffle>打乱题序</button><button type="button" data-bank aria-expanded="false">从题库添加</button><button type="button" data-new>自拟题</button></div></header><div data-picker hidden></div><div data-new-types hidden><button type="button" data-type="choice">选择题</button><button type="button" data-type="short">简答题</button></div><div class="dq-search"><input type="search" data-find placeholder="查找卷内题目" aria-label="查找卷内题目"><button type="button" data-undo hidden></button></div><div data-rows></div><p role="status" class="sr-only" data-announce></p>`;
   const text=(q,k)=>h(String(q[k]??''));

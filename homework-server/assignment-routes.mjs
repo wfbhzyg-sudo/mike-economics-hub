@@ -290,7 +290,9 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
         }
       }
       assert(retryWorkMode(a)==='questions'||(!a.offline&&a.format!=='score'),'这份线下成绩没有在线题面',409);
-      await sendQuestionPaper(req,res,user,'assignment:'+a.id+':'+a.version,paperOf(a),a.rubric);
+      assert(!a.deletedAt,'这份作业已移入回收站',404);
+      const rows=a.rubric?.map(q=>q.libraryQuestionId&&!q.promptSupplement?{...q,prompt:''}:q);
+      await sendQuestionPaper(req,res,user,'assignment:'+a.id+':'+a.version+':'+(a.editRevision||0),paperOf(a),rows);
       return true;
     }
     if(method==='GET' && url.searchParams.get('view')==='submit' && user.role==='student'){
@@ -347,9 +349,10 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
     if(['archive','restore'].includes(route[2])&&method==='POST'){
       await db.tx(async c=>{const current=await requireAssignment(a.id,user,c),archive=route[2]==='archive';
         if(archive&&!current.deletedAt){
+          if(b.draftOnly)assert(!current.published&&(current.editRevision||0)===b.editRevision,'草稿已更新或发布，请刷新后核对',409);
           current.deletedAt=now();current.deletedBy=user.id;current.jobId=null;
           if(['queued','parsing'].includes(current.status))current.status='draft';
-          for(const entry of await db.list('submission',c))if(entry.assignmentId===a.id&&['queued','grading'].includes(entry.status)){
+          for(const entry of await db.find('submission',{assignmentId:a.id},c))if(entry.assignmentId===a.id&&['queued','grading'].includes(entry.status)){
             entry.status='needs_review';entry.error='作业已移入回收站，自动批阅已暂停；恢复后可继续复核。';entry.jobId=null;await db.put('submission',entry,c);
           }
           await c.query(`UPDATE ${db.jobs} SET status='cancelled',finished=now() WHERE status IN ('queued','running') AND (target=$1 OR payload->>'assignmentId'=$1)`,[a.id]);
