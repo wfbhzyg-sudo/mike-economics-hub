@@ -44,8 +44,12 @@ for(const engine of ['chromium','webkit']){
     await p.reload();
     const add=first('.ld-empty [data-action=add]');
     await add.waitFor();
-    const box=await add.boundingBox();
-    assert(box.width>=44&&box.height>=44,JSON.stringify(box));
+    await add.scrollIntoViewIfNeeded();
+    await p.waitForTimeout(350);
+    assert(await add.evaluate(e=>{
+     const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+     return e.offsetHeight>=44&&e.offsetWidth>=44&&[-21,0,21].every(d=>e.contains(document.elementFromPoint(x,y+d))&&e.contains(document.elementFromPoint(x+d,y)));
+    }),'Empty lecture add button must have a usable 44px target');
     await dismiss('.ld-empty [data-action=add]','.ld-modal[open]');
     if(width===390){
      await p.goto(base+'/teacher/#work/assignments');
