@@ -1272,7 +1272,14 @@ function routeTools(route) {
   if (['grades','history','gradebook','mistakes','overview'].includes(route)) return import('./learning-ui.js?v=flow-1220');
   return null;
 }
-async function render(scroll = true, opening=null) {
+export function libraryTransfer(target,userId,classId){
+  if(!embedded||state.user?.role!=='teacher'||state.user.id!==userId||embeddedContext.classId!==classId)return;
+  const lesson=state.libraryTransfer?.(target);
+  if(lesson?.returning)lesson.session={user:state.user,csrf:state.csrf};
+  return lesson;
+}
+async function render(scroll = true, opening=null, lesson=null) {
+  if(!embedded)lesson=state.libraryTransfer?.(location.hash);
   if(!embedded)closePhoneMenu();
   $("#preview").close();document.querySelector("#work-dialog")?.close();
   clearTimeout(noticeTimer);$("#notice").classList.remove("visible");
@@ -1356,7 +1363,7 @@ async function render(scroll = true, opening=null) {
     const mcqUI=tools?.createMCQUI?.({main,state,api,post,put,go,h,toast});
     if(route === 'self-practice'){const spUI=tools.createSelfPracticeUI({main,state,api,post,put,go,h,toast});state.viewCleanup=()=>spUI.destroy();await spUI.render(id || 'create', questionId);}
     else if(route==='mock-task')await mockTaskPage({main,state,api,post,go,h,toast,link,head},id);
-    else if(route === 'library'||route==='assignment-packs')await tools.showLibrary({main,state,api,post,put,go,toast,picking:route==='assignment-packs',classCourse:embeddedContext.classCourse},id,questionId,libraryMode,libraryDetail);
+    else if(route === 'library'||route==='assignment-packs')await tools.showLibrary({main,state,api,post,put,go,toast,picking:route==='assignment-packs',classCourse:embeddedContext.classCourse,lesson},id,questionId,libraryMode,libraryDetail);
     else if(route === "mcq-import")await mcqUI.imports(id);
     else if(route === "mcq")await mcqUI.attempt(id);
     else if(route === "mcq-analysis")await mcqUI.analysis(id);
@@ -1450,12 +1457,12 @@ async function render(scroll = true, opening=null) {
 }
 export async function mountTeacherHomework(route="assignments",context={}) {
   if(!embedded)throw Error("请从教师工作台打开");
-  const {opening,...controls}=context;
+  const {opening,lesson,...controls}=context;
   embeddedRoute=route;embeddedContext=controls;state.guideClassId=context.guideClassId;state.workspaceClassId=context.classId?"bookself-class:"+context.classId:"";const generation=++embeddedGeneration;
   const pending=context.session || api("me");
   const session=await pending;if(generation!==embeddedGeneration)return;state.user=session.user;state.csrf=session.csrf;
   if(state.user?.role!=="teacher")throw Error("此页面仅供教师使用");
-  await render(true,opening);
+  await render(true,opening,lesson);
 }
 export function unmountTeacherHomework({resetMotion=true}={}){if(resetMotion)watchWorkspaceView(main,null);$("#preview").close();document.querySelector("#work-dialog")?.close();embeddedGeneration++;state.routeVersion++;clearTimeout(pollTimer);state.viewCleanup?.();state.viewCleanup=null;clearPDFs();main.replaceChildren();}
 function takeHomeworkIdentity(){
