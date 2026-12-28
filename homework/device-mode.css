@@ -2995,3 +2995,28 @@ html[data-ui-mode="phone"] body[data-phone-shell="teacher"] > #mobile-navigation
     html[data-ui-mode=tablet] #main .uw-shell > .uw-header {min-height:50px!important}
   }
 }
+
+/* Desktop lists only. Keep reading, graded five-column cards and answer tools independent. */
+@media screen and (pointer:fine) and (min-width:1000px) {
+  html[data-ui-mode=desktop] #main .sp-create .sp-card {padding:12px 14px}
+  html[data-ui-mode=desktop] body[data-student-v2] #main .sp-create .sp-picker :is(.sp-topic,.sp-unit-summary) {min-height:38px;height:auto;padding-block:5px}
+  html[data-ui-mode=desktop] body[data-student-v2] #main .sp-create .sp-unit-summary :is(label,button) {min-height:0}
+  html[data-ui-mode=desktop] #main .sp-picker .sp-units {gap:6px}
+  html[data-ui-mode=desktop] body[data-student-v2] #main .sp-create .sp-picker .sp-topics {grid-template-columns:repeat(auto-fit,minmax(min(100%,288px),1fr))}
+  html[data-ui-mode=desktop] #main .v3-inbox .v3-focus {padding:9px 16px}
+  html[data-ui-mode=desktop] #main .v3-inbox .v3-control {margin:8px 0}
+  html[data-ui-mode=desktop] #main .v3-inbox .mistake-row {padding:12px 16px}
+  html[data-ui-mode=desktop] #main .mistake-row h2 {margin-top:4px}
+  html[data-ui-mode=desktop] #main .mistake-row .source-line {flex:0 1 auto;width:auto;max-width:100%}
+  html[data-ui-mode=desktop] body[data-student-v2] #main [data-student-assignments] .v2-focus {padding:9px 14px!important}
+}
+@layer workCards {
+  @media screen and (pointer:fine) and (min-width:1000px) {
+    html[data-ui-mode=desktop] #main .v3-inbox .v3-control {gap:5px!important}
+    html[data-ui-mode=desktop] #main [data-student-assignments] {gap:10px!important}
+    html[data-ui-mode=desktop] #main [data-student-assignments] #task-workspace .assignment-card[data-state=todo] {
+      padding:9px 14px!important;row-gap:3px!important;
+    }
+    html[data-ui-mode=desktop] #main [data-student-assignments] #task-workspace .assignment-card[data-state=todo] .card-title {font-size:15px!important}
+  }
+}

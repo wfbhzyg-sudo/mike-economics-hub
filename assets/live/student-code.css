@@ -198,3 +198,9 @@ body>[data-live-invites]:has(a+a) a{scroll-snap-align:start}
   html[data-ui-mode=tablet] #student-code-dialog #student-code-title {font-size:16px}
   html[data-ui-mode=tablet] #student-code-dialog button[type=submit] {height:42px;min-height:42px;font-size:15px}
 }
+
+@media screen and (pointer:fine) and (min-width:1000px) {
+  html[data-ui-mode=desktop] #student-code-dialog #student-code {height:48px;min-height:48px;font-size:22px!important}
+  html[data-ui-mode=desktop] #student-code-dialog #student-code::placeholder {font-size:22px}
+  html[data-ui-mode=desktop] #student-code-dialog button[type=submit] {height:38px;min-height:38px;font-size:14px}
+}
