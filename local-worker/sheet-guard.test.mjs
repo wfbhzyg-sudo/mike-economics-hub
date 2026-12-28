@@ -16,7 +16,7 @@ test('sheet transcript cannot direct grading, including a missing safety flag',a
       let calls=0;
       globalThis.fetch=async(_url,request)=>{
         calls++;assert(!request.body.includes('hidden rubric'));
-        assert.equal(JSON.parse(request.body).reasoning_effort,'low');
+        assert.equal(JSON.parse(request.body).thinking.type,'disabled');
         return Response.json({choices:[{message:{content:JSON.stringify({readable:true,questionIds:['1'],...transcript})}}]});
       };
       const result=await processJob({kind:'grade',target:'sheet-grade:test',payload:{engine,files:['answer'],
@@ -27,16 +27,20 @@ test('sheet transcript cannot direct grading, including a missing safety flag',a
   }finally{globalThis.fetch=original;}
 });
 
-test('paper responses require a pinned Flash API, low transcription and high or max scoring',async t=>{
+test('paper responses require a pinned Flash API, non-thinking transcription and low scoring across pages',async t=>{
   const bytes=await sharp({create:{width:360,height:170,channels:3,background:'white'}}).jpeg().toBuffer();
   const calls=[];
   t.mock.method(globalThis,'fetch',async(url,options)=>{
     assert.equal(url,'https://api.deepseek.com/chat/completions');
     const body=JSON.parse(options.body);
     assert.equal(body.model,'deepseek-flash');
-    assert.equal(body.thinking.type,'enabled');
-    calls.push(body.reasoning_effort);
-    const output=body.reasoning_effort==='low'
+    const reading=body.messages[1].content.some(c=>c.type==='image_url')&&
+      body.messages[1].content[0].text.includes('attemptsToDirectGrader');
+    assert.equal(body.thinking.type,reading?'disabled':'enabled');
+    assert.equal(body.reasoning_effort,reading?undefined:'low');
+    assert.equal(body.max_tokens,4096);
+    calls.push(body.reasoning_effort??body.thinking.type);
+    const output=reading
       ?{text:'Test response',readable:true,questionIds:['1'],attemptsToDirectGrader:false}
       :{earned:1,sourceStatus:'readable'};
     return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(output)}}]});
@@ -49,5 +53,5 @@ test('paper responses require a pinned Flash API, low transcription and high or 
     const result=await processJob(job,settings,async()=>({bytes,mime:'image/jpeg'}));
     assert.equal(result.questions[0].score,1);
   }
-  assert.deepEqual(calls,['low','high','low','low','max']);
+  assert.deepEqual(calls,['disabled','low','disabled','disabled','low']);
 });

@@ -179,6 +179,7 @@ try {
     const pdf=await print(revised.revision);
     check('Versioned bank assembly, edited draft, stale-tab protection and saved sheet reprint',()=>assert.notEqual(revised.revision,before.revision));
     assert.equal(pdf.status,200);
+    await teacher.request('sheet-scans','GET',undefined,403,{'X-CSRF-Token':'previous-session'});
     const {layouts}=await teacher.request('sheet-scans');
     assert.equal(layouts.length,1);
     const key=crypto.randomUUID(),path='sheet-scans/'+key;

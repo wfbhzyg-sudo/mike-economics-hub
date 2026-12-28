@@ -81,16 +81,56 @@ if (typeof document !== 'undefined' && document.querySelector('script[data-guide
 // Both the deep-link warmup and the first mounted workspace use this module instance.
 export const importHomework = () => import('../homework/app.js?v=review-1220');
 
-// On a direct link start the embedded workspace download before teacher/app.js finishes loading.
-let earlyWork;
-export function takeWorkStartup(){
-  const startup=earlyWork;earlyWork=null;
-  return startup;
+// Only the list UI and its stylesheet belong on the assignments route.
+let scanDesk;
+export function loadScanDesk(){
+  return scanDesk??=Promise.all([import('./sheet-scans.js'),loadTeacherStyles('scans')])
+    .catch(error=>{scanDesk=null;throw error;});
 }
-if(typeof document!=='undefined' && document.querySelector('script[data-guide-start]') && /^#(?:work\/|library(?:\/|$))/.test(location.hash)){
-  earlyWork=loadTeacherStartup(readGuide,{homework:true,session:takeTeacherIdentity()});
-  earlyWork.catch(()=>{});
-  void importHomework().catch(()=>{});
+
+// One short-lived handoff per visible assignments page. The actual batch and
+// all later list reads always go back through the teacher's current access.
+let scanIndex;
+export function discardScanIndex(){
+  if(!scanIndex)return;
+  clearTimeout(scanIndex.timer);
+  scanIndex.controller.abort();
+  scanIndex=null;
+}
+
+function readScanIndex(csrf){
+  const controller=new AbortController();
+  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]);
+  const result=fetch('/api/homework/sheet-scans',{cache:'no-store',signal,
+    headers:{'X-CSRF-Token':csrf}}).then(async response=>{
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||![data.classes,data.batches,data.layouts].every(Array.isArray))
+      throw Error(data.error||'暂时无法读取收卷列表，请重试');
+    return data;
+  });
+  // The modal might never open, or its imports might still be downloading.
+  result.catch(()=>{});
+  return {csrf,controller,result};
+}
+
+export function prepareScanIndex(csrf){
+  if(!csrf||document.hidden||navigator.connection?.saveData||scanIndex||
+     document.getElementById('sheet-review'))return;
+  const entry=scanIndex=readScanIndex(csrf);
+  entry.expires=Date.now()+20000;
+  entry.timer=setTimeout(discardScanIndex,20000);
+  entry.result.catch(()=>{if(scanIndex===entry)discardScanIndex();});
+}
+
+export function takeScanIndex(csrf){
+  const entry=scanIndex;
+  if(entry&&entry.csrf===csrf&&Date.now()<entry.expires){
+    clearTimeout(entry.timer);
+    scanIndex=null;
+    return entry;
+  }
+  discardScanIndex();
+  return readScanIndex(csrf);
 }
 
 // Preserve stylesheet precedence across deep links and repeated visits.
@@ -121,7 +161,30 @@ export function loadTeacherStyles(section, route = '') {
   }));
 }
 
+// On a direct link start the embedded workspace download before teacher/app.js finishes loading.
+let earlyWork;
+export function takeWorkStartup(){
+  const startup=earlyWork;earlyWork=null;
+  return startup;
+}
+if(typeof document!=='undefined' && document.querySelector('script[data-guide-start]') && /^#(?:work\/|library(?:\/|$))/.test(location.hash)){
+  earlyWork=loadTeacherStartup(readGuide,{homework:true,session:takeTeacherIdentity()});
+  earlyWork.catch(()=>{});
+  void importHomework().catch(()=>{});
+  const route=location.hash;
+  if(/^#work\/assignments(?:\/class\/[^/]+)?$/.test(route)){
+    void loadScanDesk().catch(()=>{});
+    earlyWork.then(({session,homeworkSession})=>{
+      const me=homeworkSession?.value;
+      if(location.hash===route&&me?.user?.role==='teacher'&&!me.demo&&session.csrf===me.csrf)
+        prepareScanIndex(session.csrf);
+    }).catch(()=>{});
+  }
+}
+
 if (typeof document !== 'undefined') {
+  window.addEventListener('pagehide',discardScanIndex);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)discardScanIndex();});
   const [section,...parts] = location.hash.slice(1).split('/');
   if (section && !['guide', 'home'].includes(section)) {
     loadTeacherStyles(section, parts.join('/')).catch(() => {}); // render() handles retries.
