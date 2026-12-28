@@ -16,7 +16,7 @@ import {questionAccuracy} from './question-accuracy.mjs';
 import {unitIdentity,unitCourse,subjectInfo,topicUnitNumber,validCedSkill} from '../homework/subject-catalog.js';
 import {assignmentAudience} from './assignment-audience.mjs';
 import {topicLesson} from './lesson-content.mjs';
-import {classKey,namedCourse} from '../homework/course-scope.js';
+import {classKey,namedCourse,singleClassCourse} from '../homework/course-scope.js';
 import {publishedQuestionUses,attachQuestionUses} from './question-usage.mjs';
 import {questionHasTopic,lastAssessedTopic,matchLegacySkillPack} from '../homework/library-packs.js';
 import {applyDraftItems} from './library-draft.mjs';
@@ -719,7 +719,8 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    if(publish&&a.published&&a.libraryDraftPublished)return a;
    assert(isLibraryDraft(a),'这份作业已发布或不是题库草稿',409);
    assert(Number(b.editRevision||0)===Number(a.editRevision||0),'草稿已在另一处修改，请重新打开',409);
-   const audience=assignmentAudience(b,classes,students,{allowEmpty:!publish,priorRecipients:a.individualRecipients});
+   const recipients=a.aiPaper?classes.filter(t=>singleClassCourse(t)===a.aiPaper.course):classes;
+   const audience=assignmentAudience(b,recipients,students,{allowEmpty:!publish,priorRecipients:a.individualRecipients});
    const title=text(b.title,120);assert(title,'请填写作业名称');
    if(b.assessmentCategory!==undefined)a.assessmentCategory=readAssessmentCategory(b.assessmentCategory);
    if(b.assessmentMode==='exam')a.assessmentMode='exam';

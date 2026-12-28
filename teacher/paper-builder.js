@@ -158,11 +158,12 @@ export function openPaperBuilder({catalog,hw,owner,questions,loadPool,loadQuesti
   const toggle=$('[data-advisor]');
   if(hw&&owner){
     toggle.hidden=false;
-    let panel;
+    let panel,restorePreview=false;
     toggle.onclick=async()=>{
       if(busy||toggle.disabled)return;
       if(panel&&!panel.hidden){
-        panel.hidden=true;form.hidden=false;toggle.textContent='AI 组卷';return;
+        if(panel.hasAttribute('aria-busy'))return;
+        panel.hidden=true;form.hidden=restorePreview;preview.hidden=!restorePreview;toggle.textContent='AI 组卷';return;
       }
       if(!panel){
         toggle.disabled=true;
@@ -173,7 +174,7 @@ export function openPaperBuilder({catalog,hw,owner,questions,loadPool,loadQuesti
         }catch{ $('[data-error]').textContent='组卷助手暂时无法打开，请重试';return; }
         finally{toggle.disabled=false}
       }
-      preview.hidden=form.hidden=true;panel.hidden=false;toggle.textContent='手动组卷';
+      restorePreview=!preview.hidden;preview.hidden=form.hidden=true;panel.hidden=false;toggle.textContent='手动组卷';
     };
     if(trigger.dataset.assistant){delete trigger.dataset.assistant;toggle.click()}
   }

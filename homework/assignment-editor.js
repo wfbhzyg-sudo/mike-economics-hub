@@ -3,7 +3,8 @@ import {calculatorPolicyField,categoryField,categoryOf} from './assessment-categ
 import {scoreModeField} from './assignment-navigation.js';
 import {isLibraryDraft} from './library-draft.js';
 import {paperCheckButton} from './paper-check.js';
-import {audiencePicker,bindAudiencePicker} from './audience-picker.js';
+import {singleClassCourse} from './course-scope.js';
+import {audiencePicker,bindAudiencePicker,audienceLabel} from './audience-picker.js';
 import {scoreMaximum} from './score-entry.js';
 
 export function arrangeAssignmentFields(form){
@@ -64,14 +65,16 @@ export function createAssignmentEditor({state, main, api, post, put, metadata, h
     const local=value=>value?new Date(Date.parse(value)-new Date(value).getTimezoneOffset()*60000).toISOString().slice(0,16):'';
     const due=local(a.dueAt);
     if(isLibraryDraft(a)){
+      const recipients=a.aiPaper?state.classes.filter(c=>singleClassCourse(c)===a.aiPaper.course):state.classes;
+      const privateOnly=a.aiPaper&&(a.aiCanPublish!==true||!recipients.length);
       const {mountDraftQuestions}=await import('./draft-question-editor.js');if(stamp!==state.routeVersion)return;
       main.innerHTML=`<section class="paper edit-paper">${head('','题库草稿','',link('assignments','返回作业列表'))}
         <form id="library-draft" class="compact-editor" data-work-editor><div class="work-editor-fields"><section class="editor-basics">
           <div class="editor-title-date">${field('作业名称','title',a.title,'text','required maxlength="120"')}${field('开放时间（可选）','opensAt',local(a.opensAt),'datetime-local')}${field('作业截止时间（可选）','dueAt',due,'datetime-local')}${field('订正截止时间（留空不限）','correctionDueAt',local(a.correctionDueAt),'datetime-local')}</div>
-          ${audiencePicker(state.classes,a,h)}
+          ${audiencePicker(recipients,a,h)}
           <div class="editor-policy">${categoryField(categoryOf(a).id)}${scoreModeField(a.scoreMode)}${calculatorPolicyField(a)}<label class="check"><input name="allowLate" type="checkbox" ${a.allowLate?'checked':''}>允许补交</label><label class="check"><input name="allowResubmit" type="checkbox" ${a.allowResubmit?'checked':''}>允许重交</label>${field('时长（分钟，选填）','durationMinutes',a.timeLimitMinutes||'','number','min="1" max="180"')}</div>
         </section><section class="draft-question-editor" aria-label="草稿题单"></section>
-        </div><div class="editor-footer"><p class="form-error" role="alert"></p><span id="library-draft-status" role="status"></span><button type="submit" name="save" class="secondary">保存草稿</button>${a.aiCanPublish===false?'<span>仅可保存 AI 草稿</span>':'<button type="submit" name="publish" class="primary">发布作业</button>'}</div></form></section>`;
+        </div><div class="editor-footer"><p class="form-error" role="alert"></p><span id="library-draft-status" role="status"></span><button type="submit" name="save" class="secondary">保存草稿</button>${privateOnly?'<span>仅可保存 AI 草稿</span>':'<button type="submit" name="publish" class="primary">发布作业</button>'}</div></form></section>`;
       const form=$('#library-draft'),status=form.querySelector('#library-draft-status');arrangeAssignmentFields(form);
       const schedule=bindWeekly(form,weekly,a);
       const tools=document.createElement('span');tools.className='saved-controls';
@@ -81,12 +84,12 @@ export function createAssignmentEditor({state, main, api, post, put, metadata, h
       const dirty=()=>{modified=true;status.textContent='有未保存的修改';document.dispatchEvent(new Event('homework:dirty'));};
       const editor=mountDraftQuestions(form.querySelector('.draft-question-editor'),{assignment:a,api,h,changed:dirty});
       form.addEventListener('input',e=>{if(!e.target.closest('.draft-question-editor'))dirty();});
-      const readAudience=bindAudiencePicker(form.querySelector('.audience-picker'),{classes:state.classes,value:a,escape:h,students:()=>api('students')});
-      paperCheckButton(form.querySelector('[name=save]'),async()=>({questions:editor.questions(),audience:{...a,...readAudience(),dueAt:form.elements.dueAt.value,timeLimitMinutes:form.elements.durationMinutes.value},classes:state.classes,students:(await api('students')).students,title:form.elements.title.value,files:[...new Set(editor.questions().flatMap(q=>q.questionImages||[]))],meta:id=>api('files/'+encodeURIComponent(id)+'?meta=1')}));
+      const readAudience=bindAudiencePicker(form.querySelector('.audience-picker'),{classes:recipients,value:a,escape:h,students:()=>api('students')});
+      paperCheckButton(form.querySelector('[name=save]'),async()=>({questions:editor.questions(),audience:{...a,...readAudience(),dueAt:form.elements.dueAt.value,timeLimitMinutes:form.elements.durationMinutes.value},classes:recipients,students:(await api('students')).students,title:form.elements.title.value,files:[...new Set(editor.questions().flatMap(q=>q.questionImages||[]))],meta:id=>api('files/'+encodeURIComponent(id)+'?meta=1')}));
       let revision=a.editRevision||0;
       form.onsubmit=e=>{
         e.preventDefault();
-        if(!processing)saveDraft(a.aiCanPublish!==false&&e.submitter?.name==='publish');
+        if(!processing)saveDraft(!privateOnly&&e.submitter?.name==='publish');
       };
       let processing=false;
       async function saveDraft(publishing){
@@ -95,6 +98,14 @@ export function createAssignmentEditor({state, main, api, post, put, metadata, h
         try{
         const payload={...readAudience(),items:editor.items(),calculatorPolicy:form.elements.calculatorPolicy.value,assessmentCategory:form.elements.assessmentCategory.value,scoreMode:form.elements.scoreMode.value,title:form.elements.title.value,opensAt:form.elements.opensAt.value?new Date(form.elements.opensAt.value).toISOString():null,dueAt:form.elements.dueAt.value?new Date(form.elements.dueAt.value).toISOString():null,correctionDueAt:form.elements.correctionDueAt.value?new Date(form.elements.correctionDueAt.value).toISOString():null,timeLimitMinutes:Number(form.elements.durationMinutes.value)||null,allowLate:form.elements.allowLate.checked,allowResubmit:form.elements.allowResubmit.checked,editRevision:revision,gradingMode:a.gradingMode,...schedule()};
         form.inert=true;buttons.forEach(b=>b.disabled=true);
+          if(publishing&&a.aiPaper){
+            if(!payload.classIds.length)throw Error('请选择接收班级或学生');
+            const {confirmPaper}=await import('../teacher/saved-papers.js');
+            const due=payload.dueAt?new Date(payload.dueAt).toLocaleString('zh-CN'):payload.weeklySchedule?.autoDue?'按周作业规则':'不限';
+            const summary=[payload.title+' · '+payload.items.length+' 题',audienceLabel(recipients,payload),
+              payload.opensAt?new Date(payload.opensAt).toLocaleString('zh-CN')+' 开放':'立即开放','截止 '+due,'学生卷不含教师答案'].join(' ｜ ');
+            if(!form.isConnected||!await confirmPaper(form.elements.publish,summary,'确认发布')||!form.isConnected)return false;
+          }
           if(publishing){await post('library/drafts/'+id+'/publish',payload);document.dispatchEvent(new Event('homework:saved'));toast('作业已发布');go('overview/'+id);}
           else{const saved=await put('library/drafts/'+id,payload);revision=saved.assignment.editRevision;Object.assign(a,saved.assignment);editor.saved(a);modified=false;status.textContent='草稿已保存';document.dispatchEvent(new Event('homework:saved'));}
           return true;

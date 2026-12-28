@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import {assert} from './validation.mjs';
 import {isDemo} from './demo-access.mjs';
 import {singleClassCourse} from '../homework/course-scope.js';
@@ -29,7 +30,7 @@ export async function changeTool({db,externalAuth,auth,user},input){
  const teacherId='bookself:'+target.id;
  assert(levels.includes(input.level),'请选择组卷权限');
  const until=input.until||'';
- if(until)assert(typeof until==='string'&&/^\d{4}-\d\d-\d\dT16:00:00.000Z$/.test(until)&&Date.parse(until)>Date.now(),'请核对有效期');
+ if(until)assert(typeof until==='string'&&/^\d{4}-\d\d-\d\dT16:00:00.000Z$/.test(until)&&Date.parse(until)>Date.now()&&new Date(until).toISOString()===until,'请核对有效期');
  return db.tx(async c=>{
    const current=await access(db,teacherId,c);
    assert(!current.blocked&&current.revision===input.revision,'权限已更新，请重新核对',409);
@@ -38,7 +39,7 @@ export async function changeTool({db,externalAuth,auth,user},input){
    await db.put(row.type,row,c);
    // Do not resurrect a schedule after re-grant.
    const job=await db.get('paper-weekly:'+teacherId,c);
-   if(job?.status==='active')await db.put('paper-weekly',{...job,status:'paused',note:'授权变更，请重新确认定时任务'},c);
+   if(job?.status==='active')await db.put('paper-weekly',{...job,ticket:randomUUID(),status:'paused',note:'授权变更，请重新确认定时任务'},c);
    await db.audit(user.id,'teacher_tools_'+row.level,teacherId,c);
    return rights(teacherId,row);
  });

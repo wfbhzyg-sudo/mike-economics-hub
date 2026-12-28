@@ -18,12 +18,12 @@ export function advisor({dlg,hw,owner,units,labels,initial,loadQuestions,csrf}){
  <label>其中 FRQ<input name="frq" type="number" inputmode="numeric" min="0" max="100"></label></div>
  <fieldset><legend>单元</legend><div data-units-ai></div></fieldset>
  <div class="pa-grid">
- <label>题目难度<select name="difficulty"><option value="any">不限难度</option><option value="easy">基础</option><option value="normal">中等</option><option value="hard">挑战</option></select></label>
+ <label>选择题难度<select name="difficulty"><option value="any">不限难度</option><option value="easy">基础</option><option value="normal">中等</option><option value="hard">挑战</option></select></label>
  <label>避开重复<select name="avoid"><option value="last">上次布置</option><option value="all">本人全部已布置</option><option value="none">不限历史</option></select></label>
  <label>技能代码<input name="skill" maxlength="15" placeholder="不限，如 1.A"></label>
  <label class="pa-wide">重点 Topic<select name="topic"></select></label>
  <label>至少几题<input name="prefer" min="0" max="100" type="number" inputmode="numeric"></label></div>
- <small data-bands hidden>按首答正确率筛选，基础 ≥ 75%，中等 40%–75%（不含 75%），挑战 &lt; 40%。少于 5 人作答的题不参与难度筛选。</small>
+ <small data-bands hidden>仅筛选选择题，按首答正确率分级，基础 ≥ 75%，中等 40%–75%（不含 75%），挑战 &lt; 40%。少于 5 人作答的题不参与难度筛选。</small>
  <details data-tags><summary>只选指定 Topic <span></span></summary><div data-topics></div></details>
  <div class="pa-row"><span data-power></span><button class="pa-link" type="button" data-do="resume" hidden>上次试卷</button></div>
  </div>
@@ -101,7 +101,7 @@ export function advisor({dlg,hw,owner,units,labels,initial,loadQuestions,csrf}){
  async function openSheet(plan,position){
    state.plan=plan;state.cursor=plan.ticket;
    const rows=plan.groups.flat(),items=await loadQuestions(rows.map(r=>r.id));
-   if(!panel.isConnected)return;
+   if(!panel.isConnected||!dlg.open)return;
    if(!rows.every((r,i)=>items[i]?.id===r.id&&(items[i].version||1)===r.version))throw Error('题目已变化，请重新生成');
    paper=items;
    const rule=plan.rule;
@@ -165,16 +165,22 @@ export function advisor({dlg,hw,owner,units,labels,initial,loadQuestions,csrf}){
  }
  const ask=async()=>{
    const input=$('textarea'),message=input.value.trim();
+   msg.textContent='';
    if(!message)throw Error('请输入组卷要求，或直接选择条件。');
    const r=await post('ask',{message,current:read()});
-   if(r.question){msg.textContent=r.question;return}
+   if(r.question){
+     msg.textContent=r.question;scroller.scrollTop=0;
+     input.setSelectionRange(input.value.length,input.value.length);return;
+   }
    if(r.replace){
      if(!state.plan||state.plan.assignmentId)throw Error('请先生成预览，再替换题目');
      const index=r.replace-1;
      const group=state.plan.groups.find(g=>g.some(q=>q.id===state.plan.groups.flat()[index]?.id));
      if(!group)throw Error('题号不在当前试卷中');
      if(group.length>1){await openSheet(state.plan);msg.textContent='第 '+r.replace+' 题涉及共用材料，请核对后整组换题。';return}
-     await openSheet(await post('swap',{ticket:state.cursor,index}));return;
+     await openSheet(await post('swap',{ticket:state.cursor,index}),{i:index,y:0});
+     const target=$('[data-swap-ai="'+index+'"]');
+     target?.scrollIntoView({block:'center'});return;
    }
    assign(r.rule);msg.textContent='已填入建议条件，请核对后生成。';scroller.scrollTop=0;
  };
@@ -187,16 +193,18 @@ export function advisor({dlg,hw,owner,units,labels,initial,loadQuestions,csrf}){
    if(k==='template'||k==='remove'||k==='schedule'||k==='pause'){
      if(k==='remove'&&action('remove').textContent!=='确认移除'){action('remove').textContent='确认移除';return}
      const rule=read(),title=el('name').value;
-     if(k==='template')await post(k,{title,rule});
+     let selected=template;
+     if(k==='template')selected=(await post(k,{title,rule})).id;
      else await post(k,{template,day:Number(el('day').value),hour:Number(el('hour').value),ticket:state.job?.ticket});
      await update();assign(rule);el('name').value='';
+     if(state.templates.some(t=>t.id===selected))el('templates').value=selected;
      msg.textContent=({template:'已保存到我的模板',remove:'已移除模板',schedule:'已开启每周组卷',pause:'已暂停定时组卷'})[k];return;
    }
    if(k==='draw')return openSheet(await post('draw',{rule:read(),ticket:state.cursor}));
    if(k==='resume')return state.plan.assignmentId?edit(state.plan.assignmentId):openSheet(state.plan);
    if(k==='save'){
      const {assignmentId}=await post('save',{ticket:state.cursor,title:el('title').value});
-     if(panel.isConnected)edit(assignmentId);return;
+     if(panel.isConnected&&dlg.open)edit(assignmentId);return;
    }
    if(k==='print'){
      const {showPrintKit}=await import('./print-kit.js');
@@ -210,7 +218,7 @@ export function advisor({dlg,hw,owner,units,labels,initial,loadQuestions,csrf}){
      void run(async()=>openSheet(await post('swap',{ticket:state.cursor,index:i}),{i,y}));
    }else if(b.dataset.do)void run(()=>act(b.dataset.do));
  };
- el('course').onchange=()=>{setUnits();refreshTopics()};
+ el('course').onchange=()=>{setUnits();refreshTopics();el('skill').value=''};
  el('templates').onchange=()=>{action('remove').textContent='移除模板'};
  $('[data-units-ai]').onchange=()=>refreshTopics(checked('[data-topics]'),el('topic').value);
  for(const k of ['[data-topics]','[name=topic]','[name=difficulty]'])$(k).onchange=updateCount;
@@ -219,8 +227,9 @@ export function advisor({dlg,hw,owner,units,labels,initial,loadQuestions,csrf}){
    const scope=initial.unit||initial.topic?.split('|')[0],course=unitCourse(scope)||initial.course;
    const prior=state.plan?.rule;
    const chosen=available.find(u=>u.id===scope);
-   if(prior&&!chosen)assign(prior);
+   if(prior&&!chosen&&(!course||course===prior.course))assign(prior);
    else assign({course:available.some(u=>unitCourse(u)===course)?course:el('course').value,units:chosen?[scope]:[],count:20,frq:0,avoid:'last',difficulty:'any'});
+   if(chosen&&initial.topic)refreshTopics([initial.topic.split('|').at(-1)]);
    el('day').value=state.job?.day??1;el('hour').value=state.job?.hour??8;
    setMode('entry');
    try{

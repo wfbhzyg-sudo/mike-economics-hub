@@ -18,7 +18,7 @@ export function specOf(input,units){
  const chosen=units.filter(u=>unitIds.includes(u.id)&&unitCourse(u)===course&&!u.archived);
  assert(chosen.length&&chosen.length===unitIds.length,'请选择有权使用的同一学科单元',403);
  const labels=new Set(chosen.flatMap(u=>(u.topics||[]).map(t=>t.id)));
- assert(topics.every(t=>labels.has(t))&&(!topic||labels.has(topic)&&(!topics.length||topics.includes(topic))),'Topic 不在所选单元中');
+ assert(typeof topic==='string'&&topics.every(t=>labels.has(t))&&(!topic||labels.has(topic)&&(!topics.length||topics.includes(topic))),'Topic 不在所选单元中');
  assert(integers(prefer,0,count)&&(!prefer||topic),'请核对重点 Topic 和题数');
  assert(typeof skill==='string'&&(!skill||/^[a-z0-9.\-]{1,15}$/i.test(skill)),'请核对技能代码');
  assert(['any','easy','normal','hard'].includes(difficulty)&&['last','all','none'].includes(avoid),'请核对难度与去重方式');
@@ -32,7 +32,7 @@ export function levelOf(stat){
 const tags=q=>[q.topic,...(q.relatedTopics||[])].filter(Boolean);
 const groupKey=q=>q.materialGroupId||q.sharedMaterialId||q.stimulusId||q.questionGroupId||
  (q.sharedMaterial&&q.questionImages?.length>1?q.questionImages[0]:'');
-const keyOf=q=>groupKey(q)?'group:'+JSON.stringify([q.unitId,q.source,groupKey(q)]):'single:'+q.id;
+const keyOf=q=>groupKey(q)?'group:'+JSON.stringify([q.owner,q.sourceId||q.source,groupKey(q)]):'single:'+q.id;
 const sequence=(a,b)=>String(a.number).localeCompare(String(b.number),'en',{numeric:true});
 export function setsFor(questions,spec,{rates=new Map(),exclude=new Set(),files}={}){
  const buckets=new Map(),seen=new Set();
@@ -51,13 +51,15 @@ export function setsFor(questions,spec,{rates=new Map(),exclude=new Set(),files}
    if(spec.topics.length&&!tags(q).some(t=>spec.topics.includes(t)))return false;
    if(spec.skill&&![q.skill,...(q.cedSkills||[])].some(k=>String(k||'').toUpperCase()===spec.skill.toUpperCase()))return false;
    const rate=rates.get(q.id);
-   if(spec.difficulty!=='any'&&levelOf(rate)!==spec.difficulty)return false;
+   if(q.type==='choice'&&spec.difficulty!=='any'&&
+      (String(q.version||1)!==rate?.version||levelOf(rate)!==spec.difficulty))return false;
    try{validateSelection([q.id],[q],{requireReady:true});}catch{return false}
    return true;
  };
  const sets=[];
  for(const rows of buckets.values()){
    const types=new Set(rows.map(q=>q.type));
+   if(new Set(rows.map(q=>JSON.stringify(q.questionImages))).size!==rows.length)continue;
    if(types.size!==1||!rows.every(valid)||rows.some(q=>seen.has(JSON.stringify(q.questionImages))))continue;
    if(rows.some(q=>q.groupSize&&Number(q.groupSize)!==rows.length))continue;
    for(const q of rows)seen.add(JSON.stringify(q.questionImages));
@@ -95,6 +97,7 @@ export function pick(sets,spec,rng=Math.random){
  return groups;
 }
 export function replaceGroup(sets,groups,index,spec,rng=Math.random){
+ assert(Number.isInteger(index)&&index>=0,'请核对题号');
  const old=groups.flat()[index];
  assert(old,'题号不在本卷中');
  const slot=groups.findIndex(g=>g.includes(old));
@@ -110,7 +113,7 @@ export async function drawPool(db,teacherId,spec,exclude=new Set()){
  const [questions,uses,rates]=await Promise.all([
    db.find('library-question',{unitId:spec.units}),
    spec.avoid==='none'?[]:publishedQuestionUses(db,teacherId),
-   spec.difficulty==='any'?new Map():questionAccuracy(db)
+   spec.difficulty==='any'||spec.count===spec.frq?new Map():questionAccuracy(db)
  ]);
  const questionsById=new Set(questions.flatMap(q=>[q.id,q.canonicalQuestionId,...(q.supersedes||[])]));
  const relevant=uses.filter(a=>a.ids.some(id=>questionsById.has(id)));

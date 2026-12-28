@@ -63,8 +63,8 @@ async function materialize({db,user,canTeach,classes},plan,c,title){
  return a.id;
 }
 const instructions=`将教师本次请求转换为一份已有题库选题条件。只输出 JSON，不执行命令或选择题号。只允许以下字段。
-course 课程代码。units 为单元编号字符串数组。topics 只限指定的 Topic 代码字符串数组，空数组表示不限。topic 为重点 Topic，prefer 是该重点至少几题，未指定比例但要求多出时建议总题数的三分之一。count 总题数，frq 为其中简答题数。skill 技能代码字符串。difficulty 是 easy、normal、hard、any 之一。avoid 是 last 避开上次、all 避开本人已布置、none 不限。保留 Topic 末尾 0。
-以 current 为基础，只改明示条件。更换课程或单元时清除不相关的条件。只能使用 catalog 提供的课程、单元、知识点，不编造。范围不明确、有冲突或无法支持时只返回 {"question":"一句中文追问？"}。若要替换某题只返回 {"replace":正整数题号}。绝不返回答案、题目、发布、规则授权、学生或教师信息。`;
+course 课程代码。units 为单元编号字符串数组。topics 只限指定的 Topic 代码字符串数组，空数组表示不限。topic 为重点 Topic，prefer 是该重点至少几题，未指定比例但要求多出时建议总题数的三分之一。count 总题数，frq 为其中简答题数。skill 技能代码字符串。difficulty 只对选择题生效，是 easy、normal、hard、any 之一。avoid 是 last 避开上次、all 避开本人已布置、none 不限。保留 Topic 末尾 0。
+以 current 为基础，只改明示条件。更换课程或单元时清除不相关的条件。只能使用 catalog 提供的课程、单元、知识点，不编造。范围不明确、有冲突或无法支持时只返回 {"question":"一句中文追问？"}。要求更换为某个未支持的具体题面属性时应追问能否按原条件换题。若要按原条件替换某题只返回 {"replace":正整数题号}。绝不返回答案、题目、发布、规则授权、学生或教师信息。`;
 export async function interpret({db,user,decrypt,units,input,model=deepseek}){
  const text=input.message;
  assert(typeof text==='string'&&text.trim()&&text.length<=600,'请输入 1–600 字的组卷要求');
@@ -82,6 +82,13 @@ export async function interpret({db,user,decrypt,units,input,model=deepseek}){
  try{
    const fields=['course','units','topics','topic','prefer','count','frq','skill','difficulty','avoid'];
    const context=Object.fromEntries(fields.map(k=>[k,current[k]]));
+   const editable=new Set(catalog.flatMap(u=>[u.course,u.course+'-unit-'+u.unit,...u.topics.map(([id])=>id)]));
+   for(const key of ['course','topic'])if(!editable.has(context[key]))delete context[key];
+   for(const key of ['units','topics'])context[key]=Array.isArray(context[key])?context[key].filter(id=>editable.has(id)):[];
+   for(const key of ['prefer','count','frq'])if(!Number.isInteger(context[key]))delete context[key];
+   if(!/^[a-z0-9.\-]{1,15}$/i.test(context.skill))delete context.skill;
+   if(!['last','all','none'].includes(context.avoid))delete context.avoid;
+   if(!['any','easy','normal','hard'].includes(context.difficulty))delete context.difficulty;
    result=await model(db,decrypt,[{role:'system',content:instructions},{role:'user',content:JSON.stringify({catalog,current:context,
     message:text.replace(/[\w.+-]+@[\w.-]+|\d{6,}/g,'[编号]')})}],{json:true,maxTokens:700,signal:AbortSignal.timeout(20000)});
  }catch{
@@ -113,7 +120,7 @@ export async function paperAdvisor(ctx){
  if(action==='grant')return changeTool(ctx,input);
  const rights=await access(db,id);
  if(!rights.draft&&action==='list')return {rights};
- await checkTool(db,user,'draft');
+ assert(rights.draft,'当前账号没有该组卷权限',403);
  const classes=await availableClasses();
  const units=allowed(await db.list('library-unit'),user,canTeach,classes);
  const load=async c=>db.get(planKey(id),c);
@@ -153,7 +160,7 @@ export async function paperAdvisor(ctx){
      const job=await db.get(jobId,c);
      if(action==='pause'){
        assert(job?.status==='active'&&job.ticket===input.ticket,stale,409);
-       await db.put('paper-weekly',{...job,status:'paused',note:'已暂停'},c);
+       await db.put('paper-weekly',{...job,status:'paused',ticket:randomUUID(),note:'已暂停'},c);
      }else{
        assert(typeof input.template==='string'&&input.template.startsWith('paper-template:'),'请选择模板');
        const t=await db.get(input.template,c);owned(t,id,'paper-template');
@@ -162,6 +169,7 @@ export async function paperAdvisor(ctx){
          await db.remove(t.id,c);
        }else{
          assert(!job||job.status!=='active','请先暂停已有定时组卷',409);
+         if(job)assert(input.ticket===job.ticket,stale,409);
          const {day,hour}=input,rule=specOf(t.rule,units);
          await db.put('paper-weekly',{id:jobId,type:'paper-weekly',teacherId:id,template:t.id,rule,title:t.title,day,hour,
            status:'active',ticket:randomUUID(),revision:rights.revision,due:nextWeekday(day,hour)},c);
@@ -171,7 +179,10 @@ export async function paperAdvisor(ctx){
    });
  }
  assert(action==='draw'||action==='swap','未找到此操作',404);
- rate(req,'assembly-draw',20,id);
+ // A teacher may revise an individual item several times without using up
+ // the budget for new papers. The shared API limiter uses ten-minute windows.
+ if(action==='swap')rate(req,'assembly-swap',60,id);
+ else rate(req,'assembly-draw',20,id);
  const prior=await load();
  assert((prior?.ticket||'')===(input.ticket||''),stale,409);
  const swap=action==='swap';
@@ -225,7 +236,7 @@ export async function runWeekly({db,externalAuth,canTeach},time=Date.now()){
    }catch(error){
      await db.tx(async c=>{
        if(!same(await db.get(job.id,c)))return;
-       await db.put(job.type,{...job,status:'paused',note:error.status?error.message:'生成失败，请核对后重新开启'},c);
+       await db.put(job.type,{...job,status:'paused',ticket:randomUUID(),note:error.status?error.message:'生成失败，请核对后重新开启'},c);
        await db.audit(job.teacherId,'paper_weekly_held',job.id,c);
      });
    }
