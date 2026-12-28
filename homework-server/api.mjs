@@ -553,6 +553,11 @@ export async function createHomework({externalAuth} = {}) {
         const {coReview}=await import('./co-review.mjs');
         return await coReview({db,files,req,res,route,method,url,user,auth,externalAuth,body,json});
       }
+      if(route[0]==='grade-assistant'){
+        teacher();assert(externalAuth,'需要统一账号',403);
+        const {gradeAssistant}=await import('./grade-assistant.mjs');
+        return respond(await gradeAssistant({db,req,route,method,body,user,auth,externalAuth,availableClasses,availableStudents,rate,decrypt}));
+      }
       if(route[0]==='school-connection'){
         const {schoolConnections}=await import('./school-connections.mjs');
         return await schoolConnections({db,req,res,route,method,json,body,user,auth,externalAuth,availableClasses,availableStudents,rate});

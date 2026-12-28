@@ -1,3 +1,4 @@
+import {compute,isLate} from './advisor-policy.mjs';
 import assert from 'node:assert/strict';
 import {assignmentRecords} from '../../homework/learning-model.js';
 import {conflictingCourse} from '../../homework/course-scope.js';
@@ -53,6 +54,16 @@ export function officialScores({assignment: a, submissions, reviews, links}, con
       held.push('正式分与逐题依据需核对'); continue;
     }
     if(config.scorePolicy && !['raw','proportional'].includes(config.scorePolicy))throw Error('学校计分规则无效');
+    if(config.rule){
+      if(!Number.isFinite(recovered)||recovered<0||raw>maximum||
+        (a.dueAt&&!Number.isFinite(Date.parse(s.submittedAt)))||
+        (!config.rule.maximum&&!same(maximum,config.maximum))){
+        held.push('实际交卷时间或计分依据待核');continue;
+      }
+      const late=isLate(a,s);
+      scores.push({student_id:student,raw,recovered,late,...compute(config.rule,{raw,recovered,max:maximum,count:q.length,late})});
+      continue;
+    }
     const measured=raw+recovered;
     const points = config.scorePolicy ? Number((config.scorePolicy==='raw'?measured:measured/maximum*config.maximum).toFixed(6)) : homeworkPoints(measured,config.maximum,q.length);
     scores.push({student_id:student,points,recovered});

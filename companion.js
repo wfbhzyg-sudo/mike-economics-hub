@@ -407,6 +407,18 @@ function paintMemory(){
  void refresh();
 }
 let coachClasses=[],lastClass='',classRequest;
+const gradeMenu=document.createElement('button');
+gradeMenu.type='button';gradeMenu.textContent='登分助手';
+function openGrades(message=''){
+ if(!teacherWorkspace||user?.role!=='teacher')return;
+ const target=new URL('/assets/course-center/index.html?grade=1&from=teacher',location.origin);
+ if(message){
+   try{sessionStorage.setItem('grade-draft:'+user.id,JSON.stringify({message,at:Date.now()}));}
+   catch{status.textContent='请先打开登分助手，再输入要求';return;}
+ }
+ location.assign(target.href);
+}
+gradeMenu.onclick=()=>openGrades();
 const classMenu=document.createElement('button');
 classMenu.type='button';classMenu.textContent='班级诊断';
 classMenu.onclick=()=>showDrawer('class',classMenu);
@@ -822,6 +834,7 @@ let connectionId=0,connection='idle';
 const connectionAction=document.createElement('button');
 connectionAction.type='button';connectionAction.className='mike-connect-action';
 function clearIdentity(){
+ gradeMenu.remove();
   offerClass();lastClass='';
   allowMemory(false);practiceDraft.clear();
   profile=null;savedOutfit=undefined;renderOutfit();sentPictures.clear();captureVersion++;
@@ -846,7 +859,9 @@ async function connect(showNews=false){
     }
     connection='ready';$('[type=submit]').disabled=Boolean(controller);status.textContent='';
     if(d.memoryAvailable&&!controller)void offerPractice();
+    gradeMenu.remove();
     if(user.role==='teacher'){
+      if(teacherWorkspace)$('[data-action=new]').after(gradeMenu);
       const selected=document.querySelector('#context-class')?.value;
       if(selected)lastClass=d.coachClasses?.find(c=>c.id.replace(/^bookself-class:/,'')===selected.replace(/^bookself-class:/,''))?.id||'';
       offerClass(d.coachClasses);
@@ -941,7 +956,8 @@ async function exerciseReply(payload,signal){
     throw Error('未收到完整回复，问题已保留。可以再次点击发送。');
   }finally{clearTimeout(timer);clearTimeout(deadline);signal.removeEventListener('abort',cancel);delivery.abort();}
 }
-form.onsubmit=async e=>{e.preventDefault();if(controller||connection!=='ready'||$('[type=submit]').disabled)return;if(citedPaper&&citedPaper!==questionPaper()){updateCitationLabel();status.textContent='题目已切换，请重新选择引用。';return;}const content=input.value.trim()||(screenshot?'请解释截图中的学科概念或页面操作。':'');if(!content)return;if(!user){status.textContent='请先登录后提问';return;}if(coachClasses.length&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:班级诊断|分析(?:一下)?(?:全班|本班|班级)(?:学情|薄弱知识点|薄弱点)|班级教学建议|给全班推荐练习|全班有哪些薄弱知识点)[？?。！!]*$/.test(content)){
+form.onsubmit=async e=>{e.preventDefault();if(controller||connection!=='ready'||$('[type=submit]').disabled)return;if(citedPaper&&citedPaper!==questionPaper()){updateCitationLabel();status.textContent='题目已切换，请重新选择引用。';return;}const content=input.value.trim()||(screenshot?'请解释截图中的学科概念或页面操作。':'');if(!content)return;if(!user){status.textContent='请先登录后提问';return;}if(teacherWorkspace&&user.role==='teacher'&&!captured&&!screenshot&&!citedPaper&&/登分|补登|漏登|上传成绩|同步成绩|学校成绩册|成绩同步|自动记分/.test(content)){openGrades(content);return;}
+if(coachClasses.length&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:班级诊断|分析(?:一下)?(?:全班|本班|班级)(?:学情|薄弱知识点|薄弱点)|班级教学建议|给全班推荐练习|全班有哪些薄弱知识点)[？?。！!]*$/.test(content)){
    input.value='';requestId=null;void showDrawer('class',input);return;
  }if(memoryButton.isConnected&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:(?:针对我的薄弱点[，,]?)?推荐(?:一下)?(?:几道|两道|一道)?(?:针对性)?(?:练习题?|题目?)|我(?:的)?(?:有哪些|有什么)?薄弱(?:知识)?点(?:有哪些|是什么|在哪)?|我该练什么|给我推荐几道题|查看我的学情|我的学情|学情记忆|我的复习建议|我(?:最近|现在)?(?:应该|该|要)?先?复习(?:什么|哪一章|哪些章节)|我(?:最近|之前)问过什么|根据我的(?:错题|学情)[，,]?我?该先?复习什么)[？?。！!]*$/.test(content)){
    input.value='';requestId=null;void showDrawer('memory',input);return;

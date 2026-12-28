@@ -1,4 +1,5 @@
-import {managedWriter,selectedClasses,collectMembers,expandedState} from '../scripts/school-gpa/merge-scope.mjs';
+import {permission,grantId,lockAccount,checkGrant} from '../scripts/school-gpa/permissions.mjs';
+import {selectedClasses,collectMembers,expandedState} from '../scripts/school-gpa/merge-scope.mjs';
 import {mergeKind,mergeKey,approvalCurrent,reviewMerge} from './school-merge-approval.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {randomUUID,createHash} from 'node:crypto';
@@ -15,7 +16,7 @@ async function handshake(path,method,secret){
  const r=await fetch(origin+path,{method,redirect:'error',signal:AbortSignal.timeout(12000),headers:secret?{Authorization:'Bearer '+secret}:{}});
  assert(r.ok,'学校授权服务暂时不可用，请稍后重试',502);return r.json();
 }
-async function prepareScope({db,teacherId,externalAuth,classrooms,roster,courseId,book,input}){
+export async function prepareScope({db,teacherId,externalAuth,classrooms,roster,courseId,book,input}){
  const work=await db.get(input.assignmentId);
  assert(work?.type==='assignment'&&work.teacherId===teacherId&&work.published&&!conflictingCourse(work),'请核对已发布作业及学科',400);
  const classes=selectedClasses(work,classrooms,input),cls=classes[0],subject=singleClassCourse(cls);
@@ -51,10 +52,11 @@ export async function schoolConnections(ctx){
  const admin=externalAuth.platformOwner(ctx.auth.signed)||(process.env.SCHOOL_GPA_MERGE_REVIEWER_IDS||'').split(',').map(id=>id.trim()).includes(user.id);
  const input=method==='POST'?await body(req,12000):{};
  if(['requests','inspect','decide'].includes(action))return reviewMerge({db,user,admin,action,method,input,res,json,checkCurrent:r=>checkApprovalScope(db,externalAuth,r)});
- if(action==='enable')assert(managedWriter(user.id),'当前教师仅开放登分预览',409);
+ const rights=permission(user.id,await db.get(grantId(user.id)));
+ if(action==='enable')assert(rights.enabled,'当前教师仅开放登分预览',409);
  if(action==='status'&&method==='GET'){
    const rows=await db.find(bindingKind,{teacherId:user.id});
-   json(res,{connected:saved?.status==='connected',username:saved?.username,enabled:managedWriter(user.id),admin,
+   json(res,{connected:saved?.status==='connected',username:saved?.username,enabled:rights.enabled,pilot:rights.pilot,admin,
      bindings:rows.map(r=>({id:r.id,title:r.config.title,courseId:r.config.courseId,status:r.status,checkedAt:r.checkedAt,result:r.result}))});return true;
  }
  if(action==='connect'&&method==='POST'){
@@ -117,6 +119,8 @@ export async function schoolConnections(ctx){
  try{
    prior=await db.get(key,client);assert(!prior||prior.teacherId===user.id,'该学校列已有负责人',409);
    const state=expandedState(prior,config);
+   assert(!prior||prior.teacherId===user.id,'学校成绩列已被占用',409);
+   assert(!prior?.config?.rule,'此作业由登分助手管理，请在助手内核对',409);
    if(prior?.state && Object.keys(prior.state).length)assert((merged||isDeepStrictEqual(prior.config.members,members))&&(prior.generation===saved.generation||(!prior.state.pending&&!prior.state.create&&prior.schoolUsername===saved.username)),'已有登分回执，需先核对连接和名单',409);
    result=await managedResult({db:client,api,book,config,state,save:async()=>{throw Error('预览不能保存学校请求');},preview:true});
  }finally{client.release();}
@@ -145,7 +149,11 @@ export async function schoolConnections(ctx){
  assert(!missing && members.length && input.fingerprint===fingerprint,'名单或成绩已变化，请重新核对预览',409);
  await db.tx(async c=>{
    await c.query('SELECT pg_advisory_xact_lock(hashtext($1))',['school-gpa:'+courseId]);
+   await lockAccount(c,user.id);
+   const grant=await checkGrant(c,user.id,db.table);
+   assert(grant.enabled&&rights.revision===grant.revision,'登分权限已变化',409);
    const current=await db.get(key,c),conn=await db.get(id,c);
+   assert(!current||current.teacherId===user.id,'学校成绩列已被占用',409);
    assert(conn?.generation===saved.generation&&(current?.revision||0)===(prior?.revision||0),'连接或配置已变化，请重新预览',409);
    let approvalVersion;
    if(merged){
@@ -157,7 +165,7 @@ export async function schoolConnections(ctx){
    const legacy=(await c.query("SELECT to_regclass('homework.school_score_sync') AS table")).rows[0].table;
    if(legacy)assert(!(await c.query("SELECT 1 FROM homework.school_score_sync WHERE config->>'courseId'=$1 LIMIT 1",[courseId])).rowCount,'该课程正使用原有成绩同步',409);
    assert(!process.env.SCHOOL_GPA_PILOT||JSON.parse(process.env.SCHOOL_GPA_PILOT).teacherId!==user.id,'该教师正使用原有同步，请先完成交接',409);
-   await db.put(bindingKind,{id:key,type:bindingKind,teacherId:user.id,config,schoolUsername:saved.username,generation:saved.generation,state:expandedState(current,config),...(merged?{approvalId,approvalVersion}:{}),status:'enabled',revision:(current?.revision||0)+1},c);
+   await db.put(bindingKind,{id:key,type:bindingKind,teacherId:user.id,grantVersion:grant.revision,config,schoolUsername:saved.username,generation:saved.generation,state:expandedState(current,config),...(merged?{approvalId,approvalVersion}:{}),status:'enabled',revision:(current?.revision||0)+1},c);
  },key);
  json(res,{ok:true});return true;
 }

@@ -1,3 +1,4 @@
+import {propose,recordReceipt} from './proposals.mjs';
 import {missingScores} from './missing.mjs';
 import {mockScores,verifyMockBook,mockDates} from './assigned-mocks.mjs';
 import assert from 'node:assert/strict';
@@ -13,13 +14,17 @@ export function column(book, id) {
     return [row.student_id,{points:r?.points==null || r.points==='' ? null : Number(r.points),comment:r?.comment ?? null}];
   }));
 }
+function itemRemoved(book,id,c){
+ const item=book.items.find(i=>i.id===id);
+ return !item||item.deleted_at||String(item.course_offered_id)!==c.courseId;
+}
 function matches(actual,expected) {
   return actual && actual.points===expected.points && actual.comment===expected.comment;
 }
 
 // Each binding owns one gradebook column. Persist a request before sending it.
 // A restarted worker verifies the original operation before scheduling another.
-export async function reconcile({source,config,state,save,api,missing,now=Date.now(),preview=false}) {
+export async function reconcile({source,config,state,save,api,missing,now=Date.now(),preview=false,intent}) {
   if(preview && (state.pending || state.create))return {status:'等待已有请求回读'};
   assert(!config.correctionsOnly || Number.isSafeInteger(config.itemId),'历史订正需要绑定学校已有项目');
   const due=source.assignment.dueAt;
@@ -54,6 +59,9 @@ export async function reconcile({source,config,state,save,api,missing,now=Date.n
   if (!state.item && !scores.length && !state.create) return {status:'等待正式成绩',held:held.length};
   const verifyMeta=item=>assert(item && (!extra.scores.length||(!item.deleted_at&&String(item.course_offered_id)===config.courseId)) && (!mock || (!item.deleted_at && String(item.course_offered_id)===config.courseId &&
     item.record_date===dates.record_date && item.due_date===dates.due_date)) && item.title===title && item.type_id===metadata.type_id && Number(item.max_points)===config.maximum && Number(item.weight)===metadata.weight,'学校列名、满分、权重或类别已变化');
+  const plan=live=>propose({config,state,scores,live,creating:!state.item,intent});
+  const describe=p=>({status:state.item?'登记预演':'将新建学校列',rows:p.rows,review:p.review,digest:p.digest,writes:p.writes.length,conflicts:p.conflicts,held:held.length});
+  if(config.rule&&state.item)assert(!itemRemoved(book,state.item,config),'登记列已移除或不属于本课程');
   if (!state.item) {
     const titleKey=value=>String(value).normalize('NFKC').toLowerCase().replace(/\b(?:topic|unit|ap classroom)\b/g,'').replace(/[^a-z0-9.\u4e00-\u9fff]+/g,'');
     const existing=book.items.filter(i=>i.title===title || ((mock||config.intakeMode==='new') && titleKey(i.title)===titleKey(title)));
@@ -61,6 +69,11 @@ export async function reconcile({source,config,state,save,api,missing,now=Date.n
       const item=book.items.find(i=>i.id===config.itemId);verifyMeta(item);state.item=item.id;
     } else {
       assert(!existing.length || state.create,'已有同名学校列，需按 ID 核对后绑定');
+      if(config.rule){
+        const first=plan({});
+        if(preview)return describe(first);
+        if(!first.writes.length&&!state.create)return {status:'待教师确认',review:first.review,held:held.length};
+      }
       if (preview) return {status:'将新建学校列',eligible:scores.length,held:held.length};
       if (!state.create) {
         state.config={...config,title};
@@ -82,6 +95,7 @@ export async function reconcile({source,config,state,save,api,missing,now=Date.n
   }
   const item=book.items.find(i=>i.id===state.item);
   verifyMeta(item);
+  if(config.rule)assert(!itemRemoved(book,state.item,config),'请核对学校列归属');
   const live=column(book,state.item);
   state.cells ||= {};
   if (config.correctionsOnly && !state.recoveryBaseline) {
@@ -96,6 +110,7 @@ export async function reconcile({source,config,state,save,api,missing,now=Date.n
   }
   const approve=async pending=>{
     for (const r of pending.body.records) state.cells[r.student_id]={points:r.points,comment:pending.before[r.student_id].comment};
+    if(config.rule)recordReceipt(state,pending);
     state.lastVerifiedAt=new Date().toISOString();
     delete state.pending; delete state.conflict;
     await save(state);
@@ -103,13 +118,21 @@ export async function reconcile({source,config,state,save,api,missing,now=Date.n
   if (state.pending) {
     const pending=state.pending;
     const reached=pending.body.records.every(r=>matches(live[r.student_id],{...pending.before[r.student_id],points:r.points}));
-    if (reached && !preview) {await approve(pending);return {status:'已回读未决写入',verified:pending.body.records.length};}
+    if (reached && !preview) {
+      if(config.rule){
+        const expected=structuredClone(pending.before);
+        for(const r of pending.body.records)expected[r.student_id].points=r.points;
+        assert(isDeepStrictEqual(live,expected),'未决请求回读发现冲突');
+      }
+      await approve(pending);return {status:'已回读未决写入',verified:pending.body.records.length};}
     assert(!preview && now-pending.at<86400000 && item.etag===pending.body.etag &&
       pending.body.records.every(r=>matches(live[r.student_id],pending.before[r.student_id])),'待确认请求与学校现值不一致');
   }
-  const writes=[];
-  let conflicts=0;
-  for (const r of scores) {
+  const proposed=config.rule?plan(live):null;
+  if(proposed&&preview)return describe(proposed);
+  const writes=proposed?.writes||[];
+  let conflicts=proposed?.conflicts||0;
+  if(!proposed)for (const r of scores) {
     const actual=live[r.student_id], prior=state.cells[r.student_id];
     if(r.missing){
       // Only fill pristine blanks. A cleared grade or an annotated cell is manual.
@@ -128,10 +151,10 @@ export async function reconcile({source,config,state,save,api,missing,now=Date.n
     const wanted=new Map(writes.map(r=>[r.student_id,r.points]));
     assert(state.pending.body.records.every(r=>wanted.get(r.student_id)===r.points),'未决请求的正式成绩已发生变化，需核对');
   }
-  const progress=mock?{...watch,active,complete:!active&&!held.length&&!conflicts}:{};
+  const progress=proposed?{review:proposed.review}:mock?{...watch,active,complete:!active&&!held.length&&!conflicts}:{};
   if (preview || (!writes.length && !state.pending)) return {...progress,status:preview?'预览':'已核对',eligible:scores.length,writes:writes.length,conflicts,held:held.length};
   assert(writes.length<=200,'单批超过学校接口限制');
-  const pending=state.pending || {body:{etag:item.etag,request_id:randomUUID(),records:writes},before:live,at:now};
+  const pending=state.pending || {...(config.rule?{op:intent?.op||'auto'}:{}),body:{etag:item.etag,request_id:randomUUID(),records:writes},before:live,at:now};
   if (!state.pending) {state.pending=pending;await save(state);}
   try {await api.put(item.id,pending.body);}
   catch(e) {

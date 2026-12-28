@@ -146,6 +146,10 @@ await run(async()=>{
    render($('personal'),r.students);return;
  }
  ctx=await api('course-reports/context');
+ if(new URLSearchParams(location.search).get('grade')==='1'){
+   const {mountGrades}=await import('./grades.js?v=1228');
+   await mountGrades({api,ctx,me,select});return;
+ }
  const {setupReviews}=await import('./reviews.js');await setupReviews({api,run,select});
  for(const f of [form,binding])select(f.elements.classId,ctx.classes,c=>c.term+' · '+c.name);
  select($('rooms'),ctx.rooms,r=>r.term+' · '+r.name);$('adviser').hidden=!ctx.rooms.length;
