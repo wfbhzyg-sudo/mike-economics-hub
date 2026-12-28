@@ -1086,7 +1086,7 @@ async function reviewPage(id,source,opening=null,rosterRoute='') {
   const queueRoute=Object.hasOwn(deskQueueLabels,deskQueue)?'reviews/queue/'+deskQueue:null;
   const renderId = state.routeVersion;
   const focused=source?.startsWith('item-')||Boolean(rosterRoute);
-  const [{submission:s,queue:focusedQueue,initialFeedback},pending]=await Promise.all([
+  const [{submission:s,queue:focusedQueue,initialFeedback,reviewTemplate},pending]=await Promise.all([
     opening || api('submissions/'+encodeURIComponent(id)+(focused?'?view=review-focus':'')),queueRoute?api('desk-task/'+deskQueue):null
   ]);
   if(renderId!==state.routeVersion)return;
@@ -1157,27 +1157,68 @@ async function reviewPage(id,source,opening=null,rosterRoute='') {
   }
   // Original question slices fetch their images directly. Metadata is only needed for student uploads.
   // Inline FRQ feedback carries its own versioned file manifest; other question types use the gallery.
-  const reviewFiles=s.rubricSnapshot.length && s.rubricSnapshot.every(q=>q.type==='short') ? [] :
-    [...new Set([...s.files,...Object.values(s.responses||{}).flatMap(r=>r?.files||[])])];
+  const galleryFiles=item=>item.rubricSnapshot.length&&item.rubricSnapshot.every(q=>q.type==='short')?[]:
+    [...new Set([...(item.files||[]),...Object.values(item.responses||{}).flatMap(r=>r?.files||[])])];
+  const reviewFiles=galleryFiles(s);
   const [{mountReviewStudio}]=await Promise.all([import('./review-studio.js'),metadata(reviewFiles)]);
   if (renderId !== state.routeVersion) return;
   let queue=pending?.submissions||focusedQueue||state.submissions.filter(q=>q.assignmentId===s.assignmentId&&(q.status==='needs_review'||q.id===s.id));
-  if(rosterRoute){
+  function inRoster(queue,id){
+    if(!rosterRoute)return queue;
     const rosterId=decodeURIComponent(rosterRoute.split('/')[1]);
     const memory=viewMemory(state.user.id+':roster:'+rosterId);
     const visible=new Set(memory.get('reviewRoute','')===rosterRoute?memory.get('reviewIds',[]):[]);
-    queue=queue.filter(row=>row.id===id||visible.has(row.id));
+    return queue.filter(row=>row.id===id||visible.has(row.id));
   }
+  queue=inRoster(queue,id);
   const guideQueue=embedded&&embeddedContext.guideClassId?'reviews/class/'+encodeURIComponent(embeddedContext.guideClassId):'';
-  const reviewGo=route=>{
+  const reviewRoute=route=>{
     if(route.startsWith('review/')){
       if(rosterRoute)route+='/roster/'+rosterRoute.slice('overview/'.length);
       else if(guideQueue)route+='/class/'+encodeURIComponent(embeddedContext.guideClassId);
       else if(queueRoute)route+='/from-'+deskQueue;
     }
-    go(route);
+    return route;
   };
-  state.viewCleanup=mountReviewStudio(main,{csrf:state.csrf,initialFeedback,initialQuestion:source?.startsWith('item-')?source.slice(5):undefined,returnToQueue:Boolean(guideQueue||rosterRoute||deskHome&&queueRoute),backRoute:guideQueue||rosterRoute||queueRoute|| (state.reviewReturn?.assignmentId===s.assignmentId?state.reviewReturn.route:state.gradeReturn?.submissionId===id?state.gradeReturn.route:'reviews'),submission:s,title:a?.title||'作业复核',name,files:reviewFiles.map(id=>state.files.get(id)).filter(Boolean),userId:state.user.id,queue,api,put,post,go:reviewGo,toast,reload:()=>render(false)});
+  const reviewGo=route=>go(reviewRoute(route));
+  const owner=state.user.id,scope=embedded&&embeddedContext.reviewScope;
+  // Keep the existing review route alive until the destination has been authorized.
+  // A different paper, role, or queue still uses the normal route lifecycle.
+  async function loadStudent(target,question){
+    const from=location.hash;
+    const query=new URLSearchParams({view:'review-focus',feedback:question});
+    if(reviewTemplate)query.set('template',reviewTemplate);
+    if(scope)query.set('class',scope);
+    const [detail,group]=await Promise.all([
+      api('submissions/'+encodeURIComponent(target)+'?'+query),
+      guideQueue?api('guide-reviews/'+encodeURIComponent(embeddedContext.guideClassId)):null
+    ]);
+    const item=detail.submission;
+    if(item?.id!==target||!detail.queue)throw Error('请重新打开批阅名单');
+    if(item.assignmentId!==s.assignmentId||item.version!==s.version)return null;
+    if(detail.templateHit){
+      if(!reviewTemplate||detail.reviewTemplate!==reviewTemplate)return null;
+      item.rubricSnapshot=s.rubricSnapshot;
+      item.assignment=s.assignment;
+    }else if(reviewTemplate||JSON.stringify(item.rubricSnapshot)!==JSON.stringify(s.rubricSnapshot))return null;
+    if(usesTotalOnlyEditor(item.assignment||a,item))return null;
+    const list=inRoster(group?.submissions||detail.queue,target);
+    if(!list.some(q=>q.id===target))throw Error('这份作答已移出批阅名单');
+    const fileIds=galleryFiles(item);
+    await metadata(fileIds);
+    const route=reviewRoute('review/'+encodeURIComponent(target));
+    return {submission:item,queue:list,initialFeedback:detail.initialFeedback,name:item.studentName||'学生',
+      files:fileIds.map(id=>state.files.get(id)).filter(Boolean),
+      commit(){
+        if(renderId!==state.routeVersion||location.hash!==from||state.user?.id!==owner)return false;
+        const hash='#'+(embedded?'work/':'')+route;
+        history.pushState(null,'',hash);
+        if(embedded){embeddedRoute=route;embeddedContext.onReviewPath?.(hash);}
+        document.dispatchEvent(new Event('homework:saved'));
+        return true;
+      }};
+  }
+  state.viewCleanup=mountReviewStudio(main,{loadStudent:queueRoute?null:loadStudent,csrf:state.csrf,initialFeedback,initialQuestion:source?.startsWith('item-')?source.slice(5):undefined,returnToQueue:Boolean(guideQueue||rosterRoute||deskHome&&queueRoute),backRoute:guideQueue||rosterRoute||queueRoute|| (state.reviewReturn?.assignmentId===s.assignmentId?state.reviewReturn.route:state.gradeReturn?.submissionId===id?state.gradeReturn.route:'reviews'),submission:s,title:a?.title||'作业复核',name,files:reviewFiles.map(id=>state.files.get(id)).filter(Boolean),userId:state.user.id,queue,api,put,post,go:reviewGo,toast,reload:()=>render(false)});
 }
 
 async function devicePage() {

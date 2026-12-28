@@ -496,9 +496,21 @@ try {
     assert(focused.initialFeedback.data.documents.answer.files.every(f=>f.size>0));
     assert(focused.queue.some(row=>row.id===submission.id));
   });
+  const reuse='&template='+focused.reviewTemplate;
+  const compact=await teacher.request(focusedPath+encodeURIComponent(cls.id)+reuse);
+  const fresh=await teacher.request(focusedPath+encodeURIComponent(cls.id)+'&template=outdated');
+  check('review template only elides unchanged rubric and assignment, never student evidence',()=>{
+    assert.match(focused.reviewTemplate,/^[a-f0-9]{64}$/);
+    assert(compact.templateHit&&!compact.submission.rubricSnapshot&&!compact.submission.assignment);
+    assert.deepEqual(compact.initialFeedback,focused.initialFeedback);
+    assert.deepEqual(compact.submission.responses,focused.submission.responses);
+    assert(!fresh.templateHit&&fresh.submission.assignment);
+    assert.deepEqual(fresh.submission.rubricSnapshot,focused.submission.rubricSnapshot);
+  });
+  await teacher.request(focusedPath+encodeURIComponent(other.id)+reuse,'GET',undefined,404);
   await teacher.request(focusedPath+encodeURIComponent(other.id),'GET',undefined,404);
   const self=await student.request(focusedPath+encodeURIComponent(cls.id));
-  assert(!self.initialFeedback && !self.queue);
+  assert(!self.initialFeedback && !self.queue && !self.reviewTemplate);
   const queuedStatus=await student.request('submissions/'+submission.id+'/status');
   check('poll status is small, stable and contains no answers or unpublished grades',()=>{
     assert.deepEqual(Object.keys(queuedStatus).sort(),['id','revision','status']);

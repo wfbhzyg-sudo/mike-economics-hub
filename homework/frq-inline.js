@@ -41,10 +41,49 @@ export function createPinDraft({data,backup,write,journal,notify,delay=500}){
 }
 
 export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,api,onChange=()=>{}}){
-  const pending=new Map((s.feedbackDrafts||[]).map(ref=>[ref.id,ref]));
-  const drafts=new Map(),loads=new Map(),questions=(s.rubricSnapshot||[]).filter(q=>q.type==='short');
-  const prefix='hw-frq-draft:'+userId+':'+s.id+':';
-  const panes=new Map();
+  let pending=new Map((s.feedbackDrafts||[]).map(ref=>[ref.id,ref]));
+  let drafts=new Map(),loads=new Map(),questions=(s.rubricSnapshot||[]).filter(q=>q.type==='short');
+  let prefix='hw-frq-draft:'+userId+':'+s.id+':';
+  const panes=new Map(),images=new Map();
+  let warmTimer,prepared;
+  // Keep a small number of original images, never student attachments.
+  function originalImage(file,priority='auto'){
+    if(images.has(file.id))return images.get(file.id);
+    if(images.size>=4)images.delete(images.keys().next().value);
+    const image=new Image();
+    image.decoding='async';image.draggable=false;image.alt='原题附件';image.fetchPriority=priority;
+    const ready=new Promise((resolve,reject)=>{
+      image.onload=()=>resolve(image);
+      image.onerror=()=>{
+        if(images.get(file.id)===ready)images.delete(file.id);
+        reject(Error('图片暂未加载，请重试'));
+      };
+    });
+    images.set(file.id,ready);
+    image.src='/api/homework/files/'+encodeURIComponent(file.id);
+    return ready;
+  }
+  function warmNext(){
+    clearTimeout(warmTimer);
+    const next=questions[questions.findIndex(q=>String(q.id)===current)+1];
+    if(!next||!host.closest('.review-studio'))return;
+    const token=serial;
+    warmTimer=setTimeout(async()=>{
+      const connection=navigator.connection;
+      if(closed||token!==serial||document.hidden||connection?.saveData||['slow-2g','2g','3g'].includes(connection?.effectiveType))return;
+      try{
+        const id=String(next.id);
+        if(drafts.has(id)||loads.has(id))return;
+        // Warming is read-only. Do not recover, save or mark a draft as seen.
+        const request=api('submissions/'+encodeURIComponent(s.id)+'/frq-feedback/'+encodeURIComponent(id));
+        prepared={id,request};
+        const data=await request;
+        if(closed||token!==serial)return;
+        const file=data.documents.question?.files?.[0];
+        if(file?.mime?.startsWith('image/')&&file.size>0&&file.size<=1024*1024)await originalImage(file,'low');
+      }catch{if(token===serial)prepared=null;}
+    },400);
+  }
   let preferGuide=false,current=null,mode='view',selected='',removed=null,serial=0,closed=false,locked=false;
   host.classList.add('frq-feedback','frq-inline');
   host.innerHTML='<div class="fa-tools"><div role="group" aria-label="批注工具"><button type="button" data-mode="view">浏览</button><button type="button" data-mode="good">✓ 正确</button><button type="button" data-mode="bad">× 有误</button></div></div><div class="fi-compare"></div><div class="fi-notes"><select aria-label="本题批注"></select><textarea aria-label="本处评语" maxlength="600" rows="1" placeholder="写评语（可选）" hidden></textarea><button type="button" data-remove hidden>移除</button><button type="button" data-undo hidden>撤销移除</button><span role="status"></span><button type="button" data-retry hidden>重试</button><button type="button" data-resolve hidden>载入服务器草稿</button></div>';
@@ -71,15 +110,19 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
     if(drafts.has(id))return drafts.get(id);
     if(loads.has(id))return loads.get(id);
     const url='submissions/'+encodeURIComponent(s.id)+'/frq-feedback/'+encodeURIComponent(id);
+    const batch=drafts,inflight=loads,key=prefix+id;
+    const warmed=prepared?.id===id?prepared.request:null;
+    if(warmed)prepared=null;
     const promise=(async()=>{
       const data=initialFeedback?.submissionId===s.id && initialFeedback.question===id
-        ? initialFeedback.data : await api(url);
+        ? initialFeedback.data : await (warmed||api(url));
+      if(closed||batch!==drafts)throw Error('已切换作答');
       if(initialFeedback?.question===id)initialFeedback=null;
       const d=createPinDraft({data,backup:readBackup(id),write:body=>api(url,{method:'PUT',body}),
-        journal:value=>{try{if(value)sessionStorage.setItem(prefix+id,JSON.stringify(value));else sessionStorage.removeItem(prefix+id);}catch{}},
-        notify:()=>signal(id,data,d)});
+        journal:value=>{try{if(value)sessionStorage.setItem(key,JSON.stringify(value));else sessionStorage.removeItem(key);}catch{}},
+        notify:()=>{if(batch===drafts)signal(id,data,d);}});
       const value={data,draft:d};drafts.set(id,value);signal(id,data,d);return value;
-    })().finally(()=>loads.delete(id));
+    })().finally(()=>inflight.delete(id));
     loads.set(id,promise);return promise;
   }
   function updateStatus(){
@@ -99,14 +142,16 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
     for(const pane of panes.values()){pane.textMarker?.repaint();pane.fileMarker?.repaint();}
     updateStatus();
   }
-  function clearGallery(){
-    for(const pane of panes.values()){
+  function clearGallery(keepQuestion=false){
+    for(const [source,pane] of panes){
+      if(keepQuestion&&source==='question')continue;
       pane.reference?.exitFullscreen();
       pane.gallery?.exitFullscreen();
       pane.textMarker?.clearPage();pane.fileMarker?.clearPage();pane.gallery?.destroy();pane.reference?.destroy();
+      pane.section.querySelectorAll('audio').forEach(el=>el.pause());
+      pane.section.remove();
+      panes.delete(source);
     }
-    panes.clear();
-    $('.fi-compare').replaceChildren();
   }
   function attachReference(section,pane){
     const id=current;
@@ -156,6 +201,7 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
   }
   function showDocuments(data){
     for(const source of ['question','answer']){
+      if(source==='question'&&panes.has(source))continue;
       const whole=source==='answer' && s.rubricSnapshot.length>1 && !Object.keys(s.responses||{}).length && !Object.keys(s.choices||{}).length;
       const doc=data.documents[source],title=source==='question'?'原题':whole?'学生作答 · 整卷':'学生作答';
 
@@ -163,7 +209,7 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
       section.className='fi-document';section.dataset.documentSource=source;section.setAttribute('aria-label',title);
       const heading=document.createElement('h3');heading.textContent=title;section.append(heading);
       $('.fi-compare').append(section);
-      const pane={};panes.set(source,pane);
+      const pane={section,doc};panes.set(source,pane);
       const task=questions.find(q=>String(q.id)===current)?.languageTask;
       if(source==='question'&&task?.track){
         const prompt=document.createElement('audio');
@@ -214,12 +260,13 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
       if(doc.files.length){
         const g=document.createElement('div');g.className='rv-gallery';section.append(g);
         pane.fileMarker=makeMarker(source);
-        pane.gallery=mountReviewGallery(g,{files:doc.files,label:title+'附件',marker:pane.fileMarker,
+        pane.gallery=mountReviewGallery(g,{files:doc.files,label:title+'附件',marker:pane.fileMarker,imageLoader:source==='question'?originalImage:null,
           fullscreen:!!host.closest('.review-studio'),storageKey:'frq-reader:'+s.id+':'+current+':'+data.version+':'+source+':files'});
         if(doc.start?.fileId)pane.gallery.showKey(doc.start.fileId+':'+doc.start.page);
       }
     }
-    attachReference($('[data-document-source=question]'),panes.get('question'));
+    const pane=panes.get('question');
+    if(!pane.switchView)attachReference(pane.section,pane);
   }
   async function choose(id,jump){
     selected=id;const m=draft()?.pins.find(p=>p.id===id);
@@ -227,18 +274,32 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
       const pane=panes.get(m.source),question=current;
       pane?.switchView?.(false);
       if(m.fileId)await pane?.gallery?.showKey(m.fileId+':'+m.page);
-      if(selected!==id||current!==question)return;
+      if(closed||selected!==id||current!==question||pane!==panes.get(m.source))return;
       (m.fileId?pane?.fileMarker:pane?.textMarker)?.reveal(id);
     }
     render();
   }
   const flushOne=()=>{const d=draft();if(d)void d.flush().catch(()=>{});};
-  async function show(id){
+  // The studio only calls this after all writes for the previous student settle.
+  function replaceStudent(submission,first,id){
+    const keep=id!=null&&current===String(id)&&first?.submissionId===submission.id&&
+      first.question===current&&s.assignmentId===submission.assignmentId&&s.version===submission.version&&
+      !questions.find(q=>String(q.id)===current)?.languageTask&&
+      equal(panes.get('question')?.doc,first.data.documents.question);
+    clearTimeout(warmTimer);
+    serial++;prepared=null;current=null;selected='';removed=null;input.value='';
+    s=submission;initialFeedback=first;
+    prefix='hw-frq-draft:'+userId+':'+s.id+':';
+    pending=new Map((s.feedbackDrafts||[]).map(ref=>[ref.id,ref]));
+    drafts=new Map();loads=new Map();hadChanges=pending.size>0;
+    void show(id,keep);
+  }
+  async function show(id,keepQuestion=false){
     id=id==null?null:String(id);if(id===current&&entry())return;
-    flushOne();const token=++serial;clearGallery();current=id;selected='';removed=null;mode='view';status.textContent='';$('[data-retry]').hidden=true;$('[data-resolve]').hidden=true;host.hidden=!id;render();
+    flushOne();const token=++serial;clearGallery(keepQuestion);current=id;selected='';removed=null;if(!keepQuestion)mode='view';status.textContent='';$('[data-retry]').hidden=true;$('[data-resolve]').hidden=true;host.hidden=!id;render();
     if(!id)return;
     status.textContent='正在读取批注…';
-    try{const e=await fetchEntry(id);if(token!==serial||closed)return;showDocuments(e.data);render();}
+    try{const e=await fetchEntry(id);if(token!==serial||closed)return;showDocuments(e.data);render();warmNext();}
     catch(e){if(token===serial&&!closed){status.textContent=e.message;$('[data-retry]').hidden=false;}}
   }
   picker.onchange=()=>void choose(picker.value,true);
@@ -252,11 +313,12 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
     const id=current,local=entry();if(!local)return;
     const url='submissions/'+encodeURIComponent(s.id)+'/frq-feedback/'+encodeURIComponent(id);
     try{
-      const remote=await api(url);if(current!==id||closed)return;
+      const remote=await api(url);if(current!==id||closed||local!==entry())return;
       const format=marks=>marks.map((m,i)=>(i+1)+'. '+(m.kind==='good'?'✓':'×')+' '+(m.source==='answer'?'作答':'原题')+' '+(m.comment||'')).join('\n')||'暂无批注';
       const choice=await compareDrafts({title:'多设备批注版本冲突',local:format(local.draft.pins),remote:(remote.savedAt?new Date(remote.savedAt).toLocaleString()+'\n':'')+format(remote.marks),allowLocal:remote.version===local.data.version});
-      if(!choice||closed||current!==id)return;
+      if(!choice||closed||current!==id||local!==entry())return;
       if(choice==='local')await api(url,{method:'PUT',body:{action:'save',version:remote.version,revision:remote.revision,pins:local.draft.pins,mutation:crypto.randomUUID()}});
+      if(closed||local!==entry())return;
       try{sessionStorage.removeItem(prefix+id);}catch{}
       drafts.delete(id);current=null;await show(id);
     }catch(e){status.textContent='草稿仍保留 · '+e.message;}
@@ -270,6 +332,6 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
   }
   const online=()=>void flush().catch(()=>{});window.addEventListener('online',online);
   const unload=e=>{if(dirty()){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',unload);
-  return {show,flush,dirty,hasChanges:()=>dirty()||pending.size>0,lock(v){locked=v;host.inert=v;},
-    destroy(){closed=true;serial++;clearGallery();window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);for(const e of drafts.values())void e.draft.flush().catch(()=>{});}};
+  return {show,replaceStudent,flush,dirty,hasChanges:()=>dirty()||pending.size>0,lock(v){locked=v;host.inert=v;},
+    destroy(){closed=true;serial++;clearTimeout(warmTimer);images.clear();clearGallery();window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);for(const e of drafts.values())void e.draft.flush().catch(()=>{});}};
 }

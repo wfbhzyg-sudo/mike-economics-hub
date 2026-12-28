@@ -513,7 +513,7 @@ async function work(route='assignments',admin=false,lesson=null){
  const guideClass=focus && !guideClassId && state.lastHash==='#guide' && classId ? '&class='+encodeURIComponent(classId) : '';
  const initialData=route==='assignments' ? teacherAssignmentCards(hw) : route==='reviews' ? hw(guideClassId?'guide-reviews/'+encodeURIComponent(guideClassId):state.guideReturn?.key==='#work/reviews'?'guide-reviews':'submissions?view=review-inbox')
    : roster ? hw('assignments/'+roster[1]+'/roster?questionScores=1&view=overview')
-   : focus&&guideClassId ? Promise.all([hw('submissions/'+focus[1]+'?view=review-focus'),hw('guide-reviews/'+encodeURIComponent(guideClassId))]).then(([detail,queue])=>{
+   : focus&&guideClassId ? Promise.all([hw('submissions/'+focus[1]+'?view=review-focus&feedback='),hw('guide-reviews/'+encodeURIComponent(guideClassId))]).then(([detail,queue])=>{
        if(!queue.submissions.some(s=>s.id===detail.submission.id))throw Error('这份作答已移出本班待办');
        return {...detail,queue:queue.submissions};
      })
@@ -525,7 +525,10 @@ async function work(route='assignments',admin=false,lesson=null){
  if(route.startsWith('library'))surface.querySelector('#homework-main').innerHTML='<div class="ui-loading-skeleton" role="status">正在打开课程资料…</div>';
  const fromGuide=Boolean(state.guideReturn)&&(!state.lastHash||state.lastHash==='#guide');
  const historyClassId=route==='reviews/published'&&(fromGuide||state.lastHash.startsWith('#work/reviews/class/'))?classId:'';
- await homework.mountTeacherHomework(route,{lesson,classId,guideClassId,historyClassId,guideClassName:opening?.className,classCourse:state.meta&&classId?singleClassCourse(classroom()):'',opening,placeClassControl,returnToGuide:fromGuide,session:session.then(result=>{if(result.error)throw result.error;return result.value;})});
+ await homework.mountTeacherHomework(route,{lesson,classId,guideClassId,historyClassId,
+   reviewScope:guideClass?classId:'',
+   onReviewPath:hash=>{if(version===state.version)state.lastHash=hash;},
+   guideClassName:opening?.className,classCourse:state.meta&&classId?singleClassCourse(classroom()):'',opening,placeClassControl,returnToGuide:fromGuide,session:session.then(result=>{if(result.error)throw result.error;return result.value;})});
 }
 async function analytics(initialTab,initialStudent){
  const version=state.version;

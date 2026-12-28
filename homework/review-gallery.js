@@ -2,7 +2,7 @@ import {escapeHTML as escape} from './search-text.js';
 import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {openAttachmentPDF} from './pdf-reader.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function mountReviewGallery(root,{files=[],selectedPages=null,text='',storageKey='',initialFileId='',label='学生作答',fullscreen=true,fitContent=false,marker=null}={}) {
+export function mountReviewGallery(root,{files=[],selectedPages=null,text='',storageKey='',initialFileId='',label='学生作答',fullscreen=true,fitContent=false,marker=null,imageLoader=null}={}) {
   root.setAttribute('aria-label',label);
   const pages=files.flatMap(f=>{
     const count=f.mime==='application/pdf'?Math.max(1,f.pages||1):1;
@@ -48,7 +48,7 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
     clearTimeout(renderTimer);renderTimer=setTimeout(()=>void renderPDF(),80);
   }
   function setZoom(value,point){changeView(()=>{zoom=clamp(value,.5,4);},point);}
-  async function imageFor(p,priority='auto'){if(!images.has(p.file.id)){const img=new Image();img.decoding='async';img.fetchPriority=priority;img.draggable=false;img.alt=label;const ready=new Promise((resolve,reject)=>{img.onload=()=>resolve(img);img.onerror=()=>{images.delete(p.file.id);reject(Error('图片暂未加载，请重试'));};});img.src=sourceUrl(p);images.set(p.file.id,ready);}return images.get(p.file.id);}
+  async function imageFor(p,priority='auto'){if(imageLoader)return imageLoader(p.file,priority);if(!images.has(p.file.id)){const img=new Image();img.decoding='async';img.fetchPriority=priority;img.draggable=false;img.alt=label;const ready=new Promise((resolve,reject)=>{img.onload=()=>resolve(img);img.onerror=()=>{images.delete(p.file.id);reject(Error('图片暂未加载，请重试'));};});img.src=sourceUrl(p);images.set(p.file.id,ready);}return images.get(p.file.id);}
   async function pdfFor(p){
     const id=p.file.id;
     let opening=docs.get(id);
