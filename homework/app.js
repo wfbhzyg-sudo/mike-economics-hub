@@ -1390,7 +1390,8 @@ async function render(scroll = true, opening=null, lesson=null) {
   try {
     // Run the authorized inbox read alongside the lazy route module, never on books or history.
     const inbox=route==='mistakes'&&!teacher&&!id?readMistakes(state.user,api):undefined;
-    const readAttempt = embedded || teacher ? api : answerReader(api, route, id, questionId,
+    // An outgoing autosave is a read barrier, even on a rapid back/forward.
+    const readAttempt = embedded || teacher || state.studentExitSave ? api : answerReader(api, route, id, questionId,
       () => version === state.routeVersion && state.user && navigator.onLine && !document.hidden);
     const [tools,routeData,mocks,initialMistakes]=await Promise.all([
       routeTools(route),refresh(rawRoute,version,opening),mockList,inbox
