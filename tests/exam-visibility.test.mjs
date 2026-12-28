@@ -48,3 +48,30 @@ test('suspended timers, duplicate visibility events and cached navigation preser
   assert.equal(covers.at(-1),false);
   assert.equal(strikes.length,2);
 });
+
+test('return duration includes time after the warning and never creates a second strike',t=>{
+  const doc=globalThis.document=new EventTarget();
+  const win=globalThis.window=new EventTarget();
+  let ms=0;
+  t.mock.method(performance,'now',()=>ms);
+  t.mock.timers.enable({apis:['setTimeout']});
+  const strikes=[],returns=[];
+  const dispose=watchExamVisibility((...x)=>strikes.push(x),()=>{},(...x)=>returns.push(x));
+  t.after(()=>{dispose();delete globalThis.document;delete globalThis.window});
+  const show=state=>{doc.visibilityState=state;doc.dispatchEvent(new Event('visibilitychange'))};
+  for(const signal of ['blur','scroll','resize','fullscreenchange','orientationchange']){
+    win.dispatchEvent(new Event(signal));doc.dispatchEvent(new Event(signal));
+  }
+  for(let i=0;i<5;i++){show('hidden');ms+=900;show('visible');}
+  assert.deepEqual(strikes,[]);
+  assert.deepEqual(returns,Array(5).fill([900,false]));
+  show('hidden');ms+=1500;t.mock.timers.tick(1500);
+  show('hidden');ms+=28500;show('visible');show('visible');
+  assert.deepEqual(strikes,[[1500,false]]);
+  assert.deepEqual(returns.at(-1),[30000,true]);
+  show('hidden');ms+=30000;show('visible');
+  assert.deepEqual(strikes,[[1500,false],[30000,true]]);
+  assert.deepEqual(returns.at(-1),[30000,false]);
+  show('hidden');ms+=800;win.dispatchEvent(new Event('pagehide'));show('visible');
+  assert.equal(returns.length,7);
+});

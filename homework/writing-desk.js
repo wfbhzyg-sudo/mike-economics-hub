@@ -190,7 +190,9 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
           </button>
       <div class="nb-side-actions">
         ${pageControlsHtml}
+        <button type="button" class="nb-quick-zoom" data-quick-zoom="out" aria-label="缩小答题纸">−</button>
         <button type="button" class="nb-zoom-btn" data-zoom-trigger aria-label="画布缩放设置" aria-expanded="false" title="缩放画布或全页预览（也支持双指捏合缩放）">100%</button>
+        <button type="button" class="nb-quick-zoom" data-quick-zoom="in" aria-label="放大答题纸">+</button>
       </div>
     </div>
     <div class="nb-popover" hidden role="dialog" aria-label="工具样式设置"></div>
@@ -726,6 +728,11 @@ export function mountNotabilityDesk({ root, sheet, prefs, hasPages = true, getSt
   });
 
   toolbar.querySelector('.nb-pill-shell').addEventListener('click', event => {
+    const step=event.target.closest('[data-quick-zoom]')?.dataset.quickZoom;
+    if(step){
+      if(step==='in')actions.zoomIn?.();else actions.zoomOut?.();
+      return;
+    }
     const directPop = event.target.closest('[data-open-popover]');
     const toolBtn = event.target.closest('[data-nb-tool]');
     const palmBtn = event.target.closest('[data-palm-toggle]');

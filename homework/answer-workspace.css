@@ -1437,3 +1437,39 @@ html body:not(.frq-expanded) #main #frqBar .uw-request[data-sent=true]{color:#23
 #mcq-back{background:none !important;border:0 !important;box-shadow:none !important;color:#214661 !important}
 .uw-choice-card .mcq-letters .answer-pair button{display:flex;align-items:center !important}
 }
+
+/* Keep scroll chaining local to an exam, without suppressing page zoom. */
+body[data-uw-mode="exam"] .uw-shell :is(.question-paper,.uw-stem-pane,.uw-choice-desk,.mcq-letters,.uw-answer-pane,.uw-frq-desk,.nb-viewport) {
+  overscroll-behavior: none;
+}
+@media (any-pointer:coarse) {
+  html body[data-uw-mode="exam"][data-mcq-active="true"] .uw-shell .mcq-session-status > .sp-fullscreen-btn,
+  html body[data-uw-mode="exam"] .sp-proctor-dialog footer button {min-height:44px!important}
+}
+@media (max-width:700px) {
+  html body[data-uw-mode="exam"][data-mcq-active=true] .uw-shell > .uw-header:has(.mcq-session-status [data-exit]){
+    grid-template-columns:auto minmax(0,1fr) auto auto!important;
+    grid-template-areas:"title title save save" "pill full timer exit";
+    column-gap:4px!important;
+  }
+  html body[data-uw-mode="exam"][data-mcq-active=true] .uw-shell > .uw-header > h1 {grid-area:title}
+  html body[data-uw-mode="exam"][data-mcq-active=true] .uw-shell .mcq-session-status {display:contents!important}
+  html body[data-uw-mode="exam"] .mcq-session-status [data-save] {grid-area:save;justify-self:end;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  html body[data-uw-mode="exam"] .mcq-session-status [data-timer] {grid-area:timer}
+  html body[data-uw-mode="exam"] .mcq-session-status [data-exit] {grid-area:exit}
+  html body[data-uw-mode="exam"] .mcq-session-status [data-lock-fullscreen] {grid-area:full;justify-self:start;white-space:nowrap}
+  html body[data-uw-mode="exam"] .mcq-session-status [data-proctor-pill] {grid-area:pill}
+  html body[data-uw-mode="exam"] .mcq-session-status :is([data-retry-save],[data-retry-submit]) {grid-column:1/-1;min-height:44px}
+}
+@media(max-width:360px){
+  html body[data-uw-mode="exam"] .mcq-session-status [data-proctor-pill] svg {display:none}
+}
+/* Confirmation stays reachable above the iPad home indicator in both orientations. */
+html body[data-uw-mode="exam"] dialog.sp-dialog.sp-proctor-dialog[open] {
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;height:fit-content;
+  width:min(428px,calc(100vw - 28px));max-height:calc(100dvh - 32px);
+  border-radius:16px;overflow-y:auto;overscroll-behavior:contain;padding:0;
+}
+html body[data-uw-mode="exam"] .sp-proctor-dialog > .sp-submit-body {padding:16px 18px 12px}
+html body[data-uw-mode="exam"] .sp-proctor-dialog > footer {padding:4px 18px 18px}
+html body[data-uw-mode="exam"] .sp-proctor-dialog > footer button {width:100%;min-height:44px}

@@ -1990,3 +1990,33 @@ legend {
   .assignment-detail .assignment-detail-table td:empty {display:none}
   .assignment-detail .assignment-detail-table td::before {content:attr(data-label);color:var(--ui-muted);min-width:6em}
 }
+
+.mock-records .monitor-progress {display:block;margin-top:4px;color:var(--ui-muted)}
+.mock-records .monitor-clear {color:var(--ui-muted);font-size:.86rem}
+.mock-records .assignment-detail-table button.monitor-view {
+  display:inline-grid;gap:2px;min-height:44px;max-width:100%;height:auto;
+  padding:6px 9px;text-align:start;border:1px solid #bedad4;border-radius:10px;
+  color:#174f48;background:#f1faf7;font-size:.82rem;line-height:1.45;
+  white-space:normal;font-variant-numeric:tabular-nums;
+}
+.mock-records .monitor-view strong {color:#904616}
+.mock-records .monitor-view:focus-visible {outline:2px solid #12655a;outline-offset:2px}
+.mock-records dialog.mock-monitor {
+  box-sizing:border-box;width:min(540px,94vw);max-width:94vw;min-height:0;height:fit-content;max-height:84dvh;
+  padding:0;margin:auto;border:0;border-radius:16px;background:#fff;color:#193346;overflow:hidden;
+}
+.mock-records .mock-monitor[open] {display:flex;flex-direction:column}
+.mock-monitor::backdrop {background:rgba(18,41,54,.42)}
+.mock-monitor > header {display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #dde6e4}
+.mock-monitor > header button {flex:none;min-height:44px;min-width:60px;border-radius:10px;border:1px solid #c4d9d6;background:#fff;color:#164c49}
+.mock-monitor > .monitor-body {overflow-y:auto;overscroll-behavior:contain;padding:8px 16px 16px}
+.mock-monitor > header h2,.mock-monitor .monitor-body h3 {margin:0;font-size:1rem;overflow-wrap:anywhere}
+.mock-monitor .monitor-body section {padding-block:10px}
+.mock-monitor .monitor-body p {margin:6px 0;color:#49616e;font-size:.88rem;line-height:1.65}
+.mock-monitor .monitor-body ol {padding:0;margin:0;list-style:none}
+.mock-monitor .monitor-body li {display:grid;grid-template-columns:1.3fr .85fr 1.2fr 1fr;gap:5px;padding:12px 0;border-top:1px solid #e0ebe8;font-size:.84rem;font-variant-numeric:tabular-nums}
+.mock-monitor .monitor-body li b {text-align:end}
+@media(max-width:550px){
+  .mock-monitor .monitor-body li {grid-template-columns:1fr 1fr}
+  .mock-monitor .monitor-body li span:first-of-type {text-align:end}
+}

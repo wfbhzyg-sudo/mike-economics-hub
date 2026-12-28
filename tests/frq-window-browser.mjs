@@ -819,6 +819,78 @@ async function verifyPaperPinch(page,baseUrl,engine,route){
   console.log('PASS FRQ Pencil, hybrid touch, scale, pinch, pan and two saved strokes',engine,route);
 }
 
+async function runProbe(c,mode){
+ const vp=c.closest('.nb-viewport'),r=vp.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+ const w0=c.clientWidth, touchOnly=mode==='touchOnly';
+ const p=(event,id,off,width=30)=>c.dispatchEvent(new PointerEvent('pointer'+event,{
+   pointerType:id===9?'pen':'touch',pointerId:id,width,height:width,clientX:x+off,clientY:y,bubbles:true,cancelable:true,button:0,pressure:0.5,isPrimary:id===9||id===1}));
+ const t=(id,off,rad=15)=>({target:c,identifier:id,touchType:id===9?'stylus':'direct',radiusX:rad,radiusY:rad,clientX:x+off,clientY:y});
+ const emit=(type,points)=>{const e=new Event('touch'+type,{bubbles:true,cancelable:true});Object.defineProperty(e,'touches',{value:points});c.dispatchEvent(e);};
+ const fingers=(distance)=>[t(1,-distance,mode==='wide'?40:15),t(2,distance)];
+ const pen=()=>{p('down',9,-30,2);p('move',9,0,2)};
+ const overlap=mode==='penOverlap'||mode==='firstOverlap'||mode==='penOverlapPointer';
+ const pointerOnly=mode==='penOverlapPointer';
+ pen();
+ if(!overlap)p('up',9,25,2);
+ let extra=overlap?[t(9,0,1)]:mode==='midPalm'?[t(7,80,28)]:mode==='largePalm'?[t(7,80,50)]:[];
+ if(!touchOnly)p('down',1,-50,mode==='wide'?80:30);
+ if (!pointerOnly) emit('start',[...fingers(50).slice(0,1),...extra]);
+ if(mode==='firstOverlap'){p('up',9,25,2);extra=[];emit('end',fingers(50).slice(0,1));}
+ if(!touchOnly)p('down',2,50);
+ if(!pointerOnly)emit('start',[...fingers(50),...extra]);
+ if(overlap&&mode!=='firstOverlap'){p('up',9,25,2);extra=[];if(!pointerOnly)emit('end',fingers(50));}
+ if(mode==='midPalm'){extra=[];emit('end',fingers(50));}
+ for(const d of [53,60,75,90]){
+  if(!touchOnly){p('move',1,-d);p('move',2,d);}
+  if(!pointerOnly)emit('move',[...fingers(d),...extra]);
+ }
+ await new Promise(requestAnimationFrame);
+ const ratio=+(c.clientWidth/w0).toFixed(2);
+ const guard=c.closest('.writing-ink').dataset.palmGuard;
+ if (!touchOnly){p('up',1,-90);p('up',2,90);}
+ if(!pointerOnly)emit('end',[]);
+ return {guard,ratio};
+}
+
+async function verifyHandoff(page,baseUrl,engine,route){
+ const writes=[],errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('request',r=>{if(r.method()==='PUT'&&r.url().endsWith('/library/notes'))writes.push(r.postDataJSON())});
+ await page.goto(baseUrl+'/homework/#'+route+'/frq-window-qa');
+ const canvas=page.locator('.uw-frq-desk .ink-canvas');
+ await page.waitForFunction(()=>document.querySelector('.uw-frq-desk .ink-canvas')?.width>300);
+ const size=page.viewportSize();
+ for(const mode of ['afterPen','firstOverlap','penOverlap','penOverlapPointer','midPalm','largePalm','wide']){
+   const sample=await canvas.evaluate(runProbe,mode);
+   assert.equal(sample.guard,'pen-only');
+   assert.ok(Math.abs(sample.ratio-1.8)<.02,mode+' '+JSON.stringify(sample));
+   assert.equal(await page.evaluate(()=>visualViewport.scale),1);
+   await page.locator('.uw-frq-desk [data-zoom-trigger]').click();
+   await page.locator('.uw-frq-desk [data-zoom-reset]').click();
+   await page.keyboard.press('Escape');
+ }
+ for(const vp of [{width:size.height,height:size.width},size]){
+   await page.setViewportSize(vp);
+   await canvas.waitFor();
+   await page.evaluate(()=>window.dispatchEvent(new Event('orientationchange')));
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+ }
+ await page.waitForTimeout(1050);
+ const saved=writes.at(-1).pages[0];
+ assert.equal(saved.length,7);
+ assert.ok(saved.every(s=>s.points.length===3));
+ await page.locator('.uw-frq-desk [data-undo]').click();
+ await page.waitForTimeout(1000);
+ assert.deepEqual(writes.at(-1).pages[0],saved.slice(0,-1));
+ await page.reload();
+ await canvas.waitFor();
+ await page.locator('.uw-frq-desk [data-undo]').click();
+ await page.waitForTimeout(1000);
+ assert.deepEqual(writes.at(-1).pages[0],saved.slice(0,-2));
+ assert.deepEqual(errors,[]);
+ console.log('PASS handoff, palm, wide thumb, rotation, undo and reload',engine,route);
+}
+
 async function main() {
   if (CAPTURE_DIR) await mkdir(CAPTURE_DIR, {recursive: true});
   const srv = createTestServer();
@@ -839,6 +911,10 @@ async function main() {
           const touchContext=await browser.newContext({viewport:routeName==='mcq'?{width:1194,height:834}:{width:834,height:1194},hasTouch:true,isMobile:true});
           await verifyPaperPinch(await touchContext.newPage(),baseUrl,engineName,routeName);
           await touchContext.close();
+          srv.reset();
+          const handoff=await browser.newContext({viewport:routeName==='mcq'?{width:1194,height:834}:{width:834,height:1194},hasTouch:true,isMobile:true});
+          await verifyHandoff(await handoff.newPage(),baseUrl,engineName,routeName);
+          await handoff.close();
           srv.reset();
           const inkContext = await browser.newContext({viewport:{width:1280,height:800}});
           await verifyContinuousInk(await inkContext.newPage(),baseUrl,routeName);

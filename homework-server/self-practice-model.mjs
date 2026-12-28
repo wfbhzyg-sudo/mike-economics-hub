@@ -1,3 +1,4 @@
+import {mockPolicy,frequentExits} from '../homework/exam-visibility.js';
 import {practiceTopicLabels} from './practice-topic-labels.mjs';
 import {accuracyLimit} from './question-accuracy.mjs';
 import {unitCourse,isSubject} from '../homework/subject-catalog.js';
@@ -10,7 +11,7 @@ export const TIMER_MODES = ['countup', 'countdown'];
 export const DEFAULT_MINUTES = 25;
 export const MIN_MINUTES = 1;
 export const MAX_MINUTES = 240;
-export const MAX_SCREEN_SWITCHES = 3;
+export const MAX_SCREEN_SWITCHES = mockPolicy().maxSwitches;
 
 export function normalizeProctor(proctor) {
   const switchCount = Math.max(0, Math.trunc(Number(proctor?.switchCount) || 0));
@@ -21,6 +22,9 @@ export function normalizeProctor(proctor) {
         reason: String(e?.reason || 'visibility').slice(0, 40),
         awayMs: Math.max(0, Math.trunc(Number(e?.awayMs) || 0)),
         at: e?.at || null,
+        ...(Number.isSafeInteger(e?.leftAt)?{leftAt:e.leftAt}:{}),
+        ...(Number.isSafeInteger(e?.question)?{question:e.question}:{}),
+        ...(typeof e?.complete==='boolean'?{complete:e.complete}:{}),
       }))
     : [];
   return {
@@ -32,7 +36,53 @@ export function normalizeProctor(proctor) {
     forcedSubmit: Boolean(proctor?.forcedSubmit),
     forcedReason: proctor?.forcedReason || null,
     events,
+    ...(proctor?.brief?.length?{brief:proctor.brief.slice(-64)}:{}),
   };
+}
+
+// A presence observation can never add a strike. Final times may only
+// extend an existing event. Keep the records bounded and free of answers.
+export function exitContext(attempt,event,ms){
+  const start=Date.parse(attempt.startedAt)||0;
+  const time=Date.now();
+  const leftAt=Math.min(time,Math.max(start,Number.isSafeInteger(event.leftAt)?event.leftAt:time-ms));
+  const question=Number.isSafeInteger(event.question)&&event.question>0&&event.question<=attempt.questions.length
+    ?event.question:Math.max(1,Math.min(attempt.questions.length,(attempt.index||0)+1));
+  return {leftAt,question};
+}
+
+export function mergeObservations(attempt,items){
+  if(!Array.isArray(items)||!items.length)return attempt;
+  const p=normalizeProctor(attempt.proctor);
+  const brief=[...(p.brief||[])];
+  const policy=mockPolicy();
+  let changed=false;
+  for(const item of items.slice(-64)){
+    const id=item?.id,ms=item?.awayMs;
+    if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{4,80}$/.test(id)||!Number.isSafeInteger(ms)||ms<policy.briefMs||ms>86400000)continue;
+    const event=p.events.find(e=>e.id===id);
+    if(item.kind==='return'&&event&&event.complete===false&&ms>=event.awayMs){
+      p.awayMs+=ms-event.awayMs;
+      event.awayMs=ms;event.complete=true;changed=true;
+    }else if(item.kind==='brief'&&!event&&ms<policy.hiddenMs&&!brief.some(e=>e.id===id)){
+      brief.push({id,awayMs:ms,...exitContext(attempt,item,ms)});
+      changed=true;
+    }
+  }
+  if(!changed)return attempt;
+  return {...attempt,proctor:normalizeProctor({...p,brief})};
+}
+
+export function monitoringSummary(proctor){
+  const p=normalizeProctor(proctor);
+  const brief=p.brief||[];
+  const timeline=[
+    ...p.events.map(e=>({type:'strike',at:e.leftAt||Date.parse(e.at)||null,question:e.question,ms:e.awayMs,partial:e.complete!==true})),
+    ...brief.map(e=>({type:'brief',at:e.leftAt,question:e.question,ms:e.awayMs})),
+  ].sort((a,b)=>a.at-b.at);
+  return {count:p.switchCount,brief:brief.length,ms:p.awayMs+brief.reduce((n,e)=>n+e.awayMs,0),
+    frequent:frequentExits(brief),long:p.events.some(e=>e.awayMs>=mockPolicy().longMs),
+    partial:brief.length>=64||timeline.some(e=>e.partial),timeline};
 }
 
 export class PracticeError extends Error {

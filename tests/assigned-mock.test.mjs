@@ -58,7 +58,22 @@ test('assigned exam publish, authorization, concurrent start, expiry and roster 
     assert.deepEqual(second.toolPolicy,first.toolPolicy);
     assert.deepEqual(first.questions.map(q=>q.id),second.questions.map(q=>q.id));
     assert.equal(Date.parse(first.deadlineAt)-Date.parse(first.startedAt),35*60000);
-    await service.saveAnswers(a,first.id,{revision:0,answers:{[first.questions[0].id]:'B'}});
+    const route='self-practice/attempts/'+first.id;
+    const strike={reason:'visibility',episodeId:'original',awayMs:1500,question:4,complete:false};
+    await Promise.all([call(a,route+'/proctor','POST',strike),call(a,route+'/proctor','POST',strike)]);
+    const observations=[{id:'original',kind:'return',awayMs:10200},{id:'short1',kind:'brief',awayMs:400,question:6}];
+    await Promise.all([service.saveAnswers(a,first.id,{revision:0,answers:{[first.questions[0].id]:'B'}}),
+      call(a,route+'/observations','POST',{observations}),call(a,route+'/observations','POST',{observations})]);
+    const monitored=(await call(teacher,task)).students;
+    const summary=monitored.find(x=>x.studentId===a.id).records[0];
+    assert.equal(summary.ms,10600);
+    assert.equal(summary.count,1);
+    assert.equal(summary.brief,1);
+    assert.equal(summary.answered,1);
+    assert.deepEqual(summary.timeline.map(e=>e.question).sort(),[4,6]);
+    assert.equal(monitored.find(x=>x.studentId===b.id).records[0].ms,0);
+    assert(!JSON.stringify(monitored).includes('short1'));
+    await assert.rejects(call(b,route+'/observations','POST',{observations}),/未找到/);
     const rec=await db.get(first.id);await db.put('self-practice-attempt',{...rec,deadlineAt:new Date(Date.now()-1000).toISOString()});
     await service.sweep();const done=await service.get(a,first.id);assert.equal(done.status,'submitted');assert(done.result.autoSubmitted);assert.equal(done.answers[first.questions[0].id],'B');
     assert((await service.submit(a,first.id,{})).deduplicated);assert.equal((await db.list('self-practice-receipt')).length,1);
@@ -91,6 +106,8 @@ test('assigned exam publish, authorization, concurrent start, expiry and roster 
     const [again,repeat]=await Promise.all([call(a,ppath+'/open','POST'),call(a,ppath+'/open','POST')]);
     assert.notEqual(again.attempt.id,candidates.id);assert.equal(again.attempt.id,repeat.attempt.id);
     assert.equal((await row()).progress.id,candidates.id);assert.equal((await row()).retakeStatus,'active');
+    await call(a,'self-practice/attempts/'+again.attempt.id+'/observations','POST',{observations:[{kind:'brief',id:'retake-short',awayMs:650}]});
+    assert.deepEqual((await row()).records.map(r=>[r.retake,r.ms]),[[false,0],[true,650]]);
     const active=await db.get(again.attempt.id);
     assert.deepEqual(active.answers,{});assert.equal(active.deadlineAt,draft.dueAt);
     await db.put('self-practice-attempt',{...active,deadlineAt:new Date(Date.now()-1000).toISOString()});
