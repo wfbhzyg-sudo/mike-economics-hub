@@ -1,0 +1,137 @@
+{
+  "title": "AP Macro 5.4 · Government Deficits and the National Debt (政府预算赤字与国家债务)",
+  "badge": "<span class=\"course-name\">AP Macro </span>5.4",
+  "styleGap": 1,
+  "theme": "ledger",
+  "controls": "standard",
+  "engine": "standard",
+  "slides": [
+    {
+      "badge": "5.4 · New-Lesson Hook",
+      "badgeZh": "5.4 · 新课情境导入",
+      "steps": 4,
+      "story": {
+        "chapter": "{{Act 1 · Don’t Confuse a Single Year’s Overspending With Your Total Credit Card Balance!|第一幕 · 千万别把“今年超支”和“历年欠债总额”搞混！}}",
+        "title": "<span class=\"t-en\">Annual <span class=\"hl\">Budget Deficit</span> (Flow) vs. <span class=\"hl-r\">National Debt</span> (Stock)!</span><span class=\"t-zh\">年度<span class=\"hl\">财政赤字</span>（流量）vs. <span class=\"hl-r\">国家债务</span>（存量）！</span>",
+        "context": "{{Think of a bathtub: <strong>Budget Deficit</strong> is the water pouring IN during ONE single year (Spending &gt; Tax Revenue). <strong>National Debt</strong> is ALL the water accumulated inside the tub from every past deficit minus surpluses!|想象一个浴缸：<strong>财政赤字（Deficit）</strong>是<strong>单一年份</strong>放进去的水（年支出 &gt; 年税收）；<strong>国家债务（Debt）</strong>是历年赤字减盈余累计在缸里的<strong>全部总水量</strong>！}}",
+        "prediction": "{{Suppose the U.S. cuts its annual Budget Deficit from $1.8T down to $1.0T next year. Does the <strong>National Debt</strong> go DOWN — or STILL GO UP?!|假如明年美国把年度赤字从 $1.8 万亿砍到 $1.0 万亿，请问<strong>国家总债务</strong>会下降——还是继续上涨？！}}",
+        "discovery": "{{<strong>NATIONAL DEBT STILL GOES UP BY +$1.0 TRILLION!</strong> A smaller deficit just means the debt grows <em>slower</em> — ONLY a <strong>Budget Surplus (Taxes &gt; Spending)</strong> actually reduces National Debt!|<strong>总债务依然上涨 +$1.0 万亿！</strong>赤字缩小只是涨得慢了——只有出现<strong>财政盈余（税收 &gt; 支出）</strong>才能真正减少国债总量！}}",
+        "conclusion": "{{<strong>3 Consequences of Persistent Deficits:</strong> ① Rising <strong>National Debt</strong>, ② Higher future interest payments (opportunity cost of taxes!), ③ <strong>Crowding Out</strong> via higher real interest rates (Topic 5.5)!|<strong>持续赤字三大后果：</strong>① 国债滚雪球；② 未来利息负担挤压公共支出；③ 借债推高实际利率引发<strong>挤出效应</strong>（5.5 节）！}}"
+      }
+    },
+    {
+      "badge": "5.4 · Numbers First",
+      "badgeZh": "5.4 · 用小数字推出规律",
+      "steps": 4,
+      "markup": "\n        <div class=\"eyebrow\">{{Follow the numbers|从数字中找规律}}</div>\n        <h1 class=\"slide-title\">{{Track the Bathtub: Year-by-Year Deficit vs. Cumulative Debt!|逐年算清赤字（流量）与总国债（存量）的区别！}}</h1>\n        <table class=\"econ-table\"><thead><tr><th>{{Year|年份}}</th><th>{{Govt Outlays (G+Tr)|财政总支出}}</th><th>{{Tax Revenue|税收收入}}</th><th>{{Annual Balance → Total Debt|年度盈亏 → 累计国债}}</th></tr></thead><tbody><tr><td>{{Start|开始}}</td><td>{{—|—}}</td><td>{{—|—}}</td><td>{{Starting Debt = <strong>$10.0T</strong>|初始债务 = <strong>$10.0T</strong>}}</td></tr><tr class=\"step-row\" data-step=\"2\"><td>{{Year 1|第1年}}</td><td>{{$5.0T|$5.0T}}</td><td>{{$4.0T|$4.0T}}</td><td>{{Deficit −$1.0T → Debt = <strong>$11.0T</strong>|赤字 −$1.0T → 债务 = <strong>$11.0T</strong>}}</td></tr><tr class=\"step-row hi-row\" data-step=\"3\"><td>{{Year 2|第2年}}</td><td>{{$4.5T|$4.5T}}</td><td>{{$4.0T|$4.0T}}</td><td>{{Smaller Deficit −$0.5T → Debt = <strong class=\"hl-r\">$11.5T (Still ↑!)</strong>|较小的赤字 −$0.5T → 债务 = <strong class=\"hl-r\">$11.5T (仍在上升!)</strong>}}</td></tr><tr class=\"step-row win-row\" data-step=\"4\"><td>{{Year 3|第3年}}</td><td>{{$3.8T|$3.8T}}</td><td>{{$4.2T|$4.2T}}</td><td>{{Surplus +$0.4T → Debt = <strong style=\"color:var(--green)\">$11.1T (Drops!)</strong>|盈余 +$0.4T → 债务 = <strong style=\"color:var(--green)\">$11.1T (下降!)</strong>}}</td></tr></tbody></table>\n        <div class=\"ask-card step-item\" data-step=\"3\">\n          <div class=\"ask-badge\">{{PREDICT BEFORE WE CLICK|先猜再点}}</div><br>\n          {{What happens to the Budget Deficit automatically if the economy enters a recession?|如果经济步入衰退，财政赤字会自动变大还是变小？}}\n        </div>\n        <div class=\"reveal-card step-item\" data-step=\"4\">\n          <div class=\"aha-badge\">{{AHA! RULE DERIVED|规律}}</div><br>\n          {{<strong>AUTOMATICALLY WIDENS!</strong> Automatic stabilizers cut tax collections &amp; raise unemployment payouts simultaneously!|<strong>自动扩大！</strong>自动稳定器使税收自动减少且救济支出自动增加！}}\n        </div>\n      "
+    },
+    {
+      "badge": "Model",
+      "badgeZh": "读图推导",
+      "steps": 4,
+      "markup": "<h1>{{Government Deficits and the National Debt|政府预算赤字与国家债务}}</h1><div class=\"split-stage\" data-model=\"macro:5.4\" data-mode=\"0\" data-value=\"100\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\" data-exact=\"1\">{{Budget balance is annual tax minus spending (flow). National debt is the cumulative total of past deficits minus surpluses (stock).|预算差额是当年税收减支出（流量）。国债是历年赤字减盈余的累计总额（存量）。}}</div><div class=\"metric\" data-step=\"2\" data-exact=\"1\">{{Debt is a stock measured at a date. Start with an outstanding balance of 500.|债务是某一时点的存量。期初余额为 500。}}</div><div class=\"metric\" data-step=\"3\" data-exact=\"1\">{{A deficit of 25 is a flow over the year. Assume borrowing covers it all.|赤字 25 是一年内的流量。假设全靠借款弥补。}}</div><div class=\"metric\" data-step=\"4\" data-exact=\"1\">{{The new balance is 525. A smaller deficit next year would still add to debt.|期末余额为 525。明年赤字即使缩小，仍会使债务增加。}}</div><div class=\"metric-grid\" data-step=\"4\"></div></div></div>"
+    },
+    {
+      "badge": "Mechanism",
+      "badgeZh": "推导",
+      "steps": 3,
+      "title": "{{How does it work?|为什么会这样？}}",
+      "cards": [
+        "{{Economic recession lowers tax revenue and raises unemployment benefits automatically.|经济衰退自动降低税收并增加失业救济金领取人数。}}",
+        "{{Lower taxes and higher transfers widen the budget deficit without new legislation.|税收减少和转移支付增加使预算赤字扩大，无需新立法。}}",
+        "{{A smaller surplus slows debt repayment. Only a deficit adds to debt in this simple model.|盈余缩小会减慢偿债速度。在这个简化模型中，出现赤字才会增加债务。}}"
+      ]
+    },
+    {
+      "badge": "Case",
+      "badgeZh": "推导",
+      "steps": 3,
+      "markup": "<h1>{{Does a smaller deficit reduce debt?|赤字缩小，债务就会下降吗？}}</h1><div class=\"split-stage\"><div class=\"figure\" ><div class=\"p-ledger\"><strong>{{Debt · $100 million units|债务 · 亿美元}}</strong><div data-step=\"1\" class=\"p-account\"><span>{{End of year 1|第一年末}}</span><b>10,000 + 800 = 10,800</b></div><div data-step=\"2\" class=\"p-account\"><span>{{Year 2 · deficit|第二年有赤字}}</span><b>10,800 + 300 = 11,100</b></div><div data-step=\"3\" class=\"p-account\"><span>{{Year 2 · surplus|第二年有盈余}}</span><b>10,800 − 300 = 10,500</b></div></div></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\">{{Start with debt of 10,000. A deficit of 800 adds to debt. Assume no other adjustments.|期初债务 10,000 亿，赤字 800 亿。假设没有其他调整。}}</div><div class=\"metric\" data-step=\"2\">{{A smaller deficit of 300 still adds to debt, just more slowly.|第二年赤字缩小到 300 亿，债务仍在增加，只是增加得更慢。}}</div><div class=\"metric\" data-step=\"3\">{{Restart year 2 with the same debt. A surplus of 300 now reduces it.|回到第二年初的同一起点。若改为盈余 300 亿，债务才会减少。}}</div></div></div>"
+    },
+    {
+      "badge": "Lab",
+      "badgeZh": "互动实验",
+      "steps": 1,
+      "markup": "<h1>{{Government Deficits and the National Debt|政府预算赤字与国家债务}}</h1><div class=\"split-stage\" data-model=\"macro:5.4\" data-mode=\"0\" data-value=\"0\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"lab-controls\"></div><label>{{Net borrowing|净借款}}<input type=\"range\" min=\"-100\" max=\"100\" step=\"25\" value=\"0\"></label><div class=\"metric-grid\" ></div></div></div>"
+    },
+    {
+      "badge": "Checkpoint",
+      "badgeZh": "辨析",
+      "steps": 3,
+      "title": "{{What is wrong with this claim?|这句话错在哪里？}}",
+      "cards": [
+        "{{“A smaller deficit reduces outstanding debt.”|“赤字缩小，债务余额就会降低。”}}",
+        "{{The government borrows 50 this year instead of last year’s 90. Ignore other debt adjustments.|政府今年净借入 50，去年净借入 90。忽略其他债务调整。}}",
+        "{{Debt still rises by 50. The increase is smaller.|债务仍增加 50，只是增量变小了。}}"
+      ]
+    },
+    {
+      "badge": "Practice 1 / 3",
+      "badgeZh": "课堂练习 1 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "01",
+        "layout": "side",
+        "question": "<div class=\"question-brief\"><div>{{At the beginning of Year 1, Country M had a total national debt of $1,000 billion. Based on the fiscal data in the table (in billions of dollars) and assuming no other government revenues or expenditures, what is Country M's total national debt at the end of Year 3?|M国年初国债1000十亿。根据表格数据（十亿美元），假设无其他收支，第3年末M国国债总额为多少？}}</div><table class=\"econ-table\"><thead><tr><th>{{Year|年份}}</th><th>{{Tax Revenues (T)|税收收入 (T)}}</th><th>{{Government Purchases (G)|政府购买 (G)}}</th><th>{{Transfer Payments (TR)|转移支付 (TR)}}</th></tr></thead><tbody><tr><td>{{Year 1|第1年}}</td><td>{{$500|$500}}</td><td>{{$450|$450}}</td><td>{{$130|$130}}</td></tr><tr><td>{{Year 2|第2年}}</td><td>{{$540|$540}}</td><td>{{$460|$460}}</td><td>{{$120|$120}}</td></tr><tr><td>{{Year 3|第3年}}</td><td>{{$610|$610}}</td><td>{{$470|$470}}</td><td>{{$110|$110}}</td></tr></tbody></table></div>",
+        "choices": [
+          "{{$730 billion|730十亿}}",
+          "{{$1,090 billion|1090十亿}}",
+          "{{$90 billion|90十亿}}",
+          "{{$1,010 billion|1010十亿}}",
+          "{{$1,150 billion|1150十亿}}"
+        ],
+        "hint": "<div class=\"mcq-coach\" style=\"display:none\">{{Include transfer payments in spending. Add deficits, subtract surpluses to initial debt.|支出含转移支付。赤字加，盈余减，从期初国债开始算。}}</div>",
+        "answer": "B",
+        "reason": "{{Balance=T-(G+TR). Y<sub>1</sub>:-80, Y<sub>2</sub>:-40, Y3:+30. Debt=1000+80+40-30=1090. Trap: omitting TR or initial debt.|余额=T-(G+TR)。Y<sub>1</sub>:-80,Y<sub>2</sub>:-40,Y3:+30。债务=1000+80+40-30=1090。陷阱：漏算转移支付或期初债务。}}"
+      }
+    },
+    {
+      "badge": "Practice 2 / 3",
+      "badgeZh": "课堂练习 2 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "02",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Suppose a nation reduces its annual federal budget deficit from $420 billion in Year 1 to $160 billion in Year 2. Assuming no debt forgiveness, which of the following statements about the nation's total national debt during Year 2 must be true?|假设某国年度联邦预算赤字从第1年的4200亿美元降至第2年的1600亿美元。假设无债务减免，关于第2年该国总国家债务，哪项必须为真？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Distinguish between annual deficit flow and total debt stock. A deficit means borrowing continues.|区分流量（年度赤字）与存量（总债务）。赤字意味着仍在借款，债务增加。}}</div></div>",
+        "choices": [
+          "{{The total national debt increased by $160 billion during Year 2.|第2年总国家债务增加了1600亿美元}}",
+          "{{The total national debt decreased by $260 billion during Year 2.|第2年总国家债务减少了2600亿美元}}",
+          "{{The total national debt decreased by $160 billion during Year 2.|第2年总国家债务减少了1600亿美元}}",
+          "{{The total national debt increased by $580 billion during Year 2.|第2年总国家债务增加了5800亿美元}}",
+          "{{The total national debt remained unchanged because fiscal discipline improved.|总国家债务保持不变，因为财政纪律改善}}"
+        ],
+        "answer": "A",
+        "reason": "{{Debt is cumulative. A $160B deficit in Year 2 means borrowing $160B, increasing total debt by that amount.|债务是累积存量。第2年1600亿赤字意味着新增借款1600亿，故总债务增加1600亿。}}"
+      }
+    },
+    {
+      "badge": "Practice 3 / 3",
+      "badgeZh": "课堂练习 3 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "03",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Assume an economy initially has a balanced government budget and then enters a severe recession. If policymakers enact no new discretionary fiscal legislation, how will automatic stabilizers affect tax revenues, government transfer payments, and the national debt?|假设经济初始预算平衡，随后陷入严重衰退。若未实施新相机抉择财政政策，自动稳定器将如何影响税收、政府转移支付和国债？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Analyze income drop effects on taxes and transfers to determine budget balance and debt change.|分析收入下降对税收和转移支付的影响，从而确定预算平衡和债务变化。}}</div></div>",
+        "choices": [
+          "{{Tax revenues increase, transfer payments decrease, and the national debt decreases.|税收增加，转移支付减少，国债减少}}",
+          "{{Tax revenues decrease, transfer payments decrease, and the national debt remains unchanged.|税收减少，转移支付减少，国债不变}}",
+          "{{Tax revenues remain constant, transfer payments increase, and the national debt decreases.|税收不变，转移支付增加，国债减少}}",
+          "{{Tax revenues increase, transfer payments increase, and the national debt remains unchanged.|税收增加，转移支付增加，国债不变}}",
+          "{{Tax revenues decrease, transfer payments increase, and the national debt increases.|税收减少，转移支付增加，国债增加}}"
+        ],
+        "answer": "E",
+        "reason": "{{Recession lowers income, reducing tax revenue and increasing transfer payments. This creates a deficit, increasing national debt.|衰退降低收入，减少税收并增加转移支付，导致赤字，从而增加国债。}}"
+      }
+    },
+    {
+      "badge": "Writing",
+      "badgeZh": "简答练习",
+      "steps": 1,
+      "writing": {
+        "title": "{{Budget Deficit vs. National Debt FRQ|财政赤字与国家债务 FRQ}}",
+        "prompt": "{{A country starts with $500B National Debt. In Year 1, government spends $180B and collects $150B in taxes. In Year 2, it spends $170B and collects $160B.<br>(a) Calculate the Budget Deficit in Year 1 and Year 2.<br>(b) Calculate the total National Debt at the end of Year 2. Did shrinking the deficit lower the debt?<br>(c) Explain ONE long-run burden that large national debts place on future generations.|某国初始国债 $500B。第 1 年支出 $180B、税收 $150B；第 2 年支出 $170B、税收 $160B。<br>(a) 算两年各自赤字。<br>(b) 算第 2 年底总国债——赤字缩小让总国债下降了吗？<br>(c) 解释巨额国债对子孙后代的一项长期负担。}}",
+        "scoring": "{{<strong>(a) 1 pt:</strong> Year 1 Deficit = <strong>$30B</strong>; Year 2 Deficit = <strong>$10B</strong>.<br><strong>(b) 1 pt:</strong> End of Year 2 Debt = $500B + $30B + $10B = <strong>$540B</strong> — NO, debt still rose!<br><strong>(c) 1 pt:</strong> Higher real interest rates crowd out private capital investment today (leaving future workers with a smaller capital stock &amp; slower growth) OR higher future taxes to service debt interest.|<strong>(a) 1 分：</strong>第 1 年赤字 <strong>$30B</strong>，第 2 年 <strong>$10B</strong>。<br><strong>(b) 1 分：</strong>总国债增至 <strong>$540B</strong>（仍上升！）。<br><strong>(c) 1 分：</strong>挤出资本投资留下更小资本存量，或未来需更高税收还息。}}"
+      }
+    }
+  ]
+}

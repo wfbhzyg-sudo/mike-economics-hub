@@ -1,0 +1,142 @@
+{
+  "title": "AP Micro 1.6 · Marginal Analysis and Consumer Choice (边际分析与消费者效用最大化)",
+  "badge": "<span class=\"course-name\">AP Micro </span>1.6",
+  "styleGap": 0,
+  "theme": "table",
+  "controls": "standard",
+  "engine": "standard",
+  "slides": [
+    {
+      "badge": "1.6 · New-Lesson Hook",
+      "badgeZh": "1.6 · 新课情境导入",
+      "steps": 4,
+      "story": {
+        "chapter": "{{Act 1 · Don’t Ask “All or Nothing” — Ask “ONE MORE?”|第一幕 · 别问“全要还是全不要”，问“再来一杯值不值？”}}",
+        "title": "<span class=\"t-en\">Leo’s Water Bottles After a 5K Run: <span class=\"hl\">Diminishing MU</span></span><span class=\"t-zh\">跑完五公里喝水：为什么第 5 瓶不如第 1 瓶爽？</span>",
+        "context": "{{Leo finishes a hot 5K run. Bottle #1 tastes like heaven (<strong>+40 utils</strong>)! Bottle #2 is still great (<strong>+30</strong>), #3 (<strong>+20</strong>), #4 (<strong>+10</strong>), #5 (<strong>0</strong>), #6 (<strong>−10</strong> stomachache!).|Leo 顶着烈日跑完五公里：第 1 瓶水爽翻天（<strong>+40 效用</strong>），第 2 瓶（<strong>+30</strong>），第 3 瓶（<strong>+20</strong>），第 4 瓶（<strong>+10</strong>），第 5 瓶（<strong>0</strong>），第 6 瓶喝撑了（<strong>−10</strong>）！}}",
+        "prediction": "{{If water is FREE ($0), at which bottle(s) does Leo’s <strong>Total Utility (TU)</strong> reach its maximum?|如果水免费（$0），Leo 喝到第几瓶时<strong>总效用（TU）</strong>达到最高？}}",
+        "discovery": "{{<strong>BOTH 4 AND 5 BOTTLES (TU = 100)!</strong> As long as <strong>MU &gt; 0</strong>, TU rises; when <strong>MU = 0</strong>, TU peaks; when <strong>MU &lt; 0</strong>, TU falls!|<strong>第 4 瓶和第 5 瓶同为最高（TU = 100）！</strong>只要 <strong>MU &gt; 0</strong> 总效用上升；<strong>MU = 0</strong> 达顶峰；<strong>MU &lt; 0</strong> 总效用反降！}}",
+        "conclusion": "{{<strong>Core AP Foundation (MB = MC):</strong> Keep buying/doing ONE MORE unit as long as <strong>MB ≥ MC</strong>; with a budget across 2 goods, maximize TU by picking the highest <strong>MU / P</strong> per dollar (Equi-Marginal Rule)!|<strong>微观核心基石（MB = MC）：</strong>只要 <strong>MB ≥ MC</strong> 就继续多要 1 份；有预算买两种商品时，优先花在每美元边际效用 <strong>MU / P</strong> 更高的商品上！}}"
+      }
+    },
+    {
+      "badge": "Case",
+      "badgeZh": "推导",
+      "steps": 4,
+      "markup": "<h1>{{Would you drink a fifth bottle?|第 5 瓶，喝还是不喝？}}</h1><div class=\"split-stage\"><div class=\"figure\" ><table class=\"econ-table\"><thead><tr><th>{{Bottles|瓶数}}</th><th>{{Extra utility|边际效用}}</th><th>{{Total utility|总效用}}</th></tr></thead><tbody><tr data-step=\"1\"><td>1</td><td>40</td><td>40</td></tr><tr data-step=\"1\"><td>2</td><td>30</td><td>70</td></tr><tr data-step=\"1\"><td>3</td><td>20</td><td>90</td></tr><tr data-step=\"2\"><td>4</td><td>10</td><td>100</td></tr><tr data-step=\"2\"><td>5</td><td>0</td><td>100</td></tr><tr data-step=\"3\"><td>6</td><td>−10</td><td>90</td></tr></tbody></table></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\">{{Add each extra benefit to the running total. What does bottle 3 add?|把每一瓶新增的满足感累加。第 3 瓶多带来多少？}}</div><div class=\"metric\" data-step=\"2\">{{At zero price, bottles 4 and 5 leave you equally well off. The fifth adds zero.|免费时，喝 4 瓶和 5 瓶一样好。第 5 瓶的边际效用为零。}}</div><div class=\"metric\" data-step=\"3\">{{Bottle 6 lowers the total. Why stop even if it is free?|第 6 瓶使总效用下降。即使免费，为什么也该停下？}}</div><div class=\"metric\" data-step=\"4\">{{Value each unit at $1. At $15 a bottle, buy 3. The fourth adds only $10.|每单位效用折合 1 美元。每瓶 15 美元时买 3 瓶，第 4 瓶只值 10 美元。}}</div></div></div>"
+    },
+    {
+      "badge": "Model",
+      "badgeZh": "读图推导",
+      "steps": 4,
+      "markup": "<h1>{{Marginal Analysis and Consumer Choice|边际分析与消费者效用最大化}}</h1><div class=\"split-stage\" data-model=\"micro:1.6\" data-mode=\"0\" data-value=\"0\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\" data-exact=\"1\">{{With divisible goods and an interior optimum, allocate the budget until marginal utilities per dollar are equal.|商品可分且最优时两种都买，就应花完预算并使每美元边际效用相等。}}</div><div class=\"metric\" data-step=\"2\" data-exact=\"1\">{{A $16 budget buys eight fruits at $2 each. Start with four apples.|预算 16 美元，每个水果 2 美元，能买 8 个。先拿 4 个苹果。}}</div><div class=\"metric\" data-step=\"3\" data-exact=\"1\">{{That leaves $8 for four pears. Trading one fruit for another keeps spending fixed.|剩下 8 美元买 4 个梨。用一个苹果换一个梨，总支出不变。}}</div><div class=\"metric\" data-step=\"4\" data-exact=\"1\">{{Here four of each yield 80 units of utility. Either adjacent bundle yields 78.|各买 4 个的总效用为 80。换成 3 加 5 或 5 加 3，都降至 78。}}</div><div class=\"metric-grid\" data-step=\"4\"></div></div></div>"
+    },
+    {
+      "badge": "Mechanism",
+      "badgeZh": "推导",
+      "steps": 3,
+      "title": "{{How does it work?|为什么会这样？}}",
+      "cards": [
+        "{{When MUx/Px exceeds MUy/Py, shifting one dollar from Y to X increases total utility.|当X的每美元边际效用高于Y时，将一美元从Y移至X可增加总效用。}}",
+        "{{Buying more X lowers its MU, while buying less Y raises its MU until ratios equalize.|多买X降低其边际效用，少买Y提高其边际效用，直至比率相等。}}",
+        "{{For indivisible items, compare total utility across affordable whole bundles.|若只能整件买，要比较可负担组合的总效用。}}"
+      ]
+    },
+    {
+      "badge": "Application",
+      "badgeZh": "应用",
+      "steps": 3,
+      "title": "{{Work through a case|一起算一遍}}",
+      "cards": [
+        "{{Divisible goods cost $2 and $4. Spending $20 on 4 X and 3 Y yields marginal utilities of 8 and 32.|两种商品都可分，单价 2、4 美元。20 美元买 4 份 X、3 份 Y，此时边际效用为 8、32。}}",
+        "{{The next dollar yields 8/2 = 4 units of utility in X, but 32/4 = 8 in Y.|每美元边际效用分别为 8/2 = 4 和 32/4 = 8。}}",
+        "{{Shift a little spending from X to Y. With diminishing marginal utility, the gap narrows.|把少量开支从 X 转向 Y。边际效用递减时，两者的差距会缩小。}}"
+      ]
+    },
+    {
+      "badge": "Lab",
+      "badgeZh": "互动实验",
+      "steps": 1,
+      "markup": "<h1>{{Marginal Analysis and Consumer Choice|边际分析与消费者效用最大化}}</h1><div class=\"split-stage\" data-model=\"micro:1.6\" data-mode=\"0\" data-value=\"0\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"lab-controls\"></div><label>{{Apples|苹果数量}}<input type=\"range\" min=\"-100\" max=\"100\" step=\"25\" value=\"0\"></label><div class=\"metric-grid\" ></div></div></div>"
+    },
+    {
+      "badge": "Checkpoint",
+      "badgeZh": "辨析",
+      "steps": 3,
+      "title": "{{What is wrong with this claim?|这句话错在哪里？}}",
+      "cards": [
+        "{{“Equal marginal utilities mean the budget is well allocated.”|“两种商品边际效用相等就是最优组合。”}}",
+        "{{Both yield 6 extra units of utility. X costs $2 and Y costs $3. Both are divisible.|两者的边际效用都是 6。X 单价 2，Y 单价 3，都可以分割。}}",
+        "{{A dollar yields 3 from X and 2 from Y. Shift a little spending from Y to X.|每美元买 X 带来 3 单位效用，买 Y 只有 2。应把少量支出从 Y 转向 X。}}"
+      ]
+    },
+    {
+      "badge": "Practice 1 / 3",
+      "badgeZh": "课堂练习 1 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "01",
+        "layout": "side",
+        "question": "<div class=\"question-brief\"><div>{{Liam has a $20 lunch budget that he spends entirely on tacos priced at $2 each and smoothies priced at $4 each. Based on the marginal utility schedule in the table, which combination of tacos and smoothies maximizes Liam's total utility?|利亚姆午餐预算20美元，全用于2美元/个的玉米饼和4美元/杯的果昔。根据边际效用表，哪种组合使总效用最大化？}}</div><table class=\"econ-table\"><thead><tr><th>{{Quantity (units)|数量（单位）}}</th><th>{{Marginal Utility of Tacos (utils)|玉米饼的边际效用（效用单位）}}</th><th>{{Marginal Utility of Smoothies (utils)|果昔的边际效用（效用单位）}}</th></tr></thead><tbody><tr><td>{{1|1}}</td><td>{{28|28}}</td><td>{{48|48}}</td></tr><tr><td>{{2|2}}</td><td>{{24|24}}</td><td>{{40|40}}</td></tr><tr><td>{{3|3}}</td><td>{{20|20}}</td><td>{{32|32}}</td></tr><tr><td>{{4|4}}</td><td>{{16|16}}</td><td>{{24|24}}</td></tr><tr><td>{{5|5}}</td><td>{{12|12}}</td><td>{{16|16}}</td></tr></tbody></table></div>",
+        "choices": [
+          "{{2 tacos and 4 smoothies|2个玉米饼和4杯果昔}}",
+          "{{4 tacos and 3 smoothies|4个玉米饼和3杯果昔}}",
+          "{{2 tacos and 1 smoothie|2个玉米饼和1杯果昔}}",
+          "{{3 tacos and 2 smoothies|3个玉米饼和2杯果昔}}",
+          "{{5 tacos and 2.5 smoothies|5个玉米饼和2.5杯果昔}}"
+        ],
+        "hint": "<div class=\"mcq-coach\" style=\"display:none\">{{Calculate MU per dollar for each. Match equal ratios. Verify total cost equals $20 budget.|计算每美元边际效用。匹配相等比率。验证总支出等于20美元预算。}}</div>",
+        "answer": "B",
+        "reason": "{{Four tacos and three smoothies cost 4 × 2 + 3 × 4 = $20. Both last units yield 8 utils per dollar. Total utility is 88 + 120 = 208.|4 个玉米饼和 3 杯果昔共花 4 × 2 + 3 × 4 = 20 美元。两者最后一单位的每美元边际效用均为 8。总效用为 88 + 120 = 208。}}"
+      }
+    },
+    {
+      "badge": "Practice 2 / 3",
+      "badgeZh": "课堂练习 2 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "02",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Assume divisible goods. |假设两种商品均可分割。}}{{Maya spends her entire weekly snack allowance on bags of pretzels priced at $2 each and fruit cups priced at $3 each. At her current consumption bundle, the marginal utility of the last bag of pretzels is 18 utils and the marginal utility of the last fruit cup is 18 utils. Assuming diminishing marginal utility, how should Maya adjust her purchases to maximize total utility?|玛雅每周零食预算全用于2美元椒盐卷饼和3美元水果杯。当前消费下，最后1单位椒盐卷饼和水果杯的边际效用均为18。假设边际效用递减，她应如何调整购买以最大化总效用？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Compare marginal utility per dollar, not just total utility.|比较每美元边际效用，而非仅比较总效用。}}</div></div>",
+        "choices": [
+          "{{Maintain her current bundle, because the marginal utility of both goods is already equal at 18 utils|维持当前组合，因两者边际效用已相等为18}}",
+          "{{Buy more fruit cups and fewer bags of pretzels|多买水果杯，少买椒盐卷饼}}",
+          "{{Buy more bags of pretzels and more fruit cups without changing her budget|多买椒盐卷饼和水果杯，不改变预算}}",
+          "{{Buy more bags of pretzels and fewer fruit cups|多买椒盐卷饼，少买水果杯}}",
+          "{{Buy fewer bags of pretzels and fewer fruit cups|少买椒盐卷饼和水果杯}}"
+        ],
+        "answer": "D",
+        "reason": "{{MU/P for pretzels is 9, fruit cups 6. Shift spending from lower to higher MU/P to maximize utility.|椒盐卷饼每美元边际效用为9，水果杯为6。应将支出从低效用的水果杯转向高效用的椒盐卷饼。}}"
+      }
+    },
+    {
+      "badge": "Practice 3 / 3",
+      "badgeZh": "课堂练习 3 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "03",
+        "layout": "standard",
+        "question": "<div class=\"question-brief\"><div>{{As a consumer eats successive slices of pizza during a meal, her marginal utility from each additional slice decreases from 25 utils to 18 utils, 10 utils, and 4 utils. Over this range of consumption, her total utility is:|消费者吃披萨，边际效用从25降至18、10、4。总效用如何变化}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Sum positive marginal utilities to see total utility trend and rate of change.|累加正边际效用观察总效用趋势及变化速率}}</div></div>",
+        "choices": [
+          "{{Decreasing at an increasing rate|以递增速率递减}}",
+          "{{Decreasing at a decreasing rate|以递减速率递减}}",
+          "{{Remaining constant because marginal utility is falling|因边际效用下降而保持不变}}",
+          "{{Increasing at an increasing rate|以递增速率增加}}",
+          "{{Increasing at a decreasing rate|以递减速率增加}}"
+        ],
+        "answer": "E",
+        "reason": "{{Positive MU increases total utility. Decreasing MU means total utility grows at a decreasing rate.|边际效用为正，总效用增加。边际效用递减，故总效用以递减速率增加。}}"
+      }
+    },
+    {
+      "badge": "Writing",
+      "badgeZh": "简答练习",
+      "steps": 1,
+      "writing": {
+        "title": "{{Utility Maximization &amp; Equi-Marginal Rule FRQ|效用最大化与等边际法则 FRQ}}",
+        "prompt": "{{Assume divisible goods, an interior optimum and diminishing marginal utilities. Sam spends his entire $10 budget on Tacos ($2 each) and Smoothies ($4 each). At his current bundle, <strong>MU<sub>taco</sub> = 12 utils</strong> and <strong>MU<sub>smoothie</sub> = 32 utils</strong>.<br>(a) Compute <strong>MU / P</strong> for both goods. Is Sam maximizing total utility?<br>(b) Explain which good Sam should buy MORE of and which LESS of.<br>(c) Explain what happens to the MU of each good as Sam reallocates until optimal.|假设商品连续可分，边际效用递减，最优时两种商品都购买。Sam 把 $10 全花在玉米卷（$2）和冰沙（$4）上。当前组合下 <strong>MU<sub>玉米卷</sub> = 12</strong>，<strong>MU<sub>冰沙</sub> = 32</strong>。<br>(a) 算出两者的 <strong>MU / P</strong>，他达到效用最大了吗？<br>(b) 他该多买哪种、少买哪种？<br>(c) 调整过程中两种商品的 MU 会如何变化直至均衡？}}",
+        "scoring": "{{<strong>(a) 1 pt:</strong> Taco = 12/$2 = <strong>6 utils/$</strong>; Smoothie = 32/$4 = <strong>8 utils/$</strong> → <strong>NO</strong> (8 &gt; 6).<br><strong>(b) 1 pt:</strong> Buy <strong>MORE Smoothies</strong> and <strong>FEWER Tacos</strong>.<br><strong>(c) 1 pt:</strong> By Diminishing Marginal Utility, MU<sub>smoothie</sub> falls and MU<sub>taco</sub> rises until <strong>MU<sub>T</sub> / P<sub>T</sub> = MU<sub>S</sub> / P<sub>S</sub></strong> (or max feasible TU within $10).|<strong>(a) 1 分：</strong>玉米卷 = 6/$，冰沙 = 8/$ → <strong>未达最优</strong>。<br><strong>(b) 1 分：</strong><strong>多买冰沙、少买玉米卷</strong>。<br><strong>(c) 1 分：</strong>由边际效用递减，冰沙 MU 降、玉米卷 MU 升，直至两者性价比相等。}}"
+      }
+    }
+  ]
+}

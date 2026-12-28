@@ -262,6 +262,11 @@ test('student self-practice enforces closed-book (no focus, no AI) and force-sub
   assert.equal(strike3.forcedSubmit, true);
   assert.equal(strike3.forcedReason, 'screen_switch_limit');
   assert.equal(strike3.result.total, 2);
+  const receipt = await db.get(strike3.receiptId);
+  assert.equal(receipt.attemptId, attemptId);
+  assert.equal(receipt.total, 2);
+  assert.equal(receipt.autoSubmitted, true);
+  assert.equal(receipt.forcedByProctor, true);
 
   const submittedMs = Date.parse(strike3.result.submittedAt);
   assert.ok(submittedMs >= beforeSubmitMs - 1000 && submittedMs <= afterSubmitMs + 1000);

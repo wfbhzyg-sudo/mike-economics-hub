@@ -1,0 +1,115 @@
+{
+  "title": "AP Macro 4.5 · The Money Market (货币市场模型：流动性偏好与均衡名义利率)",
+  "badge": "<span class=\"course-name\">AP Macro </span>4.5",
+  "styleGap": 2,
+  "theme": "money",
+  "controls": "standard",
+  "engine": "money",
+  "slides": [
+    {
+      "badge": "The money market",
+      "badgeZh": "货币市场",
+      "steps": 4,
+      "markup": "<div class=\"mm-frame\" data-exact=\"1\" data-step=\"1\"><h1>{{What would you do with $100?|手里的 100 美元，怎么放？}}</h1><div class=\"mm-pair\"><div class=\"mm-ledger\"><div>{{Checking account|活期账户}}<strong>$100</strong></div><div>{{Interest forgone per year|每年放弃的利息}}<strong>?</strong></div></div><div class=\"mm-note readout\"><strong>{{You may need it tomorrow.|明天可能就要用钱。}}</strong><div>{{Keep it in a checking account that pays no interest, or buy a one-year bond? What matters besides the return?|放在不付息的活期账户，还是买一年期债券？除了收益，你还会考虑什么？}}</div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"2\"><h1>{{Why keep money at all?|为什么要留一笔钱？}}</h1><div class=\"mm-pair\"><div class=\"mm-ledger\"><div>{{Checking account|活期账户}}<strong>$100</strong></div><div>{{Interest forgone per year|每年放弃的利息}}<strong>?</strong></div></div><div class=\"mm-note readout\"><strong>{{You can spend it immediately.|随时可以付款。}}</strong><div>{{A checking balance is ready to spend. To use the money tied up in a bond, you may need to sell it first.|活期存款可以直接付款。若钱投在债券里，要花这笔钱，你可能得先卖掉债券。}}</div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"3\"><h1>{{What does liquidity cost?|方便付款的代价是什么？}}</h1><div class=\"mm-pair\"><div class=\"mm-ledger\"><div>{{Checking account|活期账户}}<strong>$100</strong></div><div>{{Interest forgone per year|每年放弃的利息}}<strong>$2</strong></div></div><div class=\"mm-note readout\"><strong>{{$100 × 2% = $2|年利息：$100 × 2% = $2}}</strong><div>{{At a 2% annual nominal yield, holding the $100 as money for a year means giving up $2 in interest.|如果债券的年名义收益率是 2%，把 100 美元留在活期账户一年，就少赚 2 美元利息。}}</div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"4\"><h1>{{What if the yield rises to 7%?|如果年收益率升到 7% 呢？}}</h1><div class=\"mm-pair\"><div class=\"mm-ledger\"><div>{{Checking account|活期账户}}<strong>$100</strong></div><div>{{Interest forgone per year|每年放弃的利息}}<strong>$7</strong></div></div><div class=\"mm-note readout\"><strong>{{$100 × 7% = $7|年利息：$100 × 7% = $7}}</strong><div>{{The same convenience now costs $7 a year. Would you keep as much money ready to spend?|同样是为了随时能付款，现在一年要放弃 7 美元。你还愿意留那么多活期存款吗？}}</div></div></div></div>"
+    },
+    {
+      "badge": "Money demand",
+      "badgeZh": "货币需求",
+      "steps": 4,
+      "markup": "<div class=\"mm-frame\" data-exact=\"1\" data-step=\"1\"><h1>{{From one wallet to the whole economy|从一个人的选择到整个经济}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"md\" data-value=\"3\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{At 3%, people want to hold $70 billion.|利率 3%，大家想持有 700 亿美元。}}</strong><div>{{Add up the balances households and firms want to hold at one time. This is a stock, not yearly spending.|把家庭和企业在某一时点想保留的货币余额相加。它是存量，不是一年的支出。}}</div></div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"2\"><h1>{{What if the interest rate rises?|如果利率上升呢？}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"md\" data-value=\"7\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{At 7%, only $30 billion.|利率 7%，只想持有 300 亿美元。}}</strong><div>{{Keeping money means giving up more interest. People shift part of their wealth into bonds.|持有货币要放弃更多利息。人们把一部分财富转成债券。}}</div></div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"3\"><h1>{{Why does money demand slope down?|货币需求曲线为什么向右下倾斜？}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"md\" data-value=\"5\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{Follow the same curve.|沿着同一条曲线读。}}</strong><div>{{At 5%, desired balances are $50 billion. The nominal interest rate measures the opportunity cost of holding noninterest-bearing money.|利率 5% 时，想持有的货币量是 500 亿美元。名义利率衡量持有不付息货币的机会成本。}}</div></div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"4\"><h1>{{Did money demand shift?|刚才货币需求曲线移动了吗？}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"md\" data-value=\"3\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{No. The point moved.|没有，移动的是点。}}</strong><div>{{When only the interest rate changes, the quantity of money demanded changes along the money demand curve (MD).|只有利率改变时，货币需求量沿货币需求曲线（MD）变化。}}</div></div></div></div></div>"
+    },
+    {
+      "badge": "Equilibrium",
+      "badgeZh": "均衡",
+      "steps": 4,
+      "markup": "<div class=\"mm-frame\" data-exact=\"1\" data-step=\"1\"><h1>{{How much money is available?|市场里一共有多少钱？}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"bare\" data-value=\"0\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{Draw a vertical line at 50.|在 50 处画一条竖线。}}</strong><div>{{Hold the monetary base and banking conditions fixed. In this model the supply of money is $50 billion at every interest rate.|给定央行决定的基础货币和银行体系条件。这个模型中，利率怎么变，货币供给量都是 500 亿美元。}}</div></div><div class=\"mm-key readout\">{{MD · Money demand|MD · 货币需求}}<b>{{MS · Money supply|MS · 货币供给}}</b></div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"2\"><h1>{{Where do the two curves meet?|两条曲线在哪里相交？}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"base\" data-value=\"0\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{Read across, then down.|先横着读，再向下看。}}</strong><div>{{At 5%, desired balances equal the $50 billion available. There is no shortage or surplus.|在 5% 时，公众愿意持有的总量恰好等于现有的 500 亿美元。货币市场达到均衡。}}</div></div><div class=\"mm-key readout\">{{MD · Money demand|MD · 货币需求}}<b>{{MS · Money supply|MS · 货币供给}}</b></div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"3\"><h1>{{What if the rate is only 3%?|如果利率只有 3% 呢？}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"gap\" data-value=\"3\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{Shortage: 70 − 50 = 20|短缺：70 − 50 = 20}}</strong><div>{{People want $20 billion more than exists. To build up money balances they try to sell bonds. What happens to bond prices?|大家想持有的货币比现有量多 200 亿美元，于是想卖债券换钱。债券价格会怎样变？}}</div></div><div class=\"mm-key readout\">{{MD · Money demand|MD · 货币需求}}<b>{{MS · Money supply|MS · 货币供给}}</b></div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"4\"><h1>{{Why does the rate rise?|为什么利率会回升？}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"base\" data-value=\"0\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{Bond prices fall. Yields rise.|债券价格下降，收益率上升。}}</strong><div>{{A lower price buys the same future payment. As yields rise toward 5%, desired money holdings fall from 70 to 50.|同一笔未来收入，现在买入更便宜。收益率回升到 5% 的过程中，货币需求量从 70 降回 50。}}</div></div><div class=\"mm-key readout\">{{MD · Money demand|MD · 货币需求}}<b>{{MS · Money supply|MS · 货币供给}}</b></div></div></div></div>"
+    },
+    {
+      "badge": "Surplus",
+      "badgeZh": "货币过剩",
+      "steps": 3,
+      "markup": "<div class=\"mm-frame\" data-exact=\"1\" data-step=\"1\"><h1>{{Now start above equilibrium.|换个方向：利率高于均衡。}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"gap\" data-value=\"7\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{Surplus: 50 − 30 = 20|过剩：50 − 30 = 20}}</strong><div>{{People hold $50 billion but want only $30 billion. What could they buy with the extra balances?|大家手上有 500 亿美元，却只想留 300 亿美元。多出来的部分会拿去买什么？}}</div></div><div class=\"mm-key readout\">{{MD · Money demand|MD · 货币需求}}<b>{{MS · Money supply|MS · 货币供给}}</b></div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"2\"><h1>{{Why does a higher bond price lower the yield?|为什么债券涨价，收益率反而下降？}}</h1><div class=\"mm-pair\"><div class=\"mm-bond readout\"><div>{{One-year bond · $105 at maturity|一年期债券 · 到期收回 105 美元}}</div><div><span>$98.13</span><b>→</b><span>$100</span></div><div><span>≈ 7%</span><b>→</b><span>5%</span></div><div>{{Yield = ($105 − price) ÷ price|收益率 =（105 − 买入价）÷ 买入价}}</div></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{Same payoff, higher price.|到期拿到的钱没变。}}</strong><div>{{People bid up the price of a bond that pays only at maturity. At $100 you earn just $5. Buying it transfers money to the seller; total money is unchanged.|大家争买一张只在到期时付款的债券。花 100 美元买入，到期只赚 5 美元。买债的钱到了卖家手中，货币总量没有减少。}}</div></div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"3\"><h1>{{How does the surplus disappear?|过剩是怎样消失的？}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"base\" data-value=\"0\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{The rate falls back to 5%.|利率回落到 5%。}}</strong><div>{{Higher bond prices mean lower yields. Holding money costs less, so people willingly hold all $50 billion again.|债券价格越高，收益率越低。持币的机会成本降低，公众又愿意持有全部 500 亿美元。}}</div></div><div class=\"mm-key readout\">{{MD · Money demand|MD · 货币需求}}<b>{{MS · Money supply|MS · 货币供给}}</b></div></div></div></div>"
+    },
+    {
+      "badge": "Shifts",
+      "badgeZh": "曲线移动",
+      "steps": 3,
+      "markup": "<div class=\"mm-frame\" data-exact=\"1\" data-step=\"1\"><h1>{{The same groceries cost more.|同一篮商品变贵了。}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"base\" data-value=\"0\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{At the old rate, what changes?|先假定利率仍是 5%。}}</strong><div>{{The overall price level rises while real output stays fixed. Do people want larger or smaller balances to make the same purchases?|物价总水平上升，实际产出不变。要买同样多的东西，人们想持有更多还是更少的货币？}}</div></div><div class=\"mm-key readout\">{{MD · Money demand|MD · 货币需求}}<b>{{MS · Money supply|MS · 货币供给}}</b></div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"2\"><h1>{{Money demand shifts right.|货币需求曲线右移。}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"demand\" data-value=\"20\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{A higher rate, the same quantity.|利率上升，均衡货币量不变。}}</strong><div>{{People want more money at every rate. In this example, the rate rises from 5% to 7%. Supply is still $50 billion.|在每个利率下，人们都想多持有一些钱。图中利率从 5% 升至 7%，供给仍是 500 亿美元。}}</div></div><div class=\"mm-key readout\">{{MD · Money demand|MD · 货币需求}}<b>{{MS · Money supply|MS · 货币供给}}</b></div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"3\"><h1>{{What if the central bank expands supply instead?|回到起点，如果改为增加货币供给呢？}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"supply\" data-value=\"20\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{Now the rate falls to 3%.|这次利率降到 3%。}}</strong><div>{{Demand stays put. With $70 billion available, people try to buy bonds. Bond prices rise and yields fall.|需求曲线不动。供给增加到 700 亿美元，人们想用多余的钱买债券。债券价格上升，收益率下降。}}</div></div><div class=\"mm-key readout\">{{MD · Money demand|MD · 货币需求}}<b>{{MS · Money supply|MS · 货币供给}}</b></div></div></div></div>"
+    },
+    {
+      "badge": "Experiment",
+      "badgeZh": "实验",
+      "steps": 1,
+      "markup": "<div class=\"mm-frame\" data-exact=\"1\" data-step=\"1\"><h1>{{Predict the rate, then test it.|先猜利率的方向，再试一试。}}</h1><div class=\"mm-pair mm-lab\"><div class=\"mm-chart\" data-money=\"base\" data-value=\"0\"></div><div class=\"mm-copy\"><div class=\"mm-actions\"><button data-shock=\"base:0\">{{Reset to 5%|回到 5%}}</button><button data-shock=\"demand:20\">{{More transactions|交易增多}}</button><button data-shock=\"demand:-20\">{{Fewer transactions|交易减少}}</button><button data-shock=\"supply:20\">{{Supply rises|供给增加}}</button><button data-shock=\"supply:-20\">{{Supply falls|供给减少}}</button></div><output class=\"readout\" aria-live=\"polite\"></output><div class=\"mm-key readout\">{{MD · Money demand|MD · 货币需求}}<b>{{MS · Money supply|MS · 货币供给}}</b></div></div></div></div>"
+    },
+    {
+      "badge": "Diagnosis",
+      "badgeZh": "辨析",
+      "steps": 3,
+      "markup": "<div class=\"mm-frame\" data-exact=\"1\" data-step=\"1\"><h1>{{A rise from 5% to 7%. Why?|利率从 5% 升到 7%，原因是什么？}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"base\" data-value=\"0\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{Is the rate alone enough?|只知道利率，够吗？}}</strong><div>{{Consider two possibilities: real output rose, or the central bank reduced the money supply. Change one thing at a time.|有两种可能：实际产出增加，或者央行减少了货币供给。每次只改变一个条件。}}</div></div><div class=\"mm-key readout\">{{MD · Money demand|MD · 货币需求}}<b>{{MS · Money supply|MS · 货币供给}}</b></div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"2\"><h1>{{Case A · More purchases|情形一 · 交易增多}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"demand\" data-value=\"20\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{Money stays at 50.|货币量仍为 50。}}</strong><div>{{Higher real output raises transaction demand. The new intersection is higher on the same supply curve.|实际产出增加，交易所需的货币增加。新交点在原供给曲线上方。}}</div></div><div class=\"mm-key readout\">{{MD · Money demand|MD · 货币需求}}<b>{{MS · Money supply|MS · 货币供给}}</b></div></div></div></div><div class=\"mm-frame\" data-exact=\"1\" data-step=\"3\"><h1>{{Case B · Less money available|情形二 · 供给减少}}</h1><div class=\"mm-pair\"><div class=\"mm-chart\" data-money=\"supply\" data-value=\"-20\"></div><div class=\"mm-copy\"><div class=\"mm-note readout\"><strong>{{Same 7% · 50 vs. 30|同为 7%，货币量 50 与 30}}</strong><div>{{Restart at 5% and 50. Cut the money supply to 30. Unlike the demand shift, this changes the quantity as well as the rate.|回到利率 5%、货币量 50 的起点。供给减到 30，利率也升至 7%。刚才需求增加时，货币量仍是 50。}}</div></div><div class=\"mm-key readout\">{{MD · Money demand|MD · 货币需求}}<b>{{MS · Money supply|MS · 货币供给}}</b></div></div></div></div>"
+    },
+    {
+      "badge": "Practice 1 / 3",
+      "badgeZh": "课堂练习 1 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "01",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Assuming the central bank holds the money supply constant, how will an increase in the aggregate price level affect the money market and the bond market in the short run?|假设央行保持货币供给不变，短期内总价格水平上升将如何影响货币市场和债券市场？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{At the same interest rate, does a shopping trip now require more money?|利率暂时不变，买同样多的商品需要更多钱吗？}}</div></div>",
+        "choices": [
+          "{{The money supply curve shifts to the left, the nominal interest rate increases, and bond prices increase.|货币供给曲线左移，名义利率上升，债券价格上升。}}",
+          "{{There is a movement up along a fixed money demand curve, leaving the nominal interest rate and bond prices unchanged.|沿固定货币需求曲线上移，名义利率和债券价格不变。}}",
+          "{{The money demand curve shifts to the right, the equilibrium nominal interest rate increases, and the prices of previously issued bonds decrease.|货币需求曲线右移，均衡名义利率上升，已发行债券价格下降。}}",
+          "{{The money demand curve shifts to the left, the equilibrium nominal interest rate decreases, and bond prices increase.|货币需求曲线左移，均衡名义利率下降，债券价格上升。}}",
+          "{{Both the money demand curve and the money supply curve shift to the right, leaving the nominal interest rate unchanged.|货币需求和供给曲线均右移，名义利率不变。}}"
+        ],
+        "answer": "C",
+        "reason": "{{Higher PL increases money demand (MD shifts right). With fixed MS, nominal interest rates rise. Since bond prices move inversely to interest rates, existing bond prices fall.|物价上升使货币需求曲线右移，供给不变导致名义利率上升。债券价格与利率反向变动，故存量债券价格下降。}}"
+      }
+    },
+    {
+      "badge": "Practice 2 / 3",
+      "badgeZh": "课堂练习 2 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "02",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{In the money market, suppose the current nominal interest rate is below the equilibrium nominal interest rate. Which adjustment process restores equilibrium?|货币市场中，当前名义利率低于均衡利率。哪种调整过程恢复均衡？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{At that rate, compare desired balances with the amount available.|在这个利率下，想持有的货币和现有的货币，哪个更多？}}</div></div>",
+        "choices": [
+          "{{A surplus of money causes the money demand curve to shift to the left until equilibrium is restored.|货币过剩使货币需求曲线左移直至恢复均衡}}",
+          "{{A shortage of money causes the central bank's vertical money supply curve to shift automatically to the right.|货币短缺使央行垂直货币供给曲线自动右移}}",
+          "{{A surplus of money induces the public to buy bonds, driving bond prices up and pushing the nominal interest rate down.|货币过剩促使公众购买债券，推高债券价格并压低名义利率}}",
+          "{{A shortage of money causes the aggregate price level to rise immediately until money demand falls.|货币短缺使总价格水平立即上升直至货币需求下降}}",
+          "{{A shortage of money induces the public to sell interest-bearing bonds, driving bond prices down and pushing the nominal interest rate up toward equilibrium.|货币短缺促使公众出售生息债券，压低债券价格并推高名义利率趋向均衡}}"
+        ],
+        "answer": "E",
+        "reason": "{{Shortage prompts bond selling, lowering bond prices and raising interest rates to equilibrium.|货币短缺促使抛售债券，压低债券价格并推高利率至均衡。}}"
+      }
+    },
+    {
+      "badge": "Practice 3 / 3",
+      "badgeZh": "课堂练习 3 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "03",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Suppose the widespread adoption of instant mobile payment apps reduces households' need to carry cash and checking balances at every nominal interest rate, while the central bank keeps the vertical money supply fixed. What happens to the equilibrium nominal interest rate and equilibrium quantity of money?|移动支付普及使各利率下持币需求减少，央行保持货币供给垂直固定。均衡名义利率和货币数量如何变化？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Which curve represents the balances people want to hold?|哪条曲线代表大家愿意持有的货币量？}}</div></div>",
+        "choices": [
+          "{{Both the equilibrium nominal interest rate and the equilibrium quantity of money decrease.|均衡名义利率和货币数量均下降}}",
+          "{{The equilibrium nominal interest rate decreases, and the equilibrium quantity of money remains unchanged.|均衡名义利率下降，货币数量不变}}",
+          "{{The equilibrium nominal interest rate increases, and the equilibrium quantity of money decreases.|均衡名义利率上升，货币数量下降}}",
+          "{{The equilibrium nominal interest rate remains unchanged, and the equilibrium quantity of money decreases.|均衡名义利率不变，货币数量下降}}",
+          "{{Both the equilibrium nominal interest rate and the equilibrium quantity of money increase.|均衡名义利率和货币数量均上升}}"
+        ],
+        "answer": "B",
+        "reason": "{{MD shifts left due to lower cash needs. MS is vertical and fixed. Equilibrium interest rate falls, but quantity of money remains unchanged.|持币需求减少使MD左移。MS垂直固定。均衡利率下降，货币数量不变。}}"
+      }
+    },
+    {
+      "badge": "FRQ",
+      "badgeZh": "简答",
+      "steps": 1,
+      "markup": "<div class=\"mm-frame\" data-exact=\"1\" data-step=\"1\"><h1>{{Draw the effect of an export boom|画出出口繁荣对货币市场的影响}}</h1><div class=\"frq mm-exam\"><div class=\"frq-col\"><div class=\"frq-prompt\">{{Real output rises because exports increase. Hold prices and the money supply fixed.<br>(a) Draw the initial money market. Label the equilibrium rate and quantity.<br>(b) Show the change. Explain the effects on the nominal interest rate and existing bond prices.<br>(c) Why is the supply curve vertical?|出口增加带动实际产出上升。假设物价水平和货币供给不变。<br>(a) 画出初始货币市场，标明均衡利率和货币量。<br>(b) 在图上画出变化，解释名义利率和已发行债券价格如何变化。<br>(c) 为什么供给曲线垂直？}}</div><button data-toggle-rubric>{{Check my graph|对照参考图}}</button><div class=\"frq-rubric\">{{(a) MD<sub>1</sub> meets MS at i<sub>1</sub>, Q<sub>1</sub>.<br>(b) More transactions shift demand right. The rate rises; existing bond prices fall. Quantity stays fixed.<br>(c) The money stock is independent of the rate in this model.|(a) 初始交点为 i<sub>1</sub>、Q<sub>1</sub>。<br>(b) 交易增多使货币需求右移。利率上升，原有债券价格下跌，货币量不变。<br>(c) 在这个模型里，货币供给量不随利率改变。}}</div></div><div class=\"frq-col\"><div class=\"mm-paper\">{{Sketch on paper or use Pen.|在纸上作图，或用画笔。}}</div><textarea class=\"frq-input\" aria-label=\"FRQ\"></textarea><div class=\"mm-chart\" data-money=\"frq\" data-value=\"0\"></div></div></div></div>"
+    }
+  ]
+}

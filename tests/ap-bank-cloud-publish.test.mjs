@@ -48,7 +48,9 @@ test('Phase 4 subjects all provide official Chinese unitLabels and subtopics wit
   }
 });
 
-test('publishVerifiedBankToCloud target guards block unsafe cloud, localhost, missing teacher, and unconfirmed apply', () => {
+test('publishVerifiedBankToCloud target guards block unsafe cloud, localhost, missing teacher, and unconfirmed apply', async t => {
+  const sourceFilesDir = await fs.mkdtemp(path.join(os.tmpdir(), 'bank-config-'));
+  t.after(() => fs.rm(sourceFilesDir, {recursive: true, force: true}));
   assert.equal(
     redactDbUrl('postgres://fixture:'+crypto.randomUUID()+'@db.example.com:5432/prod_db?sslmode=require'),
     'postgres://db.example.com:5432/prod_db'
@@ -58,6 +60,7 @@ test('publishVerifiedBankToCloud target guards block unsafe cloud, localhost, mi
   assert.throws(
     () =>
       resolvePublishConfig({
+        sourceFilesDir,
         targetMode: 'cloud',
         targetDbUrl: 'postgres://127.0.0.1:55439/postgres',
         targetSchema: 'homework',
@@ -74,6 +77,7 @@ test('publishVerifiedBankToCloud target guards block unsafe cloud, localhost, mi
   assert.throws(
     () =>
       resolvePublishConfig({
+        sourceFilesDir,
         targetMode: 'cloud',
         targetDbUrl: 'postgres://db.example.com:5432/railway',
         targetSchema: 'homework',
@@ -91,6 +95,7 @@ test('publishVerifiedBankToCloud target guards block unsafe cloud, localhost, mi
   assert.throws(
     () =>
       resolvePublishConfig({
+        sourceFilesDir,
         apply: true,
         targetMode: 'cloud',
         targetDbUrl: 'postgres://db.example.com:5432/railway',
@@ -107,6 +112,7 @@ test('publishVerifiedBankToCloud target guards block unsafe cloud, localhost, mi
 
   // Accepts valid confirmed cloud config
   const okCfg = resolvePublishConfig({
+    sourceFilesDir,
     apply: true,
     targetMode: 'cloud',
     targetDbUrl: 'postgres://db.example.com:5432/railway',
@@ -125,6 +131,7 @@ test('publishVerifiedBankToCloud target guards block unsafe cloud, localhost, mi
   assert.throws(
     () =>
       resolvePublishConfig({
+        sourceFilesDir,
         apply: true,
         targetMode: 'local-rehearsal',
         targetSchema: 'homework_dev',

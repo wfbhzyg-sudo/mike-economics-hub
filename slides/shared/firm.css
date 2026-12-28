@@ -1,0 +1,95 @@
+.u-frame,.u-copy,.u-note,.u-feedback,.u-demand output{display:grid;gap:var(--space);min-width:0}
+.u-frame{gap:clamp(16px,4vh,48px)}
+.u-pair{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:center;gap:4vw}
+.u-frame h1{font-size:clamp(32px,min(4.1vw,6.2vh),64px)}
+.u-note,.u-copy{font-size:clamp(18px,min(2vw,3.45vh),34px);line-height:1.39}
+.u-note strong,.u-feedback strong,.u-demand output strong{font:700 1.48em/1.14 Georgia,'Songti SC',serif;color:var(--accent)}
+.u-note{padding-block:1.2em;border-block:2px solid var(--line)}
+.u-ticket,.u-cafe{padding:2rem 1.35rem;background:var(--nav);color:#f4faf6;border-radius:14px;display:grid;gap:2em;text-align:center;font-family:Georgia,serif;font-weight:700}
+.u-ticket>div{display:flex;justify-content:space-between;align-items:center}
+.u-ticket strong{border-top:2px dashed #9ad8c6;padding-top:1em;font-size:1.35em}
+.u-track{color:#97e9c6}.u-track i{height:2px;background:currentColor;flex:1;margin:0 .5em}
+.u-cafe{background:#185444;gap:.2em;font-size:2em}.u-cafe span{font-size:2.6em}
+.u-math{font:normal 2em/1.2 Georgia,serif;text-align:center;color:var(--muted)}
+.u-math strong{display:block;font-size:2.7em;color:var(--green)}
+.u-sheet{display:grid;grid-template-columns:21% minmax(0,1fr);align-items:center;gap:.52em 0;font-family:Georgia,'Songti SC',serif;font-size:clamp(19px,min(1.96vw,3.5vh),35px)}
+.u-col{grid-column:2;margin-left:30%;text-align:center;color:var(--warm)}
+.u-row{grid-row:2;padding-right:.35em;color:var(--accent);text-align:center;transform:translateY(18%);overflow-wrap:normal}
+.u-col,.u-row{font-weight:700}
+.u-unit{grid-column:1/-1;text-align:center;font:500 max(16px,.72em)/1.3 system-ui;color:var(--muted)}
+.u-game{width:100%;border-collapse:collapse;table-layout:fixed;grid-column:2;grid-row:2}
+.u-game :is(td,th){padding:.6em .1em;border:2px solid var(--ink);color:var(--ink);border-radius:0;background:var(--card);text-align:center;font-weight:500}
+.u-game th{background:transparent}
+.u-game .u-names{width:30%;border:none}.u-names span{display:none}
+.u-game tr td{padding-block:1em;white-space:nowrap;background:var(--card)}
+.u-game td.hit{background:var(--green-soft);box-shadow:inset 0 0 0 4px var(--green)}
+.u-game b{font-weight:500}.u-game .best{font-weight:700;text-decoration:underline 3px;text-underline-offset:.19em}
+.u-v0.best{color:var(--accent)}.u-v1.best{color:var(--warm)}
+.u-switch>div,.u-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.u-switch>div{margin:.35em 0}.u-switch b{margin-right:auto}
+.u-switch button,.u-tabs button{min-width:4em;padding:.48em .72em;font-size:max(16px,.77em)}
+:is(.u-tabs,.u-switch) [aria-pressed=true]{background:var(--accent);color:var(--card);border-color:transparent}
+.u-feedback{border-top:1px solid var(--line);padding-top:1rem}
+.u-chart{width:100%;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.u-chart svg{max-height:min(59vh,calc(100dvh - 222px))}
+.u-chart svg text{font:600 21px Arial,sans-serif}
+.u-key{font-size:max(16px,.7em);color:var(--muted);line-height:1.5}
+.u-demand .u-copy{font-size:clamp(17px,2.85vh,27px)}
+.u-demand output{font-variant-numeric:tabular-nums;gap:.4em}
+.u-demand label{font-size:max(16px,.88em)}
+.slide-inner .u-write .frq-col{align-content:start}
+.u-write .frq-input{height:13vh}.u-write .frq-prompt>div,.u-write .frq-rubric>div{margin:.38em 0}
+.u-write:has(.shown) :is(.frq-input,.frq-prompt){display:none}
+.mcq .u-sheet,.u-write .u-sheet{font-size:clamp(16px,1.58vw,25px);padding-block:.6em}
+.mcq .u-game tr td{padding-block:.75em}
+.mcq.stim:has(.u-sheet){grid-template-columns:1fr 1.12fr}
+.mcq:has(.u-sheet) .question-brief{align-content:start;gap:1em}
+@media(max-width:1023px),(max-height:639px){
+.u-frame.shown,.u-pair,.u-copy{display:contents}
+.u-note,.u-copy,.u-demand output{font-size:16px;gap:6px}
+.u-note{padding-block:9px}.u-ticket,.u-cafe{padding:14px;gap:10px}
+.u-cafe span{font-size:1.6em}.u-math{font-size:1.25em}
+.u-chart svg{max-height:min(375px,calc(100dvh - 140px))}
+.u-sheet{max-width:640px;width:100%;margin:auto}
+.u-chart{max-width:660px;margin:auto}
+.u-feedback{gap:4px;padding-top:4px}
+}
+@media(max-width:600px),(max-height:515px){
+.slide-inner .u-sheet{display:grid;grid-template-columns:100%;font-size:16px;gap:5px;padding:0}
+.u-row,.u-col{display:none}.u-game{grid-column:1;grid-row:1}
+.u-game .u-names{position:relative;border:1px solid var(--line);width:34%;background:linear-gradient(to top right,transparent 49.3%,var(--line) 50%,transparent 50.7%)}
+.u-names>span{display:block;position:relative;background:var(--bg);font:600 16px/1.14 system-ui;overflow-wrap:normal}
+.u-names>span:first-child{color:var(--warm);text-align:right;margin-bottom:.5em}
+.u-names>span:last-child{color:var(--accent);text-align:left}
+.u-game :is(td,th){padding:4px 1px}.u-game tr td,.mcq .u-game tr td{padding:10px 0}
+.u-game b{letter-spacing:-.02em}.u-switch button,.u-tabs button{padding:5px 6px}
+}
+@media(max-height:420px){.u-game tr td,.mcq .u-game tr td{padding-block:5px}.u-unit{line-height:1.1}}
+
+.u-solve:not(:has(.shown)) .u-chart,.u-solve:has(.shown) textarea{display:none}
+.u-solve .frq-col{align-content:center}
+.u-solve .frq-rubric,.u-solve .frq-prompt{line-height:1.3;padding:.6em}
+.u-solve .frq-input{height:40vh}
+.u-write .frq-rubric{line-height:1.3}
+.u-note.readout,.u-demand output.readout{color:var(--ink);font-weight:450}
+.u-key.readout{font-weight:450;color:var(--muted)}
+.u-demand output.readout{line-height:1.25}
+.u-game,.u-note strong,.u-math,.u-feedback strong{font-variant-numeric:lining-nums tabular-nums}
+.u-game b{font-family:Arial,sans-serif}
+.u-sheet{grid-template-columns:24% minmax(0,1fr)}
+.u-game .u-names{width:31%}
+@media(max-width:600px),(max-height:515px){
+ .slide-inner .u-sheet{grid-template-columns:100%}
+ .u-game .u-names{width:35%}
+ .u-names>span :is(.t-zh,.t-en){display:inline}
+ .u-names>span{font-family:Arial,sans-serif;line-height:1.05}
+}
+@media(max-width:1023px),(max-height:639px){
+ .slide-inner .u-frame h1{font-size:24px}
+ .u-demand output.readout{font-size:16px}
+}
+@media(min-width:1024px) and (min-height:640px){
+ .mcq:has(.u-sheet) .question-brief{gap:8px}
+ .mcq:has(.u-sheet) .u-sheet{padding-block:3px}
+ .mcq:has(.u-sheet) .u-game tr td{padding-block:.55em}
+}

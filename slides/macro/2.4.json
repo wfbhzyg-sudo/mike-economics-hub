@@ -1,0 +1,137 @@
+{
+  "title": "AP Macro 2.4 · Price Indices and Inflation (价格指数与通货膨胀衡量)",
+  "badge": "<span class=\"course-name\">AP Macro </span>2.4",
+  "styleGap": 1,
+  "theme": "ledger",
+  "controls": "standard",
+  "engine": "standard",
+  "slides": [
+    {
+      "badge": "2.4 · New-Lesson Hook",
+      "badgeZh": "2.4 · 新课情境导入",
+      "steps": 4,
+      "story": {
+        "chapter": "{{Act 1 · How Do We Track Whether Your Groceries Are Getting Pricier?|第一幕 · 怎么用一根尺子量出全国物价涨了多少？}}",
+        "title": "<span class=\"t-en\">The Fixed Shopping Cart: Building <span class=\"hl\">CPI</span> From Scratch!</span><span class=\"t-zh\">固定购物篮：亲手算出 <span class=\"hl\">消费者物价指数 CPI</span>！</span>",
+        "context": "{{Imagine a fixed basket of <strong>10 pizzas + 5 movie tickets</strong>. In Base Year 2024, that cart costs <strong>$100</strong>. In 2025, the EXACT SAME cart costs <strong>$115</strong>. In 2026, it costs <strong>$120.75</strong>!|固定一个购物篮：<strong>10 个披萨 + 5 张电影票</strong>。基期 2024 年一车卖 <strong>$100</strong>；2025 年一模一样一车卖 <strong>$115</strong>；2026 年卖 <strong>$120.75</strong>！}}",
+        "prediction": "{{Careful! What is the 2026 inflation rate — is it <strong>120.75 − 115 = 5.75%</strong>, OR <strong>(120.75 − 115) / 115 = 5.0%</strong>?!|小心！2026 年通胀率是直接相减 <strong>120.75 − 115 = 5.75%</strong>，还是 <strong>(120.75 − 115) ÷ 115 = 5.0%</strong>？！}}",
+        "discovery": "{{<strong>5.0% — ALWAYS DIVIDE BY THE PREVIOUS YEAR’S CPI!</strong> Inflation Rate = <strong>(CPI<sub>2</sub> − CPI<sub>1</sub>) / CPI<sub>1</sub> × 100%</strong>! Only when starting from Base Year (CPI = 100) do they happen to match!|<strong>5.0%——永远要除以“上一年”的 CPI！</strong>通胀率 = <strong>(CPI<sub>2</sub> − CPI<sub>1</sub>) ÷ CPI<sub>1</sub> × 100%</strong>！只有基期 CPI=100 时相减才碰巧一样！}}",
+        "conclusion": "{{<strong>CPI = (Cost of Basket Today / Cost in Base Year) × 100</strong> (Base Year CPI is ALWAYS 100!). Watch out: fixed-basket CPI <strong>OVERSTATES</strong> true inflation due to <strong>Substitution Bias</strong> (ignores buyers switching away from pricey items)!|<strong>CPI = (当期篮子花费 ÷ 基期篮子花费) × 100</strong>（基期恒为 100！）。由于固定篮子忽略涨价后换买替代品（<strong>替代偏差</strong>）与质量提升，CPI 通常会<strong>高估</strong>真实通胀！}}"
+      }
+    },
+    {
+      "badge": "2.4 · Numbers First",
+      "badgeZh": "2.4 · 用小数字推出规律",
+      "steps": 4,
+      "markup": "\n        <div class=\"eyebrow\">{{Follow the numbers|从数字中找规律}}</div>\n        <h1 class=\"slide-title\">{{Calculate CPI &amp; Distinguish Inflation vs. Disinflation vs. Deflation!|区分三大易混词：通胀、通胀放缓（Disinflation）与通缩（Deflation）！}}</h1>\n        <table class=\"econ-table\"><thead><tr><th>{{Year|年份}}</th><th>{{Basket Cost|篮子成本}}</th><th>{{CPI (Base=2024)|CPI 指数}}</th><th>{{Inflation Rate|通胀率与定性}}</th></tr></thead><tbody><tr><td>{{2024 (Base)|2024年（基期）}}</td><td>{{$200|$200}}</td><td>{{<strong>100</strong>|100}}</td><td>{{—|—}}</td></tr><tr class=\"step-row\" data-step=\"2\"><td>{{2025|2025}}</td><td>{{$220|$220}}</td><td>{{<strong>110</strong>|110}}</td><td>{{<strong class=\"hl-r\">+10.0% (Inflation)</strong>|+10.0%（通货膨胀）}}</td></tr><tr class=\"step-row win-row\" data-step=\"3\"><td>{{2026|2026}}</td><td>{{$231|$231}}</td><td>{{<strong>115.5</strong>|115.5}}</td><td>{{<strong style=\"color:var(--accent)\">+5.0% (Disinflation — prices STILL rose!)</strong>|+5.0%（通货紧缩——价格仍然上涨！）}}</td></tr><tr class=\"step-row hi-row\" data-step=\"4\"><td>{{2027|2027}}</td><td>{{$224|$224}}</td><td>{{<strong>112.0</strong>|112.0}}</td><td>{{<strong class=\"hl\">−3.0% (Deflation — prices fell!)</strong>|−3.0%（通货紧缩——价格下跌！）}}</td></tr></tbody></table>\n        <div class=\"ask-card step-item\" data-step=\"3\">\n          <div class=\"ask-badge\">{{PREDICT BEFORE WE CLICK|先猜再点}}</div><br>\n          {{In 2026, inflation slowed from +10% to +5% (Disinflation). Did prices FALL in 2026?|2026 年通胀率从 +10% 放缓到 +5%（Disinflation），2026 年物价跌了吗？}}\n        </div>\n        <div class=\"reveal-card step-item\" data-step=\"4\">\n          <div class=\"aha-badge\">{{AHA! RULE DERIVED|规律}}</div><br>\n          {{<strong>NO! PRICES STILL ROSE +5%!</strong> Disinflation = slower POSITIVE inflation; ONLY <strong>Deflation (negative %)</strong> means average prices actually fall!|<strong>没跌！物价仍在涨 +5%！</strong>Disinflation 只是“涨得慢了”；只有 <strong>Deflation（负通胀）</strong>才是物价真跌了！}}\n        </div>\n      "
+    },
+    {
+      "badge": "Model",
+      "badgeZh": "读图推导",
+      "steps": 4,
+      "markup": "<h1>{{Price Indices and Inflation|价格指数与通货膨胀衡量}}</h1><div class=\"split-stage\" data-model=\"macro:2.4\" data-mode=\"0\" data-value=\"50\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\" data-exact=\"1\">{{CPI measures inflation using a fixed basket, but biases like substitution overstate true cost of living increases.|CPI用固定篮子衡量通胀，但替代等偏差会高估真实的生活成本增加。}}</div><div class=\"metric\" data-step=\"2\" data-exact=\"1\">{{Fix the basket at two units of A and four of B. The base-year basket costs 30.|固定篮子里有 2 份甲和 4 份乙，基期花费 30。}}</div><div class=\"metric\" data-step=\"3\" data-exact=\"1\">{{At prices 6 and 5 the same basket costs 2 × 6 + 4 × 5 = 32.|本期单价为 6 和 5，买同一篮子花费 2 × 6 + 4 × 5 = 32。}}</div><div class=\"metric\" data-step=\"4\" data-exact=\"1\">{{Divide 32 by 30 and multiply by 100. An index of 106.67 means a rise of about 6.67%.|用 32 除以 30 再乘 100。指数约 106.67，物价比基期高约 6.67%。}}</div><div class=\"metric-grid\" data-step=\"4\"></div></div></div>"
+    },
+    {
+      "badge": "Mechanism",
+      "badgeZh": "推导",
+      "steps": 3,
+      "title": "{{How does it work?|为什么会这样？}}",
+      "cards": [
+        "{{Prices rise, so consumers substitute cheaper goods, lowering actual spending needed to maintain utility.|价格上涨，消费者转向便宜商品，维持同等效用所需的实际支出降低。}}",
+        "{{CPI ignores this substitution, assuming fixed quantities, thus calculating a higher cost increase than reality.|CPI忽略这种替代，假设数量固定，从而计算出比现实更高的成本增加。}}",
+        "{{If consumers substitute cheaper goods, a fixed basket can overstate the increase in their cost of living.|如果消费者改买较便宜的替代品，固定篮子可能高估生活成本涨幅。}}"
+      ]
+    },
+    {
+      "badge": "Case",
+      "badgeZh": "推导",
+      "steps": 3,
+      "markup": "<h1>{{Dollars or index points?|美元，还是指数点？}}</h1><div class=\"split-stage\"><div class=\"figure\" ><div class=\"p-ledger\"><strong>{{Ten loaves and five bags of coffee|十条面包、五袋咖啡}}</strong><div data-step=\"1\" class=\"p-account\"><span>{{Base year|基年}}</span><b>10 × $3 + 5 × $10 = $80</b></div><div data-step=\"2\" class=\"p-account\"><span>{{Year two|第二年}}</span><b>10 × $4 + 5 × $12 = $100</b></div><div data-step=\"3\" class=\"p-account\"><span>{{Index|价格指数}}</span><b>100 ÷ 80 × 100 = 125</b></div></div></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\">{{The basket costs $80. The base index is 100 by definition.|篮子花费 80 美元，基年指数定为 100。}}</div><div class=\"metric\" data-step=\"2\">{{The same basket now costs $100. This 100 is a dollar amount.|同一篮子现在要花 100 美元。这个 100 是花费金额。}}</div><div class=\"metric\" data-step=\"3\">{{The index rises from 100 to 125 points. Inflation is 25%. If it next reaches 130, inflation is 5 / 125 = 4%.|指数从 100 点升至 125 点，通胀率 25%。若再升至 130 点，当期通胀率是 5 / 125 = 4%。}}</div></div></div>"
+    },
+    {
+      "badge": "Lab",
+      "badgeZh": "互动实验",
+      "steps": 1,
+      "markup": "<h1>{{Price Indices and Inflation|价格指数与通货膨胀衡量}}</h1><div class=\"split-stage\" data-model=\"macro:2.4\" data-mode=\"0\" data-value=\"0\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"metric\">{{New basket. Base spending is $30. Its index is still 100. Change the price of A.|换个篮子。基期花费 30 美元，基期指数仍是 100。现在调节甲的单价。}}</div><div class=\"lab-controls\"></div><label>{{Price of A|甲的价格}}<input type=\"range\" min=\"-100\" max=\"100\" step=\"25\" value=\"0\"></label><div class=\"metric-grid\" ></div></div></div>"
+    },
+    {
+      "badge": "Checkpoint",
+      "badgeZh": "辨析",
+      "steps": 3,
+      "title": "{{What is wrong with this claim?|这句话错在哪里？}}",
+      "cards": [
+        "{{“An index increase of 25 points means 25% inflation.”|“指数增加 25 点就是通胀 25%。”}}",
+        "{{A fixed basket’s price index rises from 125 to 150 in a year.|某固定篮子的价格指数一年内由 125 升到 150。}}",
+        "{{Divide the 25-point change by 125. Inflation is 20%.|要用增加的 25 点除以起点 125，通胀率为 20%。}}"
+      ]
+    },
+    {
+      "badge": "Practice 1 / 3",
+      "badgeZh": "课堂练习 1 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "01",
+        "layout": "side",
+        "question": "<div class=\"question-brief\"><div>{{A typical urban household's fixed market basket consists of 10 loaves of bread and 5 pounds of coffee, with prices over three years shown in the table. Using Year 1 as the base year, what is the annual inflation rate between Year 2 and Year 3?|典型城市家庭固定市场篮子含10条面包和5磅咖啡，三年价格见下表。以第1年为基年，第2年至第3年的年通胀率为}}</div><table class=\"econ-table\"><thead><tr><th>{{Item (Fixed Basket Quantity)|项目（固定篮子数量）}}</th><th>{{Year 1 Price (Base Year)|第1年价格（基年）}}</th><th>{{Year 2 Price|第2年价格}}</th><th>{{Year 3 Price|第3年价格}}</th></tr></thead><tbody><tr><td>{{Bread (10 loaves)|面包（10条）}}</td><td>{{$3|$3}}</td><td>{{$4|$4}}</td><td>{{$5|$5}}</td></tr><tr><td>{{Coffee (5 pounds)|咖啡（5磅）}}</td><td>{{$10|$10}}</td><td>{{$12|$12}}</td><td>{{$14|$14}}</td></tr></tbody></table></div>",
+        "choices": [
+          "{{16.7%|16.7%}}",
+          "{{25.0%|25.0%}}",
+          "{{50.0%|50.0%}}",
+          "{{20.0%|20.0%}}",
+          "{{150.0%|150.0%}}"
+        ],
+        "hint": "<div class=\"mcq-coach\" style=\"display:none\">{{Calculate CPI for Year 2 and Year 3, then find percentage change from Year 2 to Year 3.|计算第2年和第3年的CPI，再求第2年到第3年的百分比变化。}}</div>",
+        "answer": "D",
+        "reason": "{{CPI2=125, CPI3=150. Inflation=(150-125)/125=20%. Trap: subtracting CPIs directly without dividing by base CPI.|CPI2=125, CPI3=150。通胀率=(150-125)/125=20%。陷阱：直接用CPI相减而不除以基期CPI。}}"
+      }
+    },
+    {
+      "badge": "Practice 2 / 3",
+      "badgeZh": "课堂练习 2 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "02",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{An economy's Consumer Price Index is 200 in Year 1, 220 in Year 2, 231 in Year 3, and 235.62 in Year 4. Which statement accurately describes this economy between Year 2 and Year 4?|某经济体CPI第1年为200，第2年为220，第3年为231，第4年为235.62。关于第2至4年，哪项描述准确？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Calculate annual inflation rates. Positive but decreasing rates indicate disinflation.|计算年通胀率。正数但递减的通胀率表明反通货膨胀。}}</div></div>",
+        "choices": [
+          "{{The economy experienced disinflation, with the overall price level still rising at a decreasing rate.|经济经历反通货膨胀，总体物价水平仍以递减速度上升}}",
+          "{{The economy experienced deflation, with the overall price level falling each year after Year 2.|经济经历通货紧缩，总体物价水平在第2年后每年下降}}",
+          "{{The purchasing power of a unit of currency increased between Year 2 and Year 4.|第2至4年间单位货币购买力增加}}",
+          "{{The economy experienced hyperinflation because the CPI exceeded 200 in every year.|经济经历恶性通货膨胀，因为CPI每年超过200}}",
+          "{{Real wages automatically increased for all workers with fixed nominal salaries.|所有固定名义工资工人的实际工资自动增加}}"
+        ],
+        "answer": "A",
+        "reason": "{{Inflation rates: 10%, 5%, 2%. Positive but falling rates mean prices rise slower, defining disinflation. Prices still rise, so purchasing power falls.|通胀率10%、5%、2%。正数但递减表明物价上涨放缓，即反通货膨胀。物价仍涨，购买力下降。}}"
+      }
+    },
+    {
+      "badge": "Practice 3 / 3",
+      "badgeZh": "课堂练习 3 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "03",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{After a severe frost doubles the retail price of oranges while apple prices remain constant, consumers sharply cut orange purchases and buy more apples instead. Because the Consumer Price Index continues weighting oranges by the base-year quantity of oranges, how is the CPI's estimate of cost-of-living inflation affected?|橙子零售价因霜冻翻倍而苹果价格不变，消费者大幅减少橙子购买并转向苹果。由于CPI继续按基年橙子数量加权，CPI对生活成本通胀的估计如何受影响？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{CPI uses fixed base-year quantities, ignoring consumer substitution to cheaper apples.|CPI使用固定基年数量，忽略消费者转向更便宜苹果的行为。}}</div></div>",
+        "choices": [
+          "{{It understates true cost-of-living inflation due to quality improvement bias.|因质量改进偏差而低估真实生活成本通胀}}",
+          "{{It accurately measures true cost-of-living inflation because food prices are excluded from core CPI.|因核心CPI排除食品价格而准确测量}}",
+          "{{It overstates true cost-of-living inflation due to substitution bias.|因替代偏差而高估真实生活成本通胀}}",
+          "{{It understates true cost-of-living inflation due to substitution bias.|因替代偏差而低估真实生活成本通胀}}",
+          "{{It overstates true cost-of-living inflation because apples are classified as an intermediate good.|因苹果被归类为中间产品而高估}}"
+        ],
+        "answer": "C",
+        "reason": "{{Fixed basket ignores substitution to cheaper apples, overstating cost to maintain utility.|固定篮子忽略转向便宜苹果，高估维持效用成本。}}"
+      }
+    },
+    {
+      "badge": "Writing",
+      "badgeZh": "简答练习",
+      "steps": 1,
+      "writing": {
+        "title": "{{CPI Basket, Inflation &amp; Substitution Bias FRQ|CPI 计算、通胀放缓与替代偏差 FRQ}}",
+        "prompt": "{{A fixed market basket costs <strong>$250</strong> in Base Year 1, <strong>$300</strong> in Year 2, and <strong>$315</strong> in Year 3.<br>(a) Calculate the CPI for Years 1, 2, and 3.<br>(b) Calculate the inflation rate from Year 2 to Year 3.<br>(c) Explain ONE reason why CPI tends to <strong>overstate</strong> the true rise in the cost of living.|固定购物篮在第 1 年（基期）花费 <strong>$250</strong>，第 2 年 <strong>$300</strong>，第 3 年 <strong>$315</strong>。<br>(a) 算三年各自 CPI。<br>(b) 算第 2 年到第 3 年的通胀率。<br>(c) 给出一个 CPI 往往<strong>高估</strong>生活成本涨幅的原因。}}",
+        "scoring": "{{<strong>(a) 1 pt:</strong> Year 1 = <strong>100</strong>; Year 2 = (300/250)×100 = <strong>120</strong>; Year 3 = (315/250)×100 = <strong>126</strong>.<br><strong>(b) 1 pt:</strong> (126 − 120) / 120 × 100% = <strong>5.0%</strong> (NOT 6%!).<br><strong>(c) 1 pt:</strong> <strong>Substitution bias</strong> (fixed basket ignores consumers switching from pricier items to cheaper substitutes), OR unmeasured quality improvements/new products.|<strong>(a) 1 分：</strong>第 1 年 <strong>100</strong>，第 2 年 <strong>120</strong>，第 3 年 <strong>126</strong>。<br><strong>(b) 1 分：</strong>(126−120)÷120 = <strong>5.0%</strong>（绝不是 6%！）。<br><strong>(c) 1 分：</strong><strong>替代偏差</strong>（固定篮子未反映消费者改买更便宜替代品）或质量提升/新品引入。}}"
+      }
+    }
+  ]
+}

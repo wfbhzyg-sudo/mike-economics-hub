@@ -1,0 +1,142 @@
+{
+  "title": "AP Macro 2.3 · Unemployment (失业率、劳动力参与率与自然失业率)",
+  "badge": "<span class=\"course-name\">AP Macro </span>2.3",
+  "styleGap": 1,
+  "theme": "choices",
+  "controls": "standard",
+  "engine": "standard",
+  "slides": [
+    {
+      "badge": "2.3 · New-Lesson Hook",
+      "badgeZh": "2.3 · 新课情境导入",
+      "steps": 4,
+      "story": {
+        "chapter": "{{Act 1 · Why Can Unemployment Drop When ZERO New Jobs Are Created?!|第一幕 · 为什么一个新工作都没多，失业率居然还能“下降”？！}}",
+        "title": "<span class=\"t-en\">Who Counts as <span class=\"hl-r\">Unemployed</span> — &amp; <span class=\"hl\">Discouraged Workers</span>!</span><span class=\"t-zh\">谁才算<span class=\"hl-r\">失业人口</span>？<span class=\"hl\">沮丧工人</span>大反转！</span>",
+        "context": "{{Town of 100 adults: <strong>72 Employed</strong>, <strong>8 actively job-hunting</strong>, and <strong>20 students/retirees (NILF)</strong>. Labor Force = 80 → UR = 8/80 = <strong>10%</strong>!|小镇 100 名适龄成人：<strong>72 人在职 (E)</strong>、<strong>8 人没工作且积极投简历 (U)</strong>、<strong>20 人在校/退休 (NILF)</strong>。劳动力 = 80 → 失业率 = 8/80 = <strong>10%</strong>！}}",
+        "prediction": "{{Now 4 of those 8 unemployed workers give up looking (<strong>Discouraged Workers</strong>). Does the official Unemployment Rate go UP or DOWN?!|现在那 8 位失业者中有 4 人彻底灰心放弃找工作（<strong>沮丧工人</strong>），官方失业率会升还是降？！}}",
+        "discovery": "{{<strong>DROPS FROM 10% TO 5.3% (4/76)!</strong> Discouraged workers exit the Labor Force (both top &amp; bottom shrink) → official rate <strong>UNDERSTATES</strong> true joblessness!|<strong>从 10% 暴跌到 5.3%（4 / 76）！！</strong>因为沮丧工人被踢出劳动力分母和失业分子 → 官方失业率因此<strong>低估</strong>了真实失业痛苦！}}",
+        "conclusion": "{{<strong>3 Types:</strong> ① <strong>Frictional</strong> (between jobs), ② <strong>Structural</strong> (obsolete skills) → together = <strong>NRU</strong> (Full Employment = 0% Cyclical!). ③ <strong>Cyclical</strong> = recession!|<strong>三大失业类型：</strong>① <strong>摩擦性</strong>（跳槽/毕业求职）、② <strong>结构性</strong>（技能过时/机器替代）→ 两者之和 = <strong>自然失业率 NRU</strong>（无周期性失业即充分就业！）；③ <strong>周期性</strong> = 经济衰退失业！}}"
+      }
+    },
+    {
+      "badge": "2.3 · Numbers First",
+      "badgeZh": "2.3 · 用小数字推出规律",
+      "steps": 3,
+      "markup": "\n        <div class=\"eyebrow\">{{Follow the numbers|从数字中找规律}}</div>\n        <h1 class=\"slide-title\">{{Check Both Key Labor Formulas With Exact Numbers!|用具体数字核对劳动力市场两大必考公式！}}</h1>\n        <table class=\"econ-table\"><thead><tr><th>{{Scenario|情景}}</th><th>{{Employed (E)|就业 E}}</th><th>{{Unemployed (U)|失业 U}}</th><th>{{UR = U/(E+U) & LFPR|失业率与劳动参与率}}</th></tr></thead><tbody><tr><td>{{Baseline (Pop=100)|基准（人口=100）}}</td><td>{{72|72}}</td><td>{{8|8}}</td><td>{{UR = 8/80 = <strong>10.0%</strong> · LFPR = 80%|失业率 = 8/80 = <strong>10.0%</strong> · 劳动参与率 = 80%}}</td></tr><tr class=\"step-row hi-row\" data-step=\"2\"><td>{{4 Give Up Looking|4人放弃寻找工作}}</td><td>{{72|72}}</td><td>{{4 (4 → NILF!)|4（4 → 非劳动力！）}}</td><td>{{UR = 4/76 = <strong class=\"hl-r\">5.3% (Drops!)</strong> · LFPR = 76%|失业率 = 4/76 = <strong class=\"hl-r\">5.3%（下降！）</strong> · 劳动参与率 = 76%}}</td></tr><tr class=\"step-row\" data-step=\"3\"><td>{{Part-Time Seeking Full-Time|兼职寻找全职}}</td><td>{{Counted in E!|计入就业！}}</td><td>{{NOT in U!|不计入失业！}}</td><td>{{<strong>Understates</strong> true labor slack!|<strong>低估</strong>了真实的劳动力闲置！}}</td></tr></tbody></table>\n        <div class=\"ask-card step-item\" data-step=\"2\">\n          <div class=\"ask-badge\">{{PREDICT BEFORE WE CLICK|先猜再点}}</div><br>\n          {{Does “Full Employment” mean <strong>0% Unemployment</strong>?|“充分就业（Full Employment）”等于 <strong>0% 失业率</strong>吗？}}\n        </div>\n        <div class=\"reveal-card step-item\" data-step=\"3\">\n          <div class=\"aha-badge\">{{AHA! RULE DERIVED|规律}}</div><br>\n          {{<strong>NEVER!</strong> Full employment means <strong>Cyclical Unemployment = 0%</strong>, so Unemployment = <strong>NRU (typically 4%–5% Frictional + Structural)</strong>!|<strong>绝不是！</strong>充分就业 = <strong>周期性失业为 0</strong>，经济正好落在<strong>自然失业率 NRU（约 4%–5% 摩擦+结构失业）</strong>！}}\n        </div>\n      "
+    },
+    {
+      "badge": "Concept",
+      "badgeZh": "概念",
+      "steps": 3,
+      "title": "{{Unemployment|失业率、劳动力参与率与自然失业率}}",
+      "cards": [
+        "{{Unemployment rate = unemployed people divided by the labor force, expressed as a percentage.|失业率是失业人数占劳动力的百分比。}}",
+        "{{A college graduate who just moved to Seattle and is interviewing for marketing jobs|刚搬到西雅图、正在面试市场岗位的应届毕业生}}",
+        "{{Voluntary/normal job-search matching = Frictional Unemployment (part of NRU)!|正常求职匹配期 = 摩擦性失业（计入 NRU）！}}"
+      ]
+    },
+    {
+      "badge": "Mechanism",
+      "badgeZh": "推导",
+      "steps": 3,
+      "title": "{{How does it work?|为什么会这样？}}",
+      "cards": [
+        "{{Discouraged workers quit searching, exiting both unemployed count and labor force.|气馁工人停止求职，同时退出失业人数和劳动力总数。}}",
+        "{{Both numerator and denominator drop, causing the calculated unemployment rate to fall.|分子分母同减，导致计算出的失业率下降。}}",
+        "{{Official rate drops, falsely suggesting improvement while hiding true joblessness.|官方失业率下降，虚假暗示改善，掩盖真实失业。}}"
+      ]
+    },
+    {
+      "badge": "Case",
+      "badgeZh": "对比",
+      "steps": 3,
+      "markup": "<h1>{{Did anyone find a job?|有人找到工作了吗？}}</h1><div class=\"p-choices\"><div class=\"metric\" data-step=\"1\">{{Employed|就业}}<strong>90</strong></div><div class=\"metric\" data-step=\"2\">{{Seeking work|正在求职}}<strong>10 → 8</strong></div><div class=\"metric\" data-step=\"2\">{{Left the labor force|退出劳动力}}<strong>2</strong></div></div><div class=\"metric\" data-step=\"1\">{{Start with 90 employed and 10 unemployed. The unemployment rate is 10 ÷ 100 = 10%.|原有 90 人就业、10 人失业，失业率为 10 ÷ 100 = 10%。}}</div><div class=\"metric\" data-step=\"2\">{{Two stop searching and leave the labor force. How many people still belong in the denominator?|其中两人停止求职，退出劳动力。现在分母还剩多少人？}}</div><div class=\"metric\" data-step=\"3\">{{8 ÷ (90 + 8) ≈ 8.16%. Employment stayed at 90 throughout.|8 ÷ (90 + 8) ≈ 8.16%。失业率下降了，就业人数仍是 90。}}</div>"
+    },
+    {
+      "badge": "2.3 · Interactive Drill",
+      "badgeZh": "2.3 · 课堂互动速判",
+      "steps": 1,
+      "markup": "\n        <div class=\"eyebrow\">{{Hands-On Drill · Frictional, Structural, Cyclical, or NILF?|互动速判 · 摩擦性、结构性、周期性还是非劳动力？}}</div>\n        <h1 class=\"slide-title\">{{Classify Every Person Like the Bureau of Labor Statistics!|像美国劳工统计局一样精准归类这 4 个人}}</h1>\n        <div class=\"cls-list\">\n    <div class=\"cls-item\" data-cls=\"0\">\n      <div style=\"flex:1;min-width:240px;\">\n        <div>{{A college graduate who just moved to Seattle and is interviewing for marketing jobs|刚搬到西雅图、正在面试市场岗位的应届毕业生}}</div>\n        <div class=\"cls-fb\" style=\"display:none;margin-top:5px;font-size:16.5px;color:var(--green);font-weight:700;\">{{Voluntary/normal job-search matching = Frictional Unemployment (part of NRU)!|正常求职匹配期 = 摩擦性失业（计入 NRU）！}}</div>\n      </div>\n      <div class=\"cls-btns\">\n        <button type=\"button\" class=\"cls-btn\" data-ok=\"1\">{{Frictional|摩擦性失业}}</button><button type=\"button\" class=\"cls-btn\" data-ok=\"0\">{{Structural|结构性失业}}</button><button type=\"button\" class=\"cls-btn\" data-ok=\"0\">{{Cyclical|周期性失业}}</button>\n      </div>\n    </div>\n  \n    <div class=\"cls-item\" data-cls=\"1\">\n      <div style=\"flex:1;min-width:240px;\">\n        <div>{{A travel agent laid off permanently because customers now book all flights online|因全员改用线上订票而永久下岗的线下旅行社订票员}}</div>\n        <div class=\"cls-fb\" style=\"display:none;margin-top:5px;font-size:16.5px;color:var(--green);font-weight:700;\">{{Permanent tech shift / skills mismatch = Structural Unemployment (part of NRU)!|技术变革导致技能过时 = 结构性失业（计入 NRU）！}}</div>\n      </div>\n      <div class=\"cls-btns\">\n        <button type=\"button\" class=\"cls-btn\" data-ok=\"0\">{{Frictional|摩擦性失业}}</button><button type=\"button\" class=\"cls-btn\" data-ok=\"1\">{{Structural|结构性失业}}</button><button type=\"button\" class=\"cls-btn\" data-ok=\"0\">{{Cyclical|周期性失业}}</button>\n      </div>\n    </div>\n  \n    <div class=\"cls-item\" data-cls=\"2\">\n      <div style=\"flex:1;min-width:240px;\">\n        <div>{{An autoworker laid off because a nationwide recession crushed new car demand|因全国经济衰退新车销量暴跌而被裁的汽车厂工人}}</div>\n        <div class=\"cls-fb\" style=\"display:none;margin-top:5px;font-size:16.5px;color:var(--green);font-weight:700;\">{{Cyclical unemployment follows a broad fall in spending during a recession.|经济衰退时全社会支出下降，造成周期性失业。}}</div>\n      </div>\n      <div class=\"cls-btns\">\n        <button type=\"button\" class=\"cls-btn\" data-ok=\"0\">{{Frictional|摩擦性失业}}</button><button type=\"button\" class=\"cls-btn\" data-ok=\"0\">{{Structural|结构性失业}}</button><button type=\"button\" class=\"cls-btn\" data-ok=\"1\">{{Cyclical|周期性失业}}</button>\n      </div>\n    </div>\n  \n    <div class=\"cls-item\" data-cls=\"3\">\n      <div style=\"flex:1;min-width:240px;\">\n        <div>{{A laid-off welder who stopped applying 3 months ago out of frustration|3 个月前彻底灰心、不再投简历的焊工（沮丧工人）}}</div>\n        <div class=\"cls-fb\" style=\"display:none;margin-top:5px;font-size:16.5px;color:var(--green);font-weight:700;\">{{Not actively seeking work in the last 4 weeks = Discouraged Worker → NILF!|近 4 周未积极求职 = 沮丧工人 → 归入非劳动力 NILF！}}</div>\n      </div>\n      <div class=\"cls-btns\">\n        <button type=\"button\" class=\"cls-btn\" data-ok=\"0\">{{Cyclical Unemployed|周期性失业}}</button><button type=\"button\" class=\"cls-btn\" data-ok=\"1\">{{Not in Labor Force (NILF)|非劳动力人口 NILF}}</button>\n      </div>\n    </div>\n  </div>\n      "
+    },
+    {
+      "badge": "Checkpoint",
+      "badgeZh": "辨析",
+      "steps": 3,
+      "title": "{{What is wrong with this claim?|这句话错在哪里？}}",
+      "cards": [
+        "{{“A falling unemployment rate proves hiring increased.”|“失业率下降就说明招聘增加了。”}}",
+        "{{A job seeker gives up the search and leaves the labor force. Nobody starts work.|一名求职者放弃寻找工作，退出劳动力队伍。没有人新就业。}}",
+        "{{With some workers employed, the rate falls as both numerator and denominator lose one.|在有就业者的情况下，分子和分母都减一，失业率就会下降。}}"
+      ]
+    },
+    {
+      "badge": "Practice 1 / 3",
+      "badgeZh": "课堂练习 1 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "01",
+        "layout": "sideWide",
+        "question": "<div class=\"question-brief\"><div>{{Based on the labor-market survey data in the table for an economy, what are the official unemployment rate and the labor force participation rate?|根据表格数据，官方失业率和劳动参与率是多少}}</div><table class=\"econ-table\"><thead><tr><th>{{Population Category|人口类别}}</th><th>{{Number of People (millions)|人数（百万）}}</th></tr></thead><tbody><tr><td>{{Total working-age civilian population|劳动年龄平民总人口}}</td><td>{{200|200}}</td></tr><tr><td>{{Employed full-time|全职就业}}</td><td>{{115|115}}</td></tr><tr><td>{{Employed part-time (seeking full-time work)|兼职就业（寻求全职工作）}}</td><td>{{18|18}}</td></tr><tr><td>{{Jobless and actively seeking work|失业并积极求职}}</td><td>{{7|7}}</td></tr><tr><td>{{Discouraged workers (stopped job search)|丧失信心的工人（停止求职）}}</td><td>{{5|5}}</td></tr><tr><td>{{Retirees and full-time students not seeking work|退休人员及全日制学生（不寻求工作）}}</td><td>{{55|55}}</td></tr></tbody></table></div>",
+        "choices": [
+          "{{Unemployment rate = 3.5%; Labor force participation rate = 70.0%|失业率3.5%，劳动参与率70.0%}}",
+          "{{Unemployment rate = 5.0%; Labor force participation rate = 70.0%|失业率5.0%，劳动参与率70.0%}}",
+          "{{Unemployment rate = 8.3%; Labor force participation rate = 72.5%|失业率8.3%，劳动参与率72.5%}}",
+          "{{Unemployment rate = 17.9%; Labor force participation rate = 70.0%|失业率17.9%，劳动参与率70.0%}}",
+          "{{Unemployment rate = 5.7%; Labor force participation rate = 61.0%|失业率5.7%，劳动参与率61.0%}}"
+        ],
+        "hint": "<div class=\"mcq-coach\" style=\"display:none\">{{Calculate Labor Force first. Count part-timers as employed, exclude discouraged workers.|先算劳动力。兼职算就业，沮丧工人不计入。}}</div>",
+        "answer": "B",
+        "reason": "{{LF=140M, U=7M. UR=7/140=5.0%. LFPR=140/200=70.0%. Trap: exclude discouraged workers from LF.|劳动力1.4亿，失业700万。失业率5.0%，参与率70.0%。陷阱：沮丧工人不计入劳动力。}}"
+      }
+    },
+    {
+      "badge": "Practice 2 / 3",
+      "badgeZh": "课堂练习 2 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "02",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{During a prolonged economic slump, 400,000 unemployed individuals become discouraged and stop looking for work entirely, while total employment and the working-age population remain unchanged. What is the immediate effect on the official unemployment rate and the labor force participation rate?|经济长期低迷期间，40万失业者彻底停止求职，就业人数和适龄人口不变。官方失业率和劳动参与率的即时影响是？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Discouraged workers exit the labor force. Both unemployed count and labor force size drop.|丧失信心的工人退出劳动力市场，失业人数和劳动力总数均减少。}}</div></div>",
+        "choices": [
+          "{{The official unemployment rate increases, and the labor force participation rate decreases.|官方失业率上升，劳动参与率下降}}",
+          "{{Both the official unemployment rate and the labor force participation rate remain unchanged.|官方失业率和劳动参与率均不变}}",
+          "{{The official unemployment rate decreases, and the labor force participation rate remains unchanged.|官方失业率下降，劳动参与率不变}}",
+          "{{Both the official unemployment rate and the labor force participation rate decrease.|官方失业率和劳动参与率均下降}}",
+          "{{Both the official unemployment rate and the labor force participation rate increase.|官方失业率和劳动参与率均上升}}"
+        ],
+        "answer": "D",
+        "reason": "{{U and LF both drop by 400k. Since U/LF &lt; 1, the ratio falls. LF/Pop falls as LF shrinks. Both rates decrease.|U和LF同减40万。因U/LF小于1，比值下降。LF减少致LF/Pop下降。两者均降。}}"
+      }
+    },
+    {
+      "badge": "Practice 3 / 3",
+      "badgeZh": "课堂练习 3 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "03",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Macroeconomic data for a nation indicate that its frictional unemployment rate is 2.0 percent, its structural unemployment rate is 2.5 percent, and its actual unemployment rate of 4.5 percent has held steady over the year. Which of the following conclusions must be true?|摩擦性失业2.0%，结构性失业2.5%，实际失业率4.5%且稳定。必真结论是？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Calculate NRU. Compare with actual rate to find cyclical unemployment.|计算自然失业率，对比实际失业率得出周期性失业。}}</div></div>",
+        "choices": [
+          "{{The economy is in a recessionary gap with a cyclical unemployment rate of 4.5 percent.|经济处于衰退缺口，周期性失业4.5%}}",
+          "{{The economy cannot achieve full employment until the actual unemployment rate falls to 0 percent.|实际失业率降至0%前无法实现充分就业}}",
+          "{{The economy is operating in an inflationary output gap above potential real GDP.|经济在高于潜在实际GDP的通胀缺口运行}}",
+          "{{Discouraged workers account for 2.5 percent of the nation's active labor force.|丧失信心的工人占活跃劳动力的2.5%}}",
+          "{{Cyclical unemployment is zero, and the economy is operating at its full-employment level of output.|周期性失业为零，经济在充分就业产出水平运行}}"
+        ],
+        "answer": "E",
+        "reason": "{{NRU is 4.5%. Actual UR is 4.5%, so cyclical UR is zero, indicating full-employment output.|自然失业率4.5%等于实际失业率，周期性失业为零，表明处于充分就业产出水平。}}"
+      }
+    },
+    {
+      "badge": "Writing",
+      "badgeZh": "简答练习",
+      "steps": 1,
+      "writing": {
+        "title": "{{Unemployment Rate, LFPR &amp; Discouraged Workers FRQ|失业率、劳动参与率与沮丧工人 FRQ}}",
+        "prompt": "{{Working-age population = 200M; Employed = 114M; Unemployed = 6M.<br>(a) Calculate the <strong>Labor Force</strong>, <strong>Unemployment Rate</strong>, and <strong>Labor Force Participation Rate (LFPR)</strong>.<br>(b) If 2M unemployed people become discouraged workers and stop looking, what happens to the Unemployment Rate and LFPR?<br>(c) Explain why a healthy economy at Full Employment still has positive unemployment.|适龄人口 2 亿，就业 1.14 亿，失业 600 万。<br>(a) 算<strong>劳动力</strong>、<strong>失业率</strong>与<strong>劳动参与率 LFPR</strong>。<br>(b) 若 200 万失业者变成沮丧工人放弃求职，失业率与 LFPR 怎么变？<br>(c) 解释为何充分就业下仍有正失业率。}}",
+        "scoring": "{{<strong>(a) 1 pt:</strong> LF = 120M; UR = 6/120 = <strong>5.0%</strong>; LFPR = 120/200 = <strong>60.0%</strong>.<br><strong>(b) 1 pt:</strong> Both FALL: UR = 4/118 = <strong>3.39% ↓</strong>; LFPR = 118/200 = <strong>59.0% ↓</strong>.<br><strong>(c) 1 pt:</strong> Full employment means 0% cyclical unemployment, while normal <strong>frictional + structural</strong> unemployment (= NRU) always remain.|<strong>(a) 1 分：</strong>劳动力 1.2 亿，失业率 <strong>5.0%</strong>，LFPR <strong>60.0%</strong>。<br><strong>(b) 1 分：</strong>两者均下降（UR → <strong>3.39%</strong>，LFPR → <strong>59.0%</strong>）。<br><strong>(c) 1 分：</strong>充分就业只要求周期性失业为 0，摩擦性与结构性失业（NRU）始终存在。}}"
+      }
+    }
+  ]
+}

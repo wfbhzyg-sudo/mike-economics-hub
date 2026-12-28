@@ -3,11 +3,17 @@ WORKDIR /build
 COPY package.json package-lock.json ./
 RUN npm ci --include=dev --no-audit --no-fund
 COPY homework ./homework
+COPY slides ./slides
+COPY homework-server/live-deck-steps.json ./homework-server/
+COPY notebook ./notebook
+COPY scripts/brochure-src ./scripts/brochure-src
+COPY scripts/build-client-libs.mjs scripts/slide-templates.mjs scripts/slide-components.mjs scripts/build-slides.mjs scripts/interactive-decks.mjs scripts/slide-bridge.mjs scripts/econ-abbr-snippet.mjs scripts/scope-homework.mjs scripts/build-brochure.mjs ./scripts/
 COPY teacher ./teacher
 COPY assets ./assets
 COPY demo ./demo
 COPY companion.js companion.css apps.js hub.js artwork.css hub.css premium.css mobile.css courses.css floating.css motion.js portal-nav.js ./
 COPY scripts/bundle-homework.mjs scripts/stamp-workspace-modules.mjs scripts/minify-public-assets.mjs ./scripts/
+RUN npm run build
 RUN node scripts/stamp-workspace-modules.mjs && node scripts/bundle-homework.mjs && node scripts/minify-public-assets.mjs
 
 FROM node:22-alpine
@@ -20,7 +26,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 COPY --from=student-assets --chown=node:node /build/assets ./assets
 COPY --from=student-assets --chown=node:node /build/demo ./demo
-COPY --chown=node:node brochure ./brochure
+COPY --from=student-assets --chown=node:node /build/brochure ./brochure
 COPY --from=student-assets --chown=node:node /build/homework ./homework
 COPY --from=student-assets --chown=node:node /build/.workspace-client ./.workspace-client
 COPY --chown=node:node scripts/school-gpa ./scripts/school-gpa

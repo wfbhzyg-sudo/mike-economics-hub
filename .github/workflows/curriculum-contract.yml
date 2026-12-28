@@ -11,6 +11,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --include=dev --no-audit --no-fund
+      - run: node scripts/build-slides.mjs --check
+      - run: node --test tests/interactive-slides.test.mjs tests/slide-sources.test.mjs tests/brochure-routes.test.mjs
       - run: node scripts/check-curriculum.mjs
       - run: node --test tests/subject-compatibility.test.mjs tests/release-assets.test.mjs
 

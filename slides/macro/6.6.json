@@ -1,0 +1,145 @@
+{
+  "title": "AP Macro 6.6 · Real Interest Rates and International Capital Flows (实际利率与国际金融资本流动)",
+  "badge": "<span class=\"course-name\">AP Macro </span>6.6",
+  "styleGap": 1,
+  "theme": "ledger",
+  "controls": "standard",
+  "engine": "keys",
+  "slides": [
+    {
+      "badge": "6.6 · New-Lesson Hook",
+      "badgeZh": "6.6 · 新课情境导入",
+      "steps": 4,
+      "story": {
+        "chapter": "{{International investment|跨国投资}}",
+        "title": "{{Where will the funds go?|资金会流向哪里？}}",
+        "context": "{{The US real rate rises to 6%. Europe’s stays at 2%. Assume flexible exchange rates, unchanged risk and unchanged exchange-rate expectations.|美国实际利率升至 6%，欧洲保持在 2%。假设汇率浮动，资产风险和汇率预期不变。}}",
+        "prediction": "{{To buy a dollar asset, which currency would a European investor demand?|欧洲投资者要买美元资产，需要先买入哪种货币？}}",
+        "discovery": "{{A larger net financial inflow into the US raises demand for dollars. The dollar appreciates.|美国净金融资本流入增加，对美元的需求上升，美元升值。}}",
+        "conclusion": "{{A balance can rise from −100 to −80. It has improved by 20 but is still negative.|一个账户的余额从 −100 变为 −80，改善了 20，但仍然为负。}}"
+      }
+    },
+    {
+      "badge": "6.6 · Intuition Check",
+      "badgeZh": "6.6 · 两问常识推演",
+      "steps": 4,
+      "comparison": {
+        "title": "{{Compare relative returns|比较相对实际回报}}",
+        "left": "{{Higher Domestic Real Interest Rate (r ↑)|本国实际利率相对上升（r ↑）}}",
+        "first": "{{What happens to ① Net Capital Inflow, ② CFA, ③ Exchange Rate, ④ CA / Net Exports?|① 金融资本流入、② CFA、③ 汇率、④ CA/净出口分别怎么变？}}",
+        "second": "{{Net financial inflows rise. The capital and financial account balance increases. The currency appreciates and net exports tend to fall.|净金融资本流入增加，资本与金融账户余额上升。本币升值，净出口趋于下降，经常账户余额下降。}}",
+        "right": "{{Lower Domestic Real Interest Rate (r ↓)|本国实际利率相对下降（r ↓）}}",
+        "third": "{{Now the Central Bank cuts real rates below foreign rates. Trace all 4 links!|若本国央行降息使实际利率低于外国，说出四连跳！}}",
+        "fourth": "{{Net financial inflows fall. The capital and financial account balance falls. The currency depreciates and net exports tend to rise.|净金融资本流入减少，资本与金融账户余额下降。本币贬值，净出口趋于上升，经常账户余额上升。}}"
+      }
+    },
+    {
+      "badge": "Model",
+      "badgeZh": "读图推导",
+      "steps": 4,
+      "markup": "<h1>{{Real Interest Rates and International Capital Flows|实际利率与国际金融资本流动}}</h1><div class=\"split-stage\" data-model=\"macro:6.6\" data-mode=\"0\" data-value=\"100\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\" data-exact=\"1\">{{With risk and expected currency changes fixed, higher relative real returns tend to attract funds and strengthen the currency.|风险和汇率预期不变时，较高的相对实际回报倾向于吸引金融资本流入，推动本币升值。}}</div><div class=\"metric\" data-step=\"2\" data-exact=\"1\">{{Compare expected real returns with risk and exchange-rate expectations fixed.|风险和汇率预期不变，比较两地预期实际回报。}}</div><div class=\"metric\" data-step=\"3\" data-exact=\"1\">{{Europe offers a higher return. Isolate US investors’ purchases of euro assets.|欧洲回报提高。先单独看美国投资者增购欧元资产的影响。}}</div><div class=\"metric\" data-step=\"4\" data-exact=\"1\">{{Demand for euros shifts right. At the new intersection, one euro buys more dollars.|欧元需求右移。在新交点，1 欧元能换更多美元。}}</div><div class=\"metric-grid\" data-step=\"4\"></div></div></div>"
+    },
+    {
+      "badge": "Mechanism",
+      "badgeZh": "推导",
+      "steps": 3,
+      "title": "{{How does it work?|为什么会这样？}}",
+      "cards": [
+        "{{Higher real interest rates increase demand for the domestic currency in foreign exchange markets.|较高的实际利率增加外汇市场上对本币的需求。}}",
+        "{{Foreigners buy domestic assets, shifting demand for the home currency right, holding supply fixed.|外资买入本国资产。在供给不变的图中，本币需求右移。}}",
+        "{{Currency appreciation makes exports expensive and imports cheap, lowering net exports.|本币升值使出口变贵、进口变便宜，从而降低净出口。}}"
+      ]
+    },
+    {
+      "badge": "Application",
+      "badgeZh": "应用",
+      "steps": 3,
+      "title": "{{Work through a case|一起算一遍}}",
+      "cards": [
+        "{{The US real interest rate rises above Japan’s. Hold risk and expected currency movements fixed.|美国实际利率升至高于日本。风险和预期汇率变化不变。}}",
+        "{{Investors buy US dollars to buy US bonds, increasing dollar demand.|投资者购买美元以买入美国债券，增加美元需求。}}",
+        "{{The dollar appreciates, making US goods more expensive for foreigners.|美元升值，使美国商品对外国人来说更昂贵。}}"
+      ]
+    },
+    {
+      "badge": "Lab",
+      "badgeZh": "互动实验",
+      "steps": 1,
+      "markup": "<h1>{{Real Interest Rates and International Capital Flows|实际利率与国际金融资本流动}}</h1><div class=\"split-stage\" data-model=\"macro:6.6\" data-mode=\"0\" data-value=\"0\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"lab-controls\"><button class=\"lab-btn\" data-mode=\"0\">{{Europe|欧洲}}</button><button class=\"lab-btn\" data-mode=\"1\">{{US|美国}}</button></div><label>{{Relative real return|相对实际回报}}<input type=\"range\" min=\"-100\" max=\"100\" step=\"25\" value=\"0\"></label><div class=\"metric-grid\" ></div></div></div>"
+    },
+    {
+      "badge": "Checkpoint",
+      "badgeZh": "辨析",
+      "steps": 3,
+      "title": "{{What is wrong with this claim?|这句话错在哪里？}}",
+      "cards": [
+        "{{“A higher nominal rate guarantees an inflow of foreign capital.”|“名义利率更高就一定吸引外资。”}}",
+        "{{Compare expected inflation of 8% at a 9% rate with 2% at a 6% rate. Hold risk and expected currency changes fixed.|甲国名义利率 9%、预期通胀 8%，乙国为 6% 和 2%。风险及预期汇率变化相同。}}",
+        "{{Expected real rates are about 1% and 4%. Nominal rates alone give the wrong ranking.|预期实际利率分别约为 1% 和 4%。仅看名义利率会排错顺序。}}"
+      ]
+    },
+    {
+      "badge": "Practice 1 / 3",
+      "badgeZh": "课堂练习 1 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "01",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Assume the Federal Reserve pursues a contractionary monetary policy by raising its administered interest rates while foreign central banks keep their policies unchanged. In the short run, how will this policy affect financial capital flows to the United States, the international value of the U.S. dollar, and U.S. net exports?|美联储加息而外国央行不变，短期内对流入美国的金融资本、美元国际价值及美国净出口的影响是}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Higher US rates attract foreign capital, strengthening the dollar and reducing net exports.|美国利率升高吸引外资，美元升值，净出口减少。}}</div></div>",
+        "choices": [
+          "{{Capital flow: Inflow; Dollar value: Appreciates; U.S. net exports: Increase|资本流入；美元升值；美国净出口增加}}",
+          "{{Capital flow: Outflow; Dollar value: Depreciates; U.S. net exports: Increase|资本流出；美元贬值；美国净出口增加}}",
+          "{{Capital flow: Inflow; Dollar value: Appreciates; U.S. net exports: Decrease|资本流入；美元升值；美国净出口减少}}",
+          "{{Capital flow: Inflow; Dollar value: Depreciates; U.S. net exports: Decrease|资本流入；美元贬值；美国净出口减少}}",
+          "{{Capital flow: Outflow; Dollar value: Appreciates; U.S. net exports: Decrease|资本流出；美元升值；美国净出口减少}}"
+        ],
+        "answer": "C",
+        "reason": "{{Higher US rates attract capital inflow, appreciating the dollar. A stronger dollar makes exports expensive and imports cheap, decreasing net exports.|美国利率升高吸引资本流入，美元升值。美元走强使出口变贵、进口变便宜，导致净出口减少。}}"
+      }
+    },
+    {
+      "badge": "Practice 2 / 3",
+      "badgeZh": "课堂练习 2 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "02",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Country X initially has balanced current and financial accounts under a flexible exchange rate. If Country X's government enacts a large deficit-financed increase in spending without any monetary accommodation, how will Country X's real interest rate, capital and financial account (CFA), and current account (CA) change?|X国在浮动汇率下经常账户与资本金融账户初始平衡。若政府实施大规模赤字支出且无货币配合，X国实际利率、资本金融账户(CFA)和经常账户(CA)将如何变化？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Deficit spending raises real interest rates, attracting capital inflows to CFA surplus, causing currency appreciation and CA deficit.|赤字支出推高实际利率，吸引资本流入使CFA顺差，导致本币升值和CA逆差。}}</div></div>",
+        "choices": [
+          "{{Real interest rate: Rises; CFA: Moves toward surplus; CA: Moves toward deficit|实际利率上升；CFA趋向顺差；CA趋向逆差}}",
+          "{{Real interest rate: Rises; CFA: Moves toward deficit; CA: Moves toward surplus|实际利率上升；CFA趋向逆差；CA趋向顺差}}",
+          "{{Real interest rate: Falls; CFA: Moves toward deficit; CA: Moves toward surplus|实际利率下降；CFA趋向逆差；CA趋向顺差}}",
+          "{{Real interest rate: Rises; CFA: Moves toward surplus; CA: Moves toward surplus|实际利率上升；CFA趋向顺差；CA趋向顺差}}",
+          "{{Real interest rate: Falls; CFA: Moves toward surplus; CA: Moves toward deficit|实际利率下降；CFA趋向顺差；CA趋向逆差}}"
+        ],
+        "answer": "A",
+        "reason": "{{Deficit spending increases loanable fund demand, raising real interest rates. Higher rates attract foreign capital, creating CFA surplus. Currency appreciation reduces net exports, causing CA deficit to balance CFA.|赤字支出增加可贷资金需求，推高实际利率。高利率吸引外资，形成CFA顺差。本币升值减少净出口，导致CA逆差以平衡CFA。}}"
+      }
+    },
+    {
+      "badge": "Practice 3 / 3",
+      "badgeZh": "课堂练习 3 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "03",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Assume there are no capital controls between Canada and the Eurozone. If the real interest rate in the Eurozone rises to 5% while the real interest rate in Canada remains at 2%, what happens to financial capital flows and the exchange value of the Canadian dollar against the euro?|假设加拿大与欧元区间无资本管制。若欧元区实际利率升至5%，加拿大保持2%，金融资本流动及加元对欧元汇率如何变化}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Higher Eurozone rates attract capital from Canada, increasing CAD supply.|欧元区利率更高吸引加拿大资本流出，增加加元供给}}</div></div>",
+        "choices": [
+          "{{Financial capital flows from the Eurozone to Canada, and the Canadian dollar appreciates|资本从欧元区流向加拿大，加元升值}}",
+          "{{Financial capital flows from Canada to the Eurozone, and the Canadian dollar appreciates|资本从加拿大流向欧元区，加元升值}}",
+          "{{Financial capital flows from the Eurozone to Canada, and the Canadian dollar depreciates|资本从欧元区流向加拿大，加元贬值}}",
+          "{{Financial capital flows from Canada to the Eurozone, and the Canadian dollar depreciates|资本从加拿大流向欧元区，加元贬值}}",
+          "{{No capital flows occur unless inflation rates in both regions also change|除非两地通胀率变化，否则无资本流动}}"
+        ],
+        "answer": "D",
+        "reason": "{{Capital flows to higher 5% Eurozone rate from 2% Canada. Increased CAD supply causes depreciation against the euro.|资本流向5%欧元区而非2%加拿大。加元供给增加导致对欧元贬值。}}"
+      }
+    },
+    {
+      "badge": "Writing",
+      "badgeZh": "简答练习",
+      "steps": 1,
+      "markup": "<h1>{{Ultimate AP Macro Capstone: Fiscal Deficit → Loanable Funds → FOREX → BOP FRQ|AP 宏观终极压轴串联 FRQ}}</h1><div class=\"frq p-solution\"><div class=\"p-plot\"><div data-board=\"0\" class=\"p-active\"><div class=\"figure\"><svg viewBox=\"-12 0 590 390\" role=\"img\"><path d=\"M78 52 L78 300\" stroke=\"var(--muted)\" stroke-width=\"3\" /><path d=\"M78 300 L442 300\" stroke=\"var(--muted)\" stroke-width=\"3\" /><path d=\"M78 117.71428571428572 L428 283.42857142857144\" stroke=\"var(--accent)\" stroke-width=\"3\" /><path d=\"M428 283.42857142857144 L457 283.42857142857144\" stroke=\"var(--accent)\" stroke-width=\"1.8\" stroke-dasharray=\"6 5\"/><path d=\"M78 283.42857142857144 L428 117.71428571428572\" stroke=\"var(--warm)\" stroke-width=\"3\" /><path d=\"M428 117.71428571428572 L457 117.71428571428572\" stroke=\"var(--warm)\" stroke-width=\"1.8\" stroke-dasharray=\"6 5\"/><path d=\"M113 68 L428 217.14285714285714\" stroke=\"var(--green)\" stroke-width=\"3\" /><path d=\"M428 217.14285714285714 L457 217\" stroke=\"var(--green)\" stroke-width=\"1.8\" stroke-dasharray=\"6 5\"/><path d=\"M253 200.57142857142856 L253 300\" stroke=\"var(--muted)\" stroke-width=\"1.8\" stroke-dasharray=\"6 5\"/><path d=\"M78 200.57142857142856 L253 200.57142857142856\" stroke=\"var(--muted)\" stroke-width=\"1.8\" stroke-dasharray=\"6 5\"/><circle cx=\"253\" cy=\"200.57142857142856\" r=\"5\" fill=\"var(--violet)\"/><path d=\"M323 167.42857142857142 L323 300\" stroke=\"var(--muted)\" stroke-width=\"1.8\" stroke-dasharray=\"6 5\"/><path d=\"M78 167.42857142857142 L323 167.42857142857142\" stroke=\"var(--muted)\" stroke-width=\"1.8\" stroke-dasharray=\"6 5\"/><circle cx=\"323\" cy=\"167.42857142857142\" r=\"5\" fill=\"var(--green)\"/><text x=\"18\" y=\"34\" data-label=\"€/$\" fill=\"var(--ink)\" text-anchor=\"start\">€/$</text><text x=\"548\" y=\"374\" data-label=\"Dollars\" fill=\"var(--ink)\" text-anchor=\"end\"><tspan class=\"t-en\">Dollars</tspan><tspan class=\"t-zh\">美元数量</tspan></text><text x=\"468\" y=\"289.42857142857144\" data-label=\"D_$1\" fill=\"var(--accent)\" text-anchor=\"start\">D<tspan dy=\"5\" font-size=\"16\">$1</tspan><tspan dy=\"-5\">&#8203;</tspan></text><text x=\"468\" y=\"123.71428571428572\" data-label=\"S_$\" fill=\"var(--warm)\" text-anchor=\"start\">S<tspan dy=\"5\" font-size=\"16\">$</tspan><tspan dy=\"-5\">&#8203;</tspan></text><text x=\"468\" y=\"223\" data-label=\"D_$2\" fill=\"var(--green)\" text-anchor=\"start\">D<tspan dy=\"5\" font-size=\"16\">$2</tspan><tspan dy=\"-5\">&#8203;</tspan></text><text x=\"253\" y=\"337\" data-label=\"Q_1\" fill=\"var(--ink)\" text-anchor=\"middle\">Q<tspan dy=\"5\" font-size=\"16\">1</tspan><tspan dy=\"-5\">&#8203;</tspan></text><text x=\"62\" y=\"206.57142857142856\" data-label=\"e_1\" fill=\"var(--ink)\" text-anchor=\"end\">e<tspan dy=\"5\" font-size=\"16\">1</tspan><tspan dy=\"-5\">&#8203;</tspan></text><text x=\"323\" y=\"337\" data-label=\"Q_2\" fill=\"var(--ink)\" text-anchor=\"middle\">Q<tspan dy=\"5\" font-size=\"16\">2</tspan><tspan dy=\"-5\">&#8203;</tspan></text><text x=\"62\" y=\"173.42857142857142\" data-label=\"e_2\" fill=\"var(--ink)\" text-anchor=\"end\">e<tspan dy=\"5\" font-size=\"16\">2</tspan><tspan dy=\"-5\">&#8203;</tspan></text></svg></div></div></div><div class=\"frq-prompt\">{{Assume flexible exchange rates. Hold risk and expected exchange-rate changes fixed. The U.S. government increases deficit spending, raising U.S. real interest rates above European real interest rates.<br>(a) State what happens to <strong>financial capital flows</strong> into the United States and the U.S. <strong>Capital &amp; Financial Account (CFA)</strong>.<br>(b) Draw the <strong>Market for U.S. Dollars</strong> showing the effect on the exchange rate.<br>(c) Based on part (b), state the effect on U.S. <strong>Net Exports (NX)</strong> and the U.S. <strong>Current Account (CA)</strong>.|假设汇率浮动，风险和预期汇率变化不变。美国扩大赤字支出，推高美国实际利率高于欧洲。<br>(a) 说明流入美国的<strong>金融资本流动</strong>及美国 <strong>CFA</strong> 的变化。<br>(b) 画<strong>美元外汇市场</strong>图展示汇率变动。<br>(c) 据 (b) 说明对美国<strong>净出口 NX</strong> 与<strong>经常账户 CA</strong> 的影响。}}</div><div class=\"frq-col\"><div><button class=\"nav-btn primary\" data-toggle-rubric>{{Scoring Rubric|参考评分要点}}</button></div><textarea class=\"frq-input\" aria-label=\"FRQ\"></textarea><div class=\"frq-rubric\">{{<strong>(a) 1 pt:</strong> Higher U.S. real return attracts <strong>net financial capital INFLOW</strong> → U.S. <strong>CFA balance rises</strong>.<br><strong>(b) 1 pt:</strong> Foreigners demand dollars to buy U.S. assets → <strong>D<sub>$</sub> shifts RIGHT</strong> → Dollar <strong>APPRECIATES</strong>.<br><strong>(c) 1 pt:</strong> Net exports fall. The current account balance declines, but it need not be negative.|<strong>(a) 1 分：</strong>高实际回报吸引<strong>净金融资本流入</strong> → 美国 <strong>CFA 余额上升</strong>。<br><strong>(b) 1 分：</strong>外资买美元资产 → <strong>D<sub>$</sub> 右移</strong> → 美元<strong>升值</strong>。<br><strong>(c) 1 分：</strong>净出口下降，经常账户余额下降，不一定出现逆差。}}</div></div></div>"
+    }
+  ]
+}

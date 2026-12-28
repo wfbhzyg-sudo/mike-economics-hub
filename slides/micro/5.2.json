@@ -1,0 +1,149 @@
+{
+  "title": "AP Micro 5.2 · Changes in Factor Demand and Factor Supply (要素需求与要素供给的变动)",
+  "badge": "<span class=\"course-name\">AP Micro </span>5.2",
+  "styleGap": 1,
+  "theme": "ledger",
+  "controls": "standard",
+  "engine": "factor",
+  "slides": [
+    {
+      "badge": "5.2 · New-Lesson Hook",
+      "badgeZh": "5.2 · 新课情境导入",
+      "steps": 4,
+      "story": {
+        "chapter": "{{Act 1 · Why Do Software Engineer Wages Skyrocket While Others Stall?|第一幕 · 为什么程序员薪资飙升，而有些岗位停滞？}}",
+        "title": "<span class=\"t-en\">What Shifts <span class=\"hl-b\">Labor Demand</span> vs. <span class=\"hl-g\">Labor Supply</span>?</span><span class=\"t-zh\">到底什么移动<span class=\"hl-b\">劳动力需求</span>，什么移动<span class=\"hl-g\">劳动力供给</span>？</span>",
+        "context": "{{AI chips explode in demand (product price ↑) AND engineers get better coding tools (productivity MP ↑) → companies fight over engineers! Meanwhile, if coding bootcamps graduate 100,000 new devs, <strong>Labor Supply shifts RIGHT</strong>!|AI 芯片热卖（产品价 ↑）且开发工具升级（生产率 MP ↑）→ 企业疯抢程序员（劳动力需求右移）！而若培训班一口气培养 10 万新人，则<strong>劳动力供给右移</strong>！}}",
+        "prediction": "{{If robot arms are a <strong>COMPLEMENT</strong> to engineers (making them more productive) vs. a <strong>SUBSTITUTE</strong> for cashiers, which way does Labor Demand shift for each?|机器人作为工程师的<strong>互补品</strong>（提效）vs. 作为收银员的<strong>替代品</strong>，两类岗位的劳动力需求分别往哪移？}}",
+        "discovery": "{{<strong>Engineers: D<sub>L</sub> → (Wage ↑, Employment ↑)! Cashiers: D<sub>L</sub> ← (Wage ↓, Employment ↓)!</strong>|<strong>工程师：需求右移（工资与就业同涨）！收银员：需求左移（工资与就业同跌）！</strong>}}",
+        "conclusion": "{{<strong>3 Labor Demand Shifters (Remember MRP = P × MP!):</strong> ① Product Demand/Price, ② Worker Productivity (MP), ③ Price of Related Inputs (Substitutes/Complements). <strong>Labor Supply Shifters:</strong> Population/immigration, education/licensing, alternative wages, leisure preferences!|<strong>劳动力需求 3 大推手（紧扣 MRP = P × MP）：</strong>① 产品需求/价格、② 工人生产率、③ 替代/互补投入价。<strong>供给推手：</strong>人口移民、学历门槛、替代行业工资、休闲偏好！}}"
+      }
+    },
+    {
+      "badge": "5.2 · Intuition Check",
+      "badgeZh": "5.2 · 两问常识推演",
+      "steps": 4,
+      "comparison": {
+        "title": "<span class=\"t-en\">Two Classic Factor-Market Curves: <span class=\"hl-b\">Own Wage</span> vs. <span class=\"hl\">Shifters</span></span><span class=\"t-zh\">要素市场最易混两招：<span class=\"hl-b\">自身工资</span> vs. <span class=\"hl\">整线移动</span></span>",
+        "left": "{{Trap 1 · A Wage Hike Does NOT Shift D<sub>L</sub> or S<sub>L</sub>!|陷阱 1 · 涨工资不移动劳动力供求线！}}",
+        "first": "{{If nurses’ wages rise from $35/hr to $45/hr, does Nurse Supply shift right?|护士时薪从 $35 涨到 $45，护士的劳动力供给曲线会右移吗？}}",
+        "second": "{{<strong>NO — Movement ALONG S<sub>L</sub> (Quantity of Labor Supplied ↑)!</strong> Only non-wage factors (like opening more nursing schools) SHIFT S<sub>L</sub>!|<strong>不会！只是沿 S<sub>L</sub> 的点移动（劳动力供给量增加）！</strong>只有扩招护校等非工资因素才让 S<sub>L</sub> 平移！}}",
+        "right": "{{Trap 2 · Strict Licensing Requirement|陷阱 2 · 提高执业执照门槛}}",
+        "third": "{{A state adds a tough 2-year licensing exam for electricians. Which curve moves, and what happens to wages &amp; employment?|某州对电工增设高难度 2 年执照考试，哪条线移动？工资与人数怎么变？}}",
+        "fourth": "{{<strong>Labor Supply shifts LEFT (S<sub>L</sub> ←)!</strong> Fewer electricians hired (L ↓), and equilibrium Wage RISES (W ↑)!|<strong>劳动力供给左移（S<sub>L</sub> ←）！</strong>电工人数减少（L ↓），市场均衡工资上涨（W ↑）！}}"
+      }
+    },
+    {
+      "badge": "Model",
+      "badgeZh": "读图推导",
+      "steps": 4,
+      "markup": "<h1>{{Changes in Factor Demand and Factor Supply|要素需求与要素供给的变动}}</h1><div class=\"split-stage\" data-model=\"micro:5.2\" data-mode=\"1\" data-value=\"-100\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\" data-exact=\"1\">{{Wage changes move along curves; other factors shift the entire labor demand or supply curve.|工资变动引起沿曲线移动；其他因素导致整条劳动需求或供给曲线平移。}}</div><div class=\"metric\" data-step=\"2\" data-exact=\"1\">{{More trained installers are available at every wage. Hold customer demand fixed.|每个工资水平下，可雇用的合格安装工增多。固定产品需求。}}</div><div class=\"metric\" data-step=\"3\" data-exact=\"1\">{{Trace the new labor supply curve to the right of the dashed original curve.|找到虚线右边的新劳动供给线。}}</div><div class=\"metric\" data-step=\"4\" data-exact=\"1\">{{The new intersection is lower and farther right. Wages fall while employment rises.|新交点在原均衡点的右下方。工资下降，就业增加。}}</div><div class=\"metric-grid\" data-step=\"4\"></div></div></div>"
+    },
+    {
+      "badge": "Mechanism",
+      "badgeZh": "推导",
+      "steps": 3,
+      "title": "{{How does it work?|为什么会这样？}}",
+      "cards": [
+        "{{Foreign steel imports lower domestic steel prices, reducing the marginal revenue product of workers.|外国钢铁进口压低国内钢价，降低工人的边际收益产品。}}",
+        "{{Lower MRP shifts the labor demand curve leftward, decreasing both equilibrium wage and employment.|MRP下降使劳动需求曲线左移，均衡工资和就业量双双减少。}}",
+        "{{The steel industry experiences lower wages and fewer jobs due to the negative product shock.|钢铁行业因负面产品冲击经历工资下降和就业减少。}}"
+      ]
+    },
+    {
+      "badge": "Application",
+      "badgeZh": "应用",
+      "steps": 3,
+      "title": "{{Work through a case|一起算一遍}}",
+      "cards": [
+        "{{If MP<sub>L</sub> is 10 units and product price P is $5, the initial MRP is $50 per worker.|若边际产量MP<sub>L</sub>为10单位，产品价格P为5美元，初始MRP为每人50美元。}}",
+        "{{If technology doubles MP<sub>L</sub> to 20 units while P stays at $5, the new MRP becomes $100.|若技术使MP<sub>L</sub>翻倍至20单位，P保持5美元不变，新MRP变为100美元。}}",
+        "{{Higher MRP shifts the labor demand curve right, increasing both equilibrium wage and employment.|MRP升高使劳动需求曲线右移，均衡工资和就业量均增加。}}"
+      ]
+    },
+    {
+      "badge": "Lab",
+      "badgeZh": "互动实验",
+      "steps": 1,
+      "markup": "<h1>{{Productivity or training?|技术改进，还是更多人受训？}}</h1><div class=\"split-stage\" data-model=\"micro:5.2\" data-mode=\"0\" data-value=\"100\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"metric\">{{Switch shocks to return to the original market. Compare wages at each new intersection.|切换冲击时回到原市场重新比较。读出两次新交点的工资。}}</div><div class=\"lab-controls\"><button class=\"lab-btn\" data-mode=\"0\">{{Productivity|生产率}}</button><button class=\"lab-btn\" data-mode=\"1\">{{Training|培训}}</button></div><label>{{Shift|移动幅度}}<input type=\"range\" min=\"-100\" max=\"100\" step=\"25\" value=\"100\"></label><div class=\"metric-grid\" ></div></div></div>"
+    },
+    {
+      "badge": "Checkpoint",
+      "badgeZh": "辨析",
+      "steps": 3,
+      "title": "{{What is wrong with this claim?|这句话错在哪里？}}",
+      "cards": [
+        "{{“Higher wages shift labor demand left.”|“工资上涨会让劳动需求左移。”}}",
+        "{{A higher wage changes the firm’s hiring decision without changing productivity or product price.|工资变化，但劳动生产率和产品价格没有变化。}}",
+        "{{The firm moves along its labor demand curve.|企业沿原劳动需求曲线移动，改变的是劳动需求量。}}"
+      ]
+    },
+    {
+      "badge": "Practice 1 / 3",
+      "badgeZh": "课堂练习 1 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "01",
+        "layout": "standard",
+        "question": "<div class=\"question-brief\"><div>{{Assume that carpenters and framing lumber are complementary inputs in residential home construction. Which of the following events will shift the market demand curve for carpenters to the right?|假设木匠和框架木材是住宅建筑中的互补投入。以下哪项事件会使木匠的市场需求曲线向右移动？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Identify factors shifting labor demand right via complementary input price changes.|识别通过互补要素价格变化使劳动需求曲线向右移动的因素。}}</div></div>",
+        "choices": [
+          "{{A decrease in the hourly wage rate paid to carpenters|木匠小时工资率下降}}",
+          "{{A decrease in the market price of newly constructed residential homes|新建住宅市场价格下降}}",
+          "{{An increase in state licensing fees required to work as a carpenter|木匠执业所需州执照费增加}}",
+          "{{An increase in carpenters' preference for leisure time|木匠对休闲时间的偏好增加}}",
+          "{{A significant decrease in the price of framing lumber|框架木材价格显著下降}}"
+        ],
+        "answer": "E",
+        "reason": "{{Lumber is a complementary input. Its price drop lowers costs, increasing housing output and carpenters' MRP, shifting demand right. Wage changes cause movement along the curve.|木材是互补投入。其价格下降降低成本，增加住房产出和木匠MRP，使需求曲线右移。工资变动仅引起沿曲线移动。}}"
+      }
+    },
+    {
+      "badge": "Practice 2 / 3",
+      "badgeZh": "课堂练习 2 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "02",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Software developers can switch easily between building mobile games and building enterprise cloud-security platforms. If a surge in corporate cyberattacks sharply increases wages in the cloud-security industry, what will happen in the labor market for mobile-game developers?|软件开发者可在手游与企业云安全平台间轻松转换。若企业网络攻击激增导致云安全行业工资大幅上涨，手游开发者劳动力市场将发生什么？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Analyze the mobile game developer labor market. Higher cloud security wages raise opportunity cost, shifting supply.|分析手游开发者市场。云安全高薪提高机会成本，导致供给曲线移动。}}</div></div>",
+        "choices": [
+          "{{Labor supply shifts left, equilibrium wage increases, and equilibrium employment decreases.|劳动供给左移，均衡工资上升，均衡就业下降}}",
+          "{{Labor supply shifts right, equilibrium wage decreases, and equilibrium employment increases.|劳动供给右移，均衡工资下降，均衡就业上升}}",
+          "{{Labor demand shifts left, equilibrium wage decreases, and equilibrium employment decreases.|劳动需求左移，均衡工资下降，均衡就业下降}}",
+          "{{Labor demand shifts right, equilibrium wage increases, and equilibrium employment increases.|劳动需求右移，均衡工资上升，均衡就业上升}}",
+          "{{There is a movement upward along the labor supply curve, increasing employment without shifting either curve.|沿劳动供给曲线上移，就业增加且曲线不移动}}"
+        ],
+        "answer": "A",
+        "reason": "{{Higher cloud security wages raise opportunity cost, shifting mobile game labor supply left. Demand stays constant, raising equilibrium wage and lowering employment.|云安全高薪提高机会成本，手游劳动供给左移。需求不变，均衡工资升，就业降。}}"
+      }
+    },
+    {
+      "badge": "Practice 3 / 3",
+      "badgeZh": "课堂练习 3 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "03",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Suppose new artificial-intelligence diagnostic tools raise the marginal productivity of dental hygienists at the same time that states relax licensing barriers, allowing more trained hygienists to enter the workforce. What is the resulting effect on equilibrium employment and equilibrium wages for dental hygienists?|AI工具提高洁牙师边际生产率，同时放宽许可壁垒增加供给。对均衡就业和工资的影响是？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Analyze demand shift from productivity and supply shift from licensing. Combine effects on wage and employment.|分析生产率提升导致的需求右移和许可放宽导致的供给右移，叠加两者对工资和就业的影响。}}</div></div>",
+        "choices": [
+          "{{Equilibrium employment increases, and equilibrium wage definitely increases.|均衡就业增加，均衡工资肯定增加}}",
+          "{{Equilibrium employment decreases, and equilibrium wage is indeterminate.|均衡就业减少，均衡工资不确定}}",
+          "{{Equilibrium employment increases, and equilibrium wage is indeterminate.|均衡就业增加，均衡工资不确定}}",
+          "{{Equilibrium employment is indeterminate, and equilibrium wage definitely increases.|均衡就业不确定，均衡工资肯定增加}}",
+          "{{Equilibrium employment is indeterminate, and equilibrium wage definitely decreases.|均衡就业不确定，均衡工资肯定减少}}"
+        ],
+        "answer": "C",
+        "reason": "{{Demand and supply both shift right, increasing employment. Wage change depends on relative shift magnitudes, making it indeterminate.|供需均右移，就业必然增加。工资变动取决于移动幅度相对大小，故不确定。}}"
+      }
+    },
+    {
+      "badge": "Writing",
+      "badgeZh": "简答练习",
+      "steps": 1,
+      "writing": {
+        "title": "{{Factor Demand &amp; Supply Shifts FRQ|要素需求与供给变动 FRQ}}",
+        "prompt": "{{Consider the competitive labor market for solar-panel installers.<br>(a) Government subsidizes residential solar panels, sharply increasing consumer demand for solar panels. Show/explain the effect on installers’ equilibrium wage and employment.<br>(b) Next, community colleges launch free fast-track installer training programs. Which curve shifts and what happens to wage and employment?|考虑太阳能板安装工的完全竞争劳动力市场。<br>(a) 政府补贴家用光伏导致光伏需求大增，分析对安装工工资与就业的影响。<br>(b) 随后社区学院推出免费速成培训班，哪条曲线移动？工资与就业如何变化？}}",
+        "scoring": "{{<strong>(a) 1 pt:</strong> Higher product demand/price raises MRP → <strong>Labor Demand (D<sub>L</sub>) shifts RIGHT</strong> → Wage ↑ and Employment ↑.<br><strong>(b) 1 pt:</strong> More qualified workers shift <strong>Labor Supply (S<sub>L</sub>) RIGHT</strong> → Wage ↓ and Employment ↑.|<strong>(a) 1 分：</strong>产品需求与价格上升推高 MRP → <strong>D<sub>L</sub> 右移</strong> → 工资 ↑、就业 ↑。<br><strong>(b) 1 分：</strong>合格工人增多使 <strong>S<sub>L</sub> 右移</strong> → 工资 ↓、就业 ↑。}}"
+      }
+    }
+  ]
+}

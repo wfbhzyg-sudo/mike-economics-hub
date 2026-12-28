@@ -1,0 +1,5 @@
+
+.p-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.p-choices .metric{display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:1em .5em}
+.p-choices strong{color:var(--accent);font-size:1.32em;margin-top:.5em;display:block;font-variant-numeric:tabular-nums}
+@media(max-width:700px),(max-height:639px){.p-choices{display:contents}.p-choices .metric{flex-direction:row;align-items:center;padding:.45em;gap:8px}.p-choices strong{font-size:1em;margin:0}}

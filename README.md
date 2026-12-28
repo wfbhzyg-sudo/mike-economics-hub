@@ -10,7 +10,7 @@ Bookself、Econquest、资料库、NEBS 模拟股票大赛与四个 AP 宏观／
 
 ## 运行与发布
 
-Node.js 22，执行 `npm start`，默认端口 8080，支持 `PORT` 环境变量。执行 `npm ci` 安装服务依赖，无需前端构建。
+Node.js 22，执行 `npm start`，默认端口 8080，支持 `PORT` 环境变量。完整源码目录执行 `npm ci --include=dev` 安装依赖并自动生成静态文件。若跳过安装脚本，启动前另跑 `npm run build`。
 
 Railway 连接本仓库 `main` 分支，推送自动部署。健康检查 `/health`，超时 60 秒，失败重启最多 3 次。设置保存在 Railway 控制台。
 
@@ -39,3 +39,13 @@ Noto Serif SC 和 Instrument Serif 按 SIL OFL 许可自托管，许可原文在
 teacher、student 或 all，写清用户从哪里进入和操作后会看到什么。art 对应
 companion.js 中的简图。保留旧条目供回看。用一个教师和一个学生测试首次提示、
 阅读后跨入口消除提示及新版本重新提醒。更新不需要批量写入账号。
+
+## 互动课件与构建
+
+- 每个主题的内容在 `slides/{micro,macro}/<主题>.json`。主题内的 theme、controls、engine 对应 `slides/shared/` 下的样式、工具栏片段与放映逻辑。常用组合由 `scripts/slide-templates.mjs` 组装。修改前先查主题名和复用范围。单课改版可添加具名组合或重新导入独立课件。新片段若不匹配已知组合，导入器按内容生成独立编号。styleGap 保留历史样式末尾的空行数。
+- `scripts/slide-components.mjs` 定义情境、对照、逐步卡片、选择题、写作题和普通 markup。双语片段写成 `{{English|中文}}`。选项按 A 到 E 排列，answer 同时生成正误标记和解析字母。自定义页面可保留完整 html 字段。导入时逐页还原比对，任何无法无损转换的页面保留原文。
+- 浏览器 PDF.js、截图组件从锁定的开发依赖本地复制。服务端继续使用独立的 PDF 解析版本。全新工作区运行 `npm ci --include=dev` 和 `npm run build`。升级时复核 `scripts/build-client-libs.mjs` 中的文件摘要与许可。
+- 修改后运行 `npm run build:slides`。生成的 HTML 完整内嵌脚本和样式，仍走原 URL。增减主题要同步 `homework/interactive-slides-map.js`，增减步骤要同步 `homework-server/live-deck-steps.json`。两者和源文件不一致会中止构建。运行 `node scripts/build-slides.mjs --check` 只核对结果。
+- 从独立教材重新导入时先保存本地编辑，再执行 `node scripts/sync-interactive-slides.mjs <含 apmicro 和 apmacro 的目录>`。全量导入会更新受版本控制的课件源和步数表。缺失主题或无法无损还原会报错。只有显式加 `--update-source` 才会写外部原件。
+- `npm test` 先生成文件再检查。若有意更新课件导致 `tests/slide-sources.test.mjs` 中的摘要变化，逐套审阅实际差异、双语讲授步骤和投屏后才能更新摘要。不要通过改摘要跳过检查。
+- `npm run build` 还生成教师作业样式、宣传册和笔记本场景。Docker 在构建阶段安装开发依赖并先生成以上文件，再执行原有打戳、压缩和分包。只把运行所需文件复制至最终阶段。已打包目录不要再次运行源码构建。

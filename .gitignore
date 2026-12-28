@@ -6,3 +6,21 @@ test-results/
 local-data/
 
 .impeccable/review/*.png
+
+# Local build outputs. Do not copy stale generated files into a clean build.
+/assets/notebook/scene-v1.js
+/brochure/app.min.css
+/brochure/app.min.js
+/brochure/index.html
+/teacher/homework.css
+/assets/interactive-slides/micro/*.html
+/assets/interactive-slides/macro/*.html
+
+# Exact browser bundles from pinned devDependencies.
+/assets/pdfjs/pdf.mjs
+/assets/pdfjs/pdf.worker.mjs
+/assets/pdfjs/wasm/jbig2_nowasm_fallback.js
+/assets/pdfjs/wasm/openjpeg_nowasm_fallback.js
+/assets/pdfjs/wasm/quickjs-eval.js
+/assets/companion/html2canvas-1.4.1.min.js
+/teacher/html2canvas-1.4.1.js

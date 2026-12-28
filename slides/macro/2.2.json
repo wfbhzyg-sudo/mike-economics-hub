@@ -1,0 +1,149 @@
+{
+  "title": "AP Macro 2.2 · Limitations of GDP (GDP作为福利衡量指标的局限性)",
+  "badge": "<span class=\"course-name\">AP Macro </span>2.2",
+  "styleGap": 1,
+  "theme": "ledger",
+  "controls": "standard",
+  "engine": "keys",
+  "slides": [
+    {
+      "badge": "2.2 · New-Lesson Hook",
+      "badgeZh": "2.2 · 新课情境导入",
+      "steps": 4,
+      "story": {
+        "chapter": "{{Act 1 · Does Higher GDP ALWAYS Mean Happier Citizens?|第一幕 · GDP 涨了，老百姓就一定过得更幸福吗？}}",
+        "title": "<span class=\"t-en\">The Hurricane Paradox: Disaster <span class=\"hl-g\">Raises</span> GDP?!</span><span class=\"t-zh\">飓风悖论：刮一场灾重建房子，GDP 居然<span class=\"hl-g\">涨了</span>？！</span>",
+        "context": "{{A storm destroys 1,000 homes. Rebuilding counts as current production, even though families have lost wealth.|风暴摧毁了 1,000 栋住宅。重建计入当期生产，家庭财富却受到了损失。}}",
+        "prediction": "{{If GDP misses home cooking, leisure time, pollution, and inequality, why do economists still use <strong>Real GDP per Capita</strong> — and what are GDP’s blind spots?|既然 GDP 漏掉家务、闲暇、污染和贫富差距，它有哪些核心盲区？衡量平均生活水平该用什么指标？}}",
+        "discovery": "{{<strong>GDP measures MARKET PRODUCTION, NOT total well-being!</strong> It omits <strong>non-market activities</strong> (childcare/DIY), the <strong>underground economy</strong>, <strong>leisure</strong>, <strong>environmental damage</strong>, and <strong>income inequality</strong>!|<strong>GDP 衡量的是“市场交易产出”，不是全面幸福感！</strong>五大盲区：<strong>非市场家务</strong>、<strong>地下黑市经济</strong>、<strong>闲暇时间</strong>、<strong>环境污染</strong>与<strong>贫富差距</strong>！}}",
+        "conclusion": "{{To compare average living standards across countries of different populations &amp; price levels, ALWAYS divide by population and adjust for inflation: <strong>Real GDP per Capita = Real GDP / Population</strong>!|跨国比较平均生活水平必须消除通胀与人口差异：用<strong>人均实际 GDP（Real GDP per Capita）</strong>！}}"
+      }
+    },
+    {
+      "badge": "2.2 · Intuition Check",
+      "badgeZh": "2.2 · 两问常识推演",
+      "steps": 4,
+      "comparison": {
+        "title": "{{Spot the Exact GDP Distortion in Real Life!|两道现实场景测试 GDP 的盲区！}}",
+        "left": "{{Case 1 · Marrying Your Paid Chef!|案例 1 · 雇主和自家付费厨师结婚了！}}",
+        "first": "{{A chef used to earn $60,000 cooking for Maya, then marries Maya and cooks the exact same meals for free! What happens to GDP?|厨师原本收 $60,000 给 Maya 做饭，两人结婚后照样做一样的饭但不收钱了——GDP 怎么变？}}",
+        "second": "{{<strong>GDP FALLS BY $60,000!</strong> Even though real food produced didn’t change, it shifted from a market transaction to an uncounted <strong>non-market household activity</strong>!|<strong>GDP 凭空减少 $60,000！</strong>实际饭菜没少，只是从市场交易变成了不计入统计的<strong>非市场家务劳动</strong>！}}",
+        "right": "{{Case 2 · China/India vs. Switzerland|案例 2 · 总 GDP 大国 vs. 富裕小国}}",
+        "third": "{{Country A has $5T Real GDP (500M people); Country B has $1T Real GDP (10M people). Which has higher average living standards?|A 国实际 GDP 5 万亿（5 亿人），B 国 1 万亿（1 千万人），哪国人均生活水平更高？}}",
+        "fourth": "{{<strong>COUNTRY B ($100,000/person &gt; $10,000/person)!</strong> Total GDP ignores population — ALWAYS check <strong>Real GDP per Capita</strong>!|<strong>B 国（人均 $10 万 &gt; $1 万）！</strong>总 GDP 忽略人口规模，比生活水平必须看<strong>人均实际 GDP</strong>！}}"
+      }
+    },
+    {
+      "badge": "Concept",
+      "badgeZh": "概念",
+      "steps": 3,
+      "title": "{{Limitations of GDP|GDP作为福利衡量指标的局限性}}",
+      "cards": [
+        "{{GDP omits nonmarket work, leisure, environment, and inequality, so it does not fully measure societal well-being.|GDP忽略家务、闲暇、环境和分配，无法全面衡量社会福祉。}}",
+        "{{Parents cook dinner and tutor their own children every night unpaid|父母每晚无偿在家做饭、辅导孩子功课}}",
+        "{{Valuable unpaid household production is omitted from GDP!|有价值的无偿家务未计入 GDP → 低估真实福利！}}"
+      ]
+    },
+    {
+      "badge": "Mechanism",
+      "badgeZh": "推导",
+      "steps": 3,
+      "title": "{{How does it work?|为什么会这样？}}",
+      "cards": [
+        "{{Nonmarket home services like cooking and childcare create value but are not sold in markets.|做饭和育儿等家务创造价值但未在市场交易。}}",
+        "{{When families hire paid services, these activities enter market transactions and are counted in GDP.|家庭购买服务后，活动进入市场交易并被计入GDP。}}",
+        "{{GDP rises artificially, overstating the actual growth in total societal service production.|GDP人为上升，高估了社会总服务产出的实际增长。}}"
+      ]
+    },
+    {
+      "badge": "Case",
+      "badgeZh": "推导",
+      "steps": 3,
+      "markup": "<h1>{{Who actually gets ten?|谁真的分到了十元？}}</h1><div class=\"split-stage\"><div class=\"figure\" data-step=\"1\" data-exact=\"1\"><svg viewBox=\"-12 0 590 390\" role=\"img\"><circle cx=\"35\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"90\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"145\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"200\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"255\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"310\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"365\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"420\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"475\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"530\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><text x=\"18\" y=\"43\" data-label=\"A · 10 × 10 = 100\" fill=\"var(--accent)\" text-anchor=\"start\">A · 10 × 10 = 100</text><text x=\"35\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"90\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"145\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"200\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"255\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"310\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"365\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"420\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"475\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"530\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text></svg></div><div class=\"figure\" data-step=\"2\" data-exact=\"1\"><svg viewBox=\"-12 0 590 390\" role=\"img\"><circle cx=\"35\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"90\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"145\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"200\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"255\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"310\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"365\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"420\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"475\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"530\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"35\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".92\"/><circle cx=\"90\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"145\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"200\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"255\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"310\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"365\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"420\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"475\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"530\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><text x=\"18\" y=\"43\" data-label=\"A · 10 × 10 = 100\" fill=\"var(--accent)\" text-anchor=\"start\">A · 10 × 10 = 100</text><text x=\"35\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"90\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"145\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"200\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"255\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"310\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"365\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"420\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"475\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"530\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"18\" y=\"220\" data-label=\"B · 91 + 9 × 1 = 100\" fill=\"var(--warm)\" text-anchor=\"start\">B · 91 + 9 × 1 = 100</text><text x=\"35\" y=\"315\" data-label=\"91\" fill=\"var(--warm)\" text-anchor=\"middle\">91</text><text x=\"90\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"145\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"200\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"255\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"310\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"365\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"420\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"475\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"530\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text></svg></div><div class=\"figure\" data-step=\"3\" data-exact=\"1\"><svg viewBox=\"-12 0 590 390\" role=\"img\"><circle cx=\"35\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"90\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"145\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"200\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"255\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"310\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"365\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"420\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"475\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"530\" cy=\"85\" r=\"18\" fill=\"var(--accent)\" opacity=\".92\"/><circle cx=\"35\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".92\"/><circle cx=\"90\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"145\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"200\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"255\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"310\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"365\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"420\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"475\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><circle cx=\"530\" cy=\"262\" r=\"18\" fill=\"var(--warm)\" opacity=\".32\"/><text x=\"18\" y=\"43\" data-label=\"A · 10 × 10 = 100\" fill=\"var(--accent)\" text-anchor=\"start\">A · 10 × 10 = 100</text><text x=\"35\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"90\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"145\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"200\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"255\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"310\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"365\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"420\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"475\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"530\" y=\"138\" data-label=\"10\" fill=\"var(--accent)\" text-anchor=\"middle\">10</text><text x=\"18\" y=\"220\" data-label=\"B · 91 + 9 × 1 = 100\" fill=\"var(--warm)\" text-anchor=\"start\">B · 91 + 9 × 1 = 100</text><text x=\"35\" y=\"315\" data-label=\"91\" fill=\"var(--warm)\" text-anchor=\"middle\">91</text><text x=\"90\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"145\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"200\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"255\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"310\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"365\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"420\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"475\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text><text x=\"530\" y=\"315\" data-label=\"1\" fill=\"var(--warm)\" text-anchor=\"middle\">1</text></svg></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\">{{Two economies each produce $100 for ten people. In this example the entire income goes to residents. Both averages are $10.|两地各有 10 人，各生产 100 元。假设收入全部分给当地居民。两地人均产出都是 10 元。}}</div><div class=\"metric\" data-step=\"2\">{{In A, each gets $10. In B, one gets $91 and the other nine get $1 each. Check both totals.|甲地每人 10 元。乙地一人 91 元，其余九人各 1 元。分别把两边加一遍。}}</div><div class=\"metric\" data-step=\"3\">{{The middle person gets $10 in A and $1 in B. The same output per person can hide very different living conditions.|甲地的收入中位数是 10 元，乙地只有 1 元。相同的人均产出掩盖了分配差异。}}</div></div></div>"
+    },
+    {
+      "badge": "2.2 · Interactive Drill",
+      "badgeZh": "2.2 · 课堂互动速判",
+      "steps": 1,
+      "markup": "\n        <div class=\"eyebrow\">{{Hands-On Drill · Does GDP Overstate or Understate Well-Being?|互动速判 · 这件事让 GDP 高估还是低估了真实福利？}}</div>\n        <h1 class=\"slide-title\">{{Identify Each Limitation of GDP|秒判下列现象对应的 GDP 局限性}}</h1>\n        <div class=\"cls-list\">\n    <div class=\"cls-item\" data-cls=\"0\">\n      <div style=\"flex:1;min-width:240px;\">\n        <div>{{Parents cook dinner and tutor their own children every night unpaid|父母每晚无偿在家做饭、辅导孩子功课}}</div>\n        <div class=\"cls-fb\" style=\"display:none;margin-top:5px;font-size:16.5px;color:var(--green);font-weight:700;\">{{Valuable unpaid household production is omitted from GDP!|有价值的无偿家务未计入 GDP → 低估真实福利！}}</div>\n      </div>\n      <div class=\"cls-btns\">\n        <button type=\"button\" class=\"cls-btn\" data-ok=\"1\">{{Understates Well-Being (Non-market)|低估福利（非市场活动）}}</button><button type=\"button\" class=\"cls-btn\" data-ok=\"0\">{{Overstates Well-Being|高估福利}}</button>\n      </div>\n    </div>\n  \n    <div class=\"cls-item\" data-cls=\"1\">\n      <div style=\"flex:1;min-width:240px;\">\n        <div>{{Factories double output while dumping heavy smog into city air|工厂产值翻倍但向城市排放严重雾霾}}</div>\n        <div class=\"cls-fb\" style=\"display:none;margin-top:5px;font-size:16.5px;color:var(--green);font-weight:700;\">{{GDP counts the factory output & hospital bills without subtracting environmental damage!|GDP 只加产值不扣环保与健康代价 → 高估福利！}}</div>\n      </div>\n      <div class=\"cls-btns\">\n        <button type=\"button\" class=\"cls-btn\" data-ok=\"0\">{{Understates Well-Being|低估福利}}</button><button type=\"button\" class=\"cls-btn\" data-ok=\"1\">{{Overstates Well-Being (Externalities)|高估福利（忽略环境损害）}}</button>\n      </div>\n    </div>\n  \n    <div class=\"cls-item\" data-cls=\"2\">\n      <div style=\"flex:1;min-width:240px;\">\n        <div>{{Workers switch from 60-hour weeks to 40-hour weeks with higher quality of life|工人每周工时从 60 小时降到 40 小时、闲暇大增}}</div>\n        <div class=\"cls-fb\" style=\"display:none;margin-top:5px;font-size:16.5px;color:var(--green);font-weight:700;\">{{More leisure raises happiness, yet GDP ignores leisure value!|闲暇提升幸福感但 GDP 不计入 → 低估福利！}}</div>\n      </div>\n      <div class=\"cls-btns\">\n        <button type=\"button\" class=\"cls-btn\" data-ok=\"1\">{{Understates Well-Being (Leisure omitted)|低估福利（未计闲暇价值）}}</button><button type=\"button\" class=\"cls-btn\" data-ok=\"0\">{{Overstates Well-Being|高估福利}}</button>\n      </div>\n    </div>\n  </div>\n      "
+    },
+    {
+      "badge": "Checkpoint",
+      "badgeZh": "辨析",
+      "steps": 3,
+      "title": "{{What is wrong with this claim?|这句话错在哪里？}}",
+      "cards": [
+        "{{“More measured GDP guarantees more leisure.”|“国内生产总值越高，休闲就越多。”}}",
+        "{{Workers give up a day off to produce extra goods.|工人牺牲一天休假，生产出更多商品。}}",
+        "{{Production rises while leisure falls. GDP misses the value of the lost free time.|产出增加，闲暇却减少。产出指标没有扣掉失去休闲时间的价值。}}"
+      ]
+    },
+    {
+      "badge": "Practice 1 / 3",
+      "badgeZh": "课堂练习 1 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "01",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Suppose hundreds of thousands of parents who previously cared for their own preschool children at home without pay decide to enroll their children in licensed commercial daycare centers while taking unpaid leisure time. How does this shift affect measured GDP relative to actual societal output of childcare?|父母从无偿在家带娃转为付费商业托儿并享受无偿闲暇，如何影响GDP与实际托育产出}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Compare pre/post: unpaid home care vs paid market daycare. GDP rises, but does total childcare output truly double?|对比转换前后：转换前：父母在家自己带娃（非市场家庭劳动，GDP 记多少？）；转换后：送进付费的 licensed commercial daycare centers（市场服务交易，GDP 记多少？），且父母腾出的时间用于无偿闲暇。官方统计出的 GDP 涨了，可全社会实际受到照看的幼儿数量真的翻倍了吗？}}</div></div>",
+        "choices": [
+          "{{Measured GDP decreases because unpaid leisure time is subtracted from national income accounts.|GDP减少，因无偿闲暇从国民收入账户中扣除}}",
+          "{{Measured GDP increases, overstating the true gain in total childcare services produced.|GDP增加，高估了托育服务总产出的真实增长}}",
+          "{{Measured GDP remains unchanged because childcare is classified as an intermediate service.|GDP不变，因托育被归类为中间服务}}",
+          "{{Measured GDP decreases because household transfers to daycare centers count as leakages.|GDP减少，因家庭向托儿所的转移支付算作漏出}}",
+          "{{Measured GDP increases by the exact amount of net new childcare services created in society.|GDP增加，幅度等于社会新增托育服务净量}}"
+        ],
+        "answer": "B",
+        "reason": "{{Unpaid home care is excluded from GDP. Paid daycare increases consumption (C), raising measured GDP. Since total childcare volume is unchanged, GDP rise overstates true output gain.|无偿家庭育儿不计入GDP。付费托儿所增加消费(C)，推高GDP。因全社会托育总量未变，GDP上升高估了真实产出增长。}}"
+      }
+    },
+    {
+      "badge": "Practice 2 / 3",
+      "badgeZh": "课堂练习 2 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "02",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{An offshore chemical tanker spill severely pollutes a nation's coastal fisheries, and the government spends $4 billion hiring environmental contractors to clean up the shoreline while uncompensated ecological damage lowers local quality of life. How do national income accounts reflect these events?|近海油轮泄漏严重污染沿海渔业，政府花费40亿美元雇佣环保承包商清理海岸，未补偿的生态损害降低了当地生活质量。国民收入账户如何反映这些事件？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Check if unpriced damage is deducted and if government spending is added to GDP.|检查未定价损害是否扣除，政府支出是否计入GDP。}}</div></div>",
+        "choices": [
+          "{{Both the ecological damage and the $4 billion cleanup cost are subtracted from GDP.|生态损害和40亿美元清理成本都从GDP中扣除}}",
+          "{{The $4 billion cleanup expenditure is excluded as a transfer payment, leaving GDP unchanged.|40亿美元清理支出作为转移支付被排除，GDP不变}}",
+          "{{Ecological damage is subtracted from GDP while the $4 billion cleanup adds to GDP, canceling out.|生态损害从GDP中扣除，40亿美元清理计入GDP，相互抵消}}",
+          "{{Measured GDP falls by $4 billion because defensive environmental spending counts as depreciation.|GDP下降40亿美元，因为防御性环境支出算作折旧}}",
+          "{{The $4 billion cleanup expenditure increases measured GDP while unpriced ecological damage is not deducted, overstating societal well-being.|40亿美元清理支出增加GDP，未定价生态损害未扣除，高估社会福祉}}"
+        ],
+        "answer": "E",
+        "reason": "{{GDP includes the $4 billion government purchase but excludes unpriced ecological damage, overstating well-being.|GDP计入40亿美元政府购买，但排除未定价生态损害，高估福祉。}}"
+      }
+    },
+    {
+      "badge": "Practice 3 / 3",
+      "badgeZh": "课堂练习 3 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "03",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Country Alpha and Country Beta both report a real GDP per capita of $32,000. However, workers in Alpha average 36 hours per week in cities with clean air and low income inequality, whereas workers in Beta average 56 hours per week amid heavy industrial smog and extreme concentration of income among the top 1 percent. This comparison best illustrates which limitation of real GDP per capita?|两国人均实际GDP均为32000美元。Alpha工人每周工作36小时，空气清洁，收入分配平等；Beta工人每周工作56小时，雾霾严重，收入高度集中于顶层1%。此对比最能说明人均实际GDP的哪项局限？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Focus on differences in working hours, air quality, and income inequality despite identical GDP.|关注工时、空气质量和收入分配差异，尽管GDP相同。}}</div></div>",
+        "choices": [
+          "{{Real GDP per capita fails to adjust nominal output for inflation or population size.|未能根据通胀或人口规模调整名义产出}}",
+          "{{Real GDP per capita double-counts intermediate industrial inputs and government transfer payments.|重复计算中间工业投入和政府转移支付}}",
+          "{{Real GDP per capita measures average market output per person but omits leisure, environmental quality, and income distribution.|衡量人均市场产出但忽略闲暇、环境质量和收入分配}}",
+          "{{Real GDP per capita includes underground black-market transactions in Beta but excludes them in Alpha.|包含Beta的黑市交易但排除Alpha的黑市交易}}",
+          "{{Real GDP per capita counts imported consumer goods as additions to domestic output.|将进口消费品计入国内产出}}"
+        ],
+        "answer": "C",
+        "reason": "{{GDP per capita is an average market output measure. It ignores non-market factors like leisure time (36 vs 56 hours), environmental quality, and income distribution inequality.|人均GDP是市场产出平均值，忽略闲暇（36 vs 56小时）、环境质量和收入分配不平等。B项陷阱：GDP统计本身已剔除中间品和转移支付。}}"
+      }
+    },
+    {
+      "badge": "Writing",
+      "badgeZh": "简答练习",
+      "steps": 1,
+      "writing": {
+        "title": "{{Limitations of GDP &amp; Real GDP per Capita FRQ|GDP 局限性与人均实际 GDP FRQ}}",
+        "prompt": "{{(a) Identify TWO reasons why Real GDP may <strong>understate</strong> a country’s true standard of living.<br>(b) Identify ONE reason why Real GDP may <strong>overstate</strong> true well-being.<br>(c) Country X’s Real GDP grew 3% while its population grew 5%. What happened to Country X’s <strong>Real GDP per capita</strong>?|(a) 给出两个实际 GDP <strong>低估</strong>真实生活水平的原因。<br>(b) 给出一个实际 GDP <strong>高估</strong>真实福利的原因。<br>(c) X 国实际 GDP 增长 3%，但人口增长 5%，其<strong>人均实际 GDP</strong>怎么变？}}",
+        "scoring": "{{<strong>(a) 1 pt:</strong> Any two of: omits unpaid household/non-market work, underground/cash economy, value of leisure, product quality improvements.<br><strong>(b) 1 pt:</strong> Ignores pollution/environmental degradation, resource depletion, or income inequality.<br><strong>(c) 1 pt:</strong> <strong>FELL by ~2%</strong> (approx. %ΔReal GDP − %ΔPop = 3% − 5% = −2%).|<strong>(a) 1 分：</strong>漏计非市场家务、地下经济、闲暇价值或质量提升（任选二）。<br><strong>(b) 1 分：</strong>忽略环境污染、资源耗竭或贫富差距。<br><strong>(c) 1 分：</strong><strong>下降约 2%</strong>（3% − 5% = −2%）。}}"
+      }
+    }
+  ]
+}

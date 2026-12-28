@@ -1,0 +1,115 @@
+{
+  "title": "AP Micro 4.4 · Monopolistic Competition (垄断竞争：产品差异化、长期相切均衡与过剩产能)",
+  "badge": "<span class=\"course-name\">AP Micro </span>4.4",
+  "styleGap": 1,
+  "theme": "firm",
+  "controls": "standard",
+  "engine": "firm",
+  "slides": [
+    {
+      "badge": "Cafés",
+      "badgeZh": "咖啡店",
+      "steps": 4,
+      "markup": "<div class=\"u-frame\" data-step=\"1\" data-exact=\"1\"><div class=\"u-pair\"><div class=\"u-cafe\"><span>☕︎</span>Matcha</div><div class=\"u-note readout\"><strong>{{Why not charge more?|为什么不再贵一点？}}</strong>{{Dozens of cafés sell coffee. Some people come here just for the matcha.|街上有几十家咖啡店，有人却专程来喝你家的抹茶。}}</div></div></div><div class=\"u-frame\" data-step=\"2\" data-exact=\"1\"><div class=\"u-pair\"><div class=\"u-cafe\"><span>☕︎</span>Matcha</div><div class=\"u-note readout\"><strong>{{Product differentiation|产品差异化}}</strong>{{Raise your price and some customers leave, but not all. Your demand curve slopes down.|你提价后，一部分顾客转去别家，却不会全走。你面对的需求曲线向下倾斜。}}</div></div></div><div class=\"u-frame\" data-step=\"3\" data-exact=\"1\"><div class=\"u-pair\"><div class=\"u-cafe\"><span>☕︎</span>Matcha</div><div class=\"u-note readout\"><strong>{{What if the café earns a profit?|如果这家店赚到了经济利润呢？}}</strong>{{Entry is easy. New cafés compete for the same customers, reducing demand for your drinks.|进入门槛低，新店也来争取这批顾客。你家饮品的需求减少。}}</div></div></div><div class=\"u-frame\" data-step=\"4\" data-exact=\"1\"><div class=\"u-pair\"><div class=\"u-cafe\"><span>☕︎</span>Matcha</div><div class=\"u-note readout\"><strong>{{Monopolistic competition|垄断竞争}}</strong>{{Many sellers, differentiated products and low barriers to entry and exit. Advertising can help a café stand out.|卖家多，产品有差异，进入和退出门槛低。广告也能帮助咖啡店吸引顾客。}}</div></div></div>"
+    },
+    {
+      "badge": "One firm",
+      "badgeZh": "单个企业",
+      "steps": 4,
+      "markup": "<div class=\"u-frame\" data-step=\"1\" data-exact=\"1\"><h1>{{Short run · a profitable café|短期 · 一家盈利的咖啡店}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"4\" data-phase=\"1\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{Read one firm’s demand|先读单个厂商的需求}}</strong>{{The curve shows the price this café can charge at each quantity.|每个产量对应一个这家店能收取的价格。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div><div class=\"u-frame\" data-step=\"2\" data-exact=\"1\"><h1>{{Short run · a profitable café|短期 · 一家盈利的咖啡店}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"4\" data-phase=\"2\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{Choose output first|先定产量}}</strong>{{Produce where marginal revenue equals rising marginal cost. Drop a line to the quantity axis.|在边际收益等于上升中的边际成本处，向下读出产量。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div><div class=\"u-frame\" data-step=\"3\" data-exact=\"1\"><h1>{{Short run · a profitable café|短期 · 一家盈利的咖啡店}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"4\" data-phase=\"3\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{Read price on demand|再读价格}}</strong>{{Move straight up from that quantity to demand. Price is above average total cost.|从该产量竖直向上找到需求曲线。价格高于平均总成本。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div><div class=\"u-frame\" data-step=\"4\" data-exact=\"1\"><h1>{{Short run · a profitable café|短期 · 一家盈利的咖啡店}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"4\" data-phase=\"4\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{Profit = (P − ATC) × Q|利润 =（价格 − 平均总成本）× 产量}}</strong>{{The green area is economic profit. What will new cafés do to this firm’s demand?|绿色面积是经济利润。新店进入会怎样影响这家店的需求？}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div>"
+    },
+    {
+      "badge": "One firm",
+      "badgeZh": "单个企业",
+      "steps": 4,
+      "markup": "<div class=\"u-frame\" data-step=\"1\" data-exact=\"1\"><h1>{{Short run · a loss is not a shutdown|短期 · 亏损就要停产吗？}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"-4\" data-phase=\"1\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{Demand falls|需求下降}}</strong>{{Suppose fewer people walk past the café. At any given price it sells fewer drinks.|假设路过的顾客减少，同一价格下，饮料销量下降。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div><div class=\"u-frame\" data-step=\"2\" data-exact=\"1\"><h1>{{Short run · a loss is not a shutdown|短期 · 亏损就要停产吗？}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"-4\" data-phase=\"2\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{Find the best output again|重新决定产量}}</strong>{{A lower demand curve also lowers marginal revenue. The intersection moves left.|需求下降，边际收益也下降，与边际成本的交点左移。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div><div class=\"u-frame\" data-step=\"3\" data-exact=\"1\"><h1>{{Short run · a loss is not a shutdown|短期 · 亏损就要停产吗？}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"-4\" data-phase=\"3\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{Price is below ATC|价格低于平均总成本}}</strong>{{The firm makes a loss. To decide whether to keep producing, compare price with average variable cost.|企业亏损。是否继续生产，还要比较价格与平均可变成本。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div><div class=\"u-frame\" data-step=\"4\" data-exact=\"1\"><h1>{{Short run · a loss is not a shutdown|短期 · 亏损就要停产吗？}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"-4\" data-phase=\"4\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{Keep producing for now|短期继续生产}}</strong>{{Price is 21.70, above average variable cost (AVC) of 17.30. The shaded loss is smaller than fixed cost.|价格为 21.70，仍高于平均可变成本（AVC） 17.30。阴影表示的亏损小于停产要承担的固定成本。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div>"
+    },
+    {
+      "badge": "One firm",
+      "badgeZh": "单个企业",
+      "steps": 3,
+      "markup": "<div class=\"u-frame\" data-step=\"1\" data-exact=\"1\"><h1>{{How entry and exit change demand|进入和退出怎样改变需求？}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"4\" data-phase=\"4\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{Profit → entry|盈利 → 进入}}</strong>{{More substitutes shift this firm’s demand and marginal revenue left.|替代品增加，单个厂商的需求和边际收益曲线左移。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div><div class=\"u-frame\" data-step=\"2\" data-exact=\"1\"><h1>{{How entry and exit change demand|进入和退出怎样改变需求？}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"-4\" data-phase=\"4\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{Loss → exit|亏损 → 退出}}</strong>{{With fewer rivals, demand and marginal revenue shift right for a remaining café.|竞争者减少，留在市场中的咖啡店面对的需求和边际收益曲线右移。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div><div class=\"u-frame\" data-step=\"3\" data-exact=\"1\"><h1>{{How entry and exit change demand|进入和退出怎样改变需求？}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"0\" data-phase=\"3\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{No incentive to enter or exit|进入或退出的动力消失}}</strong>{{Demand just touches average total cost at the best output. Economic profit is zero.|需求曲线恰好在最优产量处与平均总成本曲线相切，经济利润为零。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div>"
+    },
+    {
+      "badge": "One firm",
+      "badgeZh": "单个企业",
+      "steps": 3,
+      "markup": "<div class=\"u-frame\" data-step=\"1\" data-exact=\"1\"><h1>{{Long run · zero profit, still a markup|长期 · 零利润，仍有加价}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"0\" data-phase=\"2\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{MR = MC = 18|边际收益 = 边际成本 = 18}}</strong>{{The firm maximizes profit at 6 units.|利润最大化的产量是 6。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div><div class=\"u-frame\" data-step=\"2\" data-exact=\"1\"><h1>{{Long run · zero profit, still a markup|长期 · 零利润，仍有加价}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"0\" data-phase=\"3\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{P = ATC = 24|价格 = 平均总成本 = 24}}</strong>{{At the blue ring, demand touches average total cost. Profit is zero. The vertical markup is $24 − $18 = $6 per unit.|蓝圈处需求线与平均总成本相切，经济利润为零。沿竖线看，每件加价 24 − 18 = 6 美元。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div><div class=\"u-frame\" data-step=\"3\" data-exact=\"1\"><h1>{{Long run · zero profit, still a markup|长期 · 零利润，仍有加价}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"0\" data-phase=\"4\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{Excess capacity|过剩产能}}</strong>{{At the green ring, marginal cost crosses minimum average total cost. Read horizontally: 11 − 6 = 5 units.|绿圈处边际成本穿过平均总成本最低点。横着读，两点相差 11 − 6 = 5 件。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div>"
+    },
+    {
+      "badge": "Lab",
+      "badgeZh": "实验",
+      "steps": 1,
+      "markup": "<div class=\"u-frame\" data-step=\"1\" data-exact=\"1\"><h1>{{What if demand changes?|需求变化后会怎样？}}</h1><div class=\"u-pair u-demand\"><div class=\"u-chart\" data-demand=\"0\" data-phase=\"4\"></div><div class=\"u-copy\"><div class=\"u-tabs\"><button>{{Profit|短期盈利}}</button><button>{{Long run|长期均衡}}</button><button>{{Loss|短期亏损}}</button></div><label>{{Size of demand shift|需求移动幅度}}<input type=\"range\" min=\"-100\" max=\"100\" step=\"25\" value=\"0\"></label><output class=\"readout\"></output><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div>"
+    },
+    {
+      "badge": "One firm",
+      "badgeZh": "单个企业",
+      "steps": 3,
+      "markup": "<div class=\"u-frame\" data-step=\"1\" data-exact=\"1\"><h1>{{Is this firm efficient?|这家企业有效率吗？}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"0\" data-phase=\"3\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{Zero profit is not enough|零利润不等于有效率}}</strong>{{Which point tells you whether the firm produces at minimum average cost?|图上哪一点能告诉你，企业是否按最低平均成本生产？}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div><div class=\"u-frame\" data-step=\"2\" data-exact=\"1\"><h1>{{Is this firm efficient?|这家企业有效率吗？}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"0\" data-phase=\"4\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{Productive efficiency|生产效率}}</strong>{{No. Output is 6 rather than 11, where average total cost is lowest.|没有达到。实际产量是 6，平均总成本最低时产量是 11。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div><div class=\"u-frame\" data-step=\"3\" data-exact=\"1\"><h1>{{Is this firm efficient?|这家企业有效率吗？}}</h1><div class=\"u-pair\"><div class=\"u-chart\" data-demand=\"0\" data-phase=\"4\"></div><div class=\"u-copy\"><div class=\"u-note readout\"><strong>{{Allocative efficiency|配置效率}}</strong>{{No. Price is 24 and marginal cost is 18. With no externalities, buyers value another unit above its cost.|没有达到。价格 24 高于边际成本 18。没有外部性时，消费者对下一单位的支付意愿高于生产它的边际成本。}}</div><div class=\"u-key readout\">{{D · Demand　 MR · Marginal revenue<br>MC · Marginal cost　 ATC · Average total cost|D · 需求　MR · 边际收益<br>MC · 边际成本　ATC · 平均总成本}}</div></div></div></div>"
+    },
+    {
+      "badge": "Practice 1 / 3",
+      "badgeZh": "课堂练习 1 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "01",
+        "layout": "standard",
+        "question": "<div class=\"question-brief\"><div>{{Which combination of price, marginal cost, marginal revenue, and average total cost accurately characterizes a monopolistically competitive firm in long-run equilibrium?|垄断竞争厂商长期均衡下，价格、边际成本、边际收益和平均总成本的组合是}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Focus on profit max, zero economic profit, and downward sloping demand.|关注利润最大化、零经济利润和向下倾斜的需求曲线。}}</div></div>",
+        "choices": [
+          "{{MR = MC, P = ATC, and P = MC|MR=MC，P=ATC，且P=MC}}",
+          "{{MR = MC, P &gt; ATC, and P &gt; MC|MR=MC，P&gt;ATC，且P&gt;MC}}",
+          "{{MR = MC, P = ATC, and P &gt; MC|MR=MC，P=ATC，且P&gt;MC}}",
+          "{{MR &gt; MC, P = ATC, and P &gt; MC|MR&gt;MC，P=ATC，且P&gt;MC}}",
+          "{{MR = P, P = minimum ATC, and P &gt; MC|MR=P，P=ATC最小值，且P&gt;MC}}"
+        ],
+        "answer": "C",
+        "reason": "{{Long-run equilibrium requires MR=MC for profit max, P=ATC for zero economic profit due to free entry, and P&gt;MC because demand is downward sloping.|长期均衡需MR=MC实现利润最大化，P=ATC因自由进入实现零经济利润，且因需求向下倾斜导致P&gt;MC。}}"
+      }
+    },
+    {
+      "badge": "Practice 2 / 3",
+      "badgeZh": "课堂练习 2 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "02",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Suppose boutique fitness studios in a city operate in a monopolistically competitive market and are currently earning positive economic profits in the short run. How will the long-run adjustment affect a typical incumbent studio's demand curve and economic profit?|垄断竞争市场短期正利润，长期调整对老店需求曲线和经济利润的影响}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Entry reduces each firm's customers and increases substitution options.|新进入者分流客源并增加替代选择，影响需求曲线移动和弹性}}</div></div>",
+        "choices": [
+          "{{Its demand curve shifts to the right and becomes less elastic until economic profit is maximized.|需求曲线右移且弹性变小，直至利润最大化}}",
+          "{{Its demand curve shifts to the left and becomes more elastic until economic profit equals zero.|需求曲线左移且弹性变大，直至经济利润为零}}",
+          "{{Its demand curve becomes perfectly horizontal at minimum average total cost.|需求曲线在平均总成本最低点变为完全水平}}",
+          "{{Market supply shifts to the right while the studio's individual demand curve does not move.|市场供给右移，但老店个体需求曲线不动}}",
+          "{{Its average total cost curve shifts upward due to entry until price equals marginal cost.|平均总成本曲线上移，直至价格等于边际成本}}"
+        ],
+        "answer": "B",
+        "reason": "{{Entry shifts demand left and increases elasticity until P=ATC and profit is zero.|新进入者分流客源使需求左移，替代增多使弹性变大，直至P=ATC利润为零}}"
+      }
+    },
+    {
+      "badge": "Practice 3 / 3",
+      "badgeZh": "课堂练习 3 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "03",
+        "layout": "standard",
+        "question": "<div class=\"question-brief\"><div>{{In long-run equilibrium, a monopolistically competitive firm produces 120 units at an average total cost of $18, whereas its minimum possible average total cost of $15 occurs at an output of 160 units. In this equilibrium, the firm's excess capacity is equal to:|一家垄断竞争企业长期均衡时产量为 120，平均总成本为 18 美元。产量为 160 时平均总成本最低，为 15 美元。该企业的过剩产能是多少？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Excess capacity is the output difference between minimum efficient scale and actual equilibrium output.|过剩产能是最低有效规模产量与均衡实际产量之差。}}</div></div>",
+        "choices": [
+          "{{$3 per unit|每单位3美元}}",
+          "{{$120 in total cost|总成本120美元}}",
+          "{{120 units of output|产量120单位}}",
+          "{{160 units of output|产量160单位}}",
+          "{{40 units of output|产量40单位}}"
+        ],
+        "answer": "E",
+        "reason": "{{Excess capacity equals Q<sub>min ATC</sub> minus Q<sub>equilibrium</sub>: 160 minus 120 equals 40 units. The $3 difference is a cost gap, not capacity.|过剩产能等于最低平均总成本产量减均衡产量：160减120等于40单位。3美元是成本差额而非产能。}}"
+      }
+    },
+    {
+      "badge": "Writing",
+      "badgeZh": "简答练习",
+      "steps": 1,
+      "markup": "<h1>{{A profitable restaurant|一家盈利的餐厅}}</h1><div class=\"frq u-solve\"><div class=\"frq-col\"><div class=\"frq-prompt\">{{Many restaurants sell different burgers. A typical firm earns economic profit.<br>(a) Explain the adjustment to the long run.<br>(b) Draw demand, marginal revenue, marginal cost and average total cost. Mark price, output and excess capacity.<br>(c) Assess both kinds of efficiency.|许多餐厅出售各有特色的汉堡，典型企业目前有经济利润。<br>(a) 说明长期调整过程。<br>(b) 画出需求、边际收益、边际成本和平均总成本曲线，标出价格、产量和过剩产能。<br>(c) 分析生产效率和配置效率。}}</div><button data-toggle-rubric>{{Scoring rubric|评分标准}}</button><div class=\"frq-rubric\">{{(a) Entry shifts demand left. (1)<br>(b) MR = MC sets Q. At Q, D touches ATC. Mark the gap to minimum-cost output. (2)<br>(c) Output is below efficient scale and P &gt; MC. Neither efficiency holds. (1)|(a) 进入使单个厂商的需求左移。（1 分）<br>(b) MR = MC 定产量，需求与 ATC 在该产量相切，标出距最低成本产量的差。（2 分）<br>(c) 低于有效规模且 P &gt; MC，两种效率均未达到。（1 分）}}</div></div><div class=\"frq-col\"><textarea class=\"frq-input\" aria-label=\"FRQ\"></textarea><div class=\"u-chart\" data-demand=\"0\" data-phase=\"4\"></div></div></div>"
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "title": "AP Micro 3.1 · The Production Function (生产函数与边际报酬递减规律)",
+  "badge": "<span class=\"course-name\">AP Micro </span>3.1",
+  "styleGap": 1,
+  "theme": "base",
+  "controls": "standard",
+  "engine": "presets",
+  "slides": [
+    {
+      "badge": "3.1 · New-Lesson Hook",
+      "badgeZh": "3.1 · 新课情境导入",
+      "steps": 4,
+      "story": {
+        "chapter": "{{Act 1 · Too Many Cooks in One Tiny Kitchen!|第一幕 · 一间小厨房塞太多厨师会发生什么？}}",
+        "title": "{{Sam’s bakery has one oven|面包房只有一台烤箱}}",
+        "context": "{{One baker makes 12 loaves. With two, output is 28. Three make 48, four make 64 and five make 75.|一名面包师做 12 个面包。增加到 2、3、4、5 人，总产量依次是 28、48、64、75。}}",
+        "prediction": "{{When does an extra worker first add less than the previous worker?|从第几人起，新工人带来的增量首次低于上一人？}}",
+        "discovery": "{{Worker three adds 20. Worker four adds 16. Output still rises, but the gain shrinks.|第三人新增 20 个，第四人新增 16 个。总产量仍在上升，但增量变小了。}}",
+        "conclusion": "{{A negative contribution comes later. With six bakers, output falls from 75 to 72.|负的边际产量更晚出现。雇到第六人时，产量从 75 降至 72。}}"
+      }
+    },
+    {
+      "badge": "3.1 · Numbers First",
+      "badgeZh": "3.1 · 用小数字推出规律",
+      "steps": 4,
+      "markup": "\n        <div class=\"eyebrow\">{{Follow the numbers|从数字中找规律}}</div>\n        <h1 class=\"slide-title\">{{One oven, six workers|一台烤箱，六名工人}}</h1>\n        <table class=\"econ-table\"><thead><tr><th>{{Workers (L)|工人 L}}</th><th>{{Total Product (TP)|总产量 TP}}</th><th>{{Marginal Product (MP)|边际产量 MP}}</th><th>{{Average Product (AP)|平均产量 AP}}</th></tr></thead><tbody><tr><td>{{1|1}}</td><td>{{12|12}}</td><td>{{12|12}}</td><td>{{12|12}}</td></tr><tr class=\"step-row\" data-step=\"2\"><td>{{2|2}}</td><td>{{28|28}}</td><td>{{16|16}}</td><td>{{14|14}}</td></tr><tr class=\"step-row\" data-step=\"3\"><td>{{3|3}}</td><td>{{48|48}}</td><td>{{20|20}}</td><td>{{16|16}}</td></tr><tr class=\"step-row\" data-step=\"4\"><td>{{4|4}}</td><td>{{64|64}}</td><td>{{16|16}}</td><td>{{16|16}}</td></tr><tr class=\"step-row\" data-step=\"4\"><td>{{5|5}}</td><td>{{75|75}}</td><td>{{11|11}}</td><td>{{15|15}}</td></tr><tr class=\"step-row\" data-step=\"4\"><td>{{6|6}}</td><td>{{72|72}}</td><td>{{−3|−3}}</td><td>{{12|12}}</td></tr></tbody></table>\n        <div class=\"ask-card step-item\" data-step=\"3\">\n          <div class=\"ask-badge\">{{PREDICT BEFORE WE CLICK|先猜再点}}</div><br>\n          {{What is the average output with four workers?|四名工人人均生产多少个面包？}}\n        </div>\n        <div class=\"reveal-card step-item\" data-step=\"4\">\n          <div class=\"aha-badge\">{{AHA! RULE DERIVED|规律}}</div><br>\n          {{64 ÷ 4 = 16. The fourth adds 16, exactly the previous average, so the average stays at 16.|64 ÷ 4 = 16。第四人的新增量恰好等于此前的平均值，所以人均产量仍为 16。}}\n        </div>\n      "
+    },
+    {
+      "badge": "Model",
+      "badgeZh": "读图推导",
+      "steps": 4,
+      "markup": "<h1>{{The Production Function|生产函数与边际报酬递减规律}}</h1><div class=\"split-stage\" data-model=\"micro:3.1\" data-mode=\"0\" data-value=\"25\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\" data-exact=\"1\">{{Production function links inputs to output. Short run has fixed inputs causing diminishing marginal returns.|生产函数联系投入与产出。短期有固定投入导致边际报酬递减。}}</div><div class=\"metric\" data-step=\"2\" data-exact=\"1\">{{Count workers horizontally and loaves vertically. The oven stays fixed.|横轴是工人数，纵轴是面包总量，烤箱数量固定。}}</div><div class=\"metric\" data-step=\"3\" data-exact=\"1\">{{Compare the increase from worker two to three with the increase from three to four.|沿折线比较从 2 人到 3 人、再从 3 人到 4 人的产量增量。}}</div><div class=\"metric\" data-step=\"4\" data-exact=\"1\">{{The fourth worker raises output from 48 to 64. That gain of 16 is below the third worker’s 20.|第四人让总产量从 48 增至 64。新增 16，低于第三人的 20。}}</div><div class=\"metric-grid\" data-step=\"4\"></div></div></div>"
+    },
+    {
+      "badge": "Mechanism",
+      "badgeZh": "推导",
+      "steps": 3,
+      "title": "{{How does it work?|为什么会这样？}}",
+      "cards": [
+        "{{Fixed inputs plus variable labor cause overcrowding, reducing each new worker's contribution.|固定投入加可变劳动导致拥挤，降低每个新工人的贡献。}}",
+        "{{Specialization raises marginal product initially. Then diminishing returns lower marginal product.|专业化初期提高边际产量。随后报酬递减降低边际产量。}}",
+        "{{Total product rises slower then falls. Rational firms stop before marginal product turns negative.|总产量增速放缓后下降。理性厂商在边际产量为负前停止。}}"
+      ]
+    },
+    {
+      "badge": "Application",
+      "badgeZh": "应用",
+      "steps": 3,
+      "title": "{{Work through a case|一起算一遍}}",
+      "cards": [
+        "{{With two, three and four workers, total output is 28, 48 and 64.|雇用 2、3、4 人，总产量分别为 28、48、64。}}",
+        "{{Worker three adds 48 − 28 = 20. Worker four adds 64 − 48 = 16.|第三人新增 48 − 28 = 20，第四人新增 64 − 48 = 16。}}",
+        "{{Diminishing marginal returns begin with worker four. Output falls only when worker six joins.|第四人起边际报酬递减。直到第六人加入，总产量才下降。}}"
+      ]
+    },
+    {
+      "badge": "Lab",
+      "badgeZh": "互动实验",
+      "steps": 1,
+      "markup": "<h1>{{One more worker or the average?|多做了多少？人均又是多少？}}</h1><div class=\"split-stage\" data-model=\"micro:3.1\" data-mode=\"0\" data-value=\"-25\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"lab-controls\"><button type=\"button\" class=\"lab-btn\" data-pick=\"-25\">{{3 workers|3 人}}</button><button type=\"button\" class=\"lab-btn\" data-pick=\"0\">{{4 workers|4 人}}</button><button type=\"button\" class=\"lab-btn\" data-pick=\"50\">{{5 workers|5 人}}</button></div><div class=\"lab-controls\"></div><label>{{Labor|劳动人数}}<input type=\"range\" min=\"-100\" max=\"100\" step=\"25\" value=\"-25\"></label><div class=\"metric-grid\" ></div></div></div>"
+    },
+    {
+      "badge": "Checkpoint",
+      "badgeZh": "辨析",
+      "steps": 3,
+      "title": "{{What is wrong with this claim?|这句话错在哪里？}}",
+      "cards": [
+        "{{“Diminishing marginal returns mean falling output.”|“边际报酬递减意味着总产量减少。”}}",
+        "{{Two successive workers add 9 and 6 units to output.|先后两名工人分别增加 9 件和 6 件产出。}}",
+        "{{The increment shrinks but stays positive. Output is still rising.|增量变小但仍为正，总产量继续增加。}}"
+      ]
+    },
+    {
+      "badge": "Practice 1 / 3",
+      "badgeZh": "课堂练习 1 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "01",
+        "layout": "side",
+        "question": "<div class=\"question-brief\"><div>{{The table shows the short-run production schedule for a bakery with a fixed number of ovens. With which worker do diminishing marginal returns first set in, and what is the average product of 4 workers?|表格显示固定烤箱下面包店的短期生产计划。边际报酬递减首次出现在哪位工人？4名工人的平均产量是多少？}}</div><table class=\"econ-table\"><thead><tr><th>{{Labor (Workers)|劳动（工人）}}</th><th>{{Total Product (Loaves)|总产量（面包）}}</th></tr></thead><tbody><tr><td>{{0|0}}</td><td>{{0|0}}</td></tr><tr><td>{{1|1}}</td><td>{{12|12}}</td></tr><tr><td>{{2|2}}</td><td>{{28|28}}</td></tr><tr><td>{{3|3}}</td><td>{{48|48}}</td></tr><tr><td>{{4|4}}</td><td>{{64|64}}</td></tr><tr><td>{{5|5}}</td><td>{{75|75}}</td></tr><tr><td>{{6|6}}</td><td>{{72|72}}</td></tr></tbody></table></div>",
+        "choices": [
+          "{{The 3rd worker; 16 loaves|第3名工人；16条}}",
+          "{{The 4th worker; 15 loaves|第4名工人；15条}}",
+          "{{The 4th worker; 16 loaves|第4名工人；16条}}",
+          "{{The 5th worker; 15 loaves|第5名工人；15条}}",
+          "{{The 6th worker; 12 loaves|第6名工人；12条}}"
+        ],
+        "hint": "<div class=\"mcq-coach\" style=\"display:none\">{{Calculate MP to find when it first drops. Calculate AP using total product at 4 workers.|计算边际产量MP找出首次下降点。用4名工人时的总产量计算平均产量AP。}}</div>",
+        "answer": "C",
+        "reason": "{{MP peaks at worker 3 (20), drops to 16 at worker 4, signaling diminishing returns. AP at 4 workers is 64/4 = 16.|MP在第3人达峰值20，第4人降至16，标志递减。4人时AP=64/4=16。误将峰值或负MP当作递减起点。}}"
+      }
+    },
+    {
+      "badge": "Practice 2 / 3",
+      "badgeZh": "课堂练习 2 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "02",
+        "layout": "standard",
+        "question": "<div class=\"question-brief\"><div>{{Suppose a firm employs labor as its only variable input in the short run. Whenever the marginal product of labor is positive and strictly greater than the average product of labor, hiring one additional worker must cause:|假设企业仅以劳动为短期可变投入。只要劳动边际产量为正且严格大于平均产量，雇佣一名额外工人必然导致：}}</div><div class=\"mcq-coach\" style=\"display:none\">{{MP&gt;0 raises TP. MP&gt;AP raises AP. Both increase.|边际产量大于零提升总产量。边际产量大于平均产量提升平均产量。两者均增加。}}</div></div>",
+        "choices": [
+          "{{average product of labor to decrease while total product increases|劳动平均产量下降而总产量增加}}",
+          "{{marginal product of labor to increase at a constant rate|劳动边际产量以恒定速率增加}}",
+          "{{total product to increase at a decreasing rate in all cases|所有情况下总产量以递减速率增加}}",
+          "{{both total product and average product of labor to increase|劳动总产量和平均产量同时增加}}",
+          "{{average product of labor to reach its maximum and begin falling|劳动平均产量达到最大值并开始下降}}"
+        ],
+        "answer": "D",
+        "reason": "{{MP&gt;0 increases total product. MP&gt;AP pulls average product up. Both rise simultaneously.|边际产量大于零使总产量增加。边际产量大于平均产量拉高平均产量。两者同时上升。}}"
+      }
+    },
+    {
+      "badge": "Practice 3 / 3",
+      "badgeZh": "课堂练习 3 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "03",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{A specialty coffee roaster operates with two roasting machines under a fixed two-year factory lease. Why does the roaster eventually experience diminishing marginal returns as it hires additional baristas in the short run?|在固定两年租约和两台烘焙机的情况下，为什么短期增加咖啡师会导致边际产量递减？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Short run has fixed capital. Variable labor shares fixed machines.|短期固定资本下，可变劳动共享固定机器。}}</div></div>",
+        "choices": [
+          "{{New baristas are always less skilled and less motivated than earlier hires.|新咖啡师技能更低且动力不足}}",
+          "{{Additional variable labor must share a fixed quantity of physical capital and workspace.|新增可变劳动必须共享固定数量的物理资本和工作空间}}",
+          "{{All inputs are doubled simultaneously, causing bureaucratic management inefficiencies.|所有投入同时翻倍导致管理低效}}",
+          "{{Fixed lease payments increase proportionally with each additional pound of coffee roasted.|固定租金随每磅咖啡产量成比例增加}}",
+          "{{Total output immediately begins to decline as soon as marginal product starts falling.|边际产量开始下降时总产量立即开始下降}}"
+        ],
+        "answer": "B",
+        "reason": "{{Fixed capital limits variable labor. Shared machines cause congestion, reducing marginal output per worker.|固定资本限制可变劳动。共享机器导致拥挤，降低每位工人的边际产出。}}"
+      }
+    },
+    {
+      "badge": "Writing",
+      "badgeZh": "简答练习",
+      "steps": 1,
+      "writing": {
+        "title": "{{Short-Run Production Function (TP, MP, AP) FRQ|短期生产函数（TP/MP/AP）FRQ}}",
+        "prompt": "{{Output is zero without workers. A factory with 2 fixed machines hires workers: L=1 → TP=12; L=2 → TP=30; L=3 → TP=42; L=4 → TP=48; L=5 → TP=46.<br>(a) Calculate MP for each worker and identify the exact worker where <strong>diminishing marginal returns</strong> begins.<br>(b) Explain WHY diminishing marginal returns occurs ONLY in the short run.<br>(c) Explain the geometric relationship between MP and AP.|零工人时产量为零。固定 2 台机器的工厂：L=1→TP=12；L=2→30；L=3→42；L=4→48；L=5→46。<br>(a) 算每人 MP，指出<strong>边际报酬递减</strong>始于第几人。<br>(b) 解释为何该规律只发生在短期。<br>(c) 解释 MP 与 AP 的几何交点关系。}}",
+        "scoring": "{{<strong>(a) 1 pt:</strong> MP = 12, 18, 12, 6, −2 → Diminishing marginal returns begins at the <strong>3rd worker</strong> (MP drops from 18 to 12).<br><strong>(b) 1 pt:</strong> At least one input (machines) is <strong>fixed</strong> in the short run, causing crowding/less capital per worker.<br><strong>(c) 1 pt:</strong> AP peaks at 15 with two workers. The next MP is 12, lowering AP to 14. Exact equality at a smooth interior AP maximum need not occur in this table.|<strong>(a) 1 分：</strong>MP = 12, 18, 12, 6, −2 → 始于<strong>第 3 位工人</strong>。<br><strong>(b) 1 分：</strong>短期至少存在一项<strong>固定投入</strong>（机器），人多机少导致拥挤。<br><strong>(c) 1 分：</strong>第 2 人时 AP 最高，为 15。第 3 人的 MP 为 12，拉低 AP 至 14。光滑曲线上内部峰值处相等，离散表无需恰好相等。}}"
+      }
+    }
+  ]
+}

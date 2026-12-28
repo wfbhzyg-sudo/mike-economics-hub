@@ -1,0 +1,142 @@
+{
+  "title": "AP Micro 5.1 · Introduction to Factor Markets (要素市场导论与派生需求)",
+  "badge": "<span class=\"course-name\">AP Micro </span>5.1",
+  "styleGap": 1,
+  "theme": "base",
+  "controls": "standard",
+  "engine": "standard",
+  "slides": [
+    {
+      "badge": "5.1 · New-Lesson Hook",
+      "badgeZh": "5.1 · 新课情境导入",
+      "steps": 4,
+      "story": {
+        "chapter": "{{Act 1 · Flip the Table — Now FIRMS Are Buyers &amp; HOUSEHOLDS Are Sellers!|第一幕 · 角色互换——现在企业是买家，家庭是卖家！}}",
+        "title": "<span class=\"t-en\">Why Does a Pizza Shop Hire <span class=\"hl-b\">1 More Chef</span>?</span><span class=\"t-zh\">披萨店凭什么决定<span class=\"hl-b\">再多雇 1 位厨师</span>？</span>",
+        "context": "{{A pizza shop hires cooks because customers buy pizzas. Labor demand is derived from demand for the product.|披萨店雇厨师是因为顾客想买披萨。劳动需求来自产品需求。}}",
+        "prediction": "{{Each pizza sells for the market price of $10. The third cook adds five pizzas per hour. How much revenue does that add?|每张披萨按市场价 10 美元售出。第三位厨师每小时多做 5 张，能多收多少钱？}}",
+        "discovery": "{{Revenue rises by 5 × $10 = $50 per hour. Check this against the change in total revenue.|每小时新增收入为 5 × 10 = 50 美元。也可以比较雇人前后的总收入。}}",
+        "conclusion": "{{With a fixed product price, diminishing marginal product makes extra workers add less revenue.|产品价格不变时，边际产量递减会使新增工人带来的收入越来越少。}}"
+      }
+    },
+    {
+      "badge": "5.1 · Numbers First",
+      "badgeZh": "5.1 · 用小数字推出规律",
+      "steps": 4,
+      "markup": "\n        <div class=\"eyebrow\">{{Follow the numbers|从数字中找规律}}</div>\n        <h1 class=\"slide-title\">{{At $10 per pizza and $45 per hour, how many cooks?|每张披萨 10 美元，时薪 45 美元，雇几人？}}</h1>\n        <table class=\"econ-table\"><thead><tr><th>{{Chefs (L)|厨师 L}}</th><th>{{MP (Pizzas/hr)|边际产量 MP}}</th><th>{{MRP = MP × $10|边际产值 MRP}}</th><th>{{Hire at $45/hr?|时薪 $45 雇吗？}}</th></tr></thead><tbody><tr><td>{{1|1}}</td><td>{{8|8}}</td><td>{{$80|$80}}</td><td>{{<strong style=\"color:var(--green)\">YES (+$35!)</strong>|是 (+$35!)}}</td></tr><tr class=\"step-row\" data-step=\"2\"><td>{{2|2}}</td><td>{{6|6}}</td><td>{{$60|$60}}</td><td>{{<strong style=\"color:var(--green)\">YES (+$15!)</strong>|是 (+$15!)}}</td></tr><tr class=\"step-row win-row\" data-step=\"3\"><td>{{3|3}}</td><td>{{5|5}}</td><td>{{$50|$50}}</td><td>{{<strong style=\"color:var(--green)\">YES (+$5 ★ STOP!)</strong>|是 (+$5 ★ 停止!)}}</td></tr><tr class=\"step-row hi-row\" data-step=\"4\"><td>{{4|4}}</td><td>{{3|3}}</td><td>{{$30|$30}}</td><td>{{<strong class=\"hl-r\">NO (−$15 Loss!)</strong>|否 (−$15 损失!)}}</td></tr></tbody></table>\n        <div class=\"ask-card step-item\" data-step=\"3\">\n          <div class=\"ask-badge\">{{PREDICT BEFORE WE CLICK|先猜再点}}</div><br>\n          {{If Pizza Price jumps from $10 to $15, what happens to Chef #4’s MRP — do we hire #4 now?|如果披萨涨价到 $15，第 4 位厨师的 MRP 变成多少——现在雇不雇他？}}\n        </div>\n        <div class=\"reveal-card step-item\" data-step=\"4\">\n          <div class=\"aha-badge\">{{AHA! RULE DERIVED|规律}}</div><br>\n          {{The fourth cook adds 3 × $15 = $45, exactly the wage. Three and four cooks give the same profit.|第四位厨师每小时增加 3 × 15 = 45 美元收入，恰好等于工资。雇三人和四人利润相同。}}\n        </div>\n      "
+    },
+    {
+      "badge": "Model",
+      "badgeZh": "读图推导",
+      "steps": 4,
+      "markup": "<h1>{{Introduction to Factor Markets|要素市场导论与派生需求}}</h1><div class=\"split-stage\" data-model=\"micro:5.1\" data-mode=\"0\" data-value=\"100\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"metric\" data-step=\"1\" data-exact=\"1\">{{Factor markets: households supply labor, firms demand it. Profit max hires where Marginal Revenue Product equals Marginal Factor Cost.|要素市场：家庭供给劳动，企业需求。利润最大化雇佣条件为边际收益产品等于边际要素成本。}}</div><div class=\"metric\" data-step=\"2\" data-exact=\"1\">{{Read hours of labor across and the wage per hour up.|横轴读劳动小时数，纵轴读时薪。}}</div><div class=\"metric\" data-step=\"3\" data-exact=\"1\">{{Labor demand reflects extra revenue from labor. Higher productivity shifts demand right here.|劳动需求取决于增加劳动带来的收入。这里生产率提高使需求右移。}}</div><div class=\"metric\" data-step=\"4\" data-exact=\"1\">{{Compare the two intersections. With supply fixed, both wages and employment rise.|比较前后交点。供给不变时，工资与就业一起上升。}}</div><div class=\"metric-grid\" data-step=\"4\"></div></div></div>"
+    },
+    {
+      "badge": "Mechanism",
+      "badgeZh": "推导",
+      "steps": 3,
+      "title": "{{How does it work?|为什么会这样？}}",
+      "cards": [
+        "{{Product demand rises, pushing price and marginal revenue up, which increases the Marginal Revenue Product of labor.|产品需求上升推高价格和边际收益，从而增加劳动的边际收益产品。}}",
+        "{{Diminishing marginal returns lower marginal product as labor increases, causing the downward sloping labor demand curve.|随着劳动增加，边际产量递减，导致劳动需求曲线向右下方倾斜。}}",
+        "{{Higher wages raise leisure opportunity cost, attracting more workers and creating an upward sloping labor supply curve.|工资提高闲暇机会成本，吸引更多人工作，形成向右上方倾斜的劳动供给曲线。}}"
+      ]
+    },
+    {
+      "badge": "Application",
+      "badgeZh": "应用",
+      "steps": 3,
+      "title": "{{Should the bakery hire a fourth worker?|面包店要雇第四人吗？}}",
+      "cards": [
+        "{{The bakery takes the market price of $8 per loaf and daily wage of $80 as given. Every extra loaf sells at $8. Only labor cost changes.|面包店是价格接受者，每多卖一条仍能收到 8 美元。市场日薪固定为 80 美元，只有用工成本改变。}}",
+        "{{Daily sales rise from 47 to 58 loaves. Extra revenue = (58 − 47) × $8 = $88. Hiring the fourth worker adds $8 to daily profit.|日销量从 47 条增至 58 条。新增收入 (58 − 47) × 8 = 88 美元。扣去工资，雇第四人每天多赚 8 美元。}}",
+        "{{The fifth worker raises sales to 66. Revenue rises by (66 − 58) × $8 = $64, below the wage. Stop at four.|第五人使销量增至 66 条，只多收 (66 − 58) × 8 = 64 美元，低于工资。雇到第四人就停。}}"
+      ]
+    },
+    {
+      "badge": "Lab",
+      "badgeZh": "互动实验",
+      "steps": 1,
+      "markup": "<h1>{{Introduction to Factor Markets|要素市场导论与派生需求}}</h1><div class=\"split-stage\" data-model=\"micro:5.1\" data-mode=\"0\" data-value=\"0\"><div class=\"figure\"></div><div class=\"lab-panel\"><div class=\"lab-controls\"></div><label>{{Productivity|生产率}}<input type=\"range\" min=\"-100\" max=\"100\" step=\"25\" value=\"0\"></label><div class=\"metric-grid\" ></div></div></div>"
+    },
+    {
+      "badge": "Checkpoint",
+      "badgeZh": "辨析",
+      "steps": 3,
+      "title": "{{What is wrong with this claim?|这句话错在哪里？}}",
+      "cards": [
+        "{{“A worker’s extra output is the extra revenue.”|“多生产多少件，就增加多少收入。”}}",
+        "{{A price-taking firm sells each unit for $4. One more worker adds 6 units.|接受市场价格的企业每件售价 4 美元，多雇一人能多产 6 件。}}",
+        "{{Marginal product is 6 units. Marginal revenue product is $24.|边际产量是 6 件，边际收益产品是 24 美元。}}"
+      ]
+    },
+    {
+      "badge": "Practice 1 / 3",
+      "badgeZh": "课堂练习 1 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "01",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Which of the following scenarios best illustrates the economic concept of derived demand in a factor market?|以下哪项情景最好地说明了要素市场中的派生需求概念？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Derived demand links final product demand to factor demand, not factor price changes.|派生需求连接最终产品需求与要素需求，而非要素价格变动。}}</div></div>",
+        "choices": [
+          "{{A decrease in the hourly wage of warehouse workers increases the quantity of warehouse workers hired.|仓库工人时薪下降增加了雇佣的仓库工人数量}}",
+          "{{An increase in household income increases consumer demand for luxury restaurant meals.|家庭收入增加增加了对豪华餐厅餐食的消费者需求}}",
+          "{{A surge in consumer demand for electric vehicles increases battery manufacturers' demand for chemical engineers.|消费者对电动汽车需求激增增加了电池制造商对化学工程师的需求}}",
+          "{{A rise in the price of movie theater tickets increases consumer demand for home streaming subscriptions.|电影院票价上涨增加了对家庭流媒体订阅的消费者需求}}",
+          "{{An increase in workers' preference for leisure reduces the supply of part-time retail clerks.|工人对闲暇的偏好增加减少了兼职零售店员供给}}"
+        ],
+        "answer": "C",
+        "reason": "{{C shows product demand surge driving factor demand. A is movement along curve; B/D are final goods; E is supply shift.|C显示产品需求激增驱动要素需求。A为沿曲线移动；B/D为最终品；E为供给移动。}}"
+      }
+    },
+    {
+      "badge": "Practice 2 / 3",
+      "badgeZh": "课堂练习 2 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "02",
+        "layout": "side",
+        "question": "<div class=\"question-brief\"><div>{{An artisan bakery sells loaves of bread in a perfectly competitive product market at $8 per loaf and hires bakers in a perfectly competitive labor market at a wage of $80 per day. Based on the short-run production table, how many workers should the bakery hire to maximize profit?|面包店接受给定的市场价格和工资。面包售价8美元，日工资80美元。根据短期生产表，为最大化利润应雇佣多少工人？}}</div><table class=\"econ-table\"><thead><tr><th>{{Workers (L)|工人 (L)}}</th><th>{{Total Product (Loaves per Day)|总产量 (每日面包数量)}}</th></tr></thead><tbody><tr><td>{{0|0}}</td><td>{{0|0}}</td></tr><tr><td>{{1|1}}</td><td>{{15|15}}</td></tr><tr><td>{{2|2}}</td><td>{{33|33}}</td></tr><tr><td>{{3|3}}</td><td>{{47|47}}</td></tr><tr><td>{{4|4}}</td><td>{{58|58}}</td></tr><tr><td>{{5|5}}</td><td>{{66|66}}</td></tr></tbody></table></div>",
+        "choices": [
+          "{{1 worker|1名工人}}",
+          "{{2 workers|2名工人}}",
+          "{{3 workers|3名工人}}",
+          "{{4 workers|4名工人}}",
+          "{{5 workers|5名工人}}"
+        ],
+        "hint": "<div class=\"mcq-coach\" style=\"display:none\">{{Calculate MP and MRP for each worker. Hire as long as MRP is at least $80.|计算每人的边际产量和边际收益产品。只要边际收益产品不低于80美元就雇佣。}}</div>",
+        "answer": "D",
+        "reason": "{{Hire through the last worker whose marginal revenue product covers the $80 wage. Worker 4 adds $88 and worker 5 adds only $64.|雇到边际收益产品仍能覆盖 80 美元工资的最后一名工人。第 4 人增收 88 美元，第 5 人只增收 64 美元。}}"
+      }
+    },
+    {
+      "badge": "Practice 3 / 3",
+      "badgeZh": "课堂练习 3 / 3",
+      "steps": 1,
+      "practice": {
+        "number": "03",
+        "layout": "wide",
+        "question": "<div class=\"question-brief\"><div>{{Firm Alpha sells its output in a perfectly competitive market, whereas Firm Beta is a single-price monopolist in its output market. If both firms have identical marginal product of labor schedules, why does Firm Beta's marginal revenue product of labor curve fall faster than Firm Alpha's?|完全竞争市场中的阿尔法公司与单一价格垄断者贝塔公司拥有相同的劳动边际产量。为何贝塔公司的劳动边际收益产品曲线下降更快？}}</div><div class=\"mcq-coach\" style=\"display:none\">{{Compare MRP = MP<sub>L</sub> × MR. Since MP<sub>L</sub> is identical, analyze how MR changes for a monopolist selling extra output.|比较MRP=MP<sub>L</sub>×MR。因MP<sub>L</sub>相同，分析垄断者销售额外产量时MR如何变化。}}</div></div>",
+        "choices": [
+          "{{Firm Beta experiences diminishing marginal product of labor earlier than Firm Alpha.|贝塔公司比阿尔法公司更早经历劳动边际产量递减。}}",
+          "{{Firm Beta must lower its output price to sell additional units, causing marginal revenue to fall as employment rises.|贝塔公司必须降低产品价格以销售额外产量，导致边际收益随就业增加而下降。}}",
+          "{{Firm Beta faces an upward-sloping labor supply curve, whereas Firm Alpha faces a horizontal labor supply curve.|贝塔公司面临向上倾斜的劳动供给曲线，而阿尔法公司面临水平劳动供给曲线。}}",
+          "{{Firm Alpha's marginal revenue exceeds its output price at every quantity produced.|阿尔法公司在每个产量水平下的边际收益都超过其产品价格。}}",
+          "{{Firm Beta's marginal factor cost decreases as it employs additional workers.|贝塔公司的边际要素成本随雇佣更多工人而下降。}}"
+        ],
+        "answer": "B",
+        "reason": "{{Alpha's MR=P is constant. Beta's MR falls as price drops to sell more. Combined with diminishing MP<sub>L</sub>, Beta's MRP falls faster.|阿尔法MR=P恒定。贝塔为多卖需降价，MR下降。叠加MP<sub>L</sub>递减，贝塔MRP下降更快。}}"
+      }
+    },
+    {
+      "badge": "Writing",
+      "badgeZh": "简答练习",
+      "steps": 1,
+      "writing": {
+        "title": "{{Derived Demand &amp; MRP Hiring Rule FRQ|派生需求与 MRP 雇工计算 FRQ}}",
+        "prompt": "{{A competitive apple orchard sells apples at $4/bag. Marginal products are: L=1 (25 bags), L=2 (20), L=3 (15), L=4 (10), L=5 (5).<br>(a) Compute MRP for each worker.<br>(b) If the competitive daily wage is <strong>$50</strong>, how many workers should the orchard hire? Explain.<br>(c) Explain why the orchard’s MRP curve IS its labor demand curve.|完全竞争果园每袋苹果卖 $4，各工人 MP：L=1(25)、2(20)、3(15)、4(10)、5(5)。<br>(a) 算每位工人的 MRP。<br>(b) 若市场日薪为 <strong>$50</strong>，该雇几人？解释。<br>(c) 解释为何 MRP 曲线就是劳动力需求曲线。}}",
+        "scoring": "{{<strong>(a) 1 pt:</strong> MRP = $100, $80, $60, $40, $20.<br><strong>(b) 1 pt:</strong> Hire <strong>3 workers</strong> (Worker #3 brings $60 &gt; $50; Worker #4 brings only $40 &lt; $50).<br><strong>(c) 1 pt:</strong> At any wage W, the firm hires where MRP = W, so MRP maps the exact quantity of labor demanded at every wage.|<strong>(a) 1 分：</strong>MRP = $100, $80, $60, $40, $20。<br><strong>(b) 1 分：</strong>雇 <strong>3 人</strong>（第 3 人 $60 &gt; $50，第 4 人 $40 &lt; $50）。<br><strong>(c) 1 分：</strong>任一工资 W 下最优雇佣量由 MRP = W 给出，故 MRP 即需求线。}}"
+      }
+    }
+  ]
+}
