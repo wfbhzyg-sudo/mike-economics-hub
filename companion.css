@@ -138,7 +138,7 @@
 .mike-orb{display:contents;pointer-events:none}
 :host([data-floating]) .mike-launcher{
  right:max(16px,env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom));
- width:56px;height:56px;min-height:56px;padding:0;border:0;background:transparent;filter:none;
+ width:56px;height:56px;min-height:56px;padding:0;border:0;background:transparent;filter:none;z-index:101;
  border-radius:50%;overflow:visible;outline:none;-webkit-tap-highlight-color:transparent;
 }
 :host([data-floating]) .mike-orb{
@@ -183,7 +183,7 @@
  top:clamp(4px,var(--mike-y),calc(100% - 60px))!important;bottom:auto!important;
 }
 :host([data-keyboard][data-floating]) .mike-launcher:not([data-dragging]){
- top:clamp(calc(var(--mike-top) + 6px),var(--mike-y),calc(var(--mike-top) + var(--mike-height) - 68px))!important;bottom:auto!important;
+ top:clamp(calc(var(--mike-top) + 6px),var(--mike-key-y,var(--mike-y)),calc(var(--mike-top) + var(--mike-height) - 68px))!important;bottom:auto!important;
 }
 :host([data-short-keyboard]) .mike-chat header{padding:0 8px;gap:5px}
 :host([data-short-keyboard]) .mike-chat header>div{display:flex;gap:6px;align-items:center}

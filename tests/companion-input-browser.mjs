@@ -107,6 +107,12 @@ for(const engine of ['chromium','webkit']){
    for(const [width,height,offset,room] of [[834,1194,45,655],[1194,834,10,425],[390,844,20,375],[844,390,10,178]]){
      await p.setViewportSize({width,height});await input.focus();
      await p.evaluate(([offsetTop,height])=>{
+       if(height===655){
+         const action=document.createElement('button');
+         action.id='page-action';
+         action.style.cssText='position:fixed;top:635px;right:12px;width:68px;height:48px';
+         document.body.append(action);
+       }
        for(const [k,value] of Object.entries({offsetTop,height}))Object.defineProperty(visualViewport,k,{configurable:true,value});
        visualViewport.dispatchEvent(new Event('resize'));
      },[offset,room]);
@@ -122,8 +128,9 @@ for(const engine of ['chromium','webkit']){
      if(width>600){
        const a=await orb.boundingBox(),c=await panel.boundingBox();
        assert(a.y>=offset&&a.y+a.height<=offset+room&&a.x>=c.x+c.width);
+       if(room===655)assert(a.y+a.height<=635,'temporary keyboard position covers a page action');
      }
-     await p.evaluate(()=>{delete visualViewport.offsetTop;delete visualViewport.height;visualViewport.dispatchEvent(new Event('resize'));});
+     await p.evaluate(()=>{document.getElementById('page-action')?.remove();delete visualViewport.offsetTop;delete visualViewport.height;visualViewport.dispatchEvent(new Event('resize'));});
    }
    await p.setViewportSize({width:834,height:1194});await p.waitForTimeout(350);
    assert.equal(await input.inputValue(),'草稿');

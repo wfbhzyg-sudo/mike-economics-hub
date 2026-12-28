@@ -1078,6 +1078,7 @@ function finishDrag(e){
    if(original.floating){
      host.dataset.dock=source.left+source.width/2<innerWidth/2?'left':'right';
      launcher.removeAttribute('data-anchored');
+     keyboardLayout='';launcher.style.removeProperty('--mike-key-y');
      launcher.style.setProperty('--mike-y',launcher.style.top);
      setAnchor(true);
    }
@@ -1359,6 +1360,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelDrag
 // Probe only at explicit layout boundaries, never on scroll or during a drag.
 // Check the whole strip used by both the exposed face and the folded hit box.
 let placementTimer=0;
+function clearHeight(base,top,bottom,left,inset=0,limit=672){
+ const x=left?0:innerWidth,dir=left?1:-1;
+ const probes=inset?[24,128,104,150]:[24,44,66,7];
+ for(let step=0;step<=Math.min(bottom-top,limit);step+=28){
+   for(const y of step?[base-step,base+step]:[base]){
+     if(y<top||y>bottom||probes.some(u=>[28,4,52].some(v=>controlAt(x+dir*u,y+v))))continue;
+     return y;
+   }
+ }
+}
 function setAnchor(drop=false){
  if(drag||(!drop&&(anchorWidth===innerWidth||host.hasAttribute('data-keyboard'))))return;
  anchorWidth=innerWidth;anchorHeight=innerHeight;
@@ -1367,7 +1378,6 @@ function setAnchor(drop=false){
  const r=launcher.getBoundingClientRect();
  if(!r.width)return;
  const left=host.dataset.dock?host.dataset.dock==='left':r.left+r.width/2<innerWidth/2;
- const x=left?0:innerWidth,dir=left?1:-1;
  const {room,offsetTop}=measureSafeViewport();
  const top=offsetTop+4,bottom=offsetTop+room-r.height-4;
  const base=Math.max(top,Math.min(bottom,r.top));
@@ -1378,14 +1388,10 @@ function setAnchor(drop=false){
  // When a list fills the entire edge, look one button inward for the full
  // portrait. Its folded counterpart stays flush with the viewport edge.
  for(const inset of left?[0]:[0,84]){
-   const probes=inset?[24,128,104,150]:[24,44,66,7];
-   for(let step=0;step<=Math.min(room,inset?224:672);step+=28){
-     for(const y of step?[base-step,base+step]:[base]){
-       if(y<top||y>bottom||probes.some(u=>[28,4,52].some(v=>controlAt(x+dir*u,y+v))))continue;
-       launcher.toggleAttribute('data-inset',!!inset);
-       return pin(y);
-     }
-   }
+   const y=clearHeight(base,top,bottom,left,inset,inset?224:672);
+   if(y===undefined)continue;
+   launcher.toggleAttribute('data-inset',!!inset);
+   return pin(y);
  }
  pin(base);
 }
@@ -1412,6 +1418,20 @@ function rememberPosition(){
   if(csrf)api('companion/position',{method:'POST',keepalive:true,body:JSON.stringify(position)}).catch(()=>{});
 
 }
+// The keyboard can clamp a perfectly clear resting height onto a page button.
+// Keep this adjustment transient; it is not the user's saved position.
+let keyboardLayout='';
+function fitKeyboard(room,offsetTop){
+ const key=[innerWidth,room,offsetTop,host.dataset.dock].join('/');
+ if(key===keyboardLayout)return;
+ keyboardLayout=key;
+ launcher.style.removeProperty('--mike-key-y');
+ const r=launcher.getBoundingClientRect();
+ if(!r.width)return;
+ const y=clearHeight(r.top,offsetTop+6,offsetTop+room-r.height-6,host.dataset.dock==='left',
+   launcher.hasAttribute('data-inset')?84:0,196);
+ if(y!==undefined&&y!==r.top)launcher.style.setProperty('--mike-key-y',y+'px');
+}
 installViewportGuard();
 function resize(){
   const {room,offsetTop,virtualKeyboardOpen:kbOpen}=measureSafeViewport();
@@ -1437,6 +1457,8 @@ function resize(){
   if(kbOpen&&!drag&&!launcher.hasAttribute('data-anchored'))launcher.style.setProperty('--mike-y',launcher.style.top||'calc(100% - 144px)');
   host.style.setProperty('--mike-height',room+'px');
   host.style.setProperty('--mike-top',offsetTop+'px');
+  if(kbOpen&&!drag&&!panel.hidden&&host.hasAttribute('data-floating'))fitKeyboard(room,offsetTop);
+  else if(keyboardLayout){keyboardLayout='';launcher.style.removeProperty('--mike-key-y');}
   syncModal();
   positionClip();queuePlacement();
 }
