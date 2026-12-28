@@ -227,7 +227,7 @@ export function mountLoginPopover(host, { onBeforeOpen } = {}) {
           </div>
           <div class="lp-field">
             <label class="lp-label" for="lp-reg-class">通用班级码</label>
-            <input id="lp-reg-class" name="classCode" type="text" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="老师提供的班级码" required />
+            <input id="lp-reg-class" name="classCode" type="text" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="输入班级码" required />
           </div>
         </div>
       `;
