@@ -22,7 +22,7 @@ function statistics(stat,question={}){
  const counts=new Map(stat.distribution.map(x=>[x.label,x.count])),labels=[...new Set([...(question.options||[]).map(o=>o.label),...counts.keys()])];
  return '<section class="ld-stats" aria-label="本班作答统计"><header><span>'+rateLabel(stat)+'</span><strong>'+percent(stat)+'</strong><small>'+stat.graded+' 份已评分</small></header>'+(stat.type==='choice'?'<div class="ld-distribution" aria-label="选项分布">'+labels.map(label=>{const count=counts.get(label)||0,rate=Math.round(count/stat.graded*1000)/10;return '<div class="ld-dist-row"><span>'+h(label)+'</span><div><i style="width:'+Math.min(rate,100)+'%"></i></div><strong>'+count+' 人 · '+rate+'%</strong></div>';}).join('')+'</div>':'')+'</section>';
 }
-export async function showLectures({main,state,hw,toast,mode,origin,prepareOriginalPDF}){
+export async function showLectures({main,state,hw,toast,mode,origin,targetList,prepareOriginalPDF}){
  const cls=state.classId;
  if(!cls){main.innerHTML='<a class="tw-button" href="#classes">先选择班级</a>';return;}
  const root=document.createElement('section');root.className='lecture-desk';main.replaceChildren(root);
@@ -97,7 +97,7 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
  function table(){
    const l=list();let rows=l.items.map((q,i)=>({q,i})).filter(({q,i})=>[q.title,q.original,q.question,i+1].some(v=>clean(v).includes(clean(term))));
    root.querySelector('[data-list]').innerHTML=rows.length?rows.map(({q,i})=>{
-     const stat=stats[q.key],rate=percent(stat),resume=q.key===l.cursor;
+     const stat=stats[q.key],rate=q.firstRate?'首答 '+q.firstRate:percent(stat),resume=q.key===l.cursor;
      return '<div class="ld-directory-row"><button class="ld-question" data-question="'+h(q.key)+'" '+(q.key===selected?'aria-current="true"':'')+'>'+
        '<span class="ld-number">'+(i+1)+'</span><strong>'+h(q.title)+(q.requestCount?'<small class="ld-request">'+requestInfo(q)+'</small>':'')+(resume?'<small>上次讲到</small>':'')+'</strong>'+
        (rate==='—'?'':'<span class="ld-rate" aria-label="'+rateLabel(stat)+' '+rate+'">'+rate+'</span>')+'</button>'+
@@ -346,6 +346,11 @@ export async function showLectures({main,state,hw,toast,mode,origin,prepareOrigi
      }
    }
  };
+ if(targetList&&targetList!==doc.active){
+   if(!doc.lists.some(l=>l.id===targetList&&l.id!==REQUESTS)){root.textContent='这份讲评题单已移除或不在当前班。';return}
+   if(!await change({action:'activate',list:targetList}))return;
+ }
+ if(targetList)history.replaceState(history.state,'','#lecture');
  if(mode==='play'&&list().items.length){await project(list().cursor||list().items[0].key,true);return;}
  draw();
  refreshTimer=setInterval(refreshRequests,15000);

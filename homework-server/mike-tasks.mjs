@@ -11,6 +11,7 @@ import {intent,parseText,resolveClass,when,guidance,paperLink,gradeLink} from '.
 import {cleanReference,pagesOf,prepare,timings} from './mike-lesson.mjs';
 import {stamp,draftView,ownedPaper,parseRule,selection,changeItems,applyChange,audience,publish} from './mike-paper.mjs';
 import {parseMaterial} from './tutor-materials.mjs';
+import {collectLectures,lectureFilter,saveLectures} from './mike-lecture.mjs';
 import {gradeAssistant} from './grade-assistant.mjs';
 
 const now=()=>new Date().toISOString();
@@ -26,7 +27,7 @@ const pending=(kind,data,revision)=>({kind,...data,revision,token:randomUUID(),e
 const confirmView=p=>p&&p.expires>Date.now()?{kind:p.kind,token:p.token,label:p.label,preview:p.preview,expires:p.expires}:null;
 function view(t,a){
  return {id:t.task,version:t.version,title:t.title,course:t.course,classId:t.classId,lesson:t.lesson,paper:draftView(a),
-  locked:t.locked,rule:t.rule,material:t.materialId,receipt:t.receipt,history:t.versions?.map(({id,title,at})=>({id,title,at})),
+  lecture:t.lecture,locked:t.locked,rule:t.rule,material:t.materialId,receipt:t.receipt,history:t.versions?.map(({id,title,at})=>({id,title,at})),
   pending:confirmView(t.pending),targeted:t.targeted,gradeRule:t.gradeRule,link:a?paperLink(a):null};
 }
 async function load(ctx,task,c){
@@ -118,7 +119,8 @@ async function process(ctx,t,a,input){
  const {db,user,classes,rights}=ctx;
  const parsed=parseText(input.message||''),{text,minutes,count,topic}=parsed;
  let action=input.action==='say'?intent(text,t):input.action;
- const classroom=resolveClass(classes,t.classId,input,text);
+ const hinted=classes.find(cl=>classKey(cl.id)===classKey(input.hint));
+ const classroom=resolveClass(classes,action==='lecture'&&hinted?hinted.id:t.classId,input,text);
  if(action==='deny')return {answer:'平台源码、共享题面、答案和分类仅由所有者维护。可以修改本卷副本，或向所有者提交勘误。'};
  if(action==='help'){
    const [answer,link]=guidance(text,{...t,classId:classroom?.id||t.classId},a);
@@ -131,7 +133,11 @@ async function process(ctx,t,a,input){
  }
  const result={answer:''};
  if(action==='confirm'&&input.classId)assert(t.classId===input.classId,'班级已变化，请重做预览',409);
- const mutatesClass=['draw','lesson','analyze','preview','retest','selectClass'].includes(action);
+ if(action==='lecture'&&input.hint&&!hinted&&!input.classId)assert(false,'当前班已归档或不在权限范围，请选择在教班级。',403);
+ if(action==='lecture'&&!classroom?.id&&!classroom?.choose){
+   return {answer:'请选择要创建讲评题单的教学班。',choices:classes.map(c=>({name:c.name,id:c.id})),retry:text};
+ }
+ const mutatesClass=['lecture','draw','lesson','analyze','preview','retest','selectClass'].includes(action);
  if(mutatesClass&&classroom?.choose){
    return {answer:'请选择这次的教学班。',choices:classroom.matches.map(c=>({name:c.name,id:c.id})),retry:input.message};
  }
@@ -162,7 +168,13 @@ async function process(ctx,t,a,input){
      result.link=guidance('学情',t,a)[1];
    }
  }
- let lessonTopic;
+ let lessonTopic,lecture;
+ if(action==='lecture'){
+   ctx.rate(ctx.req,'mike-lecture',16,user.id);
+   const filter=lectureFilter(text);
+   const batches=await collectLectures(ctx,[chosen],filter);
+   lecture={filter,batches};
+ }
  const doAnalysis=!result.coach&&action==='analyze'||action==='retest'||action==='lesson'&&/上次|昨天|上周|学情|错在|错题/.test(text);
  if(doAnalysis){
    const works=await workList(ctx,t.classId);
@@ -271,7 +283,7 @@ async function process(ctx,t,a,input){
  }else if(action==='pause')result.answer='已暂停私人计划。';
  else if(action==='cancel')result.answer=t.receipt&&!previous?'作业已发布，若要停止访问请说“撤回”。':'已取消待确认操作。';
  else if(action==='undo')result.answer='已恢复为新版本。';
- else assert(['draw','retest','analyze','selectClass'].includes(action),'不支持此操作',400);
+ else assert(['draw','retest','analyze','selectClass','lecture'].includes(action),'不支持此操作',400);
 
  if(['draw','retest'].includes(action)||action==='lesson'&&!a&&!/不要.*题|不出题/.test(text)){
   try{
@@ -303,6 +315,14 @@ async function process(ctx,t,a,input){
    await checkTool(db,user,'draft',c,rights.revision);
    const live=await ownedPaper(ctx,t.assignmentId,c);
    assert(stamp(live)===stamp(a),conflict,409);
+   if(lecture){
+     t.lecture=await saveLectures(ctx,lecture.batches,lecture.filter,c);
+     const r=t.lecture.receipts[0];
+     if(!t.assignmentId&&!t.lesson)t.title=chosen.name+' · '+lecture.filter.label;
+     result.answer=chosen.name+' · '+lecture.filter.label+'。'+(r?
+       (r.reused?'已找到相同题单，未重复创建。':'已收录到新的课堂讲评题单。')+'共 '+r.count+' 道，按正确率从低到高排列。':
+       '没有符合条件的有效首答，未创建空题单。');
+   }
    if(updatedLesson||change||draw||action==='undo'){
      const versionId=input.versionId||t.versions?.[0]?.id;
      if(action==='undo')assert(versionId,'没有之前的版本',409);
@@ -348,7 +368,7 @@ async function process(ctx,t,a,input){
    t.version++;t.updated=now();t.request=input.request;t.last=result.answer;
    const final=await ownedPaper(ctx,t.assignmentId,c);t.stamp=stamp(final);t.signatures=signatures(final);
    await db.put(t.type,t,c);await db.audit(user.id,'mike_'+(confirmation||action),t.task,c);
- },scope||confirmation==='withdraw'?undefined:t.id);
+ },scope||lecture||confirmation==='withdraw'?undefined:t.id);
  const saved=await load(ctx,t.task);
  return {...result,task:view(saved,await ownedPaper(ctx,saved.assignmentId))};
 }
@@ -379,7 +399,7 @@ export async function teaching(ctx){
  if(op==='read'||input.request&&t.request===input.request){
    if(t.pending&&(t.pending.revision!==rights.revision||t.stamp!==stamp(a)))t.pending=null;
    const analysis=t.evidenceId&&t.classId?publicEvidence(await evidence(ctx,t.classId,t.evidenceId).catch(()=>null)):null;
-   return {task:view(t,a),answer:analysis?.summary||t.last,analysis};
+   return {task:view(t,a),answer:t.last||analysis?.summary,analysis};
  }
  assert(['act','upload'].includes(op)&&typeof input.action==='string'&&/^[a-zA-Z]{2,18}$/.test(input.action)&&
   (op==='upload')===(input.action==='upload')&&typeof (input.message??'')==='string'&&(input.message||'').length<=900,'请核对本次请求');

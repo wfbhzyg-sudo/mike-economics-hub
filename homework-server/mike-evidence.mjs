@@ -15,7 +15,7 @@ export async function workList({db,user},cls){
 }
 // Only the first eligible answer for this edition counts. Blank, unmarked and
 // excused submissions are never inferred from the published total.
-export function aggregate(a,cls,roster,subs,reviews=[]){
+export function aggregate(a,cls,roster,subs,reviews=[],filter=null){
  const people=(a.recipients?.students||roster).filter(p=>eligible(a,p,cls));
  const ids=new Set(people.map(p=>p.id)),attempts=new Map(),seen=new Set(),absent=new Set(),pending=new Set();
  const items=(a.rubric||[]).map((q,i)=>({n:i+1,id:q.id,topic:q.lessonTopic||q.topic||'',right:0,total:0,distribution:{},wrong:[],answers:{}}));
@@ -30,10 +30,14 @@ export function aggregate(a,cls,roster,subs,reviews=[]){
      const q=snap.get(row.id)||a.rubric[row.n-1];
      if(q.type!=='choice'||q.manualGradingRequired||q.libraryQuestionId!==a.rubric[row.n-1].libraryQuestionId)continue;
      const key=JSON.stringify([s.studentId,row.id]);
-     const answer=String(s.choices?.[q.id]||'').replaceAll(',','');
+     const mark=filter?s.publishedGrade?.questions?.find(g=>String(g.id)===String(q.id)):null;
+     const raw=s.choices?.[q.id]||mark?.selectedOptions||'';
+     const answer=String(raw).replace(/[,、\s/+|&]/g,'').split('').sort().join('');
      const correct=q.correctOptions?.join('')||q.answer;
-     if(!/^[A-E]{1,2}$/.test(answer)||!correct||attempts.has(key))continue;
+     if(!/^[A-E]{1,2}$/.test(answer)||!/^[A-E]{1,2}$/.test(correct)||attempts.has(key))continue;
      attempts.set(key,true);
+     const at=Date.parse(s.submittedAt||s.createdAt);
+     if(filter&&!(at>=filter.since&&at<=filter.at))continue;
      row.total++;row.distribution[answer]=(row.distribution[answer]||0)+1;
      row.answers[s.studentId]=answer===correct;
      if(answer===correct)row.right++;else row.wrong.push(s.studentId);

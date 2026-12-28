@@ -86,3 +86,28 @@ test('confirmation fingerprint changes on a roster or paper edit even for an unc
  assert.notEqual(stamp(a),stamp({...a,editRevision:10}));
 });
 
+
+import {lectureFilter,lectureRows} from '../homework-server/mike-lecture.mjs';
+test('teacher instruction creates a private lecture list, never interprets a threshold as a paper size',()=>{
+ const text='帮我把最近一周的正确率低于 40% 的选择题收录到一个新题单里，我要拿到课上去讲';
+ assert.equal(intent(text),'lecture');
+ assert.equal(intent('怎么把最近一周正确率低于40%的题加入题单？'),'help');
+ assert.equal(intent('不要把近7天正确率低于40%的选择题收录到题单'),'help');
+ assert.equal(intent('我明天给微观二班上需求价格弹性。看看上次学生错在哪里，帮我备一节 45 分钟的课，最后留 5 道题。'),'lesson');
+ const f=lectureFilter(text);
+ assert.equal(f.at-f.since,7*86400000);assert.equal(f.inclusive,false);
+ const set=students.map((p,i)=>submission(String(i),p.id,i<2?'A':'B',{submittedAt:new Date(f.at-50).toISOString()}));
+ const rows=(filter=f)=>lectureRows(work,micro.id,students,set,filter);
+ assert.equal(rows().length,0);
+ assert.equal(rows({...f,inclusive:true}).length,1);
+ set[0].submittedAt=new Date(f.since-1).toISOString();
+ assert.equal(rows()[0].total,4);assert.equal(rows()[0].correct,1);
+ set.push(submission('x','A','B',{submittedAt:new Date(f.at-10).toISOString()}));
+ assert.equal(rows()[0].total,4);
+ set[1].choices={};
+ assert.equal(rows()[0].total,3);
+ assert.equal(lectureRows({...work,rubric:[{...work.rubric[0],type:'short'}]},micro.id,students,set,f).length,0);
+ assert.throws(()=>lectureFilter('建题单'));
+ assert.throws(()=>lectureFilter('过去3天低于200%'));
+});
+

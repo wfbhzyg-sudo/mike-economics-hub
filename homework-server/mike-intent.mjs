@@ -6,6 +6,7 @@ export const gradeLink=['学校连接与规则','/assets/course-center/index.htm
 export function guidance(text,t,a){
  const cls=t.classId&&encodeURIComponent(t.classId);
  if(/登分|成绩册|学校连接|上传成绩/.test(text))return ['在这里说出计分、缺交和迟交规则即可试算。正式登记还需要学校连接与独立授权。',gradeLink];
+ if(/题单|课堂讲评/.test(text))return ['说“把最近一周正确率低于 40% 的选择题收到新题单”，即可按当前班作业首答整理。',['课堂讲评','/teacher/#lecture']];
  if(/批阅|批改|打分/.test(text))return ['在批阅里选择本班作业，复核答案和评语，再单独发布成绩。',['查看待批作业','/teacher/#work/reviews'+(cls?'/class/'+cls:'')]];
  if(/订正/.test(text))return ['在订正里逐条查看原答、订正与审核意见。',['查看待审订正','/teacher/#corrections/todo'+(cls?'/guide/'+cls:'')]];
  if(/学情|分析|错题|进步/.test(text))return ['直接告诉我班级和作业，我会按有效首答统计。也可以查看班级矩阵。',['查看班级学情','/teacher/#analytics/matrix']];
@@ -27,7 +28,7 @@ export function numberOf(s){
 const normalize=s=>s.toLowerCase().replace(/\s/g,'').replace(/[一二三四五六七八九十两]+(?=班|道|题|分钟|单元|点)/g,numberOf);
 export function resolveClass(classes,origin,input,text){
  const s=normalize(text),course=namedCourse(text);
- if(/\d+班.{0,6}\d+班|\d+[、和及与]\d+班/.test(s))return {choose:true,matches:classes};
+ if(!input.classId&&/(?:\d+班.{0,6}\d+班|\d+[、和及与]\d+班)/.test(s))return {choose:true,matches:classes};
  const explicit=s.match(/(?:第)?(\d+)班/)?.[1];
  const named=classes.filter(c=>c.name&&s.includes(normalize(c.name)));
  const target=input.classId||origin;
@@ -37,7 +38,7 @@ export function resolveClass(classes,origin,input,text){
  }
  if(course==='mixed')return {choose:true,matches:classes};
  let matches=named.length?named:classes.filter(c=>(!course||course==='mixed'||singleClassCourse(c)===course)&&
-   (!explicit||normalize(c.name).match(/(\d+)班/)?.[1]===explicit));
+   (!explicit||normalize(c.name).match(/(\d+)(?:班|$)/)?.[1]===explicit));
  if(!explicit&&!named.length){
    if(!course&&!target&&!/本班|当前班/.test(s)&&/布置|发布|发给|错在|未交|学情|分析/.test(s)&&matches.length>1)return {choose:true,matches};
    if(!course&&!target&&!/本班|当前班/.test(s)&&matches.length>1)return null;
@@ -52,6 +53,11 @@ export function intent(raw,t={}){
  const s=normalize(raw);
  if(/(?:修改|改|删|添加|替换).*(?:平台原题|题库|底层|源码)|源码|平台.*(?:改|答案)|替另|别的老师|其他老师|给自己开通/.test(s))return 'deny';
  if(/先别发|不要发|别发|不发了|不要布置|别布置|不发布|取消(?:发布|布置|确认|定时)?$|停止发送/.test(s)&&!/换|减到/.test(s))return 'cancel';
+ if(/题单|讲评单/.test(s)&&/正确率|答对率/.test(s)){
+   if(/怎么|如何|不要|别|不想|能否|可不可以|能不能|先看|假如|如果|只看|不建/.test(s))return 'help';
+   if(/收录|新建|建一|收进|整理|生成|加入|收到|放进|加到|放到|做一|建个|帮我/.test(s))return 'lecture';
+ }
+ if(/备课|备一节|帮我备/.test(s)&&/错在哪里|错在哪|错在什么|哪里错/.test(s)&&!/怎么备|如何备|不要备/.test(s))return 'lesson';
  if(/怎么(?:样|了)|谁没交|谁还没交|有哪些同学没交|上次作业|昨天的作业/.test(s)&&!/备|组|出|发|换|如何|在哪|不要/.test(s))return 'analyze';
  if(/怎么(?:发|换|操作|布置|查看|打开|给|把|用|改|登|上传|找)|如何(?:发|换|操作|布置|查看|打开|给|把|用|改|登|上传|找)|在哪|哪里|打开|入口|可不可以|能不能|能否|如果|模拟一下|只看看|会怎样|先别|不要|别给|不想/.test(s)&&!/(先别发|不要发).{0,8}换/.test(s))return 'help';
  if(/^(?:确认发布|确认布置)(?:至|到|给)?[^，。？！?!]*$/.test(s))return 'confirmText';

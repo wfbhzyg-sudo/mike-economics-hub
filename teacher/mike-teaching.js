@@ -382,6 +382,15 @@ export function createStudio({ui,api,log,input,form,status,message,close,host,cs
    }
    if(task&&!r.choices){
      const t=task;
+     if(t.lecture){
+       const v=t.lecture;
+       box.append(node('small',fmt(v.since)+' 至 '+fmt(v.at)+'（北京） · 本班作业有效首答，未作答不计'));
+       for(const r of v.receipts){
+         link(box,r.link);
+         const d=fold('查看入选依据 · '+r.count+' 题',box);
+         for(const q of r.items)d.append(node('p',q.title+' · '+q.correct+' / '+q.total+' 正确'));
+       }
+     }
      box.append(node('small',t.title+' · 第 '+t.version+' 版'));
      if(t.receipt)box.append(node('p',t.receipt.className+' · '+t.receipt.count+' 人 · '+(t.receipt.withdrawn?'已撤回':fmt(t.receipt.at)+' 已发布')));
      publication(box,t);
