@@ -4,7 +4,7 @@ import {hash} from './store.mjs';
 import {assert} from './validation.mjs';
 import {isDemo} from './demo-access.mjs';
 import {specOf,drawPool,pick,replaceGroup} from './paper-planner.mjs';
-import {checkTool,changeTool,access} from './teacher-tools.mjs';
+import {checkTool,changeTool,access,scopedClasses} from './teacher-tools.mjs';
 import {assembleAssignment} from './library.mjs';
 import {validateSelection,validatePhaseOneSnapshot} from './library-model.mjs';
 import {bankDraftQuestion} from '../homework/library-draft.js';
@@ -41,6 +41,8 @@ export async function materialize({db,user,canTeach,classes},plan,c,title){
  await checkTool(db,user,'draft',c,plan.revision);
  const unitRows=await db.getMany(plan.rule.units,c,'library-unit');
  const units=allowed(unitRows,user,canTeach,classes);
+ const scope=await access(db,user.id,c);
+ assert(!scope.course||scope.course===plan.rule.course&&classes.length,'已超出授权范围',403);
  const rule=specOf(plan.rule,units);
  const map=new Map(units.map(u=>[u.id,u]));
  const rows=plan.groups.flat(),ids=rows.map(q=>q.id);
@@ -145,7 +147,7 @@ export async function paperAdvisor(ctx){
  const rights=await access(db,id);
  if(!rights.draft&&action==='list')return {rights};
  assert(rights.draft,'当前账号没有该组卷权限',403);
- const classes=await availableClasses();
+ const classes=await scopedClasses(externalAuth,auth.signed,await availableClasses(),rights);
  const units=allowed(await db.list('library-unit'),user,canTeach,classes);
  const load=async c=>db.get(planKey(id),c);
  const jobId=jobKey(id);
@@ -241,7 +243,8 @@ export async function runWeekly({db,externalAuth,canTeach},time=Date.now()){
      const id=job.teacherId;
      const actor=await externalAuth.schoolTeacher(id.slice(9));
      assert(actor&&'bookself:'+actor.id===id&&!isDemo(actor),'教师身份已变化',403);
-     const classes=await externalAuth.classrooms({...actor,role:'teacher'});
+     const signed={...actor,role:'teacher'};
+     const classes=await scopedClasses(externalAuth,signed,await externalAuth.classrooms(signed),await access(db,id));
      const user={id,role:'teacher',canManageGrading:externalAuth.platformOwner({...actor,role:'teacher'})};
      if(!user.canManageGrading&&classes.every(c=>c.managed))user.managedCourseIds=classes.map(c=>c.course);
      await checkTool(db,user,'weekly',undefined,job.revision);

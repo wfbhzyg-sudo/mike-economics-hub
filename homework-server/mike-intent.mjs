@@ -14,7 +14,7 @@ export function guidance(text,t,a){
  return [a?'当前是「'+a.title+'」。可在这里继续调整，或打开原界面。':'告诉我学科、单元和题数即可组卷。备课时补充主题和时长。',paperLink(a)];
 }
 export function paperLink(a){
- return a?[a.published?'查看作业':'手动编辑这份作业','/teacher/#work/'+(a.published?'':'edit/')+encodeURIComponent(a.id)]:['打开题库',bank];
+ return a?[a.published?'查看作业管理':'手动编辑这份作业',a.published?'/teacher/#work/assignments':'/teacher/#work/edit/'+encodeURIComponent(a.id)]:['打开题库',bank];
 }
 const digits='零一二三四五六七八九十';
 export function numberOf(s){
@@ -29,10 +29,16 @@ export function resolveClass(classes,origin,input,text){
  const explicit=s.match(/(?:第)?(\d+)班/)?.[1];
  const named=classes.filter(c=>c.name&&s.includes(normalize(c.name)));
  const target=input.classId||origin;
- if(input.classId)assert(classes.some(c=>c.id===input.classId),'请重新选择本人班级',403);
+ if(input.classId){
+  const selected=classes.find(c=>c.id===input.classId);
+  assert(selected,'请选择本人班级',403);return selected;
+ }
+ if(course==='mixed')return {choose:true,matches:classes};
  let matches=named.length?named:classes.filter(c=>(!course||course==='mixed'||singleClassCourse(c)===course)&&
    (!explicit||normalize(c.name).match(/(\d+)班/)?.[1]===explicit));
  if(!explicit&&!named.length){
+   if(!course&&!target&&!/本班|当前班/.test(s)&&/布置|发布|发给|错在|未交|学情|分析/.test(s)&&matches.length>1)return {choose:true,matches};
+   if(!course&&!target&&!/本班|当前班/.test(s)&&matches.length>1)return null;
    const prior=matches.find(c=>c.id===target)||matches.find(c=>classKey(c.id)===classKey(input.hint));
    if(prior)return prior;
  }
@@ -43,9 +49,11 @@ export function resolveClass(classes,origin,input,text){
 export function intent(raw,t={}){
  const s=normalize(raw);
  if(/(?:修改|改|删|添加|替换).*(?:平台原题|题库|底层|源码)|源码|平台.*(?:改|答案)|替另|别的老师|其他老师|给自己开通/.test(s))return 'deny';
- if(/先别发|别发|不发了|取消(?:发布|布置|确认|定时)?$|停止发送/.test(s)&&!/换|减到/.test(s))return 'cancel';
- if(/怎么(?:发|换|操作|布置|查看|打开|给|把|用|改|登|上传|找)|如何(?:发|换|操作|布置|查看|打开|给|把|用|改|登|上传|找)|在哪|哪里|打开|入口|可不可以|能不能|能否|如果|模拟|只看看|会怎样|先别|不要|别给|不想/.test(s)&&!/(先别发|不要发).{0,8}换/.test(s))return 'help';
+ if(/先别发|不要发|别发|不发了|不要布置|别布置|不发布|取消(?:发布|布置|确认|定时)?$|停止发送/.test(s)&&!/换|减到/.test(s))return 'cancel';
+ if(/怎么(?:样|了)|谁没交|谁还没交|有哪些同学没交|上次作业|昨天的作业/.test(s)&&!/备|组|出|发|换|如何|在哪|不要/.test(s))return 'analyze';
+ if(/怎么(?:发|换|操作|布置|查看|打开|给|把|用|改|登|上传|找)|如何(?:发|换|操作|布置|查看|打开|给|把|用|改|登|上传|找)|在哪|哪里|打开|入口|可不可以|能不能|能否|如果|模拟一下|只看看|会怎样|先别|不要|别给|不想/.test(s)&&!/(先别发|不要发).{0,8}换/.test(s))return 'help';
  if(/^(?:确认发布|确认布置)(?:至|到|给)?[^，。？！?!]*$/.test(s))return 'confirmText';
+ if(/投屏|开始投|投到|开始放映/.test(s))return 'project';
  if(/撤销|回到上一版|恢复上一版/.test(s))return 'undo';
  if(/登分|补登|漏登|上传成绩|同步成绩|学校成绩册|成绩同步|自动记分/.test(s))return 'grade';
  if(/暂停.*(?:计划|每周|周练)|停掉周练/.test(s))return 'pause';
@@ -55,11 +63,12 @@ export function intent(raw,t={}){
  if(/勘误|有错|切错/.test(s))return 'issue';
  if(/换|替掉/.test(s)&&/题|最后/.test(s))return 'swap';
  if(/减少到|减到|缩到|缩减至/.test(s)&&/题|道/.test(s))return 'reduce';
- if(/备课|备一|备.{0,8}节|讲稿|教案|备下|准备下节|上节课|备明天|设计.{0,10}课|课件|投影片|帮我备|讲评课/.test(s))return 'lesson';
+ if(t.lesson&&/\d+分钟/.test(s)&&/改成|缩短|压缩|只有|调整为/.test(s))return 'retime';
+ if(/备课|备一|备.{0,8}节|讲稿|教案|备下|准备下节|上节课|备明天|上.{0,16}课|设计.{0,10}课|课件|投影片|帮我备|讲评课/.test(s))return 'lesson';
  if(/复测|变式|补练/.test(s))return 'retest';
  if(/组卷|出题|出.{0,16}(题|卷)|\d+(道|题)|套.{0,6}卷|生成.*练习/.test(s))return 'draw';
  if(/布置|发给|发到|发布|发吧|发这|照旧发|安排作业/.test(s))return 'preview';
- if(/分析|未交|哪题|错得|错在|讲什么|重讲|学情|怎么样|订正|批阅|进步|好了吗|反馈|家长|退出题|漏批|复盘/.test(s))return 'analyze';
+ if(/分析|上次|昨天|表现|正确率|未交|哪题|错得|错在|讲什么|重讲|学情|怎么样|订正|批阅|进步|好了吗|反馈|家长|退出题|漏批|复盘/.test(s))return 'analyze';
  if(t.lesson&&/\d+分钟/.test(s))return 'retime';
  return 'help';
 }

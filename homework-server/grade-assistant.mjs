@@ -25,7 +25,14 @@ async function admin({db,externalAuth,user,auth},action,input){
  assert(target,'请选择有效的任课教师',404);
  const teacher='bookself:'+target.id,id=grantId(teacher);
  const read=async c=>permission(teacher,await db.get(id,c));
- if(action==='access')return {...await read(),tools:await toolAccess(db,teacher),name:target.name,username:target.username};
+ if(action==='access'){
+   const scope=externalAuth.classrooms?await externalAuth.classrooms({...target,role:'teacher'}):[];
+   const jobs=await db.find('mike-plan',{teacherId:teacher});
+   const job=await db.get('paper-weekly:'+teacher);
+   return {...await read(),tools:await toolAccess(db,teacher),name:target.name,username:target.username,
+    plans:jobs.filter(j=>j.status==='active').length+Number(job?.status==='active'),
+    scope:scope.map(c=>({id:c.id,name:c.name,course:singleClassCourse(c)})).filter(c=>c.course)};
+ }
  assert(typeof input.enabled==='boolean','请明确开通或撤销');
  return db.tx(async c=>{
    await lockAccount(c,teacher);

@@ -8,7 +8,8 @@
 <label>任课教师<select id="grade-teacher" required><option value="">请选择教师</option></select></label>
 <section id="paper-access" hidden><h3>Mike 教师助手与组卷</h3>
 <label>使用范围<select id="paper-level"><option value="default">正式教师默认权限</option><option value="off">关闭</option><option value="draft">仅私有草稿</option><option value="publish">教师确认后发布</option><option value="weekly">可发布并定时生成草稿</option></select></label>
-<label>有效期至（留空长期有效）<input id="paper-until" type="date"></label>
+<label>限定教学范围<select id="paper-scope"><option value="">本人任教范围</option></select></label>
+<label>有效期至（留空长期有效）<input id="paper-until"  type="date"></label>
 <output id="paper-note" role="status"></output>
 <div><button type="button" id="paper-set">修改权限</button> <button type="button" id="paper-reset" hidden>取消</button></div></section>
 <h3>自动登分权限</h3><output id="grade-state" role="status"></output>

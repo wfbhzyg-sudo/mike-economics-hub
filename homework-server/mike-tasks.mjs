@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {assert} from './validation.mjs';
 import {hash} from './store.mjs';
 import {isDemo} from './demo-access.mjs';
-import {access,checkTool} from './teacher-tools.mjs';
+import {access,checkTool,scopedClasses} from './teacher-tools.mjs';
 import {allowed,materialize,planFor,nextWeekday,interpret} from './paper-advisor.mjs';
 import {classKey,singleClassCourse,namedCourse,courseLabel} from '../homework/course-scope.js';
 import {draftItemKey} from '../homework/library-draft.js';
@@ -17,7 +17,6 @@ const now=()=>new Date().toISOString();
 const conflict='内容或权限已变化，请读取最新版。你的输入仍保留。';
 const key=(teacher,task)=>'mike-task:'+teacher+':'+task;
 const own=(row,teacher,type)=>assert(row?.type===type&&row.teacherId===teacher,'未找到本人的任务',404);
-const available=rows=>rows.filter(c=>!c.archivedAt&&!c.archived&&!c.deletedAt&&c.active!==false);
 const pending=(kind,data,revision)=>({kind,...data,revision,token:randomUUID(),expires:Date.now()+600000});
 const confirmView=p=>p&&p.expires>Date.now()?{kind:p.kind,token:p.token,label:p.label,preview:p.preview,expires:p.expires}:null;
 function view(t,a){
@@ -137,8 +136,13 @@ async function process(ctx,t,a,input){
  const chosen=classes.find(c=>c.id===t.classId);
  const course=namedCourse(text)||t.course||input.course;
  if(course&&course!=='mixed'&&!t.course)t.course=course;
+ assert(!rights.course||!t.course||t.course===rights.course,'当前学科超出授权范围',403);
  if(chosen&&course&&course!==t.course&&mutatesClass)assert(false,'请核对课程和教学班，或新建任务',409);
  const pref='mike-pref:'+user.id+':'+(t.course||'general');
+ if(action==='project'){
+   assert(t.lesson,'请先准备教案');
+   return {answer:'请预览学生页，核对目标教学班后再投屏。',project:true,task:view(t,a)};
+ }
  const previous=t.pending;t.pending=null;
  let change,draw,scope,confirmation,plan,issue,preference,updatedLesson;
  const doAnalysis=action==='analyze'||action==='retest'||action==='lesson'&&/上次|昨天|上周|学情|错在|错题/.test(text);
@@ -179,7 +183,10 @@ async function process(ctx,t,a,input){
    ctx.rate(ctx.req,'mike-lesson',18,user.id);
    const d=ctx.evidence||t.evidenceId&&await evidence(ctx,t.classId,t.evidenceId);
    const material=await attachment(ctx,{materialId:t.materialId});
-   const title=(topic?'Topic '+topic+' ':'')+(text.replace(/(?:帮我|明天|请|备一节|备课|\d+\s*分钟)/g,'').trim()||d?.focus?.topic||material?.name||'课堂复习');
+   const catalog=allowed(await db.list('library-unit'),user,ctx.canTeach,classes);
+   const tagged=topic||d?.focus?.topic;
+   const name=catalog.filter(u=>u.id.startsWith(t.course+'-unit-')).flatMap(u=>u.topics||[]).find(q=>q.id===tagged)?.title;
+   const title=name?tagged+' · '+name:(topic?'Topic '+topic+' ':'')+(text.replace(/(?:帮我|明天|请|备一节|备课|\d+\s*分钟)/g,'').trim()||d?.focus?.topic||material?.name||'课堂复习');
    const n=minutes||(await db.get(pref))?.minutes||45;
    let request=text;
    for(const cl of classes)if(cl.name)request=request.replaceAll(cl.name,'本班');
@@ -194,8 +201,9 @@ async function process(ctx,t,a,input){
  }else if(action==='preview'){
    assert(rights.publish,'当前仅能保存私有草稿',403);
    assert(a&&chosen,'请先准备试卷并选择班级');
-   const options={...when(text),targeted:/全班/.test(text)?false:t.targeted||/错答|答错|这.*人/.test(text),exam:/考试|模考/.test(text)||a.assessmentMode==='exam',
+   const options={dueAt:a.dueAt||null,opensAt:a.opensAt||null,timeLimitMinutes:minutes||a.timeLimitMinutes||0,...when(text),targeted:/全班/.test(text)?false:t.targeted||/错答|答错|这.*人/.test(text),exam:/考试|模考/.test(text)||a.assessmentMode==='exam',
       ...input.options};
+   if(/截止/.test(text)&&!options.dueAt)assert(false,'请使用“明天 18:00 截止”，或在布置作业中选时间');
    if(/截止|明天|后天|周[一二三四五六日]/.test(text)&&!options.dueAt&&!options.opensAt)assert(false,'请注明具体时间，例如明天 18:00 截止');
    const s=await audience(ctx,t,a,options);
    t.pending=pending('publish',{preview:s.preview,options,fingerprint:s.fingerprint,label:'确认发布到'+chosen.name},rights.revision);
@@ -256,7 +264,13 @@ async function process(ctx,t,a,input){
    await checkTool(db,user,'draft',c,rights.revision);
    const live=await ownedPaper(ctx,t.assignmentId,c);
    assert(stamp(live)===stamp(a),conflict,409);
-   if(updatedLesson||change||draw)await saveVersion(ctx,t,live,c,action);
+   if(updatedLesson||change||draw||action==='undo'){
+     const versionId=input.versionId||t.versions?.[0]?.id;
+     if(action==='undo')assert(versionId,'没有之前的版本',409);
+     if(action==='undo')await restore(ctx,t,a,versionId,c);
+     if(action!=='undo')await saveVersion(ctx,t,live,c,action);
+     else t.versions=t.versions.slice(t.versions.findIndex(v=>v.id===versionId)+1);
+   }
    if(updatedLesson){t.lesson=updatedLesson;t.title=updatedLesson.title}
    if(draw){
      const plan=planFor(user,draw.rule,draw.groups,rights.revision);
@@ -265,7 +279,7 @@ async function process(ctx,t,a,input){
      t.assignmentId=await materialize(ctx,plan,c,t.title.slice(0,90));
    }
    if(change)await applyChange(ctx,t,a,change,c);
-   if(action==='undo')await restore(ctx,t,a,input.versionId||t.versions?.[0]?.id,c);
+
    if(preference!==undefined)await db.put('mike-pref',{id:pref,teacherId:user.id,minutes:preference},c);
    if(plan){
      await checkTool(db,user,'weekly',c,rights.revision);
@@ -308,15 +322,20 @@ export async function teaching(ctx){
  assert(input&&typeof input==='object'&&!Array.isArray(input),'请核对输入');
  const rights=await access(db,user.id);
  assert(rights.draft,'教学助手权限已暂停，手动入口仍可使用',403);
- const classes=available(await ctx.availableClasses());
+ const classes=await scopedClasses(externalAuth,auth.signed,await ctx.availableClasses(),rights);
  ctx={...ctx,rights,classes};
+ if(rights.course)assert(classes.length,'指定授课范围已失效',403);
  if(op==='list')return list(ctx);
  if(op==='material')return {material:await attachment(ctx,{materialId:input.materialId})};
  const task=input.task||randomUUID();
  assert(typeof task==='string'&&/^[a-f0-9-]{36}$/.test(task),'任务编号无效');
  const t=input.task?await load(ctx,task):{id:key(user.id,task),teacherId:user.id,type:'mike-task',task,title:'私人备课',version:0,versions:[]};
  const a=await ownedPaper(ctx,t.assignmentId);
- if(op==='read'||input.request&&t.request===input.request)return {task:view(t,a),answer:t.last};
+ if(op==='read'||input.request&&t.request===input.request){
+   if(t.pending&&(t.pending.revision!==rights.revision||t.stamp!==stamp(a)))t.pending=null;
+   const analysis=t.evidenceId&&t.classId?publicEvidence(await evidence(ctx,t.classId,t.evidenceId).catch(()=>null)):null;
+   return {task:view(t,a),answer:analysis?.summary||t.last,analysis};
+ }
  assert(['act','upload'].includes(op)&&typeof input.action==='string'&&/^[a-zA-Z]{2,18}$/.test(input.action)&&
   (op==='upload')===(input.action==='upload')&&typeof (input.message??'')==='string'&&(input.message||'').length<=900,'请核对本次请求');
  assert((input.version||0)===t.version&&(!a||input.paper===stamp(a)),conflict,409);
@@ -339,7 +358,7 @@ export async function runPlans(base,at=Date.now()){
      const actor=await externalAuth.schoolTeacher(job.teacherId.slice(9));
      assert(actor&&!isDemo(actor)&&job.teacherId==='bookself:'+actor.id,'身份已失效',403);
      actor.role='teacher';
-     const classes=available(await externalAuth.classrooms(actor));
+     const classes=await scopedClasses(externalAuth,actor,await externalAuth.classrooms(actor),await access(db,job.teacherId));
      const user={id:job.teacherId,role:'teacher',unified:true,canManageGrading:externalAuth.platformOwner(actor)};
      if(!user.canManageGrading&&classes.every(c=>c.managed))user.managedCourseIds=classes.map(c=>c.course);
      const ctx={...base,user,classes,availableStudents:()=>externalAuth.students(actor)};

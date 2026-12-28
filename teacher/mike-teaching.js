@@ -32,7 +32,7 @@ const styles=String.raw`
 .mike-teach button:hover,.mike-teach summary:hover{background-color:#e9f1f2;color:#123}
 .mike-teach label{display:grid;gap:4px;margin:4px 0;font-size:13px}
 .mike-teach input,.mike-teach select,.mike-teach textarea{width:100%;min-height:44px;padding:8px;border:1px solid #adbec4;border-radius:8px;background:#fff;color:#153746;font:16px/1.45 system-ui}
-.mike-teach textarea{resize:vertical;min-height:96px}
+.mike-teach label:has(input[type=checkbox]){display:flex;align-items:center;gap:12px;min-height:44px}.mike-teach input[type=checkbox]{width:24px;min-height:24px}.mike-teach textarea{resize:vertical;min-height:96px}
 .mike-teach img{display:block;width:100%;height:auto;object-fit:contain}
 .mike-teach .mt-page{background:#f8f5ea;border:1px solid #e4dfd1;padding:16px;border-radius:10px;white-space:pre-wrap}
 .mike-teach .mt-page h4{font-size:17px;margin-bottom:8px}
@@ -54,9 +54,9 @@ export function createStudio({ui,api,log,input,form,status,message,close,host,cs
  function clear(){seq++;inflight?.abort();task=null;lastMessage='';remember(null);log.querySelectorAll('.mike-teach').forEach(el=>el.remove());}
  function button(text,fn,main=false){
    const b=node('button',text,main?'mt-main':'');b.type='button';b.onclick=async()=>{
-     if(busy||b.disabled||!current())return;
-     b.disabled=true;
-     try{await fn(b)}catch(e){status.textContent=e.message}finally{b.disabled=false}
+     if(busy||b.disabled||b.hasAttribute('aria-busy')||!current())return;
+     b.setAttribute('aria-busy','true');
+     try{await fn(b)}catch(e){status.textContent=e.message}finally{b.removeAttribute('aria-busy')}
    };return b;
  }
  function link(box,pair){
@@ -115,18 +115,66 @@ export function createStudio({ui,api,log,input,form,status,message,close,host,cs
    const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(file)});
    await act('upload',{name:file.name,data});
  }
+ function projector(d,getPage){
+   const t=task,cls=t.classId?.replace(/^bookself-class:/,'');
+   if(!cls)return;
+   const pane=fold('投到课堂大屏',d),result=node('div');
+   const remote=sessionStorage.getItem('live-remote')||crypto.randomUUID();
+   sessionStorage.setItem('live-remote',remote);
+   const call=(path,data)=>api('live/'+path,{headers:{'x-class-remote':remote},...(data?{method:'POST',body:JSON.stringify(data)}:{})});
+   let room;
+   async function loadRoom(){
+     const live=await call('bootstrap'),entry=live.classes.find(c=>c.cls===cls);
+     if(!pane.isConnected)return;
+     if(!entry){result.textContent='请先核对教学班';return}
+     if(!entry.sid){
+       const code=field('输入 /board 大屏上的六位配对码','');
+       code.control.inputMode='numeric';code.control.maxLength=6;
+       result.replaceChildren(code.el,button('配对到'+entry.name,async()=>{
+         room=await call('pair',{cls,code:code.control.value.trim()});ready();
+       }));
+     }else{
+       room=await call('view?sid='+encodeURIComponent(entry.sid));ready();
+     }
+   }
+   function ready(){
+     if(!room.control){result.replaceChildren(node('p','当前由另一台设备控制。请在原遥控器继续。'));return}
+     if(room.round){result.textContent='请先在遥控器结束当前随堂练。';return}
+     const n=getPage(),page=t.lesson.pages[n];
+     const paint=async()=>{
+       const version=room.version;
+       result.replaceChildren(node('p','正在等待大屏显示第 '+(n+1)+' 页…'));
+       for(let i=0;i<7&&pane.isConnected;i++){
+         const next=await call('view?sid='+encodeURIComponent(room.sid));
+         if(next.version!==version||!next.control){result.textContent='当前画面已变化，请重新核对。';return}
+         if(next.ack===version){result.textContent=next.name+' · 大屏已显示第 '+(n+1)+' 页';return}
+         await new Promise(r=>setTimeout(r,450));
+       }
+       result.replaceChildren(node('p','尚未收到大屏回执。'),button('重新核对',paint));
+     };
+     result.replaceChildren(node('p',room.name+' · 已加入 '+room.joined+' 人'),node('p',page.title+' · '+page.slide),button('确认投出第 '+(n+1)+' 页',async()=>{
+       room=await call('command',{action:'show',sid:room.sid,cls,version:room.version,op:crypto.randomUUID(),
+         ref:{kind:'slide',file:'lesson:'+t.id,version:t.version,page:n+1}});
+       await paint();
+     },true));
+   }
+   pane.append(result,button('核对当前页与屏幕',loadRoom));
+   pane.ontoggle=()=>{if(pane.open)loadRoom().catch(e=>result.textContent=e.message)};
+   return ()=>{if(pane.open){result.textContent='预览页已变化，请重新核对。'}};
+ }
  function lesson(box,l){
    const d=fold(l.minutes+' 分钟教案 · '+l.pages.length+' 页',box,!task.pending);
    const page=node('div',null,'mt-page'),notes=node('p',null,'mt-note'),index=node('small');
-   let i=0;
+   let i=0,invalidate;
    const prev=button('上一页',()=>show(i-1)),next=button('下一页',()=>show(i+1));
    function show(n){
-    i=n;prev.disabled=i===0;next.disabled=i===l.pages.length-1;
+    invalidate?.();i=n;prev.disabled=i===0;next.disabled=i===l.pages.length-1;
     const p=l.pages[i];
     page.replaceChildren(node('h4',p.title),node('p',p.slide));notes.textContent='讲稿 · '+p.notes;
     index.textContent=(i+1)+' / '+l.pages.length+' · '+l.times[i]+' 分钟';
    }
    show(0);d.append(node('small',l.source+' · '+l.times.join(' + ')+' 分钟'),page,row(prev,index,next),notes);
+   invalidate=projector(d,()=>i);
    const edit=fold('微调讲稿和学生页',d);
    const time=field('课时（分钟）',l.minutes,'number');edit.append(time.el);
    const inputs=l.pages.map((p,i)=>{
@@ -251,6 +299,10 @@ export function createStudio({ui,api,log,input,form,status,message,close,host,cs
      if(t.receipt)box.append(node('p',t.receipt.className+' · '+t.receipt.count+' 人 · '+(t.receipt.withdrawn?'已撤回':fmt(t.receipt.at)+' 已发布')));
      publication(box,t);
      if(t.lesson)lesson(box,t.lesson);
+     if(r.project){
+       const live=[...box.querySelectorAll('summary')].find(n=>n.textContent==='投到课堂大屏');
+       if(live){live.parentElement.parentElement.open=true;live.parentElement.open=true;requestAnimationFrame(()=>reveal(live))}
+     }
      if(t.paper)paper(box,t.paper);
      if(t.history?.length&&!t.paper?.published){
        const h=fold('版本记录',box);

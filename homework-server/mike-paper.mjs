@@ -31,7 +31,8 @@ export function parseRule(text,course,units,prior,topic){
  const available=units.filter(u=>u.id.startsWith(course+'-unit-'));
  const ids=number?available.filter(u=>u.id.endsWith('-unit-'+number)).map(u=>u.id):
    prior?.course===course?prior.units:available.length===1?[available[0].id]:[];
- const count=Number(text.match(/(\d+)\s*(?:道|题|个选择)/)?.[1]||prior?.count||5);
+ const counts=text.replace(/\d+\.\d+\s*(?:至少|不少于|最少|≥|>=)\s*\d+\s*(?:道|题)/g,'');
+ const count=Number(counts.match(/(\d+)\s*(?:道|题|个选择)/)?.[1]||prior?.count||5);
  const quota=text.match(/(\d+\.\d+)\s*(?:至少|不少于|最少|≥|>=)\s*(\d+)/);
  const limit=tag&&!quota&&(!match||/仅|只考|限于|专项/.test(text));
  const frq=Number(text.match(/(\d+)\s*(?:道|题)?\s*(?:简答|frq)/i)?.[1]||0);
@@ -116,8 +117,11 @@ export async function audience(ctx,t,a,options){
  }
  ids.sort();assert(ids.length,'没有符合条件的在班学生',409);
  const timing=validateTiming({opensAt:options.opensAt||null,dueAt:options.dueAt||null,timeLimitMinutes:options.timeLimitMinutes||0});
+ timing.dueAt=options.dueAt?new Date(options.dueAt).toISOString():null;
+ timing.opensAt=timing.opensAt?new Date(timing.opensAt).toISOString():null;
+ assert(!options.exam||timing.timeLimitMinutes>=1,'模考需要设置限时，请在布置作业中选择时长');
  assert(!timing.dueAt||Date.parse(timing.dueAt)>Date.now(),'截止时间已过');
- const scope={classIds:[t.classId],individualRecipients:{[classKey(t.classId)]:ids}};
+ const scope={classIds:[t.classId],individualRecipients:options.targeted?{[classKey(t.classId)]:ids}:{}};
  const audience=assignmentAudience(scope,ctx.classes,students);
  const preview={className:classroom.name,term:classroom.term||'',count:ids.length,title:a.title,questions:a.rubric.length,
    targeted:!!options.targeted,revision:stamp(a),...timing,exam:!!options.exam,grant:ctx.rights.revision};
