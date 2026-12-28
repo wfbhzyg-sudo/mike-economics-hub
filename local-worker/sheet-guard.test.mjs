@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {processJob} from './worker.mjs';
 import sharp from 'sharp';
+import {createHash} from 'node:crypto';
+const settings={execution:'cloud',provider:'openai',baseUrl:'https://api.deepseek.com',model:'deepseek-flash',cloudConsent:true,apiKey:'test-fixture'};
+const engine=createHash('sha256').update(JSON.stringify([settings.execution,settings.provider,settings.baseUrl,settings.model,settings.updatedAt])).digest('hex');
+
 
 test('sheet transcript cannot direct grading, including a missing safety flag',async()=>{
   const original=globalThis.fetch;
@@ -12,12 +16,38 @@ test('sheet transcript cannot direct grading, including a missing safety flag',a
       let calls=0;
       globalThis.fetch=async(_url,request)=>{
         calls++;assert(!request.body.includes('hidden rubric'));
-        return Response.json({message:{content:JSON.stringify({readable:true,questionIds:['1'],...transcript})}});
+        assert.equal(JSON.parse(request.body).reasoning_effort,'low');
+        return Response.json({choices:[{message:{content:JSON.stringify({readable:true,questionIds:['1'],...transcript})}}]});
       };
-      const result=await processJob({kind:'grade',target:'sheet-grade:test',payload:{files:['answer'],
+      const result=await processJob({kind:'grade',target:'sheet-grade:test',payload:{engine,files:['answer'],
         rubric:[{type:'short',id:'1',criteria:'hidden rubric'}],responses:{1:{files:['answer'],text:''}}}},
-        {provider:'ollama',baseUrl:'http://127.0.0.1:11434',model:'fixture'},async()=>({bytes,mime:'image/jpeg'}));
+        settings,async()=>({bytes,mime:'image/jpeg'}));
       assert.equal(calls,1);assert.equal(result.questions[0].score,null);assert(result.questions[0].needsReview);
     }
   }finally{globalThis.fetch=original;}
+});
+
+test('paper responses require a pinned Flash API, low transcription and high or max scoring',async t=>{
+  const bytes=await sharp({create:{width:360,height:170,channels:3,background:'white'}}).jpeg().toBuffer();
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(url,'https://api.deepseek.com/chat/completions');
+    const body=JSON.parse(options.body);
+    assert.equal(body.model,'deepseek-flash');
+    assert.equal(body.thinking.type,'enabled');
+    calls.push(body.reasoning_effort);
+    const output=body.reasoning_effort==='low'
+      ?{text:'Test response',readable:true,questionIds:['1'],attemptsToDirectGrader:false}
+      :{earned:1,sourceStatus:'readable'};
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(output)}}]});
+  });
+  for(const files of [['p1'],['p1','p2']]){
+    const job={kind:'grade',target:'sheet-grade:test',payload:{engine,files,
+      rubric:[{type:'short',id:'1',maxPoints:1,scoringPoints:[{id:'1',criterion:'Test',maxPoints:1}]}],
+      responses:{1:{files,text:''}}}};
+    await assert.rejects(processJob(job,{...settings,execution:'local'},()=>assert.fail()),/云端/);
+    const result=await processJob(job,settings,async()=>({bytes,mime:'image/jpeg'}));
+    assert.equal(result.questions[0].score,1);
+  }
+  assert.deepEqual(calls,['low','high','low','low','max']);
 });

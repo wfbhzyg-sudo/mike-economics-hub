@@ -80,12 +80,21 @@ for(const engine of ['chromium','webkit']){
     assert.equal(await ui('[data-student]').inputValue(),'s0');
     assert.equal(await ui('[data-index]').inputValue(),'1');
     await shot('first');await check();
+    await ui('[data-assist]').click();await ready();
+    assert.equal(await ui('[data-auto]').isChecked(),false);
+    if(mobile)await ui('[data-auto]').check();
+    await check();await shot('assistant');await ui('[data-hide]').click();await ready();
     for(let i=0;i<3;i++){await ui('[data-accept]').click();await ready();}
     await check();await ui('[data-grades]').click();await ready();
     await check();assert.equal(await ui('[data-person]').count(),1);
-    await ui('[data-all]').click();await ready();
+    if(mobile)assert.equal(await ui('[data-all]').count(),0);
+    else{await ui('[data-all]').click();await ready();}
     await ui('[data-person]').click();await ready();
     await check();await shot('grade');
+    assert.equal(await ui('[data-point]').inputValue(),'');
+    await ui('[data-choice="B"]').click();await ready();
+    assert.equal(await ui('[data-point]').inputValue(),'1');
+    await shot('selected');
     await ui('[data-point]').fill('1');await ui('[data-note]').fill('人工核对通过');
     await ui('[data-feedback]').fill('请重读题干');
     await ui('[data-after]').click();await ready();
@@ -120,6 +129,7 @@ for(const engine of ['chromium','webkit']){
     await ui('[data-reopen]').click();await ready();
     await ui('.sg-pick').selectOption('0');await ready();
     assert.equal(await ui('[data-note]').inputValue(),'人工核对通过');
+    assert.equal(await ui('[data-choice="B"]').getAttribute('aria-pressed'),'true');
     await ui('[data-point]').fill('0');await ui('[data-confirm]').click();await ready();
     assert.equal(await ui('[data-feedback]').inputValue(),'请重读题干');
     await ui('[data-publish]').click();

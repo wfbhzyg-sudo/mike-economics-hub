@@ -23,7 +23,7 @@ async function setup(pair='AC'){
   }
   await doc.destroy();
   await f.db.put('device',{id:'device'});
-  await f.db.put('settings',{id:'model-settings',provider:'ollama'});
+  await f.db.put('settings',{id:'model-settings',execution:'cloud',provider:'openai',baseUrl:'https://api.deepseek.com',model:'deepseek-flash',cloudConsent:true,apiKeyEncrypted:'test-fixture'});
   return {...f,key,path,pages};
 }
 

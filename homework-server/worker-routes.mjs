@@ -5,6 +5,16 @@ import { token, hash, now } from './store.mjs';
 import { HttpError, assert, text, rubric, grade, automaticGrade } from './validation.mjs';
 import { publishedResult } from './learning.mjs';
 
+const isPaper=job=>job.kind==='sheet-vision'||job.target.startsWith('sheet-grade:');
+async function checkPaper(db,job,mode,c){
+  const {engineFor}=await import('./sheet-vision.mjs');
+  const type=job.payload.type,engine=await engineFor(db,c);
+  const targetOK=job.kind==='grade'?job.target.startsWith('sheet-grade:'):
+    job.kind==='sheet-vision'&&(type==='signature'&&job.target.startsWith('sheet-batch:')||
+      type==='marks'&&job.target.startsWith('sheet-grade:'));
+  assert(mode==='cloud'&&engine&&targetOK&&engine.key===job.payload.engine,'云端批阅服务或任务已变化，请重新提交',409);
+}
+
 export async function workerRoutes({
   body, db, decrypt, files, method, req, res, respond, route
 }) {
@@ -74,9 +84,12 @@ export async function workerRoutes({
           [j.id],
         );
       }
+      // A previous worker can still be online during a rolling release.
+      // Only a cloud worker advertising the paper protocol can claim these jobs.
+      const paper=workerMode==='cloud'&&req.headers['x-sheet-protocol']==='1';
       const selected = (
         await c.query(
-          `SELECT * FROM ${db.jobs} WHERE status='queued' AND (lease_until IS NULL OR lease_until<now()) ORDER BY created FOR UPDATE SKIP LOCKED LIMIT 1`,
+          `SELECT * FROM ${db.jobs} WHERE status='queued' AND (lease_until IS NULL OR lease_until<now()) AND ($1::boolean OR (kind<>'sheet-vision' AND target NOT LIKE 'sheet-grade:%')) ORDER BY created FOR UPDATE SKIP LOCKED LIMIT 1`,[paper],
         )
       ).rows[0];
       if (!selected) return null;
@@ -122,9 +135,11 @@ export async function workerRoutes({
         "此附件不属于当前任务",
         403,
       );
-      if (job.kind==='grade' && job.target.startsWith('sheet-grade:')) {
-        const {workerCrop}=await import('./sheet-grading.mjs');
-        const bytes=await workerCrop(db,files,job,route[4]);
+      if(isPaper(job)){
+        await checkPaper(db,job,workerMode);
+        const bytes=job.kind==='sheet-vision'&&job.payload.type==='signature'
+          ?await (await import('./sheet-vision.mjs')).nameCrop(files,await db.get(job.target),job)
+          :await (await import('./sheet-grading.mjs')).workerCrop(db,files,job,route[4]);
         res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':bytes.length,
           'Cache-Control':'private, no-store','X-File-Name':'answer.jpg'}).end(bytes);
         return true;
@@ -162,9 +177,14 @@ export async function workerRoutes({
           "任务已过期",
           409,
         );
-        if(job.target.startsWith('sheet-grade:'))assert(job.kind==='grade'&&b.protocolVersion===3,'需要逐点评分协议',409);
+        if(isPaper(job)){
+          await checkPaper(db,job,workerMode,c);
+          if(job.kind==='grade')assert(b.protocolVersion===3,'需要逐点评分协议',409);
+        }
         let result;
-        if (job.kind === "parse")
+        if(job.kind==='sheet-vision'){
+          result=(await import('./sheet-vision.mjs')).visionResult(job.payload,b);
+        }else if (job.kind === "parse")
           result = { questions: rubric(b.questions) };
         else if (job.kind === "grade")
           result = [2,3].includes(b.protocolVersion) ? automaticGrade(b, job.payload.rubric) : grade(b, job.payload.rubric);
@@ -177,7 +197,7 @@ export async function workerRoutes({
         const target = await db.get(job.target, c);
         // Sheet jobs are teacher-private drafts, even if an unrelated submission
         // handler changes its publication policy.
-        if (!job.target.startsWith('sheet-grade:') && target?.jobId === job.id) {
+        if (job.kind!=='sheet-vision'&&!job.target.startsWith('sheet-grade:') && target?.jobId === job.id) {
           if (job.kind === "parse") {
             target.draftRubric = result.questions;
             target.status = "answer_review";
@@ -208,7 +228,7 @@ export async function workerRoutes({
       await db.tx(async (c) => {
         const r = await c.query(
           `UPDATE ${db.jobs} SET status=CASE WHEN attempts>=3 THEN 'failed' ELSE 'queued' END,error=$3,lease=NULL,lease_until=now()+interval '30 seconds',finished=CASE WHEN attempts>=3 THEN now() ELSE NULL END WHERE id=$1 AND lease=$2 AND status='running' AND lease_until>now() RETURNING status`,
-          [job.id, job.lease, text(b.error, 300) || "本地处理失败"],
+          [job.id, job.lease, job.kind==='sheet-vision'?'识别失败，请核对服务后重试':text(b.error, 300) || "本地处理失败"],
         );
         assert(r.rowCount, "任务已过期", 409);
         const target = await db.get(job.target, c);

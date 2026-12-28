@@ -61,6 +61,7 @@ function checkReview(b,p,input,members){
   if(approve){
     assert(index&&person&&validCorners(p.corners)&&p.state!=='foreign'&&!p.unmatchedTag,'请先核对卷号、学生及四角');
     assert(p.state==='read'||input.manual===true,'请人工核对原卷号与页码');
+    assert(p.alignment!=='check'||input.manual===true,'请核对题区位置或手动定位');
     assert(!b.pages.some(other=>other!==p&&other.approved&&other.student===person&&other.page===index),
       '这名学生的该页已核对，请先撤销原页确认',409);
   }
@@ -89,6 +90,17 @@ async function printNames(spec,people){
 }
 
 let printing=0;
+function retryable(p){
+  return !p.approved&&!p.publishedAt&&!p.student&&!p.nameTask&&!p.person&&!p.unmatchedTag&&
+    (p.state!=='foreign'||!p.detected)&&!p.checkedAt&&!p.manualReview&&!Object.keys(p.adjust||{}).length&&
+    (p.revision===1||p.rechecked)&&(p.state!=='read'||!p.alignment&&!p.readerVersion||p.alignment==='check');
+}
+async function cancelNames(db,c,b,pages){
+  const ids=pages.map(p=>p.nameTask).filter(Boolean);
+  if(ids.length)await c.query('DELETE FROM '+db.jobs+' WHERE id=ANY($1::text[]) AND target=$2',[ids,b.id]);
+  for(const p of pages)delete p.nameTask;
+}
+
 export async function scanRoutes({db,files,user,req,res,route,method,respond,body,rate,canTeach,availableClasses,availableStudents}){
   requireTeacher(user);
   assert(!isDemo(user),'体验账号不开放真实答题纸收取',403);
@@ -147,13 +159,63 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
     const people=batch.people.flatMap(({id,n})=>{
       const s=students.get(id);return s?[{id,n,name:s.name,username:s.username}]:[];
     });
-    return respond({batch:{...batch,people}});
+    const {addHints,engineFor,canIdentify}=await import('./sheet-vision.mjs');
+    const vision=batch.registered?await engineFor(db):null;
+    await addHints(db,batch,people);
+    const pages=batch.pages.map(p=>({...p,retryable:retryable(p),canIdentify:batch.registered&&canIdentify(p)}));
+    return respond({batch:{...batch,people,pages,vision}});
+  }
+  if(action==='names'&&!pageId&&method==='GET'){
+    const roster=await members(batch.classId);
+    const {addHints}=await import('./sheet-vision.mjs');
+    await addHints(db,batch,batch.people.flatMap(p=>roster.has(p.id)?[roster.get(p.id)]:[]));
+    const pages=batch.pages.filter(p=>p.nameTask).map(({id,revision,nameStatus,nameHint})=>({id,revision,nameStatus,nameHint}));
+    return respond({version:batch.version,pages});
+  }
+  if(action==='names'&&!pageId&&method==='POST'){
+    rate(req,'scan-names',20,owner);
+    const input=await body(req,2048);
+    const {engineFor,canIdentify,visionPayload,addHints}=await import('./sheet-vision.mjs');
+    assert(batch.registered&&input.consent===true,'请先确认姓名栏识别范围');
+    const students=await members(batch.classId);
+    const people=batch.people.flatMap(p=>students.has(p.id)?[students.get(p.id)]:[]);
+    assert(people.length,'名单已变化',409);
+    const engine=await engineFor(db);
+    assert(engine&&engine.key===input.engine,'识别服务已变化，请重新确认',409);
+    await addHints(db,batch,people);
+    const ids=new Set(batch.pages.filter(p=>canIdentify(p)&&(!p.nameTask||p.nameStatus==='failed')).slice(0,50).map(p=>p.id));
+    if(!ids.size)return respond({queued:0,version:batch.version});
+    return respond(await update(async(b,c)=>{
+      assert(b.version===input.version&&b.version===batch.version,'收卷有更新，请刷新后重试',409);
+      const pages=b.pages.filter(p=>ids.has(p.id)&&canIdentify(p));
+      await cancelNames(db,c,b,pages);
+      for(const p of pages)p.nameTask=await db.enqueue('sheet-vision',b.id,visionPayload(engine,'signature',1),c);
+      return {queued:pages.length};
+    }));
+  }
+  if(action==='recheck'&&method==='POST'){
+    rate(req,'scan-recheck',500,owner);
+    const input=await body(req,2048);
+    const page=batch.pages.find(p=>p.id===pageId);
+    assert(page&&page.revision===input.revision&&retryable(page),'本页已有核对记录或识别结果，请刷新',409);
+    const bytes=Buffer.from(await(await files.read({id:page.id})).transformToByteArray());
+    assert(hash(bytes)===page.digest,'扫描件校验失败',409);
+    const hit=await (await import('./scan-recognition.mjs')).analyzeScan(bytes,batch);
+    if(hit.state!=='read'||hit.unmatchedTag||page.index&&page.index!==hit.index||
+       page.state==='read'&&hit.alignment!=='grid')return respond({changed:false});
+    return respond(await update(b=>{
+      const p=b.pages.find(p=>p.id===pageId);
+      assert(p&&p.revision===input.revision&&retryable(p),'页面已变化，请刷新',409);
+      Object.assign(p,hit,{page:hit.index,student:hit.person||'',rechecked:true,readerVersion:2,revision:p.revision+1});
+      return {changed:true};
+    }));
   }
   if(!action&&method==='DELETE'){
     const input=await body(req);
     await db.tx(async c=>{
       const b=await read(c);assert(b.version===batch.version&&b.version===input.version,'批次已更新，请刷新后再删除',409);
       assert(!b.assignmentId,'已发布成绩的收卷批次需保留',409);
+      await cancelNames(db,c,b,b.pages);
       if(b.hasGrades)await (await import('./sheet-grading.mjs')).purgeGrades(db,c,b);
       await db.remove(meta(b).id,c);await db.remove(bid,c);
     },bid);
@@ -188,7 +250,7 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
     if(result.blank)return respond({blank:true});
     const guess=batch.people.find(p=>encodeURIComponent(p.id)===req.headers?.['x-sheet-candidate'])?.id;
     const candidate=!result.person&&!result.unmatchedTag&&batch.people.some(p=>p.id===guess)?guess:'';
-    const page={id:'sheet-page-'+id(),digest,...result,page:result.index||0,student:result.person||candidate,candidate,adjust:{},approved:false,revision:1};
+    const page={id:'sheet-page-'+id(),digest,readerVersion:2,...result,page:result.index||0,student:result.person||candidate,candidate,adjust:{},approved:false,revision:1};
     await files.saveScan(page.id,bytes);
     let value;
     try{
@@ -230,15 +292,17 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
       assert(input.batchVersion===b.version,'批阅记录已变，请重新打开批次',409);
       await (await import('./sheet-grading.mjs')).purgeGrades(db,c,b,p.student);
     }
+    await cancelNames(db,c,b,[p]);
     if(method==='DELETE'){b.pages.splice(b.pages.indexOf(p),1);return {deleted:true};}
     if(result){
       assert(!p.unmatchedTag||result.person,'名单码与当前批次不一致');
       assert(!p.person||result.person===p.person,'重新定位后专属码变化，请重新标记');
       assert(p.state!=='read'||result.index===p.index,'重新定位后识别码丢失，请重新标记');
       assert(p.state!=='foreign'||result.state==='read','请移除错卷或重新准确定位');
+      delete p.alignment;
       Object.assign(p,result,{page:result.index||0,student:result.person||p.candidate||'',adjust:{},approved:false,checkedAt:null});
     }else checkReview(b,p,input,eligible);
-    p.revision++;
+    p.manualReview=true;p.revision++;
     return {page:p};
   });
   if(value.deleted)await files.removeScan(row.id);

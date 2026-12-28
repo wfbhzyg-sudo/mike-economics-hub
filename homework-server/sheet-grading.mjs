@@ -4,7 +4,8 @@ import {assert,boundedText} from './validation.mjs';
 import {automaticGradeReady,libraryOptions,dualKey} from '../homework/library-grading.js';
 import {validateSelection} from './library-model.mjs';
 import {confirmedSlices} from './sheet-scans.mjs';
-import {scanPixels,readMarks,answerCrop,hasWriting} from './sheet-reader.mjs';
+import {scanPixels,readMarks,answerCrop,hasWriting,inkCandidates} from './sheet-reader.mjs';
+import {visionEngine,visionPayload,marksCrop} from './sheet-vision.mjs';
 
 const recordId=(batch,student)=>'sheet-grade:'+hash(JSON.stringify([batch.id,student]));
 const stamp=slices=>hash(JSON.stringify(slices.map(s=>[s.source,s.revision,s.ref,s.number])));
@@ -13,7 +14,7 @@ const total=values=>values.includes(null)?null:Math.round(values.reduce((a,b)=>a
 const jobIds=records=>records.flatMap(r=>r.items.flatMap(q=>q.task?[q.task]:[]));
 
 async function tasks(db,records,c){
-  const ids=jobIds(records);
+  const ids=[...new Set(jobIds(records))];
   if(!ids.length)return new Map();
   const {rows}=await (c||db).query('SELECT id,target,status,result FROM '+db.jobs+' WHERE id=ANY($1::text[])',[ids]);
   return new Map(rows.map(j=>[j.id,j]));
@@ -36,6 +37,15 @@ export async function workerCrop(db,files,job,file){
   assert(batch&&item&&batch.owner===record.owner,'批阅已取消',409);
   const slices=confirmedSlices(batch,record.student);
   check(record.source===stamp(slices));
+  if(job.kind==='sheet-vision'){
+    const rows=record.items.filter(q=>q.task===job.id).sort((a,b)=>a.visionRow-b.visionRow);
+    check(rows.length===job.payload.count&&job.payload.files[0]===file);
+    return marksCrop(files,batch,rows.map((q,i)=>{
+      const slice=slices.find(s=>s.number===q.number&&s.ref===q.ref);
+      check(q.type==='choice'&&q.visionRow===i&&slice);
+      return slice;
+    }));
+  }
   const section=slices.filter(s=>s.number===item.number&&s.ref===item.ref)[job.payload.files.indexOf(file)];
   assert(section&&item.type==='short','题目不匹配',403);
   return answerCrop(files,batch,section);
@@ -65,7 +75,7 @@ async function standards(db,user,canTeach,spec){
     if(type==='choice'){
       if(libraryOptions(q).join('')!==r.labels.join('')||(q.multiSelect?2:1)!==r.count)
         return {...base,reason:'选项版本不一致'};
-      return {...base,key:q.multiSelect?dualKey(q):[q.answer]};
+      return {...base,labels:r.labels,count:r.count,key:q.multiSelect?dualKey(q):[q.answer]};
     }
     if(q.scoringPoints.some(p=>p.maxPoints!==Math.round(p.maxPoints*100)/100))
       return {...base,reason:'评分点精度超过两位小数，请人工按题评分'};
@@ -77,8 +87,8 @@ async function standards(db,user,canTeach,spec){
 async function prepare({db,files,batch,student,slices,user,canTeach,spec}){
   const items=await standards(db,user,canTeach,spec);
   const [settings,device]=await Promise.all([db.get('model-settings'),db.get('device')]);
-  const enabled=device&&!device.revoked&&settings&&(settings.provider==='ollama'||settings.cloudConsent&&settings.apiKeyEncrypted);
-  const queued=[];
+  const queued=[],engine=visionEngine(settings,device);
+  let group,source;
   let page,sample;
   // The answer sheet groups choices before written responses even when the
   // question book alternates. Decode in sheet order, keep scores in book order.
@@ -97,12 +107,26 @@ async function prepare({db,files,batch,student,slices,user,canTeach,spec}){
       item.marked=marks.marked;item.uncertain=marks.uncertain;
       item.reason||=marks.reason;
       if(!item.reason)item.score=item.key.join('')===marks.marked.slice().sort().join('')?item.max:0;
+      else if(item.key&&item.count===1&&marks.marked.length<=1){
+        const ink=inkCandidates(sample,part);
+        if(ink.length===1&&[...marks.marked,...marks.uncertain].every(v=>v===ink[0])){
+          item.ink=ink[0];
+          const page=batch.pages.find(p=>p.id===part.source);
+          item.gridVerified=page?.state==='read'&&page.alignment==='grid'&&!Object.keys(page.adjust||{}).length;
+          if(engine){
+            if(!group||source!==part.source||group.length===6){
+              source=part.source;group=[];queued.push([group]);
+            }
+            item.visionRow=group.length;group.push(item);
+          }else item.reason='笔迹待核对 · 批改引擎未启用';
+        }
+      }
     }else if(item.points){
       const qid=String(item.number);
       const rubric={id:qid,type:'short',maxPoints:item.max,prompt:item.prompt,answer:item.answer,
         criteria:item.criteria,scoringPoints:item.points};
       delete item.prompt;
-      if(!enabled){item.reason='批改引擎未启用';continue;}
+      if(!engine){item.reason='批改引擎未启用';continue;}
       let writing=false;
       for(const s of parts){
         if(page!==s.source){sample=await scanPixels(files,batch,s);page=s.source;}
@@ -110,9 +134,10 @@ async function prepare({db,files,batch,student,slices,user,canTeach,spec}){
       }
       if(!writing){item.reason='空白或笔迹过少';continue;}
       const ids=parts.map(()=>'answer-'+id());
-      queued.push([item,{rubric:[rubric],files:ids,responses:{[qid]:{text:'',files:ids}}}]);
+      queued.push([item,{engine:engine.key,rubric:[rubric],files:ids,responses:{[qid]:{text:'',files:ids}}}]);
     }
   }
+  for(const pair of queued)if(Array.isArray(pair[0]))pair.push(visionPayload(engine,'marks',pair[0].length));
   return {record:{id:recordId(batch,student),batch:batch.id,owner:user.id,student,source:stamp(slices),
     items,revision:id(),createdAt:now()},queued};
 }
@@ -120,12 +145,22 @@ async function prepare({db,files,batch,student,slices,user,canTeach,spec}){
 function view(record,jobs){
   let running=0,held=0,failed=0;
   const items=record.items.map((item,i)=>{
-    const {task,ref,unit,...q}=item;
+    const {task,ref,unit,visionRow,ink,gridVerified,...q}=item;
     if(task){
       const job=jobs.get(task);
       const result=job?.target===record.id&&job.status==='complete'&&job.result?.questions?.[0];
       if(job?.target===record.id&&['running','queued'].includes(job.status)){
         q.reason=job.status==='running'?'正在批阅':'排队中';running++;
+      }else if(q.type==='choice'&&job?.target===record.id&&job.status==='complete'&&job.result?.rows){
+        const selected=job.result.rows[visionRow];
+        if(selected&&selected===ink&&q.labels.includes(selected)){
+          q.aiChoice=selected;q.aiScore=selected===q.key[0]?q.max:0;
+          q.reason='AI 与笔迹一致，请核对';
+          if(gridVerified&&!record.review){
+            q.selection=selected;q.score=q.aiScore;q.aiPrefill=true;
+            q.reason='AI 和笔迹识别一致，已预填 '+q.aiScore+' 分';
+          }
+        }else q.reason='AI 未能确认笔迹，请核对';
       }else if(!result){q.reason='模型任务失败';failed++;}
       else if(result.id!==String(q.number)||result.needsReview||!Number.isFinite(result.score)||
         job.result.needsReview||job.result.questions.length!==1||!Array.isArray(result.pointResults)||
@@ -138,9 +173,10 @@ function view(record,jobs){
         }else q.reason='评分点与总分不一致';
       }
     }
-    if(q.reason==='批改引擎未启用')failed++;
-    if(!Number.isFinite(q.score))held++;
+    if(q.reason?.includes('批改引擎未启用'))failed++;
+    if(record.review?.[i]?.selection!==undefined)q.selection=record.review[i].selection;
     const scores=record.review?.[i]?.scores??q.suggestion??(q.points?q.points.map(()=>null):[q.score??null]);
+    if(scores.includes(null))held++;
     return {...q,scores,note:record.review?.[i]?.note||'',feedback:record.review?.[i]?.feedback||''};
   });
   const sum=total(items.map(q=>total(q.scores)));
@@ -154,7 +190,15 @@ export function reviewScores(items,rows,complete){
     assert(r?.number===q.number&&Array.isArray(r.scores)&&r.scores.length===limits.length&&
       r.scores.every((v,k)=>v===null?!complete:Number.isFinite(v)&&v>=0&&v<=limits[k]&&Math.abs(v*100-Math.round(v*100))<1e-6),
       '请核对第 '+q.number+' 题的得分和满分');
-    return {number:q.number,scores:r.scores,note:boundedText(r.note||'',500,'复核备注'),feedback:boundedText(r.feedback||'',500,'学生反馈')};
+    const response={};
+    if(r.selection!==undefined){
+      const choice=r.selection;
+      assert(q.type==='choice'&&q.labels&&typeof choice==='string'&&
+        (choice===''||(choice.length===q.count||!complete&&choice.length<q.count&&r.scores[0]===null)&&new Set(choice).size===choice.length&&[...choice].every(c=>q.labels.includes(c))),
+        '请核对第 '+q.number+' 题的作答选项');
+      response.selection=[...choice].sort().join('');
+    }
+    return {...response,number:q.number,scores:r.scores,note:boundedText(r.note||'',500,'复核备注'),feedback:boundedText(r.feedback||'',500,'学生反馈')};
   });
 }
 
@@ -211,7 +255,7 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
   }
   if(record)check(record.source===stamp(slices));
   const sourcePages=[...new Set(slices.map(s=>s.source+':'+s.revision))];
-  const reply=async r=>respond({...view(r,await tasks(db,[r])),sourcePages});
+  const reply=async (r,batchVersion)=>respond({batchVersion,...view(r,await tasks(db,[r])),sourcePages});
   if(method==='GET'){assert(record,'尚未开始批阅',404);return reply(record);}
   rate(req,'sheet-grade',180,user.id);
   const input=await body(req,512000);
@@ -226,7 +270,7 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
     if(record&&!input.retry)return reply(record);
     if(record)check(!record.final&&record.revision===input.retry);
     const {record:next,queued}=await prepare({db,files,user,canTeach,batch,student,slices,spec:layout.spec});
-    await db.tx(async c=>{
+    const batchVersion=await db.tx(async c=>{
       const b=await verify(c);
       b.hasGrades=true;b.version++;await db.put('sheet-batch',b,c);
       if(record){
@@ -234,10 +278,16 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
         check(!old.running&&!record.review&&old.failed);
         await purgeGrades(db,c,batch,student);
       }
-      for(const [item,payload] of queued)item.task=await db.enqueue('grade',key,payload,c);
+      for(const [item,payload] of queued){
+        if(Array.isArray(item)){
+          const task=await db.enqueue('sheet-vision',key,payload,c);
+          for(const q of item)q.task=task;
+        }else item.task=await db.enqueue('grade',key,payload,c);
+      }
       await db.put('sheet-grade',next,c);
+      return b.version;
     },batch.id);
-    return reply(next);
+    return reply(next,batchVersion);
   }
   assert(method==='PATCH'&&record,'未找到批阅记录',404);
   assert(!record.publication,'成绩已发布，请从作业批阅中复核',409);

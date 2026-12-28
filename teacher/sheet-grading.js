@@ -84,14 +84,45 @@ export async function gradeDesk({body,batch,published,request,run,tell,safeLeave
       cache={id:row.id,canvas};return canvas;
     }finally{URL.revokeObjectURL(url);}
   }
+  function choiceFields(q,readonly){
+    if(!q.labels)return '';
+    const selected=q.selection??(q.score!=null?q.marked.join(''):null);
+    const disabled=readonly?'disabled':'';
+    const button=(v,label)=>`<button type="button" data-choice="${v}" aria-pressed="${v?!!selected?.includes(v):selected===''}" ${disabled}>${h(label)}</button>`;
+    return `<div class="sg-choice" role="group" aria-label="核对学生作答">
+      ${q.aiChoice&&!readonly&&q.selection===undefined?`<button class="sr-primary" data-adopt>采用 AI 建议 · ${h(q.aiChoice)}（${q.aiScore} 分）</button>`:''}
+      <span>学生作答${q.count===2?' · 选两项':''}</span><div>${q.labels.map(v=>button(v,v)).join('')}${button('','未答')}</div>
+    </div>`;
+  }
+  function selectChoice(value,adopt){
+    if(!record||record.final||record.running)return;
+    const q=record.items[index];
+    if(!q.labels)return;
+    if(adopt)value=q.aiChoice;
+    if(value&&q.count===2){
+      const prior=q.selection??(q.score!=null?q.marked.join(''):'');
+      value=prior.includes(value)?prior.replace(value,''):prior.length>=2?value:[...prior,value].sort().join('');
+      if(!value)value=undefined;
+    }
+    q.selection=value;q.aiPrefill=false;
+    q.scores[0]=value===''?0:value?.length!==q.count?null:value===q.key.slice().sort().join('')?q.max:0;
+    $('[data-point]').value=q.scores[0]??'';
+    $('.sg-choice').outerHTML=choiceFields(q,false);
+    $('.sg-fields strong').textContent=value===undefined||q.scores[0]===null?'请补齐选项':'已核对作答 · '+(value||'未答');
+    setDirty(true);updateTotal();
+  }
+
   async function show(){
     const q=record.items[index],v=++epoch;
     const readonly=record.final||record.running;
     const points=q.points||[{criterion:'本题得分',maxPoints:q.max}];
-    const options=q.type==='choice'?`<p>填涂 <b>${q.marked.join('、')||'未识别'}</b>　${q.uncertain.length?'存疑 '+q.uncertain.join('、')+'　':''}答案 <b>${q.key?.join('、')||'待核对'}</b></p>`:'';
+    const evidence=q.aiChoice?'AI 识别 '+q.aiChoice:q.marked?.length?'填涂 '+q.marked.join('、'):q.uncertain?.length?'疑似 '+q.uncertain.join('、'):'';
+    const options=q.type==='choice'?'<p>'+(evidence?h(evidence)+'　':'')+'参考答案 <b>'+h(q.key?.join('、')||'待核对')+'</b></p>':'';
+    const status=q.selection!==undefined&&!q.aiPrefill?'已核对作答 · '+(q.selection||'未答'):q.reason;
     $('.sg-stage').innerHTML=`<div class="sg-proof" aria-label="作答切片">正在读取切片…</div>
       <div class="sg-fields"><h3>第 ${q.number} 题 · ${q.max} 分</h3>${options}
-      <strong class="${q.reason?'sg-warn':''}">${q.reason||(q.type==='choice'?'识别得分 ':'AI 建议 ')+q.score+' 分'}</strong>
+      <strong class="${q.reason&&q.selection===undefined?'sg-warn':''}">${status||(q.type==='choice'?'识别得分 ':'AI 建议 ')+q.score+' 分'}</strong>
+      ${choiceFields(q,readonly)}
       ${q.criteria?`<details><summary>评分标准与参考答案</summary><p>${h(q.criteria)}</p>${q.answer!==q.criteria?`<p>${h(q.answer)}</p>`:''}</details>`:''}
       ${points.map((p,i)=>`<label><span>${h(p.criterion)}${q.suggestion?`<small>建议 ${q.suggestion[i]} 分</small>`:''}</span>
         <input data-point="${i}" aria-label="评分点 ${i+1} 得分" type="number" inputmode="decimal" min="0" max="${p.maxPoints}" step="0.01" value="${q.scores[i]??''}" ${readonly?'disabled':''}> / ${p.maxPoints}</label>`).join('')}
@@ -142,7 +173,9 @@ export async function gradeDesk({body,batch,published,request,run,tell,safeLeave
     const opt=$('.sg-pick').options[index];
     opt.textContent=caption(record.items[index]);
     const btn=$('[data-missing]');
-    btn.disabled=!values.includes(null);btn.textContent='待填 '+values.filter(x=>x===null).length;
+    const missing=values.filter(x=>x===null).length;
+    btn.disabled=!missing;btn.textContent='待填 '+missing;
+    $('footer strong').textContent=result({...record,held:missing});
   }
   const caption=q=>'第 '+q.number+' 题 · '+(total(q)??'待填')+' / '+q.max;
   async function detail(data,first=false){
@@ -188,6 +221,7 @@ export async function gradeDesk({body,batch,published,request,run,tell,safeLeave
     const btn=e.target.closest('button');if(!btn)return;
     const a=btn.dataset;
     run(async()=>{
+      if('choice'in a||'adopt'in a)return selectChoice(a.choice,'adopt'in a);
       if('back'in a)return back();
       if('reloadList'in a||'list'in a)return refresh();
       if('publishAll'in a)return issue(reviewed);
@@ -213,7 +247,7 @@ export async function gradeDesk({body,batch,published,request,run,tell,safeLeave
       if(!valid())return;
       const action='manualGrade'in a?'manual':'confirm'in a?'confirm':'reopen'in a?'reopen':'save';
       if(action==='manual'&&!await confirmAction('停止这份卷尚未完成的模型任务？已完成的评分会保留。',{confirmLabel:'转人工'}))return;
-      const items=record.items.map(({number,scores,note,feedback})=>({number,scores,note,feedback}));
+      const items=record.items.map(({number,scores,note,feedback,selection})=>({number,scores,note,feedback,selection}));
       if(action==='confirm'){
         const missing=items.findIndex(q=>q.scores.includes(null));
         if(missing>=0){await move(missing);tell('请补齐第 '+(missing+1)+' 题的得分');return;}

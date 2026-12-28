@@ -32,12 +32,19 @@ export async function importMap(file){
 }
 
 // One image in flight per batch. No file names or untouched PDF attachments leave the browser.
-export async function readSheets(file,signal,consume){
+export async function readSheets(file,signal,consume,expected){
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
   try{
     if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){
       await withPDF(file,async pdf=>{
         if(pdf.numPages>500)throw Error('单份最多 500 页，请分批处理');
+        let single=pdf.numPages<=expected;
+        // A printer-added duplex spacer is not a second student's page.
+        if(!single&&expected%2===1&&pdf.numPages===expected+1){
+          const last=await pdf.getPage(pdf.numPages);
+          const label=(await last.getTextContent().catch(()=>null))?.items.map(t=>t.str).join('').replace(/\s+/g,'');
+          single=['双面打印留白页，请勿作答','Intentionallyblank/Duplexprinting'].includes(label);
+        }
         for(let i=1;i<=pdf.numPages;i++){
           signal.throwIfAborted();
           const page=await pdf.getPage(i),size=page.getViewport({scale:1});
@@ -45,7 +52,7 @@ export async function readSheets(file,signal,consume){
           canvas.width=Math.round(viewport.width);canvas.height=Math.round(viewport.height);
           await page.render({viewport,canvasContext:ctx}).promise;
           page.cleanup();
-          await consume(await jpg(canvas),i,pdf.numPages);
+          await consume(await jpg(canvas),i,pdf.numPages,single&&i<=expected);
         }
       });
     }else{
@@ -57,7 +64,7 @@ export async function readSheets(file,signal,consume){
         canvas.width=Math.round(img.naturalWidth*k);canvas.height=Math.round(img.naturalHeight*k);
         ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
         ctx.drawImage(img,0,0,canvas.width,canvas.height);
-        await consume(await jpg(canvas),1,1);
+        await consume(await jpg(canvas),1,1,true);
       }finally{URL.revokeObjectURL(url);}
     }
   }finally{canvas.width=1;}
