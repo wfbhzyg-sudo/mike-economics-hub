@@ -68,5 +68,41 @@ for (const mobile of [false, true]) {
     }
     assert.equal(cssRequests, 2, 'Moving a ready launcher must not request its stylesheet again');
     console.log('PASS', mobile ? 'mobile WebKit' : 'desktop Chromium', 'first-load recovery and repeated dialog moves');
+    // The saved position may arrive before the exam gate permits layout.
+    // Delay policy resolution until the launcher is styled but display:none.
+    const gate = await browser.newPage(mobile ? devices['iPhone 13'] : {viewport:{width:1440,height:900}});
+    await gate.addInitScript(() => { window.EventSource = undefined; });
+    const allow = Promise.withResolvers();
+    await gate.route('**/*', async route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/') return route.fulfill({contentType:'text/html',body:pageHtml});
+      if (path === '/companion.css') return route.fulfill({contentType:'text/css',body:css});
+      if (path === '/companion.js' || path === '/assets/notebook/viewport.js') {
+        return route.fulfill({contentType:'text/javascript',body:await source(path.slice(1))});
+      }
+      if (path === '/api/homework/companion/position') {
+        return route.fulfill({json:{profile:{student:true,equipped:0},position:{x:0.99,y:0.98}}});
+      }
+      if (path === '/api/homework/companion/exam-policy') {
+        await allow.promise;
+        return route.fulfill({json:{student:true,scopes:[]}});
+      }
+      return route.fulfill({status:404,body:''});
+    });
+    gate.setDefaultTimeout(5000);
+    await gate.goto('http://companion.test/');
+    const trigger = gate.locator('#mike-companion .mike-launcher');
+    await gate.waitForSelector('html[data-mock-closed]',{state:'attached'});
+    await gate.waitForFunction(() => !document.querySelector('#mike-companion').style.visibility);
+    assert.equal(await trigger.isVisible(),false);
+    allow.resolve();
+    await trigger.waitFor();
+    const bounds = await trigger.boundingBox();
+    const size = gate.viewportSize();
+    assert(bounds.x > size.width/2 && bounds.y > size.height/2);
+    assert(bounds.x + bounds.width <= size.width && bounds.y + bounds.height <= size.height);
+    await trigger.click({timeout:2000});
+    await gate.locator('#mike-companion .mike-chat').waitFor();
+    console.log('PASS', mobile ? 'mobile WebKit' : 'desktop Chromium', 'restored launcher stays reachable after exam policy');
   } finally { await browser.close(); }
 }

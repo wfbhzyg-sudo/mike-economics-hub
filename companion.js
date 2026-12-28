@@ -916,7 +916,7 @@ installViewportGuard();
 function resize(){
   const {room,offsetTop,virtualKeyboardOpen:kbOpen}=measureSafeViewport();
   host.toggleAttribute('data-keyboard',kbOpen);
-  if(position&&Number.isFinite(position.x)&&Number.isFinite(position.y)&&!launcher.hidden){
+  if(!examBlocked&&position&&Number.isFinite(position.x)&&Number.isFinite(position.y)&&!launcher.hidden){
     launcher.style.right=launcher.style.bottom='auto';
     launcher.style.left=Math.max(4,Math.min(innerWidth-launcher.offsetWidth-4,position.x*(innerWidth-launcher.offsetWidth)))+'px';
     launcher.style.top=Math.max(4,Math.min(innerHeight-launcher.offsetHeight-4,position.y*(innerHeight-launcher.offsetHeight)))+'px';
@@ -1002,13 +1002,18 @@ document.head.append(policyStyle);
 // Keep the facade standalone so the Bookself and EconQuest origins can use it.
 window.mikeExam=createExamMonitor(scopes=>{
   const blocked=scopes===null?Boolean(profile?.student||document.querySelector('.sp-run')):scopes.length>0;
+  const wasBlocked=examBlocked;
   examBlocked=blocked;
   document.documentElement.toggleAttribute('data-mock-closed',blocked);
   if(blocked&&scopes){
     controller?.abort();++connectionId;log.replaceChildren();sentPictures.clear();
     if(!panel.hidden)void close();
     host.hidePopover?.();
-  }else if(!blocked)syncLayer();
+  }else if(!blocked){
+    syncLayer();
+    // The exam gate gives a hidden launcher zero size until the policy resolves.
+    if(wasBlocked&&position&&!drag)resize();
+  }
 });
 if(document.documentElement.hasAttribute('data-exam-monitor'))window.mikeExam.monitorExam();
 window.addEventListener('focus',()=>{if(profile)void refreshOutfit();});
