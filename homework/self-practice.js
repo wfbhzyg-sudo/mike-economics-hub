@@ -1,3 +1,4 @@
+import {mockPolicy,frequentExits} from './exam-visibility.js';
 import {subjectTag} from './assignment-card-template.js';
 import {submissionReceived} from './mistake-data.js';
 import {choiceControls,draftTimer} from './answer-controls.js';
@@ -130,7 +131,7 @@ export function createSelfPracticeUI(ctx) {
 
     main.innerHTML = `<section class="paper sp-create" data-page="create">
   <header class="sp-create-head">
-    <div><h1>自主模考</h1><p class="sp-sub">模考不计入班级成绩 · 全程锁屏监考（禁学习重点与 AI 助手，累计切屏 3 次自动交卷）。</p></div>
+    <div><h1>自主模考</h1><p class="sp-sub">模考不计入班级成绩 · 闭卷期间暂停学习重点与 AI 助手，累计切屏 3 次自动交卷。</p></div>
     ${subjectSwitcher(tabs,settings.course,{className:'sp-course',attribute:'course',label:'选择学科',tabs:true})}
   </header>
   <div class="v2-mock-tabs"><button data-view-mode="create" aria-pressed="true">快速组卷</button><button data-view-mode="recent" aria-pressed="false">历史记录</button></div>
@@ -149,7 +150,7 @@ export function createSelfPracticeUI(ctx) {
       <div class="sp-summary" data-summary aria-live="polite"></div>
       </div>
       <div class="sp-create-actions">
-        <p id="sp-rules" class="sp-proctor-note">闭卷锁屏，暂停 AI 和本章重点。切屏 3 次强制交卷。</p>
+        <p id="sp-rules" class="sp-proctor-note">试卷连续隐藏 1.5 秒记 1 次，累计 3 次自动交卷。频繁短暂离开仅提醒。</p>
         <button type="button" class="sp-settings-trigger" data-open-settings aria-haspopup="dialog" title="调整题量与计时"><strong data-quick-summary></strong><span data-quick-timer></span></button>
         <button type="button" class="primary sp-start" data-start aria-describedby="sp-rules">开始模考</button>
       </div>
@@ -508,7 +509,45 @@ export function createSelfPracticeUI(ctx) {
     const expired=()=>paper.timerMode==='countdown'&&seconds()<=0;
     const views=readingPositions(LOCAL_KEY+state.user.id+':'+id+':reading',local?.views);
     const study=studyControls({api,toast,user:state.user,source:'mock',assignmentId:id});
-    const persistLocal=()=>writeJSON(LOCAL_KEY+id,{answers,excluded,flags:[...flags],index,revision,dirty,pendingEpisodes,savedAt:Date.now()});
+    // Observations are evidence only. Never include their length in strike
+    // totals, resend answers for them, or wait on them to finish submission.
+    const policy=mockPolicy();
+    let observations=Array.isArray(local?.observations)?local.observations.slice(-64):[];
+    let lastAlert=Number(local?.lastAlert)||0,observing=false,observationTimer;
+    const recent=new Map([...(paper.proctor?.brief||[]),...observations.filter(e=>e?.kind==='brief')].map(e=>[e.id,e]));
+    const persistLocal=()=>writeJSON(LOCAL_KEY+id,{answers,excluded,flags:[...flags],index,revision,dirty,pendingEpisodes,observations,lastAlert,savedAt:Date.now()});
+    const flushObservations=async()=>{
+      clearTimeout(observationTimer);
+      if(!current()||submitting||observing||pendingEpisodes.length||!observations.length)return;
+      const batch=observations.slice();
+      observing=true;
+      try{
+        await api('self-practice/attempts/'+encodeURIComponent(id)+'/observations',{
+          method:'POST',keepalive:true,body:{observations:batch}
+        });
+        if(!current()||submitting)return;
+        observations=observations.filter(e=>!batch.includes(e));
+        persistLocal();
+        if(observations.length)observationTimer=setTimeout(flushObservations,500);
+      }catch{/* Retry on reconnect, resume or the next event. */}
+      finally{observing=false;}
+    };
+    const observe=event=>{
+      if(!current()||submitting)return false;
+      observations=[...observations,event].slice(-64);
+      let alert=false;
+      if(event.kind==='brief'){
+        recent.set(event.id,event);
+        for(const [key,e] of recent)if(event.leftAt-e.leftAt>policy.windowMs)recent.delete(key);
+        if(event.leftAt-lastAlert>=policy.windowMs&&frequentExits([...recent.values()])){
+          alert=true;lastAlert=event.leftAt;
+        }
+      }
+      persistLocal();
+      clearTimeout(observationTimer);
+      observationTimer=setTimeout(flushObservations,alert||event.kind==='return'?0:1200);
+      return alert;
+    };
 
     let workspace=null;
     const setSave=text=>{if(current())workspace?.setSaveStatus(text);};
@@ -557,7 +596,7 @@ export function createSelfPracticeUI(ctx) {
       setSave(auto?'时间到，正在交卷…':'正在交卷…');
       try{
         await sync();if(!current()||savedRevConflict)return;
-        const receipt=await post(`self-practice/attempts/${encodeURIComponent(id)}/submit`,{revision,answers:{...answers},flags:[...flags]});
+        const receipt=await post(`self-practice/attempts/${encodeURIComponent(id)}/submit`,{revision,answers:{...answers},flags:[...flags],observations});
         submissionReceived();examChanged();
         if(!current())return;views.clear();if(!receipt.autoSubmitted||!dirty)removeLocal(LOCAL_KEY+id);clearInterval(timer);void exitExamFullscreen();go('self-practice/result/'+encodeURIComponent(id));
       }catch(error){
@@ -600,13 +639,13 @@ export function createSelfPracticeUI(ctx) {
       onRequestSubmit:()=>submitPaper(false),
       proctorConfig:{
         maxSwitches,
-        initialProctor:paper.proctor,
+        initialProctor:paper.proctor,serverOffset,observe,flushObservations,
         initialPendingEpisodes:pendingEpisodes,
         onPersistEpisodes:list=>{pendingEpisodes=[...list];persistLocal();},
-        sendStrike:({episodeId,reason,awayMs})=>api(`self-practice/attempts/${encodeURIComponent(id)}/proctor`,{
+        sendStrike:({episodeId,reason,awayMs,question,leftAt,complete})=>api(`self-practice/attempts/${encodeURIComponent(id)}/proctor`,{
           method:'POST',
           keepalive:true,
-          body:{episodeId,reason,awayMs,answers:{...answers},excluded:structuredClone(excluded),flags:[...flags],index},
+          body:{episodeId,reason,awayMs,question,leftAt,complete,observations,answers:{...answers},excluded:structuredClone(excluded),flags:[...flags],index},
         }),
         checkAlreadySubmitted:async()=>{
           const latest=await api(`self-practice/attempts/${encodeURIComponent(id)}`);
@@ -624,6 +663,7 @@ export function createSelfPracticeUI(ctx) {
     });
 
     if(frozen)workspace.setLocked(true);
+    if(observations.length)void flushObservations();
     workspace.retrySaveBtn.onclick=()=>sync();
     workspace.retrySubmitBtn.onclick=()=>submitPaper(expired());
     const tick=()=>{
@@ -646,6 +686,7 @@ export function createSelfPracticeUI(ctx) {
     window.addEventListener('online',online);
     window.addEventListener('beforeunload',unload);
     destroy=()=>{
+      clearTimeout(observationTimer);
       views.flush();
       window.removeEventListener('mike:exam-policy',checkPaper);
       window.removeEventListener('pagehide',views.flush);

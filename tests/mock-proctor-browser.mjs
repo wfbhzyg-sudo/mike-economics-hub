@@ -51,7 +51,7 @@ function createMemoryStore() {
         .filter((a) => a.status === 'active')
         .map((a) => ({course: a.course, topics: a.topicIds, personalPractice: !a.taskId}));
     },
-    async mockProgress(ids) {
+    async mockProgress(ids,{monitoring=false}={}) {
       return ids
         .map((id) => rows.get(id)?.data)
         .filter(Boolean)
@@ -67,6 +67,7 @@ function createMemoryStore() {
           autoSubmitted: Boolean(a.autoSubmitted),
           total: a.result?.total ?? null,
           topics: a.result?.topics ?? null,
+          ...(monitoring?{monitoring:a.proctor}:{}),
           switchCount: Number(a.proctor?.switchCount) || 0,
           forcedSubmit: Boolean(a.proctor?.forcedSubmit),
         }));
@@ -234,7 +235,7 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
 async function runBrowserFlow({engineName, browserType, launchOptions, viewport, hasTouch, isAssignedMock, clientTag, manual=false}) {
-  let attemptId;
+  let attemptId,taskId;
   if (isAssignedMock) {
     const publishRes = await fetch(`${origin}/api/homework/self-practice/tasks`, {
       method: 'POST',
@@ -253,7 +254,7 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
         dueAt: new Date(Date.now() + 1800_000).toISOString(),
       }),
     });
-    const {id: taskId} = await publishRes.json();
+    ({id:taskId}=await publishRes.json());
     const openRes = await fetch(`${origin}/api/homework/self-practice/tasks/${encodeURIComponent(taskId)}/open`, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
@@ -330,7 +331,7 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     assert.equal(surface.userSelect, 'none');
     assert.equal(surface.watermarkHasSvg, true);
     assert.equal(surface.exitLabel, '提前交卷');
-    assert.equal(surface.pillText, '锁屏监考 · 切屏 0/3');
+    assert.equal(surface.pillText, '监考 · 切屏 0/3');
     assert.equal(surface.lessonLinks, 0);
     assert.equal(surface.mikeButtons, 0);
     assert.ok(surface.scrollWidth <= surface.innerWidth + 1, `overflow ${surface.scrollWidth} > ${surface.innerWidth}`);
@@ -409,6 +410,18 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     assert.equal(requests.length,0);
 
     await reconnected();
+    for(let n=0;n<3;n++){
+      await visibility('hidden');
+      await page.waitForTimeout(500);
+      await visibility('visible');
+      await reconnected();
+    }
+    const warning=page.locator('dialog.sp-proctor-dialog[open]');
+    assert.match(await warning.innerText(),/不计入切屏次数/);
+    await warning.locator('[data-resume-lock]').click();
+    assert.equal(requests.length,0);
+    assert.equal(await page.locator('[data-proctor-pill]').getAttribute('data-strikes'),'0');
+    await page.waitForFunction(id=>JSON.parse(localStorage.getItem('sp:attempt:'+id)).observations.length===0,attemptId);
     // One continuous background interval can only generate one episode.
     await visibility('hidden');
     await visibility('hidden');
@@ -419,7 +432,9 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('dialog.sp-proctor-dialog[open]').count(), 1);
 
+    await page.waitForTimeout(610);
     await visibility('visible');
+    assert.match(await page.locator('[data-away-time]').textContent(),/本次离开 [2-9]/);
     await page.locator('[data-resume-lock]').click();
     await page.waitForFunction(() => !document.body.dataset.examVeiled);
     assert.equal(await page.locator('[data-proctor-pill]').getAttribute('data-strikes'), '1');
@@ -472,6 +487,33 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     assert.equal((await page.request.get(`${origin}/api/homework/companion`)).status(), 200);
     assert.equal((await page.request.get(`${origin}/api/homework/library/focus?unit=micro-unit-2&topic=2.1`)).status(), 200);
     assert.equal(new Set(requests.map(e=>e.episodeId)).size,3);
+    if(taskId){
+      const response=await page.request.get(origin+'/api/homework/self-practice/tasks/'+taskId,{headers:{'x-actor':'teacher'}});
+      const data=await response.json();
+      const record=data.students[0].records[0];
+      assert.equal(record.count,3);assert.equal(record.brief,3);assert.equal(record.frequent,true);
+      const strikes=record.timeline.filter(e=>e.type==='strike');
+      assert.ok(strikes[0].ms>=2000&&!strikes[0].partial);
+      assert.deepEqual(strikes.map(e=>e.question),[1,2,2]);
+      await page.addStyleTag({url:origin+'/homework/workspace.css'});
+      await page.addStyleTag({url:origin+'/homework/workspace-controls.css'});
+      await page.evaluate(async data=>{
+        const {mockTaskPage}=await import('/homework/mock-tasks.js');
+        await mockTaskPage({main:document.querySelector('main'),api:async()=>data,head:(_k,_t,_m,buttons)=>'<h1>模考</h1>'+buttons,
+          link:()=>'',h:String,state:{user:{role:'teacher'}}},data.task.id);
+      },data);
+      for(const size of [viewport,{width:viewport.height,height:viewport.width},{width:1440,height:900}]){
+        await page.setViewportSize(size);
+        const monitor=page.locator('[data-monitor]');
+        await monitor.click();
+        const dialog=page.locator('dialog.mock-monitor');
+        assert.equal(await dialog.locator('li').count(),6);
+        assert.equal(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.getBoundingClientRect().right<=innerWidth+1),true);
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+        await dialog.getByText('关闭',{exact:true}).click();
+        assert.equal(await monitor.evaluate(m=>document.activeElement===m),true);
+      }
+    }
     assert.deepEqual(pageErrors, []);
     console.log(`PASS [${engineName}] ${viewport.width}x${viewport.height} touch=${hasTouch} assigned=${isAssignedMock}`);
   } finally {

@@ -138,8 +138,11 @@ export function studentShell({main,dock,state,api,post,h,account,initialHome}){
       const back=header.querySelector('.compact-back');
       if(detail&&back)back.href=detail.back;
       applyShellState();
-      if(active&&!stop)stop=studentInvitations(live,state.user.id,()=>location.pathname+location.search+location.hash,'home');
-      if(!active){stop?.();stop=null;live.replaceChildren();delete live.dataset.rooms;}
+      // The answering workspace hides the home shell. In particular its live
+      // room listener must not restart on every exam visibility change.
+      const answering=(route==='self-practice'&&id==='attempt')||route==='mcq';
+      if(active&&!answering&&!stop)stop=studentInvitations(live,state.user.id,()=>location.pathname+location.search+location.hash,'home');
+      if(!active||answering){stop?.();stop=null;live.replaceChildren();delete live.dataset.rooms;}
       observer?.disconnect(); if(!active){select.disabled=false;select.onchange=null;return;}
       tools.querySelector('strong').textContent=detail?detail.label:page.label;
       subjects();
@@ -147,7 +150,7 @@ export function studentShell({main,dock,state,api,post,h,account,initialHome}){
         if(main.querySelector('[data-subject-switch],.mistake-course-name')!==group||group&&records.some(r=>group.contains(r.target)))subjects();
       });
       observer.observe(main,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-selected','aria-pressed']});
-      if(route!=='mistakes')void refresh(false);
+      if(!answering&&route!=='mistakes')void refresh(false);
     },
     destroy(){bodyWatch.disconnect();marker.replaceWith(account);++tick;stop?.();observer?.disconnect();events.abort();sheet?.close();tools.remove();home.remove();live.remove();code.remove();document.body.removeAttribute('data-student-v2');document.body.removeAttribute('data-v2-detail');document.body.removeAttribute('data-v2-task');delete state.openReceipt;}
   };

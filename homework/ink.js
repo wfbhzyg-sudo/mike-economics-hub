@@ -110,6 +110,9 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
      trigger.textContent=pct;
      trigger.dataset.fitActive=String(Math.abs(zoom-computeFitZoom())<0.015);
    }
+   for(const b of root.querySelectorAll('[data-quick-zoom]')){
+     b.disabled=conflict||(b.dataset.quickZoom==='in'?zoom>=MAX_ZOOM:zoom<=MIN_ZOOM);
+   }
    nbDesk?.refreshZoom?.();
  }
  function applyDeskSheetDimensions(nextZoom,{focalX,focalY,relX,relY,deferRaster=false}={}){
@@ -189,6 +192,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
    if(activePointerType==='touch')settleStroke();
  }
  function settleBeforeAction(){
+   resetContacts();
    settleStroke(activePointerType!=='touch');
  }
  function committedPages(){
@@ -548,10 +552,15 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  canvas.onpointerup=e=>{
    if(e.pointerId!==active)return;
    move(point(e));
+   const pen=activePointerType==='pen';
    settleStroke(true);
+   if(pen)resumeNavigation();
  };
  canvas.onpointercancel=canvas.onlostpointercapture=e=>{
-   if(e.pointerId===active)settleStroke();
+   if(e.pointerId===active){
+     if(activePointerType==='pen')resetContacts();
+     settleStroke();
+   }
  };
 
  // Anti-selection, stylus hover detection, and accidental chrome-touch guards (all cleaned up in destroy()).
@@ -620,27 +629,35 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
 
  // Two-finger pinch-to-zoom, two-finger pan, trackpad pinch, and zoom buttons for FRQ desk window
  const viewportCleanup=[];
- let safariGesture=null,localTouchCount=0;
+ let safariGesture=null,localTouchCount=0,resumeNavigation=()=>{},waitingTouches=null;
+ let pairEnded=false;
  function resetContacts(){
-   safariGesture=null;localTouchCount=0;
+   safariGesture=null;localTouchCount=0;waitingTouches=null;pairEnded=false;
    activeTouchPointers.clear();
    if(pinchState){pinchState=null;delete viewport.dataset.pinching;schedule();}
    blockedTouch=null;
  }
  if(viewport){
-   const startPinch=(midX,midY,dist,source,ids)=>{
+   const startPinch=(midX,midY,dist,source,ids,wide=null)=>{
      if(!desk||activePointerType==='pen'||pinchState)return;
      cancelActiveTouchStroke();
      nbDesk?.closePopover();
      const sr=sheet.getBoundingClientRect();
      const relX=sr.width>0?(midX-sr.left)/sr.width:0.5;
      const relY=sr.height>0?(midY-sr.top)/sr.height:0.5;
-     pinchState={source,ids,dist:Math.max(12,dist),zoom,relX,relY};
+     pinchState={source,ids,dist:Math.max(12,dist),zoom,relX,relY,wide};
      viewport.dataset.pinching='true';
    };
    const movePinch=(x1,y1,x2,y2)=>{
      if(!pinchState)return;
      const dist=Math.max(12,Math.hypot(x2-x1,y2-y1));
+     // A broad thumb is only a navigation candidate. A resting palm and
+     // one moving finger must not zoom the sheet.
+     if(pinchState.wide){
+       const [a,b]=pinchState.wide;
+       if(Math.abs(dist-pinchState.dist)<8||Math.hypot(x1-a.x,y1-a.y)<3||Math.hypot(x2-b.x,y2-b.y)<3)return;
+       pinchState.wide=null;
+     }
      const midX=(x1+x2)/2,midY=(y1+y2)/2;
      if(pinchState.lastX===midX&&pinchState.lastY===midY&&pinchState.lastDist===dist)return;
      pinchState.lastX=midX;pinchState.lastY=midY;pinchState.lastDist=dist;
@@ -658,33 +675,64 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
 
    // A browser can stop sending pointermove (or cancel both pointers)
    // while the same two touches are still live. Use one coordinate stream.
+   const excludedTarget=el=>el&&(!viewport.contains(el)||el.closest?.('input,textarea,[contenteditable=true],.paper-text-item,button'));
+   function beginPair(points,source){
+     if(pairEnded||points.length!==2||pinchState||activePointerType==='pen')return;
+     const [a,b]=points;
+     const wide=a.wide||b.wide;
+     const distance=Math.hypot(b.x-a.x,b.y-a.y);
+     if(wide&&(distance<36||!isPenOnly()))return;
+     startPinch((a.x+b.x)/2,(a.y+b.y)/2,distance,source,[a.id,b.id],
+       wide?points.map(({x,y})=>({x,y})):null);
+   }
+   function fromPointers(){
+     if(activeTouchPointers.size===2)beginPair([...activeTouchPointers.values()],'pointer');
+   }
    function nativePair(e){
      localTouchCount=e.touches.length;
-     if(!desk||activePointerType==='pen'||localTouchCount<2)return null;
+     if(!desk||localTouchCount<2)return null;
      const contacts=Array.from(e.touches);
-     if(contacts.some(t=>t.touchType==='stylus'||(t.target&&!viewport.contains(t.target))))return null;
-     // Classify on contact only. Pressure during a pinch can enlarge the
-     // same thumb. Never substitute a new contact for a lifted finger.
+     if(contacts.some(t=>t.touchType==='stylus'||excludedTarget(t.target)))return null;
      const ids=pinchState?.source==='touch'?pinchState.ids:pinchState?.touchIds;
-     const pair=contacts.filter(t=>ids?.includes(t.identifier)||isGestureFinger(t));
-     return pair.length===2&&(!ids||pair.every(t=>ids.includes(t.identifier)))?pair:null;
+     // Once locked, only the original two fingers can drive this gesture.
+     if(ids){
+       const pair=ids.map(id=>contacts.find(t=>t.identifier===id));
+       return pair.every(Boolean)?pair:null;
+     }
+     const normal=contacts.filter(t=>isGestureFinger(t));
+     if(normal.length===2)return normal;
+     return isPenOnly()&&contacts.length===2&&contacts.every(t=>isGestureFinger(t,96))?contacts:null;
    }
+   function startTouches(pair){
+     if(pinchState?.source==='pointer'){
+       pinchState.touchIds??=pair.map(t=>t.identifier);
+     }else if(!pinchState){
+       beginPair(pair.map(t=>({id:t.identifier,x:t.clientX,y:t.clientY,wide:!isGestureFinger(t)})),'touch');
+     }
+   }
+   // The pen can finish before or after the stylus touchend. Store positions
+   // only while writing. They never enter the provisional stroke or undo log.
+   resumeNavigation=()=>{
+     if(!desk||!isPenOnly())return;
+     if(waitingTouches)startTouches(waitingTouches);
+     else if(!localTouchCount)fromPointers();
+     waitingTouches=null;
+   };
    function onTouchStart(e){
+     // Before movement a third contact may be a palm that arrived first.
+     if(e.touches.length>2&&pinchState&&!pinchState.lastDist)endPinch();
      const pair=nativePair(e);
+     if(localTouchCount===1)pairEnded=false;
+     if(activePointerType==='pen'){waitingTouches=pair;return;}
      if(!pair){
        if(localTouchCount>=2){endPinch();safariGesture=null;}
        return;
      }
      if(e.cancelable)e.preventDefault();
-     const [a,b]=pair;
-     if(pinchState?.source==='pointer'){
-       // Some devices emit touchstart but only pointermove afterwards.
-       pinchState.touchIds=[a.identifier,b.identifier];
-     }else if(!pinchState){
-       startPinch((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2,Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY),'touch',[a.identifier,b.identifier]);
-     }
+     startTouches(pair);
    }
    function onTouchMove(e){
+     if(activePointerType==='pen'){waitingTouches=nativePair(e);return;}
      if(pinchState?.source==='pointer'&&pinchState.touchIds){
        pinchState.source='touch';
        pinchState.ids=pinchState.touchIds;
@@ -697,9 +745,16 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
      movePinch(a.clientX,a.clientY,b.clientX,b.clientY);
    }
    const onTouchEnd=e=>{
+     const previous=localTouchCount;
      const pair=nativePair(e);
-     if(!localTouchCount)safariGesture=null;
-     if(!pair&&(pinchState?.source==='touch'||pinchState?.touchIds))endPinch();
+     if(!localTouchCount){safariGesture=null;pairEnded=false;}
+     if(activePointerType==='pen'){waitingTouches=e.type==='touchend'?pair:null;return;}
+     if(!pair&&(pinchState?.source==='touch'||pinchState?.touchIds)){
+       pairEnded=localTouchCount>=2;
+       endPinch();
+     }else if(pair&&previous>2&&e.type==='touchend'&&isPenOnly()&&!pairEnded){
+       startTouches(pair);
+     }
      if(pinchState?.source==='gesture'&&localTouchCount<2)endPinch();
    };
    // WebKit can expose only GestureEvent.scale. Keep its absolute scale
@@ -728,24 +783,26 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
        relX:pinchState.relX,relY:pinchState.relY});
    };
    const onVpPointerDown=e=>{
-     if(e.pointerType!=='touch'||activePointerType==='pen'||pinchState?.source==='touch')return;
-     if(e.target.closest?.('input,textarea,[contenteditable=true],.paper-text-item,button'))return;
-     // A fresh primary contact is authoritative after a dropped release.
-     // A stationary first finger is still live even after a long pause.
+     if(e.pointerType!=='touch'||pinchState?.source==='touch'||excludedTarget(e.target))return;
+     if(activePointerType==='pen'&&(!desk||!isPenOnly()))return;
      if(e.isPrimary&&activeTouchPointers.size){
        cancelActiveTouchStroke();resetContacts();
      }
-     if(!isGestureFinger(e,desk?NAV_CONTACT_PX:INK_CONTACT_PX))return;
-     activeTouchPointers.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.target===canvas&&mode==='write'&&isPenOnly()&&isGestureFinger(e,INK_CONTACT_PX)});
-     if(activeTouchPointers.size>2){endPinch();return;}
-     if(activeTouchPointers.size===2){
-       const [a,b]=activeTouchPointers.values();
-       startPinch((a.x+b.x)/2,(a.y+b.y)/2,Math.hypot(b.x-a.x,b.y-a.y),'pointer',[...activeTouchPointers.keys()]);
+     if(!activeTouchPointers.size)pairEnded=false;
+     const wide=!isGestureFinger(e,desk?NAV_CONTACT_PX:INK_CONTACT_PX);
+     if(wide&&(!desk||!isPenOnly()||!isGestureFinger(e,96)))return;
+     activeTouchPointers.set(e.pointerId,{id:e.pointerId,x:e.clientX,y:e.clientY,wide,
+       pan:e.target===canvas&&mode==='write'&&isPenOnly()&&isGestureFinger(e,INK_CONTACT_PX)});
+     if(activeTouchPointers.size>2){
+       if(!pinchState?.lastDist)endPinch();
+       return;
      }
+     fromPointers();
    };
    const onVpPointerMove=e=>{
      const pt=activeTouchPointers.get(e.pointerId);
-     if(e.pointerType!=='touch'||!pt||activePointerType==='pen')return;
+     if(e.pointerType!=='touch'||!pt)return;
+     if(activePointerType==='pen'){pt.x=e.clientX;pt.y=e.clientY;return;}
      if(pt.pan&&!pinchState&&activeTouchPointers.size===1){
        viewport.scrollLeft+=pt.x-e.clientX;
        viewport.scrollTop+=pt.y-e.clientY;
@@ -759,17 +816,22 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
    };
    const onVpPointerUp=e=>{
      if(e.pointerType!=='touch'||!activeTouchPointers.delete(e.pointerId))return;
+     if(activeTouchPointers.size<2)pairEnded=false;
+     if(!pinchState&&activeTouchPointers.size===2&&isPenOnly()&&e.type==='pointerup')fromPointers();
      if(pinchState?.source!=='pointer'||!pinchState.ids.includes(e.pointerId))return;
+     if(activeTouchPointers.size>=2)pairEnded=true;
      if(e.type!=='pointerup'&&pinchState.touchIds){
        pinchState.source='touch';
        pinchState.ids=pinchState.touchIds;
      }else endPinch();
    };
-   const onBlur=()=>{resetContacts();settleBeforeAction();};
+   const onBlur=()=>{settleBeforeAction();};
    window.addEventListener('blur',onBlur);
+   window.addEventListener('orientationchange',onBlur);
    viewport.addEventListener('lostpointercapture',onVpPointerUp,true);
    viewportCleanup.push(()=>{
      window.removeEventListener('blur',onBlur);
+     window.removeEventListener('orientationchange',onBlur);
      viewport.removeEventListener('lostpointercapture',onVpPointerUp,true);
    });
 
@@ -856,7 +918,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,existi
  observer.observe(desk?viewport:sheet);
  if(desk)initDeskZoom();
  const online=()=>void save(true).catch(()=>{});
- const checkpointLocal=()=>{resetContacts();settleBeforeAction();if(dirty)persist();};
+ const checkpointLocal=()=>{settleBeforeAction();if(dirty)persist();};
  const hide=()=>{if(document.hidden)checkpointLocal();};
  const unload=e=>{if(dirty||active!==null){persist();e.preventDefault();e.returnValue=''}};
  document.addEventListener('visibilitychange',hide);

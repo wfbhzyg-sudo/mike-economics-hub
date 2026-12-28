@@ -5,7 +5,7 @@ import {assert,assignmentTools} from './validation.mjs';
 import {singleClassCourse} from '../homework/course-scope.js';
 import {isSubject,topicUnitNumber} from '../homework/subject-catalog.js';
 import {questionHasTopic} from '../homework/library-packs.js';
-import {classKey,courseOf,drawPaper,fingerprint,PRACTICE_COUNTS,attemptIdFor,questionEligible,visibleUnitsForStudent} from './self-practice-model.mjs';
+import {monitoringSummary,classKey,courseOf,drawPaper,fingerprint,PRACTICE_COUNTS,attemptIdFor,questionEligible,visibleUnitsForStudent} from './self-practice-model.mjs';
 import {personalEvidence,personalPaper,practiceLevels} from './personal-paper.mjs';
 
 const kind='assigned-mock';
@@ -141,12 +141,20 @@ export function mockTasks({db,eligibleByUnit,studentUnits,makeAttempt,settle}){
       for(const member of members)roster.set(member.id,member);
       roster.delete(db.excludedStudentId);
       const ids=[...roster.keys()].map(id=>originalId(task,id));
-      const progress=await db.mockProgress(ids.concat(Object.values(task.retakes||{})));
+      const progress=await db.mockProgress(ids.concat(Object.values(task.retakes||{})),{monitoring:true});
       const byId=new Map(progress.map(p=>[p.id,p]));
       return {task:{...rules(task),toolPolicy:task.toolPolicy},students:[...roster.values()].map(s=>{
-        const original=byId.get(originalId(task,s.id))||null;
-        const retakeId=task.retakes?.[s.id], retake=byId.get(retakeId);
-        return {name:s.name,studentId:s.id,progress:retake?.status==='submitted'?retake:original,
+        const records=[];
+        const scoped=(id,retake)=>{
+          const entry=byId.get(id);
+          if(!entry||entry.taskId!==task.id||entry.studentId!==s.id)return null;
+          const {monitoring,...progress}=entry;
+          if(monitoring)records.push({retake,answered:progress.answered,...monitoringSummary(monitoring)});
+          return progress;
+        };
+        const original=scoped(originalId(task,s.id),false);
+        const retakeId=task.retakes?.[s.id],retake=scoped(retakeId,true);
+        return {name:s.name,studentId:s.id,records,progress:retake?.status==='submitted'?retake:original,
           ...(retakeId?{retakeStatus:retake?.status||'pending',originalAttemptId:original?.id}:{})};
       })};
     }

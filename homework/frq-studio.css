@@ -640,3 +640,20 @@ body[data-mcq-active=true][data-mcq-question-type=short] .mcq-top .mcq-save {
 @container nb-bar (max-width:330px) {
   .writing-ink .nb-pill-shell > .nb-palm-btn {min-width:36px;flex-basis:36px}
 }
+
+/* Keep the percentage control in narrow answer panes. */
+.writing-ink .nb-side-actions .nb-quick-zoom{display:none}
+@container nb-bar (min-width:780px){
+ .writing-ink .nb-side-actions .nb-quick-zoom{
+   display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;
+   padding:0;border-radius:50%;background:#fff;color:#254259;font-size:18px;
+ }
+}
+@media (any-pointer:coarse){
+ .uw-frq-desk .writing-ink .nb-pill-shell > .nb-palm-btn,
+ .uw-frq-desk .writing-ink .nb-side-actions .nb-zoom-btn,
+ .writing-ink .nb-zoom-pop-row button{
+   min-height:44px!important;height:44px;min-width:44px;
+ }
+ .writing-ink .nb-zoom-pop-row{grid-template-columns:44px minmax(48px,1fr) 44px auto}
+}

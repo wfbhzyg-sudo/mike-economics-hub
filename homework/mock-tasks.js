@@ -3,7 +3,8 @@ import {rosterStatus} from './assignment-card-template.js';
 import {detailShell,detailTable,bindDetailTabs} from './assignment-shell.js';
 import {requestExamFullscreen,exitExamFullscreen} from './closed-book.js';
 import {subjectIds,subjectInfo} from './subject-catalog.js';
-import {confirmAction} from './workspace-dialogs.js';
+import {durationLabel,mockPolicy} from './exam-visibility.js';
+import {confirmAction,workspaceDialog,openWorkspaceDialog,removeClosedDialog} from './workspace-dialogs.js';
 import {classKey,singleClassCourse} from './course-scope.js';
 
 const root='self-practice/tasks';
@@ -63,6 +64,39 @@ export function mountMockList(host,{api,state,initialMocks,refresh}){
     return {counts,rows,other};
   };
 }
+const examClock=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+function monitorButton(records,studentId,progress,h){
+  const record=records?.at(-1);
+  if(!record)return progress?.switchCount?'切屏 '+h(progress.switchCount)+' 次':'—';
+  const flag=record.long?'长时间离开':record.frequent?'频繁短切':record.count?'已提醒':'';
+  const label=record.retake?'补考 · ':'';
+  const summary=label+'切屏 '+record.count+' · 短切 '+record.brief;
+  if(!records.some(r=>r.timeline.length))return '<span class="monitor-clear">'+h(label+'无离开记录')+'</span>';
+  return '<button type="button" class="monitor-view" data-monitor="'+h(studentId)+'" aria-haspopup="dialog">'+
+    (flag?'<strong>'+flag+'</strong>':'')+'<span>'+h(summary)+'</span><span>'+h((record.partial?'至少 ':'')+durationLabel(record.ms))+' ›</span></button>';
+}
+function showMonitoring(host,trigger,row,count,h){
+  const dialog=workspaceDialog('mock-monitor',row.name+'的监考记录');
+  const records=row.records.map(record=>{
+    const lines=record.timeline.map(e=>{
+      const kind=e.type==='brief'?'短暂离开':e.ms>=mockPolicy().longMs?'切屏 · 长时间离开':'切屏';
+      return '<li><time>'+h(e.at?examClock.format(e.at):'时间未知')+'</time><span>'+h(e.question?'第 '+e.question+' 题':'题号未知')+
+        '</span><span>'+kind+'</span><b>'+h((e.partial?'至少 ':'')+durationLabel(e.ms))+'</b></li>';
+    }).join('');
+    return '<section><h3>'+(record.retake?'补考':'原考')+' · 已答 '+h(record.answered)+' / '+h(count)+'</h3>'+
+      '<p>切屏 '+h(record.count)+' 次 · 短切 '+h(record.brief)+' 次 · 累计 '+h((record.partial?'至少 ':'')+durationLabel(record.ms))+'</p>'+
+      (record.frequent?'<p>曾在 60 秒内短暂离开至少 3 次</p>':'')+
+      (record.brief>=64?'<p>仅列出最近 64 次短切</p>':'')+
+      (lines?'<ol>'+lines+'</ol>':'<p>暂无离开记录</p>')+'</section>';
+  }).join('');
+  dialog.innerHTML='<header><h2>'+h(row.name)+' · 监考记录</h2><button type="button" autofocus>关闭</button></header>'+
+    '<div class="monitor-body">'+records+'<p>北京时间。短切只提醒，不计入强制交卷次数。</p></div>';
+  host.append(dialog);
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>removeClosedDialog(dialog),{once:true});
+  openWorkspaceDialog(dialog,trigger);
+}
+
 export async function mockTaskPage(ctx,id){
   const {main,api,go,h,post,state,link}=ctx,teacher=state.user.role==='teacher';
   const host=document.createElement('section');host.className='paper sp-create';main.replaceChildren(host);
@@ -165,7 +199,7 @@ export async function mockTaskPage(ctx,id){
   if(teacher){
     host.className='paper roster-paper assignment-detail mock-records';
     const submitted=students.filter(s=>s.progress?.status==='submitted').length;
-    const rows=students.map(({name,studentId,progress,retakeStatus})=>{
+    const rows=students.map(({name,studentId,progress,retakeStatus,records})=>{
       const weak=progress?.topics?.filter(t=>t.correct<t.count).map(t=>h(t.topic))||[];
       const score=progress?.status==='submitted' && Number.isFinite(progress.total)
         ? progress.total+' / '+task.questionCount : '—';
@@ -176,7 +210,10 @@ export async function mockTaskPage(ctx,id){
       const phase=mockStatus(task,progress);
       const state=progress?.forcedSubmit?'pending':progress?.status==='submitted'?'submitted':
         phase==='未开考已截止'?'missing':phase==='进行中'?'active':'neutral';
-      return {name,status:rosterStatus(phase,state,h)+switchNote,
+      const completed=progress?.status==='active'&&Number.isFinite(progress.answered)
+        ?'<small class="monitor-progress">已答 '+h(progress.answered)+' / '+h(task.questionCount)+'</small>':'';
+      return {name,status:rosterStatus(phase,state,h)+completed,switchNote,
+        monitor:monitorButton(records,studentId,progress,h),
         score:'<span class="mock-score">'+h(score)+'</span>',weak:weak.join('、')||'—',retake};
     });
     const topics=new Map();
@@ -199,17 +236,23 @@ export async function mockTaskPage(ctx,id){
     const tabs=[
       {key:'submissions',label:'提交名单与得分',content:
         '<div class="mock-records-heading"><h2>提交名单 <small>'+submitted+' / '+students.length+'</small></h2></div>'+
-        detailTable(['学生','交卷状态','得分','待巩固','个人补考'],rows.map(r=>[r.name,r.status,r.score,r.weak,r.retake]),h)},
+        detailTable(['学生','交卷状态','得分','待巩固','监考记录','个人补考'],rows.map(r=>[r.name,r.status,r.score,r.weak,r.monitor,r.retake]),h)},
       {key:'topics',label:'考情与薄弱章节',content:topicRows.length
         ? detailTable(['章节','答对题次 / 总题次','需巩固人数'],topicRows,h)
         : '<p class="hint">暂无已交卷的章节数据。</p>'},
-      {key:'settings',label:'考试配置与补考',content:config+detailTable(['学生','交卷状态','个人补考'],rows.map(r=>[r.name,r.status,r.retake]),h)}
+      {key:'settings',label:'考试配置与补考',content:config+detailTable(['学生','交卷状态','个人补考'],rows.map(r=>[r.name,r.status+r.switchNote,r.retake]),h)}
     ];
     host.innerHTML=detailShell({h,head:ctx.head,title:task.title,meta,back,tabs,initial:ctx.activeTab,
       actions:'<button type="button" class="secondary" data-refresh>刷新名单</button>'});
     bindDetailTabs(host);
     const reload=()=>mockTaskPage({...ctx,activeTab:host.querySelector('[role=tab][aria-selected=true]').dataset.detail},id);
     host.addEventListener('click',async event=>{
+      const monitor=event.target.closest('[data-monitor]');
+      if(monitor){
+        const row=students.find(s=>s.studentId===monitor.dataset.monitor);
+        if(row)showMonitoring(host,monitor,row,task.questionCount,h);
+        return;
+      }
       const button=event.target.closest('[data-retake]');
       if(!button||button.disabled)return;
       const row=students.find(s=>s.studentId===button.dataset.retake);
@@ -226,7 +269,7 @@ export async function mockTaskPage(ctx,id){
     host.insertAdjacentHTML('beforeend','<p>个人补考 · 交卷后按本次得分计分。</p>'+link('self-practice/result/'+encodeURIComponent(originalAttemptId),'查看首次成绩'));
   }
   const offset=Date.parse(serverNow)-Date.now();
-  host.innerHTML+='<p>开考后将进入锁屏监考：禁止切屏、截屏与提示，AI 助手及本次范围内的学习重点关闭，累计切屏 3 次将触发强制交卷。</p><p data-message role="status"></p><button type="button" class="primary" data-open></button>';
+  host.innerHTML+='<p>闭卷期间暂停 AI 和学习重点，禁止截屏。试卷连续隐藏 1.5 秒记 1 次，累计 3 次自动交卷。频繁短暂离开会提醒并记录，不计次。</p><p data-message role="status"></p><button type="button" class="primary" data-open></button>';
   const button=host.querySelector('[data-open]'),message=host.querySelector('[data-message]');
   function paintStart(){
     const at=Date.now()+offset,phase=mockStatus(task,progress,at),canStart=phase==='未开始';

@@ -58,7 +58,7 @@ function memoryStore() {
           personalPractice: !a.taskId,
         }));
     },
-    async mockProgress(ids) {
+    async mockProgress(ids,{monitoring=false}={}) {
       return ids
         .map((id) => rows.get(id)?.data)
         .filter(Boolean)
@@ -74,6 +74,7 @@ function memoryStore() {
           autoSubmitted: Boolean(a.autoSubmitted),
           total: a.result?.total ?? null,
           topics: a.result?.topics ?? null,
+          ...(monitoring?{monitoring:a.proctor}:{}),
           switchCount: Number(a.proctor?.switchCount) || 0,
           forcedSubmit: Boolean(a.proctor?.forcedSubmit),
         }));
@@ -311,6 +312,22 @@ test('teacher-assigned timed mock also closes focus + AI and force-submits on 3r
   await assert.rejects(invoke(library.handle, student, 'library/focus?unit=micro-unit-2&topic=2.2'), (e) => e.status === 423);
   await assert.rejects(invoke(companion, student, 'companion'), (e) => e.status === 423);
 
+  const observe=(observations,user=student)=>invoke(practice.handle,user,`self-practice/attempts/${attemptId}/observations`,'POST',{observations});
+  const brief=[399,400,700,1499,1500].map((awayMs,i)=>({kind:'brief',id:'soft-'+i,awayMs,question:2,leftAt:Date.now()}));
+  await assert.rejects(observe(brief,{...student,id:'student-unrelated'}),e=>e.status===404);
+  await assert.rejects(observe(brief,teacher),e=>e.status===403);
+  await assert.rejects(invoke(practice.handle,{...teacher,id:'unrelated'},'self-practice/tasks/'+published.id),e=>[403,404].includes(e.status));
+  await observe(brief);
+  await observe(brief);
+  await observe([{kind:'return',id:'unknown',awayMs:12000}]);
+  const rosterNow=async()=> (await invoke(practice.handle,teacher,'self-practice/tasks/'+published.id)).value.students[0];
+  const first=await rosterNow();
+  assert.equal(first.records[0].count,0);
+  assert.equal(first.records[0].brief,3);
+  assert.ok(first.records[0].frequent);
+  assert.equal(first.records[0].ms,2599);
+  assert.ok(!JSON.stringify(first).includes('soft-'));
+  assert.equal((await invoke(practice.handle,student,'self-practice/tasks/'+published.id)).value.records,undefined);
   // 3 screen switches trigger forced auto-submission
   for (let n = 1; n <= 3; n += 1) {
     const {value: res} = await invoke(practice.handle, student, `self-practice/attempts/${attemptId}/proctor`, 'POST', {
@@ -320,11 +337,19 @@ test('teacher-assigned timed mock also closes focus + AI and force-submits on 3r
     });
     assert.equal(res.switchCount, n);
     assert.equal(res.forcedSubmitted, n === 3);
+    if(n===1){
+      const duration={id:'assigned-ep-1',kind:'return',awayMs:30000};
+      await observe([duration]);await observe([duration,{...duration,awayMs:99000}]);
+      const r=(await rosterNow()).records[0];
+      assert.equal(r.count,1);assert.equal(r.long,true);assert.equal(r.ms,32599);
+    }
   }
 
   // Teacher roster reports switchCount = 3 and forcedSubmit = true ('切屏强制交卷')
   const {value: roster} = await invoke(practice.handle, teacher, `self-practice/tasks/${published.id}`, 'GET');
   const row = roster.students.find((s) => s.studentId === student.id);
+  await observe([{kind:'brief',id:'late',awayMs:900}]);
+  assert.deepEqual((await rosterNow()).records,row.records);
   assert.equal(row.progress.status, 'submitted');
   assert.equal(row.progress.switchCount, 3);
   assert.equal(row.progress.forcedSubmit, true);

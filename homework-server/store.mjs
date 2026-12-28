@@ -402,7 +402,7 @@ export function createStore(connectionString, schema = "homework", tlsConfig = p
         GROUP BY task`,[attemptIds.concat(retakeIds),retakeIds]);
       return new Map(rows.map(row=>[row.task,row]));
     },
-    async mockProgress(ids) {
+    async mockProgress(ids,{monitoring=false}={}) {
       if(!ids.length)return [];
       const {rows}=await pool.query(`SELECT id,data->>'studentId' AS "studentId",data->>'taskId' AS "taskId",
         data->>'status' AS status,data->>'deadlineAt' AS "deadlineAt",data->>'submittedAt' AS "submittedAt",
@@ -410,6 +410,7 @@ export function createStore(connectionString, schema = "homework", tlsConfig = p
         data->'autoSubmitted' AS "autoSubmitted",data#>'{result,total}' AS total,data#>'{result,topics}' AS topics,
         CASE WHEN jsonb_typeof(data#>'{proctor,switchCount}')='number' THEN (data#>>'{proctor,switchCount}')::int ELSE 0 END AS "switchCount",
         COALESCE((data#>>'{proctor,forcedSubmit}')='true',false) AS "forcedSubmit"
+        ${monitoring?",data->'proctor' AS monitoring":""}
         FROM ${table} WHERE kind='self-practice-attempt' AND id=ANY($1::text[])`,[ids]);
       return rows;
     },
