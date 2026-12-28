@@ -10,8 +10,9 @@ const key=id=>'tool-grant:'+id;
 export function rights(teacherId,grant,at=Date.now()){
  const blocked=isDemo({id:teacherId})||!!grant&&(grant.teacherId!==teacherId||grant.type!=='tool-grant');
  const expired=!!grant?.until&&!(Date.parse(grant.until)>at);
- const level=grant?.level??'draft',rank=blocked||expired?0:levels.indexOf(level);
- return {level,until:grant?.until||'',revision:grant?.revision||0,blocked,expired,
+ const inherited=!grant||grant.level==='default';
+ const level=inherited?'weekly':grant.level,rank=blocked||expired?0:levels.indexOf(level);
+ return {level,inherited,until:grant?.until||'',revision:grant?.revision||0,blocked,expired,
    draft:rank>=1,publish:rank>=2,weekly:rank>=3};
 }
 export async function access(db,id,c){
@@ -28,7 +29,7 @@ export async function changeTool({db,externalAuth,auth,user},input){
  const target=await externalAuth.schoolTeacher(input.teacher);
  assert(target&&!isDemo(target),'请选择正式教师',403);
  const teacherId='bookself:'+target.id;
- assert(levels.includes(input.level),'请选择组卷权限');
+ assert(levels.includes(input.level)||input.level==='default'&&!input.until,'请选择组卷权限');
  const until=input.until||'';
  if(until)assert(typeof until==='string'&&/^\d{4}-\d\d-\d\dT16:00:00.000Z$/.test(until)&&Date.parse(until)>Date.now()&&new Date(until).toISOString()===until,'请核对有效期');
  return db.tx(async c=>{
@@ -40,6 +41,9 @@ export async function changeTool({db,externalAuth,auth,user},input){
    // Do not resurrect a schedule after re-grant.
    const job=await db.get('paper-weekly:'+teacherId,c);
    if(job?.status==='active')await db.put('paper-weekly',{...job,ticket:randomUUID(),status:'paused',note:'授权变更，请重新确认定时任务'},c);
+   for(const task of await db.find('mike-plan',{teacherId},c)){
+     if(task.status==='active')await db.put('mike-plan',{...task,status:'paused',note:'权限变更，请重新确认'},c);
+   }
    await db.audit(user.id,'teacher_tools_'+row.level,teacherId,c);
    return rights(teacherId,row);
  });

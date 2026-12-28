@@ -427,28 +427,36 @@ function paintMemory(){
 let coachClasses=[],lastClass='',classRequest;
 const paperMenu=document.createElement('button');
 paperMenu.type='button';paperMenu.textContent='AI 组卷';
-async function openAssembly(message=''){
- if(!teacherWorkspace||user?.role!=='teacher'||user.demo)return;
- if(message){
-   try{sessionStorage.setItem('paper-request:'+user.id.replace(/^bookself:/,''),JSON.stringify({message,at:Date.now()}))}
-   catch{status.textContent='请在题库的一键组卷中输入要求';return}
- }
- await close();
- location.hash='bank/ai';
+let studio;
+const canTeachHere=()=>teacherWorkspace&&user?.role==='teacher'&&!user.demo&&mode!=='exam'&&!signingOut()&&!pageGone;
+const teachingIntent=text=>/备课|备一|帮我备|准备下节|设计.*课|课堂复盘|课后|教案|讲稿|投影片|课件|退出题|组卷|出题|出.{0,20}(题|卷)|换.{0,8}题|题库|试卷|作业|订正|批阅|周练|登分|补登|漏登|上传成绩|同步成绩|成绩册|成绩同步|自动记分|哪题|错得|错在|重讲|弱点分析|布置|复测|变式|补练|教学任务|题勘误|[0-9]+\s*(?:道|题)|源码/.test(text)||
+  studio?.active&&/时间|班|撤|改|减|压缩|换|分[钟数]|发|设|恢复|模拟|取消|暂停|分析|讲什么|未交|进步|情况|好了吗|家长|反馈|每周|这题|个人资料|这份|缩到|限时|第.+题|最后/.test(text);
+async function withStudio(fn){
+ if(!canTeachHere())return;
+ const owner=user.id,epoch=scopeVersion;
+ try{
+   const {createStudio}=await import('/teacher/mike-teaching.js?v=studio-1');
+   if(!canTeachHere()||owner!==user.id||epoch!==scopeVersion)return;
+   studio??=createStudio({ui,api,log,input,form,status,message,close,host,csrf,owner,
+     current:()=>canTeachHere()&&user.id===owner&&scopeVersion===epoch});
+   return await fn(studio);
+ }catch(e){status.textContent='教学工具连接失败，请重试。'}
 }
-paperMenu.onclick=()=>openAssembly();
-const gradeMenu=document.createElement('button');
-gradeMenu.type='button';gradeMenu.textContent='登分助手';
-function openGrades(message=''){
- if(!teacherWorkspace||user?.role!=='teacher')return;
- const target=new URL('/assets/course-center/index.html?grade=1&from=teacher',location.origin);
- if(message){
-   try{sessionStorage.setItem('grade-draft:'+user.id,JSON.stringify({message,at:Date.now()}));}
-   catch{status.textContent='请先打开登分助手，再输入要求';return;}
- }
- location.assign(target.href);
-}
-gradeMenu.onclick=()=>openGrades();
+const gradeMenu=document.createElement('button'),taskMenu=document.createElement('button'),uploadMenu=document.createElement('button');
+for(const el of [gradeMenu,taskMenu,uploadMenu])el.type='button';
+taskMenu.textContent='我的教学任务';taskMenu.onclick=()=>withStudio(s=>s.list());
+paperMenu.onclick=()=>{input.value||='AP 微观第 2 单元出 10 道选择题';input.focus();input.select()};
+gradeMenu.textContent='登分助手';gradeMenu.onclick=()=>withStudio(s=>s.say('查看我的登分情况'));
+uploadMenu.textContent='备课资料';
+uploadMenu.onclick=()=>{
+ const picker=document.createElement('input');picker.type='file';picker.accept='.pdf,.pptx,.txt,.docx';
+ picker.onchange=()=>withStudio(s=>s.upload(picker.files[0]));picker.click();
+};
+panel.addEventListener('dragover',e=>{if(canTeachHere()&&e.dataTransfer.types.includes('Files'))e.preventDefault()});
+panel.addEventListener('drop',e=>{
+ if(!canTeachHere()||!e.dataTransfer.files.length)return;
+ e.preventDefault();const file=e.dataTransfer.files[0];void withStudio(s=>s.upload(file));
+});
 const classMenu=document.createElement('button');
 classMenu.type='button';classMenu.textContent='班级诊断';
 classMenu.onclick=()=>showDrawer('class',classMenu);
@@ -635,7 +643,7 @@ function changeScope(){
  const next=modePath()+'|'+location.hash;
  if(next===scopeKey)return;
  cancelSpeech();
- allowMemory(false);scopeKey=next;++scopeVersion;++modeEpoch;++connectionId;++captureVersion;
+ studio?.cancel();studio=null;allowMemory(false);scopeKey=next;++scopeVersion;++modeEpoch;++connectionId;++captureVersion;
  controller?.abort();controller=null;requestId=null;input.value='';input.readOnly=false;
  setScreenshot('');clearCitation();sentPictures.clear();log.replaceChildren();
  $('[data-action=stop]').hidden=true;$('.mike-attachments').inert=false;preview.inert=false;
@@ -913,8 +921,9 @@ let connectionId=0,connection='idle';
 const connectionAction=document.createElement('button');
 connectionAction.type='button';connectionAction.className='mike-connect-action';
 function clearIdentity(){
+ studio?.reset();studio=null;
  cancelSpeech();
- gradeMenu.remove();paperMenu.remove();
+ gradeMenu.remove();paperMenu.remove();taskMenu.remove();uploadMenu.remove();
   offerClass();lastClass='';
   allowMemory(false);practiceDraft.clear();
   profile=null;clearLook();sentPictures.clear();captureVersion++;
@@ -939,9 +948,17 @@ async function connect(showNews=false){
     }
     connection='ready';$('[type=submit]').disabled=Boolean(controller);status.textContent='';
     if(d.memoryAvailable&&!controller)void offerPractice();
-    gradeMenu.remove();paperMenu.remove();
+    gradeMenu.remove();paperMenu.remove();taskMenu.remove();uploadMenu.remove();
     if(user.role==='teacher'){
-      if(teacherWorkspace&&!user.demo)$('[data-action=new]').after(paperMenu,gradeMenu);
+      if(canTeachHere()){
+        $('[data-action=new]').after(taskMenu,paperMenu,gradeMenu);
+        $('.mike-attachments').prepend(uploadMenu);
+        input.placeholder='让 Mike 备课、组卷或分析作业…';
+        if(!d.messages.length&&!controller){
+          log.replaceChildren();message('assistant','告诉我班级和教学目标。比如「微观第 2 单元，备一节 45 分钟的弹性课，配 5 道退出题」。');
+        }
+        try{if(sessionStorage.getItem('mike-teaching:'+user.id))void withStudio(s=>s.restore())}catch{}
+      }
       const selected=document.querySelector('#context-class')?.value;
       if(selected)lastClass=d.coachClasses?.find(c=>c.id.replace(/^bookself-class:/,'')===selected.replace(/^bookself-class:/,''))?.id||'';
       offerClass(d.coachClasses);
@@ -978,9 +995,9 @@ launcher.addEventListener('pointerdown',e=>{if(e.button!==0)return;clearTimeout(
 launcher.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<8)return;if(!moved)stopIdle(true);moved=true;offsetLauncher();host.removeAttribute('data-protect-progress');launcher.style.right='auto';launcher.style.bottom='auto';launcher.style.left=Math.max(4,Math.min(innerWidth-launcher.offsetWidth-4,drag.left+dx))+'px';launcher.style.top=Math.max(4,Math.min(innerHeight-launcher.offsetHeight-4,drag.top+dy))+'px';});
 launcher.addEventListener('pointerup',()=>{if(drag&&moved){rememberPosition();protectProgress();queuePlacement();}drag=null});launcher.addEventListener('pointercancel',()=>{drag=null;moved=true;queuePlacement()});
 launcher.addEventListener('click',e=>{if(moved&&e.detail){e.preventDefault();moved=false;return;}moved=false;open()});$('[data-action=close]').onclick=close;$('[data-action=hide]').onclick=async()=>{await close();host.hidePopover?.();host.hidden=true;syncLauncher()};
-$('[data-action=new]').onclick=async()=>{if(!user||controller)return;cancelSpeech();captureVersion++;setScreenshot('');clearCitation();try{const version=scopeVersion;await api(modePath(),{method:'POST',body:JSON.stringify({action:'new'})});if(scopeVersion!==version)return;log.replaceChildren();message('assistant','已开始新对话。之前的对话可以在“历史”中查看。')}catch(e){status.textContent=e.message}};
+$('[data-action=new]').onclick=async()=>{if(!user||controller||studio?.busy)return;studio?.reset();cancelSpeech();captureVersion++;setScreenshot('');clearCitation();try{const version=scopeVersion;await api(modePath(),{method:'POST',body:JSON.stringify({action:'new'})});if(scopeVersion!==version)return;log.replaceChildren();message('assistant','已开始新对话。之前的对话可以在“历史”中查看。')}catch(e){status.textContent=e.message}};
 $('[data-action=history]').onclick=async()=>{if(!user||controller)return;cancelSpeech();try{const version=scopeVersion,d=await api(modePath());if(scopeVersion!==version)return;const box=document.createElement('div');box.className='mike-history';box.innerHTML='<strong>最近 30 天的对话</strong><button data-current>返回当前对话</button>';for(const s of d.sessions){const b=document.createElement('button');b.textContent=s.title;b.onclick=async()=>{try{const old=await api(modePath('companion/'+encodeURIComponent(s.id)));if(scopeVersion!==version)return;setMode(old.mode);log.replaceChildren();for(const m of old.messages)showPastMessage(m);message('assistant','这是历史对话。发送新问题时会继续当前会话。')}catch(e){status.textContent=e.message}};box.append(b)}if(!d.sessions.length){const p=document.createElement('p');p.textContent='还没有历史对话';box.append(p)}box.querySelector('[data-current]').onclick=async()=>{log.replaceChildren();for(const m of d.messages)showPastMessage(m)};log.replaceChildren(box);}catch(e){status.textContent=e.message}};
-$('[data-action=stop]').onclick=()=>controller?.abort();
+$('[data-action=stop]').onclick=()=>{if(!studio?.cancel())controller?.abort()};
 const clipMenu=$('.mike-clip'), clipItems=clipMenu.querySelector(':scope > div');
 function positionClip(){
  if(!clipMenu.open||!clipItems.showPopover)return;
@@ -1123,7 +1140,10 @@ input.addEventListener('keydown',event=>{
  if(!event.repeat&&!controller&&connection==='ready')form.requestSubmit();
 });
 input.title='回车发送，Shift + 回车换行';
-form.onsubmit=async e=>{e.preventDefault();if(speech){sendSpeech();return;}if(controller||connection!=='ready'||$('[type=submit]').disabled)return;if(citedPaper&&citedPaper!==questionPaper()){updateCitationLabel();status.textContent='题目已切换，请重新选择引用。';return;}const content=input.value.trim()||(screenshot?'请解释截图中的学科概念或页面操作。':'');if(!content)return;if(!user){status.textContent='请先登录后提问';return;}if(teacherWorkspace&&!user.demo&&user.role==='teacher'&&!captured&&!screenshot&&!citedPaper&&/(组卷|出一[份套张].*?(卷|题|练习)|帮我出.{0,20}题|换第.{1,5}题)/.test(content)){await openAssembly(content);return;}if(teacherWorkspace&&!user.demo&&user.role==='teacher'&&!captured&&!screenshot&&!citedPaper&&/登分|补登|漏登|上传成绩|同步成绩|学校成绩册|成绩同步|自动记分/.test(content)){openGrades(content);return;}
+form.onsubmit=async e=>{e.preventDefault();if(speech){sendSpeech();return;}if(controller||connection!=='ready'||$('[type=submit]').disabled)return;if(citedPaper&&citedPaper!==questionPaper()){updateCitationLabel();status.textContent='题目已切换，请重新选择引用。';return;}const content=input.value.trim()||(screenshot?'请解释截图中的学科概念或页面操作。':'');if(!content)return;if(!user){status.textContent='请先登录后提问';return;}if(studio?.busy)return;
+if(canTeachHere()&&!captured&&!screenshot&&!citedPaper&&teachingIntent(content)){
+ await withStudio(s=>s.say(content));return;
+}
 if(coachClasses.length&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:班级诊断|分析(?:一下)?(?:全班|本班|班级)(?:学情|薄弱知识点|薄弱点)|班级教学建议|给全班推荐练习|全班有哪些薄弱知识点)[？?。！!]*$/.test(content)){
    input.value='';requestId=null;void showDrawer('class',input);return;
  }if(memoryButton.isConnected&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:(?:针对我的薄弱点[，,]?)?推荐(?:一下)?(?:几道|两道|一道)?(?:针对性)?(?:练习题?|题目?)|给我推荐几道题|学情记忆|我(?:最近|之前)问过什么)[？?。！!]*$/.test(content)){

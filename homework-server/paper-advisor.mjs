@@ -16,7 +16,7 @@ const planKey=id=>'paper-plan:'+id,jobKey=id=>'paper-weekly:'+id;
 const now=()=>new Date().toISOString();
 const stale='题库、授权或草稿已变更，请刷新后重新确认';
 const owned=(r,id,kind)=>assert(r?.teacherId===id&&r.type===kind,'找不到本人的记录',404);
-function allowed(units,user,canTeach,classes){
+export function allowed(units,user,canTeach,classes){
  const courses=new Set(classes.map(singleClassCourse));
  return units.filter(u=>!u.archived&&canTeach(u,user)&&(courses.has(unitCourse(u))||user.canManageGrading||u.owner===user.id));
 }
@@ -24,7 +24,7 @@ function cleanTitle(s){
  assert(typeof s==='string'&&s.trim()&&s.trim().length<=90,'请填写 1–90 字的名称');return s.trim();
 }
 const rowFor=(q)=>({id:q.id,version:q.version||1});
-function planFor(user,rule,groups,revision){
+export function planFor(user,rule,groups,revision){
  return {id:planKey(user.id),teacherId:user.id,type:'paper-plan',ticket:randomUUID(),revision,rule,
    createdAt:now(),groups:groups.map(g=>g.map(rowFor))};
 }
@@ -37,7 +37,7 @@ function view(plan){
  const {ticket,rule,groups,assignmentId,createdAt}=plan;
  return {ticket,rule,groups,assignmentId,createdAt};
 }
-async function materialize({db,user,canTeach,classes},plan,c,title){
+export async function materialize({db,user,canTeach,classes},plan,c,title){
  await checkTool(db,user,'draft',c,plan.revision);
  const unitRows=await db.getMany(plan.rule.units,c,'library-unit');
  const units=allowed(unitRows,user,canTeach,classes);
@@ -271,7 +271,7 @@ export function startWeekly(ctx){
  async function tick(){
    if(busy)return;
    busy=true;
-   try{await runWeekly(ctx)}catch(e){console.error('Weekly papers unavailable',e.code||e.name)}
+   try{await runWeekly(ctx);const {runPlans}=await import('./mike-tasks.mjs');await runPlans(ctx)}catch(e){console.error('Weekly papers unavailable',e.code||e.name)}
    finally{busy=false}
  }
  setInterval(tick,60000).unref();setTimeout(tick,12000).unref();

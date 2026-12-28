@@ -55,11 +55,13 @@ export function assembleAssignment({b,user,title,courseIds,courseLabel,courseCla
 export function createLibrary({db,files,requireAssignment,decrypt,sendQuestionPaper}){
  const ownerKey=id=>String(id||'').replace(/^bookself:/,'');
  const sharedOwner=process.env.HOMEWORK_OWNER_UNIVERSAL_ID||process.env.HOMEWORK_OWNER_BOOKSELF_ID;
- const canEdit=(unit,user)=>permitsUnit(user,unit)&&user.role==='teacher'&&unit.owner===user.id;
- const canTeach=(unit,user)=>canEdit(unit,user)||(permitsUnit(user,unit)&&user.role==='teacher'&&Boolean(sharedOwner)&&ownerKey(unit.owner)===ownerKey(sharedOwner)&&(!user.managedCourseIds||user.managedCourseIds.includes(unitCourse(unit.id))));
+ const ownsUnit=(unit,user)=>permitsUnit(user,unit)&&user.role==='teacher'&&unit.owner===user.id;
+ const canEdit=(unit,user)=>ownsUnit(unit,user)&&
+   (sharedOwner ? ownerKey(user.id)===ownerKey(sharedOwner)&&(!user.unified||user.canManageGrading===true) : !user.unified);
+ const canTeach=(unit,user)=>ownsUnit(unit,user)||(permitsUnit(user,unit)&&user.role==='teacher'&&Boolean(sharedOwner)&&ownerKey(unit.owner)===ownerKey(sharedOwner)&&(!user.managedCourseIds||user.managedCourseIds.includes(unitCourse(unit.id))));
  const visibleTo=(unit,user,releases)=>user.role==='teacher'?canTeach(unit,user):
    studentCanReadUnit(unit,user,releases);
- const requireEdit=(unit,user)=>assert(canEdit(unit,user),'共用题库由课程维护教师更新',403);
+ const requireEdit=(unit,user)=>assert(canEdit(unit,user),'平台题库仅限平台所有者维护',403);
  const forTeacher=(q,unit,user)=>({...q,...(q.multiSelect&&automaticGradeReady(q)?{answer:dualKey(q).join('')}:{}),canEdit:canEdit(unit,user)});
  const overlaps=(first,second)=>first.some(a=>second.some(b=>classKey(a)===classKey(b)));
  async function boardScope(note,unit,user,classes){
@@ -935,5 +937,5 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    const q=await db.get(id,c),unit=q?.unitId&&await db.get(q.unitId,c);
    assert(unit&&canTeach(unit,user)&&permitsQuestion(user,q),'无权查看该题目',404);return q;
  }
- return {handle,canReadFile,canReadBoardAttachment,lectureQuestion,canTeach};
+ return {handle,canReadFile,canReadBoardAttachment,lectureQuestion,canTeach,publishPaper};
 }

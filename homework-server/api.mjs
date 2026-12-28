@@ -554,6 +554,12 @@ export async function createHomework({externalAuth} = {}) {
         const {coReview}=await import('./co-review.mjs');
         return await coReview({db,files,req,res,route,method,url,user,auth,externalAuth,body,json});
       }
+      if(route[0]==='mike-teaching'){
+        teacher();assert(externalAuth,'需要统一账号',403);
+        res.setHeader('Cache-Control','no-store');
+        const {teaching}=await import('./mike-tasks.mjs');
+        return respond(await teaching({db,req,route,method,body,user,auth,externalAuth,availableClasses,availableStudents,rate,decrypt,files,canTeach:library.canTeach,publishPaper:library.publishPaper}));
+      }
       if(route[0]==='teacher-tools'){
         teacher();assert(externalAuth,'需要统一账号',403);
         const {paperAdvisor}=await import('./paper-advisor.mjs');
@@ -834,7 +840,7 @@ export async function createHomework({externalAuth} = {}) {
   if(externalAuth){
     if(process.env.TEACHER_WORKSPACE_ENABLED==='1'){
       const {startWeekly}=await import('./paper-advisor.mjs');
-      startWeekly({db,externalAuth,canTeach:library.canTeach});
+      startWeekly({db,externalAuth,canTeach:library.canTeach,publishPaper:library.publishPaper,decrypt});
     }
     handleHomework.studentArrival=async (signed,sid)=>{
       const user={id:'bookself:'+signed.id,role:signed.role,mustChangePassword:signed.must_change_password};

@@ -154,17 +154,18 @@ function showPaperAccess(){
  const r=access.tools;
  $('paper-access').hidden=!r||r.blocked;
  if(!r||r.blocked)return;
- $('paper-level').value=r.level;
+ $('paper-level').value=r.inherited?'default':r.level;
  $('paper-until').value=r.until?r.until.slice(0,10):'';
  resetToolConfirm();
- $('paper-note').textContent=r.expired?'已到期，当前已关闭':r.revision?'已保存 · '+$('paper-level').selectedOptions[0].text:'默认仅生成私有草稿';
+ $('paper-note').textContent=r.expired?'已到期，当前已关闭':!r.inherited?'已保存 · '+$('paper-level').selectedOptions[0].text:'默认开通 · 发布需确认，定时任务需本人启用';
 }
 function resetToolConfirm(){
  $('paper-note').textContent='更改权限会暂停现有定时任务，已存试卷保留。';
  $('paper-set').textContent='修改权限';
  $('paper-reset').hidden=true;
 }
-$('paper-level').oninput=$('paper-until').oninput=resetToolConfirm;
+$('paper-level').oninput=()=>{if($('paper-level').value==='default')$('paper-until').value='';resetToolConfirm()};
+$('paper-until').oninput=()=>{if($('paper-level').value==='default')$('paper-level').value='weekly';resetToolConfirm()};
 $('paper-reset').onclick=showPaperAccess;
 $('paper-set').onclick=async()=>{
  const teacher=$('grade-teacher'),level=$('paper-level'),date=$('paper-until'),note=$('paper-note');
