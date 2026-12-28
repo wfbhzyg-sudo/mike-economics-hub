@@ -107,3 +107,13 @@ test('brochure, demo role picker, and all portal workspaces unify auth into broc
     assert.ok(content.includes('/brochure/'), `${entryFile} missing inbound /brochure/ link`);
   }
 });
+
+test('both brochure calls to action pair the demo with the navigation login dialog', async () => {
+  const html = await readFile(resolve(root, 'brochure/index.html'), 'utf8');
+  const actions = [...html.matchAll(/<div class="hero-ctas">([\s\S]*?)<\/div>/g)];
+  assert.equal(actions.length, 2);
+  for (const [, group] of actions) {
+    assert.match(group, /href="\/demo\/\?from=brochure"[^>]*>师生体验/);
+    assert.match(group, /href="\/\?login=1"[^>]*data-open-login="nav"[^>]*aria-haspopup="dialog">直接登录<\/a>/);
+  }
+});

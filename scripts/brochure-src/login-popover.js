@@ -307,10 +307,12 @@ export function mountLoginPopover(host, { onBeforeOpen } = {}) {
     }
   }
 
+  const loginTriggers = Array.from(document.querySelectorAll('[data-open-login="nav"]'),
+    button => ({ button, label: button.textContent }));
+
   function syncTriggerLabels() {
-    const navBtn = document.querySelector('[data-open-login="nav"]');
-    if (navBtn) {
-      navBtn.textContent = sessionUser && !sessionUser.mustChangePassword ? '进入工作台' : '登录';
+    for (const { button, label } of loginTriggers) {
+      button.textContent = sessionUser && !sessionUser.mustChangePassword ? '进入工作台' : label;
     }
   }
 
