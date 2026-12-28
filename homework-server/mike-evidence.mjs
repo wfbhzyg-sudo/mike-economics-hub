@@ -56,9 +56,26 @@ export async function evidence(ctx,cls,id){
  const {db,user}=ctx;
  const a=await db.get(id);
  assert(a?.type==='assignment'&&a.teacherId===user.id&&a.published&&!a.deletedAt&&memberOf(a,cls),'请选择当前班级的已发布作业',403);
- const [students,subs,reviews]=await Promise.all([ctx.availableStudents(),db.find('submission',{assignmentId:id}),db.find('correction-review',{assignmentId:id})]);
+ const [students,{rows},reviews]=await Promise.all([ctx.availableStudents(),db.query(`SELECT id,data->>'studentId' AS "studentId",data->>'assignmentId' AS "assignmentId",data->>'status' status,
+    data->'version' AS version,data->'choices' AS choices,data->>'submittedAt' AS "submittedAt",data->>'createdAt' AS "createdAt",
+    data->'manualScoreEntry' AS "manualScoreEntry",jsonb_build_object('absent',data#>'{publishedGrade,absent}') AS "publishedGrade"
+    FROM ${db.table} WHERE kind='submission' AND data->>'assignmentId'=$1 AND data->>'status'<>'draft'`,[id]),db.find('correction-review',{assignmentId:id})]);
+ const subs=rows;
+ if(db.excludedStudentId&&a.recipients?.students)a.recipients.students=a.recipients.students.filter(p=>p.id!==db.excludedStudentId);
  const data=aggregate(a,cls,students,subs,reviews);
  const f=data.focus;
+ data.people=students.filter(p=>memberOf(p,cls)&&eligible(a,p,cls)).map(p=>{
+   const scored=data.items.filter(q=>Object.hasOwn(q.answers,p.id)),wrong=scored.filter(q=>!q.answers[p.id]);
+   const labels=wrong.slice(0,3).map(q=>'第 '+q.n+' 题'+(q.topic?'（'+q.topic+'）':''));
+   const first=scored.length?'选择题有效首答 '+(scored.length-wrong.length)+' / '+scored.length+' 正确。':'暂无可核对的选择题首答。';
+   const suggestion=wrong.length?'请先重做'+labels.join('、')+'，再换一个条件解释理由。':scored.length?'可以换一个情境再练，检查能否独立迁移。':'请先核对提交与批阅状态。';
+   return {name:p.name,report:first+suggestion,wrong:wrong.map(q=>q.n)};
+ });
+ if(f){
+   const q=a.rubric[f.n-1];
+   data.question={text:q.prompt,images:q.questionImages,source:q.sourcePages,answer:q.answer};
+   data.distractor=Object.entries(f.distribution).filter(([v])=>v!==q.answer).sort((a,b)=>b[1]-a[1])[0];
+ }
  const fact=f?'第 '+f.n+' 题首答 '+f.right+' / '+f.total+' 正确（'+(100*f.right/f.total).toFixed(1)+'%），'+f.wrong.length+' 人答错。':'没有足够的可判分选择题首答，暂不判断错因。';
  data.summary=data.title+' · 已交 '+data.submitted+' / '+data.expected+'，未交 '+data.missing.length+'，待复核 '+data.pending+'。'+fact;
  return data;

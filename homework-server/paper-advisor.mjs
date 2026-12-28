@@ -103,7 +103,7 @@ export async function interpret({db,user,decrypt,units,input,model=deepseek}){
  const settings=await db.get('chat-settings');
  await db.tx(async c=>{
    const q=await db.get(quota,c)||{id:quota,count:0,times:[]};
-   q.times=q.times.filter(t=>t>Date.now()-60000);
+   q.times=(q.times||[]).filter(t=>t>Date.now()-60000);
    assert(q.times.length<6&&q.count<(settings?.teacherDaily||200),'对话额度已用完或发送过快，仍可手动选条件',429);
    q.times.push(Date.now());q.count++;await db.put('chat-quota',q,c);
  });
@@ -148,7 +148,7 @@ export async function paperAdvisor(ctx){
  if(!rights.draft&&action==='list')return {rights};
  assert(rights.draft,'当前账号没有该组卷权限',403);
  const classes=await scopedClasses(externalAuth,auth.signed,await availableClasses(),rights);
- const units=allowed(await db.list('library-unit'),user,canTeach,classes);
+ const units=allowed(await db.list('library-unit'),user,canTeach,classes).filter(u=>!rights.course||unitCourse(u)===rights.course);
  const load=async c=>db.get(planKey(id),c);
  const jobId=jobKey(id);
  if(action==='list'){

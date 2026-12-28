@@ -15,6 +15,16 @@ const field=(label,value,type='text')=>{
 const fold=(title,host,open=false)=>{
  const d=node('details');d.append(node('summary',title));d.open=open;host.append(d);return d;
 };
+const explain={
+ source:['成绩来源','第一次作答 15 分，订正通过后补 1 分。学校按哪个成绩计算？',{initial:'首次卷面分 15',official:'含订正的 16',half:'只补一半 15.5'}],
+ maximum:['学校满分','想保留各份作业的满分，还是统一折算？',{0:'保留原满分',10:'折成 10 分',100:'折成 100 分'}],
+ round:['取整','如果换算后是 7.5 分，你希望如何记录？',{exact:'保留精度（6 位）',tenths:'保留一位',nearest:'四舍五入到整数',up:'向上取整',down:'向下取整'}],
+ missing:['到期缺交','有效截止时间已过，没有豁免、延期和提交记录时怎么处理？',{blank:'留空',zero:'记零',review:'交给我核对'}],
+ late:['有效补交','迟交成绩正式发布后，怎么处理？',{auto:'按规则补登',review:'先让我确认',discount:'按折扣补登'}],
+ mode:['登记方式','规则核对好以后，怎样登记新布置的普通作业？',{preview:'先试算',confirm:'逐份确认',auto:'自动登记'}]
+};
+const extra={latePercent:'迟交计入百分比',weight:'权重',perTen:'每满十题奖励',full:'满分奖励',extra:'允许超过满分'};
+const blankRules={weight:1,perTen:0,full:0,extra:0,latePercent:100};
 const styles=String.raw`
 .mike-teach {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:8px 4px 16px;min-width:0;max-width:100%;font:14px/1.55 system-ui;color:#213e50;overflow-wrap:anywhere;white-space:normal}
 .mike-teach *{min-width:0;max-width:100%;box-sizing:border-box}
@@ -76,7 +86,11 @@ export function createStudio({ui,api,log,input,form,status,message,close,host,cs
    if(busy||!current())return;
    const id=++seq;busy=true;send.disabled=true;stop.hidden=false;inflight=new AbortController();
    host.dataset.state='responding';status.textContent=label;
-   if(question){message('user',question);lastMessage=question}
+   if(question){
+     const last=log.querySelector('[data-mt-reply]');
+     if(last){last.className='mike-message assistant';delete last.dataset.mtReply;log.append(last)}
+     message('user',question);lastMessage=question
+   }
    const old=log.querySelector('.mike-teach');if(old)old.inert=true;
    try{
     const r=await fn();
@@ -254,15 +268,83 @@ export function createStudio({ui,api,log,input,form,status,message,close,host,cs
      return act('preview',{classId:cls.value,options:{targeted:targeted.control.checked,opensAt:date(start),dueAt:date(end),timeLimitMinutes:Number(minutes.control.value),exam:exam.control.checked}});
    },true));
  }
+ function gradeControls(box,g){
+   const pane=fold('微调我的登分规则',box,!g.report);
+   const values={...blankRules,...task.gradeRule},read={};
+   const select=(label,host=pane)=>{
+     const line=node('label',label),el=node('select');
+     el.add(new Option('请选择',''));line.append(el);host.append(line);return el;
+   };
+   for(const [key,[label,question,choices]] of Object.entries(explain)){
+     const el=select(question);
+     for(const [k,v] of Object.entries(choices))el.add(new Option(v,k));
+     el.value=values[key]??'';
+     read[key]=()=>{if(!el.value)throw Error('请补充'+label);return key==='maximum'?Number(el.value):el.value};
+   }
+   for(const [k,label] of Object.entries(extra)){
+     const f=field(label,values[k],'number');pane.append(f.el);read[k]=()=>Number(f.control.value);
+   }
+   const rule=()=>Object.fromEntries(Object.entries(read).map(([k,fn])=>[k,fn()]));
+   pane.append(button('保存并试算',()=>act('gradeRule',{rule:rule()}),true));
+   if(!g.report||!g.connected||g.pilot)return;
+   const d=fold('核对本人学校课程',box),detail=node('div');
+   const cls=select('教学班',d),course=select('学校课程',d),type=select('成绩模块',d);
+   const call=(action,data)=>api(action,{method:'POST',body:JSON.stringify(data)});
+   d.ontoggle=async()=>{
+     if(!d.open||cls.length>1)return;
+     try{
+       const [state,external]=await Promise.all([post('list'),api('school-connection/courses')]);
+       for(const c of state.classes)cls.add(new Option(c.name,c.id,false,c.id===task.classId));
+       for(const c of external.courses)course.add(new Option(c.course+' · '+c.session,c.id));
+     }catch(e){detail.textContent=e.message}
+   };
+   d.onchange=()=>detail.replaceChildren();
+   pane.oninput=()=>detail.replaceChildren();
+   course.onchange=async()=>{
+     const courseId=course.value;type.length=1;
+     if(!courseId)return;
+     try{const r=await call('school-connection/modules',{courseId});
+       if(courseId===course.value)for(const c of r.types)type.add(new Option(c.name,c.id));
+     }catch(e){detail.textContent=e.message}
+   };
+   d.append(button('核对名单和生效范围',async()=>{
+     const args={classId:cls.value,courseId:course.value,typeId:type.value,rule:g.report.rule};
+     const v=await call('grade-assistant/preview',args);
+     if(args.classId!==cls.value||args.courseId!==course.value||args.typeId!==type.value)return;
+     detail.replaceChildren(node('p',v.module+' · 匹配 '+v.roster.length+' 人，待核 '+v.unmatched.length+' 人。仅影响生效后新布置的普通作业。'));
+     for(const u of v.roster)detail.append(node('p',u.student+' → '+u.school));
+     for(const u of v.unmatched)detail.append(node('p',u.name+' · '+u.reason));
+     if(g.enabled&&v.roster.length&&!v.unmatched.length&&args.rule.mode!=='preview'){
+       detail.append(row(button('确认启用 V'+v.version,async()=>{
+         const r=await call('grade-assistant/enable',{...args,proof:v.proof,at:v.at});
+         detail.replaceChildren(node('p','已启用 V'+r.version+' · '+fmt(r.from)));
+       },true),button('取消',()=>detail.replaceChildren())));
+     }
+   }),detail);
+ }
  function analysis(box,d){
    const group=fold('首答证据与名单',box);
    group.append(node('p',(d.snapshot?'发布快照':'当前名单')+' · 第 '+d.version+' 版 · 缺考 '+d.absent+' 人\n未交：'+(d.missing.join('、')||'无')+'\n订正通过 '+d.passed+' 条 · 待审 '+d.manual+' 条'));
    for(const r of d.items)group.append(node('p','第 '+r.n+' 题 '+r.topic+' · '+(r.total?r.right+' / '+r.total+' 正确 · '+Object.entries(r.distribution).map(([k,v])=>k+' '+v).join('，'):'暂无有效首答')));
+   if(d.question){
+     const q=fold('第 '+d.focus+' 题 · '+(d.question.source||'本卷题面'),group);
+     if(d.question.text)q.append(node('p',d.question.text));
+     for(const id of d.question.images||[]){const img=node('img');img.alt='原题切片';img.loading='lazy';img.src='/api/homework/files/'+encodeURIComponent(id);q.append(img)}
+     q.append(node('p','教师答案 · '+(d.question.answer||'请手动核对')));
+   }
+   if(d.people?.length){
+     const person=fold('个人反馈草稿 · 未发送',box);
+     const pick=node('select'),text=node('textarea');text.setAttribute('aria-label','反馈草稿');pick.setAttribute('aria-label','选择本班学生');
+     d.people.forEach((p,i)=>pick.add(new Option(p.name,String(i))));
+     const drafts=d.people.map(p=>p.report);
+     pick.onchange=()=>{text.value=drafts[pick.selectedIndex]};text.oninput=()=>{drafts[pick.selectedIndex]=text.value};pick.onchange();
+     person.append(pick,text,button('导出本条',()=>download('反馈草稿.txt',new Blob([text.value],{type:'text/plain'}))));
+   }
    if(d.focus)box.append(button('准备两道复测题',()=>act('retest',{workId:d.assignmentId})));
  }
  function render(r){
    const box=card();
-   if(r.answer)box.append(node('p',r.answer));
+   if(r.answer){const el=node('p',r.answer);el.dataset.mtReply='';box.append(el)}
    if(r.tasks){
      box.append(node('h3','我的教学任务'),button('新任务',reset));
      for(const t of r.tasks)box.append(button(t.title+' · '+fmt(t.updated),()=>read(t.id)));
@@ -271,9 +353,14 @@ export function createStudio({ui,api,log,input,form,status,message,close,host,cs
      reveal(box);return;
    }
    for(const c of r.choices||[])box.append(button(c.name,()=>say(r.retry,{classId:c.id})));
-   if(r.works?.length){const d=fold('选择作业',box,!r.analysis);for(const w of r.works)d.append(button(w.title+' · '+fmt(w.at),()=>act('analyze',{workId:w.id,message:r.retry})))}
+   if(r.works?.length){const d=fold('选择作业',box,!r.analysis);for(const w of r.works)d.append(button(w.title+' · '+fmt(w.at),()=>r.retry?say(r.retry,{workId:w.id,classId:r.classId}):act('analyze',{workId:w.id,classId:r.classId})))}
    if(r.analysis)analysis(box,r.analysis);
+   for(const v of r.coach||[]){
+     const item=fold(v.topic+' · '+v.title+' · '+v.affected+' / '+v.n,box,true);
+     item.append(node('p',v.advice),node('p',v.anchor),node('p',v.followup),button('按此备课',()=>say('按 Topic '+v.topic+' 备课，主题是'+v.title)));
+   }
    if(r.grades){
+     gradeControls(box,r.grades);
      for(const s of r.grades.report?.samples||[])box.append(node('p','首答 '+s.raw+' → '+s.points));
      for(const b of r.grades.jobs){
        const job=fold(b.title+' · '+b.status,box);

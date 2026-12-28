@@ -8,7 +8,7 @@ import {classKey,singleClassCourse,namedCourse,courseLabel} from '../homework/co
 import {draftItemKey} from '../homework/library-draft.js';
 import {workList,evidence,publicEvidence} from './mike-evidence.mjs';
 import {intent,parseText,resolveClass,when,guidance,paperLink,gradeLink} from './mike-intent.mjs';
-import {pagesOf,prepare,timings} from './mike-lesson.mjs';
+import {cleanReference,pagesOf,prepare,timings} from './mike-lesson.mjs';
 import {stamp,draftView,ownedPaper,parseRule,selection,changeItems,applyChange,audience,publish} from './mike-paper.mjs';
 import {parseMaterial} from './tutor-materials.mjs';
 import {gradeAssistant} from './grade-assistant.mjs';
@@ -16,6 +16,11 @@ import {gradeAssistant} from './grade-assistant.mjs';
 const now=()=>new Date().toISOString();
 const conflict='内容或权限已变化，请读取最新版。你的输入仍保留。';
 const key=(teacher,task)=>'mike-task:'+teacher+':'+task;
+function permits(ctx,t){
+ return (!ctx.rights?.course||!t.course||ctx.rights.course===t.course)&&(!t.classId||ctx.classes.some(c=>
+  c.id===t.classId&&(!t.term||c.term===t.term)&&(!t.course||singleClassCourse(c)===t.course)));
+}
+const signatures=a=>Object.fromEntries((a?.rubric||[]).map(q=>[draftItemKey(q),hash(JSON.stringify([q.prompt,q.answer,q.maxPoints,q.libraryVersion,q.criteria,q.questionImages]))]));
 const own=(row,teacher,type)=>assert(row?.type===type&&row.teacherId===teacher,'未找到本人的任务',404);
 const pending=(kind,data,revision)=>({kind,...data,revision,token:randomUUID(),expires:Date.now()+600000});
 const confirmView=p=>p&&p.expires>Date.now()?{kind:p.kind,token:p.token,label:p.label,preview:p.preview,expires:p.expires}:null;
@@ -26,14 +31,14 @@ function view(t,a){
 }
 async function load(ctx,task,c){
  const t=await ctx.db.get(key(ctx.user.id,task),c);own(t,ctx.user.id,'mike-task');
- assert(!t.classId||ctx.classes.some(v=>v.id===t.classId&&(!t.term||v.term===t.term)&&(!t.course||singleClassCourse(v)===t.course)),'班级或学期已变化，请新建任务',403);
+ assert(permits(ctx,t),'班级或学期已变化，请新建任务',403);
  return t;
 }
 async function list(ctx){
  const {db,user,classes}=ctx;
- const {rows}=await db.query("SELECT data->>'task' id,data->>'title' title,data->>'classId' AS \"classId\",data->>'updated' AS updated FROM "+db.table+" WHERE kind='mike-task' AND data->>'teacherId'=$1 ORDER BY data->>'updated' DESC LIMIT 60",[user.id]);
- const tasks=rows.filter(t=>!t.classId||classes.some(c=>c.id===t.classId));
- const plans=(await db.find('mike-plan',{teacherId:user.id})).filter(p=>!p.classId||classes.some(c=>c.id===p.classId)).map(({id,title,due,status,note,task})=>({id,title,due,status,note,task}));
+ const {rows}=await db.query("SELECT data->>'task' id,data->>'course' course,data->>'term' term,data->>'title' title,data->>'classId' AS \"classId\",data->>'updated' AS updated FROM "+db.table+" WHERE kind='mike-task' AND data->>'teacherId'=$1 ORDER BY data->>'updated' DESC LIMIT 60",[user.id]);
+ const tasks=rows.filter(t=>permits(ctx,t));
+ const plans=(await db.find('mike-plan',{teacherId:user.id})).filter(p=>permits(ctx,p)).map(({id,title,due,status,note,task})=>({id,title,due,status,note,task}));
  const materials=(await db.query("SELECT id,data->>'name' name,created FROM "+db.table+" WHERE kind='mike-material' AND data->>'teacherId'=$1 ORDER BY created DESC LIMIT 40",[user.id])).rows;
  return {tasks,plans,materials,classes:classes.map(c=>({id:c.id,name:c.name,course:singleClassCourse(c)}))};
 }
@@ -62,7 +67,7 @@ async function saveVersion(ctx,t,a,c,title){
  const id=randomUUID();
  const {db,user}=ctx;
  const row={id:'mike-version:'+id,type:'mike-version',teacherId:user.id,task:t.task,at:now(),lesson:t.lesson,rule:t.rule,
-  locked:t.locked,materialId:t.materialId,assignmentId:t.assignmentId,targeted:t.targeted,evidenceId:t.evidenceId,
+  locked:t.locked,materialId:t.materialId,assignmentId:t.assignmentId,targeted:t.targeted,targetEvidenceId:t.targetEvidenceId,evidenceId:t.evidenceId,
   paper:a&&!a.published?{rubric:a.rubric,groups:a.aiPaper.groups,title:a.title}:null};
  await db.put(row.type,row,c);
  const history=[{id,title,at:row.at},...t.versions||[]];
@@ -80,7 +85,7 @@ async function restore(ctx,t,a,id,c){
    prior.rubric=row.paper.rubric;prior.aiPaper.groups=row.paper.groups;prior.title=row.paper.title;
    await applyChange(ctx,{rule:row.rule},prior,{items:prior.rubric.map(q=>({key:draftItemKey(q)})),locked:row.locked},c);
  }
- for(const k of ['lesson','rule','locked','materialId','assignmentId','targeted','evidenceId'])t[k]=row[k];
+ for(const k of ['lesson','rule','locked','materialId','assignmentId','targeted','targetEvidenceId','evidenceId'])t[k]=row[k];
  t.title=t.lesson?.title||prior?.title||'私人备课';
 }
 function schedule(text,input,t){
@@ -95,6 +100,7 @@ function schedule(text,input,t){
 async function grade(ctx,t,text){
  const call=(op,data)=>gradeAssistant({...ctx,route:['grade-assistant',op],method:'POST',body:async()=>data});
  const status=await call('list',{});
+ if(!t.gradeRule)t.gradeRule={weight:1,perTen:0,full:0,extra:0,latePercent:100};
  let answer=status.pilot?'原有试点保留，未更改学校规则。':status.connected?'学校已连接。':'尚未连接学校，可以先试算。';
  let report;
  if(/试算|规则|折算|满分|四舍五入|缺交/.test(text)){
@@ -106,7 +112,7 @@ async function grade(ctx,t,text){
    }else answer+=' '+(proposal.question||'请核对登记规则。');
  }
  const jobs=status.bindings.filter(b=>!t.classId||b.classId===t.classId).slice(0,8);
- return {answer:answer+' 本人规则 '+status.rules.length+' 条。',grades:{jobs,report,enabled:status.enabled},link:gradeLink};
+ return {answer:answer+' 本人规则 '+status.rules.length+' 条。',grades:{jobs,report,enabled:status.enabled,connected:status.connected,pilot:status.pilot},link:gradeLink};
 }
 async function process(ctx,t,a,input){
  const {db,user,classes,rights}=ctx;
@@ -124,6 +130,7 @@ async function process(ctx,t,a,input){
    action='confirm';
  }
  const result={answer:''};
+ if(action==='confirm'&&input.classId)assert(t.classId===input.classId,'班级已变化，请重做预览',409);
  const mutatesClass=['draw','lesson','analyze','preview','retest','selectClass'].includes(action);
  if(mutatesClass&&classroom?.choose){
    return {answer:'请选择这次的教学班。',choices:classroom.matches.map(c=>({name:c.name,id:c.id})),retry:input.message};
@@ -134,7 +141,7 @@ async function process(ctx,t,a,input){
    t.classId=classroom.id;t.term=classroom.term;t.course=singleClassCourse(classroom);
  }
  const chosen=classes.find(c=>c.id===t.classId);
- const course=namedCourse(text)||t.course||input.course;
+ const course=namedCourse(text)||t.course||input.course||rights.course;
  if(course&&course!=='mixed'&&!t.course)t.course=course;
  assert(!rights.course||!t.course||t.course===rights.course,'当前学科超出授权范围',403);
  if(chosen&&course&&course!==t.course&&mutatesClass)assert(false,'请核对课程和教学班，或新建任务',409);
@@ -145,7 +152,18 @@ async function process(ctx,t,a,input){
  }
  const previous=t.pending;t.pending=null;
  let change,draw,scope,confirmation,plan,issue,preference,updatedLesson;
- const doAnalysis=action==='analyze'||action==='retest'||action==='lesson'&&/上次|昨天|上周|学情|错在|错题/.test(text);
+ const broad=action==='analyze'&&/整体|班级学情|最近学情|近期|薄弱知识点/.test(text);
+ if(broad&&t.classId){
+   const {classCoach,pilotClasses}=await import('./tutor-class.mjs');
+   if(pilotClasses(user,classes).some(c=>c.id===t.classId)){
+     const coach=await classCoach({...ctx,availableClasses:async()=>classes,classId:t.classId});
+     result.coach=coach.items.map(({title,topic,n,affected,advice,anchor,followup})=>({title,topic,n,affected,advice,anchor,followup}));
+     result.answer=coach.items.length?'近期班级诊断 · 每人每知识点只计一次。':'近期没有达到共性门槛的知识点。';
+     result.link=guidance('学情',t,a)[1];
+   }
+ }
+ let lessonTopic;
+ const doAnalysis=!result.coach&&action==='analyze'||action==='retest'||action==='lesson'&&/上次|昨天|上周|学情|错在|错题/.test(text);
  if(doAnalysis){
    const works=await workList(ctx,t.classId);
    const matching=works.filter(w=>w.title&&text.includes(w.title));
@@ -153,21 +171,38 @@ async function process(ctx,t,a,input){
    if(/昨天|今天/.test(text)&&!input.workId){
      const date=new Date(Date.now()+28800000-(/昨天/.test(text)?86400000:0)).toISOString().slice(0,10);
      const filtered=works.filter(w=>w.at&&new Date(Date.parse(w.at)+28800000).toISOString().startsWith(date));
-     if(filtered.length>1&&!matching.length)return {answer:'当天有多份作业，请选一份。',works:filtered,retry:input.message};
+     if(filtered.length>1&&!matching.length)return {answer:'当天有多份作业，请选一份。',works:filtered,retry:input.message,classId:t.classId};
      work=filtered.find(w=>matching.includes(w))||filtered[0];
    }
-   if(!work&&action!=='lesson')return {answer:'未找到对应的已发布作业，未用其他班的记录推断。',works};
+   if(!work&&action!=='lesson')return {answer:'未找到对应的已发布作业，未用其他班的记录推断。',works,classId:t.classId};
    if(work){
      const d=await evidence(ctx,t.classId,work.id);t.evidenceId=work.id;ctx.evidence=d;
      result.analysis=publicEvidence(d);result.works=works;
      result.answer=d.summary;
+     if(d.distractor)result.answer+=' 其中 '+d.distractor[1]+' 人选了 '+d.distractor[0]+'，需要追问选择依据。';
      if(d.focus?.wrong.length)result.answer+=' 建议用 5 分钟讲第 '+d.focus.n+' 题。1 分钟独立预测，2 分钟比较选项依据，1 分钟找反例，1 分钟换情境复测。';
-     if(/进步|好了吗|相比|变好/.test(text))result.answer+=' 缺少同批学生、同难度的配对证据，不能据此判断进步。';
+     if(/进步|好了吗|相比|变好/.test(text)){
+       const earlier=works[works.indexOf(work)+1];
+       const other=earlier?await evidence(ctx,t.classId,earlier.id):null;
+       const pairs=[];
+       if(other)for(const r of d.items){
+         const prior=other.items.find(p=>r.topic&&p.topic===r.topic);
+         if(!prior)continue;
+         const people=Object.keys(r.answers).filter(k=>Object.hasOwn(prior.answers,k));
+         if(people.length)pairs.push('Topic '+r.topic+' · 同批 '+people.length+' 人，前卷第 '+prior.n+' 题答对 '+people.filter(k=>prior.answers[k]).length+' 人，本卷第 '+r.n+' 题答对 '+people.filter(k=>r.answers[k]).length+' 人。');
+       }
+       result.answer+=pairs.length?' '+pairs[0]+' 两题难度未校准，不能直接推断进步。':' 缺少同批学生、同知识点的配对证据，不能推断进步。';
+     }
      if(/家长|反馈/.test(text))result.answer+=' 家长反馈草稿（未发送）｜请孩子复述本次练习中最难的一步，再用一道新题解释选择的依据。';
      result.link=guidance(/订正|批阅/.test(text)?text:'学情',t,a)[1];
    }else result.answer='没有匹配的作业，先准备通用教案。';
  }
- if(action==='grade')Object.assign(result,await grade(ctx,t,text));
+ if(action==='gradeRule'){
+   const report=await gradeAssistant({...ctx,route:['grade-assistant','sample'],method:'POST',body:async()=>({rule:input.rule})});
+   t.gradeRule=report.rule;const status=await gradeAssistant({...ctx,route:['grade-assistant','list'],method:'POST',body:async()=>({})});
+   Object.assign(result,{answer:'已保存个人试算条件，未启用学校登记。',grades:{jobs:[],report,enabled:status.enabled,connected:status.connected,pilot:status.pilot},link:gradeLink});
+ }
+ else if(action==='grade')Object.assign(result,await grade(ctx,t,text));
  else if(action==='preference'){
    preference=/清除/.test(text)?null:minutes;if(preference!==null)timings(preference);
    result.answer=preference?'以后本课程按 '+preference+' 分钟备课。':'已清除本课程课时偏好。';
@@ -184,7 +219,8 @@ async function process(ctx,t,a,input){
    const d=ctx.evidence||t.evidenceId&&await evidence(ctx,t.classId,t.evidenceId);
    const material=await attachment(ctx,{materialId:t.materialId});
    const catalog=allowed(await db.list('library-unit'),user,ctx.canTeach,classes);
-   const tagged=topic||d?.focus?.topic;
+   lessonTopic=topic||(t.course==='micro'&&/需求价格弹性|弹性课|price elasticity of demand/i.test(text)?'2.3':null)||d?.focus?.topic;
+   const tagged=lessonTopic;
    const name=catalog.filter(u=>u.id.startsWith(t.course+'-unit-')).flatMap(u=>u.topics||[]).find(q=>q.id===tagged)?.title;
    const title=name?tagged+' · '+name:(topic?'Topic '+topic+' ':'')+(text.replace(/(?:帮我|明天|请|备一节|备课|\d+\s*分钟)/g,'').trim()||d?.focus?.topic||material?.name||'课堂复习');
    const n=minutes||(await db.get(pref))?.minutes||45;
@@ -243,11 +279,13 @@ async function process(ctx,t,a,input){
    const units=allowed(await db.list('library-unit'),user,ctx.canTeach,classes);
    const target=action==='retest';
    const req=target?(count||2)+' 道专项题':text;
-   let rule=parseRule(req,t.course,units,t.rule,target?ctx.evidence?.focus?.topic:topic||ctx.evidence?.focus?.topic);
+   let rule=parseRule(req,t.course,units,t.rule,target?ctx.evidence?.focus?.topic:topic||lessonTopic||ctx.evidence?.focus?.topic);
    if(!rule||/跨单元|多个单元|到第|第.+[、和].*单元|占比|和.*简答/.test(req)){
-     const proposal=await interpret({...ctx,units,input:{message:req.slice(0,600),current:rule||t.rule||{course:t.course,count:count||5,frq:0}}});
+     const anonymized=cleanReference(req,[user.name,...classes.map(c=>c.name),...(await ctx.availableStudents()).map(p=>p.name)]);
+     const proposal=await interpret({...ctx,units,input:{message:anonymized.slice(0,600),current:rule||t.rule||{course:t.course,count:count||5,frq:0}}});
      assert(proposal.rule,proposal.question||'请补充学科、单元和题量');rule=proposal.rule;
    }
+   assert(!rights.course||rights.course===rule.course,'当前学科超出授权范围',403);
    assert(!chosen||singleClassCourse(chosen)===rule.course,'请核对试卷与班级所属学科',403);
    if(target)assert(ctx.evidence?.focus?.topic&&ctx.evidence.targets.length,'没有可配对的错答学生或 Topic');
    draw=await selection(ctx,rule,target?(await db.get(t.evidenceId)).rubric.map(q=>q.libraryQuestionId):[]);
@@ -260,6 +298,7 @@ async function process(ctx,t,a,input){
  }
  await db.tx(async c=>{
    const current=await db.get(t.id,c);
+   if(input.request&&current?.request===input.request){result.answer=current.last;return}
    assert((current?.version||0)===t.version,conflict,409);
    await checkTool(db,user,'draft',c,rights.revision);
    const live=await ownedPaper(ctx,t.assignmentId,c);
@@ -274,7 +313,7 @@ async function process(ctx,t,a,input){
    if(updatedLesson){t.lesson=updatedLesson;t.title=updatedLesson.title}
    if(draw){
      const plan=planFor(user,draw.rule,draw.groups,rights.revision);
-     t.rule=draw.rule;t.locked=[];t.targeted=action==='retest';t.receipt=null;
+     t.rule=draw.rule;t.locked=[];t.targeted=action==='retest';t.targetEvidenceId=t.targeted?t.evidenceId:null;t.receipt=null;
      t.title=t.lesson?.title||courseLabel(t.course)+' · '+draw.rule.count+' 题练习';
      t.assignmentId=await materialize(ctx,plan,c,t.title.slice(0,90));
    }
@@ -307,7 +346,7 @@ async function process(ctx,t,a,input){
      result.answer='已停止后续访问。';t.receipt.withdrawn=true;
    }
    t.version++;t.updated=now();t.request=input.request;t.last=result.answer;
-   const final=await ownedPaper(ctx,t.assignmentId,c);t.stamp=stamp(final);
+   const final=await ownedPaper(ctx,t.assignmentId,c);t.stamp=stamp(final);t.signatures=signatures(final);
    await db.put(t.type,t,c);await db.audit(user.id,'mike_'+(confirmation||action),t.task,c);
  },scope||confirmation==='withdraw'?undefined:t.id);
  const saved=await load(ctx,t.task);
@@ -327,10 +366,16 @@ export async function teaching(ctx){
  if(rights.course)assert(classes.length,'指定授课范围已失效',403);
  if(op==='list')return list(ctx);
  if(op==='material')return {material:await attachment(ctx,{materialId:input.materialId})};
- const task=input.task||randomUUID();
+ const first=!input.task&&op!=='read'&&input.request;
+ const task=input.task||first||randomUUID();
  assert(typeof task==='string'&&/^[a-f0-9-]{36}$/.test(task),'任务编号无效');
- const t=input.task?await load(ctx,task):{id:key(user.id,task),teacherId:user.id,type:'mike-task',task,title:'私人备课',version:0,versions:[]};
+ const t=input.task||first&&await db.get(key(user.id,task))?await load(ctx,task):{id:key(user.id,task),teacherId:user.id,type:'mike-task',task,title:'私人备课',version:0,versions:[]};
  const a=await ownedPaper(ctx,t.assignmentId);
+ if(a&&!a.published&&t.stamp!==stamp(a)){
+   const sig=signatures(a);
+   t.locked=Object.keys(sig).filter(k=>t.locked?.includes(k)||sig[k]!==t.signatures?.[k]);
+   t.pending=null;
+ }
  if(op==='read'||input.request&&t.request===input.request){
    if(t.pending&&(t.pending.revision!==rights.revision||t.stamp!==stamp(a)))t.pending=null;
    const analysis=t.evidenceId&&t.classId?publicEvidence(await evidence(ctx,t.classId,t.evidenceId).catch(()=>null)):null;
@@ -339,10 +384,6 @@ export async function teaching(ctx){
  assert(['act','upload'].includes(op)&&typeof input.action==='string'&&/^[a-zA-Z]{2,18}$/.test(input.action)&&
   (op==='upload')===(input.action==='upload')&&typeof (input.message??'')==='string'&&(input.message||'').length<=900,'请核对本次请求');
  assert((input.version||0)===t.version&&(!a||input.paper===stamp(a)),conflict,409);
- if(a&&!a.published&&t.stamp!==stamp(a)){
-   t.locked=a.rubric.map(draftItemKey);
-   t.pending=null;
- }
  ctx.rate(req,'mike-actions',120,user.id);
  return process(ctx,t,a,input);
 }
@@ -358,10 +399,11 @@ export async function runPlans(base,at=Date.now()){
      const actor=await externalAuth.schoolTeacher(job.teacherId.slice(9));
      assert(actor&&!isDemo(actor)&&job.teacherId==='bookself:'+actor.id,'身份已失效',403);
      actor.role='teacher';
-     const classes=await scopedClasses(externalAuth,actor,await externalAuth.classrooms(actor),await access(db,job.teacherId));
+     const rights=await access(db,job.teacherId);
+     const classes=await scopedClasses(externalAuth,actor,await externalAuth.classrooms(actor),rights);
      const user={id:job.teacherId,role:'teacher',unified:true,canManageGrading:externalAuth.platformOwner(actor)};
      if(!user.canManageGrading&&classes.every(c=>c.managed))user.managedCourseIds=classes.map(c=>c.course);
-     const ctx={...base,user,classes,availableStudents:()=>externalAuth.students(actor)};
+     const ctx={...base,user,classes,rights,availableStudents:()=>externalAuth.students(actor)};
      await checkTool(db,user,'weekly',undefined,job.revision);
      await load(ctx,job.task);
      const task=randomUUID(),date=new Date(at+28800000).toISOString().slice(0,10);
@@ -381,7 +423,7 @@ export async function runPlans(base,at=Date.now()){
        if(!same(await db.get(job.id,c)))return;
        await checkTool(db,user,'weekly',c,job.revision);
        if(draw)t.assignmentId=await materialize(ctx,planFor(user,t.rule,draw.groups,job.revision),c,t.title);
-       t.stamp=stamp(await ownedPaper(ctx,t.assignmentId,c));
+       const a=await ownedPaper(ctx,t.assignmentId,c);t.stamp=stamp(a);t.signatures=signatures(a);
        await db.put(t.type,t,c);
        await db.put(job.type,{...job,lastIds:draw?.groups.flat().map(q=>q.id),note:date+' 已生成',due:nextWeekday(job.day,job.hour,at)},c);
        await db.audit(user.id,'mike_private_plan',task,c);

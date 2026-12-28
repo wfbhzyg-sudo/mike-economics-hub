@@ -9,6 +9,7 @@ export function guidance(text,t,a){
  if(/批阅|批改|打分/.test(text))return ['在批阅里选择本班作业，复核答案和评语，再单独发布成绩。',['查看待批作业','/teacher/#work/reviews'+(cls?'/class/'+cls:'')]];
  if(/订正/.test(text))return ['在订正里逐条查看原答、订正与审核意见。',['查看待审订正','/teacher/#corrections/todo'+(cls?'/guide/'+cls:'')]];
  if(/学情|分析|错题|进步/.test(text))return ['直接告诉我班级和作业，我会按有效首答统计。也可以查看班级矩阵。',['查看班级学情','/teacher/#analytics/matrix']];
+ if(/看到|找到|在哪|哪里/.test(text)&&/作业|试卷/.test(text))return [a?'可从作业管理查看「'+a.title+'」，也可以在当前对话里继续处理。':'在作业管理选择教学班，查看草稿与已发布作业。',a?paperLink(a):['作业管理','/teacher/#work/assignments']];
  if(/发|布置/.test(text))return ['告诉我发给哪个班和截止时间，核对范围、份数和时间后确认一次。未确认不会发送。',paperLink(a)];
  if(/换|替/.test(text))return ['展开题单，点对应题目的“换题”。也可以说“换第 12 题”。共用材料需整组核对。',paperLink(a)];
  return [a?'当前是「'+a.title+'」。可在这里继续调整，或打开原界面。':'告诉我学科、单元和题数即可组卷。备课时补充主题和时长。',paperLink(a)];
@@ -26,6 +27,7 @@ export function numberOf(s){
 const normalize=s=>s.toLowerCase().replace(/\s/g,'').replace(/[一二三四五六七八九十两]+(?=班|道|题|分钟|单元|点)/g,numberOf);
 export function resolveClass(classes,origin,input,text){
  const s=normalize(text),course=namedCourse(text);
+ if(/\d+班.{0,6}\d+班|\d+[、和及与]\d+班/.test(s))return {choose:true,matches:classes};
  const explicit=s.match(/(?:第)?(\d+)班/)?.[1];
  const named=classes.filter(c=>c.name&&s.includes(normalize(c.name)));
  const target=input.classId||origin;
@@ -64,8 +66,9 @@ export function intent(raw,t={}){
  if(/换|替掉/.test(s)&&/题|最后/.test(s))return 'swap';
  if(/减少到|减到|缩到|缩减至/.test(s)&&/题|道/.test(s))return 'reduce';
  if(t.lesson&&/\d+分钟/.test(s)&&/改成|缩短|压缩|只有|调整为/.test(s))return 'retime';
- if(/备课|备一|备.{0,8}节|讲稿|教案|备下|准备下节|上节课|备明天|上.{0,16}课|设计.{0,10}课|课件|投影片|帮我备|讲评课/.test(s))return 'lesson';
+ if(/备课|备一|备.{0,12}课|备.{0,8}节|讲稿|教案|备下|准备下节|上节课|备明天|上.{0,16}课|设计.{0,10}课|课件|投影片|帮我备|讲评课/.test(s))return 'lesson';
  if(/复测|变式|补练/.test(s))return 'retest';
+ if(/(?:发给|发到|布置|发布).{0,15}(?:本班|全班|答错|错答|这些|这\d+人)|^发给/.test(s)&&!/组卷|出题|出\d+道/.test(s))return 'preview';
  if(/组卷|出题|出.{0,16}(题|卷)|\d+(道|题)|套.{0,6}卷|生成.*练习/.test(s))return 'draw';
  if(/布置|发给|发到|发布|发吧|发这|照旧发|安排作业/.test(s))return 'preview';
  if(/分析|上次|昨天|表现|正确率|未交|哪题|错得|错在|讲什么|重讲|学情|怎么样|订正|批阅|进步|好了吗|反馈|家长|退出题|漏批|复盘/.test(s))return 'analyze';

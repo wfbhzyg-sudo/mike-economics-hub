@@ -18,7 +18,7 @@ export async function interview({db,decrypt,user,input,model=deepseek}){
    q.times=(q.times||[]).filter(t=>t>Date.now()-60000);
    assert(q.times.length<6&&q.count<(settings?.teacherDaily||200),'对话次数已用完或发送过快，仍可手动设置',429);
    q.times.push(Date.now());
-   await db.put('chat-quota',{id:key,count:q.count+1},c);
+   await db.put('chat-quota',{id:key,count:q.count+1,times:q.times},c);
  });
  let r;
  try{

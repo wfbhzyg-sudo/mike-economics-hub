@@ -112,7 +112,7 @@ export async function audience(ctx,t,a,options){
  let ids=all.map(s=>s.id);
  if(options.targeted){
    assert(t.evidenceId,'请先分析原作业',409);
-   const d=await evidence(ctx,t.classId,t.evidenceId);
+   const d=await evidence(ctx,t.classId,t.targetEvidenceId||t.evidenceId);
    ids=d.targets;
  }
  ids.sort();assert(ids.length,'没有符合条件的在班学生',409);
@@ -125,7 +125,7 @@ export async function audience(ctx,t,a,options){
  const audience=assignmentAudience(scope,ctx.classes,students);
  const preview={className:classroom.name,term:classroom.term||'',count:ids.length,title:a.title,questions:a.rubric.length,
    targeted:!!options.targeted,revision:stamp(a),...timing,exam:!!options.exam,grant:ctx.rights.revision};
- const fingerprint=hash(JSON.stringify([preview,ids,all.map(s=>s.id).sort(),t.classId,t.evidenceId]));
+ const fingerprint=hash(JSON.stringify([preview,ids,all.map(s=>s.id).sort(),t.classId,t.targetEvidenceId||t.evidenceId]));
  return {preview,students,audience,fingerprint};
 }
 export async function publish(ctx,a,scope,c){
