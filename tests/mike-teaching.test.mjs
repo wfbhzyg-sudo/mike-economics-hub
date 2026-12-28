@@ -111,3 +111,28 @@ test('teacher instruction creates a private lecture list, never interprets a thr
  assert.throws(()=>lectureFilter('过去3天低于200%'));
 });
 
+test('a retry leaves student requests, active lesson and teacher edits alone',async()=>{
+ const {saveLectures}=await import('../homework-server/mike-lecture.mjs');
+ const {REQUESTS}=await import('../homework-server/lecture-requests.mjs');
+ const {deskId}=await import('../homework-server/lecture-desk.mjs');
+ const id=deskId(user.id,'m');
+ const old={id,separated:true,revision:9,active:REQUESTS,manual:'main',lists:[
+   {id:'main',name:'manual',items:[]},{id:REQUESTS,name:'requests',items:[{key:'student',requestCount:2}]}]};
+ let stored=structuredClone(old);
+ const db={table:'test',get:async key=>{assert.equal(key,id);return structuredClone(stored)},
+   put:async(k,v)=>{assert.equal(k,'lecture-desk');stored=structuredClone(v)}};
+ const client={query:async()=>({rows:[{id:work.id,classes:[micro.id],version:work.version}]})};
+ const f=lectureFilter('近一周正确率低于40%');
+ const subs=[submission('1','A','B',{submittedAt:new Date(f.at-20).toISOString()})];
+ const items=lectureRows(work,micro.id,students,subs,f);
+ const save=()=>saveLectures({db,user},[{classId:micro.id,name:micro.name,works:1,items}],f,client);
+ const r=await save();assert.equal(r.receipts[0].count,1);
+ assert.equal(stored.active,REQUESTS);assert.deepEqual(stored.lists.slice(0,2),old.lists);
+ assert((await save()).receipts[0].reused);
+ assert.equal(stored.lists.length,3);
+ stored.lists[2].items[0].note='personal notes';
+ await save();assert.equal(stored.lists[2].items[0].note,'personal notes');
+ const before=structuredClone(stored);client.query=async()=>({rows:[]});
+ await assert.rejects(save(),{status:409});
+ assert.deepEqual(stored,before);
+});
