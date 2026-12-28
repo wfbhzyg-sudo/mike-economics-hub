@@ -600,7 +600,7 @@ async function verifyViewport({engineName, browserType, launchOptions, viewport,
       });
       assert.equal(examSurface.mode, 'exam');
       assert.equal(examSurface.examLocked, 'true');
-      assert.equal(examSurface.pill, '锁屏监考 · 切屏 0/3');
+      assert.equal(examSurface.pill, '监考 · 切屏 0/3');
       assert.equal(examSurface.exitText, '提前交卷');
       assert.equal(examSurface.watermark, true);
       assert.equal(examSurface.studyToolsCount, 0);
