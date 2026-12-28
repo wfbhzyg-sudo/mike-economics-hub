@@ -194,3 +194,44 @@ test('HTML boot reuses its verified principal once, without trusting a later API
     {status:428});
   assert.deepEqual(calls,['roster','bookself:u','session']);
 });
+
+test('paper list handoff is single-use, short-lived and isolated across sessions and failed reads', async t=>{
+  const {prepareScanIndex,takeScanIndex,discardScanIndex}=await import('../teacher/startup.js');
+  const calls=[];
+  const original=globalThis.document;
+  globalThis.document={hidden:false,getElementById:()=>null};
+  let now=100,fail=false;
+  t.mock.method(Date,'now',()=>now);
+  t.mock.method(globalThis,'fetch',async (path,options)=>{
+    assert.equal(path,'/api/homework/sheet-scans');
+    assert.equal(options.cache,'no-store');
+    calls.push(options);
+    return Response.json(fail?{error:'unavailable'}:{classes:[],batches:[],layouts:[]},{status:fail?503:200});
+  });
+  try{
+    prepareScanIndex('a');prepareScanIndex('a');
+    assert.equal(calls.length,1);
+    await takeScanIndex('a').result;
+    await takeScanIndex('a').result;
+    assert.equal(calls.length,2);
+    prepareScanIndex('a');
+    await takeScanIndex('b').result;
+    assert(calls[2].signal.aborted);
+    assert.equal(calls[3].headers['X-CSRF-Token'],'b');
+    prepareScanIndex('b');now+=21000;
+    await takeScanIndex('b').result;
+    assert(calls[4].signal.aborted);
+    assert.equal(calls.length,6);
+    fail=true;prepareScanIndex('b');
+    await new Promise(resolve=>setImmediate(resolve));
+    fail=false;await takeScanIndex('b').result;
+    assert.equal(calls.length,8);
+    globalThis.document.hidden=true;
+    prepareScanIndex('b');
+    assert.equal(calls.length,8);
+  }finally{
+    discardScanIndex();
+    if(original===undefined)delete globalThis.document;
+    else globalThis.document=original;
+  }
+});

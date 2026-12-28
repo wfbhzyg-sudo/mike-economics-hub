@@ -11,7 +11,7 @@ import {singleClassCourse, classKey} from '../homework/course-scope.js';
 import {bindDisclosureMenus,bindInlineActions} from '../homework/disclosure-menu.js?v=turn-1218';
 import {accuracyBadge} from '../homework/score-bands.js';
 import {reviewRosterOrigin,teacherAssignmentCards,learningPath,restoreLearningReferences,requestWorkspaceJSON} from '../homework/route-data.js';
-import {importHomework, loadTeacherStyles, loadTeacherStartup, selectedTeacherClass, takeGuideStartup, takeWorkStartup, takeTeacherIdentity} from './startup.js?v=review-1220';
+import {loadScanDesk,prepareScanIndex,takeScanIndex,discardScanIndex,importHomework, loadTeacherStyles, loadTeacherStartup, selectedTeacherClass, takeGuideStartup, takeWorkStartup, takeTeacherIdentity} from './startup.js?v=review-1220';
 import {viewMemory} from '../homework/view-memory.js';
 import {prepareForm, validateForm} from '../homework/form-feedback.js';
 import {highlightText, escapeHTML as h} from '../homework/search-text.js';
@@ -526,6 +526,13 @@ async function work(route='assignments',admin=false,lesson=null){
  // Session validation and the module download are independent; keep errors
  // handled even if navigation cancels this mount before the module is ready.
  const session=lesson?.session?Promise.resolve({value:lesson.session}):initialSession?Promise.resolve(initialSession):hw('me').then(value=>({value}),error=>({error}));
+ if(route==='assignments'){
+   const button=$('[data-scans]');
+   session.then(({value})=>{
+     if(version===state.version&&value?.user?.role==='teacher'&&!value.demo&&value.csrf===state.csrf&&!button?.disabled)
+       prepareScanIndex(state.csrf);
+   });
+ }
  const roster=route.match(/^overview\/([^/?#]+)/);
  const rosterOrigin=reviewRosterOrigin(route);
  const focus=rosterOrigin ? route.match(/^review\/([^/]+)/) : route.match(/^review\/([^/]+)(?:\/item-([^/]+))?$/);
@@ -585,6 +592,7 @@ function errorText(e) {
   return message || '请稍后重试。';
 }
 async function render(){
+ if(state.version)discardScanIndex();
  closePhoneMenu();
  const fromToday=location.hash==='#home';
  if(fromToday)history.replaceState(history.state,'','#guide');
@@ -636,6 +644,7 @@ async function render(){
  $('#publish-shortcut').hidden=taskList==='assignments';
  actions.innerHTML=taskList==='assignments'?'<a class="tw-button tw-primary" href="#work/new">新建作业</a><button type="button" class="tw-button" aria-haspopup="dialog" data-scans>收卷</button><a class="tw-button" href="#work/trash">回收站</a>':taskList==='reviews'?'<a class="tw-button" href="#work/reviews/queue/requests">全部复核</a><a class="tw-button" href="#work/reviews/published">已出分作业</a>':'';
  $('.phone-scans').hidden=taskList!=='assignments';
+ if(taskList==='assignments')void loadScanDesk().catch(()=>{});
  if(sharedTitle){$('#page-title').textContent=sharedTitle;document.title=sharedTitle+' · Mike 的经济一页通';}
  $('.phone-context').textContent=(key==='work'&&(part==='new'&&{upload:'上传文件出题',manual:'手动出题'}[third]||{new:'新建作业','assignment-packs':'从作业包出题','mock-task':'限时自主模考','mcq-import':'在线作答导入',edit:'编辑作业',answer:'参考答案与评分',overview:'提交名单与成绩',review:'批阅工作台',trash:'作业回收站',result:'作答详情'}[part]))||sharedTitle||title;
  try{
@@ -742,6 +751,7 @@ $('#teacher-logout').onclick=async()=>{
  signingOut=true;
  try{
    if(state.dirty&&!await confirmAction('当前有修改尚未保存，是否退出登录？',{confirmLabel:'退出登录'}))return;
+   discardScanIndex();
    await request('/api/portal/logout',{method:'POST'});
    state.dirty=false;
    location.replace('/');
@@ -764,13 +774,17 @@ document.addEventListener('click',async e=>{
    const version=state.version,renderedHash=location.hash;
    if(trigger.disabled||document.getElementById('sheet-review'))return;
    trigger.disabled=true;
+   const first=takeScanIndex(state.csrf);
    try{
-     const [{openScans}]=await Promise.all([import('./sheet-scans.js'),loadTeacherStyles('scans')]);
-     if(state.version===version)openScans(trigger,state.csrf,async()=>{
+     const [{openScans}]=await loadScanDesk();
+     if(state.version!==version||location.hash!==renderedHash||!trigger.isConnected||document.getElementById('sheet-review')){
+       first.controller.abort();return;
+     }
+     openScans(trigger,state.csrf,async()=>{
        if(state.version!==version||location.hash!==renderedHash)return;
        const y=$('#teacher-content').scrollTop;
        await render();
        if(location.hash===renderedHash)$('#teacher-content').scrollTop=y;
-     },trigger.dataset.batch);
-   }catch(e){toast(e.message);}finally{trigger.disabled=false;}
+     },trigger.dataset.batch,first);
+   }catch(e){first.controller.abort();toast(e.message);}finally{trigger.disabled=false;}
 });

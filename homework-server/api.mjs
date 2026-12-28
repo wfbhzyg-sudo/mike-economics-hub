@@ -541,6 +541,9 @@ export async function createHomework({externalAuth} = {}) {
         requireTeacher(user);
       if(route[0]==='sheet-scans'){
         teacher();
+        // A second tab can change the session while the workspace is open.
+        if(method==='GET'&&req.headers['x-csrf-token']!==undefined)
+          assert(req.headers['x-csrf-token']===auth.session.csrf,'登录已更新，请刷新页面',403);
         const {scanRoutes}=await import('./sheet-scans.mjs');
         return await scanRoutes({db,files,user,canTeach:library.canTeach,req,res,route,url,method,respond,body,rate,availableClasses,availableStudents});
       }

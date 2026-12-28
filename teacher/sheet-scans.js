@@ -1,7 +1,14 @@
 import {escapeHTML as h} from '../homework/search-text.js';
 import {confirmAction} from '../homework/workspace-dialogs.js';
-import {rectify,cropBox,W,H} from './scan-geometry.js';
-import {candidate,readSheets,importMap} from './scan-input.js';
+
+// Keep image and PDF handling off the path to the class selector. An explicit
+// preload alongside static imports can fetch both files twice in WebKit.
+let tools,geometry,scanInput;
+function prepareTools(){
+  return tools??=Promise.all([import('./scan-geometry.js'),import('./scan-input.js')])
+    .then(modules=>{[geometry,scanInput]=modules;})
+    .catch(error=>{tools=null;throw error;});
+}
 
 const prefix='/api/homework/sheet-scans';
 function download(blob,name){
@@ -18,7 +25,7 @@ function pageLabel(p,i,people){
   const state=p.state==='foreign'?'卷号不符':p.state==='corners'?'需定位':p.unmatchedTag?'名单码不符':p.approved?'已确认':'待核对';
   return (i+1)+' · '+state+' · '+(name||'未匹配')+' · '+(p.page?'第 '+p.page+' 页':'页码待定');
 }
-export function openScans(trigger,csrf,onPublished,initialKey){
+export function openScans(trigger,csrf,onPublished,initialKey,first){
   let published=false;
   const dialog=document.createElement('dialog'),root=document.createElement('div');
   dialog.id='sheet-review';dialog.setAttribute('aria-label','收卷核对');dialog.append(root);
@@ -57,12 +64,18 @@ export function openScans(trigger,csrf,onPublished,initialKey){
     if(aligned)aligned.width=1;
     aligned=photo=null;
   }
+  let loadingList=false;
   async function home(){
     if(!await safeLeave())return;
     clearPage();batch=null;autoKey='';clearTimeout(nameTimer);
     $('[data-home]').hidden=true;$('h2').textContent='收卷核对';
     body.innerHTML='<div class="sr-start"><button data-refresh>重新加载</button></div>';
-    tell('正在读取试卷与班级…');library=await request();tell();
+    tell('正在读取试卷与班级…');
+    loadingList=true;
+    try{library=await (first?.result??request());}
+    finally{first=null;loadingList=false;}
+    if(!dialog.open)return;
+    tell();
     const {layouts,batches,classes}=library;
     const name=id=>classes.find(c=>c.id===id)?.name||'';
     body.innerHTML=`<div class="sr-start">
@@ -85,11 +98,12 @@ export function openScans(trigger,csrf,onPublished,initialKey){
     form.onsubmit=e=>{
       e.preventDefault();
       run(async()=>{
+        await prepareTools();
         let code=f.paper.value,map,title;
         if(code==='old'){
           const file=$('[data-old] input').files[0];
           if(!file)throw Error('请先选择未扫描的原始 PDF');
-          map=await importMap(file);code=map.code;title=file.name.replace(/\.pdf$/i,'');
+          map=await scanInput.importMap(file);code=map.code;title=file.name.replace(/\.pdf$/i,'');
         }
         const {key}=await request('','POST',{key:crypto.randomUUID(),classId:f.group.value,code,map,title});
         await open(key);
@@ -98,7 +112,7 @@ export function openScans(trigger,csrf,onPublished,initialKey){
   }
   async function open(key,focusId){
     clearPage();tell('正在打开批次…');
-    const result=await request('/'+key);
+    const [result]=await Promise.all([request('/'+key),prepareTools()]);
     batch=result.batch;
     const b=batch;body.scrollTop=0;
     $('[data-home]').hidden=false;
@@ -230,10 +244,10 @@ export function openScans(trigger,csrf,onPublished,initialKey){
     try{
       for(const [i,file] of files.entries()){
         if(signal.aborted)break;
-        const guess=candidate(file.name,batch.people);
+        const guess=scanInput.candidate(file.name,batch.people);
         let pos=1;
         try{
-          await readSheets(file,signal,async(blob,n,total,single)=>{
+          await scanInput.readSheets(file,signal,async(blob,n,total,single)=>{
             pos=n;signal.throwIfAborted();tell('第 '+(i+1)+' / '+files.length+' 份 · 第 '+n+' / '+total+' 页 · 已收 '+ok+' 张');
             const r=await request(url()+'/pages','POST',blob,signal,single?guess:'');
             if(r.blank)blank++;
@@ -259,7 +273,7 @@ export function openScans(trigger,csrf,onPublished,initialKey){
     try{
       const image=new Image();image.src=src;await image.decode();
       if(rev!==generation)return;
-      photo=image;aligned=current.corners?rectify(image,current.corners):null;
+      photo=image;aligned=current.corners?geometry.rectify(image,current.corners):null;
       edits=structuredClone(current.adjust);review();
     }finally{URL.revokeObjectURL(src);}
   }
@@ -304,7 +318,7 @@ export function openScans(trigger,csrf,onPublished,initialKey){
   }
   function slice(el,box){
     const canvas=document.createElement('canvas');
-    const [x,y,w,h]=box,sx=aligned.width/W,sy=aligned.height/H;
+    const [x,y,w,h]=box,sx=aligned.width/geometry.W,sy=aligned.height/geometry.H;
     canvas.width=Math.round(w*sx);canvas.height=Math.round(h*sy);
     canvas.getContext('2d').drawImage(aligned,x*sx,y*sy,w*sx,h*sy,0,0,canvas.width,canvas.height);
     el.replaceChildren(canvas);
@@ -318,8 +332,8 @@ export function openScans(trigger,csrf,onPublished,initialKey){
       <div class="sr-line"><b>第 ${r.number} 题${r.continued?'（续）':''}</b><button data-adjust ${current.publishedAt?'hidden':''}>调整范围</button></div>
       <div class="sr-cut"></div><div class="sr-adjust" hidden><button data-delta="0,2">上扩</button><button data-delta="0,-2">上收</button><button data-delta="1,2">下扩</button><button data-delta="1,-2">下收</button><button data-reset>还原</button></div>
       </article>`).join('')}</div>`;
-    slice($('.sr-id'),[38,38,W-76,65]);
-    for(const [i,r] of layout.regions.entries())slice(area.querySelector('[data-r="'+i+'"] .sr-cut'),cropBox(r,edits[i]));
+    slice($('.sr-id'),[38,38,geometry.W-76,65]);
+    for(const [i,r] of layout.regions.entries())slice(area.querySelector('[data-r="'+i+'"] .sr-cut'),geometry.cropBox(r,edits[i]));
   }
   function original(align){
     marks=[];mode=align?'align':'original';validate();
@@ -355,7 +369,7 @@ export function openScans(trigger,csrf,onPublished,initialKey){
     }
     for(const k of ['nameTask','nameStatus','nameHint','alignment','canIdentify','retryable'])delete current[k];
     Object.assign(current,result.page);refresh();
-    if(data.corners){aligned=rectify(photo,current.corners);edits={};}
+    if(data.corners){aligned=geometry.rectify(photo,current.corners);edits={};}
     if(current.approved){
       let status='';
       const person=batch.people.find(s=>s.id===current.student);
@@ -441,14 +455,15 @@ export function openScans(trigger,csrf,onPublished,initialKey){
       const r=batch.map.pages[Number($('[data-index]').value)-1].regions[i],delta=[...(edits[i]||[0,0])];
       if(a.delta){
         const [k,n]=a.delta.split(',').map(Number);delta[k]+=n;
-        const [,y,,height]=cropBox(r,delta);
-        if(Math.abs(delta[k])>24||height<10||y<100||y+height>H-25)throw Error('已到调整边界');
+        const [,y,,height]=geometry.cropBox(r,delta);
+        if(Math.abs(delta[k])>24||height<10||y<100||y+height>geometry.H-25)throw Error('已到调整边界');
         edits[i]=delta;
       }else delete edits[i];
-      dirty=true;slice(article.querySelector('.sr-cut'),cropBox(r,edits[i]));
+      dirty=true;slice(article.querySelector('.sr-cut'),geometry.cropBox(r,edits[i]));
     });
   });
   async function close(){
+    if(loadingList){dialog.close();return;}
     if(upload){upload.abort();return;}
     if(busy){tell('正在处理，请稍候');return;}
     if(await safeLeave())dialog.close();
@@ -457,14 +472,15 @@ export function openScans(trigger,csrf,onPublished,initialKey){
   dialog.oncancel=e=>{e.preventDefault();void close();};
   dialog.onclose=async()=>{
     window.removeEventListener('hashchange',routeLeave);
-    clearTimeout(nameTimer);life.abort();upload?.abort();clearPage();dialog.remove();
+    first?.controller.abort();clearTimeout(nameTimer);life.abort();upload?.abort();clearPage();dialog.remove();
     if(published)await onPublished?.();
     if(trigger.isConnected&&trigger.offsetWidth)trigger.focus({preventScroll:true});
     else [...document.querySelectorAll('[data-scans]')].find(el=>el.offsetWidth)?.focus({preventScroll:true});
   };
+  void prepareTools().catch(()=>{});
   document.body.append(dialog);dialog.showModal();window.addEventListener('hashchange',routeLeave);
   void run(async()=>{
     await home();
-    if(initialKey&&library.batches.some(b=>b.key===initialKey))await open(initialKey);
+    if(dialog.open&&initialKey&&library.batches.some(b=>b.key===initialKey))await open(initialKey);
   });
 }

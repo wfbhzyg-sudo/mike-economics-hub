@@ -12,8 +12,8 @@ test('vision crops are bound to the selected engine and unsafe or reordered outp
     assert.equal(url,'https://api.deepseek.com/chat/completions');
     const body=JSON.parse(request.body);
     assert.equal(body.model,'deepseek-flash');
-    if(payload.type==='signature')assert.equal(body.thinking.type,'disabled');
-    else assert.equal(body.reasoning_effort,'low');
+    assert.equal(body.thinking.type,'disabled');
+    assert.equal(body.reasoning_effort,undefined);
     assert.equal(body.messages[1].content[1].image_url.url,'data:image/jpeg;base64,'+Buffer.from('crop').toString('base64'));
     assert(!request.body.includes('crop-id'));
     return Response.json({choices:[{message:{content:JSON.stringify(output)}}]});
