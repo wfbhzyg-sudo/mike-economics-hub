@@ -145,6 +145,10 @@ await run(async()=>{
    }
    render($('personal'),r.students);return;
  }
+ if(me.demo&&new URLSearchParams(location.search).get('grade')==='1'){
+   document.querySelector('h1').textContent='Mike 登分助手';
+   $('status').textContent='演示账号不接入学校成绩册，请使用正式教师账号。';return;
+ }
  ctx=await api('course-reports/context');
  if(new URLSearchParams(location.search).get('grade')==='1'){
    const {mountGrades}=await import('./grades.js?v=1228');
@@ -155,5 +159,5 @@ await run(async()=>{
  select($('rooms'),ctx.rooms,r=>r.term+' · '+r.name);$('adviser').hidden=!ctx.rooms.length;
  const room=new URL(location.href).searchParams.get('room');
  if(ctx.rooms.some(r=>r.id===room)){$('rooms').value=room;await $('rooms').onchange();}
- $('attribution').hidden=$('past').hidden=$('publish').hidden=$('school').hidden=false;await schoolStatus();
+ $('attribution').hidden=$('past').hidden=$('publish').hidden=false;if(!me.demo){$('school').hidden=false;await schoolStatus();}
 })();

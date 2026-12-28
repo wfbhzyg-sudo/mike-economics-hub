@@ -1,3 +1,4 @@
+import {hash} from './store.mjs';
 import {deepseek} from './ai.mjs';
 import {policy} from '../scripts/school-gpa/advisor-policy.mjs';
 import {assert} from './validation.mjs';
@@ -10,19 +11,26 @@ const prompt=`你是 Mike 的教师登分意图解析器。只输出 JSON。教�
 export async function interview({db,decrypt,user,input,model=deepseek}){
  const text=input.text?.trim?.();
  assert(text&&text.length<=600,'请输入 1 至 600 字的规则或操作');
- const key='grade-quota:'+user.id+':'+new Date().toISOString().slice(0,10);
+ const key='chat-quota:'+hash(user.id+':'+new Date().toISOString().slice(0,10));
  const settings=await db.get('chat-settings');
  await db.tx(async c=>{
    const q=await db.get(key,c)||{id:key,count:0};
-   assert(q.count<(settings?.teacherDaily??200),'今日登分对话次数已用完，仍可手动设置',429);
-   await db.put('grade-quota',{id:key,count:q.count+1},c);
- },key);
+   q.times=(q.times||[]).filter(t=>t>Date.now()-60000);
+   assert(q.times.length<6&&q.count<(settings?.teacherDaily||200),'对话次数已用完或发送过快，仍可手动设置',429);
+   q.times.push(Date.now());
+   await db.put('chat-quota',{id:key,count:q.count+1},c);
+ });
  let r;
  try{
    r=await model(db,decrypt,[{role:'system',content:prompt},{role:'user',content:JSON.stringify({
      current:policy(input.rule,true),message:text.replace(/\d{6,}|[\w.+-]+@[\w.-]+/g,'[编号]')
    })}],{json:true,maxTokens:500,signal:AbortSignal.timeout(18000)});
- }catch{return {action:'clarify',question:'暂时无法解析。可以直接选择下方的规则或查错操作，草稿保留。'};}
+ }catch{
+   await db.tx(async c=>{
+     const q=await db.get(key,c);
+     if(q)await db.put('chat-quota',{...q,count:Math.max(0,q.count-1)},c);
+   });
+   return {action:'clarify',question:'暂时无法解析。可以直接选择下方的规则或查错操作，草稿保留。'};}
  const action=r?.action;
  const fields=policy(r?.fields,true);
  if(action==='configure'&&Object.keys(fields).length)return {action,fields};

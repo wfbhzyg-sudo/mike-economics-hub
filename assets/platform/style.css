@@ -27,3 +27,6 @@ nav[aria-label="开课设置"]>button{min-width:0;padding-inline:5px;line-height
 #grade-access :is(select,button){min-height:44px;max-width:100%}
 #grade-access label{min-width:0}#grade-access h2{margin:0}#grade-access output{overflow-wrap:anywhere}
 #grade-access [hidden]{display:none}#grade-cancel{background:#e4edf3;color:#183a51}
+
+#grade-access select{-webkit-appearance:none;appearance:none;height:44px;padding-right:32px;background-color:#fff;background-image:linear-gradient(45deg,transparent 50%,#375675 50%),linear-gradient(135deg,#375675 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;text-overflow:ellipsis}
+@media(forced-colors:active){#grade-access select{appearance:auto;background-image:none}}

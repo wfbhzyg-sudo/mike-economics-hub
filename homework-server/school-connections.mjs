@@ -45,10 +45,12 @@ async function checkApprovalScope(db,externalAuth,request){
  const current=await prepareScope({db,teacherId,externalAuth,classrooms:access.classes,roster:access.roster,courseId,book,input});
  assert(!current.missing&&proof([current.config,conn.generation])===request.scope,'名单、学校连接或计分设置已变化，请申请人重新预览',409);
 }
+import {isDemo} from './demo-access.mjs';
 export async function schoolConnections(ctx){
  const {db,user,req,res,route,method,json,body,externalAuth,availableClasses,availableStudents,rate}=ctx;
  assert(externalAuth&&user.role==='teacher','需要任课教师统一账号',403);
  const action=route[1],id=connectionId(user.id),saved=await db.get(id);
+ assert(!isDemo(user)||action==='status','演示账号不能连接学校或操作成绩',403);
  const admin=externalAuth.platformOwner(ctx.auth.signed)||(process.env.SCHOOL_GPA_MERGE_REVIEWER_IDS||'').split(',').map(id=>id.trim()).includes(user.id);
  const input=method==='POST'?await body(req,12000):{};
  if(['requests','inspect','decide'].includes(action))return reviewMerge({db,user,admin,action,method,input,res,json,checkCurrent:r=>checkApprovalScope(db,externalAuth,r)});
@@ -57,7 +59,7 @@ export async function schoolConnections(ctx){
  if(action==='status'&&method==='GET'){
    const rows=await db.find(bindingKind,{teacherId:user.id});
    json(res,{connected:saved?.status==='connected',username:saved?.username,enabled:rights.enabled,pilot:rights.pilot,admin,
-     bindings:rows.map(r=>({id:r.id,title:r.config.title,courseId:r.config.courseId,status:r.status,checkedAt:r.checkedAt,result:r.result}))});return true;
+     bindings:rows.filter(r=>!r.config.rule).map(r=>({id:r.id,title:r.config.title,courseId:r.config.courseId,status:r.status,checkedAt:r.checkedAt,result:r.result}))});return true;
  }
  if(action==='connect'&&method==='POST'){
    rate(req,'school-connect',4,user.id);seal('check');
@@ -90,6 +92,8 @@ export async function schoolConnections(ctx){
    await db.tx(async c=>{
      await c.query('SELECT pg_advisory_xact_lock(hashtext($1))',['school-account:'+user.id]);
      await db.put(connKind,{id,teacherId:user.id,status:'disconnected'},c);
+     await c.query(`UPDATE ${db.table} SET data=data||'{"status":"paused","intent":null}'::jsonb WHERE
+       kind IN ('school-managed-binding','school-rule') AND data->>'teacherId'=$1`,[user.id]);
    },id);
    json(res,{ok:true});return true;
  }
@@ -119,7 +123,6 @@ export async function schoolConnections(ctx){
  try{
    prior=await db.get(key,client);assert(!prior||prior.teacherId===user.id,'该学校列已有负责人',409);
    const state=expandedState(prior,config);
-   assert(!prior||prior.teacherId===user.id,'学校成绩列已被占用',409);
    assert(!prior?.config?.rule,'此作业由登分助手管理，请在助手内核对',409);
    if(prior?.state && Object.keys(prior.state).length)assert((merged||isDeepStrictEqual(prior.config.members,members))&&(prior.generation===saved.generation||(!prior.state.pending&&!prior.state.create&&prior.schoolUsername===saved.username)),'已有登分回执，需先核对连接和名单',409);
    result=await managedResult({db:client,api,book,config,state,save:async()=>{throw Error('预览不能保存学校请求');},preview:true});
@@ -153,6 +156,7 @@ export async function schoolConnections(ctx){
    const grant=await checkGrant(c,user.id,db.table);
    assert(grant.enabled&&rights.revision===grant.revision,'登分权限已变化',409);
    const current=await db.get(key,c),conn=await db.get(id,c);
+   assert(!(await c.query(`SELECT 1 FROM ${db.table} WHERE kind IN ('school-rule','school-managed-binding') AND data->'config'->>'courseId'=$1 AND data->>'teacherId'<>$2 LIMIT 1`,[courseId,user.id])).rowCount,'该开课已有负责人',409);
    assert(!current||current.teacherId===user.id,'学校成绩列已被占用',409);
    assert(conn?.generation===saved.generation&&(current?.revision||0)===(prior?.revision||0),'连接或配置已变化，请重新预览',409);
    let approvalVersion;

@@ -55,7 +55,7 @@ export function officialScores({assignment: a, submissions, reviews, links}, con
     }
     if(config.scorePolicy && !['raw','proportional'].includes(config.scorePolicy))throw Error('学校计分规则无效');
     if(config.rule){
-      if(!Number.isFinite(recovered)||recovered<0||raw>maximum||
+      if(!Number.isFinite(recovered)||recovered<0||raw>maximum||q.some(x=>x.score>x.maxPoints)||
         (a.dueAt&&!Number.isFinite(Date.parse(s.submittedAt)))||
         (!config.rule.maximum&&!same(maximum,config.maximum))){
         held.push('实际交卷时间或计分依据待核');continue;

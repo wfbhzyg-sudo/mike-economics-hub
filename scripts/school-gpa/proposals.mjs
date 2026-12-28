@@ -34,7 +34,7 @@ export function propose({config,state,scores,live,intent={},creating=false}){
      r.reason=s.missing?'到期缺交':s.late?'有效补交':'已发布成绩';
    }
    if(r.points===before){r.reason='已一致';continue;}
-   if(!intent.confirmed&&(config.rule.mode!=='auto'||(s.late&&config.rule.late==='review')||
+   if(!intent.confirmed&&(config.rule.mode!=='auto'||(s.missing&&config.rule.missing==='review')||(s.late&&config.rule.late==='review')||
       (before!==null&&r.points<before))){review++;r.reason='等待教师确认';continue;}
    r.write=true;
    writes.push({student_id:id,points:r.points});

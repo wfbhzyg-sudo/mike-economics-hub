@@ -57,7 +57,7 @@ export async function mountGrades({api,me,ctx,select}){
  <div class="actions"><button id="sample" class="soft">用样例试算</button><button id="preview">核对名单和规则</button></div>
  <div id="plan" aria-live="polite"></div></section>
  <section id="book" hidden><h2>核对已接管的作业</h2><div id="work-fields" class="fields"></div>
- <p class="muted" id="work-note"></p><div class="actions"><button id="inspect">查账并预览</button></div>
+ <p class="muted" id="work-note"></p><div class="actions"><button id="grade-inspect">查账并预览</button></div>
  <div id="result" aria-live="polite"></div></section>
  <section id="rules" hidden><h2>我的规则</h2><div id="versions"></div></section>`;
  const call=(route,body={})=>api('grade-assistant/'+route,body);
@@ -71,7 +71,7 @@ export async function mountGrades({api,me,ctx,select}){
    fields[k]=appendField($('rule'),k==='maximum'?'学校满分（0 保留原满分）':title,'opt-'+k,k==='maximum'?null:opts);
  }
  for(const [k,title]of Object.entries(extra))fields[k]=appendField(k==='latePercent'?$('rule'):$('more'),title,'opt-'+k);
- const work=appendField($('work-fields'),'作业','work',{}),op=appendField($('work-fields'),'操作','op',{repair:'按原规则补登',adjust:'本次加减分',undo:'撤销上次登记'});
+ const work=appendField($('work-fields'),'作业','work',{}),op=appendField($('work-fields'),'操作','op',{repair:'按原规则补登',adjust:'本次加减分',undo:'恢复上次改分前的分数'});
  const delta=appendField($('work-fields'),'调整分值（可负）','delta');delta.min=-100;delta.max=100;
  const person=appendField($('work-fields'),'处理范围','person',{});op.value='repair';
  let state,busy=false,active='setup';
@@ -117,9 +117,9 @@ export async function mountGrades({api,me,ctx,select}){
  function scope(){return {classId:cls.value,courseId:course.value,typeId:type.value,rule:rule()}}
  function current(){
    const x=state.bindings.find(b=>b.id===work.value);
-   $('work-note').textContent=x?[className(x.classId),'规则 V'+x.version,x.queued?'等待后台回读':x.result?.reason||x.result?.status||'待首次核对',when(x.checkedAt)].filter(Boolean).join(' · '):'选择已接管的作业。原有单次登记可在学校连接页面查看。';
+   $('work-note').textContent=x?[className(x.classId),'规则 V'+x.version,x.status==='paused'?'已暂停':x.queued?'等待后台回读':x.result?.reason||x.result?.status||'待首次核对',when(x.checkedAt)].filter(Boolean).join(' · '):'选择已接管的作业。原有单次登记可在学校连接页面查看。';
    person.replaceChildren(new Option('全部符合条件的学生',''));person.parentElement.hidden=true;
-   $('inspect').disabled=!x;
+   $('grade-inspect').disabled=!x;
    invalidate();
  }
  function versions(){
@@ -148,12 +148,13 @@ export async function mountGrades({api,me,ctx,select}){
    $('access').textContent=state.pilot?'原试点运行中 · 规则保持不变':!state.connected?'尚未连接学校账号':state.enabled?'本人学校账号已连接 · 可启用':'仅预览 · 请联系平台管理员开通';
    $('access').classList.toggle('off',!state.enabled);
    $('preview').disabled=!state.connected||state.pilot;
+   versions();
+   select(work,state.bindings,b=>className(b.classId)+' · '+b.title+' · V'+b.version+(b.status==='paused'?' · 已暂停':''));current();
    if(state.connected&&!state.pilot){
      const data=await api('school-connection/courses');
      select(course,data.courses,r=>r.course+' · '+r.session);
    }else select(course,[],()=> '');
-   select(work,state.bindings,b=>className(b.classId)+' · '+b.title+' · V'+b.version);
-   versions();current();
+   if(!course.value)select(type,[],()=> '');
  }
  function ready(){
    if(Object.values(fields).some(f=>!f.parentElement.hidden&&f.value===''))throw Error('请补齐规则，再试算');
@@ -188,6 +189,7 @@ export async function mountGrades({api,me,ctx,select}){
  async function inspect(){
    invalidate();
    const input={id:work.value,student:person.value,op:op.value,delta:Number(delta.value)};
+   if(state.bindings.find(b=>b.id===input.id)?.status==='paused')throw Error('该作业已暂停，学校成绩保留');
    if(!input.id)throw Error('请选择要核对的作业');
    if(input.op==='adjust'&&!input.delta)throw Error('请填写本次增加或扣减的分数');
    const r=await call('inspect',input),box=node('div',null,'preview');
@@ -199,12 +201,20 @@ export async function mountGrades({api,me,ctx,select}){
      box.append(node('p','拟登记 '+r.writes+' 格 · 学校冲突 '+r.conflicts+' 格 · 依据待核 '+r.held+' 项'));
      box.append(timeline(r.rows,v=>row(v.name+' · '+v.id,number(v.before)+(v.write?' → '+number(v.points):''),v.reason+(v.raw!=null?' · 首答 '+v.raw+'，补分 '+v.recovered:''))));
      if(r.writes&&state.enabled){
+       const scopeText=input.student?person.selectedOptions[0]?.text:'全部符合条件的学生';
+       box.append(node('p','本次范围 · '+scopeText+'。请核对上方分数和人数。','pending'));
        const actions=node('div',null,'actions confirm');
-       action(actions,'确认'+op.selectedOptions[0].text+' '+r.writes+' 格',run(async()=>{
+       const commit=action(actions,(input.student?'确认':'确认全班')+op.selectedOptions[0].text+' '+r.writes+' 格',run(async()=>{
          await call('submit',{...input,proof:r.proof,at:r.at});
          invalidate();ask('已提交后台核对，预计下一轮登记。请刷新记录查看学校回执，排队期间不用重复提交。');
          await refresh();
        }),'primary');
+       if(!input.student&&r.writes>1&&input.op!=='repair'){
+         const label=node('label',null,'batch-check'),check=node('input');
+         check.type='checkbox';commit.disabled=true;
+         check.onchange=()=>{commit.disabled=!check.checked};
+         label.append(check,node('span','我已核对全班 '+r.writes+' 格的变动'));box.append(label);
+       }
        action(actions,'取消',invalidate,'text');box.append(actions);
      }
    }
@@ -244,11 +254,11 @@ export async function mountGrades({api,me,ctx,select}){
  for(const x of [cls,course,type,...Object.values(fields),work,op,delta,person])x.oninput=invalidate;
  for(const x of Object.values(fields))x.onchange=()=>{invalidate();guide()};
  work.onchange=current;op.onchange=invalidate;
- $('sample').onclick=run(()=>plan(false));$('preview').onclick=run(()=>plan(true));$('inspect').onclick=run(inspect);
+ $('sample').onclick=run(()=>plan(false));$('preview').onclick=run(()=>plan(true));$('grade-inspect').onclick=run(inspect);
  assign({},true);tab('setup');guide();
  try{
    const key='grade-draft:'+me.user.id,draft=JSON.parse(sessionStorage.getItem(key)||'null');sessionStorage.removeItem(key);
    if(draft&&Date.now()-draft.at<120000){$('prompt').value=draft.message;ask('已带入刚才的问题。请去掉姓名、学号等个人信息，再发送给 Mike。');}
  }catch{}
- await refresh();
+ await run(refresh)();
 }

@@ -18,11 +18,13 @@ export async function managedResult({db,api,config,state,save,preview,book,membe
  if(!isOrdinary(source.assignment)||assignmentCourse(source.assignment)!==config.subject)throw Error('请核对作业学科和发布状态');
  if(config.rule&&(!source.assignment.classIds.includes(config.classId)||source.assignment.publishedAt!==config.publishedAt||
     source.assignment.offline||source.assignment.format==='score'||source.assignment.title!==config.title))throw Error('任务已变化，请核对原规则');
+ if(config.rule&&!preview&&!intent&&!state.pending&&!state.create&&Date.parse(source.assignment.dueAt)>Date.now())return {status:'未到截止时间'};
  if(!book){
    await api.verify();
    if(!(await api.courses()).some(c=>String(c.id)===config.courseId))throw Error('该学校开课已不在本人的授课范围');
  }
  const actual=book||await api.book(config.courseId),active=new Set(actual.rows.map(r=>String(r.student_id)));
+ if(config.rule&&(String(actual.course_offered?.id)!==config.courseId||active.size!==actual.rows.length))throw Error('学校开课或选课回执异常');
  const mapped=new Map(source.links.filter(l=>l.schoolOrigin===origin&&String(l.schoolCourseId)===config.courseId).map(l=>[JSON.stringify([l.classId,l.studentId]),String(l.schoolStudentId)]));
  if(config.members.some(m=>m.mapping==='course'&&(m.classIds||[config.classId]).some(id=>mapped.get(JSON.stringify([id,m.studentId]))!==m.schoolStudentId)))throw Error('原学校学生编号映射已经变化，请重新预览');
  source.links=config.members.filter(m=>active.has(m.schoolStudentId)&&(!members||members.has(m.studentId))).map(m=>({...m,schoolOrigin:origin,teacherId:config.teacherId,classId:m.classIds?.[0]||config.classId,schoolCourseId:config.courseId,audience:'class'}));
@@ -36,7 +38,7 @@ export async function managedResult({db,api,config,state,save,preview,book,membe
    return api.book(course);
  }};
  let missing;
- if(config.rule?.missing==='zero'){
+ if(['zero','review'].includes(config.rule?.missing)){
    await attachRoster(db,source,config,new Map([[classKey(config.classId),members]]));
    missing={teacherId:config.teacherId,from:config.publishedAt,students:new Set(config.exempt||[]),school:new Set()};
  }
@@ -77,7 +79,7 @@ export async function managedCycle(db,legacyTeacher,clientFor=schoolClient,ident
      await grant();
      if(!(await identity.query("SELECT 1 FROM econquest.users WHERE id::text=$1 AND role='teacher'",[config.teacherId.replace(/^bookself:/,'')])).rowCount)throw Error('教师身份已变化');
      const conn=(await db.query("SELECT data FROM homework.records WHERE id=$1 AND data->>'status'='connected'",[connectionId(config.teacherId)])).rows[0]?.data;
-     if(!conn||conn.generation!==binding.data.generation)throw Error('学校连接已暂停或已更换，请重新预览');
+     if(!conn||conn.generation!==binding.data.generation||(config.rule&&conn.teacherId!==config.teacherId))throw Error('学校连接已暂停或已更换，请重新预览');
      const legacy=await db.query("SELECT to_regclass('homework.school_score_sync') AS table");
      if(legacy.rows[0].table && (await db.query("SELECT 1 FROM homework.school_score_sync WHERE config->>'courseId'=$1 LIMIT 1",[row.course])).rowCount)throw Error('该学校课程已由原成绩同步负责');
      if(!clients.has(config.teacherId))clients.set(config.teacherId,clientFor(unseal(conn.token)));
@@ -105,7 +107,7 @@ export async function managedCycle(db,legacyTeacher,clientFor=schoolClient,ident
      const retry=transient&&failures<=3;
      const delay=Math.max(Number(e.retryAfter)||0,300*failures);
      const retryAfter=retry?new Date(Date.now()+Math.min(delay,86400)*1000).toISOString().slice(0,19).replace('T',' '):'';
-     await db.query("UPDATE homework.records SET data=data||$2::jsonb WHERE id=$1",[row.id,JSON.stringify({status:retry?'enabled':'held',failures,retryAfter,checkedAt:new Date().toISOString(),result:{status:retry?'等待学校恢复':'需核对',reason:String(e.reason||e.message).slice(0,140)}})]);
+     await db.query("UPDATE homework.records SET data=data||$2::jsonb WHERE id=$1",[row.id,JSON.stringify({status:retry?'enabled':'held',...(!retry?{intent:null}:{}),failures,retryAfter,checkedAt:new Date().toISOString(),result:{status:retry?'等待学校恢复':'需核对',reason:String(e.reason||e.message).slice(0,140)}})]);
    } finally{if(account)await db.query('SELECT pg_advisory_unlock(hashtext($1))',[account]);
      await db.query('SELECT pg_advisory_unlock(hashtext($1))',[lock]);}
  }

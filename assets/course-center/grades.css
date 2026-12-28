@@ -6,6 +6,7 @@ main.grade-page{display:block;max-width:960px;margin:24px auto;padding-bottom:ca
 #grade .line{justify-content:space-between}#grade .actions{margin-top:12px}
 #grade button,#grade select,#grade input{min-height:44px;min-width:0;font-size:16px;white-space:normal;width:auto}
 #grade input,#grade select{width:100%}#grade button{padding:8px 16px}#grade button:hover{filter:brightness(.95)}
+#grade .choices button{border:1px solid #bed1df;border-radius:24px;background:#fff;color:var(--ink)}
 #grade .soft{background:var(--pale);border-color:transparent;color:var(--ink)}
 #grade .text{background:none;border:none;color:#195d83;padding:4px 0;text-decoration:underline;text-underline-offset:4px}
 #grade button:focus-visible,#grade summary:focus-visible{outline:3px solid #b06e26;outline-offset:3px}
@@ -31,3 +32,9 @@ main.grade-page{display:block;max-width:960px;margin:24px auto;padding-bottom:ca
 #grade .receipt{padding:8px 0;border-bottom:1px solid var(--line)}
 @media(max-width:740px){#grade .fields{grid-template-columns:repeat(2,minmax(0,1fr))}#grade .row{grid-template-columns:1fr auto;gap:4px 8px}#grade .row span:last-child{grid-column:1/-1}#grade .compose{grid-template-columns:1fr}#grade .compose button{justify-self:end}#grade .choices button{padding:8px 12px}main.grade-page{padding-inline:12px;margin-top:12px}}
 @media(max-width:540px){#grade .fields{grid-template-columns:1fr}#grade section{padding:16px}#grade .actions button{flex-grow:1}#grade .preview{padding:12px}#grade h2{font-size:18px}#grade .tools button{font-size:14px}}
+
+#grade select{-webkit-appearance:none;appearance:none;height:44px;padding-right:32px;background-color:#fff;background-image:linear-gradient(45deg,transparent 50%,#375675 50%),linear-gradient(135deg,#375675 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;text-overflow:ellipsis}
+@media(forced-colors:active){#grade select{appearance:auto;background-image:none}}
+#grade .batch-check{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+#grade .batch-check input{width:20px;height:20px;min-height:20px;accent-color:var(--ink)}
+#grade button:disabled{opacity:.55}

@@ -16,7 +16,7 @@ export function policy(input,partial=false){
  }
  for(const [k,[lo,hi]] of Object.entries(ranges)){
    const n=input?.[k];
-   if(k==='latePercent'&&out.late!=='discount'){if(!partial)out[k]=100;continue;}
+   if(k==='latePercent'&&!partial&&out.late!=='discount'){out[k]=100;continue;}
    const ok=Number.isFinite(n)&&n>=lo&&n<=hi&&Number(n.toFixed(2))===n;
    if(partial&&!ok)continue;
    assert(ok,'请核对满分、权重和加分范围');out[k]=n;

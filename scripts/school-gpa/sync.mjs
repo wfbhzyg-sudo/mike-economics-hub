@@ -168,6 +168,7 @@ export async function reconcile({source,config,state,save,api,missing,now=Date.n
   const back=await api.book(config.courseId);
   if(mock)verifyMockBook(back,config,scores);
   verifyMeta(back.items.find(i=>i.id===item.id));
+  if(config.rule)assert(!itemRemoved(back,item.id,config)&&String(back.course_offered?.id)===config.courseId,'请核对写后课程和登记列');
   const cells=column(back,item.id);
   const expected=structuredClone(pending.before);
   for (const r of pending.body.records) expected[r.student_id].points=r.points;

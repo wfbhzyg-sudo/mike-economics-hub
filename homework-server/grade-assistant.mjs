@@ -122,6 +122,7 @@ async function inspect(ctx,input,commit){
  const {db,user:{id},externalAuth,availableClasses,availableStudents,conn,rights}=ctx;
  const r=await db.get(input.id);targetOf(r,id,bindingKind);
  const {config,state={}}=r;
+ assert(r.status!=='paused','这份作业已暂停，不能继续登记',409);
  assert(config.teacherId===id&&config.rule&&r.generation===conn?.generation&&r.grantVersion===rights.revision,'绑定已失效或属于旧通道，请核对',409);
  const cls=(await availableClasses()).find(t=>t.id===config.classId);
  assert(cls?.term===config.term&&singleClassCourse(cls)===config.subject,'当前学期或教学班已变更',403);
