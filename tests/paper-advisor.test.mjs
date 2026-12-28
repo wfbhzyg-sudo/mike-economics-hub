@@ -114,3 +114,15 @@ test('language model gets scoped metadata only and cannot set identity, authorit
  assert.match((await call(async()=>{throw Error('internal')})).question,/直接选择/);
  assert.equal([...db.data.values()].filter(x=>x.type==='assignment').length,0);
 });
+test('explicit Topic quota survives a quoted model count and accidental exclusive filter',async()=>{
+ const db=store(),units=[{...unit,topics:[...unit.topics,{id:'2.3'}]}];
+ const call=(message,changes={},current={})=>interpret({db,user:{id},units,input:{message,current:{count:20,frq:0,units:[],topics:[],topic:'',prefer:0,...current}},
+   model:async()=>({course:'micro',count:'20',frq:'0',units:[2],topic:null,topics:['2.3'],prefer:'6',...changes})});
+ const r=await call('AP 微观第 2 单元出 20 道选择题，Topic 2.3 至少 6 道，避开上次布置过的题。');
+ assert.deepEqual(r.rule,{...rule,count:20,topic:'2.3',prefer:6});
+ assert.equal((await call('Topic 2.10 不少于 5 道',{topic:2.1,topics:[]})).rule.topic,'2.10');
+ assert.deepEqual((await call('只考 2.3，Topic 2.3 至少 6 题')).rule.topics,['2.3']);
+ assert.match((await call('2.3 至少 2 题，2.1 至少 3 题')).question,/一个重点/);
+ await assert.rejects(call('2.3 至少 21 题'));
+ await assert.rejects(call('Topic 2.3 至少 1 题',{units:['7']}),{status:403});
+});
