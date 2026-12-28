@@ -5,6 +5,14 @@ import { token, hash, now } from './store.mjs';
 import { HttpError, assert, text, rubric, grade, automaticGrade } from './validation.mjs';
 import { publishedResult } from './learning.mjs';
 
+async function checkVision(db,job,c){
+  const {engineFor}=await import('./sheet-vision.mjs');
+  const type=job.payload.type,engine=await engineFor(db,c);
+  assert(engine&&engine.key===job.payload.engine&&
+    (type==='signature'&&job.target.startsWith('sheet-batch:')||type==='marks'&&job.target.startsWith('sheet-grade:')),
+    '识别服务或任务已变化，请重新提交',409);
+}
+
 export async function workerRoutes({
   body, db, decrypt, files, method, req, res, respond, route
 }) {
@@ -122,9 +130,11 @@ export async function workerRoutes({
         "此附件不属于当前任务",
         403,
       );
-      if (job.kind==='grade' && job.target.startsWith('sheet-grade:')) {
-        const {workerCrop}=await import('./sheet-grading.mjs');
-        const bytes=await workerCrop(db,files,job,route[4]);
+      if (job.kind==='sheet-vision'||job.kind==='grade'&&job.target.startsWith('sheet-grade:')) {
+        if(job.kind==='sheet-vision')await checkVision(db,job);
+        const bytes=job.kind==='sheet-vision'&&job.payload.type==='signature'
+          ?await (await import('./sheet-vision.mjs')).nameCrop(files,await db.get(job.target),job)
+          :await (await import('./sheet-grading.mjs')).workerCrop(db,files,job,route[4]);
         res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':bytes.length,
           'Cache-Control':'private, no-store','X-File-Name':'answer.jpg'}).end(bytes);
         return true;
@@ -162,9 +172,12 @@ export async function workerRoutes({
           "任务已过期",
           409,
         );
-        if(job.target.startsWith('sheet-grade:'))assert(job.kind==='grade'&&b.protocolVersion===3,'需要逐点评分协议',409);
+        if(job.kind!=='sheet-vision'&&job.target.startsWith('sheet-grade:'))assert(job.kind==='grade'&&b.protocolVersion===3,'需要逐点评分协议',409);
         let result;
-        if (job.kind === "parse")
+        if(job.kind==='sheet-vision'){
+          await checkVision(db,job,c);
+          result=(await import('./sheet-vision.mjs')).visionResult(job.payload,b);
+        }else if (job.kind === "parse")
           result = { questions: rubric(b.questions) };
         else if (job.kind === "grade")
           result = [2,3].includes(b.protocolVersion) ? automaticGrade(b, job.payload.rubric) : grade(b, job.payload.rubric);
@@ -177,7 +190,7 @@ export async function workerRoutes({
         const target = await db.get(job.target, c);
         // Sheet jobs are teacher-private drafts, even if an unrelated submission
         // handler changes its publication policy.
-        if (!job.target.startsWith('sheet-grade:') && target?.jobId === job.id) {
+        if (job.kind!=='sheet-vision'&&!job.target.startsWith('sheet-grade:') && target?.jobId === job.id) {
           if (job.kind === "parse") {
             target.draftRubric = result.questions;
             target.status = "answer_review";
@@ -208,7 +221,7 @@ export async function workerRoutes({
       await db.tx(async (c) => {
         const r = await c.query(
           `UPDATE ${db.jobs} SET status=CASE WHEN attempts>=3 THEN 'failed' ELSE 'queued' END,error=$3,lease=NULL,lease_until=now()+interval '30 seconds',finished=CASE WHEN attempts>=3 THEN now() ELSE NULL END WHERE id=$1 AND lease=$2 AND status='running' AND lease_until>now() RETURNING status`,
-          [job.id, job.lease, text(b.error, 300) || "本地处理失败"],
+          [job.id, job.lease, job.kind==='sheet-vision'?'识别失败，请核对服务后重试':text(b.error, 300) || "本地处理失败"],
         );
         assert(r.rowCount, "任务已过期", 409);
         const target = await db.get(job.target, c);

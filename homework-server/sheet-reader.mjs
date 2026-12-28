@@ -73,3 +73,20 @@ export function hasWriting(sample,{box,areas}){
   }
   return false;
 }
+
+// Look for ink extending outside the printed ring or unusually heavy strokes
+// between the letter and ring. A guess without matching ink cannot earn points.
+export function inkCandidates(sample,{bubbles,box}){
+  return bubbles.filter(({center:[cx,cy],radius:r},k)=>{
+    const gap=Math.min(cx-(bubbles[k-1]?.center[0]??box[0]),(bubbles[k+1]?.center[0]??box[0]+box[2])-cx);
+    let outside=0,inside=0;
+    const reach=Math.min(2*r,gap/2);
+    for(let x=-reach;x<reach;x+=.5)for(let y=-box[3]/2+2;y<box[3]/2-2;y+=.5){
+      const d=(x*x+y*y)/(r*r);
+      if(d<.28||d>.6&&d<1.6)continue;
+      const light=sample(cx+x,cy+y);
+      if(light>=0&&light<150){if(d>=1.6)outside++;else inside++;}
+    }
+    return outside>=17||inside>=55;
+  }).map(b=>b.label);
+}

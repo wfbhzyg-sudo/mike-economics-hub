@@ -186,6 +186,43 @@ try {
     await student.request('sheet-scans','GET',undefined,403);
     await teacher.request('sheet-scans','POST',create,403,{'X-CSRF-Token':''});
     await teacher.request('sheet-scans','POST',create);
+    // Generic sheets have no student tag. A leased worker only sees the name
+    // field, returns a proposal, and cannot confirm or assign a student.
+    const tempKey=crypto.randomUUID(),temp='sheet-scans/'+tempKey;
+    await teacher.request('sheet-scans','POST',{...create,key:tempKey});
+    const generic=await openPDF(Buffer.from(await pdf.arrayBuffer()));
+    const genericJPEG=await raster(generic,1,270);await generic.destroy();
+    const unnamed=await (await teacher.scanRequest(temp+'/pages','POST',genericJPEG,'image/jpeg')).json();
+    assert.equal(unnamed.page.state,'read');assert(!unnamed.page.student);
+    const scope=(await teacher.request(temp)).batch;
+    const optIn={consent:true,engine:scope.vision.key,version:scope.version};
+    await student.request(temp+'/names','POST',optIn,403);
+    await teacher.request(temp+'/names','POST',{...optIn,engine:'old'},409);
+    assert.equal((await teacher.request(temp+'/names','POST',optIn)).queued,1);
+    const vision=(await worker('claim')).job;
+    assert.equal(vision.kind,'sheet-vision');
+    assert(!JSON.stringify(vision).includes('测试学生'));
+    const route='jobs/'+vision.id;
+    const downloadVision=(fid,lease)=>fetch(base+'worker/'+route+'/files/'+fid,{headers:{...workerHeaders,'X-Job-Lease':lease}});
+    const cropId=vision.payload.files[0];
+    assert.equal((await downloadVision(cropId,'expired')).status,409);
+    assert.equal((await downloadVision(unnamed.page.id,vision.lease)).status,403);
+    const chip=await downloadVision(cropId,vision.lease);
+    assert.equal(chip.status,200);
+    assert.match(chip.headers.get('cache-control'),/no-store/);
+    const chipInfo=await sharp(Buffer.from(await chip.arrayBuffer())).metadata();
+    assert.equal(chipInfo.width,432);assert.equal(chipInfo.height,78);
+    await worker(route+'/complete',{type:'signature',protocolVersion:1,name:'测试学生',clear:true},200,vision.lease);
+    const hints=(await teacher.request(temp+'/names')).pages;
+    assert.equal(hints[0].nameHint,scope.people[0].id);
+    const done=(await teacher.request(temp)).batch;
+    assert(!done.pages[0].approved&&!done.pages[0].student);
+    const savedName=(await pool.query('SELECT result FROM '+schema+'.jobs WHERE id=$1',[vision.id])).rows[0];
+    assert(!JSON.stringify(savedName.result).includes('测试学生'));
+    await teacher.request(temp,'DELETE',{version:done.version});
+    check('Opted-in field only, leased worker, private suggestion, explicit approval and cleanup',()=>{
+      assert.equal(hints[0].nameStatus,'suggested');
+    });
     const b=(await teacher.request(path)).batch;assert.equal(b.people.length,1);
     const ids=[b.people[0].id];
     const paper=await teacher.scanRequest(path+'/copies','POST',{ids});

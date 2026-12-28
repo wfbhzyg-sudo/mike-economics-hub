@@ -27,6 +27,7 @@ export function openScans(trigger,csrf,onPublished,initialKey){
     <div class="sr-message" role="status" hidden></div><div class="sr-body"></div>`;
   const $=s=>root.querySelector(s),body=$('.sr-body');
   const life=new AbortController();
+  let autoKey='',nameTimer;
   let grading,batch,library,current,aligned,photo,mode='',marks=[],generation=0,dirty=false,busy=false,upload,edits={};
   function tell(message=''){
     $('.sr-message').textContent=message;$('.sr-message').hidden=!message;
@@ -58,7 +59,7 @@ export function openScans(trigger,csrf,onPublished,initialKey){
   }
   async function home(){
     if(!await safeLeave())return;
-    clearPage();batch=null;
+    clearPage();batch=null;autoKey='';clearTimeout(nameTimer);
     $('[data-home]').hidden=true;$('h2').textContent='收卷核对';
     body.innerHTML='<div class="sr-start"><button data-refresh>重新加载</button></div>';
     tell('正在读取试卷与班级…');library=await request();tell();
@@ -105,7 +106,7 @@ export function openScans(trigger,csrf,onPublished,initialKey){
     body.innerHTML=`<div class="sr-tools">
       <button data-upload class="sr-primary">批量上传</button><input data-files type="file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" multiple hidden>
       <button data-copies ${b.registered?'':'hidden'}>按名单打印</button>
-      <button data-progress>缺页名单</button><button data-grades hidden>AI 批阅</button><button data-remove-batch ${b.assignmentId?'hidden':''}>删除批次</button>
+      <button data-assist>智能核对</button><button data-progress>缺页名单</button><button data-grades hidden>AI 批阅</button><button data-remove-batch ${b.assignmentId?'hidden':''}>删除批次</button>
     </div>
     <div class="sr-stats"></div>
     <section class="sr-extra" hidden></section>
@@ -123,17 +124,86 @@ export function openScans(trigger,csrf,onPublished,initialKey){
     refresh();
     const first=b.pages.find(p=>p.id===focusId)||b.pages.find(pending)||b.pages[0];
     if(first)await select(first.id);
+    pollNames();
   }
   function refresh(){
     const {pages,people,map}=batch;
-    $('.sr-stats').textContent='卷号 '+batch.code+' · 每人 '+map.pages.length+' 页 · 已确认 '+count(batch)+' / '+pages.length+' 张';
-    $('[data-grades]').hidden=!batch.registered||!people.some(s=>pages.filter(p=>p.student===s.id&&p.approved).length===map.pages.length);
+    const counts=new Map();
+    for(const p of pages)if(p.approved)counts.set(p.student,(counts.get(p.student)||0)+1);
+    const complete=people.filter(s=>counts.get(s.id)===map.pages.length).length;
+    const stats=['卷号 '+batch.code,'读码 '+pages.filter(p=>p.state==='read').length+' 张',
+      '已确认 '+count(batch)+' / '+pages.length+' 张','齐卷 '+complete+' / '+people.length+' 人'];
+    $('.sr-stats').innerHTML=stats.map(text=>'<span>'+h(text)+'</span>').join('');
+    $('[data-grades]').hidden=!batch.registered||!complete;
     $('.sr-pager').hidden=!pages.length;
     $('[data-choose]').innerHTML=pages.map((p,i)=>option(p.id,pageLabel(p,i,people))).join('');
     if(current)$('[data-choose]').value=current.id;
     $('[data-prev]').disabled=pages.indexOf(current)<=0;
     $('[data-next]').disabled=pages.indexOf(current)>=pages.length-1;
     if(!pages.length)$('.sr-work').innerHTML='<div class="sr-empty"><h3>上传答题纸照片或多页 PDF</h3><p>保留四角黑点。通用纸可按学生姓名或账号命名，重名需人工核对。</p></div>';
+  }
+  function assistant(){
+    const pane=$('.sr-extra'),{vision,registered,pages}=batch;
+    if(!pane.hidden&&pane.dataset.key==='assistant'){pane.hidden=true;return;}
+    const retry=pages.filter(p=>p.retryable).length;
+    const ready=pages.filter(p=>p.canIdentify&&(!p.nameTask||p.nameStatus==='failed')).length;
+    pane.dataset.key='assistant';pane.hidden=false;
+    pane.innerHTML=`<div class="sr-line"><h3>智能核对</h3><button data-hide>收起</button></div>
+      ${registered?`<label class="sr-switch"><input type="checkbox" data-auto ${autoKey===batch.key?'checked':''}>本批次确认齐卷后自动批阅，仅存教师草稿</label>`:''}
+      <div class="sr-actions">
+        <button data-recheck ${retry?'':'disabled'}>重识别未核页（${retry}）</button>
+        <button data-unresolved ${pages.some(pending)?'':'disabled'}>下一张待核页</button>
+      </div>
+      ${vision&&ready?`<label class="sr-switch"><input type="checkbox" data-consent>同意将姓名栏裁图发给${h(vision.label)}，仅推荐本班唯一同名学生</label><button data-names disabled>AI 识名（${Math.min(50,ready)}）</button>`:''}
+      ${registered&&!vision?'<p>批改引擎未连接。清晰填涂仍可自动计分，其他作答请人工复核。</p>':''}
+      ${vision?.remote?'<p>AI 批阅会将待核作答裁图发给已配置的外部服务。</p>':''}
+      <p data-name-progress aria-live="polite"></p>`;
+    if($('[data-auto]'))$('[data-auto]').onchange=e=>{autoKey=e.target.checked?batch.key:'';};
+    if($('[data-consent]'))$('[data-consent]').onchange=e=>{$('[data-names]').disabled=!e.target.checked;};
+    hintText();
+  }
+  function hintText(){
+    const el=$('[data-hint]'),progress=$('[data-name-progress]');
+    const waiting=batch.pages.filter(p=>p.nameStatus==='pending').length;
+    if(progress)progress.textContent=waiting?'正在识别 '+waiting+' 张，可先核对其他页。':'';
+    if(!el||!current)return;
+    const hint=batch.people.find(s=>s.id===current.nameHint);
+    el.hidden=!current.nameStatus||current.approved||!!$('[data-student]').value;
+    el.textContent=({pending:'正在识别姓名…',unknown:'姓名不清或重名，请手动选择',failed:'识名失败，可重试或手动选择'})[current.nameStatus]||'';
+    if(hint&&current.nameStatus==='suggested')el.innerHTML=`<button data-hint-use>采用候选 · ${h(personLabel(hint))}</button>`;
+  }
+  function pollNames(){
+    clearTimeout(nameTimer);
+    const b=batch;
+    if(!b?.pages.some(p=>p.nameStatus==='pending')||!dialog.open||grading||b.stale)return;
+    nameTimer=setTimeout(async()=>{
+      if(batch!==b||!dialog.open||grading)return;
+      if(document.hidden||busy)return pollNames();
+      try{
+        const data=await request(url()+'/names');
+        if(batch!==b||grading||busy)return;
+        if(data.version!==b.version){b.stale=true;tell('批次有更新，请重新打开批次核对');return;}
+        for(const row of data.pages){
+          const p=b.pages.find(p=>p.id===row.id&&p.revision===row.revision);
+          if(p)Object.assign(p,row);
+        }
+        hintText();refresh();
+      }catch{if(dialog.open)tell('识名进度读取失败，稍后自动重试');}
+      finally{if(batch===b)pollNames();}
+    },6000);
+  }
+  async function retryPages(){
+    if(!await safeLeave())return;
+    const pages=batch.pages.filter(p=>p.retryable);
+    let changed=0,done=0;
+    try{
+      for(const p of pages){
+        tell('正在重识别 '+(++done)+' / '+pages.length+' 张');
+        const r=await request(url()+'/recheck/'+p.id,'POST',{revision:p.revision});
+        if(r.changed)changed++;
+      }
+    }finally{if(dialog.open)await open(batch.key,current?.id);}
+    tell('已更新 '+changed+' 张，其余保留原记录');
   }
   function extras(print){
     const pane=$('.sr-extra'),{people,pages,map}=batch;
@@ -163,13 +233,13 @@ export function openScans(trigger,csrf,onPublished,initialKey){
         const guess=candidate(file.name,batch.people);
         let pos=1;
         try{
-          await readSheets(file,signal,async(blob,n,total)=>{
+          await readSheets(file,signal,async(blob,n,total,single)=>{
             pos=n;signal.throwIfAborted();tell('第 '+(i+1)+' / '+files.length+' 份 · 第 '+n+' / '+total+' 页 · 已收 '+ok+' 张');
-            const r=await request(url()+'/pages','POST',blob,signal,guess);
+            const r=await request(url()+'/pages','POST',blob,signal,single?guess:'');
             if(r.blank)blank++;
             else if(r.duplicate)duplicates++;
             else{first||=r.page.id;ok++;}
-          });
+          },guess?batch.map.pages.length:0);
         }catch(e){if(!signal.aborted)failures.push('第 '+(i+1)+' 份从第 '+pos+' 页起未完成，'+e.message);}
       }
     }finally{upload=null;$('[data-close]').textContent='关闭';}
@@ -198,12 +268,12 @@ export function openScans(trigger,csrf,onPublished,initialKey){
     mode='';marks=[];body.scrollTop=0;
     const reason=p.publishedAt?'已发布 · 原页已锁定':p.unmatchedTag?'名单码不属于本批次，请核对批次。':
       ({foreign:p.detected?'错卷 '+p.detected.code+' · 第 '+p.detected.index+' 页':'卷号不符或二维码损坏，请检查原卷。',corners:'未找到四角，请手动定位。',unreadable:'未读到二维码，请核对卷号和页码。'})[p.state]||
-      (p.person?'专属码匹配':p.candidate&&p.candidate===p.student?'文件名候选，请核对姓名':p.approved?'已确认':'请核对姓名和切片');
+      (p.alignment==='check'?'定位偏差较大，请核对选项圈或手动定位':p.person?'专属码匹配':p.candidate&&p.candidate===p.student?'文件名候选，请核对姓名':p.approved?'已确认':'请核对姓名和切片');
     $('.sr-work').innerHTML=`<div class="sr-check">
-      <strong>${h(reason)}</strong><span data-name></span>
+      <strong>${h(reason)}</strong><span data-name></span><div data-hint hidden></div>
       <label>学生<select data-student ${p.person?'disabled':''}>${option('','请选择学生')}${batch.people.map(s=>option(s.id,personLabel(s))).join('')}</select></label>
       <label>答题纸页码<select data-index ${p.index?'disabled':''}>${option(0,'请选择页码')}${batch.map.pages.map(t=>option(t.index,'第 '+t.index+' 页 · '+(t.type==='choice'?'选择题':'简答题'))).join('')}</select></label>
-      <label class="sr-manual" ${p.state==='unreadable'?'':'hidden'}><input type="checkbox" data-manual>已核对原卷号与页码</label>
+      <label class="sr-manual" ${p.state==='unreadable'||p.alignment==='check'?'':'hidden'}><input type="checkbox" data-manual>已核对卷号、页码和题区</label>
       <div class="sr-line"><button data-original>查看原页</button><button data-align>手动定位</button></div>
       <button data-delete>移除本页</button></div>
       <div class="sr-preview"></div>
@@ -216,6 +286,7 @@ export function openScans(trigger,csrf,onPublished,initialKey){
     showCrops();
   }
   function validate(){
+    hintText();
     const student=$('[data-student]').value,index=Number($('[data-index]').value);
     const matched=batch.people.find(s=>s.id===student);
     $('[data-name]').textContent=matched?personLabel(matched):'';
@@ -227,7 +298,7 @@ export function openScans(trigger,csrf,onPublished,initialKey){
       return;
     }
     $('[data-accept]').disabled=!!mode||!student||!index||!aligned||current.state==='foreign'||current.unmatchedTag||
-      current.state==='unreadable'&&!$('[data-manual]').checked||conflict;
+      (current.state==='unreadable'||current.alignment==='check')&&!$('[data-manual]').checked||conflict;
     $('[data-accept]').textContent=conflict?'该页已确认':current.approved?'更新确认':'确认本页';
     $('[data-save]').disabled=!!mode||!!current.person&&!student;
   }
@@ -282,13 +353,23 @@ export function openScans(trigger,csrf,onPublished,initialKey){
       const next=batch.pages.find(pending)||batch.pages[0];if(next)await select(next.id);
       tell('已移除本页');return;
     }
+    for(const k of ['nameTask','nameStatus','nameHint','alignment','canIdentify','retryable'])delete current[k];
     Object.assign(current,result.page);refresh();
     if(data.corners){aligned=rectify(photo,current.corners);edits={};}
     if(current.approved){
+      let status='';
+      const person=batch.people.find(s=>s.id===current.student);
+      if(autoKey===batch.key&&person&&batch.pages.filter(p=>p.approved&&p.student===person.id).length===batch.map.pages.length){
+        try{
+          const r=await request(url()+'/grades/'+person.n,'POST',{});
+          batch.hasGrades=true;batch.version=r.batchVersion??batch.version;
+          status=' · '+person.name+' 已进入批阅';
+        }catch{status=' · 本页已确认，请到 AI 批阅核对提交进度';}
+      }
       const start=batch.pages.indexOf(current)+1;
       const next=batch.pages.slice(start).concat(batch.pages.slice(0,start)).find(pending);
       if(next)await select(next.id);else review();
-      tell('已确认 '+count(batch)+' / '+batch.pages.length+' 张');
+      tell('已确认 '+count(batch)+' / '+batch.pages.length+' 张'+status);
     }else{review();tell(data.corners?'已重新定位，请核对切片':'已保存为待核对');}
   }
   root.addEventListener('click',e=>{
@@ -310,6 +391,20 @@ export function openScans(trigger,csrf,onPublished,initialKey){
       if('home'in a||'refresh'in a)return home();
       if(a.open)return open(a.open);
       if('reload'in a)return open(batch.key,current?.id);
+      if('assist'in a)return assistant();
+      if('recheck'in a)return retryPages();
+      if('unresolved'in a){
+        const i=batch.pages.indexOf(current)+1;
+        const next=batch.pages.slice(i).concat(batch.pages.slice(0,i)).find(pending);
+        if(next)return select(next.id);
+      }
+      if('hintUse'in a&&current?.nameHint){
+        $('[data-student]').value=current.nameHint;dirty=true;validate();return;
+      }
+      if('names'in a&&$('[data-consent]')?.checked&&await safeLeave()){
+        const r=await request(url()+'/names','POST',{engine:batch.vision.key,consent:true,version:batch.version});
+        await open(batch.key,current?.id);tell('已提交 '+r.queued+' 张，识别后请核对姓名');return;
+      }
       if('copies'in a||'progress'in a)return extras('copies'in a);
       if('hide'in a){$('.sr-extra').hidden=true;return;}
       if('toggle'in a){for(const box of root.querySelectorAll('.sr-roster input'))box.checked=!box.checked;return;}
@@ -362,7 +457,7 @@ export function openScans(trigger,csrf,onPublished,initialKey){
   dialog.oncancel=e=>{e.preventDefault();void close();};
   dialog.onclose=async()=>{
     window.removeEventListener('hashchange',routeLeave);
-    life.abort();upload?.abort();clearPage();dialog.remove();
+    clearTimeout(nameTimer);life.abort();upload?.abort();clearPage();dialog.remove();
     if(published)await onPublished?.();
     if(trigger.isConnected&&trigger.offsetWidth)trigger.focus({preventScroll:true});
     else [...document.querySelectorAll('[data-scans]')].find(el=>el.offsetWidth)?.focus({preventScroll:true});

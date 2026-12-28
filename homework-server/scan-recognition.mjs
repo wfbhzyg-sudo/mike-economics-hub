@@ -1,3 +1,5 @@
+import jsQR from 'jsqr';
+import {refineGrid} from './scan-grid.mjs';
 import sharp from 'sharp';
 import qrCode from 'qrcode-generator';
 import {W,nominal,projector,validCorners} from '../teacher/scan-geometry.js';
@@ -118,6 +120,48 @@ function closest(bits,options){
   }
   return best<=42&&second-best>=20?found:null;
 }
+// Decode the actual symbol with error correction. The printed matrix comparison
+// remains a fallback on small/low contrast photos. A poor fit isn't a foreign code.
+function decodeAt(gray,w,h,corners,left){
+  const map=projector(corners,w,h);
+  const quad=[[left-12,33],[left+55,33],[left+55,100],[left-12,100]].map(([x,y])=>map(x,y));
+  const start=(k)=>Math.max(0,Math.floor(Math.min(...quad.map(p=>p[k])))-5);
+  const end=(k,max)=>Math.min(max,Math.ceil(Math.max(...quad.map(p=>p[k])))+5);
+  const x=start(0),y=start(1),width=end(0,w)-x,height=end(1,h)-y;
+  if(width<32||height<32||width*height>180000)return;
+  const rgba=new Uint8ClampedArray(width*height*4);
+  let dark=0;
+  for(let j=0,i=0;j<height;j++)for(let k=0;k<width;k++,i+=4){
+    const v=gray[(y+j)*w+x+k];if(v<160)dark++;
+    rgba[i]=rgba[i+1]=rgba[i+2]=v;rgba[i+3]=255;
+  }
+  if(dark<width*height*.045)return;
+  const qr=jsQR(rgba,width,height,{inversionAttempts:'dontInvert'});
+  if(!qr||qr.version!==2)return;
+  const {topLeftCorner:a,topRightCorner:b,bottomLeftCorner:d}=qr.location;
+  const mid=map(left+21.5,66.5),u=map(left,45),v=map(left+43,45);
+  if((b.x-a.x)*(d.y-a.y)<=(b.y-a.y)*(d.x-a.x)||
+    Math.hypot((b.x+d.x)/2+x-mid[0],(b.y+d.y)/2+y-mid[1])>Math.hypot(v[0]-u[0],v[1]-u[1])*.45)return;
+  return qr.data;
+}
+function readSymbols(data,w,h,corners,batch){
+  const page=decodeAt(data,w,h,corners,W-87);
+  const m=/^MP1:([0-9A-F]{16}):([1-9]\d{0,3})$/.exec(page);
+  const bits=sample(data,w,h,corners,W-87);
+  const parsed=m?{code:m[1],index:Number(m[2])}:bits&&readPage(bits);
+  if(parsed&&(parsed.code!==batch.code||!batch.map.pages.some(p=>p.index===parsed.index)))
+    return {state:'foreign',corners,detected:parsed};
+  const index=parsed?.index||bits&&closest(bits,batch.map.pages.map(p=>['MP1:'+batch.code+':'+p.index,p.index]));
+  const tag=decodeAt(data,w,h,corners,W-147);
+  const other=sample(data,w,h,corners,W-147);
+  const tagValue=tag?.startsWith('MS1:')?tag.slice(4):undefined;
+  const person=tagValue!==undefined?batch.people.find(p=>p.tag===tagValue)?.id:
+    other&&closest(other,batch.people.map(p=>['MS1:'+p.tag,p.id]));
+  const identity={person:person||'',unmatchedTag:(!!other||tagValue!==undefined)&&!person};
+  if(index)return {state:'read',detected:{code:batch.code,index},corners,index,...identity};
+  if(other||tagValue!==undefined)return {state:'unreadable',corners,...identity};
+}
+
 export async function analyzeScan(bytes,batch,manual){
   assert(bytes.length<=5*1024*1024&&bytes[0]===0xff&&bytes[1]===0xd8,'请上传有效的答题纸照片');
   let raster;
@@ -139,27 +183,17 @@ export async function analyzeScan(bytes,batch,manual){
     if(!other&&ink<w*h*.008)return {blank:true};
     return {state:'corners',corners:null};
   }
+  let fallback;
   for(let r=0;r<4;r++){
     const corners=points.slice(r).concat(points.slice(0,r));
-    const bits=sample(data,w,h,corners,W-87);
-    if(!bits)continue;
-    const parsed=readPage(bits);
-    if(parsed&&(parsed.code!==batch.code||parsed.index>batch.map.pages.length))
-      return {state:'foreign',corners,detected:parsed};
-    const index=parsed?.index||closest(bits,batch.map.pages.map(p=>['MP1:'+batch.code+':'+p.index,p.index]));
-    if(!index)return {state:'foreign',corners};
-    const other=sample(data,w,h,corners,W-147);
-    const person=other&&closest(other,batch.people.map(p=>['MS1:'+p.tag,p.id]));
-    return {state:'read',detected:{code:batch.code,index},corners,index,person:person||'',unmatchedTag:!!other&&!person};
+    const hit=readSymbols(data,w,h,corners,batch);
+    if(!hit)continue;
+    if(hit.state==='foreign')return hit;
+    if(hit.state==='read'){
+      if(!manual)Object.assign(hit,refineGrid(data,w,h,corners,batch.map.pages.find(p=>p.index===hit.index)));
+      return hit;
+    }
+    fallback??=hit;
   }
-  // The two symbols can be damaged independently. Even if the page must
-  // be identified by hand, a roster symbol still binds the student and batch.
-  for(let r=0;r<4;r++){
-    const corners=points.slice(r).concat(points.slice(0,r));
-    const other=sample(data,w,h,corners,W-147);
-    if(!other)continue;
-    const person=closest(other,batch.people.map(p=>['MS1:'+p.tag,p.id]));
-    return {state:'unreadable',corners,person:person||'',unmatchedTag:!person};
-  }
-  return {state:'unreadable',corners:points};
+  return fallback||{state:'unreadable',corners:points};
 }

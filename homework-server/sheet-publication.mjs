@@ -68,7 +68,10 @@ function receipt(a,r,student,at,spec){
     const score=sum(row.scores);
     current(score>=0&&score<=q.maxPoints);
     const labels=spec.rows[i].labels;
-    if(item.type==='choice'&&item.marked?.length===spec.rows[i].count&&!item.uncertain?.length&&
+    if(row.selection!==undefined){
+      current(item.type==='choice'&&(!row.selection||row.selection.length===spec.rows[i].count&&[...row.selection].every(v=>labels.includes(v))));
+      if(row.selection)choices[q.id]=row.selection;
+    }else if(item.type==='choice'&&item.marked?.length===spec.rows[i].count&&!item.uncertain?.length&&
        new Set(item.marked).size===item.marked.length&&item.marked.every(v=>labels.includes(v)))
       choices[q.id]=item.marked.slice().sort().join('');
     // Worker point IDs are local ordinals. Restore the frozen rubric labels for corrections.
