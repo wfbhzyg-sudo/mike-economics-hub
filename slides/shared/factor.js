@@ -1,0 +1,1 @@
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(b&&b.closest('[data-model]').dataset.model==='micro:5.2'){const l=b.closest('[data-model]');l.dataset.value=b.dataset.mode==='0'?100:-100;draw(l,4)}},true);

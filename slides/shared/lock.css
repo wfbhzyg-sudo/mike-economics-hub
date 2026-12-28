@@ -1,0 +1,1 @@
+button[data-lock][aria-pressed=true]{background:var(--accent);color:var(--card)}

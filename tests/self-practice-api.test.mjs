@@ -120,6 +120,11 @@ test('16 correct, 3 wrong and 1 blank submits as 16/20 with one receipt and no a
   assert.equal(duplicate.receiptId, submitted.receiptId);
   assert.equal((await db.list('submission')).length, 0);
   assert.equal((await db.list('assignment')).length, 0);
+  const receipt = await db.get(submitted.receiptId);
+  assert.equal(receipt.autoSubmitted, false);
+  assert.equal(receipt.total, 16);
+  assert.equal(receipt.attemptId, created.id);
+  assert.equal(Object.hasOwn(receipt, 'forcedByProctor'), false);
   assert.equal((await db.list('self-practice-receipt')).length, 1);
   const fetched = (await call(handler, students.a, `self-practice/attempts/${created.id}`)).value.attempt;
   assert.equal(fetched.status, 'submitted');
@@ -173,6 +178,10 @@ test('stale revision conflicts, deadline finalizes saved answers and does not re
   assert.equal(submitted.autoSubmitted, true);
   assert.equal(submitted.result.total, 1);
   const settled = await db.get(created.id);
+  const receipt = await db.get(submitted.receiptId);
+  assert.equal(receipt.autoSubmitted, true);
+  assert.equal(receipt.createdAt, settled.submittedAt);
+  assert.equal(Object.hasOwn(receipt, 'forcedByProctor'), false);
   assert.equal(settled.startedAt, current.startedAt);
   assert.equal(settled.deadlineAt, current.deadlineAt);
 });

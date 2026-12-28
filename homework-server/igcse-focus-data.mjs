@@ -1,12 +1,8 @@
 // Expanded CIE IGCSE Economics 0455 (2027–2029 Syllabus) study focus, LaTeX formulas, diagrams, and Paper 2 frameworks.
-export const igcseExpandedLessonFocus = {
+import {igcseLessonFocus} from './igcse-lesson-focus.mjs';
+
+const details = {
   "igcse:1.1": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 1 · Topic 1.1",
-    "titleEn": "The nature of the basic economic problem",
-    "titleZh": "基本经济问题的本质",
-    "concept": "The basic economic problem arises because finite resources are insufficient to satisfy infinite human wants, creating permanent scarcity that forces all economic agents to make choices about resource allocation.",
-    "conceptZh": "基本经济问题（The basic economic problem）源于有限资源（Finite resources）与无限欲望（Infinite wants）之间的永恒矛盾。由此产生的稀缺性（Scarcity）迫使消费者、劳动者、企业与政府必须做出选择，并决定“生产什么、如何生产、为谁生产”三大资源配置问题，同时也是区分经济物品与自由物品的根本标准。",
     "goal": "Explain scarcity as the mismatch between finite resources and infinite wants, apply the three resource allocation questions across economic agents, and distinguish economic goods from free goods（理解有限资源与无限欲望构成的稀缺性，将三大资源配置问题应用于四大经济主体，并准确区分经济物品与自由物品）。",
     "rule": "Finite resources combined with infinite wants create permanent scarcity, forcing every economic agent to answer what, how, and for whom to produce; any product requiring scarce resources is an economic good with a positive opportunity cost（有限资源与无限欲望造就永恒的稀缺性，迫使所有经济主体回答三大配置问题；凡耗费稀缺资源的产出均为有机会成本的经济物品）。",
     "formulas": [
@@ -70,12 +66,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) AO3 评价视角：若讨论“经济增长能否消除稀缺性”或“高收入国家是否不再面临基本经济问题”，须双面展开：一方面产能提升可满足更多基本需求（Needs），但另一方面欲望随收入不断升级且不可再生资源枯竭、环境承载力有限，长期内稀缺性依然存在。"
     ],
     "pitfall": "Treating state-funded services such as free public healthcare or clean piped tap water as free goods is a classic CIE error, because producing them uses scarce resources and incurs an opportunity cost（把政府免费提供的公立医疗或自来水误判为自由物品是剑桥最高频失分点，因其消耗了稀缺资源且有机会成本）。",
-    "pitfalls": [
-      "⚠️ 误将“零价格（Free of charge）”等同于“自由物品（Free good）”：政府免费公立教育、公立医院、免费试吃、经净化输送的自来水都消耗了人力、资本和资金，属于 Economic goods；只有无需耗费稀缺资源的自然阳光、充裕自然空气等才算 Free goods。",
-      "⚠️ 混淆稀缺性（Scarcity）与市场短缺（Shortage）：Scarcity 是有限资源对无限欲望的永恒状态，任何国家（包括最富裕国家）都无法消除；Shortage 是 2.4 节中特定价格低于均衡价导致 Qd > Qs 的暂时失衡。",
-      "⚠️ 忽略资源环境变化对自由物品边界的影响：2027–2029 考纲强调环境可持续性（Environmental sustainability）——严重空气污染地区的清洁过滤空气或干旱地区经过淡化的饮用水，因需耗费资本与能源净化，已转化为经济物品。",
-      "⚠️ Paper 2 回答三大问题时漏掉具体对应：把“使用机器人还是雇佣更多工人”错归为 What to produce，其实它属于 How to produce（生产方式与要素组合）。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -85,12 +75,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:1.2": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 1 · Topic 1.2",
-    "titleEn": "Factors of production",
-    "titleZh": "生产要素",
-    "concept": "Factors of production are the scarce economic inputs—land, labour, capital, and enterprise—used to produce goods and services, each earning a distinct factor reward and varying over time in quantity and quality.",
-    "conceptZh": "生产要素（Factors of production）是一切商品与服务生产的物质和人力投入，分为土地（Land）、劳动力（Labour）、资本（Capital）和企业家才能（Enterprise）四类，分别获得地租、工资、利息与利润报酬。掌握各类要素的界定以及驱动其数量（Quantity）与质量（Quality）变化的因素，是理解产能扩张与经济增长的基础。",
     "goal": "Define land, labour, capital, and enterprise with their factor rewards, and analyse the causes of changes in the quantity and quality of each factor of production（定义四大生产要素及其报酬，并分析各类生产要素数量与质量变动的原因）。",
     "rule": "Production combines land (rent), labour (wages), human-made capital (interest), and risk-bearing enterprise (profit), while productive capacity expands when either the quantity or the quality of these factors increases（生产整合土地、劳动力、人造资本与企业家才能四类要素并支付对应报酬，要素数量或质量的提升都会扩大经济生产能力）。",
     "formulas": [
@@ -146,12 +130,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) AO3 评价视角：讨论“某国未来劳动力或资本数量是否必然增加”时，正反双向权衡（如提高退休年龄与移民流入增加劳动力 vs 人口老龄化、延长受教育年限与人才外流减少劳动力），并指出取决于政策力度与人口结构变化。"
     ],
     "pitfall": "Classifying money, bank loans, or company shares as the factor of production capital—or revising the removed 2026 topic of mobility of land, capital, and enterprise—leads to lost marks under the 2027–2029 syllabus（把货币、贷款或股票误当成生产要素资本，或混淆 2027–2029 已从 1.2 删去的土地/资本/企业家流动性，都是典型失分点）。",
-    "pitfalls": [
-      "⚠️ 把金融资金误认为 Capital：日常语境中的“资金/贷款/股票”在经济学中是金融资产，只能用来购买设备，本身不能直接生产商品；CIE 0455 中 Capital 专指机器、工具、厂房、商用货车等人造资本品。",
-      "⚠️ 混淆 Land 与建在土地上的建筑：森林、河流、土壤、地下铁矿属于 Land；但修建在土地上的机场跑道、酒店大楼、工厂厂房是人类建造的，属于 Capital！",
-      "⚠️ 2027–2029 考纲边界变更：旧大纲 1.2 中的“土地、资本与企业家才能的流动性（Mobility of land, capital and enterprise）”已于 2027–2029 考纲正式移除，仅“劳动力职业与地理流动性”保留在 Topic 3.3 中考查。",
-      "⚠️ 混淆要素数量（Quantity）与质量（Quality）：修建更多工厂或增加工人数量属于 Quantity 增加；用人工智能数控机床替换旧车床或提升工人医疗与教育水平属于 Quality 提升。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -161,12 +139,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:1.3": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 1 · Topic 1.3",
-    "titleEn": "Opportunity cost",
-    "titleZh": "机会成本",
-    "concept": "Opportunity cost is the next best alternative forgone when making an economic choice, guiding how consumers, workers, producers, and governments allocate scarce resources.",
-    "conceptZh": "机会成本（Opportunity cost）是稀缺性迫使人们做出选择后付出的真实经济代价，即所放弃的次优单一替代方案（The next best alternative forgone）。理解机会成本如何塑造消费者购物、劳动者择业、企业投资以及政府公共预算决策，是贯通微观与宏观评价题的核心钥匙。",
     "goal": "Define opportunity cost precisely and evaluate how opportunity cost influences resource allocation decisions made by consumers, workers, producers/firms, and governments（精准定义机会成本，并分析机会成本如何影响消费者、劳动者、企业与政府的资源配置决策）。",
     "rule": "Opportunity cost equals the single next best alternative forgone when scarce resources are allocated to a chosen option, shaping every decision made by consumers, workers, firms, and governments（机会成本等于资源投入选定方案时所放弃的单一最优替代方案，支配着消费者、劳动者、企业与政府的每一项决策）。",
     "formulas": [
@@ -221,12 +193,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) AO3 评价视角：评价“是否应将更多资源配置于消费品而非资本品”时，正面写短期提升家庭生活水平与就业，反面写减少资本品投资会牺牲未来产能扩张与长期经济增长，最后以国家发展阶段作权衡总结。"
     ],
     "pitfall": "Calculating opportunity cost as the sum of all rejected options or equating it simply with the monetary price paid instead of the single next best alternative forgone is the top exam error（把所有未选方案累加作为机会成本，或将其简单等同于支付的货币价格而非放弃的次优替代物，是最常见的考试错误）。",
-    "pitfalls": [
-      "⚠️ 误将所有放弃选项相加：假如你周末有三件事想做（第 1 踢球、第 2 兼职、第 3 看电影），选择踢球的机会成本仅仅是“兼职”，绝对不是“兼职 + 看电影”。",
-      "⚠️ 只写“花掉的钱”而不写次优用途：在 Paper 2 中写“建机场的机会成本是 10 亿美元”往往不能拿满分，必须写明这笔资金和资源本可用于建造的次优替代项目（如建造新医院或学校）。",
-      "⚠️ 忽略非货币与时间机会成本：劳动者决定全职读大学时，即使获得全额免学费奖学金，其机会成本依然包括这几年放弃的全职工作工资（Forgone earnings）。",
-      "⚠️ 误认为自由物品也有机会成本：Free goods（如自然阳光）不消耗稀缺资源，因此没有替代用途的牺牲，机会成本为零；只有经济物品才存在机会成本。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -236,12 +202,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:1.4": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 1 · Topic 1.4",
-    "titleEn": "Production possibility curve (PPC) diagrams",
-    "titleZh": "生产可能性曲线（PPC）图解",
-    "concept": "Production possibility curve (PPC) diagrams show the maximum combinations of two goods an economy can produce with given resources and technology, illustrating efficiency, unemployment, opportunity cost, and changes in productive capacity.",
-    "conceptZh": "生产可能性曲线（PPC）图解用二维图形精准刻画一个经济体在既定资源与技术条件下的最大产出边界。通过曲线内、曲线上、曲线外的点位判读，沿曲线移动的机会成本计算，以及整条曲线外移/内移所代表的潜在产能变动，学生可以将 Section 1 全部核心概念直观落地到图像分析中。",
     "goal": "Draw and interpret production possibility curve (PPC) diagrams to analyse production points, opportunity cost from movements along the curve, and causes and consequences of PPC shifts（绘制并解读 PPC 图解，分析不同生产点位的含义、沿曲线移动的机会成本，以及 PPC 整体移动的原因与增长后果）。",
     "rule": "Points on a PPC show full and efficient resource use, points inside show unemployed resources, movements along a PPC show opportunity cost, and shifts of a PPC show changes in productive capacity（PPC 上的点代表资源充分高效利用，曲线内代表闲置低效，沿曲线移动体现机会成本，曲线整体移动反映生产潜能增减）。",
     "formulas": [
@@ -297,12 +257,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) AO3 评价视角：若讨论“经济体应多生产资本品还是消费品”，沿 PPC 对比：选高消费品点可短期改善民众生活水平，但资本折旧后未来 PPC 可能停滞甚至内移；选高资本品点短期牺牲消费，但长期推动 PPC 大幅外移，须权衡短期福利与长期可持续增长。"
     ],
     "pitfall": "Shifting the PPC inward when unemployment rises (or outward when unemployment falls) is the #1 CIE diagram error—changes in unemployment move a production point inside/toward the curve without shifting the PPC itself（将失业上升画成 PPC 内移、或将失业下降画成 PPC 外移是剑桥作图头号错误——失业变动只改变点位，不移动曲线）。",
-    "pitfalls": [
-      "⚠️ 混淆“失业变动（点移）”与“产能变动（线移）”：失业率上升意味着现有劳动力未被使用，生产点从 PPC 上落入 PPC 内部，但国家潜在生产能力并未消失，PPC 本身不移动；只有工人永久移民离开、自然灾害摧毁厂房或资源耗竭才会使 PPC 内移。",
-      "⚠️ 错标 PPC 坐标轴：不少学生受供求图习惯影响把纵横轴写成 Price 和 Quantity，直接扣光作图分！PPC 双轴必须是两种具体商品或产品大类（如 Capital goods 与 Consumer goods）。",
-      "⚠️ 读错机会成本增减方向：计算从 Y 到 Z 的机会成本时，必须用“放弃掉的商品减少量”作答，切勿误把新坐标读数（剩余量）或增加的那种商品数量当成机会成本。",
-      "⚠️ 2027–2029 考纲定位提醒：PPC 图解现集中于 Topic 1.4 考查（Topic 4.5 经济增长与衰退部分已移除显性 PPC 要求），但本节关于 PPC 外移代表潜在经济增长的核心逻辑仍是高分重点。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -312,12 +266,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:2.1": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 2 · Topic 2.1",
-    "titleEn": "The role of markets in allocating resources",
-    "titleZh": "市场在资源配置中的作用",
-    "concept": "Market arrangements bring buyers and sellers together to exchange goods, services, and factors of production, enabling prices and consumer preferences to guide how scarce resources are allocated.",
-    "conceptZh": "在 2027–2029 新考纲中，Topic 2.1 聚焦“市场如何运作（How markets work）”——解释市场的定义、各类实体与虚拟市场实例，以及买方（Buyers）与卖方（Sellers）在商品与要素交易中所扮演的角色，说明市场互动如何将稀缺资源引导至社会最需要的领域。",
     "goal": "Define a market, identify physical and virtual examples of markets, and explain the roles of buyers and sellers in allocating scarce resources（定义市场，列举实体与线上市场实例，并阐述买方与卖方在配置稀缺资源中的各自作用）。",
     "rule": "A market is any physical or virtual arrangement linking buyers and sellers to exchange goods, services, or factors of production, allowing buyer demand and seller profit motives to direct scarce resources（市场是连接买卖双方完成交易的实体或虚拟机制，借助买方需求与卖方逐利动机引导稀缺资源配置）。",
     "formulas": [
@@ -372,12 +320,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) AO3 评价视角：讨论“市场机制是否总能最有效地配置资源”时，肯定其对买方偏好的快速响应与竞争降本优势，但同时指出若买方缺乏支付能力（穷人需求被忽视）或卖方忽略环境污染（外部成本），单靠市场可能配置失灵，需要适当政府监管。"
     ],
     "pitfall": "Assuming a market must be a physical building where buyers and sellers meet face to face—or confusing the 2027–2029 Topic 2.1 with the removed 2026 Micro vs Macro topic—are common pitfalls（误认为市场必须是有实体建筑的面对面交易场所，或仍按旧考纲将 2.1 当作微观/宏观区分来复习，都是常见误区）。",
-    "pitfalls": [
-      "⚠️ 把“市场”狭隘理解为实体集市或商店：经济学中的 Market 不要求买卖双方见面，只要存在撮合交易的渠道（网购 App、电话下单、电子外汇系统、线上招聘网站）就构成市场。",
-      "⚠️ 2027–2029 考纲结构更新：旧大纲的 Topic 2.1（Microeconomics and macroeconomics）已从 2027–2029 考纲独立章节中移除，新 Topic 2.1 是 The role of markets in allocating resources（2.1.1 How markets work）。",
-      "⚠️ 混淆家庭与企业在两类市场中的买卖身份：在商品市场中家庭是买方、企业是卖方；但在劳动力市场（Factor market）中，提供劳动的工人是卖方，雇佣劳动力的企业才是买方！",
-      "⚠️ 忽视买方的“支付能力”：在市场配置中，只有同时具备购买意愿和支付能力（Effective demand）的买方偏好才能转化为市场信号，单纯的渴望不会促使卖方投入资源。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -387,12 +329,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:2.2": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 2 · Topic 2.2",
-    "titleEn": "Demand",
-    "titleZh": "需求",
-    "concept": "Demand is the willingness and ability of consumers to buy a product at a given price over a period of time, showing an inverse relationship with price while shifting when non-price factors change.",
-    "conceptZh": "需求（Demand）必须是“购买意愿 + 支付能力”结合的有效需求。本节核心在于精准区分剑桥考纲专有术语：由商品自身价格变动引发的沿需求曲线点移动——需求扩张（Extension in demand）与需求收缩（Contraction in demand）；以及由收入、替代品/互补品价格、偏好、人口与广告等非价格因素引发的整条曲线平移——需求增加（Increase in demand）与需求减少（Decrease in demand）。",
     "goal": "Distinguish individual from market demand, explain extensions and contractions along a demand curve, and analyse non-price causes of shifts of a demand curve with accurate diagrams（区分个人与市场需求，阐明沿需求曲线的扩张与收缩，并用标准图解分析导致需求曲线移动的非价格因素）。",
     "rule": "A change in a product's own price causes an extension or contraction along the demand curve, whereas a change in any non-price factor shifts the entire demand curve right (increase) or left (decrease)（商品自身价格变动仅引起沿需求曲线的扩张或收缩，唯有非价格因素变动才会使整条需求曲线向右增加或向左减少平移）。",
     "formulas": [
@@ -456,12 +392,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) AO3 评价视角：讨论“某国未来自行车或食品需求是否必然上升”时，正反面结合正常品/劣等品属性、人口增速与年龄结构、环保健康意识以及替代品（汽车/公交）价格变化进行权衡判断。"
     ],
     "pitfall": "Stating that a fall in a good's own price shifts its demand curve to the right—instead of causing an extension along the existing demand curve—is one of the most frequent IGCSE Paper 1 & Paper 2 errors（把商品自身降价错说成“需求曲线右移”，而非“沿既有需求曲线扩张”，是 IGCSE 最高频错误之一）。",
-    "pitfalls": [
-      "⚠️ 混淆 Extension in demand 与 Increase in demand：剑桥考纲严格区分两者——自身价格下降导致的是 Extension in demand（需求量沿曲线增加），非价格因素利好导致的才是 Increase in demand（整条需求曲线右移）。",
-      "⚠️ 定义 Demand 时漏掉支付能力（Ability to pay）：仅有愿望（Want/Willingness）买不起跑车并不构成经济学中的 Demand，必须同时具备 Willingness and ability to buy。",
-      "⚠️ 搞反替代品与互补品的价格方向：替代品（Substitutes）价格与本品需求同向变动（橙子涨价 → 苹果需求右移）；互补品（Complements）价格与本品需求反向变动（汽油大涨 → 燃油车需求左移）。",
-      "⚠️ 忽略劣等品（Inferior goods）的收入反向效应：并非所有商品都会随收入上升而需求右移——若某商品在题干语境下为低档劣等品（如廉价二手车、低档泡面），居民富裕后会转向更优质替代品，导致其需求左移。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -471,12 +401,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:2.3": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 2 · Topic 2.3",
-    "titleEn": "Supply",
-    "titleZh": "供给",
-    "concept": "Supply is the willingness and ability of producers to sell a product at a given price over a period of time, rising with the product's own price and shifting when costs, technology, taxes, subsidies, or external conditions change.",
-    "conceptZh": "供给（Supply）反映生产者在各价格水平下提供商品的意愿与能力。与需求对称，商品自身价格变动仅造成沿供给曲线的点移动——供给扩张（Extension in supply）与供给收缩（Contraction in supply）；而生产成本、技术进步、间接税、政府补贴、气候灾害与厂商数量等非价格因素变动，则会推动整条供给曲线向右（增加）或向左（减少）平移。",
     "goal": "Distinguish individual from market supply, explain extensions and contractions along a supply curve, and analyse non-price causes of shifts of a supply curve with accurate diagrams（区分单个企业与市场供给，说明沿供给曲线的扩张与收缩，并用标准图解分析引起供给曲线移动的非价格因素）。",
     "rule": "A change in a product's own price causes an extension or contraction along the supply curve, whereas a change in production costs, technology, indirect taxes, subsidies, weather, or number of firms shifts the entire supply curve（商品自身价格变动导致沿供给曲线的扩张或收缩，而生产成本、技术、间接税、补贴、天气或企业数量变动会使整条供给曲线平移）。",
     "formulas": [
@@ -541,12 +465,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) AO3 评价视角：讨论“农业商品价格波动主要由需求还是供给主导”时，对比需求因素（收入、人口、健康报告）与供给因素（天气、病虫害、化肥成本、种植替代），指出农产品生产周期长且高度依赖气候，短期往往供给冲击更占主导。"
     ],
     "pitfall": "Drawing an 'increase in supply' as an upward shift of the supply curve—which actually represents a leftward shift (decrease in supply)—is one of the costliest Cambridge diagram mistakes（把“供给增加”错画成供给曲线向上移动——其实向上移等于向左移即供给减少——是剑桥阅卷中最致命的作图错误之一）。",
-    "pitfalls": [
-      "⚠️ 把“供给增加”画成向上移：永远用“向右（Right = Increase）”和“向左（Left = Decrease）”思考！在直角坐标系中，向右平移的供给曲线视觉上在原曲线右下方，代表同一价格下供给更多（或同一产量下愿意接受更低售价）。",
-      "⚠️ 混淆原料涨价与成品涨价：钢材涨价提高汽车生产成本，导致汽车供给曲线**左移**（Decrease in supply）；汽车自身售价上涨，才会导致汽车供给**沿线扩张**（Extension in supply）。",
-      "⚠️ 混淆直接税（所得税）与间接税（消费税/增值税）：消费者个人所得税（Direct tax）变动影响居民可支配收入，主要移动需求曲线 D；对商品征收的间接税（Indirect tax）直接增加企业销售成本，使供给曲线 S 左移。",
-      "⚠️ 混淆补贴（Subsidy）归属：政府向生产者发放补贴降低生产成本，使供给曲线 S 右移；向消费者直接发补贴券则增加购买力，移动需求曲线 D。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -556,12 +474,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:2.4": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 2 · Topic 2.4",
-    "titleEn": "Price determination",
-    "titleZh": "价格决定",
-    "concept": "Market equilibrium occurs where quantity demanded equals quantity supplied at the market-clearing price, while the price mechanism eliminates shortages and surpluses and answers what, how, and for whom to produce.",
-    "conceptZh": "价格决定（Price determination）揭示了市场如何通过价格机制（Price mechanism）回答三大资源配置问题，并把需求与供给整合到同一张供求表和供求图中。当市场处于均衡（Market equilibrium，Qd = Qs）时价格稳定；当价格偏离均衡而出现短缺（Shortage/Excess demand）或过剩（Surplus/Excess supply）时，供求力量会自动推动价格升降并恢复均衡。",
     "goal": "Explain how the price mechanism allocates resources, determine market equilibrium from schedules and diagrams, and analyse how market forces eliminate shortages and surpluses（阐明价格机制如何配置资源，运用供求表与供求图识别市场均衡，并分析市场力量如何消除短缺与过剩）。",
     "rule": "Market equilibrium exists where Qd equals Qs with no pressure for price to change; prices above equilibrium create a surplus that drives prices down, while prices below equilibrium create a shortage that drives prices up（当 Qd 等于 Qs 时市场达到无变动压力的均衡；高于均衡的价格产生过剩并压低价格，低于均衡的价格产生短缺并推高价格）。",
     "formulas": [
@@ -624,12 +536,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) AO3 评价视角：讨论“消费者是否能从市场失衡中获益”时，全面评估三种情形：过剩时买方付高价且购买量低（受损）；短缺时部分买方虽买到低价品，但另一些买方排队买不到且可能面临黑市高价；综合而言，均衡状态能使最多愿意支付均衡价的消费者买到商品，整体福利更优。"
     ],
     "pitfall": "Claiming that a surplus or shortage causes the demand or supply curve to shift—rather than causing price to change and inducing extensions and contractions along the existing curves—loses analysis marks（声称过剩或短缺会引起需求曲线或供给曲线平移，而非通过价格升降引发沿原曲线的扩张与收缩，是 Paper 2 常见扣分点）。",
-    "pitfalls": [
-      "⚠️ 误把消除失衡写成曲线平移：价格从 $16 降回均衡价 $12 消除过剩时，D 曲线与 S 曲线位置丝毫未动！发生变化的是沿着既有曲线的需求扩张（Qd↑）与供给收缩（Qs↓）。",
-      "⚠️ 读图混淆过剩与短缺的横轴间距：在 P > Pe 处，D 在左、S 在右（Qs > Qd），是 Surplus；在 P < Pe 处，S 在左、D 在右（Qd > Qs），是 Shortage。绝不要把纵轴价格差当成过剩/短缺数量。",
-      "⚠️ 混淆 AP 概念与 IGCSE 概念：IGCSE 0455 2.4 中的 Surplus 专指“Excess supply（供给过剩，Qs − Qd）”，而不是 AP 微观里的 Consumer/Producer Surplus 面积三角形！",
-      "⚠️ 忽略失衡下的实际成交量：当 P = $8 出现短缺（Qs = 300, Qd = 700）时，市场上实际能成交的数量只有 300 单位（受限于较短的一侧），而不是 700 单位。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -639,12 +545,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:2.5": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 2 · Topic 2.5",
-    "titleEn": "Price changes",
-    "titleZh": "价格变动",
-    "concept": "Price changes occur whenever shifts in demand or supply disturb an existing market equilibrium, altering both the equilibrium price and the quantity of sales through market adjustment.",
-    "conceptZh": "价格变动（Price changes）探讨动态市场条件变化如何重塑均衡价格与销售量（Sales）。当非价格因素推动需求曲线或供给曲线移动时，原价格水平立即出现暂时短缺或过剩，进而驱动价格变动并引发另一条未移动曲线上的扩张或收缩，最终确立新均衡。这也是 CIE Paper 1 图表题和 Paper 2 Data Response 最高频考查章节之一。",
     "goal": "Analyse how changes in demand and supply cause price changes, evaluate their effects on sales, and illustrate market adjustments using demand and supply diagrams（分析需求与供给变动如何引发价格变动，评估价格变动对销量的影响，并用供求图完整演示市场新均衡的形成）。",
     "rule": "A rightward demand shift raises both equilibrium price and sales, a rightward supply shift lowers price and raises sales, and simultaneous shifts leave either price or quantity uncertain depending on relative shift magnitudes（需求右移使价升量增，供给右移使价降量增，供求同移时价格或销量中必有一项取决于双方相对移动幅度）。",
     "formulas": [
@@ -709,12 +609,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) AO3 评价视角：讨论“某次成本下降或需求上升是否必然大幅改变市场价格或企业销量”时，引入相对移动幅度（双移情形）、变化持续时间（短期 vs 长期）以及后续 2.6/2.7 将学的价格弹性大小作为高分权衡论据。"
     ],
     "pitfall": "Claiming that an increase in demand causes the supply curve to shift right—instead of causing a higher price and an extension along the unchanged supply curve—is the #1 causal-chain error in Topic 2.5（把“需求增加推高价格后卖方多供”误说成“供给曲线也向右移动”，而非沿原供给曲线扩张，是本节因果链头号扣分点）。",
-    "pitfalls": [
-      "⚠️ 误将单曲线冲击画成双曲线移动：例如广告成功使需求右移后，企业见价格上涨而扩大产量属于**沿原供给曲线的扩张（Extension in supply）**，供给曲线 S 绝不能跟着右移！",
-      "⚠️ 双移题中武断判断不确定变量：当 D 右移且 S 左移时，均衡价格必然上升，但均衡销量可能上升、下降或不变——若图上只凭直觉画成销量上升并写成绝对结论，会丢失 Paper 1 分数与 Paper 2 评价分。",
-      "⚠️ 漏写原价位失衡过渡环节：在 Paper 2 写“棉花降价 → 衬衫供给右移 → 价格下降”虽对，但补充“在原价 P₁ 下出现暂时过剩，迫使厂商降价清仓，带动需求沿曲线扩张”才能稳拿高阶分析分。",
-      "⚠️ 混淆关联市场归属：分析“咖啡大涨对茶市场的影响”时，必须画**茶市场**的供求图（茶需求右移、价升量增），而不是画咖啡市场图！"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -724,12 +618,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:2.6": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 2 · Topic 2.6",
-    "titleEn": "Price elasticity of demand (PED)",
-    "titleZh": "需求价格弹性 (PED)",
-    "concept": "Price elasticity of demand (PED) measures the responsiveness of the quantity demanded of a product to a change in its price, guiding how price changes alter consumer expenditure and firms' total revenue.",
-    "conceptZh": "需求价格弹性（PED）衡量商品价格变动所引发的需求量变动敏感度，是连接定价决策、消费者总支出与企业销售收入（TR = P × Q）的核心工具。CIE 0455 2027–2029 新考纲明确要求掌握初始值百分比计算公式、五种弹性分类图解，以及 PED 对消费者、工人、企业与政府决策的实际意义。",
     "goal": "Calculate and interpret all five PED categories, draw PED demand diagrams, explain determinants, and link PED to consumer expenditure, firms' revenue and policy decisions（掌握初始值法 PED 计算与五类弹性曲线识别，解释决定因素，并精准推导价格变动对消费支出、企业收益及政府税收的影响）。",
     "rule": "Use the initial-value percentage change formula for PED; when demand is price elastic (|PED| > 1), price and total revenue move in opposite directions, whereas when demand is price inelastic (|PED| < 1), price and total revenue move in the same direction（剑桥 0455 统一采用初始值百分比公式计算 PED；富有弹性时价格与总收益反向变动，缺乏弹性时价格与总收益同向变动，单一弹性时总收益不变）。",
     "formulas": [
@@ -795,12 +683,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：讨论『企业降价能否增收』或『征税能否有效控烟』时，反面需指出：① 企业很难精确测算 PED 且数值会随时间与收入变动；② 总收益增加不等于利润（TR − TC）必然增加，因为增产会推高总成本；③ 长期需求会变得更具弹性。"
     ],
     "pitfall": "Confusing the AP midpoint formula with Cambridge's initial-value percentage formula, or assuming higher total revenue automatically guarantees higher profit.",
-    "pitfalls": [
-      "AP vs IGCSE 公式陷阱：AP 经济学常用中点公式，但 CIE 0455 官方阅卷标准一律采用初始值公式 (New − Old) ÷ Old × 100%，用错分母会导致 Paper 1 计算题精准落入干扰项。",
-      "收益与利润混淆：PED 直接决定的是总收益（Total Revenue = P × Q）而非利润（Profit = TR − TC）；降价虽在弹性需求下增加 TR，但扩大产量会带来更高可变成本，利润未必上升。",
-      "分子分母颠倒错误：高频错因是将 (%ΔP) ÷ (%ΔQd) 当作 PED，记住字母口诀『Q 在上、P 在下』，且正常需求曲线的 PED 必为负值（比较弹性大小看绝对值 |PED|）。",
-      "把斜率等同于弹性：沿同一条向下倾斜的直线需求曲线，斜率虽然恒定，但高价区弹性大（|PED| > 1）、中点为单位弹性（|PED| = 1）、低价区弹性小（|PED| < 1）。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -810,12 +692,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:2.7": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 2 · Topic 2.7",
-    "titleEn": "Price elasticity of supply (PES)",
-    "titleZh": "供给价格弹性 (PES)",
-    "concept": "Price elasticity of supply (PES) measures the responsiveness of the quantity supplied of a product to a change in its price, reflecting how quickly and cheaply firms can adjust output.",
-    "conceptZh": "供给价格弹性（PES）衡量商品价格变动时企业调整产量的灵活程度。它解释了为何农产品、房屋等短期供给僵硬而价格剧烈波动，而库存充足、拥有闲置产能的制成品能迅速扩产；CIE 0455 2027–2029 新考纲同样要求掌握全部五类 PES 分类及对应直线供给曲线判别法。",
     "goal": "Calculate and interpret all five PES categories, draw PES supply diagrams, and explain the key determinants of supply responsiveness（掌握初始值法 PES 计算与五类供给弹性曲线特征，并能结合生产周期、库存、闲置产能与时间维度解释不同行业的供给弹性差异）。",
     "rule": "PES is positive and calculated via the initial-value percentage change formula; supply is more price elastic when production is quick, stocks are easily stored, spare capacity exists and firms have a longer time period to adjust（PES 按初始值百分比公式计算且为正值；生产周期短、易储存、有闲置产能、要素易流动且调整时间越长，供给就越富有弹性）。",
     "formulas": [
@@ -881,12 +757,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：例如讨论『企业是否总希望 PES 更大』，正面写高 PES 便于涨价时多供增利、跌价时快速减产避损；反面指出维持高 PES 往往意味着持有昂贵闲置产能或高额仓储成本，可能拉高平均成本、压低利润，具体取决于行业需求波动幅度与产品保质期。"
     ],
     "pitfall": "Confusing determinants of PED (such as consumer substitutes or necessities) with determinants of PES (production time, stocks, spare capacity and factor mobility).",
-    "pitfalls": [
-      "PED 与 PES 决定因素混用：考官报告最常见失分是写『面包供给无弹性因为面包是必需品』——必需品决定的是消费者需求弹性（PED），决定供给弹性（PES）的是生产周期、库存能力、闲置产能与要素流动性。",
-      "误认过原点陡峭直线为无弹性：许多学生以为只要供给曲线画得陡就是 PES < 1；实际上任何穿过原点的直线供给曲线无论多陡或多缓，其 PES 均严格等于 1。",
-      "PES 算出负号：不同于需求定律导致 PED 为负，供给定律决定价格与供给量同向变动，因此 PES 必定为正值（或 0），若出现负号应立即检查减法顺序。",
-      "混淆生产与消费储存：判断 storability 时要看生产者能否把成品或原料低成本囤放并在涨价时迅速投放市场，而非消费者家里能不能囤货。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -896,12 +766,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:2.8": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 2 · Topic 2.8",
-    "titleEn": "Market economic system",
-    "titleZh": "市场经济体制",
-    "concept": "Market economic system describes an economy that allocates scarce resources primarily through private ownership and the market forces of demand and supply via the price mechanism, with minimal or no government intervention.",
-    "conceptZh": "市场经济体制依托私有产权、消费者主权与利润激励，由供求力量和价格机制自动解答『生产什么、如何生产、为谁生产』三大基本经济问题。掌握其高效响应与创新激励等优势，以及公共品缺失、外部环境成本与贫富悬殊等缺陷，是衔接 2.9 市场失灵与 2.10 混合经济的必经桥梁。",
     "goal": "Define the market economic system and evaluate its advantages and disadvantages in allocating scarce resources（精准定义市场经济体制与价格机制运作逻辑，并从效率、选择、创新、公平与环境可持续性等维度全面辩证评估其利弊）。",
     "rule": "In a market economic system, the price mechanism and profit motive promote efficiency, choice and rapid response to consumer sovereignty, but unregulated markets produce inequality, monopolies, missing public goods and unsustainable environmental damage（市场经济借价格机制与利润激励实现高效配置、多元选择与创新，但缺乏监管时会衍生贫富悬殊、私人垄断、公共品缺失及环境外部破坏）。",
     "formulas": [
@@ -958,12 +822,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：讨论『消费者是否总能在市场经济中获益』或『某行业应由私人还是公共部门经营』时，正面讲竞争低价、高质、创新与消费者主权，反面讲私人垄断抬价、忽视环保外部成本、穷人缺乏支付能力及公共品无人供给；收尾指出实际效果取决于市场竞争程度（是否形成垄断）及该产品是否具有显著外部性。"
     ],
     "pitfall": "Assuming a market economic system automatically achieves low prices and fair outcomes, while ignoring monopoly power, environmental external costs and unequal ability to pay.",
-    "pitfalls": [
-      "把市场经济等同于完全竞争：现实中缺乏监管的市场经济极易因企业兼并或进入壁垒演化出私人垄断（monopoly），反而导致限产、高价与选择减少，并非永远低价高效。",
-      "忽略『为谁生产』的支付能力门槛：市场经济只回应『有效需求』（willingness AND ability to pay），低收入群体即使急需医疗或基本食品，也会因无力支付而被市场排除在外。",
-      "遗漏环境可持续性视角：2027–2029 新考纲强调 sustainability，评述市场经济劣势时务必点明私企为压缩私人成本而过度开采自然资源、排放污染导致不可持续发展。",
-      "混淆现实经济与纯市场经济：现实中几乎不存在完全零政府干预的纯市场经济，绝大多数国家属于混合经济（2.10），答题时需清晰区分理论上的市场经济体制特征。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -973,12 +831,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:2.9": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 2 · Topic 2.9",
-    "titleEn": "Market failure",
-    "titleZh": "市场失灵",
-    "concept": "Market failure occurs when the market mechanism fails to allocate scarce resources efficiently, resulting in over-consumption, under-consumption, non-provision or restricted supply.",
-    "conceptZh": "市场失灵是指仅靠自由市场供求与价格机制无法实现资源最优配置的状态。CIE 0455 2027–2029 新考纲将全部 10 个核心术语（含新增的 monopoly）、四大失灵成因及对应的资源错配后果（过度消费、消费不足、公共品不提供、垄断限产抬价）明确列出，并强调结合环境可持续性作答；同时明确注明**不要求绘制市场失灵的供求外部性曲线图**。",
     "goal": "Define market failure and its ten key concepts, explain its causes and resource-misallocation consequences, and integrate environmental sustainability（精准掌握市场失灵及十大关联术语，厘清四大失灵成因与资源错配后果，并熟练运用私人、外部与社会成本收益公式进行案例分析）。",
     "rule": "Market failure arises when decisions consider only private costs and benefits rather than social costs (PC + EC) and social benefits (PB + EB), when non-excludable public goods go unprovided, or when a monopoly restricts supply to raise prices（市场失灵源于经济主体只计私人成本收益而忽视社会成本与社会收益、公共品因搭便车无人供给，或垄断者限产抬价；CIE 0455 不要求画外部性供求曲线图）。",
     "formulas": [
@@ -1043,12 +895,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：面对『是否应允许砍伐雨林 / 扩建机场』等讨论题，一面列出私人收益与外部收益（就业、税收、旅游便利），另一面列出私人成本与外部成本（生态破坏、噪音、全球变暖与机会成本）；AO3 收尾指出最终决策取决于社会总收益（SB）是否大于社会总成本（SC），以及外部成本难以精确货币化估算和短期经济收益与长期环境可持续性的权衡。"
     ],
     "pitfall": "Drawing out-of-syllabus MSC/MSB externality diagrams or confusing public goods (non-excludable and non-rival) with publicly funded merit goods like healthcare and state schools.",
-    "pitfalls": [
-      "2027–2029 考纲边界与 AP 陷阱：CIE 0455 考纲明确加注『demand and supply diagrams relating to market failure are not required』，切勿套用 AP/A-Level 的 MSC/MPC/MSB 与无谓损失三角形浪费时间。",
-      "把免费公立教育/医疗误当成公共品：公立学校和医院虽然常由政府提供，但它们具有排他性（可收费拒入）和竞争性（学位/病床有限），因此属于有益品（merit goods），而非公共品（public goods）。",
-      "把外部成本误当成私人成本：工厂支付给工人的工资、购买原料的支出或吸烟者自己买烟花的钱都是私人成本（private costs）；只有强加给未参与交易的第三方（如二手烟受害者、下游渔民）的损害才是外部成本。",
-      "把公共品与自由物品（free goods）混为一谈：公共品（如防洪堤、国防）消耗稀缺资源并有机会成本，属于经济物品；自由物品（如阳光）不消耗资源且无机会成本。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -1058,12 +904,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:2.10": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 2 · Topic 2.10",
-    "titleEn": "Mixed economic system",
-    "titleZh": "混合经济体制",
-    "concept": "Mixed economic system describes an economy that combines private-sector market forces with public-sector government intervention to enjoy market efficiency while correcting market failure and promoting fairness.",
-    "conceptZh": "混合经济体制结合了私人部门的价格机制与公共部门的政府干预，旨在兼得市场竞争效率与纠偏市场失灵之利。CIE 0455 2027–2029 新考纲新增了『评估混合经济体制的利弊』考点，并要求对四大核心干预工具（最高限价、最低限价、间接税、补贴）能够**画图与算图**，对另外五大工具（监管、私有化、国有化、直接提供、自然资源配额）掌握定义与优缺点。",
     "goal": "Evaluate the mixed economic system, draw and interpret four key price/tax/subsidy intervention diagrams, and assess non-price tools including resource quotas（全面评析混合经济利弊，熟练绘制并定量解读最高限价、最低限价、间接税与补贴四类必考图，并掌握监管、私有化、国有化、直接提供与自然资源配额的纠偏逻辑与局限）。",
     "rule": "Effective price ceilings sit below equilibrium (creating shortages) and price floors sit above equilibrium (creating surpluses); indirect taxes shift supply upwards/left while subsidies shift supply downwards/right, and policy effectiveness depends heavily on PED and opportunity cost（有效最高限价低于均衡致短缺，有效最低限价高于均衡致过剩；间接税令供给左上移、补贴令供给右下移，干预实效高度取决于需求弹性与政府预算机会成本）。",
     "formulas": [
@@ -1128,12 +968,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：评价任意政府干预（食品限价、烟酒税、公交补贴、私有化）时，反面必写四张王牌：① 需求弹性限制（如成瘾品无弹性，间接税降消费效果小且具累退性伤穷人）；② 财政机会成本（补贴占用了教育医疗经费）；③ 信息不完全与政府失灵（误估外部成本导致征税过轻或过重）；④ 副作用（黑市、监管执法成本高、企业拿补贴后懈怠不降成本）。"
     ],
     "pitfall": "Calculating indirect tax revenue using the old equilibrium quantity (Qe) instead of the new quantity (Q2), or measuring a price-ceiling shortage as (Qe − Qs) instead of (Qd − Qs).",
-    "pitfalls": [
-      "最高限价短缺量算错：设最高限价低于均衡后，价格下跌同时引起供给收缩（Qe→Qs）和需求扩张（Qe→Qd），市场总短缺量是 Qd − Qs，而非仅仅是产量下降量 Qe − Qs。",
-      "间接税税收与单位税看错：单位税额是新产量 Q2 处 S2 与 S1 的垂直距离（P2 − P_producer），而非价格涨幅（P2 − Pe）；总税收用新销量 Q2 而非原销量 Qe 相乘。",
-      "把最高限价画在均衡之上、最低限价画在均衡之下：这是最高频的直觉陷阱——记口诀『最高限价往下压（压低物价，画在下面），最低限价往上托（托住价格，画在上面）』。",
-      "忽视间接税与补贴的累退性与机会成本：Paper 2 Discuss 题若只谈纠正外部性而遗漏政府预算机会成本或穷人税负占比更高，很难拿满 AO3 高分。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -1143,12 +977,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:3.1": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 3 · Topic 3.1",
-    "titleEn": "Money and banking",
-    "titleZh": "货币与银行",
-    "concept": "Money is any item generally acceptable as a means of payment, and commercial and central banks channel funds, facilitate payments and maintain stability across the financial system.",
-    "conceptZh": "货币是克服物物交换『需求双重巧合』难题的现代交易基石，而商业银行与中央银行则构成了微观金融体系的两大核心支柱：商业银行面向家庭和企业开展存贷与支付中介服务以赚取利润，中央银行则代表国家发行货币、执行货币政策、监管银行业并充当最后贷款人。",
     "goal": "Explain the forms, functions and characteristics of money and contrast the roles and importance of central banks and commercial banks（清晰区分货币的形式、四大职能与核心特征，并精准对比中央银行与商业银行在服务对象、发钞权、货币政策及金融稳定中的角色差异）。",
     "rule": "Money performs four functions and relies on key characteristics led by general acceptability, while commercial banks intermediate deposits and loans for profit and the central bank issues currency, sets monetary policy and safeguards the banking system（货币借普遍接受等特征履行四大职能；商业银行面向公众存贷盈利，中央银行面向政府与商行统筹发钞、货币政策与最后贷款人护航）。",
     "formulas": [
@@ -1204,12 +1032,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：讨论『某种物品（如金戒指、加密货币）能否充当货币』时，对照全部四大职能与七大特征正反论证（如便携稀缺但不可分、价格剧烈波动损价值储藏且缺乏普遍接受）；讨论『央行提高利率或限制放贷是否利大于弊』时，权衡抑通胀防坏账与抑制投资增长之间的取舍。"
     ],
     "pitfall": "Confusing functions of money (what money does) with characteristics of money (properties it possesses), or mistakenly classifying credit cards as money.",
-    "pitfalls": [
-      "职能（Functions）与特征（Characteristics）混写：题目问 functions 时写 portable/durable 得零分！职能只有 4 个（medium of exchange、measure of value/unit of account、store of value、standard for deferred payments）；特征才是普遍接受、耐用、便携、可分、稀缺等。",
-      "误把信用卡（credit cards）当作货币：现金与商业银行活期存款才是货币形式；信用卡只是允许持卡人先消费后还款的短期借贷工具（依托延期支付标准），本身并非货币。",
-      "混淆央行与商行的服务对象：中央银行不接受普通家庭的个人储蓄存款、也不直接向私营小企业发放商业贷款，它的客户只有政府与商业银行。",
-      "误以为现金是最主要货币形式：在现代经济体中，按交易金额衡量，商业银行电子存款（bank deposits）在货币总量与日常大额支付中的占比远高于实体纸币和硬币。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -1219,12 +1041,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:3.2": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 3 · Topic 3.2",
-    "titleEn": "Households",
-    "titleZh": "家庭的经济决策",
-    "concept": "Disposable income is divided between household spending and saving, while borrowing allows current expenditure to exceed income; all three decisions depend on income, rate of interest, confidence, age and culture.",
-    "conceptZh": "家庭是微观经济中消费需求与储蓄资金的主要来源，需要在『当前消费（spending）』『未来储蓄（saving）』与『信用借贷（borrowing）』三者间权衡。CIE 0455 2027–2029 新考纲正式确立了决定家庭财务决策的五大官方影响因素：收入（income）、利率（rate of interest）、信心（confidence），以及新增的年龄（age）与文化（culture）。",
     "goal": "Analyse how income, rate of interest, confidence, age and culture influence household spending, saving and borrowing, and calculate the savings ratio（系统掌握 2027–2029 五大官方影响因素如何驱动家庭支出、储蓄与借贷决策，并精准计算和区分总支出额与储蓄比例）。",
     "rule": "Higher disposable income raises both total spending and the savings ratio, higher interest rates encourage saving and deter borrowing, while confidence, age and culture shape households' willingness to spend now versus save for the future（可支配收入提高同步推高总消费额与储蓄比例，利率上升促储蓄抑借贷，而信心、年龄阶段与社会文化共同塑造家庭的当下消费与未来储蓄偏好）。",
     "formulas": [
@@ -1289,12 +1105,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：例如『收入上升是否必然增加消费』或『富人是否总比穷人储蓄更多』，反面要点包括：① 税率同步上调抵消可支配收入增幅；② 收入上升伴随储蓄占比提高或利率上升压抑消费；③ 穷人可能因缺乏社会保障或为大件消费攒钱而保持较高预防性储蓄，而高收入者若追求奢侈消费也可能储蓄有限；④ 加息时『目标储蓄者』（target savers）反而可能减少当期储蓄。"
     ],
     "pitfall": "Confusing a lower proportion of income spent by high-income households with lower total spending, or dividing saving by spending instead of disposable income when calculating the savings ratio.",
-    "pitfalls": [
-      "混淆『消费占比低』与『总消费额少』：高收入家庭消费占可支配收入的比例（如 70%）虽低于低收入家庭（如 90%），但其总消费美元数额（如 $5,600）仍远高于低收入家庭（如 $1,800），这是 Paper 1 经典文字陷阱。",
-      "储蓄比率分母错位：计算 savings ratio 时必须用 Saving ÷ Disposable income × 100%，切不可用 Saving ÷ Spending 或用税前总收入替代可支配收入。",
-      "遗漏 2027–2029 新增的 age 与 culture 考点：旧教辅往往只背收入、利率、信心三大因素，新考纲明确把年龄结构（生命周期）与文化观念（对债务与节俭的态度）列为独立考纲条目。",
-      "忽视通胀对储蓄与消费的双向作用：物价涨幅超过工资会压缩实际购买力，但若家庭预期未来物价进一步飙升，短期反而可能提前抢购以避开涨价。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -1304,12 +1114,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:3.3": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 3 · Topic 3.3",
-    "titleEn": "Workers",
-    "titleZh": "劳动者与劳动力市场",
-    "concept": "Wage determination in labour markets depends on the demand for and supply of labour, trade unions' relative bargaining power and government policies such as a national minimum wage (NMW).",
-    "conceptZh": "劳动者作为生产要素的供给方，其职业选择兼顾工资与非工资因素；各行业工资水平与差异则由劳动力供求、工会相对议价能力（旧考纲 3.4 工会已整合至此）、歧视及政府政策共同决定。CIE 0455 2027–2029 新考纲新增要求**绘制与解读国家最低工资（NMW）劳动力市场图**，并保留劳动力职业/地理流动性与劳动分工考点。",
     "goal": "Analyse occupational choice, labour market and NMW diagrams, wage differentials, labour mobility and division of labour（全面掌握职业选择动因、劳动力供求与 NMW 必考图、工会作用与四类工资差异成因，以及劳动力流动性与劳动分工的利弊分析）。",
     "rule": "Equilibrium wages are set where DL equals SL, strengthened by skills, productivity and union bargaining power; a binding NMW above We raises pay for remaining workers but creates excess labour supply equal to (Qs − Qd) and job losses equal to (Qe − Qd)（均衡工资由劳动力供求决定并受技能与工会议价力放大；高于均衡的有效最低工资虽抬升在职者薪酬，但导致就业缩减 Qe − Qd 及总劳动力过剩 Qs − Qd）。",
     "formulas": [
@@ -1373,12 +1177,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：讨论『提高 NMW / 工会罢工 / 劳动分工是否惠及工人』时，对 NMW 正面写脱贫、提士气与生产率、刺激消费，反面写雇主裁员（尤其小微企业）、成本推动通胀与年轻低技能工人受损；AO3 收尾指出影响取决于 NMW 高出均衡的幅度、劳动力需求弹性以及企业能否通过生产率提升消化涨薪成本。"
     ],
     "pitfall": "Labelling the vertical axis 'Price' instead of 'Wage rate' on a labour market diagram, or confusing fall in employment (Qe − Qd) with total excess supply of labour (Qs − Qd) under a national minimum wage.",
-    "pitfalls": [
-      "劳动力市场图纵轴写错标签：剑桥阅卷严格区分产品市场与劳动力市场，画 3.3 劳动力供求图或 NMW 图时纵轴必须写 Wage rate（或 Wage），横轴写 Quantity of labour，写 Price 会痛失坐标轴分。",
-      "NMW 失业人数与裁员人数混淆：当 NMW 高于均衡工资时，Qe − Qd 是原有岗位减少数（fall in employment），而 Qs − Qd 才是该工资水平下的总过剩劳动力（excess supply / unemployment），差额 Qs − Qe 是新吸引入场的求职者。",
-      "2027–2029 考纲整合边界：旧考纲独立的 3.4 Trade unions 已精简并入本节 3.3.2，不必背诵繁琐的工会分类（craft/industrial/general unions），但必须掌握工会定义、集体谈判与影响相对议价能力的因素；同时土地/资本/企业家的流动性已从 1.2 移除，仅保留本节 3.3.4 劳动力流动性。",
-      "把高薪唯一归因于技能：讨论『熟练工是否总比非熟练工工资高』时，别忘反例——衰退行业熟练工、高度看重非工资福利的职业，或发展中国家熟练工与发达国家非熟练工的跨国差异。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -1388,12 +1186,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:3.4": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 3 · Topic 3.4",
-    "titleEn": "Firms",
-    "titleZh": "企业分类、并购与规模经济",
-    "concept": "Economies of scale occur when expanding a firm's or industry's scale of production lowers long-run average total cost (ATC), shaping firm size, merger strategies and industrial structure.",
-    "conceptZh": "企业可按第一/二/三产业与私人/公共部门划分，并以中小微企业或大型集团形式共存于市场；企业通过横向、纵向或混合并购扩大规模，既可享受内外部规模经济压低长期平均总成本（ATC），也可能因过度膨胀触发规模不经济。CIE 0455 2027–2029 新考纲新增要求**明确定义三类并购**并**绘制与解读 U 形 ATC 规模经济/规模不经济图**。",
     "goal": "Classify firms by sector and size, define and evaluate horizontal, vertical and conglomerate mergers, and draw ATC diagrams showing economies and diseconomies of scale（掌握企业分类与大小企业利弊、三类并购的定义与评估，以及内部与外部规模经济/规模不经济的原理与 U 形 ATC 必考图解）。",
     "rule": "Expanding scale lowers ATC while economies of scale dominate and raises ATC once diseconomies of scale set in, while mergers trade off cost savings, supply-chain security or risk diversification against reduced competition and coordination problems（规模扩张在规模经济阶段压低 ATC、越过最优点后因规模不经济抬升 ATC；企业并购则在降本、稳链与分散风险和削弱竞争、管理失控之间权衡）。",
     "formulas": [
@@ -1458,12 +1250,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：讨论『并购是否惠及消费者/经济』或『小企业能否长期生存』时，对并购正面写规模经济降价、研发提质、稳供应链，反面写横向并购削弱竞争导致高价少选择、重组裁员以及过度扩张触发规模不经济；AO3 总结强调结果取决于并购类型、管理整合能力、是否超过最优规模以及政府反垄断监管力度。"
     ],
     "pitfall": "Stating that economies of scale reduce 'total cost' instead of 'average total cost (ATC)', or confusing internal economies of scale with external economies of scale.",
-    "pitfalls": [
-      "把平均成本下降误写成总成本下降：这是考官报告高频致命失分——产量从 200 增至 500 时，TC 从 $3,600 升至 $5,000（总成本上升！），但 ATC 从 $18 降至 $10，规模经济衡量的是单位平均成本（ATC）而非总成本（TC）下降。",
-      "内部与外部规模经济混淆：『大企业批量买原料打折』『大企业低息借款』属于单一企业扩张获得的内部规模经济；只有『整个行业壮大催生本地熟练技工池、专业供应商或公共基础设施改善』才是外部规模经济。",
-      "前向与后向纵向并购方向判反：顺着产业链从原材料→加工→零售看，企业收购下游客户/零售渠道是 forward vertical，收购上游农场/矿山/零件供应商是 backward vertical。",
-      "误以为小企业注定被大企业淘汰：在个性化定制（如裁缝、高端理发）、本地化便利服务及利基细分市场中，小企业因灵活、客户关系紧密且免受规模不经济拖累，往往比大企业更具生存优势。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -1473,12 +1259,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:3.5": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 3 · Topic 3.5",
-    "titleEn": "Firms and production",
-    "titleZh": "企业与生产",
-    "concept": "Firms combine factors of production based on product demand, factor prices, availability and productivity, choosing between labour-intensive and capital-intensive methods while using investment to raise Productivity over time.",
-    "conceptZh": "企业如何决定雇佣多少工人、采购多少机器？本专题系统拆解生产要素的派生需求（Derived demand）、劳动密集型与资本密集型生产方式的权衡取舍，以及总产出（Production）与生产率（Productivity）的本质区别，并重点覆盖 2027–2029 新考纲新增考点——投资变化对生产率的影响。",
     "goal": "Analyse the determinants of firms' demand for factors of production, compare labour-intensive and capital-intensive production, distinguish production from productivity, and evaluate how investment alters productivity（分析企业对生产要素需求的决定因素，比较劳动密集型与资本密集型生产，区分生产与生产率，并评估投资变化对生产率的影响）。",
     "rule": "Demand for factors of production is derived from product demand, while rising productivity means more output per unit of input—most effectively boosted in the long run by investment in modern capital and workforce training（生产要素需求源自最终产品需求的派生需求；生产率提升意味着单位投入产出增加，长期内最有效地由资本投资与员工培训推动）。",
     "formulas": [
@@ -1542,12 +1322,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 正反双面评价（AO3）：讨论“某行业转向资本密集型是否有利”时，正方写效率提升、规模经济与产品一致性；反方写高昂前期采购与维护费用、设备故障停产风险、结构性失业及丧失手工定制特色；结尾按行业特性（如高端手工艺 vs 汽车量产）与长期技能再培训做出条件化判断。"
     ],
     "pitfall": "Total production can rise even when productivity falls if a firm hires less-skilled workers or forces overtime, so never equate higher output with higher productivity（总产量上升不等于生产率提高：若靠雇佣低技能新工或过度加班增产，人均产出反而可能下降）。",
-    "pitfalls": [
-      "⚠️ 混淆总产出（Production）与生产率（Productivity）：若工人数量从 10 人增至 20 人（+100%），总产量从 100 件增至 180 件（+80%），总产量增加了，但劳动生产率却从每人 10 件降至每人 9 件（-10%）。",
-      "⚠️ 误以为“资本密集型一定比劳动密集型更先进、更省钱”：在劳动力成本极低的发展中国家，或理发、餐饮、高端手工定制等行业，强行资本密集化反而会因高额固定设备折旧与缺乏个性化而导致亏损。",
-      "⚠️ 忽略 2027–2029 新增考点“投资对生产率的双面影响”：高投资通常提升长期生产率，但若员工缺乏操作培训或新设备利用率不足，短期内平均成本反而可能上升。",
-      "⚠️ 勿套用 AP 微观边际产量（MP / Diminishing marginal returns）计算公式：CIE 0455 3.5 不考核边际产量曲线或 MRP = MFC 要素雇佣法则，紧扣总产出与平均生产率即可。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -1557,12 +1331,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:3.6": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 3 · Topic 3.6",
-    "titleEn": "Firms’ costs, revenue and objectives",
-    "titleZh": "企业成本、收益与经营目标",
-    "concept": "Firms monitor Total cost, fixed and variable costs alongside total and average revenue to calculate profit and guide key objectives including survival, growth, social welfare and profit maximisation.",
-    "conceptZh": "企业账本里的固定成本（FC）与可变成本（VC）如何随产量演变？平均固定成本（AFC）为何一路向下，而平均总成本（ATC）往往呈 U 形？本专题精准覆盖 CIE 0455 要求的全部六大成本与两大收益计算、标准成本曲线读图与四大企业经营目标，严格剔除考纲外的边际成本/边际收益内容。",
     "goal": "Define and calculate TC, ATC, FC, AFC, VC, AVC, TR and AR, draw and interpret cost-output diagrams, explain how sales affect revenue, and compare the four main objectives of firms（定义并计算 TC、ATC、FC、AFC、VC、AVC、TR 与 AR，绘制并解读产量与成本关系图，分析销量对收益的影响，并比较企业的四大经营目标）。",
     "rule": "Total cost equals fixed cost plus variable cost while average fixed cost falls continuously as output expands, and profit is maximised where the positive gap between total revenue and total cost is widest（总成本等于固定成本加可变成本，平均固定成本随产量增加持续下降，利润最大化发生在总收益超过总成本的正向差额最大处）。",
     "formulas": [
@@ -1627,12 +1395,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 正反双面评价（AO3）：讨论“企业是否总是追求利润最大化”时，正方阐述私营企业回报股东与内部融资再投资的动机；反方列举国企的 Social welfare、衰退期或新创企业的 Survival、扩张期企业先抢占份额以获规模经济的 Growth；结尾指出“视所有制（私企 vs 国企）与所处发展阶段/经济周期而定”。"
     ],
     "pitfall": "Never confuse highest total revenue with profit maximisation, and remember IGCSE 0455 only tests total and average cost/revenue concepts rather than marginal cost or marginal revenue curves（切勿将总收益最大等同于利润最大，且 IGCSE 0455 仅考核总/平均成本与收益，不考边际成本 MC 与边际收益 MR 曲线）。",
-    "pitfalls": [
-      "⚠️ 把最大总收益（Max TR）误当成利润最大化（Profit maximisation）：扩大销量也许能把总收益推到最高点，但如果同时带来的总成本增幅更大，利润（TR − TC）反而会大幅萎缩。",
-      "⚠️ 读总成本图时把 TC 与 VC 弄反：TC 起点在纵轴正截距（等于 FC），而 VC 必然从原点 (0, 0) 出发；求某产量下的 VC 时，既可直接读 VC 曲线，也可用 TC − FC 计算。",
-      "⚠️ 误以为“产量翻倍则平均总成本一定减半”：只有 AFC 会随产量翻倍而减半；VC 随产量增加，故 ATC = AFC + AVC 不会按固定比例减半，甚至在产量过高时因效率下降而回升。",
-      "⚠️ 避免混入 AP 微观的 MC / MR 理论：CIE 0455 2027–2029 考纲明确只列示 TC、ATC、FC、AFC、VC、AVC、TR、AR 八个指标，利润最大化用 TR − TC 最大差额分析即可，绝不要求画 MC 或 MR 曲线。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -1642,12 +1404,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:3.7": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 3 · Topic 3.7",
-    "titleEn": "Types of markets",
-    "titleZh": "市场类型：竞争市场与垄断市场",
-    "concept": "Comparing Competitive markets with monopoly markets reveals how the number of firms and barriers to entry shape product prices, quality, consumer choice and firm profitability.",
-    "conceptZh": "一个行业里是上百家小店激烈厮杀更好，还是由一家巨头独家供应更优？本专题紧扣 CIE 0455 2027–2029 新考纲 3.7，系统对比竞争市场（Competitive markets）与垄断市场（Monopoly markets）的特征、优缺点以及厂商数量对价格、质量、选择与利润的影响，同时严守考纲边界——完全不涉及完全/不完全竞争理论与市场结构图形。",
     "goal": "Compare the characteristics, advantages and disadvantages of competitive markets and monopoly markets, and analyse how the number of firms affects price, quality, choice and profit（比较竞争市场与垄断市场的特征及优缺点，并分析企业数量对价格、质量、选择与利润的影响）。",
     "rule": "Competitive markets use low barriers to entry and strong rivalry to keep prices low and choice wide, whereas monopolies restrict competition to earn higher profits that may either exploit consumers or fund economies of scale and innovation（竞争市场依靠低壁垒与充分竞争压低价格并丰富选择，而垄断市场虽可能限制产出抬高价格，却也可能凭借规模经济与高利润研发反哺消费者）。",
     "formulas": [
@@ -1703,12 +1459,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 正反双面评价（AO3）：讨论“垄断是否总是损害消费者利益”时，正方（有害）论证限产高价、选择匮乏、效率松懈与规模不经济；反方（未必有害）论证自然垄断避免浪费、大规模经济压低成本、高利润支持新药/技术创新以及国际市场竞争或政府监管的约束，最后给出有条件的平衡结论。"
     ],
     "pitfall": "IGCSE 0455 (2027–2029) explicitly excludes market-structure diagrams and perfect/imperfect competition theory, and a monopoly does not automatically charge higher prices if huge economies of scale or regulation lower its costs and prices（2027–2029 考纲明确不考市场结构图及完全/不完全竞争理论，且垄断若享有巨大规模经济或受监管，售价未必高于小企业竞争市场）。",
-    "pitfalls": [
-      "⚠️ 2027–2029 考纲边界红线：官方考纲在 3.7.1 与 3.7.2 下方明确注明 'diagrams / perfect or imperfect competition theory are not required'，因此切勿死记硬背 AP/A-Level 的 MR = MC、完全竞争并排图、垄断死重损失图或寡头博弈矩阵。",
-      "⚠️ 把垄断绝对化为“百害无一利”：在 Paper 2 8 分讨论题中，若只写垄断涨价和选择少，绝难拿到 AO3 评价高分；必须写出规模经济、R&D 研发资金与自然垄断（避免管道/电网重复铺设）等反方视角。",
-      "⚠️ 误以为竞争市场一定能实现最低平均成本与最快技术创新：众多小微企业往往规模过小，无法享受技术与采购规模经济，且长期利润微薄，可能无力承担高风险前沿研发。",
-      "⚠️ 误以为垄断者可以“无限抬高价格且销量不变”：垄断者虽然是价格制定者，但仍面对向下倾斜的市场需求曲线，提价过高仍会导致消费者放弃购买，因此需要在价格与销量之间权衡。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -1718,12 +1468,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:4.1": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 4 · Topic 4.1",
-    "titleEn": "Government macroeconomic intervention",
-    "titleZh": "政府宏观经济目标与冲突",
-    "concept": "Governments set six core Macroeconomic aims—economic growth, full employment, stable prices, balance of payments stability, income redistribution and environmental sustainability—yet pursuing one aim often triggers policy conflicts with others.",
-    "conceptZh": "政府治理整个国民经济究竟追求什么？2027–2029 新考纲将旧版 4.1“政府角色”整体删去，直接从宏观经济干预切入，并把“环境可持续性（Environmental sustainability）”正式列为第六大宏观目标，同时明确指定三大必考政策冲突。本专题帮你系统搭建整个 Section 4 的总纲视角。",
     "goal": "Identify all six government macroeconomic aims including environmental sustainability, explain the reasons and criteria behind each aim, and analyse the three key conflicts between macroeconomic aims（识别包含环境可持续性在内的六大政府宏观经济目标，解释各目标的设定原因与衡量标准，并分析三大宏观目标冲突）。",
     "rule": "Governments pursue six macroeconomic aims simultaneously, but demand-led expansion towards full employment and rapid growth frequently conflicts with stable prices, balance of payments stability and environmental sustainability（政府同时追求六大宏观经济目标，但依靠扩大总需求推动充分就业与高增长，往往会与物价稳定、国际收支稳定及环境可持续性产生冲突）。",
     "formulas": [
@@ -1788,12 +1532,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 正反双面评价（AO3）：讨论“经济增长是否必然损害环境可持续性”时，正方论述工业扩张带来碳排放与资源枯竭；反方论述经济增长提高政府税收与企业盈利，可资助清洁能源、环保监管与低碳科技研发，从而走向绿色增长；结论取决于增长结构（重工业 vs 服务/绿色科技）及监管力度。"
     ],
     "pitfall": "Stable prices means low and steady inflation (typically around 2%) rather than zero price movement, and full employment never means 0% unemployment because frictional unemployment always exists（物价稳定指低且平稳的温和通胀而非物价绝对不动，充分就业也绝非 0% 失业率，因为总存在换工作的摩擦性失业）。",
-    "pitfalls": [
-      "⚠️ 2027–2029 新考纲编号与内容变化：旧版 4.1 The role of government（地方/国家/国际层面角色）已彻底删除！现行 4.1 直接是 Government macroeconomic intervention，并正式新增第 6 大目标 Environmental sustainability。",
-      "⚠️ 误把“物价稳定”写成 0% 通胀或物价下跌：绝大多数政府追求的是约 2% 左右的低且稳定的温和通胀，而非完全静止的 0% 或通缩，因为温和通胀可鼓励消费投资并避免通缩陷阱。",
-      "⚠️ 误认为低失业与低通胀在任何时候都必然激烈冲突：如果经济正处于深度衰退、存在大量闲置工厂与失业工人，此时扩大总需求增加就业并不会立刻引发严重通胀；冲突在接近充分就业时才最突出。",
-      "⚠️ 避免使用 AP 宏观的菲利普斯曲线（SRPC/LRPC）作图：CIE 0455 4.1 仅用文字因果链分析充分就业与物价稳定冲突，不考菲利普斯曲线图形与自然失业率公式。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -1803,12 +1541,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:4.2": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 4 · Topic 4.2",
-    "titleEn": "Fiscal policy",
-    "titleZh": "财政政策与政府预算",
-    "concept": "Fiscal policy involves government decisions on taxation and public spending to manage the government budget, influence total demand, redistribute income and achieve key macroeconomic aims.",
-    "conceptZh": "政府每年收多少税、花多少钱、财政赤字怎么算？直接税与间接税、累进税与累退税究竟如何区分？本专题严格依据 2027–2029 新考纲编写，完整涵盖政府预算收支计算、六大征税目的（含新增环境可持续性）、税收对五类经济主体的影响以及扩张/紧缩性财政政策传导，同时剔除已删除的“亚当·斯密税收四原则”。",
     "goal": "Calculate government budget deficits or surpluses, classify direct/indirect and progressive/regressive/proportional taxes, explain the six reasons for taxation and government spending, and evaluate fiscal policy effects on macroeconomic aims（计算政府预算赤字与盈余，辨析直接/间接税及累进/累退/比例税，阐述政府支出与六大征税目的，并评估财政政策对宏观目标的影响）。",
     "rule": "Expansionary fiscal policy raises government spending or cuts taxes to boost total demand and employment, whereas contractionary fiscal policy cuts spending or raises taxes to curb demand-pull inflation and narrow a budget deficit（扩张性财政政策通过增支或减税提振总需求与就业，紧缩性财政政策通过减支或增税抑制需求拉动型通胀并收窄财政赤字）。",
     "formulas": [
@@ -1873,12 +1605,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 正反双面评价（AO3）：讨论“提高所得税或增加政府支出是否有利经济”时，正方讲控通胀/筹资投入医疗教育/缩小贫富差距；反方讲打击工作与投资积极性、避税与人才流失、财政赤字与机会成本；结尾强调效果取决于“初始税率高低、经济周期位置及政府资金是否投向生产性领域”。"
     ],
     "pitfall": "Regressive tax does not mean the poor pay a larger dollar amount than the rich—it means the tax takes a higher percentage of a lower-income person's income, and remember Adam Smith's canons of taxation were removed from the 2027–2029 syllabus（累退税并非穷人缴的绝对金额更多，而是税款占穷人收入的百分比更高；另注意 2027–2029 新考纲已删除税收四原则）。",
-    "pitfalls": [
-      "⚠️ 2027–2029 考纲已删除内容：旧版 4.3.5 Principles of taxation（如公平、确定、便利、经济等亚当·斯密税收原则）已在 2027–2029 新考纲正式移除，不必花时间背诵；相反，新增的“鼓励环境可持续性”是六大征税目的必考点。",
-      "⚠️ 误判累退税（Regressive tax）：即便富人比穷人买更多汽油、缴纳的汽油税绝对金额更高，只要按收入占比计算，低收入家庭负担的百分比更高，该税仍属累退税。",
-      "⚠️ 混淆预算赤字（Budget deficit）与经常账户赤字（Current account deficit）：前者是政府财政 G > T，后者是国家对外贸易与收支中进口/流出 > 出口/流入，Paper 2 答题绝不能混写。",
-      "⚠️ 避免混入 AP 财政乘数计算与挤出效应图：CIE 0455 4.2 不要求计算 MPC / Spending multiplier，也不要求画 Loanable Funds 挤出效应图。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -1888,12 +1614,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:4.3": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 4 · Topic 4.3",
-    "titleEn": "Monetary policy",
-    "titleZh": "货币政策",
-    "concept": "Monetary policy consists of central bank decisions on the interest rate, money supply and foreign exchange rate designed to influence total demand and achieve macroeconomic aims.",
-    "conceptZh": "中央银行加息或降息为什么能牵动全球股市、房贷族、工厂投资与本币汇率？本专题紧扣 CIE 0455 考纲 4.3，清晰拆解货币供应量与货币政策定义、三大官方工具（利率、货币供应量、汇率）的完整传导机制及其对增长、就业、通胀与国际收支的综合影响，严格避开 AP 专属的准备金市场与货币乘数体系。",
     "goal": "Define money supply and monetary policy, explain the three monetary policy measures—interest rate, money supply and foreign exchange rate—and evaluate their effects on government macroeconomic aims（定义货币供应量与货币政策，阐明利率、货币供应量与汇率三大工具的传导机制，并评估其对宏观经济目标的影响）。",
     "rule": "Higher interest rates or a smaller money supply raise borrowing costs and saving rewards to curb total demand and inflation, whereas lower interest rates or a larger money supply stimulate consumption, investment, net exports and economic growth（提高利率或缩减货币供应量会推高借贷成本与储蓄回报以抑制总需求与通胀，反之降息或扩张货币供应量会刺激消费、投资、净出口与经济增长）。",
     "formulas": [
@@ -1948,12 +1668,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 正反双面评价（AO3）：讨论“央行是否应该加息/降息”时，正反结合宏观冲突（如加息控通胀但压抑投资就业、伤出口；降息促增长但可能推通胀、损害储户利益），并加入三大 AO3 评估视角：①利率变动幅度大小；②家庭与企业对未来的信心；③商业银行是否同步调整存贷利率及政策时间滞后。"
     ],
     "pitfall": "Lowering interest rates does not guarantee higher investment or consumption if business and consumer confidence is very weak during a recession, and IGCSE 0455 never tests AP Reserve Market or money multiplier formulas（衰退期若市场信心极差，降息未必能拉动投资与消费；且 IGCSE 0455 绝不考 AP 的准备金市场图、IOR 或货币乘数计算）。",
-    "pitfalls": [
-      "⚠️ 混淆财政政策与货币政策：改变税收与政府支出属于财政政策（由政府财政部执行）；改变利率、货币供应量与汇率属于货币政策（由中央银行执行）。",
-      "⚠️ 忽略加息对“既有借款人”和“储户”的反向收入影响：加息虽令浮动利率房贷族和企业利息负担加重、消费下降，却会提高银行存款人的利息收入（例如依赖利息生活的退休人群），这在 Paper 2 8 分题中是极佳的反方亮点。",
-      "⚠️ 忘记汇率传导渠道：CIE 0455 4.3.2 明确将 foreign exchange rate 列为货币政策三大工具之一，写大题时加上“利率变化 → 资金跨国流动 → 汇率升跌 → 进出口变化”能显著拉高分析深度。",
-      "⚠️ 严禁套用 AP 宏观准备金市场与货币乘数：IGCSE 0455 不考核 Open Market Operations 详细资产负债表、Discount Rate 上限、IOR 下限或 1/RRR 货币乘数计算。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -1963,12 +1677,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:4.4": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 4 · Topic 4.4",
-    "titleEn": "Supply-side policy",
-    "titleZh": "供给侧政策",
-    "concept": "Supply-side policy comprises government measures designed to increase total supply, productive capacity and market efficiency so an economy can achieve sustained non-inflationary growth.",
-    "conceptZh": "光靠刺激总需求很容易碰到“增长了就通胀”的天花板，如何把整个国家经济的生产上限真正做大？本专题完整覆盖 2027–2029 新考纲列明的全部七大供给侧政策工具（含新增“基础设施支出 Infrastructure spending”），深入拆解它们如何同时兼顾长期经济增长、控通胀、降结构性失业与改善国际收支，并梳理核心评价局限。",
     "goal": "Define supply-side policy, explain all seven 2027–2029 syllabus supply-side measures including infrastructure spending, and evaluate their long-run effects and limitations across government macroeconomic aims（定义供给侧政策，阐释包含基础设施支出在内的 2027–2029 考纲全部七大供给侧工具，并评估其对宏观经济目标的长期效果与局限）。",
     "rule": "Supply-side policies expand total supply and productive capacity by raising productivity, competition and incentives to work and invest, enabling non-inflationary growth in the long run despite time lags and upfront fiscal costs（供给侧政策通过提升生产率、竞争度以及工作与投资激励来扩大总供给与产能上限，虽面临较长时滞与前期财政成本，却能支撑长期无通胀经济增长）。",
     "formulas": [
@@ -2023,12 +1731,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 正反双面评价（AO3）：讨论“供给侧政策是否总能改善经济表现”时，正方写长期无通胀增长、降结构性失业、增强出口竞争力；反方写见效极慢、短期推高预算赤字、私有化演变为私营垄断、减税/改福利拉大贫富差距以及在总需求严重不足时效果有限；结尾建议“短期需求管理与长期供给侧改革配合”。"
     ],
     "pitfall": "Supply-side policies take years to expand productive capacity and cannot rapidly cure demand-deficient recessions on their own, while privatisation can fail if it simply converts a public monopoly into an unregulated private monopoly（供给侧政策见效周期长且无法单独快速医治需求不足型衰退，私有化若仅把国企垄断变成无监管私企垄断更可能事与愿违）。",
-    "pitfalls": [
-      "⚠️ 漏掉 2027–2029 新增核心措施“基础设施支出（Infrastructure spending）”：新版考纲在 4.4.2 显式增列七大措施，切记把修路、港口、电网、宽带等基建作为核心例子，且它兼有短期提总需求与长期扩总供给的双重效果。",
-      "⚠️ 误把“降低直接税”仅当作财政政策：减所得税与公司税既是财政政策工具，在 CIE 0455 中也明确归入供给侧政策（4.4.2），答题时要写出它如何激励工人多工作、企业多投资，从而扩大总供给。",
-      "⚠️ 忽略供给侧改革的公平与环保副作用：削减福利或降低所得税可能拉大贫富差距（损害收入再分配目标）；过度放松管制可能放松排污与安全监管（损害环境可持续性目标）。",
-      "⚠️ 勿使用 AP 宏观 LRAS 曲线作图：CIE 0455 4.4 仅用文字逻辑阐述总供给与生产潜力扩张，不考 LRAS/SRAS 供求图。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -2038,12 +1740,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:4.5": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 4 · Topic 4.5",
-    "titleEn": "Economic growth",
-    "titleZh": "经济增长与经济衰退",
-    "concept": "Economic growth is an increase in a country's real Gross Domestic Product over time—and its productive capacity in the long run—whereas a recession occurs when real GDP falls for two or more consecutive quarters.",
-    "conceptZh": "一个国家经济是在增长还是陷入衰退，究竟靠什么衡量？为什么不能直接用名义 GDP 判断真实增长？本专题紧扣 2027–2029 新考纲 4.5，完整涵盖实际 GDP 衡量、经济增长的三大动因与利弊权衡，重点强化新版考纲显式增补的 4.5.4“经济衰退的成因与对四大主体的后果”，以及促进持续经济增长的政策组合。",
     "goal": "Measure economic growth using real GDP, analyse the causes and consequences of both economic growth and recession, and evaluate policies to promote sustained growth（使用实际 GDP 衡量经济增长，分析经济增长与经济衰退的成因和后果，并评估促进经济增长的政策）。",
     "rule": "True economic growth is measured by the percentage rise in real GDP driven by higher total demand or greater quantity and quality of resources, whereas two consecutive quarters of falling real GDP constitute a recession that harms households, firms and public finances（真实经济增长以实际 GDP 增长率衡量，源于总需求扩大或资源数量与质量提升；实际 GDP 连续两季下滑即构成经济衰退，全方位冲击家庭、企业与财政）。",
     "formulas": [
@@ -2099,12 +1795,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 正反双面评价（AO3）：讨论“经济增长是否总是惠及一国所有人”时，正方讲就业扩容、工资上升、税收支撑公共教育医疗与减贫；反方讲需求拉动通胀侵蚀固定收入者、结构性失业（机器换人）、污染与资源枯竭、以及收益过度集中于富人；结尾指出需结合增长来源（是否绿色可持续）与政府再分配政策判断。"
     ],
     "pitfall": "A slowdown in real GDP growth (such as from 4% to 1%) is NOT a recession—real GDP must actually fall for at least two consecutive quarters—and note that PPC diagrams were removed from Topic 4.5 in the 2027–2029 syllabus（实际 GDP 增速放缓但仍为正绝非经济衰退，必须连续至少两季负增长才算衰退；且 2027–2029 新考纲已将 PPC 曲线图从 4.5 移出）。",
-    "pitfalls": [
-      "⚠️ 2027–2029 考纲变动警示：官方考纲在 4.5 经济增长与衰退中正式移除了所有 PPC 图形要求，并显式新增了 4.5.4“衰退的成因与对消费者、工人、企业、政府的后果”，复习时务必按新框架作答。",
-      "⚠️ 误把“名义 GDP 增长”当成“真实经济增长”：若名义 GDP 增长 10% 而物价上涨约 5%，真实产出仅增长约 5%，Paper 1 选择题常把名义增幅设为头号干扰项。",
-      "⚠️ 混淆“经济增长放缓（Slowdown）”与“经济衰退（Recession）”：如果一国实际 GDP 连续两季分别增长 +0.5% 和 +0.2%，经济总量仍在扩大，绝不构成衰退。",
-      "⚠️ 误以为经济增长必然提升所有人的生活水平：若人口增速快于实际 GDP 增速，人均实际 GDP 反而下降；且若增长伴随高污染、过度加班或严重贫富分化，普通人福利可能受损。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -2114,12 +1804,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:4.6": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 4 · Topic 4.6",
-    "titleEn": "Employment and unemployment",
-    "titleZh": "就业与失业",
-    "concept": "Unemployment occurs when people who are willing and able to work cannot find a job, measured through the Labour Force Survey and classified into frictional, structural, cyclical and seasonal types.",
-    "conceptZh": "没有工作的人都算失业人口吗？失业率的分母是全国总人口还是劳动力人口？本专题严格依据 2027–2029 新考纲 4.6 编写，聚焦官方唯一指定测算方法“劳动力调查法（Labour Force Survey）”与失业率计算公式，并完整覆盖摩擦性、结构性、周期性与新版显式增列的“季节性失业（Seasonal unemployment）”四大类型、后果与对症政策。",
     "goal": "Define employment, unemployment and full employment, measure unemployment via the Labour Force Survey and unemployment rate formula, distinguish all four types of unemployment, and evaluate consequences and remedial policies（定义就业、失业与充分就业，运用劳动力调查法与失业率公式测算失业，区分四大失业类型，并评估失业后果与治理政策）。",
     "rule": "The unemployment rate equals unemployed workers divided by the labour force (not total population), and reducing unemployment effectively requires matching each policy to its specific cause—demand policies for cyclical unemployment and training or mobility reforms for structural, frictional and seasonal unemployment（失业率等于失业人数除以劳动力总数而非总人口，治理失业必须对症下药：周期性失业靠需求刺激，结构性、摩擦性与季节性失业靠培训与流动性改革）。",
     "formulas": [
@@ -2176,12 +1860,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 正反双面评价（AO3）：讨论“供给侧政策或减失业政策是否总有效”时，区分失业成因——培训与就业信息能治结构性与摩擦性失业，但面临长时滞、方向错配及无法单靠其解决衰退期周期性失业的局限；甚至可讨论“极低失业未必全利企业”（招工难、工资飙升推高成本），给出平衡结论。"
     ],
     "pitfall": "Economically inactive people such as full-time students and retirees are excluded from both the numerator and denominator of the unemployment rate, and remember the claimant count measure was removed from the 2027–2029 syllabus（全职学生、退休者等非经济活动人口既不计入失业分子也不计入劳动力分母；且 2027–2029 新考纲已正式删除申领救济统计法 Claimant count）。",
-    "pitfalls": [
-      "⚠️ 2027–2029 考纲已删考点与新增考点：旧版考纲中的 Claimant count（申领失业救济人数统计法）以及旧版 4.7.2（就业结构变动）已被删除！新版 4.6.2 仅考核 Labour Force Survey，4.6.3 显式新增 Seasonal unemployment。",
-      "⚠️ 失业率公式分母出错：最常见的计算丢分是拿“总人口”或“就业人数”作分母；正确分母永远是 Labour Force = Employed + Unemployed。",
-      "⚠️ 混淆结构性失业（Structural）与周期性失业（Cyclical）：煤矿关闭或机器人替代手工属于长期行业/技术变革引发的结构性失业，即便全国经济繁荣、总需求旺盛，这类工人若无再培训依然找不到工作。",
-      "⚠️ 误把“所有没有工作的人”都定义为失业：如果某人因照顾家人、全职读书或退休而并未积极寻找工作，他不属于失业人口（Unemployed），而是非经济活动人口（Economically inactive）。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -2191,12 +1869,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:4.7": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 4 · Topic 4.7",
-    "titleEn": "Inflation",
-    "titleZh": "通货膨胀",
-    "concept": "Inflation is a sustained rise in the general price level measured by the Consumer Prices Index (CPI), driven by demand-pull or cost-push pressures and affecting savers, lenders, borrowers, households, firms and the wider economy.",
-    "conceptZh": "物价上涨为什么既会让储户与领固定养老金的老人缩水，却可能让固定利率借款人悄悄占便宜？CPI“一篮子商品加权指数”到底怎么算？本专题严格遵循 2027–2029 新考纲 4.7：在 4.7.1 精准区分通胀与通缩定义，深度精讲 CPI 权重测算、需求拉动与成本推动两大成因、对各类经济主体的后果以及控通胀政策，并严守考纲瘦身边界——不再展开已被删除的旧版通缩成因/后果/政策模块。",
     "goal": "Define inflation and deflation, explain CPI measurement with weighted baskets, distinguish demand-pull from cost-push inflation, analyse consequences for savers, lenders, borrowers and the wider economy, and evaluate anti-inflation policies（定义通货膨胀与通货紧缩，阐明加权 CPI 测算方法，区分需求拉动与成本推动型通胀，分析通胀对储户、放贷者、借款人及宏观经济的影响，并评估控通胀政策）。",
     "rule": "Inflation is tracked by the weighted Consumer Prices Index and caused by either excess total demand or rising production costs, eroding real purchasing power for savers and fixed-rate lenders while benefiting fixed-rate borrowers when inflation exceeds interest rates（通胀由加权消费者物价指数衡量，源于过度总需求或生产成本上升；当通胀率超过利率时，储户与固定利率放贷者实际受损，而固定利率借款人实际债务负担减轻）。",
     "formulas": [
@@ -2252,12 +1924,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 正反双面评价（AO3）：讨论“通胀是否总是损害所有人/企业”时，正方讲储户缩水、固定收入者贫困、菜单成本、不确定性抑制投资与出口受挫；反方讲固定利率借款人债务减轻、温和需求拉动通胀（如 2%–3%）鼓励消费与企业盈利扩张并避免通缩陷阱、议价力强的高技能工人名义工资涨幅可跑赢通胀；结论指出取决于“通胀幅度（温和 vs 恶性）、成因（需求拉动 vs 成本推动）与是否可预期”。"
     ],
     "pitfall": "A fall in the inflation rate from 6% to 2% means prices are still rising more slowly (disinflation), NOT deflation—true deflation only occurs when the inflation rate falls below 0%—and remember 2027–2029 removed separate deflation causes, consequences and policies（通胀率从 6% 降至 2% 是通胀放缓而非通缩，只有跌破 0% 物价持续下跌才是通缩；另 2027–2029 已删除通缩成因、后果与政策考点）。",
-    "pitfalls": [
-      "⚠️ 2027–2029 考纲边界更新：旧版 4.8 关于通货紧缩的成因、后果及治理政策已全部移除！现行 4.7 仅在 4.7.1 要求定义 Inflation 与 Deflation 并做出概念区分，其余全部聚焦通货膨胀。",
-      "⚠️ 混淆通胀率下降与物价下跌：Paper 1 折线图高频陷阱——只要年通胀率是正数（例如 +4% 变为 +1%），总体物价水平仍在上升（只是涨得慢了），绝不是 Deflation。",
-      "⚠️ 把单一商品涨价说成通货膨胀：石油或苹果单独涨价属于相对价格变化，只有“总体平均价格水平持续上升”才叫 Inflation。",
-      "⚠️ 算 CPI 时忘记加权或错把权重变化当成价格变化：如果某类商品 CPI 权重从 100 升至 200（总权重 1000），这只表明普通家庭把更高比例的支出花在该类商品上，并不直接证明该类商品价格上涨或下跌。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -2267,12 +1933,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:5.1": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 5 · Topic 5.1",
-    "titleEn": "Living standards",
-    "titleZh": "生活水平",
-    "concept": "Living standards measure the material and non-material quality of life enjoyed by a country's population, most commonly assessed using real GDP per head and the Human Development Index (HDI). Comparing these indicators reveals wide disparities in income distribution and well-being both within and between countries.",
-    "conceptZh": "生活水平用于衡量一国居民的物质与非物质生活质量。CIE 0455 考纲聚焦两大核心指标：人均实际国内生产总值（real GDP per head）与人类发展指数（HDI，涵盖收入、教育与预期寿命），并重点考查两大指标的优缺点，以及国家内部和国家之间生活水平与收入分配差异的成因。",
     "goal": "Compare real GDP per head and HDI as indicators of living standards and explain why living standards and income distribution differ within and between countries（对比人均实际GDP与HDI作为生活水平指标的优缺点，并解释国内外生活水平与收入分配差异的原因）。",
     "rule": "Real GDP per head captures average inflation-adjusted material output, whereas HDI broadens measurement to health and education; yet both averages omit income inequality, leisure time and environmental quality（人均实际GDP仅衡量剔除通胀后的平均物质产出，HDI则扩展至健康与教育维度，但两者均为均值，均未反映收入不平等、闲暇时间与环境质量）。",
     "formulas": [
@@ -2329,12 +1989,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：评价“real GDP per head 或 HDI 是否是最佳生活水平指标”时，先肯定其客观可比性与核心维度覆盖，再从收入分配不均、工作时长与闲暇损失、环境可持续性、非正规经济及教育医疗质量等角度反驳，结论点明二者互补且需结合分配与环境指标综合判断。"
     ],
     "pitfall": "Confusing whether omitted informal output causes real GDP per head to understate or overstate living standards, or mistakenly claiming that HDI includes income inequality and environmental quality.",
-    "pitfalls": [
-      "低估与高估方向颠倒：未计入GDP的自给农业、无偿家务和地下现金交易会使官方 real GDP per head「低估（understate）」而非高估真实生活水平；相反，忽略环境污染、超长工时和军备开支才会使其「高估（overstate）」生活水平。",
-      "误增 HDI 构成项：HDI 官方三大维度严格为 life expectancy、years of schooling 与 GNI per head；标准 HDI 并不包含收入分配、闲暇时间、犯罪率或碳排放。",
-      "混淆名义增长与人均实际增长：即使实际GDP上升，只要人口增速高于实际GDP增速，real GDP per head 仍会下降。",
-      "忽视2027–2029环境可持续性视角：新考纲在全卷贯穿环境可持续性，评价生活水平差异时应主动讨论增长伴随的资源耗竭与污染外部成本。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -2344,12 +1998,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:5.2": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 5 · Topic 5.2",
-    "titleEn": "Poverty",
-    "titleZh": "贫困",
-    "concept": "Poverty takes two distinct forms: absolute poverty, where household income cannot meet basic survival needs, and relative poverty, where income falls significantly below a country's average standard of living. Governments tackle poverty through targeted redistribution and long-run policies that raise human capital and employment.",
-    "conceptZh": "贫困分为绝对贫困（无力满足基本生存需求）与相对贫困（收入远低于本国平均水平）。2027–2029 CIE 0455 新考纲明确列出贫困的五大成因（失业、低工资、疾病、年龄及新增的环境因素）以及六大减贫与收入再分配政策（促进经济增长、改善教育、新增改善医疗供给、更慷慨的国家福利、累进税制及国家最低工资）。",
     "goal": "Distinguish absolute and relative poverty, analyse the five syllabus causes of poverty and evaluate the six policies to alleviate poverty and redistribute income（区分绝对与相对贫困，分析考纲五大贫困成因，并评估六大减贫与收入再分配政策的效果与权衡）。",
     "rule": "Short-run redistribution policies such as state benefits, progressive taxation and a national minimum wage immediately lift disposable incomes, whereas long-run growth, education and healthcare break the root causes of poverty by raising productivity（国家福利、累进税与最低工资在短期直接托底并再分配收入，而经济增长、教育与医疗投入则通过提升生产率从根源上打破贫困循环）。",
     "formulas": [
@@ -2406,12 +2054,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：讨论“提高最低工资/增加政府支出能否有效减贫”时，正方写低薪者可支配收入增加、需求拉动增长与不平等缩小；反方写 NMW 过高致裁员、非正规部门覆盖不到、福利引发依赖、政府财政机会成本与通胀稀释穷人购买力，最终给出“取决于设定幅度、针对性与配套教育培训”的权衡结论。"
     ],
     "pitfall": "Assuming a national minimum wage or higher state benefits automatically reduces poverty without checking whether the NMW is binding, causes unemployment, or excludes informal-sector workers.",
-    "pitfalls": [
-      "误以为发达国家没有贫困：高收入国家或许基本消除了绝对贫困，但只要存在低工资、失业或累退税负，依然存在显著的相对贫困。",
-      "漏掉 2027–2029 新考纲考点：新考纲在 5.2.2 明确加入 environmental factors（环境因素致贫），在 5.2.3 明确加入 improved healthcare provision（改善医疗供给减贫），备考不可只背旧版五项政策。",
-      "混淆累进税与间接税的分配效应：增值税/销售税等间接税在低收入者收入中占比更高，属于累退税（regressive），会加重而非缓解相对贫困。",
-      "忽略最低工资的生效前提：若 NMW 设定在市场均衡工资之下，对工资和减贫毫无实际作用；若定得远高于均衡工资，则可能引发企业裁员反而推高贫困。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -2421,12 +2063,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:5.3": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 5 · Topic 5.3",
-    "titleEn": "Population",
-    "titleZh": "人口",
-    "concept": "Population size and structure evolve through variations in birth rates, death rates and net migration across countries. Economists evaluate these demographic shifts against the concept of optimum population to assess their effects on output per head, the labour force, dependency ratios and public finances.",
-    "conceptZh": "一国人口规模与结构由出生率、死亡率及净迁移（迁入减迁出）共同决定。CIE 0455 考纲重点考查三大人口变动因素的跨国差异及原因、最适人口（optimum population）曲线图解，以及人口增减与年龄/性别结构变化（如人口老龄化、抚养比变化）对经济的综合影响。",
     "goal": "Explain cross-country variations in birth rates, death rates and net migration, interpret the optimum population model and analyse the economic effects of population size and age/gender changes（解释出生率、死亡率与净迁移的跨国差异，掌握最适人口模型，并分析人口规模及年龄/性别分布变化对经济的影响）。",
     "rule": "A country's population grows when natural increase plus net migration is positive, and whether population growth raises or lowers living standards depends on whether the economy is currently under-populated or over-populated relative to its optimum population（自然增长与净迁移之和决定总人口变动方向，而人口增长究竟提升还是拉低生活水平，关键取决于该国当前处于最适人口左侧的人口不足区还是右侧的人口过剩区）。",
     "formulas": [
@@ -2483,12 +2119,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：讨论“出生率上升/净迁入是否惠及经济”时，正方写扩大劳动力、降低抚养比、补充技能缺口、拉动总需求与税收；反方写短期育儿/基建压力、本土低技能就业竞争、汇款外流及环境资源负荷，最后以“取决于是否处于最适人口以下、移民技能结构及政府配套投入”收束。"
     ],
     "pitfall": "Treating population growth as automatically harmful without checking whether the economy is under-populated or over-populated, or wasting revision time on population pyramid interpretation removed from the 2027–2029 syllabus.",
-    "pitfalls": [
-      "2027–2029 考纲明确删减提示：旧考纲 5.3.3 的「人口金字塔图解判读（interpretation of population pyramid diagrams）」已正式移除，复习重心应转向最适人口曲线与年龄/性别分布的数据分析。",
-      "忽略净迁移的正负方向：不少考生误把自然增长（Birth − Death）当成总人口变动，漏算净迁出（Immigration < Emigration）可能抵消自然增长。",
-      "混淆总产出与人均产出：在最适人口右侧（over-populated），人口继续增加时「人均产出（output per head）」下降，但经济体的「总产出」并不一定降为零，仍可能缓慢上升。",
-      "混淆高死亡率与落后医疗：部分高度老龄化的发达国家医疗先进、预期寿命极高，但因老年人口占比极大，其粗死亡率（death rate per 1,000）有时反而高于年轻人口占主体的发展中国家。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -2498,12 +2128,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:5.4": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 5 · Topic 5.4",
-    "titleEn": "Differences in economic development between countries",
-    "titleZh": "国家间经济发展差异",
-    "concept": "Economic development is a broad process of improving incomes, productivity, institutional capacity and overall quality of life across an economy. International differences in economic development stem from eight interconnected factors: income, productivity, population growth, sectoral structure, saving and investment, education, healthcare and natural resources.",
-    "conceptZh": "国家间经济发展水平存在显著差距，并非单一产值高低所致。CIE 0455 考纲 5.4.1 明确要求从八大维度系统剖析跨国经济发展差异的成因与后果：收入、生产率、人口增长、第一/二/三产业规模结构、储蓄与投资、教育、医疗以及自然资源，并理解各维度如何相互强化形成良性或恶性循环。",
     "goal": "Analyse the causes and consequences of international differences in economic development across all eight official syllabus dimensions（围绕考纲八大官方维度，系统分析国家间经济发展差异的成因、交互机制与经济社会后果）。",
     "rule": "Economic development diverges across countries because income, saving, investment, education, healthcare and productivity reinforce one another, while structural shifts from primary farming to higher-value secondary and tertiary industries raise output per head（国家间经济发展分化源于收入、储蓄、投资、教育、医疗与生产率之间的循环强化，而产业结构由低附加值第一产业向高附加值第二、第三产业演进则是提高人均产出的关键路径）。",
     "formulas": [
@@ -2560,12 +2184,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：讨论“发达国家居民生活水平是否一定高于发展中国家”或“丰富自然资源是否必然促进发展”时，正方写高收入、高教育医疗与高第三产业占比带来的整体优势；反方写发达国家内部不平等、环境污染与长工时，或资源出口国的价格波动、资源枯竭与缺乏技能转化，最后结合治理质量与收入分配作出平衡结论。"
     ],
     "pitfall": "Assuming abundant natural resources automatically guarantee high economic development, or treating low-income countries as homogeneous without linking structural factors back to productivity and investment.",
-    "pitfalls": [
-      "自然资源决定论误区：自然资源既非经济发展的充分条件，也非必要条件；缺乏教育、医疗、资本投资与产业多元化，资源大国依然可能停留在低发展水平。",
-      "遗漏八大维度中的“储蓄与投资”和“人口增长”：许多考生只谈收入、教育、医疗，忽略了低储蓄制约资本品投资、高人口增速稀释人均产出与加重抚养比这两大高频得分点。",
-      "误以为产业转型意味着农业总产量必然下降：经济发达后第一产业的「就业与GDP占比」下降，但因农业机械化与高生产率，农业总产出往往反而高于过去。",
-      "混淆经济增长（GDP扩张）与经济发展（多维质量提升）：若GDP增长仅靠掠夺性开采不可再生资源且收益高度集中，未必带来广泛的经济发展。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -2575,12 +2193,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:6.1": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 6 · Topic 6.1",
-    "titleEn": "Specialisation and free trade",
-    "titleZh": "国际专业化与自由贸易",
-    "concept": "Through specialisation by country, nations concentrate their scarce resources on producing the goods and services they can supply most efficiently or at lowest cost, and then exchange surpluses through free trade. Together, international specialisation and barrier-free trade expand global output and choice, though they also carry risks of over-dependence and domestic disruption.",
-    "conceptZh": "2027–2029 CIE 0455 新考纲在本节新增了国家专业化（specialisation by country）与自由贸易（free trade）的明确定义要求。国家根据自身资源禀赋与低成本优势专注于特定产品生产，并通过无壁垒的自由贸易互补余缺，由此带来效率提升、规模经济与更低价格，但同时也伴随过度依赖、不可再生资源耗竭及冲击本土脆弱产业等风险。",
     "goal": "Define specialisation by country and free trade, explain the resource and cost basis for international specialisation, and evaluate the advantages and disadvantages of both（掌握国家专业化与自由贸易的官方定义，解释国际专业化的资源与成本基础，并全面评估二者的优势与弊端）。",
     "rule": "Specialisation by country combined with free trade raises global efficiency, lowers average costs via economies of scale and widens consumer choice, yet exposes economies to external demand shocks, resource depletion and intense foreign competition（国家专业化叠加自由贸易能够提升全球资源配置效率、借规模经济降本并丰富消费选择，但也会使经济体暴露于外部需求冲击、资源耗竭与激烈外国竞争风险之中）。",
     "formulas": [
@@ -2635,12 +2247,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：讨论“发展中国家是否应专业化生产单一农产品或旅游业”时，正方写气候资源契合、劳动密集促就业、规模经济与外汇创收；反方写全球需求衰退、天气/灾害冲击、高波动性及资源耗竭，结论强调“适度发挥比较优势的同时逐步多元化产业结构”。"
     ],
     "pitfall": "Misinterpreting free trade as goods being exchanged for zero price, or assuming international specialisation is risk-free for primary-commodity exporters.",
-    "pitfalls": [
-      "字面误解 free trade：free trade 的“free”指免于政府关税、配额、禁运等贸易限制（free from trade barriers），绝不是商品零价格免费赠送。",
-      "混淆考纲深度边界：CIE 0455 仅要求从最优资源配置与低成本生产角度定性解释国家专业化，无需引入 AP 体系中复杂的机会成本数值比值或贸易条件（terms of trade）区间公式。",
-      "忽略对国内企业的双重影响：自由贸易既能帮助本土高效企业扩大出口、降低进口原材料成本，也会让缺乏竞争力的本土企业面临更激烈外国竞争甚至倒闭。",
-      "遗漏环境可持续性维度：过度专业化开采矿产或砍伐森林出口会加速不可再生资源枯竭，且国际长途货运会增加温室气体排放。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -2650,12 +2256,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:6.2": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 6 · Topic 6.2",
-    "titleEn": "Globalisation and trade restrictions",
-    "titleZh": "全球化与贸易限制",
-    "concept": "Globalisation is the growing interconnectedness and interdependence of the world's economies driven by falling trade restrictions, transport and communication costs and the expansion of multinational companies (MNCs). While globalisation expands trade and competition, governments frequently apply trade restrictions—tariffs, import quotas, subsidies and embargoes—for strategic, economic and environmental reasons.",
-    "conceptZh": "本节是 2027–2029 CIE 0455 考纲增补最密集的核心章节之一：新增了全球化变动的四大驱动因素与六大经济环境影响；系统考查跨国公司（MNCs）对东道国与母国的双向利弊；同时要求精准掌握四种贸易限制工具（关税、进口配额、补贴、禁运）、八大保护理由（含新增的“促进环境可持续性”）以及贸易限制对本国与贸易伙伴的综合后果。",
     "goal": "Analyse the causes and effects of globalisation, evaluate the role of MNCs in host and home countries, and assess the methods, reasons and consequences of trade restrictions（分析全球化的成因与六大影响，评估跨国公司对东道国与母国的利弊，并掌握贸易限制的工具、八大理由及后果）。",
     "rule": "Globalisation accelerates as trade barriers, transport and communication costs fall and MNCs expand, while trade restrictions protect selected industries and environmental goals at the cost of higher prices, lower efficiency and possible retaliation（随着贸易壁垒、运输与通信成本下降及跨国公司扩张，全球化持续深化；而贸易限制虽可保护特定产业与环境目标，却会带来物价上涨、效率损失与贸易伙伴报复的代价）。",
     "formulas": [
@@ -2712,12 +2312,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：讨论“政府是否应限制自由贸易”或“MNCs 是否惠及东道国”时，正反各展开 2–3 条完整因果链，并在结论中融入 AO3 权衡视角——如短期保护幼稚产业可行但长期应撤除以免滋生低效，以及东道国能否借助环保法规、最低工资与本地采购要求来放大 MNC 正效应。"
     ],
     "pitfall": "Confusing import quotas with tariffs as sources of government tax revenue, or overlooking home-country impacts of MNCs and the new 2027–2029 environmental sustainability rationale for trade restrictions.",
-    "pitfalls": [
-      "混淆四种限制工具的特征：只有关税（tariff）会直接为政府带来税收收入；进口配额（quota）是数量上限，政府补贴（subsidy）反而消耗财政支出，禁运（embargo）是全面禁止进口。",
-      "评价 MNCs 时只写东道国、漏掉母国：6.2.3 明确要求双向掌握 MNCs 对东道国（host country）与母国（home country）的利弊，审题切勿张冠李戴。",
-      "忽略 2027–2029 新增考点：新考纲新增 6.2.2 全球化变动原因与六大后果，以及 6.2.5 第八条保护理由——promote environmental sustainability（例如限制高排放或破坏雨林产品进口）。",
-      "忽略进口需求弹性对关税有效性的影响：若进口的是本国无法替代的必需能源或关键零件（价格无弹性），关税几乎无法大幅减少进口，反而直接推高国内通胀与企业成本。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -2727,12 +2321,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:6.3": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 6 · Topic 6.3",
-    "titleEn": "Foreign exchange rates",
-    "titleZh": "汇率",
-    "concept": "A foreign exchange rate is the price of one currency expressed in terms of another currency. Under a floating exchange rate, currency values appreciate or depreciate according to market demand and supply driven by trade, interest rates, speculation and cross-border flows, directly altering export and import prices and demand.",
-    "conceptZh": "汇率是一种货币以另一种货币计价的价格。2027–2029 CIE 0455 新考纲全面聚焦浮动汇率体系（正式移除固定汇率及固定与浮动对比），并新增了买卖外汇的六大官方动因、浮动汇率/升值/贬值的明确定义，以及运用外汇供求图分析汇率波动原因及其对进出口价格与需求的影响。",
     "goal": "Define foreign exchange rate, floating exchange rate, appreciation and depreciation, analyse currency demand and supply fluctuations with diagrams and evaluate their effects on export and import prices and demand（掌握汇率、浮动汇率、升值与贬值的定义，用外汇供求图分析波动成因，并评估其对进出口价格与需求的影响）。",
     "rule": "In a floating exchange rate market, currency appreciation makes exports dearer in foreign currency and imports cheaper in domestic currency, whereas depreciation makes exports cheaper abroad and imports dearer at home（在浮动汇率市场中，本币升值使出口品外币标价变贵、进口品本币标价变便宜；本币贬值则使出口品外币标价变便宜、进口品本币标价变贵）。",
     "formulas": [
@@ -2789,12 +2377,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：讨论“本币贬值/升值是否惠及经济”时，正反分别分析进出口竞争力、就业增长、通胀（进口原料价）与经常账户，关键 AO3 权衡点在于进出口需求价格弹性（PED）、企业能否用本土原料替代进口以及他国经济景气度。"
     ],
     "pitfall": "Mixing up which currency appreciates when reading an exchange rate quote, or revising fixed exchange rates, devaluation and revaluation which were removed in the 2027–2029 syllabus.",
-    "pitfalls": [
-      "2027–2029 考纲明确删减提示：旧考纲 6.3.5 固定汇率体系（fixed exchange rates）、法定升值（revaluation）、法定贬值（devaluation）以及固定与浮动汇率优缺点对比均已正式移除；请严格使用 floating exchange rate、appreciation 与 depreciation！",
-      "看反汇率报价的升贬方向：当汇率从 $1.20/£ 变为 $1.35/£ 时，1 英镑能买到更多美元，说明英镑升值（appreciation）、美元贬值（depreciation），切勿误以为英镑贬值。",
-      "混淆出口与进口对本币供求的影响：本国出口增加→外国人要买本币支付→本币需求（D）右移；本国进口增加→本国人要卖本币换外币→本币供给（S）右移。",
-      "忽略需求价格弹性对贸易总额的制约：本币贬值虽使出口外币价变便宜，但仅当出口与进口需求富有弹性时，出口总收入才会显著上升、进口总支出才会显著下降。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -2804,12 +2386,6 @@ export const igcseExpandedLessonFocus = {
     }
   },
   "igcse:6.4": {
-    "curriculum": "cie-0455",
-    "unitBadge": "Section 6 · Topic 6.4",
-    "titleEn": "Current account of the balance of payments",
-    "titleZh": "国际收支经常账户",
-    "concept": "The current account of the balance of payments records a country's international income inflows and expenditure outflows across four components: trade in goods, trade in services, primary income and secondary income. Persistent current account deficits or surpluses directly affect GDP, employment, inflation and the foreign exchange rate, guiding government policies for balance of payments stability.",
-    "conceptZh": "国际收支经常账户（current account of the balance of payments）全面记录一国与世界其他地区在货物贸易、服务贸易、初次收入与二次收入四大项目上的资金流入与流出。CIE 0455 考纲要求准确计算各分项及经常账户总赤字/盈余，剖析失衡成因，评估其对 GDP、就业、通胀与汇率的宏观后果，并比较财政/货币政策、贸易限制与供给侧政策的有效性。",
     "goal": "Calculate balances across the four components of the current account, explain causes of deficits and surpluses, analyse impacts on GDP, employment, inflation and exchange rates, and evaluate policies for balance of payments stability（精确计算经常账户四大分项及总余额，解释赤字与盈余成因，分析其对 GDP、就业、通胀与汇率的影响，并评估国际收支稳定政策）。",
     "rule": "The overall current account balance equals the sum of trade in goods, trade in services, primary income and secondary income; while demand-side cuts and tariffs reduce deficits quickly with side effects, supply-side policies build lasting competitiveness without retaliation（经常账户总余额等于货物贸易、服务贸易、初次收入与二次收入之和；紧缩需求或加征关税虽见效快却伴随衰退、通胀或报复代价，供给侧政策则能在避免贸易报复的同时持久提升出口竞争力）。",
     "formulas": [
@@ -2865,12 +2441,6 @@ export const igcseExpandedLessonFocus = {
       "Step 4 · Paper 2 Discuss (8 marks) 双面评价与 AO3 权衡：讨论“经常账户赤字是否必然有害”或“供给侧政策是否是最佳治理手段”时，正方写消耗外汇、外债风险与本土失业，反方写若赤字源于进口先进资本品则长期能扩产增出口、小额短期赤字易被浮动汇率自动调节；治理政策评价则权衡供给侧的长期无报复优势与其高财政成本及较长时滞。"
     ],
     "pitfall": "Confusing primary income (investment returns and factor income) with secondary income (unrequited transfers like foreign aid), or stopping current account calculations after trade in goods and services.",
-    "pitfalls": [
-      "漏算初次与二次收入：许多考生计算经常账户余额时只算了“货物贸易 + 服务贸易”（即贸易余额 balance of trade），忘加 primary income 与 secondary income 导致失分。",
-      "混淆初次收入与二次收入：股息、利息、利润及跨境劳工报酬属于有要素投入回报的 primary income；国际援助、慈善捐款等无对价单向转移属于 secondary income。",
-      "误以为加息必然改善经常账户赤字：虽然紧缩性货币政策（加息）会压低国内消费从而减少进口，但高利率同时吸引外资流入推高浮动汇率（appreciation），反而使出口变贵、进口变便宜，削弱缩减赤字的效果。",
-      "切忌混入 AP 宏观考纲：CIE 0455 6.4 严格限定于 Current Account（经常账户），不要在答题中生搬 AP 的 Capital & Financial Account（CA + CFA = 0）或贷款基金模型。"
-    ],
     "source": {
       "book": "Cambridge IGCSE Economics 0455 (2027–2029 Syllabus)",
       "path": [
@@ -2880,3 +2450,11 @@ export const igcseExpandedLessonFocus = {
     }
   }
 };
+
+// Reuse the bilingual catalog while keeping the expanded record independent.
+export const igcseExpandedLessonFocus = Object.fromEntries(Object.entries(details).map(([key, detail]) => {
+  const {curriculum, unitBadge, titleEn, titleZh, concept, conceptZh, pitfalls} = igcseLessonFocus[key];
+  const {source, ...content} = detail;
+  return [key, {curriculum, unitBadge, titleEn, titleZh, concept, conceptZh,
+    ...content, pitfalls: structuredClone(pitfalls), source}];
+}));

@@ -20,12 +20,15 @@ export function topicLesson(unitId, topic) {
   const course = unitCourse(unitId);
   const key = course + ':' + topic.id;
   const igKey = (course === 'igcse-0455' || course === 'igcse') ? 'igcse:' + topic.id : '';
-  const original = lessonFocus[key] || igcseLessonFocus[key] || (igKey && igcseLessonFocus[igKey]) ||
-    psychLessonFocus[key] || chemLessonFocus[key] || apesLessonFocus[key];
-  const expanded = expandedLessonFocus[key] || igcseExpandedLessonFocus[key] || (igKey && igcseExpandedLessonFocus[igKey]) ||
-    psychExpandedLessonFocus[key] || chemExpandedLessonFocus[key] || apesExpandedLessonFocus[key];
-  const examples = lessonExamples[key] || igcseLessonExamples[key] || (igKey && igcseLessonExamples[igKey]) ||
-    psychLessonExamples[key] || chemLessonExamples[key] || apesLessonExamples[key] || [];
+  function lookup(economics, igcse, psychology, chemistry, apes) {
+    return economics[key] || igcse[key] || (igKey && igcse[igKey]) ||
+      psychology[key] || chemistry[key] || apes[key];
+  }
+  const original = lookup(lessonFocus, igcseLessonFocus, psychLessonFocus, chemLessonFocus, apesLessonFocus);
+  const expanded = lookup(expandedLessonFocus, igcseExpandedLessonFocus,
+    psychExpandedLessonFocus, chemExpandedLessonFocus, apesExpandedLessonFocus);
+  const examples = lookup(lessonExamples, igcseLessonExamples, psychLessonExamples,
+    chemLessonExamples, apesLessonExamples) || [];
   const compiled = original && {
     ...original,
     ...expanded,

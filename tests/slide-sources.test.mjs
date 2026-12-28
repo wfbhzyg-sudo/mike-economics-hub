@@ -24,3 +24,28 @@ test('incomplete imports cannot replace the catalog, and abbreviation injection 
   const once = injectAbbrExpander(html, ctx);
   assert.equal(injectAbbrExpander(once, ctx), once);
 });
+
+import {compactSlide, expandSlide} from '../scripts/slide-components.mjs';
+
+test('each component round-trips through authoring, including nonstandard answers and hints', async () => {
+  for (const {file} of listInteractiveSlideTopics()) {
+    const path = new URL('../slides/' + file.replace(/\.html$/, '.json'), import.meta.url);
+    for (const slide of JSON.parse(await readFile(path, 'utf8')).slides) {
+      const original = expandSlide(slide);
+      assert.deepEqual(expandSlide(compactSlide(original)), original);
+      if (!slide.practice) continue;
+      assert.equal(original.html.match(/data-correct="1"/g).length, 1);
+      assert.ok(original.html.includes('data-correct="1"><b>' + slide.practice.answer + '</b>'));
+      const edited = {...original, html: original.html.replace('data-correct="1"', 'data-correct="0"')};
+      assert.deepEqual(compactSlide(edited), edited);
+    }
+  }
+});
+
+test('literal delimiters, nested spans and custom slide fields stay intact', () => {
+  for (const html of ['{{x|y}}', '<span class="t-en"><span>x</span></span><span class="t-zh">甲</span>']) {
+    const slide = {badge: 'A', badgeZh: '甲', steps: 1, html, custom: true};
+    assert.deepEqual(expandSlide(compactSlide(slide)), slide);
+  }
+  assert.throws(() => expandSlide({practice: {answer: 'F'}}), /Invalid practice/);
+});

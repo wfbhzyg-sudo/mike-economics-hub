@@ -1,6 +1,6 @@
       <span id="slideBadge"></span>
       <div class="jump-bar">
-        <button type="button" class="jump-btn active" data-jump="0"><span class="t-en">Start</span><span class="t-zh">情境</span></button><button type="button" class="jump-btn" data-jump="2"><span class="t-en">Model</span><span class="t-zh">模型</span></button><button type="button" class="jump-btn" data-jump="7"><span class="t-en">Lab</span><span class="t-zh">实验</span></button><button type="button" class="jump-btn" data-jump="12"><span class="t-en">Practice</span><span class="t-zh">练习</span></button>
+        <button type="button" class="jump-btn active" data-jump="0"><span class="t-en">Start</span><span class="t-zh">情境</span></button><button type="button" class="jump-btn" data-jump="2"><span class="t-en">Model</span><span class="t-zh">模型</span></button><button type="button" class="jump-btn" data-jump="{{lab}}"><span class="t-en">Lab</span><span class="t-zh">实验</span></button><button type="button" class="jump-btn" data-jump="{{practice}}"><span class="t-en">Practice</span><span class="t-zh">练习</span></button>
       </div>
     </div>
     <div class="hud-right controls">

@@ -131,14 +131,10 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
     await notifyMockChange(db,client,attempt.studentId);
   }
 
-  async function settle(attempt, client = db) {
-    if (!isOverdue(attempt)) return attempt;
-    const finalized = finalizeAttempt(attempt, {
-      autoSubmitted: true,
-      receiptId: receiptIdFor(attempt.id),
-    });
+  // Keep the original transaction and use the pre-submission status for pause rules.
+  async function saveSubmission(attempt, finalized, client, {autoSubmitted, forcedByProctor}) {
     await db.put('self-practice-attempt', finalized, client);
-    await finishExam(attempt,client);
+    await finishExam(attempt, client);
     await db.put('self-practice-receipt', {
       id: finalized.receiptId,
       type: 'self-practice-receipt',
@@ -147,9 +143,19 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       total: finalized.result.total,
       maxPoints: finalized.result.maxPoints,
       submittedAt: finalized.submittedAt,
-      autoSubmitted: true,
+      autoSubmitted,
+      ...(forcedByProctor && {forcedByProctor: true}),
       createdAt: finalized.submittedAt,
     }, client);
+  }
+
+  async function settle(attempt, client = db) {
+    if (!isOverdue(attempt)) return attempt;
+    const finalized = finalizeAttempt(attempt, {
+      autoSubmitted: true,
+      receiptId: receiptIdFor(attempt.id),
+    });
+    await saveSubmission(attempt, finalized, client, {autoSubmitted: true});
     await db.audit(finalized.studentId, 'self_practice_auto_submit', finalized.id, client);
     return finalized;
   }
@@ -195,19 +201,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
       if (attempt.status === 'paused') throw new PracticeError(423, '自测已暂停，请先继续作答。');
       if (attempt.deadlineAt && Date.parse(attempt.deadlineAt) <= Date.now()) {
         const finalized = finalizeAttempt(attempt, {autoSubmitted: true, receiptId: receiptIdFor(attempt.id)});
-        await db.put('self-practice-attempt', finalized, client);
-        await finishExam(attempt,client);
-        await db.put('self-practice-receipt', {
-          id: finalized.receiptId,
-          type: 'self-practice-receipt',
-          attemptId: finalized.id,
-          studentId: finalized.studentId,
-          total: finalized.result.total,
-          maxPoints: finalized.result.maxPoints,
-          submittedAt: finalized.submittedAt,
-          autoSubmitted: true,
-          createdAt: finalized.submittedAt,
-        }, client);
+        await saveSubmission(attempt, finalized, client, {autoSubmitted: true});
         return {receiptId: finalized.receiptId, result: finalized.result, autoSubmitted: true};
       }
       if (body?.answers) {
@@ -217,19 +211,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
         attempt = {...attempt, flags, answers: normalizeAnswers(attempt, {...(attempt.answers || {}), ...body.answers})};
       }
       const finalized = finalizeAttempt(attempt, {receiptId: receiptIdFor(attempt.id)});
-      await db.put('self-practice-attempt', finalized, client);
-      await finishExam(attempt,client);
-      await db.put('self-practice-receipt', {
-        id: finalized.receiptId,
-        type: 'self-practice-receipt',
-        attemptId: finalized.id,
-        studentId: finalized.studentId,
-        total: finalized.result.total,
-        maxPoints: finalized.result.maxPoints,
-        submittedAt: finalized.submittedAt,
-        autoSubmitted: false,
-        createdAt: finalized.submittedAt,
-      }, client);
+      await saveSubmission(attempt, finalized, client, {autoSubmitted: false});
       await db.audit(user.id, 'self_practice_submit', finalized.id, client);
       return {receiptId: finalized.receiptId, result: finalized.result};
     }, `self-practice:${user.id}`);
@@ -305,20 +287,7 @@ export function createSelfPractice({db,sendQuestionPaper,correctionReview}) {
           forcedReason: 'screen_switch_limit',
           receiptId: receiptIdFor(attempt.id),
         });
-        await db.put('self-practice-attempt', finalized, client);
-        await finishExam(attempt,client);
-        await db.put('self-practice-receipt', {
-          id: finalized.receiptId,
-          type: 'self-practice-receipt',
-          attemptId: finalized.id,
-          studentId: finalized.studentId,
-          total: finalized.result.total,
-          maxPoints: finalized.result.maxPoints,
-          submittedAt: finalized.submittedAt,
-          autoSubmitted: true,
-          forcedByProctor: true,
-          createdAt: finalized.submittedAt,
-        }, client);
+        await saveSubmission(attempt, finalized, client, {autoSubmitted: true, forcedByProctor: true});
         await db.audit(user.id, 'self_practice_proctor_force_submit', finalized.id, client);
         return {
           ...normalizeProctor(finalized.proctor),

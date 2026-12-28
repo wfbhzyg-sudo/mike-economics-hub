@@ -1,3 +1,5 @@
+import {slideTemplates} from './slide-templates.mjs';
+import {compactSlide, expandSlide} from './slide-components.mjs';
 import { createHash } from 'node:crypto';
 import { readFile, readdir, mkdir, writeFile, rename, rm } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
@@ -21,6 +23,7 @@ function partialPath(kind, id) {
 }
 
 function assemble(file, { title, badge, slides, styleGap }, { theme, controls, engine }) {
+  if (Array.isArray(slides)) slides = slides.map(expandSlide);
   if (![0, 1, 2].includes(styleGap) || !title || !badge || !Array.isArray(slides) || !slides.length ||
       slides.some(s => !Number.isSafeInteger(s.steps) || s.steps < 1 || !s.html)) {
     throw Error('Invalid slide content in ' + file);
@@ -51,7 +54,7 @@ ${engine}</script>
 
 // Import is deliberately lossless. Unknown layouts or missing topics must fail
 // before changing any source, instead of silently dropping local customizations.
-function split(file, html, parts) {
+function split(file, html, parts, templates) {
   const grab = pattern => {
     const match = html.match(pattern);
     if (!match) throw Error('Unsupported deck structure: ' + file + ' ' + pattern);
@@ -72,13 +75,18 @@ function split(file, html, parts) {
   chunks.theme = chunks.theme.replace(/\n+$/, '\n');
   chunks.controls = chunks.controls.replace(/\n$/, '');
   for (const [kind, text] of Object.entries(chunks)) {
+    const known = [...templates[kind]].find(([, value]) => value === text);
+    if (known) {
+      record[kind] = known[0];
+      continue;
+    }
     const id = createHash('sha256').update(text).digest('hex').slice(0, 12);
     const path = partialPath(kind, id);
     if (parts.has(path) && parts.get(path) !== text) throw Error('Template collision: ' + path);
     parts.set(path, text);
     record[kind] = id;
   }
-  record.slides = JSON.parse(grab(/^const SLIDES = (.+);$/m));
+  record.slides = JSON.parse(grab(/^const SLIDES = (.+);$/m)).map(compactSlide);
   if (assemble(file, record, chunks) !== html) throw Error('Lossy import: ' + file);
   return record;
 }
@@ -108,14 +116,16 @@ export async function importDecks(input) {
   if (input.size !== files.length || files.some(file => !input.has(file))) {
     throw Error('Expected the complete topic list from interactive-slides-map.js');
   }
+  const templates = await slideTemplates();
   const parts = new Map();
-  const decks = new Map(files.map(file => [file, split(file, input.get(file), parts)]));
+  const decks = new Map(files.map(file => [file, split(file, input.get(file), parts, templates)]));
   for (const [path, text] of parts) await put(path, text);
   for (const [file, record] of decks) await put(topicPath(file), JSON.stringify(record, null, 2) + '\n');
   await put(live, steps(decks));
 }
 
 export async function buildDecks({check = false} = {}) {
+  const templates = await slideTemplates();
   const parts = new Map(), decks = new Map(), pages = new Map();
   for (const course of new Set(files.map(file => file.split('/')[0]))) {
     if (check) {
@@ -135,6 +145,10 @@ export async function buildDecks({check = false} = {}) {
     const deck = JSON.parse(await read(topicPath(file)));
     const chunks = {};
     for (const kind of Object.keys(kinds)) {
+      if (templates[kind].has(deck[kind])) {
+        chunks[kind] = templates[kind].get(deck[kind]);
+        continue;
+      }
       const path = partialPath(kind, deck[kind]);
       if (!parts.has(path)) parts.set(path, await read(path));
       chunks[kind] = parts.get(path);
@@ -149,5 +163,5 @@ export async function buildDecks({check = false} = {}) {
       if (await read(path) !== html) throw Error('Outdated slide: ' + file);
     } else await put(path, html);
   }
-  return {decks: pages.size, templates: parts.size};
+  return {decks: pages.size, templates: parts.size + Object.values(templates).reduce((n, t) => n + t.size, 0)};
 }

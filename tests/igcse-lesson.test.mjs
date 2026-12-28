@@ -182,3 +182,13 @@ test('library assessment-packs endpoint serves CIE 0455 bank packs without confl
   assert.equal(payload.packs[0].title, '0455 · Section 1 单元小测');
   assert.equal(payload.packs[1].topic, '1.1');
 });
+
+test('the expanded catalog retains independent bilingual records for every topic', () => {
+  for (const [key, lesson] of Object.entries(igcseLessonFocus)) {
+    const expanded = igcseExpandedLessonFocus[key];
+    for (const field of ['curriculum', 'unitBadge', 'titleEn', 'titleZh', 'concept', 'conceptZh', 'pitfalls']) {
+      assert.deepEqual(expanded[field], lesson[field]);
+    }
+    assert.notEqual(expanded.pitfalls, lesson.pitfalls);
+  }
+});

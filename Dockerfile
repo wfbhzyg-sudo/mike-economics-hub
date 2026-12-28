@@ -7,7 +7,7 @@ COPY slides ./slides
 COPY homework-server/live-deck-steps.json ./homework-server/
 COPY notebook ./notebook
 COPY scripts/brochure-src ./scripts/brochure-src
-COPY scripts/build-slides.mjs scripts/interactive-decks.mjs scripts/slide-bridge.mjs scripts/econ-abbr-snippet.mjs scripts/scope-homework.mjs scripts/build-brochure.mjs ./scripts/
+COPY scripts/build-client-libs.mjs scripts/slide-templates.mjs scripts/slide-components.mjs scripts/build-slides.mjs scripts/interactive-decks.mjs scripts/slide-bridge.mjs scripts/econ-abbr-snippet.mjs scripts/scope-homework.mjs scripts/build-brochure.mjs ./scripts/
 COPY teacher ./teacher
 COPY assets ./assets
 COPY demo ./demo
