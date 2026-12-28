@@ -1,0 +1,40 @@
+main.grade-page{display:block;max-width:960px;margin:24px auto;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+#grade{min-width:0;overflow-wrap:anywhere;--ink:#163957;--pale:#edf3f6;--line:#d5e1e8}
+#grade section{margin:16px 0;background:#fff}#grade h2{margin:0;font-size:19px}#grade h3{font-size:16px;margin:0 0 8px}
+#grade h2+div{margin-top:12px}#grade p{margin:8px 0}#grade small,#grade .muted{font-size:14px;color:#50667a}
+#grade .line,#grade .actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+#grade .line{justify-content:space-between}#grade .actions{margin-top:12px}
+#grade button,#grade select,#grade input{min-height:44px;min-width:0;font-size:16px;white-space:normal;width:auto}
+#grade input,#grade select{width:100%}#grade button{padding:8px 16px}#grade button:hover{filter:brightness(.95)}
+#grade .choices button{border:1px solid #bed1df;border-radius:24px;background:#fff;color:var(--ink)}
+#grade .soft{background:var(--pale);border-color:transparent;color:var(--ink)}
+#grade .text{background:none;border:none;color:#195d83;padding:4px 0;text-decoration:underline;text-underline-offset:4px}
+#grade button:focus-visible,#grade summary:focus-visible{outline:3px solid #b06e26;outline-offset:3px}
+#grade .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;align-items:end;margin:12px 0}
+#grade label{font-size:14px;font-weight:550;color:#324b63;gap:6px}
+#grade .compose{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}
+#grade textarea{height:76px;resize:vertical;min-height:64px;width:100%;font:inherit}
+#grade output{display:block}#grade #reply{margin:12px 0 0;background:#f0f5f7;border-radius:12px;padding:14px 16px;white-space:pre-wrap}
+#grade .mark{color:#256149;font-size:14px;font-weight:650}
+#grade .mark.off{color:#87561b}#grade summary{cursor:pointer;padding:12px 0;font-weight:630}
+#grade .row{display:grid;grid-template-columns:1.15fr 1fr 1.5fr;gap:8px;border-top:1px solid var(--line);padding:12px 0;align-items:center}
+#grade .row span:last-child{color:#52677a;font-size:14px}#grade .row b{font-size:16px}
+#grade .preview{background:#f6f8fa;border-radius:12px;padding:16px;margin-top:16px}
+#grade .pending{color:#8d5017;font-weight:550}#grade .row:first-child{border-top:none}
+#grade .tools{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-radius:12px;padding:4px;gap:4px;background:#e3ebf0}
+#grade .tools button{white-space:nowrap;font-size:15px;font-weight:550;padding:4px;color:var(--ink);background:none;border:none}
+#grade .tools button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #183e591a}
+#grade .confirm{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
+#grade button:disabled{cursor:default}#grade .choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#grade .choices button{border-radius:24px;font-size:15px;background:white;color:var(--ink)}
+#grade .results{max-height:min(52dvh,460px);overflow:auto;overscroll-behavior:contain}
+#grade .results:empty{display:none}#grade .results:focus-visible{outline:2px solid #417490}
+#grade .receipt{padding:8px 0;border-bottom:1px solid var(--line)}
+@media(max-width:740px){#grade .fields{grid-template-columns:repeat(2,minmax(0,1fr))}#grade .row{grid-template-columns:1fr auto;gap:4px 8px}#grade .row span:last-child{grid-column:1/-1}#grade .compose{grid-template-columns:1fr}#grade .compose button{justify-self:end}#grade .choices button{padding:8px 12px}main.grade-page{padding-inline:12px;margin-top:12px}}
+@media(max-width:540px){#grade .fields{grid-template-columns:1fr}#grade section{padding:16px}#grade .actions button{flex-grow:1}#grade .preview{padding:12px}#grade h2{font-size:18px}#grade .tools button{font-size:14px}}
+
+#grade select{-webkit-appearance:none;appearance:none;height:44px;padding-right:32px;background-color:#fff;background-image:linear-gradient(45deg,transparent 50%,#375675 50%),linear-gradient(135deg,#375675 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;text-overflow:ellipsis}
+@media(forced-colors:active){#grade select{appearance:auto;background-image:none}}
+#grade .batch-check{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+#grade .batch-check input{width:20px;height:20px;min-height:20px;accent-color:var(--ink)}
+#grade button:disabled{opacity:.55}

@@ -1,3 +1,4 @@
+import {isDemo} from './demo-access.mjs';
 import { workerRoutes } from './worker-routes.mjs';
 import { reviewRoutes } from './review-routes.mjs';
 import { reportRoutes } from './report-routes.mjs';
@@ -553,6 +554,11 @@ export async function createHomework({externalAuth} = {}) {
         const {coReview}=await import('./co-review.mjs');
         return await coReview({db,files,req,res,route,method,url,user,auth,externalAuth,body,json});
       }
+      if(route[0]==='grade-assistant'){
+        teacher();assert(externalAuth,'需要统一账号',403);
+        const {gradeAssistant}=await import('./grade-assistant.mjs');
+        return respond(await gradeAssistant({db,req,route,method,body,user,auth,externalAuth,availableClasses,availableStudents,rate,decrypt}));
+      }
       if(route[0]==='school-connection'){
         const {schoolConnections}=await import('./school-connections.mjs');
         return await schoolConnections({db,req,res,route,method,json,body,user,auth,externalAuth,availableClasses,availableStudents,rate});
@@ -583,7 +589,7 @@ export async function createHomework({externalAuth} = {}) {
       const extensionContext={req,res,route,method,user,body,json,availableClasses,availableStudents};
       if(await studyWorkflow.handle({...extensionContext,sessionActive:async()=>{const latest=await sessionFor(req);return latest?.user.id===user.id&&(user.classIds||[]).every(id=>latest.user.classIds?.includes(id));}})||await library.handle({...extensionContext,rate})||await mcq(extensionContext)||await selfPractice.handle(extensionContext)||await companion({...extensionContext,csrf:auth.session.csrf}))return true;
       if (route[0] === "me" && method === "GET")
-        return respond({ user: safeUser(user), csrf: auth.session.csrf, teacherWorkspace:process.env.TEACHER_WORKSPACE_ENABLED==='1' });
+        return respond({ user: safeUser(user), ...(isDemo(user)?{demo:true}:{}), csrf: auth.session.csrf, teacherWorkspace:process.env.TEACHER_WORKSPACE_ENABLED==='1' });
       if(route[0]==='link-account'&&method==='POST'&&externalAuth){
         throw new HttpError(409,'现在直接使用 Bookself 账号，无需关联旧作业账号');
       }

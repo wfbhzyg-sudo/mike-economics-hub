@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id);
 const forms=['courses','teachers','classes'];
 const statuses={new:'新建账号',reuse:'复用账号',enrolled:'已在班内',conflict:'姓名或身份不符'};
+let accessRequest=0,access,confirmAccess=false;
 let csrf='',review=null,catalog=[];
 async function request(route,body){
  const response=await fetch('/api/teacher-portal/core/teacher/platform/'+route,{method:body?'POST':'GET',cache:'no-store',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},...(body?{body:JSON.stringify(body)}:{})});
@@ -13,6 +14,8 @@ function options(select,list,display){
 async function refresh(){
  const data=await request('overview');
  catalog=data.courses;
+ options($('grade-teacher'),data.teachers,x=>x.name+' · '+x.username);
+ if(!$('grade-access').hidden)void readAccess();
  options($('activate').elements.id,catalog,x=>x.name+' · '+(x.active?'第 '+x.revision+' 版':'草稿'));
  loadCourse();
  options($('map-class').elements.classId,data.legacy.filter(c=>!c.course),x=>x.name+' · '+(data.teachers.find(t=>t.id===x.teacher_id)?.name||''));
@@ -46,6 +49,8 @@ for(const id of ['map-class','withdraw','room','room-access','reviewer'])$(id).o
  catch(err){out.textContent=err.message;}finally{button.disabled=false;}
 };
 for(const tab of document.querySelectorAll('[data-tab]'))tab.onclick=()=>{
+ $('grade-access').hidden=tab.dataset.tab!=='teachers';
+ if(!$('grade-access').hidden)void readAccess();
  $('release').hidden=tab.dataset.tab!=='courses';
  for(const id of forms)$(id).hidden=id!==tab.dataset.tab;
  for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b===tab));
@@ -106,4 +111,41 @@ $('room-invite').onsubmit=async event=>{
      catch{out.textContent='链接已生成，可长按复制';}
    }else out.textContent='链接已撤销';
  }catch(error){out.textContent=error.message;}finally{button.disabled=false;}
+};
+
+async function gradeRequest(route,body){
+ const r=await fetch('/api/homework/grade-assistant/'+route,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(body)});
+ const data=await r.json();if(!r.ok)throw Error(data.error||'请刷新后核对授权状态');return data;
+}
+async function readAccess(){
+ const teacher=$('grade-teacher').value,seq=++accessRequest;
+ access=null;confirmAccess=false;
+ $('grade-toggle').hidden=$('grade-cancel').hidden=true;
+ $('grade-state').textContent=teacher?'正在核对…':'';
+ if(!teacher)return;
+ try{
+   const r=await gradeRequest('access',{teacher});if(seq!==accessRequest)return;
+   access={...r,teacher};
+   $('grade-state').textContent=r.pilot?'原有试点正在运行，保留现有规则':r.blocked?'该账号或服务暂不开放':r.enabled?'已开通 · 仍须教师本人确认课程和规则':'仅可预览';
+   $('grade-toggle').textContent=r.enabled?'撤销权限':'开通权限';
+   $('grade-toggle').hidden=r.blocked;
+ }catch(e){if(seq===accessRequest)$('grade-state').textContent=e.message;}
+}
+$('grade-teacher').onchange=readAccess;
+$('grade-cancel').onclick=readAccess;
+$('grade-access').onsubmit=async e=>{
+ e.preventDefault();
+ const b=$('grade-toggle'),t=$('grade-teacher');
+ if(b.disabled||!access||t.value!==access.teacher)return;
+ if(!confirmAccess){
+   confirmAccess=true;
+   $('grade-state').textContent=access.name+' · '+access.username+(access.enabled?' 的后续登记将暂停，已登成绩不变。':' 将可为本人任教的课程设置学校登记。');
+   b.textContent=access.enabled?'确认撤销':'确认开通';$('grade-cancel').hidden=false;return;
+ }
+ b.disabled=t.disabled=$('grade-cancel').disabled=true;
+ try{
+   await gradeRequest('grant',{teacher:access.teacher,revision:access.revision,enabled:!access.enabled});
+   await readAccess();
+ }catch(err){await readAccess();$('grade-state').textContent=err.message+'。'+$('grade-state').textContent;}
+ finally{b.disabled=t.disabled=$('grade-cancel').disabled=false;}
 };

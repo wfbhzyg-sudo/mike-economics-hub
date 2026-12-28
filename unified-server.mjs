@@ -372,7 +372,7 @@ const server=http.createServer(async(req,res)=>{
 server.listen(Number(process.env.PORT||8080),process.env.PORTAL_BIND_ADDRESS||'0.0.0.0',()=>console.log('Unified economics portal ready'));
 process.on('SIGTERM',()=>server.close(async()=>{await auth.close();process.exit(0);}));
 
-if (process.env.SCHOOL_GPA_PILOT || process.env.SCHOOL_GPA_MANAGED==='1') {
+if (process.env.SCHOOL_GPA_PILOT || (process.env.IDENTITY_DATABASE_URL && process.env.SCHOOL_GPA_MANAGED!=='0')) {
   import('./scripts/school-gpa/cloud.mjs').then(m=>m.startCloudSync())
     .catch(()=>console.error('School grade sync configuration unavailable'));
 }

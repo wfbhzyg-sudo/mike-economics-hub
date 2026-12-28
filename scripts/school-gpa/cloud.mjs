@@ -1,3 +1,4 @@
+import {enrollRules} from './enrol.mjs';
 import {reconcileBonus} from './correction-bonus.mjs';
 import {missingPolicy,inScope,memberships,attachRoster} from './missing.mjs';
 import {collectMocks,loadMockSource,mockStart} from './assigned-mocks.mjs';
@@ -96,25 +97,33 @@ export async function startCloudSync() {
   if(pilot&&(!pilot.token||!pilot.teacherId))throw Error('学校试点配置不完整');
   const api=pilot?schoolClient(pilot.token):null;
   const setting=process.env.SCHOOL_GPA_MISSING;
-  const managed=process.env.SCHOOL_GPA_MANAGED==='1';
+  const managed=process.env.SCHOOL_GPA_MANAGED!=='0';
   const identity=(managed||setting)&&process.env.IDENTITY_DATABASE_URL?new pg.Pool({connectionString:process.env.IDENTITY_DATABASE_URL,max:1,connectionTimeoutMillis:8000}):null;
   const connection=()=>new pg.Client({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:8000,
       application_name:'mike-school-score-pilot',
       ...(process.env.HOMEWORK_DB_TLS_CERT ? {ssl:{ca:Buffer.from(process.env.HOMEWORK_DB_TLS_CERT,'base64').toString(),rejectUnauthorized:true,
         checkServerIdentity:(_host,cert)=>cert.fingerprint256===process.env.HOMEWORK_DB_TLS_FINGERPRINT?undefined:new Error('Database TLS certificate changed')}}:{})});
-  for (;;) {
-    const db=connection();
-    try {await db.connect();if(pilot)await runCloudCycle(db,api,pilot.teacherId,process.env.SCHOOL_GPA_ASSIGNED_MOCK,{identity,setting});
-      if(managed&&identity){
-        const second=connection();
-        try{
-          await second.connect();
-          const done=await Promise.allSettled([db,second].map((client,lane)=>managedCycle(client,pilot?.teacherId,schoolClient,identity,lane,2)));
-          for(const job of done)if(job.status==='rejected')throw job.reason;
-        }finally{await second.end().catch(()=>{});}
-      }}
-    catch (error) {console.error('School grade sync cycle unavailable', error.code || error.name);}
-    finally {await db.end().catch(()=>{});}
-    await sleep(300000);
+  // Independent timers keep a slow school account from delaying the existing pilot.
+  async function repeat(cycle){
+    for (;;) {
+      const db=connection();
+      try {await db.connect();await cycle(db);}
+      catch(error){console.error('School grade sync cycle unavailable',error.code||error.name);}
+      finally {await db.end().catch(()=>{});}
+      await sleep(300000);
+    }
   }
+  const tasks=[];
+  if(pilot)tasks.push(repeat(db=>runCloudCycle(db,api,pilot.teacherId,process.env.SCHOOL_GPA_ASSIGNED_MOCK,{identity,setting})));
+  if(managed&&identity)tasks.push(repeat(async db=>{
+    await enrollRules(db);
+    if(!(await db.query("SELECT 1 FROM homework.records WHERE kind='school-managed-binding' AND data->>'status'='enabled' LIMIT 1")).rowCount)return;
+    const second=connection();
+    try{
+      await second.connect();
+      const done=await Promise.allSettled([db,second].map((client,lane)=>managedCycle(client,pilot?.teacherId,schoolClient,identity,lane,2)));
+      for(const job of done)if(job.status==='rejected')throw job.reason;
+    }finally{await second.end().catch(()=>{});}
+  }));
+  await Promise.all(tasks);
 }
