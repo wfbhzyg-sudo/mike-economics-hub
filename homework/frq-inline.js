@@ -175,7 +175,7 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
           return;
         }
         if(ref.scope==='paper')heading.insertAdjacentHTML('beforeend','<small>整卷</small>');
-        pane.reference=mountReviewGallery(guide,{files:ref.files,selectedPages:ref.selected,label:'参考答案',
+        pane.reference=mountReviewGallery(guide,{files:ref.files,selectedPages:ref.selected,continuous:true,label:'参考答案',
           fullscreen:!!host.closest('.review-studio'),storageKey:'frq-guide:'+s.id+':'+id+':'+dataKey(ref)});
       }catch{
         guide.innerHTML='<p role="status">答案原件读取失败 <button type="button">重试</button></p>';
