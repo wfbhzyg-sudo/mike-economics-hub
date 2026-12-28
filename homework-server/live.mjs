@@ -32,7 +32,7 @@ function stats(round){
 function screenContent(m){
   if(!m)return null;
   const {id,caption,number,topic,page,pages,question}=m;
-  return {id,caption:m.kind==='slide'?caption:'课堂练习',number,topic,page,pages,question,interactive:m.interactive,slide:m.kind==='slide'};
+  return {id,...(m.lesson?{lesson:{title:m.lesson.title,slide:m.lesson.slide}}:{}),caption:m.kind==='slide'?caption:'课堂练习',number,topic,page,pages,question,interactive:m.interactive,slide:m.kind==='slide'};
 }
 export function admit(r,user){
   const joined=isMember(r,user);
@@ -522,6 +522,7 @@ export function liveService({db,files,library}){
             await db.put('lecture-desk',desk,c);
           }
         }
+        if(m.lesson)return;
         if(m.kind==='slide'){
           r.last.slides??={};
           r.last.slides[m.ref.file]={...m.ref,topic:m.topic,at:Date.now()};

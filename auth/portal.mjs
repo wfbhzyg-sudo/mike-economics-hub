@@ -92,7 +92,12 @@ export async function createPortalAuth(env=process.env){
    json(res,{error:'没有这个接口'},404);
   }catch(e){json(res,{error:e.status?e.message:'账号服务暂时不可用，请稍后重试'},e.status||503);}return true;
  }
- return {...auth,excludedStudentId,platformOwner,schoolTeacher,classrooms,students,adviserRooms,adviserStudents,roomAdviser,reviewClasses,reviewMembers,schoolKeys,reportAccess,handle,close:()=>pool.end()};
+ async function teachingClasses(signed,rows){
+   const prefs=await pool.query('SELECT class_id::text id FROM econquest.teacher_class_preferences WHERE teacher_id=$1 AND archived',[signed.id]);
+   const archived=new Set(prefs.rows.map(p=>p.id));
+   return rows.filter(r=>!archived.has(String(r.id).replace(/^bookself-class:/,'')));
+ }
+ return {...auth,excludedStudentId,platformOwner,schoolTeacher,teachingClasses,classrooms,students,adviserRooms,adviserStudents,roomAdviser,reviewClasses,reviewMembers,schoolKeys,reportAccess,handle,close:()=>pool.end()};
 }
 
 // Separate from SSO setup so membership and scope can also be verified read-only.

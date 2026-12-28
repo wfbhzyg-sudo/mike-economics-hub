@@ -234,6 +234,18 @@ export async function material({db,user,library,room},ref,c){
   assert(ref&&typeof ref==='object','请选择教学内容');
   const base={id:randomUUID(),ref:Object.fromEntries(['kind','unit','file','page','key','document','index','version','question'].filter(k=>['number','string'].includes(typeof ref[k])).map(k=>[k,ref[k]])),kind:ref.kind};
   if(ref.kind==='slide'){
+    if(typeof ref.file==='string'&&/^lesson:[a-f0-9-]{36}$/.test(ref.file)){
+      const {checkTool}=await import('./teacher-tools.mjs');
+      const grant=await checkTool(db,user,'publish',c);
+      assert((!grant.course||grant.course===room.course)&&(!grant.classId||classKey(grant.classId)===room.cls),'超出授权范围',403);
+      const task=await db.get('mike-task:'+user.id+':'+ref.file.slice(7),c);
+      assert(task?.type==='mike-task'&&task.teacherId===user.id&&task.course===room.course&&
+        task.classId&&classKey(task.classId)===room.cls,'这份教案不属于当前课堂',403);
+      assert(task.version===ref.version&&task.lesson&&Number.isInteger(ref.page),'教案已变化，请重新预览',409);
+      const page=task.lesson.pages[ref.page-1];assert(page,'请核对放映页码');
+      return {...base,images:[],caption:page.title,page:ref.page,pages:task.lesson.pages.length,
+        lesson:{title:page.title,slide:page.slide}};
+    }
     const unit=await db.get(ref.unit,c);
     assert(validUnit(unit,room,user,library),'本班不能使用该课件',403);
     assert(!ref.version||ref.version===(unit.version||1),'课件已更新，请重新选择',409);

@@ -69,7 +69,17 @@ export function keywords(s){
 export const textKey=key=>'tutor-text:'+key;
 export const isTopic=(unit,topic)=>unit?.type==='library-unit'&&!unit.deletedAt&&!unit.draft&&unit.topics?.some(t=>t.id===topic);
 
-export async function tutorMaterials({db,unit,user,classes,topic,input}){
+// The caller already holds the publication lock. Take only server-owned parsed
+// pages; an HTTP request cannot provide the private draft or a transaction.
+export async function shareTeachingText({db,unit,user,classes,topic,stored,pages,prior},client){
+  assert(client&&stored?.teacherId===user.id&&stored.type==='mike-material','请选择个人资料',403);
+  const draft={name:stored.name,format:stored.format,pages:stored.pages,at:now()};
+  const token=seal({owner:user.id,unitId:unit.id,libraryOwner:unit.owner,topic},draft).toString('hex');
+  return tutorMaterials({db,unit,user,classes,topic,input:prior?
+    {action:'withdraw',key:prior.key,version:prior.version}:
+    {action:'publish',token,draft,pages,classIds:classes.map(c=>c.id)}},client);
+}
+export async function tutorMaterials({db,unit,user,classes,topic,input},client){
   requireTeacher(user);
   const course=unitCourse(unit);
   assert(supportsLessons(course)&&isTopic(unit,topic),'课程或章节未开放',403);
@@ -94,7 +104,7 @@ export async function tutorMaterials({db,unit,user,classes,topic,input}){
     return {token:seal(base,draft).toString('hex'),draft};
   }
   assert(['publish','withdraw'].includes(action),'操作无效');
-  return db.tx(async c=>{
+  const write=async c=>{
     const current=await db.get(unit.id,c);
     assert(isTopic(current,topic)&&current.owner===unit.owner,'资料权限已变化',403);
     const docs=await list(c),old=docs.find(d=>d.id===key);
@@ -122,6 +132,7 @@ export async function tutorMaterials({db,unit,user,classes,topic,input}){
     await db.put('tutor-text',{id:textKey(meta.id),version:meta.version,pages},c);
     await db.put('tutor-index',meta,c);
     await db.audit(user.id,'tutor_publish',meta.id,c);
-    return {ok:true,version:meta.version};
-  },draftId);
+    return {ok:true,version:meta.version,...(client?{key:meta.id}:{})};
+  };
+  return client?write(client):db.tx(write,draftId);
 }

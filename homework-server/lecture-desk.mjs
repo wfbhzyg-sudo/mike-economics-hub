@@ -8,7 +8,7 @@ import {requireStudent,assert,boundedText} from './validation.mjs';
 import {classKey} from '../homework/course-scope.js';
 import {lectureStatistics,lectureLimits,lectureBelow,sortLectureItems} from './lecture-stats.mjs';
 
-const fresh=()=>({revision:0,active:'main',lists:[{id:'main',name:'课堂题单',cursor:'',items:[]}]});
+export const fresh=()=>({revision:0,active:'main',lists:[{id:'main',name:'课堂题单',cursor:'',items:[]}]});
 const inClass=(work,teacher,cls)=>work?.teacherId===teacher&&!work.deletedAt&&work.classIds?.some(id=>classKey(id)===cls);
 const label=(value,max)=>boundedText(value,max).trim();
 export const lectureKey=ref=>JSON.stringify([ref.source,ref.document,ref.version,ref.question]);
@@ -16,7 +16,7 @@ export const lectureKey=ref=>JSON.stringify([ref.source,ref.document,ref.version
 export const lectureSummary=doc=>{const l=doc.lists.find(x=>x.id===doc.active);return {name:l.name,count:l.items.length,position:l.cursor?l.items.findIndex(x=>x.key===l.cursor)+1:0};};
 export const deskId=(teacher,cls)=>'lecture-desk:'+JSON.stringify([teacher,cls]);
 const receiptId=(a,cls,user)=>'lecture-receipt:'+hash(JSON.stringify([a.teacherId,cls,a.id,a.version||1,user.id]));
-function lectureItem(ref,title,number){
+export function lectureItem(ref,title,number){
   const {source,document,version,question}=ref;
   const original=String(title+' · 第 '+number+' 题').slice(0,160);
   return {source,document,version,question,key:lectureKey(ref),original,title:original,note:''};

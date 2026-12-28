@@ -4,7 +4,7 @@ import {hash} from './store.mjs';
 import {assert} from './validation.mjs';
 import {isDemo} from './demo-access.mjs';
 import {specOf,drawPool,pick,replaceGroup} from './paper-planner.mjs';
-import {checkTool,changeTool,access} from './teacher-tools.mjs';
+import {checkTool,changeTool,access,scopedClasses} from './teacher-tools.mjs';
 import {assembleAssignment} from './library.mjs';
 import {validateSelection,validatePhaseOneSnapshot} from './library-model.mjs';
 import {bankDraftQuestion} from '../homework/library-draft.js';
@@ -16,7 +16,7 @@ const planKey=id=>'paper-plan:'+id,jobKey=id=>'paper-weekly:'+id;
 const now=()=>new Date().toISOString();
 const stale='题库、授权或草稿已变更，请刷新后重新确认';
 const owned=(r,id,kind)=>assert(r?.teacherId===id&&r.type===kind,'找不到本人的记录',404);
-function allowed(units,user,canTeach,classes){
+export function allowed(units,user,canTeach,classes){
  const courses=new Set(classes.map(singleClassCourse));
  return units.filter(u=>!u.archived&&canTeach(u,user)&&(courses.has(unitCourse(u))||user.canManageGrading||u.owner===user.id));
 }
@@ -24,7 +24,7 @@ function cleanTitle(s){
  assert(typeof s==='string'&&s.trim()&&s.trim().length<=90,'请填写 1–90 字的名称');return s.trim();
 }
 const rowFor=(q)=>({id:q.id,version:q.version||1});
-function planFor(user,rule,groups,revision){
+export function planFor(user,rule,groups,revision){
  return {id:planKey(user.id),teacherId:user.id,type:'paper-plan',ticket:randomUUID(),revision,rule,
    createdAt:now(),groups:groups.map(g=>g.map(rowFor))};
 }
@@ -37,10 +37,12 @@ function view(plan){
  const {ticket,rule,groups,assignmentId,createdAt}=plan;
  return {ticket,rule,groups,assignmentId,createdAt};
 }
-async function materialize({db,user,canTeach,classes},plan,c,title){
+export async function materialize({db,user,canTeach,classes},plan,c,title){
  await checkTool(db,user,'draft',c,plan.revision);
  const unitRows=await db.getMany(plan.rule.units,c,'library-unit');
  const units=allowed(unitRows,user,canTeach,classes);
+ const scope=await access(db,user.id,c);
+ assert(!scope.course||scope.course===plan.rule.course&&classes.length,'已超出授权范围',403);
  const rule=specOf(plan.rule,units);
  const map=new Map(units.map(u=>[u.id,u]));
  const rows=plan.groups.flat(),ids=rows.map(q=>q.id);
@@ -101,7 +103,7 @@ export async function interpret({db,user,decrypt,units,input,model=deepseek}){
  const settings=await db.get('chat-settings');
  await db.tx(async c=>{
    const q=await db.get(quota,c)||{id:quota,count:0,times:[]};
-   q.times=q.times.filter(t=>t>Date.now()-60000);
+   q.times=(q.times||[]).filter(t=>t>Date.now()-60000);
    assert(q.times.length<6&&q.count<(settings?.teacherDaily||200),'对话额度已用完或发送过快，仍可手动选条件',429);
    q.times.push(Date.now());q.count++;await db.put('chat-quota',q,c);
  });
@@ -145,8 +147,8 @@ export async function paperAdvisor(ctx){
  const rights=await access(db,id);
  if(!rights.draft&&action==='list')return {rights};
  assert(rights.draft,'当前账号没有该组卷权限',403);
- const classes=await availableClasses();
- const units=allowed(await db.list('library-unit'),user,canTeach,classes);
+ const classes=await scopedClasses(externalAuth,auth.signed,await availableClasses(),rights);
+ const units=allowed(await db.list('library-unit'),user,canTeach,classes).filter(u=>!rights.course||unitCourse(u)===rights.course);
  const load=async c=>db.get(planKey(id),c);
  const jobId=jobKey(id);
  if(action==='list'){
@@ -241,7 +243,8 @@ export async function runWeekly({db,externalAuth,canTeach},time=Date.now()){
      const id=job.teacherId;
      const actor=await externalAuth.schoolTeacher(id.slice(9));
      assert(actor&&'bookself:'+actor.id===id&&!isDemo(actor),'教师身份已变化',403);
-     const classes=await externalAuth.classrooms({...actor,role:'teacher'});
+     const signed={...actor,role:'teacher'};
+     const classes=await scopedClasses(externalAuth,signed,await externalAuth.classrooms(signed),await access(db,id));
      const user={id,role:'teacher',canManageGrading:externalAuth.platformOwner({...actor,role:'teacher'})};
      if(!user.canManageGrading&&classes.every(c=>c.managed))user.managedCourseIds=classes.map(c=>c.course);
      await checkTool(db,user,'weekly',undefined,job.revision);
@@ -271,7 +274,7 @@ export function startWeekly(ctx){
  async function tick(){
    if(busy)return;
    busy=true;
-   try{await runWeekly(ctx)}catch(e){console.error('Weekly papers unavailable',e.code||e.name)}
+   try{await runWeekly(ctx);const {runPlans}=await import('./mike-tasks.mjs');await runPlans(ctx)}catch(e){console.error('Weekly papers unavailable',e.code||e.name)}
    finally{busy=false}
  }
  setInterval(tick,60000).unref();setTimeout(tick,12000).unref();

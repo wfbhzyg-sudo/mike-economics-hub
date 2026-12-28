@@ -19,8 +19,9 @@ function store(){
 const ctx=(db,key,role='teacher')=>({db,externalAuth:{platformOwner:u=>u.id==='admin',schoolTeacher:async id=>({id})},
    auth:{signed:{id:key}},user:{role,id:'bookself:'+key},method:'POST',availableClasses:async()=>[{course:'micro'}],canTeach:()=>true});
 const call=(context,action,input={})=>paperAdvisor({...context,route:['teacher-tools',action],body:async()=>input});
-test('teacher tools default to drafts only and fail closed for expiry, demos and mismatched identities',()=>{
- assert(rights(id).draft&&!rights(id).publish);
+test('teacher tools inherit daily teaching tools and fail closed for expiry, demos and mismatched identities',()=>{
+ assert(rights(id).draft&&rights(id).publish&&rights(id).weekly);
+ assert(!rights(id,{type:'tool-grant',teacherId:id,level:'draft'}).publish);
  const grant={type:'tool-grant',teacherId:id,level:'weekly',until:'2031-01-01T16:00:00.000Z'};
  assert(rights(id,grant,Date.parse(grant.until)-1).weekly);
  assert(!rights(id,grant,Date.parse(grant.until)).draft);
@@ -41,7 +42,7 @@ test('a teacher cannot switch scopes, borrow a template, or re-use a revoked sch
  assert.deepEqual((await call(first,'list')).templates,[a]);
  await assert.rejects(call(other,'remove',{template:a.id}),{status:404});
  const task={template:a.id,day:1,hour:8};
- await assert.rejects(call(other,'schedule',task),{status:403});
+ await assert.rejects(call(other,'schedule',task),{status:404});
  await call(first,'schedule',task);
  const job=(await call(first,'list')).job;
  await assert.rejects(call(first,'remove',{template:a.id}),{status:409});
@@ -50,7 +51,7 @@ test('a teacher cannot switch scopes, borrow a template, or re-use a revoked sch
  await call(admin,'grant',{...grant,revision:2});
  assert.equal((await call(first,'list')).job.status,'paused');
  await assert.rejects(call(first,'schedule',{...task,ticket:job.ticket}),{status:409});
- assert(!((await call(other,'list')).rights.publish));
+ assert((await call(other,'list')).rights.publish);
 });
 test('weekly times use Shanghai calendar and advance only once at the boundary',()=>{
  const t=Date.parse('2030-01-06T16:00:00.000Z');
@@ -62,6 +63,8 @@ test('publishing rechecks the account, capability, classroom, scope and full mat
  const db=store(),a={teacherId:id,classIds:['own'],aiPaper:{course:'micro',groups:[['x','y']]},libraryCourse:'micro',
    libraryUnits:[unit.id],rubric:[{libraryQuestionId:'x'},{libraryQuestionId:'y'}]};
  const check={...ctx(db,'first'),a,classes:[{id:'own',course:'micro'}],canTeach:()=>true};
+ await checkPublication(check);
+ db.data.set('tool-grant:'+id,{teacherId:id,type:'tool-grant',level:'draft'});
  await assert.rejects(checkPublication(check),{status:403});
  db.data.set('tool-grant:'+id,{teacherId:id,type:'tool-grant',level:'publish'});
  await checkPublication(check);

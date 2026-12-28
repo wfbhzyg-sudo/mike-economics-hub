@@ -154,31 +154,44 @@ function showPaperAccess(){
  const r=access.tools;
  $('paper-access').hidden=!r||r.blocked;
  if(!r||r.blocked)return;
- $('paper-level').value=r.level;
+ $('paper-level').value=r.inherited?'default':r.level;
+ const scopes=$('paper-scope');
+ scopes.replaceChildren(new Option('本人全部任教范围',''));
+ for(const course of new Set((access.scope||[]).map(c=>c.course))){
+   const name=catalog.find(c=>c.id===course)?.name||course;
+   scopes.add(new Option(name+' · 全部班级',course));
+   for(const c of access.scope.filter(c=>c.course===course))scopes.add(new Option(name+' · '+c.name,course+'|'+c.id));
+ }
+ scopes.value=r.course?r.course+(r.classId?'|'+r.classId:''):'';
+ if(scopes.selectedIndex<0){scopes.add(new Option('原范围已失效，请重新选择','expired'));scopes.value='expired'}
  $('paper-until').value=r.until?r.until.slice(0,10):'';
  resetToolConfirm();
- $('paper-note').textContent=r.expired?'已到期，当前已关闭':r.revision?'已保存 · '+$('paper-level').selectedOptions[0].text:'默认仅生成私有草稿';
+ $('paper-note').textContent=r.expired?'已到期，当前已关闭':!r.inherited?'已保存 · '+$('paper-level').selectedOptions[0].text:'默认开通 · 发布需确认，定时任务需本人启用';
 }
 function resetToolConfirm(){
  $('paper-note').textContent='更改权限会暂停现有定时任务，已存试卷保留。';
  $('paper-set').textContent='修改权限';
  $('paper-reset').hidden=true;
 }
-$('paper-level').oninput=$('paper-until').oninput=resetToolConfirm;
+$('paper-scope').oninput=()=>{if($('paper-level').value==='default')$('paper-level').value='weekly';resetToolConfirm()};
+$('paper-level').oninput=()=>{if(['default','off'].includes($('paper-level').value))$('paper-scope').value='';if($('paper-level').value==='default')$('paper-until').value='';resetToolConfirm()};
+$('paper-until').oninput=()=>{if($('paper-level').value==='default')$('paper-level').value='weekly';resetToolConfirm()};
 $('paper-reset').onclick=showPaperAccess;
 $('paper-set').onclick=async()=>{
  const teacher=$('grade-teacher'),level=$('paper-level'),date=$('paper-until'),note=$('paper-note');
  if(!access||access.teacher!==teacher.value||teacher.disabled)return;
+ const range=$('paper-scope'),[course,classId]=range.value.split('|');
+ if(course==='expired'){note.textContent='请重新选择教学范围';return}
  const until=date.value?date.value+'T16:00:00.000Z':'';
  if(!date.validity.valid||(until&&!(Date.parse(until)>Date.now()))){note.textContent='请选择今天或之后的日期';return;}
  if($('paper-reset').hidden){
-   note.textContent=access.name+' · '+access.username+' → '+level.selectedOptions[0].text+' · '+(date.value?'至 '+date.value+' 北京时间当日结束':'长期有效')+'。将暂停已有定时任务。';
+   note.textContent=access.name+' · '+access.username+' → '+level.selectedOptions[0].text+' · '+(date.value?'至 '+date.value+' 北京时间当日结束':'长期有效')+' · '+range.selectedOptions[0].text+'。将暂停 '+(access.plans||0)+' 个计划。';
    $('paper-set').textContent='确认修改';$('paper-reset').hidden=false;return;
  }
- const controls=[teacher,date,level,$('paper-set'),$('paper-reset'),$('grade-toggle'),$('grade-cancel')];
+ const controls=[teacher,date,level,range,$('paper-set'),$('paper-reset'),$('grade-toggle'),$('grade-cancel')];
  controls.forEach(x=>x.disabled=true);
  try{
-   const res=await fetch('/api/homework/teacher-tools/grant',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({teacher:teacher.value,level:level.value,until,revision:access.tools.revision})});
+   const res=await fetch('/api/homework/teacher-tools/grant',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({teacher:teacher.value,level:level.value,course,classId,until,revision:access.tools.revision})});
    const data=await res.json();
    if(!res.ok)throw Error(data.error||'请重新核对权限');
    await readAccess();
