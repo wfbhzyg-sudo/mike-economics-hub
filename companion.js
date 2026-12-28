@@ -1149,6 +1149,14 @@ host.addEventListener('keydown',e=>{if(e.key==='Escape'&&speech){cancelSpeech();
 let startY=null;$('.mike-sheet-handle').onpointerdown=e=>{startY=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)};$('.mike-sheet-handle').onpointerup=e=>{if(startY!==null&&e.clientY-startY>60)close();startY=null};$('.mike-sheet-handle').onpointercancel=()=>startY=null;
 // The side tab is temporary. Only a user's drag writes a preferred position.
 const greeting=$('.mike-greeting');
+// A slow route may show the launcher well before the workspace restores its
+// scroll position. Keep it clickable, but start the invitation with the page.
+const workspaceMain=workspace&&document.querySelector('main');
+const loadingWorkspace=()=>workspaceMain&&workspaceMain.getAttribute('aria-busy')==='true';
+if(workspaceMain)new MutationObserver(()=>{
+ if(loadingWorkspace())stopIdle();
+ else queuePlacement();
+}).observe(workspaceMain,{attributes:true,attributeFilter:['aria-busy']});
 const actionable='.book-reading-progress,a[href],button,input,textarea,select,summary,[role="button"],[role="option"],[contenteditable="true"]';
 function controlAt(x,y){
  const top=document.elementFromPoint(x,y);
@@ -1183,7 +1191,7 @@ function invite(){
  greetingTimer=setTimeout(dismissGreeting,3600);
 }
 function idleLauncher(){
- if(foldTimer||hovering||launcher.hasAttribute('data-edge')||!canRest())return;
+ if(foldTimer||hovering||launcher.hasAttribute('data-edge')||loadingWorkspace()||!canRest())return;
  if(!greeted&&!host.hasAttribute('data-paper-active')&&!host.hasAttribute('data-in-reading-dialog')){
    invite();
    if(!greeting.hidden){greeted=true;try{sessionStorage.setItem('mike.greeted','1');}catch{}}
@@ -1251,7 +1259,8 @@ function queuePlacement(){
  if(host.hasAttribute('data-ready')&&host.hasAttribute('data-floating')&&!host.hasAttribute('data-chat-open'))
    placementTimer=setTimeout(checkLauncher,120);
 }
-document.addEventListener('scroll',()=>{if(!greeting.hidden)dismissGreeting();queuePlacement();},{passive:true,capture:true});
+document.addEventListener('scroll',queuePlacement,{passive:true,capture:true});
+for(const type of ['wheel','touchmove'])document.addEventListener(type,dismissGreeting,{passive:true,capture:true});
 window.addEventListener('hashchange',dismissGreeting);
 let position,positionEdited=false;
 try {position=JSON.parse(localStorage.getItem('mike.launcher.position.v2'));} catch {}
@@ -1452,7 +1461,7 @@ async function loadAppearance(){
   clearTimeout(retryTimer);
   loadingAppearance=true;
   try{
-    const response=await fetch('/companion.css?v=voice-1228',{signal:boundedRead(reads.signal,15000)});
+    const response=await fetch('/companion.css?v=voice-1228b',{signal:boundedRead(reads.signal,15000)});
     if(!response.ok||!response.headers.get('Content-Type')?.startsWith('text/css'))throw Error('Missing companion stylesheet');
     const css=await response.text();
     if(!css.trim())throw Error('Empty companion stylesheet');

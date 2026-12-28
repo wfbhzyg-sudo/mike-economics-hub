@@ -26,7 +26,7 @@ for(const engine of ['chromium','webkit']){
    await p.route('**/*',async r=>{
      const req=r.request(),path=new URL(req.url()).pathname;
      requests.push(path);
-     if(path==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><html data-ui-mode="tablet" data-teacher-workspace="'+teacher+'"><meta name="viewport" content="width=device-width, initial-scale=1"><script type="module" src="/companion.js"></script><main></main></html>'});
+     if(path==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><html data-ui-mode="tablet" data-teacher-workspace="'+teacher+'"><meta name="viewport" content="width=device-width, initial-scale=1"><script type="module" src="/companion.js"></script><main aria-busy="true"></main></html>'});
      if(['/companion.js','/companion.css','/assets/notebook/viewport.js'].includes(path))
        return r.fulfill({path:new URL('..'+path,import.meta.url).pathname});
      if(path.endsWith('/me'))return r.fulfill({json:{user:{id:'test',role:teacher?'teacher':'student'},csrf:'test'}});
@@ -43,7 +43,15 @@ for(const engine of ['chromium','webkit']){
    const open=async()=>{await button.tap();await find('[type=submit]:enabled').waitFor();};
    const done=async count=>{await find('.mike-message.user').nth(count-1).waitFor();await find('[type=submit]:enabled').waitFor();assert.equal(posts.length,count);};
    const greeting=find('.mike-greeting');
+   if(teacher){
+     await button.waitFor();
+     await p.waitForTimeout(420);
+     assert(!await greeting.isVisible(),'do not spend the invitation while restoring a route');
+   }
+   await p.locator('main').evaluate(el=>el.setAttribute('aria-busy','false'));
    await greeting.waitFor();
+   await p.evaluate(()=>document.dispatchEvent(new Event('scroll')));
+   assert(await greeting.isVisible(),'restored scroll should not dismiss the greeting');
    assert.match(await greeting.textContent(),/有问题可以问我/);
    if(!teacher){
      await find('.mike-launcher[data-edge=right]').waitFor({timeout:10500});
