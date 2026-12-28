@@ -42,7 +42,26 @@ for(const engine of ['chromium','webkit']){
    const input=find('textarea'),button=find('.mike-launcher');
    const open=async()=>{await button.tap();await find('[type=submit]:enabled').waitFor();};
    const done=async count=>{await find('.mike-message.user').nth(count-1).waitFor();await find('[type=submit]:enabled').waitFor();assert.equal(posts.length,count);};
-   const greeting=find('.mike-greeting');
+   const greeting=find('.mike-greeting'),orb=find('.mike-orb');
+   const scrollPastButton=async()=>{
+     const initial=await button.boundingBox();
+     const samples=await p.evaluate(async initial=>{
+       const area=document.createElement('div');
+       area.style.cssText='height:100vh;overflow:auto;position:fixed;inset:0';
+       const link=document.createElement('button');
+       link.style.cssText='position:absolute;left:0;right:0;top:'+initial.y+'px;height:60px';
+       const spacer=document.createElement('div');spacer.style.height='240vh';
+       area.append(link,spacer);document.body.append(area);
+       const coords=[];
+       const launcher=document.querySelector('#mike-companion').shadowRoot.querySelector('.mike-launcher');
+       for(const top of [0,220,0]) {
+         area.scrollTop=top;await new Promise(r=>setTimeout(r,210));
+         const {x,y}=launcher.getBoundingClientRect();coords.push([x,y]);
+       }
+       area.remove();return coords;
+     },initial);
+     assert(samples.every(([x,y])=>Math.abs(x-initial.x)<=1&&Math.abs(y-initial.y)<=1),'scroll moved the launcher: '+JSON.stringify(samples));
+   };
    if(teacher){
      await button.waitFor();
      await p.waitForTimeout(420);
@@ -53,15 +72,22 @@ for(const engine of ['chromium','webkit']){
    await p.evaluate(()=>document.dispatchEvent(new Event('scroll')));
    assert(await greeting.isVisible(),'restored scroll should not dismiss the greeting');
    assert.match(await greeting.textContent(),/有问题可以问我/);
+   await scrollPastButton();
    if(!teacher){
      await find('.mike-launcher[data-edge=right]').waitFor({timeout:10500});
      assert(!await greeting.isVisible());
-     await p.waitForTimeout(220);
+     await p.waitForTimeout(440);
      const tab=await button.boundingBox();
      assert(tab.width>=44&&tab.height>=44&&Math.abs(tab.x+tab.width-834)<1);
+     const half=await orb.boundingBox();
+     assert.equal(half.width,56);assert(Math.abs(half.x+half.width/2-834)<1,'half the same portrait stays visible');
+     await scrollPastButton();
      assert.equal(await p.evaluate(()=>localStorage.getItem('mike.launcher.position.v2')),null);
    }
    await open();
+   await p.waitForTimeout(460);
+   const face=await orb.boundingBox(),dialog=await find('.mike-chat').boundingBox();
+   assert(face&&face.width===56&&face.x+face.width<=834&&face.x>=dialog.x+dialog.width);
    for(const [width,height] of [[320,568],[390,844],[844,390],[600,800],[601,900],[834,1194]]){
      await p.setViewportSize({width,height});
      await p.waitForTimeout(200);
