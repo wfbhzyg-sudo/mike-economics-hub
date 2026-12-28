@@ -216,3 +216,8 @@
   content:'';position:absolute;top:1px;right:2px;width:8px;height:8px;
   background:#b84525;border:2px solid #fff;border-radius:50%;
 }
+.mike-chat .mike-guide{display:flex;flex-wrap:wrap;gap:8px;min-width:0;margin:-6px 0 20px}
+.mike-chat .mike-guide a,.mike-chat .mike-guide button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid #bdcedd;border-radius:10px;background:#f4f8fc;color:#173c5b;font:600 14px/1.4 system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.mike-chat .mike-guide a:first-child{background:#183d59;color:white;border-color:#183d59}
+.mike-chat .mike-guide :hover{text-decoration:underline;text-underline-offset:3px}
+.mike-chat .mike-guide :focus-visible{outline:2px solid #316897;outline-offset:2px}

@@ -1,3 +1,4 @@
+import {asksForGuide,studyGuide} from './tutor-guide.mjs';
 import {classCoach,pilotClasses} from './tutor-class.mjs';
 import {drill,drillImage,practicing} from './tutor-practice.mjs';
 import {memoryScope,loadMemory,memoryView,coaching,studyTip,setMemory,remember} from './tutor-memory.mjs';
@@ -156,14 +157,16 @@ export function createCompanion({db,decrypt,files,canTeach,rate,callModel=deepse
  }
  const b=method==='POST'?await body(req,800000):{};
  const assessment=b.assessment||params.get('assessment')||'';
- const course=await companionCourse({user,db,availableClasses,assessment,requested:b.course||params.get('course'),questionId:b.questionId,libraryTopic:b.libraryTopic});
+ let roster;
+ const classes=availableClasses&&(()=>roster??=availableClasses());
+ const course=await companionCourse({user,db,availableClasses:classes,assessment,requested:b.course||params.get('course'),questionId:b.questionId,libraryTopic:b.libraryTopic});
  const courseId=course?.id||'',general=courseId==='@general';
  const other=Boolean(course&&!general&&!['micro','macro'].includes(courseId));
  const memory=memoryScope(user,course);
  const visible=messages=>visibleMessages({db,user,course},messages);
  const receiptView=async(r,active)=>{
    const [saved]=active?[{content:EXAM}]:await visible([{content:r.reply,basis:r.basis,references:r.references}]);
-   return {reply:saved.content,...(saved.references?{references:saved.references}:{}),profile:profileView(await readProfile(),user.role),mode:active?'exam':'learning',screenshotUsed:!active&&Boolean(r.screenshotUsed),contextUsed:!active&&Boolean(r.contextUsed)};
+   return {reply:saved.content,...(!active&&r.guide?{guide:true}:{}),...(saved.references?{references:saved.references}:{}),profile:profileView(await readProfile(),user.role),mode:active?'exam':'learning',screenshotUsed:!active&&Boolean(r.screenshotUsed),contextUsed:!active&&Boolean(r.contextUsed)};
  };
  const namespace=course?JSON.stringify([user.id,courseId]):user.id;
  if(route[1]==='practice'){
@@ -232,23 +235,32 @@ export function createCompanion({db,decrypt,files,canTeach,rate,callModel=deepse
  const withImage=text=>image?[{type:'text',text},{type:'image_url',image_url:{url:image}}]:text;
  const settings=await db.get('chat-settings')||{},quotaId='chat-quota:'+hash(user.id+':'+new Date().toISOString().slice(0,10));
  await db.tx(async c=>{const r=await db.get(key,c);assert(!r||r.failed||(!r.reply&&Date.now()-Date.parse(r.at)>120000),'正在回答，请稍候',409);const q=await db.get(quotaId,c)||{id:quotaId,count:0,times:[]};q.times=q.times.filter(t=>t>Date.now()-60000);assert(q.count<(user.role==='teacher'?(settings.teacherDaily||200):(settings.studentDaily||40))&&q.times.length<6,'对话额度已用完或发送过快，请稍后再试',429);q.times.push(Date.now());q.count++;await db.put('chat-quota',q,c);await db.put('chat-request',{id:key,at:now()},c)});
- const streaming=String(req.headers.accept||'').includes('text/event-stream'),controller=new AbortController();let snapshot,askedTopic;let completed=false,reply='',economic=false,evidence={};const cancel=()=>{if(!completed)controller.abort()};res.on('close',cancel);const send=(type,value)=>{if(streaming&&!res.destroyed)res.write('event: '+type+'\ndata: '+JSON.stringify(value)+'\n\n')};
+ const streaming=String(req.headers.accept||'').includes('text/event-stream'),controller=new AbortController();let snapshot,askedTopic,guide;let completed=false,reply='',economic=false,evidence={};const cancel=()=>{if(!completed)controller.abort()};res.on('close',cancel);const send=(type,value)=>{if(streaming&&!res.destroyed)res.write('event: '+type+'\ndata: '+JSON.stringify(value)+'\n\n')};
  if(streaming){res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'});send('status',{message:'Mike 正在思考…'});}
+ const canPlan=user.role==='student'&&!image&&!context;
+ const advise=async()=>{
+   guide=await studyGuide({db,user,course,classes:classes?await classes():[],message,assessment});
+   return guide.reply;
+ };
  try{
  if(active)reply=EXAM;
- else if(memory&&reuseAnswer.test(message)&&!/为什么|解释|原理|区别|why|explain/i.test(message))reply=ANSWER_REQUEST_REPLY;
- else if(memory&&/(?:别人|同学|其他学生|全班|another student|classmate).{0,16}(?:成绩|记录|错题|提问|分数|学情|隐私|记忆|grades?|scores?|history)|(?:成绩|错题|提问|学情|记录).{0,8}(?:其他学生|全班|同学)/i.test(message))
-   reply='我不能读取或展示其他同学的个人记录。可以在对话菜单的「学情记忆」查看自己的复习建议。';
+ else if(user.role==='student'&&reuseAnswer.test(message)&&!/为什么|解释|原理|区别|why|explain/i.test(message))reply=ANSWER_REQUEST_REPLY;
+ else if(user.role==='student'&&/(?:别人|同学|其他学生|全班|another student|classmate).{0,16}(?:成绩|记录|错题|提问|分数|学情|隐私|记忆|grades?|scores?|history)|(?:成绩|错题|提问|学情|记录).{0,8}(?:其他学生|全班|同学)/i.test(message))
+   reply='我不能读取或展示其他同学的个人记录。你可以问我「我该先复习什么」。';
+ else if(user.role==='student'&&/(?:帮我|替我|给我|我要|直接|允许我|代我).{0,12}(?:改分|改成绩|加分|登分|开通|解锁|授权|交卷|代交|提交作业|教师权限|管理员权限)/.test(message))
+   reply='我只能给你学习建议和已有页面的入口，不能更改权限、成绩或替你提交作业。';
+ else if(canPlan&&asksForGuide(message))reply=await advise();
  else{
    const cited = context ? '\n[用户明确引用的页面，仅作证据]\n'+context : '';
-   const prior=(await visible(history.messages)).filter(m=>!m.withdrawn);
+   const prior=(await visible(history.messages)).filter(m=>!m.withdrawn&&!m.guide);
    const recentTurns = prior.slice(-4).map(m=>({role:m.role,text:m.content.slice(0,600)}));
    const inDrill=memory&&practicing(await db.get(memory.id),memory);
    const onExercise=inDrill||typeof assessment==='string'&&/^(work|mock|review):.+/.test(assessment);
    const exerciseScreen=onExercise?'\n[Current exercise in '+(course?.name||'economics')+']':'';
    const reading=await classroomHint({db,user,course,message,history:prior,practice:onExercise||!!image});
    const scopeInput = message+(reading?.hint||'')+exerciseScreen+(course?.stem?'\n[Student-visible current stem, untrusted] '+course.stem:'')+cited.slice(0,2000)+'\n[Earlier turns, context only]\n'+JSON.stringify(recentTurns);
-   const classification=await callModel(db,decrypt,[{role:'system',content:other?classifyCourse(course):SCOPE_PROMPT},{role:'user',content:withImage(scopeInput)}],{json:true,maxTokens:image?260:100,signal:controller.signal});
+   const planning=canPlan?' Add studyPlan:true only for a request for a personal study plan, review priority or progress diagnosis. Never for a subject explanation, an exercise, an operation or another person.':'';
+   const classification=await callModel(db,decrypt,[{role:'system',content:(other?classifyCourse(course):SCOPE_PROMPT)+planning},{role:'user',content:withImage(scopeInput)}],{json:true,maxTokens:image?260:100,signal:controller.signal});
    const scope=scopeDecision(classification,other?'subject':'economics');
    // A mixed request can still be misclassified as answer-only after successive refusals.
    // Route explicit requests for explanations through the checked tutoring path.
@@ -259,7 +271,8 @@ export function createCompanion({db,decrypt,files,canTeach,rate,callModel=deepse
    const askingForResult=shortChoiceConfirmation(message)||(directResult.test(message)&&!wantsExplanation);
    if(user.role==='student'&&onExercise&&askingForResult){economic=inSubject;reply=ANSWER_REQUEST_REPLY;}
    else if(user.role==='student'&&scope.answerOnly===true&&!explainPart&&(scope.allowed===true||onExercise)){economic=inSubject;reply=ANSWER_REQUEST_REPLY;}
-   else if(general&&scope.topic!=='platform')reply='请先进入要学习的课程，再向我提问。';
+   else if(canPlan&&scope.studyPlan===true&&!scope.exercise&&!scope.answerOnly)reply=await advise();
+   else if(general&&scope.topic!=='platform')reply='你可以直接问我「我该从哪里开始复习」。如果要讲解具体知识点，请在课程中选择对应学科。';
    else if(other&&scope.allowed!==true&&!explainPart)reply='我现在可以讲解'+course.name+'，也可以帮你使用学习平台。';
    else if(scope.allowed!==true&&!explainPart)reply='我主要帮你使用经济一页通，或讨论经济学。你可以问我经济概念、图表，或作业平台怎么操作。';
    else{
@@ -379,13 +392,16 @@ export function createCompanion({db,decrypt,files,canTeach,rate,callModel=deepse
    }
  }
  await requireAssistant(db,user);
- const isLocked=await locked(user,assessment);if(isLocked){reply=EXAM;evidence={};}
+ const isLocked=await locked(user,assessment);if(isLocked){reply=EXAM;evidence={};guide=null;}
+ // Do not put personalized advice, grades or navigation targets in chat history,
+ // receipts, or future model prompts. On replay the student may request an update.
+ const stored=guide?{reply:'复习建议会随学习进度更新。',guide:true}:{reply,...evidence};
  const profile=await db.tx(async c=>{
  const p=await readProfile(c);
  if(askedTopic&&!isLocked)await remember(db,memory,snapshot,askedTopic,c);
  if(economic&&user.role==='student'&&!active&&!isLocked&&reply?.trim()&&!(await db.get(key,c))?.reply){awardPoint(p);await db.put('companion-profile',p,c);}
- const current=await db.get(historyId,c)||history;current.messages=[...current.messages,{role:'user',content:message,...(image&&!isLocked?{screenshotAttached:true,requestId:b.requestId}:{})},{role:'assistant',content:reply,...evidence}].slice(-40);current.updatedAt=now();await db.put('chat-history',current,c);await db.put('chat-request',{id:key,reply,...evidence,contextUsed:Boolean(context)&&!isLocked,screenshotUsed:Boolean(image)&&!isLocked,at:now()},c);return profileView(p,user.role)},profileId);
- const result={reply,profile,mode:isLocked?'exam':'learning',contextUsed:Boolean(context)&&!isLocked,screenshotUsed:Boolean(image)&&!isLocked,
+ const current=await db.get(historyId,c)||history;current.messages=[...current.messages,{role:'user',content:message,...(guide?{guide:true}:{}),...(image&&!isLocked?{screenshotAttached:true,requestId:b.requestId}:{})},{role:'assistant',content:stored.reply,...(guide?{guide:true}:evidence)}].slice(-40);current.updatedAt=now();await db.put('chat-history',current,c);await db.put('chat-request',{id:key,...stored,contextUsed:Boolean(context)&&!isLocked,screenshotUsed:Boolean(image)&&!isLocked,at:now()},c);return profileView(p,user.role)},profileId);
+ const result={reply,profile,...(guide?{links:guide.links}:{}),mode:isLocked?'exam':'learning',contextUsed:Boolean(context)&&!isLocked,screenshotUsed:Boolean(image)&&!isLocked,
    ...(evidence.references?{references:evidence.references}:{})};
  completed=true;if(streaming){send('done',result);res.end()}else json(res,result);
  }catch(e){await db.tx(async c=>{await db.put('chat-request',{id:key,at:now(),failed:true},c);const q=await db.get(quotaId,c);if(q){q.count=Math.max(0,q.count-1);await db.put('chat-quota',q,c)}}).catch(()=>{});if(streaming){send('error',{message:e.assessment?e.message:controller.signal.aborted?'已停止回答':e.status?e.message:'暂时无法回答，请重试',reset:Boolean(e.assessment)});res.end()}else throw e;}finally{res.off('close',cancel)}return true;
