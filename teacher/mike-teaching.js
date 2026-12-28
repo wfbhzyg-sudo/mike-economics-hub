@@ -378,10 +378,19 @@ export function createStudio({ui,api,log,input,form,status,message,close,host,cs
    }
    if(r.material){
      const d=fold('资料正文与排除页',box);
-     r.material.pages.forEach((p,i)=>d.append(node('p',(i+1)+' · '+(p.text||p.reason))));
+     const picked=[];
+     r.material.pages.forEach(p=>{
+       const f=field('第 '+p.n+' 页 · '+(p.text||p.reason),null,'checkbox');
+       f.control.disabled=!p.text;f.control.checked=!!p.text;
+       picked.push([p.n,f.control]);d.append(f.el);
+     });
+     const topic=field('答疑资料 Topic',task.rule?.topic||task.rule?.topics?.[0]||'');
+     d.append(topic.el,button('核对开放范围',()=>act('share',{topic:topic.control.value,pages:picked.filter(([,v])=>v.checked).map(([n])=>n)})));
    }
    if(task&&!r.choices){
      const t=task;
+     if(t.material&&!r.material)box.append(button('查看备课资料',()=>act('material',{materialId:t.material})));
+     if(t.shared&&!t.shared.withdrawn)box.append(button('撤回答疑资料 · '+t.shared.name,()=>act('unshare')));
      if(t.lecture){
        const v=t.lecture;
        box.append(node('small',fmt(v.since)+' 至 '+fmt(v.at)+'（北京） · 本班作业有效首答，未作答不计'));

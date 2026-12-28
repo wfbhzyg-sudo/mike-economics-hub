@@ -10,7 +10,7 @@ import {workList,evidence,publicEvidence} from './mike-evidence.mjs';
 import {intent,parseText,resolveClass,when,guidance,paperLink,gradeLink} from './mike-intent.mjs';
 import {cleanReference,pagesOf,prepare,timings} from './mike-lesson.mjs';
 import {stamp,draftView,ownedPaper,parseRule,selection,changeItems,applyChange,audience,publish} from './mike-paper.mjs';
-import {parseMaterial} from './tutor-materials.mjs';
+import {parseMaterial,shareTeachingText,tutorMaterials} from './tutor-materials.mjs';
 import {collectLectures,lectureFilter,saveLectures} from './mike-lecture.mjs';
 import {gradeAssistant} from './grade-assistant.mjs';
 
@@ -27,7 +27,7 @@ const pending=(kind,data,revision)=>({kind,...data,revision,token:randomUUID(),e
 const confirmView=p=>p&&p.expires>Date.now()?{kind:p.kind,token:p.token,label:p.label,preview:p.preview,expires:p.expires}:null;
 function view(t,a){
  return {id:t.task,version:t.version,title:t.title,course:t.course,classId:t.classId,lesson:t.lesson,paper:draftView(a),
-  lecture:t.lecture,locked:t.locked,rule:t.rule,material:t.materialId,receipt:t.receipt,history:t.versions?.map(({id,title,at})=>({id,title,at})),
+  shared:t.shared,lecture:t.lecture,locked:t.locked,rule:t.rule,material:t.materialId,receipt:t.receipt,history:t.versions?.map(({id,title,at})=>({id,title,at})),
   pending:confirmView(t.pending),targeted:t.targeted,gradeRule:t.gradeRule,link:a?paperLink(a):null};
 }
 async function load(ctx,task,c){
@@ -137,7 +137,7 @@ async function process(ctx,t,a,input){
  if(action==='lecture'&&!classroom?.id&&!classroom?.choose){
    return {answer:'请选择要创建讲评题单的教学班。',choices:classes.map(c=>({name:c.name,id:c.id})),retry:text};
  }
- const mutatesClass=['lecture','draw','lesson','analyze','preview','retest','selectClass'].includes(action);
+ const mutatesClass=['share','unshare','lecture','draw','lesson','analyze','preview','retest','selectClass'].includes(action);
  if(mutatesClass&&classroom?.choose){
    return {answer:'请选择这次的教学班。',choices:classroom.matches.map(c=>({name:c.name,id:c.id})),retry:input.message};
  }
@@ -168,7 +168,7 @@ async function process(ctx,t,a,input){
      result.link=guidance('学情',t,a)[1];
    }
  }
- let lessonTopic,lecture;
+ let lessonTopic,lecture,sharing;
  if(action==='lecture'){
    ctx.rate(ctx.req,'mike-lecture',16,user.id);
    const filter=lectureFilter(text);
@@ -209,7 +209,25 @@ async function process(ctx,t,a,input){
      result.link=guidance(/订正|批阅/.test(text)?text:'学情',t,a)[1];
    }else result.answer='没有匹配的作业，先准备通用教案。';
  }
- if(action==='gradeRule'){
+ if(action==='share'||action==='unshare'){
+   assert(chosen&&rights.publish,'请先选择已获授权的教学班',403);
+   const prior=action==='unshare'?t.shared:null;
+   if(action==='unshare')assert(prior&&!prior.withdrawn,'没有可撤回的开放记录');
+   const materialId=prior?.materialId||t.materialId;
+   const stored=await attachment(ctx,{materialId});assert(stored,'请先从我的资料选择要开放的文件');
+   const target=prior?.topic||input.topic||topic;
+   assert(typeof target==='string'&&/^\d+\.\d+$/.test(target),'请注明已开放单元的 Topic，例如“资料开放到 2.3”');
+   const unitId=chosen&&t.course+'-unit-'+target.split('.')[0],unit=await db.get(unitId);
+   assert(unit&&!unit.archived&&ctx.canTeach(unit,user),'当前课程未授权',403);
+   const meta=await tutorMaterials({db,user,unit,classes:[chosen],topic:target});
+   if(!prior)assert(meta.classes.length,'请先向该班开放对应单元，然后再开放答疑资料。',403);
+   const pages=stored.pages.filter(p=>p.text&&(!input.pages||input.pages.includes(p.n))).map(p=>p.n);
+   assert(pages.length,'请至少选择一页正文');
+   const label=(prior?'撤回':'开放')+'「'+stored.name+'」 · '+chosen.name+' · Topic '+target;
+   t.pending=pending(action,{label,materialId,unitId,topic:target,pages,prior,unitVersion:unit.version||1},rights.revision);
+   result.answer=prior?'撤回将停止后续答疑引用，已读内容无法收回。':'确认后本班学生可以在答疑中引用所选 '+pages.length+' 页正文。原文件、隐藏页和已排除内容不开放。';
+   result.material={...stored,pages:stored.pages.filter(p=>pages.includes(p.n))};
+ }else if(action==='gradeRule'){
    const report=await gradeAssistant({...ctx,route:['grade-assistant','sample'],method:'POST',body:async()=>({rule:input.rule})});
    t.gradeRule=report.rule;const status=await gradeAssistant({...ctx,route:['grade-assistant','list'],method:'POST',body:async()=>({})});
    Object.assign(result,{answer:'已保存个人试算条件，未启用学校登记。',grades:{jobs:[],report,enabled:status.enabled,connected:status.connected,pilot:status.pilot},link:gradeLink});
@@ -262,7 +280,8 @@ async function process(ctx,t,a,input){
    if(confirmation==='publish'){
      scope=await audience(ctx,t,a,previous.options);
      assert(scope.fingerprint===previous.fingerprint,'班籍或试卷已变化，请重新预览',409);
-   }else if(confirmation==='schedule')plan=previous.plan;
+   }else if(['share','unshare'].includes(confirmation))sharing=previous;
+   else if(confirmation==='schedule')plan=previous.plan;
    else if(confirmation==='issue')issue=previous.issue;
    else assert(confirmation==='withdraw','确认无效',409);
  }else if(action==='issue'){
@@ -315,6 +334,15 @@ async function process(ctx,t,a,input){
    await checkTool(db,user,'draft',c,rights.revision);
    const live=await ownedPaper(ctx,t.assignmentId,c);
    assert(stamp(live)===stamp(a),conflict,409);
+   if(sharing){
+     await checkTool(db,user,'publish',c,rights.revision);
+     const {materialId,topic,pages,prior,unitId,unitVersion}=sharing;
+     const unit=await db.get(unitId,c),stored=await db.get(materialId,c);
+     assert(chosen&&unit&&!unit.archived&&ctx.canTeach(unit,user)&&(unit.version||1)===unitVersion,'资料或授课范围已改变',409);
+     const record=await shareTeachingText({db,user,unit,classes:[chosen],topic,stored,pages,prior},c);
+     t.shared=prior?{...prior,withdrawn:true}:{...record,name:stored.name,materialId,topic,className:chosen.name};
+     result.answer=(prior?'已撤回答疑资料。':'已向'+chosen.name+'开放 Topic '+topic+' 的答疑正文，未开放原文件。');
+   }
    if(lecture){
      t.lecture=await saveLectures(ctx,lecture.batches,lecture.filter,c);
      const r=t.lecture.receipts[0];
@@ -368,7 +396,7 @@ async function process(ctx,t,a,input){
    t.version++;t.updated=now();t.request=input.request;t.last=result.answer;
    const final=await ownedPaper(ctx,t.assignmentId,c);t.stamp=stamp(final);t.signatures=signatures(final);
    await db.put(t.type,t,c);await db.audit(user.id,'mike_'+(confirmation||action),t.task,c);
- },scope||lecture||confirmation==='withdraw'?undefined:t.id);
+ },scope||lecture||sharing||confirmation==='withdraw'?undefined:t.id);
  const saved=await load(ctx,t.task);
  return {...result,task:view(saved,await ownedPaper(ctx,saved.assignmentId))};
 }
