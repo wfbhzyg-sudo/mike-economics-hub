@@ -1062,7 +1062,7 @@ export function createAnswerWorkspace({
 
     stemPane.innerHTML = screen.paper;
     stemToolbar.querySelector('.mcq-exam-note')?.remove();
-    stemToolbar.querySelectorAll('.question-menu-toggle').forEach((el) => el.remove());
+    stemToolbar.querySelectorAll('.question-menu-toggle, .mcq-figure-toggle').forEach((el) => el.remove());
 
     let setScale, marker;
     const customCleanup = mountCustomStem
@@ -1095,7 +1095,11 @@ export function createAnswerWorkspace({
         toggle.className = 'mcq-figure-toggle';
         toggle.setAttribute('aria-expanded', 'true');
         toggle.textContent = '收起题图';
-        paperEl.before(toggle);
+        if (document.body.dataset.phoneShell === 'student' && qType === 'choice') {
+          headingEl.after(toggle);
+        } else {
+          paperEl.before(toggle);
+        }
         toggle.onclick = () => {
           const collapsed = paperEl.classList.toggle('mcq-figure-collapsed');
           toggle.setAttribute('aria-expanded', String(!collapsed));

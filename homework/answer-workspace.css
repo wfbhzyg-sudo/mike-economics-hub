@@ -1473,3 +1473,28 @@ html body[data-uw-mode="exam"] dialog.sp-dialog.sp-proctor-dialog[open] {
 html body[data-uw-mode="exam"] .sp-proctor-dialog > .sp-submit-body {padding:16px 18px 12px}
 html body[data-uw-mode="exam"] .sp-proctor-dialog > footer {padding:4px 18px 18px}
 html body[data-uw-mode="exam"] .sp-proctor-dialog > footer button {width:100%;min-height:44px}
+
+/* Keep the image toggle in the existing tools row on phones. */
+html[data-ui-mode=phone] body[data-phone-shell=student] .uw-stem-toolbar:has(> .mcq-figure-toggle) {
+  --stem-button-width:clamp(66px,20vw,86px);
+  --stem-button-padding:2px;
+  column-gap:4px!important;
+  flex-wrap:wrap;
+}
+html[data-ui-mode=phone] body[data-phone-shell=student] .uw-stem-toolbar > .mcq-figure-toggle {
+  flex:none;align-self:center;font-size:12px!important;padding-inline:5px!important;
+}
+html[data-ui-mode=phone] .uw-stem-toolbar:has(> .mcq-figure-toggle) .uw-request-long {display:none}
+html[data-ui-mode=phone] .uw-stem-toolbar:has(> .mcq-figure-toggle) .uw-request-compact {display:inline}
+html[data-ui-mode=phone] .uw-stage:has(.uw-stem-toolbar > .mcq-figure-toggle[aria-expanded=false]) > .uw-answer-pane {
+  max-height:none;flex:1 1 auto;
+}
+html[data-ui-mode=phone] .uw-stem-toolbar:has(> .mcq-figure-toggle[aria-expanded=false]) + .uw-stem-pane {display:none}
+html[data-ui-mode=phone] .uw-stage[data-mobile-layout=stack].has-mobile-figure :is(.mcq-letters,.mcq-paper) {
+  background-image:linear-gradient(white,transparent),linear-gradient(transparent,white),
+    linear-gradient(#19395124,transparent),linear-gradient(transparent,#19395124);
+  background-position:top,bottom,top,bottom;
+  background-size:100% 20px,100% 20px,100% 7px,100% 7px;
+  background-repeat:no-repeat;
+  background-attachment:local,local,scroll,scroll;
+}

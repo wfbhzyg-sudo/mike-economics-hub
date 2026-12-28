@@ -140,6 +140,9 @@ export async function mockTaskPage(ctx,id){
       return entry.request;
     }
     const scope=async()=>{
+      // Keep the selected class and subject legible in a narrow two-column row.
+      form.toggleAttribute('data-long-scope', [f.classId, f.course].some(field =>
+        (field.selectedOptions[0]?.textContent || '').replace(/[^\x00-\x7f]/g,'xx').length > 13));
       const generation=++request;
       ready=false;topics.replaceChildren();extra.replaceChildren();msg.textContent='正在读取班级范围…';
       try{

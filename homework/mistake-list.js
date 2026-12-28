@@ -188,6 +188,8 @@ export async function mountMistakeList(ctx,{data,assignmentId,questionId,request
     $('[data-focus-copy]').textContent=state.user.correctionSubmissionsPaused?correctionPauseMessage:
       due?'间隔巩固抽查 · 有已过关的错题可复盘':name+' · '+(pendingRows.length?pendingRows.length+' 题待订正'+(returned?'（含 '+returned+' 题退回待改）':''):'暂无待订正题目');
     const compact=$('[data-focus-copy]');
+    compact.toggleAttribute('data-repeat-count', !!pendingRows.length && !returned && !due &&
+      !state.user.correctionSubmissionsPaused && selectedTopic==='all' && status==='todo');
     compact.dataset.short=pendingRows.length+' 题待订正'+(returned?' · '+returned+' 题退回':'');
     if(!pendingRows.length||state.user.correctionSubmissionsPaused)delete compact.dataset.short;
     startTopic.hidden=!needsRefresh&&(!pendingRows.length||state.user.correctionSubmissionsPaused);
