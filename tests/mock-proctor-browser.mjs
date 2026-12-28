@@ -337,6 +337,22 @@ async function runBrowserFlow({engineName, browserType, launchOptions, viewport,
     assert.ok(surface.scrollWidth <= surface.innerWidth + 1, `overflow ${surface.scrollWidth} > ${surface.innerWidth}`);
     assert.ok(surface.mainContentRatio >= 0.8, `content ratio ${surface.mainContentRatio} < 0.8`);
 
+    // Simulate a lagging cross-device signal, with the real paper still active.
+    // When the confirmation GET returns it must not replace the answer UI or
+    // ask for another policy snapshot (an unbounded read loop in the old UI).
+    const beforeCheck=await page.locator('[data-choice="A"]').elementHandle();
+    const attemptURL=origin+'/api/homework/self-practice/attempts/'+encodeURIComponent(attemptId);
+    const verified=page.waitForResponse(r=>r.url()===attemptURL&&r.request().method()==='GET');
+    await page.evaluate(()=>{
+      const monitor=window.mikeExam;
+      window.mikeExam={...monitor,scopes:[]};
+      try{window.dispatchEvent(new Event('mike:exam-policy'));}
+      finally{window.mikeExam=monitor;}
+    });
+    await (await verified).finished();
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.ok(await beforeCheck.evaluate(el=>el.isConnected),'stale policy replaced the active paper');
+
     // Check palette dialog has NO PDF download button during active exam
     await page.locator('[data-palette]').click();
     await page.locator('dialog.mcq-palette-dialog[open]').waitFor();

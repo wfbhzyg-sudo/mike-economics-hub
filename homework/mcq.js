@@ -8,7 +8,7 @@ import {mergeDraft,compareDraft,attachments,attemptDrafts} from './attempt-sync.
 import {paperDownload} from './paper-download.js';
 import {readingPositions} from './reading-positions.js';
 import {returnToSource} from './student-navigation.js';
-import {mountLessonLinks} from './lesson-panel.js';
+import {mountLessonLinks} from './lesson-links.js';
 import {studyControls} from './study-workflow.js';
 import {classKey,assignmentCourse} from './course-scope.js';
 import {attemptClock} from './mcq-session.js';

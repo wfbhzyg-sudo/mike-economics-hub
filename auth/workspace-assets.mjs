@@ -16,6 +16,7 @@ export function workspaceFileResolver(root){
 }
 
 export const workspaceAssets = [
+  'homework/lesson-links.js',
   'homework/learning-score-editors.js',
   'homework/answer-controls.js',
   'homework/assignment-files.js',
