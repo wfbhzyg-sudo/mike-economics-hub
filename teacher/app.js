@@ -572,12 +572,17 @@ async function render(){
  const enteringBank=key==='bank'&&!part&&!state.lastHash?.startsWith('#bank');
  if(enteringBank||(readingPage&&location.hash!==state.lastHash))$('#teacher-content').scrollTop=0;
  if(key!=='guide'||part){state.firstAttention=null;state.firstGuideOverview=null;}
+ if(key==='lecture'&&part==='list'){
+   const cls=state.meta.classes.find(c=>classKey(c.id)===third&&!c.archived);
+   if(!cls)throw Error('请核对讲评班级和任教权限');
+   syncGuideClass(cls.id);
+ }
  controls(key);
  const taskList=key==='work'&&['assignments','reviews'].includes(part||'assignments')&&(!third||third==='class')?(part||'assignments'):'';
  const sharedTitle=taskList==='assignments'?'作业管理':taskList==='reviews'?'作业批阅':'';
  document.body.dataset.teacherList=taskList||(['analytics','classes'].includes(key)?key:'');
  const phoneList=!!taskList || (['classes','library','bank','books'].includes(key) && !part) || (key==='analytics' && !third) || (key==='work' && part==='reviews' && third==='published');
- const deep = key==='work' && !['assignments','reviews',''].includes(part) || ['student','question'].includes(key) || key==='guide' && !!part || key==='bank' && !!part || key==='lecture' && !!part;
+ const deep = key==='work' && !['assignments','reviews',''].includes(part) || ['student','question'].includes(key) || key==='guide' && !!part || key==='bank' && !!part || key==='lecture' && !!part && part!=='list';
  document.body.toggleAttribute('data-compact-detail',deep);
  document.body.toggleAttribute('data-phone-list',phoneList || !deep);
  $('.compact-class-action')?.remove();
@@ -597,7 +602,7 @@ async function render(){
  mobileAction.href=shortcut.dataset.mobileAction==='已出分'?'#work/reviews/published':'#work/new';
  mobileAction.hidden=!shortcut.dataset.mobileAction;
  $('#teacher-name').dataset.initial=Array.from(state.user.name||'师')[0];
- document.body.toggleAttribute('data-phone-class',phoneList || (key==='guide' && !part) || key==='mock-stats' || key==='games' || key==='corrections'&&third==='guide');
+ document.body.toggleAttribute('data-phone-class',phoneList || key==='lecture'&&(!part||part==='list') || (key==='guide' && !part) || key==='mock-stats' || key==='games' || key==='corrections'&&third==='guide');
  if(third==='class'||third==='guide')reviewScope(fourth);
  const actions=$('#teacher-list-actions');
  actions.hidden=!taskList;
@@ -632,7 +637,7 @@ async function render(){
    }else if(key==='guide'){
    await showGuide({main,state,hw,api,h,icon,fromToday,todos:state.todos,onSelectClass:syncGuideClass});
  }else if(key==='lecture'){
-   const {showLectures}=await import('./lecture-desk.js');if(state.version===version)await showLectures({main,state,hw,toast,mode:part,origin:third,prepareOriginalPDF});
+   const {showLectures}=await import('./lecture-desk.js');if(state.version===version)await showLectures({main,state,hw,toast,mode:part,origin:third,targetList:part==='list'?fourth:'',prepareOriginalPDF});
  }else if(key==='library')await work(location.hash.slice(1)||'library');else if(key==='bank')await openBank(part,third);else if(key==='corrections'){
    const entry=location.hash.slice(1).split('/').slice(4,6).map(decodeURIComponent);
    const exact=entry.length===2 && fourth && ['student','work'].includes(part);

@@ -81,6 +81,7 @@ async function media(m,key,preview=false,owner=panel){
  if(!preview&&m.id!==shown){release();shown=m.id}
  if(!preview&&warm?.id===m.id){items=warm.images;warm=null}
  const images=preview?new Map():items;
+ if(m.lesson)return '<section class="lesson-frame"><h2>'+h(m.lesson.title)+'</h2><p>'+h(m.lesson.slide)+'</p></section>';
  if(m.interactive)return '<div class="deck-slot" data-topic="'+h(m.topic)+'"></div>';
  if(preview)owner.addEventListener('close',()=>{for(const v of images.values())v.then(x=>URL.revokeObjectURL(x)).catch(()=>{})},{once:true});
  const count=m.slide?1:m.question?.parts||0;
@@ -330,6 +331,7 @@ function refInfo(r){
    const {cursor,rows}=room.reviewOrder;
    return {n:cursor+1,total:rows.length,tag:'讲评 '+(cursor+1)+' / '+rows.length}
  }
+ if(room.content?.lesson)return {n:r.page,total:room.content.pages,tag:'教案 '+r.page+' / '+room.content.pages};
  if(r.kind==='slide'){const d=info.decks.find(x=>x.ref===r.file);return {n:r.page,total:d?.pages||r.page,tag:'第 '+r.page+' / '+(d?.pages||r.page)+' 页'}}
  if(r.kind==='work'){const w=info.works.find(x=>x.id===r.document);return {n:r.index+1,total:w?.count||r.index+1,tag:'第 '+(r.index+1)+' / '+(w?.count||r.index+1)+' 题'}}
  if(r.kind==='queue'){const n=info.queue.findIndex(x=>x.key===r.key)+1;return {n,total:info.queue.length,tag:n?'题单 '+n+' / '+info.queue.length:'讲评题单'}}
@@ -1036,6 +1038,10 @@ async function action(a){
      const form='<form id="seek" class="page-seek"><label>第 <input aria-label="前往页码" type="number" inputmode="numeric" required min="1" max="'+total+'" value="'+n+'"> / '+total+' 页</label><button class="primary">前往</button></form>';
      dialog(m.caption||'选择页面',form+'<div class="page-grid" aria-label="页面缩略图"><p class="page-load" role="status">正在加载缩略图…</p></div>','page-picker');
      const grid=panel.querySelector('.page-grid');
+     if(m.lesson){
+       grid.innerHTML=Array.from({length:total},(_,i)=>btn('seek:'+String(i+1),'第 '+(i+1)+' 页','Presentation','',n===i+1)).join('');
+       return;
+     }
      const picker=await import('./page-picker.js').catch(()=>null);
      if(!picker){
        grid.querySelector('.page-load').textContent='缩略图暂时无法加载，请输入页码跳转。';
