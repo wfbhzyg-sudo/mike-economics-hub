@@ -55,6 +55,16 @@ for(const engine of ['chromium','webkit']){
     await p.waitForTimeout(300);
     const publish=await rect(form+' > button');
     assert(publish.y+publish.height<=768&&publish.height>=44,JSON.stringify(publish));
+    // The class selection sets data-long-scope for real, longer course names.
+    await el(form+' select[name=classId]').evaluate(e=>{
+      e.selectedOptions[0].textContent='AP 微观经济学 · 第一学期强化班';
+      e.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    await el(form+'[data-long-scope]').waitFor();
+    const longPublish=await rect(form+' > button');
+    assert(longPublish.y+longPublish.height<=768,JSON.stringify(longPublish));
+    const classBox=await rect(form+' select[name=classId]');
+    assert(classBox.width>320&&classBox.y===(await rect(form+' input[name=title]')).y);
     await touch(form+' [value=custom]');
     await touch(form+' [data-topic]');
     assert(await el(form+' [data-topic]').isChecked());

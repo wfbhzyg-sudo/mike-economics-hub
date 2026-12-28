@@ -987,6 +987,11 @@ html[data-ui-mode=phone] #homework-main [data-mock-form] > label > :is(input,sel
     grid-template-columns:minmax(0,1.4fr) minmax(340px,1fr);grid-template-rows:auto;grid-template-areas:none;
   }
   html[data-ui-mode=tablet] #workspace :is(.guide-classes-panel,.guide-spotlight) {grid-area:auto;order:0}
+  /* Wide tablets can show a long class and the publication action together. */
+  html[data-ui-mode=tablet] #homework-main [data-mock-form][data-long-scope] > label:has([name=title]) {grid-column:span 3}
+  html[data-ui-mode=tablet] #homework-main [data-mock-form][data-long-scope] > label:has([name=classId]) {grid-column:span 5}
+  html[data-ui-mode=tablet] #homework-main [data-mock-form][data-long-scope] > label:has([name=course]) {grid-column:span 4}
+  html[data-ui-mode=tablet] #homework-main [data-mock-form] > label > select:is([name=mode],[name=level],[name=count]) {height:44px}
   html[data-ui-mode=tablet] #homework-main [data-mock-form] > label:has(:is([name=mode],[name=level],[name=calculatorPolicy],[name=count])) {grid-column:span 3}
 }
 @media screen and (min-width:990px) {
