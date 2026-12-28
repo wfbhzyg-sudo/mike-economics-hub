@@ -257,6 +257,15 @@ authorizeFile, availableClasses, availableStudents, body, correctionReview, db, 
           initialFeedback={submissionId:s.id,question:id,data};
         }
       }
+      // Only omit immutable fields after the normal submission and class checks.
+      // No result cache: grades, pending requests, answers and pins are always fresh.
+      if(focused&&s.rubricSnapshot?.some(q=>q.type==='short')){
+        const reviewTemplate=hash(JSON.stringify([user.id,s.assignmentId,s.version,s.rubricSnapshot]));
+        const templateHit=url.searchParams.get('template')===reviewTemplate;
+        if(templateHit)delete detail.rubricSnapshot;
+        return respond({reviewTemplate,templateHit,initialFeedback,queue,submission:{...detail,responses:s.responses||{},
+          ...(!templateHit?{assignment:publicAssignment(await db.get(s.assignmentId))}:{})}});
+      }
       return respond({...(initialFeedback?{initialFeedback}:{}),...(queue ? {queue} : {}),submission:{...detail,...(receiptRetry!==undefined?{canRetryZero:receiptRetry}:{}),...(historyQuestions?{historyQuestions}:{}),...(correctionSummary?{correctionSummary,correctionRows:correctionRowsForReceipt}:{}),responses:s.responses||{},assignment:publicAssignment(receiptAssignment??await db.get(s.assignmentId))}});
     }
     teacher();
