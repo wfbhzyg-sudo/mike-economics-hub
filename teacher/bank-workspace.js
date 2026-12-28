@@ -698,7 +698,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
      build.disabled=true;
      try{
        const {openPaperBuilder}=await import('./paper-builder.js');
-       if(build.isConnected)openPaperBuilder({catalog,csrf:state.csrf,initial:bankState,trigger:build,loadQuestions,
+       if(build.isConnected)openPaperBuilder({catalog,hw,owner:state.user.id,csrf:state.csrf,initial:bankState,trigger:build,loadQuestions,
          loadPool:async({course,topics,includePending,unitFrq})=>{
           const query=new URLSearchParams({course,pending:includePending?'1':'0',fallback:unitFrq?'1':'0'});
           for(const topic of topics)query.append('topic',topic);
@@ -707,6 +707,9 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
          arrange:(items,title)=>openBankPublish({items,title,keepCart:true})});
      }catch{toast('无法打开组卷，请重试');}finally{build.disabled=false;}
    };
+   if(location.hash==='#bank/ai'){
+     history.replaceState(history.state,'','#bank');build.dataset.assistant='1';build.click();
+   }
    let preparing=false;
    async function publishSelected(){
     if(preparing||bankState.picking)return;

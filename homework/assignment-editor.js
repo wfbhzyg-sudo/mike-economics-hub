@@ -71,7 +71,7 @@ export function createAssignmentEditor({state, main, api, post, put, metadata, h
           ${audiencePicker(state.classes,a,h)}
           <div class="editor-policy">${categoryField(categoryOf(a).id)}${scoreModeField(a.scoreMode)}${calculatorPolicyField(a)}<label class="check"><input name="allowLate" type="checkbox" ${a.allowLate?'checked':''}>允许补交</label><label class="check"><input name="allowResubmit" type="checkbox" ${a.allowResubmit?'checked':''}>允许重交</label>${field('时长（分钟，选填）','durationMinutes',a.timeLimitMinutes||'','number','min="1" max="180"')}</div>
         </section><section class="draft-question-editor" aria-label="草稿题单"></section>
-        </div><div class="editor-footer"><p class="form-error" role="alert"></p><span id="library-draft-status" role="status"></span><button type="submit" name="save" class="secondary">保存草稿</button><button type="submit" name="publish" class="primary">发布作业</button></div></form></section>`;
+        </div><div class="editor-footer"><p class="form-error" role="alert"></p><span id="library-draft-status" role="status"></span><button type="submit" name="save" class="secondary">保存草稿</button>${a.aiCanPublish===false?'<span>仅可保存 AI 草稿</span>':'<button type="submit" name="publish" class="primary">发布作业</button>'}</div></form></section>`;
       const form=$('#library-draft'),status=form.querySelector('#library-draft-status');arrangeAssignmentFields(form);
       const schedule=bindWeekly(form,weekly,a);
       const tools=document.createElement('span');tools.className='saved-controls';
@@ -86,7 +86,7 @@ export function createAssignmentEditor({state, main, api, post, put, metadata, h
       let revision=a.editRevision||0;
       form.onsubmit=e=>{
         e.preventDefault();
-        if(!processing)saveDraft(e.submitter?.name==='publish');
+        if(!processing)saveDraft(a.aiCanPublish!==false&&e.submitter?.name==='publish');
       };
       let processing=false;
       async function saveDraft(publishing){

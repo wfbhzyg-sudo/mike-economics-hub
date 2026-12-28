@@ -11,12 +11,12 @@ const skillLabel=k=>k==='unclassified'?'未标 Skill':'Skill '+k;
 const sorted=(a,b)=>a.localeCompare(b,'en',{numeric:true});
 const tally=(rows,field)=>rows.reduce((m,row)=>m.set(row[field],(m.get(row[field])||0)+1),new Map());
 
-export function openPaperBuilder({catalog,questions,loadPool,loadQuestions,initial,trigger,csrf,arrange}){
+export function openPaperBuilder({catalog,hw,owner,questions,loadPool,loadQuestions,initial,trigger,csrf,arrange}){
   const units=catalog.units.filter(u=>!u.archived&&unitCourse(u));
   const labels=libraryCourses(units),courses=[...labels.keys()];
   const dlg=document.createElement('dialog');dlg.className='tw-dialog paper-builder';
   dlg.setAttribute('aria-labelledby','builder-title');
-  dlg.innerHTML=`<header><h2 id="builder-title">一键组卷</h2><button type="button" class="tw-button tw-small" data-close>关闭</button></header>
+  dlg.innerHTML=`<header><h2 id="builder-title">一键组卷</h2><button type="button" class="tw-button tw-small" data-advisor hidden>AI 组卷</button><button type="button" class="tw-button tw-small" data-close>关闭</button></header>
     <form data-config><div class="pb-scroll"><div class="pb-settings">
     <label>学科<select name="course">${courses.map(c=>`<option value="${h(c)}">${h(labels.get(c))}</option>`).join('')}</select></label>
     <label>题型<select name="kind"><option value="choice">MCQ 选择题</option><option value="short">FRQ 简答题</option><option value="mixed">MCQ + FRQ</option></select></label>
@@ -154,5 +154,28 @@ export function openPaperBuilder({catalog,questions,loadPool,loadQuestions,initi
   const leave=()=>dlg.close();
   window.addEventListener('hashchange',leave,{once:true});
   dlg.onclose=()=>{window.removeEventListener('hashchange',leave);removeClosedDialog(dlg);if(trigger.isConnected)trigger.focus({preventScroll:true});};
-  document.body.append(dlg);dlg.showModal();return dlg;
+  document.body.append(dlg);dlg.showModal();
+  const toggle=$('[data-advisor]');
+  if(hw&&owner){
+    toggle.hidden=false;
+    let panel;
+    toggle.onclick=async()=>{
+      if(busy||toggle.disabled)return;
+      if(panel&&!panel.hidden){
+        panel.hidden=true;form.hidden=false;toggle.textContent='AI 组卷';return;
+      }
+      if(!panel){
+        toggle.disabled=true;
+        try{
+          const {advisor}=await import('./paper-advisor.js');
+          if(!dlg.open)return;
+          panel=advisor({dlg,hw,owner,units,labels,initial,loadQuestions,csrf});
+        }catch{ $('[data-error]').textContent='组卷助手暂时无法打开，请重试';return; }
+        finally{toggle.disabled=false}
+      }
+      preview.hidden=form.hidden=true;panel.hidden=false;toggle.textContent='手动组卷';
+    };
+    if(trigger.dataset.assistant){delete trigger.dataset.assistant;toggle.click()}
+  }
+  return dlg;
 }

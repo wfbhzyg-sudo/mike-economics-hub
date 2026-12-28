@@ -119,13 +119,13 @@ async function gradeRequest(route,body){
 }
 async function readAccess(){
  const teacher=$('grade-teacher').value,seq=++accessRequest;
- access=null;confirmAccess=false;
+ access=null;confirmAccess=false;$('paper-access').hidden=true;
  $('grade-toggle').hidden=$('grade-cancel').hidden=true;
  $('grade-state').textContent=teacher?'正在核对…':'';
  if(!teacher)return;
  try{
    const r=await gradeRequest('access',{teacher});if(seq!==accessRequest)return;
-   access={...r,teacher};
+   access={...r,teacher};showPaperAccess();
    $('grade-state').textContent=r.pilot?'原有试点正在运行，保留现有规则':r.blocked?'该账号或服务暂不开放':r.enabled?'已开通 · 仍须教师本人确认课程和规则':'仅可预览';
    $('grade-toggle').textContent=r.enabled?'撤销权限':'开通权限';
    $('grade-toggle').hidden=r.blocked;
@@ -136,16 +136,52 @@ $('grade-cancel').onclick=readAccess;
 $('grade-access').onsubmit=async e=>{
  e.preventDefault();
  const b=$('grade-toggle'),t=$('grade-teacher');
- if(b.disabled||!access||t.value!==access.teacher)return;
+ if(b.disabled||!access||t.value!==access.teacher||e.submitter!==b||b.hidden||t.disabled)return;
  if(!confirmAccess){
    confirmAccess=true;
    $('grade-state').textContent=access.name+' · '+access.username+(access.enabled?' 的后续登记将暂停，已登成绩不变。':' 将可为本人任教的课程设置学校登记。');
    b.textContent=access.enabled?'确认撤销':'确认开通';$('grade-cancel').hidden=false;return;
  }
- b.disabled=t.disabled=$('grade-cancel').disabled=true;
+ $('paper-set').disabled=b.disabled=t.disabled=$('grade-cancel').disabled=true;
  try{
    await gradeRequest('grant',{teacher:access.teacher,revision:access.revision,enabled:!access.enabled});
    await readAccess();
  }catch(err){await readAccess();$('grade-state').textContent=err.message+'。'+$('grade-state').textContent;}
- finally{b.disabled=t.disabled=$('grade-cancel').disabled=false;}
+ finally{$('paper-set').disabled=b.disabled=t.disabled=$('grade-cancel').disabled=false;}
+};
+
+function showPaperAccess(){
+ const r=access.tools;
+ $('paper-access').hidden=!r||r.blocked;
+ if(!r||r.blocked)return;
+ $('paper-level').value=r.level;
+ $('paper-until').value=r.until?r.until.slice(0,10):'';
+ resetToolConfirm();
+ $('paper-note').textContent=r.expired?'已到期，当前已关闭':r.revision?'已保存 · '+$('paper-level').selectedOptions[0].text:'默认仅生成私有草稿';
+}
+function resetToolConfirm(){
+ $('paper-note').textContent='更改权限会暂停现有定时任务，已存试卷保留。';
+ $('paper-set').textContent='修改权限';
+ $('paper-reset').hidden=true;
+}
+$('paper-level').oninput=$('paper-until').oninput=resetToolConfirm;
+$('paper-reset').onclick=showPaperAccess;
+$('paper-set').onclick=async()=>{
+ const teacher=$('grade-teacher'),level=$('paper-level'),date=$('paper-until'),note=$('paper-note');
+ if(!access||access.teacher!==teacher.value||teacher.disabled)return;
+ const until=date.value?date.value+'T16:00:00.000Z':'';
+ if(!date.validity.valid||(until&&!(Date.parse(until)>Date.now()))){note.textContent='请选择今天或之后的日期';return;}
+ if($('paper-reset').hidden){
+   note.textContent=access.name+' · '+access.username+' → '+level.selectedOptions[0].text+' · '+(date.value?'至 '+date.value+' 北京时间当日结束':'长期有效')+'。将暂停已有定时任务。';
+   $('paper-set').textContent='确认修改';$('paper-reset').hidden=false;return;
+ }
+ const controls=[teacher,date,level,$('paper-set'),$('paper-reset'),$('grade-toggle'),$('grade-cancel')];
+ controls.forEach(x=>x.disabled=true);
+ try{
+   const res=await fetch('/api/homework/teacher-tools/grant',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({teacher:teacher.value,level:level.value,until,revision:access.tools.revision})});
+   const data=await res.json();
+   if(!res.ok)throw Error(data.error||'请重新核对权限');
+   await readAccess();
+ }catch(e){await readAccess();note.textContent=e.message+'。'+note.textContent}
+ finally{controls.forEach(x=>x.disabled=false)}
 };

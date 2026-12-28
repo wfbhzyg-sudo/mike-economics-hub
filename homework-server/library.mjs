@@ -49,6 +49,9 @@ function broadcastBoard(wallKey, event='update'){
 }
 const plainClass = classKey;
 
+export function assembleAssignment({b,user,title,courseIds,courseLabel,courseClass,skillTopic,audience,timing,rubric,publishedAt,skillUnit,unitIds,chosen,primary}){
+ return {id:id(),type:'assignment',assessmentCategory:readAssessmentCategory(b.assessmentCategory),scoreMode:b.scoreMode==='bonus'?'bonus':'average',teacherId:user.id,title,...(courseIds.length===1?{courseId:courseIds[0],courseName:courseLabel,courseRevision:courseClass?.courseRevision,courseSkills:courseClass?.courseSkills}:{}),...(skillTopic?{libraryPackTopic:skillTopic}:{}),course:courseLabel,...audience,...timing,...assignmentTools(b),assessmentMode:b.assessmentMode==='exam'?'exam':'practice',format:rubric.some(q=>q.type==='short')?'mixed':'mcq',instructions:'阅读原题并作答。简答题可以手写、输入或上传照片。',questionFiles:[...new Set(rubric.flatMap(q=>q.questionImages))],answerFiles:[],answerText:'',rubric,draftRubric:structuredClone(rubric),published:false,status:'draft',version:0,allowLate:b.allowLate===true,allowResubmit:b.allowResubmit===true,gradingMode:b.gradingMode==='auto'?'auto':'manual',createdAt:publishedAt,libraryUnit:skillTopic?skillUnit:unitIds.length===1&&!chosen.some(q=>q.collection==='exam')?primary.id:null,librarySourceUnit:unitIds.length===1?primary.id:'mixed',libraryUnits:unitIds,libraryCollection:chosen.some(q=>q.collection==='exam')?'exam':'unit',libraryCourse:courseIds.length===1?courseIds[0]:'mixed',libraryVersion:unitIds.length===1?primary.version:null};
+}
 export function createLibrary({db,files,requireAssignment,decrypt,sendQuestionPaper}){
  const ownerKey=id=>String(id||'').replace(/^bookself:/,'');
  const sharedOwner=process.env.HOMEWORK_OWNER_UNIVERSAL_ID||process.env.HOMEWORK_OWNER_BOOKSELF_ID;
@@ -729,6 +732,11 @@ async function handle({req,res,route,method,user,json,availableClasses,available
    if(publish){
      assert(a.rubric?.length,'请至少保留一道题再发布');
      await validatePhaseOneSnapshot(db,c,a.rubric);
+     if(a.aiPaper){
+       const {checkPublication}=await import('./teacher-tools.mjs');
+       await checkPublication({a,db,user,c,classes,canTeach});
+       await validatePhaseOneSnapshot(db,c,a.rubric,{checkAll:true});
+     }
      a.libraryDraftPublished=true;return publishPaper(a,user,students,c);
    }
    a.libraryDraft=true;
@@ -835,7 +843,7 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  const rubric=chosen.map((q,i)=>bankDraftQuestion(q,unitMap.get(q.unitId),i,pointOverrides));
  await validatePhaseOneSnapshot(db,c,rubric,{checkAll:b.versions!==undefined});
  const publishedAt=now();
- const a={id:id(),type:'assignment',assessmentCategory:readAssessmentCategory(b.assessmentCategory),scoreMode:b.scoreMode==='bonus'?'bonus':'average',teacherId:user.id,title,...(courseIds.length===1?{courseId:courseIds[0],courseName:courseLabel,courseRevision:courseClass?.courseRevision,courseSkills:courseClass?.courseSkills}:{}),...(skillTopic?{libraryPackTopic:skillTopic}:{}),course:courseLabel,...audience,...timing,...assignmentTools(b),assessmentMode:b.assessmentMode==='exam'?'exam':'practice',format:rubric.some(q=>q.type==='short')?'mixed':'mcq',instructions:'阅读原题并作答。简答题可以手写、输入或上传照片。',questionFiles:[...new Set(rubric.flatMap(q=>q.questionImages))],answerFiles:[],answerText:'',rubric,draftRubric:structuredClone(rubric),published:false,status:'draft',version:0,allowLate:b.allowLate===true,allowResubmit:b.allowResubmit===true,gradingMode:b.gradingMode==='auto'?'auto':'manual',createdAt:publishedAt,libraryUnit:skillTopic?skillUnit:unitIds.length===1&&!chosen.some(q=>q.collection==='exam')?primary.id:null,librarySourceUnit:unitIds.length===1?primary.id:'mixed',libraryUnits:unitIds,libraryCollection:chosen.some(q=>q.collection==='exam')?'exam':'unit',libraryCourse:courseIds.length===1?courseIds[0]:'mixed',libraryVersion:unitIds.length===1?primary.version:null};
+ const a=assembleAssignment({b,user,title,courseIds,courseLabel,courseClass,skillTopic,audience,timing,rubric,publishedAt,skillUnit,unitIds,chosen,primary});
  saveSchedule(a,b);
  if(draft){
   a.libraryDraft=true;a.editRevision=0;
