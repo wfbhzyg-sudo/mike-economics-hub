@@ -17,7 +17,7 @@ for(const engine of ['chromium','webkit']){
     send(type,data){this.dispatchEvent(new MessageEvent(type,{data:JSON.stringify(data)}))}
    };
   });
-  let slow=false;const unblock=Promise.withResolvers();
+  let slow=false,block=false;const unblock=Promise.withResolvers();
   await p.route('**/*',async route=>{
    const path=new URL(route.request().url()).pathname;
    requests.push(path);
@@ -26,7 +26,7 @@ for(const engine of ['chromium','webkit']){
    if(path.endsWith('/position'))return route.fulfill({json:{profile:{student:true,equipped:0}}});
    if(path.endsWith('/exam-policy')){
     if(slow)await unblock.promise;
-    return route.fulfill({json:{student:true,scopes:[]}});
+    return route.fulfill({json:{student:true,scopes:block?[{course:'micro'}]:[]}});
    }
    return route.fulfill({json:{}});
   });
@@ -57,16 +57,38 @@ for(const engine of ['chromium','webkit']){
   await p.evaluate(()=>dispatchEvent(new Event('mike:signing-out')));
   assert.equal(await btn.isVisible(),false);
   assert(await p.evaluate(()=>window.channels.every(x=>x.closed)));
-  // The first event never arrives. The HTTP fallback must wait for
-  // explicit permission and attach the legacy live channel for changes.
+  // A slow snapshot falls back to the legacy stream. It sends an initial
+  // change: never expose an intermediate allow before that first check.
+  slow=false;
+  const reads=()=>requests.filter(x=>x.endsWith('/exam-policy')).length;
+  const before=reads();
   await p.reload();
   await p.waitForFunction(()=>window.channels.length===1);
   assert.equal(await btn.isVisible(),false);
   await p.waitForFunction(()=>window.channels.length===2);
   assert(await p.evaluate(()=>window.channels[0].closed&&window.channels[1].url.endsWith('/exam-events')));
+  assert.equal(reads(),before,'no preliminary unlock before legacy subscription');
+  assert.equal(await btn.isVisible(),false);
+  await send('change');
   await btn.waitFor();
+  assert.equal(reads(),before+1);
   await p.evaluate(()=>window.channels[0].send('policy',{student:true,scopes:[{}]}));
   assert.equal(await btn.isVisible(),true);
+  block=true;await send('change');
+  await p.waitForFunction(()=>window.mikeExam.scopes?.length===1);
+  assert.equal(await btn.isVisible(),false);
+  block=false;
+  assert.equal(reads(),before+2,'never discard a later invalidation');
+  // Neither channel sends data. A fresh HTTP response is still required.
+  await p.reload();
+  await p.waitForFunction(()=>window.channels.length===2);
+  await btn.waitFor();assert.equal(reads(),before+3);
+  // Both streams fail outright. Fall back once without a reconnect loop.
+  await p.reload();
+  await p.waitForFunction(()=>window.channels.length===1);
+  await p.evaluate(()=>{window.channels[0].onerror();window.channels[1].onerror();});
+  await btn.waitFor();assert.equal(reads(),before+4);
+  assert(await p.evaluate(()=>window.channels.length===2&&window.channels.every(x=>x.closed)));
   assert.deepEqual(errors,[]);
   console.log('PASS',engine,'first exam policy, late snapshot, BFCache, offline and sign-out');
  }finally{await b.close()}

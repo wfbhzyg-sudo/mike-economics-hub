@@ -1024,7 +1024,7 @@ function createExamMonitor(applyPolicy){
     emit(policy.scopes);
   }
   // A change during the first read wins over the in-flight response.
-  async function refresh(){
+  async function refresh(pollOnly=false){
     if(!active())return;
     const ticket=++version;
     request?.abort();
@@ -1036,8 +1036,9 @@ function createExamMonitor(applyPolicy){
       const policy=await res.json();
       if(ticket!==version||!active())return;
       accept(policy);
+      if(!policy.student&&stream)stop();
       if(policy.student&&!stream){
-        if(window.EventSource)listen(false);
+        if(window.EventSource&&!pollOnly)listen(false);
         else retry();
       }
     }catch{
@@ -1056,7 +1057,7 @@ function createExamMonitor(applyPolicy){
     // Bookself and Quest receive the initial decision on the subscribed
     // connection. A slow/unsupported stream falls back to an uncached read.
     if(snapshot){
-      timer=setTimeout(()=>{if(current()&&ticket===version){stop();void refresh();}},1200);
+      timer=setTimeout(()=>{if(current()&&ticket===version){stop();listen(false);}},1200);
       source.addEventListener('policy',event=>{
         if(!current()||ticket!==version)return;
         clearTimeout(timer);
@@ -1064,13 +1065,19 @@ function createExamMonitor(applyPolicy){
           const policy=JSON.parse(event.data);
           accept(policy);
           if(!policy.student)stop();
-        }catch{stop();emit(null);void refresh();}
+        }catch{stop();emit(null);listen(false);}
       },{once:true});
+    }else if(readerSite){
+      // exam-events sends a change immediately after subscribing. Let that
+      // event trigger the first read, so we never unlock and re-lock on it.
+      // A proxy might buffer both streams; don't wait indefinitely for it.
+      timer=setTimeout(()=>{if(current()&&ticket===version)void refresh();},600);
     }
     source.onerror=()=>{
       if(!current())return;
       stop();emit(null);
-      if(snapshot)void refresh();
+      if(snapshot)listen(false);
+      else if(readerSite)void refresh(true);
       else retry();
     };
   }
