@@ -1498,6 +1498,7 @@ function syncPreferences(){
   resize();
 }).catch(()=>{});
 }
+const needsExamPolicy=()=>Boolean(readerSite||profile?.student||document.querySelector('.sp-run')||document.documentElement.hasAttribute('data-exam-monitor'));
 function createExamMonitor(applyPolicy){
   let scopes=null,started=false,stream,timer,request,version=0,paused=false;
   const active=()=>!paused&&!document.hidden&&navigator.onLine&&!signingOut()&&!pageGone;
@@ -1550,8 +1551,8 @@ function createExamMonitor(applyPolicy){
       if(!current())return;
       clearTimeout(timer);emit(null);void refresh();
     });
-    // Bookself and Quest receive the initial decision on the subscribed
-    // connection. A slow/unsupported stream falls back to an uncached read.
+    // Subscribe before the first verdict. Reading first would briefly show the
+    // button before the legacy stream invalidates it on connection.
     if(snapshot){
       timer=setTimeout(()=>{if(current()&&ticket===version){stop();listen(false);}},1200);
       source.addEventListener('policy',event=>{
@@ -1563,7 +1564,7 @@ function createExamMonitor(applyPolicy){
           if(!policy.student)stop();
         }catch{stop();emit(null);listen(false);}
       },{once:true});
-    }else if(readerSite){
+    }else if(needsExamPolicy()){
       // exam-events sends a change immediately after subscribing. Let that
       // event trigger the first read, so we never unlock and re-lock on it.
       // A proxy might buffer both streams; don't wait indefinitely for it.
@@ -1573,14 +1574,14 @@ function createExamMonitor(applyPolicy){
       if(!current())return;
       stop();emit(null);
       if(snapshot)listen(false);
-      else if(readerSite)void refresh(true);
+      else if(needsExamPolicy())void refresh(true);
       else retry();
     };
   }
   function start(){
     if(!active())return;
     stop();
-    if(readerSite&&window.EventSource)listen(true);
+    if(needsExamPolicy()&&window.EventSource)listen(true);
     else void refresh();
   }
   function suspend(){
@@ -1612,6 +1613,7 @@ function createExamMonitor(applyPolicy){
 const policyStyle=document.createElement('style');
 policyStyle.textContent='html[data-mock-closed] #mike-companion,html[data-mock-closed] [data-open-student-mike]:not(.student-mike-slot):not(#student-account-menu *){display:none!important}';
 policyStyle.textContent+=`
+html[data-mike-floating] .paper-head .actions [data-open-teacher-mike],
 html[data-mike-floating] :is(.teacher-mike,.buddy[data-open-student-mike],.buddy[data-open-teacher-mike],.question-menu-mike),
 html[data-mike-floating] :is(#student-account-menu,#v3-extra) [data-open-student-mike]{display:none!important}
 `;
@@ -1629,7 +1631,7 @@ if(readerSite)policyStyle.textContent+=`
 document.head.append(policyStyle);
 // Keep the facade standalone so the Bookself and EconQuest origins can use it.
 window.mikeExam=createExamMonitor(scopes=>{
-  const blocked=scopes===null?Boolean(readerSite||profile?.student||document.querySelector('.sp-run')||document.documentElement.hasAttribute('data-exam-monitor')):scopes.length>0;
+  const blocked=scopes===null?needsExamPolicy():scopes.length>0;
   const wasBlocked=examBlocked;
   examBlocked=blocked;syncLauncher();
   if(blocked){cancelDrag();stopIdle(true);cancelSpeech();}

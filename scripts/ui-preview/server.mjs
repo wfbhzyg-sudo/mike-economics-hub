@@ -276,9 +276,10 @@ http.createServer(async(req,res)=>{
     const url=new URL(req.url,'http://127.0.0.1');
     const path=decodeURIComponent(url.pathname);
     // Closing this stream invalidates the simulated exam policy and hides the lesson.
-    if(req.method==='GET'&&path==='/api/homework/companion/exam-events'){
+    if(req.method==='GET'&&['/api/homework/companion/exam-events','/api/homework/companion/exam-watch'].includes(path)){
       res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store'});
-      res.write(': connected\n\n');
+      if(path.endsWith('/exam-watch'))res.write('event: policy\ndata: {"student":true,"scopes":[]}\n\n');
+      else res.write(': connected\n\n');
       return;
     }
     if(req.method==='GET'&&(path==='/api/homework/library/board/stream'||path.startsWith('/api/homework/question-discussion/')&&path.endsWith('/events')))return respond(200,'text/event-stream','retry: 60000\n\n');

@@ -152,6 +152,15 @@ function createTestServer() {
       return raw ? JSON.parse(raw) : {};
     };
 
+    if (path === '/api/homework/companion/exam-watch' || path === '/api/homework/companion/exam-policy') {
+      const scopes = [...attempts.values()].filter(a => a.mode === 'exam' && !a.submittedId)
+        .map(a => ({course: assignments.get(a.assignmentId).course, assignmentId: a.assignmentId}));
+      const policy = {student: true, scopes};
+      if (path.endsWith('/exam-policy')) return sendJson(policy);
+      res.writeHead(200, {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store'});
+      res.write('event: policy\ndata: ' + JSON.stringify(policy) + '\n\n');
+      return;
+    }
     if (path === '/api/homework/me') {
       return sendJson({
         user: {id: 'stu-unified', username: 'mike_stu', name: '周同学', role: 'student', classIds: ['c1'], unified: true},
