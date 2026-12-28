@@ -7,7 +7,7 @@ import {allowed,materialize,planFor,nextWeekday,interpret} from './paper-advisor
 import {classKey,singleClassCourse,namedCourse,courseLabel} from '../homework/course-scope.js';
 import {draftItemKey} from '../homework/library-draft.js';
 import {workList,evidence,publicEvidence} from './mike-evidence.mjs';
-import {intent,parseText,resolveClass,when,guidance,paperLink,gradeLink} from './mike-intent.mjs';
+import {commandText,intent,parseText,resolveClass,when,guidance,paperLink,gradeLink} from './mike-intent.mjs';
 import {cleanReference,pagesOf,prepare,timings} from './mike-lesson.mjs';
 import {stamp,draftView,ownedPaper,parseRule,selection,changeItems,applyChange,audience,publish} from './mike-paper.mjs';
 import {parseMaterial,shareTeachingText,tutorMaterials} from './tutor-materials.mjs';
@@ -90,6 +90,7 @@ async function restore(ctx,t,a,id,c){
  t.title=t.lesson?.title||prior?.title||'私人备课';
 }
 function schedule(text,input,t){
+ assert(!/(?:点|[:：])(?:半|[1-9]\d?|0[1-9])/.test(text),'每周计划暂时只支持整点，请注明整点时间');
  const day=input.day??'日一二三四五六天'.indexOf(text.match(/(?:每周|每星期)([一二三四五六日天])/)?.[1])%7;
  let hour=input.hour??Number(text.match(/(\d+)\s*(?:点|:00)/)?.[1]);
  if(/下午|晚上/.test(text)&&hour<12)hour+=12;
@@ -128,7 +129,7 @@ async function process(ctx,t,a,input){
  }
  if(action==='confirmText'){
    const label=t.pending?.preview?.className;
-   assert(label&&['确认发布','确认布置','确认发布到'+label,'确认发布给'+label].includes(text)&&input.token===t.pending?.token,'请核对当前确认卡中的班级和作业');
+   assert(label&&['确认发布','确认布置','确认发布到'+label,'确认发布给'+label].includes(commandText(text))&&input.token===t.pending?.token,'请核对当前确认卡中的班级和作业');
    action='confirm';
  }
  const result={answer:''};
@@ -267,10 +268,11 @@ async function process(ctx,t,a,input){
  }else if(action==='preview'){
    assert(rights.publish,'当前仅能保存私有草稿',403);
    assert(a&&chosen,'请先准备试卷并选择班级');
-   const options={dueAt:a.dueAt||null,opensAt:a.opensAt||null,timeLimitMinutes:minutes||a.timeLimitMinutes||0,...when(text),targeted:/全班/.test(text)?false:t.targeted||/错答|答错|这.*人/.test(text),exam:/考试|模考/.test(text)||a.assessmentMode==='exam',
+   const requested=when(text);
+   if(/截止/.test(text))assert(requested.dueAt,'请使用“明天 18:00 截止”，或在布置作业中选时间');
+   if(/今天|明天|后天|[今明][早晚]|(?:周|星期)[一二三四五六日天]/.test(text))assert(requested.dueAt||requested.opensAt,'请注明具体时间，例如明天 18:00 截止');
+   const options={dueAt:a.dueAt||null,opensAt:a.opensAt||null,timeLimitMinutes:minutes||a.timeLimitMinutes||0,...requested,targeted:/全班/.test(text)?false:t.targeted||/错答|答错|这.*人/.test(text),exam:/考试|模考/.test(text)||a.assessmentMode==='exam',
       ...input.options};
-   if(/截止/.test(text)&&!options.dueAt)assert(false,'请使用“明天 18:00 截止”，或在布置作业中选时间');
-   if(/截止|明天|后天|周[一二三四五六日]/.test(text)&&!options.dueAt&&!options.opensAt)assert(false,'请注明具体时间，例如明天 18:00 截止');
    const s=await audience(ctx,t,a,options);
    t.pending=pending('publish',{preview:s.preview,options,fingerprint:s.fingerprint,label:'确认发布到'+chosen.name},rights.revision);
    result.answer='请核对本次布置。确认前学生不可见。';

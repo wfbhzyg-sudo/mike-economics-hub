@@ -252,6 +252,7 @@ function fixture(url,role){
   if(path.startsWith('/api/homework/guide-reviews/'))return {className:demoClasses.find(c=>path.endsWith('/'+c.id))?.name,submissions:path.endsWith('/c1')?[{...reviewFixture,status:'needs_review',assignmentTitle:work.title}]:[]};
   if(path.startsWith('/api/homework/class-attention/')&&path.endsWith('/report'))return {items:[],summary:null};
   if(path.startsWith('/api/homework/class-attention/'))return {items:[],total:0,generatedAt:new Date().toISOString(),className:demoClasses[0].name,totalStudents:data.students.length,groups:{follow:[],teach:[],review:[]},topics:[],summary:{text:'本班整体提交稳定，建议优先讲评弹性与税负归宿相关错题。'}};
+  if(path==='/api/homework/sheet-scans'&&role==='teacher')return {layouts:[],batches:[],classes:classes().map(({id,name})=>({id:id.replace(/^bookself-class:/,''),name}))};
   if(path==='/api/homework/self-practice/tasks')return {tasks:[]};
   if(path==='/api/homework/self-practice/tasks/topics')return {topics:{micro:['2.1','2.2','2.3']}};
   if(path==='/api/homework/student-agenda')return {tasks:[{kind:'assignment',id:'demo-current',target:'mcq/demo-current',action:'继续作答',title:currentWork.title,course:'micro',dueAt:currentWork.dueAt,answered:0,total:2,rank:1}]};

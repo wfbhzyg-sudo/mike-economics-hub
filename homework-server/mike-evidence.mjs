@@ -1,3 +1,4 @@
+import {normalizedChoice} from './mcq-model.mjs';
 import {assert} from './validation.mjs';
 import {classKey} from '../homework/course-scope.js';
 import {audienceClasses} from '../homework/assignment-audience.js';
@@ -13,6 +14,18 @@ export async function workList({db,user},cls){
    [user.id,[classKey(cls),'bookself-class:'+classKey(cls)]]);
  return rows;
 }
+
+// Both analyses need the same answer metadata. Never fetch page images, text,
+// annotations or grading comments with a class's submissions.
+export const answerFields=`
+ data->'manualScoreEntry' AS "manualScoreEntry",
+ CASE WHEN jsonb_typeof(data->'rubricSnapshot')='array' THEN
+    (SELECT coalesce(json_agg(q),'[]'::json) FROM jsonb_to_recordset(nullif(data->'rubricSnapshot','null'))
+    AS q(id text,"libraryQuestionId" text,type text,"manualGradingRequired" boolean,"correctOptions" jsonb,answer text)
+    WHERE q.type='choice') END AS "rubricSnapshot",
+ json_build_object('absent',data#>'{publishedGrade,absent}','questions',
+  (SELECT json_agg(g) FROM jsonb_to_recordset(nullif(data#>'{publishedGrade,questions}','null'))
+    AS g(id text,"selectedOptions" jsonb) WHERE g."selectedOptions" IS NOT NULL)) AS "publishedGrade"`;
 // Only the first eligible answer for this edition counts. Blank, unmarked and
 // excused submissions are never inferred from the published total.
 export function aggregate(a,cls,roster,subs,reviews=[],filter=null){
@@ -25,16 +38,20 @@ export function aggregate(a,cls,roster,subs,reviews=[],filter=null){
    if(s.manualScoreEntry)continue;
    seen.add(s.studentId);
    if(s.status==='needs_review')pending.add(s.studentId);
-   const snap=new Map((s.rubricSnapshot||[]).map(q=>[q.id,q]));
+   const snap=new Map((s.rubricSnapshot||[]).map(q=>[String(q.id),q]));
+   if(s.rubricSnapshot&&snap.size!==s.rubricSnapshot.length)continue;
+   const marks=new Map((s.publishedGrade?.questions||[]).map(q=>[String(q.id),q.selectedOptions]));
    for(const row of items){
-     const q=snap.get(row.id)||a.rubric[row.n-1];
-     if(q.type!=='choice'||q.manualGradingRequired||q.libraryQuestionId!==a.rubric[row.n-1].libraryQuestionId)continue;
+     const current=a.rubric[row.n-1];
+     const q=s.rubricSnapshot?snap.get(String(row.id)):current;
+     if(current.type!=='choice'||current.manualGradingRequired||q?.type!=='choice'||q.manualGradingRequired||
+        q.libraryQuestionId!==current.libraryQuestionId)continue;
      const key=JSON.stringify([s.studentId,row.id]);
-     const mark=filter?s.publishedGrade?.questions?.find(g=>String(g.id)===String(q.id)):null;
-     const raw=s.choices?.[q.id]||mark?.selectedOptions||'';
-     const answer=String(raw).replace(/[,、\s/+|&]/g,'').split('').sort().join('');
-     const correct=q.correctOptions?.join('')||q.answer;
-     if(!/^[A-E]{1,2}$/.test(answer)||!/^[A-E]{1,2}$/.test(correct)||attempts.has(key))continue;
+     if(attempts.has(key))continue;
+     const raw=s.choices?.[q.id]||marks.get(String(q.id))||'';
+     const answer=normalizedChoice(current,String(raw).replace(/[,、\s/+|&]/g,''));
+     const correct=normalizedChoice(current,q.correctOptions?.join('')||q.answer);
+     if(!answer||!correct||current.choiceCount===2&&correct.length!==2)continue;
      attempts.set(key,true);
      const at=Date.parse(s.submittedAt||s.createdAt);
      if(filter&&!(at>=filter.since&&at<=filter.at))continue;
@@ -62,7 +79,7 @@ export async function evidence(ctx,cls,id){
  assert(a?.type==='assignment'&&a.teacherId===user.id&&a.published&&!a.deletedAt&&memberOf(a,cls),'请选择当前班级的已发布作业',403);
  const [students,{rows},reviews]=await Promise.all([ctx.availableStudents(),db.query(`SELECT id,data->>'studentId' AS "studentId",data->>'assignmentId' AS "assignmentId",data->>'status' status,
     data->'version' AS version,data->'choices' AS choices,data->>'submittedAt' AS "submittedAt",data->>'createdAt' AS "createdAt",
-    data->'manualScoreEntry' AS "manualScoreEntry",jsonb_build_object('absent',data#>'{publishedGrade,absent}') AS "publishedGrade"
+    ${answerFields}
     FROM ${db.table} WHERE kind='submission' AND data->>'assignmentId'=$1 AND data->>'status'<>'draft'`,[id]),db.find('correction-review',{assignmentId:id})]);
  const subs=rows;
  if(db.excludedStudentId&&a.recipients?.students)a.recipients.students=a.recipients.students.filter(p=>p.id!==db.excludedStudentId);
@@ -78,7 +95,8 @@ export async function evidence(ctx,cls,id){
  if(f){
    const q=a.rubric[f.n-1];
    data.question={text:q.prompt,images:q.questionImages,source:q.sourcePages,answer:q.answer};
-   data.distractor=Object.entries(f.distribution).filter(([v])=>v!==q.answer).sort((a,b)=>b[1]-a[1])[0];
+   const correct=normalizedChoice(q,q.correctOptions?.join('')||q.answer);
+   data.distractor=Object.entries(f.distribution).filter(([v])=>v!==correct).sort((a,b)=>b[1]-a[1])[0];
  }
  const fact=f?'第 '+f.n+' 题首答 '+f.right+' / '+f.total+' 正确（'+(100*f.right/f.total).toFixed(1)+'%），'+f.wrong.length+' 人答错。':'没有足够的可判分选择题首答，暂不判断错因。';
  data.summary=data.title+' · 已交 '+data.submitted+' / '+data.expected+'，未交 '+data.missing.length+'，待复核 '+data.pending+'。'+fact;

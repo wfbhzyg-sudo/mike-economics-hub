@@ -110,6 +110,11 @@ function createTestServer() {
       return raw ? JSON.parse(raw) : {};
     };
 
+    if (path === '/api/homework/companion/exam-watch' || path === '/api/homework/companion/exam-events') {
+      res.writeHead(200, {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store'});
+      res.write(path.endsWith('exam-watch') ? 'event: policy\ndata: {"student":true,"scopes":[]}\n\n' : ': ready\n\n');
+      return;
+    }
     if (path === '/api/homework/me') {
       return sendJson({
         user: {id: 'stu-frq', username: 'stu_frq', name: '林同学', role: 'student', classIds: ['c1'], unified: true},

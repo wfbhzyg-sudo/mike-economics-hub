@@ -55,8 +55,14 @@ export function officialScores({assignment: a, submissions, reviews, links}, con
     }
     if(config.scorePolicy && !['raw','proportional'].includes(config.scorePolicy))throw Error('学校计分规则无效');
     if(config.rule){
-      if(!Number.isFinite(recovered)||recovered<0||raw>maximum||q.some(x=>x.score>x.maxPoints)||
-        (a.dueAt&&!Number.isFinite(Date.parse(s.submittedAt)))||
+      // The same total can hide a duplicated question or a different paper.
+      // Compare by ID so a harmless reorder still works.
+      const expected=new Map(q.map(x=>[x.id,x.maxPoints]));
+      const matches=items=>new Set(items.map(x=>x.id)).size===q.length&&
+        items.every(x=>same(expected.get(x.id),x.maxPoints));
+      const due=a.accommodations?.find(x=>x.studentId===s.studentId)?.dueAt||a.dueAt;
+      if(!matches(rubric)||!matches(a.rubric)||!Number.isFinite(recovered)||recovered<0||raw>maximum||q.some(x=>x.score>x.maxPoints)||
+        (due&&(!Number.isFinite(Date.parse(due))||!Number.isFinite(Date.parse(s.submittedAt))))||
         (!config.rule.maximum&&!same(maximum,config.maximum))){
         held.push('实际交卷时间或计分依据待核');continue;
       }
