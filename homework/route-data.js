@@ -37,6 +37,43 @@ export function restoreLearningReferences(data) {
   return data;
 }
 
+// Route-local, single-use GET. Never prefetch a start, save, resume or submit.
+// Resolve failures immediately too: the route module can reject or be superseded
+// before its controller gets a chance to consume this promise.
+export function answerReader(api, route, id, questionId, current) {
+  const mock = route === 'self-practice' && id === 'attempt';
+  const key = mock ? questionId : route === 'mcq' ? id : '';
+  if (!key || !/^[a-zA-Z0-9_:-]+$/.test(key)) return api;
+  const path = mock ? 'self-practice/attempts/' + encodeURIComponent(key) : 'mcq/attempt/' + key;
+  async function read() {
+    try {
+      return await api(path, {timeoutMs: 10000});
+    } catch (error) {
+      if (!current() || !(error.retryable || [502,503,504].includes(error.status))) throw error;
+      await new Promise(resolve => setTimeout(resolve, 300));
+      if (!current()) throw error;
+      return api(path, {timeoutMs: 18000});
+    }
+  }
+  let pending = read().then(value => ({value, at: Date.now()}), error => ({error}));
+  return async (url, options) => {
+    if (!pending || url !== path || options !== undefined) return api(url, options);
+    const first = pending;
+    pending = null;
+    const {value, at, error} = await first;
+    if (error) throw error;
+    const age = Date.now() - at;
+    // Slow chunks can outlive a submission on another device. Get a fresh
+    // snapshot then. Otherwise include the module wait in the server clock.
+    if (age > 5000 && current()) return api(path);
+    const server = mock && Date.parse(value.attempt?.serverNow);
+    if (Number.isFinite(server) && age > 0) {
+      return {...value, attempt: {...value.attempt, serverNow: new Date(server + age).toISOString()}};
+    }
+    return value;
+  };
+}
+
 export async function teacherAssignmentCards(api) {
   const [{assignments},{classes}]=await Promise.all([api('assignments?view=cards'),api('classes')]);
   return {assignments,classes};
@@ -62,7 +99,13 @@ export async function requestWorkspaceJSON(url, options, csrf, onUnauthorized, f
     headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf, ...options.headers},
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
-  const value = await response.json();
+  // Gateways can send a non-JSON error page before the app sees the GET.
+  let value;
+  try { value = await response.json(); }
+  catch (error) {
+    if (![502,503,504].includes(response.status)) throw error;
+    throw Object.assign(Error(fallback), {status:response.status});
+  }
   if (response.ok) return value;
   if (response.status === 401) onUnauthorized();
   const error = Error(value.error || fallback);

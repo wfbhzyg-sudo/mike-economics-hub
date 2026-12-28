@@ -55,5 +55,25 @@ for(const file of result.outputFiles){
  await writeFile(file.path,file.contents);
 }
 await writeFile(new URL(path,root),bytes);
-await writeFile(page,html.replace(/<link rel="modulepreload" href="[^"]+"\s*\/?\s*>/g,'').replace(entry,'/'+path));
+// Hash routes are invisible to the server. Give the authenticated student
+// bootstrap just the missing static chunks for each answer screen. Dynamic
+// children (course diagrams, readers, exports) stay behind their own actions.
+const {outputs}=result.metafile;
+function staticGraph(start){
+ const seen=new Set([start]);
+ for(const file of seen)for(const dep of outputs[file].imports){
+  if(dep.kind==='import-statement'&&!dep.external)seen.add(dep.path);
+ }
+ return seen;
+}
+const shell=staticGraph(main);
+function hint(route,source){
+ const file=Object.keys(outputs).find(key=>outputs[key].entryPoint==='homework/'+source+'.js');
+ if(!file)throw Error('No answer route: '+source);
+ const parts=[...staticGraph(file)].filter(name=>!shell.has(name));
+ if(parts.some(name=>!/^homework\/part-[A-Z0-9]{8}\.js$/.test(name)))throw Error('Invalid answer hint');
+ return '<meta name="answer-'+route+'" content="'+parts.map(name=>'/'+name).join(' ')+'">';
+}
+const hints=hint('mock','self-practice')+hint('mcq','language-mcq');
+await writeFile(page,html.replace('<!--homework-identity-->',hints+'<!--homework-identity-->').replace(/<link rel="modulepreload" href="[^"]+"\s*\/?\s*>/g,'').replace(entry,'/'+path));
 console.log('Homework entry',path,bytes.length,'chunks',result.outputFiles.length-1);

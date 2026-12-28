@@ -2,7 +2,7 @@ import {flushDeskNotes} from './ink.js';
 import {createAnswerWorkspace,MAX_PROCTOR_SWITCHES} from './answer-workspace.js?v=guard-1220';
 import {mountPDFReader} from './pdf-reader.js';
 import {paperDownload} from './paper-download.js';
-import {mountLessonLinks} from './lesson-panel.js';
+import {mountLessonLinks} from './lesson-links.js';
 import {studyControls} from './study-workflow.js';
 import {assignmentCourse} from './course-scope.js';
 

@@ -125,4 +125,19 @@ test('packaged scripts share dependencies and keep the server catalogue native',
     assert.doesNotMatch(text,/\/homework\/(?:voice-correction|mistake-data)\.js/);
   }
   assert((student.match(/rel="modulepreload"/g)||[]).length<=21,'avoid fragmenting the startup graph');
+  const eager = new Set([...student.matchAll(/rel="modulepreload" href="([^"]+)"/g)].map(m=>m[1]));
+  for(const name of ['mock','mcq']){
+    const meta=student.match(new RegExp('<meta name="answer-'+name+'" content="([^"]+)"'));
+    assert(meta && meta.index<student.indexOf('<!--homework-identity-->'));
+    const urls=new Set(meta[1].split(' '));
+    for(const url of urls){
+      assert(!eager.has(url),'other screens should not preload answer chunks');
+      const text=await source(url.slice(1));
+      assert.doesNotMatch(text,/lesson-diagrams\.js|igcse-diagrams\.js|psych-diagrams\.js/);
+      for(const [,dep] of text.matchAll(/from["']\.\/(part-[A-Z0-9]{8}\.js)["']/g)){
+        const asset='/homework/'+dep;
+        assert(urls.has(asset)||eager.has(asset),'missing static answer dependency '+asset);
+      }
+    }
+  }
 });

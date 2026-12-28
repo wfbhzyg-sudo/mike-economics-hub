@@ -33,7 +33,7 @@ import {questionMarker} from './question-marker.js';
 import {viewMemory} from './view-memory.js';
 import {classKey as discussionClassKey, courseLabel, assignmentCourse} from './course-scope.js';
 import {readMistakes,submissionReceived} from './mistake-data.js';
-import {reviewRosterOrigin,loadWorkspaceData,workspaceCollections,teacherAssignmentCards,learningPath,restoreLearningReferences,requestWorkspaceJSON} from './route-data.js';
+import {reviewRosterOrigin,loadWorkspaceData,workspaceCollections,teacherAssignmentCards,learningPath,restoreLearningReferences,answerReader,requestWorkspaceJSON} from './route-data.js';
 import {prepareForm,validateForm} from './form-feedback.js';
 import {mountPDFReader} from "./pdf-reader.js";
 import {createWorkspaceUI} from "./workspace-ui.js?v=flow-1220";
@@ -141,9 +141,9 @@ window.addEventListener('mike:student-locked',({detail:{scopes,returnTo}})=>{
   };
   document.body.append(dialog);openWorkspaceDialog(dialog,returnTo);
 });
-async function api(path, options = {}) {
+async function api(path, {timeoutMs = 30000, ...options} = {}) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const value = await requestWorkspaceJSON("/api/homework/" + learningPath(path), {
       ...options, signal: options.signal || controller.signal,
@@ -669,7 +669,7 @@ async function submitPage(id) {
  const useDesk=!locked&&!a.offline&&writingQuestions.length>0&&writingQuestions.length===a.questions.length;
  const [{studyControls},{mountLessonLinks},,uploadWritingModule]=await Promise.all([
    import('./study-workflow.js'),
-   import('./lesson-panel.js'),
+   import('./lesson-links.js'),
    metadata([...a.questionFiles,...initialFiles]),
    useDesk?import('./upload-writing.js?v=guard-1220'):null
  ]);
@@ -981,7 +981,7 @@ async function resultPage(id,focusId,receipt) {
  if(focusId){const target=[...main.querySelectorAll('[data-review-id]')].find(row=>row.dataset.reviewId===String(focusId));if(target){target.open=true;requestAnimationFrame(()=>{if(target.isConnected)target.scrollIntoView({block:'nearest'})});}}
  if(state.justSubmitted===s.id)delete state.justSubmitted;
  if(g){
-  const [{studyControls},{mountLessonLinks}]=await Promise.all([import('./study-workflow.js'),import('./lesson-panel.js')]);
+  const [{studyControls},{mountLessonLinks}]=await Promise.all([import('./study-workflow.js'),import('./lesson-links.js')]);
   if(version!==state.routeVersion)return;
   const classes=(state.classes||[]).filter(c=>(a.classIds||[]).some(id=>discussionClassKey(id)===discussionClassKey(c.id)));
   const study=studyControls({api,toast,user:state.user,assignmentId:a.id,version:s.version||a.version,classes});
@@ -1390,6 +1390,9 @@ async function render(scroll = true, opening=null, lesson=null) {
   try {
     // Run the authorized inbox read alongside the lazy route module, never on books or history.
     const inbox=route==='mistakes'&&!teacher&&!id?readMistakes(state.user,api):undefined;
+    // An outgoing autosave is a read barrier, even on a rapid back/forward.
+    const readAttempt = embedded || teacher || state.studentExitSave ? api : answerReader(api, route, id, questionId,
+      () => version === state.routeVersion && state.user && navigator.onLine && !document.hidden);
     const [tools,routeData,mocks,initialMistakes]=await Promise.all([
       routeTools(route),refresh(rawRoute,version,opening),mockList,inbox
     ]);
@@ -1403,8 +1406,8 @@ async function render(scroll = true, opening=null, lesson=null) {
     }
     const workspace=makeWorkspace();
     const learning=tools?.createLearningUI?.({state,main,api,post,put,h,head,link,badge,date,click,formHandler,area,field,bindPreviews,fileMarkup,metadata,uploadWidget,toast,go,paperSurface,bindPaperSurface});
-    const mcqUI=tools?.createMCQUI?.({main,state,api,post,put,go,h,toast});
-    if(route === 'self-practice'){const spUI=tools.createSelfPracticeUI({main,state,api,post,put,go,h,toast});state.viewCleanup=()=>spUI.destroy();await spUI.render(id || 'create', questionId);}
+    const mcqUI=tools?.createMCQUI?.({main,state,api:readAttempt,post,put,go,h,toast});
+    if(route === 'self-practice'){const spUI=tools.createSelfPracticeUI({main,state,api:readAttempt,post,put,go,h,toast});state.viewCleanup=()=>spUI.destroy();await spUI.render(id || 'create', questionId);}
     else if(route==='mock-task')await mockTaskPage({main,state,api,post,go,h,toast,link,head},id);
     else if(route === 'library'||route==='assignment-packs')await tools.showLibrary({main,state,api,post,put,go,toast,picking:route==='assignment-packs',classCourse:embeddedContext.classCourse,lesson},id,questionId,libraryMode,libraryDetail);
     else if(route === "mcq-import")await mcqUI.imports(id);

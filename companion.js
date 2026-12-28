@@ -215,13 +215,26 @@ function renderOutfit(){
  paintOutfit(panel.querySelector('header'),'header');
  paintOutfit(drawer.querySelector('.mike-current-look'),'handbook');
 }
+// A closed mock has no visible avatar. Don't fetch Quest textures while
+// the paper loads. Policy, session, chat permissions and SSE stay live.
+let pendingOutfit=false;
+function paperInFront(){
+ return location.pathname.startsWith('/homework/') && /^#self-practice\/attempt\/[^/?]+/.test(location.hash);
+}
+function resumeOutfit(){
+ if(pendingOutfit&&!paperInFront())void refreshOutfit();
+}
+window.addEventListener('hashchange',resumeOutfit);
 async function refreshOutfit(){
  if(signingOut()||pageGone)return;
+ if(paperInFront()){pendingOutfit=true;return;}
+ pendingOutfit=false;
  const epoch=++outfitRequest;
  try{
   const r=await fetch('/api/quest/companion-outfit',{cache:'no-store',signal:boundedRead(reads.signal,8000)});
   const next=r.ok?(await r.json()).outfit:null;
   if(epoch!==outfitRequest)return;
+  if(paperInFront()){pendingOutfit=true;return;}
   const changed=savedOutfit?.revision!==next?.revision||savedOutfit===undefined;
   savedOutfit=next;
   if(next&&rigStyle.textContent!==next.css)rigStyle.textContent=next.css;

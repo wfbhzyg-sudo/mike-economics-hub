@@ -299,7 +299,8 @@ const server=http.createServer(async(req,res)=>{
      }
      tagValue=tag.value;
    }
-   const fingerprinted=/^homework\/(?:entry-[a-f0-9]{16}|part-[A-Z0-9]{8})\.js$/.test(relative);
+   const fingerprinted=/^homework\/(?:entry-[a-f0-9]{16}|part-[A-Z0-9]{8})\.js$/.test(relative)
+     || /^(?:homework|teacher)\/layout-[a-f0-9]{16}\.css$/.test(relative);
    res.setHeader('Cache-Control',fingerprinted?'private, max-age=31536000, immutable':u.searchParams.has('v')?'private, max-age=3600':'private, max-age=60');
    res.setHeader('ETag',tagValue);
    if(req.headers['if-none-match']?.split(',').some(t=>t.trim()===tagValue)){res.writeHead(304).end();return;}
@@ -322,7 +323,7 @@ const server=http.createServer(async(req,res)=>{
      const json=JSON.stringify(identity).replaceAll('<','\\u003c');
      // Place the tiny external bootstrap before styles. WebKit defers async scripts
      // behind pending stylesheets. Only the fetch starts here, its data never blocks parsing.
-     const start=identity.user.role==='student'?'<script fetchpriority="high" src="/homework/student-start.js?v=review-1220"></script>':'';
+     const start=identity.user.role==='student'?'<script fetchpriority="high" src="/homework/student-start.js?v=answer-1228"></script>':'';
      html=html.replace('<!--homework-identity-->',()=>'<script type="application/json" id="homework-identity">'+json+'</script>'+start);
    }
    if(signed.role==='student'){

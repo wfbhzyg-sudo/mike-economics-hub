@@ -9,7 +9,7 @@ import {flaggedBookmarks} from './student-actions.js';
 import {subjectInfo} from './subject-catalog.js';
 import {paperDownload} from './paper-download.js';
 import {readingPositions} from './reading-positions.js';
-import {mountLessonLinks} from './lesson-panel.js';
+import {mountLessonLinks} from './lesson-links.js';
 import {accuracyBadge} from './score-bands.js';
 import {topicGrid,bindTopicGrid} from './topic-grid.js';
 import {resultBadge} from './result-badge.js';
@@ -452,7 +452,7 @@ export function createSelfPracticeUI(ctx) {
     openWorkspaceDialog(dialog,main.querySelector(unfinishedUrl?'[data-unfinished]':'[data-history]'));
   }
 
-  async function runAttempt(id, resume=false) {
+  async function runAttempt(id, resume=false, confirmed=null) {
     const version=++creationVersion;
     let disposed=false, timer=null;
     const saveTimer=draftTimer(()=>sync(),450);
@@ -463,7 +463,7 @@ export function createSelfPracticeUI(ctx) {
     let paper;
     try {
       const path='self-practice/attempts/'+encodeURIComponent(id);
-      ({attempt:paper}=await (resume?post(path+'/start',{}):api(path)));
+      paper=confirmed || (await (resume?post(path+'/start',{}):api(path))).attempt;
       if(!current())return;
       if(paper.status==='paused'){
         void exitExamFullscreen();
@@ -675,11 +675,28 @@ export function createSelfPracticeUI(ctx) {
     const unload=event=>{if(dirty){event.preventDefault();event.returnValue='';}};
     // Use the existing cross-device policy stream. Missing policy during an
     // outage is not a pause; keep the local draft and offline workspace.
-    const checkPaper=()=>{
+    // A lagging policy snapshot must not tear down an active paper. A full
+    // reload calls examChanged(), which would read that same snapshot again.
+    // Coalesce bursts, but check again if a real pause arrived during the GET.
+    let checking=false, checkAgain=false;
+    const checkPaper=async()=>{
       const scopes=window.mikeExam?.scopes;
       if(!current()||submitting||!Array.isArray(scopes)||scopes.some(s=>!s.attemptId||s.attemptId===id))return;
-      if(dirty)persistLocal();
-      void reload();
+      if(checking){checkAgain=true;return;}
+      checking=true;
+      try{
+        const {attempt}=await api('self-practice/attempts/'+encodeURIComponent(id));
+        if(!current()||submitting||attempt.status==='active')return;
+        if(dirty)persistLocal();
+        destroy();closeDialogs();void runAttempt(id,false,attempt);
+      }catch(error){
+        // Preserve the mounted offline draft on connection errors, but never
+        // keep showing a removed or revoked paper.
+        if(current()&&[403,404].includes(error.status))void reload();
+      }finally{
+        checking=false;
+        if(checkAgain&&current()){checkAgain=false;void checkPaper();}
+      }
     };
     window.addEventListener('mike:exam-policy',checkPaper);
     window.addEventListener('pagehide',views.flush);
