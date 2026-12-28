@@ -40,6 +40,14 @@ test('independent sessions enforce both mock lifecycles, topic scope and overlap
     const path='self-practice/tasks',draft={clientId:'assigned-mock-123',classId:'class-a',course:'micro',title:'Exam',topicIds:['1.2'],mode:'common',level:'balanced',questionCount:20,timeLimitMinutes:20,deadlineRule:'hard',dueAt:new Date(Date.now()+1200000).toISOString()};
     const task=await call(practice.handle,teacher,path,'POST',draft);
     await chat({user:device2,req:{},res:stream,method:'GET',route:['companion','exam-events']});
+    const initial=new EventEmitter(),first=[];
+    initial.writeHead=(status,h)=>{assert.equal(status,200);assert.match(h['Cache-Control'],/no-store/);};
+    initial.write=chunk=>first.push(chunk);
+    initial.end=()=>initial.emit('close');
+    await chat({user:device2,req:{},res:initial,method:'GET',route:['companion','exam-watch']});
+    assert.equal(first.length,1);
+    assert.deepEqual(JSON.parse(first[0].split('data: ')[1]),await call(chat,device2,'companion/exam-policy'));
+    initial.end();
     // An unrelated class and a rolled-back change must not wake this device.
     // The following committed notification is a barrier on the same channel.
     const messages=[],original=stream.write;

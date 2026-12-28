@@ -197,3 +197,22 @@
 .mike-chat .mike-coach .enlarged img{width:200%;max-width:none}
 .mike-chat .mike-coach article strong{display:block;margin-top:10px;color:#173d53}
 .mike-chat .mike-coach .mike-discussion{font-size:15px;line-height:1.6;margin:10px 0;color:#173d53}
+
+/* A separate 44px target in the bookshelf header, with the same update action. */
+:host([data-library-dock]) .mike-launcher {
+  left:var(--mike-header-x,40vw);right:auto;top:calc(6px + env(safe-area-inset-top));bottom:auto;
+  min-height:44px;width:44px;height:44px;padding:0;
+}
+:host([data-library-dock][data-protect-progress]) .mike-launcher {
+  left:var(--mike-header-x,40vw)!important;top:calc(6px + env(safe-area-inset-top))!important;
+}
+:host([data-library-dock]) .mike-launcher img {width:44px;height:44px}
+:host([data-library-dock]) .mike-launcher > .mike-launcher-label {display:none}
+:host([data-library-dock]) .mike-launcher.has-news > .mike-launcher-label {
+  display:block;position:absolute;top:0;right:-2px;bottom:auto;width:20px;height:20px;
+  background:transparent;border:0;font-size:0;box-shadow:none;padding:0;
+}
+:host([data-library-dock]) .mike-launcher.has-news > .mike-launcher-label::after {
+  content:'';position:absolute;top:1px;right:2px;width:8px;height:8px;
+  background:#b84525;border:2px solid #fff;border-radius:50%;
+}
