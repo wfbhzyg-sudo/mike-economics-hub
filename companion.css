@@ -311,3 +311,6 @@
 .mike-chat .mike-guide a:first-child{background:#183d59;color:white;border-color:#183d59}
 .mike-chat .mike-guide :hover{text-decoration:underline;text-underline-offset:3px}
 .mike-chat .mike-guide :focus-visible{outline:2px solid #316897;outline-offset:2px}
+:host([data-floating][data-rail][data-dock=left]) .mike-launcher:not([data-edge]):not([data-dragging]) {
+ left:4px!important;right:auto!important;
+}

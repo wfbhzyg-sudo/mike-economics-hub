@@ -2857,3 +2857,16 @@ img { display: block; max-width: 100%; }
   .mat-search {min-height:40px;font-size:14px}
   .mat-search::placeholder {font-size:13px}
 }
+
+@media screen and (pointer:coarse) and (min-width:761px) and (max-width:1366px) and (min-height:600px) {
+  .mat-inspector {
+    grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:18px;
+    min-height:0;padding:16px 0;margin-bottom:18px;
+  }
+  .mat-insp-right {padding:0 0 0 16px;border-top:0;border-left:1px solid #cdd1cc}
+  .mat-grid {grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16px}
+  .mat-chip {min-height:58px;height:auto;padding:8px 9px}
+}
+@media screen and (pointer:coarse) and (min-width:980px) and (max-width:1366px) and (min-height:600px) {
+  .mat-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+}

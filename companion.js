@@ -1076,6 +1076,7 @@ function finishDrag(e){
    delete launcher.dataset.dragging;
    Object.assign(launcher.style,{transform:'',left:(original.left+original.tx)+'px',top:(original.top+original.ty)+'px'});
    if(original.floating){
+     host.removeAttribute('data-rail');
      host.dataset.dock=source.left+source.width/2<innerWidth/2?'left':'right';
      launcher.removeAttribute('data-anchored');
      keyboardLayout='';launcher.style.removeProperty('--mike-key-y');
@@ -1300,7 +1301,7 @@ function canRest(){
    host.hasAttribute('data-floating')&&launcher.offsetWidth>0&&getComputedStyle(launcher).visibility==='visible';
 }
 function invite(){
- if(!canRest())return;
+ if(!canRest()||host.hasAttribute('data-rail'))return;
  const rect=launcher.getBoundingClientRect();
  greeting.toggleAttribute('data-left',rect.left>innerWidth/2);
  greeting.hidden=false;
@@ -1371,9 +1372,29 @@ function clearHeight(base,top,bottom,left,inset=0,limit=672){
    }
  }
 }
+// Use spare rail space only for the tablet default. A dragged or saved
+// position belongs to the user, including across orientation changes.
+function railAvailable(){
+ if(!teacherWorkspace||position||innerWidth<761||document.documentElement.dataset.uiMode!=='tablet')return false;
+ const nav=document.getElementById('teacher-navigation');
+ const rail=nav?.closest('.tw-sidebar');
+ if(!rail||rail.offsetWidth<60||rail.offsetWidth>80||rail.scrollHeight>rail.clientHeight+1)return false;
+ return nav.getBoundingClientRect().bottom<=innerHeight-76;
+}
+if(teacherWorkspace)document.getElementById('teacher-navigation')?.addEventListener('toggle',event=>{
+ if(event.target.id!=='teacher-secondary'||position||document.documentElement.dataset.uiMode!=='tablet')return;
+ anchorWidth=0;queuePlacement();
+},true);
 function setAnchor(drop=false){
  if(drag||(!drop&&(anchorWidth===innerWidth||host.hasAttribute('data-keyboard'))))return;
  anchorWidth=innerWidth;anchorHeight=innerHeight;
+ const rail=!drop&&railAvailable();
+ if(host.hasAttribute('data-rail')!==rail){
+   host.toggleAttribute('data-rail',rail);
+   delete launcher.dataset.edge;
+   if(rail)host.dataset.dock='left';
+   else delete host.dataset.dock;
+ }
  launcher.removeAttribute('data-anchored');
  launcher.removeAttribute('data-inset');
  const r=launcher.getBoundingClientRect();
@@ -1386,6 +1407,7 @@ function setAnchor(drop=false){
    launcher.style.setProperty('--mike-y',y+'px');
    launcher.dataset.anchored='';
  }
+ if(rail)return pin(Math.max(top,bottom-8));
  // When a list fills the entire edge, look one button inward for the full
  // portrait. Its folded counterpart stays flush with the viewport edge.
  for(const inset of left?[0]:[0,84]){
@@ -1440,7 +1462,7 @@ function resize(){
   if(drag&&(drag.width!==innerWidth||drag.height!==innerHeight||drag.keyboard!==kbOpen||
       drag.floating!==host.hasAttribute('data-floating')))cancelDrag();
   if(!host.hasAttribute('data-floating')){
-    stopIdle(true);launcher.removeAttribute('data-anchored');launcher.removeAttribute('data-inset');anchorWidth=0;
+    stopIdle(true);host.removeAttribute('data-rail');launcher.removeAttribute('data-anchored');launcher.removeAttribute('data-inset');anchorWidth=0;
     if(!position)launcher.style.removeProperty('right');
   }
   if(!kbOpen&&Math.abs(innerHeight-anchorHeight)>120)anchorWidth=0;
@@ -1638,7 +1660,7 @@ async function loadAppearance(){
   clearTimeout(retryTimer);
   loadingAppearance=true;
   try{
-    const response=await fetch('/companion.css?v=anchor-1228-3',{signal:boundedRead(reads.signal,15000)});
+    const response=await fetch('/companion.css?v=tablet-1228',{signal:boundedRead(reads.signal,15000)});
     if(!response.ok||!response.headers.get('Content-Type')?.startsWith('text/css'))throw Error('Missing companion stylesheet');
     const css=await response.text();
     if(!css.trim())throw Error('Empty companion stylesheet');
