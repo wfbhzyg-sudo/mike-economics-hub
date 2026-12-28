@@ -1,0 +1,114 @@
+// Real composer and controls, deterministic speech callbacks. Never open the
+// tester's microphone or submit a recording to a speech provider.
+import assert from 'node:assert/strict';
+const pw=await import(process.env.PLAYWRIGHT_MODULE_URL||'playwright');
+for(const engine of ['chromium','webkit']){
+ const browser=await pw[engine].launch({executablePath:process.env[engine.toUpperCase()+'_EXECUTABLE_PATH']});
+ try{
+  for(const teacher of [false,true]){
+   const p=await browser.newPage({viewport:{width:834,height:1194},isMobile:true,hasTouch:true});
+   const posts=[],errors=[],requests=[];
+   p.setDefaultTimeout(4500);
+   p.on('pageerror',e=>errors.push(e.message));
+   await p.addInitScript(()=>{
+     window.EventSource=undefined;
+     window.SpeechRecognition=undefined;
+     window.webkitSpeechRecognition=class{
+       constructor(){window.rec=this;}
+       start(){this.onstart();}
+       result(...words){this.onresult({results:words.map(transcript=>[{transcript}])});}
+       stop(){this.stopped=true;}
+       abort(){this.aborted=true;}
+     };
+   });
+   const profile={student:!teacher,appearanceKey:teacher?'teacher':'student',equipped:0,unread:true};
+   let locked=false;
+   await p.route('**/*',async r=>{
+     const req=r.request(),path=new URL(req.url()).pathname;
+     requests.push(path);
+     if(path==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><html data-ui-mode="tablet" data-teacher-workspace="'+teacher+'"><meta name="viewport" content="width=device-width, initial-scale=1"><script type="module" src="/companion.js"></script><main></main></html>'});
+     if(['/companion.js','/companion.css','/assets/notebook/viewport.js'].includes(path))
+       return r.fulfill({path:new URL('..'+path,import.meta.url).pathname});
+     if(path.endsWith('/me'))return r.fulfill({json:{user:{id:'test',role:teacher?'teacher':'student'},csrf:'test'}});
+     if(path.endsWith('/exam-policy'))return r.fulfill({json:{student:!teacher,scopes:locked?[{course:'micro'}]:[]}});
+     if(path.endsWith('/companion')&&req.method()==='POST'){
+       const body=req.postDataJSON();posts.push(body);
+       assert.equal(Object.keys(body).some(k=>/audio|record|file|speech/i.test(k)),false);
+     }
+     return r.fulfill({json:{profile,mode:'learning',messages:[],reply:'已回答',csrf:'test'}});
+   });
+   await p.goto('https://companion.test/');
+   const find=s=>p.locator('#mike-companion '+s),mic=find('[data-action=voice]'),send=find('[type=submit]');
+   const input=find('textarea'),button=find('.mike-launcher');
+   const open=async()=>{await button.tap();await find('[type=submit]:enabled').waitFor();};
+   const done=async count=>{await find('.mike-message.user').nth(count-1).waitFor();await find('[type=submit]:enabled').waitFor();assert.equal(posts.length,count);};
+   const greeting=find('.mike-greeting');
+   await greeting.waitFor();
+   assert.match(await greeting.textContent(),/有问题可以问我/);
+   if(!teacher){
+     await find('.mike-launcher[data-edge=right]').waitFor({timeout:10500});
+     assert(!await greeting.isVisible());
+     await p.waitForTimeout(220);
+     const tab=await button.boundingBox();
+     assert(tab.width>=44&&tab.height>=44&&Math.abs(tab.x+tab.width-834)<1);
+     assert.equal(await p.evaluate(()=>localStorage.getItem('mike.launcher.position.v2')),null);
+   }
+   await open();
+   for(const [width,height] of [[320,568],[390,844],[844,390],[600,800],[601,900],[834,1194]]){
+     await p.setViewportSize({width,height});
+     await p.waitForTimeout(200);
+     const boxes=await find('.mike-clip summary,[data-action=voice],[type=submit]').evaluateAll(nodes=>nodes.map(n=>{
+       const b=n.getBoundingClientRect();
+       return [b.x,b.y,b.width,b.height,b.right,b.bottom,n.scrollWidth-n.clientWidth];
+     }));
+     assert.equal(boxes.length,3);
+     assert(boxes.every(([x,y,w,h,r,b,overflow],i)=>x>=0&&y>=0&&w>=44&&h>=44&&r<=width+1&&b<=height+1&&overflow<2&&(!i||x>=boxes[i-1][4])),JSON.stringify({width,boxes}));
+   }
+   await input.fill('需求');
+   await input.evaluate(e=>{
+     e.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
+     e.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+     e.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true}));
+     e.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true,cancelable:true}));
+   });
+   await input.press('Shift+Enter');await input.pressSequentially('supply');
+   assert.equal(posts.length,0);
+   await input.press('Enter');await done(1);assert.equal(posts[0].message,'需求\nsupply');
+   await input.fill('问题');await mic.tap();
+   await p.evaluate(()=>{rec.result('临时');rec.result('利率');});
+   await send.tap();
+   assert.equal(posts.length,1);
+   await p.evaluate(()=>{if(!rec.stopped)throw Error('capture still active');rec.result('利率','和债券价格');rec.onend();});
+   await done(2);assert.equal(posts[1].message,'问题 利率和债券价格');
+   await input.fill('草稿');await mic.tap();
+   await p.evaluate(()=>{rec.result('要取消');window.late=rec.onresult;});
+   await mic.tap();await p.evaluate(()=>late({results:[[{transcript:'迟到'}]]}));
+   assert.equal(await input.inputValue(),'草稿');
+   await mic.tap();await p.evaluate(()=>rec.onerror({error:'not-allowed'}));
+   assert.match(await find('.mike-chat-status').textContent(),/权限|允许/);
+   assert.equal(await input.inputValue(),'草稿');
+   await mic.tap();await send.tap();await p.evaluate(()=>rec.onend());
+   assert.equal(posts.length,2);assert.equal(await input.inputValue(),'草稿');
+   await mic.tap();await p.evaluate(()=>{rec.result('补充');rec.onend();});
+   assert.equal(await input.inputValue(),'草稿 补充');assert.equal(posts.length,2);
+   await mic.tap();await p.evaluate(()=>{window.endLate=rec.onend;rec.result('不要发出');});
+   await find('[data-action=close]').tap();await button.waitFor();
+   assert(await p.evaluate(()=>rec.aborted));await p.evaluate(()=>endLate());
+   await open();assert.equal(await input.inputValue(),'草稿 补充');
+   await mic.tap();await p.evaluate(()=>{location.hash='library/micro-unit-2/2.1';});
+   await p.waitForFunction(()=>rec.aborted);await find('[type=submit]:enabled').waitFor();
+   assert.equal(await input.inputValue(),'');
+   if(!teacher){
+     await mic.tap();locked=true;
+     await p.evaluate(()=>window.mikeExam.examChanged());
+     await p.waitForFunction(()=>window.mikeExam.scopes?.length&&rec.aborted&&!document.querySelector('#mike-companion').getClientRects().length);
+     locked=false;await p.evaluate(()=>window.mikeExam.examChanged());await open();
+   }
+   await p.evaluate(()=>{window.webkitSpeechRecognition=undefined;});
+   await mic.tap();assert.match(await find('.mike-chat-status').textContent(),/键盘听写/);
+   assert.equal(posts.length,2);assert.deepEqual(errors,[]);
+   if(teacher)assert(!requests.includes('/api/quest/companion-outfit'));
+   await p.close();console.log('PASS',engine,teacher?'teacher':'student','IME, Enter, Shift+Enter, voice finalization, cancel, retry, close, route, policy and fallback');
+  }
+ }finally{await browser.close();}
+}

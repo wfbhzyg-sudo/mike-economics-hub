@@ -41,11 +41,9 @@ body[data-student-v2] > #main {
   box-sizing: border-box !important;
 }
 
-/* Mike lives in the left rail (Desktop/Tablet) or account/tools menu (Phone); avoid duplicate floating FAB collisions. */
-body[data-student-v2] #mike-companion:not([data-chat-open]):not([data-in-reading-dialog]) {
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
+/* The floating entry replaces the rail only after the shared launcher is ready. */
+html[data-mike-floating] body[data-student-v2] #dock .student-mike-slot {display:none !important}
+html[data-mike-floating] body[data-student-v2] #dock #account:not([hidden]) {margin-top:auto !important}
 
 /* ==========================================================================
    Top Header Bar
