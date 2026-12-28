@@ -554,6 +554,11 @@ export async function createHomework({externalAuth} = {}) {
         const {coReview}=await import('./co-review.mjs');
         return await coReview({db,files,req,res,route,method,url,user,auth,externalAuth,body,json});
       }
+      if(route[0]==='teacher-tools'){
+        teacher();assert(externalAuth,'需要统一账号',403);
+        const {paperAdvisor}=await import('./paper-advisor.mjs');
+        return respond(await paperAdvisor({db,req,route,method,body,user,auth,externalAuth,availableClasses,rate,decrypt,canTeach:library.canTeach}));
+      }
       if(route[0]==='grade-assistant'){
         teacher();assert(externalAuth,'需要统一账号',403);
         const {gradeAssistant}=await import('./grade-assistant.mjs');
@@ -827,6 +832,10 @@ export async function createHomework({externalAuth} = {}) {
   };
   // Internal HTML renderer only. Use the same roster as a homework request.
   if(externalAuth){
+    if(process.env.TEACHER_WORKSPACE_ENABLED==='1'){
+      const {startWeekly}=await import('./paper-advisor.mjs');
+      startWeekly({db,externalAuth,canTeach:library.canTeach});
+    }
     handleHomework.studentArrival=async (signed,sid)=>{
       const user={id:'bookself:'+signed.id,role:signed.role,mustChangePassword:signed.must_change_password};
       return studentArrival(db,user,await externalAuth.classrooms(signed),sid);

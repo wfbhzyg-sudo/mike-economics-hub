@@ -30,3 +30,8 @@ nav[aria-label="开课设置"]>button{min-width:0;padding-inline:5px;line-height
 
 #grade-access select{-webkit-appearance:none;appearance:none;height:44px;padding-right:32px;background-color:#fff;background-image:linear-gradient(45deg,transparent 50%,#375675 50%),linear-gradient(135deg,#375675 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;text-overflow:ellipsis}
 @media(forced-colors:active){#grade-access select{appearance:auto;background-image:none}}
+#grade-access h3{margin:0;font-size:16px}
+#grade-access #paper-access:not([hidden]){display:grid;gap:12px;padding:0 0 16px;margin:0 0 4px;min-width:0;border:0;border-radius:0;border-bottom:1px solid #d5dfe6;box-shadow:none}
+#grade-access #paper-until{height:44px;min-width:0;max-width:100%}
+#paper-reset{background:#e4edf3;color:#183a51}
+#paper-note{line-height:1.5}

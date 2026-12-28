@@ -1,3 +1,4 @@
+import {access as toolAccess} from './teacher-tools.mjs';
 import {randomUUID} from 'node:crypto';
 import {assert} from './validation.mjs';
 import {isDemo} from './demo-access.mjs';
@@ -24,7 +25,7 @@ async function admin({db,externalAuth,user,auth},action,input){
  assert(target,'请选择有效的任课教师',404);
  const teacher='bookself:'+target.id,id=grantId(teacher);
  const read=async c=>permission(teacher,await db.get(id,c));
- if(action==='access')return {...await read(),name:target.name,username:target.username};
+ if(action==='access')return {...await read(),tools:await toolAccess(db,teacher),name:target.name,username:target.username};
  assert(typeof input.enabled==='boolean','请明确开通或撤销');
  return db.tx(async c=>{
    await lockAccount(c,teacher);

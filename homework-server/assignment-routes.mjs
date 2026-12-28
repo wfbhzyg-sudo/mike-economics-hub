@@ -10,6 +10,7 @@ import { changePublishedMaximum } from './assignment-maximum.mjs';
 import { categoryOf } from '../homework/assessment-category.js';
 import { assignmentTools, readAssessmentCategory, assert, text, boundedText, rubric } from './validation.mjs';
 import {guardPracticeScope} from './library-model.mjs';
+import {access as toolAccess} from './teacher-tools.mjs';
 import { isLibraryDraft } from '../homework/library-draft.js';
 import { lectureReceipts, requestLecture } from './lecture-desk.mjs';
 import { applyRecovery } from './correction-review.mjs';
@@ -307,7 +308,7 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
     }
     if (method === "GET")
       return respond({
-        assignment: user.role === "teacher" ? a : {...publicAssignment(attemptRules(a,user.id)),classIds:audienceClasses(a,user),lectureReceipts:await lectureReceipts(db,a,user)},
+        assignment: user.role === "teacher" ? (a.aiPaper&&isLibraryDraft(a)?{...a,aiCanPublish:(await toolAccess(db,user.id)).publish}:a) : {...publicAssignment(attemptRules(a,user.id)),classIds:audienceClasses(a,user),lectureReceipts:await lectureReceipts(db,a,user)},
       });
     teacher();
     const b = await body(req);
@@ -368,6 +369,7 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
         for(const key of ['courseId','courseName','courseRevision','courseSkills'])if(current[key]!=null)copy[key]=structuredClone(current[key]);
         if(isLibraryDraft(current)||current.libraryDraftPublished||current.rubric?.some(q=>q.libraryQuestionId)){
           for(const k of ['libraryUnit','libraryUnits','librarySourceUnit','libraryPackTopic','libraryVersion','libraryCollection','libraryCourse'])if(current[k]!==undefined)copy[k]=current[k];
+          if(current.aiPaper)copy.aiPaper=structuredClone(current.aiPaper);
           copy.libraryDraft=true;copy.rubric=structuredClone(current.rubric||current.draftRubric||[]);copy.draftRubric=structuredClone(copy.rubric);
         }
         await db.put('assignment',copy,c);await db.audit(user.id,'duplicate_assignment',copy.id,c);
