@@ -9,12 +9,71 @@ host.setAttribute('popover','manual');
 host.setAttribute('data-html2canvas-ignore','');
 if(document.querySelector('#desk,.notebook-login'))host.dataset.notebook='';
 // Core's companion bridge serves the pixel portrait on both SSO destinations.
-const usePixelPortrait=host.hasAttribute('data-notebook')||document.documentElement.dataset.unifiedLogin==='true';
+const readerSite=document.documentElement.dataset.unifiedLogin==='true';
+const usePixelPortrait=host.hasAttribute('data-notebook')||readerSite;
+let pageGone=false,reads=new AbortController();
+function boundedRead(signal,ms){
+  const deadline=AbortSignal.timeout(ms);
+  if(AbortSignal.any)return AbortSignal.any([signal,deadline]);
+  const ctrl=new AbortController();
+  const cancel=()=>ctrl.abort();
+  if(signal.aborted)cancel();
+  else{
+    signal.addEventListener('abort',cancel,{once:true,signal:ctrl.signal});
+    deadline.addEventListener('abort',cancel,{once:true,signal:ctrl.signal});
+  }
+  return ctrl.signal;
+}
 const defaultPortrait=usePixelPortrait?'/assets/mike-pixel.png':'/assets/mike-companion-sketch.svg';
 const ui=host.attachShadow({mode:'open'});
 const style=document.createElement('style');
 ui.innerHTML=`<button class="mike-launcher" aria-label="打开 Mike 学习伙伴" aria-expanded="false"><img src="${defaultPortrait}" alt="" width="56" height="56"><span class="mike-launcher-label">问问 Mike</span></button><section class="mike-chat" role="dialog" aria-label="Mike 学习伙伴" hidden><div class="mike-sheet-handle" aria-hidden="true"><span></span></div><header><img src="${defaultPortrait}" alt="" width="40" height="40"><div><strong>Mike 学习伙伴</strong><small></small></div><details class="mike-menu"><summary aria-label="对话菜单" title="对话菜单">•••</summary><div class="mike-menu-list"><button data-action="history" title="查看历史对话">历史</button><button data-action="new">新对话</button><footer class="mike-chat-options"><button data-action="hide">本页隐藏伙伴</button><label><input type="checkbox" id="mike-motion">减少动效</label></footer></div></details><button data-action="close" aria-label="关闭对话">×</button></header><div class="mike-mode" hidden></div><div class="mike-chat-messages" role="log" aria-live="polite"></div><form class="mike-composer"><label for="mike-message">向 Mike 提问</label><textarea id="mike-message" rows="2" maxlength="3000" placeholder="向 Mike 提问…"></textarea><figure class="mike-preview" hidden><button type="button" data-action="zoom-shot" aria-label="放大或缩小截图" aria-expanded="false"><img alt="待发送的截图"></button><figcaption>随本次提问发送给 DeepSeek</figcaption><button type="button" data-action="remove-shot">移除</button></figure><details id="mike-context-preview" hidden><summary>将发送的引用内容</summary><pre></pre></details><p class="mike-chat-status" role="status"></p><div class="mike-send-row"><details class="mike-clip"><summary>＋ 附件与引用</summary><div><label class="mike-context"><input type="checkbox" id="mike-context"><span class="mike-context-label">引用当前页面文字</span></label><div class="mike-attachments"><button type="button" data-action="capture">截取当前屏幕</button><button type="button" data-action="upload-shot">选择截图</button><button type="button" data-action="browser-shot" hidden>用浏览器截取标签页</button><input id="mike-shot-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></div></div></details><button type="button" data-action="stop" hidden>停止</button><button type="submit" aria-label="发送消息" title="发送消息">发送 <span aria-hidden="true">↑</span></button></div></form></section>`;ui.prepend(style);
 host.style.cssText='position:fixed!important;inset:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;overflow:visible!important;pointer-events:none!important;z-index:2147483647!important;color-scheme:light;visibility:hidden!important';
+// The bookshelf and its toolbar can be replaced without a page load.
+const touchLibrary=matchMedia('(max-width:1024px), (pointer:coarse) and (max-width:1400px)');
+let libraryTools=null,protectFrame=0;
+function placeLibraryButton(){
+  if(!libraryTools)return;
+  const x=Math.floor(libraryTools.getBoundingClientRect().left)-50;
+  host.style.setProperty('--mike-header-x',Math.max(4,x)+'px');
+  protectProgress();
+}
+const barObserver=readerSite&&typeof ResizeObserver==='function'?new ResizeObserver(placeLibraryButton):null;
+function dockLibrary(){
+  if(!readerSite)return;
+  const tools=touchLibrary.matches&&!document.body.matches('.is-learning,.is-quizzing')&&
+    !host.hasAttribute('data-in-reading-dialog')&&document.querySelector('.bookshelf')
+    ?document.querySelector('.topbar .header-tools'):null;
+  if(tools===libraryTools)return;
+  libraryTools=tools;
+  barObserver?.disconnect();
+  host.toggleAttribute('data-library-dock',Boolean(tools));
+  host.removeAttribute('data-protect-progress');
+  if(tools){
+    barObserver?.observe(tools);
+    barObserver?.observe(tools.parentElement);
+    placeLibraryButton();
+  }
+}
+// A preference from a different screen may land on the reading percentage.
+// Use the dock for this shelf visit only. Never overwrite the saved position.
+function protectProgress(){
+  if(!libraryTools||protectFrame||host.hasAttribute('data-protect-progress'))return;
+  protectFrame=requestAnimationFrame(()=>{
+    protectFrame=0;
+    if(!libraryTools||!position||drag||examBlocked||launcher.hidden)return;
+    const r=launcher.getBoundingClientRect();
+    if(!r.width)return;
+    for(const el of document.querySelectorAll('.bookshelf .book-reading-progress,.topbar .header-tools,.topbar .brand,.topbar .library-nav')){
+      const b=el.getBoundingClientRect();
+      if(r.left<b.right&&r.right>b.left&&r.bottom+4>b.top&&r.top<b.bottom){
+        host.setAttribute('data-protect-progress','');
+        break;
+      }
+    }
+  });
+}
+if(readerSite)window.addEventListener('scroll',()=>{if(libraryTools&&position)protectProgress();},{passive:true});
 function syncLayer(){
   if(host.hidden||examBlocked)return;
   const modals=[...document.querySelectorAll('dialog:modal')];
@@ -24,6 +83,7 @@ function syncLayer(){
   const parent=focused || (modals.includes(host.parentElement)?host.parentElement:modals.at(-1)) || document.fullscreenElement || document.body;
   host.toggleAttribute('data-in-reading-dialog',Boolean(document.fullscreenElement)||Boolean(parent.closest?.('[data-reader-dialog],#preview')));
   host.toggleAttribute('data-in-recall',parent.classList.contains('student-recall-dialog'));
+  dockLibrary();
   if(host.parentElement!==parent)parent.append(host);
   if(host.showPopover&&!host.matches(':popover-open'))host.showPopover();
   syncOpenLayer?.();
@@ -97,6 +157,7 @@ syncLayer();
 new MutationObserver(syncLayer).observe(document.body,{attributes:true,attributeFilter:['open'],subtree:true,childList:true});
 document.addEventListener('fullscreenchange',syncLayer);
 const syncPaperSurface=()=>{
+  dockLibrary();
   host.toggleAttribute('data-paper-active',document.body.dataset.mcqActive==='true');
   host.toggleAttribute('data-ink-active',document.body.classList.contains('ink-fullscreen-open'));
   host.toggleAttribute('data-student-workspace',document.body.dataset.phoneShell==='student'||document.body.dataset.shellRole==='student');
@@ -155,10 +216,10 @@ function renderOutfit(){
  paintOutfit(drawer.querySelector('.mike-current-look'),'handbook');
 }
 async function refreshOutfit(){
- if(signingOut())return;
+ if(signingOut()||pageGone)return;
  const epoch=++outfitRequest;
  try{
-  const r=await fetch('/api/quest/companion-outfit',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+  const r=await fetch('/api/quest/companion-outfit',{cache:'no-store',signal:boundedRead(reads.signal,8000)});
   const next=r.ok?(await r.json()).outfit:null;
   if(epoch!==outfitRequest)return;
   const changed=savedOutfit?.revision!==next?.revision||savedOutfit===undefined;
@@ -725,7 +786,8 @@ function message(role,content){
  log.scrollTop=log.scrollHeight;return el;
 }
 async function api(path,options={}){
-  const response=await fetch(API+path,{...options,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,...options.headers}});
+  if(pageGone)throw new DOMException('Page closed','AbortError');
+  const response=await fetch(API+path,{...(!options.method?{signal:reads.signal}:{}),...options,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,...options.headers}});
   if(!response.ok){
     const detail=await response.json().catch(()=>null);
     throw Object.assign(new Error(detail?.error||'暂时无法连接'),{status:response.status});
@@ -818,8 +880,8 @@ async function close(){if(citedPaper&&!screenshot&&citedPaper.querySelector('.qu
 let drag=null,moved=false,newsPress=false;
 launcher.title='点击提问 · 拖动可调整位置';
 launcher.addEventListener('pointerdown',e=>{if(e.button!==0)return;newsPress=e.target===launcherText;const b=launcher.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:b.left,top:b.top};moved=false;launcher.setPointerCapture(e.pointerId)});
-launcher.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<8)return;moved=true;launcher.style.right='auto';launcher.style.bottom='auto';launcher.style.left=Math.max(4,Math.min(innerWidth-launcher.offsetWidth-4,drag.left+dx))+'px';launcher.style.top=Math.max(4,Math.min(innerHeight-launcher.offsetHeight-4,drag.top+dy))+'px';});
-launcher.addEventListener('pointerup',()=>{if(drag&&moved)rememberPosition();drag=null});launcher.addEventListener('pointercancel',()=>{drag=null;moved=true});
+launcher.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<8)return;moved=true;host.removeAttribute('data-protect-progress');launcher.style.right='auto';launcher.style.bottom='auto';launcher.style.left=Math.max(4,Math.min(innerWidth-launcher.offsetWidth-4,drag.left+dx))+'px';launcher.style.top=Math.max(4,Math.min(innerHeight-launcher.offsetHeight-4,drag.top+dy))+'px';});
+launcher.addEventListener('pointerup',()=>{if(drag&&moved){rememberPosition();protectProgress();}drag=null});launcher.addEventListener('pointercancel',()=>{drag=null;moved=true});
 launcher.addEventListener('click',e=>{if(moved){e.preventDefault();moved=false;return;}open((newsPress||e.target===launcherText)&&profile?.unread);newsPress=false});$('[data-action=close]').onclick=close;$('[data-action=hide]').onclick=async()=>{await close();host.hidePopover?.();host.hidden=true};
 $('[data-action=new]').onclick=async()=>{if(!user||controller)return;captureVersion++;setScreenshot('');clearCitation();try{const version=scopeVersion;await api(modePath(),{method:'POST',body:JSON.stringify({action:'new'})});if(scopeVersion!==version)return;log.replaceChildren();message('assistant','已开始新对话。之前的对话可以在“历史”中查看。')}catch(e){status.textContent=e.message}};
 $('[data-action=history]').onclick=async()=>{if(!user||controller)return;try{const version=scopeVersion,d=await api(modePath());if(scopeVersion!==version)return;const box=document.createElement('div');box.className='mike-history';box.innerHTML='<strong>最近 30 天的对话</strong><button data-current>返回当前对话</button>';for(const s of d.sessions){const b=document.createElement('button');b.textContent=s.title;b.onclick=async()=>{try{const old=await api(modePath('companion/'+encodeURIComponent(s.id)));if(scopeVersion!==version)return;setMode(old.mode);log.replaceChildren();for(const m of old.messages)showPastMessage(m);message('assistant','这是历史对话。发送新问题时会继续当前会话。')}catch(e){status.textContent=e.message}};box.append(b)}if(!d.sessions.length){const p=document.createElement('p');p.textContent='还没有历史对话';box.append(p)}box.querySelector('[data-current]').onclick=async()=>{log.replaceChildren();for(const m of d.messages)showPastMessage(m)};log.replaceChildren(box);}catch(e){status.textContent=e.message}};
@@ -914,6 +976,8 @@ function rememberPosition(){
 }
 installViewportGuard();
 function resize(){
+  dockLibrary();
+  if(libraryTools)placeLibraryButton();
   const {room,offsetTop,virtualKeyboardOpen:kbOpen}=measureSafeViewport();
   host.toggleAttribute('data-keyboard',kbOpen);
   if(!examBlocked&&position&&Number.isFinite(position.x)&&Number.isFinite(position.y)&&!launcher.hidden){
@@ -927,9 +991,10 @@ function resize(){
   positionClip();
 }
 function syncPreferences(){
- if(signingOut()||document.querySelector('#login-form'))return;
+ if(pageGone||signingOut()||document.querySelector('#login-form'))return;
+ const life=reads;
  return api('companion/position').then(saved=>{
-  if(signingOut())return;
+  if(life.signal.aborted||signingOut())return;
   csrf=saved.csrf;applyProfile(saved.profile);if(saved.profile?.student)window.mikeExam.monitorExam();void refreshOutfit();
   if(positionEdited||drag)return;
   position=saved.position;
@@ -938,70 +1003,126 @@ function syncPreferences(){
 }).catch(()=>{});
 }
 function createExamMonitor(applyPolicy){
-  // The server authorizes every content request. This channel also withdraws
-  // material that was already visible when an exam started on another device.
-  let scopes=null,student=false,started=false,stream,timer,version=0,fetching=false;
+  let scopes=null,started=false,stream,timer,request,version=0,paused=false;
+  const active=()=>!paused&&!document.hidden&&navigator.onLine&&!signingOut()&&!pageGone;
   function emit(value){
     scopes=value;
     applyPolicy(value);
     window.dispatchEvent(new Event('mike:exam-policy'));
   }
-  async function refresh(){
-    if(signingOut())return;
-    const ticket=++version;
-    if(fetching)return;
-    fetching=true;
-    try{
-      const res=await fetch('/api/homework/companion/exam-policy',{cache:'no-store',signal:AbortSignal.timeout(8000)});
-      if(!res.ok)throw Error();
-      const policy=await res.json();
-      if(ticket!==version)return;
-      student=policy.student;
-      emit(policy.scopes);
-      if(student&&!document.hidden&&!stream&&window.EventSource){
-        stream=new EventSource('/api/homework/companion/exam-events');
-        stream.addEventListener('lesson',()=>window.dispatchEvent(new Event('mike:lesson-change')));
-        stream.addEventListener('change',()=>{emit(null);void refresh();});
-        stream.onerror=()=>{emit(null);retry();};
-      }
-      if(student&&(!stream||stream.readyState!==EventSource.OPEN))retry();
-    }catch{if(ticket===version){emit(null);retry();}}
-    finally{
-      fetching=false;
-      if(ticket!==version&&!document.hidden&&navigator.onLine)void refresh();
-    }
+  function stop(){
+    ++version;clearTimeout(timer);
+    request?.abort();request=null;
+    const old=stream;stream=null;old?.close();
   }
   function retry(){
     clearTimeout(timer);
-    if(!document.hidden&&navigator.onLine)timer=setTimeout(refresh,5000);
+    if(active())timer=setTimeout(start,5000);
+  }
+  function accept(policy){
+    if(typeof policy?.student!=='boolean'||!Array.isArray(policy.scopes))throw Error('Missing examination status');
+    emit(policy.scopes);
+  }
+  // A change during the first read wins over the in-flight response.
+  async function refresh(){
+    if(!active())return;
+    const ticket=++version;
+    request?.abort();
+    const ctrl=request=new AbortController();
+    try{
+      const signal=boundedRead(ctrl.signal,8000);
+      const res=await fetch(API+'companion/exam-policy',{cache:'no-store',signal});
+      if(!res.ok)throw Error();
+      const policy=await res.json();
+      if(ticket!==version||!active())return;
+      accept(policy);
+      if(policy.student&&!stream){
+        if(window.EventSource)listen(false);
+        else retry();
+      }
+    }catch{
+      if(ticket===version&&active()){emit(null);retry();}
+    }finally{if(request===ctrl)request=null;}
+  }
+  function listen(snapshot){
+    const ticket=version;
+    const source=stream=new EventSource(API+'companion/'+(snapshot?'exam-watch':'exam-events'));
+    const current=()=>stream===source&&active();
+    source.addEventListener('lesson',()=>{if(current())window.dispatchEvent(new Event('mike:lesson-change'));});
+    source.addEventListener('change',()=>{
+      if(!current())return;
+      clearTimeout(timer);emit(null);void refresh();
+    });
+    // Bookself and Quest receive the initial decision on the subscribed
+    // connection. A slow/unsupported stream falls back to an uncached read.
+    if(snapshot){
+      timer=setTimeout(()=>{if(current()&&ticket===version){stop();void refresh();}},1200);
+      source.addEventListener('policy',event=>{
+        if(!current()||ticket!==version)return;
+        clearTimeout(timer);
+        try{
+          const policy=JSON.parse(event.data);
+          accept(policy);
+          if(!policy.student)stop();
+        }catch{stop();emit(null);void refresh();}
+      },{once:true});
+    }
+    source.onerror=()=>{
+      if(!current())return;
+      stop();emit(null);
+      if(snapshot)void refresh();
+      else retry();
+    };
+  }
+  function start(){
+    if(!active())return;
+    stop();
+    if(readerSite&&window.EventSource)listen(true);
+    else void refresh();
   }
   function suspend(){
-    ++version;clearTimeout(timer);stream?.close();stream=null;
-    if(student)emit(null);
+    paused=true;stop();emit(null);
+  }
+  function resume(){
+    if(!started||document.hidden||!navigator.onLine||pageGone||signingOut())return;
+    if(!paused&&(stream||request))return;
+    paused=false;start();
   }
   function monitorExam(){
     if(started)return;
     started=true;emit(null);
-    document.addEventListener('visibilitychange',()=>document.hidden?suspend():refresh());
+    document.addEventListener('visibilitychange',()=>document.hidden?suspend():resume());
     window.addEventListener('mike:signing-out',suspend);
-    window.addEventListener('mike:signout-failed',()=>void refresh());
+    window.addEventListener('mike:signout-failed',resume);
     window.addEventListener('pagehide',suspend);
-    window.addEventListener('pageshow',()=>void refresh());
-    window.addEventListener('online',()=>void refresh());
+    window.addEventListener('pageshow',e=>{if(e.persisted||paused)resume();});
+    window.addEventListener('online',resume);
     window.addEventListener('offline',suspend);
-    if(!document.hidden)void refresh();
+    start();
   }
   function examChanged(){
-    monitorExam();void refresh();
+    if(!started)return monitorExam();
+    emit(null);clearTimeout(timer);void refresh();
   }
   return {get scopes(){return scopes;},monitorExam,examChanged};
 }
 const policyStyle=document.createElement('style');
 policyStyle.textContent='html[data-mock-closed] #mike-companion,html[data-mock-closed] [data-open-student-mike]:not(.student-mike-slot):not(#student-account-menu *){display:none!important}';
+if(readerSite)policyStyle.textContent+=`
+@media(max-width:1024px),(pointer:coarse) and (max-width:1400px){
+  html[data-unified-login] body:has(.bookshelf) .site-header{
+    position:sticky;top:0;z-index:41;
+  }
+}
+@media(max-width:341px){
+  html[data-unified-login] body:has(.bookshelf) .topbar .brand{
+    transform:scale(.86);transform-origin:left center;
+  }
+}`;
 document.head.append(policyStyle);
 // Keep the facade standalone so the Bookself and EconQuest origins can use it.
 window.mikeExam=createExamMonitor(scopes=>{
-  const blocked=scopes===null?Boolean(profile?.student||document.querySelector('.sp-run')):scopes.length>0;
+  const blocked=scopes===null?Boolean(readerSite||profile?.student||document.querySelector('.sp-run')||document.documentElement.hasAttribute('data-exam-monitor')):scopes.length>0;
   const wasBlocked=examBlocked;
   examBlocked=blocked;
   document.documentElement.toggleAttribute('data-mock-closed',blocked);
@@ -1015,7 +1136,7 @@ window.mikeExam=createExamMonitor(scopes=>{
     if(wasBlocked&&position&&!drag)resize();
   }
 });
-if(document.documentElement.hasAttribute('data-exam-monitor'))window.mikeExam.monitorExam();
+
 window.addEventListener('focus',()=>{if(profile)void refreshOutfit();});
 window.addEventListener('econquest:outfit-saved',()=>void refreshOutfit());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPreferences();});
@@ -1024,11 +1145,11 @@ setInterval(()=>{if(!document.hidden)syncPreferences();},300000);
 // Keep the loaded rules on this shadow root for the lifetime of the companion.
 let appearanceReady=false, loadingAppearance=false, retryTimer, retries=0, companionBooted=false;
 async function loadAppearance(){
-  if(appearanceReady||loadingAppearance)return;
+  if(appearanceReady||loadingAppearance||pageGone||signingOut())return;
   clearTimeout(retryTimer);
   loadingAppearance=true;
   try{
-    const response=await fetch('/companion.css?v=class-coach-1223',{signal:AbortSignal.timeout(15000)});
+    const response=await fetch('/companion.css?v=partner-ready-1228',{signal:boundedRead(reads.signal,15000)});
     if(!response.ok||!response.headers.get('Content-Type')?.startsWith('text/css'))throw Error('Missing companion stylesheet');
     const css=await response.text();
     if(!css.trim())throw Error('Empty companion stylesheet');
@@ -1041,11 +1162,11 @@ async function loadAppearance(){
     window.removeEventListener('focus',loadAppearance);
   }catch{
     const delay=[1000,4000,15000][retries++];
-    if(delay!==undefined)retryTimer=setTimeout(loadAppearance,delay);
+    if(!pageGone&&delay!==undefined)retryTimer=setTimeout(loadAppearance,delay);
   }finally{loadingAppearance=false;}
 }
 ensureCompanionBoot=()=>{
-  if(companionBooted)return;
+  if(companionBooted||pageGone||signingOut())return;
   companionBooted=true;
   syncPreferences();
   void loadAppearance();
@@ -1054,9 +1175,19 @@ window.addEventListener('online',loadAppearance);
 window.addEventListener('focus',loadAppearance);
 window.addEventListener('mike:viewport-change',resize);
 resize();
-if(host.hasAttribute('data-notebook')||document.documentElement.hasAttribute('data-exam-monitor')){
+let bootTimer;
+window.addEventListener('pagehide',()=>{
+  pageGone=true;clearTimeout(bootTimer);clearTimeout(retryTimer);
+  reads.abort();++outfitRequest;
+});
+window.addEventListener('pageshow',()=>{
+  if(!pageGone)return;
+  pageGone=false;reads=new AbortController();
+  if(companionBooted){syncPreferences();void loadAppearance();}
+  else ensureCompanionBoot();
+});
+window.addEventListener('mike:signout-failed',()=>{if(companionBooted){syncPreferences();void loadAppearance();}});
+if(readerSite||document.documentElement.hasAttribute('data-exam-monitor'))window.mikeExam.monitorExam();
+if(readerSite||host.hasAttribute('data-notebook')||document.documentElement.hasAttribute('data-exam-monitor')){
   ensureCompanionBoot();
-}else{
-  setTimeout(ensureCompanionBoot,180);
-  window.addEventListener('mike:signout-failed',()=>{if(companionBooted)syncPreferences()});
-}
+}else bootTimer=setTimeout(ensureCompanionBoot,180);

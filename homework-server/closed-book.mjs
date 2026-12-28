@@ -55,7 +55,7 @@ export function mockEvents(db){
     ready=conn.connect().then(()=>conn.query('LISTEN '+channel)).catch(e=>{disconnect();throw e;});
     return ready;
   }
-  return async function subscribe(res,user){
+  return async function subscribe(res,user,initialPolicy=false){
     pending++;
     try{await connect();}finally{pending--;}
     if(res.destroyed){releaseIdle();return;}
@@ -65,7 +65,7 @@ export function mockEvents(db){
       clients.set(topic,group);group.add(res);
     }
     res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'private, no-store','X-Accel-Buffering':'no'});
-    res.write('retry: 3000\nevent: change\ndata: {}\n\n');
+    if(!initialPolicy)res.write('retry: 3000\nevent: change\ndata: {}\n\n');
     const ping=setInterval(()=>res.write(': ping\n\n'),20000);
     const renew=setTimeout(()=>res.end(),240000);
     res.once('close',()=>{
@@ -76,5 +76,13 @@ export function mockEvents(db){
       }
       releaseIdle();
     });
+    // Register before reading. An intervening change invalidates this snapshot
+    // at the receiver. All subsequent notifications carry no private data.
+    if(initialPolicy){
+      try{
+        const scopes=await mockScopes(db,user);
+        if(!res.destroyed)res.write('event: policy\ndata: '+JSON.stringify({student:true,scopes})+'\n\n');
+      }catch{res.end();}
+    }
   };
 }

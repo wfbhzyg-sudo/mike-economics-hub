@@ -103,6 +103,14 @@ export function createCompanion({db,decrypt,files,canTeach,rate,callModel=deepse
  if(route[1]==='exam-policy'&&method==='GET'){
    json(res,{student:user.role==='student',scopes:await mockScopes(db,user)});return true;
  }
+ if(route[1]==='exam-watch'&&method==='GET'){
+   if(user.role==='student')await subscribe(res,user,true);
+   else{
+     res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'private, no-store'});
+     res.end('event: policy\ndata: {"student":false,"scopes":[]}\n\n');
+   }
+   return true;
+ }
  if(route[1]==='exam-events'&&method==='GET'){
    requireStudent(user,'仅学生可订阅');
    await subscribe(res,user);return true;

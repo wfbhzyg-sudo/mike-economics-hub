@@ -12,7 +12,7 @@ assert(new URL(url).searchParams.get('host')?.startsWith('/tmp/mike-hw-qa-'));
 const schema='browser_mock_'+process.pid,db=createStore(url,schema);
 const student={id:'solo',name:'Student',role:'student',classIds:['qa']};
 const companion=createCompanion({db}),library=createLibrary({db}),practice=createSelfPractice({db});
-const pageHtml=`<!doctype html><meta charset="utf-8"><main></main><script type="module" src="/companion.js"></script><script type="module">
+const pageHtml=`<!doctype html><html${process.env.READER_GATE?' data-unified-login="true"':''}><meta charset="utf-8"><main></main><script type="module" src="/companion.js"></script><script type="module">
 import {mountLessonLinks} from '/homework/lesson-panel.js';
 import {createSelfPracticeUI} from '/homework/self-practice.js';
 const main=document.querySelector('main'), api=async(path,opts={})=>{
