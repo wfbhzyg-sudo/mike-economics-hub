@@ -102,7 +102,7 @@ async function readableTopics(db,scope){
    u.topics?.some(v=>v.id===t.id)&&studentCanReadUnit(u,reader,releases)));
 }
 
-export async function loadMemory(db,scope,{topic,skip}={}){
+export async function loadMemory(db,scope,{topic,skip,startAt}={}){
  const saved=await db.get(scope.id);
  if(saved?.enabled===false)return {enabled:false,plans:[]};
  const since=new Date(Date.now()-windowMs).toISOString();
@@ -115,7 +115,8 @@ export async function loadMemory(db,scope,{topic,skip}={}){
  const events=(past||[]).filter(e=>e.at>=since&&courseTopics(scope.courseId).some(t=>t.id===e.topic));
  const practice=saved?.roster===scope.roster?(saved.practice||[]).filter(r=>r.at>=since):[];
  const plans=summarize(scope,papers,events,topics,skip,practice);
- return {enabled:true,plans,events,epoch:saved?.epoch||''};
+ const first=startAt===undefined?null:topics.find(t=>t.id===startAt)||topics[0];
+ return {enabled:true,plans,events,...(first?{starter:{id:first.id,title:first.title}}:{}),epoch:saved?.epoch||''};
 }
 
 export function memoryView(snapshot,coach=false){

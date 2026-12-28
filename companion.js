@@ -593,13 +593,18 @@ function assessment(){
  const match=location.hash.match(/^#(?:\/?)(self-practice\/(?:attempt|result)|mcq|submit|paper|result)\/([^/?#]+)/);
  return match?(match[1].startsWith('self-practice/')?'mock:':['paper','result'].includes(match[1])?'review:':'work:')+decodeURIComponent(match[2]):'';
 }
+function activeLesson(){
+ const view=document.querySelector('.library-work[data-mike-course]');
+ return view?.dataset.mikeRoute===location.hash?view.dataset:null;
+}
 function pageCourse(){
  const studio=document.querySelector('.v3-studio[data-course]');
  if(studio?.dataset.course)return studio.dataset.course;
  const hash=location.hash,unit=hash.match(/^#(?:work\/)?library\/([a-z][a-z0-9-]*)-unit-\d+(?:\/|$)/);
  const direct=hash.match(/^#library\/course\/([a-z][a-z0-9-]*)(?:\/|$)/);
  if(unit||direct)return (unit||direct)[1];
- if(!location.pathname.startsWith('/homework')||hash==='#library')return '';
+ if(hash.startsWith('#library'))return activeLesson()?.mikeCourse||'';
+ if(!location.pathname.startsWith('/homework'))return '';
  try{return sessionStorage.getItem('mike-course:'+user?.id)||'';}catch{return '';}
 }
 function modePath(path='companion'){return path+'?'+new URLSearchParams({assessment:assessment(),course:pageCourse()});}
@@ -608,7 +613,7 @@ function showCourse(course){
  $('.mike-chat header strong').textContent='Mike 学习伙伴';
  $('.mike-chat header small').textContent=name;
  panel.setAttribute('aria-label','Mike 学习伙伴 · '+name);
- input.placeholder=course?.id==='@general'?'输入平台使用问题…':'向 Mike 提问…';
+ input.placeholder=user?.role==='student'?'问知识点，或问「我该先复习什么？」':'向 Mike 提问…';
 }
 let modeEpoch=0;
 async function refreshMode(){
@@ -755,9 +760,51 @@ function showReferences(el,refs){
   const anchor=el.nextElementSibling?.classList?.contains('mike-reply-tools')?el.nextElementSibling:el;
   anchor.after(box);log.scrollTop=log.scrollHeight;
 }
+// Only typed destinations from the signed-in response can become links.
+// Reply text (including model-generated Markdown) is never used as a URL.
+function showGuide(el,data){
+ if(user?.role!=='student'||data.mode==='exam'||mode==='exam')return;
+ const box=document.createElement('nav');
+ box.className='mike-guide';box.setAttribute('aria-label','复习建议');
+ const routes=new Map([['grades',['grades','查看学情']],['mistakes',['mistakes?pending=1','查看待订正']],
+   ['courses',['library/directory','我的课程']],['assignments',['assignments','查看作业']]]);
+ for(const item of Array.isArray(data.links)?data.links.slice(0,3):[]){
+   let destination=routes.get(item?.kind);
+   if(item?.kind==='topic'&&['micro','macro'].includes(item.course)&&typeof item.topic==='string'&&/^[1-9]\d?\.[1-9]\d?$/.test(item.topic)){
+     const unit=item.course+'-unit-'+item.topic.split('.')[0];
+     destination=['library/'+unit+'/'+item.topic,'复习'+(item.course==='micro'?'微观':'宏观')+' '+item.topic];
+   }
+   if(!destination)continue;
+   const link=document.createElement('a');
+   link.href='/homework/#'+destination[0];link.textContent=destination[1];
+   link.addEventListener('click',e=>{
+     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.button!==0)return;
+     if(controller||mode==='exam'||examBlocked){e.preventDefault();return;}
+     // Release the mobile dialog's inert background before navigating.
+     void close(true);
+   });
+   box.append(link);
+ }
+ if(data.guide&&el.classList.contains('assistant')){
+   const refresh=document.createElement('button');refresh.type='button';refresh.textContent='查看最新建议';
+   refresh.onclick=()=>{
+     if(controller||mode==='exam'||examBlocked)return;
+     input.focus();
+     if(input.value.trim()||screenshot||captured){status.textContent='请先处理输入框中的问题或附件。';return;}
+     input.value='我现在应该从哪里开始复习？';form.requestSubmit();
+   };
+   box.append(refresh);
+ }
+ if(!box.childElementCount)return;
+ el.after(box);log.scrollTop=log.scrollHeight;
+}
 function showPastMessage(m){
   const el=message(m.role,m.content);
   showReferences(el,m.references);
+  if(m.guide&&m.role==='assistant'){
+    el.nextElementSibling?.closest('.mike-reply-tools')?.remove();
+    showGuide(el,m);
+  }
   if(!m.screenshotAttached)return;
   const url=sentPictures.get(m.requestId);
   if(url){const image=document.createElement('img');image.className='mike-sent-shot';image.alt='本次提问的截图';image.src=url;el.append(image);}
@@ -880,7 +927,7 @@ async function connect(showNews=false){
     for(const b of attachButtons)b.disabled=false;
     if(!controller){
       log.replaceChildren();for(const m of d.messages)showPastMessage(m);
-      if(!d.messages.length)message('assistant',d.mode==='exam'?'测验中，我可以帮你找到题号、缩放和提交入口。':(d.course?.id==='@general'?'在课程里打开我，就可以讨论那门课的知识点。':'可以直接问我'+(d.course?.name||'经济学')+'的知识点。'));
+      if(!d.messages.length)message('assistant',d.mode==='exam'?'测验中，我可以帮你找到题号、缩放和提交入口。':(d.course?.id==='@general'?'可以问我「我该先复习什么？」我会根据你的学习记录给出建议和入口。':'可以直接问我'+(d.course?.name||'经济学')+'的知识点。'));
     }
     connection='ready';$('[type=submit]').disabled=Boolean(controller);status.textContent='';
     if(d.memoryAvailable&&!controller)void offerPractice();
@@ -916,7 +963,7 @@ function open(showNews=false){
   panel.hidden=false;panel.inert=false;launcher.setAttribute('aria-expanded','true');launcher.hidden=true;
   updateCitationLabel();syncModal();animate(true);input.focus({preventScroll:true});void connect(showNews);
 }
-async function close(){if(citedPaper&&!screenshot&&citedPaper.querySelector('.question-slice img'))clearCitation();++connectionId;for(const d of panel.querySelectorAll('details[open]'))d.open=false;leaveDrawer();captureVersion++;if(!controller)$('[type=submit]').disabled=false;if(!nativeStudentMotion())await animate(false);panel.inert=true;panel.hidden=true;delete host.dataset.chatOpen;restoreBackground();launcher.hidden=false;resize();launcher.setAttribute('aria-expanded','false');(lastFocus?.isConnected?lastFocus:launcher).focus({preventScroll:true});}
+async function close(immediate=false){if(citedPaper&&!screenshot&&citedPaper.querySelector('.question-slice img'))clearCitation();++connectionId;for(const d of panel.querySelectorAll('details[open]'))d.open=false;leaveDrawer();captureVersion++;if(!controller)$('[type=submit]').disabled=false;if(immediate!==true&&!nativeStudentMotion())await animate(false);panel.inert=true;panel.hidden=true;delete host.dataset.chatOpen;restoreBackground();launcher.hidden=false;resize();launcher.setAttribute('aria-expanded','false');(lastFocus?.isConnected?lastFocus:launcher).focus({preventScroll:true});}
 let drag=null,moved=false,newsPress=false;
 launcher.title='点击提问 · 拖动可调整位置';
 launcher.addEventListener('pointerdown',e=>{if(e.button!==0)return;newsPress=e.target===launcherText;const b=launcher.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:b.left,top:b.top};moved=false;launcher.setPointerCapture(e.pointerId)});
@@ -984,12 +1031,12 @@ async function exerciseReply(payload,signal){
 form.onsubmit=async e=>{e.preventDefault();if(controller||connection!=='ready'||$('[type=submit]').disabled)return;if(citedPaper&&citedPaper!==questionPaper()){updateCitationLabel();status.textContent='题目已切换，请重新选择引用。';return;}const content=input.value.trim()||(screenshot?'请解释截图中的学科概念或页面操作。':'');if(!content)return;if(!user){status.textContent='请先登录后提问';return;}if(teacherWorkspace&&!user.demo&&user.role==='teacher'&&!captured&&!screenshot&&!citedPaper&&/(组卷|出一[份套张].*?(卷|题|练习)|帮我出.{0,20}题|换第.{1,5}题)/.test(content)){await openAssembly(content);return;}if(teacherWorkspace&&!user.demo&&user.role==='teacher'&&!captured&&!screenshot&&!citedPaper&&/登分|补登|漏登|上传成绩|同步成绩|学校成绩册|成绩同步|自动记分/.test(content)){openGrades(content);return;}
 if(coachClasses.length&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:班级诊断|分析(?:一下)?(?:全班|本班|班级)(?:学情|薄弱知识点|薄弱点)|班级教学建议|给全班推荐练习|全班有哪些薄弱知识点)[？?。！!]*$/.test(content)){
    input.value='';requestId=null;void showDrawer('class',input);return;
- }if(memoryButton.isConnected&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:(?:针对我的薄弱点[，,]?)?推荐(?:一下)?(?:几道|两道|一道)?(?:针对性)?(?:练习题?|题目?)|我(?:的)?(?:有哪些|有什么)?薄弱(?:知识)?点(?:有哪些|是什么|在哪)?|我该练什么|给我推荐几道题|查看我的学情|我的学情|学情记忆|我的复习建议|我(?:最近|现在)?(?:应该|该|要)?先?复习(?:什么|哪一章|哪些章节)|我(?:最近|之前)问过什么|根据我的(?:错题|学情)[，,]?我?该先?复习什么)[？?。！!]*$/.test(content)){
+ }if(memoryButton.isConnected&&!screenshot&&!captured&&/^(?:请|帮我|请帮我)?(?:(?:针对我的薄弱点[，,]?)?推荐(?:一下)?(?:几道|两道|一道)?(?:针对性)?(?:练习题?|题目?)|给我推荐几道题|学情记忆|我(?:最近|之前)问过什么)[？?。！!]*$/.test(content)){
    input.value='';requestId=null;void showDrawer('memory',input);return;
  }
  requestId||=crypto.randomUUID();controller=new AbortController();const send=$('[type=submit]'),stop=$('[data-action=stop]');send.disabled=true;input.readOnly=true;stop.hidden=false;captureVersion++;$('.mike-attachments').inert=true;preview.inert=true;host.dataset.state='responding';status.textContent='Mike 正在回答…';const question=message('user',content),answer=message('assistant','');answer.setAttribute('aria-live','off');let finished=false,partial='';
- const version=scopeVersion;const complete=d=>{if(scopeVersion!==version)return;if(d.screenshotUsed && screenshot){sentPictures.set(requestId,screenshot);if(sentPictures.size>5)sentPictures.delete(sentPictures.keys().next().value);const img=document.createElement('img');img.className='mike-sent-shot';img.alt='本次提问的截图';img.src=screenshot;question.append(img);}setScreenshot('');if(citedPaper)clearCitation();renderReply(answer,d.reply);attachReplyCopy(answer,d.reply);showReferences(answer,d.references);setMode(d.mode);finished=true;input.value='';requestId=null;status.textContent='回答完成';applyProfile(d.profile,true);if(d.contextUsed){const source=document.createElement('small');source.className='mike-source';source.textContent='参考：本次引用的内容';(answer.nextElementSibling?.classList?.contains('mike-reply-tools')?answer.nextElementSibling:answer).after(source)}};
- const libraryTopic=location.hash.match(/^#library\/[a-z][a-z0-9-]*-unit-\d+\/(\d+\.\d+)(?:\/|$)/)?.[1];
+ const version=scopeVersion;const complete=d=>{if(scopeVersion!==version)return;if(d.screenshotUsed && screenshot){sentPictures.set(requestId,screenshot);if(sentPictures.size>5)sentPictures.delete(sentPictures.keys().next().value);const img=document.createElement('img');img.className='mike-sent-shot';img.alt='本次提问的截图';img.src=screenshot;question.append(img);}setScreenshot('');if(citedPaper)clearCitation();renderReply(answer,d.reply);attachReplyCopy(answer,d.reply);showReferences(answer,d.references);setMode(d.mode);if(d.links||d.guide)showGuide(answer,d);finished=true;input.value='';requestId=null;status.textContent='回答完成';applyProfile(d.profile,true);if(d.contextUsed){const source=document.createElement('small');source.className='mike-source';source.textContent='参考：本次引用的内容';(answer.nextElementSibling?.classList?.contains('mike-reply-tools')?answer.nextElementSibling:answer).after(source)}};
+ const libraryTopic=activeLesson()?.mikeTopic||location.hash.match(/^#library\/[a-z][a-z0-9-]*-unit-\d+\/(\d+\.\d+)(?:\/|$)/)?.[1];
  const payload={message:content,requestId,assessment:assessment(),course:pageCourse(),libraryTopic,questionId:questionPaper()?.dataset.companionQuestion||'',context:captured,...(screenshot?{screenshot}:{})};
  try{
  if(user.role==='student'&&(payload.assessment||payload.screenshot))complete(await exerciseReply(payload,controller.signal));
@@ -1197,7 +1244,7 @@ async function loadAppearance(){
   clearTimeout(retryTimer);
   loadingAppearance=true;
   try{
-    const response=await fetch('/companion.css?v=partner-ready-1228',{signal:boundedRead(reads.signal,15000)});
+    const response=await fetch('/companion.css?v=guide-1228',{signal:boundedRead(reads.signal,15000)});
     if(!response.ok||!response.headers.get('Content-Type')?.startsWith('text/css'))throw Error('Missing companion stylesheet');
     const css=await response.text();
     if(!css.trim())throw Error('Empty companion stylesheet');
