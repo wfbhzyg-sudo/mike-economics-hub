@@ -1271,7 +1271,8 @@ let startY=null;$('.mike-sheet-handle').onpointerdown=e=>{startY=e.clientY;e.cur
 const greeting=$('.mike-greeting');
 // A slow route may show the launcher well before the workspace restores its
 // scroll position. Keep it clickable, but start the invitation with the page.
-const workspaceMain=workspace&&document.querySelector('main');
+// The teacher shell keeps <main> mounted and marks its inner workspace busy.
+const workspaceMain=workspace&&((teacherWorkspace&&document.getElementById('workspace'))||document.querySelector('main'));
 const loadingWorkspace=()=>workspaceMain&&workspaceMain.getAttribute('aria-busy')==='true';
 if(workspaceMain)new MutationObserver(()=>{
  if(loadingWorkspace())stopIdle();
@@ -1635,7 +1636,7 @@ async function loadAppearance(){
   clearTimeout(retryTimer);
   loadingAppearance=true;
   try{
-    const response=await fetch('/companion.css?v=anchor-1228',{signal:boundedRead(reads.signal,15000)});
+    const response=await fetch('/companion.css?v=anchor-1228-2',{signal:boundedRead(reads.signal,15000)});
     if(!response.ok||!response.headers.get('Content-Type')?.startsWith('text/css'))throw Error('Missing companion stylesheet');
     const css=await response.text();
     if(!css.trim())throw Error('Empty companion stylesheet');
