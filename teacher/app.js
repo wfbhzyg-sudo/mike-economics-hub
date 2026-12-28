@@ -247,6 +247,10 @@ function placeClassControl(select, {remember = true} = {}) {
  slot.replaceChildren(control,pill);
  slot.hidden=false;
 }
+function progressBookId(){
+ const cls=classroom();
+ return cls?.managed&&['micro','macro'].includes(cls.course)?'ap-'+cls.course+'economics':'';
+}
 let confirmingContext=false;
 async function chooseContext(key,value){
  if(confirmingContext||state[key]===value)return;
@@ -257,6 +261,13 @@ async function chooseContext(key,value){
  }
  state.dirty=false;
  state[key]=value;
+ if(key==='classId'&&location.hash.startsWith('#books/progress/')){
+   const id=progressBookId();
+   if(id&&state.meta.books.some(b=>b.id===id)){
+     state.book=id;
+     history.replaceState(history.state,'','#books/progress/'+encodeURIComponent(id));
+   }
+ }
  persist();
  await render();
  if(state[key]===value)$('#context-'+(key==='classId'?'class':key))?.focus({preventScroll:true});
@@ -291,7 +302,8 @@ function controls(section) {
    select.onchange=()=>{const value=select.value;if(state.onGuideClassChange)return state.onGuideClassChange(value);select.value=state.classId;void chooseContext('classId',value);};
    placeClassControl(select);
  }
- const showBook=['books','question'].includes(section)||(section==='home'&&!book);
+ const fixedBook=section==='books'&&progressBookId()&&(!state.meta.capabilities.reviewContent||location.hash.startsWith('#books/progress/'));
+ const showBook=(section==='books'&&!fixedBook)||section==='question'||(section==='home'&&!book);
  const showCourse=!subject&&['home','games'].includes(section);
  const extra=$('#context-controls');
  extra.hidden=!showBook&&!showCourse;
@@ -431,14 +443,29 @@ async function bookProgress(bookId){
  if(!book){main.innerHTML=empty('找不到这本教材','',button('books','返回教材资源'));return;}
  if(!classRequired())return;
  const version=state.version,cls=classroom();
- const data=await api('teacher/performance?'+qs({class:cls.id,book:book.id}));
+ const id=progressBookId();
+ if(id&&id!==book.id){
+   const action=state.meta.books.some(b=>b.id===id)?button('books/progress/'+id,'查看本班进度',true):button('books','返回教材资源');
+   main.innerHTML=empty('这本教材与当前教学班不匹配',h(cls.name),action);
+   return;
+ }
+ let data;
+ try{data=await api('teacher/performance?'+qs({class:cls.id,book:book.id}));}
+ catch(error){
+   if(error.status!==404)throw error;
+   if(version===state.version)main.innerHTML=empty('当前班级的教材进度不可用','请选择其他班级，或刷新页面核对任课信息。',button('books','返回教材资源'));
+   return;
+ }
  if(version!==state.version)return;
  const rows=data.students.map(s=>`<tr><th scope="row">${h(s.name)}</th><td>${h(s.read)} / ${h(s.pages)}</td><td>${h(s.attempts)}</td><td>${percent(s.overall?.percent)}</td></tr>`);
  main.innerHTML=`<section data-book-progress><div class="tw-section-head"><h2>${h(book.title)}</h2>${button('books','返回教材资源')}</div><p>${h(cls.name)}</p>${rows.length?table(['学生','已读页数','练习次数','正确率'],rows):empty('班内暂无学生','')}</section>`;
 }
 async function books(){
  if(!state.meta.capabilities.reviewContent){
-   main.innerHTML=`<h2>教材学习</h2>${table(['教材','操作'],state.meta.books.map(b=>`<tr><td>${h(b.title)}</td><td>${button('books/progress/'+encodeURIComponent(b.id),'查看班级进度')}</td></tr>`))}`;
+   const id=progressBookId();
+   const available=state.meta.books.filter(b=>!id||b.id===id);
+   if(!available.length){main.innerHTML=empty('当前班级暂无可用教材','');return;}
+   main.innerHTML=`<h2>教材学习</h2>${table(['教材','操作'],available.map(b=>`<tr><td>${h(b.title)}</td><td>${button('books/progress/'+encodeURIComponent(b.id),'查看班级进度')}</td></tr>`))}`;
    return;
  }
  const data=await api('teacher/workspace/questions?'+qs({book:state.book,...questionFilter}));const book=state.meta.books.find(b=>b.id===state.book);
@@ -602,7 +629,7 @@ async function render(){
  mobileAction.href=shortcut.dataset.mobileAction==='已出分'?'#work/reviews/published':'#work/new';
  mobileAction.hidden=!shortcut.dataset.mobileAction;
  $('#teacher-name').dataset.initial=Array.from(state.user.name||'师')[0];
- document.body.toggleAttribute('data-phone-class',phoneList || key==='lecture'&&(!part||part==='list') || (key==='guide' && !part) || key==='mock-stats' || key==='games' || key==='corrections'&&third==='guide');
+ document.body.toggleAttribute('data-phone-class',phoneList || (key==='books'&&part==='progress') || key==='lecture'&&(!part||part==='list') || (key==='guide' && !part) || key==='mock-stats' || key==='games' || key==='corrections'&&third==='guide');
  if(third==='class'||third==='guide')reviewScope(fourth);
  const actions=$('#teacher-list-actions');
  actions.hidden=!taskList;
