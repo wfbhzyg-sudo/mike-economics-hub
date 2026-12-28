@@ -1664,14 +1664,15 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
     <div class="mat-box">
       <div class="mat-controls">
         <div>
-          <h3 style="margin:0;font-size:20px;color:#102033">${subjects.length} 门已接入课程考纲与工具检视器</h3>
+          <h3 style="margin:0;font-size:20px;color:#102033"><span class="mat-full">${subjects.length} 门已接入课程考纲与工具检视器</span><span class="mat-brief">课程与工具</span></h3>
           <small style="color:#5b6b7c;font-size:12.5px">点击任意科目卡片，实时展开该科在系统内的官方单元目录、核心技能与随堂工具</small>
         </div>
         <input type="search" class="mat-search" placeholder="搜索科目（如 经济 / 化学 / 电磁 / 0455）" data-mat-search aria-label="搜索课程" />
       </div>
       <div class="mat-cats" role="tablist" aria-label="按学科门类筛选" style="margin-bottom:16px" data-mat-cats></div>
       <div class="mat-inspector" aria-live="polite" data-mat-inspector></div>
-      <div class="mat-grid" data-mat-grid></div>
+      <div class="mat-grid" id="subject-grid" data-mat-grid></div>
+      <button type="button" class="mat-expand" aria-controls="subject-grid" aria-expanded="false"></button>
     </div>
   `;
 
@@ -1685,6 +1686,27 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
   const matCatsEl = container.querySelector('[data-mat-cats]');
   const matInspectorEl = container.querySelector('[data-mat-inspector]');
   const matGridEl = container.querySelector('[data-mat-grid]');
+  const expandCourses = container.querySelector('.mat-expand');
+  const courseSearch = container.querySelector('[data-mat-search]');
+  const originalHint = courseSearch.placeholder;
+  const phone = matchMedia('(max-width:640px), (max-width:950px) and (max-height:520px) and (pointer:coarse)');
+  function updateHint() {
+    courseSearch.placeholder = phone.matches ? '搜索课程或代码' : originalHint;
+  }
+  updateHint();
+  phone.addEventListener('change', updateHint);
+  function toggleCourses(expanded) {
+    matGridEl.classList.toggle('is-expanded', expanded);
+    expandCourses.setAttribute('aria-expanded', String(expanded));
+    expandCourses.textContent = expanded ? '收起课程 ↑' : '展开全部 ' + subjects.length + ' 门课程 ↓';
+  }
+  toggleCourses(false);
+  expandCourses.addEventListener('click', () => {
+    const opening = !matGridEl.classList.contains('is-expanded');
+    toggleCourses(opening);
+    if (opening) matGridEl.children[6]?.focus({preventScroll:true});
+    else expandCourses.scrollIntoView({block:'nearest'});
+  });
 
   function renderBookself() {
     const ch = bsChapters[bsChapter];
@@ -1938,6 +1960,7 @@ export function mountEcosystemInspector(host, cssText, sharedSheet) {
       </div>
     `;
 
+    matGridEl.classList.toggle('is-preview', activeCat === 'all' && !searchQ && filtered.length > 6);
     matGridEl.innerHTML = filtered
       .map((s) => {
         const tier = ['micro', 'macro'].includes(s.id) ? 'flagship' : ['igcse-0455', 'psychology', 'chemistry', 'environmental-science'].includes(s.id) ? 'focus' : '';

@@ -45,3 +45,11 @@ button:disabled{opacity:.7;cursor:progress}
   .note br{display:none}
   [role=status]:empty{min-height:0}
 }
+
+@media (max-width:570px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
+  h1{font-size:24px}
+  .roles{gap:10px;margin:16px auto}
+  button strong{font-size:19px}
+  button img{height:76px}
+  button{padding:9px 10px}
+}

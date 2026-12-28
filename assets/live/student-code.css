@@ -183,3 +183,9 @@ body>[data-live-invites]:has(a+a) a{scroll-snap-align:start}
 @media(min-width:1000px) and (min-height:640px){
   body>[data-live-invites]:has(a+a){width:min(900px,calc(100vw - 180px));grid-auto-columns:calc(50% - 4px)}
 }
+
+@media (max-width:640px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
+  #student-code-dialog #student-code {height:50px;font-size:22px!important;letter-spacing:.14em;padding-left:.14em}
+  #student-code-dialog #student-code::placeholder {font-size:19px}
+  #student-code-dialog button[type=submit] {height:40px;font-size:14px}
+}
